@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import TauCeti.Algebra.Module.LinearMap.UnitSMul
+import TauCeti.Order.CompactlyGenerated
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
@@ -90,10 +91,13 @@ representation need neither.
   `Representation.ker_inf_ker_le_ker_charTwist` does the same for kernels.
 * `Representation.charTwist_comp`: restricting a twist along a homomorphism `f` twists the
   restriction by `χ.comp f`.
+* `Representation.dual_charTwist`: the dual of the twist by `χ` is the twist of the dual by `χ⁻¹`.
 * `Representation.charTwist_comp_subtype_of_le_ker`: on a subgroup inside the kernel of `χ`, the
   twist restricts to `ρ`.
 * `Representation.asAlgebraHom_charTwist`: on the group algebra, the twist acts through the
   algebra automorphism `MonoidAlgebra.charTwist χ` of `k[G]`.
+* `Representation.finite_asModule_charTwist_iff`: twisting preserves and reflects finite generation
+  over the group algebra.
 * `Representation.span_range_charTwist`: twisting does not change the linear span of the operators.
 * `Representation.lsmul_equivariant_of_smul_twist`: scalar multiplication `Algebra.lsmul F F V`
   is `G`-equivariant from `(ρ_μ, ρ)` to a character twist `ρ'` (`ρ' g v = μ g • ρ g v`).
@@ -113,7 +117,7 @@ representation need neither.
 
 public section
 
-open scoped TensorProduct
+open scoped MonoidAlgebra TensorProduct
 
 namespace Representation
 
@@ -173,6 +177,12 @@ theorem charTwist_inv_charTwist (χ : G →* kˣ) (ρ : Representation k G V) :
 theorem charTwist_comp {H : Type*} [Monoid H] (χ : G →* kˣ) (ρ : Representation k G V)
     (f : H →* G) : (charTwist χ ρ).comp f = charTwist (χ.comp f) (ρ.comp f) :=
   MonoidHom.ext fun _ => by simp
+
+/-- **The dual of a twist** by `χ` is the twist of the dual by `χ⁻¹`. -/
+@[simp]
+theorem dual_charTwist {H : Type*} [Group H] (χ : H →* kˣ) (ρ : Representation k H V) :
+    (charTwist χ ρ).dual = charTwist χ⁻¹ ρ.dual :=
+  MonoidHom.ext fun _ ↦ LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ by simp
 
 /-- Twisting the trivial representation of the coefficient line by `χ` gives the one-dimensional
 representation of `χ`.  So the one-dimensional representations are the twists of the trivial one,
@@ -243,6 +253,17 @@ theorem toSubmodule_subrepresentationCharTwistOrderIso (p : Subrepresentation (c
 theorem toSubmodule_subrepresentationCharTwistOrderIso_symm (p : Subrepresentation ρ) :
     ((subrepresentationCharTwistOrderIso χ ρ).symm p).toSubmodule = p.toSubmodule :=
   (rfl)
+
+/-- Twisting a representation by a character preserves and reflects finite generation over the group
+algebra: the submodules of the two modules over the group algebra form isomorphic lattices. -/
+@[simp]
+theorem finite_asModule_charTwist_iff :
+    Module.Finite k[G] (charTwist χ ρ).asModule ↔ Module.Finite k[G] ρ.asModule := by
+  let e := (Subrepresentation.subrepresentationSubmoduleOrderIso (ρ := charTwist χ ρ)).symm.trans
+    ((subrepresentationCharTwistOrderIso χ ρ).trans
+      Subrepresentation.subrepresentationSubmoduleOrderIso)
+  rw [Module.finite_def, Module.finite_def, Submodule.fg_iff_compact, Submodule.fg_iff_compact,
+    ← e.map_top, e.isCompactElement_iff]
 
 /-- **`TensorProduct.lid` carries the action of `(ofLinearCharacter χ) ⊗ ρ` to the action of `ρ`
 rescaled by `χ`.**  This is the equivariance datum behind

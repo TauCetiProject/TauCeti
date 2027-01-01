@@ -39,6 +39,8 @@ to `b` changes it, and the identity and composition laws hold for the elements `
 * `TauCeti.derivationLieAlgebra.firstOrderTransport`: the equivalence `T(D)`.
 * `TauCeti.derivationLieAlgebra.firstOrderTransportZero` and
   `TauCeti.derivationLieAlgebra.firstOrderTransportAdd`: the comparisons for `0` and `D + E`.
+* `TauCeti.derivationLieAlgebra.firstOrderTransportIsoOfSMulEq`: the isomorphism `T(D) ≅ T(E)` if
+  `e ⊗ D l` and `e ⊗ E l` act in the same way on the modules in `C(χ)`.
 * `TauCeti.derivationLieAlgebra.firstOrderTransportInnerIso`: the isomorphism `T(D) ≅ T(D + ad b)`.
 
 ## Main results
@@ -289,6 +291,15 @@ noncomputable def firstOrderTransportZero (χ : Subalgebra.center k Λ →ₐ[k]
           simp only [baseChange_zero, firstOrderAlgEquiv_zero, RingEquiv.coe_toRingHom,
             AlgEquiv.coe_toRingEquiv, AlgEquiv.one_apply, RingHom.id_apply])))
 
+/-- The map underlying the unit comparison of transport is that of restrictions of scalars. -/
+theorem firstOrderTransportZero_hom_app_hom
+    (h₀ : (firstOrderAlgEquiv e he (baseChange S (0 : derivationLieAlgebra k Λ))).toRingHom =
+      RingHom.id (S ⊗[k] Λ))
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
+    ((firstOrderTransportZero e he χ).hom.app M).hom =
+      (ModuleCat.restrictScalarsId' _ h₀).hom.app M.obj :=
+  (rfl)
+
 /-- The unit comparison of transport is the identity on elements. -/
 theorem firstOrderTransportZero_hom_app_hom_hom_apply
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
@@ -329,6 +340,16 @@ variable (hD : Continuous (D : Module.End k Λ)) (hE : Continuous (E : Module.En
   (h' : (restrictCenter k Λ E).firstOrderCharacter e he χ' = χ'')
   (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj)
 
+/-- The map underlying the comparison for a sum of derivations is that of restrictions of
+scalars. -/
+theorem firstOrderTransportAdd_hom_app_hom
+    (hcomp : (firstOrderAlgEquiv e he (baseChange S (D + E))).toRingHom =
+      (firstOrderAlgEquiv e he (baseChange S D)).toRingHom.comp
+        (firstOrderAlgEquiv e he (baseChange S E)).toRingHom) :
+    ((firstOrderTransportAdd e he hD hE hDE h h').hom.app M).hom =
+      (ModuleCat.restrictScalarsComp' _ _ _ hcomp).hom.app M.obj :=
+  (rfl)
+
 /-- The comparison for a sum of derivations is the identity on elements. -/
 theorem firstOrderTransportAdd_hom_app_hom_hom_apply :
     ((firstOrderTransportAdd e he hD hE hDE h h').hom.app M).hom.hom m = m :=
@@ -340,6 +361,103 @@ theorem firstOrderTransportAdd_inv_app_hom_hom_apply :
   (rfl)
 
 end Add
+
+omit [TopologicalSpace Λ] in
+/-- If `e ⊗ D l` and `e ⊗ E l` act in the same way on a module for all `l`, so do the automorphisms
+`1 + e D` and `1 + e E`. -/
+private theorem firstOrderAlgEquiv_baseChange_smul_congr {M : ModuleCat.{w} (S ⊗[k] Λ)}
+    (hDE : ∀ (l : Λ) (m : M),
+      (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m)
+    (x : S ⊗[k] Λ) (m : M) :
+    firstOrderAlgEquiv e he (baseChange S D) x • m =
+      firstOrderAlgEquiv e he (baseChange S E) x • m := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s l =>
+    have h (F : derivationLieAlgebra k Λ) :
+        firstOrderAlgEquiv e he (baseChange S F) (s ⊗ₜ[k] l) • m =
+          s • (((1 : S) ⊗ₜ[k] l) • m + (e ⊗ₜ[k] (F : Module.End k Λ) l) • m) := by
+      rw [← add_smul, ← firstOrderAlgEquiv_baseChange_one_tmul F e he, ← smul_assoc, ← map_smul,
+        TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    rw [h, h, hDE]
+  | add x y hx hy => rw [map_add, map_add, add_smul, add_smul, hx, hy]
+
+omit [TopologicalSpace Λ] in
+/-- If `e ⊗ D l` and `e ⊗ E l` act in the same way on a module, its restrictions of scalars along
+`1 + e D` and `1 + e E` are isomorphic, by the identity. -/
+private noncomputable def firstOrderRestrictionIsoOfSMulEq {M : ModuleCat.{w} (S ⊗[k] Λ)}
+    (hDE : ∀ (l : Λ) (m : M),
+      (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m) :
+    (ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange S D)).toRingHom).obj M ≅
+      (ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange S E)).toRingHom).obj M :=
+  (firstOrderAlgEquiv e he (baseChange S D)).toRingHom.restrictScalarsIsoOfAddEquiv
+    (W := (ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange S E)).toRingHom).obj M)
+    (AddEquiv.refl M)
+    -- `x` acts on the restriction along `1 + e E` as `(1 + e E) x` acts on `M`, by definition.
+    (firstOrderAlgEquiv_baseChange_smul_congr e he hDE)
+
+omit [TopologicalSpace Λ] in
+private theorem firstOrderRestrictionIsoOfSMulEq_hom_apply
+    {M : ModuleCat.{w} (S ⊗[k] Λ)}
+    (hDE : ∀ (l : Λ) (m : M),
+      (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m) (m : M) :
+    (firstOrderRestrictionIsoOfSMulEq e he hDE).hom m = m :=
+  (firstOrderAlgEquiv e he (baseChange S D)).toRingHom.restrictScalarsIsoOfAddEquiv_hom_apply
+    (W := (ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange S E)).toRingHom).obj M)
+    (AddEquiv.refl M)
+    (firstOrderAlgEquiv_baseChange_smul_congr e he hDE) m
+
+omit [TopologicalSpace Λ] in
+private theorem firstOrderRestrictionIsoOfSMulEq_inv_apply
+    {M : ModuleCat.{w} (S ⊗[k] Λ)}
+    (hDE : ∀ (l : Λ) (m : M),
+      (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m) (m : M) :
+    (firstOrderRestrictionIsoOfSMulEq e he hDE).inv m = m :=
+  (firstOrderAlgEquiv e he (baseChange S D)).toRingHom.restrictScalarsIsoOfAddEquiv_inv_apply
+    (W := (ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange S E)).toRingHom).obj M)
+    (AddEquiv.refl M)
+    (firstOrderAlgEquiv_baseChange_smul_congr e he hDE) m
+
+/-- **Transport depends on `D` only through the operators `e ⊗ D l` on the modules in `C(χ)`.** If
+`D` and `E` give the same operators, the transports along `D` and `E` are isomorphic, by the
+identity of the underlying modules. -/
+noncomputable def firstOrderTransportIsoOfSMulEq (hD : Continuous (D : Module.End k Λ))
+    (hE : Continuous (E : Module.End k Λ))
+    (h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ')
+    (h' : (restrictCenter k Λ E).firstOrderCharacter e he χ = χ')
+    (hDE : ∀ M : ModuleCat.{w} (S ⊗[k] Λ), relativeDiscreteCentralCharacterModules χ M →
+      ∀ (l : Λ) (m : M),
+        (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m) :
+    (firstOrderTransport.{w} e he hD h).functor ≅ (firstOrderTransport e he hE h').functor :=
+  NatIso.ofComponents (fun M => (relativeDiscreteCentralCharacterModules χ').isoMk <|
+    firstOrderRestrictionIsoOfSMulEq e he (hDE M.obj M.property))
+    fun {M N} φ => ObjectProperty.hom_ext _ <| ConcreteCategory.hom_ext _ _ fun m =>
+      -- Transport does not change the maps underlying morphisms
+      -- (`firstOrderTransport_functor_map_hom`), so both composites send `m` to `φ m`.
+      (firstOrderRestrictionIsoOfSMulEq_hom_apply e he (hDE N.obj N.property) (φ.hom m)).trans
+        (congrArg φ.hom
+          (firstOrderRestrictionIsoOfSMulEq_hom_apply e he (hDE M.obj M.property) m)).symm
+
+section SMulEq
+
+variable (hD : Continuous (D : Module.End k Λ)) (hE : Continuous (E : Module.End k Λ))
+  (h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ')
+  (h' : (restrictCenter k Λ E).firstOrderCharacter e he χ = χ')
+  (hDE : ∀ M : ModuleCat.{w} (S ⊗[k] Λ), relativeDiscreteCentralCharacterModules χ M →
+    ∀ (l : Λ) (m : M),
+      (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m)
+  (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj)
+
+/-- The comparison for derivations with the same operators is the identity on elements. -/
+theorem firstOrderTransportIsoOfSMulEq_hom_app_hom_hom_apply :
+    ((firstOrderTransportIsoOfSMulEq e he hD hE h h' hDE).hom.app M).hom.hom m = m :=
+  firstOrderRestrictionIsoOfSMulEq_hom_apply e he (hDE M.obj M.property) m
+
+/-- The inverse comparison for derivations with the same operators is the identity on elements. -/
+theorem firstOrderTransportIsoOfSMulEq_inv_app_hom_hom_apply :
+    ((firstOrderTransportIsoOfSMulEq e he hD hE h h' hDE).inv.app M).hom.hom m = m :=
+  firstOrderRestrictionIsoOfSMulEq_inv_apply e he (hDE M.obj M.property) m
+
+end SMulEq
 
 /-- **Transport depends on the derivation only up to inner derivations.** If `E = D + ad b`, the
 transports along `D` and `E` have the same target, and multiplication by `1 + e ⊗ b` is an
@@ -408,6 +526,25 @@ theorem firstOrderTransportInnerIso_inv_app_hom_hom_apply (b : Λ)
   -- The module underlying the transport of `M` is the restriction of scalars of `M.obj`, by
   -- definition (`firstOrderTransport_functor_obj_obj`), so `h₁` is the goal up to unfolding.
   exact h₁
+
+/-- The comparison for derivations with the same operators, followed by an inner comparison, is
+multiplication by `1 + e ⊗ b`. -/
+theorem firstOrderTransportIsoOfSMulEq_trans_innerIso_hom_app_hom_hom_apply
+    (h' : (restrictCenter k Λ E).firstOrderCharacter e he χ = χ')
+    (hDE : ∀ M : ModuleCat.{w} (S ⊗[k] Λ), relativeDiscreteCentralCharacterModules χ M →
+      ∀ (l : Λ) (m : M),
+        (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m)
+    (b : Λ) (hb : F = E + innerDerivation k b)
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    ((firstOrderTransportIsoOfSMulEq e he hD hE h h' hDE ≪≫
+      firstOrderTransportInnerIso e he hE hF h' b hb).hom.app M).hom.hom m =
+        (1 + e ⊗ₜ[k] b : S ⊗[k] Λ) • m := by
+  rw [Iso.trans_hom, NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp]
+  -- The module underlying the transport of `M` is the restriction of scalars of `M.obj`, by
+  -- definition (`firstOrderTransport_functor_obj_obj`), so the terms match up to unfolding.
+  exact (LinearMap.comp_apply _ _ m).trans <|
+    (firstOrderTransportInnerIso_hom_app_hom_hom_apply e he b hb M _).trans
+      (congrArg _ (firstOrderTransportIsoOfSMulEq_hom_app_hom_hom_apply ..))
 
 /-- Reversing the inner comparison negates the witness. -/
 theorem firstOrderTransportInnerIso_symm (b : Λ) (hb : E = D + innerDerivation k b) :

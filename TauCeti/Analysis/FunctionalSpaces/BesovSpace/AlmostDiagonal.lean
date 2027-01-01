@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.Normed.Lp.DyadicWeight
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -21,12 +21,15 @@ function with
 `‖Δⱼ T Δₖ u‖_p ≤ K 2^{-N |j - k|} ‖Δₖ u‖_p`.
 
 If `N > |s|`, then `T` maps `B^s_{p,q}` boundedly to itself, for all `1 ≤ p, q ≤ ∞`
-(`TauCeti.BesovSpace.exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_le`). Indeed the
+(`TauCeti.BesovSpace.exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_le`). This is a case of
+a reconstruction theorem for series `∑ₖ uₖ` of tempered distributions, here with `uₖ = T Δₖ u`: if
+`2^{ks} ‖Δⱼ uₖ‖_p ≤ K 2^{-N |j - k|} wₖ` with `w ∈ ℓ^q`, then the series converges in the tempered
+distributions to an element of `B^s_{p,q}` of norm `O(‖w‖)`
+(`TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le`). Indeed the
 weighted interaction `2^{js} 2^{-N |j - k|} 2^{-ks}` of the blocks `j` and `k` is at most
-`r^{|j - k|}` with `r = 2^{|s| - N} < 1`, so the weighted blocks of `T u` are the row sums of a
-matrix with geometric decay away from the diagonal, applied to the weighted blocks of `u`. Grouping
-the terms by the offset `d = k - j ∈ ℤ` gives a series in `ℓ^q(ℕ, Lᵖ)` whose `d`-th term has norm
-`O(r^{|d|} ‖u‖)` (`lp.exists_hasSum_and_norm_le_of_summable`).
+`r^{|j - k|}` with `r = 2^{|s| - N} < 1`, so the weighted blocks of the sum are the row sums of a
+matrix with geometric decay away from the diagonal, applied to the sequence `w`, and these lie in
+`ℓ^q` (`lp.exists_two_rpow_mul_norm_tsum_le_of_two_rpow_mul_norm_le`).
 
 Multiplication by a smooth function and pullback by a diffeomorphism with bounded derivatives are
 almost diagonal in this sense, and this is how they are shown to be bounded on Besov spaces. For
@@ -156,6 +159,92 @@ namespace BesovSpace
 
 variable {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
+/-- The series of `exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le` converges in the
+tempered distributions: for `s' = s - (N - |s|)`, the norms of its terms in `B^{s'}_{p,∞}` decay
+geometrically, so it converges absolutely in that space. -/
+private theorem exists_hasSum_of_littlewoodPaleyBlock_le {N : ℝ} (hN : |s| < N) {K : ℝ}
+    (hK : 0 ≤ K) (u : ℕ → 𝓢'(E, F)) (w : lp (fun _ : ℕ ↦ ℝ) q)
+    (hu : ∀ j k : ℕ, ∃ v : Lp F p (volume : Measure E), littlewoodPaleyBlock F φ j (u k) = v ∧
+      2 ^ (s * k) * ‖v‖ ≤ K * (2 : ℝ) ^ (-(N * |(j : ℝ) - k|)) * w k) :
+    ∃ U : 𝓢'(E, F), HasSum u U := by
+  set r : ℝ := 2 ^ (|s| - N)
+  have hr1 : r < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
+  choose v hv hvn using hu
+  set s' := s - (N - |s|) with hs'
+  have hs'N : |s'| ≤ N :=
+    abs_le.2 ⟨by linarith [neg_abs_le s], by linarith [le_abs_self s, abs_nonneg s]⟩
+  have hbound (j k : ℕ) : 2 ^ (s' * j) * ‖v j k‖ ≤ K * ‖w‖ * r ^ k := by
+    have h1 : (2 : ℝ) ^ ((|s'| - N) * |(j : ℝ) - k|) ≤ 1 :=
+      Real.rpow_le_one_of_one_le_of_nonpos one_le_two
+        (mul_nonpos_of_nonpos_of_nonneg (by linarith) (abs_nonneg _))
+    have h2 : r ^ k * (2 : ℝ) ^ ((s - s') * k) = 1 := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, ← Real.rpow_add two_pos,
+        show (|s| - N) * k + (s - s') * k = 0 by rw [hs']; ring, Real.rpow_zero]
+    calc 2 ^ (s' * j) * ‖v j k‖
+        = r ^ k * (2 ^ (s' * j) * (2 ^ ((s - s') * k) * ‖v j k‖)) := by
+          linear_combination (-(2 ^ (s' * j) * ‖v j k‖)) * h2
+      _ ≤ r ^ k * (K * 1 * ‖w‖) := by
+          refine mul_le_mul_of_nonneg_left
+            ((Real.rpow_mul_rpow_mul_le one_le_two hK (hvn j k) s').trans ?_)
+            (by positivity)
+          gcongr
+          exact lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' w k
+      _ = K * ‖w‖ * r ^ k := by ring
+  choose V hV hVn using fun k ↦
+    exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq_of_forall_le (φ := φ)
+      (fun j ↦ v j k) (fun j ↦ hv j k) (hbound · k)
+  have hsum : Summable V := .of_norm_bounded
+    ((summable_geometric_of_lt_one (by positivity) hr1).mul_left (K * ‖w‖)) hVn
+  refine ⟨_, (hsum.hasSum.map (toDistrCLM F φ s' p ∞)
+    (toDistrCLM F φ s' p ∞).continuous).congr_fun fun k ↦ ?_⟩
+  rw [Function.comp_apply, toDistrCLM_apply, hV]
+
+/-- **Reconstruction from almost diagonal pieces.** Let `N` be a real number with `|s| < N` and let
+`uₖ` be tempered distributions. If every block `Δⱼ uₖ` is an `Lᵖ` function with
+`2^{ks} ‖Δⱼ uₖ‖_p ≤ K 2^{-N |j - k|} wₖ` for a sequence `w ∈ ℓ^q`, then `∑ₖ uₖ` converges in the
+tempered distributions to an element of `B^s_{p,q}`, of norm at most `K ∑_{d ∈ ℤ} r^{|d|} ‖w‖` for
+`r = 2^{|s| - N} < 1`. -/
+theorem exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le
+    {N : ℝ} (hN : |s| < N) {K : ℝ} (hK : 0 ≤ K) (u : ℕ → 𝓢'(E, F)) (w : lp (fun _ : ℕ ↦ ℝ) q)
+    (hu : ∀ j k : ℕ, ∃ v : Lp F p (volume : Measure E), littlewoodPaleyBlock F φ j (u k) = v ∧
+      2 ^ (s * k) * ‖v‖ ≤ K * (2 : ℝ) ^ (-(N * |(j : ℝ) - k|)) * w k) :
+    ∃ v : BesovSpace F φ s p q, HasSum u v.toDistr ∧
+      ‖v‖ ≤ K * (∑' d : ℤ, ((2 : ℝ) ^ (|s| - N)) ^ d.natAbs) * ‖w‖ := by
+  obtain ⟨U, hU⟩ := exists_hasSum_of_littlewoodPaleyBlock_le hN hK u w hu
+  choose v hv hvn using hu
+  -- The weighted blocks of the sum are the row sums of a matrix with geometric decay.
+  obtain ⟨hsum, a, ha, han⟩ :=
+    lp.exists_two_rpow_mul_norm_tsum_le_of_two_rpow_mul_norm_le hN hK w hvn
+  have hblock (j : ℕ) : littlewoodPaleyBlock F φ j U =
+      ((∑' k, v j k : Lp F p (volume : Measure E)) : 𝓢'(E, F)) :=
+    ((hU.map (littlewoodPaleyBlock F φ j) (littlewoodPaleyBlock F φ j).continuous).congr_fun
+      fun k ↦ (hv j k).symm).unique ((hsum j).hasSum.map (Lp.toTemperedDistributionCLM F volume p)
+        (Lp.toTemperedDistributionCLM F volume p).continuous)
+  obtain ⟨V, hV, hVn⟩ :=
+    exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq (φ := φ) _ a hblock ha
+  exact ⟨V, hV ▸ hU, hVn.trans han⟩
+
+/-- **Reconstruction from pieces with rapidly decaying blocks.** Let `gₖ` be `Lᵖ` functions with
+`‖Δⱼ gₖ‖ ≤ C 2^{-M |j - k|} cₖ`, where `M = ⌊|s|⌋ + 1`. If `2^{ks} cₖ` is dominated by a sequence
+`w ∈ ℓ^q`, then `∑ₖ gₖ` converges in the tempered distributions to an element of `B^s_{p,q}`, of
+norm at most a constant multiple of `C ‖w‖`. This is
+`TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le` with an integral
+decay rate, for pieces whose size is given without the weight. -/
+theorem exists_hasSum_toDistr_and_norm_le_of_norm_littlewoodPaleyBlock_le_mul
+    {C : ℝ} (hC : 0 ≤ C) (s : ℝ) (g : ℕ → Lp F p (volume : Measure E)) {c : ℕ → ℝ}
+    (hg : ∀ j k : ℕ, ∃ x : Lp F p (volume : Measure E),
+      littlewoodPaleyBlock F φ j (g k : 𝓢'(E, F)) = x ∧
+        ‖x‖ ≤ C * 2 ^ (-((⌊|s|⌋₊ + 1 : ℕ) * |(j : ℝ) - k|)) * c k)
+    (w : lp (fun _ : ℕ ↦ ℝ) q) (hw : ∀ k : ℕ, 2 ^ (s * k) * c k ≤ w k) :
+    ∃ v : BesovSpace F φ s p q, HasSum (fun k ↦ (g k : 𝓢'(E, F))) v.toDistr ∧
+      ‖v‖ ≤ C * (∑' d : ℤ, ((2 : ℝ) ^ (|s| - (⌊|s|⌋₊ + 1 : ℕ))) ^ d.natAbs) * ‖w‖ := by
+  refine exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le
+    (by exact_mod_cast Nat.lt_floor_add_one |s|) hC _ w fun j k ↦ ?_
+  obtain ⟨x, hx, hxn⟩ := hg j k
+  refine ⟨x, hx, (mul_le_mul_of_nonneg_left hxn (by positivity)).trans ?_⟩
+  rw [mul_left_comm]
+  exact mul_le_mul_of_nonneg_left (hw k) (by positivity)
+
 /-- **Almost diagonal operators are bounded on Besov spaces.** Let `T` be a continuous linear map
 of tempered distributions, `N` a real number with `|s| < N` and `u ∈ B^s_{p,q}`. If every block
 `Δⱼ T Δₖ u` is an `Lᵖ` function of norm at most `K 2^{-N |j - k|} ‖Δₖ u‖_p`, then `T u` lies in
@@ -168,54 +257,16 @@ theorem exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_le
         ‖v‖ ≤ K * (2 : ℝ) ^ (-(N * |(j : ℝ) - k|)) * ‖u.block k‖) :
     ∃ v : BesovSpace F φ s p q, v.toDistr = T u.toDistr ∧
       ‖v‖ ≤ K * (∑' d : ℤ, ((2 : ℝ) ^ (|s| - N)) ^ d.natAbs) * ‖u‖ := by
-  set r : ℝ := 2 ^ (|s| - N)
-  have hr0 : 0 ≤ r := by positivity
-  have hr1 : r < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
-  set c : ℕ → ℂ := fun j ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)
-  choose v hv hvn using hT
-  -- `2^{js} Δⱼ T Δₖ u` is dominated by `K r^{|k - j|}` times the weighted block `2^{ks} Δₖ u`.
-  have hentry (j k : ℕ) :
-      ‖c j • v j k‖ ≤ K * r ^ ((k : ℤ) - j).natAbs * ‖u.weightedBlocks k‖ := by
-    have hexp : s * j + -(N * |(j : ℝ) - k|) ≤ (|s| - N) * |(j : ℝ) - k| + s * k := by
-      have := (le_abs_self (s * (j - k))).trans_eq (abs_mul s ((j : ℝ) - k))
-      nlinarith
-    have hr : r ^ ((k : ℤ) - j).natAbs = (2 : ℝ) ^ ((|s| - N) * |(j : ℝ) - k|) := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, Nat.cast_natAbs, Int.cast_abs,
-        abs_sub_comm, Int.cast_sub, Int.cast_natCast, Int.cast_natCast]
-    rw [norm_smul, Complex.norm_of_nonneg (by positivity), u.norm_weightedBlocks_apply k, hr]
-    calc (2 : ℝ) ^ (s * j) * ‖v j k‖
-        ≤ (2 : ℝ) ^ (s * j) * (K * (2 : ℝ) ^ (-(N * |(j : ℝ) - k|)) * ‖u.block k‖) := by
-          gcongr
-          exact hvn j k
-      _ = K * (2 : ℝ) ^ (s * j + -(N * |(j : ℝ) - k|)) * ‖u.block k‖ := by
-          rw [Real.rpow_add two_pos]
-          ring
-      _ ≤ K * (2 : ℝ) ^ ((|s| - N) * |(j : ℝ) - k| + s * k) * ‖u.block k‖ := by
-          gcongr
-          exact one_le_two
-      _ = _ := by
-          rw [Real.rpow_add two_pos]
-          ring
-  have hsum : Summable fun d : ℤ ↦ r ^ d.natAbs :=
-    summable_int_iff_summable_nat_and_neg.2
-      ⟨by simpa using summable_geometric_of_lt_one hr0 hr1,
-        by simpa using summable_geometric_of_lt_one hr0 hr1⟩
-  obtain ⟨W, hWj, hWn⟩ := lp.exists_hasSum_and_norm_le_of_summable u.weightedBlocks
-    (fun d ↦ by positivity) hsum hK (fun j k ↦ c j • v j k) hentry
-  -- The tempered distribution of `W j` is `2^{js} Δⱼ T u`, the limit of
-  -- `2^{js} Δⱼ T ∑_{k < n} Δₖ u`.
-  have hW (j : ℕ) : (W j : 𝓢'(E, F)) = c j • littlewoodPaleyBlock F φ j (T u.toDistr) := by
-    have h₁ := ((Lp.toTemperedDistributionCLM F volume p).continuous.tendsto _).comp
-      (hWj j).tendsto_sum_nat
-    have h₂ := ((c j • (littlewoodPaleyBlock F φ j ∘L T)).continuous.tendsto _).comp
-      (tendsto_sum_littlewoodPaleyBlock φ u.toDistr)
-    refine tendsto_nhds_unique h₁ (h₂.congr fun n ↦ ?_)
-    simp only [Function.comp_apply, map_sum, map_smul, smul_apply,
-      ContinuousLinearMap.comp_apply, Lp.toTemperedDistributionCLM_apply]
-    simp_rw [← u.coe_block, hv]
-  refine ⟨⟨T u.toDistr, W, hW⟩, rfl, ?_⟩
-  rw [← norm_weightedBlocks, ← u.norm_weightedBlocks]
-  exact hWn.trans_eq (by ring)
+  obtain ⟨v, hv, hvn⟩ := exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le
+    (φ := φ) (s := s) (p := p) hN hK (fun k ↦ T (u.block k : 𝓢'(E, F))) u.weightedBlockNorms
+    fun j k ↦ by
+      obtain ⟨v, hv, hvn⟩ := hT j k
+      refine ⟨v, hv, ?_⟩
+      rw [weightedBlockNorms_apply, mul_left_comm]
+      gcongr
+  refine ⟨v, hv.unique (((hasSum_littlewoodPaleyBlock φ u.toDistr).map T T.continuous).congr_fun
+    fun k ↦ ?_), by rwa [norm_weightedBlockNorms] at hvn⟩
+  rw [Function.comp_apply, coe_block]
 
 end BesovSpace
 

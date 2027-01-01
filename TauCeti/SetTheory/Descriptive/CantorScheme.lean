@@ -20,14 +20,16 @@ be a single point. If moreover any point of `A (false :: l)` is
 sibling pieces below their common prefix. So the scheme carries a Cantor antichain for `E` on its
 root `A []`.
 
-No closedness of the pieces, completeness of the space or disjointness of siblings is assumed;
-the nonempty branch intersections are a hypothesis. Injectivity follows from the antichain
+No closedness of the pieces or completeness of the space is assumed; the nonempty branch
+intersections are a hypothesis. Disjointness of siblings needs no separate hypothesis: by
+reflexivity of `E`, `E`-inequivalent siblings are disjoint. Injectivity follows from the antichain
 property by reflexivity of `E`. For closure-antitone schemes of nonempty sets in a complete space
 the hypothesis can be discharged by Mathlib's `CantorScheme.ClosureAntitone.map_of_vanishingDiam`,
 while fusion arguments can supply it for schemes of non-closed sets.
 
 For equality, `E = ⊥`, this recovers under these extra hypotheses the injectivity given by
-Mathlib's `CantorScheme.Disjoint.map_injective`, which needs neither vanishing diameter nor
+Mathlib's `CantorScheme.Disjoint.map_injective`; there the assumption on siblings is the same, since
+`⊥`-inequivalent siblings are disjoint siblings, but that lemma needs neither vanishing diameter nor
 nonempty branch intersections and gives injectivity on the domain of `inducedMap`.
 
 ## Main results

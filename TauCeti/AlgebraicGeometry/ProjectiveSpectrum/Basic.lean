@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
@@ -48,6 +48,9 @@ of the structure sheaf of `Spec` over basic opens
 
 * `AlgebraicGeometry.Proj.mapIso`: the isomorphism `Proj ℬ ≅ Proj 𝒜` induced by mutually inverse
   graded ring homomorphisms.
+* `AlgebraicGeometry.Proj.isoOfAlgEquiv`: the isomorphism `Proj A ≅ Proj B` induced by an
+  `R`-algebra isomorphism `A ≃ₐ[R] B` preserving degrees, over `Spec R`
+  (`AlgebraicGeometry.Proj.isoOfAlgEquiv_hom_toSpecCoeff`).
 
 ## Main results
 
@@ -98,6 +101,8 @@ of the structure sheaf of `Spec` over basic opens
   `AlgebraicGeometry.Proj.val_appLE_apply`, `AlgebraicGeometry.Proj.awayι_toSpecCoeff`,
   `AlgebraicGeometry.Proj.toSpecCoeff_appLE_basicOpen` (on `D₊(f)` the coefficient `r` is the
   fraction `r / 1`), and `AlgebraicGeometry.Proj.map_toSpecCoeff`.
+* `AlgebraicGeometry.Proj.toSpecCoeff_appTop_eq_zero_iff`: vanishing of a coefficient can be
+  tested on any basic-open cover by homogeneous elements of positive degree.
 * `AlgebraicGeometry.Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top`: if `A` is generated in degree
   one over `A₀`, the standard opens of degree-one elements cover `Proj A`.
 * `ProjectiveSpectrum.exists_le_mem_notMem`: a projective point misses homogeneous elements of
@@ -701,6 +706,33 @@ theorem toSpecCoeff_appLE_basicOpen {f : A} {m : ℕ} (f_deg : f ∈ 𝒜 m) (hm
   -- the scalars of `Away 𝒜 f` are by definition those of `A₀` followed by the fractions `a / 1`
   rfl
 
+/-- A coefficient vanishes on Proj precisely when it vanishes in the degree-zero
+localizations of the members of any basic-open cover by homogeneous elements of positive degree. -/
+theorem toSpecCoeff_appTop_eq_zero_iff {ι : Type*} (x : ι → A) {d : ι → ℕ}
+    (hx : ∀ i, x i ∈ 𝒜 (d i)) (hd : ∀ i, 0 < d i)
+    (hcover : ⨆ i, basicOpen 𝒜 (x i) = ⊤) (r : R) :
+    (toSpecCoeff 𝒜).appTop ((Scheme.ΓSpecIso (.of R)).inv r) = 0 ↔
+      ∀ i, algebraMap R (Away 𝒜 (x i)) r = 0 := by
+  have hlocal (i : ι) :
+      (Proj 𝒜).presheaf.map (homOfLE (show basicOpen 𝒜 (x i) ≤ ⊤ from le_top)).op
+        ((toSpecCoeff 𝒜).appTop ((Scheme.ΓSpecIso (.of R)).inv r)) = 0 ↔
+        algebraMap R (Away 𝒜 (x i)) r = 0 := by
+    have happ : (toSpecCoeff 𝒜).appTop =
+        (toSpecCoeff 𝒜).appLE ⊤ ⊤ (toSpecCoeff 𝒜).preimage_top.ge :=
+      (toSpecCoeff 𝒜).app_eq_appLE
+    rw [← CommRingCat.comp_apply, happ, Scheme.Hom.appLE_map]
+    rw [toSpecCoeff_appLE_basicOpen 𝒜 (hx i) (hd i),
+      ← basicOpenIsoAway_hom 𝒜 _ (hx i) (hd i)]
+    exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).injective
+  constructor
+  · intro h i
+    exact (hlocal i).mp (by rw [h, map_zero])
+  · intro h
+    refine (Proj 𝒜).sheaf.eq_of_locally_eq' (fun i ↦ basicOpen 𝒜 (x i)) ⊤
+      (fun _ ↦ homOfLE le_top) hcover.ge _ 0 fun i ↦ ?_
+    rw [map_zero]
+    exact (hlocal i).mpr (h i)
+
 /-- `Proj.map f` lies over the coefficient ring when `f` preserves the scalars in degree zero. -/
 @[reassoc]
 theorem map_toSpecCoeff {B : Type u} [CommRing B] [Algebra R B] {ℬ : ℕ → Submodule R B}
@@ -711,6 +743,50 @@ theorem map_toSpecCoeff {B : Type u} [CommRing B] [Algebra R B] {ℬ : ℕ → S
   rw [toSpecCoeff, map_toSpecZero_assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, toSpecCoeff]
   congr 3
   exact RingHom.ext hR
+
+section AlgEquiv
+
+variable {𝒜} {B : Type u} [CommRing B] [Algebra R B] {ℬ : ℕ → Submodule R B} [GradedAlgebra ℬ]
+  (e : A ≃ₐ[R] B) (he : ∀ k x, e x ∈ ℬ k ↔ x ∈ 𝒜 k)
+
+/-- **The projective spectra of isomorphic graded algebras.** An `R`-algebra isomorphism
+`e : A ≃ₐ[R] B` sending the degree `k` part of `A` onto that of `B` induces `Proj A ≅ Proj B`,
+over `Spec R` (`isoOfAlgEquiv_hom_toSpecCoeff`). -/
+noncomputable def isoOfAlgEquiv : Proj 𝒜 ≅ Proj ℬ :=
+  mapIso ⟨e.symm, fun {k y} hy ↦ (he k (e.symm y)).mp (by rwa [AlgEquiv.apply_symm_apply])⟩
+    ⟨e, fun {k x} hx ↦ (he k x).mpr hx⟩ e.symm_apply_apply e.apply_symm_apply
+
+/-- The isomorphism `Proj A ≅ Proj B` induced by `e` is `Proj.map` of `e.symm`, as a graded ring
+homomorphism. -/
+theorem isoOfAlgEquiv_hom :
+    (isoOfAlgEquiv e he).hom =
+      map ⟨e.symm, fun {k y} hy ↦ (he k (e.symm y)).mp (by rwa [AlgEquiv.apply_symm_apply])⟩
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _ e.symm.surjective) :=
+  (rfl)
+
+/-- The inverse isomorphism `Proj B ≅ Proj A` is `Proj.map` of `e`, as a graded ring
+homomorphism. -/
+theorem isoOfAlgEquiv_inv :
+    (isoOfAlgEquiv e he).inv =
+      map ⟨e, fun {k x} hx ↦ (he k x).mpr hx⟩
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _ e.surjective) :=
+  (rfl)
+
+/-- The isomorphism `Proj A ≅ Proj B` induced by a graded isomorphism `A ≃ₐ[R] B` lies over
+`Spec R`. -/
+@[reassoc (attr := simp)]
+theorem isoOfAlgEquiv_hom_toSpecCoeff :
+    (isoOfAlgEquiv e he).hom ≫ toSpecCoeff ℬ = toSpecCoeff 𝒜 :=
+  -- On degree zero the map is `e.symm`, which fixes the scalars.
+  map_toSpecCoeff _ _ _ fun r ↦ Subtype.ext (e.symm.commutes r)
+
+/-- The inverse isomorphism `Proj B ≅ Proj A` lies over `Spec R`. -/
+@[reassoc (attr := simp)]
+theorem isoOfAlgEquiv_inv_toSpecCoeff :
+    (isoOfAlgEquiv e he).inv ≫ toSpecCoeff 𝒜 = toSpecCoeff ℬ := by
+  rw [Iso.inv_comp_eq, isoOfAlgEquiv_hom_toSpecCoeff]
+
+end AlgEquiv
 
 end Coeff
 

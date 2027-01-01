@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Defs
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.PSeries
 public import TauCeti.Analysis.PSeries.Integer
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
@@ -204,6 +205,23 @@ theorem hasSum_tsum_iteratedLatticeSum (k : ℕ) (hτ : τ.im ≠ 0) (c : ℂ) :
   rw [iteratedLatticeSum_def]
   exact (summable_tsum_inv_lattice_add_pow k hτ c).hasSum
 
+/-! ### Lattice sums of odd order -/
+
+/-- The lattice sum of odd order `k` vanishes if the shift `c` is half a lattice point,
+`2c = a + bτ` with `a, b ∈ ℤ`. -/
+theorem iteratedLatticeSum_eq_zero_of_odd {k : ℕ} (hk : Odd k) {c τ : ℂ} {a b : ℤ}
+    (hc : 2 * c = a + b * τ) : iteratedLatticeSum k c τ = 0 := by
+  rw [← CharZero.eq_neg_self_iff]
+  conv_lhs => rw [iteratedLatticeSum_def, ← (Equiv.subLeft (-b)).tsum_eq]
+  rw [iteratedLatticeSum_def, ← tsum_neg]
+  refine tsum_congr fun n ↦ ?_
+  rw [← tsum_neg, ← (Equiv.subLeft (-a)).tsum_eq]
+  refine tsum_congr fun m ↦ ?_
+  rw [Equiv.subLeft_apply, Equiv.subLeft_apply, ← inv_neg, ← hk.neg_pow]
+  congr 2
+  push_cast
+  linear_combination hc
+
 /-! ### Comparison with the lattice sums of a period pair and with the Eisenstein series `G₂` -/
 
 /-- For `k ≥ 3` and `Im τ ≠ 0` the iterated sum is Mathlib's shifted lattice sum
@@ -211,6 +229,34 @@ theorem hasSum_tsum_iteratedLatticeSum (k : ℕ) (hτ : τ.im ≠ 0) (c : ℂ) :
 theorem iteratedLatticeSum_eq_sumInvPow (hk : 3 ≤ k) (hτ : τ.im ≠ 0) (c : ℂ) :
     iteratedLatticeSum k c τ = (PeriodPair.ofReal 1 τ one_ne_zero hτ).sumInvPow (-c) k :=
   (hasSum_iteratedLatticeSum hk hτ c).unique (hasSum_inv_lattice_add_pow hk hτ c)
+
+open _root_.UpperHalfPlane (periodPair_ω₁ periodPair_ω₂)
+open scoped PeriodPair
+
+/-- `℘(x) + η₁` is the lattice sum of order `2` with shift `-x`. Here `η₁` is the quasi-period
+of `1`. -/
+theorem _root_.UpperHalfPlane.weierstrassP_periodPair_add_quasiPeriod_ω₂_eq_iteratedLatticeSum
+    (t : UpperHalfPlane) (x : ℂ) :
+    ℘[t.periodPair] x + t.periodPair.quasiPeriod ⟨_, t.periodPair.ω₂_mem_lattice⟩ =
+      iteratedLatticeSum 2 (-x) t := by
+  have h := (t.hasSum_weierstrassP_periodPair_rows x).add t.hasSum_quasiPeriod_ω₂_periodPair
+  rw [iteratedLatticeSum_def, ← h.tsum_eq]
+  refine tsum_congr fun n ↦ ?_
+  rw [sub_add_cancel, ← UpperHalfPlane.rowSum_neg, UpperHalfPlane.rowSum_def]
+  refine tsum_congr fun m ↦ ?_
+  rw [one_div]
+  ring_nf
+
+/-- For `k ≥ 3` Mathlib's shifted lattice sum at `x` is the lattice sum with shift `-x`. -/
+theorem _root_.UpperHalfPlane.sumInvPow_periodPair_eq_iteratedLatticeSum
+    (t : UpperHalfPlane) (x : ℂ) {k : ℕ} (hk : 3 ≤ k) :
+    t.periodPair.sumInvPow x k = iteratedLatticeSum k (-x) t := by
+  have ht : (t : ℂ).im ≠ 0 := t.im_ne_zero
+  have hL : t.periodPair.lattice = (PeriodPair.ofReal 1 (t : ℂ) one_ne_zero ht).lattice := by
+    rw [PeriodPair.lattice_ofReal, ofReal_one, PeriodPair.lattice, periodPair_ω₁, periodPair_ω₂,
+      Set.pair_comm]
+  rw [iteratedLatticeSum_eq_sumInvPow hk ht, neg_neg, PeriodPair.sumInvPow,
+    PeriodPair.sumInvPow, hL]
 
 /-- For `k ≥ 3` and `Im τ ≠ 0`, `δ_k(τ)` is the lattice sum `PeriodPair.G k` of `ℤ + ℤτ`. -/
 theorem thetaDelta_eq_G (hk : 3 ≤ k) (hτ : τ.im ≠ 0) :
@@ -266,7 +312,8 @@ theorem not_summable_inv_lattice_add_sq (τ c : ℂ) :
     simp only [Prod.mk.injEq, Nat.cast_inj, Nat.add_right_cancel_iff] at hpq
     exact Prod.ext hpq.1 hpq.2
   set C := 1 + (B + 1) * ‖τ‖ + ‖c‖
-  refine not_summable_one_div_add_add_two_sq (.of_nonneg_of_le (fun _ ↦ by positivity)
+  refine (summable_one_div_add_add_pow_iff (c := 2) (k := 2)).not.mpr (lt_irrefl 2)
+    (.of_nonneg_of_le (fun _ ↦ by positivity)
     (fun p ↦ ?_) ((h.norm.comp_injective hinj).mul_left (C ^ 2)))
   simp only [Function.comp_apply, Int.cast_natCast, Nat.cast_add]
   have hne : (p.1 + (p.2 + B) * τ + c : ℂ) ≠ 0 := fun h0 ↦ by

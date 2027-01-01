@@ -27,7 +27,7 @@ group von Neumann algebra `L(ℤ² ⋊ G)` is a factor. This applies to every fi
 
 ## References
 
-* C. Anantharaman and S. Popa, *An Introduction to II₁ Factors*, Proposition 1.3.7 and
+* C. Anantharaman and S. Popa, *An Introduction to II₁ Factors*, Proposition 1.3.9 and
   Example 18.1.5.
 -/
 

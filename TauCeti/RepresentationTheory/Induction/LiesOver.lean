@@ -128,7 +128,7 @@ end Defs
 
 section Induction
 
-variable {k G : Type u} {N : Type v} [Field k] [Group G] [Group N]
+variable {k : Type u} {G : Type v} {N : Type w} [Field k] [Group G] [Group N]
 
 /-- **Induction preserves lying over.** If `A` lies over `V` along `φ : N →* S`, then
 `Ind_S^G A` lies over `V` along the composite `N → S → G`. -/
@@ -137,15 +137,9 @@ theorem LiesOver.indFDRep {S : Subgroup G} [S.FiniteIndex] {A : FDRep k S}
     (indFDRep A).LiesOver (S.subtype.comp φ) V := by
   obtain ⟨f, hf⟩ := h
   let η := (Action.res (FGModuleCat k) φ).map (indFDRepUnit A)
-  refine ⟨f ≫ η, fun hzero => hf ?_⟩
-  apply Action.Hom.ext
-  ext v
-  have hv := ConcreteCategory.congr_hom hzero v
-  -- Restriction does not change the underlying linear map, but its carrier wrapper is opaque.
-  change indFDRepUnit A (f v) = 0 at hv
-  have hmapzero : indFDRepUnit A (0 : A) = 0 :=
-    (indFDRepUnit A).hom.hom.hom.map_zero
-  exact indFDRepUnit_injective A (hv.trans hmapzero.symm)
+  -- Restriction leaves the underlying function of the unit unchanged.
+  have : Mono η := ConcreteCategory.mono_of_injective η (indFDRepUnit_injective A)
+  exact ⟨f ≫ η, (Limits.comp_eq_zero_iff_of_mono η).not.mpr hf⟩
 
 end Induction
 

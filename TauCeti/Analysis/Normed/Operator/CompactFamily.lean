@@ -15,7 +15,8 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 A continuous family of bounded operators which is invertible on a compact parameter slice
 remains invertible on a common neighborhood of that slice, with a uniform operator-norm bound
-on its inverses. Only the domain of the operators needs to be complete.
+on its inverses (`IsCompact.exists_mem_nhdsSet_isInvertible_norm_inverse_le`). Only the domain of
+the operators needs to be complete.
 
 A continuous family of bounded operators is uniformly bounded on a compact parameter set
 (`IsCompact.exists_forall_norm_apply_le_mul_norm`).
@@ -44,14 +45,14 @@ variable {𝕜 X Y E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- Invertibility on a compact parameter slice gives a common neighborhood in the other
-parameter, with uniformly bounded inverses. The compact set may be empty. -/
-theorem exists_mem_nhds_isInvertible_norm_inverse_le {K : Set X} (hK : IsCompact K)
+/-- Invertibility on a compact parameter slice `K × {y₀}` persists on a product `U × V` of
+neighborhoods of `K` and of `y₀`, with uniformly bounded inverses. The compact set may be empty. -/
+theorem exists_mem_nhdsSet_isInvertible_norm_inverse_le {K : Set X} (hK : IsCompact K)
     (L : X × Y → E →L[𝕜] F) (y₀ : Y)
     (hL : ∀ x ∈ K, ContinuousAt L (x, y₀))
     (hinv : ∀ x ∈ K, (L (x, y₀)).IsInvertible) :
-    ∃ V ∈ 𝓝 y₀, ∃ C : ℝ, 0 ≤ C ∧
-      ∀ x ∈ K, ∀ y ∈ V, (L (x, y)).IsInvertible ∧ ‖(L (x, y)).inverse‖ ≤ C := by
+    ∃ U ∈ 𝓝ˢ K, ∃ V ∈ 𝓝 y₀, ∃ C : ℝ, 0 ≤ C ∧
+      ∀ x ∈ U, ∀ y ∈ V, (L (x, y)).IsInvertible ∧ ‖(L (x, y)).inverse‖ ≤ C := by
   have hcont : ContinuousOn (fun x ↦ ‖(L (x, y₀)).inverse‖) K := by
     intro x hx
     have hi : ContinuousAt (fun A : E →L[𝕜] F ↦ A.inverse) (L (x, y₀)) :=
@@ -73,8 +74,19 @@ theorem exists_mem_nhds_isInvertible_norm_inverse_le {K : Set X} (hK : IsCompact
     exact ((hL x hx).eventually (hinv x hx).eventually_nhds).and
       (hnorm.eventually (gt_mem_nhds hlt))
   obtain ⟨U, hU, V, hV, hUV⟩ := mem_prod_iff.1 hnear
-  refine ⟨V, hV, C, by positivity, fun x hx y hy ↦ ?_⟩
-  exact (hUV ⟨subset_of_mem_nhdsSet hU hx, hy⟩).imp_right le_of_lt
+  exact ⟨U, hU, V, hV, C, by positivity, fun x hx y hy ↦ (hUV ⟨hx, hy⟩).imp_right le_of_lt⟩
+
+/-- Invertibility on a compact parameter slice gives a common neighborhood in the other
+parameter, with uniformly bounded inverses. The compact set may be empty. -/
+theorem exists_mem_nhds_isInvertible_norm_inverse_le {K : Set X} (hK : IsCompact K)
+    (L : X × Y → E →L[𝕜] F) (y₀ : Y)
+    (hL : ∀ x ∈ K, ContinuousAt L (x, y₀))
+    (hinv : ∀ x ∈ K, (L (x, y₀)).IsInvertible) :
+    ∃ V ∈ 𝓝 y₀, ∃ C : ℝ, 0 ≤ C ∧
+      ∀ x ∈ K, ∀ y ∈ V, (L (x, y)).IsInvertible ∧ ‖(L (x, y)).inverse‖ ≤ C := by
+  obtain ⟨U, hU, V, hV, C, hC, hUV⟩ :=
+    hK.exists_mem_nhdsSet_isInvertible_norm_inverse_le L y₀ hL hinv
+  exact ⟨V, hV, C, hC, fun x hx ↦ hUV x (subset_of_mem_nhdsSet hU hx)⟩
 
 /-- On a compact parameter set `K` where `Φ (S x)` is invertible, if `Φ` is continuous and `S` and
 `J` are continuous on `K`, then `Φ (S x - δ • J x)` remains invertible with uniformly bounded

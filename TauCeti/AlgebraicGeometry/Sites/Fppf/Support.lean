@@ -10,8 +10,6 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.Cohomology
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.Sections
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.Relative
 
-import TauCeti.AlgebraicGeometry.Sites.Fpqc
-import TauCeti.AlgebraicGeometry.Sites.Zariski.Pair
 import TauCeti.Topology.Sets.Closeds
 
 /-!
@@ -33,10 +31,12 @@ In degree zero `H⁰_Z(T, F)` is the group of sections of `F` over `T` whose res
 vanishes. The groups are functorial in the coefficients and, for a morphism `f : T' ⟶ T` of
 `S`-schemes and a closed `Z' ⊆ T'` containing `f⁻¹ Z`, contravariant in the pair, compatibly with
 the long exact sequence. They vanish for `Z = ∅`, are the absolute groups `Hⁿ_fppf(T, F)` for
-`Z = T`, satisfy excision for opens `V ⊇ Z`, and closed subsets `Z' ⊆ Z` give the long exact
-sequence of the triple
+`Z = T`, and closed subsets `Z' ⊆ Z` give the long exact sequence of the triple
 
 `⋯ ⟶ Hⁿ_{Z'}(T, F) ⟶ Hⁿ_Z(T, F) ⟶ Hⁿ_{Z ∩ (T ∖ Z')}(T ∖ Z', F) ⟶ Hⁿ⁺¹_{Z'}(T, F) ⟶ ⋯`.
+
+Excision, for opens `V ⊇ Z` and more generally for étale morphisms `V ⟶ T` that are isomorphisms
+over `Z`, is proved in `TauCeti.AlgebraicGeometry.Sites.Fppf.Support.Etale`.
 
 ## Main declarations
 
@@ -53,8 +53,6 @@ sequence of the triple
   `f : T' ⟶ T` with `f⁻¹ Z ⊆ Z'`, compatible with the long exact sequences of supports;
 * `fppfCohomologyWithSupport.subsingleton_bot` and `fppfCohomologyWithSupport.topAddEquiv`: the
   empty and the whole support;
-* `fppfCohomologyWithSupport.excisionAddEquiv`: excision `Hⁿ_Z(T, F) ≃ Hⁿ_{Z ∩ V}(V, F)` for an
-  open `V ⊇ Z`;
 * `fppfCohomologyWithSupport.tripleδ`: the connecting map of the long exact sequence of a triple
   `Z' ⊆ Z ⊆ T`, whose exactness is `fppfCohomologyWithSupport.exact_restrict_restrict`,
   `fppfCohomologyWithSupport.exact_restrict_tripleδ` and
@@ -97,6 +95,12 @@ to the complement of `Z` vanishes: `H⁰_Z(T, F) = ker(F(T) ⟶ F(T ∖ Z))`. -/
 def zeroEquiv :
     fppfCohomologyWithSupport F T Z 0 ≃+ (F.obj.map (overOpensι T Z.compl).op).hom.ker :=
   (uliftFreeYonedaSheafSections.{u + 1} (fppfTopology.over S)).relativeExtZeroEquiv F _
+
+/-- The degree-zero identification is that of relative cohomology of the inclusion `T ∖ Z ⟶ T`. -/
+lemma zeroEquiv_apply (x : fppfCohomologyWithSupport F T Z 0) :
+    zeroEquiv F T Z x = (uliftFreeYonedaSheafSections.{u + 1}
+      (fppfTopology.over S)).relativeExtZeroEquiv F (overOpensι T Z.compl) x :=
+  (rfl)
 
 /-- If sections of `F` over `T` are determined by their restriction to the complement of `Z`, there
 is no degree-zero cohomology with supports in `Z`. -/
@@ -314,71 +318,6 @@ theorem toFppfCohomology_bijective_of_eq_top (hZ : Z = ⊤) (n : ℕ) :
   convert (topAddEquiv F T n).bijective using 1
   ext x
   exact (topAddEquiv_apply x).symm
-
-/-! ### Excision -/
-
-section Excision
-
-variable (V : T.left.Opens)
-
-/-- For an open `V ⊆ T` containing `Z`, the square formed by `V ∖ Z ⟶ V`, `T ∖ Z ⟶ T` and the
-inclusions of `V` induces an isomorphism of relative cokernels, the excision isomorphism of free
-sheaves. -/
-private lemma isIso_relativeCokernelMap_overOpensι (hV : (Z : Set T.left) ⊆ V) :
-    IsIso (relativeCokernelMap (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S))
-      (overOpensι (overOpens T V) (Z.preimage V.ι.continuous).compl) (overOpensι T Z.compl)
-      (overComplMap (overOpensι T V) (preimage_overOpensι_subset Z V)) (overOpensι T V)
-      (overComplMap_comp_overOpensι (overOpensι T V) (preimage_overOpensι_subset Z V)).symm) := by
-  refine ((uliftFreeYonedaSheafSections.{u + 1}
-    (fppfTopology.over S)).isIso_relativeCokernelMap_iff _ _ _ _ _).2 fun G s hs ↦ ?_
-  have hW : Z.compl ⊔ V = ⊤ := by
-    refine eq_top_iff.2 fun x _ ↦ Opens.mem_sup.2 ?_
-    by_cases hx : x ∈ Z
-    · exact Or.inr (hV hx)
-    · exact Or.inl (Closeds.mem_compl.2 hx)
-  have hG : Presieve.IsSheaf (fppfTopology.over S) (G.obj ⋙ CategoryTheory.forget _) :=
-    (isSheaf_iff_isSheaf_of_type _ _).1
-      ((Presheaf.isSheaf_iff_isSheaf_forget _ G.obj _).1 G.property)
-  obtain ⟨t, ht, huniq⟩ := existsUnique_map_eq_of_sup_eq_top zariskiTopology_le_fppfTopology hG hW
-    (0 : G.obj.obj _) s fun Y g₁ g₂ hg ↦ by
-      obtain ⟨c, rfl⟩ := exists_comp_overOpensι_eq V g₁ g₂ hg
-      simp only [Functor.comp_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, map_zero, op_comp,
-        Functor.map_comp, AddCommGrpCat.hom_comp, AddMonoidHom.coe_comp, Function.comp_apply,
-        (AddMonoidHom.mem_ker).1 hs]
-  simp only [Functor.comp_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] at ht huniq
-  exact ⟨t, ⟨(AddMonoidHom.mem_ker).2 ht.1, ht.2⟩,
-    fun t' ht' ↦ huniq t' ⟨(AddMonoidHom.mem_ker).1 ht'.1, ht'.2⟩⟩
-
-variable (F) in
-/-- **Excision** for an open `V ⊆ T` containing `Z`: `Hⁿ_Z(T, F) ≃ Hⁿ_{Z ∩ V}(V, F)` through
-restriction. -/
-noncomputable def excisionAddEquiv (hV : (Z : Set T.left) ⊆ V) (n : ℕ) :
-    fppfCohomologyWithSupport F T Z n ≃+
-      fppfCohomologyWithSupport F (overOpens T V) (Z.preimage V.ι.continuous) n :=
-  haveI := isIso_relativeCokernelMap_overOpensι V hV
-  RelativeExt.mapAddEquiv _ F _ _ _ _
-    (overComplMap_comp_overOpensι (overOpensι T V) (preimage_overOpensι_subset Z V)).symm n
-
-@[simp]
-lemma excisionAddEquiv_apply (hV : (Z : Set T.left) ⊆ V) {n : ℕ}
-    (x : fppfCohomologyWithSupport F T Z n) :
-    excisionAddEquiv F V hV n x =
-      restrict F (overOpensι T V) (Z := Z) (Z' := Z.preimage V.ι.continuous)
-      (preimage_overOpensι_subset Z V) n x :=
-  haveI := isIso_relativeCokernelMap_overOpensι V hV
-  RelativeExt.mapAddEquiv_apply _ _ _ _ _ _ _ x
-
-variable (F) in
-/-- **Excision** for an open `V ⊆ T` containing `Z`: restriction `Hⁿ_Z(T, F) ⟶ Hⁿ_{Z ∩ V}(V, F)` is
-bijective. -/
-theorem restrict_overOpensι_bijective (hV : (Z : Set T.left) ⊆ V) (n : ℕ) :
-    Function.Bijective (restrict F (overOpensι T V) (Z := Z) (Z' := Z.preimage V.ι.continuous)
-      (preimage_overOpensι_subset Z V) n) := by
-  convert (excisionAddEquiv F V hV n).bijective using 1
-  ext x
-  exact (excisionAddEquiv_apply V hV x).symm
-
-end Excision
 
 /-! ### The long exact sequence of a triple -/
 

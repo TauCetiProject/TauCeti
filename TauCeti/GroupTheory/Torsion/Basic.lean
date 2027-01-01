@@ -298,7 +298,20 @@ end TauCeti
   trivial `p`-primary component for every prime `p` is trivial.
 * `MonoidHom.injective_domRestrict_of_isMulTorsion`: a homomorphism with torsion-free kernel is
   injective on every torsion subgroup, in particular on every finite subgroup.
+
+# Powers modulo the torsion subgroup
+
+* `CommGroup.mk_torsion_pow_eq_one_iff`: a nontrivial power of the class of `x` modulo the torsion
+  subgroup is trivial exactly when `x` has finite order.
 -/
+
+/-- For `n ≠ 0`, the `n`-th power of the class of `x` modulo the torsion subgroup is trivial exactly
+when `x` has finite order. -/
+@[to_additive /-- For `n ≠ 0`, the `n`-fold multiple of the class of `x` modulo the torsion subgroup
+is zero exactly when `x` has finite order. -/]
+theorem CommGroup.mk_torsion_pow_eq_one_iff {G : Type*} [CommGroup G] {n : ℕ} (hn : n ≠ 0) {x : G} :
+    (x : G ⧸ CommGroup.torsion G) ^ n = 1 ↔ IsOfFinOrder x := by
+  rw [pow_eq_one_iff_left hn, QuotientGroup.eq_one_iff, CommGroup.mem_torsion]
 
 section PrimeOrder
 

@@ -15,7 +15,8 @@ and covariantly natural in `B`. Thus pre- and postcomposition by induced morphis
 pre- and postcomposition by the restricted morphisms in every intersection-subgroup Hom space.
 These identities allow the decomposition to be used functorially, not just to count dimensions.
 
-The representation-level statements work over commutative rings, without semisimplicity.
+For `Rep` over a commutative ring only the target subgroup needs finite index. For `FDRep`
+over a field both subgroups have finite index. Neither statement requires semisimplicity.
 
 ## References
 
@@ -30,7 +31,7 @@ namespace Rep
 
 universe u
 
-variable {k G : Type u} [CommRing k] [Group G] [Finite G] {H K : Subgroup G}
+variable {k G : Type u} [CommRing k] [Group G] {H K : Subgroup G} [K.FiniteIndex]
 
 -- The naturality lemmas are used with `rw`: the existing simp lemmas for evaluating
 -- the Hom equivalences expand their left-hand sides, so they are not simp normal forms.
@@ -44,21 +45,20 @@ theorem indHomMackeyLinearEquiv_naturality_left {A A' : Rep.{u} k H} (B : Rep.{u
       (resFunctor ((mackeySubgroup D.out K H).subgroupOf H).subtype).map f ≫
         indHomMackeyLinearEquiv A B φ D := by
   classical
-  let := Fintype.ofFinite (DoubleCoset.Quotient (H : Set G) (K : Set G))
   have hi : indResHomEquiv H.subtype A' (ind K.subtype B)
       (indMap H.subtype f ≫ φ) =
       f ≫ indResHomEquiv H.subtype A (ind K.subtype B) φ :=
     (indResAdjunction k H.subtype).homEquiv_naturality_left f φ
-  rw [indHomMackeyLinearEquiv_apply, indHomMackeyLinearEquiv_apply, hi,
-    Category.assoc, homDirectSumLinearEquiv_comp, Category.assoc]
+  let X := fun E : DoubleCoset.Quotient (H : Set G) (K : Set G) ↦
+    mackeySummand K H E.out B
+  let ψ := indResHomEquiv H.subtype A (ind K.subtype B) φ ≫ (mackeyDecomposition (K := H) B).hom
+  have hp := homDirectSumLinearEquiv_comp A X f ψ D
+  simp only [indHomMackeyLinearEquiv_apply, hi, Category.assoc]
+  rw [hp]
+  simp only [Category.assoc]
   exact (resCoindAdjunction.{u, u, u, u} k
     ((mackeySubgroup D.out K H).subgroupOf H).subtype).homEquiv_naturality_left_symm
-      f ((homDirectSumLinearEquiv A
-        (fun E : DoubleCoset.Quotient (H : Set G) (K : Set G) ↦
-          mackeySummand K H E.out B)
-        ((indResHomEquiv H.subtype A (ind K.subtype B) φ) ≫
-          (mackeyDecomposition (K := H) B).hom) D) ≫
-        (indCoindIso (res (mackeyToH D.out K H) B)).hom)
+      f (homDirectSumLinearEquiv A X ψ D ≫ (indCoindIso (res (mackeyToH D.out K H) B)).hom)
 
 /-- Postcomposing by an induced morphism postcomposes each Mackey component by its
 conjugated restriction to the intersection subgroup. -/
@@ -68,7 +68,6 @@ theorem indHomMackeyLinearEquiv_naturality_right (A : Rep.{u} k H) {B B' : Rep.{
     indHomMackeyLinearEquiv A B' (φ ≫ indMap K.subtype g) D =
       indHomMackeyLinearEquiv A B φ D ≫ (resFunctor (mackeyToH D.out K H)).map g := by
   classical
-  let := Fintype.ofFinite (DoubleCoset.Quotient (H : Set G) (K : Set G))
   have hi : indResHomEquiv H.subtype A (ind K.subtype B')
       (φ ≫ indMap K.subtype g) =
       indResHomEquiv H.subtype A (ind K.subtype B) φ ≫
@@ -77,6 +76,11 @@ theorem indHomMackeyLinearEquiv_naturality_right (A : Rep.{u} k H) {B B' : Rep.{
   have hm := (mackeyDecompositionNatIso K H).hom.naturality g
   simp only [← Iso.app_hom, mackeyDecompositionNatIso_app, Functor.comp_map,
     indFunctor_map] at hm
+  let p : A ⟶ mackeySummand K H D.out B :=
+    homDirectSumLinearEquiv A
+      (fun E : DoubleCoset.Quotient (H : Set G) (K : Set G) ↦
+        mackeySummand K H E.out B)
+      (indResHomEquiv H.subtype A (ind K.subtype B) φ ≫ (mackeyDecomposition (K := H) B).hom) D
   have hc :
       homDirectSumLinearEquiv A
         (fun E : DoubleCoset.Quotient (H : Set G) (K : Set G) ↦
@@ -84,26 +88,20 @@ theorem indHomMackeyLinearEquiv_naturality_right (A : Rep.{u} k H) {B B' : Rep.{
         ((indResHomEquiv H.subtype A (ind K.subtype B) φ) ≫
           (mackeyDecomposition (K := H) B).hom ≫
           (mackeyDirectSumFunctor K H).map g) D =
-      homDirectSumLinearEquiv A
-        (fun E : DoubleCoset.Quotient (H : Set G) (K : Set G) ↦
-          mackeySummand K H E.out B)
-        ((indResHomEquiv H.subtype A (ind K.subtype B) φ) ≫
-          (mackeyDecomposition (K := H) B).hom) D ≫
-        (mackeySummandFunctor K H D.out).map g := by
+      p ≫ (mackeySummandFunctor K H D.out).map g := by
+    unfold p
     ext x
     simp only [Representation.IntertwiningMap.coe_toLinearMap, hom_comp,
       Representation.IntertwiningMap.comp_apply]
     erw [homDirectSumLinearEquiv_apply, homDirectSumLinearEquiv_apply]
     exact directSumFunctor_map_hom_apply (fun E : DoubleCoset.Quotient (H : Set G) (K : Set G) ↦
       mackeySummandFunctor K H E.out) g _ D
-  have hn := (indCoindNatIso k
-    ((mackeySubgroup D.out K H).subgroupOf H)).hom.naturality
-      ((resFunctor (mackeyToH D.out K H)).map g)
-  simp only [indCoindNatIso_hom_app, indFunctor_map] at hn
-  erw [indHomMackeyLinearEquiv_apply, indHomMackeyLinearEquiv_apply, hi,
-    Category.assoc, hm, hc, Category.assoc, hn, ← Category.assoc]
-  exact (resCoindAdjunction.{u, u, u, u} k
-    ((mackeySubgroup D.out K H).subgroupOf H).subtype).homEquiv_naturality_right_symm _ _
+  simp only [indHomMackeyLinearEquiv_apply, hi, Category.assoc]
+  erw [hm, hc]
+  -- The component is the inverse adjunction map (`resIndAdjunction_homEquiv_symm_apply`).
+  exact (resIndAdjunction.{u, u, u} k
+    ((mackeySubgroup D.out K H).subgroupOf H)).homEquiv_naturality_right_symm
+      p ((resFunctor (mackeyToH D.out K H)).map g)
 
 end Rep
 
@@ -111,7 +109,21 @@ namespace FDRep
 
 universe u
 
-variable {k G : Type u} [Field k] [Group G] [Finite G] {H K : Subgroup G}
+variable {k G : Type u} [Field k] [Group G] {H K : Subgroup G} [H.FiniteIndex] [K.FiniteIndex]
+
+/-- Forgetting a Mackey component transports only the source and target inductions. -/
+private theorem forget₂_map_indHomMackeyLinearEquiv {A : FDRep k H} {B : FDRep k K}
+    (φ : indFDRep A ⟶ indFDRep B) (D : DoubleCoset.Quotient (H : Set G) (K : Set G)) :
+    (forget₂ (FDRep k ((mackeySubgroup D.out K H).subgroupOf H))
+        (Rep k ((mackeySubgroup D.out K H).subgroupOf H))).map
+      (indHomMackeyLinearEquiv A B φ D) =
+      Rep.indHomMackeyLinearEquiv
+        ((forget₂ (FDRep k H) (Rep k H)).obj A)
+        ((forget₂ (FDRep k K) (Rep k K)).obj B)
+        ((indFDRepForgetIso A).inv ≫
+          (forget₂ (FDRep k G) (Rep k G)).map φ ≫ (indFDRepForgetIso B).hom) D := by
+  rw [indHomMackeyLinearEquiv_apply, forget₂HomLinearEquiv_symm_apply]
+  erw [forget₂_map_forget₂HomLinearEquiv]
 
 /-- The finite-dimensional Mackey Hom decomposition is contravariantly natural in its
 source, over every field. -/
@@ -130,11 +142,8 @@ theorem indHomMackeyLinearEquiv_naturality_left {A A' : FDRep k H} (B : FDRep k 
   apply (forget₂ (FDRep k
     ((mackeySubgroup D.out K H).subgroupOf H))
       (Rep k ((mackeySubgroup D.out K H).subgroupOf H))).map_injective
-  simp only [Functor.map_comp, indHomMackeyLinearEquiv_apply,
-    forget₂HomLinearEquiv_symm_apply, forget₂_map_indFDRepMap,
-    MonoidHom.forget₂_map_actionRes, Category.assoc]
-  erw [forget₂_map_forget₂HomLinearEquiv, forget₂_map_forget₂HomLinearEquiv]
-  simp only [Iso.inv_hom_id_assoc]
+  simp only [Functor.map_comp, forget₂_map_indHomMackeyLinearEquiv, forget₂_map_indFDRepMap,
+    MonoidHom.forget₂_map_actionRes, Category.assoc, Iso.inv_hom_id_assoc]
   exact h
 
 /-- The finite-dimensional Mackey Hom decomposition is covariantly natural in its
@@ -153,11 +162,9 @@ theorem indHomMackeyLinearEquiv_naturality_right (A : FDRep k H) {B B' : FDRep k
   apply (forget₂ (FDRep k
     ((mackeySubgroup D.out K H).subgroupOf H))
       (Rep k ((mackeySubgroup D.out K H).subgroupOf H))).map_injective
-  simp only [Functor.map_comp, indHomMackeyLinearEquiv_apply,
-    forget₂HomLinearEquiv_symm_apply, forget₂_map_indFDRepMap,
-    MonoidHom.forget₂_map_actionRes, Category.assoc]
-  erw [forget₂_map_forget₂HomLinearEquiv, forget₂_map_forget₂HomLinearEquiv]
-  simp only [Iso.inv_hom_id, Category.comp_id, Rep.indFunctor_map]
+  simp only [Functor.map_comp, forget₂_map_indHomMackeyLinearEquiv, forget₂_map_indFDRepMap,
+    MonoidHom.forget₂_map_actionRes, Category.assoc, Iso.inv_hom_id, Category.comp_id,
+    Rep.indFunctor_map]
   simp only [Category.assoc] at h
   -- The remaining type equality identifies forgetting an `Action.res` object with
   -- restricting the forgotten representation; both retain the same module and action.

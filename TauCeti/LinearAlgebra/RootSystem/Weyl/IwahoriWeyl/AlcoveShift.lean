@@ -8,12 +8,12 @@ module
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.LinearAlgebra.AffineSpace.BaseChange
-public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parity
 import Mathlib.Data.ZMod.Basic
 import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 import TauCeti.GroupTheory.Coxeter.StrongExchange
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.BaseChange
 
 /-!
 # The shift of the fundamental alcove along a root
@@ -49,24 +49,30 @@ then the codimension.
 ## Main results
 
 * `RootPairing.Base.root'_baseChange_apply_mem_Ioo`: the values of a positive root on `f(A)`.
+* `RootPairing.Base.alcoveShift_neg_iff`: the shift along `αⱼ` is negative exactly when an affine
+  root `αⱼ - k` separates `A` from `f(A)`.
 * `RootPairing.Base.alcoveShift_mul`: the cocycle relation.
 * `RootPairing.Base.alcoveShift_weylGroupToExtendedAffine_eq_zero_iff`: the roots along which an
   element of the finite Weyl group does not shift the alcove.
 * `RootPairing.Base.alcoveShift_reflectionPerm_self`: the shifts along opposite roots are opposite.
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat_alcoveShift` and
   `RootPairing.Base.iwahoriWeylLength_eq_sum_natAbs_alcoveShift`: the length as a sum of shifts.
+* `RootPairing.Base.iwahoriWeylLength_mul_eq_add_iff`: `ℓ(f g) = ℓ(f) + ℓ(g)` if and only if there
+  is no root along which both `f⁻¹` and `g` have a negative shift.
 * `RootPairing.Base.natCast_iwahoriWeylLength`: the parity of the length.
 * `RootPairing.Base.iwahoriWeylLength_conjExtendedAffineWeylGroup`: an automorphism of `P`
   preserving the base preserves the length.
 * `RootPairing.Base.exists_diagramAut_eq_conj`: for a based automorphism `σ` and an element `ω` of
   length zero, `Ad(ω) ∘ σ` acts on the affine Weyl group as a diagram automorphism.
+* `RootPairing.Base.exists_conjExtendedAffineWeylGroup_inclusion_simple_eq`: a based automorphism
+  permutes the simple reflections of the affine Weyl group.
 * `RootPairing.Base.iwahoriWeylLength_ofIdx_mul` and
   `RootPairing.Base.iwahoriWeylLength_mul_ofIdx`: multiplication by a simple reflection of the
   finite Weyl group changes the length by `1`, with the sign given by a shift along the simple root.
 * `RootPairing.Base.inclusion_simple_mul_eq_mul_inclusion_simple_of_iwahoriWeylLength_eq`: the
   exchange property `s f = f t` for two simple reflections `s` and `t` of the affine Weyl group.
 * `RootPairing.Base.iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simple`:
-  if `ℓ(s f t) = ℓ(f)`, then `s` or `t` lowers the length of `f`, or `s f = f t`.
+  if `ℓ(s f t) ≤ ℓ(f)`, then `s` or `t` lowers the length of `f`, or `s f = f t`.
 * `RootPairing.Base.alcoveShift_twistedNorm`: the shift of a twisted norm.
 
 ## References
@@ -197,10 +203,10 @@ theorem root'_baseChange_apply_mem_Ioo [Module.Free ℤ N] [Module.Finite ℤ N]
   set i := (P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f)).symm j with hi
   have hf : (P.baseChange K).root' j (f.val.toAffineMap.baseChange K y) =
       (P.baseChange K).root' i y + P.root' j (f.val 0) := by
-    rw [AffineMap.baseChange_apply, map_add, baseChange_root'_tmul, one_mul, eq_intCast,
-      AffineEquiv.linear_toAffineMap, ← coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup,
-      Equiv.root'_baseChange_coweightEquiv_symm_apply]
-    simp [hi]
+    refine (P.root'_baseChange_apply_eq_add K (f := f.val.toAffineMap) (fun x ↦ ?_) y).trans
+      (by rw [eq_intCast])
+    rw [AffineEquiv.coe_toAffineMap, f.val.apply_eq_linear_add, map_add,
+      root'_linear_extendedAffineWeylGroup]
   rw [hf, alcoveShift_def, ← hi]
   by_cases h : b.IsPos i
   · obtain ⟨h0, h1⟩ := hy i h
@@ -212,6 +218,42 @@ theorem root'_baseChange_apply_mem_Ioo [Module.Free ℤ N] [Module.Finite ℤ N]
     simp only [h, hj, ite_true, ite_false, mem_Ioo]
     push_cast
     constructor <;> linarith [h'.1, h'.2]
+
+/-- **Negative shifts and separating hyperplanes.** Let `y` and `z` lie in the alcove of `K ⊗ N` on
+which every positive root takes values in `(0, 1)`. Then `f` has a negative shift along `αⱼ` exactly
+when some affine root `αⱼ - k` separates `y` from `f z`. -/
+theorem alcoveShift_neg_iff [Module.Free ℤ N] [Module.Finite ℤ N]
+    {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {y z : K ⊗[ℤ] N}
+    (hy : ∀ i, b.IsPos i → (P.baseChange K).root' i y ∈ Ioo 0 1)
+    (hz : ∀ i, b.IsPos i → (P.baseChange K).root' i z ∈ Ioo 0 1) (f : P.extendedAffineWeylGroup)
+    (j : ι) : b.alcoveShift f j < 0 ↔
+      ∃ k, (j, k) ∈ (P.baseChange K).separatingAffineRoots y
+        (f.val.toAffineMap.baseChange K z) := by
+  simp only [mem_separatingAffineRoots]
+  let := P.indexNeg
+  by_cases hj : b.IsPos j
+  · obtain ⟨h0, h1⟩ := hy j hj
+    obtain ⟨h2, h3⟩ := b.root'_baseChange_apply_mem_Ioo hz f hj
+    refine ⟨fun h ↦ ⟨0, by simpa using h0, h3.trans_le (by exact_mod_cast h)⟩,
+      fun ⟨k, hk, hk'⟩ ↦ ?_⟩
+    have : k < 1 := by exact_mod_cast hk.trans h1
+    have : b.alcoveShift f j < k := by exact_mod_cast h2.trans hk'
+    omega
+  · have hj' := (IsPos.neg_iff_not b j).mpr hj
+    rw [P.indexNeg_neg] at hj'
+    have h := hy _ hj'
+    have h' := b.root'_baseChange_apply_mem_Ioo hz f hj'
+    rw [root'_baseChange_reflectionPerm_self, LinearMap.neg_apply, mem_Ioo] at h h'
+    rw [alcoveShift_reflectionPerm_self] at h'
+    push_cast at h'
+    refine ⟨fun h0 ↦ ⟨-1, by push_cast; linarith, ?_⟩, fun ⟨k, hk, hk'⟩ ↦ ?_⟩
+    · have : (b.alcoveShift f j : K) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt h0
+      push_cast
+      linarith
+    · have : k < 0 := by exact_mod_cast hk.trans (neg_pos.mp h.1)
+      have : (b.alcoveShift f j : K) - 1 < k := by linarith
+      have : b.alcoveShift f j - 1 < k := by exact_mod_cast this
+      omega
 
 /-- The shift of `sᵢ f` along `αⱼ`, for the reflection `sᵢ` in the root `αᵢ`, is the shift of `sᵢ`
 along `αⱼ` plus the shift of `f` along `sᵢ αⱼ`. -/
@@ -294,6 +336,49 @@ theorem natCast_iwahoriWeylLength (f : P.extendedAffineWeylGroup) :
   rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
   exact Finset.sum_congr rfl fun j _ ↦ ZMod.natAbs_mod_two _
 
+/-- **The length is the sum of the negative parts of the shifts of the inverse** over all roots. -/
+theorem iwahoriWeylLength_eq_sum_toNat_neg_alcoveShift_inv [Fintype ι]
+    (f : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength f = ∑ j, (-b.alcoveShift f⁻¹ j).toNat := by
+  simp only [alcoveShift_inv, neg_neg]
+  rw [Equiv.sum_comp (P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f))
+    fun j ↦ (b.alcoveShift f j).toNat, iwahoriWeylLength_eq_sum_toNat_alcoveShift]
+
+/-- **Lengths add up** in the product `f g` if and only if there is no root along which both `f⁻¹`
+and `g` have a negative shift. Shifts along opposite roots are opposite, so this says that no affine
+root hyperplane separates the fundamental alcove `A` both from `f⁻¹(A)` and from `g(A)`. -/
+theorem iwahoriWeylLength_mul_eq_add_iff {f g : P.extendedAffineWeylGroup} :
+    b.iwahoriWeylLength (f * g) = b.iwahoriWeylLength f + b.iwahoriWeylLength g ↔
+      ∀ j, 0 ≤ b.alcoveShift f⁻¹ j ∨ 0 ≤ b.alcoveShift g j := by
+  have := Fintype.ofFinite ι
+  have hfg : b.iwahoriWeylLength (f * g) =
+      ∑ j, (-b.alcoveShift f⁻¹ j + b.alcoveShift g j).toNat := by
+    rw [iwahoriWeylLength_eq_sum_toNat_alcoveShift, ← Equiv.sum_comp
+      (P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f))]
+    simp [alcoveShift_mul, alcoveShift_inv]
+  rw [hfg, b.iwahoriWeylLength_eq_sum_toNat_neg_alcoveShift_inv f,
+    b.iwahoriWeylLength_eq_sum_toNat_alcoveShift g, ← Finset.sum_add_distrib,
+    Finset.sum_eq_sum_iff_of_le fun _ _ ↦ by omega]
+  refine ⟨fun h j ↦ ?_, fun h j _ ↦ ?_⟩
+  · have := h j (Finset.mem_univ j)
+    omega
+  · -- At `j` both shifts may be positive, which the condition at the opposite root excludes.
+    have h' := h (P.reflectionPerm j j)
+    simp only [alcoveShift_reflectionPerm_self] at h'
+    have := h j
+    omega
+
+/-- The inverse of an element of length one has a negative shift along at most one root. -/
+theorem exists_forall_ne_alcoveShift_inv_nonneg {f : P.extendedAffineWeylGroup}
+    (hf : b.iwahoriWeylLength f = 1) : ∃ j, ∀ k ≠ j, 0 ≤ b.alcoveShift f⁻¹ k := by
+  have := Fintype.ofFinite ι
+  rw [iwahoriWeylLength_eq_sum_toNat_neg_alcoveShift_inv] at hf
+  obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hf.trans_ne one_ne_zero)
+  refine ⟨j, fun k hk ↦ ?_⟩
+  have := Finset.add_le_sum (fun i _ ↦ Nat.zero_le (-b.alcoveShift f⁻¹ i).toNat)
+    (Finset.mem_univ j) (Finset.mem_univ k) hk.symm
+  omega
+
 /-- The elements of length zero are those that do not shift the alcove along any root. -/
 theorem iwahoriWeylLength_eq_zero_iff_alcoveShift {f : P.extendedAffineWeylGroup} :
     b.iwahoriWeylLength f = 0 ↔ ∀ j, b.alcoveShift f j = 0 := by
@@ -343,6 +428,18 @@ theorem exists_diagramAut_eq_conj (σ : b.basedAut) (ω : P.componentAlcoveStabi
         b.iwahoriWeylLength_conjExtendedAffineWeylGroup σ.property,
         iwahoriWeylLength_inclusion_affineWeylGroup]
   exact ⟨e, he, fun x ↦ by rw [← h, hψ]⟩
+
+variable {b} in
+/-- **A based automorphism permutes the simple reflections** of the affine Weyl group. -/
+theorem exists_conjExtendedAffineWeylGroup_inclusion_simple_eq (σ : b.basedAut)
+    (s : b.AffineDynkinNode) :
+    ∃ t, P.conjExtendedAffineWeylGroup σ
+        (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple s)) =
+      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple t) := by
+  obtain ⟨e, he, h⟩ := exists_diagramAut_eq_conj σ 1
+  exact ⟨e s, by simpa using (h (b.componentAffineWeylCoxeterSystem.simple s)).symm⟩
 
 /-- **Left multiplication by a simple reflection changes the length by one.** For a simple root `αᵢ`
 with reflection `s`, `ℓ(s f) = ℓ(f) + 1` if the shift of `f` along `αᵢ` is nonnegative, and
@@ -398,35 +495,19 @@ theorem inclusion_simple_mul_eq_mul_inclusion_simple_of_iwahoriWeylLength_eq
       f * Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
         (b.componentAffineWeylCoxeterSystem.simple t) := by
   obtain ⟨⟨x, ω⟩, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
-  obtain ⟨e, he, h⟩ := b.exists_diagramAut_eq_conj 1 ω
-  have hx : P.componentAlcoveStabilizerMulEquiv b ⟨x, ω⟩ =
-      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup x *
-        Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω :=
-    Subtype.ext (by simp)
-  have hω : Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω *
-      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-        (b.componentAffineWeylCoxeterSystem.simple t) =
-      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-        (b.componentAffineWeylCoxeterSystem.simple (e t)) *
-        Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω := by
-    have h := h (b.componentAffineWeylCoxeterSystem.simple t)
-    rw [CoxeterSystem.diagramAut_simple, eq_mul_inv_iff_mul_eq] at h
-    rw [h]
-    simp
-  rw [hx] at h₁ h₂ ⊢
-  simp only [mul_assoc, hω] at h₁ h₂ ⊢
-  simp only [← mul_assoc, ← map_mul, iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer,
-    iwahoriWeylLength_inclusion_affineWeylGroup] at h₁ h₂ ⊢
+  obtain ⟨m, hm⟩ := b.exists_mulEquiv_mul_inclusion_simple_eq ω t
+  simp only [inclusion_mul_componentAlcoveStabilizerMulEquiv, hm,
+    iwahoriWeylLength_mulEquiv] at h₁ h₂ ⊢
   rw [b.componentAffineWeylCoxeterSystem.simple_mul_eq_mul_simple_of_length_eq h₁ h₂]
 
-/-- Let `s` and `t` be simple reflections of the affine Weyl group. If `ℓ(s f t) = ℓ(f)`, then `s`
+/-- Let `s` and `t` be simple reflections of the affine Weyl group. If `ℓ(s f t) ≤ ℓ(f)`, then `s`
 or `t` lowers the length of `f` from its side, or `s f = f t`. -/
 theorem iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simple
     {s t : b.AffineDynkinNode} {f : P.extendedAffineWeylGroup}
     (h : b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
         (b.componentAffineWeylCoxeterSystem.simple s) * f *
       Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-        (b.componentAffineWeylCoxeterSystem.simple t)) = b.iwahoriWeylLength f) :
+        (b.componentAffineWeylCoxeterSystem.simple t)) ≤ b.iwahoriWeylLength f) :
     b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
         (b.componentAffineWeylCoxeterSystem.simple s) * f) < b.iwahoriWeylLength f ∨
       b.iwahoriWeylLength (f * Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
@@ -437,6 +518,14 @@ theorem iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simp
           (b.componentAffineWeylCoxeterSystem.simple t) := by
   have hs := b.iwahoriWeylLength_inclusion_simple_mul s f
   have ht := b.iwahoriWeylLength_mul_inclusion_simple f t
+  have hst := b.iwahoriWeylLength_mul_inclusion_simple (Subgroup.inclusion
+    P.affineWeylGroup_le_extendedAffineWeylGroup
+      (b.componentAffineWeylCoxeterSystem.simple s) * f) t
+  by_cases hlt : b.iwahoriWeylLength (Subgroup.inclusion
+      P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * f) < b.iwahoriWeylLength f
+  · exact .inl hlt
+  replace h := h.antisymm (by omega)
   by_cases heq : b.iwahoriWeylLength (Subgroup.inclusion
       P.affineWeylGroup_le_extendedAffineWeylGroup
         (b.componentAffineWeylCoxeterSystem.simple s) * f) =

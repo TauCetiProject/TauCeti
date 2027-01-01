@@ -18,6 +18,7 @@ import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.MatrixCoefficient
 import TauCeti.RingTheory.SimpleRing.Submodule
+import TauCeti.Topology.Instances.Matrix.SymmetricPower
 
 /-!
 # Matrix coefficients of `Symᵏ(K²)` and the graded algebraic functions on `SL₂(ℤ_p)`
@@ -108,9 +109,10 @@ private theorem continuous_trace_mul_symPowerSubgroupRep
     (continuous_algebraMap ℚ_[p] K).comp continuous_subtypeVal
   simp_rw [LinearMap.trace_eq_matrix_trace K ((Pi.basisFun K (Fin n)).symmetricPower k),
     LinearMap.toMatrix_mul, symPowerSubgroupRep_apply, SpecialLinearGroup.toGL_map,
-    toMatrix_symPowerRep_map]
-  exact (continuous_const.matrix_mul ((continuous_toMatrix_symPowerRep.comp
-    (SpecialLinearGroup.continuous_toGL.comp continuous_subtypeVal)).matrix_map hι)).matrix_trace
+    toMatrix_symPowerRep, GeneralLinearGroup.val_map_apply, symmetricPower_map]
+  exact (continuous_const.matrix_mul (((Units.continuous_val.comp
+    (SpecialLinearGroup.continuous_toGL.comp continuous_subtypeVal)).matrix_symmetricPower
+      k).matrix_map hι)).matrix_trace
 
 /-- **Matrix coefficients of `Symᵏ(Kⁿ)`.** An endomorphism `A` of `Symᵏ(Kⁿ)` gives the continuous
 function `g ↦ tr(A ∘ Symᵏ(g))` on a subgroup `G` of `SL_n(ℤ_p)`, which acts through
@@ -197,7 +199,8 @@ theorem symPowerMatrixCoeff_mem_algebraicFunctionsDegreeLE
         (monomial (Multiset.toFinsupp (s : Multiset (Fin n))) 1))).coeff
           (Multiset.toFinsupp (t : Multiset (Fin n))))
       simp only [coeff_map, map_monomial, map_one, transpose_map] at hm
-      rw [symPowerSubgroupRep_apply, toMatrix_symPowerRep_apply, ← hE,
+      rw [symPowerSubgroupRep_apply, toMatrix_symPowerRep,
+        symmetricPower_apply_eq_coeff_polynomialAction, ← hE,
         polynomialAction_eq_linearSubst_transpose, polynomialAction_eq_linearSubst_transpose]
       exact hm
     simp [LinearMap.trace_eq_matrix_trace K b, LinearMap.toMatrix_mul, Matrix.trace,

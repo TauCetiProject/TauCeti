@@ -16,14 +16,21 @@ Let `o : ι → ℤ` be injective and `b`, `c` block triangular for `o`, so that
 that `o i - o j < o k - o l`. So if `y` vanishes at all of those entries, then the entry `(i, j)`
 of `b * y * c` is `b i i * y i j * c j j`.
 
+For block triangular outer factors with independently ordered row and column labels,
+each product entry depends on the middle matrix only in rows whose labels are at least
+the chosen row label and columns whose labels are at most the chosen column label.
+
 ## Main results
 
+* `Matrix.BlockTriangular.mul_mul_apply_congr` gives equality of product entries when
+  the middle matrices agree on the relevant rectangle.
 * `Matrix.BlockTriangular.mul_mul_apply_of_apply_eq_zero`: the entry `(i, j)` of `b * y * c` is
   `b i i * y i j * c j j` when `y` vanishes further below the diagonal than `(i, j)`.
 
 ## Provenance
 
-Adapted from `New.IsBorelMatrix.mul_mul_inv_apply` in
+`Matrix.BlockTriangular.mul_mul_apply_of_apply_eq_zero` is adapted from
+`New.IsBorelMatrix.mul_mul_inv_apply` in
 `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` of
 leanprover-community/riemann-hypothesis at `bc0e48a9c6`
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
@@ -34,6 +41,25 @@ place of a Borel matrix and its inverse over `ℂ`.
 public section
 
 namespace Matrix
+
+/-- If `B` and `C` are block triangular, the entry `(i, j)` of `B * M * C` depends only on `M`
+in rows whose block labels are at least that of `i` and columns whose block labels are at most
+that of `j`. If `M` and `N` agree on these entries, the product entries agree. -/
+theorem BlockTriangular.mul_mul_apply_congr {ι κ A α β : Type*} [LinearOrder α] [LinearOrder β]
+    [Fintype κ] [Fintype ι] [NonUnitalNonAssocSemiring A] {row : κ → α} {col : ι → β}
+    {B : Matrix κ κ A} {C : Matrix ι ι A} (hB : B.BlockTriangular row)
+    (hC : C.BlockTriangular col) {M N : Matrix κ ι A} {i : κ} {j : ι}
+    (hMN : ∀ k l, row i ≤ row k → col l ≤ col j → M k l = N k l) :
+    (B * M * C) i j = (B * N * C) i j := by
+  simp only [Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rcases le_or_gt (col l) (col j) with hl | hl
+  · congr 1
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rcases le_or_gt (row i) (row k) with hk | hk
+    · rw [hMN k l hk hl]
+    · rw [hB hk, zero_mul, zero_mul]
+  · rw [hC hl, mul_zero, mul_zero]
 
 /-- Let `o` be injective and `b`, `c` block triangular for `o`. If `y` vanishes at all entries
 further below the diagonal than `(i, j)`, then the entry `(i, j)` of `b * y * c` is

@@ -43,6 +43,7 @@ made a local instance here, so the statements below do not assume it.
   and `HomologicalComplex.mapBifunctorMap_zero_right` state this.
 * `HomologicalComplex.whiskerLeft_zero` and `HomologicalComplex.zero_whiskerRight`: whiskering the
   zero morphism gives zero.  `tensorLeft X` and `tensorRight X` preserve zero morphisms.
+* `HomologicalComplex.tensorUnit_eq_single`: the tensor unit is the unit of `C` in degree `0`.
 -/
 
 public section
@@ -138,5 +139,22 @@ bifunctor `(curriedTensor C).map₂HomologicalComplex c c c` with its right argu
 instance (X : HomologicalComplex C c) : (tensorRight X).PreservesZeroMorphisms :=
   inferInstanceAs
     (((curriedTensor C).map₂HomologicalComplex c c c).flip.obj X).PreservesZeroMorphisms
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C] [HasZeroObject C]
+  [(curriedTensor C).Additive] [∀ (X₁ : C), ((curriedTensor C).obj X₁).Additive]
+  {I : Type*} [AddMonoid I] (c : ComplexShape I) [c.TensorSigns] [DecidableEq I]
+  [∀ (X₁ X₂ : GradedObject I C), GradedObject.HasTensor X₁ X₂]
+  [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).flip.obj X₂)]
+  [∀ (X₁ X₂ X₃ : GradedObject I C), GradedObject.HasGoodTensor₁₂Tensor X₁ X₂ X₃]
+  [∀ (X₁ X₂ X₃ : GradedObject I C), GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
+
+/-- The tensor unit of homological complexes is the unit of `C` placed in degree `0`, by
+definition of Mathlib's `HomologicalComplex.tensorUnit`. -/
+lemma tensorUnit_eq_single : 𝟙_ (HomologicalComplex C c) = (single C c 0).obj (𝟙_ C) :=
+  (rfl)
 
 end HomologicalComplex

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Topology.MetricSpace.LogLipschitz
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Convolution.Derivative
 import TauCeti.MeasureTheory.Function.Lp.Translation
@@ -51,6 +52,8 @@ For a normalized mollifier, `∫ k = 1`, this controls the mollification error b
 of continuity of `f`. For the derivative of a mollifier, `∫ k = 0`, it controls the derivative of
 the mollification by the same modulus
 (`HasCompactSupport.eLpNorm_fderiv_convolution_left_le_lintegral`).
+If the increments over the support of `k` have `Lᵖ` seminorm at most `B`, the error is at most
+`C ‖k‖₁ B`, for every `1 ≤ p ≤ ∞` (`HasCompactSupport.eLpNorm_convolution_sub_le_mul`).
 
 ## Implementation notes
 
@@ -159,6 +162,44 @@ theorem HasCompactSupport.eLpNorm_convolution_sub_le_lintegral (hkc : HasCompact
   refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul
     ((L (k t)).continuous.comp_aestronglyMeasurable hm) (.of_forall fun x ↦ hL _ _) p).trans_eq ?_
   rw [htr, ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal, ofReal_norm, mul_assoc]
+
+omit [CompleteSpace F] in
+/-- **The `Lᵖ` error of a convolution is bounded by the largest increment**, for every
+`1 ≤ p ≤ ∞`. For a continuous compactly supported kernel `k`, a continuous bilinear map `L` with
+`‖L a b‖ ≤ C ‖a‖ ‖b‖` and a locally integrable `f` with `‖f (· - t) - f‖ₚ ≤ B` for every `t` in the
+support of `k`, `‖k ⋆ f - L (∫ k) f‖ₚ ≤ C ‖k‖₁ B`. Unlike
+`HasCompactSupport.eLpNorm_convolution_sub_le_lintegral` this includes `p = ∞`. -/
+theorem HasCompactSupport.eLpNorm_convolution_sub_le_mul (hkc : HasCompactSupport k)
+    (hk : Continuous k) {L : G →L[ℝ] F →L[ℝ] H} {C : ℝ≥0} (hL : ∀ a b, ‖L a b‖ ≤ C * ‖a‖ * ‖b‖)
+    (hf : LocallyIntegrable f μ) {p : ℝ≥0∞} (hp : 1 ≤ p) {B : ℝ≥0∞}
+    (hB : ∀ t ∈ Function.support k, eLpNorm (fun x ↦ f (x - t) - f x) p μ ≤ B) :
+    eLpNorm (fun x ↦ (k ⋆[L, μ] f) x - L (∫ t, k t ∂μ) (f x)) p μ ≤
+      C * (∫⁻ t, ‖k t‖ₑ ∂μ) * B := by
+  set s := Function.support k
+  have hs : MeasurableSet s := hk.isOpen_support.measurableSet
+  have hK : AEMeasurable (Function.uncurry fun x t ↦ ‖f (x - t) - f x‖ₑ)
+      (μ.prod (μ.restrict s)) :=
+    ((hf.aestronglyMeasurable.comp_quasiMeasurePreserving (quasiMeasurePreserving_sub μ μ)).sub
+      (hf.aestronglyMeasurable.comp_quasiMeasurePreserving
+        Measure.quasiMeasurePreserving_fst)).eNorm.mono_measure
+          (Measure.prod_mono le_rfl Measure.restrict_le_self)
+  have hle : ∀ᵐ t ∂μ.restrict s, eLpNorm (fun x ↦ ‖f (x - t) - f x‖ₑ) p μ ≤ B :=
+    ae_restrict_of_forall_mem hs fun t ht ↦ (eLpNorm_eNorm _
+      ((hf.aestronglyMeasurable.comp_measurePreserving (measurePreserving_sub_right μ t)).sub
+        hf.aestronglyMeasurable)).trans_le (hB t ht)
+  have hm := TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le
+    ((hk.aestronglyMeasurable.eNorm.const_mul (C : ℝ≥0∞)).restrict (s := s)) hK hp hle
+  refine (eLpNorm_mono_eNorm ?_ fun x ↦ ?_).trans (hm.trans ?_)
+  · exact ((hkc.continuous_convolution_left L hk hf).aestronglyMeasurable).sub
+      ((L _).continuous.comp_aestronglyMeasurable hf.aestronglyMeasurable)
+  · refine (hkc.eNorm_convolution_sub_le_lintegral hk hL hf x).trans_eq ?_
+    rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top, eNorm_eq_self]
+    simp only [← mul_assoc]
+    refine (setLIntegral_eq_of_support_subset ?_).symm
+    exact fun t ht h ↦ ht (by simp [h])
+  · rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+    gcongr
+    exact Measure.restrict_le_self
 
 /-- **The derivative of a mollification is bounded by the `Lᵖ` modulus of continuity.** For a
 compactly supported `C¹` kernel `ρ`, a locally integrable `f` and `1 ≤ p < ∞`,

@@ -40,6 +40,8 @@ of `p`. The subgraph spanned by `p` is therefore all of `G`, and Mathlib's
   of a vertex of `pathGraph n`, products or sums over it, and its degree.
 * `SimpleGraph.degree_pathGraph_last`: the last vertex of `pathGraph (n + 2)` has degree `1`.
 * `SimpleGraph.dist_pathGraph`: graph distance is the absolute difference of the vertex labels.
+* `SimpleGraph.Walk.mem_support_of_le_pathGraph`: a walk in a subgraph of a path graph visits every
+  vertex between its ends.
 * `SimpleGraph.edgeFinset_pathGraph_add_one`, `SimpleGraph.prod_edgeFinset_pathGraph_add_one`,
   `SimpleGraph.sum_edgeFinset_pathGraph_add_one`: the edges of `pathGraph (m + 1)` as an image of
   `Fin m`, and products or sums over them.
@@ -149,6 +151,17 @@ theorem dist_pathGraph {n : ℕ} (i j : Fin n) : (pathGraph n).dist i j = Nat.di
     rw [Nat.sub_le_iff_le_add', ← hp]
     simpa using hs.le_add_nsmul_of_adj_le_add Fin.val 1
       (fun u v huv ↦ by have := pathGraph_adj.mp huv; omega) (Fin.last _)
+
+/-! ## Walks in a path graph -/
+
+/-- **A walk in a subgraph of a path graph visits every vertex between its ends.** -/
+theorem Walk.mem_support_of_le_pathGraph {n : ℕ} {G : SimpleGraph (Fin n)} {i j : Fin n}
+    (p : G.Walk i j) (hG : G ≤ pathGraph n) {x : Fin n} (hix : i ≤ x) (hxj : x ≤ j) :
+    x ∈ p.support := by
+  -- `pathGraph n` is by definition the Hasse diagram of `Fin n`.
+  have hle : G ≤ hasse (Fin n) := hG
+  rw [← p.support_mapLe_eq_support hle]
+  exact (p.mapLe hle).mem_support_hasse_of_ge_of_le hix hxj
 
 /-! ## Edges of a path graph -/
 
