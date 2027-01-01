@@ -20,7 +20,7 @@ on general scalar models.
 
 * Fibres. The fibre of the linear model over `x ↦ 2x` is `{2}` (`fiber_mul_two`). Comparing
   functions only on the sample `{0}` would put every parameter in that fibre
-  (`fiber_mul_comp_zero_two`). The fibre of the squared model over `x ↦ 4x` is `{-2, 2}`
+  (`fiber_mul_precomp_zero_two`). The fibre of the squared model over `x ↦ 4x` is `{-2, 2}`
   (`fiber_sq_mul_four`). Its fibre over `x ↦ -x` is empty (`fiber_sq_mul_neg`), because the
   squared model does not realize that function (`neg_notMem_realizedFunctions_sq_mul`).
 * Classes and factorization. Parameters of the squared model are equivalent exactly when they
@@ -37,7 +37,7 @@ on general scalar models.
   `x ↦ t x` with `t ≥ 0` as the reparametrization
   (`realizedFunctions_domRestrict_mul_Ici_eq_comp_sq`). Restricting the squared model to
   `[0, ∞)` keeps all of its functions (`realizedFunctions_domRestrict_sq_mul_Ici`) and makes its
-  realization map injective (`injective_domRestrict_sq_mul_Ici`), so the restricted fibres are
+  realization map injective (`domRestrict_sq_mul_Ici_injective`), so the restricted fibres are
   trivial.
 -/
 
@@ -54,7 +54,7 @@ theorem fiber_mul_two :
 
 /-- Comparing the functions of the real scalar linear model only on the sample `{0}` makes every
 parameter realize the restriction of `x ↦ 2x`: the fibre is all of `ℝ`, not `{2}`. -/
-theorem fiber_mul_comp_zero_two :
+theorem fiber_mul_precomp_zero_two :
     fiber (fun w : ℝ => (fun x : ℝ => w * x) ∘ ((↑) : ({0} : Set ℝ) → ℝ))
       ((fun x : ℝ => 2 * x) ∘ (↑)) = Set.univ := by
   refine Set.eq_univ_of_forall fun w => ?_
@@ -178,7 +178,7 @@ theorem realizedFunctions_domRestrict_sq_mul_Ici :
 
 /-- The real model `w ↦ (x ↦ w² x)` restricted to the parameters `[0, ∞)` is injective: its
 fibres are trivial. -/
-theorem injective_domRestrict_sq_mul_Ici :
+theorem domRestrict_sq_mul_Ici_injective :
     Function.Injective ((Set.Ici (0 : ℝ)).domRestrict fun w x : ℝ => w ^ 2 * x) := by
   intro w v h
   have h' := congrFun h 1
