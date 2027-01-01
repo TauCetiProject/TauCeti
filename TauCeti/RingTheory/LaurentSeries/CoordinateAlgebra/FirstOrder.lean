@@ -305,6 +305,7 @@ theorem evalFirstOrder_derivationValue (f : LaurentCoordinateAlgebra ι k) :
   evalFirstOrder_eq_of_derivation _ _ D hD (fun i j ↦ (coeff_derivationValue q hq D hD i j).symm) f
 
 /-- The value of a continuous derivation is natural in the coefficients. -/
+@[simp]
 theorem derivationValue_map {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S) (i : ι) :
     derivationValue (fun i ↦ (q i).map φ) (hq.imp fun _ hN ↦ hN.map φ) D hD i =
       (derivationValue q hq D hD i).map φ := by

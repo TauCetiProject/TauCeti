@@ -120,7 +120,7 @@ theorem hamiltonianOperator_smul_completedOperPoisson {r : R}
   ext ⟨⟩ j
   have hH : derivationValue (fun _ : Unit ↦ q) (exists_isPoleBound _)
       ((r • completedOperPoisson R) (coord () j))
-      (PoissonBracket.continuous_apply _ hρ (coord () j)) () =
+      (PoissonBracket.continuous_apply_left_of_continuous_uncurry _ hρ (coord () j)) () =
         algebraMap R S r • operLieDeriv (HahnSeries.single (-1 - j) 1) q := by
     ext l
     simp only [coeff_derivationValue, PoissonBracket.smul_apply, _root_.smul_apply, map_smul,

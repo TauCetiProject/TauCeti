@@ -201,6 +201,7 @@ def centerChartPoissonBracket : PoissonBracket K (LaurentCoordinateAlgebra ι K)
   PoissonBracket.congr e.toAlgEquiv.symm (completedCenterPoissonBracket Φ hΦ hΦs a)
 
 /-- The values of the bracket in coordinates. -/
+@[simp]
 theorem centerChartPoissonBracket_apply (f g : LaurentCoordinateAlgebra ι K) :
     centerChartPoissonBracket e f g = e.symm (completedCenterBracket Φ hΦ hΦs a (e f) (e g)) := by
   rw [centerChartPoissonBracket, PoissonBracket.congr_apply, AlgHom.centerPoissonBracket_apply,

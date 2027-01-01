@@ -97,7 +97,7 @@ section Sharp
 include hρ
 
 /-- The Hamiltonian derivations are continuous. -/
-theorem continuous_apply (f : 𝒜) : Continuous (ρ f) :=
+theorem continuous_apply_left_of_continuous_uncurry (f : 𝒜) : Continuous (ρ f) :=
   hρ.comp (.prodMk_right f)
 
 /-- The brackets `{q_(i,j), g}` tend to zero as `j → -∞` and `g → f`, uniformly in `i`. -/
@@ -127,7 +127,7 @@ private theorem continuous_sharpAt (f : 𝒜) : Continuous (sharpAt ρ hρ f) :=
 private theorem continuous_sharpAt_uncurry :
     Continuous fun y : 𝒜 × Ω ↦ sharpAt ρ hρ y.1 y.2 :=
   continuous_lift_uncurry _ (tendsto_coord_apply_const ρ hρ) (tendsto_coord_apply ρ hρ)
-    fun _ ↦ continuous_apply ρ hρ _
+    fun _ ↦ continuous_apply_left_of_continuous_uncurry ρ hρ _
 
 /-- **The Hamiltonian map on continuous differentials**: the linear map which sends
 `∑ f_(i,j) dq_(i,j)` to the derivation `∑ f_(i,j) {q_(i,j), ·}` of the coordinate algebra. -/
@@ -177,7 +177,7 @@ theorem completedSharp_d (f : 𝒜) :
   refine Derivation.ext fun g ↦ ?_
   have h : (sharpAt ρ hρ g).compDer (LaurentCoordinateAlgebra.d ι k) = -ρ g :=
     derivation_ext_of_continuous ((continuous_sharpAt ρ hρ g).comp continuous_d)
-      (continuous_apply ρ hρ g).neg fun i j ↦ by
+      (continuous_apply_left_of_continuous_uncurry ρ hρ g).neg fun i j ↦ by
         simp [sharpAt_d_coord, ← ρ.apply_skew (coord i j) g]
   simpa [completedSharp_apply, ρ.apply_skew] using Derivation.congr_fun h f
 
@@ -247,7 +247,8 @@ variable [Fintype ι] (q : ι → R⸨X⸩)
 
 -- the Hamiltonian vector field of the coordinate `q_(i,j)` at `q`
 local notation "H[" i ", " j "]" =>
-  derivationValue q (exists_isPoleBound q) (ρ (coord i j)) (continuous_apply ρ hρ (coord i j))
+  derivationValue q (exists_isPoleBound q) (ρ (coord i j))
+    (continuous_apply_left_of_continuous_uncurry ρ hρ (coord i j))
 
 /-- The pairings of a tuple `v` with the Hamiltonian vector fields of the coordinates `q_(i,j)` at
 `q` vanish for `j` small. -/
@@ -293,6 +294,7 @@ theorem coeff_hamiltonianOperator (v : ι → R⸨X⸩) (i : ι) (j : ℤ) :
   simp [hamiltonianOperator]
 
 /-- The value of the Hamiltonian derivation `ρ♯ξ` at a coordinate. -/
+@[simp]
 theorem coeff_hamiltonianOperator_valueAt (ξ : Ω) (i : ι) (j : ℤ) :
     (ρ.hamiltonianOperator hρ q (ξ.valueAt q (exists_isPoleBound q)) i).coeff j =
       eval q (exists_isPoleBound q) (ρ.completedSharp hρ ξ (coord i j)) := by
@@ -320,12 +322,14 @@ theorem snd_evalFirstOrder_hamiltonianOperator_valueAt (ξ : Ω) (f : 𝒜) :
   simp
 
 /-- The Hamiltonian vector field of a function `f` at `q` is `P_q(∇f(q))`. -/
+@[simp]
 theorem coeff_hamiltonianOperator_gradient [DecidableEq ι] (f : 𝒜) (i : ι) (j : ℤ) :
     (ρ.hamiltonianOperator hρ q (gradient q (exists_isPoleBound q) f) i).coeff j =
       eval q (exists_isPoleBound q) (ρ f (coord i j)) := by
   rw [← valueAt_d, coeff_hamiltonianOperator_valueAt, completedSharp_d]
 
 /-- The Hamiltonian operator is natural in the coefficients. -/
+@[simp]
 theorem hamiltonianOperator_map {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S)
     (v : ι → R⸨X⸩) (i : ι) :
     ρ.hamiltonianOperator hρ (fun i ↦ (q i).map φ) (fun i ↦ (v i).map φ) i =

@@ -107,6 +107,7 @@ def slPoissonBracket : PoissonBracket K (LaurentCoordinateAlgebra (Fin m) K) :=
   centerChartPoissonBracket (slCriticalCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h).symm
 
 /-- The values of the Poisson bracket in the coordinates `q_(i,j)`. -/
+@[simp]
 theorem slPoissonBracket_apply (f g : LaurentCoordinateAlgebra (Fin m) K) :
     slPoissonBracket hΦ hΦs h f g = slCriticalCenterEquiv h
       (completedCenterBracket Φ hΦ hΦs a ((slCriticalCenterEquiv h).symm f)
@@ -151,6 +152,7 @@ theorem continuous_slOuterDerivationHom : Continuous (slOuterDerivationHom hΦ h
 
 /-- **The value of `θ` at the differential of a central element `z`**, written in the coordinates
 `q_(i,j)`, is its value on the algebraic differential `dz`. -/
+@[simp]
 theorem slOuterDerivationHom_completedD_slCriticalCenterEquiv (z : Subalgebra.center K Û) :
     slOuterDerivationHom hΦ hΦs h (PoissonBracket.completedD ρ hρ (slCriticalCenterEquiv h z)) =
       centerCotangentToOuterDerivation Φ hΦ hΦs a
@@ -159,6 +161,7 @@ theorem slOuterDerivationHom_completedD_slCriticalCenterEquiv (z : Subalgebra.ce
     coe_toAlgHom_slCriticalCenterEquiv_symm, ContinuousAlgEquiv.symm_apply_apply]
 
 /-- The value of `θ` at `dq_(i,j)` is its value on the algebraic differential `dS_(i+2)[-j-1]`. -/
+@[simp]
 theorem slOuterDerivationHom_completedD_coord (i : Fin m) (j : ℤ) :
     slOuterDerivationHom hΦ hΦs h (PoissonBracket.completedD ρ hρ (coord i j)) =
       centerCotangentToOuterDerivation Φ hΦ hΦs a ((completedCenterPoissonBracket Φ hΦ hΦs a).d
