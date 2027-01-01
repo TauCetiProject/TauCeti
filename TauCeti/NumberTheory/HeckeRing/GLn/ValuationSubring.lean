@@ -52,8 +52,9 @@ Combining the symmetrizing right factor over a valuation pair
 
 For a valuation ring `R` with fraction field `K` the file also has:
 
-* `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition for a
-  standard parabolic subgroup.
+* `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup` and
+  `TauCeti.exists_mem_blockTriangularGroup_mul_mem_integralGL`: the Iwasawa decomposition for a
+  standard parabolic subgroup, in both orders.
 
 For the ring of integers of a valuation the file also has:
 
@@ -258,6 +259,15 @@ theorem _root_.TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup (R : T
   exact ⟨GeneralLinearGroup.map (algebraMap R K) k, ⟨k, rfl⟩,
     (g⁻¹ * GeneralLinearGroup.map (algebraMap R K) k)⁻¹,
     inv_mem (mem_blockTriangularGroup_iff.2 hk), by group⟩
+
+/-- **The Iwasawa decomposition** for a standard parabolic subgroup of `GL_m(K)`, with the factors
+in the opposite order: every `g` is `p * k` with `p` block upper triangular and `k ∈ GL_m(R)`. -/
+theorem _root_.TauCeti.exists_mem_blockTriangularGroup_mul_mem_integralGL (R : Type*) {K : Type*}
+    [CommRing R] [IsDomain R] [ValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α) (g : GL m K) :
+    ∃ p ∈ blockTriangularGroup K b, ∃ k ∈ integralGL R K m, g = p * k := by
+  obtain ⟨k, hk, p, hp, h⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup R b g⁻¹
+  exact ⟨p⁻¹, inv_mem hp, k⁻¹, inv_mem hk, by rw [← inv_inv g, h, _root_.mul_inv_rev]⟩
 
 /-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪` of a
 valuation of a field `F`: every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and

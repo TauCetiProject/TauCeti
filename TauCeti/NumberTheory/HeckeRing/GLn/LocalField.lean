@@ -45,6 +45,10 @@ maximal ideal, is open and compact as well.
   `k ∈ GL_n(𝒪[F])`, lies in a compact set only if the order of the entry of `t` is bounded below.
 * `HeckeRing.GLn.isOpen_map_iwahori_integer`, `HeckeRing.GLn.isCompact_map_iwahori_integer`: the
   Iwahori subgroup of `GL_n(F)` is open and compact.
+* `HeckeRing.GLn.isOpen_map_iwahoriOne_integer`,
+  `HeckeRing.GLn.isCompact_map_iwahoriOne_integer`: so is the pro-`p` Iwahori subgroup. By
+  `TauCeti.HasUnitProOrder.map_iwahoriOne_integer` its pro-order is invertible if that of the
+  Iwahori subgroup is.
 * `TauCeti.HasUnitProOrder.map_iwahori_integer`,
   `TauCeti.HasUnitProOrder.isUnit_natCard_GL_residueField`: if `GL_n(𝒪[F])` has invertible pro-order
   in `A`, then so does the Iwahori subgroup, and the order of `GL_n` of the residue field is a unit
@@ -151,6 +155,41 @@ theorem _root_.TauCeti.HasUnitProOrder.map_iwahori_integer {A : Type*} [Semiring
     HasUnitProOrder A ((iwahori m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) :=
   hA.of_le_of_isOpen_subgroupOf (Subgroup.map_le_range _ _)
     ((isOpen_map_iwahori_integer F m).preimage continuous_subtypeVal)
+
+/-- The pro-`p` Iwahori subgroup of `GL_m(F)` is open for a nonarchimedean local field `F`. -/
+theorem isOpen_map_iwahoriOne_integer :
+    IsOpen ((iwahoriOne m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) :
+      Set (GL m F)) := by
+  -- See `HeckeRing.GLn.isOpen_map_iwahori_integer` for the uniform structure.
+  let := IsTopologicalAddGroup.rightUniformSpace F
+  have := isUniformAddGroup_of_addCommGroup (G := F)
+  exact isOpen_map_iwahoriOne (K := F) (m := m)
+
+/-- The pro-`p` Iwahori subgroup of `GL_m(F)` is compact for a nonarchimedean local field `F`. -/
+theorem isCompact_map_iwahoriOne_integer :
+    IsCompact ((iwahoriOne m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) :
+      Set (GL m F)) := by
+  -- See `HeckeRing.GLn.isOpen_map_iwahori_integer` for the uniform structure.
+  let := IsTopologicalAddGroup.rightUniformSpace F
+  have := isUniformAddGroup_of_addCommGroup (G := F)
+  have : CompactSpace (Valued.v (R := F)).valuationSubring :=
+    inferInstanceAs (CompactSpace 𝒪[F])
+  exact isCompact_map_iwahoriOne (K := F) (m := m)
+
+/-- The pro-`p` Iwahori subgroup of `GL_m(F)` is a compact space for a nonarchimedean local field
+`F`. -/
+instance compactSpace_map_iwahoriOne_integer :
+    CompactSpace ((iwahoriOne m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) :=
+  isCompact_iff_compactSpace.1 (isCompact_map_iwahoriOne_integer F m)
+
+variable {F m} in
+/-- If the Iwahori subgroup of `GL_m(F)` has invertible pro-order in `A`, then so does the pro-`p`
+Iwahori subgroup. -/
+theorem _root_.TauCeti.HasUnitProOrder.map_iwahoriOne_integer {A : Type*} [Semiring A]
+    (hA : HasUnitProOrder A ((iwahori m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)))) :
+    HasUnitProOrder A ((iwahoriOne m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) :=
+  hA.of_le_of_isOpen_subgroupOf (Subgroup.map_mono iwahoriOne_le_iwahori)
+    ((isOpen_map_iwahoriOne_integer F m).preimage continuous_subtypeVal)
 
 end Iwahori
 

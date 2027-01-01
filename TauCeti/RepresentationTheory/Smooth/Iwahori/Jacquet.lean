@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorBijective
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
+import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
+import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
@@ -53,6 +57,10 @@ representation `ρ_𝒩 = ρ.jacquetRep` on `V_𝒩`.
   `Representation.iwahoriInvariantsToJacquetInvariants_surjective`, and
   `Representation.iwahoriInvariantsToJacquetInvariants_bijective`: `pr_𝒩` maps `V^{I₁}`
   bijectively onto `(V_𝒩)^{𝒯₁}`.
+* `Representation.bijOn_coinvariantsMk_invariants_iwahori`: `pr_𝒩` maps the vectors fixed by the
+  full Iwahori subgroup `Iw` bijectively onto the vectors of `V_𝒩` fixed by `𝒯 ∩ Iw`;
+  `Representation.bijOn_coinvariantsMk_invariants_iwahori_integer` is the case of a nonarchimedean
+  local field.
 * `Representation.forall_uOperator_eq_smul_iff_jacquetRep_eq_smul` and
   `Representation.ne_zero_and_forall_uOperator_eq_smul_iff`: a (nonzero) vector `x ∈ V^{I₁}` is a
   joint eigenvector of the dominant `U_t` operators for `ξ` if and only if `pr_𝒩 x` is a
@@ -339,6 +347,56 @@ theorem coe_iwahoriInvariantsEquivJacquetInvariants_apply {N : ℕ} [MulArchimed
   simp only [iwahoriInvariantsEquivJacquetInvariants, LinearEquiv.ofBijective_apply,
     coe_iwahoriInvariantsToJacquetInvariants_apply]
 
+/-- **Iwahori invariants and the Jacquet module.** For a smooth representation of `GL_N(K)`, the
+projection `pr_𝒩` maps the vectors of `V` fixed by the full Iwahori subgroup `Iw` bijectively onto
+the vectors of the Jacquet module `V_𝒩` fixed by the torus `𝒯 ∩ Iw` of integral unit diagonal
+matrices. Only the pro-order of the pro-`p` Iwahori subgroup `I₁` has to be invertible. -/
+theorem bijOn_coinvariantsMk_invariants_iwahori {N : ℕ} [MulArchimedean Γ₀ˣ]
+    (ρ : Representation R (GL (Fin N) K) V) [IsSmooth ρ]
+    [CompactSpace ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K)))]
+    (hI : TauCeti.HasUnitProOrder R
+      ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))))
+    {ϖ : Kˣ} (hϖ : (Valued.v (R := K)).valuationSubring.valuation (ϖ : K) < 1)
+    (hϖ_max : ∀ x : K, (Valued.v (R := K)).valuationSubring.valuation x < 1 →
+      (Valued.v (R := K)).valuationSubring.valuation x ≤
+        (Valued.v (R := K)).valuationSubring.valuation (ϖ : K)) :
+    Set.BijOn (Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup (Fin N) K).subtype))
+      (invariants (ρ.comp ((TauCeti.iwahori (Fin N) (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))).subtype))
+      (invariants (ρ.jacquetRep.comp
+        (((TauCeti.iwahori (Fin N) (Valued.v (R := K)).valuationSubring).map
+          (GeneralLinearGroup.map (algebraMap _ K))).comap
+            (GeneralLinearGroup.diagonal (R := K) (n := Fin N))).subtype)) := by
+  let 𝒪 := (Valued.v (R := K)).valuationSubring
+  let φ := GeneralLinearGroup.map (n := Fin N) (algebraMap 𝒪 K)
+  have hle : (TauCeti.iwahoriOne (Fin N) 𝒪).map φ ≤ (TauCeti.iwahori (Fin N) 𝒪).map φ :=
+    Subgroup.map_mono TauCeti.iwahoriOne_le_iwahori
+  have hbij := iwahoriInvariantsToJacquetInvariants_bijective ρ hI hϖ hϖ_max
+  have hinj {x y : V} (hx : x ∈ invariants (ρ.comp ((TauCeti.iwahoriOne (Fin N) 𝒪).map φ).subtype))
+      (hy : y ∈ invariants (ρ.comp ((TauCeti.iwahoriOne (Fin N) 𝒪).map φ).subtype))
+      (h : Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup (Fin N) K).subtype) x =
+        Coinvariants.mk _ y) : x = y :=
+    congrArg Subtype.val (hbij.1 (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) (Subtype.ext (by simpa using h)))
+  refine ⟨fun x hx t ↦ ?_, fun x hx y hy ↦ hinj (fun u ↦ hx ⟨u, hle u.property⟩)
+    fun u ↦ hy ⟨u, hle u.property⟩, fun w hw ↦ ?_⟩
+  · exact (ρ.jacquetRep_apply_mk t x).trans (congrArg _ (hx ⟨_, t.property⟩))
+  · obtain ⟨⟨x, hx⟩, hxw⟩ := hbij.2 ⟨w, fun t ↦ hw ⟨t, hle t.property⟩⟩
+    replace hxw : Coinvariants.mk _ x = w := by simpa using congrArg Subtype.val hxw
+    refine ⟨x, fun g ↦ ?_, hxw⟩
+    obtain ⟨d, u, hu, hg⟩ := TauCeti.exists_eq_unitDiag_mul_of_mem_map_iwahori g.property
+    have hd : (𝒪.unitDiag d : GL (Fin N) K) ∈ (TauCeti.iwahori (Fin N) 𝒪).map φ := by
+      simpa [hg] using mul_mem g.property (inv_mem (hle hu))
+    have hN := 𝒪.unitDiag_mem_normalizer_map_iwahoriOne d
+    -- `ρ(d) x` is fixed by `I₁` and has the same class as `x`
+    have hdx : ρ (𝒪.unitDiag d : GL (Fin N) K) x = x := by
+      refine hinj (apply_mem_invariants_of_mem_normalizer hN hx) hx ?_
+      rw [ValuationSubring.unitDiag_coe, ← jacquetRep_apply_mk, hxw]
+      exact hw ⟨_, Subgroup.mem_comap.2 (𝒪.unitDiag_coe d ▸ hd)⟩
+    rw [MonoidHom.comp_apply, Subgroup.subtype_apply, hg, map_mul, mul_apply_eq_comp,
+      show ρ u x = x from hx ⟨u, hu⟩, hdx]
+
 /-- **Iwahori eigenvectors and Jacquet eigenvectors.** A vector `x ∈ V^{I₁}` satisfies
 `U_t x = ξ t • x` for all dominant `t` if and only if `pr_𝒩 x` satisfies
 `ρ_𝒩 t (pr_𝒩 x) = ξ t • pr_𝒩 x` for all `t : Fin N → Kˣ`. -/
@@ -445,5 +503,39 @@ theorem ne_zero_and_forall_uOperator_eq_smul_iff {N : ℕ} [MulArchimedean Γ₀
   exact and_congr hne (forall_uOperator_eq_smul_iff_jacquetRep_eq_smul ρ hI hϖ hϖ_max ξ x)
 
 end Bijectivity
+
+section LocalField
+
+open HeckeRing.GLn ValuativeRel
+
+/-- **Iwahori invariants and the Jacquet module over a local field.** For a smooth representation of
+`GL_n(F)`, where `F` is a nonarchimedean local field, the projection `pr_𝒩` maps the vectors fixed
+by the Iwahori subgroup `Iw` bijectively onto the vectors of the Jacquet module `V_𝒩` fixed by the
+group `𝒯 ∩ Iw` of integral points of the torus. Only the pro-order of the pro-`p` Iwahori subgroup
+has to be invertible. -/
+theorem bijOn_coinvariantsMk_invariants_iwahori_integer {F R V : Type*} [Field F] [ValuativeRel F]
+    [TopologicalSpace F] [IsNonarchimedeanLocalField F] [CommRing R] [AddCommGroup V] [Module R V]
+    {n : ℕ} (ρ : Representation R (GL (Fin n) F) V) [IsSmooth ρ]
+    (hI : TauCeti.HasUnitProOrder R
+      ((TauCeti.iwahoriOne (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)))) :
+    Set.BijOn (Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup (Fin n) F).subtype))
+      (invariants (ρ.comp ((TauCeti.iwahori (Fin n) 𝒪[F]).map
+        (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subtype))
+      (invariants (ρ.jacquetRep.comp (((TauCeti.iwahori (Fin n) 𝒪[F]).map
+        (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).comap
+          (GeneralLinearGroup.diagonal (R := F) (n := Fin n))).subtype)) := by
+  -- For the uniform structure of `F` as a topological group, `Valued.v` is by definition the
+  -- canonical valuation of `F`, and its valuation subring has the elements of `𝒪[F]`.
+  let := IsTopologicalAddGroup.rightUniformSpace F
+  have := isUniformAddGroup_of_addCommGroup (G := F)
+  have : CompactSpace ((TauCeti.iwahoriOne (Fin n) (Valued.v (R := F)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ F))) := compactSpace_map_iwahoriOne_integer F (Fin n)
+  obtain ⟨ϖ, hϖ⟩ := TauCeti.exists_isUniformizer (K := F)
+  have heq := Valuation.isEquiv_valuation_valuationSubring (valuation F)
+  exact ρ.bijOn_coinvariantsMk_invariants_iwahori hI (ϖ := ϖ)
+    (heq.lt_one_iff_lt_one.1 (hϖ.valuation_eq.trans_lt uniformizer_lt_one))
+    fun x hx ↦ heq.le_iff_le.1 (hϖ.valuation_eq ▸ le_uniformizer_iff.2 (heq.lt_one_iff_lt_one.2 hx))
+
+end LocalField
 
 end Representation

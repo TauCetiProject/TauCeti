@@ -59,8 +59,9 @@ transvection membership properties:
 * `TauCeti.mem_map_iwahori_iff`: membership in the Iwahori subgroup via entrywise valuation bounds.
 * `TauCeti.transvectionUnit_mem_map_iwahori_iff`: membership of a transvection in the Iwahori
   subgroup.
-* `Valuation.map_iwahori_integer_eq` and `Valuation.mem_map_iwahori_integer_iff`: the Iwahori
-  subgroup over the ring of integers `v.integer` of a valuation `v`.
+* `Valuation.map_iwahori_integer_eq`, `Valuation.mem_map_iwahori_integer_iff` and
+  `Valuation.diagGL_mem_map_iwahori_integer_iff`: the Iwahori subgroup over the ring of integers
+  `v.integer` of a valuation `v`.
 * `Valuation.mem_map_iwahori_iff_le_exp` and
   `Valuation.transvectionUnit_mem_map_iwahori_iff_le_exp`: for a `ℤᵐ⁰`-valued
   valuation, membership in the Iwahori subgroup via the bounds `exp 0` and `exp (-1)`.
@@ -539,6 +540,16 @@ theorem _root_.Valuation.mem_map_iwahori_integer_iff {g : GL m K} :
   rw [v.map_iwahori_integer_eq, mem_map_iwahori_iff]
   simp only [← h.le_one_iff_le_one, ← h.lt_one_iff_lt_one, ← h.eq_one_iff_eq_one]
 
+/-- A diagonal matrix lies in the Iwahori subgroup over the ring of integers of a valuation exactly
+when its diagonal entries have valuation `1`. -/
+theorem _root_.Valuation.diagGL_mem_map_iwahori_integer_iff {t : m → Kˣ} :
+    GeneralLinearGroup.diagonal t ∈
+        (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) ↔
+      ∀ i, v (t i : K) = 1 := by
+  rw [v.map_iwahori_integer_eq, ← mul_one (GeneralLinearGroup.diagonal t), ← map_one permutationGL,
+    diagGL_mul_permutationGL_mem_map_iwahori_iff]
+  simp [v.isEquiv_valuation_valuationSubring.eq_one_iff_eq_one]
+
 end Integer
 
 section WithZeroInt
@@ -685,6 +696,19 @@ theorem _root_.ValuationSubring.unitDiag_mem_normalizer_map_iwahoriOne (d : m �
   rw [ValuationSubring.unitDiag_coe, diagGL_mem_normalizer_map_iwahoriOne_iff]
   intro i j
   simp
+
+/-- Every element of the Iwahori subgroup of `GL_m(K)` is the product of an integral unit diagonal
+matrix `A.unitDiag d` and an element of the pro-`p` Iwahori subgroup `I₁`. -/
+theorem exists_eq_unitDiag_mul_of_mem_map_iwahori {A : ValuationSubring K} {g : GL m K}
+    (hg : g ∈ (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K))) :
+    ∃ d : m → Aˣ, ∃ u ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
+      g = (A.unitDiag d : GL m K) * u := by
+  obtain ⟨g, hg, rfl⟩ := hg
+  have hunit := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
+    (IsLocalRing.ringJacobson_eq_maximalIdeal A).ge hg
+  refine ⟨fun i ↦ (hunit i).unit, _, ⟨(GeneralLinearGroup.diagonal fun i ↦ (hunit i).unit)⁻¹ * g,
+    (inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff hg).2 fun i ↦ by simp, rfl⟩, ?_⟩
+  rw [ValuationSubring.unitDiag_coe, ← map_diagGL (algebraMap A K), ← map_mul, mul_inv_cancel_left]
 
 /-- Iwahori factorization of an element `c ∈ I₁` into upper-unitriangular, diagonal, and
 lower-unitriangular factors all lying in `I₁`. -/

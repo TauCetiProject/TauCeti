@@ -79,9 +79,8 @@ theorem hasSatakeParameter_coind_diagonal (hϖ : Irreducible ϖ) (hπ : algebraM
       (GeneralLinearGroup.diagonal z) := by
   have hBK (g : GL (Fin 2) K) : ∃ b ∈ upperTriangularGroup (Fin 2) K,
       ∃ k ∈ integralGL R K (Fin 2), g = b * k := by
-    obtain ⟨k, hk, b, hb, h⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup R id g⁻¹
-    rw [blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id] at hb
-    exact ⟨b⁻¹, inv_mem hb, k⁻¹, inv_mem hk, by rw [← inv_inv g, h, _root_.mul_inv_rev]⟩
+    rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
+    exact exists_mem_blockTriangularGroup_mul_mem_integralGL R id g
   have hq : (√(Nat.card (ResidueField R)) : ℂ) ≠ 0 :=
     Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 Nat.card_pos)
   refine (hasSatakeParameter_diagonal_iff hϖ hπ z).2

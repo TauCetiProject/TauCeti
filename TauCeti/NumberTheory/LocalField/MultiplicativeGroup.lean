@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
+public import TauCeti.Topology.Algebra.Group.CompactlyGenerated
 public import Mathlib.GroupTheory.ResiduallyFinite
 
 /-!
@@ -64,6 +65,7 @@ the graded pieces of the unit filtration. This is the shape used to count power 
 * `TauCeti.exists_forall_pow_eq_mem_unitFiltration_mul_zpow`: for any `ϖ` of nonzero valuation
   and any depth `i`, the quotient `Kˣ / (U(K,i) · ϖ ^ ℤ)` has finite exponent.
 * `TauCeti.residuallyFinite_units`: `Kˣ` is residually finite.
+* `TauCeti.isCompactlyGeneratedGroup_units`: `Kˣ` is compactly generated.
 
 ## References
 
@@ -327,5 +329,13 @@ instance residuallyFinite_units : Group.ResiduallyFinite Kˣ := by
       zpow_zero, mul_one] at hx'
   rw [← Subgroup.mem_bot, ← iInf_unitFiltration, Subgroup.mem_iInf]
   exact hU
+
+variable (K) in
+/-- The multiplicative group of a nonarchimedean local field is compactly generated: it is an
+extension of `ℤ` by the compact group of units of the ring of integers. -/
+theorem isCompactlyGeneratedGroup_units : IsCompactlyGeneratedGroup Kˣ :=
+  .of_isCompact_ker (f := normalizedValuation K) <| by
+    rw [ker_normalizedValuation]
+    exact isCompact_unitFiltration 0
 
 end TauCeti

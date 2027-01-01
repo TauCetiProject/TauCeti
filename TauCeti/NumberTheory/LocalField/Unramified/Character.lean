@@ -41,7 +41,8 @@ geometric Frobenius to `λ`.
 * `TauCeti.unramifiedCharacter_apply_of_valuation_eq_one`,
   `TauCeti.unitFiltration_zero_le_ker_unramifiedCharacter`: `μ_a` is trivial on `U(K,0)`.
 * `TauCeti.unramifiedTorusCharacter_apply_of_valuation_eq_one`: the unramified characters of a
-  diagonal torus are trivial on the diagonal matrices with entries in `𝒪[K]ˣ`.
+  diagonal torus are trivial on the diagonal matrices with entries in `𝒪[K]ˣ`, and by
+  `TauCeti.exists_eq_unramifiedTorusCharacter_iff` these are all the characters with this property.
 * `TauCeti.unramifiedCharacter_mul`, `TauCeti.unramifiedCharacter_inv`: `μ_{ab} = μ_a μ_b` and
   `μ_{a⁻¹} = (μ_a)⁻¹` for a commutative group `G`.
 * `TauCeti.apply_eq_unramifiedCharacter_of_isUniformizer`: a homomorphism trivial on `U(K,0)` is
@@ -252,6 +253,25 @@ theorem unramifiedTorusCharacter_apply_of_valuation_eq_one (a : ι → G) {t : �
   rw [unramifiedTorusCharacter_apply]
   refine Finset.prod_eq_one fun j _ ↦ ?_
   rw [(normalizedValuation_eq_one_iff (t j)).2 (ht j), toAdd_one, zpow_zero]
+
+/-- A character of a diagonal torus is unramified, that is of the form
+`t ↦ ∏ j, a j ^ v_K(t j)`, exactly when it is trivial on the diagonal matrices whose entries are
+units of the valuation ring. -/
+theorem exists_eq_unramifiedTorusCharacter_iff {χ : (ι → Kˣ) →* G} :
+    (∃ a : ι → G, χ = unramifiedTorusCharacter K a) ↔
+      ∀ t : ι → Kˣ, (∀ j, valuation K (t j : K) = 1) → χ t = 1 := by
+  classical
+  refine ⟨fun ⟨a, ha⟩ t ht ↦ ha ▸ unramifiedTorusCharacter_apply_of_valuation_eq_one a ht,
+    fun h ↦ ?_⟩
+  obtain ⟨π, hπ⟩ := exists_isUniformizer K
+  refine ⟨fun j ↦ χ (Pi.mulSingle j π), MonoidHom.ext fun t ↦ ?_⟩
+  let s : ι → Kˣ := fun j ↦ π ^ (normalizedValuation K (t j)).toAdd
+  have hs : χ s = ∏ j, χ (Pi.mulSingle j π) ^ (normalizedValuation K (t j)).toAdd := by
+    simp_rw [← map_zpow, ← map_prod, ← Pi.mulSingle_zpow]
+    rw [Finset.univ_prod_mulSingle]
+  have hts : χ (t * s⁻¹) = 1 := h _ fun j ↦ (mem_unitFiltration_zero _).1 <| by
+    simpa [s] using mul_zpow_neg_mem_unitFiltration_zero ((isUniformizer_def π).1 hπ) (t j)
+  rw [unramifiedTorusCharacter_apply, ← hs, ← mul_inv_eq_one, ← map_inv, ← map_mul, hts]
 
 end Torus
 
