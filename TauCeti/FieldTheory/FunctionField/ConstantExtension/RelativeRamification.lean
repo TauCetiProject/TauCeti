@@ -14,9 +14,14 @@ import TauCeti.FieldTheory.FunctionField.Different.Derivative
 # Ramification of a finite map of curves after extending constants
 
 Let `F / E` be a finite extension of function fields over `k`, a finite map between the
-corresponding curves, and let `K / k` be an arbitrary field extension, algebraic or not. Extending
-constants gives fields `E' = E · K` and `F' = F · K` with `E' → F'`, the base change of the map
-to `K`. This file compares ramification of `F' / E'` with ramification of `F / E`.
+corresponding curves, and let `K / k` be an arbitrary field extension, algebraic or not. Let
+`E' = E · K` and `F' = F · K` be compatible composita, with `E' → F'`. This file compares
+ramification of `F' / E'` with ramification of `F / E`.
+
+If `F` and `K` are linearly disjoint over `k` in `F'`, then `F' / E'` is the base change of the map
+to `K`. The results do not assume this, and for other composita there can be nothing to compare: if
+`K = E = F = k(t)`, with `E' = F' = K` and identity maps, then `F'` is algebraic over `K` and has no
+places over `K`.
 
 A place `Q'` of `F' / K` is either trivial on `F` or contracts to a unique place `Q` of `F / k`
 (`TauCeti.Place.isTrivialOn_or_existsUnique_integers_comap_eq`).
@@ -31,10 +36,11 @@ A place `Q'` of `F' / K` is either trivial on `F` or contracts to a unique place
   (`TauCeti.Place.ord_algebraMap_eq_of_integers_comap_eq`), so comparing the order of a
   uniformizer of `E` computed through `E'` and through `F` gives `e(Q' ∣ E') = e(Q ∣ E)`.
 
-Together: every place of `F'` ramified over `E'` contracts to a place of `F` ramified over `E`, with
-the same ramification index. For an extension `K / k` of algebraically closed fields of
-characteristic zero, both hypotheses on `k` hold automatically: base change to `K` keeps the
-ramification index at every place lying over a place of `F`, and creates no new branch values.
+Together, under the hypotheses of both statements: every place of `F'` ramified over `E'` contracts
+to a place of `F` ramified over `E`, with the same ramification index. For an extension `K / k` of
+algebraically closed fields of characteristic zero, these hypotheses hold automatically: passing to
+`F' / E'` keeps the ramification index at every place lying over a place of `F`, and creates no new
+branch values.
 When `E = k(t)` this recovers
 `TauCeti.Place.ramificationIdx_ratFunc_eq_of_integers_comap_eq` and
 `TauCeti.Place.ramificationIdx_ratFunc_eq_one_of_isTrivialOn`.
@@ -43,12 +49,14 @@ When `E = k(t)` this recovers
 
 * `TauCeti.Place.ramificationIdx_eq_one_of_isTrivialOn`: in a compositum `F' = F · E'` with `F / E`
   finite separable, a place of `F'` trivial on `F` is unramified over `E'`.
-* `TauCeti.Place.integers_comap_restrict_eq_of_integers_comap_eq`: if `Q'` contracts to `Q`, the
-  place of `E'` below `Q'` contracts to the place of `E` below `Q`.
+* `TauCeti.Place.integers_comap_restrict_eq_of_integers_comap_eq`: for algebraic `F / E` and
+  `F' / E'`, if `Q'` contracts to `Q`, the place of `E'` below `Q'` contracts to the place of `E`
+  below `Q`.
 * `TauCeti.Place.ramificationIdx_eq_of_integers_comap_eq`: over a perfect exact constant field,
   `e(Q' ∣ E') = e(Q ∣ E)` whenever `Q'` contracts to `Q`.
-* `TauCeti.Place.exists_integers_comap_eq_and_ramificationIdx_eq_of_one_lt`: a place of `F'`
-  ramified over `E'` contracts to a place of `F` with the same ramification index over `E`.
+* `TauCeti.Place.exists_integers_comap_eq_and_ramificationIdx_eq_of_one_lt`: for finite separable
+  `F / E` over a perfect exact constant field, a place of `F'` ramified over `E'` contracts to a
+  place of `F` with the same ramification index over `E`.
 
 ## References
 
@@ -136,9 +144,9 @@ variable {k K E F E' F' : Type*} [Field k] [Field K] [Field E] [Field F] [Field 
 
 omit [Algebra k K] [Algebra k E'] [Algebra k F'] [IsScalarTower k K E'] [IsScalarTower k K F']
   [IsScalarTower k E E'] [IsScalarTower k F F'] in
-/-- **The places below are linked too**: if the valuation ring of a place `Q'` of `F' / K`
-contracts to that of a place `Q` of `F / k`, then the place of `E'` below `Q'` contracts to the
-place of `E` below `Q`. -/
+/-- **The places below are linked too**: let `F / E` and `F' / E'` be algebraic. If the valuation
+ring of a place `Q'` of `F' / K` contracts to that of a place `Q` of `F / k`, then the place of `E'`
+below `Q'` contracts to the place of `E` below `Q`. -/
 theorem integers_comap_restrict_eq_of_integers_comap_eq [Algebra.IsIntegral E F]
     [Algebra.IsIntegral E' F'] {Q : Place k F} {Q' : Place K F'}
     (hQ' : Q'.integers.comap (algebraMap F F') = Q.integers) :
