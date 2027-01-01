@@ -21,7 +21,8 @@ Each statement applies `Path.exists_injective_path_range_subset`, that a path in
 contains an arc between its ends, to a path supplied by the hypothesis.
 
 A separation hypothesis is needed: in the line with two origins, the two origins are joined by a
-path but by no arc.
+path but by no arc (`Path.not_injective_lineWithTwoOrigins`, in
+`TauCeti.Examples.Topology.DoubledOrigin.Path`).
 
 ## Main declarations
 
