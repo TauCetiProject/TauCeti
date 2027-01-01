@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Nat.Dist
@@ -12,6 +13,7 @@ public import Mathlib.Data.Set.Countable
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
+import TauCeti.Combinatorics.SimpleGraph.WalkFrom
 
 /-!
 # Neighbours and distances along shortest walks
@@ -88,6 +90,8 @@ steps form a path of length `n`.
   `v` lies at extended distance at most `p.length / 2` from `v`.
 * `SimpleGraph.le_edist_iff_forall_walk`: lower bounds of the extended distance are the lower bounds
   of the lengths of the walks.
+* `SimpleGraph.le_add_edist_of_forall_adj`: a function that grows by at most `1` along every edge
+  grows by at most the extended distance between any two vertices.
 
 The leaf-distance lemmas are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean`, and the distance-`0` and distance-`1`
@@ -282,6 +286,18 @@ length of every walk between them. -/
 theorem le_edist_iff_forall_walk {u v : V} {n : ℕ∞} :
     n ≤ G.edist u v ↔ ∀ p : G.Walk u v, n ≤ p.length := by
   rw [edist_eq_sInf, le_sInf_iff, Set.forall_mem_range]
+
+open scoped ENNReal in
+/-- A function on the vertices that grows by at most `1` along every edge grows by at most the
+extended distance between any two vertices. -/
+theorem le_add_edist_of_forall_adj {f : V → ℝ≥0∞} (h : ∀ u v, G.Adj u v → f v ≤ f u + 1)
+    (u v : V) : f v ≤ f u + G.edist u v := by
+  by_cases huv : G.edist u v = ⊤
+  · simp [huv]
+  · obtain ⟨p, hp⟩ := exists_walk_of_edist_ne_top huv
+    have hs : G.IsWalkFrom u fun i : Fin (p.length + 1) ↦ p.getVert i :=
+      (isWalkFrom_iff _).2 ⟨by simp, fun i ↦ p.adj_getVert_succ i.isLt⟩
+    simpa [← hp] using hs.le_add_nsmul_of_adj_le_add f 1 h (Fin.last _)
 
 /-- Open balls whose radii sum to at most one more than the extended distance between their
 centres are disjoint. Infinite radii and centres in different components are allowed. -/

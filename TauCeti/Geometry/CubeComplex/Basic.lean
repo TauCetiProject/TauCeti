@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Data.ENat.Lattice
+public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Data.Setoid.Pair
 import TauCeti.Analysis.InnerProductSpace.Projection.Box
 
@@ -39,6 +40,9 @@ The space of a cube complex carries the weak topology, the quotient topology of 
 
 * `TauCeti.CubeComplex.mem_cubeFaceInterior_iff`: the relative interiors of the faces partition the
   cube.
+* `TauCeti.CubeComplex.dist_sq_le_card_of_mem_cubeFace`,
+  `TauCeti.CubeComplex.exists_cubeVertex_mem_cubeFace_dist_sq_eq_card`: the largest squared distance
+  of two points of a face is the number of its free coordinates.
 * `TauCeti.CubeComplex.isVertex_proj_iff`: a point of a cube maps to a vertex of the complex exactly
   when it is a vertex of the cube.
 * `TauCeti.CubeComplex.isVertex_proj_iff_forall`: a point of a cube maps to a vertex of the complex
@@ -138,6 +142,29 @@ theorem exists_cubeVertex_eq_iff {x : unitCube k} :
     cases hv : v i <;> simp [hv]
   · rcases h i with hi | hi <;> simp [hi]
 
+/-- The square of the Euclidean distance of two vertices of a cube is the number of coordinates in
+which they differ. -/
+theorem dist_sq_cubeVertex (v w : Fin k → Bool) :
+    dist (cubeVertex v) (cubeVertex w) ^ 2 = hammingDist v w := by
+  have h (l : Fin k) : dist ((cubeVertex v).val l) ((cubeVertex w).val l) ^ 2 =
+      if v l ≠ w l then 1 else 0 := by
+    cases hv : v l <;> cases hw : w l <;> simp [hv, hw]
+  rw [Subtype.dist_eq, EuclideanSpace.dist_sq_eq, Finset.sum_congr rfl fun l _ ↦ h l,
+    Finset.sum_boole, hammingDist]
+
+/-- The distances from a point `z` of the cube to the two ends of an edge, a vertex `v` and the
+vertex that differs from `v` in the coordinate `l` only, determine the coordinate `l` of `z`. -/
+theorem dist_sq_cubeVertex_update_not (z : unitCube k) (v : Fin k → Bool) (l : Fin k) :
+    dist z (cubeVertex (Function.update v l !v l)) ^ 2 =
+      dist z (cubeVertex v) ^ 2 + 1 - 2 * if v l then 1 - z.val l else z.val l := by
+  simp only [Subtype.dist_eq, EuclideanSpace.dist_sq_eq]
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ l),
+    ← Finset.add_sum_erase (a := l) _ (fun i ↦ dist (z.val i) ((cubeVertex v).val i) ^ 2)
+      (Finset.mem_univ l),
+    Finset.sum_congr rfl fun i hi ↦ by
+      rw [cubeVertex_apply, Function.update_of_ne (Finset.ne_of_mem_erase hi), ← cubeVertex_apply]]
+  cases hv : v l <;> simp [hv, Real.dist_eq, sq_abs] <;> ring
+
 /-- The relative interiors of the faces partition the cube: `x` lies in the relative interior of
 `cubeFace f` exactly when `f` is the carrier of `x`. -/
 @[simp]
@@ -156,6 +183,76 @@ theorem cubeVertex_mem_cubeFace {f : Fin k → Option Bool} {v : Fin k → Bool}
     cubeVertex v ∈ cubeFace f ↔ ∀ i b, f i = some b → v i = b := by
   refine forall₃_congr fun i b _ ↦ ?_
   cases h : v i <;> cases b <;> simp [h]
+
+/-- Replacing the fixed coordinates of a face in a vertex `v` of the cube gives a vertex of the
+face. -/
+theorem cubeVertex_getD_mem_cubeFace (f : Fin k → Option Bool) (v : Fin k → Bool) :
+    cubeVertex (fun i ↦ (f i).getD (v i)) ∈ cubeFace f :=
+  cubeVertex_mem_cubeFace.2 fun i b h ↦ by simp [h]
+
+/-- Changing a free coordinate of a vertex of a face gives a vertex of the face. -/
+theorem cubeVertex_update_mem_cubeFace {f : Fin k → Option Bool} {v : Fin k → Bool}
+    (hv : cubeVertex v ∈ cubeFace f) {l : Fin k} (hl : f l = none) (b : Bool) :
+    cubeVertex (Function.update v l b) ∈ cubeFace f :=
+  cubeVertex_mem_cubeFace.2 fun i c hi ↦ by
+    rw [Function.update_of_ne (by rintro rfl; simp [hl] at hi)]
+    exact cubeVertex_mem_cubeFace.1 hv i c hi
+
+/-- On a face, each coordinate contributes at most `1` to the square of a distance, and only the
+free coordinates contribute. -/
+private theorem dist_coord_sq_le {f : Fin k → Option Bool} {a b : unitCube k}
+    (ha : a ∈ cubeFace f) (hb : b ∈ cubeFace f) (l : Fin k) :
+    dist (a.val l) (b.val l) ^ 2 ≤ if f l = none then 1 else 0 := by
+  rcases hl : f l with - | c
+  · have h := Real.dist_le_of_mem_Icc_01 (coord_mem_Icc a l) (coord_mem_Icc b l)
+    rw [ite_eq_left rfl]
+    exact pow_le_one₀ dist_nonneg h
+  · simp [mem_cubeFace.1 ha l c hl, mem_cubeFace.1 hb l c hl]
+
+/-- The square of the Euclidean distance of two points of a face is at most the dimension of the
+face, its number of free coordinates. -/
+theorem dist_sq_le_card_of_mem_cubeFace {f : Fin k → Option Bool} {a b : unitCube k}
+    (ha : a ∈ cubeFace f) (hb : b ∈ cubeFace f) :
+    dist a b ^ 2 ≤ Fintype.card {l // f l = none} := by
+  rw [Subtype.dist_eq, EuclideanSpace.dist_sq_eq, Fintype.card_subtype, ← Finset.sum_boole]
+  exact Finset.sum_le_sum fun l _ ↦ dist_coord_sq_le ha hb l
+
+/-- If the square of the Euclidean distance of two points of a face is the dimension of the face,
+the largest possible value by `TauCeti.CubeComplex.dist_sq_le_card_of_mem_cubeFace`, then the first
+point is a vertex. -/
+theorem exists_cubeVertex_eq_of_dist_sq_eq_card {f : Fin k → Option Bool} {a b : unitCube k}
+    (ha : a ∈ cubeFace f) (hb : b ∈ cubeFace f)
+    (hab : dist a b ^ 2 = Fintype.card {l // f l = none}) :
+    ∃ v, cubeVertex v = a := by
+  rw [Subtype.dist_eq, EuclideanSpace.dist_sq_eq, Fintype.card_subtype, ← Finset.sum_boole,
+    Finset.sum_eq_sum_iff_of_le fun l _ ↦ dist_coord_sq_le ha hb l] at hab
+  refine exists_cubeVertex_eq_iff.2 fun l ↦ ?_
+  rcases hl : f l with - | c
+  · have h := hab l (Finset.mem_univ l)
+    have ha := coord_mem_Icc a l
+    have hb := coord_mem_Icc b l
+    rw [ite_eq_left hl, pow_eq_one_iff_of_nonneg dist_nonneg two_ne_zero, Real.dist_eq] at h
+    obtain ⟨ha₀, ha₁⟩ := ha
+    obtain ⟨hb₀, hb₁⟩ := hb
+    rcases abs_cases (a.val l - b.val l) with h' | h'
+    · exact .inr (by linarith)
+    · exact .inl (by linarith)
+  · cases c <;> simp [mem_cubeFace.1 ha l _ hl]
+
+/-- For every vertex of a face there is a vertex of the face such that the square of their Euclidean
+distance is the dimension of the face. So the bound
+`TauCeti.CubeComplex.dist_sq_le_card_of_mem_cubeFace` is attained. -/
+theorem exists_cubeVertex_mem_cubeFace_dist_sq_eq_card {f : Fin k → Option Bool}
+    {v : Fin k → Bool} (hv : cubeVertex v ∈ cubeFace f) :
+    ∃ w, cubeVertex w ∈ cubeFace f ∧
+      dist (cubeVertex v) (cubeVertex w) ^ 2 = Fintype.card {l // f l = none} := by
+  refine ⟨fun l ↦ (f l).getD !v l, cubeVertex_getD_mem_cubeFace f _, ?_⟩
+  rw [dist_sq_cubeVertex, hammingDist, Fintype.card_subtype]
+  congr 2
+  ext l
+  rcases hl : f l with - | c
+  · simp [hl]
+  · simp [hl, cubeVertex_mem_cubeFace.1 hv l c hl]
 
 @[simp]
 theorem cubeFace_none : cubeFace (fun _ : Fin k ↦ none) = univ := by
@@ -187,9 +284,9 @@ theorem cubeCarrier_cubeVertex (v : Fin k → Bool) :
 theorem subsingleton_cubeFace_iff {f : Fin k → Option Bool} :
     (cubeFace f).Subsingleton ↔ ∃ v : Fin k → Bool, f = fun i ↦ some (v i) := by
   refine ⟨fun h ↦ ⟨fun i ↦ (f i).getD false, funext fun i ↦ ?_⟩, ?_⟩
-  · have hmem (b : Bool) : cubeVertex (fun i ↦ (f i).getD b) ∈ cubeFace f :=
-      cubeVertex_mem_cubeFace.2 fun i c hc ↦ by simp [hc]
-    have hi := congrArg (fun x ↦ x.val i) (h (hmem false) (hmem true))
+  · have hi := congrArg (fun x ↦ x.val i)
+      (h (cubeVertex_getD_mem_cubeFace f fun _ ↦ false)
+        (cubeVertex_getD_mem_cubeFace f fun _ ↦ true))
     rcases hf : f i with - | b <;> simp_all
   · rintro ⟨v, rfl⟩
     simp
