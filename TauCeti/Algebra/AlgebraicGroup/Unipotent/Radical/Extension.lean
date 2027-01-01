@@ -32,7 +32,8 @@ the third isomorphism theorem `CommHopfAlgCat.Hom.quotientIsoQuotientQuotient`.
 * `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.map_mkQuotient`: a connected normal smooth
   unipotent subgroup of `G` contained in a closed subgroup `H` is such a subgroup of `H`.
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_augmentation_of_le`: the
-  unipotent radical of `G` is trivial if it lies in a closed subgroup with trivial unipotent radical.
+  unipotent radical of `G` is trivial if it lies in a closed subgroup with trivial unipotent
+  radical.
 * `unipotentRadicalDefiningIdeal_eq_augmentation_of_identityComponent`, in the same namespace: the
   unipotent radical of `G` is trivial if that of its identity component is.
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_augmentation_of_kernel`:
@@ -90,7 +91,8 @@ theorem unipotentRadicalDefiningIdeal_eq_augmentation_of_le
   exact (HopfIdeal.comapOfSurjective_map_mkBialgHom hle).symm
 
 /-- The unipotent radical of an affine group of finite type is trivial if that of its identity
-component is, for instance because the identity component is reductive. No smoothness is required. -/
+component is, for instance because the identity component is reductive. No smoothness is
+required. -/
 theorem unipotentRadicalDefiningIdeal_eq_augmentation_of_identityComponent
     {H : FiniteTypeCommHopfAlgCat.{u, u} k}
     (h : unipotentRadicalDefiningIdeal (identityComponent H) =
