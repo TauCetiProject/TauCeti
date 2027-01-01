@@ -16,6 +16,9 @@ For a commutative ring `R`, an `R`-algebra `B`, an `R`-module `N`, and a submono
 `Algebra.algebraMapSubmonoid B M`, then the `R`-linear map `N ⊗[R] B →ₗ[R] N ⊗[R] T` induced by
 `algebraMap B T` becomes bijective after base change to `S`.
 
+If `S` is any `R`-algebra in which `r : R` is a unit, and `B = A[1/r]` for an `R`-algebra `A`, then
+`S ⊗[R] A → S ⊗[R] B` is an isomorphism of `S`-algebras.
+
 ## Main results
 
 * `TauCeti.IsLocalization.bijective_lTensor_lTensor_toAlgHom`: `S ⊗[R] (N ⊗[R] B) →ₗ[R]
@@ -25,6 +28,8 @@ For a commutative ring `R`, an `R`-algebra `B`, an `R`-module `N`, and a submono
   `lTensorTensorLocalizationEquiv_tmul`.
 * `TauCeti.IsLocalization.Away.bijective_lTensor_lTensor_toAlgHom`: specialization to
   `Localization.Away a` and `Localization.Away (algebraMap R B a)`.
+* `IsLocalization.Away.tensorProductEquivOfIsUnit`: the isomorphism `S ⊗[R] A[1/r] ≃ S ⊗[R] A` for
+  `r : R` invertible in `S`.
 
 ## Provenance
 
@@ -95,5 +100,39 @@ theorem Away.bijective_lTensor_lTensor_toAlgHom (a : R) :
     (Localization.Away a) (Localization.Away (algebraMap R B a))
 
 end TauCeti.IsLocalization
+
+namespace IsLocalization.Away
+
+open TensorProduct
+
+variable {R : Type*} [CommSemiring R] (S A : Type*) [CommSemiring S] [CommSemiring A] [Algebra R S]
+  [Algebra R A] {r : R} (hr : IsUnit (algebraMap R S r)) (B : Type*) [CommSemiring B] [Algebra R B]
+  [Algebra A B] [IsScalarTower R A B] [IsLocalization.Away (algebraMap R A r) B]
+
+/-- Let `S` and `A` be `R`-algebras, and let `B = A[1/r]` for an element `r` of `R` that is a unit
+in `S`. Then `S ⊗[R] B ≃ S ⊗[R] A`: inverting `r` in `A` does not change the base change to `S`. -/
+noncomputable def tensorProductEquivOfIsUnit : S ⊗[R] B ≃ₐ[S] S ⊗[R] A :=
+  have hu : IsUnit ((1 : S) ⊗ₜ[R] algebraMap R A r) := by
+    rw [← Algebra.TensorProduct.includeRight_apply, AlgHom.commutes,
+      IsScalarTower.algebraMap_apply R S (S ⊗[R] A)]
+    exact hr.map _
+  (tensorProductEquivTMulRight R S (algebraMap R A r) B).trans
+    ((IsLocalization.atUnit (S ⊗[R] A) (Localization.Away ((1 : S) ⊗ₜ[R] algebraMap R A r)) _
+      hu).restrictScalars S).symm
+
+/-- The isomorphism `S ⊗[R] A ≃ S ⊗[R] B` is induced by `A → B`. -/
+@[simp]
+theorem tensorProductEquivOfIsUnit_symm_tmul (s : S) (a : A) :
+    (tensorProductEquivOfIsUnit S A hr B).symm (s ⊗ₜ[R] a) = s ⊗ₜ[R] algebraMap A B a := by
+  rw [AlgEquiv.symm_apply_eq]
+  simp [tensorProductEquivOfIsUnit]
+
+/-- The isomorphism `S ⊗[R] B ≃ S ⊗[R] A` is the identity on elements coming from `A`. -/
+@[simp]
+theorem tensorProductEquivOfIsUnit_tmul_algebraMap (s : S) (a : A) :
+    tensorProductEquivOfIsUnit S A hr B (s ⊗ₜ[R] algebraMap A B a) = s ⊗ₜ[R] a := by
+  rw [← tensorProductEquivOfIsUnit_symm_tmul S A hr, AlgEquiv.apply_symm_apply]
+
+end IsLocalization.Away
 
 end

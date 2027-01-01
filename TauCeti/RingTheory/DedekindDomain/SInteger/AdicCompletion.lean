@@ -17,6 +17,10 @@ completion `K_v` is an algebra over the `S`-integers `S.integer K`. This file re
 subalgebra `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersSubalgebra` of `K_v` over
 `S.integer K`. It is the coefficient ring of the integral points `Hom_{𝒪_{K,S}}(𝓗, 𝒪_v)` of an
 integral model `𝓗` over the `S`-integers.
+
+As a ring it is the ring of integers `v.adicCompletionIntegers K`
+(`IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersSubalgebraEquiv`), which is a discrete
+valuation ring complete for its maximal ideal.
 -/
 
 public section
@@ -40,5 +44,30 @@ theorem mem_adicCompletionIntegersSubalgebra (v : HeightOneSpectrum R)
     {S : Set (HeightOneSpectrum R)} (hv : v ∉ S) {x : v.adicCompletion K} :
     x ∈ v.adicCompletionIntegersSubalgebra K hv ↔ x ∈ v.adicCompletionIntegers K :=
   Iff.rfl
+
+/-- The identification of `adicCompletionIntegersSubalgebra`, which is a subalgebra of `K_v` over
+the `S`-integers, with the ring of integers `𝒪_v`, which is a valuation subring of `K_v`. -/
+noncomputable def adicCompletionIntegersSubalgebraEquiv (v : HeightOneSpectrum R)
+    {S : Set (HeightOneSpectrum R)} (hv : v ∉ S) :
+    v.adicCompletionIntegersSubalgebra K hv ≃+* v.adicCompletionIntegers K where
+  toFun x := ⟨x, (v.mem_adicCompletionIntegersSubalgebra K hv).1 x.property⟩
+  invFun x := ⟨x, (v.mem_adicCompletionIntegersSubalgebra K hv).2 x.property⟩
+  map_mul' _ _ := rfl
+  map_add' _ _ := rfl
+
+/-- The identification of `adicCompletionIntegersSubalgebra` with `𝒪_v` does not change the
+underlying element of `K_v`. -/
+@[simp]
+theorem coe_adicCompletionIntegersSubalgebraEquiv (v : HeightOneSpectrum R)
+    {S : Set (HeightOneSpectrum R)} (hv : v ∉ S) (x : v.adicCompletionIntegersSubalgebra K hv) :
+    (v.adicCompletionIntegersSubalgebraEquiv K hv x : v.adicCompletion K) = x :=
+  (rfl)
+
+/-- The inverse identification does not change the underlying element of `K_v` either. -/
+@[simp]
+theorem coe_adicCompletionIntegersSubalgebraEquiv_symm (v : HeightOneSpectrum R)
+    {S : Set (HeightOneSpectrum R)} (hv : v ∉ S) (x : v.adicCompletionIntegers K) :
+    ((v.adicCompletionIntegersSubalgebraEquiv K hv).symm x : v.adicCompletion K) = x :=
+  (rfl)
 
 end IsDedekindDomain.HeightOneSpectrum

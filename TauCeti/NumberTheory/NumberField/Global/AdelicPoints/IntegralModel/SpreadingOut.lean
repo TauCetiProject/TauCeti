@@ -117,18 +117,12 @@ theorem exists_finset_flat_enlarge (M : SIntegerModel R K H S) :
         Module.Flat (T.integer K) (M.enlarge T).coord := by
   obtain ⟨r, hr, _⟩ := Module.exists_flat_localizedModule_away_of_finiteType
     (A := S.integer K) (B := M.coord) M.coord
-  obtain ⟨S₀, hS₀⟩ := Finset.exists_finset_forall_subset_integer (R := R) {(r : K)⁻¹}
+  obtain ⟨S₀, hS₀⟩ := exists_finset_forall_isUnit_algebraMap_integer (R := R) (K := K) hr
   -- By `enlarge_coord`, the coordinate algebra is the base change `𝒪_{K,T} ⊗ M.coord`.
   refine ⟨S₀, fun T hT _ _ ↦ .baseChange_of_isUnit_algebraMap (.powers r) (Localization.Away r)
     (LocalizedModule.mkLinearMap (.powers r) M.coord) (T.integer K) ?_⟩
-  -- `r` is a unit in the `T`-integers, as they contain `r⁻¹`.
-  have hu : IsUnit (algebraMap (S.integer K) (T.integer K) r) :=
-    .of_mul_eq_one ⟨(r : K)⁻¹, hS₀ T hT (by simp)⟩ <|
-      FaithfulSMul.algebraMap_injective (T.integer K) K <| by
-        rw [map_mul, ← IsScalarTower.algebraMap_apply]
-        simp [hr]
   rintro ⟨_, n, rfl⟩
-  simpa using hu.pow n
+  simpa using (hS₀ T hT).pow n
 
 /-- **Homomorphisms spread out.** Let `M` and `N` be integral models of `G` and `G'`. A homomorphism
 `G → G'` with coordinate map `φ` extends uniquely to a homomorphism between the enlargements of `M`

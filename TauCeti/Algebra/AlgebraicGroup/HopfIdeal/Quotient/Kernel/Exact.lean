@@ -111,6 +111,23 @@ structure IsShortExact (p : Q ⟶ G) (i : G ⟶ N) : Prop where
   /-- The closed subgroup `N` of `G` is the kernel of `G → Q`. -/
   ker_eq : RingHom.ker i.hom.toAlgHom.toRingHom = (kernelHopfIdeal p).toIdeal
 
+/-- Let `N` be the scheme-theoretic kernel of a homomorphism `G → Q` of affine groups over `R`. If
+`G → Q` becomes faithfully flat over an `R`-algebra `T`, then `1 → N → G → Q → 1` is short exact
+over `T`. -/
+theorem isShortExact_baseChangeMap_of_faithfullyFlat {p : Q ⟶ G} {i : G ⟶ N}
+    (hi : Function.Surjective i.hom)
+    (hker : RingHom.ker i.hom.toAlgHom.toRingHom = (kernelHopfIdeal p).toIdeal)
+    {T : Type w} [CommRing T] [Algebra R T]
+    (hp : (baseChangeMap (K := T) p).hom.toAlgHom.toRingHom.FaithfullyFlat) :
+    IsShortExact (baseChangeMap (K := T) p) (baseChangeMap (K := T) i) := by
+  -- Elaborating the kernel field against the expected structure type unfolds the base changes
+  -- too eagerly; stating it first keeps unification cheap.
+  have hker' : RingHom.ker (baseChangeMap (K := T) i).hom.toAlgHom.toRingHom =
+      (kernelHopfIdeal (baseChangeMap (K := T) p)).toIdeal := by
+    rw [← baseChangeHopfIdeal_kernelHopfIdeal, baseChangeHopfIdeal_toIdeal, ← hker]
+    exact Algebra.TensorProduct.lTensor_ker (A := T) i.hom.toAlgHom hi
+  exact ⟨hp, baseChangeMap_surjective (K := T) i hi, hker'⟩
+
 namespace IsShortExact
 
 variable {p : Q ⟶ G} {i : G ⟶ N}
@@ -203,15 +220,9 @@ theorem moduleProjective [Algebra.FiniteType R Q] [Module.Projective R G] [Modul
 arbitrary base change `R → T`. -/
 theorem baseChange (h : IsShortExact p i) (T : Type w) [CommRing T] [Algebra R T] :
     IsShortExact (baseChangeMap (K := T) p) (baseChangeMap (K := T) i) := by
-  -- Elaborating the three fields against the expected structure type unfolds the base changes
-  -- too eagerly; stating them first keeps unification cheap.
+  -- Elaborated against its expected type, `hp` unfolds the base changes too eagerly.
   have hp := RingHom.FaithfullyFlat.lTensor (S := T) T h.faithfullyFlat
-  have hi := baseChangeMap_surjective (K := T) i h.surjective
-  have hker : RingHom.ker (baseChangeMap (K := T) i).hom.toAlgHom.toRingHom =
-      (kernelHopfIdeal (baseChangeMap (K := T) p)).toIdeal := by
-    rw [← baseChangeHopfIdeal_kernelHopfIdeal, baseChangeHopfIdeal_toIdeal, ← h.ker_eq]
-    exact Algebra.TensorProduct.lTensor_ker (A := T) i.hom.toAlgHom h.surjective
-  exact ⟨hp, hi, hker⟩
+  exact isShortExact_baseChangeMap_of_faithfullyFlat h.surjective h.ker_eq hp
 
 end IsShortExact
 
