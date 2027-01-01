@@ -40,6 +40,8 @@ and preserve reflexivity and positive definiteness
 Isometric bilinear forms have isometric associated quadratic maps
 (`LinearMap.BilinForm.Equivalent.toQuadraticMap`); for symmetric forms the converse holds when `2`
 is a non-zero-divisor (`LinearMap.BilinForm.IsSymm.equivalent_iff_toQuadraticMap_equivalent`).
+For a symmetric form `B` and a map `f` preserving it, `2 B(x - f x, x) = B(x - f x, x - f x)`
+(`LinearMap.IsOrthogonal.two_mul_apply_sub_self`).
 The isometry group and the determinant, base-change, and orthogonal-complement API for
 endomorphisms are developed in `TauCeti.LinearAlgebra.BilinearForm.Isometry`.
 -/
@@ -352,3 +354,17 @@ theorem IsSymm.equivalent_iff_toQuadraticMap_equivalent
     _ = B x y := by rw [← add_assoc, (mul_left_mem_nonZeroDivisors_eq_zero_iff h2).mp hd, zero_add]
 
 end LinearMap.BilinForm
+
+namespace LinearMap.IsOrthogonal
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M}
+  {f : M → M}
+
+/-- For a symmetric bilinear form `B` and a map `f` preserving it,
+`2 B(x - f x, x) = B(x - f x, x - f x)`. No linearity of `f` is needed. -/
+theorem two_mul_apply_sub_self (hB : B.IsSymm) (hf : B.IsOrthogonal f) (x : M) :
+    2 * B (x - f x) x = B (x - f x) (x - f x) := by
+  simp only [map_sub, LinearMap.sub_apply, hf x x, hB.eq x (f x)]
+  ring
+
+end LinearMap.IsOrthogonal

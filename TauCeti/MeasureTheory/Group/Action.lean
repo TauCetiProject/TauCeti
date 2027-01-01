@@ -61,7 +61,8 @@ A measurable function on `X` invariant under a group `G` factors through the orb
 `MulAction.orbitRel.Quotient G X`, with its quotient σ-algebra, by a measurable function
 (`exists_measurable_quotient_mk_eq`). An action on `X` by measurable maps that commutes with the
 action of `G` descends to an action on the orbit space by measurable maps
-(`MulAction.orbitRel.Quotient.instMeasurableConstSMul`).
+(`MulAction.orbitRel.Quotient.instMeasurableConstSMul`). In particular the right translations of
+`Γ \ G` are measurable (`MulAction.measurableConstSMul_mulOpposite_orbitRel_quotient`).
 -/
 
 public section
@@ -202,6 +203,17 @@ instance _root_.MulAction.orbitRel.Quotient.instMeasurableConstSMul {H L X : Typ
     [MulAction H X] [MeasurableSpace X] [SMul L X] [SMulCommClass L H X]
     [MeasurableConstSMul L X] : MeasurableConstSMul L (MulAction.orbitRel.Quotient H X) :=
   ⟨fun l ↦ measurable_from_quotient.2 (measurable_quotient_mk''.comp (measurable_const_smul l))⟩
+
+/-- For a subgroup `Γ` of a topological group `G` with its Borel σ-algebra, the right translations
+of `Γ \ G` are measurable. The general instances imply this one. Recording it for this shape of
+action keeps instance search short when `G` is a concrete group with many structures, such as the
+units of a quaternion algebra over the adeles. -/
+@[to_additive /-- For an additive subgroup `Γ` of a topological additive group `G` with its Borel
+σ-algebra, the right translations of `Γ \ G` are measurable. -/]
+instance _root_.MulAction.measurableConstSMul_mulOpposite_orbitRel_quotient {G : Type*} [Group G]
+    [TopologicalSpace G] [ContinuousMul G] [MeasurableSpace G] [BorelSpace G] (Γ : Subgroup G) :
+    MeasurableConstSMul Gᵐᵒᵖ (MulAction.orbitRel.Quotient Γ G) :=
+  inferInstance
 
 open MulAction
 

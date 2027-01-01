@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProp
 public import TauCeti.RingTheory.Huber.AdicHom.Localization
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Pair
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
+import TauCeti.RingTheory.Huber.Henselian.Basic
 
 /-!
 # The geometric universal property for morphisms of Huber pairs
@@ -41,6 +42,9 @@ rational localisations.
 * `TauCeti.Huber.PairOfDefinition.pairHomOfForallSpaComapMemRationalSubset_comp_toCompletionLocHom`,
   `toRingHom_pairHomOfForallSpaComapMemRationalSubset_comp_toCompletionLoc`:
   compatibility with the structure morphism.
+* `TauCeti.Huber.PairOfDefinition.spaComap_toLocHom`: pullback along the structure morphism
+  `toLocHom : (A, A⁺) → (A(T/s), A(T/s)⁺)` of the uncompleted rational localisation is `spaComap`
+  of `A → Aₛ`.
 * `TauCeti.Huber.PairOfDefinition.spaComap_toCompletionLocHom_mem_rationalSubset`: the structure
   morphism itself lands in `R(T/s)` on `Spa`.
 * `TauCeti.Huber.PairOfDefinition.rationalLocalizationPair_hom_ext`: morphisms out of
@@ -95,6 +99,31 @@ end Pair.Hom
 
 namespace PairOfDefinition
 
+/-! ### Pullback along the uncompleted structure morphism -/
+
+section LocHom
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  (P : PairOfDefinition A) (U : Pair A) (T : Finset A) (s : A) (S : Type*) [CommRing S]
+  [Algebra A S] [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S)
+
+/-- Pullback along the structure morphism `(A, A⁺) → (A(T/s), A(T/s)⁺)` of the uncompleted
+rational localisation is `spaComap` of the structure map `A → Aₛ`. -/
+theorem spaComap_toLocHom :
+    letI := locTopology P T s S hden
+    letI := isTopologicalRing_locTopology P T s S hden
+    letI := isHuberRing_locTopology P T s S hden
+    (toLocHom P U T s S hden).spaComap =
+      spaComap (algebraMap A S) (continuous_algebraMap_locTopology P T s S hden) U.plus
+        (locPair P U T s S hden).plus
+        fun a ha ↦ by simpa using (toLocHom P U T s S hden).map_mem_plus a ha :=
+  letI := locTopology P T s S hden
+  letI := isTopologicalRing_locTopology P T s S hden
+  letI := isHuberRing_locTopology P T s S hden
+  funext fun _ ↦ Subtype.ext (by rw [Pair.Hom.spaComap_val, spaComap_val, toRingHom_toLocHom])
+
+end LocHom
+
 local macro "withLocHuber " P:term:max T:term:max s:term:max S:term:max hden:term:max
     " in " t:term : term =>
   `(letI := locUniformSpace $P $T $s $S $hden
@@ -128,13 +157,12 @@ theorem existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset :
     obtain ⟨g₀, ⟨hg₀c, hg₀⟩, hg₀_uniq⟩ :=
       existsUnique_continuous_ringHom_of_forall_comap_mem_rationalSubset P UA.plus T s S hden
         UB.plus UB.isRingOfIntegralElements f.continuous_toRingHom.continuousAt hfac
+    have hs := Pair.Hom.isUnit_of_forall_spaComap_mem_rationalSubset hf
     have hg₀_plus : ∀ x ∈ (rationalLocalizationPair P UA hP T s S hden).plus, g₀ x ∈ UB.plus := by
       rw [rationalLocalizationPair_plus]
-      intro x hx
-      refine UB.isRingOfIntegralElements.mem_of_forall_vle_one fun w hw ↦ ?_
-      have hmem := comap_mem_spa_completedPlusSubring P UA.plus T s S hden g₀ hg₀c
-        ((mem_spa_iff _ _).mp hw).1 (hg₀.symm ▸ hfac w hw)
-      simpa only [comap_vle, map_one] using ((mem_spa_iff _ _).mp hmem).2 x hx
+      exact lift_mem_plus P UA T s S hden f hs
+        (fun _ ht ↦ Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset hs hf ht)
+        g₀ hg₀c hg₀
     refine ⟨⟨g₀, hg₀c, hg₀_plus⟩, Pair.Hom.ext ?_, fun k hk ↦ Pair.Hom.ext ?_⟩
     · simpa only [Pair.Hom.toRingHom_comp, toRingHom_toCompletionLocHom] using hg₀
     · refine hg₀_uniq k.toRingHom ⟨k.continuous_toRingHom, ?_⟩

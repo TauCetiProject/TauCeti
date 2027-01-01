@@ -1,0 +1,284 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Function.EssSup
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Analysis.Convex.LogConcave
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.Prod.HalfPlane
+import TauCeti.MeasureTheory.Measure.LogConcave
+import TauCeti.MeasureTheory.Measure.LogConcave.Hazard
+import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Moments.Variance.BoundedDensity
+import TauCeti.Probability.Moments.Variance.Hoeffding
+
+/-!
+# The variance of a one-dimensional log-concave density
+
+For a log-concave probability density `g` on `ℝ` with variance `s²`,
+`1/12 ≤ (ess sup g)² s² ≤ 1`. The lower bound holds for every bounded density
+(`TauCeti.inv_twelve_mul_essSup_sq_le_evariance`); the upper bound is where
+log-concavity enters. Both are sharp: uniform densities on intervals attain the lower bound
+(`TauCeti.Probability.essSup_uniformPDF_sq_mul_variance`), exponential densities the upper one
+(`TauCeti.Probability.essSup_exponentialPDF_sq_mul_variance`). Applied to the marginals `⟪X, θ⟫` of
+a random vector, these bounds relate the variance of a marginal to the maximal value of its density,
+which is how the isotropic constant of a convex body controls its hyperplane sections.
+
+## The upper bound
+
+Write `F(s) = μ (-∞, s]` and `1 - F(t) = μ (t, ∞)` for `μ = g(x) dx`. For any point `x₀`,
+log-concavity makes `F / g` nondecreasing on `(-∞, x₀]` and `(1 - F) / g` nonincreasing on
+`[x₀, ∞)` where `g` is positive (`TauCeti.LogConcave.mul_withDensity_Iic_le`,
+`TauCeti.LogConcave.mul_withDensity_Ioi_le`):
+with `p = F(x₀)`, `q = 1 - p` and `m = g(x₀)`,
+`m F(s) ≤ p g(s)` for `s ≤ x₀` and `m (1 - F(t)) ≤ q g(t)` for `t ≥ x₀`. Plugged into Hoeffding's
+formula `Var μ = 2 ∫∫_{s < t} F(s) (1 - F(t)) ds dt`
+(`MeasureTheory.Measure.evariance_id_eq_two_mul_lintegral`),
+on the three regions `s < t ≤ x₀`, `s ≤ x₀ < t` and `x₀ < s < t`, they give
+`m² Var μ ≤ 1 - 2pq ≤ 1`. Equality in the first step holds for the two-sided exponential density
+with mode `x₀`, and `1 - 2pq = 1` for a one-sided one.
+
+## Main results
+
+* `TauCeti.LogConcave.sq_mul_evariance_le_one`: `g(x₀)² Var (g(x) dx) ≤ 1` for every `x₀`.
+* `TauCeti.LogConcave.essSup_sq_mul_variance_le_one`: `(ess sup g)² Var (g(x) dx) ≤ 1`.
+* `TauCeti.LogConcave.one_div_twelve_le_essSup_sq_mul_variance`: `1/12 ≤ (ess sup g)² Var`.
+
+## References
+
+* S. Brazitikos, A. Giannopoulos, P. Valettas and B.-H. Vritsiou, *Geometry of Isotropic Convex
+  Bodies*, Mathematical Surveys and Monographs 196, American Mathematical Society, 2014,
+  Section 2.5.
+* S. G. Bobkov and G. P. Chistyakov, *On concentration functions of random variables*, J. Theoret.
+  Probab. 28 (2015), 976–988.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Set
+open scoped ENNReal
+
+namespace TauCeti.LogConcave
+
+variable {g : ℝ → ℝ≥0∞}
+
+/-- The final arithmetic of the upper bound: with `p + q = 1`, `a ≤ p - p² / 2` and
+`b ≤ q - q² / 2`, `p² a + p² q² + q² b ≤ (1 - 2 p q) / 2 ≤ 1 / 2`. -/
+private theorem arith_le_inv_two {p q a a' b b' : ℝ≥0∞} (hpq : p + q = 1) (haa' : a + a' = p)
+    (ha' : p ^ 2 ≤ 2 * a') (hbb' : b + b' = q) (hb' : q ^ 2 ≤ 2 * b') :
+    p ^ 2 * a + p ^ 2 * q * q + q ^ 2 * b ≤ 2⁻¹ := by
+  have hp : p ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hpq ▸ le_self_add)
+  have hq : q ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hpq ▸ le_add_self)
+  have ha : a ≠ ∞ := ne_top_of_le_ne_top hp (haa' ▸ le_self_add)
+  have ha'' : a' ≠ ∞ := ne_top_of_le_ne_top hp (haa' ▸ le_add_self)
+  have hb : b ≠ ∞ := ne_top_of_le_ne_top hq (hbb' ▸ le_self_add)
+  have hb'' : b' ≠ ∞ := ne_top_of_le_ne_top hq (hbb' ▸ le_add_self)
+  lift p to NNReal using hp
+  lift q to NNReal using hq
+  lift a to NNReal using ha
+  lift a' to NNReal using ha''
+  lift b to NNReal using hb
+  lift b' to NNReal using hb''
+  norm_cast at hpq haa' ha' hbb' hb' ⊢
+  rw [← ENNReal.coe_ofNat, ← ENNReal.coe_inv two_ne_zero, ENNReal.coe_le_coe,
+    ← NNReal.coe_le_coe]
+  rw [← NNReal.coe_inj] at hpq haa' hbb'
+  rw [← NNReal.coe_le_coe] at ha' hb'
+  push_cast at hpq haa' ha' hbb' hb' ⊢
+  have h1 : (p : ℝ) ^ 2 * a ≤ (p : ℝ) ^ 2 * (p - p ^ 2 / 2) :=
+    mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg _)
+  have h2 : (q : ℝ) ^ 2 * b ≤ (q : ℝ) ^ 2 * (q - q ^ 2 / 2) :=
+    mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg _)
+  have hq' : (q : ℝ) = 1 - p := by linarith
+  rw [hq'] at h2 ⊢
+  nlinarith [mul_nonneg p.coe_nonneg q.coe_nonneg, hq']
+
+/-- The integrated hazard bound `m J ≤ F p` combined with the pointwise one `m F ≤ d p`, with a
+weight `w`. -/
+private theorem sq_mul_mul_le {m p w J F d : ℝ≥0∞} (hJ : m * J ≤ F * p) (hF : m * F ≤ d * p) :
+    m ^ 2 * (w * J) ≤ p ^ 2 * (d * w) :=
+  calc m ^ 2 * (w * J) = w * m * (m * J) := by ring
+    _ ≤ w * m * (F * p) := by gcongr
+    _ = w * p * (m * F) := by ring
+    _ ≤ w * p * (d * p) := by gcongr
+    _ = p ^ 2 * (d * w) := by ring
+
+/-- **The region `s ≤ x₀`, `s < t` of the upper bound.** With `F(s) = μ (-∞, s]`,
+`G(t) = μ (t, ∞)`, `p = F(x₀)` and `q = G(x₀)`,
+`g(x₀)² ∫_{s ≤ x₀} F(s) ∫_{t > s} G(t) ≤ p² ∫_{t ≤ x₀} G dμ + p² q²`. -/
+private theorem sq_mul_setLIntegral_Iic_le (hg : LogConcave g) (x₀ : ℝ) :
+    g x₀ ^ 2 * ∫⁻ s in Iic x₀, volume.withDensity g (Iic s) *
+        ∫⁻ t in Ioi s, volume.withDensity g (Ioi t) ≤
+      volume.withDensity g (Iic x₀) ^ 2 *
+          (∫⁻ t in Iic x₀, volume.withDensity g (Ioi t) ∂volume.withDensity g) +
+        volume.withDensity g (Iic x₀) ^ 2 * volume.withDensity g (Ioi x₀) *
+          volume.withDensity g (Ioi x₀) := by
+  set μ := volume.withDensity g
+  have hgm := hg.measurable
+  have hF : Measurable fun s ↦ μ (Iic s) :=
+    Monotone.measurable fun _ _ hab ↦ measure_mono (Iic_subset_Iic.2 hab)
+  have hG : Measurable fun t ↦ μ (Ioi t) :=
+    Antitone.measurable fun _ _ hab ↦ measure_mono (Ioi_subset_Ioi hab)
+  set m := g x₀
+  set p := μ (Iic x₀)
+  set q := μ (Ioi x₀)
+  -- Exchange the order of integration over `{s ≤ x₀, s < t}`.
+  have hswap : ∫⁻ s in Iic x₀, μ (Iic s) * ∫⁻ t in Ioi s, μ (Ioi t) =
+      ∫⁻ t, μ (Ioi t) * ∫⁻ s in Iio t ∩ Iic x₀, μ (Iic s) := by
+    have h := lintegral_mul_setLIntegral_eq (κ := volume.restrict (Iic x₀)) (μ := volume)
+      (R := fun s t : ℝ ↦ s < t) (measurableSet_lt measurable_fst measurable_snd)
+      hG.aemeasurable hF.aemeasurable
+    simp only [Ioi_def, Iio_def, lintegral_indicator measurableSet_Iio,
+      Measure.restrict_restrict measurableSet_Iio] at h
+    exact h.trans (lintegral_congr fun t ↦ mul_comm _ _)
+  rw [hswap]
+  refine (lintegral_const_mul_le _ _).trans ?_
+  rw [← lintegral_add_compl _ (measurableSet_Iic (a := x₀)), compl_Iic]
+  gcongr ?_ + ?_
+  · rw [setLIntegral_withDensity_eq_setLIntegral_mul volume hgm hG measurableSet_Iic,
+      ← lintegral_const_mul _ (hgm.mul hG)]
+    refine setLIntegral_mono' measurableSet_Iic fun t ht ↦ ?_
+    rw [inter_eq_left.2 fun s hs ↦ (mem_Iio.1 hs).le.trans ht]
+    exact sq_mul_mul_le (hg.mul_setLIntegral_withDensity_Iic_le ht) (hg.mul_withDensity_Iic_le ht)
+  · have hJ : m * ∫⁻ s in Iic x₀, μ (Iic s) ≤ p * p := by
+      rw [← restrict_Iio_eq_restrict_Iic]
+      exact hg.mul_setLIntegral_withDensity_Iic_le le_rfl
+    calc ∫⁻ t in Ioi x₀, m ^ 2 * (μ (Ioi t) * ∫⁻ s in Iio t ∩ Iic x₀, μ (Iic s))
+        ≤ ∫⁻ t in Ioi x₀, p ^ 2 * q * g t := by
+          refine setLIntegral_mono' measurableSet_Ioi fun t ht ↦ ?_
+          rw [inter_eq_right.2 (Iic_subset_Iio.2 ht)]
+          calc m ^ 2 * (μ (Ioi t) * ∫⁻ s in Iic x₀, μ (Iic s))
+              = (m * μ (Ioi t)) * (m * ∫⁻ s in Iic x₀, μ (Iic s)) := by ring
+            _ ≤ (g t * q) * (p * p) := mul_le_mul' (hg.mul_withDensity_Ioi_le ht.le) hJ
+            _ = p ^ 2 * q * g t := by ring
+      _ = p ^ 2 * q * q := by
+          rw [lintegral_const_mul _ hgm, ← withDensity_apply _ measurableSet_Ioi]
+
+/-- **The region `x₀ < s < t` of the upper bound.** With `F(s) = μ (-∞, s]`,
+`G(t) = μ (t, ∞)` and `q = G(x₀)`,
+`g(x₀)² ∫_{s > x₀} F(s) ∫_{t > s} G(t) ≤ q² ∫_{s > x₀} F dμ`. -/
+private theorem sq_mul_setLIntegral_Ioi_le (hg : LogConcave g) (x₀ : ℝ) :
+    g x₀ ^ 2 * ∫⁻ s in Ioi x₀, volume.withDensity g (Iic s) *
+        ∫⁻ t in Ioi s, volume.withDensity g (Ioi t) ≤
+      volume.withDensity g (Ioi x₀) ^ 2 *
+        ∫⁻ s in Ioi x₀, volume.withDensity g (Iic s) ∂volume.withDensity g := by
+  set μ := volume.withDensity g
+  have hF : Measurable fun s ↦ μ (Iic s) :=
+    Monotone.measurable fun _ _ hab ↦ measure_mono (Iic_subset_Iic.2 hab)
+  set m := g x₀
+  set q := μ (Ioi x₀)
+  refine (lintegral_const_mul_le _ _).trans ?_
+  rw [setLIntegral_withDensity_eq_setLIntegral_mul volume hg.measurable hF measurableSet_Ioi,
+    ← lintegral_const_mul _ (hg.measurable.mul hF)]
+  refine setLIntegral_mono' measurableSet_Ioi fun s hs ↦ ?_
+  exact sq_mul_mul_le (hg.mul_setLIntegral_withDensity_Ioi_le hs.le)
+    (hg.mul_withDensity_Ioi_le hs.le)
+
+/-- **The core of the upper bound.** For a log-concave probability density `g` on `ℝ` and any
+point `x₀`, `g(x₀)² ∫ F(s) ∫_{t > s} (1 - F(t)) dt ds ≤ 1 / 2`, where `F(s) = μ (-∞, s]` for
+`μ = g(x) dx`. -/
+private theorem sq_mul_lintegral_le_inv_two (hg : LogConcave g) (h1 : ∫⁻ x, g x = 1) (x₀ : ℝ) :
+    g x₀ ^ 2 * ∫⁻ s, volume.withDensity g (Iic s) *
+      ∫⁻ t in Ioi s, volume.withDensity g (Ioi t) ≤ 2⁻¹ := by
+  set μ := volume.withDensity g
+  have : IsProbabilityMeasure μ := isProbabilityMeasure_withDensity h1
+  have hG : Measurable fun t ↦ μ (Ioi t) :=
+    Antitone.measurable fun _ _ hab ↦ measure_mono (Ioi_subset_Ioi hab)
+  have hFG (s : ℝ) : μ (Ioi s) + μ (Iic s) = 1 := by
+    rw [← compl_Iic, add_comm, measure_add_measure_compl measurableSet_Iic, measure_univ]
+  -- The integrals of `F` and `1 - F` against `μ` on both sides of `x₀`.
+  have haa' : (∫⁻ t in Iic x₀, μ (Ioi t) ∂μ) + ∫⁻ t in Iic x₀, μ (Iic t) ∂μ = μ (Iic x₀) := by
+    rw [← lintegral_add_left hG]
+    simp only [hFG, setLIntegral_const, one_mul]
+  have ha' : μ (Iic x₀) ^ 2 ≤ 2 * ∫⁻ t in Iic x₀, μ (Iic t) ∂μ := by
+    refine (μ.measure_sq_le_two_mul_setLIntegral_measure_inter_Iic (Iic x₀)).trans_eq ?_
+    congr 1
+    exact setLIntegral_congr_fun measurableSet_Iic fun t ht ↦ by
+      rw [inter_eq_right.2 (Iic_subset_Iic.2 ht)]
+  have hbb' : (∫⁻ s in Ioi x₀, μ (Iic s) ∂μ) + ∫⁻ s in Ioi x₀, μ (Ioi s) ∂μ = μ (Ioi x₀) := by
+    rw [add_comm, ← lintegral_add_left hG]
+    simp only [hFG, setLIntegral_const, one_mul]
+  have hb' : μ (Ioi x₀) ^ 2 ≤ 2 * ∫⁻ s in Ioi x₀, μ (Ioi s) ∂μ := by
+    refine (μ.measure_sq_le_two_mul_setLIntegral_measure_inter_Iic (Ioi x₀)).trans_eq ?_
+    rw [← μ.setLIntegral_measure_inter_Ici_eq (Ioi x₀)]
+    congr 1
+    exact setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by
+      rw [inter_eq_right.2 (Ici_subset_Ioi.2 ht), ← measure_congr (Ioi_ae_eq_Ici (μ := μ))]
+  -- Split the outer integral at `x₀` and bound both parts.
+  rw [← lintegral_add_compl _ (measurableSet_Iic (a := x₀)), compl_Iic, mul_add]
+  calc g x₀ ^ 2 * (∫⁻ s in Iic x₀, μ (Iic s) * ∫⁻ t in Ioi s, μ (Ioi t)) +
+        g x₀ ^ 2 * ∫⁻ s in Ioi x₀, μ (Iic s) * ∫⁻ t in Ioi s, μ (Ioi t)
+      ≤ (μ (Iic x₀) ^ 2 * (∫⁻ t in Iic x₀, μ (Ioi t) ∂μ) +
+          μ (Iic x₀) ^ 2 * μ (Ioi x₀) * μ (Ioi x₀)) +
+          μ (Ioi x₀) ^ 2 * ∫⁻ s in Ioi x₀, μ (Iic s) ∂μ :=
+        add_le_add (sq_mul_setLIntegral_Iic_le hg x₀) (sq_mul_setLIntegral_Ioi_le hg x₀)
+    _ ≤ 2⁻¹ := arith_le_inv_two (by rw [add_comm]; exact hFG x₀) haa' ha' hbb' hb'
+
+/-- A log-concave probability density on `ℝ` has a finite second moment. -/
+private theorem memLp_id_two (hg : LogConcave g) (h1 : ∫⁻ x, g x = 1) :
+    MemLp id 2 (volume.withDensity g) :=
+  have := isProbabilityMeasure_withDensity h1
+  (Measure.HasLogConcaveDensity.of_withDensity hg.measurable hg).memLp_id 2 ENNReal.ofNat_ne_top
+
+/-- **The variance of a log-concave density against its value at any point.** For a log-concave
+probability density `g` on `ℝ` and every `x₀ : ℝ`, `g(x₀)² Var (g(x) dx) ≤ 1`. Equality holds for
+the exponential density `e^{-x} 1_{x ≥ 0}` at `x₀ = 0`. -/
+theorem sq_mul_evariance_le_one (hg : LogConcave g) (h1 : ∫⁻ x, g x = 1) (x₀ : ℝ) :
+    g x₀ ^ 2 * evariance id (volume.withDensity g) ≤ 1 := by
+  have := isProbabilityMeasure_withDensity h1
+  rw [Measure.evariance_id_eq_two_mul_lintegral, mul_left_comm]
+  calc 2 * (g x₀ ^ 2 * ∫⁻ s, volume.withDensity g (Iic s) *
+        ∫⁻ t in Ioi s, volume.withDensity g (Ioi t)) ≤ 2 * 2⁻¹ := by
+        gcongr
+        exact sq_mul_lintegral_le_inv_two hg h1 x₀
+    _ = 1 := ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top
+
+/-- **The upper bound `(ess sup g)² Var ≤ 1`** for a log-concave probability density `g` on `ℝ`,
+in `[0, ∞]`. -/
+theorem essSup_sq_mul_evariance_le_one (hg : LogConcave g) (h1 : ∫⁻ x, g x = 1) :
+    essSup g volume ^ 2 * evariance id (volume.withDensity g) ≤ 1 := by
+  refine (mul_le_mul_left (pow_le_pow_left₀ zero_le essSup_le_iSup 2) _).trans ?_
+  rw [ENNReal.iSup_pow, ENNReal.iSup_mul]
+  exact iSup_le (sq_mul_evariance_le_one hg h1)
+
+/-- **The upper bound `(ess sup g)² Var ≤ 1`.** For a log-concave probability density `g` on `ℝ`,
+`(ess sup g)² Var (g(x) dx) ≤ 1`, with equality for exponential densities
+(`TauCeti.Probability.essSup_exponentialPDF_sq_mul_variance`). -/
+theorem essSup_sq_mul_variance_le_one (hg : LogConcave g) (h1 : ∫⁻ x, g x = 1) :
+    (essSup g volume).toReal ^ 2 * variance id (volume.withDensity g) ≤ 1 := by
+  simpa [variance, ENNReal.toReal_mul, ENNReal.toReal_pow] using
+    ENNReal.toReal_mono ENNReal.one_ne_top (essSup_sq_mul_evariance_le_one hg h1)
+
+/-- **The lower bound `1/12 ≤ (ess sup g)² Var`.** For a log-concave probability density `g` on
+`ℝ`, `1/12 ≤ (ess sup g)² Var (g(x) dx)`, with equality for the uniform densities on bounded
+nondegenerate intervals (`TauCeti.Probability.essSup_uniformPDF_sq_mul_variance`). Log-concavity is
+used only to make the essential supremum and the variance finite; see
+`TauCeti.inv_twelve_mul_essSup_sq_le_evariance`. -/
+theorem one_div_twelve_le_essSup_sq_mul_variance (hg : LogConcave g) (h1 : ∫⁻ x, g x = 1) :
+    1 / 12 ≤ (essSup g volume).toReal ^ 2 * variance id (volume.withDensity g) := by
+  have := isProbabilityMeasure_withDensity h1
+  have hv : evariance id (volume.withDensity g) ≠ ∞ := (memLp_id_two hg h1).evariance_ne_top
+  have h := inv_twelve_mul_essSup_sq_le_evariance h1
+  set M := essSup g volume
+  -- The essential supremum is finite, since `g` is bounded.
+  have hM : M ≠ ∞ := ne_top_of_le_ne_top
+    (hg.iSup_ne_top (μ := volume) (by simp [h1]) (by simp [h1])) essSup_le_iSup
+  -- It is nonzero, since the variance is finite.
+  have hM0 : M ≠ 0 := by
+    rintro h0
+    rw [h0] at h
+    exact hv (top_le_iff.1 (by simpa using h))
+  have hm : 0 < M.toReal := ENNReal.toReal_pos hM0 hM
+  have h' := ENNReal.toReal_mono hv h
+  rw [ENNReal.toReal_inv, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofNat] at h'
+  calc 1 / 12 = M.toReal ^ 2 * (12 * M.toReal ^ 2)⁻¹ := by field_simp
+    _ ≤ M.toReal ^ 2 * variance id (volume.withDensity g) := by
+        gcongr
+        exact h'
+
+end TauCeti.LogConcave

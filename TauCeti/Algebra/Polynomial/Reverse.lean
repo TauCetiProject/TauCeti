@@ -71,9 +71,10 @@ it commutes with reversal (`Polynomial.reverse_map_of_natDegree_eq`,
 `Polynomial.reverse_map_of_leadingCoeff_ne_zero`); reversal also commutes with any coefficient map
 when `p.leadingCoeff` is a unit (`Polynomial.reverse_map_of_isUnit_leadingCoeff`). The reverse of
 `(X - C a) ^ n`, and its reflection at `n`, is `(1 - C a * X) ^ n`, and over a nontrivial ring its
-factor `1 - X` (for `a = 1`) is nonzero. Conversely the reflection of `(1 - C a * X) ^ n` at the
-degree bound `n` is `(X - C a) ^ n` (`Polynomial.reflect_one_sub_C_mul_X_pow`, and
-`Polynomial.reflect_one_sub_X_pow` for `a = 1`).
+factor `1 - X` (for `a = 1`) is nonzero. Conversely the reflection of `(1 - C a * X ^ N) ^ k` at
+the degree bound `N * k` is `(X ^ N - C a) ^ k` (`Polynomial.reflect_one_sub_C_mul_X_pow_pow`, with
+`Polynomial.reflect_one_sub_C_mul_X_pow` for `N = 1`, `Polynomial.reflect_one_sub_X_pow_pow` for
+`a = 1`, and `Polynomial.reflect_one_sub_X_pow` for both).
 
 A monic polynomial over a ring without zero divisors is reciprocal up to sign, `p.reverse = ±p`,
 exactly when `p.reverse = C (p.coeff 0) * p` (`Polynomial.Monic.reverse_eq_C_coeff_zero_mul_iff`);
@@ -117,7 +118,9 @@ Raising the degree bound of a reflection by `m` multiplies it by `X ^ m`
 (`Polynomial.reflect_add_eq_mul_X_pow`). For an `R`-linear functional `φ` on an `R`-algebra and
 an element `x`, applying `φ` to the evaluation at `x` of the reflection of `p` at a bound `N` on its
 degree gives the coefficient of `t ^ N` in the product of `p(t)` with the generating series
-`∑ φ(xⁿ) tⁿ` (`Polynomial.linearMap_aeval_reflect`).
+`∑ φ(xⁿ) tⁿ` (`Polynomial.linearMap_aeval_reflect`). In the product of this series with the
+reversal of `p`, the coefficients from the degree of `p` on are the values `φ(xᵏ p(x))`
+(`Polynomial.coeff_mk_mul_reverse`).
 
 A polynomial of degree strictly below half a reflection bound is determined by the difference
 between its reflection and itself (`Polynomial.eq_of_reflect_sub_self_eq`). This separates the low
@@ -281,6 +284,19 @@ theorem linearMap_aeval_reflect [CommSemiring R] {A : Type*} [Semiring A] [Algeb
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hi : i ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
   simp [coeff_reflect, Nat.sub_sub_self hi]
+
+/-- For an `R`-linear functional `φ` on an `R`-algebra, an element `x`, and a polynomial `p` of
+degree `d`, the coefficient of `t ^ (d + k)` in the product of the generating series `∑ φ(xⁿ) tⁿ`
+with the reversal of `p` is `φ(xᵏ p(x))`. -/
+theorem coeff_mk_mul_reverse [CommSemiring R] {A : Type*} [Semiring A] [Algebra R A]
+    (φ : A →ₗ[R] R) (x : A) (p : R[X]) (k : ℕ) :
+    PowerSeries.coeff (p.natDegree + k)
+        (PowerSeries.mk (fun n ↦ φ (x ^ n)) * (p.reverse : PowerSeries R)) =
+      φ (x ^ k * aeval x p) := by
+  rw [mul_comm,
+    ← linearMap_aeval_reflect φ x ((reverse_natDegree_le p).trans (Nat.le_add_right _ k)),
+    reflect_add_eq_mul_X_pow (reverse_natDegree_le p), reverse, reflect_reflect, mul_comm,
+    map_mul, map_pow, aeval_X]
 
 /-- The coefficient of the reflection at the bound itself is the constant coefficient. -/
 theorem coeff_reflect_self [Semiring R] (p : R[X]) (N : ℕ) :
@@ -619,21 +635,34 @@ theorem reverse_X_sub_C_pow [Ring R] (a : R) (n : ℕ) :
   nontriviality R
   rw [reverse, (monic_X_sub_C a).natDegree_pow, natDegree_X_sub_C, mul_one, reflect_X_sub_C_pow]
 
-/-- The reflection of `(1 - C a * X) ^ n` at the degree bound `n` is `(X - C a) ^ n`. -/
+/-- The reflection of `(1 - C a * X ^ N) ^ k` at the degree bound `N * k` is `(X ^ N - C a) ^ k`. -/
+@[simp]
+theorem reflect_one_sub_C_mul_X_pow_pow [Ring R] (a : R) (N k : ℕ) :
+    ((1 - C a * X ^ N) ^ k).reflect (N * k) = (X ^ N - C a) ^ k := by
+  rw [mul_comm, reflect_pow _ ((natDegree_one_sub_C_mul_le a _).trans (natDegree_X_pow_le N))]
+  simp [reflect_sub, reflect_one]
+
+/-- The reflection of `(1 - C a * X) ^ n` at the degree bound `n` is `(X - C a) ^ n`. This is the
+form `reflect_one_sub_C_mul_X_pow_pow` takes for `N = 1`, after `X ^ 1` simplifies to `X`. -/
 @[simp]
 theorem reflect_one_sub_C_mul_X_pow [Ring R] (a : R) (n : ℕ) :
     ((1 - C a * X) ^ n).reflect n = (X - C a) ^ n := by
-  have h : (1 - C a * X).natDegree ≤ 1 :=
-    natDegree_sub_le_of_le (natDegree_one.trans_le zero_le_one)
-      ((natDegree_C_mul_le a X).trans natDegree_X_le)
-  simpa [reflect_one] using reflect_pow _ h n
+  simpa using reflect_one_sub_C_mul_X_pow_pow a 1 n
+
+/-- The reflection of `(1 - X ^ N) ^ k` at the degree bound `N * k` is `(X ^ N - 1) ^ k`. This is
+the form `reflect_one_sub_C_mul_X_pow_pow` takes for `a = 1`, after `C 1 * X ^ N` simplifies to
+`X ^ N`. -/
+@[simp]
+theorem reflect_one_sub_X_pow_pow [Ring R] (N k : ℕ) :
+    ((1 - X ^ N : R[X]) ^ k).reflect (N * k) = (X ^ N - 1) ^ k := by
+  simpa using reflect_one_sub_C_mul_X_pow_pow (1 : R) N k
 
 /-- The reflection of `(1 - X) ^ n` at the degree bound `n` is `(X - 1) ^ n`. This is the form
-`reflect_one_sub_C_mul_X_pow` takes for `a = 1`, after `C 1 * X` simplifies to `X`. -/
+`reflect_one_sub_X_pow_pow` takes for `N = 1`, after `X ^ 1` simplifies to `X`. -/
 @[simp]
 theorem reflect_one_sub_X_pow [Ring R] (n : ℕ) :
     ((1 - X : R[X]) ^ n).reflect n = (X - 1) ^ n := by
-  simpa using reflect_one_sub_C_mul_X_pow (1 : R) n
+  simpa using reflect_one_sub_X_pow_pow (R := R) 1 n
 
 /-- The reverse of `(X - 1) ^ n` is `(1 - X) ^ n`. This is the form `reverse_X_sub_C_pow` takes
 after `C 1` simplifies to `1`, as in `LinearMap.charpoly_one`. -/

@@ -8,11 +8,15 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Trivial
+public import TauCeti.AlgebraicGeometry.RationalPoint.Count
 public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
+import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Separated
 import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Points
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
 
 /-!
 # The group of points of an abelian variety
@@ -36,6 +40,8 @@ extensions of `K` whose image is the set of elements fixed by a family `S` of en
 ## Main definitions
 
 * `AbelianVariety.Points`: the additive group `A(L)`.
+* `AbelianVariety.Points.schemePointsEquiv`: the bijection from `A(L)` to the points of the scheme
+  `A.toScheme` over `K` with values in `L`.
 * `AbelianVariety.Points.map`: the map `A(L) → A(M)` of a `K`-algebra homomorphism `L → M`.
 * `AbelianVariety.Points.mapEquiv`: the isomorphism `A(L) ≃ A(M)` of an isomorphism `L ≃ M`.
 * `AbelianVariety.Points.mapHom`: the map `A(L) → B(L)` of a homomorphism `A ⟶ B`.
@@ -45,10 +51,15 @@ extensions of `K` whose image is the set of elements fixed by a family `S` of en
 ## Main results
 
 * `AbelianVariety.Points.map_mapHom`: extension of scalars commutes with homomorphisms.
-* `AbelianVariety.Points.map_injective`: `A(L) → A(M)` is injective for `L` a field and `M`
-  nonzero.
+* `AbelianVariety.Points.map_injective`: `A(L) → A(M)` is injective for an injective homomorphism
+  `L → M`, so that the order of `A(L)` divides the order of `A(M)`
+  (`CategoryTheory.Over.natCard_points_dvd_natCard_points`, for all separated group schemes).
 * `AbelianVariety.Points.mem_range_map_iff`: Galois descent for points.
 * `AbelianVariety.Points.ker_mapHom_mulBy`: the kernel of `[n]` on `A(L)` is the `n`-torsion.
+* `AbelianVariety.Points.ker_mapHom_one_sub_pow_le_of_dvd`: the points fixed by `φ ^ m` are fixed
+  by `φ ^ n` when `m ∣ n`, for an endomorphism `φ` of `A`.
+* `AbelianVariety.natCard_points_eq_numberOfRationalPoints`: the order of `A(L)` is the number of
+  `L`-valued points of the scheme `A`.
 
 ## References
 
@@ -84,6 +95,31 @@ variable {A B C : AbelianVariety K} {L M N : Type u} [CommRing L] [Algebra K L]
 @[ext]
 theorem ext {P Q : A.Points L} (h : P.toMul.left = Q.toMul.left) : P = Q :=
   Additive.toMul.injective (Over.OverMorphism.ext h)
+
+/-! ### Points of the underlying scheme -/
+
+variable (A L) in
+/-- **The points of `A` as points of its underlying scheme**: the bijection from `A(L)` to the
+points over `K` of the scheme `A.toScheme` with values in `L`. It is
+`TauCeti.SchemePointTopology.overHomEquiv`, with the structure morphism of `A` written as that of
+the scheme `A.toScheme` over `Spec K`, the form used by results on arbitrary schemes over `K`. -/
+noncomputable def schemePointsEquiv :
+    A.Points L ≃ SchemePointTopology.Points (R := L) (A.toScheme ↘ Spec (.of K)) :=
+  Additive.toMul.trans (SchemePointTopology.overHomEquiv L A.toOver)
+
+/-- Corresponding points have the same underlying morphism of schemes. -/
+@[simp]
+theorem schemePointsEquiv_apply_val (P : A.Points L) :
+    (schemePointsEquiv A L P).val = P.toMul.left :=
+  SchemePointTopology.overHomEquiv_apply_val P.toMul
+
+/-- The point of `A` of a point `x` of its underlying scheme has the same underlying morphism of
+schemes. -/
+@[simp]
+theorem toMul_schemePointsEquiv_symm_left
+    (x : SchemePointTopology.Points (R := L) (A.toScheme ↘ Spec (.of K))) :
+    ((schemePointsEquiv A L).symm x).toMul.left = x.val := by
+  rw [← schemePointsEquiv_apply_val, Equiv.apply_symm_apply]
 
 /-! ### Extension of scalars -/
 
@@ -144,13 +180,12 @@ theorem toMul_map_algEquiv (σ : L ≃ₐ[K] L) (P : A.Points L) :
     rw [toMul_map_left, Over.pointGaloisAction_smul_left, AlgHom.toRingHom_eq_coe,
       AlgEquiv.toAlgHom_toRingHom]
 
-/-- The points of an abelian variety over a field inject into its points over any nonzero
-extension ring. -/
-theorem map_injective {F : Type u} [Field F] [Algebra K F] [Nontrivial M] (f : F →ₐ[K] M) :
-    Function.Injective (map f : A.Points F →+ A.Points M) := fun P Q h ↦ by
-  ext1
-  rw [← cancel_epi (Spec.map (CommRingCat.ofHom f.toRingHom)), ← toMul_map_left,
-    ← toMul_map_left, h]
+/-- The points of an abelian variety over a `K`-algebra `L` inject into its points over any larger
+`K`-algebra. -/
+theorem map_injective (f : L →ₐ[K] M) (hf : Function.Injective f) :
+    Function.Injective (map f : A.Points L →+ A.Points M) := fun P Q h ↦
+  Additive.toMul.injective <| A.toOver.specOverMap_comp_injective f hf <| by
+    simpa only [toMul_map] using congrArg Additive.toMul h
 
 /-- **Galois descent for points.** Let `j : F → E` be a homomorphism of field extensions of `K`
 whose image is the set of elements of `E` fixed by a family `S` of endomorphisms. A point of `A`
@@ -216,6 +251,34 @@ theorem mapHom_one : mapHom L (1 : A ⟶ B) = 0 :=
   AddMonoidHom.ext fun P ↦ Additive.toMul.injective <| by
     rw [toMul_mapHom, Hom.toOverHom_one, MonObj.comp_one, zero_apply, toMul_zero]
 
+/-- The quotient of two homomorphisms in the pointwise group law induces the difference of their
+maps on points. -/
+@[simp]
+theorem mapHom_div (φ ψ : A ⟶ B) : mapHom L (φ / ψ) = mapHom L φ - mapHom L ψ := by
+  rw [eq_sub_iff_add_eq, ← mapHom_mul, div_mul_cancel]
+
+/-- The inverse of a homomorphism in the pointwise group law induces the negative of its map on
+points. -/
+@[simp]
+theorem mapHom_inv (φ : A ⟶ B) : mapHom L φ⁻¹ = -mapHom L φ := by
+  rw [eq_neg_iff_add_eq_zero, ← mapHom_mul, inv_mul_cancel, mapHom_one]
+
+/-- The `n`-th power of a homomorphism in the pointwise group law induces `n` times its map on
+points. -/
+@[simp]
+theorem mapHom_pow (φ : A ⟶ B) (n : ℕ) : mapHom L (φ ^ n) = n • mapHom L φ := by
+  induction n with
+  | zero => rw [pow_zero, mapHom_one, zero_nsmul]
+  | succ n ih => rw [pow_succ, mapHom_mul, ih, succ_nsmul]
+
+/-- The `n`-th power of a homomorphism in the pointwise group law, for an integer `n`, induces `n`
+times its map on points. -/
+@[simp]
+theorem mapHom_zpow (φ : A ⟶ B) (n : ℤ) : mapHom L (φ ^ n) = n • mapHom L φ := by
+  cases n with
+  | ofNat n => rw [Int.ofNat_eq_natCast, zpow_natCast, mapHom_pow, natCast_zsmul]
+  | negSucc n => rw [zpow_negSucc, mapHom_inv, mapHom_pow, negSucc_zsmul]
+
 /-- The endomorphism `[n]` multiplies points by `n`. -/
 @[simp]
 theorem mapHom_mulBy (n : ℤ) (P : A.Points L) : mapHom L (mulBy A n) P = n • P :=
@@ -227,6 +290,24 @@ theorem ker_mapHom_mulBy (n : ℤ) :
   ext P
   rw [AddMonoidHom.mem_ker, mapHom_mulBy]
   exact (Submodule.mem_torsionBy_iff n P).symm
+
+/-- The kernel of `1 - φ` on the points, for an endomorphism `φ` of `A`, consists of the points
+fixed by `φ`. -/
+theorem mem_ker_mapHom_one_sub_iff (φ : End A) {P : A.Points L} :
+    P ∈ (mapHom L (1 - φ).toHom).ker ↔ mapHom L φ.toHom P = P := by
+  have h : mapHom L (1 - φ).toHom P = P - mapHom L φ.toHom P := by simp
+  rw [AddMonoidHom.mem_ker, h, sub_eq_zero, eq_comm]
+
+/-- **The points fixed by the powers of an endomorphism increase with divisibility.** For an
+endomorphism `φ` of `A` and `m ∣ n`, the kernel of `1 - φ ^ m` on the points is contained in the
+kernel of `1 - φ ^ n`. -/
+theorem ker_mapHom_one_sub_pow_le_of_dvd (φ : End A) {m n : ℕ} (h : m ∣ n) :
+    (mapHom L (1 - φ ^ m).toHom).ker ≤ (mapHom L (1 - φ ^ n).toHom).ker := by
+  obtain ⟨c, rfl⟩ := h
+  intro P hP
+  rw [AddMonoidHom.mem_ker] at hP ⊢
+  rw [pow_mul, ← geom_sum_mul_neg, End.toHom_mul, mapHom_comp, AddMonoidHom.comp_apply, hP,
+    map_zero]
 
 /-- **Extension of scalars commutes with homomorphisms of abelian varieties.** -/
 theorem map_mapHom (f : L →ₐ[K] M) (φ : A ⟶ B) (P : A.Points L) :
@@ -249,25 +330,16 @@ variable (A) (L M : Type u) [Field L] [Algebra K L] [CommRing M] [Algebra K M] [
 `K → L → M`, the group `(A.baseChange L)(M)` is `A(M)`, by projection to `A`. -/
 noncomputable def baseChangeEquiv : (A.baseChange L).Points M ≃+ A.Points M :=
   ((baseChangePointMulEquiv A L _).trans
-    ((yonedaGrpObj A.toOver).mapIso
-      (overMapObjOverMkIsoOverMk K L M).symm.op).groupIsoToMulEquiv).toAdditive
+    (Hom.mulEquivCongrLeft (overMapObjOverMkIsoOverMk K L M) A.toOver)).toAdditive
 
 variable {A L M}
-
-/-- The comparison of points is the adjunction between extension and restriction of the base,
-followed by the identification of the two structures of `Spec M` over `Spec K`. -/
-private theorem toMul_baseChangeEquiv (P : (A.baseChange L).Points M) :
-    (baseChangeEquiv A L M P).toMul =
-      (overMapObjOverMkIsoOverMk K L M).inv ≫ baseChangePointMulEquiv A L _ P.toMul :=
-  rfl
 
 /-- The comparison of points composes a point of `A.baseChange L` with the projection to `A`. -/
 @[simp]
 theorem toMul_baseChangeEquiv_left (P : (A.baseChange L).Points M) :
     (baseChangeEquiv A L M P).toMul.left = P.toMul.left ≫ A.baseChangeπ L := by
-  rw [toMul_baseChangeEquiv, Over.comp_left, overMapObjOverMkIsoOverMk_inv_left,
-    ← baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ]
-  exact Category.id_comp _
+  unfold baseChangeEquiv
+  simp
 
 /-- The comparison of points commutes with extension of scalars. -/
 theorem baseChangeEquiv_map [Algebra L N] [IsScalarTower K L N]
@@ -289,5 +361,12 @@ theorem baseChangeEquiv_mapHom (φ : A ⟶ B) (P : (A.baseChange L).Points M) :
 end BaseChange
 
 end Points
+
+/-- For a field `L`, the order of the group `A(L)` is the number of `L`-valued points of the scheme
+`A` over `K`. Both are `0` when `A(L)` is infinite. -/
+theorem natCard_points_eq_numberOfRationalPoints (A : AbelianVariety K) (L : Type u) [Field L]
+    [Algebra K L] : Nat.card (A.Points L) = A.toOver.hom.numberOfRationalPoints L := by
+  rw [Scheme.Hom.numberOfRationalPoints_def]
+  exact Nat.card_congr (Additive.toMul.trans (SchemePointTopology.overHomEquiv L A.toOver))
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

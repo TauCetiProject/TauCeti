@@ -25,8 +25,8 @@ but do not depend on Tau Ceti's positive-definite-function theory. No Mathlib co
 * `Matrix.PosSemidef.re_apply_self_nonneg`: the diagonal entries have nonnegative real part.
 * `Matrix.IsHermitian.det_fin_two`: the determinant of a `2 × 2` Hermitian matrix is the real
   number `re (A 0 0) * re (A 1 1) - ‖A 0 1‖ ^ 2`.
-* `Matrix.PosSemidef.normSq_le` and `Matrix.PosSemidef.normSq_star_dotProduct_mulVec_le`:
-  scalar and vector Cauchy--Schwarz.
+* `Matrix.PosSemidef.normSq_le`, `Matrix.PosSemidef.normSq_star_dotProduct_mulVec_le`, and
+  `Matrix.PosSemidef.norm_star_dotProduct_mulVec_le`: scalar and vector Cauchy--Schwarz.
 * `Matrix.PosSemidef.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one`: operator norm bound
   for an adjoint-scaling pair `G₂ * C = Tᴴ * G₁`, `T * C = c • 1`.
 * `Matrix.PosSemidef.eq_zero_of_apply_self_eq_zero_left` and
@@ -243,6 +243,16 @@ theorem PosSemidef.normSq_star_dotProduct_mulVec_le
   have hK := (hG.conjTranspose_mul_mul_same V).normSq_le 0 1
   simpa only [Matrix.conjTranspose_mul_mul_apply, hcol, Matrix.cons_val_zero,
     Matrix.cons_val_one] using hK
+
+/-- **Cauchy--Schwarz for a positive-semidefinite `RCLike`-valued matrix:** for any positive-
+semidefinite matrix `G : Matrix n n 𝕜` and vectors `x, y : n → 𝕜`,
+`‖star x ⬝ᵥ (G *ᵥ y)‖ ≤ √(RCLike.re (star x ⬝ᵥ (G *ᵥ x))) * √(RCLike.re (star y ⬝ᵥ (G *ᵥ y)))`. -/
+theorem PosSemidef.norm_star_dotProduct_mulVec_le
+    {G : Matrix n n 𝕜} (hG : G.PosSemidef) (x y : n → 𝕜) :
+    ‖star x ⬝ᵥ (G *ᵥ y)‖ ≤
+      √(RCLike.re (star x ⬝ᵥ (G *ᵥ x))) * √(RCLike.re (star y ⬝ᵥ (G *ᵥ y))) := by
+  simpa only [RCLike.sqrt_normSq_eq_norm, Real.sqrt_mul (hG.re_dotProduct_nonneg x)] using
+    Real.sqrt_le_sqrt (hG.normSq_star_dotProduct_mulVec_le x y)
 
 /-- **Operator norm bound for positive-semidefinite forms when `G₂ * C = Tᴴ * G₁` and
 `T * C = c • 1`.** For any matrix `G₁`, positive-semidefinite `G₂`, and

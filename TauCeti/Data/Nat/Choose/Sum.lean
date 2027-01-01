@@ -76,6 +76,8 @@ coefficient one, so it splits off as `fₙ`.
   `∑_{i < k} (-1)ⁱ (n choose k - i - 1) = (n - 1 choose k - 1)` for `n, k ≥ 1`.
 * `Nat.sum_range_choose_right`: the hockey-stick identity over an initial segment,
   `∑ j ∈ range n, j.choose k = n.choose (k + 1)`.
+* `Nat.sum_Icc_choose_nsmul_add_reflect`: pairing the indices `k` and `n + 1 - k`,
+  `∑_{k = 1}^n C(n, k) (fₖ + fₙ₊₁₋ₖ) = ∑_{k = 1}^n C(n + 1, k) fₖ`.
 * `Nat.sum_range_sub_two_mul_mul_choose`: the telescoping sum
   `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)` for `2 * N ≤ m + 2`.
 * `Commute.sum_range_add_choose_mul_pow_mul_add_pow`: a truncated binomial expansion in powers of
@@ -514,6 +516,24 @@ theorem sum_range_two_pow_mul_choose {R : Type*} [CommRing R] (e n : ℕ) :
   rw [hs]
   linear_combination (-1 : R) ^ (e + 1) * h -
     (∑ i ∈ range n, 2 ^ i * (e + i).choose e : R) * hsq (e + 1)
+
+/-- Pairing the indices `k` and `n + 1 - k` turns the binomial coefficients of `n` into those of
+`n + 1`: `∑_{k = 1}^n C(n, k) (fₖ + fₙ₊₁₋ₖ) = ∑_{k = 1}^n C(n + 1, k) fₖ`. -/
+theorem sum_Icc_choose_nsmul_add_reflect {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M) :
+    ∑ k ∈ Icc 1 n, n.choose k • (f k + f (n + 1 - k)) =
+      ∑ k ∈ Icc 1 n, (n + 1).choose k • f k := by
+  have hflip : ∑ k ∈ Icc 1 n, n.choose k • f (n + 1 - k) =
+      ∑ k ∈ Icc 1 n, n.choose (k - 1) • f k := by
+    have h := sum_Ico_reflect (fun k ↦ n.choose (k - 1) • f k) 1 (n + 1).le_succ
+    rw [Nat.add_sub_cancel_left, Nat.add_sub_cancel, Ico_add_one_right_eq_Icc] at h
+    rw [← h]
+    refine sum_congr rfl fun k hk ↦ ?_
+    rw [Nat.sub_right_comm, Nat.add_sub_cancel, Nat.choose_symm (mem_Icc.1 hk).2]
+  simp only [smul_add, sum_add_distrib, hflip]
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun k hk ↦ ?_
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (mem_Icc.1 hk).1
+  rw [Nat.choose_succ_succ, Nat.add_sub_cancel, add_smul, add_comm]
 
 end Nat
 

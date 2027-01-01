@@ -38,6 +38,9 @@ The hyperbolic form is the even part of the two-sided integral
 
 * `Complex.integral_sin_cpow_mul_cos_cpow`, with
   `Complex.intervalIntegrable_sin_cpow_mul_cos_cpow`: the trigonometric form.
+* `TauCeti.integral_sin_rpow_mul_cos_rpow`, with
+  `TauCeti.intervalIntegrable_sin_rpow_mul_cos_rpow`: the trigonometric form for real parameters,
+  `∫₀^{π/2} sin^(2a-1) θ cos^(2b-1) θ dθ = Β(a, b) / 2` for `a, b > 0`.
 * `Complex.integral_exp_div_cosh_cpow`, with `Complex.integrable_exp_div_cosh_cpow`: the
   two-sided hyperbolic integral.
 * `Complex.integral_cosh_div_cosh_cpow`, with `Complex.integrableOn_cosh_div_cosh_cpow`: the
@@ -266,6 +269,44 @@ theorem integral_cosh_div_cosh_cpow {a b : ℂ} (hab : |b.re| < a.re) :
 end Complex
 
 namespace TauCeti
+
+/-- On `[0, π / 2]` the complex powers of `sin θ` and `cos θ` with real exponents are the real
+powers. -/
+private lemma sin_cpow_mul_cos_cpow_eqOn_ofReal (a b : ℝ) :
+    EqOn (fun θ : ℝ => (Real.sin θ : ℂ) ^ (2 * (a : ℂ) - 1) * (Real.cos θ : ℂ) ^ (2 * (b : ℂ) - 1))
+      (fun θ => ((Real.sin θ ^ (2 * a - 1) * Real.cos θ ^ (2 * b - 1) : ℝ) : ℂ))
+      [[0, π / 2]] := by
+  intro θ hθ
+  rw [uIcc_of_le (by positivity)] at hθ
+  have hs : 0 ≤ Real.sin θ :=
+    Real.sin_nonneg_of_nonneg_of_le_pi hθ.1 (by linarith [hθ.2, Real.pi_pos])
+  have hc : 0 ≤ Real.cos θ := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩
+  simp [Complex.ofReal_cpow hs, Complex.ofReal_cpow hc]
+
+/-- The integrand `sin^(2a-1) θ cos^(2b-1) θ` of the trigonometric Beta integral is integrable on
+`[0, π / 2]` for real `a, b > 0`. -/
+theorem intervalIntegrable_sin_rpow_mul_cos_rpow {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    IntervalIntegrable (fun θ => Real.sin θ ^ (2 * a - 1) * Real.cos θ ^ (2 * b - 1))
+      volume 0 (π / 2) := by
+  have h := (Complex.intervalIntegrable_sin_cpow_mul_cos_cpow (a := a) (b := b) ha hb).congr
+    ((sin_cpow_mul_cos_cpow_eqOn_ofReal a b).mono uIoc_subset_uIcc)
+  rw [intervalIntegrable_iff] at h ⊢
+  simpa only [RCLike.re_to_complex, Complex.ofReal_re] using h.re
+
+/-- **The trigonometric form of Euler's Beta integral** for real parameters `a, b > 0`:
+`∫₀^{π/2} sin^(2a-1) θ cos^(2b-1) θ dθ = Β(a, b) / 2`. -/
+theorem integral_sin_rpow_mul_cos_rpow {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    ∫ θ in (0 : ℝ)..(π / 2), Real.sin θ ^ (2 * a - 1) * Real.cos θ ^ (2 * b - 1) =
+      ProbabilityTheory.beta a b / 2 := by
+  have h := Complex.integral_sin_cpow_mul_cos_cpow (a := a) (b := b) ha hb
+  rw [intervalIntegral.integral_congr (sin_cpow_mul_cos_cpow_eqOn_ofReal a b),
+    intervalIntegral.integral_ofReal, ← Complex.ofReal_add] at h
+  simp only [Complex.Gamma_ofReal] at h
+  rw [ProbabilityTheory.beta]
+  apply Complex.ofReal_injective
+  rw [h]
+  push_cast
+  ring
 
 /-- **The integral of a power of `sech`.** For `p > 0`, `∫ cosh(t)^{-p} dt = Β(1/2, p/2)`.
 This is the real specialization of `Complex.integral_exp_div_cosh_cpow` at `a = p / 2`,

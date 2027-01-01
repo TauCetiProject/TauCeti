@@ -18,6 +18,9 @@ in formal schemes. A formal morphism lifts to a unique compatible family over it
 when it respects the two ideals of definition
 (`existsUnique_ofScheme_map_app_comp_thickeningι_eq_iff`).
 
+When the target ideal is extended from the base, `restrictRelativeThickeningHom`
+restricts a single relative morphism to any lower level.
+
 On `Spf A`, the affine comparison `specQuotientIsoQuotientScheme` identifies the transitions
 with the maps induced by reduction modulo smaller powers of the ideal of definition.
 
@@ -203,6 +206,100 @@ theorem mapThickening_comp {ℒ : Z.IdealSheafData} (l : ℒ.IsIdealOfDefinition
   exact (h.pow (Nat.succ_pos n)).quotientMap_comp (k.pow (Nat.succ_pos n))
     (l.pow (Nat.succ_pos n)) f g (extension_pow_le f hf _) (extension_pow_le g hg _)
 
+/-! ## Restriction of relative morphisms -/
+
+section Relative
+
+variable {S : FormalScheme.{u}} {ℒ : S.IdealSheafData} (l : ℒ.IsIdealOfDefinition)
+  {p : X ⟶ S} {q : Y ⟶ S} (hp : ℒ.extension p ≤ 𝒥) (hq : ℒ.extension q = 𝒦)
+
+/-- Morphisms of the individual thickenings over the corresponding base thickening. -/
+abbrev RelativeThickeningHom (hq' : ℒ.extension q ≤ 𝒦) (n : ℕ) :=
+  { a : thickening h n ⟶ thickening k n //
+    a ≫ (mapThickening k l q hq').app n = (mapThickening h l p hp).app n }
+
+private theorem exists_relativeThickeningHom (hmn : m ≤ n)
+    (a : RelativeThickeningHom h k l hp hq.le n) :
+    ∃ b : RelativeThickeningHom h k l hp hq.le m,
+      b.val ≫ thickeningTransition k hmn = thickeningTransition h hmn ≫ a.val := by
+  let t := ofScheme.map (thickeningTransition h hmn ≫ a.val) ≫ thickeningι k n
+  have ht : t ≫ q = thickeningι h m ≫ p := by
+    have e := congrArg (fun f ↦ ofScheme.map (thickeningTransition h hmn) ≫
+      ofScheme.map f ≫ thickeningι l n) a.property
+    simpa only [t, Functor.map_comp, Category.assoc, mapThickening_app_thickeningι,
+      thickeningTransition_thickeningι_assoc] using e
+  have hk : 𝒦 ^ (m + 1) ≤ ker t := by
+    have hs : (ℒ ^ (m + 1)).extension p ≤ ker (thickeningι h m) :=
+      (extension_pow_le p hp _).trans_eq (h.pow (Nat.succ_pos m)).ker_quotientι.symm
+    rw [← hq, ← extension_pow]
+    simpa only [extension_le_iff_le_contraction, contraction_ker, ht] using hs
+  let b := ofScheme.preimage ((k.pow (Nat.succ_pos m)).quotientLift t hk)
+  have hb : ofScheme.map b ≫ thickeningι k m = t := by
+    unfold b
+    rw [Functor.map_preimage]
+    exact (k.pow (Nat.succ_pos m)).quotientLift_quotientι t hk
+  refine ⟨⟨b, ?_⟩, ?_⟩
+  · apply ofScheme.map_injective
+    apply (cancel_mono (thickeningι l m)).mp
+    simpa only [Functor.map_comp, Category.assoc, mapThickening_app_thickeningι, ht] using
+      congrArg (fun f ↦ f ≫ q) hb
+  · apply ofScheme.map_injective
+    apply (cancel_mono (thickeningι k n)).mp
+    rw [Functor.map_comp, Category.assoc, thickeningTransition_thickeningι, hb]
+
+/-- Restrict a morphism over the base at level `n` to level `m ≤ n` by factoring
+through the target thickening. Only the target ideal must come from the base. -/
+def restrictRelativeThickeningHom (hmn : m ≤ n)
+    (a : RelativeThickeningHom h k l hp hq.le n) : RelativeThickeningHom h k l hp hq.le m :=
+  (exists_relativeThickeningHom h k l hp hq hmn a).choose
+
+@[reassoc (attr := simp)]
+theorem restrictRelativeThickeningHom_thickeningTransition (hmn : m ≤ n)
+    (a : RelativeThickeningHom h k l hp hq.le n) :
+    (restrictRelativeThickeningHom h k l hp hq hmn a).val ≫ thickeningTransition k hmn =
+      thickeningTransition h hmn ≫ a.val :=
+  (exists_relativeThickeningHom h k l hp hq hmn a).choose_spec
+
+/-- The factorization is unique even among all scheme morphisms. -/
+theorem restrictRelativeThickeningHom_eq_iff (hmn : m ≤ n)
+    (a : RelativeThickeningHom h k l hp hq.le n) (b : thickening h m ⟶ thickening k m) :
+    (restrictRelativeThickeningHom h k l hp hq hmn a).val = b ↔
+      thickeningTransition h hmn ≫ a.val = b ≫ thickeningTransition k hmn := by
+  rw [← restrictRelativeThickeningHom_thickeningTransition h k l hp hq hmn a, cancel_mono]
+
+@[simp]
+theorem restrictRelativeThickeningHom_refl (a : RelativeThickeningHom h k l hp hq.le n) :
+    restrictRelativeThickeningHom h k l hp hq (le_refl n) a = a := by
+  apply Subtype.ext
+  rw [restrictRelativeThickeningHom_eq_iff]
+  simp
+
+@[simp]
+theorem restrictRelativeThickeningHom_trans (hmn : m ≤ n) (hnr : n ≤ r)
+    (a : RelativeThickeningHom h k l hp hq.le r) :
+    restrictRelativeThickeningHom h k l hp hq hmn
+      (restrictRelativeThickeningHom h k l hp hq hnr a) =
+        restrictRelativeThickeningHom h k l hp hq (hmn.trans hnr) a := by
+  symm
+  apply Subtype.ext
+  rw [restrictRelativeThickeningHom_eq_iff, ← thickeningTransition_comp k hmn hnr]
+  simp only [restrictRelativeThickeningHom_thickeningTransition_assoc,
+    restrictRelativeThickeningHom_thickeningTransition, thickeningTransition_comp_assoc]
+
+/-- Restricting a component of a compatible relative family gives its lower component. -/
+@[simp↓]
+theorem restrictRelativeThickeningHom_app
+    (a : { a : thickeningDiagram h ⟶ thickeningDiagram k //
+      a ≫ mapThickening k l q hq.le = mapThickening h l p hp }) (hmn : m ≤ n) :
+    restrictRelativeThickeningHom h k l hp hq hmn ⟨a.val.app n, NatTrans.congr_app a.property n⟩ =
+      ⟨a.val.app m, NatTrans.congr_app a.property m⟩ := by
+  apply Subtype.ext
+  rw [restrictRelativeThickeningHom_eq_iff]
+  -- The diagram maps for homOfLE hmn are the two thickening transitions by definition.
+  exact a.val.naturality (homOfLE hmn)
+
+end Relative
+
 /-! ## Affine and discrete computations -/
 
 section Affine
@@ -262,6 +359,21 @@ def thickeningSheafTransition (hmn : m ≤ n) :
 theorem toQuotient_thickeningSheafTransition (hmn : m ≤ n) :
     (𝒥 ^ (n + 1)).toQuotient ≫ thickeningSheafTransition 𝒥 hmn = (𝒥 ^ (m + 1)).toQuotient :=
   _root_.SheafOfModules.Submodule.toQuotient_quotientFactor (N := 𝒥 ^ (n + 1)) _
+
+/-- On presheafed spaces the inclusion is the identity on the space with the quotient
+projection on the structure sheaf. -/
+theorem thickeningι_toHom (n : ℕ) :
+    (thickeningι h n).hom.toHom = ⟨𝟙 X.carrier, (𝒥 ^ (n + 1)).toQuotient.hom⟩ := by
+  rw [thickeningι, IdealSheafData.IsIdealOfDefinition.quotientι_hom]
+  rfl
+
+/-- On the common space of the thickenings the transition acts by the canonical
+factor map between quotient sheaves. -/
+theorem thickeningTransition_toHom {m n : ℕ} (hmn : m ≤ n) :
+    (ofScheme.map (thickeningTransition h hmn)).hom.toHom =
+      ⟨𝟙 X.carrier, (thickeningSheafTransition 𝒥 hmn).hom⟩ := by
+  exact (h.pow (Nat.succ_pos m)).quotientMap_id_toHom (h.pow (Nat.succ_pos n))
+    (SheafOfModules.Submodule.pow_le_pow_right 𝒥 (Nat.succ_le_succ hmn))
 
 /-- The reduction from a thickening to itself is the identity. -/
 @[simp]

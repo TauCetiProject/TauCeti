@@ -28,6 +28,8 @@ The reconstruction is total: entries after the last genuine visit use the junk v
 
 ## Main results
 
+* `TauCeti.cast_visitCount_eq_sum_indicator`: a visit count is the sum of the indicator of the
+  visited value along the sequence.
 * `TauCeti.visitCount_monotone`: visit counts are monotone in the horizon.
 * `TauCeti.visitCount_add`: a visit count splits at any intermediate index.
 * `TauCeti.sum_range_eq_sum_visitCount_smul`: a sum along a prefix of a sequence, grouped by value
@@ -167,6 +169,13 @@ theorem visitCount_eq_count [DecidableEq α] (x : ℕ → α) (a : α) (n : ℕ)
     visitCount x a n = Nat.count (fun i => x i = a) n := by
   rw [visitCount, occCount_eq_sum, Nat.count_eq_card_filter_range, Finset.card_filter,
     Fin.sum_univ_eq_sum_range (fun i => if x i = a then 1 else 0) n]
+
+/-- A visit count is the sum of the indicator of the visited value along the sequence. -/
+theorem cast_visitCount_eq_sum_indicator {R : Type*} [AddCommMonoidWithOne R] (x : ℕ → α) (a : α)
+    (n : ℕ) :
+    (visitCount x a n : R) = ∑ k ∈ Finset.range n, ({a} : Set α).indicator 1 (x k) := by
+  rw [visitCount_eq_count, Nat.count_eq_card_filter_range, Finset.natCast_card_filter]
+  simp only [Set.indicator_apply, Set.mem_singleton_iff, Pi.one_apply]
 
 @[simp, grind =]
 theorem visitCount_zero (x : ℕ → α) (a : α) : visitCount x a 0 = 0 := by
