@@ -19,14 +19,15 @@ vanishes wherever `g` does. This file proves it for series. In `[0, ∞]` it hol
 taken in `[0, ∞]`. No summability is needed: if one of the two series on the left does not converge,
 the left side is the junk value `0`.
 
-If the weights `g` are summable and the series of `f i ^ 2 / g i` converges, then `f` is summable.
+If `f` vanishes wherever `g` does, the weights `g`, of any sign, are summable and the series of
+`f i ^ 2 / g i` converges, then `f` is summable.
 
 ## Main results
 
 * `ENNReal.sq_tsum_div_tsum_le_tsum`: Bergström's inequality for series in `[0, ∞]`.
 * `ENNReal.ofReal_sq_tsum_div_tsum_le_tsum`: Bergström's inequality for real series.
-* `Summable.of_sq_div`: a real series is summable if the series of its squares divided by summable
-  weights is.
+* `Summable.of_sq_div`: if the weights `g`, of any sign, are summable, `f` vanishes wherever `g`
+  does, and the series of `f i ^ 2 / g i` converges, then `f` is summable.
 -/
 
 public section
@@ -90,12 +91,13 @@ theorem ENNReal.ofReal_sq_tsum_div_tsum_le_tsum {ι : Type*} {f g : ι → ℝ} 
         · simp [← hi, hfg i hi.symm]
         · exact (key hi).symm
 
-/-- Let the weights `g` be nonnegative and summable, and let `f` vanish wherever `g` does. If the
+/-- Let the weights `g` be summable, of any sign, and let `f` vanish wherever `g` does. If the
 series of `f i ^ 2 / g i` converges, then `f` is summable. -/
 theorem Summable.of_sq_div {ι : Type*} {f g : ι → ℝ} (h : Summable fun i => f i ^ 2 / g i)
-    (hsum : Summable g) (hg : ∀ i, 0 ≤ g i) (hfg : ∀ i, g i = 0 → f i = 0) : Summable f := by
-  refine (h.add hsum).of_norm_bounded fun i => ?_
-  rcases (hg i).eq_or_lt with hi | hi
-  · simp [← hi, hfg i hi.symm]
-  · rw [Real.norm_eq_abs, div_add' _ _ _ hi.ne', le_div_iff₀ hi]
-    nlinarith [sq_abs (f i), sq_nonneg (|f i| - g i), mul_nonneg (abs_nonneg (f i)) hi.le]
+    (hsum : Summable g) (hfg : ∀ i, g i = 0 → f i = 0) : Summable f := by
+  refine (h.abs.add hsum.abs).of_norm_bounded fun i => ?_
+  rcases eq_or_ne (g i) 0 with hi | hi
+  · simp [hi, hfg i hi]
+  · have hg := abs_pos.2 hi
+    rw [Real.norm_eq_abs, abs_div, abs_pow, div_add' _ _ _ hg.ne', le_div_iff₀ hg]
+    nlinarith [sq_nonneg (|f i| - |g i|), mul_nonneg (abs_nonneg (f i)) hg.le]

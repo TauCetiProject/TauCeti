@@ -164,18 +164,39 @@ theorem isRecurrent_walk_iff_resistanceToInfty_eq_top (hsum : ∀ x, Summable (N
     (isTransient_walk_iff_resistanceToInfty_lt_top hsum hN a).trans lt_top_iff_ne_top
 
 omit [Infinite V] in
-/-- The criterion `isRecurrent_walk_iff_iInf_potentialEnergy_eq_zero` on a preconnected network. -/
-private theorem isRecurrent_walk_iff_of_preconnected (hsum : ∀ x, Summable (N.cond x))
-    (hN : N.graph.Preconnected) (a : V) :
-    N.walk.IsRecurrent a ↔
-      (⨅ (f : V → ℝ) (_ : f a = 1) (_ : (Function.support f).Finite), N.potentialEnergy f) = 0 := by
-  rcases finite_or_infinite V with _ | _
-  · -- Both sides hold: every state is recurrent, and the constant potential `1` has energy zero.
-    exact iff_of_true (N.isPositiveRecurrent_walk a).isRecurrent <| nonpos_iff_eq_zero.1 <|
-      iInf_le_of_le (fun _ => 1) <| iInf₂_le_of_le rfl (Set.toFinite _)
-        (N.potentialEnergy_const 1).le
-  rw [← inv_resistanceToInfty hsum hN a, ENNReal.inv_eq_zero,
-    isRecurrent_walk_iff_resistanceToInfty_eq_top hsum hN a]
+/-- The two criteria below, proved together on the network induced on the connected component of
+`a`. -/
+private theorem isRecurrent_walk_iff_and_isTransient_walk_iff {a : V}
+    (hsum : ∀ x, N.graph.Reachable a x → Summable (N.cond x)) :
+    (N.walk.IsRecurrent a ↔ (⨅ (f : V → ℝ) (_ : f a = 1) (_ : (Function.support f).Finite),
+        N.potentialEnergy f) = 0) ∧
+      (N.walk.IsTransient a ↔ ∃ θ, N.IsUnitFlowToInfty a θ ∧ N.flowEnergyToInfty θ < ∞) := by
+  -- Pass to the network `N.induce S` induced on the connected component `S` of `a`.
+  obtain ⟨S, b, rfl, hS, hsumS, hN⟩ : ∃ (S : Set V) (b : S), (b : V) = a ∧
+      (∀ x ∈ S, ∀ y, 0 < N.cond x y → y ∈ S) ∧ (∀ x, Summable ((N.induce S).cond x)) ∧
+      (N.induce S).graph.Preconnected :=
+    ⟨(N.graph.connectedComponentMk a).supp,
+      ⟨a, (SimpleGraph.ConnectedComponent.mem_supp_iff _ a).2 rfl⟩, rfl,
+      fun _ hx _ => N.mem_supp_of_cond_pos hx, fun x => N.summable_induce_cond <| hsum x
+        (SimpleGraph.ConnectedComponent.exact
+          ((SimpleGraph.ConnectedComponent.mem_supp_iff _ _).1 x.property)).symm,
+      (N.connected_graph_induce_supp _).preconnected⟩
+  rw [← isRecurrent_walk_induce_iff hS b, ← isTransient_walk_induce_iff hS b,
+    ← iInf_potentialEnergy_induce hS b,
+    ← N.exists_isUnitFlowToInfty_induce_and_flowEnergyToInfty_lt_iff hS b ∞]
+  rcases finite_or_infinite S with hfin | _
+  · -- Every state is recurrent, the constant potential `1` has energy zero, and there is no flow.
+    have hb := (N.induce S).isPositiveRecurrent_walk b
+    exact ⟨iff_of_true hb.isRecurrent <| nonpos_iff_eq_zero.1 <| iInf_le_of_le (fun _ => 1) <|
+        iInf₂_le_of_le rfl (Set.toFinite _) ((N.induce S).potentialEnergy_const 1).le,
+      iff_of_false hb.not_isTransient fun ⟨_, hθ, _⟩ => hθ.infinite.not_finite hfin⟩
+  · -- The two infima give the resistance to infinity, by Dirichlet's and Thomson's principles.
+    constructor
+    · rw [← inv_resistanceToInfty hsumS hN b, ENNReal.inv_eq_zero,
+        isRecurrent_walk_iff_resistanceToInfty_eq_top hsumS hN b]
+    · rw [isTransient_walk_iff_resistanceToInfty_lt_top hsumS hN b,
+        resistanceToInfty_eq_iInf_flowEnergyToInfty hsumS hN b]
+      simp only [iInf_lt_iff, exists_prop]
 
 omit [Infinite V] in
 /-- **Recurrence and Dirichlet's principle.** If the conductances at every vertex joined to `a` are
@@ -185,18 +206,8 @@ infinite. -/
 theorem isRecurrent_walk_iff_iInf_potentialEnergy_eq_zero {a : V}
     (hsum : ∀ x, N.graph.Reachable a x → Summable (N.cond x)) :
     N.walk.IsRecurrent a ↔
-      (⨅ (f : V → ℝ) (_ : f a = 1) (_ : (Function.support f).Finite), N.potentialEnergy f) = 0 := by
-  -- Pass to the network induced on the connected component `C` of `a`.
-  let C := N.graph.connectedComponentMk a
-  have hC : ∀ x ∈ C.supp, ∀ y, 0 < N.cond x y → y ∈ C.supp :=
-    fun _ hx _ => N.mem_supp_of_cond_pos hx
-  let b : C.supp := ⟨a, (SimpleGraph.ConnectedComponent.mem_supp_iff _ a).2 rfl⟩
-  have hsumC (x : C.supp) : Summable ((N.induce C.supp).cond x) := N.summable_induce_cond <|
-    hsum x (SimpleGraph.ConnectedComponent.exact ((C.mem_supp_iff x).1 x.property)).symm
-  exact (isRecurrent_walk_induce_iff hC b).symm.trans <|
-    (isRecurrent_walk_iff_of_preconnected hsumC
-      (N.connected_graph_induce_supp C).preconnected b).trans <|
-      iff_of_eq (congrArg (· = 0) (iInf_potentialEnergy_induce hC b))
+      (⨅ (f : V → ℝ) (_ : f a = 1) (_ : (Function.support f).Finite), N.potentialEnergy f) = 0 :=
+  (isRecurrent_walk_iff_and_isTransient_walk_iff hsum).1
 
 omit [Infinite V] in
 /-- **Lyons's criterion, flow form** (Lyons–Peres, Theorem 2.11). If the conductances at every
@@ -204,23 +215,7 @@ vertex joined to `a` are summable, the walk is transient at `a` exactly when the
 from `a` to infinity of finite energy. The network need not be connected or infinite. -/
 theorem isTransient_walk_iff_exists_isUnitFlowToInfty_and_flowEnergyToInfty_lt_top {a : V}
     (hsum : ∀ x, N.graph.Reachable a x → Summable (N.cond x)) :
-    N.walk.IsTransient a ↔ ∃ θ, N.IsUnitFlowToInfty a θ ∧ N.flowEnergyToInfty θ < ∞ := by
-  -- Pass to the network induced on the connected component `C` of `a`.
-  let C := N.graph.connectedComponentMk a
-  have hC : ∀ x ∈ C.supp, ∀ y, 0 < N.cond x y → y ∈ C.supp :=
-    fun _ hx _ => N.mem_supp_of_cond_pos hx
-  let b : C.supp := ⟨a, (SimpleGraph.ConnectedComponent.mem_supp_iff _ a).2 rfl⟩
-  refine (isTransient_walk_induce_iff hC b).symm.trans <| Iff.trans ?_ <|
-    N.exists_isUnitFlowToInfty_induce_and_flowEnergyToInfty_lt_iff hC b ∞
-  have hsumC (x : C.supp) : Summable ((N.induce C.supp).cond x) := N.summable_induce_cond <|
-    hsum x (SimpleGraph.ConnectedComponent.exact ((C.mem_supp_iff x).1 x.property)).symm
-  have hN := (N.connected_graph_induce_supp C).preconnected
-  rcases finite_or_infinite C.supp with hfin | hinf
-  · exact iff_of_false ((N.induce C.supp).isPositiveRecurrent_walk b).not_isTransient
-      fun ⟨_, hθ, _⟩ => hθ.infinite.not_finite hfin
-  rw [isTransient_walk_iff_resistanceToInfty_lt_top hsumC hN b]
-  refine ⟨fun hR => ⟨_, isUnitFlowToInfty_iSup_wiredVoltage hsumC hN hR.ne, ?_⟩,
-    fun ⟨θ, hθ, hE⟩ => (resistanceToInfty_le_flowEnergyToInfty (fun x _ => hsumC x) hθ).trans_lt hE⟩
-  rwa [flowEnergyToInfty_iSup_wiredVoltage hsumC hN hR.ne]
+    N.walk.IsTransient a ↔ ∃ θ, N.IsUnitFlowToInfty a θ ∧ N.flowEnergyToInfty θ < ∞ :=
+  (isRecurrent_walk_iff_and_isTransient_walk_iff hsum).2
 
 end TauCeti.ElectricalNetwork

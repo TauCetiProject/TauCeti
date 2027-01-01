@@ -115,8 +115,9 @@ are in `TauCeti.Probability.Kernel.Matrix.Invariance`.
   `ProbabilityTheory.Kernel.IsReversible.mul_apply_singleton`: detailed balance between a state and
   a measurable set, and between any two states, on a space that may be uncountable.
 * `ProbabilityTheory.Kernel.IsReversible.tsum_apply_singleton`: under detailed balance with respect
-  to a measure that charges every state, the rows of the kernel are carried by their atoms, also on
-  an uncountable space.
+  to a measure that charges every state, the rows of the kernel are carried by their atoms, on a
+  space with measurable points that may be uncountable. For the row at `x` it is enough that the
+  measure charges `x` and the states that move to `x`.
 * `ProbabilityTheory.Kernel.IsReversible.mul_tsum_pow_apply_singleton`: detailed balance passes to
   the Green function `∑' n, (κ ^ n) x {y}`, the expected number of visits to `y` of the chain
   started at `x`.
@@ -125,6 +126,9 @@ are in `TauCeti.Probability.Kernel.Matrix.Invariance`.
 * `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
   `π` of a Markov kernel `κ`, the edge measure `π ⊗ₘ κ` gives the transitions out of a measurable
   set the same mass as the transitions into it.
+* `ProbabilityTheory.Kernel.isReversible_withDensity_count_iff`: detailed balance, state by state,
+  for a kernel whose rows are carried by their atoms and a weighted counting measure, on a space
+  with measurable points that may be uncountable.
 * `ProbabilityTheory.Kernel.isReversible_iff_singleton`: detailed balance as equality of the
   two directed fluxes between each pair of states.
 * `ProbabilityTheory.Kernel.invariant_deterministic_equiv_iff`: the deterministic kernel of a
@@ -456,24 +460,28 @@ theorem IsReversible.mul_tsum_pow_apply_singleton [MeasurableSingletonClass α] 
   simpa only [Kernel.sum_apply' (fun n => κ ^ n) _ (measurableSet_singleton _)] using
     (IsReversible.sum fun n => h.pow n).mul_apply_singleton x y
 
-/-- Let a kernel `κ` satisfy detailed balance with respect to a measure that charges every state.
-Then every row of `κ` is carried by its atoms: the masses `κ x {y}` of the states add up to the
-total mass of the row. The space may be uncountable. -/
+/-- On a space with measurable points, let a kernel `κ` satisfy detailed balance with respect to a
+measure that charges the state `x` and every state from which `κ` moves to `x` with positive mass.
+Then the masses `κ x {y}` of the states add up to the total mass of the row of `κ` at `x`. The space
+may be uncountable. -/
 theorem IsReversible.tsum_apply_singleton [MeasurableSingletonClass α] {κ : Kernel α α}
-    [IsSFiniteKernel κ] {π : Measure α} (h : κ.IsReversible π) (h0 : ∀ y, π {y} ≠ 0) (x : α) :
-    ∑' y, κ x {y} = κ x Set.univ := by
-  -- The row at `x` has countably many atoms.
+    {π : Measure α} (h : κ.IsReversible π) {x : α} (hx : π {x} ≠ 0)
+    (h0 : ∀ y, κ y {x} ≠ 0 → π {y} ≠ 0) : ∑' y, κ x {y} = κ x Set.univ := by
+  by_cases htop : ∑' y, κ x {y} = ∞
+  · -- The points are disjoint, so the whole row has at least the mass `∞` of its atoms.
+    refine htop.trans (top_le_iff.1 (htop.symm.trans_le ?_)).symm
+    exact tsum_measure_le_measure_univ (fun y => (measurableSet_singleton y).nullMeasurableSet)
+      fun _ _ hyz => (Set.disjoint_singleton.2 hyz).aedisjoint
+  -- Otherwise the row at `x` has countably many atoms.
   have hS : (Function.support fun y => κ x {y}).Countable :=
-    (Measure.countable_meas_pos_of_disjoint_iUnion (μ := κ x) (As := fun y => {y})
-      (fun y => measurableSet_singleton y) fun _ _ hyz => Set.disjoint_singleton.2 hyz).mono
-        fun _ hy => pos_iff_ne_zero.2 hy
+    Summable.countable_support_ennreal htop
   -- A state `y` that is not an atom of this row does not step to `x`, by detailed balance. So there
   -- is no flux between `x` and the set of these states.
   have hzero : Set.EqOn (fun y => κ y {x}) (fun _ => 0) (Function.support fun y => κ x {y})ᶜ := by
     intro y hy
     have hxy := h.mul_apply_singleton x y
     rw [Function.notMem_support.1 hy, mul_zero] at hxy
-    exact (mul_eq_zero.1 hxy.symm).resolve_left (h0 y)
+    exact by_contra fun hne => mul_ne_zero (h0 y hne) hne hxy.symm
   have hflux := h.mul_apply x hS.measurableSet.compl
   rw [setLIntegral_congr_fun hS.measurableSet.compl hzero, lintegral_zero] at hflux
   calc ∑' y, κ x {y} = ∑' y : Function.support fun y => κ x {y}, κ x {(y : α)} :=
@@ -483,7 +491,7 @@ theorem IsReversible.tsum_apply_singleton [MeasurableSingletonClass α] {κ : Ke
           fun _ _ => measurableSet_singleton _
     _ = κ x Set.univ := by
         rw [← measure_add_measure_compl hS.measurableSet,
-          (mul_eq_zero.1 hflux).resolve_left (h0 x), add_zero]
+          (mul_eq_zero.1 hflux).resolve_left hx, add_zero]
 
 /-- Under a Markov kernel satisfying detailed balance with respect to a measure `π`, the
 law `f · π`, for an integrable `f` that is almost everywhere nonnegative, moves to
@@ -547,6 +555,28 @@ theorem IsReversible.map_of_map_apply {β : Type*} [MeasurableSpace β] {κ : Ke
   simp_rw [hrow B hB, hrow A hA]
   exact hrev (hf hA) (hf hB)
 
+/-- On a space with measurable points, possibly uncountable, let every row of the kernel `κ` be
+carried by its atoms. Then `κ` is reversible with respect to counting measure weighted by a
+measurable `w` exactly when `w x * κ x {y} = w y * κ y {x}` for every two states `x` and `y`. -/
+theorem isReversible_withDensity_count_iff [MeasurableSingletonClass α] {κ : Kernel α α}
+    {w : α → ℝ≥0∞} (hw : Measurable w)
+    (hκ : ∀ x (B : Set α), MeasurableSet B → κ x B = ∑' y : B, κ x {(y : α)}) :
+    κ.IsReversible (Measure.count.withDensity w) ↔ ∀ x y, w x * κ x {y} = w y * κ y {x} := by
+  refine ⟨fun h x y => ?_, fun h A B hA hB => ?_⟩
+  · simpa [withDensity_apply _ (measurableSet_singleton _)] using h.mul_apply_singleton x y
+  -- The flux from `A` to `B` is the double sum of the fluxes between their states.
+  have hflux {A B : Set α} (hA : MeasurableSet A) (hB : MeasurableSet B) :
+      ∫⁻ x in A, κ x B ∂(Measure.count.withDensity w) =
+        ∑' x : A, ∑' y : B, w x * κ x {(y : α)} := by
+    simp only [ENNReal.tsum_mul_left, ← hκ _ B hB]
+    rw [← lintegral_indicator hA, lintegral_withDensity_eq_lintegral_mul _ hw
+      ((κ.measurable_coe hB).indicator hA), lintegral_count,
+      tsum_subtype A fun x => w x * κ x B]
+    refine tsum_congr fun x => ?_
+    by_cases hx : x ∈ A <;> simp [hx]
+  rw [hflux hA hB, hflux hB hA, tsum_comm]
+  exact tsum_congr fun y => tsum_congr fun x => h x y
+
 end Basic
 
 section Countable
@@ -569,20 +599,11 @@ flux from `y` to `x`. Neither finiteness of the measure nor the Markov property 
 kernel is needed. -/
 theorem isReversible_iff_singleton {κ : Kernel α α} {π : Measure α} :
     κ.IsReversible π ↔ ∀ x y, π {x} * κ x {y} = π {y} * κ y {x} := by
-  -- The flux from `A` to `B` is the double sum of the singleton fluxes over `A × B`.
-  have hflux (A B : Set α) : ∫⁻ x in A, κ x B ∂π =
-      ∑' x, ∑' y, A.indicator (fun x => B.indicator (fun y => π {x} * κ x {y}) y) x := by
-    rw [← lintegral_indicator A.to_countable.measurableSet, lintegral_countable']
-    refine tsum_congr fun x => ?_
-    by_cases hx : x ∈ A
-    · simp_rw [Set.indicator_of_mem hx, ← Measure.tsum_indicator_apply_singleton (κ x) B
-        B.to_countable.measurableSet, ← ENNReal.tsum_mul_right, mul_comm (π {x}),
-        Set.indicator_mul_left]
-    · simp [Set.indicator_of_notMem hx]
-  refine ⟨fun h => h.mul_apply_singleton, fun h A B _ _ => ?_⟩
-  rw [hflux, hflux, tsum_comm]
-  refine tsum_congr fun y => tsum_congr fun x => ?_
-  by_cases hx : x ∈ A <;> by_cases hy : y ∈ B <;> simp [hx, hy, h y x]
+  -- Every measure on a countable space is counting measure weighted by its point masses.
+  have h := isReversible_withDensity_count_iff (κ := κ) (w := fun x => π {x}) .of_discrete
+    fun x B hB => ((tsum_subtype B fun y => κ x {y}).trans <|
+      Measure.tsum_indicator_apply_singleton (κ x) B hB).symm
+  rwa [count_withDensity, π.sum_smul_dirac] at h
 
 /-- On a countable space, the deterministic kernel of a bijection `e` leaves `π` invariant exactly
 when `e` preserves the singleton masses, `π {e x} = π {x}` for every state `x`. -/
@@ -660,22 +681,10 @@ theorem invariant_ofPMF_toMeasure_iff (p : α → PMF α) (π : PMF α) :
 `w x * p x y = w y * p y x` for every two states `x` and `y`. -/
 theorem isReversible_ofPMF_withDensity_count_iff (p : α → PMF α) (w : α → ℝ≥0∞) :
     (ofPMF p).IsReversible (Measure.count.withDensity w) ↔ ∀ x y, w x * p x y = w y * p y x := by
-  -- The flux from `A` to `B` is the double sum of the fluxes between their states.
-  have hflux (A B : Set α) : ∫⁻ x in A, ofPMF p x B ∂(Measure.count.withDensity w) =
-      ∑' x : A, ∑' y : B, w x * p x y := by
-    rw [← lintegral_indicator .of_discrete, lintegral_withDensity_eq_lintegral_mul _ .of_discrete
-      .of_discrete, lintegral_count, tsum_subtype A fun x => ∑' y : B, w x * p x y]
-    refine tsum_congr fun x => ?_
-    by_cases hx : x ∈ A
-    · rw [Pi.mul_apply, Set.indicator_of_mem hx, Set.indicator_of_mem hx, ofPMF_apply,
-        PMF.toMeasure_apply _ .of_discrete, ← tsum_subtype, ENNReal.tsum_mul_left]
-    · simp [hx]
-  refine ⟨fun h x y => ?_, fun h A B _ _ => ?_⟩
-  · have hxy := h (measurableSet_singleton x) (measurableSet_singleton y)
-    rw [hflux, hflux] at hxy
-    simpa using hxy
-  · rw [hflux, hflux, tsum_comm]
-    exact tsum_congr fun y => tsum_congr fun x => h x y
+  refine (isReversible_withDensity_count_iff .of_discrete fun x B hB => ?_).trans ?_
+  · simp only [ofPMF_apply_singleton]
+    rw [ofPMF_apply, PMF.toMeasure_apply _ hB, ← tsum_subtype]
+  · simp only [ofPMF_apply_singleton]
 
 /-- On a discrete measurable space, transition weights `p` satisfy detailed balance with respect to
 a probability mass function `π` exactly when `π x * p x y = π y * p y x` for every two states. -/

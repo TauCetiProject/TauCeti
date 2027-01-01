@@ -50,6 +50,10 @@ and finite sets of pairs with endpoints in `S`.
 * `TauCeti.ElectricalNetwork.exists_reachable_wired_of_notMem`: a vertex of `S` that is joined in
   `N` to a vertex outside `S` is joined in the wired network to the merged vertex, or to a vertex of
   a given set `A ⊆ S` outside which the conductances are summable.
+* `TauCeti.ElectricalNetwork.reachable_wired_none_iff`: if the vertices of `S` that `x ∈ S` reaches
+  in the wired network have summable conductances, `x` is joined there to the merged vertex exactly
+  when it is joined in `N` to a vertex outside `S`. One direction,
+  `TauCeti.ElectricalNetwork.exists_reachable_of_reachable_wired_none`, needs no summability.
 * `TauCeti.ElectricalNetwork.connected_wired_iff`: if every vertex of `S` has summable conductances,
   the wired network of `S` is connected exactly when every vertex of `S` is joined in `N` to a
   vertex outside `S`.
@@ -189,7 +193,7 @@ theorem wired_cond_some_none_eq_zero_iff (x : S) (hsum : Summable (N.cond x)) :
 
 /-- Every edge of `N.wired S` at a vertex `x ∈ S` comes from an edge of `N` from `x` to a vertex
 `y`. Its other end is `y` if `y ∈ S`, and the merged vertex otherwise. -/
-theorem exists_adj_of_wired_adj [DecidableEq V] {x : S} {o : Option S}
+theorem exists_adj_of_wired_adj [DecidablePred (· ∈ S)] {x : S} {o : Option S}
     (h : (N.wired S).graph.Adj (some x) o) :
     ∃ y, N.graph.Adj x y ∧ (if hy : y ∈ S then some ⟨y, hy⟩ else none) = o := by
   rw [graph_adj] at h
@@ -202,8 +206,8 @@ theorem exists_adj_of_wired_adj [DecidableEq V] {x : S} {o : Option S}
 
 /-- If the conductances at `x ∈ S` are summable, the neighbours of `x` in `N.wired S` are its
 neighbours `y` in `N`, each replaced by the merged vertex if `y ∉ S`. -/
-theorem graph_wired_adj_some_iff [DecidableEq V] {x : S} (hsum : Summable (N.cond x))
-    {o : Option S} : (N.wired S).graph.Adj (some x) o ↔
+theorem graph_wired_adj_some_iff [DecidablePred (· ∈ S)] {x : S}
+    (hsum : Summable (N.cond x)) {o : Option S} : (N.wired S).graph.Adj (some x) o ↔
       ∃ y, N.graph.Adj x y ∧ (if hy : y ∈ S then some ⟨y, hy⟩ else none) = o := by
   refine ⟨exists_adj_of_wired_adj, ?_⟩
   rintro ⟨y, hxy, rfl⟩
@@ -239,36 +243,43 @@ theorem exists_reachable_wired_of_notMem {A : Set S} {x : S} {z : V}
     · rw [dite_eq_right hz] at hxz
       exact absurd hxz (hx none (by simp))
 
+/-- If `x ∈ S` is joined in `N.wired S` to the merged vertex, then it is joined in `N` to a vertex
+outside `S`. This needs no summability. -/
+theorem exists_reachable_of_reachable_wired_none {x : S}
+    (h : (N.wired S).graph.Reachable (some x) none) : ∃ y ∉ S, N.graph.Reachable x y := by
+  classical
+  rw [SimpleGraph.reachable_iff_reflTransGen] at h
+  generalize ho : some x = o at h
+  induction h using Relation.ReflTransGen.head_induction_on generalizing x with
+  | refl => exact absurd ho (Option.some_ne_none x)
+  | head hadj _ ih =>
+    subst ho
+    -- The first edge of the path comes from an edge of `N`, which leaves `S` or not.
+    obtain ⟨y, hxy, rfl⟩ := exists_adj_of_wired_adj hadj
+    by_cases hy : y ∈ S
+    · obtain ⟨z, hz, hyz⟩ := ih (x := ⟨y, hy⟩) (by simp [hy])
+      exact ⟨z, hz, hxy.reachable.trans hyz⟩
+    · exact ⟨y, hy, hxy.reachable⟩
+
+/-- Let every vertex of `S` that `x ∈ S` reaches in `N.wired S` have summable conductances. Then `x`
+is joined in `N.wired S` to the merged vertex exactly when it is joined in `N` to a vertex outside
+`S`. -/
+theorem reachable_wired_none_iff {x : S} (hsum : ∀ y : S,
+      (N.wired S).graph.Reachable (some x) (some y) → Summable (N.cond y)) :
+    (N.wired S).graph.Reachable (some x) none ↔ ∃ y ∉ S, N.graph.Reachable x y := by
+  refine ⟨exists_reachable_of_reachable_wired_none, fun ⟨y, hy, hxy⟩ => ?_⟩
+  simpa using exists_reachable_wired_of_notMem (A := ∅) (fun z hz _ => hsum z hz) hxy hy
+
 /-- If every vertex of the finite set `S` has summable conductances, then `N.wired S` is connected
 exactly when every vertex of `S` is joined in `N` to a vertex outside `S`. The network `N` may have
 several components. -/
 theorem connected_wired_iff (hsum : ∀ x : S, Summable (N.cond x)) :
     (N.wired S).graph.Connected ↔ ∀ x : S, ∃ y ∉ S, N.graph.Reachable x y := by
-  classical
-  refine ⟨fun hconn x => ?_, fun hout => ?_⟩
-  · by_contra! hx
-    -- Otherwise `x` is joined in `N.wired S` only to vertices of `S`.
-    have key (o : Option S) (ho : (N.wired S).graph.Reachable (some x) o) :
-        ∃ y : S, o = some y ∧ N.graph.Reachable x y := by
-      rw [SimpleGraph.reachable_iff_reflTransGen] at ho
-      induction ho with
-      | refl => exact ⟨x, rfl, .rfl⟩
-      | tail _ hadj ih =>
-        obtain ⟨y, rfl, hxy⟩ := ih
-        obtain ⟨z, hyz, hz⟩ := exists_adj_of_wired_adj hadj
-        have hxz := hxy.trans hyz.reachable
-        have hzS : z ∈ S := by_contra fun h => hx z h hxz
-        exact ⟨⟨z, hzS⟩, by rw [← hz, dite_eq_left hzS], hxz⟩
-    obtain ⟨y, hy, -⟩ := key none (hconn.preconnected _ _)
-    exact Option.some_ne_none y hy.symm
+  refine ⟨fun h x => exists_reachable_of_reachable_wired_none (h.preconnected _ _), fun h => ?_⟩
   refine (SimpleGraph.connected_iff_exists_forall_reachable _).2 ⟨none, ?_⟩
   rintro (_ | x)
   · exact .rfl
-  obtain ⟨z, hz, hxz⟩ := hout x
-  obtain ⟨b, hb, hxb⟩ :=
-    exists_reachable_wired_of_notMem (A := ∅) (fun y _ _ => hsum y) hxz hz
-  obtain rfl : b = none := by simpa using hb
-  exact hxb.symm
+  · exact ((reachable_wired_none_iff fun y _ => hsum y).2 (h x)).symm
 
 /-- Wiring a proper finite subset of a preconnected network gives a connected network
 provided the conductances at every vertex of the set are summable. -/

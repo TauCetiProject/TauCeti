@@ -47,14 +47,13 @@ finite tree `T` is transient at every vertex. -/
 theorem isTransient_walk_biasedNetwork_of_lt_branchingNumber (hlam : 0 < lam)
     (hbr : (lam : ℝ≥0∞) < T.branchingNumber) (x : {u : List ℕ // T.IsVertex u}) :
     (T.biasedNetwork lam).walk.IsTransient x := by
-  have hT : ¬T.IsFinite := branchingNumber_eq_zero_iff.not.1 (pos_of_gt hbr).ne'
-  have : Infinite {u // T.IsVertex u} := Set.infinite_coe_iff.2 (isFinite_iff.not.1 hT)
   have hlf := T.isLocallyFiniteNetwork_biasedNetwork lam
-  have hconn := (connected_graph_biasedNetwork (T := T) hlam).preconnected
-  have := hlf.isIrreducible_walk hconn
-  exact (Kernel.isTransient_iff_isTransient _ x).1
-    ((ElectricalNetwork.isTransient_walk_iff_resistanceToInfty_lt_top hlf.summable hconn _).2
-      (resistanceToInfty_biasedNetwork_lt_top hlam hbr))
+  have := hlf.isIrreducible_walk (connected_graph_biasedNetwork (T := T) hlam).preconnected
+  -- The flow of finite energy starts at the root.
+  exact (Kernel.isTransient_iff_isTransient ⟨[], isVertex_nil⟩ x).1 <|
+    (ElectricalNetwork.isTransient_walk_iff_exists_isUnitFlowToInfty_and_flowEnergyToInfty_lt_top
+      fun y _ => hlf.summable y).2
+      (exists_isUnitFlowToInfty_biasedNetwork_and_flowEnergyToInfty_lt_top hlam hbr)
 
 /-- **Lyons's theorem, recurrence**: for `br T < λ`, the `λ`-biased random walk on a locally finite
 tree `T`, finite or infinite, is recurrent at every vertex. -/

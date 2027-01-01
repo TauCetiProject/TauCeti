@@ -341,8 +341,8 @@ vertex with summable conductances (automatic on a finite vertex type) has positi
 theorem weight_pos_of_preconnected [Nontrivial V] (hN : N.graph.Preconnected) (x : V)
     (hsum : Summable (N.cond x) := by exact .of_finite) :
     0 < N.weight x :=
-  have ⟨_, hxy⟩ := hN.exists_adj_of_nontrivial x
-  N.weight_pos_of_adj hxy hsum
+  have ⟨y, hy⟩ := exists_ne x
+  N.weight_pos_of_reachable (hN x y) hy.symm hsum
 
 /-- The weight of a vertex in an induced network is the sum of the series of the conductances to the
 vertices in `S`. -/

@@ -56,16 +56,21 @@ network `N`.
 ## Main results
 
 * `TauCeti.ElectricalNetwork.walk_apply_singleton`: `P(x, y) = c x y / c x` when `c x > 0`.
+* `TauCeti.ElectricalNetwork.map_walkPMF`: a map of the vertices, not necessarily injective, that
+  adds up the conductances at `x` carries the step of the walk from `x` to that from its image.
 * `TauCeti.ElectricalNetwork.map_walk_equiv`: a bijection of the vertices that preserves the
   conductances carries the walk of one network to that of the other.
 * `TauCeti.ElectricalNetwork.integral_walk`: the mean of a potential after one step from a vertex of
   positive weight, and `TauCeti.ElectricalNetwork.sub_integral_walk_eq_iff`: there, for a potential
   `f` with `∑' y, c x y * f y` convergent (automatic on a finite vertex type), the eigenvalue
   equations of the walk and of the network agree.
+* `TauCeti.ElectricalNetwork.weight_mul_integral_walk`: at a vertex with summable conductances, the
+  mean of `f` after one step of the walk, multiplied by `c x`, is `∑' y, c x y * f y`.
 * `TauCeti.ElectricalNetwork.hasSum_cond_mul_sub_integral_walk`: at a vertex with summable
-  conductances, for such a potential and every real number `r`, the sum of `c x y * (r - f y)` is
-  `c x` times the difference of `r` and the mean of `f` after one step of the walk. For `r = f x`
-  these are the currents that `f` drives out of `x`.
+  conductances, for a potential as in `TauCeti.ElectricalNetwork.sub_integral_walk_eq_iff` and every
+  real number `r`, the sum of `c x y * (r - f y)` is `c x` times the difference of `r` and the mean
+  of `f` after one step of the walk. For `r = f x` these are the currents that `f` drives out of
+  `x`.
 * `TauCeti.ElectricalNetwork.integral_walk_eq_self_iff`: at a vertex with summable conductances, the
   mean of `f` after one step of the walk is `f x` exactly when `∑' y, c x y * f y = c x * f x`.
 * `TauCeti.ElectricalNetwork.isReversible_walk`: on a finite vertex type, the walk is reversible
@@ -84,7 +89,9 @@ network `N`.
 * `TauCeti.ElectricalNetwork.walk_induce`: on a set of vertices that no edge leaves, the walk of the
   induced network is the restriction of the walk.
 * `TauCeti.ElectricalNetwork.reaches_walk_iff_reachable`: if the conductances at every vertex joined
-  to `x` are summable, `x` reaches `y` for the walk exactly when they are joined in the graph.
+  to `x`, except possibly `y`, are summable, `x` reaches `y` for the walk exactly when they are
+  joined in the graph. One direction, `TauCeti.ElectricalNetwork.reachable_of_reaches_walk`, holds
+  on every network.
 * `TauCeti.ElectricalNetwork.isIrreducible_walk_iff`: on a network with finite weights, the walk is
   irreducible exactly when the graph is preconnected.
 * `TauCeti.ElectricalNetwork.walk_ofIsReversible`: a Markov kernel reversible with respect to a
@@ -174,6 +181,28 @@ theorem walkPMF_of_weight_eq_zero {x : V} (hx : N.weight x = 0) : N.walkPMF x = 
     rw [tsum_ofReal_cond_eq_ofReal_weight ((ENNReal.tsum_ofReal_ne_top_iff (N.nonneg x)).1 htop),
       hx, ENNReal.ofReal_zero]
 
+/-- Let the conductance from `f x` to each vertex `w` be the sum, in `ℝ≥0∞`, of the conductances
+from `x` to the vertices that `f` maps to `w`. Then `f` carries the transition law of the walk from
+`x` to that of the walk from `f x`. -/
+theorem map_walkPMF {W : Type*} {N' : ElectricalNetwork W} {f : V → W} {x : V}
+    (h : ∀ w, ENNReal.ofReal (N'.cond (f x) w) = ∑' y : f ⁻¹' {w}, ENNReal.ofReal (N.cond x y)) :
+    (N.walkPMF x).map f = N'.walkPMF (f x) := by
+  have hsum : ∑' w, ENNReal.ofReal (N'.cond (f x) w) = ∑' y, ENNReal.ofReal (N.cond x y) :=
+    (tsum_congr h).trans (tsum_fiberwise (fun y => ENNReal.ofReal (N.cond x y)) f)
+  by_cases h0 : ∑' y, ENNReal.ofReal (N.cond x y) = 0
+  · rw [walkPMF_of_tsum_eq_zero _ h0, walkPMF_of_tsum_eq_zero _ (hsum.trans h0), PMF.pure_map]
+  by_cases htop : ∑' y, ENNReal.ofReal (N.cond x y) = ∞
+  · rw [walkPMF_of_tsum_eq_top _ htop, walkPMF_of_tsum_eq_top _ (hsum.trans htop), PMF.pure_map]
+  ext w
+  rw [PMF.map_apply,
+    N'.walkPMF_apply_of_tsum_ne_zero_of_ne_top (hsum.trans_ne h0) (hsum.trans_ne htop), hsum, h,
+    tsum_subtype (f ⁻¹' {w}) fun y => ENNReal.ofReal (N.cond x y), ← ENNReal.tsum_mul_right]
+  refine tsum_congr fun y => ?_
+  rw [N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop]
+  obtain rfl | hy := eq_or_ne w (f y)
+  · simp
+  · simp [hy, hy.symm]
+
 /-- Let an injective map `f` of the vertices preserve the conductances at `x`, and let its range
 contain every vertex to which `f x` has positive conductance. Then it carries the transition law of
 the walk from `x` to that of the walk from `f x`. -/
@@ -181,25 +210,14 @@ theorem map_walkPMF_of_injective {W : Type*} {N' : ElectricalNetwork W} {f : V �
     (hf : Function.Injective f) {x : V} (h : ∀ y, N'.cond (f x) (f y) = N.cond x y)
     (hrange : ∀ w, 0 < N'.cond (f x) w → w ∈ Set.range f) :
     (N.walkPMF x).map f = N'.walkPMF (f x) := by
-  have hsum : ∑' w, ENNReal.ofReal (N'.cond (f x) w) = ∑' y, ENNReal.ofReal (N.cond x y) := by
-    simp only [← h]
-    exact (hf.tsum_eq (f := fun w => ENNReal.ofReal (N'.cond (f x) w)) fun w hw =>
-      hrange w (ENNReal.ofReal_pos.1 (pos_iff_ne_zero.2 hw))).symm
-  by_cases h0 : ∑' y, ENNReal.ofReal (N.cond x y) = 0
-  · rw [walkPMF_of_tsum_eq_zero _ h0, walkPMF_of_tsum_eq_zero _ (hsum.trans h0), PMF.pure_map]
-  by_cases htop : ∑' y, ENNReal.ofReal (N.cond x y) = ∞
-  · rw [walkPMF_of_tsum_eq_top _ htop, walkPMF_of_tsum_eq_top _ (hsum.trans htop), PMF.pure_map]
-  ext w
-  rw [PMF.map_apply,
-    N'.walkPMF_apply_of_tsum_ne_zero_of_ne_top (hsum.trans_ne h0) (hsum.trans_ne htop)]
+  refine N.map_walkPMF fun w => ?_
   by_cases hw : w ∈ Set.range f
   · obtain ⟨y, rfl⟩ := hw
-    rw [tsum_eq_single y fun z hz => ite_eq_right (hf.ne hz.symm), ite_eq_left rfl,
-      N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop, hsum, h]
+    have hy : f ⁻¹' {f y} = {y} := Set.ext fun z => by simp [hf.eq_iff]
+    rw [hy, tsum_singleton y fun z => ENNReal.ofReal (N.cond x z), h]
   · have hc : N'.cond (f x) w = 0 :=
       (not_lt.1 fun hpos => hw (hrange w hpos)).antisymm (N'.nonneg _ w)
-    rw [hc, ENNReal.ofReal_zero, zero_mul]
-    exact tsum_eq_zero_iff.2 fun z => ite_eq_right fun hz : w = f z => hw ⟨z, hz.symm⟩
+    rw [hc, ENNReal.ofReal_zero, Set.preimage_singleton_eq_empty.2 hw, tsum_empty]
 
 /-- **Isomorphic networks have the same walk.** If a bijection `e` of the vertices preserves the
 conductances at `x`, the walk moves from `e x` to `e y` with the probability with which it moves
@@ -245,12 +263,13 @@ theorem weight_ofIsReversible_of_tsum_eq_one {κ : Kernel V V} {π : Measure V}
   rw [← ENNReal.tsum_toReal_eq (ne_top_of_tsum_ne_top (h1.trans_ne ENNReal.one_ne_top)), h1,
     ENNReal.toReal_one, mul_one]
 
-/-- On a countable vertex type, in the network of a Markov kernel reversible with respect to a
-measure `π`, the weight of a vertex is the real part of its mass under `π` (which is `0` for an
-infinite mass). -/
+/-- On a countable vertex type, in the network of a kernel `κ` reversible with respect to a measure
+`π`, the weight of a vertex `x` at which `κ x` is a probability measure, as at every vertex for a
+Markov kernel, is the real part of the mass of `x` under `π` (which is `0` for an infinite mass). -/
 @[simp]
-theorem weight_ofIsReversible [Countable V] {κ : Kernel V V} [IsMarkovKernel κ] {π : Measure V}
-    (hκ : κ.IsReversible π) (x : V) : (ofIsReversible κ π hκ).weight x = (π {x}).toReal :=
+theorem weight_ofIsReversible [Countable V] {κ : Kernel V V} {π : Measure V}
+    (hκ : κ.IsReversible π) (x : V) [IsProbabilityMeasure (κ x)] :
+    (ofIsReversible κ π hκ).weight x = (π {x}).toReal :=
   weight_ofIsReversible_of_tsum_eq_one hκ (by rw [Measure.tsum_apply_singleton, measure_univ])
 
 end ReversibleKernel
@@ -332,17 +351,24 @@ theorem adj_of_walk_apply_singleton_ne_zero {x y : V} (hxy : x ≠ y) (h : N.wal
   rw [N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop] at h
   exact ENNReal.ofReal_pos.1 (pos_iff_ne_zero.2 (left_ne_zero_of_mul h))
 
-/-- A vertex `x` reaches, for the walk, every vertex joined to it in the graph of the network, if
-the conductances at each of these vertices are summable (automatic on a finite vertex type). -/
+/-- A vertex `x` reaches, for the walk, every vertex `y` joined to it in the graph of the network,
+if the conductances at each of the vertices joined to `x`, except possibly `y`, are summable
+(automatic on a finite vertex type). -/
 theorem reaches_walk_of_reachable {x y : V} (h : N.graph.Reachable x y)
-    (hsum : ∀ z, N.graph.Reachable x z → Summable (N.cond z) := by exact fun _ _ => .of_finite) :
+    (hsum : ∀ z, N.graph.Reachable x z → z ≠ y → Summable (N.cond z) := by
+      exact fun _ _ _ => .of_finite) :
     N.walk.Reaches x y := by
   rw [SimpleGraph.reachable_iff_reflTransGen] at h
-  induction h with
-  | refl => exact Kernel.Reaches.refl x
-  | tail hxy hyz ih =>
-    exact ih.trans (Kernel.reaches_of_pos (N.walk_apply_singleton_pos (N.cond_pos_of_adj hyz)
-      (hsum _ ((SimpleGraph.reachable_iff_reflTransGen _ _).2 hxy))))
+  revert hsum
+  induction h using Relation.ReflTransGen.head_induction_on with
+  | refl => exact fun _ => Kernel.Reaches.refl y
+  | @head x z hxz _ ih =>
+    intro hsum
+    -- The walk takes the first edge of the path, unless it starts at `y`.
+    obtain rfl | hxy := eq_or_ne x y
+    · exact Kernel.Reaches.refl x
+    · exact (Kernel.reaches_of_pos (N.walk_apply_singleton_pos (N.cond_pos_of_adj hxz)
+        (hsum x (.refl x) hxy))).trans (ih fun w hw => hsum w (hxz.reachable.trans hw))
 
 /-- A set of vertices that no edge of positive conductance leaves is closed for the walk: from each
 of its vertices, the walk stays in it with probability `1`. -/
@@ -364,14 +390,20 @@ theorem isClosedSet_walk_setOf_reachable (x : V) :
   N.isClosedSet_walk fun _ hy _ hyz =>
     SimpleGraph.Reachable.trans hy (N.reachable_of_cond_pos hyz)
 
-/-- If the conductances at every vertex joined to `x` are summable (automatic on a finite vertex
-type), then `x` reaches, for the walk, exactly the vertices joined to it in the graph of the
-network. -/
+/-- A vertex reaches, for the walk, only vertices joined to it in the graph of the network. This
+needs no summability. -/
+theorem reachable_of_reaches_walk {x y : V} (h : N.walk.Reaches x y) : N.graph.Reachable x y :=
+  (N.isClosedSet_walk_setOf_reachable x).mem_of_reaches .of_discrete
+    (SimpleGraph.Reachable.refl x) h
+
+/-- If the conductances at every vertex joined to `x`, except possibly `y`, are summable (automatic
+on a finite vertex type), then `x` reaches `y` for the walk exactly when they are joined in the
+graph of the network. -/
 theorem reaches_walk_iff_reachable {x y : V}
-    (hsum : ∀ z, N.graph.Reachable x z → Summable (N.cond z) := by exact fun _ _ => .of_finite) :
+    (hsum : ∀ z, N.graph.Reachable x z → z ≠ y → Summable (N.cond z) := by
+      exact fun _ _ _ => .of_finite) :
     N.walk.Reaches x y ↔ N.graph.Reachable x y :=
-  ⟨(N.isClosedSet_walk_setOf_reachable x).mem_of_reaches .of_discrete
-    (SimpleGraph.Reachable.refl x), fun h => N.reaches_walk_of_reachable h hsum⟩
+  ⟨N.reachable_of_reaches_walk, fun h => N.reaches_walk_of_reachable h hsum⟩
 
 /-- If no edge of positive conductance leaves the set of vertices `S`, the walk of the induced
 network `N.induce S` is the restriction of the walk of `N` to `S`. -/
@@ -393,7 +425,7 @@ theorem isIrreducible_walk_iff
     (hsum : ∀ z, Summable (N.cond z) := by exact fun _ => .of_finite) :
     Kernel.IsIrreducible Measure.count N.walk ↔ N.graph.Preconnected :=
   Kernel.isIrreducible_count_iff_forall_reaches.trans <| forall₂_congr fun _ _ =>
-    N.reaches_walk_iff_reachable fun z _ => hsum z
+    N.reaches_walk_iff_reachable fun z _ _ => hsum z
 
 /-- On a preconnected network with finite weights (automatic on a finite vertex type), the walk is
 irreducible with respect to the counting measure. -/
@@ -426,6 +458,16 @@ theorem integral_walk (f : V → ℝ) {x : V} (hx : 0 < N.weight x) :
   rw [N.walkPMF_apply hx, ENNReal.toReal_ofReal (div_nonneg (N.nonneg x y) hx.le), smul_eq_mul,
     div_mul_eq_mul_div]
 
+/-- At a vertex `x` with summable conductances (automatic on a finite vertex type), `c x` times the
+mean of a potential `f` after one step of the walk is `∑' y, c x y * f y`. If this series does not
+converge, both sides are `0`. -/
+theorem weight_mul_integral_walk (f : V → ℝ) {x : V}
+    (hsum : Summable (N.cond x) := by exact .of_finite) :
+    N.weight x * ∫ y, f y ∂N.walk x = ∑' y, N.cond x y * f y := by
+  rcases (N.weight_nonneg x).eq_or_lt with hx | hx
+  · simp [← hx, (N.weight_eq_zero_iff hsum).1 hx.symm]
+  · rw [N.integral_walk f hx, mul_div_cancel₀ _ hx.ne']
+
 /-- At a vertex `x` with summable conductances, let `f` be a potential with `∑' y, c x y * f y`
 convergent (both automatic on a finite vertex type). Then for every real number `r` the series of
 `c x y * (r - f y)` converges, and its sum is `c x` times the difference of `r` and the mean of `f`
@@ -434,12 +476,8 @@ theorem hasSum_cond_mul_sub_integral_walk {f : V → ℝ} {x : V} (r : ℝ)
     (hsum : Summable (N.cond x) := by exact .of_finite)
     (hf : Summable fun y => N.cond x y * f y := by exact .of_finite) :
     HasSum (fun y => N.cond x y * (r - f y)) (N.weight x * (r - ∫ y, f y ∂N.walk x)) := by
-  rcases (N.weight_nonneg x).eq_or_lt with hx | hx
-  · simp [← hx, (N.weight_eq_zero_iff hsum).1 hx.symm]
-  · convert (hsum.hasSum.mul_right r).sub hf.hasSum using 1
-    · ext y
-      ring
-    · rw [N.integral_walk f hx, ← N.weight_def, mul_sub, mul_div_cancel₀ _ hx.ne']
+  rw [mul_sub, N.weight_mul_integral_walk f hsum, N.weight_def]
+  simpa only [mul_sub] using (hsum.hasSum.mul_right r).sub hf.hasSum
 
 /-- **The eigenvalue equations of the walk and of the network.** At a vertex `x` of positive weight,
 a potential `f` with `∑' y, c x y * f y` convergent (automatic on a finite vertex type) satisfies
@@ -458,9 +496,10 @@ vertex of weight zero the walk stays put, and both equations hold. -/
 theorem integral_walk_eq_self_iff {f : V → ℝ} {x : V}
     (hsum : Summable (N.cond x) := by exact .of_finite) :
     ∫ y, f y ∂N.walk x = f x ↔ ∑' y, N.cond x y * f y = N.weight x * f x := by
-  rcases (N.weight_nonneg x).eq_or_lt with hx | hx
-  · simp [hx.symm, (N.weight_eq_zero_iff hsum).1 hx.symm]
-  · rw [N.integral_walk f hx, div_eq_iff hx.ne', mul_comm (f x)]
+  rw [← N.weight_mul_integral_walk f hsum]
+  rcases eq_or_ne (N.weight x) 0 with hx | hx
+  · simp [hx]
+  · exact (mul_right_inj' hx).symm
 
 /-- **Detailed balance** for the weights: at a vertex `x` with summable conductances (automatic on a
 finite vertex type), the flow `c x * P(x, y)` from `x` to `y` is the conductance `c x y`. -/
@@ -487,13 +526,13 @@ theorem invariant_walk_withDensity_weight (hsum : ∀ x, Summable (N.cond x)) :
 
 /-! ### The walk of the network of a reversible kernel -/
 
-/-- Let a Markov kernel `κ` be reversible with respect to a measure `π`, and let `x` be a vertex of
-positive finite mass from which `κ` steps to the vertices with probabilities of sum `1`, as it does
-from every vertex of a countable type. Then `κ` and the walk of the network with conductances
-`c x y = π {x} * κ x {y}` have the same law of a step from `x`. -/
-theorem walk_ofIsReversible_apply {κ : Kernel V V} [IsMarkovKernel κ] {π : Measure V}
-    (hκ : κ.IsReversible π) {x : V} (h1 : ∑' y, κ x {y} = 1) (h0 : π {x} ≠ 0)
-    (htop : π {x} ≠ ∞) : (ofIsReversible κ π hκ).walk x = κ x := by
+/-- Let a kernel `κ` be reversible with respect to a measure `π`, and let `x` be a vertex of
+positive finite mass at which `κ x` is a probability measure that gives the vertices masses of sum
+`1`, as every probability measure on a countable type does. Then `κ` and the walk of the network
+with conductances `c x y = π {x} * κ x {y}` have the same law of a step from `x`. -/
+theorem walk_ofIsReversible_apply {κ : Kernel V V} {π : Measure V} (hκ : κ.IsReversible π) {x : V}
+    [IsProbabilityMeasure (κ x)] (h1 : ∑' y, κ x {y} = 1) (h0 : π {x} ≠ 0) (htop : π {x} ≠ ∞) :
+    (ofIsReversible κ π hκ).walk x = κ x := by
   have hw := weight_ofIsReversible_of_tsum_eq_one hκ h1
   have hx : 0 < (π {x}).toReal := ENNReal.toReal_pos h0 htop
   refine Measure.ext_of_singleton_of_tsum_eq_one h1 (fun y => ?_) fun _ => rfl
@@ -508,7 +547,7 @@ theorem walk_ofIsReversible {κ : Kernel V V} [IsMarkovKernel κ] {π : Measure 
     (hκ : κ.IsReversible π) (h0 : ∀ x, π {x} ≠ 0) (htop : ∀ x, π {x} ≠ ∞) :
     (ofIsReversible κ π hκ).walk = κ :=
   Kernel.ext fun x => walk_ofIsReversible_apply hκ
-    ((hκ.tsum_apply_singleton h0 x).trans measure_univ) (h0 x) (htop x)
+    ((hκ.tsum_apply_singleton (h0 x) fun y _ => h0 y).trans measure_univ) (h0 x) (htop x)
 
 /-- The network of the walk of a network `N` with finite weights, for the measure that gives each
 vertex its weight, is `N` itself. -/
@@ -615,15 +654,10 @@ measure `π` is `π` divided by its total mass. For a probability measure it is 
 theorem stationaryMeasure_ofIsReversible [IsMarkovKernel κ] [IsFiniteMeasure π]
     (hκ : κ.IsReversible π) :
     (ofIsReversible κ π hκ).stationaryMeasure = (π Set.univ)⁻¹ • π := by
-  refine Measure.ext_of_singleton fun x => ?_
-  rw [stationaryMeasure_singleton, totalWeight_ofIsReversible, weight_ofIsReversible,
-    smul_apply, smul_eq_mul, measureReal_def]
-  rcases eq_or_ne π 0 with rfl | hπ
-  · simp
-  have hpos : 0 < (π Set.univ).toReal :=
-    ENNReal.toReal_pos (Measure.measure_univ_ne_zero.2 hπ) (measure_ne_top π _)
-  rw [ENNReal.ofReal_div_of_pos hpos, ENNReal.ofReal_toReal (measure_ne_top π {x}),
-    ENNReal.ofReal_toReal (measure_ne_top π Set.univ), mul_comm, div_eq_mul_inv]
+  rw [stationaryMeasure_eq_smul_withDensity_weight, totalWeight_ofIsReversible, measureReal_def,
+    ENNReal.ofReal_toReal (measure_ne_top π Set.univ)]
+  simp only [weight_ofIsReversible, ENNReal.ofReal_toReal (measure_ne_top π _)]
+  rw [count_withDensity, π.sum_smul_dirac]
 
 end OfIsReversible
 
