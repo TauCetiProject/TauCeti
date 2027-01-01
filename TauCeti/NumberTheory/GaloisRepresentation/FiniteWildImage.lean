@@ -39,7 +39,8 @@ homomorphism out of `G_K`. If `ρ` takes finitely many values on `I_K`, then
 `exists_ker_restrictNormalHom_inf_le_ker_of_finite_image`, in
 `TauCeti.FieldTheory.Galois.FiniteLevel.Kernel`, gives a finite Galois `L` for which the restriction
 of `ρ` to `I_K` factors through `G_0(L/K)`
-(`MonoidHom.existsUnique_forall_mem_inertiaSubgroup_apply_eq`).
+(`MonoidHom.existsUnique_forall_mem_inertiaSubgroup_apply_eq`, in
+`TauCeti.NumberTheory.LocalField.Unramified.Inertia.Factorization`).
 
 ## References
 

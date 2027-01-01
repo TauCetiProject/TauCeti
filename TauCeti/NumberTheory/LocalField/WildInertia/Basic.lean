@@ -856,13 +856,6 @@ theorem map_wildInertiaSubgroup_restrictNormalHom_finiteGalois :
 
 variable {L}
 
-/-- The restriction to `L` of an element of wild inertia lies in `G_1(L/K)`. -/
-theorem restrictNormalHom_mem_finiteGaloisLowerRamificationGroup_one
-    {σ : Field.absoluteGaloisGroup K} (hσ : σ ∈ wildInertiaSubgroup K) :
-    AlgEquiv.restrictNormalHom L σ ∈ finiteGaloisLowerRamificationGroup K L 1 := by
-  rw [← map_wildInertiaSubgroup_restrictNormalHom_finiteGalois]
-  exact ⟨σ, hσ, rfl⟩
-
 /-- For finite Galois subextensions `L ⊆ L'`, restriction to `L` maps `G_1(L'/K)` into
 `G_1(L/K)`. -/
 theorem restrictNormalHom_inclusion_mem_finiteGaloisLowerRamificationGroup_one
@@ -874,7 +867,8 @@ theorem restrictNormalHom_inclusion_mem_finiteGaloisLowerRamificationGroup_one
   rw [← map_wildInertiaSubgroup_restrictNormalHom_finiteGalois] at hτ
   obtain ⟨σ, hσ, rfl⟩ := hτ
   rw [IntermediateField.restrictNormalHom_inclusion]
-  exact restrictNormalHom_mem_finiteGaloisLowerRamificationGroup_one hσ
+  exact mem_wildInertiaSubgroup_iff_forall_restrictNormal_mem_finiteGaloisLowerRamificationGroup.1
+    hσ L
 
 end FiniteGaloisIntermediateField
 
