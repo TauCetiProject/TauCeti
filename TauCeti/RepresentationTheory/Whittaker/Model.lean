@@ -83,6 +83,9 @@ character `ψ`.
   support of a Whittaker function of a smooth representation on the diagonal torus.
 * `Representation.IsWhittakerGeneric.eventually_apply_eq_one`: for `n ≥ 1`, a smooth representation
   can only be generic for characters `ψ` that are trivial on a neighbourhood of `0`.
+* `Representation.IsWhittakerGeneric.not_moduleFinite`: for `n ≥ 1` and `ψ ≠ 1`, a smooth generic
+  representation over a nondiscrete topological division ring, with coefficients in a commutative
+  ring without zero divisors, is not finitely generated as a module.
 
 ## References
 
@@ -618,6 +621,23 @@ theorem IsWhittakerGeneric.eventually_apply_eq_one [ContinuousNeg R] [NoZeroDivi
   obtain ⟨U, hU, hψU⟩ := exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero ρ ψ w
   filter_upwards [hU] with y hy
   simpa using hψU ⟨ℓ, hℓ⟩ 1 (by simpa using hw) ⟨0, NeZero.pos n⟩ y hy
+
+/-- **A smooth generic representation is not finitely generated.** Let `D` be a nondiscrete
+topological division ring, `k` a commutative ring without zero divisors, `n ≥ 1` and `ψ ≠ 1`. A
+smooth representation of `GLₙ₊₁(D)` over `k` that is generic for `ψ` is not finitely generated as a
+`k`-module. In particular, it is infinite-dimensional if `k` is a field. -/
+theorem IsWhittakerGeneric.not_moduleFinite {D : Type*} [DivisionRing D] [TopologicalSpace D]
+    [ContinuousNeg D] [(𝓝[≠] (0 : D)).NeBot] [NoZeroDivisors k] [NeZero n]
+    {ρ : Representation k (GL (Fin (n + 1)) D) V} [IsSmooth ρ] {ψ : AddChar D kˣ}
+    (h : ρ.IsWhittakerGeneric ψ) (hψ : ψ ≠ 1) : ¬ Module.Finite k V := fun _ ↦ by
+  -- Otherwise the kernel is open, so elementary matrices act trivially and kill the functional.
+  have hE := elementarySubgroup_le_of_normal_of_isOpen (IsSmooth.isOpen_ker (ρ := ρ))
+  obtain ⟨x, hx⟩ := AddChar.ne_one_iff.1 hψ
+  obtain ⟨ℓ, hℓ, hne⟩ := isWhittakerGeneric_iff_exists.1 h
+  refine hne (LinearMap.ext fun v ↦ ?_)
+  have hv : ρ (transvectionUnit (0 : Fin n).castSucc_lt_succ.ne x) v = v := by
+    rw [MonoidHom.mem_ker.1 (hE (transvectionUnit_mem_elementarySubgroup _ x)), one_apply_eq_self]
+  simpa using whittakerMap_apply_diagonal_eq_zero ⟨ℓ, hℓ⟩ (t := 1) hv (by simpa using hx)
 
 variable [IsTopologicalRing R]
 
