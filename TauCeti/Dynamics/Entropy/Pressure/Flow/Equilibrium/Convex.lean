@@ -14,6 +14,7 @@ import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Convex
 import TauCeti.Dynamics.Ergodic.Factor.KernelProduct
 import TauCeti.Dynamics.Flow.InvariantProbabilities.Extreme
 import TauCeti.MeasureTheory.Group.ErgodicExtreme
+import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.Probability.Kernel.UniqueComponent
 
 /-!
@@ -115,16 +116,14 @@ theorem isFlowEquilibriumState_iff_eq_of_ergodicVAdd {μ : ProbabilityMeasure X}
     (hac : ∀ η : ProbabilityMeasure X, IsFlowEquilibriumState ϕ F η → (η : Measure X) ≪ μ)
     {ν : ProbabilityMeasure X} : IsFlowEquilibriumState ϕ F ν ↔ ν = μ := by
   let : AddAction ℝ X := ϕ.toAddAction
-  let : MeasurableConstSMul (Multiplicative ℝ) X :=
-    ⟨fun t ↦ (ϕ.continuous_toFun t.toAdd).measurable⟩
-  let : SMulInvariantMeasure (Multiplicative ℝ) X (μ : Measure X) :=
-    ⟨fun t _ hs ↦ hμ.measure_preimage_vadd t.toAdd hs⟩
-  have : ErgodicSMul (Multiplicative ℝ) X (μ : Measure X) :=
-    ⟨fun hs ht ↦ hμ.aeconst_of_forall_preimage_vadd_ae_eq hs fun t ↦ ht (Multiplicative.ofAdd t)⟩
+  -- Through `Multiplicative ℝ`, the flow is an action by measurable maps and `μ` is ergodic for it;
+  -- `t +ᵥ x` is `ϕ t x` by definition of `Flow.toAddAction`.
+  have : MeasurableConstVAdd ℝ X := ⟨fun t ↦ (ϕ.continuous_toFun t).measurable⟩
+  have := ergodicVAdd_iff_ergodicSMul_multiplicative.1 hμ
   have heq {η : ProbabilityMeasure X} (hη : IsFlowEquilibriumState ϕ F η) : η = μ := by
-    let : SMulInvariantMeasure (Multiplicative ℝ) X (η : Measure X) :=
+    have : VAddInvariantMeasure ℝ X (η : Measure X) :=
       ⟨fun t _ hs ↦ (mem_flowInvariantProbabilities.1 hη.mem_flowInvariantProbabilities
-        t.toAdd).measure_preimage hs.nullMeasurableSet⟩
+        t).measure_preimage hs.nullMeasurableSet⟩
     exact ProbabilityMeasure.toMeasure_injective
       (ErgodicSMul.eq_of_absolutelyContinuous (Multiplicative ℝ) (hac η hη))
   refine ⟨heq, fun hνμ ↦ ?_⟩
@@ -144,27 +143,17 @@ theorem IsFlowEquilibriumState.absolutelyContinuous_of_mutuallySingular_lt
         (measureEntropy (ρ : Measure X) (ϕ 1) : EReal) + ∫ x, F x ∂(ρ : Measure X) <
           flowTopologicalPressure ϕ F)
     {ν : ProbabilityMeasure X} (hν : IsFlowEquilibriumState ϕ F ν) : (ν : Measure X) ≪ μ := by
+  by_contra hνμ
   have hνT := Flow.mem_flowInvariantProbabilities.1 hν.mem_flowInvariantProbabilities
-  set νs := (ν : Measure X).singularPart μ
-  have hdec : (ν : Measure X) = νs + μ.withDensity ((ν : Measure X).rnDeriv μ) :=
-    Measure.haveLebesgueDecomposition_add _ _
-  -- It suffices that the singular part `νs` vanishes.
-  refine (eq_or_ne νs 0).elim (fun hs0 ↦ by
-    rw [hdec, hs0, zero_add]
-    exact withDensity_absolutelyContinuous _ _) fun hs0 ↦ ?_
-  -- The normalized singular part `ρ` is flow-invariant, and an equilibrium state of the time-one
-  -- map, hence of the flow, singular to `μ`.
-  have : NeZero νs := ⟨hs0⟩
-  obtain ⟨ρ, hρ⟩ : ∃ ρ : ProbabilityMeasure X, (ρ : Measure X) = (νs univ)⁻¹ • νs :=
-    ⟨⟨_, inferInstance⟩, rfl⟩
-  have hρT : ρ ∈ flowInvariantProbabilities ϕ :=
-    Flow.mem_flowInvariantProbabilities.2 fun t ↦ hρ ▸ ((hνT t).singularPart (hμ t)).smul_measure _
+  -- The normalized singular part `ρ` is an equilibrium state of the time-one map singular to `μ`.
   let F₁ : C(X, ℝ) := ⟨flowTimeOnePotential ϕ F, continuous_flowTimeOnePotential ϕ F⟩
   have hν₁ : IsEquilibriumState (ϕ 1) F₁ ν := (isFlowEquilibriumState_iff_timeOne.1 hν).2
-  have hρe : IsFlowEquilibriumState ϕ F ρ := isFlowEquilibriumState_iff_timeOne.2
-    ⟨hρT, hν₁.of_eq_add (ϕ.continuous_toFun 1) hfin ((hνT 1).singularPart (hμ 1)) hdec hρ⟩
-  have hsing : (ρ : Measure X) ⟂ₘ μ := hρ ▸ (Measure.mutuallySingular_singularPart _ _).smul _
-  exact ((hlt ρ hρT hsing).ne hρe.pressure_eq.symm).elim
+  obtain ⟨ρ, hρe, hsing, hρ⟩ :=
+    hν₁.exists_mutuallySingular_of_not_absolutelyContinuous (ϕ.continuous_toFun 1) hfin (hμ 1) hνμ
+  -- It is flow-invariant, hence an equilibrium state of the flow.
+  have hρT : ρ ∈ flowInvariantProbabilities ϕ :=
+    Flow.mem_flowInvariantProbabilities.2 fun t ↦ hρ ▸ ((hνT t).singularPart (hμ t)).smul_measure _
+  exact (hlt ρ hρT hsing).ne (isFlowEquilibriumState_iff_timeOne.2 ⟨hρT, hρe⟩).pressure_eq.symm
 
 /-- **Ergodic components of equilibrium states of a flow.** If the time-one map has finite
 topological entropy, a probability is an equilibrium state exactly when almost every one of its

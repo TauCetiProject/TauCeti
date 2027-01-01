@@ -118,6 +118,16 @@ theorem exists_measurableSet_forall_preimage_eq_of_mutuallySingular {μ ν : Mea
     (hν : ∀ t, MeasurePreserving (ϕ t) ν ν) (h : μ ⟂ₘ ν) :
     ∃ s, MeasurableSet s ∧ (∀ t, ϕ t ⁻¹' s = s) ∧ μ s = 0 ∧ ν sᶜ = 0 := by
   obtain ⟨A, hA, hμA, hνA⟩ := h
+  -- By Fubini, a measure preserved by the flow for which `B` is null gives no mass to the pairs
+  -- `(x, u)` with `ϕ u x ∈ B`.
+  have hnull (ρ : Measure X) [SFinite ρ] (hρ : ∀ t, MeasurePreserving (ϕ t) ρ ρ) {B : Set X}
+      (hB : MeasurableSet B) (hρB : ρ B = 0) :
+      (ρ.prod volume) ((fun p : X × ℝ ↦ ϕ p.2 p.1) ⁻¹' B) = 0 := by
+    have hm := (ϕ.continuous continuous_snd continuous_fst).measurable hB
+    rw [Measure.prod_apply_symm hm, lintegral_eq_zero_iff (measurable_measure_prodMk_right hm)]
+    refine Eventually.of_forall fun u ↦ ?_
+    simp only [preimage_preimage]
+    rw [Pi.zero_apply, (hρ u).measure_preimage hB.nullMeasurableSet, hρB]
   -- `E` is the set of pairs `(x, u)` with `ϕ u x ∈ A`, and `f x` the time that `x` spends in `A`.
   set E : Set (X × ℝ) := (fun p : X × ℝ ↦ ϕ p.2 p.1) ⁻¹' A
   have hEm : MeasurableSet E := (ϕ.continuous continuous_snd continuous_fst).measurable hA
@@ -131,18 +141,12 @@ theorem exists_measurableSet_forall_preimage_eq_of_mutuallySingular {μ ν : Mea
       ext u
       simp [ϕ.map_add]
     simp only [mem_preimage, mem_ofPred_eq, hf, hfx, this, measure_preimage_add_right]
-  · -- By Fubini, `μ`-almost every point spends no time in `A`.
-    have hprod : (μ.prod volume) E = 0 := by
-      rw [Measure.prod_apply_symm hEm, lintegral_eq_zero_iff (measurable_measure_prodMk_right hEm)]
-      exact Eventually.of_forall fun u ↦ by
-        simpa [E, preimage] using (hμ u).measure_preimage hA.nullMeasurableSet ▸ hμA
-    exact ae_iff.1 ((Measure.measure_prod_null hEm).1 hprod)
-  · -- By Fubini, `ν`-almost every point spends almost all of the time in `A`.
+  · -- `μ`-almost every point spends no time in `A`.
+    exact ae_iff.1 ((Measure.measure_prod_null hEm).1 (hnull μ hμ hA hμA))
+  · -- `ν`-almost every point spends almost all of the time in `A`.
     have hprod : (ν.prod volume) Eᶜ = 0 := by
-      rw [Measure.prod_apply_symm hEm.compl,
-        lintegral_eq_zero_iff (measurable_measure_prodMk_right hEm.compl)]
-      exact Eventually.of_forall fun u ↦ by
-        simpa [E, preimage] using (hν u).measure_preimage hA.compl.nullMeasurableSet ▸ hνA
+      rw [← preimage_compl]
+      exact hnull ν hν hA.compl hνA
     refine measure_mono_null (fun x hx ↦ ?_)
       (ae_iff.1 ((Measure.measure_prod_null hEm.compl).1 hprod))
     simp only [mem_compl_iff, mem_ofPred_eq, not_not, hf] at hx

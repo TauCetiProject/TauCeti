@@ -41,6 +41,9 @@ time-`t` map.
 * `Flow.dynamicalDistance_add`: the cocycle formula at a sum of horizons.
 * `Flow.dynamicalDistance_natCast_mul_lt`: closeness for the dynamical distance of the time-`t` map
   over `n ≥ 1` steps gives closeness for the flow over the time `n * t`.
+* `Flow.dist_apply_lt_of_forall_dynamicalDistance_lt`: closeness for the dynamical distance over
+  the horizon `1` along `n ≥ 1` steps of the time-one map gives closeness under the flow during
+  `[0, n]`.
 * `Flow.flowBowenEntourage_dist_le_eq`: for `0 ≤ r`, the closed flow Bowen entourage over `[0, r]`
   equals that of the dynamical distance.
 * `Flow.uniformity_eq_iInf_dynamicalDistance`: on a compact space, the dynamical distance over a
@@ -232,6 +235,19 @@ theorem dynamicalDistance_natCast_mul_lt {δ : ℝ} {n : ℕ} (hn : 0 < n) (hε 
       Dynamics.mem_dynEntourage.2 <| (TauCeti.dynamicalDistance_lt_iff
         ((TauCeti.dynamicalDistance_nonneg _ _ _ _).trans_lt hxy)).1 hxy
 
+/-- Two points whose images under the time-one map stay less than `ε` apart for the dynamical
+distance over the horizon `1` during `n ≥ 1` steps stay less than `ε` apart under the flow during
+the time `[0, n]`. -/
+theorem dist_apply_lt_of_forall_dynamicalDistance_lt (hε : 0 < ε) {n : ℕ} (hn : 0 < n)
+    (h : ∀ k < n, g.dynamicalDistance 1 ((g 1)^[k] x) ((g 1)^[k] y) < ε) :
+    ∀ s ∈ Icc (0 : ℝ) n, dist (g s x) (g s y) < ε := by
+  have hxy :
+      (x, y) ∈ Dynamics.dynEntourage (g 1) (g.flowBowenEntourage {p | dist p.1 p.2 < ε} 1) n :=
+    Dynamics.mem_dynEntourage.2 fun k hk ↦
+      (g.mem_flowBowenEntourage_iff_dynamicalDistance_lt hε).2 (h k hk)
+  rw [g.dynEntourage_flowBowenEntourage_eq _ hn, mul_one] at hxy
+  exact g.mem_flowBowenEntourage_iff.1 hxy
+
 /-- On a compact space, points close for the dynamical distance of the time-`t` map over `n ≥ 1`
 steps are close for that of the flow over the horizon `n * t`, uniformly in `n`. -/
 theorem exists_forall_dynamicalDistance_natCast_mul_lt [CompactSpace X] (t : ℝ) (hε : 0 < ε) :
@@ -367,9 +383,10 @@ theorem exists_forall_mem_of_twoSidedBowenBall_subset [CompactSpace X] {K U : Se
       exact isClosed_iInter fun s ↦ isClosed_iInter fun _ ↦ isClosed_le
         (((g.continuous_toFun s).comp continuous_fst).dist
           ((g.continuous_toFun s).comp continuous_snd)) continuous_const)
-    (disjoint_left.2 fun ⟨x, y⟩ ⟨hx, hy⟩ hxy ↦ hy <| hKU x hx fun t ↦ by
-      obtain ⟨m, hm⟩ := exists_nat_ge |t|
-      exact mem_iInter.1 hxy m t ⟨by linarith [neg_abs_le t], (le_abs_self t).trans hm⟩)
+    (disjoint_left.2 fun ⟨x, y⟩ ⟨hx, hy⟩ hxy ↦ hy <| hKU x hx <| g.mem_twoSidedBowenBall_iff.2
+      fun t ↦ by
+        obtain ⟨m, hm⟩ := exists_nat_ge |t|
+        exact mem_iInter.1 hxy m t ⟨by linarith [neg_abs_le t], (le_abs_self t).trans hm⟩)
     (Antitone.directed_ge fun m n hmn p hp s hs ↦ hp s
       ⟨le_trans (by gcongr) hs.1, hs.2.trans (by gcongr)⟩)
   exact ⟨m, fun x hx y hxy ↦ by_contra fun hy ↦ disjoint_left.1 hm (mk_mem_prod hx hy) hxy⟩

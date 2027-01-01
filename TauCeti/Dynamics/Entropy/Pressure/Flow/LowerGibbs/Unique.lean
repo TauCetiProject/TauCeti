@@ -62,22 +62,12 @@ short orbit segments that contain the two-sided Bowen balls of an expansive flow
 
 public section
 
-open Dynamics Flow MeasureTheory Set Real
+open Dynamics Flow MeasureTheory Set
 open scoped ENNReal
 
 namespace TauCeti
 
 variable {X : Type*} [MetricSpace X] {g : Flow ℝ X} {F : C(X, ℝ)}
-
-/-- Two points whose images under the time-one map stay `ε`-close for the dynamical distance over
-the horizon `1` during `n ≥ 1` steps stay `ε`-close under the flow during the time `n`. -/
-private theorem dist_apply_lt_of_forall_dynamicalDistance_lt {ε : ℝ} (hε : 0 < ε) {n : ℕ}
-    (hn : 0 < n) {y z : X} (h : ∀ k < n, g.dynamicalDistance 1 ((g 1)^[k] y) ((g 1)^[k] z) < ε) :
-    ∀ s ∈ Icc (0 : ℝ) n, dist (g s y) (g s z) < ε := by
-  have hyz : (y, z) ∈ dynEntourage (g 1) (g.flowBowenEntourage {p | dist p.1 p.2 < ε} 1) n :=
-    mem_dynEntourage.2 fun k hk ↦ (g.mem_flowBowenEntourage_iff_dynamicalDistance_lt hε).2 (h k hk)
-  rw [g.dynEntourage_flowBowenEntourage_eq _ hn, mul_one] at hyz
-  exact g.mem_flowBowenEntourage_iff.1 hyz
 
 /-- Suppose that every point `δ`-close under the flow during `[-m, m]` to a point of `K` lies in
 `U`. If the fibers of a label stay `δ`-close under the flow during `[0, n]`, with `2 m ≤ n`, then
@@ -98,28 +88,6 @@ private theorem exists_finset_preimage_subset {K U : Set X} {δ : ℝ} {m n : �
   exact hℓ z y hzy _ ⟨by linarith [hs.1], by linarith [hs.2]⟩
 
 variable [MeasurableSpace X]
-
-/-- The lower Gibbs bound of a flow, at integer times, as a lower Gibbs bound for the time-one map
-and the time-one potential, with Bowen balls of the dynamical distance over the horizon `1`. -/
-private theorem inv_mul_exp_le_measureReal_ball_dynEntourage_of_hasLowerGibbsProperty
-    {μ : ProbabilityMeasure X} {r K : ℝ} (h : HasLowerGibbsProperty g F μ r K) (hr : 0 < r)
-    (x : X) {n : ℕ} (hn : 1 ≤ n) :
-    K⁻¹ * exp (-(n * (topologicalPressure (g 1) (flowTimeOnePotential g F)).toReal) +
-        birkhoffSum (g 1) (flowTimeOnePotential g F) n x) ≤
-      (μ : Measure X).real
-        ((dynEntourage (g 1) {p | g.dynamicalDistance 1 p.1 p.2 < r} n).ball x) := by
-  have hU : {p : X × X | g.dynamicalDistance 1 p.1 p.2 < r} =
-      g.flowBowenEntourage {p | dist p.1 p.2 < r} 1 := by
-    ext p
-    exact (g.mem_flowBowenEntourage_iff_dynamicalDistance_lt hr).symm
-  have hball := h.inv_le x n (Nat.cast_nonneg n)
-  rw [hU, g.dynEntourage_flowBowenEntourage_eq _ (by omega), mul_one,
-    birkhoffSum_flowTimeOnePotential, ← flowTopologicalPressure_def]
-  set b := n * (flowTopologicalPressure g F).toReal - ∫ s in (0 : ℝ)..n, F (g s x)
-  calc K⁻¹ * exp (-(n * (flowTopologicalPressure g F).toReal) + ∫ s in (0 : ℝ)..n, F (g s x))
-      = K⁻¹ * exp (-b) := by congr 2; ring
-    _ ≤ _ * exp b * exp (-b) := mul_le_mul_of_nonneg_right hball (exp_pos _).le
-    _ = _ := by rw [mul_assoc, ← exp_add, add_neg_cancel, exp_zero, mul_one]
 
 /-- For a flow-invariant probability `ν` and a label `ℓ` computing the entropy of the time-`n` map,
 `n h_ν(g 1) ≤ H_ν(ℓ)`. -/
@@ -194,7 +162,7 @@ private theorem measureEntropy_add_integral_lt_topologicalPressure_timeOne (hg :
     (hνT 1) (hg.coverEntropy_lt_top 1) r KB KG hG.const_pos
   simp only [g.dist_dynamicalPseudoMetricSpace 1, abs_one, ContinuousMap.coe_mk] at key hB
   refine key (fun n x y hxy ↦ hB n fun j hj ↦ (hxy j hj).trans hrB)
-    (fun x n hn ↦ inv_mul_exp_le_measureReal_ball_dynEntourage_of_hasLowerGibbsProperty hG hr x hn)
+    (fun x n _ ↦ hG.inv_mul_exp_le_measureReal_ball_dynEntourage x n)
     fun c hc ↦ ?_
   obtain ⟨K, U, m, hKm, hUm, hνK, hμU, hm⟩ :=
     exists_forall_mem_of_mutuallySingular hG.mem_flowInvariantProbabilities hν hνμ hδsub hc
@@ -203,7 +171,7 @@ private theorem measureEntropy_add_integral_lt_topologicalPressure_timeOne (hg :
   obtain ⟨N, x, ℓ, hℓ, hsub, hmem⟩ := @exists_measurable_label_ball_dynEntourage X
     (g.dynamicalPseudoMetricSpace 1) (g 1) _ _ _ (g.continuous_toFun 1) r hr n
   have hclose (y z : X) (hyz : ℓ y = ℓ z) : ∀ s ∈ Icc (0 : ℝ) n, dist (g s y) (g s z) < 4 * r := by
-    refine dist_apply_lt_of_forall_dynamicalDistance_lt (by positivity) (by omega) fun k hk ↦ ?_
+    refine g.dist_apply_lt_of_forall_dynamicalDistance_lt (by positivity) (by omega) fun k hk ↦ ?_
     have := @dist_iterate_lt_of_label_eq X (g.dynamicalPseudoMetricSpace 1) (g 1) _ r n x ℓ hmem
       y z hyz k hk
     simpa only [g.dist_dynamicalPseudoMetricSpace 1, abs_one] using this
