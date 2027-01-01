@@ -21,8 +21,8 @@ darts. When both darts of a filling edge lie on
 the removed face, their two host partners are paired directly. In particular, a single-edge
 filling folds a digon. All other faces survive with their original cyclic orders.
 
-The gluing presentation determines the result up to isomorphism. For locally finite pieces,
-the construction gives a locally finite gluing.
+A gluing exists on the disjoint sum of surviving darts, is preserved by relabelling its darts,
+and is determined up to isomorphism. Every gluing of locally finite pieces is locally finite.
 
 The geometric operation is described by Bertoin, Curien and Kortchemski, *Random planar maps &
 growth-fragmentations*, Ann. Probab. 46 (2018), 207–260, §§2.1–2.2 (arXiv:1507.02265).
@@ -225,6 +225,33 @@ theorem edge_iff (h : IsGluing M η F r G iM iF) {a b : M.offFace η ⊕ F.offFa
   obtain ⟨c, hc⟩ := h.exists_pair_of_isGluing a
   exact h.bijective.injective ((h.edge hc).symm.trans hab) ▸ hc
 
+/-- An isomorphism of the glued map carries the images of the surviving darts to a gluing
+presentation on the new carrier. -/
+theorem comp_equiv (h : IsGluing M η F r G iM iF) (e : X ≃ Y)
+    (hσ : ∀ z, e (G.σ z) = G'.σ (e z)) (hα : ∀ z, e (G.α z) = G'.α (e z)) :
+    IsGluing M η F r G' (e ∘ iM) (e ∘ iF) := by
+  have hφ (z) : e (G.facePerm z) = G'.facePerm (e z) := by
+    simp only [CombinatorialMap.facePerm_apply, hσ, hα]
+  refine ⟨h.simple, h.genuine, ?_, ?_, ?_, ?_⟩
+  · rw [← Sum.comp_elim]
+    exact e.bijective.comp h.bijective
+  · intro d
+    rw [comp_apply, ← hφ, h.face_host, comp_apply]
+  · intro x
+    rw [comp_apply, ← hφ, h.face_filling, comp_apply]
+  · intro a b hab
+    rw [← Sum.comp_elim]
+    simp only [comp_apply, ← hα, h.edge hab]
+
+/-- A presentation on a transported map is a presentation on the original map after composing
+both surviving-dart maps with the inverse relabelling. -/
+@[simp]
+theorem transport_iff (e : X ≃ Y) :
+    IsGluing M η F r (G.transport e) jM jF ↔
+      IsGluing M η F r G (e.symm ∘ jM) (e.symm ∘ jF) := by
+  refine ⟨fun h ↦ h.comp_equiv e.symm (by simp) (by simp), fun h ↦ ?_⟩
+  simpa [comp_def] using h.comp_equiv (G' := G.transport e) e (by simp) (by simp)
+
 /-- Two presentations of the same gluing are isomorphic by an equivalence carrying each
 surviving dart of either piece to its image in the other presentation. -/
 theorem exists_equiv (h : IsGluing M η F r G iM iF) (h' : IsGluing M η F r G' jM jF) :
@@ -246,57 +273,63 @@ theorem exists_equiv (h : IsGluing M η F r G iM iF) (h' : IsGluing M η F r G' 
   refine ⟨e, fun d ↦ he (.inl d), fun x ↦ he (.inr x), fun z ↦ ⟨?_, hα z⟩⟩
   simp only [← G.facePerm_mul_α, ← G'.facePerm_mul_α, Perm.mul_apply, hφ, hα]
 
-end IsGluing
-
-namespace LocallyFiniteMap
-
-private theorem gluing_periodic (M : LocallyFiniteMap D) (η : D) (F : LocallyFiniteMap E)
-    (r : E) (hη : η ∈ periodicPts M.facePerm) (hr : r ∈ periodicPts F.facePerm)
-    (α : Perm (M.offFace η ⊕ F.offFace r))
-    (he : ∀ {a b}, GluingPair M.toCombinatorialMap η F.toCombinatorialMap r a b → α a = b)
-    (d : M.offFace η ⊕ F.offFace r) :
-    d ∈ periodicPts
-      (Perm.sumCongr (M.facePerm.subtypePerm fun _ ↦ M.facePerm_mem_offFace_iff (r := η))
-        (F.facePerm.subtypePerm fun _ ↦ F.facePerm_mem_offFace_iff (r := r)) * α) := by
-  let i : M.offFace η ⊕ F.offFace r ↪ D ⊕ E :=
+/-- If the two pieces have periodic rotations, then every dart of any gluing presentation
+is periodic under its rotation. -/
+theorem σ_periodic (h : IsGluing M η F r G iM iF)
+    (hM : ∀ d, d ∈ periodicPts M.σ) (hF : ∀ x, x ∈ periodicPts F.σ)
+    (z : X) : z ∈ periodicPts G.σ := by
+  obtain ⟨_, hη, hr⟩ := h.simple
+  let e := Equiv.ofBijective _ h.bijective
+  let incl : M.offFace η ⊕ F.offFace r ↪ D ⊕ E :=
     (Function.Embedding.subtype _).sumMap (Function.Embedding.subtype _)
+  let i := e.symm.toEmbedding.trans incl
+  have he (a) : e a = Sum.elim iM iF a := Equiv.ofBijective_apply _ h.bijective a
+  have hi (a) : i (Sum.elim iM iF a) = incl a := by
+    rw [← he a]
+    simp only [i, Function.Embedding.trans_apply, Equiv.toEmbedding_apply, Equiv.symm_apply_apply]
+  have hiM (a : M.offFace η) : i (iM a) = Sum.inl (a : D) := by
+    simpa [incl] using hi (Sum.inl a)
+  have hiF (b : F.offFace r) : i (iF b) = Sum.inr (b : E) := by
+    simpa [incl] using hi (Sum.inr b)
   let σ := Perm.sumCongr M.σ F.σ
   have hσ : ∀ a, a ∈ periodicPts σ := by
     rintro (a | b)
     · rw [← minimalPeriod_pos_iff_mem_periodicPts, minimalPeriod_sumCongr_inl]
-      exact minimalPeriod_pos_of_mem_periodicPts (M.σ_periodic a)
+      exact minimalPeriod_pos_of_mem_periodicPts (hM a)
     · rw [← minimalPeriod_pos_iff_mem_periodicPts, minimalPeriod_sumCongr_inr]
-      exact minimalPeriod_pos_of_mem_periodicPts (F.σ_periodic b)
-  refine mem_periodicPts_of_finite_disagreement σ _ (Equiv.injective _) i
-    (fun a ↦ isPreperiodicPt_of_mem_periodicPts (hσ (i a))) ?_ d
+      exact minimalPeriod_pos_of_mem_periodicPts (hF b)
+  refine mem_periodicPts_of_finite_disagreement σ G.σ G.σ.injective i
+    (fun a ↦ isPreperiodicPt_of_mem_periodicPts (hσ (i a))) ?_ z
   -- Only darts opposite one of the removed faces can change rotation successor.
   let t : Set (D ⊕ E) :=
     (Sum.inl '' (M.α '' {a | M.facePerm.SameCycle η a})) ∪
       (Sum.inr '' (F.α '' {b | F.facePerm.SameCycle r b}))
   have ht : t.Finite :=
-    (((finite_setOf_sameCycle_of_mem_periodicPts hη).image M.α).image Sum.inl).union
-      (((finite_setOf_sameCycle_of_mem_periodicPts hr).image F.α).image Sum.inr)
+    (((finite_setOf_sameCycle_of_mem_periodicPts hη.mem_periodicPts).image M.α).image Sum.inl).union
+      (((finite_setOf_sameCycle_of_mem_periodicPts hr.mem_periodicPts).image F.α).image Sum.inr)
   refine (ht.preimage_embedding i).subset ?_
-  rintro (a | b) h
-  · have ha : M.α a ∉ M.offFace η := fun ha ↦ h (by
-      rw [Perm.mul_apply, he (.host (d' := ⟨_, ha⟩) rfl)]
-      simp [i, σ, CombinatorialMap.facePerm_apply])
-    exact Or.inl ⟨a, ⟨M.α a, not_not.mp (M.mem_offFace.not.mp ha), M.α_α a⟩, by simp [i]⟩
-  · have hb : F.α b ∉ F.offFace r := fun hb ↦ h (by
-      rw [Perm.mul_apply, he (.filling (x' := ⟨_, hb⟩) rfl)]
-      simp [i, σ, CombinatorialMap.facePerm_apply])
-    exact Or.inr ⟨b, ⟨F.α b, not_not.mp (F.mem_offFace.not.mp hb), F.α_α b⟩, by simp [i]⟩
+  intro w hw
+  obtain ⟨a | b, rfl⟩ := h.bijective.surjective w
+  · have ha : M.α a ∉ M.offFace η := fun ha ↦ hw (by
+      rw [← G.facePerm_mul_α, Perm.mul_apply, h.edge (.host (d' := ⟨_, ha⟩) rfl)]
+      simp [σ, hiM, h.face_host, CombinatorialMap.facePerm_apply])
+    exact Or.inl ⟨a, ⟨M.α a, not_not.mp (M.mem_offFace.not.mp ha), M.α_α a⟩, (hiM a).symm⟩
+  · have hb : F.α b ∉ F.offFace r := fun hb ↦ hw (by
+      rw [← G.facePerm_mul_α, Perm.mul_apply, h.edge (.filling (x' := ⟨_, hb⟩) rfl)]
+      simp [σ, hiF, h.face_filling, CombinatorialMap.facePerm_apply])
+    exact Or.inr ⟨b, ⟨F.α b, not_not.mp (F.mem_offFace.not.mp hb), F.α_α b⟩, (hiF b).symm⟩
+
+end IsGluing
+
+namespace CombinatorialMap
 
 /-- A genuine simple hole admits a gluing with any filling having a simple boundary of the same
-degree. A filling can be disconnected, and its marked face can be the face of a single edge.
-The resulting darts form the disjoint sum of the two sets of surviving darts, and the underlying
-combinatorial maps satisfy `IsGluing`. -/
-theorem exists_isGluing (M : LocallyFiniteMap D) (η : D) (F : LocallyFiniteMap E) (r : E)
+degree. The filling can be disconnected or consist of a single edge. The glued map has the
+disjoint sum of the two sets of surviving darts as its dart type. -/
+theorem exists_isGluing (M : CombinatorialMap D) (η : D) (F : CombinatorialMap E) (r : E)
     {p : ℕ} (hM : M.IsSimpleFace η p) (hF : F.IsSimpleFace r p)
     (hg : ∀ d, M.facePerm.SameCycle η d → M.α d ∈ M.offFace η) :
-    ∃ G : LocallyFiniteMap (M.offFace η ⊕ F.offFace r),
-      IsGluing M.toCombinatorialMap η F.toCombinatorialMap r G.toCombinatorialMap
-        Sum.inl Sum.inr := by
+    ∃ G : CombinatorialMap (M.offFace η ⊕ F.offFace r), IsGluing M η F r G Sum.inl Sum.inr := by
   classical
   have hp := hM.faceDegree_eq.trans hF.faceDegree_eq.symm
   have htotal := GluingPair.exists_pair hp hM.mem_periodicPts hg
@@ -304,8 +337,9 @@ theorem exists_isGluing (M : LocallyFiniteMap D) (η : D) (F : LocallyFiniteMap 
   have hinv : Involutive edge := fun a ↦
     GluingPair.right_unique hp (hedge (edge a)) (hedge a).symm
   let α := hinv.toPerm edge
-  have he {a b} (h : GluingPair M.toCombinatorialMap η F.toCombinatorialMap r a b) :
-      α a = b := by rw [Involutive.coe_toPerm]; exact GluingPair.right_unique hp (hedge a) h
+  have he {a b} (h : GluingPair M η F r a b) : α a = b := by
+    rw [Involutive.coe_toPerm]
+    exact GluingPair.right_unique hp (hedge a) h
   let φ := Perm.sumCongr (M.facePerm.subtypePerm fun _ ↦ M.facePerm_mem_offFace_iff (r := η))
     (F.facePerm.subtypePerm fun _ ↦ F.facePerm_mem_offFace_iff (r := r))
   have hα : IsPerfectMatching α := by
@@ -313,10 +347,7 @@ theorem exists_isGluing (M : LocallyFiniteMap D) (η : D) (F : LocallyFiniteMap 
     rw [Involutive.coe_toPerm]
     exact (GluingPair.ne hp (hedge a)).symm
   let N := CombinatorialMap.ofFacePerm φ α hα
-  have hN : ∀ d, d ∈ periodicPts N.σ := by
-    rw [CombinatorialMap.ofFacePerm_σ]
-    exact gluing_periodic M η F r hM.mem_periodicPts hF.mem_periodicPts α he
-  refine ⟨⟨N, hN⟩, ⟨⟨p, hM, hF⟩, hg, ?_, ?_, ?_, ?_⟩⟩
+  refine ⟨N, ⟨⟨p, hM, hF⟩, hg, ?_, ?_, ?_, ?_⟩⟩
   · simpa only [Sum.elim_inl_inr] using bijective_id
   · intro d
     simp [N, φ]
@@ -324,6 +355,21 @@ theorem exists_isGluing (M : LocallyFiniteMap D) (η : D) (F : LocallyFiniteMap 
     simp [N, φ]
   · intro a b hab
     simpa [N] using he hab
+
+end CombinatorialMap
+
+namespace LocallyFiniteMap
+
+/-- Gluing locally finite pieces along a genuine simple hole and a simple filling boundary of
+the same degree gives a locally finite map on the disjoint sum of the surviving darts. -/
+theorem exists_isGluing (M : LocallyFiniteMap D) (η : D) (F : LocallyFiniteMap E) (r : E)
+    {p : ℕ} (hM : M.IsSimpleFace η p) (hF : F.IsSimpleFace r p)
+    (hg : ∀ d, M.facePerm.SameCycle η d → M.α d ∈ M.offFace η) :
+    ∃ G : LocallyFiniteMap (M.offFace η ⊕ F.offFace r),
+      IsGluing M.toCombinatorialMap η F.toCombinatorialMap r G.toCombinatorialMap
+        Sum.inl Sum.inr := by
+  obtain ⟨G, hG⟩ := M.toCombinatorialMap.exists_isGluing η F.toCombinatorialMap r hM hF hg
+  exact ⟨⟨G, hG.σ_periodic M.σ_periodic F.σ_periodic⟩, hG⟩
 
 end LocallyFiniteMap
 
