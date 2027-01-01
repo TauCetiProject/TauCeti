@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.AsymptoticMorphism.Basic
 public import TauCeti.Topology.ContinuousMap.Star
+import TauCeti.Topology.ContinuousMap.Compact
+import Mathlib.Analysis.Convex.Segment
 import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.Topology.Path
 
@@ -83,22 +85,6 @@ protected theorem Homotopic.symm (h : φ.Homotopic ψ) : ψ.Homotopic φ := by
   exact ⟨Φ.postcomp (compNonUnitalStarAlgHom' ℂ B rev), fun t a ↦ by simp [rev, h1],
     fun t a ↦ by simp [rev, h0]⟩
 
-/-- A family in `C(X, B)` whose value at each point is a value of one of two families tending to
-`0`, tends to `0`. -/
-private theorem tendsto_zero_of_forall_apply_eq_or {ι X Y Z E : Type*} [TopologicalSpace X]
-    [CompactSpace X] [TopologicalSpace Y] [CompactSpace Y] [TopologicalSpace Z] [CompactSpace Z]
-    [SeminormedAddCommGroup E] {l : Filter ι} {F : ι → C(X, E)} {G : ι → C(Y, E)}
-    {H : ι → C(Z, E)} (h : ∀ x, (∃ y, ∀ i, F i x = G i y) ∨ ∃ z, ∀ i, F i x = H i z)
-    (hG : Tendsto G l (𝓝 0)) (hH : Tendsto H l (𝓝 0)) : Tendsto F l (𝓝 0) := by
-  refine squeeze_zero_norm (a := fun i ↦ ‖G i‖ + ‖H i‖) (fun i ↦ ?_)
-    (by simpa using hG.norm.add hH.norm)
-  refine (ContinuousMap.norm_le _ (by positivity)).2 fun x ↦ ?_
-  rcases h x with ⟨y, hy⟩ | ⟨z, hz⟩
-  · rw [hy]
-    exact ((G i).norm_coe_le_norm y).trans (le_add_of_nonneg_right (norm_nonneg _))
-  · rw [hz]
-    exact ((H i).norm_coe_le_norm z).trans (le_add_of_nonneg_left (norm_nonneg _))
-
 /-- Concatenation of two homotopies which agree at the matching endpoints. -/
 private theorem exists_concat (Φ Ψ : AsymptoticMorphism A C(I, B))
     (h : ∀ t a, Φ t a 1 = Ψ t a 0) : ∃ Θ : AsymptoticMorphism A C(I, B),
@@ -121,17 +107,17 @@ private theorem exists_concat (Φ Ψ : AsymptoticMorphism A C(I, B))
       exact ((γ a t).trans_apply (δ a t) s).trans (dite_eq_right hs)
   refine ⟨⟨θ, hθ, fun a b ↦ ?_, fun z a ↦ ?_, fun a b ↦ ?_, fun a ↦ ?_⟩,
     fun t a ↦ ((γ a t).trans (δ a t)).source, fun t a ↦ ((γ a t).trans (δ a t)).target⟩
-  · refine tendsto_zero_of_forall_apply_eq_or (fun s ↦ (key s).imp ?_ ?_) (Φ.tendsto_add a b)
-      (Ψ.tendsto_add a b)
+  · refine ContinuousMap.tendsto_zero_of_forall_apply_eq_or (fun s ↦ (key s).imp ?_ ?_)
+      (Φ.tendsto_add a b) (Ψ.tendsto_add a b)
     all_goals exact fun ⟨y, hy⟩ ↦ ⟨y, fun t ↦ by simp [hy]⟩
-  · refine tendsto_zero_of_forall_apply_eq_or (fun s ↦ (key s).imp ?_ ?_) (Φ.tendsto_smul z a)
-      (Ψ.tendsto_smul z a)
+  · refine ContinuousMap.tendsto_zero_of_forall_apply_eq_or (fun s ↦ (key s).imp ?_ ?_)
+      (Φ.tendsto_smul z a) (Ψ.tendsto_smul z a)
     all_goals exact fun ⟨y, hy⟩ ↦ ⟨y, fun t ↦ by simp [hy]⟩
-  · refine tendsto_zero_of_forall_apply_eq_or (fun s ↦ (key s).imp ?_ ?_) (Φ.tendsto_mul a b)
-      (Ψ.tendsto_mul a b)
+  · refine ContinuousMap.tendsto_zero_of_forall_apply_eq_or (fun s ↦ (key s).imp ?_ ?_)
+      (Φ.tendsto_mul a b) (Ψ.tendsto_mul a b)
     all_goals exact fun ⟨y, hy⟩ ↦ ⟨y, fun t ↦ by simp [hy]⟩
-  · refine tendsto_zero_of_forall_apply_eq_or (fun s ↦ (key s).imp ?_ ?_) (Φ.tendsto_star a)
-      (Ψ.tendsto_star a)
+  · refine ContinuousMap.tendsto_zero_of_forall_apply_eq_or (fun s ↦ (key s).imp ?_ ?_)
+      (Φ.tendsto_star a) (Ψ.tendsto_star a)
     all_goals exact fun ⟨y, hy⟩ ↦ ⟨y, fun t ↦ by simp [hy]⟩
 
 @[trans]
@@ -167,41 +153,25 @@ theorem reparam_apply (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Se
     (hr : Tendsto r atTop atTop) (t : Set.Ici (1 : ℝ)) (a : A) :
     φ.reparam r hr t a = φ (r t) a := (rfl)
 
-/-- A family in `C(X, E)` obtained from a function tending to `0` by evaluating at times which go
-to infinity uniformly in `X`, tends to `0`. -/
-private theorem tendsto_zero_of_forall_apply_eq_comp {X E : Type*} [TopologicalSpace X]
-    [CompactSpace X] [SeminormedAddCommGroup E] {d : Set.Ici (1 : ℝ) → E}
-    {τ : Set.Ici (1 : ℝ) → X → Set.Ici (1 : ℝ)} (hτ : ∀ T, ∀ᶠ t in atTop, ∀ x, T ≤ τ t x)
-    {F : Set.Ici (1 : ℝ) → C(X, E)} (hF : ∀ t x, F t x = d (τ t x))
-    (hd : Tendsto d atTop (𝓝 0)) : Tendsto F atTop (𝓝 0) := by
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  obtain ⟨T, hT⟩ := eventually_atTop.1 (Metric.tendsto_nhds.1 hd (ε / 2) (half_pos hε))
-  simp only [dist_zero_right] at hT ⊢
-  filter_upwards [hτ T] with t ht
-  refine ((ContinuousMap.norm_le _ (half_pos hε).le).2 fun x ↦ ?_).trans_lt (half_lt_self hε)
-  rw [hF]
-  exact (hT _ (ht x)).le
-
 /-- Reparametrizing does not change the homotopy class (Blackadar, Proposition 25.1.5). -/
 theorem homotopic_reparam (φ : AsymptoticMorphism A B)
     (r : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ))) (hr : Tendsto r atTop atTop) :
     φ.Homotopic (φ.reparam r hr) := by
   let τ : C(Set.Ici (1 : ℝ) × I, Set.Ici (1 : ℝ)) :=
-    ⟨fun p ↦ ⟨(1 - (p.2 : ℝ)) * p.1 + p.2 * r p.1, by
-      have h1 : (1 : ℝ) ≤ p.1 := p.1.property
-      have h2 : (1 : ℝ) ≤ r p.1 := (r p.1).property
-      exact Set.mem_Ici.2 (by nlinarith [p.2.property.1, p.2.property.2])⟩, by fun_prop⟩
-  have hτ (T : Set.Ici (1 : ℝ)) : ∀ᶠ t in atTop, ∀ s : I, T ≤ τ (t, s) := by
+    ⟨fun p ↦ ⟨AffineMap.lineMap (p.1 : ℝ) (r p.1 : ℝ) (p.2 : ℝ),
+      (convex_Ici 1).lineMap_mem p.1.property (r p.1).property p.2.property⟩, by
+      simp only [AffineMap.lineMap_apply_module]
+      fun_prop⟩
+  have hτ : Tendsto (Function.uncurry fun t s ↦ τ (t, s)) (atTop ×ˢ ⊤) atTop := by
+    refine tendsto_atTop.2 fun T ↦ mem_prod_top.2 ?_
     filter_upwards [eventually_ge_atTop T, hr.eventually_ge_atTop T] with t h1 h2 s
-    have h1' : (T : ℝ) ≤ t := h1
-    have h2' : (T : ℝ) ≤ r t := h2
-    change (T : ℝ) ≤ (1 - (s : ℝ)) * t + s * r t
-    nlinarith [s.property.1, s.property.2]
+    rw [← Subtype.coe_le_coe] at h1 h2 ⊢
+    exact (convex_Ici (T : ℝ)).lineMap_mem h1 h2 s.property
   let F (a : A) : C(Set.Ici (1 : ℝ) × I, B) :=
     ⟨fun p ↦ φ (τ p) a, (φ.continuous a).comp τ.continuous⟩
   have hF {d : Set.Ici (1 : ℝ) → B} {G : Set.Ici (1 : ℝ) → C(I, B)}
       (hG : ∀ t s, G t s = d (τ (t, s))) (hd : Tendsto d atTop (𝓝 0)) : Tendsto G atTop (𝓝 0) :=
-    tendsto_zero_of_forall_apply_eq_comp hτ hG hd
+    ContinuousMap.tendsto_const_of_forall_apply_eq_comp hτ hG hd
   refine ⟨⟨fun t a ↦ (F a).curry t, fun a ↦ (F a).curry.continuous,
     fun a b ↦ hF (fun _ _ ↦ rfl) (φ.tendsto_add a b),
     fun z a ↦ hF (fun _ _ ↦ rfl) (φ.tendsto_smul z a),

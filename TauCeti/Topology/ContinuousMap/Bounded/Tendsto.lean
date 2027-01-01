@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
+import Mathlib.Analysis.Normed.Ring.Lemmas
 public import Mathlib.RingTheory.TwoSidedIdeal.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
@@ -60,14 +61,10 @@ noncomputable def tendstoZeroIdeal (R : Type*) [NonUnitalSeminormedRing R] (l : 
   TwoSidedIdeal.mk' {f | Tendsto f l (𝓝 0)} tendsto_const_nhds
     (fun hf hg ↦ by simpa [Pi.add_def] using Tendsto.add hf hg)
     (fun hf ↦ by simpa [Pi.neg_def] using Tendsto.neg hf)
-    (fun {f g} hg ↦ squeeze_zero_norm
-      (fun t ↦ (norm_mul_le (f t) (g t)).trans
-        (mul_le_mul_of_nonneg_right (f.norm_coe_le_norm t) (norm_nonneg _)))
-      (by simpa using (Tendsto.norm hg).const_mul ‖f‖))
-    (fun {f g} hf ↦ squeeze_zero_norm
-      (fun t ↦ (norm_mul_le (f t) (g t)).trans
-        (mul_le_mul_of_nonneg_left (g.norm_coe_le_norm t) (norm_nonneg _)))
-      (by simpa using (Tendsto.norm hf).mul_const ‖g‖))
+    (fun {f _} hg ↦ isBoundedUnder_le_mul_tendsto_zero
+      (isBoundedUnder_of ⟨‖f‖, f.norm_coe_le_norm⟩) hg)
+    (fun {_ g} hf ↦ Tendsto.zero_mul_isBoundedUnder_le hf
+      (isBoundedUnder_of ⟨‖g‖, g.norm_coe_le_norm⟩))
 
 variable {R : Type*} [NonUnitalSeminormedRing R] {l : Filter X}
 

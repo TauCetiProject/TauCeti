@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import TauCeti.Analysis.CStarAlgebra.Quotient
 public import TauCeti.Topology.ContinuousMap.Bounded.Tendsto
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
+public import TauCeti.Analysis.CStarAlgebra.Hom
+import TauCeti.Analysis.Normed.Group.Bounded
+public import TauCeti.Topology.ContinuousMap.Bounded.CompLeft
 import Mathlib.Analysis.CStarAlgebra.Hom
-import Mathlib.Analysis.CStarAlgebra.Unitization
 
 /-!
 # Asymptotic morphisms of C⋆-algebras
@@ -30,7 +32,8 @@ the `⋆`-homomorphisms from `A` into the asymptotic algebra.
 
 * `TauCeti.AsymptoticMorphism`: asymptotic morphisms.
 * `TauCeti.AsymptoticMorphism.limsup_norm_apply_le`: asymptotic contractivity.
-* `TauCeti.AsymptoticAlgebra`: the asymptotic algebra of `B`.
+* `TauCeti.AsymptoticAlgebra`: the asymptotic algebra of `B`, and
+  `TauCeti.AsymptoticAlgebra.map`, its functoriality.
 * `TauCeti.AsymptoticMorphism.toAsymptoticHom`: the induced `⋆`-homomorphism.
 * `TauCeti.AsymptoticMorphism.Equivalent`: asymptotic equivalence, and
   `TauCeti.AsymptoticMorphism.equivalenceClassesEquiv` identifying its classes with
@@ -82,102 +85,54 @@ noncomputable def mk : (Set.Ici (1 : ℝ) →ᵇ B) →⋆ₙₐ[ℂ] Asymptotic
 theorem mk_surjective : Function.Surjective (mk (B := B)) :=
   TwoSidedIdeal.Quotient.mkStarAlgHom_surjective _
 
+theorem mk_eq_mkStarAlgHom :
+    mk (B := B) =
+      TwoSidedIdeal.Quotient.mkStarAlgHom (tendstoZeroIdeal B (atTop : Filter (Set.Ici (1 : ℝ)))) :=
+  (rfl)
+
 theorem mk_eq_mk_iff {f g : Set.Ici (1 : ℝ) →ᵇ B} :
     mk f = mk g ↔ Tendsto (fun t ↦ f t - g t) atTop (𝓝 0) := by
-  rw [← sub_eq_zero, ← map_sub, ← TwoSidedIdeal.mem_ker, mk,
-    TwoSidedIdeal.Quotient.ker_mkStarAlgHom, mem_tendstoZeroIdeal, FunLike.coe_sub, Pi.sub_def]
+  simp only [mk, TwoSidedIdeal.Quotient.mkStarAlgHom_apply, TwoSidedIdeal.Quotient.eq,
+    mem_tendstoZeroIdeal, FunLike.coe_sub, Pi.sub_def]
+
+@[simp]
+theorem mk_eq_zero_iff {f : Set.Ici (1 : ℝ) →ᵇ B} : mk f = 0 ↔ Tendsto f atTop (𝓝 0) := by
+  rw [← map_zero (mk (B := B)), mk_eq_mk_iff]
+  simp
+
+variable {C D : Type*} [NonUnitalCStarAlgebra C] [NonUnitalCStarAlgebra D]
+
+/-- The `⋆`-homomorphism of asymptotic algebras induced by `g`, by pointwise composition. -/
+noncomputable def map (g : B →⋆ₙₐ[ℂ] C) : AsymptoticAlgebra B →⋆ₙₐ[ℂ] AsymptoticAlgebra C :=
+  TwoSidedIdeal.Quotient.liftStarAlgHom _
+    (mk.comp (g.compLeftContinuousBounded (Set.Ici (1 : ℝ))
+      (LipschitzWith.mk_one (NonUnitalStarAlgHom.dist_apply_le g)))) fun f hf ↦ by
+      rw [NonUnitalStarAlgHom.comp_apply, mk_eq_zero_iff]
+      exact (((map_continuous g).tendsto' 0 0 (map_zero g)).comp (mem_tendstoZeroIdeal.1 hf)).congr
+        fun t ↦ (NonUnitalStarAlgHom.compLeftContinuousBounded_apply _ g _ f t).symm
+
+@[simp]
+theorem map_mk (g : B →⋆ₙₐ[ℂ] C) (f : Set.Ici (1 : ℝ) →ᵇ B) :
+    map g (mk f) =
+      mk (g.compLeftContinuousBounded (Set.Ici (1 : ℝ))
+        (LipschitzWith.mk_one (NonUnitalStarAlgHom.dist_apply_le g)) f) := by
+  rw [show mk f = TwoSidedIdeal.Quotient.mk _ f from TwoSidedIdeal.Quotient.mkStarAlgHom_apply _ f]
+  exact TwoSidedIdeal.Quotient.liftStarAlgHom_mk _ _ _ f
+
+@[simp]
+theorem map_id : map (.id ℂ B) = .id ℂ (AsymptoticAlgebra B) :=
+  NonUnitalStarAlgHom.ext fun x ↦ by
+    obtain ⟨f, rfl⟩ := mk_surjective x
+    rw [map_mk]
+    exact congrArg mk (BoundedContinuousFunction.ext fun _ ↦ by simp)
+
+theorem map_comp (g : C →⋆ₙₐ[ℂ] D) (f : B →⋆ₙₐ[ℂ] C) : map (g.comp f) = (map g).comp (map f) :=
+  NonUnitalStarAlgHom.ext fun x ↦ by
+    obtain ⟨h, rfl⟩ := mk_surjective x
+    rw [NonUnitalStarAlgHom.comp_apply, map_mk, map_mk, map_mk]
+    exact congrArg mk (BoundedContinuousFunction.ext fun _ ↦ by simp)
 
 end AsymptoticAlgebra
-
-/-- A continuous function on `[1, ∞)` which is eventually bounded is bounded. -/
-private theorem exists_forall_norm_le_of_eventually {E : Type*} [SeminormedAddCommGroup E]
-    {f : Set.Ici (1 : ℝ) → E} (hf : Continuous f) {M : ℝ} (h : ∀ᶠ t in atTop, ‖f t‖ ≤ M) :
-    ∃ C, ∀ t, ‖f t‖ ≤ C := by
-  obtain ⟨T, hT⟩ := eventually_atTop.1 h
-  have hK : IsCompact (Subtype.val ⁻¹' Set.Icc 1 (T : ℝ) : Set (Set.Ici (1 : ℝ))) :=
-    isClosed_Ici.isClosedEmbedding_subtypeVal.isCompact_preimage isCompact_Icc
-  obtain ⟨N, hN⟩ := hK.exists_bound_of_continuousOn hf.continuousOn
-  refine ⟨max M N, fun t ↦ ?_⟩
-  rcases le_total T t with ht | ht
-  · exact (hT t ht).trans (le_max_left _ _)
-  · exact (hN t ⟨t.property, ht⟩).trans (le_max_right _ _)
-
-/-- For a contraction `a` there is a self-adjoint `c` with `(1 + c) ^ 2 = 1 - a⋆a`, written
-without a unit. -/
-private theorem exists_isSelfAdjoint_mul_self_add {A : Type*} [NonUnitalCStarAlgebra A] (a : A)
-    (ha : ‖a‖ ≤ 1) : ∃ c : A, IsSelfAdjoint c ∧ c * c + c + c + star a * a = 0 := by
-  have hsa : IsSelfAdjoint (star a * a) := .star_mul_self a
-  have hle : ∀ x ∈ quasispectrum ℝ (star a * a), 0 ≤ 1 - x := fun x hx ↦ by
-    have h := quasispectrum.norm_le_norm_of_mem hx
-    rw [CStarRing.norm_star_mul_self] at h
-    have h1 := mul_le_mul ha ha (norm_nonneg a) zero_le_one
-    rw [one_mul] at h1
-    have := (Real.le_norm_self x).trans (h.trans h1)
-    linarith
-  set f : ℝ → ℝ := fun x ↦ √(1 - x) - 1 with hf_def
-  have _hf : Continuous f := by fun_prop
-  have _hf0 : f 0 = 0 := by simp [hf_def]
-  refine ⟨cfcₙ f (star a * a), cfcₙ_predicate f _, ?_⟩
-  have h : cfcₙ (fun x ↦ f x * f x + f x + f x + x) (star a * a) = 0 := by
-    refine (cfcₙ_congr fun x hx ↦ ?_).trans (cfcₙ_const_zero ℝ _)
-    have := Real.mul_self_sqrt (hle x hx)
-    simp only [hf_def]
-    linear_combination this
-  rwa [cfcₙ_add .., cfcₙ_add .., cfcₙ_add .., cfcₙ_mul .., cfcₙ_id' ℝ (star a * a)] at h
-
-/-- If `x⋆x + (h ^ 2 + 2 h) = e` with `h` self-adjoint, that is `x⋆x + (1 + h) ^ 2 = 1 + e` in
-the unitization, then `‖x‖ ^ 2 ≤ 1 + ‖e‖`. -/
-private theorem norm_sq_le_one_add_norm {B : Type*} [NonUnitalCStarAlgebra B] {x h e : B}
-    (hh : IsSelfAdjoint h) (he : star x * x + (h * h + h + h) = e) : ‖x‖ ^ 2 ≤ 1 + ‖e‖ := by
-  let _ := CStarAlgebra.spectralOrder (Unitization ℂ B)
-  have _ := CStarAlgebra.spectralOrderedRing (Unitization ℂ B)
-  set y : Unitization ℂ B := 1 + (h : Unitization ℂ B) with hy
-  have hys : star y = y := by
-    rw [hy, star_add, star_one, ← Unitization.inr_star, hh.star_eq]
-  have key : ((star x * x : B) : Unitization ℂ B) + y * y = 1 + (e : Unitization ℂ B) := by
-    rw [← he, hy]
-    simp only [Unitization.inr_add, Unitization.inr_mul]
-    noncomm_ring
-  have hy0 : 0 ≤ y * y := by simpa only [hys] using star_mul_self_nonneg y
-  have hle : ((star x * x : B) : Unitization ℂ B) ≤ 1 + (e : Unitization ℂ B) :=
-    key ▸ le_add_of_nonneg_right hy0
-  have h0 : 0 ≤ ((star x * x : B) : Unitization ℂ B) := by
-    rw [Unitization.inr_mul, Unitization.inr_star]
-    exact star_mul_self_nonneg _
-  calc ‖x‖ ^ 2 = ‖((star x * x : B) : Unitization ℂ B)‖ := by
-        rw [Unitization.norm_inr, CStarRing.norm_star_mul_self, sq]
-    _ ≤ ‖1 + (e : Unitization ℂ B)‖ := CStarAlgebra.norm_le_norm_of_le_of_nonneg hle h0
-    _ ≤ 1 + ‖e‖ := (norm_add_le _ _).trans_eq (by rw [norm_one, Unitization.norm_inr])
-
-/-- The estimate behind asymptotic contractivity: `x`, `x'` and `u` play the roles of `φ a`,
-`φ (star a)` and `φ c`, where `(1 + c) ^ 2 = 1 - a⋆a`. -/
-private theorem norm_sq_le_of_defects {B : Type*} [NonUnitalCStarAlgebra B] (x x' u : B) :
-    ‖x‖ ^ 2 ≤ 1 + ‖u * u + u + u + x' * x‖ + ‖x' - star x‖ * ‖x‖ +
-      ‖(2⁻¹ : ℝ) • (u - star u)‖ ^ 2 := by
-  set w := u * u + u + u + x' * x with hw
-  set d := x' - star x with hd
-  set k := (2⁻¹ : ℝ) • (u - star u) with hk
-  set h := (2⁻¹ : ℝ) • (u + star u) with hh
-  have hsa : IsSelfAdjoint h := (IsSelfAdjoint.all _).smul (IsSelfAdjoint.add_star_self u)
-  have he : star x * x + (h * h + h + h) =
-      (2⁻¹ : ℝ) • (w + star w - (d * x + star (d * x))) - k * k := by
-    have hx' : x' = star x + d := by rw [hd]; abel
-    rw [hw, hk, hh, hx']
-    simp only [star_add, star_mul, star_star, smul_mul_assoc, mul_smul_comm,
-      add_mul, mul_add, sub_mul, mul_sub]
-    module
-  have hkk : ‖k * k‖ ≤ ‖k‖ ^ 2 := (norm_mul_le k k).trans_eq (sq _).symm
-  have hbound : ‖(2⁻¹ : ℝ) • (w + star w - (d * x + star (d * x)))‖ ≤ ‖w‖ + ‖d‖ * ‖x‖ := by
-    rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
-    have h1 := norm_sub_le (w + star w) (d * x + star (d * x))
-    have h2 := norm_add_le w (star w)
-    have h3 := norm_add_le (d * x) (star (d * x))
-    rw [norm_star] at h2 h3
-    have h4 := norm_mul_le d x
-    linarith
-  have := norm_sq_le_one_add_norm hsa he
-  have := norm_sub_le ((2⁻¹ : ℝ) • (w + star w - (d * x + star (d * x)))) (k * k)
-  linarith
 
 namespace AsymptoticMorphism
 
@@ -220,7 +175,7 @@ theorem tendsto_apply_zero : Tendsto (fun t ↦ φ t 0) atTop (𝓝 0) := by
 
 private theorem eventually_norm_apply_le_one_add {a : A} (ha : ‖a‖ ≤ 1) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ t in atTop, ‖φ t a‖ ≤ 1 + ε := by
-  obtain ⟨c, hc, hca⟩ := exists_isSelfAdjoint_mul_self_add a ha
+  obtain ⟨c, hc, hca⟩ := CStarAlgebra.exists_isSelfAdjoint_mul_self_add a ha
   have hw : Tendsto (fun t ↦ φ t c * φ t c + φ t c + φ t c + φ t (star a) * φ t a)
       atTop (𝓝 0) := by
     have h := φ.tendsto_apply_zero.sub
@@ -237,7 +192,7 @@ private theorem eventually_norm_apply_le_one_add {a : A} (ha : ‖a‖ ≤ 1) {�
   rw [norm_zero, zero_pow two_ne_zero, add_zero] at hsmall
   filter_upwards [hsmall.eventually_le_const hε,
     (φ.tendsto_star a).norm.eventually_le_const (norm_zero.trans_lt hε)] with t h1 h2
-  have h3 := norm_sq_le_of_defects (φ t a) (φ t (star a)) (φ t c)
+  have h3 := CStarAlgebra.norm_sq_le_one_add_norm_defects (φ t a) (φ t (star a)) (φ t c)
   have h4 := mul_le_mul_of_nonneg_right h2 (norm_nonneg (φ t a))
   nlinarith [norm_nonneg (φ t a)]
 
@@ -263,7 +218,7 @@ theorem eventually_norm_apply_le (a : A) {ε : ℝ} (hε : 0 < ε) :
   linarith
 
 theorem exists_norm_apply_le (a : A) : ∃ C, ∀ t, ‖φ t a‖ ≤ C :=
-  exists_forall_norm_le_of_eventually (φ.continuous a) (φ.eventually_norm_apply_le a one_pos)
+  (φ.continuous a).exists_forall_norm_le_of_eventually_le (φ.eventually_norm_apply_le a one_pos)
 
 /-- **Asymptotic contractivity** (Blackadar, Proposition 25.1.3). -/
 theorem limsup_norm_apply_le (a : A) : limsup (fun t ↦ ‖φ t a‖) atTop ≤ ‖a‖ :=
@@ -304,7 +259,8 @@ theorem toAsymptoticHom_apply (a : A) :
 
 /-- A family of bounded continuous functions lifting a `⋆`-homomorphism into the asymptotic
 algebra is an asymptotic morphism. -/
-def ofAsymptoticHom (F : A →⋆ₙₐ[ℂ] AsymptoticAlgebra B) (f : A → (Set.Ici (1 : ℝ) →ᵇ B))
+def _root_.NonUnitalStarAlgHom.liftAsymptoticMorphism (F : A →⋆ₙₐ[ℂ] AsymptoticAlgebra B)
+    (f : A → (Set.Ici (1 : ℝ) →ᵇ B))
     (hf : ∀ a, AsymptoticAlgebra.mk (f a) = F a) : AsymptoticMorphism A B where
   toFun t a := f a t
   continuous_toFun a := (f a).continuous
@@ -318,20 +274,21 @@ def ofAsymptoticHom (F : A →⋆ₙₐ[ℂ] AsymptoticAlgebra B) (f : A → (Se
     simp only [map_star, hf]
 
 @[simp]
-theorem ofAsymptoticHom_apply (F : A →⋆ₙₐ[ℂ] AsymptoticAlgebra B)
+theorem _root_.NonUnitalStarAlgHom.liftAsymptoticMorphism_apply (F : A →⋆ₙₐ[ℂ] AsymptoticAlgebra B)
     (f : A → (Set.Ici (1 : ℝ) →ᵇ B)) (hf : ∀ a, AsymptoticAlgebra.mk (f a) = F a)
-    (t : Set.Ici (1 : ℝ)) (a : A) : ofAsymptoticHom F f hf t a = f a t := (rfl)
+    (t : Set.Ici (1 : ℝ)) (a : A) : F.liftAsymptoticMorphism f hf t a = f a t := (rfl)
 
 @[simp]
-theorem toAsymptoticHom_ofAsymptoticHom (F : A →⋆ₙₐ[ℂ] AsymptoticAlgebra B)
+theorem _root_.NonUnitalStarAlgHom.toAsymptoticHom_liftAsymptoticMorphism
+    (F : A →⋆ₙₐ[ℂ] AsymptoticAlgebra B)
     (f : A → (Set.Ici (1 : ℝ) →ᵇ B)) (hf : ∀ a, AsymptoticAlgebra.mk (f a) = F a) :
-    (ofAsymptoticHom F f hf).toAsymptoticHom = F :=
+    (F.liftAsymptoticMorphism f hf).toAsymptoticHom = F :=
   NonUnitalStarAlgHom.ext fun a ↦ (congrArg AsymptoticAlgebra.mk (by ext t; rfl)).trans (hf a)
 
 theorem toAsymptoticHom_surjective :
     Function.Surjective (toAsymptoticHom : AsymptoticMorphism A B → _) := fun F ↦ by
   choose f hf using fun a ↦ AsymptoticAlgebra.mk_surjective (F a)
-  exact ⟨ofAsymptoticHom F f hf, toAsymptoticHom_ofAsymptoticHom F f hf⟩
+  exact ⟨F.liftAsymptoticMorphism f hf, F.toAsymptoticHom_liftAsymptoticMorphism f hf⟩
 
 /-- Asymptotic equivalence: the difference tends to `0` at every point. -/
 def Equivalent : Prop := ∀ a, Tendsto (fun t ↦ φ t a - ψ t a) atTop (𝓝 0)
@@ -375,13 +332,8 @@ variable (A B) in
 algebra. -/
 noncomputable def equivalenceClassesEquiv :
     Quotient (equivalentSetoid A B) ≃ (A →⋆ₙₐ[ℂ] AsymptoticAlgebra B) :=
-  .ofBijective
-    (Quotient.lift toAsymptoticHom fun φ ψ h ↦ (equivalent_iff_toAsymptoticHom_eq φ ψ).1 h)
-    ⟨fun p q ↦ Quotient.inductionOn₂ p q fun φ ψ h ↦
-      Quotient.sound ((equivalent_iff_toAsymptoticHom_eq φ ψ).2 h),
-    fun F ↦
-      let ⟨φ, h⟩ := toAsymptoticHom_surjective F
-      ⟨Quotient.mk _ φ, h⟩⟩
+  (Quotient.congrRight fun φ ψ ↦ equivalent_iff_toAsymptoticHom_eq φ ψ).trans
+    (Setoid.quotientKerEquivOfSurjective _ toAsymptoticHom_surjective)
 
 @[simp]
 theorem equivalenceClassesEquiv_mk (φ : AsymptoticMorphism A B) :
@@ -390,7 +342,7 @@ theorem equivalenceClassesEquiv_mk (φ : AsymptoticMorphism A B) :
 private theorem exists_forall_norm_le_of_tendsto_sub (φ : AsymptoticMorphism A B)
     (f : Set.Ici (1 : ℝ) → A → B) (a : A) (hf : Continuous fun t ↦ f t a)
     (h : Tendsto (fun t ↦ f t a - φ t a) atTop (𝓝 0)) : ∃ C, ∀ t, ‖f t a‖ ≤ C := by
-  refine exists_forall_norm_le_of_eventually hf (M := ‖a‖ + 1 + 1) ?_
+  refine hf.exists_forall_norm_le_of_eventually_le (M := ‖a‖ + 1 + 1) ?_
   filter_upwards [φ.eventually_norm_apply_le a one_pos,
     h.norm.eventually_le_const (norm_zero.trans_lt one_pos)] with t h1 h2
   have := norm_le_norm_add_norm_sub' (f t a) (φ t a)
@@ -401,7 +353,7 @@ private theorem exists_forall_norm_le_of_tendsto_sub (φ : AsymptoticMorphism A 
 noncomputable def ofTendstoSub (φ : AsymptoticMorphism A B) (f : Set.Ici (1 : ℝ) → A → B)
     (hf : ∀ a, Continuous fun t ↦ f t a)
     (h : ∀ a, Tendsto (fun t ↦ f t a - φ t a) atTop (𝓝 0)) : AsymptoticMorphism A B :=
-  ofAsymptoticHom φ.toAsymptoticHom
+  φ.toAsymptoticHom.liftAsymptoticMorphism
     (fun a ↦ .ofNormedAddCommGroup (fun t ↦ f t a) (hf a)
       (exists_forall_norm_le_of_tendsto_sub φ f a (hf a) (h a)).choose
       (exists_forall_norm_le_of_tendsto_sub φ f a (hf a) (h a)).choose_spec)
@@ -419,7 +371,7 @@ theorem ofTendstoSub_equivalent (φ : AsymptoticMorphism A B) (f : Set.Ici (1 : 
     (φ.ofTendstoSub f hf h).Equivalent φ := h
 
 /-- Composition of an asymptotic morphism with a `⋆`-homomorphism on the target. -/
-def postcomp (g : B →⋆ₙₐ[ℂ] C) (φ : AsymptoticMorphism A B) : AsymptoticMorphism A C :=
+def postcomp (φ : AsymptoticMorphism A B) (g : B →⋆ₙₐ[ℂ] C) : AsymptoticMorphism A C :=
   have hg : Tendsto g (𝓝 0) (𝓝 0) := (map_continuous g).tendsto' 0 0 (map_zero g)
   { toFun := fun t a ↦ g (φ t a)
     continuous_toFun := fun a ↦ (map_continuous g).comp (φ.continuous a)
@@ -433,8 +385,16 @@ def postcomp (g : B →⋆ₙₐ[ℂ] C) (φ : AsymptoticMorphism A B) : Asympto
       simpa [Function.comp_def, map_star] using hg.comp (φ.tendsto_star a) }
 
 @[simp]
-theorem postcomp_apply (g : B →⋆ₙₐ[ℂ] C) (φ : AsymptoticMorphism A B) (t : Set.Ici (1 : ℝ))
+theorem postcomp_apply (φ : AsymptoticMorphism A B) (g : B →⋆ₙₐ[ℂ] C) (t : Set.Ici (1 : ℝ))
     (a : A) : φ.postcomp g t a = g (φ t a) := (rfl)
+
+@[simp]
+theorem toAsymptoticHom_postcomp (φ : AsymptoticMorphism A B) (g : B →⋆ₙₐ[ℂ] C) :
+    (φ.postcomp g).toAsymptoticHom = (AsymptoticAlgebra.map g).comp φ.toAsymptoticHom :=
+  NonUnitalStarAlgHom.ext fun _ ↦ by
+    rw [NonUnitalStarAlgHom.comp_apply, toAsymptoticHom_apply, toAsymptoticHom_apply,
+      AsymptoticAlgebra.map_mk]
+    exact congrArg _ (BoundedContinuousFunction.ext fun _ ↦ by simp)
 
 /-- Composition of an asymptotic morphism with a `⋆`-homomorphism on the source. -/
 def precomp (φ : AsymptoticMorphism A B) (g : A' →⋆ₙₐ[ℂ] A) : AsymptoticMorphism A' B where
