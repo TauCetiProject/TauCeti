@@ -31,7 +31,9 @@ the tensors `b ⊗ ξ` with `b ∈ V` and `ξ ∈ U`. If `U` is spanned by one v
 are all of its elements (`TauCeti.Bialgebra.mem_tangentTensor_span_singleton`). The tangent vectors
 with values in `V` are those of `V ⊗ 𝔤` (`TauCeti.Bialgebra.tangentTensor_top`), and an internal
 direct sum decomposition of `𝔤` gives independent submodules `V i ⊗ U i`, for any `V i`
-(`TauCeti.Bialgebra.iSupIndep_tangentTensor`).
+(`TauCeti.Bialgebra.iSupIndep_tangentTensor`). If `U` is the image of the differential of a
+homomorphism `G' → G`, then `V ⊗ U` is the image of the tangent vectors of `G'` with values in `V`
+(`TauCeti.Bialgebra.tangentTensor_range_dualCotangentMap`).
 
 For a point `g` of `G(B)`, `TauCeti.Bialgebra.adTangentValuedIn g V` is the conjugate of the tangent
 vectors with values in `V` by the adjoint action of `g`. Its weight decomposition, for a point `g`
@@ -300,6 +302,29 @@ theorem tangentTensor_top (V : Submodule k B) : tangentTensor V ⊤ = tangentVal
         Submodule.mem_top using 1
       rw [tangentScalarExtensionEquiv_eq_dualTensorHom, TensorProduct.comm_tmul]
       exact congrArg cotangentLinearEquiv (LinearMap.ext fun c ↦ by simp)
+
+/-- **The tangent vectors in the image of a differential.** For a homomorphism `φ : H → H'` of
+bialgebras, which gives `f : G' → G`, the tangent vectors in `V ⊗ df(𝔤')` are the images under the
+differential `df` of the tangent vectors of `G'` with values in `V`. -/
+theorem tangentTensor_range_dualCotangentMap {H' : Type*} [CommRing H'] [_root_.Bialgebra k H']
+    [Module.Finite k (CotangentSpace k H')] [Module.Projective k (CotangentSpace k H')]
+    (φ : H →ₐc[k] H') (V : Submodule k B) :
+    tangentTensor V (LinearMap.range (dualCotangentMap φ)) =
+      (tangentValuedIn k H' V).map ((derivationComp (B := B) φ).restrictScalars k) := by
+  have h (b : B) (ξ : Module.Dual k (CotangentSpace k H')) :
+      tangentScalarExtensionEquiv (b ⊗ₜ[k] dualCotangentMap φ ξ) =
+        derivationComp (B := B) φ (tangentScalarExtensionEquiv (b ⊗ₜ[k] ξ)) := by
+    rw [← tangentScalarExtensionEquiv_lTensor_dualCotangentMap, LinearMap.lTensor_tmul]
+  rw [← tangentTensor_top]
+  refine le_antisymm (tangentTensor_le_iff.2 ?_)
+    (Submodule.map_le_iff_le_comap.2 <| tangentTensor_le_iff.2 fun b hb ξ _ ↦ ?_)
+  · rintro b hb _ ⟨ξ, rfl⟩
+    rw [h]
+    exact Submodule.mem_map_of_mem
+      (f := (derivationComp (B := B) φ).restrictScalars k)
+      (tangentScalarExtensionEquiv_tmul_mem_tangentTensor hb Submodule.mem_top)
+  · rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, ← h]
+    exact tangentScalarExtensionEquiv_tmul_mem_tangentTensor hb (LinearMap.mem_range_self _ ξ)
 
 /-- **Independence.** If `𝔤` is the internal direct sum of the submodules `U i`, then the submodules
 `V i ⊗ U i` of `Lie(G)(B)` are independent, for all submodules `V i` of `B`. -/

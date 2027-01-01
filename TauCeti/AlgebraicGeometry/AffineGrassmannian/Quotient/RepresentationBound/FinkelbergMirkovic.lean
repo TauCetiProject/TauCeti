@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertVariety.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
@@ -79,7 +80,10 @@ studied in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.MinorBound`.
   then also contains the closure of this orbit.
 * `positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE`, in the
   namespace `TauCeti.SplitMaximalTorus.RootGroups`: the same for a group with a system of root
-  groups.
+  groups. The case `lam = μ` is
+  `positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound`, and
+  `exists_positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound` provides a
+  suitable `ψ`.
 
 ## References
 
@@ -329,6 +333,15 @@ namespace TauCeti.SplitMaximalTorus.RootGroups
 
 universe u v w
 
+variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [ConnectedSpace (PrimeSpectrum H)] {r : ℕ} {ι : Type v} [Finite ι] {Y : Type w}
+  [AddCommGroup Y] {T : SplitMaximalTorus k H r}
+  {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [P.IsReduced] (D : T.RootGroups P) {b : P.Base}
+  {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+  (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) {μ lam : Y}
+
+include D hψ
+
 /-- **The affine Schubert variety of `lam` lies in the Finkelberg–Mirković bound of `μ`**, for a
 connected group of finite type over a field with a system of root groups, if the cocharacter `ψ`
 defining the bound is positive on the simple roots, `lam` is dominant and `μ - lam` is a sum of
@@ -336,12 +349,6 @@ simple coroots. This is
 `positiveLoopOrbitClosure_loopPoint_le_finkelbergMirkovicBound_of_rootLE`, whose hypotheses on `G`
 follow from the root groups. -/
 theorem positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE
-    {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-    [ConnectedSpace (PrimeSpectrum H)] {r : ℕ} {ι : Type v} [Finite ι] {Y : Type w}
-    [AddCommGroup Y] {T : SplitMaximalTorus k H r}
-    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [P.IsReduced] (D : T.RootGroups P) {b : P.Base}
-    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
-    (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) {μ lam : Y}
     (hlam : lam ∈ dominantChamber P.flip b.flip) (hle : P.flip.rootLE b.flip lam μ) :
     positiveLoopOrbitClosure (loopPoint k (T.cocharacter P lam)) ≤
       finkelbergMirkovicBound b T.coordinateMap.hom ψ μ := by
@@ -351,5 +358,34 @@ theorem positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBoun
     (hπ := T.surjective)
     (fun _ hα ↦ (D.nontrivialAdjointWeights_subset_range_root hα).imp fun _ ↦ Eq.symm) hψ
     (fun i _ ↦ D.exists_mem_weylGroup_reflection i) hlam hle
+
+/-- **The affine Schubert variety of a dominant coweight `μ` lies in the Finkelberg–Mirković bound
+of `μ`**, for a connected group of finite type over a field with a system of root groups, if the
+cocharacter `ψ` defining the bound is positive on the simple roots. -/
+theorem positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound
+    (hμ : μ ∈ dominantChamber P.flip b.flip) :
+    positiveLoopOrbitClosure (loopPoint k (T.cocharacter P μ)) ≤
+      finkelbergMirkovicBound b T.coordinateMap.hom ψ μ :=
+  D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE hψ hμ
+    (P.flip.rootLE_refl b.flip μ)
+
+omit [Finite ι] [P.IsReduced] hψ in
+/-- The affine Schubert variety of a dominant coweight `μ` lies in the Finkelberg–Mirković bound of
+`μ` for some cocharacter `ψ` which is positive on the simple roots, namely `2ρ^∨`. The root datum is
+finite and reduced because it has root groups and a base; these two instances are needed to state
+the bound. -/
+theorem exists_positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound
+    (hμ : μ ∈ dominantChamber P.flip b.flip) :
+    ∃ (_ : Finite ι) (_ : P.IsReduced)
+      (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ),
+      (∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) ∧
+        positiveLoopOrbitClosure (loopPoint k (T.cocharacter P μ)) ≤
+          finkelbergMirkovicBound b T.coordinateMap.hom ψ μ := by
+  have := D.finite_index
+  have := b.isReduced
+  have hψ (i) (hi : i ∈ b.support) :=
+    P.pairing_ofAdd_root_twoWeylCocharacter_pos b (support_subset_posRoots P b hi)
+  exact ⟨‹_›, ‹_›, _, hψ,
+    D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound hψ hμ⟩
 
 end TauCeti.SplitMaximalTorus.RootGroups

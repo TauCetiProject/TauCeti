@@ -77,16 +77,12 @@ theorem coroot'_smul_eq_zero_of_derivationComp_eq_zero
   -- The kernel of `dφ` is a Lie ideal, so it contains `c [e_i, e_{-i}] = c dα_i^∨(1)`. Since `χ`
   -- extends to a function on `G'`, its derivative `⟨χ, α_i^∨⟩ c` along this vector vanishes.
   obtain ⟨h, hh⟩ := hf (MonoidAlgebra.single (.ofAdd χ) 1)
-  -- The multiple `c dα_i^∨(1)` of the bracket is the value `dα_i^∨(c)` of the differential.
-  have hsmul : c • derivationComp (B := A) (T.cocharacter P (P.coroot i))
-      (MultiplicativeGroup.tangentLinearEquiv.symm 1) =
-      derivationComp (T.cocharacter P (P.coroot i))
-        (MultiplicativeGroup.tangentLinearEquiv.symm c) := by
-    simp only [← derivationCompLieHom_apply, ← _root_.map_smul, smul_eq_mul, mul_one]
   have hlie : derivationComp f.hom (derivationComp (B := A) (T.cocharacter P (P.coroot i))
       (MultiplicativeGroup.tangentLinearEquiv.symm c)) = 0 := by
-    rw [← hsmul, ← D.lie_rootVector_opposite, ← smul_lie, ← derivationCompLieHom_apply,
-      LieHom.map_lie, derivationCompLieHom_apply, hc, zero_lie]
+    -- The value `dα_i^∨(c)` of the differential is the multiple `c dα_i^∨(1)` of the bracket.
+    rw [MultiplicativeGroup.derivationComp_eq_smul, LinearEquiv.apply_symm_apply,
+      ← D.lie_rootVector_opposite, ← smul_lie, ← derivationCompLieHom_apply, LieHom.map_lie,
+      derivationCompLieHom_apply, hc, zero_lie]
   have hcomp : (T.cocharacter P (P.coroot i)).comp f.hom =
       (f ≫ T.coordinateMap).hom.cocharacter (P.toLinearMap.coweightCocharacter (P.coroot i)) := by
     rw [cocharacter_def, BialgHom.cocharacter_comp, _root_.CommHopfAlgCat.hom_comp]

@@ -11,13 +11,10 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertVari
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Subfunctor.Basic
 public import TauCeti.LinearAlgebra.RootSystem.ModPAbelian.TestWeight
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.CurveExponents
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.RootTangent
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RootCurve
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertVariety.Order
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Subfunctor.Weight
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # Root tangent vectors of affine Schubert varieties
@@ -370,34 +367,12 @@ theorem loopGrassmannianDeformation_mem_finkelbergMirkovicBound_iff_mem_lattice 
       f ∈ lattice k R (P.toLinearMap (P.root i) lam -
         P.flip.saturatedStringLength b.flip μ lam i) :=
   D.loopGrassmannianDeformation_mem_iff_mem_lattice hω hμ hlam hle hξ hξ₀ hψ
-    (D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE hψ
-      (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)
-      (P.flip.rootLE_refl b.flip μ)) le_rfl
+    (D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound hψ
+      (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)) le_rfl
 
 end Bound
 
 section Schubert
-
-omit hω hlam hle in
-/-- The affine Schubert variety of `μ` lies in the Finkelberg–Mirković bound of `μ` for some
-cocharacter `ψ` which is positive on the simple roots, namely `2ρ^∨`. -/
-private theorem exists_positiveLoopOrbitClosure_le_finkelbergMirkovicBound :
-    ∃ (_ : Finite ι) (_ : P.IsReduced)
-      (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ),
-      (∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) ∧
-        positiveLoopOrbitClosure (loopPoint k (T.cocharacter P μ)) ≤
-          finkelbergMirkovicBound b T.coordinateMap.hom ψ μ := by
-  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
-  have := b.isReduced
-  have hψ (i : ι) (hi : i ∈ b.support) :
-      0 < pairing (.ofAdd (P.root i)) (P.twoWeylCocharacter b) :=
-    P.pairing_ofAdd_root_twoWeylCocharacter_pos b
-      ((mem_posRoots _ _ _).mpr (b.isPos_of_mem_support hi))
-  exact ⟨‹_›, ‹_›, _, hψ,
-    D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE hψ
-      (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)
-      (P.flip.rootLE_refl b.flip μ)⟩
 
 include hξ hξ₀ in
 /-- **The root tangent vectors of the affine Schubert variety at `t^lam`.** Let `μ` be a mod-`p`
@@ -412,7 +387,9 @@ theorem loopGrassmannianDeformation_mem_positiveLoopOrbitClosure_iff_mem_lattice
           (positiveLoopOrbitClosure (loopPoint k (T.cocharacter P μ))).obj (op (op (.of k R[ε]))) ↔
       f ∈ lattice k R (P.toLinearMap (P.root i) lam -
         P.flip.saturatedStringLength b.flip μ lam i) := by
-  obtain ⟨_, _, ψ, hψ, h⟩ := D.exists_positiveLoopOrbitClosure_le_finkelbergMirkovicBound hμ
+  obtain ⟨_, _, ψ, hψ, h⟩ :=
+    D.exists_positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound
+      (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)
   exact D.loopGrassmannianDeformation_mem_iff_mem_lattice hω hμ hlam hle hξ hξ₀ hψ le_rfl h
 
 include hξ hξ₀ in
@@ -428,7 +405,9 @@ theorem loopGrassmannianDeformation_single_mem_positiveLoopOrbitClosure_iff {c :
         (tangentScalarExtensionEquiv ((HahnSeries.single n c : R⸨X⸩) ⊗ₜ[k] ξ)) ∈
           (positiveLoopOrbitClosure (loopPoint k (T.cocharacter P μ))).obj (op (op (.of k R[ε]))) ↔
       (i, n) ∈ P.flip.affineRootCurveExponents b.flip μ lam := by
-  obtain ⟨_, _, ψ, hψ, h⟩ := D.exists_positiveLoopOrbitClosure_le_finkelbergMirkovicBound hμ
+  obtain ⟨_, _, ψ, hψ, h⟩ :=
+    D.exists_positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound
+      (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)
   exact D.loopGrassmannianDeformation_single_mem_iff hω hμ hlam hle hξ hξ₀ hψ le_rfl h hc hn
 
 variable (i) in
@@ -444,7 +423,9 @@ theorem loopGrassmannianTangentVectors_positiveLoopOrbitClosure_inf_tangentTenso
       tangentTensor (lattice k k (P.toLinearMap (P.root i) lam -
         P.flip.saturatedStringLength b.flip μ lam i))
           (adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i))) := by
-  obtain ⟨_, _, ψ, hψ, h⟩ := D.exists_positiveLoopOrbitClosure_le_finkelbergMirkovicBound hμ
+  obtain ⟨_, _, ψ, hψ, h⟩ :=
+    D.exists_positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound
+      (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)
   exact D.loopGrassmannianTangentVectors_inf_tangentTensor hω hμ hlam hle i hψ le_rfl h _ hz
 
 variable (i) in
@@ -461,7 +442,9 @@ theorem loopGrassmannianCurveTangentSpan_positiveLoopOrbitClosure_inf_tangentTen
       tangentTensor (lattice k k (P.toLinearMap (P.root i) lam -
         P.flip.saturatedStringLength b.flip μ lam i))
           (adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i))) := by
-  obtain ⟨_, _, ψ, hψ, h⟩ := D.exists_positiveLoopOrbitClosure_le_finkelbergMirkovicBound hμ
+  obtain ⟨_, _, ψ, hψ, h⟩ :=
+    D.exists_positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound
+      (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)
   exact D.loopGrassmannianCurveTangentSpan_inf_tangentTensor hω hμ hlam hle i hψ le_rfl h
 
 /-- **The affine Schubert variety is spanned by curves up to the Cartan part.** Let `μ` be a mod-`p`
@@ -477,7 +460,9 @@ theorem loopGrassmannianCurveTangentSpan_positiveLoopOrbitClosure_sup_inf_tangen
       loopGrassmannianTangentVectors (isClosedSubfunctor_positiveLoopOrbitClosure _) hz ⊓
         tangentTensor ⊤ (adjointWeightSpace T.coordinateMap.hom 1) =
       loopGrassmannianTangentVectors (isClosedSubfunctor_positiveLoopOrbitClosure _) hz := by
-  obtain ⟨_, _, ψ, hψ, h⟩ := D.exists_positiveLoopOrbitClosure_le_finkelbergMirkovicBound hμ
+  obtain ⟨_, _, ψ, hψ, h⟩ :=
+    D.exists_positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound
+      (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)
   exact D.loopGrassmannianCurveTangentSpan_sup_inf_tangentTensor_one hω hμ hlam hle hψ le_rfl h _ hz
 
 end Schubert

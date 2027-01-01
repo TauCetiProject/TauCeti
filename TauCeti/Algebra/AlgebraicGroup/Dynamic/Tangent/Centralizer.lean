@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Connected
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
@@ -121,11 +122,9 @@ theorem eq_of_derivationComp_eq [CharZero k] {l l' : H →ₐc[k] LaurentPolynom
     (_root_.CommHopfAlgCat.Hom.eq_of_derivationCompLieHom_eq_of_geometricallyConnected
       (MultiplicativeGroup.geometricallyConnectedCommHopfAlgProperty_laurentPolynomial k)
       (_root_.CommHopfAlgCat.ofHom l) (_root_.CommHopfAlgCat.ofHom l') (LieHom.ext fun d ↦ ?_))
-  have hd : d = MultiplicativeGroup.tangentLinearEquiv d •
-      (MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1 := by
-    rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
   rw [_root_.CommHopfAlgCat.hom_ofHom, _root_.CommHopfAlgCat.hom_ofHom,
-    derivationCompLieHom_apply, derivationCompLieHom_apply, hd, map_smul, map_smul, h]
+    derivationCompLieHom_apply, derivationCompLieHom_apply,
+    MultiplicativeGroup.derivationComp_eq_smul l, MultiplicativeGroup.derivationComp_eq_smul l', h]
 
 /-- **In characteristic zero, a rational point centralizes a cocharacter `l` exactly when its
 adjoint action fixes the unit tangent differential `dl(1)`.** -/

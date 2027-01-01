@@ -28,6 +28,8 @@ submodules `p(α) V ⊗ 𝔤_α` over the characters `α`.
   image of a point under a map of coefficients.
 * `TauCeti.Bialgebra.adTangentValuedIn_mapDomain_eq_iSup`: the weight decomposition of the
   conjugate of the tangent vectors with values in `V` by a point of `D(M)`.
+* `TauCeti.Bialgebra.tangentTensor_adjointWeightSpace_one_le_adTangentValuedIn_mapDomain`: this
+  conjugate contains `V ⊗ 𝔤_1`, for the weight space `𝔤_1` of weight `1`.
 
 ## References
 
@@ -110,5 +112,15 @@ theorem adTangentValuedIn_mapDomain_eq_iSup
     exact tangentScalarExtensionEquiv_tmul_mem_tangentTensor (Submodule.mem_map_of_mem hb) hξ
   · rintro _ ⟨b, hb, rfl⟩ ξ hξ
     exact ⟨_, tangentScalarExtensionEquiv_tmul_mem_tangentTensor hb hξ, h b hξ⟩
+
+/-- A point `p` of `D(M)` acts trivially on the tangent vectors of weight `1`, so `V ⊗ 𝔤_1` is
+contained in `Ad(p) Lie(G)(V)`. -/
+theorem tangentTensor_adjointWeightSpace_one_le_adTangentValuedIn_mapDomain
+    (π : H →ₐc[k] MonoidAlgebra k M) (p : WithConv (MonoidAlgebra k M →ₐ[k] B))
+    (V : Submodule k B) :
+    tangentTensor V (adjointWeightSpace π 1) ≤ adTangentValuedIn (BialgHom.mapDomain π p) V := by
+  rw [adTangentValuedIn_mapDomain_eq_iSup]
+  refine le_iSup_of_le 1 (le_of_eq ?_)
+  rw [← MonoidAlgebra.one_def, map_one, LinearMap.mulRight_one, Submodule.map_id]
 
 end TauCeti.Bialgebra
