@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.HodgeStar
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Isotropic
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -90,11 +91,8 @@ theorem hodgeEigenvalue_def : hodgeEigenvalue r = (-1) ^ (r * (r - 1) / 2) * (-I
 
 /-- `η * η = (-1) ^ (r * r)`, the scalar by which `⋆⋆` acts on the middle exterior power. -/
 theorem hodgeEigenvalue_mul_self : hodgeEigenvalue r * hodgeEigenvalue r = (-1) ^ (r * r) := by
-  have h : (-1 : ℂ) ^ (r * r) = (-1) ^ r := by
-    rcases Nat.even_or_odd r with hr | hr
-    · rw [(hr.mul_right r).neg_one_pow, hr.neg_one_pow]
-    · rw [(hr.mul hr).neg_one_pow, hr.neg_one_pow]
-  rw [h, hodgeEigenvalue_def, mul_mul_mul_comm, ← mul_pow, ← mul_pow]
+  rw [neg_one_pow_mul_eq_neg_one_pow_of_even_add ⟨r, rfl⟩, hodgeEigenvalue_def,
+    mul_mul_mul_comm, ← mul_pow, ← mul_pow]
   simp
 
 /-- The scalar `η` is nonzero. -/

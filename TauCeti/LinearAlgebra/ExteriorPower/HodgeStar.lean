@@ -43,6 +43,8 @@ one. No conjugation occurs, over the complex numbers either.
 * `exteriorPower.hodgeStar_ιMulti_basis_inl`: the Hodge star of the wedge of the first `k` vectors
   of a basis is a multiple of the wedge of the vectors dual to the remaining ones.
 * `TauCeti.discr_dotProductBilin`: the dot product has discriminant one.
+* `TauCeti.stdHodgeStar_basis_exteriorPower`: the value `± e_(Iᶜ)` of `⋆` on the wedge `e_I` of
+  standard basis vectors.
 * `TauCeti.stdHodgeStar_stdHodgeStar`: `⋆⋆ = (-1) ^ (k * l)` on `⋀ᵏ Rⁿ`.
 * `TauCeti.wedgePairing_stdHodgeStar`: `vol (α ∧ ⋆β) = ⟨α, β⟩`.
 -/
@@ -181,6 +183,18 @@ theorem discr_dotProductBilin {ι : Type*} [Fintype ι] [LinearOrder ι] :
     (Pi.basisFun R ι) fun i ↦ (Pi.basisFun R ι).ext fun j ↦ by
       simp [Pi.single_apply, eq_comm]
   simpa using h
+
+/-- **The Hodge star of `Rⁿ` on wedges of standard basis vectors**: `⋆e_I = ± e_J` for `J` the
+complement of `I`, where the sign is that of the permutation listing `I` first and then `J`, each
+in increasing order. -/
+theorem stdHodgeStar_basis_exteriorPower (hkl : k + l = n) (I : Set.powersetCard (Fin n) k)
+    (J : Set.powersetCard (Fin n) l) (hIJ : (J : Finset (Fin n))ᶜ = I) :
+    stdHodgeStar R hkl ((Pi.basisFun R (Fin n)).exteriorPower k I) =
+      Set.powersetCard.sign I • (Pi.basisFun R (Fin n)).exteriorPower l J := by
+  rw [stdHodgeStar_def, hodgeStar_basis_exteriorPower _ _ _ _ (Pi.basisFun R (Fin n))
+    (Pi.basisFun R (Fin n)) (fun i ↦ (Pi.basisFun R (Fin n)).ext fun j ↦ by
+      simp [Pi.single_apply, eq_comm]) I J hIJ]
+  simp
 
 /-- **The square of the Hodge star of `Rⁿ`** is `(-1) ^ (k * l)` on `⋀ᵏ Rⁿ`, for `k + l = n`. -/
 @[simp]

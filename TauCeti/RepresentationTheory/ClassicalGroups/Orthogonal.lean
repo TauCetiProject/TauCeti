@@ -149,6 +149,20 @@ theorem stdSpecialOrthogonalRep_apply (g : Matrix.specialOrthogonalGroup (Fin n)
   rw [stdSpecialOrthogonalRep, MonoidHom.comp_apply, stdOrthogonalRep_apply,
     specialOrthogonalGroup.coe_toOrthogonalGroup]
 
+/-- Evaluation of the standard special orthogonal action is matrix-vector multiplication. -/
+theorem stdSpecialOrthogonalRep_apply_apply (g : Matrix.specialOrthogonalGroup (Fin n) k)
+    (v : Fin n → k) :
+    stdSpecialOrthogonalRep k n g v = (g : Matrix (Fin n) (Fin n) k) *ᵥ v :=
+  LinearMap.congr_fun (stdSpecialOrthogonalRep_apply k n g) v
+
+/-- The standard representation of the special orthogonal group is faithful. -/
+theorem stdSpecialOrthogonalRep_injective : Function.Injective (stdSpecialOrthogonalRep k n) := by
+  intro g h hgh
+  have hO := congrArg Subtype.val (stdOrthogonalRep_injective k n hgh)
+  rw [specialOrthogonalGroup.coe_toOrthogonalGroup,
+    specialOrthogonalGroup.coe_toOrthogonalGroup] at hO
+  exact Subtype.ext hO
+
 /-- The standard special orthogonal action preserves the coordinate dot product. -/
 theorem stdSpecialOrthogonalRep_dotProduct_stdSpecialOrthogonalRep
     (g : Matrix.specialOrthogonalGroup (Fin n) k) (v w : Fin n → k) :
@@ -216,6 +230,15 @@ theorem char_stdOrthogonalRep (g : Matrix.orthogonalGroup (Fin n) k) :
     (stdOrthogonalRep k n).character g = Matrix.trace (g : Matrix (Fin n) (Fin n) k) := by
   simpa only [stdOrthogonalRep, Representation.character, MonoidHom.comp_apply,
     orthogonalGroupToGL_coe] using char_stdRep k n (orthogonalGroupToGL k n g)
+
+/-- The character of the standard representation of the special orthogonal group is the matrix
+trace. -/
+@[simp]
+theorem char_stdSpecialOrthogonalRep (g : Matrix.specialOrthogonalGroup (Fin n) k) :
+    (stdSpecialOrthogonalRep k n).character g = Matrix.trace (g : Matrix (Fin n) (Fin n) k) := by
+  simpa only [stdSpecialOrthogonalRep, Representation.character, MonoidHom.comp_apply,
+    specialOrthogonalGroup.coe_toOrthogonalGroup] using
+    char_stdOrthogonalRep k n (specialOrthogonalGroup.toOrthogonalGroup g)
 
 /-- The dual standard orthogonal character is the trace of the inverse matrix. -/
 @[simp]
