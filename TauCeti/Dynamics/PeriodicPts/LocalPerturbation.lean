@@ -28,20 +28,22 @@ under `φ ∘ ψ` passes through the neighbourhoods of the points `φ^[j] p`, wh
 The same holds for a perturbation that is continuous at `p` and moves `p`, such as a small
 translation, provided it is the identity near the later points `φ^[j] (ψ p)`, `0 < j < k`, of the
 orbit of `ψ p`, and `φ` is continuous at the points `φ^[j] (ψ p)`, `j < k`
-(`Function.iterate_comp_eventuallyEq_iterate_comp`). At the point `p` itself no continuity is
-needed, and it suffices that `ψ` fixes the later points
-(`Function.iterate_comp_apply_eq_iterate_apply`). In particular, if under these hypotheses `ψ` is
-the translation by `c` near `p`, then near `p` the `k`-th iterate of `φ ∘ ψ` is `w ↦ φ^[k] (w + c)`
-(`Function.iterate_comp_eventuallyEq_comp_add`). If `ψ` fixes the first `n` points `φ^[j] p`,
+(`Function.iterate_comp_eventuallyEq_iterate_comp`). In particular, if `X` has a continuous
+addition and, under these hypotheses, `ψ` is the translation by `c` near `p`, then near `p` the
+`k`-th iterate of `φ ∘ ψ` is `w ↦ φ^[k] (w + c)`
+(`Function.iterate_comp_eventuallyEq_comp_add`). At the point `p` itself no continuity is needed,
+and it suffices that `ψ` fixes the later points `φ^[j] (ψ p)`, `0 < j < k`
+(`Function.iterate_comp_apply_eq_iterate_apply`). If `ψ` fixes the first `n` points `φ^[j] p`,
 `j < n`, of an orbit, then `(φ ∘ ψ)^[n] p = φ^[n] p`
 (`Function.iterate_comp_apply_eq_of_forall_apply_iterate_eq`). If `ψ` is the identity near these
 points and `φ` is continuous at them, then `(φ ∘ ψ)^[n] = φ^[n]` near `p`
 (`Function.iterate_comp_eventuallyEq_iterate`).
 
-When `p` is a periodic point of period `k`, the derivative of `φ^[k]` at `p` is the linearized
-return map of its orbit. If `ψ` fixes `p`, is differentiable at `p` and is the identity near the
-later orbit points, and `φ` is continuous at the orbit points, then the linearized return map of
-`φ ∘ ψ` is that of `φ` composed with the derivative of `ψ` at `p`
+When `p` is a periodic point of period `k` and `φ^[k]` is differentiable at `p`, the derivative of
+`φ^[k]` at `p` is the linearized return map of its orbit. If moreover `ψ` fixes `p`, is
+differentiable at `p` and is the identity near the later orbit points, and `φ` is continuous at the
+orbit points, then the linearized return map of `φ ∘ ψ` is that of `φ` composed with the derivative
+of `ψ` at `p`
 (`HasFDerivAt.iterate_comp_of_eventuallyEq_id`). This is how a perturbation supported in a small
 neighbourhood of one point of a periodic orbit, for instance a Hamiltonian twist, changes the
 linearized return map of that orbit.
