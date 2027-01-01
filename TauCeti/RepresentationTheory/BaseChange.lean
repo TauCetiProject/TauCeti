@@ -356,7 +356,7 @@ def baseChangeRestrictScalarsMap (σ : Representation A G W) :
   isIntertwining' g := by
     have h : σ.restrictScalars R g = (σ g).restrictScalars R :=
       LinearMap.ext (σ.restrictScalars_apply R g)
-    rw [baseChange_apply, h]
+    rw [baseChange_apply, baseChange_apply, h]
     exact mapOfCompatibleSMul_comp_baseChange_restrictScalars C (σ g)
 
 /-- The comparison of scalar extensions over two coefficient rings is the canonical map of tensor
@@ -366,12 +366,18 @@ theorem toLinearMap_baseChangeRestrictScalarsMap (σ : Representation A G W) :
     (baseChangeRestrictScalarsMap R C σ).toLinearMap = mapOfCompatibleSMul A R C C W :=
   (rfl)
 
+/-- The comparison of scalar extensions over two coefficient rings is the canonical map of tensor
+products, on arbitrary vectors. On a pure tensor this is
+`Representation.baseChangeRestrictScalarsMap_tmul`, which is the `simp` lemma. -/
+theorem baseChangeRestrictScalarsMap_apply (σ : Representation A G W) (x : C ⊗[R] W) :
+    baseChangeRestrictScalarsMap R C σ x = mapOfCompatibleSMul A R C C W x := by
+  rw [← IntertwiningMap.toLinearMap_apply, toLinearMap_baseChangeRestrictScalarsMap]
+
 /-- The comparison of scalar extensions over two coefficient rings sends `c ⊗ w` to `c ⊗ w`. -/
 @[simp]
 theorem baseChangeRestrictScalarsMap_tmul (σ : Representation A G W) (c : C) (w : W) :
     baseChangeRestrictScalarsMap R C σ (c ⊗ₜ[R] w) = c ⊗ₜ[A] w := by
-  rw [← IntertwiningMap.toLinearMap_apply, toLinearMap_baseChangeRestrictScalarsMap,
-    mapOfCompatibleSMul_tmul]
+  rw [baseChangeRestrictScalarsMap_apply, mapOfCompatibleSMul_tmul]
 
 end RestrictScalars
 

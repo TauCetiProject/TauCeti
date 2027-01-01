@@ -264,9 +264,8 @@ private theorem coordIntertwiningMap_apply {ι : Type*} [DecidableEq ι]
     (b : Module.Basis ι K L) {ρ : Representation K G V} {σ : Representation K G W}
     (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) (i : ι) (v : V) :
     coordIntertwiningMap b F i v = equivFinsuppOfBasisLeft b (F (1 ⊗ₜ[K] v)) i := by
-  rw [coordIntertwiningMap, IntertwiningMap.contract_apply, equivFinsuppOfBasisLeft_apply,
-    LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.lTensor_comm, TensorProduct.rid_comm]
+  simp [coordIntertwiningMap, equivFinsuppOfBasisLeft,
+    TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent]
 
 /-- If `ρ` is finitely generated over `K[G]`, only finitely many coordinates of an intertwiner
 `L ⊗ V → L ⊗ W` are nonzero: each coordinate is determined by its values on a finite generating

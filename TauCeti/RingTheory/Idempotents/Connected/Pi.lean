@@ -93,4 +93,10 @@ theorem evalAlgHomEquivOfConnected_apply (i : ι) :
     evalAlgHomEquivOfConnected R ι i = Pi.evalAlgHom R (fun _ ↦ R) i :=
   (rfl)
 
+/-- The inverse of `Pi.evalAlgHomEquivOfConnected` sends the evaluation at `i` to `i`. -/
+@[simp]
+theorem evalAlgHomEquivOfConnected_symm_evalAlgHom (i : ι) :
+    (evalAlgHomEquivOfConnected R ι).symm (Pi.evalAlgHom R (fun _ ↦ R) i) = i := by
+  rw [← evalAlgHomEquivOfConnected_apply, Equiv.symm_apply_apply]
+
 end Pi

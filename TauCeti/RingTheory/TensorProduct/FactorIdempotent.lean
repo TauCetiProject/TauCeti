@@ -56,8 +56,9 @@ be rings. The existence of the idempotent when `L ⊗[K] A` is unramified over `
 * `AlgHom.isBaseChangeFactor_of_formallyUnramified`, `AlgHom.isBaseChangeFactor_of_isSeparable`:
   every point of an unramified algebra essentially of finite type, in particular of a finite
   separable field extension, is a direct factor.
-* `AlgHom.comm_graphIdempotent`: for such an algebra, the idempotent is the idempotent
-  `AlgHom.graphIdempotent` of the graph of the point, with the tensor factors swapped.
+* `AlgHom.comm_graphIdempotent`, `AlgHom.comm_symm_factorIdempotent`: for such an algebra, the
+  idempotent is the idempotent `AlgHom.graphIdempotent` of the graph of the point, with the tensor
+  factors swapped.
 * `AlgHom.liftEquivRight_factorIdempotent_of_ne`: if the prime spectrum of `L` is preconnected, the
   idempotent at `φ` has value `0` at every other point.
 * `AlgHom.factorIdempotent_smul_eq_zero_iff`: for the structure map `A → L` and an `A`-module `M`,
@@ -258,6 +259,16 @@ theorem comm_graphIdempotent {K A L : Type*} [CommRing K] [CommRing A] [Algebra 
   · refine (DFunLike.congr_fun h φ.graphIdempotent).trans ?_
     rw [productMap_graphIdempotent, AlgHom.id_comp,
       Algebra.FormallyUnramified.equalizerIdempotent_self]
+
+/-- The inverse swap of the tensor factors sends the idempotent at `φ` to the idempotent
+`AlgHom.graphIdempotent` of the graph of `φ`, for `A` unramified over `K` and essentially of finite
+type. -/
+@[simp]
+theorem comm_symm_factorIdempotent {K A L : Type*} [CommRing K] [CommRing A] [Algebra K A]
+    [CommRing L] [Algebra K L] (φ : A →ₐ[K] L) [Algebra.FormallyUnramified K A]
+    [Algebra.EssFiniteType K A] :
+    (Algebra.TensorProduct.comm K A L).symm φ.factorIdempotent = φ.graphIdempotent := by
+  rw [← comm_graphIdempotent, AlgEquiv.symm_apply_apply]
 
 /-- **Every embedding of a finite separable field extension is a direct factor.** -/
 instance isBaseChangeFactor_of_isSeparable {F E L : Type*} [Field F] [Field E] [Algebra F E]

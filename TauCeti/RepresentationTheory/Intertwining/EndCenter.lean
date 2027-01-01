@@ -120,15 +120,10 @@ theorem algebraMap_intertwiningMap_overEndCenter_bijective
   refine ⟨fun c d hcd ↦ Subtype.ext (DFunLike.ext _ _ fun v ↦ ?_), fun F ↦ ?_⟩
   · simpa [Subalgebra.smul_def] using DFunLike.congr_fun hcd v
   -- An endomorphism over the centre is in particular an `A`-linear endomorphism, hence central.
-  let f : IntertwiningMap ρ ρ :=
-    { toFun := F
-      map_add' := map_add F
-      map_smul' a v := by
-        simpa [Subalgebra.smul_def, IntertwiningMap.algebraMap_apply] using
-          map_smul F (algebraMap A (Subalgebra.center A (IntertwiningMap ρ ρ)) a) v
-      isIntertwining' g := LinearMap.ext fun v ↦ IntertwiningMap.isIntertwining _ _ F g v }
+  let e := Equiv.ofEq ρ.restrictScalars_overEndCenter
+  let f : IntertwiningMap ρ ρ := e.intertwiningMapCongr e (F.restrictScalars A)
   refine ⟨⟨f, Subalgebra.mem_center_iff.2 fun g ↦ (h g f).eq⟩, DFunLike.ext _ _ fun v ↦ ?_⟩
-  simp [Subalgebra.smul_def, f]
+  simp [Subalgebra.smul_def, f, e, Equiv.ofEq_symm]
 
 /-- If a representation has exactly two subrepresentations, then so has the same representation over
 the centre of its endomorphism algebra, since a subrepresentation over the centre is in particular

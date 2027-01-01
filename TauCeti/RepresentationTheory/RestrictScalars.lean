@@ -171,7 +171,10 @@ theorem isSimpleOrder_subrepresentation_of_restrictScalars {k G V : Type*} [Semi
     (h : IsSimpleOrder (Subrepresentation (ρ.restrictScalars R))) :
     IsSimpleOrder (Subrepresentation ρ) := by
   let F (W : Subrepresentation ρ) : Subrepresentation (ρ.restrictScalars R) :=
-    ⟨W.toSubmodule.restrictScalars R, fun g _ hv ↦ W.apply_mem_toSubmodule g hv⟩
+    ⟨W.toSubmodule.restrictScalars R, fun g v hv ↦ by
+      rw [Submodule.restrictScalars_mem] at hv ⊢
+      rw [restrictScalars_apply]
+      exact W.apply_mem_toSubmodule g hv⟩
   have hF : Function.Injective F := fun W W' hW ↦ Subrepresentation.toSubmodule_injective <|
     Submodule.restrictScalars_injective R k V congr(($hW).toSubmodule)
   have hbot : F ⊥ = ⊥ :=

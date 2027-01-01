@@ -162,6 +162,29 @@ theorem baseChangeJointEigenspaceEquivOfIsAdmissible_apply
   ρ.baseChangeJointEigenspaceEquivBaseChange_apply (Subalgebra.center k (IntertwiningMap ρ ρ)).val
     ρ.overEndCenter (fun _ _ ↦ rfl) ρ.restrictScalars_overEndCenter x
 
+-- High priority, as for `Representation.baseChangeJointEigenspaceEquivBaseChange_projection`.
+/-- The equivalence of the subrepresentation at `φ` with the scalar extension along `φ` sends the
+projection of `x : L ⊗[k] V` onto the subrepresentation to the canonical image of `x`. -/
+@[simp high]
+theorem baseChangeJointEigenspaceEquivOfIsAdmissible_projection
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G))
+    (φ : Subalgebra.center k (IntertwiningMap ρ ρ) →ₐ[k] L) (x : L ⊗[k] V) :
+    letI : Algebra (Subalgebra.center k (IntertwiningMap ρ ρ)) L := φ.toRingHom.toAlgebra
+    haveI : IsScalarTower k (Subalgebra.center k (IntertwiningMap ρ ρ)) L := .of_algHom φ
+    haveI := isBaseChangeFactor_of_isAdmissible hG φ
+    baseChangeJointEigenspaceEquivOfIsAdmissible hG φ
+        (ρ.baseChangeJointEigenspaceProjection (Subalgebra.center k (IntertwiningMap ρ ρ)).val φ
+          x) =
+      TensorProduct.mapOfCompatibleSMul (Subalgebra.center k (IntertwiningMap ρ ρ)) k L L V x :=
+  letI : Algebra (Subalgebra.center k (IntertwiningMap ρ ρ)) L := φ.toRingHom.toAlgebra
+  haveI : IsScalarTower k (Subalgebra.center k (IntertwiningMap ρ ρ)) L := .of_algHom φ
+  -- The structure map `k' → L` is `φ` by definition.
+  haveI := isBaseChangeFactor_of_isAdmissible hG
+    (IsScalarTower.toAlgHom k (Subalgebra.center k (IntertwiningMap ρ ρ)) L)
+  ρ.baseChangeJointEigenspaceEquivBaseChange_projection
+    (Subalgebra.center k (IntertwiningMap ρ ρ)).val ρ.overEndCenter (fun _ _ ↦ rfl)
+    ρ.restrictScalars_overEndCenter x
+
 /-- The inverse of the equivalence of the subrepresentation at `φ` with the scalar extension along
 `φ` sends the canonical image of `x : L ⊗[k] V` to the projection of `x` onto the
 subrepresentation. -/

@@ -250,8 +250,10 @@ lemma extendRestrictScalarsAdj_counit_app_hom_tmul (W : Rep.{max v w} B G) (b : 
 /-- The adjunction sends `f : B ⊗_A V ⟶ W` to `v ↦ f (1 ⊗ v)`. -/
 @[simp] lemma extendRestrictScalarsAdj_homEquiv_apply_hom_apply {V : Rep.{max v w} A G}
     {W : Rep.{max v w} B G} (f : (extendScalars B).obj V ⟶ W) (v : V) :
-    ((extendRestrictScalarsAdj A B).homEquiv V W f).hom v = f.hom ((1 : B) ⊗ₜ[A] v) :=
-  restrictScalars_map_hom_apply f _
+    ((extendRestrictScalarsAdj A B).homEquiv V W f).hom v = f.hom ((1 : B) ⊗ₜ[A] v) := by
+  rw [Adjunction.homEquiv_unit, hom_comp, IntertwiningMap.comp_apply,
+    extendRestrictScalarsAdj_unit_app_hom_apply]
+  exact restrictScalars_map_hom_apply f _
 
 /-- The adjunction sends `g : V ⟶ W` over `A` to `b ⊗ v ↦ b • g v`. -/
 @[simp] lemma extendRestrictScalarsAdj_homEquiv_symm_apply_hom_tmul {V : Rep.{max v w} A G}
