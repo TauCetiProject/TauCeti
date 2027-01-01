@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Datum
 public import TauCeti.LinearAlgebra.RootSystem.EquivComp
-public import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 public import TauCeti.LinearAlgebra.RootSystem.Sublattice
 import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
@@ -154,27 +153,23 @@ theorem corootKer_rootDatum : D.rootDatum.corootKer = ⊥ := by
 
 /-- The simple roots of `t`, as a base of the root datum of `D`. -/
 noncomputable def rootDatumBase : D.rootDatum.Base :=
-  (t.simplyConnectedBase ht).mapOfPairingIn (.refl _)
-    (RootPairing.pairingIn_eq_of_pairing_eq (e := Equiv.refl _) D.rootDatum_pairing)
+  (t.simplyConnectedBase ht).ofPairingEq D.rootDatum_pairing
 
 /-- The base of the root datum of `D` has the same indices as the base of the simply connected root
 datum. -/
 @[simp]
-theorem rootDatumBase_support : D.rootDatumBase.support = (t.simplyConnectedBase ht).support := by
-  rw [rootDatumBase, RootPairing.Base.support_mapOfPairingIn, Equiv.refl_toEmbedding,
-    Finset.map_refl]
+theorem rootDatumBase_support : D.rootDatumBase.support = (t.simplyConnectedBase ht).support :=
+  RootPairing.Base.support_ofPairingEq ..
 
 /-- The roots positive for the base of the root datum of `D` are the positive roots of `t`. -/
 @[simp]
 theorem isPos_rootDatumBase_iff {γ : Fin t.numRoots} :
-    D.rootDatumBase.IsPos γ ↔ (t.simplyConnectedBase ht).IsPos γ := by
-  rw [rootDatumBase]
-  exact RootPairing.Base.isPos_mapOfPairingIn_iff _ (.refl _) _ γ
+    D.rootDatumBase.IsPos γ ↔ (t.simplyConnectedBase ht).IsPos γ :=
+  RootPairing.Base.isPos_ofPairingEq_iff ..
 
 /-- The root datum of a Chevalley datum of type `t` has Cartan type `t`. -/
-theorem hasCartanType_rootDatum : HasCartanType D.rootDatum D.rootDatumBase t := by
-  rw [rootDatumBase]
-  exact (hasCartanType_simplyConnectedRootDatum t ht).mapOfPairingIn _ _
+theorem hasCartanType_rootDatum : HasCartanType D.rootDatum D.rootDatumBase t :=
+  (hasCartanType_simplyConnectedRootDatum t ht).ofPairingEq D.rootDatum_pairing
 
 /-- If the weights of `D` span the whole weight lattice of `t`, then the root datum of `D` is
 equivalent to the simply connected root datum. -/
@@ -272,30 +267,26 @@ theorem corootKer_coordinateRootDatum : D.coordinateRootDatum.corootKer = ⊥ :=
 
 /-- The simple roots of `t`, as a base of the root datum in coordinates. -/
 noncomputable def coordinateRootDatumBase : D.coordinateRootDatum.Base :=
-  (t.simplyConnectedBase ht).mapOfPairingIn (.refl _)
-    (RootPairing.pairingIn_eq_of_pairing_eq (e := Equiv.refl _) D.coordinateRootDatum_pairing)
+  (t.simplyConnectedBase ht).ofPairingEq D.coordinateRootDatum_pairing
 
 /-- The base of the root datum in coordinates has the same indices as the base of the simply
 connected root datum. -/
 @[simp]
 theorem coordinateRootDatumBase_support :
-    D.coordinateRootDatumBase.support = (t.simplyConnectedBase ht).support := by
-  rw [coordinateRootDatumBase, RootPairing.Base.support_mapOfPairingIn, Equiv.refl_toEmbedding,
-    Finset.map_refl]
+    D.coordinateRootDatumBase.support = (t.simplyConnectedBase ht).support :=
+  RootPairing.Base.support_ofPairingEq ..
 
 /-- The roots positive for the base of the root datum in coordinates are the positive roots of
 `t`. -/
 @[simp]
 theorem isPos_coordinateRootDatumBase_iff {γ : Fin t.numRoots} :
-    D.coordinateRootDatumBase.IsPos γ ↔ (t.simplyConnectedBase ht).IsPos γ := by
-  rw [coordinateRootDatumBase]
-  exact RootPairing.Base.isPos_mapOfPairingIn_iff _ (.refl _) _ γ
+    D.coordinateRootDatumBase.IsPos γ ↔ (t.simplyConnectedBase ht).IsPos γ :=
+  RootPairing.Base.isPos_ofPairingEq_iff ..
 
 /-- The root datum in coordinates of a Chevalley datum of type `t` has Cartan type `t`. -/
 theorem hasCartanType_coordinateRootDatum :
-    HasCartanType D.coordinateRootDatum D.coordinateRootDatumBase t := by
-  rw [coordinateRootDatumBase]
-  exact (hasCartanType_simplyConnectedRootDatum t ht).mapOfPairingIn _ _
+    HasCartanType D.coordinateRootDatum D.coordinateRootDatumBase t :=
+  (hasCartanType_simplyConnectedRootDatum t ht).ofPairingEq D.coordinateRootDatum_pairing
 
 end Coordinates
 

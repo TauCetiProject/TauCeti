@@ -22,6 +22,8 @@ required, and neither the roots nor the coroots need span them.
 ## Main definitions
 
 * `RootPairing.Base.mapOfPairingIn`: the image of a base under such a bijection.
+* `RootPairing.Base.ofPairingEq`: a base, as a base of another integral root pairing with the same
+  index set and the same pairings of roots with coroots.
 
 ## Main results
 
@@ -85,5 +87,32 @@ theorem _root_.TauCeti.HasCartanType.mapOfPairingIn {b : P.Base} {t : TauCeti.Dy
   obtain ⟨j, rfl⟩ := (e.subtypeEquiv hs).surjective j
   rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.symm_apply_apply, ← hg]
   simpa only [Base.cartanMatrixIn_def, Equiv.subtypeEquiv_apply] using he i j
+
+section PairingEq
+
+variable {ι M N X Y : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] [AddCommGroup X]
+  [AddCommGroup Y] {P : RootPairing ι ℤ M N} {P₂ : RootPairing ι ℤ X Y} (b : P.Base)
+  (h : ∀ i j, P₂.pairing i j = P.pairing i j)
+
+/-- A base of a finite integral root pairing, as a base of another integral root pairing with the
+same index set and the same pairings of roots with coroots. -/
+noncomputable def Base.ofPairingEq : P₂.Base :=
+  b.mapOfPairingIn (.refl ι) (pairingIn_eq_of_pairing_eq (e := Equiv.refl ι) h)
+
+@[simp]
+theorem Base.support_ofPairingEq : (b.ofPairingEq h).support = b.support := by
+  rw [ofPairingEq, support_mapOfPairingIn, Equiv.refl_toEmbedding, Finset.map_refl]
+
+/-- The same roots are positive for a base of `P` and for the corresponding base of `P₂`. -/
+@[simp]
+theorem Base.isPos_ofPairingEq_iff {i : ι} : (b.ofPairingEq h).IsPos i ↔ b.IsPos i :=
+  b.isPos_mapOfPairingIn_iff (.refl ι) _ i
+
+/-- Root pairings with the same pairings of roots with coroots have the same Cartan type. -/
+theorem _root_.TauCeti.HasCartanType.ofPairingEq {b : P.Base} {t : TauCeti.DynkinType}
+    (hb : TauCeti.HasCartanType P b t) : TauCeti.HasCartanType P₂ (b.ofPairingEq h) t :=
+  hb.mapOfPairingIn _ _
+
+end PairingEq
 
 end RootPairing

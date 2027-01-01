@@ -44,26 +44,16 @@ namespace TauCeti.ProjectiveGeneralLinear
 
 universe u
 
-/-- The diagonal root data of `PGL_{r+1}` and `SL_{r+1}` have the same Cartan integers. -/
-private theorem pairingIn_diagonalRootDatum (r : ℕ)
-    (p q : SplitTorus.CoordinateRootIndex (Fin (r + 1))) :
-    (diagonalRootDatum.{u} r).pairingIn ℤ (Equiv.refl _ p) (Equiv.refl _ q) =
-      (SpecialLinear.diagonalRootDatum.{u} r).pairingIn ℤ p q := by
-  apply FaithfulSMul.algebraMap_injective ℤ ℤ
-  rw [Equiv.refl_apply, Equiv.refl_apply, RootPairing.algebraMap_pairingIn,
-    RootPairing.algebraMap_pairingIn, diagonalRootDatum_pairing_apply,
-    SpecialLinear.diagonalRootDatum_pairing_apply]
-
 /-- **The base of the diagonal root datum of `PGL_{r+1}`** consisting of the simple roots
 `ε_i - ε_(i+1)`. -/
 noncomputable def diagonalRootBase (r : ℕ) : (diagonalRootDatum.{u} r).Base :=
-  (SpecialLinear.diagonalRootBase.{u} r).mapOfPairingIn (.refl _) (pairingIn_diagonalRootDatum r)
+  (SpecialLinear.diagonalRootBase.{u} r).ofPairingEq fun p q ↦ by
+    rw [diagonalRootDatum_pairing_apply, SpecialLinear.diagonalRootDatum_pairing_apply]
 
 /-- The base has the same root indices as that of `SL_{r+1}`. -/
 theorem diagonalRootBase_support (r : ℕ) :
-    (diagonalRootBase.{u} r).support = (SpecialLinear.diagonalRootBase.{u} r).support := by
-  rw [diagonalRootBase, RootPairing.Base.support_mapOfPairingIn, Equiv.refl_toEmbedding,
-    Finset.map_refl]
+    (diagonalRootBase.{u} r).support = (SpecialLinear.diagonalRootBase.{u} r).support :=
+  RootPairing.Base.support_ofPairingEq ..
 
 /-- The simple roots are the consecutive differences `ε_i - ε_(i+1)`. -/
 @[simp]
@@ -76,7 +66,7 @@ theorem mem_diagonalRootBase_support (r : ℕ)
 /-- The base has Cartan type `A_r`. -/
 theorem hasCartanType_diagonalRootDatum (r : ℕ) :
     HasCartanType (diagonalRootDatum.{u} r) (diagonalRootBase r) (.A r) :=
-  (SpecialLinear.hasCartanType_diagonalRootDatum r).mapOfPairingIn _ _
+  (SpecialLinear.hasCartanType_diagonalRootDatum r).ofPairingEq _
 
 /-- A root of the diagonal torus of `PGL_{r+1}` is positive exactly when its row index is smaller
 than its column index. -/
@@ -84,7 +74,7 @@ than its column index. -/
 theorem diagonalRootBase_isPos_iff (r : ℕ)
     (p : SplitTorus.CoordinateRootIndex (Fin (r + 1))) :
     (diagonalRootBase.{u} r).IsPos p ↔ p.val.1 < p.val.2 :=
-  (RootPairing.Base.isPos_mapOfPairingIn_iff _ (.refl _) _ p).trans
+  (RootPairing.Base.isPos_ofPairingEq_iff ..).trans
     (SpecialLinear.diagonalRootBase_isPos_iff r p)
 
 end TauCeti.ProjectiveGeneralLinear
