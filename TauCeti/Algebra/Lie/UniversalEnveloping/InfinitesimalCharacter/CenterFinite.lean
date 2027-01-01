@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 public import TauCeti.RingTheory.Finiteness.Cofinite
 import TauCeti.Algebra.Lie.UniversalEnveloping.CenterFinite
-import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 import Mathlib.Algebra.Module.LinearMap.FiniteRange
 import Mathlib.Algebra.Module.Torsion.Basic
@@ -19,11 +18,12 @@ import Mathlib.Algebra.Module.Torsion.Basic
 A vector of a Lie module is finite under the centre of the universal enveloping
 algebra if some ideal of the centre of finite codimension annihilates it.
 Equivalently, its orbit under the centre spans a finitely generated submodule
-over the base ring. Negation preserves this condition over every base ring.
-Over a Noetherian ring it is also stable under sums and differences and defines a Lie submodule, and
-a single ideal kills finitely many such vectors. The condition can then be tested on the images
-under finitely many homomorphisms that have no common kernel on the orbit of the vector under the
-centre.
+over the base ring. More generally, the images of a finitely generated submodule of such vectors
+under the centre together span a finitely generated submodule. Negation preserves this condition
+over every base ring. Over a Noetherian ring it is also stable under sums and differences and
+defines a Lie submodule, and a single ideal kills finitely many such vectors. The condition can then
+be tested on the images under finitely many homomorphisms that have no common kernel on the orbit of
+the vector under the centre.
 
 For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
@@ -157,12 +157,8 @@ theorem map_of_intertwining (hm : IsCenterFinite R L m) (f : M →ₗ[R] N)
 finiteness under the centre. For a group acting on a Lie module, `e` is the adjoint action. -/
 theorem map_of_map_lie (hm : IsCenterFinite R L m) (e : L ≃ₗ⁅R⁆ L) (f : M →ₗ[R] N)
     (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) : IsCenterFinite R L (f m) :=
-  hm.map_of_intertwining f (Subalgebra.centerCongr (mapEquiv R e)).surjective fun z ↦ by
-    have h : (Subalgebra.centerCongr (mapEquiv R e) z : _) = mapEquiv R e z :=
-      Subalgebra.centerCongr_apply_coe _ z
-    rw [centralAction_apply, centralAction_apply, h,
-      _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie e.toLieHom f hf,
-      ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
+  hm.map_of_intertwining f (Subalgebra.centerCongr (mapEquiv R e)).surjective
+    fun z ↦ map_centralAction_of_map_lie e f hf z m
 
 /-- If a finitely generated submodule `W` consists of vectors finite under the centre `Z`, then the
 submodule `Z W` is finitely generated. -/
@@ -219,9 +215,17 @@ theorem finiteDimensional_lieSpan_of_charP {K L M : Type*} [Field K] [LieRing L]
           simpa [c] using Submodule.apply_mem_map₂ c (Submodule.mem_top (x := z * z')) hw
       exact hz ▸ hu _ (hzw hw)
 
-theorem lie (hm : IsCenterFinite R L m) (x : L) : IsCenterFinite R L ⁅x, m⁆ :=
-  hm.map_of_intertwining (LieModule.toEnd R L M x) Function.surjective_id
-    fun z ↦ (centralAction_lie z x m).symm
+/- The receiver is `hm`, not `u`. The full name tells the dot-notation lint that this lemma belongs
+to the Tau Ceti predicate `IsCenterFinite` and not to Mathlib's enveloping algebra. -/
+/-- The enveloping algebra preserves finiteness under its centre. -/
+theorem _root_.TauCeti.UniversalEnvelopingAlgebra.IsCenterFinite.representation
+    (hm : IsCenterFinite R L m) (u : _root_.UniversalEnvelopingAlgebra R L) :
+    IsCenterFinite R L (UniversalEnvelopingAlgebra.representation R L M u m) :=
+  hm.map_of_intertwining (UniversalEnvelopingAlgebra.representation R L M u)
+    Function.surjective_id fun z ↦ (centralAction_representation z u m).symm
+
+theorem lie (hm : IsCenterFinite R L m) (x : L) : IsCenterFinite R L ⁅x, m⁆ := by
+  simpa only [representation_ι_apply] using hm.representation (.ι R x)
 
 theorem map (hm : IsCenterFinite R L m) (f : M →ₗ⁅R,L⁆ N) : IsCenterFinite R L (f m) :=
   hm.map_of_intertwining f.toLinearMap Function.surjective_id fun z ↦ map_centralAction f z m

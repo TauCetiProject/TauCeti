@@ -47,7 +47,10 @@ cochain complexes (`TauCeti.ContinuousCohomology.coindShapiroHomotopyEquivOfEqui
 Consequently, the Shapiro map `ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ X) n` on
 continuous cohomology is an isomorphism of topological `k`-modules in every degree `n`
 (`TauCeti.ContinuousCohomology.isIso_map_coindEvalOne` for a subgroup `J ≤ H`, packaged as
-`TauCeti.ContinuousCohomology.coindShapiroIso`). No termwise isomorphism of cochain complexes is
+`TauCeti.ContinuousCohomology.coindShapiroIso`). The same holds along an embedding `φ` onto the
+kernel of a continuous homomorphism `p : H → Q` with a continuous section, not necessarily a
+homomorphism (`TauCeti.ContinuousCohomology.isIso_map_coindEvalOne_of_range_eq_ker`); for instance
+`SL_n(R) → GL_n(R)` with the determinant. No termwise isomorphism of cochain complexes is
 needed (and none holds in general, e.g. for `J = ⊥` on a finite group of order `≥ 2`).
 
 The constructions and most proofs are adapted from the closed Tau Ceti PR #50128 by chrisflav.
@@ -664,6 +667,33 @@ theorem coindShapiroIso_hom
   (rfl)
 
 end SubgroupShapiro
+
+/-! ### Noncompact Shapiro along an extension with a continuous section -/
+
+section KernelShapiro
+
+universe u v w
+
+variable {k : Type u} {J H : Type v} {Q : Type*} [Ring k] [TopologicalSpace k]
+  [Group J] [TopologicalSpace J] [IsTopologicalGroup J]
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
+  [Group Q] [TopologicalSpace Q]
+
+/-- **Shapiro's lemma along an extension with a continuous section**: let `φ : J →ₜ* H` be a
+topological embedding into a locally compact group `H` whose range is the kernel of a continuous
+homomorphism `p : H →ₜ* Q`, and let `σ : Q → H` be a continuous map with `p (σ (p h)) = p h`, for
+instance a continuous right inverse of `p` that need not be a homomorphism. Then the compatible-pair
+map of `φ` and evaluation at `1` induces an isomorphism `Hⁿ(H, Coind_φ X) ≅ Hⁿ(J, X)` in
+`TopModuleCat k` in every degree `n`. -/
+theorem isIso_map_coindEvalOne_of_range_eq_ker (φ : J →ₜ* H) (hφ : Topology.IsEmbedding φ)
+    (p : H →ₜ* Q) (hφp : (φ : J →* H).range = (p : H →* Q).ker) (σ : Q → H) (hσ : Continuous σ)
+    (hpσ : ∀ h, p (σ (p h)) = p h) (X : TopRep.{max v w} k J) (n : ℕ) :
+    IsIso (_root_.ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ X) n) := by
+  obtain ⟨w, hw, hwm, -⟩ := (φ : J →* H).exists_continuous_rightCosetFactorization_of_range_eq_ker
+    hφ p p.continuous hφp σ hσ hpσ
+  exact isIso_map_coindEvalOne_of_equivariant_map φ ⟨w, hw⟩ hwm X n
+
+end KernelShapiro
 
 /-! ### Naturality of the Shapiro map in coefficients -/
 

@@ -37,7 +37,7 @@ category, its counterpart is the colimit of a sequence of representable modules,
   Trans. Amer. Math. Soc. 95 (1960), 466–488, §1, notation `[F, {aₙ}, G]` before Lemma 1.1,
   p. 468, and the direct limit in the proof of Lemma 1.1, p. 469.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Springer, 2001, (24.24),
-  pp. 367–368, for right modules.
+  pp. 356–357, for right modules.
 -/
 
 public section
