@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Points of faithfully flat affine group morphisms
@@ -30,7 +31,9 @@ after a faithfully flat extension of `B`, namely the base change of `K` along th
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.exists_faithfullyFlat_mapDomain_eq_mapValue`: points lift along a
-  faithfully flat morphism after a faithfully flat extension of the value algebra.
+  faithfully flat morphism after a faithfully flat extension of the value algebra. Two points lift
+  over a common extension
+  (`TauCeti.CommHopfAlgCat.exists_faithfullyFlat_mapDomain_eq_mapValue_and`).
 * `TauCeti.CommHopfAlgCat.mapPointsFunctor_app_surjective_of_faithfullyFlat`: a faithfully flat
   finite-type coordinate morphism induces a surjection on algebraically closed points.
 
@@ -67,6 +70,23 @@ theorem exists_faithfullyFlat_mapDomain_eq_mapValue (f : H ⟶ K)
   refine ⟨C, inferInstance, inferInstance, i, toConv l, hi, ?_⟩
   rw [BialgHom.mapDomain_apply, AlgHom.mapValue_apply, ofConv_toConv]
   exact congrArg toConv hil
+
+/-- Two points of the target of a faithfully flat affine group homomorphism lift to the source over
+a common faithfully flat extension of their value algebra. -/
+theorem exists_faithfullyFlat_mapDomain_eq_mapValue_and (f : H ⟶ K)
+    (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat) {B : Type w} [CommRing B] [Algebra R B]
+    (x y : WithConv (H →ₐ[R] B)) :
+    ∃ (C : Type (max v w)) (_ : CommRing C) (_ : Algebra R C) (i : B →ₐ[R] C)
+      (a b : WithConv (K →ₐ[R] C)), i.toRingHom.FaithfullyFlat ∧
+        BialgHom.mapDomain f.hom a = AlgHom.mapValue i x ∧
+        BialgHom.mapDomain f.hom b = AlgHom.mapValue i y := by
+  obtain ⟨C₁, _, _, i₁, a, hi₁, ha⟩ := exists_faithfullyFlat_mapDomain_eq_mapValue f hf x
+  obtain ⟨C, _, _, i₂, b, hi₂, hb⟩ :=
+    exists_faithfullyFlat_mapDomain_eq_mapValue f hf (AlgHom.mapValue i₁ y)
+  refine ⟨C, inferInstance, inferInstance, i₂.comp i₁, AlgHom.mapValue i₂ a, b,
+    RingHom.FaithfullyFlat.comp hi₁ hi₂, ?_, ?_⟩
+  · rw [BialgHom.mapDomain_mapValue_apply, ha, AlgHom.mapValue_mapValue]
+  · rw [hb, AlgHom.mapValue_mapValue]
 
 variable (L : Type w) [Field L] [Algebra R L] [IsAlgClosed L]
 
