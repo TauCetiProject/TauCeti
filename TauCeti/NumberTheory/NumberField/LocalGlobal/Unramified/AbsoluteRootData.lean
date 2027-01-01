@@ -69,9 +69,9 @@ theorem torusGaloisAction_baseChange_eq_one_of_mem_inertiaSubgroup {E : Type u} 
   -- The splitting field embeds in an unramified extension of `F_v`, which `σ` fixes.
   obtain ⟨M, hM⟩ :=
     (φ.comp i).exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport hv
-  have h : φ (Field.absoluteGaloisGroup.toAlgEquiv
-      (Field.absoluteGaloisGroup.mapOfProlongation φ σ) (i a)) = φ (i a) := by
-    rw [Field.absoluteGaloisGroup.mapOfProlongation_commutes]
+  have h : φ (Field.absoluteGaloisGroup.toAlgEquiv (Field.absoluteGaloisGroup.toAlgEquiv.symm
+      (φ.restrictAbsoluteGaloisGroup σ)) (i a)) = φ (i a) := by
+    rw [MulEquiv.apply_symm_apply, φ.restrictAbsoluteGaloisGroup_commutes]
     exact mem_inertiaSubgroup_iff.mp hσ _ (M.le_maximalUnramifiedExtension (hM a))
   -- The structure map of the algebra structure just defined is `i`.
   have hi : algebraMap E (AlgebraicClosure F) a = i a := rfl

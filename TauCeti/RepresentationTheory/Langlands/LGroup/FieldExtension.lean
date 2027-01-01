@@ -61,6 +61,7 @@ public section
 noncomputable section
 
 open CategoryTheory SemidirectProduct TauCeti.SplitMaximalTorus TauCeti.SplitMaximalTorus.RootModel
+open Field.absoluteGaloisGroup (toAlgEquiv)
 
 universe u w
 
@@ -83,14 +84,16 @@ variable (φ) in
 /-- A lift of the dual Galois action for `G` restricts along `φ` to one for `G_K`. -/
 def restrictProlongation : N.PinnedAction
     ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction) :=
-  .ofIsPinnedIso (L.coordinate.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom)
+  .ofIsPinnedIso (L.coordinate.comp
+        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom))
     fun σ ↦ by
       rw [D.dualGaloisAction_baseChange]
       exact L.isPinnedIso_coordinate _
 
 @[simp]
 theorem restrictProlongation_coordinate : (L.restrictProlongation φ).coordinate =
-    L.coordinate.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom :=
+    L.coordinate.comp
+        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) :=
   ofIsPinnedIso_coordinate _ _
 
 end TauCeti.SplitMaximalTorus.RootModel.PinnedAction
@@ -108,7 +111,8 @@ namespace TauCeti.SplitMaximalTorus.RootModel.PinnedAction
 
 /-- **The action on the dual group of `G_K` is the restriction of that for `G`**, for every lift. -/
 theorem coordinate_baseChange : L'.coordinate =
-    L.coordinate.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom := by
+    L.coordinate.comp
+        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) := by
   rw [Subsingleton.elim L' (L.restrictProlongation φ), restrictProlongation_coordinate]
 
 end TauCeti.SplitMaximalTorus.RootModel.PinnedAction
@@ -120,12 +124,12 @@ variable (A : Type*) [CommRing A] [Algebra R A]
 /-- **The homomorphism from the L-group of `G_K` to the L-group of `G`** given by an embedding `φ`
 of the algebraic closures: the identity of the dual group and the restriction `Γ_K → Γ_k`. -/
 def ofFieldExtension : LGroup L'.coordinate A →* LGroup L.coordinate A :=
-  map (𝟙 H) (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom
+  map (𝟙 H) (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom)
     (fun σ ↦ by simp [L.coordinate_baseChange L']) A
 
 /-- The definition of `ofFieldExtension`, in terms of the functoriality of the L-group. -/
 theorem ofFieldExtension_def : ofFieldExtension L L' A =
-    map (𝟙 H) (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom
+    map (𝟙 H) (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom)
       (fun σ ↦ by simp [L.coordinate_baseChange L']) A :=
   (rfl)
 
@@ -136,7 +140,8 @@ theorem ofFieldExtension_left (x : LGroup L'.coordinate A) :
 
 @[simp]
 theorem ofFieldExtension_right (x : LGroup L'.coordinate A) :
-    (ofFieldExtension L L' A x).right = Field.absoluteGaloisGroup.mapOfProlongation φ x.right :=
+    (ofFieldExtension L L' A x).right =
+      toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup x.right) :=
   map_right ..
 
 @[simp]
@@ -146,13 +151,13 @@ theorem ofFieldExtension_inl (g : WithConv (H →ₐ[R] A)) :
 
 @[simp]
 theorem ofFieldExtension_inr (σ : Field.absoluteGaloisGroup K) :
-    ofFieldExtension L L' A (inr σ) = inr (Field.absoluteGaloisGroup.mapOfProlongation φ σ) :=
+    ofFieldExtension L L' A (inr σ) = inr (toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup σ)) :=
   map_inr ..
 
 /-- **The L-group of `G_K` is the pullback of the L-group of `G`** along `Γ_K → Γ_k`. -/
 theorem existsUnique_ofFieldExtension_eq {x : LGroup L.coordinate A}
     {σ : Field.absoluteGaloisGroup K}
-    (h : x.right = Field.absoluteGaloisGroup.mapOfProlongation φ σ) :
+    (h : x.right = toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup σ)) :
     ∃! y : LGroup L'.coordinate A, ofFieldExtension L L' A y = x ∧ y.right = σ :=
   existsUnique_map_eq _ _ _ A (by simp [Function.bijective_id]) h
 
@@ -165,13 +170,13 @@ theorem mapValue_ofFieldExtension {B : Type*} [CommRing B] [Algebra R B] (f : A 
 /-- The homomorphism from the L-group of `G_K` to that of `G` is continuous. -/
 theorem continuous_ofFieldExtension [TopologicalSpace A] :
     Continuous (ofFieldExtension L L' A) :=
-  continuous_map _ _ _ A (Field.absoluteGaloisGroup.mapOfProlongation φ).continuous
+  continuous_map _ _ _ A φ.restrictAbsoluteGaloisGroup.continuous_toFun
 
 section Prolongation
 
 variable (γ : Field.absoluteGaloisGroup k) (L'' : N.PinnedAction
-  ((D.baseChange (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).base.dualGaloisAction
-    (D.baseChange (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).basedGaloisAction))
+  ((D.baseChange (φ.comp (toAlgEquiv γ).toAlgHom)).base.dualGaloisAction
+    (D.baseChange (φ.comp (toAlgEquiv γ).toAlgHom)).basedGaloisAction))
 
 /-- **The L-group of `G_K` for another embedding of the algebraic closures.** The L-group for
 `φ ∘ γ` is isomorphic to that for `φ`, through the action of `γ` on the dual group and the identity
@@ -227,12 +232,14 @@ theorem continuous_changeOfProlongation [TopologicalSpace A] :
 theorem ofFieldExtension_changeOfProlongation (x : LGroup L''.coordinate A) :
     ofFieldExtension L L' A (changeOfProlongation L L' A γ L'' x) =
       inr γ * ofFieldExtension L L'' A x * (inr γ)⁻¹ := by
-  rw [ofFieldExtension, ofFieldExtension,
-    ← map_congr_eq_conj A _ _
-      (Field.absoluteGaloisGroup.mapOfProlongation_comp_toAlgEquiv φ γ)]
-  exact congrArg _ (SemidirectProduct.ext (by
-    rw [changeOfProlongation_left, congr_left, CommHopfAlgCat.pointsAction_apply, Aut.inv_asIso,
-      Iso.symm_hom]) (by simp))
+  rw [ofFieldExtension, ofFieldExtension, ← map_congr_eq_conj A _ _ (γ := γ) fun σ ↦ ?_]
+  · exact congrArg _ (SemidirectProduct.ext (by
+      rw [changeOfProlongation_left, congr_left, CommHopfAlgCat.pointsAction_apply, Aut.inv_asIso,
+        Iso.symm_hom]) (by simp))
+  · simp only [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      ContinuousMonoidHom.coe_toMonoidHom]
+    rw [φ.restrictAbsoluteGaloisGroup_comp (toAlgEquiv γ), map_mul, map_mul, map_inv,
+      MulEquiv.symm_apply_apply]
 
 end Prolongation
 

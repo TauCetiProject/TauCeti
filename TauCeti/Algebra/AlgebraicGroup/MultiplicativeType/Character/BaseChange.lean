@@ -75,10 +75,10 @@ theorem characterBaseChangeEquiv_apply
 /-- **The identification of the characters of `T` and of `T_K` is Galois equivariant**: an element
 `σ` of the absolute Galois group of `K` acts on the characters of `T_K` as its restriction along `φ`
 acts on those of `T`. -/
-@[simp]
 theorem characterBaseChangeEquiv_smul (σ : Field.absoluteGaloisGroup K)
     (χ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T)) :
-    T.characterBaseChangeEquiv hT φ (Field.absoluteGaloisGroup.mapOfProlongation φ σ • χ) =
+    T.characterBaseChangeEquiv hT φ
+        (Field.absoluteGaloisGroup.toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup σ) • χ) =
       σ • T.characterBaseChangeEquiv hT φ χ := by
   rw [characterBaseChangeEquiv_apply, characterBaseChangeEquiv_apply,
     CommHopfAlgCat.geometricCharacterBaseChange_smul,

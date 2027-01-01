@@ -27,7 +27,7 @@ action restricted to the absolute Galois group of `K`.
 Any other embedding is `φ ∘ γ` for an element `γ` of the absolute Galois group of `k`. The canonical
 equivalence from the based root datum of `D.baseChange (φ ∘ γ)` to that of `D.baseChange φ` is the
 action of `γ`. The two restrictions to the absolute Galois group of `K` are conjugate by `γ`
-(`Field.absoluteGaloisGroup.mapOfProlongation_comp_toAlgEquiv`).
+(`AlgHom.restrictAbsoluteGaloisGroup_comp`).
 
 ## Main definitions
 
@@ -55,6 +55,7 @@ action of `γ`. The two restrictions to the absolute Galois group of `K` are con
 public section
 
 open CategoryTheory
+open Field.absoluteGaloisGroup (toAlgEquiv)
 
 namespace TauCeti.AbsoluteRootData
 
@@ -170,7 +171,8 @@ action on that of the torus of `G`.** -/
 @[simp]
 theorem torusGaloisAction_baseChange :
     (D.baseChange φ).torusGaloisAction =
-      D.torusGaloisAction.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom := by
+      D.torusGaloisAction.comp
+        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) := by
   refine MonoidHom.ext fun σ ↦ RootPairing.Equiv.weightHom_injective _ <|
     (D.baseChange φ).characterMulEquiv_injective (D.baseChange φ) ?_
   rw [RootPairing.Equiv.weightHom_apply, RootPairing.Equiv.weightHom_apply,
@@ -178,18 +180,19 @@ theorem torusGaloisAction_baseChange :
   refine ((characterMulEquiv_eq_iff _ _).mpr fun x ↦ ?_).symm
   rw [toMul_characterEquiv_baseChange, toMul_characterEquiv_baseChange, MonoidHom.comp_apply,
     toMul_characterEquiv_weightEquiv_torusGaloisAction]
-  simp
+  exact HopfIdeal.characterBaseChangeEquiv_smul _ _ φ σ _
 
 /-- **The Galois action on the based root datum of `G_K` is the restriction along `φ` of the action
 on that of `G`.** -/
 @[simp]
 theorem galoisAction_baseChange :
     (D.baseChange φ).galoisAction =
-      D.galoisAction.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom := by
+      D.galoisAction.comp
+        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) := by
   have := D.finite_index
   refine MonoidHom.ext fun σ ↦ ((D.baseChange φ).galoisAction_apply σ).trans ?_
-  rw [torusGaloisAction_baseChange, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    D.galoisAction_apply]
+  rw [torusGaloisAction_baseChange, MonoidHom.comp_apply D.torusGaloisAction,
+    MonoidHom.comp_apply D.galoisAction, D.galoisAction_apply]
   -- The root datum and the base of `D.baseChange φ` are those of `D` by definition.
   rfl
 
@@ -198,16 +201,18 @@ the restriction along `φ` of the action for `G`. -/
 @[simp]
 theorem basedGaloisAction_baseChange :
     (D.baseChange φ).basedGaloisAction =
-      D.basedGaloisAction.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom :=
+      D.basedGaloisAction.comp
+        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) :=
   MonoidHom.ext fun σ ↦ Subtype.ext <| by
-    rw [coe_basedGaloisAction_apply, galoisAction_baseChange, MonoidHom.comp_apply,
-      MonoidHom.comp_apply, D.coe_basedGaloisAction_apply]
+    rw [coe_basedGaloisAction_apply, galoisAction_baseChange,
+      MonoidHom.comp_apply D.galoisAction, MonoidHom.comp_apply D.basedGaloisAction,
+      D.coe_basedGaloisAction_apply]
 
 /-- **The dual Galois action for `G_K` is the restriction along `φ` of that for `G`.** -/
 theorem dualGaloisAction_baseChange :
     (D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction =
       (D.base.dualGaloisAction D.basedGaloisAction).comp
-        (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom := by
+        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) := by
   rw [basedGaloisAction_baseChange, RootPairing.Base.dualGaloisAction_comp]
   -- The root datum and the base of `D.baseChange φ` are those of `D` by definition.
   rfl
@@ -221,11 +226,11 @@ equivalence from the absolute root datum of `G_K` for `φ ∘ γ` to that for `�
 automorphism is trivial: the two identifications of the weights with the characters of the torus of
 `G_K` differ by the action of `γ`. -/
 theorem isConjugation_baseChange_comp_toAlgEquiv :
-    (D.baseChange (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).IsConjugation
+    (D.baseChange (φ.comp (toAlgEquiv γ).toAlgHom)).IsConjugation
       (D.baseChange φ) (.refl _) (D.torusGaloisAction γ) := by
   rw [isConjugation_iff]
   have h : (D.baseChange
-      (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).characterMulEquiv
+      (φ.comp (toAlgEquiv γ).toAlgHom)).characterMulEquiv
       (D.baseChange φ) (D.torusGaloisAction γ).weightEquiv = .refl _ := by
     refine (characterMulEquiv_eq_iff _ _).mpr fun x ↦ ?_
     rw [MulEquiv.refl_apply, toMul_characterEquiv_baseChange, toMul_characterEquiv_baseChange,
@@ -238,7 +243,7 @@ theorem isConjugation_baseChange_comp_toAlgEquiv :
 root datum of `G_K` for `φ ∘ γ` to that for `φ` is the action of `γ` on the based root datum
 of `G`. -/
 theorem comparison_baseChange_comp_toAlgEquiv :
-    (D.baseChange (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).comparison
+    (D.baseChange (φ.comp (toAlgEquiv γ).toAlgHom)).comparison
       (D.baseChange φ) (.refl _) = D.galoisAction γ := by
   obtain ⟨w, hw, h⟩ := D.exists_weylGroup_mul_eq_galoisAction γ
   refine comparison_eq_iff.mpr ⟨?_, ?_⟩
@@ -257,14 +262,14 @@ theorem dualGaloisAction_baseChange_eq_autCongr (σ : Field.absoluteGaloisGroup 
       RootPairing.Equiv.autCongr
         (D.base.dualGaloisAction D.basedGaloisAction γ : D.rootDatum.flip.Aut)
         ((D.baseChange
-            (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).base.dualGaloisAction
+            (φ.comp (toAlgEquiv γ).toAlgHom)).base.dualGaloisAction
           (D.baseChange
-            (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).basedGaloisAction σ :
+            (φ.comp (toAlgEquiv γ).toAlgHom)).basedGaloisAction σ :
           (D.baseChange
-            (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).rootDatum.flip.Aut) := by
+            (φ.comp (toAlgEquiv γ).toAlgHom)).rootDatum.flip.Aut) := by
   rw [D.dualGaloisAction_baseChange, D.dualGaloisAction_baseChange]
   -- Both sides are products in the automorphism group, so do not rewrite them as compositions.
-  simp [Field.absoluteGaloisGroup.mapOfProlongation_comp_toAlgEquiv,
+  simp [AlgHom.restrictAbsoluteGaloisGroup_comp,
     RootPairing.Equiv.autCongr_eq_mul_mul_inv, mul_assoc, -RootPairing.Equiv.mul_eq_comp]
 
 end Embedding

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Prolongation
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Restriction
 import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 
 /-!
@@ -90,10 +90,10 @@ theorem geometricCharacterBaseChange_injective :
 /-- **Extension of characters along `φ` is Galois equivariant**: an element `σ` of the absolute
 Galois group of `K` acts on the characters of `G_K` as its restriction along `φ` acts on those
 of `G`. -/
-@[simp]
 theorem geometricCharacterBaseChange_smul (σ : Field.absoluteGaloisGroup K)
     (χ : geometricCharacterGroup H) :
-    geometricCharacterBaseChange φ (Field.absoluteGaloisGroup.mapOfProlongation φ σ • χ) =
+    geometricCharacterBaseChange φ
+        (Field.absoluteGaloisGroup.toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup σ) • χ) =
       σ • geometricCharacterBaseChange φ χ := by
   apply GroupLike.val_injective
   rw [val_smul, val_geometricCharacterBaseChange, val_geometricCharacterBaseChange, val_smul]
@@ -107,7 +107,7 @@ theorem geometricCharacterBaseChange_smul (σ : Field.absoluteGaloisGroup K)
       Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul, ScalarAut.smul_tmul]
     -- `val_smul` states the action through `Field.absoluteGaloisGroup` as a type of algebra
     -- automorphisms, which is `Field.absoluteGaloisGroup.toAlgEquiv` by definition.
-    exact congrArg (· ⊗ₜ[K] _) (Field.absoluteGaloisGroup.mapOfProlongation_commutes φ σ a)
+    exact congrArg (· ⊗ₜ[K] _) (φ.restrictAbsoluteGaloisGroup_commutes σ a)
 
 /-- **Dependence on the embedding of algebraic closures**: precomposing `φ` with an element `γ` of
 the absolute Galois group of `k` amounts to acting by `γ` first. -/
