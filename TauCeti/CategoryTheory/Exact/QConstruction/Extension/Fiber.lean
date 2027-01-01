@@ -72,8 +72,7 @@ theorem quotient_map_eq_ofIso_hom_iff (h : S ⟶ T) (e : S.X₃ ≅ T.X₃) :
   rw [quotient_map_eq_iff, he, homMk_eq_homMk_iff]
   constructor
   · rintro ⟨e', h₁, h₂⟩
-    have hm : h.middleMap = e'.inv := by rw [← Category.id_comp h.middleMap, ← e'.inv_hom_id,
-      Category.assoc, h₂, Category.comp_id]
+    have hm : h.middleMap = e'.inv := e'.hom_comp_eq_id.1 h₂
     exact ⟨hm ▸ inferInstance, by rw [hm, e'.inv_comp_eq, reassoc_of% h₁]; simp⟩
   · rintro ⟨_, w⟩
     exact ⟨(asIso h.middleMap).symm, by simp [reassoc_of% w], by simp⟩
@@ -213,7 +212,7 @@ theorem ofCore_map_middleMap {A B : Core C} (f : A ⟶ B) :
     ((ofCore E).map f).middleMap = f.iso.hom := rfl
 
 instance : (ofCore E).Faithful where
-  map_injective h := Core.hom_ext (congrArg Hom.middleMap h)
+  map_injective h := Core.hom_ext (by simpa using congrArg Hom.middleMap h)
 
 /-- Every morphism of `ExtQ(E)` between conflations `A = A ↠ 0` is given by an isomorphism, since
 there is at most one Q-morphism into zero. -/
@@ -222,7 +221,7 @@ instance : (ofCore E).Full where
     have : IsIso (X := A.of) (Y := B.of) h.middleMap :=
       ((quotient_map_eq_ofIso_hom_iff h (Iso.refl _)).1
         ((subsingleton_hom_of_isZero (E := E) 0 (isZero_zero C)).elim _ _)).1
-    exact ⟨⟨asIso (X := A.of) (Y := B.of) h.middleMap⟩, hom_ext rfl⟩
+    exact ⟨⟨asIso (X := A.of) (Y := B.of) h.middleMap⟩, hom_ext (ofCore_map_middleMap _)⟩
 
 theorem ofCore_comp_quotient :
     ofCore E ⋙ quotient E = (CategoryTheory.Functor.const (Core C)).obj (QConstruction.mk E 0) :=
@@ -269,6 +268,7 @@ instance : (coreToFiberZero E).EssSurj where
     let φ : fiberMk (E.conflation_id_zero B) ⟶ fiberMk h :=
       (fiberHomEquiv _ h).symm ⟨Iso.refl B, (isZero_zero C).eq_of_tgt _ _⟩
     let e : fiberMk (E.conflation_id_zero B) ≅ fiberMk h := asIso φ
+    -- The value of `coreToFiberZero E` at `B` is the source of `e` by definition.
     exact ⟨⟨B⟩, ⟨e⟩⟩
 
 variable (E) in

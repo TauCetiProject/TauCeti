@@ -84,6 +84,7 @@ theorem zeroKernel_map_middleMap {S T : E.ExtQ} (h : S ⟶ T) :
 private noncomputable def toZeroKernel : 𝟭 E.ExtQ ⟶ zeroKernel E where
   app S := ⟨0, 𝟙 S.X₂, E.isInflation_zero _, E.isInflation_id _,
     (isZero_zero C).eq_of_src _ _⟩
+  -- The maps of middle terms of both composites are composites with an identity by definition.
   naturality _ _ h := hom_ext ((Category.comp_id h.middleMap).trans
     (Category.id_comp h.middleMap).symm)
 

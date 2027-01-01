@@ -80,17 +80,35 @@ instance instMonoidalLeftActionStructCore : MonoidalLeftActionStruct (Core C) E.
 /-- **Direct sum acts on Quillen's category of extensions.** -/
 instance instMonoidalLeftActionCore : MonoidalLeftAction (Core C) E.ExtQ where
 
+/-! The quotient term of `X ⊙ₗ S` is that of `S` by definition, so `X ⊙ₗ S` and `S` have the same
+image in `Q(E)` by definition. The statements below, on the images of morphisms between such
+objects, typecheck by this equality, and their proofs use it. -/
+
 /-- The action of an object on a morphism does not change its image in `Q(E)`. -/
 @[simp]
 theorem quotient_map_actionHomRight (X : Core C) {S T : E.ExtQ} (h : S ⟶ T) :
     (quotient E).map (X ⊴ₗ h) = (quotient E).map h := by
-  have hX := ofDeflation_comp (E.isDeflation_snd X.of T.X₂) T.isDeflation_g
-  have hS := homMk_comp_ofDeflation S.isDeflation_g h.isInflation_middleMap
-    (E.isDeflation_snd X.of T.X₂) (isPullback_snd_whiskerLeft X.of h.middleMap)
-  -- The quotient terms of `X ⊙ₗ S` and `X ⊙ₗ T` are those of `S` and `T` by definition.
-  exact (quotient_map_eq_iff (X ⊴ₗ h) _).2 <| (congrArg ((quotient E).map h ≫ ·) hX).trans <|
-    (Category.assoc _ _ _).symm.trans <|
-      (congrArg (· ≫ ofDeflation _ _) (quotient_map_comp_ofDeflation h)).trans hS
+  have hS := E.isDeflation_snd X.of S.X₂
+  have hT := E.isDeflation_snd X.of T.X₂
+  -- Name the image of `h` as a Q-morphism from `S.X₃` to `T.X₃`, which are the values of the
+  -- quotient functor at `S` and `T` by definition.
+  obtain ⟨f, hf⟩ : ∃ f : QConstruction.mk E S.X₃ ⟶ QConstruction.mk E T.X₃,
+    (quotient E).map h = f := ⟨_, rfl⟩
+  have key : f ≫ ofDeflation (snd X.of T.X₂ ≫ T.g) (E.isDeflation_comp _ _ hT T.isDeflation_g) =
+      homMk (snd X.of S.X₂ ≫ S.g) (E.isDeflation_comp _ _ hS S.isDeflation_g)
+        (X.of ◁ h.middleMap) (E.isInflation_whiskerLeft _ h.isInflation_middleMap) :=
+    calc
+      _ = (f ≫ ofDeflation T.g T.isDeflation_g) ≫ ofDeflation _ hT := by
+        rw [ofDeflation_comp hT T.isDeflation_g, Category.assoc]
+      _ = homMk S.g S.isDeflation_g h.middleMap h.isInflation_middleMap ≫ ofDeflation _ hT := by
+        rw [(quotient_map_eq_iff h f).1 hf]
+      _ = _ := homMk_comp_ofDeflation _ _ hT (isPullback_snd_whiskerLeft X.of h.middleMap)
+  -- By the definition of the action, `key` is the equation which characterizes the image of
+  -- `X ⊴ₗ h`: the quotient term of `X ⊙ₗ S` is `S.X₃`, its deflation `(X ⊙ₗ S).g` is
+  -- `snd X.of S.X₂ ≫ S.g`, the same holds for `T`, and `(X ⊴ₗ h).middleMap` is
+  -- `X.of ◁ h.middleMap`. Rewriting with these equations is not possible, since the types of the
+  -- morphisms depend on the terms of `X ⊙ₗ S` and `X ⊙ₗ T`.
+  exact ((quotient_map_eq_iff (X ⊴ₗ h) f).2 key).trans hf.symm
 
 /-- An isomorphism acting on a conflation lies over the identity of its quotient term. -/
 @[simp]
@@ -128,7 +146,7 @@ theorem quotient_map_actionUnitIso_inv (S : E.ExtQ) :
 /-- The groupoid of isomorphisms acts faithfully on every conflation. -/
 theorem actionHomLeft_injective (X Y : Core C) (S : E.ExtQ) :
     Function.Injective fun f : X ⟶ Y ↦ f ⊵ₗ S := fun f g h ↦ by
-  have hm : f.iso.hom ▷ S.X₂ = g.iso.hom ▷ S.X₂ := congrArg Hom.middleMap h
+  have hm : f.iso.hom ▷ S.X₂ = g.iso.hom ▷ S.X₂ := by simpa using congrArg Hom.middleMap h
   refine Core.hom_ext ?_
   simpa using congrArg (lift (𝟙 X.of) 0 ≫ · ≫ fst _ _) hm
 
