@@ -30,8 +30,8 @@ variable {𝕜 G V W : Type*} [RCLike 𝕜] [Group G]
   [NormedAddCommGroup W] [InnerProductSpace 𝕜 W] [CompleteSpace W]
   {π : ContRepresentation 𝕜 G V} {ρ : ContRepresentation 𝕜 G W}
 
-/-- A dense-range intertwiner of unitary representations yields an equivariant linear isometric
-embedding from the target representation into the source representation. -/
+/-- A dense-range intertwiner between unitary group representations on Hilbert spaces over an
+`RCLike` field yields an equivariant linear isometric embedding from the target into the source. -/
 theorem exists_linearIsometry_intertwines_of_denseRange (T : ContIntertwiningMap π ρ)
     (hπ : π.IsUnitary) (hρ : ρ.IsUnitary) (hT : DenseRange T.toContinuousLinearMap) :
     ∃ U : W →ₗᵢ[𝕜] V, ∀ g w, U (ρ g w) = π g (U w) := by

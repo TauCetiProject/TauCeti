@@ -117,7 +117,8 @@ namespace ContIntertwiningMap
 variable (p : ℝ≥0∞) [Fact (1 ≤ p)] {R G E F : Type*} [Ring R] [Monoid G]
   [SeminormedAddCommGroup E] [Module R E] [SeminormedAddCommGroup F] [Module R F]
 
-/-- First-coordinate projection from the `L^p` direct sum of two representations. -/
+/-- First-coordinate projection from the `L^p` direct sum of two monoid representations
+on seminormed modules over a ring, for `1 ≤ p`. -/
 def withLpProdFst (π : ContRepresentation R G E) (ρ : ContRepresentation R G F) :
     ContIntertwiningMap (π.withLpProd p ρ) π where
   toContinuousLinearMap := WithLp.fstL p R E F
@@ -126,10 +127,17 @@ def withLpProdFst (π : ContRepresentation R G E) (ρ : ContRepresentation R G F
     simp only [ContinuousLinearMap.comp_apply, WithLp.fstL_apply,
       ContRepresentation.withLpProd_apply, WithLp.toLp_fst]
 
+/-- The underlying continuous linear map of the first-summand intertwiner is
+`WithLp.fstL`. -/
+@[simp]
+theorem toContinuousLinearMap_withLpProdFst
+    (π : ContRepresentation R G E) (ρ : ContRepresentation R G F) :
+    (withLpProdFst p π ρ).toContinuousLinearMap = WithLp.fstL p R E F := (rfl)
+
 /-- The first-summand intertwiner acts by the first coordinate of the `L^p` product. -/
 @[simp]
 theorem withLpProdFst_apply (π : ContRepresentation R G E) (ρ : ContRepresentation R G F)
-    (x : WithLp p (E × F)) : withLpProdFst p π ρ x = x.fst :=
-  WithLp.fstL_apply p R E F x
+    (x : WithLp p (E × F)) : withLpProdFst p π ρ x = x.fst := by
+  rw [← toContinuousLinearMap_apply, toContinuousLinearMap_withLpProdFst, WithLp.fstL_apply]
 
 end ContIntertwiningMap
