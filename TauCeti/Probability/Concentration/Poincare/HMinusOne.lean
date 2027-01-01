@@ -98,7 +98,8 @@ private lemma mul_integral_mul_le_toReal_hMinusOneNorm (hN : μ.hMinusOneNorm f 
     (hce : c ^ 2 * ∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂μ ≤ 1) :
     c * ∫ x, f x * g x ∂μ ≤ (μ.hMinusOneNorm f).toReal := by
   have h := ofReal_integral_mul_le_hMinusOneNorm (f := f) (contDiff_const.mul hg) hc.mul_left
-    ((TauCeti.integral_norm_fderiv_const_mul_sq c).trans_le hce)
+    (((TauCeti.integral_norm_fderiv_const_smul_sq (μ := μ) (g := g) c).trans
+      (by rw [Real.norm_eq_abs, sq_abs])).trans_le hce)
   rw [ENNReal.ofReal_le_iff_le_toReal hN] at h
   simpa only [mul_left_comm (f _), integral_const_mul] using h
 
@@ -164,15 +165,22 @@ theorem hMinusOneNorm_const_smul (c : ℝ) : μ.hMinusOneNorm (c • f) = ‖c�
   · rw [← eNorm_neg, ← key (neg_nonneg.2 hc), neg_smul, hMinusOneNorm_neg]
 
 variable [OpensMeasurableSpace E] in
-/-- The triangle inequality for the `H⁻¹(μ)` norm of locally integrable functions. -/
-theorem hMinusOneNorm_add_le (hf : LocallyIntegrable f μ) (hf' : LocallyIntegrable f' μ) :
+/-- The triangle inequality for the `H⁻¹(μ)` norm when `f'` is locally integrable. Nothing is
+assumed of `f`: if `f g` is not integrable then neither is `(f + f') g`, whose pairing is `0`. -/
+theorem hMinusOneNorm_add_le (hf' : LocallyIntegrable f' μ) :
     μ.hMinusOneNorm (f + f') ≤ μ.hMinusOneNorm f + μ.hMinusOneNorm f' := by
   refine hMinusOneNorm_le_iff.2 fun g hg hc he ↦ ?_
-  have hi (u : E → ℝ) (hu : LocallyIntegrable u μ) : Integrable (fun x ↦ u x * g x) μ := by
-    simpa only [smul_eq_mul] using hu.integrable_smul_right_of_hasCompactSupport hg.continuous hc
-  simp only [Pi.add_apply, add_mul, integral_add (hi f hf) (hi f' hf')]
-  exact (ENNReal.ofReal_add_le).trans (add_le_add (ofReal_integral_mul_le_hMinusOneNorm hg hc he)
-    (ofReal_integral_mul_le_hMinusOneNorm hg hc he))
+  have hi : Integrable (fun x ↦ f' x * g x) μ := by
+    simpa only [smul_eq_mul] using hf'.integrable_smul_right_of_hasCompactSupport hg.continuous hc
+  by_cases hfg : Integrable (fun x ↦ f x * g x) μ
+  · simp only [Pi.add_apply, add_mul, integral_add hfg hi]
+    exact (ENNReal.ofReal_add_le).trans (add_le_add (ofReal_integral_mul_le_hMinusOneNorm hg hc he)
+      (ofReal_integral_mul_le_hMinusOneNorm hg hc he))
+  · have hsum : ¬Integrable (fun x ↦ (f + f') x * g x) μ := fun h ↦
+      hfg <| (h.sub hi).congr <| .of_forall fun x ↦ by
+        simp only [Pi.sub_apply, Pi.add_apply, add_mul, add_sub_cancel_right]
+    rw [integral_undef hsum, ENNReal.ofReal_zero]
+    exact zero_le
 
 /-- **Variational formula** for the `H⁻¹(μ)` norm:
 `‖f‖²_{H⁻¹(μ)} = sup_{g ∈ C_c^∞(E)} (2 ∫ f g dμ - ∫ ‖∇g‖² dμ)`, in `[0, ∞]`. When `f g` and
@@ -192,7 +200,11 @@ theorem hMinusOneNorm_sq_eq_iSup :
       set p := ∫ x, f x * g x ∂μ
       refine le_iSup_of_le (fun y ↦ p * g y) <| le_iSup_of_le (contDiff_const.mul hg) <|
         le_iSup_of_le hc.mul_left <| ENNReal.ofReal_le_ofReal ?_
-      rw [TauCeti.integral_norm_fderiv_const_mul_sq]
+      have hp : ∫ x, ‖fderiv ℝ (fun y ↦ p * g y) x‖ ^ 2 ∂μ =
+          p ^ 2 * ∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂μ := by
+        rw [← sq_abs p, ← Real.norm_eq_abs]
+        exact TauCeti.integral_norm_fderiv_const_smul_sq p
+      rw [hp]
       simp only [mul_left_comm (f _), integral_const_mul]
       nlinarith [sq_nonneg p]
     rcases eq_or_ne V ⊤ with hV | hV

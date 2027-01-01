@@ -81,8 +81,8 @@ have integrable squared norm for any measure finite on compact sets.
 * `LipschitzWith.memLp_norm_fderiv`,
   `LipschitzWith.integrable_norm_fderiv_sq`: `Lᵖ` and squared-energy integrability of
   `‖fderiv 𝕜 u‖` for a compactly supported Lipschitz map.
-* `TauCeti.integral_norm_fderiv_const_mul_sq`: the Dirichlet energy `∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂μ`
-  of `c g` is `c²` times that of `g`.
+* `TauCeti.integral_norm_fderiv_const_smul_sq`: the Dirichlet energy `∫ x, ‖fderiv 𝕜 g x‖ ^ 2 ∂μ`
+  of `c • g` is `‖c‖²` times that of `g`.
 * `TauCeti.mul_integral_pow_mul_deriv_comp_smul_sq_le_integral_norm_fderiv_sq`: the weighted
   one-dimensional Dirichlet energy of a compactly supported Lipschitz radial function along a unit
   ray is bounded above by the full-space Dirichlet energy `∫ x, ‖fderiv ℝ v x‖ ^ 2 ∂μ`.
@@ -237,15 +237,14 @@ theorem _root_.LipschitzWith.integrable_norm_fderiv_sq [CompleteSpace F] {K : �
 
 end Energy
 
-/-- The Dirichlet energy of `c g` is `c²` times that of `g`. -/
-theorem integral_norm_fderiv_const_mul_sq [NormedSpace ℝ E] [MeasurableSpace E] {μ : Measure E}
-    {g : E → ℝ} (c : ℝ) :
-    ∫ x, ‖fderiv ℝ (fun y ↦ c * g y) x‖ ^ 2 ∂μ = c ^ 2 * ∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂μ := by
+/-- The Dirichlet energy of `c • g` is `‖c‖²` times that of `g`. -/
+theorem integral_norm_fderiv_const_smul_sq [MeasurableSpace E] {μ : Measure E} {g : E → F}
+    (c : 𝕜) :
+    ∫ x, ‖fderiv 𝕜 (fun y ↦ c • g y) x‖ ^ 2 ∂μ = ‖c‖ ^ 2 * ∫ x, ‖fderiv 𝕜 g x‖ ^ 2 ∂μ := by
   rw [← integral_const_mul]
   congr 1 with x
-  have h : fderiv ℝ (fun y ↦ c * g y) x = c • fderiv ℝ g x :=
-    congrFun (fderiv_const_smul_field (f := g) c) x
-  rw [h, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  rw [show fderiv 𝕜 (fun y ↦ c • g y) x = c • fderiv 𝕜 g x from
+    congrFun (fderiv_const_smul_field (f := g) c) x, norm_smul, mul_pow]
 
 section Radial
 
