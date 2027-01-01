@@ -34,6 +34,8 @@ family `(φ i)` indexed by a well-ordered type, the union `⋃_i φ i` has proje
 `n` when every quotient `⋃_{j ≤ i} φ j / ⋃_{j < i} φ j` does
 (`CategoryTheory.IsGrothendieckAbelian.hasProjectiveDimensionLE_iSup`).
 
+Here the union of a family of subobjects is its supremum in the lattice of subobjects of `X`.
+
 The subobjects `B i = ⋃_{j < i} A j` form a continuous chain starting at `0` whose successive
 quotients are the `A i / B i`, as unions of subobjects are directed colimits in a Grothendieck
 abelian category. When the index type has no largest element, `X` is the colimit of this chain,
@@ -225,8 +227,7 @@ theorem hasProjectiveDimensionLE_iSup {J : Type w} [LinearOrder J] [WellFoundedL
     HasProjectiveDimensionLE ((⨆ i, φ i : Subobject X) : C) n := by
   let A (i : J) : Subobject X := ⨆ (j) (_ : j ≤ i), φ j
   have hlt (i : J) : ⨆ (j) (_ : j < i), A j = ⨆ (j) (_ : j < i), φ j :=
-    le_antisymm (iSup₂_le fun _ hj ↦ biSup_mono fun _ hk ↦ hk.trans_lt hj)
-      (iSup₂_mono fun j _ ↦ le_iSup₂_of_le (f := fun k (_ : k ≤ j) ↦ φ k) j le_rfl le_rfl)
+    ((IsLowerSet.Iio i).biSup_eq_biSup_biSup_le subset_rfl .rfl φ).symm
   refine hasProjectiveDimensionLE_of_iSup_eq A (fun i i' hi ↦ biSup_mono fun _ hj ↦ hj.trans hi)
     biSup_le_eq_iSup fun i ↦ ?_
   exact hasProjectiveDimensionLT_of_iso (Subobject.cokernelOfLEIsoOfEq (hlt i).symm rfl _ _) _
