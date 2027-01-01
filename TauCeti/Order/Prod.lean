@@ -19,8 +19,8 @@ For the lexicographic order on `α ×ₗ β`, `TauCeti.monotone_toLex_mk_iff` sa
 `x ↦ (f x, u x)` is monotone exactly when `f` is monotone and `u` is weakly increasing on every
 level set of `f`. `Monotone.toLex_mk_comp` applies this to `x ↦ (f x, g (w x))` for monotone
 `f` and `g` and a map `w` that is weakly increasing on every level set of `f`. For a monotone map
-`f` on a total preorder, `Monotone.toLex_mk_lt_toLex_mk_iff` compares the pairs `(a, f b)` and
-`(a', f b')` by `(a, b)` and `(a', b')`, if `b' < b` whenever `f b = f b'`.
+`f` from a total preorder to a partial order, `Monotone.toLex_mk_lt_toLex_mk_iff` compares the
+pairs `(a, f b)` and `(a', f b')` by `(a, b)` and `(a', b')`, if `b' < b` whenever `f b = f b'`.
 
 `OrderIso.finSuccProdLex k β` splits `Fin (k + 1) ×ₗ β` into the pairs with first component `0`,
 a copy of `β`, followed by the other pairs, a copy of `Fin k ×ₗ β`.
@@ -52,8 +52,9 @@ theorem Monotone.toLex_mk_comp {ι α β γ : Type*} [PartialOrder ι] [PartialO
   TauCeti.monotone_toLex_mk_iff.2 ⟨hf, fun _ _ hab heq ↦
     hg (hab.eq_or_lt.elim (fun h ↦ (congrArg w h).le) fun hlt ↦ hw hlt heq)⟩
 
-/-- Let `f` be a monotone map on a total preorder. If `b' < b` in case `f b = f b'`, then `(a, f b)`
-is lexicographically less than `(a', f b')` exactly when `(a, b)` is at most `(a', b')`. -/
+/-- Let `f` be a monotone map from a total preorder to a partial order. If `b' < b` in case
+`f b = f b'`, then `(a, f b)` is lexicographically less than `(a', f b')` exactly when `(a, b)` is
+at most `(a', b')`. -/
 theorem Monotone.toLex_mk_lt_toLex_mk_iff {α β γ : Type*} [LT α] [Preorder β]
     [@Std.Total β (· ≤ ·)] [PartialOrder γ] {f : β → γ} (hf : Monotone f) {a a' : α} {b b' : β}
     (h : f b = f b' → b' < b) :

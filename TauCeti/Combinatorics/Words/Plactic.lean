@@ -40,7 +40,7 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
   in particular the letters below a bound (`List.KnuthEquiv.filter_lt`) or those from a bound on
   (`List.KnuthEquiv.filter_le`).
 * `List.KnuthEquiv.pairwise_map_eq_imp_lt_iff`: it preserves the property that letters with the same
-  image under a monotone map occur in strictly decreasing order.
+  image under a monotone map to a partial order occur in strictly decreasing order.
 * `TauCeti.knuthCon_iff` and `TauCeti.Plactic.mk_eq_mk_iff`: the congruence `TauCeti.knuthCon` is
   Knuth equivalence, so two words have the same class in the plactic monoid exactly when they are
   Knuth equivalent.
@@ -174,10 +174,10 @@ theorem KnuthEquiv.filter {p : α → Bool} (hp : {a | p a}.OrdConnected) (h : K
     have := (KnuthMove.yxz (u.filter p) (v.filter p) hxy hyz).knuthEquiv
     cases hx : p x <;> cases hz : p z <;> simp_all [filter_cons]
 
-/-- **Knuth equivalence preserves strict decrease on the fibres of a monotone map** `f`: if one of
-two Knuth equivalent words has the property that letters with the same image under `f` occur in
-strictly decreasing order, then so has the other. For constant `f` the words with this property are
-the strictly decreasing ones. -/
+/-- **Knuth equivalence preserves strict decrease on the fibres of a monotone map** `f` to a partial
+order: if one of two Knuth equivalent words has the property that letters with the same image under
+`f` occur in strictly decreasing order, then so has the other. For constant `f` the words with this
+property are the strictly decreasing ones. -/
 theorem KnuthEquiv.pairwise_map_eq_imp_lt_iff [PartialOrder β] {f : α → β} (hf : Monotone f)
     (h : KnuthEquiv u v) :
     (u.Pairwise fun a b => f a = f b → b < a) ↔ v.Pairwise fun a b => f a = f b → b < a := by

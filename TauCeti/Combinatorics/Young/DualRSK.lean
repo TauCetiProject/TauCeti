@@ -150,9 +150,9 @@ section Relabelling
 
 variable {γ : Type*} [LinearOrder γ] {f : γ → β}
 
-/-- The letters of each fibre of a monotone map `f` strictly decrease along the bottom word of a
-list of pairs exactly when they strictly decrease along the reading word of its insertion tableau
-under RSK. -/
+/-- The letters of each fibre of a monotone map `f` to a partial order strictly decrease along the
+bottom word of a list of pairs exactly when they strictly decrease along the reading word of its
+insertion tableau under RSK. -/
 private theorem pairwise_rowsKnuthReadingWord_robinsonSchenstedKnuth_fst {β : Type*}
     [PartialOrder β] {f : γ → β} (hf : Monotone f) {ws : List (α × γ)} :
     ((robinsonSchenstedKnuth ws).1.rowsKnuthReadingWord.Pairwise fun a b => f a = f b → b < a) ↔
@@ -362,9 +362,9 @@ private theorem pairwise_rowsKnuthReadingWord_numberRows {β : Type*} [Preorder 
     obtain ⟨v', -, rfl⟩ := hb
     exact Prod.Lex.toLex_lt_toLex.mpr (.inr ⟨he.symm, hij⟩)
 
-/-- If the letters of each fibre of a monotone map `f` strictly decrease along the reading word of
-`T`, then numbering the entries of the relabelled rows `T.map (map f)` by their rows is itself a
-monotone relabelling of `T`. -/
+/-- If the letters of each fibre of a monotone map `f` to a partial order strictly decrease along
+the reading word of `T`, then numbering the entries of the relabelled rows `T.map (map f)` by their
+rows is itself a monotone relabelling of `T`. -/
 private theorem exists_monotone_map_eq_numberRows {β γ : Type*} [PartialOrder β] [Preorder γ]
     {f : γ → β} (hf : Monotone f) {T : List (List γ)}
     (hT : T.rowsKnuthReadingWord.Pairwise fun a b => f a = f b → b < a) :
