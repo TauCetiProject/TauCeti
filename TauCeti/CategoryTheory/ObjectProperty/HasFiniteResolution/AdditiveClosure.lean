@@ -8,12 +8,18 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.Opposite
 public import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.Basic
 public import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Basic
+import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.Equivalence
+import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Duality
 
 /-!
 # Finite resolutions in the additive closure of one object
 
 If `P` is closed under binary products, a finite `P`-resolution is already a resolution by
 objects in `add T` for some `T` satisfying `P`. The same holds for finite coresolutions.
+
+A duality between preadditive categories with finite biproducts exchanges resolutions
+by `add M` with coresolutions by the additive closure of the dual of `M`, preserving
+the length. This comparison applies to any object being resolved.
 -/
 
 public section
@@ -47,3 +53,26 @@ theorem exists_additiveClosure_op (h : P.op.hasFiniteResolutionOfLength n (op M)
   exact ⟨T.val, T.property, hT⟩
 
 end CategoryTheory.ObjectProperty.hasFiniteResolutionOfLength
+
+namespace CategoryTheory.Equivalence
+
+open Limits TauCeti
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  [HasFiniteBiproducts C] [HasFiniteBiproducts D]
+
+/-- Under a duality, the dual of `X` admits a length-`n` coresolution by the
+additive closure of the dual of `M` exactly when `X` admits a length-`n`
+resolution by `add M`. -/
+theorem hasFiniteResolutionOfLength_additiveClosure_op_iff (e : Cᵒᵖ ≌ D) {M X : C} (n : ℕ) :
+    (additiveClosure (e.functor.obj (Opposite.op M))).op.hasFiniteResolutionOfLength n
+      (Opposite.op (e.functor.obj (Opposite.op X))) ↔
+    (additiveClosure M).hasFiniteResolutionOfLength n X := by
+  let P := (additiveClosure (e.functor.obj (Opposite.op M))).op
+  have h : additiveClosure M = P.inverseImage e.rightOp.functor := by
+    ext Y
+    exact (e.additiveClosure_functor_obj_op_iff (M := M) (X := Y)).symm
+  rw [h, ObjectProperty.hasFiniteResolutionOfLength_inverseImage_equivalence]
+  rfl
+
+end CategoryTheory.Equivalence
