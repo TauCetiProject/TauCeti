@@ -122,9 +122,10 @@ theorem slScalarOperator_eq_X_pow_add_sum (a : B ⊗[R] sl (Fin (m + 1)) R) :
 variable {B' : Type*} [CommRing B'] [Algebra R B'] {δ} {δ' : Derivation R B' B'}
 
 /-- **Naturality of the scalar operator of a connection** in the differential algebra. -/
-theorem map_slScalarOperator (g : B →ₐ[R] B') (hg : ∀ b, δ' (g b) = g (δ b))
-    (a : B ⊗[R] sl (Fin (m + 1)) R) :
-    OperatorRing.map (g : B →+* B') (fun b ↦ by simpa using (hg b).symm) (δ.slScalarOperator a) =
+@[simp]
+theorem map_slScalarOperator (g : B →ₐ[R] B')
+    (hg : ∀ b, (g : B →+* B') (δ b) = δ' ((g : B →+* B') b)) (a : B ⊗[R] sl (Fin (m + 1)) R) :
+    OperatorRing.map (g : B →+* B') hg (δ.slScalarOperator a) =
       δ'.slScalarOperator (ExtendScalars.map g LieHom.id a) := by
   rw [slScalarOperator_def, map_scalarOperator, slScalarOperator_def, coe_baseChangeEquiv_map,
     RingHom.coe_coe]
@@ -200,6 +201,7 @@ theorem slFactorCoeff_def (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fi
 
 /-- The scalar operator of the connection `δ + u`, for `u ∈ B ⊗ H` with diagonal entries
 `u₀, …, uₘ`, is the product `(X + u₀) (X + u₁) ⋯ (X + uₘ)`. -/
+@[simp]
 theorem slScalarOperator_baseChange_incl (u : B ⊗[R] specialLinearDiagonalCartan m R) :
     δ.slScalarOperator ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u) =
       (List.ofFn fun i ↦ (X + C (slDiagonalEntries R B m u i) : δ.OperatorRing)).prod := by
@@ -424,6 +426,8 @@ theorem slScalarOperatorEquiv_normalFormCoordinates
 /-- **The Kupershmidt–Wilson factorization in coordinates**: at the Drinfeld–Sokolov coordinates of
 `δ + f + u`, for `u ∈ B ⊗ H` with diagonal entries `u₀, …, uₘ`, the coefficients of the scalar
 operator are those of `(X + u₀) (X + u₁) ⋯ (X + uₘ)`. -/
+-- The priority is above that of `slScalarOperatorEquiv_apply`, which also matches the value at `i`.
+@[simp high]
 theorem slScalarOperatorEquiv_normalFormCoordinates_baseChange_incl
     (u : B ⊗[K] specialLinearDiagonalCartan m K) :
     t.slScalarOperatorEquiv hf δ p (t.normalFormCoordinates δ p
@@ -444,7 +448,8 @@ theorem slScalarOperatorEquiv_map (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = 
       fun i ↦ g (t.slScalarOperatorEquiv hf δ p q i) := by
   ext i
   rw [slScalarOperatorEquiv_apply, slScalarOperatorEquiv_apply, ← map_sliceConnection,
-    ← Derivation.map_slScalarOperator g hg, Derivation.OperatorRing.coeff_map, RingHom.coe_coe]
+    ← Derivation.map_slScalarOperator g fun b ↦ by simpa using (hg b).symm,
+    Derivation.OperatorRing.coeff_map, RingHom.coe_coe]
 
 /-- The coordinates of an oper with given scalar operator are natural in the differential
 algebra. -/

@@ -14,11 +14,14 @@ public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal.Basic
 Let `H` be the algebra of diagonal matrices in `sl (Fin (m + 1)) R`
 (`TauCeti.specialLinearDiagonalCartan`), and let `B` be a commutative `R`-algebra. An element `u` of
 `B ⊗ H` has diagonal entries `u₀, …, uₘ ∈ B`, and its matrix over `B` is the diagonal matrix with
-these entries.
+these entries. This identifies `B ⊗ H` with the algebra of diagonal matrices in
+`sl (Fin (m + 1)) B`.
 
 ## Main definitions
 
 * `TauCeti.slDiagonalEntries`: the diagonal entries of an element of `B ⊗ H`.
+* `TauCeti.specialLinearDiagonalCartanBaseChangeEquiv`: the isomorphism of Lie algebras from `B ⊗ H`
+  onto the algebra of diagonal matrices in `sl (Fin (m + 1)) B`.
 
 ## Main results
 
@@ -87,14 +90,15 @@ theorem sum_slDiagonalEntries (u : B ⊗[R] specialLinearDiagonalCartan m R) :
     ∑ i, slDiagonalEntries R B m u i = 0 := by
   rw [← trace_diagonal, ← coe_baseChangeEquiv_baseChange_incl, mem_sl_iff.1 (Subtype.property _)]
 
-/-- The matrices of the elements of `B ⊗ H` are the trace-zero diagonal matrices over `B`, each of
-them for exactly one element, because the simple coroots over `R` go to those over `B`. -/
-private theorem exists_linearEquiv_coe_eq_baseChangeEquiv :
-    ∃ φ : B ⊗[R] specialLinearDiagonalCartan m R ≃ₗ[B] specialLinearDiagonalCartan m B, ∀ u,
-      (φ u : sl (Fin (m + 1)) B) = baseChangeEquiv R B (Fin (m + 1))
+/-- The linear equivalence which takes the simple coroots over `R` to those over `B` is the
+restriction of `LieAlgebra.SpecialLinear.baseChangeEquiv`. -/
+private theorem coe_equiv_specialLinearDiagonalCartanBasis
+    (u : B ⊗[R] specialLinearDiagonalCartan m R) :
+    (((specialLinearDiagonalCartanBasis m R).baseChange B).equiv
+        (specialLinearDiagonalCartanBasis m B) (.refl _) u : sl (Fin (m + 1)) B) =
+      baseChangeEquiv R B (Fin (m + 1))
         ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u) := by
   let b := (specialLinearDiagonalCartanBasis m R).baseChange B
-  refine ⟨b.equiv (specialLinearDiagonalCartanBasis m B) (.refl _), fun u ↦ ?_⟩
   refine LinearMap.congr_fun (f := (specialLinearDiagonalCartan m B).incl.toLinearMap ∘ₗ
     (b.equiv (specialLinearDiagonalCartanBasis m B) (.refl _)).toLinearMap)
     (g := (baseChangeEquiv R B (Fin (m + 1))).toLieHom.toLinearMap ∘ₗ
@@ -104,22 +108,55 @@ private theorem exists_linearEquiv_coe_eq_baseChangeEquiv :
   simp [b, val_singleSubSingle, Matrix.map_sub]
 
 variable (R B m) in
+/-- **Extension of scalars of the diagonal Cartan subalgebra**: the isomorphism of Lie algebras over
+`B` from `B ⊗ H` onto the algebra of diagonal matrices in `sl (Fin (m + 1)) B`. It is the
+restriction of `LieAlgebra.SpecialLinear.baseChangeEquiv`
+(`TauCeti.coe_specialLinearDiagonalCartanBaseChangeEquiv`). -/
+noncomputable def specialLinearDiagonalCartanBaseChangeEquiv :
+    B ⊗[R] specialLinearDiagonalCartan m R ≃ₗ⁅B⁆ specialLinearDiagonalCartan m B where
+  __ := ((specialLinearDiagonalCartanBasis m R).baseChange B).equiv
+    (specialLinearDiagonalCartanBasis m B) (.refl _)
+  map_lie' {u v} := Subtype.ext <| by
+    rw [LieSubalgebra.coe_bracket]
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
+      coe_equiv_specialLinearDiagonalCartanBasis, ← LieHom.coe_baseChange, LieHom.coe_toLinearMap,
+      LieHom.map_lie, LieEquiv.map_lie]
+
+/-- The extension of scalars of the diagonal Cartan subalgebra is compatible with that of
+`sl (Fin (m + 1)) R`. -/
+@[simp]
+theorem coe_specialLinearDiagonalCartanBaseChangeEquiv
+    (u : B ⊗[R] specialLinearDiagonalCartan m R) :
+    (specialLinearDiagonalCartanBaseChangeEquiv R B m u : sl (Fin (m + 1)) B) =
+      baseChangeEquiv R B (Fin (m + 1))
+        ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u) :=
+  coe_equiv_specialLinearDiagonalCartanBasis u
+
+/-- The element of `B ⊗ H` which corresponds to a diagonal matrix `x` over `B` has the diagonal
+entries of `x`. -/
+@[simp]
+theorem slDiagonalEntries_specialLinearDiagonalCartanBaseChangeEquiv_symm
+    (x : specialLinearDiagonalCartan m B) :
+    slDiagonalEntries R B m ((specialLinearDiagonalCartanBaseChangeEquiv R B m).symm x) =
+      x.val.val.diag := by
+  rw [← diag_diagonal (slDiagonalEntries R B m _), ← coe_baseChangeEquiv_baseChange_incl,
+    ← coe_specialLinearDiagonalCartanBaseChangeEquiv, LieEquiv.apply_symm_apply]
+
+variable (R B m) in
 /-- An element of `B ⊗ H` is determined by its diagonal entries. -/
 theorem slDiagonalEntries_injective : Function.Injective (slDiagonalEntries R B m) := by
-  obtain ⟨φ, hφ⟩ := exists_linearEquiv_coe_eq_baseChangeEquiv (R := R) (B := B) (m := m)
-  refine fun u v h ↦ φ.injective (Subtype.ext (Subtype.ext ?_))
-  rw [hφ, hφ, coe_baseChangeEquiv_baseChange_incl, coe_baseChangeEquiv_baseChange_incl, h]
+  refine fun u v h ↦ (specialLinearDiagonalCartanBaseChangeEquiv R B m).injective
+    (Subtype.ext (Subtype.ext ?_))
+  simp [h]
 
 /-- The tuples of diagonal entries of elements of `B ⊗ H` are the tuples with sum zero. -/
 @[simp]
 theorem exists_slDiagonalEntries_eq_iff {d : Fin (m + 1) → B} :
     (∃ u, slDiagonalEntries R B m u = d) ↔ ∑ i, d i = 0 := by
   refine ⟨fun ⟨u, hu⟩ ↦ hu ▸ sum_slDiagonalEntries u, fun hd ↦ ?_⟩
-  obtain ⟨φ, hφ⟩ := exists_linearEquiv_coe_eq_baseChangeEquiv (R := R) (B := B) (m := m)
   let x : specialLinearDiagonalCartan m B :=
     ⟨⟨diagonal d, mem_sl_iff.2 (by rw [trace_diagonal, hd])⟩,
       (mem_specialLinearDiagonalCartan_iff m B _).2 (isDiag_diagonal d)⟩
-  refine ⟨φ.symm x, diagonal_injective ?_⟩
-  rw [← coe_baseChangeEquiv_baseChange_incl, ← hφ, LinearEquiv.apply_symm_apply]
+  exact ⟨(specialLinearDiagonalCartanBaseChangeEquiv R B m).symm x, by simp [x]⟩
 
 end TauCeti
