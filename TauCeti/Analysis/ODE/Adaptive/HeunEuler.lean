@@ -127,30 +127,15 @@ theorem heunEulerRun_completion {σ gmin gmax c C : ℝ} (hθ : 0 < θ) (hθ1 : 
           (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value‖ ≤ C * h)
     (hn : ⌈(T - s₀.time) / min s₀.proposal (min θ (gmin * σ) * √(2 / (c * C)))⌉₊ ≤ n) :
     (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time = T := by
-  -- For `gmax < gmin` the clipped factor is constantly `gmax`, as it is for the limits
-  -- `gmax ≤ gmax` with the safety factor `gmin * σ / gmax`.
-  obtain ⟨g, σ', hg₀, hσ', hg, hgσ, hP⟩ : ∃ g σ' : ℝ, 0 < g ∧ 0 < σ' ∧ g ≤ gmax ∧
-      g * σ' = gmin * σ ∧ indicatorProposal w σ' g gmax 2 = indicatorProposal w σ gmin gmax 2 := by
-    rcases le_or_gt gmin gmax with hg | hg
-    · exact ⟨gmin, σ, hgmin, hσ, hg, rfl, rfl⟩
-    refine ⟨gmax, gmin * σ / gmax, by linarith, by positivity, le_rfl, by field_simp, ?_⟩
-    funext t u h
-    simp only [indicatorProposal_def]
-    by_cases hx : w t u h = 0
-    · simp [hx]
-    rw [proposalFactor_of_ne_zero _ _ _ _ hx, proposalFactor_of_ne_zero _ _ _ _ hx,
-      min_eq_left (le_max_left _ _), min_eq_left (hg.le.trans (le_max_left _ _))]
-  rw [← hP] at hw₀ hw hk ⊢
-  rw [← hgσ] at hn
   have hsqrt (x : ℝ) : x ^ ((2 : ℕ) : ℝ)⁻¹ = √x := by
     rw [Real.sqrt_eq_rpow, Nat.cast_ofNat, one_div]
   have hm : min (θ * (1 / (c * C / 2)) ^ ((2 : ℕ) : ℝ)⁻¹)
-      (g * (σ' ^ 2 / (c * C / 2)) ^ ((2 : ℕ) : ℝ)⁻¹) = min θ (g * σ') * √(2 / (c * C)) := by
+      (gmin * (σ ^ 2 / (c * C / 2)) ^ ((2 : ℕ) : ℝ)⁻¹) = min θ (gmin * σ) * √(2 / (c * C)) := by
     have h₁ : 1 / (c * C / 2) = 2 / (c * C) := by field_simp
-    have h₂ : σ' ^ 2 / (c * C / 2) = σ' ^ 2 * (2 / (c * C)) := by field_simp
-    rw [hsqrt, hsqrt, h₁, h₂, Real.sqrt_mul (sq_nonneg σ'), Real.sqrt_sq hσ'.le, ← mul_assoc,
+    have h₂ : σ ^ 2 / (c * C / 2) = σ ^ 2 * (2 / (c * C)) := by field_simp
+    rw [hsqrt, hsqrt, h₁, h₂, Real.sqrt_mul (sq_nonneg σ), Real.sqrt_sq hσ.le, ← mul_assoc,
       min_mul_of_nonneg _ _ (Real.sqrt_nonneg _)]
-  refine indicatorRun_completion (Cw := c * C / 2) hθ hθ1 hσ' hg₀ hg hgmax two_ne_zero
+  refine indicatorRun_completion (Cw := c * C / 2) hθ hθ1 hσ hgmin hgmax two_ne_zero
     (by positivity) h₀ hp₀ hH₀ hw₀ (fun n h hh hhH hhT ↦ ?_) (hm ▸ hn)
   refine (hw n h hh hhH hhT).trans ?_
   rw [norm_heunEulerPair_highOutput_sub_lowOutput, abs_of_pos hh]
