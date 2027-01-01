@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.SplitChar
 public import TauCeti.RepresentationTheory.Automorphic.Bessel.Tensor
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Pi
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.RootSum
 import TauCeti.NumberTheory.NumberField.CMField.AddChar
 import TauCeti.Topology.Algebra.Group.Equiv.Pi
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
@@ -42,15 +43,16 @@ Under this isomorphism:
 * The local Levi projection `besselSProj ϱ X 1` at `v` recovers the `Φ_v`-component
   `V.besselLeviAt Y Φ v` of the global Levi projection `V.besselLevi Y`
   (`besselSProj_besselInfinitePlaceEquiv`).
-* When the consecutive frame-scale ratios satisfy `r v a.succ / r v a.castSucc = -2πi Φ_v(c_scale)`
-  for a scalar `c_scale ∈ E`, the product over `v` of the local characters
-  `besselAddChar (-σ(g_v))` equals the inverse of the standard adelic character
-  `adeleAddChar E (c_scale * V.besselSimpleRootSum Y (ofInfinite E s g))`
+* When the consecutive frame-scale ratios satisfy
+  `r v a.succ / r v a.castSucc = -2πi Φ_v(c_scale.1)` for an adele `c_scale ∈ 𝔸[E]`, the product
+  over `v` of the local characters `besselAddChar (-σ(g_v))` equals the inverse of the standard
+  adelic character `adeleAddChar E (c_scale * V.besselSimpleRootSum Y (ofInfinite E s g))`
   (`prod_besselAddChar_neg_besselSimpleRootSum_infiniteSplitPlaceEquiv`).
 * Under the same ratio condition, applying `TauCeti.exists_apply_besselAverage_eq_smul_integral`
-  turns any continuous multilinear map applied to local Bessel averages at the infinite places with
-  integrable local integrands into a single integral over `R_∞` against its Haar measure, up to a
-  positive constant `C` (`exists_apply_besselAverage_eq_smul_integral_besselInfinite`).
+  turns any continuous multilinear map from complex Banach spaces to a complex Banach space,
+  applied to local Bessel averages at the infinite places with integrable local integrands, into a
+  single integral over `R_∞` against its Haar measure, up to a positive constant `C`
+  (`exists_apply_besselAverage_eq_smul_integral_besselInfinite`).
 
 ## Main definitions
 
@@ -361,34 +363,33 @@ theorem besselSimpleRootSum_infiniteSplitPlaceEquiv (v : InfinitePlace E) {t : �
     TauCeti.besselSimpleRootSum (V.infiniteSplitPlaceEquiv Y Φ r hr_self hr_last g v) =
       t * Φ.infiniteAdeleToComplex v
         (TauCeti.besselSimpleRootSum (V.infiniteSplitCoords Y (ofInfinite E s g))) := by
-  rw [TauCeti.besselSimpleRootSum_def, TauCeti.besselSimpleRootSum_def, map_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [← hr_ratio a, div_eq_inv_mul, V.coe_infiniteSplitPlaceEquiv Y Φ r hr_self hr_last,
-    mul_besselFrameDilation_apply]
-  simp [besselFrameDilation_coe]
-  ring
+  rw [TauCeti.besselSimpleRootSum_def]
+  simp only [V.coe_infiniteSplitPlaceEquiv Y Φ r hr_self hr_last]
+  exact sum_inv_besselFrameDilation_mul_mul_apply_besselFrame
+    (V.infiniteSplitCoords Y (ofInfinite E s g)) (Φ.infiniteAdeleToComplex v) (r v) fun a ↦ by
+      rw [Units.val_inv_eq_inv_val, ← div_eq_inv_mul, hr_ratio a]
 
 /-- **Factorisation of the inverse adelic Bessel character.** When the consecutive frame-scale
-ratios at each infinite place `v` are `-2πi Φ_v(c_scale)`, the product over `v` of the local
-characters `besselAddChar (-σ(g_v))` equals the inverse of the standard adelic character at
-`c_scale * V.besselSimpleRootSum Y (ofInfinite E s g)`. -/
-theorem prod_besselAddChar_neg_besselSimpleRootSum_infiniteSplitPlaceEquiv {c_scale : E}
+ratios at each infinite place `v` are `-2πi Φ_v(c_scale.1)` for an adele `c_scale ∈ 𝔸[E]`, the
+product over `v` of the local characters `besselAddChar (-σ(g_v))` equals the inverse of the
+standard adelic character at `c_scale * V.besselSimpleRootSum Y (ofInfinite E s g)`. -/
+theorem prod_besselAddChar_neg_besselSimpleRootSum_infiniteSplitPlaceEquiv {c_scale : 𝔸[E]}
     (hr_ratio : ∀ v (a : Fin ϱ),
-      (r v a.succ : ℂ) / (r v a.castSucc : ℂ) = -2 * Real.pi * Complex.I * Φ.embedding v c_scale)
+      (r v a.succ : ℂ) / (r v a.castSucc : ℂ) =
+        -2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v c_scale.1)
     (g : infiniteAdelicUnitaryGroup E s) :
     ∏ v : InfinitePlace E,
         besselAddChar (-TauCeti.besselSimpleRootSum
           (V.infiniteSplitPlaceEquiv Y Φ r hr_self hr_last g v)) =
       ((GlobalNumberFields.adeleAddChar E
-        (algebraMap E 𝔸[E] c_scale * V.besselSimpleRootSum Y (ofInfinite E s g)) : Circle) :
-        ℂ)⁻¹ := by
-  set z : 𝔸[E] := algebraMap E 𝔸[E] c_scale * V.besselSimpleRootSum Y (ofInfinite E s g)
+        (c_scale * V.besselSimpleRootSum Y (ofInfinite E s g)) : Circle) : ℂ)⁻¹ := by
+  set z : 𝔸[E] := c_scale * V.besselSimpleRootSum Y (ofInfinite E s g)
   have hz_fin : z.2 = 0 := by simp [z, besselSimpleRootSum_apply]
   rw [GlobalNumberFields.adeleAddChar_apply, hz_fin, AddChar.map_zero_eq_one, mul_one,
     ← Φ.prod_exp_two_pi_I_mul_sub_conj_eq_infiniteAdeleAddChar_inv z.1]
   refine Finset.prod_congr rfl fun v _ ↦ ?_
   rw [besselAddChar_apply]
-  have hz1 : Φ.infiniteAdeleToComplex v z.1 = Φ.embedding v c_scale *
+  have hz1 : Φ.infiniteAdeleToComplex v z.1 = Φ.infiniteAdeleToComplex v c_scale.1 *
       Φ.infiniteAdeleToComplex v
         (TauCeti.besselSimpleRootSum (V.infiniteSplitCoords Y (ofInfinite E s g))) := by
     simp [z, besselSimpleRootSum_apply]
@@ -404,15 +405,16 @@ theorem prod_besselAddChar_neg_besselSimpleRootSum_infiniteSplitPlaceEquiv {c_sc
 /-- **A multilinear map of local Bessel averages as one integral over `R_∞`.** Let `ν_v` be Haar
 measures on the local Bessel subgroup `S = besselS ϱ (middleGram 1)` and `μ` a Haar measure on
 `R_∞ = V.besselInfinite Y`. When the frame-dilation scales satisfy the consecutive-ratio condition
-for `c_scale ∈ E`, there is a constant `C > 0` such that for any continuous multilinear map `L` and
-any local Bessel averages at the infinite places whose local integrands are integrable at every
-infinite place, `L` applied to those local Bessel averages equals `C` times a single integral over
-`R_∞` whose integrand applies `L` to the vectors
-`k_v(x_v⁻¹ g_v y_v) • (π_v(V.besselLeviAt Y Φ v g))⁻¹ u_v`, multiplied by the inverse adelic
-Bessel character. -/
-theorem exists_apply_besselAverage_eq_smul_integral_besselInfinite {c_scale : E}
+for `c_scale ∈ 𝔸[E]`, there is a constant `C > 0` such that for any continuous multilinear map `L`
+from complex Banach spaces `F v` to a complex Banach space `M` and any local Bessel averages at the
+infinite places whose local integrands are integrable at every infinite place, `L` applied to those
+local Bessel averages equals `C` times a single integral over `R_∞` whose integrand applies `L` to
+the vectors `k_v(x_v⁻¹ g_v y_v) • (π_v(V.besselLeviAt Y Φ v g))⁻¹ u_v`, multiplied by the inverse
+adelic Bessel character. -/
+theorem exists_apply_besselAverage_eq_smul_integral_besselInfinite {c_scale : 𝔸[E]}
     (hr_ratio : ∀ v (a : Fin ϱ),
-      (r v a.succ : ℂ) / (r v a.castSucc : ℂ) = -2 * Real.pi * Complex.I * Φ.embedding v c_scale)
+      (r v a.succ : ℂ) / (r v a.castSucc : ℂ) =
+        -2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v c_scale.1)
     {F : InfinitePlace E → Type*} [∀ v, NormedAddCommGroup (F v)] [∀ v, NormedSpace ℂ (F v)]
     [∀ v, CompleteSpace (F v)] {M : Type*} [NormedAddCommGroup M] [NormedSpace ℂ M]
     [CompleteSpace M]
@@ -434,7 +436,7 @@ theorem exists_apply_besselAverage_eq_smul_integral_besselInfinite {c_scale : E}
               (besselSRepresentation (π v)) (k v) (u v) (x v) (y v)) =
             C • ∫ g : V.besselInfinite Y,
               ((GlobalNumberFields.adeleAddChar E
-                (algebraMap E 𝔸[E] c_scale * V.besselSimpleRootSum Y (ofInfinite E s g.val)) :
+                (c_scale * V.besselSimpleRootSum Y (ofInfinite E s g.val)) :
                 Circle) : ℂ)⁻¹ •
               L (fun v ↦
                 k v ((x v)⁻¹ * V.infiniteSplitPlaceEquiv Y Φ r hr_self hr_last g.val v * y v) •

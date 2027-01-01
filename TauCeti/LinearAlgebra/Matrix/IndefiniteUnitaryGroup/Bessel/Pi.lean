@@ -95,16 +95,6 @@ theorem mem_besselCongruenceSubgroup_iff_forall_piEquiv {𝒪 : Subring R} {𝒪
   exact ⟨fun h i ↦ ⟨fun a b ↦ h.1 a b i, fun a b ↦ h.2.1 a b i, fun a b ↦ h.2.2 a b i⟩,
     fun h ↦ ⟨fun a b i ↦ (h i).1 a b, fun a b i ↦ (h i).2.1 a b, fun a b i ↦ (h i).2.2 a b⟩⟩
 
-/-- **The Bessel unipotent group over a product of rings.** An isometry lies in the Bessel unipotent
-group over `R` exactly when each of its components lies in the one over `S i`. -/
-theorem mem_besselU_iff_forall_piEquiv (x : unitaryGroupOf (splitGram ϱ T)) :
-    x ∈ besselU ϱ T ↔
-      ∀ i, unitaryGroupOf.piEquiv e he (map_splitGram_pi hT) x i ∈ besselU ϱ (T' i) := by
-  simp only [mem_besselU_iff_forall_le, unitaryGroupOf.coe_piEquiv_apply,
-    ← apply_one_apply (e := e)]
-  exact ⟨fun h i a b hab ↦ by rw [h a b hab],
-    fun h a b hab ↦ e.injective (funext fun i ↦ h i a b hab)⟩
-
 /-- **The partial unitriangular subgroups over a product of rings.** An isometry lies in
 `partialUnitriangularSubgroup ϱ T l` (in particular, for `l = ϱ + 1`, in `besselS ϱ T`) over `R`
 exactly when each of its components lies in the one over `S i`. -/
@@ -117,6 +107,14 @@ theorem mem_partialUnitriangularSubgroup_iff_forall_piEquiv {l : ℕ}
     ← apply_one_apply (e := e)]
   exact ⟨fun h i a b hab hb ↦ by rw [h a b hab hb],
     fun h a b hab hb ↦ e.injective (funext fun i ↦ h i a b hab hb)⟩
+
+/-- **The Bessel unipotent group over a product of rings.** An isometry lies in the Bessel unipotent
+group over `R` exactly when each of its components lies in the one over `S i`. -/
+theorem mem_besselU_iff_forall_piEquiv (x : unitaryGroupOf (splitGram ϱ T)) :
+    x ∈ besselU ϱ T ↔
+      ∀ i, unitaryGroupOf.piEquiv e he (map_splitGram_pi hT) x i ∈ besselU ϱ (T' i) := by
+  simpa only [← partialUnitriangularSubgroup_eq_besselU (le_refl (ϱ + 2))] using
+    mem_partialUnitriangularSubgroup_iff_forall_piEquiv he hT (l := ϱ + 2) x
 
 /-- The simple-root sum of a component is the component of the simple-root sum. -/
 theorem besselSimpleRootSum_piEquiv (x : unitaryGroupOf (splitGram ϱ T)) (i : ι) :

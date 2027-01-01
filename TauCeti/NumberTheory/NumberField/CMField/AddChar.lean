@@ -231,7 +231,8 @@ namespace TauCeti.CMType
 
 open scoped ComplexConjugate
 
-/-- **The inverse standard archimedean character of a CM field through a CM type.** Reading an
+omit [IsCMField E] in
+/-- **The inverse standard archimedean character of a number field with a CM type.** Reading an
 infinite adele `a` in `ℂ` through the embeddings `Φ_v` of a CM type `Φ`, the product over the
 infinite places of `exp (2πi Φ_v(a) - conj (2πi Φ_v(a)))` equals
 `((infiniteAdeleAddChar E a : Circle) : ℂ)⁻¹`. -/
@@ -241,6 +242,7 @@ theorem prod_exp_two_pi_I_mul_sub_conj_eq_infiniteAdeleAddChar_inv (Φ : CMType 
         Complex.exp (2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v a -
           conj (2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v a)) =
       ((infiniteAdeleAddChar E a : Circle) : ℂ)⁻¹ := by
+  have : IsTotallyComplex E := CMType.nonempty_iff_isTotallyComplex.mp ⟨Φ⟩
   have hterm (v : InfinitePlace E) :
       Complex.exp (2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v a -
           conj (2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v a)) =
