@@ -1070,7 +1070,9 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.mem_domain_realRealization_iff
     rw [complexifyLinearMap_oneTmulLinearMap, ← g.oneTmulLp_toLp, ← g.oneTmulLp_toLp,
       g.inner_oneTmulLp] at ha
     rw [InnerProductSpace.toDual_symm_apply]
-    exact congrArg Complex.re ha
+    simpa only [ContinuousLinearMap.comp_apply, Complex.reCLM_apply,
+      ContinuousLinearMap.coe_restrictScalars', innerSL_apply_apply,
+      LinearIsometry.coe_toContinuousLinearMap, Complex.ofReal_re] using congrArg Complex.re ha
   -- So `v` and `1 ⊗ w` have the same inner products with smooth sections, which are dense.
   have hvw : v = g.oneTmulLp μ 2 w :=
     (ContMDiffSection.denseRange_toLp (I := I₀) 2 μ ENNReal.ofNat_ne_top).eq_of_inner_left ℂ

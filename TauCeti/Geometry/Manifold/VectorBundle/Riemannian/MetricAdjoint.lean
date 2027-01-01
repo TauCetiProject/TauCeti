@@ -212,5 +212,5 @@ theorem ContMDiffSection.exists_forall_inner_apply_eq
   refine ⟨T.clmApply A, fun x v w ↦ ?_⟩
   have h := g₁.inner_adjoint_apply g₂ x (A x) w v
   simp only [g₁, g₂, ContMDiffRiemannianMetric.ofInnerProductSpace_inner] at h
-  rw [ContMDiffSection.clmApply_apply, real_inner_comm, ← h, real_inner_comm]
-  rfl
+  simp only [T, ContMDiffSection.clmApply_apply, ContMDiffSection.coeFn_mk]
+  rw [real_inner_comm, ← h, real_inner_comm]

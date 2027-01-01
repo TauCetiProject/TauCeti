@@ -149,6 +149,12 @@ theorem exists_isFormalAdjoint_of_complexifyLinearMap_mem
       (.inl (ContMDiffSection.isClosed_tsupport _).isCompact))] at h
   simp only [complexifyLinearMap_oneTmulLinearMap, ← inner_realPartLinearMap_eq_re_inner,
     realPartLinearMap_oneTmulLinearMap] at h
-  exact h
+  -- The value of the composite at `t`. The evaluation lemmas are applied as terms, since `simp` and
+  -- `rw` do not identify the two real module structures on the sections of `ℂ ⊗ W`.
+  have hQt : (realPartLinearMap I₀ F ∞ V ∘ₗ R.restrictScalars ℝ ∘ₗ oneTmulLinearMap I₀ G ∞ W) t =
+      realPartLinearMap I₀ F ∞ V (R (oneTmulLinearMap I₀ G ∞ W t)) :=
+    (LinearMap.comp_apply _ _ t).trans (congrArg _
+      ((LinearMap.comp_apply _ _ t).trans (LinearMap.restrictScalars_apply ℝ R _)))
+  simpa only [ContMDiffRiemannianMetric.toContinuousRiemannianMetric_inner, hQt] using h
 
 end TauCeti

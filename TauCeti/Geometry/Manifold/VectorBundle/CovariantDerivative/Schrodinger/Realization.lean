@@ -281,8 +281,10 @@ theorem mem_ker_roughLaplacian_iff_exists_smooth (hcov : cov.IsMetricCompatible)
   rw [← schrodinger_zero, mem_ker_schrodinger_iff hcov]
   refine exists_congr fun σ ↦ and_congr_right fun _ ↦ ?_
   rw [← hcov.roughLaplacian_eq_zero_iff_apply_eq_zero σ.contMDiff, smoothSchrodinger_zero]
-  exact ⟨fun h ↦ funext fun x ↦ by rw [← smoothRoughLaplacian_apply, h]; rfl,
-    fun h ↦ ContMDiffSection.ext fun x ↦ by rw [smoothRoughLaplacian_apply, h]; rfl⟩
+  exact ⟨fun h ↦ funext fun x ↦ by
+      rw [← smoothRoughLaplacian_apply, h, ContMDiffSection.coe_zero],
+    fun h ↦ ContMDiffSection.ext fun x ↦ by
+      rw [smoothRoughLaplacian_apply, h, ContMDiffSection.coe_zero]⟩
 
 /-- **The kernel of `∇*∇` on `L²(V)` consists of the sections with vanishing distributional
 covariant derivative**: for a metric connection `∇` on a bundle over a closed manifold, `f ∈ L²(V)`
