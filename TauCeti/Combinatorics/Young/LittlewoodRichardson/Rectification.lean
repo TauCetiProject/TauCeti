@@ -43,10 +43,11 @@ with rows `0 1` and `2`.
 * `TauCeti.SkewSemistandardYoungTableau.isLatticeWord_readingWord_iff_rectify_eq`: a tableau of
   content `ν` is a Littlewood–Richardson tableau exactly when it rectifies to the highest-weight
   tableau.
+* `TauCeti.SkewSemistandardYoungTableau.rectify_standardize_eq_iff_isLatticeWord`: a tableau of
+  content `ν` is a Littlewood–Richardson tableau exactly when its standardization rectifies to
+  `P_ν`.
 * `TauCeti.LRTableau.rowKnuthReadingWord_highestWeight`: row `i` of the highest-weight tableau
   reads `ν_i` letters `i`.
-* `TauCeti.SkewSemistandardYoungTableau.rectify_standardize_eq_iff_isLatticeWord`: the same, with
-  the standardization rectifying to `P_ν`.
 * `TauCeti.LRTableau.standardizeEquiv`: standardization as a bijection.
 * `TauCeti.natCard_lrTableau_eq_natCard_rectify_eq_rowSuperstandard`: the number of standard skew
   tableaux rectifying to `P_ν` is a Littlewood–Richardson coefficient.
