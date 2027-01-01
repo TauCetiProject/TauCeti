@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Algebra.Ring.SumsOfSquares
-public import TauCeti.Algebra.MvPolynomial.Polya
+public import TauCeti.Algebra.MvPolynomial.Polya.Basic
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.MvPolynomial.Expand.SumsOfSquares
 

@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Algebra.Order.CompleteField
-import TauCeti.Algebra.MvPolynomial.Polya
+import TauCeti.Algebra.MvPolynomial.Polya.Basic
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Uniform.Transfer
 
 /-!
@@ -36,7 +36,8 @@ infinitesimal term does not compensate.
 
 * `MvPolynomial.IsHomogeneous.eventually_coeff_sum_X_pow_mul_pos_of_isRealClosed`: Pólya's theorem
   over an Archimedean ordered real closed field, for every large `N`.
-* `MvPolynomial.IsHomogeneous.coeff_pos_of_forall_pos`: the same for some `N`.
+* `MvPolynomial.IsHomogeneous.exists_coeff_sum_X_pow_mul_pos_of_isRealClosed`:
+  the same for some `N`.
 
 ## References
 
@@ -94,7 +95,8 @@ theorem MvPolynomial.IsHomogeneous.eventually_coeff_sum_X_pow_mul_pos_of_isRealC
 /-- **Pólya's theorem over an Archimedean real closed field**, for one exponent: if a form `f` of
 degree `d` is positive on the standard simplex, then for some `N` every monomial of degree `N + d`
 has a positive coefficient in `(∑ i, X i) ^ N * f`. -/
-theorem MvPolynomial.IsHomogeneous.coeff_pos_of_forall_pos (hf : f.IsHomogeneous d)
+theorem MvPolynomial.IsHomogeneous.exists_coeff_sum_X_pow_mul_pos_of_isRealClosed
+    (hf : f.IsHomogeneous d)
     (hpos : ∀ x : σ → R, (∀ i, 0 ≤ x i) → ∑ i, x i = 1 → 0 < eval x f) :
     ∃ N : ℕ, ∀ β : σ →₀ ℕ, β.degree = N + d → 0 < ((∑ i, X i) ^ N * f).coeff β :=
   (hf.eventually_coeff_sum_X_pow_mul_pos_of_isRealClosed hpos).exists
