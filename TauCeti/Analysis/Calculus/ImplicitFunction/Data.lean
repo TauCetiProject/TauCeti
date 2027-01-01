@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Implicit
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.Topology.OpenPartialHomeomorph.Embedding
 
 -- Mathlib does not export equations relating the two implicit functions to the data.
 import all Mathlib.Analysis.Calculus.Implicit
@@ -25,6 +26,8 @@ through `pt` shows that `rightFun` is a chart of that level set at `pt`
 
 * `ImplicitFunctionData.levelSetChart`: on a level set of the left function of implicit-function
   data, the right function as an open partial homeomorphism whose source contains the base point.
+* `ImplicitFunctionData.exists_openPartialHomeomorph_of_isEmbedding`: the same chart on a space
+  embedded in the level set, as a neighbourhood of the base point.
 * `ImplicitFunctionData.exists_mem_nhds_injOn_implicitFunction` gives local injectivity of
   the implicit function in the right coordinate at the central level.
 * `HasStrictFDerivAt.exists_mem_nhds_injOn_implicitFunctionOfComplemented` and
@@ -32,6 +35,10 @@ through `pt` shows that `rightFun` is a chart of that level set at `pt`
   kernel of the derivative.
 * `HasStrictFDerivAt.implicitFunctionDataOfProj`: the implicit-function data of a map with
   surjective derivative and a given continuous projection onto the kernel of the derivative.
+* `HasStrictFDerivAt.implicitFunctionDataOfCoprod`: the implicit-function data of a map of two
+  variables whose partial derivative `D` in the first is surjective with complemented kernel. Its
+  right function keeps the second variable, so it gives charts of level sets with the second
+  variable as a coordinate.
 -/
 
 public section
@@ -113,6 +120,25 @@ theorem exists_mem_nhds_injOn_implicitFunction :
   obtain ⟨t, ht, h⟩ := φ.rightFun_implicitFunction.curry_nhds.self_of_nhds.exists_mem
   have hinv : Set.LeftInvOn φ.rightFun (φ.implicitFunction (φ.leftFun φ.pt)) t := h
   exact ⟨t, ht, hinv.injOn⟩
+
+open Topology in
+/-- **Charts of spaces embedded as level sets.** Let `Ψ : X → E` be an embedding into the level set
+`{x | φ.leftFun x = c}` whose range contains all the points of the level set near `φ.pt = Ψ x₀`.
+Then the right function, composed with `Ψ`, is a chart of `X` at `x₀`. -/
+theorem exists_openPartialHomeomorph_of_isEmbedding {X : Type*} [TopologicalSpace X] {Ψ : X → E}
+    (hΨ : IsEmbedding Ψ) {x₀ : X} (hx₀ : Ψ x₀ = φ.pt) (hc : ∀ x, φ.leftFun (Ψ x) = c)
+    (hr : ∀ᶠ z in 𝓝 φ.pt, φ.leftFun z = c → z ∈ Set.range Ψ) :
+    ∃ e : OpenPartialHomeomorph X G, x₀ ∈ e.source ∧ ∀ x ∈ e.source, e x = φ.rightFun (Ψ x) := by
+  have hpt : φ.leftFun φ.pt = c := hx₀ ▸ hc x₀
+  have hx : Set.codRestrict Ψ {x | φ.leftFun x = c} hc x₀ = ⟨φ.pt, hpt⟩ := Subtype.ext hx₀
+  obtain ⟨e, he, hev⟩ := (hΨ.codRestrict _ hc).exists_openPartialHomeomorph_of_range_mem_nhds
+    (x := x₀) (by
+      rw [hx]
+      filter_upwards [continuous_subtypeVal.continuousAt.eventually hr] with z hz
+      obtain ⟨x, h⟩ := hz z.property
+      exact ⟨x, Subtype.ext h⟩)
+    (φ.levelSetChart hpt) (hx ▸ φ.mem_levelSetChart_source hpt)
+  exact ⟨e, he, fun x hxe ↦ (hev hxe).trans (φ.levelSetChart_apply hpt _)⟩
 
 end ImplicitFunctionData
 
@@ -197,6 +223,73 @@ theorem implicitFunctionDataOfProj_rightDeriv :
     (hd.implicitFunctionDataOfProj hr P hP).rightDeriv = P := (rfl)
 
 end Proj
+
+section Coprod
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G] [CompleteSpace F]
+  {g : E × G → F} {T : G →L[𝕜] F} {b : E × G}
+
+omit [CompleteSpace E] [CompleteSpace F] [CompleteSpace G] in
+/-- The projection `(x, y) ↦ (P x, y)`, for a projection `P` onto the kernel of a surjective
+operator `D`, has a kernel complementary to that of `(x, y) ↦ D x + T y`. -/
+private theorem isCompl_ker_coprod_ker_prodMap (hr : D.range = ⊤) (P : E →L[𝕜] D.ker)
+    (hP : ∀ y : D.ker, P y = y) :
+    IsCompl (D.coprod T).ker (P.prodMap (ContinuousLinearMap.id 𝕜 G)).ker := by
+  refine ⟨Submodule.disjoint_def.2 ?_, Submodule.codisjoint_iff_exists_add_eq.2 ?_⟩
+  · rintro ⟨x, y⟩ h₁ h₂
+    obtain ⟨hx, rfl⟩ : P x = 0 ∧ y = 0 := by simpa using h₂
+    have hD : x ∈ D.ker := by simpa using h₁
+    have h := hP ⟨x, hD⟩
+    rw [hx] at h
+    simpa using (congrArg Subtype.val h).symm
+  · rintro ⟨x, y⟩
+    obtain ⟨v, hv⟩ := LinearMap.range_eq_top.1 hr (D x + T y)
+    replace hv : D v = D x + T y := hv
+    -- Move `v` in the kernel of `D` so that it is killed by `P`.
+    refine ⟨(x - (v - P v), y), (v - P v, 0), ?_, ?_, by simp⟩
+    · have h : D (P v) = 0 := (P v).property
+      simp [hv, h]
+    · simp [hP]
+
+/-- The implicit-function data for a map `g` of two variables whose derivative at `b` is
+`(x, y) ↦ D x + T y` with `D` surjective, and a given continuous projection `P` onto `ker D`: the
+map `(x, y) ↦ (g (x, y), (P x, y))` is a local homeomorphism near `b`. On a level set of `g` the
+second variable `y` is thus one of the coordinates. -/
+noncomputable def implicitFunctionDataOfCoprod (hg : HasStrictFDerivAt g (D.coprod T) b)
+    (hr : D.range = ⊤) (P : E →L[𝕜] D.ker) (hP : ∀ y : D.ker, P y = y) :
+    ImplicitFunctionData 𝕜 (E × G) F (D.ker × G) where
+  leftFun := g
+  leftDeriv := D.coprod T
+  rightFun := P.prodMap (ContinuousLinearMap.id 𝕜 G)
+  rightDeriv := P.prodMap (ContinuousLinearMap.id 𝕜 G)
+  pt := b
+  hasStrictFDerivAt_leftFun := hg
+  hasStrictFDerivAt_rightFun := (P.prodMap (ContinuousLinearMap.id 𝕜 G)).hasStrictFDerivAt
+  range_leftDeriv := LinearMap.range_eq_top.2 fun z ↦ by
+    obtain ⟨v, hv⟩ := LinearMap.range_eq_top.1 hr z
+    exact ⟨(v, 0), by simpa using hv⟩
+  range_rightDeriv := LinearMap.range_eq_top.2 fun z ↦ ⟨(z.1, z.2), by simp [hP]⟩
+  isCompl_ker := isCompl_ker_coprod_ker_prodMap hr P hP
+
+variable (hg : HasStrictFDerivAt g (D.coprod T) b) (hr : D.range = ⊤) (P : E →L[𝕜] D.ker)
+  (hP : ∀ y : D.ker, P y = y)
+
+/-- The base point of `HasStrictFDerivAt.implicitFunctionDataOfCoprod` is the point `b`. -/
+@[simp]
+theorem implicitFunctionDataOfCoprod_pt : (hg.implicitFunctionDataOfCoprod hr P hP).pt = b := (rfl)
+
+/-- The left function of `HasStrictFDerivAt.implicitFunctionDataOfCoprod` is `g`. -/
+@[simp]
+theorem implicitFunctionDataOfCoprod_leftFun :
+    (hg.implicitFunctionDataOfCoprod hr P hP).leftFun = g := (rfl)
+
+/-- The right function of `HasStrictFDerivAt.implicitFunctionDataOfCoprod` projects the first
+variable to `ker D` and keeps the second. -/
+@[simp]
+theorem implicitFunctionDataOfCoprod_rightFun (x : E × G) :
+    (hg.implicitFunctionDataOfCoprod hr P hP).rightFun x = (P x.1, x.2) := (rfl)
+
+end Coprod
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
 

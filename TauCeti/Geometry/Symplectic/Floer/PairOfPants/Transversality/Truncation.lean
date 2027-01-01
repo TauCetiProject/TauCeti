@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Family
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.CompactFamily
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.ExtendedOperator
 import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent.Truncation
 
 /-!
@@ -41,6 +44,10 @@ In the namespace `TauCeti.SymplecticForm`:
   data `(J_p, K_p)` that agree on the ends, a smooth family of data equal to them near `B`, zero
   over the punctures, and bounded in `J_p`, for which `J_p` and the zeroth-order term of the Floer
   operator in the orthonormal frame are uniformly `C^n` in the target point for every `n` and `p`.
+* `exists_isCompactlyVaryingFloerFamily_eventually_nhdsSet_eq`: for a family of almost complex
+  structures, the truncated structures are almost complex, and the truncated data form a family that
+  varies over a compact subset of `S`, to which the results on the conformal Floer section of such
+  families apply.
 * `exists_almostComplexStructure_pairOfPants_eventually_nhdsSet_eq_and_bounds`: truncated
   data which are again a perturbation, Hamiltonians at the ends and almost complex structures, with
   globally Lipschitz Hamiltonian vector fields and uniform bounds.
@@ -359,6 +366,108 @@ theorem exists_pairOfPantsFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn
     · simp [hz]
   · simp only [floerConformalZerothOrder_def, floerZerothOrder_def,
       indicator_of_mem (show z ∈ S from hz), J₁, K₁]
+
+/-- **Truncated families of Floer data vary over a compact set.** For parameters `p` in an open set
+`O` let `(K_p, J_p)` be smooth data on the pair of pants `S = ℂ ∖ {0, 1}`, for almost complex
+structures `J_p(z, y)`, which beyond the height `T₀` on the ends are `H_r(t) dt` and `J_r(t, y)`,
+for one-periodic Hamiltonians `H_r`, independently of `p`. For a compact set `B` there are data
+`J'_p`, `K'_{s,p}`, `K'_{t,p}` that agree with them for `y` near `B` and `z ∈ S`, with a
+neighbourhood of `B` that does not depend on `p`, such that
+
+* `J'_p(z, y)² = -1` for `p ∈ O` and `z ∈ S`;
+* for every base parameter in `O` and every order of smoothness, the new data are a family that
+  varies over a compact subset of `S`
+  (`TauCeti.SymplecticForm.IsCompactlyVaryingFloerFamily`), namely the compact core;
+* for every `p ∈ O` the structure `J'_p` is bounded and, for every `n`, both `J'_p` and the
+  zeroth-order term of the Floer operator, in the orthonormal frame of the cylindrical weight, are
+  uniformly `C^n` in `y` over `S`. -/
+theorem exists_isCompactlyVaryingFloerFamily_eventually_nhdsSet_eq {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {O : Set P} {K : P → ℂ → V → ℂ →L[ℝ] ℝ}
+    {J : P → ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} (ω : SymplecticForm V) (hO : IsOpen O)
+    (hKH : ∀ p ∈ O, ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K p w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hJeq : ∀ p ∈ O, ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J p (positiveEndChart r ζ) = Je r ζ.2)
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1))
+      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I))
+      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (P × (ℝ × ℝ)) × V ↦
+      (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap)
+      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
+    (hB : IsCompact B) :
+    ∃ (J' : P → ℝ × ℝ → V → V →L[ℝ] V) (Ks' Kt' : P → ℝ × ℝ → V → ℝ),
+      (∀ᶠ y in 𝓝ˢ B, ∀ p, ∀ z ∈ thricePuncturedSphereReal,
+        J' p z y = (J p z y).toLinearMap.toContinuousLinearMap ∧
+          Ks' p z y = K p (Complex.equivRealProdCLM.symm z) y 1 ∧
+          Kt' p z y = K p (Complex.equivRealProdCLM.symm z) y Complex.I) ∧
+      (∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ y,
+        J' p z y ∘L J' p z y = -ContinuousLinearMap.id ℝ V) ∧
+      (∀ p ∈ O, ∀ n, IsCompactlyVaryingFloerFamily ω thricePuncturedSphereReal cylindricalWeight
+        (Complex.equivRealProdCLM.symm ⁻¹' truncation (max T₀ 2)) O p n J' Ks' Kt') ∧
+      ∀ p ∈ O, (∃ C, ∀ z y, ‖J' p z y‖ ≤ C) ∧
+        ∀ n, IsUniformlyContDiffOn n thricePuncturedSphereReal univ (J' p) ∧
+          IsUniformlyContDiffOn n thricePuncturedSphereReal univ
+            (ω.floerConformalZerothOrder cylindricalWeight (J' p) (Ks' p) (Kt' p)) := by
+  have hle (n : ℕ) : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  obtain ⟨J', Ks', Kt', hJ', hKs', hKt', h0, hag, hJr, hJK, hu⟩ :=
+    ω.exists_pairOfPantsFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn hKH hH
+      (J := fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
+      (Je := fun r t y ↦ (Je r t y).toLinearMap.toContinuousLinearMap)
+      (fun p hp r ζ hζ ↦ by simp only [hJeq p hp r ζ hζ]) hKs hKt hJ hB
+  refine ⟨J', Ks', Kt', hag, fun p _ z hz y ↦ ?_, fun p hp n ↦ ?_, hu⟩
+  · obtain ⟨y', hy'⟩ := hJr p z hz (mem_range_self y)
+    simpa only [← hy', ContinuousLinearMap.mul_def, ContinuousLinearMap.one_def] using
+      (J p z y').toContinuousLinearMap_mul_self
+  obtain ⟨hM, hu⟩ := hu p hp
+  obtain ⟨hJd, ⟨K, hK⟩, -⟩ := ((hu 1).1.isUniformlyC1On one_ne_zero)
+    |>.forall_hasFDerivAt_and_exists_norm_fderiv_le_and_uniformEquicontinuous
+      fun z hz ↦ (h0 p z hz).1
+  obtain ⟨hGd, ⟨L, hL⟩, -⟩ := ((hu 1).2.isUniformlyC1On one_ne_zero)
+    |>.forall_hasFDerivAt_and_exists_norm_fderiv_le_and_uniformEquicontinuous fun z hz ↦ by
+      ext1 y
+      simp [floerConformalZerothOrder_def, floerZerothOrder_def, h0 p z hz]
+  exact
+    { isOpen := hO
+      base_mem := hp
+      isCompact := isCompact_preimage_truncation _
+      subset := preimage_truncation_subset_thricePuncturedSphereReal _
+      contDiffOn_structure := hJ'.of_le (mod_cast hle (n + 1))
+      contDiffOn_ds := hKs'.of_le (mod_cast hle (n + 2))
+      contDiffOn_dt := hKt'.of_le (mod_cast hle (n + 2))
+      eq_base := fun q hq z hz hzT ↦ by
+        obtain ⟨h₁, h₂⟩ := pairOfPantsFamily_eq_of_notMem_truncation hKH hJeq hq hp hz hzT
+        exact hJK q p z (by simp only [h₁]) h₂
+      exists_norm_le := hM
+      exists_lipschitzWith_structure := ⟨K, fun z ↦
+        lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hJd z y).differentiableAt) (hK z)⟩
+      exists_lipschitzWith_zerothOrder := ⟨L, fun z ↦
+        lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hGd z y).differentiableAt) (hL z)⟩ }
+
+/-- **Floer pairs of pants in `B` solve the Floer equation of truncated data.** Data
+`(J', K'_s, K'_t)` that agree near `B` with the data `(J, K)` have the same Floer operator along
+maps into `B`, so it vanishes along every Floer pair of pants in `B` for `(J, K)`. -/
+theorem floerOperator_eq_zero_of_eventually_nhdsSet_eq_of_mem_floerPairsOfPants
+    {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V} {J' : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks' Kt' : ℝ × ℝ → V → ℝ}
+    (hag : ∀ᶠ y in 𝓝ˢ B, ∀ z ∈ thricePuncturedSphereReal,
+      J' z y = (J z y).toLinearMap.toContinuousLinearMap ∧
+        Ks' z y = K (Complex.equivRealProdCLM.symm z) y 1 ∧
+        Kt' z y = K (Complex.equivRealProdCLM.symm z) y Complex.I)
+    {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a)
+    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) : ω.floerOperator J' Ks' Kt' u z = 0 := by
+  have hy := (eventually_nhdsSet_iff_forall.1 hag _ (mapsTo_of_mem_floerPairsOfPants hu hz)).mono
+    fun y h ↦ h z hz
+  rw [ω.floerOperator_congr_data_of_eventuallyEq u
+    (J' := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+    (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+    hy.self_of_nhds.1 (hy.mono fun y h ↦ h.2.1) (hy.mono fun y h ↦ h.2.2),
+    floerOperator_eq_zero_iff]
+  exact isComplexLinearMap_of_mem_floerPairsOfPants hu hz
 
 /-- Let `J₁`, `Ks₁`, `Kt₁` be families over the pair of pants `S = ℂ ∖ {0, 1}` for which `J₁` and
 the zeroth-order term of the Floer operator are smooth, with derivatives in `y` bounded uniformly

@@ -59,6 +59,8 @@ step and are not proved here.
 
 * `TauCeti.ModelWithCorners.mem_boundary_euclideanHalfSpace_iff`: boundary points are detected by
   the vanishing zeroth coordinate in any ambient chart.
+* `TauCeti.exists_chartedSpace_euclideanHalfSpace_boundary_eq`: half-space charts at every point,
+  reading exactly the points of a set `B` at height zero, form an atlas with boundary `B`.
 * `TauCeti.ModelWithCorners.isInteriorPoint_euclideanHalfSpace_iff`: interior points are detected
   by the positive zeroth coordinate in any ambient chart.
 * `TauCeti.mem_boundary_iff_transHomeomorph_prodUnique`: the same boundary criterion in an ambient
@@ -117,6 +119,24 @@ theorem ModelWithCorners.mem_boundary_euclideanHalfSpace_iff (hx : x ∈ e.sourc
     x ∈ (𝓡∂ (n + 1)).boundary M ↔ (e x).val 0 = 0 :=
   (ModelWithCorners.mem_boundary_iff_mem_frontier_range_of_finiteDimensional hx).trans
     (modelWithCornersEuclideanHalfSpace_mem_frontier_range_iff _)
+
+omit [ChartedSpace (EuclideanHalfSpace (n + 1)) M] in
+/-- **Half-space charts with prescribed boundary points.** If every point `x` of a space lies in the
+source of an open partial homeomorphism to the half-space whose zeroth coordinate vanishes at `x`
+exactly when `x ∈ B`, then the space has an atlas modelled on the half-space whose boundary is `B`.
+The atlas is topological: no compatibility of its charts is claimed. -/
+theorem exists_chartedSpace_euclideanHalfSpace_boundary_eq {B : Set M}
+    (h : ∀ x, ∃ c : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1)),
+      x ∈ c.source ∧ ((c x).val 0 = 0 ↔ x ∈ B)) :
+    ∃ _ : ChartedSpace (EuclideanHalfSpace (n + 1)) M, (𝓡∂ (n + 1)).boundary M = B := by
+  choose c hxc hcB using h
+  let C : ChartedSpace (EuclideanHalfSpace (n + 1)) M :=
+    { atlas := range c
+      chartAt := c
+      mem_chart_source := hxc
+      chart_mem_atlas := mem_range_self }
+  exact ⟨C, Set.ext fun x ↦
+    (ModelWithCorners.mem_boundary_euclideanHalfSpace_iff (hxc x)).trans (hcB x)⟩
 
 variable (n) in
 /-- Deleting the zeroth coordinate identifies the points that the half-space model sends to the
