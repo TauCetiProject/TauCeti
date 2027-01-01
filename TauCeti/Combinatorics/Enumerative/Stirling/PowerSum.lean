@@ -27,7 +27,7 @@ natural numbers. Over an arbitrary ring, and for an arbitrary integer interval, 
 
 * `Nat.sum_range_pow_eq_sum_factorial_mul_stirlingSecond_mul_choose`: in `ℕ`,
   `∑_{k < n} kᵐ = ∑_{j ≤ m} j! S(m, j) C(n, j + 1)`.
-* `TauCeti.factorial_mul_sum_Ico_pow_eq_sum_stirlingSecond_mul_descPochhammer`: over every ring,
+* `Nat.factorial_mul_sum_Ico_pow_eq_sum_stirlingSecond_mul_descPochhammer`: over every ring,
   `(m + 1)!` times the sum of `tᵐ` over the integers `p ≤ t < q`.
 * `TauCeti.sum_Ico_pow_eq_sum_stirlingSecond_mul_descPochhammer_div`: the sum of `tᵐ` over the
   integers `p ≤ t < q`, over a division ring in which `(m + 1)!` is not zero.
@@ -58,10 +58,6 @@ theorem sum_range_pow_eq_sum_factorial_mul_stirlingSecond_mul_choose (m n : ℕ)
   rw [← sum_range_choose_right, mul_sum]
   exact sum_congr rfl fun k _ ↦ by ring
 
-end Nat
-
-namespace TauCeti
-
 /-- **Sums of powers over an integer interval, with denominators cleared.** Over every ring and for
 integers `p ≤ q`, `(m + 1)!` times the sum of `tᵐ` over `p ≤ t < q` is the sum over `j ≤ m` of
 `(m + 1)! / (j + 1) · S(m, j)` times the difference of the falling factorial of degree `j + 1` at
@@ -73,15 +69,20 @@ theorem factorial_mul_sum_Ico_pow_eq_sum_stirlingSecond_mul_descPochhammer {R : 
     ((m + 1)! : R) * ∑ t ∈ Ico p q, (t : R) ^ m =
       ∑ j ∈ range (m + 1), (((m + 1)! / (j + 1) * m.stirlingSecond j : ℕ) : R) *
         ((descPochhammer R (j + 1)).eval (q : R) - (descPochhammer R (j + 1)).eval (p : R)) := by
-  simp only [pow_eq_sum_stirlingSecond_mul_descPochhammer_eval]
+  simp only [TauCeti.pow_eq_sum_stirlingSecond_mul_descPochhammer_eval]
   rw [sum_comm, mul_sum]
   refine sum_congr rfl fun j hj ↦ ?_
   have hdvd : j + 1 ∣ (m + 1)! := Nat.dvd_factorial j.succ_pos (mem_range.1 hj)
-  have hfac : (m + 1)! * m.stirlingSecond j =
-      (m + 1)! / (j + 1) * m.stirlingSecond j * (j + 1) := by
+  have hcoeff : ((m + 1)! : R) * m.stirlingSecond j =
+      ((m + 1)! / (j + 1) * m.stirlingSecond j : ℕ) * (j + 1) := by
+    norm_cast
     rw [mul_right_comm, Nat.div_mul_cancel hdvd]
-  rw [← sum_Ico_descPochhammer_eval j h, ← mul_sum, ← mul_assoc, ← mul_assoc, ← Nat.cast_mul, hfac,
-    Nat.cast_mul, Nat.cast_add_one]
+  rw [← TauCeti.sum_Ico_descPochhammer_eval j h]
+  simp only [← mul_sum, ← mul_assoc, hcoeff]
+
+end Nat
+
+namespace TauCeti
 
 /-- **Sums of powers over an integer interval.** For integers `p ≤ q`, the sum of `tᵐ` over
 `p ≤ t < q` is `∑_{j ≤ m} S(m, j) (q^((j+1)↓) - p^((j+1)↓)) / (j + 1)`, where `x^(i↓)` is the
@@ -95,14 +96,15 @@ theorem sum_Ico_pow_eq_sum_stirlingSecond_mul_descPochhammer_div {K : Type*} [Di
         ((descPochhammer K (j + 1)).eval (q : K) - (descPochhammer K (j + 1)).eval (p : K)) /
           (j + 1) := by
   refine mul_left_cancel₀ hm ?_
-  rw [factorial_mul_sum_Ico_pow_eq_sum_stirlingSecond_mul_descPochhammer m h, mul_sum]
+  rw [m.factorial_mul_sum_Ico_pow_eq_sum_stirlingSecond_mul_descPochhammer h, mul_sum]
   refine sum_congr rfl fun j hj ↦ ?_
   have hdvd : j + 1 ∣ (m + 1)! := Nat.dvd_factorial j.succ_pos (mem_range.1 hj)
   have hfac : ((m + 1)! : K) = ((m + 1)! / (j + 1) : ℕ) * ((j + 1 : ℕ) : K) := by
     rw [← Nat.cast_mul, Nat.div_mul_cancel hdvd]
   have hj0 : ((j + 1 : ℕ) : K) ≠ 0 := right_ne_zero_of_mul (hfac ▸ hm)
-  rw [hfac, ← Nat.cast_add_one, mul_assoc, (Nat.cast_commute (j + 1) _).eq, div_mul_cancel₀ _ hj0,
-    Nat.cast_mul, mul_assoc]
+  have hcancel (x : K) : ((j + 1 : ℕ) : K) * (x / (j + 1 : ℕ)) = x := by
+    rw [(Nat.cast_commute (j + 1) _).eq, div_mul_cancel₀ x hj0]
+  simp only [hfac, ← Nat.cast_add_one, Nat.cast_mul, mul_assoc, hcancel]
 
 /-- **Sums of powers through Stirling numbers**: `∑_{k < n} kᵐ = ∑_{j ≤ m} S(m, j) n^((j+1)↓) /
 (j + 1)`, where `n^(i↓)` is the falling factorial `n (n - 1) ⋯ (n - i + 1)`, in a division ring in
