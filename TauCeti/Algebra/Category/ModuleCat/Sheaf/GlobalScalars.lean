@@ -64,6 +64,7 @@ def restrictToGlobalScalars :
     (initialOpOfTerminal hT)).map g.val) (ModuleCat.restrictScalars.{v} f)⟩
 
 /-- `restrictToGlobalScalars` does not change a morphism of sheaves of modules on sections. -/
+@[simp]
 theorem restrictToGlobalScalars_map_hom_app_apply {M N : _root_.SheafOfModules.{v} A}
     (g : M ⟶ N) (U : Cᵒᵖ) (m : M.val.obj U) :
     ((restrictToGlobalScalars hT f).map g).hom.app U m = g.val.app U m :=

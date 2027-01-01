@@ -110,60 +110,34 @@ variable {e : X ≃ₜ X} {V : Opens X}
 /-- An isomorphism `X ⟶ X` as an element of the group of automorphisms of `X`. -/
 private noncomputable abbrev aut (φ : X ⟶ X) [IsIso φ] : Aut X := .of (asIso φ)
 
-/-- The translate `φ⁻ᵏ V` of an open `V`, where `e` is the homeomorphism underlying `φ`. -/
-private abbrev translate (e : X ≃ₜ X) (V : Opens X) (k : ℤ) : Opens X :=
-  ⟨⇑(e ^ k) ⁻¹' V, V.isOpen.preimage (e ^ k).continuous⟩
-
-private theorem disjoint_translate (hV : IsWanderingOpen e V) {i j : ℤ}
-    (hij : i ≠ j) : translate e V i ⊓ translate e V j = ⊥ := by
-  have h : Disjoint (⇑(e ^ i) ⁻¹' (V : Set X)) (⇑(e ^ j) ⁻¹' (V : Set X)) := by
-    simpa [Function.onFun, zpow_neg, ← Homeomorph.inv_def, Homeomorph.image_symm] using
-      (e.isWanderingOpen_iff_pairwise_disjoint_zpow.mp hV).2 (neg_injective.ne hij)
-  exact Opens.ext (Set.disjoint_iff_inter_eq_empty.mp h)
-
 /-- The `k`-th power of `φ` carries the translate `φ⁻ᵏ V` into `V`. -/
 private theorem translate_le_map_aut_zpow [IsIso φ] (he : ⇑φ.base = e) (k : ℤ) :
-    translate e V k ≤ (Opens.map (aut φ ^ k).asIso.hom.base).obj V := fun _ hx ↦
+    e.opensTranslate V k ≤ (Opens.map (aut φ ^ k).asIso.hom.base).obj V := fun _ hx ↦
   Opens.mem_map.mpr ((aut φ).coe_base_zpow he k ▸ hx)
 
 /-- The morphism `φ` carries the translate `φ⁻ᵏ V` into `φ⁻⁽ᵏ⁻¹⁾ V`. -/
 private theorem translate_le_map_translate_sub_one (he : ⇑φ.base = e) (k : ℤ) :
-    translate e V k ≤ (Opens.map φ.base).obj (translate e V (k - 1)) := fun x hx ↦ by
-  have h : (e ^ (k - 1)) (φ.base x) ∈ V := by
-    rw [he, ← Homeomorph.mul_apply, ← zpow_add_one, sub_add_cancel]
-    exact hx
-  exact h
+    e.opensTranslate V k ≤ (Opens.map φ.base).obj (e.opensTranslate V (k - 1)) := by
+  rw [TopCat.opensMap_obj_opensTranslate he, sub_add_cancel]
 
 /-- Restriction to the translates of `V` transports sections over `V` by the powers of `φ`: this
 family of maps is compatible, as the translates are disjoint. -/
 private theorem appLE_aut_zpow_comp_map_eq [IsIso φ] (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e)
-    (hV : IsWanderingOpen e V) ⦃W : Opens X⦄ ⦃i j : ℤ⦄ (a : W ⟶ translate e V i)
-    (b : W ⟶ translate e V j) :
+    (hV : IsWanderingOpen e V) ⦃W : Opens X⦄ ⦃i j : ℤ⦄ (a : W ⟶ e.opensTranslate V i)
+    (b : W ⟶ e.opensTranslate V j) :
     (aut φ ^ i).asIso.hom.appLE V _ (translate_le_map_aut_zpow he i) ≫ X.presheaf.map a.op =
       (aut φ ^ j).asIso.hom.appLE V _ (translate_le_map_aut_zpow he j) ≫ X.presheaf.map b.op := by
   rcases eq_or_ne i j with rfl | hij
   · rw [Subsingleton.elim a b]
   · exact (TopCat.Sheaf.isTerminalOfEqEmpty ⟨_, hX⟩
-      (le_bot_iff.mp ((le_inf a.le b.le).trans (disjoint_translate hV hij).le))).hom_ext _ _
-
-/-- The translates of `V` lie in their union `W`. -/
-private theorem translate_le {W : Opens X} (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (k : ℤ) :
-    translate e V k ≤ W :=
-  (Set.subset_iUnion (fun k : ℤ ↦ ⇑(e ^ k) ⁻¹' (V : Set X)) k).trans hW.ge
-
-/-- The translates of `V` cover their union `W`. -/
-private theorem ofArrows_translate_mem {W : Opens X}
-    (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) :
-    Sieve.ofArrows _ (fun k ↦ homOfLE (translate_le hW k)) ∈ Opens.grothendieckTopology _ W :=
-  (TauCeti.TopologicalSpace.Opens.ofArrows_mem_grothendieckTopology_iff _).mpr fun _ hx ↦
-    Set.mem_iUnion.mp (hW.le hx)
+      (le_bot_iff.mp (hV.disjoint_opensTranslate hij a.le b.le))).hom_ext _ _
 
 /-- Pulling back along `φ` a section over the union `W` of the translates of `V`, and restricting to
 `φ⁻ᵏ V`, is restricting to `φ⁻⁽ᵏ⁻¹⁾ V` and pulling back along `φ`. -/
 private theorem appLE_comp_map_translate (he : ⇑φ.base = e) {W : Opens X}
     (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (hφW : W ≤ (Opens.map φ.base).obj W) (k : ℤ) :
-    φ.appLE W W hφW ≫ X.presheaf.map (homOfLE (translate_le hW k)).op =
-      X.presheaf.map (homOfLE (translate_le hW (k - 1))).op ≫
+    φ.appLE W W hφW ≫ X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW k)).op =
+      X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW (k - 1))).op ≫
         φ.appLE _ _ (translate_le_map_translate_sub_one he k) := by
   rw [Hom.appLE_map, Hom.map_appLE]
 
@@ -172,10 +146,8 @@ private theorem appLE_comp_map_translate (he : ⇑φ.base = e) {W : Opens X}
 private theorem isIso_appLE_translate [IsIso φ] (he : ⇑φ.base = e) (k : ℤ) :
     IsIso (φ.appLE _ _ (translate_le_map_translate_sub_one (V := V) he k)) := by
   have hle := translate_le_map_translate_sub_one (V := V) he k
-  have h : (Opens.map φ.base).obj (translate e V (k - 1)) ≤ translate e V k := fun x hx ↦ by
-    have hx : (e ^ (k - 1)) (φ.base x) ∈ V := hx
-    rw [he, ← Homeomorph.mul_apply, ← zpow_add_one, sub_add_cancel] at hx
-    exact hx
+  have h : (Opens.map φ.base).obj (e.opensTranslate V (k - 1)) ≤ e.opensTranslate V k := by
+    rw [TopCat.opensMap_obj_opensTranslate he, sub_add_cancel]
   have : IsIso (homOfLE hle) := ⟨homOfLE h, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
   rw [Hom.appLE_def]
   infer_instance
@@ -189,18 +161,18 @@ private theorem hom_ext_of_comp_appLE_eq [IsIso φ] (hX : X.presheaf.IsSheaf) (h
     (h : s ≫ X.presheaf.map (homOfLE hVW).op = t ≫ X.presheaf.map (homOfLE hVW).op) : s = t := by
   -- the sections agree on `φ⁻ᵏ V` exactly when they agree on `φ⁻⁽ᵏ⁻¹⁾ V`
   have hstep (k : ℤ) :
-      s ≫ X.presheaf.map (homOfLE (translate_le hW k)).op =
-          t ≫ X.presheaf.map (homOfLE (translate_le hW k)).op ↔
-        s ≫ X.presheaf.map (homOfLE (translate_le hW (k - 1))).op =
-          t ≫ X.presheaf.map (homOfLE (translate_le hW (k - 1))).op := by
+      s ≫ X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW k)).op =
+          t ≫ X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW k)).op ↔
+        s ≫ X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW (k - 1))).op =
+          t ≫ X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW (k - 1))).op := by
     have := isIso_appLE_translate (V := V) he k
     conv_lhs =>
       rw [← hs, ← ht, Category.assoc, Category.assoc, appLE_comp_map_translate he hW hφW k,
         ← Category.assoc, ← Category.assoc, cancel_mono]
-  refine hX.hom_ext_ofArrows _ (ofArrows_translate_mem hW) fun k ↦ ?_
+  refine hX.hom_ext_ofArrows _ (Homeomorph.ofArrows_opensTranslate_mem hW) fun k ↦ ?_
   induction k using Int.induction_on with
   | zero =>
-    have h0 : translate e V 0 ≤ V := fun x hx ↦ by simpa using hx
+    have h0 : e.opensTranslate V 0 ≤ V := fun x hx ↦ by simpa using hx
     rw [← X.presheaf.map_comp_map_eq (homOfLE hVW).op (homOfLE h0).op, reassoc_of% h]
   | succ k ih => exact (hstep _).mpr (by rwa [add_sub_cancel_right])
   | pred k ih => exact (hstep _).mp ih
@@ -212,10 +184,10 @@ private theorem exists_comp_appLE_eq_and_comp_map_eq_id [IsIso φ] (hX : X.presh
     (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (hVW : V ≤ W)
     (hφW : W ≤ (Opens.map φ.base).obj W) :
     ∃ s, s ≫ φ.appLE W W hφW = s ∧ s ≫ X.presheaf.map (homOfLE hVW).op = 𝟙 _ := by
-  have hcover := ofArrows_translate_mem hW
+  have hcover := Homeomorph.ofArrows_opensTranslate_mem hW
   let s := hX.amalgamateOfArrows _ hcover _ fun _ _ _ a b _ ↦
     appLE_aut_zpow_comp_map_eq hX he hV a b
-  have hs (k : ℤ) : s ≫ X.presheaf.map (homOfLE (translate_le hW k)).op =
+  have hs (k : ℤ) : s ≫ X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW k)).op =
       (aut φ ^ k).asIso.hom.appLE V _ (translate_le_map_aut_zpow he k) :=
     hX.amalgamateOfArrows_map _ hcover _ _ k
   refine ⟨s, hX.hom_ext_ofArrows _ hcover fun k ↦ ?_, ?_⟩
@@ -227,8 +199,9 @@ private theorem exists_comp_appLE_eq_and_comp_map_eq_id [IsIso φ] (hX : X.presh
       Hom.appLE_comp_appLE]
     exact Hom.congr_appLE hk _ _
   · -- restriction to `V` factors through the translate `φ⁰ V`
-    have h0 : V ≤ translate e V 0 := fun x hx ↦ by simpa using hx
-    rw [← X.presheaf.map_comp_map_eq (homOfLE (translate_le hW 0)).op (homOfLE h0).op,
+    have h0 : V ≤ e.opensTranslate V 0 := fun x hx ↦ by simpa using hx
+    rw [← X.presheaf.map_comp_map_eq (homOfLE (Homeomorph.opensTranslate_le hW 0)).op
+      (homOfLE h0).op,
       reassoc_of% hs, Hom.appLE_map]
     have h1 : (aut φ ^ (0 : ℤ)).asIso.hom = 𝟙 X := by rw [zpow_zero, Aut.one_asIso, Iso.refl_hom]
     refine (Hom.congr_appLE h1 _ le_rfl).trans ?_
@@ -348,16 +321,16 @@ integer `k`, there is a unique function on `W` which agrees with `f k` on the tr
 every `k`. -/
 private theorem existsUnique_map_translate_eq (hX : X.presheaf.IsSheaf) (hV : IsWanderingOpen e V)
     (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (f : ℤ → X.presheaf.obj (op W)) :
-    ∃! s, ∀ k, X.presheaf.map (homOfLE (translate_le hW k)).op s =
-      X.presheaf.map (homOfLE (translate_le hW k)).op (f k) := by
+    ∃! s, ∀ k, X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW k)).op s =
+      X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW k)).op (f k) := by
   -- distinct translates are disjoint, so there is no compatibility condition
-  obtain rfl : W = iSup (translate e V) :=
-    Opens.ext (hW.trans (Opens.coe_iSup (translate e V)).symm)
+  obtain rfl : W = iSup (e.opensTranslate V) :=
+    Opens.ext (hW.trans (Opens.coe_iSup (e.opensTranslate V)).symm)
   obtain ⟨s, hs⟩ :=
     ((TopCat.Presheaf.isSheaf_iff_isSheaf_comp' (CategoryTheory.forget CommRingCat.{v}) _).mp
       hX).exists_isGluing_of_pairwise_disjoint
-        (fun _ _ hij ↦ disjoint_iff.mpr (disjoint_translate hV hij))
-        fun k ↦ X.presheaf.map (homOfLE (translate_le hW k)).op (f k)
+        (fun _ _ hij ↦ hV.disjoint_opensTranslate hij)
+        fun k ↦ X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW k)).op (f k)
   exact ⟨s, hs, fun t ht ↦ TopCat.Sheaf.eq_of_locally_eq ⟨X.presheaf, hX⟩ _ t s fun k ↦
     (ht k).trans (hs k).symm⟩
 
@@ -366,10 +339,10 @@ pullbacks that agree on `φ⁻ˡ V`. -/
 private theorem map_translate_appLE_congr (he : ⇑φ.base = e)
     (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (hφW : W ≤ (Opens.map φ.base).obj W) (l : ℤ)
     {s t : X.presheaf.obj (op W)}
-    (hst : X.presheaf.map (homOfLE (translate_le hW (l - 1))).op s =
-      X.presheaf.map (homOfLE (translate_le hW (l - 1))).op t) :
-    X.presheaf.map (homOfLE (translate_le hW l)).op (φ.appLE W W hφW s) =
-      X.presheaf.map (homOfLE (translate_le hW l)).op (φ.appLE W W hφW t) := by
+    (hst : X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW (l - 1))).op s =
+      X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW (l - 1))).op t) :
+    X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW l)).op (φ.appLE W W hφW s) =
+      X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW l)).op (φ.appLE W W hφW t) := by
   simp only [← ConcreteCategory.comp_apply, appLE_comp_map_translate he hW hφW l]
   rw [ConcreteCategory.comp_apply, hst, ConcreteCategory.comp_apply]
 
@@ -391,7 +364,7 @@ theorem exists_isUnit_appLE_eq_mul_of_isWanderingOpen (hX : X.presheaf.IsSheaf)
   obtain ⟨a, rfl⟩ := ha
   have hglue := existsUnique_map_translate_eq hX hV hW
   let Φ := (φ.appLE W W hφW).hom
-  let r (k : ℤ) := (X.presheaf.map (homOfLE (translate_le hW k)).op).hom
+  let r (k : ℤ) := (X.presheaf.map (homOfLE (Homeomorph.opensTranslate_le hW k)).op).hom
   have hext {s t} (hst : ∀ k, r k s = r k t) : s = t := (hglue fun _ ↦ t).unique hst fun _ ↦ rfl
   -- `φ` fixes all the powers of `a`
   have hΦ (m : ℤ) : Φ ↑(a ^ m) = ↑(a ^ m) := by
@@ -415,10 +388,11 @@ theorem exists_isUnit_appLE_eq_mul_of_isWanderingOpen (hX : X.presheaf.IsSheaf)
           omega
       _ = r l (a * u) := by rw [map_mul, hu]
   · -- on `V = φ⁰ V` the glued section is `a⁰ = 1`
-    have h0 : V ≤ translate e V 0 := fun x hx ↦ by simpa using hx
+    have h0 : V ≤ e.opensTranslate V 0 := fun x hx ↦ by simpa using hx
     have h (s) : X.presheaf.map (homOfLE hVW).op s = X.presheaf.map (homOfLE h0).op (r 0 s) :=
       -- `r 0` is the restriction to `φ⁰ V`, by definition
-      (CategoryTheory.Functor.map_map_apply X.presheaf (homOfLE (translate_le hW 0)).op
+      (CategoryTheory.Functor.map_map_apply X.presheaf
+        (homOfLE (Homeomorph.opensTranslate_le hW 0)).op
         (homOfLE h0).op (homOfLE hVW).op s).symm
     rw [h, hu, neg_zero, zpow_zero, Units.val_one, map_one, map_one]
 

@@ -8,9 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.ShortExact
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.GlobalScalars
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.SubOneComplex
-public import TauCeti.Topology.Sheaves.Cohomology.Instances
-
-import TauCeti.Topology.Sheaves.Cohomology.DirectImage
 
 /-!
 # The cohomology of eigensheaves
@@ -36,7 +33,8 @@ over which the cohomology groups are modules, and is then `k`-linear.
 
 For the quotient `q : X ⟶ Z` of a ringed space by an automorphism, `B` is `q_* 𝒪_X`. It has no
 cohomology in degree `n + 1` on `U` if `𝒪_X` has none in degree `n + 1` on `q⁻¹ U` and none in the
-degrees `1, …, n + 1` on the preimages of the members of a basis of `Z`.
+degrees `1, …, n + 1` on the preimages of the members of a basis of `Z`, by
+`TauCeti.Topology.subsingleton_H'_succ_pushforward`.
 
 ## Main definitions
 
@@ -48,8 +46,6 @@ degrees `1, …, n + 1` on the preimages of the members of a basis of `Z`.
 
 * `TauCeti.SheafOfModules.shortExact_scaledEndOver_sub_id`: the sequence of the eigensheaf as a
   sequence of sheaves of `k`-modules, whose underlying sequence of abelian sheaves is short exact.
-* `TauCeti.SheafOfModules.subsingleton_H'_restrictedUnit_sheafMap`: a criterion for `q_* 𝒪_X` to
-  have no cohomology on an open in a given positive degree.
 -/
 
 public section
@@ -82,7 +78,9 @@ abbrev scaledEndOver : (restrictToGlobalScalars hT f).obj (restrictedUnit ι) �
 theorem scaledEndOver_hom_app_hom_apply {U : C} (s : B.obj.obj (op U)) :
     @Eq (B.obj.obj (op U)) (((scaledEndOver ι φ hφ hT c f).hom.app (op U)).hom s)
       (ι.hom.app (op U) (A.obj.map (hT.from U).op ↑c⁻¹) * φ.hom.app (op U) s) :=
-  scaledEnd_val_app ι φ hφ hT _ s
+  show @Eq (B.obj.obj (op U)) _ _ from
+    (restrictToGlobalScalars_map_hom_app_apply hT f (scaledEnd ι φ hφ hT ↑c⁻¹) (op U) s).trans
+      (scaledEnd_val_app ι φ hφ hT _ s)
 
 /-- The endomorphism `c⁻¹ φ - 1` of sheaves of `k`-modules vanishes on the eigensheaf for `c`. -/
 theorem map_eigenSubmodule_ι_comp_scaledEndOver_sub_id :
@@ -133,32 +131,26 @@ def eigensheafCohomologyIso [J.HasSheafCompose (forget₂ CommRingCat RingCat.{v
     (hi := map_eigenSubmodule_ι_comp_scaledEndOver_sub_id ι φ hφ hT c f)
     (shortExact_scaledEndOver_sub_id f hS) U n h
 
+/-- `eigensheafCohomologyIso` is the comparison `CategoryTheory.Sheaf.subOneComplexHomologyIso` for
+the endomorphism `c⁻¹ φ` of `B`, so the descriptions of the latter in degrees `0` and `1` and its
+naturality apply. -/
+theorem eigensheafCohomologyIso_eq [J.HasSheafCompose (forget₂ CommRingCat RingCat.{v})]
+    {A B : Sheaf J CommRingCat.{v}} {ι : A ⟶ B} {φ : B ⟶ B} {hφ : ι ≫ φ = ι} {T : C}
+    {hT : IsTerminal T} {c : (A.obj.obj (op T))ˣ} {k : Type w} [CommRing k]
+    [J.HasSheafCompose (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})]
+    [HasSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+    [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
+    (f : k →+* (ringCatSheaf A).obj.obj (op T))
+    (hS : (eigensheafShortComplex ι φ hφ hT c).ShortExact) (U : C) (n : ℕ)
+    (h : ∀ j < n, Subsingleton (Sheaf.H'.{v}
+      ((_root_.SheafOfModules.toSheaf _).obj (restrictedUnit ι)) (j + 1) U)) :
+    eigensheafCohomologyIso f hS U n h =
+      Sheaf.subOneComplexHomologyIso
+        (hi := map_eigenSubmodule_ι_comp_scaledEndOver_sub_id ι φ hφ hT c f)
+        (shortExact_scaledEndOver_sub_id f hS) U n h :=
+  (rfl)
+
 end Site
-
-section DirectImage
-
-open AlgebraicGeometry AlgebraicGeometry.SheafedSpace TopologicalSpace
-
-variable {X Z : SheafedSpace.{_, _, u} CommRingCat.{u}} {q : X ⟶ Z}
-
-/-- Let `q : X ⟶ Z` be a morphism of ringed spaces. If `𝒪_X` has no cohomology in degree `n + 1` on
-`q⁻¹ U` and none in the degrees `1, …, n + 1` on the preimages of the members of a basis of `Z`,
-then `q_* 𝒪_X` has none in degree `n + 1` on `U`. -/
-theorem subsingleton_H'_restrictedUnit_sheafMap {𝓑 : Set (Opens Z)} (h𝓑 : Opens.IsBasis 𝓑)
-    (n : ℕ) (hX : ∀ V ∈ 𝓑, ∀ j ≤ n, Subsingleton (Sheaf.H'.{u}
-      ((_root_.SheafOfModules.toSheaf _).obj
-        (_root_.SheafOfModules.unit.{u} (ringCatSheaf X.sheaf))) (j + 1) ((Opens.map q.hom.base).obj V)))
-    {U : Opens Z}
-    (hU : Subsingleton (Sheaf.H'.{u} ((_root_.SheafOfModules.toSheaf _).obj
-      (_root_.SheafOfModules.unit.{u} (ringCatSheaf X.sheaf)))
-        (n + 1) ((Opens.map q.hom.base).obj U))) :
-    Subsingleton (Sheaf.H'.{u}
-      ((_root_.SheafOfModules.toSheaf _).obj (restrictedUnit.{u} (sheafMap q))) (n + 1) U) :=
-  -- by definition, the abelian sheaf underlying `q_* 𝒪_X` is the direct image of that underlying
-  -- `𝒪_X`
-  TauCeti.Topology.subsingleton_H'_succ_pushforward q.hom.base h𝓑 _ n hX hU
-
-end DirectImage
 
 end
 

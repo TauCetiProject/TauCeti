@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 import TauCeti.Topology.Sheaves.CyclicQuotient
-import TauCeti.Topology.Sheaves.Exact
 
 /-!
 # The short exact sequence of an eigensheaf
@@ -94,12 +93,14 @@ def scaledEnd (a : A.obj.obj (op T)) : restrictedUnit ι ⟶ restrictedUnit ι w
         have h : ι.hom.app V (A.obj.map (hT.from V.unop).op a) * φ.hom.app V (B.obj.map f s) =
             B.obj.map f (ι.hom.app U (A.obj.map (hT.from U.unop).op a) * φ.hom.app U s) := by
           rw [map_mul, map_hom_app_map_from, NatTrans.naturality_apply φ.hom]
+        -- the map is evaluated on sections by definition
         exact h }
     fun U r (s : B.obj.obj U) ↦ by
       have h : ι.hom.app U (A.obj.map (hT.from U.unop).op a) *
           φ.hom.app U (ι.hom.app U r * s) =
             ι.hom.app U r * (ι.hom.app U (A.obj.map (hT.from U.unop).op a) * φ.hom.app U s) := by
         rw [map_mul, isEigensection_one_iff.mp (isEigensection_app (hT := hT) hφ r), mul_left_comm]
+      -- a section `r` of `A` acts on `restrictedUnit ι` as multiplication by `ι r`, by definition
       exact h
 
 /-- On sections, `scaledEnd ι φ hφ hT a` is `s ↦ a * φ s`. -/
@@ -115,6 +116,8 @@ theorem scaledEnd_inv_app_eq_iff (c : (A.obj.obj (op T))ˣ) {U : Cᵒᵖ} (s : B
   let ψ : A.obj.obj (op T) →+* B.obj.obj U :=
     (ι.hom.app U).hom.comp (A.obj.map (hT.from U.unop).op).hom
   rw [scaledEnd_val_app, isEigensection_iff]
+  -- the values of `ι` at the restrictions of `c` and `c⁻¹` are those of the unit `ψ c` and of its
+  -- inverse, by definition
   exact Units.inv_mul_eq_iff_eq_mul (Units.map ψ.toMonoidHom c)
 
 /-- On sections, `scaledEnd ι φ hφ hT a - 𝟙` is `s ↦ a * φ s - s`. -/
@@ -171,6 +174,7 @@ theorem epi_scaledEnd_sub_id [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
     (scaledEnd ι φ hφ hT 1 - 𝟙 _).val) (U := op V) t')
   -- over `W` we have `t = u * t'` and `t' = φ s - s`, so `u * s` is mapped to `t`
   rintro W g ⟨(s : B.obj.obj (op W)), hs⟩
+  -- the sections and restriction maps of `restrictedUnit ι` are those of `B`, by definition
   replace hs : φ.hom.app (op W) s - s = B.obj.map g.op t' := by
     refine .trans ?_ hs
     refine .trans ?_ (scaledEnd_sub_id_val_app ι φ hφ hT 1 s).symm
@@ -205,29 +209,32 @@ variable {X Z : SheafedSpace.{_, _, v} CommRingCat.{v}} {φ : X ⟶ X} {q : X �
 
 /-- If `q : X ⟶ Z` is the quotient on points by an automorphism `φ` without non-wandering points,
 then `φ - 1` is an epimorphism on `q_* 𝒪_X`. -/
-theorem epi_scaledEnd_one_sub_id [IsIso φ]
+theorem epi_scaledEnd_one_sub_id_sheafMap [IsIso φ]
     (hq : IsColimit (Cofork.ofπ (f := 𝟙 _) (g := φ.hom.base) q.hom.base
       (congrArg PresheafedSpace.Hom.base w)))
     (hφ : nonwanderingSet φ.hom.base = ∅) :
     Epi (scaledEnd.{v} (sheafMap q) (pushforwardSheafEnd w) (sheafMap_comp_pushforwardSheafEnd w)
       isTerminalTop 1 - 𝟙 _) := by
   let G := forget₂ CommRingCat.{v} RingCat.{v} ⋙ forget₂ RingCat.{v} AddCommGrpCat.{v}
-  let Ψ : X.presheaf ⋙ G ⟶ (TopCat.Presheaf.pushforward _ φ.hom.base).obj (X.presheaf ⋙ G) :=
-    Functor.whiskerRight φ.hom.c G
-  have : IsIso φ.hom := inferInstanceAs (IsIso (SheafedSpace.forgetToPresheafedSpace.map φ))
-  have : IsIso Ψ :=
-    inferInstanceAs (IsIso (((Functor.whiskeringRight _ _ _).obj G).map φ.hom.c))
-  have hF : TopCat.Presheaf.IsSheaf (X.presheaf ⋙ G) :=
-    ((sheafCompose _ G).obj X.sheaf).property
+  let F : TopCat.Sheaf AddCommGrpCat.{v} X := (sheafCompose _ G).obj X.sheaf
+  let Φ : F ⟶ (TopCat.Sheaf.pushforward _ φ.hom.base).obj F := ⟨Functor.whiskerRight φ.hom.c G⟩
+  have : IsIso Φ.hom := inferInstanceAs (IsIso (Functor.whiskerRight φ.hom.c G))
+  have : IsIso Φ := (isIso_iff_of_reflects_iso Φ (sheafToPresheaf _ _)).mp this
+  have hw : 𝟙 _ ≫ q.hom.base = φ.hom.base ≫ q.hom.base := congrArg PresheafedSpace.Hom.base w
   refine (_root_.SheafOfModules.toSheaf.{v} _).epi_of_epi_map ?_
-  refine TopCat.Sheaf.epi_of_isBasis
-    (hF.isBasis_setOf_forall_exists_map_app_sub_eq hq Ψ hφ) _ fun U hU t ↦ ?_
-  obtain ⟨s, hs⟩ := hU t
-  refine ⟨s, .trans ?_ hs⟩
-  refine (scaledEnd_sub_id_val_app.{v} (sheafMap q) (pushforwardSheafEnd w)
-    (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop 1 (U := op U) s).trans ?_
-  rw [map_one, map_one, one_mul, pushforwardSheafEnd_hom_app, PresheafedSpace.Hom.appLE_def]
-  rfl
+  -- on the underlying abelian sheaf `q_* 𝒪_X`, the endomorphism is the one induced by `φ`
+  have h : (_root_.SheafOfModules.toSheaf.{v} _).map (scaledEnd.{v} (sheafMap q)
+      (pushforwardSheafEnd w) (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop 1 - 𝟙 _) =
+        TopCat.Sheaf.pushforwardEnd hw Φ - 𝟙 _ := by
+    ext U (s : F.obj.obj (op ((Opens.map q.hom.base).obj U.unop)))
+    refine (scaledEnd_sub_id_val_app.{v} (sheafMap q) (pushforwardSheafEnd w)
+      (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop 1 (U := U) s).trans ?_
+    rw [map_one, map_one, one_mul, pushforwardSheafEnd_hom_app, PresheafedSpace.Hom.appLE_def]
+    -- forgetting the ring structures does not change sections and restriction maps
+    exact (congrArg (· - s)
+      (ConcreteCategory.congr_hom (TopCat.Sheaf.pushforwardEnd_hom_app hw Φ U) s)).symm
+  rw [h]
+  exact TopCat.Sheaf.epi_pushforwardEnd_sub_id hq Φ hφ
 
 /-- **The short exact sequence of an eigensheaf on a quotient**: if `q : X ⟶ Z` is the quotient on
 points by an automorphism `φ` without non-wandering points, then for every invertible global
@@ -239,8 +246,7 @@ theorem shortExact_eigensheafShortComplex_sheafMap [IsIso φ]
     (hφ : nonwanderingSet φ.hom.base = ∅) (c : (Z.sheaf.obj.obj (op ⊤))ˣ) :
     (eigensheafShortComplex.{v} (sheafMap q) (pushforwardSheafEnd w)
       (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop c).ShortExact :=
-  have := epi_scaledEnd_one_sub_id hq hφ
-  have : IsIso φ.hom := inferInstanceAs (IsIso (SheafedSpace.forgetToPresheafedSpace.map φ))
+  have := epi_scaledEnd_one_sub_id_sheafMap hq hφ
   shortExact_eigensheafShortComplex.{v} (hasLocalEigenunits_sheafMap hq hφ
     (c.isUnit.map ((sheafMap q).hom.app _).hom))
 

@@ -25,8 +25,7 @@ The other statements assume that the underlying sequence of abelian sheaves is s
 need no sheafification of `R`-modules, and the ring and the objects of the site may lie in any
 universes. On a small site, with `R` in the universe of the site, this holds for short exact
 sequences of sheaves of `R`-modules, by
-`CategoryTheory.Sheaf.shortExact_map_sheafCompose_forget₂_moduleCat`. It implies that `F₁` is the
-kernel of `F₂ ⟶ F₃` (`CategoryTheory.ShortComplex.ShortExact.fIsKernelOfMapForget₂`).
+`CategoryTheory.Sheaf.shortExact_map_sheafCompose_forget₂_moduleCat`.
 
 ## Main definitions
 
@@ -88,6 +87,7 @@ def cohomologyZeroLinearEquivKer (X : C) :
 
 /-- `cohomologyZeroLinearEquivKer` sends a class to the image in `F₂(X)` of the corresponding
 section of `F₁`. -/
+@[simp]
 theorem coe_cohomologyZeroLinearEquivKer (X : C)
     (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₁).H'.{w'} 0 X) :
     (cohomologyZeroLinearEquivKer hS X x : S.X₂.obj.obj (Opposite.op X)) =
@@ -116,13 +116,6 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {R : Type w}
   {S T : ShortComplex (Sheaf J (ModuleCat.{v} R))}
   (hS : (S.map (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}))).ShortExact)
   (hT : (T.map (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}))).ShortExact)
-
-omit [HasExt.{w'} (Sheaf J AddCommGrpCat.{v})] in
-/-- If the underlying sequence of abelian sheaves is short exact, then the first map of a sequence
-of sheaves of `R`-modules is a kernel of the second. -/
-def fIsKernelOfMapForget₂ : IsLimit (KernelFork.ofι S.f S.zero) :=
-  isLimitOfReflects (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}))
-    ((KernelFork.isLimitMapConeEquiv _ _).symm hS.fIsKernel)
 
 /-- An additive map that commutes with scalars, as a linear map. It is stated for abstract modules,
 so that the type checker does not compare the additive structures of cohomology groups below. -/
