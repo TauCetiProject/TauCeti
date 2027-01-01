@@ -38,6 +38,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `scalarFieldStress`: the stress–energy tensor.
 * `traceOf_scalarFieldStress`: its trace.
+* `scalarFieldStress_congr_of_eventuallyEq`: its locality.
 * `scalarFieldStress_const_smul`: its scaling under `φ ↦ c φ`.
 * `mdifferentiableAt_scalarFieldStress_apply`: its differentiability.
 * `IsLeviCivitaConnection.divergenceBilinearTensor_scalarFieldStress`: its divergence.
@@ -101,6 +102,20 @@ theorem scalarFieldStress_const (a : ℝ) : g.scalarFieldStress V (fun _ ↦ a) 
   ext v w
   simp [h]
 
+/-- The stress–energy tensor of the zero scalar field is `-V(0) g`. -/
+@[simp]
+theorem scalarFieldStress_zero : g.scalarFieldStress V (0 : M → ℝ) x = -V 0 • g x :=
+  g.scalarFieldStress_const V x 0
+
+variable {φ x} in
+/-- The stress–energy tensor at `x` of a scalar field depends only on the field near `x`. -/
+theorem scalarFieldStress_congr_of_eventuallyEq {ψ : M → ℝ} (h : φ =ᶠ[𝓝 x] ψ) :
+    g.scalarFieldStress V φ x = g.scalarFieldStress V ψ x := by
+  have hd : mvfderiv I φ x = mvfderiv I ψ x := by
+    rw [← apply_gradient, ← apply_gradient, g.gradient_eq_of_eventuallyEq h]
+  rw [scalarFieldStress_def, scalarFieldStress_def, hd, g.gradient_eq_of_eventuallyEq h,
+    h.eq_of_nhds]
+
 /-- Adding a constant `c` to the potential subtracts `c g` from the stress–energy tensor. So a
 constant potential acts as a cosmological constant. -/
 theorem scalarFieldStress_add_const_potential (c : ℝ) :
@@ -115,9 +130,8 @@ theorem scalarFieldStress_const_smul (c : ℝ) :
     g.scalarFieldStress (fun s ↦ c ^ 2 * V (s / c)) (c • φ) x =
       c ^ 2 • g.scalarFieldStress V φ x := by
   rcases eq_or_ne c 0 with rfl | hc
-  · have h : mvfderiv I (0 : M → ℝ) x = 0 := mvfderiv_const 0
-    ext v w
-    simp [h]
+  · ext v w
+    simp
   ext v w
   simp only [scalarFieldStress_apply, gradient_const_smul, _root_.mvfderiv_const_smul, map_smul,
     smul_apply, Pi.smul_apply, smul_eq_mul, mul_div_cancel_left₀ _ hc]
@@ -133,9 +147,8 @@ theorem traceOf_scalarFieldStress :
   have h₁ : (g x).toBilinForm.traceOf (g.nondegenerate x)
       (LinearMap.BilinForm.linMulLin (mvfderiv I φ x).toLinearMap (mvfderiv I φ x).toLinearMap) =
         g x (g.gradient φ x) (g.gradient φ x) := by
-    rw [(g x).toBilinForm.traceOf_eq_trace (g.nondegenerate x)
-      (S := (mvfderiv I φ x).toLinearMap.smulRight (g.gradient φ x)) fun v w ↦ by simp]
-    simp
+    rw [apply_gradient_left]
+    exact (g x).toBilinForm.traceOf_linMulLin (g.nondegenerate x) (g.apply_gradient_left φ x)
   have h₂ : (g.scalarFieldStress V φ x).toBilinForm =
       LinearMap.BilinForm.linMulLin (mvfderiv I φ x).toLinearMap (mvfderiv I φ x).toLinearMap -
         ((1 / 2 : ℝ) * g x (g.gradient φ x) (g.gradient φ x) + V (φ x)) •
@@ -224,7 +237,7 @@ theorem scalarFieldStress_apply_normal_self (hφ : MDiffAt φ (F y))
     g.scalarFieldStress V φ (F y) ν ν =
       (1 / 2 : ℝ) * (mvfderiv I φ (F y) ν ^ 2 +
         γ y (γ.gradient (φ ∘ F) y) (γ.gradient (φ ∘ F) y)) + V (φ (F y)) := by
-  rw [scalarFieldStress_apply, hν, apply_gradient_self_eq_of_normal hφ hγ hν horth]
+  rw [scalarFieldStress_apply, apply_gradient_self_eq_of_normal hφ hγ (by simp [hν]) horth, hν]
   ring
 
 omit [FiniteDimensional ℝ E'] [IsManifold J ∞ S] in

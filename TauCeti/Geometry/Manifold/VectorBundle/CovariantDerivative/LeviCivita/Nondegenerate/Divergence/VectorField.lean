@@ -61,8 +61,8 @@ theorem mdifferentiableAt_smulRight_apply (hk : k ≠ 0) (hX : MDiffAt (T% X) x)
     Pi.mul_def] using (g.mdifferentiableAt_apply hk hX hσ).mul
       (g.mdifferentiableAt_apply hk hY hτ)
 
-/-- For a connection compatible with `g`, the covariant derivative of `X♭ ⊗ Y♭` is
-`∇_v (X♭ ⊗ Y♭) = (∇_v X)♭ ⊗ Y♭ + X♭ ⊗ (∇_v Y)♭`. -/
+/-- For a connection compatible with `g`, the covariant derivative of `X♭ ⊗ Y♭` in the direction `z`
+is `(∇_z (X♭ ⊗ Y♭))(v, w) = g(∇_z X, v) g(Y, w) + g(X, v) g(∇_z Y, w)`. -/
 theorem IsMetricCompatible.derivBilinearTensor_smulRight_apply (hcov : g.IsMetricCompatible cov)
     (hk : k ≠ 0) (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) (v w z : TangentSpace I x) :
     cov.derivBilinearTensor (fun y ↦ (g y (X y)).smulRight (g y (Y y))) x v w z =

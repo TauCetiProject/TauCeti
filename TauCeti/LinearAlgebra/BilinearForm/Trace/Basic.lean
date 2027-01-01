@@ -24,6 +24,7 @@ nor positivity of `B` is assumed.
   value in a basis and the dual basis, and in an orthogonal basis.
 * `LinearMap.BilinForm.traceOf_compr₂`: the trace commutes with a linear map applied to the values.
 * `LinearMap.BilinForm.traceOf_eq_trace`: for a bilinear form, the trace is that of an endomorphism.
+* `LinearMap.BilinForm.traceOf_linMulLin`: the trace of a product of two linear forms.
 -/
 
 public section
@@ -79,6 +80,12 @@ theorem traceOf_eq_trace (hB : B.Nondegenerate) {C : LinearMap.BilinForm K V} {S
   rw [B.traceOf_eq_sum_dualBasis hB C (finBasis K V),
     ← sum_apply_dualBasis_eq_trace hB.flip (B.dualBasis hB (finBasis K V))]
   simp [dualBasis_flip_dualBasis, h]
+
+/-- The trace of the product `(v, w) ↦ φ v * ψ w` of two linear forms is `φ a`, where `a` is the
+vector with `ψ = B(a, ·)`. -/
+theorem traceOf_linMulLin (hB : B.Nondegenerate) {φ ψ : V →ₗ[K] K} {a : V}
+    (h : ∀ w, B a w = ψ w) : B.traceOf hB (linMulLin φ ψ) = φ a := by
+  rw [B.traceOf_eq_trace hB (S := φ.smulRight a) fun v w ↦ by simp [h], LinearMap.trace_smulRight]
 
 /-- The trace is natural under linear equivalences: if `e` carries `B` to `B'` and `C` to `C'`, then
 the trace of `C'` with respect to `B'` is the trace of `C` with respect to `B`. -/

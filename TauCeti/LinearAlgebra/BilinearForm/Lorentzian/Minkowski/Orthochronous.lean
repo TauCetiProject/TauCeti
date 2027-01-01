@@ -75,7 +75,7 @@ theorem apply_sub_sum_apply_map_of_mem_isometryGroup {ι F : Type*} [Fintype ι]
     (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) nondegenerate_minkowskiForm nondegenerate_minkowskiForm
     (LinearMap.isometryGroup_map_app _ g) (C := B.compl₁₂ (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E).toLinearMap
       (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E).toLinearMap) (C' := B) fun _ _ ↦ rfl
-  rw [traceOf_minkowskiForm b, traceOf_minkowskiForm b] at h
+  rw [b.traceOf_minkowskiForm, b.traceOf_minkowskiForm] at h
   simpa using (congrArg Neg.neg h).symm
 
 /-- An orthochronous isometry `g` of the Minkowski form preserves the open future cone `‖x‖ < t`:

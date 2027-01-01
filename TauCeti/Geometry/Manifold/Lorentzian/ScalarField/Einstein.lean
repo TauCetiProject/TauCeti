@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.ScalarField.Stress
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Einstein
+import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.ContractedBianchi
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 
@@ -154,22 +155,25 @@ theorem IsLeviCivitaConnection.laplacian_eq_deriv_of_mvfderiv_ne_zero
   exact sub_eq_zero.1 ((smul_eq_zero.1 ((smul_eq_zero.1 hdiv).resolve_left hκ)).resolve_right hx)
 
 /-- **The metric equation implies the wave equation.** For the Levi-Civita connection and `κ ≠ 0`,
-the metric equation `G = κ T_V(φ)` implies `∇^μ ∇_μ φ = V'(φ)` on the closure of the set where
-`dφ ≠ 0`. -/
+if the metric equation `G = κ T_V(φ)` holds near a point in the closure of the set where `dφ ≠ 0`,
+then the wave equation `∇^μ ∇_μ φ = V'(φ)` holds at that point. -/
 theorem IsLeviCivitaConnection.laplacian_eq_deriv_of_mem_closure
-    (h : g.IsLeviCivitaConnection cov) (hk : 2 ≤ k) (hκ : κ ≠ 0) (hφ : ContMDiff I 𝓘(ℝ) 2 φ)
-    (hV : ContDiff ℝ 1 V)
-    (hG : ∀ y, g.einsteinTensor cov y = κ • (g.scalarFieldStress V φ y).toBilinForm)
+    (h : g.IsLeviCivitaConnection cov) (hk : 2 ≤ k) (hκ : κ ≠ 0)
+    (hφ : ContMDiffAt I 𝓘(ℝ) 2 φ x) (hV : ContDiff ℝ 1 V)
+    (hG : ∀ᶠ y in 𝓝 x, g.einsteinTensor cov y = κ • (g.scalarFieldStress V φ y).toBilinForm)
     (hx : x ∈ closure {y | mvfderiv I φ y ≠ 0}) : g.laplacian cov φ x = deriv V (φ x) := by
   have : CovariantDerivative.ContMDiffCovariantDerivative cov 0 :=
     .of_le_of_contMDiffVectorBundle (n := ⊤) inferInstance (by simp)
-  have hL : Continuous (g.laplacian cov φ) :=
-    (g.contMDiff_laplacian cov (n := 0) (by simpa using one_le_two.trans hk)
-      (by simpa using hφ)).continuous
-  have hR : Continuous fun y ↦ deriv V (φ y) :=
-    (hV.continuous_deriv le_rfl).comp hφ.continuous
-  exact closure_minimal (fun y hy ↦ h.laplacian_eq_deriv_of_mvfderiv_ne_zero hk hκ (hφ y)
-    (hV.differentiable one_ne_zero _) (.of_forall hG) hy) (isClosed_eq hL hR) hx
+  have hs : IsOpen {y | ContMDiffAt I 𝓘(ℝ) 2 φ y} := isOpen_setOfPred_contMDiffAt (by simp)
+  have hL : ContinuousAt (g.laplacian cov φ) x :=
+    (g.contMDiffOn_laplacian cov (n := 0) (by simpa using one_le_two.trans hk) hs fun y hy ↦ by
+      simpa using ContMDiffAt.contMDiffWithinAt hy).continuousOn.continuousAt (hs.mem_nhds hφ)
+  have hR : ContinuousAt (fun y ↦ deriv V (φ y)) x :=
+    (hV.continuous_deriv le_rfl).continuousAt.comp hφ.continuousAt
+  refine tendsto_nhds_unique_of_frequently_eq hL hR <| ((mem_closure_iff_frequently.1 hx)
+    |>.and_eventually (hG.eventually_nhds.and (hs.mem_nhds hφ))).mono ?_
+  exact fun y ⟨hy, hGy, hφy⟩ ↦ h.laplacian_eq_deriv_of_mvfderiv_ne_zero hk hκ hφy
+    (hV.differentiable one_ne_zero _) hGy hy
 
 /-- For the Levi-Civita connection, if `dφ ≠ 0` on a dense set, the metric equation `G = κ T_V(φ)`
 with `κ ≠ 0` implies the whole Einstein–scalar field system. -/
@@ -179,7 +183,7 @@ theorem IsLeviCivitaConnection.isEinsteinScalarField_of_dense
     (hG : ∀ y, g.einsteinTensor cov y = κ • (g.scalarFieldStress V φ y).toBilinForm)
     (hd : Dense {y | mvfderiv I φ y ≠ 0}) : g.IsEinsteinScalarField cov κ V φ :=
   ⟨hφ, hG, fun x ↦
-    h.laplacian_eq_deriv_of_mem_closure hk hκ (hφ.of_le (by simp)) hV hG (hd x)⟩
+    h.laplacian_eq_deriv_of_mem_closure hk hκ ((hφ x).of_le (by simp)) hV (.of_forall hG) (hd x)⟩
 
 /-! ### Constant fields, constant potentials and scaling -/
 

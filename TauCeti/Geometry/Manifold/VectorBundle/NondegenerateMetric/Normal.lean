@@ -46,7 +46,7 @@ For a null hypersurface the normals are its null normals; see
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isNormalOn_gradient`: the gradient of a `C¹`
   function with nonzero differential that is locally constant along a continuous map is a normal.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.apply_gradient_self_eq_of_normal`: the square of a
-  gradient along a hypersurface with unit timelike normal, in terms of the normal derivative and the
+  gradient along a hypersurface with non-null normal, in terms of the normal derivative and the
   gradient for the induced metric.
 * `Manifold.IsImmersion.exists_isNormalOn`: local existence of normals of a codimension-one
   immersion.
@@ -150,24 +150,27 @@ theorem isNormalOn_gradient {u : M → ℝ} {s : Set S} (hF : ContinuousOn F s)
     rw [apply_gradient_left]
     exact LinearMap.mem_ker.mp h
 
-/-- The square of the gradient of `φ` along a hypersurface `F : S → M` with unit timelike normal
-`ν` and induced metric `γ` is `g⁻¹(dφ, dφ) = -dφ(ν)² + γ⁻¹(dΨ, dΨ)`, where `Ψ = φ ∘ F`. -/
+/-- The square of the gradient of `φ` along a hypersurface `F : S → M` with non-null normal `ν` and
+induced metric `γ` is `g⁻¹(dφ, dφ) = dφ(ν)² / g(ν, ν) + γ⁻¹(dΨ, dΨ)`, where `Ψ = φ ∘ F`. -/
 theorem apply_gradient_self_eq_of_normal [FiniteDimensional ℝ E'] [IsManifold J ∞ S] {l : ℕ∞ω}
     {γ : ContMDiffNondegenerateMetric (I := J) (M := S) l} {φ : M → ℝ} {y : S}
     {ν : TangentSpace I (F y)} (hφ : MDiffAt φ (F y))
     (hγ : ∀ v w : TangentSpace J y, γ y v w = g (F y) (mfderiv J I F y v) (mfderiv J I F y w))
-    (hν : g (F y) ν ν = -1)
+    (hν : g (F y) ν ν ≠ 0)
     (horth : (g (F y)).toBilinForm.orthogonal (Submodule.span ℝ {ν}) = (mfderiv J I F y).range) :
     g (F y) (g.gradient φ (F y)) (g.gradient φ (F y)) =
-      -mvfderiv I φ (F y) ν ^ 2 + γ y (γ.gradient (φ ∘ F) y) (γ.gradient (φ ∘ F) y) := by
-  -- The tangential part `grad φ + dφ(ν) ν` of the gradient is the image of `grad Ψ`.
-  have hmem : g.gradient φ (F y) + mvfderiv I φ (F y) ν • ν ∈ (mfderiv J I F y).range := by
+      mvfderiv I φ (F y) ν ^ 2 / g (F y) ν ν +
+        γ y (γ.gradient (φ ∘ F) y) (γ.gradient (φ ∘ F) y) := by
+  -- The tangential part `grad φ - (dφ(ν) / g(ν, ν)) ν` of the gradient is the image of `grad Ψ`.
+  have hmem : g.gradient φ (F y) - (mvfderiv I φ (F y) ν / g (F y) ν ν) • ν ∈
+      (mfderiv J I F y).range := by
     rw [← horth, LinearMap.BilinForm.mem_orthogonal_iff]
     intro n hn
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hn
     simp [hν]
   obtain ⟨v, hv⟩ := hmem
-  have hv' : mfderiv J I F y v = g.gradient φ (F y) + mvfderiv I φ (F y) ν • ν := hv
+  have hv' : mfderiv J I F y v =
+      g.gradient φ (F y) - (mvfderiv I φ (F y) ν / g (F y) ν ν) • ν := hv
   have hνF (w : TangentSpace J y) : g (F y) ν (mfderiv J I F y w) = 0 := by
     have hw : mfderiv J I F y w ∈
         (g (F y)).toBilinForm.orthogonal (Submodule.span ℝ {ν}) := horth ▸ ⟨w, rfl⟩
@@ -182,8 +185,9 @@ theorem apply_gradient_self_eq_of_normal [FiniteDimensional ℝ E'] [IsManifold 
         simp
       simp [hw]
   rw [← hvΨ, hγ, hv']
-  simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, apply_gradient_left,
-    apply_gradient_right, hν]
+  simp only [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul, apply_gradient_left,
+    apply_gradient_right]
+  field_simp
   ring
 
 namespace IsNormalOn

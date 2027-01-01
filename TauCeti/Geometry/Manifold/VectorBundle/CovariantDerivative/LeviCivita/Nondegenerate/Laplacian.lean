@@ -34,7 +34,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `laplacian_const`, `laplacian_zero`, `laplacian_add_const`, `laplacian_const_smul`,
   `laplacian_neg`, `laplacian_add`, `laplacian_sub`: linearity.
 * `laplacian_congr_of_eventuallyEq`: locality.
-* `contMDiff_laplacian`: the regularity of the Laplacian.
+* `contMDiff_laplacian`, `contMDiffOn_laplacian`: the regularity of the Laplacian, on the manifold
+  and on an open set.
 * `IsLeviCivitaConnection.laplacian_eq`: independence of the choice of the Levi-Civita connection.
 * `laplacian_ofRiemannianBundle`: agreement with `TauCeti.Manifold.laplaceBeltrami`.
 
@@ -158,6 +159,18 @@ theorem contMDiff_laplacian {n : ℕ∞ω} [CovariantDerivative.ContMDiffCovaria
     rwa [add_assoc, one_add_one_eq_two]
   exact (cov.contMDiff_covariantDerivative fun x ↦ g.contMDiffAt_gradient hk (hu' x))
     |>.trace_clm_bundle
+
+/-- On an open set, the Laplacian of a `C^(n+2)` function is `C^n`, for a connection of class `C^n`
+and a metric of class `C^(n+1)`. -/
+theorem contMDiffOn_laplacian [T2Space M] {n : ℕ∞ω} [ENat.LEInfty n]
+    [CovariantDerivative.ContMDiffCovariantDerivative cov n] (hk : n + 1 ≤ k) {s : Set M}
+    (hs : IsOpen s) (hu : ContMDiffOn I 𝓘(ℝ) (n + 2) u s) :
+    ContMDiffOn I 𝓘(ℝ) n (g.laplacian cov u) s := by
+  have hu' : ContMDiffOn I 𝓘(ℝ) (n + 1 + 1) u s := by
+    rwa [add_assoc, one_add_one_eq_two]
+  exact ((cov.contMDiffCovariantDerivativeOn_of_isOpen hs).contMDiff fun x hx ↦
+    (g.contMDiffAt_gradient hk (hu'.contMDiffAt (hs.mem_nhds hx))).contMDiffWithinAt)
+    |>.trace_clm_bundle (b := id)
 
 /-- The Laplacian of a function which is `C²` at the point is the same for all Levi-Civita
 connections of `g`. -/

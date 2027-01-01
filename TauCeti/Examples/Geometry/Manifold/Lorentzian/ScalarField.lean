@@ -11,8 +11,8 @@ import TauCeti.Geometry.Manifold.Lorentzian.ScalarField.Einstein
 /-!
 # Checks for the Einstein–scalar field system
 
-* For the massless field, `V = 0`, the metric equation is `Ric = κ dφ ⊗ dφ` and the scalar curvature
-  is `κ g⁻¹(dφ, dφ)`.
+* In dimension `d ≠ 2`, for the massless field, `V = 0`, the metric equation gives
+  `Ric = κ dφ ⊗ dφ` and the scalar curvature is `κ g⁻¹(dφ, dφ)`.
 * For the quadratic potential `V(s) = s²`, the constant field `1` solves the system for no metric,
   since `V'(1) = 2`. It does solve the metric equation whenever `G + κ g = 0`, so the wave equation
   cannot be left out of the system.

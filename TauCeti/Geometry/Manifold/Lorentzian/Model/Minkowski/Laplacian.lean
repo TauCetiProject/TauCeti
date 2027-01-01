@@ -65,7 +65,7 @@ theorem laplacian_minkowskiMetric (hcov : (minkowskiMetric E k).val.IsLeviCivita
       (h : B = minkowskiForm E) :
       B.traceOf hB C = ∑ i, C (0, b i) (0, b i) - C (1, 0) (1, 0) := by
     subst h
-    exact traceOf_minkowskiForm b C
+    exact b.traceOf_minkowskiForm C
   rw [laplacian_eq_traceOf, dAlembertian_eq_sub_sum b hu, neg_sub]
   refine (htr _ _ _ (by rw [val_apply, toBilinForm_minkowskiMetric])).trans ?_
   exact congrArg₂ (· - ·) (Finset.sum_congr rfl fun i _ ↦ hC _ _) (hC _ _)
