@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.MeasurableSpace
+public import Mathlib.MeasureTheory.Group.Arithmetic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.Circle
@@ -91,7 +93,7 @@ theorem exists_eq_upperRightHom_mul_diagonal_mul_rotation (g : GL (Fin 2) ℝ) :
   refine ⟨u 0 1 / u 1 1, ![Units.mk0 _ h00, Units.mk0 _ h11], k, ?_⟩
   rw [← mul_inv_eq_iff_eq_mul, ← hu]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [upperRightHom, h10, h11]
+  fin_cases i <;> fin_cases j <;> simp [h10, h11]
 
 end GL2
 
@@ -127,6 +129,17 @@ theorem skewCoord_diagonal (d : Fin 2 → ℝ) : skewCoord (diagonal d) = 0 := b
 theorem continuous_skewCoord : Continuous skewCoord := by
   simp only [funext skewCoord_def]
   fun_prop
+
+/-- The skew coordinate is measurable. -/
+@[fun_prop]
+theorem measurable_skewCoord : Measurable skewCoord := by
+  simp only [funext skewCoord_def]
+  fun_prop
+
+/-- The skew coordinate is measurable on `GL₂(ℝ)`. -/
+@[fun_prop]
+theorem measurable_skewCoord_coe_units : Measurable fun g : GL (Fin 2) ℝ ↦ skewCoord g :=
+  measurable_skewCoord.comp (comap_measurable Units.val)
 
 /-- The skew coordinate is invariant under conjugation by rotations. -/
 @[simp]

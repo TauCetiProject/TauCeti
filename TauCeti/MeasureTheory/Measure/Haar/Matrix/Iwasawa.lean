@@ -18,8 +18,10 @@ import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
 /-!
 # The Haar measure of `GL₂(ℝ)` in Iwasawa coordinates
 
-With `N` the group of the matrices `!![1, x; 0, 1]`, `T` the diagonal torus and `K = SO(2)`, the
-measure `dt dn dk` in the coordinates `t n k` is a multiple of the Haar measure of `GL₂(ℝ)`.
+Let `N` be the group of the matrices `!![1, x; 0, 1]`, `T` the diagonal torus and `K = SO(2)`. For a
+homomorphism `i` from a group `M` onto `T` and a Haar measure `dm` on `M`, the measure `dm dn dk` in
+the coordinates `i(m) n k` is `d` times the Haar measure of `GL₂(ℝ)` for some constant
+`d ∈ [0, ∞]`.
 
 ## Main results
 

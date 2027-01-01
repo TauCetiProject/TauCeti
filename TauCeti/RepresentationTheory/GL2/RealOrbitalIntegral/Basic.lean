@@ -15,9 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Complex
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
-import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.InvAddMul
-import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar
 import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
@@ -53,7 +51,8 @@ then `X(k⁻¹ g n(x) k) = - t₀ x`.
 ## References
 
 * H. Jacquet and R. P. Langlands, *Automorphic Forms on GL(2)*, Lecture Notes in Mathematics 114,
-  Springer (1970), §16.
+  Springer (1970), §16, for the role of these orbital integrals in the comparison of `GL₂` with a
+  quaternion algebra. The computation here is not taken from there.
 -/
 
 public section
@@ -68,9 +67,6 @@ namespace TauCeti.GL2
 
 local notation "SO₂" => GLSpecialOrthogonal (Fin 2) ℝ
 
-private theorem measurable_skewCoord_coe : Measurable fun g : G ↦ skewCoord g :=
-  (continuous_skewCoord.comp Units.continuous_val).measurable
-
 /-- The matrix of multiplication by `w ∈ ℂˣ` in the basis `1, i`, as an element of `GL₂(ℝ)`. -/
 local notation "ofC " w:max => (GLPos.ofComplexUnits w : G)
 
@@ -79,7 +75,7 @@ private theorem skewCoord_inv_mul_ofComplexUnits_mul (w : ℂˣ) (a : ℝˣ) (x 
     skewCoord ((GeneralLinearGroup.diagonal ![a, 1] * upperRightHom x)⁻¹ * ofC w *
       (GeneralLinearGroup.diagonal ![a, 1] * upperRightHom x) : G) =
       (w : ℂ).im * ((a : ℝ)⁻¹ + a * (1 + x ^ 2)) := by
-  have hu (x : ℝ) : (upperRightHom x : G).val = !![1, x; 0, 1] := by simp [upperRightHom]
+  have hu (x : ℝ) : (upperRightHom x : G).val = !![1, x; 0, 1] := by simp
   have hd : (GeneralLinearGroup.diagonal ![a, 1]).val = !![(a : ℝ), 0; 0, 1] := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp
@@ -91,42 +87,6 @@ private theorem skewCoord_inv_mul_ofComplexUnits_mul (w : ℂˣ) (a : ℝˣ) (x 
   simp only [Units.val_mul, GLPos.coe_ofComplexUnits_eq_of, hu, hd, hd', mul_fin_two, skewCoord_of]
   field_simp
   ring
-
-/-! ### The radial integral -/
-
-open scoped Pointwise in
-/-- The image of `|a|⁻¹ da dx` under `c (a⁻¹ + a (1 + x²))` is `π |c|⁻¹ dt` on `|t| > 2 |c|`. -/
-private theorem lintegral_torus_radius {c : ℝ} (hc : c ≠ 0) {h : ℝ → ℝ≥0∞} (hh : Measurable h) :
-    ∫⁻ a : ℝˣ, (∫⁻ x : ℝ, h (c * ((a : ℝ)⁻¹ + a * (1 + x ^ 2)))) ∂realUnitsMultHaar =
-      ENNReal.ofReal (2 * π) * (ENNReal.ofReal (2 * |c|)⁻¹ * ∫⁻ t in {t | 2 * |c| < |t|}, h t) := by
-  let H (u : ℝ) : ℝ≥0∞ := h (2 * c * u) + h (2 * c * -u)
-  have hH : Measurable H := by fun_prop
-  have hs : Ioi (1 : ℝ) ∪ -Ioi 1 = (fun u ↦ 2 * c * u) ⁻¹' {t | 2 * |c| < |t|} := by
-    ext u
-    have h2 : 2 * |c| < |2 * c * u| ↔ 1 < |u| := by
-      rw [abs_mul, abs_mul, abs_two, lt_mul_iff_one_lt_right (by positivity)]
-    rw [mem_union, mem_Ioi, Set.mem_neg, mem_Ioi, ← lt_abs, mem_preimage, mem_ofPred_eq, h2]
-  have hd : Disjoint (Ioi (1 : ℝ)) (-Ioi 1) :=
-    Set.disjoint_left.2 fun u (hu : 1 < u) (hu' : 1 < -u) ↦ by linarith
-  rw [lintegral_realUnitsMultHaar_eq_setLIntegral_Ioi
-    (f := fun a ↦ ∫⁻ x : ℝ, h (c * (a⁻¹ + a * (1 + x ^ 2)))) (by fun_prop)]
-  calc _ = ∫⁻ a in Ioi (0 : ℝ), ∫⁻ x : ℝ, ENNReal.ofReal a⁻¹ * H ((a⁻¹ + a * (1 + x ^ 2)) / 2) := by
-        refine lintegral_congr fun a ↦ ?_
-        rw [← lintegral_add_left (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
-        refine lintegral_congr fun x ↦ ?_
-        simp only [H]
-        congr 3 <;> ring_nf
-    _ = ∫⁻ x : ℝ, ∫⁻ a in Ioi (0 : ℝ), ENNReal.ofReal a⁻¹ * H ((a⁻¹ + a * (1 + x ^ 2)) / 2) :=
-        lintegral_lintegral_swap (by fun_prop)
-    _ = ENNReal.ofReal (2 * π) * ∫⁻ u in Ioi 1, H u :=
-        lintegral_lintegral_Ioi_inv_mul_comp_inv_add_mul_one_add_sq hH
-    _ = _ := by
-        have h1 := setLIntegral_comp_add_smul volume h 0 (mul_ne_zero two_ne_zero hc)
-          {t | 2 * |c| < |t|}
-        simp only [zero_add, smul_eq_mul, Module.finrank_self, pow_one, abs_inv, abs_mul,
-          abs_two] at h1
-        rw [← h1, ← hs, setLIntegral_union_neg_eq_setLIntegral_add_comp_neg measurableSet_Ioi hd
-          (by fun_prop)]
 
 /-! ### Integration in Iwasawa coordinates -/
 
@@ -208,7 +168,7 @@ private theorem lintegral_cutoff_orbit {ν : Measure (Subgroup.center G)} [SFini
           (torusHom p * upperRightHom x * k) : G))) ?_)
     have h1 : Measurable fun p : (ℝˣ × Subgroup.center G) × ℝ ↦
       torusHom p.1 * upperRightHom p.2 * (k : G) := by fun_prop
-    have h2 := measurable_skewCoord_coe.comp ((h1.inv.mul_const (ofC w)).mul h1)
+    have h2 := measurable_skewCoord_coe_units.comp ((h1.inv.mul_const (ofC w)).mul h1)
     exact (hβm.comp h1).mul (hh.comp h2))]
   refine lintegral_congr fun a ↦ ?_
   simp only [skewCoord_orbit]
@@ -243,14 +203,14 @@ private theorem smul_map_skewCoord_ofComplexUnits
     Subgroup.isClosed_center.locallyCompactSpace
   have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isMulCommutative Subgroup.isClosed_center ν
   have hβ := ν.isOrbitCutoff_orbitCutoff (X := G)
-  have hf : Measurable fun g : G ↦ h (skewCoord g) := hh.comp measurable_skewCoord_coe
+  have hf : Measurable fun g : G ↦ h (skewCoord g) := hh.comp measurable_skewCoord_coe_units
   have hm : Measurable fun x : G ↦
       ν.orbitCutoff x * h (skewCoord (x⁻¹ * ofC w * x : G)) :=
     hβ.measurable.mul (hf.comp (f := fun x : G ↦ x⁻¹ * ofC w * x) (by fun_prop))
   have h2 := hd _ hm
   rw [lintegral_congr (lintegral_cutoff_orbit hβ w hh), lintegral_const,
-    lintegral_torus_radius hw hh] at h2
-  rw [lintegral_smul_measure, lintegral_smul_measure, lintegral_map hh measurable_skewCoord_coe,
+    lintegral_realUnitsMultHaar_comp_mul_inv_add_mul_one_add_sq hw hh] at h2
+  rw [lintegral_smul_measure, lintegral_smul_measure, lintegral_map hh measurable_skewCoord_coe_units,
     lintegral_orbitalMeasure_eq_lintegral_mul μ ν _ hf, smul_eq_mul, smul_eq_mul, ← h2]
   generalize (haar : Measure SO₂) univ = c
   rw [mul_comm _ c]
@@ -313,20 +273,25 @@ private theorem map_skewCoord_diagonal (t : Fin 2 → ℝˣ) :
       ((haar : Measure SO₂) univ * ENNReal.ofReal |(-(t 0 : ℝ))⁻¹|) • volume := by
   have hm : Measurable fun n : upperUnitriangularGroup (Fin 2) ℝ ↦
       skewCoord (GeneralLinearGroup.diagonal t * n : G) :=
-    measurable_skewCoord_coe.comp (by fun_prop)
-  simp only [Units.val_mul, coe_units_inv, skewCoord_rotation_conj]
-  simp only [← Units.val_mul]
-  rw [← Function.comp_def (fun n : upperUnitriangularGroup (Fin 2) ℝ ↦
-      skewCoord (GeneralLinearGroup.diagonal t * n : G)) Prod.fst,
-    ← Measure.map_map hm measurable_fst, Measure.map_fst_prod,
-    Measure.map_smul _ hm.aemeasurable, ← smul_smul,
-    ← Real.map_volume_mul_left (neg_ne_zero.2 (t 0).ne_zero)]
-  congr 1
-  refine ext_of_lintegral _ fun f hf ↦ ?_
-  rw [lintegral_map hf hm, lintegral_map hf (by fun_prop),
-    lintegral_finTwoMeasure_coe volume fun g : G ↦
-      f (skewCoord (GeneralLinearGroup.diagonal t * g : G))]
-  simp [upperRightHom]
+    measurable_skewCoord_coe_units.comp (by fun_prop)
+  have hfst : (fun p : upperUnitriangularGroup (Fin 2) ℝ × SO₂ ↦
+      skewCoord ((p.2 : G)⁻¹ * (GeneralLinearGroup.diagonal t * p.1) * p.2 : G)) =
+      (fun n : upperUnitriangularGroup (Fin 2) ℝ ↦
+        skewCoord (GeneralLinearGroup.diagonal t * n : G)) ∘ Prod.fst := by
+    funext p
+    simp only [Units.val_mul, coe_units_inv, skewCoord_rotation_conj, Function.comp_apply]
+  have hN : (finTwoMeasure (volume : Measure ℝ)).map
+      (fun n : upperUnitriangularGroup (Fin 2) ℝ ↦
+        skewCoord (GeneralLinearGroup.diagonal t * n : G)) =
+      ENNReal.ofReal |(-(t 0 : ℝ))⁻¹| • volume := by
+    rw [← Real.map_volume_mul_left (neg_ne_zero.2 (t 0).ne_zero)]
+    refine ext_of_lintegral _ fun f hf ↦ ?_
+    rw [lintegral_map hf hm, lintegral_map hf (by fun_prop),
+      lintegral_finTwoMeasure_coe volume fun g : G ↦
+        f (skewCoord (GeneralLinearGroup.diagonal t * g : G))]
+    simp
+  rw [hfst, ← Measure.map_map hm measurable_fst, Measure.map_fst_prod,
+    Measure.map_smul _ hm.aemeasurable, hN, smul_smul]
 
 /-- The orbital measure of a regular diagonal element, for the quotient by the diagonal torus. -/
 private theorem exists_map_skewCoord_orbitalMeasure_diagonal {H : Subgroup G} (ν : Measure H)
@@ -346,9 +311,9 @@ private theorem exists_map_skewCoord_orbitalMeasure_diagonal {H : Subgroup G} (�
     sub_ne_zero.2 fun h ↦ ht (div_eq_one.1 (Units.ext h.symm)).symm
   have h := congrArg (Measure.map fun g : G ↦ skewCoord g) (smul_orbitalMeasure_eq_smul_map hHt hd
     fun f _ ↦ lintegral_finTwoMeasure_inv_mul_diagonal_mul volume (Units.val_mk0 hu) f)
-  rw [Measure.map_smul _ measurable_skewCoord_coe.aemeasurable,
-    Measure.map_smul _ measurable_skewCoord_coe.aemeasurable,
-    Measure.map_map measurable_skewCoord_coe (by fun_prop), Function.comp_def,
+  rw [Measure.map_smul _ measurable_skewCoord_coe_units.aemeasurable,
+    Measure.map_smul _ measurable_skewCoord_coe_units.aemeasurable,
+    Measure.map_map measurable_skewCoord_coe_units (by fun_prop), Function.comp_def,
     map_skewCoord_diagonal, smul_smul] at h
   generalize hc : (distribHaarChar ℝ (Units.mk0 _ hu) : ℝ≥0∞)⁻¹ *
     ((haar : Measure SO₂) univ * ENNReal.ofReal |(-(t 0 : ℝ))⁻¹|) = c at h

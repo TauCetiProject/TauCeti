@@ -49,8 +49,10 @@ it is the difference of the boundary values at the two points with `T² + X² = 
 ## Main results
 
 * `TauCeti.GL2.contDiffOn_ellipticTransfer`: `φ` is smooth on invertible matrices.
-* `TauCeti.GL2.exists_isCompact_support_ellipticTransfer_subset`,
-  `TauCeti.GL2.hasCompactSupport_ellipticTransfer`: the support of `φ`.
+* `TauCeti.GL2.exists_isCompact_support_ellipticTransfer_subset_mul_center`: `φ` is compactly
+  supported modulo the centre.
+* `TauCeti.GL2.hasCompactSupport_ellipticTransfer`: `φ` has compact support if `θ` is supported in
+  an annulus.
 * `TauCeti.GL2.ellipticTransfer_rotation_conj`: `φ` is invariant under conjugation by rotations.
 * `TauCeti.GL2.ellipticTransfer_smul`: `φ` has the same homogeneity under real scalars as `θ`.
 * `TauCeti.GL2.ellipticTransfer_scalar`: the values at scalar matrices.
@@ -62,7 +64,8 @@ it is the difference of the boundary values at the two points with `T² + X² = 
 ## References
 
 * H. Jacquet and R. P. Langlands, *Automorphic Forms on GL(2)*, Lecture Notes in Mathematics 114,
-  Springer (1970), §16.
+  Springer (1970), §16, for the matching of orbital integrals between `GL₂` and a quaternion algebra.
+  The formula for `φ` is not taken from there.
 -/
 
 public section
@@ -399,7 +402,7 @@ theorem hasCompactSupport_ellipticTransfer {r R : ℝ} (hr : 0 < r)
     trace_sq_add_skewCoord_sq_le_of_ellipticTransfer_ne_zero h⟩
 
 /-- The transfer is compactly supported modulo the centre, for every `θ`. -/
-theorem exists_isCompact_support_ellipticTransfer_subset (θ : ℂ → E) :
+theorem exists_isCompact_support_ellipticTransfer_subset_mul_center (θ : ℂ → E) :
     ∃ C : Set G, IsCompact C ∧
       Function.support (fun g : G ↦ ellipticTransfer θ g) ⊆ C * (Subgroup.center G : Set G) := by
   refine ⟨_, isCompact_setOf_det_mem_Icc (b := 1) one_pos, fun g hg ↦ ?_⟩
@@ -436,7 +439,7 @@ theorem averagedConstantTerm_ellipticTransfer_eq_zero (hθ : ContDiffOn ℝ 1 θ
       upperRightHom x) * k : G) = F (-t 0 * x) := by
     have hM : (GeneralLinearGroup.diagonal t * upperRightHom x : G).val =
         diagonal (fun i ↦ (t i : ℝ)) * !![1, x; 0, 1] := by
-      simp [upperRightHom]
+      simp
     have h1 : (diagonal (fun i ↦ (t i : ℝ)) * !![1, x; 0, 1]).trace = t 0 + t 1 := by
       simp [trace_fin_two]
     have h2 : (diagonal (fun i ↦ (t i : ℝ)) * !![1, x; 0, 1]).det = t 0 * t 1 := by simp
@@ -457,9 +460,7 @@ private theorem integral_orbit_eq (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) (μ : Measu
         ∂(μ.orbitalMeasure ν hH).map (fun h : G ↦ skewCoord h) := by
   have hc := (contDiff_smul_transferProfile hθ g.val.trace
     (GeneralLinearGroup.det_ne_zero g)).continuous_deriv le_rfl
-  have hX : Measurable fun h : G ↦ skewCoord h :=
-    (continuous_skewCoord.comp Units.continuous_val).measurable
-  rw [integral_map hX.aemeasurable hc.aestronglyMeasurable,
+  rw [integral_map measurable_skewCoord_coe_units.aemeasurable hc.aestronglyMeasurable,
     integral_orbitalMeasure _ _ _ (continuous_ellipticTransfer_coe hθ).aestronglyMeasurable,
     integral_orbitalMeasure _ _ _ (by
       exact (hc.comp (continuous_skewCoord.comp Units.continuous_val)).aestronglyMeasurable)]

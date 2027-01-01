@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
@@ -14,14 +15,17 @@ import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Real.Sqrt.Image
 import TauCeti.Analysis.SpecialFunctions.Sqrt
+import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
-# Integrals of functions of `a⁻¹ + a c` over the half-line
+# Integrals of functions of `a⁻¹ + a c`
 
 For `c > 0` the substitution `w = (a c - a⁻¹) / 2` maps `(0, ∞)` bijectively to `ℝ`, and
 `c + w² = ((a⁻¹ + a c) / 2)²`. It turns the integral of `h ((a⁻¹ + a c) / 2)` for the measure
-``da / a` into an integral of a function of `√(c + w²)` over the line. For `c = 1 + x²`, a further
-integration over `x` is done in polar coordinates.
+`da / a` into an integral of a function of `√(c + w²)` over the line. For `c = 1 + x²`, a further
+integration over `x` is done in polar coordinates, and folding gives the integral over all
+`a ∈ ℝˣ`.
 
 ## Main results
 
@@ -30,11 +34,13 @@ integration over `x` is done in polar coordinates.
   `u = √(1 + r²)`.
 * `TauCeti.lintegral_lintegral_Ioi_inv_mul_comp_inv_add_mul_one_add_sq`: the image of `a⁻¹ da dx` on
   `a > 0` under `(a⁻¹ + a (1 + x²)) / 2` is `2π du` on `u > 1`.
+* `TauCeti.lintegral_realUnitsMultHaar_comp_mul_inv_add_mul_one_add_sq`: the image of `|a|⁻¹ da dx`
+  on `ℝˣ × ℝ` under `c (a⁻¹ + a (1 + x²))` is `π |c|⁻¹ dt` on `|t| > 2 |c|`.
 -/
 
 public section
 
-open MeasureTheory Set Real
+open MeasureTheory Measure Set Real
 open scoped ENNReal
 
 namespace TauCeti
@@ -111,5 +117,41 @@ theorem lintegral_lintegral_Ioi_inv_mul_comp_inv_add_mul_one_add_sq {h : ℝ →
     Real.volume_Ioo]
   rw [div_eq_mul_inv, ENNReal.ofReal_mul hr.le, show π - -π = 2 * π by ring]
   ring
+
+open scoped Pointwise in
+/-- For `c ≠ 0`, the image of `|a|⁻¹ da dx` on `ℝˣ × ℝ` under `c (a⁻¹ + a (1 + x²))` is `π |c|⁻¹ dt`
+on `|t| > 2 |c|`. -/
+theorem lintegral_realUnitsMultHaar_comp_mul_inv_add_mul_one_add_sq {c : ℝ} (hc : c ≠ 0)
+    {h : ℝ → ℝ≥0∞} (hh : Measurable h) :
+    ∫⁻ a : ℝˣ, (∫⁻ x : ℝ, h (c * ((a : ℝ)⁻¹ + a * (1 + x ^ 2)))) ∂realUnitsMultHaar =
+      ENNReal.ofReal (2 * π) * (ENNReal.ofReal (2 * |c|)⁻¹ * ∫⁻ t in {t | 2 * |c| < |t|}, h t) := by
+  let H (u : ℝ) : ℝ≥0∞ := h (2 * c * u) + h (2 * c * -u)
+  have hH : Measurable H := by fun_prop
+  have hs : Ioi (1 : ℝ) ∪ -Ioi 1 = (fun u ↦ 2 * c * u) ⁻¹' {t | 2 * |c| < |t|} := by
+    ext u
+    have h2 : 2 * |c| < |2 * c * u| ↔ 1 < |u| := by
+      rw [abs_mul, abs_mul, abs_two, lt_mul_iff_one_lt_right (by positivity)]
+    rw [mem_union, mem_Ioi, Set.mem_neg, mem_Ioi, ← lt_abs, mem_preimage, mem_ofPred_eq, h2]
+  have hd : Disjoint (Ioi (1 : ℝ)) (-Ioi 1) :=
+    Set.disjoint_left.2 fun u (hu : 1 < u) (hu' : 1 < -u) ↦ by linarith
+  rw [lintegral_realUnitsMultHaar_eq_setLIntegral_Ioi
+    (f := fun a ↦ ∫⁻ x : ℝ, h (c * (a⁻¹ + a * (1 + x ^ 2)))) (by fun_prop)]
+  calc _ = ∫⁻ a in Ioi (0 : ℝ), ∫⁻ x : ℝ, ENNReal.ofReal a⁻¹ * H ((a⁻¹ + a * (1 + x ^ 2)) / 2) := by
+        refine lintegral_congr fun a ↦ ?_
+        rw [← lintegral_add_left (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
+        refine lintegral_congr fun x ↦ ?_
+        simp only [H]
+        congr 3 <;> ring_nf
+    _ = ∫⁻ x : ℝ, ∫⁻ a in Ioi (0 : ℝ), ENNReal.ofReal a⁻¹ * H ((a⁻¹ + a * (1 + x ^ 2)) / 2) :=
+        lintegral_lintegral_swap (by fun_prop)
+    _ = ENNReal.ofReal (2 * π) * ∫⁻ u in Ioi 1, H u :=
+        lintegral_lintegral_Ioi_inv_mul_comp_inv_add_mul_one_add_sq hH
+    _ = _ := by
+        have h1 := setLIntegral_comp_add_smul volume h 0 (mul_ne_zero two_ne_zero hc)
+          {t | 2 * |c| < |t|}
+        simp only [zero_add, smul_eq_mul, Module.finrank_self, pow_one, abs_inv, abs_mul,
+          abs_two] at h1
+        rw [← h1, ← hs, setLIntegral_union_neg_eq_setLIntegral_add_comp_neg measurableSet_Ioi hd
+          (by fun_prop)]
 
 end TauCeti
