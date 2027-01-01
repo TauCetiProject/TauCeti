@@ -45,6 +45,8 @@ expansion. The coefficients are not unique in general, and only their existence 
 * `TauCeti.isHomogeneous_halfStringIdeal`: it is homogeneous for the multidegree.
 * `TauCeti.exists_sum_mul_halfDividedGenerator_eq`: the expansion `x = ∑ sₘ θᵢ^(m)`, and
   `TauCeti.exists_sum_mul_halfDividedGenerator_eq_of_eq_mul_pow`: over `m ≥ n` if `x ∈ f θᵢⁿ`.
+* `TauCeti.exists_sum_mul_halfDividedGenerator_eq_of_mem_halfDividedPiece`: the expansion of a
+  homogeneous element of the ideal, with homogeneous coefficients.
 * `TauCeti.mem_halfStringIdeal_iff_exists_eq_mul_pow`: the ideal is `f_A ∩ f θᵢⁿ`.
 * `TauCeti.exists_sub_mul_mem_halfStringIdeal_succ`: the elements modulo the next ideal.
 * `TauCeti.halfDividedBar_mem_halfStringIdeal_iff`: the ideal is stable under the bar map.
@@ -283,6 +285,47 @@ theorem mem_halfStringIdeal_iff_exists_eq_mul_pow {n : ℕ} {x : halfDividedForm
   obtain ⟨s, -, hlt, rfl⟩ := exists_sum_mul_halfDividedGenerator_eq_of_eq_mul_pow hu
   exact sum_mem fun m hm ↦ Ideal.mul_mem_left _ _ (halfDividedGenerator_mem_halfStringIdeal D K i
     (not_lt.1 fun h ↦ Finsupp.mem_support_iff.1 hm (hlt m h)))
+
+/-- **Homogeneous expansions.** An element `x` of degree `ν` of the ideal `∑_{m ≥ n} f_A θᵢ^(m)` is
+a sum `∑ sₘ θᵢ^(m)` over `n ≤ m ≤ νᵢ`, with `sₘ` in `f_A`, in the kernel of `Rᵢ` and of degree
+`ν - m αᵢ`. -/
+theorem exists_sum_mul_halfDividedGenerator_eq_of_mem_halfDividedPiece {n : ℕ} {ν : ι →₀ ℕ}
+    {x : halfDividedForm D K} (hx : x ∈ halfStringIdeal D K i n) (hν : x ∈ halfDividedPiece D K ν) :
+    ∃ s : ℕ →₀ halfDividedForm D K, (∀ m, halfRemoveRight _ _ i (s m : H) = 0) ∧
+      (∀ m, s m ∈ halfDividedPiece D K (ν - Finsupp.single i m)) ∧
+      (∀ m ∈ s.support, n ≤ m ∧ m ≤ ν i) ∧
+      s.sum (fun m y ↦ y * halfDividedGenerator D K i m) = x := by
+  classical
+  obtain ⟨u, hu⟩ := exists_eq_mul_pow_of_mem_halfStringIdeal hx
+  obtain ⟨s, hs, hlt, hsum⟩ := exists_sum_mul_halfDividedGenerator_eq_of_eq_mul_pow hu
+  -- Take the components of degree `ν - m αᵢ` of the coefficients `sₘ` with `m ≤ νᵢ`.
+  let c (m : ℕ) : halfDividedForm D K := if m ≤ ν i then
+    DirectSum.decompose (halfDividedPiece D K) (s m) (ν - Finsupp.single i m) else 0
+  have hc (m : ℕ) (hm : s m = 0) : c m = 0 := by simp [c, hm]
+  have hmem (m : ℕ) : halfDividedGenerator D K i m ∈ halfDividedPiece D K (Finsupp.single i m) := by
+    simpa using halfDividedGenerator_mem_halfDividedPiece D K i m
+  refine ⟨Finsupp.onFinset s.support c fun m hm ↦ Finsupp.mem_support_iff.2 (mt (hc m) hm),
+    fun m ↦ ?_, fun m ↦ ?_, fun m hm ↦ ?_, ?_⟩
+  · rw [Finsupp.onFinset_apply]
+    by_cases hm : m ≤ ν i
+    · simp only [c, hm, ite_true]
+      rw [Subalgebra.coe_decompose_grading]
+      exact mem_halfRemoveRightKer.1
+        (decompose_mem_halfRemoveRightKer (mem_halfRemoveRightKer.2 (hs m)) _)
+    · simp [c, hm]
+  · rw [Finsupp.onFinset_apply]
+    by_cases hm : m ≤ ν i
+    · simp only [c, hm, ite_true]
+      exact SetLike.coe_mem _
+    · simp [c, hm]
+  · rw [Finsupp.mem_support_iff, Finsupp.onFinset_apply] at hm
+    exact ⟨not_lt.1 fun h ↦ hm (hc m (hlt m h)), not_lt.1 fun h ↦ hm (by simp [c, h.not_ge])⟩
+  · have h := congrArg (GradedRing.proj (halfDividedPiece D K) ν) hsum
+    rw [Finsupp.sum, map_sum, GradedRing.proj_apply, DirectSum.decompose_of_mem_same _ hν] at h
+    rw [Finsupp.onFinset_sum _ (by simp), ← h]
+    refine sum_congr rfl fun m _ ↦ ?_
+    rw [GradedRing.proj_apply, DirectSum.coe_decompose_mul_of_right_mem _ _ (hmem m)]
+    by_cases hm : m ≤ ν i <;> simp [c, hm, Finsupp.single_le_iff]
 
 /-- Every element of `∑_{m ≥ n} f_A θᵢ^(m)` is congruent to a product `s θᵢ^(n)` modulo
 `∑_{m ≥ n + 1} f_A θᵢ^(m)`, with `s` in `f_A` and in the kernel of `Rᵢ`. -/
