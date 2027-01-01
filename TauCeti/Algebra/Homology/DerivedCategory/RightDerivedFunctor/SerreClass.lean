@@ -33,8 +33,8 @@ The proof factors a morphism through its image, into an epimorphism whose kernel
 and a monomorphism whose cokernel lies in `P`, and reads off the kernel and cokernel of the
 induced maps from the long exact sequences of right derived functors
 (`CategoryTheory.Functor.rightDerived_exact₁` and its companions). In degree `0` the kernel for
-the monomorphism vanishes because `R⁰F` preserves monomorphisms
-(`CategoryTheory.Functor.preservesMonomorphisms_rightDerived_zero`).
+the monomorphism vanishes because `R⁰F` is left exact
+(`CategoryTheory.Functor.preservesFiniteLimits_rightDerived_zero`).
 
 More precisely, `RⁿF` sends a morphism `φ` to an isomorphism modulo `Q` for all `n` if every `RⁿF`
 sends the kernel and the cokernel of `φ` into `Q`

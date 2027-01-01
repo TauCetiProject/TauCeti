@@ -17,7 +17,8 @@ complexes, by Mathlib's `CategoryTheory.Functor.mapCochainComplexPlus`. For an i
 `F ⋙ G ≅ H`, applying `F` and then `G` termwise is isomorphic to applying `H` termwise
 (`CategoryTheory.Functor.mapCochainComplexPlusCompIso`). This is the analogue for bounded below
 complexes of Mathlib's `CategoryTheory.Functor.mapHomologicalComplexCompIso`. For additive functors
-this isomorphism commutes with the shift.
+this isomorphism commutes with the shift, and applying `F` termwise to shifted morphisms commutes
+with inclusion into the category of cochain complexes.
 
 A complex `F₁ ⟶ F₂ ⟶ F₃` of additive functors gives, for every bounded below complex `K`, a complex
 `F₁(K) ⟶ F₂(K) ⟶ F₃(K)` of bounded below complexes
@@ -62,6 +63,16 @@ lemma mapCochainComplexPlusCompIso_inv_app_hom (e : F ⋙ G ≅ H) (K : CochainC
   (rfl)
 
 end HasZeroMorphisms
+
+/-- Applying an additive functor termwise to shifted morphisms commutes with the inclusion of
+bounded below cochain complexes. -/
+@[simp]
+lemma shiftedHom_map_mapCochainComplexPlus_map_ι [Preadditive C] [Preadditive D]
+    (F : C ⥤ D) [F.Additive] {K L : CochainComplex.Plus C} {i : ℤ} (f : ShiftedHom K L i) :
+    (f.map F.mapCochainComplexPlus).map (CochainComplex.Plus.ι D) =
+      (f.map (CochainComplex.Plus.ι C)).map (F.mapHomologicalComplex _) := by
+  have h := f.map_naturality F.mapCochainComplexPlusCompι.hom
+  simpa [ShiftedHom.comp_map, ShiftedHom.comp_mk₀, ShiftedHom.mk₀_comp] using h
 
 section Preadditive
 

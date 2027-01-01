@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Plus
+import TauCeti.Algebra.Homology.DerivedCategory.Plus.Functor
+import TauCeti.CategoryTheory.Shift.ShiftMap
 
 /-!
 # The shift sequence of the cohomology of a functor to the bounded below derived category
@@ -49,3 +51,28 @@ lemma compPlusHomologyFunctorShiftIso_inv_app (n : ℤ) (X : T) :
   (rfl)
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.ShiftedHom
+
+open DerivedCategory
+
+variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w} C]
+
+/-- On bounded below complexes, localization carries the cohomology map of a shifted morphism
+to the cohomology map in the derived category under the localization isomorphisms.
+The unbounded form is Mathlib's `DerivedCategory.shiftMap_homologyFunctor_map_Q`. -/
+@[reassoc]
+lemma shiftMap_homologyFunctor_map_plusQ {K L : CochainComplex.Plus C} {i : ℤ}
+    (f : ShiftedHom K L i) (a b : ℤ) (h : i + a = b := by lia) :
+    (Plus.homologyFunctor C 0).shiftMap (f.map Plus.Q) a b h =
+      (homologyFunctorFactors C a).hom.app K.obj ≫
+        (HomologicalComplex.homologyFunctor C (.up ℤ) 0).shiftMap
+          (f.map (CochainComplex.Plus.ι C)) a b h ≫
+        (homologyFunctorFactors C b).inv.app L.obj := by
+  have eq := Functor.comp_shiftMap Plus.ι (DerivedCategory.homologyFunctor C 0)
+    (f.map Plus.Q) a b h
+  rw [ShiftedHom.map_Q_map_ι, DerivedCategory.shiftMap_homologyFunctor_map_Q _ a b h] at eq
+  -- Bounded below cohomology is the composite of inclusion and cohomology.
+  exact eq
+
+end CategoryTheory.ShiftedHom
