@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Growth
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.KFinite
 public import TauCeti.RepresentationTheory.Automorphic.SquareIntegrable.Basic
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Transitive
 import TauCeti.Geometry.Lie.RealReductive.Polar
 import TauCeti.Geometry.Lie.RealReductive.Unimodular
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp

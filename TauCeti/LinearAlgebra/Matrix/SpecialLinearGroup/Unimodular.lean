@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Transitive
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.LinearAlgebra.Unimodular
 import Mathlib.Tactic.LinearCombination
 
