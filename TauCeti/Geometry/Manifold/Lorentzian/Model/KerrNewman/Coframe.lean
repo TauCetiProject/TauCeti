@@ -38,6 +38,8 @@ The parameter `e` enters `Δ_r` through `Ξ²e²`. Some authors write `Q²` in i
 * `TauCeti.Manifold.knadsPotential`: the potential `A`.
 * `TauCeti.Manifold.knadsCarterVector`: the vector `(r² + a²) ∂_t + a ∂_φ`, on which `α` is `ρ²`
   and `β` vanishes.
+* `TauCeti.Manifold.knadsAxialVector`: the vector `a sin² θ ∂_t + ∂_φ`, on which `α` vanishes and
+  `β` is `-ρ²`.
 
 ## Main results
 
@@ -211,6 +213,33 @@ theorem knadsBeta_knadsCarterVector : knadsBeta a x (knadsCarterVector a x) = 0 
   rw [knadsBeta_apply, knadsCarterVector_zero, knadsCarterVector_three]
   ring
 
+/-- The vector `a sin² θ ∂_t + ∂_φ` at the point `x = (t, r, θ, φ)`, on which `α` vanishes and `β`
+is `-ρ²`. With `(r² + a²) ∂_t + a ∂_φ` it spans the plane of `∂_t` and `∂_φ` where `ρ² ≠ 0`. Read in
+Kerr-star coordinates it is `a sin² θ ∂_v + ∂_{φ_*}`. -/
+def knadsAxialVector : EuclideanSpace ℝ (Fin 4) :=
+  !₂[a * sin (x 2) ^ 2, 0, 0, 1]
+
+@[simp] theorem knadsAxialVector_zero : knadsAxialVector a x 0 = a * sin (x 2) ^ 2 := (rfl)
+
+@[simp] theorem knadsAxialVector_one : knadsAxialVector a x 1 = 0 := (rfl)
+
+@[simp] theorem knadsAxialVector_two : knadsAxialVector a x 2 = 0 := (rfl)
+
+@[simp] theorem knadsAxialVector_three : knadsAxialVector a x 3 = 1 := (rfl)
+
+/-- The covector `α` vanishes on `a sin² θ ∂_t + ∂_φ`. -/
+@[simp high] -- before `knadsAlpha_apply`, which expands the pairing into coordinates
+theorem knadsAlpha_knadsAxialVector : knadsAlpha a x (knadsAxialVector a x) = 0 := by
+  rw [knadsAlpha_apply, knadsAxialVector_zero, knadsAxialVector_three, mul_one, sub_self]
+
+/-- The covector `β` takes the value `-ρ²` on `a sin² θ ∂_t + ∂_φ`. -/
+@[simp high] -- before `knadsBeta_apply`, which expands the pairing into coordinates
+theorem knadsBeta_knadsAxialVector :
+    knadsBeta a x (knadsAxialVector a x) = -knadsRhoSq a (x 1) (x 2) := by
+  rw [knadsBeta_apply, knadsAxialVector_zero, knadsAxialVector_three,
+    sq_add_sq_eq_knadsRhoSq_add a (x 1) (x 2)]
+  ring
+
 /-! ### The determinant -/
 
 variable {a x} in
@@ -260,5 +289,59 @@ theorem contDiff_knadsBeta : ContDiff ℝ k (knadsBeta a) := by
 theorem contDiff_knadsCarterVector : ContDiff ℝ k (knadsCarterVector a) := by
   have h : ContDiff ℝ k fun x : EuclideanSpace ℝ (Fin 4) ↦ x 1 ^ 2 + a ^ 2 := by fun_prop
   simpa [contDiff_euclidean, Fin.forall_fin_succ, contDiff_const] using h
+
+@[fun_prop]
+theorem contDiff_knadsAxialVector : ContDiff ℝ k (knadsAxialVector a) := by
+  have h : ContDiff ℝ k fun x : EuclideanSpace ℝ (Fin 4) ↦ a * sin (x 2) ^ 2 := by fun_prop
+  simpa [contDiff_euclidean, Fin.forall_fin_succ, contDiff_const] using h
+
+/-! ### Derivatives -/
+
+/-- `∂_r ρ² = 2r`. -/
+theorem hasDerivAt_knadsRhoSq_radius (a r θ : ℝ) :
+    HasDerivAt (fun r ↦ knadsRhoSq a r θ) (2 * r) r := by
+  simpa [knadsRhoSq] using (hasDerivAt_pow 2 r).add_const (a ^ 2 * cos θ ^ 2)
+
+/-- `∂_θ ρ² = -2a² sin θ cos θ`. -/
+theorem hasDerivAt_knadsRhoSq_angle (a r θ : ℝ) :
+    HasDerivAt (knadsRhoSq a r) (-(2 * a ^ 2 * (sin θ * cos θ))) θ := by
+  refine ((((hasDerivAt_cos θ).pow 2).const_mul (a ^ 2)).const_add (r ^ 2)).congr_deriv ?_
+  ring
+
+/-- `Δ_r' = 2r - 4Λr³/3 - 2Λa²r/3 - 2M`. -/
+theorem hasDerivAt_knadsDeltaR (M a e Λ r : ℝ) :
+    HasDerivAt (knadsDeltaR M a e Λ)
+      (2 * r - 4 * Λ * r ^ 3 / 3 - 2 * Λ * a ^ 2 * r / 3 - 2 * M) r := by
+  have h := hasDerivAt_pow 2 r
+  refine ((((h.add_const (a ^ 2)).mul (((h.const_mul Λ).div_const 3).const_sub 1)).sub
+    ((hasDerivAt_id r).const_mul (2 * M))).add_const (knadsXi a Λ ^ 2 * e ^ 2)).congr_deriv ?_
+  norm_num
+  ring
+
+/-- `Δ_r'' = 2 - 4Λr² - 2Λa²/3`. -/
+theorem hasDerivAt_deriv_knadsDeltaR (M a e Λ r : ℝ) :
+    HasDerivAt (deriv (knadsDeltaR M a e Λ)) (2 - 4 * Λ * r ^ 2 - 2 * Λ * a ^ 2 / 3) r := by
+  rw [funext fun r ↦ (hasDerivAt_knadsDeltaR M a e Λ r).deriv]
+  refine (((((hasDerivAt_id r).const_mul 2).sub
+    (((hasDerivAt_pow 3 r).const_mul (4 * Λ)).div_const 3)).sub
+      (((hasDerivAt_id r).const_mul (2 * Λ * a ^ 2)).div_const 3)).sub_const (2 * M)).congr_deriv ?_
+  norm_num
+  ring
+
+/-- `Δ_θ' = -(2Λa²/3) sin θ cos θ`. -/
+theorem hasDerivAt_knadsDeltaTheta (a Λ θ : ℝ) :
+    HasDerivAt (knadsDeltaTheta a Λ) (-(2 * Λ * a ^ 2 / 3 * (sin θ * cos θ))) θ := by
+  refine (((((hasDerivAt_cos θ).pow 2).const_mul (Λ * a ^ 2)).div_const 3).const_add 1).congr_deriv
+    ?_
+  ring
+
+/-- `Δ_θ'' = -(2Λa²/3) (cos² θ - sin² θ)`. -/
+theorem hasDerivAt_deriv_knadsDeltaTheta (a Λ θ : ℝ) :
+    HasDerivAt (deriv (knadsDeltaTheta a Λ))
+      (-(2 * Λ * a ^ 2 / 3 * (cos θ ^ 2 - sin θ ^ 2))) θ := by
+  rw [funext fun θ ↦ (hasDerivAt_knadsDeltaTheta a Λ θ).deriv]
+  refine (((hasDerivAt_sin θ).mul (hasDerivAt_cos θ)).const_mul
+    (2 * Λ * a ^ 2 / 3)).neg.congr_deriv ?_
+  ring
 
 end TauCeti.Manifold

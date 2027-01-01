@@ -42,6 +42,8 @@ metric, whatever the sign of `Δ_r`. For `Ξ > 0` the Kerr-star metric is theref
 * `TauCeti.Manifold.isLorentzian_toBilinForm_knadsMetric` and
   `TauCeti.Manifold.det_toMatrix_knadsMetric`: for `Ξ > 0`, the form `g` is Lorentzian where `ρ²`,
   `Δ_r` and `sin θ` do not vanish, with `det g = -ρ⁴ sin² θ/Ξ⁴`.
+* `TauCeti.Manifold.nondegenerate_toBilinForm_knadsMetric_iff`: `g` is nondegenerate exactly where
+  `Ξ`, `ρ²`, `Δ_r`, `Δ_θ` and `sin θ` do not vanish.
 
 ## References
 
@@ -282,6 +284,26 @@ theorem det_toMatrix_knadsMetric (hΔ : knadsDeltaR M a e Λ (x 1) ≠ 0)
     rw [ContinuousLinearMap.toBilinForm_apply, knadsMetric_apply, zero_mul, add_zero]]
   rw [zero_pow two_ne_zero, add_zero]
   field
+
+/-- **The Boyer–Lindquist form is nondegenerate exactly where its coefficients make sense**: where
+`Ξ`, `ρ²`, `Δ_r`, `Δ_θ` and `sin θ` do not vanish. At a zero of a denominator the corresponding
+coefficient is `0` by convention, and the form is degenerate. -/
+theorem nondegenerate_toBilinForm_knadsMetric_iff :
+    (knadsMetric M a e Λ x).toBilinForm.Nondegenerate ↔
+      knadsXi a Λ ≠ 0 ∧ knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ knadsDeltaR M a e Λ (x 1) ≠ 0 ∧
+        knadsDeltaTheta a Λ (x 2) ≠ 0 ∧ sin (x 2) ≠ 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hΞ, hρ, hΔ, hΔθ, hθ⟩ ↦ ?_⟩
+  · -- A vanishing factor puts `∂_r`, `∂_θ` or `a sin² θ ∂_t + ∂_φ` in the kernel.
+    have h1 := mt (h.1 (EuclideanSpace.single 1 1)) (by simp)
+    have h2 := mt (h.1 (EuclideanSpace.single 2 1)) (by simp)
+    have h3 := mt (h.1 (knadsAxialVector a x)) fun h0 ↦ by simpa using congr($h0 3)
+    simp only [ContinuousLinearMap.toBilinForm_apply, knadsMetric_apply] at h1 h2 h3
+    refine ⟨fun h0 ↦ h3 ?_, fun h0 ↦ h1 ?_, fun h0 ↦ h1 ?_, fun h0 ↦ h2 ?_, fun h0 ↦ h3 ?_⟩ <;>
+      intro w <;> simp [h0]
+  · refine LinearMap.BilinForm.Nondegenerate.of_det_ne_zero _
+      (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis ?_
+    rw [det_toMatrix_knadsMetric hΔ hΔθ, neg_ne_zero]
+    positivity
 
 /-! ### The Lorentzian metric on an open set -/
 
