@@ -35,6 +35,11 @@ and many-one completeness of the relative jump `Z'` and its complement `(Z')ᶜ`
 `Π⁰₁` predicates. No program index is extracted computably from a semantic pointclass-membership
 proof.
 
+A total function between primitive-codable types is computable in `Z` if its graph is
+Σ⁰₁ relative to `Z` (`TauCeti.ArithmeticalHierarchy.IsSigma.computableIn_of_graph`).
+Computable injections into the natural numbers with computable range preserve the Turing
+degree of encoded sets (`Set.oracle_image_turingEquivalent_image_encode`).
+
 ## References
 
 * R. I. Soare, *Recursively Enumerable Sets and Degrees*, Springer, 1987, Chapters III.2 and IV.1.
@@ -309,25 +314,35 @@ theorem _root_.RecursiveIn.isSigma_one_mem_graph {β : Type*} [Primcodable β] {
     rw [PFun.mem_preimage]
     simp [g, PFun.graph]
 
-/-- A total number-valued function whose graph is c.e. relative to `Z` is computable in `Z`. -/
-theorem IsSigma.computableIn_of_graph {f : α → ℕ}
-    (h : IsSigma Z 1 fun p : α × ℕ => p.2 = f p.1) : ComputableIn {Z.oracle} f := by
+/-- A total function whose graph is c.e. relative to `Z` is computable in `Z`. -/
+theorem IsSigma.computableIn_of_graph {β : Type*} [Primcodable β] {f : α → β}
+    (h : IsSigma Z 1 fun p : α × β => p.2 = f p.1) : ComputableIn {Z.oracle} f := by
   obtain ⟨b, hb, heq⟩ := isSigma_one_iff.mp h
   -- Search for an output together with a witness for its graph membership.
-  let c := fun (x : α) (n : ℕ) => b ((x, n.unpair.1), n.unpair.2)
-  have hu : ComputableIn {Z.oracle} (fun p : α × ℕ => p.2.unpair) :=
-    Primrec.unpair.computableIn.comp ComputableIn.snd
-  have hc : ComputableIn₂ {Z.oracle} c :=
-    hb.comp ((ComputableIn.fst.pair (ComputableIn.fst.comp hu)).pair (ComputableIn.snd.comp hu))
-  have hex : ∀ x, ∃ n, c x n = true := by
-    intro x
-    obtain ⟨y, hy⟩ := (heq (x, f x)).mp rfl
-    exact ⟨Nat.pair (f x) y, by simpa [c] using hy⟩
-  have hfind : ComputableIn {Z.oracle} (fun x => Nat.find (hex x)) :=
-    ComputableIn.find (by simpa using hc) hex
-  have hf : (fun x => (Nat.find (hex x)).unpair.1) = f :=
-    funext fun x => (heq (x, _)).mpr ⟨_, Nat.find_spec (hex x)⟩
-  exact hf ▸ (Primrec.fst.comp Primrec.unpair).computableIn.comp hfind
+  let probe (x : α) (n : ℕ) := (decode (α := β × ℕ) n).bind fun q =>
+    cond (b ((x, q.1), q.2)) (some q.1) none
+  have hprobe : ComputableIn₂ {Z.oracle} probe := by
+    have htest : ComputableIn {Z.oracle} (fun p : (α × ℕ) × β × ℕ =>
+        b ((p.1.1, p.2.1), p.2.2)) :=
+      hb.comp (((Primrec.fst.comp .fst).pair (Primrec.fst.comp .snd)).pair
+        (Primrec.snd.comp .snd)).computableIn
+    have hkeep : Primrec fun p : Bool × β => cond p.1 (some p.2) none :=
+      Primrec.cond .fst (Primrec.option_some.comp .snd) (.const none)
+    exact (Primrec.decode.comp .snd).computableIn.option_bind
+      (hkeep.computableIn.comp (htest.pair (Primrec.fst.comp .snd).computableIn))
+  refine (RecursiveIn.rfindOpt hprobe).of_eq_tot fun x => ?_
+  obtain ⟨k, hk⟩ := (heq (x, f x)).mp rfl
+  have hdom : (Nat.rfindOpt (probe x)).Dom :=
+    Nat.rfindOpt_dom.mpr ⟨encode (f x, k), f x, by simp [probe, encodek, hk]⟩
+  obtain ⟨y, hy⟩ := Part.dom_iff_mem.mp hdom
+  obtain ⟨n, hn⟩ := Nat.rfindOpt_spec hy
+  obtain ⟨⟨z, i⟩, -, hz⟩ := Option.mem_bind_iff.mp hn
+  cases ht : b ((x, z), i) with
+  | false => simp [ht] at hz
+  | true =>
+    have hzf : z = f x := (heq (x, z)).mpr ⟨i, ht⟩
+    have hyz : y = z := by simpa [ht, eq_comm] using hz
+    rwa [← hzf, ← hyz]
 
 /-- The evaluation graph `v ∈ (Denumerable.ofNat Nat.Partrec.Code e).eval n` of universal
 partial-recursive evaluation is `Σ⁰₁` relative to any oracle `Z`. -/

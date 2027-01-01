@@ -8,7 +8,6 @@ module
 public import TauCeti.SecondOrderArithmetic.Coding.Tree
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Coding
 public import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
-import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Primrec.Basic
 
@@ -23,9 +22,10 @@ degrees, so that one can transfer path existence without enlarging the second-or
 The main result `TauCeti.SecondOrderArithmetic.isScottSet_iff_forall_exists_codedPath`
 characterizes Scott sets as Turing ideals closed under taking coded paths through
 infinite binary trees. The individual tree and path correspondences hold in any ω-model,
-even before assuming closure under Turing reducibility. We first identify coded total
-sequences and paths with quadratic graphs of functions on the natural numbers. Restricting
-the values to zero and one gives the binary path correspondence.
+even before assuming closure under Turing reducibility. Building on
+`CodedSet.isNatSeq_iff_exists_natSeqGraph` from `OmegaModels.Coding`, we identify coded
+paths with quadratic graphs of paths through the corresponding trees of lists
+(`CodedSet.isNatPath_iff_exists_natSeqGraph` and `CodedSet.isPath_iff_exists_binaryPathGraph`).
 
 ## References
 
@@ -78,8 +78,6 @@ theorem binaryPathGraph_inj {f g : ℕ → Bool} : binaryPathGraph f = binaryPat
 
 end TauCeti.SecondOrderArithmetic
 
-open TauCeti.ArithmeticalHierarchy
-
 namespace Set
 
 /-- For any set of lists of natural numbers, canonical sequence codes and standard
@@ -107,20 +105,9 @@ Turing degree. -/
 theorem turingEquivalent_binaryPathGraph_pathSet (f : ℕ → Bool) :
     (binaryPathGraph f).oracle ≡ᵀ (pathSet f).oracle := by
   constructor
-  · have hf := (turingReducible_pathSet_iff_computableIn f (pathSet f)).mp .rfl
-    have hpair : ComputableIn {(pathSet f).oracle} (fun i => L2.pair i (f i).toNat) :=
-      L2.primrec_pair.computableIn.comp
-        (ComputableIn.id.pair (Primrec.bool_toNat.computableIn.comp hf))
-    have heq : IsSigma (pathSet f) 0 fun p : ℕ × ℕ => L2.pair p.2 (f p.2).toNat = p.1 :=
-      isSigma_zero_iff.mpr ⟨_, Primrec.beq.computableIn.comp
-        ((hpair.comp ComputableIn.snd).pair ComputableIn.fst), by simp⟩
-    refine isSigma_zero_mem_iff_turingReducible.mp
-      ((heq.exists_le ComputableIn.id).of_eq fun p => ?_)
-    rw [mem_binaryPathGraph_iff]
-    refine ⟨fun ⟨i, _, hi⟩ => ⟨i, hi⟩, ?_⟩
-    rintro ⟨i, rfl⟩
-    exact ⟨i, (L2.le_iff _ _).mp (L2.left_le_pair (models_basicAxioms_nat stdModel)
-      (models_sigma0kInd_nat stdModel 0) _ _), rfl⟩
+  · rw [binaryPathGraph_def, turingReducible_natSeqGraph_iff_computableIn]
+    exact Primrec.bool_toNat.computableIn.comp
+      ((turingReducible_pathSet_iff_computableIn f (pathSet f)).mp .rfl)
   · rw [pathSet_eq_preimage_binaryPathGraph]
     exact Set.oracle_preimage_turingReducible _ (L2.primrec_pair.comp .id (.const 1)).to_comp
 
@@ -132,32 +119,67 @@ open Descriptive.Tree
 
 variable {M : Model ℕ} {T F : CodedSet M}
 
-/-- In an ω-model a binary tree is exactly the image of a prefix-closed set of bit strings
+/-- In an ω-model a tree of natural numbers is exactly the image of a prefix-closed set of lists
 under canonical sequence coding. -/
-theorem isBinaryTree_iff_exists_image :
-    T.IsBinaryTree ↔ ∃ U : Set (List Bool), SecondOrderArithmetic.IsBinaryTree U ∧
-      (T : Set ℕ) = List.binarySeqCode '' U := by
-  rw [isBinaryTree_def]
+theorem isNatTree_iff_exists_image :
+    T.IsNatTree ↔ ∃ U : Set (List ℕ), SecondOrderArithmetic.IsTree U ∧
+      (T : Set ℕ) = List.seqCode '' U := by
+  rw [isNatTree_def]
   constructor
   · rintro ⟨hcode, hdown⟩
-    refine ⟨List.binarySeqCode ⁻¹' (T : Set ℕ), isTree_iff.mpr ?_,
+    refine ⟨List.seqCode ⁻¹' (T : Set ℕ), isTree_iff.mpr ?_,
       (Set.image_preimage_eq_of_subset ?_).symm⟩
     · intro σ a h
-      exact hdown _ _ h (List.isSeqPrefix_binarySeqCode_iff.mpr (List.prefix_append σ [a]))
+      exact hdown _ _ h (List.isSeqPrefix_seqCode_iff.mpr (List.prefix_append σ [a]))
     · intro s hs
       obtain ⟨n, hn⟩ := hcode s hs
-      obtain ⟨σ, -, rfl⟩ := L2.isBinarySeqCode_iff_exists_list.mp hn
+      obtain ⟨σ, -, rfl⟩ := L2.isSeqCode_iff_exists_list.mp hn
       exact ⟨σ, rfl⟩
   · rintro ⟨U, hU, hT⟩
     simp only [← SetLike.mem_coe, hT, Set.mem_image]
     constructor
     · rintro _ ⟨σ, -, rfl⟩
-      exact ⟨_, σ.isBinarySeqCode_binarySeqCode⟩
+      exact ⟨_, σ.isSeqCode_seqCode⟩
     · rintro s _ ⟨τ, hτ, rfl⟩ hp
-      obtain ⟨n, -, hn⟩ := hp.isBinarySeqCode (models_basicAxioms_nat M)
-        (models_sigma0kInd_nat M 0) τ.isBinarySeqCode_binarySeqCode
-      obtain ⟨σ, -, rfl⟩ := L2.isBinarySeqCode_iff_exists_list.mp hn
-      exact ⟨σ, hU.mem_of_prefix (List.isSeqPrefix_binarySeqCode_iff.mp hp) hτ, rfl⟩
+      obtain ⟨n, -, hn, -⟩ := (L2.isSeqPrefix_def _ _).mp hp
+      obtain ⟨σ, -, rfl⟩ := L2.isSeqCode_iff_exists_list.mp hn
+      exact ⟨σ, hU.mem_of_prefix (List.isSeqPrefix_seqCode_iff.mp hp) hτ, rfl⟩
+
+/-- In an ω-model a binary tree is exactly the image of a prefix-closed set of bit strings
+under canonical sequence coding. -/
+theorem isBinaryTree_iff_exists_image :
+    T.IsBinaryTree ↔ ∃ U : Set (List Bool), SecondOrderArithmetic.IsBinaryTree U ∧
+      (T : Set ℕ) = List.binarySeqCode '' U := by
+  have himage (V : Set (List Bool)) :
+      List.seqCode '' (List.map Bool.toNat '' V) = List.binarySeqCode '' V := by
+    simp_rw [Set.image_image, ← List.binarySeqCode_def]
+  constructor
+  · intro h
+    obtain ⟨U, hU, hT⟩ := isNatTree_iff_exists_image.mp h.isNatTree
+    have hsub : U ⊆ Set.range (List.map Bool.toNat) := by
+      intro σ hσ
+      have hs : σ.seqCode ∈ (T : Set ℕ) := by rw [hT]; exact Set.mem_image_of_mem _ hσ
+      obtain ⟨_, hn⟩ := h.exists_isBinarySeqCode hs
+      obtain ⟨τ, -, hτ⟩ := L2.isBinarySeqCode_iff_exists_list.mp hn
+      rw [List.binarySeqCode_def, List.seqCode_inj] at hτ
+      exact ⟨τ, hτ⟩
+    refine ⟨List.map Bool.toNat ⁻¹' U, isTree_iff.mpr ?_, ?_⟩
+    · intro σ a hs
+      exact hU.mem_of_prefix ((List.prefix_append σ [a]).map Bool.toNat) hs
+    · rw [← himage, Set.image_preimage_eq_of_subset hsub, hT]
+  · rintro ⟨U, hU, hT⟩
+    have hnat : T.IsNatTree := by
+      refine isNatTree_iff_exists_image.mpr ⟨List.map Bool.toNat '' U, isTree_iff.mpr ?_, ?_⟩
+      · rintro σ a ⟨τ, hτ, he⟩
+        have hp := List.prefix_append σ [a]
+        rw [← he] at hp
+        obtain ⟨ρ, hρ, rfl⟩ := List.prefix_map_iff.mp hp
+        exact ⟨ρ, hU.mem_of_prefix hρ hτ, rfl⟩
+      · rw [himage, hT]
+    refine (isBinaryTree_def T).mpr ⟨?_, fun _ _ => hnat.mem_of_isSeqPrefix⟩
+    simp only [← SetLike.mem_coe, hT, Set.mem_image]
+    rintro _ ⟨σ, -, rfl⟩
+    exact ⟨_, σ.isBinarySeqCode_binarySeqCode⟩
 
 /-- For binary trees in an ω-model the internal condition of having nodes at all lengths
 corresponds to infinitude of the external tree. -/

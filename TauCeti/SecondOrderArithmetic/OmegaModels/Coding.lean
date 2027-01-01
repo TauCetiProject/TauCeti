@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Computability.RE
+public import TauCeti.Computability.TuringDegree
 public import TauCeti.SecondOrderArithmetic.Coding.Sequence.Total
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Axioms
 import Mathlib.Data.List.GetD
@@ -18,9 +19,13 @@ import TauCeti.SecondOrderArithmetic.OmegaModels.Definability
 /-!
 # Computability of arithmetic coding in ω-models
 
-Quadratic pairing on the standard numbers is primitive recursive. The bounded formulas
-for sequence codes and entries give computable tests for both relations. Using the
-quadratic graph `natSeqGraph` and unique coding in the full standard model, we identify
+Quadratic pairing on the standard numbers is primitive recursive. In any ω-model, the
+coded total sequences are exactly the quadratic graphs of functions `ℕ → ℕ`
+(`TauCeti.SecondOrder.CodedSet.isNatSeq_iff_exists_natSeqGraph`). Such a graph is Turing
+reducible to a set precisely when its sequence is computable relative to that set.
+
+The bounded formulas for sequence codes and entries give computable tests for both
+relations. Using `natSeqGraph` and unique coding in the full standard model, we identify
 lists of natural numbers with canonical finite sequence codes (Simpson, *Subsystems of
 Second Order Arithmetic*, §II.2). The encoding `List.seqCode` and its restriction
 `List.binarySeqCode` to lists of bits are computable injections with computable ranges.
@@ -109,6 +114,29 @@ theorem natSeqGraph_injective : Function.Injective natSeqGraph := by
 @[simp]
 theorem natSeqGraph_inj {f g : ℕ → ℕ} : natSeqGraph f = natSeqGraph g ↔ f = g :=
   natSeqGraph_injective.eq_iff
+
+/-- A sequence of natural numbers is computable in `P` exactly when its quadratic graph
+is Turing reducible to `P`. -/
+theorem turingReducible_natSeqGraph_iff_computableIn (f : ℕ → ℕ) (P : Set ℕ) :
+    TuringReducible (natSeqGraph f).oracle P.oracle ↔ ComputableIn {P.oracle} f := by
+  rw [← isSigma_zero_mem_iff_turingReducible]
+  constructor
+  · intro h
+    have hg : IsSigma P 0 fun p : ℕ × ℕ => p.2 = f p.1 :=
+      (h.preimage L2.primrec_pair.computableIn).of_eq fun _ => pair_mem_natSeqGraph_iff
+    exact hg.one_of_zero.computableIn_of_graph
+  · intro hf
+    have hpair : ComputableIn {P.oracle} (fun i => L2.pair i (f i)) :=
+      L2.primrec_pair.computableIn.comp (ComputableIn.id.pair hf)
+    have heq : IsSigma P 0 fun p : ℕ × ℕ => L2.pair p.2 (f p.2) = p.1 :=
+      isSigma_zero_iff.mpr ⟨_, Primrec.beq.computableIn.comp
+        ((hpair.comp ComputableIn.snd).pair ComputableIn.fst), by simp⟩
+    refine (heq.exists_le ComputableIn.id).of_eq fun p => ?_
+    rw [mem_natSeqGraph_iff]
+    refine ⟨fun ⟨i, _, hi⟩ => ⟨i, hi⟩, ?_⟩
+    rintro ⟨i, rfl⟩
+    exact ⟨i, (L2.le_iff _ _).mp (L2.left_le_pair (models_basicAxioms_nat stdModel)
+      (models_sigma0kInd_nat stdModel 0) _ _), rfl⟩
 
 end TauCeti.SecondOrderArithmetic
 
