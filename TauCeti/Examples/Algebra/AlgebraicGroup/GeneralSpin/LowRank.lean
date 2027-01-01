@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Scalar
+public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Scalar.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LowRank
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.Span.Pi

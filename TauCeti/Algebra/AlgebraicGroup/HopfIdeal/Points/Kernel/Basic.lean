@@ -32,6 +32,10 @@ functors.
   a homomorphism `f` have the same image under `f`, as points.
 * `TauCeti.CommHopfAlgCat.mapDomain_quotientPointsHom_eq_one`: a morphism kills the points of
   every closed subgroup contained in its kernel.
+* `TauCeti.CommHopfAlgCat.mapDomain_mapDomain_mkQuotient_kernelHopfIdeal_eq_one`: the points of the
+  kernel map to the identity.
+* `TauCeti.CommHopfAlgCat.mapDomain_eq_one_iff_of_mkQuotient_comp_eq`: a homomorphism which factors
+  through a closed subgroup kills the same points as its factorization.
 * `TauCeti.CommHopfAlgCat.isCentralPoint_of_mapDomain_eq_one`: a point killed by a morphism with
   central kernel is central.
 -/
@@ -117,6 +121,26 @@ theorem mapDomain_quotientPointsHom_eq_one {I : HopfIdeal R K} (f : H ⟶ K)
   have hu := quotientPointsHom_mem_quotientPointsSubgroup K I A u
   rw [mem_quotientPointsSubgroup_iff] at hu ⊢
   exact fun h hh => hu h (hf hh)
+
+/-- The points of the kernel of `f` map to the identity. -/
+@[simp↓] -- Apply before `BialgHom.mapDomain_apply` unfolds the left side.
+theorem mapDomain_mapDomain_mkQuotient_kernelHopfIdeal_eq_one (f : H ⟶ K) {A : Type w} [CommRing A]
+    [Algebra R A] (y : WithConv (_root_.CommHopfAlgCat.quotient K (kernelHopfIdeal f) →ₐ[R] A)) :
+    BialgHom.mapDomain f.hom
+      (BialgHom.mapDomain (_root_.CommHopfAlgCat.mkQuotient K (kernelHopfIdeal f)).hom y) = 1 :=
+  congrFun (coe_quotientPointsHom K (kernelHopfIdeal f) (CommAlgCat.of R A)) y ▸
+    mapDomain_quotientPointsHom_eq_one f le_rfl (CommAlgCat.of R A) y
+
+/-- A homomorphism which factors through a closed subgroup kills the same points as its
+factorization. -/
+theorem mapDomain_eq_one_iff_of_mkQuotient_comp_eq {I : HopfIdeal R H}
+    {f : _root_.CommHopfAlgCat.quotient H I ⟶ K} {g : H ⟶ K}
+    (hfg : _root_.CommHopfAlgCat.mkQuotient H I ≫ f = g) {A : Type w} [CommRing A] [Algebra R A]
+    (y : WithConv (K →ₐ[R] A)) :
+    BialgHom.mapDomain f.hom y = 1 ↔ BialgHom.mapDomain g.hom y = 1 := by
+  rw [← hfg, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    map_eq_one_iff _ (BialgHom.mapDomain_injective_of_surjective _
+      (_root_.CommHopfAlgCat.mkQuotient_surjective H I))]
 
 /-- A point killed by a homomorphism with central kernel is a central point of the source group. -/
 theorem isCentralPoint_of_mapDomain_eq_one {f : H ⟶ K}

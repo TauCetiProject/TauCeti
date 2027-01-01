@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Functor
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Idempotent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants

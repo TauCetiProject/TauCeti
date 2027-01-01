@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.TensorProduct.Reduced
 import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Commutative
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Solvable.FaithfullyFlat

@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Nondegenerate
 public import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 
 /-!
