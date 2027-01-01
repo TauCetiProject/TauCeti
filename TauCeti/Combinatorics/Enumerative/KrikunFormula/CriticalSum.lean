@@ -405,7 +405,7 @@ theorem criticalKrikunSum_one :
   split_ifs <;> positivity
 
 /-- The critical Krikun sum of the `p`-gon for `p ≥ 2` is
-`6^p (2p - 5)‼ / (8√3 p!)`. -/
+`6^p (2p - 5)‼ / (8√3 p!)`, where `(2p - 5)‼ = 1` at `p = 2`. -/
 theorem criticalKrikunSum_of_two_le {p : ℕ} (hp : 2 ≤ p) :
     criticalKrikunSum p =
       ENNReal.ofReal (6 ^ p * (2 * p - 5)‼ / (8 * √3 * p !)) := by

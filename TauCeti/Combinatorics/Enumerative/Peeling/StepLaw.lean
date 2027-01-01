@@ -25,8 +25,8 @@ probability measure with mean zero, by the series
 
 The walk is killed when the perimeter becomes nonpositive. The function
 `TauCeti.Peeling.harmonicFunction` is harmonic for this killed walk, which allows one to condition
-the walk to stay positive by Doob's transform. Equivalently, Budzinski's constants satisfy a
-recurrence in terms of the critical Krikun sum.
+the walk to stay positive by Doob's transform. The same finite-sum identity also gives a
+recurrence for Budzinski's constants in terms of the critical Krikun sum.
 
 ## Main statements
 
@@ -34,8 +34,8 @@ recurrence in terms of the critical Krikun sum.
   `TauCeti.Peeling.integral_intCast_perimeterStepLaw_eq_zero`: the step law has an integrable
   step with integral zero.
 * `TauCeti.Peeling.harmonicFunction_harmonic`: `∑_q ν(q - p) h(q) = h(p)` for `p ≥ 1`.
-* `TauCeti.markovConstant_eq_inv_mul_markovConstant_succ_add_sum`: the equivalent recurrence for
-  Budzinski's constants.
+* `TauCeti.markovConstant_eq_inv_mul_markovConstant_succ_add_sum`: the recurrence for Budzinski's
+  constants.
 
 ## References
 
@@ -115,7 +115,7 @@ private noncomputable def b (n : ℕ) : ℝ := (n.centralBinom : ℝ) / 4 ^ n
 
 @[simp] private lemma b_one : b 1 = 1 / 2 := by norm_num [b, Nat.centralBinom]
 
-private lemma harmonicFunction_eq_b (n : ℕ) : harmonicFunction (n + 1) =
+private lemma harmonicFunction_succ_eq_add_b (n : ℕ) : harmonicFunction (n + 1) =
     harmonicFunction n + b n := by
   rw [harmonicFunction_succ, b, Nat.centralBinom_eq_two_mul_choose]
 
@@ -236,7 +236,7 @@ private lemma T_succ_sub (p : ℕ) :
   refine sum_congr rfl fun j hj => ?_
   have hj' : j < p := mem_range.mp hj
   have e : p + 1 - j - 1 = (p - j - 1) + 1 := by omega
-  rw [e, harmonicFunction_eq_b]
+  rw [e, harmonicFunction_succ_eq_add_b]
   ring
 
 private lemma sum_second_difference_mul_b (m : ℕ) :
@@ -281,7 +281,7 @@ private lemma T_eq (m : ℕ) :
       rw [show m + 1 - j - 1 = m - j by omega]
     rw [he, sum_second_difference_mul_b, ih] at h
     rw [show m + 1 + 1 = m + 2 by omega] at h ⊢
-    have hh := harmonicFunction_eq_b (m + 1)
+    have hh := harmonicFunction_succ_eq_add_b (m + 1)
     rw [show m + 1 + 1 = m + 2 by omega] at hh
     linarith
 
@@ -301,7 +301,7 @@ private lemma harmonic_finite (m : ℕ) :
     refine sum_congr rfl fun k _ => ?_
     rw [show m + 1 - (k + 1) = m + 1 - k - 1 by omega]
     ring
-  rw [hT, T_eq, harmonicFunction_eq_b (m + 1), h3]
+  rw [hT, T_eq, harmonicFunction_succ_eq_add_b (m + 1), h3]
   ring
 
 /-- **Harmonicity for the killed peeling walk** (Budzinski, (12)–(14)): for every perimeter
