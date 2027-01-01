@@ -79,16 +79,13 @@ theorem le_identityComponent_leviDefiningHopfIdeal_iff [Algebra.FiniteType k H]
     I ≤ HopfIdeal.identityComponent (H := FiniteTypeCommHopfAlgCat.of k H)
         (leviDefiningHopfIdeal l) ↔
       (leviDefiningHopfIdeal l).lieSubalgebra (B := k) ≤ I.lieSubalgebra (B := k) := by
-  rw [← HopfIdeal.lieSubalgebra_identityComponent (H := FiniteTypeCommHopfAlgCat.of k H)
-    (leviDefiningHopfIdeal l)]
-  refine ⟨fun h ↦ HopfIdeal.lieSubalgebra_antitone h, fun h ↦ ?_⟩
-  rw [HopfIdeal.lieSubalgebra_identityComponent] at h
-  have : Algebra.Smooth k (H ⧸ (I ⊔ leviDefiningHopfIdeal l).toIdeal) :=
-    (smoothCommHopfAlgProperty_iff _).mp
+  have : Algebra.Smooth k (H ⧸ (leviDefiningHopfIdeal l ⊔ I).toIdeal) := by
+    rw [sup_comm]
+    exact (smoothCommHopfAlgProperty_iff _).mp
       (smoothCommHopfAlgProperty_quotient_sup_leviDefiningHopfIdeal hI)
-  exact le_sup_left.trans (HopfIdeal.le_identityComponent_of_lieSubalgebra_le
-    (H := FiniteTypeCommHopfAlgCat.of k H) le_sup_right fun x hx ↦
-      (HopfIdeal.mem_lieSubalgebra_sup_iff _ _ _).mpr ⟨h hx, hx⟩)
+  exact ⟨fun h ↦ (HopfIdeal.lieSubalgebra_identityComponent (H := FiniteTypeCommHopfAlgCat.of k H)
+      _).ge.trans (HopfIdeal.lieSubalgebra_antitone h),
+    HopfIdeal.le_identityComponent_of_lieSubalgebra_le (H := FiniteTypeCommHopfAlgCat.of k H)⟩
 
 /-- For a smooth connected closed subgroup containing the cocharacter,
 its intersection with the dynamic parabolic is smooth and geometrically connected. -/

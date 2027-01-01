@@ -199,18 +199,22 @@ theorem lieSubalgebra_identityComponent (I : HopfIdeal k H) :
     rw [lieSubalgebra_identityComponentHopfIdeal_eq_top]
     exact LieSubalgebra.mem_top _
 
-/-- **A smooth closed subgroup with the full Lie algebra contains the identity component.** Let `J`
-cut out a smooth closed subgroup of the closed subgroup cut out by `I`. If `Lie I ≤ Lie J`, then it
-contains the identity component of the closed subgroup cut out by `I`. The inequalities are reversed
-on defining ideals. -/
-theorem le_identityComponent_of_lieSubalgebra_le {I J : HopfIdeal k H} (hIJ : I ≤ J)
-    [Algebra.Smooth k (H ⧸ J.toIdeal)]
+/-- **The Lie algebra detects the identity component if the intersection is smooth.** Let `I` and `J`
+cut out closed subgroups `N` and `M` with `Lie N ⊆ Lie M`, and suppose that `N ∩ M`, which is cut out
+by `I ⊔ J`, is smooth. Then `M` contains the identity component of `N`. The inequalities are
+reversed on defining ideals. -/
+theorem le_identityComponent_of_lieSubalgebra_le {I J : HopfIdeal k H}
+    [Algebra.Smooth k (H ⧸ (I ⊔ J).toIdeal)]
     (hLie : I.lieSubalgebra (B := k) ≤ J.lieSubalgebra (B := k)) : J ≤ I.identityComponent := by
-  have := J.smooth_identityComponent
-  refine J.le_identityComponent.trans_eq (eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected
-    I.geometricallyConnected_identityComponent (identityComponent_le_of_le
-      (hIJ.trans J.le_identityComponent) J.geometricallyConnected_identityComponent) ?_).symm
-  rwa [lieSubalgebra_identityComponent, lieSubalgebra_identityComponent]
+  have := (I ⊔ J).smooth_identityComponent
+  have hle := (I ⊔ J).le_identityComponent
+  -- `N ∩ M` has the Lie algebra of `N`, so it has the same identity component.
+  refine (le_sup_right.trans hle).trans_eq
+    (eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected
+      I.geometricallyConnected_identityComponent (identityComponent_le_of_le
+        (le_sup_left.trans hle) (I ⊔ J).geometricallyConnected_identityComponent) ?_).symm
+  rw [lieSubalgebra_identityComponent, lieSubalgebra_identityComponent]
+  exact fun d hd ↦ (mem_lieSubalgebra_sup_iff I J d).mpr ⟨hd, hLie hd⟩
 
 /-- A smooth closed subgroup and its identity component have the same Krull dimension. -/
 @[simp]
