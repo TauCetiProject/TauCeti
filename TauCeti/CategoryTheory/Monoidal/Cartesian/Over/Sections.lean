@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Points
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 

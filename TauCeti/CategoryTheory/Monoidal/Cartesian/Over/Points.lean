@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.CategoryTheory.Comma.Over.IsPullback
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -31,6 +32,8 @@ sections, from the sections of `G` to those of `G'`, is `CategoryTheory.Over.sec
   points of `G'` and of `G` with values in an object `T` over `S'`.
 * `CategoryTheory.Over.sectionsMulEquivOfIsPullback hg hμ`: the isomorphism between the monoid of
   sections of `G'` and the monoid of points of `G` with values in `S'`.
+* `CategoryTheory.Over.sectionsMulEquivPullback`: sections of the chosen pullback are points
+  over the base map, compatibly with multiplication.
 
 ## Main results
 
@@ -176,5 +179,15 @@ theorem sectionsMulEquivOfIsPullback_symm_apply_left_comp (y : Over.mk f ⟶ G) 
 theorem eq_sectionsMulEquivOfIsPullback_symm_apply_iff {x : 𝟙_ (Over S') ⟶ G'} {y : Over.mk f ⟶ G} :
     x = (sectionsMulEquivOfIsPullback hg hμ).symm y ↔ x.left ≫ g = y.left := by
   rw [MulEquiv.eq_symm_apply, Over.OverMorphism.ext_iff, sectionsMulEquivOfIsPullback_apply_left]
+
+open scoped CategoryTheory.Obj
+
+/-- Sections of the pullback of a monoid object along `t` are points of the original monoid
+object over `t`, compatibly with multiplication. Both directions are characterized by the first
+projection in `sectionsMulEquivOfIsPullback_apply_left` and
+`sectionsMulEquivOfIsPullback_symm_apply_left_comp`. -/
+noncomputable abbrev sectionsMulEquivPullback (t : S' ⟶ S) (G : Over S) [MonObj G] :
+    (𝟙_ (Over S') ⟶ (Over.pullback t).obj G) ≃* (Over.mk t ⟶ G) :=
+  sectionsMulEquivOfIsPullback (.of_hasPullback G.hom t) (mul_left_pullback_fst t G)
 
 end CategoryTheory.Over

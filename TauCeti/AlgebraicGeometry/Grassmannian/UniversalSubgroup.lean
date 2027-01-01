@@ -7,11 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 public import TauCeti.AlgebraicGeometry.Grassmannian.FiniteLocallyFree
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # The universal subgroup over the Hopf-ideal locus
@@ -33,8 +34,8 @@ says that a morphism `f : T ⟶ Spec H ×_{Spec R} L` factors through `Z`. This 
 restrictions of `f` to affine opens `Spec C ⟶ T`. There, `f` is a point `N` of the Hopf-ideal
 locus over `C` together with a `C`-point `x` of `Spec H`, and it factors through `Z` exactly when
 `N.evalIdeal x = ⊥` (`Module.Grassmannian.schemeUniversalIdeal_le_ker_toPullbackHom_iff`). On
-points, the group law of the base change is that of `Spec H`
-(`TauCeti.GroupScheme.baseChangePointMulEquiv`), which is the convolution product of algebra maps
+points, the first projection preserves multiplication (`CategoryTheory.Over.mul_left_pullback_fst`).
+The product on points of `Spec H` is the convolution product of algebra maps
 (`AlgebraicGeometry.Spec.mapMulEquiv`). So the three conditions become the facts that the points
 `x` with `N.evalIdeal x = ⊥` contain the identity and are stable under convolution and the antipode
 (`Module.Grassmannian.evalIdeal_counit_eq_bot`, `Module.Grassmannian.evalIdeal_convMul_eq_bot` and
@@ -82,6 +83,8 @@ is not treated here.
 -/
 
 public section
+
+open scoped CategoryTheory.Obj
 
 universe u
 
@@ -280,8 +283,12 @@ private theorem mul_left_fst {T : Over (schemeHopfIdealLocus R H k).subscheme}
           ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k))
         ((fst_comp_specMap p).trans (fst_comp_specMap q).symm) ≫
         μ[((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))).X].left :=
-  -- the structure morphism of `Spec H` over `Spec R` is `Spec` of the algebra map by definition
-  TauCeti.GroupScheme.pullback_mapGrp_mul_left_fst _ _ _ p q
+  -- `schemeHopfIdealLocusGrp R H k` is the bundled `(Over.pullback _).mapGrp.obj _`, and
+  -- `mul_left_pullback_fst` is about the plain `(Over.pullback _).obj _`. The two agree by
+  -- definition.
+  -- The structure morphism of `Spec H` over `Spec R` is `Spec` of the algebra map by definition.
+  Over.mul_left_comp_of_mul_left_comp pullback.condition
+    (Over.mul_left_pullback_fst _ ((hopfSpec (.of R)).obj (op (.of R H))).X) p q
 
 /-- The identity point of `Spec H ×_{Spec R} L` projects to the identity of `Spec H`. -/
 private theorem one_left_fst {T : Over (schemeHopfIdealLocus R H k).subscheme} :
@@ -289,11 +296,14 @@ private theorem one_left_fst {T : Over (schemeHopfIdealLocus R H k).subscheme} :
         pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap R H)))
           ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) =
       T.hom ≫ (schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k ≫
-        Spec.map (CommRingCat.ofHom (Bialgebra.counitAlgHom R H)) :=
-  (TauCeti.GroupScheme.pullback_mapGrp_one_left_fst _ _ T).trans <| by
-    simp only [Category.assoc]
-    -- the identity of `hopfSpec` is `Spec` of the counit by definition
-    rfl
+        Spec.map (CommRingCat.ofHom (Bialgebra.counitAlgHom R H)) := by
+  let G := ((hopfSpec (.of R)).obj (op (.of R H))).X
+  let s := (schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k
+  -- The projection law is about the plain pullback, see `mul_left_fst`.
+  refine (Over.pullback_one_left_fst_eq_hom_comp s (G := G) T).trans ?_
+  simp only [s, Category.assoc]
+  -- the identity of `hopfSpec` is `Spec` of the counit by definition
+  rfl
 
 /-- The inverse of a point of `Spec H ×_{Spec R} L` projects to the antipode of its projection
 to `Spec H`. -/
@@ -303,9 +313,16 @@ private theorem inv_left_fst {T : Over (schemeHopfIdealLocus R H k).subscheme}
         ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) =
       p.left ≫ pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap R H)))
           ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) ≫
-        Spec.map (CommRingCat.ofHom (HopfAlgebra.antipodeAlgHom R H)) :=
-  -- the inverse of `hopfSpec` is `Spec` of the antipode by definition
-  TauCeti.GroupScheme.pullback_mapGrp_inv_left_fst _ _ T p
+        Spec.map (CommRingCat.ofHom (HopfAlgebra.antipodeAlgHom R H)) := by
+  rw [Hom.inv_def, Over.comp_left]
+  -- `rw` can't reassociate: `(schemeHopfIdealLocusGrp R H k).X.left` is the pullback only after
+  -- unfolding `schemeHopfIdealLocusGrp`.
+  refine (Category.assoc _ _ _).trans ?_
+  -- The inverse of `hopfSpec` is `Spec` of the antipode by definition.
+  -- `mul_left_pullback_fst` is about the plain pullback, see `mul_left_fst`.
+  exact congrArg (p.left ≫ ·) (Over.inv_left_comp_of_mul_left_comp pullback.condition
+    (Over.mul_left_pullback_fst ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k)
+      ((hopfSpec (.of R)).obj (op (.of R H))).X))
 
 /-- A `C`-point of the universal family over the point `N` of the Hopf-ideal locus is a `C`-point
 `y` of `Spec H` with `N.evalIdeal y = ⊥`. -/
