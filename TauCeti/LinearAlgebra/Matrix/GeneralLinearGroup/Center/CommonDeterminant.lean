@@ -77,17 +77,13 @@ noncomputable def powPullbackEquivCenterDetPullback :
   let P := ((powMonoidHom (Fintype.card n)).comp (MonoidHom.fst Aˣ B)).eqLocus
     (f.comp (MonoidHom.snd _ _))
   let G := (det.comp (MonoidHom.fst (GL n A) B)).eqLocus (f.comp (MonoidHom.snd _ _))
-  have lift (x : P) : (scalar n x.val.1, x.val.2) ∈ G := by
-    exact (det_scalar x.val.1).trans x.property
-  let φ : P →* Subgroup.center G :=
-    { toFun := fun x ↦ ⟨⟨_, lift x⟩, mem_center_detPullback_iff.mpr
-        (center_eq_range_scalar.ge ⟨x.val.1, rfl⟩)⟩
-      map_one' := Subtype.ext (Subtype.ext (Prod.ext (map_one (scalar n)) rfl))
-      map_mul' := fun x y ↦ Subtype.ext (Subtype.ext
-        (Prod.ext (map_mul (scalar n) x.val.1 y.val.1) rfl)) }
-  refine MulEquiv.ofBijective φ ⟨fun x y h ↦ ?_, fun z ↦ ?_⟩
-  · exact Subtype.ext (Prod.ext (scalar_injective (n := n)
-      (congrArg (fun w ↦ w.val.val.1) h)) (congrArg (fun w ↦ w.val.val.2) h))
+  let ψ := ((scalar n).prodMap (MonoidHom.id B)).domRestrict P
+  have lift (x : P) : ψ x ∈ G := (det_scalar x.val.1).trans x.property
+  let φ := (ψ.codRestrict G lift).codRestrict (Subgroup.center G) fun x ↦
+    mem_center_detPullback_iff.mpr (center_eq_range_scalar.ge ⟨x.val.1, rfl⟩)
+  refine MulEquiv.ofBijective φ ⟨?_, fun z ↦ ?_⟩
+  · simp only [φ, MonoidHom.injective_codRestrict]
+    exact (scalar_injective.prodMap Function.injective_id).comp Subtype.val_injective
   · obtain ⟨u, hu⟩ := center_eq_range_scalar.le (mem_center_detPullback_iff.mp z.property)
     have h : u ^ Fintype.card n = f z.val.val.2 := by
       rw [← det_scalar, hu]
@@ -136,13 +132,12 @@ namespace commonDeterminantSubgroup
 
 /-- The diagonal scalar homomorphism into the common-determinant centre. -/
 def diagonalScalar (ι n : Type*) [Fintype n] [DecidableEq n] :
-    Rˣ →* Subgroup.center (commonDeterminantSubgroup ι (R := R) (n := n)) where
-  toFun a :=
-    ⟨⟨fun _ ↦ scalar n a, mem_commonDeterminantSubgroup_iff.mpr fun _ _ ↦ rfl⟩,
-      mem_center_commonDeterminantSubgroup_iff.mpr fun _ ↦
-        center_eq_range_scalar.ge ⟨a, rfl⟩⟩
-  map_one' := Subtype.ext (Subtype.ext (funext fun _ ↦ map_one (scalar n)))
-  map_mul' a b := Subtype.ext (Subtype.ext (funext fun _ ↦ map_mul (scalar n) a b))
+    Rˣ →* Subgroup.center (commonDeterminantSubgroup ι (R := R) (n := n)) :=
+  let φ := (Pi.constMonoidHom ι (GL n R)).comp (scalar n)
+  have hφ (a : Rˣ) : φ a ∈ commonDeterminantSubgroup ι :=
+    mem_commonDeterminantSubgroup_iff.mpr fun _ _ ↦ rfl
+  (φ.codRestrict _ hφ).codRestrict _ fun a ↦
+    mem_center_commonDeterminantSubgroup_iff.mpr fun _ ↦ center_eq_range_scalar.ge ⟨a, rfl⟩
 
 @[simp] theorem diagonalScalar_apply (a : Rˣ) (i : ι) :
     (diagonalScalar ι n a).val.val i = scalar n a :=
@@ -304,11 +299,12 @@ theorem centerRatios_surjective (i : ι) :
   intro ξ
   exact ⟨_, centerRatios_centerEquivUnitsProdRootsOfUnity_symm (n := n) i (1, ξ)⟩
 
+/-- Projection to the unit at any factor splits the diagonal scalar inclusion. -/
 @[simp] theorem centerUnit_diagonalScalar (a : Rˣ) (i : ι) :
     centerUnit i (diagonalScalar ι n a) = a :=
   scalar_injective (n := n) (scalar_centerUnit i _)
 
-/-- The distinguished unit splits the diagonal scalar inclusion. -/
+/-- The diagonal scalar map is injective for a nonempty family of factors. -/
 theorem diagonalScalar_injective [Nonempty ι] :
     Function.Injective (diagonalScalar (R := R) ι n) :=
   Function.LeftInverse.injective (centerUnit_diagonalScalar · (Classical.arbitrary ι))
