@@ -55,9 +55,9 @@ morphisms of stacks considered here are those representable by algebraic spaces.
 * `TauCeti.AlgebraicGeometry.IsReducedStack`, `TauCeti.AlgebraicGeometry.IsRegularStack`,
   `TauCeti.AlgebraicGeometry.IsLocallyNoetherianStack`: reduced, regular and locally Noetherian
   stacks.
-* `TauCeti.AlgebraicGeometry.IsReducedStack.of_flat`,
-  `TauCeti.AlgebraicGeometry.IsRegularStack.of_flat_locallyOfFinitePresentation`: descent along flat
-  surjective morphisms from schemes.
+* `TauCeti.AlgebraicGeometry.IsReducedStack.of_flat_of_surjective`,
+  `TauCeti.AlgebraicGeometry.IsRegularStack.of_flat_of_surjective_of_locallyOfFinitePresentation`:
+  descent along flat surjective morphisms from schemes.
 
 ## References
 
@@ -327,7 +327,7 @@ private theorem SmoothAtlas.exists_flat_surjective_smooth {S : Scheme.{u}}
 
 /-- **Descent of reducedness.** Let `S` be a reduced scheme, let `p : S ⟶ X` be flat and surjective,
 and suppose that `X` has a smooth atlas. Then `X` is reduced. -/
-theorem IsReducedStack.of_flat {S : Scheme.{u}} [_root_.AlgebraicGeometry.IsReduced S]
+theorem IsReducedStack.of_flat_of_surjective {S : Scheme.{u}} [_root_.AlgebraicGeometry.IsReduced S]
     (hX : ∃ (U : Scheme.{u}) (a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X),
       SmoothAtlas a)
     {p : (StackInGroupoids.ofScheme S).toSchPseudofunctor ⟶ X}
@@ -342,7 +342,8 @@ theorem IsReducedStack.of_flat {S : Scheme.{u}} [_root_.AlgebraicGeometry.IsRedu
 
 /-- **Descent of regularity.** Let `S` be a regular scheme, let `p : S ⟶ X` be flat, surjective and
 locally of finite presentation, and suppose that `X` has a smooth atlas. Then `X` is regular. -/
-theorem IsRegularStack.of_flat_locallyOfFinitePresentation {S : Scheme.{u}} [IsRegular S]
+theorem IsRegularStack.of_flat_of_surjective_of_locallyOfFinitePresentation {S : Scheme.{u}}
+    [IsRegular S]
     (hX : ∃ (U : Scheme.{u}) (a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X),
       SmoothAtlas a)
     {p : (StackInGroupoids.ofScheme S).toSchPseudofunctor ⟶ X}

@@ -56,7 +56,7 @@ theorem not_flatSpace_ofSheafMap_residuePoint :
     ¬ RepresentableProperty Spaces.FlatSpace
       (ofSheafMap (Scheme.fppfTopology.yoneda.map (RegularImmersionExample.residuePoint K))) :=
   fun h ↦ not_isReducedSingleton_ofScheme_dualNumber K <|
-    .of_flat (IsAlgebraicStack.ofScheme _).atlas
+    .of_flat_of_surjective (IsAlgebraicStack.ofScheme _).atlas
       (representableProperty_inf_iff.2 ⟨h, surjectiveOnPoints_ofSheafMap_residuePoint K⟩)
 
 end TauCeti.AlgebraicGeometry
