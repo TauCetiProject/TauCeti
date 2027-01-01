@@ -11,14 +11,16 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Checks for power iteration and subspace iteration on `diag(3, 2, 1)`
 
 Let `T` act on a three-dimensional complex inner product space `E` as `diag(3, 2, 1)` in a basis
 `b`, that is `T (b i) = dᵢ • b i` with `d = (3, 2, 1)`. The basis need not be orthonormal: power
-iteration and subspace iteration for a general operator (Layer 1 of the eigenvalue-iterations
-roadmap) use no orthogonality between eigenvectors.
+iteration and subspace iteration for a general operator use no orthogonality between
+eigenvectors.
 
 * The eigenvalues of `T` are `3`, `2` and `1`.
 * At the level `α = 2` the dominant subspace is the plane spanned by `b 0` and `b 1`, and the
@@ -43,11 +45,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 include hT
 
 /-- `T` is the operator of the diagonal matrix `diag(3, 2, 1)` in the basis `b`. -/
-private theorem eq_toLin_diagonal : T = toLin b b (diagonal ![(3 : ℂ), 2, 1]) :=
-  b.ext fun i ↦ by
-    rw [hT, toLin_self, Finset.sum_eq_single i (fun j _ hj ↦ by simp [diagonal_apply_ne _ hj])
-      (by simp)]
-    simp
+private theorem eq_toLin_diagonal : T = toLin b b (diagonal ![(3 : ℂ), 2, 1]) := by
+  rw [← (b.toMatrix_eq_diagonal_iff b T _).2 hT, toLin_toMatrix]
 
 /-- The eigenvalues of `diag(3, 2, 1)` are `3`, `2` and `1`. -/
 theorem hasEigenvalue_iff {μ : ℂ} : T.HasEigenvalue μ ↔ μ = 3 ∨ μ = 2 ∨ μ = 1 := by
@@ -103,6 +102,11 @@ theorem exists_projectionGap_map_pow_le [FiniteDimensional ℂ E] {r : ℝ} (hr 
   · rw [subdominantSubspace_two b hT, Submodule.disjoint_span_singleton' (b.ne_zero 2)]
     exact hb
 
+/-- Every generalized eigenspace of `diag(3, 2, 1)` is an eigenspace. -/
+private theorem maxGenEigenspace_eq_eigenspace (μ : ℂ) :
+    T.maxGenEigenspace μ = T.eigenspace μ := by
+  rw [eq_toLin_diagonal b hT, maxGenEigenspace_toLin_diagonal_eq_eigenspace]
+
 /-- The sum of the generalized eigenspaces of `diag(3, 2, 1)` for the eigenvalues other than `3`
 consists of the vectors with first coordinate `0`. -/
 private theorem mem_iSup_maxGenEigenspace_ne_three_iff (v : E) :
@@ -110,13 +114,13 @@ private theorem mem_iSup_maxGenEigenspace_ne_three_iff (v : E) :
   constructor
   · -- Every generalized eigenspace for `μ ≠ 3` is an eigenspace, whose vectors have first
     -- coordinate `0`.
-    rw [eq_toLin_diagonal b hT]
-    refine fun hv ↦ (iSup₂_le fun μ hμ x hx ↦ ?_ : _ ≤ LinearMap.ker (b.coord 0)) hv
-    rw [maxGenEigenspace_toLin_diagonal_eq_eigenspace, mem_eigenspace_iff] at hx
-    -- Compare the first coordinates of `T x = μ • x`.
-    have h := DFunLike.congr_fun (congr_arg b.repr hx) 0
-    rw [repr_toLin, mulVec_diagonal] at h
-    exact (by simpa using h : 3 = μ ∨ b.repr x 0 = 0).resolve_left hμ.symm
+    intro hv
+    have hle : ⨆ (μ : ℂ) (_ : μ ≠ 3), T.maxGenEigenspace μ ≤ LinearMap.ker (b.coord 0) :=
+      iSup₂_le fun μ hμ x hx ↦ by
+        rw [maxGenEigenspace_eq_eigenspace b hT] at hx
+        rw [LinearMap.mem_ker, Basis.coord_apply]
+        exact (b.mem_eigenspace_iff_of_apply_eq_smul hT).1 hx 0 (by simpa using hμ.symm)
+    simpa only [LinearMap.mem_ker, Basis.coord_apply] using hle hv
   · intro hv
     rw [← b.sum_repr v, Fin.sum_univ_three, hv, zero_smul, zero_add]
     refine Submodule.add_mem _ (Submodule.smul_mem _ _ ?_) (Submodule.smul_mem _ _ ?_)
@@ -132,9 +136,8 @@ theorem exists_norm_inv_pow_smul_pow_apply_sub_le {r : ℝ} (hr : 2 / 3 < r) (v 
     ∃ u ∈ T.eigenspace 3, (u ≠ 0 ↔ b.repr v 0 ≠ 0) ∧
       ∃ C : ℝ, ∀ k : ℕ, ‖(3 : ℂ)⁻¹ ^ k • (T ^ k) v - u‖ ≤ C * r ^ k := by
   have := b.finiteDimensional_of_finite
-  have hss : T.maxGenEigenspace 3 = T.eigenspace 3 := by
-    rw [eq_toLin_diagonal b hT, maxGenEigenspace_toLin_diagonal_eq_eigenspace]
-  obtain ⟨u, hu, hiff, C, hC⟩ := T.exists_norm_inv_pow_smul_pow_apply_sub_le three_ne_zero hss
+  obtain ⟨u, hu, hiff, C, hC⟩ := T.exists_norm_inv_pow_smul_pow_apply_sub_le three_ne_zero
+    (maxGenEigenspace_eq_eigenspace b hT 3)
     (fun μ hμ hμ3 ↦ by
       rcases (hasEigenvalue_iff b hT).1 hμ with rfl | rfl | rfl
       · exact absurd rfl hμ3
