@@ -159,6 +159,19 @@ theorem ofCentralizerLe_coordinateMap : (ofCentralizerLe ρ hρ hcent).coordinat
     ρ ≫ (SplitTorus.uliftCoordinateRingIso R r).hom :=
   (rfl)
 
+/-- On points, the torus of `ofCentralizerLe` is the given one, at the lifted coordinate indices. -/
+-- Not `@[simp]`: `ofCentralizerLe_coordinateMap` already simplifies the left-hand side.
+theorem mapDomain_ofCentralizerLe_coordinateMap {A : Type*} [CommRing A] [Algebra R A]
+    (q : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A)) :
+    (ofCentralizerLe ρ hρ hcent).coordinateMap.hom.mapDomain q =
+      ρ.hom.mapDomain (SplitTorus.pointsMulEquiv.symm fun i ↦
+        SplitTorus.pointsMulEquiv q (ULift.up i)) := by
+  rw [ofCentralizerLe_coordinateMap, CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply]
+  refine congrArg _ ((SplitTorus.pointsMulEquiv (R := R) (A := A)).eq_symm_apply.mpr <|
+    funext fun i ↦ ?_)
+  exact SplitTorus.pointsMulEquiv_mapDomain_uliftCoordinateRingIso R _ q i
+
 end FinCoordinates
 
 section DiagonalPoints

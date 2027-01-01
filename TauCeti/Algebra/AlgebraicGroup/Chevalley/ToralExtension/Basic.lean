@@ -61,7 +61,9 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
 * `ToralExtension.ext`: a toral extension is determined by its weights.
 * `ToralExtension.root_reflectionPerm`: the characters on the root vectors satisfy the reflection
   formula of the root datum of `t`.
-* `ToralExtension.definingIdeal_map`: the group scheme does not depend on the coordinates.
+* `ToralExtension.definingIdeal_map`, `ToralExtension.groupScheme_map` and
+  `ToralExtension.torus_map`: the group scheme and the subgroup given by the larger torus do not
+  depend on the coordinates.
 * `ToralExtension.restrict_root`: the roots of the larger torus restrict to the roots of `D`.
 * `ToralExtension.restrict_surjective`: every character of the torus of `D` extends to the larger
   torus.
@@ -369,6 +371,17 @@ theorem ext {E E' : D.ToralExtension κ} (h : E.weight = E'.weight) : E = E' := 
   cases E'
   congr
 
+/-- Changing coordinates along the identity does nothing. -/
+@[simp]
+theorem map_refl : E.map (.refl ℤ _) = E :=
+  ext (funext fun _ ↦ by simp)
+
+/-- Two successive changes of coordinates compose. -/
+@[simp]
+theorem map_map {κ' κ'' : Type} (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) (g : (κ' → ℤ) ≃ₗ[ℤ] (κ'' → ℤ)) :
+    (E.map f).map g = E.map (f.trans g) :=
+  ext (funext fun _ ↦ by simp)
+
 /-- Distinct roots of `D` have distinct roots of the larger torus. -/
 theorem root_injective : Function.Injective E.root :=
   .of_comp (f := E.restrict) (by simpa [Function.comp_def] using D.coordinateRoot_injective)
@@ -448,6 +461,18 @@ noncomputable abbrev definingIdeal :
 theorem definingIdeal_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
     (E.map f).definingIdeal = E.definingIdeal :=
   kostantToralDefiningIdeal_linearMap (f := f.toLinearMap) _ _ _ _ _ _ _ E.weight f.injective
+
+/-- The group scheme of a toral extension does not depend on the coordinates of the torus. -/
+theorem groupScheme_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    (E.map f).groupScheme = E.groupScheme :=
+  kostantToralGroupScheme_linearMap (f := f.toLinearMap) _ _ _ _ _ _ _ E.weight f.injective
+
+/-- The torus of `E.map f` is the torus of `E`, composed with the isomorphism of split tori dual to
+`f`. -/
+theorem torus_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    (E.map f).torus ≫ eqToHom (E.groupScheme_map f) =
+      SplitTorus.ofLinearMap ℤ f.toLinearMap ≫ E.torus :=
+  kostantWeightTorusToToral_linearMap (f := f.toLinearMap) _ _ _ _ _ _ _ E.weight f.injective
 
 /-- The points of the group scheme of a toral extension over a commutative ring, as a subgroup of
 the invertible matrices. -/

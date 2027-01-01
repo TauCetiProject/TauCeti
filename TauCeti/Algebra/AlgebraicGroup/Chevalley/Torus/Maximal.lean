@@ -70,11 +70,8 @@ theorem mulEquiv_mapDomain_splitMaximalTorus_coordinateMap (A : Type v) [CommRin
     (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
       (D.splitMaximalTorus.coordinateMap.hom.mapDomain q) =
     D.torusPoints A fun i ↦ SplitTorus.pointsMulEquiv q (ULift.up i) := by
-  rw [splitMaximalTorus_coordinateMap, CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
-    MonoidHom.comp_apply, mulEquiv_mapDomain_torusCoordinateMap]
-  congr 1
-  ext1 i
-  exact SplitTorus.pointsMulEquiv_mapDomain_uliftCoordinateRingIso ℤ _ q i
+  rw [splitMaximalTorus, SplitMaximalTorus.mapDomain_ofCentralizerLe_coordinateMap,
+    mulEquiv_mapDomain_torusCoordinateMap, MulEquiv.apply_symm_apply]
 
 /-- The coroots of the split maximal torus of `D` are the coroots of `D`. -/
 @[simp]
@@ -82,14 +79,11 @@ theorem mulEquiv_corootPoints_splitMaximalTorus (γ : Fin t.numRoots) (A : Type 
     [Algebra ℤ A] (c : Aˣ) :
     (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
       (D.splitMaximalTorus.corootPoints D.coordinateRootDatum γ c) = D.corootPoints γ A c := by
-  rw [SplitMaximalTorus.corootPoints_def, SplitMaximalTorus.cocharacter_def,
-    BialgHom.pointsHom_cocharacter, mulEquiv_mapDomain_splitMaximalTorus_coordinateMap,
+  rw [SplitMaximalTorus.corootPoints_def, SplitMaximalTorus.pointsHom_cocharacter_eq_mapDomain,
+    mulEquiv_mapDomain_splitMaximalTorus_coordinateMap, MulEquiv.apply_symm_apply,
     corootPoints_eq_torusPoints]
   congr 1
   ext i
-  -- The coordinate `i` of the coroot is its value at the character of the basis vector `i`.
-  simpa using congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom
-    (D.coordinateRootDatum.toLinearMap.coweightCocharacter (D.coordinateRootDatum.coroot γ)) c
-    (.ofAdd (Finsupp.single (ULift.up i) 1)))
+  simp
 
 end TauCeti.DynkinType.ChevalleyDatum

@@ -14,9 +14,9 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Schem
 The Kostant toral closure of a finite free Kostant-stable lattice is the smallest closed subgroup
 scheme of `GLₙ` containing the represented root subgroups and the represented weight torus of a
 weight family `wt : Fin n → κ → ℤ`. Pushing the weights forward along an injective linear map `f`
-from the character lattice `κ → ℤ` to a character lattice `κ' → ℤ` changes the parametrization of the torus, by the split-torus
-morphism dual to `f`, but not the closed subgroup scheme it generates: the two weight-torus
-coordinate maps have the same kernel
+from the character lattice `κ → ℤ` to a character lattice `κ' → ℤ` changes the parametrization of
+the torus, by the split-torus morphism dual to `f`, but not the closed subgroup scheme it generates:
+the two weight-torus coordinate maps have the same kernel
 (`TauCeti.GeneralLinear.ker_weightTorusCoordinateMap_linearMap`). So the defining ideals, the group
 schemes and their points agree, and the weight torus of `f ∘ wt` factors through the weight torus
 of `wt`.

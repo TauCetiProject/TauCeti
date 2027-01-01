@@ -42,6 +42,8 @@ datum.
 
 ## Main results
 
+* `RootPairing.injective_coroot'_comp_of_surjective`: the coroots remain distinct after composition
+  with a surjective linear map.
 * `RootPairing.liftRoot_pairing` and `RootPairing.comapWeight_pairing`: the pairings of roots with
   coroots are those of `P`.
 * `RootPairing.corootKer_liftRoot` and `RootPairing.corootKer_comapWeight`: an element of `M'` pairs
@@ -69,11 +71,20 @@ variable {ι R M N M' : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCo
 
 section LiftRoot
 
+/-- The coroots of a root pairing remain distinct after composition with a surjective linear map.
+For injective maps see `RootPairing.injective_coroot'_comp`. -/
+theorem injective_coroot'_comp_of_surjective {M' : Type*} [AddCommGroup M'] [Module R M']
+    (P : RootPairing ι R M N) (f : M' →ₗ[R] M) (hf : Surjective f) :
+    Injective fun i ↦ P.coroot' i ∘ₗ f := fun _ _ h ↦
+  P.coroot.injective <| P.flip.toPerfPair.injective <| LinearMap.ext <| hf.forall.mpr fun x ↦ by
+    simpa using LinearMap.congr_fun h x
+
 /-- Let `f : M' → M` be a linear map from a reflexive module, and let `root` be a family of lifts of
 the roots of `P` along `f` that satisfies the reflection formula of `P`. This is the root pairing on
 `M'` and its dual whose roots are the lifts, and whose coroots are the coroots of `P`, as linear
 forms on `M`, composed with `f`. These linear forms have to be distinct. They are if `f` is
-surjective, and if `f` is injective under the assumptions of `RootPairing.injective_coroot'_comp`.
+surjective, by `RootPairing.injective_coroot'_comp_of_surjective`, and if `f` is injective under the
+assumptions of `RootPairing.injective_coroot'_comp`.
 
 The map `f` need not be injective: an element of its kernel pairs to zero with all coroots. -/
 noncomputable def liftRoot (P : RootPairing ι R M N) (f : M' →ₗ[R] M) (root : ι → M')

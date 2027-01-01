@@ -110,6 +110,6 @@ theorem HasConjugationWeight.comp_uliftCoordinateRingIso {R : Type u} [CommRing 
       MonoidAlgebra.mapDomainBialgHom_single, MulEquiv.coe_toMonoidHom]
   have h' := h.mapDomainBialgHom_comp e.toMonoidHom
   rw [← hπ, MulEquiv.coe_toMonoidHom, SplitTorus.toMultiplicative_domCongr_weightCharacter] at h'
-  exact h'
+  simpa only [Equiv.symm_symm, Equiv.ulift_apply] using h'
 
 end BialgHom

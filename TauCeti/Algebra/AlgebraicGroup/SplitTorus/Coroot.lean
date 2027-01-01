@@ -32,6 +32,8 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image
 
 * `TauCeti.SplitMaximalTorus.pointsHom_cocharacter_add` and
   `TauCeti.SplitMaximalTorus.cocharacter_zsmul`: the cocharacters of sums and integer multiples.
+* `TauCeti.SplitMaximalTorus.pointsHom_cocharacter_eq_mapDomain`: the coordinates of the cocharacter
+  of a coweight on points.
 * `TauCeti.SplitMaximalTorus.cocharacter_injective`: if `R` is nontrivial, then distinct coweights
   give distinct cocharacters.
 * `TauCeti.SplitMaximalTorus.cocharacter_apply_eq_zero_of_mem_definingIdeal`: these cocharacters
@@ -131,6 +133,17 @@ theorem pointsHom_cocharacter_add (y y' : Y) (c : Aˣ) :
         Cocharacter.pointsHom A (T.cocharacter P y') c := by
   rw [cocharacter_def, LinearMap.coweightCocharacter_add, BialgHom.pointsHom_cocharacter_mul,
     ← cocharacter_def, ← cocharacter_def]
+
+/-- On points, the cocharacter of a coweight `y` is the point of `T` whose coordinate `j` is the
+power of `c` by the value of `y` at the `j`-th coordinate character. -/
+theorem pointsHom_cocharacter_eq_mapDomain (y : Y) (c : Aˣ) :
+    Cocharacter.pointsHom A (T.cocharacter P y) c =
+      T.coordinateMap.hom.mapDomain (SplitTorus.pointsMulEquiv.symm fun j ↦
+        c ^ P.toLinearMap (Finsupp.single j 1) y) := by
+  rw [cocharacter_def, BialgHom.pointsHom_cocharacter]
+  refine congrArg _ (SplitTorus.pointsMulEquiv.eq_symm_apply.mpr <| funext fun j ↦ Units.ext ?_)
+  simpa using congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom
+    (P.toLinearMap.coweightCocharacter y) c (.ofAdd (Finsupp.single j 1)))
 
 /-- The coroot `α_i^∨ : 𝔾ₘ → T ⊆ G` on `A`-points. -/
 noncomputable def corootPoints (i : ι) : Aˣ →* WithConv (H →ₐ[R] A) :=

@@ -45,8 +45,8 @@ standard split torus.
 * `ToralExtension.restrictWeightLattice_weight`, `ToralExtension.restrictWeightLattice_root` and
   `ToralExtension.restrictWeightLattice_simpleRoot`: the weights, the roots and the simple roots
   restrict to those of `D`.
-* `ToralExtension.corootKer_rootDatum`: the characters that pair
-  to zero with all coroots are those that are trivial on the torus of `D`.
+* `ToralExtension.corootKer_rootDatum` and `ToralExtension.corootKer_coordinateRootDatum`: the
+  characters that pair to zero with all coroots are those that are trivial on the torus of `D`.
 * `ToralExtension.hasCartanType_rootDatum` and
   `ToralExtension.hasCartanType_coordinateRootDatum`: both root
   data are of type `t`.
@@ -110,12 +110,6 @@ theorem ker_restrictWeightLattice :
     LinearMap.ker E.restrictWeightLattice = LinearMap.ker E.restrict := by
   rw [restrictWeightLattice, LinearEquiv.ker_comp]
 
-private theorem injective_coroot'_comp :
-    Function.Injective fun γ ↦ D.rootDatum.coroot' γ ∘ₗ E.restrictWeightLattice := fun _ _ h ↦
-  D.rootDatum.coroot.injective <| LinearMap.ext fun μ ↦ by
-    obtain ⟨μ, rfl⟩ := E.restrictWeightLattice_surjective μ
-    simpa using LinearMap.congr_fun h μ
-
 end Restrict
 
 section RootDatum
@@ -128,7 +122,7 @@ of `D`. -/
 noncomputable def rootDatum : RootDatum (Fin t.numRoots) (κ → ℤ) (Module.Dual ℤ (κ → ℤ)) :=
   D.rootDatum.liftRoot E.restrictWeightLattice E.root E.restrictWeightLattice_root
     (fun α β ↦ by rw [rootDatum_reflectionPerm, rootDatum_pairing, root_reflectionPerm])
-    E.injective_coroot'_comp
+    (D.rootDatum.injective_coroot'_comp_of_surjective _ E.restrictWeightLattice_surjective)
 
 @[simp]
 theorem rootDatum_toLinearMap : E.rootDatum.toLinearMap = Module.Dual.eval ℤ (κ → ℤ) := by
@@ -292,6 +286,15 @@ theorem coordinateRootDatum_pairing (α β : Fin t.numRoots) :
 /-- The root datum in coordinates is reduced. -/
 instance isReduced_coordinateRootDatum : E.coordinateRootDatum.IsReduced :=
   E.rootDatumEquivCoordinate.symm.toHom.isReduced_source
+
+/-- In coordinates, too, a character pairs to zero with all coroots exactly when it is trivial on
+the torus of `D`. -/
+@[simp]
+theorem corootKer_coordinateRootDatum : E.coordinateRootDatum.corootKer =
+    (LinearMap.ker E.restrict).map
+      ((Pi.basisFun ℤ (Fin r)).reindex Equiv.ulift.symm).repr.toLinearMap := by
+  rw [← E.rootDatumEquivCoordinate.map_corootKer, corootKer_rootDatum,
+    rootDatumEquivCoordinate_weightMap]
 
 /-- The simple roots of `t`, as a base of the root datum in coordinates. -/
 noncomputable def coordinateRootDatumBase : E.coordinateRootDatum.Base :=

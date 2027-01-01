@@ -203,12 +203,6 @@ theorem bijective_cotangentSpaceFamilyMap_of_productPoint [Finite ι]
 
 end BialgHom
 
-/-- A point over `R`, regarded as a constant point over `R[ε]`, reduces to itself. -/
-private theorem rightInverse_mapValue_inlAlgHom {R H : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] : Function.RightInverse
-      (AlgHom.mapValue (H := H) (inlAlgHom R R R)) (AlgHom.mapValue (fstHom R R R)) := fun x ↦ by
-  rw [AlgHom.mapValue_mapValue, fstHom_comp_inlAlgHom, AlgHom.mapValue_id, MonoidHom.id_apply]
-
 /-- **Spanning the Lie algebra by two subgroups.** Let `G₁ → G` and `G₂ → G` be homomorphisms of
 affine group schemes over `R`. Suppose that every point of `G` over the dual numbers `R[ε]` that
 reduces to the identity over `R` is the product of a point of `G₁` and a point of `G₂`. Then `Lie G`
@@ -226,9 +220,11 @@ theorem Derivation.range_dualCotangentMap_sup_eq_top {R H K L : Type*} [CommRing
   obtain ⟨p, q, hg⟩ := h _ hv
   -- Divide both factors by the constant points with the same reductions.
   obtain ⟨d, hd⟩ := mem_ker_mapValue_fstHom_iff.1
-    (MonoidHom.mul_inv_section_mem_ker _ rightInverse_mapValue_inlAlgHom p)
+    (MonoidHom.mul_inv_section_mem_ker _ (s := AlgHom.mapValue (inlAlgHom R R R))
+      (fun _ ↦ by simp [← AlgHom.comp_assoc, fstHom_comp_inlAlgHom]) p)
   obtain ⟨e, he⟩ := mem_ker_mapValue_fstHom_iff.1 ((MonoidHom.normal_ker _).mem_comm
-    (MonoidHom.mul_inv_section_mem_ker _ rightInverse_mapValue_inlAlgHom q))
+    (MonoidHom.mul_inv_section_mem_ker _ (s := AlgHom.mapValue (inlAlgHom R R R))
+      (fun _ ↦ by simp [← AlgHom.comp_assoc, fstHom_comp_inlAlgHom]) q))
   -- These constant points cancel, because the product of the reductions is the identity.
   have h₁ := congrArg (AlgHom.mapValue (inlAlgHom R R R)) (hg ▸ hv)
   rw [map_mul, map_mul, map_one, ← BialgHom.mapDomain_mapValue_apply,
