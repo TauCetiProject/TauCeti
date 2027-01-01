@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.RootsOfUnity.Twist
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Group.Primary.Card
+import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.GroupTheory.Torsion.Decomposition
@@ -62,6 +64,8 @@ closed, and `w_0(F)` then has the junk value `0`.
 * `TauCeti.WInvariant.natCard_primary`: the `ℓ`-primary part of a finite `W_i(F)` has order the
   full power of `ℓ` dividing `w_i(F)`.
 * `TauCeti.WInvariant.isAddCyclic`: `W_i(F)` is cyclic when it is finite.
+* `TauCeti.WInvariant.natCard_torsionBy`: the `n`-torsion of a finite `W_i(F)` has order
+  `gcd(n, w_i(F))`.
 * `TauCeti.wInvariant_eq_prod_primary`: `w_i(F)` is the product of the orders of the primary parts.
 
 ## References
@@ -193,6 +197,11 @@ instance isAddCyclic [Finite (WInvariant F K i)] : IsAddCyclic (WInvariant F K i
   ext
   simpa [f] using h
 
+/-- **The `n`-torsion of a finite `W_i(F)` has order `gcd(n, w_i(F))`**, as `W_i(F)` is cyclic. -/
+theorem natCard_torsionBy [Finite (WInvariant F K i)] (n : ℕ) :
+    Nat.card (Submodule.torsionBy ℤ (WInvariant F K i) n) = n.gcd (wInvariant F K i) := by
+  rw [IsAddCyclic.natCard_torsionBy, wInvariant_def]
+
 section One
 
 variable (F K)
@@ -284,6 +293,12 @@ theorem isInternal_primary :
 theorem natCard_primary [Finite (WInvariant F K i)] {ℓ : ℕ} (hℓ : ℓ.Prime) :
     Nat.card (primary F K i ℓ) = ℓ ^ (wInvariant F K i).factorization ℓ :=
   AddCommGroup.natCard_primaryComponent _ hℓ
+
+/-- The number `w_i(F)` and the order of the `ℓ`-primary part of `W_i(F)` have the same greatest
+common divisor with a power of `ℓ`, when `W_i(F)` is finite. -/
+theorem gcd_pow_natCard_primary [Finite (WInvariant F K i)] (ℓ m : ℕ) :
+    (ℓ ^ m).gcd (Nat.card (primary F K i ℓ)) = (ℓ ^ m).gcd (wInvariant F K i) :=
+  AddCommGroup.gcd_pow_natCard_primaryComponent _ ℓ m
 
 /-- In characteristic `ℓ` there are no nontrivial roots of unity of `ℓ`-power order, so the
 `ℓ`-primary part of `W_i(F)` is trivial. -/

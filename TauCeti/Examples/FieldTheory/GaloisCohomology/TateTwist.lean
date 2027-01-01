@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Basic
-public import TauCeti.FieldTheory.GaloisCohomology.TateTwist
+public import TauCeti.FieldTheory.GaloisCohomology.TateTwist.Basic
 
 /-!
 # Checks for the finite Tate twists
 
-These checks run the results of `TauCeti.FieldTheory.GaloisCohomology.TateTwist` in small cases.
+These checks run the results of `TauCeti.FieldTheory.GaloisCohomology.TateTwist.Basic` in small
+cases.
 
 * For `n = 5`, replacing the primitive root `ζ` by `ζ ^ 2` multiplies the basis vector of `ℤ/5(j)`
   by `2`, `4`, `3` in the weights `j = 1`, `2`, `-1`. The factors `2` and `3` are inverse to each

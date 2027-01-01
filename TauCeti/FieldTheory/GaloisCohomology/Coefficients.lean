@@ -98,7 +98,7 @@ are strictly larger than `Kˣ`.
   `𝔽_ℓ` for a prime `ℓ`.
 * `TauCeti.nonempty_zmodLinearEquiv_kummerCoeff`: `μₙ` is free of rank one over `ℤ/n`, for `n`
   invertible in `K`; `TauCeti.isEmpty_zmodLinearEquiv_kummerCoeff`: it is not if `n` is zero in
-  `K`.
+  `K`; `TauCeti.nonempty_zmodLinearEquiv_kummerCoeff_iff`: the two cases as an equivalence.
 * `IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_intCast`,
   `IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow`: the trivialization of `μₙ` by
   `ζ` sends `k` to `ζ ^ k`, and its inverse sends `ζ ^ k` to `k`.
@@ -366,6 +366,14 @@ theorem isEmpty_zmodLinearEquiv_kummerCoeff (hn : (n : K) = 0) :
       exact (addOrderOf_injective e.toAddMonoidHom e.injective 1).trans (ZMod.addOrderOf_one n)
     have h : NeZero ((n : ℕ) : SeparableClosure K) := (IsPrimitiveRoot.iff_orderOf.2 ho).neZero'
     exact h.out (by rw [← map_natCast (algebraMap K (SeparableClosure K)), hn, map_zero])
+
+variable {K n} in
+/-- **`μₙ` is free of rank one over `ℤ/n`** exactly when `n` is invertible in `K`. -/
+theorem nonempty_zmodLinearEquiv_kummerCoeff_iff :
+    Nonempty (ZMod n ≃ₗ[ZMod n] KummerCoeff K n) ↔ (n : K) ≠ 0 :=
+  ⟨fun ⟨e⟩ hn ↦ (isEmpty_zmodLinearEquiv_kummerCoeff hn).false e, fun hn ↦
+    have : NeZero (n : K) := ⟨hn⟩
+    nonempty_zmodLinearEquiv_kummerCoeff⟩
 
 variable {K} in
 instance isEmpty_zmodLinearEquiv_kummerCoeff_zero :

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.TensorPower
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence
-import TauCeti.FieldTheory.GaloisCohomology.TateTwist
+import TauCeti.FieldTheory.GaloisCohomology.TateTwist.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.PowMonoidHom
 
 /-!

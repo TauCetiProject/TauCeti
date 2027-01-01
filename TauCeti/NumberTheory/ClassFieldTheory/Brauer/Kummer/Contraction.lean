@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.GaloisCohomology.TateTwist
+public import TauCeti.FieldTheory.GaloisCohomology.TateTwist.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Basic
 public import TauCeti.RepresentationTheory.Continuous.TopRep.KernelCokernel
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
