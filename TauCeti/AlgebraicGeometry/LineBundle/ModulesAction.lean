@@ -137,18 +137,13 @@ private theorem modulesAction_eq_restrictMonoidalLeftAction (Q : Scheme.{u}) :
   have hη : η G = 𝟙 _ := by
     rw [comp_η, toFiniteLocallyFree_η, ObjectProperty.ι_η]
     exact Category.comp_id _
-  apply MonoidalLeftAction.ext_toMonoidalLeftActionStruct
   -- The actions on objects and on morphisms are the same by definition.
-  refine congrArg₂ (fun α l ↦ MonoidalLeftActionStruct.mk _ _ _ _ α l) ?_ ?_
-  · funext L L' M
-    ext1
-    refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionAssocIso_hom G L L' M).symm
+  refine MonoidalLeftAction.ext_toMonoidalLeftActionStruct (fun L L' M ↦ ?_) (fun M ↦ ?_) rfl
+  · refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionAssocIso_hom G L L' M).symm
     rw [hδ, id_actionHomLeft]
     -- The associator of the tensor product acting on itself is `α_`, by definition.
     exact (Category.id_comp _).symm
-  · funext M
-    ext1
-    refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionUnitIso_hom G M).symm
+  · refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionUnitIso_hom G M).symm
     rw [hη, id_actionHomLeft]
     -- As above, for the unitor `λ_`.
     exact (Category.id_comp _).symm

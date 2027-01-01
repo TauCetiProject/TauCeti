@@ -59,6 +59,8 @@ namespace FiniteLocallyFreeSheaf
 them by tensoring: `L ⊙ₗ E = L ⊗ E`. -/
 instance : (Scheme.Modules.isFiniteLocallyFree X).IsStableUnderLeftAction (InvertibleSheaf X) where
   prop_actionObj L E hE :=
+    -- The module underlying the tensor product of finite locally free sheaves is `L.obj ⊗ E`, by
+    -- definition. So is the value of the action on modules (`InvertibleSheaf.actionObj_modules`).
     ((InvertibleSheaf.toFiniteLocallyFree X).obj L ⊗ (⟨E, hE⟩ : FiniteLocallyFreeSheaf X)).property
 
 /-- A line bundle `L` acts on a finite locally free sheaf `E` by `L ⊗ E`. -/
@@ -359,19 +361,14 @@ private theorem action_eq_restrictMonoidalLeftAction (Q : Scheme.{u}) :
     (inferInstance : MonoidalLeftAction (InvertibleSheaf Q) (FiniteLocallyFreeSheaf Q)) =
       (toFiniteLocallyFree Q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q) := by
   let G := toFiniteLocallyFree Q
-  apply MonoidalLeftAction.ext_toMonoidalLeftActionStruct
   -- The actions on objects and on morphisms are the same by definition.
-  refine congrArg₂ (fun α l ↦ MonoidalLeftActionStruct.mk _ _ _ _ α l) ?_ ?_
-  · funext L L' A
-    ext1
-    refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionAssocIso_hom G L L' A).symm
+  refine MonoidalLeftAction.ext_toMonoidalLeftActionStruct (fun L L' A ↦ ?_) (fun A ↦ ?_) rfl
+  · refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionAssocIso_hom G L L' A).symm
     rw [toFiniteLocallyFree_δ, id_actionHomLeft]
     -- The associator of the tensor product acting on itself is `α_`, by definition.
     exact congr(($(FiniteLocallyFreeSheaf.actionAssocIso_eq L L' A)).hom).trans
       (Category.id_comp _).symm
-  · funext A
-    ext1
-    refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionUnitIso_hom G A).symm
+  · refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionUnitIso_hom G A).symm
     rw [toFiniteLocallyFree_η, id_actionHomLeft]
     -- As above, for the unitor `λ_`.
     exact congr(($(FiniteLocallyFreeSheaf.actionUnitIso_eq A)).hom).trans

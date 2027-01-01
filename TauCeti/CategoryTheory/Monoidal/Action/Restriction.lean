@@ -119,22 +119,19 @@ theorem restrictMonoidalLeftAction_comp {C' : Type*} [Category* C'] [MonoidalCat
       letI := K.restrictMonoidalLeftAction E
       G.restrictMonoidalLeftAction E := by
   let := K.restrictMonoidalLeftAction E
-  apply MonoidalLeftAction.ext_toMonoidalLeftActionStruct
   -- The actions on objects and on morphisms are the same by definition.
-  refine congrArg₂ (fun α l ↦ MonoidalLeftActionStruct.mk _ _ _ _ α l) ?_ ?_
-  · funext b b' X
-    ext1
-    refine ((G ⋙ K).restrictMonoidalLeftAction_actionAssocIso_hom b b' X).trans
+  refine MonoidalLeftAction.ext_toMonoidalLeftActionStruct (fun b b' X ↦ ?_) (fun X ↦ ?_) rfl
+  · refine ((G ⋙ K).restrictMonoidalLeftAction_actionAssocIso_hom b b' X).trans
       (.trans ?_ (G.restrictMonoidalLeftAction_actionAssocIso_hom b b' X).symm)
     rw [restrictMonoidalLeftAction_actionAssocIso_hom, OplaxMonoidal.comp_δ, comp_actionHomLeft,
       Category.assoc]
+    -- A morphism `f` acts through `K` as `K.map f`, by `restrictMonoidalLeftAction_actionHomLeft`.
     rfl
-  · funext X
-    ext1
-    refine ((G ⋙ K).restrictMonoidalLeftAction_actionUnitIso_hom X).trans
+  · refine ((G ⋙ K).restrictMonoidalLeftAction_actionUnitIso_hom X).trans
       (.trans ?_ (G.restrictMonoidalLeftAction_actionUnitIso_hom X).symm)
     rw [restrictMonoidalLeftAction_actionUnitIso_hom, OplaxMonoidal.comp_η, comp_actionHomLeft,
       Category.assoc]
+    -- A morphism `f` acts through `K` as `K.map f`, by `restrictMonoidalLeftAction_actionHomLeft`.
     rfl
 
 end Action

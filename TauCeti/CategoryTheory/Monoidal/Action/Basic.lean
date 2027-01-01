@@ -17,7 +17,8 @@ For a left action of a monoidal category `C` on a category `D`, this file record
 action functors `actionLeft D c : D ⥤ D` compose and invert. It also contains an extensionality
 lemma for actions.
 
-* `ext_toMonoidalLeftActionStruct`: two actions are equal if their data are equal.
+* `ext_toMonoidalLeftActionStruct`: two actions with the same action on objects and on morphisms are
+  equal if their associativity and unit isomorphisms agree.
 * `actionLeftTensorIso` identifies the action functor of `c ⊗ c'` with the composite
   `actionLeft D c' ⋙ actionLeft D c`, with components the associator `αₗ c c'`. In particular
   a left action of a monoid `M` (that is, of `Discrete M`) satisfies `T (h * g) ≅ T g ⋙ T h`.
@@ -34,11 +35,17 @@ public section
 
 namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
 
-/-- Two actions are equal if their data are, that is, the action on objects and on morphisms and the
-structure isomorphisms. -/
+/-- Two actions `a` and `b` that agree on objects and on morphisms are equal if their associativity
+and unit isomorphisms agree. The hypothesis `h` says that `b` has the data of `a`, apart from these
+isomorphisms `α` and `l`. If this is so by definition, it is proved by `rfl`. -/
 theorem ext_toMonoidalLeftActionStruct {C D : Type*} [Category* C] [MonoidalCategory C]
-    [Category* D] {a b : MonoidalLeftAction C D}
-    (h : a.toMonoidalLeftActionStruct = b.toMonoidalLeftActionStruct) : a = b := by
+    [Category* D] {a : MonoidalLeftAction C D}
+    {α : ∀ (c c' : C) (d : D), (c ⊗ c') ⊙ₗ d ≅ c ⊙ₗ c' ⊙ₗ d} {l : ∀ d : D, 𝟙_ C ⊙ₗ d ≅ d}
+    (hα : ∀ c c' d, (αₗ c c' d).hom = (α c c' d).hom) (hl : ∀ d, (λₗ[C] d).hom = (l d).hom)
+    {b : MonoidalLeftAction C D} (h : b.toMonoidalLeftActionStruct =
+      { a.toMonoidalLeftActionStruct with actionAssocIso := α, actionUnitIso := l }) : a = b := by
+  obtain rfl : a.actionAssocIso = α := by ext c c' d; exact hα c c' d
+  obtain rfl : a.actionUnitIso = l := by ext d; exact hl d
   cases a
   cases b
   cases h
