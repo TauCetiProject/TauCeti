@@ -349,11 +349,9 @@ both sides are constant. -/
 theorem flow_mul_eq_of_isMIntegralCurve {a : ℝ} {γ : ℝ → M} (hγ : IsMIntegralCurve γ (a • X))
     (t : ℝ) : hX.flow (a * t) (γ 0) = γ t := by
   have hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun x ↦ (⟨x, (a • X) x⟩ : TangentBundle 𝓘(ℝ, E) M)) :=
-    (ContMDiff.const_smul_section (a := a) hX.contMDiff).of_le (by simp)
-  have h := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0) hv
-    (hX.isMIntegralCurve_flow_mul a (γ 0)) hγ (by simp [hX.flow_apply])
-  exact congrFun h t
+      (fun x ↦ (⟨x, X x⟩ : TangentBundle 𝓘(ℝ, E) M)) := hX.contMDiff.of_le (by simp)
+  rw [← hX.flowOf_eq_flow, mul_comm, ← hv.flowOf_smul]
+  exact hγ.flowOf_eq (fun _ ↦ hv.contMDiffAt.const_smul_section) t
 
 /-- An integral curve of an adapted pseudo-gradient from `p` to `q` is the orbit of a point of
 `W^u(p) ∩ W^s(q)`. -/
