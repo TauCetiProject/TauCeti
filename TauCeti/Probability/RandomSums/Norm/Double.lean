@@ -40,8 +40,10 @@ average of the random norms of the resulting combinations of columns
 (`MeasureTheory.Measure.doubleNorm_eq_eLpNorm_lawNorm_left`), so estimates for single random sums
 can be applied for each fixed value of the column coefficients. For such a law, transposing the
 array preserves the double norm (`MeasureTheory.Measure.doubleNorm_comp_swap`), which exchanges the
-roles of rows and columns. Pushing a σ-finite real coefficient law into the scalar field of a real
-or complex space leaves the double norm unchanged
+roles of rows and columns. A measure-preserving change of coefficients preserves the double norm if
+the new coefficients act on the vectors in the same way as the original ones
+(`MeasureTheory.MeasurePreserving.doubleNorm_eq_of_smul`). In particular, pushing a σ-finite real
+coefficient law into the scalar field of a real or complex space leaves the double norm unchanged
 (`MeasureTheory.Measure.doubleNorm_map_ofReal`).
 
 For a sigma-finite law `g` invariant under every scalar of norm one and a unimodular probability
@@ -278,6 +280,22 @@ end Bounded
 
 end NormedField
 
+/-- A measure-preserving change of coefficients preserves every double random norm when the new
+coefficients act on the vectors in the same way as the original ones. -/
+theorem _root_.MeasureTheory.MeasurePreserving.doubleNorm_eq_of_smul
+    {𝕜 𝕜' E ι κ : Type*} [NormedField 𝕜] [NormedField 𝕜'] [MeasurableSpace 𝕜]
+    [MeasurableSpace 𝕜'] [OpensMeasurableSpace 𝕜'] [SecondCountableTopology 𝕜']
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜' E] [Fintype ι] [Fintype κ]
+    {μ : Measure 𝕜} {ν : Measure 𝕜'} [SigmaFinite ν] {e : 𝕜 → 𝕜'}
+    (he : MeasurePreserving e μ ν) (h : ∀ a (v : E), e a • v = a • v) (s : ℝ≥0∞)
+    (x : ι × κ → E) : doubleNorm ν s x = doubleNorm μ s x := by
+  have := he.sigmaFinite
+  have hp := (measurePreserving_pi (fun _ : ι ↦ μ) (fun _ ↦ ν) (f := fun _ ↦ e) fun _ ↦ he).prod
+    (measurePreserving_pi (fun _ : κ ↦ μ) (fun _ ↦ ν) (f := fun _ ↦ e) fun _ ↦ he)
+  rw [doubleNorm_def, doubleNorm_def, ← eLpNorm_comp_measurePreserving
+    (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable hp]
+  simp only [Function.comp_def, Prod.map, mul_smul, h]
+
 /-- On a real or complex normed space, a σ-finite real coefficient law and its image in the scalar
 field give the same double random norms, at every exponent. -/
 @[simp]
@@ -288,15 +306,8 @@ theorem doubleNorm_map_ofReal {𝕜 E ι κ : Type*} [RCLike 𝕜] [SeminormedAd
   have hm : Measurable (RCLike.ofReal : ℝ → 𝕜) := RCLike.continuous_ofReal.measurable
   have : SigmaFinite (μ.map (RCLike.ofReal : ℝ → 𝕜)) :=
     (RCLike.ofRealLI : ℝ →ₗᵢ[ℝ] 𝕜).isometry.isClosedEmbedding.measurableEmbedding.sigmaFinite_map
-  have he := (measurePreserving_pi (fun _ : ι ↦ μ) (fun _ ↦ μ.map (RCLike.ofReal : ℝ → 𝕜))
-    fun _ ↦ hm.measurePreserving μ).prod (measurePreserving_pi (fun _ : κ ↦ μ)
-      (fun _ ↦ μ.map (RCLike.ofReal : ℝ → 𝕜)) fun _ ↦ hm.measurePreserving μ)
-  rw [doubleNorm_def, doubleNorm_def, ← eLpNorm_comp_measurePreserving
-    (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable he]
-  congr 1
-  funext z
-  simp only [Function.comp_apply, Prod.map, ← RCLike.ofReal_mul,
-    ← RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+  exact (hm.measurePreserving μ).doubleNorm_eq_of_smul
+    (fun a v ↦ (RCLike.real_smul_eq_coe_smul (K := 𝕜) a v).symm) s x
 
 section Lower
 

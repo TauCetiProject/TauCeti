@@ -90,7 +90,8 @@ private theorem truncation_mul_conjTranspose (r c : n → α) (A : Matrix n n �
 private theorem norm_truncation_two_le (r c : n → α) (A : Matrix n n 𝕜) :
     ‖ofMatrix 𝕜 n 2 (truncation r c A)‖ ≤ ‖ofMatrix 𝕜 n 2 A‖ := by
   open scoped Matrix.Norms.Frobenius in
-  rw [norm_ofMatrix_two, norm_ofMatrix_two, frobenius_norm_def, frobenius_norm_def]
+  rw [norm_schattenMatrixOfMatrix_two, norm_schattenMatrixOfMatrix_two, frobenius_norm_def,
+    frobenius_norm_def]
   gcongr with i _ j _
   rw [truncation_apply, of_apply]
   split_ifs <;> simp
@@ -179,7 +180,8 @@ theorem norm_ofMatrix_ite_le [p.HolderConjugate q] (hp : 1 < p) (hp' : p ≠ ∞
     ext i j
     simp only [truncation_apply, toComplex_def, map_apply, of_apply]
     split_ifs <;> simp
-  rw [← truncation_apply, ← norm_ofMatrix_toComplex, hA, ← norm_ofMatrix_toComplex A]
+  rw [← truncation_apply, ← norm_schattenMatrixOfMatrix_toComplex, hA,
+    ← norm_schattenMatrixOfMatrix_toComplex A]
   rcases le_total 2 p with h | h
   · exact (norm_truncation_le_of_two_le h hp' r c _).trans (by gcongr; exact le_max_left _ _)
   · have hq : 2 ≤ q := by

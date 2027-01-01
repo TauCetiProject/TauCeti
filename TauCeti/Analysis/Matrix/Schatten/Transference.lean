@@ -200,6 +200,6 @@ theorem sum_norm_sum_ite_rpow_le [p.HolderConjugate q] (hp : 1 < p) (hp' : p ≠
     p.toReal_nonneg
   rw [Real.mul_rpow hC (norm_nonneg _), norm_blockCirculant_rpow hp',
     norm_blockCirculant_rpow hp'] at h
-  exact h
+  simpa only [rotatedSum] using h
 
 end TauCeti.SchattenMatrix

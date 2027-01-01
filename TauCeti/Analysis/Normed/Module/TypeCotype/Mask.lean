@@ -64,8 +64,8 @@ uniform phases are therefore at most those for real signs.
 The lower class has a single multiplier of each size, so the triangular truncation constant is a
 supremum over square arrays only (`TauCeti.TypeCotype.maskConst_lower_eq`). Pushing a σ-finite
 real coefficient law into the scalar field of a real or complex space therefore leaves it unchanged
-(`MeasureTheory.Measure.maskConst_lower_map_ofReal`), and for such a law it does not increase
-along norm-preserving additive maps
+(`MeasureTheory.Measure.maskConst_lower_map_ofReal`), and for such a law a norm-preserving additive
+map from `E` into a real normed space `F` bounds the constant of `E` by that of `F`
 (`AddMonoidHom.maskConst_lower_map_ofReal_le_of_isometry`).
 
 For every coefficient law the mask constants are stable under embeddings, and for a σ-finite
@@ -195,12 +195,12 @@ theorem maskConst_lower_eq : maskConst E .lower ν s = ⨆ (k : ℕ) (x : Fin k 
   have hmul {k : ℕ} {a : Fin k × Fin k → 𝕜} (ha : Mask.lower.Allowed a) (x : Fin k × Fin k → E) :
       a • x = fun ij ↦ if ij.2 ≤ ij.1 then x ij else 0 := by
     funext ij
-    rw [Pi.smul_apply', ha ij, ite_smul, one_smul, zero_smul]
+    rw [Pi.smul_apply', Mask.allowed_lower_iff.1 ha ij, ite_smul, one_smul, zero_smul]
   rw [maskConst_def]
   refine iSup_congr fun k ↦ iSup_congr fun x ↦ le_antisymm
     (iSup₂_le fun a ha ↦ (hmul ha x).symm ▸ le_rfl) ?_
   have ha : Mask.lower.Allowed fun ij : Fin k × Fin k ↦ if ij.2 ≤ ij.1 then (1 : 𝕜) else 0 :=
-    fun _ ↦ rfl
+    Mask.allowed_lower_iff.2 fun _ ↦ rfl
   exact le_iSup₂_of_le _ ha (by rw [hmul ha x])
 
 /-- Every class of multipliers has mask constant at most that of the full class. In particular the

@@ -22,7 +22,7 @@ where `S_∞` is the class of compact operators, and let `Δ` be its triangular 
   scalars of norm one, `Δ ≤ (π / 2)⁴ · 2 (2 max(p, q) - 1)` at the moment `s = p`, for all Hilbert
   spaces (`TauCeti.TypeCotype.maskConst_schattenClass_lower_le`). The same bound holds for real
   signs, viewed as scalars in `ℝ` or `ℂ`
-  (`TauCeti.TypeCotype.maskConst_schattenClass_lower_map_ofReal_le`).
+  (`TauCeti.TypeCotype.maskConst_schattenClass_lower_map_ofReal_rademacherMeasure_le`).
 * For `1 < p < ∞` and such a law, `Δ < ∞` at every moment `0 < s < ∞`
   (`TauCeti.TypeCotype.maskConst_schattenClass_lower_lt_top`).
 * If `E` and `F` are infinite-dimensional and `ν` is a unit probability law, then `Δ < ∞` at a
@@ -100,8 +100,8 @@ exponent `q`. For real signs, viewed as scalars in `𝕜 = ℝ` or `ℂ`, and th
 triangular truncation constant of the Schatten class `S_p` between two Hilbert spaces over `𝕜` is at
 most `(π / 2)⁴ · 2 (2 max(p, q) - 1)`. For `𝕜 = ℂ` this law is not invariant under all scalars of
 norm one, so it is not covered by `TauCeti.TypeCotype.maskConst_schattenClass_lower_le`. -/
-theorem maskConst_schattenClass_lower_map_ofReal_le [p.HolderConjugate q] (hp : 1 < p)
-    (hp' : p ≠ ∞) :
+theorem maskConst_schattenClass_lower_map_ofReal_rademacherMeasure_le [p.HolderConjugate q]
+    (hp : 1 < p) (hp' : p ≠ ∞) :
     maskConst (SchattenClass 𝕜 p E F) .lower (rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)) p ≤
       .ofReal (π / 2) ^ 4 * .ofReal (2 * (2 * max p.toReal q.toReal - 1)) := by
   have hν : MemLp id p (rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)) :=
@@ -116,8 +116,8 @@ theorem maskConst_schattenClass_lower_map_ofReal_le [p.HolderConjugate q] (hp : 
       ((toEuclideanCLM (𝕜 := 𝕜)).symm X.toContinuousLinearMap).toComplex) fun X Y ↦ by
         rw [OperatorGauge.Carrier.toContinuousLinearMap_add, map_add, toComplex_add, map_add]
   refine f.maskConst_lower_map_ofReal_le_of_isometry (fun X ↦ ?_) rademacherMeasure p
-  refine (norm_ofMatrix_toComplex _).trans ?_
-  rw [← norm_toSchattenClass]
+  simp only [f, AddMonoidHom.mk'_apply]
+  rw [norm_schattenMatrixOfMatrix_toComplex, ← norm_toSchattenClass]
   exact congrArg _ (OperatorGauge.Carrier.toContinuousLinearMap_injective (by simp))
 
 variable [SigmaFinite ν]
@@ -132,15 +132,15 @@ theorem maskConst_schattenClass_lower_le [p.HolderConjugate q] (hν : SymmetricL
     maskConst (SchattenClass 𝕜 p E F) .lower ν p ≤
       .ofReal (π / 2) ^ 4 * .ofReal (2 * (2 * max p.toReal q.toReal - 1)) :=
   (maskConst_le_maskConst_of_symmetricLaw hν ae_norm_eq_one_map_ofReal_rademacherMeasure).trans
-    (maskConst_schattenClass_lower_map_ofReal_le hp hp')
+    (maskConst_schattenClass_lower_map_ofReal_rademacherMeasure_le hp hp')
 
 /-- For `1 < p < ∞`, a σ-finite coefficient law invariant under the scalars of norm one and every
 positive finite moment, the triangular truncation constant of the Schatten class `S_p` between two
 Hilbert spaces is finite. -/
 theorem maskConst_schattenClass_lower_lt_top (hν : SymmetricLaw 𝕜 id ν) (hp : 1 < p) (hp' : p ≠ ∞)
     (hs : s ≠ 0) (hs' : s ≠ ∞) : maskConst (SchattenClass 𝕜 p E F) .lower ν s < ∞ := by
-  have hη := maskConst_schattenClass_lower_map_ofReal_le (𝕜 := 𝕜) (E := E) (F := F)
-    (q := p.conjExponent) hp hp'
+  have hη := maskConst_schattenClass_lower_map_ofReal_rademacherMeasure_le (𝕜 := 𝕜) (E := E)
+    (F := F) (q := p.conjExponent) hp hp'
   -- For real signs, finiteness does not depend on the moment.
   have h := maskConst_lower_map_ofReal_rademacherMeasure_lt_top_iff (𝕜 := 𝕜)
     (E := SchattenClass 𝕜 p E F) (ENNReal.toReal_pos (zero_lt_one.trans hp).ne' hp')
