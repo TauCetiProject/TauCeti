@@ -154,6 +154,27 @@ theorem map_mem_iff_of_injective (P : IntegralPointsPresentation n I A)
   obtain ⟨g', hg', h⟩ := h
   exact Matrix.GeneralLinearGroup.map_injective hf h ▸ hg'
 
+/-- **Reduction kernels are traces of those of `GLₙ`.** Let `f : A →+* B` be injective and
+`q : A →+* C` arbitrary, for instance the reduction modulo an ideal. The image over `B` of the
+kernel of `q` on presented points consists of the presented points over `B` whose matrix is the
+image of a matrix in the kernel of `q` on `GLₙ(A)`. -/
+theorem map_ker_map_eq_comap (P : IntegralPointsPresentation n I A)
+    (Q : IntegralPointsPresentation n I B) (S : IntegralPointsPresentation n I C) {f : A →+* B}
+    (hf : Function.Injective f) (q : A →+* C) :
+    (P.map S q).ker.map (P.map Q f) =
+      ((Matrix.GeneralLinearGroup.map (n := Fin n) q).ker.map
+        (Matrix.GeneralLinearGroup.map f)).comap Q.val.subtype := by
+  have hker (k : P.val) : k ∈ (P.map S q).ker ↔
+      (k : Matrix.GeneralLinearGroup (Fin n) A) ∈ (Matrix.GeneralLinearGroup.map q).ker := by
+    rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← P.coe_map S, OneMemClass.coe_eq_one]
+  ext g
+  refine ⟨?_, ?_⟩
+  · rintro ⟨k, hk, rfl⟩
+    exact ⟨k, (hker k).mp hk, (P.coe_map Q f k).symm⟩
+  · rintro ⟨k, hk, hkg⟩
+    have hkP : k ∈ P.val := (P.map_mem_iff_of_injective Q hf).mp (hkg ▸ g.property)
+    exact ⟨⟨k, hkP⟩, (hker _).mpr hk, Subtype.ext ((P.coe_map Q f _).trans hkg)⟩
+
 /-- An equivalence of value rings induces an equivalence of presented point groups. -/
 def mapEquiv (P : IntegralPointsPresentation n I A) (Q : IntegralPointsPresentation n I B)
     (e : A ≃+* B) : P.val ≃* Q.val :=
