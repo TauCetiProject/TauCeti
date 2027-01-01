@@ -42,8 +42,6 @@ instance isClosedUnderExtensions_isProjective :
     rw [isProjective_iff] at h₁ h₃ ⊢
     obtain ⟨hf, hfg, hg⟩ := (shortExact_iff S).mp hS
     -- The function underlying a morphism is that of its linear map, see `hom_toLinearMap_apply`.
-    obtain ⟨e, -⟩ := Function.Exact.exists_linearEquiv_prod_of_projective
-      (f := S.f.hom.toLinearMap) (g := S.g.hom.toLinearMap) hfg hf hg
-    exact .of_equiv e.symm
+    exact Module.Projective.of_exact (f := S.f.hom.toLinearMap) (g := S.g.hom.toLinearMap) hf hg hfg
 
 end TauCeti.FGComoduleCat
