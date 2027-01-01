@@ -47,6 +47,8 @@ In the namespace `TauCeti.SymplecticForm`:
   vanishes on `U` off a compact set.
 * `memLp_inv_sqrt_smul_floerParameterDeriv`: in that case, for a compact set in `U`, integrability
   in the orthonormal frame of a conformal metric.
+* `floerConformalParameterOperator_congr`: the operator to `Lᵖ(U, ρ ds dt; V)` only depends on the
+  parameter derivatives at the points of `U`.
 * `floerConformalParameterOperator_congr_data_of_eventuallyEq`: the operator along `u` only depends
   on the almost complex structures along the graph of `u` and the Hamiltonians near it.
 * `coprod_floerParameterOperator_const`, `injective_coprod_floerParameterOperator_const` and
@@ -162,6 +164,17 @@ def floerConformalParameterOperator (ω : SymplecticForm V) (U : Set (ℝ × ℝ
     (u : ℝ × ℝ → V) (q : P) : P →L[ℝ] Lp V p (areaMeasure U ρ) :=
   applyToLpL (fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z) p (areaMeasure U ρ)
 
+/-- The parameter derivative as an operator to `Lᵖ` of a conformal metric on `U` only depends on the
+derivatives of the Floer operator at the points of `U`. -/
+theorem floerConformalParameterOperator_congr (ω : SymplecticForm V) {U : Set (ℝ × ℝ)}
+    (hU : MeasurableSet U) (ρ : ℝ × ℝ → ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
+    {J J' : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : P → ℝ × ℝ → V → ℝ} {u u' : ℝ × ℝ → V}
+    {q q' : P} (h : ∀ z ∈ U,
+      ω.floerParameterDeriv J Ks Kt u q z = ω.floerParameterDeriv J' Ks' Kt' u' q' z) :
+    ω.floerConformalParameterOperator U ρ p J Ks Kt u q =
+      ω.floerConformalParameterOperator U ρ p J' Ks' Kt' u' q' :=
+  applyToLpL_congr_ae ((ae_areaMeasure_mem hU).mono fun z hz ↦ by simp only [h z hz])
+
 /-- The operator is `0` by convention when the parameter derivative is not in `Lᵖ`. -/
 theorem floerConformalParameterOperator_of_not_memLp (ω : SymplecticForm V) {U : Set (ℝ × ℝ)}
     {ρ : ℝ × ℝ → ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {J : P → ℝ × ℝ → V → V →L[ℝ] V}
@@ -190,8 +203,8 @@ theorem floerConformalParameterOperator_congr_data_of_eventuallyEq (ω : Symplec
       Ks' q' z =ᶠ[𝓝 (u z)] Ks q' z ∧ Kt' q' z =ᶠ[𝓝 (u z)] Kt q' z) :
     ω.floerConformalParameterOperator U ρ p J' Ks' Kt' u q =
       ω.floerConformalParameterOperator U ρ p J Ks Kt u q :=
-  applyToLpL_congr_ae ((ae_areaMeasure_mem hU).mono fun z hz ↦ by
-    simp only [ω.floerParameterDeriv_congr_data_of_eventuallyEq u (h z hz)])
+  ω.floerConformalParameterOperator_congr hU ρ p fun z hz ↦
+    ω.floerParameterDeriv_congr_data_of_eventuallyEq u (h z hz)
 
 /-- The parameter derivative of a constant family of data vanishes, as an operator to `Lᵖ` of a
 conformal metric. -/

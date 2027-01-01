@@ -72,6 +72,10 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `IsCompactlyVaryingFloerFamily.hasFDerivAt_floerOperator`: the Floer operator is
   differentiable in the parameter.
+* `IsCompactlyVaryingFloerFamily.floerConformalFamilySection_base` and
+  `IsCompactlyVaryingFloerFamily.floerConformalFamilySection_sub_base_congr`: at the base parameter
+  `Ψ` is the conformal Floer section of the base data plus the defect of `w`, and the difference
+  `Ψ(ξ, q) - Ψ(ξ, a)` only depends on `w` over the compact set.
 * `IsCompactlyVaryingFloerFamily.contDiffAt_floerConformalFamilySection`: `Ψ` is `C^m` at `(ξ, q)`,
   `m ≤ n + 1`, if the section `Ψ(·, a)` of the base data is `C^m` at `ξ`.
 * `IsCompactlyVaryingFloerFamily.fderiv_floerConformalFamilySection`: the derivative of `Ψ` at a
@@ -269,24 +273,40 @@ theorem memLp_top_floerConformalJetCoeff (hρ : IsWeight U ρ) (hq : q ∈ O)
     exact (norm_firstOrderJetCoeff_flip_add_le (hM z _) (norm_fderiv_le_of_lipschitz ℝ (hK z))
       (norm_fderiv_le_of_lipschitz ℝ (hL z)) (huB z hz)).trans (le_max_right _ _)
 
+/-- **The Floer operators of a family do not depend on the parameter off the compact set** over
+which the data vary: there the parameter derivative vanishes. -/
+theorem floerParameterDeriv_eq_zero (hq : q ∈ O) {z : ℝ × ℝ} (hz : z ∈ U) (hzZ : z ∉ Z) :
+    ω.floerParameterDeriv J Ks Kt u q z = 0 :=
+  ω.floerParameterDeriv_eq_zero u (mem_of_superset (h.isOpen.mem_nhds hq) fun q' hq' ↦ by
+    obtain ⟨h₁, h₂, h₃⟩ := h.eq_base q' hq' z hz hzZ
+    obtain ⟨h₁', h₂', h₃'⟩ := h.eq_base q hq z hz hzZ
+    exact ⟨h₁.trans h₁'.symm, h₂.trans h₂'.symm, h₃.trans h₃'.symm⟩)
+
 /-- The parameter derivative of the Floer operator of the family along a `C¹` map, in the
 orthonormal frame, lies in every `Lʳ` of the area measure. -/
 theorem memLp_inv_sqrt_smul_floerParameterDeriv (hρ : IsWeight U ρ) (hq : q ∈ O)
     (hu : ContDiffOn ℝ 1 u U) (r : ℝ≥0∞) :
     MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z) r (areaMeasure U ρ) := by
-  have hvan (z : ℝ × ℝ) (hz : z ∈ U) (hzZ : z ∉ Z) :
-      ω.floerParameterDeriv J Ks Kt u q z = 0 :=
-    ω.floerParameterDeriv_eq_zero u (mem_of_superset (h.isOpen.mem_nhds hq) fun q' hq' ↦ by
-      obtain ⟨h₁, h₂, h₃⟩ := h.eq_base q' hq' z hz hzZ
-      obtain ⟨h₁', h₂', h₃'⟩ := h.eq_base q hq z hz hzZ
-      exact ⟨h₁.trans h₁'.symm, h₂.trans h₂'.symm, h₃.trans h₃'.symm⟩)
   have hd (z : ℝ × ℝ) (hz : z ∈ Z) := h.prod_mem_nhds hρ.isOpen hq (h.subset hz) (u z)
   have h₀ := h.of_le n.zero_le
   exact ω.memLp_inv_sqrt_smul_floerParameterDeriv hρ h.isCompact h.subset
     (fun z hz ↦ by simpa using h₀.contDiffOn_structure.contDiffAt (hd z hz))
     (fun z hz ↦ by simpa using h₀.contDiffOn_ds.contDiffAt (hd z hz))
     (fun z hz ↦ by simpa using h₀.contDiffOn_dt.contDiffAt (hd z hz))
-    (fun z hz ↦ hu.contDiffAt (hρ.isOpen.mem_nhds (h.subset hz))) hvan r
+    (fun z hz ↦ hu.contDiffAt (hρ.isOpen.mem_nhds (h.subset hz)))
+    (fun _ hz hzZ ↦ h.floerParameterDeriv_eq_zero hq hz hzZ) r
+
+/-- **The parameter derivative of a family only sees the map over the compact set** over which
+the data vary: along two maps with the same values and derivatives there, the parameter derivatives
+are the same operator to `Lᵖ`. -/
+theorem floerConformalParameterOperator_congr [Fact (1 ≤ p)] (hU : MeasurableSet U) (hq : q ∈ O)
+    (hw : ∀ z ∈ Z, w z = u z ∧ fderiv ℝ w z = fderiv ℝ u z) :
+    ω.floerConformalParameterOperator U ρ p J Ks Kt w q =
+      ω.floerConformalParameterOperator U ρ p J Ks Kt u q := by
+  refine ω.floerConformalParameterOperator_congr hU ρ p fun z hz ↦ ?_
+  by_cases hzZ : z ∈ Z
+  · simp only [floerParameterDeriv_def, floerOperator_def, hw z hzZ]
+  · simp only [h.floerParameterDeriv_eq_zero hq hz hzZ]
 
 end IsCompactlyVaryingFloerFamily
 
@@ -549,6 +569,37 @@ private theorem exists_contDiffAt_familyDifference {K : Set (ℝ × ℝ)} [Compa
         floerConformalZerothOrder_def, floerZerothOrder_def, floerZerothOrder_def, e₁, e₂, e₃]
       simp
 
+/-- At the base parameter the Floer operator in jet form represents the defect `ρ^(-1/2) F_a(w)` of
+the reference map plus the conformal Floer section of the base data. -/
+private theorem coeFn_toLp_add_floerConformalSection
+    (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p)
+    (hpt : p ≠ ∞) (hw : ContinuousOn w U) {B : ℝ}
+    (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
+    (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w z) p
+      (areaMeasure U ρ)) (x : ConformalSobolev.W1p V U ρ p) :
+    (hwF.toLp _ + ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a) (Kt a) w x :
+      Lp V p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ]
+        ω.floerConformalFamilyField hρ J Ks Kt w (x, a) := by
+  have hUo := hρ.isWeight.isOpen
+  obtain ⟨M, hM⟩ := h.exists_norm_le
+  obtain ⟨K, hK⟩ := h.exists_lipschitzWith_structure
+  obtain ⟨L, hL⟩ := h.exists_lipschitzWith_zerothOrder
+  have hS := floerConformalSection_apply_ae (fst_ae_eq_continuousValue (V := V) hρ hp hpt)
+    (ae_areaMeasure_mem hUo.measurableSet) (h.contDiffOn_apply h.base_mem).1.continuousOn
+    (ω.continuousOn_floerConformalZerothOrder (J := J a) (Ks := Ks a) (Kt := Kt a)
+      hρ.isWeight.continuousOn hρ.isWeight.pos
+      ((h.contDiffOn_floerZerothOrder hUo).comp_prodMap_prodMk_right
+        fun _ hz ↦ ⟨h.base_mem, hz⟩).continuousOn) hρ.isWeight.aemeasurable
+    ((hw.aestronglyMeasurable hUo.measurableSet).mono_ac areaMeasure_absolutelyContinuous) hwB hM hK
+    hL x
+  filter_upwards [Lp.coeFn_add (hwF.toLp _) (ω.floerConformalSection ρ (continuousValue p hρ) (J a)
+    (Ks a) (Kt a) w x), hwF.coeFn_toLp, hS] with z h₁ h₂ h₃
+  rw [h₁, Pi.add_apply, h₂, h₃]
+  simp only [floerConformalFamilyField_def, floerOperator_eq_add_floerZerothOrder,
+    floerConformalZerothOrder_def, smul_add, map_smul]
+  abel
+
 /-- **The section of a family is a perturbation of that of the base data over a compact set.** Up to
 a function of `(ξ, q)` that is as smooth as the data, the section of the family at `(ξ, q)` is the
 conformal Floer section of the data at the base parameter at `ξ`. It is represented by the Floer
@@ -567,30 +618,17 @@ private theorem exists_floerConformalFamilySection_eq
         ω.floerConformalFamilySection hρ J Ks Kt w r =ᵐ[areaMeasure U ρ]
           ω.floerConformalFamilyField hρ J Ks Kt w r := by
   have : CompactSpace Z := isCompact_iff_compactSpace.1 h.isCompact
-  have hUo := hρ.isWeight.isOpen
   obtain ⟨T, hT, hTr⟩ := h.exists_contDiffAt_familyDifference (p := p) hρ hw hwB
-  obtain ⟨M, hM⟩ := h.exists_norm_le
-  obtain ⟨K, hK⟩ := h.exists_lipschitzWith_structure
-  obtain ⟨L, hL⟩ := h.exists_lipschitzWith_zerothOrder
-  have hJc := (h.contDiffOn_apply h.base_mem).1.continuousOn
-  have hGc := ω.continuousOn_floerConformalZerothOrder (J := J a) (Ks := Ks a) (Kt := Kt a)
-    hρ.isWeight.continuousOn hρ.isWeight.pos
-    ((h.contDiffOn_floerZerothOrder hUo).comp_prodMap_prodMk_right
-      fun _ hz ↦ ⟨h.base_mem, hz⟩).continuousOn
   refine ⟨fun r ↦ hwF.toLp _ + T r, fun r hr ↦ contDiffAt_const.add (hT r hr), fun r hr ↦ ?_⟩
-  have hS := floerConformalSection_apply_ae (fst_ae_eq_continuousValue (V := V) hρ hp hpt)
-    (ae_areaMeasure_mem hUo.measurableSet) hJc hGc hρ.isWeight.aemeasurable
-    ((hw.aestronglyMeasurable hUo.measurableSet).mono_ac areaMeasure_absolutelyContinuous) hwB hM hK
-    hL r.1
   have hae : (ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a) (Kt a) w r.1 +
       (hwF.toLp _ + T r) : Lp V p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ]
         ω.floerConformalFamilyField hρ J Ks Kt w r := by
-    filter_upwards [Lp.coeFn_add (ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a)
-        (Kt a) w r.1) (hwF.toLp _ + T r), Lp.coeFn_add (hwF.toLp _) (T r), hwF.coeFn_toLp, hTr r hr,
-      hS] with z h₁ h₂ h₃ h₄ h₅
-    rw [h₁, Pi.add_apply, h₂, Pi.add_apply, h₃, h₄, h₅]
-    simp only [floerConformalFamilyField_def, floerOperator_eq_add_floerZerothOrder,
-      floerConformalZerothOrder_def, smul_add, map_smul, sub_apply]
+    rw [← add_assoc, add_comm (ω.floerConformalSection _ _ _ _ _ _ _)]
+    filter_upwards [Lp.coeFn_add (hwF.toLp _ + ω.floerConformalSection ρ (continuousValue p hρ)
+        (J a) (Ks a) (Kt a) w r.1) (T r),
+      h.coeFn_toLp_add_floerConformalSection hρ hp hpt hw hwB hwF r.1, hTr r hr] with z h₁ h₂ h₃
+    rw [h₁, Pi.add_apply, h₂, h₃]
+    simp only [floerConformalFamilyField_def, sub_apply]
     abel
   have he := floerConformalFamilySection_eq_of_ae_eq hρ hae
   exact ⟨he, he ▸ hae⟩
@@ -611,6 +649,57 @@ theorem coeFn_floerConformalFamilySection
       ω.floerConformalFamilyField hρ J Ks Kt w r := by
   obtain ⟨_, _, hT⟩ := h.exists_floerConformalFamilySection_eq hρ hp hpt hw hwB hwF
   exact (hT r hr).2
+
+/-- **At the base parameter the section of a family is the conformal Floer section of the base
+data**, up to the defect `ρ^(-1/2) F_a(w)` of the reference map: `Ψ(ξ, a) = ρ^(-1/2) F_a(w) + S ξ`
+for the conformal Floer section `S` of the data at `a` around `w`. -/
+theorem floerConformalFamilySection_base
+    (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p)
+    (hpt : p ≠ ∞) (hw : ContinuousOn w U) {B : ℝ}
+    (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
+    (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w z) p
+      (areaMeasure U ρ)) (x : ConformalSobolev.W1p V U ρ p) :
+    ω.floerConformalFamilySection hρ J Ks Kt w (x, a) =
+      hwF.toLp _ + ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a) (Kt a) w x :=
+  floerConformalFamilySection_eq_of_ae_eq hρ
+    (h.coeFn_toLp_add_floerConformalSection hρ hp hpt hw hwB hwF x)
+
+/-- **The dependence of the section of a family on the parameter only sees the reference map over
+the compact set** over which the data vary. For two reference maps as in
+`TauCeti.SymplecticForm.IsCompactlyVaryingFloerFamily.coeFn_floerConformalFamilySection` with the
+same values and derivatives there, the differences `Ψ(ξ, q) - Ψ(ξ, a)` of the two sections agree. -/
+theorem floerConformalFamilySection_sub_base_congr
+    (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p) (hpt : p ≠ ∞) {w w' : ℝ × ℝ → V} (hw : ContinuousOn w U)
+    (hw' : ContinuousOn w' U) {B B' : ℝ}
+    (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
+    (hwB' : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w' z (0, 1)‖ ≤ B')
+    (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w z) p
+      (areaMeasure U ρ))
+    (hwF' : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w' z) p
+      (areaMeasure U ρ)) (hww' : ∀ z ∈ Z, w z = w' z ∧ fderiv ℝ w z = fderiv ℝ w' z)
+    {r : ConformalSobolev.W1p V U ρ p × P} (hr : r.2 ∈ O) :
+    ω.floerConformalFamilySection hρ J Ks Kt w r -
+        ω.floerConformalFamilySection hρ J Ks Kt w (r.1, a) =
+      ω.floerConformalFamilySection hρ J Ks Kt w' r -
+        ω.floerConformalFamilySection hρ J Ks Kt w' (r.1, a) := by
+  have hc (r' : ConformalSobolev.W1p V U ρ p × P) (hr' : r'.2 ∈ O) :=
+    And.intro (h.coeFn_floerConformalFamilySection hρ hp hpt hw hwB hwF hr')
+      (h.coeFn_floerConformalFamilySection hρ hp hpt hw' hwB' hwF' hr')
+  refine Lp.ext ?_
+  filter_upwards [ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet, (hc r hr).1, (hc r hr).2,
+    (hc (r.1, a) h.base_mem).1, (hc (r.1, a) h.base_mem).2,
+    Lp.coeFn_sub (ω.floerConformalFamilySection hρ J Ks Kt w r)
+      (ω.floerConformalFamilySection hρ J Ks Kt w (r.1, a)),
+    Lp.coeFn_sub (ω.floerConformalFamilySection hρ J Ks Kt w' r)
+      (ω.floerConformalFamilySection hρ J Ks Kt w' (r.1, a))] with z hz h₁ h₂ h₃ h₄ h₅ h₆
+  rw [h₅, h₆, Pi.sub_apply, Pi.sub_apply, h₁, h₂, h₃, h₄]
+  simp only [floerConformalFamilyField_def]
+  by_cases hzZ : z ∈ Z
+  · rw [(hww' z hzZ).1, (hww' z hzZ).2]
+  · obtain ⟨e₁, e₂, e₃⟩ := h.eq_base r.2 hr z hz hzZ
+    simp only [floerConformalZerothOrder_def, floerZerothOrder_def, e₁, e₂, e₃, sub_self]
 
 /-- **The section of a family is jointly smooth in the map and the parameter.** Let the data be a
 family of order `n` that varies over a compact set, let `2 < p < ∞`, and let `w` be as in

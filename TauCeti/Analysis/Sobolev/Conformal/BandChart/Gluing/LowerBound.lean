@@ -31,11 +31,15 @@ to right inverses of `D_{M'}` bounded independently of `R`.
 This file proves the two complementary facts about the kernel of `D_{M'}`, when `D_M` is injective
 and `D_N` is not.
 
-* **The lower bound** (`TauCeti.ConformalBandChart.exists_forall_ge_norm_le_jetOperator_endGluing`).
+* **The lower bound**
+  (`TauCeti.ConformalBandChart.exists_forall_ge_norm_add_norm_le_coprod_jetOperator_endGluing`).
   Suppose that `‖x‖ ≤ A₁ ‖D_M x‖`, and that on the cylinder `‖y‖ ≤ A₂ (‖D_N y‖ + ‖L (y z₀)‖)` for
   the evaluation at a point `z₀` followed by a linear map `L`, so `L (y z₀)` detects the kernel of
   `D_N`. Then `‖x‖ ≤ C (‖D_{M'} x‖ + ‖L (x (Φ.chart (z₀ + (2 R, 0))))‖)` for every glued field
-  `M'`, with `C` independent of `R`: the translated constraint detects the kernel of `D_{M'}`.
+  `M'`, with `C` independent of `R`: the translated constraint detects the kernel of `D_{M'}`. The
+  operators on `U` may be stabilized by a linear map `ι : S → Lᵖ(U)` whose values vanish far out on
+  the end: if `‖x‖ + ‖σ‖ ≤ A₁ ‖D_M x + ι σ‖`, then the same bound holds for `‖x‖ + ‖σ‖` and
+  `D_{M'} x + ι σ`. For a family of equations `ι` is the derivative in the parameters.
 * **The approximate kernel**
   (`TauCeti.ConformalBandChart.exists_forall_ge_norm_jetOperator_areaTransfer_translateLp_le`).
   Translating a kernel element of `D_N` by `2 R` and transferring it to `U` gives an element that
@@ -141,32 +145,42 @@ variable {N M M' : ℝ × ℝ → V × V × V →L[ℝ] W}
 
 /-- Pointwise bounds for the two parts of a jet `v` cut along the neck. The first part `e` is within
 `ε ‖v‖` of a fraction `χ • v`; it is bounded through `A'`, and the rest `v - e` through a map `A`
-close to `A'`. -/
+close to `A'`. A source `g` that vanishes unless `χ = 0` goes with the rest. -/
 private theorem norm_apply_sub_le_and_norm_apply_le {A A' : V × V × V →L[ℝ] W} {v e : V × V × V}
-    {χ ε δ B : ℝ} (hχ0 : 0 ≤ χ) (hχ1 : χ ≤ 1) (he : ‖e - χ • v‖ ≤ ε * ‖v‖) (hA' : ‖A'‖ ≤ B) :
-    ‖A' e‖ ≤ ‖A' v‖ + B * ε * ‖v‖ ∧
-      (‖A' - A‖ ≤ δ → ‖A (v - e)‖ ≤ ‖A' v‖ + (B * ε + δ * (1 + ε)) * ‖v‖) := by
+    {g : W} {χ ε δ B : ℝ} (hχ0 : 0 ≤ χ) (hχ1 : χ ≤ 1) (hg : χ ≠ 0 → g = 0)
+    (he : ‖e - χ • v‖ ≤ ε * ‖v‖) (hA' : ‖A'‖ ≤ B) :
+    ‖A' e‖ ≤ ‖A' v + g‖ + B * ε * ‖v‖ ∧
+      (‖A' - A‖ ≤ δ → ‖A (v - e) + g‖ ≤ ‖A' v + g‖ + (B * ε + δ * (1 + ε)) * ‖v‖) := by
   have h₁ : ‖A' (e - χ • v)‖ ≤ B * (ε * ‖v‖) := A'.le_of_opNorm_le_of_le hA' he
-  have hscal (c : ℝ) (h0 : 0 ≤ c) (h1 : c ≤ 1) : ‖A' (c • v)‖ ≤ ‖A' v‖ := by
-    rw [map_smul, norm_smul, Real.norm_of_nonneg h0]
+  have hχg : χ • g = 0 := by
+    by_cases h : χ = 0
+    · rw [h, zero_smul]
+    · rw [hg h, smul_zero]
+  have hscal (c : ℝ) (h0 : 0 ≤ c) (h1 : c ≤ 1) : ‖c • (A' v + g)‖ ≤ ‖A' v + g‖ := by
+    rw [norm_smul, Real.norm_of_nonneg h0]
     exact mul_le_of_le_one_left (norm_nonneg _) h1
   refine ⟨?_, fun hδ ↦ ?_⟩
-  · have h : A' e = A' (e - χ • v) + A' (χ • v) := by rw [← map_add, sub_add_cancel]
+  · have h : A' e = A' (e - χ • v) + χ • (A' v + g) := by
+      rw [smul_add, hχg, add_zero, ← map_smul, ← map_add, sub_add_cancel]
     rw [h]
-    linarith [norm_add_le (A' (e - χ • v)) (A' (χ • v)), hscal χ hχ0 hχ1]
+    linarith [norm_add_le (A' (e - χ • v)) (χ • (A' v + g)), hscal χ hχ0 hχ1]
   · have hve : ‖v - e‖ ≤ (1 + ε) * ‖v‖ := by
       have h : v - e = (1 - χ) • v - (e - χ • v) := by module
       rw [h]
       refine (norm_sub_le _ _).trans ?_
       rw [norm_smul, Real.norm_of_nonneg (by linarith)]
       nlinarith [norm_nonneg v]
-    have h : A (v - e) = A' ((1 - χ) • v) - A' (e - χ • v) - (A' - A) (v - e) := by
-      rw [sub_apply, ← map_sub, show (1 - χ) • v - (e - χ • v) = v - e by module]
+    have h : A (v - e) + g =
+        (1 - χ) • (A' v + g) - A' (e - χ • v) - (A' - A) (v - e) := by
+      have hg' : (1 - χ) • g = g := by rw [sub_smul, hχg, one_smul, sub_zero]
+      rw [sub_apply, smul_add, hg', ← map_smul, add_sub_right_comm, ← map_sub,
+        show (1 - χ) • v - (e - χ • v) = v - e by module]
       abel
     have h₂ := (A' - A).le_of_opNorm_le_of_le hδ hve
     rw [h]
-    linarith [norm_sub_le (A' ((1 - χ) • v) - A' (e - χ • v)) ((A' - A) (v - e)),
-      norm_sub_le (A' ((1 - χ) • v)) (A' (e - χ • v)), hscal (1 - χ) (by linarith) (by linarith)]
+    linarith [norm_sub_le ((1 - χ) • (A' v + g) - A' (e - χ • v)) ((A' - A) (v - e)),
+      norm_sub_le ((1 - χ) • (A' v + g)) (A' (e - χ • v)),
+      hscal (1 - χ) (by linarith) (by linarith)]
 
 /-- The operator of `N` on the translate by `2 R` of an element `f` supported where the slow cutoff
 does not vanish: it is that of `M'` on the transfer of `f`, up to the distance `θ` between the two
@@ -219,36 +233,43 @@ private theorem jet_slowCutoff_smul_eq_zero {ξ : ℝ × ℝ → V} (hξ : ξ �
   simp [h0, deriv_slowCutoff_eq_zero_of_eq_zero h0, ← Prod.zero_eq_mk]
 
 /-- The operator of `M'` on the part `y` of `x` above the neck: it exceeds that on `x` by at most
-the derivative of the cutoff. -/
-private theorem norm_jetOperator_le {x y : Lp (V × V × V) p (areaMeasure U ρ)} {R B ε : ℝ}
+the derivative of the cutoff. A source `g` that vanishes where the cutoff does not can be added to
+the latter. -/
+private theorem norm_jetOperator_le {x y : Lp (V × V × V) p (areaMeasure U ρ)}
+    {g : Lp W p (areaMeasure U ρ)} {R B ε : ℝ}
     (hB : 0 ≤ B) (hε : 0 ≤ ε) (hβ : ∀ s, |deriv (slowCutoff R) s| * τ ≤ ε)
     (hM' : MemLp M' ∞ (areaMeasure U ρ)) (hMB : ∀ᵐ z ∂areaMeasure U ρ, ‖M' z‖ ≤ B)
+    (hg : ∀ᵐ z ∂areaMeasure U ρ, slowCutoff R (Φ.bandCoord z).1 ≠ 0 → g z = 0)
     (hcut : ∀ᵐ z ∂areaMeasure U ρ, ‖y z - slowCutoff R (Φ.bandCoord z).1 • x z‖ ≤
       |deriv (slowCutoff R) (Φ.bandCoord z).1| * τ * ‖x z‖) :
     ‖jetOperator p (areaMeasure U ρ) M' y‖ ≤
-      ‖jetOperator p (areaMeasure U ρ) M' x‖ + B * ε * ‖x‖ := by
+      ‖jetOperator p (areaMeasure U ρ) M' x + g‖ + B * ε * ‖x‖ := by
   refine (Lp.norm_le_add_of_ae_norm_le (a := 1) zero_le_one (mul_nonneg hB hε) ?_).trans_eq
     (by rw [one_mul])
-  filter_upwards [coeFn_jetOperator hM' x, coeFn_jetOperator hM' y, hMB, hcut] with z h₁ h₂ h₃ h₄
-  rw [h₁, h₂, one_mul]
+  filter_upwards [coeFn_jetOperator hM' x, coeFn_jetOperator hM' y, hMB, hcut, hg,
+    Lp.coeFn_add (jetOperator p (areaMeasure U ρ) M' x) g] with z h₁ h₂ h₃ h₄ h₅ h₆
+  rw [h₆, Pi.add_apply, h₁, h₂, one_mul]
   exact (norm_apply_sub_le_and_norm_apply_le (A := 0) (δ := 0) (slowCutoff_nonneg _ _)
-    (slowCutoff_le_one _ _) (h₄.trans (mul_le_mul_of_nonneg_right (hβ _) (norm_nonneg _))) h₃).1
+    (slowCutoff_le_one _ _) h₅ (h₄.trans (mul_le_mul_of_nonneg_right (hβ _) (norm_nonneg _))) h₃).1
 
 /-- The operator of `M` on what is left of `x` below the neck: there `M` is within `δ` of `M'`, and
-above the height `R` nothing is left. -/
-private theorem norm_jetOperator_sub_le {x y : ConformalSobolev.W1p V U ρ p} {R B δ ε : ℝ}
+above the height `R` nothing is left. A source `g` that vanishes where the cutoff does not stays
+below the neck. -/
+private theorem norm_jetOperator_sub_le {x y : ConformalSobolev.W1p V U ρ p}
+    {g : Lp W p (areaMeasure U ρ)} {R B δ ε : ℝ}
     (hR : 0 < R) (hB : 0 ≤ B) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
     (hβ : ∀ s, |deriv (slowCutoff R) s| * τ ≤ ε)
     (hM : MemLp M ∞ (areaMeasure U ρ)) (hM' : MemLp M' ∞ (areaMeasure U ρ))
     (hMB : ∀ᵐ z ∂areaMeasure U ρ, ‖M' z‖ ≤ B)
     (hcore : ∀ᵐ z ∂areaMeasure U ρ, (Φ.bandCoord z).1 < R → ‖M' z - M z‖ ≤ δ)
+    (hg : ∀ᵐ z ∂areaMeasure U ρ, slowCutoff R (Φ.bandCoord z).1 ≠ 0 → g z = 0)
     (hcut : ∀ᵐ z ∂areaMeasure U ρ, ‖(y : Lp (V × V × V) p (areaMeasure U ρ)) z -
       slowCutoff R (Φ.bandCoord z).1 • (x : Lp (V × V × V) p (areaMeasure U ρ)) z‖ ≤
         |deriv (slowCutoff R) (Φ.bandCoord z).1| * τ *
           ‖(x : Lp (V × V × V) p (areaMeasure U ρ)) z‖) :
     ‖jetOperator p (areaMeasure U ρ) M
-        ((x - y : ConformalSobolev.W1p V U ρ p) : Lp (V × V × V) p (areaMeasure U ρ))‖ ≤
-      ‖jetOperator p (areaMeasure U ρ) M' (x : Lp (V × V × V) p (areaMeasure U ρ))‖ +
+        ((x - y : ConformalSobolev.W1p V U ρ p) : Lp (V × V × V) p (areaMeasure U ρ)) + g‖ ≤
+      ‖jetOperator p (areaMeasure U ρ) M' (x : Lp (V × V × V) p (areaMeasure U ρ)) + g‖ +
         (B * ε + δ * (1 + ε)) * ‖x‖ := by
   rw [Submodule.coe_sub, ← Submodule.norm_coe x]
   refine (Lp.norm_le_add_of_ae_norm_le (a := 1) (b := B * ε + δ * (1 + ε)) zero_le_one
@@ -258,33 +279,38 @@ private theorem norm_jetOperator_sub_le {x y : ConformalSobolev.W1p V U ρ p} {R
     coeFn_jetOperator hM ((x : Lp (V × V × V) p (areaMeasure U ρ)) -
       (y : Lp (V × V × V) p (areaMeasure U ρ))),
     Lp.coeFn_sub (x : Lp (V × V × V) p (areaMeasure U ρ))
-      (y : Lp (V × V × V) p (areaMeasure U ρ)), hMB, hcut, hcore]
-    with z h₁ h₂ h₃ h₄ h₅ h₆
-  rw [h₁, h₂, h₃, Pi.sub_apply, one_mul]
+      (y : Lp (V × V × V) p (areaMeasure U ρ)), hMB, hcut, hcore, hg,
+    Lp.coeFn_add (jetOperator p (areaMeasure U ρ) M' (x : Lp (V × V × V) p (areaMeasure U ρ))) g,
+    Lp.coeFn_add (jetOperator p (areaMeasure U ρ) M ((x : Lp (V × V × V) p (areaMeasure U ρ)) -
+      (y : Lp (V × V × V) p (areaMeasure U ρ)))) g]
+    with z h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉
+  rw [h₈, h₉, Pi.add_apply, Pi.add_apply, h₁, h₂, h₃, Pi.sub_apply, one_mul]
   rcases lt_or_ge (Φ.bandCoord z).1 R with hz | hz
-  · exact (norm_apply_sub_le_and_norm_apply_le (slowCutoff_nonneg _ _) (slowCutoff_le_one _ _)
+  · exact (norm_apply_sub_le_and_norm_apply_le (slowCutoff_nonneg _ _) (slowCutoff_le_one _ _) h₇
       (h₅.trans (mul_le_mul_of_nonneg_right (hβ _) (norm_nonneg _))) h₄).2 (h₆ hz)
   · -- From the height `R` on the end part is the whole section.
     have h1 := slowCutoff_eq_one hR.le hz
     rw [h1, deriv_slowCutoff_eq_zero_of_eq_one h1, abs_zero, zero_mul, zero_mul, one_smul,
       norm_le_zero_iff, sub_eq_zero] at h₅
-    rw [h₅, sub_self, map_zero, norm_zero]
+    rw [h₅, sub_self, map_zero, h₇ (h1.trans_ne one_ne_zero), add_zero, add_zero, norm_zero]
     positivity
 
 /-- The two estimates added up: `x` is the norm of the section, `y` that of its cylinder part, `t`
 that of its transfer, `d` that of the rest, and `m`, `k` are the norms of the image under `D_{M'}`
-and of the constraint. -/
-private theorem lower_bound_arith {A₁ A₂ τ θ a c d m n m' k y t x : ℝ} (hA₂ : 0 ≤ A₂) (hτ : 0 ≤ τ)
-    (hy : 0 ≤ y) (h₁ : d ≤ A₁ * (m + a * x)) (h₂ : m' ≤ m + c * x) (h₃ : y ≤ A₂ * (n + k))
-    (h₄ : n ≤ m' + θ * y) (h₅ : t ≤ τ * y) (h₆ : x ≤ d + t) (hθ : A₂ * θ ≤ 1 / 2) :
-    x ≤ (A₁ + 2 * τ * A₂) * m + (A₁ * a + 2 * τ * A₂ * c) * x + 2 * τ * A₂ * k := by
+and of the constraint. The number `s` is the norm of a stabilizing parameter. -/
+private theorem lower_bound_arith {A₁ A₂ τ θ a c d m n m' k y t x s : ℝ} (hA₂ : 0 ≤ A₂)
+    (hτ : 0 ≤ τ) (hy : 0 ≤ y) (h₁ : d + s ≤ A₁ * (m + a * x)) (h₂ : m' ≤ m + c * x)
+    (h₃ : y ≤ A₂ * (n + k)) (h₄ : n ≤ m' + θ * y) (h₅ : t ≤ τ * y) (h₆ : x ≤ d + t)
+    (hθ : A₂ * θ ≤ 1 / 2) :
+    x + s ≤ (A₁ + 2 * τ * A₂) * m + (A₁ * a + 2 * τ * A₂ * c) * x + 2 * τ * A₂ * k := by
   have h₇ : y ≤ 2 * (A₂ * (m + c * x + k)) := by
     have := mul_le_mul_of_nonneg_left (by linarith : n + k ≤ m + c * x + θ * y + k) hA₂
     nlinarith
   nlinarith [mul_le_mul_of_nonneg_left h₇ hτ]
 
 /-- The lower bound for a test section, with explicit constants: the term in `‖ξ‖` on the right has
-a small coefficient when the errors `δ`, `ε` of the gluing are small. -/
+a small coefficient when the errors `δ`, `ε` of the gluing are small. The estimate on `U` is used
+for one source `g`, which vanishes where the cutoff does not, with a number `s` on the left. -/
 private theorem norm_toW1p_le_of_cut [CompleteSpace V] (hρ : HasBoundedGeometry U ρ)
     (hp : 2 < p) (hpt : p ≠ ∞) (hφ : ContDiff ℝ 2 Φ.chart)
     (hφK : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → Φ.chart ζ ∉ K)
@@ -297,9 +323,11 @@ private theorem norm_toW1p_le_of_cut [CompleteSpace V] (hρ : HasBoundedGeometry
     (hΛ₁ : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → Φ.areaTransferCoeff (V := V) p ρ β ζ =
       Φ.areaTransferCoeff p ρ (fun _ ↦ 1) ζ)
     (hM : MemLp M ∞ (areaMeasure U ρ)) (hM' : MemLp M' ∞ (areaMeasure U ρ))
-    (hN : MemLp N ∞ stripMeasure) {A₁ A₂ B δ ε θ R : ℝ} (hA₁ : 0 ≤ A₁) (hA₂ : 0 ≤ A₂)
-    (h₁ : ∀ x : ConformalSobolev.W1p V U ρ p,
-      ‖x‖ ≤ A₁ * ‖jetOperator p (areaMeasure U ρ) M (x : Lp (V × V × V) p (areaMeasure U ρ))‖)
+    (hN : MemLp N ∞ stripMeasure) {A₁ A₂ B δ ε θ R s : ℝ} (hA₁ : 0 ≤ A₁) (hA₂ : 0 ≤ A₂)
+    {g : Lp W p (areaMeasure U ρ)}
+    (hg : ∀ᵐ z ∂areaMeasure U ρ, slowCutoff R (Φ.bandCoord z).1 ≠ 0 → g z = 0)
+    (h₁ : ∀ x : ConformalSobolev.W1p V U ρ p, ‖x‖ + s ≤
+      A₁ * ‖jetOperator p (areaMeasure U ρ) M (x : Lp (V × V × V) p (areaMeasure U ρ)) + g‖)
     {L : V →L[ℝ] E} {z₀ : ℝ × ℝ}
     (h₂ : ∀ y : CylinderSobolev.W1p V p,
       ‖y‖ ≤ A₂ * (‖jetOperator p stripMeasure N (y : Lp (V × V × V) p stripMeasure)‖ +
@@ -311,9 +339,9 @@ private theorem norm_toW1p_le_of_cut [CompleteSpace V] (hρ : HasBoundedGeometry
     (hneck : ∀ᵐ ζ ∂stripMeasure, slowCutoff R ζ.1 ≠ 0 →
       ‖(M' (Φ.chart ζ)).comp (Φ.areaTransferCoeff p ρ β ζ) - N (ζ + (-(2 * R), 0))‖ ≤ θ)
     (hθA : A₂ * θ ≤ 1 / 2) (ξ : ConformalSobolev.testSection V U) :
-    ‖ConformalSobolev.toW1p p hρ.isWeight ξ‖ ≤
+    ‖ConformalSobolev.toW1p p hρ.isWeight ξ‖ + s ≤
       (A₁ + 2 * τ * A₂) * ‖jetOperator p (areaMeasure U ρ) M' (ConformalSobolev.toW1p p hρ.isWeight
-        ξ : Lp (V × V × V) p (areaMeasure U ρ))‖ +
+        ξ : Lp (V × V × V) p (areaMeasure U ρ)) + g‖ +
       (A₁ * (B * ε + δ * (1 + ε)) + 2 * τ * A₂ * (B * ε)) *
         ‖ConformalSobolev.toW1p p hρ.isWeight ξ‖ +
       2 * τ * A₂ * ‖L (ConformalSobolev.continuousValue p hρ
@@ -338,8 +366,8 @@ private theorem norm_toW1p_le_of_cut [CompleteSpace V] (hρ : HasBoundedGeometry
     exact Φ.ae_norm_areaTransfer_sub_slowCutoff_smul_le hρ.isWeight hpt hc hΛ hτ hΛ₁ hR hRb ξ y hy
   -- What is left of `ξ` lies below the height `R`, where `M'` is close to `M`.
   have hP₁ := (h₁ (x - Tr y')).trans (mul_le_mul_of_nonneg_left
-    (Φ.norm_jetOperator_sub_le (M := M) hR hB hδ hε hβ hM hM' hMB hcore hcut) hA₁)
-  have hP₂ := Φ.norm_jetOperator_le hB hε hβ hM' hMB hcut
+    (Φ.norm_jetOperator_sub_le (M := M) hR hB hδ hε hβ hM hM' hMB hcore hg hcut) hA₁)
+  have hP₂ := Φ.norm_jetOperator_le hB hε hβ hM' hMB hg hcut
   -- On the cylinder, the translate of `y` obeys the estimate of the cylinder operator.
   have hyval : CylinderSobolev.continuousValue p
       (translate p (CylinderSobolev.testSection V) (2 * R) y') z₀ =
@@ -400,21 +428,23 @@ private theorem lower_bound_const_arith {a₁ a₂ τ S B D δ ε₀ R : ℝ} (h
     rw [e]
     linarith
 
-/-- **The lower bound of a glued operator with a constraint.** Let `2 < p < ∞`, let `M` be a
-coefficient field on `U` with `‖x‖ ≤ A₁ ‖D_M x‖` on `W^{1,p}_0(U)`, and let `N` be one on the
-cylinder with `‖y‖ ≤ A₂ (‖D_N y‖ + ‖L (y z₀)‖)` on `W^{1,p}`. Suppose that `M` along the end,
-through the jet coefficient of the transfer, and `N` at `-∞` converge to the same limit `G`. Then
-there are `δ > 0` and `C` such that for every large `R`, every field `M'` bounded by `B`, within `δ`
-of `M` below the height `R` of the end and within `δ` of the translate of `N` by `2 R` above it
-satisfies
+/-- **The lower bound of a stabilized glued operator with a constraint.** Let `2 < p < ∞`, let
+`ι : S → Lᵖ(U)` be a stabilizer whose values vanish above some height of the end, let `M` be a
+coefficient field on `U` with `‖x‖ + ‖σ‖ ≤ A₁ ‖D_M x + ι σ‖` on `W^{1,p}_0(U) × S`, and let `N` be
+one on the cylinder with `‖y‖ ≤ A₂ (‖D_N y‖ + ‖L (y z₀)‖)` on `W^{1,p}`. Suppose that `M` along the
+end, through the jet coefficient of the transfer, and `N` at `-∞` converge to the same limit `G`.
+Then there are `δ > 0` and `C` such that for every large `R`, every field `M'` bounded by `B`,
+within `δ` of `M` below the height `R` of the end and within `δ` of the translate of `N` by `2 R`
+above it satisfies
 
-`‖x‖ ≤ C (‖D_{M'} x‖ + ‖L (x (Φ.chart (z₀ + (2 R, 0))))‖)`
+`‖x‖ + ‖σ‖ ≤ C (‖D_{M'} x + ι σ‖ + ‖L (x (Φ.chart (z₀ + (2 R, 0))))‖)`
 
-for all `x ∈ W^{1,p}_0(U)`. The map `Tr` is the transfer of `W^{1,p}` of the cylinder to
-`W^{1,p}_0(U)` with cutoff `β`, which from the height `b` on is the change of coordinates
-(`hΛ₁`). -/
-theorem exists_forall_ge_norm_le_jetOperator_endGluing [CompleteSpace V]
-    (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞) (hφ : ContDiff ℝ 2 Φ.chart)
+for all `x ∈ W^{1,p}_0(U)` and `σ ∈ S`. For `ι = 0` on the zero space this is a lower bound for
+`D_{M'}` itself. The map `Tr` is the transfer of `W^{1,p}` of the cylinder to `W^{1,p}_0(U)` with
+cutoff `β`, which from the height `b` on is the change of coordinates (`hΛ₁`). -/
+theorem exists_forall_ge_norm_add_norm_le_coprod_jetOperator_endGluing [CompleteSpace V]
+    {S : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S] (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p) (hpt : p ≠ ∞) (hφ : ContDiff ℝ 2 Φ.chart)
     (hφK : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → Φ.chart ζ ∉ K)
     {Tr : CylinderSobolev.W1p V p →L[ℝ] ConformalSobolev.W1p V U ρ p}
     (hTr : ∀ y, (Tr y : Lp (V × V × V) p (areaMeasure U ρ)) =
@@ -427,9 +457,11 @@ theorem exists_forall_ge_norm_le_jetOperator_endGluing [CompleteSpace V]
     {G : ℝ → V × V × V →L[ℝ] W}
     (hMG : TendstoUniformlyOn (fun s t ↦ (M (Φ.chart (s, t))).comp
       (Φ.areaTransferCoeff p ρ (fun _ ↦ 1) (s, t))) G atTop (Icc 0 1))
-    (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1)) {A₁ A₂ : ℝ}
-    (h₁ : ∀ x : ConformalSobolev.W1p V U ρ p,
-      ‖x‖ ≤ A₁ * ‖jetOperator p (areaMeasure U ρ) M (x : Lp (V × V × V) p (areaMeasure U ρ))‖)
+    (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1))
+    {ι : S →L[ℝ] Lp W p (areaMeasure U ρ)} {T : ℝ}
+    (hι : ∀ σ, ∀ᵐ z ∂areaMeasure U ρ, T ≤ (Φ.bandCoord z).1 → ι σ z = 0) {A₁ A₂ : ℝ}
+    (h₁ : ∀ (x : ConformalSobolev.W1p V U ρ p) (σ : S), ‖x‖ + ‖σ‖ ≤
+      A₁ * ‖jetOperator p (areaMeasure U ρ) M (x : Lp (V × V × V) p (areaMeasure U ρ)) + ι σ‖)
     {L : V →L[ℝ] E} {z₀ : ℝ × ℝ}
     (h₂ : ∀ y : CylinderSobolev.W1p V p,
       ‖y‖ ≤ A₂ * (‖jetOperator p stripMeasure N (y : Lp (V × V × V) p stripMeasure)‖ +
@@ -441,19 +473,18 @@ theorem exists_forall_ge_norm_le_jetOperator_endGluing [CompleteSpace V]
       (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
         ‖(M' (Φ.chart ζ)).comp (Φ.areaTransferCoeff p ρ (fun _ ↦ 1) ζ) -
           N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
-      ∀ x : ConformalSobolev.W1p V U ρ p,
-        ‖x‖ ≤ C * (‖jetOperator p (areaMeasure U ρ) M'
-          (x : Lp (V × V × V) p (areaMeasure U ρ))‖ +
+      ∀ (x : ConformalSobolev.W1p V U ρ p) (σ : S),
+        ‖x‖ + ‖σ‖ ≤ C * (‖jetOperator p (areaMeasure U ρ) M'
+          (x : Lp (V × V × V) p (areaMeasure U ρ)) + ι σ‖ +
             ‖L (ConformalSobolev.continuousValue p hρ x (Φ.chart (z₀ + (2 * R, 0))))‖) := by
-  obtain ⟨S, hS⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
+  obtain ⟨K, hK⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
   obtain ⟨τ, hτ0, hτ⟩ : ∃ τ : ℝ, 0 ≤ τ ∧
       ∀ᵐ ζ ∂stripMeasure, ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤ τ :=
     ⟨_, lpNorm_nonneg, ae_le_lpNorm_exponent_top hΛ⟩
   obtain ⟨a₁, ha₁⟩ : ∃ a, a = |A₁| := ⟨_, rfl⟩
   obtain ⟨a₂, ha₂⟩ : ∃ a, a = |A₂| := ⟨_, rfl⟩
   obtain ⟨B', hB'⟩ : ∃ B', B' = |B| := ⟨_, rfl⟩
-  have ha₁0 : 0 ≤ a₁ := ha₁ ▸ abs_nonneg _
-  have ha₂0 : 0 ≤ a₂ := ha₂ ▸ abs_nonneg _
+  obtain ⟨ha₁0, ha₂0⟩ : 0 ≤ a₁ ∧ 0 ≤ a₂ := ⟨ha₁ ▸ abs_nonneg _, ha₂ ▸ abs_nonneg _⟩
   obtain ⟨D, hD⟩ : ∃ D, D = a₁ + 2 * τ * a₂ := ⟨_, rfl⟩
   have hD0 : 0 ≤ D := hD ▸ by positivity
   obtain ⟨δ, hδ⟩ : ∃ δ : ℝ, δ = 1 / (8 * (a₁ + (τ + 1) * a₂ + 1)) := ⟨_, rfl⟩
@@ -463,24 +494,27 @@ theorem exists_forall_ge_norm_le_jetOperator_endGluing [CompleteSpace V]
   obtain ⟨T₁, hT₁⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hMG ε₀ hε₀0)
   obtain ⟨T₂, hT₂⟩ := eventually_atBot.1 (Metric.tendstoUniformlyOn_iff.1 hNG ε₀ hε₀0)
   refine ⟨δ, hδ0, max (max (max 1 (2 * b)) (max (2 * T₁) (-T₂)))
-    (max (-z₀.1) (max (2 * S * τ) (16 * S * τ * D * B'))), 4 * D,
-    fun R hR M' hM' hMB hcore hend ↦ ?_⟩
+    (max (max (-z₀.1) (2 * T)) (max (2 * K * τ) (16 * K * τ * D * B'))), 4 * D,
+    fun R hR M' hM' hMB hcore hend x σ ↦ ?_⟩
   simp only [ge_iff_le, max_le_iff] at hR
-  obtain ⟨⟨⟨hR1, hRb⟩, hRT₁, hRT₂⟩, hRz, hRτ, hRB⟩ := hR
+  obtain ⟨⟨⟨hR1, hRb⟩, hRT₁, hRT₂⟩, ⟨hRz, hRT⟩, hRτ, hRB⟩ := hR
   have hR0 : 0 < R := by linarith
-  have hβ (s : ℝ) : |deriv (slowCutoff R) s| * τ ≤ 2 / R * S * τ :=
-    mul_le_mul_of_nonneg_right (abs_deriv_slowCutoff_le hR0 hS s) hτ0
+  have hβ (s : ℝ) : |deriv (slowCutoff R) s| * τ ≤ 2 / R * K * τ :=
+    mul_le_mul_of_nonneg_right (abs_deriv_slowCutoff_le hR0 hK s) hτ0
   have hneck := Φ.ae_norm_comp_sub_le (Φ.quasiMeasurePreserving_chart_areaMeasure hρ.isWeight) hΛ₁
     hτ (M := M) hR0 hRb hRT₁ hRT₂ hδ0.le hT₁ hT₂ hcore hend
   obtain ⟨hθ, hsmall⟩ := lower_bound_const_arith ha₁0 ha₂0 hτ0 hD hδ hε₀ hR0 hRτ hRB
-  refine ConformalSobolev.W1p_induction p hρ.isWeight (isClosed_le (by fun_prop) ?_) fun ξ ↦ ?_
-  · have hL : Continuous fun x : ConformalSobolev.W1p V U ρ p ↦
-        L (ConformalSobolev.continuousValue p hρ x (Φ.chart (z₀ + (2 * R, 0)))) :=
-      L.continuous.comp ((BoundedContinuousFunction.evalCLM ℝ _).continuous.comp
-        (ConformalSobolev.continuousValue p hρ).continuous)
-    exact continuous_const.mul (Continuous.add (by fun_prop) hL.norm)
-  have key := Φ.norm_toW1p_le_of_cut hρ hp hpt hφ hφK hTr hc hΛ hτ hΛ₁ hM hM' hN ha₁0 ha₂0
-    (fun x ↦ (h₁ x).trans (mul_le_mul_of_nonneg_right (ha₁ ▸ le_abs_self _) (norm_nonneg _)))
+  -- The values of the stabilizer vanish where the cutoff does not.
+  have hσ : ∀ᵐ z ∂areaMeasure U ρ, slowCutoff R (Φ.bandCoord z).1 ≠ 0 → ι σ z = 0 :=
+    (hι σ).mono fun z hz h ↦ hz (by
+      have := lt_of_not_ge fun h' ↦ h (slowCutoff_eq_zero hR0 h')
+      linarith)
+  refine ConformalSobolev.W1p_induction p hρ.isWeight (isClosed_le (by fun_prop)
+    (continuous_const.mul (Continuous.add (by fun_prop) (L.continuous.comp
+      ((BoundedContinuousFunction.evalCLM ℝ _).continuous.comp
+        (ConformalSobolev.continuousValue p hρ).continuous)).norm))) (fun ξ ↦ ?_) x
+  have key := Φ.norm_toW1p_le_of_cut hρ hp hpt hφ hφK hTr hc hΛ hτ hΛ₁ hM hM' hN ha₁0 ha₂0 hσ
+    (fun x ↦ (h₁ x σ).trans (mul_le_mul_of_nonneg_right (ha₁ ▸ le_abs_self _) (norm_nonneg _)))
     (fun y ↦ (h₂ y).trans (mul_le_mul_of_nonneg_right (ha₂ ▸ le_abs_self _) (by positivity)))
     hR0 hRb (by linarith) hδ0.le (by positivity) hβ
     (hMB.mono fun z hz ↦ hz.trans (hB' ▸ le_abs_self _)) hcore hneck hθ ξ
@@ -491,8 +525,8 @@ theorem exists_forall_ge_norm_le_jetOperator_endGluing [CompleteSpace V]
     (ConformalSobolev.toW1p p hρ.isWeight ξ) (Φ.chart (z₀ + (2 * R, 0)))))
   have h2 : 2 * τ * a₂ ≤ D := by linarith
   have hm := mul_nonneg hD0 (norm_nonneg (jetOperator p (areaMeasure U ρ) M'
-    (ConformalSobolev.toW1p p hρ.isWeight ξ : Lp (V × V × V) p (areaMeasure U ρ))))
-  linarith [mul_le_mul_of_nonneg_right h2 hLn, mul_nonneg hD0 hLn]
+    (ConformalSobolev.toW1p p hρ.isWeight ξ : Lp (V × V × V) p (areaMeasure U ρ)) + ι σ))
+  linarith [mul_le_mul_of_nonneg_right h2 hLn, mul_nonneg hD0 hLn, norm_nonneg σ]
 
 /-- The operator of `M'` on the transfer of an element `g` of the kernel of the translate of `N` by
 `2 R`: where the slow cutoff does not vanish the two fields differ by at most `θ`, and elsewhere

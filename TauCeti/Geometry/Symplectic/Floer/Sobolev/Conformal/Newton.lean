@@ -32,9 +32,12 @@ Throughout, `e = TauCeti.ConformalSobolev.continuousValue p hρ` is the Sobolev 
 target point, and a Lipschitz constant `N` of the derivative `G'` of the zeroth-order term
 `ρ^(-1/2) G` in the orthonormal frame (`TauCeti.SymplecticForm.floerConformalZerothOrder`).
 
+* **The quadratic estimate.** The conformal Floer section `S` around `w` satisfies
+  `‖S x - S y - D_w (x - y)‖ ≤ (Λ / 2) (‖x‖ + ‖y‖) ‖x - y‖`
+  (`TauCeti.SymplecticForm.norm_floerConformalSection_sub_sub_le`).
 * **Zeros of the conformal Floer section.** For `c ∈ Lᵖ` with `2 ‖Q‖² Λ ‖c‖ < 1`, `c + S` has a
   zero in the range of `Q` of norm at most `2 ‖Q‖ ‖c‖`, for the conformal Floer section `S`
-  around `w` (`TauCeti.SymplecticForm.floerConformalSection`,
+  (`TauCeti.SymplecticForm.floerConformalSection`,
   `TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerConformalSection_eq_zero`). Two such
   zeros in the range of `Q` of norm at most `r`, with `‖Q‖ Λ r < 1`, coincide
   (`TauCeti.SymplecticForm.eq_of_add_floerConformalSection_eq_zero`).
@@ -104,6 +107,34 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
 
 /-! ### Zeros of the conformal Floer section near an approximate solution -/
+
+/-- **The quadratic estimate of the conformal Floer section.** Under the bounds on the data of
+`TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerConformalSection_eq_zero`, the conformal
+Floer section `S` around `w` differs from the linearized Floer operator `D_w` by a quadratic
+remainder: `‖S x - S y - D_w (x - y)‖ ≤ (Λ / 2) (‖x‖ + ‖y‖) ‖x - y‖` for all `x`, `y` in
+`W^{1,p}_0(U, V)`, where `Λ = ‖e‖ (2 K + M B + N)` with `e` the Sobolev embedding. -/
+theorem norm_floerConformalSection_sub_sub_le (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p) (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
+    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))
+    (hJ'c : ContinuousOn (uncurry J') (U ×ˢ univ)) (hG'c : ContinuousOn (uncurry G') (U ×ˢ univ))
+    (hw : AEStronglyMeasurable w (areaMeasure U ρ)) {B C : ℝ} {K L M N : ℝ≥0}
+    (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) (x y : W1p V U ρ p) :
+    ‖ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w x -
+        ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w y -
+          ω.floerConformalW1pOperator U ρ p J Ks Kt w (x - y)‖ ≤
+      ‖continuousValue (V := V) p hρ‖ * (2 * K + M * B + N) / 2 * (‖x‖ + ‖y‖) * ‖x - y‖ := by
+  rw [← quasilinearLinearization_zero_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw hwB
+    hJC hJ'K hG'K (.of_forall fun z ↦ hJ z _) (.of_forall fun z ↦ hG z _) (.of_forall hKt)]
+  simp only [floerConformalSection_def]
+  exact norm_quasilinearSection_sub_sub_le
+    (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet)
+    hJc hGc hJ'c hG'c hw (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ.isWeight.aemeasurable w _)
+    hwB hJC hJ hJ'K hJ'L hG hG'K hG'L x y
 
 /-- **Zeros of the conformal Floer section near an approximate solution.** Let `2 < p < ∞`, let
 `ρ` have bounded geometry on `U`, let `ρ^(-1/2) ∂t w` be bounded by `B`, let `J` be bounded, and
