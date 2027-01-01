@@ -22,6 +22,8 @@ Vendored from mathlib4 PR
 
 ## Main results
 
+* `DoubleCoset.nonempty_multiplicity_fibre_iff`: the fibre counted by `m(g, h; d)` is nonempty
+  exactly when `d ∈ Γ₁gΓ₂hΓ₃`, without finiteness assumptions.
 * `DoubleCoset.multiplicity_ne_zero_iff`: `m(g, h; d) ≠ 0 ↔ d ∈ Γ₁gΓ₂hΓ₃`.
 * `HeckeCoset.mem_image_mulMap_iff`: the support of the structure constants at `(g₁, g₂)` is
   the image of `mulMap`.
@@ -36,21 +38,21 @@ namespace DoubleCoset
 
 variable {G : Type*} [Group G] {Γ₁ Γ₂ Γ₃ : Subgroup G}
 
-/-- Shimura's multiplicity `m(g, h; d)` is nonzero exactly when `d` lies in the product set
-`Γ₁gΓ₂hΓ₃` of the double cosets of `g` and `h`. -/
-theorem multiplicity_ne_zero_iff {g h d : G} [Finite (DecompQuotient Γ₁ Γ₂ g)]
-    [Finite (DecompQuotient Γ₂ Γ₃ h)] :
-    multiplicity Γ₁ Γ₂ Γ₃ g h d ≠ 0 ↔ d ∈ doubleCoset h (doubleCoset g Γ₁ Γ₂) Γ₃ := by
-  rw [multiplicity_def, Nat.card_ne_zero]
+/-- The fibre whose cardinality is Shimura's multiplicity `m(g, h; d)` is nonempty exactly when `d`
+lies in the product set `Γ₁gΓ₂hΓ₃` of the double cosets of `g` and `h`. The double cosets may
+consist of infinitely many left cosets. -/
+theorem nonempty_multiplicity_fibre_iff {g h d : G} :
+    Nonempty {p : DecompQuotient Γ₁ Γ₂ g × DecompQuotient Γ₂ Γ₃ h |
+        ((p.1.out : G) * g * ((p.2.out : G) * h) : G ⧸ Γ₃) = (d : G ⧸ Γ₃)} ↔
+      d ∈ doubleCoset h (doubleCoset g Γ₁ Γ₂) Γ₃ := by
   constructor
-  · rintro ⟨⟨p, hp⟩, -⟩
+  · rintro ⟨p, hp⟩
     have hp' : _ = (d : G ⧸ Γ₃) := hp
     rw [QuotientGroup.eq] at hp'
     refine mem_doubleCoset.mpr ⟨(p.1.out : G) * g * p.2.out,
       mem_doubleCoset.mpr ⟨p.1.out, p.1.out.property, p.2.out, p.2.out.property, rfl⟩, _, hp', ?_⟩
     simp [mul_assoc]
   · intro hd
-    refine ⟨?_, inferInstance⟩
     obtain ⟨w, hw, k, hk, rfl⟩ := mem_doubleCoset.mp hd
     rw [doubleCoset_eq_iUnion_leftCosets, Set.mem_iUnion] at hw
     obtain ⟨i, hi⟩ := hw
@@ -67,6 +69,14 @@ theorem multiplicity_ne_zero_iff {g h d : G} [Finite (DecompQuotient Γ₁ Γ₂
       simp [mul_assoc]
     rw [this]
     exact Γ₃.mul_mem hj hk
+
+/-- Shimura's multiplicity `m(g, h; d)` is nonzero exactly when `d` lies in the product set
+`Γ₁gΓ₂hΓ₃` of the double cosets of `g` and `h`. -/
+theorem multiplicity_ne_zero_iff {g h d : G} [Finite (DecompQuotient Γ₁ Γ₂ g)]
+    [Finite (DecompQuotient Γ₂ Γ₃ h)] :
+    multiplicity Γ₁ Γ₂ Γ₃ g h d ≠ 0 ↔ d ∈ doubleCoset h (doubleCoset g Γ₁ Γ₂) Γ₃ := by
+  rw [multiplicity_def, Nat.card_ne_zero, nonempty_multiplicity_fibre_iff]
+  exact and_iff_left inferInstance
 
 end DoubleCoset
 

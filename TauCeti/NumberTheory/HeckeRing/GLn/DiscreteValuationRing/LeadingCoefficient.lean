@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.HeckeRing.Multiplicity.Basic
 import TauCeti.LinearAlgebra.Matrix.ChainConjugate
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
-import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.NumberTheory.HeckeRing.Multiplicity.Support
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
@@ -49,13 +48,12 @@ omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
 private theorem coe_diagonal_zpow_eq_smul (hπ : algebraMap R K ϖ = π) {a : Fin n → ℤ} {c : ℤ}
     (hc : ∀ i, c ≤ a i) : (GeneralLinearGroup.diagonal fun i ↦ π ^ a i : GL (Fin n) K).val =
       ((π ^ c : Kˣ) : K) • (diagonal fun i ↦ ϖ ^ (a i - c).toNat).map (algebraMap R K) := by
-  ext i j
-  obtain rfl | hij := eq_or_ne i j
-  · have h : (π : K) ^ a i = π ^ c * π ^ (a i - c).toNat := by
-      rw [← zpow_natCast, ← zpow_add₀ π.ne_zero, Int.toNat_of_nonneg (sub_nonneg.2 (hc i)),
-        add_sub_cancel]
-    simp [hπ, h]
-  · simp [hij]
+  have h : (GeneralLinearGroup.diagonal fun i ↦ π ^ a i : GL (Fin n) K) =
+      GeneralLinearGroup.scalar (Fin n) (π ^ c) *
+        GeneralLinearGroup.diagonal fun i ↦ π ^ ((a i - c).toNat : ℤ) := by
+    simp only [← diagGL_zpow_add_const, Int.toNat_of_nonneg (sub_nonneg.2 (hc _)), sub_add_cancel]
+  rw [h, Units.val_mul, GeneralLinearGroup.coe_scalar, scalar_apply, ← smul_eq_diagonal_mul,
+    coe_diagGL_zpow_natCast hπ]
 
 /-- **A product landing in `ϖ^(a + b) GL_n(R)` has a trivial first factor.** If
 `σ ϖ^a τ ϖ^b = ϖ^a ϖ^b γ` with `σ`, `τ`, `γ` in `GL_n(R)` and `a`, `b` increasing, then
@@ -117,9 +115,9 @@ private theorem diagonal_zpow_inv_mul_mul_mem (hπ : algebraMap R K ϖ = π)
 
 /-- **The leading coefficient of a product of double cosets of `GL_n(R)`.** For increasing `a` and
 `b`, the double coset of `ϖ^(a + b)` occurs in the product of those of `ϖ^a` and `ϖ^b` with
-multiplicity one. -/
-theorem multiplicity_diagonal_zpow_add [Finite (IsLocalRing.ResidueField R)]
-    (hπ : algebraMap R K ϖ = π) {a b : Fin n → ℤ} (ha : Monotone a) (hb : Monotone b) :
+multiplicity one. The residue field of `R` may be infinite. -/
+theorem multiplicity_diagonal_zpow_add (hπ : algebraMap R K ϖ = π) {a b : Fin n → ℤ}
+    (ha : Monotone a) (hb : Monotone b) :
     multiplicity (integralGL R K (Fin n)) (integralGL R K (Fin n)) (integralGL R K (Fin n))
       (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)
       (GeneralLinearGroup.diagonal fun i ↦ π ^ (a + b) i) = 1 := by
@@ -130,10 +128,9 @@ theorem multiplicity_diagonal_zpow_add [Finite (IsLocalRing.ResidueField R)]
   rw [hab]
   set x := GeneralLinearGroup.diagonal fun i ↦ π ^ a i
   set y := GeneralLinearGroup.diagonal fun i ↦ π ^ b i
-  refine le_antisymm ?_ (Nat.one_le_iff_ne_zero.2 <| multiplicity_ne_zero_iff.2 <|
-    mem_doubleCoset.2 ⟨x, mem_doubleCoset_self _ _ x, 1, one_mem _, (mul_one _).symm⟩)
   rw [multiplicity_def]
-  refine Finite.card_le_one_iff_subsingleton.2 ⟨?_⟩
+  refine Nat.card_eq_one_iff_unique.2 ⟨⟨?_⟩, nonempty_multiplicity_fibre_iff.2 <|
+    mem_doubleCoset.2 ⟨x, mem_doubleCoset_self _ _ x, 1, one_mem _, (mul_one _).symm⟩⟩
   -- the first component of a pair in the fibre is the class of `1`
   have key {i : DecompQuotient (integralGL R K (Fin n)) (integralGL R K (Fin n)) x}
       {j : DecompQuotient (integralGL R K (Fin n)) (integralGL R K (Fin n)) y}
