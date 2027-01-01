@@ -69,8 +69,7 @@ theorem twistedSmoothedMeasure_zeroLevel (χ : DirichletCharacter K (p ^ 0)) (u 
 theorem twistedSmoothedMeasure_principal [NeZero n] (u : ℤ_[p]ˣ) :
     (1 : DirichletCharacter K (p ^ n)).twistedSmoothedMeasure hj u =
       unitRestriction (extendCoefficients j hj (padicSmoothedMeasure u)) := by
-  rw [twistedSmoothedMeasure_eq_weight, unitRestriction_eq_weight,
-    primePowerCharacter_principal_positiveLevel]
+  rw [twistedSmoothedMeasure_eq_weight, weight_primePowerCharacter_principal]
 
 /-- Applying a second character weight gives the twist by the product of the two characters. -/
 theorem twistedSmoothedMeasure_mul (χ ψ : DirichletCharacter K (p ^ n)) (u : ℤ_[p]ˣ) :
@@ -84,7 +83,7 @@ theorem weight_inv_twistedSmoothedMeasure [NeZero n] (χ : DirichletCharacter K 
     (u : ℤ_[p]ˣ) :
     weight (χ⁻¹).primePowerCharacter (χ.twistedSmoothedMeasure hj u) =
       unitRestriction (extendCoefficients j hj (padicSmoothedMeasure u)) := by
-  rw [← twistedSmoothedMeasure_mul, inv_mul_cancel, twistedSmoothedMeasure_principal]
+  rw [twistedSmoothedMeasure_eq_weight, weight_inv_primePowerCharacter]
 
 /-- Twisting by a character of positive `p`-power level is invariant under raising that level. -/
 @[simp]
@@ -186,8 +185,11 @@ theorem map_additiveTwistedSmoothedMeasure_apply {L : Type*} [NormedCommRing L] 
     simp [MonoidHom.coe_compAddChar]
   rw [additiveTwistedSmoothedMeasure_eq_weight, additiveTwistedSmoothedMeasure_eq_weight,
     map_weight_extendCoefficients_apply j _ hj φ hφ hφj, ← hshift]
-  have hmap := (e.mulShift c).primePowerAddChar_compAddChar φ.toMonoidHom hφ
-  rw [show (φ.toMonoidHom.compAddChar (e.mulShift c)).primePowerAddChar =
-      (⟨φ, hφ⟩ : C(K, L)).comp (e.mulShift c).primePowerAddChar from hmap]
+  have hcont : Continuous φ.toMonoidHom := by
+    simpa only [RingHom.coe_toMonoidHom] using hφ
+  have hmap : (⟨φ.toMonoidHom, hcont⟩ : C(K, L)) = ⟨φ, hφ⟩ := by
+    ext x
+    simp only [ContinuousMap.coe_mk, RingHom.coe_toMonoidHom]
+  rw [(e.mulShift c).primePowerAddChar_compAddChar φ.toMonoidHom hcont, hmap]
 
 end AddChar

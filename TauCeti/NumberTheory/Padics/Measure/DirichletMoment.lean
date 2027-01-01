@@ -59,10 +59,20 @@ theorem characterMoment_zeroLevel {R : Type*} [CommSemiring R] (i : ℤ_[p] →+
     map_one, one_mul]
 
 /-- Character moments respect addition of integral measures. -/
+@[simp]
 theorem characterMoment_add {R : Type*} [CommSemiring R] (i : ℤ_[p] →+* R)
     (μ ν : D(ℤ_[p], ℤ_[p])) (χ : DirichletCharacter R (p ^ n)) (k : ℕ) :
     characterMoment i (μ + ν) χ k = characterMoment i μ χ k + characterMoment i ν χ k := by
   simp only [characterMoment_eq_sum, map_add, _root_.add_apply, mul_add, Finset.sum_add_distrib]
+
+/-- Scaling an integral measure scales its character moment by the image of the scalar. -/
+@[simp]
+theorem characterMoment_smul {R : Type*} [CommSemiring R] (i : ℤ_[p] →+* R)
+    (c : ℤ_[p]) (μ : D(ℤ_[p], ℤ_[p])) (χ : DirichletCharacter R (p ^ n)) (k : ℕ) :
+    characterMoment i (c • μ) χ k = i c * characterMoment i μ χ k := by
+  simp only [characterMoment_eq_sum, map_smul, _root_.smul_apply, smul_eq_mul, map_mul,
+    Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_left_comm _ _ _
 
 /-- The zero measure has zero character moment. -/
 @[simp]
@@ -81,15 +91,7 @@ theorem characterMoment_changeLevel {R : Type*} [CommSemiring R] (i : ℤ_[p] �
   classical
   let q := ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m))
   let f := ContinuousMap.id ℤ_[p] ^ k
-  have hχ (b : ZMod (p ^ n)) : (χ.changeLevel (pow_dvd_pow p h)) b = χ (q b) := by
-    obtain ⟨x, rfl⟩ := ZMod.ringHom_surjective (toZModPow n) b
-    -- The topology is only used to invoke the equality of the lifted functions.
-    let : TopologicalSpace R := ⊥
-    have hx := congrArg (fun g : C(ℤ_[p], R) ↦ g x)
-      (DirichletCharacter.primePowerCharacter_changeLevel h χ)
-    simpa only [DirichletCharacter.primePowerCharacter_apply, q, ZMod.castHom_apply,
-      cast_toZModPow m n h] using hx
-  simp only [characterMoment_eq_sum, hχ]
+  simp only [characterMoment_eq_sum, χ.changeLevel_apply_castHom h]
   calc
     ∑ b, χ (q b) * i (restrictResidue n b μ f) =
         ∑ a, ∑ b ∈ Finset.univ.filter (fun b ↦ q b = a),

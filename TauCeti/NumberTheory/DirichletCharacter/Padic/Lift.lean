@@ -80,12 +80,9 @@ theorem primePowerCharacter_changeLevel_apply_unit {m : ℕ} (h : m ≤ n)
 theorem primePowerCharacter_changeLevel {m : ℕ} [NeZero m] (h : m ≤ n)
     (χ : DirichletCharacter R (p ^ m)) :
     (χ.changeLevel (pow_dvd_pow p h)).primePowerCharacter = χ.primePowerCharacter := by
-  have : NeZero n := ⟨((Nat.pos_of_ne_zero (NeZero.ne m)).trans_le h).ne'⟩
   ext x
-  by_cases hx : IsUnit x
-  · simpa only [hx.unit_spec] using primePowerCharacter_changeLevel_apply_unit h χ hx.unit
-  · rw [primePowerCharacter_eq_zero_of_not_isUnit _ hx,
-      primePowerCharacter_eq_zero_of_not_isUnit _ hx]
+  simp only [primePowerCharacter_apply, χ.changeLevel_apply_castHom h,
+    ZMod.castHom_apply, cast_toZModPow m n h]
 
 /-- At positive level the principal character lifts to the indicator of the units. -/
 theorem primePowerCharacter_principal_positiveLevel {A : Type*} [CommRing A]
@@ -170,3 +167,28 @@ theorem primePowerArithmeticCharacter_zeroLevel_apply (χ : DirichletCharacter S
 end Arithmetic
 
 end DirichletCharacter
+
+namespace AbstractMeasure
+
+open DirichletCharacter
+
+variable {p n : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [TopologicalSpace R]
+  [IsTopologicalRing R] [NeZero n]
+
+local instance : ContinuousMul C(ℤ_[p], R) :=
+  ContinuousMap.instContinuousMulOfLocallyCompactSpace
+
+/-- Weighting by a positive-level principal character restricts the measure to the units. -/
+@[simp]
+theorem weight_primePowerCharacter_principal (μ : D(ℤ_[p], R)) :
+    weight (1 : DirichletCharacter R (p ^ n)).primePowerCharacter μ = unitRestriction μ := by
+  rw [primePowerCharacter_principal_positiveLevel, unitRestriction_eq_weight]
+
+/-- Applying a positive-level character weight and then its inverse restricts to the units. -/
+@[simp]
+theorem weight_inv_primePowerCharacter (μ : D(ℤ_[p], R)) (χ : DirichletCharacter R (p ^ n)) :
+    weight (χ⁻¹).primePowerCharacter (weight χ.primePowerCharacter μ) = unitRestriction μ := by
+  rw [← weight_mul, ← primePowerCharacter_mul, inv_mul_cancel,
+    weight_primePowerCharacter_principal]
+
+end AbstractMeasure
