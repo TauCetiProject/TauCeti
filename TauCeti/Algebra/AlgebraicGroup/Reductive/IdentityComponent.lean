@@ -7,11 +7,18 @@ module
 
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
+import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 import TauCeti.Algebra.AlgebraicGroup.Connected.Normal
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Reductive.NormalSubgroup
+import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.NormalSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
@@ -27,11 +34,23 @@ Over a perfect field the unipotent radical commutes with extension to the algebr
 geometric unipotent radical of `G` is trivial. The identity component is a normal subgroup, so its
 geometric unipotent radical is trivial too.
 
+So for every reduced affine group `G` of finite type over a perfect field the quotient `G ⧸ R_u(G)`
+has reductive identity component. Over any field, having a reductive identity component is invariant
+under isomorphisms and under extension of the base field, and every reductive group has this
+property.
+
 ## Main results
 
+* `TauCeti.reductiveCommHopfAlgProperty.identityComponent`: the identity component of a reductive
+  group is reductive.
 * `reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation`, in the namespace
   `TauCeti.FiniteTypeCommHopfAlgCat`: the identity component of a reduced finite-type group with
   trivial unipotent radical over a perfect field is reductive.
+* `reductive_identityComponent_coinvariants_unipotentRadical`, in the same namespace: over a perfect
+  field the quotient of a reduced finite-type group by its unipotent radical has reductive identity
+  component.
+* `reductive_identityComponent_iff_of_iso` and `reductive_identityComponent_baseChange_iff`, in the
+  same namespace: invariance under isomorphisms and under field extensions.
 * `TauCeti.HopfIdeal.reductive_quotient_identityComponent_iff`: the identity component of a closed
   subgroup `N` of `G` is reductive as a closed subgroup of `G` exactly when it is reductive as the
   identity component of the group `N`.
@@ -43,9 +62,20 @@ geometric unipotent radical is trivial too.
 
 public section
 
+open CategoryTheory
 open scoped TensorProduct
 
 universe u
+
+/-- The identity component of a reductive group is reductive. (It is the whole group, since
+reductive groups are connected.) -/
+theorem TauCeti.reductiveCommHopfAlgProperty.identityComponent {k : Type u} [Field k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} (hH : reductiveCommHopfAlgProperty k H) :
+    reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent H) :=
+  have := hH.smooth
+  hH.quotient_of_isNormal _ HopfAlgebra.isNormal_identityComponentHopfIdeal
+    (FiniteTypeCommHopfAlgCat.smooth_identityComponent H)
+    (FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponent H)
 
 namespace TauCeti.FiniteTypeCommHopfAlgCat
 
@@ -65,6 +95,46 @@ theorem reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmenta
       HopfAlgebra.isNormal_identityComponentHopfIdeal
       ((unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_iff H).mpr h)⟩
 
+/-- Over a perfect field, the quotient `H ⧸ R_u(H)` of a reduced finite-type affine group by its
+unipotent radical has reductive identity component. The group `H` may be disconnected. -/
+theorem reductive_identityComponent_coinvariants_unipotentRadical
+    {k : Type u} [Field k] [PerfectField k] (H : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced H] :
+    reductiveCommHopfAlgProperty k (identityComponent
+      ⟨CommHopfAlgCat.coinvariants (isNormal_unipotentRadicalDefiningIdeal H),
+        (finiteTypeCommHopfAlgProperty_iff _).mpr
+          (isNormal_unipotentRadicalDefiningIdeal H).finiteType_coinvariants⟩) := by
+  have hN := isNormal_unipotentRadicalDefiningIdeal H
+  have : IsReduced (CommHopfAlgCat.coinvariants hN) :=
+    isReduced_of_injective (CommHopfAlgCat.coinvariantsι hN).hom
+      (CommHopfAlgCat.faithfullyFlat_coinvariantsι hN).injective
+  exact reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation
+    ⟨CommHopfAlgCat.coinvariants hN, (finiteTypeCommHopfAlgProperty_iff _).mpr
+      hN.finiteType_coinvariants⟩ (unipotentRadicalDefiningIdeal_coinvariants_eq_augmentation H)
+
+/-- Isomorphic finite-type affine groups both have reductive identity component, or neither has. -/
+theorem reductive_identityComponent_iff_of_iso {k : Type u} [Field k]
+    {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (e : H ≅ K) :
+    reductiveCommHopfAlgProperty k (identityComponent H) ↔
+      reductiveCommHopfAlgProperty k (identityComponent K) := by
+  have h : (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := K)).comapOfSurjective
+      (toBialgHom e.hom) (ConcreteCategory.bijective_of_isIso e.hom).2 =
+        HopfAlgebra.identityComponentHopfIdeal := by
+    ext x
+    rw [HopfIdeal.mem_comapOfSurjective]
+    exact HopfAlgebra.apply_mem_identityComponentHopfIdeal_iff
+      (.ofBijective (toBialgHom e.hom) (ConcreteCategory.bijective_of_isIso e.hom))
+  rw [identityComponent, ← h]
+  exact (reductiveCommHopfAlgProperty k).prop_iff_of_iso (quotientIsoOfIso e _)
+
+/-- **Reductivity of the identity component is invariant under every field extension.** -/
+theorem reductive_identityComponent_baseChange_iff {k K : Type u} [Field k] [Field K] [Algebra k K]
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
+    reductiveCommHopfAlgProperty K (identityComponent (baseChange (K := K) H)) ↔
+      reductiveCommHopfAlgProperty k (identityComponent H) := by
+  rw [← reductiveCommHopfAlgProperty.baseChange_iff (K := K) (identityComponent H)]
+  exact ((reductiveCommHopfAlgProperty K).prop_iff_of_iso (quotientBaseChangeIsoOfEq _ _
+    CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal)).symm
+
 end TauCeti.FiniteTypeCommHopfAlgCat
 
 /-- The identity component of a closed subgroup `N` is reductive as a closed subgroup of the ambient
@@ -75,4 +145,4 @@ theorem TauCeti.HopfIdeal.reductive_quotient_identityComponent_iff {k : Type u} 
       reductiveCommHopfAlgProperty k
         (FiniteTypeCommHopfAlgCat.identityComponent (FiniteTypeCommHopfAlgCat.quotient H I)) :=
   (reductiveCommHopfAlgProperty k).prop_iff_of_iso
-    (CategoryTheory.InducedCategory.isoMk I.identityComponentQuotientIso)
+    (InducedCategory.isoMk I.identityComponentQuotientIso)

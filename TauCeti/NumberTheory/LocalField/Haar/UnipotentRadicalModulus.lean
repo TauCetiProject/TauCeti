@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.UnipotentRadical
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
 public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.Modulus
 
 /-!
@@ -40,8 +42,13 @@ The character is the modulus character `Subgroup.modulusChar` of the subgroup `R
   `R_u(B)(F)` by `|det (Ad b | Lie R_u(B))|`.
 * `TauCeti.HopfIdeal.unipotentRadicalModulusChar_apply`: the value
   `u ^ (-v(det (Ad b | Lie R_u(B))))`.
+* `TauCeti.HopfIdeal.val_unipotentRadicalModulusChar_eq_normalizedAbsoluteValue`: for `u = q` the
+  value is `|det (Ad b | Lie R_u(B))|`.
 * `TauCeti.HopfIdeal.unipotentRadicalModulusChar_eq_one_of_mem`: the character is trivial on
   `R_u(B)(F)`.
+* `TauCeti.HopfIdeal.unipotentRadicalModulusChar_eq_one_of_unipotentRadicalPoints_eq_bot` and
+  `TauCeti.HopfIdeal.unipotentRadicalModulusChar_eq_one_of_reductive`: the character is trivial if
+  `R_u(B)(F)` is, in particular if `B` is reductive.
 * `TauCeti.HopfIdeal.isSmoothCharacter_unipotentRadicalModulusChar`: the character is smooth.
 * `TauCeti.HopfIdeal.sq_unipotentRadicalModulusChar_of_sq_eq`: the character for a square root of
   `q` is a square root of `δ_B`.
@@ -135,6 +142,19 @@ theorem unipotentRadicalModulusChar_eq_one_of_mem (u : Aˣ)
   rw [unipotentRadicalModulusChar_apply, B.unipotentRadicalAdjointDet_eq_one_of_mem hb, map_one,
     toAdd_one, neg_zero, zpow_zero]
 
+/-- The modulus character is trivial if the group `R_u(B)(F)` is. -/
+theorem unipotentRadicalModulusChar_eq_one_of_unipotentRadicalPoints_eq_bot
+    (h : B.unipotentRadicalPoints = ⊥) (u : Aˣ) : B.unipotentRadicalModulusChar u = 1 := by
+  have : Subsingleton B.unipotentRadicalPoints := by rw [h]; infer_instance
+  rw [unipotentRadicalModulusChar_def, Subgroup.modulusChar_eq_one_of_compactSpace]
+
+/-- The modulus character of a reductive closed subgroup is trivial. -/
+theorem unipotentRadicalModulusChar_eq_one_of_reductive
+    (hB : reductiveCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.quotient G B)) (u : Aˣ) :
+    B.unipotentRadicalModulusChar u = 1 :=
+  B.unipotentRadicalModulusChar_eq_one_of_unipotentRadicalPoints_eq_bot
+    (unipotentRadicalPoints_eq_bot hB.unipotentRadicalDefiningIdeal_eq_augmentation) u
+
 /-- **The modulus character of a closed subgroup is smooth**: its kernel is open. -/
 theorem isSmoothCharacter_unipotentRadicalModulusChar (u : Aˣ) :
     IsSmoothCharacter (B.unipotentRadicalModulusChar u) := by
@@ -194,6 +214,15 @@ theorem sq_unipotentRadicalModulusChar_of_sq_eq {r u : Aˣ} (hr : r ^ 2 = u) :
   rw [← unipotentRadicalModulusChar_pow, hr]
 
 end CommMonoid
+
+/-- Over a division semiring, the modulus character for `u = q` is `|det (Ad b | Lie R_u(B))|`. -/
+theorem val_unipotentRadicalModulusChar_eq_normalizedAbsoluteValue {K : Type*} [DivisionSemiring K]
+    {u : Kˣ} (hu : (u : K) = Nat.card 𝓀[F])
+    (b : CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of F F)) :
+    (B.unipotentRadicalModulusChar u b : K) =
+      (normalizedAbsoluteValue F (B.unipotentRadicalAdjointDet b : Fˣ) : K) := by
+  rw [unipotentRadicalModulusChar_def, Subgroup.val_modulusChar_eq_conjModulus _ _ _ hu,
+    conjModulus_unipotentRadicalPoints]
 
 end TauCeti.HopfIdeal
 

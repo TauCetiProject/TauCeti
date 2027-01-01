@@ -43,6 +43,8 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
   extension `K`.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_le_stabilizer_unipotentRadical`: the rational points of
   `B` normalize `R_u(B)` as a closed subgroup.
+* `TauCeti.HopfIdeal.unipotentRadicalPoints_eq_bot`: the group of rational points of a trivial
+  unipotent radical is trivial.
 * `TauCeti.HopfIdeal.normal_unipotentRadicalPoints_subgroupOf` and
   `TauCeti.HopfIdeal.unipotentRadicalPoints_conjugate`: the rational points of `R_u(B)` are normal
   in those of `B`, and compatible with conjugation.
@@ -228,6 +230,18 @@ theorem unipotentRadicalPoints_le (B : HopfIdeal k G) :
     B.unipotentRadicalPoints ≤
       CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k) :=
   CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj B.le_unipotentRadical _
+
+/-- If the unipotent radical of `B` is trivial, for instance because `B` is reductive, then its
+group of rational points is trivial. -/
+theorem unipotentRadicalPoints_eq_bot {B : HopfIdeal k G}
+    (hB : FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
+        (FiniteTypeCommHopfAlgCat.quotient G B) =
+      augmentation k (FiniteTypeCommHopfAlgCat.quotient G B)) :
+    B.unipotentRadicalPoints = ⊥ := by
+  rw [unipotentRadicalPoints, unipotentRadical_def, hB, comapOfSurjective_augmentation]
+  ext g
+  rw [Subgroup.mem_bot]
+  exact CommHopfAlgCat.mem_quotientPointsSubgroup_augmentation_iff _ _ g
 
 /-- The rational points of a closed subgroup `B` normalize its unipotent radical `R_u(B)` as a
 closed subgroup. -/

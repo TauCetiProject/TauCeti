@@ -41,12 +41,15 @@ is a character `P →* Aˣ`, written `Subgroup.modulusChar` here. There are two 
   of `δ_P`.
 * `Subgroup.val_modulusChar_eq_conjModulus`: over a division semiring, the character for `u = q`
   is the conjugation modulus.
+* `Subgroup.val_modulusChar_eq_map_conjModulus`: over a semiring `K` with a homomorphism
+  `φ : ℚ≥0 →+* K`, the character for `u = q` is the image of the conjugation modulus under `φ`.
 * `Subgroup.modulusChar_mul_natCast_eq_one`: in a semiring, the character for `u = q` takes the
   value `n⁻¹` where the conjugation modulus is the inverse of a natural number `n`.
 * `Subgroup.modulusChar_inv`: the character for `u⁻¹` is the inverse of the character for `u`.
 * `Subgroup.unitsMap_comp_modulusChar`: compatibility with changes of coefficients.
 * `Subgroup.modulusChar_apply_eq_one_of_mem`: the character is trivial on the elements of `N` that
   lie in a compact open subgroup of `N`.
+* `Subgroup.modulusChar_eq_one_of_compactSpace`: the character is trivial if `N` is compact.
 * `Subgroup.isSmoothCharacter_modulusChar`: the character is smooth.
 * `ContinuousMulEquiv.modulusChar_eq_modulusChar`: the character is invariant under isomorphisms of
   the ambient topological group.
@@ -127,6 +130,12 @@ theorem modulusChar_apply_eq_one (u : Aˣ) {p : P} (hp : N.conjModulus (inclusio
     N.modulusChar hP hq h u p = 1 := by
   rw [modulusChar_apply_of_conjModulus_eq hP hq h u (k := 0) (by rw [hp, zpow_zero]), zpow_zero]
 
+/-- The modulus character is trivial if `N` is compact, for instance if `N` is trivial. -/
+theorem modulusChar_eq_one_of_compactSpace [CompactSpace N] (u : Aˣ) :
+    N.modulusChar hP hq h u = 1 :=
+  MonoidHom.ext fun p ↦ modulusChar_apply_eq_one hP hq h u <| by
+    rw [conjModulus_apply, ContinuousAut.modulus_apply_eq_one_of_compactSpace]
+
 /-- The modulus character is trivial on every compact open subgroup of `N`. In particular it is
 trivial on `N` if `N` is a union of compact open subgroups. -/
 theorem modulusChar_apply_eq_one_of_mem (u : Aˣ) {p : P} {U : Subgroup G} (hUN : U ≤ N)
@@ -185,6 +194,18 @@ theorem val_modulusChar_eq_conjModulus {K : Type*} [DivisionSemiring K] {u : Kˣ
   have hq₀ : ((q : ℚ≥0).num : K) ≠ 0 := by simp [← hu]
   rw [modulusChar_apply, conjModulus_eq_zpow_modulusExponent hP hq h, Units.val_zpow_eq_zpow_val,
     hu, NNRat.cast_zpow_of_ne_zero _ _ hq₀, NNRat.cast_natCast]
+
+/-- Over a semiring `K` with a homomorphism `φ` from the nonnegative rational numbers, the modulus
+character for `u = q` is the image of the conjugation modulus under `φ`. -/
+theorem val_modulusChar_eq_map_conjModulus {K : Type*} [Semiring K] (φ : ℚ≥0 →+* K) {u : Kˣ}
+    (hu : (u : K) = q) (p : P) :
+    (N.modulusChar hP hq h u p : K) = φ (N.conjModulus (inclusion hP p)) := by
+  -- The character for `u` is the image under `φ` of the character with coefficients in `ℚ≥0`.
+  let u₀ : ℚ≥0ˣ := .mk0 q (Nat.cast_ne_zero.2 (by omega))
+  obtain rfl : Units.map φ u₀ = u := Units.ext <| by
+    rw [hu, Units.coe_map, MonoidHom.coe_ofClass, Units.val_mk0, map_natCast]
+  rw [← unitsMap_comp_modulusChar, MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass,
+    val_modulusChar_eq_conjModulus hP hq h (Units.val_mk0 _), NNRat.cast_id]
 
 /-- **The modulus character is invariant under isomorphisms.** Let `e : G ≃ₜ* G'` carry the
 subgroup `N` onto `N'`, and let `P` and `P'` normalize `N` and `N'`. Then the modulus characters of

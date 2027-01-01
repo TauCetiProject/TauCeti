@@ -35,8 +35,8 @@ reductive. Then for `p ∈ P(A)`
 The main example is a parabolic subgroup `P = M ⋉ N` of a reductive group, with unipotent radical
 `N`. For a local field `k` the normalized absolute value of this determinant is the modulus
 character of `P(k)`. This file proves the identity for any smooth normal subgroup `N` with reductive
-quotient, for instance one with a reductive complement
-(`TauCeti.reductiveCommHopfAlgProperty.coinvariants_of_isComplement`), and then in three cases. Over
+quotient, for instance one with a reductive complement, which is isomorphic to the quotient by
+`TauCeti.HopfIdeal.IsComplement.isIso_coinvariantsι_comp_mkQuotient`, and then in three cases. Over
 an arbitrary field `P` may be any smooth connected group and `N` a normal subgroup whose base change
 to an algebraic closure is the unipotent radical there; the existence of such an `N` is a
 hypothesis. Over a perfect field the unipotent radical `N` of `P` has this property. Over an
