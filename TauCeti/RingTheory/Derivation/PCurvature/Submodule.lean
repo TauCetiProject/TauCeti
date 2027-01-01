@@ -11,12 +11,15 @@ public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 /-!
 # `p`-curvature of horizontal submodules and kernel connections
 
-For a connection `c : ModuleConnection (KaehlerDifferential.D R A) M` and a horizontal submodule
-`P : Submodule A M` such that `P.subtype.rTensor Ω[A⁄R]` is injective, the `p`-curvature of the
-restricted connection `c.restrict P hP h` is the restriction of `c.pCurvature p D` to `P`
-([Kat70, Proposition 5.2]). The same holds for the kernel connection `hf.kerConnection hr hk` of a
-horizontal linear map `f`. The restriction API follows the quotient model
-`pCurvature_quotient_mk` and `pCurvature_quotient_eq_zero_iff`.
+Katz defines `p`-curvature in [Kat70, (5.0.4)]. For a connection
+`c : ModuleConnection (KaehlerDifferential.D R A) M` and a horizontal submodule `P : Submodule A M`,
+assume that `P.subtype.rTensor Ω[A⁄R]` is injective. Applying `IsHorizontal.pCurvature` to the
+horizontal inclusion of `P` shows that the `p`-curvature of `c.restrict P hP h` is the restriction
+of `c.pCurvature p D` to `P`. This also applies to the kernel connection `hf.kerConnection hr hk`
+of a horizontal linear map `f`.
+
+The restriction API follows the model of `pCurvature_quotient_mk` and
+`pCurvature_quotient_eq_zero_iff` in `PCurvature/Quotient.lean`.
 
 ## Main results
 
@@ -29,8 +32,8 @@ horizontal linear map `f`. The restriction API follows the quotient model
 
 ## References
 
-* [Kat70] N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS **39**
-  (1970), 175–232, Proposition 5.2.
+* [Kat70] N. M. Katz, *Nilpotent connections and the monodromy theorem: applications of a
+  result of Turrittin*, Publ. Math. IHÉS **39** (1970), 175–232, (5.0.4).
   <https://www.numdam.org/item/PMIHES_1970__39__175_0/>
 -/
 
