@@ -11,16 +11,17 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.NumberTheory.LocalField.AdjointModulus.ModularCharacter
 public import TauCeti.NumberTheory.LocalField.Haar.UnipotentRadicalModulus
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.NumberTheory.LocalField.AdjointModulus.Reductive
-import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.Modulus
 
 /-!
 # The modular character is the modulus character of the unipotent radical
@@ -48,13 +49,23 @@ The cases are the following.
   identity component of the centralizer `Z(λ)` is reductive. The subgroup `U(λ)` is smooth if the
   ambient group is.
 
+These cases are instances of one theorem, for a smooth normal subgroup `N` of `B` in place of
+`R_u(B)`, such that the identity component of `B ⧸ N` is reductive. In the last case `N = U(λ)`,
+which can be smaller than `R_u(P(λ))`.
+
 In characteristic `p > 0` the equality fails for some closed subgroups that are not smooth. Let `B`
 be the subgroup of `GL₂` of matrices whose lower left entry `c` satisfies `c ^ p = 0`. Then `B(F)`
 is the group of upper triangular matrices, which is not unimodular, but `R_u(B)` is trivial: the
 upper unitriangular matrices are not normal in `B`.
 
+For a reduced affine group `H` of finite type over a perfect field `k` with a homomorphism to a
+nonarchimedean local field `E`, the modular character of `H(E)` is `|det (Ad h | Lie R_u(H))|`.
+
 ## Main results
 
+* `TauCeti.HopfIdeal.modularCharacter_eq_conjModulus_of_kernelHopfIdeal_eq`: the modular character
+  is the conjugation modulus of a smooth normal subgroup, if the identity component of the quotient
+  by it is reductive.
 * `TauCeti.HopfIdeal.modularCharacter_eq_conjModulus_of_charZero`: the case of characteristic zero.
 * `TauCeti.HopfIdeal.modularCharacter_eq_conjModulus_of_coinvariants`: the case that the identity
   component of `B ⧸ R_u(B)` is reductive.
@@ -64,6 +75,9 @@ upper unitriangular matrices are not normal in `B`.
 * `TauCeti.HopfIdeal.val_unipotentRadicalModulusChar_eq_map_modularCharacter`: the character `δ_B`
   with coefficients in a semiring `K` is the image of the modular character under a homomorphism
   `φ : ℝ≥0 →+* K`, whenever the equality above holds.
+* `TauCeti.LocalIntegration.
+    modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_unipotentRadical`: the formula for a
+  reduced group over a perfect field.
 
 ## References
 
@@ -74,14 +88,88 @@ upper unitriangular matrices are not normal in `B`.
 public section
 
 open CategoryTheory MeasureTheory ValuativeRel TauCeti.PointTopology TauCeti.Cocharacter
-open scoped NNReal
+open scoped NNReal TensorProduct
 
 universe u
+
+namespace TauCeti.LocalIntegration
+
+/-- **The modular character over a perfect field** `k` with a homomorphism to a nonarchimedean local
+field `E`: for every reduced affine group `H` of finite type over `k`, for instance a parabolic
+subgroup of a reductive group, the modular character of `H(E)` is `|det (Ad h | Lie R_u(H))|`. In
+characteristic zero every `H` is reduced. -/
+theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_unipotentRadical
+    {k E : Type u} [Field k] [PerfectField k] [Field E] [Algebra k E] [ValuativeRel E]
+    [TopologicalSpace E] [IsNonarchimedeanLocalField E] (H : FiniteTypeCommHopfAlgCat.{u, u} k)
+    [IsReduced H] (h : WithConv (H →ₐ[k] E)) :
+    Measure.modularCharacter h = (normalizedAbsoluteValue E (LinearMap.det
+      ((FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal H).adjointRepresentation
+        E h)) : ℝ≥0) := by
+  have : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp
+    (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k H.obj)
+  have : Algebra.Smooth E (E ⊗[k] H) := .baseChange k _ E
+  rw [modularCharacter_eq_adjointModulus,
+    adjointModulus_eq_normalizedAbsoluteValue_det_unipotentRadical]
+
+end TauCeti.LocalIntegration
 
 namespace TauCeti.HopfIdeal
 
 variable {F : Type u} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] {G : FiniteTypeCommHopfAlgCat.{u, u} F} {B : HopfIdeal F G}
+
+/-- **The modular character is the conjugation modulus of a smooth normal subgroup.** Let `B` be a
+closed subgroup of an affine group of finite type over a nonarchimedean local field `F` of any
+characteristic, and let `f` be the coordinate map of a quotient homomorphism `B → Q` with smooth
+kernel `N`, such that the identity component of `Q` is reductive. Then the modular character of
+`B(F)` is the factor by which conjugation scales Haar measure on `N(F)`. Here `J` cuts out `N` as a
+closed subgroup of the ambient group, and the groups of rational points are given by the subgroups
+`P` and `M`. -/
+theorem modularCharacter_eq_conjModulus_of_kernelHopfIdeal_eq
+    {Q : FiniteTypeCommHopfAlgCat.{u, u} F}
+    (hQ : reductiveCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.identityComponent Q))
+    (f : Q.obj ⟶ (FiniteTypeCommHopfAlgCat.quotient G B).obj) (hf : Function.Injective f.hom)
+    {N : HopfIdeal F (FiniteTypeCommHopfAlgCat.quotient G B)}
+    (hker : CommHopfAlgCat.kernelHopfIdeal f = N) {J : HopfIdeal F G}
+    (hJ : J = N.comapOfSurjective (CommHopfAlgCat.mkQuotient G.obj B).hom
+      (CommHopfAlgCat.mkQuotient_surjective _ _))
+    [Algebra.Smooth F (G ⧸ J.toIdeal)] {P M : Subgroup (WithConv (G →ₐ[F] F))}
+    [LocallyCompactSpace P] [WeaklyLocallyCompactSpace M]
+    (hP : P = CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of F F))
+    (hM : M = CommHopfAlgCat.quotientPointsSubgroup G.obj J (CommAlgCat.of F F))
+    (hPM : P ≤ Subgroup.normalizer (M : Set (WithConv (G →ₐ[F] F)))) (p : P) :
+    Measure.modularCharacter p = (M.conjModulus (Subgroup.inclusion hPM p) : ℝ≥0) := by
+  subst hP
+  have hN : N.IsNormal := hker ▸ CommHopfAlgCat.isNormal_kernelHopfIdeal f
+  -- `B` is smooth, as an extension of the smooth group `Q` by the smooth group `N`.
+  have hsm : Algebra.Smooth F (CommHopfAlgCat.quotient _ N) := by
+    subst hJ
+    exact (smoothCommHopfAlgProperty_iff _).mp <| (smoothCommHopfAlgProperty F).prop_of_iso
+      ((CommHopfAlgCat.mkQuotient G.obj B).quotientIsoOfSurjective
+        (CommHopfAlgCat.mkQuotient_surjective _ _) N) ((smoothCommHopfAlgProperty_iff _).mpr ‹_›)
+  have := (FiniteTypeCommHopfAlgCat.smooth_identityComponent_iff Q).mp hQ.smooth
+  have : Algebra.Smooth F (FiniteTypeCommHopfAlgCat.quotient G B) :=
+    CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal f
+      (f.faithfullyFlat_of_injective hf) (hker ▸ hsm)
+  -- The rational points of `B` normalize `N` as a closed subgroup.
+  have hst : (p : WithConv (G →ₐ[F] F)) ∈ MulAction.stabilizer (WithConv (G →ₐ[F] F)) J := by
+    have hBJ : B ≤ J := hJ ▸ CommHopfAlgCat.le_comapOfSurjective_mkQuotient _
+    have hJN : J.map (CommHopfAlgCat.mkQuotient G.obj B).hom = N :=
+      hJ ▸ N.map_comapOfSurjective _ _
+    exact mem_stabilizer_iff_conjugate_eq_self.mpr <|
+      (mem_quotientPointsSubgroup_normalizer_iff_conjugate_eq _ _).mp <|
+        CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj
+          (normalizer_le_of_isNormal_map hBJ (hJN ▸ hN)) _ p.property
+  rw [J.conjModulus_eq_normalizedAbsoluteValue_stabilizerAdjointDet hM _ hst]
+  obtain ⟨x, rfl⟩ := (quotientPointsSubgroupContinuousMulEquiv F G.obj B).surjective p
+  have hx : BialgHom.mapDomain (CommHopfAlgCat.mkQuotient G.obj B).hom x =
+      quotientPointsSubgroupContinuousMulEquiv F G.obj B x := by
+    rw [coe_quotientPointsSubgroupContinuousMulEquiv_apply, CommHopfAlgCat.coe_quotientPointsHom]
+  rw [ContinuousMulEquiv.modularCharacter_apply,
+    LocalIntegration.modularCharacter_eq_adjointModulus,
+    LocalIntegration.adjointModulus_eq_normalizedAbsoluteValue_det_of_kernelHopfIdeal_eq hQ f hf
+      hker hN x, val_stabilizerAdjointDet_of_eq_comapOfSurjective hN _ _ hJ x hx,
+    LinearMap.projectiveDet_eq_det]
 
 /-- **The modular character of `B(F)` is the conjugation modulus of `R_u(B)(F)`**, for a closed
 subgroup `B` over a nonarchimedean local field `F` of any characteristic such that the identity
@@ -98,16 +186,12 @@ theorem modularCharacter_eq_conjModulus_of_coinvariants
     Measure.modularCharacter b =
       (B.unipotentRadicalPoints.conjModulus
         (Subgroup.inclusion B.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints b) :
-          ℝ≥0) := by
-  have := (FiniteTypeCommHopfAlgCat.isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal
-    (FiniteTypeCommHopfAlgCat.quotient G B)).smooth
-  have := (FiniteTypeCommHopfAlgCat.smooth_identityComponent_iff _).mp hB.smooth
-  have : Algebra.Smooth F (FiniteTypeCommHopfAlgCat.quotient G B) :=
-    (FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal _).smooth_of_coinvariants
-  rw [conjModulus_unipotentRadicalPoints, unipotentRadicalAdjointDet_apply]
-  exact IsNormal.modularCharacter_eq_normalizedAbsoluteValue_stabilizerAdjointDet _
-    B.unipotentRadical_def _ fun x _ ↦
-      LocalIntegration.adjointModulus_eq_normalizedAbsoluteValue_det_of_coinvariants _ hB x
+          ℝ≥0) :=
+  have hN := FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal
+    (FiniteTypeCommHopfAlgCat.quotient G B)
+  modularCharacter_eq_conjModulus_of_kernelHopfIdeal_eq hB (CommHopfAlgCat.coinvariantsι hN)
+    (CommHopfAlgCat.faithfullyFlat_coinvariantsι hN).injective
+    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hN) B.unipotentRadical_def rfl rfl _ b
 
 /-- **The modular character of a group with a Levi decomposition.** Let `B = L ⋉ R_u(B)`, over a
 nonarchimedean local field `F` of any characteristic, such that the identity component of `L` is
@@ -178,30 +262,11 @@ theorem BialgHom.modularCharacter_eq_conjModulus_unipotent {F : Type u} [Field F
     (p : parabolic F l) :
     Measure.modularCharacter p =
       ((unipotent F l).conjModulus
-        (Subgroup.inclusion parabolic_le_normalizer_unipotent p) : ℝ≥0) := by
-  -- `P(λ)` is an extension of the smooth group `Z(λ)` by the smooth group `U(λ)`.
-  have := (FiniteTypeCommHopfAlgCat.smooth_identityComponent_iff _).mp hZ.smooth
-  have := (l.isUnipotentRadicalCandidate_unipotentDefiningHopfIdeal_map_parabolic).smooth
-  have : Algebra.Smooth F (FiniteTypeCommHopfAlgCat.quotient G (parabolicDefiningHopfIdeal l)) :=
-    CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal
-      l.parabolicLimitToLeviCoordinateMap l.faithfullyFlat_parabolicLimitToLeviCoordinateMap
-      l.isUnipotentRadicalCandidate_kernelHopfIdeal_parabolicLimitToLeviCoordinateMap.smooth
-  let Q := CommHopfAlgCat.quotientPointsSubgroup G.obj (parabolicDefiningHopfIdeal l)
-    (CommAlgCat.of F F)
-  have hQ : Q.map (ContinuousMulEquiv.refl _).toMulEquiv.toMonoidHom = parabolic F l :=
-    (by ext; simp : _ = Q).trans (quotientPointsSubgroup_parabolicDefiningHopfIdeal l)
-  let e : Q ≃ₜ* parabolic F l := (ContinuousMulEquiv.refl _).ofSubgroups Q _ hQ
-  obtain ⟨b, rfl⟩ := e.surjective p
-  have he : (e b : WithConv (G →ₐ[F] F)) = b := ContinuousMulEquiv.coe_ofSubgroups_apply _ hQ b
-  have hU := HopfIdeal.comapOfSurjective_map_mkBialgHom
-    (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l)
-  rw [ContinuousMulEquiv.modularCharacter_apply, l.conjModulus_unipotent,
-    l.unipotentAdjointDet_apply]
-  simp only [he]
-  exact HopfIdeal.IsNormal.modularCharacter_eq_normalizedAbsoluteValue_stabilizerAdjointDet _
-    hU.symm _ fun x _ ↦
-      LocalIntegration.adjointModulus_eq_normalizedAbsoluteValue_det_of_kernelHopfIdeal_eq hZ
-        (H := FiniteTypeCommHopfAlgCat.quotient G (parabolicDefiningHopfIdeal l))
-        l.parabolicLimitToLeviCoordinateMap l.parabolicLimitToLeviCoordinateMap_injective
-        l.kernelHopfIdeal_parabolicLimitToLeviCoordinateMap
-        l.isNormal_unipotentDefiningHopfIdeal_map_parabolic x
+        (Subgroup.inclusion parabolic_le_normalizer_unipotent p) : ℝ≥0) :=
+  HopfIdeal.modularCharacter_eq_conjModulus_of_kernelHopfIdeal_eq hZ
+    l.parabolicLimitToLeviCoordinateMap l.parabolicLimitToLeviCoordinateMap_injective
+    l.kernelHopfIdeal_parabolicLimitToLeviCoordinateMap
+    (HopfIdeal.comapOfSurjective_map_mkBialgHom
+      (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l)).symm
+    (quotientPointsSubgroup_parabolicDefiningHopfIdeal l).symm
+    (quotientPointsSubgroup_unipotentDefiningHopfIdeal l).symm _ p
