@@ -1,0 +1,194 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
+public import Mathlib.Analysis.CStarAlgebra.GelfandNaimarkSegal
+public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
+public import TauCeti.GroupTheory.Amenable.Content
+public import TauCeti.RepresentationTheory.Continuous.Unitary.MeanValue
+import TauCeti.Analysis.CStarAlgebra.Action.ContinuousMap
+import TauCeti.Analysis.CStarAlgebra.Action.Covariant.GNS
+
+/-!
+# The GNS space of a mean on a discrete group
+
+On a discrete group `G` a complex mean `M` is a positive functional on the C⋆-algebra `G →ᵇ ℂ` of
+all bounded functions (`TauCeti.ComplexMean.toPositiveFunctional`). Its GNS space
+`M.toPositiveFunctional.GNS` is the Hilbert space completion of `G →ᵇ ℂ` for the semi-inner product
+`⟪u, v⟫ = M (conj u * v)`. When `M` is left invariant, left translation of functions extends to a
+unitary representation of `G` on this space, the left regular representation
+`TauCeti.ComplexMean.gnsRepresentation`. The class of the constant function `1` is an invariant unit
+vector.
+
+For a real mean `m` write `m(A)` for the value of its content `m.toContent` at `A ⊆ G`, and
+`[1_A]` for the class of the indicator function of `A`. Then `⟪[1_A], [1_B]⟫ = m(A ∩ B)`, and
+translation by `g` sends `[1_A]` to `[1_{g A}]`. So the function `x ↦ m(A ∩ x A)` is the diagonal
+coefficient of `[1_A]`, and the invariant vector `[1]` shows that its mean is at least `m(A)²`.
+
+## Main definitions
+
+* `TauCeti.ComplexMean.toPositiveFunctional`: a complex mean as a positive functional.
+* `TauCeti.ComplexMean.gnsRepresentation`: the left regular representation on the GNS space.
+* `TauCeti.Mean.gnsIndicator`: the class of an indicator function.
+
+## Main results
+
+* `TauCeti.ComplexMean.isUnitary_gnsRepresentation`: the left regular representation is unitary.
+* `TauCeti.Mean.inner_gnsIndicator`, `TauCeti.Mean.gnsRepresentation_gnsIndicator`: inner products
+  and translates of the classes of indicator functions.
+* `TauCeti.Mean.sq_toReal_toContent_le_apply_ucbCoefficient`: the mean of `x ↦ m(A ∩ x A)` is at
+  least `m(A)²`.
+
+## References
+
+* B. Bekka, P. de la Harpe, A. Valette, *Kazhdan's Property (T)*, Appendix G.1, for invariant means.
+-/
+
+public section
+
+noncomputable section
+
+open scoped BoundedContinuousFunction ComplexOrder InnerProductSpace Pointwise
+
+namespace TauCeti
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [DiscreteTopology G]
+
+/-- The spectral order on the C⋆-algebra `G →ᵇ ℂ`. Mathlib's GNS construction asks for a functional
+that is positive for an order making the C⋆-algebra a star-ordered ring, and Mathlib does not put an
+order on `G →ᵇ ℂ`. -/
+local instance boundedSpectralOrder : PartialOrder (G →ᵇ ℂ) := CStarAlgebra.spectralOrder _
+
+local instance boundedStarOrderedRing : StarOrderedRing (G →ᵇ ℂ) :=
+  CStarAlgebra.spectralOrderedRing _
+
+namespace ComplexMean
+
+/-- A complex mean on a discrete group, as a positive functional on the C⋆-algebra `G →ᵇ ℂ` of all
+bounded functions with its spectral order. -/
+def toPositiveFunctional (M : ComplexMean G) : (G →ᵇ ℂ) →ₚ[ℂ] ℂ :=
+  .mk₀ (M.toLinearMap ∘ₗ (ComplexUCB.discreteAlgEquiv G).symm.toLinearMap) fun f hf ↦ by
+    obtain ⟨s, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1 hf
+    exact M.apply_nonneg fun x ↦ by simpa using star_mul_self_nonneg (s x)
+
+/-- The positive functional of a complex mean has the same values as the mean. -/
+@[simp]
+theorem toPositiveFunctional_apply (M : ComplexMean G) (f : G →ᵇ ℂ) :
+    M.toPositiveFunctional f = M ((ComplexUCB.discreteAlgEquiv G).symm f) :=
+  (rfl)
+
+/-- The cyclic vector of the GNS space of a mean, the class of the constant function `1`, is a unit
+vector. -/
+@[simp]
+theorem norm_gnsVector (M : ComplexMean G) : ‖M.toPositiveFunctional.gnsVector‖ = 1 :=
+  M.toPositiveFunctional.norm_gnsVector (by simp)
+
+variable {M : ComplexMean G}
+
+private theorem toPositiveFunctional_action (hM : M.IsLeftInvariant) (g : G) (f : G →ᵇ ℂ) :
+    M.toPositiveFunctional (CStarAction.ofMulActionBounded G G g f) =
+      M.toPositiveFunctional f := by
+  rw [toPositiveFunctional_apply, toPositiveFunctional_apply]
+  exact (congrArg M (ComplexUCB.ext fun x ↦ by simp)).trans (hM.apply_leftTranslation g _)
+
+/-- The left regular representation on the GNS space of a left-invariant mean: `g` sends the class
+of `f` to the class of the left translate `x ↦ f (g⁻¹ * x)`. -/
+def gnsRepresentation (hM : M.IsLeftInvariant) :
+    ContRepresentation ℂ G M.toPositiveFunctional.GNS :=
+  (CStarAction.ofMulActionBounded G G).gnsImplementingGroup (toPositiveFunctional_action hM)
+
+/-- The left regular representation sends the class of `f` to the class of `x ↦ f (g⁻¹ * x)`. -/
+-- Not a simp lemma: `toGNS_apply` already rewrites the class map to the completion embedding.
+theorem gnsRepresentation_toGNS (hM : M.IsLeftInvariant) (g : G) (f : G →ᵇ ℂ) :
+    gnsRepresentation hM g (M.toPositiveFunctional.toGNS f) =
+      M.toPositiveFunctional.toGNS (f.compContinuous (ContinuousMap.mulLeft g⁻¹)) :=
+  ((CStarAction.ofMulActionBounded G G).gnsImplementingGroup_apply_toGNS
+    (toPositiveFunctional_action hM) g f).trans <|
+      congrArg M.toPositiveFunctional.toGNS <| BoundedContinuousFunction.ext fun x ↦
+        CStarAction.ofMulActionBounded_apply_apply g f x
+
+/-- The left regular representation on the GNS space of a left-invariant mean is unitary. -/
+theorem isUnitary_gnsRepresentation (hM : M.IsLeftInvariant) :
+    (gnsRepresentation hM).IsUnitary :=
+  (CStarAction.ofMulActionBounded G G).isUnitary_gnsImplementingGroup
+    (toPositiveFunctional_action hM)
+
+/-- The cyclic vector, the class of the constant function `1`, is invariant under the left regular
+representation. -/
+theorem gnsVector_mem_invariants (hM : M.IsLeftInvariant) :
+    M.toPositiveFunctional.gnsVector ∈ (gnsRepresentation hM).invariants :=
+  (ContRepresentation.mem_invariants _).2 fun g ↦ by
+    rw [PositiveLinearMap.gnsVector_eq_toGNS_one, gnsRepresentation_toGNS]
+    exact congrArg M.toPositiveFunctional.toGNS (BoundedContinuousFunction.ext fun x ↦ by simp)
+
+end ComplexMean
+
+namespace Mean
+
+variable (m : Mean G)
+
+/-- The class of the indicator function of `A` in the GNS space of a mean. -/
+def gnsIndicator (A : Set G) : m.toComplexMean.toPositiveFunctional.GNS :=
+  m.toComplexMean.toPositiveFunctional.toGNS <| Complex.ofRealCLM.compLeftContinuousBounded G
+    (BoundedContinuousFunction.indicator A (isClopen_discrete A))
+
+/-- The inner product of the classes of two indicator functions is the mean of the indicator
+function of the intersection. -/
+@[simp]
+theorem inner_gnsIndicator (A B : Set G) :
+    ⟪m.gnsIndicator A, m.gnsIndicator B⟫_ℂ = ((m.toContent (A ∩ B)).toReal : ℂ) := by
+  rw [gnsIndicator, gnsIndicator, PositiveLinearMap.inner_toGNS,
+    ComplexMean.toPositiveFunctional_apply, toReal_toContent]
+  trans m.toComplexMean (ComplexUCB.ofReal ((UCB.discreteAlgEquiv G).symm
+    (BoundedContinuousFunction.indicator (A ∩ B) (isClopen_discrete _))))
+  · refine congrArg m.toComplexMean (ComplexUCB.ext fun x ↦ ?_)
+    by_cases hA : x ∈ A <;> by_cases hB : x ∈ B <;> simp [hA, hB]
+  · rw [ComplexMean.apply_ofReal, toMean_toComplexMean]
+
+/-- The class of the indicator function of `G` is the cyclic vector, the class of the constant
+function `1`. -/
+@[simp]
+theorem gnsIndicator_univ :
+    m.gnsIndicator Set.univ = m.toComplexMean.toPositiveFunctional.gnsVector := by
+  rw [gnsIndicator, PositiveLinearMap.gnsVector_eq_toGNS_one]
+  exact congrArg m.toComplexMean.toPositiveFunctional.toGNS
+    (BoundedContinuousFunction.ext fun x ↦ by simp)
+
+variable {m}
+
+/-- The left regular representation sends the class of the indicator function of `A` to that of its
+translate `g • A`. -/
+@[simp]
+theorem gnsRepresentation_gnsIndicator (hm : m.toComplexMean.IsLeftInvariant) (g : G)
+    (A : Set G) :
+    ComplexMean.gnsRepresentation hm g (m.gnsIndicator A) = m.gnsIndicator (g • A) := by
+  rw [gnsIndicator, gnsIndicator, ComplexMean.gnsRepresentation_toGNS]
+  refine congrArg m.toComplexMean.toPositiveFunctional.toGNS
+    (BoundedContinuousFunction.ext fun x ↦ ?_)
+  by_cases h : g⁻¹ * x ∈ A
+  · have h' : x ∈ g • A := Set.mem_smul_set_iff_inv_smul_mem.2 h
+    simp [h, h']
+  · have h' : x ∉ g • A := fun hx ↦ h (Set.mem_smul_set_iff_inv_smul_mem.1 hx)
+    simp [h, h']
+
+/-- The mean of `x ↦ m(A ∩ x A)` is at least `m(A)²`. This function is the diagonal coefficient of
+the class of the indicator function of `A`, by `gnsRepresentation_gnsIndicator` and
+`inner_gnsIndicator`. -/
+theorem sq_toReal_toContent_le_apply_ucbCoefficient (hm : m.toComplexMean.IsLeftInvariant)
+    (A : Set G) :
+    (((m.toContent A).toReal ^ 2 : ℝ) : ℂ) ≤
+      m.toComplexMean ((ComplexMean.isUnitary_gnsRepresentation hm).ucbCoefficient
+        (fun _ ↦ continuous_of_discreteTopology) (m.gnsIndicator A) (m.gnsIndicator A)) := by
+  have h := (ComplexMean.isUnitary_gnsRepresentation hm).norm_inner_sq_le_apply_ucbCoefficient
+    (fun _ ↦ continuous_of_discreteTopology) hm (ComplexMean.gnsVector_mem_invariants hm)
+    (ComplexMean.norm_gnsVector _) (m.gnsIndicator A)
+  rwa [← gnsIndicator_univ, inner_gnsIndicator, Set.univ_inter, Complex.norm_real,
+    Real.norm_of_nonneg ENNReal.toReal_nonneg] at h
+
+end Mean
+
+end TauCeti

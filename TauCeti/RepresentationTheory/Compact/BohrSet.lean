@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.RepresentationTheory.Compact.PeterWeyl
 import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
+import TauCeti.RepresentationTheory.Continuous.Eigenspace
 
 /-!
 # Bohr sets of unitary representations
@@ -32,6 +34,10 @@ displacement is zero, does not change this supremum and makes the family nonempt
 representation, which has no blocks. So the Bohr sets of the representation, of every real width,
 are Bohr sets of irreducible models.
 
+For a strongly continuous unitary representation on a Hilbert space, a vector in the range of a
+compact self-adjoint intertwiner is a limit of vectors in finite-dimensional subrepresentations. So
+it is almost invariant under a Bohr set of irreducible models.
+
 ## Main definitions
 
 * `TauCeti.unitaryBohrSet π ρ`: the Bohr set of the family `π` with widths `ρ`.
@@ -48,6 +54,8 @@ are Bohr sets of irreducible models.
 * `ContRepresentation.IsUnitary.exists_norm_sub_one_eq_iSup`,
   `ContRepresentation.IsUnitary.exists_setOf_norm_sub_one_le_eq_unitaryBohrSet`: the reduction
   of a finite-dimensional continuous unitary representation to irreducible models.
+* `ContRepresentation.IsUnitary.exists_unitaryBohrSet_forall_norm_map_sub_lt`: vectors in the range
+  of a compact self-adjoint intertwiner are almost invariant under a Bohr set.
 
 ## References
 
@@ -223,3 +231,43 @@ theorem exists_setOf_norm_sub_one_le_eq_unitaryBohrSet (hu : IsUnitary σ) (hσ 
   rw [Set.mem_ofPred_eq, mem_unitaryBohrSet, hπ, ciSup_le_iff (Set.finite_range _).bddAbove]
 
 end ContRepresentation.IsUnitary
+
+/-! ### Almost invariance of the range of a compact intertwiner -/
+
+namespace ContRepresentation
+
+open TauCeti
+
+/-- Let `T` be a compact self-adjoint operator commuting with a strongly continuous unitary
+representation `π`. Then each vector `T v` is almost invariant under a unitary Bohr set: for every
+`ε > 0` there is a unitary Bohr set of positive radius on which `‖π x (T v) - T v‖ < ε`. -/
+theorem IsUnitary.exists_unitaryBohrSet_forall_norm_map_sub_lt {𝕜 G V : Type*} [RCLike 𝕜]
+    [Group G] [TopologicalSpace G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+    [CompleteSpace V] {π : ContRepresentation 𝕜 G V}
+    (hπ : π.IsUnitary) (hc : ∀ v, Continuous fun g ↦ π g v) {T : V →L[𝕜] V}
+    (hT : IsCompactOperator T) (hT' : (T : V →ₗ[𝕜] V).IsSymmetric)
+    (hcomm : ∀ g, Commute T (π g)) (v : V) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (n : ℕ) (σ : Fin (n + 1) → IrrepModel 𝕜 G) (r : ℝ), 0 < r ∧
+      ∀ x ∈ unitaryBohrSet σ fun _ ↦ r, ‖π x (T v) - T v‖ < ε := by
+  obtain ⟨W, hW, hinv, w, hw, hwv⟩ :=
+    π.exists_finiteDimensional_invariant_norm_sub_lt hT hT' hcomm v (ε := ε / 3) (by positivity)
+  obtain ⟨n, σ, hσ⟩ := (hπ.subrepresentation hinv).exists_setOf_norm_sub_one_le_eq_unitaryBohrSet
+    (continuous_subrepresentation_of_finiteDimensional hc)
+  refine ⟨n, σ, ε / (3 * (‖w‖ + 1)), by positivity, fun x hx ↦ ?_⟩
+  rw [← hσ, Set.mem_ofPred_eq] at hx
+  have h₁ : ‖π x w - w‖ < ε / 3 := by
+    calc ‖π x w - w‖ = ‖(π.subrepresentation W hinv x - 1) ⟨w, hw⟩‖ := by
+          rw [← Submodule.norm_coe]; simp
+      _ ≤ ε / (3 * (‖w‖ + 1)) * ‖w‖ := (ContinuousLinearMap.le_opNorm _ _).trans
+          (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
+      _ < ε / 3 := by
+          rw [div_mul_eq_mul_div, div_lt_div_iff₀ (by positivity) (by positivity)]
+          nlinarith [norm_nonneg w]
+  calc ‖π x (T v) - T v‖ = ‖π x (T v - w) + (π x w - w) - (T v - w)‖ := by
+        rw [map_sub]; congr 1; abel
+    _ ≤ ‖T v - w‖ + ‖π x w - w‖ + ‖T v - w‖ := by
+        nth_rw 1 [← hπ.norm_map x (T v - w)]
+        exact (norm_sub_le _ _).trans (by gcongr; exact norm_add_le _ _)
+    _ < ε := by linarith
+
+end ContRepresentation
