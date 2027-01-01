@@ -41,6 +41,10 @@ The section of `q` is `AlgHom.toSection q`.
   when the orbit is closed.
 * `TauCeti.ComoduleAlgebra.orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom`: the orbit morphism of a
   section is the spectrum of its orbit map, composed with the antipode.
+* `TauCeti.ComoduleAlgebra.orbit_eq_range_comap_orbitAlgHom`: the orbit of a section is the image of
+  its orbit map on prime spectra.
+* `TauCeti.ComoduleAlgebra.hasClosedOrbit_iff_isClosed_range_comap_orbitAlgHom`: an orbit is closed
+  exactly when its orbit map has closed image on prime spectra.
 * `TauCeti.ComoduleAlgebra.orbitClosure_eq_zeroLocus_ker_orbitAlgHom`: the orbit closure of a
   section is the zero locus of the kernel of its orbit map.
 * `TauCeti.ComoduleAlgebra.left_apply_mem_orbitClosure_iff_ker_le`: over a field, the rational
@@ -102,6 +106,25 @@ theorem orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom
   rw [hid, AlgHom.id_comp] at h
   rwa [AlgHom.pointAct_def, ofConv_toConv]
 
+/-- **The orbit is the image of the orbit map** `A → H` on prime spectra, for the section `x` of
+`X = Spec A` that is given by `q : A → R`. The antipode in the orbit morphism `g ↦ g • x` only
+permutes the points of `Spec H`. -/
+theorem orbit_eq_range_comap_orbitAlgHom
+    {x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐗[R, A]} {q : A →ₐ[R] R}
+    (hq : toUnit 𝐗[R, R] ≫ x = (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op) :
+    SchemeAction.orbit 𝐆[R, H] x =
+      Set.range (PrimeSpectrum.comap (orbitAlgHom H q : A →+* H)) := by
+  have hsurj : Function.Surjective
+      (PrimeSpectrum.comap (HopfAlgebra.antipodeAlgHom R H : H →+* H)) := by
+    rw [← HopfAlgebra.antipodeAlgEquiv_toRingHom]
+    exact (PrimeSpectrum.isHomeomorph_comap_of_bijective
+      (HopfAlgebra.antipodeAlgEquiv (R := R) (A := H)).bijective).surjective
+  rw [SchemeAction.orbit_def, orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom hq,
+    algSpec_map_left_ofAlgHom, ← hsurj.range_comp]
+  -- `Spec.map f` is `PrimeSpectrum.comap f.hom` on points by definition (`Spec.map_apply`).
+  exact congrArg Set.range (PrimeSpectrum.comap_comp (orbitAlgHom H q : A →+* H)
+    (HopfAlgebra.antipodeAlgHom R H : H →+* H))
+
 /-- **The orbit closure is the zero locus of the kernel of the orbit map** `A → H`, for the section
 `x` of `X = Spec A` that is given by `q : A → R`. If `H` is flat, this kernel is a stable ideal by
 `AlgHom.coact_mem_map_includeLeft_ker` and `coact_orbitAlgHom`. -/
@@ -110,13 +133,8 @@ theorem orbitClosure_eq_zeroLocus_ker_orbitAlgHom
     (hq : toUnit 𝐗[R, R] ≫ x = (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op) :
     SchemeAction.orbitClosure 𝐆[R, H] x =
       PrimeSpectrum.zeroLocus (RingHom.ker (orbitAlgHom H q : A →+* H) : Set A) := by
-  have hinj : Function.Injective (HopfAlgebra.antipodeAlgHom R H : H →+* H) := by
-    rw [← HopfAlgebra.antipodeAlgEquiv_toRingHom]
-    exact (HopfAlgebra.antipodeAlgEquiv (R := R) (A := H)).injective
-  rw [← RingHom.ker_comp_of_injective (orbitAlgHom H q : A →+* H) hinj,
-    SchemeAction.orbitClosure_def,
-    SchemeAction.orbit_def, orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom hq,
-    algSpec_map_left_ofAlgHom]
+  rw [SchemeAction.orbitClosure_def, orbit_eq_range_comap_orbitAlgHom hq]
+  -- The topology of `Spec A` is the Zariski topology of `PrimeSpectrum A` by definition.
   exact PrimeSpectrum.closure_range_comap _
 
 /-- Over a field `k`, let the rational points `x` and `y` of `Spec A` correspond to `q` and `r`.
@@ -235,6 +253,15 @@ theorem hasClosedOrbit_iff {q : A →ₐ[R] R} :
     HasClosedOrbit H q ↔ IsClosed (SchemeAction.orbit 𝐆[R, H] q.toSection) :=
   Iff.rfl
 
+/-- The orbit of `q` is closed exactly when its orbit map `A → H` has closed image on prime
+spectra. -/
+theorem hasClosedOrbit_iff_isClosed_range_comap_orbitAlgHom {q : A →ₐ[R] R} :
+    HasClosedOrbit H q ↔
+      IsClosed (Set.range (PrimeSpectrum.comap (orbitAlgHom H q : A →+* H))) := by
+  rw [hasClosedOrbit_iff, orbit_eq_range_comap_orbitAlgHom q.toUnit_comp_toSection]
+  -- The topology of `Spec A` is the Zariski topology of `PrimeSpectrum A` by definition.
+  exact Iff.rfl
+
 /-- The orbit of a translate is closed exactly when the orbit is closed. -/
 @[simp]
 theorem _root_.WithConv.hasClosedOrbit_pointAct_iff {q : A →ₐ[R] R} (g : WithConv (H →ₐ[R] R)) :
@@ -259,37 +286,24 @@ theorem _root_.Set.Nonempty.orbit_subset_zeroLocus
       J.map (Algebra.TensorProduct.includeLeft : A →ₐ[k] TensorProduct k A H)) :
     SchemeAction.orbit 𝐆[k, H] x ⊆ PrimeSpectrum.zeroLocus (J : Set A) := by
   obtain ⟨q, rfl⟩ := AlgHom.toSection_bijective.2 x
-  obtain ⟨_, hp, hpy⟩ := h
-  obtain ⟨P, rfl⟩ := (SchemeAction.mem_orbit _ _ _).1 hp
-  rw [orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom q.toUnit_comp_toSection,
-    algSpec_map_left_ofAlgHom] at hpy
-  -- The intersection may have no rational point. Undo its translation over H/P.
-  -- By the definition of hopfSpec the underlying scheme is Spec H, so P is a prime of H.
-  let I : Ideal H := (P : PrimeSpectrum H).asIdeal
-  let _ : I.IsPrime := (P : PrimeSpectrum H).isPrime
-  let g := (Ideal.Quotient.mkₐ k I).comp (HopfAlgebra.antipodeAlgHom k H)
-  have hg : J ≤ RingHom.ker (g.comp (orbitAlgHom H q) : A →+* H ⧸ I) := by
-    intro b hb
-    let ψ := (HopfAlgebra.antipodeAlgHom k H).comp (orbitAlgHom H q)
-    let p : Spec (CommRingCat.of H) := P
-    have hmem : (Spec.map (CommRingCat.ofHom (ψ : A →+* H)) p : PrimeSpectrum A) ∈
-        PrimeSpectrum.zeroLocus (J : Set A) := hpy
-    have heq := (congrArg PrimeSpectrum.asIdeal
-      (Spec.map_apply (CommRingCat.ofHom (ψ : A →+* H)) p)).trans
-        (PrimeSpectrum.comap_asIdeal (ψ : A →+* H) p)
-    have hbp := (PrimeSpectrum.mem_zeroLocus _ _).mp hmem hb
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_comap.mp (heq.le hbp))
-  rw [comp_orbitAlgHom] at hg
-  have hq := le_ker_pointAct (H := H) (R := k) (J := J) hJ _ (WithConv.toConv g)⁻¹ hg
-  rw [← AlgHom.pointAct_mul, mul_inv_cancel, AlgHom.pointAct_one] at hq
-  -- Descend to k and translate by the universal H-point.
+  obtain ⟨_, hp, hpJ⟩ := h
+  rw [orbit_eq_range_comap_orbitAlgHom q.toUnit_comp_toSection] at hp
+  obtain ⟨P, rfl⟩ := hp
+  -- The points of `𝐗[k, A]` are those of `PrimeSpectrum A` by definition.
+  have hJP : J ≤ (PrimeSpectrum.comap (orbitAlgHom H q : A →+* H) P).asIdeal :=
+    SetLike.coe_subset_coe.mp ((PrimeSpectrum.mem_zeroLocus _ _).mp hpJ)
+  have hP (b : A) (hb : b ∈ J) : orbitAlgHom H q b ∈ P.asIdeal := by simpa using hJP hb
+  -- The intersection may have no rational point. Undo its translation modulo `P`.
+  have hq (b : A) (hb : b ∈ J) : q b = 0 := by
+    have h := (orbitAlgHom H q).pointAct_mem_of_coact_mem (hJ b hb)
+      (WithConv.toConv (HopfAlgebra.antipodeAlgHom k H)) (I := P.asIdeal) hP
+    rw [orbitAlgHom_pointAct_antipodeAlgHom, AlgHom.comp_apply, Algebra.ofId_apply] at h
+    by_contra hb0
+    exact P.asIdeal.notMem_of_isUnit ((IsUnit.mk0 _ hb0).map (algebraMap k H)) h
+  -- Translate `q` by the universal `H`-point.
   have hu := le_ker_pointAct (H := H) (R := k) (J := J) hJ
-    ((Algebra.ofId k H).comp q) (WithConv.toConv (AlgHom.id k H)) (by
-    intro b hb
-    have hz : algebraMap k (H ⧸ I) (q b) = 0 := hq hb
-    have hb' := (algebraMap k (H ⧸ I)).injective (hz.trans (map_zero _).symm)
-    exact (congrArg (algebraMap k H) hb').trans (map_zero _))
-  rw [← comp_orbitAlgHom, AlgHom.id_comp] at hu
+    ((Algebra.ofId k H).comp q) (WithConv.toConv (AlgHom.id k H)) fun b hb ↦ by simp [hq b hb]
+  rw [← orbitAlgHom_def] at hu
   refine (SchemeAction.orbit_subset_orbitClosure _ _).trans ?_
   rw [orbitClosure_eq_zeroLocus_ker_orbitAlgHom q.toUnit_comp_toSection]
   exact PrimeSpectrum.zeroLocus_anti_mono_ideal hu

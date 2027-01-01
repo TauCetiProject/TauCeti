@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Embedding
-public import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
+import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
@@ -42,7 +42,7 @@ theorem, so there the comodule and geometric-point definitions agree
 (`unipotentCommHopfAlgProperty_iff_geometricallyUnipotentPoints`).
 
 A group-like element `c ≠ 1` of `H`, that is, a nontrivial character of `G`, rules out
-unipotence: the one-dimensional comodule `k_c` has no nonzero fixed vector
+unipotence: the line of `c` in the regular representation does not contain `1`
 (`not_unipotentCommHopfAlgProperty_of_isGroupLikeElem`), so the only character of a unipotent group
 is trivial (`unipotentCommHopfAlgProperty.eq_one_of_isGroupLikeElem`).
 
@@ -54,6 +54,8 @@ is trivial (`unipotentCommHopfAlgProperty.eq_one_of_isGroupLikeElem`).
 * `TauCeti.unipotentCommHopfAlgProperty.exists_mem_ne_zero_lTensor_coact_eq_tmul_one`: a nonzero
   subrepresentation of a representation of a larger group contains a nonzero vector fixed by a
   unipotent subgroup.
+* `TauCeti.unipotentCommHopfAlgProperty.one_mem_of_ne_bot`: a nonzero subrepresentation of the
+  regular representation of a unipotent group contains the constant functions.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_basis_coefficientMatrix_isUpperUnitriangular`:
   upper-unitriangular bases of finite-dimensional comodules.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_isUpperUnitriangular_coordinateBialgHom_surjective`:
@@ -168,6 +170,16 @@ theorem exists_mem_ne_zero_lTensor_coact_eq_tmul_one {C : Type*} [AddCommGroup C
   let _ : Comodule k H W := Corestrict g
   obtain ⟨n, hn, hnc⟩ := hasNonzeroFixedVector_iff.mp (hH.hasNonzeroFixedVector (M := W))
   exact ⟨n, n.property, fun h ↦ hn (Subtype.ext h), W.map_id_coact_coe_eq_tmul_one g hnc⟩
+
+/-- **Every nonzero subrepresentation of the regular representation of a unipotent group contains
+the constant functions**: a nonzero subcomodule of `H` contains `1`. -/
+theorem one_mem_of_ne_bot {W : Subcomodule k H H} (hW : W ≠ ⊥) : (1 : H) ∈ W := by
+  obtain ⟨v, hvW, hv, hvc⟩ := hH.exists_mem_ne_zero_lTensor_coact_eq_tmul_one (.id k H) hW
+  have hv1 : v = Coalgebra.counit (R := k) v • (1 : H) :=
+    Coalgebra.eq_counit_smul_of_comul_eq_tmul (by simpa using hvc)
+  have hv0 : Coalgebra.counit (R := k) v ≠ 0 := fun h ↦ hv (by rw [hv1, h, zero_smul])
+  rw [hv1] at hvW
+  exact (W.toSubmodule.smul_mem_iff hv0).mp hvW
 
 /-- **Every finite-dimensional representation of a unipotent group is unipotent**: it has a basis
 in which its coefficient matrix is upper unitriangular. -/
@@ -295,29 +307,26 @@ theorem unipotentCommHopfAlgProperty_iff_geometricallyUnipotentPoints [IsAlgClos
     unipotentCommHopfAlgProperty_of_forall_isUnipotentPoint
       (geometricallyUnipotentPointsCommHopfAlgProperty.forall_isUnipotentPoint h)⟩
 
-/-- **A nontrivial character excludes unipotence.** If `H` has a group-like element `c ≠ 1`, then
-the one-dimensional comodule `k` with coaction `1 ↦ 1 ⊗ c` has no nonzero fixed vector, so `H` is
-not unipotent. -/
-theorem not_unipotentCommHopfAlgProperty_of_isGroupLikeElem {c : H} (hc : IsGroupLikeElem k c)
-    (hc1 : c ≠ 1) : ¬ unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k H) := by
-  intro hH
-  let b : Module.Basis (Fin 1) k k := Module.Basis.singleton (Fin 1) k
-  let _ : Comodule k H k := ofGroupLike b (fun _ ↦ c) fun _ ↦ hc
-  obtain ⟨v, hv, hvc⟩ := (hasNonzeroFixedVector_iff (k := k) (H := H) (M := k)).mp
-    hH.hasNonzeroFixedVector
-  have hcoact : coact (R := k) (C := H) (M := k) v = v ⊗ₜ[k] c :=
-    coact_eq_tmul_of_mem_span (ofGroupLike_coact_basis b _ _ 0)
-      (Submodule.mem_span_singleton.mpr ⟨v, by simp [b]⟩)
-  rw [hcoact] at hvc
-  have h := congrArg (TensorProduct.lid k H) hvc
-  rw [TensorProduct.lid_tmul, TensorProduct.lid_tmul] at h
-  exact hc1 (smul_right_injective H hv h)
-
 /-- **A unipotent group has no nontrivial characters**: its only group-like element is `1`. -/
 theorem unipotentCommHopfAlgProperty.eq_one_of_isGroupLikeElem
     (hH : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k H)) {c : H}
-    (hc : IsGroupLikeElem k c) : c = 1 :=
-  not_not.mp fun hc1 ↦ not_unipotentCommHopfAlgProperty_of_isGroupLikeElem hc hc1 hH
+    (hc : IsGroupLikeElem k c) : c = 1 := by
+  -- The line of `c` is a subcomodule of `H`, so it contains `1`.
+  -- The element of `H` underlying `g` is `c` by definition.
+  let g : GroupLike k H := ⟨c, hc⟩
+  have hW : (Subcoalgebra.groupLikeSpan g).toRegularSubcomodule ≠ ⊥ := Subcomodule.ne_bot_iff.mpr
+    ⟨c, Subcoalgebra.mem_toRegularSubcomodule.mpr (Subcoalgebra.groupLike_mem_groupLikeSpan g),
+      hc.ne_zero⟩
+  obtain ⟨a, ha⟩ : ∃ a : k, a • c = 1 := Subcoalgebra.mem_groupLikeSpan.mp
+    (Subcoalgebra.mem_toRegularSubcomodule.mp (hH.one_mem_of_ne_bot hW))
+  have ha1 : a = 1 := by simpa [hc.counit_eq_one] using congrArg (Coalgebra.counit (R := k)) ha
+  rwa [ha1, one_smul] at ha
+
+/-- **A nontrivial character excludes unipotence.** If `H` has a group-like element `c ≠ 1`, then
+`H` is not unipotent. -/
+theorem not_unipotentCommHopfAlgProperty_of_isGroupLikeElem {c : H} (hc : IsGroupLikeElem k c)
+    (hc1 : c ≠ 1) : ¬ unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k H) :=
+  fun hH ↦ hc1 (hH.eq_one_of_isGroupLikeElem hc)
 
 end
 

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.GoingDown
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Core
 import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
-import Mathlib.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.TensorProduct.Basic
 import TauCeti.Topology.Maps.GeneralizingMap
 
@@ -42,8 +42,9 @@ place of ideals. The statements on zero loci need `A` and `H` commutative.
 * `TauCeti.ComoduleAlgebra.zeroLocus_stableCore`: its zero locus is the closure of `V(I) · G`.
 * `TauCeti.ComoduleAlgebra.zeroLocus_stableCore_vanishingIdeal`: a stable closed subset is the zero
   locus of the stable core of its vanishing ideal.
-* `TauCeti.ComoduleAlgebra.zeroLocus_stableCore_asIdeal`: for flat `H`, the zero locus of the stable
-  core of a prime ideal is the closure of the orbit of the corresponding point.
+* `TauCeti.ComoduleAlgebra.zeroLocus_stableCore_asIdeal`: if going down holds for `A → A ⊗ H`, for
+  example for flat `H`, the zero locus of the stable core of a prime ideal is the closure of the
+  orbit of the corresponding point.
 
 ## References
 
@@ -100,6 +101,12 @@ theorem stableCore_le (I : Ideal A) : stableCore R H I ≤ I := by
   rw [Algebra.TensorProduct.toRingHom_includeLeft, ← Submodule.restrictScalars_mem R,
     Ideal.map_includeLeft_eq] at h
   exact Comodule.mem_of_coact_mem_range h
+
+/-- The stable core of an ideal is the whole algebra exactly when the ideal is. -/
+@[simp]
+theorem stableCore_eq_top_iff {I : Ideal A} : stableCore R H I = ⊤ ↔ I = ⊤ := by
+  refine ⟨fun h ↦ top_unique (h.ge.trans (stableCore_le I)), fun h ↦ ?_⟩
+  rw [h, stableCore_def, Ideal.map_top, Ideal.comap_top]
 
 /-- **Universal property of the stable core**: a stable ideal is contained in the stable core of `I`
 exactly when it is contained in `I`. -/
@@ -203,30 +210,22 @@ theorem zeroLocus_stableCore_vanishingIdeal {Z : Set (PrimeSpectrum A)}
   rw [zeroLocus_stableCore, h]
   exact closure_minimal (Set.image_subset_iff.2 hZG) hZ
 
-end ZeroLocus
-
-section OrbitClosure
-
-open PrimeSpectrum
-
-variable {R H A : Type*} [CommRing R] [CommSemiring H] [Bialgebra R H] [CommRing A] [Algebra R A]
-  [ComoduleAlgebra R H A]
-
-/-- **Orbit closures.** For flat `H`, the zero locus of the stable core of the prime ideal of a
-point `x` is the closure of the orbit of `x`, the image of `{x} × G` under the action. The point `x`
-need not be closed. -/
-theorem zeroLocus_stableCore_asIdeal [Module.Flat R H] (x : PrimeSpectrum A) :
+/-- **Orbit closures.** Let going down hold for `A → A ⊗[R] H`, `a ↦ a ⊗ 1`, as it does if `H` is
+flat over `R`. Then the zero locus of the stable core of the prime ideal of a point `x` is the
+closure of the orbit of `x`, the image of `{x} × G` under the action. The point `x` need not be
+closed. -/
+theorem zeroLocus_stableCore_asIdeal [Algebra.HasGoingDown A (A ⊗[R] H)] (x : PrimeSpectrum A) :
     zeroLocus (stableCore R H x.asIdeal : Set A) =
       closure (comap (coactAlgHom R H A : A →+* A ⊗[R] H) ''
         (comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] H) ⁻¹' {x})) := by
-  -- `A ⊗[R] H` is flat over `A`, so going down holds and the projection is generalizing.
+  -- Going down says that the projection is generalizing.
   have hg : GeneralizingMap
       (comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] H)) := by
     rw [← Algebra.TensorProduct.algebraMap_eq_includeLeftRingHom (R := R)]
-    exact Algebra.HasGoingDown.iff_generalizingMap_primeSpectrumComap.1 inferInstance
+    exact Algebra.HasGoingDown.iff_generalizingMap_primeSpectrumComap.1 ‹_›
   rw [zeroLocus_stableCore, ← PrimeSpectrum.closure_singleton,
     hg.preimage_closure_singleton (continuous_comap _), closure_image_closure (continuous_comap _)]
 
-end OrbitClosure
+end ZeroLocus
 
 end TauCeti.ComoduleAlgebra
