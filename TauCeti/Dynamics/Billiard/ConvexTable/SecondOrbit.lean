@@ -11,7 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Calculus.ConvexMountainPass
 import TauCeti.Dynamics.Billiard.Configuration.Quotient
 import TauCeti.Dynamics.Billiard.ConvexTable.MaximalOrbit
-import TauCeti.Dynamics.Billiard.ConvexTable.PerimeterVariation
+import TauCeti.Dynamics.Billiard.ConvexTable.FirstVariation
 
 /-!
 # Birkhoff's second periodic orbit
@@ -54,8 +54,6 @@ open scoped RealInnerProductSpace
 namespace TauCeti
 
 namespace ConvexTable
-
-attribute [local instance] Complex.finrank_real_complex_fact
 
 variable {ℓ : ℝ} {p q : ℕ} {s : ℤ → ℝ}
 

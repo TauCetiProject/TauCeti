@@ -52,8 +52,6 @@ namespace TauCeti
 
 namespace ConvexTable
 
-attribute [local instance] Complex.finrank_real_complex_fact
-
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) {p q : ℕ} {s u : ℤ → ℝ}
 
 /-! ### The first variation -/

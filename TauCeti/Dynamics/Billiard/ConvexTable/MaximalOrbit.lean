@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Billiard.ConvexTable.PerimeterVariation
+public import TauCeti.Dynamics.Billiard.ConvexTable.FirstVariation
 public import TauCeti.Dynamics.Billiard.ConvexTable.PeriodicConfiguration
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 
