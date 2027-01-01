@@ -34,7 +34,7 @@ For functions which change by a constant after a period, see `AddConstMap.extend
   at `0, …, d - 1`, up to rotation.
 * `Function.Periodic.prod_map_intRange_add`: in a commutative monoid, the product over any interval
   of length `d` is the product over `0, …, d - 1`.
-* `Function.Periodic.prod_range_add_intCast`: shifting the index by an integer does not change the
+* `Function.Periodic.prod_range_natCast_add`: shifting the index by an integer does not change the
   product over `Finset.range d`.
 -/
 
@@ -126,7 +126,7 @@ lemma prod_map_intRange_add [CommMonoid M] {f : ℤ → M} {d : ℕ} (hf : Perio
 over `0, …, d - 1`. -/
 @[to_additive /-- Shifting the index by an integer does not change the sum of a function of period
 `d` on `ℤ` over `0, …, d - 1`. -/]
-lemma prod_range_add_intCast [CommMonoid M] {f : ℤ → M} {d : ℕ} (hf : Periodic f (d : ℤ)) (a : ℤ) :
+lemma prod_range_natCast_add [CommMonoid M] {f : ℤ → M} {d : ℕ} (hf : Periodic f (d : ℤ)) (a : ℤ) :
     ∏ j ∈ Finset.range d, f (j + a) = ∏ j ∈ Finset.range d, f j := by
   rw [Finset.prod_range fun j : ℕ ↦ f j, ← hf.prod_map_intRange_add a, Finset.prod_range,
     ← List.prod_ofFn]

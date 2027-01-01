@@ -36,7 +36,7 @@ on the convex set `cl D_{p,q}`
 (`TauCeti.ConvexTable.isPeriodicConfiguration_iff_forall_perimeterVariation_nonpos`), would all be
 maximisers. But a path in `cl D_{p,q}` from `s` to `σ s` has to leave the discrete set of
 maximisers, so the largest possible minimum of `W` along such a path is less than the maximum, and
-there is a stationary point at most that high (`TauCeti.exists_lt_forall_le_zero_of_isLocalMaxOn`).
+there is a stationary point at most that high (`TauCeti.exists_lt_forall_nonpos_of_isLocalMaxOn`).
 
 ## References
 
@@ -241,7 +241,7 @@ private theorem exists_isPeriodicConfiguration_lt [NeZero q] (hp : 0 < p) (hpq :
       x + n • toCoords q (fun _ => ℓ) ∈ closedSet ℓ p q := by
     rw [closedSet, mem_preimage, ofCoords_add_zsmul]
     exact configurationShift_mem_closedBirkhoffConfigurations 0 n hx
-  obtain ⟨x, hx, hxlt, hxst⟩ := exists_lt_forall_le_zero_of_isLocalMaxOn
+  obtain ⟨x, hx, hxlt, hxst⟩ := exists_lt_forall_nonpos_of_isLocalMaxOn
     (Λ := AddSubgroup.zmultiples (toCoords q fun _ => ℓ)) (a := toCoords q s) (b := toCoords q s')
     (W := fun x => T.configurationPerimeter q (ofCoords ℓ p x)) (W' := T.perimeterDeriv p q)
     isClosed_closedSet convex_closedSet (fun x hx => T.hasFDerivWithinAt_perimeter hx)

@@ -192,7 +192,7 @@ theorem perimeterVariation_configurationShift (hs : s ∈ quasiPeriodicSequences
     simp only [f, add_right_comm j (q : ℤ) 1, hu j, hu (j + 1),
       T.closedChordDir_add_natCast_of_mem_quasiPeriodicSequences hs,
       T.deriv_add_natCast_of_mem_quasiPeriodicSequences hs]
-  rw [perimeterVariation_def, perimeterVariation_def, ← hf.sum_range_add_intCast m]
+  rw [perimeterVariation_def, perimeterVariation_def, ← hf.sum_range_natCast_add m]
   refine Finset.sum_congr rfl fun j _ => ?_
   simp only [f, configurationShift_apply, closedChordDir_add_int_mul,
     T.periodic_deriv.int_mul n _, add_right_comm (j : ℤ) 1 m]

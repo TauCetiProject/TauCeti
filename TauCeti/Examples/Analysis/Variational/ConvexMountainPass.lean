@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 /-!
 # A minimax principle on convex sets: a check
 
-Checks for `TauCeti.exists_lt_forall_le_zero_of_isLocalMaxOn`. The function `cos` on `K = ℝ` has the
+Checks for `TauCeti.exists_lt_forall_nonpos_of_isLocalMaxOn`. The function `cos` on `K = ℝ` has the
 isolated maximisers `0` and `2π`, and `ℝ` is compact modulo the translations by multiples of `2π`.
 So the minimax principle gives a zero of `sin` at which `cos` is less than `1`.
 -/
@@ -26,7 +26,7 @@ namespace TauCeti.Examples.ConvexMountainPass
 /-- The minimax principle for `cos` on `ℝ`, which finds a minimum between two maxima. -/
 example : ∃ x : ℝ, Real.cos x < 1 ∧ Real.sin x = 0 := by
   have hπ := Real.pi_pos
-  obtain ⟨x, -, hx, hx'⟩ := exists_lt_forall_le_zero_of_isLocalMaxOn (K := univ) (W := Real.cos)
+  obtain ⟨x, -, hx, hx'⟩ := exists_lt_forall_nonpos_of_isLocalMaxOn (K := univ) (W := Real.cos)
     (W' := fun x ↦ ContinuousLinearMap.toSpanSingleton ℝ (-Real.sin x))
     (Λ := AddSubgroup.zmultiples (2 * Real.pi)) (C := Icc 0 (2 * Real.pi)) (a := 0)
     (b := 2 * Real.pi) isClosed_univ convex_univ

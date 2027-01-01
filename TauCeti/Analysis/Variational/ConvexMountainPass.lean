@@ -32,7 +32,7 @@ preserve `K`, `W` and `W'`. For compact `K` take `Λ = ⊥`.
 
 * `TauCeti.joinedIn_inter_lt_of_forall_exists_pos`: if there is no stationary point with `W ≤ c`,
   then any two points of the superlevel `K ∩ {c < W}` are joined by a path in it.
-* `TauCeti.exists_lt_forall_le_zero_of_isLocalMaxOn`: if `a` is an isolated local maximiser of `W`
+* `TauCeti.exists_lt_forall_nonpos_of_isLocalMaxOn`: if `a` is an isolated local maximiser of `W`
   on `K` and `W b ≥ W a` for another point `b` of `K`, then `W` has a stationary point `x` on `K`
   with `W x < W a`.
 
@@ -325,7 +325,7 @@ set `K` of a real Hilbert space, and let `K` be compact modulo a group `Λ` of t
 preserving `K`, `W` and `W'`. If `a` is a local maximiser of `W` on `K`, isolated in the level set
 `{W = W a}`, and `b ≠ a` is a point of `K` with `W b ≥ W a`, then `W` has a stationary point `x` on
 `K`, `W' x (y - x) ≤ 0` for every `y ∈ K`, with `W x < W a`. -/
-theorem exists_lt_forall_le_zero_of_isLocalMaxOn (hKc : IsClosed K) (hK : Convex ℝ K)
+theorem exists_lt_forall_nonpos_of_isLocalMaxOn (hKc : IsClosed K) (hK : Convex ℝ K)
     (hW : ∀ x ∈ K, HasFDerivWithinAt W (W' x) K x) (hW' : ContinuousOn W' K)
     (hΛK : ∀ v ∈ Λ, ∀ x ∈ K, x + v ∈ K) (hΛW : ∀ v ∈ Λ, ∀ x ∈ K, W (x + v) = W x)
     (hΛW' : ∀ v ∈ Λ, ∀ x ∈ K, W' (x + v) = W' x)
