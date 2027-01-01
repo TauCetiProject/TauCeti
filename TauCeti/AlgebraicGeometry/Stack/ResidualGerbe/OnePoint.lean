@@ -139,6 +139,22 @@ structure IsReducedNoetherianSingleton (Z : SchPseudofunctor.{u}) : Prop
   /-- A reduced Noetherian singleton is locally Noetherian. -/
   isLocallyNoetherianStack : IsLocallyNoetherianStack Z
 
+/-- The stack of a scheme is a reduced singleton exactly when the scheme is reduced and has exactly
+one point. -/
+theorem isReducedSingleton_ofScheme_iff {U : Scheme.{u}} :
+    IsReducedSingleton (ofScheme U).toSchPseudofunctor ↔
+      _root_.AlgebraicGeometry.IsReduced U ∧ Subsingleton U ∧ Nonempty U :=
+  ⟨fun ⟨h, h', h''⟩ ↦ ⟨isReducedStack_ofScheme_iff.1 h,
+      (schemeEquivPointSet U).subsingleton_congr.2 h',
+      (schemeEquivPointSet U).nonempty_congr.2 h''⟩,
+    fun ⟨h, _, _⟩ ↦ ⟨isReducedStack_ofScheme_iff.2 h, inferInstance, inferInstance⟩⟩
+
+/-- The stack of the spectrum of a field is a reduced Noetherian singleton. -/
+theorem isReducedNoetherianSingleton_ofScheme_Spec (K : Type u) [Field K] :
+    IsReducedNoetherianSingleton (ofScheme (Spec (.of K))).toSchPseudofunctor :=
+  ⟨isReducedSingleton_ofScheme_iff.2 ⟨inferInstance, inferInstance, inferInstance⟩,
+    isLocallyNoetherianStack_ofScheme_iff.2 inferInstance⟩
+
 /-- A reduced singleton has a flat surjective morphism from the spectrum of a field which is locally
 of finite type. -/
 theorem IsReducedSingleton.exists_flat_surjective_locallyOfFiniteType (hZ : IsReducedSingleton Z) :
@@ -178,17 +194,18 @@ theorem IsReducedSingleton.flatSpace_inf_surjectiveOnPoints (hZ : IsReducedSingl
   have ⟨_, _, _, hp, _⟩ := hZ.exists_flat_surjective_locallyOfFiniteType
   hq.flatSpace_inf_surjectiveOnPoints hp
 
-/-- Let `S` be a reduced scheme with one point, for instance the spectrum of a field, and let
-`p : S ⟶ Z` be flat and surjective. If `Z` has a smooth atlas, it is a reduced singleton. -/
-theorem IsReducedSingleton.of_flat_of_surjective {S : Scheme.{u}}
-    [_root_.AlgebraicGeometry.IsReduced S] [Subsingleton S] [Nonempty S]
+/-- Let `Y` be a reduced singleton, for instance the spectrum of a field, and let `p : Y ⟶ Z` be
+representable by algebraic spaces, flat and surjective. If `Z` has a smooth atlas, it is a reduced
+singleton. -/
+theorem IsReducedSingleton.of_flat_of_surjective (hY : IsReducedSingleton Y)
     (hZ : ∃ (U : Scheme.{u}) (a : (ofScheme U).toSchPseudofunctor ⟶ Z), SmoothAtlas a)
-    {p : (ofScheme S).toSchPseudofunctor ⟶ Z}
-    (hp : RepresentableProperty (Spaces.FlatSpace ⊓ Spaces.SurjectiveOnPoints) p) :
+    {p : Y ⟶ Z} (hp : RepresentableProperty (Spaces.FlatSpace ⊓ Spaces.SurjectiveOnPoints) p) :
     IsReducedSingleton Z where
-  isReducedStack := .of_flat_of_surjective hZ hp
-  subsingleton_pointSet := (hp.of_le inf_le_right).subsingleton_pointSet
-  nonempty_pointSet := ⟨pointSetOfHom p (Classical.arbitrary S)⟩
+  isReducedStack := hY.isReducedStack.of_flat_of_surjective hZ hp
+  subsingleton_pointSet :=
+    have := hY.subsingleton_pointSet
+    (hp.of_le inf_le_right).subsingleton_pointSet
+  nonempty_pointSet := hY.nonempty_pointSet.map (pointSetMap p)
 
 /-- **Reduced singletons and flat points** (Stacks, Lemma 100.11.2). A stack with a smooth atlas is
 reduced with exactly one point if and only if there is a flat surjective morphism to it from the
@@ -199,7 +216,9 @@ theorem isReducedSingleton_iff_exists_flat_surjective
       ∃ (K : Type u) (_ : Field K) (p : (ofScheme (Spec (.of K))).toSchPseudofunctor ⟶ Z),
         RepresentableProperty (Spaces.FlatSpace ⊓ Spaces.SurjectiveOnPoints) p :=
   ⟨fun h ↦ have ⟨K, _, p, hp, _⟩ := h.exists_flat_surjective_locallyOfFiniteType; ⟨K, _, p, hp⟩,
-    fun ⟨_, _, _, hp⟩ ↦ .of_flat_of_surjective hZ hp⟩
+    fun ⟨K, _, _, hp⟩ ↦
+      (isReducedNoetherianSingleton_ofScheme_Spec K).toIsReducedSingleton.of_flat_of_surjective
+        hZ hp⟩
 
 /-- **Reduced singletons and flat points of finite type** (Stacks, Lemma 100.11.2). A stack with a
 smooth atlas is reduced with exactly one point if and only if there is a flat surjective morphism to
@@ -211,7 +230,9 @@ theorem isReducedSingleton_iff_exists_flat_surjective_locallyOfFiniteType
         RepresentableProperty (Spaces.FlatSpace ⊓ Spaces.SurjectiveOnPoints) p ∧
           RepresentableProperty Spaces.LocallyOfFiniteTypeSpace p :=
   ⟨(·.exists_flat_surjective_locallyOfFiniteType),
-    fun ⟨_, _, _, hp, _⟩ ↦ .of_flat_of_surjective hZ hp⟩
+    fun ⟨K, _, _, hp, _⟩ ↦
+      (isReducedNoetherianSingleton_ofScheme_Spec K).toIsReducedSingleton.of_flat_of_surjective
+        hZ hp⟩
 
 /-! ### Reduced Noetherian singletons -/
 
@@ -248,17 +269,19 @@ theorem isReducedNoetherianSingleton_iff_exists_flat_surjective_locallyOfFiniteP
       ∃ (K : Type u) (_ : Field K) (p : (ofScheme (Spec (.of K))).toSchPseudofunctor ⟶ Z),
         RepresentableProperty (Spaces.FlatSpace ⊓ Spaces.SurjectiveOnPoints) p ∧
           RepresentableProperty Spaces.LocallyOfFinitePresentationSpace p :=
-  ⟨(·.exists_flat_surjective_locallyOfFinitePresentation), fun ⟨_, _, _, hp, hp'⟩ ↦
-    ⟨.of_flat_of_surjective hZ hp,
-      (IsRegularStack.of_flat_of_surjective_of_locallyOfFinitePresentation hZ hp
-        hp').isLocallyNoetherianStack⟩⟩
+  ⟨(·.exists_flat_surjective_locallyOfFinitePresentation), fun ⟨K, _, _, hp, hp'⟩ ↦
+    ⟨(isReducedNoetherianSingleton_ofScheme_Spec K).toIsReducedSingleton.of_flat_of_surjective
+        hZ hp,
+      (IsRegularStack.of_flat_of_surjective_of_locallyOfFinitePresentation
+        (isRegularStack_ofScheme_iff.2 inferInstance) hZ hp hp').isLocallyNoetherianStack⟩⟩
 
 /-- A reduced Noetherian singleton is regular. -/
 theorem IsReducedNoetherianSingleton.isRegularStack (hZ : IsReducedNoetherianSingleton Z) :
     IsRegularStack Z :=
   have ⟨_, _, _, hp, hp'⟩ := hZ.exists_flat_surjective_locallyOfFinitePresentation
   have ⟨U, a, ha, _⟩ := hasSmoothLocalProperty_iff.1 hZ.isReducedStack
-  .of_flat_of_surjective_of_locallyOfFinitePresentation ⟨U, a, ha⟩ hp hp'
+  .of_flat_of_surjective_of_locallyOfFinitePresentation
+    (isRegularStack_ofScheme_iff.2 inferInstance) ⟨U, a, ha⟩ hp hp'
 
 /-! ### Invariance under equivalence -/
 
@@ -284,22 +307,6 @@ theorem isReducedNoetherianSingleton_iff_of_isEquivalence (f : Y ⟶ X)
 section Scheme
 
 variable {U : Scheme.{u}}
-
-/-- The stack of a scheme is a reduced singleton exactly when the scheme is reduced and has exactly
-one point. -/
-theorem isReducedSingleton_ofScheme_iff :
-    IsReducedSingleton (ofScheme U).toSchPseudofunctor ↔
-      _root_.AlgebraicGeometry.IsReduced U ∧ Subsingleton U ∧ Nonempty U :=
-  ⟨fun ⟨h, h', h''⟩ ↦ ⟨isReducedStack_ofScheme_iff.1 h,
-      (schemeEquivPointSet U).subsingleton_congr.2 h',
-      (schemeEquivPointSet U).nonempty_congr.2 h''⟩,
-    fun ⟨h, _, _⟩ ↦ ⟨isReducedStack_ofScheme_iff.2 h, inferInstance, inferInstance⟩⟩
-
-/-- The stack of the spectrum of a field is a reduced Noetherian singleton. -/
-theorem isReducedNoetherianSingleton_ofScheme_Spec (K : Type u) [Field K] :
-    IsReducedNoetherianSingleton (ofScheme (Spec (.of K))).toSchPseudofunctor :=
-  ⟨isReducedSingleton_ofScheme_iff.2 ⟨inferInstance, inferInstance, inferInstance⟩,
-    isLocallyNoetherianStack_ofScheme_iff.2 inferInstance⟩
 
 /-- The stack of a scheme is a reduced singleton exactly when the scheme is the spectrum of a
 field. -/
