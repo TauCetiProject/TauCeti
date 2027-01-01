@@ -24,6 +24,13 @@ abelian groups, since the free solid abelian group on `S` is the dual of `Locall
 * `TauCeti.locallyConstantTensorAlgEquiv`: the Künneth isomorphism for compact spaces over a
   commutative semiring.
 
+## Main results
+
+* `TauCeti.comap_prodMap_locallyConstantTensorAlgEquiv`: the Künneth isomorphism is natural in
+  both spaces.
+* `TauCeti.comap_swap_locallyConstantTensorAlgEquiv`: pullback along the exchange of the spaces
+  is the exchange of the tensor factors.
+
 ## References
 
 * Mathlib's `Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct`.
@@ -65,5 +72,39 @@ theorem locallyConstantTensorAlgEquiv_tmul_apply [CompactSpace X] [CompactSpace 
   obtain ⟨x, y⟩ := p
   simp [locallyConstantTensorAlgEquiv,
     Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply]
+
+/-- The Künneth isomorphism is natural in both spaces: pullback along `f × g` is the tensor product
+of the pullbacks along `f` and along `g`. -/
+@[simp]
+theorem comap_prodMap_locallyConstantTensorAlgEquiv {X' Y' : Type*} [TopologicalSpace X']
+    [TopologicalSpace Y'] [CompactSpace X] [CompactSpace Y] [CompactSpace X'] [CompactSpace Y']
+    (f : C(X, X')) (g : C(Y, Y')) (z : LocallyConstant X' R ⊗[R] LocallyConstant Y' R) :
+    (locallyConstantTensorAlgEquiv R X' Y' z).comap (f.prodMap g) =
+      locallyConstantTensorAlgEquiv R X Y
+        (TensorProduct.map (LocallyConstant.comapₗ R f) (LocallyConstant.comapₗ R g) z) := by
+  induction z using TensorProduct.inductionOn with
+  | add z w hz hw =>
+    rw [map_add, map_add, map_add, ← hz, ← hw]
+    ext p
+    simp
+  | tmul a b =>
+    ext p
+    simp
+
+/-- Pullback of functions along the exchange `X × Y → Y × X` corresponds under the Künneth
+isomorphisms to the exchange of the two tensor factors. -/
+@[simp]
+theorem comap_swap_locallyConstantTensorAlgEquiv [CompactSpace X] [CompactSpace Y]
+    (z : LocallyConstant Y R ⊗[R] LocallyConstant X R) :
+    (locallyConstantTensorAlgEquiv R Y X z).comap ⟨Prod.swap, continuous_swap⟩ =
+      locallyConstantTensorAlgEquiv R X Y (TensorProduct.comm R _ _ z) := by
+  induction z using TensorProduct.inductionOn with
+  | add z w hz hw =>
+    rw [map_add, map_add, map_add, ← hz, ← hw]
+    ext p
+    simp
+  | tmul a b =>
+    ext p
+    simp [mul_comm]
 
 end TauCeti
