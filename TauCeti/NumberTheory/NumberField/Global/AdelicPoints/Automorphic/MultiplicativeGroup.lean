@@ -80,7 +80,8 @@ variable {K : Type*} [Field K] [NumberField K]
 theorem ideleClassNorm_toIdeleClass
     (p : (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) × FiniteAdelicPoints (𝓞 K) K K[T;T⁻¹]) :
     ideleClassNorm (toIdeleClass (𝓞 K) K p) =
-      ideleNorm (pointsMulEquiv ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K K[T;T⁻¹]).symm p)) := by
+      ideleNorm (pointsMulEquiv
+        ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K K[T;T⁻¹]).symm p)) := by
   rw [toIdeleClass_apply, ideleClassNorm_mk]
 
 variable (K) in
@@ -89,7 +90,8 @@ function of finite level, for a finitely supported family of polynomials `P_χ` 
 characters `χ`. -/
 def heckeExponentialPolynomial : (HeckeCharacter K →₀ ℂ[X]) →ₗ[ℂ] smoothFunctions K K[T;T⁻¹] :=
   Finsupp.lsum ℂ fun χ ↦ (adelicSmoothFunctions.mulCharacter
-    ((groupLikeT K).heckeCharacterComp χ)).toLinearMap ∘ₗ (aeval (groupLikeT K).logIdeleNorm).toLinearMap
+    ((groupLikeT K).heckeCharacterComp χ)).toLinearMap ∘ₗ
+      (aeval (groupLikeT K).logIdeleNorm).toLinearMap
 
 @[simp]
 theorem heckeExponentialPolynomial_single (χ : HeckeCharacter K) (P : ℂ[X]) :

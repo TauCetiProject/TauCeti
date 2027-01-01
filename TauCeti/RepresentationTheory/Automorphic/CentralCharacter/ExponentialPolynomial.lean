@@ -315,8 +315,8 @@ theorem mem_range_exponentialPolynomial_iff [SeparatelyContinuousMul A]
   have hmem := Submodule.span_mono (Set.range_comp_subset_range (⊤ : Subgroup A).subtype
     fun y ↦ Representation.rightRegular ℂ A ℂ y f) (hF χ).2
   exact (hF χ).1.mem_range_exponentialPolynomial hℓ hq hK
-    (Representation.continuous_of_mem_span_rightRegular hc hmem) <| (Representation.mem_gFiniteSubmodule _).1 <|
-      Submodule.span_le.2 (Set.range_subset_iff.2 fun y ↦
+    (Representation.continuous_of_mem_span_rightRegular hc hmem) <|
+      (Representation.mem_gFiniteSubmodule _).1 <| Submodule.span_le.2 (Set.range_subset_iff.2 fun y ↦
         (Representation.mem_gFiniteSubmodule _).2 (hfin.apply y)) hmem
 
 end CommGroup

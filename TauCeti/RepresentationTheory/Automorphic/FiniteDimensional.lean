@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GFinite
 import TauCeti.Analysis.ODE.FiniteCodimension
 import TauCeti.Geometry.Lie.Exponential.Generation
+import TauCeti.RepresentationTheory.Automorphic.ClassicalComponents.Basic
 import TauCeti.RepresentationTheory.MatrixCoefficients
 
 /-!
@@ -184,19 +185,16 @@ theorem isGFinite_rightTranslate_of_mem_leftInvariant [IsMulCommutative D] {Γ :
     have : Finite (D ⧸ N) := Subgroup.finite_quotient_of_finiteIndex
     have : FiniteDimensional ℂ (D ⧸ N → M) := Module.Finite.pi
     refine .of_injective (LinearMap.pi fun q : D ⧸ N ↦ (Φ q.out).restrict (hT q.out))
-      ((injective_iff_map_eq_zero _).2 fun ⟨h, hh⟩ h0 ↦
-        Subtype.ext <| Subtype.ext <| funext fun ⟨x, t⟩ ↦ ?_)
-    obtain ⟨hhΓ, hhJ⟩ := mem_leftInvariantLevel_iff.1 hh.1
-    have h0 (y : G) : h.val (y, (t : D ⧸ N).out) = 0 :=
-      congrFun (congrArg Subtype.val (congrFun h0 (t : D ⧸ N))) y
-    obtain ⟨_, ⟨γ, hγ, rfl⟩, u, hu, he⟩ := Subgroup.mem_sup_of_normal_left.1
-      (QuotientGroup.eq.1 (QuotientGroup.out_eq' (t : D ⧸ N)))
-    have ht : (x, t) = γ * (γ.1⁻¹ * x, (t : D ⧸ N).out * u) := Prod.ext (by simp) <| by
-      rw [Prod.snd_mul, ← mul_assoc, mul_comm' γ.2, mul_assoc]
-      exact (mul_inv_cancel_left _ t).symm.trans (congrArg _ he.symm)
-    calc h.val (x, t) = h.val (γ.1⁻¹ * x, (t : D ⧸ N).out * u) := by
-          rw [ht, mem_leftInvariant_iff.1 hhΓ γ hγ]
-      _ = 0 := (mem_rightTranslationStabilizer.1 ((mem_level_iff.1 hhJ).2 _ hu) _).trans (h0 _)
+      ((injective_iff_map_eq_zero _).2 fun ⟨h, hh⟩ h0 ↦ Subtype.ext ?_)
+    refine eq_of_forall_slice_eq (t := fun q : D ⧸ N ↦ q.out) (fun t ↦ ?_) hh.1 (zero_mem _)
+      fun q ↦ ContMDiffMap.ext fun x ↦ ?_
+    · obtain ⟨_, ⟨γ, hγ, rfl⟩, u, hu, he⟩ := Subgroup.mem_sup_of_normal_left.1
+        (QuotientGroup.eq.1 (QuotientGroup.out_eq' (t : D ⧸ N)))
+      refine ⟨t, γ, hγ, u, hu, ?_⟩
+      rw [mul_comm' γ.2, mul_assoc]
+      exact (congrArg _ he).trans (mul_inv_cancel_left _ t)
+    · rw [slice_apply, slice_apply]
+      exact congrFun (congrArg Subtype.val (congrFun h0 q)) x
   refine .of_forall_apply_mem (W := T) fun y ↦ ⟨?_, (Submodule.mem_iInf _).2 fun t ↦ ?_⟩
   · have h := rightTranslate_mem_leftInvariantLevel (mem_leftInvariantLevel_iff.2 ⟨hfΓ, hJ⟩) y
     rwa [Subgroup.Normal.conj_smul_eq_self] at h
