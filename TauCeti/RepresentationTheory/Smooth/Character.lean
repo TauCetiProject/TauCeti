@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Character.Twist
+public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Category
 public import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
@@ -35,6 +36,14 @@ as an object of the smooth category.
 * `TauCeti.IsSmoothCharacter.toSubmodule_smoothVectors_charTwist`,
   `TauCeti.IsSmoothCharacter.mem_smoothVectors_charTwist_iff`: the twist by a smooth character has
   the same smooth vectors.
+* `TauCeti.IsSmoothCharacter.mem_smoothVectors_dual_charTwist_iff`: a representation and its twist
+  by a smooth character have the same smooth linear forms.
+* `TauCeti.IsSmoothCharacter.isAdmissible_charTwist`,
+  `TauCeti.IsSmoothCharacter.isAdmissible_charTwist_iff`: over a noetherian ring, the same for
+  admissibility.
+* `TauCeti.IsSmoothCharacter.isAdmissible_charTwist_of_forall_le_ker`,
+  `TauCeti.IsSmoothCharacter.isAdmissible_charTwist_iff_of_forall_le_ker`: over every commutative
+  ring, the same for admissibility if the character is trivial on compact open subgroups.
 
 ## References
 
@@ -113,7 +122,76 @@ theorem IsSmoothCharacter.isSmooth_charTwist {χ : G →* Aˣ} (hχ : IsSmoothCh
     (ρ : Representation A G V) [IsSmooth ρ] : IsSmooth (charTwist χ ρ) :=
   (hχ.isSmooth_charTwist_iff ρ).2 inferInstance
 
+/-- A representation and its twist by a smooth character have the same smooth linear forms. -/
+theorem IsSmoothCharacter.mem_smoothVectors_dual_charTwist_iff {χ : G →* Aˣ}
+    (hχ : IsSmoothCharacter χ) {ρ : Representation A G V} {l : Module.Dual A V} :
+    l ∈ (charTwist χ ρ).dual.smoothVectors ↔ l ∈ ρ.dual.smoothVectors := by
+  suffices H : ∀ {χ : G →* Aˣ} (_ : IsSmoothCharacter χ) {ρ : Representation A G V},
+      l ∈ ρ.dual.smoothVectors → l ∈ (charTwist χ ρ).dual.smoothVectors from
+    ⟨fun h ↦ by simpa using H hχ.inv h, H hχ⟩
+  intro χ hχ ρ hl
+  -- An element of the kernel of `χ` that fixes `l` for `ρ` also fixes it for the twist.
+  have hle : χ.ker ⊓ ρ.dual.stabilizer l ≤ (charTwist χ ρ).dual.stabilizer l := fun g hg ↦
+    mem_stabilizer_dual_iff.2 fun v ↦ by
+      simpa [MonoidHom.mem_ker.1 hg.1] using mem_stabilizer_dual_iff.1 hg.2 v
+  exact mem_smoothVectors_iff.2 (Subgroup.isOpen_mono hle
+    ((isSmoothCharacter_iff.1 hχ).inter (mem_smoothVectors_iff.1 hl)))
+
 end Semiring
+
+section Admissible
+
+variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V]
+
+/-- The twist of an admissible representation by a smooth character that is trivial on every compact
+open subgroup, such as the modulus character of a parabolic subgroup, is admissible: it has the same
+invariants under these subgroups. The coefficient ring need not be noetherian. For other characters
+the invariants of the twist are isotypic parts of the representation, and
+`TauCeti.IsSmoothCharacter.isAdmissible_charTwist` assumes that the ring is noetherian. -/
+theorem IsSmoothCharacter.isAdmissible_charTwist_of_forall_le_ker {χ : G →* Aˣ}
+    (hχ : IsSmoothCharacter χ)
+    (h : ∀ U : OpenSubgroup G, IsCompact (U : Set G) → (U : Subgroup G) ≤ χ.ker)
+    (ρ : Representation A G V) [IsAdmissible ρ] : IsAdmissible (charTwist χ ρ) where
+  __ := hχ.isSmooth_charTwist ρ
+  finite_invariants U hU := by
+    rw [charTwist_comp_subtype_of_le_ker χ ρ (h U hU)]
+    exact IsAdmissible.finite_invariants U hU
+
+/-- Over every commutative ring, twisting by a smooth character that is trivial on every compact
+open subgroup preserves and reflects admissibility. -/
+theorem IsSmoothCharacter.isAdmissible_charTwist_iff_of_forall_le_ker {χ : G →* Aˣ}
+    (hχ : IsSmoothCharacter χ)
+    (h : ∀ U : OpenSubgroup G, IsCompact (U : Set G) → (U : Subgroup G) ≤ χ.ker)
+    (ρ : Representation A G V) : IsAdmissible (charTwist χ ρ) ↔ IsAdmissible ρ := by
+  refine ⟨fun _ ↦ ?_, fun _ ↦ hχ.isAdmissible_charTwist_of_forall_le_ker h ρ⟩
+  have := hχ.inv.isAdmissible_charTwist_of_forall_le_ker (fun U hU ↦ by simpa using h U hU)
+    (charTwist χ ρ)
+  rwa [charTwist_inv_charTwist] at this
+
+variable [IsNoetherianRing A]
+
+/-- Over a noetherian ring, the twist of an admissible representation by a smooth character is
+admissible: it has the same invariants under every subgroup of the kernel of the character. -/
+theorem IsSmoothCharacter.isAdmissible_charTwist {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
+    (ρ : Representation A G V) [IsAdmissible ρ] : IsAdmissible (charTwist χ ρ) := by
+  have := hχ.isSmooth_charTwist ρ
+  let N : OpenSubgroup G := ⟨χ.ker, isSmoothCharacter_iff.1 hχ⟩
+  refine .of_forall_le (p := fun K : OpenSubgroup G ↦ IsCompact (K : Set G) ∧ K ≤ N)
+    (U := fun K ↦ K) (fun K hK ↦ ⟨K ⊓ N, ⟨hK.inter_right N.isClosed, inf_le_right⟩, inf_le_left⟩) ?_
+  rintro K ⟨hK, hKN⟩
+  have := IsAdmissible.finite_invariants (ρ := ρ) K hK
+  rw [charTwist_comp_subtype_of_le_ker χ ρ hKN]
+  infer_instance
+
+/-- Over a noetherian ring, twisting by a smooth character preserves and reflects admissibility. -/
+@[simp]
+theorem IsSmoothCharacter.isAdmissible_charTwist_iff {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
+    (ρ : Representation A G V) : IsAdmissible (charTwist χ ρ) ↔ IsAdmissible ρ := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ hχ.isAdmissible_charTwist ρ⟩
+  simpa using hχ.inv.isAdmissible_charTwist (charTwist χ ρ)
+
+end Admissible
 
 universe u
 

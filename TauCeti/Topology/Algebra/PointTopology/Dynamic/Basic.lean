@@ -9,15 +9,18 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
-# The point topology on dynamic subgroups
+# The point topology, cocharacters and dynamic subgroups
 
 Let `λ` be a cocharacter of an affine group `G = Spec H` over a commutative semiring `R`, and let
-`A` be a commutative `R`-algebra with a topology. A point of `G(A)` lies in the dynamic parabolic
-subgroup `P(λ)` if its values at the coefficients of universal conjugation of negative degree are
+`A` be a commutative `R`-algebra with a topology. If `A` is a topological semiring, the homomorphism
+`Aˣ → G(A)` given by `λ` is continuous.
+
+A point of `G(A)` lies in the dynamic parabolic subgroup `P(λ)` if its values at the coefficients of universal conjugation of negative degree are
 zero, and in the dynamic unipotent subgroup `U(λ)` if moreover those at the constant coefficients
 are given by the counit. These values depend continuously on the point, so `P(λ)(A)` and `U(λ)(A)`
 are closed in `G(A)` if `A` is T1. Over rings, `U(λ)` is a closed subgroup
@@ -39,6 +42,7 @@ same value at a point of `P(λ)(A)` and at its limit, and it is trivial on `U(λ
 
 * `TauCeti.Cocharacter.continuous_coeff_conjugate`: the coefficients of the universal conjugate
   `λ(T) g λ(T)⁻¹` depend continuously on `g`.
+* `BialgHom.continuous_pointsHom`: a cocharacter is continuous on points.
 * `BialgHom.isClosed_parabolic`, `BialgHom.isClosed_unipotent`: `P(λ)(A)` and `U(λ)(A)` are closed
   in `G(A)` if `A` is T1.
 * `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact if the points of the
@@ -77,6 +81,17 @@ theorem TauCeti.Cocharacter.continuous_coeff_conjugate {R H A : Type*} [CommSemi
     genericPoint_ofConv, constPoint_ofConv_apply, key]
 
 namespace BialgHom
+
+/-- A cocharacter is continuous on points, for the units topology on `Aˣ` and the point topology. -/
+@[fun_prop]
+theorem continuous_pointsHom {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+    [CommSemiring A] [Algebra R A] [TopologicalSpace A] [IsTopologicalSemiring A]
+    (l : H →ₐc[R] LaurentPolynomial R) : Continuous (pointsHom A l) :=
+  ((continuous_mapDomain l).comp
+    (map_continuous (MultiplicativeGroup.pointsContinuousMulEquiv R A).symm)).congr fun u ↦ by
+      rw [pointsHom_apply, Function.comp_apply,
+        MultiplicativeGroup.pointsContinuousMulEquiv_symm_apply,
+        MultiplicativeGroup.pointsMulEquiv_symm_apply]
 
 /-- The points of the dynamic parabolic subgroup with values in a T1 algebra are closed in the
 points of the ambient group. -/

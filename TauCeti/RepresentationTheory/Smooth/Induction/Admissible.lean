@@ -9,7 +9,6 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
-import TauCeti.RepresentationTheory.Smooth.Admissible.CharTwist
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 import TauCeti.Topology.Algebra.Group.FiniteType
 
@@ -93,7 +92,7 @@ theorem isAdmissible_twistedParabolicInd_obj {M : Type v'} [Group M] [Topologica
   have : IsAdmissible ((resFunctor A φ).obj W).obj.ρ :=
     IsAdmissible.comp (ρ := W.obj.ρ) (φ := φ.toMonoidHom) φ.continuous hφ
   have : IsAdmissible ((twist δ hδ).obj ((resFunctor A φ).obj W)).obj.ρ :=
-    hδ.isAdmissible_charTwist h _
+    hδ.isAdmissible_charTwist_of_forall_le_ker h _
   exact isAdmissible_indFunctor_obj ((twist δ hδ).obj ((resFunctor A φ).obj W)) hH
 
 /-- **Normalized parabolic induction preserves admissibility**, over every commutative ring of
