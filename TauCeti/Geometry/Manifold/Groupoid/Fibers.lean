@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Distribution.Submersion
 public import TauCeti.Geometry.Manifold.Groupoid.Basic
 public import TauCeti.Geometry.Manifold.RegularValue.ManifoldLevel
 
@@ -44,6 +45,8 @@ geometric product `b · a`):
 
 * `TauCeti.IsLieGroupoid.sourceFiberChartedSpace`: regular-fibre smooth atlas on
   `{a : Quiver.Total C // a.left = x}`.
+* `TauCeti.IsLieGroupoid.sourceFiberTangentEquiv`: the tangent space of a source fibre at `a` is
+  `ker(ds_a)`.
 * `TauCeti.IsLieGroupoid.targetFiberChartedSpace`: regular-fibre smooth atlas on
   `{a : Quiver.Total C // a.right = x}`.
 * `TauCeti.IsLieGroupoid.inverseSourceTargetDiffeomorph`: inversion diffeomorphism
@@ -52,6 +55,11 @@ geometric product `b · a`):
   `t⁻¹(s(g)) ≃ₘ^∞ t⁻¹(t(g))`.
 * `TauCeti.IsLieGroupoid.rightMulDiffeomorph`: right-translation diffeomorphism
   `s⁻¹(t(g)) ≃ₘ^∞ s⁻¹(s(g))`.
+
+## Main results
+
+* `TauCeti.IsLieGroupoid.isContMDiffDistribution_ker_mfderiv_source`: the kernels `ker(ds_a)` form
+  a smooth distribution of rank `d - m` on the arrows.
 
 ## References
 
@@ -125,6 +133,38 @@ theorem range_mfderiv_coe_sourceFiber (x : C) :
   range_mfderiv_coe_regularFiber (m := ∞) (by simp) (contMDiff_source I J C)
     BoundarylessManifold.isInteriorPoint (isRegularValue_source I J x)
 
+/-- The tangent space of a source fibre at an arrow `a`, identified with `ker(mfderiv J I left a)`
+by the differential of the inclusion. -/
+def sourceFiberTangentEquiv (x : C) (a : {a : Quiver.Total C // a.left = x}) :
+    letI := sourceFiberChartedSpace I J x
+    TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) a ≃L[ℝ]
+      (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a.val).ker :=
+  regularFiberTangentEquiv (m := ∞) (by simp) (contMDiff_source I J C)
+    BoundarylessManifold.isInteriorPoint (isRegularValue_source I J x) a
+
+/-- The identification of the tangent space of a source fibre with the kernel of `ds` is the
+differential of the inclusion. -/
+@[simp]
+theorem coe_sourceFiberTangentEquiv_apply (x : C) (a : {a : Quiver.Total C // a.left = x})
+    (v : letI := sourceFiberChartedSpace I J x
+      TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) a) :
+    letI := sourceFiberChartedSpace I J x
+    (sourceFiberTangentEquiv I J x a v : TangentSpace J a.val) =
+      mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J Subtype.val a v :=
+  coe_regularFiberTangentEquiv_apply (m := ∞) (by simp) (contMDiff_source I J C)
+    BoundarylessManifold.isInteriorPoint (isRegularValue_source I J x) a v
+
+/-- The differential of the inclusion of a source fibre sends the tangent vector corresponding to
+`w ∈ ker ds` to `w`. -/
+@[simp]
+theorem mfderiv_coe_sourceFiberTangentEquiv_symm (x : C) (a : {a : Quiver.Total C // a.left = x})
+    (w : (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a.val).ker) :
+    letI := sourceFiberChartedSpace I J x
+    mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J Subtype.val a
+      ((sourceFiberTangentEquiv I J x a).symm w) = (w : TangentSpace J a.val) :=
+  mfderiv_coe_regularFiberTangentEquiv_symm (m := ∞) (by simp) (contMDiff_source I J C)
+    BoundarylessManifold.isInteriorPoint (isRegularValue_source I J x) a w
+
 /-- The target map of a Lie groupoid is smooth on every source fibre. -/
 theorem contMDiff_target_sourceFiber (x : C) :
     letI := sourceFiberChartedSpace I J x
@@ -138,6 +178,17 @@ theorem finrank_ker_mfderiv_source_add (a : Quiver.Total C) :
     finrank ℝ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker + finrank ℝ E =
       finrank ℝ E' :=
   (isRegularPoint_iff.2 (surjective_mfderiv_source I J C a)).finrank_ker_mfderiv_add_finrank
+
+variable (C) in
+/-- The source kernels `ker ds_a` of a Lie groupoid form a smooth distribution of rank
+`dim(arrows) - dim(objects)` on the arrows. In particular they have smooth local frames
+(`TauCeti.IsContMDiffDistribution.hasLocalContMDiffSubbundleFrames`). -/
+theorem isContMDiffDistribution_ker_mfderiv_source :
+    haveI : IsManifold J 1 (Quiver.Total C) := .of_le (n := ∞) (by simp)
+    IsContMDiffDistribution J ∞ (finrank ℝ E' - finrank ℝ E)
+      fun a : Quiver.Total C ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker :=
+  haveI : IsManifold J 1 (Quiver.Total C) := .of_le (n := ∞) (by simp)
+  (isSubmersion_source (I := I) (J := J) (C := C)).isContMDiffDistribution_ker_mfderiv (by simp)
 
 include I J in
 /-- Every source fibre of a Lie groupoid is closed in `Quiver.Total C`, since `C` is Hausdorff. -/

@@ -47,6 +47,8 @@ and then read on the closed simplices of a smooth triangulation.
 * `TauCeti.IsSimplexImmersion.contMDiffOn_coordinates`,
   `TauCeti.IsSmoothTriangulation.contMDiffOn_coordinates_symm_image_range_faceInclusion`: the
   barycentric coordinates of the inverse are `Cⁿ` on it.
+* `TauCeti.IsSmoothTriangulation.contMDiffOn_image_range_faceInclusion_iff`: a map is `Cⁿ` on `κ(σ)`
+  exactly when its composite with `κ` is `Cⁿ` within `σ` in barycentric coordinates.
 * `TauCeti.IsSimplexImmersion.range_mfderivWithin_coordinates`,
   `TauCeti.IsSmoothTriangulation.range_mfderivWithin_coordinates_symm`: the range of their
   derivative is the space of directions of the simplex.
@@ -252,6 +254,39 @@ theorem contMDiffOn_coordinates_symm_image_range_faceInclusion {n : ℕ∞} [IsM
   rw [← range_comp]
   exact (isSmoothTriangulation_iff.mp h σ).contMDiffOn_coordinates hcard
     (coordinates_symm_comp_faceInclusion σ) (continuous_coordinates_symm σ.val).continuousOn
+
+/-- **Regularity on a closed top simplex in barycentric coordinates.** Let `κ` be a `Cⁿ`
+triangulation, `n ≤ ∞`, of a manifold modelled on a finite-dimensional space `E`, and `σ` a face
+with `dim E + 1` vertices. A map `p` is `Cⁿ` on `κ(σ)`, boundary points included, exactly when
+`p ∘ κ` is, in barycentric coordinates on `σ`, the restriction of a map which is `Cⁿ` within the
+standard simplex. -/
+theorem contMDiffOn_image_range_faceInclusion_iff {n : ℕ∞} [IsManifold I n M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {G : Type*} [TopologicalSpace G]
+    {J : ModelWithCorners ℝ F G} {N : Type*} [TopologicalSpace N] [ChartedSpace G N] {p : M → N}
+    (h : IsSmoothTriangulation I n κ) (σ : Face K) (hcard : σ.val.card = finrank ℝ E + 1) :
+    ContMDiffOn I J n p (κ '' range (faceInclusion K σ)) ↔
+      ∃ P : (σ.val → ℝ) → N,
+        (∀ x : StandardSimplex σ.val, P (fun a ↦ x.val a) = p (κ (faceInclusion K σ x))) ∧
+          ContMDiffOn 𝓘(ℝ, σ.val → ℝ) J n P
+            (range fun t : Convexity.StdSimplex ℝ σ.val ↦ ⇑t.weights) := by
+  constructor
+  · intro hp
+    obtain ⟨Φ, hΦg, hΦ, -⟩ := isSimplexImmersion_iff.mp (isSmoothTriangulation_iff.mp h σ)
+    refine ⟨p ∘ Φ, fun x ↦ congrArg p (hΦg x), hp.comp hΦ ?_⟩
+    rw [← Finset.range_standardSimplex_coordinates]
+    rintro _ ⟨x, rfl⟩
+    exact ⟨_, mem_range_self x, (hΦg x).symm⟩
+  · rintro ⟨P, hPg, hP⟩
+    have hco (x : StandardSimplex σ.val) :
+        (fun a : σ.val ↦ (κ.symm (κ (faceInclusion K σ x))).val a) = fun a : σ.val ↦ x.val a := by
+      simp only [Homeomorph.symm_apply_apply, faceInclusion_val]
+    refine (hP.comp (h.contMDiffOn_coordinates_symm_image_range_faceInclusion σ hcard)
+      ?_).congr ?_
+    · rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+      rw [mem_preimage, hco]
+      exact Finset.standardSimplex_coordinates_mem_range_weights x
+    · rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+      rw [comp_apply, hco, hPg]
 
 /-- The barycentric coordinates of `κ⁻¹` on the vertices of a top simplex `σ` are differentiable
 within the closed simplex `κ(σ)`, whatever the class of the triangulation. -/

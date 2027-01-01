@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
@@ -58,6 +59,8 @@ correspond to `∏_v GL_ι(𝒪_v)`.
   adelic point of `GLₙ` is the component of its matrix.
 * `TauCeti.AdelicPoints.mem_range_mapDomain_upperTriangular_iff`: an adelic point of `GLₙ` comes
   from the upper triangular subgroup exactly when its components are upper triangular.
+* `TauCeti.AdelicPoints.map_snd_onPoints`: for a closed immersion of an affine group into `GLₙ`, the
+  finite component of the matrix of an adelic point is the matrix of its finite component.
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv`: the same isomorphism on
   invertible matrices over the finite adeles indexed by any finite type `ι`, given by the local
   components (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_apply`); it sends a rational
@@ -353,6 +356,17 @@ theorem mem_range_mapDomain_upperTriangular_iff
     refine AdeleRing.ext (fun w ↦ ?_) fun v ↦ ?_
     · simpa using UpperTriangularGroup.mem_iff.1 (hinf w) hij
     · simpa using DFunLike.congr_fun (UpperTriangularGroup.mem_iff.1 hfin hij) v
+
+/-- The finite component of the matrix of an adelic point is the matrix of its finite component. -/
+theorem map_snd_onPoints {H : Type*} [Semiring H] [Bialgebra K H]
+    (e : GeneralLinear.ClosedImmersion K H) (x : AdelicPoints R K H) :
+    Matrix.GeneralLinearGroup.map
+      (RingHom.snd (NumberField.InfiniteAdeleRing K) (FiniteAdeleRing R K))
+      (e.onPoints (NumberField.AdeleRing R K) x) =
+        e.onPoints (FiniteAdeleRing R K) (finiteProjection R K H x) := by
+  refine Matrix.GeneralLinearGroup.ext fun i j ↦ ?_
+  rw [Matrix.GeneralLinearGroup.map_apply, e.onPoints_apply, e.onPoints_apply,
+    finiteProjection_apply_apply, RingHom.coe_snd]
 
 end AdelicPoints
 
