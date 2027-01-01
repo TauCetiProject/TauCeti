@@ -255,9 +255,8 @@ theorem _root_.ContDiff.exists_eqOn_ball_holderWith_fderiv [FiniteDimensional �
   obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, ∀ x ∈ ball c (3 * r), ∀ y ∈ ball c (3 * r), edist x y ≤ D :=
     ⟨_, fun _ hx _ hy => Metric.edist_le_diam_of_mem isBounded_ball hx hy⟩
   have hcurry :
-      iteratedFDeriv ℝ 1 f = (continuousMultilinearCurryFin1 ℝ E F).symm ∘ fderiv ℝ f := by
-    rw [fderiv_eq_continuousMultilinearCurryFin1_comp (𝕜 := ℝ) f, ← Function.comp_assoc,
-      LinearIsometryEquiv.symm_comp_self, Function.id_comp]
+      iteratedFDeriv ℝ 1 f = (continuousMultilinearCurryFin1 ℝ E F).symm ∘ fderiv ℝ f :=
+    funext fun x ↦ (continuousMultilinearCurryFin1_symm_fderiv f x).symm
   have hH := holderWith_iteratedFDeriv_cutoff_smul (k := 1) (by simpa using hf.contDiffOn) hχ
     isOpen_ball (convex_ball c _) hχs hβ1 hM hN (hcurry ▸
       (continuousMultilinearCurryFin1 ℝ E F).symm.isometry.comp_holderOnWith

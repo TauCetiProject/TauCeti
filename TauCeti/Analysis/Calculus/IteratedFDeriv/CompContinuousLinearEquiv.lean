@@ -319,8 +319,9 @@ theorem norm_iteratedFDeriv_sub_comp
     ‖iteratedFDeriv 𝕜 j (t ∘ f ∘ e) x - iteratedFDeriv 𝕜 j (t ∘ f ∘ e) y‖ =
       ‖iteratedFDeriv 𝕜 j f (e x) - iteratedFDeriv 𝕜 j f (e y)‖ := by
   have hr (z : E') : iteratedFDeriv 𝕜 j (f ∘ e) z =
-      (iteratedFDeriv 𝕜 j f (e z)).compContinuousLinearMap fun _ => (e : E' →L[𝕜] E) :=
-    e.toContinuousLinearEquiv.iteratedFDeriv_comp_right f z j
+      (iteratedFDeriv 𝕜 j f (e z)).compContinuousLinearMap fun _ => (e : E' →L[𝕜] E) := by
+    simpa only [LinearIsometryEquiv.coe_coe] using
+      e.toContinuousLinearEquiv.iteratedFDeriv_comp_right f z j
   rw [t.norm_iteratedFDeriv_comp_left_sub (f ∘ e) (f ∘ e), hr, hr]
   have he : (iteratedFDeriv 𝕜 j f (e x)).compContinuousLinearMap (fun _ => (e : E' →L[𝕜] E)) -
       (iteratedFDeriv 𝕜 j f (e y)).compContinuousLinearMap (fun _ => (e : E' →L[𝕜] E)) =

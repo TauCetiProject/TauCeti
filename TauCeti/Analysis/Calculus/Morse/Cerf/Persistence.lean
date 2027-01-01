@@ -513,13 +513,7 @@ private theorem dist_fderiv_fderiv_slice_le {z : ℝ × E} (hf : ContDiffAt ℝ 
   have hg' : fderiv ℝ (fun w : ℝ × E ↦ fderiv ℝ (g w.1) w.2) z = _ :=
     (hasFDerivAt_fderiv_slice_right hg).fderiv
   rw [hf', hg', ← ContinuousLinearMap.comp_sub]
-  -- Currying identifies the second iterated derivatives with the curried second derivatives.
-  have hcurry : ‖fderiv ℝ (fderiv ℝ (uncurry g)) z - fderiv ℝ (fderiv ℝ (uncurry f)) z‖ =
-      ‖iteratedFDeriv ℝ 2 (uncurry g) z - iteratedFDeriv ℝ 2 (uncurry f) z‖ := by
-    rw [← continuousMultilinearCurryFin2_iteratedFDeriv_two,
-      ← continuousMultilinearCurryFin2_iteratedFDeriv_two, ← LinearIsometryEquiv.map_sub,
-      LinearIsometryEquiv.norm_map]
-  refine le_trans ?_ hcurry.le
+  refine le_trans ?_ (norm_fderiv_fderiv_sub (𝕜 := ℝ) (uncurry g) (uncurry f) z z).le
   refine ContinuousLinearMap.opNorm_le_bound _ (ContinuousLinearMap.opNorm_nonneg _) fun v ↦ ?_
   -- Restricting a linear form to directions in `E` does not increase its norm.
   refine ((ContinuousLinearMap.opNorm_comp_le _ _).trans
@@ -535,9 +529,7 @@ private theorem dist_fderiv_fderiv_apply_le {t : ℝ} {x : E}
       ‖iteratedFDeriv ℝ 2 (uncurry g) (t, x) - iteratedFDeriv ℝ 2 (uncurry f) (t, x)‖ := by
   have h₂ : ‖iteratedFDeriv ℝ 2 (g t) x - iteratedFDeriv ℝ 2 (f t) x‖ ≤ _ :=
     hg.norm_iteratedFDeriv_prod_right_sub_le hf 2 (by norm_num)
-  rw [← LinearIsometryEquiv.norm_map (continuousMultilinearCurryFin2 ℝ E ℝ),
-    LinearIsometryEquiv.map_sub, continuousMultilinearCurryFin2_iteratedFDeriv_two,
-    continuousMultilinearCurryFin2_iteratedFDeriv_two] at h₂
+  rw [← norm_fderiv_fderiv_sub] at h₂
   rw [dist_eq_norm, ← sub_apply]
   exact ((ContinuousLinearMap.le_opNorm _ u).trans_eq (by rw [hu, mul_one])).trans h₂
 

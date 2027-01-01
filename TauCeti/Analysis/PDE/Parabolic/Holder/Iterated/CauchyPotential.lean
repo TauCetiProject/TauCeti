@@ -101,7 +101,8 @@ private theorem holderWith_datum (g : CkHolderSpace k α E F) {r m : ℕ} (h : 2
   rw [← holderOnWith_univ]
   refine HolderOnWith.of_dist_le fun x _ y _ ↦ ?_
   rw [dist_eq_norm]
-  refine (norm_iteratedFDeriv_iterate_laplacian_sub_le g.contDiff (by omega) x y).trans ?_
+  refine (norm_iteratedFDeriv_iterate_laplacian_sub_le g.contDiff g.contDiff (by omega)
+    x y).trans ?_
   have hH := g.memHolder_iteratedFDeriv.holderWith.dist_le x y
   rw [dist_eq_norm] at hH
   rw [show m + 2 * r = k by omega]

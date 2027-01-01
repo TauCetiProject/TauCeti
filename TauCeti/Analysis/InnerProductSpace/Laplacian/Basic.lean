@@ -219,11 +219,11 @@ theorem norm_laplacian_le_norm_iteratedFDeriv_two (f : E → F) (x : E) :
   rw [← norm_iteratedFDeriv_fderiv, norm_iteratedFDeriv_one]
   exact norm_laplacian_le f x
 
-/-- Differences of the Laplacian are bounded by the dimension times the differences of the second
-Fréchet derivative: `‖Δ f x - Δ f y‖ ≤ dim E * ‖D²f x - D²f y‖`. -/
-theorem norm_laplacian_sub_laplacian_le (f : E → F) (x y : E) :
-    ‖Δ f x - Δ f y‖ ≤
-      Module.finrank ℝ E * ‖fderiv ℝ (fderiv ℝ f) x - fderiv ℝ (fderiv ℝ f) y‖ := by
+/-- Differences of the Laplacians of two functions are bounded by the dimension times the
+differences of their second Fréchet derivatives: `‖Δ f x - Δ g y‖ ≤ dim E * ‖D²f x - D²g y‖`. -/
+theorem norm_laplacian_sub_laplacian_le (f g : E → F) (x y : E) :
+    ‖Δ f x - Δ g y‖ ≤
+      Module.finrank ℝ E * ‖fderiv ℝ (fderiv ℝ f) x - fderiv ℝ (fderiv ℝ g) y‖ := by
   rw [laplacian_eq_traceL, laplacian_eq_traceL, ← map_sub]
   exact ContinuousLinearMap.norm_traceL_apply_le _
 

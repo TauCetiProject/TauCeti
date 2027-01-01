@@ -175,9 +175,8 @@ theorem integrable_iteratedFDeriv_two_of_norm_le [FiniteDimensional ℝ E] [Norm
     (hf₂ : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C * (1 + ‖x‖) ^ m) :
     Integrable (iteratedFDeriv ℝ 2 f) μ := by
   have h : iteratedFDeriv ℝ 2 f =
-      (TauCeti.continuousMultilinearCurryFin2 ℝ E F).symm ∘ fderiv ℝ (fderiv ℝ f) := by
-    ext1 x
-    simp [← TauCeti.continuousMultilinearCurryFin2_iteratedFDeriv_two]
+      (TauCeti.continuousMultilinearCurryFin2 ℝ E F).symm ∘ fderiv ℝ (fderiv ℝ f) :=
+    funext fun x ↦ (TauCeti.continuousMultilinearCurryFin2_symm_fderiv_fderiv f x).symm
   refine integrable_of_norm_le_mul_one_add_norm_pow ?_ hf₂
   rw [h]
   exact (TauCeti.continuousMultilinearCurryFin2 ℝ E F).symm.continuous.comp_aestronglyMeasurable

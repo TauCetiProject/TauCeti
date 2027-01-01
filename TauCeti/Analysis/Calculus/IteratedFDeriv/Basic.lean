@@ -160,18 +160,21 @@ theorem holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two {C r : ℝ≥0} {s : S
 
 /-- Postcomposition with a linear isometric equivalence preserves the norm of differences of
 iterated derivatives, without differentiability assumptions. Mathlib's
-`LinearIsometryEquiv.norm_iteratedFDeriv_comp_left` is the case of a single derivative, and the
-proof follows that of `LinearIsometryEquiv.norm_iteratedFDerivWithin_comp_left`. -/
+`LinearIsometryEquiv.norm_iteratedFDeriv_comp_left` is the case of a single derivative. -/
 theorem _root_.LinearIsometryEquiv.norm_iteratedFDeriv_comp_left_sub {G : Type*}
     [NormedAddCommGroup G] [NormedSpace 𝕜 G] (e : F ≃ₗᵢ[𝕜] G) (f g : E → F) (i : ℕ) (x y : E) :
     ‖iteratedFDeriv 𝕜 i (e ∘ f) x - iteratedFDeriv 𝕜 i (e ∘ g) y‖ =
       ‖iteratedFDeriv 𝕜 i f x - iteratedFDeriv 𝕜 i g y‖ := by
+  -- The proof follows Mathlib's `LinearIsometryEquiv.norm_iteratedFDerivWithin_comp_left`.
   have h (u : E → F) (z : E) : iteratedFDeriv 𝕜 i (e ∘ u) z =
       ContinuousLinearMap.compContinuousMultilinearMapL 𝕜 (fun _ : Fin i ↦ E) F G
-        e.toLinearIsometry.toContinuousLinearMap (iteratedFDeriv 𝕜 i u z) :=
-    e.toContinuousLinearEquiv.iteratedFDeriv_comp_left
-  rw [h, h, ← map_sub]
-  exact e.toLinearIsometry.norm_compContinuousMultilinearMap _
+        e.toLinearIsometry.toContinuousLinearMap (iteratedFDeriv 𝕜 i u z) := by
+    simpa only [LinearIsometryEquiv.coe_coe,
+      LinearIsometryEquiv.toContinuousLinearMap_toLinearIsometry,
+      ContinuousLinearMap.compContinuousMultilinearMapL_apply] using
+      e.toContinuousLinearEquiv.iteratedFDeriv_comp_left (f := u) (x := z) (i := i)
+  rw [h, h, ← map_sub, ContinuousLinearMap.compContinuousMultilinearMapL_apply,
+    LinearIsometry.norm_compContinuousMultilinearMap]
 
 /-- Differences of the `i`-th iterated derivatives of the `m`-th iterated derivatives of `f` and
 `g` have the same norm as differences of their `(i + m)`-th iterated derivatives, without
@@ -484,26 +487,22 @@ theorem _root_.HolderOnWith.iteratedFDeriv_congr {f g : E → F} {s : Set E} {K 
     (Filter.EventuallyEq.iteratedFDeriv 𝕜 (eventually_nhdsSet_iff_forall.1 hfg x hx) k).eq_of_nhds
 
 /-- Where a function `ζ` equals one on a neighbourhood of `x`, every iterated derivative of `ζ * u`
-at `x` is that of `u`. Of the multiplication only the left unit law `hone` is used; in a
-`MulOneClass` it is `one_mul`. -/
-theorem _root_.Filter.EventuallyEq.iteratedFDeriv_mul_eq [One F] [Mul F] {k : ℕ}
-    {ζ u : E → F} {x : E} (hζ : ζ =ᶠ[𝓝 x] 1) (hone : ∀ a : F, 1 * a = a) :
+at `x` is that of `u`. -/
+theorem _root_.Filter.EventuallyEq.iteratedFDeriv_mul_eq [MulOneClass F] {k : ℕ}
+    {ζ u : E → F} {x : E} (hζ : ζ =ᶠ[𝓝 x] 1) :
     iteratedFDeriv 𝕜 k (ζ * u) x = iteratedFDeriv 𝕜 k u x := by
-  have hu : 1 * u = u := funext fun y ↦ hone (u y)
-  have hev : ζ * u =ᶠ[𝓝 x] u := by simpa only [hu] using hζ.mul_right (f₃ := u)
+  have hev : ζ * u =ᶠ[𝓝 x] u := by simpa only [one_mul] using hζ.mul_right (f₃ := u)
   exact (hev.iteratedFDeriv 𝕜 k).eq_of_nhds
 
 /-- Where a function `ζ` equals one on a neighbourhood of every point of `s`, Hölder continuity of
-an iterated derivative of `ζ * u` on `s` gives that of `u` on `s`, with the same constant. Of the
-multiplication only the left unit law `hone` is used; in a `MulOneClass` it is `one_mul`. -/
-theorem _root_.HolderOnWith.iteratedFDeriv_of_mul_of_subset_interior [One F] [Mul F] {k : ℕ}
+an iterated derivative of `ζ * u` on `s` gives that of `u` on `s`, with the same constant. -/
+theorem _root_.HolderOnWith.iteratedFDeriv_of_mul_of_subset_interior [MulOneClass F] {k : ℕ}
     {ζ u : E → F} {s : Set E} {C r : ℝ≥0}
-    (h : HolderOnWith C r (iteratedFDeriv 𝕜 k (ζ * u)) s) (hone : ∀ a : F, 1 * a = a)
+    (h : HolderOnWith C r (iteratedFDeriv 𝕜 k (ζ * u)) s)
     (hs : s ⊆ interior (ζ ⁻¹' {1})) :
     HolderOnWith C r (iteratedFDeriv 𝕜 k u) s := by
   have hζ : ζ =ᶠ[𝓝ˢ s] 1 := subset_interior_iff_mem_nhdsSet.1 hs
-  have hu : 1 * u = u := funext fun y ↦ hone (u y)
-  exact h.iteratedFDeriv_congr (by simpa only [hu] using hζ.mul_right (f₃ := u))
+  exact h.iteratedFDeriv_congr (by simpa only [one_mul] using hζ.mul_right (f₃ := u))
 
 /-- **Derivatives vanish outside the closure of a coordinate set.** If `f y' = 0` for all `y'` near
 `y` with `b y' ∉ T`, and `b` is continuous at `y` with `b y ∉ closure T`, then every iterated
