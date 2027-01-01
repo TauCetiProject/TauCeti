@@ -74,6 +74,14 @@ instance orderedStructure_orderStructure (M : Type*) [LE M] :
     @OrderedStructure Language.order M _ _ (orderStructure M) :=
   @OrderedStructure.mk _ _ _ _ (orderStructure M) fun _ ↦ Iff.rfl
 
+/-- A type with an explicitly given linear order models the theory of linear orders under the
+corresponding order structure. -/
+theorem orderStructure_model_of_linearOrder {X : Type*} (lo : LinearOrder X) :
+    @Theory.Model _ X (@orderStructure X lo.toLE) Language.order.linearOrderTheory := by
+  let := lo
+  let := orderStructure X
+  infer_instance
+
 /-- Expanding a language by the order symbol preserves the interpretation of `≤`. -/
 instance orderedStructure_sum {L : Language} {M : Type*} [L.Structure M] [LE M]
     [Language.order.Structure M] [Language.order.OrderedStructure M] :

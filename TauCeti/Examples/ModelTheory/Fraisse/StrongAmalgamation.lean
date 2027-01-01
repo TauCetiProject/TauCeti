@@ -18,7 +18,7 @@ meet exactly in the root. Two chains `a < b` and `a < c` amalgamate into the cha
 
 public section
 
-open FirstOrder FirstOrder.Language FirstOrder.Language.Structure Set SimpleGraph
+open FirstOrder FirstOrder.Language FirstOrder.Language.Structure Set SimpleGraph TauCeti
 
 namespace TauCeti.StrongAmalgamationExamples
 
@@ -39,8 +39,8 @@ private theorem graphRoot_apply (x : Fin 1) :
     graphRoot x = 0 := by
   let := (⊥ : SimpleGraph (Fin 1)).structure
   let := (⊤ : SimpleGraph (Fin 2)).structure
-  rw [graphRoot, SimpleGraph.Embedding.toLanguageEmbedding_apply]
-  rfl
+  simp only [graphRoot, SimpleGraph.Embedding.toLanguageEmbedding_apply, RelEmbedding.coe_mk]
+  simp [DFunLike.coe]
 
 private theorem graphRoot_range :
     letI := (⊥ : SimpleGraph (Fin 1)).structure
@@ -79,24 +79,16 @@ theorem graph_check : (
   refine ⟨?_, ?_, Language.graph.not_freeAmalgamGraph_adj_of_notMem_range _ _ h1 h1⟩
   · have hc : Nat.card ↥(range graphRoot)ᶜ = 1 := by
       rw [graphRoot_range]
-      let e : ↥({0} : Set (Fin 2))ᶜ ≃ Unit :=
-        { toFun := fun _ => ()
-          invFun := fun _ => ⟨1, by simp⟩
-          left_inv := by
-            rintro ⟨x, hx⟩
-            apply Subtype.ext
-            rcases x with ⟨x, hx'⟩
-            match x, hx' with
-            | 0, _ => exact (hx rfl).elim
-            | 1, _ => rfl
-          right_inv := fun _ => rfl }
-      rw [Nat.card_congr e, Nat.card_unique]
+      classical
+      have h := Nat.card_congr (Equiv.Set.sumCompl ({0} : Set (Fin 2)))
+      rw [Nat.card_sum, Nat.card_unique (α := ↥({0} : Set (Fin 2))), Nat.card_fin] at h
+      omega
     rw [Nat.card_sum, Nat.card_sigma]
     have hu : (∑ _ : Unit, Nat.card ↥(range graphRoot)ᶜ) = 1 := by
       simpa using hc
     rw [hu]
     simp
-  · rw [Language.graph.range_freeAmalgam_inter]
+  · rw [Language.graph.range_freeAmalgamInlEmbedding_inter_range_freeAmalgamInrEmbedding]
     ext x
     constructor
     · rintro ⟨y, rfl⟩
@@ -118,38 +110,38 @@ def orderRoot : Fin 1 ↪[Language.order] Fin 2 :=
       simp [Subsingleton.elim x y]⟩ : Fin 1 ↪o Fin 2)
 
 private theorem orderRoot_apply (x : Fin 1) : orderRoot x = 0 := by
-  unfold orderRoot StrongHomClass.toEmbedding
-  -- The order embedding sends every root point to zero.
-  rfl
+  simp only [orderRoot, StrongHomClass.toEmbedding_toFun, RelEmbedding.coe_mk]
+  simp [DFunLike.coe]
 
 -- The extensions `a < b` and `a < c` of the root `a` amalgamate as `a < b < c`, with
 -- distinct `b` and `c`.
 /-- Two chains extending a single root amalgamate into a three-element chain. -/
 theorem linearOrder_check :
-    let b : linearOrderAmalgamCarrier (B := Fin 2) orderRoot := .inl 1
-    let c : linearOrderAmalgamCarrier (B := Fin 2) orderRoot :=
-      linearOrderAmalgamInr orderRoot orderRoot 1
-    let a : linearOrderAmalgamCarrier (B := Fin 2) orderRoot := .inl 0
-    linearOrderAmalgamLE orderRoot orderRoot a b ∧
-      linearOrderAmalgamLE orderRoot orderRoot b c ∧ a ≠ b ∧ b ≠ c := by
-  intro b c a
+    let o : Fin 1 ↪o Fin 2 := OrderEmbedding.ofStrictMono orderRoot (HomClass.strictMono orderRoot)
+    let b : linearOrderAmalgamCarrier o o := .inl 1
+    let c : linearOrderAmalgamCarrier o o :=
+      linearOrderAmalgamGlue o o 1
+    let a : linearOrderAmalgamCarrier o o := .inl 0
+    linearOrderAmalgamLE o o a b ∧
+      linearOrderAmalgamLE o o b c ∧ a ≠ b ∧ b ≠ c := by
+  intro o b c a
   have h1 : (1 : Fin 2) ∉ range orderRoot := by
     rintro ⟨x, hx⟩
     rw [orderRoot_apply] at hx
     exact (by decide : (0 : Fin 2) ≠ 1) hx
-  have hc : c = .inr ⟨1, h1⟩ := linearOrderAmalgamInr_of_notMem orderRoot orderRoot h1
-  have hpred : linearOrderAmalgamPred orderRoot orderRoot (.inl 1) =
-      linearOrderAmalgamPred orderRoot orderRoot (.inr ⟨1, h1⟩) := by
-    rw [linearOrderAmalgamPred_inl, linearOrderAmalgamPred_inr]
+  have hc : c = .inr ⟨1, h1⟩ := linearOrderAmalgamGlue_of_notMem o o h1
+  have hcut : linearOrderAmalgamCut o o (.inl 1) =
+      linearOrderAmalgamCut o o (.inr ⟨1, h1⟩) := by
+    rw [linearOrderAmalgamCut_inl, linearOrderAmalgamCut_inr]
   refine ⟨?_, ?_, ?_, ?_⟩
-  · exact (linearOrderAmalgamLE_inl_inl orderRoot orderRoot 0 1).2 (by decide)
+  · exact (linearOrderAmalgamLE_inl_inl o o 0 1).2 (by decide)
   · rw [hc]
-    exact (linearOrderAmalgamLE_inl_inr_of_pred_eq orderRoot orderRoot hpred).1
+    exact (linearOrderAmalgamLE_inl_inr_of_cut_eq o o hcut).1
   · intro h
-    have hh : (Sum.inl 0 : linearOrderAmalgamCarrier (B := Fin 2) orderRoot) = .inl 1 := h
+    have hh : (Sum.inl 0 : linearOrderAmalgamCarrier o o) = .inl 1 := h
     exact (by decide : (0 : Fin 2) ≠ 1) (Sum.inl_injective hh)
   · intro h
-    have hh : (Sum.inl 1 : linearOrderAmalgamCarrier (B := Fin 2) orderRoot) = .inr ⟨1, h1⟩ :=
+    have hh : (Sum.inl 1 : linearOrderAmalgamCarrier o o) = .inr ⟨1, h1⟩ :=
       h.trans hc
     cases hh
 

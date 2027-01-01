@@ -7,8 +7,7 @@ module
 
 public import Mathlib.ModelTheory.Graph
 public import TauCeti.Combinatorics.SimpleGraph.FreeAmalgam
-import TauCeti.ModelTheory.BackAndForth.Graph
-import Mathlib.Data.Fin.Tuple.Reflection
+public import TauCeti.ModelTheory.BackAndForth.Graph
 public import TauCeti.ModelTheory.Fraisse.StrongAmalgamation
 
 /-!
@@ -28,7 +27,8 @@ property: the images of the two factors meet exactly in the image of the base.
 
 ## Main results
 
-* `FirstOrder.Language.graph.range_freeAmalgam_inter`: the images meet exactly in the root.
+* `FirstOrder.Language.graph.range_freeAmalgamInlEmbedding_inter_range_freeAmalgamInrEmbedding`:
+  the images meet exactly in the root.
 * `FirstOrder.Language.graph.freeAmalgamGraph_adj_iff`: every edge comes from one of the factors.
 * `FirstOrder.Language.graph.not_freeAmalgamGraph_adj_of_notMem_range`: there are no edges between
   the two new parts.
@@ -45,30 +45,6 @@ namespace FirstOrder.Language.graph
 
 open Structure
 
-private theorem map_adj_pair {X Y : Type*} [Language.graph.Structure X]
-    [Language.graph.Structure Y] (u : X ↪[Language.graph] Y) (a b : X) :
-    RelMap adj ![u a, u b] ↔ RelMap adj ![a, b] := by
-  have h : ⇑u ∘ ![a, b] = ![u a, u b] := (FinVec.map_eq u ![a, b]).symm
-  rw [← h]
-  exact u.map_rel adj ![a, b]
-
-/-- Convert an embedding of the graph underlying a model of the theory of simple graphs into an
-embedding in the language of graphs. -/
-private def toLanguageEmbeddingOfModel {V W : Type w} [Language.graph.Structure V]
-    [V ⊨ Theory.simpleGraph] {H : SimpleGraph W} (e : simpleGraphOfStructure V ↪g H) :
-    letI := H.structure
-    V ↪[Language.graph] W :=
-  letI := H.structure
-  { toEmbedding := e.toEmbedding
-    map_fun' := fun f => isEmptyElim f
-    map_rel' := fun
-      | .adj, x => by
-        have hx : x = ![x 0, x 1] := (FinVec.etaExpand_eq x).symm
-        rw [SimpleGraph.relMap_adj]
-        -- Function composition evaluates the composite at either index.
-        refine e.map_rel_iff.trans ?_
-        rw [simpleGraphOfStructure_adj, ← hx] }
-
 variable {M N P : Type w} [Language.graph.Structure M] [Language.graph.Structure N]
   [Language.graph.Structure P] [N ⊨ Theory.simpleGraph] [P ⊨ Theory.simpleGraph]
 
@@ -84,12 +60,15 @@ private noncomputable def freeAmalgamRoot :
       map_rel_iff' := by
         intro a b
         simp only [G₀, SimpleGraph.comap_adj, simpleGraphOfStructure_adj]
-        exact (map_adj_pair g a b).trans (map_adj_pair f a b).symm }
+        exact (_root_.FirstOrder.Language.Embedding.relMap_adj_pair_iff g a b).trans
+          (_root_.FirstOrder.Language.Embedding.relMap_adj_pair_iff f a b).symm }
   (SimpleGraph.Embedding.comap ⟨f, f.injective⟩ (simpleGraphOfStructure N)).comp
     g'.isoInduceRange.symm.toEmbedding
 
 private theorem freeAmalgamRoot_apply_self (m : M) :
     freeAmalgamRoot f g ⟨g m, mem_range_self m⟩ = f m := by
+  -- The root embedding applies the inverse isomorphism onto the range of g,
+  -- which is built from Equiv.ofInjective, and then applies f.
   have h : freeAmalgamRoot f g ⟨g m, mem_range_self m⟩ =
       f ((Equiv.ofInjective g g.injective).symm ⟨g m, mem_range_self m⟩) := rfl
   rw [h, Equiv.ofInjective_symm_apply]
@@ -99,40 +78,32 @@ the base are identified, and no edges are added between the new vertices of the 
 noncomputable def freeAmalgamGraph : SimpleGraph (N ⊕ Σ _ : Unit, ↥(range g)ᶜ) :=
   freeAmalgam fun _ : Unit => freeAmalgamRoot f g
 
-/-- The free amalgam graph is the free amalgam of simple graphs along the root. -/
-private theorem freeAmalgamGraph_def :
-    freeAmalgamGraph f g = freeAmalgam fun _ : Unit => freeAmalgamRoot f g :=
-  (rfl)
-
-/-- The free amalgam of models of the theory of simple graphs is again a model of that theory,
-when its vertices carry the structure of the free amalgam. -/
-instance freeAmalgamGraphModel :
-    @Theory.Model _ _ (freeAmalgamGraph f g).structure Theory.simpleGraph :=
-  simpleGraph_model _
-
 /-- The embedding of the first factor in the free amalgam, as a language embedding. -/
 noncomputable def freeAmalgamInlEmbedding :
     letI := (freeAmalgamGraph f g).structure
     N ↪[Language.graph] (N ⊕ Σ _ : Unit, ↥(range g)ᶜ) :=
-  toLanguageEmbeddingOfModel (freeAmalgamInl fun _ : Unit => freeAmalgamRoot f g)
+  Embedding.toLanguageEmbeddingOfModel (freeAmalgamInl fun _ : Unit => freeAmalgamRoot f g)
 
 /-- The embedding of the second factor in the free amalgam, as a language embedding. -/
 noncomputable def freeAmalgamInrEmbedding :
     letI := (freeAmalgamGraph f g).structure
     P ↪[Language.graph] (N ⊕ Σ _ : Unit, ↥(range g)ᶜ) :=
-  toLanguageEmbeddingOfModel (freeAmalgamEmbedding (fun _ : Unit => freeAmalgamRoot f g) ())
+  Embedding.toLanguageEmbeddingOfModel
+    (freeAmalgamEmbedding (fun _ : Unit => freeAmalgamRoot f g) ())
 
 @[simp]
 theorem freeAmalgamInlEmbedding_apply (x : N) :
     letI := (freeAmalgamGraph f g).structure
     freeAmalgamInlEmbedding f g x = .inl x :=
-  freeAmalgamInl_apply (fun _ : Unit => freeAmalgamRoot f g) x
+  (Embedding.toLanguageEmbeddingOfModel_apply _ x).trans
+    (freeAmalgamInl_apply (fun _ : Unit => freeAmalgamRoot f g) x)
 
 private theorem freeAmalgamInrEmbedding_eq_glue (x : P) :
     letI := (freeAmalgamGraph f g).structure
     freeAmalgamInrEmbedding f g x =
       freeAmalgamGlue (fun _ : Unit => freeAmalgamRoot f g) () x :=
-  freeAmalgamEmbedding_apply (fun _ : Unit => freeAmalgamRoot f g) () x
+  (Embedding.toLanguageEmbeddingOfModel_apply _ x).trans
+    (freeAmalgamEmbedding_apply (fun _ : Unit => freeAmalgamRoot f g) () x)
 
 @[simp]
 theorem freeAmalgamInrEmbedding_apply_self (m : M) :
@@ -153,7 +124,7 @@ theorem freeAmalgamInrEmbedding_of_notMem {x : P} (hx : x ∉ range g) :
     freeAmalgamGlue_of_notMem (fun _ : Unit => freeAmalgamRoot f g) hx]
 
 /-- The two embeddings of the free amalgam agree on the base. -/
-theorem freeAmalgamEmbedding_comp :
+theorem freeAmalgamInlEmbedding_comp_eq_freeAmalgamInrEmbedding_comp :
     letI := (freeAmalgamGraph f g).structure
     (freeAmalgamInlEmbedding f g).comp f = (freeAmalgamInrEmbedding f g).comp g := by
   let := (freeAmalgamGraph f g).structure
@@ -163,7 +134,7 @@ theorem freeAmalgamEmbedding_comp :
     freeAmalgamInrEmbedding_apply_self]
 
 /-- The images of the two factors meet exactly in the image of the base. -/
-theorem range_freeAmalgam_inter :
+theorem range_freeAmalgamInlEmbedding_inter_range_freeAmalgamInrEmbedding :
     letI := (freeAmalgamGraph f g).structure
     range (freeAmalgamInlEmbedding f g) ∩ range (freeAmalgamInrEmbedding f g) =
       range ((freeAmalgamInlEmbedding f g).comp f) := by
@@ -174,17 +145,12 @@ theorem range_freeAmalgam_inter :
   have h2 : ⇑(freeAmalgamInrEmbedding f g) =
       freeAmalgamGlue (fun _ : Unit => freeAmalgamRoot f g) () :=
     funext (freeAmalgamInrEmbedding_eq_glue f g)
-  rw [h1, h2, range_inl_inter_range_freeAmalgamGlue]
-  ext x
-  constructor
-  · rintro ⟨⟨_, m, rfl⟩, rfl⟩
-    refine ⟨m, ?_⟩
-    rw [Embedding.comp_apply, freeAmalgamInlEmbedding_apply]
-    exact congrArg Sum.inl (freeAmalgamRoot_apply_self f g m).symm
-  · rintro ⟨m, rfl⟩
-    refine ⟨⟨g m, mem_range_self m⟩, ?_⟩
-    rw [Embedding.comp_apply, freeAmalgamInlEmbedding_apply]
-    exact congrArg Sum.inl (freeAmalgamRoot_apply_self f g m)
+  rw [h1, h2, range_inl_inter_range_freeAmalgamGlue,
+    ← (rangeFactorization_surjective (f := ⇑g)).range_comp]
+  congr 1
+  funext m
+  rw [Function.comp_apply, Embedding.comp_apply, freeAmalgamInlEmbedding_apply]
+  exact congrArg Sum.inl (freeAmalgamRoot_apply_self f g m)
 
 /-- Every edge of the free amalgam is an edge of the first factor or of the second factor, and
 both factors preserve their edges. -/
@@ -208,12 +174,10 @@ theorem freeAmalgamGraph_adj_iff {x y : N ⊕ Σ _ : Unit, ↥(range g)ᶜ} :
     · exact .inr ⟨(), u, v, h⟩
 
 /-- The first factor preserves and reflects adjacency in the free amalgam. -/
+@[simp]
 theorem freeAmalgamGraph_adj_inl_inl (x y : N) :
-    letI := (freeAmalgamGraph f g).structure
-    (freeAmalgamGraph f g).Adj (freeAmalgamInlEmbedding f g x)
-      (freeAmalgamInlEmbedding f g y) ↔ (simpleGraphOfStructure N).Adj x y := by
-  let := (freeAmalgamGraph f g).structure
-  rw [freeAmalgamInlEmbedding_apply, freeAmalgamInlEmbedding_apply, freeAmalgamGraph]
+    (freeAmalgamGraph f g).Adj (.inl x) (.inl y) ↔ (simpleGraphOfStructure N).Adj x y := by
+  rw [freeAmalgamGraph]
   exact freeAmalgam_adj_inl_inl _
 
 /-- The second factor preserves and reflects adjacency in the free amalgam. -/
@@ -265,9 +229,10 @@ theorem strongAmalgamation_finiteGraphs :
   let Q : Bundled.{w} Language.graph.Structure :=
     @Bundled.of _ (N ⊕ Σ _ : Unit, ↥(range g)ᶜ) (freeAmalgamGraph f g).structure
   refine ⟨Q, freeAmalgamInlEmbedding f g, freeAmalgamInrEmbedding f g, ?_,
-    freeAmalgamEmbedding_comp f g, range_freeAmalgam_inter f g⟩
+    freeAmalgamInlEmbedding_comp_eq_freeAmalgamInrEmbedding_comp f g,
+    range_freeAmalgamInlEmbedding_inter_range_freeAmalgamInrEmbedding f g⟩
   rw [mem_ofPred_eq]
   exact ⟨inferInstanceAs (Finite (N ⊕ Σ _ : Unit, ↥(range g)ᶜ)),
-    freeAmalgamGraphModel f g⟩
+    simpleGraph_model (freeAmalgamGraph f g)⟩
 
 end FirstOrder.Language

@@ -215,6 +215,30 @@ theorem jointEmbedding_representativeClass_iff :
   obtain ⟨k, ⟨g⟩, ⟨h⟩⟩ := hjep i j
   exact ⟨F k, mem_representativeClass k, ⟨g.comp e.toEmbedding⟩, ⟨h.comp f.toEmbedding⟩⟩
 
+/-- Postcomposing both sides of a commuting square with an embedding preserves commutation. -/
+theorem comp_comp_eq_comp_comp_of_comp_eq {M N P Q Q' : Type*}
+    [L.Structure M] [L.Structure N] [L.Structure P] [L.Structure Q] [L.Structure Q']
+    {f : M ↪[L] N} {g : M ↪[L] P} {a : N ↪[L] Q} {b : P ↪[L] Q}
+    (e : Q ↪[L] Q') (h : a.comp f = b.comp g) :
+    (e.comp a).comp f = (e.comp b).comp g := by
+  rw [Embedding.comp_assoc, h, ← Embedding.comp_assoc]
+
+/-- A commuting square between isomorphic copies of structures pulls back along the
+isomorphisms to a commuting square between the original structures. -/
+theorem comp_toEmbedding_comp_eq_comp_toEmbedding_comp
+    {M N P M' N' P' Q : Type*}
+    [L.Structure M] [L.Structure N] [L.Structure P] [L.Structure M'] [L.Structure N']
+    [L.Structure P'] [L.Structure Q]
+    (eM : M ≃[L] M') (eN : N ≃[L] N') (eP : P ≃[L] P')
+    {f : M ↪[L] N} {g : M ↪[L] P} {a : N' ↪[L] Q} {b : P' ↪[L] Q}
+    (h : a.comp (eN.toEmbedding.comp (f.comp eM.symm.toEmbedding)) =
+      b.comp (eP.toEmbedding.comp (g.comp eM.symm.toEmbedding))) :
+    (a.comp eN.toEmbedding).comp f = (b.comp eP.toEmbedding).comp g := by
+  ext x
+  have hx := DFunLike.congr_fun h (eM x)
+  simpa only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding,
+    Language.Equiv.symm_apply_apply] using hx
+
 /-- **Amalgamation.** The isomorphism closure has the amalgamation property exactly when any two
 embeddings out of a representative into representatives are amalgamated in a representative. -/
 theorem amalgamation_representativeClass_iff :
@@ -224,17 +248,14 @@ theorem amalgamation_representativeClass_iff :
   refine ⟨fun h i j k f g => ?_, fun hap => ?_⟩
   · obtain ⟨Q, a, b, ⟨l, ⟨e⟩⟩, hab⟩ := h _ _ _ f g (mem_representativeClass i)
       (mem_representativeClass j) (mem_representativeClass k)
-    refine ⟨l, e.toEmbedding.comp a, e.toEmbedding.comp b, ?_⟩
-    rw [Embedding.comp_assoc, hab, ← Embedding.comp_assoc]
+    exact ⟨l, e.toEmbedding.comp a, e.toEmbedding.comp b,
+      comp_comp_eq_comp_comp_of_comp_eq e.toEmbedding hab⟩
   rintro M N P f g ⟨i, ⟨eM⟩⟩ ⟨j, ⟨eN⟩⟩ ⟨k, ⟨eP⟩⟩
   obtain ⟨l, a, b, h⟩ := hap i j k
     (eN.toEmbedding.comp (f.comp eM.symm.toEmbedding))
     (eP.toEmbedding.comp (g.comp eM.symm.toEmbedding))
-  refine ⟨F l, a.comp eN.toEmbedding, b.comp eP.toEmbedding, mem_representativeClass l, ?_⟩
-  ext x
-  have hx := congrArg (fun h : F i ↪[L] F l => h (eM x)) h
-  simpa only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding,
-    Language.Equiv.symm_apply_apply] using hx
+  exact ⟨F l, a.comp eN.toEmbedding, b.comp eP.toEmbedding, mem_representativeClass l,
+    comp_toEmbedding_comp_eq_comp_toEmbedding_comp eM eN eP h⟩
 
 variable (F) in
 /-- **Fraïssé classes from representatives.** A countable nonempty family of finitely generated

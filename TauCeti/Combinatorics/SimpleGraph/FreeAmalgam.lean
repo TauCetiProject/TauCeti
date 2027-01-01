@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
-public import TauCeti.Data.Set.Glue
+public import Mathlib.Logic.Equiv.Set
 
 /-!
 # Free amalgams of graphs
@@ -47,18 +47,26 @@ namespace SimpleGraph
 variable {ι U : Type*} {W : ι → Type*} {S : ∀ i, Set (W i)} {E : SimpleGraph U}
   {G : ∀ i, SimpleGraph (W i)} (F : ∀ i, (G i).induce (S i) ↪g E)
 
+open Classical in
 /-- The map from the vertices of `G i` to those of the free amalgam: a vertex in `S i` goes to its
 image in `E` under `F i`, and the other vertices are kept. -/
 noncomputable def freeAmalgamGlue (i : ι) (w : W i) : U ⊕ Σ i, ↥(S i)ᶜ :=
-  (S i).glue (F i) (fun x : ↥(S i)ᶜ => (⟨i, x⟩ : Σ i, ↥(S i)ᶜ)) w
+  (Sum.map (F i) (fun x : ↥(S i)ᶜ => (⟨i, x⟩ : Σ i, ↥(S i)ᶜ)) ∘
+    (Equiv.Set.sumCompl (S i)).symm) w
 
 theorem freeAmalgamGlue_of_mem {i : ι} {w : W i} (h : w ∈ S i) :
     freeAmalgamGlue F i w = .inl (F i ⟨w, h⟩) :=
-  (S i).glue_of_mem _ _ h
+  by
+    classical
+    rw [freeAmalgamGlue, Function.comp_apply, Equiv.Set.sumCompl_symm_apply_of_mem h,
+      Sum.map_inl]
 
 theorem freeAmalgamGlue_of_notMem {i : ι} {w : W i} (h : w ∉ S i) :
     freeAmalgamGlue F i w = .inr ⟨i, w, h⟩ :=
-  (S i).glue_of_notMem _ _ h
+  by
+    classical
+    rw [freeAmalgamGlue, Function.comp_apply, Equiv.Set.sumCompl_symm_apply_of_notMem h,
+      Sum.map_inr]
 
 theorem freeAmalgamGlue_eq_inl_iff {i : ι} {w : W i} {u : U} :
     freeAmalgamGlue F i w = .inl u ↔ ∃ h : w ∈ S i, F i ⟨w, h⟩ = u := by
@@ -81,14 +89,30 @@ theorem freeAmalgamGlue_eq_inr_iff {i : ι} {w : W i} {x : Σ i, ↥(S i)ᶜ} :
     exact freeAmalgamGlue_of_notMem F hx
 
 theorem freeAmalgamGlue_injective (i : ι) : Function.Injective (freeAmalgamGlue F i) :=
-  (S i).glue_injective _ _ (F i).injective (fun _ _ h => eq_of_heq (Sigma.mk.inj_iff.mp h).2)
+  by
+    classical
+    exact (Sum.map_injective.2
+      ⟨(F i).injective, fun (x y : ↥(S i)ᶜ) (h : (⟨i, x⟩ : Σ i, ↥(S i)ᶜ) = ⟨i, y⟩) =>
+        eq_of_heq (Sigma.mk.inj_iff.mp h).2⟩).comp (Equiv.Set.sumCompl (S i)).symm.injective
 
 /-- The first graph meets the image of another graph in the free amalgam exactly in the image of
 the part that is glued. -/
 theorem range_inl_inter_range_freeAmalgamGlue (i : ι) :
     Set.range (Sum.inl : U → U ⊕ Σ i, ↥(S i)ᶜ) ∩ Set.range (freeAmalgamGlue F i) =
       Set.range (fun x : S i => (Sum.inl (F i x) : U ⊕ Σ i, ↥(S i)ᶜ)) :=
-  (S i).range_inl_inter_range_glue _ _
+  by
+    classical
+    have hr : Set.range (freeAmalgamGlue F i) =
+        Set.range (Sum.map (F i) (fun x : ↥(S i)ᶜ => (⟨i, x⟩ : Σ i, ↥(S i)ᶜ))) :=
+      EquivLike.range_comp _ _
+    rw [hr]
+    ext z
+    constructor
+    · rintro ⟨⟨u, rfl⟩, ⟨x | x, hx⟩⟩
+      · exact ⟨x, hx⟩
+      · cases hx
+    · rintro ⟨x, rfl⟩
+      exact ⟨⟨F i x, rfl⟩, ⟨.inl x, rfl⟩⟩
 
 /-- The *free amalgam* of a graph `E` and graphs `G i` along embeddings `F i` in `E` of the parts
 of `G i` on `S i`: the union of `E` and the graphs `G i`, which are disjoint outside `E`. -/

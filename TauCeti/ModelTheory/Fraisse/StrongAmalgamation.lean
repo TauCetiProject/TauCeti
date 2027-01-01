@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.ModelTheory.Fraisse
+public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Logic.Equiv.Set
 public import TauCeti.ModelTheory.Fraisse.Representative
 
 /-!
@@ -18,8 +21,9 @@ factors meet exactly in the image of the base. Ordinary amalgamation is Mathlib'
 this intersection condition.
 
 Strong amalgamation implies amalgamation and can be read off a representative family in the same
-way as ordinary amalgamation. The two properties differ: in the empty language, the sets with at
-most one element have ordinary amalgamation but not strong amalgamation.
+way as ordinary amalgamation. The two properties differ: in the empty language, for every `m`, the
+finite sets with at most `m` elements have ordinary amalgamation, but for `m ≥ 1` they do not have
+strong amalgamation.
 
 ## Main definitions
 
@@ -30,9 +34,9 @@ most one element have ordinary amalgamation but not strong amalgamation.
 * `FirstOrder.Language.StrongAmalgamation.amalgamation`: strong amalgamation implies amalgamation.
 * `FirstOrder.Language.strongAmalgamation_representativeClass_iff`: strong amalgamation of an
   isomorphism closure is equivalent to strong amalgamation of the representatives.
-* `FirstOrder.Language.empty.amalgamation_subsingleton` and
-  `FirstOrder.Language.empty.not_strongAmalgamation_subsingleton`: sets with at most one element
-  have amalgamation but not strong amalgamation.
+* `FirstOrder.Language.empty.amalgamation_card_le` and
+  `FirstOrder.Language.empty.not_strongAmalgamation_card_le`: finite sets with at most `m` elements
+  have amalgamation, but for `m ≥ 1` they do not have strong amalgamation.
 -/
 
 public section
@@ -79,8 +83,7 @@ theorem range_comp_subset_inter_range {M N P Q : Type*} [L.Structure M] [L.Struc
   refine ⟨⟨MN m, (Embedding.comp_apply _ _ _).symm⟩, ⟨MP m, ?_⟩⟩
   rw [h, Embedding.comp_apply]
 
-/-- **Strong amalgamation implies amalgamation.** The commuting square is retained and the
-intersection condition is discarded. -/
+/-- Strong amalgamation implies amalgamation. -/
 theorem StrongAmalgamation.amalgamation (h : StrongAmalgamation K) : Amalgamation K := by
   rw [strongAmalgamation_iff] at h
   -- Mathlib's amalgamation asks for the commuting square without the intersection condition.
@@ -104,19 +107,14 @@ theorem strongAmalgamation_representativeClass_iff :
         (mem_representativeClass k)
     obtain ⟨l, ⟨e⟩⟩ := mem_representativeClass_iff.mp hQ
     refine ⟨l, e.toEmbedding.comp a, e.toEmbedding.comp b, ?_, ?_⟩
-    · rw [Embedding.comp_assoc, hab, ← Embedding.comp_assoc]
-    · rw [Embedding.comp_assoc]
-      have e1 : ⇑(e.toEmbedding.comp a) = ⇑e ∘ ⇑a :=
-        funext fun _ => (Embedding.comp_apply _ _ _).trans
-          (congrFun (Language.Equiv.coe_toEmbedding e) _)
-      have e2 : ⇑(e.toEmbedding.comp b) = ⇑e ∘ ⇑b :=
-        funext fun _ => (Embedding.comp_apply _ _ _).trans
-          (congrFun (Language.Equiv.coe_toEmbedding e) _)
-      have e3 : ⇑(e.toEmbedding.comp (a.comp f)) = ⇑e ∘ ⇑(a.comp f) :=
-        funext fun _ => (Embedding.comp_apply _ _ _).trans
-          (congrFun (Language.Equiv.coe_toEmbedding e) _)
-      rw [e1, e2, e3, Set.range_comp, Set.range_comp, Set.range_comp,
-        ← image_inter e.injective, hinter]
+    · exact comp_comp_eq_comp_comp_of_comp_eq e.toEmbedding hab
+    · have hco : ∀ (X : Bundled.{w} L.Structure) (c : X ↪[L] Q),
+          (⇑(e.toEmbedding.comp c) : X → F l) = ⇑e ∘ ⇑c := by
+        intro X c
+        ext x
+        simp only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding, Function.comp_apply]
+      rw [Embedding.comp_assoc, hco _ a, hco _ b, hco _ (a.comp f), Set.range_comp,
+        Set.range_comp, Set.range_comp, ← image_inter e.injective, hinter]
   · intro M N P f g hM hN hP
     obtain ⟨i, ⟨eM⟩⟩ := mem_representativeClass_iff.mp hM
     obtain ⟨j, ⟨eN⟩⟩ := mem_representativeClass_iff.mp hN
@@ -126,11 +124,7 @@ theorem strongAmalgamation_representativeClass_iff :
       (eP.toEmbedding.comp (g.comp eM.symm.toEmbedding))
     refine ⟨F l, a.comp eN.toEmbedding, b.comp eP.toEmbedding,
       mem_representativeClass l, ?_, ?_⟩
-    · apply Embedding.ext
-      intro x
-      have hx := DFunLike.congr_fun hcomp (eM x)
-      simpa only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding,
-        Language.Equiv.symm_apply_apply] using hx
+    · exact comp_toEmbedding_comp_eq_comp_toEmbedding_comp eM eN eP hcomp
     · have hbase : range ((a.comp eN.toEmbedding).comp f) =
           range (a.comp (eN.toEmbedding.comp (f.comp eM.symm.toEmbedding))) := by
         have heq : a.comp (eN.toEmbedding.comp (f.comp eM.symm.toEmbedding)) =
@@ -138,74 +132,131 @@ theorem strongAmalgamation_representativeClass_iff :
           simp only [Embedding.comp_assoc]
         rw [heq]
         exact (EquivLike.range_comp ⇑((a.comp eN.toEmbedding).comp f) eM.symm).symm
-      change range (⇑a ∘ ⇑eN) ∩ range (⇑b ∘ ⇑eP) = _
-      rw [EquivLike.range_comp, EquivLike.range_comp, hinter, ← hbase]
+      have hcoN : (⇑(a.comp eN.toEmbedding) : N → F l) = ⇑a ∘ ⇑eN := by
+        ext x
+        simp only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding, Function.comp_apply]
+      have hcoP : (⇑(b.comp eP.toEmbedding) : P → F l) = ⇑b ∘ ⇑eP := by
+        ext x
+        simp only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding, Function.comp_apply]
+      rw [hcoN, hcoP, EquivLike.range_comp, EquivLike.range_comp, hinter, ← hbase]
 
 namespace empty
 
-/-- In the empty language, a set with at most one element embeds into any nonempty set. -/
-private def embeddingToPoint {X Y : Type w} [Language.empty.Structure X]
-    [Language.empty.Structure Y] [Subsingleton X] (y : Y) : X ↪[Language.empty] Y :=
-  StrongHomClass.toEmbedding (⟨fun _ => y, fun _ _ _ => Subsingleton.elim _ _⟩ : X ↪ Y)
-
-private theorem embeddingToPoint_apply {X Y : Type w} [Language.empty.Structure X]
-    [Language.empty.Structure Y] [Subsingleton X] (y : Y) (x : X) :
-    embeddingToPoint (X := X) y x = y := by
-  rw [embeddingToPoint]
-  -- The underlying function of the constructed embedding is constant.
-  rfl
-
-/-- In the empty language, the class of sets with at most one element has the amalgamation
-property. -/
-theorem amalgamation_subsingleton :
-    Amalgamation {M : Bundled.{w} Language.empty.Structure | Subsingleton M} := by
+/-- In the empty language, for every natural number `m`, the class of finite sets with at most
+`m` elements has the amalgamation property. -/
+theorem amalgamation_card_le (m : ℕ) :
+    Amalgamation {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ m} := by
   classical
+  have extend : ∀ (M N P : Bundled.{w} Language.empty.Structure)
+      (f : M ↪[Language.empty] N) (g : M ↪[Language.empty] P),
+      Finite N → Finite P → Nat.card P ≤ Nat.card N →
+      ∃ h : P ↪[Language.empty] N, h.comp g = f := by
+    intro M N P f g hNf hPf hcard
+    have hcomp : Nat.card ↥(range g)ᶜ ≤ Nat.card ↥(range f)ᶜ := by
+      have hP := Nat.card_congr (Equiv.Set.sumCompl (range g))
+      have hN := Nat.card_congr (Equiv.Set.sumCompl (range f))
+      rw [Nat.card_sum, Nat.card_range_of_injective g.injective] at hP
+      rw [Nat.card_sum, Nat.card_range_of_injective f.injective] at hN
+      omega
+    let _ := Fintype.ofFinite ↥(range g)ᶜ
+    let _ := Fintype.ofFinite ↥(range f)ᶜ
+    have hc : Fintype.card ↥(range g)ᶜ ≤ Fintype.card ↥(range f)ᶜ := by
+      simpa only [← Nat.card_eq_fintype_card] using hcomp
+    let k : ↥(range g)ᶜ ↪ ↥(range f)ᶜ :=
+      (Fintype.equivFin _).toEmbedding.trans
+        ((Fin.castLEEmb hc).trans (Fintype.equivFin _).symm.toEmbedding)
+    let l : range g → range f :=
+      fun x => ⟨f ((Equiv.ofInjective g g.injective).symm x), mem_range_self _⟩
+    have hl : Function.Injective l := by
+      intro x y hxy
+      apply (Equiv.ofInjective g g.injective).symm.injective
+      exact f.injective (congrArg Subtype.val hxy)
+    let h₀ : P → N :=
+      Equiv.Set.sumCompl (range f) ∘ Sum.map l k ∘ (Equiv.Set.sumCompl (range g)).symm
+    have hh₀ : Function.Injective h₀ :=
+      (Equiv.Set.sumCompl (range f)).injective.comp
+        ((Sum.map_injective.2 ⟨hl, k.injective⟩).comp
+          (Equiv.Set.sumCompl (range g)).symm.injective)
+    refine ⟨StrongHomClass.toEmbedding (⟨h₀, hh₀⟩ : P ↪ N), ?_⟩
+    apply Embedding.ext
+    intro x
+    have hg : g x ∈ range g := mem_range_self x
+    simp only [Embedding.comp_apply, StrongHomClass.toEmbedding_toFun]
+    change h₀ (g x) = f x
+    simp only [h₀, Function.comp_apply, Equiv.Set.sumCompl_symm_apply_of_mem hg,
+      Sum.map_inl, Equiv.Set.sumCompl_apply_inl, l, Equiv.ofInjective_symm_apply]
   unfold Amalgamation
   intro M N P f g _ hN hP
   have hN0 := hN
   have hP0 := hP
   rw [mem_ofPred_eq] at hN hP
-  by_cases hn : Nonempty N
-  · obtain ⟨n⟩ := hn
-    refine ⟨N, Embedding.refl _ _, embeddingToPoint n, hN0, ?_⟩
-    apply Embedding.ext
-    intro m
-    exact Subsingleton.elim _ _
-  · by_cases hp : Nonempty P
-    · obtain ⟨p⟩ := hp
-      refine ⟨P, embeddingToPoint p, Embedding.refl _ _, hP0, ?_⟩
-      apply Embedding.ext
-      intro m
-      exact Subsingleton.elim _ _
-    · -- An empty set embeds into another empty set.
-      let : IsEmpty P := ⟨fun x => hp ⟨x⟩⟩
-      let e : P ↪[Language.empty] N := StrongHomClass.toEmbedding Function.Embedding.ofIsEmpty
-      refine ⟨N, Embedding.refl _ _, e, hN0, ?_⟩
-      apply Embedding.ext
-      intro m
-      exact (hn ⟨f m⟩).elim
+  rcases le_total (Nat.card P) (Nat.card N) with hPN | hNP
+  · obtain ⟨h, hh⟩ := extend M N P f g hN.1 hP.1 hPN
+    exact ⟨N, Embedding.refl _ _, h, hN0, hh.symm⟩
+  · obtain ⟨h, hh⟩ := extend M P N g f hP.1 hN.1 hNP
+    exact ⟨P, h, Embedding.refl _ _, hP0, hh⟩
 
-/-- In the empty language, the class of sets with at most one element does not have the strong
-amalgamation property: two one-element extensions of the empty set cannot meet only in the empty
-set. -/
-theorem not_strongAmalgamation_subsingleton :
-    ¬ StrongAmalgamation {M : Bundled.{w} Language.empty.Structure | Subsingleton M} := by
-  let E := ULift.{w} Empty
-  let U := ULift.{w} Unit
-  let : Language.empty.Structure E := Language.emptyStructure
+/-- In the empty language, for every `m ≥ 1`, the class of finite sets with at most `m` elements
+does not have the strong amalgamation property: two `m`-element extensions of an
+`(m - 1)`-element set cannot have disjoint new elements in an amalgam with at most `m` elements. -/
+theorem not_strongAmalgamation_card_le {m : ℕ} (hm : 1 ≤ m) :
+    ¬ StrongAmalgamation
+      {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ m} := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hm)
+  let R := ULift.{w} (Fin n)
+  let U := ULift.{w} (Fin (n + 1))
+  let : Language.empty.Structure R := Language.emptyStructure
   let : Language.empty.Structure U := Language.emptyStructure
+  let RB : Bundled.{w} Language.empty.Structure := .of R
+  let UB : Bundled.{w} Language.empty.Structure := .of U
+  let e : R ↪ U :=
+    ⟨fun x => ⟨x.down.castSucc⟩, fun x y h => by
+      have h' : x.down.castSucc = y.down.castSucc := congrArg ULift.down h
+      exact ULift.ext (Fin.castSucc_injective n h')⟩
+  let e' : RB ↪[Language.empty] UB := StrongHomClass.toEmbedding e
+  have hR : RB ∈ {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ n + 1} := by
+    rw [mem_ofPred_eq]
+    refine ⟨inferInstanceAs (Finite R), ?_⟩
+    change Nat.card R ≤ n + 1
+    simp [R]
+  have hU : UB ∈ {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ n + 1} := by
+    rw [mem_ofPred_eq]
+    refine ⟨inferInstanceAs (Finite U), ?_⟩
+    change Nat.card U ≤ n + 1
+    simp [U]
   rw [strongAmalgamation_iff]
   intro h
-  let e : E ↪[Language.empty] U := StrongHomClass.toEmbedding Function.Embedding.ofIsEmpty
-  obtain ⟨Q, a, b, hQ, _, hinter⟩ :=
-    h (.of E) (.of U) (.of U) e e inferInstanceAs (Subsingleton E)
-      inferInstanceAs (Subsingleton U) inferInstanceAs (Subsingleton U)
-  have hQ' : Subsingleton Q := hQ
-  have hmem : a (ULift.up ()) ∈ range a ∩ range b :=
-    ⟨⟨ULift.up (), rfl⟩, ⟨ULift.up (), hQ'.elim _ _⟩⟩
-  rw [hinter] at hmem
-  obtain ⟨x, _⟩ := hmem
-  exact Empty.elim (show E from x).down
+  obtain ⟨Q, a, b, hQ, _, hinter⟩ := h RB UB UB e' e' hR hU hU
+  rw [mem_ofPred_eq] at hQ
+  obtain ⟨hQf, hQc⟩ := hQ
+  let top : UB := (⟨Fin.last n⟩ : ULift.{w} (Fin (n + 1)))
+  have hnot : a top ∉ range b := by
+    intro hb
+    have hi : a top ∈ range a ∩ range b := ⟨⟨top, rfl⟩, hb⟩
+    rw [hinter] at hi
+    obtain ⟨x, hx⟩ := hi
+    simp only [Embedding.comp_apply] at hx
+    have he : e' x = top := a.injective hx
+    simp only [e', StrongHomClass.toEmbedding_toFun] at he
+    have hv := congrArg (fun y : ULift.{w} (Fin (n + 1)) => y.down) he
+    exact Fin.castSucc_ne_last _ hv
+  let s : UB ⊕ Unit → Q := Sum.elim b (fun _ => a top)
+  have hs : Function.Injective s := by
+    rintro (x | x) (y | y) hxy
+    · exact congrArg Sum.inl (b.injective hxy)
+    · exact (hnot ⟨x, hxy⟩).elim
+    · exact (hnot ⟨y, hxy.symm⟩).elim
+    · cases x
+      cases y
+      rfl
+  have : Finite UB := inferInstanceAs (Finite U)
+  have hle := Nat.card_le_card_of_injective s hs
+  rw [Nat.card_sum] at hle
+  have hUc : Nat.card UB = n + 1 := by
+    change Nat.card U = n + 1
+    simp [U]
+  rw [hUc, Nat.card_unique (α := Unit)] at hle
+  omega
 
 end empty
 
