@@ -56,7 +56,9 @@ In the first variable, `Tor` against a module `C` survives quotients by sequence
 regular on both sides: if `r₁, …, rₖ` is weakly regular on `X` and on `X ⊗ C`, and
 `Torₙ₊₁^R(X, C) = 0` for all `n`, then `Torₙ₊₁^R(X ⧸ (r₁, …, rₖ) X, C) = 0` for all `n`
 (`ModuleCat.isZero_Tor_succ_quotient_ofList_smul_top`). One element at a time this is the long
-exact sequence of `0 → X → X → X ⧸ r X → 0`, in which `r` stays injective on `X ⊗ C`.
+exact sequence of `0 → X → X → X ⧸ r X → 0`, in which `r` stays injective on `X ⊗ C`. For `X = R`, a
+sequence that is weakly regular on `R` and on `C` has `Torₙ₊₁^R(R ⧸ (r₁, …, rₖ), C) = 0`
+(`ModuleCat.isZero_Tor_succ_quotient_ofList`).
 
 For modules `M` and `N` and `r` regular on `R`, elements `m` of `M[r]` and `n` of `N[r]` define
 Mac Lane's element `⟨m, r, n⟩` of `Tor₁^R(M, N)` (`ModuleCat.torOneMk`): the image of the element of
@@ -99,6 +101,8 @@ regular on `R` and `a` and `b` are coprime, the element `⟨a • u, d, b • v�
   `ModuleCat.isZero_Tor_succ_quotient_ofList_smul_top`: vanishing of `Torₙ₊₁^R(-, C)` passes to the
   quotient by an element, or a sequence, weakly regular on the module and on its tensor product
   with `C`.
+* `ModuleCat.isZero_Tor_succ_quotient_ofList`: `Torₙ₊₁^R(R ⧸ (r₁, …, rₖ), C) = 0` for a sequence
+  weakly regular on `R` and on `C`.
 
 ## References
 
@@ -659,8 +663,7 @@ open RingTheory.Sequence Ideal in
 open scoped TensorProduct in
 /-- **`Tor` of the quotient by a weakly regular sequence.** Let `r₁, …, rₖ` be weakly regular on
 `X` and on `X ⊗ C`. If `Torₙ₊₁^R(X, C)` vanishes for every `n`, then so does
-`Torₙ₊₁^R(X ⧸ (r₁, …, rₖ) X, C)`. For `X = R`: a sequence that is weakly regular on `R` and on `C`
-has `Torₙ₊₁^R(R ⧸ (r₁, …, rₖ), C) = 0`. -/
+`Torₙ₊₁^R(X ⧸ (r₁, …, rₖ) X, C)`. -/
 theorem isZero_Tor_succ_quotient_ofList_smul_top {X C : ModuleCat.{u} R} {rs : List R}
     (hX : IsWeaklyRegular X rs) (hXC : IsWeaklyRegular (X ⊗[R] C) rs)
     (hTor : ∀ n, IsZero (((Tor (ModuleCat.{u} R) (n + 1)).obj X).obj C)) (n : ℕ) :
@@ -678,5 +681,17 @@ theorem isZero_Tor_succ_quotient_ofList_smul_top {X C : ModuleCat.{u} R} {rs : L
       (isZero_Tor_succ_quotSMulTop hX.1 hXC.1 hTor)).of_iso
       (((Tor _ (n + 1)).mapIso (LinearEquiv.toModuleIso ?_)).app C)
     exact Submodule.quotOfListConsSMulTopEquivQuotSMulTopInner X r rs
+
+open RingTheory.Sequence in
+/-- **A sequence regular on both sides kills `Tor`.** If `r₁, …, rₖ` is weakly regular on `R` and on
+the `R`-module `C`, then `Torₙ₊₁^R(R ⧸ (r₁, …, rₖ), C) = 0` for every `n`. -/
+theorem isZero_Tor_succ_quotient_ofList {C : ModuleCat.{u} R} {rs : List R}
+    (hR : IsWeaklyRegular R rs) (hC : IsWeaklyRegular C rs) (n : ℕ) :
+    IsZero (((Tor (ModuleCat.{u} R) (n + 1)).obj (of R (R ⧸ Ideal.ofList rs))).obj C) := by
+  refine (isZero_Tor_succ_quotient_ofList_smul_top (X := of R R) hR
+    ((TensorProduct.lid R C).isWeaklyRegular_congr rs |>.2 hC)
+    (fun n ↦ isZero_Tor_succ_of_flat (of R R) C n) n).of_iso
+      (((Tor _ (n + 1)).mapIso (LinearEquiv.toModuleIso ?_)).app C)
+  exact Submodule.quotEquivOfEq _ _ (by rw [smul_eq_mul, Ideal.mul_top])
 
 end ModuleCat
