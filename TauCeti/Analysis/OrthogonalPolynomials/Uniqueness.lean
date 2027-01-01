@@ -30,8 +30,8 @@ coefficients `α` and `β`, and it is concentrated on `[-(A + 2B), A + 2B]`.
 
 ## Main results
 
-* `TauCeti.OrthogonalPolynomials.real_univ_mul_integral_pow_eq_of_monic_eq`: two measures with
-  finite moments and the same monic orthogonal polynomials have proportional moments.
+* `TauCeti.OrthogonalPolynomials.measureReal_univ_mul_integral_pow_eq_of_monic_eq`: two measures
+  with finite moments and the same monic orthogonal polynomials have proportional moments.
 * `MeasureTheory.Measure.IsMomentDeterminate.eq_smul_of_monic_eq`: a nonzero moment-determinate
   measure is determined by its monic orthogonal polynomials, up to a constant factor, among all
   measures with finite moments.
@@ -39,8 +39,8 @@ coefficients `α` and `β`, and it is concentrated on `[-(A + 2B), A + 2B]`.
   concentrated on a bounded interval.
 * `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.ae_mem_Icc_iff_forall_zeros_mem_Icc`: an
   orthogonality measure is concentrated on `[a, b]` iff all the zeros lie in `[a, b]`.
-* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.ae_abs_le_of_abs_alpha_le`: an
-  orthogonality measure with bounded recurrence coefficients is concentrated on
+* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.ae_abs_le_of_abs_alpha_le_of_sqrt_beta_le`:
+  an orthogonality measure with bounded recurrence coefficients is concentrated on
   `[-(A + 2B), A + 2B]`.
 * `TauCeti.OrthogonalPolynomials.favard_bounded`: **Favard's theorem for bounded coefficients**.
 
@@ -66,7 +66,7 @@ variable {μ ν : Measure ℝ}
 /-- **The monic orthogonal polynomials determine the moments up to a factor.** If `μ` and `ν` have
 finite moments and the same monic orthogonal polynomials, then
 `μ(ℝ) ∫ xⁿ dν = ν(ℝ) ∫ xⁿ dμ` for every `n`. The supports may be finite. -/
-theorem real_univ_mul_integral_pow_eq_of_monic_eq
+theorem measureReal_univ_mul_integral_pow_eq_of_monic_eq
     (hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ)
     (hν : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) ν) (h : monic μ = monic ν) (n : ℕ) :
     μ.real Set.univ * ∫ x, x ^ n ∂ν = ν.real Set.univ * ∫ x, x ^ n ∂μ := by
@@ -102,7 +102,7 @@ theorem _root_.MeasureTheory.Measure.IsMomentDeterminate.eq_smul_of_monic_eq
   have hμ₂ : μ.real Set.univ ≠ 0 := (measureReal_ne_zero_iff).2 hμ₁
   rw [integral_smul_measure, ENNReal.toReal_div, smul_eq_mul, div_mul_eq_mul_div,
     ← measureReal_def, ← measureReal_def, eq_div_iff hμ₂, mul_comm]
-  exact real_univ_mul_integral_pow_eq_of_monic_eq hμ.integrable_pow hν h n
+  exact measureReal_univ_mul_integral_pow_eq_of_monic_eq hμ.integrable_pow hν h n
 
 /-- **Orthogonality on a bounded interval determines the measure up to a factor** (Chihara, Ch. II,
 Theorem 5.6; DLMF §18.2(viii)). If `μ ≠ 0` is a finite measure concentrated on `[a, b]`, every
@@ -155,7 +155,7 @@ theorem ae_mem_Icc_iff_forall_zeros_mem_Icc {a b : ℝ} :
 /-- **Bounded recurrence coefficients bound the support.** If the recurrence coefficients of an
 orthogonality measure `μ` satisfy `|α_n| ≤ A` and `√β_{n+1} ≤ B` for every `n`, then
 `|x| ≤ A + 2 B` for `μ`-almost every `x`. -/
-theorem ae_abs_le_of_abs_alpha_le {A B : ℝ} (hA : ∀ n, |alpha μ n| ≤ A)
+theorem ae_abs_le_of_abs_alpha_le_of_sqrt_beta_le {A B : ℝ} (hA : ∀ n, |alpha μ n| ≤ A)
     (hB : ∀ n, √(beta μ (n + 1)) ≤ B) : ∀ᵐ x ∂μ, |x| ≤ A + 2 * B := by
   simp only [abs_le, ← Set.mem_Icc]
   refine hμ.ae_mem_Icc_iff_forall_zeros_mem_Icc.2 fun n i ↦ ?_
@@ -185,7 +185,7 @@ theorem favard_bounded (α β : ℕ → ℝ) (hβ : ∀ n, 0 < β (n + 1)) {A B 
   obtain ⟨hαμ, hβμ⟩ := monicThreeTerm_eq_iff.1 ((monic_eq_monicThreeTerm hμ).symm.trans hmonic)
   have hsupp : ∀ᵐ x ∂μ, x ∈ Set.Icc (-(A + 2 * B)) (A + 2 * B) := by
     simp only [Set.mem_Icc, ← abs_le]
-    refine hμ.ae_abs_le_of_abs_alpha_le (fun n ↦ hαμ ▸ hα n) fun n ↦ ?_
+    refine hμ.ae_abs_le_of_abs_alpha_le_of_sqrt_beta_le (fun n ↦ hαμ ▸ hα n) fun n ↦ ?_
     exact (Real.sqrt_le_left hB).2 (hβμ n ▸ hβB n)
   refine ⟨μ, ⟨hprob, hμ, hmonic, hsupp⟩, fun ν _ hν hνmonic ↦ ?_⟩
   simpa using eq_smul_of_monic_eq (NeZero.ne μ) hν.integrable_pow hsupp (hmonic.trans hνmonic.symm)
