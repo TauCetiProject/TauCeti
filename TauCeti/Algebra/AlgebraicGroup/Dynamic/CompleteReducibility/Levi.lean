@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Intersection
@@ -134,9 +134,8 @@ theorem IsGCompletelyReducible.of_map_levi {m : H →ₐc[k] LaurentPolynomial k
   let q := Bialgebra.Quotient.mkBialgHom (R := k) (leviDefiningHopfIdeal m).toIdeal
   have hq : Function.Surjective q := Bialgebra.Quotient.mkBialgHom_surjective _
   refine h.of_map_of_isCentralPoint (m := m.leviCocharacter) hq ?_ fun g hg ↦ ?_
-  · rw [← leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint,
-      leviDefiningHopfIdeal_eq_map_of_surjective q hq, HopfIdeal.map_eq_bot_iff_le_ker _ _ hq,
-      HopfIdeal.kerOfSurjective_mkBialgHom, leviCocharacter_comp_mkBialgHom]
+  · have hc := m.isCentralPoint_pointsHom_leviCocharacter (LaurentPolynomial.genericUnit k)
+    rwa [← genericPoint_eq_pointsHom, BialgHom.genericPoint_self] at hc
   · rw [leviCocharacter_comp_mkBialgHom, mem_levi_iff_toIdeal_le_ker] at hg
     exact (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff _).mpr hg
 

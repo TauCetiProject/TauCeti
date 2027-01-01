@@ -125,12 +125,8 @@ theorem isMaximalTorusCentralizedBy_iff_isMaximalTorus_map :
       torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H (J.comapOfSurjective q hq)) ↔
         torusCommHopfAlgProperty k
           (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.quotient H Z) J) :=
-    (torusCommHopfAlgProperty k).prop_iff_of_iso
-      (CategoryTheory.ObjectProperty.isoMk _
-        ((FiniteTypeCommHopfAlgCat.mkQuotient H Z).hom.quotientIsoOfSurjective hq J))
-  have hZ (J : HopfIdeal k (H ⧸ Z.toIdeal)) : Z ≤ J.comapOfSurjective q hq := by
-    conv_lhs => rw [← kerOfSurjective_mkBialgHom Z, ← comapOfSurjective_bot]
-    exact comapOfSurjective_mono q hq bot_le
+    torusCommHopfAlgProperty_quotient_comapOfSurjective_iff
+      (FiniteTypeCommHopfAlgCat.mkQuotient H Z) hq J
   rw [isMaximalTorusCentralizedBy_iff, isMaximalTorus_iff, hΓ, and_left_comm]
   refine and_congr_right fun hZI ↦ ?_
   obtain ⟨I', rfl⟩ : ∃ I', I = comapOfSurjective I' q hq :=
@@ -138,7 +134,8 @@ theorem isMaximalTorusCentralizedBy_iff_isMaximalTorus_map :
   rw [map_comapOfSurjective, htorus]
   refine and_congr_right fun _ ↦ ⟨fun h J hJ hJI ↦ ?_, fun h J hJ hJΓ hJI ↦ ?_⟩
   · exact (comapOfSurjective_le_comapOfSurjective_iff q hq).mp
-      (h _ ((htorus J).mpr hJ) ((hΓ _).mpr (hZ J)) (comapOfSurjective_mono q hq hJI))
+      (h _ ((htorus J).mpr hJ) ((hΓ _).mpr (CommHopfAlgCat.le_comapOfSurjective_mkQuotient J))
+        (comapOfSurjective_mono q hq hJI))
   · obtain ⟨J', rfl⟩ : ∃ J', J = comapOfSurjective J' q hq :=
       ⟨_, (comapOfSurjective_map_mkBialgHom ((hΓ J).mp hJΓ)).symm⟩
     exact comapOfSurjective_mono q hq

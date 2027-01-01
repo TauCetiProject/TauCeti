@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility.Levi
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Torus.SeparablyClosed
-import TauCeti.Algebra.Coalgebra.Cocommutative
 import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
@@ -59,6 +58,8 @@ central in `Z_G(S)` (`TauCeti.HopfIdeal.IsMaximalTorusCentralizedBy.isCentralPoi
 * `Subgroup.isStronglyReductive_iff_forall_cocharacter`: the definition in terms of the cocharacters
   of `G`.
 * `Subgroup.isStronglyReductive_map_conj_iff`: invariance under conjugation.
+* `Subgroup.isStronglyReductive_of_forall_isCentralPoint`: each subgroup of central points is
+  strongly reductive.
 * `Subgroup.isStronglyReductive_of_isCocomm`: each subgroup of a commutative group is strongly
   reductive.
 * `Subgroup.isStronglyReductive_bot`: the trivial subgroup is strongly reductive.
@@ -123,16 +124,6 @@ theorem isStronglyReductive_iff_forall_cocharacter {Γ : Subgroup (WithConv (H �
     forall_parabolicDefiningHopfIdeal_eq_bot_iff <|
       hI.le_centralizerPoints.trans_eq (HopfIdeal.centralizerPoints_eq_range_mapDomain _)
 
-/-- Each subgroup of a commutative affine group is strongly reductive. -/
-theorem isStronglyReductive_of_isCocomm [Coalgebra.IsCocomm k H]
-    (Γ : Subgroup (WithConv (H →ₐ[k] k))) : IsStronglyReductive Γ :=
-  fun I _ _ _ ↦
-    have := TauCeti.Coalgebra.IsCocomm.of_surjective
-      (Bialgebra.Quotient.mkBialgHom (R := k) (centralizerHopfIdeal
-        (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)).toIdeal)
-      (Bialgebra.Quotient.mkBialgHom_surjective _)
-    BialgHom.parabolicDefiningHopfIdeal_eq_bot _
-
 /-- A conjugate of a strongly reductive subgroup is strongly reductive. -/
 theorem IsStronglyReductive.map_conj {Γ : Subgroup (WithConv (H →ₐ[k] k))}
     (h : IsStronglyReductive Γ) (g : WithConv (H →ₐ[k] k)) :
@@ -180,11 +171,24 @@ private theorem parabolicDefiningHopfIdeal_eq_bot_of_le_levi {Γ : Subgroup (Wit
     hI.isCentralPoint (Bialgebra.Quotient.mkBialgHom_surjective _)
       (isCentralPoint_toCentralizer _) (toCentralizer_comp_mkBialgHom _) hΓ
 
+/-- Each subgroup that consists of central points of `G` is strongly reductive. Here a rational
+point is central if it commutes with the points of `G` over every algebra. -/
+theorem isStronglyReductive_of_forall_isCentralPoint {Γ : Subgroup (WithConv (H →ₐ[k] k))}
+    (hΓ : ∀ g ∈ Γ, HopfAlgebra.IsCentralPoint g) : IsStronglyReductive Γ :=
+  fun _ hI _ _ ↦ parabolicDefiningHopfIdeal_eq_bot_of_le_levi hI fun g hg ↦
+    mem_levi_of_isCentralPoint _ (hΓ g hg)
+
+/-- Each subgroup of a commutative affine group is strongly reductive. -/
+theorem isStronglyReductive_of_isCocomm [Coalgebra.IsCocomm k H]
+    (Γ : Subgroup (WithConv (H →ₐ[k] k))) : IsStronglyReductive Γ :=
+  isStronglyReductive_of_forall_isCentralPoint fun g _ ↦ HopfAlgebra.isCentralPoint_of_isCocomm g
+
 /-- The trivial subgroup is strongly reductive. -/
 @[simp]
 theorem isStronglyReductive_bot :
     IsStronglyReductive (⊥ : Subgroup (WithConv (H →ₐ[k] k))) :=
-  fun _ hI _ _ ↦ parabolicDefiningHopfIdeal_eq_bot_of_le_levi hI bot_le
+  isStronglyReductive_of_forall_isCentralPoint fun _ hg ↦
+    Subgroup.mem_bot.mp hg ▸ HopfAlgebra.isCentralPoint_one
 
 /-- **A completely reducible subgroup is strongly reductive**, for an affine group of finite type
 over a separably closed field. -/
