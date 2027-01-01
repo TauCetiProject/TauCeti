@@ -88,7 +88,7 @@ def cohomologyZeroLinearEquivKer (X : C) :
 /-- `cohomologyZeroLinearEquivKer` sends a class to the image in `F₂(X)` of the corresponding
 section of `F₁`. -/
 @[simp]
-theorem coe_cohomologyZeroLinearEquivKer (X : C)
+theorem coe_cohomologyZeroLinearEquivKer_apply (X : C)
     (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₁).H'.{w'} 0 X) :
     (cohomologyZeroLinearEquivKer hS X x : S.X₂.obj.obj (Opposite.op X)) =
       S.f.hom.app (Opposite.op X) (Sheaf.cohomologyZeroSectionsLinearEquiv S.X₁ X x) :=
@@ -96,12 +96,12 @@ theorem coe_cohomologyZeroLinearEquivKer (X : C)
 
 /-- The identification of `H⁰(X, F₁)` with a kernel is natural in the sequence
 `F₁ ⟶ F₂ ⟶ F₃`. -/
-theorem coe_cohomologyZeroLinearEquivKer_cohomologyMapLinear (φ : S ⟶ T) (X : C)
+theorem coe_cohomologyZeroLinearEquivKer_apply_cohomologyMapLinear (φ : S ⟶ T) (X : C)
     (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₁).H'.{w'} 0 X) :
     (cohomologyZeroLinearEquivKer hT X (Sheaf.cohomologyMapLinear φ.τ₁ 0 X x) :
         T.X₂.obj.obj (Opposite.op X)) =
       φ.τ₂.hom.app (Opposite.op X) (cohomologyZeroLinearEquivKer hS X x) := by
-  rw [coe_cohomologyZeroLinearEquivKer, coe_cohomologyZeroLinearEquivKer]
+  rw [coe_cohomologyZeroLinearEquivKer_apply, coe_cohomologyZeroLinearEquivKer_apply]
   refine (congrArg _ (Sheaf.cohomologyZeroSectionsLinearEquiv_cohomologyMapLinear
     φ.τ₁ X x)).trans ?_
   exact congr(($(φ.comm₁₂).hom.app (Opposite.op X)) _)

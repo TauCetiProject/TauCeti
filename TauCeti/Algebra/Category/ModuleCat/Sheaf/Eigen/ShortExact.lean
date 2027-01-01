@@ -104,6 +104,7 @@ def scaledEnd (a : A.obj.obj (op T)) : restrictedUnit ι ⟶ restrictedUnit ι w
       exact h
 
 /-- On sections, `scaledEnd ι φ hφ hT a` is `s ↦ a * φ s`. -/
+@[simp]
 theorem scaledEnd_val_app (a : A.obj.obj (op T)) {U : Cᵒᵖ} (s : B.obj.obj U) :
     (scaledEnd ι φ hφ hT a).val.app U s =
       ι.hom.app U (A.obj.map (hT.from U.unop).op a) * φ.hom.app U s :=
@@ -126,12 +127,21 @@ theorem scaledEnd_sub_id_val_app (a : A.obj.obj (op T)) {U : Cᵒᵖ} (s : B.obj
       ι.hom.app U (A.obj.map (hT.from U.unop).op a) * φ.hom.app U s - s :=
   (rfl)
 
+/-- The sections on which `c⁻¹ φ - 1` vanishes are the eigensections of `φ` for `c`. -/
+theorem scaledEnd_sub_id_val_app_eq_zero_iff (c : (A.obj.obj (op T))ˣ) {U : Cᵒᵖ}
+    (s : B.obj.obj U) :
+    (scaledEnd ι φ hφ hT ↑c⁻¹ - 𝟙 (restrictedUnit ι)).val.app U s = 0 ↔
+      IsEigensection ι φ hT (c : A.obj.obj (op T)) s := by
+  rw [← scaledEnd_inv_app_eq_iff ι φ hφ hT c s, scaledEnd_sub_id_val_app, scaledEnd_val_app]
+  exact sub_eq_zero
+
 /-- The endomorphism `c⁻¹ φ - 1` vanishes on the eigensheaf for `c`. -/
 theorem eigenSubmodule_ι_comp_scaledEnd_sub_id (c : (A.obj.obj (op T))ˣ) :
     (eigenSubmodule ι φ hφ hT ↑c).ι ≫ (scaledEnd ι φ hφ hT ↑c⁻¹ - 𝟙 _) = 0 := by
   ext U s
-  exact sub_eq_zero.mpr ((scaledEnd_inv_app_eq_iff ι φ hφ hT c _).mpr
-    ((mem_eigenSubmodule_iff ι φ hφ hT _ U _).mp s.property))
+  -- a composite is evaluated on sections one morphism at a time, by definition
+  exact (scaledEnd_sub_id_val_app_eq_zero_iff ι φ hφ hT c _).mpr
+    ((mem_eigenSubmodule_iff ι φ hφ hT _ U _).mp s.property)
 
 /-- The complex `eigensheaf ⟶ B ⟶ B` of sheaves of `A`-modules, given by the inclusion of the
 eigensheaf for the unit `c` and the endomorphism `c⁻¹ φ - 1`. -/
@@ -144,11 +154,12 @@ abbrev eigensheafShortComplex (c : (A.obj.obj (op T))ˣ) :
 def isLimitEigensheafKernelFork (c : (A.obj.obj (op T))ˣ) :
     IsLimit (KernelFork.ofι _ (eigenSubmodule_ι_comp_scaledEnd_sub_id ι φ hφ hT c)) :=
   have : Mono (eigenSubmodule ι φ hφ hT ↑c).ι := inferInstance
+  -- as above, `hg` is evaluated on sections one morphism at a time
   KernelFork.IsLimit.ofι' _ _ fun g hg ↦
     ⟨(eigenSubmodule ι φ hφ hT ↑c).lift g fun U s ↦
       (mem_eigenSubmodule_iff ι φ hφ hT _ U _).mpr
-        ((scaledEnd_inv_app_eq_iff ι φ hφ hT c _).mp
-          (sub_eq_zero.mp congr(($hg).val.app U s))), _root_.SheafOfModules.Submodule.lift_ι _ _ _⟩
+        ((scaledEnd_sub_id_val_app_eq_zero_iff ι φ hφ hT c _).mp congr(($hg).val.app U s)),
+      _root_.SheafOfModules.Submodule.lift_ι _ _ _⟩
 
 /-- The sequence `eigensheaf ⟶ B ⟶ B` is exact. -/
 theorem exact_eigensheafShortComplex [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
@@ -217,7 +228,8 @@ theorem epi_scaledEnd_one_sub_id_sheafMap [IsIso φ]
       isTerminalTop 1 - 𝟙 _) := by
   let G := forget₂ CommRingCat.{v} RingCat.{v} ⋙ forget₂ RingCat.{v} AddCommGrpCat.{v}
   let F : TopCat.Sheaf AddCommGrpCat.{v} X := (sheafCompose _ G).obj X.sheaf
-  let Φ : F ⟶ (TopCat.Sheaf.pushforward _ φ.hom.base).obj F := ⟨Functor.whiskerRight φ.hom.c G⟩
+  let Φ₀ : X.sheaf ⟶ (TopCat.Sheaf.pushforward _ φ.hom.base).obj X.sheaf := ⟨φ.hom.c⟩
+  let Φ : F ⟶ (TopCat.Sheaf.pushforward _ φ.hom.base).obj F := (sheafCompose _ G).map Φ₀
   have : IsIso Φ.hom := inferInstanceAs (IsIso (Functor.whiskerRight φ.hom.c G))
   have : IsIso Φ := (isIso_iff_of_reflects_iso Φ (sheafToPresheaf _ _)).mp this
   have hw : 𝟙 _ ≫ q.hom.base = φ.hom.base ≫ q.hom.base := congrArg PresheafedSpace.Hom.base w
@@ -229,10 +241,10 @@ theorem epi_scaledEnd_one_sub_id_sheafMap [IsIso φ]
     ext U (s : F.obj.obj (op ((Opens.map q.hom.base).obj U.unop)))
     refine (scaledEnd_sub_id_val_app.{v} (sheafMap q) (pushforwardSheafEnd w)
       (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop 1 (U := U) s).trans ?_
-    rw [map_one, map_one, one_mul, pushforwardSheafEnd_hom_app, PresheafedSpace.Hom.appLE_def]
-    -- forgetting the ring structures does not change sections and restriction maps
-    exact (congrArg (· - s)
-      (ConcreteCategory.congr_hom (TopCat.Sheaf.pushforwardEnd_hom_app hw Φ U) s)).symm
+    rw [map_one, map_one, one_mul, pushforwardSheafEnd_def]
+    -- forgetting the ring structures does not change sections
+    have hΦ := TopCat.Sheaf.sheafCompose_map_pushforwardEnd hw G Φ₀
+    exact congrArg (· - s) (ConcreteCategory.congr_hom congr(($hΦ).hom.app U) s)
   rw [h]
   exact TopCat.Sheaf.epi_pushforwardEnd_sub_id hq Φ hφ
 

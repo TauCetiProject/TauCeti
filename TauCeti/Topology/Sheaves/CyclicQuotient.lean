@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Dynamics.WanderingSet
 public import TauCeti.Topology.Category.TopCat.CyclicQuotient
-public import TauCeti.Topology.Sheaves.PushforwardEnd
+public import TauCeti.Topology.Sets.OpensTranslate
+public import TauCeti.Topology.Sheaves.Pushforward.End
 
 import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
+import TauCeti.CategoryTheory.Sites.IsSheafForTrans
 import TauCeti.CategoryTheory.Sites.Preadditive
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Data.Int.Recursion
@@ -41,8 +43,12 @@ then the translates are disjoint, a section over `W` is a family of sections `s 
 translates `φ⁻ᵏ V₀`, and the equation `Φ s - s = t` says `s (k + 1) = Φ (s k) - t`. As `Φ` is
 invertible, it is solved by recursion in both directions, starting from any `s 0`.
 
+The facts on the translates of an open that sheaves need, that `φ` permutes them and that they cover
+their union, are at the beginning of the file.
+
 ## Main results
 
+* `Homeomorph.ofArrows_opensTranslate_mem`: the translates of an open cover their union.
 * `TopCat.Presheaf.IsSheaf.exists_map_app_sub_eq_of_isWanderingOpen`: `Φ - 1` is surjective on the
   sections over the union of the translates of a wandering open.
 * `TopCat.Sheaf.epi_pushforwardEnd_sub_id`: `Φ - 1` is an epimorphism of sheaves of abelian groups
@@ -63,13 +69,29 @@ open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace TauCeti
 
 universe w v u
 
+/-! ### Translates of an open -/
+
+/-- The translates of `V` cover their union `W`. -/
+theorem Homeomorph.ofArrows_opensTranslate_mem {X : Type u} [TopologicalSpace X] {e : X ≃ₜ X}
+    {V W : Opens X} (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) :
+    Sieve.ofArrows _ (fun k ↦ homOfLE (Homeomorph.opensTranslate_le hW k)) ∈
+      Opens.grothendieckTopology _ W :=
+  (TauCeti.TopologicalSpace.Opens.ofArrows_mem_grothendieckTopology_iff _).mpr fun _ hx ↦
+    Opens.mem_iSup.mp ((Homeomorph.iSup_opensTranslate_eq hW).ge hx)
+
 namespace TopCat
 
 variable {X Z : TopCat.{u}} {φ : X ⟶ X} {q : X ⟶ Z}
 
-/-! ### Surjectivity of `Φ - 1` -/
-
 variable {e : X ≃ₜ X} {V W : Opens X}
+
+/-- The preimage of `e⁻ᵏ V` under `e` is `e⁻⁽ᵏ⁺¹⁾ V`. -/
+theorem opensMap_obj_opensTranslate (he : ⇑φ = e) (k : ℤ) :
+    (Opens.map φ).obj (e.opensTranslate V k) = e.opensTranslate V (k + 1) := by
+  ext x
+  simp [he, zpow_add_one]
+
+/-! ### Surjectivity of `Φ - 1` -/
 
 /-- **`Φ - 1` is surjective over the translates of a wandering open.** Let `F` be a sheaf of abelian
 groups with an isomorphism `Φ : F ≅ φ_* F` and let `W` be the union of the translates of a wandering
@@ -94,8 +116,7 @@ theorem Presheaf.IsSheaf.exists_map_app_sub_eq_of_isWanderingOpen
     (A := fun k ↦ F.obj (op (e.opensTranslate V k))) 0
     fun k ↦ (asIso (T k)).addCommGroupIsoToAddEquiv.toEquiv.trans
       (Equiv.subRight (F.map (homOfLE (hT (k + 1))).op t))
-  have hWT : W ≤ iSup (e.opensTranslate V) := fun x hx ↦ by
-    simpa using hW.le hx
+  have hWT : W ≤ iSup (e.opensTranslate V) := (Homeomorph.iSup_opensTranslate_eq hW).ge
   have hF' : IsSheaf (F ⋙ CategoryTheory.forget AddCommGrpCat.{v}) :=
     GrothendieckTopology.HasSheafCompose.isSheaf F hF
   obtain ⟨r, hr⟩ := hF'.exists_isGluing_of_pairwise_disjoint
@@ -103,8 +124,8 @@ theorem Presheaf.IsSheaf.exists_map_app_sub_eq_of_isWanderingOpen
   -- `r` glues the sections `s k`; over `φ⁻⁽ᵏ⁺¹⁾ V` the equation is the recursion for `s`
   let r' : F.obj (op W) := F.map (homOfLE hWT).op r
   have hr' (k : ℤ) : F.map (homOfLE (hT k)).op r' = s k := by
-    rw [← hr k, ← ConcreteCategory.comp_apply, ← F.map_comp]
-    rfl
+    -- `hr` is about `F ⋙ forget`, whose restriction maps are those of `F` by definition
+    exact (F.map_map_apply _ _ (Opens.leISup (e.opensTranslate V) k).op r).trans (hr k)
   refine ⟨r', CategoryTheory.Presheaf.IsSheaf.isSeparated hF W
     (Sieve.ofArrows _ fun k ↦ homOfLE (hT (k + 1))) (fun x hx ↦ ?_) _ _ ?_⟩
   · obtain ⟨k, hk⟩ := Opens.mem_iSup.mp (hWT hx)
@@ -185,9 +206,7 @@ theorem Sheaf.epi_pushforwardEnd_sub_id_moduleCat [IsIso φ] [IsIso Φ]
     (sheafCompose (Opens.grothendieckTopology X) G).map Φ
   have : IsIso Ψ := inferInstanceAs (IsIso ((sheafCompose _ G).map Φ))
   have h : (sheafCompose (Opens.grothendieckTopology Z) G).map (pushforwardEnd w Φ) =
-      pushforwardEnd w Ψ := ObjectProperty.hom_ext _ <| NatTrans.ext <| funext fun U ↦
-    (congrArg G.map (pushforwardEnd_hom_app w Φ U)).trans
-      ((G.map_comp _ _).trans (pushforwardEnd_hom_app w Ψ U).symm)
+      pushforwardEnd w Ψ := sheafCompose_map_pushforwardEnd w G Φ
   refine (sheafCompose (Opens.grothendieckTopology Z) G).epi_of_epi_map ?_
   rw [Functor.map_sub, CategoryTheory.Functor.map_id, h]
   exact epi_pushforwardEnd_sub_id hq Ψ hφ

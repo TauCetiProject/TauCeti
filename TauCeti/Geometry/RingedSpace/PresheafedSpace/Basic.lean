@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.Geometry.RingedSpace.PresheafedSpace
 import Mathlib.Topology.Category.TopCat.EpiMono
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Sheaves.Pushforward.End
 
 /-!
 # Morphisms of presheafed spaces determined by sections
@@ -234,8 +235,7 @@ variable {φ : X ⟶ X} {q : X ⟶ Z}
 /-- The preimage in `X` of an open under a `φ`-invariant morphism `X ⟶ Z` is stable under `φ`. -/
 theorem map_base_obj_le_of_comp_eq (h : 𝟙 X ≫ q = φ ≫ q) (U : Opens Z) :
     (Opens.map q.base).obj U ≤ (Opens.map φ.base).obj ((Opens.map q.base).obj U) :=
-  -- the preimage under the identity is the open itself by definition
-  map_base_obj_le_map_base_obj_of_comp_eq h U
+  TopCat.opensMap_obj_le_of_comp_eq (congrArg Hom.base h) U
 
 /-- The sections of a presheafed space `Z` pulled back along a `φ`-invariant morphism `X ⟶ Z` are
 `φ`-invariant. -/

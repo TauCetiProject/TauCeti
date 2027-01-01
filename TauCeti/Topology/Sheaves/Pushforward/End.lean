@@ -24,6 +24,8 @@ direct image `q_* F`.
 ## Main results
 
 * `TopCat.Sheaf.pushforward_map_comp_pushforwardEnd`: it is natural in `(F, Φ)`.
+* `TopCat.Sheaf.sheafCompose_map_pushforwardEnd`: it is compatible with applying a functor to the
+  sections.
 -/
 
 public section
@@ -46,7 +48,7 @@ theorem opensMap_obj_le_of_comp_eq (U : Opens Z) :
 
 /-- The endomorphism of the direct image `q_* F` given by a morphism `Φ : F ⟶ φ_* F`, where
 `q ∘ φ = q`: on the sections over `U`, which are those of `F` over the `φ`-stable open `q⁻¹ U`, it
-is `Φ`. For the structure sheaf of a ringed space this is
+is `Φ`. For the structure sheaf of a sheafed space this is
 `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd`. -/
 def Sheaf.pushforwardEnd (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) :
     (Sheaf.pushforward C q).obj F ⟶ (Sheaf.pushforward C q).obj F :=
@@ -83,5 +85,19 @@ theorem Sheaf.pushforward_map_comp_pushforwardEnd {Φ : F ⟶ (Sheaf.pushforward
   refine (Category.assoc _ _ _).symm.trans (.trans ?_ (Category.assoc _ _ _).symm)
   refine (congrArg (· ≫ _) h.symm).trans ?_
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (f.hom.naturality _).symm)
+
+/-- Applying a functor `G` to the sections turns the endomorphism of `q_* F` given by `Φ` into the
+one of `q_* (G F)` given by `G Φ`. -/
+theorem Sheaf.sheafCompose_map_pushforwardEnd {D : Type*} [Category* D] (G : C ⥤ D)
+    [(Opens.grothendieckTopology X).HasSheafCompose G]
+    [(Opens.grothendieckTopology Z).HasSheafCompose G] (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) :
+    (sheafCompose (Opens.grothendieckTopology Z) G).map (pushforwardEnd w Φ) =
+      -- direct images commute with applying `G` to the sections, by definition
+      pushforwardEnd (F := (sheafCompose (Opens.grothendieckTopology X) G).obj F) w
+        ((sheafCompose (Opens.grothendieckTopology X) G).map Φ) :=
+  ObjectProperty.hom_ext _ <| NatTrans.ext <| funext fun U ↦
+    (congrArg G.map (pushforwardEnd_hom_app w Φ U)).trans
+      ((G.map_comp _ _).trans (pushforwardEnd_hom_app w
+        ((sheafCompose (Opens.grothendieckTopology X) G).map Φ) U).symm)
 
 end TopCat

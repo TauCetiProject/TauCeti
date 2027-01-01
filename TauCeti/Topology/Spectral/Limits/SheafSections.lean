@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
-public import TauCeti.Topology.Sheaves.PushforwardPullback
+public import TauCeti.Topology.Sheaves.Pushforward.Pullback
 public import TauCeti.Topology.Spectral.Limits.Descent
 import TauCeti.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Spectral.Limits.Detection

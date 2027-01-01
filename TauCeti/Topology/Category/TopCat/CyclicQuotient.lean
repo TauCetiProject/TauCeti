@@ -8,12 +8,7 @@ module
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
 public import Mathlib.Topology.Homeomorph.Defs
-public import Mathlib.Topology.Sets.Opens
-public import Mathlib.Topology.Category.TopCat.Opens
-public import Mathlib.CategoryTheory.Sites.Spaces
-public import TauCeti.Dynamics.WanderingSet
 
-import TauCeti.CategoryTheory.Sites.IsSheafForTrans
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -38,18 +33,8 @@ The description of the fibres is what `Equiv.Perm.injOn_of_disjoint_preimage_zpo
 `Equiv.Perm.preimage_eq_iUnion_preimage_zpow` and their versions for homeomorphisms ask for: `q` is
 injective on wandering opens, and the preimage of the image of a set is the union of its translates.
 
-For an open `V` of `X`, the file also provides the translates `φ⁻ᵏ V` as opens. They cover their
-union, and are disjoint if `V` is a wandering open.
-
-## Main definitions
-
-* `Homeomorph.opensTranslate`: the translate `φ⁻ᵏ V` of an open `V`.
-
 ## Main results
 
-* `TauCeti.IsWanderingOpen.disjoint_opensTranslate`: the translates of a wandering open are
-  disjoint.
-* `Homeomorph.ofArrows_opensTranslate_mem`: the translates of an open cover their union.
 * `TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient`: the fibres of `q` are the orbits of `φ`.
   `TopCat.apply_eq_apply_iff_perm_zpow_of_isColimit_cyclicQuotient` is the version for a continuous
   bijection `φ`.
@@ -62,53 +47,9 @@ public section
 
 open CategoryTheory CategoryTheory.Limits Topology
 
-universe u
-
-/-! ### Translates of an open -/
-
-section Translates
-
-open TopologicalSpace
-
-variable {X : Type u} [TopologicalSpace X] {V W : Opens X}
-
-/-- The translate `e⁻ᵏ V` of an open `V` by a power of a homeomorphism `e`. -/
-abbrev Homeomorph.opensTranslate (e : X ≃ₜ X) (V : Opens X) (k : ℤ) : Opens X :=
-  ⟨⇑(e ^ k) ⁻¹' V, V.isOpen.preimage (e ^ k).continuous⟩
-
-variable {e : X ≃ₜ X}
-
-/-- The preimage of `e⁻ᵏ V` under `e` is `e⁻⁽ᵏ⁺¹⁾ V`. -/
-theorem TopCat.opensMap_obj_opensTranslate {X : TopCat.{u}} {φ : X ⟶ X} {e : X ≃ₜ X} {V : Opens X}
-    (he : ⇑φ = e) (k : ℤ) :
-    (Opens.map φ).obj (e.opensTranslate V k) = e.opensTranslate V (k + 1) := by
-  ext x
-  simp [he, zpow_add_one]
-
-/-- The translates of a wandering open are pairwise disjoint. -/
-theorem TauCeti.IsWanderingOpen.disjoint_opensTranslate (hV : TauCeti.IsWanderingOpen e V) {i j : ℤ}
-    (hij : i ≠ j) : Disjoint (e.opensTranslate V i) (e.opensTranslate V j) := by
-  rw [← Opens.coe_disjoint]
-  simpa [Function.onFun, zpow_neg, ← Homeomorph.inv_def, Homeomorph.image_symm] using
-    (e.isWanderingOpen_iff_pairwise_disjoint_zpow.mp hV).2 (neg_injective.ne hij)
-
-/-- The translates of `V` lie in their union `W`. -/
-theorem Homeomorph.opensTranslate_le (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (k : ℤ) :
-    e.opensTranslate V k ≤ W :=
-  (Set.subset_iUnion (fun k : ℤ ↦ ⇑(e ^ k) ⁻¹' (V : Set X)) k).trans hW.ge
-
-/-- The translates of `V` cover their union `W`. -/
-theorem Homeomorph.ofArrows_opensTranslate_mem (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) :
-    Sieve.ofArrows _ (fun k ↦ homOfLE (Homeomorph.opensTranslate_le hW k)) ∈
-      Opens.grothendieckTopology _ W :=
-  (TauCeti.TopologicalSpace.Opens.ofArrows_mem_grothendieckTopology_iff _).mpr fun _ hx ↦
-    Set.mem_iUnion.mp (hW.le hx)
-
-end Translates
-
-/-! ### Points of the quotient -/
-
 namespace TopCat
+
+universe u
 
 variable {X Z : TopCat.{u}} {φ : X ⟶ X} {q : X ⟶ Z} {w : 𝟙 X ≫ q = φ ≫ q}
 

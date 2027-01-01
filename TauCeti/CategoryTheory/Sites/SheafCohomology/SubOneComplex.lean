@@ -46,8 +46,6 @@ exactness hypothesis concerns the underlying sequence of abelian sheaves.
 
 ## Main results
 
-* `CategoryTheory.Sheaf.subsingleton_H'_add_two`: `Hⁿ⁺²(X, V)` vanishes if `Hⁿ⁺¹(X, F)` and
-  `Hⁿ⁺²(X, F)` do.
 * `CategoryTheory.Sheaf.subOneComplexHomologyZeroIso_hom_naturality`,
   `CategoryTheory.Sheaf.subOneComplexHomologyOneIso_hom_naturality` and
   `CategoryTheory.Sheaf.subOneComplexHomologyIso_hom_naturality`: the identifications are natural in
@@ -58,7 +56,7 @@ public section
 
 open CategoryTheory Limits Opposite
 
-universe u v w w' t
+universe u v w t
 
 noncomputable section
 
@@ -111,19 +109,6 @@ variable [CommRing R] [J.HasSheafCompose (forget₂ (ModuleCat.{v} R) AddCommGrp
   {V F V' F' : Sheaf J (ModuleCat.{v} R)} {i : V ⟶ F} {ψ : F ⟶ F} {hi : i ≫ (ψ - 𝟙 F) = 0}
   {i' : V' ⟶ F'} {ψ' : F' ⟶ F'} {hi' : i' ≫ (ψ' - 𝟙 F') = 0}
 
-/-- Suppose that the sequence `0 ⟶ V ⟶ F ⟶ F ⟶ 0` with second map `ψ - 1` is short exact on the
-underlying abelian sheaves. Then `Hⁿ⁺²(X, V)` vanishes if `Hⁿ⁺¹(X, F)` and `Hⁿ⁺²(X, F)` do. -/
-theorem subsingleton_H'_add_two [HasExt.{w'} (Sheaf J AddCommGrpCat.{v})]
-    (hS : ((ShortComplex.mk i (ψ - 𝟙 F) hi).map
-      (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}))).ShortExact) (X : C) (n : ℕ)
-    (h₁ : Subsingleton
-      (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} (n + 1) X))
-    (h₂ : Subsingleton
-      (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} (n + 2) X)) :
-    Subsingleton
-      (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj V).H'.{w'} (n + 2) X) :=
-  H'.subsingleton_X₁ hS X (n + 1) h₁ h₂
-
 variable [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
   (hV : IsLimit (KernelFork.ofι i hi)) (hV' : IsLimit (KernelFork.ofι i' hi'))
   (hS : ((ShortComplex.mk i (ψ - 𝟙 F) hi).map
@@ -148,6 +133,7 @@ theorem subOneComplexHomologyZeroIso_hom_comp :
     (subOneComplexHomologyZeroIso hV X).hom ≫
         (cohomologyZeroLinearEquivKer (S := .mk i (ψ - 𝟙 F) hi) hV X).toModuleIso.hom =
       ((sectionsEnd ψ X).subOneComplexHomologyIso₀ (ComplexShape.up_mk (0 : ℤ) 1 rfl)).hom :=
+  -- `toModuleIso` sends the inverse of an equivalence to the inverse isomorphism, by definition
   (Iso.eq_comp_inv _).mp rfl
 
 /-- **Degree one**: suppose that the sequence `0 ⟶ V ⟶ F ⟶ F ⟶ 0` with second map `ψ - 1` is short
@@ -193,9 +179,9 @@ def subOneComplexHomologyIso : ∀ (n : ℕ) (_ : ∀ j < n, Subsingleton
     subOneComplexHomologyZeroIso hV X
   | 1, h => subOneComplexHomologyOneIso hS X (h 0 (by lia))
   | n + 2, h =>
-    have := subsingleton_H'_add_two hS X n (h n (by lia)) (h (n + 1) (by lia))
     ((sectionsEnd ψ X).isZero_subOneComplex_homology _ _ (by lia) (by lia)).iso
-      (ModuleCat.isZero_of_subsingleton _)
+      (@ModuleCat.isZero_of_subsingleton _ _ _
+        (H'.subsingleton_X₁ hS X (n + 1) (h n (by lia)) (h (n + 1) (by lia))))
 
 /-- In degree `0`, `subOneComplexHomologyIso` is `subOneComplexHomologyZeroIso`. -/
 theorem subOneComplexHomologyIso_zero
@@ -235,7 +221,7 @@ theorem subOneComplexHomologyZeroIso_hom_naturality :
       ModuleCat.ofHom (cohomologyMapLinear g 0 X) := by
     ext x
     refine (LinearEquiv.symm_apply_eq _).mpr (Subtype.ext ?_)
-    refine .trans ?_ (coe_cohomologyZeroLinearEquivKer_cohomologyMapLinear hV hV'
+    refine .trans ?_ (coe_cohomologyZeroLinearEquivKer_apply_cohomologyMapLinear hV hV'
       (subIdShortComplexHom hf hg) X _).symm
     -- the restriction of `f` to the kernels is `f` on the underlying sections, by definition
     exact congrArg _ (congrArg Subtype.val (LinearEquiv.apply_symm_apply _ x).symm)

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Geometry.RingedSpace.SheafedSpace
 public import TauCeti.Geometry.RingedSpace.BasicOpen
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
+public import TauCeti.Topology.Sheaves.Pushforward.End
 
 import TauCeti.CategoryTheory.Thin
 
@@ -88,22 +89,28 @@ variable {q} (w : 𝟙 X.toPresheafedSpace ≫ q.hom = φ.hom ≫ q.hom)
 /-- The endomorphism of `q_* 𝒪_X` given by an endomorphism `φ` of `X` over `Z`: on the sections over
 `U` it is the pullback of functions along `φ`, which preserves `q⁻¹ U`. -/
 def pushforwardSheafEnd : pushforwardSheaf q ⟶ pushforwardSheaf q :=
-  ⟨{  app U := φ.hom.appLE _ _ (PresheafedSpace.map_base_obj_le_of_comp_eq w U.unop)
-      naturality _ _ _ :=
-        (PresheafedSpace.Hom.map_appLE ..).trans (PresheafedSpace.Hom.appLE_map ..).symm }⟩
+  TopCat.Sheaf.pushforwardEnd (F := X.sheaf) (congrArg PresheafedSpace.Hom.base w) ⟨φ.hom.c⟩
+
+/-- `pushforwardSheafEnd` is the endomorphism `TopCat.Sheaf.pushforwardEnd` of the direct image of
+the structure sheaf given by `φ`. -/
+theorem pushforwardSheafEnd_def :
+    pushforwardSheafEnd w =
+      TopCat.Sheaf.pushforwardEnd (F := X.sheaf) (congrArg PresheafedSpace.Hom.base w) ⟨φ.hom.c⟩ :=
+  (rfl)
 
 /-- On sections, `pushforwardSheafEnd` is the pullback of functions along `φ`. -/
 theorem pushforwardSheafEnd_hom_app (U : (Opens Z)ᵒᵖ) :
     (pushforwardSheafEnd w).hom.app U =
       φ.hom.appLE _ _ (PresheafedSpace.map_base_obj_le_of_comp_eq w U.unop) :=
-  (rfl)
+  (TopCat.Sheaf.pushforwardEnd_hom_app _ _ U).trans (PresheafedSpace.Hom.appLE_def ..).symm
 
 /-- The functions pulled back from `Z` are `φ`-invariant. -/
 @[reassoc (attr := simp)]
 theorem sheafMap_comp_pushforwardSheafEnd :
     sheafMap q ≫ pushforwardSheafEnd w = sheafMap q := by
   ext U : 3
-  exact PresheafedSpace.c_app_comp_appLE_of_comp_eq w U.unop
+  exact (congrArg (q.hom.c.app U ≫ ·) (pushforwardSheafEnd_hom_app w U)).trans
+    (PresheafedSpace.c_app_comp_appLE_of_comp_eq w U.unop)
 
 end General
 

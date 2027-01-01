@@ -44,8 +44,9 @@ degrees `1, …, n + 1` on the preimages of the members of a basis of `Z`, by
 
 ## Main results
 
-* `TauCeti.SheafOfModules.shortExact_scaledEndOver_sub_id`: the sequence of the eigensheaf as a
-  sequence of sheaves of `k`-modules, whose underlying sequence of abelian sheaves is short exact.
+* `TauCeti.SheafOfModules.shortExact_map_forget₂_scaledEndOver_sub_id`: the sequence of abelian
+  sheaves underlying the sequence of the eigensheaf, as a sequence of sheaves of `k`-modules, is
+  short exact.
 -/
 
 public section
@@ -75,6 +76,8 @@ abbrev scaledEndOver : (restrictToGlobalScalars hT f).obj (restrictedUnit ι) �
   (restrictToGlobalScalars hT f).map (scaledEnd ι φ hφ hT ↑c⁻¹)
 
 /-- On sections, `scaledEndOver` is `s ↦ c⁻¹ * φ s`. -/
+-- The sections of the source of `scaledEndOver` are those of `B` by definition. The equation is
+-- stated in `B(U)`, where the product makes sense.
 theorem scaledEndOver_hom_app_hom_apply {U : C} (s : B.obj.obj (op U)) :
     @Eq (B.obj.obj (op U)) (((scaledEndOver ι φ hφ hT c f).hom.app (op U)).hom s)
       (ι.hom.app (op U) (A.obj.map (hT.from U).op ↑c⁻¹) * φ.hom.app (op U) s) :=
@@ -93,7 +96,7 @@ variable {ι φ hφ hT c} in
 /-- If the sequence `0 ⟶ eigensheaf ⟶ B ⟶ B ⟶ 0` of sheaves of `A`-modules is exact, then the
 corresponding sequence of sheaves of `k`-modules has a short exact underlying sequence of abelian
 sheaves. -/
-theorem shortExact_scaledEndOver_sub_id
+theorem shortExact_map_forget₂_scaledEndOver_sub_id
     [J.HasSheafCompose (forget₂ (ModuleCat.{t} k) AddCommGrpCat.{t})]
     [HasSheafify J AddCommGrpCat.{t}] [J.WEqualsLocallyBijective AddCommGrpCat.{t}]
     (hS : (eigensheafShortComplex ι φ hφ hT c).ShortExact) :
@@ -129,12 +132,14 @@ def eigensheafCohomologyIso [J.HasSheafCompose (forget₂ CommRingCat RingCat.{v
           ((restrictToGlobalScalars hT f).obj (eigensheaf ι φ hφ hT ↑c))).H'.{v} n U) :=
   Sheaf.subOneComplexHomologyIso
     (hi := map_eigenSubmodule_ι_comp_scaledEndOver_sub_id ι φ hφ hT c f)
-    (shortExact_scaledEndOver_sub_id f hS) U n h
+    -- `restrictToGlobalScalars` does not change the underlying abelian sheaf, by definition; see
+    -- `sheafCompose_forget₂_obj_restrictToGlobalScalars_obj`
+    (shortExact_map_forget₂_scaledEndOver_sub_id f hS) U n h
 
 /-- `eigensheafCohomologyIso` is the comparison `CategoryTheory.Sheaf.subOneComplexHomologyIso` for
 the endomorphism `c⁻¹ φ` of `B`, so the descriptions of the latter in degrees `0` and `1` and its
 naturality apply. -/
-theorem eigensheafCohomologyIso_eq [J.HasSheafCompose (forget₂ CommRingCat RingCat.{v})]
+theorem eigensheafCohomologyIso_def [J.HasSheafCompose (forget₂ CommRingCat RingCat.{v})]
     {A B : Sheaf J CommRingCat.{v}} {ι : A ⟶ B} {φ : B ⟶ B} {hφ : ι ≫ φ = ι} {T : C}
     {hT : IsTerminal T} {c : (A.obj.obj (op T))ˣ} {k : Type w} [CommRing k]
     [J.HasSheafCompose (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})]
@@ -147,7 +152,7 @@ theorem eigensheafCohomologyIso_eq [J.HasSheafCompose (forget₂ CommRingCat Rin
     eigensheafCohomologyIso f hS U n h =
       Sheaf.subOneComplexHomologyIso
         (hi := map_eigenSubmodule_ι_comp_scaledEndOver_sub_id ι φ hφ hT c f)
-        (shortExact_scaledEndOver_sub_id f hS) U n h :=
+        (shortExact_map_forget₂_scaledEndOver_sub_id f hS) U n h :=
   (rfl)
 
 end Site
