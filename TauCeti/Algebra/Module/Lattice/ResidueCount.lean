@@ -12,7 +12,6 @@ import TauCeti.Algebra.Module.Lattice.ValuationRing
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.Length
-import TauCeti.RingTheory.Length.Free
 import TauCeti.RingTheory.Polynomial.GaussianBinomial.Vandermonde
 
 /-!
@@ -53,6 +52,10 @@ groups and the kernel of a theta lift.
 
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Chapter II, for counts of
   submodules over a discrete valuation ring.
+* Levent Alpöge, [`Formalism.MainNotions.FormalGroupSystem.Pf.countLoc`](https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/SharpRestriction/GrowthBounds/MultisetValuation/SmulPsiGUp.lean#L276),
+  an earlier formal proof of the identity for lattices in `Kᴺ` and `Kᴺ⁺ᵍ`, over a discrete
+  valuation ring in which a prime number is a uniformizer. The proof here has the same outline:
+  reduction to subspaces of the residue spaces, then the `q`-Vandermonde identity.
 * `TauCeti.gaussianBinomial_add_eq_sum` is the `q`-Vandermonde identity.
 -/
 

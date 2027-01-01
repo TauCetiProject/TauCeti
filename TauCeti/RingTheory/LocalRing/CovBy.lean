@@ -173,17 +173,6 @@ theorem range_baseChange_le_iccOrderIsoResidueSubmodule_iff {M : Type*} [AddComm
   rw [LinearMap.range_baseChange, baseChange_le_iff_le_comap, ← comap_subtype_eq_comap_mk,
     LinearMap.range_comp, map_le_iff_le_comap]
 
-/-- If the range of an `R`-linear map `f` to a `κ`-module is the subspace `W`, then the quotient by
-the kernel of `f` has the same length over `R` as `W` over `κ`. -/
-private theorem length_quotient_ker_eq_length_of_range_eq {P T : Type*} [AddCommGroup P]
-    [Module R P] [AddCommGroup T] [Module R T] [Module (ResidueField R) T]
-    [IsScalarTower R (ResidueField R) T] {f : P →ₗ[R] T} {W : Submodule (ResidueField R) T}
-    (h : LinearMap.range f = W.restrictScalars R) :
-    Module.length R (P ⧸ LinearMap.ker f) = Module.length (ResidueField R) W := by
-  rw [f.quotKerEquivRange.length_eq, h]
-  exact ((W.restrictScalarsEquiv R (ResidueField R) T).restrictScalars R).length_eq.trans
-    (Module.length_eq_of_surjective residue_surjective)
-
 /-- For `𝔪 L ≤ N ≤ L`, the length of `N ⧸ 𝔪 L` over the local ring is the length of the residue
 subspace of `N` over the residue field. -/
 theorem length_quotient_maximalIdeal_smul_eq_length_residue {L : Submodule R V}
@@ -199,8 +188,15 @@ theorem length_quotient_maximalIdeal_smul_eq_length_residue {L : Submodule R V}
   have hker : (maximalIdeal R • L).comap L.subtype = LinearMap.ker π := by
     have h := comap_subtype_eq_comap_mk (L := L) ⟨maximalIdeal R • L, le_rfl, smul_le_right⟩
     rwa [iccOrderIsoResidueSubmodule_left, restrictScalars_bot, comap_bot] at h
-  rw [← length_quotient_ker_eq_length_of_range_eq hrange, LinearMap.ker_comp, ← hker,
-    ← comap_comp, subtype_comp_inclusion]
+  have hlen : Module.length R (N.val ⧸ LinearMap.ker (π ∘ₗ inclusion N.property.2)) =
+      Module.length R (LinearMap.range (π ∘ₗ inclusion N.property.2)) :=
+    (LinearMap.quotKerEquivRange _).length_eq
+  rw [hrange, LinearMap.ker_comp, ← hker, ← comap_comp, subtype_comp_inclusion] at hlen
+  rw [hlen, ← Module.length_eq_of_surjective (S := R) (R := ResidueField R)
+    (M := iccOrderIsoResidueSubmodule L N) residue_surjective]
+  exact LinearEquiv.length_eq
+    (((iccOrderIsoResidueSubmodule L N).restrictScalarsEquiv R (ResidueField R) _).restrictScalars
+      R)
 
 /-- The submodules strictly between `𝔪 L` and `L` are the proper nonzero subspaces of the residue
 space `κ ⊗[R] L ≅ L ⧸ 𝔪 L`. -/

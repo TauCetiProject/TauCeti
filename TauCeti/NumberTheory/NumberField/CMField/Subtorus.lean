@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Hom.Rat
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.TensorProduct.Maps
 
@@ -30,6 +31,8 @@ subgroup `TauCeti.cmSubtorusUnits E R` of the units `x` of `E ⊗_ℚ R` with
 * `TauCeti.complexConjBaseChange_apply_apply`, `TauCeti.complexConjBaseChange_symm`: `ι_E ⊗ id`
   is an involution.
 * `TauCeti.complexConjBaseChangeLeft_apply_apply`: so is `id ⊗ ι_E`.
+* `TauCeti.liftEquiv_complexConjBaseChangeLeft`: evaluation at a complex embedding turns the
+  conjugation of `ℝ ⊗_ℚ E` into complex conjugation.
 * `TauCeti.comm_complexConjBaseChange`: exchanging the factors turns `complexConjBaseChange` into
   `complexConjBaseChangeLeft`.
 * `TauCeti.mem_cmSubtorusUnits`: membership in `cmSubtorusUnits E R`.
@@ -39,7 +42,7 @@ public section
 
 noncomputable section
 
-open scoped TensorProduct
+open scoped TensorProduct ComplexConjugate
 
 namespace TauCeti
 
@@ -99,6 +102,16 @@ theorem complexConjBaseChangeLeft_apply_apply (x : R ⊗[ℚ] E) :
   induction x using TensorProduct.inductionOn with
   | tmul r e => simp
   | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- Evaluation at an embedding `φ` of a CM field turns the conjugation of `ℝ ⊗[ℚ] E` into complex
+conjugation. -/
+@[simp]
+theorem liftEquiv_complexConjBaseChangeLeft (φ : E →+* ℂ) (x : ℝ ⊗[ℚ] E) :
+    AlgHom.liftEquiv ℚ ℝ E ℂ φ.toRatAlgHom (complexConjBaseChangeLeft E ℝ x) =
+      conj (AlgHom.liftEquiv ℚ ℝ E ℂ φ.toRatAlgHom x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul r a => simp
 
 /-- Exchanging the factors of `E ⊗_ℚ R` turns `ι_E ⊗ id` into `id ⊗ ι_E`. -/
 theorem comm_complexConjBaseChange (x : E ⊗[ℚ] R) :

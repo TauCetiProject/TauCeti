@@ -155,6 +155,11 @@ theorem iSup_contentWordLattice : ⨆ β, contentWordLattice A F u β = wordLatt
   ext x
   simp
 
+/-- The lattice of content `β` is contained in the lattice of all words. -/
+theorem contentWordLattice_le_wordLattice (β : I →₀ ℕ) :
+    contentWordLattice A F u β ≤ wordLattice A F u :=
+  (le_iSup (contentWordLattice A F u) β).trans_eq iSup_contentWordLattice
+
 /-- A submodule contains the lattice of content `β` exactly when it contains the words of content
 `β`. -/
 theorem contentWordLattice_le_iff {β : I →₀ ℕ} {N : Submodule A V} :
