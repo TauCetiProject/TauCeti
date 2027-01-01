@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LocalField.FiniteGalois
 public import TauCeti.NumberTheory.LocalField.WildInertia.Basic
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.FieldTheory.Galois.FiniteLevel
-import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Finite
 
 /-!
 # Finite wild image
@@ -36,16 +35,17 @@ elements of `P_K` that restrict to the identity of `L`. Then:
   as `P_K` (`range_eq_image_wildInertiaSubgroup`), and it intertwines conjugation by `Gal(L/K)`
   with conjugation by lifts in `G_K` (`apply_mul_eq_mul_apply_of_wildInertiaSubgroup`).
 * Consequently `f (P_K)` is finite and every element of it has `p`-power order
-  (`finite_image_wildInertiaSubgroup`, `exists_pow_ringChar_pow_eq_one`): the image of `P_K` is a
-  finite `p`-group. For the `ℓ`-adic representations above see
+  (`finite_image_wildInertiaSubgroup`, `exists_pow_ringChar_pow_eq_one_of_mem_wildInertiaSubgroup`):
+  the image of `P_K` is a finite `p`-group. For the `ℓ`-adic representations above see
   `finite_image_wildInertiaSubgroup_of_continuous` and
-  `exists_pow_ringChar_pow_eq_one_of_continuous`.
+  `exists_pow_ringChar_pow_eq_one_of_mem_wildInertiaSubgroup_of_continuous`.
 
 The same factorization holds for inertia: if `f` is trivial on the elements of `I_K` restricting to
 the identity of `L`, the restriction of `f` to `I_K` factors through `I_K → G_0(L/K)`
 (`existsUnique_forall_mem_inertiaSubgroup_apply_eq`). Such an `L` exists as soon as a
-representation, continuous in each vector on a `T₁` module, takes finitely many values on `I_K`
-(`exists_ker_restrictNormalHom_inf_inertiaSubgroup_le_ker_of_finite_image`).
+representation, continuous in each vector on a `T₁` module, takes finitely many values on `I_K`,
+or indeed on any subgroup of `G_K` in place of `I_K`
+(`exists_ker_restrictNormalHom_inf_le_ker_of_finite_image`).
 
 ## References
 
@@ -64,85 +64,12 @@ open LocalFieldsRamification
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
-/-! ### Finite-level images of inertia and wild inertia -/
-
-section FiniteLevel
-
-variable (L : FiniteGaloisIntermediateField K (AlgebraicClosure K))
-
-/-- **Wild inertia maps onto `G_1(L/K)`**, for the local-field structure on a finite Galois
-subextension `L` induced from `K`. -/
-@[simp]
-theorem map_wildInertiaSubgroup_restrictNormalHom_finiteGalois :
-    (wildInertiaSubgroup K).map (AlgEquiv.restrictNormalHom L) =
-      finiteGaloisLowerRamificationGroup K L 1 := by
-  let := finiteIntermediateFieldValuativeRel K (AlgebraicClosure K) L.toIntermediateField
-  let := finiteIntermediateFieldTopology K (AlgebraicClosure K) L.toIntermediateField
-  have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) L.toIntermediateField
-  have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure K)
-    L.toIntermediateField
-  rw [finiteGaloisLowerRamificationGroup_def]
-  exact map_wildInertiaSubgroup_restrictNormalHom L.toIntermediateField
-
-/-- **Inertia maps onto `G_0(L/K)`**, for the local-field structure on a finite Galois subextension
-`L` induced from `K`. -/
-@[simp]
-theorem map_inertiaSubgroup_restrictNormalHom_finiteGalois :
-    (inertiaSubgroup K).map (AlgEquiv.restrictNormalHom L) =
-      finiteGaloisLowerRamificationGroup K L 0 := by
-  let := finiteIntermediateFieldValuativeRel K (AlgebraicClosure K) L.toIntermediateField
-  let := finiteIntermediateFieldTopology K (AlgebraicClosure K) L.toIntermediateField
-  have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) L.toIntermediateField
-  have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure K)
-    L.toIntermediateField
-  rw [finiteGaloisLowerRamificationGroup_def]
-  exact map_inertiaSubgroup_restrictNormalHom L.toIntermediateField
-
-variable {L}
-
-/-- The restriction to `L` of an element of inertia lies in `G_0(L/K)`. -/
-theorem restrictNormalHom_mem_finiteGaloisLowerRamificationGroup_zero
-    {σ : Field.absoluteGaloisGroup K} (hσ : σ ∈ inertiaSubgroup K) :
-    AlgEquiv.restrictNormalHom L σ ∈ finiteGaloisLowerRamificationGroup K L 0 := by
-  rw [← map_inertiaSubgroup_restrictNormalHom_finiteGalois]
-  exact ⟨σ, hσ, rfl⟩
-
-end FiniteLevel
-
 /-! ### Factoring through a finite level -/
 
 section Factor
 
 variable {H : Type*} [Monoid H] (f : Field.absoluteGaloisGroup K →* H)
   {L : FiniteGaloisIntermediateField K (AlgebraicClosure K)}
-
-omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
-/-- If `f` is trivial on the elements of a subgroup `S` of `G_K` restricting to the identity of
-`L`, and `S` maps onto `T ≤ Gal(L/K)`, then `f` restricted to `S` factors uniquely through
-`S → T`. -/
-private theorem existsUnique_forall_mem_apply_eq {S : Subgroup (Field.absoluteGaloisGroup K)}
-    {T : Subgroup Gal(L/K)} (hST : S.map (AlgEquiv.restrictNormalHom L) = T)
-    (hf : (AlgEquiv.restrictNormalHom L).ker ⊓ S ≤ f.ker) :
-    ∃! g : T →* H, ∀ σ (hσ : σ ∈ S),
-      g ⟨AlgEquiv.restrictNormalHom L σ, hST ▸ Subgroup.mem_map_of_mem _ hσ⟩ = f σ := by
-  -- The surjection `S → T` given by restriction to `L`.
-  let r : S →* T := (MulEquiv.subgroupCongr hST).toMonoidHom.comp
-    ((AlgEquiv.restrictNormalHom L).subgroupMap S)
-  have hr (σ : S) : r σ = ⟨AlgEquiv.restrictNormalHom L (σ : Field.absoluteGaloisGroup K),
-      hST ▸ Subgroup.mem_map_of_mem _ σ.property⟩ := rfl
-  have hrs : Function.Surjective r :=
-    (MulEquiv.subgroupCongr hST).surjective.comp
-      ((AlgEquiv.restrictNormalHom L).subgroupMap_surjective S)
-  have hker : r.ker ≤ (f.comp S.subtype).ker := fun σ hσ ↦ by
-    have h1 : AlgEquiv.restrictNormalHom L (σ : Field.absoluteGaloisGroup K) = 1 := by
-      simpa [hr, Subtype.ext_iff] using hσ
-    exact hf ⟨h1, σ.property⟩
-  obtain ⟨g, hg, huniq⟩ := (MonoidHom.existsUnique_comp_eq_iff_ker_le _ r hrs).2 hker
-  refine ⟨g, fun σ hσ ↦ ?_, fun g' hg' ↦ huniq g' (MonoidHom.ext fun σ ↦ ?_)⟩
-  · rw [← hr ⟨σ, hσ⟩, ← MonoidHom.comp_apply, hg]
-    rfl
-  · rw [MonoidHom.comp_apply, hr]
-    exact hg' σ σ.property
 
 /-- **The wild part of `f` factors through `G_1(L/K)`.** If `f` is trivial on the elements of
 wild inertia that restrict to the identity of `L`, there is a unique homomorphism `g` from the
@@ -154,8 +81,7 @@ theorem existsUnique_forall_mem_wildInertiaSubgroup_apply_eq
         g ⟨AlgEquiv.restrictNormalHom L σ,
         (mem_wildInertiaSubgroup_iff_forall_restrictNormal_mem_finiteGaloisLowerRamificationGroup.1
           hσ L)⟩ = f σ :=
-  existsUnique_forall_mem_apply_eq f
-    (map_wildInertiaSubgroup_restrictNormalHom_finiteGalois L) hf
+  f.existsUnique_forall_mem_apply_eq _ (map_wildInertiaSubgroup_restrictNormalHom_finiteGalois L) hf
 
 /-- **The inertial part of `f` factors through `G_0(L/K)`.** If `f` is trivial on the elements
 of inertia that restrict to the identity of `L`, there is a unique homomorphism `g` from the
@@ -166,8 +92,7 @@ theorem existsUnique_forall_mem_inertiaSubgroup_apply_eq
       ∀ σ (hσ : σ ∈ inertiaSubgroup K),
         g ⟨AlgEquiv.restrictNormalHom L σ,
           restrictNormalHom_mem_finiteGaloisLowerRamificationGroup_zero hσ⟩ = f σ :=
-  existsUnique_forall_mem_apply_eq f
-    (map_inertiaSubgroup_restrictNormalHom_finiteGalois L) hf
+  f.existsUnique_forall_mem_apply_eq _ (map_inertiaSubgroup_restrictNormalHom_finiteGalois L) hf
 
 variable {f} {g : finiteGaloisLowerRamificationGroup K L 1 →* H}
 
@@ -248,7 +173,7 @@ theorem finite_image_wildInertiaSubgroup : (f '' wildInertiaSubgroup K).Finite :
 /-- **The wild image is a `p`-group.** If a finite Galois subextension kills the wild kernel of
 `f`, then for every `σ ∈ P_K` some power `p ^ n` of the residue characteristic `p` has
 `f σ ^ p ^ n = 1`. -/
-theorem exists_pow_ringChar_pow_eq_one {σ : Field.absoluteGaloisGroup K}
+theorem exists_pow_ringChar_pow_eq_one_of_mem_wildInertiaSubgroup {σ : Field.absoluteGaloisGroup K}
     (hσ : σ ∈ wildInertiaSubgroup K) : ∃ n : ℕ, f σ ^ ringChar 𝓀[K] ^ n = 1 := by
   -- `P_K` is pro-`p`, so its image in the finite quotient of `G_K` by the kernel of restriction
   -- to `L` is a `p`-group.
@@ -262,62 +187,60 @@ theorem exists_pow_ringChar_pow_eq_one {σ : Field.absoluteGaloisGroup K}
   have := U.isNormal'
   have hmem : σ ^ ringChar 𝓀[K] ^ n ∈ U.toSubgroup := by
     rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow]
-    exact congrArg Subtype.val hn
+    simpa using congrArg Subtype.val hn
   exact ⟨n, by
     rw [← map_pow]
     exact hf ⟨hmem, (wildInertiaSubgroup K).pow_mem hσ _⟩⟩
 
 end WildImage
 
-/-! ### Finite inertial image -/
+/-! ### Finite image on a subgroup -/
 
-section FiniteInertialImage
+section FiniteImage
 
 variable {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V] [TopologicalSpace V]
   [T1Space V] {ρ : Representation k (Field.absoluteGaloisGroup K) V}
 
-/-- **Finite inertial image is seen at a finite level.** Let `ρ` be a representation of `G_K` on a
-`T₁` module, continuous in each vector. If `ρ` takes finitely many values on the inertia
-subgroup `I_K`, then some finite Galois subextension `L` of `K^{alg}/K` has `ρ σ = 1` for every
-`σ ∈ I_K` restricting to the identity of `L`. The restriction of `ρ` to `I_K` then factors through
-`G_0(L/K)` (`existsUnique_forall_mem_inertiaSubgroup_apply_eq`). -/
-theorem exists_ker_restrictNormalHom_inf_inertiaSubgroup_le_ker_of_finite_image
-    (hρ : ∀ v, Continuous (ρ · v)) (hfin : (ρ '' inertiaSubgroup K).Finite) :
+omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
+/-- **Finite image on a subgroup is seen at a finite level.** Let `ρ` be a representation of `G_K`
+on a `T₁` module, continuous in each vector, and let `S` be a subgroup of `G_K`. If `ρ` takes
+finitely many values on `S`, then some finite Galois subextension `L` of `K^{alg}/K` has `ρ σ = 1`
+for every `σ ∈ S` restricting to the identity of `L`. For `S = I_K` the restriction of `ρ` to `I_K`
+then factors through `G_0(L/K)` (`existsUnique_forall_mem_inertiaSubgroup_apply_eq`). -/
+theorem exists_ker_restrictNormalHom_inf_le_ker_of_finite_image
+    {S : Subgroup (Field.absoluteGaloisGroup K)} (hρ : ∀ v, Continuous (ρ · v))
+    (hfin : (ρ '' S).Finite) :
     ∃ L : FiniteGaloisIntermediateField K (AlgebraicClosure K),
-      (AlgEquiv.restrictNormalHom L).ker ⊓ inertiaSubgroup K ≤ ρ.ker := by
-  -- The kernel `N` of `ρ` on `I_K` is closed, and of finite index since `ρ (I_K)` is finite, so
-  -- it is open in `I_K`.
-  set φ := ρ.comp (inertiaSubgroup K).subtype
+      (AlgEquiv.restrictNormalHom L).ker ⊓ S ≤ ρ.ker := by
+  -- The kernel `N` of `ρ` on `S` is closed, and of finite index since `ρ (S)` is finite, so it is
+  -- open in `S`.
+  set φ := ρ.comp S.subtype
   have : Finite φ.toHomUnits.range := by
     have := hfin.to_subtype
-    refine Finite.of_injective (β := ρ '' inertiaSubgroup K) (fun u ↦ ⟨u.val, ?_⟩) fun u v h ↦
+    refine Finite.of_injective (β := ρ '' S) (fun u ↦ ⟨u.val, ?_⟩) fun u v h ↦
       Subtype.ext (Units.ext (congrArg Subtype.val h))
     obtain ⟨σ, hσ⟩ := u.property
-    exact ⟨σ, σ.property, by rw [← hσ]; rfl⟩
-  have hclosed : IsClosed (φ.toHomUnits.ker : Set (inertiaSubgroup K)) := by
-    have hset : (φ.toHomUnits.ker : Set (inertiaSubgroup K)) = ⋂ v, (φ · v) ⁻¹' {v} := by
+    refine ⟨σ, σ.property, ?_⟩
+    rw [← hσ, MonoidHom.coe_toHomUnits, MonoidHom.comp_apply, Subgroup.coe_subtype]
+  have hclosed : IsClosed (φ.toHomUnits.ker : Set S) := by
+    have hset : (φ.toHomUnits.ker : Set S) = ⋂ v, (φ · v) ⁻¹' {v} := by
       ext σ
       simp only [SetLike.mem_coe, MonoidHom.ker_toHomUnits, MonoidHom.mem_ker, Set.mem_iInter,
         Set.mem_preimage, Set.mem_singleton_iff]
-      exact ⟨fun h v ↦ by rw [h]; rfl, fun h ↦ LinearMap.ext h⟩
+      exact ⟨fun h v ↦ by rw [h, one_apply_eq_self], fun h ↦ LinearMap.ext h⟩
     rw [hset]
     exact isClosed_iInter fun v ↦
       isClosed_singleton.preimage ((hρ v).comp continuous_subtypeVal)
   have hopen := φ.toHomUnits.ker.isOpen_of_isClosed_of_finiteIndex hclosed
   rw [MonoidHom.ker_toHomUnits] at hopen
-  obtain ⟨t, ht, htN⟩ := isOpen_induced_iff.1 hopen
-  have h1 : (1 : Field.absoluteGaloisGroup K) ∈ t := by
-    have : (1 : inertiaSubgroup K) ∈ (Subtype.val ⁻¹' t) := by rw [htN]; exact φ.ker.one_mem
-    exact this
-  obtain ⟨L, hL⟩ :=
-    exists_ker_restrictNormalHom_subset (K := K) (L := AlgebraicClosure K) (ht.mem_nhds h1)
+  obtain ⟨t, ht, htN⟩ := (mem_nhds_subtype _ _ _).1 (hopen.mem_nhds φ.ker.one_mem)
+  rw [Subgroup.coe_one] at ht
+  obtain ⟨L, hL⟩ := exists_ker_restrictNormalHom_subset (K := K) (L := AlgebraicClosure K) ht
   refine ⟨L, fun σ ⟨hσL, hσ⟩ ↦ ?_⟩
-  have hσN : (⟨σ, hσ⟩ : inertiaSubgroup K) ∈ (φ.ker : Set (inertiaSubgroup K)) := by
-    rw [← htN]
-    exact hL hσL
-  exact hσN
+  have hσN : (⟨σ, hσ⟩ : S) ∈ φ.ker := htN (Set.mem_preimage.2 (hL hσL))
+  rwa [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype, ← MonoidHom.mem_ker] at hσN
 
-end FiniteInertialImage
+end FiniteImage
 
 /-! ### `ℓ`-adic representations -/
 
@@ -338,17 +261,12 @@ theorem exists_mem_nhds_forall_mem_wildInertiaSubgroup_apply_eq_one
     ∃ U ∈ 𝓝 (1 : Field.absoluteGaloisGroup K), ∀ σ ∈ U, σ ∈ wildInertiaSubgroup K → ρ σ = 1 := by
   obtain ⟨J, hJo, hJ⟩ := exists_isOpen_forall_apply_eq_one_of_inertiaPadicTameCharacter_eq_one hℓ
     (ρ := ρ.comp (inertiaSubgroup K).subtype) fun v ↦ (hρ v).comp continuous_subtypeVal
-  obtain ⟨t, ht, htJ⟩ := isOpen_induced_iff.1 hJo
-  have h1 : (1 : Field.absoluteGaloisGroup K) ∈ t := by
-    have : (1 : inertiaSubgroup K) ∈ (Subtype.val ⁻¹' t) := by rw [htJ]; exact J.one_mem
-    exact this
-  refine ⟨t, ht.mem_nhds h1, fun σ hσt hσ ↦ ?_⟩
+  obtain ⟨t, ht, htJ⟩ := (mem_nhds_subtype _ _ _).1 (hJo.mem_nhds J.one_mem)
+  rw [Subgroup.coe_one] at ht
+  refine ⟨t, ht, fun σ hσt hσ ↦ ?_⟩
   have hσI := wildInertiaSubgroup_le_inertiaSubgroup K hσ
   have : NeZero ℓ := ⟨(Fact.out : ℓ.Prime).ne_zero⟩
-  have hσJ : (⟨σ, hσI⟩ : inertiaSubgroup K) ∈ (J : Set (inertiaSubgroup K)) := by
-    rw [← htJ]
-    exact hσt
-  refine hJ ⟨σ, hσI⟩ hσJ ?_
+  refine hJ ⟨σ, hσI⟩ (htJ (Set.mem_preimage.2 hσt)) ?_
   rw [inertiaPadicTameCharacter_apply, (inertiaTameCharacter_eq_one_iff hσI).2 hσ, map_one]
 
 /-- **An `ℓ`-adic representation has finite wild image: a finite Galois extension kills its wild
@@ -373,11 +291,12 @@ theorem finite_image_wildInertiaSubgroup_of_continuous (hρ : ∀ v, Continuous 
 /-- **The wild image of an `ℓ`-adic representation is a `p`-group.** For `ρ` as in
 `exists_mem_nhds_forall_mem_wildInertiaSubgroup_apply_eq_one` and `σ ∈ P_K`, some power `p ^ n` of
 the residue characteristic `p` has `ρ σ ^ p ^ n = 1`. -/
-theorem exists_pow_ringChar_pow_eq_one_of_continuous (hρ : ∀ v, Continuous (ρ · v))
-    {σ : Field.absoluteGaloisGroup K} (hσ : σ ∈ wildInertiaSubgroup K) :
+theorem exists_pow_ringChar_pow_eq_one_of_mem_wildInertiaSubgroup_of_continuous
+    (hρ : ∀ v, Continuous (ρ · v)) {σ : Field.absoluteGaloisGroup K}
+    (hσ : σ ∈ wildInertiaSubgroup K) :
     ∃ n : ℕ, ρ σ ^ ringChar 𝓀[K] ^ n = 1 := by
   obtain ⟨L, hL⟩ := exists_ker_restrictNormalHom_inf_wildInertiaSubgroup_le_ker_of_continuous hℓ hρ
-  exact exists_pow_ringChar_pow_eq_one hL hσ
+  exact exists_pow_ringChar_pow_eq_one_of_mem_wildInertiaSubgroup hL hσ
 
 end Adic
 
