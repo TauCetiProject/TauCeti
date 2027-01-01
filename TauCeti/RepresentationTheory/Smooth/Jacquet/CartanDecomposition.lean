@@ -11,25 +11,26 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.Cosets
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
-# Vanishing Jacquet modules and orbits modulo the centre
+# Vanishing Jacquet modules and orbits modulo a normal subgroup
 
 Let `ρ` be a representation of a topological group `G` on `V`. For a subgroup `H` of `G`, let `V(H)`
 be the span of the vectors `h w - w` with `h ∈ H`, so that `V / V(H)` is the space of coinvariants.
 This file proves the part of Harish-Chandra's theorem on cuspidal representations that uses only the
-following consequences of the Cartan decomposition.
+following consequences of the Cartan decomposition. They are stated modulo a normal subgroup `Z` of
+`G`, which is the centre in that theorem.
 
 * `G = K₀ T K₀` for a compact set `K₀` and a set `T`. For `GLₙ` over a nonarchimedean local field
   with uniformizer `ϖ`, one can take the integral matrices with integral inverse for `K₀` and the
   matrices `diag(ϖ^(a₁), …, ϖ^(aₙ))` with `a₁ ≥ ⋯ ≥ aₙ` for `T`.
 * There are finitely many `aᵢ` such that, for every `k`, the elements of `T` that lie in no `T aᵢᵏ`
-  are contained in the product of a compact set and the centre. For `GLₙ` these are the matrices
-  `diag(ϖ, …, ϖ, 1, …, 1)`.
+  are contained in the product of a compact set and `Z`. For `GLₙ` and its centre `Z` these are the
+  matrices `diag(ϖ, …, ϖ, 1, …, 1)`.
 
 Let `Nᵢ` be a subgroup that the elements `t aᵢᵏ` contract to `1` for large `k`, uniformly in
 `t ∈ T`, such as the unipotent radical of the maximal standard parabolic subgroup attached to `aᵢ`.
 Let `v` be a smooth vector such that `ρ(g) v ∈ V(Nᵢ)` for all `g ∈ K₀` and all `i`. Then for every
 open subgroup `K` the vector `ρ(g) v` lies in `V(K)` for all `g` outside the product of a compact
-set and the centre. If `ρ` is smooth and all the coinvariants `V_{Nᵢ}` vanish, this applies to every
+set and `Z`. If `ρ` is smooth and all the coinvariants `V_{Nᵢ}` vanish, this applies to every
 vector. Every linear map that is constant on `K`-orbits, such as a `K`-invariant linear form or the
 averaging projector onto `V^K`, vanishes on `V(K)`.
 
@@ -37,7 +38,7 @@ averaging projector onto `V^K`, vanishes on `V(K)`.
 
 * `Representation.exists_isCompact_forall_apply_mem_coinvariantsKer`: if the vectors `ρ(g) v` with
   `g ∈ K₀` vanish in all the coinvariants `V_{Nᵢ}`, then `ρ(g) v ∈ V(K)` for `g` outside a set that
-  is compact modulo the centre.
+  is compact modulo the normal subgroup `Z`.
 
 ## References
 
@@ -55,22 +56,24 @@ namespace Representation
 variable {A G V ι : Type*} [CommRing A] [Group G] [TopologicalSpace G] [ContinuousMul G]
   [AddCommGroup V] [Module A V] {ρ : Representation A G V}
 
-/-- **Vanishing Jacquet modules and orbits modulo the centre.** Let `K₀` be a compact set and `T` a
-set with `G = K₀ T K₀`. Let `aᵢ` be finitely many elements such that, for every `k`, the
-elements of `T` outside all the `T aᵢᵏ` lie in the product of a compact set and the centre. Let `Nᵢ`
-be subgroups each of whose elements is contracted to `1` by `t aᵢᵏ` as `k → ∞`, uniformly in
-`t ∈ T`. Let `v` be a smooth vector such that all the vectors `ρ(g) v` with `g ∈ K₀` are zero in all
-the coinvariants `V_{Nᵢ}`. Then for every open subgroup `K` there is a compact set `C` such that
-`ρ(g) v` lies in the span of the vectors `k w - w` with `k ∈ K` for all `g ∉ C * Z(G)`. -/
+/-- **Vanishing Jacquet modules and orbits modulo a normal subgroup.** Let `K₀` be a compact set and
+`T` a set with `G = K₀ T K₀`, and let `Z` be a normal subgroup, for instance the centre. Let `aᵢ` be
+finitely many elements such that, for every `k`, the elements of `T` outside all the `T aᵢᵏ` lie in
+the product of a compact set and `Z`. Let `Nᵢ` be subgroups each of whose elements is contracted to
+`1` by `t aᵢᵏ` as `k → ∞`, uniformly in `t ∈ T`. Let `v` be a smooth vector such that all the
+vectors `ρ(g) v` with `g ∈ K₀` are zero in all the coinvariants `V_{Nᵢ}`. Then for every open
+subgroup `K` there is a compact set `C` such that `ρ(g) v` lies in the span of the vectors `k w - w`
+with `k ∈ K` for all `g ∉ C * Z`. -/
 theorem exists_isCompact_forall_apply_mem_coinvariantsKer [Finite ι] {K₀ T : Set G}
     (hK₀ : IsCompact K₀) (hG : K₀ * T * K₀ = univ) {a : ι → G} {N : ι → Subgroup G}
+    {Z : Subgroup G} [Z.Normal]
     (haN : ∀ i, ∀ n ∈ N i, ∀ U ∈ 𝓝 (1 : G), ∀ᶠ k : ℕ in atTop, ∀ t ∈ T,
       t * a i ^ k * n * (t * a i ^ k)⁻¹ ∈ U)
     (hC : ∀ k : ℕ, ∃ C : Set G, IsCompact C ∧
-      ∀ t ∈ T, (∀ i, ∀ s ∈ T, t ≠ s * a i ^ k) → t ∈ C * (Subgroup.center G : Set G))
+      ∀ t ∈ T, (∀ i, ∀ s ∈ T, t ≠ s * a i ^ k) → t ∈ C * (Z : Set G))
     {v : V} (hv : v ∈ ρ.smoothVectors)
     (hN : ∀ i, ∀ g ∈ K₀, ρ g v ∈ Coinvariants.ker (ρ.comp (N i).subtype)) (K : OpenSubgroup G) :
-    ∃ C : Set G, IsCompact C ∧ ∀ g ∉ C * (Subgroup.center G : Set G),
+    ∃ C : Set G, IsCompact C ∧ ∀ g ∉ C * (Z : Set G),
       ρ g v ∈ Coinvariants.ker (ρ.comp K.toSubgroup.subtype) := by
   -- The vectors `ρ(k) v` with `k ∈ K₀` are finitely many.
   have hfin : ((fun g ↦ ρ g v) '' K₀).Finite := by
@@ -98,7 +101,7 @@ theorem exists_isCompact_forall_apply_mem_coinvariantsKer [Finite ι] {K₀ T : 
   obtain ⟨c, hc, z, hz, rfl⟩ := hC t ht fun i s hs hst ↦ hg <| by
     rw [map_mul, mul_apply_eq_comp, hst]
     exact hk i _ (mem_image_of_mem _ hk₂) (k₁, s) ⟨hk₁, hs⟩
-  refine ⟨k₁ * c * k₂, mul_mem_mul (mul_mem_mul hk₁ hc) hk₂, z, hz, ?_⟩
-  simp only [mul_assoc, Subgroup.mem_center_iff.1 hz k₂]
+  exact ⟨k₁ * c * k₂, mul_mem_mul (mul_mem_mul hk₁ hc) hk₂, k₂⁻¹ * z * k₂,
+    Subgroup.Normal.conj_mem' ‹_› z hz k₂, by group⟩
 
 end Representation
