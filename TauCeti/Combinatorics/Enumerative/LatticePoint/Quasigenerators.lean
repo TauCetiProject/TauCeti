@@ -33,7 +33,7 @@ quasigenerators depends only on `F`, and not on the chosen family of quasigenera
 
 ## Main results
 
-* `TauCeti.IsQuasigenerators.exists_unique_pos_smul`: each member of a finite family of
+* `TauCeti.IsQuasigenerators.existsUnique_pos_smul`: each member of a finite family of
   quasigenerators is a positive rational multiple of a unique member of any other finite family of
   quasigenerators of the same set.
 * `TauCeti.IsQuasigenerators.exists_equiv_pos_smul`: quasigenerators are unique up to reindexing
@@ -227,7 +227,7 @@ private theorem exists_pos_mul
 
 /-- Let `α` and `β` be finite families of quasigenerators of the same set `F`. For each index `k`,
 the member `α k` is a positive rational multiple of `β j` for exactly one index `j`. -/
-theorem IsQuasigenerators.exists_unique_pos_smul
+theorem IsQuasigenerators.existsUnique_pos_smul
     (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) (k : κ) :
     ∃! j, ∃ q : ℚ, 0 < q ∧ (fun i => (α k i : ℚ)) = q • fun i => (β j i : ℚ) := by
   obtain ⟨j, q, hq, hmul, hβj⟩ := exists_pos_mul hα hβ k
@@ -251,7 +251,7 @@ theorem IsQuasigenerators.exists_equiv_pos_smul
   have := Fintype.ofFinite κ
   have := Fintype.ofFinite κ'
   classical
-  choose f hf using fun k => (hα.exists_unique_pos_smul hβ k).exists
+  choose f hf using fun k => (hα.existsUnique_pos_smul hβ k).exists
   choose q hq using hf
   have hinj : Function.Injective f := by
     have hinv (k : κ) :
@@ -260,7 +260,7 @@ theorem IsQuasigenerators.exists_equiv_pos_smul
     intro k k' hkk'
     have hk' := hinv k'
     rw [← hkk'] at hk'
-    exact (hβ.exists_unique_pos_smul hα (f k)).unique (hinv k) hk'
+    exact (hβ.existsUnique_pos_smul hα (f k)).unique (hinv k) hk'
   have hbij : Function.Bijective f :=
     (Fintype.bijective_iff_injective_and_card f).2
       ⟨hinj, by simpa [Nat.card_eq_fintype_card] using hα.card_eq hβ⟩
