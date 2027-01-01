@@ -71,6 +71,8 @@ matches the Weyl groups of the tori.
   determined by its based automorphism if and only if it is determined by its action on characters.
 * `TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom_injective`: over a domain of characteristic zero
   a pinned automorphism is determined by its based automorphism.
+* `TauCeti.SplitMaximalTorus.RootModel.exists_pinnedAutHom_eq_iff`: a based automorphism `δ` comes
+  from a pinned automorphism exactly when some isomorphism of the group is pinned over `δ`.
 * `TauCeti.SplitMaximalTorus.RootModel.dualCotangentMap_simpleRootVector`: a pinned automorphism
   permutes the simple root vectors through its based automorphism.
 
@@ -444,6 +446,23 @@ theorem pinnedAutHom_injective_iff :
     rw [← characterEquiv_pinnedAutHom_smul, ← characterEquiv_pinnedAutHom_smul, h]
   · rw [characterEquiv_pinnedAutHom_smul, characterEquiv_pinnedAutHom_smul, h]
 
+/-- A based automorphism `δ` of the root datum comes from a pinned automorphism exactly when there
+is an isomorphism of the group which is pinned over `δ`. -/
+theorem exists_pinnedAutHom_eq_iff {δ : b.basedAut} : (∃ σ, M.pinnedAutHom σ = δ) ↔
+    ∃ f : H ≅ H, M.IsPinnedIso M (δ : P.Aut) f := by
+  simp only [isPinnedIso_iff]
+  constructor
+  · rintro ⟨σ, rfl⟩
+    refine ⟨(σ : Aut H).asIso, (p.comapOfIso_eq_reindex_characterAction σ).trans
+      (congrArg _ ((M.eq_characterCongr_iff M).mpr fun x ↦ ?_))⟩
+    rw [← characterEquiv_pinnedAutHom_smul, ← RootPairing.Equiv.weightHom_apply_eq_smul,
+      RootPairing.Equiv.weightHom_apply]
+  · rintro ⟨f, hf⟩
+    let σ : p.pinnedAut := ⟨.of f, p.mem_pinnedAut_iff.mpr ⟨_, hf⟩⟩
+    refine ⟨σ, Subtype.ext ?_⟩
+    rw [← stabilizerAutHom_inclusion, stabilizerAutHom_eq_iff, Subgroup.coe_inclusion]
+    exact (p.comapOfIso_torus f).symm.trans (by rw [hf, Pinning.reindex_torus])
+
 end PinnedAutHom
 
 /-- Over a domain of characteristic zero, a pinned automorphism is determined by its based
@@ -466,10 +485,7 @@ pinned automorphism of the group, by the isomorphism theorem. -/
 theorem pinnedAutHom_surjective : Function.Surjective M.pinnedAutHom := fun δ ↦ by
   obtain ⟨f, hf, -⟩ := M.existsUnique_isPinnedIso M (δ : P.Aut)
     (RootPairing.Base.map_eq_of_mem_basedAut δ.property)
-  let σ : p.pinnedAut := ⟨.of f, p.mem_pinnedAut_iff.mpr ⟨_, isPinnedIso_iff.mp hf⟩⟩
-  refine ⟨σ, Subtype.ext ?_⟩
-  rw [← stabilizerAutHom_inclusion, stabilizerAutHom_eq_iff, Subgroup.coe_inclusion]
-  exact (p.comapOfIso_torus f).symm.trans (by rw [isPinnedIso_iff.mp hf, Pinning.reindex_torus])
+  exact M.exists_pinnedAutHom_eq_iff.mpr ⟨f, hf⟩
 
 /-- **The pinned automorphisms of a reductive group are the based automorphisms of its root datum**,
 over a field of characteristic zero. The equivalence is the homomorphism

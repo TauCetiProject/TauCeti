@@ -14,9 +14,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Reindex
 The split maximal torus of a pinning (`TauCeti.Pinning`) is parametrized: it comes with
 coordinates, hence with an identification of its characters with a fixed lattice `ℤʳ`. An
 automorphism `φ` of this lattice changes the parametrization and nothing else. The reindexed torus
-is `TauCeti.SplitMaximalTorus.reindex`. This file computes its positive roots and simple roots, and
-defines the reindexed pinning. The root vector of `P.reindex φ` at `φ α` is the root vector of `P`
-at `α`.
+is `TauCeti.SplitMaximalTorus.reindex`, and its root spaces are given by
+`TauCeti.SplitMaximalTorus.adjointWeightSpace_reindex`. This file computes its positive roots and
+simple roots, and defines the reindexed pinning. The root vector of `P.reindex φ` at `φ α` is the
+root vector of `P` at `α`.
 
 Reindexing makes it possible to say that an automorphism `θ` of a pinned group `(G, P)` is *pinned*
 with lattice action `φ`: this is the equation `P.comapOfIso θ = P.reindex φ`. It says that `θ`

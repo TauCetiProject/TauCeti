@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.SimpleRoots
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -40,6 +40,8 @@ simple roots of `P` is a hypothesis too.
 
 * `TauCeti.Pinning.comapOfIso_injective_of_rootGroups`: **uniqueness of isomorphisms of pinned
   groups** in every characteristic.
+* `TauCeti.Pinning.baseChange_comapOfIso_injective_of_rootGroups`: the same after base change to an
+  arbitrary ring with connected spectrum.
 * `TauCeti.Pinning.comapOfIso_eq_self_iff_of_rootGroups`: an automorphism which preserves a pinning
   is the identity.
 * `TauCeti.Pinning.characterAction_injective_of_rootGroups`: a pinned automorphism is determined by
@@ -67,6 +69,43 @@ variable {R : Type u} [CommRing R] {r : ℕ} {ι : Type v} {Y : Type w} [AddComm
 variable {H L : CommHopfAlgCat.{u} R} [Algebra.Smooth R H] [Algebra.Smooth R L]
   [ConnectedSpace (PrimeSpectrum R)] [IsNoetherianRing R]
 
+omit [Algebra.Smooth R H] in
+/-- **Uniqueness of isomorphisms of pinned groups after base change.** Let `P` be a pinning of
+`Spec L` over a Noetherian ring `R` with connected spectrum, such that the torus of `P` has a system
+of root groups for a root datum with a base of simple roots of `P`. Let `S` be an `R`-algebra with
+connected spectrum. An isomorphism of a group over `S` with the base change of `Spec L` is
+determined by the pinning which it gives by transport. The ring `S` need not be Noetherian. -/
+theorem baseChange_comapOfIso_injective_of_rootGroups (P : Pinning R L r)
+    {Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : P.torus.RootGroups Q) (b : Q.Base)
+    (hb : ∀ i ∈ b.support, P.torus.IsSimpleRoot P.borel (Q.root i))
+    (S : Type u) [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
+    {H : CommHopfAlgCat.{u} S} [Algebra.Smooth S H] :
+    Function.Injective fun e : H ≅ CommHopfAlgCat.baseChange (K := S) L ↦
+      (P.baseChange S).comapOfIso e := fun e f h ↦ by
+  dsimp only at h
+  have := Algebra.Smooth.flat R L
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  have := D.finite_index
+  have := b.isReduced
+  ext1
+  refine CommHopfAlgCat.hom_ext (D.bialgHom_ext_baseChange_of_rootVector b
+    (fun E _ _ _ ↦ P.reductive.connectedSpace_baseChange E) ?_ (fun i hi ↦ ?_) fun i _ n hn ↦ ?_)
+  · simpa only [comapOfIso_torus, baseChange_torus, SplitMaximalTorus.comapOfIso_coordinateMap,
+      CommHopfAlgCat.hom_comp] using
+        congrArg (fun Q : Pinning S H r ↦ Q.torus.coordinateMap.hom) h
+  · -- The root vector `X_i` of `D` is a unit multiple of the root vector of the pinning.
+    obtain ⟨c, hc⟩ := D.exists_unit_baseChange_rootVector (hb i hi)
+    have hS := (P.isSimpleRoot_baseChange_iff S _).mpr (hb i hi)
+    have hv := rootVector_congr h (Q.root i)
+      (((P.baseChange S).isSimpleRoot_comapOfIso_iff e _).mpr hS)
+      (((P.baseChange S).isSimpleRoot_comapOfIso_iff f _).mpr hS)
+    rw [comapOfIso_rootVector, comapOfIso_rootVector, hc S, map_smul, map_smul] at hv
+    exact (c.isUnit.map (algebraMap R S)).smul_left_cancel.mp hv
+  · have he : e.hom.hom = (_root_.CommHopfAlgCat.ofIso e).toBialgHom :=
+      (CommHopfAlgCat.coe_ofIso e).symm
+    rw [he, ← Derivation.map_dualCotangentMap_adjointWeightSpace,
+      (D.baseChange S).adjointWeightSpace_ofAdd_root_pow_eq_bot i hn, Submodule.map_bot]
+
 /-- **Uniqueness of isomorphisms of pinned groups, in every characteristic.** Let `P` be a pinning
 of `Spec L` over a Noetherian ring with connected spectrum, such that the torus of `P` has a system
 of root groups for a root datum with a base of simple roots of `P`. Then an isomorphism of a group
@@ -79,29 +118,13 @@ theorem comapOfIso_injective_of_rootGroups (P : Pinning R L r)
     {Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : P.torus.RootGroups Q) (b : Q.Base)
     (hb : ∀ i ∈ b.support, P.torus.IsSimpleRoot P.borel (Q.root i)) :
     Function.Injective fun e : H ≅ L ↦ P.comapOfIso e := fun e f h ↦ by
-  dsimp only at h
-  have := Algebra.Smooth.flat R L
-  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  have := D.finite_index
-  have := b.isReduced
-  ext1
-  refine CommHopfAlgCat.hom_ext (D.bialgHom_ext_of_rootVector b
-    (fun E _ _ _ ↦ P.reductive.connectedSpace_baseChange E) ?_ (fun i hi ↦ ?_) fun i _ n hn ↦ ?_)
-  · simpa only [comapOfIso_torus, SplitMaximalTorus.hom_comapOfIso_coordinateMap,
-      CommHopfAlgCat.coe_ofIso] using
-        congrArg (fun Q : Pinning R H r ↦ Q.torus.coordinateMap.hom) h
-  · -- The root vector `X_i` of `D` is a multiple of the root vector of the pinning.
-    obtain ⟨c, hc⟩ := (P.rootSpaceEquiv ⟨Q.root i, hb i hi⟩).surjective
-      ⟨_, D.cotangentLinearEquiv_symm_rootVector_mem i⟩
-    have hc' : c • P.rootVector ⟨Q.root i, hb i hi⟩ =
-        Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
-      rw [← coe_rootSpaceEquiv_apply, hc]
-    have hv := rootVector_congr h (Q.root i) ((P.isSimpleRoot_comapOfIso_iff e _).mpr (hb i hi))
-      ((P.isSimpleRoot_comapOfIso_iff f _).mpr (hb i hi))
-    rw [comapOfIso_rootVector, comapOfIso_rootVector] at hv
-    rw [← hc', map_smul, map_smul, hv]
-  · rw [← CommHopfAlgCat.coe_ofIso, ← Derivation.map_dualCotangentMap_adjointWeightSpace,
-      D.adjointWeightSpace_ofAdd_root_pow_eq_bot i hn, Submodule.map_bot]
+  -- This is the case `S = R` of the base-changed statement, read through `L ≅ R ⊗[R] L`.
+  have key (g : H ≅ L) : (P.baseChange R).comapOfIso (g ≪≫ L.baseChangeSelfIso.symm) =
+      P.comapOfIso g := by
+    rw [← comapOfIso_comapOfIso, comapOfIso_baseChange_self]
+  have := P.baseChange_comapOfIso_injective_of_rootGroups D b hb R
+    ((key e).trans (h.trans (key f).symm))
+  simpa using congrArg (· ≪≫ L.baseChangeSelfIso) this
 
 /-- **An automorphism of a reductive group which preserves a pinning is the identity**, in every
 characteristic. The hypotheses are those of
