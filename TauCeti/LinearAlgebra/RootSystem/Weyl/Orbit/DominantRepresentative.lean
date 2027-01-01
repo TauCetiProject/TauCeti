@@ -55,8 +55,8 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
   first to the dominant representative for a root pairing with fewer reflections, such as that of a
   Levi subgroup, does not change the dominant representative.
 * `RootPairing.rootLE_dominantRepresentative`: an integral weight lies below its dominant
-  representative. `RootPairing.rootConeLE_dominantRepresentative` is the version for cone dominance
-  over an ordered field, for every weight.
+  representative. `RootPairing.rootConeLE_dominantRepresentative` is the version for cone dominance,
+  for every weight.
 * `RootPairing.isGreatest_toLinearMap_image_orbit`: for a dominant weight `x`, the value
   `⟨x, y'⟩` at the dominant representative `y'` of a coweight `y` is the largest value of `y` on the
   Weyl orbit of `x`.
@@ -254,11 +254,11 @@ theorem dominantRepresentative_sub_self_mem_rootSpan {x : M} (hint : x ∈ P.fli
 
 end Integral
 
-/-- **Every weight lies below its dominant representative** in cone dominance, over an ordered
-field. The integral form is `RootPairing.rootLE_dominantRepresentative`. -/
-theorem rootConeLE_dominantRepresentative {ι 𝕜 M N : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [AddCommGroup M] [Module 𝕜 M] [AddCommGroup N] [Module 𝕜 N] [Finite ι]
-    {P : RootPairing ι 𝕜 M N} [P.IsCrystallographic] [P.IsReduced] (b : P.Base) (x : M) :
+/-- **Every weight lies below its dominant representative** in cone dominance. The integral form
+is `RootPairing.rootLE_dominantRepresentative`. -/
+theorem rootConeLE_dominantRepresentative {ι R M N : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Finite ι]
+    {P : RootPairing ι R M N} [P.IsCrystallographic] [P.IsReduced] (b : P.Base) (x : M) :
     P.rootConeLE b x (P.dominantRepresentative b x) := by
   obtain ⟨w, hw⟩ := mem_orbit_iff.mp (mem_orbit_symm.mp (P.dominantRepresentative_mem_orbit b x))
   simpa only [hw] using P.rootConeLE_weylGroup_smul_of_mem_dominantChamber b

@@ -187,13 +187,9 @@ theorem Base.dominantNewtonPoint_mem_acceptableNewtonPoints_of_mem_corootKer
     (by rw [hx, sub_self]; exact .zero)
   have hdom : b.hodgeDiamond μ x - b.dominantNewtonPoint σ w ∈
       dominantChamber (P.flip.baseChange ℚ) (b.flip.baseChange ℚ) := by
-    have hx := b.hodgeDiamond_mem_dominantChamber (fun γ ↦ Subgroup.zpowers_le.mpr hb (hφ γ)) x
-    rw [mem_dominantChamber] at hx ⊢
-    intro i hi
-    have hi₀ : (P.flip.baseChange ℚ).coroot' i (b.dominantNewtonPoint σ w) = 0 :=
-      mem_corootKer.mp hν i
-    rw [map_sub, hi₀, sub_zero]
-    exact hx i hi
+    rw [sub_eq_add_neg, add_mem_dominantChamber_iff_of_forall_coroot'_eq_zero _ _
+      fun i _ ↦ mem_corootKer.mp (neg_mem hν) i]
+    exact b.hodgeDiamond_mem_dominantChamber (fun γ ↦ Subgroup.zpowers_le.mpr hb (hφ γ)) x
   simpa [rootConeLE_iff_sub_mem_hull] using rootConeLE_zero_of_mem_dominantChamber hdom hspan
 
 /-- The two Hodge invariants of `x` agree modulo the displacement subgroup. -/

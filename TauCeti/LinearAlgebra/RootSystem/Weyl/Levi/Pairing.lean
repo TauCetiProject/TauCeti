@@ -33,7 +33,7 @@ does the root pairing of the indivisible roots, `RootPairing.indivisible` in
 * `RootPairing.Base.leviPairing`: the root pairing of `M_J`.
 * `RootPairing.Base.leviBase`: its base `J`.
 * `RootPairing.Base.leviAut`: the restriction of an automorphism.
-* `RootPairing.Base.leviAutHom`: the restriction of an action of a group.
+* `RootPairing.Base.leviAutHom`: the restriction of an action of a monoid, such as a group.
 
 ## Main results
 
@@ -331,15 +331,11 @@ theorem leviAut_mem_basedAut [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystall
     ⟨⟨_, hmem⟩, coe_mem_leviRoots_iff.mp ((hδ i).mpr i.property),
       (coe_leviAut_indexEquiv hδ i).symm⟩
 
-/-! ### Actions of a group -/
+/-! ### Actions of a monoid -/
 
 section Action
 
-variable {Γ : Type*} {b : P.Base} {J : Set b.support}
-
-section Monoid
-
-variable [Monoid Γ] {μ : Γ →* P.Aut}
+variable {Γ : Type*} [Monoid Γ] {b : P.Base} {J : Set b.support} {μ : Γ →* P.Aut}
   (hμ : ∀ γ i, (μ γ).indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J)
 
 /-- **The action of `Γ` on the root pairing of the Levi subgroup of `J`**, for an action `μ` of `Γ`
@@ -354,24 +350,15 @@ def leviAutHom : Γ →* (b.leviPairing J).Aut where
 theorem leviAutHom_apply (γ : Γ) : leviAutHom hμ γ = leviAut (hμ γ) :=
   (rfl)
 
-/-- **An element of `Γ` which preserves the base `b` of `P`** preserves the base `J` of the root
-pairing of the Levi subgroup of `J`. -/
-theorem leviAutHom_mem_basedAut [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] {γ : Γ}
-    (hb : μ γ ∈ b.basedAut) : leviAutHom hμ γ ∈ (b.leviBase J).basedAut := by
-  rw [leviAutHom_apply]
-  exact leviAut_mem_basedAut _ hb
-
-end Monoid
-
 /-- If `γ` acts on `P` as a power of `φ`, it does so on the Levi subgroup of `J`. -/
-theorem leviAutHom_mem_zpowers [Group Γ] {μ : Γ →* P.Aut}
-    (hμ : ∀ γ i, (μ γ).indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J) {φ γ : Γ}
-    (hφ : μ γ ∈ Subgroup.zpowers (μ φ)) :
+theorem leviAutHom_mem_zpowers {φ γ : Γ} (hφ : μ γ ∈ Subgroup.zpowers (μ φ)) :
     leviAutHom hμ γ ∈ Subgroup.zpowers (leviAutHom hμ φ) := by
   obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp hφ
   refine Subgroup.mem_zpowers_iff.mpr ⟨k, ?_⟩
-  rw [← map_zpow] at hk ⊢
-  simp only [leviAutHom_apply, hk]
+  cases k <;>
+    simp only [Int.ofNat_eq_natCast, zpow_natCast, zpow_negSucc, leviAutHom_apply, leviAut_pow,
+      inv_leviAut] at hk ⊢ <;>
+    simp only [hk]
 
 end Action
 

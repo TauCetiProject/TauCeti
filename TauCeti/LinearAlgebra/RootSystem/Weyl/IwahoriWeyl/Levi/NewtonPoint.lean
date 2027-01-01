@@ -81,14 +81,6 @@ variable {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
   (hτσ : ∀ u, b.leviInclusion J (τ u) = σ (b.leviInclusion J u))
 include hτσ
 
-/-- The `n`-th twisted norm of `f` is the translation by `x`, for an admissible exponent `n`,
-exactly when the same holds for the image of `f` in `N ⋊ W`. -/
-theorem isNormTranslation_leviInclusion_iff {n : ℕ} {x : N} :
-    P.extendedAffineWeylGroup.subtype.IsNormTranslation σ (b.leviInclusion J f) n x ↔
-      (b.leviPairing J).extendedAffineWeylGroup.subtype.IsNormTranslation τ f n x :=
-  MonoidHom.isNormTranslation_map_iff (e := LinearEquiv.refl ℤ N) (b.leviInclusion_injective J) hτσ
-    fun g y ↦ by simp
-
 /-- **Functoriality of the Newton point**: `f` and its image in `N ⋊ W` have the same Newton point
 in `ℚ ⊗ N`. -/
 theorem newtonPoint_leviInclusion :
@@ -223,8 +215,8 @@ theorem dominantNewtonPoint_leviInclusion_mem_acceptableNewtonPoints
   refine dominantRepresentative_mem_acceptableNewtonPoints_of_leviBase hμ hτσ
     (fun γ ↦ Subgroup.zpowers_le.mpr hb (hφ γ)) ?_
   exact dominantNewtonPoint_mem_acceptableNewtonPoints_of_mem_corootKer
-    (fun γ ↦ leviAutHom_mem_zpowers hμ (hφ γ)) (leviAutHom_mem_basedAut hμ hb) (by simpa using hτ)
-    hf hκ hν
+    (fun γ ↦ leviAutHom_mem_zpowers hμ (hφ γ)) (by simpa using leviAut_mem_basedAut (hμ φ) hb)
+    (by simpa using hτ) hf hκ hν
 
 end Hodge
 

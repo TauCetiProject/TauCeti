@@ -159,20 +159,12 @@ theorem _root_.MonoidHom.IsNormTranslation.coweightEquiv_symm_sub_mem_corootSpan
     (hσ : ∀ f, (σ f).val 0 - δ.coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ)
     (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) :
     δ.coweightEquiv.symm x - x ∈ P.corootSpan ℤ := by
-  let t := P.cocharacterTranslation (.ofAdd x)
-  -- The element `w` conjugates `σ t` to `t`, so its linear part carries `σ t 0` to `x`.
-  have hN : σ.twistedNorm n w = t := twistedNorm_eq_cocharacterTranslation h
-  have hwt : t * w = w * σ t := by
-    rw [← hN, ← σ.twistedNorm_succ, σ.twistedNorm_succ', h.isPeriodicPt.eq]
-  obtain ⟨v, hv⟩ := P.exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection
-    (P.mem_extendedAffineWeylGroup_iff.mp w.property).1
-  have hvx : v • (σ t).val 0 = x := by
-    have h₀ : x + w.val 0 = w.val ((σ t).val 0) := by simpa [t] using congr(($hwt).val 0)
-    rw [hv, ← add_left_inj (w.val 0), h₀,
-      w.val.apply_eq_linear_add ((σ t).val 0)]
-  have h₁ := weylGroup.smul_sub_mem_rootSpan (P := P.flip) v ((σ t).val 0)
-  rw [hvx, rootSpan_flip] at h₁
-  simpa [t] using neg_mem (add_mem h₁ (hσ t))
+  -- `w` conjugates `σ t` to `t` for the translation `t` by `x`, so both have the same class.
+  have hq := (σ.semiconjBy_twistedNorm h.isPeriodicPt.eq).map P.extendedAffineWeylGroupToQuotient
+  rw [twistedNorm_eq_cocharacterTranslation h, semiconjBy_iff_eq,
+    extendedAffineWeylGroupToQuotient_apply, extendedAffineWeylGroupToQuotient_apply,
+    Multiplicative.ofAdd.injective.eq_iff, Submodule.Quotient.eq, Submodule.mem_comap] at hq
+  simpa using sub_mem hq (hσ (P.cocharacterTranslation (.ofAdd x)))
 
 variable (w) in
 /-- If `σ` is conjugation by the automorphism `δ`, the Newton point of `σ w` is the image under `δ`
@@ -578,16 +570,18 @@ theorem baseChange_mkQ_dominantNewtonPoint [IsSmooth (P.fundamentalGroupRepresen
     rw [hodgeSharp_apply, coinvariantsAverage_mk]
     exact smoothAverage_apply_of_mem_invariants _ _ <| (mem_invariants _ _).mpr fun γ ↦ by
       rw [baseChange_apply, LinearMap.baseChange_tmul, hinv]
-  -- The Kottwitz class of the norm is `n` times that of `w`.
-  have hsharp : P.hodgeSharp μ x = n • P.hodgeSharp μ (w.val 0) := by
-    have hκ := MonoidHom.map_twistedNorm_eq_pow (P.extendedAffineWeylGroupToCoinvariants μ)
-      (τ := σ) (fun f ↦ extendedAffineWeylGroupToCoinvariants_map_of_sub_mem (hσ f)) n w
-    rw [twistedNorm_eq_cocharacterTranslation h] at hκ
-    simpa using congr(($hκ).toAdd)
-  have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h.ne_zero
+  -- Average the identity between the images in `ℚ ⊗ (N ⧸ ℤΦ^∨)_Γ`.
+  let avg := (P.fundamentalGroupRepresentation μ).coinvariantsAverage
+    (TauCeti.hasUnitProOrder_of_algebra (A := ℚ) ℚ)
+  have hκ := congrArg (avg.toAddMonoidHom.toIntLinearMap.liftBaseChange ℚ)
+    (b.baseChange_hodgeSharp_dominantNewtonPoint
+      (fun f ↦ extendedAffineWeylGroupToCoinvariants_map_of_sub_mem (hσ f)) ⟨n, x, h⟩)
+  rw [b.dominantNewtonPoint_eq_tmul h, LinearMap.baseChange_tmul, hodgeSharp_dominantRepresentative,
+    LinearMap.liftBaseChange_tmul, LinearMap.liftBaseChange_tmul, one_smul,
+    AddMonoidHom.coe_toIntLinearMap, LinearMap.toAddMonoidHom_coe, havg, smul_tmul',
+    smul_eq_mul, mul_one] at hκ
   rw [dominantNewtonPoint_def, baseChange_mkQ_corootSpan_dominantRepresentative, h.newtonPoint_eq,
-    LinearMap.baseChange_tmul, Submodule.mkQ_apply, ← mul_one (n : ℚ)⁻¹, ← smul_eq_mul,
-    ← smul_tmul', ← havg, hsharp, map_nsmul, ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ hn]
+    LinearMap.baseChange_tmul, Submodule.mkQ_apply, hκ]
 
 variable [IsSmooth (P.dualGaloisRepresentation μ)] {x : N}
 
