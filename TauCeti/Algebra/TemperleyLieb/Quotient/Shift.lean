@@ -21,7 +21,7 @@ at the discrete Jones parameters.
 
 ## References
 
-* (V). F. R. Jones and (V). S. Sunder, *Introduction to Subfactors*, §§5.1–5.3, 5.7.
+* V. F. R. Jones and V. S. Sunder, *Introduction to Subfactors*, §§5.1–5.3, 5.7.
 -/
 
 public section
@@ -29,7 +29,6 @@ public section
 noncomputable section
 
 open scoped ComplexOrder CStarAlgebra
-open ContinuousLinearMap
 
 namespace TauCeti.TemperleyLieb.IsMarkovTrace
 
@@ -48,15 +47,6 @@ abbrev jonesShiftClosureEquiv :
       htr.jonesShiftClosure.toStarSubalgebra :=
   htr.jonesTrace.gnsEndomorphismClosureEquiv htr.jonesShift htr.jonesTrace_jonesShift
     htr.jonesTrace_mul_comm
-
-/-- The inverse of the extended Jones shift acts by compression along the shift isometry. -/
-theorem jonesShiftClosureEquiv_symm_apply_apply (x : htr.jonesShiftClosure.toStarSubalgebra)
-    (ξ : htr.jonesTrace.GNS) :
-    (htr.jonesShiftClosureEquiv.symm x : htr.jonesTrace.GNS →L[ℂ] htr.jonesTrace.GNS) ξ =
-      htr.jonesShiftIsometry.toContinuousLinearMap.adjoint
-        ((x : htr.jonesTrace.GNS →L[ℂ] htr.jonesTrace.GNS) (htr.jonesShiftIsometry ξ)) :=
-  htr.jonesTrace.gnsEndomorphismClosureEquiv_symm_apply_apply htr.jonesShift
-    htr.jonesTrace_jonesShift htr.jonesTrace_mul_comm x ξ
 
 /-- On represented elements in the shifted row, the inverse recovers the original
 Jones representation. -/
