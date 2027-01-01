@@ -20,12 +20,16 @@ off the diagonal, inside one half of the path.
 At a node `(z, a, b)` with `a < b < 2 ^ D.e`, `innerCorner z a b` is the `TauCeti.ThetaLift.Corner`
 that replaces the two sides `(z, a, b) → (z, a, b + 1)` and `(z, a, b) → (z, a + 1, b)` of the
 square at `(a, b)` in the grid `z` by the two sides `(z, a, b + 1) → (z, a + 1, b + 1)` and
-`(z, a + 1, b) → (z, a + 1, b + 1)`. Here the node `(a, b)` is interior to the grid, so no line is
-added: the line type of the corner is `Empty`, and the extension-by-the-line maps `lowGL`, `highGL`
-are the identity (`extendGL_inl_trans_sumEmpty_eq`).
+`(z, a + 1, b) → (z, a + 1, b + 1)`. All four nodes lie in the one grid `z`, so no line is added:
+`low = lowExt`, `high = highExt`, the line type of the corner is `Empty`, and the
+extension-by-the-line maps `lowGL`, `highGL` are the identity
+(`Function.Embedding.extendGL_inl_trans_sumEmpty`). The bounds `a < b < 2 ^ D.e` make the corner a
+turn: `gridAdmissibleGroup` then puts no condition on the removed node `(z, a, b)`.
 
 For a two-grid path `Γ'` whose half in the grid `z` runs `q.down.right.append r` through `(a, b)`,
-this corner is a turn (`isTurn_innerCorner`), its old and new edges are given directly by
+the bounds `a < b < 2 ^ D.e` hold automatically, and this corner is a turn (`isTurn_innerCorner`,
+with `TauCeti.TwoGridPath.endpoints_ne_corner_of_mem_image_edges` for its hypothesis on the kept
+edges). Its old and new edges are given directly by
 `TauCeti.TwoGridPath.edges_of_half_eq_down_right_append` and
 `TauCeti.TwoGridPath.edges_update_right_down_append`, and every path datum on the old path turns
 into a matrix-partnered path datum of the same bound on the new path
@@ -55,21 +59,14 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 
 local notation "E" => P.hostField (22 * D.e)
 
-/-- Extension by the identity along `inl` into `Fin n ⊕ Empty`, then the canonical identification
-with `Fin n`, is the identity: there is no line to extend by. -/
-private theorem extendGL_inl_trans_sumEmpty_eq {A : Type*} [CommRing A] {n : ℕ}
-    (k : GL (Fin n) A) :
-    (Embedding.inl.trans (Equiv.sumEmpty (Fin n) Empty).toEmbedding).extendGL A k = k := by
-  rw [show Embedding.inl.trans (Equiv.sumEmpty (Fin n) Empty).toEmbedding = Embedding.refl (Fin n)
-      from Embedding.ext fun x ↦ rfl, Embedding.extendGL_refl, MonoidHom.id_apply]
-
 /-! ### The off-diagonal corner -/
 
 /-- The corner for an off-diagonal turn at `(z, a, b)`: it replaces the two sides
 `(z, a, b) → (z, a, b + 1)` and `(z, a, b) → (z, a + 1, b)` of the square at `(a, b)` in the
 grid `z` by the two sides `(z, a, b + 1) → (z, a + 1, b + 1)` and
-`(z, a + 1, b) → (z, a + 1, b + 1)`. The removed node `(z, a, b)` is interior, so the corner adds no
-line: its line type is `Empty`. -/
+`(z, a + 1, b) → (z, a + 1, b + 1)`. All four nodes lie in the one grid `z`, so the corner adds no
+line: `low = lowExt`, `high = highExt`, and its line type is `Empty`. The definition needs no bounds
+on `a` and `b`; the corner is a turn when `a < b < 2 ^ D.e` (`isTurn_innerCorner`). -/
 abbrev innerCorner (z : Bool) (a b : ℕ) :
     ThetaLift.Corner D.gridNodeRank (Fin (D.gridNodeRank (z, a + 1, b))) Empty where
   low := (z, a, b)
@@ -101,12 +98,11 @@ theorem isTurn_innerCorner {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) 
   vertical := by cases z <;> simp [TwoGridPath.isVerticalEdge_iff]
   char_fst_high := D.gridEdgeChar_congr ξ (by simp [TwoGridPath.isVerticalEdge_iff]) (by simp)
   char_snd_highExt := D.gridEdgeChar_congr ξ (by simp [TwoGridPath.isVerticalEdge_iff]) (by simp)
-  apply_highExt g _ := (extendGL_inl_trans_sumEmpty_eq (g (z, a + 1, b + 1))).symm
+  apply_highExt g _ := by simp [ThetaLift.Corner.highGL]
   exists_apply_low_eq g hg k := by
     rw [mem_gridAdmissibleGroup_iff] at hg
     refine ⟨update g (z, a, b) k, (D.mem_gridAdmissibleGroup_iff ξ).mpr ⟨?_, ?_, fun c hc ↦ ?_⟩,
-      update_self .., (update_self ..).trans (extendGL_inl_trans_sumEmpty_eq k).symm,
-      fun p hp _ ↦ update_of_ne hp ..⟩
+      update_self .., by simp [ThetaLift.Corner.lowGL], fun p hp _ ↦ update_of_ne hp ..⟩
     · rw [update_of_ne (by rintro ⟨-, -, h⟩; omega)]
       exact hg.1
     · rw [update_of_ne (by rintro ⟨-, -, h⟩; omega)]
@@ -114,14 +110,14 @@ theorem isTurn_innerCorner {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) 
     · rw [update_of_ne (by rintro ⟨-, h1, h2⟩; omega), update_of_ne (by rintro ⟨-, h1, h2⟩; omega),
         hg.2.2 c hc]
 
-/-- **Turning a path datum across an off-diagonal corner.** With `a < b < 2 ^ D.e`, let the half in
-the grid `z` of the two-grid path `Γ'` run `q.down.right.append r` through `(a, b)`. Every path
-datum `Ψ'` of bound `N` on `Γ'` turns into a path datum `Ψ` of the same bound `N` on the path
-through `(a + 1, b + 1)` instead, whose restriction to the new edges is matrix-partnered to the
-column Fourier datum of `Ψ'`. The bound is unchanged because the corner adds no line, so there is a
-single column matrix. -/
+/-- **Turning a path datum across an off-diagonal corner.** Let the half in the grid `z` of the
+two-grid path `Γ'` run `q.down.right.append r` through `(a, b)`; the paths `q` and `r` force
+`a < b < 2 ^ D.e`. Every path datum `Ψ'` of bound `N` on `Γ'` turns into a path datum `Ψ` of the
+same bound `N` on the path through `(a + 1, b + 1)` instead, whose restriction to the new edges is
+matrix-partnered to the column Fourier datum of `Ψ'`. The bound is unchanged because the corner adds
+no line, so there is a single column matrix. -/
 theorem exists_isPathDatum_offDiagonalTurn {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
-    [Fintype ((𝓞 E) ⧸ D.twistModulus ξ D.b)] {z : Bool} {a b : ℕ} (hab : a < b) (hb : b < 2 ^ D.e)
+    [Fintype ((𝓞 E) ⧸ D.twistModulus ξ D.b)] {z : Bool} {a b : ℕ}
     (Γ' : TwoGridPath (2 ^ D.e)) {q : GridPath 0 (2 ^ D.e) a (b + 1)}
     {r : GridPath (a + 1) b Γ'.diagonalIndex Γ'.diagonalIndex}
     (hΓ' : Γ'.half z = q.down.right.append r) {N : ℕ}
@@ -140,38 +136,11 @@ theorem exists_isPathDatum_offDiagonalTurn {m : ℕ} (ξ : MFoldTwist E (D.p₀ 
         (((D.innerCorner z a b).char (D.gridEdgeChar ξ)).domRestrict ⊤)
         (fun x ↦ Ψ ((D.innerCorner z a b).newTuple S (x.submatrix id ε.symm) v'))
         ((D.innerCorner z a b).colDatum ψ Ψ' ε S v') := by
-  set w : Finset ((Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) :=
-    (q.edges ∪ r.edges).image (Prod.map (Prod.mk z) (Prod.mk z)) ∪
-      (Γ'.half !z).edges.image (Prod.map (Prod.mk !z) (Prod.mk !z)) with hw_def
-  -- The kept edges avoid the removed node `(z, a, b)` and do not end at `(z, a + 1, b + 1)`.
-  have hw : ∀ e ∈ w, e.1 ≠ (z, a, b) ∧ e.2 ≠ (z, a, b) ∧ e.2 ≠ (z, a + 1, b + 1) := by
-    intro e he
-    rw [hw_def, mem_union] at he
-    rcases he with he | he
-    · rw [mem_image] at he
-      obtain ⟨⟨u', v'⟩, hmem, rfl⟩ := he
-      rw [mem_union] at hmem
-      obtain ⟨u1, u2⟩ := u'
-      obtain ⟨v1, v2⟩ := v'
-      rcases hmem with hmem | hmem
-      · have hu := GridPath.bounds_of_mem_nodes (GridPath.mem_nodes_of_mem_edges hmem).1
-        have hv := GridPath.bounds_of_mem_nodes (GridPath.mem_nodes_of_mem_edges hmem).2
-        dsimp only at hu hv
-        refine ⟨fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ?_⟩ <;>
-          · simp only [Prod.map_fst, Prod.map_snd, Prod.mk.injEq] at h
-            omega
-      · have hu := GridPath.bounds_of_mem_nodes (GridPath.mem_nodes_of_mem_edges hmem).1
-        have hv := GridPath.bounds_of_mem_nodes (GridPath.mem_nodes_of_mem_edges hmem).2
-        dsimp only at hu hv
-        refine ⟨fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ?_⟩ <;>
-          · simp only [Prod.map_fst, Prod.map_snd, Prod.mk.injEq] at h
-            omega
-    · rw [mem_image] at he
-      obtain ⟨⟨u', v'⟩, -, rfl⟩ := he
-      refine ⟨fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ?_⟩ <;>
-        · simp only [Prod.map_fst, Prod.map_snd, Prod.mk.injEq] at h
-          exact absurd h.1 (by cases z <;> simp)
-  have hc := D.isTurn_innerCorner ξ hab hb hw
+  have hab : a < b := by have := r.le_and_le; omega
+  have hb : b < 2 ^ D.e := by have := q.le_and_le; omega
+  have hc := D.isTurn_innerCorner ξ hab hb fun e he ↦
+    (TwoGridPath.endpoints_ne_corner_of_mem_image_edges (z := z) (q := q) (r := r)
+      (p := Γ'.half !z) he).imp_left And.left
   rw [TwoGridPath.edges_of_half_eq_down_right_append hΓ'] at hΨ'
   rw [TwoGridPath.edges_update_right_down_append Γ' z q r]
   refine ⟨(D.innerCorner z a b).turned (D.gridEdgeChar ξ) ψ Ψ' ε, ?_,
