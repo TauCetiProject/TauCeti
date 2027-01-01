@@ -18,8 +18,10 @@ import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 Let a family of local points have a differentiable matrix of coordinates
 in a closed immersion into a general linear group. Every regular function
 then has the same differentiability in each embedding inducing the place.
-Inversion is smooth on the open set of units of the matrix algebra.
-In particular the parameter space of the family need not be a group.
+For each such embedding, `smoothEval` sends regular functions to complex-valued
+`C^n` functions on the parameter space by a ring homomorphism. This lets us
+differentiate regular functions along the family. The parameter space need
+not be a group.
 -/
 
 public section

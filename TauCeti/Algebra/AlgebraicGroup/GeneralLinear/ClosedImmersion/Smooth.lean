@@ -17,9 +17,8 @@ import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 For a family of points of an affine monoid with a closed immersion into a general linear group,
 it suffices to test regular functions on the entries of the matrix and of its inverse. The
 coefficient map allows one to evaluate in a chosen embedding of the field of definition.
-For a complete normed target algebra, differentiability of the matrix already gives that
-of the inverse since inversion is smooth on units. The inverse is taken in the matrix group,
-so the target bialgebra needs no antipode.
+For a complete normed target algebra, testing the matrix alone suffices. The inverse
+is taken in the matrix group, so the target bialgebra needs no antipode.
 -/
 
 public section
@@ -68,8 +67,9 @@ open scoped Matrix.Norms.Operator
 
 attribute [local instance] Matrix.linftyOpTopologicalSpace
 
-/-- Over a complete normed algebra it is enough to test the matrix itself.
-Inversion on the open set of units supplies smoothness of the inverse matrix. -/
+/-- Let `φ` be a coefficient map into a complete normed algebra. The evaluation of every
+regular function on the family `p`, followed by `φ`, is `C^n` if and only if the matrix
+of the family with `φ` applied entrywise is `C^n`. -/
 theorem contMDiff_eval_iff_contMDiff_matrix [CompleteSpace S]
     (φ : R →+* S) (p : M → WithConv (H →ₐ[k] R)) :
     (∀ a : H, ContMDiff I 𝓘(𝕜, S) n fun x ↦ φ ((p x).ofConv a)) ↔
