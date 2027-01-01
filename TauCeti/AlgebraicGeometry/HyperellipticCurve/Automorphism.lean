@@ -175,23 +175,23 @@ namespace AutomorphismGroup
 
 variable {W}
 
+variable (W) in
 /-- The automorphism given by a change of coordinates fixing the model. -/
 protected noncomputable def mk : stabilizer (CoordChange R g) W →* W.AutomorphismGroup :=
   QuotientGroup.mk' _
 
-theorem mk_surjective :
-    Function.Surjective (AutomorphismGroup.mk : stabilizer (CoordChange R g) W → _) :=
+theorem mk_surjective : Function.Surjective (AutomorphismGroup.mk W) :=
   QuotientGroup.mk'_surjective _
 
 @[elab_as_elim, induction_eliminator, cases_eliminator]
 protected theorem induction_on {motive : W.AutomorphismGroup → Prop} (σ : W.AutomorphismGroup)
-    (mk : ∀ γ : stabilizer (CoordChange R g) W, motive (AutomorphismGroup.mk γ)) : motive σ :=
+    (mk : ∀ γ : stabilizer (CoordChange R g) W, motive (AutomorphismGroup.mk W γ)) : motive σ :=
   QuotientGroup.induction_on σ mk
 
 /-- **Two changes of coordinates fixing `W` give the same automorphism exactly when they differ by
 a scalar triple.** -/
 theorem mk_eq_mk_iff {γ γ' : stabilizer (CoordChange R g) W} :
-    AutomorphismGroup.mk γ = AutomorphismGroup.mk γ' ↔
+    AutomorphismGroup.mk W γ = AutomorphismGroup.mk W γ' ↔
       ∃ l : Rˣ, (γ' : CoordChange R g) = scalar l * (γ : CoordChange R g) := by
   refine (QuotientGroup.mk'_eq_mk' _).trans ?_
   constructor
@@ -209,8 +209,8 @@ theorem mk_eq_mk_iff {γ γ' : stabilizer (CoordChange R g) W} :
 /-- A change of coordinates fixing `W` gives the trivial automorphism exactly when it is a scalar
 triple. -/
 theorem mk_eq_one_iff {γ : stabilizer (CoordChange R g) W} :
-    AutomorphismGroup.mk γ = 1 ↔ ∃ l : Rˣ, scalar l = (γ : CoordChange R g) := by
-  rw [← map_one AutomorphismGroup.mk, mk_eq_mk_iff, OneMemClass.coe_one]
+    AutomorphismGroup.mk W γ = 1 ↔ ∃ l : Rˣ, scalar l = (γ : CoordChange R g) := by
+  rw [← map_one (AutomorphismGroup.mk W), mk_eq_mk_iff, OneMemClass.coe_one]
   constructor
   · rintro ⟨l, hl⟩
     exact ⟨l⁻¹, by rw [map_inv, eq_inv_of_mul_eq_one_right hl.symm]⟩
@@ -220,7 +220,7 @@ theorem mk_eq_one_iff {γ : stabilizer (CoordChange R g) W} :
 /-- The kernel of the quotient map consists of the scalar triples. -/
 @[simp]
 theorem ker_mk :
-    (AutomorphismGroup.mk : stabilizer (CoordChange R g) W →* W.AutomorphismGroup).ker =
+    (AutomorphismGroup.mk W).ker =
       (scalar : Rˣ →* CoordChange R g).range.subgroupOf (stabilizer (CoordChange R g) W) :=
   QuotientGroup.ker_mk' _
 
@@ -235,14 +235,14 @@ noncomputable def lift {M : Type*} [Monoid M] (φ : stabilizer (CoordChange R g)
 
 @[simp]
 theorem lift_mk {M : Type*} [Monoid M] (φ : stabilizer (CoordChange R g) W →* M) (hφ)
-    (γ : stabilizer (CoordChange R g) W) : lift φ hφ (AutomorphismGroup.mk γ) = φ γ :=
+    (γ : stabilizer (CoordChange R g) W) : lift φ hφ (AutomorphismGroup.mk W γ) = φ γ :=
   (rfl)
 
 /-- Homomorphisms out of the automorphism group agree when they agree on every change of
 coordinates fixing the model. -/
 @[ext]
 theorem hom_ext {M : Type*} [Monoid M] {φ ψ : W.AutomorphismGroup →* M}
-    (h : ∀ γ, φ (AutomorphismGroup.mk γ) = ψ (AutomorphismGroup.mk γ)) : φ = ψ :=
+    (h : ∀ γ, φ (AutomorphismGroup.mk W γ) = ψ (AutomorphismGroup.mk W γ)) : φ = ψ :=
   QuotientGroup.monoidHom_ext _ (MonoidHom.ext h)
 
 /-! ### The hyperelliptic involution -/
@@ -250,7 +250,7 @@ theorem hom_ext {M : Type*} [Monoid M] {φ ψ : W.AutomorphismGroup →* M}
 variable (W) in
 /-- The **hyperelliptic involution** `(x, y) ↦ (x, -y - h(x))` as an automorphism of `W`. -/
 protected noncomputable def involution : W.AutomorphismGroup :=
-  AutomorphismGroup.mk ⟨W.involution, W.involution_mem_stabilizer⟩
+  AutomorphismGroup.mk W ⟨W.involution, W.involution_mem_stabilizer⟩
 
 /-- **The hyperelliptic involution is central** in the automorphism group. -/
 theorem involution_mem_center :
@@ -259,14 +259,14 @@ theorem involution_mem_center :
   induction σ with
   | mk γ =>
     rw [AutomorphismGroup.involution, ← map_mul, ← map_mul]
-    exact congrArg AutomorphismGroup.mk
+    exact congrArg (AutomorphismGroup.mk W)
       (Subtype.ext (W.commute_involution (mem_stabilizer_iff.mp γ.property)).symm)
 
 @[simp]
 protected theorem involution_mul_involution :
     AutomorphismGroup.involution W * AutomorphismGroup.involution W = 1 := by
-  rw [AutomorphismGroup.involution, ← map_mul, ← map_one AutomorphismGroup.mk]
-  exact congrArg AutomorphismGroup.mk (Subtype.ext W.involution_mul_involution)
+  rw [AutomorphismGroup.involution, ← map_mul, ← map_one (AutomorphismGroup.mk W)]
+  exact congrArg (AutomorphismGroup.mk W) (Subtype.ext W.involution_mul_involution)
 
 /-- The hyperelliptic involution is a trivial automorphism exactly when `2 = 0` and `h = 0`: in
 characteristic `2` it is `(x, y) ↦ (x, y + h(x))`. -/
@@ -292,11 +292,12 @@ theorem involution_eq_one_iff : AutomorphismGroup.involution W = 1 ↔ (2 : R) =
 
 /-! ### Base change -/
 
+variable (W) in
 /-- **Base change of automorphisms** along a ring homomorphism `φ : R → S`: a change of
 coordinates fixing `W` is carried to one fixing `W.map φ`. -/
 protected noncomputable def map (φ : R →+* S) :
     W.AutomorphismGroup →* (W.map φ).AutomorphismGroup :=
-  lift (AutomorphismGroup.mk.comp
+  lift ((AutomorphismGroup.mk (W.map φ)).comp
     (((CoordChange.map φ).comp (stabilizer (CoordChange R g) W).subtype).codRestrict
       (stabilizer (CoordChange S g) (W.map φ)) fun γ ↦ by
         rw [mem_stabilizer_iff, MonoidHom.comp_apply, Subgroup.coe_subtype, ← CoordChange.map_smul,
@@ -305,20 +306,21 @@ protected noncomputable def map (φ : R →+* S) :
 
 @[simp]
 theorem map_mk (φ : R →+* S) (γ : stabilizer (CoordChange R g) W) :
-    AutomorphismGroup.map φ (AutomorphismGroup.mk γ) = AutomorphismGroup.mk ⟨CoordChange.map φ γ, by
-      rw [mem_stabilizer_iff, ← CoordChange.map_smul, mem_stabilizer_iff.mp γ.property]⟩ :=
+    AutomorphismGroup.map W φ (AutomorphismGroup.mk W γ) =
+      AutomorphismGroup.mk (W.map φ) ⟨CoordChange.map φ γ, by
+        rw [mem_stabilizer_iff, ← CoordChange.map_smul, mem_stabilizer_iff.mp γ.property]⟩ :=
   (rfl)
 
 @[simp]
 protected theorem map_involution (φ : R →+* S) :
-    AutomorphismGroup.map φ (AutomorphismGroup.involution W) =
+    AutomorphismGroup.map W φ (AutomorphismGroup.involution W) =
       AutomorphismGroup.involution (W.map φ) := by
   rw [AutomorphismGroup.involution, map_mk, AutomorphismGroup.involution]
-  exact congrArg AutomorphismGroup.mk (Subtype.ext (W.map_involution φ))
+  exact congrArg (AutomorphismGroup.mk (W.map φ)) (Subtype.ext (W.map_involution φ))
 
 /-- **Base change along an injective ring homomorphism is injective on automorphisms.** -/
 protected theorem map_injective {φ : R →+* S} (hφ : Function.Injective φ) :
-    Function.Injective (AutomorphismGroup.map φ : W.AutomorphismGroup →* _) := by
+    Function.Injective (AutomorphismGroup.map W φ) := by
   -- If the image of `γ = (M, e, t)` is a scalar triple `(λ, λ ^ (g + 1), 0)`, then `M` is the
   -- scalar matrix of its corner `a`, a unit since `a² = det M`, and `γ` is the scalar triple of
   -- `a`.
@@ -356,6 +358,7 @@ protected theorem map_injective {φ : R →+* S} (hφ : Function.Injective φ) :
 
 /-! ### The Möbius part -/
 
+variable (W) in
 /-- The **Möbius part** of an automorphism, the class in `PGL₂(R)` of the inverse of its matrix
 `M`. Inverting makes it a homomorphism, since `(γ * γ').M = γ'.M * γ.M`; over a field the
 automorphism acts on `k(x)` through this class (`Model.AutomorphismGroup.toAlgEquiv_algebraMap`).
@@ -369,24 +372,24 @@ noncomputable def toPGL : W.AutomorphismGroup →* PGL(2, R) :=
 
 @[simp]
 theorem toPGL_mk (γ : stabilizer (CoordChange R g) W) :
-    toPGL (AutomorphismGroup.mk γ) = Matrix.ProjGenLinGroup.mk (γ : CoordChange R g).M⁻¹ :=
+    toPGL W (AutomorphismGroup.mk W γ) = Matrix.ProjGenLinGroup.mk (γ : CoordChange R g).M⁻¹ :=
   (rfl)
 
 @[simp]
-theorem toPGL_involution : toPGL (AutomorphismGroup.involution W) = 1 := by
+theorem toPGL_involution : toPGL W (AutomorphismGroup.involution W) = 1 := by
   simp [AutomorphismGroup.involution]
 
 /-- The Möbius part commutes with base change along a ring homomorphism. -/
 @[simp]
 theorem toPGL_map (φ : R →+* S) (σ : W.AutomorphismGroup) :
-    toPGL (AutomorphismGroup.map φ σ) = Matrix.ProjGenLinGroup.map φ (toPGL σ) := by
+    toPGL (W.map φ) (AutomorphismGroup.map W φ σ) = Matrix.ProjGenLinGroup.map φ (toPGL W σ) := by
   induction σ with
   | mk γ => simp [map_mk]
 
 /-- **An automorphism has trivial Möbius part exactly when it is the identity or the hyperelliptic
 involution**, over a domain where the Weierstrass form `4f + h²` is nonzero. -/
 theorem mem_ker_toPGL_iff [IsDomain R] (hG : W.weierstrassForm ≠ 0) {σ : W.AutomorphismGroup} :
-    σ ∈ (toPGL : W.AutomorphismGroup →* _).ker ↔ σ = 1 ∨ σ = AutomorphismGroup.involution W := by
+    σ ∈ (toPGL W).ker ↔ σ = 1 ∨ σ = AutomorphismGroup.involution W := by
   refine ⟨fun hσ ↦ ?_, ?_⟩
   · induction σ with
     | mk γ =>
@@ -395,16 +398,17 @@ theorem mem_ker_toPGL_iff [IsDomain R] (hG : W.weierstrassForm ≠ 0) {σ : W.Au
       obtain ⟨l, hl⟩ := hσ
       -- Dividing by the scalar triple of `l` leaves a change of coordinates with `M = 1`.
       set δ : stabilizer (CoordChange R g) W := ⟨scalar l⁻¹, W.scalar_mem_stabilizer _⟩ * γ
-      have hδ : AutomorphismGroup.mk δ = AutomorphismGroup.mk γ := mk_eq_mk_iff.mpr ⟨l, by simp [δ]⟩
+      have hδ : AutomorphismGroup.mk W δ = AutomorphismGroup.mk W γ :=
+        mk_eq_mk_iff.mpr ⟨l, by simp [δ]⟩
       have hδM : (δ : CoordChange R g).M = 1 := by
         simp only [δ, Subgroup.coe_mul, mul_M, map_inv, inv_M, scalar_M, ← hl, mul_inv_cancel]
       rw [← hδ]
       rcases W.eq_one_or_eq_involution_of_M_eq_one hG (mem_stabilizer_iff.mp δ.property) hδM with
         h | h
       · exact Or.inl (by
-          rw [← map_one AutomorphismGroup.mk]
-          exact congrArg AutomorphismGroup.mk (Subtype.ext h))
-      · exact Or.inr (congrArg AutomorphismGroup.mk (Subtype.ext h))
+          rw [← map_one (AutomorphismGroup.mk W)]
+          exact congrArg (AutomorphismGroup.mk W) (Subtype.ext h))
+      · exact Or.inr (congrArg (AutomorphismGroup.mk W) (Subtype.ext h))
   · rintro (rfl | rfl)
     · exact one_mem _
     · exact toPGL_involution
@@ -412,7 +416,7 @@ theorem mem_ker_toPGL_iff [IsDomain R] (hG : W.weierstrassForm ≠ 0) {σ : W.Au
 /-- **The kernel of the Möbius part is the subgroup generated by the hyperelliptic involution**,
 over a domain where the Weierstrass form `4f + h²` is nonzero. -/
 theorem ker_toPGL [IsDomain R] (hG : W.weierstrassForm ≠ 0) :
-    (toPGL : W.AutomorphismGroup →* _).ker = Subgroup.zpowers (AutomorphismGroup.involution W) := by
+    (toPGL W).ker = Subgroup.zpowers (AutomorphismGroup.involution W) := by
   refine le_antisymm (fun σ hσ ↦ ?_) (Subgroup.zpowers_le.mpr toPGL_involution)
   rcases (mem_ker_toPGL_iff hG).mp hσ with rfl | rfl
   · exact one_mem _
@@ -431,17 +435,17 @@ lift to automorphisms of the model (`Model.mem_reducedAutomorphismGroup_iff`). O
 the Weierstrass form is nonzero it is the quotient of the automorphism group by the hyperelliptic
 involution (`Model.AutomorphismGroup.quotientInvolutionEquiv`). -/
 noncomputable def reducedAutomorphismGroup : Subgroup PGL(2, R) :=
-  (toPGL : W.AutomorphismGroup →* _).range
+  (toPGL W).range
 
 /-- The reduced automorphism group is the range of the Möbius part. -/
 theorem reducedAutomorphismGroup_def :
-    W.reducedAutomorphismGroup = (toPGL : W.AutomorphismGroup →* _).range :=
+    W.reducedAutomorphismGroup = (toPGL W).range :=
   (rfl)
 
 /-- The Möbius part of an automorphism lies in the reduced automorphism group. -/
 @[simp]
 theorem toPGL_mem_reducedAutomorphismGroup (σ : W.AutomorphismGroup) :
-    toPGL σ ∈ W.reducedAutomorphismGroup :=
+    toPGL W σ ∈ W.reducedAutomorphismGroup :=
   ⟨σ, rfl⟩
 
 /-- A Möbius transformation lies in the reduced automorphism group exactly when it is the Möbius
@@ -455,7 +459,7 @@ theorem mem_reducedAutomorphismGroup_iff {A : PGL(2, R)} :
       refine ⟨(γ : CoordChange R g)⁻¹, ?_, ?_⟩
       · exact mem_stabilizer_iff.mp (inv_mem γ.property)
       · rw [inv_M, ← hσ, toPGL_mk]
-  · refine ⟨AutomorphismGroup.mk ⟨γ⁻¹, inv_mem (mem_stabilizer_iff.mpr hγ)⟩, ?_⟩
+  · refine ⟨AutomorphismGroup.mk W ⟨γ⁻¹, inv_mem (mem_stabilizer_iff.mpr hγ)⟩, ?_⟩
     rw [toPGL_mk, inv_M, inv_inv, hA]
 
 /-- **The reduced automorphism group is the automorphism group modulo the hyperelliptic
@@ -472,7 +476,7 @@ noncomputable def AutomorphismGroup.quotientInvolutionEquiv [IsDomain R]
 @[simp]
 theorem AutomorphismGroup.coe_quotientInvolutionEquiv_mk [IsDomain R]
     (hG : W.weierstrassForm ≠ 0) (σ : W.AutomorphismGroup) :
-    (quotientInvolutionEquiv W hG σ : PGL(2, R)) = toPGL σ :=
+    (quotientInvolutionEquiv W hG σ : PGL(2, R)) = toPGL W σ :=
   (rfl)
 
 /-! ### The action on the function field -/
@@ -514,7 +518,7 @@ noncomputable def toAlgEquiv : V.AutomorphismGroup →* (V.FunctionField ≃ₐ[
 
 @[simp]
 theorem toAlgEquiv_mk (γ : stabilizer (CoordChange k g) V) :
-    toAlgEquiv V (AutomorphismGroup.mk γ) =
+    toAlgEquiv V (AutomorphismGroup.mk V γ) =
       (γ : CoordChange k g).functionFieldEquiv (mem_stabilizer_iff.mp γ.property) :=
   (rfl)
 
@@ -548,14 +552,14 @@ theorem toAlgEquiv_injective : Function.Injective (toAlgEquiv V) := by
     exact mk_eq_one_iff.mpr ⟨l⁻¹, by rw [map_inv, eq_inv_of_mul_eq_one_right hl.symm]⟩
 
 /-- **An automorphism acts on `k(x)` through its Möbius part**: on the rational subfield `k(x)` the
-action of `σ` is the automorphism of `k(x)` given by the class `toPGL σ ∈ PGL₂(k)`
+action of `σ` is the automorphism of `k(x)` given by the class `toPGL V σ ∈ PGL₂(k)`
 (`TauCeti.RatFunc.pglEquivAlgEquiv`). -/
 theorem toAlgEquiv_algebraMap (σ : V.AutomorphismGroup) (r : RatFunc k) :
     toAlgEquiv V σ (algebraMap (RatFunc k) V.FunctionField r) =
-      algebraMap (RatFunc k) V.FunctionField (TauCeti.RatFunc.pglEquivAlgEquiv (toPGL σ) r) := by
+      algebraMap (RatFunc k) V.FunctionField (TauCeti.RatFunc.pglEquivAlgEquiv (toPGL V σ) r) := by
   induction σ with
   | mk γ =>
-    have h : TauCeti.RatFunc.pglEquivAlgEquiv (toPGL (AutomorphismGroup.mk γ)) =
+    have h : TauCeti.RatFunc.pglEquivAlgEquiv (toPGL V (AutomorphismGroup.mk V γ)) =
         (γ : CoordChange k g).M.mobiusAut :=
       TauCeti.RatFunc.algEquiv_ext (by
         rw [toPGL_mk, Matrix.GeneralLinearGroup.pglEquivAlgEquiv_mk,
@@ -572,7 +576,7 @@ smooth model of genus at least two away from characteristic `2`. -/
 theorem toAlgEquiv_surjective (hg : 2 ≤ g) : Function.Surjective (toAlgEquiv V) := by
   intro σ
   obtain ⟨γ, h, hγ⟩ := CoordChange.exists_functionFieldEquiv_eq hg σ
-  exact ⟨AutomorphismGroup.mk ⟨γ, mem_stabilizer_iff.mpr h⟩, hγ⟩
+  exact ⟨AutomorphismGroup.mk V ⟨γ, mem_stabilizer_iff.mpr h⟩, hγ⟩
 
 end AutomorphismGroup
 
