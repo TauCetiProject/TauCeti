@@ -42,7 +42,7 @@ instance by `(ζ + X) ^ a - 1` for an `a`-th root of unity `ζ`, where `a` is a 
   `TauCeti.LaurentSeries.exists_eq_ofPowerSeries_of_isRoot_cyclotomic`: the residue and the constant
   term after division by `(ζ + X) ^ a - 1`, over a `ℚ`-algebra if `ζ ^ a = 1`, and for a root `ζ` of
   `Φ_m` with `m ∤ a`, where there is no pole.
-* `TauCeti.LaurentSeries.exists_inverse_rescale_log_eq`: the inverse of `log (1 + X / ζ)` is
+* `TauCeti.LaurentSeries.exists_ringInverse_rescale_log_eq`: the inverse of `log (1 + X / ζ)` is
   `ζ / X + 1 / 2 + O(X)`.
 -/
 
@@ -234,7 +234,7 @@ theorem exists_eq_ofPowerSeries_of_isRoot_cyclotomic {R : Type*} [CommRing R] {�
     simp
 
 /-- The inverse of the series `log (1 + X / ζ)` is `ζ / X + 1 / 2 + O(X)`. -/
-theorem exists_inverse_rescale_log_eq {K : Type*} [CommRing K] [Algebra ℚ K] (ζ : Kˣ) :
+theorem exists_ringInverse_rescale_log_eq {K : Type*} [CommRing K] [Algebra ℚ K] (ζ : Kˣ) :
     ∃ e : K⟦X⟧, Ring.inverse (ofPowerSeries ℤ K
         (PowerSeries.rescale ((ζ⁻¹ : Kˣ) : K) (PowerSeries.log K))) =
       single (-1) (ζ : K) + ofPowerSeries ℤ K e ∧

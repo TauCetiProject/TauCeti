@@ -31,7 +31,7 @@ singular and the constant term of the logarithm of an admissible power series at
   those after the substitution `t i ↦ t i ^ m`.
 * `MvPowerSeries.polylogSum_eq_polylogSum_iff`: the sum determines every `f_n` with `n ≠ 0`.
 * `MvPowerSeries.polylogSum_monomial`, `MvPowerSeries.polylogSum_one_monomial`: the values at a
-  monomial `c t ^ k`, which are `c Li_s(t ^ k)`, and `-c log (1 - t ^ k)` for `s = 1`.
+  monomial `c t ^ k` with `k ≠ 0`, which are `c Li_s(t ^ k)`, and `-c log (1 - t ^ k)` for `s = 1`.
 -/
 
 public section
@@ -72,6 +72,11 @@ theorem constantCoeff_polylogSum (s : ℤ) (f : MvPowerSeries σ K) :
     constantCoeff (polylogSum s f) = 0 :=
   constantCoeff_adamsSum _ _ _
 
+/-- The constant term of `f` does not contribute to `∑ (n ≠ 0), f_n Li_s(t ^ n)`. -/
+@[simp]
+theorem polylogSum_C (s : ℤ) (c : K) : polylogSum s (C c : MvPowerSeries σ K) = 0 :=
+  adamsSum_C _ _ _
+
 /-- Sums of polylogarithms commute with coefficient homomorphisms. -/
 theorem map_polylogSum (φ : K →+* K') (s : ℤ) (f : MvPowerSeries σ K) :
     map φ (polylogSum s f) = polylogSum s (map φ f) :=
@@ -97,7 +102,7 @@ theorem coeff_expand_polylogSum (s : ℤ) (f : MvPowerSeries σ K) {m : ℕ} (hm
     smul_smul, Nat.cast_mul, mul_zpow, ← mul_assoc, ← zpow_add₀ (Nat.cast_ne_zero.2 hm),
     add_neg_cancel, zpow_zero, one_mul]
 
-/-- For a monomial `f = c t ^ k` the sum has one term, `c Li_s(t ^ k)`. -/
+/-- For a monomial `f = c t ^ k` with `k ≠ 0` the sum has one term, `c Li_s(t ^ k)`. -/
 theorem polylogSum_monomial (s : ℤ) {k : σ →₀ ℕ} (hk : k ≠ 0) (c : K) :
     polylogSum s (monomial k c) =
       C c * (rationalPolylogSeries s).subst (monomial k (1 : K)) := by
@@ -111,7 +116,7 @@ theorem polylogSum_monomial (s : ℤ) {k : σ →₀ ℕ} (hk : k ≠ 0) (c : K)
       mul_smul_comm, ← coeff_C_mul, ← monomial_zero_eq_C_apply, monomial_mul_monomial]
     simp
 
-/-- In weight `1`, the sum for a monomial `c t ^ k` is `-c log (1 - t ^ k)`. -/
+/-- In weight `1`, the sum for a monomial `c t ^ k` with `k ≠ 0` is `-c log (1 - t ^ k)`. -/
 theorem polylogSum_one_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) (c : K) :
     polylogSum 1 (monomial k c) = -(C c * logOf (1 - monomial k (1 : K))) := by
   have h0 := constantCoeff_monomial_of_ne_zero hk (1 : K)

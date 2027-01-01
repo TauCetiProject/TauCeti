@@ -118,6 +118,17 @@ theorem constantCoeff_adamsSum (w : ArithmeticFunction ℚ) (f : MvPowerSeries �
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_adamsSum]
   simp
 
+/-- The constant term does not contribute to a weighted sum. -/
+@[simp]
+theorem adamsSum_C (w : ArithmeticFunction ℚ) (c : R) :
+    adamsSum ψ w (C c : MvPowerSeries σ R) = 0 := by
+  classical
+  ext n
+  rw [coeff_adamsSum]
+  refine sum_eq_zero fun r hr ↦ ?_
+  have hn : n ≠ 0 := by rintro rfl; simp at hr
+  rw [adamsExpand_C, coeff_C, ite_eq_right hn, smul_zero]
+
 /-- The coefficients of the sum `∑ (r ≥ 1), ψ_r f / r`, whose weights are all `1`. -/
 theorem coeff_adamsSum_zeta (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
     coeff n (adamsSum ψ ((ζ : ArithmeticFunction ℕ) : ArithmeticFunction ℚ) f) =
@@ -223,15 +234,9 @@ theorem adamsSum_eq_adamsSum_iff {w : ArithmeticFunction ℚ} (hw : w 1 ≠ 0)
     {f g : MvPowerSeries σ R} :
     adamsSum ψ w f = adamsSum ψ w g ↔ ∀ n ≠ 0, coeff n f = coeff n g := by
   classical
-  -- The constant term does not contribute.
-  have hC (v : ArithmeticFunction ℚ) (c : R) : adamsSum ψ v (C c : MvPowerSeries σ R) = 0 := by
-    ext n
-    rw [coeff_adamsSum]
-    refine sum_eq_zero fun r hr ↦ ?_
-    have hn : n ≠ 0 := by rintro rfl; simp at hr
-    rw [adamsExpand_C, coeff_C, ite_eq_right hn, smul_zero]
   have hsub (v : ArithmeticFunction ℚ) (f : MvPowerSeries σ R) :
-      adamsSum ψ v (f - C (constantCoeff f)) = adamsSum ψ v f := by rw [map_sub, hC, sub_zero]
+      adamsSum ψ v (f - C (constantCoeff f)) = adamsSum ψ v f := by 
+    rw [map_sub, adamsSum_C, sub_zero]
   obtain ⟨v, hv⟩ := (isUnit_iff_isUnit_apply_one.2 hw.isUnit).exists_left_inv
   have key (f : MvPowerSeries σ R) :
       adamsSum ψ v (adamsSum ψ w f) = f - C (constantCoeff f) := by

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.QCalculus.Plethystic.Invariants
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.RingTheory.HahnSeries.PowerSeries
 import TauCeti.RingTheory.LaurentSeries.SimplePole
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
@@ -21,9 +22,9 @@ import TauCeti.RingTheory.PowerSeries.Exp.Subst
 
 Let `R` be a commutative `ℚ`-algebra with an action `ψ : ℕ+ →* (R →+* R)` and a unit `q` with
 `ψ_r q = q ^ r`, for instance `ℚ(q)` with the substitutions `q ↦ q ^ r`. Let `F(t, q)` be an
-admissible power series over `R` with constant coefficient `1`. Let `L_n ∈ ℤ[T;T⁻¹]` be its plethystic
-coefficients. The coefficients of `F` can have poles of high order at roots of unity. This file
-shows that the singular part is the exponential of a simple pole.
+admissible power series over `R` with constant coefficient `1`. Let `L_n ∈ ℤ[T;T⁻¹]` be its
+plethystic coefficients. The coefficients of `F` can have poles of high order at roots of unity.
+This file shows that the singular part is the exponential of a simple pole.
 
 Let `ζ` be a root of the cyclotomic polynomial `Φ_m` with `m > 0`, in a commutative `ℚ`-algebra `K`,
 for instance a primitive `m`-th root of unity in a field of characteristic zero. We substitute
@@ -121,11 +122,15 @@ private theorem constantCoeff_termNum
 omit [Algebra ℚ K] in
 /-- The chain rule for the numerators at `ζ ^ r = 1`. -/
 private theorem two_mul_coeff_one_termNum (hu : (u : K⟦X⟧) = PowerSeries.C (ζ : K) + PowerSeries.X)
-    (n : σ →₀ ℕ) {r : ℕ} (hr : 0 < r) (hζ : ζ ^ r = 1) :
+    (n : σ →₀ ℕ) {r : ℕ} (hζ : ζ ^ r = 1) :
     2 * ((ζ : K) * PowerSeries.coeff 1 (termNum L u n r)) =
       r * (coeff n (adamsExpand 1 r.toPNat'
           (map (LaurentPolynomial.eval₂ (Int.castRingHom K) 1) L)) -
         coeff n (adamsExpand 1 r.toPNat' (plethysticDiscriminantExponent K L))) := by
+  rcases r.eq_zero_or_pos with rfl | hr
+  · rw [termNum, pow_zero, ← map_one (Units.map ((PowerSeries.C : K →+* K⟦X⟧) : K →* K⟦X⟧)),
+      ← map_map_laurentPolynomial_eval₂, ← map_adamsExpand (ψ := 1) (by simp), coeff_map]
+    simp
   obtain ⟨k, rfl⟩ | h0 := exists_nsmul_eq_or_coeff_adamsExpand_eq_zero
     (R := K⟦X⟧) (1 : ℕ+ →* (K⟦X⟧ →+* K⟦X⟧)) r.toPNat' n
   · have hu1 : Units.map ((PowerSeries.constantCoeff : K⟦X⟧ →+* K) : K⟦X⟧ →* K) (u ^ r) = 1 := by
@@ -173,8 +178,8 @@ private theorem exists_map_term_eq {m : ℕ} (hm : m ≠ 0)
     (hL : ∀ n, plethysticCoeff ψ (q : R) F n =
       LaurentPolynomial.eval₂ (Int.castRingHom R) q (coeff n L))
     {φ : R →+* K⸨X⸩}
-    (hφ : φ q = ofPowerSeries ℤ K (PowerSeries.C (ζ : K) + PowerSeries.X)) (n : σ →₀ ℕ) {r : ℕ}
-    (hr : 0 < r) :
+    (hφ : φ q = ofPowerSeries ℤ K (PowerSeries.C (ζ : K) + PowerSeries.X)) (n : σ →₀ ℕ)
+    (r : ℕ) :
     ∃ g : K⟦X⟧, φ ((r : ℚ)⁻¹ • coeff n (adamsExpand ψ r.toPNat' (plethysticLog ψ F))) =
         single (-1) ((ζ : K) * if m ∣ r then (r : ℚ) ^ (-2 : ℤ) • coeff n (adamsExpand 1 r.toPNat'
           (map (LaurentPolynomial.eval₂ (Int.castRingHom K) 1) L)) else 0) +
@@ -187,6 +192,8 @@ private theorem exists_map_term_eq {m : ℕ} (hm : m ≠ 0)
         if ¬ m ∣ r then (r : ℚ)⁻¹ • (Ring.inverse (1 - (ζ : K) ^ r) *
           coeff n (adamsExpand 1 r.toPNat'
             (map (LaurentPolynomial.eval₂ (Int.castRingHom K) (ζ ^ r)) L))) else 0 := by
+  rcases r.eq_zero_or_pos with rfl | hr
+  · exact ⟨0, by simp, by simp⟩
   obtain ⟨u, hu⟩ : IsUnit (PowerSeries.C (ζ : K) + PowerSeries.X) :=
     PowerSeries.isUnit_iff_constantCoeff.2 (by simp)
   have hu' : Units.map ((PowerSeries.constantCoeff : K⟦X⟧ →+* K) : K⟦X⟧ →* K) u = ζ := by
@@ -207,7 +214,7 @@ private theorem exists_map_term_eq {m : ℕ} (hm : m ≠ 0)
         Units.val_one]
     simp only [ite_eq_left hmr, ite_eq_right (not_not.2 hmr), sub_zero]
     have hr' : (r : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hr.ne'
-    have h1 := two_mul_coeff_one_termNum (L := L) hu n hr hζr
+    have h1 := two_mul_coeff_one_termNum (L := L) hu n hζr
     rw [hζr] at hc
     obtain ⟨g, hg, hg0⟩ := LaurentSeries.exists_eq_single_add_and_constantCoeff_eq hr.ne'
       (by rw [← Units.val_pow_eq_pow_val, hζr, Units.val_one]) h
@@ -242,8 +249,9 @@ variable {ψ : ℕ+ →* (R →+* R)} {q : Rˣ} {F : MvPowerSeries σ R} {L : Mv
   {φ : R →+* K⸨X⸩} {m : ℕ} {ζ : Kˣ}
 
 /-- **The logarithm of an admissible power series at a root of unity.** Let `ψ_r q = q ^ r` for the
-action `ψ` in the plethystic coefficients of `F`. At `q = ζ + X`, where `ζ` is a root of `Φ_m`, the coefficients of `log F` have at most simple poles, with residues
-`ζ V(t ^ m) / m ^ 2`. The constant term in `X` of the rest `G` is
+action `ψ` in the plethystic coefficients of `F`. At `q = ζ + X`, where `ζ` is a root of `Φ_m`, the
+coefficients of `log F` have at most simple poles, with residues `ζ V(t ^ m) / m ^ 2`. The constant
+term in `X` of the rest `G` is
 `V(t ^ m) / (2 m ^ 2) - log δ(t ^ m) / 2 + log U_m(t)`. -/
 theorem exists_map_logOf_eq_plethysticPotential_add (hF : constantCoeff F = 1)
     (hq : ∀ r : ℕ+, ψ r (q : R) = (q : R) ^ (r : ℕ))
@@ -261,8 +269,7 @@ theorem exists_map_logOf_eq_plethysticPotential_add (hF : constantCoeff F = 1)
           (1 / 2 : ℚ) • expand m hm (logOf (plethysticDiscriminant K L)) +
           logOf (plethysticRootUnit L hm ζ) := by
   have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm
-  choose! g hg hg0 using fun (n : σ →₀ ℕ) (r : ℕ) (hr : r ∈ n.degree.divisors) ↦
-    exists_map_term_eq hm hζ hq hL hφ n (Nat.pos_of_mem_divisors hr)
+  choose g hg hg0 using exists_map_term_eq (F := F) (σ := σ) hm hζ hq hL hφ
   let G : MvPowerSeries σ K⟦X⟧ := fun n ↦ ∑ r ∈ n.degree.divisors, g n r
   have hG (n : σ →₀ ℕ) : coeff n G = ∑ r ∈ n.degree.divisors, g n r := coeff_apply _ _
   have hV (n : σ →₀ ℕ) : coeff n (((m : ℚ) ^ 2)⁻¹ • expand m hm (plethysticPotential K L)) =
@@ -284,7 +291,7 @@ theorem exists_map_logOf_eq_plethysticPotential_add (hF : constantCoeff F = 1)
           φ ((r : ℚ)⁻¹ • coeff n (adamsExpand ψ r.toPNat' (plethysticLog ψ F))) := by
         rw [coeff_map, ← adamsSum_zeta_plethysticLog ψ hF, coeff_adamsSum_zeta, map_sum]
       _ = _ := by
-        rw [sum_congr rfl (hg n), sum_add_distrib]
+        rw [sum_congr rfl fun r _ ↦ hg n r, sum_add_distrib]
         simp only [hs, map_add, coeff_C_mul, coeff_map, hV, hG, map_sum, mul_sum]
   · ext1 n
     have hsum : coeff n (map PowerSeries.constantCoeff G) =
@@ -292,22 +299,16 @@ theorem exists_map_logOf_eq_plethysticPotential_add (hF : constantCoeff F = 1)
           (1 / 2 : ℚ) • (m : ℚ)⁻¹ • coeff n (expand m hm (logOf (plethysticDiscriminant K L))) -
             coeff n (plethysticRootSum L m ζ) := by
       rw [hV, hδ, coeff_plethysticRootSum, sum_filter, coeff_map, hG, map_sum,
-        sum_congr rfl (hg0 n)]
+        sum_congr rfl fun r _ ↦ hg0 n r]
       simp only [sum_sub_distrib, smul_sum]
     have h : ((m - 1) / (2 * m) : ℚ) = 1 / 2 - 1 / 2 * (m : ℚ)⁻¹ := by field_simp
     rw [hsum, logOf_plethysticRootUnit, h]
     simp only [map_add, map_sub, map_rat_smul (coeff n)]
     module
 
-omit [Algebra ℚ K] in
-private theorem map_ofPowerSeries_map_C (g : MvPowerSeries σ K) :
-    map (ofPowerSeries ℤ K) (map PowerSeries.C g) = map HahnSeries.C g := by
-  ext1 n
-  rw [coeff_map, coeff_map, coeff_map, HahnSeries.ofPowerSeries_C]
-
 /-- The logarithm of `F` at `q = ζ + X`, with the pole written as a multiple of the inverse of
 `h = log (1 + X / ζ)`. This removes `V` from the constant term in `X` of the rest. -/
-private theorem exists_map_logOf_eq_inverse_log_mul_add (hF : constantCoeff F = 1)
+private theorem exists_map_logOf_eq_ringInverse_log_mul_add (hF : constantCoeff F = 1)
     (hq : ∀ r : ℕ+, ψ r (q : R) = (q : R) ^ (r : ℕ))
     (hL : ∀ n, plethysticCoeff ψ (q : R) F n =
       LaurentPolynomial.eval₂ (Int.castRingHom R) q (coeff n L))
@@ -323,7 +324,7 @@ private theorem exists_map_logOf_eq_inverse_log_mul_add (hF : constantCoeff F = 
         (-1 / 2 : ℚ) • logOf (expand m hm (plethysticDiscriminant K L)) +
           logOf (plethysticRootUnit L hm ζ) := by
   obtain ⟨G, hG, hG0⟩ := exists_map_logOf_eq_plethysticPotential_add hF hq hL hm hζ hφ
-  obtain ⟨e, he, he0⟩ := LaurentSeries.exists_inverse_rescale_log_eq ζ
+  obtain ⟨e, he, he0⟩ := LaurentSeries.exists_ringInverse_rescale_log_eq ζ
   set V := ((m : ℚ) ^ 2)⁻¹ • expand m hm (plethysticPotential K L)
   have hV : constantCoeff V = 0 := by simp [V]
   have hG00 : constantCoeff G = 0 := by
@@ -332,7 +333,7 @@ private theorem exists_map_logOf_eq_inverse_log_mul_add (hF : constantCoeff F = 
       zero_add] at h
     exact HahnSeries.ofPowerSeries_injective (h.symm.trans (map_zero _).symm)
   refine ⟨G - C e * map PowerSeries.C V, by simp [hG00, hV], ?_, ?_⟩
-  · rw [hG, he, map_sub, map_mul, map_C, map_ofPowerSeries_map_C, map_add]
+  · rw [hG, he, map_sub, map_mul, map_C, map_map, HahnSeries.ofPowerSeries_comp_C, map_add]
     ring
   · have hhalf : C (algebraMap ℚ K (1 / 2)) * V = (1 / 2 : ℚ) • V := by
       ext n
@@ -364,7 +365,7 @@ theorem exists_map_eq_subst_exp_plethysticPotential_mul (hF : constantCoeff F = 
             ((PowerSeries.binomialSeries K (-1 / 2 : ℚ)).subst
               (expand m hm (plethysticDiscriminant K L) - 1) * plethysticRootUnit L hm ζ) *
           map (ofPowerSeries ℤ K) (1 + C PowerSeries.X * W) := by
-  obtain ⟨G, hG, hlog, hval⟩ := exists_map_logOf_eq_inverse_log_mul_add hF hq hL hm hζ hφ
+  obtain ⟨G, hG, hlog, hval⟩ := exists_map_logOf_eq_ringInverse_log_mul_add hF hq hL hm hζ hφ
   obtain ⟨W, hW, hexp⟩ := exists_subst_exp_eq_map_C_mul hG
   refine ⟨W, hW, ?_⟩
   set P := C (Ring.inverse (ofPowerSeries ℤ K
@@ -385,7 +386,7 @@ theorem exists_map_eq_subst_exp_plethysticPotential_mul (hF : constantCoeff F = 
     _ = (PowerSeries.exp K⸨X⸩).subst P *
           map (ofPowerSeries ℤ K) ((PowerSeries.exp K⟦X⟧).subst G) := by
       rw [hlog, PowerSeries.subst_exp_add hP hGmap, map_subst_exp _ hG']
-    _ = _ := by rw [hexp, hunits, map_mul, map_ofPowerSeries_map_C, mul_assoc]
+    _ = _ := by rw [hexp, hunits, map_mul, map_map, HahnSeries.ofPowerSeries_comp_C, mul_assoc]
 
 end Expansion
 

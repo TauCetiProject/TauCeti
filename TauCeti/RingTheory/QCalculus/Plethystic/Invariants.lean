@@ -60,10 +60,11 @@ if `q - 1` is not a zero divisor.
   `MvPowerSeries.logOf_plethysticDiscriminant_monomial`: the potential and the discriminant for a
   family with one member.
 * `MvPowerSeries.plethysticPotential_add`, `MvPowerSeries.plethysticDiscriminant_add`,
-  `MvPowerSeries.plethysticRootUnit_add`: the invariants of a product of two series, whose
-  plethystic coefficients are the sums of those of the factors.
-* `MvPowerSeries.plethysticPotential_eq_plethysticPotential_iff`, `MvPowerSeries.plethysticDiscriminant_eq_plethysticDiscriminant_iff`: the
-  potential is equivalent to the values `L_n(1)`, and the discriminant to `L_n(1) - 2 L_n'(1)`.
+  `MvPowerSeries.plethysticRootUnit_add`: the invariants of a sum of two families, which belongs to
+  the product of two series.
+* `MvPowerSeries.plethysticPotential_eq_plethysticPotential_iff`,
+  `MvPowerSeries.plethysticDiscriminant_eq_plethysticDiscriminant_iff`: the potential is equivalent
+  to the values `L_n(1)` with `n ≠ 0`, and the discriminant to `L_n(1) - 2 L_n'(1)` with `n ≠ 0`.
 * `MvPowerSeries.coeff_eq_of_infinite_plethysticRootUnit_eq`,
   `MvPowerSeries.eq_of_infinite_plethysticRootUnit_eq`: over a domain `K`, the root units at
   infinitely many roots of unity `ζ ≠ 1` determine the `L_n` with `n ≠ 0`, and `F` if `q - 1` is not
@@ -194,12 +195,15 @@ theorem logOf_plethysticDiscriminant_monomial {k : σ →₀ ℕ} (hk : k ≠ 0)
   rw [logOf_plethysticDiscriminant, plethysticDiscriminantExponent_monomial,
     polylogSum_one_monomial hk]
 
-/-- The potential of a product of admissible series is the sum of the potentials. -/
+/-- The potential is additive in the family `L`. By `plethysticCoeff_mul`, the sum of two families
+belongs to the product of two series with constant coefficient `1`. -/
 theorem plethysticPotential_add (L L' : MvPowerSeries σ ℤ[T;T⁻¹]) :
     plethysticPotential K (L + L') = plethysticPotential K L + plethysticPotential K L' := by
   simp only [plethysticPotential, map_add]
 
-/-- The discriminant of a product of admissible series is the product of the discriminants. -/
+/-- The discriminant of a sum of two families is the product of the discriminants. By
+`plethysticCoeff_mul`, the sum belongs to the product of two series with constant coefficient `1`.
+-/
 theorem plethysticDiscriminant_add (L L' : MvPowerSeries σ ℤ[T;T⁻¹]) :
     plethysticDiscriminant K (L + L') =
       plethysticDiscriminant K L * plethysticDiscriminant K L' := by
@@ -276,7 +280,7 @@ theorem plethysticRootSum_zero (m : ℕ) (ζ : Kˣ) :
   ext n
   simp [coeff_plethysticRootSum]
 
-/-- At a root of `Φ_m`, the sum over the `ℓ` with `m ∤ ℓ` commutes with homomorphisms of the
+/-- At a root `ζ` of `Φ_m`, the sum over the `ℓ` with `m ∤ ℓ` commutes with homomorphisms of the
 coefficient ring. -/
 theorem map_plethysticRootSum (φ : K →+* K') (L : MvPowerSeries σ ℤ[T;T⁻¹]) {m : ℕ} {ζ : Kˣ}
     (hζ : (Polynomial.cyclotomic m K).IsRoot (ζ : K)) :
@@ -325,7 +329,9 @@ theorem logOf_plethysticRootUnit : logOf (plethysticRootUnit L hm ζ) =
       plethysticRootSum L m ζ :=
   logOf_subst_exp (constantCoeff_log_rootUnit L hm ζ)
 
-/-- The root unit of a product of admissible series is the product of the root units. -/
+/-- The root unit of a sum of two families is the product of the root units. By
+`plethysticCoeff_mul`, the sum belongs to the product of two series with constant coefficient `1`.
+-/
 theorem plethysticRootUnit_add (L' : MvPowerSeries σ ℤ[T;T⁻¹]) :
     plethysticRootUnit (L + L') hm ζ =
       plethysticRootUnit L hm ζ * plethysticRootUnit L' hm ζ := by
@@ -351,7 +357,7 @@ theorem plethysticRootUnit_of_eq_one (hm1 : m = 1) : plethysticRootUnit L hm ζ 
   ext n
   simp [coeff_plethysticRootSum]
 
-/-- The root units commute with homomorphisms of the coefficient ring. -/
+/-- At a root `ζ` of `Φ_m`, the root unit commutes with homomorphisms of the coefficient ring. -/
 theorem map_plethysticRootUnit (φ : K →+* K') {ζ : Kˣ}
     (hζ : (Polynomial.cyclotomic m K).IsRoot (ζ : K)) :
     map φ (plethysticRootUnit L hm ζ) =

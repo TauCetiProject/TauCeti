@@ -27,8 +27,8 @@ Laurent series.
 
 * `MvPowerSeries.coeff_adamsExpand_nsmul`, `MvPowerSeries.coeff_adamsExpand_eq_zero`: the
   coefficients of `ψ_r f` at the multiples of `r` and elsewhere.
-* `MvPowerSeries.coeff_adamsExpand_congr`: for `r > 1`, the coefficient of `ψ_r f` at `t ^ n`
-  depends only on coefficients of `f` at smaller exponents.
+* `MvPowerSeries.coeff_adamsExpand_congr`: for `r > 1` and `n ≠ 0`, the coefficient of `ψ_r f` at
+  `t ^ n` depends only on coefficients of `f` at smaller exponents.
 * `MvPowerSeries.adamsExpand_one_left`: the trivial action on the coefficients.
 * `MvPowerSeries.adamsExpand_C`, `MvPowerSeries.adamsExpand_X`,
   `MvPowerSeries.adamsExpand_monomial`: the values on constants, variables and monomials.
