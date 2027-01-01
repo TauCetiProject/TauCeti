@@ -36,8 +36,9 @@ chart of `F` corepresented by `E` as an `R`-algebra.
   embedded in a larger functor.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.comp_isPullback`: the fibres of a base change of `π` are
   fibres of `π`.
-* `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_iso`: two identifications of the fibre over `g`
-  differ by an isomorphism.
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber.iso_hom_comp`: the isomorphism
+  `TauCeti.FunctorOfPoints.Perfect.IsFiber.iso` between two functors which are identified with the
+  fibre over `g` is compatible with their maps to `F`.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_app_eq`: a point of `F(A)` over the extension of
   `g` along `θ : S ⟶ A` comes from the fibre over `g`.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_map_eq_of_map_app_eq`: points of the fibre with
@@ -145,20 +146,42 @@ theorem comp_isPullback (hj : IsFiber π g j) {F₀ G₀ : PerfectFpAlgCat.{w} p
       obtain ⟨w, rfl⟩ := hj.mem_range_iff.2 hz'
       exact ⟨w, hz⟩
 
-/-- Any two functors which are identified with the fibre over `g` are isomorphic, compatibly with
-their maps to `F`. -/
-theorem exists_iso (hj : IsFiber π g j) {H' : PerfectFpAlgCat.{w} p S.obj ⥤ Type v}
-    {j' : H' ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F} (hj' : IsFiber π g j') :
-    ∃ e : H ≅ H', e.hom ≫ j' = j := by
-  have hr : Subfunctor.range j = Subfunctor.range j' :=
-    Subfunctor.ext <| funext fun T ↦ Set.ext fun y ↦ hj.mem_range_iff.trans hj'.mem_range_iff.symm
-  have : Mono j :=
-    (NatTrans.mono_iff_mono_app j).2 fun T ↦ (mono_iff_injective _).2 (hj.injective T)
-  have : Mono j' :=
-    (NatTrans.mono_iff_mono_app j').2 fun T ↦ (mono_iff_injective _).2 (hj'.injective T)
-  exact ⟨Subfunctor.isoOfRangeEq j hr ≪≫ (Subfunctor.isoOfRangeEq j' rfl).symm,
-    (Category.assoc ..).trans <| (congrArg (_ ≫ ·) <| (Iso.inv_comp_eq _).2
-      (Subfunctor.isoOfRangeEq_hom_ι j' rfl).symm).trans (Subfunctor.isoOfRangeEq_hom_ι j hr)⟩
+/-- The map which identifies a functor with the fibre over `g` is a monomorphism. -/
+theorem mono (hj : IsFiber π g j) : Mono j :=
+  (NatTrans.mono_iff_mono_app j).2 fun T ↦ (mono_iff_injective _).2 (hj.injective T)
+
+section Iso
+
+variable (hj : IsFiber π g j) {H' : PerfectFpAlgCat.{w} p S.obj ⥤ Type v}
+  {j' : H' ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F} (hj' : IsFiber π g j')
+
+include hj hj' in
+/-- Any two functors which are identified with the fibre over `g` have the same image in `F`. -/
+theorem range_eq : Subfunctor.range j = Subfunctor.range j' :=
+  Subfunctor.ext <| funext fun _ ↦ Set.ext fun _ ↦ hj.mem_range_iff.trans hj'.mem_range_iff.symm
+
+/-- **Uniqueness of the fibre.** The isomorphism between any two functors which are identified with
+the fibre over `g`. It is compatible with their maps to `F`. -/
+noncomputable def iso : H ≅ H' :=
+  haveI := hj.mono
+  haveI := hj'.mono
+  Subfunctor.isoOfRangeEq j (hj.range_eq hj') ≪≫ (Subfunctor.isoOfRangeEq j' rfl).symm
+
+/-- The isomorphism between two forms of the fibre is compatible with the maps to `F`. -/
+@[reassoc (attr := simp)]
+theorem iso_hom_comp : (hj.iso hj').hom ≫ j' = j := by
+  have := hj.mono
+  have := hj'.mono
+  exact (Category.assoc ..).trans <| (congrArg (_ ≫ ·) <| (Iso.inv_comp_eq _).2
+    (Subfunctor.isoOfRangeEq_hom_ι j' rfl).symm).trans (Subfunctor.isoOfRangeEq_hom_ι j _)
+
+/-- The inverse of the isomorphism between two forms of the fibre is compatible with the maps to
+`F`. -/
+@[reassoc (attr := simp)]
+theorem iso_inv_comp : (hj.iso hj').inv ≫ j = j' :=
+  (Iso.inv_comp_eq _).2 (hj.iso_hom_comp hj').symm
+
+end Iso
 
 /-- For a point `z` of the fibre over `g` and a map `ψ : T ⟶ A` of perfect `R`-algebras, `π` sends
 the image of `z` in `F(A)` to the extension of `g` along `S → T → A`. -/

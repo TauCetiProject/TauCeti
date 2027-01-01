@@ -27,10 +27,15 @@ connected, in the sense that every natural map from their points to locally cons
 values in a fixed set with at least two elements is constant, with a unique value. The functors `E`
 and `F` need not be representable.
 
+## Main definitions
+
+* `CategoryTheory.Over.Hom.perfectPointsFunctorFiberMap`: the projection `X ×_Y Spec S ⟶ X` on
+  points over perfect `S`-algebras.
+
 ## Main results
 
-* `CategoryTheory.Over.Hom.exists_isFiber_perfectPointsFunctor_map`: the fibre of a morphism over a
-  point is the functor of points of the base change along this point.
+* `CategoryTheory.Over.Hom.isFiber_perfectPointsFunctorFiberMap`: this map identifies the points of
+  `X ×_Y Spec S` with the fibre of `f` over the point `Spec S ⟶ Y`.
 * `TauCeti.CommAlgCat.connectedSpace_left_of_existsUnique_app_eq_const`: a scheme with `p = 0` in
   all residue fields is connected if every natural map from its points to locally constant functions
   with values in a fixed set with at least two elements is constant, with a unique value.
@@ -115,34 +120,40 @@ private theorem fiberPoint_map {T' : PerfectFpAlgCat.{u} p S.obj} (χ : T ⟶ T'
   exact Over.OverMorphism.ext <| (left_fiberPoint f hq h₁).trans <|
     (Category.assoc ..).trans <| h₃.symm.trans h₂.symm
 
-include hq in
+/-- The projection `X ×_Y Spec S ⟶ X` on points: for a morphism `f : X ⟶ Y` of schemes over `R` and a
+point `s` of `Y` with values in a perfect `R`-algebra `S`, given by `q : Spec S ⟶ Y`, the map from
+the points of the `S`-scheme `X ×_Y Spec S` over perfect `S`-algebras to the points of `X`. -/
+noncomputable def _root_.CategoryTheory.Over.Hom.perfectPointsFunctorFiberMap :
+    (perfectPointsFunctor p S.obj).obj (Over.mk (pullback.snd f.left q)) ⟶
+      perfectRestrictScalars (algebraMap R S.obj) ⋙ (perfectPointsFunctor p R).obj X where
+  app _ := ↾fun z ↦ fiberPoint f hq z
+  naturality _ _ χ := ConcreteCategory.hom_ext _ _ (fiberPoint_map f hq χ)
+
+/-- The map `perfectPointsFunctorFiberMap` is composition with the projection `X ×_Y Spec S ⟶ X`. -/
+theorem _root_.CategoryTheory.Over.Hom.perfectPointsFunctorFiberMap_app_left
+    (z : ((perfectPointsFunctor p S.obj).obj (Over.mk (pullback.snd f.left q))).obj T) :
+    Over.Hom.left ((f.perfectPointsFunctorFiberMap hq).app T z) =
+      (Over.Hom.left z : Spec (.of T.obj) ⟶ pullback f.left q) ≫ pullback.fst f.left q :=
+  left_fiberPoint f hq rfl
+
 /-- **The fibre of a morphism over a point.** For a morphism `f : X ⟶ Y` of schemes over `R` and a
 point `s` of `Y` with values in a perfect `R`-algebra `S`, given by `q : Spec S ⟶ Y`, the fibre over
 `s` of the map induced by `f` on points over perfect algebras is the functor of points of the base
-change `X ×_Y Spec S`, as a scheme over `S`. It is included by the projection to `X`. -/
-theorem _root_.CategoryTheory.Over.Hom.exists_isFiber_perfectPointsFunctor_map :
-    ∃ j : (perfectPointsFunctor p S.obj).obj (Over.mk (pullback.snd f.left q)) ⟶
-        perfectRestrictScalars (algebraMap R S.obj) ⋙ (perfectPointsFunctor p R).obj X,
-      IsFiber ((perfectPointsFunctor p R).map f) s j ∧
-        ∀ (T : PerfectFpAlgCat.{u} p S.obj) (z), Over.Hom.left (j.app T z) =
-          (Over.Hom.left z : Spec (.of T.obj) ⟶ pullback f.left q) ≫ pullback.fst f.left q := by
-  let j : (perfectPointsFunctor p S.obj).obj (Over.mk (pullback.snd f.left q)) ⟶
-      perfectRestrictScalars (algebraMap R S.obj) ⋙ (perfectPointsFunctor p R).obj X :=
-    { app T := ↾fun z ↦ fiberPoint f hq z
-      naturality T T' χ := ConcreteCategory.hom_ext _ _ (fiberPoint_map f hq χ) }
+change `X ×_Y Spec S`, as a scheme over `S`. -/
+theorem _root_.CategoryTheory.Over.Hom.isFiber_perfectPointsFunctorFiberMap :
+    IsFiber ((perfectPointsFunctor p R).map f) s (f.perfectPointsFunctorFiberMap hq) := by
   have key {W : Scheme.{u}} (g : W ⟶ pullback f.left q) :
       (g ≫ pullback.fst f.left q) ≫ f.left = (g ≫ pullback.snd f.left q) ≫ q := by
     rw [Category.assoc, pullback.condition, Category.assoc]
-  refine ⟨j, ⟨fun T z z' h ↦ Over.OverMorphism.ext ?_, fun {T x} ↦ ⟨?_, fun hx ↦ ?_⟩⟩,
-    fun T z ↦ left_fiberPoint f hq rfl⟩
-  · have h' := (left_fiberPoint f hq rfl).symm.trans <|
-      (congrArg Over.Hom.left h).trans (left_fiberPoint f hq rfl)
+  refine ⟨fun T z z' h ↦ Over.OverMorphism.ext ?_, fun {T x} ↦ ⟨?_, fun hx ↦ ?_⟩⟩
+  · have h' := (f.perfectPointsFunctorFiberMap_app_left hq z).symm.trans <|
+      (congrArg Over.Hom.left h).trans (f.perfectPointsFunctorFiberMap_app_left hq z')
     exact pullback.hom_ext h' ((left_comp_snd f z).trans (left_comp_snd f z').symm)
   · rintro ⟨z, rfl⟩
     refine Over.OverMorphism.ext <| (perfectPointsFunctor_map_app_apply_left f _).trans ?_
     refine Eq.trans ?_ ((perfectPointsFunctor_obj_map_perfectStructureMap_left T s).trans
       (congrArg (_ ≫ ·) hq)).symm
-    refine (congrArg (· ≫ f.left) (left_fiberPoint f hq rfl)).trans ?_
+    refine (congrArg (· ≫ f.left) (f.perfectPointsFunctorFiberMap_app_left hq z)).trans ?_
     exact (key (Over.Hom.left z)).trans (congrArg (· ≫ q) (left_comp_snd f z))
   · have h := (perfectPointsFunctor_map_app_apply_left f x).symm.trans <|
       (congrArg Over.Hom.left hx).trans <|
@@ -152,7 +163,8 @@ theorem _root_.CategoryTheory.Over.Hom.exists_isFiber_perfectPointsFunctor_map :
     -- spectra of `S → T`.
     let z : ((perfectPointsFunctor p S.obj).obj (Over.mk (pullback.snd f.left q))).obj T :=
       Over.homMk g (pullback.lift_snd ..)
-    exact ⟨z, Over.OverMorphism.ext ((left_fiberPoint f hq rfl).trans (pullback.lift_fst ..))⟩
+    exact ⟨z, Over.OverMorphism.ext
+      ((f.perfectPointsFunctorFiberMap_app_left hq z).trans (pullback.lift_fst ..))⟩
 
 end Fiber
 
@@ -228,8 +240,7 @@ theorem geometricallyConnected_left_of_isPullback {Y : Over (Spec (CommRingCat.o
     ((Spec.natCast_residueField_ne_zero_iff (IsLocalRing.closedPoint K)).2 h) (hY _)
   obtain ⟨_, hK, a, ha⟩ := exists_perfectPoint_left_eq hp q
   obtain ⟨H, j, hj, hH⟩ := hπ K hK (y.app _ a)
-  obtain ⟨j₀, hj₀, -⟩ := f.exists_isFiber_perfectPointsFunctor_map ha
-  obtain ⟨e, -⟩ := (hj₀.comp_isPullback h).exists_iso hj
+  let e := ((f.isFiber_perfectPointsFunctorFiberMap ha).comp_isPullback h).iso hj
   have hZ (t : ↥(pullback f.left q)) : (p : (pullback f.left q).residueField t) = 0 :=
     not_ne_iff.1 fun ht ↦ (Spec.natCast_residueField_ne_zero_iff _).1
       ((pullback.snd f.left q).natCast_residueField_ne_zero_iff.1 ht) hp
