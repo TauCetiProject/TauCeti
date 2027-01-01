@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.PGroup
 public import TauCeti.Algebra.MonoidAlgebra.Center.MapDomain
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.CentralCharacter
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Lift
+public import TauCeti.RepresentationTheory.GroupAlgebra.RelativeTrace
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Jacobson
 import TauCeti.RingTheory.Idempotents.Jacobson
@@ -40,6 +41,9 @@ that case `λ_{B'} ∘ π = λ_B` on the centre of `R[G]`.
 
 ## Main results
 
+* `TauCeti.BlockDominates.mapDomain_ne_zero`: `π(b) ≠ 0` when `b` dominates a nonzero `c`.
+* `TauCeti.BlockDominates.mem_relTraceIdeal_map`: domination pushes trace-ideal membership forward
+  along a surjection.
 * `TauCeti.existsUnique_blockDominates`: over an Artinian ring, every block of `R[H]` is dominated
   by exactly one block of `R[G]`.
 * `TauCeti.centerMapDomain_eq_sum_blockDominates`: `π(e_B)` is the sum of the block idempotents
@@ -124,7 +128,41 @@ theorem blockDominates_centerMapRingHom_iff {S : Type*} [CommSemiring S] {φ : R
   rw [blockDominates_iff, blockDominates_iff, coe_centerMapRingHom, coe_centerMapRingHom,
     ← mapRingHom_mapDomain, ← map_mul, (mapRingHom_injective hφ).eq_iff]
 
+/-- If `b` dominates a nonzero element `c`, then the image of `b` under `mapDomain f` is nonzero. -/
+theorem BlockDominates.mapDomain_ne_zero {f : G →* H} {b : Subalgebra.center R R[G]}
+    {c : Subalgebra.center R R[H]} (h : BlockDominates f b c) (hc : c ≠ 0) :
+    mapDomain f (b : R[G]) ≠ 0 := by
+  intro h0
+  refine hc (Subtype.ext ?_)
+  rw [← blockDominates_iff.1 h, h0, mul_zero, ZeroMemClass.coe_zero]
+
 end Defs
+
+/-- **Domination pushes trace-ideal membership forward.** For a surjective homomorphism
+`f : G →* H`, if `b ∈ Z(R[G])` dominates `c ∈ Z(R[H])` and `b` is a relative trace from `D` to `G`,
+then `c` is a relative trace from `f(D)` to `H`. -/
+theorem BlockDominates.mem_relTraceIdeal_map {R G H : Type*} [CommSemiring R] [Group G] [Group H]
+    {f : G →* H} (hf : Function.Surjective f) {b : Subalgebra.center R R[G]}
+    {c : Subalgebra.center R R[H]} (h : BlockDominates f b c) {D : Subgroup G}
+    [(D.subgroupOf ⊤).FiniteIndex]
+    (hb : (⟨b, center_le_conjInvariants ⊤ b.property⟩ : conjInvariants R (⊤ : Subgroup G)) ∈
+      relTraceIdeal R (le_top : D ≤ ⊤)) :
+    haveI : ((D.map f).subgroupOf ⊤).FiniteIndex :=
+      Subgroup.map_top_of_surjective f hf ▸ Subgroup.finiteIndex_subgroupOf_map D ⊤ f
+    (⟨c, center_le_conjInvariants ⊤ c.property⟩ : conjInvariants R (⊤ : Subgroup H)) ∈
+      relTraceIdeal R (le_top : D.map f ≤ ⊤) := by
+  have : ((D.map f).subgroupOf ⊤).FiniteIndex :=
+    Subgroup.map_top_of_surjective f hf ▸ Subgroup.finiteIndex_subgroupOf_map D ⊤ f
+  have hmap := hf.mapDomainRingHom_mem_relTraceIdeal_map_top hb
+  have heq : (⟨c, center_le_conjInvariants ⊤ c.property⟩ : conjInvariants R (⊤ : Subgroup H)) =
+      ⟨c, center_le_conjInvariants ⊤ c.property⟩ *
+        ⟨mapDomainRingHom R f (b : R[G]),
+          Subgroup.map_top_of_surjective f hf ▸
+            mapDomainRingHom_mem_conjInvariants_map f (center_le_conjInvariants ⊤ b.property)⟩ :=
+    Subtype.ext <| by
+      simp only [Subalgebra.coe_mul, mapDomainRingHom_apply, blockDominates_iff.1 h]
+  rw [heq]
+  exact Ideal.mul_mem_left _ _ hmap
 
 /-! ### The dominating block -/
 

@@ -36,10 +36,11 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
 * `TauCeti.QuotientGroup.congrOfMapEq`: its coset-space companion — an isomorphism carrying `A`
   onto `B` gives a bijection `G ⧸ A ≃ H ⧸ B`. Neither subgroup need be normal, which is what
   distinguishes it from Mathlib's `QuotientGroup.congr`.
-* `TauCeti.QuotientGroup.mapComap`: the coset-space map `G ⧸ ψ⁻¹(B) → H ⧸ B`, `[g] ↦ [ψ g]`,
-  along a homomorphism `ψ : G →* H`; neither subgroup need be normal.
-* `TauCeti.QuotientGroup.congrComapOfSurjectiveMk`: a homomorphism `ψ : G →* H` meeting every
-  coset of `B` gives a bijection `G ⧸ ψ⁻¹(B) ≃ H ⧸ B`, namely `mapComap`.
+* `TauCeti.QuotientGroup.mapComap`, `TauCeti.QuotientAddGroup.mapComap`: the coset-space map
+  `G ⧸ ψ⁻¹(B) → H ⧸ B`, `[g] ↦ [ψ g]`, along a homomorphism `ψ`; neither subgroup need be normal.
+* `TauCeti.QuotientGroup.congrComapOfSurjectiveMk`,
+  `TauCeti.QuotientAddGroup.congrComapOfSurjectiveMk`: a homomorphism `ψ` meeting every coset of
+  `B` gives a bijection `G ⧸ ψ⁻¹(B) ≃ H ⧸ B`, namely `mapComap`.
 * `TauCeti.QuotientGroup.congrOfSurjectiveOfKerLe`: coset spaces transport along a surjection
   whose kernel lies in the subgroup.
 * `MonoidHom.subgroupOrderEmbedding`: the order embedding of subgroup lattices induced by an
@@ -91,8 +92,10 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   induced on quotients.
 * `QuotientGroup.map_mk'_eq_top`, `QuotientAddGroup.map_mk'_eq_top`: the image of `K` in `G ⧸ N`
   is everything exactly when `N ⊔ K = ⊤`.
-* `TauCeti.QuotientGroup.injective_mapComap`, `TauCeti.QuotientGroup.surjective_mapComap_iff`:
-  the coset-space map is injective, and surjective exactly when `ψ` meets every coset of `B`.
+* `TauCeti.QuotientGroup.injective_mapComap`, `TauCeti.QuotientAddGroup.injective_mapComap`,
+  `TauCeti.QuotientGroup.surjective_mapComap_iff`,
+  `TauCeti.QuotientAddGroup.surjective_mapComap_iff`: the coset-space map is injective, and
+  surjective exactly when `ψ` meets every coset of `B`.
 * `MonoidHom.subgroupCongr_injective`: transport along equalities of the domain and codomain
   preserves injectivity.
 * `Subgroup.subtype_comp_subgroupOfEquivOfLe`, `TauCeti.Subgroup.subtype_comp_congrOfMapEq`: the
@@ -696,24 +699,39 @@ distinguishes it from Mathlib's `QuotientGroup.map`. It is injective
 (`TauCeti.QuotientGroup.injective_mapComap`), and when `ψ` meets every coset of `B` it is the
 bijection `TauCeti.QuotientGroup.congrComapOfSurjectiveMk`
 (`TauCeti.QuotientGroup.coe_congrComapOfSurjectiveMk`). -/
+@[to_additive QuotientAddGroup.mapComap
+  /-- **The coset-space map along an additive homomorphism.** For `ψ : G →+ H` and an additive
+  subgroup `B ≤ H`, the map `G ⧸ ψ⁻¹(B) → H ⧸ B`, `[g] ↦ [ψ g]`. Neither subgroup need be normal,
+  which is what distinguishes it from Mathlib's `QuotientAddGroup.map`. It is injective
+  (`TauCeti.QuotientAddGroup.injective_mapComap`), and when `ψ` meets every coset of `B` it is the
+  bijection `TauCeti.QuotientAddGroup.congrComapOfSurjectiveMk`
+  (`TauCeti.QuotientAddGroup.coe_congrComapOfSurjectiveMk`). -/]
 def QuotientGroup.mapComap (ψ : G →* H) (B : Subgroup H) : G ⧸ B.comap ψ → H ⧸ B :=
   Quotient.map' ψ fun a b h ↦ by
     rwa [QuotientGroup.leftRel_apply, Subgroup.mem_comap, map_mul, map_inv,
       ← QuotientGroup.leftRel_apply] at h
 
 /-- `TauCeti.QuotientGroup.mapComap` sends the coset of `g` to the coset of `ψ g`. -/
-@[simp] theorem QuotientGroup.mapComap_mk (ψ : G →* H) (B : Subgroup H) (g : G) :
+@[to_additive (attr := simp) QuotientAddGroup.mapComap_mk
+  /-- `TauCeti.QuotientAddGroup.mapComap` sends the coset of `g` to the coset of `ψ g`. -/]
+theorem QuotientGroup.mapComap_mk (ψ : G →* H) (B : Subgroup H) (g : G) :
     QuotientGroup.mapComap ψ B (g : G ⧸ B.comap ψ) = (ψ g : H ⧸ B) :=
   (rfl)
 
 /-- `TauCeti.QuotientGroup.mapComap` composed with the projection of `G` is the projection of `H`
 composed with `ψ`. -/
+@[to_additive QuotientAddGroup.mapComap_comp_mk
+  /-- `TauCeti.QuotientAddGroup.mapComap` composed with the projection of `G` is the projection
+  of `H` composed with `ψ`. -/]
 theorem QuotientGroup.mapComap_comp_mk (ψ : G →* H) (B : Subgroup H) :
     QuotientGroup.mapComap ψ B ∘ (QuotientGroup.mk : G → G ⧸ B.comap ψ) =
       (QuotientGroup.mk : H → H ⧸ B) ∘ ψ :=
   funext (QuotientGroup.mapComap_mk ψ B)
 
 /-- `TauCeti.QuotientGroup.mapComap` is injective, since `ψ⁻¹(B)` is the full preimage of `B`. -/
+@[to_additive QuotientAddGroup.injective_mapComap
+  /-- `TauCeti.QuotientAddGroup.mapComap` is injective, since `ψ⁻¹(B)` is the full preimage of
+  `B`. -/]
 theorem QuotientGroup.injective_mapComap (ψ : G →* H) (B : Subgroup H) :
     Function.Injective (QuotientGroup.mapComap ψ B) := by
   intro x y hxy
@@ -723,6 +741,9 @@ theorem QuotientGroup.injective_mapComap (ψ : G →* H) (B : Subgroup H) :
     map_inv] using hxy
 
 /-- `TauCeti.QuotientGroup.mapComap` is surjective exactly when `ψ` meets every coset of `B`. -/
+@[to_additive QuotientAddGroup.surjective_mapComap_iff
+  /-- `TauCeti.QuotientAddGroup.mapComap` is surjective exactly when `ψ` meets every coset of
+  `B`. -/]
 theorem QuotientGroup.surjective_mapComap_iff (ψ : G →* H) (B : Subgroup H) :
     Function.Surjective (QuotientGroup.mapComap ψ B) ↔
       Function.Surjective ((QuotientGroup.mk : H → H ⧸ B) ∘ ψ) := by
@@ -737,13 +758,23 @@ Injectivity holds for every `ψ`, because the denominator is the full preimage o
 hypothesis supplies surjectivity. When `ψ` is the inclusion of a subgroup `K`, it says `KB = H`.
 Unlike `QuotientGroup.congrOfSurjectiveOfKerLe`, `ψ` itself need not be surjective, and neither
 subgroup need be normal. -/
+@[to_additive QuotientAddGroup.congrComapOfSurjectiveMk
+  /-- **Coset spaces transport to a preimage.** If `ψ : G →+ H` meets every left coset of `B`,
+  that is, `G` acts transitively on `H ⧸ B` through `ψ`, then the map `G ⧸ ψ⁻¹(B) → H ⧸ B`
+  induced by `ψ` on representatives is a bijection.
+
+  Injectivity holds for every `ψ`, because the denominator is the full preimage of `B`; the
+  hypothesis supplies surjectivity. When `ψ` is the inclusion of an additive subgroup `K`, it says
+  `K + B = H`. Neither subgroup need be normal. -/]
 noncomputable def QuotientGroup.congrComapOfSurjectiveMk (ψ : G →* H) (B : Subgroup H)
     (hψ : Function.Surjective fun g : G ↦ (ψ g : H ⧸ B)) : G ⧸ B.comap ψ ≃ H ⧸ B :=
   Equiv.ofBijective (QuotientGroup.mapComap ψ B)
     ⟨QuotientGroup.injective_mapComap ψ B, (QuotientGroup.surjective_mapComap_iff ψ B).2 hψ⟩
 
 /-- `QuotientGroup.congrComapOfSurjectiveMk` sends the coset of `a` to the coset of `ψ a`. -/
-@[simp]
+@[to_additive (attr := simp) QuotientAddGroup.congrComapOfSurjectiveMk_mk
+  /-- `TauCeti.QuotientAddGroup.congrComapOfSurjectiveMk` sends the coset of `a` to the coset of
+  `ψ a`. -/]
 theorem QuotientGroup.congrComapOfSurjectiveMk_mk (ψ : G →* H) (B : Subgroup H)
     (hψ : Function.Surjective fun g : G ↦ (ψ g : H ⧸ B)) (a : G) :
     QuotientGroup.congrComapOfSurjectiveMk ψ B hψ (QuotientGroup.mk a) =
@@ -752,6 +783,9 @@ theorem QuotientGroup.congrComapOfSurjectiveMk_mk (ψ : G →* H) (B : Subgroup 
 
 /-- When `ψ` meets every coset of `B`, the bijection
 `TauCeti.QuotientGroup.congrComapOfSurjectiveMk` is `TauCeti.QuotientGroup.mapComap`. -/
+@[to_additive QuotientAddGroup.coe_congrComapOfSurjectiveMk
+  /-- When `ψ` meets every coset of `B`, the bijection
+  `TauCeti.QuotientAddGroup.congrComapOfSurjectiveMk` is `TauCeti.QuotientAddGroup.mapComap`. -/]
 theorem QuotientGroup.coe_congrComapOfSurjectiveMk (ψ : G →* H) (B : Subgroup H)
     (hψ : Function.Surjective fun g : G ↦ (ψ g : H ⧸ B)) :
     ⇑(QuotientGroup.congrComapOfSurjectiveMk ψ B hψ) = QuotientGroup.mapComap ψ B :=
