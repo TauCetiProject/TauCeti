@@ -25,18 +25,18 @@ gerb used here satisfies the second condition, so the failure comes from non-sep
 
 * If a field has no primitive third root of unity, then the band with weights `ZMod 3` has only
   the trivial point.
-* If a band has only the trivial point, take the split gerb and a Galois element that moves a
-  weight `x`. The field itself, placed in weight `x`, carries a semilinear action for which the
-  band acts through the weights, but this element does not move the weight space of `x` as
-  required.
+* Let `x` be a weight on which every band point is trivial, take the split gerb and a Galois
+  element that moves `x`. The field itself, placed in weight `x`, carries a semilinear action for
+  which the band acts through the weights, but this element does not move the weight space of `x`
+  as required.
 * The field `ℚ(i)`, with the nontrivial automorphism acting on `ZMod 3` by `-1`, is an instance.
 
 ## Main results
 
-* `TauCeti.Examples.RepresentationTheory.GaloisGerb.exists_grading_not_smul_mem`: if the band
-  has only the trivial point, a Galois element that moves a weight gives a graded semilinear module
-  for the split gerb on which the band acts through the weights, while the weight spaces are not
-  transported.
+* `TauCeti.Examples.RepresentationTheory.GaloisGerb.exists_grading_not_smul_mem`: if every band
+  point is trivial on a weight, a Galois element that moves this weight gives a graded semilinear
+  module for the split gerb on which the band acts through the weights, while the weight spaces
+  are not transported.
 
 ## References
 
@@ -51,13 +51,13 @@ open TauCeti Polynomial
 
 namespace TauCeti.Examples.RepresentationTheory.GaloisGerb
 
-/-- If the band with weights `X` has only the trivial point, then a Galois element that moves a
-weight `x` gives a graded semilinear module for the split gerb on which the band acts through the
+/-- If every band point is trivial on the weight `x`, then a Galois element that moves `x` gives a
+graded semilinear module for the split gerb on which the band acts through the
 weights, although the extension does not transport the weight spaces. -/
 theorem exists_grading_not_smul_mem {F : Type*} {K : Type u} {X : Type*} [Field F] [Field K]
     [Algebra F K] [AddCommGroup X] [DecidableEq X]
-    (hband : ∀ d : Multiplicative X →* Kˣ, d = 1) (rho : Representation ℤ (K ≃ₐ[F] K) X)
-    {σ : K ≃ₐ[F] K} {x : X} (hσ : rho σ x ≠ x) :
+    (rho : Representation ℤ (K ≃ₐ[F] K) X) {σ : K ≃ₐ[F] K} {x : X}
+    (hx : ∀ d : Multiplicative X →* Kˣ, d (.ofAdd x) = 1) (hσ : rho σ x ≠ x) :
     let S := SemidirectProduct.toGroupExtension rho.diagonalizablePointsAction
     ∃ (M : GroupExtension.GerbModule.{_, _, _, _, u} S) (_ : Module.Finite K M)
       (G : InternalGrading K M X),
@@ -66,13 +66,18 @@ theorem exists_grading_not_smul_mem {F : Type*} {K : Type u} {X : Type*} [Field 
   intro S
   let := MulSemiringAction.compHom K S.rightHom
   refine ⟨EquivariantModuleCat.of K _ K, inferInstanceAs (Module.Finite K K),
-    InternalGrading.concentrated K K x, fun y d v _ ↦ ?_, fun h ↦ ?_⟩
-  · rw [hband d, map_one, one_smul, one_apply, Units.val_one, one_smul]
+    InternalGrading.concentrated K K x, fun y d v hv ↦ ?_, fun h ↦ ?_⟩
+  · -- The band maps to the trivial Galois element, so it acts trivially on the field.
+    have hd : S.inl d • v = v :=
+      (congrArg (fun τ : K ≃ₐ[F] K ↦ τ • v) (S.rightHom_inl d)).trans (one_smul _ v)
+    rcases (InternalGrading.mem_concentrated_piece K K).mp hv with rfl | rfl
+    · rw [hd, hx d, Units.val_one, one_smul]
+    · rw [smul_zero, smul_zero]
   · have hmem := h (SemidirectProduct.inr σ) x (1 : K) (by simp)
-    rcases (InternalGrading.mem_concentrated_piece K K).mp hmem with hx | hv
+    rcases (InternalGrading.mem_concentrated_piece K K).mp hmem with hmove | hv
     · simp only [S, SemidirectProduct.toGroupExtension_rightHom,
-        SemidirectProduct.rightHom_inr] at hx
-      exact hσ hx
+        SemidirectProduct.rightHom_inr] at hmove
+      exact hσ hmove
     · exact one_ne_zero ((smul_eq_zero_iff_eq (SemidirectProduct.inr σ)).mp hv)
 
 /- The fields `K` below are the fourth cyclotomic fields over `ℚ`, that is, the copies of `ℚ(i)`. -/
@@ -97,8 +102,9 @@ private theorem signRep_apply (σ : K ≃ₐ[ℚ] K) (hσ : σ ≠ 1) (x : ZMod 
   simp [signRep, (Algebra.IsQuadraticExtension.quadraticCharacter_eq_neg_one_iff ℚ K).2 hσ]
 
 /-- For `ℚ(i)` the band with weights `ZMod 3` is trivial. -/
-example (d : Multiplicative (ZMod 3) →* Kˣ) : d = 1 :=
-  MonoidHom.eq_one_of_forall_not_isPrimitiveRoot not_isPrimitiveRoot_three d
+private theorem band_trivial (d : Multiplicative (ZMod 3) →* Kˣ) : d = 1 :=
+  MonoidHom.eq_one_of_forall_not_isPrimitiveRoot not_isPrimitiveRoot_three fun g ↦ by
+    rw [← map_pow, show g ^ 3 = 1 by revert g; decide, map_one]
 
 /-- For `ℚ(i)` and the weights `ZMod 3`, the description of the band action does not imply that
 the split gerb transports the weight spaces. -/
@@ -109,9 +115,8 @@ example :
       (∀ x d, ∀ v ∈ G.piece x, S.inl d • v = (d (.ofAdd x) : K) • v) ∧
         ¬∀ e x, ∀ v ∈ G.piece x, e • v ∈ G.piece (signRep K (S.rightHom e) x) := by
   obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one ℚ K
-  refine exists_grading_not_smul_mem
-    (MonoidHom.eq_one_of_forall_not_isPrimitiveRoot not_isPrimitiveRoot_three) (signRep K)
-    (σ := σ) (x := 1) fun hc ↦ ?_
+  refine exists_grading_not_smul_mem (signRep K) (σ := σ) (x := 1)
+    (fun d ↦ by rw [band_trivial d, one_apply]) fun hc ↦ ?_
   rw [signRep_apply σ hσ] at hc
   exact absurd hc (by decide)
 
