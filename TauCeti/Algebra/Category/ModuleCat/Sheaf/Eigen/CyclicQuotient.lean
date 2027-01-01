@@ -39,8 +39,9 @@ need only be the quotient on points and `φ` a homeomorphism on points. The stat
 wandering open `V` do not use that `q` is a quotient: they hold for every open `U` of `Z` whose
 preimage is the union of the translates of `V`.
 
-Under the same hypothesis the eigensheaf is the kernel of an epimorphism, the endomorphism
-`c⁻¹ φ - 1` of `q_* 𝒪_X`.
+If `φ` is an automorphism of the ringed space `X` without non-wandering points, `q` is the quotient
+on points and `c` is invertible, then the eigensheaf is the kernel of an epimorphism, the
+endomorphism `c⁻¹ φ - 1` of `q_* 𝒪_X`.
 
 As in `TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient`, the colimit property of `q` is
 a hypothesis, so the results apply to every construction of the quotient.
@@ -58,7 +59,9 @@ a hypothesis, so the results apply to every construction of the quotient.
   every global function on `Z` with invertible pullback to `X`, when `φ` is a homeomorphism on
   points without non-wandering points and `q` is the quotient on points.
 * `TauCeti.SheafOfModules.shortExact_eigensheafShortComplex_sheafMap`: the sequence
-  `0 ⟶ eigensheaf ⟶ q_* 𝒪_X ⟶ q_* 𝒪_X ⟶ 0` with second map `c⁻¹ φ - 1` is exact.
+  `0 ⟶ eigensheaf ⟶ q_* 𝒪_X ⟶ q_* 𝒪_X ⟶ 0` with second map `c⁻¹ φ - 1` is exact, for an invertible
+  global function `c` on `Z`, when `φ` is an automorphism without non-wandering points and `q` is
+  the quotient on points.
 * `TauCeti.SheafOfModules.bijective_eigensheafRestrict`: if `φ` is an automorphism, restriction
   to a wandering open `V` is bijective on the eigensections over an open whose preimage is the union
   of the translates of `V`.

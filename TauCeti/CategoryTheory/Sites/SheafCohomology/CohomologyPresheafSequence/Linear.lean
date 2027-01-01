@@ -75,6 +75,8 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {R : Type w}
 def cohomologyZeroLinearEquivKer (X : C) :
     ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₁).H'.{w'} 0 X ≃ₗ[R]
       LinearMap.ker (S.g.hom.app (Opposite.op X)).hom :=
+  -- the functor of sections over `X`: it sends `f` to `f.hom.app (op X)` by definition, so the
+  -- statements about `S.map Γ` are statements about the maps on sections
   let Γ := sheafToPresheaf J (ModuleCat.{v} R) ⋙
     (evaluation Cᵒᵖ (ModuleCat.{v} R)).obj (Opposite.op X)
   have hΓ : IsLimit (KernelFork.ofι (S.map Γ).f (S.map Γ).zero) :=

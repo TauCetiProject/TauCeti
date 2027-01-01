@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.Topology.Category.TopCat.Opens
 
-import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.Functors
 
 /-!
@@ -44,8 +43,8 @@ variable {C : Type*} [Category* C] (w : 𝟙 X ≫ q = φ ≫ q) {F G : X.Sheaf 
 
 /-- The endomorphism of the direct image `q_* F` given by a morphism `Φ : F ⟶ φ_* F`, where
 `q ∘ φ = q`: the composite `q_* F ⟶ q_* φ_* F = (φ ≫ q)_* F = q_* F`. On the sections over `U`,
-which are those of `F` over the `φ`-stable open `q⁻¹ U`, it is `Φ`. For the structure sheaf of a sheafed space this is
-`AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd`. -/
+which are those of `F` over the `φ`-stable open `q⁻¹ U`, it is `Φ`. For the structure sheaf of a
+sheafed space this is `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd`. -/
 def Sheaf.pushforwardEnd (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) :
     (Sheaf.pushforward C q).obj F ⟶ (Sheaf.pushforward C q).obj F :=
   ⟨(Presheaf.pushforward C q).map Φ.hom ≫ (Presheaf.Pushforward.comp φ q F.obj).inv ≫

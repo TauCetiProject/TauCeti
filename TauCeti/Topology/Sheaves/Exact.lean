@@ -43,8 +43,9 @@ of the target over an open `Y` lifts near every point, on a member of any set of
 contains a basis of the topology of `Y` (`TopCat.Sheaf.exists_mem_lift_of_epi`). This holds for
 sheaves valued in any concrete category satisfying the hypotheses of Mathlib's
 `CategoryTheory.Sheaf.isLocallySurjective_iff_epi'`, such as sets, abelian groups or modules.
-Conversely, a map of sheaves valued in a concrete category which is surjective on the sections over
-the members of a basis is an epimorphism (`TopCat.Sheaf.epi_of_isBasis`).
+Conversely, a map of sheaves valued in a concrete category whose forgetful functor preserves sheaves
+is an epimorphism if it is surjective on the sections over the members of a basis
+(`TopCat.Sheaf.epi_of_isBasis`).
 
 For sheaves valued in a preadditive category with colimits, the stalk at `x` of the cokernel of a
 map is zero exactly when the map is an epimorphism on the stalks at `x`
@@ -216,9 +217,9 @@ omit [ConcreteCategory.HasFunctorialSurjectiveInjectiveFactorization A]
   [HasSheafify (Opens.grothendieckTopology X) A]
   [Balanced (CategoryTheory.Sheaf (Opens.grothendieckTopology X) A)] in
 /-- Conversely to `TopCat.Sheaf.exists_mem_lift_of_epi`, a map `π : F ⟶ G` of sheaves valued in a
-concrete category `A` (for instance sets, abelian groups or modules) is an epimorphism as soon as it
-is surjective on the sections over the members of a basis `B` of the topology. This does not need
-that sheafification exists. -/
+concrete category `A` whose forgetful functor preserves sheaves (for instance sets, abelian groups or
+modules) is an epimorphism as soon as it is surjective on the sections over the members of a basis
+`B` of the topology. This does not need that sheafification exists. -/
 theorem epi_of_isBasis (hB : Opens.IsBasis B)
     {F G : CategoryTheory.Sheaf (Opens.grothendieckTopology X) A} (π : F ⟶ G)
     (h : ∀ V ∈ B, Function.Surjective (π.hom.app (op V))) : Epi π := by

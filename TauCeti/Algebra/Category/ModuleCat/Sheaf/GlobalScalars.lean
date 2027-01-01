@@ -30,8 +30,8 @@ this is `SheafOfModules.restrictToConstantsFunctor`.
 ## Main results
 
 * `TauCeti.SheafOfModules.restrictToGlobalScalars_smul`: the action of `k` on sections.
-* `TauCeti.SheafOfModules.restrictToGlobalScalars_comp_sheafCompose_forget₂`: the underlying sheaf of
-  abelian groups does not change.
+* `TauCeti.SheafOfModules.restrictToGlobalScalars_comp_sheafCompose_forget₂`: the underlying sheaf
+  of abelian groups does not change.
 * `TauCeti.SheafOfModules.shortExact_map_restrictToGlobalScalars_map_forget₂`: the sequence of
   abelian sheaves underlying the image of a short exact sequence is short exact.
 -/

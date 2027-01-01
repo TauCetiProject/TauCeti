@@ -170,6 +170,7 @@ theorem subOneComplexHomologyIso₁_inv_comp_subOneComplexHomologyOneIsoH'_hom_a
         (subOneComplexHomologyOneIsoH' hS X h).hom) (Submodule.Quotient.mk s) =
       hS.sectionClass X s := by
   have h₁ := (Iso.inv_comp_eq _).mpr (subOneComplexHomologyOneIsoH'_hom hS X h)
+  -- `toModuleIso` is the given equivalence on elements, by definition
   exact congr($h₁ (Submodule.Quotient.mk s)).trans
     (hS.quotRangeLinearEquivCohomologyOne_mk X h s)
 
@@ -237,6 +238,8 @@ theorem subOneComplexHomologyZeroIsoH'_hom_naturality :
     (cohomologyZeroLinearEquivKer (S := .mk i (ψ - 𝟙 F) hi) hV X).symm.toModuleIso.hom ≫
       ModuleCat.ofHom (cohomologyMapLinear g 0 X) := by
     ext x
+    -- composites in `ModuleCat` are evaluated on elements one map at a time, and `toModuleIso` is
+    -- the given equivalence on elements, both by definition
     refine (LinearEquiv.symm_apply_eq _).mpr (Subtype.ext ?_)
     refine .trans ?_ (coe_cohomologyZeroLinearEquivKer_apply_cohomologyMapLinear hV hV'
       (subIdShortComplexHom hf hg) X _).symm
@@ -267,6 +270,8 @@ theorem subOneComplexHomologyOneIsoH'_hom_naturality
       (hS'.quotRangeLinearEquivCohomologyOne X h').toModuleIso.hom =
     (hS.quotRangeLinearEquivCohomologyOne X h).toModuleIso.hom ≫
       ModuleCat.ofHom (cohomologyMapLinear g 1 X) :=
+    -- as in degree zero, composites and `toModuleIso` are evaluated on elements by definition, and
+    -- so is `mapQ` on the residue class of a section
     ModuleCat.hom_ext (Submodule.linearMap_qext _ (LinearMap.ext fun s ↦
       (hS'.quotRangeLinearEquivCohomologyOne_mk X h' _).trans
         ((LinearMap.congr_fun

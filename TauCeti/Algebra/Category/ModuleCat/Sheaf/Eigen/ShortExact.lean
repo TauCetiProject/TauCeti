@@ -188,7 +188,7 @@ theorem epi_scaledEnd_sub_id [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
   have hcc := (scaledEnd_inv_val_app_eq_self_iff ι φ hφ hT c (B.obj.map g.op u)).mpr (hφu.map g.op)
   rw [scaledEnd_val_app] at hcc
   rw [map_mul, ← mul_assoc, hcc, ← mul_sub, hs, ← map_mul, ← ht']
-  exact congr($(B.obj.map_comp f.op g.op) t).symm
+  exact (B.obj.map_comp_apply f.op g.op t).symm
 
 variable {ι φ hφ hT} in
 /-- **The short exact sequence of an eigensheaf**: if `φ - 1` is an epimorphism and the unit `c` has
