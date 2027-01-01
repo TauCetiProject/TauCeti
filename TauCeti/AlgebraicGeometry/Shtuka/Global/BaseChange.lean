@@ -30,6 +30,8 @@ subscheme of `X` which the legs avoid; see `TauCeti/AlgebraicGeometry/Shtuka/Glo
   `TauCeti.AlgebraicGeometry.GlobalShtuka.pullbackIsoRestrictOfEq`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.pullbackCompIsoOfEq`: pullback of global shtukas along a
   morphism that commutes with the partial Frobenius maps, along the identity and along a composite;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.ofBundlePullback`: the pullback of the constant shtuka of
+  a bundle is the constant shtuka of the pulled-back bundle;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.baseChange`: base change of global shtukas, as a functor;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.baseChangeId`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.baseChangeComp`: base change along the identity and along
@@ -54,7 +56,7 @@ namespace TauCeti.AlgebraicGeometry.GlobalShtuka
 
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 open FiniteLocallyFreeSheaf (frobeniusBaseChangeIso frobeniusBaseChangeIso_def
-  frobeniusBaseChangeIso_id_hom_app_comp_map pullbackCompIsoOfCommSq pullbackIsoIdOfEq)
+  frobeniusBaseChangeIso_id_hom_app_comp_map FixedRank pullbackCompIsoOfCommSq pullbackIsoIdOfEq)
 
 noncomputable section
 
@@ -105,6 +107,47 @@ variable (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.hom f)
 @[simp] theorem pullback_map_hom_hom {E F : GlobalShtuka ha c n x} (g : E ⟶ F) :
     ((GlobalShtuka.pullback Φ hΦ h).map g).hom.hom =
       (ModificationChain.pullback Φ h).map g.hom.hom := (rfl)
+
+/-! ### Constant shtukas -/
+
+/-- **The pullback of a constant shtuka is the constant shtuka of the pulled-back bundle**, for
+`Φ : S' × X' ⟶ S × X` lying over `g : X' ⟶ X`. -/
+def ofBundlePullback {g : X' ⟶ X}
+    (sq : CommSq Φ (pullback.snd S'.hom f') (pullback.snd S.hom f) g) :
+    ofBundle ha c n x ⋙ GlobalShtuka.pullback Φ hΦ h ≅
+      FixedRank.pullback g ⋙ ofBundle ha c' n x' :=
+  natIsoMk (ModificationChain.constPullbackOfCommSq Φ h sq) fun V ↦ by
+    have e := FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_of_comp_eq
+      (partialFrobenius_fst (IsPullback.of_hasPullback S'.hom f').flip ha)
+      (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha) ⟨hΦ.symm⟩ sq sq V.obj
+    rw [← FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_inv_app_eq_flip ⟨hΦ⟩, ← Iso.app_inv,
+      Iso.eq_inv_comp, Iso.app_hom] at e
+    dsimp only [Functor.comp_obj]
+    rw [ModificationChain.constPullbackOfCommSq_hom_app_app,
+      ModificationChain.constPullbackOfCommSq_hom_app_app, pullback_obj_frobeniusIso,
+      ofBundle_obj_frobeniusIso, ofBundle_obj_frobeniusIso, Iso.trans_hom]
+    -- The bundles of a constant shtuka are the pullbacks of `V`, by definition.
+    exact (Category.assoc _ _ _).trans e
+
+/-! On bundles, `ofBundlePullback` is the comparison of pullbacks around the square. -/
+
+@[simp] theorem ofBundlePullback_hom_app_hom_hom_app {g : X' ⟶ X}
+    (sq : CommSq Φ (pullback.snd S'.hom f') (pullback.snd S.hom f) g) (V : FixedRank X n)
+    (j : Fin (m + 1)) :
+    ((ofBundlePullback (ha := ha) Φ hΦ h sq).hom.app V).hom.hom.app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq).hom.app V.obj :=
+  (congrArg (ModificationChain.Hom.app · j) (natIsoMk_hom_app_hom_hom _ _ V)).trans
+    (ModificationChain.constPullbackOfCommSq_hom_app_app Φ h sq V j)
+
+@[simp] theorem ofBundlePullback_inv_app_hom_hom_app {g : X' ⟶ X}
+    (sq : CommSq Φ (pullback.snd S'.hom f') (pullback.snd S.hom f) g) (V : FixedRank X n)
+    (j : Fin (m + 1)) :
+    ((ofBundlePullback (ha := ha) Φ hΦ h sq).inv.app V).hom.hom.app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq).inv.app V.obj :=
+  (congrArg (ModificationChain.Hom.app · j) (natIsoMk_inv_app_hom_hom _ _ V)).trans
+    (ModificationChain.constPullbackOfCommSq_inv_app_app Φ h sq V j)
+
+/-! ### Identities and composites -/
 
 /-- Pullback along a morphism equal to the identity is a change of legs. -/
 def pullbackIsoRestrictOfEq {y : I' → (S ⟶ Over.mk f)}
