@@ -160,20 +160,14 @@ theorem mem_essImage_smallEtaleBaseChange_iff (V : X.Etale) :
 /-- Base change identifies the identity neighbourhood at the target with the
 identity neighbourhood at the source. -/
 noncomputable def smallEtaleBaseChangeObjIdIso (f : X ⟶ Y) :
-    f.smallEtaleBaseChange.obj (Etale.mk (𝟙 Y)) ≅ Etale.mk (𝟙 X) := by
-  let V := Etale.mk (𝟙 Y)
-  have : IsIso V.hom := (inferInstance : IsIso (𝟙 Y))
-  have hIso : IsIso (f.smallEtaleBaseChange.obj V).hom :=
-    (f.isPullback_smallEtaleBaseChange_obj V).isIso_snd_of_isIso
-  let e : (f.smallEtaleBaseChange.obj V).left ≅ X :=
-    @asIso _ _ _ _ (f.smallEtaleBaseChange.obj V).hom hIso
-  exact MorphismProperty.Over.isoMk e (Category.comp_id _)
+    f.smallEtaleBaseChange.obj (Etale.mk (𝟙 Y)) ≅ Etale.mk (𝟙 X) :=
+  MorphismProperty.Over.pullbackObjMkIdIso f
 
 /-- The forward identity-neighbourhood comparison is the second pullback projection. -/
 @[simp]
 theorem smallEtaleBaseChangeObjIdIso_hom_left (f : X ⟶ Y) :
     (f.smallEtaleBaseChangeObjIdIso.hom).left = pullback.snd (𝟙 Y) f :=
-  (rfl)
+  MorphismProperty.Over.pullbackObjMkIdIso_hom_left f
 
 /-- For any morphism `φ : W ⟶ V` in `Y.Etale`, `(f.smallEtaleBaseChange.map φ).left` fits into a
 pullback square with `φ.left` along the first projections to `W.left` and `V.left`. -/
@@ -433,12 +427,8 @@ theorem smallEtaleBaseChangeCongr_refl {X Y : Scheme.{u}} (f : X ⟶ Y) :
 theorem smallEtaleBaseChangeCongr_inv_app_left_fst {X Y : Scheme.{u}} {f f' : X ⟶ Y}
     (h : f = f') (V : Y.Etale) :
     dsimp% ((smallEtaleBaseChangeCongr h).inv.app V).left ≫ pullback.fst V.hom f =
-      pullback.fst V.hom f' := by
-  have hi := congrArg (·.left ≫ pullback.fst V.hom f')
-    ((smallEtaleBaseChangeCongr h).inv_hom_id_app V)
-  exact (congrArg (((smallEtaleBaseChangeCongr h).inv.app V).left ≫ ·)
-    (smallEtaleBaseChangeCongr_hom_app_left_fst h V).symm).trans
-      (((Category.assoc _ _ _).symm.trans hi).trans (Category.id_comp _))
+      pullback.fst V.hom f' :=
+  MorphismProperty.Over.pullbackCongr_inv_app_left_fst h V
 
 /-- Composing the inverse component of `smallEtaleBaseChangeCongr h` with `pullback.snd` recovers
 `pullback.snd`. -/
@@ -514,15 +504,8 @@ theorem smallEtaleBaseChangeComp_inv_app_left_fst {X Y Z : Scheme.{u}} (f : X �
     (g : Y ⟶ Z) (fg : X ⟶ Z) (hfg : fg = f ≫ g) (V : Z.Etale) :
     dsimp% ((f.smallEtaleBaseChangeComp g fg hfg).inv.app V).left ≫ pullback.fst V.hom fg =
       pullback.fst (pullback.snd V.hom g) f ≫ pullback.fst V.hom g := by
-  have h : ((f.smallEtaleBaseChangeComp g fg hfg).inv.app V).left ≫
-      (((f.smallEtaleBaseChangeComp g fg hfg).hom.app V).left ≫
-        pullback.fst (pullback.snd V.hom g) f ≫ pullback.fst V.hom g) =
-      pullback.fst (pullback.snd V.hom g) f ≫ pullback.fst V.hom g := by
-    have hi := congrArg (·.left ≫ pullback.fst (pullback.snd V.hom g) f ≫ pullback.fst V.hom g)
-      ((f.smallEtaleBaseChangeComp g fg hfg).inv_hom_id_app V)
-    exact ((Category.assoc _ _ _).symm.trans hi).trans (Category.id_comp _)
-  exact (congrArg (((f.smallEtaleBaseChangeComp g fg hfg).inv.app V).left ≫ ·)
-    (f.smallEtaleBaseChangeComp_hom_app_left_fst_fst g fg hfg V).symm).trans h
+  subst hfg
+  exact MorphismProperty.Over.pullbackComp_inv_app_left_fst f g V
 
 /-- Composing the inverse component of `f.smallEtaleBaseChangeComp g fg hfg` at `V : Z.Etale` with
 `pullback.snd V.hom fg` gives `pullback.snd (pullback.snd V.hom g) f`. -/
