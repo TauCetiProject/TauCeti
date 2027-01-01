@@ -60,6 +60,9 @@ of `k ⊗[O] L`, and the socle of an Artinian module provides the eigenvector.
 * `AlgHom.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian`: the
   occurrence criterion for an algebra `A` which need not be finite over `O`, when `L` is a
   Noetherian `O`-module, by passing to the faithful quotient `A ⧸ Ann_A L`.
+* `AlgHom.exists_ne_zero_forall_smul_eq_smul_iff_annihilator_le`: without base change, over a
+  field `K` and for a Noetherian `K`-module, a character `A →ₐ[K] K` occurs exactly when it
+  vanishes on the annihilator.
 
 ## References
 
@@ -240,5 +243,30 @@ theorem exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetheri
         rw [← Module.IsTorsionBySet.mk_smul (Module.isTorsionBySet_annihilator A L)]
         exact Module.mem_annihilator.1 hb x
   exact ⟨v, hv0, fun a ↦ by simpa [hmk, hφ] using hv (Ideal.Quotient.mk I a)⟩
+
+/-- **Occurrence of characters on a Noetherian module over a field.** Let a commutative algebra
+`A` over a field `K` act on a Noetherian `K`-module `V`, for instance a finite-dimensional vector
+space. A character `φ : A →ₐ[K] K` has a nonzero joint eigenvector in `V`, with `a • v = φ a • v`
+for every `a`, exactly when it vanishes on the annihilator of `V`. -/
+theorem exists_ne_zero_forall_smul_eq_smul_iff_annihilator_le {K V : Type*} [Field K]
+    [Algebra K A] [AddCommGroup V] [Module A V] [Module K V] [IsScalarTower K A V]
+    [IsNoetherian K V] (φ : A →ₐ[K] K) :
+    (∃ v : V, v ≠ 0 ∧ ∀ a : A, a • v = φ a • v) ↔
+      Module.annihilator A V ≤ RingHom.ker (φ : A →+* K) := by
+  refine ⟨fun ⟨v, hv0, hv⟩ a ha ↦ ?_, fun h ↦ ?_⟩
+  · have := hv a
+    rw [Module.mem_annihilator.1 ha v, eq_comm, smul_eq_zero] at this
+    exact this.resolve_right hv0
+  · -- An eigenvector in `K ⊗[K] V` gives one in `V` under `K ⊗[K] V ≃ V`.
+    obtain ⟨t, ht0, ht⟩ :=
+      φ.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian h
+    have hlid (a : A) (s : K ⊗[K] V) :
+        TensorProduct.lid K V ((Algebra.lsmul K K V a).baseChange K s) =
+          a • TensorProduct.lid K V s := by
+      induction s using TensorProduct.inductionOn with
+      | tmul c x => simp [smul_comm c a x]
+      | add x y hx hy => simp only [map_add, hx, hy, smul_add]
+    exact ⟨TensorProduct.lid K V t, (map_ne_zero_iff _ (TensorProduct.lid K V).injective).2 ht0,
+      fun a ↦ by rw [← hlid, ht a, map_smul]⟩
 
 end AlgHom
