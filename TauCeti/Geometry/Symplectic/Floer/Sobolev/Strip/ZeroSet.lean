@@ -30,8 +30,10 @@ index `0` with finite-dimensional kernel, then `w` is isolated. This is the loca
 moduli spaces of Floer strips with boundary on two Lagrangians. No periodicity in `t` is assumed,
 and the affine boundary conditions `u(s, 0) ∈ a₀ + F₀` and `u(s, 1) ∈ a₁ + F₁` are allowed, since
 only differences of strips take values in `F₀` and `F₁`. An example of an isolated strip is the
-constant strip at a transverse intersection point of two linear Lagrangians, whose linearized
-operator is invertible (`TauCeti.SymplecticForm.isInvertible_floerStripSobolevOperator_const`).
+constant strip at a transverse intersection point `x` of two linear Lagrangians, when there is no
+Hamiltonian perturbation and `J(·, x)` is a single almost complex structure `J` with
+`ω(v, J w) = ⟪v, w⟫`: then its linearized operator is invertible
+(`TauCeti.SymplecticForm.isInvertible_floerStripSobolevOperator_const`).
 
 These are the results of `TauCeti.Geometry.Symplectic.Floer.Sobolev.ZeroSet`, which hold on any
 space of `Lᵖ` jets with continuous representatives, for the Sobolev space of the strip. The

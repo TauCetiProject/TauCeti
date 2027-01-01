@@ -37,14 +37,17 @@ small `ξ`.
 **Transverse intersection points.** Let `L₀` and `L₁` be transverse Lagrangian subspaces. The
 constant strip at a point `x` is a strip with boundary on `x + L₀` and `x + L₁`, and for a
 compatible almost complex structure `J₀` its linearized operator is the isomorphism `∂s + J₀ ∂t`
-(`TauCeti.SymplecticForm.isInvertible_floerStripSobolevOperator_const`). So for almost complex
-structures close to `J₀` at `x` and small Hamiltonian perturbations whose zeroth-order term
-`G = -X_{K_s} - J X_{K_t}` at `x` is small in `Lᵖ` of the strip, there is exactly one Floer strip
-near `x`
+(`TauCeti.SymplecticForm.isInvertible_floerStripSobolevOperator_const`). Fix bounds `K`, `M`, `N`
+on the derivatives in the target point of `J` and of the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` (`K` bounds that of `J`, and the two are `M`- and `N`-Lipschitz). There
+are `δ`, `r > 0`, depending only on `K`, `M`, `N`, such that for almost complex structures within
+`δ` of `J₀` at `x` and Hamiltonian perturbations for which `∂_y G(z, x)` has norm at most `δ` for
+almost every `z` and `G(·, x)` has `Lᵖ` norm at most `δ` on the strip, there is exactly one Floer
+strip `x + ξ` with `‖ξ‖ ≤ r`
 (`TauCeti.SymplecticForm.exists_pos_forall_exists_forall_ae_floer_const_iff_eq`). Without a
 Hamiltonian perturbation it is the constant strip: no other pseudoholomorphic strip with the same
 boundary conditions is close to `x` in `W^{1,p}`
-(`TauCeti.SymplecticForm.exists_pos_forall_ae_holomorphic_const_iff_eq_zero`).
+(`TauCeti.SymplecticForm.exists_pos_forall_ae_cauchyRiemann_const_iff_eq_zero`).
 
 The solutions have boundary values in `w(s, 0) + F₀` and `w(s, 1) + F₁`
 (`TauCeti.StripSobolev.continuousValueIccExtend_apply_zero_mem`,
@@ -237,7 +240,7 @@ for all bounded `C¹` families `J` whose derivative in the target point is bound
 `M`-Lipschitz, and all points `x` with `J(z, x) = J₀` for almost every `z` in the strip, the
 constant strip is the only weak solution `x + η` of `∂s u + J(z, u) ∂t u = 0` with
 `η ∈ W^{1,p}_L(ℝ × [0, 1], V)` and `‖η‖ ≤ r`. -/
-theorem exists_pos_forall_ae_holomorphic_const_iff_eq_zero (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫)
+theorem exists_pos_forall_ae_cauchyRiemann_const_iff_eq_zero (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫)
     (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) (hL : Disjoint L₀ L₁) (hp : 2 < p)
     (hpt : p ≠ ∞) (K M : ℝ≥0) :
     ∃ r > 0, ∀ {J : ℝ × ℝ → V → V →L[ℝ] V} {x : V} {C : ℝ},
