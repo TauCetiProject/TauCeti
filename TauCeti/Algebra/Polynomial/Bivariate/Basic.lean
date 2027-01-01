@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Taylor
 
 import Mathlib.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.Data.Nat.ModEq
 
 /-!
 # Coefficient maps, variable swaps, and evaluation of bivariate polynomials
@@ -487,9 +488,8 @@ theorem eq_zero_of_eval₂_compRingHom_eq_zero {L : Type*} [CommSemiring L] [NoZ
     have heq : (D.coeff i).natDegree * B.natDegree + i * A.natDegree =
         (D.coeff j).natDegree * B.natDegree + j * A.natDegree := by
       exact_mod_cast (hdeg hi0).symm.trans (heq.trans (hdeg hj0))
-    have hmod : i * A.natDegree ≡ j * A.natDegree [MOD B.natDegree] := by
-      simpa [Nat.ModEq] using congrArg (· % B.natDegree) heq
-    exact (Nat.ModEq.cancel_right_of_coprime hcop.symm hmod).eq_of_lt_of_lt
-      (hiD.trans_lt hD) (hjD.trans_lt hD)
+    rw [Nat.mul_comm _ B.natDegree, Nat.mul_comm (D.coeff j).natDegree] at heq
+    exact ((Nat.mul_add_mul_eq_mul_add_mul_iff_of_coprime hcop.symm
+      (hiD.trans_lt hD) (hjD.trans_lt hD)).mp heq).2
 
 end Polynomial

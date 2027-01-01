@@ -497,10 +497,13 @@ private theorem rootMultiplicity_comp_centered (P Q : R[X]) (t : R) :
     · subst p
       rw [multiplicity_zero_right]
     · rfl
+  have hmap (p : R[X]) : (compRingHom Q).toMonoidHom p = p.comp Q := by
+    rw [RingHom.coe_toMonoidHom, coe_compRingHom_apply]
   have h := multiplicity_map_eq_mul (prime_X_sub_C t)
     (finiteMultiplicity_X_sub_C (Q.eval t) hP) (compRingHom Q).toMonoidHom
-    (fun p hp ↦ dvd_iff_isRoot.mpr (isRoot_comp.mp (dvd_iff_isRoot.mp hp)))
-  have hmap (p : R[X]) : (compRingHom Q).toMonoidHom p = p.comp Q := rfl
+    (fun p hp ↦ by
+      rw [hmap] at hp
+      exact dvd_iff_isRoot.mpr (isRoot_comp.mp (dvd_iff_isRoot.mp hp)))
   simpa only [hm, hmap, sub_comp, X_comp, C_comp, mul_comm] using h
 
 /-- **Multiplicities over a point of `G(y) = H(x)`**: if `G ∘ A = H ∘ B`, then for every `t` the
@@ -542,10 +545,8 @@ theorem count_map_roots_eq_sum_rootMultiplicity {S : Type*} [DecidableEq R] [Dec
     (P : R[X]) (f : R → S) (y : S) :
     (P.roots.map f).count y =
       ∑ t ∈ P.roots.toFinset with f t = y, P.rootMultiplicity t := by
-  rw [Multiset.count_map, ← Multiset.toFinset_sum_count_eq, Multiset.toFinset_filter]
-  refine Finset.sum_congr (by simp only [eq_comm]) fun t ht ↦ ?_
-  rw [Multiset.count_filter_of_pos (p := fun a ↦ y = f a) (Finset.mem_filter.1 ht).2.symm,
-    count_roots]
+  rw [Multiset.count_map, ← Multiset.countP_eq_card_filter, ← Multiset.sum_filter_count_eq_countP]
+  simp only [count_roots, eq_comm]
 
 /-- Equal cross products give the same signed root count on any set.
 Nonvanishing of one cross product ensures all four factors are nonzero. -/

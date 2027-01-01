@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.Roots
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Data.Nat.GCD
 import TauCeti.RingTheory.Polynomial.Tschirnhaus
 
 /-!
@@ -100,7 +101,7 @@ private theorem tschirnhausPolynomial_sub_C_dvd_of_comp_eq
     · rw [← hd]
       exact natDegree_modByMonic_lt _ hm (fun h ↦ hB.ne (by rw [← hd, h, natDegree_one]))
     rw [eval₂_modByMonic_eq_self_of_root hroot, eval₂_sub, eval₂_map, hC, eval₂_C]
-    exact sub_eq_zero.mpr hcomp
+    simpa only [coe_compRingHom_apply, Polynomial.comp] using sub_eq_zero.mpr hcomp
   have h := Polynomial.map_dvd (evalRingHom x) hdvd
   have he : (evalRingHom x).comp C = RingHom.id K := RingHom.ext fun a ↦ by simp
   rw [map_tschirnhausPolynomial hP] at h
@@ -194,7 +195,6 @@ theorem card_filter_roots_le_gcd_of_comp_eq [DecidableEq L] {G A H B : L[X]}
     exact Multiset.count_pos.2 (Multiset.mem_toFinset.1 (Finset.mem_filter.1 ht).1)
   have hr0 : 0 < r := (hpos ht₀).trans_le <| (Finset.single_le_sum
     (f := fun t ↦ (B - C x).rootMultiplicity t) (fun _ _ ↦ Nat.zero_le _) ht₀).trans hsum
-  have hg : 0 < r.gcd s := Nat.gcd_pos_of_pos_left _ hr0
   -- every multiplicity in the sum is a positive multiple of `r / gcd(r, s)`
   have hle (t : L) (ht : t ∈ T) : r / r.gcd s ≤ (B - C x).rootMultiplicity t := by
     obtain ⟨htB, htA⟩ := Finset.mem_filter.1 ht
@@ -203,8 +203,7 @@ theorem card_filter_roots_le_gcd_of_comp_eq [DecidableEq L] {G A H B : L[X]}
     have hGt : G.eval y = H.eval x := by rw [← htA, ← eval_comp, hcomp, eval_comp, hBt]
     have hrs := rootMultiplicity_mul_eq_of_comp_eq hcomp t
     rw [hBt, htA, hGt, ← hr, ← hs] at hrs
-    exact Nat.le_of_dvd (hpos ht) ((Nat.div_dvd_iff_dvd_mul (Nat.gcd_dvd_left r s) hg).2
-      (Nat.dvd_gcd_mul_iff_dvd_mul.2 (Dvd.intro _ hrs)))
+    exact Nat.le_of_dvd (hpos ht) ((Nat.dvd_mul_left_iff_div_gcd_dvd hr0.ne').mp (Dvd.intro _ hrs))
   refine Nat.le_of_mul_le_mul_right (c := r / r.gcd s) ?_ (Nat.div_gcd_pos_of_pos_left s hr0)
   rw [Nat.mul_div_cancel' (Nat.gcd_dvd_left r s), ← smul_eq_mul]
   exact (Finset.card_nsmul_le_sum _ _ _ hle).trans hsum
