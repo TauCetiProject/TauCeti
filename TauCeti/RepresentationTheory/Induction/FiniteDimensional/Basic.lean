@@ -60,7 +60,9 @@ plan of building an equivariant function from values at the chosen representativ
 from the proof of the `PreservesEpimorphisms` instance for `Rep.coindFunctor` in
 `Mathlib.RepresentationTheory.Coinduced`, where the same factor appears inline as a local
 definition `γ` with auxiliary facts `hmk` and `hγ`. Here it is extracted as standalone API and
-used to build the coset equivalence rather than a surjectivity witness.
+used to build the coset equivalence rather than a surjectivity witness. The factors form a cocycle
+(`TauCeti.Rep.rightCosetFactor_mul_rightCosetFactor`), which telescopes the blocks of an induced
+action along an orbit in `TauCeti.RepresentationTheory.Induction.Charpoly`.
 -/
 
 public section
@@ -124,6 +126,26 @@ theorem rightCosetFactor_out (q : Quotient (QuotientGroup.rightRel S)) :
     rightCosetFactor (S := S) q.out = 1 := by
   ext
   simp [rightCosetFactor]
+
+/-- **The cocycle identity of right-coset factors.** Writing `x = s * t` with `t` the chosen
+representative of the right coset `S x`, the factor of `x * y` is `s` times the factor of
+`t * y`. -/
+theorem rightCosetFactor_mul_rightCosetFactor (x y : G) :
+    rightCosetFactor (S := S) x * rightCosetFactor (S := S)
+        ((Quotient.mk'' x : Quotient (QuotientGroup.rightRel S)).out * y) =
+      rightCosetFactor (S := S) (x * y) := by
+  set t := (Quotient.mk'' x : Quotient (QuotientGroup.rightRel S)).out
+  have ht : t = (rightCosetFactor (S := S) x : G)⁻¹ * x :=
+    eq_inv_mul_of_mul_eq (rightCosetFactor_mul_out x)
+  have hmk : (Quotient.mk'' (t * y) : Quotient (QuotientGroup.rightRel S)) =
+      Quotient.mk'' (x * y) := by
+    rw [ht, mul_assoc, ← Subgroup.coe_inv, rightCoset_mk_mul]
+  have h₁ := rightCosetFactor_mul_out (S := S) (t * y)
+  rw [hmk] at h₁
+  refine Subtype.ext (mul_right_cancel (b := (Quotient.mk'' (x * y) :
+    Quotient (QuotientGroup.rightRel S)).out) ?_)
+  rw [Subgroup.coe_mul, mul_assoc, h₁, rightCosetFactor_mul_out, ht, ← mul_assoc,
+    mul_inv_cancel_left]
 
 /-- Coinduction from a subgroup is linearly equivalent to a product of copies of the original
 representation indexed by the right cosets. The forward map evaluates an equivariant function at
