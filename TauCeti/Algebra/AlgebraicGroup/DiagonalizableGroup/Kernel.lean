@@ -254,9 +254,8 @@ theorem baseChangeHopfIdeal_diagonalizableKernel {R H X Y : Type*} [CommRing R] 
         (monoidAlgebraBaseChange_surjective S hπ) p := by
   have h : (π.diagonalizableKernelMap p).monoidAlgebraBaseChange S =
       (π.monoidAlgebraBaseChange S).diagonalizableKernelMap p := by
-    rw [diagonalizableKernelMap_def, diagonalizableKernelMap_def, monoidAlgebraBaseChange_comp,
-      monoidAlgebraBaseChange_def, monoidAlgebraBaseChange_def, ← comp_assoc,
-      MonoidAlgebra.mapDomainBialgHom_comp_scalarTensorBialgEquiv]
+    rw [diagonalizableKernelMap_def, diagonalizableKernelMap_def,
+      monoidAlgebraBaseChange_mapDomainBialgHom_comp]
   simp only [diagonalizableKernel_def, ← h]
   exact baseChangeHopfIdeal_kerOfSurjective_monoidAlgebraBaseChange _ _ S
 
