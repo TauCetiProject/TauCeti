@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Ring.QInteger
 public import TauCeti.RingTheory.DeltaRing.Distinguished
 public import TauCeti.RingTheory.DeltaRing.PadicInt
 public import TauCeti.RingTheory.DeltaRing.PowerSeries
+import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.PowerSeries.QInteger
 
 /-!
@@ -35,6 +36,7 @@ which substitutes `(1 + t) ^ p - 1` for `t`, so that `φ(q) = q ^ p`. For this `
 
 * `TauCeti.DeltaRing.frobenius_qDeRham`, `TauCeti.DeltaRing.delta_one_add_X_qDeRham`: `φ` is the
   cyclotomic Frobenius, and `δ(q) = 0`.
+* `TauCeti.DeltaRing.frobenius_pow_qInteger_qDeRham`: `φ^r([p]_q) = [p]_{q ^ (p ^ r)}`.
 * `TauCeti.DeltaRing.isDistinguished_qDeRham_iff`: a power series is distinguished exactly when its
   constant coefficient is.
 * `TauCeti.DeltaRing.isDistinguished_qInteger_qDeRham`: `[p]_q` is distinguished.
@@ -77,6 +79,15 @@ theorem delta_one_add_X_qDeRham :
     letI := qDeRham p
     delta p (1 + PowerSeries.X : ℤ_[p]⟦X⟧) = 0 :=
   delta_one_add_X_powerSeriesOneAddX _
+
+/-- For `TauCeti.DeltaRing.qDeRham`, `φ^r([p]_q) = [p]_{q ^ (p ^ r)}`. -/
+theorem frobenius_pow_qInteger_qDeRham (r : ℕ) :
+    letI := qDeRham p
+    (frobenius p ℤ_[p]⟦X⟧ ^ r) (QCrys.qInteger (1 + PowerSeries.X) p) =
+      QCrys.qInteger ((1 + PowerSeries.X) ^ p ^ r) p := by
+  let := qDeRham p
+  rw [QCrys.map_qInteger,
+    pow_apply_of_apply_eq_pow (frobenius_apply_of_delta_eq_zero delta_one_add_X_qDeRham)]
 
 /-- For `TauCeti.DeltaRing.qDeRham`, a power series is distinguished exactly when its constant
 coefficient is. -/
