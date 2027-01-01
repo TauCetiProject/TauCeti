@@ -154,6 +154,19 @@ theorem map_permCongrHom_eq_map_conj (e e' : α ≃ β) (G : Subgroup (Perm α))
   ext σ x
   simp [permCongrHom_coe]
 
+/-- A numbering carrying `G` to `Γ` exists exactly when one exists after transporting
+`G` along `e`. -/
+theorem exists_map_permCongrHom_eq_iff {γ : Type*} (e : α ≃ β) (G : Subgroup (Perm α))
+    (Γ : Subgroup (Perm γ)) :
+    (∃ i : α ≃ γ, G.map i.permCongrHom.toMonoidHom = Γ) ↔
+      ∃ i : β ≃ γ, (G.map e.permCongrHom.toMonoidHom).map i.permCongrHom.toMonoidHom = Γ := by
+  refine (e.equivCongr (Equiv.refl γ)).exists_congr' fun i ↦ ?_
+  have hi : (e.equivCongr (Equiv.refl γ)).symm i = e.trans i := by
+    ext
+    simp
+  simp only [hi, Subgroup.map_map, MulEquiv.toMonoidHom_eq_coe, ← MulEquiv.toMonoidHom_trans,
+    permCongrHom_trans]
+
 variable [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
 
 -- Rewrite the complete cycle-type image before the subgroup-map coercion unfolds.
