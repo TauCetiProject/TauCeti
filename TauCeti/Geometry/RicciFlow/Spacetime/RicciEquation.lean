@@ -8,9 +8,6 @@ module
 public import TauCeti.Geometry.RicciFlow.Spacetime.SpatialMetric
 public import TauCeti.Geometry.Manifold.Riemannian.LieDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.VectorField.LieBracket
-import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # The Ricci flow equation of a spacetime
@@ -82,25 +79,6 @@ namespace SpacetimeClock
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
   [IsManifold (𝓡∂ (n + 1)) ∞ M] (C : SpacetimeClock n M) {x : M}
 
-/-! ## The time vector field -/
-
-/-- The time vector field is differentiable. -/
-theorem mdifferentiableAt_timeVector (x : M) : MDiffAt (T% C.timeVector) x :=
-  C.contMDiff_timeVector.contMDiffAt.mdifferentiableAt (by simp)
-
-/-- **The time component of a Lie bracket with `∂ₜ`.** Since `dt (∂ₜ) = 1` is constant, the time
-component of `[∂ₜ, Y]` is the derivative along `∂ₜ` of the time component of `Y`; this is
-`L_{∂ₜ} dt = 0`. -/
-theorem mvfderiv_time_mlieBracket_timeVector {Y : Π x : M, TangentSpace (𝓡∂ (n + 1)) x}
-    (hY : MDiffAt (T% Y) x) :
-    mvfderiv (𝓡∂ (n + 1)) C.time x (mlieBracket (𝓡∂ (n + 1)) C.timeVector Y x) =
-      mvfderiv (𝓡∂ (n + 1)) (fun y ↦ mvfderiv (𝓡∂ (n + 1)) C.time y (Y y)) x
-        (C.timeVector x) := by
-  have : IsManifold (𝓡∂ (n + 1)) (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
-  rw [mvfderiv_mlieBracket C.contMDiff_time.contMDiffAt (by simp)
-    (C.mdifferentiableAt_timeVector x) hY]
-  simp [mvfderiv_const]
-
 namespace SpatialMetric
 
 variable {C : SpacetimeClock n M} (g : C.SpatialMetric) {s Q : ℝ}
@@ -123,13 +101,6 @@ theorem lieDerivativeTimeVector_comm (v w : TangentSpace (𝓡∂ (n + 1)) x) :
     g.lieDerivativeTimeVector x v w = g.lieDerivativeTimeVector x w v :=
   g.spacetimeMetric.lieDerivative_comm _ x v w
 
-/-- The spatial metric pairs differentiable vector fields to a differentiable function. -/
-private theorem mdifferentiableAt_inner_apply {Y Z : Π x : M, TangentSpace (𝓡∂ (n + 1)) x}
-    (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
-    MDiffAt (fun y ↦ g.inner y (Y y) (Z y)) x :=
-  MDifferentiableAt.clm_bundle_apply₂_trivial (b := id)
-    ((g.contMDiff x).mdifferentiableAt (by simp)) hY hZ
-
 /-- **The Lie derivative of the spatial metric on vector fields.** For vector fields `Y` and `Z`
 differentiable at `x`,
 `(L_{∂ₜ} g)(Y, Z) = ∂ₜ (g (Y, Z)) - g ([∂ₜ, Y], Z) - g (Y, [∂ₜ, Z])` at `x`. -/
@@ -144,7 +115,7 @@ theorem lieDerivativeTimeVector_apply_fields {Y Z : Π x : M, TangentSpace (𝓡
   rw [lieDerivativeTimeVector, ContMDiffRiemannianMetric.lieDerivative_apply_fields _ _ hY hZ]
   simp only [ContMDiffSection.coeFn_mk, spacetimeMetric_inner]
   rw [mvfderiv_fun_add (g' := fun y ↦ mvfderiv (𝓡∂ (n + 1)) C.time y (Y y) *
-      mvfderiv (𝓡∂ (n + 1)) C.time y (Z y)) (g.mdifferentiableAt_inner_apply hY hZ) (hdY.mul hdZ),
+      mvfderiv (𝓡∂ (n + 1)) C.time y (Z y)) (g.mdifferentiableAt_inner hY hZ) (hdY.mul hdZ),
     mvfderiv_fun_mul hdY hdZ, C.mvfderiv_time_mlieBracket_timeVector hY,
     C.mvfderiv_time_mlieBracket_timeVector hZ]
   simp only [add_apply, smul_apply, smul_eq_mul]
@@ -201,7 +172,7 @@ theorem lieDerivativeTimeVector_parabolicRescale (hQ : 0 < Q) :
     mlieBracket_const_smul_left (C.mdifferentiableAt_timeVector x), mvfderiv_const_smul]
   · simp only [parabolicRescale_inner, Pi.smul_apply, smul_apply, map_smul, smul_eq_mul]
     field_simp
-  · exact g.mdifferentiableAt_inner_apply hY hZ
+  · exact g.mdifferentiableAt_inner hY hZ
 
 /-! ## Naturality -/
 
@@ -213,16 +184,6 @@ variable {n' : ℕ} {M' : Type*} [TopologicalSpace M']
   {Φ : M ≃ₘ^∞⟮𝓡∂ (n + 1), 𝓡∂ (n' + 1)⟯ M'}
 
 variable {g}
-
-/-- Along a diffeomorphism preserving the spatial metrics, the pairing of two pulled-back vector
-fields is the pairing of the original fields at the image point. -/
-private theorem IsMetricPreserving.inner_mpullback (hΦg : g.IsMetricPreserving g' Φ)
-    (Y' Z' : Π y : M', TangentSpace (𝓡∂ (n' + 1)) y) (x : M) :
-    g.inner x (mpullback (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ Y' x)
-        (mpullback (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ Z' x) =
-      g'.inner (Φ x) (Y' (Φ x)) (Z' (Φ x)) := by
-  rw [← hΦg.inner_mfderiv, Φ.mfderiv_apply_mpullback (by simp),
-    Φ.mfderiv_apply_mpullback (by simp)]
 
 /-- **Naturality of `L_{∂ₜ} g`.** A diffeomorphism which carries `∂ₜ` to `∂'ₜ` and pulls the
 spatial metric `g'` back to `g` pulls `L_{∂'ₜ} g'` back to `L_{∂ₜ} g`. In particular the
@@ -242,10 +203,8 @@ theorem IsMetricPreserving.lieDerivativeTimeVector_mfderiv (hΦg : g.IsMetricPre
     (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ x w)
   have hY' : MDiffAt (T% Y') (Φ x) := FiberBundle.mdifferentiableAt_extend _ _ _
   have hZ' : MDiffAt (T% Z') (Φ x) := FiberBundle.mdifferentiableAt_extend _ _ _
-  have hY'x : Y' (Φ x) = mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ x v :=
-    FiberBundle.extend_apply_self _ _
-  have hZ'x : Z' (Φ x) = mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ x w :=
-    FiberBundle.extend_apply_self _ _
+  have hY'x : Y' (Φ x) = _ := FiberBundle.extend_apply_self _ _
+  have hZ'x : Z' (Φ x) = _ := FiberBundle.extend_apply_self _ _
   have hinv := Φ.isInvertible_mfderiv (x := x) (by simp)
   have hΦ : CMDiffAt ∞ Φ x := Φ.contMDiff.contMDiffAt
   have hY := hY'.mpullback_vectorField hΦ hinv (by simp)
@@ -268,11 +227,23 @@ theorem IsMetricPreserving.lieDerivativeTimeVector_mfderiv (hΦg : g.IsMetricPre
       (mpullback (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ Z' y)) =
       (fun y' ↦ g'.inner y' (Y' y') (Z' y')) ∘ Φ :=
     funext (hΦg.inner_mpullback Y' Z')
-  have h := g.lieDerivativeTimeVector_apply_fields hY hZ
-  rw [hYx, hZx, hfun, mvfderiv_comp_apply x (g'.mdifferentiableAt_inner_apply hY' hZ')
-    (Φ.contMDiff.mdifferentiableAt (by simp)), hΦt.mfderiv_timeVector, hbracket Y' hY',
-    hbracket Z' hZ', ← hYx, ← hZx, hΦg.inner_mpullback, hΦg.inner_mpullback, hYx, hZx] at h
-  rw [h, ← hY'x, ← hZ'x, g'.lieDerivativeTimeVector_apply_fields hY' hZ']
+  -- The derivative term of the classical formula on `M` is the one on `M'`.
+  have hderiv : mvfderiv (𝓡∂ (n + 1)) (fun y ↦ g.inner y
+      (mpullback (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ Y' y)
+      (mpullback (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ Z' y)) x (C.timeVector x) =
+      mvfderiv (𝓡∂ (n' + 1)) (fun y' ↦ g'.inner y' (Y' y') (Z' y')) (Φ x)
+        (C'.timeVector (Φ x)) := by
+    rw [hfun, mvfderiv_comp_apply x (g'.mdifferentiableAt_inner hY' hZ')
+      (Φ.contMDiff.mdifferentiableAt (by simp)), hΦt.mfderiv_timeVector]
+  calc g'.lieDerivativeTimeVector (Φ x) (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ x v)
+        (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ x w)
+      = g'.lieDerivativeTimeVector (Φ x) (Y' (Φ x)) (Z' (Φ x)) := by rw [hY'x, hZ'x]
+    _ = g.lieDerivativeTimeVector x (mpullback (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ Y' x)
+          (mpullback (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ Z' x) := by
+      rw [g'.lieDerivativeTimeVector_apply_fields hY' hZ',
+        g.lieDerivativeTimeVector_apply_fields hY hZ, hderiv, hbracket Y' hY', hbracket Z' hZ',
+        hΦg.inner_mpullback, hΦg.inner_mpullback]
+    _ = g.lieDerivativeTimeVector x v w := by rw [hYx, hZx]
 
 end Isometry
 
