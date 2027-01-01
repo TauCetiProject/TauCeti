@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.Module.Submodule.Finite
 public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.End.OrbitSpan
+import TauCeti.Algebra.Module.Submodule.IteratedMap
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 
 /-!
@@ -344,19 +345,14 @@ theorem IsLocallyFinite.exists_fg_mem_invtSubmodule_forall_commute [IsNoetherian
       ∀ S : Module.End R M, Commute S T → N ∈ S.invtSubmodule → P ∈ S.invtSubmodule := by
   obtain ⟨P, hPT, hP, hNP⟩ := hT.exists_fg_mem_invtSubmodule hN
   -- The span of the `T`-orbits of `N` has all the stability properties and lies in `P`.
-  have h0 : N.map (T ^ 0) = N := by rw [pow_zero, one_eq_id, Submodule.map_id]
-  refine ⟨⨆ i : ℕ, N.map (T ^ i), ?_, ?_, le_iSup_of_le 0 h0.ge, fun S hST hNS ↦ ?_⟩
-  · refine (mem_invtSubmodule T).2 (iSup_le fun i ↦ ?_)
-    rintro _ ⟨x, hx, rfl⟩
-    rw [mem_comap, ← mul_apply_eq_comp, ← pow_succ']
-    exact mem_iSup_of_mem (i + 1) (mem_map_of_mem hx)
-  · have : IsNoetherian R P := isNoetherian_of_fg_of_noetherian _ hP
-    exact FG.of_le_of_isNoetherian (T := P) (iSup_le fun i ↦ map_le_iff_le_comap.2
-      (hNP.trans (P.le_comap_pow_of_le_comap ((mem_invtSubmodule T).1 hPT) i)))
-  · refine (mem_invtSubmodule S).2 (iSup_le fun i ↦ ?_)
-    rintro _ ⟨x, hx, rfl⟩
-    rw [mem_comap, ← mul_apply_eq_comp, (hST.pow_right i).eq, mul_apply_eq_comp]
-    exact mem_iSup_of_mem i (mem_map_of_mem ((mem_invtSubmodule S).1 hNS hx))
+  refine ⟨⨆ i : ℕ, N.map (T ^ i), iSup_map_pow_mem_invtSubmodule T N,
+    hP.of_le ((iSup_map_pow_le_iff hPT).2 hNP),
+    le_sup_left.trans (N.sup_map_iSup_map_pow T).le, fun S hST hNS ↦ ?_⟩
+  rw [mem_invtSubmodule_iff_map_le] at hNS ⊢
+  rw [Submodule.map_iSup]
+  refine iSup_mono fun i ↦ ?_
+  rw [← Submodule.map_comp, ← mul_eq_comp, (hST.pow_right i).eq, mul_eq_comp, Submodule.map_comp]
+  exact Submodule.map_mono hNS
 
 /-- Over a noetherian ring, finitely many pairwise commuting endomorphisms which are locally finite
 for the zero ideal have a common finitely generated stable submodule around every finitely generated

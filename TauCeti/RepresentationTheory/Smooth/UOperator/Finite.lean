@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.End.AdicLocallyFinite
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
+import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Finiteness of invariants from locally finite operators `U_t`
@@ -55,30 +57,15 @@ theorem exists_fg_forall_invariantsUOperator_mem [IsNoetherianRing A] {T : Submo
     {N : Submodule A (invariants (ρ.comp C.subtype))} (hN : N.FG) :
     ∃ P : Submodule A (invariants (ρ.comp C.subtype)), P.FG ∧ N ≤ P ∧
       ∀ t ∈ T, ∀ v ∈ P, ρ.invariantsUOperator C hC t v ∈ P := by
-  obtain ⟨S, hS, hSfin⟩ := (Submonoid.fg_iff T).1 hTfg
-  have hST : S ⊆ T := hS ▸ Submonoid.subset_closure
+  obtain ⟨S, hS, hSfin⟩ := Monoid.fg_iff.1 ((Monoid.fg_iff_submonoid_fg T).2 hTfg)
   obtain ⟨P, hP, hNP, hstab⟩ := Module.End.exists_fg_forall_mem_invtSubmodule_of_pairwise_commute
-    (hSfin.image (ρ.invariantsUOperator C hC)) (by
-      rintro _ ⟨t, ht, rfl⟩ _ ⟨t', ht', rfl⟩ -
-      have h := congrArg (ρ.uOperatorHom C hC T hT) (Subtype.ext
-        (hTcomm t (hST ht) t' (hST ht')).eq :
-          (⟨t, hST ht⟩ : T) * ⟨t', hST ht'⟩ = ⟨t', hST ht'⟩ * ⟨t, hST ht⟩)
-      simp only [map_mul, uOperatorHom_apply] at h
-      exact h)
-    (by rintro _ ⟨t, ht, rfl⟩; exact hU t (hST ht)) hN
-  refine ⟨P, hP, hNP, fun t ht ↦ ?_⟩
-  have h : ∀ t ∈ Submonoid.closure S, ∀ v ∈ P, ρ.invariantsUOperator C hC t v ∈ P := by
-    intro t ht
-    induction ht using Submonoid.closure_induction with
-    | mem t ht => exact fun v hv ↦ hstab _ ⟨t, ht, rfl⟩ hv
-    | one => simp
-    | mul t t' ht ht' ih ih' =>
-      intro v hv
-      have h := map_mul (ρ.uOperatorHom C hC T hT) ⟨t, hS ▸ ht⟩ ⟨t', hS ▸ ht'⟩
-      simp only [MulMemClass.mk_mul_mk, uOperatorHom_apply] at h
-      rw [h, mul_apply_eq_comp]
-      exact ih _ (ih' v hv)
-  exact h t (hS ▸ ht)
+    (hSfin.image (ρ.uOperatorHom C hC T hT)) (by
+      rintro _ ⟨t, -, rfl⟩ _ ⟨t', -, rfl⟩ -
+      exact Commute.map (Subtype.ext (hTcomm t t.property t' t'.property).eq) _)
+    (by rintro _ ⟨t, -, rfl⟩; simpa using hU t t.property) hN
+  have h := (mem_invtSubmodule_iff_of_closure_eq_top (ρ.uOperatorHom C hC T hT) hS).2
+    fun t ht ↦ hstab _ ⟨t, ht, rfl⟩
+  exact ⟨P, hP, hNP, fun t ht v hv ↦ by simpa using (mem_invtSubmodule _).1 h ⟨t, ht⟩ hv⟩
 
 include hC in
 /-- **Finiteness of `V^C` from locally finite operators `U_t`.** Let `T` be a finitely generated
@@ -100,10 +87,10 @@ theorem finite_invariants_of_forall_isLocallyFinite [IsNoetherianRing A] {K : Su
   have : (C.subgroupOf K).FiniteIndex := ⟨hCK⟩
   -- An element of `K` acts on `V^C` through its class modulo `C`, and it preserves `V^C`.
   have hout (k : K) {v : V} (hv : v ∈ invariants (ρ.comp C.subtype)) :
-      ρ ((k : K ⧸ C.subgroupOf K).out : K) v = ρ k v := by
-    obtain ⟨c, hc⟩ := QuotientGroup.mk_out_eq_mul (C.subgroupOf K) k
-    rw [hc, Subgroup.coe_mul, map_mul, mul_apply_eq_comp,
-      mem_invariants_comp_subtype_iff.1 hv (Subgroup.mem_subgroupOf.1 c.property)]
+      ρ ((k : K ⧸ C.subgroupOf K).out : K) v = ρ k v :=
+    apply_out_mk_of_le_stabilizer (ρ.comp K.subtype) (H := C.subgroupOf K)
+      (fun _ hc ↦ mem_stabilizer.2 <|
+        mem_invariants_comp_subtype_iff.1 hv (Subgroup.mem_subgroupOf.1 hc)) k
   have hinv (k : K) {v : V} (hv : v ∈ invariants (ρ.comp C.subtype)) :
       ρ k v ∈ invariants (ρ.comp C.subtype) :=
     apply_mem_invariants_of_mem_normalizer (hK k.property) hv
@@ -118,24 +105,19 @@ theorem finite_invariants_of_forall_isLocallyFinite [IsNoetherianRing A] {K : Su
   have hQ : Q.FG := Submodule.fg_iSup _ fun q ↦ (hP.map _).map _
   suffices h : invariants (ρ.comp C.subtype) ≤ Q by
     exact Module.Finite.iff_fg.2 (hQ.of_le h)
-  have key (v : V) : smoothAverage (ρ.comp C.subtype) hC v ∈ Q := by
-    have hv : v ∈ Submodule.span A (⋃ v ∈ s, Set.range fun g ↦ ρ g v) := hspan ▸ Submodule.mem_top
-    induction hv using Submodule.span_induction with
-    | zero => simp
-    | add x y _ _ hx hy => rw [map_add]; exact Q.add_mem hx hy
-    | smul a x _ hx => rw [map_smul]; exact Q.smul_mem a hx
-    | mem x hx =>
-      obtain ⟨v, hv, g, rfl⟩ := by simpa only [Set.mem_iUnion, Set.mem_range, exists_prop] using hx
-      obtain ⟨k, hk, t, ht, k', hk', a, h⟩ := hdec g
-      have hN' : (⟨ρ k' v, hinv ⟨k', hk'⟩ (hsC hv)⟩ : invariants (ρ.comp C.subtype)) ∈ P :=
-        hNP (Submodule.subset_span (Set.mem_iUnion.2
-          ⟨⟨v, hv⟩, (⟨k', hk'⟩ : K), Subtype.ext (hout ⟨k', hk'⟩ (hsC hv))⟩))
-      rw [h, LinearMap.smul_apply, map_smul, map_mul, mul_apply_eq_comp, ← uOperator_apply,
-        uOperator_mul_left_apply_of_mem_normalizer ρ C hC (hK hk)]
-      refine Q.smul_mem a (Submodule.mem_iSup_of_mem ((⟨k, hk⟩ : K) : K ⧸ C.subgroupOf K) ?_)
-      refine ⟨_, ⟨_, hstab t ht _ hN', rfl⟩, ?_⟩
-      rw [Submodule.subtype_apply, coe_invariantsUOperator_apply]
-      exact hout ⟨k, hk⟩ (ρ.uOperator_apply_mem_invariants C hC t _)
-  exact fun v hv ↦ smoothAverage_apply_of_mem_invariants _ hC hv ▸ key v
+  rw [← range_smoothAverage (ρ.comp C.subtype) hC, LinearMap.range_eq_map, ← hspan,
+    Submodule.map_span_le]
+  intro x hx
+  obtain ⟨v, hv, g, rfl⟩ := by simpa only [Set.mem_iUnion, Set.mem_range, exists_prop] using hx
+  obtain ⟨k, hk, t, ht, k', hk', a, h⟩ := hdec g
+  have hN' : (⟨ρ k' v, hinv ⟨k', hk'⟩ (hsC hv)⟩ : invariants (ρ.comp C.subtype)) ∈ P :=
+    hNP (Submodule.subset_span (Set.mem_iUnion.2
+      ⟨⟨v, hv⟩, (⟨k', hk'⟩ : K), Subtype.ext (hout ⟨k', hk'⟩ (hsC hv))⟩))
+  rw [h, LinearMap.smul_apply, map_smul, map_mul, mul_apply_eq_comp, ← uOperator_apply,
+    uOperator_mul_left_apply_of_mem_normalizer ρ C hC (hK hk)]
+  refine Q.smul_mem a (Submodule.mem_iSup_of_mem ((⟨k, hk⟩ : K) : K ⧸ C.subgroupOf K) ?_)
+  refine ⟨_, ⟨_, hstab t ht _ hN', rfl⟩, ?_⟩
+  rw [Submodule.subtype_apply, coe_invariantsUOperator_apply]
+  exact hout ⟨k, hk⟩ (ρ.uOperator_apply_mem_invariants C hC t _)
 
 end Representation

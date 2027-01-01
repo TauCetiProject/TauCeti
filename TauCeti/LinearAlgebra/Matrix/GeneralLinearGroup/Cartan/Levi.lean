@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
 
 /-!
 # The Cartan decomposition of a standard Levi subgroup of `GL`
@@ -55,17 +56,11 @@ private theorem exists_antitone_eq_map_mul_diagonal_mul_map {m : Type*} [Fintype
     (Fintype.orderIsoFinOfCardEq m rfl).symm.toEquiv.trans Fin.revPerm
   obtain ⟨a, ha, h⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ hπ
     (GeneralLinearGroup.reindex K e g)
+  have h := GeneralLinearGroup.reindex_mem_doubleCoset_diagonal e.symm (algebraMap R K) h
+  rw [← GeneralLinearGroup.symm_reindex, MulEquiv.symm_apply_apply] at h
   obtain ⟨_, ⟨k, rfl⟩, _, ⟨k', rfl⟩, h⟩ := DoubleCoset.mem_doubleCoset.1 h
-  refine ⟨a ∘ e, fun i j hij ↦ ha (Fin.rev_le_rev.2
-    ((Fintype.orderIsoFinOfCardEq m rfl).symm.monotone hij)),
-    GeneralLinearGroup.reindex R e.symm k, GeneralLinearGroup.reindex R e.symm k', ?_⟩
-  apply (GeneralLinearGroup.reindex K e).injective
-  rw [h, map_mul, map_mul]
-  congr 1
-  · congr 1
-    · ext i j; simp
-    · ext i j; simp [diagonal_apply]
-  · ext i j; simp
+  exact ⟨a ∘ e, fun i j hij ↦ ha (Fin.rev_le_rev.2
+    ((Fintype.orderIsoFinOfCardEq m rfl).symm.monotone hij)), k, k', h⟩
 
 /-- The case of labels in a finite linear order, where the block diagonal matrices are the values
 of `TauCeti.BlockTriangularGroup.blockDiagonalHom`. -/

@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Levi
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Quotient
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
@@ -329,14 +330,9 @@ private theorem le_normalizer_and_relIndex_ne_zero (c : I → ℤ) (r : ℕ) :
   · refine le_trans (Subgroup.comap_mono ?_) (Subgroup.le_normalizer_comap _)
     refine le_trans ?_ (Subgroup.le_normalizer_map _)
     rw [Subgroup.normalizer_eq_top, MonoidHom.range_eq_map]
-  · have : CompactSpace ((GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)).range.subgroupOf
-        (blockTriangularGroup F c)) := isCompact_iff_compactSpace.1 <|
-      isClosed_blockTriangularGroup.isClosedEmbedding_subtypeVal.isCompact_preimage
+  · exact Subgroup.relIndex_comap_ne_zero (blockTriangularGroup F c).subtype <|
+      Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (isOpen_map_ker_map_quotientMk r)
         (HeckeRing.GLn.isCompact_integralGL_integer F I)
-    have := Subgroup.quotient_finite_of_isOpen _ <| Subgroup.subgroupOf_isOpen
-      ((GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)).range.subgroupOf _) _ <|
-      Subgroup.subgroupOf_isOpen (blockTriangularGroup F c) _ <| isOpen_map_ker_map_quotientMk r
-    exact Subgroup.finiteIndex_of_finite_quotient.index_ne_zero
 
 omit [LinearOrder I] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 /-- The decreasing diagonal matrices of uniformizer powers form a finitely generated submonoid of
@@ -463,7 +459,7 @@ private theorem IsIrreducible.isAdmissible_of_linearOrder [IsAlgClosed k] [Uncou
     { toSubmodule := Coinvariants.ker (τ.comp N.subtype)
       apply_mem_toSubmodule := fun g _ hv ↦ Coinvariants.le_comap_ker τ N g hv }
   have hW : W.toSubmodule ≠ ⊤ := by
-    rwa [← coinvariantsKer_comp_subtype_comp_subgroupOf ρ
+    rwa [← coinvariantsKer_comp_subtype_subgroupOf ρ
       (unitriangularSubgroup_le_blockTriangularGroup (lev := c) (R := F))] at hctop
   obtain ⟨T, hT, hWT⟩ := (eq_top_or_exists_le_coatom W).resolve_left fun h ↦
     hW (congrArg Subrepresentation.toSubmodule h)
@@ -482,7 +478,7 @@ private theorem IsIrreducible.isAdmissible_of_linearOrder [IsAlgClosed k] [Uncou
         mem_blockTriangularGroup_iff.2 fun i j h ↦
           ((mem_unitriangularSubgroup _).1 hu).blockTriangular (hcc' _ _ h)
       have htop := hmax c' hc' hcc' hij
-      rw [← coinvariantsKer_comp_subtype_comp_subgroupOf ρ hle] at htop
+      rw [← coinvariantsKer_comp_subtype_subgroupOf ρ hle] at htop
       rw [← IntertwiningMap.map_coinvariantsKer_of_surjective
         (T.mkQ.res ((unitriangularSubgroup c' F).subgroupOf P).subtype)
           (by simpa using T.mkQ_surjective), htop, Submodule.map_top]

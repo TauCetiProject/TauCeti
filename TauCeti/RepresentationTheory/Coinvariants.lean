@@ -84,8 +84,6 @@ the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (
   the augmentation submodule.
 * `Representation.coinvariantsKer_comp_of_surjective`: surjective precomposition preserves
   the augmentation submodule.
-* `Representation.coinvariantsKer_comp_subtype_comp_subgroupOf`: the augmentation submodule of a
-  subgroup `N ≤ P` may be computed inside `P`.
 * `Representation.IntertwiningMap.coinvariantsMap_surjective` and
   `Representation.IntertwiningMap.exact_coinvariantsMap`: taking coinvariants is right exact.
 * `Representation.IntertwiningMap.coinvariantsMap_bijective`: a bijective intertwining map induces
@@ -400,15 +398,6 @@ theorem coinvariantsKer_comp_of_surjective {G' : Type*} [Monoid G'] (ψ : G' →
   exact congrArg (Submodule.span k)
     ((Prod.map_surjective.2 ⟨hψ, Function.surjective_id⟩).range_comp
       fun gv : G × V => ρ gv.1 gv.2 - gv.2)
-
-/-- For subgroups `N ≤ P`, the augmentation submodule of the restriction to `N` may be computed
-after restricting to `P` first. -/
-theorem coinvariantsKer_comp_subtype_comp_subgroupOf {k G V : Type*} [CommRing k] [Group G]
-    [AddCommGroup V] [Module k V] (ρ : Representation k G V) {N P : Subgroup G} (h : N ≤ P) :
-    Coinvariants.ker ((ρ.comp P.subtype).comp (N.subgroupOf P).subtype) =
-      Coinvariants.ker (ρ.comp N.subtype) :=
-  coinvariantsKer_comp_of_surjective (ρ.comp N.subtype)
-    (Subgroup.subgroupOfEquivOfLe h).toMonoidHom (Subgroup.subgroupOfEquivOfLe h).surjective
 
 /-- The coinvariant kernel is stable under the action: `ρ g (ρ h x - x)` is the difference of
 `ρ (g * h) x - x` and `ρ g x - x`. The acting monoid need not be a group. -/
