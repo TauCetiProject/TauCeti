@@ -159,6 +159,12 @@ instance isColocalizingCoideal_rightOrthogonal [P.IsStableUnderShift ℤ]
   prop_ihom_obj X Y := (ihom.adjunction X).rightOrthogonal_le_inverseImage
     (fun _ hL ↦ prop_tensor_of_tensorLE_top X hL) Y
 
+/-- Let `P` be stable under shifts and contain `[X, Y]` whenever it contains `Y`. Then the left
+orthogonal of `P` is a thick tensor ideal. Products need not exist in `C`. -/
+theorem isThickTensorIdeal_leftOrthogonal_of_ihom [P.IsStableUnderShift ℤ]
+    (hP : ∀ X ⦃Y : C⦄, P Y → P ((ihom X).obj Y)) : P.leftOrthogonal.IsThickTensorIdeal :=
+  .mk' _ fun X ↦ (ihom.adjunction X).leftOrthogonal_le_inverseImage fun _ hY ↦ hP X hY
+
 /-- The left orthogonal of a colocalizing coideal is a localizing tensor ideal. -/
 instance isLocalizingTensorIdeal_leftOrthogonal [P.IsColocalizingCoideal] :
     P.leftOrthogonal.IsLocalizingTensorIdeal where

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivedTensorHom
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Monoidal
-public import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 
 /-!
 # The derived category of modules is closed monoidal
@@ -18,24 +17,30 @@ Let `A` be a commutative ring. The derived tensor product makes the unbounded de
 
 ## Main definitions
 
-* `TauCeti.DerivedCategory.instMonoidalClosedModuleCat`: the closed structure on `D(A)`.
+* `DerivedCategory.instMonoidalClosedModuleCat`: the closed structure on `D(A)`.
 
 ## Main results
 
-* `TauCeti.DerivedCategory.ihom_obj_obj`, `TauCeti.DerivedCategory.ihom_map`: the internal Hom is
+* `DerivedCategory.ihom_obj_obj`, `DerivedCategory.ihom_map`: the internal Hom is
   `TauCeti.derivedHom`.
-* `TauCeti.DerivedCategory.curry_eq`: currying is the derived tensor–Hom adjunction.
+* `DerivedCategory.curry_eq`: currying is the derived tensor–Hom adjunction.
+
+## References
+
+* The closed structure and the formula for currying adapt
+  `TauCeti.derivedCompleteAt.instMonoidalClosed` and `TauCeti.derivedCompleteAt.curry_eq` in
+  `TauCeti.RingTheory.AdicCompletion.DerivedComplete.Monoidal`.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory Opposite
+open CategoryTheory MonoidalCategory Opposite TauCeti
 
 universe w u
 
-namespace TauCeti.DerivedCategory
+namespace DerivedCategory
 
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
 
@@ -76,4 +81,4 @@ theorem curry_eq {L M N : DerivedCategory (ModuleCat.{u} A)} (f : L ⊗ M ⟶ N)
   rw [SymmetricCategory.braiding_swap_eq_inv_braiding L M]
   exact Category.assoc _ _ _
 
-end TauCeti.DerivedCategory
+end DerivedCategory

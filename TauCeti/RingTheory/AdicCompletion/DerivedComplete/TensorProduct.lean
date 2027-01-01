@@ -32,8 +32,7 @@ the factors first does not change the completed tensor product:
 `S`-complete whenever `N` is (`TauCeti.derivedCompleteAt.derivedHom`), because `S` acts invertibly
 on `S⁻¹A ⊗^L L`. The same holds for completeness along an ideal
 (`TauCeti.derivedComplete.derivedHom`). By the tensor–Hom adjunction, tensoring with `L` then
-preserves the maps that induce bijections into all derived `S`-complete objects, such as
-`M ⟶ L_S M`
+preserves the maps that induce bijections into all derived `S`-complete objects, such as `M ⟶ L_S M`
 (`TauCeti.isLocal_derivedTensor_map_app`, `TauCeti.isLocal_derivedTensor_obj_map`).
 
 On derived `S`-complete objects, the completed tensor product has the completion of `A` as a unit on
