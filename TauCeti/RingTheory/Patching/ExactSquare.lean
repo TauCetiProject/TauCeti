@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Equalizer
+public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Module.LocalizedModule.Kernel
 public import TauCeti.RingTheory.Localization.Away.MayerVietoris
+public import TauCeti.RingTheory.LocalRing.Pullback
 import Mathlib.RingTheory.Localization.BaseChange
 
 /-!
@@ -42,6 +44,9 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 
 * `TauCeti.exactSquare_self`: the identity square of a ring is exact.
 * `TauCeti.ExactSquare.symm`: the two sides of an exact square can be exchanged.
+* `TauCeti.ExactSquare.lift`, `TauCeti.ExactSquare.ringHom_ext`: an exact square is cartesian. Its
+  corner `R` is the ring `RingHom.pullback` (`TauCeti.ExactSquare.equivPullback`).
+* `TauCeti.ExactSquare.powerSeries`: the square of power series rings of an exact square is exact.
 * `TauCeti.exactSquare_of_isCoprime`: for coprime `f g : R`, the Zariski square
   `R → R[1/f]`, `R[1/g] → R[1/(fg)]` is exact. This is the sheaf condition of the structure
   sheaf for the cover of `Spec R` by `D(f)` and `D(g)`.
@@ -125,6 +130,96 @@ theorem exactSquare_self : ExactSquare R R R R where
     obtain ⟨a, b⟩ := x
     simp [sub_eq_zero, Prod.ext_iff, eq_comm]
   surjective y := ⟨(y, 0), by simp⟩
+
+section Lift
+
+/-- The corner `R` of an exact square is the pullback of `R₁` and `R₂` over `L`. -/
+noncomputable def ExactSquare.equivPullback (h : ExactSquare R R₁ R₂ L) :
+    R ≃+* (algebraMap R₁ L).pullback (algebraMap R₂ L) :=
+  .ofBijective (((algebraMap R R₁).prod (algebraMap R R₂)).codRestrict _ h.algebraMap_eq)
+    ⟨fun _ _ hxy ↦ h.injective congr(($hxy : R₁ × R₂)), fun x ↦ by
+      obtain ⟨r, hr₁, hr₂⟩ := (h.exists_algebraMap_eq_iff _ _).2 (RingHom.mem_pullback.1 x.property)
+      exact ⟨r, Subtype.ext (Prod.ext hr₁ hr₂)⟩⟩
+
+@[simp]
+theorem ExactSquare.coe_equivPullback_apply (h : ExactSquare R R₁ R₂ L) (r : R) :
+    (h.equivPullback r : R₁ × R₂) = (algebraMap R R₁ r, algebraMap R R₂ r) := (rfl)
+
+@[simp]
+theorem ExactSquare.algebraMap_equivPullback_symm_left (h : ExactSquare R R₁ R₂ L)
+    (x : (algebraMap R₁ L).pullback (algebraMap R₂ L)) :
+    algebraMap R R₁ (h.equivPullback.symm x) = (x : R₁ × R₂).1 := by
+  have := congr(Prod.fst $(h.coe_equivPullback_apply (h.equivPullback.symm x)))
+  rw [RingEquiv.apply_symm_apply] at this
+  exact this.symm
+
+@[simp]
+theorem ExactSquare.algebraMap_equivPullback_symm_right (h : ExactSquare R R₁ R₂ L)
+    (x : (algebraMap R₁ L).pullback (algebraMap R₂ L)) :
+    algebraMap R R₂ (h.equivPullback.symm x) = (x : R₁ × R₂).2 := by
+  have := congr(Prod.snd $(h.coe_equivPullback_apply (h.equivPullback.symm x)))
+  rw [RingEquiv.apply_symm_apply] at this
+  exact this.symm
+
+variable {S : Type*} [NonAssocSemiring S]
+
+/-- Homomorphisms to `R₁` and `R₂` which agree in `L` lift to the corner `R` of an exact square. -/
+noncomputable def ExactSquare.lift (h : ExactSquare R R₁ R₂ L) (f : S →+* R₁) (g : S →+* R₂)
+    (hfg : (algebraMap R₁ L).comp f = (algebraMap R₂ L).comp g) : S →+* R :=
+  (h.equivPullback.symm : _ →+* R).comp <|
+    (f.prod g).codRestrict ((algebraMap R₁ L).pullback (algebraMap R₂ L)) fun x ↦
+      RingHom.mem_pullback.2 congr($hfg x)
+
+@[simp]
+theorem ExactSquare.algebraMap_lift_left (h : ExactSquare R R₁ R₂ L) {f : S →+* R₁} {g : S →+* R₂}
+    (hfg : (algebraMap R₁ L).comp f = (algebraMap R₂ L).comp g) (x : S) :
+    algebraMap R R₁ (h.lift f g hfg x) = f x := by
+  simp [lift]
+
+@[simp]
+theorem ExactSquare.algebraMap_lift_right (h : ExactSquare R R₁ R₂ L) {f : S →+* R₁}
+    {g : S →+* R₂} (hfg : (algebraMap R₁ L).comp f = (algebraMap R₂ L).comp g) (x : S) :
+    algebraMap R R₂ (h.lift f g hfg x) = g x := by
+  simp [lift]
+
+/-- Homomorphisms to the corner `R` of an exact square are determined by their composites with the
+maps to `R₁` and `R₂`. -/
+theorem ExactSquare.ringHom_ext (h : ExactSquare R R₁ R₂ L) {f g : S →+* R}
+    (h₁ : (algebraMap R R₁).comp f = (algebraMap R R₁).comp g)
+    (h₂ : (algebraMap R R₂).comp f = (algebraMap R R₂).comp g) : f = g :=
+  RingHom.ext fun x ↦ h.injective (Prod.ext congr($h₁ x) congr($h₂ x))
+
+end Lift
+
+section PowerSeries
+
+open PowerSeries
+
+/-- The square of power series rings of an exact square is exact. -/
+theorem ExactSquare.powerSeries (h : ExactSquare R R₁ R₂ L) :
+    ExactSquare R⟦X⟧ R₁⟦X⟧ R₂⟦X⟧ L⟦X⟧ where
+  injective f g hfg := by
+    simp only [Prod.mk.injEq, algebraMap_apply''] at hfg
+    ext n
+    obtain ⟨h₁, h₂⟩ := hfg
+    refine h.injective (Prod.ext ?_ ?_)
+    · simpa using congr(coeff n $h₁)
+    · simpa using congr(coeff n $h₂)
+  exact := fun ⟨f, g⟩ ↦ by
+    simp only [algebraMap_apply'', sub_eq_zero, Set.mem_range, Prod.mk.injEq]
+    refine ⟨fun hfg ↦ ?_, ?_⟩
+    · choose r hr₁ hr₂ using fun n ↦ (h.exists_algebraMap_eq_iff (coeff n f) (coeff n g)).2
+        (by simpa using congr(coeff n $hfg))
+      exact ⟨.mk r, by ext; simp [hr₁], by ext; simp [hr₂]⟩
+    · rintro ⟨r, rfl, rfl⟩
+      ext n
+      simp [h.algebraMap_eq]
+  surjective y := by
+    choose x hx using fun n ↦ h.surjective (coeff n y)
+    exact ⟨(.mk fun n ↦ (x n).1, .mk fun n ↦ (x n).2), by
+      ext n; simpa [algebraMap_apply''] using hx n⟩
+
+end PowerSeries
 
 section Zariski
 

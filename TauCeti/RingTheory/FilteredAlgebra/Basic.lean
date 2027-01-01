@@ -22,7 +22,8 @@ The same family carries Mathlib's `IsRingFiltration` on the order dual of the
 natural numbers; its strict part at `k` is the ideal at `k + 1`.
 
 A filtration can be pulled back along a ring homomorphism (`AlgFiltration.comap`), and pushed
-forward along one to a commutative semiring (`AlgFiltration.map`).
+forward along one to a commutative semiring (`AlgFiltration.map`). A family of filtrations has a
+product (`AlgFiltration.pi`).
 
 The ideals of a filtration form a `SetLike.GradedMonoid`. For any family of ideals with this
 property, the preimages under a ring homomorphism have it too (`Ideal.gradedMonoid_comap`), and if
@@ -214,6 +215,24 @@ theorem map_map (F : AlgFiltration A) (f : A →+* B) (g : B →+* C) :
   ext; simp [Ideal.map_map]
 
 end Map
+
+section Pi
+
+variable {ι : Type*} {A : ι → Type*} [∀ i, Semiring (A i)]
+
+/-- The product of a family of filtrations, as a filtration of the product ring. -/
+def pi (F : ∀ i, AlgFiltration (A i)) : AlgFiltration (∀ i, A i) where
+  ideal k := Ideal.pi fun i ↦ (F i).ideal k
+  isTwoSided _ := ⟨fun b ha i ↦ Ideal.mul_mem_right (b i) _ (ha i)⟩
+  antitone _ _ h _ hx i := (F i).antitone h (hx i)
+  ideal_zero := by ext; simp [Ideal.mem_pi]
+  mul_mem hx hy i := (F i).mul_mem (hx i) (hy i)
+
+@[simp]
+theorem pi_ideal (F : ∀ i, AlgFiltration (A i)) (k : ℕ) :
+    (pi F).ideal k = Ideal.pi fun i ↦ (F i).ideal k := (rfl)
+
+end Pi
 
 end AlgFiltration
 end TauCeti

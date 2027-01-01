@@ -53,6 +53,11 @@ exact square already induces the isomorphisms modulo powers of `f`.
   `TauCeti.surjective_sub_of_quotient_surjective`: the patching sequence is exact on the left
   exactly when `R[f^∞] → R'[f^∞]` is injective, and exact on the right as soon as `R → R'` is
   surjective modulo every power of `f`.
+* `TauCeti.exactSquare_of_isLocalization`: for a submonoid `M` of nonzerodivisors on `R` and `R'`
+  such that `R → R'` is an isomorphism modulo every `s ∈ M`, the square `R → R'`, `M⁻¹R → M⁻¹R'` is
+  exact. `TauCeti.exists_algebraMap_add_algebraMap_eq` is a version of right exactness for ideals.
+* `TauCeti.ExactSquare.bijective_quotientMap`: in an exact square `R → R'`, `R₂ → L`, the map
+  `R → R'` is an isomorphism modulo every `s ∈ R` that becomes invertible in `R₂`.
 * `TauCeti.GlueingPair.exactSquare`: the square `R → R'`, `R_f → R'_f` of a glueing pair is
   exact.
 * `TauCeti.GlueingPair.exists_exactSquare`: for a glueing pair and a localization `R_f`, the
@@ -103,15 +108,15 @@ structure GlueingPair (f : R) : Prop where
     (Submodule.torsion' R R (Submonoid.powers f))
     (Submodule.torsion' R' R' (Submonoid.powers (algebraMap R R' f)))
 
-/-- The canonical map `R ⧸ (fⁿ) → R' ⧸ (f'ⁿ)` is bijective if and only if every element of `R'`
-is congruent modulo `f'ⁿ` to the image of an element of `R` and an element of `R` whose image is
-divisible by `f'ⁿ` is divisible by `fⁿ`. -/
-theorem bijective_quotientMap_iff {f : R} {n : ℕ} :
-    Function.Bijective (Ideal.quotientMap ((Ideal.span {f ^ n}).map (algebraMap R R'))
+/-- The canonical map `R ⧸ (s) → R' ⧸ (s')`, where `s'` is the image of `s`, is bijective if and
+only if every element of `R'` is congruent modulo `s'` to the image of an element of `R` and an
+element of `R` whose image is divisible by `s'` is divisible by `s`. -/
+theorem bijective_quotientMap_iff {s : R} :
+    Function.Bijective (Ideal.quotientMap ((Ideal.span {s}).map (algebraMap R R'))
       (algebraMap R R') Ideal.le_comap_map) ↔
-      (∀ y : R', ∃ x : R, y - algebraMap R R' x ∈ Ideal.span {algebraMap R R' f ^ n}) ∧
-        (Ideal.span {algebraMap R R' f ^ n}).comap (algebraMap R R') = Ideal.span {f ^ n} := by
-  have hJ : (Ideal.span {f ^ n}).map (algebraMap R R') = Ideal.span {algebraMap R R' f ^ n} := by
+      (∀ y : R', ∃ x : R, y - algebraMap R R' x ∈ Ideal.span {algebraMap R R' s}) ∧
+        (Ideal.span {algebraMap R R' s}).comap (algebraMap R R') = Ideal.span {s} := by
+  have hJ : (Ideal.span {s}).map (algebraMap R R') = Ideal.span {algebraMap R R' s} := by
     simp [Ideal.map_span]
   rw [← hJ, Function.Bijective, and_comm]
   refine and_congr ⟨fun h y ↦ ?_, fun h y ↦ ?_⟩ ?_
@@ -131,10 +136,10 @@ theorem glueingPair_iff {f : R} : GlueingPair R' f ↔
       (algebraMap R R') Ideal.le_comap_map)) ∧
       Set.BijOn (algebraMap R R') (Submodule.torsion' R R (Submonoid.powers f))
         (Submodule.torsion' R' R' (Submonoid.powers (algebraMap R R' f))) :=
-  ⟨fun h ↦ ⟨fun _ ↦ bijective_quotientMap_iff.mpr ⟨h.quotient_surjective _, h.quotient_injective _⟩,
-      h.torsion_bijOn⟩,
-    fun h ↦ ⟨fun n ↦ (bijective_quotientMap_iff.mp (h.1 n)).1,
-      fun n ↦ (bijective_quotientMap_iff.mp (h.1 n)).2, h.2⟩⟩
+  ⟨fun h ↦ ⟨fun n ↦ bijective_quotientMap_iff.mpr ⟨by simpa using h.quotient_surjective n,
+      by simpa using h.quotient_injective n⟩, h.torsion_bijOn⟩,
+    fun h ↦ ⟨fun n ↦ by simpa using (bijective_quotientMap_iff.mp (h.1 n)).1,
+      fun n ↦ by simpa using (bijective_quotientMap_iff.mp (h.1 n)).2, h.2⟩⟩
 
 /-- A glueing pair induces isomorphisms `R ⧸ (fⁿ) ≃ R' ⧸ (f'ⁿ)` for every `n`. -/
 theorem GlueingPair.quotientMap_bijective {f : R} (h : GlueingPair R' f) (n : ℕ) :
@@ -172,6 +177,61 @@ theorem injective_algebraMap_prod_iff_injOn_torsion' [IsLocalization.Away f R₂
     refine hi ((hz _).mp ?_) (zero_mem _) (by simp [hxy.1])
     simp [hxy.2]
 
+/-- **Right exactness on ideals** for the localization of `R → R'` at a submonoid `M` of `R`. Let
+`I` and `I'` be ideals of `R` and `R'` such that `I' ⊆ I + s I'` for every `s ∈ M`. Then every
+element of the localization of `I'` is the sum of an element of `I'` and one of the localization
+of `I`. For `I = R` and `I' = R'` this is the surjectivity in `TauCeti.ExactSquare`. -/
+theorem exists_algebraMap_add_algebraMap_eq (M : Submonoid R) [IsLocalization M R₂]
+    [IsLocalization (Algebra.algebraMapSubmonoid R' M) L] {I : Ideal R} {I' : Ideal R'}
+    (h : ∀ s ∈ M, ∀ y ∈ I', ∃ x ∈ I, ∃ z ∈ I', algebraMap R R' x + algebraMap R R' s * z = y)
+    {z : L} (hz : z ∈ I'.map (algebraMap R' L)) :
+    ∃ a ∈ I', ∃ b ∈ I.map (algebraMap R R₂), algebraMap R' L a + algebraMap R₂ L b = z := by
+  obtain ⟨⟨⟨y, hy⟩, ⟨_, s, hs, rfl⟩⟩, hzs⟩ :=
+    (IsLocalization.mem_map_algebraMap_iff (Algebra.algebraMapSubmonoid R' M) L).1 hz
+  obtain ⟨x, hx, a, ha, rfl⟩ := h s hs y hy
+  refine ⟨a, ha, IsLocalization.mk' R₂ x ⟨s, hs⟩,
+    (IsLocalization.mem_map_algebraMap_iff M R₂).2 ⟨(⟨x, hx⟩, ⟨s, hs⟩), by simp⟩, ?_⟩
+  have hb := congr(algebraMap R₂ L $(IsLocalization.mk'_spec R₂ x ⟨s, hs⟩))
+  refine (IsLocalization.map_units L
+    (⟨_, s, hs, rfl⟩ : Algebra.algebraMapSubmonoid R' M)).mul_left_inj.1 ?_
+  simp only [map_add, map_mul, ← IsScalarTower.algebraMap_apply] at hb hzs ⊢
+  linear_combination hb - hzs
+
+/-- **The localization square at a submonoid.** Let `M` be a submonoid of `R` consisting of elements
+which are nonzerodivisors on `R` and on `R'`, such that `R ⧸ (s) → R' ⧸ (s)` is bijective for all
+`s ∈ M`. Then `R` is the pullback of `R'` and `M⁻¹R` over `M⁻¹R'`, and the square is exact. -/
+theorem exactSquare_of_isLocalization (M : Submonoid R) [IsLocalization M R₂]
+    [IsLocalization (Algebra.algebraMapSubmonoid R' M) L]
+    (hM : ∀ s ∈ M, IsLeftRegular s) (hM' : ∀ s ∈ M, IsLeftRegular (algebraMap R R' s))
+    (hs : ∀ s ∈ M, ∀ y, ∃ x z, algebraMap R R' x + algebraMap R R' s * z = y)
+    (hi : ∀ s ∈ M, ∀ x, algebraMap R R' s ∣ algebraMap R R' x → s ∣ x) :
+    ExactSquare R R' R₂ L where
+  injective x y hxy := IsLocalization.injective R₂
+    (fun s hs ↦ mem_nonZeroDivisors_iff_left.2 fun z hz ↦ (hM s hs).mul_left_eq_zero_iff.1 hz)
+    congr($hxy.2)
+  exact := fun ⟨y, b⟩ ↦ by
+    simp only [sub_eq_zero, Set.mem_range, Prod.mk.injEq]
+    refine ⟨fun hyb ↦ ?_, ?_⟩
+    · obtain ⟨x, ⟨s, hsM⟩, rfl⟩ := IsLocalization.exists_mk'_eq M b
+      have hL := congr($hyb * algebraMap R₂ L (algebraMap R R₂ s))
+      rw [← map_mul, IsLocalization.mk'_spec R₂ x ⟨s, hsM⟩] at hL
+      simp only [← IsScalarTower.algebraMap_apply] at hL
+      simp only [IsScalarTower.algebraMap_apply R R' L, ← map_mul] at hL
+      replace hL : y * algebraMap R R' s = algebraMap R R' x := IsLocalization.injective L
+        (M := Algebra.algebraMapSubmonoid R' M) (by
+          rintro _ ⟨t, ht, rfl⟩
+          exact mem_nonZeroDivisors_iff_left.2 fun z hz ↦ (hM' t ht).mul_left_eq_zero_iff.1 hz) hL
+      obtain ⟨r, rfl⟩ := hi s hsM x ⟨y, by rw [← hL, mul_comm]⟩
+      refine ⟨r, hM' s hsM ?_, ?_⟩
+      · simpa [mul_comm] using hL.symm
+      · rw [IsLocalization.eq_mk'_iff_mul_eq, ← map_mul, mul_comm]
+    · rintro ⟨r, rfl, rfl⟩
+      simp [← IsScalarTower.algebraMap_apply]
+  surjective z := by
+    obtain ⟨a, -, b, -, h⟩ := exists_algebraMap_add_algebraMap_eq (R₂ := R₂) M (I := ⊤) (I' := ⊤)
+      (by simpa using hs) (z := z) (by simp [Ideal.map_top])
+    exact ⟨(a, -b), by simpa using h⟩
+
 /-- If every element of `R'` is congruent modulo every power of `f'` to the image of an element
 of `R`, then the difference map `R' × R_f → R'_f` is surjective: the patching sequence is exact on
 the right (Stacks, Lemma 15.93.6). -/
@@ -180,23 +240,15 @@ theorem surjective_sub_of_quotient_surjective [IsLocalization.Away f R₂]
     (hs : ∀ (n : ℕ) (y : R'), ∃ x : R, y - algebraMap R R' x ∈ Ideal.span {algebraMap R R' f ^ n}) :
     Function.Surjective fun x : R' × R₂ ↦ algebraMap R' L x.1 - algebraMap R₂ L x.2 := by
   intro z
-  obtain ⟨n, r, hr⟩ := IsLocalization.Away.surj (algebraMap R R' f) z
-  obtain ⟨a, ha⟩ := hs n r
-  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp ha
-  -- `z = r / f'ⁿ = b + a / fⁿ`, and `a / fⁿ` comes from `R_f`.
-  let d : Submonoid.powers f := ⟨f ^ n, n, rfl⟩
-  let s : R₂ := IsLocalization.mk' R₂ a d
-  have hs : algebraMap R₂ L s * algebraMap R' L (algebraMap R R' f) ^ n =
-      algebraMap R' L (algebraMap R R' a) := by
-    simpa [d, ← IsScalarTower.algebraMap_apply] using
-      congr(algebraMap R₂ L $(IsLocalization.mk'_spec R₂ a d))
-  have hb : algebraMap R' L b * algebraMap R' L (algebraMap R R' f) ^ n =
-      algebraMap R' L r - algebraMap R' L (algebraMap R R' a) := by
-    simpa using congr(algebraMap R' L $hb)
-  refine ⟨(b, -s), ((IsLocalization.Away.algebraMap_isUnit (S := L)
-    (algebraMap R R' f)).pow n).mul_left_inj.mp ?_⟩
-  simp only [map_neg, sub_neg_eq_add]
-  linear_combination hb + hs - hr
+  have : IsLocalization (Algebra.algebraMapSubmonoid R' (.powers f)) L := by
+    rwa [Algebra.algebraMapSubmonoid_powers]
+  obtain ⟨a, -, b, -, h⟩ := exists_algebraMap_add_algebraMap_eq (R₂ := R₂) (.powers f) (I := ⊤)
+    (I' := ⊤) (by
+      rintro _ ⟨n, rfl⟩ y -
+      obtain ⟨x, hx⟩ := hs n y
+      obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp hx
+      exact ⟨x, trivial, c, trivial, by simp [← hc]⟩) (z := z) (by simp [Ideal.map_top])
+  exact ⟨(a, -b), by simpa using h⟩
 
 /-- If every element of `R` whose image is divisible by `f'ⁿ` is divisible by `fⁿ` and
 `R[f^∞] → R'[f^∞]` is surjective, then a pair `(r', s) ∈ R' × R_f` with the same image in `R'_f`
@@ -303,46 +355,52 @@ theorem GlueingPair.exists_exactSquare [IsLocalization.Away f R₂] (h : Glueing
   exact ⟨Localization.Away (algebraMap R R' f), inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, inferInstance, inferInstance, h.exactSquare _ _⟩
 
-/-- In an exact square `R → R'`, `R_f → R'_f`, every element `y` of `R'` is congruent modulo
-`f'ⁿ` to the image of an element of `R`: write `y / f'ⁿ = a - s` in `R'_f`, so that the pair
-`(y - f'ⁿ a, -fⁿ s)` is compatible. -/
-private theorem quotient_surjective_of_exactSquare
-    [IsLocalization.Away (algebraMap R R' f) L] (h : ExactSquare R R' R₂ L) (n : ℕ) (y : R') :
-    ∃ x : R, y - algebraMap R R' x ∈ Ideal.span {algebraMap R R' f ^ n} := by
-  let d : Submonoid.powers (algebraMap R R' f) := ⟨algebraMap R R' f ^ n, n, rfl⟩
-  obtain ⟨⟨a, s⟩, has⟩ := h.surjective (IsLocalization.mk' L y d)
-  have hspec := IsLocalization.mk'_spec L y d
-  rw [← has] at hspec
-  obtain ⟨x, hx, -⟩ := (h.exists_algebraMap_eq_iff (y - algebraMap R R' f ^ n * a)
-    (-(algebraMap R R₂ f ^ n * s))).mpr (by
-      simp only [d, map_sub, map_mul, map_pow, map_neg, ← IsScalarTower.algebraMap_apply]
-        at hspec ⊢
-      linear_combination -hspec)
+omit [Algebra R L] [IsScalarTower R R' L] [IsScalarTower R R₂ L] in
+/-- In an exact square `R → R'`, `R₂ → L`, if `s ∈ R` becomes invertible in `R₂`, then every element
+of `R'` is congruent modulo the image of `s` to the image of an element of `R`. -/
+theorem ExactSquare.exists_sub_algebraMap_mem_span (h : ExactSquare R R' R₂ L) {s : R}
+    (hs : IsUnit (algebraMap R R₂ s)) (y : R') :
+    ∃ x : R, y - algebraMap R R' x ∈ Ideal.span {algebraMap R R' s} := by
+  obtain ⟨t, ht⟩ := hs.exists_right_inv
+  -- write `y / s = a - b` in `L`; then the pair `(y - s a, -s b)` is compatible
+  obtain ⟨⟨a, b⟩, hab⟩ := h.surjective (algebraMap R₂ L t * algebraMap R' L y)
+  obtain ⟨x, hx, -⟩ := (h.exists_algebraMap_eq_iff (y - algebraMap R R' s * a)
+    (-(algebraMap R R₂ s * b))).mpr (by
+      have htL := congr(algebraMap R₂ L $ht)
+      simp only [map_sub, map_mul, map_neg, map_one, h.algebraMap_eq] at hab htL ⊢
+      linear_combination -algebraMap R₂ L (algebraMap R R₂ s) * hab - algebraMap R' L y * htL)
   exact ⟨x, Ideal.mem_span_singleton'.mpr ⟨a, by rw [hx]; ring⟩⟩
 
-/-- In an exact square `R → R'`, `R_f → R'_f`, an element `x` of `R` whose image is `f'ⁿ y` is
-divisible by `fⁿ`: the pair `(y, x / fⁿ)` is compatible, so it comes from some `z` with
-`x = fⁿ z`. -/
-private theorem comap_span_pow_le_of_exactSquare [IsLocalization.Away f R₂]
-    [IsLocalization.Away (algebraMap R R' f) L] (h : ExactSquare R R' R₂ L) (n : ℕ) :
-    (Ideal.span {algebraMap R R' f ^ n}).comap (algebraMap R R') ≤ Ideal.span {f ^ n} := by
-  intro x hx
+omit [Algebra R L] [IsScalarTower R R' L] [IsScalarTower R R₂ L] in
+/-- In an exact square `R → R'`, `R₂ → L`, if `s ∈ R` becomes invertible in `R₂`, then an element of
+`R` whose image in `R'` is divisible by the image of `s` is divisible by `s`. -/
+theorem ExactSquare.comap_span_singleton_algebraMap (h : ExactSquare R R' R₂ L) {s : R}
+    (hs : IsUnit (algebraMap R R₂ s)) :
+    (Ideal.span {algebraMap R R' s}).comap (algebraMap R R') = Ideal.span {s} := by
+  refine le_antisymm (fun x hx ↦ ?_)
+    ((Ideal.span_singleton_le_iff_mem _).mpr (Ideal.mem_span_singleton_self _))
   obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp (Ideal.mem_comap.mp hx)
-  let d : Submonoid.powers f := ⟨f ^ n, n, rfl⟩
-  have hspec : IsLocalization.mk' R₂ x d * algebraMap R R₂ f ^ n = algebraMap R R₂ x := by
-    simpa [d] using IsLocalization.mk'_spec R₂ x d
-  have hu : IsUnit (algebraMap R L f) := by
-    rw [IsScalarTower.algebraMap_apply R R' L]
-    exact IsLocalization.Away.algebraMap_isUnit _
-  obtain ⟨z, hz, hz'⟩ := (h.exists_algebraMap_eq_iff y (IsLocalization.mk' R₂ x d)).mpr <|
-    (hu.pow n).mul_left_inj.mp (by
-      have hspecL := congr(algebraMap R₂ L $hspec)
-      have hyL := congr(algebraMap R' L $hy)
-      simp only [map_mul, map_pow, ← IsScalarTower.algebraMap_apply] at hspecL hyL
-      rw [hyL, hspecL])
+  obtain ⟨t, ht⟩ := hs.exists_right_inv
+  -- the pair `(y, x / s)` is compatible
+  obtain ⟨z, hz, hz'⟩ := (h.exists_algebraMap_eq_iff y (t * algebraMap R R₂ x)).mpr (by
+    have htL := congr(algebraMap R₂ L $ht)
+    have hyL := congr(algebraMap R' L $hy)
+    simp only [map_mul, map_one, h.algebraMap_eq] at htL hyL ⊢
+    linear_combination algebraMap R₂ L t * hyL - algebraMap R' L y * htL)
   refine Ideal.mem_span_singleton'.mpr ⟨z, h.injective (Prod.ext ?_ ?_)⟩
-  · simp only [map_mul, map_pow, hz, hy]
-  · simp only [map_mul, map_pow, hz', hspec]
+  · simp only [map_mul, hz, hy]
+  · simp only [map_mul, hz']
+    linear_combination algebraMap R R₂ x * ht
+
+omit [Algebra R L] [IsScalarTower R R' L] [IsScalarTower R R₂ L] in
+/-- In an exact square `R → R'`, `R₂ → L`, if `s ∈ R` becomes invertible in `R₂`, then `R → R'` is
+an isomorphism modulo `s`. -/
+theorem ExactSquare.bijective_quotientMap (h : ExactSquare R R' R₂ L) {s : R}
+    (hs : IsUnit (algebraMap R R₂ s)) :
+    Function.Bijective (Ideal.quotientMap ((Ideal.span {s}).map (algebraMap R R'))
+      (algebraMap R R') Ideal.le_comap_map) :=
+  bijective_quotientMap_iff.mpr
+    ⟨h.exists_sub_algebraMap_mem_span hs, h.comap_span_singleton_algebraMap hs⟩
 
 /-- The torsion criterion for glueing pairs (Stacks, Lemma 15.93.6). The pair `(R → R', f)` is a
 glueing pair if and only if the square `R → R'`, `R_f → R'_f` is exact. Exactness of the square
@@ -352,11 +410,10 @@ theorem glueingPair_iff_exactSquare [IsLocalization.Away f R₂]
     [IsLocalization.Away (algebraMap R R' f) L] :
     GlueingPair R' f ↔ ExactSquare R R' R₂ L :=
   ⟨fun h ↦ h.exactSquare R₂ L, fun h ↦
-    { quotient_surjective := quotient_surjective_of_exactSquare h
-      quotient_injective := fun n ↦
-        le_antisymm (comap_span_pow_le_of_exactSquare h n)
-          ((Ideal.le_comap_map (f := algebraMap R R') (I := Ideal.span {f ^ n})).trans_eq
-            (by simp [Ideal.map_span]))
+    have hu (n : ℕ) : IsUnit (algebraMap R R₂ (f ^ n)) := by
+      simpa using (IsLocalization.Away.algebraMap_isUnit f).pow n
+    { quotient_surjective := fun n ↦ by simpa using h.exists_sub_algebraMap_mem_span (hu n)
+      quotient_injective := fun n ↦ by simpa using h.comap_span_singleton_algebraMap (hu n)
       torsion_bijOn := ⟨(algebraMap R R').mapsTo_torsion'_powers f,
         (injective_algebraMap_prod_iff_injOn_torsion' R' R₂).mp h.injective,
         surjOn_torsion'_of_exact h.exact⟩ }⟩

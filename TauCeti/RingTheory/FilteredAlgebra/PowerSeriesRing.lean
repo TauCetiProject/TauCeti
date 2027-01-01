@@ -34,6 +34,8 @@ by `I` and `X`: see `PowerSeries.mem_comap_constantCoeff_pow_iff` for the powers
   `n + 1` exactly when `f` lies in the one of order `n`.
 * `TauCeti.AlgFiltration.powerSeries_comap`: the construction commutes with preimages.
 * `TauCeti.AlgFiltration.powerSeries_ideal_eq_iSup`: the terms as sums of ideals.
+* `TauCeti.AlgFiltration.powerSeries_algFiltration_bot`: for `F¹ = 0` the construction gives the
+  `X`-adic filtration.
 
 ## References
 
@@ -122,6 +124,12 @@ theorem X_mul_mem_powerSeries_ideal_succ_iff {n : ℕ} {f : A⟦X⟧} :
   | zero => simp
   | succ k => simpa [coeff_succ_X_mul] using h k
 
+/-- `X f` lies in the term of order `n` of the combined filtration exactly when `f` lies in the term
+of order `n - 1`. For `n = 0` both terms are the whole ring. -/
+theorem X_mul_mem_powerSeries_ideal_iff {n : ℕ} {f : A⟦X⟧} :
+    X * f ∈ F.powerSeries.ideal n ↔ f ∈ F.powerSeries.ideal (n - 1) := by
+  cases n <;> simp
+
 /-- The combined filtration commutes with preimages under ring homomorphisms. -/
 theorem powerSeries_comap (F : AlgFiltration B) (f : A →+* B) :
     (F.comap f).powerSeries = F.powerSeries.comap (PowerSeries.map f) := by
@@ -177,6 +185,17 @@ theorem map_constantCoeff_powerSeries : F.powerSeries.map constantCoeff = F := b
   refine ⟨?_, fun ha ↦ ⟨C a, by simpa using ha, by simp⟩⟩
   rintro ⟨f, hf, rfl⟩
   simpa using hf 0
+
+/-- For the filtration of `A` with `F¹ = 0`, the combined filtration is the `X`-adic one. -/
+@[simp]
+theorem powerSeries_algFiltration_bot :
+    (⊥ : Ideal A).algFiltration.powerSeries = (Ideal.span {(X : A⟦X⟧)}).algFiltration := by
+  ext n f
+  rw [mem_powerSeries_ideal_iff_forall_lt, Ideal.algFiltration_ideal, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton, X_pow_dvd_iff]
+  refine forall₂_congr fun k hk ↦ ?_
+  rw [Ideal.algFiltration_ideal, ← Ideal.zero_eq_bot, zero_pow (Nat.sub_ne_zero_of_lt hk),
+    Ideal.zero_eq_bot, Ideal.mem_bot]
 
 end CommSemiring
 
