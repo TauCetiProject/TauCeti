@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 public import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
+public import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # The conjugation action on the representation scheme
@@ -26,6 +27,8 @@ coassociative.
 * `TauCeti.RepresentationScheme.conjugationCoactAlgHom`: the coordinate map of the action.
 * `TauCeti.RepresentationScheme.conjugationComoduleAlgebra`: the action as a comodule algebra.
 * `TauCeti.RepresentationScheme.homEquiv_pointAct`: on points the action is `(ρ, g) ↦ g⁻¹ ρ g`.
+* `TauCeti.RepresentationScheme.exists_pointAct_eq_iff_mem_orbit`: two points are in the same orbit
+  exactly when their homomorphisms are conjugate.
 * `TauCeti.RepresentationScheme.conjugationCoactAlgHom_universalHom`,
   `TauCeti.RepresentationScheme.conjugationCoactAlgHom_mk_singleAlgHom`: evaluation at an
   element of `Γ`, and on the generators, is equivariant.
@@ -168,6 +171,39 @@ theorem homEquiv_pointAct (f : RepresentationAlgebra k A s →ₐ[k] R) (g : Wit
     Algebra.TensorProduct.lift_comp_includeLeft, Algebra.TensorProduct.lift_comp_includeRight',
     toConv_ofConv]
   simp [homEquiv_apply]
+
+/-- **Orbits on points.** A point `q` with values in `R` is a translate of a point `p` exactly when
+the homomorphism `Γ →* G(R)` of `q` lies in the orbit of that of `p` under conjugation by `G(R)`. -/
+theorem exists_pointAct_eq_iff_mem_orbit {p q : RepresentationAlgebra k A s →ₐ[k] R} :
+    letI := conjugationComoduleAlgebra (k := k) (A := A) hs
+    (∃ g : WithConv (A →ₐ[k] R), p.pointAct g = q) ↔
+      homEquiv hs q ∈ MulAction.orbit (ConjAct (WithConv (A →ₐ[k] R))) (homEquiv hs p) := by
+  let := conjugationComoduleAlgebra (k := k) (A := A) hs
+  have h (g : WithConv (A →ₐ[k] R)) :
+      p.pointAct g = q ↔ ConjAct.toConjAct g⁻¹ • homEquiv hs p = homEquiv hs q := by
+    rw [← (homEquiv hs).injective.eq_iff, homEquiv_pointAct, MonoidHom.conjAct_smul_def,
+      ConjAct.ofConjAct_toConjAct]
+  rw [MulAction.mem_orbit_iff]
+  refine ⟨fun ⟨g, hg⟩ ↦ ⟨ConjAct.toConjAct g⁻¹, (h g).mp hg⟩,
+    fun ⟨c, hc⟩ ↦ ⟨(ConjAct.ofConjAct c)⁻¹, (h _).mpr ?_⟩⟩
+  rwa [inv_inv, ConjAct.toConjAct_ofConjAct]
+
+/-- Functoriality in the group and affine group scheme intertwines the right conjugation
+actions on points. -/
+theorem pointAct_comp_map {A' : Type*} [CommRing A'] [_root_.HopfAlgebra k A']
+    {Γ' S' : Type*} [Group Γ'] [Fintype S'] [DecidableEq S'] {s' : S' → Γ'}
+    (hs' : Subgroup.closure (Set.range s') = ⊤) (α : Γ' →* Γ) (φ : A' →ₐc[k] A)
+    (p : RepresentationAlgebra k A s →ₐ[k] R) (g : WithConv (A →ₐ[k] R)) :
+    letI := conjugationComoduleAlgebra (k := k) (A := A) hs
+    letI := conjugationComoduleAlgebra (k := k) (A := A') hs'
+    (p.comp (map hs s' α φ)).pointAct (BialgHom.mapDomain φ g) =
+      (p.pointAct g).comp (map hs s' α φ) := by
+  let := conjugationComoduleAlgebra (k := k) (A := A) hs
+  let := conjugationComoduleAlgebra (k := k) (A := A') hs'
+  apply (homEquiv hs').injective
+  rw [homEquiv_pointAct, homEquiv_comp_map, homEquiv_comp_map, homEquiv_pointAct]
+  ext γ a
+  simp [map_mul, map_inv]
 
 /-- **Class functions give invariant functions on the representation scheme.** If `a` is a
 conjugation-invariant function on `G`, then `ρ ↦ a (ρ γ)` is invariant under conjugation for every

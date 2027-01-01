@@ -18,6 +18,7 @@ public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Algebra.MvPolynomial.Fin.Two.Specialization
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 import TauCeti.RingTheory.Polynomial.DegreeLT
@@ -54,11 +55,17 @@ largest `s 0 + s 1` over its support.  These are the forms in which a plane curv
   the leading form `φ_n` of `φ` satisfies `φ_n(c, 1) ≠ 0` for some `c`.
 * `MvPolynomial.natDegree_minpoly_le_totalDegree`: if `φ(u + c y, y) = 0` with `u ∈ K` and
   `φ_n(c, 1) ≠ 0`, then `y` has degree at most `deg φ` over `K`.
+* `MvPolynomial.eq_zero_of_infinite_lines`: a polynomial over a field that vanishes on infinitely
+  many lines through the origin is zero.
 * `Polynomial.Bivariate.aeval_equivMvPolynomial`: evaluating `p ∈ R[X][Y]` at `y` over an
   `R[X]`-algebra is evaluating the corresponding `φ ∈ R[X₀, X₁]` at `(X, y)`; this reads a plane
   curve equation `φ` as a polynomial in `X₁` over `R[X₀]`.
 * `Polynomial.Bivariate.aeval_map_eq_aeval_equivMvPolynomial`: the same, after mapping `p` to
   `K[Y]` for an `R[X]`-algebra `K`.
+* `Polynomial.Bivariate.coeff_equivMvPolynomial`: the coefficient of `X₀ ^ i X₁ ^ j` in the
+  polynomial in two variables corresponding to `p ∈ R[X][Y]` is the coefficient of `X ^ i` in the
+  coefficient of `Y ^ j` of `p`; so its degree in `X₁` is the degree of `p`
+  (`Polynomial.Bivariate.degreeOf_one_equivMvPolynomial`).
 * `Polynomial.Bivariate.monic_equivMvPolynomial_symm` and
   `Polynomial.Bivariate.natDegree_equivMvPolynomial_symm`: if `φ` has total degree at most `n` and
   the coefficient of `X₁ ^ n` is `1`, then `φ`, read as a polynomial in `X₁` over `R[X₀]`, is monic
@@ -441,6 +448,48 @@ theorem exists_eval_ne_zero_and_div_notMem {H : MvPolynomial (Fin 2) K} (hH : H 
 
 end Infinite
 
+section Lines
+
+variable {K : Type*} [Field K]
+
+/-- A polynomial in two variables over a field that vanishes on infinitely many lines through the
+origin is zero. The lines are given by a set `S` of points spanning them; if `S` contains the
+origin, its span is the zero subspace, which is at most one of the infinitely many. -/
+theorem eq_zero_of_infinite_lines {S : Set (Fin 2 → K)}
+    (hS : ((fun v ↦ Submodule.span K {v}) '' S).Infinite) {φ : MvPolynomial (Fin 2) K}
+    (hφ : ∀ v ∈ S, ∀ t : K, eval (t • v) φ = 0) : φ = 0 := by
+  -- For `b ≠ 0`, each of the lines not parallel to `(1, 0)` meets `{v | v 1 = b}` in one point.
+  have hroots {b : K} (hb : b ≠ 0) : {a : K | eval ![a, b] φ = 0}.Infinite := by
+    refine Set.Infinite.of_image (fun a ↦ Submodule.span K {![a, b]})
+      ((hS.sdiff (Set.toFinite {⊥, Submodule.span K {![1, 0]}})).mono ?_)
+    rintro _ ⟨⟨v, hv, rfl⟩, hne⟩
+    rcases eq_or_ne (v 1) 0 with hv1 | hv1
+    · refine absurd ?_ hne
+      have hv' : v = v 0 • ![1, 0] := by ext i; fin_cases i <;> simp [hv1]
+      rcases eq_or_ne (v 0) 0 with hv0 | hv0
+      · exact .inl (Submodule.span_singleton_eq_bot.mpr (by rw [hv', hv0, zero_smul]))
+      · exact .inr ((congrArg (fun w ↦ Submodule.span K {w}) hv').trans
+          (Submodule.span_singleton_smul_eq (IsUnit.mk0 _ hv0) _))
+    · have hv' : ![b / v 1 * v 0, b] = (b / v 1) • v := by
+        ext i; fin_cases i <;> simp [hv1]
+      refine ⟨b / v 1 * v 0, ?_, ?_⟩
+      · simpa only [Set.mem_ofPred_eq, hv'] using hφ v hv (b / v 1)
+      · simp only [hv']
+        exact Submodule.span_singleton_smul_eq (IsUnit.mk0 _ (div_ne_zero hb hv1)) _
+  have : Infinite K := (hroots one_ne_zero).to_type
+  refine funext_set ![Set.univ, {0}ᶜ] (fun i ↦ ?_) fun v hv ↦ ?_
+  · fin_cases i
+    · exact Set.infinite_univ
+    · exact (Set.finite_singleton _).infinite_compl
+  have hv1 : v 1 ≠ 0 := hv 1 trivial
+  have hzero : aeval ![Polynomial.X, Polynomial.C (v 1)] φ = 0 :=
+    Polynomial.eq_zero_of_infinite_isRoot _
+      ((hroots hv1).mono fun a ha ↦ (eval_aeval_X_C a (v 1) φ).trans ha)
+  have hv' : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
+  rw [hv', ← eval_aeval_X_C, hzero, Polynomial.eval_zero, map_zero]
+
+end Lines
+
 end MvPolynomial
 
 namespace Polynomial.Bivariate
@@ -528,6 +577,47 @@ theorem natDegree_equivMvPolynomial_symm_eq_degreeOf (φ : MvPolynomial (Fin 2) 
           ((MvPolynomial.degreeOf_pow_le 1 _ n).trans (Nat.mul_le_mul_left n
             ((MvPolynomial.degreeOf_le_totalDegree _ 1).trans (TauCeti.totalDegree_X_le 1)))))
       _ ≤ p.natDegree := by have := Finset.mem_range.1 hn; omega
+
+/-- The coefficient of `X₀ ^ s 0 X₁ ^ s 1` in the polynomial in two variables corresponding to
+`p ∈ R[X][Y]` is the coefficient of `X ^ s 0` in the coefficient of `Y ^ s 1` of `p`. -/
+@[simp]
+theorem coeff_equivMvPolynomial (p : R[X][Y]) (s : Fin 2 →₀ ℕ) :
+    (equivMvPolynomial R p).coeff s = (p.coeff (s 1)).coeff (s 0) := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp [hp, hq]
+  | monomial n a =>
+    induction a using Polynomial.induction_on' with
+    | add a b ha hb => simp_all [map_add]
+    | monomial m c =>
+      have h : equivMvPolynomial R (monomial n (monomial m c)) =
+          MvPolynomial.monomial (Finsupp.single 0 m + Finsupp.single 1 n) c := by
+        rw [← (equivMvPolynomial R).apply_symm_apply (MvPolynomial.monomial _ c)]
+        congr 1
+        simp [← C_mul_X_pow_eq_monomial]
+      rw [h, MvPolynomial.coeff_monomial]
+      split_ifs with hs
+      · subst hs
+        simp
+      · by_cases hn : n = s 1
+        · rw [← hn, coeff_monomial_same, coeff_monomial_of_ne]
+          rintro rfl
+          exact hs (Finsupp.ext fun i ↦ by fin_cases i <;> simp [hn])
+        · rw [coeff_monomial_of_ne _ (Ne.symm hn), coeff_zero]
+
+/-- The polynomial in two variables corresponding to `p ∈ R[X][Y]` has degree in `X₁` the degree
+of `p`. -/
+@[simp]
+theorem degreeOf_one_equivMvPolynomial (p : R[X][Y]) :
+    (equivMvPolynomial R p).degreeOf 1 = p.natDegree := by
+  refine le_antisymm (MvPolynomial.degreeOf_le_iff.2 fun s hs ↦ le_natDegree_of_ne_zero fun h ↦
+    MvPolynomial.mem_support_iff.1 hs (by rw [coeff_equivMvPolynomial, h, coeff_zero])) ?_
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  -- The leading coefficient of `p` has a nonzero leading coefficient.
+  let s : Fin 2 →₀ ℕ := .single 0 p.leadingCoeff.natDegree + .single 1 p.natDegree
+  have hs : s ∈ (equivMvPolynomial R p).support := by
+    simp [s, MvPolynomial.mem_support_iff, hp]
+  simpa [s] using MvPolynomial.monomial_le_degreeOf 1 hs
 
 /-- A polynomial in two variables of total degree at most `n` has degree at most `n` in `X₁`. -/
 theorem natDegree_equivMvPolynomial_symm_le {φ : MvPolynomial (Fin 2) R} {n : ℕ}

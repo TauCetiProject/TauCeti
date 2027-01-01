@@ -201,6 +201,16 @@ theorem rnDeriv_ginibreComplex (m n : ℕ) :
   rw [ginibreComplex_eq_withDensity]
   exact Measure.rnDeriv_withDensity _ (measurable_ginibreComplexPDF m n)
 
+/-- The complex Ginibre law has the density `π ^ (-(m n)) * exp (-tr (X * Xᴴ))`. -/
+theorem ginibreComplex_eq_smul_withDensity_exp (m n : ℕ) :
+    ginibreComplex m n = ENNReal.ofReal ((Real.pi ^ (m * n))⁻¹) •
+      volume.withDensity fun X : Matrix (Fin m) (Fin n) ℂ ↦
+        ENNReal.ofReal (Real.exp (-(X * Xᴴ).trace.re)) := by
+  rw [ginibreComplex_eq_withDensity, ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  refine congrArg _ (funext fun X ↦ ?_)
+  rw [ginibreComplexPDF_eq_exp_neg_trace, Pi.smul_apply, smul_eq_mul,
+    ← ENNReal.ofReal_mul (by positivity), div_eq_inv_mul]
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory

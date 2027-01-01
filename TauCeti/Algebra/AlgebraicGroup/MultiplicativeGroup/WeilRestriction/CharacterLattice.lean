@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
@@ -41,17 +42,25 @@ lattice is `ℤ²`, and complex conjugation exchanges the two basis vectors.
 In the namespace `TauCeti.Algebra.WeilRestriction`:
 
 * `multiplicativeGroupCharacter τ`: the character `χ_τ` of `Res_{B/K} 𝔾ₘ` over `Ω`.
-* `apply_multiplicativeGroupCharacter`: the value of `χ_τ` at a point.
+* `apply_multiplicativeGroupCharacter`, `val_characterValue_multiplicativeGroupCharacter`: the value
+  of `χ_τ` at a point.
+* `AlgHom.characterValue_multiplicativeGroupCharacter_basePointsMulEquiv_symm`, in the root
+  namespace: `χ_τ` takes the value `τ(b)` at the rational point of a unit `b` of `B`.
 * `smul_multiplicativeGroupCharacter`: `σ • χ_τ = χ_{σ • τ}`.
 * `multiplicativeGroupSplitting`: the bialgebra isomorphism
   `Ω[ℤ^{Hom_K(B, Ω)}] ≃ₐc[Ω] Ω ⊗[K] Res_{B/K} 𝔾ₘ`, for a field `Ω` that splits `B`.
+* `algHom_ext_multiplicativeGroupCharacter`: an algebra map out of the coordinate ring over a
+  field `Ω` that splits `B` is determined by its values on the characters `χ_τ`.
 * `multiplicativeGroupCharacterEquiv`: the additive isomorphism from `ℤ[Hom_K(B, Ω)]` to the
   characters over `Ω`, and `multiplicativeGroupCharacterEquiv_ofMulAction`: it commutes with the
   automorphisms of `Ω` over `K`.
 * `multiplicativeGroupGeometricCharacterRepresentationEquiv`:
   **`X^*(Res_{B/K} 𝔾ₘ) = ℤ[Hom_K(B, Kᵃˡ)]`** as representations of the absolute Galois group, for
   `B` finite étale over a field `K`.
-* `torus_multiplicativeGroup`: for such `B` the group `Res_{B/K} 𝔾ₘ` is a torus.
+* `torus_multiplicativeGroup`: for `B` finite étale over a field `K` the group `Res_{B/K} 𝔾ₘ` is a
+  torus, and `multiplicativeGroupTorus K B` is this torus.
+* `multiplicativeGroupCharacterBasis`: the basis of the character lattice of this torus given by the
+  characters `χ_τ`, which the absolute Galois group permutes.
 
 ## References
 
@@ -113,6 +122,31 @@ theorem apply_multiplicativeGroupCharacter {R : Type*} [CommRing R] [Algebra K R
   induction y with
   | add y z hy hz => simp only [map_add, hy, hz]
   | tmul b w => simp [Algebra.smul_def]
+
+/-- The value of the character `χ_τ` at the point of `Res_{B/K} 𝔾ₘ` with unit `u` of `B ⊗[K] R` is
+`(τ ⊗ R)(u)`, where `τ ⊗ R` sends `b ⊗ r` to `τ(b) r`. -/
+theorem val_characterValue_multiplicativeGroupCharacter {R : Type*} [CommRing R] [Algebra K R]
+    [Algebra Ω R] [IsScalarTower K Ω R] (τ : B →ₐ[K] Ω)
+    (x : WithConv (WeilRestriction K B B[T;T⁻¹] →ₐ[K] R)) :
+    ((multiplicativeGroupCharacter τ).characterValue R
+        (AlgHom.baseChangePointsMulEquiv (K := Ω) x) : R) =
+      Algebra.TensorProduct.productMap ((IsScalarTower.toAlgHom K Ω R).comp τ) (AlgHom.id K R)
+        (multiplicativeGroupPoints K B R x : B ⊗[K] R) := by
+  simpa using apply_multiplicativeGroupCharacter τ x.ofConv
+
+/-- **The value of `χ_τ` at a rational point.** At the point of `Res_{B/K} 𝔾ₘ` over `K` that
+classifies a unit `b` of `B`, viewed as a point over `Ω`, the character `χ_τ` takes the value
+`τ(b)`. -/
+theorem _root_.AlgHom.characterValue_multiplicativeGroupCharacter_basePointsMulEquiv_symm
+    (τ : B →ₐ[K] Ω) (b : Bˣ) :
+    (multiplicativeGroupCharacter τ).characterValue Ω (AlgHom.baseChangePointsMulEquiv (K := Ω)
+      (AlgHom.mapValue (Algebra.ofId K Ω)
+        ((basePointsMulEquiv K B B[T;T⁻¹]).symm (toConv (laurentEval b))))) =
+      Units.map (τ : B →* Ω) b := by
+  ext
+  rw [val_characterValue_multiplicativeGroupCharacter, AlgHom.mapValue_apply,
+    multiplicativeGroupPoints_naturality, multiplicativeGroupPoints_basePointsMulEquiv_symm]
+  simp
 
 /-- **Automorphisms of the coefficients permute the characters `χ_τ`**: an automorphism `σ` of `Ω`
 over `K` sends `χ_τ` to `χ_{σ ∘ τ}`. -/
@@ -245,6 +279,19 @@ theorem multiplicativeGroupSplitting_symm_val (τ : B →ₐ[K] Ω) :
   rw [BialgEquiv.apply_symm_apply, multiplicativeGroupSplitting_single_one,
     Finsupp.prod_single_index (zpow_zero _), zpow_one]
 
+/-- **An algebra map out of the coordinate ring of `Res_{B/K} 𝔾ₘ` over `Ω` is determined by its
+values on the characters `χ_τ`**, for a field `Ω` that splits `B`. -/
+theorem algHom_ext_multiplicativeGroupCharacter {R : Type*} [Semiring R] [Algebra Ω R]
+    {f g : Ω ⊗[K] WeilRestriction K B B[T;T⁻¹] →ₐ[Ω] R}
+    (h : ∀ τ : B →ₐ[K] Ω, f (multiplicativeGroupCharacter τ).val =
+      g (multiplicativeGroupCharacter τ).val) : f = g := by
+  let e := (multiplicativeGroupSplitting K B Ω).toAlgEquiv
+  have key : f.comp e.toAlgHom = g.comp e.toAlgHom := by
+    refine MonoidAlgebra.algHom_ext' (Finsupp.mulHom_ext' fun τ ↦ MonoidHom.ext_mint ?_)
+      (Subsingleton.elim _ _)
+    simpa [e] using h τ
+  exact (AlgHom.cancel_right e.surjective).mp key
+
 variable (K B Ω)
 
 /-- **The characters of `Res_{B/K} 𝔾ₘ` over a field `Ω` that splits `B`** are the free abelian
@@ -359,6 +406,40 @@ theorem torus_multiplicativeGroup :
   · exact CategoryTheory.ObjectProperty.isoMk _
       (_root_.CommHopfAlgCat.isoMk (multiplicativeGroupSplitting K B (AlgebraicClosure K)))
   · exact inferInstanceAs (IsMulTorsionFree (Multiplicative (_ →₀ ℤ)))
+
+/-- **The torus `Res_{B/K} 𝔾ₘ`** of a finite étale algebra `B` over a field `K`. -/
+noncomputable abbrev multiplicativeGroupTorus : TorusCommHopfAlgCat K :=
+  ⟨.of K (WeilRestriction K B B[T;T⁻¹]), torus_multiplicativeGroup K B⟩
+
+/-- The basis of the character lattice of `Res_{B/K} 𝔾ₘ` given by the characters `χ_τ`. -/
+noncomputable def multiplicativeGroupCharacterBasis :
+    Module.Basis (B →ₐ[K] AlgebraicClosure K) ℤ
+      (CommHopfAlgCat.additiveCharacterGroup (multiplicativeGroupTorus K B).obj.obj) :=
+  (MonoidAlgebra.basis (B →ₐ[K] AlgebraicClosure K) ℤ).map
+    (multiplicativeGroupGeometricCharacterRepresentationEquiv K B).toLinearEquiv
+
+variable {K B}
+
+/-- The basis vector of `τ` is the character `χ_τ`. -/
+@[simp]
+theorem multiplicativeGroupCharacterBasis_apply (τ : B →ₐ[K] AlgebraicClosure K) :
+    multiplicativeGroupCharacterBasis K B τ = .ofMul (multiplicativeGroupCharacter τ) := by
+  -- `rw` cannot be used here: the module of `geometricCharacterRepresentation` is the character
+  -- lattice only by unfolding its definition.
+  refine (Module.Basis.map_apply _ _ τ).trans ?_
+  rw [MonoidAlgebra.basis_apply]
+  exact (multiplicativeGroupGeometricCharacterRepresentationEquiv_single τ 1).trans (one_zsmul _)
+
+/-- **The absolute Galois group permutes the characters `χ_τ`**: the element `σ` sends `χ_τ` to the
+character of `σ ∘ τ`. -/
+theorem smul_multiplicativeGroupCharacterBasis (σ : Field.absoluteGaloisGroup K)
+    (τ : B →ₐ[K] AlgebraicClosure K) :
+    σ • multiplicativeGroupCharacterBasis K B τ =
+      multiplicativeGroupCharacterBasis K B (σ • τ) := by
+  rw [multiplicativeGroupCharacterBasis_apply, multiplicativeGroupCharacterBasis_apply]
+  -- The action of `Field.absoluteGaloisGroup K` on both sides is that of `Kᵃˡ ≃ₐ[K] Kᵃˡ`.
+  exact congrArg Additive.ofMul
+    (smul_multiplicativeGroupCharacter (Field.absoluteGaloisGroup.toAlgEquiv σ) τ)
 
 end Geometric
 

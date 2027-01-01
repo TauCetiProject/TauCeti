@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.TimeDependent
+public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.Morse.MinCriticalCount
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Hessian
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere
@@ -30,8 +30,8 @@ map is the rotation of angle `a t` given by Rodrigues' formula (`TauCeti.rodrigu
 `φₜ(x) = x + sin (a t) (v × x) + (1 - cos (a t)) (v × (v × x))`
 
 (`TauCeti.ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight`). As the Hamiltonian does not
-depend on time, its time-dependent flow from time `s` to time `t` is the same rotation, of angle
-`a (t - s)` (`TauCeti.timeDependentFlowOf_hamiltonianVectorField_mul_sphereHeight`).
+depend on time, its time-dependent flow from time `s` to time `t` is `φ_{t - s}`
+(`ContMDiff.timeDependentFlowOf_const`), the rotation of angle `a (t - s)`.
 
 So the fixed points of `φₜ` are read off the angle. A point is fixed by `φₜ` exactly when
 `cos (a t) = 1` or the point is one of the poles `±v`
@@ -62,8 +62,6 @@ diffeomorphisms and the critical points of functions on `S²`, whose least numbe
 
 * `TauCeti.ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight`: the Hamiltonian flow of
   `a h_v` is the rotation about `v` of angle `a t`, by Rodrigues' formula.
-* `TauCeti.timeDependentFlowOf_hamiltonianVectorField_mul_sphereHeight`: its time-dependent flow
-  is the same rotation.
 * `TauCeti.flowOf_hamiltonianVectorField_mul_sphereHeight_eq_self_iff`: its fixed points are the
   poles `±v`, and every point when `cos (a t) = 1`.
 * `TauCeti.fixedPoints_flowOf_hamiltonianVectorField_mul_sphereHeight`: for `cos (a t) ≠ 1` the
@@ -182,26 +180,9 @@ theorem ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight (a : ℝ) (v x :
       (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) t x : S²) : ℝ³) =
       rodriguesRotation (ofLp (v : ℝ³)) (a * t) (ofLp (x : ℝ³)) := by
   conv_lhs => rw [← codRestrict_rotationCurve_zero a v x]
-  rw [flowOf_eq_of_isMIntegralCurve (I := 𝓡 2)
-    (contMDiff_hamiltonianVectorField_mul_sphereHeight a v)
-    (isMIntegralCurve_rotationCurve a v x) t,
+  rw [(isMIntegralCurve_rotationCurve a v x).flowOf_eq
+    (fun _ ↦ contMDiff_hamiltonianVectorField_mul_sphereHeight a v _) t,
     val_codRestrict_apply, ofLp_rotationCurve]
-
-/-- The flow of `a h_v` is the time-independent case of its time-dependent Hamiltonian flow: the
-evolution from time `s` to time `t` is the time-`(t - s)` map, the rotation of angle
-`a (t - s)`. -/
-theorem timeDependentFlowOf_hamiltonianVectorField_mul_sphereHeight (a : ℝ) (v : S²) (s t : ℝ) :
-    timeDependentFlowOf (I := 𝓡 2)
-        (fun _ ↦ sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) s t =
-      flowOf (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) (t - s) := by
-  funext x
-  -- The rotation through `x` is defined for all time, so the flow is defined at `(t - s, x)`.
-  have hmem : (t - s, x) ∈ flowDomain
-      (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) :=
-    mem_flowDomain.2 ((isMIntegralCurve_rotationCurve a v x).maximalIntegralCurveInterval_eq_univ
-      (codRestrict_rotationCurve_zero a v x) ▸ mem_univ _)
-  exact (timeDependentFlowOf_const_eq_flowOf_of_mem
-    (contMDiff_hamiltonianVectorField_mul_sphereHeight a v) hmem).2
 
 /-- **The fixed points of a rotation of `S²`.** A point is fixed by the time-`t` map of the
 Hamiltonian flow of `a h_v` exactly when the rotation angle `a t` has cosine `1` or the point is

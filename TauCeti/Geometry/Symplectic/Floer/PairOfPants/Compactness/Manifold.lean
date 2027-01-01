@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Order.Interval.Set.Prod
 
 /-!
@@ -84,6 +85,10 @@ most the energy of `u`
 (`contMDiff_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`). These are the hypotheses of the breaking of Floer
 half-cylinders, `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking`.
+
+For a family of perturbations which is `C^(n + 1)` jointly in a parameter, the Hamiltonian vector
+fields are `C^n` in the charts of `M` jointly in the parameter
+(`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_of_family`).
 
 For compactness on the whole of `S`, the interiors of the truncations `S_{(Lₖ - 2)/2}` exhaust `S`
 as `Lₖ → ∞` (`TauCeti.Floer.exhaustion_interior_truncation`).
@@ -233,6 +238,23 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation
   hω.contDiffOn_hamiltonianVectorFieldInChartAt
     (fun _ hz x ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x w).of_le
       (by norm_num)) α
+
+/-- **The Hamiltonian vector fields of a `C^(n + 1)` family of perturbations are `C^n` in every
+chart.** Let the perturbations `K_p` on `S × M` be `C^(n + 1)` jointly in `p`, at the points of a
+set `O` of parameters. The Hamiltonian vector fields of the components `z ↦ K_p(z)(w)`, read in the
+chart of `M` at `α`, are `C^n` on `O × S` times the chart target. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_of_family {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {K : P → ℂ → M → ℂ →L[ℝ] ℝ} {O : Set P} {n : ℕ∞} (hω : ω.IsNondegenerate)
+    (hK : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (n + 1)
+        (fun r : (P × (ℝ × ℝ)) × M ↦ K r.1.1 (equivRealProdCLM.symm r.1.2) r.2 v) ((p, z), x))
+    (w : ℂ) (α : M) : ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
+      (uncurry fun p z x ↦ K p (equivRealProdCLM.symm z) x w))
+      ((O ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (U := O ×ˢ thricePuncturedSphereReal)
+    (fun r hr x ↦ by
+      simpa only [uncurry_def] using contMDiffAt_prod_prod_modelWithCornersSelf_iff.1
+        (hK r.1 hr.1 r.2 hr.2 x w)) α
 
 /-- **Floer pairs of pants in a symplectic chart converge off finitely many bubbling points, for an
 energy bound over the part of the domain considered.** This is the compactness theorem for Floer
@@ -444,7 +466,8 @@ theorem contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart
       ((hu.contMDiffAt (hU.mem_nhds (hS z hz))).mdifferentiableAt (by norm_num)) h
   -- The energy of `v` over `Ω` is at most the energy of `u` over `U`.
   have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le_of_isOpen q hKH hH hHd
-    hU (hu.mdifferentiableOn (by norm_num)) (le_max_left T₀ 0) hUq R hΩ.measurableSet hΩT).trans hE
+    hU (hu.mdifferentiableOn (by norm_num)) (le_max_left T₀ 0) hUq R hΩ.measurableSet
+    fun z hz ↦ prod_mono subset_rfl Ioo_subset_Ico_self (hΩT z hz)).trans hE
   -- The Hamiltonian vector fields of `0` and of `H'_q(t)` are continuous, so the energy bound
   -- over `Ω` is one for the Bochner integral.
   have hX {F : ℝ × ℝ → M → ℝ} (hF : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2 (uncurry F)) :
@@ -688,7 +711,8 @@ theorem contMDiff_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart
   have hΩ : IsOpen (Ioi a ×ˢ Ioo (0 : ℝ) 1) := isOpen_Ioi.prod isOpen_Ioo
   have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen q
     hKH hH hHd hU (hu.mdifferentiableOn (by norm_num)) le_rfl (fun ζ _ ↦ hUq ζ)
-    hΩ.measurableSet (t₀ := 0) (by rw [zero_add])).trans hE
+    hΩ.measurableSet (t₀ := 0)
+    (by rw [zero_add]; exact prod_mono subset_rfl Ioo_subset_Ico_self)).trans hE
   have hnn (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ Ioo (0 : ℝ) 1) :=
     floerEnergyDensity_nonneg (u := v) hω (hJt _ _) (hvfl z hz.1.le)
   -- The vector fields of the data `0` and `H'_q(t) dt` are continuous.

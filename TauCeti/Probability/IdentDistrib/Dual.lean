@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.HahnBanach
 public import TauCeti.MeasureTheory.Measure.AEMeasurable
 public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 public import TauCeti.Probability.IdentDistrib.Embedding
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Identifying strongly measurable laws by scalar projections
@@ -74,12 +75,8 @@ theorem MeasureTheory.AEStronglyMeasurable.identDistrib_of_dual {E Ω Ω' : Type
       simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply, hω] using hM (f₀ ω)
     have hLg : (M.comp e) ∘ g =ᵐ[ν] L ∘ g₀ := hgg₀.mono fun ω hω ↦ by
       simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply, hω] using hM (g₀ ω)
-    exact ((IdentDistrib.of_ae_eq (h (M.comp e)).aemeasurable_fst hLf).symm.trans
-      (h (M.comp e)) |>.trans
-      (IdentDistrib.of_ae_eq (h (M.comp e)).aemeasurable_snd hLg)).map_eq
+    exact ((h (M.comp e)).congr hLf hLg).map_eq
   have hid' : IdentDistrib (e ∘ f) (e ∘ g) μ ν :=
-    (IdentDistrib.of_ae_eq hf'.aemeasurable hff₀).trans
-      ((hid.comp measurable_subtypeVal).trans
-        (IdentDistrib.of_ae_eq hg'.aemeasurable hgg₀).symm)
+    (hid.comp measurable_subtypeVal).congr hff₀.symm hgg₀.symm
   exact (UniformSpace.Completion.coe_isometry (α := E)).isEmbedding.isInducing.identDistrib_iff
     hf.aemeasurable hg.aemeasurable |>.1 hid'

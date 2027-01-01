@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
@@ -64,7 +65,9 @@ one vector bundle takes a given value, is a different notion.
   the rank locus.
 * `AlgebraicGeometry.Scheme.Modules.Hom.minorsIdeal_eq_bot_iff_exteriorPower_map_eq_zero`: the
   `p × p` minors of `φ` vanish exactly when `⋀ᵖ φ = 0`. For `p = 1` this says `φ = 0`
-  (`AlgebraicGeometry.Scheme.Modules.Hom.minorsIdeal_one_eq_bot_iff`).
+  (`AlgebraicGeometry.Scheme.Modules.Hom.minorsIdeal_one_eq_bot_iff`), so the `1 × 1` minors cut out
+  the locus where `φ` vanishes
+  (`AlgebraicGeometry.Scheme.Modules.Hom.minorsIdeal_one_le_ker_iff`).
 * `AlgebraicGeometry.Scheme.Modules.Hom.fittingIdeal_cokernel_eq_minorsIdeal`: comparison with the
   Fitting ideals of the cokernel.
 * `AlgebraicGeometry.Scheme.Modules.Hom.mem_support_minorsIdeal_iff`: the points of the closed
@@ -239,6 +242,12 @@ theorem minorsIdeal_one_eq_bot_iff : φ.minorsIdeal hN 1 = ⊥ ↔ φ = 0 := by
   let e : exteriorPower (X := X) 1 ≅ 𝟭 _ := SheafOfModules.exteriorPowerOneIso X.sheaf
   rw [minorsIdeal_eq_bot_iff_exteriorPower_map_eq_zero, ← NatIso.naturality_2 e φ,
     comp_eq_zero_iff_of_epi, comp_eq_zero_iff_of_mono, Functor.id_map]
+
+/-- The ideal of `1 × 1` minors of `φ` cuts out the locus where `φ` vanishes: it lies in the kernel
+of a morphism `g : T ⟶ X` exactly when `g^* φ` is zero. -/
+theorem minorsIdeal_one_le_ker_iff {T : Scheme.{u}} (g : T ⟶ X) :
+    φ.minorsIdeal hN 1 ≤ g.ker ↔ (pullback g).map φ = 0 := by
+  rw [IdealSheafData.le_ker_iff_comap_eq_bot, ← minorsIdeal_pullback, minorsIdeal_one_eq_bot_iff]
 
 /-- The zero morphism has no nonzero minors of positive size. -/
 @[simp]

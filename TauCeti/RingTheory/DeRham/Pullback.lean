@@ -41,6 +41,8 @@ de Rham complexes `TauCeti.DeRham.complexMap f : complex A B ⟶ complex A C`, f
 * `TauCeti.DeRham.pullback_toAlgHom_smul`: pullback along a scalar-tower map is `B`-linear.
 * `TauCeti.DeRham.exteriorPower_map_mapBaseChange_baseChangeEquiv`: for a tower `R → A → S`,
   pullback `Ωʳ_(A/R) → Ωʳ_(S/R)` is `⋀ʳ` of `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]` on `1 ⊗ α`.
+* `TauCeti.DeRham.isBaseChange_pullbackTowerLinear_of_bijective`: if `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]` is
+  bijective, then `Ωⁿ_(S/R)` is the base change of `Ωⁿ_(A/R)` for every `n`.
 * `TauCeti.DeRham.exteriorPower_map_map_d`: for a tower `R → A → S`, the change-of-base map
   `Ω•_(S/R) → Ω•_(S/A)` commutes with the de Rham differential.
 * `TauCeti.DeRham.pullback_wedge`, `TauCeti.DeRham.pullback_wedgeLeft`: pullback preserves wedge
@@ -70,7 +72,7 @@ Mathlib's `RingHomCompTriple` instance for algebra homomorphisms is phrased with
 * The Stacks Project, Section 10.132 (Tag 0FKF), the functoriality of the de Rham complex.
 -/
 
-universe u
+universe u v
 
 namespace TauCeti.DeRham
 
@@ -322,6 +324,19 @@ theorem exteriorPower_map_mapBaseChange_baseChangeEquiv {r : ℕ} (α : Forms R 
       one_smul, exteriorPower.map_apply_ιMulti]
     simp [Function.comp_def]
 
+/-- If the comparison `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]` is bijective, pullback `Ωⁿ_(A/R) → Ωⁿ_(S/R)` exhibits
+`Ωⁿ_(S/R)` as the base change of `Ωⁿ_(A/R)` along `A → S`, for every `n`. -/
+theorem isBaseChange_pullbackTowerLinear_of_bijective
+    (h : Function.Bijective (mapBaseChange R A S)) (n : ℕ) :
+    IsBaseChange S (pullbackTowerLinear R A S n) := by
+  refine IsBaseChange.of_equiv ((exteriorPower.baseChangeEquiv A Ω[A⁄R] S n).trans
+    ((LinearEquiv.ofBijective _ h).exteriorPower n)) fun ω ↦ ?_
+  have h' : (LinearEquiv.ofBijective _ h).toLinearMap = mapBaseChange R A S :=
+    LinearMap.ext fun x ↦ LinearEquiv.ofBijective_apply _ x
+  rw [LinearEquiv.trans_apply, pullbackTowerLinear_apply,
+    ← exteriorPower_map_mapBaseChange_baseChangeEquiv S ω, ← LinearEquiv.coe_toLinearMap,
+    LinearEquiv.exteriorPower_toLinearMap, h']
+
 /-- For a tower `R → A → S`, the map `Ωⁿ_(S/R) → Ωⁿ_(S/A)` induced by `Ω[S⁄R] → Ω[S⁄A]` commutes
 with the de Rham differentials: it is a morphism of de Rham complexes. -/
 @[simp]
@@ -349,7 +364,7 @@ end ChangeOfBase
 
 section ComplexMap
 
-variable {A B C E : Type u} [CommRing A] [CommRing B] [CommRing C] [CommRing E]
+variable {A : Type u} {B C E : Type v} [CommRing A] [CommRing B] [CommRing C] [CommRing E]
   [Algebra A B] [Algebra A C] [Algebra A E]
 
 public section

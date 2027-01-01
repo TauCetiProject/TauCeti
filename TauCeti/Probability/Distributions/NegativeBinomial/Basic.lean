@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.Probability.Distributions.Geometric
 public import TauCeti.Analysis.Analytic.Binomial
 public import TauCeti.Probability.GeneratingFunction
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Multichoose
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -116,44 +118,15 @@ theorem negativeBinomialWeightReal_eq_gamma (hr : r ≠ 0) (k : ℕ) :
       Real.Gamma (k + r) / (k.factorial * Real.Gamma r) * Real.rpow p r * (1 - p) ^ k := by
   rw [negativeBinomialWeightReal, ite_eq_right hr]
 
-private theorem gamma_ratio_eq_multichoose (hr : 0 < r) (k : ℕ) :
-    Real.Gamma (k + r) / (k.factorial * Real.Gamma r) = Ring.multichoose r k := by
-  have hpoch : ∀ n : ℕ,
-      (ascPochhammer ℕ n).smeval r = Real.Gamma (n + r) / Real.Gamma r := by
-    intro n
-    rw [Polynomial.ascPochhammer_smeval_eq_eval]
-    have hz : ∀ m : ℕ, (r : ℂ) ≠ -m := by
-      intro m hm
-      have : r = -(m : ℝ) := by exact_mod_cast congrArg Complex.re hm
-      linarith [hr]
-    have h := Complex.Gamma_add_nat_div_Gamma_eq (n := n) (r : ℂ) hz
-    have hpoly : (ascPochhammer ℂ n).eval (r : ℂ) =
-        Complex.ofRealHom ((ascPochhammer ℝ n).eval r) := by
-      rw [ascPochhammer_eval₂ (S := ℝ) (T := ℂ) Complex.ofRealHom]
-      exact Polynomial.eval₂_at_apply Complex.ofRealHom r
-    have hcomplex : ((Real.Gamma (n + r) / Real.Gamma r : ℝ) : ℂ) =
-        (ascPochhammer ℂ n).eval (r : ℂ) := by
-      have harg : (r : ℂ) + n = ((n + r : ℝ) : ℂ) := by
-        push_cast
-        ring
-      rw [h.symm, harg]
-      simp only [Complex.Gamma_ofReal, Complex.ofReal_div]
-    exact Complex.ofReal_inj.mp (hcomplex.trans hpoly).symm
-  have h := Ring.factorial_nsmul_multichoose_eq_ascPochhammer r k
-  rw [nsmul_eq_mul, hpoch] at h
-  calc
-    Real.Gamma (k + r) / (k.factorial * Real.Gamma r) =
-        (Real.Gamma (k + r) / Real.Gamma r) / k.factorial := by ring
-    _ = ((k.factorial : ℝ) * Ring.multichoose r k) / k.factorial := by rw [← h]
-    _ = Ring.multichoose r k := by field_simp
-
 /-- The real negative-binomial mass in its multichoose coefficient form, including shape zero. -/
 theorem negativeBinomialWeightReal_eq_coeff (hr : 0 ≤ r) (k : ℕ) :
     negativeBinomialWeightReal r p k =
       (Ring.multichoose r k : ℝ) * Real.rpow p r * (1 - p) ^ k := by
   rcases hr.eq_or_lt with rfl | hr
   · cases k <;> simp [negativeBinomialWeightReal]
-  · rw [negativeBinomialWeightReal_eq_gamma hr.ne' k, gamma_ratio_eq_multichoose hr k]
+  · rw [negativeBinomialWeightReal_eq_gamma hr.ne' k,
+      Real.multichoose_eq_Gamma_div (Real.ne_neg_natCast_of_pos hr) k, add_comm r,
+      mul_comm (Real.Gamma r)]
 
 /-- At success probability one, the negative-binomial law is concentrated at zero. -/
 @[simp]
@@ -178,12 +151,8 @@ private theorem negativeBinomialWeightReal_nonneg (hr : 0 ≤ r) (hp : 0 ≤ p) 
   rcases hp.eq_or_lt with rfl | hp
   · simp [negativeBinomialWeightReal, hr.ne', Real.zero_rpow hr.ne']
   rw [negativeBinomialWeightReal_eq_coeff hr.le k]
-  have hcoeff : 0 ≤ (Ring.multichoose r k : ℝ) := by
-    rw [← gamma_ratio_eq_multichoose hr k]
-    exact div_nonneg (Real.Gamma_pos_of_pos (by positivity)).le
-      (mul_nonneg (by positivity) (Real.Gamma_pos_of_pos hr).le)
-  exact mul_nonneg (mul_nonneg hcoeff (Real.rpow_pos_of_pos hp r).le)
-    (pow_nonneg (by linarith) k)
+  exact mul_nonneg (mul_nonneg (TauCeti.Ring.multichoose_nonneg hr.le k)
+    (Real.rpow_pos_of_pos hp r).le) (pow_nonneg (by linarith) k)
 
 /-- The real-valued mass agrees with the `toReal` of the nonnegative mass, including boundaries. -/
 theorem negativeBinomialWeight_toReal (hr : 0 ≤ r) (hp : 0 ≤ p) (hp1 : p ≤ 1) (k : ℕ) :
@@ -326,10 +295,8 @@ theorem negativeBinomialWeightReal_pos_iff {r p : ℝ} (hr : 0 ≤ r) (hp : 0 < 
   · by_cases hk : k = 0
     · simp [negativeBinomialWeightReal, hk]
     · simp [negativeBinomialWeightReal, hk]
-  rw [negativeBinomialWeightReal_eq_gamma hr.ne' k]
-  have hcoeff : 0 < Real.Gamma (k + r) / (k.factorial * Real.Gamma r) := by
-    apply div_pos (Real.Gamma_pos_of_pos (by positivity))
-    exact mul_pos (by positivity) (Real.Gamma_pos_of_pos hr)
+  rw [negativeBinomialWeightReal_eq_coeff hr.le k]
+  have hcoeff : 0 < Ring.multichoose r k := TauCeti.Ring.multichoose_pos hr k
   have hp_rpow : 0 < Real.rpow p r := Real.rpow_pos_of_pos hp r
   constructor
   · intro h
@@ -444,7 +411,7 @@ theorem negativeBinomialMeasure_conv_negativeBinomialMeasure {r s p : ℝ}
     have hbase : 0 < p / (1 - (1 - p) * t) := by
       apply div_pos hp
       exact sub_pos.mpr (lt_of_le_of_lt (le_abs_self _) hdom)
-    rw [Measure.pgf_conv_of_abs_le_one _ _ ht_abs.le,
+    rw [Measure.pgf_conv,
       pgf_negativeBinomialMeasure hr hp hp1 hdom,
       pgf_negativeBinomialMeasure hs hp hp1 hdom,
       pgf_negativeBinomialMeasure (add_pos hr hs) hp hp1 hdom]

@@ -58,6 +58,10 @@ contraction `(⋀ᵖ M)* ⊗ ⋀ᵖ M → R` is onto because `⋀ᵖ M` is inver
 * `Matrix.det_exteriorSquareFinThree`: the case `n = 3`, `r = 2`, for the exterior square
   `Matrix.exteriorSquareFinThree` of a `3 × 3` matrix: its determinant is `(det A)²`.
 * `LinearMap.det_exteriorPower_map`: the same for an endomorphism of a free module.
+* `LinearMap.det_exteriorPower_map_of_nonempty_linearEquiv` and
+  `LinearEquiv.det_exteriorPower_of_nonempty_linearEquiv`: for `0 < r`, an endomorphism of a free
+  module whose `r`-th exterior power is free of rank one, that is, of rank `r`, acts on it with
+  its determinant.
 * `LinearMap.projectiveDet_exteriorPower_map`: the same for an endomorphism of a finite projective
   module of constant rank.
 * `LinearMap.span_projectiveDet_comp_eq_top`: the determinants of the endomorphisms of `Rᵖ`
@@ -78,14 +82,12 @@ variable {R : Type*} [CommRing R] {ι : Type*} [LinearOrder ι] [Fintype ι]
 
 /-- The determinant of the `r`-th compound matrix, as a multiplicative map of square matrices. -/
 private noncomputable def detCompoundHom (R : Type*) [CommRing R] (r : ℕ) :
-    Matrix ι ι R →* R where
-  toFun A := (A.compound r).det
-  map_one' := by simp
-  map_mul' A B := by simp [compound_mul]
+    Matrix ι ι R →* R :=
+  detMonoidHom.comp (compoundMonoidHom R ι r)
 
 private theorem detCompoundHom_apply (r : ℕ) (A : Matrix ι ι R) :
-    detCompoundHom R r A = (A.compound r).det :=
-  rfl
+    detCompoundHom R r A = (A.compound r).det := by
+  simp [detCompoundHom]
 
 /-- When `2` is a unit, transvections have compound matrices of determinant one: the
 multiplicative map `A ↦ det (A.compound r)` takes the same value on `t(c)` and on its conjugate
@@ -136,7 +138,7 @@ private theorem det_compound_of_two_ne_zero {K : Type*} [Field K] (h2 : (2 : K) 
     rw [map_list_prod, List.map_map]
     exact List.prod_eq_one fun x hx ↦ by
       obtain ⟨t, -, rfl⟩ := List.mem_map.mp hx
-      exact det_compound_transvection (Ne.isUnit h2) t.hij t.c r
+      exact (detCompoundHom_apply r _).trans (det_compound_transvection (Ne.isUnit h2) t.hij t.c r)
   have h := hcomp L
   have h' := hcomp L'
   rw [detCompoundHom_apply] at h h'
@@ -207,6 +209,21 @@ theorem det_exteriorPower_map [Module.Free R M] (f : M →ₗ[R] M) {r : ℕ} (h
     have := Module.Finite.finite_basis (b.exteriorPower r)
     exact not_finite (Set.powersetCard (Module.Free.ChooseBasisIndex R M) r)
 
+/-- An endomorphism `f` of a free module `M` whose `r`-th exterior power `⋀ʳM` is free of rank one,
+for `0 < r`, that is, of a free module of rank `r`, acts on `⋀ʳM` with determinant `det f`. -/
+theorem det_exteriorPower_map_of_nonempty_linearEquiv [Module.Free R M] {r : ℕ}
+    [Nonempty (R ≃ₗ[R] ⋀[R]^r M)] (f : M →ₗ[R] M) (hr : 0 < r) :
+    LinearMap.det (exteriorPower.map r f) = LinearMap.det f := by
+  nontriviality R
+  rw [det_exteriorPower_map f hr]
+  by_cases hM : Module.Finite R M
+  · obtain ⟨e⟩ := ‹Nonempty (R ≃ₗ[R] ⋀[R]^r M)›
+    -- `⋀ʳM` has rank `(finrank R M).choose r = 1`, so `M` has rank `r`
+    have h1 : (finrank R M).choose r = 1 := by
+      rw [← exteriorPower.finrank_eq, ← e.finrank_eq, Module.finrank_self]
+    rw [(Nat.choose_eq_one_iff.1 h1).resolve_left hr.ne', Nat.choose_self, pow_one]
+  · rw [det_eq_one_of_not_module_finite hM, one_pow]
+
 /-- **The Sylvester–Franke theorem** for finite projective modules: for `0 < r`, an endomorphism
 `f` of a finite projective module of constant rank `d` acts on its `r`-th exterior power with
 determinant `projectiveDet f ^ (d - 1).choose (r - 1)`. -/
@@ -268,3 +285,18 @@ theorem span_projectiveDet_comp_eq_top [Module.Finite R M] [Module.Projective R 
   exact hpair θ m
 
 end LinearMap
+
+namespace LinearEquiv
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- An automorphism `g` of a free module `M` whose `r`-th exterior power `⋀ʳM` is free of rank one,
+for `0 < r`, acts on `⋀ʳM` with determinant `det g`, as a unit. -/
+theorem det_exteriorPower_of_nonempty_linearEquiv [Module.Free R M] {r : ℕ}
+    [Nonempty (R ≃ₗ[R] ⋀[R]^r M)] (g : M ≃ₗ[R] M) (hr : 0 < r) :
+    LinearEquiv.det (g.exteriorPower r) = LinearEquiv.det g :=
+  Units.ext <| by
+    rw [coe_det, coe_det, exteriorPower_toLinearMap,
+      LinearMap.det_exteriorPower_map_of_nonempty_linearEquiv _ hr]
+
+end LinearEquiv

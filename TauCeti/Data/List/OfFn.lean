@@ -17,7 +17,8 @@ The number of occurrences of a letter `s` among the first `j` letters of the wor
 `f 0, …, f (k - 1)` is the number of positions `a < j` with `f a = s`
 (`List.count_take_ofFn`). This is the occurrence-count form of `List.sum_take_ofFn`.
 
-The lemma `List.take_succ_ofFn` extends a prefix by the next entry. For consecutive blocks
+The lemma `List.take_succ_ofFn` extends a prefix by the next entry, and
+`List.count_take_succ_ofFn` is the resulting recurrence for letter counts. For consecutive blocks
 of possibly different lengths, `List.val_finSigmaFinEquiv_eq_sum_take_ofFn` computes the index
 of an entry as the sum of the preceding block lengths plus its offset in the current block.
 Then `List.getElem?_flatten_ofFn` reads that entry in the flattened list.
@@ -39,10 +40,20 @@ otherwise (`List.contractNth_of_length_le`).
 Updating a tuple at `i` replaces the entry `i` of its list, keeping the entries before and after
 it (`List.ofFn_update`), and removing the entry `i` of a tuple erases it from the list
 (`List.eraseIdx_ofFn`).
+Indexing `List.ofFn v` from any starting index pairs each entry with its shifted position
+(`List.zipIdx_ofFn`).
 
 A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly when it is a prefix of
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
-(`List.ofFn_eq_iff_prefix_ofFn`).
+(`List.ofFn_eq_iff_prefix_ofFn`). In particular the words of the first `m` and of the first `n ≥ m`
+terms of `ω` are comparable (`List.ofFn_prefix_ofFn`).
+
+Every list of length `n` is the list of a tuple on `Fin n` (`List.exists_ofFn_eq`). Pairing a list
+`w` with the list of a tuple `s` on `Fin w.length` lists the pairs `(w.get k, s k)`
+(`List.zip_ofFn_eq_map_finRange`).
+
+Any predicate on lists that holds at `[]` and is closed under some one-element extension holds
+along all finite prefixes of some infinite sequence (`List.exists_forall_ofFn`).
 -/
 
 public section
@@ -75,10 +86,33 @@ theorem count_take_ofFn {α : Type*} [DecidableEq α] {k : ℕ} (f : Fin k → �
 
 variable {α : Type*} {l m n : ℕ}
 
+/-- Every list of length `n` is the list of the values of a tuple on `Fin n`. -/
+theorem exists_ofFn_eq {w : List α} (hw : w.length = n) : ∃ f : Fin n → α, ofFn f = w :=
+  hw ▸ ⟨w.get, ofFn_get w⟩
+
+/-- Pairing a list `w` with the values of a tuple of the same length lists the pairs
+`(w.get k, s k)` for the positions `k` of `w`. -/
+theorem zip_ofFn_eq_map_finRange {β : Type*} (w : List α) (s : Fin w.length → β) :
+    w.zip (ofFn s) = (finRange w.length).map fun k ↦ (w.get k, s k) :=
+  ext_getElem (by simp) fun i h₁ h₂ ↦ by simp
+
+/-- If all values of a tuple `s` satisfy `P`, then so do the second entries of all pairs in the
+pairing of a list with the values of `s`. -/
+theorem forall_mem_zip_ofFn {β : Type*} {P : β → Prop} (w : List α) {s : Fin n → β}
+    (hs : ∀ i, P (s i)) : ∀ p ∈ w.zip (ofFn s), P p.2 :=
+  fun _ hp ↦ forall_mem_ofFn_iff.2 hs _ (of_mem_zip hp).2
+
 /-- The prefix of `List.ofFn f` through position `i` ends in `f i`. -/
 theorem take_succ_ofFn (f : Fin n → α) (i : Fin n) :
     (ofFn f).take (i.val + 1) = (ofFn f).take i.val ++ [f i] := by
   simp [take_add_one]
+
+/-- Lengthening a prefix of `List.ofFn f` by the letter `f i` raises the number of occurrences of
+`f i` by one and leaves the numbers of occurrences of the other letters unchanged. -/
+theorem count_take_succ_ofFn [DecidableEq α] (f : Fin n → α) (i : Fin n) (s : α) :
+    ((ofFn f).take (i.val + 1)).count s =
+      ((ofFn f).take i.val).count s + if f i = s then 1 else 0 := by
+  simp [take_succ_ofFn, count_singleton]
 
 /-- The index of a block entry is the total length of the preceding blocks plus its offset. -/
 theorem val_finSigmaFinEquiv_eq_sum_take_ofFn {k : Fin n → ℕ} (i : Fin n) (j : Fin (k i)) :
@@ -238,6 +272,20 @@ theorem ofFn_eq_iff_prefix_ofFn {w : List α} (ω : ℕ → α) (hn : w.length �
     exact ext_getElem (by simp [hn]) fun i _ _ ↦ by simp
   · exact ext_getElem (by simp) fun i _ hi ↦ by simp [h.getElem hi]
 
+/-- The word of the first `m` terms of a sequence is a prefix of the word of its first `n ≥ m`
+terms. -/
+theorem ofFn_prefix_ofFn (ω : ℕ → α) {m n : ℕ} (hmn : m ≤ n) :
+    (ofFn fun k : Fin m ↦ ω k) <+: ofFn fun k : Fin n ↦ ω k :=
+  (ofFn_eq_iff_prefix_ofFn ω (by simpa using hmn)).1 (ext_getElem (by simp) (by simp))
+
+/-- Indexing a tuple list from `start` pairs each entry with its position shifted by `start`. -/
+theorem zipIdx_ofFn {α : Type*} {n : ℕ} (v : Fin n → α) (start : ℕ) :
+    (ofFn v).zipIdx start = ofFn fun i ↦ (v i, start + i.val) := by
+  apply ext_getElem
+  · simp
+  · intro i hi hj
+    simp [getElem_zipIdx]
+
 /-- Erasing the entry `i` of the list of a tuple gives the list of the tuple with the entry `i`
 removed. -/
 theorem eraseIdx_ofFn {α : Type*} {n : ℕ} (f : Fin (n + 1) → α) (i : Fin (n + 1)) :
@@ -247,5 +295,24 @@ theorem eraseIdx_ofFn {α : Type*} {n : ℕ} (f : Fin (n + 1) → α) (i : Fin (
   rw [getElem_eraseIdx]
   simp only [List.getElem_ofFn, Fin.succAbove, Fin.lt_def]
   split_ifs <;> simp_all
+
+/-- If a predicate `P` on lists holds on `[]` and every list satisfying `P` has a one-element
+extension satisfying `P`, then there is an infinite sequence whose finite prefixes all satisfy
+`P`. -/
+theorem exists_forall_ofFn {P : List α → Prop} (h0 : P [])
+    (hstep : ∀ s : List α, P s → ∃ a : α, P (s ++ [a])) :
+    ∃ y : ℕ → α, ∀ n : ℕ, P (ofFn fun i : Fin n ↦ y i) := by
+  let seq : ℕ → {s : List α // P s} :=
+    Nat.rec ⟨[], h0⟩ fun _ cur ↦
+      ⟨cur.val ++ [(hstep cur.val cur.property).choose],
+        (hstep cur.val cur.property).choose_spec⟩
+  let y : ℕ → α := fun n ↦ (hstep (seq n).val (seq n).property).choose
+  have hval (n : ℕ) : (seq n).val = ofFn fun i : Fin n ↦ y i := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      have hsucc : (seq (n + 1)).val = (seq n).val ++ [y n] := rfl
+      rw [hsucc, ih, ofFn_succ', concat_eq_append]
+  exact ⟨y, fun n ↦ hval n ▸ (seq n).property⟩
 
 end List

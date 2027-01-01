@@ -14,7 +14,9 @@ public import Mathlib.Data.Fintype.Fin
 -- Proof-only: Bézout's identity for `Finset.gcd` over the Euclidean domain `ℤ`.
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.PrincipalIdealDomain
+import TauCeti.Data.Nat.GCD
 
 /-!
 # Greatest common divisors of finite families
@@ -46,6 +48,11 @@ the gcd of a two-entry family is the binary gcd (`Finset.gcd_fin_two`).
 * `Finset.exists_two_pos_of_gcd_eq_one_of_one_lt_sum`: a primitive family with sum `> 1` has two
   distinct positive entries.
 * `Finset.gcd_fin_two`: `univ.gcd ![a, b] = gcd a b`.
+* `Finset.lcm_div_eq_div_gcd`, `Finset.gcd_div_eq_div_lcm`: for a nonempty finite family of
+  divisors of `n`, passing to the cofactors `n / f i` exchanges `lcm` and `gcd`.
+* `Finset.gcd_prod_dvd_prod_gcd`: `gcd b (∏ i ∈ s, a i) ∣ ∏ i ∈ s, gcd b (a i)`.
+* `Finset.associated_prod_gcd_of_dvd_prod`: `∏ i ∈ s, gcd b (a i)` is associated to `b` if `b`
+  divides `∏ i ∈ s, a i` and the `a i` are pairwise relatively prime.
 -/
 
 public section
@@ -136,5 +143,57 @@ theorem gcd_fin_two {α : Type*} [CommMonoidWithZero α] [NormalizedGCDMonoid α
       simp
     _ = GCDMonoid.gcd a b := by
       rw [← gcd_zero_right b, ← gcd_assoc, gcd_zero_right, _root_.normalize_gcd]
+
+/-- For a nonempty finite family of divisors `f i` of `n`, the least common multiple of the
+cofactors `n / f i` is `n` divided by the greatest common divisor of the `f i`. -/
+theorem lcm_div_eq_div_gcd {ι : Type*} {s : Finset ι} (hs : s.Nonempty) {f : ι → ℕ} {n : ℕ}
+    (h : ∀ i ∈ s, f i ∣ n) : s.lcm (fun i ↦ n / f i) = n / s.gcd f := by
+  classical
+  induction hs using Finset.Nonempty.cons_induction with
+  | singleton i => simp
+  | cons i s hi hs ih =>
+    rw [Finset.forall_mem_cons] at h
+    obtain ⟨j, hj⟩ := hs
+    rw [Finset.cons_eq_insert, Finset.lcm_insert, Finset.gcd_insert, ih h.2]
+    exact Nat.div_lcm_eq_div_gcd h.1 ((Finset.gcd_dvd hj).trans (h.2 j hj))
+
+/-- For a nonempty finite family of divisors `f i` of `n`, the greatest common divisor of the
+cofactors `n / f i` is `n` divided by the least common multiple of the `f i`. -/
+theorem gcd_div_eq_div_lcm {ι : Type*} {s : Finset ι} (hs : s.Nonempty) {f : ι → ℕ} {n : ℕ}
+    (h : ∀ i ∈ s, f i ∣ n) : s.gcd (fun i ↦ n / f i) = n / s.lcm f := by
+  classical
+  induction hs using Finset.Nonempty.cons_induction with
+  | singleton i => simp
+  | cons i s hi _ ih =>
+    rw [Finset.forall_mem_cons] at h
+    rw [Finset.cons_eq_insert, Finset.gcd_insert, Finset.lcm_insert, ih h.2]
+    exact Nat.gcd_div_div h.1 (Finset.lcm_dvd h.2)
+
+section Prod
+
+variable {α ι : Type*} [CommMonoidWithZero α] [GCDMonoid α]
+
+/-- The greatest common divisor of `b` and a finite product divides the product of the greatest
+common divisors of `b` with the factors. -/
+theorem gcd_prod_dvd_prod_gcd (s : Finset ι) (b : α) (a : ι → α) :
+    GCDMonoid.gcd b (∏ i ∈ s, a i) ∣ ∏ i ∈ s, GCDMonoid.gcd b (a i) := by
+  induction s using Finset.cons_induction with
+  | empty => simpa only [prod_empty] using gcd_dvd_right b 1
+  | cons i s hi ih =>
+    rw [prod_cons, prod_cons]
+    exact (gcd_mul_dvd_mul_gcd b _ _).trans (mul_dvd_mul_left _ ih)
+
+/-- If the `a i`, for `i ∈ s`, are pairwise relatively prime and `b` divides their product, then
+`b` is associated to the product of the greatest common divisors of `b` with the `a i`. -/
+theorem associated_prod_gcd_of_dvd_prod {s : Finset ι} {b : α} {a : ι → α}
+    (ha : (s : Set ι).Pairwise (Function.onFun IsRelPrime a)) (hb : b ∣ ∏ i ∈ s, a i) :
+    Associated (∏ i ∈ s, GCDMonoid.gcd b (a i)) b :=
+  associated_of_dvd_dvd
+    (prod_dvd_of_isRelPrime
+      (ha.imp fun _ _ h ↦ (h.of_dvd_left (gcd_dvd_right _ _)).of_dvd_right (gcd_dvd_right _ _))
+      fun _ _ ↦ gcd_dvd_left _ _)
+    ((GCDMonoid.dvd_gcd dvd_rfl hb).trans (gcd_prod_dvd_prod_gcd s b a))
+
+end Prod
 
 end Finset

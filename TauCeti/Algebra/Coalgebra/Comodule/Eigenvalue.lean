@@ -12,7 +12,6 @@ import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import TauCeti.LinearAlgebra.Eigenspace.Transport
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Eigenvalues of points on comodules
@@ -29,6 +28,8 @@ dual comodule, are the inverses of the eigenvalues of the point on the comodule.
 
 ## Main declarations
 
+* `TauCeti.Comodule.hasEigenvalue_endOfPoint_iff_of_bijective`: isomorphic comodules give point
+  actions with equal eigenvalues.
 * `TauCeti.Comodule.hasEigenvalue_endOfPoint_comp_iff`: extending the values of a point from a
   field to a nontrivial commutative ring preserves and reflects eigenvalues.
 * `TauCeti.Comodule.exists_hasEigenvector_endOfPoint_regular`: an eigenvalue of a point on a
@@ -51,6 +52,22 @@ open TensorProduct WithConv
 
 namespace TauCeti.Comodule
 
+section Isomorphism
+
+variable {k H M N : Type*} [CommSemiring k] [Semiring H] [Algebra k H] [Coalgebra k H]
+  [AddCommMonoid M] [Module k M] [Comodule k H M] [AddCommMonoid N] [Module k N] [Comodule k H N]
+
+/-- A comodule isomorphism preserves the eigenvalues of the point actions: after scalar extension
+along any point, the actions on isomorphic comodules have the same eigenvalues. -/
+theorem hasEigenvalue_endOfPoint_iff_of_bijective (f : Hom k H M N) (hf : Function.Bijective f)
+    {A : Type*} [CommRing A] [Algebra k A] (g : H →ₐ[k] A) (μ : A) :
+    Module.End.HasEigenvalue (endOfPoint N g) μ ↔ Module.End.HasEigenvalue (endOfPoint M g) μ :=
+  (hasEigenvalue_iff_of_intertwine
+    (e := (LinearEquiv.ofBijective f.toLinearMap hf).baseChange k A M N)
+    (fun x ↦ LinearMap.congr_fun (baseChange_comp_endOfPoint f g) x) μ).symm
+
+end Isomorphism
+
 section Coalgebra
 
 /-- Extending the values of a point from a field to a nontrivial commutative ring, for instance to a
@@ -68,19 +85,8 @@ theorem hasEigenvalue_endOfPoint_comp_iff {k H Ω Ω' W : Type*} [CommRing k] [S
     rw [IsScalarTower.toAlgHom_apply, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
       AlgHom.coe_toRingHom]
   -- the action of `f ∘ g` is the scalar extension of the action of `g`
-  let e := AlgebraTensorModule.cancelBaseChange k Ω Ω' Ω' W
-  have he (z : Ω' ⊗[Ω] (Ω ⊗[k] W)) :
-      e ((endOfPoint W g).baseChange Ω' z) = endOfPoint W (f.comp g) (e z) := by
-    induction z using TensorProduct.inductionOn with
-    | tmul b x =>
-      have h := LinearMap.congr_fun (rTensor_comp_endOfPoint (V := W) f g) x
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-        LinearMap.restrictScalars_apply] at h
-      rw [LinearMap.baseChange_tmul, AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor,
-        AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, map_smul, hf, h]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  rw [← hasEigenvalue_iff_of_intertwine he, ← hf, IsScalarTower.toAlgHom_apply,
-    Module.End.hasEigenvalue_baseChange_algebraMap_iff]
+  rw [← hf, ← hasEigenvalue_iff_of_intertwine (cancelBaseChange_baseChange_endOfPoint g),
+    IsScalarTower.toAlgHom_apply, Module.End.hasEigenvalue_baseChange_algebraMap_iff]
 
 section Projective
 

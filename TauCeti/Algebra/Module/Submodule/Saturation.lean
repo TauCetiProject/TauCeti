@@ -44,6 +44,8 @@ submonoid `M : Submonoid R`, the saturation `saturation M P` consists of all `x 
 * `Submodule.map_mem_saturation_of_dvd`: a `σ`-semilinear map carrying `P` into `P₂` carries
   `saturation M P` into `saturation M₂ P₂` whenever every `σ r` (`r ∈ M`) divides some element of
   `M₂`.
+* `Submodule.smul_mem_saturation_restrictScalars`: the `R`-saturation of an `A`-submodule is stable
+  under the action of `A`.
 * `Submodule.mem_of_mem_saturation_of_functional_dvd`: membership in `P` for an element of
   `saturation M P` whose scaled functional values lie in the image of `algebraMap B Y`, provided
   `M` acts regularly on `X` and the functional family detects `M`-divisibility in `P`.
@@ -54,6 +56,10 @@ submonoid `M : Submonoid R`, the saturation `saturation M P` consists of all `x 
   `R` if and only if `X ⧸ P` is torsion-free.
 
 ## Provenance
+
+The simultaneous denominator argument for intersections generalizes the gluing step in
+GromovWitten/Algebra/TameGluing.lean (GromovWitten contributors, Apache 2.0, revision
+`f27f369076556f42df6f09bb02cdd802fc0bfa2f`).
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
@@ -122,6 +128,35 @@ theorem bot_saturation (M : Submonoid R) : saturation M (⊥ : Submodule R X) = 
   ext x
   simp
 
+/-- A vector belonging to all but finitely many submodules is in the saturation of their
+intersection exactly when it belongs to each saturation. Only the exceptional indices
+contribute factors to a common denominator. -/
+theorem mem_saturation_iInf_iff_of_finite {ι : Type*} {P : ι → Submodule R X}
+    {M : Submonoid R} {x : X} (hf : {i | x ∉ P i}.Finite) :
+    x ∈ saturation M (⨅ i, P i) ↔ ∀ i, x ∈ saturation M (P i) := by
+  classical
+  refine ⟨fun hx i ↦ (saturation M).monotone (iInf_le P i) hx, fun hx ↦ ?_⟩
+  choose a ha hax using fun i ↦ mem_saturation_iff.mp (hx i)
+  refine mem_saturation_iff.mpr ⟨∏ i ∈ hf.toFinset, a i,
+    M.prod_mem (fun i _ ↦ ha i), (mem_iInf _).mpr fun i ↦ ?_⟩
+  by_cases hi : x ∈ P i
+  · exact (P i).smul_mem _ hi
+  · obtain ⟨b, hb⟩ := Finset.dvd_prod_of_mem a (hf.mem_toFinset.mpr hi)
+    rw [hb, mul_comm, mul_smul]
+    exact (P i).smul_mem b (hax i)
+
+/-- Saturation commutes with finite intersections. -/
+theorem saturation_iInf {ι : Type*} [Finite ι] (M : Submonoid R) (P : ι → Submodule R X) :
+    saturation M (⨅ i, P i) = ⨅ i, saturation M (P i) := by
+  ext x
+  rw [mem_saturation_iInf_iff_of_finite (Set.toFinite _), mem_iInf]
+
+/-- Saturation commutes with binary intersections. -/
+theorem saturation_inf (M : Submonoid R) (P Q : Submodule R X) :
+    saturation M (P ⊓ Q) = saturation M P ⊓ saturation M Q := by
+  rw [inf_eq_iInf, saturation_iInf, iInf_bool_eq]
+  rfl
+
 theorem comap_saturation {Y : Type*} [AddCommMonoid Y] [Module R Y] (f : Y →ₗ[R] X)
     (P : Submodule R X) (M : Submonoid R) :
     (saturation M P).comap f = saturation M (P.comap f) := by
@@ -181,6 +216,16 @@ theorem map_mem_saturation_of_dvd {R₂ X₂ : Type*} [CommSemiring R₂] [AddCo
   refine mem_saturation_of_smul_mem hdvd hs (mem_saturation_of_mem ?_)
   rw [← map_smulₛₗ]
   exact hf _ hrx
+
+/-- If `N` is a submodule over an `R`-algebra `A`, or more generally over a semiring `A` whose
+action on `X` is compatible with that of `R`, then the saturation of `N` by a submonoid of `R` is
+stable under the action of `A`. -/
+theorem smul_mem_saturation_restrictScalars {A : Type*} [Semiring A] [Module A X] [SMul R A]
+    [IsScalarTower R A X] [SMulCommClass R A X] {N : Submodule A X} {M : Submonoid R} (a : A)
+    {x : X} (hx : x ∈ saturation M (N.restrictScalars R)) :
+    a • x ∈ saturation M (N.restrictScalars R) := by
+  obtain ⟨r, hr, hrx⟩ := mem_saturation_iff.mp hx
+  exact mem_saturation_iff.mpr ⟨r, hr, by rw [smul_comm]; exact N.smul_mem a hrx⟩
 
 /-- If `x ∈ saturation M P`, every element of `M` acts regularly on `X`, a family `F` of `R`-linear
 functionals detects `M`-divisibility in `P` after scaling by `c`, and `c • μ x` lies in the image

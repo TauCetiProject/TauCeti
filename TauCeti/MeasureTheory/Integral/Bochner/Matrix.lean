@@ -8,12 +8,14 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Order
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.MeasureTheory.Integral.PosSemidef
 
 /-!
 # Bochner integrals of matrix-valued functions
@@ -26,6 +28,12 @@ the Bochner integral of an integrable matrix-valued function is computed entry b
 * `MeasureTheory.integral_matrix_apply`: `(∫ ω, F ω ∂μ) i j = ∫ ω, F ω i j ∂μ`.
 * `MeasureTheory.integrable_matrix_iff`: a matrix-valued function is integrable exactly when its
   entries are.
+* `MeasureTheory.commute_entrywise_integral`: entrywise integration preserves commutation with a
+  constant square matrix.
+* `MeasureTheory.commute_entrywise_intervalIntegral`: the corresponding result for signed interval
+  integrals.
+* `MeasureTheory.integral_dotProduct_matrix_mulVec`: the bilinear form `u ⬝ᵥ M *ᵥ v` commutes with
+  the integral.
 * `MeasureTheory.integral_fromBlocks`: the integral of a block matrix-valued function is the block
   matrix of the integrals of its blocks.
 * `MeasureTheory.MemLp.integrable_conjTranspose_mul_self`: the Gram product `Mᴴ M` of a
@@ -49,6 +57,46 @@ namespace MeasureTheory
 
 variable {Ω m n : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Fintype m] [Fintype n]
   [DecidableEq n]
+
+section EntrywiseCommutation
+
+variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+
+/-- Entrywise integration preserves commutation with a constant square matrix. -/
+theorem commute_entrywise_integral (B : Matrix ι ι 𝕜) (f : Ω → Matrix ι ι 𝕜)
+    (hf : ∀ i j, Integrable (fun t ↦ f t i j) μ)
+    (hB : ∀ᵐ t ∂μ, Commute B (f t)) :
+    Commute B (Matrix.of fun i j ↦ ∫ t, f t i j ∂μ) := by
+  ext i j
+  simp only [Matrix.mul_apply, Matrix.of_apply, ← integral_const_mul, ← integral_mul_const]
+  rw [← integral_finsetSum _ fun x _ ↦ (hf x j).const_mul _,
+    ← integral_finsetSum _ fun x _ ↦ (hf i x).mul_const _]
+  apply integral_congr_ae
+  filter_upwards [hB] with t ht
+  exact congrFun (congrFun ht.eq i) j
+
+/-- Entrywise signed interval integration preserves commutation with a constant square matrix
+that commutes with the integrand almost everywhere on the interval of integration. -/
+theorem commute_entrywise_intervalIntegral {μ : Measure ℝ} (a b : ℝ) (B : Matrix ι ι 𝕜)
+    (f : ℝ → Matrix ι ι 𝕜)
+    (hf : ∀ i j, IntervalIntegrable (fun t ↦ f t i j) μ a b)
+    (hB : ∀ᵐ t ∂μ.restrict (Set.uIoc a b), Commute B (f t)) :
+    Commute B (Matrix.of fun i j ↦ ∫ t in a..b, f t i j ∂μ) := by
+  rw [ae_restrict_uIoc_iff] at hB
+  have h := (commute_entrywise_integral (μ := μ.restrict (Set.Ioc a b)) B f
+    (fun i j ↦ (hf i j).1) hB.1).sub_right
+      (commute_entrywise_integral (μ := μ.restrict (Set.Ioc b a)) B f
+        (fun i j ↦ (hf i j).2) hB.2)
+  have hmatrix :
+      Matrix.of (fun i j ↦ ∫ t in a..b, f t i j ∂μ) =
+        Matrix.of (fun i j ↦ ∫ t in Set.Ioc a b, f t i j ∂μ) -
+          Matrix.of (fun i j ↦ ∫ t in Set.Ioc b a, f t i j ∂μ) := by
+    ext i j
+    simp only [intervalIntegral, Matrix.sub_apply, Matrix.of_apply]
+  rw [hmatrix]
+  exact h
+
+end EntrywiseCommutation
 
 section RealNormedSpace
 
@@ -78,6 +126,16 @@ theorem integrable_matrix_iff {F : Ω → Matrix m n 𝕜} :
   rw [hF]
   exact integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
     (h i j).smul_const _
+
+open scoped Matrix in
+/-- The bilinear form `u ⬝ᵥ M *ᵥ v` of a matrix commutes with the Bochner integral of an integrable
+matrix-valued function. `TauCeti.dotProduct_mulVec_integral` is the version for the matrix of the
+integrals of the entries. -/
+theorem integral_dotProduct_matrix_mulVec {F : Ω → Matrix m n 𝕜} (hF : Integrable F μ)
+    (u : m → 𝕜) (v : n → 𝕜) : ∫ ω, u ⬝ᵥ F ω *ᵥ v ∂μ = u ⬝ᵥ (∫ ω, F ω ∂μ) *ᵥ v := by
+  have h : ∫ ω, F ω ∂μ = Matrix.of fun i j ↦ ∫ ω, F ω i j ∂μ :=
+    Matrix.ext (integral_matrix_apply hF)
+  rw [h, TauCeti.dotProduct_mulVec_integral (integrable_matrix_iff.1 hF)]
 
 /-- The Bochner integral of a block matrix-valued function with integrable blocks is the block
 matrix of their integrals. -/

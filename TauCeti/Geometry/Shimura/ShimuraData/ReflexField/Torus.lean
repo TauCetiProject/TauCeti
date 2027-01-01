@@ -35,8 +35,6 @@ theorem smul_cocharacterClass_ofTorus_eq_self_iff (σ : Gal(ℂ/ℚ)) :
     σ • (ofTorus T h).cocharacterClass = (ofTorus T h).cocharacterClass ↔
       CocharacterClass.scalarConjCocharacter σ (cocharacter (ofTorus.point T h)) =
         cocharacter (ofTorus.point T h) := by
-  have : Coalgebra.IsCocomm ℚ (ofTorus T h).G.obj.obj :=
-    torusCommHopfAlgProperty.isCocomm ℚ T.obj T.property
   rw [← ofHom_cocharacter (ofTorus.point T h), CocharacterClass.smul_ofHom,
     CocharacterClass.ofHom_inj_of_isCocomm]
 
@@ -48,6 +46,29 @@ theorem mem_fixingSubgroup_reflexField_ofTorus_iff (σ : Gal(ℂ/ℚ)) :
         cocharacter (ofTorus.point T h) := by
   rw [fixingSubgroup_reflexField, MulAction.mem_stabilizer_iff,
     smul_cocharacterClass_ofTorus_eq_self_iff]
+
+/-- An automorphism of `ℂ` that fixes the inclusion of the reflex field `E(T, h)` in `ℂ` fixes the
+cocharacter `μ_h`. -/
+theorem scalarConjCocharacter_hom_cocharacter_ofTorus_eq_self_of_smul_val_eq (σ : ℂ ≃ₐ[ℚ] ℂ)
+    (hσ : σ • (ofTorus T h).reflexField.val = (ofTorus T h).reflexField.val) :
+    BialgHom.scalarConjCocharacter σ (cocharacter (ofTorus.point T h)).hom =
+      (cocharacter (ofTorus.point T h)).hom := by
+  rw [← CocharacterClass.scalarConjCocharacter_hom, ← CommHopfAlgCat.hom_ext_iff,
+    ← mem_fixingSubgroup_reflexField_ofTorus_iff, IntermediateField.mem_fixingSubgroup_iff]
+  exact fun x hx ↦ AlgEquiv.smul_algHom_eq_self_iff.mp hσ ⟨x, hx⟩
+
+variable {T h} in
+/-- **The cocharacter `μ_h` is functorial in the torus.** If a homomorphism `f : T → T'` over `ℚ`
+carries `h` to `h'`, given on coordinate algebras, then `f ∘ μ_h = μ_{h'}`. -/
+theorem cocharacter_ofTorus_point_eq_comp {T' : TorusCommHopfAlgCat ℚ}
+    {h' : baseChange (K := ℝ) T'.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S}
+    (f : T'.obj.obj ⟶ T.obj.obj) (hf : baseChangeMap f ≫ h = h') :
+    cocharacter (ofTorus.point T' h') =
+      baseChangeMap (K := ℂ) f ≫ cocharacter (ofTorus.point T h) := by
+  rw [Subsingleton.elim (ofTorus.point T' h') ((ofTorus.map f hf).mapPoint (ofTorus.point T h)),
+    cocharacter_mapPoint, ofTorus.map_comap]
+  -- The coordinate algebra of `ofTorus T h` reduces to that of `T`.
+  rfl
 
 /-- The reflex field of the datum of a split rational torus is `ℚ`. -/
 theorem reflexField_ofTorus_eq_bot (hT : splitTorusCommHopfAlgProperty ℚ T.obj) :

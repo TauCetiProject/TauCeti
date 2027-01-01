@@ -8,9 +8,11 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Group.Prod
+public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Invariant probability measures on measurable groups
@@ -25,7 +27,8 @@ file draws the consequences that averaging arguments over such a group use.
 * `μ`, and more generally every finite left-invariant measure, is also right-invariant, since its
   right translates are again left-invariant with the same mass, and hence inversion-invariant.
   These are instances.
-* Convolving `μ` with any probability measure, on either side, gives back `μ`.
+* Convolving `μ` with any probability measure, on either side, gives back `μ`; in particular every
+  convolution power `μ^{*n}` with `n ≥ 1` is `μ`.
 * A measurable surjective homomorphism onto a measurable group carries a left-invariant
   probability measure on its source to the left-invariant probability measure on its target.
 * On a compact group there is exactly one right-invariant probability measure, so a measurable
@@ -55,6 +58,8 @@ file draws the consequences that averaging arguments over such a group use.
   `MeasureTheory.Measure.IsMulLeftInvariant.isInvInvariant_of_isFiniteMeasure`: instances.
 * `MeasureTheory.Measure.mconv_eq_right_of_isMulLeftInvariant`,
   `MeasureTheory.Measure.mconv_eq_left_of_isMulRightInvariant`: `ν ∗ₘ μ = μ` and `μ ∗ₘ ν = μ`.
+* `MeasureTheory.Measure.mconvolutionPower_eq_self_of_isMulLeftInvariant`: `μ^{*n} = μ` for
+  `n ≠ 0`.
 * `MonoidHom.measurePreserving_of_isProbabilityMeasure`: surjective measurable homomorphisms are
   measure-preserving.
 * `MeasureTheory.Measure.map_eq_of_isMulRightInvariant`,
@@ -63,6 +68,10 @@ file draws the consequences that averaging arguments over such a group use.
   right-invariant probability measure `ν` of the target, and `∫ F (f x) dμ(x) = ∫ F dν`.
 * `MeasureTheory.measurePreserving_mul_comp`, `MeasureTheory.measurePreserving_mul_comp_prod`:
   translating by a measurable function of an independent variable.
+* `MeasureTheory.Measure.mconv_inv_eq_map_div`, `MeasureTheory.measurePreserving_div_mconv_inv`:
+  the law of the quotient of two independent samples.
+* `MeasureTheory.measurePreserving_div_prod_mconv_inv`: the law of the quotient of two independent
+  pairs of independent samples.
 * `MeasureTheory.Measure.pi_mconv_inv_eq_map_div`: the law of the coordinatewise quotient of two
   independent product samples.
 * `MeasureTheory.measurePreserving_mul_comp_prod_div`: the change of variables to a base point
@@ -103,6 +112,16 @@ theorem mconv_eq_right_of_isMulLeftInvariant (ν μ : Measure M) [IsProbabilityM
     rw [← lintegral_map hind (measurable_const_mul x), map_mul_left_eq_self]
   simp_rw [← lintegral_indicator_one hs, lintegral_mconv hind, htr, lintegral_const, measure_univ,
     mul_one]
+
+/-- A left-invariant probability measure is idempotent under convolution: each of its convolution
+powers of positive order is the measure itself. -/
+@[to_additive convolutionPower_eq_self_of_isAddLeftInvariant
+  /-- A left-invariant probability measure is idempotent under convolution: each of its convolution
+  powers of positive order is the measure itself. -/]
+theorem mconvolutionPower_eq_self_of_isMulLeftInvariant (μ : Measure M) [IsProbabilityMeasure μ]
+    [μ.IsMulLeftInvariant] {n : ℕ} (hn : n ≠ 0) : μ.mconvolutionPower n = μ := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rw [mconvolutionPower_succ, mconv_eq_right_of_isMulLeftInvariant]
 
 end Monoid
 
@@ -269,6 +288,27 @@ theorem Measure.mconv_inv_eq_map_div (μ ν : Measure G) [SFinite ν] :
     simpa using map_prod_map μ ν measurable_id measurable_inv
   rw [mconv, Measure.inv, h, map_map measurable_mul (measurable_id.prodMap measurable_inv)]
   simp [comp_def, div_eq_mul_inv]
+
+/-- The quotient map `(x, y) ↦ x / y` carries `μ.prod ν` to `μ ∗ₘ ν.inv`. -/
+@[to_additive /-- The difference map `(x, y) ↦ x - y` carries `μ.prod ν` to `μ ∗ ν.neg`. -/]
+theorem measurePreserving_div_mconv_inv (μ ν : Measure G) [SFinite ν] :
+    MeasurePreserving (fun p : G × G ↦ p.1 / p.2) (μ.prod ν) (μ ∗ₘ ν.inv) :=
+  ⟨by fun_prop, (Measure.mconv_inv_eq_map_div μ ν).symm⟩
+
+/-- **The law of a quotient of independent pairs.** If `x`, `x'`, `y` and `y'` are independent with
+laws `μ`, `μ'`, `ν` and `ν'`, then the quotients `x / y` and `x' / y'` are independent with laws
+`μ ∗ₘ ν.inv` and `μ' ∗ₘ ν'.inv`. -/
+@[to_additive measurePreserving_sub_prod_conv_neg
+/-- **The law of a difference of independent pairs.** If `x`, `x'`, `y` and `y'` are independent
+with laws `μ`, `μ'`, `ν` and `ν'`, then the differences `x - y` and `x' - y'` are independent with
+laws `μ ∗ ν.neg` and `μ' ∗ ν'.neg`. -/]
+theorem measurePreserving_div_prod_mconv_inv {H : Type*} [DivInvMonoid H] [MeasurableSpace H]
+    [MeasurableMul₂ H] [MeasurableInv H] (μ ν : Measure G) (μ' ν' : Measure H) [SFinite μ]
+    [SFinite ν] [SFinite μ'] [SFinite ν'] :
+    MeasurePreserving (fun p : (G × H) × (G × H) ↦ (p.1.1 / p.2.1, p.1.2 / p.2.2))
+      ((μ.prod μ').prod (ν.prod ν')) ((μ ∗ₘ ν.inv).prod (μ' ∗ₘ ν'.inv)) :=
+  ((measurePreserving_div_mconv_inv μ ν).prod (measurePreserving_div_mconv_inv μ' ν')).comp
+    (measurePreserving_prodProdProdComm μ μ' ν ν')
 
 /-- **The law of a coordinatewise quotient of independent product samples.** If `x` and `y` are
 independent samples of the finite product measures `Measure.pi μ` and `Measure.pi ν`, then the

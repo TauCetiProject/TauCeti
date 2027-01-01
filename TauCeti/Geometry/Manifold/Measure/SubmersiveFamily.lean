@@ -80,17 +80,9 @@ theorem measure_setOf_not_inter_ball_eq_zero
   -- form a null set; `σ` maps them onto the bad parameters in the ball.
   have hnull := hP (fun p ↦ Φ (p.1, σ p.2))
     (hΦ.comp (contMDiff_fst.prodMk ((hσ.contMDiff.of_le le_top).comp contMDiff_snd)))
-      fun x hx s ↦ by
-        have hsurj := hε _ (hσrange.le (mem_range_self s)) x hx
-        by_cases hd : MDifferentiableAt 𝓘(ℝ, κ → ℝ) J (fun t ↦ Φ (x, t)) (σ s)
-        · exact surjective_mfderiv_comp (g := fun t ↦ Φ (x, t)) hd
-            ((hσ.differentiable (by simp)) s).mdifferentiableAt hsurj
-            (by rw [mfderiv_eq_fderiv]; exact hσs s)
-        · -- A derivative that is onto and zero means that the tangent spaces of `N` are trivial.
-          rw [mfderiv_zero_of_not_mdifferentiableAt hd] at hsurj
-          intro v
-          obtain ⟨_, hw⟩ := hsurj v
-          exact ⟨0, (map_zero _).trans hw⟩
+      fun x hx s ↦
+        surjective_mfderiv_comp (g := fun t ↦ Φ (x, t)) (hε _ (hσrange.le (mem_range_self s)) x hx)
+          (by rw [mfderiv_eq_fderiv]; exact hσs s)
   have himage := hnull.image_of_mdifferentiableOn le_rfl
     (hσ.contMDiff.mdifferentiable (by simp)).mdifferentiableOn
   rw [isNullSet_modelWithCornersSelf_iff volume] at himage

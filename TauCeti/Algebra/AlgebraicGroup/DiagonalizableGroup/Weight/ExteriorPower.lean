@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Corestrict
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # Weights of exterior powers and of determinant lines
@@ -29,10 +31,14 @@ are in `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule`.
 ## Main declarations
 
 * `TauCeti.DiagonalizableGroup.ιMulti_mem_weightSpace_exteriorPower`: weights add on wedges.
+* `Module.Basis.exteriorPower_mem_diagonalizableGroupWeightSpace`: the weights of the basis of an
+  exterior power given by a basis of weight vectors.
 * `TauCeti.DiagonalizableGroup.detWeight`: the product of the weights of a subspace, with
   multiplicities. It is the product of the weights of any basis of weight vectors
   (`TauCeti.DiagonalizableGroup.detWeight_eq_prod`), and is computed for a sum of weight spaces in
-  `TauCeti.DiagonalizableGroup.detWeight_biSup_weightSpace` and for the line of a weight vector in
+  `TauCeti.DiagonalizableGroup.detWeight_biSup_weightSpace`, or
+  `Module.Basis.detWeight_biSup_diagonalizableGroupWeightSpace_eq_prod` in a basis of weight
+  vectors, and for the line of a weight vector in
   `TauCeti.DiagonalizableGroup.detWeight_span_singleton`.
 * `TauCeti.DiagonalizableGroup.detWeight_sup`: the determinant weight of the sum of two independent
   stable subspaces is the product of their determinant weights.
@@ -88,6 +94,16 @@ theorem ιMulti_mem_weightSpace_exteriorPower (π : C →ₐc[R] MonoidAlgebra R
       rw [List.map_cons, List.prod_cons, map_mul, hv, ih, Algebra.TensorProduct.tmul_mul_tmul,
         MonoidAlgebra.single_mul_single, one_mul, List.map_cons, List.prod_cons]
   simpa [List.ofFn_eq_map, ← List.prod_ofFn] using hprod (List.finRange n)
+
+/-- In a basis of weight vectors of `V`, the wedge of the vectors indexed by a set `s` with `n`
+elements has weight `∏ i ∈ s, x i`. -/
+theorem _root_.Module.Basis.exteriorPower_mem_diagonalizableGroupWeightSpace
+    (π : C →ₐc[R] MonoidAlgebra R X) {ι : Type*} [LinearOrder ι] (b : Basis ι R V) {x : ι → X}
+    (hb : ∀ i, b i ∈ weightSpace V π.toCoalgHom (x i)) {n : ℕ} (s : Set.powersetCard ι n) :
+    b.exteriorPower n s ∈ weightSpace (⋀[R]^n V) π.toCoalgHom (∏ i ∈ s.val, x i) := by
+  rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family,
+    ← Set.powersetCard.prod_comp_ofFinEmbEquiv_symm]
+  exact ιMulti_mem_weightSpace_exteriorPower π fun j ↦ hb _
 
 end Wedge
 
@@ -177,6 +193,23 @@ theorem detWeight_biSup_weightSpace (s : Set X) :
   · rw [finprod_eq_if, ite_eq_right hy, inf_comm,
       ((isInternal_weightSpace V π).submodule_iSupIndep.disjoint_biSup hy).eq_bot,
       finrank_bot, pow_zero]
+
+/-- **The determinant weight of a sum of weight spaces, in a basis of weight vectors**: the product
+of the weights in `s` of the basis vectors. -/
+theorem _root_.Module.Basis.detWeight_biSup_diagonalizableGroupWeightSpace_eq_prod {ι : Type*}
+    [Fintype ι] (b : Basis ι k V) {x : ι → X} (hb : ∀ i, b i ∈ weightSpace V π (x i)) (s : Set X)
+    [DecidablePred (· ∈ s)] :
+    detWeight π (⨆ y ∈ s, weightSpace V π y) = ∏ i with x i ∈ s, x i := by
+  have h : ⨆ y ∈ s, weightSpace V π y =
+      Submodule.span k (Set.range fun i : {i // x i ∈ s} ↦ b i) := by
+    simp_rw [b.diagonalizableGroupWeightSpace_eq_span π hb, ← Submodule.span_iUnion]
+    rw [Set.range_comp' b Subtype.val, Subtype.range_coe_subtype, ← Set.image_iUnion₂]
+    congr 2
+    ext i
+    simp
+  rw [h, detWeight_span_range (v := fun i : {i // x i ∈ s} ↦ b i)
+    (b.linearIndependent.comp _ Subtype.val_injective) fun i ↦ hb i]
+  exact (Finset.prod_subtype _ (by simp) x).symm
 
 variable (V π) in
 /-- The determinant weight of the whole space. -/

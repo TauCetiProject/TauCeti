@@ -8,14 +8,18 @@ module
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.GradedObject
+public import TauCeti.CategoryTheory.GradedObject.Bilinear
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DegreeThree
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Graded objects with a cocycle-twisted associator
 
-Let `C` be an `R`-linear monoidal category and `I` an additive monoid. Mathlib makes
+Let `C` be an `R`-linear monoidal category and `I` an additive monoid. When the coproducts below
+exist, and the tensor product of `C` preserves them and the initial object, Mathlib makes
 `GradedObject I C` a monoidal category, with `(X ⊗ Y) n = ∐_{i + j = n} X i ⊗ Y j`, and the
-associator acting on the summand `(X₁ i₁ ⊗ X₂ i₂) ⊗ X₃ i₃` by the associator of `C`.
+associator acting on the summand `(X₁ i₁ ⊗ X₂ i₂) ⊗ X₃ i₃` by the associator of `C`. The precise
+conditions are hypotheses of the monoidal structures in this file.
 
 Given a normalized `3`-cocycle `ω : I → I → I → Rˣ`, that is a function satisfying
 `ω (i₁ + i₂) i₃ i₄ * ω i₁ i₂ (i₃ + i₄) = ω i₂ i₃ i₄ * ω i₁ (i₂ + i₃) i₄ * ω i₁ i₂ i₃` and
@@ -25,8 +29,10 @@ triangle axiom requires, so the result is again a monoidal category, with the sa
 and unitors. The intended example is `I = Additive G` and `C = ModuleCat R` for a commutative
 ring `R`: the category of `G`-graded `R`-modules with associator twisted by `ω`, where on the free
 objects of rank one `δ_g` concentrated in a single degree the associator is multiplication by
-`ω g h j`, and whose finitely supported objects with finite projective components form the
-pointed category `Vec^ω_G`.
+`ω g h j`. Its finitely supported objects with finite projective components form the category
+`TauCeti.VecTwisted`. When `R` is a field and `G` a group, this is the pointed tensor category
+`Vec^ω_G`. Over a general commutative ring it is an analogue: the endomorphism ring of its unit is
+`R`, and a tensor category over a field `k` is required to have `End 𝟙 = k`.
 
 ## Main definitions
 
@@ -44,10 +50,13 @@ pointed category `Vec^ω_G`.
   Mathlib's tensor product and unitors of graded objects, forms a monoidal category.
 * `TauCeti.TwistedGradedObject.ιTensorObj₃'_associator_hom`: the twisted associator acts on the
   summand `(X₁ i₁ ⊗ X₂ i₂) ⊗ X₃ i₃` as `ω i₁ i₂ i₃` times the associator of `C`.
+* `TauCeti.TwistedGradedObject.instMonoidalPreadditive` and
+  `TauCeti.TwistedGradedObject.instMonoidalLinear`: the tensor product is bilinear on morphisms.
 
 ## References
 
-* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §2.3
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §2.3 (Example
+  2.3.8), Definitions 4.1.1 and 5.11.1
 * `Mathlib/CategoryTheory/GradedObject/Monoidal.lean` (Joël Riou, Kim Morrison), whose
   construction of the associator and proof of the pentagon axiom are followed here, with scalars
   pulled out through `MonoidalLinear`.
@@ -145,6 +154,35 @@ lemma ω_add_neg_add_mul {R : Type*} [CommMonoid R] (c : TwistingCocycle I R) (i
   apply Additive.ofMul.injective
   simp only [ofMul_mul, ofMul_inv]
   abel
+
+/-- **A cyclic identity for normalized `3`-cocycles on a group.** For `k = -(i + j)`, the product of
+`ω(-x, x, y) ω(-x, -z, z)` over the three cyclic permutations `(x, y, z)` of `(i, j, k)` is `1`. -/
+lemma ω_cyclic_mul_eq_one {R : Type*} [CommMonoid R] (c : TwistingCocycle I R) (i j : I) :
+    c.ω (-i) i j * c.ω (-i) (i + j) (-(i + j)) *
+      (c.ω (-j) j (-(i + j)) * c.ω (-j) (-i) i) *
+        (c.ω (i + j) (-(i + j)) i * c.ω (i + j) (-j) j) = 1 := by
+  have h₁ := c.cocycle (-i) i j (-j + -i)
+  have h₂ := c.cocycle (-j) j (-j + -i) i
+  have h₃ := c.cocycle (i + j) (-j + -i) i j
+  have h₄ := c.cocycle i j (-j + -i) (i + j)
+  have h₅ := c.cocycle j (-j + -i) i j
+  have h₆ := c.cocycle i (-i) i j
+  have h₇ := c.ω_mul_ω_neg_eq_one i
+  have h₈ := c.ω_mul_ω_neg_eq_one j
+  simp only [add_assoc, neg_add_rev, add_neg_cancel, neg_add_cancel, add_neg_cancel_left,
+    neg_add_cancel_left, add_zero, c.ω_zero_left, c.ω_zero_right, c.ω_zero, one_mul, mul_one]
+    at h₁ h₂ h₃ h₄ h₅ h₆ ⊢
+  replace h₁ := congrArg Additive.ofMul h₁
+  replace h₂ := congrArg Additive.ofMul h₂
+  replace h₃ := congrArg Additive.ofMul h₃
+  replace h₄ := congrArg Additive.ofMul h₄
+  replace h₅ := congrArg Additive.ofMul h₅
+  replace h₆ := congrArg Additive.ofMul h₆
+  replace h₇ := congrArg Additive.ofMul h₇
+  replace h₈ := congrArg Additive.ofMul h₈
+  apply Additive.ofMul.injective
+  simp only [ofMul_mul, ofMul_one] at h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ ⊢
+  linear_combination (norm := abel) -h₁ - h₂ - h₃ + h₄ + h₅ + h₆ + h₇ + h₈
 
 end TwistingCocycle
 
@@ -441,7 +479,8 @@ open CategoryTheory.GradedObject CategoryTheory.GradedObject.Monoidal
 variable {I : Type*} [AddMonoid I] {R : Type*} [CommSemiring R]
 
 /-- The category of `I`-graded objects of `C`, with the monoidal structure whose associator is
-twisted by the normalized `3`-cocycle `c`. The intended example is `I = Additive G` and
+twisted by the normalized `3`-cocycle `c`, under the hypotheses of
+`TwistedGradedObject.instMonoidalCategory`. The intended example is `I = Additive G` and
 `C = ModuleCat R` for a commutative ring `R`, the category of `G`-graded `R`-modules with
 associator twisted by `c`. -/
 @[expose]
@@ -624,6 +663,25 @@ lemma ιTensorObj₃_associator_inv {X₁ X₂ X₃ : GradedObject I C} (i₁ i�
       (((c.ω i₁ i₂ i₃)⁻¹ : Rˣ) : R) •
         ((α_ _ _ _).inv ≫ ιTensorObj₃' X₁ X₂ X₃ i₁ i₂ i₃ j h) :=
   ιTensorObj₃_twistedAssociator_inv c.ω X₁ X₂ X₃ i₁ i₂ i₃ j h
+
+/-- The tensor product of cocycle-twisted graded objects is additive in each variable, as for
+graded objects: the cocycle only affects the associator. -/
+instance instMonoidalPreadditive : MonoidalPreadditive (TwistedGradedObject c C) where
+  whiskerLeft_zero {X Y Z : GradedObject I C} := Monoidal.whiskerLeft_zero (C := C) X Y Z
+  zero_whiskerRight {X Y Z : GradedObject I C} := Monoidal.zero_whiskerRight (C := C) Y Z X
+  whiskerLeft_add {X Y Z : GradedObject I C} f g :=
+    Monoidal.whiskerLeft_add (C := C) X (Y₁ := Y) (Y₂ := Z) f g
+  add_whiskerRight {X Y Z : GradedObject I C} f g :=
+    Monoidal.add_whiskerRight (C := C) (X₁ := Y) (X₂ := Z) f g X
+
+/-- The tensor product of cocycle-twisted graded objects is linear in each variable, over every
+semiring over which the tensor product of `C` is linear. -/
+instance instMonoidalLinear {S : Type*} [Semiring S] [Linear S C] [MonoidalLinear S C] :
+    MonoidalLinear S (TwistedGradedObject c C) where
+  whiskerLeft_smul (X : GradedObject I C) {Y Z : GradedObject I C} r f :=
+    Monoidal.whiskerLeft_smul (C := C) X (Y₁ := Y) (Y₂ := Z) r f
+  smul_whiskerRight r {Y Z : GradedObject I C} f (X : GradedObject I C) :=
+    Monoidal.smul_whiskerRight (C := C) (X₁ := Y) (X₂ := Z) r f X
 
 end TwistedGradedObject
 

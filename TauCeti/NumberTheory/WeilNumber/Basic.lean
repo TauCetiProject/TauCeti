@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.Minpoly.Field
+public import Mathlib.GroupTheory.Subgroup.Saturated
 
 import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
@@ -21,6 +22,7 @@ import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.FieldTheory.AlgebraicClosure
 import TauCeti.RingTheory.Polynomial.Roots
 
@@ -46,6 +48,7 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
 
 * `TauCeti.IsWeilNumber q n α`: `α` is a Weil `q`-number of weight `n`.
 * `TauCeti.weilWeight q α`: the weight of a Weil `q`-number, `0` on other elements.
+* `TauCeti.weilNumberZeroUnits K hq`: the subgroup of `Kˣ` of the Weil `q`-numbers of weight `0`.
 
 ## Main results
 
@@ -78,6 +81,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   is a Weil `q ^ r`-number of weight `n`, for `r ≠ 0` and `0 ≤ q`.
 * `TauCeti.isWeilNumber_zero_pow_iff`: `α` is a Weil `q`-number of weight `0` if and only if
   `α ^ r` is one, for `r ≠ 0`.
+* `TauCeti.powSaturated_weilNumberZeroUnits`: the subgroup of the Weil `q`-numbers of weight `0` is
+  saturated.
 * `TauCeti.isWeilNumber_pow_left_iff`: for the same `r` and `q`, the Weil `q ^ r`-numbers of weight
   `n` are the Weil `q`-numbers of weight `r * n`.
 * `TauCeti.exists_isWeilNumber_of_mem_closure`: for `q > 1`, the Weil `q`-numbers of integer weight
@@ -148,6 +153,19 @@ theorem norm_apply_eq (h : IsWeilNumber q n α) (σ : K →+* ℂ) :
   refine h.norm_eq_of_mem_aroots (mem_aroots.mpr ⟨minpoly.ne_zero h.isIntegral, ?_⟩)
   have := aeval_algHom_apply σ.toRatAlgHom α (minpoly ℚ α)
   rwa [minpoly.aeval, map_zero] at this
+
+/-- Every field embedding into `ℝ` sends a Weil `q`-number of weight `n` to a square root of
+`q ^ n`. -/
+theorem apply_sq_eq (h : IsWeilNumber q n α) (σ : K →+* ℝ) : σ α ^ 2 = q ^ n := by
+  have hσ := h.norm_apply_eq (Complex.ofRealHom.comp σ)
+  rw [RingHom.comp_apply, Complex.ofRealHom_eq_coe, Complex.norm_real, Real.norm_eq_abs] at hσ
+  rw [← sq_abs, hσ, Real.rpow_div_two_sq h.pos.le, Real.rpow_intCast]
+
+/-- In a field with an embedding into `ℝ`, a Weil `q`-number of weight `n` is a square root of
+`q ^ n`, for a rational base `q`. -/
+theorem sq_eq_of_ringHom_real {q : ℚ} {n : ℤ} (h : IsWeilNumber (q : ℝ) n α) (σ : K →+* ℝ) :
+    α ^ 2 = (q : K) ^ n :=
+  σ.injective (by simpa using h.apply_sq_eq σ)
 
 /-- A root of a nonzero rational polynomial all of whose complex roots have absolute value
 `q ^ (n / 2)` is a Weil `q`-number of weight `n`. The polynomial need not be irreducible. -/
@@ -460,6 +478,25 @@ theorem isWeilNumber_zero_pow_iff {r : ℕ} (hr : r ≠ 0) :
   · rw [isWeilNumber_zero_iff_of_one_lt hq (one_lt_pow₀ hq hr),
       isWeilNumber_pow_iff hr (zero_le_one.trans hq.le)]
   · exact iff_of_false (fun h ↦ hq h.one_lt) fun h ↦ hq h.one_lt
+
+variable (K) in
+/-- For `q > 1`, the subgroup of `Kˣ` of the Weil `q`-numbers of weight `0`. -/
+def weilNumberZeroUnits (hq : 1 < q) : Subgroup Kˣ where
+  carrier := {z | IsWeilNumber q 0 (z : K)}
+  one_mem' := by simpa using isWeilNumber_one hq
+  mul_mem' hz hz' := by simpa using hz.mul hz'
+  inv_mem' hz := by simpa using hz.inv
+
+@[simp]
+theorem mem_weilNumberZeroUnits_iff {hq : 1 < q} {z : Kˣ} :
+    z ∈ weilNumberZeroUnits K hq ↔ IsWeilNumber q 0 (z : K) :=
+  Iff.rfl
+
+/-- The Weil `q`-numbers of weight `0` form a saturated subgroup of `Kˣ`: a unit with a nonzero
+power that is a Weil `q`-number of weight `0` is one itself. -/
+theorem powSaturated_weilNumberZeroUnits (hq : 1 < q) :
+    (weilNumberZeroUnits K hq).PowSaturated := fun n z hz ↦
+  or_iff_not_imp_left.mpr fun hn ↦ by simpa [hn] using hz
 
 /-- For `r ≠ 0` and `q ≥ 0`, an element is a Weil `q ^ r`-number of weight `n` if and only if it is
 a Weil `q`-number of weight `r * n`. In particular a Weil `q`-number is a Weil `q ^ r`-number of

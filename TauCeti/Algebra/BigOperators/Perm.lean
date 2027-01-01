@@ -9,8 +9,10 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Data.Fintype.Perm
+public import Mathlib.Data.Fintype.Pi
 public import Mathlib.GroupTheory.Perm.Support.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Products and sums over all permutations
@@ -23,6 +25,13 @@ sum `|Perm α| • ∑ a, f a`. Finally, weighting each permutation by `x` to th
 moves, the total weight is at most `(1 + n x) ^ n` for `n = |α|` and `x ≥ 0`
 (`Equiv.Perm.sum_pow_card_supportFinset_le`).
 
+A product over all maps `α → α` whose factors are `1` at the maps that are not bijective is the
+product over the permutations of `α` (`Fintype.prod_eq_prod_perm`).
+
+Over a cancellative torsion-free commutative monoid, a vector with values in a fixed pair `{c, d}`
+is determined up to a permutation of its coordinates by the product of the coordinates
+(`TauCeti.exists_perm_eq_comp_of_prod_eq`).
+
 ## Main results
 
 * `Equiv.Perm.prod_apply_eq_prod_apply`, `Equiv.Perm.sum_apply_eq_sum_apply`:
@@ -34,6 +43,11 @@ moves, the total weight is at most `(1 + n x) ^ n` for `n = |α|` and `x ≥ 0`
   unique roots (`HasUniqueRoots`) or unique division (`HasUniqueDiv`).
 * `Equiv.Perm.sum_pow_card_supportFinset_le`: `∑ σ, x ^ σ.supportFinset.card ≤ (1 + n x) ^ n`
   for `0 ≤ x`, where `n = |α|`.
+* `Fintype.prod_eq_prod_perm`, `Fintype.sum_eq_sum_perm`: `∏ g : α → α, F g = ∏ σ : Perm α, F σ`
+  if `F g = 1` for every `g` that is not bijective, and the additive version with `F g = 0`.
+* `TauCeti.exists_perm_eq_comp_of_prod_eq`, `TauCeti.exists_perm_eq_comp_of_sum_eq`: over a
+  cancellative torsion-free commutative monoid, two vectors with values in the same pair `{c, d}`
+  and with the same product (or sum) are permutations of each other.
 -/
 
 public section
@@ -115,3 +129,64 @@ theorem sum_pow_card_supportFinset_le {R : Type*} [CommSemiring R] [PartialOrder
     _ = (1 + Fintype.card α * x) ^ Fintype.card α := by rw [Finset.prod_const, Finset.card_univ]
 
 end Equiv.Perm
+
+/-- If `F g = 1` for every map `g : α → α` that is not bijective, the product of `F` over all maps
+`α → α` is its product over the permutations of `α`. -/
+@[to_additive /-- If `F g = 0` for every map `g : α → α` that is not bijective, the sum of `F` over
+all maps `α → α` is its sum over the permutations of `α`. -/]
+theorem Fintype.prod_eq_prod_perm {α M : Type*} [Fintype α] [DecidableEq α] [CommMonoid M]
+    (F : (α → α) → M) (hF : ∀ g, ¬Function.Bijective g → F g = 1) :
+    ∏ g, F g = ∏ σ : Equiv.Perm α, F σ :=
+  (Fintype.prod_of_injective (fun σ : Equiv.Perm α ↦ (σ : α → α)) Equiv.coe_fn_injective
+    (fun σ ↦ F σ) F
+    (fun g hg ↦ hF g fun hb ↦ hg ⟨Equiv.ofBijective g hb, Equiv.coe_ofBijective g hb⟩)
+    fun _ ↦ rfl).symm
+
+namespace TauCeti
+
+open Finset
+
+/-- **Two-valued vectors with the same product are permutations of each other**: if `x` and `y` both
+take values in the same pair `{c, d}` of elements of a cancellative torsion-free commutative monoid
+and have the same product, then `x` is a permutation of `y`. -/
+@[to_additive /-- **Two-valued vectors with the same sum are permutations of each other**: if `x`
+and `y` both take values in the same pair `{c, d}` of elements of a cancellative torsion-free
+commutative monoid and have the same sum, then `x` is a permutation of `y`. -/]
+theorem exists_perm_eq_comp_of_prod_eq {ι M : Type*} [Fintype ι] [CommMonoid M] [IsCancelMul M]
+    [IsMulTorsionFree M] {x y : ι → M} {c d : M} (hx : ∀ i, x i = c ∨ x i = d)
+    (hy : ∀ i, y i = c ∨ y i = d) (h : ∏ i, x i = ∏ i, y i) :
+    ∃ τ : Equiv.Perm ι, x = y ∘ τ := by
+  classical
+  rcases eq_or_ne c d with rfl | hcd
+  · exact ⟨1, funext fun i ↦ ((hx i).elim id id).trans ((hy i).elim id id).symm⟩
+  have hT {z : ι → M} (hz : ∀ i, z i = c ∨ z i = d) (i : ι) : z i ∈ ({c, d} : Finset M) := by
+    simpa using hz i
+  have hprod {z : ι → M} (hz : ∀ i, z i = c ∨ z i = d) :
+      ∏ i, z i = c ^ Function.occCount z c * d ^ Function.occCount z d :=
+    (Function.prod_occCount_pow z (hT hz) fun m ↦ m).symm.trans (prod_pair hcd)
+  -- `c ^ a * d ^ b = c ^ a' * d ^ b'` with `a + b = a' + b'` and `a ≤ a'` gives `a = a'`.
+  have hle {a b a' b' : ℕ} (hab : a + b = a' + b') (h : c ^ a * d ^ b = c ^ a' * d ^ b') :
+      a' ≤ a := by
+    by_contra! hlt
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hlt
+    obtain rfl : b = m + 1 + b' := by lia
+    rw [add_assoc a, pow_add d, pow_add c, mul_assoc, mul_left_cancel_iff,
+      mul_right_cancel_iff] at h
+    exact hcd ((Commute.all d c).eq_of_pow_eq_pow m.succ_ne_zero h).symm
+  -- So `x` and `y` take the value `c` equally often, and hence also the value `d`.
+  have hcard := (Function.sum_occCount_eq_card x (hT hx)).trans
+    (Function.sum_occCount_eq_card y (hT hy)).symm
+  rw [sum_pair hcd, sum_pair hcd] at hcard
+  rw [hprod hx, hprod hy] at h
+  have hc := (hle hcard.symm h.symm).antisymm (hle hcard h)
+  obtain ⟨τ, hτ⟩ := Function.exists_perm_of_occCount_eq (u := x) (v := y) fun a ↦ by
+    by_cases ha : a ∈ ({c, d} : Finset M)
+    · rcases mem_insert.1 ha with rfl | ha
+      · exact hc
+      · rw [mem_singleton.1 ha]
+        lia
+    · rw [Function.occCount_of_notMem_range _ _ fun ⟨i, hi⟩ ↦ ha (hi ▸ hT hx i),
+        Function.occCount_of_notMem_range _ _ fun ⟨i, hi⟩ ↦ ha (hi ▸ hT hy i)]
+  exact ⟨τ, hτ.symm⟩
+
+end TauCeti

@@ -29,10 +29,11 @@ import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Norm.Congruence
+import TauCeti.RingTheory.Norm.Equiv
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.NormTrace.Pi
 import TauCeti.RingTheory.QuotSMulTop
-import TauCeti.Topology.Algebra.Algebra.Norm
+import TauCeti.Topology.Algebra.Algebra.Norm.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -668,8 +669,7 @@ theorem coe_ratUnitsEquiv_symm_apply (a : ℤ_[p]ˣ) :
 theorem normUnitsContinuous_rat (x : (PadicIntegralAlgebra ℚ p)ˣ) :
     normUnitsContinuous ℚ p x = ratUnitsEquiv p x := by
   refine Units.ext ?_
-  rw [coe_normUnitsContinuous_apply, coe_ratUnitsEquiv_apply,
-    ← Algebra.norm_eq_of_algEquiv (ratAlgEquiv p), Algebra.norm_self, MonoidHom.id_apply]
+  rw [coe_normUnitsContinuous_apply, coe_ratUnitsEquiv_apply, (ratAlgEquiv p).norm_eq_apply]
 
 end Rat
 

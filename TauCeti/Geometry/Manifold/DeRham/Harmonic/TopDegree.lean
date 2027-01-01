@@ -672,13 +672,8 @@ theorem toL2Form_greenOperatorTop_mem_graph_adjointComp_weakCodifferential
           (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
             (harmonicProjectionTop o hk φ))) ∈
       (L2Form.weakCodifferential 𝓘(ℝ, CoordinateSpace n) M k).adjointComp.graph := by
-  have hΔ : compactlySupportedForms.hodgeLaplacian o hk
-      (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
-        (greenOperatorTop o hk φ)) =
-      compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
-        (φ - harmonicProjectionTop o hk φ) :=
-    Subtype.ext (by simp)
-  rw [← compactlySupportedForms.toL2Form_ofCompactSpace_sub, ← hΔ]
+  rw [← compactlySupportedForms.toL2Form_ofCompactSpace_sub, ← hodgeLaplacian_greenOperatorTop,
+    ← compactlySupportedForms.hodgeLaplacian_ofCompactSpace]
   exact L2Form.toL2Form_mem_graph_adjointComp_weakCodifferential_top o hk _
 
 end L2

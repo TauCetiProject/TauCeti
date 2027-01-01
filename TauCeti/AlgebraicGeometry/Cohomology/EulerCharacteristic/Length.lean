@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 public import TauCeti.AlgebraicGeometry.Cohomology.Spec
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Biproduct
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.RingTheory.Length
@@ -55,8 +56,11 @@ infinitely many terms are nonzero the `finsum` is `0`. The statements that read
 
 * `Scheme.Modules.lengthEulerChar R M`: the Euler characteristic `∑ᵢ (-1)ⁱ ℓ_R Hⁱ(X, M)`.
 * `Scheme.Modules.lengthEulerChar_eq_add`: additivity on short exact sequences.
+* `Scheme.Modules.lengthEulerChar_biproduct_const`: `χ_R(X, ⨁_I M) = |I| · χ_R(X, M)`.
 * `Scheme.Modules.lengthEulerChar_eq_eulerCharBelow`: over a field, the alternating sum of
-  dimensions.
+  dimensions; if the higher cohomology vanishes it is `Module.finrank k H⁰(X, M)`, the dimension
+  of `H⁰(X, M)` when that is finite and `0` otherwise
+  (`Scheme.Modules.lengthEulerChar_eq_finrank_cohomology_zero`).
 * `Scheme.Modules.lengthEulerChar_trivial_spec`: the structure sheaf of `Spec B` has Euler
   characteristic `ℓ_R B`; over a discrete valuation ring `A` with maximal ideal `𝔪`, the structure
   sheaf of `Spec (A ⧸ 𝔪 ^ n)` has Euler characteristic `n`
@@ -116,6 +120,14 @@ theorem lengthEulerChar_eq_eulerCharBelow (k : Type u) [Field k] [X.Over (Spec (
     lengthEulerChar k M = eulerCharBelow k X M n := by
   simp [lengthEulerChar_eq_sum_range k M h, eulerCharBelow_def, Module.toNat_length_eq_finrank]
 
+/-- Over a field `k`, the Euler characteristic of a sheaf of modules without higher cohomology is
+the `Module.finrank` of its zeroth cohomology: the dimension of `H⁰(X, M)` when that is finite, and
+`0` otherwise. -/
+theorem lengthEulerChar_eq_finrank_cohomology_zero (k : Type u) [Field k] [X.Over (Spec (.of k))]
+    (M : X.Modules) (h : ∀ i, 0 < i → Subsingleton (Cohomology M i)) :
+    lengthEulerChar k M = Module.finrank k (Cohomology M 0) := by
+  simp [lengthEulerChar_eq_sum_range k M (n := 1) h, Module.toNat_length_eq_finrank]
+
 /-- On a quasi-compact and quasi-separated scheme there is a degree `N` such that the length Euler
 characteristic of every quasi-coherent module is the alternating sum of the lengths of its
 cohomology in degrees `< N`. -/
@@ -130,6 +142,19 @@ theorem exists_lengthEulerChar_eq_sum_range (X : Scheme.{u}) [X.Over (Spec (.of 
 theorem lengthEulerChar_congr {M N : X.Modules} (e : M ≅ N) :
     lengthEulerChar R M = lengthEulerChar R N :=
   finsum_congr fun i ↦ by rw [(cohomologyBaseLinearEquivOfIso R e i).length_eq]
+
+/-- The length Euler characteristic of a finite direct sum of copies of a sheaf:
+`χ_R(X, ⨁_I M) = |I| · χ_R(X, M)`, with no finiteness hypothesis. -/
+theorem lengthEulerChar_biproduct_const (M : X.Modules) (I : Type*) [Fintype I]
+    [Limits.HasBiproduct fun _ : I ↦ M] :
+    lengthEulerChar R (⨁ fun _ : I ↦ M) = Fintype.card I * lengthEulerChar R M := by
+  rw [lengthEulerChar_def, lengthEulerChar_def, mul_finsum]
+  refine finsum_congr fun i ↦ ?_
+  rw [(cohomologyBiproductLinearEquiv R (fun _ : I ↦ M) i).length_eq,
+    Module.length_pi_of_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    ENat.toNat_mul, ENat.toNat_natCast]
+  push_cast
+  ring
 
 /-- **The Euler characteristic over a quotient ring.** If `X` lies over `Spec S` and over
 `Spec R` compatibly with a surjective ring map `R → S`, then the length Euler characteristics over

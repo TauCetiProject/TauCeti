@@ -22,8 +22,8 @@ is what Brauer's first main theorem predicts: the identity on the single block. 
 as `TauCeti.brauerCorrespondence` over every field splitting `N_G(D)`. The field `𝔽₃` is not
 algebraically closed but splits `S₃` and `N_{S₃}(A₃)`: `A₃` is a normal `3`-subgroup with
 quotient of exponent `2`, and `-1` is a primitive square root of unity in `𝔽₃`
-(`TauCeti.finrank_end_eq_one_of_isPGroup_of_normal`). So `TauCeti.brauerCorrespondence` applies
-over `𝔽₃`, and it sends the block `1` to the block `1`.
+(`TauCeti.finrank_end_eq_one_of_isPGroup_of_commutator_le`). So `TauCeti.brauerCorrespondence`
+applies over `𝔽₃`, and it sends the block `1` to the block `1`.
 -/
 
 public section
@@ -82,14 +82,14 @@ example {P : Subgroup N} : IsDefectGroup (ZMod 3) 3 (1 : MonoidAlgebra (ZMod 3) 
 one-dimensional endomorphism space. -/
 theorem finrank_end_eq_one_s₃ (V : FDRep (ZMod 3) S₃) (hV : Simple V) :
     Module.finrank (ZMod 3) (V ⟶ V) = 1 :=
-  finrank_end_eq_one_of_isPGroup_of_normal isPGroup_three_alternatingGroup_fin_three
+  finrank_end_eq_one_of_isPGroup_of_commutator_le isPGroup_three_alternatingGroup_fin_three
     alternatingGroup.commutator_perm_le (IsPrimitiveRoot.neg_one 3 (by decide))
     Equiv.Perm.sq_mem_alternatingGroup V hV
 
 /-- **`𝔽₃` splits `N_{S₃}(A₃)`**, with the normal `3`-subgroup `A₃ ∩ N_{S₃}(A₃)`. -/
 theorem finrank_end_eq_one_normalizer (V : FDRep (ZMod 3) N) (hV : Simple V) :
     Module.finrank (ZMod 3) (V ⟶ V) = 1 := by
-  refine finrank_end_eq_one_of_isPGroup_of_normal
+  refine finrank_end_eq_one_of_isPGroup_of_commutator_le
     (isPGroup_three_alternatingGroup_fin_three.comap_subtype (K := N)) ?_
     (IsPrimitiveRoot.neg_one 3 (by decide)) (fun g ↦ Equiv.Perm.sq_mem_alternatingGroup (g : S₃))
     V hV

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
@@ -15,8 +16,12 @@ import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Module.LinearMap.EndQuotient
+import TauCeti.Algebra.Module.LinearMap.Pullback
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Flat.FractionRing
 import TauCeti.RingTheory.Ideal.TensorProduct
@@ -93,15 +98,26 @@ for the tensor of the extended ideal inclusion.
 * `Ideal.subtype_rTensor_injective_of_pow_smul_top_le`: if moreover `Tor₁ᴿ(R ⧸ I, M) = 0`, then
   `N ⊗[R] M → L ⊗[R] M` is injective whenever `I ^ n` kills `L ⧸ N`;
   `Ideal.subtype_rTensor_injective_of_smul_top_le` is the case `n = 1`.
+* `Ideal.subsingleton_of_isTorsionBySet_of_tensorProduct`: if `(R ⧸ I) ⊗[R] M` is
+  faithfully flat over `R ⧸ I`, a module killed by `I` vanishes once its tensor product with
+  `M` does.
+* `Submodule.baseChange_comap_of_smul_top_le`: if the algebra `A` is flat modulo `I`, extension of
+  scalars to `A` commutes with preimages of submodules containing `I P`;
+  `Submodule.one_tmul_mem_baseChange_iff_of_smul_top_le`: such submodules are detected after
+  extension if `A` is faithfully flat modulo `I`.
 * `LinearMap.lTensor_injective_of_pow_smul_mem_range`: for `I = (r)`, tensoring with a module
   without `r`-torsion which is flat modulo `r` preserves injections whose cokernel is killed by a
   power of `r`.
+* `LinearMap.injective_lTensor_quotient_of_injective_lTensor`: a linear map from a flat module is
+  injective modulo the kernel of `R → K` if it is so after extension of scalars to `K`.
 * `Ideal.mem_range_rTensor_inclusion_inf_pow`: under the same hypotheses, the kernel of
   `J ⊗[R] M → M` comes from `(J ⊓ I ^ n) ⊗[R] M`.
 * `Ideal.mem_range_rTensor_inclusion_inf_of_flat`: for an ideal `P` with `M ⧸ P M` flat over
   `R ⧸ P`, the kernel of `J ⊗[R] M → M` comes from `(J ⊓ P) ⊗[R] M`.
 * `RingHom.injective_comp_include_of_disjoint_nonZeroDivisors`: a ring map out of a tensor product
   of flat domains whose kernel contains no nonzerodivisor is injective on both factors.
+* `Module.Flat.comap_lTensor_smul_top_le`: tensoring with a flat module preserves bounds
+  `f⁻¹(J N) ≤ L M` on the filtrations induced by a linear map `f : M → N`.
 -/
 
 public section
@@ -294,7 +310,138 @@ theorem rTensor_injective_of_isTorsionBySet (I : Ideal R)
   rw [key, key, eL.injective.eq_iff] at hxy
   rw [Module.Flat.rTensor_preserves_injective_linearMap g hf hxy]
 
+/-- **Faithfulness for modules killed by `I`.** If `(R ⧸ I) ⊗[R] M` is faithfully flat over `R ⧸ I`,
+a module `N` killed by `I` vanishes as soon as `N ⊗[R] M` does. -/
+theorem subsingleton_of_isTorsionBySet_of_tensorProduct (I : Ideal R)
+    [Module.FaithfullyFlat (R ⧸ I) ((R ⧸ I) ⊗[R] M)] {N : Type*} [AddCommGroup N]
+    [Module R N] (hN : Module.IsTorsionBySet R N I) [Subsingleton (N ⊗[R] M)] :
+    Subsingleton N := by
+  let _ := hN.module
+  have := hN.isScalarTower (S := R)
+  rw [← Module.FaithfullyFlat.subsingleton_tensorProduct_iff_left (R ⧸ I) N (N := (R ⧸ I) ⊗[R] M)]
+  exact (AlgebraTensorModule.cancelBaseChange R (R ⧸ I) (R ⧸ I) N M).toEquiv.subsingleton
+
 end Ideal
+
+/-! ### Extended submodules that contain `I P`
+
+Let `I` be an ideal of `R` and `A` an `R`-algebra such that `A ⧸ I A` is flat over `R ⧸ I`. For the
+submodules `W ⊇ I P` of `R`-modules `P`, the extension `W.baseChange A` behaves as if `A` were flat
+over `R`. -/
+
+namespace Submodule
+
+variable {R N P : Type*} [CommRing R] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+
+variable {A : Type*} [Ring A] [Algebra R A] (I : Ideal R)
+
+/-- If `A ⧸ I A` is flat over `R ⧸ I`, extension of scalars from `R` to `A` commutes with preimages
+of submodules `W ⊇ I P` under linear maps to `P`. The version for flat `A` and arbitrary `W` is
+`Submodule.baseChange_comap_of_flat`. -/
+theorem baseChange_comap_of_smul_top_le [Module.Flat (R ⧸ I) (A ⧸ I • (⊤ : Submodule R A))]
+    (f : N →ₗ[R] P) {W : Submodule R P} (hW : I • ⊤ ≤ W) :
+    (W.comap f).baseChange A = (W.baseChange A).comap (f.baseChange A) := by
+  let g : (N ⧸ W.comap f) →ₗ[R] P ⧸ W := (W.comap f).mapQ W f le_rfl
+  have hg : Function.Injective (g.baseChange A) := by
+    rw [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_inj_iff_rTensor_inj]
+    exact Ideal.rTensor_injective_of_isTorsionBySet I
+      ((Module.isTorsionBySet_quotient_iff _ _).2 fun x r hr ↦ hW (smul_mem_smul hr mem_top))
+      ((mapQ_injective_iff _ _ _ _).2 le_rfl)
+  have hf : g ∘ₗ (W.comap f).mkQ = W.mkQ ∘ₗ f := mapQ_mkQ _ _ _
+  have hW' := LinearMap.ker_baseChange_of_surjective A W.mkQ W.mkQ_surjective
+  have hf' := LinearMap.ker_baseChange_of_surjective A (W.comap f).mkQ (mkQ_surjective _)
+  rw [ker_mkQ] at hW' hf'
+  rw [← hW', ← hf', ← LinearMap.ker_comp, ← LinearMap.baseChange_comp, ← hf,
+    LinearMap.baseChange_comp, LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.2 hg)]
+
+/-- If `A ⧸ I A` is flat over `R ⧸ I`, extension of scalars from `R` to `A` commutes with the
+intersection of two submodules one of which contains `I P`. The version for flat `A` and arbitrary
+submodules is `Submodule.baseChange_inf_of_flat`. -/
+theorem baseChange_inf_of_smul_top_le [Module.Flat (R ⧸ I) (A ⧸ I • (⊤ : Submodule R A))]
+    (V : Submodule R P) {W : Submodule R P} (hW : I • ⊤ ≤ W) :
+    (V ⊓ W).baseChange A = V.baseChange A ⊓ W.baseChange A := by
+  -- `V ⊓ W` is the image under the inclusion of `V` of the preimage of `W`.
+  have hV : (V.subtype.baseChange A).range = V.baseChange A := by
+    rw [LinearMap.range_baseChange, range_subtype]
+  calc (V ⊓ W).baseChange A
+    _ = ((W.comap V.subtype).map V.subtype).baseChange A := by rw [map_comap_subtype]
+    _ = ((W.baseChange A).comap (V.subtype.baseChange A)).map (V.subtype.baseChange A) := by
+      rw [baseChange_map, baseChange_comap_of_smul_top_le I _ hW]
+    _ = V.baseChange A ⊓ W.baseChange A := by rw [map_comap_eq, hV]
+
+/-- If `A ⧸ I A` is flat over `R ⧸ I`, extension of scalars from `R` to `A` commutes with finite
+intersections of submodules containing `I P`. -/
+theorem baseChange_finsetInf_of_smul_top_le [Module.Flat (R ⧸ I) (A ⧸ I • (⊤ : Submodule R A))]
+    {σ : Type*} (s : Finset σ) {W : σ → Submodule R P} (hW : ∀ i ∈ s, I • ⊤ ≤ W i) :
+    (s.inf W).baseChange A = s.inf fun i ↦ (W i).baseChange A := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons a s ha ih =>
+    rw [Finset.inf_cons, Finset.inf_cons, inf_comm, inf_comm ((W a).baseChange A),
+      baseChange_inf_of_smul_top_le I _ (hW a (Finset.mem_cons_self a s)),
+      ih fun i hi ↦ hW i (Finset.mem_cons_of_mem hi)]
+
+/-- Let `A ⧸ I A` be flat over `R ⧸ I`, let `g : N → M` and `φ : P → M` be linear maps such that the
+image of `g` lies in that of `φ`, and let `g'` and `φ'` be `A`-linear maps from `A ⊗[R] N` and
+`A ⊗[R] P` to `M'` that extend `g` and `φ` along a map `κ : M → M'`. If every `u` with
+`φ' u = g' y` lies in the extension of a submodule `W ⊇ I P` of `P`, then `y` lies in the extension
+of `g⁻¹ (φ W)`. -/
+theorem mem_baseChange_comap_map_of_smul_top_le
+    [Module.Flat (R ⧸ I) (A ⧸ I • (⊤ : Submodule R A))] {M M' : Type*} [AddCommGroup M]
+    [Module R M] [AddCommGroup M'] [Module A M'] {g : N →ₗ[R] M} {φ : P →ₗ[R] M}
+    (hg : ∀ x, g x ∈ φ.range) {g' : A ⊗[R] N →ₗ[A] M'} {φ' : A ⊗[R] P →ₗ[A] M'} {κ : M → M'}
+    (hg' : ∀ x, g' (1 ⊗ₜ x) = κ (g x)) (hφ' : ∀ x, φ' (1 ⊗ₜ x) = κ (φ x)) {W : Submodule R P}
+    (hW : I • ⊤ ≤ W) {y : A ⊗[R] N} (hy : ∀ u, φ' u = g' y → u ∈ W.baseChange A) :
+    y ∈ ((W.map φ).comap g).baseChange A := by
+  -- Lift `y` to the extension of the fibre product of `g` and `φ`.
+  let p₁ := g.pullbackFst φ
+  let p₂ := g.pullbackSnd φ
+  have hE (e : g.pullback φ) : g (p₁ e) = φ (p₂ e) := g.pullback_comm_sq_apply φ e
+  have hp₁ : Function.Surjective p₁ := fun x ↦ by
+    obtain ⟨d, hd⟩ := hg x
+    exact ⟨⟨(x, d), hd.symm⟩, rfl⟩
+  obtain ⟨e, rfl⟩ := p₁.baseChange_surjective A hp₁ y
+  have hcomp : φ' ∘ₗ p₂.baseChange A = g' ∘ₗ p₁.baseChange A :=
+    LinearMap.ext_one_tmul fun e ↦ by simp [hg', hφ', hE]
+  have he : φ' (p₂.baseChange A e) = g' (p₁.baseChange A e) := congr($hcomp e)
+  have h := hy _ he
+  rw [← mem_comap, ← baseChange_comap_of_smul_top_le I p₂ hW] at h
+  have h' := mem_map_of_mem (f := p₁.baseChange A) h
+  rw [← baseChange_map] at h'
+  refine baseChange_mono _ (map_le_iff_le_comap.2 fun e he ↦ ?_) h'
+  exact ⟨p₂ e, he, (hE e).symm⟩
+
+/-- If `A ⧸ I A` is faithfully flat over `R ⧸ I`, membership in a submodule `W ⊇ I P` of `P` can be
+tested after extension of scalars from `R` to `A`. -/
+theorem one_tmul_mem_baseChange_iff_of_smul_top_le
+    [Module.FaithfullyFlat (R ⧸ I) (A ⧸ I • (⊤ : Submodule R A))] {W : Submodule R P}
+    (hW : I • ⊤ ≤ W) {x : P} : (1 : A) ⊗ₜ[R] x ∈ W.baseChange A ↔ x ∈ W := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ tmul_mem_baseChange_of_mem 1 hx⟩
+  -- The colon ideal `J = {r | r x ∈ W}` contains `I`, and its base change is `A`.
+  have h := baseChange_comap_of_smul_top_le (A := A) I (LinearMap.toSpanSingleton R P x) hW
+  set J := W.comap (LinearMap.toSpanSingleton R P x)
+  have hJ : J.baseChange A = ⊤ := by
+    rw [h, eq_top_iff]
+    intro z _
+    induction z using TensorProduct.inductionOn with
+    | add y z hy hz => exact add_mem (hy trivial) (hz trivial)
+    | tmul a r =>
+      simpa [mem_comap, TensorProduct.tmul_smul, TensorProduct.smul_tmul'] using
+        smul_mem _ (r • a) hx
+  have hIJ : I • ⊤ ≤ J := smul_le.2 fun r hr y _ ↦ by
+    rw [mem_comap, map_smul]
+    exact hW (smul_mem_smul hr mem_top)
+  have := (baseChange_eq_top_iff_subsingleton A J).1 hJ
+  have : Subsingleton ((R ⧸ J) ⊗[R] A) := (TensorProduct.comm R (R ⧸ J) A).toEquiv.subsingleton
+  have : Module.FaithfullyFlat (R ⧸ I) ((R ⧸ I) ⊗[R] A) := .of_linearEquiv _ _
+    ((TensorProduct.quotTensorEquivQuotSMul A I).extendScalarsOfSurjective
+      Ideal.Quotient.mk_surjective)
+  have := Ideal.subsingleton_of_isTorsionBySet_of_tensorProduct (M := A) I
+    ((Module.isTorsionBySet_quotient_iff _ _).2 fun x r hr ↦ hIJ (smul_mem_smul hr mem_top))
+  have h1 : (1 : R) ∈ J := (Quotient.mk_eq_zero J).1 (Subsingleton.elim _ _)
+  simpa [J] using h1
+
+end Submodule
 
 open TensorProduct LinearMap
 
@@ -521,6 +668,23 @@ theorem LinearMap.lTensor_injective_of_pow_smul_mem_range {R P : Type*} [CommRin
   rw [LinearMap.lTensor_inj_iff_rTensor_inj, hfac, LinearMap.rTensor_comp]
   exact h.comp ((LinearEquiv.ofInjective f hf).rTensor P).injective
 
+/-- Let `f : M → N` be a linear map with `M` flat over `R`, and let `I` be the kernel of `R → K`. If
+`f` is injective after extension of scalars to `K`, then it is injective modulo `I`. For instance
+`K` is an algebraic closure of the residue field `R ⧸ I`. -/
+theorem LinearMap.injective_lTensor_quotient_of_injective_lTensor {R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [Module.Flat R M] [AddCommGroup N] [Module R N] {f : M →ₗ[R] N}
+    (K : Type*) [Semiring K] [Algebra R K] {I : Ideal R}
+    (hI : RingHom.ker (algebraMap R K) = I) (h : Function.Injective (f.lTensor K)) :
+    Function.Injective (f.lTensor (R ⧸ I)) := by
+  subst hI
+  let j : (R ⧸ RingHom.ker (algebraMap R K)) →ₗ[R] K :=
+    (Ideal.kerLiftAlg (Algebra.ofId R K)).toLinearMap
+  have hj : Function.Injective j := Ideal.kerLiftAlg_injective (Algebra.ofId R K)
+  refine Function.Injective.of_comp (f := j.rTensor N) ?_
+  rw [← LinearMap.coe_comp, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
+    LinearMap.coe_comp]
+  exact h.comp (Module.Flat.rTensor_preserves_injective_linearMap j hj)
+
 namespace RingHom
 
 open scoped nonZeroDivisors
@@ -712,3 +876,33 @@ theorem _root_.Ideal.map_subtype_lTensor_injective (p : Ideal R₀)
   rw [this, LinearMap.lTensor_comp, LinearMap.comp_apply, hσ, map_zero]
 
 end Module
+
+namespace Module.Flat
+
+open TensorProduct
+
+/-- **Flatness preserves bounds on induced filtrations.** Let `f : M → N` be a linear map with
+`f⁻¹(J N) ≤ L M` for ideals `J` and `L`. Tensoring with a flat module `V` preserves this bound:
+`(V ⊗ f)⁻¹(J (V ⊗ N)) ≤ L (V ⊗ M)`. With the Artin–Rees lemma this bounds the filtration that a
+submodule of a finite module tensored with `V` inherits. -/
+theorem comap_lTensor_smul_top_le {R M N V : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [AddCommGroup V] [Module R V] [Module.Flat R V]
+    {f : M →ₗ[R] N} {J L : Ideal R} (h : (J • ⊤ : Submodule R N).comap f ≤ L • ⊤) :
+    (J • ⊤ : Submodule R (V ⊗[R] N)).comap (f.lTensor V) ≤ L • ⊤ := by
+  set g := (J • ⊤ : Submodule R N).mkQ ∘ₗ f
+  have hker : LinearMap.ker g ≤ L • ⊤ := by
+    rwa [LinearMap.ker_comp, Submodule.ker_mkQ]
+  intro x hx
+  have hgx : g.lTensor V x = 0 := by
+    rw [LinearMap.lTensor_comp_apply, ← AlgebraTensorModule.coe_lTensor (A := R),
+      ← LinearMap.mem_ker, AlgebraTensorModule.ker_lTensor_mkQ_ideal_smul_top,
+      Algebra.algebraMap_self, Ideal.map_id]
+    exact hx
+  -- By flatness, the kernel of `V ⊗ g` is the image of `V ⊗ ker g`.
+  obtain ⟨y, rfl⟩ := (Module.Flat.lTensor_exact V (LinearMap.exact_subtype_ker_map g) x).mp hgx
+  rw [← Submodule.subtype_comp_inclusion _ _ hker, LinearMap.lTensor_comp_apply,
+    ← AlgebraTensorModule.coe_lTensor (A := R)]
+  exact AlgebraTensorModule.range_lTensor_subtype_smul_top_le (S := R)
+    (by rw [Algebra.algebraMap_self, Ideal.map_id]) (LinearMap.mem_range_self _ _)
+
+end Module.Flat

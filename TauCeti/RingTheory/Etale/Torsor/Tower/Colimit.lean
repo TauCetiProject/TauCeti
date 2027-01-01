@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import TauCeti.RingTheory.Etale.IndEtale
 public import TauCeti.RingTheory.Etale.Torsor.Tower.Basic
 
 import TauCeti.Algebra.Category.CommAlgCat.DirectLimit
 import TauCeti.Algebra.Colimit.FinitePresentation
+import TauCeti.RingTheory.Etale.Torsor.GeometricFiber
 import TauCeti.RingTheory.Etale.Torsor.Splitting
+import TauCeti.RingTheory.Etale.Weakly.Frobenius
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Colimit
 import TauCeti.RingTheory.IntegralClosure.DirectLimit
 
@@ -27,8 +30,8 @@ describes `A_∞` as an `A`-algebra.
   torsor `P` over which `S` becomes totally split
   (`TauCeti.Algebra.exists_isFiniteEtaleTorsor_isTotallySplit`). As `P` is faithfully flat and
   finite étale over `A` and `A_∞` has no nonsplit finite étale covers, there is an `A`-algebra map
-  `P → A_∞` (`TauCeti.IsFiniteEtaleSplit.nonempty_algHom`). Since `P` is of finite type and the
-  transition maps are injective, this map factors through some level `A_i`
+  `P → A_∞` (`TauCeti.Algebra.IsFiniteEtaleTorsor.nonempty_algHom`). Since `P` is of finite type
+  and the transition maps are injective, this map factors through some level `A_i`
   (`TauCeti.FiniteEtaleTorsorTower.exists_eq_comp_of_finiteType`, an instance of
   `TauCeti.DirectLimit.Algebra.exists_eq_comp_of_finiteType`), and `S` stays totally split over
   the `P`-algebra `A_i`.
@@ -38,6 +41,10 @@ describes `A_∞` as an `A`-algebra.
 * When the index set and the levels live in the universe of `A`, `A_∞` is an ind-étale
   `A`-algebra (`TauCeti.FiniteEtaleTorsorTower.indEtale_colim`): it is the colimit of the directed
   diagram of the finite étale algebras `A_i` in `CommAlgCat A`.
+* `A_∞` is the directed union of the images of the levels, which are faithfully flat finite étale
+  subalgebras (`TauCeti.FiniteEtaleTorsorTower.exists_subalgebra_of_finite`). So if `p = 0` in `A`
+  and `A` is perfect, then `A_∞` is perfect
+  (`TauCeti.FiniteEtaleTorsorTower.perfectRing_colim`).
 
 * The images in `A_∞` of subrings of the levels that are compatible with the transition maps have
   a directed union (`TauCeti.FiniteEtaleTorsorTower.mem_iSup_map_toColim`), which is integrally
@@ -55,6 +62,10 @@ base after pullback to a finite stage of the tower.
 * `TauCeti.FiniteEtaleTorsorTower.exists_level_totallySplit`: every finite étale `A`-algebra
   becomes totally split over some level.
 * `TauCeti.FiniteEtaleTorsorTower.faithfullyFlat_colim`: `A_∞` is faithfully flat over `A`.
+* `TauCeti.FiniteEtaleTorsorTower.exists_subalgebra_of_finite`: a finite subset of `A_∞` lies in a
+  faithfully flat finite étale subalgebra.
+* `TauCeti.FiniteEtaleTorsorTower.perfectRing_colim`: `A_∞` is perfect if `A` is
+  perfect and `p = 0` in `A`.
 * `TauCeti.FiniteEtaleTorsorTower.indEtale_colim`: `A_∞` is ind-étale over `A`.
 * `TauCeti.FiniteEtaleTorsorTower.mem_iSup_map_toColim`: membership in the union of the images of
   compatible subrings of the levels.
@@ -147,11 +158,9 @@ theorem exists_level_totallySplit (S : Type*) [CommRing S] [_root_.Algebra A S]
     ∃ i, Algebra.IsTotallySplit (T.level i) (T.level i ⊗[A] S) := by
   -- `S` becomes totally split over a finite étale torsor `P`, which maps to the split ring `A_∞`.
   obtain ⟨G, _, _, P, _, _, _, _, hP, hS⟩ := Algebra.exists_isFiniteEtaleTorsor_isTotallySplit A S
-  have := hP.etale
-  have := hP.finite
-  have := hP.faithfullyFlat
-  obtain ⟨φ⟩ := IsFiniteEtaleSplit.nonempty_algHom (R := A) T.colim P
+  obtain ⟨φ⟩ := Algebra.IsFiniteEtaleTorsor.nonempty_algHom G (R := A) (A := P) T.colim
   -- The map `P → A_∞` factors through some level `A_i`, over which `S` then stays totally split.
+  have := hP.finite
   obtain ⟨i, ψ, -⟩ := T.exists_eq_comp_of_finiteType φ
   exact ⟨i, hS.tensorProduct_of_algHom ψ⟩
 
@@ -171,6 +180,46 @@ instance faithfullyFlat_colim : Module.FaithfullyFlat A T.colim :=
   .of_linearEquiv A _ T.colimAlgEquiv.toLinearEquiv
 
 end FaithfullyFlat
+
+section Subalgebra
+
+/-- **The colimit of a finite étale torsor tower is a union of finite étale subalgebras.** Every
+finite subset of `A_∞` lies in an `A`-subalgebra which is finite étale and faithfully flat over
+`A`, namely in the image of some level. -/
+theorem exists_subalgebra_of_finite {s : Set T.colim} (hs : s.Finite) :
+    ∃ B : Subalgebra A T.colim, s ⊆ B ∧ _root_.Algebra.Etale A B ∧ Module.Finite A B ∧
+      Module.FaithfullyFlat A B := by
+  -- the images of the levels increase with the level, so one of them contains `s`
+  have hmono : Monotone fun i ↦ ((T.toColimAlgHom i).range : Set T.colim) := fun i j h ↦ by
+    simpa only [← T.toColimAlgHom_comp_transition h] using
+      SetLike.coe_subset_coe.2 (AlgHom.range_comp_le_range (T.transition h) (T.toColimAlgHom j))
+  lift s to Finset T.colim using hs
+  obtain ⟨i, hi⟩ := hmono.directed_le.exists_mem_subset_of_finset_subset_biUnion
+    (s := s) fun x _ ↦ by
+      obtain ⟨i, a, rfl⟩ := T.exists_toColim x
+      exact Set.mem_iUnion.2 ⟨i, a, T.toColimAlgHom_apply i a⟩
+  let e : T.level i ≃ₐ[A] (T.toColimAlgHom i).range :=
+    .ofInjective _ <| by simpa [Function.Injective] using T.toColim_injective i
+  have := Algebra.IsFiniteEtaleTorsor.etale (G := T.G i) (A := A) (B := T.level i)
+  have := Algebra.IsFiniteEtaleTorsor.finite (G := T.G i) (A := A) (B := T.level i)
+  have := T.faithfullyFlat_level i
+  exact ⟨_, hi, .of_equiv e, .equiv e.toLinearEquiv, .of_linearEquiv A _ e.symm.toLinearEquiv⟩
+
+/-- **The colimit of a finite étale torsor tower over a perfect ring in which `p = 0` is perfect**,
+as a union of étale subalgebras. -/
+theorem perfectRing_colim (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0) [PerfectRing A p] :
+    PerfectRing T.colim p := by
+  refine ⟨fun x y hxy ↦ ?_, fun x ↦ ?_⟩
+  · obtain ⟨B, hB, _, -⟩ := T.exists_subalgebra_of_finite (Set.toFinite {x, y})
+    have := Algebra.WeaklyEtale.perfectRing A B p hA
+    exact congr(($((PerfectRing.bijective_frobenius (R := B) (p := p)).1
+      (a₁ := ⟨x, hB (by simp)⟩) (a₂ := ⟨y, hB (by simp)⟩) (Subtype.ext hxy)) : T.colim))
+  · obtain ⟨B, hB, _, -⟩ := T.exists_subalgebra_of_finite (Set.finite_singleton x)
+    have := Algebra.WeaklyEtale.perfectRing A B p hA
+    obtain ⟨y, hy⟩ := (PerfectRing.bijective_frobenius (R := B) (p := p)).2 ⟨x, hB rfl⟩
+    exact ⟨y, congr(($hy : T.colim))⟩
+
+end Subalgebra
 
 section IndEtale
 

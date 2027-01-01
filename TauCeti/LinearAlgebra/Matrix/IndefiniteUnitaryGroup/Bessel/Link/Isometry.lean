@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Lattice
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Link.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Isometry
 public import TauCeti.LinearAlgebra.Pi.Sum
 public import TauCeti.LinearAlgebra.SesquilinearForm.Link
 public import TauCeti.LinearAlgebra.SesquilinearForm.Basic
+import Mathlib.RingTheory.Ideal.BigOperators
 import TauCeti.Algebra.Star.Pi
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
@@ -35,7 +38,12 @@ the norm `-N`. Let `A` be the span of the `e_a`, so that `A^⊥ / A = X₀ ⊥ E
   `Υ_γ (y₀ + λ z⁺) = y₀' + λ' z⁺` exactly for the pairs of the link
   (`TauCeti.existsUnique_besselLinkIsometry`, `TauCeti.besselLinkIsometry`,
   `TauCeti.mem_splitLink_iff_besselLinkIsometry`). Exchanging `λ` and `λ'` turns the
-  indefinite middle form into the form of `X₀ ⊥ E z⁺`.
+  indefinite middle form into the form of `X₀ ⊥ E z⁺`. If `γ w = y` and neither has
+  `e*`-coordinates, then `Υ_γ (y₀ + w_z z⁺) = w₀ + y_z z⁺`
+  (`TauCeti.besselLinkIsometry_apply_of_mulVec_eq`).
+* **Congruent links.** The signed pairing on the middle coordinates of two congruent links belongs
+  to the congruence ideal if the first matrix preserves the split form modulo that ideal
+  (`TauCeti.toLinearMapₛₗ₂'_comp_inl_sub_mem_of_mem_splitLink`).
 * **The link is Lagrangian** for the doubled form `(p, q) ↦ T(p₁, q₁) - T(p₂, q₂)` of the middle
   block: it is isotropic (`TauCeti.toLinearMapₛₗ₂'_comp_inl_eq_of_mem_splitLink`), since on `A^⊥`
   the split form is the form of `T` on the classes, and for invertible `T` it is its own orthogonal
@@ -59,7 +67,8 @@ isometry is carried back to functions on `κ ⊕ Unit` by `LinearMap.isometryGro
   `New.Filling.mem_link_iff_linkIsometry`, `New.Filling.linkIsometry_eq_of_link_eq`,
   `New.Filling.linkIsometry_inv_mul_mul_of_mem_besselU`,
   `New.Filling.form_linkSource_eq_form_linkTarget`,
-  `New.Filling.eq_zero_of_linkSource_or_linkTarget_eq_zero` and `New.mem_link_iff_orthogonal` in
+  `New.Filling.eq_zero_of_linkSource_or_linkTarget_eq_zero`, `New.mem_link_iff_orthogonal` and
+  `New.Filling.linkIsometry_frameImage_mulVec` in
   `src/New/Spanning/Unfolding/Link.lean` of leanprover-community/riemann-hypothesis at
   `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0,
   Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). There the
@@ -78,19 +87,19 @@ section Stable
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
 
-/-- **Links are stable under the unipotent Bessel group.** For `u`, `u'` in `U`, the link of
-`u⁻¹ γ u'` is the link of `γ`. -/
-theorem splitLink_inv_mul_mul_of_mem_besselU {γ u u' : unitaryGroupOf (splitGram ϱ T)}
-    (hu : u ∈ besselU ϱ T) (hu' : u' ∈ besselU ϱ T) :
-    splitLink T ((u⁻¹ * γ * u' : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) =
-      splitLink T (γ : GL (BesselIndex ϱ κ) R) := by
+/-- **Links are stable under the unipotent Bessel group.** For `u`, `u'` in `U` and any invertible
+`γ`, the link of `u⁻¹ γ u'` is the link of `γ`. -/
+theorem splitLink_inv_mul_mul_of_mem_besselU {γ : GL (BesselIndex ϱ κ) R}
+    {u u' : unitaryGroupOf (splitGram ϱ T)} (hu : u ∈ besselU ϱ T) (hu' : u' ∈ besselU ϱ T) :
+    splitLink T ((u : GL (BesselIndex ϱ κ) R)⁻¹ * γ * (u' : GL (BesselIndex ϱ κ) R)) =
+      splitLink T γ := by
   -- an element of `U` keeps the last two blocks of a vector orthogonal to `A`
   have hfix {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselU ϱ T)
       {t : BesselIndex ϱ κ → R} (ht : ∀ a, t (.inr (.inr a)) = 0) (i : (κ ⊕ Unit) ⊕ Fin ϱ) :
-      matrixLinearEquiv (v : GL (BesselIndex ϱ κ) R) t (.inr i) = t (.inr i) :=
-    (congrFun (matrixGeneralLinearEquiv_apply _ t) _).trans
-      (mulVec_apply_of_mem_unipotentBelow (i := .inr i) ((unipotentBelow_eq_besselU le_rfl).ge hv)
-        (fun c _ ↦ ht c) (fun _ _ ↦ by simp))
+      matrixLinearEquiv (v : GL (BesselIndex ϱ κ) R) t (.inr i) = t (.inr i) := by
+    rw [matrixLinearEquiv, MulEquiv.trans_apply, matrixGeneralLinearEquiv_apply]
+    exact mulVec_apply_of_mem_unipotentBelow (i := .inr i)
+      ((unipotentBelow_eq_besselU le_rfl).ge hv) (fun c _ ↦ ht c) (fun _ _ ↦ by simp)
   have hperp {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselU ϱ T)
       {t : BesselIndex ϱ κ → R} (ht : t ∈ (splitIsotropicFrameSpan R ϱ (κ ⊕ Unit)).orthogonalBilin
         (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T))) :
@@ -119,9 +128,9 @@ theorem splitLink_inv_mul_mul_of_mem_besselU {γ u u' : unitaryGroupOf (splitGra
     exact (hfix hv (mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 x.property) (.inl m)).symm
   -- `(u⁻¹ γ u')⁻¹ = u'⁻¹ γ⁻¹ u` acts as `u`, then `γ⁻¹`, then `u'⁻¹`
   have hinv : matrixLinearEquiv
-      ((u⁻¹ * γ * u' : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R)⁻¹ =
+      ((u : GL (BesselIndex ϱ κ) R)⁻¹ * γ * (u' : GL (BesselIndex ϱ κ) R))⁻¹ =
         (matrixLinearEquiv (u : GL (BesselIndex ϱ κ) R)).trans
-          ((matrixLinearEquiv (γ : GL (BesselIndex ϱ κ) R)⁻¹).trans
+          ((matrixLinearEquiv γ⁻¹).trans
             (matrixLinearEquiv ((u'⁻¹ : unitaryGroupOf (splitGram ϱ T)) :
               GL (BesselIndex ϱ κ) R))) := by
     ext t
@@ -280,6 +289,30 @@ theorem besselLinkPair_besselLinkSource_besselLinkTarget (p : (κ ⊕ Unit) ⊕ 
     besselLinkPair R κ (besselLinkSource R κ p) (besselLinkTarget R κ p) = p := by
   ext ((j | u) | (j | u)) <;> simp [besselLinkPair]
 
+omit [CommRing R] in
+@[simp]
+theorem besselLinkPair_apply_inl_inl (a b : κ ⊕ Unit → R) (j : κ) :
+    besselLinkPair R κ a b (.inl (.inl j)) = a (.inl j) := by
+  simp [besselLinkPair]
+
+omit [CommRing R] in
+@[simp]
+theorem besselLinkPair_apply_inl_inr (a b : κ ⊕ Unit → R) (u : Unit) :
+    besselLinkPair R κ a b (.inl (.inr u)) = b (.inr u) := by
+  simp [besselLinkPair]
+
+omit [CommRing R] in
+@[simp]
+theorem besselLinkPair_apply_inr_inl (a b : κ ⊕ Unit → R) (j : κ) :
+    besselLinkPair R κ a b (.inr (.inl j)) = b (.inl j) := by
+  simp [besselLinkPair]
+
+omit [CommRing R] in
+@[simp]
+theorem besselLinkPair_apply_inr_inr (a b : κ ⊕ Unit → R) (u : Unit) :
+    besselLinkPair R κ a b (.inr (.inr u)) = a (.inr u) := by
+  simp [besselLinkPair]
+
 @[simp]
 theorem besselLinkPair_zero : besselLinkPair R κ 0 0 = 0 := by
   ext ((_ | _) | (_ | _)) <;> simp [besselLinkPair]
@@ -322,19 +355,68 @@ private theorem mem_splitLink_iff_mem_isometryLink_equivIsometryGroup
           (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩).val := by
   rw [mem_splitLink_iff_mem_isometryLink, unitaryGroupOf.coe_equivIsometryGroup]
 
+local notation "ι" => SplitIndex ϱ μ
+local notation "Mat" => Matrix ι ι R
+
+/-- For invertible matrices `g` and `g'` congruent modulo `I`, if `g` preserves the split form
+modulo `I`, then `diag(T, -T)` pairs vectors of their links into `I`. Here `T` is the middle Gram
+matrix of the split form.
+
+This gives the congruence underlying `New.Filling.HasIntegralLifts.isIntMatrix_linkForm` in
+`src/New/Spanning/RemainingTerms/Cut.lean` of the `riemann-hypothesis` formalization
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`). -/
+theorem toLinearMapₛₗ₂'_comp_inl_sub_mem_of_mem_splitLink {g g' : GL ι R} {I : Ideal R}
+    (hg : ∀ a b : ι → R, star ((g : Mat) *ᵥ a) ⬝ᵥ splitGram ϱ T *ᵥ ((g : Mat) *ᵥ b) -
+      star a ⬝ᵥ splitGram ϱ T *ᵥ b ∈ I)
+    (hI : ∀ i j, ((g' : Mat) - (g : Mat)) i j ∈ I)
+    {p q : μ ⊕ μ → R} (hp : p ∈ splitLink T g) (hq : q ∈ splitLink T g') :
+    toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inl) (q ∘ Sum.inl) -
+      toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inr) (q ∘ Sum.inr) ∈ I := by
+  rw [mem_splitLink_iff_mem_isometryLink] at hp hq
+  have h := LinearMap.doubled_mem_of_mem_isometryLink _ (splitClass T)
+    (C := toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T)
+    (fun x y ↦ (toLinearMapₛₗ₂'_splitGram_eq_splitClass T x y).symm) (S := I) (fun a b ↦ ?_) hp hq
+  · rwa [LinearMap.doubled_apply] at h
+  -- write `a = g v` and `b = g' w`, and replace `g'` by `g` in the second argument
+  have forward (A : GL ι R) (c : ι → R) :
+      ∃ v, matrixLinearEquiv A⁻¹ c = v ∧ (A : Mat) *ᵥ v = c := by
+    refine ⟨_, rfl, ?_⟩
+    simp only [matrixLinearEquiv, MulEquiv.trans_apply, matrixGeneralLinearEquiv_apply,
+      GeneralLinearGroup.mulVec_inv_mulVec]
+  obtain ⟨v, hv, rfl⟩ := forward g a
+  obtain ⟨w, hw, rfl⟩ := forward g' b
+  simp only [hv, hw, toLinearMapₛₗ₂'_apply', starRingEnd_comp_eq_star, SetLike.mem_coe]
+  have hchange :
+      star ((g : Mat) *ᵥ v) ⬝ᵥ splitGram ϱ T *ᵥ ((g' : Mat) *ᵥ w) -
+        star ((g : Mat) *ᵥ v) ⬝ᵥ splitGram ϱ T *ᵥ ((g : Mat) *ᵥ w) ∈ I := by
+    rw [← dotProduct_sub, ← mulVec_sub, ← sub_mulVec]
+    simp only [dotProduct, mulVec]
+    exact I.sum_mem fun i _ ↦ I.mul_mem_left _ <|
+      I.sum_mem fun j _ ↦ I.mul_mem_left _ <|
+        I.sum_mem fun k _ ↦ I.mul_mem_right _ (hI j k)
+  simpa only [sub_add_sub_cancel] using I.add_mem hchange (hg v w)
+
+/-- The signed pairing of `p` in the link of `g` with `q` in the link of a matrix `g'` congruent
+to `g` modulo `I` belongs to `I` when `g` is an isometry of the split form. -/
+theorem toLinearMapₛₗ₂'_comp_inl_sub_mem_of_mem_unitaryGroupOf {g g' : GL ι R}
+    (hg : g ∈ unitaryGroupOf (splitGram ϱ T)) {I : Ideal R}
+    (hI : ∀ i j, ((g' : Mat) - (g : Mat)) i j ∈ I)
+    {p q : μ ⊕ μ → R} (hp : p ∈ splitLink T g) (hq : q ∈ splitLink T g') :
+    toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inl) (q ∘ Sum.inl) -
+      toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inr) (q ∘ Sum.inr) ∈ I := by
+  refine toLinearMapₛₗ₂'_comp_inl_sub_mem_of_mem_splitLink (fun a b ↦ ?_) hI hp hq
+  rw [(mem_unitaryGroupOf_iff_forall_dotProduct.1 hg) a b, sub_self]
+  exact I.zero_mem
+
 /-- **The link is isotropic.** For pairs `p`, `q` in the link of `γ`, the products by `T` of their
 first halves and of their second halves agree. -/
 theorem toLinearMapₛₗ₂'_comp_inl_eq_of_mem_splitLink (hγ : γ ∈ unitaryGroupOf (splitGram ϱ T))
     {p q : μ ⊕ μ → R} (hp : p ∈ splitLink T γ) (hq : q ∈ splitLink T γ) :
     toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inl) (q ∘ Sum.inl) =
       toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inr) (q ∘ Sum.inr) := by
-  have h := LinearMap.isometryLink_le_orthogonalBilin_doubled _ (splitClass T)
-    (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩)
-    (C := toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T)
-    (fun x y ↦ (toLinearMapₛₗ₂'_splitGram_eq_splitClass T x y).symm)
-    ((mem_splitLink_iff_mem_isometryLink_equivIsometryGroup hγ).1 hq) _
-    ((mem_splitLink_iff_mem_isometryLink_equivIsometryGroup hγ).1 hp)
-  rwa [LinearMap.doubled_apply, sub_eq_zero] at h
+  exact sub_eq_zero.1 (Ideal.mem_bot.1 <|
+    toLinearMapₛₗ₂'_comp_inl_sub_mem_of_mem_unitaryGroupOf (I := ⊥) hγ
+      (fun i j ↦ by simp) hp hq)
 
 end Split
 
@@ -519,6 +601,43 @@ theorem mem_splitLink_iff_besselLinkIsometry
       (besselLinkIsometry N γ).val (besselLinkSource K κ p) = besselLinkTarget K κ p := by
   rw [besselLinkIsometry, dite_eq_left hpos]
   exact (existsUnique_besselLinkIsometry hpos γ.property).exists.choose_spec p
+
+/-- **The link isometry on a pair of vectors.** Let the form of `X₀ ⊥ E z⁺` be anisotropic. If
+`γ w = y` and neither `y` nor `w` has `e*`-coordinates, then `Υ_γ` sends `y₀ + w_z z⁺` to
+`w₀ + y_z z⁺`, where `y₀`, `w₀` are the parts in `X₀` and `y_z`, `w_z` the `z`-coordinates. -/
+theorem besselLinkIsometry_apply_of_mulVec_eq
+    (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
+    {γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))} {y w : BesselIndex ϱ κ → K}
+    (hwy : ((γ : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ w = y)
+    (hy : ∀ a : Fin ϱ, y (.inr (.inr a)) = 0) (hw : ∀ a : Fin ϱ, w (.inr (.inr a)) = 0) :
+    (besselLinkIsometry N γ).val
+        (Sum.elim (fun i ↦ y (.inr (.inl (.inl i)))) fun _ ↦ w (BesselIndex.z ϱ κ)) =
+      Sum.elim (fun i ↦ w (.inr (.inl (.inl i)))) fun _ ↦ y (BesselIndex.z ϱ κ) := by
+  -- The pair of the middle blocks of `y` and `w` lies in the link.
+  set p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K :=
+    Sum.elim (fun i ↦ y (.inr (.inl i))) (fun i ↦ w (.inr (.inl i)))
+  have hp : p ∈ splitLink (middleGram N) (γ : GL (BesselIndex ϱ κ) K) := by
+    refine mem_splitLink_iff.2 ⟨fun a ↦ w (.inl a), ?_⟩
+    have hw' : Sum.elim (fun a ↦ w (.inl a)) (Sum.elim (p ∘ Sum.inr) 0) = w := by
+      funext k
+      rcases k with a | i | a
+      exacts [rfl, rfl, (hw a).symm]
+    rw [hw', hwy]
+    funext k
+    rcases k with i | a
+    exacts [rfl, hy a]
+  have h := (mem_splitLink_iff_besselLinkIsometry hpos γ).1 hp
+  have hs : besselLinkSource K κ p =
+      Sum.elim (fun i ↦ y (.inr (.inl (.inl i)))) fun _ ↦ w (BesselIndex.z ϱ κ) := by
+    funext k
+    rcases k with i | ⟨⟩
+    exacts [besselLinkSource_apply_inl p i, besselLinkSource_apply_inr p ()]
+  have ht : besselLinkTarget K κ p =
+      Sum.elim (fun i ↦ w (.inr (.inl (.inl i)))) fun _ ↦ y (BesselIndex.z ϱ κ) := by
+    funext k
+    rcases k with i | ⟨⟩
+    exacts [besselLinkTarget_apply_inl p i, besselLinkTarget_apply_inr p ()]
+  rwa [hs, ht] at h
 
 /-- If the form of `X₀ ⊥ E z⁺` is not anisotropic, `Υ_γ` is the identity by convention. -/
 theorem besselLinkIsometry_of_not_anisotropic

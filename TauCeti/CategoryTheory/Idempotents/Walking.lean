@@ -25,6 +25,10 @@ completeness makes sense for quasicategories.
 
 * `CategoryTheory.WalkingIdempotent`: the walking idempotent.
 * `CategoryTheory.WalkingIdempotent.lift`: the functor of an idempotent.
+* `CategoryTheory.WalkingIdempotent.splitObj`, `CategoryTheory.WalkingIdempotent.idemHom`: the two
+  objects of the walking split idempotent, and the morphism between two objects given by `idem`.
+* `CategoryTheory.WalkingIdempotent.eq_idemHom_or_eq_eqToHom`: every morphism of the walking split
+  idempotent is of this form or an identity.
 * `CategoryTheory.isIdempotentComplete_iff_forall_walkingIdempotent`: idempotent completeness as an
   extension property.
 
@@ -110,6 +114,125 @@ lemma lift_obj {X : C} (p : X ⟶ X) (hp : p ≫ p = p) (x : WalkingIdempotent.{
 @[simp]
 lemma lift_map_idem {X : C} (p : X ⟶ X) (hp : p ≫ p = p) :
     (lift.{w} p hp).map idem = p := (rfl)
+
+/-! ### The walking split idempotent -/
+
+/-- The two objects of the walking split idempotent: `true` is the object of the walking idempotent
+and `false` is the image of `idem`. -/
+def splitObj (b : Bool) : Karoubi WalkingIdempotent.{w} :=
+  ⟨.pt, if b then 𝟙 _ else idem, by cases b <;> simp⟩
+
+/-- The object `splitObj true` is the object of the walking idempotent in its Karoubi envelope. -/
+lemma splitObj_true : splitObj.{w} true = (toKaroubi _).obj .pt := (rfl)
+
+/-- The object `splitObj false` is the image of `idem`. -/
+lemma splitObj_false : splitObj.{w} false = ⟨.pt, idem, idem_comp_idem⟩ := (rfl)
+
+/-- The morphism between two objects of the walking split idempotent that is given by `idem`. -/
+def idemHom : ∀ x y : Karoubi WalkingIdempotent.{w}, x ⟶ y
+  | ⟨.pt, p, _⟩, ⟨.pt, q, _⟩ => ⟨idem, by
+      obtain rfl | rfl := eq_id_or_eq_idem p <;> obtain rfl | rfl := eq_id_or_eq_idem q <;> simp⟩
+
+/-- On the object of the walking idempotent, `idemHom` is the endomorphism `idem`. -/
+lemma idemHom_toKaroubi_obj :
+    idemHom ((toKaroubi WalkingIdempotent.{w}).obj .pt) ((toKaroubi _).obj .pt) =
+      (toKaroubi _).map idem := (rfl)
+
+/-- The underlying morphism of `idemHom` is `idem`. -/
+@[simp]
+lemma idemHom_f (x y : Karoubi WalkingIdempotent.{w}) : (idemHom x y).f = idem := by
+  obtain ⟨⟨⟩, p, hp⟩ := x
+  obtain ⟨⟨⟩, q, hq⟩ := y
+  rfl
+
+/-- The morphism `idemHom` absorbs each morphism after it. -/
+@[simp]
+lemma idemHom_comp {x y z : Karoubi WalkingIdempotent.{w}} (f : y ⟶ z) :
+    idemHom x y ≫ f = idemHom x z := by
+  obtain ⟨⟨⟩, p, hp⟩ := x
+  obtain ⟨⟨⟩, q, hq⟩ := y
+  obtain ⟨⟨⟩, r, hr⟩ := z
+  obtain ⟨f, hf⟩ := f
+  ext
+  obtain rfl | rfl := eq_id_or_eq_idem f <;> simp [idemHom]
+
+/-- The morphism `idemHom` absorbs each morphism before it. -/
+@[simp]
+lemma comp_idemHom {x y z : Karoubi WalkingIdempotent.{w}} (f : x ⟶ y) :
+    f ≫ idemHom y z = idemHom x z := by
+  obtain ⟨⟨⟩, p, hp⟩ := x
+  obtain ⟨⟨⟩, q, hq⟩ := y
+  obtain ⟨⟨⟩, r, hr⟩ := z
+  obtain ⟨f, hf⟩ := f
+  ext
+  obtain rfl | rfl := eq_id_or_eq_idem f <;> simp [idemHom]
+
+/-- The two objects of the walking split idempotent are different. -/
+lemma splitObj_injective : Function.Injective splitObj.{w} := by
+  intro a b h
+  have h' : ∀ {x y : Karoubi WalkingIdempotent.{w}}, x = y → (x.p ≍ y.p) := by rintro _ _ rfl; rfl
+  have : (if a then 𝟙 pt else idem) = if b then 𝟙 pt else idem :=
+    eq_of_heq (h' (x := splitObj a) (y := splitObj b) h)
+  cases a <;> cases b <;> simp_all [idem_ne_id.symm]
+
+/-- Two objects `splitObj a` and `splitObj b` are equal exactly when `a = b`. -/
+@[simp]
+lemma splitObj_inj {a b : Bool} : splitObj.{w} a = splitObj b ↔ a = b :=
+  splitObj_injective.eq_iff
+
+/-- Every object of the walking split idempotent is one of the two objects `splitObj b`. -/
+lemma exists_splitObj_eq (x : Karoubi WalkingIdempotent.{w}) : ∃ b, splitObj b = x := by
+  obtain ⟨⟨⟩, p, hp⟩ := x
+  obtain rfl | rfl := eq_id_or_eq_idem p
+  · exact ⟨true, by simp [splitObj]⟩
+  · exact ⟨false, by simp [splitObj]⟩
+
+/-- Every morphism of the walking split idempotent is `idemHom` or an identity. -/
+lemma eq_idemHom_or_eq_eqToHom {x y : Karoubi WalkingIdempotent.{w}} (f : x ⟶ y) :
+    f = idemHom x y ∨ ∃ h : x = y, f = eqToHom h := by
+  obtain ⟨⟨⟩, p, hp⟩ := x
+  obtain ⟨⟨⟩, q, hq⟩ := y
+  obtain ⟨f, hf⟩ := f
+  obtain rfl | rfl := eq_id_or_eq_idem f
+  · right
+    have h₀ := idem_ne_id.{w}.symm
+    obtain rfl | rfl := eq_id_or_eq_idem p <;> obtain rfl | rfl := eq_id_or_eq_idem q
+    · refine ⟨rfl, ?_⟩
+      ext
+      simp
+    all_goals exact absurd (hf.symm.trans (by simp)) h₀
+  · left
+    ext
+    simp [idemHom]
+
+/-- The identity of the image of `idem` is `idemHom`. -/
+lemma id_splitObj_false : 𝟙 (splitObj.{w} false) = idemHom _ _ := by
+  ext
+  simp [splitObj, idemHom]
+
+/-- The identity of the object of the walking idempotent is not `idemHom`. -/
+lemma id_splitObj_true_ne : 𝟙 (splitObj.{w} true) ≠ idemHom _ _ := by
+  intro h
+  have := congrArg Karoubi.Hom.f h
+  simp [splitObj, idemHom, idem_ne_id.symm] at this
+
+/-- The only morphism from the image of `idem` to an object is `idemHom`. -/
+lemma eq_idemHom_of_left {x y : Karoubi WalkingIdempotent.{w}} (hx : x = splitObj false)
+    (f : x ⟶ y) : f = idemHom x y := by
+  subst hx
+  rw [← Category.id_comp f, id_splitObj_false, idemHom_comp]
+
+/-- The only morphism from an object to the image of `idem` is `idemHom`. -/
+lemma eq_idemHom_of_right {x y : Karoubi WalkingIdempotent.{w}} (hy : y = splitObj false)
+    (f : x ⟶ y) : f = idemHom x y := by
+  subst hy
+  rw [← Category.comp_id f, id_splitObj_false, comp_idemHom]
+
+/-- An identity of the object of the walking idempotent is not `idemHom`. -/
+lemma eqToHom_ne_idemHom {x y : Karoubi WalkingIdempotent.{w}} (h : x = y)
+    (hx : x = splitObj true) : eqToHom h ≠ idemHom x y := by
+  subst h hx
+  exact id_splitObj_true_ne
 
 end WalkingIdempotent
 

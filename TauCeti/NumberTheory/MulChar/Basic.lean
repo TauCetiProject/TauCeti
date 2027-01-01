@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Exponent
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.GroupTheory.Exponent
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.RootsOfUnity.Endomorphism
@@ -148,11 +149,12 @@ theorem toUnitHom_one {R R' : Type*} [CommMonoid R] [CommMonoidWithZero R'] :
     (1 : MulChar R R').toUnitHom = 1 :=
   equivToUnitHom_one
 
-/-- A multiplicative character takes a value at `-1` whose square is `1`. -/
+/-- A multiplicative character takes a value at `-1` whose square is `1`: the case of
+`TauCeti.map_neg_one_mul_self` for characters, stated for dot notation and `simp`. -/
 @[simp]
 theorem apply_neg_one_mul_self {R R' : Type*} [CommMonoid R] [HasDistribNeg R]
-    [CommMonoidWithZero R'] (χ : MulChar R R') : χ (-1) * χ (-1) = 1 := by
-  rw [← map_mul, neg_one_mul, neg_neg, map_one]
+    [CommMonoidWithZero R'] (χ : MulChar R R') : χ (-1) * χ (-1) = 1 :=
+  TauCeti.map_neg_one_mul_self χ
 
 /-- On a commutative ring, a multiplicative character takes at `a - b` the value at `-1` times
 its value at `b - a`. -/

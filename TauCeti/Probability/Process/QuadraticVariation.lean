@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import TauCeti.Analysis.QuadraticSums.BoundedVariation
+public import TauCeti.Order.Fin.Clamp
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
@@ -18,6 +20,10 @@ Repeated dates and grids with no intervals are allowed.
 `covariationSum` sums products of increments, and `tendstoInMeasure_covariationSum`
 transfers convergence of quadratic sums to convergence of these cross-increment sums by
 polarization.
+
+The quadratic sum along a nondecreasing grid does not change when the process is reflected after
+a point of the grid (`quadraticSum_two_mul_min_sub`). `exists_quadraticSum_eq_add_sum` compares the
+quadratic sums along a grid and along a refinement of it with the same end points.
 
 Adding a continuous finite-variation process to a continuous real process does not change
 its partition quadratic-variation limit in probability. The pathwise difference of quadratic
@@ -65,6 +71,77 @@ theorem quadraticSum_zero {Ω : Type*} (B : ℝ≥0 → Ω → ℝ) (t : Fin 1 �
 theorem quadraticSum_nonneg {Ω : Type*} {n : ℕ} (B : ℝ≥0 → Ω → ℝ)
     (t : Fin (n + 1) → ℝ≥0) (ω : Ω) : 0 ≤ quadraticSum B t ω :=
   Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+
+/-- The quadratic sum along a grid `g` with `m` steps as a sum over natural numbers, for `g`
+continued by its last point. -/
+theorem quadraticSum_eq_sum_range {Ω : Type*} {m : ℕ} (X : ℝ≥0 → Ω → ℝ) (g : Fin (m + 1) → ℝ≥0) :
+    quadraticSum X g = fun ω ↦ ∑ k ∈ Finset.range m,
+      (X (g (Fin.clamp (k + 1) m)) ω - X (g (Fin.clamp k m)) ω) ^ 2 := by
+  ext ω
+  rw [quadraticSum_def, Finset.sum_range]
+  exact Finset.sum_congr rfl fun i _ ↦ (congrArg₂ (fun j k ↦ (X (g j) ω - X (g k) ω) ^ 2)
+    (Fin.clamp_val_self i.succ) (Fin.clamp_val_self i.castSucc)).symm
+
+/-- The quadratic sum along a nondecreasing grid does not change when the process is reflected
+after the time of a point of the grid. -/
+theorem quadraticSum_two_mul_min_sub {Ω : Type*} {m : ℕ} (X : ℝ≥0 → Ω → ℝ)
+    {g : Fin (m + 1) → ℝ≥0} (hg : Monotone g) (j : Fin (m + 1)) :
+    quadraticSum (fun t ω ↦ 2 * X (min t (g j)) ω - X t ω) g = quadraticSum X g := by
+  simp only [quadraticSum_def]
+  refine funext fun ω ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+  rcases lt_or_ge i.castSucc j with h | h
+  · rw [min_eq_left (hg h.le), min_eq_left (hg (Fin.castSucc_lt_iff_succ_le.1 h))]
+    ring
+  · rw [min_eq_right (hg h), min_eq_right (hg (h.trans (Fin.castSucc_le_succ i)))]
+    ring
+
+/-- Let the points of a nondecreasing grid `g₀` be points of a nondecreasing grid `g` with the same
+end points, both continued by their last point. There are nondecreasing indices `σ 0, σ 1, …` such
+that the quadratic sum along `g₀` is the one along `g` plus a sum over `k < m₀`. Its terms are the
+square of the increment along `g` from the index `σ k` to `σ (k + 1)`, minus the squares of the
+steps of `g` between them. -/
+theorem exists_quadraticSum_eq_add_sum {Ω : Type*} {m₀ m : ℕ}
+    {g₀ : Fin (m₀ + 1) → ℝ≥0} {g : Fin (m + 1) → ℝ≥0} (hg₀ : Monotone g₀) (hg : Monotone g)
+    (hsub : Set.range g₀ ⊆ Set.range g) (h0 : g₀ 0 = g 0)
+    (hlast : g₀ (Fin.last m₀) = g (Fin.last m)) (X : ℝ≥0 → Ω → ℝ) :
+    ∃ σ : ℕ → ℕ, Monotone σ ∧ quadraticSum X g₀ = quadraticSum X g + ∑ k ∈ Finset.range m₀, fun ω ↦
+      (X (g (Fin.clamp (σ (k + 1)) m)) ω - X (g (Fin.clamp (σ k) m)) ω) ^ 2 -
+        ∑ i ∈ Finset.Ico (σ k) (σ (k + 1)),
+          (X (g (Fin.clamp (i + 1) m)) ω - X (g (Fin.clamp i m)) ω) ^ 2 := by
+  let e₀ : ℕ → ℝ≥0 := fun k ↦ g₀ (Fin.clamp k m₀)
+  let e : ℕ → ℝ≥0 := fun k ↦ g (Fin.clamp k m)
+  have he : Monotone e := hg.comp Fin.clamp_monotone
+  -- `σ k` is the first index at which the point `e₀ k` occurs in the finer grid.
+  have hex (k : ℕ) : ∃ i, e i = e₀ k := by
+    obtain ⟨j, hj⟩ := hsub (Set.mem_range_self (Fin.clamp k m₀))
+    exact ⟨j, (congrArg g (Fin.clamp_val_self j)).trans hj⟩
+  let σ : ℕ → ℕ := fun k ↦ Nat.find (hex k)
+  have hσ (k : ℕ) : e (σ k) = e₀ k := Nat.find_spec (hex k)
+  have hσm : Monotone σ := fun k l hkl ↦ by
+    by_contra! h
+    refine Nat.find_min (hex k) h (le_antisymm ((he h.le).trans_eq (hσ k)) ?_)
+    exact (hg₀ (Fin.clamp_monotone hkl)).trans_eq (hσ l).symm
+  have hσ0 : σ 0 = 0 := Nat.find_eq_zero (hex 0) |>.2 (by simpa [e, e₀, Fin.clamp] using h0.symm)
+  have hlast' : e m = e₀ m₀ := by simp [e, e₀, Fin.clamp_eq_last, hlast]
+  have hσl : σ m₀ ≤ m := Nat.find_min' (hex m₀) hlast'
+  refine ⟨σ, hσm, funext fun ω ↦ ?_⟩
+  let q : ℕ → ℝ := fun i ↦ (X (e (i + 1)) ω - X (e i) ω) ^ 2
+  -- The steps of the finer grid after its last point is reached are `0`.
+  have hS : ∑ i ∈ Finset.range (σ m₀), q i = ∑ i ∈ Finset.range m, q i := by
+    refine Finset.sum_subset (Finset.range_mono hσl) fun i him hi ↦ ?_
+    have h1 (l : ℕ) (hl : σ m₀ ≤ l) (hlm : l ≤ m) : e l = e m :=
+      le_antisymm (he hlm) ((hlast'.trans (hσ m₀).symm).trans_le (he hl))
+    rw [Finset.mem_range, not_lt] at hi
+    rw [Finset.mem_range] at him
+    simp only [q]
+    rw [h1 i hi him.le, h1 (i + 1) (hi.trans i.le_succ) him, sub_self, zero_pow two_ne_zero]
+  have h2 : ∑ k ∈ Finset.range m₀, ∑ i ∈ Finset.Ico (σ k) (σ (k + 1)), q i =
+      ∑ i ∈ Finset.range m, q i := by
+    rw [Finset.sum_range, Fin.sum_univ_sum_Ico hσm, hσ0, ← Finset.range_eq_Ico, hS]
+  have h3 (k : ℕ) : g (Fin.clamp (σ k) m) = g₀ (Fin.clamp k m₀) := hσ k
+  simp only [Pi.add_apply, Finset.sum_apply, Finset.sum_sub_distrib, h3, quadraticSum_eq_sum_range]
+  simp only [q, e] at h2
+  linarith
 
 /-- The sum of products of increments of two real processes along a finite grid. -/
 def covariationSum {Ω : Type*} {n : ℕ} (X Y : ℝ≥0 → Ω → ℝ) (t : Fin (n + 1) → ℝ≥0) (ω : Ω) : ℝ :=
@@ -121,24 +198,14 @@ private theorem tendsto_quadraticSum_add_sub {ι : Type*} {l : Filter ι} {N : �
     (hcA : UniformContinuousOn (A · ω) s) (hcX : UniformContinuousOn (X · ω) s) :
     Tendsto (fun k ↦ quadraticSum (X + A) (grid k) ω - quadraticSum X (grid k) ω)
       l (𝓝 0) := by
-  -- Extend a finite grid constantly to use the existing natural-index pathwise estimate.
-  let u (k : ι) (j : ℕ) :=
-    grid k ⟨min j (N k), Nat.lt_succ_of_le (Nat.min_le_right j (N k))⟩
-  have hu (k : ι) : MonotoneOn (u k) (Iic (N k)) :=
-    fun i _ j _ hij ↦ hgrid k (min_le_min_right (N k) hij)
-  have hleft (k : ι) (i : Fin (N k)) : u k i = grid k i.castSucc := by
-    simp only [u, min_eq_left (Nat.le_of_lt i.isLt)]
-    rfl
-  have hright (k : ι) (i : Fin (N k)) : u k (i + 1) = grid k i.succ := by
-    simp only [u, min_eq_left (Nat.succ_le_of_lt i.isLt)]
-    rfl
   have hmesh' (k : ι) (i : ℕ) (hi : i < N k) :
-      dist (u k (i + 1)) (u k i) ≤ δ k := by
-    simpa only [hright k ⟨i, hi⟩, hleft k ⟨i, hi⟩] using hmesh k ⟨i, hi⟩
-  have hlim := hcX.tendsto_sum_sq_add_sub_of_boundedVariationOn hcA hA hu
-    (fun k i _ ↦ hmem k _) hmesh' hδ
-  simpa only [← Fin.sum_univ_eq_sum_range, hleft, hright, quadraticSum_def,
-    Pi.add_apply] using hlim
+      dist (grid k (Fin.clamp (i + 1) (N k))) (grid k (Fin.clamp i (N k))) ≤ δ k := by
+    have h := hmesh k ⟨i, hi⟩
+    rwa [← Fin.clamp_val_self (Fin.succ _), ← Fin.clamp_val_self (Fin.castSucc _)] at h
+  simpa only [quadraticSum_eq_sum_range, Pi.add_apply] using
+    hcX.tendsto_sum_sq_add_sub_of_boundedVariationOn hcA hA
+      (u := fun k i ↦ grid k (Fin.clamp i (N k)))
+      (fun k ↦ ((hgrid k).comp Fin.clamp_monotone).monotoneOn _) (fun k _ _ ↦ hmem k _) hmesh' hδ
 
 /-- A continuous finite-variation perturbation preserves any quadratic-sum limit in
 probability. Both processes need only have measurable values at the grid dates. -/

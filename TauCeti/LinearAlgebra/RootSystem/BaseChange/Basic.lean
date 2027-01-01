@@ -56,6 +56,8 @@ can be written on `κ → S` without tensor products, see
 * `RootPairing.baseChange_pairing`, `RootPairing.baseChange_coroot'_tmul`, and
   `RootPairing.baseChange_root'_tmul`: the pairings and root/coroot forms of the extension on pure
   tensors.
+* `RootPairing.flip_baseChange_coroot'`: the coroot functionals of the extension of the dual pairing
+  are the root functionals of the extension.
 * `RootPairing.baseChange_reflection_tmul` and `RootPairing.baseChange_coreflection_tmul`: the
   reflections of the extension are the extensions of the reflections of `P`.
 * `RootPairing.tmul_mem_corootKer_flip_baseChange`: if every root kills a coweight `z`, every root
@@ -63,6 +65,8 @@ can be written on `κ → S` without tensor products, see
 * `RootPairing.tmul_coroot_reflectionPerm` and `RootPairing.root'_reflectionPerm_baseChange_apply`:
   the scalar-extended coroots and roots are permuted by the scalar-extended coreflections, for any
   `R`-algebra `S` and any coweight space.
+* `RootPairing.root'_baseChange_reflectionPerm_self`: reflecting a root in itself negates its root
+  functional on the extension.
 * `RootPairing.isValuedIn_baseChange` and `RootPairing.baseChange_pairingIn`: the extension of a
   pairing valued in `T` is valued in `T`, with the same values; in particular extension of scalars
   preserves being crystallographic.
@@ -189,6 +193,13 @@ theorem mem_closure_coroot_baseChange_iff {s : Set ι} {y : N} :
 theorem baseChange_reflectionPerm : (P.baseChange S).reflectionPerm = P.reflectionPerm :=
   (rfl)
 
+/-- Reflecting a root of `P` in itself negates its root functional on the extended coweight
+space. -/
+@[simp]
+theorem root'_baseChange_reflectionPerm_self (i : ι) :
+    (P.baseChange S).root' (P.reflectionPerm i i) = -(P.baseChange S).root' i := by
+  rw [root', ← P.baseChange_reflectionPerm S, root_reflectionPerm, reflection_apply_self, map_neg]
+
 @[simp]
 theorem baseChange_pairing (i j : ι) :
     (P.baseChange S).pairing i j = algebraMap R S (P.pairing i j) := by
@@ -212,6 +223,13 @@ theorem baseChange_coroot'_tmul (i : ι) (a : S) (x : M) :
 @[simp]
 theorem baseChange_root'_tmul (i : ι) (a : S) (y : N) :
     (P.baseChange S).root' i (a ⊗ₜ y) = a * algebraMap R S (P.root' i y) := by
+  simp [root']
+
+/-- The coroot functionals of the extension of the dual pairing are the root functionals of the
+extension. -/
+theorem flip_baseChange_coroot' [Module.Free R M] [Module.Finite R M] (i : ι) :
+    (P.flip.baseChange S).coroot' i = (P.baseChange S).root' i := by
+  ext y
   simp [root']
 
 /-- The Coxeter weights of the extension are those of `P`, mapped to `S`. -/

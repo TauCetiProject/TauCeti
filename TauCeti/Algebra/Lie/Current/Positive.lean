@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Current.CentralExtension
 public import TauCeti.Algebra.Lie.Current.Topology
 public import TauCeti.Algebra.Lie.Extension.Topology
 public import TauCeti.Algebra.Lie.Abelian
+import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
 # Canonical splittings over nonnegative-order currents
@@ -69,6 +70,24 @@ theorem orderExtensionLieSubalgebra_antitone :
     Antitone (orderExtensionLieSubalgebra Φ hΦ hΦs) :=
   fun _ _ h _ hu ↦ orderLieSubalgebra_antitone R L h hu
 
+/-- **The polynomial currents of order below `n`**, embedded with central coordinate zero, are a
+complement of the central preimage of the currents of order at least `n`. -/
+theorem isCompl_map_truncSubmodule_orderExtensionLieSubalgebra (n : ℕ) :
+    IsCompl ((truncSubmodule R L n).map ((ofProdLinearEquiv c).toLinearMap ∘ₗ
+        LinearMap.inl R C (TrivialLieModule R C R)))
+      (orderExtensionLieSubalgebra Φ hΦ hΦs n : Submodule R E) := by
+  have hord : (orderExtensionLieSubalgebra Φ hΦ hΦs n : Submodule R E) =
+      ((orderSubmodule R L n).prod ⊤).map (ofProdLinearEquiv c).toLinearMap := by
+    ext x
+    obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
+    trans u ∈ orderSubmodule R L n
+    · simp
+    · rw [← coe_ofProdLinearEquiv]
+      simp [Submodule.mem_map_equiv]
+  rw [hord, Submodule.map_comp, Submodule.map_inl]
+  exact Submodule.isCompl_map _
+    ((isCompl_truncSubmodule_orderSubmodule R L n).prod isCompl_bot_top)
+
 /-- The residue cocycle vanishes on every nonnegative-order current subalgebra. -/
 theorem twoCocycleOfBilinear_eq_zero_of_mem_orderLieSubalgebra (n : ℕ)
     (x : C) (hx : x ∈ orderLieSubalgebra R L n)
@@ -125,14 +144,13 @@ theorem orderSection_inclusion {m n : ℕ} (h : n ≤ m) (u : orderLieSubalgebra
 
 /-- `a` times the central coordinate of the residue extension. -/
 def centralCoordinateForm (a : R) : E →ₗ[R] R :=
-  a • ((TrivialLieModule.equiv R C R).toLinearMap ∘ₗ LinearMap.snd R _ _ ∘ₗ
-    (ofProdLinearEquiv c).symm.toLinearMap)
+  ofTwoCocycle.extendLinearMap c 0 a
 
 /-- The scaled central-coordinate form is `a` times the coefficient coordinate. -/
 theorem centralCoordinateForm_apply (a : R) (v : E) :
     centralCoordinateForm Φ hΦ hΦs a v =
       a * TrivialLieModule.equiv R C R ((ofProd c).symm v).2 := by
-  simp [centralCoordinateForm, coe_ofProdLinearEquiv_symm]
+  simp [centralCoordinateForm, ofTwoCocycle.extendLinearMap_apply, mul_comm a]
 
 /-- The scaled central-coordinate form evaluates to `a z` in product coordinates. -/
 @[simp]

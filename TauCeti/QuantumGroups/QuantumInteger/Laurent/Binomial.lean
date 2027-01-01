@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Binomial
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.Tactic
 import TauCeti.Algebra.Polynomial.Laurent.Units
+import TauCeti.QuantumGroups.QuantumInteger.Transcendental
 
 /-!
 # Signed symmetric Laurent Gaussian coefficients
@@ -29,13 +30,20 @@ negative weights are retained rather than being truncated to zero.
 
 The identities of `[n choose r]_v` that hold over every field, such as invariance under
 `v ↦ v⁻¹`, symmetry and the factorial formula, are deduced from those of
-`TauCeti.quantumBinomial` by `TauCeti.eq_of_forall_laurentEval_eq`; the second Pascal rule is the
-image of the defining one under `v ↦ v⁻¹`. The identities of the signed extension follow from its
-product formula `[m choose r]_v [r]_v! = [m]_v [m-1]_v ⋯ [m-r+1]_v`, since `[r]_v! ≠ 0` in the
-domain `ℤ[v, v⁻¹]`.
+`TauCeti.quantumBinomial` by `TauCeti.eq_of_forall_laurentEval_int_eq`; the second Pascal rule
+is the image of the defining one under `v ↦ v⁻¹`. The identities of the signed extension follow
+from its product formula `[m choose r]_v [r]_v! = [m]_v [m-1]_v ⋯ [m-r+1]_v`, since `[r]_v! ≠ 0`
+in the domain `ℤ[v, v⁻¹]`.
 
 ## Main results
 
+* `TauCeti.laurentEval_laurentQuantumBinomial`: at a unit `u` of a field, `[n choose r]_v` takes the
+  value `[n choose r]_u`.
+* `RingHom.map_laurentEval_laurentQuantumBinomial`: a ring homomorphism `f` to a field sends the
+  value of `[n choose r]_v` at a unit `u` of a ring to `[n choose r]_(f u)`.
+* `TauCeti.isUnit_laurentQuantumBinomial_iff` and
+  `TauCeti.isUnit_laurentEval_laurentQuantumBinomial_iff`: `[n choose r]`, in `v` or in `v^d` for
+  an integer `d`, is a unit of `ℤ[v, v⁻¹]` exactly when `r = 0` or `r = n`.
 * `TauCeti.laurentQuantumBinomial_succ_succ'`, `TauCeti.invert_laurentQuantumBinomial` and
   `TauCeti.laurentQuantumBinomial_symm`: the second Pascal rule, invariance under `v ↦ v⁻¹`, and
   the symmetry `[n choose n - r]_v = [n choose r]_v` for `r ≤ n`.
@@ -154,6 +162,14 @@ theorem laurentEval_laurentQuantumBinomial {K : Type*} [Field K] (u : Kˣ) (n r 
       · rw [← Nat.cast_sub h, zpow_natCast]
       · simp [quantumBinomial_eq_zero_of_lt _ (by omega : n < r)]
 
+/-- Let `u` be a unit of a ring `A` and `f : A →+* K` a homomorphism to a field. Then `f` sends the
+value of `[n choose r]_v` at `u` to the quantum binomial coefficient `[n choose r]_(f u)`. -/
+theorem _root_.RingHom.map_laurentEval_laurentQuantumBinomial {A K : Type*} [Ring A] [Algebra ℤ A]
+    [Field K] (f : A →+* K) (u : Aˣ) (n r : ℕ) :
+    f (laurentEval u (laurentQuantumBinomial n r)) = quantumBinomial (f u) n r := by
+  rw [RingHom.map_laurentEval, laurentEval_laurentQuantumBinomial, Units.coe_map,
+    MonoidHom.coe_ofClass]
+
 /-- Substituting `T ↦ T^d` in a Laurent Gaussian and specializing at `u` gives the Gaussian
 coefficient at `u ^ d`. -/
 theorem laurentEval_mapDomainAlgHom_mulRight_laurentQuantumBinomial {K : Type*} [Field K] (u : Kˣ)
@@ -172,13 +188,40 @@ theorem laurentEval_one_laurentQuantumBinomial {R : Type*} [Ring R] (n r : ℕ) 
   | succ n ih => cases r <;> simp [laurentQuantumBinomial_succ_succ, ih,
       Nat.choose_succ_succ]
 
+/-- The Gaussian binomial `[n choose r]` in the parameter `v^d` is a unit of `ℤ[v, v⁻¹]` exactly
+when `r = 0` or `r = n`, for every integer `d`: its value at `v = 1` is `n.choose r`. -/
+theorem isUnit_laurentEval_laurentQuantumBinomial_iff (d : ℤ) {n r : ℕ} :
+    IsUnit (laurentEval (isUnit_T (R := ℤ) d).unit (laurentQuantumBinomial n r)) ↔
+      r = 0 ∨ r = n := by
+  refine ⟨fun hu => ?_, ?_⟩
+  · have h1 : laurentEval (1 : ℤˣ)
+        (laurentEval (isUnit_T (R := ℤ) d).unit (laurentQuantumBinomial n r)) = n.choose r := by
+      rw [← AlgHom.coe_toRingHom, RingHom.map_laurentEval, ← laurentEval_one_laurentQuantumBinomial]
+      congr 2
+      ext
+      simp
+    have h2 := hu.map (laurentEval (1 : ℤˣ))
+    rw [h1, Int.isUnit_iff_natAbs_eq, Int.natAbs_natCast, Nat.choose_eq_one_iff] at h2
+    omega
+  · rintro (rfl | rfl) <;> simp
+
+/-- The Gaussian binomial `[n choose r]_v` is a unit of `ℤ[v, v⁻¹]` exactly when `r = 0` or
+`r = n`. -/
+theorem isUnit_laurentQuantumBinomial_iff {n r : ℕ} :
+    IsUnit (laurentQuantumBinomial n r) ↔ r = 0 ∨ r = n := by
+  have h : laurentEval (isUnit_T (R := ℤ) 1).unit (laurentQuantumBinomial n r) =
+      laurentQuantumBinomial n r := by
+    rw [show (isUnit_T (R := ℤ) 1).unit = genericUnit ℤ from Units.ext (by simp),
+      laurentEval_genericUnit_apply]
+  rw [← isUnit_laurentEval_laurentQuantumBinomial_iff 1, h]
+
 /-! ### Identities transported from the fraction field -/
 
 /-- The Gaussian binomials are invariant under `v ↦ v⁻¹`. -/
 @[simp]
 theorem invert_laurentQuantumBinomial (n r : ℕ) :
     invert (laurentQuantumBinomial n r) = laurentQuantumBinomial n r := by
-  refine eq_of_forall_laurentEval_eq fun K _ u _ => ?_
+  refine eq_of_forall_laurentEval_int_eq fun K _ u _ => ?_
   simp [Units.val_inv_eq_inv_val]
 
 /-- The second Pascal rule
@@ -193,15 +236,16 @@ theorem laurentQuantumBinomial_succ_succ' (n r : ℕ) :
 /-- The symmetry `[n choose n - r]_v = [n choose r]_v` for `r ≤ n`. -/
 theorem laurentQuantumBinomial_symm {n r : ℕ} (h : r ≤ n) :
     laurentQuantumBinomial n (n - r) = laurentQuantumBinomial n r := by
-  refine eq_of_forall_laurentEval_eq fun K _ u _ => ?_
+  refine eq_of_forall_laurentEval_int_eq fun K _ u _ => ?_
   simp [quantumBinomial_symm _ h]
 
 /-- The absorption identity `[n choose r + 1]_v [r + 1]_v = [n choose r]_v [n - r]_v`. -/
 theorem laurentQuantumBinomial_succ_right_eq (n r : ℕ) :
     laurentQuantumBinomial n (r + 1) * laurentQuantumInteger (r + 1) =
       laurentQuantumBinomial n r * laurentQuantumInteger (n - r) := by
-  refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
-  simpa [laurentEval_laurentQuantumInteger hu] using quantumBinomial_succ_right_eq (u : K) n r
+  refine eq_of_forall_laurentEval_int_eq fun K _ u hu => ?_
+  simpa [laurentEval_laurentQuantumInteger hu.isGenericQuantumParameter.sub_inv_ne_zero] using
+    quantumBinomial_succ_right_eq (u : K) n r
 
 /-- The Gaussian binomial times the two complementary quantum factorials is the quantum
 factorial: `[n choose r]_v [r]_v! [n - r]_v! = [n]_v!` for `r ≤ n`. -/
@@ -209,8 +253,8 @@ theorem laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFac
     {n r : ℕ} (h : r ≤ n) :
     laurentQuantumBinomial n r * laurentQuantumFactorial r * laurentQuantumFactorial (n - r) =
       laurentQuantumFactorial n := by
-  refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
-  simpa [laurentEval_laurentQuantumFactorial hu] using
+  refine eq_of_forall_laurentEval_int_eq fun K _ u hu => ?_
+  simpa [laurentEval_laurentQuantumFactorial hu.isGenericQuantumParameter.sub_inv_ne_zero] using
     quantumBinomial_mul_quantumFactorial_mul_quantumFactorial (u : K) h
 
 /-- The product of Gaussian binomials that governs products of divided powers:

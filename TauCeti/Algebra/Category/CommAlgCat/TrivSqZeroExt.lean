@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.Algebra.DualNumber.Map
+import TauCeti.Algebra.DualNumber.Basic
 
 /-!
 # Trivial square-zero extensions in `CommAlgCat`
@@ -31,8 +32,12 @@ projection `A ⊕ M → A`, the inclusion `A → A ⊕ M` and the morphism `A �
 * `CommAlgCat.dualNumberBaseChange`, `CommAlgCat.dualNumber₂BaseChange`: the induced morphisms
   `A[ε] ⟶ A'[ε]` and `A[ε₁, ε₂] ⟶ A'[ε₁, ε₂]`, with their commutation with the projections, the
   fold map and multiplication of `ε` by a scalar.
+* `CommAlgCat.dualNumber A`: the object `A[ε]` as a separate definition, not reducible, with the
+  isomorphism `CommAlgCat.dualNumberEquiv` to `DualNumber A`, the morphisms
+  `CommAlgCat.dualNumberInl` and `CommAlgCat.dualNumberFst`, the element
+  `CommAlgCat.dualNumberEps`, and the morphisms `CommAlgCat.dualNumberMap φ`.
 * `CommAlgCat.dualNumberFunctor`, `CommAlgCat.dualNumberFunctorFst`: the dual-number functor
-  `A ↦ A[ε]` and its natural projection to the identity.
+  `A ↦ dualNumber A` and its natural projection `dualNumberFst` to the identity.
 -/
 
 public section
@@ -269,13 +274,38 @@ lemma sqZeroExtMap_fold_dualNumberBaseChange (φ : A ⟶ A') :
   exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun _ ↦ by
     rw [RingHom.coe_toSemilinearMap, dualNumber₂BaseChangeLinearMap_apply]; simp
 
+/-- The dual numbers `A[ε]` over a commutative `R`-algebra `A`, as an object of the category of
+commutative `R`-algebras. This is `CommAlgCat.sqZeroExt A A`, but it is not reducible, so that
+constructions over a general commutative algebra apply to `A[ε]` without instance search unfolding
+the dual numbers. The isomorphism with `DualNumber A` is `CommAlgCat.dualNumberEquiv`.
+Exposed, like `CommAlgCat.dualNumberFunctor`, whose values are these objects. -/
+@[expose]
+noncomputable def dualNumber (A : CommAlgCat.{u} R) : CommAlgCat.{u} R :=
+  sqZeroExt A A
+
+variable (A) in
+/-- The reduction of the dual numbers modulo `ε`, as a morphism of algebras. Exposed, like
+`CommAlgCat.dualNumberFunctorFst`, whose components are these morphisms. -/
+@[expose]
+noncomputable def dualNumberFst : dualNumber A ⟶ A :=
+  sqZeroExtFst A A
+
+/-- The morphism `a + bε ↦ φ a + φ b ε` between the objects `CommAlgCat.dualNumber`: this is
+`CommAlgCat.dualNumberBaseChange φ`. These are the values of `CommAlgCat.dualNumberFunctor` on
+morphisms (`CommAlgCat.dualNumberFunctor_map`), so the identity and composition laws are
+`Functor.map_id` and `Functor.map_comp` for that functor. Exposed, like the functor. -/
+@[expose]
+noncomputable def dualNumberMap (φ : A ⟶ A') : dualNumber A ⟶ dualNumber A' :=
+  dualNumberBaseChange φ
+
 variable (R) in
-/-- The dual-number functor `A ↦ A[ε]` on commutative `R`-algebras. Exposed so that its values
-are `sqZeroExt A A` and `dualNumberBaseChange φ` definitionally. -/
-@[expose, simps]
+/-- The dual-number functor `A ↦ dualNumber A` on commutative `R`-algebras. Exposed so that its
+values are `dualNumber A` and `dualNumberMap φ` definitionally. The lemma `dualNumberFunctor_map` is
+not a `simp` lemma, so that `simp` can use the functor laws. -/
+@[expose, simps obj, simps -isSimp map]
 noncomputable def dualNumberFunctor : CommAlgCat.{u} R ⥤ CommAlgCat.{u} R where
-  obj A := sqZeroExt A A
-  map φ := dualNumberBaseChange φ
+  obj A := dualNumber A
+  map φ := dualNumberMap φ
   map_id _ := dualNumberBaseChange_id
   map_comp φ ψ := (dualNumberBaseChange_comp φ ψ).symm
 
@@ -283,8 +313,117 @@ variable (R) in
 /-- The projections `π_A : A[ε] → A`, natural in `A`. -/
 @[expose, simps]
 noncomputable def dualNumberFunctorFst : dualNumberFunctor R ⟶ 𝟭 (CommAlgCat.{u} R) where
-  app A := sqZeroExtFst A A
+  app A := dualNumberFst A
   naturality _ _ φ := dualNumberBaseChange_fst φ
+
+/-! ### The dual numbers as a separate object -/
+
+variable (A) in
+/-- The isomorphism of the object `CommAlgCat.dualNumber A` with the algebra of dual numbers. -/
+noncomputable def dualNumberEquiv : dualNumber A ≃ₐ[R] DualNumber A :=
+  AlgEquiv.refl
+
+variable (A) in
+/-- The inclusion of `A` in its dual numbers, as a morphism of algebras. -/
+noncomputable def dualNumberInl : A ⟶ dualNumber A :=
+  sqZeroExtInl A A
+
+/-- The element `ε` of the object `CommAlgCat.dualNumber A`. -/
+noncomputable def dualNumberEps (A : CommAlgCat.{u} R) : dualNumber A :=
+  (dualNumberEquiv A).symm DualNumber.eps
+
+-- The next eight lemmas are proved from the definitions above. The remaining ones are deduced from
+-- these eight and from the fact that `dualNumberEquiv A` is an isomorphism of algebras.
+
+/-- An element of `A` corresponds to a dual number without `ε`-coefficient. -/
+@[simp]
+lemma dualNumberEquiv_dualNumberInl (a : A) :
+    dualNumberEquiv A ((dualNumberInl A).hom a) = inl a := (rfl)
+
+/-- The element `ε` corresponds to `DualNumber.eps`. -/
+@[simp]
+lemma dualNumberEquiv_dualNumberEps : dualNumberEquiv A (dualNumberEps A) = DualNumber.eps :=
+  (dualNumberEquiv A).apply_symm_apply _
+
+/-- The reduction modulo `ε` is the first component. -/
+@[simp]
+lemma fst_dualNumberEquiv (z : dualNumber A) :
+    (dualNumberEquiv A z).fst = (dualNumberFst A).hom z := (rfl)
+
+/-- The inclusion of `A` in its dual numbers is a section of the reduction modulo `ε`. -/
+@[reassoc (attr := simp)]
+lemma dualNumberInl_comp_dualNumberFst : dualNumberInl A ≫ dualNumberFst A = 𝟙 A :=
+  sqZeroExtInl_fst
+
+/-- `dualNumberMap φ` restricts to `φ` on the copies of `A` and `A'`. -/
+@[reassoc (attr := simp)]
+lemma dualNumberInl_comp_dualNumberMap (φ : A ⟶ A') :
+    dualNumberInl A ≫ dualNumberMap φ = φ ≫ dualNumberInl A' :=
+  sqZeroExtInl_dualNumberBaseChange φ
+
+/-- `dualNumberMap φ` lies over `φ`. -/
+@[reassoc (attr := simp)]
+lemma dualNumberMap_comp_dualNumberFst (φ : A ⟶ A') :
+    dualNumberMap φ ≫ dualNumberFst A' = dualNumberFst A ≫ φ :=
+  dualNumberBaseChange_fst φ
+
+/-- `dualNumberMap φ` maps `ε` to `ε`. -/
+@[simp]
+lemma dualNumberMap_dualNumberEps (φ : A ⟶ A') :
+    (dualNumberMap φ).hom (dualNumberEps A) = dualNumberEps A' :=
+  AlgHom.dualNumberMap_eps φ.hom
+
+variable (R) in
+/-- Over the base ring itself, the inclusion in the dual numbers is the structure map. -/
+lemma dualNumberInl_hom_toRingHom_eq_algebraMap :
+    (dualNumberInl (.of R R)).hom.toRingHom = algebraMap R (dualNumber (.of R R)) := (rfl)
+
+/-- `dualNumberMap φ` maps an element `a` of `A` to `φ a`. -/
+@[simp]
+lemma dualNumberMap_dualNumberInl (φ : A ⟶ A') (a : A) :
+    (dualNumberMap φ).hom ((dualNumberInl A).hom a) = (dualNumberInl A').hom (φ.hom a) :=
+  ConcreteCategory.congr_hom (dualNumberInl_comp_dualNumberMap φ) a
+
+/-- `ε` has square zero. -/
+@[simp]
+lemma dualNumberEps_mul_dualNumberEps : dualNumberEps A * dualNumberEps A = 0 :=
+  (dualNumberEquiv A).injective (by simp)
+
+/-- The reduction modulo `ε` of an element of `A` is this element. -/
+@[simp]
+lemma dualNumberFst_dualNumberInl (a : A) :
+    (dualNumberFst A).hom ((dualNumberInl A).hom a) = a := by
+  rw [← fst_dualNumberEquiv, dualNumberEquiv_dualNumberInl, fst_inl]
+
+/-- The reduction modulo `ε` kills `ε`. -/
+@[simp]
+lemma dualNumberFst_dualNumberEps : (dualNumberFst A).hom (dualNumberEps A) = 0 := by
+  rw [← fst_dualNumberEquiv, dualNumberEquiv_dualNumberEps, DualNumber.fst_eps]
+
+/-- A dual number is the sum of its reduction and `ε` times its coefficient of `ε`. -/
+lemma dualNumberInl_dualNumberFst_add (z : dualNumber A) :
+    (dualNumberInl A).hom ((dualNumberFst A).hom z) +
+      dualNumberEps A * (dualNumberInl A).hom (dualNumberEquiv A z).snd = z :=
+  (dualNumberEquiv A).injective (by ext <;> simp)
+
+/-- The elements `a` and `b` of `A` are determined by the dual number `a + ε b`. -/
+@[simp]
+lemma dualNumberInl_add_dualNumberEps_mul_inj {a b a' b' : A} :
+    (dualNumberInl A).hom a + dualNumberEps A * (dualNumberInl A).hom b =
+      (dualNumberInl A).hom a' + dualNumberEps A * (dualNumberInl A).hom b' ↔ a = a' ∧ b = b' := by
+  simp [← (dualNumberEquiv A).injective.eq_iff, TrivSqZeroExt.ext_iff]
+
+/-- A dual number reduces to zero exactly when it is a multiple of `ε`. -/
+lemma dualNumberFst_eq_zero_iff {z : dualNumber A} :
+    (dualNumberFst A).hom z = 0 ↔ dualNumberEps A ∣ z := by
+  rw [← map_dvd_iff (dualNumberEquiv A), dualNumberEquiv_dualNumberEps,
+    ← DualNumber.fst_eq_zero_iff_eps_dvd, fst_dualNumberEquiv]
+
+/-- A dual number is killed by `ε` exactly when it is a multiple of `ε`. -/
+lemma dualNumberEps_mul_eq_zero_iff {z : dualNumber A} :
+    dualNumberEps A * z = 0 ↔ dualNumberEps A ∣ z := by
+  rw [← map_dvd_iff (dualNumberEquiv A), ← map_eq_zero_iff _ (dualNumberEquiv A).injective, map_mul,
+    dualNumberEquiv_dualNumberEps, DualNumber.eps_mul_eq_zero_iff]
 
 end DualNumber
 

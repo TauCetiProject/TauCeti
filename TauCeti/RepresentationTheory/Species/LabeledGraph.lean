@@ -20,7 +20,9 @@ order of Dowbor–Ringel–Simson this moves the last coefficient to the front.
 The underlying quiver determines which lists of vertices are sink-admissible. The linear
 maps along such a list use the **current** labels, which can change even when the underlying
 quiver returns to its original orientation. The branch system consists of the nonnegative
-integral vectors taken to a coordinate vector by one of these composites.
+integral vectors taken to a coordinate vector by one of these composites. The linear
+action commutes with additive maps on coordinates, so negation on the integral coordinate vectors
+implies negation on every vector over any commutative ring.
 
 The graph and linear operations support computation on concrete finite examples,
 including reduction of the successive labels and coordinates by `decide`.
@@ -36,7 +38,9 @@ public section
 namespace TauCeti.DimensionSequence
 
 /-- An oriented graph with dimension-sequence labels. The two orientations of a pair
-are independent. Finiteness of the vertex set is needed only for the vector action. -/
+are independent. The graph operations and admissibility predicates work on arbitrary
+vertex sets. The decision procedures for sink and source admissibility and the vector
+action require `[Fintype V]`. -/
 @[ext]
 structure LabeledGraph (V : Type*) where
   /-- Label of the arrow from `i` to `j`, or `[0, 0]` if absent. -/
@@ -166,6 +170,38 @@ theorem reflectList_append (l m : List V) :
     G.reflectList (l ++ m) = (G.reflectList l).reflectList m :=
   List.foldl_append
 
+/-- For distinct endpoints a repetition-free list reverses an arrow if exactly one
+endpoint occurs, rotating its label once for each endpoint on the list. -/
+theorem label_reflectList_of_nodup {l : List V} (hl : l.Nodup) {i j : V} (hij : i ≠ j) :
+    (G.reflectList l).label i j =
+      if i ∈ l then
+        if j ∈ l then (G.label i j).rotate 2 else (G.label j i).rotate 1
+      else if j ∈ l then (G.label j i).rotate 1 else G.label i j := by
+  induction l generalizing G with
+  | nil => simp
+  | cons k l ih =>
+    obtain ⟨hk, hnd⟩ := List.nodup_cons.mp hl
+    rw [reflectList_cons, ih _ hnd]
+    by_cases hi : i = k
+    · subst k
+      by_cases hj : j ∈ l <;> simp [hk, hj, hij.symm]
+    by_cases hj : j = k
+    · subst k
+      by_cases h : i ∈ l <;> simp [hk, h, hij]
+    · simp [hi, hj]
+
+/-- Each pass through a repetition-free list containing both distinct endpoints
+restores the arrow direction and advances the label by two places. -/
+theorem label_reflectList_flatten_replicate {l : List V} (hl : l.Nodup) {i j : V}
+    (hij : i ≠ j) (hi : i ∈ l) (hj : j ∈ l) (n : ℕ) :
+    (G.reflectList (List.replicate n l).flatten).label i j = (G.label i j).rotate (2 * n) := by
+  induction n generalizing G with
+  | zero => simp
+  | succ n ih =>
+    simp only [List.replicate_succ, List.flatten_cons, reflectList_append, ih,
+      label_reflectList_of_nodup _ hl hij, ite_eq_left hi, ite_eq_left hj, List.rotate_rotate,
+      Nat.mul_succ, Nat.add_comm]
+
 @[simp] theorem toQuiver_reflectList (l : List V) :
     (G.reflectList l).toQuiver = Quiver.reflectList G.toQuiver l :=
   (List.foldl_hom toQuiver (fun G i ↦ (G.toQuiver_reflectAt i).symm)).symm
@@ -179,6 +215,16 @@ theorem isSinkAdmissible_iff (l : List V) :
   rw [Quiver.isSinkAdmissible_def]
   refine forall_congr' fun s => forall_congr' fun t => forall_congr' fun i => ?_
   rw [← toQuiver_reflectList, isSink_iff]
+
+/-- Test admissibility by reading the current labels at successive vertices. -/
+instance decidableIsSinkAdmissible [Fintype V] (G : LabeledGraph V) :
+    (l : List V) → Decidable (Quiver.IsSinkAdmissible G.toQuiver l)
+  | [] => isTrue (Quiver.isSinkAdmissible_nil _)
+  | i :: l =>
+    letI := (G.reflectAt i).decidableIsSinkAdmissible l
+    decidable_of_iff ((∀ j, G.label i j = [0, 0]) ∧
+        Quiver.IsSinkAdmissible (G.reflectAt i).toQuiver l)
+      (by rw [Quiver.isSinkAdmissible_cons, G.isSink_iff, toQuiver_reflectAt])
 
 /-- Undo the graph changes by taking the opposite graph and reflecting in reverse order. -/
 @[simp] theorem reflectList_reverse_op_reflectList (l : List V) :
@@ -205,6 +251,11 @@ omit [DecidableEq V] in
     rw [Quiver.isSinkAdmissible_cons, Quiver.isSourceAdmissible_cons, isSink_iff, isSource_iff,
       ← toQuiver_reflectAt, ← toQuiver_unreflectAt, ← ih (G.unreflectAt i), unreflectAt_def, op_op]
     simp [List.reverse_eq_iff]
+
+/-- Test source admissibility by testing sinks in the opposite graph. -/
+instance decidableIsSourceAdmissible [Fintype V] (l : List V) :
+    Decidable (Quiver.IsSourceAdmissible G.toQuiver l) :=
+  decidable_of_iff _ (G.isSinkAdmissible_op_iff l)
 
 /-! ## The linear action -/
 
@@ -235,6 +286,10 @@ vertex we use just the incoming labels from other vertices, ignoring loops. -/
 @[simp] theorem reflection_symm (i : V) :
     (G.reflection (R := R) i).symm = G.reflection i :=
   Module.reflection_symm _
+
+@[simp] theorem reflection_reflection (i : V) (x : V → R) :
+    G.reflection i (G.reflection i x) = x :=
+  Module.involutive_reflection (G.coroot_single i) x
 
 @[simp] theorem reflection_apply_of_ne {i j : V} (hj : j ≠ i) (x : V → R) :
     G.reflection i x j = x j := by
@@ -292,6 +347,48 @@ theorem reflectionList_append (l m : List V) :
     simp only [List.cons_append, reflectionList_cons, ih, reflectList_cons,
       LinearEquiv.trans_apply]
 
+section Scalars
+
+variable {S : Type*} [CommRing S] {F : Type*} [FunLike F R S] [AddMonoidHomClass F R S]
+
+/-- An additive map applied to the coordinates commutes with a labeled reflection. -/
+theorem reflection_comp (f : F) (i : V) (x : V → R) :
+    G.reflection i (f ∘ x) = f ∘ G.reflection i x := by
+  funext j
+  by_cases hj : j = i
+  · subst j
+    simp only [reflection_apply_self, Function.comp_apply, map_add, map_neg, map_sum,
+      ← nsmul_eq_mul, map_nsmul]
+  · simp [hj]
+
+/-- Applying an additive map coordinatewise commutes with a sequence of reflections. -/
+theorem reflectionList_comp (f : F) (l : List V) (x : V → R) :
+    G.reflectionList l (f ∘ x) = f ∘ G.reflectionList l x := by
+  induction l generalizing G x with
+  | nil => simp
+  | cons i l ih => simp only [reflectionList_cons, LinearEquiv.trans_apply, reflection_comp, ih]
+
+/-- Negating the integral simple vectors suffices to negate every vector over
+every commutative ring. -/
+theorem reflectionList_eq_neg_of_single {l : List V}
+    (h : ∀ i, G.reflectionList l (Pi.single i (1 : ℤ)) = -(Pi.single i 1)) (x : V → R) :
+    G.reflectionList l x = -x := by
+  have he : (G.reflectionList (R := R) l).toLinearMap = -LinearMap.id := by
+    refine (Pi.basisFun R V).ext fun i => ?_
+    have hs : (Int.castRingHom R) ∘ (Pi.single i (1 : ℤ)) = Pi.single i 1 := by
+      funext j
+      by_cases hji : j = i <;> simp [hji]
+    have hi := G.reflectionList_comp (Int.castRingHom R) l (Pi.single i 1)
+    rw [hs, h] at hi
+    simp only [Pi.basisFun_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply,
+      LinearMap.id_apply]
+    rw [hi, ← hs]
+    funext j
+    simp
+  exact LinearMap.congr_fun he x
+
+end Scalars
+
 /-- Reverse the entire linear action using the terminal labels and source reflections. -/
 theorem reflectionList_symm (l : List V) :
     (G.reflectionList (R := R) l).symm = (G.reflectList l).op.reflectionList l.reverse := by
@@ -321,6 +418,26 @@ theorem mem_branchSystem_iff {x : V → ℤ} :
 @[simp] theorem single_mem_branchSystem (i : V) : Pi.single i 1 ∈ G.branchSystem :=
   G.mem_branchSystem_iff.mpr
     ⟨Pi.single_nonneg.mpr zero_le_one, [], Quiver.isSinkAdmissible_nil _, i, by simp⟩
+
+/-- On one vertex the only branch is the simple vector, even in the presence of a loop. -/
+theorem branchSystem_eq_singleton [Subsingleton V] (v : V) :
+    G.branchSystem = {Pi.single v 1} := by
+  have ha (l : List V) (x : V → ℤ) : |G.reflectionList l x v| = |x v| := by
+    induction l generalizing G x with
+    | nil => rfl
+    | cons i l ih =>
+      have he : Finset.univ.erase v = ∅ := by
+        ext j
+        simp [Subsingleton.elim j v]
+      rw [Subsingleton.elim i v, reflectionList_cons, LinearEquiv.trans_apply, ih,
+        reflection_apply_self, he, Finset.sum_empty, add_zero, abs_neg]
+  refine Set.eq_singleton_iff_unique_mem.mpr ⟨G.single_mem_branchSystem v, ?_⟩
+  intro x hx
+  obtain ⟨hn, l, _, i, hi⟩ := G.mem_branchSystem_iff.mp hx
+  funext j
+  have hv := ha l x
+  rw [hi, Subsingleton.elim i v, Pi.single_eq_same, abs_one, abs_of_nonneg (hn v)] at hv
+  rw [Subsingleton.elim j v, Pi.single_eq_same, hv]
 
 /-- A branch is nonzero, since all reflections are linear automorphisms. -/
 theorem ne_zero_of_mem_branchSystem {x : V → ℤ} (hx : x ∈ G.branchSystem) : x ≠ 0 := by

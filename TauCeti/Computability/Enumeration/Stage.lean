@@ -9,10 +9,9 @@ public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.Finset.Sum
 public import Mathlib.Order.Monotone.Defs
-import Mathlib.Data.Nat.Order.Lemmas
 import Mathlib.Data.Set.Finite.Lattice
 public import Mathlib.Data.Set.Lattice.Indexed
-import Mathlib.Data.Set.Lattice.Order
+import TauCeti.Data.Fin.Crossing
 
 /-!
 # Finite-stage enumerations: limits and fresh entries
@@ -30,14 +29,24 @@ is fresh at most once: it has a unique entry stage.
 ## Main results
 
 * `TauCeti.Enumeration.unique_entry_stage`: under monotone stages an element is fresh at most once.
-* `TauCeti.Enumeration.exists_mem_fresh_of_mem_stageLimit`: every element of the limit outside the
-  first stage is fresh at some stage.
-* `TauCeti.Enumeration.finite_prefix_stabilizes`: under monotone stages, the stages eventually
-  agree with the limit below any bound.
-* `TauCeti.Enumeration.agrees_of_no_fresh_below`: under monotone stages, if nothing below `u`
-  enters between stages `s` and `t`, then `A s` and `A t` agree below `u`.
-* `TauCeti.Enumeration.limit_agrees_of_no_fresh_below`: under monotone stages, if nothing below
-  `u` enters after stage `s`, the limit agrees with `A s` below `u`.
+* `TauCeti.Enumeration.exists_mem_fresh_of_notMem_of_mem`,
+  `TauCeti.Enumeration.exists_ge_mem_fresh_of_mem_stageLimit`,
+  `TauCeti.Enumeration.exists_mem_fresh_of_mem_stageLimit`: an element absent at stage `s` and
+  present at a later stage `t` is fresh at some stage in `[s, t)`; an element of the limit outside
+  `A s` is fresh at or after stage `s` when all earlier stages are contained in `A s`, so every
+  element of the limit outside the first stage is fresh at some stage.
+* `TauCeti.Enumeration.mem_iff_mem_of_forall_notMem_fresh`,
+  `TauCeti.Enumeration.mem_iff_mem_stageLimit_of_forall_notMem_fresh`: if `x` does not enter
+  between stages `s` and `t` (with `A s ⊆ A t`), or after stage `s` (with all earlier stages
+  contained in `A s`), then membership of `x` at stage `s` agrees with stage `t` or the limit.
+* `TauCeti.Enumeration.stageLimit_finite_iff`, `TauCeti.Enumeration.stageLimit_infinite_iff`: for
+  directed stages, finiteness of the limit is equivalent to equality with a single stage, and
+  infinitude is equivalent to unbounded stage cardinalities.
+* `TauCeti.Enumeration.stageLimit_infinite_iff_forall_exists_fresh_nonempty`: under monotone
+  stages, the limit is infinite iff fresh entries appear beyond every stage.
+* `TauCeti.Enumeration.exists_forall_mem_iff_mem_stageLimit`,
+  `TauCeti.Enumeration.finite_prefix_stabilizes`: under monotone stages, the stages eventually
+  agree with the limit on any finite set, and in particular below any natural-number bound.
 * `TauCeti.Enumeration.stageLimit_comp_of_cofinal`: under monotone stages, reindexing by a clock
   with cofinal range does not change the limit; in particular neither does shifting the stages.
 
@@ -53,6 +62,8 @@ namespace TauCeti
 namespace Enumeration
 
 variable {α : Type*}
+
+/-! ### Fresh entries -/
 
 /-- The elements entering the enumeration `A` in the transition to stage `s + 1`. -/
 def fresh [DecidableEq α] (A : ℕ → Finset α) (s : ℕ) : Finset α :=
@@ -89,6 +100,27 @@ theorem card_fresh_add_card [DecidableEq α] {A : ℕ → Finset α} {s : ℕ}
   rw [fresh_eq_sdiff]
   exact Finset.card_sdiff_add_card_eq_card h
 
+/-- An element absent at stage `s` and present at a later stage `t` is fresh at some intermediate
+stage `t'` with `s ≤ t' < t`. -/
+theorem exists_mem_fresh_of_notMem_of_mem [DecidableEq α] {A : ℕ → Finset α} {s t : ℕ} {x : α}
+    (hst : s ≤ t) (hs : x ∉ A s) (ht : x ∈ A t) :
+    ∃ t', s ≤ t' ∧ t' < t ∧ x ∈ fresh A t' := by
+  obtain ⟨l, h₁, -, h₃, h₄⟩ := Fin.exists_not_castSucc_and_succ_of_le (k := t)
+    (fun i => x ∈ A i.val) (a := ⟨s, Nat.lt_succ_of_le hst⟩) (b := Fin.last t)
+    (Fin.le_def.2 hst) hs (by simpa only [Fin.val_last] using ht)
+  simp only [Fin.le_def, Fin.val_castSucc, Fin.val_succ] at h₁ h₃ h₄
+  exact ⟨l.val, h₁, l.isLt, mem_fresh.2 ⟨h₄, h₃⟩⟩
+
+/-- **No new entry between two stages.** If `A s ⊆ A t` for `s ≤ t` and `x` does not enter at any
+stage in `[s, t)`, then `x` belongs to `A s` if and only if it belongs to `A t`. -/
+theorem mem_iff_mem_of_forall_notMem_fresh [DecidableEq α] {A : ℕ → Finset α} {s t : ℕ} {x : α}
+    (hst : s ≤ t) (hsub : A s ⊆ A t) (h : ∀ t', s ≤ t' → t' < t → x ∉ fresh A t') :
+    x ∈ A s ↔ x ∈ A t :=
+  ⟨fun hs => hsub hs, fun ht => by
+    by_contra hs
+    obtain ⟨t', h₁, h₂, h₃⟩ := exists_mem_fresh_of_notMem_of_mem hst hs ht
+    exact h t' h₁ h₂ h₃⟩
+
 /-! ### The limit of an enumeration -/
 
 /-- The set enumerated by the stages `A`: the union of all stages. -/
@@ -105,13 +137,15 @@ theorem mem_stageLimit {A : ℕ → Finset α} {x : α} : x ∈ stageLimit A ↔
   simp [stageLimit_eq_iUnion]
 
 /-- Every stage is contained in the limit. -/
-theorem subset_stageLimit (A : ℕ → Finset α) (s : ℕ) : (A s : Set α) ⊆ stageLimit A :=
-  Set.subset_iUnion (fun s => (A s : Set α)) s
+theorem subset_stageLimit (A : ℕ → Finset α) (s : ℕ) : (A s : Set α) ⊆ stageLimit A := by
+  rw [stageLimit_eq_iUnion]
+  exact Set.subset_iUnion (fun s => (A s : Set α)) s
 
 /-- The limit is monotone in the stages. -/
 theorem stageLimit_mono {A B : ℕ → Finset α} (h : ∀ s, A s ⊆ B s) :
-    stageLimit A ⊆ stageLimit B :=
-  Set.iUnion_mono fun s => Finset.coe_subset.2 (h s)
+    stageLimit A ⊆ stageLimit B := by
+  rw [stageLimit_eq_iUnion, stageLimit_eq_iUnion]
+  exact Set.iUnion_mono fun s => Finset.coe_subset.2 (h s)
 
 /-- The stagewise product of two increasing enumerations has the product of their limits. -/
 theorem stageLimit_product {β : Type*} {A : ℕ → Finset α} {B : ℕ → Finset β}
@@ -134,12 +168,33 @@ theorem mem_stageLimit_of_mem_fresh [DecidableEq α] {A : ℕ → Finset α} {s 
     (hx : x ∈ fresh A s) : x ∈ stageLimit A :=
   mem_stageLimit.2 ⟨s + 1, (mem_fresh.1 hx).1⟩
 
+/-- **An entry stage at or after `s`.** If every earlier stage is contained in `A s`, then an
+element of the limit that is not in `A s` is fresh at some stage `t ≥ s`. -/
+theorem exists_ge_mem_fresh_of_mem_stageLimit [DecidableEq α] {A : ℕ → Finset α} {s : ℕ} {x : α}
+    (hA : ∀ r < s, A r ⊆ A s) (hx : x ∈ stageLimit A) (hxs : x ∉ A s) :
+    ∃ t, s ≤ t ∧ x ∈ fresh A t := by
+  obtain ⟨r, hr⟩ := mem_stageLimit.1 hx
+  have hsr : s ≤ r := le_of_not_gt fun h => hxs (hA r h hr)
+  obtain ⟨t, hst, -, ht⟩ := exists_mem_fresh_of_notMem_of_mem hsr hxs hr
+  exact ⟨t, hst, ht⟩
+
 /-- **An entry stage.** An element of the limit that is not in the first stage is fresh at some
-stage: the stage before the first one containing it. -/
+stage. -/
 theorem exists_mem_fresh_of_mem_stageLimit [DecidableEq α] {A : ℕ → Finset α} {x : α}
     (hx : x ∈ stageLimit A) (h0 : x ∉ A 0) : ∃ s, x ∈ fresh A s := by
-  obtain ⟨s, hs, hs'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists h0 (mem_stageLimit.1 hx)
-  exact ⟨s, mem_fresh.2 ⟨hs', hs⟩⟩
+  obtain ⟨s, -, hs⟩ := exists_ge_mem_fresh_of_mem_stageLimit (by simp) hx h0
+  exact ⟨s, hs⟩
+
+/-- **No new entry after stage `s`.** If every earlier stage is contained in `A s` and `x` does
+not enter at or after stage `s`, then `x` belongs to `A s` if and only if it belongs to the
+limit. -/
+theorem mem_iff_mem_stageLimit_of_forall_notMem_fresh [DecidableEq α] {A : ℕ → Finset α}
+    {s : ℕ} {x : α} (hA : ∀ r < s, A r ⊆ A s) (h : ∀ t, s ≤ t → x ∉ fresh A t) :
+    x ∈ A s ↔ x ∈ stageLimit A := by
+  refine ⟨fun hxs => mem_stageLimit.2 ⟨s, hxs⟩, fun hxl => ?_⟩
+  by_contra hxs
+  obtain ⟨t, hst, ht⟩ := exists_ge_mem_fresh_of_mem_stageLimit hA hxl hxs
+  exact h t hst ht
 
 /-- Under monotone stages, an element is in the limit exactly when it is in every late enough
 stage. -/
@@ -151,95 +206,82 @@ theorem mem_stageLimit_iff_eventually {A : ℕ → Finset α} (hA : Monotone A) 
 /-- Every finite subset of the limit is already contained in a stage of a directed enumeration. -/
 theorem exists_subset_stage_of_subset_stageLimit {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A)
     {D : Finset α} (hD : (D : Set α) ⊆ stageLimit A) : ∃ s, D ⊆ A s := by
-  have hdir : Directed (· ⊆ ·) fun s => (A s : Set α) := fun i j => by
-    obtain ⟨k, hik, hjk⟩ := hA i j
-    exact ⟨k, Finset.coe_subset.mpr hik, Finset.coe_subset.mpr hjk⟩
+  have hdir : Directed (· ⊆ ·) fun s => (A s : Set α) :=
+    hA.mono_comp _ fun _ _ => Finset.coe_subset.mpr
   rw [stageLimit_eq_iUnion] at hD
   obtain ⟨s, hs⟩ := hdir.exists_mem_subset_of_finset_subset_biUnion hD
   exact ⟨s, Finset.coe_subset.mp hs⟩
 
-/-- Increasing finite stages have unbounded cardinalities exactly when their limit is
-infinite. -/
-theorem stageLimit_infinite_iff {A : ℕ → Finset α} (hA : Monotone A) :
+/-- The limit of a directed enumeration is finite if and only if it equals some single stage. -/
+theorem stageLimit_finite_iff {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A) :
+    (stageLimit A).Finite ↔ ∃ s, stageLimit A = A s := by
+  refine ⟨fun hfin => ?_, fun ⟨s, hs⟩ => hs ▸ (A s).finite_toSet⟩
+  obtain ⟨s, hs⟩ := exists_subset_stage_of_subset_stageLimit hA (D := hfin.toFinset)
+    hfin.coe_toFinset.subset
+  exact ⟨s, Set.Subset.antisymm (hfin.toFinset_subset.mp hs) (subset_stageLimit A s)⟩
+
+/-- Directed finite stages have unbounded cardinalities exactly when their limit is infinite. -/
+theorem stageLimit_infinite_iff {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A) :
     (stageLimit A).Infinite ↔ ∀ n, ∃ s, n ≤ (A s).card := by
   constructor
   · intro h n
     obtain ⟨D, hD, hcard⟩ := h.exists_subset_card_eq n
-    obtain ⟨s, hs⟩ := exists_subset_stage_of_subset_stageLimit hA.directed_le hD
+    obtain ⟨s, hs⟩ := exists_subset_stage_of_subset_stageLimit hA hD
     exact ⟨s, hcard ▸ Finset.card_le_card hs⟩
   · intro h hfin
     obtain ⟨s, hs⟩ := h (hfin.toFinset.card + 1)
     have hle : (A s).card ≤ hfin.toFinset.card :=
-      Finset.card_le_card fun x hx => hfin.mem_toFinset.mpr (subset_stageLimit A s hx)
+      Finset.card_le_card (hfin.subset_toFinset.mpr (subset_stageLimit A s))
     omega
 
-/-- An increasing enumeration with at least one fresh entry at every transition
-has an infinite limit. -/
-theorem stageLimit_infinite_of_fresh_nonempty {A : ℕ → Finset α} [DecidableEq α]
-    (hA : Monotone A) (hstep : ∀ s, (fresh A s).Nonempty) : (stageLimit A).Infinite := by
-  apply (stageLimit_infinite_iff hA).mpr
-  suffices hcard : ∀ s, s ≤ (A s).card by exact fun n => ⟨n, hcard n⟩
-  intro s
-  induction s with
-  | zero => exact Nat.zero_le _
-  | succ s ih =>
-    have h := card_fresh_add_card (hA (Nat.le_succ s))
-    have hpos := Finset.card_pos.mpr (hstep s)
-    omega
+/-- Under monotone stages, the limit is infinite if and only if fresh entries appear beyond every
+stage. -/
+theorem stageLimit_infinite_iff_forall_exists_fresh_nonempty [DecidableEq α] {A : ℕ → Finset α}
+    (hA : Monotone A) :
+    (stageLimit A).Infinite ↔ ∀ s₀, ∃ s, s₀ ≤ s ∧ (fresh A s).Nonempty := by
+  refine ⟨fun hinf s₀ => ?_, fun h hfin => ?_⟩
+  · obtain ⟨x, hx, hxs₀⟩ := (hinf.sdiff (A s₀).finite_toSet).nonempty
+    obtain ⟨s, hs, hxs⟩ := exists_ge_mem_fresh_of_mem_stageLimit (fun _ hr => hA hr.le) hx
+      (Finset.mem_coe.not.1 hxs₀)
+    exact ⟨s, hs, x, hxs⟩
+  · obtain ⟨s₀, hs₀⟩ := (stageLimit_finite_iff hA.directed_le).1 hfin
+    obtain ⟨s, hs, x, hx⟩ := h s₀
+    exact (mem_fresh.1 hx).2 (hA hs (Finset.mem_coe.1 (hs₀ ▸ mem_stageLimit_of_mem_fresh hx)))
+
+/-- **Finite-set stabilization.** Under monotone stages, the stages eventually agree with the
+limit on any finite set `S`. -/
+theorem exists_forall_mem_iff_mem_stageLimit {A : ℕ → Finset α} (hA : Monotone A)
+    {S : Set α} (hS : S.Finite) :
+    ∃ s₀, ∀ s, s₀ ≤ s → ∀ x ∈ S, (x ∈ A s ↔ x ∈ stageLimit A) := by
+  have hfin : (S ∩ stageLimit A).Finite := hS.inter_of_left _
+  obtain ⟨s₀, hs₀⟩ := exists_subset_stage_of_subset_stageLimit hA.directed_le
+    (D := hfin.toFinset) (hfin.coe_toFinset.symm ▸ Set.inter_subset_right)
+  have hsub : S ∩ stageLimit A ⊆ A s₀ := hfin.toFinset_subset.mp hs₀
+  exact ⟨s₀, fun s hs x hx =>
+    ⟨fun h => subset_stageLimit A s h, fun h => hA hs (hsub ⟨hx, h⟩)⟩⟩
 
 /-- **Finite-prefix stabilization.** Under monotone stages, the stages eventually agree with the
 limit below any bound `u`. -/
 theorem finite_prefix_stabilizes {A : ℕ → Finset ℕ} (hA : Monotone A) (u : ℕ) :
     ∃ s₀, ∀ s, s₀ ≤ s → ∀ x, x < u → (x ∈ A s ↔ x ∈ stageLimit A) := by
-  classical
-  -- All limit members in the finite prefix appear together in one stage.
-  obtain ⟨s₀, hs₀⟩ := exists_subset_stage_of_subset_stageLimit (D :=
-      (Finset.range u).filter (· ∈ stageLimit A)) hA.directed_le
-    fun _ hx => (Finset.mem_filter.mp hx).2
-  refine ⟨s₀, fun s hs x hx => ⟨fun h => subset_stageLimit A s h, fun h => ?_⟩⟩
-  exact hA hs (hs₀ (Finset.mem_filter.2 ⟨Finset.mem_range.2 hx, h⟩))
+  obtain ⟨s₀, hs₀⟩ := exists_forall_mem_iff_mem_stageLimit hA (Finset.range u).finite_toSet
+  exact ⟨s₀, fun s hs x hx => hs₀ s hs x (Finset.mem_coe.2 (Finset.mem_range.2 hx))⟩
 
 /-- **Reindexing by a clock with cofinal range.** Under monotone stages, reading the stages along a
 clock `c` whose range is cofinal, so that every stage is at most some value of `c`, gives the same
 limit. The clock need not increase: it may return to small stages infinitely often. -/
 theorem stageLimit_comp_of_cofinal {A : ℕ → Finset α} (hA : Monotone A) {c : ℕ → ℕ}
-    (hc : ∀ s, ∃ t, s ≤ c t) : stageLimit (A ∘ c) = stageLimit A :=
-  -- the coerced stages are monotone sets
-  Monotone.iSup_comp_eq (f := fun s => (A s : Set α)) (fun _ _ h => Finset.coe_subset.2 (hA h)) hc
+    (hc : ∀ s, ∃ t, s ≤ c t) : stageLimit (A ∘ c) = stageLimit A := by
+  rw [stageLimit_eq_iUnion, stageLimit_eq_iUnion]
+  exact Monotone.iSup_comp_eq (f := fun s => (A s : Set α))
+    (fun _ _ h => Finset.coe_subset.2 (hA h)) hc
 
 /-- **Stage shifts.** Under monotone stages, dropping the first `k` stages does not change the
 limit. -/
 theorem stageLimit_shift {A : ℕ → Finset α} (hA : Monotone A) (k : ℕ) :
-    stageLimit (fun s => A (s + k)) = stageLimit A :=
-  Monotone.iUnion_nat_add (f := fun s => (A s : Set α)) (fun _ _ h => Finset.coe_subset.2 (hA h)) k
-
-/-- **No new entries below `u` between two stages.** Under monotone stages, if nothing below `u`
-enters from stage `s` up to a later stage `t`, then below `u` the stages `A s` and `A t` agree. -/
-theorem agrees_of_no_fresh_below {A : ℕ → Finset ℕ} (hA : Monotone A) {s t u : ℕ} (hst : s ≤ t)
-    (h : ∀ t', s ≤ t' → t' < t → ∀ z, z < u → z ∉ fresh A t') :
-    ∀ z, z < u → (z ∈ A s ↔ z ∈ A t) := by
-  intro z hz
-  refine ⟨fun hzs => hA hst hzs, fun hzt => ?_⟩
-  induction t, hst using Nat.le_induction with
-  | base => exact hzt
-  | succ t hst ih =>
-    by_contra hzs
-    exact h t hst t.lt_succ_self z hz <| mem_fresh.2 ⟨hzt, fun hzt' =>
-      hzs <| ih (fun t' h₁ h₂ => h t' h₁ (h₂.trans t.lt_succ_self)) hzt'⟩
-
-/-- **No new entries below `u`.** Under monotone stages, if nothing below `u` enters after stage
-`s`, then below `u` the limit agrees with `A s`. -/
-theorem limit_agrees_of_no_fresh_below {A : ℕ → Finset ℕ} (hA : Monotone A) {s u : ℕ}
-    (h : ∀ t, s ≤ t → ∀ z, z < u → z ∉ fresh A t) :
-    ∀ z, z < u → (z ∈ A s ↔ z ∈ stageLimit A) := by
-  intro z hz
-  refine ⟨fun hzs => subset_stageLimit A s hzs, fun hzl => ?_⟩
-  by_contra hzs
-  -- `z` is not in the first stage, so it is fresh at some stage `t`
-  obtain ⟨t, ht⟩ := exists_mem_fresh_of_mem_stageLimit hzl fun h0 => hzs (hA (Nat.zero_le s) h0)
-  rcases le_or_gt s t with hst | hts
-  · exact h t hst z hz ht
-  · exact hzs (hA hts (mem_fresh.1 ht).1)
+    stageLimit (fun s => A (s + k)) = stageLimit A := by
+  simpa only [Function.comp_def] using
+    stageLimit_comp_of_cofinal hA (c := (· + k)) fun s => ⟨s, Nat.le_add_right s k⟩
 
 end Enumeration
 

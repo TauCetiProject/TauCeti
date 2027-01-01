@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.MeasureTheory.Group.Convolution.Submultiplicative
 
 /-!
 # Moments of convolutions
@@ -17,14 +18,18 @@ measures has a finite first moment exactly when both factors do. This allows an 
 summand with an infinite first moment to be detected from the law of the sum, without a moment
 assumption on the other summand. More generally, `MeasureTheory.Measure.memLp_id_conv` says that
 the convolution of two finite measures with finite `p`-th moments has a finite `p`-th moment: the
-law of a sum of independent variables in `Lᵖ` is again in `Lᵖ`. For probability measures on a
+law of a sum of independent variables in `Lᵖ` is again in `Lᵖ`. For probability measures with
+finite first moments, `MeasureTheory.Measure.integral_id_conv` says that the mean of the
+convolution is the sum of the means. For probability measures on a
 real inner product space with finite second moments, `MeasureTheory.Measure.integral_norm_sq_conv`
 computes the second moment of the convolution: `E‖X + Y‖² = E‖X‖² + 2 ⟪E X, E Y⟫ + E‖Y‖²` for
 independent `X` and `Y`.
 
 For convolution powers, `MeasureTheory.Measure.integrable_mconvolutionPower_of_le_add` says that a
 nonnegative measurable subadditive function, such as a length function on a group, that is
-integrable under a finite measure `μ` is integrable under every convolution power of `μ`.
+integrable under a finite measure `μ` is integrable under every convolution power of `μ`. It is the
+result for submultiplicative functions,
+`MeasureTheory.Measure.integrable_mconvolutionPower_of_le_mul`, applied to `1 + ℓ`.
 -/
 
 public section
@@ -58,6 +63,21 @@ theorem memLp_id_conv {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [Bo
     [IsFiniteMeasure ν] (hμ : MemLp id p μ) (hν : MemLp id p ν) : MemLp id p (μ ∗ ν) := by
   rw [Measure.conv, memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
   exact (hμ.comp_fst ν).add (hν.comp_snd μ)
+
+/-- The mean of a convolution of probability measures with finite first moments is the sum of the
+means: `E (X + Y) = E X + E Y` for independent `X ∼ μ` and `Y ∼ ν`. -/
+theorem integral_id_conv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {μ ν : Measure E} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hμ : Integrable id μ) (hν : Integrable id ν) :
+    ∫ z, z ∂(μ ∗ ν) = ∫ x, x ∂μ + ∫ y, y ∂ν := by
+  -- The finite first moments put both laws on separable sets, so addition is a.e. measurable.
+  have hadd : AEStronglyMeasurable (fun p : E × E ↦ p.1 + p.2) (μ.prod ν) :=
+    (hμ.comp_fst ν).1.add (hν.comp_snd μ).1
+  rw [Measure.conv, integral_map (f := fun z ↦ z) hadd.aemeasurable
+      hadd.aestronglyMeasurable_id_map,
+    integral_add (f := fun p : E × E ↦ p.1) (g := fun p ↦ p.2) (hμ.comp_fst ν) (hν.comp_snd μ),
+    integral_fun_fst (fun x : E ↦ x), integral_fun_snd (fun y : E ↦ y), probReal_univ,
+    probReal_univ, one_smul, one_smul]
 
 /-- The second moment of a convolution of probability measures with finite second moments:
 `E‖X + Y‖² = E‖X‖² + 2 ⟪E X, E Y⟫ + E‖Y‖²` for independent `X ∼ μ` and `Y ∼ ν`. -/
@@ -100,13 +120,12 @@ theorem integrable_mconvolutionPower_of_le_add {α : Type*} [Monoid α] [Measura
     [MeasurableMul₂ α] {μ : Measure α} [IsFiniteMeasure μ] {ℓ : α → ℝ} (hℓm : Measurable ℓ)
     (h0 : ∀ a, 0 ≤ ℓ a) (hmul : ∀ a b, ℓ (a * b) ≤ ℓ a + ℓ b) (hℓ : Integrable ℓ μ) (n : ℕ) :
     Integrable ℓ (μ.mconvolutionPower n) := by
-  induction n with
-  | zero => exact mconvolutionPower_zero μ ▸ integrable_dirac' hℓm.stronglyMeasurable (by simp)
-  | succ n ih =>
-    rw [mconvolutionPower_succ, Measure.mconv,
-      integrable_map_measure hℓm.aestronglyMeasurable (by fun_prop)]
-    refine ((ih.comp_fst μ).add (hℓ.comp_snd _)).mono'
-      (hℓm.comp measurable_mul).aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
-    simpa [abs_of_nonneg (h0 _)] using hmul p.1 p.2
+  -- `1 + ℓ` is submultiplicative with constant `1` and dominates `ℓ`.
+  refine (integrable_mconvolutionPower_of_le_mul (f := fun a ↦ 1 + ℓ a) (K := 1) (by fun_prop)
+    (fun a ↦ add_nonneg zero_le_one (h0 a)) (fun a b ↦ ?_) (integrable_const_add_iff.2 hℓ) n).mono'
+    hℓm.aestronglyMeasurable (ae_of_all _ fun a ↦ ?_)
+  · linarith [hmul a b, mul_nonneg (h0 a) (h0 b)]
+  · rw [Real.norm_of_nonneg (h0 a)]
+    exact le_add_of_nonneg_left zero_le_one
 
 end MeasureTheory.Measure

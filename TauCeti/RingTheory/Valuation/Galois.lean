@@ -7,10 +7,13 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
+public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
+import TauCeti.RingTheory.Valuation.Surjective
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -45,6 +48,8 @@ depend only on `O = A ∩ K = B ∩ K`, a contradiction.
   are conjugate** under a finite group whose fixed field is purely inseparable over `K`.
 * `ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq`: the case of a normal extension with
   finite automorphism group.
+* `Valuation.exists_bijective_comap_eq_of_decompositionGroup_eq_bot`: in that case, if an extension
+  `w` of a valuation has trivial decomposition group, the extensions are the `w ∘ σ`, each once.
 
 ## References
 
@@ -151,3 +156,40 @@ theorem exists_algEquiv_smul_eq_of_comap_eq [Normal K L] [Finite Gal(L/K)]
     (fun _ hx ↦ TauCeti.mem_perfectClosure_iff_fixed.mpr fun σ ↦ hx σ) h
 
 end ValuationSubring
+
+/-- **The extensions of a valuation with trivial decomposition group.** Let `L / K` be normal with
+finite automorphism group. Let `w i` be surjective extensions of `v` to `L`, with values in a group
+with zero whose unit group is cyclic, for instance `ℤᵐ⁰`, such that every valuation subring of `L`
+over that of `v` is the valuation subring of exactly one `w i`. If the decomposition group of `w j`
+is trivial, then `σ ↦ w j ∘ σ` is a bijection from `Gal(L/K)` onto the family `w`. -/
+theorem Valuation.exists_bijective_comap_eq_of_decompositionGroup_eq_bot {K L Γ₀ Δ₀ ι : Type*}
+    [Field K] [Field L] [Algebra K L] [Normal K L] [Finite Gal(L/K)]
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Δ₀] [IsCyclic Δ₀ˣ]
+    (v : Valuation K Γ₀) (w : ι → Valuation L Δ₀) [∀ i, v.HasExtension (w i)]
+    (hw : ∀ A : ValuationSubring L, A.comap (algebraMap K L) = v.valuationSubring →
+      ∃! i, (w i).valuationSubring = A)
+    (hws : ∀ i, Function.Surjective (w i)) {j : ι}
+    (hj : (w j).valuationSubring.decompositionGroup Gal(L/K) = ⊥) :
+    ∃ f : Gal(L/K) → ι, Function.Bijective f ∧
+      ∀ σ : Gal(L/K), (w j).comap (σ : L →+* L) = w (f σ) := by
+  have hcomap (i : ι) := HasExtension.comap_valuationSubring_eq v (w i)
+  have hsub (σ : Gal(L/K)) :
+      ((w j).comap (σ : L →+* L)).valuationSubring = σ⁻¹ • (w j).valuationSubring := by
+    ext y
+    simp [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem]
+  have hσ (σ : Gal(L/K)) : ∃ i, (w j).comap (σ : L →+* L) = w i := by
+    obtain ⟨i, hi, -⟩ := hw (σ⁻¹ • (w j).valuationSubring) (by
+      rw [ValuationSubring.comap_algebraMap_pointwise_smul, hcomap])
+    refine ⟨i, eq_of_isEquiv_of_surjective ((hws j).comp σ.surjective) (hws i) ?_⟩
+    rw [isEquiv_iff_valuationSubring, hsub, hi]
+  choose f hf using hσ
+  refine ⟨f, ⟨?_, ?_⟩, hf⟩
+  · intro σ τ hστ
+    have he : (w j).comap (σ : L →+* L) = (w j).comap (τ : L →+* L) := by rw [hf, hf, hστ]
+    exact eq_of_decompositionGroup_eq_bot_of_isEquiv_comap hj
+      (.of_eq (Valuation.ext fun y ↦ by simpa using DFunLike.congr_fun he y))
+  · intro i
+    obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq
+      ((hcomap j).trans (hcomap i).symm)
+    refine ⟨σ⁻¹, (hw _ (hcomap i)).unique ?_ rfl⟩
+    rw [← hf, hsub, inv_inv, hσ]

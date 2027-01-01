@@ -269,12 +269,9 @@ theorem continuous_stabilizedPlaneFieldUnitaryFrame :
           hJι p.snd⟩ :
         TotalSpace (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ hF').P) := by
   -- Read on the sets of frames, the map is the stabilization of the adapted frames.
-  refine (Topology.IsInducing.subtypeVal.comp (reductionTotalSpaceHomeomorph
-    (Subgroup.centralizer {J₀}) (unitaryFrames F' J J₀)).isInducing).continuous_iff.2 ?_
+  refine (isInducing_unitaryFrameLift_toFrame hJ hJ₂ hJ₀ hF').continuous_iff.2 ?_
   refine ((continuous_stabilize (F := F) hT₁ hTι hF' hT hι).comp
     (planeFieldFrameLift s o hR hR₁ hF).continuous_toFrame).congr fun p ↦ ?_
-  simp only [Function.comp_def, coe_reductionTotalSpaceHomeomorph,
-    coe_reductionTotalSpaceEquiv_apply]
   -- The fibres `(unitaryFrameLift …).P` and `ReductionFiber (unitaryFrames …)` agree only after
   -- unfolding, so `stabilizedPlaneFieldUnitaryFrame_frame` cannot rewrite this goal; `rfl` unfolds
   -- `stabilizedPlaneFieldUnitaryFrame`, `Fiber.ofFrame` and the frame map of the adapted lift.

@@ -46,12 +46,19 @@ theorem countingConvolution_apply_left [AddCommMonoid A] [Mul A] (f g : G → A)
   exact Fintype.sum_equiv ((Equiv.inv G).trans (Equiv.mulLeft x)) _ _ fun y ↦ by
     simp [mul_inv_rev, mul_assoc]
 
+/-- A class function commutes with every function under counting convolution: if
+`f (a * b) = f (b * a)` for all `a b`, then `f * g = g * f`. -/
+theorem countingConvolution_comm_of_apply_mul_comm [AddCommMonoid A] [CommMagma A] {f : G → A}
+    (hf : ∀ a b, f (a * b) = f (b * a)) (g : G → A) :
+    countingConvolution f g = countingConvolution g f := by
+  funext x
+  rw [countingConvolution_apply, countingConvolution_apply_left]
+  exact Fintype.sum_congr _ _ fun y ↦ by rw [hf, mul_comm]
+
 /-- Counting convolution on a commutative finite group is commutative. -/
 theorem countingConvolution_comm [IsMulCommutative G] [AddCommMonoid A] [CommMagma A]
-    (f g : G → A) : countingConvolution f g = countingConvolution g f := by
-  funext x
-  rw [countingConvolution_apply_left, countingConvolution_apply]
-  exact Fintype.sum_congr _ _ fun y ↦ by rw [mul_comm' y⁻¹ x, mul_comm]
+    (f g : G → A) : countingConvolution f g = countingConvolution g f :=
+  countingConvolution_comm_of_apply_mul_comm (fun a b ↦ by rw [mul_comm' a b]) g
 
 /-- The coefficient of a group-algebra product is the counting convolution of its factors. -/
 theorem _root_.MonoidAlgebra.coeff_mul_eq_countingConvolution [Semiring A] (a b : A[G]) (x : G) :
@@ -185,6 +192,12 @@ theorem normalizedConvolution_smul_right {R : Type*} [DivisionSemiring A]
   simp only [normalizedConvolution_eq_inv_card_smul_countingConvolution,
     countingConvolution_smul_right]
   exact (smul_comm c _ _).symm
+
+/-- A class function commutes with every function under normalized convolution. -/
+theorem normalizedConvolution_comm_of_apply_mul_comm [Semifield A] {f : G → A}
+    (hf : ∀ a b, f (a * b) = f (b * a)) (g : G → A) :
+    normalizedConvolution f g = normalizedConvolution g f := by
+  rw [normalizedConvolution, normalizedConvolution, countingConvolution_comm_of_apply_mul_comm hf]
 
 /-- Normalized convolution is associative on functions on a finite group. -/
 theorem normalizedConvolution_assoc [Semifield A] (f g h : G → A) :

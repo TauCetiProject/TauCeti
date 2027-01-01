@@ -116,6 +116,14 @@ lemma bounded_iff_exists_finset_isZero_X [HasZeroMorphisms C] (K : CochainComple
       (K.isStrictlyLE_iff b).2 fun i hi ↦ hs i fun h ↦ absurd (hb h) (not_le.2 hi)⟩
 
 variable {C} in
+/-- A bounded complex has only finitely many nonzero homology objects. -/
+lemma exists_finset_isZero_homology_of_bounded [HasZeroMorphisms C] {K : CochainComplex C ℤ}
+    [∀ n, K.HasHomology n] (hK : CochainComplex.bounded C K) :
+    ∃ s : Finset ℤ, ∀ n ∉ s, IsZero (K.homology n) := by
+  obtain ⟨s, hs⟩ := (bounded_iff_exists_finset_isZero_X C K).mp hK
+  exact ⟨s, fun n hn ↦ (K.sc n).isZero_homology_of_isZero_X₂ (hs n hn)⟩
+
+variable {C} in
 /-- A complex with nonzero terms in every degree at or below a given degree is unbounded. -/
 lemma not_bounded_of_forall_le_not_isZero [HasZeroMorphisms C] {K : CochainComplex C ℤ}
     {n : ℤ} (hK : ∀ i ≤ n, ¬ IsZero (K.X i)) : ¬ bounded C K := by

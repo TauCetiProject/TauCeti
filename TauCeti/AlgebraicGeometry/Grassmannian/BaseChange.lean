@@ -48,6 +48,8 @@ modules are not definitionally identified
 * `IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom`: the morphism on points.
 * `IsBaseChange.isPullback_grassmannianSchemeHom`: **base change**; `G(k, M')` is the fibre
   product of `G(k, M)` and `Spec R'` over `Spec R`.
+* `IsBaseChange.grassmannianSchemeHom_preimage_opensRange_chartι`: the morphism pulls the chart at
+  `x` back to the chart at `f ∘ x`.
 * `IsBaseChange.isIso_grassmannianSchemeHom`: along a bijective `algebraMap R R'`, the morphism
   `G(k, M') ⟶ G(k, M)` is an isomorphism.
 * `IsBaseChange.grassmannianSchemeHom_comp`: the morphisms for two successive base changes
@@ -199,6 +201,30 @@ theorem isIso_grassmannianSchemeHom (h : Function.Bijective (algebraMap R R')) :
   have : IsIso (CommRingCat.ofHom (algebraMap R R')) :=
     (ConcreteCategory.isIso_iff_bijective _).mpr h
   exact (hf.isPullback_grassmannianSchemeHom k).flip.isIso_snd_of_isIso
+
+/-- The point corresponding to `N` lies in the chart at a family `x` of `M` exactly when `N` lies in
+the chart at the image of `x` in `M'`. -/
+theorem grassmannianEquiv_mem_chart_iff {N : G(k, A ⊗[R'] M'; A)} {x : Fin k → M} :
+    hf.grassmannianEquiv A N ∈ chart A (fun i ↦ (1 : A) ⊗ₜ[R] x i) ↔
+      N ∈ chart A (fun i ↦ (1 : A) ⊗ₜ[R'] f (x i)) := by
+  have h (i) : (1 : A) ⊗ₜ[R] x i = hf.cancelBaseChange A A (1 ⊗ₜ[R'] f (x i)) := by simp
+  simp_rw [mem_chart_iff_sup_eq_top, toSubmodule_grassmannianEquiv, h]
+  rw [Set.range_comp' (hf.cancelBaseChange A A), ← LinearEquiv.coe_toLinearMap,
+    ← Submodule.map_span, ← Submodule.map_sup]
+  exact Submodule.map_eq_top_iff
+
+/-- The morphism `G(k, M') ⟶ G(k, M)` pulls the chart at `x` back to the chart at `f ∘ x`. -/
+@[simp]
+theorem grassmannianSchemeHom_preimage_opensRange_chartι (x : Fin k → M) :
+    hf.grassmannianSchemeHom k ⁻¹ᵁ (chartι R x).opensRange = (chartι R' (f ∘ x)).opensRange := by
+  ext z
+  obtain ⟨K, _, _, N, p, rfl⟩ := exists_toSchemeHom_apply_eq R' M' k z
+  let _ : Algebra R K := ((algebraMap R' K).comp (algebraMap R R')).toAlgebra
+  have : IsScalarTower R R' K := .of_algebraMap_eq' rfl
+  rw [SetLike.mem_coe, SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
+    toSchemeHom_comp_grassmannianSchemeHom, toSchemeHom_apply_mem_opensRange_chartι_iff,
+    toSchemeHom_apply_mem_opensRange_chartι_iff, grassmannianEquiv_mem_chart_iff]
+  simp only [Function.comp_apply]
 
 section Comp
 

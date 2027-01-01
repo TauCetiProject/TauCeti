@@ -14,12 +14,17 @@ import TauCeti.MeasureTheory.MeasurableSpace.Sup
 
 If `m₁` is independent of `m` and `m₂` is independent of `m₁ ⊔ m`, then the join `m₁ ⊔ m₂` is
 independent of `m`. The proof checks independence on the π-system of intersections generating the
-join.
+join. Here and below, all σ-algebras are sub-σ-algebras of the ambient measurable space, which
+carries the measure.
 
 Independence is also preserved by joining across two independent blocks: if `m₁` is independent of
 `n₁`, `m₂` is independent of `n₂` and the block `m₁ ⊔ n₁` is independent of the block `m₂ ⊔ n₂`,
 then `m₁ ⊔ m₂` is independent of `n₁ ⊔ n₂`. Likewise two independent families of σ-algebras that
 are independent of each other can be joined index by index.
+
+If the sub-σ-algebras `m i` are independent and the sub-σ-algebra `n` is independent of their join,
+then for disjoint sets `S` and `T` of indices `n ⊔ ⨆ i ∈ S, m i` is independent of `⨆ i ∈ T, m i`.
+In particular the next member of an independent sequence is independent of the past enlarged by `n`.
 
 If `ℬ, 𝓛 0, 𝓛 1, …` are independent, then `ℬ` is independent of the join `⨆ i < j, 𝓛 i` of the
 first `j` of the `𝓛 i`, and `𝓛 j` is independent of `ℬ ⊔ ⨆ i < j, 𝓛 i`.
@@ -28,9 +33,15 @@ first `j` of the `𝓛 i`, and `𝓛 j` is independent of `ℬ ⊔ ⨆ i < j, �
 
 * `ProbabilityTheory.Indep.sup_left`: if `m₁` is independent of `m` and `m₂` is independent of
   `m₁ ⊔ m`, then `m₁ ⊔ m₂` is independent of `m`.
+* `ProbabilityTheory.IndepFun.prodMk_left`: the same for random variables. If `X` is independent of
+  `Z` and `Y` is independent of `(X, Z)`, then `(X, Y)` is independent of `Z`.
 * `ProbabilityTheory.Indep.sup_sup`: joining two independent pairs from independent blocks.
 * `ProbabilityTheory.iIndep.sup`: joining two independent families, independent of each other,
   index by index.
+* `ProbabilityTheory.iIndep.indep_sup_iSup_of_disjoint`: independence of `n ⊔ ⨆ i ∈ S, m i` and
+  `⨆ i ∈ T, m i` for disjoint sets `S` and `T` of indices, where `n` and the `m i` are
+  sub-σ-algebras of the ambient measurable space, the `m i` are independent, and `n` is independent
+  of their join.
 * `ProbabilityTheory.iIndep.indep_elim_none_iSup_lt`,
   `ProbabilityTheory.iIndep.indep_sup_iSup_lt_elim_some`: independence of `ℬ`, of the first `j`
   of the `𝓛 i` and of `𝓛 j`, for an independent family `ℬ, 𝓛 0, 𝓛 1, …`.
@@ -67,6 +78,24 @@ theorem Indep.sup_left [IsZeroOrProbabilityMeasure μ] {m₁ m₂ m : Measurable
     -- `b ∈ m₂` is independent of `a ∈ m₁ ⊔ m`
     _ = μ (b ∩ a) * μ c := by rw [(Indep_iff _ _ _).1 h₂ b a hb ha', mul_assoc]
     _ = μ (a ∩ b) * μ c := by rw [Set.inter_comm]
+
+/-- If `X` is independent of `Z` and `Y` is independent of the pair `(X, Z)`, then the pair `(X, Y)`
+is independent of `Z`. -/
+theorem IndepFun.prodMk_left [IsZeroOrProbabilityMeasure μ] {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] {X : Ω → α} {Y : Ω → β} {Z : Ω → γ}
+    (hXZ : IndepFun X Z μ) (hY : IndepFun Y (fun ω ↦ (X ω, Z ω)) μ) (hXm : AEMeasurable X μ)
+    (hYm : AEMeasurable Y μ) (hZm : AEMeasurable Z μ) :
+    IndepFun (fun ω ↦ (X ω, Y ω)) Z μ := by
+  -- Pass to measurable versions, whose σ-algebras lie below the ambient one.
+  have hXZ' := (IndepFun_iff_Indep _ _ _).1 (hXZ.congr hXm.ae_eq_mk hZm.ae_eq_mk)
+  have hY' := (IndepFun_iff_Indep _ _ _).1
+    (hY.congr hYm.ae_eq_mk (hXm.ae_eq_mk.prodMk hZm.ae_eq_mk))
+  rw [Prod.instMeasurableSpace, MeasurableSpace.comap_prodMk] at hY'
+  have h := hXZ'.sup_left hY' hXm.measurable_mk.comap_le hYm.measurable_mk.comap_le
+    hZm.measurable_mk.comap_le
+  rw [← MeasurableSpace.comap_prodMk] at h
+  exact ((IndepFun_iff_Indep _ _ _).2 h).congr (hXm.ae_eq_mk.prodMk hYm.ae_eq_mk).symm
+    hZm.ae_eq_mk.symm
 
 /-- If `m₁` is independent of `n₁`, `m₂` is independent of `n₂`, and the two blocks `m₁ ⊔ n₁` and
 `m₂ ⊔ n₂` are independent, then `m₁ ⊔ m₂` is independent of `n₁ ⊔ n₂`. -/
@@ -106,6 +135,21 @@ theorem iIndep.sup {ι : Type*} {m n : ι → MeasurableSpace Ω} (hm : iIndep m
     _ = ∏ i ∈ s, μ (a i) * μ (b i) := by rw [hsplit s subset_rfl, Finset.prod_mul_distrib]
     _ = ∏ i ∈ s, μ (f i) := Finset.prod_congr rfl fun i hi ↦ by
         simpa [hab i hi] using (hsplit {i} (Finset.singleton_subset_iff.2 hi)).symm
+
+/-- Let `n` and all the `m i` be sub-σ-algebras of the ambient measurable space. If the `m i` are
+independent and `n` is independent of their join `⨆ i, m i`, then for disjoint sets `S` and `T` of
+indices the join of `n` and of the `m i` with `i ∈ S` is independent of the join of the `m i` with
+`i ∈ T`. -/
+theorem iIndep.indep_sup_iSup_of_disjoint {ι : Type*} {m : ι → MeasurableSpace Ω}
+    {n : MeasurableSpace Ω} (hm : iIndep m μ) (hn : Indep n (⨆ i, m i) μ)
+    (hm_le : ∀ i, m i ≤ mΩ) (hn_le : n ≤ mΩ) {S T : Set ι} (hST : Disjoint S T) :
+    Indep (n ⊔ ⨆ i ∈ S, m i) (⨆ i ∈ T, m i) μ := by
+  have := hm.isProbabilityMeasure
+  rw [sup_comm]
+  exact (indep_iSup_of_disjoint hm_le hm hST).sup_left
+    (indep_of_indep_of_le_right hn (sup_le (iSup₂_le fun i _ ↦ le_iSup m i)
+      (iSup₂_le fun i _ ↦ le_iSup m i)))
+    (iSup₂_le fun i _ ↦ hm_le i) hn_le (iSup₂_le fun i _ ↦ hm_le i)
 
 section OptionElim
 

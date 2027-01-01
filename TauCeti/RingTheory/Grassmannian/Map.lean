@@ -8,11 +8,11 @@ module
 public import TauCeti.RingTheory.Grassmannian.BaseChange
 public import TauCeti.RingTheory.Grassmannian.Incidence
 public import TauCeti.RingTheory.Grassmannian.StableLocus
-public import TauCeti.LinearAlgebra.Quotient.Exact
 public import TauCeti.LinearAlgebra.TensorProduct.Range
 
 import TauCeti.Algebra.Module.Projective.Complement
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.RingTheory.Grassmannian.Range
 
 /-!
 # Images of quotient Grassmannian points under injections
@@ -77,71 +77,26 @@ noncomputable def mapOfInjective (S : G(r, M; R)) (i : M →ₗ[R] N)
     G(r + d, N; R) := by
   haveI : Module.Projective R (N ⧸ LinearMap.range i) := by rw [← hP]; infer_instance
   haveI : Module.Finite R (N ⧸ LinearMap.range i) := by rw [← hP]; infer_instance
-  let e := (S.toSubmodule.nonempty_quotient_map_equiv_prod i hi).some
-  exact
-    { toSubmodule := S.toSubmodule.map i
-      finite_quotient := Module.Finite.equiv e.symm
-      projective_quotient := Module.Projective.of_equiv e.symm
-      rankAtStalk_eq p := by
-        rw [Module.rankAtStalk_eq_of_equiv e, Module.rankAtStalk_prod]
-        simp only [Pi.add_apply, S.rankAtStalk_eq]
-        exact congrArg (r + ·) (rankAtStalk_quotient_range i P hP p) }
+  exact S.mapOfKerLe i (rankAtStalk_quotient_range i P hP)
+    (by rw [LinearMap.ker_eq_bot.2 hi]; exact bot_le)
 
 /-- The kernel of the image point is the image of the kernel. -/
 @[simp]
 theorem toSubmodule_mapOfInjective (S : G(r, M; R)) (i : M →ₗ[R] N)
     (hi : Function.Injective i) (P : G(d, N; R)) (hP : P.toSubmodule = LinearMap.range i) :
-    (S.mapOfInjective i hi P hP).toSubmodule = S.toSubmodule.map i := (rfl)
-
-/-- A quotient kernel contained in the range of an injection descends to the source, with
-quotient rank decreased by the constant cokernel rank. -/
-noncomputable def comapOfInjective (T : G(r + d, N; R)) (i : M →ₗ[R] N)
-    (hi : Function.Injective i) (P : G(d, N; R)) (hP : P.toSubmodule = LinearMap.range i)
-    (hT : T.toSubmodule ≤ P.toSubmodule) : G(r, M; R) := by
-  haveI : Module.Projective R (N ⧸ LinearMap.range i) := by rw [← hP]; infer_instance
-  haveI : Module.Finite R (N ⧸ LinearMap.range i) := by rw [← hP]; infer_instance
-  let S := T.toSubmodule.comap i
-  have hS : S.map i = T.toSubmodule := Submodule.map_comap_eq_self (hT.trans hP.le)
-  let e : (N ⧸ T.toSubmodule) ≃ₗ[R] (M ⧸ S) × (N ⧸ LinearMap.range i) :=
-    (Submodule.quotEquivOfEq _ _ hS.symm).trans
-      (S.nonempty_quotient_map_equiv_prod i hi).some
-  let π := LinearMap.fst R (M ⧸ S) (N ⧸ LinearMap.range i) ∘ₗ e.toLinearMap
-  let ι := e.symm.toLinearMap ∘ₗ LinearMap.inl R (M ⧸ S) (N ⧸ LinearMap.range i)
-  haveI : Module.Finite R (M ⧸ S) :=
-    Module.Finite.of_surjective π (Prod.fst_surjective.comp e.surjective)
-  haveI : Module.Projective R (M ⧸ S) :=
-    Module.Projective.of_split ι π (by ext x; simp [π, ι])
-  exact
-    { toSubmodule := S
-      finite_quotient := inferInstance
-      projective_quotient := inferInstance
-      rankAtStalk_eq p := by
-        have h := T.rankAtStalk_eq p
-        rw [Module.rankAtStalk_eq_of_equiv e, Module.rankAtStalk_prod] at h
-        simp only [Pi.add_apply] at h
-        rw [rankAtStalk_quotient_range i P hP p] at h
-        omega }
-
-/-- Descent along an injection takes inverse images of kernels. -/
-@[simp]
-theorem toSubmodule_comapOfInjective (T : G(r + d, N; R)) (i : M →ₗ[R] N)
-    (hi : Function.Injective i) (P : G(d, N; R)) (hP : P.toSubmodule = LinearMap.range i)
-    (hT : T.toSubmodule ≤ P.toSubmodule) :
-    (T.comapOfInjective i hi P hP hT).toSubmodule = T.toSubmodule.comap i := (rfl)
+    (S.mapOfInjective i hi P hP).toSubmodule = S.toSubmodule.map i := by
+  simp [mapOfInjective]
 
 /-- Images identify the source Grassmannian with the quotient kernels in the target contained
 in the range of the injection. -/
 noncomputable def mapEquivOfInjective (r : ℕ) (i : M →ₗ[R] N) (hi : Function.Injective i)
     (P : G(d, N; R)) (hP : P.toSubmodule = LinearMap.range i) :
-    G(r, M; R) ≃ {T : G(r + d, N; R) // T.toSubmodule ≤ P.toSubmodule} where
-  toFun S := ⟨S.mapOfInjective i hi P hP, by
-    rw [toSubmodule_mapOfInjective, hP]; exact LinearMap.map_le_range⟩
-  invFun T := T.val.comapOfInjective i hi P hP T.property
-  left_inv S := Grassmannian.ext <| by
-    simp [Submodule.comap_map_eq, LinearMap.ker_eq_bot.mpr hi]
-  right_inv T := Subtype.ext <| Grassmannian.ext <| by
-    simp only [toSubmodule_mapOfInjective, toSubmodule_comapOfInjective]
-    exact Submodule.map_comap_eq_self (T.property.trans hP.le)
+    G(r, M; R) ≃ {T : G(r + d, N; R) // T.toSubmodule ≤ P.toSubmodule} :=
+  haveI : Module.Projective R (N ⧸ LinearMap.range i) := by rw [← hP]; infer_instance
+  haveI : Module.Finite R (N ⧸ LinearMap.range i) := by rw [← hP]; infer_instance
+  (Equiv.subtypeUnivEquiv fun S ↦ by simp [LinearMap.ker_eq_bot.2 hi]).symm.trans <|
+    (i.grassmannianRangeEquiv (rankAtStalk_quotient_range i P hP)).trans <|
+      Equiv.subtypeEquivRight fun T ↦ by rw [hP]
 
 /-- Successive image kernels agree with the composite injection, after associating the
 sum of quotient ranks. The point `Q` presents the cokernel of the composite. -/
@@ -154,33 +109,31 @@ theorem mapOfInjective_comp {L : Type*} [AddCommGroup L] [Module R L] {d' : ℕ}
     cast (congrArg (fun n ↦ G(n, L; R)) (Nat.add_assoc r d d'))
       ((S.mapOfInjective i hi P hP).mapOfInjective j hj P' hP') =
       S.mapOfInjective (j ∘ₗ i) (hj.comp hi) Q hQ := by
-  have hcast {a b : ℕ} (h : a = b) (T : G(a, L; R)) :
-      (cast (congrArg (fun n ↦ G(n, L; R)) h) T).toSubmodule = T.toSubmodule := by
-    cases h
-    rfl
   apply Grassmannian.ext
-  rw [hcast (Nat.add_assoc r d d'), toSubmodule_mapOfInjective, toSubmodule_mapOfInjective,
-    toSubmodule_mapOfInjective, Submodule.map_comp]
+  rw [toSubmodule_cast (Nat.add_assoc r d d'), toSubmodule_mapOfInjective,
+    toSubmodule_mapOfInjective, toSubmodule_mapOfInjective, Submodule.map_comp]
 
 /-- The forward image equivalence takes the image kernel. -/
 @[simp]
 theorem mapEquivOfInjective_apply_val (S : G(r, M; R)) (i : M →ₗ[R] N)
     (hi : Function.Injective i) (P : G(d, N; R)) (hP : P.toSubmodule = LinearMap.range i) :
-    (mapEquivOfInjective r i hi P hP S).val = S.mapOfInjective i hi P hP := (rfl)
+    (mapEquivOfInjective r i hi P hP S).val = S.mapOfInjective i hi P hP :=
+  Grassmannian.ext <| by simp [mapEquivOfInjective]
 
 /-- The inverse image equivalence takes the inverse image of the kernel. -/
 @[simp]
 theorem toSubmodule_mapEquivOfInjective_symm_apply (i : M →ₗ[R] N)
     (hi : Function.Injective i) (P : G(d, N; R)) (hP : P.toSubmodule = LinearMap.range i)
     (T : {T : G(r + d, N; R) // T.toSubmodule ≤ P.toSubmodule}) :
-    ((mapEquivOfInjective r i hi P hP).symm T).toSubmodule = T.val.toSubmodule.comap i := (rfl)
+    ((mapEquivOfInjective r i hi P hP).symm T).toSubmodule = T.val.toSubmodule.comap i := by
+  simp [mapEquivOfInjective]
 
 /-- The map induced by an injection is injective. -/
 theorem mapOfInjective_injective (i : M →ₗ[R] N) (hi : Function.Injective i)
     (P : G(d, N; R)) (hP : P.toSubmodule = LinearMap.range i) :
     Function.Injective (fun S : G(r, M; R) ↦ S.mapOfInjective i hi P hP) := by
   intro S S' h
-  exact (mapEquivOfInjective r i hi P hP).injective (Subtype.ext h)
+  exact (mapEquivOfInjective r i hi P hP).injective (Subtype.ext (by simpa using h))
 
 /-- The image of the injection construction is precisely the upper incidence condition. -/
 theorem exists_mapOfInjective_eq_iff (T : G(r + d, N; R)) (i : M →ₗ[R] N)
@@ -189,10 +142,11 @@ theorem exists_mapOfInjective_eq_iff (T : G(r + d, N; R)) (i : M →ₗ[R] N)
       T.toSubmodule ≤ P.toSubmodule := by
   constructor
   · rintro ⟨S, rfl⟩
+    rw [← mapEquivOfInjective_apply_val]
     exact (mapEquivOfInjective r i hi P hP S).property
   · intro h
     exact ⟨(mapEquivOfInjective r i hi P hP).symm ⟨T, h⟩,
-      congrArg Subtype.val ((mapEquivOfInjective r i hi P hP).apply_symm_apply ⟨T, h⟩)⟩
+      by rw [← mapEquivOfInjective_apply_val, Equiv.apply_symm_apply]⟩
 
 /-- An intertwined injection reflects as well as preserves stability of an image kernel. -/
 theorem mapOfInjective_mem_invtSubmodule_iff (S : G(r, M; R)) (i : M →ₗ[R] N)
@@ -247,14 +201,16 @@ theorem mapOfInjectiveBaseChange_eq_mapOfInjective (S : G(r, A ⊗[R] M; A))
     S.mapOfInjectiveBaseChange i hi P hP =
       S.mapOfInjective (i.baseChange A)
         (i.baseChange_injective_of_toSubmodule_eq_range hi P hP)
-        (P.baseChange A) (P.toSubmodule_baseChange_eq_range i hP) := (rfl)
+        (P.baseChange A) (P.toSubmodule_baseChange_eq_range i hP) :=
+  mapEquivOfInjective_apply_val ..
 
 /-- On every coefficient algebra the injection construction takes images of kernels. -/
 @[simp]
 theorem toSubmodule_mapOfInjectiveBaseChange (S : G(r, A ⊗[R] M; A)) (i : M →ₗ[R] N)
     (hi : Function.Injective i) (P : G(d, N; R)) (hP : P.toSubmodule = LinearMap.range i) :
     (S.mapOfInjectiveBaseChange i hi P hP).toSubmodule =
-      S.toSubmodule.map (i.baseChange A) := (rfl)
+      S.toSubmodule.map (i.baseChange A) := by
+  rw [mapOfInjectiveBaseChange_eq_mapOfInjective, toSubmodule_mapOfInjective]
 
 /-- Extending scalars in an image kernel is the injection construction after extending scalars.
 No flatness assumption on the coefficient algebra is required. -/
@@ -281,7 +237,8 @@ theorem toSubmodule_mapEquivOfInjectiveBaseChange_symm_apply (i : M →ₗ[R] N)
     (hi : Function.Injective i) (P : G(d, N; R)) (hP : P.toSubmodule = LinearMap.range i)
     (T : {T : G(r + d, A ⊗[R] N; A) // T.toSubmodule ≤ (P.baseChange A).toSubmodule}) :
     ((mapEquivOfInjectiveBaseChange r i hi P hP A).symm T).toSubmodule =
-      T.val.toSubmodule.comap (i.baseChange A) := (rfl)
+      T.val.toSubmodule.comap (i.baseChange A) := by
+  rw [mapEquivOfInjectiveBaseChange, toSubmodule_mapEquivOfInjective_symm_apply]
 
 /-- Over every coefficient algebra, successive image kernels agree with the composite
 injection after associating the quotient ranks. -/
@@ -309,11 +266,9 @@ theorem map_mapOfInjectiveBaseChange (f : A →ₐ[R] B) (S : G(r, A ⊗[R] M; A
     (hP : P.toSubmodule = LinearMap.range i) :
     map f (S.mapOfInjectiveBaseChange i hi P hP) =
       (map f S).mapOfInjectiveBaseChange i hi P hP := by
-  ext : 1
-  simp only [map_toSubmodule_eq_span, toSubmodule_mapOfInjectiveBaseChange,
-    Submodule.map_span, Submodule.map_coe, ← Set.image_comp]
-  exact congrArg _ (Set.image_congr' rfl fun x ↦
-    LinearMap.rTensor_baseChange f x i)
+  simp only [mapOfInjectiveBaseChange_eq_mapOfInjective, mapOfInjective]
+  -- the instances on the cokernels are those in the definition of `mapOfInjective`
+  apply +allowSynthFailures map_mapOfKerLe
 
 /-- Stability of an image kernel over every test algebra is exactly stability in the source. -/
 theorem mapOfInjectiveBaseChange_mem_invtSubmodule_iff (S : G(r, A ⊗[R] M; A))

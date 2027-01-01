@@ -70,6 +70,13 @@ Permutation-sign rules and general repeated-entry torsion live in
   are additive in every entry.
 * `TauCeti.MilnorK.ringHom_ext`: ring homomorphisms out of `MilnorK R` agreeing on degree-one
   classes are equal.
+* `TauCeti.MilnorK.map_map_of_comp_eq_id`: a left inverse of `f` induces a left inverse of `map f`.
+* `TauCeti.MilnorK.map_injective_of_comp_eq_id`: a ring homomorphism with a left inverse is
+  injective on Milnor K-rings.
+* `TauCeti.MilnorK.map_map_algebraMap`: homomorphisms of `R`-algebras fix the classes that come from
+  `R`. `TauCeti.MilnorK.map_algEquiv_one`, `TauCeti.MilnorK.map_algEquiv_mul` and
+  `TauCeti.MilnorK.map_algEquiv_map_inv` say that the automorphisms of an `R`-algebra act on its
+  Milnor K-ring.
 * `TauCeti.MilnorK.lift_mem_of_mem_degree`: `lift` sends `degree R n` into the `n`-th piece of a
   graded target when the additive map lands in its degree-one piece.
 * `TauCeti.MilnorK.degree_eq_span`, `TauCeti.MilnorK.mem_degree_iff`,
@@ -240,6 +247,12 @@ theorem ofUnit_pow (a : Rˣ) (n : ℕ) : ofUnit (a ^ n) = n • ofUnit a :=
 theorem ofUnit_zpow (a : Rˣ) (n : ℤ) : ofUnit (a ^ n) = n • ofUnit a :=
   map_zsmul (ofUnitHom (R := R)) n (Additive.ofMul a)
 
+/-- The class of a finite product of units is the sum of their classes. -/
+@[simp]
+theorem ofUnit_prod {ι : Type*} (s : Finset ι) (f : ι → Rˣ) :
+    ofUnit (∏ i ∈ s, f i) = ∑ i ∈ s, ofUnit (f i) :=
+  map_sum (ofUnitHom (R := R)) (fun i ↦ Additive.ofMul (f i)) s
+
 /-- `{-1}` is its own negative, `-{-1} = {-1}`, since `(-1)⁻¹ = -1`. -/
 @[simp]
 theorem neg_ofUnit_neg_one : -ofUnit (-1 : Rˣ) = ofUnit (-1) := by
@@ -308,6 +321,11 @@ theorem symbol_def (l : List Rˣ) : symbol l = (l.map ofUnit).prod :=
 @[simp]
 theorem symbol_append (l₁ l₂ : List Rˣ) : symbol (l₁ ++ l₂) = symbol l₁ * symbol l₂ := by
   simp [symbol]
+
+/-- Appending an entry `y` to a tuple multiplies its symbol by `{y}` on the right. -/
+theorem symbol_ofFn_snoc {n : ℕ} (a : Fin n → Rˣ) (y : Rˣ) :
+    symbol (List.ofFn (Fin.snoc a y : Fin (n + 1) → Rˣ)) = symbol (List.ofFn a) * ofUnit y := by
+  simp [-List.ofFn_succ, List.ofFn_succ']
 
 /-- The symbol `{a, …, a}` with `n` entries is the `n`-th power of `{a}`. -/
 @[simp]
@@ -428,6 +446,42 @@ theorem map_comp (g : S →+* T) (f : R →+* S) : map (g.comp f) = (map g).comp
 theorem map_map (g : S →+* T) (f : R →+* S) (x : MilnorK R) :
     map g (map f x) = map (g.comp f) x := by
   rw [map_comp, RingHom.comp_apply]
+
+/-- If a ring homomorphism `f` has a left inverse `g`, then the map induced by `g` is a left inverse
+of the map induced by `f`. -/
+theorem map_map_of_comp_eq_id {f : R →+* S} {g : S →+* R} (h : g.comp f = RingHom.id R)
+    (x : MilnorK R) : map g (map f x) = x := by
+  rw [map_map, h, map_id, RingHom.id_apply]
+
+/-- If a ring homomorphism `f` has a left inverse `g`, then `f` is injective on `K_*ᴹ`. -/
+theorem map_injective_of_comp_eq_id {f : R →+* S} {g : S →+* R} (h : g.comp f = RingHom.id R) :
+    Function.Injective (map f) :=
+  Function.LeftInverse.injective (map_map_of_comp_eq_id h)
+
+variable [Algebra R S] [Algebra R T]
+
+/-- A homomorphism `f : S → T` of `R`-algebras is compatible with the maps from `K_*ᴹ(R)`. -/
+theorem map_map_algebraMap {G : Type*} [FunLike G S T] [AlgHomClass G R S T] (f : G)
+    (x : MilnorK R) : map (f : S →+* T) (map (algebraMap R S) x) = map (algebraMap R T) x := by
+  rw [map_map, show (f : S →+* T).comp (algebraMap R S) = algebraMap R T from
+    RingHom.ext (AlgHomClass.commutes f)]
+
+/-- The identity automorphism of an `R`-algebra acts trivially on its Milnor K-ring. -/
+@[simp]
+theorem map_algEquiv_one (x : MilnorK S) : map ((1 : S ≃ₐ[R] S) : S →+* S) x = x := by
+  rw [show ((1 : S ≃ₐ[R] S) : S →+* S) = RingHom.id S from RingHom.ext fun _ ↦ AlgEquiv.one_apply _,
+    map_id, RingHom.id_apply]
+
+/-- A product of automorphisms of an `R`-algebra acts on its Milnor K-ring as the composite. -/
+theorem map_algEquiv_mul (σ τ : S ≃ₐ[R] S) (x : MilnorK S) :
+    map ((σ * τ : S ≃ₐ[R] S) : S →+* S) x = map (σ : S →+* S) (map (τ : S →+* S) x) := by
+  rw [map_map, show ((σ * τ : S ≃ₐ[R] S) : S →+* S) = (σ : S →+* S).comp τ from
+    RingHom.ext fun _ ↦ AlgEquiv.mul_apply _ _ _]
+
+/-- On the Milnor K-ring of an `R`-algebra, an automorphism undoes its inverse. -/
+theorem map_algEquiv_map_inv (σ : S ≃ₐ[R] S) (x : MilnorK S) :
+    map (σ : S →+* S) (map ((σ⁻¹ : S ≃ₐ[R] S) : S →+* S) x) = x := by
+  rw [← map_algEquiv_mul, mul_inv_cancel, map_algEquiv_one]
 
 end Map
 
@@ -850,6 +904,16 @@ theorem ofUnit_mul_ofUnit_eq_of_sub_eq {a b h : Fˣ} (hab : (a : F) - b = h) :
   rw [← sub_eq_zero, ← sub_eq_zero.2 (key.trans h₂.symm)]
   abel
 
+/-- Over a field, for units `a, b` with differences `h = a - b` and `h' = b - a`,
+`{a, b} = {h, b} - {h', a}`. This is the case `n = 2`, `a₁ = a₂ = 1` of
+`TauCeti.MilnorK.symbol_ofFn_mul_sub_symbol_ofFn`. -/
+theorem ofUnit_mul_ofUnit_eq_sub_of_sub_eq {a b h h' : Fˣ} (hab : (a : F) - b = h)
+    (hba : (b : F) - a = h') :
+    ofUnit a * ofUnit b = ofUnit h * ofUnit b - ofUnit h' * ofUnit a := by
+  have hh : h' = -1 * h := Units.ext (by simp [← hab, ← hba])
+  rw [ofUnit_mul_ofUnit_eq_of_sub_eq hab, hh, ofUnit_mul, add_mul, ofUnit_mul_ofUnit_comm (-1) a]
+  grind [neg_ofUnit_mul_ofUnit_neg_one]
+
 /-- Over a field, interchanging two neighbouring entries negates a Milnor symbol. -/
 theorem symbol_append_cons_cons_swap (l₁ l₂ : List Fˣ) (a b : Fˣ) :
     symbol (l₁ ++ b :: a :: l₂) = -symbol (l₁ ++ a :: b :: l₂) := by
@@ -892,6 +956,14 @@ theorem ofUnit_mul_of_mem_degree (a : Fˣ) {n : ℕ} {x : MilnorK F} (hx : x ∈
   have h := ofUnit_mul_involute a x
   rw [involute_of_mem_degree hx, mul_neg_one_pow_mul] at h
   rw [← h, neg_one_pow_mul_neg_one_pow_mul]
+
+/-- Over a field, moving the first entry of a Milnor symbol past the `n` other entries to the end
+multiplies the symbol by `(-1) ^ n`: `{a, b₁, …, bₙ} = (-1) ^ n {b₁, …, bₙ, a}`. -/
+theorem symbol_cons_eq_zsmul_symbol_append_singleton (a : Fˣ) (l : List Fˣ) :
+    symbol (a :: l) = (-1 : ℤ) ^ l.length • symbol (l ++ [a]) := by
+  rw [symbol_cons, symbol_append, symbol_singleton,
+    ofUnit_mul_of_mem_degree a (symbol_mem_degree l), zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
+    Int.cast_one]
 
 /-- **Graded commutativity** of Milnor K-theory: for `x ∈ K_mᴹ(F)` and `y ∈ K_nᴹ(F)`,
 `x y = (-1) ^ (m n) y x`. -/

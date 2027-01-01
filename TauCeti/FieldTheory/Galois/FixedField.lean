@@ -71,6 +71,8 @@ the closure of `H`.
 
 ## Main results
 
+* `FixedPoints.mem_subfield` and `FixedPoints.coe_subfield`: the elements of the fixed subfield of
+  an action
 * `Subgroup.fixedField_inf` and `Subgroup.fixedField_sup`
 * `Subgroup.fixedField_iInf` and `Subgroup.fixedField_iSup`
 * `Subgroup.fixedField_sup_eq_top_iff`
@@ -87,6 +89,10 @@ the closure of `H`.
 * `IntermediateField.fixedField_fixingSubgroup`: the correspondence over an intermediate field `E`
   that is the fixed field of `Gal(M/E)`, for instance with `M / E` Galois, without a Galois
   assumption on the original base
+* `IntermediateField.le_iff_fixingSubgroup_le`: if `L` is the fixed field of `Gal(M/L)`, then
+  `E ≤ L` exactly when every automorphism fixing `L` fixes `E`
+* `IntermediateField.exists_fixedField_zpowers_pow_algEquiv`: if `σ ^ r = 1`, the field fixed by
+  `σ ^ r` is the whole extension, compatibly with `σ`
 * `IntermediateField.fixingSubgroup_eq_top_iff` and `IntermediateField.fixingSubgroup_eq_bot_iff`:
   only `⊥` has fixing subgroup `⊤` when `K` is the fixed field of `Gal(M/K)`, and only `⊤` has
   trivial fixing subgroup among the `E` that are the fixed field of `Gal(M/E)`. Both hold in a
@@ -109,6 +115,12 @@ the closure of `H`.
   `IntermediateField.fixedField_iInf_stabilizer_eq_adjoin_range` and
   `IntermediateField.adjoin_eq_top_of_fixedField_stabilizer`: the stabilizer of `x` fixes
   exactly `K⟮x⟯`, in which `x` is a primitive element
+* `IntermediateField.mem_fixingSubgroup_restrictScalars_adjoin`, with the special case
+  `IntermediateField.mem_fixingSubgroup_restrictScalars_adjoin_simple`: an automorphism fixes
+  `E(S)`, for an intermediate field `E`, exactly when it fixes `E` and `S`
+* `IntermediateField.inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin`, with the special case
+  `IntermediateField.inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin_simple`: conjugation by
+  an automorphism `τ` fixing `E` carries the automorphisms fixing `E(τ S)` to those fixing `E(S)`
 * `IntermediateField.apply_eq_apply_of_smul_eq_smul`: automorphisms with the same effect on a
   point of a Galois set agree on the field fixed by its stabilizer
 * `IntermediateField.apply_eq_self_of_forall_mem_inf`: inside an extension `Ω / L`, an automorphism
@@ -145,6 +157,23 @@ public section
 
 open IntermediateField
 
+namespace FixedPoints
+
+variable {G F : Type*} [Monoid G] [Field F] [MulSemiringAction G F]
+
+/-- Membership in the fixed subfield. -/
+@[simp]
+theorem mem_subfield {x : F} : x ∈ FixedPoints.subfield G F ↔ ∀ g : G, g • x = x :=
+  -- `FixedPoints.subfield` is defined as a copy with this underlying set.
+  Iff.rfl
+
+/-- The fixed subfield has the fixed points of the action as its underlying set. -/
+@[simp, norm_cast]
+theorem coe_subfield : (FixedPoints.subfield G F : Set F) = MulAction.fixedPoints G F :=
+  (rfl)
+
+end FixedPoints
+
 namespace IntermediateField
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
@@ -155,6 +184,18 @@ theorem mem_fixedField_zpowers_iff (σ : M ≃ₐ[K] M) (x : M) :
     x ∈ fixedField (Subgroup.zpowers σ) ↔ σ x = x := by
   rw [mem_fixedField_iff, Subgroup.forall_mem_zpowers]
   exact (MulAction.mem_fixedBy_zpowers_iff_mem_fixedBy (g := σ) (a := x))
+
+/-- If `σ ^ r = 1`, the field fixed by `σ ^ r` is isomorphic to the whole extension, and the
+isomorphism commutes with `σ`. -/
+theorem exists_fixedField_zpowers_pow_algEquiv (σ : M ≃ₐ[K] M) {r : ℕ} (hσ : σ ^ r = 1) :
+    ∃ e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[K] M,
+      ∀ x, (e.symm (σ (e x)) : M) = σ x := by
+  have htop : fixedField (Subgroup.zpowers (σ ^ r)) = ⊤ := by
+    rw [hσ, Subgroup.zpowers_one_eq_bot, fixedField_bot]
+  let e := (equivOfEq htop).trans topEquiv
+  have he (x) : e x = (x : M) := by simp [e]
+  refine ⟨e, fun x ↦ ?_⟩
+  rw [← he (e.symm _), AlgEquiv.apply_symm_apply, he]
 
 /-- The Galois connection between fixing subgroups and fixed intermediate fields. -/
 theorem fixingSubgroup_fixedField_gc :
@@ -180,6 +221,14 @@ theorem fixedField_fixingSubgroup (E : IntermediateField K M) [IsGaloisGroup Gal
     obtain ⟨y, rfl⟩ := IsGaloisGroup.isInvariant (G := Gal(M/E)).isInvariant (A := E) x hfixed
     exact y.property
   · exact (le_fixedField_iff_le_fixingSubgroup _ _).mpr le_rfl
+
+/-- **Inclusions of intermediate fields are detected by automorphisms.** If `L` is the fixed field
+of `Gal(M/L)`, then `E ≤ L` exactly when every automorphism of `M` over `K` fixing `L` pointwise
+also fixes `E` pointwise. This holds if `M / L` is Galois, and also if `M` is algebraically closed
+and `L` is perfect, for instance for all subfields of `ℂ`. -/
+theorem le_iff_fixingSubgroup_le {E L : IntermediateField K M} [IsGaloisGroup Gal(M/L) L M] :
+    E ≤ L ↔ L.fixingSubgroup ≤ E.fixingSubgroup := by
+  rw [← le_fixedField_iff_le_fixingSubgroup, fixedField_fixingSubgroup]
 
 /-- If `K` is the fixed field of `Gal(M/K)`, for instance if `M / K` is Galois, an intermediate
 field is fixed by every automorphism exactly when it is `⊥`. -/
@@ -473,6 +522,44 @@ theorem fixingSubgroup_adjoin_simple (x : M) :
     K⟮x⟯.fixingSubgroup = MulAction.stabilizer (M ≃ₐ[K] M) x :=
   TauCeti.IntermediateField.fixingSubgroup_coe_adjoin_simple x
 
+/-- An automorphism of `M / K` fixes the field `E(S)` generated by a set `S` over an intermediate
+field `E` exactly when it fixes `E` and every element of `S`. The priority is high so that `simp`
+uses this before `IntermediateField.mem_fixingSubgroup_iff`, which quantifies over `E(S)`. -/
+@[simp high]
+theorem mem_fixingSubgroup_restrictScalars_adjoin {E : IntermediateField K M} {S : Set M}
+    {g : M ≃ₐ[K] M} :
+    g ∈ ((adjoin E S).restrictScalars K).fixingSubgroup ↔
+      g ∈ E.fixingSubgroup ∧ ∀ x ∈ S, g x = x := by
+  rw [restrictScalars_adjoin_eq_sup, fixingSubgroup_sup, Subgroup.mem_inf]
+  refine and_congr_right fun _ ↦ ?_
+  simpa [mem_fixingSubgroup_iff, AlgEquiv.smul_def] using
+    forall_mem_adjoin_smul_eq_self_iff K (S := S) g
+
+/-- An automorphism of `M / K` fixes the simple extension `E(x)` of an intermediate field `E`
+exactly when it fixes `E` and `x`. -/
+theorem mem_fixingSubgroup_restrictScalars_adjoin_simple {E : IntermediateField K M} {x : M}
+    {g : M ≃ₐ[K] M} :
+    g ∈ (E⟮x⟯.restrictScalars K).fixingSubgroup ↔ g ∈ E.fixingSubgroup ∧ g x = x := by
+  rw [mem_fixingSubgroup_restrictScalars_adjoin, Set.forall_mem_singleton]
+
+/-- If `τ` fixes the intermediate field `E` and `g` fixes `E(τ S)`, then `τ⁻¹ g τ` fixes `E(S)`. -/
+theorem inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin {E : IntermediateField K M}
+    {S : Set M} {τ g : M ≃ₐ[K] M} (hτ : τ ∈ E.fixingSubgroup)
+    (hg : g ∈ ((adjoin E (τ '' S)).restrictScalars K).fixingSubgroup) :
+    τ⁻¹ * g * τ ∈ ((adjoin E S).restrictScalars K).fixingSubgroup := by
+  rw [mem_fixingSubgroup_restrictScalars_adjoin, Set.forall_mem_image] at hg
+  refine mem_fixingSubgroup_restrictScalars_adjoin.2
+    ⟨mul_mem (mul_mem (inv_mem hτ) hg.1) hτ, fun x hx ↦ ?_⟩
+  rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, hg.2 hx, ← AlgEquiv.mul_apply, inv_mul_cancel,
+    AlgEquiv.one_apply]
+
+/-- If `τ` fixes the intermediate field `E` and `g` fixes `E(τ x)`, then `τ⁻¹ g τ` fixes `E(x)`. -/
+theorem inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin_simple {E : IntermediateField K M}
+    {x : M} {τ g : M ≃ₐ[K] M} (hτ : τ ∈ E.fixingSubgroup)
+    (hg : g ∈ (E⟮τ x⟯.restrictScalars K).fixingSubgroup) :
+    τ⁻¹ * g * τ ∈ (E⟮x⟯.restrictScalars K).fixingSubgroup :=
+  inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin hτ (by rwa [Set.image_singleton])
+
 /-- An element lies in the fixed field of its own stabilizer. -/
 theorem mem_fixedField_stabilizer (x : M) :
     x ∈ fixedField (MulAction.stabilizer (M ≃ₐ[K] M) x) :=
@@ -497,13 +584,15 @@ theorem fixedField_stabilizer_eq_adjoin_simple (x : M) [IsGalois K⟮x⟯ M] :
   rw [← fixingSubgroup_adjoin_simple (K := K)]
   exact fixedField_fixingSubgroup _
 
-/-- **The common stabilizer of a family fixes exactly the field generated by that family.** When
-`M` is Galois over `K(Set.range x)` (in particular for a Galois extension `M / K`), intersecting the
-point stabilizers of `x i` cuts out `K(Set.range x)`. This is the family form of
+/-- **The common stabilizer of a family fixes exactly the field generated by that family.**
+Suppose the automorphisms of `M` over `K(Set.range x)` have exactly that fixed field, as holds
+when `M / K` is Galois. Then intersecting the point stabilizers of `x i` cuts out
+`K(Set.range x)`. This is the family form of
 `fixedField_stabilizer_eq_adjoin_simple`. -/
 @[simp]
 theorem fixedField_iInf_stabilizer_eq_adjoin_range
-    {I : Sort*} (x : I → M) [IsGalois (adjoin K (Set.range x)) M] :
+    {I : Sort*} (x : I → M)
+    [IsGaloisGroup (M ≃ₐ[adjoin K (Set.range x)] M) (adjoin K (Set.range x)) M] :
     fixedField (⨅ i, MulAction.stabilizer (M ≃ₐ[K] M) (x i)) =
       adjoin K (Set.range x) := by
   rw [← fixedField_fixingSubgroup (adjoin K (Set.range x)),
@@ -719,6 +808,33 @@ end Algebra.IsAlgebraic
 namespace AlgEquiv
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
+
+section FixedFieldCongr
+
+variable {L : Type*} [Field L] [Algebra K L] (e : L ≃ₐ[K] M)
+  {σ : L ≃ₐ[K] L} {τ : M ≃ₐ[K] M} (h : Function.Semiconj e σ τ)
+
+/-- An equivalence intertwining two automorphisms restricts to their fixed fields. -/
+noncomputable def fixedFieldZpowersCongr :
+    fixedField (Subgroup.zpowers σ) ≃ₐ[K] fixedField (Subgroup.zpowers τ) :=
+  (intermediateFieldMap e _).trans (equivOfEq (by
+    ext y
+    obtain ⟨x, rfl⟩ := e.surjective y
+    refine (map_mem_map _ e.toAlgHom).trans ?_
+    rw [mem_fixedField_zpowers_iff, mem_fixedField_zpowers_iff, ← h x, e.injective.eq_iff]))
+
+@[simp]
+theorem coe_fixedFieldZpowersCongr_apply (x : fixedField (Subgroup.zpowers σ)) :
+    (e.fixedFieldZpowersCongr h x : M) = e x := by
+  simp [fixedFieldZpowersCongr, intermediateFieldMap_apply_coe, equivOfEq_apply]
+
+@[simp]
+theorem coe_fixedFieldZpowersCongr_symm_apply (y : fixedField (Subgroup.zpowers τ)) :
+    ((e.fixedFieldZpowersCongr h).symm y : L) = e.symm y := by
+  rw [fixedFieldZpowersCongr, symm_trans_apply, intermediateFieldMap_symm_apply_coe,
+    equivOfEq_symm, equivOfEq_apply]
+
+end FixedFieldCongr
 
 /-- **The automorphism of `M` over `M ^ ⟨σ⟩` given by `σ`.** Acting through `⟨σ⟩` fixes
 `M ^ ⟨σ⟩` pointwise, so `σ` is an automorphism over that field; this is that automorphism, and

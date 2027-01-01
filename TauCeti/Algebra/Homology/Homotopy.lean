@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.CategoryTheory.Endomorphism.Power
+import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 
 /-!
 # Constructions on chain homotopies
@@ -81,8 +81,10 @@ index is a difference.
 maps out of the coproduct are homotopic as soon as their restrictions to every summand are.
 Dually, `Homotopy.ofIsLimit` glues homotopies along a product of complexes computed degreewise.
 
-`Homotopy.comm_zero_apply` and `Homotopy.comm_succ_apply` are the homotopy identities of a
-homotopy between maps of `ℕ`-indexed chain complexes of modules, evaluated on elements.
+`Homotopy.comm_apply_of_rel` is the homotopy identity of a homotopy between maps of complexes of
+modules, evaluated on elements of a degree with a differential into it and one out of it.
+`Homotopy.comm_zero_apply` and `Homotopy.comm_succ_apply` are the homotopy identities for
+`ℕ`-indexed chain complexes.
 
 `CochainComplex.nonempty_homotopy_mkHomToSingle_zero_iff` characterizes null-homotopic chain maps
 from a cochain complex `K` to an object `A` placed in degree `i`: the map given by `φ : Kⁱ ⟶ A` is
@@ -92,6 +94,8 @@ coboundaries to homotopies.
 Dually, `CochainComplex.nonempty_homotopy_zero_iff_of_single` characterizes null-homotopic chain
 maps from an object `X` placed in degree `p` to a cochain complex `K`: such a map is null-homotopic
 if and only if its component `X ⟶ Kᵖ` factors through the differential `Kᵖ⁻¹ ⟶ Kᵖ`.
+`CochainComplex.exists_homotopy_of_comp_d_eq` removes the top component of a chain map up to
+homotopy, if that component lifts along the differential of the target.
 
 `Homotopy.cyclesMap_sub_eq` expresses the difference of the maps on cycles induced by
 homotopic maps as a factorization through a term of the target complex. In particular, these
@@ -106,7 +110,8 @@ acyclic.
 where the differential out of the source and the differential into the target vanish.
 
 `Homotopy.hom_comp_d` is the homotopy identity in a degree with a next and a previous degree, solved
-for the homotopy followed by the differential.
+for the homotopy followed by the differential. For a contraction,
+`Homotopy.d_comp_hom_comp_d` gives the cancellation `d h d = d` in any pair of degrees.
 
 `Homotopy.equivSubZero_apply_hom` computes the components of the homotopy from `f - g` to `0`
 that Mathlib's `Homotopy.equivSubZero` builds from a homotopy from `f` to `g`.
@@ -142,6 +147,16 @@ open CategoryTheory Limits
 universe w v u
 
 namespace Homotopy
+
+/-- The component of the difference of two homotopic maps in a preadditive category is the
+sum of the composites with the outgoing and incoming differentials. -/
+theorem sub_f_eq {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c}
+    {f g : K ⟶ L} (h : Homotopy f g) (i : ι) :
+    f.f i - g.f i = K.d i (c.next i) ≫ h.hom (c.next i) i +
+      h.hom i (c.prev i) ≫ L.d (c.prev i) i := by
+  rw [← HomologicalComplex.sub_f_apply, h.sub_eq_nullHomotopicMap]
+  simp only [nullHomotopicMap, dNext, prevD, AddMonoidHom.mk'_apply]
 
 section Squares
 
@@ -334,6 +349,19 @@ lemma hom_comp_d {C : Type u} [Category.{v} C] [Preadditive C]
     h.hom i k ≫ L.d k i = f.f i - g.f i - K.d i i' ≫ h.hom i' i := by
   rw [h.comm i, dNext_eq _ hi, prevD_eq _ hk]
   abel
+
+/-- A differential followed by a contracting homotopy and the same differential
+is the original differential. -/
+@[reassoc (attr := simp)]
+lemma d_comp_hom_comp_d {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K : HomologicalComplex C c}
+    (h : Homotopy (𝟙 K) 0) (i j : ι) :
+    K.d i j ≫ h.hom j i ≫ K.d i j = K.d i j := by
+  by_cases hij : c.Rel i j
+  · have e := congrArg (K.d i j ≫ ·) (h.comm j)
+    rw [prevD_eq _ hij] at e
+    simpa [dNext, Preadditive.comp_add, ← Category.assoc] using e.symm
+  · simp [K.shape i j hij]
 
 /-- The homotopy from `f - g` to `0` obtained from a homotopy from `f` to `g` has the same
 components. -/
@@ -625,9 +653,19 @@ end OfIsLimit
 
 section ModuleCat
 
-variable {R : Type*} [Ring R] {P Q : ChainComplex (ModuleCat R) ℕ} {e e' : P ⟶ Q}
+variable {R : Type*} [Ring R]
 
 namespace Homotopy
+
+/-- The homotopy identity on elements, in a degree `i` with differentials `i ⟶ j` and `k ⟶ i`. -/
+theorem comm_apply_of_rel {ι : Type*} {c : ComplexShape ι}
+    {K L : HomologicalComplex (ModuleCat R) c} {f g : K ⟶ L} (h : Homotopy f g) {i j k : ι}
+    (hij : c.Rel i j) (hki : c.Rel k i) (x : K.X i) :
+    f.f i x = h.hom j i (K.d i j x) + L.d k i (h.hom i k x) + g.f i x := by
+  rw [h.comm i, dNext_eq _ hij, prevD_eq _ hki]
+  simp
+
+variable {P Q : ChainComplex (ModuleCat R) ℕ} {e e' : P ⟶ Q}
 
 /-- The homotopy identity in degree zero, on elements: the difference of the two maps is the
 boundary of the homotopy. -/
@@ -641,10 +679,8 @@ theorem comm_zero_apply (h : Homotopy e e') (x : P.X 0) :
 theorem comm_succ_apply (h : Homotopy e e') (n : ℕ) (x : P.X (n + 1)) :
     e.f (n + 1) x =
       h.hom n (n + 1) (P.d (n + 1) n x) + Q.d (n + 2) (n + 1) (h.hom (n + 1) (n + 2) x) +
-        e'.f (n + 1) x := by
-  have hc := h.comm (n + 1)
-  rw [dNext_succ_chainComplex, prevD_chainComplex] at hc
-  simpa [add_assoc] using congrArg (fun φ : P.X (n + 1) ⟶ Q.X (n + 1) ↦ φ x) hc
+        e'.f (n + 1) x :=
+  h.comm_apply_of_rel (ComplexShape.down_mk _ _ rfl) (ComplexShape.down_mk _ _ rfl) x
 
 /-- On a cycle, the difference of homotopic maps is the boundary of the homotopy. -/
 theorem d_hom_apply_of_d_eq_zero (h : Homotopy e e') {n : ℕ} (x : P.X n)
@@ -665,7 +701,30 @@ end ModuleCat
 
 namespace CochainComplex
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+open HomComplex in
+/-- **Removing the top component of a chain map.** Let `f : K ⟶ L` vanish in degrees `> n`. If its
+component in degree `n` lifts to `s : Kⁿ ⟶ Lⁿ⁻¹` along the differential of `L`, then `f` is
+homotopic to a chain map which vanishes in degrees `≥ n`. -/
+theorem exists_homotopy_of_comp_d_eq {K L : CochainComplex C ℤ} (f : K ⟶ L) (n : ℤ)
+    (hf : ∀ i, n < i → f.f i = 0) (s : K.X n ⟶ L.X (n - 1)) (hs : s ≫ L.d (n - 1) n = f.f n) :
+    ∃ g : K ⟶ L, Nonempty (Homotopy f g) ∧ ∀ i, n ≤ i → g.f i = 0 := by
+  -- subtract the null-homotopic chain map defined by the cochain `s` in the single degree `n`
+  let h (i j : ℤ) (hij : (ComplexShape.up ℤ).Rel j i) : K.X i ⟶ L.X j :=
+    (Cochain.single s (-1)).v i j (by simp at hij; lia)
+  refine ⟨f - Homotopy.nullHomotopicMap' h, ⟨Homotopy.equivSubZero.symm
+    ((Homotopy.ofEq (sub_sub_cancel _ _)).trans (Homotopy.nullHomotopy' h))⟩, fun i hi ↦ ?_⟩
+  have h₁ : h (i + 1) i (by simp) = 0 := Cochain.single_v_eq_zero _ _ _ _ _ (by lia)
+  rw [HomologicalComplex.sub_f_apply,
+    Homotopy.nullHomotopicMap'_f (k₂ := i - 1) (k₀ := i + 1) (by simp) (by simp),
+    h₁, comp_zero, zero_add]
+  rcases hi.eq_or_lt with rfl | hi
+  · rw [show h n (n - 1) (by simp) = s from Cochain.single_v .., hs, sub_self]
+  · rw [show h i (i - 1) (by simp) = 0 from Cochain.single_v_eq_zero _ _ _ _ _ (by lia),
+      zero_comp, hf i hi, sub_self]
+
+variable [HasZeroObject C]
 
 open HomComplex in
 /-- **Null-homotopic chain maps to an object in one degree**: the chain map from `K` to `A`

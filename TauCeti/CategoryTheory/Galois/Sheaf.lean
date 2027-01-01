@@ -9,8 +9,10 @@ public import Mathlib.CategoryTheory.Functor.TypeValuedFlat
 public import Mathlib.CategoryTheory.Sites.JointlySurjective
 public import Mathlib.CategoryTheory.Sites.Point.Category
 public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
-public import TauCeti.CategoryTheory.Action.Smooth
+public import TauCeti.CategoryTheory.Action.Smooth.Basic
+public import TauCeti.CategoryTheory.Action.Sheaf
 public import TauCeti.CategoryTheory.Galois.ContAction
+import TauCeti.CategoryTheory.Sites.JointlySurjective
 
 /-!
 # Sheaves on finite continuous `G`-sets
@@ -40,7 +42,7 @@ continuous `G`-set because `G` is compact and stabilizers are open.
 * `ContAction.homPresheaf G`: the presheaf of `G`-maps into a `G`-set.
 * `ContAction.sheafEquiv G`: for compact `G`, sheaves of sets on finite continuous `G`-sets are
   equivalent to smooth `G`-sets (`Action.SmoothSet G`, from
-  `TauCeti.CategoryTheory.Action.Smooth`).
+  `TauCeti.CategoryTheory.Action.Smooth.Basic`).
 * `ContAction.fromSheafFullyFaithful G`: for compact `G`, taking stalks is fully faithful on
   sheaves of sets.
 
@@ -64,6 +66,72 @@ universe u
 
 namespace ContAction
 
+section
+
+variable {G : Type*} [Monoid G] [TopologicalSpace G]
+
+variable (G)
+
+/-- The presheaf of `G`-maps from finite continuous `G`-sets into a fixed `G`-set. -/
+-- The stalk and germ constructions use the presheaf on sections.
+@[expose]
+def homPresheaf : Action (Type u) G ⥤ (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u :=
+  Presheaf.restrictedYoneda (toAction G)
+
+variable {G}
+
+/-- A section of `(homPresheaf G).obj X` over `S` is a `G`-map from `S` to `X`. -/
+def homPresheafObjEquiv (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
+    ((homPresheaf G).obj X).obj (op S) ≃ (S.obj.V →[G] X.V) :=
+  Action.homEquivMulActionHom (X := (toAction G).obj S) (Y := X)
+
+/-- On finite continuous sets, the section equivalence is the one for `toAction G`. -/
+-- Use this comparison explicitly so simp can apply the finite-site restriction
+-- and postcomposition laws before passing to the generic equivalence.
+theorem homPresheafObjEquiv_def (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
+    homPresheafObjEquiv X S =
+      Action.homEquivMulActionHom (X := (toAction G).obj S) (Y := X) :=
+  (rfl)
+
+/-- A morphism of `G`-sets acts on `G`-maps into its source by postcomposition. -/
+@[simp]
+theorem homPresheafObjEquiv_map_app {X Y : Action (Type u) G} (f : X ⟶ Y)
+    (S : ContAction FintypeCat.{u} G) (φ : ((homPresheaf G).obj X).obj (op S))
+    (s : S.obj.V) :
+    homPresheafObjEquiv Y S (((homPresheaf G).map f).app (op S) φ) s =
+      f.hom (homPresheafObjEquiv X S φ s) := by
+  rw [homPresheafObjEquiv_def, homPresheafObjEquiv_def]
+  have h (g : (toAction G).obj S ⟶ X) (a : ((toAction G).obj S).V) :
+      Action.homEquivMulActionHom (g ≫ f) a = f.hom (Action.homEquivMulActionHom g a) := by
+    simp
+  -- The section φ has a dependent presheaf type. Apply h at its underlying morphism
+  -- since restrictedYoneda_map_app gives a bundled function whose value is φ ≫ f.
+  exact h φ s
+
+/-- Restriction of `G`-maps is precomposition. -/
+@[simp]
+theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : ContAction FintypeCat.{u} G}
+    (f : T ⟶ S) (φ : ((homPresheaf G).obj X).obj (op S)) (t : T.obj.V) :
+    homPresheafObjEquiv X T (((homPresheaf G).obj X).map f.op φ) t =
+      homPresheafObjEquiv X S φ ((fiberFunctor G).map f t) := by
+  rw [homPresheafObjEquiv_def, homPresheafObjEquiv_def]
+  have h (g : (toAction G).obj S ⟶ X) (a : ((toAction G).obj T).V) :
+      Action.homEquivMulActionHom ((toAction G).map f ≫ g) a =
+        Action.homEquivMulActionHom g (((toAction G).map f).hom a) := by
+    simp
+  -- Here restrictedYoneda_obj_map bundles precomposition by (toAction G).map f.
+  -- Apply h to φ directly to keep its dependent section type during evaluation.
+  exact (h φ t).trans
+    (congrArg (homPresheafObjEquiv X S φ) (toAction_map_hom_apply f t))
+
+/-- Sections of `(homPresheaf G).obj X` are determined by their values. -/
+theorem homPresheafObj_ext {X : Action (Type u) G} {S : ContAction FintypeCat.{u} G}
+    {φ ψ : ((homPresheaf G).obj X).obj (op S)}
+    (h : ∀ s, homPresheafObjEquiv X S φ s = homPresheafObjEquiv X S ψ s) : φ = ψ :=
+  (homPresheafObjEquiv X S).injective (MulActionHom.ext h)
+
+end
+
 variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- The jointly surjective topology on finite continuous `G`-sets: its covering sieves are
@@ -79,29 +147,16 @@ surjective on underlying sets. -/
 theorem mem_jointlySurjectiveTopology_iff {S : ContAction FintypeCat.{u} G} {R : Sieve S} :
     R ∈ jointlySurjectiveTopology G S ↔
       ∀ s : (fiberFunctor G).obj S, ∃ (T : ContAction FintypeCat.{u} G) (f : T ⟶ S),
-        R f ∧ s ∈ Set.range ((fiberFunctor G).map f) := by
-  have : (Types.jointlySurjectivePrecoverage.comap (fiberFunctor G)).IsStableUnderBaseChange :=
-    isStableUnderBaseChange_comap_jointlySurjectivePrecoverage _ fun f g _ ↦
-      (isIso_iff_bijective _).1 inferInstance |>.2
-  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition]
-  refine ⟨fun ⟨R', hR', hle⟩ s ↦ ?_, fun h ↦ ⟨R.arrows, ?_, le_rfl⟩⟩
-  · obtain ⟨T, f, hf, hs⟩ :=
-      (Presieve.mem_comap_jointlySurjectivePrecoverage_iff _).1 hR' s
-    exact ⟨T, f, hle _ _ hf, hs⟩
-  · exact (Presieve.mem_comap_jointlySurjectivePrecoverage_iff _).2 h
+        R f ∧ s ∈ Set.range ((fiberFunctor G).map f) :=
+  Types.mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff
 
 /-- A family of maps generates a covering sieve for the jointly surjective topology exactly when
 it is jointly surjective on underlying sets. -/
 theorem ofArrows_mem_jointlySurjectiveTopology_iff {S : ContAction FintypeCat.{u} G} {ι : Type*}
     {T : ι → ContAction FintypeCat.{u} G} {f : ∀ i, T i ⟶ S} :
     Sieve.ofArrows T f ∈ jointlySurjectiveTopology G S ↔
-      ∀ s : (fiberFunctor G).obj S, ∃ i, s ∈ Set.range ((fiberFunctor G).map (f i)) := by
-  rw [mem_jointlySurjectiveTopology_iff]
-  refine ⟨fun h s ↦ ?_, fun h s ↦ ?_⟩
-  · obtain ⟨_, _, ⟨_, g, _, ⟨i⟩, rfl⟩, t, rfl⟩ := h s
-    exact ⟨i, (fiberFunctor G).map g t, rfl⟩
-  · obtain ⟨i, t, rfl⟩ := h s
-    exact ⟨_, f i, Sieve.ofArrows_mk _ _ i, t, rfl⟩
+      ∀ s : (fiberFunctor G).obj S, ∃ i, s ∈ Set.range ((fiberFunctor G).map (f i)) :=
+  Types.ofArrows_mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff
 
 variable (G)
 
@@ -194,86 +249,35 @@ theorem isSmooth_stalk (P : (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u) :
     (isOpen_stabilizer S s)
   rw [smul_germ, MulAction.mem_stabilizer_iff.1 hg]
 
-variable (G)
-
-/-- The presheaf of `G`-maps from finite continuous `G`-sets into a fixed `G`-set. -/
-@[expose]
-def homPresheaf : Action (Type u) G ⥤ (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u where
-  obj X :=
-    { obj S := (fiberFunctor G).obj S.unop →[G] X.V
-      map f := TypeCat.ofHom fun φ ↦ φ.comp (fiberHom f.unop)
-      map_id _ := rfl
-      map_comp _ _ := rfl }
-  map f := { app S := TypeCat.ofHom fun φ ↦ f.toMulActionHom.comp φ }
-  map_id _ := rfl
-  map_comp _ _ := rfl
-
-variable {G}
-
-/-- A section of `(homPresheaf G).obj X` over `S` is a `G`-map from `S` to `X`. -/
-@[expose]
-def homPresheafObjEquiv (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
-    ((homPresheaf G).obj X).obj (op S) ≃ ((fiberFunctor G).obj S →[G] X.V) :=
-  Equiv.refl _
-
-omit [IsTopologicalGroup G] in
-/-- Restriction of `G`-maps is precomposition. -/
-theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : ContAction FintypeCat.{u} G}
-    (f : T ⟶ S) (φ : ((homPresheaf G).obj X).obj (op S)) (t : (fiberFunctor G).obj T) :
-    homPresheafObjEquiv X T (((homPresheaf G).obj X).map f.op φ) t =
-      homPresheafObjEquiv X S φ ((fiberFunctor G).map f t) :=
-  (rfl)
-
-omit [IsTopologicalGroup G] in
-/-- A morphism of `G`-sets acts on `G`-maps into its source by postcomposition. -/
-theorem homPresheafObjEquiv_map_app {X Y : Action (Type u) G} (f : X ⟶ Y)
-    (S : ContAction FintypeCat.{u} G) (φ : ((homPresheaf G).obj X).obj (op S))
-    (s : (fiberFunctor G).obj S) :
-    homPresheafObjEquiv Y S (((homPresheaf G).map f).app (op S) φ) s =
-      f.hom (homPresheafObjEquiv X S φ s) :=
-  (rfl)
-
-omit [IsTopologicalGroup G] in
-/-- Sections of `(homPresheaf G).obj X` are determined by their values. -/
-theorem homPresheafObj_ext {X : Action (Type u) G} {S : ContAction FintypeCat.{u} G}
-    {φ ψ : ((homPresheaf G).obj X).obj (op S)}
-    (h : ∀ s, homPresheafObjEquiv X S φ s = homPresheafObjEquiv X S ψ s) : φ = ψ :=
-  (homPresheafObjEquiv X S).injective (MulActionHom.ext h)
-
 /-- `G`-maps into a fixed `G`-set form a sheaf for the jointly surjective topology. -/
 theorem isSheaf_homPresheaf (X : Action (Type u) G) :
-    Presheaf.IsSheaf (jointlySurjectiveTopology G) ((homPresheaf G).obj X) := by
-  rw [isSheaf_iff_isSheaf_of_type]
-  intro S R hR x hx
-  have key {T₁ T₂ : ContAction FintypeCat.{u} G} (f₁ : T₁ ⟶ S) (f₂ : T₂ ⟶ S) (h₁ : R f₁)
-      (h₂ : R f₂) (t₁ : (fiberFunctor G).obj T₁) (t₂ : (fiberFunctor G).obj T₂)
-      (h : (fiberFunctor G).map f₁ t₁ = (fiberFunctor G).map f₂ t₂) :
-      homPresheafObjEquiv X T₁ (x f₁ h₁) t₁ = homPresheafObjEquiv X T₂ (x f₂ h₂) t₂ := by
-    obtain ⟨p, hp₁, hp₂⟩ := exists_fiberFunctor_pullback f₁ f₂ t₁ t₂ h
-    have := congr(homPresheafObjEquiv X _
-      $(hx (pullback.fst f₁ f₂) (pullback.snd f₁ f₂) h₁ h₂ pullback.condition) p)
-    rw [homPresheafObjEquiv_map, homPresheafObjEquiv_map, hp₁, hp₂] at this
-    exact this
-  choose T f hf ht using fun s ↦ mem_jointlySurjectiveTopology_iff.1 hR s
-  choose t ht using ht
-  let y s := homPresheafObjEquiv X (T s) (x (f s) (hf s))
-  refine ⟨(homPresheafObjEquiv X S).symm ⟨fun s ↦ y s (t s), fun g s ↦ ?_⟩,
-    fun T' f' hf' ↦ ?_, fun b hb ↦ ?_⟩
-  · refine (key (f (g • s)) (f s) (hf _) (hf s) (t (g • s)) (g • t s) ?_).trans
-      ((y s).map_smul g (t s))
-    rw [ht, fiberFunctor_map_smul, ht]
-  · refine homPresheafObj_ext fun t' ↦ ?_
-    exact key (f _) f' (hf _) hf' (t _) t' (ht _)
-  · refine homPresheafObj_ext fun s ↦ ?_
-    have := congr(homPresheafObjEquiv X (T s) $(hb (f s) (hf s)) (t s))
-    rw [homPresheafObjEquiv_map, ht] at this
-    exact this
+    Presheaf.IsSheaf (jointlySurjectiveTopology G) ((homPresheaf G).obj X) :=
+  Functor.isSheaf_restrictedYoneda_obj (toAction G)
+    (fun h s ↦ by
+      obtain ⟨T, f, hf, t, ht⟩ := mem_jointlySurjectiveTopology_iff.1 h s
+      exact ⟨T, f, hf, t, (toAction_map_hom_apply f t).trans ht⟩)
+    (fun f k t v h ↦ by
+      have h' := (toAction_map_hom_apply f t).symm.trans (h.trans (toAction_map_hom_apply k v))
+      obtain ⟨p, hp, hp'⟩ := exists_fiberFunctor_pullback f k t v h'
+      exact ⟨p, (toAction_map_hom_apply (pullback.fst f k) p).trans hp,
+        (toAction_map_hom_apply (pullback.snd f k) p).trans hp'⟩) X
+
+/-- Evaluation at a point of a finite continuous set. -/
+private def evalAt (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G)
+    (s : (point G).fiber.obj S) : ((homPresheaf G).obj X).obj (op S) ⟶ X.V :=
+  TypeCat.ofHom fun φ ↦ homPresheafObjEquiv X S φ s
+
+/-- Evaluation at a point is compatible with restriction. -/
+private theorem evalStalk_compatible (X : Action (Type u) G)
+    ⦃S T : ContAction FintypeCat.{u} G⦄ (f : S ⟶ T) (s : (point G).fiber.obj S) :
+    ((homPresheaf G).obj X).map f.op ≫ evalAt X S s = evalAt X T ((point G).fiber.map f s) := by
+  ext φ
+  exact homPresheafObjEquiv_map X f φ s
 
 /-- Evaluation of germs of `G`-maps into `X` at the point. -/
 noncomputable def evalStalk (X : Action (Type u) G) :
     ((stalk G).obj ((homPresheaf G).obj X)).V ⟶ X.V :=
-  (point G).presheafFiberDesc
-    (fun S s ↦ TypeCat.ofHom fun φ ↦ homPresheafObjEquiv X S φ s) (fun _ _ _ _ ↦ rfl)
+  (point G).presheafFiberDesc (evalAt X) (evalStalk_compatible X)
 
 /-- Evaluating the germ at `s` of a `G`-map `φ` gives `φ s`. -/
 @[simp]
@@ -281,8 +285,7 @@ theorem evalStalk_germ (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G)
     (s : (fiberFunctor G).obj S) (φ : ((homPresheaf G).obj X).obj (op S)) :
     evalStalk X (germ _ S s φ) = homPresheafObjEquiv X S φ s :=
   ConcreteCategory.congr_hom ((point G).toPresheafFiber_presheafFiberDesc
-    (P := (homPresheaf G).obj X)
-    (fun S s ↦ TypeCat.ofHom fun φ ↦ homPresheafObjEquiv X S φ s) (fun _ _ _ _ ↦ rfl) S s) φ
+    (P := (homPresheaf G).obj X) (evalAt X) (evalStalk_compatible X) S s) φ
 
 /-- Evaluation of germs is `G`-equivariant. -/
 theorem evalStalk_smul (X : Action (Type u) G) (g : G)
@@ -329,11 +332,18 @@ noncomputable def germNatTrans :
     { app S := TypeCat.ofHom fun z ↦ (homPresheafObjEquiv _ S.unop).symm (germHom G P S.unop z)
       naturality S T f := by
         ext z
-        exact homPresheafObj_ext fun s ↦ germ_map P f.unop s z }
+        let X := (stalk G).obj P
+        refine (homPresheafObjEquiv X T.unop).symm_apply_eq.mpr (MulActionHom.ext fun s ↦ ?_)
+        refine (germ_map P f.unop s z).trans ?_
+        simpa only [Equiv.apply_symm_apply] using! (homPresheafObjEquiv_map X f.unop
+          ((homPresheafObjEquiv X S.unop).symm (germHom G P S.unop z)) s).symm }
   naturality P Q f := by
     ext S z
-    exact homPresheafObj_ext fun s ↦
-      ((point G).toPresheafFiber_naturality_apply f S.unop s z).symm
+    refine (homPresheafObjEquiv ((stalk G).obj Q) S.unop).symm_apply_eq.mpr
+      (MulActionHom.ext fun s ↦ ?_)
+    refine ((point G).toPresheafFiber_naturality_apply f S.unop s z).symm.trans ?_
+    simpa only [Equiv.apply_symm_apply] using! (homPresheafObjEquiv_map_app ((stalk G).map f)
+      S.unop ((homPresheafObjEquiv ((stalk G).obj P) S.unop).symm (germHom G P S.unop z)) s).symm
 
 variable {G}
 
@@ -342,7 +352,7 @@ germ of the section there. -/
 theorem homPresheafObjEquiv_germNatTrans_app_app (P : (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u)
     (S : (ContAction FintypeCat.{u} G)ᵒᵖ) (z : P.obj S) :
     homPresheafObjEquiv _ S.unop (((germNatTrans G).app P).app S z) = germHom G P S.unop z :=
-  (rfl)
+  Equiv.apply_symm_apply _ _
 
 /-- Sections of a sheaf are determined by their germs. -/
 theorem germ_ext (P : Sheaf (jointlySurjectiveTopology G) (Type u))
@@ -462,7 +472,8 @@ instance instIsIsoSheafEquivUnit : IsIso (sheafEquivUnit G) := by
       (isIso_iff_bijective _).2 ⟨fun z₁ z₂ h ↦ germ_ext P fun s ↦ by
         have := congr(homPresheafObjEquiv _ _ $h s)
         rwa [homPresheafObjEquiv_germNatTrans_app_app, homPresheafObjEquiv_germNatTrans_app_app,
-          germHom_apply, germHom_apply] at this, germHom_surjective P S.unop⟩
+          germHom_apply, germHom_apply] at this,
+        (homPresheafObjEquiv _ S.unop).symm.surjective.comp (germHom_surjective P S.unop)⟩
     have : IsIso ((germNatTrans G).app P.obj) := NatIso.isIso_of_isIso_app _
     have : IsIso ((ObjectProperty.ι _).map ((sheafEquivUnit G).app P)) := by
       rw [ObjectProperty.ι_map, sheafEquivUnit_app_hom]

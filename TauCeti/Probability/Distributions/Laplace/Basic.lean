@@ -12,7 +12,7 @@ public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Fourier.ExpNegAbs
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -49,16 +49,20 @@ hypothesis.
 * `isProbabilityMeasure_laplaceMeasure` — it is a probability measure when `0 < b`;
 * `laplacePDF_le_exp_mul_laplacePDF` — moving the location by `δ` changes the density by at most
   the factor `exp (|δ| / b)`;
+* `laplaceMeasure_le_smul` — the same comparison for the laws themselves;
 * `hasPDF_of_hasLaw_laplaceMeasure`, `pdf_eq_laplacePDF_of_hasLaw_laplaceMeasure` and
   `rnDeriv_laplaceMeasure` — the `HasPDF` bridge, the density, and the Radon–Nikodym derivative;
 * `cdf_laplaceMeasure_eq` — the cdf is `exp ((x - μ) / b) / 2` below the location and
   `1 - exp (-(x - μ) / b) / 2` above it;
+* `measureReal_lt_abs_sub_laplaceMeasure` — a deviation of more than `t ≥ 0` from the location has
+  probability `exp (-t / b)`;
 * `integral_pow_abs_sub_laplaceMeasure` — the absolute central moments are `n ! * b ^ n`;
 * `integral_id_laplaceMeasure` — the mean is `μ`;
 * `variance_id_laplaceMeasure` — the variance is `2 * b ^ 2`;
 * `laplaceMeasure_map_add_const` — translation adds to the location parameter;
 * `integrableExpSet_id_laplaceMeasure` — exponential moments are finite exactly on
   `(-b⁻¹, b⁻¹)`;
+* `memLp_id_laplaceMeasure` — moments of every finite order are finite;
 * `mgf_id_laplaceMeasure`, `cgf_id_laplaceMeasure`, and `charFun_laplaceMeasure` — the three
   standard transforms;
 * `measurable_laplaceMeasure` — the family is measurable in its two parameters, so it can be used
@@ -94,7 +98,7 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
 
-open scoped ENNReal Nat
+open scoped ENNReal NNReal Nat
 
 namespace TauCeti
 
@@ -226,6 +230,14 @@ def laplaceMeasure (μ b : ℝ) : Measure ℝ :=
 theorem laplaceMeasure_eq_withDensity (μ b : ℝ) :
     laplaceMeasure μ b = volume.withDensity (laplacePDF μ b) := by
   rw [laplaceMeasure]
+
+/-- Moving the location of a Laplace law from `μ'` to `μ` multiplies it by at most
+`exp (|μ - μ'| / b)`, as a measure. For `b ≤ 0` both measures are zero. -/
+theorem laplaceMeasure_le_smul (μ μ' b : ℝ) :
+    laplaceMeasure μ b ≤ ENNReal.ofReal (Real.exp (|μ - μ'| / b)) • laplaceMeasure μ' b := by
+  rw [laplaceMeasure_eq_withDensity, laplaceMeasure_eq_withDensity,
+    ← withDensity_smul _ (measurable_laplacePDF μ' b)]
+  exact withDensity_mono (ae_of_all _ fun x ↦ laplacePDF_le_exp_mul_laplacePDF μ μ' b x)
 
 /-- Outside the valid parameter range the Laplace law is the zero measure. -/
 @[simp]
@@ -387,6 +399,26 @@ theorem measureReal_Iic_laplaceMeasure_of_le (hb : 0 < b) (hx : x ≤ μ) :
   rw [measureReal_laplaceMeasure measurableSet_Iic,
     integral_laplacePDFReal_Iic hb hx]
 
+/-- **The two-sided tail of a Laplace law**: a deviation of more than `t ≥ 0` from the location has
+probability `exp (-t / b)`. -/
+theorem measureReal_lt_abs_sub_laplaceMeasure (hb : 0 < b) (μ : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    (laplaceMeasure μ b).real {x | t < |x - μ|} = Real.exp (-t / b) := by
+  have := isProbabilityMeasure_laplaceMeasure hb μ
+  have hset : {x | t < |x - μ|} = Iio (μ - t) ∪ Ioi (μ + t) := by
+    ext x
+    simp only [mem_ofPred_eq, lt_abs, mem_union, mem_Iio, mem_Ioi]
+    grind
+  have hIio : (laplaceMeasure μ b).real (Iio (μ - t)) =
+      (laplaceMeasure μ b).real (Iic (μ - t)) := by
+    rw [laplaceMeasure_eq_withDensity]
+    exact measureReal_congr Iio_ae_eq_Iic
+  have hdisj : Disjoint (Iio (μ - t)) (Ioi (μ + t)) :=
+    (Iio_disjoint_Ici (by linarith)).mono_right Ioi_subset_Ici_self
+  rw [hset, measureReal_union hdisj measurableSet_Ioi, hIio,
+    measureReal_Iic_laplaceMeasure_of_le hb (by linarith),
+    measureReal_Ioi_laplaceMeasure hb (by linarith), sub_sub_cancel_left, add_sub_cancel_left,
+    add_halves]
+
 /-- **The cumulative distribution function of the Laplace law.** -/
 theorem cdf_laplaceMeasure_eq (hb : 0 < b) (μ x : ℝ) :
     cdf (laplaceMeasure μ b) x =
@@ -451,7 +483,7 @@ theorem integrable_pow_abs_sub_laplaceMeasure (μ : ℝ) (n : ℕ) :
         (fun t _ => ?_) measurableSet_Ioi
       rw [neg_div_eq_neg_inv_mul]
       ring
-    have habs := TauCeti.MeasureTheory.integrable_comp_abs hIoi
+    have habs := hIoi.integrable_comp_abs
     refine (habs.comp_sub_right μ).congr (ae_of_all _ fun y => ?_)
     simp only [laplacePDFReal_of_pos hb]
     ring
@@ -608,6 +640,15 @@ theorem integrableExpSet_id_laplaceMeasure (hb : 0 < b) (μ : ℝ) :
     integrableExpSet id (laplaceMeasure μ b) = Set.Ioo (-b⁻¹) b⁻¹ := by
   ext t
   simpa [integrableExpSet] using integrable_exp_mul_laplaceMeasure_iff hb μ t
+
+/-- The identity belongs to every finite `Lᵖ` under every Laplace law, including the zero measure
+at a nonpositive scale. -/
+theorem memLp_id_laplaceMeasure (μ b : ℝ) (p : ℝ≥0) : MemLp id p (laplaceMeasure μ b) := by
+  rcases le_or_gt b 0 with hb | hb
+  · simp [laplaceMeasure_of_nonpos hb]
+  refine memLp_of_mem_interior_integrableExpSet ?_ p
+  rw [integrableExpSet_id_laplaceMeasure hb, interior_Ioo]
+  simpa using hb
 
 /-- **The moment-generating function of a Laplace law** with location `μ` and positive scale `b`,
 on its exact finiteness domain. -/
@@ -819,6 +860,10 @@ theorem integrableExpSet_laplaceMeasure
     (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) :
     integrableExpSet X P = Set.Ioo (-b⁻¹) b⁻¹ := by
   exact hX.integrableExpSet_eq.trans (TauCeti.Probability.integrableExpSet_id_laplaceMeasure hb m)
+
+/-- A Laplace random variable belongs to every finite `Lᵖ`. -/
+theorem memLp_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) (p : ℝ≥0) : MemLp X p P :=
+  hX.memLp (TauCeti.Probability.memLp_id_laplaceMeasure m b p)
 
 /-- On the positive-scale exponential-integrability domain `(-b⁻¹, b⁻¹)`, the
 moment-generating function of a Laplace random variable is an exponential factor times a rational

@@ -8,8 +8,10 @@ module
 public import Mathlib.SetTheory.Cardinal.NatCard
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Iso
+public import TauCeti.AlgebraicGeometry.Geometrically.Integral.Over
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Trivial
+public import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Pi
 import TauCeti.CategoryTheory.Monoidal.EqToHom
@@ -92,37 +94,15 @@ variable {K : Type u} [Field K]
 
 noncomputable section
 
-private lemma isProper_tensor (A B : AbelianVariety K) :
-    IsProper (A.toOver ⊗ B.toOver).hom := by
-  rw [Over.tensorObj_hom]
-  exact MorphismProperty.comp_mem @IsProper _ _
-    (inferInstanceAs (IsProper (pullback.fst A.toOver.hom B.toOver.hom)))
-    (inferInstanceAs (IsProper A.toOver.hom))
-
-private lemma geometricallyIntegral_tensor (A B : AbelianVariety K) :
-    GeometricallyIntegral (A.toOver ⊗ B.toOver).hom := by
-  rw [geometricallyIntegral_iff]
-  intro L _ x Z fst snd h
-  rw [Over.tensorObj_hom] at h
-  let e :=
-    ((h.isoIsPullback _ _ (.of_hasPullback _ _)) ≪≫
-      (pullbackRightPullbackFstIso A.toOver.hom x
-        (pullback.fst A.toOver.hom B.toOver.hom)).symm).symm
-  exact IsIntegral.of_isIso e.hom
-
 /-- The product of two abelian varieties over `K`. Its underlying scheme is their fibre product
 over `Spec K`, and its group law is componentwise. -/
 def prod (A B : AbelianVariety K) : AbelianVariety K :=
-  letI := isProper_tensor A B
-  letI := geometricallyIntegral_tensor A B
   ofGeometricallyIntegral (A.toOver ⊗ B.toOver)
 
 /-- The group scheme underlying a product is the fibre product group scheme. -/
 @[simp]
-lemma prod_toOver (A B : AbelianVariety K) : (prod A B).toOver = A.toOver ⊗ B.toOver := by
-  let := isProper_tensor A B
-  let := geometricallyIntegral_tensor A B
-  exact ofGeometricallyIntegral_toOver _
+lemma prod_toOver (A B : AbelianVariety K) : (prod A B).toOver = A.toOver ⊗ B.toOver :=
+  ofGeometricallyIntegral_toOver _
 
 /-- The scheme underlying a product is the fibre product of the two underlying schemes over
 `Spec K`. -/
@@ -152,6 +132,20 @@ lemma dim_prod (A B : AbelianVariety K) : (prod A B).dim = A.dim + B.dim := by
     (n := Module.finrank K A.TangentSpace + Module.finrank K B.TangentSpace)]
   norm_cast
 
+/-- If `B` has nonzero dimension, then `A` has smaller dimension than `A × B`. -/
+lemma dim_lt_dim_prod_left (A : AbelianVariety K) {B : AbelianVariety K} (hB : B.dim ≠ 0) :
+    A.dim < (prod A B).dim := by
+  rw [dim_prod, ← finrank_tangentSpace_eq_dim A, ← finrank_tangentSpace_eq_dim B]
+  rw [← finrank_tangentSpace_eq_dim B] at hB
+  norm_cast at hB ⊢
+  lia
+
+/-- If `A` has nonzero dimension, then `B` has smaller dimension than `A × B`. -/
+lemma dim_lt_dim_prod_right {A : AbelianVariety K} (hA : A.dim ≠ 0) (B : AbelianVariety K) :
+    B.dim < (prod A B).dim := by
+  rw [dim_prod, add_comm, ← dim_prod]
+  exact dim_lt_dim_prod_left B hA
+
 /-- The tangent space of a product has the sum of the dimensions of the factors. -/
 @[simp]
 lemma finrank_tangentSpace_prod (A B : AbelianVariety K) :
@@ -172,8 +166,6 @@ instance subsingleton_tangentSpace_trivial : Subsingleton (trivial K).TangentSpa
 lemma prod_one (A B : AbelianVariety K) :
     η[(prod A B).toOver] ≫ eqToHom (prod_toOver A B) =
       η[A.toOver ⊗ B.toOver] := by
-  let := isProper_tensor A B
-  let := geometricallyIntegral_tensor A B
   unfold prod
   exact ofGeometricallyIntegral_one _
 
@@ -183,8 +175,6 @@ lemma prod_mul (A B : AbelianVariety K) :
     μ[(prod A B).toOver] ≫ eqToHom (prod_toOver A B) =
       (eqToHom (prod_toOver A B) ⊗ₘ eqToHom (prod_toOver A B)) ≫
         μ[A.toOver ⊗ B.toOver] := by
-  let := isProper_tensor A B
-  let := geometricallyIntegral_tensor A B
   unfold prod
   exact ofGeometricallyIntegral_mul _
 
@@ -193,8 +183,6 @@ lemma prod_mul (A B : AbelianVariety K) :
 lemma prod_inv (A B : AbelianVariety K) :
     ι[(prod A B).toOver] ≫ eqToHom (prod_toOver A B) =
       eqToHom (prod_toOver A B) ≫ ι[A.toOver ⊗ B.toOver] := by
-  let := isProper_tensor A B
-  let := geometricallyIntegral_tensor A B
   unfold prod
   exact ofGeometricallyIntegral_inv _
 
@@ -253,7 +241,7 @@ lemma toOverHom_lift {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
   by simp [lift]
 
 /-- The first projection of a pairing is its first component. -/
-@[simp]
+@[reassoc (attr := simp)]
 lemma lift_fst {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
     lift f g ≫ fst A B = f := by
   apply Hom.toOverHom_injective
@@ -262,7 +250,7 @@ lemma lift_fst {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
   simp
 
 /-- The second projection of a pairing is its second component. -/
-@[simp]
+@[reassoc (attr := simp)]
 lemma lift_snd {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
     lift f g ≫ snd A B = g := by
   apply Hom.toOverHom_injective
@@ -288,17 +276,43 @@ lemma isClosedImmersion_toSchemeHom_lift_of_snd {A B C : AbelianVariety K}
     infer_instance
   exact IsClosedImmersion.of_comp _ (Hom.toSchemeHom (snd A B))
 
+/-- Two points of a product, with values in any scheme over `K`, agree if their two components
+do. -/
+lemma toOver_hom_ext {A B : AbelianVariety K} {T : Over (Spec (.of K))}
+    {x y : T ⟶ (prod A B).toOver}
+    (hfst : x ≫ Hom.toOverHom (fst A B) = y ≫ Hom.toOverHom (fst A B))
+    (hsnd : x ≫ Hom.toOverHom (snd A B) = y ≫ Hom.toOverHom (snd A B)) : x = y := by
+  rw [← cancel_mono (eqToHom (prod_toOver A B))]
+  apply CartesianMonoidalCategory.hom_ext
+  · simpa only [toOverHom_fst, ← Category.assoc] using hfst
+  · simpa only [toOverHom_snd, ← Category.assoc] using hsnd
+
+open scoped Hom in
+/-- The first projection of a product of abelian varieties is surjective. -/
+instance surjective_toSchemeHom_fst (A B : AbelianVariety K) :
+    Surjective (Hom.toSchemeHom (fst A B)) := by
+  have : Surjective (Hom.toSchemeHom (lift (𝟙 A) (1 : A ⟶ B)) ≫ Hom.toSchemeHom (fst A B)) := by
+    rw [← Hom.toSchemeHom_comp, lift_fst]
+    infer_instance
+  exact Surjective.of_comp (Hom.toSchemeHom (lift (𝟙 A) (1 : A ⟶ B))) _
+
+open scoped Hom in
+/-- The second projection of a product of abelian varieties is surjective. -/
+instance surjective_toSchemeHom_snd (A B : AbelianVariety K) :
+    Surjective (Hom.toSchemeHom (snd A B)) := by
+  have : Surjective (Hom.toSchemeHom (lift (1 : B ⟶ A) (𝟙 B)) ≫ Hom.toSchemeHom (snd A B)) := by
+    rw [← Hom.toSchemeHom_comp, lift_snd]
+    infer_instance
+  exact Surjective.of_comp (Hom.toSchemeHom (lift (1 : B ⟶ A) (𝟙 B))) _
+
 /-- Homomorphisms into a product are determined by their two projections. -/
 @[ext]
 lemma hom_ext {A B C : AbelianVariety K} {f g : C ⟶ prod A B} (hfst : f ≫ fst A B = g ≫ fst A B)
     (hsnd : f ≫ snd A B = g ≫ snd A B) : f = g := by
   apply Hom.toOverHom_injective
-  rw [← cancel_mono (eqToHom (prod_toOver A B))]
-  apply CartesianMonoidalCategory.hom_ext
-  · have h := congrArg Hom.toOverHom hfst
-    simpa only [Hom.toOverHom_comp, toOverHom_fst, ← Category.assoc] using h
-  · have h := congrArg Hom.toOverHom hsnd
-    simpa only [Hom.toOverHom_comp, toOverHom_snd, ← Category.assoc] using h
+  apply toOver_hom_ext
+  · simpa only [Hom.toOverHom_comp] using congrArg Hom.toOverHom hfst
+  · simpa only [Hom.toOverHom_comp] using congrArg Hom.toOverHom hsnd
 
 /-- Precomposing a pairing composes each of its components. -/
 @[reassoc, simp]
@@ -367,6 +381,12 @@ lemma cartesianMonoidalCategory_snd (A B : AbelianVariety K) :
     CartesianMonoidalCategory.snd A B = prod.snd A B :=
   by rfl
 
+/-- The tensor product of two homomorphisms of abelian varieties is the pairing of their
+composites with the projections. -/
+lemma cartesianMonoidalCategory_tensorHom {A B A' B' : AbelianVariety K} (f : A ⟶ A')
+    (g : B ⟶ B') : f ⊗ₘ g = prod.lift (prod.fst A B ≫ f) (prod.snd A B ≫ g) :=
+  by rfl
+
 /-- The group scheme underlying a tensor product of abelian varieties is the fibre product group
 scheme. -/
 @[simp]
@@ -406,7 +426,7 @@ lemma toOverHom_tensorHom {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B �
     Hom.toOverHom (f ⊗ₘ g) = eqToHom (tensorObj_toOver A B) ≫
       (Hom.toOverHom f ⊗ₘ Hom.toOverHom g) ≫
         eqToHom (tensorObj_toOver A' B').symm := by
-  -- The tensor product of homomorphisms is by definition the pairing `prod.lift`.
+  -- The tensor product `A ⊗ B` is `prod A B` by definition (`cartesianMonoidalCategory_tensorHom`).
   change Hom.toOverHom (prod.lift (prod.fst A B ≫ f) (prod.snd A B ≫ g)) =
     eqToHom (prod_toOver A B) ≫ (Hom.toOverHom f ⊗ₘ Hom.toOverHom g) ≫
       eqToHom (prod_toOver A' B').symm
@@ -542,6 +562,19 @@ binary analogue of `TauCeti.AlgebraicGeometry.AbelianVariety.finset_prod_π_comp
 lemma fst_comp_lift_mul_snd_comp_lift (A B : AbelianVariety K) :
     fst A B ≫ lift (𝟙 A) 1 * snd A B ≫ lift 1 (𝟙 B) = 𝟙 (prod A B) := by
   apply hom_ext <;> simp
+
+/-- A homomorphism through a product splits as the pointwise product of its two passages through
+the factors: `f ≫ g = (f ≫ fst) ≫ (x ↦ (x, 0)) ≫ g * (f ≫ snd) ≫ (y ↦ (0, y)) ≫ g`. -/
+lemma comp_eq_mul {A B C D : AbelianVariety K} (f : C ⟶ prod A B) (g : prod A B ⟶ D) :
+    f ≫ g = (f ≫ fst A B) ≫ lift (𝟙 A) 1 ≫ g * (f ≫ snd A B) ≫ lift 1 (𝟙 B) ≫ g := by
+  conv_lhs => rw [← Category.id_comp g, ← fst_comp_lift_mul_snd_comp_lift]
+  simp only [Hom.mul_comp, Hom.comp_mul, Category.assoc]
+
+/-- A homomorphism into a product is the pointwise product of its two components, each followed
+by the inclusion of its factor. -/
+lemma eq_mul {A B C : AbelianVariety K} (f : C ⟶ prod A B) :
+    f = (f ≫ fst A B) ≫ lift (𝟙 A) 1 * (f ≫ snd A B) ≫ lift 1 (𝟙 B) := by
+  simpa using comp_eq_mul f (𝟙 _)
 
 /-- The automorphism of `prod A A` that fixes the first coordinate and adds it to the second. -/
 def shearMulRight (A : AbelianVariety K) : prod A A ≅ prod A A :=

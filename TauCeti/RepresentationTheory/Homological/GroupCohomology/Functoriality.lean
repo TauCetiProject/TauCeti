@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
+public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
@@ -48,6 +49,10 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
   annihilate `Hⁿ(G, A)` in every degree.
 * `TauCeti.groupCohomology.smul_bijective` and `TauCeti.groupCohomology.nsmul_bijective`: a
   bijective scalar action on `A` induces a bijective scalar action on `Hⁿ(G, A)`.
+* `groupCohomology.map_bijective`: a compatible pair of bijections induces a bijection on
+  cohomology in every degree.
+* `groupCohomology.map_zero_injective`: in degree zero a compatible pair `(f, φ)` with `φ` injective
+  induces an injection, whatever `f` is.
 * `groupCohomology.apply_sub_eq_of_d₀₁_eq_mapCocycles₁`: if the restriction of a one-cocycle `F`
   along `f` is the coboundary of `x`, then `ρ (f g) x - x = F (f g)`.
 * `groupCohomology.resNatTrans_app_H1π_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero on a
@@ -58,9 +63,13 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 * `groupCohomology.resNatTrans_app_map_conj_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero
   on a conjugate `g S g⁻¹` iff it restricts to zero on `S`.
 * `groupCohomology.H1IsoOfIsTrivial_hom_map`: for trivial coefficients, the map on `H¹`
-  induced by `f : G →* H` is precomposition of characters with `f`.
+  induced by `f : G →* H` is precomposition of characters with `f`;
+  `groupCohomology.H1IsoOfIsTrivial_hom_map_apply` is the version with a map of coefficients.
 * `groupCohomology.map₁_eq_zero_iff_of_isTrivial`: for trivial coefficients, a class maps
   to zero along `f` iff its character vanishes on the image of `f`.
+* `groupCohomology.map_mapOfMulDistribMulAction_eq_id`,
+  `groupCohomology.map_mapOfMulDistribMulAction_comp`: the maps induced by equivariant homomorphisms
+  of multiplicative modules preserve identities and composition.
 * `CategoryTheory.Limits.BinaryBicone.IsBilimit.groupCohomologyProdEquiv`: the cohomology of a
   biproduct is the product of the cohomologies.
 -/
@@ -229,6 +238,31 @@ open TauCeti.groupCohomology
 
 variable {k G : Type u} [CommRing k] [Group G]
 
+/-- A compatible pair `(f, φ)` consisting of an isomorphism of groups and an isomorphism of
+representations induces a bijection on cohomology in every degree. -/
+theorem map_bijective {H : Type u} [Group H] {A : Rep k H} {B : Rep k G} {f : G →* H}
+    (hf : Function.Bijective f) {φ : res f A ⟶ B} (hφ : Function.Bijective φ.hom) (n : ℕ) :
+    Function.Bijective (map f φ n) := by
+  let e := (MulEquiv.ofBijective f hf).symm
+  let e' : A.V ≃ₗ[k] B.V := LinearEquiv.ofBijective φ.hom.toLinearMap hφ
+  have he (h : H) : e'.toLinearMap ∘ₗ A.ρ h = B.ρ (e h) ∘ₗ e'.toLinearMap := by
+    obtain ⟨g, rfl⟩ := hf.surjective h
+    rw [← MulEquiv.ofBijective_apply f hf, MulEquiv.symm_apply_apply]
+    exact LinearMap.ext fun v ↦ Rep.hom_comm_apply φ g v
+  have h : (mapIso e e' he n).hom = map f φ n := (mapIso_hom _ _ _ n).trans <|
+    map_congr (by ext; simp [e]) (by ext; simp [e']) n
+  exact h ▸ (mapIso e e' he n).toLinearEquiv.bijective
+
+/-- In degree zero, a compatible pair `(f, φ)` with `φ` injective induces an injection: on
+invariants it is the restriction of `φ`. No hypothesis on `f` is needed. -/
+theorem map_zero_injective {H : Type u} [Group H] {A : Rep k H} {B : Rep k G} (f : G →* H)
+    {φ : res f A ⟶ B} (hφ : Function.Injective φ.hom) : Function.Injective (map f φ 0) := by
+  have : Mono φ.toModuleCatHom := (ModuleCat.mono_iff_injective _).2 hφ
+  have h : Mono (map f φ 0 ≫ (H0Iso B).hom ≫ (shortComplexH0 B).f) := by
+    rw [map_H0Iso_hom_f]
+    exact mono_comp _ _
+  exact (ModuleCat.mono_iff_injective _).1 (mono_of_mono _ ((H0Iso B).hom ≫ (shortComplexH0 B).f))
+
 /-- If `m : ℕ` annihilates every element of the representation `A`, then `m` annihilates
 `Hⁿ(G, A)` in every degree `n`. -/
 theorem nsmul_eq_zero_of_forall_nsmul_eq_zero {A : Rep k G} {m : ℕ}
@@ -321,6 +355,21 @@ theorem resNatTrans_app_map_conj_eq_zero_iff {S : Subgroup G} (A : Rep k G) (g :
   simp only [map_sub, map_neg, map_mul, mul_apply_eq_comp, Representation.inv_self_apply]
   abel
 
+/-- For trivial representations `A` of `H` and `B` of `G`, the map `H¹(H, A) → H¹(G, B)` induced by
+`f : G →* H` and `φ : Res(f)(A) ⟶ B` sends a character `ψ` of `H` to the character
+`g ↦ φ (ψ (f g))` of `G`, under the identifications `H¹(-, A) ≅ Hom(-, A)` of
+`groupCohomology.H1IsoOfIsTrivial`. -/
+@[simp]
+theorem H1IsoOfIsTrivial_hom_map_apply {H : Type u} [Group H] (f : G →* H) {A : Rep k H}
+    {B : Rep k G} [A.IsTrivial] [B.IsTrivial] (φ : res f A ⟶ B) (x : H1 A) (g : Additive G) :
+    (H1IsoOfIsTrivial B).hom (map f φ 1 x) g =
+      φ.hom ((H1IsoOfIsTrivial A).hom x (f.toAdditive g)) := by
+  induction x using H1_induction_on with
+  | h y =>
+    rw [H1π_comp_map_apply, H1IsoOfIsTrivial_H1π_apply_apply, H1IsoOfIsTrivial_H1π_apply_apply,
+      mapCocycles₁_apply]
+    simp
+
 /-- For a trivial representation `A` of `H`, the map `H¹(H, A) → H¹(G, Res(f)(A))` induced by a
 group homomorphism `f : G →* H` is precomposition with `f` under the identifications
 `H¹(-, A) ≅ Hom(-, A)` of `groupCohomology.H1IsoOfIsTrivial`. For the inclusion of a subgroup this
@@ -329,13 +378,8 @@ says that restriction in `H¹` is restriction of characters. -/
 theorem H1IsoOfIsTrivial_hom_map {H : Type u} [Group H] (f : G →* H) (A : Rep k H) [A.IsTrivial]
     (x : H1 A) :
     (H1IsoOfIsTrivial (res f A)).hom (map f (𝟙 (res f A)) 1 x) =
-      ((H1IsoOfIsTrivial A).hom x).comp f.toAdditive := by
-  induction x using H1_induction_on with
-  | h y =>
-    refine AddMonoidHom.ext fun g ↦ ?_
-    rw [H1π_comp_map_apply, H1IsoOfIsTrivial_H1π_apply_apply, AddMonoidHom.comp_apply,
-      H1IsoOfIsTrivial_H1π_apply_apply, mapCocycles₁_apply]
-    simp
+      ((H1IsoOfIsTrivial A).hom x).comp f.toAdditive :=
+  AddMonoidHom.ext fun g ↦ (H1IsoOfIsTrivial_hom_map_apply f (𝟙 (res f A)) x g).trans (by simp)
 
 /-- For a trivial representation `A` of `H`, a class in `H¹(H, A)` maps to zero in
 `H¹(G, Res(f)(A))` along `f : G →* H` iff its character vanishes on the image of `f`. -/
@@ -413,3 +457,33 @@ theorem groupCohomologyProdEquiv_symm_apply (hc : c.IsBilimit) (n : ℕ)
 end Biproduct
 
 end CategoryTheory.Limits.BinaryBicone.IsBilimit
+
+namespace groupCohomology
+
+open TauCeti
+
+/-- The change-of-group map of the identity of a `G`-module is the identity. The homomorphisms are
+given with proofs that they are identities, for use where this does not hold by definition. -/
+theorem map_mapOfMulDistribMulAction_eq_id {G M : Type} [Group G] [CommGroup M]
+    [MulDistribMulAction G M] {f : G →* G} {φ : M →* M}
+    (hφ : ∀ (g : G) (m : M), φ (f g • m) = g • φ m) (hf : f = .id G) (h : φ = .id M) (n : ℕ) :
+    groupCohomology.map f (Rep.mapOfMulDistribMulAction f φ hφ) n = 𝟙 _ := by
+  subst hf h
+  rw [Rep.mapOfMulDistribMulAction_id, groupCohomology.map_id]
+
+/-- Change-of-group maps compose: if `g = f ∘ f'` and `χ = ψ ∘ φ`, then the map of `(g, χ)` on group
+cohomology is the map of `(f, φ)` followed by the map of `(f', ψ)`. -/
+theorem map_mapOfMulDistribMulAction_comp {G G' G'' M N P : Type} [Group G] [Group G'] [Group G'']
+    [CommGroup M] [CommGroup N] [CommGroup P] [MulDistribMulAction G M] [MulDistribMulAction G' N]
+    [MulDistribMulAction G'' P] {f : G' →* G} {f' : G'' →* G'} {g : G'' →* G} {φ : M →* N}
+    {ψ : N →* P} {χ : M →* P} (hφ : ∀ (g : G') (m : M), φ (f g • m) = g • φ m)
+    (hψ : ∀ (g : G'') (m : N), ψ (f' g • m) = g • ψ m)
+    (hχ : ∀ (h : G'') (m : M), χ (g h • m) = h • χ m) (hf : f.comp f' = g) (h : ψ.comp φ = χ)
+    (n : ℕ) :
+    groupCohomology.map f (Rep.mapOfMulDistribMulAction f φ hφ) n ≫
+        groupCohomology.map f' (Rep.mapOfMulDistribMulAction f' ψ hψ) n =
+      groupCohomology.map g (Rep.mapOfMulDistribMulAction g χ hχ) n := by
+  subst hf h
+  rw [Rep.mapOfMulDistribMulAction_comp f φ hφ f' ψ hψ, groupCohomology.map_comp]
+
+end groupCohomology

@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.LinearAlgebra.Matrix.Hankel
+public import TauCeti.LinearAlgebra.Matrix.LU
 import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+import TauCeti.LinearAlgebra.Matrix.PosDef.Sylvester
 
 /-!
 # Positive Hankel forms
@@ -33,6 +35,8 @@ recovered from positive semidefinite Hankel matrices.
 
 * `TauCeti.posSemidef_hankelMatrix_iff`, `TauCeti.posDef_hankelMatrix_iff`: positivity of a
   Hankel section in terms of the Riesz functional.
+* `TauCeti.posDef_hankelMatrix_iff_forall_hankelDet_pos`: a Hankel section is positive definite iff
+  the Hankel determinants up to its size are positive.
 * `TauCeti.posSemidef_hankel_iff_forall_posSemidef_hankelMatrix`,
   `TauCeti.posSemidef_hankel_iff`: the infinite Hankel matrix is positive semidefinite iff all
   its sections are, iff the Riesz functional is nonnegative on squares.
@@ -67,17 +71,6 @@ variable {R : Type*}
 section Form
 
 variable [CommSemiring R]
-
-/-- The Hankel form on the coefficient vectors of two polynomials of degree less than `n` is the
-value `L_m (p * q)` of the Riesz functional. -/
-private theorem dotProduct_hankelMatrix_mulVec_degreeLTEquiv (m : ℕ → R) {n : ℕ}
-    (p q : degreeLT R n) :
-    degreeLTEquiv R n p ⬝ᵥ (hankelMatrix m n *ᵥ degreeLTEquiv R n q) =
-      rieszFunctional m (p * q) := by
-  -- the inverse of `degreeLTEquiv R n` is `ξ ↦ ∑ i, monomial i (ξ i)` by definition
-  have h (r : degreeLT R n) : (r : R[X]) = ∑ i : Fin n, monomial i (degreeLTEquiv R n r i) :=
-    congrArg Subtype.val ((degreeLTEquiv R n).symm_apply_apply r).symm
-  rw [dotProduct_hankelMatrix_mulVec, ← h, ← h]
 
 /-- The Hankel form `(p, q) ↦ L_m (p * q)` on the polynomials of degree less than `n`. -/
 private noncomputable def hankelForm (m : ℕ → R) (n : ℕ) :
@@ -124,6 +117,24 @@ theorem posDef_hankelMatrix_iff (m : ℕ → R) (n : ℕ) :
     rw [star_trivial, dotProduct_hankelMatrix_mulVec_degreeLTEquiv]
     exact h p (ZeroMemClass.coe_eq_zero.not.mpr ((degreeLTEquiv R n).map_ne_zero_iff.mp hξ))
       (mem_degreeLT.mp p.property)
+
+/-- The leading principal block of order `k` of a Hankel section is the Hankel section of
+size `k`. -/
+@[simp]
+theorem leadingBlock_hankelMatrix {R : Type*} (m : ℕ → R) {k n : ℕ} (hk : k ≤ n) :
+    (hankelMatrix m n).leadingBlock k hk = hankelMatrix m k := by
+  ext i j
+  simp
+
+/-- **Sylvester's criterion for Hankel sections.** Over a star-ordered field with trivial star, the
+Hankel section of size `n` is positive definite iff the Hankel determinants of size at most `n` are
+positive. -/
+theorem posDef_hankelMatrix_iff_forall_hankelDet_pos {K : Type*} [Field K] [PartialOrder K]
+    [StarRing K] [StarOrderedRing K] [TrivialStar K] {m : ℕ → K} {n : ℕ} :
+    (hankelMatrix m n).PosDef ↔ ∀ k ≤ n, 0 < hankelDet m k := by
+  rw [posDef_iff_forall_det_leadingMinor_pos (isHermitian_hankelMatrix m n)]
+  refine forall₂_congr fun k hk => ?_
+  rw [leadingBlock_hankelMatrix, det_hankelMatrix]
 
 private theorem hankelForm_self_nonneg {m : ℕ → R} {n : ℕ} (hm : (hankelMatrix m n).PosSemidef)
     (p : degreeLT R n) : 0 ≤ hankelForm m n p p := by

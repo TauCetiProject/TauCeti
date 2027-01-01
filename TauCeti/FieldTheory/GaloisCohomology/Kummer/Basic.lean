@@ -98,16 +98,22 @@ corestriction on the invariant `σ b` of the fixing subgroup is the product of t
   `TauCeti.kummerMap_eq_one_iff` the pointwise form.
 * `TauCeti.kummerClassMap_injective`: `Kˣ ⧸ (Kˣ)ⁿ` injects into `H¹(G_K, μₙ)`.
 * `TauCeti.kummerMap_surjective`: every class of `H¹(G_K, μₙ)` is a Kummer class.
+* `TauCeti.exists_smul_sub_eq_kummerCoeffIncl_of_isClosed`: a continuous cocycle with values in `μₙ`
+  on a closed subgroup of `G_K` is `g ↦ g γ / γ` for some `γ ∈ (Kˢ)ˣ`.
 * `TauCeti.finite_H1_kummerCoeff`: `H¹(G_K, μₙ)` is finite when `Kˣ ⧸ (Kˣ)ⁿ` is.
 * `TauCeti.nsmul_H1_kummerCoeff_eq_zero`: `n` kills `H¹(G_K, μₙ)`.
 * `TauCeti.finite_H1_of_isPrimitiveRoot_of_natCard_eq`: the same for every cyclic trivial module of
   order `n` over a group isomorphic to `G_K`, when `K` contains the `n`th roots of unity.
+* `TauCeti.kummerCoeffPow_eq_kummerCoeffPow_iff`: two elements have the same image under the power
+  map `μₙ → μₘ` exactly when their `n / m`-th powers agree.
 * `TauCeti.kummerCoeffPow_surjective`: the power map `μₙ → μₘ` is surjective when
   `n ≠ 0`.
 * `TauCeti.explicitCoeff1_kummerCoeffPow_kummerMap`: the power map `μₙ → μₘ` sends the Kummer
   class of `a` at level `n` to its Kummer class at level `m`, and
   `TauCeti.explicitCoeff1_kummerCoeffPow_surjective`: it is surjective on `H¹` when `n` is
   invertible in `K`.
+* `TauCeti.explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow`: on `H²` with values in the units, the
+  power map `μₙ → μₘ` is multiplication by `n / m`.
 * `TauCeti.explicitIso_kummerMap`: the explicit and canonical Kummer maps agree under the
   degree-one comparison isomorphism.
 * `TauCeti.resMap_kummerCoeffPow_kummerMapCanonical`,
@@ -151,14 +157,6 @@ given unit, and invertibility of `n` is only what produces one. -/
 
 variable {a : Kˣ} {α β : (SeparableClosure K)ˣ}
 
-/-- **The Kummer ratio is an `n`th root of unity**: if `αⁿ = a` with `a` in the base field, then
-`(g α / α)ⁿ = g a / a = 1`. -/
-theorem smul_mul_inv_mem_rootsOfUnity
-    (hα : α ^ n = Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a)
-    (g : AbsoluteGaloisGroup K) : g • α * α⁻¹ ∈ rootsOfUnity n (SeparableClosure K) := by
-  rw [mem_rootsOfUnity, mul_pow, ← smul_pow', inv_pow, hα, smul_units_map_algebraMap,
-    mul_inv_cancel]
-
 /-- **The Kummer cocycle** `g ↦ g α / α` of a unit `a` of `K` and a choice of `n`th root `α` of
 `a` in `Kˢ`. Its class is the Kummer class of `a` (`TauCeti.kummerMap_eq_kummerCocycleClass`) and
 is independent of the choice of `α` (`TauCeti.kummerCocycleClass_congr`). -/
@@ -190,6 +188,15 @@ theorem kummerCocycle_eq_zero_iff
     (hα : α ^ n = Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a)
     (g : AbsoluteGaloisGroup K) : kummerCocycle hα g = 0 ↔ g • α = α := by
   rw [← toMul_eq_one, ← OneMemClass.coe_eq_one, toMul_kummerCocycle, mul_inv_eq_one]
+
+/-- **The defining property of the Kummer cocycle in `Kˢ`**: its value `ζ` at `g` satisfies
+`ζ * α = g α`. -/
+theorem coe_toMul_kummerCocycle_mul
+    (hα : α ^ n = Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a)
+    (g : AbsoluteGaloisGroup K) :
+    (((kummerCocycle hα g).toMul : (SeparableClosure K)ˣ) : SeparableClosure K) * α = g α := by
+  rw [toMul_kummerCocycle, ← Units.val_mul, inv_mul_cancel_right, AlgEquiv.smul_units_def,
+    Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The Kummer ratio `g ↦ g α / α` is a continuous `1`-cocycle** with values in `μₙ`. -/
 theorem kummerCocycle_mem_Z1
@@ -379,6 +386,20 @@ theorem kummerClassMap_injective (hn : IsUnit (n : K)) :
 
 variable {K n}
 
+/-- **Hilbert 90 for cocycles with values in the roots of unity**: a continuous cocycle `ψ` on a
+closed subgroup `I` of `G_K` with values in `μₙ` is `σ ↦ σ γ / γ` for some unit `γ` of `Kˢ`. -/
+theorem exists_smul_sub_eq_kummerCoeffIncl_of_isClosed {I : Subgroup (AbsoluteGaloisGroup K)}
+    (hI : IsClosed (I : Set (AbsoluteGaloisGroup K))) (ψ : Z1 I (KummerCoeff K n)) :
+    ∃ γ : UnitsCoeff K, ∀ σ : I, (σ : AbsoluteGaloisGroup K) • γ - γ =
+      kummerCoeffIncl K n ((ψ : I → KummerCoeff K n) σ) := by
+  have := subsingleton_H1_unitsCoeff_of_isClosed K I hI
+  let c := cocyclesMap1 I (KummerCoeff K n) I (UnitsCoeff K) (ContinuousMonoidHom.id I)
+    (kummerCoeffIncl K n) continuous_of_discreteTopology
+    (fun σ ↦ kummerCoeffIncl_equivariant K n σ) ψ
+  obtain ⟨γ, hγ⟩ := mem_B1_iff.1
+    (H1pi_eq_zero_iff.1 (Subsingleton.elim (c : H1 I (UnitsCoeff K)) 0))
+  exact ⟨γ, fun σ ↦ (hγ σ).trans (cocyclesMap1_apply ..)⟩
+
 /-- **Every class of `H¹(G_K, μₙ)` is a Kummer class**, by Hilbert 90: the class dies in
 `H¹(G_K, (Kˢ)ˣ) = 0`, so it is the image of the connecting map of the Kummer sequence. -/
 theorem kummerMap_surjective (hn : IsUnit (n : K)) : Function.Surjective (kummerMap K n hn) := by
@@ -423,9 +444,7 @@ variable {K n} in
 /-- **`n` kills `H¹(G_K, μₙ)`**, as it kills the coefficients `μₙ`. -/
 theorem nsmul_H1_kummerCoeff_eq_zero (x : H1 (AbsoluteGaloisGroup K) (KummerCoeff K n)) :
     n • x = 0 :=
-  nsmul_H1_eq_zero (fun c ↦ Additive.toMul.injective <| Subtype.ext <| by
-    rw [toMul_nsmul, SubmonoidClass.coe_pow, toMul_zero, OneMemClass.coe_one]
-    exact (mem_rootsOfUnity _ _).1 c.toMul.property) x
+  nsmul_H1_eq_zero (nsmul_additive_rootsOfUnity_eq_zero n) x
 
 variable {K n} in
 /-- `n` kills the discrete first cohomology group with coefficients in `μₙ`. -/
@@ -486,6 +505,15 @@ theorem coe_toMul_kummerCoeffPow {m : ℕ} (h : m ∣ n) (x : KummerCoeff K n) :
       (x.toMul : (SeparableClosure K)ˣ) ^ (n / m) :=
   coe_rootsOfUnityPowOfDvd_apply h x.toMul
 
+/-- Two roots of unity have the same image under the power map `μₙ → μₘ` exactly when their
+`n / m`-th powers agree in `μₙ`. -/
+theorem kummerCoeffPow_eq_kummerCoeffPow_iff {m : ℕ} (h : m ∣ n) {x y : KummerCoeff K n} :
+    kummerCoeffPow K h x = kummerCoeffPow K h y ↔ (n / m) • x = (n / m) • y := by
+  rw [← Additive.toMul.injective.eq_iff, ← Additive.toMul.injective.eq_iff, toMul_nsmul,
+    toMul_nsmul]
+  -- `kummerCoeffPow` is by definition `rootsOfUnityPowOfDvd`, written additively
+  exact rootsOfUnityPowOfDvd_eq_iff h
+
 /-- The power map `μₙ → μₙ` is the identity, when `n ≠ 0`. -/
 @[simp]
 theorem kummerCoeffPow_self [NeZero n] (x : KummerCoeff K n) :
@@ -541,6 +569,27 @@ theorem explicitCoeff1_kummerCoeffPow_surjective (hn : IsUnit (n : K)) {m : ℕ}
   obtain ⟨a, ha⟩ := kummerMap_surjective hm (Multiplicative.ofAdd y)
   exact ⟨Multiplicative.toAdd (kummerMap K n hn a), by
     rw [explicitCoeff1_kummerCoeffPow_kummerMap hn h, ha, toAdd_ofAdd]⟩
+
+/-- In the units of the separable closure, the power map `μₙ → μₘ` is multiplication by `n / m`
+on second cohomology classes, for `m ∣ n`. -/
+theorem explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow {m : ℕ} (h : m ∣ n)
+    (x : H2 (AbsoluteGaloisGroup K) (KummerCoeff K n)) :
+    explicitCoeff2 _ _ (kummerCoeffInclHom K m) continuous_of_discreteTopology
+        (explicitCoeff2 _ _ (kummerCoeffPow K h) continuous_of_discreteTopology x) =
+      (n / m) • explicitCoeff2 _ _ (kummerCoeffInclHom K n) continuous_of_discreteTopology x := by
+  let q : UnitsCoeff K →+[AbsoluteGaloisGroup K] UnitsCoeff K :=
+    SMulCommClass.toDistribMulActionHom _ _ (n / m)
+  -- `q` is by definition the multiplication by `n / m`
+  have hq_apply (y : UnitsCoeff K) : q y = (n / m) • y := rfl
+  have hq : (kummerCoeffInclHom K m).comp (kummerCoeffPow K h) =
+      q.comp (kummerCoeffInclHom K n) := by
+    refine DistribMulActionHom.ext fun y ↦ Additive.toMul.injective ?_
+    simp only [DistribMulActionHom.comp_apply, hq_apply, toMul_nsmul,
+      kummerCoeffInclHom_apply, toMul_kummerCoeffIncl, coe_toMul_kummerCoeffPow]
+  rw [← AddMonoidHom.comp_apply, ← explicitCoeff2_comp]
+  simp only [hq]
+  rw [explicitCoeff2_comp _ _ _ q continuous_of_discreteTopology continuous_of_discreteTopology,
+    AddMonoidHom.comp_apply, explicitCoeff2_eq_nsmul _ _ q _ hq_apply]
 
 variable (K n)
 

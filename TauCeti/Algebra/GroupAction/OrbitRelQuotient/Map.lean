@@ -8,19 +8,30 @@ module
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
+import TauCeti.Data.Setoid.Basic
 
 /-!
 # Induced maps of orbit spaces
 
 Equivariant maps `φ : X →ₑ[σ] Y` and invariant subsets `S : SubMulAction H X` (together with their
-additive counterparts) induce maps between orbit spaces `MulAction.orbitRel.Quotient`.
+additive counterparts) induce maps between orbit spaces `MulAction.orbitRel.Quotient`. So does any
+map preserving the orbit relation; if it also reflects that relation and its image meets every
+orbit, the induced map is an equivalence.
 
 ## Main declarations
 
+* `TauCeti.MulAction.orbitRelQuotientEquivOfIff` and
+  `TauCeti.AddAction.orbitRelQuotientEquivOfIff`: a map preserving and reflecting the orbit
+  relations, whose image meets every orbit, induces an equivalence of orbit spaces.
 * `MulActionHom.orbitRelQuotientMap` and `AddActionHom.orbitRelQuotientMap`: an equivariant map
   induces a map of orbit spaces, functorially. An injection induces an injection when the
-  acting-group map is surjective; its image consists of the orbits meeting the image upstairs.
+  acting-group map is surjective; its image consists of the orbits meeting the image upstairs, so
+  a surjection induces a surjection. Its fibres are described by
+  `MulActionHom.orbitRelQuotientMap_eq_mk_iff`.
   Descent is natural along it (`MulActionHom.orbitRelQuotientLift_comp_orbitRelQuotientMap`).
+* `TauCeti.MulAction.orbitRelQuotientMapOfProd` and `TauCeti.AddAction.orbitRelQuotientMapOfProd`:
+  a map `X × Y → Z` equivariant in the first variable, where the factor `Y` carries no action,
+  induces a map `(X / G) × Y → Z / G`; its image consists of the orbits meeting the image upstairs.
 * `SubMulAction.orbitRelQuotientMap` and `SubAddAction.orbitRelQuotientMap`: for an `H`-invariant
   subset `S` of `X`, the map `S / H → X / G` sending an `H`-orbit to its `G`-orbit; it is injective
   when `S` is a slice for `H`, that is when every element of `G` carrying a point of `S` into `S`
@@ -31,7 +42,9 @@ additive counterparts) induce maps between orbit spaces `MulAction.orbitRel.Quot
   `SubMulAction.orbitRelQuotientMap_toClosure_surjective`).
   In general two points of `S` have the same `H`-orbit class exactly when an element of `H`
   carries one to the other in `X`
-  (`SubMulAction.quotientMk_eq_quotientMk_iff_exists_mem_smul_eq`).
+  (`SubMulAction.quotientMk_eq_quotientMk_iff_exists_mem_smul_eq`). An `H`-orbit lies over the
+  `G`-orbit of `x` exactly when it is the orbit of a translate of `x`
+  (`SubMulAction.orbitRelQuotientMap_eq_mk_iff`).
 * `SubMulAction.inclusionOfSubset` and `SubAddAction.inclusionOfSubset`: the inclusion of an
   `H`-invariant subset `S` into a `G`-invariant subset `T` containing it, equivariant along
   `H → G`; the orbit map of `S` factors through it
@@ -39,6 +52,57 @@ additive counterparts) induce maps between orbit spaces `MulAction.orbitRel.Quot
 -/
 
 public section
+
+namespace TauCeti
+
+variable {G X H Y : Type*} [Group G] [MulAction G X] [Group H] [MulAction H Y]
+
+/-- **A map inducing an equivalence of orbit spaces.** Let `f : X → Y` be a map such that `f x` and
+`f x'` lie in the same `H`-orbit exactly when `x` and `x'` lie in the same `G`-orbit, and such that
+the image of `f` meets every `H`-orbit. Then `f` induces a bijection from the `G`-orbits onto the
+`H`-orbits. No map of acting groups is required. This is `Setoid.surjectiveKerEqEquiv` for the
+composite of `f` with the projection onto the `H`-orbits. -/
+@[to_additive AddAction.orbitRelQuotientEquivOfIff
+  /-- **A map inducing an equivalence of additive orbit spaces.** Let `f : X → Y` be a map such that
+`f x` and `f x'` lie in the same `H`-orbit exactly when `x` and `x'` lie in the same `G`-orbit, and
+such that the image of `f` meets every `H`-orbit. Then `f` induces a bijection from the `G`-orbits
+onto the `H`-orbits. No map of acting groups is required. -/]
+noncomputable def MulAction.orbitRelQuotientEquivOfIff (f : X → Y)
+    (hf : ∀ x x', (∃ h : H, h • f x = f x') ↔ ∃ g : G, g • x = x')
+    (hs : ∀ y, ∃ x, ∃ h : H, h • f x = y) :
+    MulAction.orbitRel.Quotient G X ≃ MulAction.orbitRel.Quotient H Y :=
+  Setoid.surjectiveKerEqEquiv (MulAction.orbitRel G X)
+    ⟨Quotient.mk (MulAction.orbitRel H Y) ∘ f,
+      Quotient.ind fun y ↦ (hs y).imp fun _ ↦
+        MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.mpr,
+      Setoid.ext fun x x' ↦ by
+        rw [Setoid.ker_def, Function.comp_apply, Function.comp_apply, ← Quotient.eq,
+          MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq,
+          MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq, hf]⟩
+
+/-- `orbitRelQuotientEquivOfIff f hf hs` sends the orbit of `x` to the orbit of `f x`. -/
+@[to_additive (attr := simp) AddAction.orbitRelQuotientEquivOfIff_mk
+  /-- `AddAction.orbitRelQuotientEquivOfIff f hf hs` sends the orbit of `x` to the orbit of
+`f x`. -/]
+theorem MulAction.orbitRelQuotientEquivOfIff_mk (f : X → Y)
+    (hf : ∀ x x', (∃ h : H, h • f x = f x') ↔ ∃ g : G, g • x = x')
+    (hs : ∀ y, ∃ x, ∃ h : H, h • f x = y) (x : X) :
+    MulAction.orbitRelQuotientEquivOfIff f hf hs (Quotient.mk _ x) = Quotient.mk _ (f x) :=
+  Setoid.surjectiveKerEqEquiv_apply_mk _ _ x
+
+/-- The inverse of `orbitRelQuotientEquivOfIff f hf hs` sends the orbit of `f x` to the orbit of
+`x`. -/
+@[to_additive (attr := simp) AddAction.orbitRelQuotientEquivOfIff_symm_mk
+  /-- The inverse of `AddAction.orbitRelQuotientEquivOfIff f hf hs` sends the orbit of `f x` to the
+orbit of `x`. -/]
+theorem MulAction.orbitRelQuotientEquivOfIff_symm_mk (f : X → Y)
+    (hf : ∀ x x', (∃ h : H, h • f x = f x') ↔ ∃ g : G, g • x = x')
+    (hs : ∀ y, ∃ x, ∃ h : H, h • f x = y) (x : X) :
+    (MulAction.orbitRelQuotientEquivOfIff f hf hs).symm (Quotient.mk _ (f x)) =
+      Quotient.mk _ x := by
+  rw [Equiv.symm_apply_eq, MulAction.orbitRelQuotientEquivOfIff_mk]
+
+end TauCeti
 
 namespace MulActionHom
 
@@ -91,6 +155,22 @@ theorem orbitRelQuotientMap_injective (φ : X →ₑ[σ] Y) (hφ : Function.Inje
   obtain ⟨g, rfl⟩ := hσ g
   exact Quotient.sound (MulAction.orbitRel_apply.2 ⟨g, hφ (by rwa [map_smulₛₗ])⟩)
 
+/-- **The fibres of the induced map**: the orbits over the orbit of `y` are the orbits of the points
+over `y` itself, if the map of acting groups is surjective. -/
+@[to_additive /-- **The fibres of the induced map**: the orbits over the orbit of `y` are the orbits
+of the points over `y` itself, if the map of acting groups is surjective. -/]
+theorem orbitRelQuotientMap_eq_mk_iff (φ : X →ₑ[σ] Y) (hσ : Function.Surjective σ)
+    {q : MulAction.orbitRel.Quotient G X} {y : Y} :
+    φ.orbitRelQuotientMap q = Quotient.mk _ y ↔ ∃ x, φ x = y ∧ Quotient.mk _ x = q := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · induction q using Quotient.inductionOn with | h x => ?_
+    rw [orbitRelQuotientMap_mk] at h
+    obtain ⟨g', hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact h.symm)
+    obtain ⟨g, rfl⟩ := hσ g'
+    exact ⟨g • x, (map_smulₛₗ φ g x).trans hg, MulAction.orbitRel.Quotient.quotient_smul_eq⟩
+  · rintro ⟨x, rfl, rfl⟩
+    exact orbitRelQuotientMap_mk φ x
+
 /-- The image of the induced map consists of the orbits meeting the image upstairs. -/
 @[to_additive /-- The image of the induced map consists of the orbits meeting the image
 upstairs. -/]
@@ -98,6 +178,13 @@ theorem range_orbitRelQuotientMap (φ : X →ₑ[σ] Y) :
     Set.range φ.orbitRelQuotientMap =
       Quotient.mk (MulAction.orbitRel H Y) '' Set.range φ := by
   rw [← Quotient.mk_surjective.range_comp, orbitRelQuotientMap_comp_mk, Set.range_comp]
+
+/-- A surjective equivariant map induces a surjection of orbit spaces. -/
+@[to_additive /-- A surjective equivariant map induces a surjection of orbit spaces. -/]
+theorem orbitRelQuotientMap_surjective (φ : X →ₑ[σ] Y) (hφ : Function.Surjective φ) :
+    Function.Surjective φ.orbitRelQuotientMap := by
+  rw [← Set.range_eq_univ, range_orbitRelQuotientMap, hφ.range_eq, Set.image_univ,
+    Quotient.mk_surjective.range_eq]
 
 /-- The identity map induces the identity of the orbit space. -/
 @[to_additive (attr := simp) /-- The identity map induces the identity of the orbit space. -/]
@@ -133,6 +220,42 @@ theorem orbitRelQuotientLift_comp_orbitRelQuotientMap {Z : Type*} (φ : X →ₑ
   | h x => simp
 
 end MulActionHom
+
+namespace TauCeti
+
+variable {G X Y Z : Type*} [Group G] [MulAction G X] [MulAction G Z] {f : X × Y → Z}
+
+/-- **The map of orbit spaces induced by a map equivariant in one variable.** If `f : X × Y → Z`
+satisfies `f (g • x, y) = g • f (x, y)`, this is the map `(X / G) × Y → Z / G`,
+`([x], y) ↦ [f (x, y)]`. The factor `Y` carries no action. -/
+@[to_additive AddAction.orbitRelQuotientMapOfProd /-- **The map of orbit spaces induced by a map
+equivariant in one variable.** If `f : X × Y → Z` satisfies `f (g +ᵥ x, y) = g +ᵥ f (x, y)`, this is
+the map `(X / G) × Y → Z / G`, `([x], y) ↦ [f (x, y)]`. The factor `Y` carries no action. -/]
+def MulAction.orbitRelQuotientMapOfProd (f : X × Y → Z)
+    (hfG : ∀ (g : G) x y, f (g • x, y) = g • f (x, y)) (z : MulAction.orbitRel.Quotient G X × Y) :
+    MulAction.orbitRel.Quotient G Z :=
+  MulActionHom.orbitRelQuotientMap (σ := @id G) ⟨fun x ↦ f (x, z.2), fun g x ↦ hfG g x z.2⟩ z.1
+
+/-- The induced map sends `([x], y)` to `[f (x, y)]`. -/
+@[to_additive (attr := simp) AddAction.orbitRelQuotientMapOfProd_mk /-- The induced map sends
+`([x], y)` to `[f (x, y)]`. -/]
+theorem MulAction.orbitRelQuotientMapOfProd_mk (hfG : ∀ (g : G) x y, f (g • x, y) = g • f (x, y))
+    (x : X) (y : Y) :
+    MulAction.orbitRelQuotientMapOfProd f hfG (Quotient.mk (MulAction.orbitRel G X) x, y) =
+      Quotient.mk (MulAction.orbitRel G Z) (f (x, y)) :=
+  MulActionHom.orbitRelQuotientMap_mk _ x
+
+/-- The image of the induced map consists of the orbits meeting the image of `f`. -/
+@[to_additive AddAction.range_orbitRelQuotientMapOfProd /-- The image of the induced map consists of
+the orbits meeting the image of `f`. -/]
+theorem MulAction.range_orbitRelQuotientMapOfProd
+    (hfG : ∀ (g : G) x y, f (g • x, y) = g • f (x, y)) :
+    Set.range (MulAction.orbitRelQuotientMapOfProd f hfG) =
+      Quotient.mk (MulAction.orbitRel G Z) '' Set.range f := by
+  rw [← Set.range_comp, ← (Quotient.mk_surjective.prodMap Function.surjective_id).range_comp]
+  exact congrArg Set.range (funext fun z ↦ MulAction.orbitRelQuotientMapOfProd_mk hfG z.1 z.2)
+
+end TauCeti
 
 namespace SubMulAction
 
@@ -230,6 +353,31 @@ theorem quotientMk_eq_quotientMk_iff_exists_mem_smul_eq {s t : S} :
       ∃ h ∈ H, h • (s : X) = t := by
   rw [TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
   simp only [Subtype.exists, Subtype.ext_iff, val_smul, Subgroup.mk_smul, exists_prop]
+
+/-- The orbit map of an invariant subset sends the `H`-orbit of `s` to the `G`-orbit of `x` exactly
+when `s` is a translate of `x`. -/
+@[to_additive /-- The orbit map of an invariant subset sends the `H`-orbit of `s` to the `G`-orbit
+of `x` exactly when `s` is a translate of `x`. -/]
+theorem orbitRelQuotientMap_mk_eq_mk_iff {s : S} {x : X} :
+    S.orbitRelQuotientMap (Quotient.mk (orbitRel H S) s) = Quotient.mk (orbitRel G X) x ↔
+      ∃ g : G, (s : X) = g • x := by
+  rw [orbitRelQuotientMap_mk, eq_comm,
+    TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
+  simp only [eq_comm]
+
+/-- An `H`-orbit of `S` lies over the `G`-orbit of `x` exactly when it is the orbit of a translate
+of `x`. -/
+@[to_additive /-- An `H`-orbit of `S` lies over the `G`-orbit of `x` exactly when it is the orbit
+of a translate of `x`. -/]
+theorem orbitRelQuotientMap_eq_mk_iff {q : orbitRel.Quotient H S} {x : X} :
+    S.orbitRelQuotientMap q = Quotient.mk (orbitRel G X) x ↔
+      ∃ (g : G) (s : S), q = Quotient.mk (orbitRel H S) s ∧ (s : X) = g • x := by
+  induction q using Quotient.inductionOn with | h s =>
+  refine ⟨fun h ↦ ?_, fun ⟨g, t, hq, ht⟩ ↦ ?_⟩
+  · obtain ⟨g, hg⟩ := S.orbitRelQuotientMap_mk_eq_mk_iff.mp h
+    exact ⟨g, s, rfl, hg⟩
+  · rw [hq]
+    exact S.orbitRelQuotientMap_mk_eq_mk_iff.mpr ⟨g, ht⟩
 
 variable {S} {T : SubMulAction G X}
 

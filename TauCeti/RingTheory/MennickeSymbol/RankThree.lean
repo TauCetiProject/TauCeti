@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.Elementary
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.Extension.Conditions
 public import TauCeti.RingTheory.MennickeSymbol.Kubota
 public import TauCeti.RingTheory.MennickeSymbol.SpecialLinear
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.Extension
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.RankThree
 
 /-!
@@ -25,7 +24,8 @@ two coordinates preserves `f`. This is the last interchange in rank two,
 `Ideal.transvectionWeylElement_mem_conjStabilizer_fin_three`. It holds over any ring whose nonzero
 primes are maximal, for the homomorphisms on `GL₂(A, I)` that respect the oriented relations and
 are invariant under conjugation by elementary matrices and by `diag(1, -1)`. Kubota's homomorphism
-is one of them.
+is one of them: it satisfies all the conditions `Ideal.ExtensionConditions` of Bass, Milnor and
+Serre, and so does its extension.
 
 Restricting the extension to `SL₃(A, I)` recovers `s` as its first-row symbol. So over a Dedekind
 domain the Mennicke symbols are exactly the first-row symbols of the homomorphisms on `SL₃(A, I)`
@@ -37,10 +37,11 @@ that are invariant under conjugation by elementary matrices.
 
 ## Main results
 
-* `Ideal.IsMennickeSymbol.transvectionWeylElement_mem_conjStabilizer_kubotaGL`: conjugation by the
-  signed transposition of the last two coordinates preserves the value function.
-* `Ideal.IsMennickeSymbol.elementarySubgroup_le_conjStabilizer_kubotaGL`: so does conjugation by
-  every elementary matrix.
+* `Ideal.IsMennickeSymbol.extensionConditions_kubotaGL`,
+  `Ideal.IsMennickeSymbol.extensionConditions_kubotaGLFinThree`: Kubota's homomorphism and its
+  extension to `GL₃(A, I)` satisfy the conditions of Bass, Milnor and Serre.
+* `Ideal.IsMennickeSymbol.elementarySubgroup_le_conjStabilizer_kubotaGL`: conjugation by every
+  elementary matrix preserves the value function.
 * `Ideal.IsMennickeSymbol.kubotaGLFinThree_eq_of_coe_eq_leftCornerGL`,
   `Ideal.IsMennickeSymbol.kubotaGLFinThree_eq_of_coe_eq_rightCornerGL`,
   `Ideal.IsMennickeSymbol.kubotaGLFinThree_conj_of_mem_elementarySubgroup`,
@@ -77,38 +78,20 @@ section Kubota
 variable [IsDedekindDomain A] {C : Type*} [Group C] {s : MennickePair I → C}
   (hs : IsMennickeSymbol s)
 
-/-- Kubota's homomorphism respects the oriented relations, in the form taken by the lemmas on
-`Ideal.standardFormValue`. -/
-private theorem kubotaGL_eq_of_mem : ∀ t ∈ I,
-    ∀ x x' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker,
-      I.OrientedRel 0 t ((x : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A)
-        ((x' : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A) → hs.kubotaGL x = hs.kubotaGL x' :=
-  fun _ _ x x' ↦ hs.kubotaGL_eq_of_orientedRel x x'
-
-/-- Kubota's homomorphism is invariant under conjugation by elementary matrices, in the form taken
-by the lemmas on `Ideal.standardFormValue`. -/
-private theorem kubotaGL_conj_elementary : ∀ e ∈ elementarySubgroup (Fin 2) A,
-    ∀ x x' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker,
-      (x' : GL (Fin 2) A) = e * x * e⁻¹ → hs.kubotaGL x' = hs.kubotaGL x :=
-  fun _ ↦ hs.kubotaGL_conj_of_mem_elementarySubgroup
-
-/-- **The last interchange in rank two** (Bass–Milnor–Serre, §10): for Kubota's homomorphism of a
-Mennicke symbol over a Dedekind domain, conjugation by the signed transposition
-`e₁₂(1) e₂₁(-1) e₁₂(1)` of the last two coordinates preserves the values of the value function on
-`GL (Fin 3) A`. -/
-theorem transvectionWeylElement_mem_conjStabilizer_kubotaGL :
-    transvectionWeylElement (A := A) (by decide : (1 : Fin 3) ≠ 2) ∈
-      conjStabilizer (I.standardFormValue hs.kubotaGL) :=
-  transvectionWeylElement_mem_conjStabilizer_fin_three hs.kubotaGL_eq_of_mem
-    hs.kubotaGL_conj_elementary (hs.kubotaGL_conj_diagonal _)
+/-- **Kubota's homomorphism satisfies the conditions of Bass, Milnor and Serre**, over a Dedekind
+domain: it takes the same value at matrices in oriented relation, is invariant under conjugation by
+elementary and diagonal matrices, and is inverted by transposition. -/
+theorem extensionConditions_kubotaGL : I.ExtensionConditions hs.kubotaGL where
+  eq_of_orientedRel _ _ := hs.kubotaGL_eq_of_orientedRel
+  conj_elementary _ := hs.kubotaGL_conj_of_mem_elementarySubgroup
+  conj_diagonal := hs.kubotaGL_conj_diagonal
+  transpose_eq_one x hx := by rw [hs.kubotaGL_unop_transposeMulEquivKerMap, hx, inv_one]
 
 /-- **The elementary subgroup preserves the values**: conjugation by every elementary matrix of
 `GL (Fin 3) A` preserves the values of the value function of Kubota's homomorphism. -/
 theorem elementarySubgroup_le_conjStabilizer_kubotaGL :
     elementarySubgroup (Fin 3) A ≤ conjStabilizer (I.standardFormValue hs.kubotaGL) :=
-  elementarySubgroup_le_conjStabilizer_fin_three hs.kubotaGL_eq_of_mem
-    hs.kubotaGL_conj_elementary (hs.kubotaGL_conj_diagonal _)
-    (fun x hx ↦ by rw [kubotaGL_unop_transposeMulEquivKerMap, hx, inv_one])
+  hs.extensionConditions_kubotaGL.elementarySubgroup_le_conjStabilizer le_rfl
 
 /-! ### The extension to rank three -/
 
@@ -118,8 +101,8 @@ for `κ` Kubota's homomorphism `Ideal.IsMennickeSymbol.kubotaGL` of a Mennicke s
 domain. -/
 noncomputable def kubotaGLFinThree :
     (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker →* C :=
-  I.standardFormValueHom hs.kubotaGL hs.kubotaGL_eq_of_mem hs.kubotaGL_conj_elementary
-    (fun _ ↦ nonempty_standardForm_fin_three)
+  I.standardFormValueHom hs.kubotaGL hs.extensionConditions_kubotaGL.eq_of_orientedRel
+    hs.extensionConditions_kubotaGL.conj_elementary (fun _ ↦ nonempty_standardForm_fin_three)
     (hs.elementarySubgroup_le_conjStabilizer_kubotaGL (signedCycleGL_mem_elementarySubgroup 2))
 
 /-- The extension is the value function of Kubota's homomorphism. -/
@@ -133,8 +116,9 @@ theorem kubotaGLFinThree_eq_mul
     (g : (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker)
     (f : I.StandardForm (g : GL (Fin 3) A)) :
     hs.kubotaGLFinThree g = hs.kubotaGL f.a * hs.kubotaGL f.b := by
-  rw [kubotaGLFinThree_apply, standardFormValue_eq_value _ hs.kubotaGL_eq_of_mem
-    hs.kubotaGL_conj_elementary f, StandardForm.value_def]
+  rw [kubotaGLFinThree_apply, standardFormValue_eq_value _
+    hs.extensionConditions_kubotaGL.eq_of_orientedRel
+    hs.extensionConditions_kubotaGL.conj_elementary f, StandardForm.value_def]
 
 /-- **The extension restricts to Kubota's homomorphism** on the upper left corner. -/
 theorem kubotaGLFinThree_eq_of_coe_eq_leftCornerGL
@@ -152,24 +136,18 @@ theorem kubotaGLFinThree_eq_of_coe_eq_rightCornerGL
     hs.kubotaGLFinThree g = hs.kubotaGL b :=
   standardFormValueHom_eq_of_coe_eq_rightCornerGL _ _ _ _ b g hg
 
+/-- **The extension satisfies the conditions of Bass, Milnor and Serre again.** -/
+theorem extensionConditions_kubotaGLFinThree : I.ExtensionConditions hs.kubotaGLFinThree :=
+  hs.extensionConditions_kubotaGL.standardFormValueHom (fun _ ↦ nonempty_standardForm_fin_three)
+    hs.elementarySubgroup_le_conjStabilizer_kubotaGL
+
 /-- **The extension is invariant under conjugation by elementary matrices.** -/
 theorem kubotaGLFinThree_conj_of_mem_elementarySubgroup {e : GL (Fin 3) A}
     (he : e ∈ elementarySubgroup (Fin 3) A)
     (x x' : (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker)
     (hx' : (x' : GL (Fin 3) A) = e * x * e⁻¹) :
     hs.kubotaGLFinThree x' = hs.kubotaGLFinThree x :=
-  standardFormValueHom_conj_of_mem_conjStabilizer _ _ _ _
-    (hs.elementarySubgroup_le_conjStabilizer_kubotaGL he) x x' hx'
-
-/-- The extension is invariant under conjugation by diagonal matrices. -/
-theorem kubotaGLFinThree_conj_diagonal (d : Fin 3 → Aˣ)
-    (x x' : (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker)
-    (hx' : (x' : GL (Fin 3) A) =
-      GeneralLinearGroup.diagonal d * x * (GeneralLinearGroup.diagonal d)⁻¹) :
-    hs.kubotaGLFinThree x' = hs.kubotaGLFinThree x :=
-  standardFormValueHom_conj_of_mem_conjStabilizer _ _ _ _
-    (diagGL_mem_conjStabilizer hs.kubotaGL_eq_of_mem hs.kubotaGL_conj_elementary
-      hs.kubotaGL_conj_diagonal d) x x' hx'
+  hs.extensionConditions_kubotaGLFinThree.conj_elementary _ he x x' hx'
 
 /-- The extension kills the elementary matrices `eᵢⱼ(c)` of `GL₃(A, I)`. -/
 theorem kubotaGLFinThree_eq_one_of_coe_eq_transvectionUnit {i j : Fin 3} (hij : i ≠ j) {c : A}
@@ -225,7 +203,8 @@ theorem kubotaGLFinThree_eq_of_coe_eq_map {B : Type*} [CommRing B] [IsDedekindDo
     (hxy : (y : GL (Fin 3) A) = GeneralLinearGroup.map f x) :
     hs.kubotaGLFinThree y = (hs.comp_map f h).kubotaGLFinThree x := by
   rw [kubotaGLFinThree_apply, kubotaGLFinThree_apply, hxy]
-  exact standardFormValue_map f h hs.kubotaGL_eq_of_mem hs.kubotaGL_conj_elementary
+  exact standardFormValue_map f h hs.extensionConditions_kubotaGL.eq_of_orientedRel
+    hs.extensionConditions_kubotaGL.conj_elementary
     (fun _ _ ↦ hs.kubotaGL_eq_of_coe_eq_map f h) (nonempty_standardForm_fin_three x.property)
 
 /-- The restriction of the extension to a deeper level `J ≤ I` is the extension for the restricted

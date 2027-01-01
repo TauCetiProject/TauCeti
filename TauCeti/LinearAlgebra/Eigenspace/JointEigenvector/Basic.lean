@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Invariant
 import TauCeti.SetTheory.Cardinal.Finite
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.LinearAlgebra.Eigenspace.Pi
@@ -73,7 +74,9 @@ components of `M_k(Γ₁(N))`.
   eigenspaces in the sum of its intersections with them; here no commutation, finiteness or
   distinctness of the eigenvalue functions is assumed.
 * `Submodule.inf_iSup_eigenspace_algebraMap`: the same for one endomorphism over a commutative ring
-  and eigenvalues in a field contained in it.
+  and eigenvalues in a field contained in it. Hence, if such a submodule lies in the sum of these
+  eigenspaces, it is contained in every submodule that contains its eigenvectors for these
+  eigenvalues (`Submodule.le_of_forall_mem_eigenspace_algebraMap`).
 * `iInf_eigenspace_eq_of_iSup_eq_top`, `iInf_eigenspace_eq_bot_of_iSup_eq_top`: if spanning
   summands carry pairwise distinct joint scalars of any family of endomorphisms, every summand is
   a joint eigenspace, and every other joint eigenspace is zero.
@@ -387,34 +390,10 @@ theorem _root_.Submodule.mem_of_sum_mem_iInf_eigenspace {ι κ : Type*}
     {g : κ → ι → K} {s : Finset κ} (hg : Set.InjOn g s) {v : κ → V}
     (hv : ∀ j ∈ s, v j ∈ ⨅ i, (f i).eigenspace (g j i)) (hs : ∑ j ∈ s, v j ∈ p) {k : κ}
     (hk : k ∈ s) : v k ∈ p := by
-  classical
-  induction s using Finset.induction_on generalizing v k with
-  | empty => simp at hk
-  | insert a s ha ih =>
-    have hvi (j : κ) (hj : j ∈ insert a s) (i : ι) : f i (v j) = g j i • v j :=
-      Module.End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp (hv j hj) i)
-    rw [Finset.sum_insert ha] at hs
-    have hrest : ∀ j ∈ s, v j ∈ p := by
-      intro j hj
-      obtain ⟨i, hi⟩ : ∃ i, g j i ≠ g a i := by
-        by_contra! h
-        exact ha (hg (Finset.mem_insert_of_mem hj) (Finset.mem_insert_self a s) (funext h) ▸ hj)
-      -- `f i - g a i` kills the `a`-component and scales the `j'`-component by `g j' i - g a i`.
-      have hsum : ∑ j' ∈ s, (g j' i - g a i) • v j' =
-          f i (v a + ∑ j' ∈ s, v j') - g a i • (v a + ∑ j' ∈ s, v j') := by
-        rw [map_add, map_sum, hvi a (Finset.mem_insert_self a s),
-          Finset.sum_congr rfl fun j' hj' => hvi j' (Finset.mem_insert_of_mem hj') i, smul_add,
-          Finset.smul_sum]
-        simp only [sub_smul, Finset.sum_sub_distrib]
-        abel
-      have hmem := ih (v := fun j' => (g j' i - g a i) • v j')
-        (hg.mono (Finset.coe_subset.mpr (Finset.subset_insert a s)))
-        (fun j' hj' => Submodule.smul_mem _ _ (hv j' (Finset.mem_insert_of_mem hj')))
-        (hsum ▸ p.sub_mem (hp i hs) (p.smul_mem _ hs)) hj
-      exact (p.smul_mem_iff (sub_ne_zero.mpr hi)).mp hmem
-    rcases Finset.mem_insert.mp hk with rfl | hk
-    · simpa using p.sub_mem hs (p.sum_mem hrest)
-    · exact hrest k hk
+  refine p.mem_of_sum_mem_iInf_eigenspace_of_isUnit_sub hp (g := g) ?_ hv hs hk
+  intro j hj l hl hjl
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp (mt (hg hj hl) hjl)
+  exact ⟨i, (sub_ne_zero.mpr hi).isUnit⟩
 
 /-- **Invariant submodules are graded by joint eigenspaces.** If `p` is mapped into itself by
 every member of a family `f` of endomorphisms, then the part of `p` lying in a sum of joint
@@ -455,6 +434,18 @@ theorem _root_.Submodule.inf_iSup_eigenspace_algebraMap {k K V κ : Type*} [Fiel
   simpa [heig, ← Submodule.restrictScalars_iSup, ← Submodule.restrictScalars_inf] using
     (p.restrictScalars k).inf_iSup_iInf_eigenspace (f := fun _ : Unit ↦ f.restrictScalars k)
       (fun _ ↦ hp) fun j _ ↦ μ j
+
+/-- **Testing an invariant submodule on eigenvectors.** Let `K` be a commutative algebra over a
+field `k`. Let `p` be mapped into itself by an endomorphism `f`, and contained in a sum of
+eigenspaces of `f` with eigenvalues `μ j` in `k`. If `N` contains all eigenvectors of `f` in `p` for
+these eigenvalues, then it contains `p`. -/
+theorem _root_.Submodule.le_of_forall_mem_eigenspace_algebraMap {k K V κ : Type*} [Field k]
+    [CommRing K] [Algebra k K] [AddCommGroup V] [Module K V] {f : Module.End K V}
+    {p N : Submodule K V} (hp : Set.MapsTo f p p) {μ : κ → k}
+    (h : p ≤ ⨆ j, f.eigenspace (algebraMap k K (μ j)))
+    (hN : ∀ j, ∀ x ∈ p, x ∈ f.eigenspace (algebraMap k K (μ j)) → x ∈ N) : p ≤ N := by
+  rw [← inf_eq_left.mpr h, p.inf_iSup_eigenspace_algebraMap hp]
+  exact iSup_le fun j x hx ↦ hN j x hx.1 hx.2
 
 end InvariantSubmodule
 

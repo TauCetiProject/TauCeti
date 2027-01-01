@@ -20,12 +20,16 @@ reassociation and under multiplication between two moduli.
 
 * `Nat.add_div_eq_div_add_div_add_mod_add_mod_div`: the quotient of a sum is the sum of the
   quotients plus the carry `(i % q + j % q) / q` of the remainders.
-* `Nat.carry_add_carry`: the two ways to associate a three-term sum produce the same total
-  number of carries.
-* `Nat.add_eq_mod_add_carry`: for `n = m d`, the carry of `m p + m q` modulo `n` is the carry of
-  `p + q` modulo `d`.
-* `Nat.mul_div_add_mul_div_add_carry`: multiplying between moduli scales the carry, up to
-  the integer quotients of the scaled summands.
+* `Nat.div_add_mod_add_div`: the quotient of `i` and the quotient of `i % q + j` add up to the
+  quotient of `i + j`.
+* `Nat.carry_add_carry`: for `i, j, k < n`, the two ways to associate `i + j + k` produce the same
+  total number of carries modulo `n`.
+* `Nat.add_eq_mod_add_carry`: for `n = m d` and `p, q < d`, the sum `m p + m q` is its remainder
+  modulo `n` plus `n` times the carry of `p + q` modulo `d`. For `m ≠ 0` this carry is also the
+  carry of `m p + m q` modulo `n`.
+* `Nat.mul_div_add_mul_div_add_carry`: for `n > 0`, `d N = m n` and `i, j < N`, multiplying by `d`
+  takes a carry modulo `N` to `m` carries modulo `n`, up to the integer quotients of the scaled
+  summands and of the scaled remainder.
 -/
 
 public section
@@ -45,16 +49,23 @@ theorem add_div_eq_div_add_div_add_mod_add_mod_div (i j q : ℕ) :
       simpa [two_mul] using Nat.add_lt_add (Nat.mod_lt i hq) (Nat.mod_lt j hq))).symm
   · exact (Nat.div_eq_of_lt (not_le.1 h)).symm
 
-/-- The carries of `(i + j) + k` and of `i + (j + k)` modulo `n` agree: both count the
-multiples of `n` in `i + j + k`. -/
+/-- **Reduction of one summand.** The quotient of `i` by `q` and the quotient of `i % q + j` add up
+to the quotient of `i + j`. This holds for every `q`, including `q = 0`. -/
+theorem div_add_mod_add_div (i j q : ℕ) : i / q + (i % q + j) / q = (i + j) / q := by
+  rw [add_div_eq_div_add_div_add_mod_add_mod_div i j, add_div_eq_div_add_div_add_mod_add_mod_div,
+    Nat.mod_div_self, Nat.mod_mod, Nat.zero_add, Nat.add_assoc]
+
+/-- For `i, j, k < n`, the carries of `(i + j) + k` and of `i + (j + k)` modulo `n` agree in total:
+both totals are the quotient of `i + j + k` by `n`. -/
 theorem carry_add_carry {n i j k : ℕ} (hi : i < n) (hj : j < n) (hk : k < n) :
     (if n ≤ (i + j) % n + k then 1 else 0) + (if n ≤ i + j then 1 else 0) =
       (if n ≤ j + k then 1 else 0) + (if n ≤ i + (j + k) % n then 1 else 0) := by
   simp only [add_mod_eq_ite, mod_eq_of_lt hi, mod_eq_of_lt hj, mod_eq_of_lt hk]
   split_ifs <;> omega
 
-/-- **Carries under scaling.** For `n = m d` and `p, q < d`, the carry of
-`m p + m q` modulo `n` is the carry of `p + q` modulo `d`. -/
+/-- **Carries under scaling.** For `n = m d` and `p, q < d`, the sum `m p + m q` is its remainder
+modulo `n` plus `n` times the carry of `p + q` modulo `d`. For `m ≠ 0` this says that the carry of
+`m p + m q` modulo `n` is the carry of `p + q` modulo `d`; for `m = 0` both sides are `0`. -/
 theorem add_eq_mod_add_carry {m d n p q : ℕ} (hmd : m * d = n) (hp : p < d)
     (hq : q < d) :
     m * p + m * q = (m * p + m * q) % n + n * if d ≤ p + q then 1 else 0 := by
@@ -80,8 +91,8 @@ theorem add_eq_mod_add_carry {m d n p q : ℕ} (hmd : m * d = n) (hp : p < d)
   · rw [Nat.mod_eq_of_lt (hlt' (not_le.1 h))]
     omega
 
-/-- For `i, j < N` and `d N = m n`, the carry after scaling by `d` modulo `n`, together with
-the quotients of the scaled summands, equals the scaled carry modulo `N` plus the quotient
+/-- For `n > 0`, `i, j < N` and `d N = m n`, the carry after scaling by `d` modulo `n`, together
+with the quotients of the scaled summands, equals `m` times the carry modulo `N` plus the quotient
 of the scaled remainder. -/
 theorem mul_div_add_mul_div_add_carry {n N d m i j : ℕ} (hn : 0 < n) (hd : d * N = m * n)
     (hi : i < N) (hj : j < N) :

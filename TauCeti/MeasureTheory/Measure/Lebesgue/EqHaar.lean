@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Complex.Determinant
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.PowerBound
 -- Continuity of preimage measures is used only in the proof of
 -- `MeasureTheory.Measure.tendsto_addHaar_ball_symmDiff_ball`.
@@ -33,7 +34,9 @@ by the absolute value of the determinant of its linear part
 Mathlib's `MeasureTheory.Measure.addHaar_image_linearMap`. Hence the absolute value of that
 determinant is the ratio of the measure of a set to the measure of its preimage, when the latter
 is positive and finite
-(`MeasureTheory.Measure.abs_det_linear_eq_measureReal_div_measureReal_preimage`). The affine
+(`MeasureTheory.Measure.abs_det_linear_eq_measureReal_div_measureReal_preimage`), and an affine map
+which preserves the measure of one set of positive finite measure has a linear part of determinant
+`±1` (`AffineMap.abs_det_linear_eq_one_of_addHaar_image_eq`). The affine
 dilation `y ↦ x + r • y`, `r ≠ 0`, is quasi-measure-preserving for every additive Haar
 measure (`MeasureTheory.Measure.quasiMeasurePreserving_add_smul`, and
 `MeasureTheory.Measure.quasiMeasurePreserving_sub_smul` for `y ↦ x - r • y`), and it scales
@@ -55,14 +58,19 @@ translation-and-scaling formula for preimages of balls under linear maps.
 
 A linear map into a finite-dimensional real normed space that is not surjective has almost every
 fibre empty for every additive Haar measure on the codomain
-(`LinearMap.ae_preimage_singleton_eq_empty`), since its range is a strict subspace.
+(`LinearMap.ae_preimage_singleton_eq_empty`), since its range is a strict subspace. Likewise an
+affine map sends a set whose vector span has dimension less than that of the codomain into a proper
+affine subspace, so to a null set
+(`MeasureTheory.Measure.addHaar_image_eq_zero_of_finrank_vectorSpan_lt`).
 
 For an invertible real square matrix `A` and nonnegative bounds `a i`, the region
 `{x | ∀ i, |(A *ᵥ x) i| ≤ a i}` cut out by the linear forms of `A` has volume
 `2 ^ n * (∏ i, a i) / |det A|`, where `n` is the size of `A`
 (`Matrix.volume_setOf_forall_abs_mulVec_le`). It is the preimage of a coordinate box under `A`;
-this is the volume computation behind Minkowski's linear forms theorem. An orthogonal real matrix
-preserves Lebesgue measure (`Matrix.measurePreserving_mulVecLin_of_mem_orthogonalGroup`).
+this is the volume computation behind Minkowski's linear forms theorem. A real matrix
+of determinant `±1` preserves every additive Haar measure
+(`Matrix.measurePreserving_mulVecLin_iff_abs_det_eq_one`), in particular an orthogonal one
+(`Matrix.measurePreserving_mulVecLin_of_mem_orthogonalGroup`).
 
 An invertible complex matrix `u` rescales additive Haar measure on `ι → ℂ` by `‖u.det‖⁻²`
 under pushforward (`TauCeti.map_mulVec_addHaar_eq_smul`). The corresponding change of
@@ -81,9 +89,11 @@ and if `det L ≠ 0` the pushforward of the measure under `L` is `|det L|⁻²` 
 An additive Haar measure on an `n`-dimensional real normed space has the power bound
 `μ (closedBall x r) ≤ μ (ball 0 1) * r ^ n` on closed balls of every radius
 (`MeasureTheory.Measure.addHaar_closedBall_le_mul_rpow`), in the form taken by the results on
-measures with a power bound on closed balls in `TauCeti.MeasureTheory.Measure.PowerBound`. In
-particular the closure of a set has additive Haar measure at most the measure of the unit ball
-times the dimension power of its diameter
+measures with a power bound on closed balls in `TauCeti.MeasureTheory.Measure.PowerBound`. For
+`r > 0` it is also stated with `r ^ n` inside `ENNReal.ofReal`
+(`MeasureTheory.Measure.addHaar_closedBall_le_mul_ofReal_rpow`), the growth hypothesis of the
+estimates for standard kernels. In particular the closure of a set has additive Haar measure at
+most the measure of the unit ball times the dimension power of its diameter
 (`MeasureTheory.Measure.addHaar_closure_le_mul_ediam_pow`).
 
 In a nontrivial finite-dimensional real normed space, the additive Haar measure of the ball of
@@ -235,6 +245,13 @@ theorem addHaar_image_affineEquiv (f : F ≃ᵃ[ℝ] F) (s : Set F) :
     μ (f '' s) = ENNReal.ofReal |LinearMap.det (f.linear : F →ₗ[ℝ] F)| * μ s :=
   addHaar_image_affineMap μ (f : F →ᵃ[ℝ] F) s
 
+variable {μ} in
+/-- An affine map of a finite-dimensional real normed space to itself which preserves the additive
+Haar measure of one set of positive finite measure has a linear part of determinant `±1`. -/
+theorem _root_.AffineMap.abs_det_linear_eq_one_of_addHaar_image_eq (f : F →ᵃ[ℝ] F) {s : Set F}
+    (h0 : μ s ≠ 0) (htop : μ s ≠ ∞) (hs : μ (f '' s) = μ s) : |LinearMap.det f.linear| = 1 := by
+  rwa [addHaar_image_affineMap, ENNReal.mul_eq_right h0 htop, ENNReal.ofReal_eq_one] at hs
+
 /-- The absolute value of the determinant of the linear part of an affine equivalence `f` is the
 ratio of the Haar measure of a set `s` to that of its preimage `f ⁻¹' s`, when the latter is
 positive and finite. -/
@@ -336,6 +353,21 @@ theorem addHaar_preimage_add_smul_inter_closedBall (x : F) {r : ℝ} (hr : r ≠
   rw [← TauCeti.preimage_add_smul_closedBall x hr ρ, ← preimage_inter,
     addHaar_preimage_add_smul μ x hr]
 
+/-- Under an affine map `f : E → W` of finite-dimensional real vector spaces, a set whose vector
+span has dimension less than that of `W` has an image of measure zero for every additive Haar
+measure on `W`: the image lies in a proper affine subspace. -/
+theorem addHaar_image_eq_zero_of_finrank_vectorSpan_lt {E W : Type*} [AddCommGroup E]
+    [Module ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [MeasurableSpace W] [BorelSpace W] [FiniteDimensional ℝ W] (μ : Measure W)
+    [μ.IsAddHaarMeasure] (f : E →ᵃ[ℝ] W) {S : Set E}
+    (hS : Module.finrank ℝ (vectorSpan ℝ S) < Module.finrank ℝ W) : μ (f '' S) = 0 := by
+  refine measure_mono_null (subset_affineSpan ℝ _) (addHaar_affineSubspace μ _ fun htop ↦ ?_)
+  have hle : Module.finrank ℝ (vectorSpan ℝ (f '' S)) ≤ Module.finrank ℝ (vectorSpan ℝ S) := by
+    rw [← AffineMap.map_vectorSpan]
+    exact Submodule.finrank_map_le _ _
+  rw [AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top ℝ W W htop, finrank_top] at hle
+  exact (hle.trans_lt hS).false
+
 end Affine
 
 section Diameter
@@ -354,6 +386,17 @@ theorem addHaar_closedBall_le_mul_rpow (μ : Measure E) [μ.IsAddHaarMeasure] (x
   · simp [Metric.closedBall_eq_empty.2 hr]
   rw [addHaar_closedBall μ x hr, ENNReal.coe_toNNReal measure_ball_lt_top.ne,
     NNReal.coe_natCast, ENNReal.rpow_natCast, ENNReal.ofReal_pow hr, mul_comm]
+
+/-- An additive Haar measure `μ` on a real normed space of finite dimension `n` satisfies
+`μ (closedBall x r) ≤ μ (ball 0 1) * r ^ n` for every centre `x` and every `r > 0`, with `n` as a
+real exponent and the power inside `ENNReal.ofReal`. See
+`MeasureTheory.Measure.addHaar_closedBall_le_mul_rpow` for the form with `ENNReal.ofReal r ^ n`,
+for all real `r`. -/
+theorem addHaar_closedBall_le_mul_ofReal_rpow (μ : Measure E) [μ.IsAddHaarMeasure] (x : E) (r : ℝ)
+    (hr : 0 < r) : μ (Metric.closedBall x r) ≤
+      (μ (Metric.ball 0 1)).toNNReal * ENNReal.ofReal (r ^ (Module.finrank ℝ E : ℝ)) := by
+  refine (μ.addHaar_closedBall_le_mul_rpow x r).trans_eq ?_
+  rw [ENNReal.ofReal_rpow_of_pos hr, NNReal.coe_natCast]
 
 /-- The closure of a set of diameter `d` in an `n`-dimensional real normed space has additive
 Haar measure at most `μ (ball 0 1) * d ^ n`, since it lies in a closed ball of radius `d`.
@@ -543,17 +586,21 @@ theorem volume_setOf_forall_abs_mulVec_le (A : Matrix ι ι ℝ) (hA : A.det ≠
     ← ENNReal.ofReal_mul (abs_nonneg _), abs_inv, Finset.prod_mul_distrib, Finset.prod_const,
     Finset.card_univ, inv_mul_eq_div]
 
-/-- An orthogonal matrix preserves Lebesgue measure on `ℝ^ι`. -/
-theorem measurePreserving_mulVecLin_of_mem_orthogonalGroup {U : Matrix ι ι ℝ}
-    (hU : U ∈ orthogonalGroup ι ℝ) : MeasurePreserving U.mulVecLin volume volume := by
-  have hdet : |U.det| = 1 := by
+/-- A real square matrix preserves an additive Haar measure iff its determinant is `1` or `-1`. -/
+theorem measurePreserving_mulVecLin_iff_abs_det_eq_one (A : Matrix ι ι ℝ)
+    (μ : Measure (ι → ℝ)) [μ.IsAddHaarMeasure] :
+    MeasurePreserving A.mulVecLin μ μ ↔ |A.det| = 1 := by
+  simpa only [ContinuousLinearMap.coe_toContinuousAffineMap, LinearMap.coe_toContinuousLinearMap',
+    ContinuousLinearMap.toContinuousAffineMap_contLinear,
+    LinearMap.det_toContinuousLinearMap, Matrix.det_mulVecLin] using
+    ContinuousAffineMap.measurePreserving_iff_abs_det_eq_one μ
+      A.mulVecLin.toContinuousLinearMap.toContinuousAffineMap
+
+/-- An orthogonal matrix preserves every additive Haar measure. -/
+theorem measurePreserving_mulVecLin_of_mem_orthogonalGroup (U : Matrix ι ι ℝ)
+    (μ : Measure (ι → ℝ)) [μ.IsAddHaarMeasure] (hU : U ∈ orthogonalGroup ι ℝ) :
+    MeasurePreserving U.mulVecLin μ μ :=
+  (U.measurePreserving_mulVecLin_iff_abs_det_eq_one μ).2 <| by
     rcases TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup hU with h | h <;> simp [h]
-  have hdet' : LinearMap.det U.mulVecLin ≠ 0 := by
-    rw [Matrix.det_mulVecLin]
-    exact abs_ne_zero.mp (hdet ▸ one_ne_zero)
-  refine ⟨U.mulVecLin.continuous_of_finiteDimensional.measurable, ?_⟩
-  rw [Measure.map_linearMap_addHaar_eq_smul_addHaar volume hdet', Matrix.det_mulVecLin, abs_inv,
-    hdet]
-  simp
 
 end Matrix

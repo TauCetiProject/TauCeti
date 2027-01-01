@@ -232,9 +232,9 @@ complex, read in complementary degrees `i` and `-1-i`. -/
 def tateComplexDualIso :
     tateComplex M.dual ≅
       _root_.ChainComplex.linearYonedaObj
-        ((tateComplex M).restriction (embeddingDownIntUpIntSub (-1))) k (ModuleCat.of k k) :=
+        ((tateComplex M).restriction (embeddingDownUpSub ℤ (-1))) k (ModuleCat.of k k) :=
   HomologicalComplex.Hom.isoOfComponents
-    (fun i ↦ (tateComplexDualEquiv M i ((embeddingDownIntUpIntSub (-1)).f i)
+    (fun i ↦ (tateComplexDualEquiv M i ((embeddingDownUpSub ℤ (-1)).f i)
       (by simp)).toModuleIso)
     (fun i j hij ↦ by
       ext f : 2
@@ -244,7 +244,7 @@ def tateComplexDualIso :
 /-- The component of the duality isomorphism is the complementary degree evaluation pairing. -/
 theorem tateComplexDualIso_hom_f_apply (i : ℤ) (x : (tateComplex M.dual).X i) :
     (tateComplexDualIso M).hom.f i x =
-      tateComplexDualEquiv M i ((embeddingDownIntUpIntSub (-1)).f i) (by simp) x :=
+      tateComplexDualEquiv M i ((embeddingDownUpSub ℤ (-1)).f i) (by simp) x :=
   (rfl)
 
 /-- Tate cohomology in complementary degrees is linearly dual over a self-injective
@@ -256,9 +256,9 @@ def tateCohomologyDualEquiv [Module.Injective k k] (i j : ℤ) (h : i + j = -1) 
     Module.injective_object_of_injective_module k k
   (homologyMapIso (tateComplexDualIso M) i).toLinearEquiv ≪≫ₗ
     TauCeti.ChainComplex.kroneckerEquiv k
-      ((tateComplex M).restriction (embeddingDownIntUpIntSub (-1))) (ModuleCat.of k k) i ≪≫ₗ
+      ((tateComplex M).restriction (embeddingDownUpSub ℤ (-1))) (ModuleCat.of k k) i ≪≫ₗ
     ModuleCat.homLinearEquiv ≪≫ₗ
-    ((tateComplex M).restrictionHomologyIso (embeddingDownIntUpIntSub (-1))
+    ((tateComplex M).restrictionHomologyIso (embeddingDownUpSub ℤ (-1))
       (i + 1) i (i - 1) (by simp) (by simp) (i' := j - 1) (j' := j) (k' := j + 1)
       (by simp; omega) (by simp; omega) (by simp; omega)
       (by simp) (by simp)).toLinearEquiv.symm.dualMap
@@ -272,23 +272,25 @@ theorem tateCohomologyDualEquiv_homologyπ [Module.Injective k k] (i j : ℤ)
         ((tateComplex M).homologyπ j x) =
       (tateComplexDualEquiv M i j h ((tateComplex M.dual).iCycles i φ)).hom
         ((tateComplex M).iCycles j x) := by
-  have hj : j = (embeddingDownIntUpIntSub (-1)).f i := by simp; omega
+  have hj : j = (embeddingDownUpSub ℤ (-1)).f i := by simp; omega
   subst j
   let : CategoryTheory.Injective (ModuleCat.of k k) :=
     Module.injective_object_of_injective_module k k
   simp only [tateCohomologyDualEquiv, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply,
     Iso.toLinearEquiv_apply, Iso.toLinearEquiv_symm, Iso.symm_hom, homologyMapIso_hom]
-  rw [moduleCat_homologyMap_homologyπ, ← ModuleCat.comp_apply _ _ x,
-    homologyπ_restrictionHomologyIso_inv, ModuleCat.comp_apply,
-    ModuleCat.homLinearEquiv_apply, AddEquiv.toFun_eq_coe, ModuleCat.homAddEquiv_apply,
-    TauCeti.ChainComplex.kroneckerEquiv_apply,
-    TauCeti.ChainComplex.kronecker_homologyπ_homologyπ,
-    moduleCat_iCycles_cyclesMap_apply, tateComplexDualIso_hom_f_apply]
+  rw [moduleCat_homologyMap_homologyπ]
+  -- Compose restriction transport with the homology projection before evaluating at the cycle.
+  rw [← ModuleCat.comp_apply _ _ x, homologyπ_restrictionHomologyIso_inv]
+  rw [ModuleCat.comp_apply, ModuleCat.homLinearEquiv_apply]
+  rw [AddEquiv.toFun_eq_coe, ModuleCat.homAddEquiv_apply]
+  simp only [TauCeti.ChainComplex.kroneckerEquiv_apply]
+  rw [TauCeti.ChainComplex.kronecker_homologyπ_homologyπ, moduleCat_iCycles_cyclesMap_apply]
+  rw [tateComplexDualIso_hom_f_apply]
   congr 1
   rw [← ModuleCat.comp_apply, restrictionCyclesIso_inv_iCycles]
   rw [restrictionXIso, eqToIso_refl, Iso.refl_inv, ConcreteCategory.comp_apply]
   -- The restricted component is the original component at the image degree.
-  exact ModuleCat.id_apply ((tateComplex M).X ((embeddingDownIntUpIntSub (-1)).f i)) _
+  exact ModuleCat.id_apply ((tateComplex M).X ((embeddingDownUpSub ℤ (-1)).f i)) _
 
 section Naturality
 

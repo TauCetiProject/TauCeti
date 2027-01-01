@@ -91,7 +91,8 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
   `(g_∞)⁻` and `g_f` (`TauCeti.adelicUnitaryGroup.infinitePart_negEquiv`,
   `TauCeti.adelicUnitaryGroup.finitePart_negEquiv`). The same isomorphisms onto signs `s'` only
   equal to `-s` are `TauCeti.adelicUnitaryGroup.negEquivOfEq` and
-  `TauCeti.infiniteAdelicUnitaryGroup.negEquivOfEq`.
+  `TauCeti.infiniteAdelicUnitaryGroup.negEquivOfEq`, and `g ↦ g⁻` is its own inverse
+  (`TauCeti.adelicUnitaryGroup.symm_negEquivOfEq_neg_neg`).
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`: the components of `g ∈ G_f` at a finite
   place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff`:
   triviality at `conj w` is equivalent to triviality at `w`;
@@ -918,6 +919,14 @@ theorem adelicUnitaryGroup.coe_negEquivOfEq_symm {s s' : ι → ℤˣ} (hs : s' 
   subst hs
   rfl
 
+/-- The inverse of `G(-s) ≃ₜ* G(s)`, `g ↦ g⁻`, is `G(s) ≃ₜ* G(-s)`, `g ↦ g⁻`. -/
+@[simp]
+theorem adelicUnitaryGroup.symm_negEquivOfEq_neg_neg {s : ι → ℤˣ} :
+    (adelicUnitaryGroup.negEquivOfEq (E := E) (neg_neg s).symm).symm =
+      adelicUnitaryGroup.negEquiv E s :=
+  ContinuousMulEquiv.ext fun g ↦ Subtype.ext <|
+    (adelicUnitaryGroup.coe_negEquivOfEq_symm _ g).trans (adelicUnitaryGroup.coe_negEquiv g).symm
+
 /-- The finite component of `g ∈ G(s)` is `g_f`. -/
 @[simp]
 theorem adelicUnitaryGroup.coe_finitePart {s : ι → ℤˣ} (g : adelicUnitaryGroup E s) :
@@ -1145,6 +1154,17 @@ theorem adelicUnitaryGroup.ofFinite_finitePart_mul_ofInfinite_infinitePart {s : 
     adelicUnitaryGroup.coe_ofInfinite, adelicUnitaryGroup.coe_infinitePart])
     (by simp [adelicUnitaryGroup.coe_ofFinite, adelicUnitaryGroup.coe_ofInfinite,
       adelicUnitaryGroup.coe_finitePart])
+
+/-- Moving a point `x` of `G(s)` past `(z, 1)`: `x (z, 1) = (z, 1) (z⁻¹ x_∞ z, 1) (1, x_f)`. -/
+theorem adelicUnitaryGroup.mul_ofInfinite_eq {s : ι → ℤˣ} (x : adelicUnitaryGroup E s)
+    (z : infiniteAdelicUnitaryGroup E s) :
+    x * adelicUnitaryGroup.ofInfinite E s z =
+      adelicUnitaryGroup.ofInfinite E s z *
+        adelicUnitaryGroup.ofInfinite E s (z⁻¹ * adelicUnitaryGroup.infinitePart E s x * z) *
+          adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s x) := by
+  conv_lhs => rw [← adelicUnitaryGroup.ofFinite_finitePart_mul_ofInfinite_infinitePart x]
+  simp only [map_mul, map_inv, mul_assoc, ← adelicUnitaryGroup.ofInfinite_mul_ofFinite,
+    mul_inv_cancel_left]
 
 /-- Embedding the product of `g_∞` and `h ∈ G_∞(s)` into `G(s)` factors through `g` and the
 inverse of its finite part: `(g_∞ h, 1) = g (h, 1) (1, g_f)⁻¹`. -/

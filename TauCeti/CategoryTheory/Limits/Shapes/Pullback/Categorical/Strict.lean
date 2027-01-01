@@ -34,6 +34,8 @@ The category of composable pairs of loose arrows of an internal pseudo double ca
   `H : X ⥤ A` and `K : X ⥤ C` with `H ⋙ F = K ⋙ G`. It is the unique functor with projections `H`
   and `K` (`StrictCategoricalPullback.lift_comp_π₁`, `StrictCategoricalPullback.lift_comp_π₂`,
   `StrictCategoricalPullback.functor_ext`).
+* `TauCeti.StrictCategoricalPullback.mkIso`: an isomorphism in the strict pullback from compatible
+  isomorphisms in `A` and `C`.
 -/
 
 public section
@@ -86,6 +88,12 @@ instance category : Category.{max v₁ v₃} (StrictCategoricalPullback F G) whe
 theorem hom_ext {X Y : StrictCategoricalPullback F G} {φ ψ : X ⟶ Y}
     (hf : φ.fst = ψ.fst) (hs : φ.snd = ψ.snd) : φ = ψ :=
   StrictCategoricalPullback.Hom.ext hf hs
+
+/-- The image under `F` of the first component of a morphism is the image under `G` of its second
+component, conjugated by the identifications of the endpoints. -/
+theorem map_fst_eq {X Y : StrictCategoricalPullback F G} (φ : X ⟶ Y) :
+    F.map φ.fst = eqToHom X.eq ≫ G.map φ.snd ≫ eqToHom Y.eq.symm :=
+  ((comp_eqToHom_iff Y.eq _ _).mp φ.eq).trans (Category.assoc _ _ _)
 
 /-- The first component of an identity morphism is an identity. -/
 @[simp]
@@ -158,8 +166,7 @@ theorem π₂_map {X Y : StrictCategoricalPullback F G} (φ : X ⟶ Y) :
 /-- The strict pullback square commutes. -/
 theorem π₁_comp_eq_π₂_comp :
     π₁ F G ⋙ F = π₂ F G ⋙ G :=
-  Functor.ext (fun X => X.eq) fun _ Y φ =>
-    ((comp_eqToHom_iff Y.eq _ _).mp φ.eq).trans (Category.assoc _ _ _)
+  Functor.ext (fun X => X.eq) fun _ _ φ => map_fst_eq φ
 
 /-! ### The universal property -/
 
@@ -197,6 +204,46 @@ theorem functor_ext {S T : X ⥤ StrictCategoricalPullback F G}
       (by simpa [π₂] using Functor.congr_hom h₂ f)
 
 end lift
+
+/-! ### Isomorphisms -/
+
+/-- Isomorphisms `e₁` in `A` and `e₂` in `C` whose images in `B` agree up to the `eqToHom`s of the
+two objects define an isomorphism in the strict pullback. This is modelled on Mathlib's constructor
+`CategoryTheory.Limits.CategoricalPullback.mkIso` for the pseudopullback. -/
+def mkIso {X Y : StrictCategoricalPullback F G} (e₁ : X.fst ≅ Y.fst) (e₂ : X.snd ≅ Y.snd)
+    (w : F.map e₁.hom ≫ eqToHom Y.eq = eqToHom X.eq ≫ G.map e₂.hom) : X ≅ Y where
+  hom := ⟨e₁.hom, e₂.hom, w⟩
+  inv := ⟨e₁.inv, e₂.inv, by simpa using F.map e₁.inv ≫= w.symm =≫ G.map e₂.inv⟩
+  hom_inv_id := hom_ext e₁.hom_inv_id e₂.hom_inv_id
+  inv_hom_id := hom_ext e₁.inv_hom_id e₂.inv_hom_id
+
+/-- The morphism of `mkIso e₁ e₂ w` has first component `e₁.hom`. -/
+@[simp]
+lemma mkIso_hom_fst {X Y : StrictCategoricalPullback F G} (e₁ : X.fst ≅ Y.fst) (e₂ : X.snd ≅ Y.snd)
+    (w : F.map e₁.hom ≫ eqToHom Y.eq = eqToHom X.eq ≫ G.map e₂.hom) :
+    (mkIso e₁ e₂ w).hom.fst = e₁.hom :=
+  (rfl)
+
+/-- The morphism of `mkIso e₁ e₂ w` has second component `e₂.hom`. -/
+@[simp]
+lemma mkIso_hom_snd {X Y : StrictCategoricalPullback F G} (e₁ : X.fst ≅ Y.fst) (e₂ : X.snd ≅ Y.snd)
+    (w : F.map e₁.hom ≫ eqToHom Y.eq = eqToHom X.eq ≫ G.map e₂.hom) :
+    (mkIso e₁ e₂ w).hom.snd = e₂.hom :=
+  (rfl)
+
+/-- The inverse of `mkIso e₁ e₂ w` has first component `e₁.inv`. -/
+@[simp]
+lemma mkIso_inv_fst {X Y : StrictCategoricalPullback F G} (e₁ : X.fst ≅ Y.fst) (e₂ : X.snd ≅ Y.snd)
+    (w : F.map e₁.hom ≫ eqToHom Y.eq = eqToHom X.eq ≫ G.map e₂.hom) :
+    (mkIso e₁ e₂ w).inv.fst = e₁.inv :=
+  (rfl)
+
+/-- The inverse of `mkIso e₁ e₂ w` has second component `e₂.inv`. -/
+@[simp]
+lemma mkIso_inv_snd {X Y : StrictCategoricalPullback F G} (e₁ : X.fst ≅ Y.fst) (e₂ : X.snd ≅ Y.snd)
+    (w : F.map e₁.hom ≫ eqToHom Y.eq = eqToHom X.eq ≫ G.map e₂.hom) :
+    (mkIso e₁ e₂ w).inv.snd = e₂.inv :=
+  (rfl)
 
 end StrictCategoricalPullback
 

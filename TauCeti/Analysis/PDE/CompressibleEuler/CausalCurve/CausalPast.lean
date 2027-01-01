@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Limit
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalPast
+public import Mathlib.Topology.Semicontinuity.Hemicontinuity
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # Causal pasts of a sound-cone field: transitivity and compactness
@@ -20,13 +20,23 @@ set of points of the past causal curves in `D` ending at `p`. The curves have to
 
 ## Main results
 
-* `TauCeti.CompressibleEuler.causalPast_subset_causalPast`: transitivity.
+* `TauCeti.CompressibleEuler.IsPastCausalCurve.exists_extension_of_mem_causalPast` and
+  `TauCeti.CompressibleEuler.causalPast_subset_causalPast`: concatenation of causal curves, and
+  transitivity.
+* `TauCeti.CompressibleEuler.causalPast_mono_cone`: causal pasts grow with the cones.
 * `TauCeti.CompressibleEuler.causalPast_eq_of_subset` and
   `TauCeti.CompressibleEuler.futureDomainOfDependence_inter_subset`: restriction to a subset which
   contains the causal pasts of its points.
 * `TauCeti.CompressibleEuler.isCompact_causalPast`: let `E` be finite-dimensional, `D` a locally
   closed subset of the half-space `[t₀, ∞) × E`, and `κ` continuous on `D`. If `p` lies in the
   domain of dependence in `D` of a subset of the slice at the time `t₀`, then `J⁻_D(p)` is compact.
+* `TauCeti.CompressibleEuler.tendsto_subseq_of_mem_causalPast_add`: in the same setting, points of
+  the causal pasts of `p' m` for the cone fields `(c + ε m, v)`, with `p' m → p` and `ε m → 0`,
+  subconverge to a point of `J⁻_D(p)`.
+* `TauCeti.CompressibleEuler.upperHemicontinuousAt_causalPast_add` and
+  `TauCeti.CompressibleEuler.upperHemicontinuousAt_causalPast`: in the same setting, every
+  neighbourhood of `J⁻_D(p)` contains the causal pasts of the points near `p`, also for the cone
+  fields `(c + ε, v)` with `ε` near `0`.
 * `TauCeti.CompressibleEuler.causalPast_const`: the causal pasts of a constant cone field on a
   half-space.
 
@@ -78,27 +88,37 @@ theorem causalPast_mono (h : D ⊆ D') : causalPast κ D p ⊆ causalPast κ D' 
   obtain ⟨J, x, hx, hq⟩ := mem_causalPast.1 hq
   exact mem_causalPast.2 ⟨J, x, hx.mono h (eqOn_refl _ _), hq⟩
 
+/-- The causal past grows with the cones: the cone `(c', v')` contains the cone `(c, v)` when
+`c + ‖v - v'‖ ≤ c'`. -/
+theorem causalPast_mono_cone {κ' : ℝ × E → ℝ × E}
+    (h : ∀ q ∈ D, (κ q).1 + ‖(κ q).2 - (κ' q).2‖ ≤ (κ' q).1) :
+    causalPast κ D p ⊆ causalPast κ' D p := by
+  intro q hq
+  obtain ⟨J, x, hx, hq⟩ := mem_causalPast.1 hq
+  exact mem_causalPast.2 ⟨J, x, hx.mono_cone h, hq⟩
+
 /-- The causal past in `D` only depends on the values of the cone field on `D`. -/
 theorem causalPast_congr (h : EqOn κ κ' D) : causalPast κ D p = causalPast κ' D p := by
   ext q
   simp only [mem_causalPast, isPastCausalCurve_congr h]
+
+/-- **Concatenation.** A past causal curve ending at a point `q` of the causal past of `p` is the
+part up to the time of `q` of a past causal curve ending at `p`. -/
+theorem IsPastCausalCurve.exists_extension_of_mem_causalPast (hx : IsPastCausalCurve κ D q J x)
+    (hq : q ∈ causalPast κ D p) :
+    ∃ y, IsPastCausalCurve κ D p (J ∪ Icc q.1 p.1) y ∧ EqOn y x J := by
+  obtain ⟨hqp, z, hz, hzq, hzp⟩ := mem_causalPast_iff_exists_Icc.1 hq
+  obtain ⟨y, hy, hyx, -⟩ := hx.exists_union_eqOn ⟨hz, isGreatest_Icc hqp, hzp⟩ (isLeast_Icc hqp) hzq
+  exact ⟨y, hy, hyx⟩
 
 /-- **Transitivity.** The causal past of a point in the causal past of `p` is contained in the
 causal past of `p`. -/
 theorem causalPast_subset_causalPast (hq : q ∈ causalPast κ D p) :
     causalPast κ D q ⊆ causalPast κ D p := by
   intro r hr
-  obtain ⟨hqp, x, hx, hxq, hxp⟩ := mem_causalPast_iff_exists_Icc.1 hq
-  obtain ⟨hrq, y, hy, hyr, hyq⟩ := mem_causalPast_iff_exists_Icc.1 hr
-  -- Follow `y` up to the time of `q`, and `x` afterwards.
-  set z : ℝ → E := fun t ↦ if t ≤ q.1 then y t else x t
-  have hzy : EqOn z y (Icc r.1 q.1) := fun t ht ↦ ite_eq_left ht.2
-  have hzx : EqOn z x (Icc q.1 p.1) :=
-    (eqOn_ite_le_Ici (hyq.trans hxq.symm)).mono Icc_subset_Ici_self
-  have hz := (hy.congr hzy).union (hx.congr hzx) (isGreatest_Icc hrq) (isLeast_Icc hqp)
-  rw [Icc_union_Icc_eq_Icc hrq hqp] at hz
-  exact mem_causalPast_iff_exists_Icc.2 ⟨hrq.trans hqp, z, hz,
-    (hzy ⟨le_rfl, hrq⟩).trans hyr, (hzx ⟨hqp, le_rfl⟩).trans hxp⟩
+  obtain ⟨J, x, hx, hrJ, hxr⟩ := mem_causalPast.1 hr
+  obtain ⟨y, hy, hyx⟩ := hx.exists_extension_of_mem_causalPast hq
+  exact mem_causalPast.2 ⟨_, y, hy, .inl hrJ, (hyx hrJ).trans hxr⟩
 
 /-! ### Restriction to past-closed subsets -/
 
@@ -126,7 +146,41 @@ theorem futureDomainOfDependence_inter_subset (h : D' ⊆ D)
         hy.apply_fst⟩)
   exact ⟨t, ht, htS, hx.mem t ht⟩
 
-/-! ### Dependence on a subset of the initial slice -/
+/-! ### Compactness and upper semicontinuity -/
+
+/-- **Limits of points of causal pasts for shrinking cones.** Let `κ = (c, v)` be a continuous cone
+field on a locally closed subset `D` of `[t₀, ∞) × E`, with `E` finite-dimensional, and let `p` lie
+in the domain of dependence in `D` of a subset of the slice at the time `t₀`. If `ε m → 0`,
+`p' m → p`, and every `q m` lies in the causal past of `p' m` for the cone field `(c + ε m, v)`,
+then a subsequence of `q` converges to a point of the causal past of `p` for `κ`. -/
+theorem tendsto_subseq_of_mem_causalPast_add [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
+    (hD : D ⊆ Ici t₀ ×ˢ univ) (hκ : ContinuousOn κ D) (hS : S ⊆ {t₀} ×ˢ univ)
+    (hp : p ∈ futureDomainOfDependence κ D S) {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0))
+    {p' q : ℕ → ℝ × E} (hp' : Tendsto p' atTop (𝓝 p))
+    (hq : ∀ m, q m ∈ causalPast (fun z ↦ κ z + (ε m, 0)) D (p' m)) :
+    ∃ q' ∈ causalPast κ D p, ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (q ∘ φ) atTop (𝓝 q') := by
+  choose hqp x hx hxq hxp using fun m ↦ mem_causalPast_iff_exists_Icc.1 (hq m)
+  have hq₀ (m : ℕ) : t₀ ≤ (q m).1 := (hD (causalPast_subset (hq m))).1
+  -- Along a subsequence the times of the points converge, and the curves have a limit `y` which
+  -- reaches the limit time, since otherwise it would be past-inextendible.
+  obtain ⟨M, hM⟩ := hp'.fst_nhds.bddAbove_range
+  obtain ⟨α, hα, φ, hφ, hlim⟩ := isCompact_Icc.tendsto_subseq fun m ↦
+    (⟨hq₀ m, (hqp m).trans (hM (mem_range_self m))⟩ : (q m).1 ∈ Icc t₀ M)
+  have hαp : α ≤ p.1 := le_of_tendsto_of_tendsto' hlim (hp'.fst_nhds.comp hφ.tendsto_atTop)
+    fun m ↦ hqp (φ m)
+  obtain ⟨ψ, hψ, J, y, hy, hJ, hconv, hinext⟩ := exists_strictMono_tendsto_of_isPastCausalCurve_add
+    hDc hκ (hε.comp hφ.tendsto_atTop) hlim (hp'.comp hφ.tendsto_atTop)
+    (futureDomainOfDependence_subset hp) (x := fun m ↦ x (φ m))
+    fun m ↦ ⟨hx (φ m), isGreatest_Icc (hqp _), hxp _⟩
+  have hαJ : α ∈ J := by
+    by_contra h
+    obtain ⟨rfl, -⟩ := (hinext h).eq_Icc_and_mem_of_mem_futureDomainOfDependence hy hD hS hp
+    exact h ⟨hα.1, hαp⟩
+  refine ⟨(α, y α), hy.mem_causalPast hαJ, φ ∘ ψ, hφ.comp hψ, ?_⟩
+  have h := hconv α hαJ (fun m ↦ (q (φ (ψ m))).1) (fun m ↦ ⟨le_rfl, hqp _⟩)
+    (hlim.comp hψ.tendsto_atTop)
+  simp only [hxq] at h
+  exact (hlim.comp hψ.tendsto_atTop).prodMk_nhds h
 
 /-- **Causal pasts are compact.** Let `κ = (c, v)` be a continuous cone field on a locally closed
 subset `D` of `[t₀, ∞) × E`, for example a relatively open one, with `E` finite-dimensional. If `p`
@@ -134,25 +188,57 @@ lies in the domain of dependence in `D` of a subset of the slice at the time `t�
 past of `p` in `D` is compact. -/
 theorem isCompact_causalPast [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
     (hD : D ⊆ Ici t₀ ×ˢ univ) (hκ : ContinuousOn κ D) (hS : S ⊆ {t₀} ×ˢ univ)
-    (hp : p ∈ futureDomainOfDependence κ D S) : IsCompact (causalPast κ D p) := by
-  refine isCompact_iff_isSeqCompact.2 fun q hq ↦ ?_
-  choose hqp x hx hxq hxp using fun m ↦ mem_causalPast_iff_exists_Icc.1 (hq m)
-  have hq₀ (m : ℕ) : t₀ ≤ (q m).1 := (hD (causalPast_subset (hq m))).1
-  -- Along a subsequence the times of the points converge, and the curves have a limit.
-  obtain ⟨α, hα, φ, hφ, hlim⟩ := isCompact_Icc.tendsto_subseq fun m ↦
-    (⟨hq₀ m, hqp m⟩ : (q m).1 ∈ Icc t₀ p.1)
-  obtain ⟨ψ, hψ, J, y, hy, hJ, hconv, hinext⟩ := exists_strictMono_tendsto_of_isPastCausalCurve hDc
-    hκ hlim (tendsto_const_nhds (x := p)) (futureDomainOfDependence_subset hp)
-    (x := fun m ↦ x (φ m)) fun m ↦ ⟨hx (φ m), isGreatest_Icc (hqp _), hxp _⟩
-  have hαJ : α ∈ J := by
-    by_contra h
-    obtain ⟨rfl, -⟩ := (hinext h).eq_Icc_and_mem_of_mem_futureDomainOfDependence hy hD hS hp
-    exact h hα
-  refine ⟨(α, y α), hy.mem_causalPast hαJ, φ ∘ ψ, hφ.comp hψ, ?_⟩
-  have h := hconv α hαJ (fun m ↦ (q (φ (ψ m))).1) (fun m ↦ ⟨le_rfl, hqp _⟩)
-    (hlim.comp hψ.tendsto_atTop)
-  simp only [hxq] at h
-  exact (hlim.comp hψ.tendsto_atTop).prodMk_nhds h
+    (hp : p ∈ futureDomainOfDependence κ D S) : IsCompact (causalPast κ D p) :=
+  isCompact_iff_isSeqCompact.2 fun q hq ↦ tendsto_subseq_of_mem_causalPast_add hDc hD hκ hS hp
+    (tendsto_const_nhds (x := 0)) tendsto_const_nhds fun m ↦ by
+      simpa only [Prod.mk_zero_zero, add_zero] using hq m
+
+/-- **Upper semicontinuity of causal pasts, in the point and in the cones.** Let `κ = (c, v)` be a
+continuous cone field on a locally closed subset `D` of `[t₀, ∞) × E`, with `E` finite-dimensional,
+and let `p` lie in the domain of dependence in `D` of a subset of the slice at the time `t₀`. Then
+every neighbourhood of the causal past of `p` contains the causal past of `p'` for the cone field
+`(c + ε, v)`, for all `(ε, p')` near `(0, p)`. -/
+theorem upperHemicontinuousAt_causalPast_add [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
+    (hD : D ⊆ Ici t₀ ×ˢ univ) (hκ : ContinuousOn κ D) (hS : S ⊆ {t₀} ×ˢ univ)
+    (hp : p ∈ futureDomainOfDependence κ D S) :
+    UpperHemicontinuousAt
+      (fun r : ℝ × (ℝ × E) ↦ causalPast (fun q ↦ κ q + (r.1, 0)) D r.2) (0, p) := by
+  refine .of_forall_isOpen fun N hN hpN ↦ ?_
+  simp only [Prod.mk_zero_zero, add_zero] at hpN
+  by_contra hcon
+  -- Points `q m ∉ N` of the causal pasts of `p' m → p` for the cone fields `(c + ε m, v)`,
+  -- `ε m → 0`, have a subsequence converging to a point of the causal past of `p`.
+  obtain ⟨r, hr, hrN⟩ := exists_seq_forall_of_frequently (not_eventually.1 hcon)
+  choose q hq hqN using fun m ↦ not_subset.1 (hrN m)
+  obtain ⟨q', hq', φ, -, hφ⟩ := tendsto_subseq_of_mem_causalPast_add hDc hD hκ hS hp
+    hr.fst_nhds hr.snd_nhds hq
+  obtain ⟨m, hm⟩ := (hφ.eventually (hN.mem_nhds (hpN hq'))).exists
+  exact hqN _ hm
+
+/-- **Upper semicontinuity of causal pasts.** Let `κ` be a continuous cone field on a locally closed
+subset `D` of `[t₀, ∞) × E`, with `E` finite-dimensional, and let `p` lie in the domain of
+dependence in `D` of a subset of the slice at the time `t₀`. Then every neighbourhood of the causal
+past of `p` contains the causal pasts of the points near `p`. -/
+theorem upperHemicontinuousAt_causalPast [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
+    (hD : D ⊆ Ici t₀ ×ˢ univ) (hκ : ContinuousOn κ D) (hS : S ⊆ {t₀} ×ˢ univ)
+    (hp : p ∈ futureDomainOfDependence κ D S) : UpperHemicontinuousAt (causalPast κ D) p := by
+  have h := (upperHemicontinuousAt_causalPast_add hDc hD hκ hS hp).comp
+    (g := fun q ↦ ((0 : ℝ), q)) (by fun_prop)
+  simpa only [Function.comp_def, Prod.mk_zero_zero, add_zero] using h
+
+/-- **Causal pasts for slightly wider cones.** In the setting of
+`upperHemicontinuousAt_causalPast_add`, every neighbourhood of the causal past of `p` contains the
+causal past of `p` for the wider cone field `(c + ε, v)`, for some `ε > 0`. -/
+theorem exists_causalPast_add_subset [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
+    (hD : D ⊆ Ici t₀ ×ˢ univ) (hκ : ContinuousOn κ D) (hS : S ⊆ {t₀} ×ˢ univ)
+    (hp : p ∈ futureDomainOfDependence κ D S) {N : Set (ℝ × E)}
+    (hN : N ∈ 𝓝ˢ (causalPast κ D p)) : ∃ ε > 0, causalPast (fun q ↦ κ q + (ε, 0)) D p ⊆ N := by
+  have h : ∀ᶠ ε : ℝ in 𝓝 0, N ∈ 𝓝ˢ (causalPast (fun q ↦ κ q + (ε, 0)) D p) :=
+    (upperHemicontinuousAt_causalPast_add hDc hD hκ hS hp).comp (g := fun ε : ℝ ↦ (ε, p))
+      (by fun_prop) N (by simpa only [Function.comp_def, Prod.mk_zero_zero, add_zero] using hN)
+  obtain ⟨ε, hεN, hε⟩ := ((h.filter_mono nhdsWithin_le_nhds).and
+    (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
+  exact ⟨ε, hε, subset_of_mem_nhdsSet hεN⟩
 
 /-! ### Dilations and translations -/
 

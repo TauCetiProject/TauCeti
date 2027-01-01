@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
@@ -72,9 +73,12 @@ sphere uses.
   `Φ_{t,u} ∘ Φ_{s,t} = Φ_{s,u}`, so `Φ_{t,s}` inverts it.
 * `TauCeti.ThricePuncturedSphere.configurationFlow_ne_iff`: it carries the complement of the
   centers at `s` onto the complement of the centers at `t`.
+* `TauCeti.ThricePuncturedSphere.configurationFlow_mem_puncturedSphereTruncation_iff`: it carries
+  the truncations of the sphere at `s` onto those of the sphere at `t`.
 * `TauCeti.ThricePuncturedSphere.continuous_configurationFlow`: it is jointly continuous.
 * `TauCeti.ThricePuncturedSphere.contDiff_configurationFlow`,
-  `TauCeti.ThricePuncturedSphere.det_fderiv_configurationFlow_pos`: each `Φ_{s,t}` is `C¹` with
+  `TauCeti.ThricePuncturedSphere.det_fderiv_configurationFlow_pos`: each `Φ_{s,t}` is `C^m` for a
+  `C^(m + 1)` path, with
   positive Jacobian determinant, so maps of the spheres can be compared through it by the change
   of variables formula.
 * `TauCeti.ThricePuncturedSphere.configurationFlow_eq_self_of_forall_mem_uIcc`: it is the identity
@@ -174,20 +178,22 @@ theorem configurationField_add_mul (ha₀ : ∀ i, a τ i ≠ 0)
     linarith [norm_nonneg (a τ i)]
   · exact fun h ↦ absurd (Finset.mem_univ i) h
 
-/-- **The field moving the input discs is `C¹`** jointly in the time and the point, for a `C²`
-path of configurations with nonzero scales. -/
-theorem contDiff_configurationField (hc : ContDiff ℝ 2 c) (ha : ContDiff ℝ 2 a)
-    (ha₀ : ∀ τ i, a τ i ≠ 0) :
-    ContDiff ℝ 1 fun p : ℝ × ℂ ↦ configurationField c a p.1 p.2 := by
+/-- **The field moving the input discs is `C^m`** jointly in the time and the point, for a `C^n`
+path of configurations with nonzero scales, `m + 1 ≤ n`. -/
+theorem contDiff_configurationField {m n : ℕ∞} (hmn : m + 1 ≤ n) (hc : ContDiff ℝ n c)
+    (ha : ContDiff ℝ n a) (ha₀ : ∀ τ i, a τ i ≠ 0) :
+    ContDiff ℝ m fun p : ℝ × ℂ ↦ configurationField c a p.1 p.2 := by
   simp only [configurationField]
   refine ContDiff.sum fun i _ ↦ ?_
-  have hci : ContDiff ℝ 2 fun σ ↦ c σ i := contDiff_pi.1 hc i
-  have hai : ContDiff ℝ 2 fun σ ↦ a σ i := contDiff_pi.1 ha i
-  have hc' : ContDiff ℝ 1 (deriv fun σ ↦ c σ i) := hci.deriv'
-  have ha' : ContDiff ℝ 1 (deriv fun σ ↦ a σ i) := hai.deriv'
-  have hc₁ : ContDiff ℝ 1 fun p : ℝ × ℂ ↦ c p.1 i := (hci.of_le (by norm_num)).comp contDiff_fst
-  have ha₁ : ContDiff ℝ 1 fun p : ℝ × ℂ ↦ a p.1 i := (hai.of_le (by norm_num)).comp contDiff_fst
-  have hχ : ContDiff ℝ 1 fun p : ℝ × ℂ ↦ inputDiscCutoff (c p.1 i) (a p.1 i) p.2 := by
+  have hmn' : (m : ℕ∞ω) + 1 ≤ n := by exact_mod_cast hmn
+  have hm : (m : ℕ∞ω) ≤ n := le_self_add.trans hmn'
+  have hci : ContDiff ℝ n fun σ ↦ c σ i := contDiff_pi.1 hc i
+  have hai : ContDiff ℝ n fun σ ↦ a σ i := contDiff_pi.1 ha i
+  have hc' : ContDiff ℝ m (deriv fun σ ↦ c σ i) := (hci.of_le hmn').deriv'
+  have ha' : ContDiff ℝ m (deriv fun σ ↦ a σ i) := (hai.of_le hmn').deriv'
+  have hc₁ : ContDiff ℝ m fun p : ℝ × ℂ ↦ c p.1 i := (hci.of_le hm).comp contDiff_fst
+  have ha₁ : ContDiff ℝ m fun p : ℝ × ℂ ↦ a p.1 i := (hai.of_le hm).comp contDiff_fst
+  have hχ : ContDiff ℝ m fun p : ℝ × ℂ ↦ inputDiscCutoff (c p.1 i) (a p.1 i) p.2 := by
     refine smoothTransition.contDiff.comp (contDiff_const.sub (contDiff_const.mul ?_))
     refine ContDiff.div ((contDiff_norm_sq ℝ).comp (contDiff_snd.sub hc₁))
       ((contDiff_norm_sq ℝ).comp ha₁) fun p ↦ ?_
@@ -196,14 +202,23 @@ theorem contDiff_configurationField (hc : ContDiff ℝ 2 c) (ha : ContDiff ℝ 2
   simp_rw [div_eq_mul_inv]
   exact (ha'.comp contDiff_fst).mul (ha₁.inv fun p ↦ ha₀ p.1 i)
 
-/-- The field moving the input discs, read as a section of the tangent bundle of `ℂ`, is `C¹`. -/
-theorem contMDiff_configurationField (hc : ContDiff ℝ 2 c) (ha : ContDiff ℝ 2 a)
+/-- The field moving the input discs, read as a section of the tangent bundle of `ℂ`, is `C^m` for
+a `C^n` path of configurations with nonzero scales, `m + 1 ≤ n`. -/
+theorem contMDiff_configurationField {m n : ℕ∞} (hmn : m + 1 ≤ n) (hc : ContDiff ℝ n c)
+    (ha : ContDiff ℝ n a) (ha₀ : ∀ τ i, a τ i ≠ 0) :
+    ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ).tangent m
+      (fun p : ℝ × ℂ ↦ (⟨p.2, configurationField c a p.1 p.2⟩ : TangentBundle 𝓘(ℝ, ℂ) ℂ)) :=
+  contMDiff_tangentBundle_mk_modelSpace contMDiff_snd
+    ((contDiff_configurationField hmn hc ha ha₀).contMDiff.comp
+      (contMDiff_fst.prodMk_space contMDiff_snd))
+
+/-- The field moving the input discs of a `C²` path of configurations is `C¹`, the regularity its
+flow needs. -/
+private theorem contMDiff_one_configurationField (hc : ContDiff ℝ 2 c) (ha : ContDiff ℝ 2 a)
     (ha₀ : ∀ τ i, a τ i ≠ 0) :
     ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ).tangent 1
       (fun p : ℝ × ℂ ↦ (⟨p.2, configurationField c a p.1 p.2⟩ : TangentBundle 𝓘(ℝ, ℂ) ℂ)) :=
-  contMDiff_tangentBundle_mk_modelSpace contMDiff_snd
-    ((contDiff_configurationField hc ha ha₀).contMDiff.comp
-      (contMDiff_fst.prodMk_space contMDiff_snd))
+  contMDiff_configurationField (m := 1) (n := 2) one_add_one_eq_two.le hc ha ha₀
 
 /-! ### The flow moving the input discs -/
 
@@ -232,14 +247,15 @@ include hc ha ha₀ hR
 disc of radius `R` at every time. -/
 theorem isCompleteVectorField_timeDependentSuspensionField_configurationField :
     IsCompleteVectorField (timeDependentSuspensionField (I := 𝓘(ℝ, ℂ)) (configurationField c a)) :=
-  isCompleteVectorField_timeDependentSuspensionField (contMDiff_configurationField hc ha ha₀)
+  isCompleteVectorField_timeDependentSuspensionField (contMDiff_one_configurationField hc ha ha₀)
     (isCompact_closedBall (0 : ℂ) R) fun _ w hw ↦
       configurationField_eq_zero_of_lt_norm ha₀ hR (by simpa using hw)
 
 /-- **The flow moving the input discs is the identity outside the disc of radius `R`.** -/
 theorem configurationFlow_of_lt_norm {w : ℂ} (hw : R < ‖w‖) (s t : ℝ) :
     configurationFlow c a s t w = w :=
-  timeDependentFlowOf_eq_self_of_forall_eq_zero (contMDiff_configurationField hc ha ha₀)
+  timeDependentFlowOf_eq_self_of_forall_eq_zero
+    (fun _ ↦ (contMDiff_one_configurationField hc ha ha₀).contMDiffAt)
     (fun _ ↦ configurationField_eq_zero_of_lt_norm ha₀ hR hw) s t
 
 /-- **Flowing the input discs from `s` to `t` and then from `t` to `u` is flowing them from `s`
@@ -248,7 +264,7 @@ theorem configurationFlow_trans (s t u : ℝ) (w : ℂ) :
     configurationFlow c a t u (configurationFlow c a s t w) = configurationFlow c a s u w :=
   timeDependentFlowOf_trans
     (isCompleteVectorField_timeDependentSuspensionField_configurationField hc ha ha₀ hR)
-    (contMDiff_configurationField hc ha ha₀) s t u w
+    (contMDiff_one_configurationField hc ha ha₀) s t u w
 
 /-- **The flow moving the input discs is inverted by the flow backwards.** -/
 theorem configurationFlow_configurationFlow (s t : ℝ) (w : ℂ) :
@@ -260,14 +276,20 @@ theorem continuous_configurationFlow :
     Continuous fun p : (ℝ × ℝ) × ℂ ↦ configurationFlow c a p.1.1 p.1.2 p.2 :=
   (contMDiff_timeDependentFlowOf
       (isCompleteVectorField_timeDependentSuspensionField_configurationField hc ha ha₀ hR) le_rfl
-    (contMDiff_configurationField hc ha ha₀)).continuous
+    (contMDiff_one_configurationField hc ha ha₀)).continuous
 
-/-- **The flow moving the input discs is `C¹`** in the point, for fixed times. -/
-theorem contDiff_configurationFlow (s t : ℝ) : ContDiff ℝ 1 (configurationFlow c a s t) := by
+omit hc ha in
+/-- **The flow moving the input discs is `C^m`** in the point, for fixed times and a `C^n` path of
+configurations, `1 ≤ m` and `m + 1 ≤ n`. -/
+theorem contDiff_configurationFlow {m n : ℕ∞} (hm : 1 ≤ m) (hmn : m + 1 ≤ n)
+    (hc : ContDiff ℝ n c) (ha : ContDiff ℝ n a) (s t : ℝ) :
+    ContDiff ℝ m (configurationFlow c a s t) := by
+  have h2 : ((2 : ℕ∞) : ℕ∞ω) ≤ n :=
+    WithTop.coe_le_coe.2 (one_add_one_eq_two.symm.le.trans ((add_le_add_left hm 1).trans hmn))
   rw [funext (configurationFlow_def c a s t)]
   have h := (contMDiff_timeDependentFlowOf
-    (isCompleteVectorField_timeDependentSuspensionField_configurationField hc ha ha₀ hR) le_rfl
-    (contMDiff_configurationField hc ha ha₀)).comp
+    (isCompleteVectorField_timeDependentSuspensionField_configurationField (hc.of_le h2)
+      (ha.of_le h2) ha₀ hR) hm (contMDiff_configurationField hmn hc ha ha₀)).comp
       ((contMDiff_const (c := (s, t))).prodMk contMDiff_id)
   exact_mod_cast contMDiff_iff_contDiff.1 h
 
@@ -278,7 +300,7 @@ theorem det_fderiv_configurationFlow_pos (s t : ℝ) (w : ℂ) :
   rw [funext (configurationFlow_def c a s t)]
   exact det_fderiv_timeDependentFlowOf_pos
     (isCompleteVectorField_timeDependentSuspensionField_configurationField hc ha ha₀ hR)
-    (contMDiff_configurationField hc ha ha₀) s t w
+    (contMDiff_one_configurationField hc ha ha₀) s t w
 
 omit hR in
 /-- **The flow moving the input discs is affine on the inner input discs.** If the discs
@@ -291,7 +313,8 @@ theorem configurationFlow_add_mul
     configurationFlow c a s t (c s i + a s i * v) = c t i + a t i * v := by
   have hci : Differentiable ℝ fun σ ↦ c σ i := (contDiff_pi.1 hc i).differentiable (by norm_num)
   have hai : Differentiable ℝ fun σ ↦ a σ i := (contDiff_pi.1 ha i).differentiable (by norm_num)
-  refine timeDependentFlowOf_eq_of_forall_hasMFDerivAt (contMDiff_configurationField hc ha ha₀)
+  refine timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+    (fun _ ↦ (contMDiff_one_configurationField hc ha ha₀).contMDiffAt)
     (γ := fun σ ↦ c σ i + a σ i * v) (fun σ ↦ ?_) s t
   have h : HasDerivAt (fun σ ↦ c σ i + a σ i * v)
       (configurationField c a σ (c σ i + a σ i * v)) σ := by
@@ -316,6 +339,37 @@ theorem configurationFlow_ne_iff
       configurationFlow_center hc ha ha₀ hsep]
   · rw [h, configurationFlow_center hc ha ha₀ hsep]
 
+/-- **The flow moving the input discs carries the truncation at `s` onto the truncation at `t`**,
+if the truncation is cut along circles of the inner input discs, `exp (-2πr) ≤ 1 / 2`, and along a
+circle outside the disc of radius `R`: the flow carries these circles to each other. -/
+theorem configurationFlow_mem_puncturedSphereTruncation_iff
+    (hsep : ∀ τ, Pairwise fun i j ↦ ‖a τ i‖ / 2 + ‖a τ j‖ / 2 ≤ ‖c τ i - c τ j‖) {r : ℝ}
+    (hr : Real.exp (-(2 * π * r)) ≤ 1 / 2) (hRr : R ≤ 2 * Real.exp (2 * π * r)) (s t : ℝ)
+    (w : ℂ) : configurationFlow c a s t w ∈ puncturedSphereTruncation (c t) (a t) r ↔
+      w ∈ puncturedSphereTruncation (c s) (a s) r := by
+  -- The flow carries points off the truncation at `s` to points off that at `t`.
+  have key (s t : ℝ) {w : ℂ} (hw : w ∉ puncturedSphereTruncation (c s) (a s) r) :
+      configurationFlow c a s t w ∉ puncturedSphereTruncation (c t) (a t) r := by
+    rw [mem_puncturedSphereTruncation, not_and_or, not_forall] at hw ⊢
+    rcases hw with ⟨i, hi⟩ | hw
+    · refine Or.inl ⟨i, ?_⟩
+      rw [not_le] at hi ⊢
+      have hai := norm_pos_iff.2 (ha₀ s i)
+      set v := (w - c s i) / a s i with hv
+      have hv' : ‖v‖ < Real.exp (-(2 * π * r)) / 2 := by
+        rw [hv, norm_div, div_lt_iff₀ hai]
+        linarith
+      have hwv : w = c s i + a s i * v := by
+        rw [hv, mul_div_cancel₀ _ (ha₀ s i), add_sub_cancel]
+      rw [hwv, configurationFlow_add_mul hc ha ha₀ hsep i (by linarith) s t, add_sub_cancel_left,
+        norm_mul]
+      have := mul_lt_mul_of_pos_left hv' (norm_pos_iff.2 (ha₀ t i))
+      linarith
+    · rw [configurationFlow_of_lt_norm hc ha ha₀ hR (hRr.trans_lt (not_le.1 hw))]
+      exact Or.inr hw
+  refine ⟨fun h ↦ by_contra fun hw ↦ key s t hw h, fun h ↦ by_contra fun hw ↦ key t s hw ?_⟩
+  rwa [configurationFlow_configurationFlow hc ha ha₀ hR]
+
 omit hR in
 /-- **The flow moving the input discs is the identity while the configuration is constant.** If
 `c` and `a` are constant between the times `s` and `t`, then the flow from `s` to `t` is the
@@ -327,7 +381,7 @@ theorem configurationFlow_eq_self_of_forall_mem_uIcc {s t : ℝ}
   rcases eq_or_ne s t with rfl | hst
   · exact configurationFlow_self s w
   refine timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero
-    (contMDiff_configurationField hc ha ha₀) s t fun σ hσ ↦ ?_
+    (contMDiff_one_configurationField hc ha ha₀) s t fun σ hσ ↦ ?_
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [deriv_eq_zero_of_forall_mem_uIcc_eq hst (fun σ h ↦ congrFun (hcs σ h) i) hσ,
     deriv_eq_zero_of_forall_mem_uIcc_eq hst (fun σ h ↦ congrFun (has σ h) i) hσ]

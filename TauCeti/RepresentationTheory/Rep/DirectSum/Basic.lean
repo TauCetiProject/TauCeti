@@ -19,8 +19,6 @@ so is a morphism of `Rep` (`Rep.homDirectSumLinearEquiv`). The resulting linear 
 dimension computations use a concrete direct-sum representation without replacing it by a
 categorical biproduct.
 
-The natural identification with a dependent product conjugates the direct-sum action to the
-componentwise action, so finite direct sums can also be studied through product linear maps.
 For arbitrary index types, `Representation.directSumEquivCongr` lifts a family of equivalences to
 an equivalence of direct sums, `Representation.directSumCompEquiv` identifies the restriction of a
 direct sum with the direct sum of the restrictions, and with decidable equality
@@ -36,22 +34,6 @@ open CategoryTheory Representation DirectSum
 open scoped TensorProduct
 
 namespace Representation
-
-/-- The finite direct-sum action becomes the componentwise action under the natural
-identification with the dependent product. -/
-theorem conj_directSum_linearEquivFunOnFintype
-    {k G ι : Type*} [CommSemiring k] [Monoid G] [Fintype ι]
-    {V : ι → Type*} [∀ i, AddCommMonoid (V i)] [∀ i, Module k (V i)]
-    (ρ : ∀ i, Representation k G (V i)) (g : G) :
-    (DirectSum.linearEquivFunOnFintype k ι V).conj (directSum ρ g) =
-      LinearMap.piMap (fun i ↦ ρ i g) := by
-  classical
-  apply LinearMap.ext
-  intro x
-  funext i
-  simp only [LinearEquiv.conj_apply_apply, LinearMap.coe_piMap, Pi.map_apply,
-    DirectSum.linearEquivFunOnFintype_apply, directSum_apply, DirectSum.lmap_apply]
-  rw [← DirectSum.linearEquivFunOnFintype_apply k ι V, LinearEquiv.apply_symm_apply]
 
 section Congr
 
@@ -204,9 +186,10 @@ namespace Rep
 universe v w
 
 variable {k G : Type*} [CommSemiring k] [Monoid G] {ι : Type v} [Finite ι]
-  (A : Rep.{v} k G) (B : ι → Rep.{v} k G)
+  (A : Rep.{max v w} k G) (B : ι → Rep.{max v w} k G)
 
-/-- Morphisms into a finite direct sum are families of morphisms into its summands. -/
+/-- Morphisms into a finite direct sum are families of morphisms into its summands.
+The index type may live in a smaller universe than the carriers of the representations. -/
 noncomputable def homDirectSumLinearEquiv :
     (A ⟶ Rep.of (directSum fun i ↦ (B i).ρ)) ≃ₗ[k] (∀ i, A ⟶ B i) where
   toFun φ i := Rep.ofHom (IntertwiningMap.directSumLinearEquiv A.ρ (fun i ↦ (B i).ρ) φ.hom i)
@@ -232,7 +215,7 @@ theorem homDirectSumLinearEquiv_symm_apply (φ : ∀ i, A ⟶ B i) (x : A) (i : 
 
 /-- Taking a component commutes with precomposition. -/
 @[simp]
-theorem homDirectSumLinearEquiv_comp {A' : Rep.{v} k G} (f : A' ⟶ A)
+theorem homDirectSumLinearEquiv_comp {A' : Rep.{max v w} k G} (f : A' ⟶ A)
     (φ : A ⟶ Rep.of (directSum fun i ↦ (B i).ρ)) (i : ι) :
     homDirectSumLinearEquiv A' B (f ≫ φ) i =
       f ≫ homDirectSumLinearEquiv A B φ i := by

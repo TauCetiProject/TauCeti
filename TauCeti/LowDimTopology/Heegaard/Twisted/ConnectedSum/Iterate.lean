@@ -41,10 +41,9 @@ each connected sum tensors the twisted hat complex with the Koszul complex of `1
 not change the twisted homology. The hypotheses of that comparison are inherited by the connected
 sum: `r₀` keeps a basepoint
 (`TauCeti.HeegaardRegionSystem.inl_mem_range_basepoint_iterateSumCircleTimesSphere`), and the
-sum stays nice (`TauCeti.HeegaardRegionSystem.isNice_iterateSumCircleTimesSphere_iff`) and weakly
-admissible (`TauCeti.HeegaardRegionSystem.weaklyAdmissible_iterateSumCircleTimesSphere_iff`). So
-the comparison iterates. Suppose that `r₀` contains a basepoint, that the original diagram is nice
-and weakly admissible, and that its twisted hat differential squares to zero. Then:
+sum stays nice (`TauCeti.HeegaardRegionSystem.isNice_iterateSumCircleTimesSphere_iff`). So the
+comparison iterates. Suppose that `r₀` contains a basepoint, that the original diagram is nice,
+and that its twisted hat differential squares to zero. Then:
 
 * the twisted hat differential of the `k`-fold sum squares to zero
   (`HeegaardRegionSystem.twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero`);
@@ -91,10 +90,10 @@ formalized here.
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and three-manifold invariants: properties and
   applications*, Ann. of Math. **159** (2004),
   [arXiv:math/0105202](https://arxiv.org/abs/math/0105202), §8 (Floer homology with twisted
-  coefficients, and the twisted Floer homology of connected sums with `S¹ × S²`).
+  coefficients).
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
   diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830),
-  §10 (the auxiliary connected sums `Y # (b - 1)(S¹ × S²)` and their twisted coefficients).
+  §9 (the auxiliary connected sums `Y # (b - 1)(S¹ × S²)` and their twisted coefficients).
 -/
 
 public section
@@ -463,10 +462,10 @@ theorem iterateSumCircleTimesSphereTwistedProjection_succ_apply (k : ℕ)
     (IteratedSum.inl r₀ k) c _).symm
 
 variable [DecidableEq Region] [Fintype Region] {χ : Region → ℤ} (r : H.ReferenceDomains)
-  {r₀} (hr₀ : r₀ ∈ Set.range H.basepoint) (hN : H.IsNice χ) (hW : H.WeaklyAdmissible)
+  {r₀} (hr₀ : r₀ ∈ Set.range H.basepoint) (hN : H.IsNice χ)
 
-include hr₀ hN hW in
-/-- **The projection is a chain map.** In a weakly admissible nice diagram and for a region `r₀`
+include hr₀ hN in
+/-- **The projection is a chain map.** In a nice diagram and for a region `r₀`
 containing a basepoint, the projection `c ↦ (y ↦ ε_k (c (y, q, …, q)))` intertwines the twisted hat
 differential of the `k`-fold connected sum with `S¹ × S²` with that of the original diagram. -/
 theorem iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential :
@@ -484,8 +483,7 @@ theorem iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential
       (sumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential
         (H.iterateSumCircleTimesSphere r₀ k) (r.iterateSumCircleTimesSphere r₀ k)
         (H.inl_mem_range_basepoint_iterateSumCircleTimesSphere hr₀ k)
-        ((isNice_iterateSumCircleTimesSphere_iff hr₀ k).mpr hN)
-        ((H.weaklyAdmissible_iterateSumCircleTimesSphere_iff r₀ k).mpr hW)) c
+        ((isNice_iterateSumCircleTimesSphere_iff hr₀ k).mpr hN)) c
     have hk := LinearMap.congr_fun
       (iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential k)
       ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedProjection
@@ -496,9 +494,9 @@ theorem iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential
       iterateSumCircleTimesSphereEuler_succ, ReferenceDomains.iterateSumCircleTimesSphere_succ]
     exact congrArg _ hstep
 
-include hr₀ hN hW in
+include hr₀ hN in
 /-- **The twisted hat differential of the `k`-fold connected sum with `S¹ × S²` squares to zero**
-if that of the original diagram does, in a weakly admissible nice diagram and for a region `r₀`
+if that of the original diagram does, in a nice diagram and for a region `r₀`
 containing a basepoint. -/
 theorem twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero
     (hd : H.twistedHatDifferential r χ ∘ₗ H.twistedHatDifferential r χ = 0) :
@@ -515,10 +513,9 @@ theorem twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero
       (H.iterateSumCircleTimesSphere r₀ k) (r.iterateSumCircleTimesSphere r₀ k)
       (H.inl_mem_range_basepoint_iterateSumCircleTimesSphere hr₀ k)
       ((isNice_iterateSumCircleTimesSphere_iff hr₀ k).mpr hN)
-      ((H.weaklyAdmissible_iterateSumCircleTimesSphere_iff r₀ k).mpr hW)
       (twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero hd k)
 
-include hr₀ hN hW in
+include hr₀ hN in
 /-- The bijectivity on homology of the projection, for any proofs that the twisted differential of
 the `k`-fold connected sum squares to zero and that the projection is a chain map. Quantifying over
 these proofs lets the induction rewrite the region Euler characteristics and reference domains of
@@ -548,23 +545,22 @@ private theorem homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijecti
   | k + 1 => by
     rw [iterateSumCircleTimesSphereEuler_succ, ReferenceDomains.iterateSumCircleTimesSphere_succ]
     intro hdk hfk
-    have hd' := H.twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero r hr₀ hN hW
+    have hd' := H.twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero r hr₀ hN
       hd k
     have hr := H.inl_mem_range_basepoint_iterateSumCircleTimesSphere hr₀ k
     have hNk := (isNice_iterateSumCircleTimesSphere_iff hr₀ k).mpr hN
-    have hWk := (H.weaklyAdmissible_iterateSumCircleTimesSphere_iff r₀ k).mpr hW
     -- The projection of the `(k + 1)`-fold sum factors through the projection of the last sum,
     -- which induces a bijection on homology.
     have hcomp : ⇑(LinearMap.homologyMap (H.iterateSumCircleTimesSphereTwistedProjection r₀ (k + 1))
           hdk hd hfk) =
         ⇑(LinearMap.homologyMap (H.iterateSumCircleTimesSphereTwistedProjection r₀ k) hd' hd
-          (H.iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential r hr₀ hN hW
+          (H.iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential r hr₀ hN
             k)) ∘
         ⇑(LinearMap.homologyMap
           ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedProjection
             (IteratedSum.inl r₀ k))
-          (twistedHatDifferential_sumCircleTimesSphere_comp_self_eq_zero _ _ hr hNk hWk hd') hd'
-          (sumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential _ _ hr hNk hWk)) := by
+          (twistedHatDifferential_sumCircleTimesSphere_comp_self_eq_zero _ _ hr hNk hd') hd'
+          (sumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential _ _ hr hNk)) := by
       -- The composite of the projections is that of the `(k + 1)`-fold sum, read on the connected
       -- sum of the `k`-fold one over the composite retraction, which agree by definition.
       let _ : RingHomCompTriple
@@ -583,11 +579,11 @@ private theorem homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijecti
       exact funext fun z => (LinearMap.homologyMap_homologyMap_of_comp_eq hgf z).symm
     rw [hcomp]
     exact (homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijective_aux hd k _ _).comp
-      (homologyMap_sumCircleTimesSphereTwistedProjection_bijective _ _ hr hNk hWk hd')
+      (homologyMap_sumCircleTimesSphereTwistedProjection_bijective _ _ hr hNk hd')
 
-include hr₀ hN hW in
+include hr₀ hN in
 /-- **The `k`-fold connected sum with `S¹ × S²` does not change the twisted homology.** Suppose
-that `r₀` contains a basepoint, that the diagram is nice and weakly admissible, and that its
+that `r₀` contains a basepoint, that the diagram is nice, and that its
 twisted hat differential squares to zero. Then the projection
 `TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphereTwistedProjection` induces a bijection
 from the twisted homology of the `k`-fold connected sum with `S¹ × S²` onto that of the original
@@ -595,12 +591,12 @@ diagram. -/
 theorem homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijective
     (hd : H.twistedHatDifferential r χ ∘ₗ H.twistedHatDifferential r χ = 0) (k : ℕ) :
     Bijective (LinearMap.homologyMap (H.iterateSumCircleTimesSphereTwistedProjection r₀ k)
-      (H.twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero r hr₀ hN hW hd k) hd
-      (H.iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential r hr₀ hN hW k)) :=
-  H.homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijective_aux r hr₀ hN hW hd k _ _
+      (H.twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero r hr₀ hN hd k) hd
+      (H.iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential r hr₀ hN k)) :=
+  H.homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijective_aux r hr₀ hN hd k _ _
 
-/-- **The twisted homology of a `k`-fold connected sum with `S¹ × S²`.** In a weakly admissible
-nice diagram whose twisted hat differential squares to zero, and for a region `r₀` containing a
+/-- **The twisted homology of a `k`-fold connected sum with `S¹ × S²`.** In a nice
+diagram whose twisted hat differential squares to zero, and for a region `r₀` containing a
 basepoint, the twisted homology of the `k`-fold connected sum with `S¹ × S²` in `r₀` is that of the
 original diagram, through the map induced by
 `TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphereTwistedProjection`. The group ring of the
@@ -610,10 +606,10 @@ noncomputable def iterateSumCircleTimesSphereTwistedHomologyEquiv
     (hd : H.twistedHatDifferential r χ ∘ₗ H.twistedHatDifferential r χ = 0) (k : ℕ) :
     ((H.iterateSumCircleTimesSphere r₀ k).twistedHatDifferential
         (r.iterateSumCircleTimesSphere r₀ k) (iterateSumCircleTimesSphereEuler χ r₀ k)).homology
-        (H.twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero r hr₀ hN hW hd k) ≃+
+        (H.twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero r hr₀ hN hd k) ≃+
       (H.twistedHatDifferential r χ).homology hd :=
   AddEquiv.ofBijective _
-    (H.homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijective r hr₀ hN hW hd k)
+    (H.homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijective r hr₀ hN hd k)
 
 /-- The equivalence sends the class of a cycle `c` to the class of its projection
 `y ↦ ε_k (c (y, q, …, q))`. -/
@@ -622,10 +618,10 @@ theorem iterateSumCircleTimesSphereTwistedHomologyEquiv_mk
     (hd : H.twistedHatDifferential r χ ∘ₗ H.twistedHatDifferential r χ = 0) (k : ℕ)
     (c : LinearMap.ker ((H.iterateSumCircleTimesSphere r₀ k).twistedHatDifferential
       (r.iterateSumCircleTimesSphere r₀ k) (iterateSumCircleTimesSphereEuler χ r₀ k))) :
-    H.iterateSumCircleTimesSphereTwistedHomologyEquiv r hr₀ hN hW hd k (Submodule.Quotient.mk c) =
+    H.iterateSumCircleTimesSphereTwistedHomologyEquiv r hr₀ hN hd k (Submodule.Quotient.mk c) =
       Submodule.Quotient.mk ⟨H.iterateSumCircleTimesSphereTwistedProjection r₀ k c,
         LinearMap.map_mem_ker_of_comp_eq _
-          (H.iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential r hr₀ hN hW k)
+          (H.iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential r hr₀ hN k)
           c.property⟩ := by
   rw [iterateSumCircleTimesSphereTwistedHomologyEquiv, AddEquiv.ofBijective_apply]
   exact LinearMap.homologyMap_mk _ _ _ _ c
@@ -639,12 +635,12 @@ theorem iterateSumCircleTimesSphereTwistedHomologyEquiv_smul
       (Multiplicative (H.iterateSumCircleTimesSphere r₀ k).periodicDomains))
     (z : ((H.iterateSumCircleTimesSphere r₀ k).twistedHatDifferential
         (r.iterateSumCircleTimesSphere r₀ k) (iterateSumCircleTimesSphereEuler χ r₀ k)).homology
-        (H.twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero r hr₀ hN hW hd k)) :
-    H.iterateSumCircleTimesSphereTwistedHomologyEquiv r hr₀ hN hW hd k (a • z) =
+        (H.twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero r hr₀ hN hd k)) :
+    H.iterateSumCircleTimesSphereTwistedHomologyEquiv r hr₀ hN hd k (a • z) =
       H.iterateSumCircleTimesSphereTwistedRetraction r₀ k a •
-        H.iterateSumCircleTimesSphereTwistedHomologyEquiv r hr₀ hN hW hd k z :=
+        H.iterateSumCircleTimesSphereTwistedHomologyEquiv r hr₀ hN hd k z :=
   map_smulₛₗ (LinearMap.homologyMap (H.iterateSumCircleTimesSphereTwistedProjection r₀ k) _ hd
-    (H.iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential r hr₀ hN hW k)) a z
+    (H.iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential r hr₀ hN k)) a z
 
 /-- **Each `1 + tᵢ` annihilates the twisted homology of a `k`-fold connected sum with
 `S¹ × S²`**, where `tᵢ` is the monomial of the sphere class of the `i`-th sum: the classes of the
@@ -653,11 +649,11 @@ theorem iterateSumCircleTimesSphere_one_add_single_smul_eq_zero
     (hd : H.twistedHatDifferential r χ ∘ₗ H.twistedHatDifferential r χ = 0) {k : ℕ} (i : Fin k)
     (z : ((H.iterateSumCircleTimesSphere r₀ k).twistedHatDifferential
         (r.iterateSumCircleTimesSphere r₀ k) (iterateSumCircleTimesSphereEuler χ r₀ k)).homology
-        (H.twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero r hr₀ hN hW hd k)) :
+        (H.twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero r hr₀ hN hd k)) :
     (1 + single (Multiplicative.ofAdd
         (H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ k (0, Pi.single i 1)))
         (1 : ZMod 2)) • z = 0 := by
-  apply (H.iterateSumCircleTimesSphereTwistedHomologyEquiv r hr₀ hN hW hd k).injective
+  apply (H.iterateSumCircleTimesSphereTwistedHomologyEquiv r hr₀ hN hd k).injective
   rw [iterateSumCircleTimesSphereTwistedHomologyEquiv_smul,
     iterateSumCircleTimesSphereTwistedRetraction_one_add_single, zero_smul, map_zero]
 
@@ -674,7 +670,7 @@ theorem twistedHatDifferential_iterateSumCircleTimesSphere_lensSpace_comp_self_e
   obtain ⟨r₀⟩ := ReferenceDomains.instNonempty (H := lensSpace 1 1 0)
   exact (twistedHatDifferential_comp_self_eq_zero_iff _ r).mp
     (twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero _ r₀
-      mem_range_basepoint_lensSpace isNice_lensSpace weaklyAdmissible_lensSpace
+      mem_range_basepoint_lensSpace isNice_lensSpace
       (twistedHatDifferential_lensSpace_comp_self_eq_zero r₀) k)
 
 end HeegaardRegionSystem

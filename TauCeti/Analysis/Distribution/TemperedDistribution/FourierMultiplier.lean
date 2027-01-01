@@ -11,6 +11,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
+import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 /-!
 # Fourier multipliers on tempered distributions
@@ -37,6 +38,10 @@ over `ℂ`.
 ## Main results
 
 * `TemperedDistribution.fourierMultiplierCLM_add`: Fourier multipliers are additive in the symbol.
+* `TemperedDistribution.fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul`: a
+  decomposition `g = ∑ₖ g hₖ` of a symbol splits its multiplier as `g(D) = ∑ₖ g(D) hₖ(D)`.
+* `TemperedDistribution.fourierMultiplierCLM_postcomp`: Fourier multipliers commute with a
+  continuous linear map applied to the values.
 * `TemperedDistribution.fourierMultiplierCLM_apply_apply_transpose`: the transpose of a multiplier
   is the multiplier on Schwartz functions with the reflected symbol, `(T_g u) f = u (T_{g(-·)} f)`.
 * `TemperedDistribution.fourierMultiplierCLM_apply_apply_of_even`: a multiplier with an even
@@ -135,6 +140,15 @@ theorem fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth {g : E → ℂ}
   rw [fourierMultiplierCLM_apply, smulLeftCLM_eq_zero_of_not_hasTemperateGrowth hg, zero_apply,
     FourierTransform.fourierInv_zero, zero_apply]
 
+/-- Fourier multipliers commute with a continuous linear map `L` applied to the values of a tempered
+distribution. -/
+theorem fourierMultiplierCLM_postcomp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    (g : E → ℂ) (L : F →L[ℂ] G) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM G g (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u) =
+      PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L (fourierMultiplierCLM F g u) := by
+  ext ψ
+  simp only [fourierMultiplierCLM_apply_apply, PointwiseConvergenceCLM.postcomp_apply_apply]
+
 /-- **Fourier multipliers commute**, `T_{g₁} (T_{g₂} u) = T_{g₂} (T_{g₁} u)`, for arbitrary symbols:
 if one of them does not have temperate growth, its multiplier is `0` and both sides vanish. -/
 theorem fourierMultiplierCLM_fourierMultiplierCLM_comm (g₁ g₂ : E → ℂ) (u : 𝓢'(E, F)) :
@@ -174,6 +188,24 @@ theorem fourierMultiplierCLM_add {g₁ g₂ : E → ℂ} (hg₁ : g₁.HasTemper
     fourierMultiplierCLM F (g₁ + g₂) = fourierMultiplierCLM F g₁ + fourierMultiplierCLM F g₂ := by
   ext f u
   simp [SchwartzMap.smulLeftCLM_add hg₁ hg₂]
+
+/-- **A partition of a symbol splits its multiplier.** If `g = ∑_{k ∈ s} g hₖ`, with the `hₖ` of
+temperate growth, then `g(D) u = ∑_{k ∈ s} g(D) hₖ(D) u` for every tempered distribution `u`. -/
+theorem fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul {ι : Type*} {g : E → ℂ}
+    {h : ι → E → ℂ} {s : Finset ι} (hh : ∀ k ∈ s, (h k).HasTemperateGrowth)
+    (hgh : ∀ ξ, g ξ = ∑ k ∈ s, g ξ * h k ξ) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F g u =
+      ∑ k ∈ s, fourierMultiplierCLM F g (fourierMultiplierCLM F (h k) u) := by
+  -- Without temperate growth both sides are the junk value `0`.
+  by_cases hg : g.HasTemperateGrowth
+  swap
+  · simp [fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth hg]
+  have hsymb : g = fun ξ ↦ ∑ k ∈ s, (h k * g) ξ :=
+    funext fun ξ ↦ (hgh ξ).trans (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _)
+  conv_lhs => rw [hsymb, fourierMultiplierCLM_sum F fun k hk ↦ (hh k hk).mul hg]
+  rw [_root_.sum_apply]
+  exact Finset.sum_congr rfl fun k hk ↦
+    (fourierMultiplierCLM_fourierMultiplierCLM_apply (hh k hk) hg u).symm
 
 open Real Complex in
 /-- The directional derivative `∂ₘ` is the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`. -/

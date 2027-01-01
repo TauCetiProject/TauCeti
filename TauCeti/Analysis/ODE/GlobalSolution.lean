@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.ODE.Transform
 import TauCeti.Analysis.ODE.Nonautonomous
 
@@ -29,6 +31,8 @@ weighted Picard contraction in `TauCeti.Analysis.ODE.Nonautonomous`.
 * `ODE.globalSolution_congr`: it does not depend on the chosen Lipschitz bound.
 * `ODE.globalSolution_add`: the flow law, following the solution for two successive times.
 * `ODE.globalSolution_neg`: reversing time solves the negated field.
+* `ODE.map_globalSolution`: a continuous linear map that intertwines two fields along an orbit
+  segment maps that segment to the corresponding solution.
 * `ODE.dist_globalSolution_le`: two solutions drift apart at most exponentially.
 * `ODE.continuous_globalSolution`: joint continuity in time and initial condition.
 
@@ -108,6 +112,22 @@ theorem globalSolution_neg (v : E → E) {K : ℝ≥0} (hv : LipschitzWith K v) 
     simpa only [Function.comp_def, Pi.smul_def, mul_neg_one, neg_one_smul, Pi.neg_def] using
       (isIntegralCurve_globalSolution v hv x).comp_mul (-1)
   simpa using congrFun (eq_globalSolution (fun z ↦ -v z) hv.neg hγ) t
+
+/-- A continuous linear map intertwining two fields along the solution from time zero to
+time `t` maps its endpoint to the corresponding endpoint for the second field. -/
+theorem map_globalSolution {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    (A : E →L[ℝ] F) {v : E → E} {w : F → F} {K K' : ℝ≥0} (hv : LipschitzWith K v)
+    (hw : LipschitzWith K' w) (x : E) (t : ℝ)
+    (h : ∀ s ∈ uIcc 0 t, w (A (globalSolution v hv x s)) = A (v (globalSolution v hv x s))) :
+    A (globalSolution v hv x t) = globalSolution w hw (A x) t := by
+  let γ := fun r ↦ A (globalSolution v hv x r)
+  have hγ (s : ℝ) (hs : s ∈ uIcc 0 t) : HasDerivWithinAt γ (w (γ s)) (uIcc 0 t) s := by
+    dsimp only [γ]
+    rw [h s hs]
+    exact (A.hasFDerivAt.comp_hasDerivAt s (hasDerivAt_globalSolution v hv x s)).hasDerivWithinAt
+  have heq := eqOn_nonautonomousSolution_of_hasDerivWithinAt (fun _ ↦ w)
+    (fun _ ↦ continuous_const) (fun _ ↦ hw) ordConnected_uIcc left_mem_uIcc hγ right_mem_uIcc
+  simpa only [γ, globalSolution, nonautonomousSolution_self] using heq
 
 /-- **Continuous dependence on the initial condition.** Two global solutions drift apart at most
 exponentially, at the rate given by the Lipschitz constant of the vector field, in both time

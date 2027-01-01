@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.Algebra.TensorProduct.BaseChange
 
@@ -29,6 +30,8 @@ with `endOfPoint M`.
 * `TauCeti.Comodule.cancelBaseChange_conjRingEquiv_endOfPoint_liftEquiv`: conjugating the
   scalar-extended action of a lifted point across `cancelBaseChange` recovers `endOfPoint M`;
   `TauCeti.Comodule.cancelBaseChange_endOfPoint_liftEquiv` is its pointwise form.
+* `TauCeti.Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff`: a lifted point acts on `1 ⊗ v` by a
+  scalar exactly when the original point acts by it on the image of `v` in `R ⊗[k] M`.
 * `TauCeti.Comodule.cancelBaseChange_comp_endOfPoint_regular_liftEquiv`: `cancelBaseChange`
   intertwines right translation by a lifted point on the regular comodule of `K ⊗[k] H` with right
   translation by the original point on the regular comodule of `H`.
@@ -39,12 +42,16 @@ with `endOfPoint M`.
   point action minus the identity is invariant under base change of points.
 * `TauCeti.Comodule.basePointsRepresentation_baseChangePointsMulEquiv`: for `R = K`, the
   base-valued action on `K ⊗[k] M` agrees with `endOfPoint M`.
+* `TauCeti.Comodule.basePointsRepresentation_pointsBaseChange`: the base change of a `k`-valued
+  point acts on `K ⊗[k] M` by the scalar extension of the original action.
 * `TauCeti.Comodule.smul_endOfPoint`: automorphisms of `K` over `k` act compatibly on points and
   on `K ⊗[k] M`.
 * `TauCeti.Comodule.iterate_endOfPoint_smul`: the iterates of the semilinear map `x ↦ b (σ x)` of
   `K ⊗[k] M`, for a `K`-valued point `b`, are computed by the twisted norms of `b`.
 * `TauCeti.HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEquiv`: on the regular comodule,
   the scalar-extended action of a point is right translation by the lifted point.
+* `WithConv.ofConv_endOfPoint_regular`: the value of `g` at the translate of a function by
+  `p` is the value of `g p` at the function.
 -/
 
 public section
@@ -98,6 +105,21 @@ theorem cancelBaseChange_endOfPoint_liftEquiv
   have h := LinearMap.congr_fun (cancelBaseChange_conjRingEquiv_endOfPoint_liftEquiv (K := K) f)
     (TensorProduct.AlgebraTensorModule.cancelBaseChange k K R R M y)
   rwa [LinearEquiv.conjRingEquiv_apply_apply, LinearEquiv.symm_apply_apply] at h
+
+/-- The lifted point acts on `1 ⊗ v` in `R ⊗[K] (K ⊗[k] M)` as multiplication by `c` exactly when
+the original point acts by `c` on the image of `v` in `R ⊗[k] M`. -/
+theorem endOfPoint_liftEquiv_one_tmul_eq_tmul_iff
+    {R : Type y} [CommSemiring R] [Algebra k R] [Algebra K R] [IsScalarTower k K R]
+    (f : H →ₐ[k] R) (c : R) (v : K ⊗[k] M) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    endOfPoint (K ⊗[k] M) (AlgHom.liftEquiv k K H R f) (1 ⊗ₜ v) = c ⊗ₜ v ↔
+      endOfPoint M f ((IsScalarTower.toAlgHom k K R).toLinearMap.rTensor M v) =
+        c • (IsScalarTower.toAlgHom k K R).toLinearMap.rTensor M v := by
+  let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
+  rw [← (TensorProduct.AlgebraTensorModule.cancelBaseChange k K R R M).injective.eq_iff,
+    cancelBaseChange_endOfPoint_liftEquiv,
+    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor,
+    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul]
 
 /-- Cancelling the base change intertwines the actions on the regular comodules: right translation
 by the lifted point on `K ⊗[k] H`, the regular comodule of the base-changed coalgebra, corresponds
@@ -170,10 +192,8 @@ theorem smul_endOfPoint (σ : K ≃ₐ[k] K) (g : WithConv (H →ₐ[k] K)) (x :
     σ • endOfPoint M g.ofConv x =
       endOfPoint M (AlgHom.mapValue (σ : K →ₐ[k] K) g).ofConv (σ • x) := by
   have h := LinearMap.congr_fun (rTensor_comp_endOfPoint M (σ : K →ₐ[k] K) g.ofConv) x
-  have hσ (y : K ⊗[k] M) : (σ : K →ₐ[k] K).toLinearMap.rTensor M y = σ • y := by
-    rw [AlgEquiv.toAlgHom_toLinearMap, LinearMap.rTensor_def, ScalarAut.tensorProductMap_eq_smul]
-  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hσ,
-    AlgHom.mapValue_apply, ofConv_toConv] using h
+  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    ScalarAut.rTensor_toLinearMap_eq_smul, AlgHom.mapValue_apply, ofConv_toConv] using h
 
 /-- **Iterates of a twisted Frobenius.** The `n`-th iterate of the `σ`-semilinear map `x ↦ b (σ x)`
 of `K ⊗[k] M` is `x ↦ N_n(b) (σ ^ n x)`, where `N_n(b) = b σ(b) ⋯ σ^(n-1)(b)` is the twisted norm of
@@ -217,6 +237,16 @@ theorem basePointsRepresentation_baseChangePointsMulEquiv
   | add a b ha hb => simp_all only [TensorProduct.tmul_add, map_add, smul_add]
   | tmul n h => simp [TensorProduct.smul_tmul', smul_eq_mul, mul_comm]
 
+/-- The base change of a `k`-valued point `g` acts on the base-changed comodule `K ⊗[k] M` by the
+scalar extension of the action of `g` on `M`. -/
+@[simp]
+theorem basePointsRepresentation_pointsBaseChange (g : WithConv (H →ₐ[k] k)) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    basePointsRepresentation (H := K ⊗[k] H) (K ⊗[k] M) (AlgHom.pointsBaseChange K g) =
+      (basePointsRepresentation (H := H) M g).baseChange K := by
+  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    basePointsRepresentation_baseChangePointsMulEquiv, endOfPoint_mapValue_algebraOfId]
+
 end HopfAlgebra
 
 section Regular
@@ -236,5 +266,24 @@ theorem _root_.TauCeti.HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEqu
   rw [← lid_endOfPoint_regular, ← basePointsRepresentation_apply, h]
 
 end Regular
+
+/-- The value of a point `g` of `K ⊗[k] H` at the translate of a function `x` by a `K`-valued point
+`p` of `H` is the value of `g p` at `x`. -/
+@[simp]
+theorem _root_.WithConv.ofConv_endOfPoint_regular {k : Type u} {H : Type v} {K : Type x}
+    [CommSemiring k] [Semiring H] [Bialgebra k H] [CommSemiring K] [Algebra k K]
+    (g : WithConv (K ⊗[k] H →ₐ[K] K)) (p : WithConv (H →ₐ[k] K)) (x : K ⊗[k] H) :
+    g.ofConv (endOfPoint H p.ofConv x) = (g * AlgHom.baseChangePointsMulEquiv p).ofConv x := by
+  obtain ⟨g, rfl⟩ := AlgHom.baseChangePointsMulEquiv.surjective g
+  rw [← map_mul]
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul s h =>
+    rw [endOfPoint_tmul, map_smul, instSelf_coact, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+      AlgHom.baseChangePointsMulEquiv_apply_ofConv, AlgHom.liftEquiv_tmul, AlgHom.convMul_apply]
+    congr 1
+    induction Coalgebra.comul (R := k) h with
+    | add a b ha hb => simp only [map_add, ha, hb]
+    | tmul a b => simp [mul_comm]
 
 end TauCeti.Comodule

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Smooth
-public import TauCeti.Geometry.Manifold.Complex.KahlerMetric
+public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 
 /-!
@@ -114,17 +114,8 @@ theorem isKahlerMetric_potentialMetric : IsKahlerMetric (potentialMetric u hu hp
 theorem fundamentalForm_potentialMetric
     (h : ∀ x (v w : E), (potentialMetric u hu hpsh).inner x (I • v) (I • w) =
       (potentialMetric u hu hpsh).inner x v w) :
-    (potentialMetric u hu hpsh).fundamentalForm h = ddbarSmoothForm u hu := by
-  -- `key` is stated for vectors of the model space `E`, where the Levi form lives;
-  -- `TangentSpace 𝓘(ℝ, E) x` is `E` by definition, which is how the final `exact` applies `key` to
-  -- tangent vectors.
-  have key (x : M) (v w : E) : (potentialMetric u hu hpsh).inner x (I • v) w =
-      (ddbarSmoothForm u hu).eval₂ x v w :=
-    (potentialMetric_inner hu hpsh x (I • v) w).trans <|
-      Eq.trans (by simp) (eval₂_ddbarSmoothForm hu x v w).symm
-  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  rw [Bundle.ContMDiffRiemannianMetric.eval₂_fundamentalForm,
-    ofComplexManifold_apply_tangentSpace]
-  exact key x v w
+    (potentialMetric u hu hpsh).fundamentalForm h = ddbarSmoothForm u hu :=
+  ContMDiffRiemannianMetric.fundamentalForm_eq_of_inner_eq _ h
+    ((compatible_ddbarSmoothForm_iff hu).2 hpsh).metric_inner
 
 end TauCeti

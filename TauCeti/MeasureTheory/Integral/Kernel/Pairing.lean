@@ -24,7 +24,9 @@ product (`MeasureTheory.Integrable.inner_fst_snd`), and Fubini's theorem writes 
 integrals as its integral, `⟪∫ u, ∫ v⟫ = ∫∫ ⟪u x, v y⟫`
 (`TauCeti.inner_integral_integral_eq_integral_prod`). Applied to a function paired with itself, a
 bound on this double integral bounds the norm of the integral, the `TT*` argument
-(`TauCeti.enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le`).
+(`TauCeti.enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le`). Exchanging the two arguments of
+the pairing over a region conjugates its integral and reflects the region
+(`TauCeti.setIntegral_inner_eq_conj`).
 -/
 
 public section
@@ -65,6 +67,19 @@ theorem inner_integral_integral_eq_integral_prod {u : α → V} {v : β → V} (
   exact (integral_inner_left hu _).symm
 
 end Inner
+
+/-- Exchanging the arguments of a pairing over a region `W` of a product conjugates the integral
+and reflects the region:
+`∫_W ⟪f x, g y⟫ d(μ × ν) = conj (∫_{swap⁻¹' W} ⟪g y, f x⟫ d(ν × μ))`. -/
+theorem setIntegral_inner_eq_conj {α β 𝕜 V : Type*} {mα : MeasurableSpace α}
+    {mβ : MeasurableSpace β} {μ : Measure α} {ν : Measure β} [SFinite μ] [SFinite ν] [RCLike 𝕜]
+    [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] (W : Set (α × β)) (f : α → V) (g : β → V) :
+    ∫ z in W, ⟪f z.1, g z.2⟫_𝕜 ∂(μ.prod ν) =
+      starRingEnd 𝕜 (∫ z in Prod.swap ⁻¹' W, ⟪g z.1, f z.2⟫_𝕜 ∂(ν.prod μ)) := by
+  rw [← integral_conj]
+  conv_lhs => rw [← Measure.measurePreserving_swap.setIntegral_preimage_emb
+    MeasurableEquiv.prodComm.measurableEmbedding _ W]
+  simp only [Prod.fst_swap, Prod.snd_swap, inner_conj_symm]
 
 /-- **`TT*` for an integral.** A bound `|∫∫ ⟪u(x), u(y)⟫ dx dy| ≤ C a²` on the pairings over the
 product gives `‖∫ u‖ ≤ √C a`: in a complete space and for an integrable `u`, the double integral

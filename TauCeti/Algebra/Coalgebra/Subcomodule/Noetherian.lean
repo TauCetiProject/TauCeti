@@ -32,6 +32,8 @@ algebra of a flat affine group scheme over a noetherian ring, for instance over 
   generated subcomodule.
 * `TauCeti.Subcomodule.exists_finite_subcomodule_of_fg_of_flat`: every finitely generated
   submodule lies in a finitely generated subcomodule.
+* `TauCeti.Subcomodule.exists_finite_le_span_eq_top`: a comodule that is also a finitely generated
+  module over a semiring `A` is spanned over `A` by a finitely generated subcomodule.
 * `TauCeti.Subcomodule.sSup_finiteSubcomodules_eq_top_of_flat`: the finitely generated
   subcomodules have supremum `⊤`.
 * `TauCeti.Subcomodule.exists_finite_coact_mem_range_lTensor`: the coefficients of a finitely
@@ -74,6 +76,17 @@ coalgebra lies in a finitely generated subcomodule. -/
 theorem exists_finite_subcomodule_of_fg_of_flat (P : Submodule R M) (hP : P.FG) :
     ∃ N : Subcomodule R C M, Module.Finite R N.toSubmodule ∧ P ≤ N.toSubmodule :=
   exists_finite_subcomodule_of_fg_of_exists_mem exists_finite_subcomodule_mem_of_flat P hP
+
+/-- **Finitely generated spanning subcomodules.** Let `C` be a flat coalgebra over a noetherian ring
+`R`, and `M` a `C`-comodule that is also a finitely generated module over a semiring `A`. Every
+finitely generated `R`-submodule `P` of `M` is contained in a subcomodule of `M` that is finitely
+generated over `R` and spans `M` over `A`. For a comodule over `A ⊗[R] C`, use the structure
+`TauCeti.Comodule.restrictScalars`. -/
+theorem exists_finite_le_span_eq_top {A : Type*} [Semiring A] [Module A M] [Module.Finite A M]
+    {P : Submodule R M} (hP : P.FG) :
+    ∃ L : Subcomodule R C M, Module.Finite R L.toSubmodule ∧ P ≤ L.toSubmodule ∧
+      Submodule.span A (L : Set M) = ⊤ :=
+  exists_finite_le_span_eq_top_of_exists_mem exists_finite_subcomodule_mem_of_flat hP
 
 /-- Over a noetherian ring, the finitely generated subcomodules of a comodule over a flat
 coalgebra have supremum `⊤`. -/

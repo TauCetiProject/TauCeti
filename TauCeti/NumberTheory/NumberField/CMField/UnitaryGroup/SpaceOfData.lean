@@ -10,6 +10,7 @@ public import TauCeti.Analysis.HeisenbergModel.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The Banach space of data of a hermitian space
@@ -51,6 +52,8 @@ finite vacuum.
 * `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp_of_mem`: `ϱ_f(x) ϱ_f(y) = ϱ_f(x + y)` for
   `x, y ∈ Ôⁿ`, and `TauCeti.WeilData.innerSL_finHeisenbergOp`: the operators `ϱ_f(z)` are
   unitary.
+* `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp_of_star_dotProduct_mem`:
+  the operators at `x` and `y` compose to the operator at `x + y` when `y* x` is integral.
 * `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp_eq_smul_swap`:
   `ϱ_f(x) ϱ_f(y) = ψ₀(y* x) · ϱ_f(y) ϱ_f(x)`, for the self-dual character `ψ₀` of `𝔸_f`.
 * `TauCeti.WeilData.selfDualAddChar_eq_one_of_innerSL_ne_zero`: if `ϱ_f(y)` fixes `f` and `u` and
@@ -413,19 +416,6 @@ theorem innerSL_finHeisenbergOp (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f f' :
     ReproducingModel.innerSL_heisenbergRep, ← mul_assoc, RingHom.id_apply,
     Circle.coe_mul_conj, one_mul]
 
-/-- **The finite Heisenberg operators represent `Ôⁿ`**: `ϱ_f(x) ϱ_f(y) = ϱ_f(x + y)` for integral
-vectors `x` and `y`. -/
-theorem finHeisenbergOp_finHeisenbergOp_of_mem (s : n → ℤˣ) {x y : n → 𝔸ᶠ[E]}
-    (hx : x ∈ piIntegralAdeles (𝓞 E) E n) (hy : y ∈ piIntegralAdeles (𝓞 E) E n)
-    (f : W.spaceOfData s) :
-    W.finHeisenbergOp s x (W.finHeisenbergOp s y f) = W.finHeisenbergOp s (x + y) f := by
-  rw [mem_piIntegralAdeles] at hx hy
-  -- the semicharacter is additive on `Ôⁿ`
-  simp only [finHeisenbergOp_apply, map_smul, dataHeisenbergRep_finVec_dataHeisenbergRep_finVec,
-    finiteDatum_apply, smul_smul,
-    W.semichar_add_of_forall_mem hx hy, Circle.coe_mul]
-  ring_nf
-
 /-- **The composition law of the finite Heisenberg operators**: `ϱ_f(x) ϱ_f(y)` is
 `ϱ_f(x + y)` times the scalar `semi(x) semi(y) β_f(x, y) / semi(x + y)`. -/
 theorem finHeisenbergOp_finHeisenbergOp (s : n → ℤˣ) (x y : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
@@ -438,6 +428,32 @@ theorem finHeisenbergOp_finHeisenbergOp (s : n → ℤˣ) (x y : n → 𝔸ᶠ[E
   have h := Circle.coe_ne_zero (W.semichar (x + y))
   rw [Circle.coe_div, Circle.coe_mul]
   field_simp
+
+/-- If the finite Hermitian pairing `y* x` is integral, composing the finite Heisenberg
+operators at `x` and `y` gives the operator at `x + y`. -/
+theorem finHeisenbergOp_finHeisenbergOp_of_star_dotProduct_mem (s : n → ℤˣ)
+    {x y : n → 𝔸ᶠ[E]} (hxy : star y ⬝ᵥ x ∈ integralAdeles (𝓞 E) E)
+    (f : W.spaceOfData s) :
+    W.finHeisenbergOp s x (W.finHeisenbergOp s y f) = W.finHeisenbergOp s (x + y) f := by
+  have htrace : algebraMap E 𝔸ᶠ[E] (star W.traceOne) ∈ integralAdeles (𝓞 E) E := by
+    rw [algebraMap_star_comm, star_mem_integralAdeles_iff]
+    exact W.algebraMap_traceOne_mem_integralAdeles
+  have hchar := W.selfDualAddChar_eq_one_of_mem (mul_mem htrace hxy)
+  have h := W.semichar_mul_semichar_mul_finiteDatum_mul_semichar x y
+  rw [hchar, Circle.coe_one, mul_one, pow_two] at h
+  have hscalar := mul_right_cancel₀ (Circle.coe_ne_zero (W.semichar (x + y))) h
+  rw [finHeisenbergOp_finHeisenbergOp, Circle.coe_div, Circle.coe_mul, div_mul_eq_mul_div,
+    hscalar, div_self (Circle.coe_ne_zero _), one_smul]
+
+/-- The finite Heisenberg operators of two integral vectors compose to the operator of their
+sum. -/
+theorem finHeisenbergOp_finHeisenbergOp_of_mem (s : n → ℤˣ) {x y : n → 𝔸ᶠ[E]}
+    (hx : x ∈ piIntegralAdeles (𝓞 E) E n) (hy : y ∈ piIntegralAdeles (𝓞 E) E n)
+    (f : W.spaceOfData s) :
+    W.finHeisenbergOp s x (W.finHeisenbergOp s y f) = W.finHeisenbergOp s (x + y) f :=
+  W.finHeisenbergOp_finHeisenbergOp_of_star_dotProduct_mem s
+    (TauCeti.dotProduct_mem (forall_star_apply_mem_integralAdeles_iff.2 (mem_piIntegralAdeles.1 hy))
+      (mem_piIntegralAdeles.1 hx)) f
 
 /-- **Twisted commutation of the finite Heisenberg operators**:
 `ϱ_f(x) ϱ_f(y) = ψ₀(y* x) · ϱ_f(y) ϱ_f(x)`, where `y* x = Σ_i conj y_i x_i`. -/

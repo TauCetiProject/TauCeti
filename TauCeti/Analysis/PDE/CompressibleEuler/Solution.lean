@@ -47,6 +47,8 @@ The main results are:
   derivative `(r, y, σ)` of the field;
 * `TauCeti.CompressibleEuler.EquationOfState.IsSolution.comp_smul_add`: the pullback
   `q ↦ U (k q + b)`, `k ≠ 0`, of a classical solution is a classical solution;
+* `TauCeti.CompressibleEuler.EquationOfState.isSolution_of_forall_exists_mem_nhdsWithin`: being a
+  classical solution is a local property;
 * congruence with fields agreeing on `D`, change of the equation of state away from the states of
   the field, restriction to smaller sets, constant states, and the expanding flow
   `ρ = ρ₀ (1 + t)⁻ⁿ`, `v = x / (1 + t)`, which is a solution for every equation of state.
@@ -145,6 +147,36 @@ theorem pressureVariation_def (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     e.pressureVariation U Y =
       e.densityDerivative (U.1, U.2.2) * Y.1 + e.entropyDerivative (U.1, U.2.2) * Y.2.2 := (rfl)
 
+/-- The variation of the pressure is additive in the variation of the state. -/
+@[simp]
+theorem pressureVariation_add (U Y Z : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.pressureVariation U (Y + Z) = e.pressureVariation U Y + e.pressureVariation U Z := by
+  simp only [pressureVariation_def, Prod.fst_add, Prod.snd_add]
+  ring
+
+/-- The variation of the pressure is homogeneous in the variation of the state. -/
+@[simp]
+theorem pressureVariation_smul (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) (a : ℝ)
+    (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.pressureVariation U (a • Y) = a * e.pressureVariation U Y := by
+  simp only [pressureVariation_def, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  ring
+
+/-- The zero variation of the state does not change the pressure. -/
+@[simp]
+theorem pressureVariation_zero (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.pressureVariation U 0 = 0 := by
+  simp [pressureVariation_def]
+
+variable {e} in
+/-- At an admissible state the variation of the pressure is `c² r + ∂_sP σ`, with `c` the sound
+speed. -/
+theorem pressureVariation_eq_soundSpeed_sq_mul_add {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (hU : (U.1, U.2.2) ∈ e.domain) (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.pressureVariation U Y = e.soundSpeed (U.1, U.2.2) ^ 2 * Y.1 +
+      e.entropyDerivative (U.1, U.2.2) * Y.2.2 := by
+  rw [pressureVariation_def, e.soundSpeed_sq hU]
+
 /-- A classical solution of the full compressible Euler system on a spacetime set `D` for the
 equation of state `e`. The fluid field `U = (ρ, v, s)` is `C¹` on `D` with admissible
 density–entropy pairs, and with `B = ∂ₜ + v · ∇` the material derivative,
@@ -238,6 +270,33 @@ theorem IsSolution.congr {U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × Eucl
 theorem isSolution_congr {U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     (hEq : EqOn U' U D) : e.IsSolution D U' ↔ e.IsSolution D U :=
   ⟨fun h ↦ h.congr hEq.symm, fun h ↦ h.congr hEq⟩
+
+open Topology in
+/-- **Being a classical solution is a local property.** A field is a classical solution on `D` if
+each point of `D` has a neighbourhood within `D` on which it is one. -/
+theorem isSolution_of_forall_exists_mem_nhdsWithin
+    (h : ∀ q ∈ D, ∃ D' ⊆ D, D' ∈ 𝓝[D] q ∧ e.IsSolution D' U) : e.IsSolution D U := by
+  have key (q) (hq : q ∈ D) : ∃ D', q ∈ D' ∧ e.IsSolution D' U ∧ UniqueDiffWithinAt ℝ D q ∧
+      ContDiffWithinAt ℝ 1 U D q ∧ fderivWithin ℝ U D q = fderivWithin ℝ U D' q ∧
+      fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q =
+        fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D' q := by
+    obtain ⟨D', hsub, hD', hU⟩ := h q hq
+    have hq' : q ∈ D' := mem_of_mem_nhdsWithin hq hD'
+    have hC := (hU.contDiffOn q hq').mono_of_mem_nhdsWithin hD'
+    have hP := (hU.contDiffOn_pressure q hq').mono_of_mem_nhdsWithin hD'
+    exact ⟨D', hq', hU, (hU.uniqueDiffOn q hq').mono hsub, hC,
+      (fderivWithin_subset hsub (hU.uniqueDiffOn q hq')
+        (hC.differentiableWithinAt one_ne_zero)).symm,
+      (fderivWithin_subset hsub (hU.uniqueDiffOn q hq')
+        (hP.differentiableWithinAt one_ne_zero)).symm⟩
+  refine ⟨fun q hq ↦ ?_, fun q hq ↦ ?_, fun q hq ↦ ?_, fun q hq ↦ ?_, fun q hq w ↦ ?_,
+    fun q hq ↦ ?_⟩ <;> obtain ⟨D', hq', hU, hD, hC, hd, hP⟩ := key q hq
+  · exact hD
+  · exact hC
+  · exact hU.mem_domain q hq'
+  · simpa only [hd] using hU.mass q hq'
+  · simpa only [hd, hP] using hU.momentum q hq' w
+  · simpa only [hd] using hU.entropy q hq'
 
 /-- The Euler system sees an equation of state only through the states of the field: a classical
 solution for `e` whose states are admissible for `e'`, with the same pressure, is one for `e'`. -/

@@ -58,6 +58,9 @@ The first three theorems assume the local limit theorem for `Sₙ`, in the form 
   the scale `√n`, for steps of maximal span `d` on `c + dℤ` and mean `0`:
   `n · √n · P(τₖ = n) → d k g(0)` along the `n` with `d ∣ k + n c`, with the same `g`.
 
+The third statement follows from the first by `Filter.Tendsto.natCast_mul_mul_of_abs_sub_le`, which
+applies to any sequence of probabilities with an estimate of this form.
+
 ## References
 
 * I. Kortchemski, *A simple proof of Duquesne's theorem on contour processes of conditioned
@@ -72,6 +75,23 @@ public section
 
 open MeasureTheory ProbabilityTheory Filter Finset
 open scoped Topology
+
+/-- **From an estimate with error proportional to `k` to a limit.** Let `d ≠ 0` and `z n → z₀`, and
+suppose that for every `ε > 0`, eventually `|(a n / d) · n · p n - k · z n| ≤ ε k`. Then
+`n · a n · p n → d k z₀`. The local limit theorems for first passage times and for sizes of forests
+have this form for a fixed starting point or a fixed number of trees `k`, with `p n` the probability
+of the value `n` and `l` the filter `n → ∞` along a residue class. -/
+theorem Filter.Tendsto.natCast_mul_mul_of_abs_sub_le {l : Filter ℕ} {a p z : ℕ → ℝ} {d k z₀ : ℝ}
+    (hz : Tendsto z l (𝓝 z₀)) (hd : d ≠ 0)
+    (h : ∀ ε > 0, ∀ᶠ n : ℕ in l, |a n / d * n * p n - k * z n| ≤ ε * k) :
+    Tendsto (fun n : ℕ ↦ n * a n * p n) l (𝓝 (d * k * z₀)) := by
+  have hsub : (fun n : ℕ ↦ a n / d * n * p n - k * z n) =o[l] fun _ ↦ k :=
+    Asymptotics.isLittleO_iff.2 fun ε hε ↦ (h ε hε).mono fun n hn ↦
+      hn.trans (mul_le_mul_of_nonneg_left (le_abs_self k) hε.le)
+  have hlim := ((hsub.tendsto_zero_of_tendsto tendsto_const_nhds).add (hz.const_mul k)).const_mul d
+  simp only [sub_add_cancel, zero_add, ← mul_assoc] at hlim
+  refine hlim.congr fun n ↦ ?_
+  field_simp
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -146,25 +166,6 @@ theorem eventually_abs_mul_measureReal_firstHit_sub_le_of_localLimit (hindep : i
         exact hn.trans (by gcongr)
     _ = ε := by field_simp
 
-/-- For a fixed starting point `k`, the two terms of the local limit theorem for `τₖ` have a
-difference that tends to `0` along the `n` with `d ∣ k + n c`. -/
-private theorem tendsto_mul_measureReal_firstHit_sub (hindep : iIndepFun Y P)
-    (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hstep : ∀ᵐ ω ∂P, -1 ≤ Y 0 ω)
-    (hloc : ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ j : ℤ, (d : ℤ) ∣ j - n * c →
-      |a n / d * P.real {ω | ∑ i ∈ range n, Y i ω = j} - g ((j - b n) / a n)| ≤ ε) (k : ℕ) :
-    Tendsto (fun n : ℕ ↦ a n / d * n *
-        P.real {ω | (∀ s < n, 0 < (k : ℤ) + ∑ i ∈ range s, Y i ω) ∧
-          (k : ℤ) + ∑ i ∈ range n, Y i ω = 0} - k * g ((-k - b n) / a n))
-      (atTop ⊓ 𝓟 {n | (d : ℤ) ∣ k + n * c}) (𝓝 0) := by
-  refine Metric.nhds_basis_closedBall.tendsto_right_iff.2 fun ε hε ↦ eventually_inf_principal.2 ?_
-  filter_upwards [hindep.localLimit_firstHit_of_localLimit hident hstep hloc
-    (ε / (k + 1)) (by positivity)] with n hn hdvd
-  rw [mem_closedBall_zero_iff, Real.norm_eq_abs]
-  refine (hn k hdvd).trans ?_
-  rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-  gcongr
-  exact (lt_add_one _).le
-
 /-- **First passage from a fixed starting point.** Under the hypotheses of
 `localLimit_firstHit_of_localLimit`, with `a n → ∞`, `b n / a n → y` and `g` continuous at `-y`,
 `n · a n · P(τₖ = n) → d k g(-y)` along the `n` with `d ∣ k + n c`. The statement is vacuous if
@@ -194,28 +195,11 @@ theorem tendsto_mul_measureReal_firstHit_of_localLimit (hindep : iIndepFun Y P)
     exact tendsto_bot
   have hx : Tendsto (fun n ↦ (-k - b n) / a n) atTop (𝓝 (-y)) := by
     simpa [sub_div] using (ha.const_div_atTop (-(k : ℝ))).sub hb
-  have h := ((hindep.tendsto_mul_measureReal_firstHit_sub hident hstep hloc k).add
-    (((hg.tendsto.comp hx).const_mul (k : ℝ)).mono_left inf_le_left)).const_mul (d : ℝ)
-  rw [zero_add, ← mul_assoc] at h
-  refine h.congr fun n ↦ ?_
-  rw [Function.comp_apply, sub_add_cancel]
-  field_simp
+  exact ((hg.tendsto.comp hx).mono_left inf_le_left).natCast_mul_mul_of_abs_sub_le
+    (Nat.cast_ne_zero.2 hd.ne') fun ε hε ↦ eventually_inf_principal.2 <|
+      (hindep.localLimit_firstHit_of_localLimit hident hstep hloc ε hε).mono fun _ hn ↦ hn k
 
 end Transfer
-
-/-- The local limit theorem for integer laws of maximal span `d` on `c + dℤ`, stated at the integers
-`j` with `d ∣ j - n c`, the form in which the transfer to first passage times takes it. -/
-private theorem localLimit_of_hasMaximalSpan (hindep : iIndepFun Y P)
-    (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hspan : (P.map (Y 0)).HasMaximalSpan c d) :
-    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ j : ℤ, (d : ℤ) ∣ j - n * c →
-      |√(n : ℝ) / d * P.real {ω | ∑ i ∈ range n, Y i ω = j} -
-        gaussianPDFReal 0 (Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal
-          ((j - n * P[fun ω ↦ (Y 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε := by
-  intro ε hε
-  filter_upwards [TauCeti.Probability.localLimit_lattice_of_hasMaximalSpan Y hindep hident hspan
-    ε hε] with n hn j ⟨i, hi⟩
-  obtain rfl : j = n * c + d * i := by linarith
-  simpa using hn i
 
 /-- **The local limit theorem for first passage times at the scale `√n`.** Let `Y i` be independent
 identically distributed integer random variables with `Y 0 ≥ -1` almost surely, whose law has
@@ -234,7 +218,7 @@ theorem localLimit_firstHit_gaussianPDFReal (hindep : iIndepFun Y P)
         k * gaussianPDFReal 0 (Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal
           ((-k - n * P[fun ω ↦ (Y 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε * k :=
   hindep.localLimit_firstHit_of_localLimit hident hstep
-    (hindep.localLimit_of_hasMaximalSpan hident hspan)
+    (hindep.localLimit_lattice_gaussianPDFReal hident hspan)
 
 /-- **First passage times of a centred left-continuous walk.** Let `Y i` be independent identically
 distributed integer random variables with mean `0` and `Y 0 ≥ -1` almost surely, whose law has
@@ -252,7 +236,7 @@ theorem tendsto_mul_sqrt_mul_measureReal_firstHit (hindep : iIndepFun Y P)
           (k : ℤ) + ∑ i ∈ range n, Y i ω = 0})
       (atTop ⊓ 𝓟 {n | (d : ℤ) ∣ k + n * c})
       (𝓝 (d * k * gaussianPDFReal 0 (Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal 0)) := by
-  have hloc := hindep.localLimit_of_hasMaximalSpan hident hspan
+  have hloc := hindep.localLimit_lattice_gaussianPDFReal hident hspan
   simp only [hmean, mul_zero] at hloc
   simpa using hindep.tendsto_mul_measureReal_firstHit_of_localLimit hident hstep
     (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop) (b := 0) (y := 0) (by simp)

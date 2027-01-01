@@ -40,12 +40,11 @@ rational localization of the sheafy ring `B`
 ## Main results
 
 * `TauCeti.AdicSpace.exists_isPullback_comapOfPair_of_isFiniteEtale`: the base change of a finite
-  étale morphism of affinoids along a stably sheafy affinoid is finite étale, and compatible points
-  lift to it.
+  étale morphism of affinoids along a stably sheafy affinoid is finite étale.
 * `TauCeti.AdicSpace.IsLocallyStablySheafy.exists_isPullback_comapOfPair_of_isFiniteEtale`: if `Y`
   is locally stably sheafy, every point of `Y` over the base `Spa(A, A⁺)` of a finite étale chart
   lies in the image of an open immersion `V ⟶ Y` such that the base change of the chart along `V` is
-  finite étale, and compatible points lift to it.
+  finite étale.
 * `TauCeti.AdicSpace.exists_isPullback_comapOfPair_of_isFiniteEtale_of_range_eq`: the base change
   of a finite étale morphism of affinoids to a rational subset of the target is again `Spa` of a
   finite étale morphism of Huber pairs.
@@ -103,10 +102,7 @@ private theorem exists_isPullback_comapOfPair_of_isFiniteEtale_of_isSheafy [IsTa
       (_ : IsTopologicalRing E) (_ : IsHuberRing E) (_ : CompleteSpace E) (_ : T2Space E)
       (W : Pair E) (hW : IsSheafyForEveryPresentation W.plus) (j : Pair.Hom R W)
       (a : ofPair W hW ⟶ ofPair T hT), j.IsFiniteEtale ∧
-        IsPullback a (comapOfPair hR hW j) (comapOfPair hS hT φ) (comapOfPair hS hR ψ) ∧
-        ∀ (x : (ofPair T hT).obj) (y : (ofPair R hR).obj),
-          (comapOfPair hS hT φ).hom.base x = (comapOfPair hS hR ψ).hom.base y →
-            ∃ z : (ofPair W hW).obj, a.hom.base z = x ∧ (comapOfPair hR hW j).hom.base z = y := by
+        IsPullback a (comapOfPair hR hW j) (comapOfPair hS hT φ) (comapOfPair hS hR ψ) := by
   have : IsTateRing C := IsTateRing.of_continuous (φ := ψ.toRingHom) ψ.continuous_toRingHom
   -- `φ` and `ψ` are the structure maps of algebras, and `(T, φ)` is the Huber pair of `B`
   obtain ⟨_, hφA⟩ : ∃ _ : Algebra A B, φ.toRingHom = algebraMap A B :=
@@ -129,14 +125,12 @@ private theorem exists_isPullback_comapOfPair_of_isFiniteEtale_of_isSheafy [IsTa
   have hpush := Pair.finiteAlgebra.isCompletedPushout (B := B) ψ hψA
   have hV := hsheafy hpush hj
   exact ⟨_, _, _, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, _, hV, _, _, hj,
-    isPullback_comapOfPair_finiteAlgebra ψ hψA hS hR hT hV, fun x y hxy ↦
-      exists_ofPair_point_of_isCompletedPushout hS hT hR hV hpush x y hxy⟩
+    isPullback_comapOfPair_finiteAlgebra ψ hψA hS hR hT hV⟩
 
 /-- **Affinoid base change of finite étale morphisms along a stably sheafy affinoid.** Over a
 complete Hausdorff Tate ring `A`, let `φ : (A, A⁺) → (B, B⁺)` be finite étale and
 `ψ : (A, A⁺) → (C, C⁺)` a morphism with `C` complete, Hausdorff and stably sheafy. Then the base
-change of `Spa(φ)` along `Spa(ψ)` exists, its projection to `Spa(C, C⁺)` is finite étale, and
-compatible points of `Spa(B, B⁺)` and `Spa(C, C⁺)` lift to it. -/
+change of `Spa(φ)` along `Spa(ψ)` exists, and its projection to `Spa(C, C⁺)` is finite étale. -/
 theorem exists_isPullback_comapOfPair_of_isFiniteEtale [IsTateRing A] [TopologicalSpace B]
     [IsTopologicalRing B] [IsHuberRing B] {S : Pair A} {T : Pair B} {R : Pair C}
     (hS : IsSheafyForEveryPresentation S.plus)
@@ -144,18 +138,15 @@ theorem exists_isPullback_comapOfPair_of_isFiniteEtale [IsTateRing A] [Topologic
     (hC : IsStablySheafyRing.{u, u} C) {φ : Pair.Hom S T} (hφ : φ.IsFiniteEtale)
     (ψ : Pair.Hom S R) :
     ∃ (E : AdicSpace.{u}) (a : E ⟶ ofPair T hT) (b : E ⟶ ofPair R hR),
-      IsPullback a b (comapOfPair hS hT φ) (comapOfPair hS hR ψ) ∧ IsFiniteEtale b ∧
-        ∀ (x : (ofPair T hT).obj) (y : (ofPair R hR).obj),
-          (comapOfPair hS hT φ).hom.base x = (comapOfPair hS hR ψ).hom.base y →
-            ∃ z : E.obj, a.hom.base z = x ∧ b.hom.base z = y := by
+      IsPullback a b (comapOfPair hS hT φ) (comapOfPair hS hR ψ) ∧ IsFiniteEtale b := by
   have : IsTateRing C := IsTateRing.of_continuous (φ := ψ.toRingHom) ψ.continuous_toRingHom
-  obtain ⟨_, _, _, _, _, _, _, _, W, hW, j, a, hj, ha, hpt⟩ :=
+  obtain ⟨_, _, _, _, _, _, _, _, W, hW, j, a, hj, ha⟩ :=
     exists_isPullback_comapOfPair_of_isFiniteEtale_of_isSheafy hS hT hR hφ ψ
       fun {_ _ _ _ _ _ _ _ W _ _} _ hj ↦
         (hC.of_isTopologicallyFiniteType
           hj.isFinite.isTopologicallyFiniteType.isTopologicallyFiniteType_toRingHom
           ).isSheafyRing.isSheafyForEveryPresentation W.isRingOfIntegralElements
-  exact ⟨_, a, _, ha, isFiniteEtale_comapOfPair hR hW j hj, hpt⟩
+  exact ⟨_, a, _, ha, isFiniteEtale_comapOfPair hR hW j hj⟩
 
 /-- **Finite étale morphisms of affinoids restrict to rational subsets of the target.** Over a
 complete Hausdorff Tate ring `A`, let `φ : (A, A⁺) → (B, B⁺)` be a finite étale morphism of sheafy
@@ -193,7 +184,7 @@ theorem exists_isPullback_comapOfPair_of_isFiniteEtale_of_range_eq [IsTateRing A
   have hFB : IsOpen (Ideal.span ((F.image φ.toRingHom : Finset B) : Set B) : Set B) := by
     rw [Finset.coe_image, ← Ideal.map_span]
     exact IsTateRing.isOpen_map_of_isOpen φ.toRingHom hF
-  obtain ⟨E, _, _, _, _, _, _, _, W, hW, j, a, hj, ha, -⟩ :=
+  obtain ⟨E, _, _, _, _, _, _, _, W, hW, j, a, hj, ha⟩ :=
     exists_isPullback_comapOfPair_of_isFiniteEtale_of_isSheafy
       hS hT hloc hφ (P.toCompletionLocHom S hP F s L hden) fun h _ ↦
         h.isSheafyForEveryPresentation_of_rationalLocalizationPair hT φ P hP F s L hden hFB
@@ -223,8 +214,8 @@ variable {X Y Z S : AdicSpace.{u}}
 `i : Spa(A, A⁺) ⟶ S` be an open immersion from a complete Hausdorff Tate affinoid, `φ` a finite
 étale morphism out of `(A, A⁺)`, and `g : Y ⟶ S` a morphism with `Y` locally stably sheafy. Every
 `y : Y` with `g y` in the image of `i` lies in the image of an open immersion `k : V ⟶ Y` with
-`k ≫ g = l ≫ i` for some `l`, such that the base change of `Spa(φ)` along `l` exists, its projection
-to `V` is finite étale, and compatible points lift to it. -/
+`k ≫ g = l ≫ i` for some `l`, such that the base change of `Spa(φ)` along `l` exists and its
+projection to `V` is finite étale. -/
 theorem IsLocallyStablySheafy.exists_isPullback_comapOfPair_of_isFiniteEtale
     {A B : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
     [CompleteSpace A] [T2Space A] [IsTateRing A] [CommRing B] [TopologicalSpace B]
@@ -236,10 +227,7 @@ theorem IsLocallyStablySheafy.exists_isPullback_comapOfPair_of_isFiniteEtale
     ∃ (V : AdicSpace.{u}) (k : V ⟶ Y) (l : V ⟶ ofPair P hP), PreAdicSpace.IsOpenImmersion k.hom ∧
       y ∈ Set.range k.hom.base ∧ l ≫ i = k ≫ g ∧
       ∃ (E : AdicSpace.{u}) (a : E ⟶ ofPair Q hQ) (b : E ⟶ V),
-        IsPullback a b (comapOfPair hP hQ φ) l ∧ IsFiniteEtale b ∧
-          ∀ (x : (ofPair Q hQ).obj) (v : V.obj),
-            (comapOfPair hP hQ φ).hom.base x = l.hom.base v →
-              ∃ z : E.obj, a.hom.base z = x ∧ b.hom.base z = v := by
+        IsPullback a b (comapOfPair hP hQ φ) l ∧ IsFiniteEtale b := by
   obtain ⟨C, _, _, _, _, _, _, _, hC, R, hR, k, hk, hyk, hkU⟩ :=
     hY.exists_ofPair_isOpenImmersion (y := y)
       (U := (Opens.map g.hom.base).obj
@@ -248,11 +236,11 @@ theorem IsLocallyStablySheafy.exists_isPullback_comapOfPair_of_isFiniteEtale
     rintro _ ⟨v, rfl⟩
     rw [comp_hom_base_apply]
     exact hkU ⟨v, rfl⟩
-  obtain ⟨E, a, b, hE, hb, hpt⟩ :=
+  obtain ⟨E, a, b, hE, hb⟩ :=
     AdicSpace.exists_isPullback_comapOfPair_of_isFiniteEtale hP hQ hR hC hφ
       (ofPairHomEquiv hP hR (liftOfIsOpenImmersion i (k ≫ g) hrange))
-  rw [comapOfPair_ofPairHomEquiv] at hE hpt
-  exact ⟨_, k, _, hk, hyk, liftOfIsOpenImmersion_fac _ _ _, E, a, b, hE, hb, hpt⟩
+  rw [comapOfPair_ofPairHomEquiv] at hE
+  exact ⟨_, k, _, hk, hyk, liftOfIsOpenImmersion_fac _ _ _, E, a, b, hE, hb⟩
 
 /-! ### Global base change -/
 
@@ -272,7 +260,7 @@ theorem IsFiniteEtale.of_isPullback (hs : IsPullback p q f g) (hf : IsFiniteEtal
   refine .of_forall_exists_isPullback fun y ↦ ?_
   obtain ⟨c⟩ := hf.exists_ofPair_chart (g.hom.base y)
   obtain ⟨j, i, hi, hyi, hc⟩ := c.exists_isPullback
-  obtain ⟨V, k, l, hk, hyk, hl, E, a, b, hE, hb, -⟩ :=
+  obtain ⟨V, k, l, hk, hyk, hl, E, a, b, hE, hb⟩ :=
     hY.exists_isPullback_comapOfPair_of_isFiniteEtale c.data.isSheafyTarget
       c.data.isSheafySource c.data.isFiniteEtale hyi
   -- `E` is the base change of `f` along `l ≫ i = k ≫ g`, hence that of `q` along `k`

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.RingTheory.Nilpotent.Defs
@@ -39,6 +40,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 
 ## Main results
 
+* `TauCeti.mul_mul_eq_mul_mul_add_mul`: a commutator relation multiplied by a further factor on the
+  right, for products associated to the right.
 * `TauCeti.add_intCast_mul_eq_mul_add_intCast`: translating the first argument of an
   integer-eigenvector commutator relation preserves its eigenvalue.
 * `TauCeti.Associative.mul_pow_eq_pow_mul_add_zsmul`: moving an element past a power of an
@@ -52,6 +55,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 * `TauCeti.Associative.pow_mul_eq_mul_pow_add_nsmul_of_commutator_eq`: the mirrored orientation,
   moving an element across a power standing to its left.
 * `TauCeti.Associative.pow_mul_eq_add_nsmul_mul_pow`: the mirrored shifted-factor form.
+* `TauCeti.Associative.mul_pow_succ_sub_pow_succ_mul`: the commutator of `x` with `y ^ (n + 1)` is
+  `∑_{a + b = n} y ^ a * (x * y - y * x) * y ^ b`, with no commutation hypothesis.
 * `TauCeti.Associative.iterate_commutator_pow_mul`: the factorial term and next vanishing
   iterate of a repeated right commutator.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq`: the same power kills the first argument
@@ -76,6 +81,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 * `TauCeti.commutator_eq_mul_commutator_mul_of_mul_eq_one`: for a two-sided inverse `S` of `T`,
   the commutator `S * p - p * S` is `S * (p * T - T * p) * S`.
 * `Units.val_inv_eq_one_sub`: a unit `1 + A` with `A * A = 0` has inverse `1 - A`.
+* `Units.val_commutatorElement_sub_one_eq_mul_sub_mul`: the commutator minus one factors through the
+  difference of products of the two increments.
 * `Units.val_commutatorElement_eq_one_add_lie_add`: the group commutator of two such units is
   `1 + ⁅A, B⁆ + B * A * B` when `A * B * A` vanishes.
 * `Units.val_commutatorElement_eq_one_add_lie`: the group commutator of two such units is
@@ -150,6 +157,12 @@ end Jacobi
 end Commute
 
 namespace TauCeti
+
+/-- If `x * y = y * x + z`, then `x` moves past `y` inside a product associated to the right, at the
+cost of the correction term `z * w`. -/
+theorem mul_mul_eq_mul_mul_add_mul {A : Type*} [NonUnitalSemiring A] {x y z : A}
+    (hxy : x * y = y * x + z) (w : A) : x * (y * w) = y * (x * w) + z * w := by
+  rw [← mul_assoc, hxy, add_mul, mul_assoc]
 
 /-- Translating by an integer preserves the eigenvalue of a commutator relation. -/
 theorem add_intCast_mul_eq_mul_add_intCast {A : Type*} [NonAssocRing A]
@@ -235,6 +248,21 @@ theorem pow_mul_eq_add_nsmul_mul_pow {a x c : A} (h : x * a = (a + c) * x)
       rw [pow_mul_eq_mul_pow_add_nsmul_of_commutator_eq hxa
         (hc.symm.mul_right (Commute.refl x)), Nat.add_sub_cancel, add_mul,
         smul_mul_assoc, ← mul_assoc, (hc.symm.pow_left n).eq, mul_assoc, ← pow_succ]
+
+/-- **The commutator with a power** in a noncommutative ring:
+`x y^(n+1) - y^(n+1) x = ∑_{a + b = n} y^a (x y - y x) y^b`. -/
+theorem mul_pow_succ_sub_pow_succ_mul {A : Type*} [Ring A] (x y : A) (n : ℕ) :
+    x * y ^ (n + 1) - y ^ (n + 1) * x =
+      ∑ p ∈ Finset.antidiagonal n, y ^ p.1 * (x * y - y * x) * y ^ p.2 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h : ∑ p ∈ Finset.antidiagonal (n + 1), y ^ p.1 * (x * y - y * x) * y ^ p.2 =
+        (x * y - y * x) * y ^ (n + 1) +
+          y * ∑ p ∈ Finset.antidiagonal n, y ^ p.1 * (x * y - y * x) * y ^ p.2 := by
+      simp [Finset.Nat.sum_antidiagonal_succ, Finset.mul_sum, pow_succ' y, mul_assoc]
+    rw [h, ← ih, pow_succ' y (n + 1)]
+    noncomm_ring
 
 end PowerCommutator
 
@@ -436,6 +464,21 @@ theorem commutator_eq_mul_commutator_mul_of_mul_eq_one {R : Type*} [Ring R] {p S
     (hST : S * T = 1) (hTS : T * S = 1) : S * p - p * S = S * (p * T - T * p) * S :=
   calc S * p - p * S = S * p * (T * S) - S * T * p * S := by rw [hST, hTS, one_mul, mul_one]
     _ = S * (p * T - T * p) * S := by noncomm_ring
+
+open scoped commutatorElement in
+/-- Subtracting one from a commutator of units gives the difference of the two ordered products
+of their increments, multiplied on the right by the two inverses. -/
+theorem _root_.Units.val_commutatorElement_sub_one_eq_mul_sub_mul {R : Type*} [Ring R] (g h : Rˣ) :
+    (↑⁅g, h⁆ : R) - 1 =
+      (((g : R) - 1) * ((h : R) - 1) - ((h : R) - 1) * ((g : R) - 1)) *
+        (↑g⁻¹ : R) * (↑h⁻¹ : R) := by
+  have hc : ((g : R) - 1) * ((h : R) - 1) - ((h : R) - 1) * ((g : R) - 1) =
+      (g : R) * (h : R) - (h : R) * (g : R) := by
+    simp only [sub_one_mul, mul_sub_one]
+    abel
+  rw [hc]
+  simp only [commutatorElement_def, Units.val_mul, sub_mul]
+  rw [mul_assoc (h : R) (g : R), Units.mul_inv, mul_one, Units.mul_inv]
 
 section SquareZeroUnits
 

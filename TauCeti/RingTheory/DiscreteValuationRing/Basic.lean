@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.LocalRing.Quotient
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.Ideal.IsPrincipalPowQuotient
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Algebra.IsUnit
 
 /-!
 # Powers of the maximal ideal of a discrete valuation ring
@@ -80,9 +81,11 @@ which a natural number generates a positive power of the maximal ideal has chara
   semiring that sends a uniformizer `x` to a nonzero nonunit reflects divisibility.
 * `TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map`: a ring map to a semiring that
   sends a uniformizer to a nonunit is local.
-* `TauCeti.IsDiscreteValuationRing.inv_mul_algebraMap_mem_range_iff`: for a uniformizer `ϖ`
-  with nonzero image `π` in a field, `π⁻¹ r` lies in the image of the ring exactly when `r` lies
-  in the maximal ideal.
+* `Irreducible.inv_zpow_mul_algebraMap_mem_range_iff`: for an integer `a`,
+  `(π ^ a)⁻¹ r` lies in the image of the ring exactly when `r ∈ 𝔪 ^ a.toNat`.
+* `TauCeti.IsDiscreteValuationRing.inv_mul_algebraMap_mem_range_iff`: the case `a = 1`. For `ϖ`
+  with nonzero image `π` in a division ring, `π⁻¹ r` lies in the image of the ring exactly when
+  `r` lies in the maximal ideal.
 * `TauCeti.IsDiscreteValuationRing.faithfulSMul_of_isIntegral`: an integral extension of a ring
   of dimension at most one in a discrete valuation ring is injective.
 * `TauCeti.IsDiscreteValuationRing.charZero_of_span_natCast_eq_maximalIdeal_pow`: if
@@ -106,15 +109,6 @@ open IsLocalRing
 namespace TauCeti.IsDiscreteValuationRing
 
 variable {S : Type*} [CommRing S] [IsDomain S] [_root_.IsDiscreteValuationRing S]
-
-/-- In a discrete valuation ring, every nonzero element divides a power of every non-unit. -/
-theorem exists_dvd_pow_of_ne_zero_of_not_isUnit {b π : S} (hb : b ≠ 0) (hπ : ¬IsUnit π) :
-    ∃ j, b ∣ π ^ j := by
-  obtain ⟨ϖ, hϖ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible S
-  obtain ⟨j, u, rfl⟩ := _root_.IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hb hϖ
-  have hϖπ : ϖ ∣ π := Ideal.mem_span_singleton.1 <| hϖ.maximalIdeal_eq ▸
-    (IsLocalRing.mem_maximalIdeal π).2 hπ
-  exact ⟨j, (Units.mul_left_dvd).2 (pow_dvd_pow_of_dvd hϖπ j)⟩
 
 /-- Cancelling a uniformizer power from membership in the next maximal-ideal power leaves
 the coefficient in the maximal ideal. -/
@@ -363,19 +357,26 @@ theorem injective_algebraMap_of_irreducible {K : Type*} [Semiring K] [Nontrivial
 
 end Map
 
-/-- Let `ϖ` be a uniformizer of a discrete valuation ring `S` with image the unit `π` of a field
-`K`. Then `π⁻¹ r` lies in the image of `S` exactly when `r` lies in the maximal ideal. -/
-theorem inv_mul_algebraMap_mem_range_iff {K : Type*} [Field K] [Algebra S K] {ϖ : S}
+/-- Dividing an element of a discrete valuation ring by a signed power of a uniformizer
+preserves integrality exactly on the corresponding nonnegative power of the maximal ideal.
+The uniformizer need only map to a unit in the ambient division ring. -/
+theorem _root_.Irreducible.inv_zpow_mul_algebraMap_mem_range_iff
+    {K : Type*} [DivisionRing K] [Algebra S K] {ϖ : S}
+    (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) (a : ℤ) (r : S) :
+    ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔
+      r ∈ maximalIdeal S ^ a.toNat := by
+  rw [← hϖ.span_pow_eq_maximalIdeal_pow, Ideal.mem_span_singleton]
+  exact Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff
+    (injective_algebraMap_of_irreducible hϖ hπ) hπ a r
+
+/-- Let `ϖ` be a uniformizer of a discrete valuation ring `S` whose image in a division ring
+`K` is the unit `π`. Then `π⁻¹ r` lies in the image of `S` exactly when `r` lies in the maximal
+ideal of `S`. -/
+theorem inv_mul_algebraMap_mem_range_iff {K : Type*} [DivisionRing K] [Algebra S K] {ϖ : S}
     (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) (r : S) :
     (π : K)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ r ∈ maximalIdeal S := by
-  have hinj := injective_algebraMap_of_irreducible hϖ hπ
-  rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton', RingHom.mem_range]
-  constructor
-  · rintro ⟨x, hx⟩
-    refine ⟨x, hinj ?_⟩
-    rw [map_mul, hx, hπ, mul_right_comm, inv_mul_cancel₀ π.ne_zero, one_mul]
-  · rintro ⟨x, rfl⟩
-    exact ⟨x, by rw [map_mul, hπ, mul_comm (algebraMap S K x), inv_mul_cancel_left₀ π.ne_zero]⟩
+  simpa only [Int.toNat_one, pow_one, zpow_one] using
+    hϖ.inv_zpow_mul_algebraMap_mem_range_iff hπ 1 r
 
 /-- An integral extension of a ring of dimension at most one in a discrete valuation ring is
 injective: its kernel is a prime strictly below the contraction of the maximal ideal. -/

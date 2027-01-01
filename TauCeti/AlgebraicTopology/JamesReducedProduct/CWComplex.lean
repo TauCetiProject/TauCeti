@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Topology.CWComplex.Classical.Basic
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Hausdorff
+public import TauCeti.Topology.CWComplex.Classical.CWType
+public import TauCeti.Topology.CWComplex.Classical.Normal
+public import TauCeti.Topology.Homotopy.Extension.Basic
 public import TauCeti.Topology.MetricSpace.Isometry.Basic
+import TauCeti.AlgebraicTopology.Homotopy.CWType.Pointed
+import TauCeti.AlgebraicTopology.JamesReducedProduct.Homotopy
 import TauCeti.Topology.CWComplex.Classical.CompactSupport
-import TauCeti.Topology.CWComplex.Classical.Normal
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 import TauCeti.Topology.CWComplex.Classical.Zero
 import TauCeti.Topology.Separation.InvFunOn
@@ -65,8 +69,11 @@ The proofs of the axioms:
 
 * `TauCeti.JamesReducedProduct.openCell_cellEquiv_symm`,
   `TauCeti.JamesReducedProduct.closedCell_cellEquiv_symm`: the open and closed cells of `J W`.
+* `TauCeti.JamesReducedProduct.one_mem_skeletonLT_one`: the empty word is a `0`-cell.
 * `TauCeti.JamesReducedProduct.exists_cwComplex`: `J W` is a Hausdorff CW complex in which every
   stage of the word-length filtration is a subcomplex.
+* `TauCeti.JamesReducedProduct.cwType`: if `W` has CW type and its basepoint has the homotopy
+  extension property, then `J W` has CW type.
 
 ## References
 
@@ -431,6 +438,18 @@ theorem closedCell_cellEquiv_symm {n : ℕ} (c : Cell W w₀ n) :
       mk '' univ.pi fun j ↦ closedCell (c.letters j).1 (c.letters j).2 :=
   image_closedBall_cellFun c
 
+/-- **The empty word is a `0`-cell** of the CW structure `TauCeti.JamesReducedProduct.cwComplex`
+on `J W`, the cell without letters. -/
+theorem one_mem_skeletonLT_one :
+    letI := cwComplex hw₀
+    (1 : JamesReducedProduct W w₀) ∈
+      skeletonLT (univ : Set (JamesReducedProduct W w₀)) 1 := by
+  let _ := cwComplex hw₀
+  let c : Cell W w₀ 0 := ⟨0, Fin.elim0, fun j ↦ j.elim0, by simp⟩
+  refine CWComplex.mem_skeletonLT_iff.2 ⟨0, by norm_num, (cellEquiv hw₀ 0).symm c, ?_⟩
+  rw [openCell_cellEquiv_symm]
+  exact ⟨Fin.elim0, fun j ↦ j.elim0, by simp⟩
+
 /-- The stage `J_r W` of the word-length filtration is the subcomplex of the cells of `J W` with at
 most `r` letters. -/
 def filtrationSubcomplex (r : ℕ) :
@@ -481,5 +500,15 @@ theorem exists_cwComplex :
         ∀ r, ∃ E : Subcomplex (univ : Set (JamesReducedProduct W w₀)),
           (E : Set (JamesReducedProduct W w₀)) = filtration W w₀ r :=
   ⟨inferInstance, cwComplex hw₀, fun r ↦ ⟨filtrationSubcomplex hw₀ r, rfl⟩⟩
+
+omit [T2Space W] [CWComplex (univ : Set W)] in
+/-- **The James reduced product of a space of CW type has CW type**, if the basepoint has the
+homotopy extension property. -/
+theorem cwType [CWType W] (h : HasHomotopyExtensionProperty ({w₀} : Set W)) :
+    CWType (JamesReducedProduct W w₀) := by
+  -- Pass to a pointed CW model of `W`, whose basepoint is the point of a `0`-cell.
+  obtain ⟨K, _, _, _, k, f, g, hk, hf, -, hgf, hfg⟩ := CWType.exists_homotopicRel_cwComplex h
+  let := cwComplex (CWComplex.mem_skeletonLT_one_iff.1 hk)
+  exact (mapHomotopyEquiv hf hgf hfg).cwType
 
 end TauCeti.JamesReducedProduct

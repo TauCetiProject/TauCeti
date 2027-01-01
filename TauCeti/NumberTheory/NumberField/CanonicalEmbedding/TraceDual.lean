@@ -5,10 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.RingTheory.DedekindDomain.Different
+public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 import Mathlib.LinearAlgebra.Complex.Determinant
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
+import TauCeti.NumberTheory.NumberField.Discriminant.Different
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
+import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
 # The Euclidean dual of an ideal lattice is its trace dual
@@ -32,6 +38,18 @@ lattice of its trace dual `I^∨ = FractionalIdeal.dual ℤ ℚ I`, which is `(I
 the dual lattice enters the theta transformation of Hecke's proof of the functional equation of
 the Dedekind zeta function.
 
+The identification also bounds the dual from below. Scale `σ(I)` by a point `u` with nonzero
+real coordinates. A nonzero vector of the dual of the scaled lattice is `u⁻¹ τ(σ β)` for a
+nonzero `β ∈ I^∨`, with `τ = traceToEuclidean K`, so its norm is
+`4 ^ r₂ |N(β)| / |∏_w u_w ^ mult w|`, and `|N(β)| ≥ N(I^∨) = (|d_K| N(I))⁻¹`. The
+arithmetic–geometric mean inequality between the Euclidean length and the norm
+(`finrank_mul_rpow_le_mixedInner_self`) turns this into a lower bound for the squared length,
+`[K : ℚ] (4 ^ r₂ / (|d_K| N(I) ∏_w u_w ^ mult w)²) ^ (1 / [K : ℚ])`
+(`finrank_mul_rpow_le_mixedInner_self_of_mem_mixedDual`). Together with a covering transference
+theorem, which bounds the covering radius of a lattice of dimension `r` by `r / λ₁` for the length
+`λ₁` of its shortest nonzero dual vector, this shows that a suitably scaled ideal lattice covers the
+mixed space, which is how strong approximation with explicit radii is proved.
+
 ## Main definitions
 
 * `TauCeti.NumberField.mixedEmbedding.traceToEuclidean`: the identity on the real coordinates and
@@ -48,6 +66,7 @@ the Dedekind zeta function.
   `mixedInner K y (traceToEuclidean K (σ b))`, `b ∈ K`, are all rational is `σ a` for some `a ∈ K`.
 * `TauCeti.NumberField.mixedEmbedding.normAtPlace_traceToEuclidean`: it multiplies the absolute
   value at `w` by `mult w`.
+* `TauCeti.NumberField.mixedEmbedding.norm_traceToEuclidean`: it multiplies the norm by `4 ^ r₂`.
 * `TauCeti.NumberField.mixedEmbedding.det_traceToEuclidean`: its determinant is `(-4) ^ r₂`.
 * `TauCeti.NumberField.mixedEmbedding.comap_mixedDual_idealLattice`,
   `TauCeti.NumberField.mixedEmbedding.mixedDual_idealLattice`: the Euclidean dual of `σ(I)` is
@@ -56,10 +75,17 @@ the Dedekind zeta function.
   bijection `σ(I^∨) ≃ mixedDual K σ(I)`.
 * `TauCeti.NumberField.mixedEmbedding.covolume_idealLattice_dual`:
   `covol σ(I^∨) = (4 ^ r₂)⁻¹ * covol σ(I)⁻¹`.
+* `TauCeti.NumberField.mixedEmbedding.finrank_mul_rpow_le_mixedInner_self_of_mem_mixedDual`: the
+  lower bound for the squared length of a nonzero vector of the dual of a scaled ideal lattice.
 
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §5 and Chapter VII, §3.
+* OpenAI, *Arithmetic tensor geometry*, December 11, 2026 edition, Lemma 16.3 (p. 78, proof
+  pp. 78–79); not peer reviewed. The lower bound for the dual of a scaled ideal lattice
+  (`finrank_mul_rpow_le_mixedInner_self_of_mem_mixedDual`) follows this proof: the dual is computed
+  from the trace dual, and the arithmetic–geometric mean inequality is combined with
+  `|N(β)| ≥ (|d_K| N(I))⁻¹`.
 * grh-lean (https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic PBC), file
   `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`:
@@ -114,6 +140,15 @@ theorem normAtPlace_traceToEuclidean (x : mixedSpace K) (w : InfinitePlace K) :
       Complex.norm_ofNat, Nat.cast_ofNat]
 
 variable [NumberField K]
+
+/-- `traceToEuclidean K` multiplies the norm `mixedEmbedding.norm` by `4 ^ r₂`, with `r₂` the
+number of complex places: it doubles each complex coordinate, which counts twice in the norm. -/
+@[simp]
+theorem norm_traceToEuclidean (x : mixedSpace K) :
+    mixedEmbedding.norm (traceToEuclidean K x) =
+      4 ^ nrComplexPlaces K * mixedEmbedding.norm x := by
+  simp_rw [mixedEmbedding.norm_apply, normAtPlace_traceToEuclidean, mul_pow,
+    Finset.prod_mul_distrib, prod_mult_pow_mult K ℝ]
 
 open scoped Classical in
 /-- **The Euclidean pairing against `traceToEuclidean` is the trace form**: for `x y : K`,
@@ -292,5 +327,62 @@ theorem covolume_idealLattice_dual {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
   rw [← comap_mixedDual_idealLattice hJ,
     ZLattice.covolume_comap_continuousLinearEquiv _ (traceToEuclidean K) MeasureTheory.volume,
     abs_det_traceToEuclidean, covolume_mixedDual]
+
+open scoped Classical in
+/-- **The dual of a scaled ideal lattice has no short vectors.** Let `I` be a fractional ideal and
+`u` a point with real coordinates. Every nonzero vector `y` of the Euclidean dual of the lattice
+`u σ(I)` has squared Euclidean length at least
+`[K : ℚ] (4 ^ r₂ / (|d_K| N(I) ∏_w u_w ^ mult w)²) ^ (1 / [K : ℚ])`, where `r₂` is the number of
+complex places and `d_K` the discriminant. If a coordinate of `u` vanishes, the bound is `0`. -/
+theorem finrank_mul_rpow_le_mixedInner_self_of_mem_mixedDual {I : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
+    {u : realSpace K} {y : mixedSpace K}
+    (hy : y ∈ mixedDual K
+      ((idealLattice K I).map (LinearMap.mulLeft ℤ (mixedSpaceOfRealSpace u))))
+    (hy₀ : y ≠ 0) :
+    finrank ℚ K * (4 ^ nrComplexPlaces K / (|(discr K : ℝ)| *
+      (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) * ∏ w, u w ^ mult w) ^ 2) ^
+        (finrank ℚ K : ℝ)⁻¹ ≤ mixedInner K y y := by
+  set P : ℝ := ∏ w, u w ^ mult w with hPdef
+  by_cases hP : P = 0
+  · rw [hP, mul_zero, zero_pow two_ne_zero, div_zero,
+      Real.zero_rpow (inv_ne_zero (Nat.cast_ne_zero.mpr finrank_pos.ne')), mul_zero]
+    exact mixedInner_self_nonneg K y
+  have hu (w : InfinitePlace K) : u w ≠ 0 :=
+    fun h ↦ hP (Finset.prod_eq_zero (Finset.mem_univ w) (by simp [h]))
+  set J : (FractionalIdeal (𝓞 K)⁰ K)ˣ :=
+    Units.mk0 (FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K))
+      (FractionalIdeal.dual_ne_zero ℤ ℚ I.ne_zero) with hJ
+  rw [mixedDual_map_mulLeft K _ hu, mixedDual_idealLattice (J := J) rfl] at hy
+  obtain ⟨_, ⟨_, hz, rfl⟩, rfl⟩ := hy
+  obtain ⟨β, hβ, rfl⟩ := (mem_idealLattice K J).mp hz
+  simp only [LinearMap.mulLeft_apply, LinearMap.coe_restrictScalars,
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] at hy₀ ⊢
+  have hβ₀ : β ≠ 0 := by rintro rfl; simp at hy₀
+  -- the norm of `y = u⁻¹ τ(σ β)` is `4 ^ r₂ |N(β)| / |∏_w u_w ^ mult w|`
+  have hnorm : mixedEmbedding.norm (mixedSpaceOfRealSpace u⁻¹ *
+      traceToEuclidean K (mixedEmbedding K β)) =
+        4 ^ nrComplexPlaces K * |(Algebra.norm ℚ β : ℝ)| / |P| := by
+    simp [hPdef, abs_inv, norm_eq_norm, div_eq_inv_mul]
+  -- `|N(β)| ≥ N(I^∨) = (|d_K| N(I))⁻¹`
+  have hβN : (|(discr K : ℝ)| * (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ))⁻¹ ≤
+      |(Algebra.norm ℚ β : ℝ)| := by
+    have := FractionalIdeal.absNorm_le_abs_norm_of_mem _ hβ hβ₀
+    rw [hJ, Units.val_mk0, absNorm_dual] at this
+    exact_mod_cast this
+  have hD : 0 < |(discr K : ℝ)| * (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) :=
+    mul_pos (abs_pos.mpr (Int.cast_ne_zero.mpr (discr_ne_zero K)))
+      (Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero))
+  have : 0 < |P| := abs_pos.mpr hP
+  refine (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) ?_ (by positivity))
+    (Nat.cast_nonneg _)).trans (finrank_mul_rpow_le_mixedInner_self K _)
+  rw [hnorm, ← sq_abs (_ * P), abs_mul, abs_of_pos hD]
+  calc (4 : ℝ) ^ nrComplexPlaces K / (|(discr K : ℝ)| *
+        (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) * |P|) ^ 2
+      = 4 ^ nrComplexPlaces K * ((|(discr K : ℝ)| *
+        (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ))⁻¹) ^ 2 / |P| ^ 2 := by
+        field_simp
+    _ ≤ 4 ^ nrComplexPlaces K * |(Algebra.norm ℚ β : ℝ)| ^ 2 / |P| ^ 2 := by gcongr
+    _ = (4 ^ nrComplexPlaces K * |(Algebra.norm ℚ β : ℝ)| / |P|) ^ 2 /
+          4 ^ nrComplexPlaces K := by field_simp
 
 end TauCeti.NumberField.mixedEmbedding

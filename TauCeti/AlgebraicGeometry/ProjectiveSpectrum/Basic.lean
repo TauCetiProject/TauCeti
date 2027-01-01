@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
@@ -48,6 +48,9 @@ of the structure sheaf of `Spec` over basic opens
 
 * `AlgebraicGeometry.Proj.mapIso`: the isomorphism `Proj ℬ ≅ Proj 𝒜` induced by mutually inverse
   graded ring homomorphisms.
+* `AlgebraicGeometry.Proj.isoOfAlgEquiv`: the isomorphism `Proj A ≅ Proj B` induced by an
+  `R`-algebra isomorphism `A ≃ₐ[R] B` preserving degrees, over `Spec R`
+  (`AlgebraicGeometry.Proj.isoOfAlgEquiv_hom_toSpecCoeff`).
 
 ## Main results
 
@@ -59,6 +62,8 @@ of the structure sheaf of `Spec` over basic opens
   chart `D₊(f)` agrees with the one defined on the chart `D₊(g)`.
 * `AlgebraicGeometry.Proj.SpecMap_awayLift_awayι_comp_map`: `Proj.map f` sends the point defined
   by `φ` on the chart `D₊(f s)` to the point defined by `φ ∘ f` on the chart `D₊(s)`.
+* `AlgebraicGeometry.Proj.exists_awayι_comp_map`: for `t = f s`, `Proj.map f` maps the chart at `t`
+  to the chart at `s` by the ring map sending `a / sⁿ` to `f a / tⁿ`.
 * `AlgebraicGeometry.Proj.pullback_fst_awayι_comp_eq_snd_comp`: morphisms out of two standard
   charts agree on their overlap if they agree on the chart of the product.
 * `AlgebraicGeometry.Proj.top_le_awayι_preimage_basicOpen`: the chart morphism maps into
@@ -68,8 +73,15 @@ of the structure sheaf of `Spec` over basic opens
   computes pullback along `g ≫ Proj.awayι` using `g.appTop`.
 * `AlgebraicGeometry.Proj.toSpecΓ_SpecMap_awayToSection_appLE_awayι`: on an open mapped into
   a standard chart, the morphism factors through its affine spectrum by pulling back the chart ring.
+* `AlgebraicGeometry.Proj.fromSpec_eq_SpecMap_awayToSection_awayι`: the inclusion of an affine open
+  `W ≤ D₊(t)` factors through the chart at `t` by the ring map restricting a fraction `a / tⁿ` to
+  `W`. For `W = D₊(t)` there is no restriction (`AlgebraicGeometry.Proj.fromSpec_basicOpen`).
 * `AlgebraicGeometry.Proj.map_toSpecZero`: `Proj.map f` lies over `Spec` of the degree-zero part
   of `f`.
+* `AlgebraicGeometry.Proj.basicOpen_eq_bot_iff_isNilpotent`: for `f` homogeneous of positive degree,
+  `D₊(f)` is empty exactly when `f` is nilpotent.
+* `AlgebraicGeometry.Proj.awayι_eq_awayι`: the chart `Spec A_{(f)} ⟶ Proj A` does not depend on the
+  degree in which `f` is regarded as homogeneous.
 * `AlgebraicGeometry.Proj.le_basicOpen_pow`: `D₊(f) ≤ D₊(fⁿ)` for every `n : ℕ`.
 * `AlgebraicGeometry.Proj.basicOpen_awayToSection_mk`: on the chart `D₊(f)`, the function `g / fⁿ`
   is invertible exactly on `D₊(fg)`; its values in the localizations are given by
@@ -89,6 +101,8 @@ of the structure sheaf of `Spec` over basic opens
   `AlgebraicGeometry.Proj.val_appLE_apply`, `AlgebraicGeometry.Proj.awayι_toSpecCoeff`,
   `AlgebraicGeometry.Proj.toSpecCoeff_appLE_basicOpen` (on `D₊(f)` the coefficient `r` is the
   fraction `r / 1`), and `AlgebraicGeometry.Proj.map_toSpecCoeff`.
+* `AlgebraicGeometry.Proj.toSpecCoeff_appTop_eq_zero_iff`: vanishing of a coefficient can be
+  tested on any basic-open cover by homogeneous elements of positive degree.
 * `AlgebraicGeometry.Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top`: if `A` is generated in degree
   one over `A₀`, the standard opens of degree-one elements cover `Proj A`.
 * `ProjectiveSpectrum.exists_le_mem_notMem`: a projective point misses homogeneous elements of
@@ -170,6 +184,28 @@ theorem toSpecΓ_SpecMap_awayToSection_appLE_awayι {X : Scheme.{u}} (g : X ⟶ 
     ← basicOpenToSpec, ← basicOpenIsoSpec_hom 𝒜 _ ht hd, awayι, Category.assoc,
     Iso.hom_inv_id_assoc, Scheme.Hom.resLE_comp_ι]
 
+/-- An affine open `W` contained in the standard open `D₊(t)` maps to `Proj 𝒜` through the chart
+`Spec 𝒜_(t)`, by the ring map that restricts a fraction `a / tⁿ` to `W`. -/
+theorem fromSpec_eq_SpecMap_awayToSection_awayι {t : A} {d : ℕ} (ht : t ∈ 𝒜 d) (hd : 0 < d)
+    {W : (Proj 𝒜).Opens} (hW : IsAffineOpen W) (h : W ≤ basicOpen 𝒜 t) :
+    hW.fromSpec = Spec.map (awayToSection 𝒜 t ≫ (Proj 𝒜).presheaf.map (homOfLE h).op) ≫
+      awayι 𝒜 t ht hd := by
+  have : IsIso W.toSpecΓ := by rw [← hW.isoSpec_hom]; infer_instance
+  rw [← cancel_epi W.toSpecΓ, hW.toSpecΓ_fromSpec]
+  -- `toSpecΓ_SpecMap_awayToSection_appLE_awayι` for the identity of `Proj 𝒜`
+  have := toSpecΓ_SpecMap_awayToSection_appLE_awayι (𝟙 (Proj 𝒜)) ht hd (V := W) h
+  rw [Category.comp_id, Scheme.Hom.id_appLE] at this
+  exact this.symm
+
+/-- The standard open `D₊(t)` maps to `Proj 𝒜` through the chart `Spec 𝒜_(t)`, by the ring map
+from `𝒜_(t)` to the sections over `D₊(t)`. -/
+theorem fromSpec_basicOpen {t : A} {d : ℕ} (ht : t ∈ 𝒜 d) (hd : 0 < d)
+    (hU : IsAffineOpen (basicOpen 𝒜 t)) :
+    hU.fromSpec = Spec.map (awayToSection 𝒜 t) ≫ awayι 𝒜 t ht hd := by
+  have hid : (Proj 𝒜).presheaf.map (homOfLE (le_refl (basicOpen 𝒜 t))).op = 𝟙 _ :=
+    (Proj 𝒜).presheaf.map_id _
+  rw [fromSpec_eq_SpecMap_awayToSection_awayι ht hd hU le_rfl, hid, Category.comp_id]
+
 /-- Pullback through a projective affine chart evaluates its localized coordinate sections
 by the morphism to the spectrum of the chart ring. -/
 theorem comp_awayι_appLE_awayToSection {Y : Scheme.{u}} {t : A} {d : ℕ}
@@ -218,6 +254,19 @@ theorem SpecMap_awayLift_awayι_comp_map {R : Type u} [CommRing R] (f : 𝒜 →
   subst hst
   rw [awayι_comp_map _ _ hd _ hs, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
     Away.lift_comp_map]
+
+/-- The standard chart of `Proj ℬ` at `t = f s` followed by `Proj.map f` factors through the chart
+at `s` by the map sending `a / sⁿ` to `f a / tⁿ`. This is `Proj.awayι_comp_map` for an element `t`
+that is only propositionally equal to `f s`. -/
+theorem exists_awayι_comp_map (f : 𝒜 →+*ᵍ ℬ)
+    (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f) {s : A} {t : B}
+    {d : ℕ} (hd : 0 < d) (hs : s ∈ 𝒜 d) (ht : t ∈ ℬ d) (hst : f s = t) :
+    ∃ θ : Away 𝒜 s →+* Away ℬ t,
+      awayι ℬ t ht hd ≫ map f hf = Spec.map (CommRingCat.ofHom θ) ≫ awayι 𝒜 s hs hd ∧
+        ∀ (n : ℕ) (a : A) (ha : a ∈ 𝒜 (n • d)),
+          θ (Away.mk 𝒜 hs n a ha) = Away.mk ℬ ht n (f a) (f.map_mem ha) := by
+  subst hst
+  exact ⟨Away.map f s, awayι_comp_map f hf hd s hs, fun n a ha ↦ Away.map_mk f s hs n a ha⟩
 
 section PointMap
 
@@ -420,6 +469,28 @@ theorem le_basicOpen_pow (f : A) (n : ℕ) :
     basicOpen 𝒜 f ≤ basicOpen 𝒜 (f ^ n) :=
   fun x hx hpow ↦ hx (x.isPrime.mem_of_pow_mem n hpow)
 
+/-- For `f` homogeneous of positive degree, the standard open `D₊(f)` is empty exactly when `f` is
+nilpotent. -/
+theorem basicOpen_eq_bot_iff_isNilpotent {f : A} {m : ℕ} (hf : f ∈ 𝒜 m) (hm : 0 < m) :
+    basicOpen 𝒜 f = ⊥ ↔ IsNilpotent f := by
+  refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ eq_bot_iff.mpr ?_⟩
+  · have : IsEmpty (Spec (.of (Away 𝒜 f))) := by
+      rw [← opensRange_awayι 𝒜 f hf hm] at h
+      exact ⟨fun x ↦ TopologicalSpace.Opens.mem_bot.mp (h.le ⟨x, rfl⟩)⟩
+    have : Subsingleton (Away 𝒜 f) := PrimeSpectrum.isEmpty_iff_subsingleton.mp this
+    have h1 : (0 : Localization.Away f) = 1 := by
+      rw [← val_zero (𝒜 := 𝒜), Subsingleton.elim (0 : Away 𝒜 f) 1, val_one]
+    exact (IsLocalization.subsingleton_iff (M := .powers f)).mp (subsingleton_of_zero_eq_one h1)
+  · simpa [hn] using le_basicOpen_pow 𝒜 f n
+
+variable (𝒜) in
+/-- The standard chart `Spec A_{(f)} ⟶ Proj A` does not depend on the degree in which `f` is
+regarded as homogeneous. (Only `f = 0` is homogeneous of two different degrees.) -/
+theorem awayι_eq_awayι {f : A} {m n : ℕ} (hf : f ∈ 𝒜 m) (hm : 0 < m) (hf' : f ∈ 𝒜 n) (hn : 0 < n) :
+    awayι 𝒜 f hf hm = awayι 𝒜 f hf' hn := by
+  rw [← basicOpenIsoSpec_inv_ι, ← basicOpenIsoSpec_inv_ι, Iso.inv_comp_eq, basicOpenIsoSpec_hom,
+    ← basicOpenIsoSpec_hom 𝒜 f hf' hn, Iso.hom_inv_id_assoc]
+
 /-- Two morphisms out of the standard charts `D₊(f)` and `D₊(g)` of `Proj A` agree on the overlap
 `D₊(f) ×_{Proj A} D₊(g)` as soon as they agree on the chart `D₊(fg)`, embedded in both through the
 localization maps `A_{(f)} → A_{(fg)}` and `A_{(g)} → A_{(fg)}`. This is the compatibility
@@ -456,6 +527,39 @@ theorem map_awayToSection_mk_eq_map_awayToSection_mk {f f' : A} {d d' : ℕ} (hf
     ((Localization.mk_eq_mk_iff.mpr ?_).trans
       (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.2⟩).symm)
   exact Localization.r_iff_exists.mpr ⟨1, by simp [h, mul_comm]⟩
+
+/-- **Change of denominator** for functions on `Proj`: on an open contained in `D₊(f)` and in
+`D₊(g)`, the function `p / g` times `g / fⁿ` is `p / fⁿ`. -/
+theorem map_awayToSection_mk_mul_map_awayToSection_mk {f g p : A} {d e n : ℕ} (hf : f ∈ 𝒜 d)
+    (hg : g ∈ 𝒜 e) (hgn : g ∈ 𝒜 (n • d)) (hp : p ∈ 𝒜 (1 • e)) (hpn : p ∈ 𝒜 (n • d))
+    {U : (Proj 𝒜).Opens} (hUf : U ≤ basicOpen 𝒜 f) (hUg : U ≤ basicOpen 𝒜 g) :
+    (Proj 𝒜).presheaf.map (homOfLE hUg).op (awayToSection 𝒜 g (Away.mk 𝒜 hg 1 p hp)) *
+        (Proj 𝒜).presheaf.map (homOfLE hUf).op (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hgn)) =
+      (Proj 𝒜).presheaf.map (homOfLE hUf).op (awayToSection 𝒜 f (Away.mk 𝒜 hf n p hpn)) := by
+  refine Proj.ext _ _ _ (funext fun x ↦ val_injective _ ?_)
+  -- Restriction and multiplication of functions on `Proj` are pointwise.
+  refine (val_mul _ _).trans ((congrArg₂ (· * ·)
+    (val_awayToSection_mk_apply hg 1 p hp ⟨x.val, hUg x.property⟩)
+    (val_awayToSection_mk_apply hf n g hgn ⟨x.val, hUf x.property⟩)).trans
+    (.trans ?_ (val_awayToSection_mk_apply hf n p hpn ⟨x.val, hUf x.property⟩).symm))
+  rw [Localization.mk_mul]
+  exact Localization.mk_eq_mk_iff.mpr (Localization.r_iff_exists.mpr ⟨1, by simp; ring⟩)
+
+/-- **Change of denominator, pulled back**: for a morphism `φ` to `Proj` and an open `V` mapping
+into `D₊(f)` and `D₊(g)`, the pullbacks of `p / g` and `g / fⁿ` multiply to the pullback of
+`p / fⁿ`. -/
+theorem appLE_awayToSection_mk_mul_appLE_awayToSection_mk {X : Scheme.{u}} (φ : X ⟶ Proj 𝒜)
+    {f g p : A} {d e n : ℕ} (hf : f ∈ 𝒜 d) (hg : g ∈ 𝒜 e) (hgn : g ∈ 𝒜 (n • d))
+    (hp : p ∈ 𝒜 (1 • e)) (hpn : p ∈ 𝒜 (n • d)) {V : X.Opens}
+    (hVf : V ≤ φ ⁻¹ᵁ basicOpen 𝒜 f) (hVg : V ≤ φ ⁻¹ᵁ basicOpen 𝒜 g) :
+    φ.appLE _ V hVg (awayToSection 𝒜 g (Away.mk 𝒜 hg 1 p hp)) *
+        φ.appLE _ V hVf (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hgn)) =
+      φ.appLE _ V hVf (awayToSection 𝒜 f (Away.mk 𝒜 hf n p hpn)) := by
+  have hV : V ≤ φ ⁻¹ᵁ (basicOpen 𝒜 f ⊓ basicOpen 𝒜 g) := le_inf hVf hVg
+  have h := congrArg (φ.appLE (basicOpen 𝒜 f ⊓ basicOpen 𝒜 g) V hV)
+    (map_awayToSection_mk_mul_map_awayToSection_mk hf hg hgn hp hpn inf_le_left inf_le_right)
+  rw [← φ.map_appLE hV (homOfLE inf_le_right).op, ← φ.map_appLE hV (homOfLE inf_le_left).op]
+  simpa only [map_mul, CommRingCat.comp_apply] using h
 
 /-- **Equality of fractions on a nonempty open.** On a nonempty open contained in `D₊(f)` and in
 `D₊(f')`, the functions `g / fⁿ` and `g' / f'ⁿ'` on `Proj` of a graded domain agree if and only if
@@ -602,6 +706,33 @@ theorem toSpecCoeff_appLE_basicOpen {f : A} {m : ℕ} (f_deg : f ∈ 𝒜 m) (hm
   -- the scalars of `Away 𝒜 f` are by definition those of `A₀` followed by the fractions `a / 1`
   rfl
 
+/-- A coefficient vanishes on Proj precisely when it vanishes in the degree-zero
+localizations of the members of any basic-open cover by homogeneous elements of positive degree. -/
+theorem toSpecCoeff_appTop_eq_zero_iff {ι : Type*} (x : ι → A) {d : ι → ℕ}
+    (hx : ∀ i, x i ∈ 𝒜 (d i)) (hd : ∀ i, 0 < d i)
+    (hcover : ⨆ i, basicOpen 𝒜 (x i) = ⊤) (r : R) :
+    (toSpecCoeff 𝒜).appTop ((Scheme.ΓSpecIso (.of R)).inv r) = 0 ↔
+      ∀ i, algebraMap R (Away 𝒜 (x i)) r = 0 := by
+  have hlocal (i : ι) :
+      (Proj 𝒜).presheaf.map (homOfLE (show basicOpen 𝒜 (x i) ≤ ⊤ from le_top)).op
+        ((toSpecCoeff 𝒜).appTop ((Scheme.ΓSpecIso (.of R)).inv r)) = 0 ↔
+        algebraMap R (Away 𝒜 (x i)) r = 0 := by
+    have happ : (toSpecCoeff 𝒜).appTop =
+        (toSpecCoeff 𝒜).appLE ⊤ ⊤ (toSpecCoeff 𝒜).preimage_top.ge :=
+      (toSpecCoeff 𝒜).app_eq_appLE
+    rw [← CommRingCat.comp_apply, happ, Scheme.Hom.appLE_map]
+    rw [toSpecCoeff_appLE_basicOpen 𝒜 (hx i) (hd i),
+      ← basicOpenIsoAway_hom 𝒜 _ (hx i) (hd i)]
+    exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).injective
+  constructor
+  · intro h i
+    exact (hlocal i).mp (by rw [h, map_zero])
+  · intro h
+    refine (Proj 𝒜).sheaf.eq_of_locally_eq' (fun i ↦ basicOpen 𝒜 (x i)) ⊤
+      (fun _ ↦ homOfLE le_top) hcover.ge _ 0 fun i ↦ ?_
+    rw [map_zero]
+    exact (hlocal i).mpr (h i)
+
 /-- `Proj.map f` lies over the coefficient ring when `f` preserves the scalars in degree zero. -/
 @[reassoc]
 theorem map_toSpecCoeff {B : Type u} [CommRing B] [Algebra R B] {ℬ : ℕ → Submodule R B}
@@ -612,6 +743,50 @@ theorem map_toSpecCoeff {B : Type u} [CommRing B] [Algebra R B] {ℬ : ℕ → S
   rw [toSpecCoeff, map_toSpecZero_assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, toSpecCoeff]
   congr 3
   exact RingHom.ext hR
+
+section AlgEquiv
+
+variable {𝒜} {B : Type u} [CommRing B] [Algebra R B] {ℬ : ℕ → Submodule R B} [GradedAlgebra ℬ]
+  (e : A ≃ₐ[R] B) (he : ∀ k x, e x ∈ ℬ k ↔ x ∈ 𝒜 k)
+
+/-- **The projective spectra of isomorphic graded algebras.** An `R`-algebra isomorphism
+`e : A ≃ₐ[R] B` sending the degree `k` part of `A` onto that of `B` induces `Proj A ≅ Proj B`,
+over `Spec R` (`isoOfAlgEquiv_hom_toSpecCoeff`). -/
+noncomputable def isoOfAlgEquiv : Proj 𝒜 ≅ Proj ℬ :=
+  mapIso ⟨e.symm, fun {k y} hy ↦ (he k (e.symm y)).mp (by rwa [AlgEquiv.apply_symm_apply])⟩
+    ⟨e, fun {k x} hx ↦ (he k x).mpr hx⟩ e.symm_apply_apply e.apply_symm_apply
+
+/-- The isomorphism `Proj A ≅ Proj B` induced by `e` is `Proj.map` of `e.symm`, as a graded ring
+homomorphism. -/
+theorem isoOfAlgEquiv_hom :
+    (isoOfAlgEquiv e he).hom =
+      map ⟨e.symm, fun {k y} hy ↦ (he k (e.symm y)).mp (by rwa [AlgEquiv.apply_symm_apply])⟩
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _ e.symm.surjective) :=
+  (rfl)
+
+/-- The inverse isomorphism `Proj B ≅ Proj A` is `Proj.map` of `e`, as a graded ring
+homomorphism. -/
+theorem isoOfAlgEquiv_inv :
+    (isoOfAlgEquiv e he).inv =
+      map ⟨e, fun {k x} hx ↦ (he k x).mpr hx⟩
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _ e.surjective) :=
+  (rfl)
+
+/-- The isomorphism `Proj A ≅ Proj B` induced by a graded isomorphism `A ≃ₐ[R] B` lies over
+`Spec R`. -/
+@[reassoc (attr := simp)]
+theorem isoOfAlgEquiv_hom_toSpecCoeff :
+    (isoOfAlgEquiv e he).hom ≫ toSpecCoeff ℬ = toSpecCoeff 𝒜 :=
+  -- On degree zero the map is `e.symm`, which fixes the scalars.
+  map_toSpecCoeff _ _ _ fun r ↦ Subtype.ext (e.symm.commutes r)
+
+/-- The inverse isomorphism `Proj B ≅ Proj A` lies over `Spec R`. -/
+@[reassoc (attr := simp)]
+theorem isoOfAlgEquiv_inv_toSpecCoeff :
+    (isoOfAlgEquiv e he).inv ≫ toSpecCoeff 𝒜 = toSpecCoeff ℬ := by
+  rw [Iso.inv_comp_eq, isoOfAlgEquiv_hom_toSpecCoeff]
+
+end AlgEquiv
 
 end Coeff
 

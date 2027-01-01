@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Antipode
 public import TauCeti.Algebra.AlgebraicGroup.ConstantMultiplication.Tangent
 public import TauCeti.LinearAlgebra.Matrix.Derivation
+import TauCeti.Algebra.Lie.GeneralLinear.Basic
 
 /-!
 # The Lie algebra of the projective general linear group
@@ -27,7 +28,10 @@ the matrix algebra, bundled as a Lie subalgebra of its endomorphisms.
 In terms of matrices, the differential of `GLₙ → PGLₙ` sends a matrix `A` to the tangent vector
 `tangentOfMatrix n A`. Every tangent vector arises in this way (`tangentOfMatrix_surjective`), and
 two matrices give the same one exactly when they differ by a scalar matrix
-(`tangentOfMatrix_eq_iff`). This is natural in the coefficient algebra (`mapValue_tangentOfMatrix`).
+(`tangentOfMatrix_eq_iff`). If `n` is invertible, it is given by exactly one traceless matrix
+(`exists_trace_eq_zero_tangentOfMatrix_eq`, `tangentOfMatrix_eq_iff_of_trace_eq`). The construction
+is natural in the coefficient algebra (`mapValue_tangentOfMatrix`) and compatible with extension of
+scalars (`tangentScalarExtensionEquiv_tmul_tangentOfMatrix`).
 
 ## References
 
@@ -38,6 +42,7 @@ two matrices give the same one exactly when they differ by a scalar matrix
 public section
 
 open Matrix
+open scoped TensorProduct
 
 namespace TauCeti.ProjectiveGeneralLinear
 
@@ -247,6 +252,26 @@ theorem tangentOfMatrix_eq_iff {A A' : Matrix (Fin n) (Fin n) B} :
     tangentEnd_tangentOfMatrix, had]
   exact exists_congr fun c ↦ by rw [eq_comm, sub_eq_iff_eq_add']
 
+/-- If `n` is invertible, every tangent vector of `PGLₙ` is given by a traceless matrix. -/
+theorem exists_trace_eq_zero_tangentOfMatrix_eq (hn : IsUnit (n : B))
+    (d : Derivation R (coordinateHopfAlgebra n R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) B)) :
+    ∃ A : Matrix (Fin n) (Fin n) B, A.trace = 0 ∧ tangentOfMatrix n A = d := by
+  obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective (R := R) n d
+  obtain ⟨X, c, rfl⟩ := exists_sl_add_smul_one_eq (fun _ ↦ by rwa [Fintype.card_fin]) A
+  exact ⟨X, LieAlgebra.SpecialLinear.mem_sl_iff.1 X.property,
+    ((tangentOfMatrix_eq_iff n).2 ⟨c, by rw [scalar_apply, smul_one_eq_diagonal]⟩).symm⟩
+
+/-- If `n` is not a zero divisor, two matrices with the same trace give the same tangent vector of
+`PGLₙ` only if they are equal. -/
+theorem tangentOfMatrix_eq_iff_of_trace_eq (hn : IsLeftRegular (n : B))
+    {A A' : Matrix (Fin n) (Fin n) B} (h : A.trace = A'.trace) :
+    tangentOfMatrix (R := R) n A = tangentOfMatrix n A' ↔ A = A' := by
+  refine ⟨fun hA ↦ ?_, congrArg _⟩
+  obtain ⟨c, rfl⟩ := (tangentOfMatrix_eq_iff n).1 hA
+  have hc : (n : B) * c = n * 0 := by simpa [trace_add] using h
+  rw [hn hc, map_zero, add_zero]
+
 /-- The tangent vector of a matrix is natural in the coefficient algebra. -/
 @[simp]
 theorem mapValue_tangentOfMatrix {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R] C)
@@ -256,6 +281,18 @@ theorem mapValue_tangentOfMatrix {C : Type*} [CommRing C] [Algebra R C] (φ : B 
   rw [GeneralLinear.tangentLinearEquivMatrix_apply, tangentOfMatrix_tangentMatrix,
     Derivation.mapValue_derivationComp, ← tangentOfMatrix_tangentMatrix,
     GeneralLinear.tangentMatrix_mapValue]
+
+/-- Under the extension of scalars of the Lie algebra of `PGLₙ` to `B`, a tangent vector given by a
+matrix `X` over `R`, with coefficient `b`, becomes the tangent vector of the matrix `b X`. -/
+theorem tangentScalarExtensionEquiv_tmul_tangentOfMatrix
+    [Module.Projective R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra n R))]
+    (b : B) (X : Matrix (Fin n) (Fin n) R) :
+    Derivation.tangentScalarExtensionEquiv
+        (b ⊗ₜ[R] (Derivation.cotangentLinearEquiv (R := R) (B := R)).symm (tangentOfMatrix n X)) =
+      tangentOfMatrix (R := R) n (b • X.map (algebraMap R B)) := by
+  rw [Derivation.tangentScalarExtensionEquiv_tmul, LinearEquiv.apply_symm_apply,
+    mapValue_tangentOfMatrix, map_smul, show ⇑(Algebra.ofId R B) = algebraMap R B from
+      funext (Algebra.ofId_apply B)]
 
 /-- The tangent Lie algebra of `PGLₙ` is the Lie subalgebra of inner derivations of its
 matrix algebra, bundled as the range of `LieAlgebra.ad`. This holds over every commutative

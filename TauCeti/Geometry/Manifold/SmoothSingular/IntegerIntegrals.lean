@@ -12,6 +12,7 @@ public import Mathlib.Topology.Instances.AddCircle.Real
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
+import TauCeti.MeasureTheory.Integral.FullSimplex
 import TauCeti.MeasureTheory.Integral.ShrinkingAffineImage
 import TauCeti.Topology.Circle.AddCircle
 
@@ -131,10 +132,7 @@ private theorem inChartAt_extChartAt_self_apply_eq_zero (hp : p ≠ 0) {φ : Rou
       (isClosed_fullSimplex p).measurableSet L.continuous (Φ := fun z ↦ Φ z w)
       (Filter.mem_of_superset (isOpen_interior.mem_nhds hcT) fun z hz ↦ hw.continuousAt.comp
         ((hφ.continuousOn_inChartAt x).continuousAt (mem_interior_iff_mem_nhds.mp hz)))
-  have hvol : 0 < volume.real (fullSimplex p) :=
-    ENNReal.toReal_pos
-      (Measure.measure_pos_of_nonempty_interior _ (nonempty_interior_fullSimplex p)).ne'
-      (isCompact_fullSimplex p).measure_lt_top.ne
+  have hvol := volume_real_fullSimplex_pos p
   -- If `Φ c w ≠ 0`, then for small `t ≠ 0` the integral of `φ` over the affine simplex, which is
   -- `tᵖ G t`, is a nonzero integer of absolute value `< 1`.
   by_contra hne

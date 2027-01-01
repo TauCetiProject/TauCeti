@@ -29,6 +29,8 @@ Weil–Deligne representation.
 
 * `TauCeti.GaloisRep.IsLinearFrob.eq`: there is at most one linear Frobenius of `(s, m)` if `ρ` is
   potentially `B_max`-admissible.
+* `TauCeti.GaloisRep.baseChange_map_frobGal_apply`: a map equivariant at `s` intertwines
+  `φ ^ n (j s) ⊗ ρ s` on the base changes to `B_max`.
 * `TauCeti.GaloisRep.IsLinearFrob.baseChange_apply`: maps out of a potentially `B_max`-admissible
   representation that are equivariant at `s` and near `1` intertwine the linear Frobenius operators.
 * `TauCeti.GaloisRep.IsLinearFrob.mul`, `TauCeti.GaloisRep.IsLinearFrob.pow`: for `Γ` a group,
@@ -58,7 +60,7 @@ noncomputable section
 namespace TauCeti.GaloisRep
 
 open Perfectoid TensorProduct Topology Filter
-open scoped TauCeti.Perfectoid.ACris
+open scoped TauCeti.Perfectoid.ACris TauCeti.GaloisRep.PeriodBase
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 
@@ -101,7 +103,9 @@ section Naturality
 variable {W : Type*} [AddCommGroup W] [Module ℤ_[ℓ] W] {ρ' : Representation ℤ_[ℓ] Γ W}
   {f : V →ₗ[ℤ_[ℓ]] W}
 
-private theorem baseChange_map_frobGal_apply (hf : ∀ v, f (ρ s v) = ρ' s (f v)) (n : ℕ)
+/-- An equivariant map `f : V → W` intertwines `frobGal ℓ n (j s) ⊗ ρ s` and
+`frobGal ℓ n (j s) ⊗ ρ' s` on the base changes to `B_max`. -/
+theorem baseChange_map_frobGal_apply (hf : ∀ v, f (ρ s v) = ρ' s (f v)) (n : ℕ)
     (d : BMax ℓ ⊗[ℤ_[ℓ]] V) :
     f.baseChange (BMax ℓ) (TensorProduct.map (frobGal ℓ n (j s)).toLinearMap (ρ s) d) =
       TensorProduct.map (frobGal ℓ n (j s)).toLinearMap (ρ' s) (f.baseChange (BMax ℓ) d) := by
@@ -117,10 +121,8 @@ theorem baseChange_mem_potentialPeriods
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
   -- Potential periods are the period invariants along `(𝓝 1).comap j` for `bMaxAction j`.
-  have hd' := (Perfectoid.mem_dPcris_iff _ (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-    (isPrimitiveRootSystem_periodRootSystem ℓ)) j).1 hd
-  exact (Perfectoid.mem_dPcris_iff _ (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-    (isPrimitiveRootSystem_periodRootSystem ℓ)) j).2 <|
+  have hd' := (Perfectoid.mem_dPcris_iff (PeriodBase ℓ) j).1 hd
+  exact (Perfectoid.mem_dPcris_iff (PeriodBase ℓ) j).2 <|
     (ρ'.mem_periodInvariantsFilter_iff (E := ℤ_[ℓ]) _).1 <|
       Representation.baseChange_mem_periodInvariantsFilter hf
         ((ρ.mem_periodInvariantsFilter_iff _).2 hd')

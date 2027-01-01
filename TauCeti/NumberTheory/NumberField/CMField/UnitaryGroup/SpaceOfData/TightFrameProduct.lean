@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Torsion.Int
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Translate
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.TorsionNorm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.RealTheta
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.ThetaPullback
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.Jet.Series
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaDictionary
-import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FinImageApprox
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FourierInversion
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.Jet.Lines
@@ -24,13 +25,25 @@ with multiplicities `m : I → ℕ` for `Φ`. We package the resolution-product 
 (`TauCeti.WeilData.IsResolutionProduct`) for a vector `F ∈ W.finitePart 1` whose rational
 translates have entire theta functions equal to products of twisted translates of entire functions
 along `W.frameMatrix`, and prove that its rational theta values are products of the translated
-values at `0` (`TauCeti.WeilData.IsResolutionProduct.theta_translate`), that uniform factor-norm
-bounds at rational translates imply norm bounds at all finite adelic vectors
-(`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_one`), and that for monomial
+values at `0` (`TauCeti.WeilData.IsResolutionProduct.theta_translate`), that its value at `0` is
+the product of the factor values at `0` (`TauCeti.WeilData.IsResolutionProduct.theta_eq`, equal to
+`1` for pure theta-power monomial sections with `t ∉ L.lattice`,
+`TauCeti.WeilData.IsResolutionProduct.theta_eq_one_of_monomialSection`), that a uniform factor-norm
+bound `B` at rational translates gives the bound `B ^ #(I × n)` at all finite adelic vectors
+(`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le`, with the integrality case `B = 1`
+`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_one`), that for monomial
 sections of weighted degree `m i.1` of a normalised pointed lattice `(L, t, a₁)` along a frame
 whose rows map every rational real image into torsion points of `L.lattice`, all finite adelic
 values of `F` are integral at every ultrametric place where `‖ι a₁ ^ 4 - 64‖ = 1`
 (`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_one_of_monomialSection`).
+The archimedean companion for the degree-one sections `L.monomialSection t a₁ 1 0 0`, which equal
+`L.translatedTheta t`, bounds the `σ`-conjugate of these values by `M ^ #(I × n)` for a field
+automorphism `σ : ℂ ≃+* ℂ`, where `M` bounds the `σ`-conjugates of the values at `0` of the
+translates of `L.translatedTheta t` by torsion points
+(`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_of_monomialSection`), and for a CM
+lattice `(L, t, a₁)` (`Squarefree d`, `d % 8 = 7`) this specializes to the uniform bound
+`exp(⌈M⌉₊) ^ #(I × n)`
+(`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_of_isCMLattice`).
 
 The jet series of the rational translates of a resolution product are the products of the Taylor
 series of the translated factors along the rows of the frame matrix
@@ -58,6 +71,17 @@ Adapted from `New.Parameters.IsResolutionProduct`,
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), generalized from `New.Parameters` and `ℂ_[p]` to arbitrary
 `WeilData`, `PeriodPair`, and seminormed / ultrametric rings.
+`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le` generalizes the product-norm step of
+the conjugate bound in `New.Parameters.exists_mul_vacElem_integral_bounded`, which is `h_value` in
+its proof in `grh/src/New/Derivatives/Vacuum/IntegralVacuum.lean` of lsernau/grh-lean at the same
+commit and the private lemma `New.Parameters.norm_gal_thetaProduct_le` in
+`src/New/Derivatives/Vacuum/IntegralVacuum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6`. There the
+factors are torsion values of one theta function and the norm is that of their conjugates in `ℂ`.
+`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_of_monomialSection` is adapted from
+`New.Parameters.exists_norm_gal_torsion_value_le` and the same `h_value` step in the latter file
+and revision. There the lattice, the scale and the frame are those of the fixed parameters and the
+conjugates are taken over `K`; here they are hypotheses and the automorphism is arbitrary.
 `TauCeti.WeilData.IsResolutionProduct.jetSeries_translate` and
 `TauCeti.WeilData.exists_isResolutionProduct_of_mem_thetaSpace` are adapted from
 `New.Parameters.IsResolutionProduct.jetSeries_translate` and
@@ -134,9 +158,44 @@ theorem IsResolutionProduct.theta_translate {W : WeilData Φ} {L : PeriodPair} {
   simpa only [Pi.zero_apply, norm_zero, ofReal_zero, zero_pow two_ne_zero, Finset.sum_const_zero,
     zero_div, Complex.exp_zero, mul_one, mulVec_zero] using h0
 
+/-- The theta value of a resolution product `F` is the product of the factor values at `0`. -/
+theorem IsResolutionProduct.theta_eq {W : WeilData Φ} {L : PeriodPair} {b : ℂ}
+    {w : I → E} {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {f : I × n → ℂ → ℂ}
+    {F : W.spaceOfData (1 : n → ℤˣ)} (hF : W.IsResolutionProduct L b w m θ f F) :
+    θ F = ∏ i : I × n, f i 0 := by
+  simpa using hF.theta_translate 0
+
+/-- A resolution product of pure theta-power monomial sections `L.monomialSection t a₁ (r i) 0 0`
+with `t ∉ L.lattice` satisfies the normalization `θ F = 1`. -/
+theorem IsResolutionProduct.theta_eq_one_of_monomialSection {W : WeilData Φ} {L : PeriodPair}
+    {t a₁ b : ℂ} {w : I → E} {m : I → ℕ} {r : I × n → ℕ}
+    {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {F : W.spaceOfData (1 : n → ℤˣ)}
+    (ht : t ∉ L.lattice)
+    (hF : W.IsResolutionProduct L b w m θ (fun i ↦ L.monomialSection t a₁ (r i) 0 0) F) :
+    θ F = 1 := by
+  simp [hF.theta_eq, PeriodPair.monomialSection_apply, L.translatedTheta_zero ht]
+
 /-- **Norm bound for finite values of a resolution product.** If every twisted-translated factor
-at a rational vector has image of norm at most `1` under `ι : ℂ →+* K`, then `‖ι (θ (ϱ(finVec y)
-F))‖ ≤ 1` for every finite adelic vector `y ∈ 𝔸_f^n`. -/
+at a rational vector has image of norm at most `B` under `ι : ℂ →+* K`, then
+`‖ι (θ (ϱ(finVec y) F))‖ ≤ B ^ #(I × n)` for every finite adelic vector `y ∈ 𝔸_f^n`: the theta
+value is a product of `#(I × n)` such factors. -/
+theorem IsResolutionProduct.norm_map_apply_finVec_le {W : WeilData Φ} {L : PeriodPair} {b : ℂ}
+    {w : I → E} {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {f : I × n → ℂ → ℂ}
+    {F : W.spaceOfData (1 : n → ℤˣ)} (hF : W.IsResolutionProduct L b w m θ f F)
+    {K : Type*} [SeminormedCommRing K] [NormOneClass K] (ι : ℂ →+* K) {B : ℝ}
+    (hbound : ∀ (γ : n → E) (i : I × n),
+      ‖ι ((m i.1 • ZLattice.sigmaSignData L.lattice).twistedTranslate
+        (-(W.frameMatrix n b w *ᵥ W.realImage γ) i) (f i) 0)‖ ≤ B)
+    (y : n → 𝔸ᶠ[E]) :
+    ‖ι (θ (W.dataHeisenbergRep 1 (W.finVec y) F))‖ ≤ B ^ Fintype.card (I × n) := by
+  obtain ⟨γ, -, hγ⟩ := W.exists_finImage_approx hF.mem_finitePart y
+  rw [← hγ, hF.theta_translate γ, map_prod]
+  exact Finset.univ.val.norm_prod_map_le_pow_card _ fun i _ ↦ hbound γ i
+
+/-- **Unit-ball bound for finite values of a resolution product.** If every twisted-translated
+factor at a rational vector has image of norm at most `1` under `ι : ℂ →+* K`, then
+`‖ι (θ (ϱ(finVec y) F))‖ ≤ 1` for every finite adelic vector `y ∈ 𝔸_f^n`.
+This is the case `B = 1` of `IsResolutionProduct.norm_map_apply_finVec_le`. -/
 theorem IsResolutionProduct.norm_map_apply_finVec_le_one {W : WeilData Φ} {L : PeriodPair} {b : ℂ}
     {w : I → E} {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {f : I × n → ℂ → ℂ}
     {F : W.spaceOfData (1 : n → ℤˣ)} (hF : W.IsResolutionProduct L b w m θ f F)
@@ -146,9 +205,7 @@ theorem IsResolutionProduct.norm_map_apply_finVec_le_one {W : WeilData Φ} {L : 
         (-(W.frameMatrix n b w *ᵥ W.realImage γ) i) (f i) 0)‖ ≤ 1)
     (y : n → 𝔸ᶠ[E]) :
     ‖ι (θ (W.dataHeisenbergRep 1 (W.finVec y) F))‖ ≤ 1 := by
-  obtain ⟨γ, -, hγ⟩ := W.exists_finImage_approx hF.mem_finitePart y
-  rw [← hγ, hF.theta_translate γ, map_prod]
-  exact TauCeti.norm_prod_le_one fun i _ ↦ hbound γ i
+  simpa using hF.norm_map_apply_finVec_le ι hbound y
 
 /-- **Ultrametric integrality of finite values of a monomial resolution product.** If `F` is a
 resolution product of monomial sections of weighted degree `m i.1` of a normalised pointed lattice
@@ -176,6 +233,72 @@ theorem IsResolutionProduct.norm_map_apply_finVec_le_one_of_monomialSection {W :
     rw [← hx i]
     exact h.norm_twistedTranslate_monomialSection_zero_le_one ι hdisc hk hneg
       (x i).1 (x i).2.1 (x i).2.2) y
+
+/-- **Conjugates of a resolution product of degree-one sections are bounded.** Let `F` be a
+resolution product of the degree-one theta sections `L.monomialSection t a₁ 1 0 0` along a frame `w`
+whose frame matrix carries every rational real image into a torsion point of `L.lattice`. For a
+field automorphism `σ` of `ℂ`, if `M` bounds the `σ`-conjugates of the values at `0` of the twisted
+translates of `L.translatedTheta t` by every torsion point of `L.lattice` (the hypothesis `hM`),
+then `M ^ Fintype.card (I × n)` bounds `‖σ (θ (ϱ(finVec y) F))‖` for every finite adelic vector
+`y`.
+
+For a CM lattice `(L, t, a₁)` with `d` squarefree and `d ≡ 7 mod 8`, the hypothesis `hM` is supplied
+uniformly in `σ` (writing a torsion point as a rational multiple of a lattice period) by
+`PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le`, whose `M`
+depends only on `d`, so the explicit base `M` exposes how the bound grows with the frame size,
+uniformly across levels. Taking `B := M ^ Fintype.card (I × n)` supplies the conjugate-bound
+hypothesis consumed by `TauCeti.WeilData.exists_isVacuumScale_of_forall_norm_le`. -/
+theorem IsResolutionProduct.norm_map_apply_finVec_le_of_monomialSection {W : WeilData Φ}
+    {L : PeriodPair} {t a₁ b : ℂ} {M : ℝ} {w : I → E}
+    {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {F : W.spaceOfData (1 : n → ℤˣ)}
+    (hF : W.IsResolutionProduct L b w (fun _ ↦ 1) θ (fun _ ↦ L.monomialSection t a₁ 1 0 0) F)
+    (htors : ∀ (γ : n → E) (i : I × n),
+      (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice.torsionPoints)
+    (σ : ℂ ≃+* ℂ)
+    (hM : ∀ p ∈ L.lattice.torsionPoints,
+      ‖σ ((ZLattice.sigmaSignData L.lattice).twistedTranslate p (L.translatedTheta t) 0)‖ ≤ M)
+    (y : n → 𝔸ᶠ[E]) :
+    ‖σ (θ (W.dataHeisenbergRep 1 (W.finVec y) F))‖ ≤ M ^ Fintype.card (I × n) := by
+  -- The degree-one monomial section is the translated theta function.
+  have hmono : L.monomialSection t a₁ 1 0 0 = L.translatedTheta t := by
+    funext z; simp
+  refine hF.norm_map_apply_finVec_le (σ : ℂ →+* ℂ) (fun γ i ↦ ?_) y
+  -- Each factor is a translate of `L.translatedTheta t` by a torsion point, bounded by `M`.
+  rw [one_nsmul, hmono, RingHom.coe_coe]
+  exact hM _ (L.lattice.torsionPoints.neg_mem (htors γ i))
+
+/-- **Conjugate bound for finite values of a degree-one CM monomial resolution product.** If `F`
+is a resolution product of the degree-one monomial section `L.monomialSection t a₁ 1 0 0` of a CM
+lattice `(L, t, a₁)` (`Squarefree d`, `d % 8 = 7`) along a frame `w` whose rows carry every
+rational real image into torsion points of `L.lattice`, then for every automorphism `σ : ℂ ≃+* ℂ`
+and every finite adelic vector `x ∈ 𝔸_f^n`,
+`‖σ (θ (ϱ(finVec x) F))‖ ≤ exp(⌈M⌉₊) ^ #(I × n)`, where `M` is the uniform conjugate bound
+`PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le`. -/
+theorem IsResolutionProduct.norm_map_apply_finVec_le_of_isCMLattice {W : WeilData Φ}
+    {L : PeriodPair} {d : ℕ} {t a₁ b : ℂ} (hs : Squarefree d) (hd : d % 8 = 7)
+    (hC : L.IsCMLattice d t a₁) {w : I → E}
+    {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {F : W.spaceOfData (1 : n → ℤˣ)}
+    (hF : W.IsResolutionProduct L b w (fun _ ↦ 1) θ (fun _ ↦ L.monomialSection t a₁ 1 0 0) F)
+    (htors : ∀ (γ : n → E) (i : I × n),
+      (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice.torsionPoints)
+    (σ : ℂ ≃+* ℂ) (x : n → 𝔸ᶠ[E]) :
+    ‖σ (θ (W.dataHeisenbergRep 1 (W.finVec x) F))‖ ≤
+      Real.exp (⌈(PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le
+        hs hd).choose⌉₊ : ℝ) ^ Fintype.card (I × n) := by
+  set M : ℝ := (PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le
+    hs hd).choose
+  have hM := (PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le
+    hs hd).choose_spec
+  refine hF.norm_map_apply_finVec_le_of_monomialSection htors σ (fun p hp ↦ ?_) x
+  obtain ⟨k, hk, hmem⟩ := Submodule.mem_torsionPoints_iff.mp hp
+  have hk0 : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk
+  have hu : cmEmbedding d (algebraMap ℚ _ (k : ℚ)⁻¹) * (k • p) = p := by
+    rw [cmEmbedding_apply, AlgHom.commutes, map_inv₀, map_natCast, nsmul_eq_mul,
+      inv_mul_cancel_left₀ hk0]
+  rw [← hu]
+  exact (hM L t a₁ hC _ hmem σ (algebraMap ℚ _ (k : ℚ)⁻¹)).trans
+    ((by linarith [Real.add_one_le_exp M] : M ≤ Real.exp M).trans
+      (Real.exp_le_exp.mpr (Nat.le_ceil M)))
 
 /-- **Existence of resolution products.** Let `(L, t)` be a CM point with `d ≡ 7 mod 8`, let every
 embedding of the CM type send the trace-one element of `W` to `ω = (1 + √-d) / 2`, and let `w` be a

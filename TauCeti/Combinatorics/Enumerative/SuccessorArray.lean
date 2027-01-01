@@ -28,6 +28,8 @@ The reconstruction is total: entries after the last genuine visit use the junk v
 
 ## Main results
 
+* `TauCeti.cast_visitCount_eq_sum_indicator`: a visit count is the sum of the indicator of the
+  visited value along the sequence.
 * `TauCeti.visitCount_monotone`: visit counts are monotone in the horizon.
 * `TauCeti.visitCount_add`: a visit count splits at any intermediate index.
 * `TauCeti.sum_range_eq_sum_visitCount_smul`: a sum along a prefix of a sequence, grouped by value
@@ -44,6 +46,8 @@ The reconstruction is total: entries after the last genuine visit use the junk v
   to infinity.
 * `TauCeti.apply_visitTime_of_le` and `TauCeti.visitTime_lt_visitTime_of_le`: the same two facts
   below a visit that is known to exist.
+* `TauCeti.visitTime_eq_add_of_forall_ne`: the visit times of a sequence are read off its tail after
+  a stretch that avoids the value.
 * `TauCeti.visitTime_lt_of_lt_visitCount`: a visit indexed below a visit count is realised before
   the horizon.
 * `TauCeti.apply_visitTime_of_lt_visitCount`: such an index names a genuine visit.
@@ -165,6 +169,13 @@ theorem visitCount_eq_count [DecidableEq α] (x : ℕ → α) (a : α) (n : ℕ)
     visitCount x a n = Nat.count (fun i => x i = a) n := by
   rw [visitCount, occCount_eq_sum, Nat.count_eq_card_filter_range, Finset.card_filter,
     Fin.sum_univ_eq_sum_range (fun i => if x i = a then 1 else 0) n]
+
+/-- A visit count is the sum of the indicator of the visited value along the sequence. -/
+theorem cast_visitCount_eq_sum_indicator {R : Type*} [AddCommMonoidWithOne R] (x : ℕ → α) (a : α)
+    (n : ℕ) :
+    (visitCount x a n : R) = ∑ k ∈ Finset.range n, ({a} : Set α).indicator 1 (x k) := by
+  rw [visitCount_eq_count, Nat.count_eq_card_filter_range, Finset.natCast_card_filter]
+  simp only [Set.indicator_apply, Set.mem_singleton_iff, Pi.one_apply]
 
 @[simp, grind =]
 theorem visitCount_zero (x : ℕ → α) (a : α) : visitCount x a 0 = 0 := by
@@ -426,6 +437,16 @@ theorem visitTime_lt_visitTime_of_le (h : ∃ n, x n = a ∧ visitCount x a n = 
   obtain ⟨n, hn, hcount⟩ := h
   simpa only [visitTime_def] using
     Nat.nth_lt_nth' hkj (lt_card_of_lt_visitCount (lt_visitCount_succ_of_le hn hcount hj))
+
+/-- **Visit times after a stretch avoiding `a`.** If `x` avoids `a` before time `n` and the sequence
+seen from time `n` makes its `k`-th visit to `a`, then that visit is the `k`-th visit of `x`. -/
+theorem visitTime_eq_add_of_forall_ne (hne : ∀ i < n, x i ≠ a)
+    (h : ∃ t, x (n + t) = a ∧ visitCount (fun i => x (n + i)) a t = k) :
+    visitTime x a k = n + visitTime (fun i => x (n + i)) a k := by
+  obtain ⟨t, ht, rfl⟩ := h
+  have hcount : visitCount x a (n + t) = visitCount (fun i => x (n + i)) a t := by
+    rw [visitCount_add, visitCount_eq_zero_of_forall_ne hne, zero_add]
+  rw [← hcount, visitTime_visitCount ht, hcount, visitTime_visitCount (x := fun i => x (n + i)) ht]
 
 /-- If `x` visits `a` infinitely often, every visit count is realised. -/
 theorem exists_visitCount_of_infinite (h : {n | x n = a}.Infinite) (m : ℕ) :

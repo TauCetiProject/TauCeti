@@ -31,7 +31,9 @@ constant `n * ε`. The bounds include matrices with empty row or column types.
   `f`, `g`) of a Toeplitz kernel `d : G → 𝕜` on an additive group have operator norm at most
   `∑ₖ ‖d k‖`.
 * `Matrix.norm_star_dotProduct_mulVec_le_l2_opNorm`: the sesquilinear form of a matrix is bounded
-  by its Euclidean operator norm.
+  by its Euclidean operator norm, and
+  `Matrix.norm_star_dotProduct_mulVec_le_l2_opNorm_of_norm_le_one` is the case of two vectors of
+  norm at most one.
 * `Matrix.norm_sum_sq_le_l2_opNorm_mul_of_inner_le`: vectors whose pairwise inner products are
   bounded through a real matrix `B` satisfy `‖∑ i, a i‖² ≤ ‖B‖ * ∑ i, ‖a i‖²`.
 * `Matrix.IsHermitian.l2_opNorm_le_of_card_row_support_le`: a Hermitian matrix with entries of
@@ -291,6 +293,14 @@ theorem norm_star_dotProduct_mulVec_le_l2_opNorm (A : Matrix m n 𝕜) (v : m �
   rw [h, mul_assoc]
   exact (norm_inner_le_norm _ _).trans
     (mul_le_mul_of_nonneg_left (A.l2_opNorm_mulVec (WithLp.toLp 2 w)) (norm_nonneg _))
+
+/-- The sesquilinear form of a matrix at vectors of Euclidean norm at most one is bounded by the
+Euclidean operator norm of the matrix. -/
+theorem norm_star_dotProduct_mulVec_le_l2_opNorm_of_norm_le_one (A : Matrix m n 𝕜) {v : m → 𝕜}
+    {w : n → 𝕜} (hv : ‖WithLp.toLp 2 v‖ ≤ 1) (hw : ‖WithLp.toLp 2 w‖ ≤ 1) :
+    ‖star v ⬝ᵥ (A *ᵥ w)‖ ≤ ‖A‖ :=
+  (norm_star_dotProduct_mulVec_le_l2_opNorm A v w).trans <|
+    (mul_le_of_le_one_right (by positivity) hw).trans (mul_le_of_le_one_left (norm_nonneg _) hv)
 
 /-- If the pairwise inner products of a finite family of vectors satisfy
 `⟪a i, a j⟫ ≤ B i j * ‖a i‖ * ‖a j‖` for a real matrix `B`, then

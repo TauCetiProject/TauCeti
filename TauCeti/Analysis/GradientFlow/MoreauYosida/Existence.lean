@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Data.EReal.Operations
 import TauCeti.Topology.EMetricSpace.Bounded
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Existence of resolvent steps and of minimizing movement sequences
@@ -59,6 +60,11 @@ limit of a subsequence is a resolvent step.
 * `TauCeti.exists_forall_mem_moreauYosidaResolvent`: under the same hypotheses, every point at
   finite distance from `x₀` starts a minimizing movement sequence, in which each term is a
   resolvent step from the previous one.
+* `TauCeti.self_mem_moreauYosidaResolvent_zero`: at the time step `0`, `x ∈ J_0 x` when `φ` is lower
+  semicontinuous at `x` and `φ_0(x) ≠ ⊥`.
+* `TauCeti.exists_forall_mem_moreauYosidaResolvent_of_nonempty`: a minimizing movement sequence
+  starts at `x` when the resolvents at `x` and at every `w` at finite distance from `x` with
+  `φ w ≠ ⊤` are nonempty.
 
 ## Implementation notes
 
@@ -180,6 +186,19 @@ end WeakPseudoEMetricSpace
 section PseudoEMetricSpace
 
 variable {X : Type*} [PseudoEMetricSpace X] {φ : X → EReal} {τ τ' τ₀ : ℝ≥0} {x x₀ : X}
+
+/-- **The resolvent step at time step `0`.** If `φ` is lower semicontinuous at `x` and
+`φ_0(x) ≠ ⊥`, then `x` lies in the resolvent `J_0 x`: the penalty is infinite at every point at
+positive distance from `x`, and `φ x ≤ φ z` for the points `z` at distance `0`. -/
+theorem self_mem_moreauYosidaResolvent_zero (hφ : LowerSemicontinuousAt φ x)
+    (h : moreauYosida φ 0 x ≠ ⊥) : x ∈ moreauYosidaResolvent φ 0 x := by
+  refine mem_moreauYosidaResolvent_iff.2 ⟨by simp, fun z hz ↦ ?_⟩
+  rcases eq_or_ne (edist x z) 0 with h0 | h0
+  · have hxz : Inseparable x z := EMetric.inseparable_iff.2 h0
+    simpa [h0] using hφ.le_of_specializes hxz.specializes'
+  · rw [ENNReal.coe_zero, mul_zero, ENNReal.div_zero (pow_ne_zero 2 h0), EReal.coe_ennreal_top,
+      EReal.add_top_of_ne_bot (apply_ne_bot_of_moreauYosida_ne_bot hz h)]
+    exact le_top
 
 /-- **Propagation of coercivity**, quantitatively (Ambrosio–Gigli–Savaré, Lemma 2.2.1). For time
 steps `τ < τ₀` and a point `x` at finite distance from `x₀`,
@@ -366,6 +385,30 @@ theorem moreauYosidaResolvent_nonempty {l : X → Filter X}
     (hφ (ne_top_of_le_ne_top hdiam (Metric.ediam_mono (range_comp_subset_range ψ v))) hy)).trans
     (liminf_le_liminf (Eventually.of_forall fun k ↦ (hv (ψ k)).le))
 
+/-- **Minimizing movement sequences from nonempty resolvents.** If the resolvent `J_τ x` is
+nonempty, and so is `J_τ w` for every `w` at finite distance from `x` with `φ w ≠ ⊤`, then `x`
+starts a sequence `u` with `u 0 = x` in which each `u (n + 1)` is a resolvent step from `u n`.
+Nothing is asked of the
+resolvents at the other points: a step from `x` either can be `x` itself or reaches a point at
+finite distance with `φ w ≠ ⊤`. -/
+theorem exists_forall_mem_moreauYosidaResolvent_of_nonempty
+    (hx : (moreauYosidaResolvent φ τ x).Nonempty)
+    (h : ∀ w, edist x w ≠ ⊤ → φ w ≠ ⊤ → (moreauYosidaResolvent φ τ w).Nonempty) :
+    ∃ u : ℕ → X, u 0 = x ∧ ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n) := by
+  have step : ∀ z : {z // edist x z ≠ ⊤ ∧ (moreauYosidaResolvent φ τ z).Nonempty},
+      ∃ y : {z // edist x z ≠ ⊤ ∧ (moreauYosidaResolvent φ τ z).Nonempty},
+        (y : X) ∈ moreauYosidaResolvent φ τ z := by
+    rintro ⟨z, hxz, y, hy⟩
+    by_cases hz : moreauYosida φ τ z = ⊤
+    · exact ⟨⟨z, hxz, y, hy⟩, self_mem_moreauYosidaResolvent_of_eq_top hz⟩
+    · have hxy : edist x y ≠ ⊤ := ne_top_of_le_ne_top
+        (ENNReal.add_ne_top.2 ⟨hxz, edist_ne_top_of_mem_moreauYosidaResolvent hy⟩)
+        (edist_triangle _ _ _)
+      exact ⟨⟨y, hxy, h y hxy (apply_ne_top_of_mem_moreauYosidaResolvent hy hz)⟩, hy⟩
+  choose f hf using step
+  exact ⟨fun n ↦ (f^[n] ⟨x, by simp, hx⟩ : X), rfl, fun n ↦ by
+    simpa only [Function.iterate_succ_apply'] using hf _⟩
+
 /-- **Existence of minimizing movement sequences** (Ambrosio–Gigli–Savaré, Corollary 2.2.2).
 Under the hypotheses of `TauCeti.moreauYosidaResolvent_nonempty`, with the lower semicontinuity
 of the distance now required from every base point, every point `x` at finite distance from `x₀`
@@ -378,25 +421,11 @@ theorem exists_forall_mem_moreauYosidaResolvent {l : X → Filter X}
     (hcpt : ∀ (c : ℝ) ⦃v : ℕ → X⦄, Metric.ediam (range v) ≠ ⊤ → (∀ n, φ (v n) ≤ c) →
       ∃ y, ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ Tendsto (v ∘ ψ) atTop (l y))
     (hττ₀ : τ < τ₀) (hx : edist x x₀ ≠ ⊤) (h₀ : moreauYosida φ τ₀ x₀ ≠ ⊥) :
-    ∃ u : ℕ → X, u 0 = x ∧ ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n) := by
-  -- A resolvent step from every point of the finite-distance component of `x₀`.
-  have step : ∀ z, ∃ y, edist z x₀ ≠ ⊤ → y ∈ moreauYosidaResolvent φ τ z := fun z ↦ by
-    by_cases hz : edist z x₀ = ⊤
-    · exact ⟨z, fun h ↦ (h hz).elim⟩
-    · obtain ⟨y, hy⟩ := moreauYosidaResolvent_nonempty (hd z) hφ hcpt hττ₀ hz h₀
-      exact ⟨y, fun _ ↦ hy⟩
-  choose f hf using step
-  have hu : ∀ n, edist (f^[n] x) x₀ ≠ ⊤ := by
-    intro n
-    induction n with
-    | zero => exact hx
-    | succ n ih =>
-      rw [Function.iterate_succ_apply']
-      exact ne_top_of_le_ne_top
-        (ENNReal.add_ne_top.2 ⟨edist_ne_top_of_mem_moreauYosidaResolvent (hf _ ih), ih⟩)
-        (edist_triangle_left _ _ _)
-  exact ⟨fun n ↦ f^[n] x, rfl, fun n ↦ by
-    simpa only [Function.iterate_succ_apply'] using hf _ (hu n)⟩
+    ∃ u : ℕ → X, u 0 = x ∧ ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n) :=
+  exists_forall_mem_moreauYosidaResolvent_of_nonempty
+    (moreauYosidaResolvent_nonempty (hd x) hφ hcpt hττ₀ hx h₀) fun w hw _ ↦
+      moreauYosidaResolvent_nonempty (hd w) hφ hcpt hττ₀
+        (ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hw, hx⟩) (edist_triangle_left _ _ _)) h₀
 
 end PseudoEMetricSpace
 

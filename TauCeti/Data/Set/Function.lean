@@ -9,10 +9,12 @@ public import Mathlib.Data.Set.Function
 import Mathlib.Data.Sym.Sym2
 
 /-!
-# Injectivity on a union, involutions and invariant sets of injective maps
+# Injectivity on a union, involutions, ranges of iterates and invariant sets of injective maps
 
 * `Set.InjOn.union_of_disjoint_image`: a map injective on two sets with disjoint images is
   injective on their union.
+* `Set.MapsTo.preimage_eq_of_mapsTo_compl`: a map sending `s` into `t` and `sᶜ` into `tᶜ` has
+  preimage `f ⁻¹' t = s`.
 * `Set.MapsTo.image_eq_of_involutive`: an involution mapping a set into itself maps it onto
   itself.
 * `Set.MapsTo.image_inter_eq_preimage_of_involutive`: such an involution carries `s ∩ t` onto
@@ -33,6 +35,9 @@ import Mathlib.Data.Sym.Sym2
   `{x, σ x}`, for a map `σ` without fixed points, has a set of representatives of the pairs over
   each set in its range.
 * `Function.involutive_of_forall_apply_eq_iff`: such a map `σ` is an involution.
+* `Function.Semiconj.surjective_of_forall_exists_iterate_mem_range`: let `f` intertwine a self-map
+  `T` with an injective self-map `S`. If the ranges of the iterates of `T` stop, then `f` is
+  surjective as soon as some iterate of `S` carries any given element into its range.
 * `Function.Injective.mapsTo_of_eq_self`: an injective self-map fixing every point outside a
   set `K` maps `K` into itself.
 * `Function.Injective.apply_mem_iff_of_eq_self`: such a map preserves membership in every set
@@ -57,6 +62,12 @@ import Mathlib.Data.Sym.Sym2
 public section
 
 namespace Set
+
+/-- If `f` maps `s` into `t` and the complement of `s` into the complement of `t`, then `s` is the
+preimage of `t`. -/
+theorem MapsTo.preimage_eq_of_mapsTo_compl {α β : Type*} {f : α → β} {s : Set α} {t : Set β}
+    (h : MapsTo f s t) (hc : MapsTo f sᶜ tᶜ) : f ⁻¹' t = s :=
+  ext fun _ ↦ h.mem_iff hc
 
 variable {α β : Type*} {f : α → β} {s t : Set α}
 
@@ -215,6 +226,22 @@ theorem eq_of_fst_invFunOn_eq {α β γ : Type*} [Nonempty (α × β)] {G : α �
   -- The chosen preimages also have the same second coordinate, `π e = π e'`.
   invFunOn_injOn_image G K he he' <| Prod.ext hfst <| by
     rw [← hG (invFunOn G K e), ← hG (invFunOn G K e'), invFunOn_eq he, invFunOn_eq he', hsnd]
+
+/-- Let `f : α → β` intertwine a self-map `T` of `α` with an injective self-map `S` of `β`, and
+suppose that the decreasing chain of the ranges of the iterates of `T` stops. If every element of
+`β` is carried into the range of `f` by some iterate of `S`, then `f` is surjective. -/
+theorem Semiconj.surjective_of_forall_exists_iterate_mem_range {α β : Type*} {f : α → β}
+    {T : α → α} {S : β → β} (hf : Semiconj f T S) (hT : ∃ n, range T^[n + 1] = range T^[n])
+    (hS : Injective S) (hsurj : ∀ y, ∃ k, S^[k] y ∈ range f) : Surjective f := by
+  intro y
+  obtain ⟨n, hn⟩ := hT
+  obtain ⟨k, x, hx⟩ := hsurj y
+  have hs : SurjOn T (range T^[n]) (range T^[n]) := by
+    rw [SurjOn, ← range_comp, ← iterate_succ', hn]
+  obtain ⟨_, ⟨z, rfl⟩, hz⟩ := hs.iterate k (mem_range_self x)
+  refine ⟨z, hS.iterate n (hS.iterate k ?_)⟩
+  rw [← (hf.iterate_right n).eq, ← (hf.iterate_right k).eq, hz, (hf.iterate_right n).eq, hx,
+    ← iterate_add_apply, ← iterate_add_apply, add_comm]
 
 namespace Injective
 

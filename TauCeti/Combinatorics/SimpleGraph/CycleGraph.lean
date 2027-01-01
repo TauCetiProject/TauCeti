@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Nat.Dist
@@ -14,6 +15,7 @@ public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Combinatorics.SimpleGraph.Trails
 public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 public import TauCeti.Data.Fin.Basic
+import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
@@ -34,14 +36,20 @@ vertices. For `m ≠ 1`, deleting the edge `{0, m}` of the cycle graph on `Fin (
 path graph. On at least three vertices, the canonical walk around the cycle graph is Eulerian.
 The cycle graph is connected for every nonzero size, on at least three vertices it is
 `2`-regular with maximum degree `2`, and the distance between two vertices is the shorter of the
-two arcs joining them.
+two arcs joining them, so that the diameter is `⌊n / 2⌋`.
 
 ## Main results
 
 * `SimpleGraph.connected_cycleGraph`: `C_n` is connected for `n ≥ 1`.
+* `SimpleGraph.Preconnected.nonempty_iso_cycleGraph_of_natCard_le_two`: a preconnected graph on at
+  most two vertices is a cycle graph.
+* `SimpleGraph.edgeFinset_cycleGraph`: for `n ≥ 2`, the edges of `C_n` are the pairs `s(i, i + 1)`.
 * `SimpleGraph.isRegularOfDegree_cycleGraph`, `SimpleGraph.maxDegree_cycleGraph`: for `n ≥ 3`,
   `C_n` is `2`-regular and has maximum degree `2`.
+* `SimpleGraph.card_edgeFinset_cycleGraph`, `SimpleGraph.not_isBridge_cycleGraph`: for `n ≥ 3`,
+  `C_n` has `n` edges, and none of them is a bridge.
 * `SimpleGraph.cycleGraph_dist`: the distance in `C_n` is `min (|u - v|) (n - |u - v|)`.
+* `SimpleGraph.diam_cycleGraph`: `C_n` has diameter `⌊n / 2⌋`.
 
 * `TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj`: adjacent vertices differ by one.
 * `TauCeti.eq_or_eq_or_eq_of_cycleGraph_adj`: no vertex has three pairwise distinct neighbours,
@@ -50,6 +58,8 @@ two arcs joining them.
 * `TauCeti.cycleGraph_adj_finRotate`: unless `m = 1`, a vertex is adjacent to its image under the
   rotation `finRotate m`.
 * `TauCeti.cycleGraph_adj_add_one`: unless `m = 1`, a vertex is adjacent to its successor.
+* `TauCeti.sym2Mk_add_one_injective`: unless `m = 2`, the unordered pairs `s(i, i + 1)` of elements
+  of `Fin m` are distinct.
 * `TauCeti.cycleGraphAddRightIso`, `TauCeti.cycleGraphSubLeftIso`: the rotations `v ↦ v + k` and
   the reflections `v ↦ k - v` are automorphisms of the cycle graph.
 * `TauCeti.isVertexTransitive_cycleGraph`: every cycle graph is vertex-transitive.
@@ -211,6 +221,17 @@ theorem cycleGraphSubLeftIso_symm (k : Fin m) :
     (cycleGraphSubLeftIso k).symm = cycleGraphSubLeftIso k :=
   RelIso.ext fun v ↦ (cycleGraphSubLeftIso k).symm_apply_eq.mpr (by simp)
 
+/-- The unordered pairs `s(i, i + 1)`, for `i : Fin m`, are distinct, unless `m = 2`. -/
+theorem sym2Mk_add_one_injective (hm : m ≠ 2) :
+    Function.Injective fun i : Fin m ↦ s(i, i + 1) := by
+  intro i j h
+  rcases Sym2.eq_iff.1 h with ⟨h, -⟩ | ⟨h, h'⟩
+  · exact h
+  · rcases Nat.lt_or_ge m 3 with h3 | h3
+    · have : Subsingleton (Fin m) := Fin.subsingleton_iff_le_one.2 (by omega)
+      exact Subsingleton.elim i j
+    · exact absurd (h'.trans (eq_sub_of_add_eq h.symm)) (add_one_ne_sub_one h3 i)
+
 end TauCeti
 
 namespace SimpleGraph
@@ -221,6 +242,42 @@ variable {n : ℕ}
 theorem connected_cycleGraph [NeZero n] : (cycleGraph n).Connected := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   exact connected_cycleGraph_add_one
+
+/-- **Small connected graphs are cycle graphs.** A preconnected graph on at most two vertices is
+isomorphic to the cycle graph on as many vertices. -/
+theorem Preconnected.nonempty_iso_cycleGraph_of_natCard_le_two {V : Type*} [Finite V]
+    {G : SimpleGraph V} (hG : G.Preconnected) (hV : Nat.card V ≤ 2) :
+    Nonempty (G ≃g cycleGraph (Nat.card V)) := by
+  classical
+  have := Fintype.ofFinite V
+  have htop : G = ⊤ := by
+    ext x y
+    refine ⟨fun h ↦ h.ne, fun hxy ↦ ?_⟩
+    have : Nontrivial V := ⟨x, y, hxy⟩
+    obtain ⟨z, hz⟩ := hG.exists_adj_of_nontrivial x
+    -- A third vertex would be one too many.
+    obtain rfl | hyz := eq_or_ne y z
+    · exact hz
+    have hcard := Finset.card_le_univ {x, y, z}
+    rw [Finset.card_eq_three.mpr ⟨x, y, z, hxy, hz.ne, hyz, rfl⟩, ← Nat.card_eq_fintype_card]
+      at hcard
+    omega
+  rw [htop, cycleGraph_eq_top_iff.mpr (by omega)]
+  exact ⟨.completeGraph (Finite.equivFin V)⟩
+
+/-- The edges of the cycle graph `C_n` with `n ≠ 1` are the pairs `s(i, i + 1)`. -/
+theorem edgeFinset_cycleGraph [NeZero n] (hn : n ≠ 1) :
+    (cycleGraph n).edgeFinset = Finset.univ.image fun i : Fin n ↦ s(i, i + 1) := by
+  ext e
+  induction e with
+  | _ x y =>
+    simp only [mem_edgeFinset, mem_edgeSet, Finset.mem_image, Finset.mem_univ, true_and]
+    refine ⟨fun h ↦ ?_, fun ⟨i, hi⟩ ↦ ?_⟩
+    · rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj h with rfl | rfl
+      · exact ⟨x, rfl⟩
+      · exact ⟨y, Sym2.eq_swap⟩
+    · rw [← mem_edgeSet, ← hi, mem_edgeSet]
+      exact TauCeti.cycleGraph_adj_add_one hn i
 
 /-- The cycle on at least three vertices is `2`-regular. -/
 theorem isRegularOfDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).IsRegularOfDegree 2 := by
@@ -299,15 +356,41 @@ theorem cycleGraph_dist (u v : Fin n) :
   obtain ⟨p, hp⟩ := connected_cycleGraph.exists_walk_length_eq_dist u v
   exact (cycleGraph_dist_le_min u v).antisymm (hp ▸ min_natDist_le_length p)
 
+/-- On at least three vertices, the cycle graph `C_n` has `n` edges. -/
+theorem card_edgeFinset_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).edgeFinset.card = n := by
+  have h := (isRegularOfDegree_cycleGraph hn).two_mul_card_edgeFinset
+  rw [Fintype.card_fin] at h
+  omega
+
+/-- On at least three vertices, no edge of the cycle graph `C_n` is a bridge. -/
+theorem not_isBridge_cycleGraph (hn : 3 ≤ n) (e : Sym2 (Fin n)) : ¬(cycleGraph n).IsBridge e :=
+  fun he ↦ he.not_isHamiltonian (isHamiltonian_cycleGraph hn)
+
+/-- **The diameter of a cycle.** The cycle graph `C_n` has diameter `⌊n / 2⌋`: no distance exceeds
+half the length of the cycle, and the vertex `⌊n / 2⌋` is at that distance from `0`. For `n ≤ 1`
+both sides are `0`. -/
+@[simp]
+theorem diam_cycleGraph : (cycleGraph n).diam = n / 2 := by
+  rcases Nat.lt_or_ge n 2 with hn | hn
+  · have : Subsingleton (Fin n) := Fin.subsingleton_iff_le_one.2 (by omega)
+    rw [diam, ediam_eq_zero_of_subsingleton, ENat.toNat_zero]
+    omega
+  have : NeZero n := ⟨by omega⟩
+  refine le_antisymm ?_ ?_
+  · obtain ⟨u, v, huv⟩ := (cycleGraph n).exists_dist_eq_diam
+    rw [← huv, cycleGraph_dist]
+    omega
+  · have h := (cycleGraph n).dist_le_diam (connected_iff_ediam_ne_top.1 connected_cycleGraph)
+      (u := 0) (v := ⟨n / 2, by omega⟩)
+    rw [cycleGraph_dist, Fin.val_zero, Nat.dist_comm, Nat.dist_zero_right, Fin.val_mk] at h
+    omega
+
 /-- The canonical walk around a cycle graph traverses every edge exactly once. -/
 theorem cycleGraph.isEulerian_cycle {n : ℕ} : (cycleGraph.cycle n).IsEulerian := by
-  have hreg : (cycleGraph (n + 3)).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le
-  have hcard := hreg.two_mul_card_edgeFinset
-  rw [Fintype.card_fin] at hcard
   refine Walk.isEulerian_iff_isTrail_and_length_eq_encard_edgeSet.2
     ⟨cycleGraph.isCycle_cycle.isTrail, ?_⟩
-  rw [cycleGraph.length_cycle, ← coe_edgeFinset, Set.encard_coe_eq_coe_finsetCard]
-  exact_mod_cast (by omega : n + 3 = (cycleGraph (n + 3)).edgeFinset.card)
+  rw [cycleGraph.length_cycle, ← coe_edgeFinset, Set.encard_coe_eq_coe_finsetCard,
+    card_edgeFinset_cycleGraph (by omega)]
 
 /-- A map `ψ : Fin (n + 2) → V` maps the edges of the cycle `cycleGraph (n + 2)` to edges of `G`
 exactly when `ψ 0, ψ 1, …, ψ (n + 1), ψ 0` is a closed walk in `G`. -/

@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Coherent
-public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
 import TauCeti.Topology.Compactness.LocallyCompact
 
@@ -52,6 +50,16 @@ coherent with them, is compactly generated.
 Finally, a set is closed as soon as it meets every member of the family in a closed subset of `X`
 (`Topology.IsCoherentWith.isClosed_of_forall_isClosed_inter`), a restatement of
 `Topology.IsCoherentWith.isClosed_iff` with intersections in place of preimages in the subtypes.
+
+A function is continuous on an open set `U` as soon as it is continuous on the intersection of `U`
+with every member of the family (`Topology.IsCoherentWith.continuousOn_iff_of_isOpen`). So, for a
+family of two sets `A` and `B`, a function continuous on `A ∩ U` and a function continuous on
+`B ∩ U` which agree on `A ∩ B ∩ U` glue to a function that is continuous on `U`
+(`Topology.IsCoherentWith.continuousOn_piecewise`).
+
+A space carries the topology coherent with every locally finite family of closed sets covering it
+(`Topology.IsCoherentWith.of_locallyFinite_closed_cover`), so continuous maps on the members of
+such a cover which agree on overlaps glue to a continuous map.
 
 ## References
 
@@ -195,6 +203,38 @@ theorem uCompactlyGeneratedSpace (hS : IsCoherentWith (range S))
     have := hSc i
     UCompactlyGeneratedSpace.isOpen fun K f ↦
       hs K ((⟨Subtype.val, continuous_subtypeVal⟩ : C(S i, X)).comp f)
+
+/-- **Continuity on an open set.** If `X` carries the topology coherent with a family `S` of
+subsets, then a function is continuous on an open set `U` as soon as it is continuous on the
+intersection of `U` with each member of `S`. -/
+theorem continuousOn_iff_of_isOpen {S : Set (Set X)} (hS : IsCoherentWith S) {U : Set X}
+    (hU : IsOpen U) {f : X → Z} : ContinuousOn f U ↔ ∀ s ∈ S, ContinuousOn f (s ∩ U) := by
+  refine ⟨fun h _ _ ↦ h.mono inter_subset_right, fun h ↦ (continuousOn_open_iff hU).2 fun t ht ↦
+    hS.isOpen_iff.2 fun s hs ↦ ?_⟩
+  have hsU := h s hs
+  rw [← Subtype.image_preimage_val, IsInducing.subtypeVal.continuousOn_image_iff] at hsU
+  exact hsU.isOpen_inter_preimage (hU.preimage continuous_subtypeVal) ht
+
+/-- **Gluing two functions along a coherent pair.** Let `X` carry the topology coherent with two
+subsets `A` and `B`, and let `U` be an open set. If `f` is continuous on `A ∩ U`, `g` is continuous
+on `B ∩ U`, and they agree on `A ∩ B ∩ U`, then the function equal to `f` on `A` and to `g` off `A`
+is continuous on `U`. -/
+theorem continuousOn_piecewise {A B U : Set X} [∀ x, Decidable (x ∈ A)]
+    (h : IsCoherentWith {A, B}) (hU : IsOpen U) {f g : X → Z} (hf : ContinuousOn f (A ∩ U))
+    (hg : ContinuousOn g (B ∩ U)) (hfg : EqOn f g (A ∩ B ∩ U)) :
+    ContinuousOn (A.piecewise f g) U := by
+  refine (h.continuousOn_iff_of_isOpen hU).2 ?_
+  rintro _ (rfl | rfl)
+  · exact hf.congr ((piecewise_eqOn _ _ _).mono inter_subset_left)
+  · exact hg.congr <| (eqOn_piecewise _).2
+      ⟨fun x hx ↦ hfg ⟨⟨hx.2, hx.1.1⟩, hx.1.2⟩, eqOn_refl _ _⟩
+
+/-- **Locally finite closed covers.** If `S i` is a locally finite family of closed subsets of `X`
+covering `X`, then `X` carries the topology coherent with the `S i`. -/
+theorem of_locallyFinite_closed_cover (hfin : LocallyFinite S) (hcover : ⋃ i, S i = univ)
+    (hclosed : ∀ i, IsClosed (S i)) : IsCoherentWith (range S) := by
+  refine of_continuous_prop fun f hf ↦ ?_
+  exact hfin.continuous hcover hclosed (forall_mem_range.mp hf)
 
 end Topology.IsCoherentWith
 

@@ -17,8 +17,11 @@ Conjugate elements have the same image in the abelianization
 and written additively, the abelianization map sends products to sums in either order
 (`Group.Abelianization.ofMul_of_add_ofMul_of`). An element has trivial image exactly when it lies in
 the commutator subgroup (`Group.Abelianization.of_eq_one_iff`), so the abelianization map of a
-commutative group is injective (`Group.Abelianization.of_injective`), and isomorphisms out of an
-abelianization are determined by their values on classes (`Group.Abelianization.mulEquiv_ext`).
+commutative group is injective (`Group.Abelianization.of_injective`). The homomorphism induced by
+an injective homomorphism to a commutative group is injective
+(`Group.Abelianization.lift_injective`), every homomorphism to a commutative monoid is trivial on
+the commutator subgroup (`MonoidHom.commutator_le_ker`), and isomorphisms out of an abelianization
+are determined by their values on classes (`Group.Abelianization.mulEquiv_ext`).
 Every element of the additive abelianization is the class of a group element
 (`Group.Abelianization.exists_eq_ofMul_of`). A surjective homomorphism induces a surjection on
 abelianizations (`Group.Abelianization.map_surjective`). The abelianization of a product of two
@@ -54,9 +57,25 @@ theorem exists_eq_ofMul_of (x : Additive (Group.Abelianization G)) : ∃ g : G, 
   obtain ⟨g, hg⟩ : ∃ g, of g = x.toMul := QuotientGroup.mk_surjective x.toMul
   exact ⟨g, by rw [hg, ofMul_toMul]⟩
 
+/-- The commutator subgroup lies in the kernel of every homomorphism to a commutative monoid. For a
+commutative group as target this is `Group.Abelianization.commutator_le_ker`. -/
+theorem _root_.MonoidHom.commutator_le_ker {M : Type*} [CommMonoid M] (f : G →* M) :
+    commutator G ≤ f.ker :=
+  (Group.Abelianization.commutator_le_ker f.toHomUnits).trans f.ker_toHomUnits.le
+
 /-- The abelianization map of a commutative group is injective. -/
 theorem of_injective [IsMulCommutative G] : Function.Injective (of (G := G)) :=
   (MonoidHom.ker_eq_bot_iff _).1 (by rw [ker_of, commutator_eq_bot])
+
+/-- The homomorphism induced on the abelianization by an injective homomorphism to a commutative
+group is injective. -/
+theorem lift_injective {A : Type*} [Group A] [IsMulCommutative A] {f : G →* A}
+    (hf : Function.Injective f) : Function.Injective (lift f) := by
+  intro a b h
+  obtain ⟨g, rfl⟩ := surjective_of G a
+  obtain ⟨g', rfl⟩ := surjective_of G b
+  rw [lift_apply_of, lift_apply_of] at h
+  rw [hf h]
 
 /-- Two isomorphisms out of an abelianization agree if they agree on the classes of elements. -/
 theorem mulEquiv_ext {M : Type*} [Monoid M] {e e' : Group.Abelianization G ≃* M}

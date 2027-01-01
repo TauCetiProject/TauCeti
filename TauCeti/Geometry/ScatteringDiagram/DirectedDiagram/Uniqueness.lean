@@ -8,7 +8,10 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
 import TauCeti.Geometry.ScatteringDiagram.Path.CentralDifference.BCH
 import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Equivalence.Basic
+import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Restriction
 import TauCeti.Geometry.ScatteringDiagram.Path.Escape
+import TauCeti.Geometry.ScatteringDiagram.Path.Restriction
 
 /-!
 # Uniqueness of outgoing completions
@@ -213,46 +216,6 @@ private theorem subsetProduct_eq {s t : Set ι} {k : ℕ}
       simpa only [truncationMap_subsetLabel] using hc'
     exact subsetProduct_succ_eq F hs ht hout (fun {_ _} r => ih (lower hs) (lower ht) r) p
 
-variable {η : Type*}
-
-private def selectPath {W : η → Set V} (e : η → ι) (he : (DirectedWall.support ∘ F) ∘ e = W) :
-    WallComplement (DirectedWall.support ∘ F) ⥤q WallComplement W := by
-  subst W
-  exact restrictPrefunctor (DirectedWall.support ∘ F) e
-
-omit [Finite ι] in
-private theorem selectPath_obj_val {W : η → Set V} (e : η → ι)
-    (he : (DirectedWall.support ∘ F) ∘ e = W) (x : WallComplement (DirectedWall.support ∘ F)) :
-    ((selectPath F e he).obj x).val = x.val := by
-  subst W
-  rfl
-
-private theorem subsetProduct_range [Finite η] {W : η → Set V}
-    (e : η ↪ ι) (he : (DirectedWall.support ∘ F) ∘ e = W) (k : ℕ)
-    (ν : η → V →ₗ[ℝ] ℝ) (label : η → BCHGroup (d.truncatedLie (rationalGrading ℒ) k))
-    (hν : ∀ j, ∃ r : ℝ, 0 < r ∧ ν j = r • h.realCharacter (F (e j)).normal)
-    (hlabel : label = (fun j => projection k (F j).label) ∘ e)
-    (hc : ∀ a b, affineSpan ℝ (W a) = affineSpan ℝ (W b) → Commute (label a) (label b))
-    {x y : WallComplement (DirectedWall.support ∘ F)} (p : AdmissiblePLPath x y) :
-    ((selectPath F e he).mapPath p).wallPathProduct ν label hc = subsetProduct F (range e) k p := by
-  subst W
-  have hoff (j : ι) (hj : j ∉ range e) : subsetLabel F (range e) k j = 1 :=
-    subsetLabel_of_notMem F k hj
-  have hon : label = subsetLabel F (range e) k ∘ e := by
-    rw [hlabel]
-    funext j
-    exact (subsetLabel_of_mem F k (mem_range_self j)).symm
-  choose r hr hν using hν
-  calc
-    _ = ((selectPath F e rfl).mapPath p).wallPathProduct
-        (fun j => r j • h.realCharacter (F (e j)).normal) label hc :=
-      Quiver.Path.wallPathProduct_congr _ (funext hν) rfl
-    _ = ((selectPath F e rfl).mapPath p).wallPathProduct
-        ((h.realCharacter ∘ DirectedWall.normal ∘ F) ∘ e) label hc :=
-      Quiver.Path.wallPathProduct_smul _ _ _ r hr _
-    _ = subsetProduct F (range e) k p :=
-      p.wallPathProduct_restrict_congr e.injective rfl hon hoff
-
 end FiniteFamily
 
 variable {ι₀ ι₁ ι₂ : Type*}
@@ -290,18 +253,6 @@ private theorem completionUnion_projection_right (k : ℕ)
       exact hj.1.trans hj.2.symm
   · rw [Sum.map_inr, completionUnion_wall_inr_inr]
 
-private theorem levelPathProduct_select {α κ : Type*} [Finite κ]
-    (A : DirectedDiagram (d := d) h H α) (F : κ → DirectedWall (d := d) h H)
-    (k : ℕ) (e : A.active k ↪ κ) (hW : (DirectedWall.support ∘ F) ∘ e = A.levelSupport k)
-    (hν : ∀ j : A.active k, ∃ r : ℝ, 0 < r ∧
-      h.realCharacter (A.wall j).normal = r • h.realCharacter (F (e j)).normal)
-    (hl : ∀ j, projection k (F (e j)).label = projection k (A.wall j).label)
-    {x y : WallComplement (DirectedWall.support ∘ F)} (p : AdmissiblePLPath x y) :
-    A.levelPathProduct k ((selectPath F e hW).mapPath p) = subsetProduct F (range e) k p :=
-  (A.levelPathProduct_def k _).trans (subsetProduct_range F e hW k _ _
-    hν (funext fun j => (hl j).symm)
-    (A.commute_projection_of_affineSpan_eq k) p)
-
 private theorem isConsistent_subsetLabel_range {α κ : Type*} [Finite κ]
     (A : DirectedDiagram (d := d) h H α) (F : κ → DirectedWall (d := d) h H)
     (k : ℕ) (e : A.active k ↪ κ) (hW : (DirectedWall.support ∘ F) ∘ e = A.levelSupport k)
@@ -313,8 +264,12 @@ private theorem isConsistent_subsetLabel_range {α κ : Type*} [Finite κ]
       (subsetLabel F (range e) k) (commute_subsetLabel F (range e) k) := by
   rw [WallComplement.isConsistent_iff]
   intro x y p q
-  exact (levelPathProduct_select A F k e hW hν hl p).symm.trans
-    ((hc.levelPathProduct_eq _ _).trans (levelPathProduct_select A F k e hW hν hl q))
+  obtain ⟨_, _, p', hpx, hpy, hp⟩ := exists_path_vertices_map_val_eq_of_comp_eq e hW p
+  obtain ⟨_, _, q', hqx, hqy, hq⟩ := exists_path_vertices_map_val_eq_of_comp_eq e hW q
+  exact (A.levelPathProduct_eq_wallPathProduct_subsetLabel F e hW hν hl p' p hp).symm.trans
+    ((hc.levelPathProduct_eq_of_endpoints_eq p' q' (WallComplement.ext (hpx.trans hqx.symm))
+      (WallComplement.ext (hpy.trans hqy.symm))).trans
+        (A.levelPathProduct_eq_wallPathProduct_subsetLabel F e hW hν hl q' q hq))
 
 /-- Consistent diagrams presented inside a common active wall family have the same transport
 when their embeddings preserve supports, normal characters up to positive rescaling, and
@@ -333,47 +288,15 @@ theorem levelTransportEquiv_of_commonFamily {α β κ : Type*}
     (hbL : ∀ j, projection k (U.wall (b j)).label = projection k (E.wall j).label)
     (hout : ∀ j ∈ range a ∆ range b, (U.wall j).Outgoing)
     (hD : D.IsLevelConsistent k) (hE : E.IsLevelConsistent k) : D.LevelTransportEquiv E k := by
-  apply (D.levelTransportEquiv_iff E k).mpr
-  intro x y x' y' p q hx hy
-  -- Extra walls in the common family carry identity labels in both comparison products.
-  let s := range a ∪ range b
-  let F (j : s) := U.wall j.val
-  let a' := a.codRestrict s (fun j => Or.inl (mem_range_self j))
-  let b' := b.codRestrict s (fun j => Or.inr (mem_range_self j))
-  have haW' : (DirectedWall.support ∘ F) ∘ a' = D.levelSupport k := haW
-  have hbW' : (DirectedWall.support ∘ F) ∘ b' = E.levelSupport k := hbW
-  let A := selectPath F a' haW'
-  let B := selectPath F b' hbW'
-  have off (u : WallComplement (D.levelSupport k)) (v : WallComplement (E.levelSupport k))
-      (huv : u.val = v.val) (j : s) (hj : u.val ∈ (DirectedWall.support ∘ F) j) : False := by
-    rcases j.property with ⟨l, hl⟩ | ⟨l, hl⟩
-    · apply u.notMem l
-      rw [← congrFun haW l]
-      simpa only [Function.comp_apply, F, ← hl] using hj
-    · apply v.notMem l
-      rw [← huv, ← congrFun hbW l]
-      simpa only [Function.comp_apply, F, ← hl] using hj
-  let xU : WallComplement (DirectedWall.support ∘ F) := ⟨x.val, off x x' hx⟩
-  let yU : WallComplement (DirectedWall.support ∘ F) := ⟨y.val, off y y' hy⟩
-  let := h.finiteDimensional
-  obtain ⟨r⟩ := AdmissiblePLPath.nonempty
-    (fun j => (F j).isConvexPolyhedron) (fun j => (F j).finrank_direction_add_one) xU yU
-  have hAx : A.obj xU = x := WallComplement.ext (selectPath_obj_val F a' haW' xU)
-  have hAy : A.obj yU = y := WallComplement.ext (selectPath_obj_val F a' haW' yU)
-  have hBx : B.obj xU = x' := WallComplement.ext ((selectPath_obj_val F b' hbW' xU).trans hx)
-  have hBy : B.obj yU = y' := WallComplement.ext ((selectPath_obj_val F b' hbW' yU).trans hy)
-  have hP := hD.levelPathProduct_eq_of_endpoints_eq p (A.mapPath r) hAx.symm hAy.symm
-  have hQ := hE.levelPathProduct_eq_of_endpoints_eq q (B.mapPath r) hBx.symm hBy.symm
-  have haRange : range a' = Subtype.val ⁻¹' range a := Set.range_codRestrict _
-  have hbRange : range b' = Subtype.val ⁻¹' range b := Set.range_codRestrict _
-  have hout' : ∀ j ∈ range a' ∆ range b', (F j).Outgoing := by
-    intro j hj
-    rw [haRange, hbRange, ← preimage_symmDiff] at hj
-    exact hout j.val hj
-  exact hP.trans ((levelPathProduct_select D F k a' haW' haν haL r).trans
-    ((subsetProduct_eq F (isConsistent_subsetLabel_range D F k a' haW' haν haL hD)
-      (isConsistent_subsetLabel_range E F k b' hbW' hbν hbL hE) hout' r).trans
-      ((levelPathProduct_select E F k b' hbW' hbν hbL r).symm.trans hQ.symm)))
+  refine levelTransportEquiv_iff_isLevelConsistent_and_levelEquivalent.mpr ⟨hD,
+    levelEquivalent_of_forall_common (X := U.levelSupport k)
+      (fun j => (U.wall j).isConvexPolyhedron) (fun j => (U.wall j).finrank_direction_add_one)
+      fun _ _ _ _ _ _ p q r hp hq => ?_⟩
+  let F (j : U.active k) := U.wall j
+  exact (D.levelPathProduct_eq_wallPathProduct_subsetLabel F a haW haν haL p r hp).trans
+    ((subsetProduct_eq F (isConsistent_subsetLabel_range D F k a haW haν haL hD)
+      (isConsistent_subsetLabel_range E F k b hbW hbν hbL hE) hout r).trans
+      (E.levelPathProduct_eq_wallPathProduct_subsetLabel F b hbW hbν hbL q r hq).symm)
 
 /-- Two consistent extensions have equivalent order-`k` transport when their initial walls
 active on either side agree in support, normal character up to positive rescaling, and

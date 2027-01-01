@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Star.Basic
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Conjugating the entries of a matrix
@@ -29,14 +30,24 @@ is hermitian. For a diagonal form, an entry of the pairing `Aᴴ * diagonal d * 
 sum of the products of the entries of `A` and `B`, and reindexing the rows of `A` and `B` along `e`
 replaces the weights `d` by `d ∘ e`.
 
+Over a star algebra, the entrywise adjoint of a matrix sandwiched between two scalar matrices is the
+sandwich of its entrywise adjoint between the conjugate scalar matrices. Rescaling a matrix `F` over
+a commutative star semiring keeps `F * F.map star` scalar.
+
 ## Main results
 
+* `Matrix.conjTranspose_mul_eq_of_eq_mul`: if `Qᴴ * Q = 1` and `T = Q * R`, then `Qᴴ * T = R`.
+* `Matrix.sum_star_mul_apply_eq_of_eq_mul`: the entrywise version of this identity.
 * `Matrix.star_map`: `(star M).map f = star (M.map f)` for an entrywise star homomorphism `f`.
 * `Matrix.star_fromBlocks`: `star (fromBlocks A B C D) = fromBlocks (star A) Cᴴ Bᴴ (star D)`.
 * `Matrix.star_submatrix`: `star (M.submatrix e e) = (star M).submatrix e e`.
 * `Matrix.map_star_eq_map_starRingEnd`: `M.map star = M.map (starRingEnd α)`.
 * `Matrix.conjTranspose_map_mul_mul`: a star-preserving ring map preserves matrix pairings.
 * `Matrix.transpose_map_starRingEnd`: `(M.map (starRingEnd α))ᵀ = Mᴴ`.
+* `Matrix.star_map_algebraMap_mul_mul_map_algebraMap_apply`: the adjoint of an entry of
+  `P * u * Q` over a star algebra, for `P` and `Q` with entries in the scalars, is the entry of
+  `u.map star` sandwiched between the conjugates of `P` and `Q`.
+* `Matrix.smul_mul_map_star_mem_range_scalar`: rescaling keeps `F * F.map star` scalar.
 * `Matrix.conjTranspose_map_intCast`: an integral matrix, viewed as a matrix over a star ring
   such as `ℂ`, has `Xᴴ = Xᵀ`.
 * `Matrix.isHermitian_diagonal_intCast`: a diagonal matrix with integer entries is hermitian.
@@ -106,6 +117,26 @@ replaces the weights `d` by `d ∘ e`.
 public section
 
 namespace Matrix
+
+section
+
+variable {α ι : Type*} [Fintype ι] [DecidableEq ι] {n : ι}
+variable [Semiring α] [Star α] {ρ κ : Type*} [Fintype ρ]
+variable {T : Matrix ρ κ α} {Q : Matrix ρ ι α} {R : Matrix ι κ α}
+
+/-- Recover the right factor of a product `T = Q * R` when `Qᴴ * Q = 1` by multiplying by `Qᴴ`. -/
+theorem conjTranspose_mul_eq_of_eq_mul (hQ : Qᴴ * Q = 1)
+    (hQR : T = Q * R) : Qᴴ * T = R := by
+  rw [hQR, ← Matrix.mul_assoc, hQ, Matrix.one_mul]
+
+/-- Compute the right factor entrywise by summing products of entries of `Qᴴ` and `T`. -/
+theorem sum_star_mul_apply_eq_of_eq_mul (hQ : Qᴴ * Q = 1)
+    (hQR : T = Q * R) (j : κ) :
+    ∑ i, star (Q i n) * T i j = R n j := by
+  simpa only [Matrix.mul_apply, conjTranspose_apply] using
+    congr_fun₂ (conjTranspose_mul_eq_of_eq_mul hQ hQR) n j
+
+end
 
 /-- Conjugate transpose fixes the zero matrix under a multiplicative involution. -/
 @[simp]
@@ -208,6 +239,28 @@ theorem conjTranspose_map_star_mul_transpose_mul_map_star_eq_iff {R n : Type*} [
     (B : Matrix n n R) : (X.map star)ᴴ * Gᵀ * X.map star = Bᵀ ↔ Xᴴ * G * X = B := by
   have h : (X.map star)ᴴ = Xᵀ := by ext; simp
   rw [h, transpose_mul_mul_map_star_eq_iff, transpose_transpose, transpose_transpose]
+
+/-- The adjoint of an entry of a matrix `u` over a star `R`-algebra sandwiched between two matrices
+with entries in `R` is the entry of `u.map star` sandwiched between the entrywise conjugates of the
+scalar matrices. -/
+theorem star_map_algebraMap_mul_mul_map_algebraMap_apply {R A l m n o : Type*} [CommSemiring R]
+    [StarRing R] [Semiring A] [StarRing A] [Algebra R A] [StarModule R A] [Fintype m] [Fintype n]
+    (P : Matrix l m R) (u : Matrix m n A) (Q : Matrix n o R) (i : l) (j : o) :
+    star ((P.map (algebraMap R A) * u * Q.map (algebraMap R A)) i j) =
+      ((P.map star).map (algebraMap R A) * u.map star * (Q.map star).map (algebraMap R A)) i j := by
+  simp only [map_algebraMap_mul_mul_map_algebraMap_apply, star_sum, star_smul, star_mul',
+    map_apply]
+
+/-- Rescaling keeps `F * F.map star` scalar: `(c • F) * (c • F).map star` is
+`(c * star c) • (F * F.map star)`. -/
+theorem smul_mul_map_star_mem_range_scalar {R n : Type*} [CommSemiring R] [StarRing R] [Fintype n]
+    [DecidableEq n] {F : Matrix n n R} (hF : F * F.map star ∈ Set.range (scalar n)) (c : R) :
+    (c • F) * (c • F).map star ∈ Set.range (scalar n) := by
+  obtain ⟨d, hd⟩ := hF
+  refine ⟨c * star c * d, ?_⟩
+  rw [map_smul' star c F star_mul', smul_mul_smul_comm, ← hd]
+  ext i j
+  simp [scalar_apply, diagonal_apply, mul_assoc]
 
 /-- An integral matrix, viewed as a matrix over a star ring, has `Xᴴ = Xᵀ`. -/
 @[simp]
@@ -408,6 +461,14 @@ theorem mul_nonsing_inv_sub_conjTranspose (P Q : Matrix n n R) :
       mul_nonsing_inv_cancel_right _ _ hQ, conjTranspose_mul, conjTranspose_nonsing_inv,
       nonsing_inv_mul_cancel_left _ _ hQh]
   · simp [nonsing_inv_apply_not_isUnit _ hQ]
+
+/-- In dimension two the alternating form intertwines entrywise conjugation with
+the conjugate transpose of the adjugate. -/
+theorem fin_two_mul_map_star_eq_star_adjugate_mul (B : Matrix (Fin 2) (Fin 2) R) :
+    !![0, 1; -1, 0] * B.map star = star B.adjugate * !![0, 1; -1, 0] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, adjugate_fin_two]
 
 end CommRing
 

@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.IntegralOrder.Ideles.Basic
 public import TauCeti.RingTheory.PicardGroup.BaseChange
 import TauCeti.Algebra.Algebra.Subalgebra.Span
 import TauCeti.Algebra.Module.Lattice
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.QuasiFinite.Basic
 
 /-!
@@ -154,21 +154,10 @@ theorem toInvertibleSubmodule_surjective (hΛ : IsOrder F Λ) :
       inferInstanceAs (Subsingleton (@CommRing.Pic (Λ.baseChange S)
         (inferInstance : CommRing (Λ.baseChange S)).toCommSemiring))
     exact Λ.exists_baseChange_eq_smul_of_subsingleton_pic S I
-  choose u hu using hgen
-  have hu' : ∀ᶠ v in Filter.cofinite,
-      u v ∈ (Λ.baseChange (v.adicCompletionIntegers F)).toSubmonoid.units := by
-    filter_upwards [eventually_baseChange_eq_of_invertible hΛ I] with v hv
-    rw [hu] at hv
-    simpa using (Subalgebra.smul_toSubmodule_eq_smul_toSubmodule_iff
-      (s := 1) (t := u v)).mp ((one_smul _ _).trans hv.symm)
-  refine ⟨.mk u hu', ?_⟩
-  apply Units.ext
-  apply restrictScalars_injective A
-  rw [restrictScalars_toInvertibleSubmodule,
-    eq_iff_forall_baseChange_adicCompletionIntegers_eq F hA]
-  intro v
-  rw [baseChange_lattice hΛ.span_eq_top]
-  exact (hu v).symm
+  obtain ⟨α, hα⟩ := exists_lattice_eq_of_baseChange_eq_smul hA hgen
+    (eventually_baseChange_eq_of_invertible hΛ I)
+  refine ⟨α, Units.ext (restrictScalars_injective A _ _ ?_)⟩
+  rw [restrictScalars_toInvertibleSubmodule, hα]
 
 /-- The Picard class of the invertible ideal of a finite idele. -/
 def toPic (hΛ : span F (Λ : Set E) = ⊤) : FiniteIdeles F Λ →* CommRing.Pic Λ :=

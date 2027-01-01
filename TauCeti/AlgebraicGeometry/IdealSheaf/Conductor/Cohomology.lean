@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Cokernel
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
+import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 import TauCeti.AlgebraicGeometry.Cohomology.Spec
 import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 
@@ -63,7 +64,7 @@ regularity, or base-field assumptions where unnecessary:
 * J.-P. Serre, *Algebraic Groups and Class Fields*, GTM 117, Chapter IV, §1, Proposition 1.
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Chapter IV, Exercise 1.8.
 * [Stacks Project, Lemma 33.41.1](https://stacks.math.columbia.edu/tag/0C45) and
-  [Lemma 53.19.3](https://stacks.math.columbia.edu/tag/0CE4).
+  [Lemma 53.18.4](https://stacks.math.columbia.edu/tag/0CE4).
 -/
 
 public section

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Birational.Birational
 public import Mathlib.AlgebraicGeometry.Birational.Composition
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Inverses and composites of partial isomorphisms
@@ -50,6 +51,40 @@ universe u
 namespace AlgebraicGeometry.Scheme.PartialIso
 
 variable {X Y : Scheme.{u}}
+
+/-- A partial isomorphism is determined by its underlying partial map. -/
+theorem toPartialMap_injective : Function.Injective (toPartialMap (X := X) (Y := Y)) := by
+  rintro ⟨U, hU, V, hV, e⟩ ⟨U', hU', V', hV', e'⟩ h
+  obtain ⟨rfl : U = U', he⟩ := (PartialMap.ext_iff _ _).mp h
+  simp only [toPartialMap_domain, toPartialMap_hom, isoOfEq_rfl, Iso.refl_hom,
+    Category.id_comp] at he
+  have hVeq : V = V' := by
+    have hr := congrArg (fun g : U.toScheme ⟶ Y ↦ Set.range g) he
+    apply SetLike.coe_injective
+    simpa only [← Hom.coe_opensRange, Hom.opensRange_comp_of_isIso, Opens.opensRange_ι] using hr
+  subst V'
+  have : e = e' := Iso.ext ((cancel_mono V.ι).mp he)
+  subst e'
+  rfl
+
+/-- Over a base, representatives with the same source of the same rational map agree
+when the target is separated over that base. -/
+theorem IsOver.eq_of_source_eq_of_toRationalMap_eq [IsReduced X] {S : Scheme.{u}}
+    {sX : X ⟶ S} {sY : Y ⟶ S} [IsSeparated sY] {φ ψ : X.PartialIso Y}
+    (hφ : φ.IsOver sX sY) (hψ : ψ.IsOver sX sY) (hs : φ.source = ψ.source)
+    (h : φ.toRationalMap = ψ.toRationalMap) : φ = ψ := by
+  have : φ.toPartialMap.IsOver sX sY := ⟨(Category.assoc _ _ _).trans hφ⟩
+  have : ψ.toPartialMap.IsOver sX sY := ⟨(Category.assoc _ _ _).trans hψ⟩
+  apply toPartialMap_injective
+  exact (PartialMap.equiv_iff_of_domain_eq_of_isSeparated sX sY hs).mp
+    (PartialMap.toRationalMap_eq_iff.mp h)
+
+/-- Representatives with the same source of the same rational map agree. -/
+theorem eq_of_source_eq_of_toRationalMap_eq [IsReduced X] [Y.IsSeparated]
+    {φ ψ : X.PartialIso Y} (hs : φ.source = ψ.source)
+    (h : φ.toRationalMap = ψ.toRationalMap) : φ = ψ :=
+  IsOver.eq_of_source_eq_of_toRationalMap_eq (sX := Limits.terminal.from X)
+    (sY := Limits.terminal.from Y) (Limits.terminal.hom_ext _ _) (Limits.terminal.hom_ext _ _) hs h
 
 /-- The partial map of a partial isomorphism followed by that of its inverse is equivalent to the
 identity. -/
@@ -183,11 +218,11 @@ theorem transSourceRestrict_ι (φ : X.PartialIso Y) (ψ : Y.PartialIso Z) :
 theorem transSourceRestrict_iso_hom (φ : X.PartialIso Y) (ψ : Y.PartialIso Z) :
     transSourceRestrict φ ψ ≫ ψ.iso.hom ≫ ψ.target.ι =
       (φ.trans ψ).iso.hom ≫ (φ.trans ψ).target.ι := by
-  have : Y.homOfLE (inf_le_right : φ.target ⊓ ψ.source ≤ ψ.source) =
-      (Opens.isoOfLE inf_le_right).inv ≫ (ψ.source.ι ⁻¹ᵁ (φ.target ⊓ ψ.source)).ι := by
-    rw [← cancel_mono ψ.source.ι]
-    simp
-  simp [transSourceRestrict, this]
+  rw [transSourceRestrict, ← Opens.isoOfLE_inv_preimage_ι inf_le_right]
+  simp only [trans_target, trans_iso, Iso.trans_hom, Iso.symm_hom, restrictSource_source,
+    restrictSource_target, restrictSource_iso, Iso.trans_inv, Iso.symm_inv, Category.assoc,
+    Opens.isoOfLE_inv_preimage_ι, Iso.hom_inv_id_assoc, Iso.inv_hom_id_assoc,
+    Hom.isoImage_hom_ι, Hom.isoImage_hom_ι_assoc, Opens.isoOfLE_inv_preimage_ι_assoc]
 
 end Trans
 

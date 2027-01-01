@@ -34,7 +34,9 @@ of `TauCeti.UnitizationKZero.unitalEquiv`.
   `A`.
 * `TauCeti.UnitizationKOne.unitalEquiv`: `K₁(A) ≃* π₀GL_∞(A)` for unital `A`.
 * `TauCeti.UnitizationKOne.ofUnits`: the class in `K₁(A)` of a unit of a unital algebra `A`. It is
-  natural in `A` (`TauCeti.UnitizationKOne.map_ofUnits`).
+  natural in `A` (`TauCeti.UnitizationKOne.map_ofUnits`), and a star homomorphism that need not be
+  unital sends the class of `u` to the class of `1 + φ (u - 1)`
+  (`TauCeti.UnitizationKOne.map_ofUnits_of_coe_eq`).
 
 ## References
 
@@ -114,6 +116,10 @@ def unitalEquiv : UnitizationKOne 𝕜 A ≃* StableComponentGroup A where
   right_inv a := by simp only [MulEquiv.apply_symm_apply]
   map_mul' x y := by simp only [Subgroup.coe_mul, map_mul, Prod.fst_mul]
 
+/-- If the stable component group of a unital algebra `A` is trivial, so is `K₁(A)`. -/
+instance [Subsingleton (StableComponentGroup A)] : Subsingleton (UnitizationKOne 𝕜 A) :=
+  (unitalEquiv 𝕜 A).toEquiv.subsingleton
+
 /-- The isomorphism `K₁(A) ≃* π₀GL_∞(A)` is induced by the map `A⁺ → A`, `(r, a) ↦ r • 1 + a`, the
 lift of the identity of `A`. -/
 @[simp]
@@ -182,16 +188,27 @@ theorem unitalEquiv_map (φ : A →⋆ₐ[ℂ] B) (x : UnitizationKOne ℂ A) :
     StableComponentGroup.map_map]
   simp_rw [h]
 
+/-- **The class of a unit under a star homomorphism that need not be unital**: `φ : A → B` sends
+the class of `u` to the class of `1 + φ (u - 1)`. -/
+theorem map_ofUnits_of_coe_eq (φ : A →⋆ₙₐ[ℂ] B) {u : Aˣ} {v : Bˣ}
+    (hv : (v : B) = 1 + φ (u - 1)) : map φ (ofUnits ℂ A u) = ofUnits ℂ B v := by
+  let w : (Unitization ℂ A)ˣ :=
+    Units.map ((Unitization.oneAddInrSubOne : A →⋆* Unitization ℂ A) : A →* Unitization ℂ A) u
+  have hw : (w : Unitization ℂ A) = 1 + ((u - 1 : A) : Unitization ℂ A) := by simp [w]
+  refine Subtype.ext ?_
+  rw [coe_map_of_mk_eq φ (coe_ofUnits hw).symm,
+    coe_ofUnits (w := Units.map (Unitization.starMap φ : Unitization ℂ A →* Unitization ℂ B) w)]
+  · congr 1
+    ext i j : 2
+    simp [Subsingleton.elim i j]
+  · simp [hw, hv]
+
 /-- **Naturality of the class of a unit**: a unital star homomorphism `φ : A → B` of C⋆-algebras
 sends the class of `u` to the class of `φ u`. -/
 @[simp]
 theorem map_ofUnits (φ : A →⋆ₐ[ℂ] B) (u : Aˣ) :
-    map φ.toNonUnitalStarAlgHom (ofUnits ℂ A u) = ofUnits ℂ B (Units.map φ u) := by
-  apply (unitalEquiv ℂ B).injective
-  rw [unitalEquiv_map, unitalEquiv_ofUnits, unitalEquiv_ofUnits, StableComponentGroup.map_mk]
-  congr 1
-  ext i j
-  simp [Subsingleton.elim i j]
+    map φ.toNonUnitalStarAlgHom (ofUnits ℂ A u) = ofUnits ℂ B (Units.map φ u) :=
+  map_ofUnits_of_coe_eq _ (by simp)
 
 end CStarAlgebra
 

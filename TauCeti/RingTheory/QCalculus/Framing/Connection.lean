@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 public import TauCeti.RingTheory.QCalculus.Framing.Basic
 import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.Tactic.Module

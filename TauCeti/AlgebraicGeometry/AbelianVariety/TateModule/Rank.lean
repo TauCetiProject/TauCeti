@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Degree
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Count
 
@@ -20,14 +21,15 @@ number of points of `A(K^sep)[ℓ ^ n]` is `deg [ℓ ^ n] = deg [ℓ] ^ n`
 every `n`. Hence the integral Tate module
 `T_ℓ A` is free of rank `r` over `ℤ_ℓ`: the rank of `T_ℓ A` is read off from the degree of
 multiplication by `ℓ`, `ℓ ^ rank T_ℓ A = deg [ℓ]` (`AbelianVariety.pow_finrank_tateModule`), and
-each torsion level is free of that rank over `ℤ/ℓ^n`. The classical value `2 dim A` of the rank
-is equivalent to the degree formula `deg [ℓ] = ℓ ^ (2 dim A)`.
+each torsion level is free of that rank over `ℤ/ℓ^n`. If `A` has dimension `g`, then
+`deg [ℓ] = ℓ ^ (2g)`, so the rank is `2g` (`AbelianVariety.finrank_tateModule`).
 
 ## Main results
 
 * `AbelianVariety.free_tateModule`, `AbelianVariety.finite_tateModule`: `T_ℓ A` is a free
   `ℤ_ℓ`-module of finite rank.
 * `AbelianVariety.pow_finrank_tateModule`: `ℓ ^ rank T_ℓ A = deg [ℓ]`.
+* `AbelianVariety.finrank_tateModule`: `rank T_ℓ A = 2g` if `A` has dimension `g`.
 * `AbelianVariety.natCard_tateModuleLevel`: `#A(K^sep)[ℓ ^ n] = (ℓ ^ n) ^ rank T_ℓ A`.
 * `AbelianVariety.nonempty_tateModuleLevel_linearEquiv`: `A(K^sep)[ℓ ^ n] ≅ (ℤ/ℓ^n) ^ rank T_ℓ A`
   as `ℤ/ℓ^n`-modules.
@@ -62,9 +64,11 @@ private theorem exists_natCard_tateModuleLevel (hℓ : (ℓ : K) ≠ 0) :
   let : Module (ZMod ℓ) V := AddSubgroup.torsionBy.zmodModule
   have hcard (n : ℕ) :
       Nat.card (TateModuleLevel ℓ (A.Points (SeparableClosure K)) n) = deg (mulBy A ℓ) ^ n := by
-    rw [A.natCard_torsionBy_geometricPoints (hℓ' n), Nat.cast_pow, deg_mulBy_pow]
+    rw [A.natCard_torsionBy_geometricPoints (SeparableClosure K) (hℓ' n), Nat.cast_pow,
+      deg_mulBy_pow]
   have hℓ₁ : ((ℓ : ℤ) : K) ≠ 0 := by rwa [Int.cast_natCast]
-  have hcard₁ : Nat.card V = deg (mulBy A ℓ) := A.natCard_torsionBy_geometricPoints hℓ₁
+  have hcard₁ : Nat.card V = deg (mulBy A ℓ) :=
+    A.natCard_torsionBy_geometricPoints (SeparableClosure K) hℓ₁
   have : Finite V := Nat.finite_of_card_ne_zero (by
     rw [hcard₁]
     exact (deg_pos (A.isIsogeny_mulBy (by exact_mod_cast (Fact.out : ℓ.Prime).ne_zero))).ne')
@@ -87,6 +91,14 @@ theorem pow_finrank_tateModule (hℓ : (ℓ : K) ≠ 0) :
     ℓ ^ Module.finrank ℤ_[ℓ] (A.tateModule ℓ) = deg (mulBy A ℓ) := by
   obtain ⟨r, hr, hcard⟩ := A.exists_natCard_tateModuleLevel hℓ
   rw [TateModule.finrank_eq_of_natCard hcard, hr]
+
+/-- **The rank of the Tate module is twice the dimension.** At a prime `ℓ` nonzero in the ground
+field, the `ℓ`-adic Tate module of an abelian variety of dimension `g` has rank `2g` over `ℤ_ℓ`. -/
+theorem finrank_tateModule {g : ℕ} (hg : A.dim = g) (hℓ : (ℓ : K) ≠ 0) :
+    Module.finrank ℤ_[ℓ] (A.tateModule ℓ) = 2 * g := by
+  have h := A.pow_finrank_tateModule hℓ
+  rw [A.deg_mulBy_of_dim_eq hg, Int.natAbs_natCast] at h
+  exact Nat.pow_right_injective (Fact.out : ℓ.Prime).two_le h
 
 /-- At a prime `ℓ` nonzero in the ground field, the torsion level `A(K^sep)[ℓ ^ n]` has
 `(ℓ ^ n) ^ rank T_ℓ A` elements. -/
