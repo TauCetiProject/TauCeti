@@ -15,6 +15,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Topology.Order.LeftRight
 import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
 # Measures of intervals
@@ -91,6 +92,9 @@ longer windows linearly in their length, and so makes the measure locally finite
   are measurable), a measure that is finite on some `(b, ∞)` agrees on some `(x₁, ∞)` with a
   probability measure without mass on a given `(-∞, a]`, so there every tail behaviour at `∞` of
   such a measure is that of a probability law.
+* `MeasureTheory.sum_measureReal_Ioc_prod_Ioc_le`: the real masses of the half-open cells of a grid
+  in a product of two linear orders add up to at most that of the rectangle which it subdivides,
+  provided that the rectangle has finite measure.
 -/
 
 public section
@@ -574,5 +578,36 @@ theorem exists_isProbabilityMeasure_forall_subset_Ioi {α : Type*} [LinearOrder 
     simp [Measure.restrict_eq_self μ hs, hdirac]
 
 end Measure
+
+/-- The half-open cells of a grid are disjoint parts of the rectangle which it subdivides, so their
+real measures add up to at most that of the rectangle, provided that the rectangle has finite
+measure. -/
+theorem sum_measureReal_Ioc_prod_Ioc_le {α β : Type*} [LinearOrder α] [TopologicalSpace α]
+    [ClosedIicTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] [LinearOrder β]
+    [TopologicalSpace β] [ClosedIicTopology β] [MeasurableSpace β] [OpensMeasurableSpace β]
+    {ν : Measure (α × β)} {x : ℕ → α} {y : ℕ → β} {m n : ℕ} (hx : MonotoneOn x (Iic m))
+    (hy : MonotoneOn y (Iic n)) (hν : ν (Ioc (x 0) (x m) ×ˢ Ioc (y 0) (y n)) ≠ ∞) :
+    ∑ p ∈ Finset.range m ×ˢ Finset.range n,
+        ν.real (Ioc (x p.1) (x (p.1 + 1)) ×ˢ Ioc (y p.2) (y (p.2 + 1))) ≤
+      ν.real (Ioc (x 0) (x m) ×ˢ Ioc (y 0) (y n)) := by
+  have hmem {p : ℕ × ℕ} (hp : p ∈ Finset.range m ×ˢ Finset.range n) : p.1 < m ∧ p.2 < n := by
+    simpa using hp
+  have hsub (p : ℕ × ℕ) (hp : p ∈ Finset.range m ×ˢ Finset.range n) :
+      Ioc (x p.1) (x (p.1 + 1)) ×ˢ Ioc (y p.2) (y (p.2 + 1)) ⊆
+        Ioc (x 0) (x m) ×ˢ Ioc (y 0) (y n) :=
+    have ⟨h₁, h₂⟩ := hmem hp
+    prod_mono
+      (Ioc_subset_Ioc (hx m.zero_le h₁.le p.1.zero_le) (hx h₁ self_mem_Iic h₁))
+      (Ioc_subset_Ioc (hy n.zero_le h₂.le p.2.zero_le) (hy h₂ self_mem_Iic h₂))
+  rw [← measureReal_biUnion_finset (fun p hp q hq hpq ↦ ?_)
+    (fun _ _ ↦ measurableSet_Ioc.prod measurableSet_Ioc)
+    fun p hp ↦ measure_ne_top_of_subset (hsub p hp) hν]
+  · exact measureReal_mono (iUnion₂_subset hsub) hν
+  · obtain ⟨hp₁, hp₂⟩ := hmem hp
+    obtain ⟨hq₁, hq₂⟩ := hmem hq
+    rw [Function.onFun, Set.disjoint_prod]
+    exact (not_and_or.mp (mt Prod.ext_iff.mpr hpq)).imp
+      (fun h ↦ disjoint_right.mpr fun _ ht ↦ hx.notMem_Ioc_of_mem_Ioc_of_ne hp₁ hq₁ h ht)
+      fun h ↦ disjoint_right.mpr fun _ ht ↦ hy.notMem_Ioc_of_mem_Ioc_of_ne hp₂ hq₂ h ht
 
 end MeasureTheory

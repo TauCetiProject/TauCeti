@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Interval.Set.Group
 public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Algebra.Order.ToIntervalMod
+import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Order.SuccPred.IntervalSucc
 
 /-!
@@ -27,7 +28,11 @@ operate on this family. Finite grids are available too: the `k` intervals `[r * 
 can be
 subdivided into `N` equal pieces of width below any positive bound
 (`Real.exists_nat_step_lt_of_lt`), giving a strictly increasing subdivision of mesh below that bound
-(`Real.exists_strictMono_subdivision_mesh_lt`). The theorem `Real.exists_interval_grid_point`
+(`Real.exists_strictMono_subdivision_mesh_lt`). For any length `ℓ` with `0 < ℓ ≤ b - a`, the
+common length of the pieces can also be kept between `ℓ / 2` and `ℓ`
+(`Real.exists_nat_div_le_and_le_two_mul`), so that a rectangle with sides of positive length has
+arbitrarily fine grids in whose cells neither side is longer than twice the other
+(`Real.exists_balanced_grid`). The theorem `Real.exists_interval_grid_point`
 locates a grid point just to the left of any point of a bounded interval. Borel measurability is
 developed in
 `TauCeti.MeasureTheory.Constructions.BorelSpace.Real`.
@@ -158,6 +163,36 @@ theorem exists_strictMono_subdivision_mesh_lt {a b delta : ℝ} (hab : a < b)
     dsimp only
     gcongr
   · simpa [add_mul] using hwδ
+
+/-- A segment of length `w` can be cut into equal pieces whose common length `w / m` is at most
+`k` and at least `k / 2`, for every positive `k ≤ w`. -/
+theorem exists_nat_div_le_and_le_two_mul {w k : ℝ} (hk : 0 < k) (hkw : k ≤ w) :
+    ∃ m : ℕ, 0 < m ∧ w / m ≤ k ∧ k ≤ 2 * (w / m) := by
+  obtain ⟨m, hm, hlt, hle⟩ := TauCeti.exists_pos_nat_mul_bounds (hk.le.trans hkw) hk
+  have hm' : (0 : ℝ) < m := Nat.cast_pos.mpr hm
+  refine ⟨m, hm, (div_le_iff₀' hm').mpr hlt.le, ?_⟩
+  rw [← mul_div_assoc, le_div_iff₀' hm']
+  linarith
+
+/-- If `a < b` and `c < d`, then for every `δ > 0` the sides of the rectangle `[a, b] × [c, d]` can
+be subdivided into pieces of length at most `δ`, so that in every cell of the grid neither side is
+longer than twice the other. -/
+theorem exists_balanced_grid {a b c d δ : ℝ} (hab : a < b) (hcd : c < d) (hδ : 0 < δ) :
+    ∃ (x y : ℕ → ℝ) (m n : ℕ), StrictMono x ∧ StrictMono y ∧ x 0 = a ∧ x m = b ∧ y 0 = c ∧
+      y n = d ∧ ∀ i j, x (i + 1) - x i ≤ δ ∧ y (j + 1) - y j ≤ δ ∧
+        x (i + 1) - x i ≤ 2 * (y (j + 1) - y j) ∧ y (j + 1) - y j ≤ 2 * (x (i + 1) - x i) := by
+  obtain ⟨n, k, -, hk, hkmin, rfl⟩ := exists_nat_step_lt_of_lt hcd (lt_min hδ (sub_pos.mpr hab))
+  obtain ⟨hkδ, hkab⟩ := lt_min_iff.mp hkmin
+  obtain ⟨m, hm, hle, hge⟩ := exists_nat_div_le_and_le_two_mul hk hkab.le
+  have hxs (i : ℕ) : a + (i + 1 : ℕ) * ((b - a) / m) - (a + i * ((b - a) / m)) = (b - a) / m := by
+    push_cast; ring
+  have hys (j : ℕ) : c + (j + 1 : ℕ) * k - (c + j * k) = k := by push_cast; ring
+  refine ⟨fun i ↦ a + i * ((b - a) / m), fun j ↦ c + j * k, m, n,
+    strictMono_nat_of_lt_succ fun i ↦ by linarith [hxs i],
+    strictMono_nat_of_lt_succ fun j ↦ by linarith [hys j], by simp, by field_simp; ring,
+    by simp, rfl, fun i j ↦ ?_⟩
+  rw [hxs, hys]
+  exact ⟨hle.trans hkδ.le, hkδ.le, by linarith, hge⟩
 
 /-- A point `t` of `[a, b]` lies less than one mesh width to the right of a point of the uniform
 grid with `n + 1` cells. -/
