@@ -23,6 +23,7 @@ then `I = J`.
 
 * `TauCeti.HopfIdeal.IsMaximalTorus`: maximality among torus Hopf ideals.
 * `TauCeti.HopfIdeal.isMaximalTorus_bot`: a torus is its own maximal torus.
+* `TauCeti.HopfIdeal.IsMaximalTorus.eq_bot`: it has no other maximal torus.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_maximal_points`: maximal commutativity of geometric
   points implies maximality of a torus.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_baseChange`: maximality descends along any
@@ -86,6 +87,13 @@ theorem isMaximalTorus_bot {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.
     (hH : torusCommHopfAlgProperty k H) : IsMaximalTorus k H.obj ⊥ :=
   (isMaximalTorus_iff _ _ _).mpr ⟨(torusCommHopfAlgProperty k).prop_of_iso
     (FiniteTypeCommHopfAlgCat.quotientBotIso H).symm hH, fun _ _ _ ↦ bot_le⟩
+
+/-- **The only maximal torus of a torus is the whole group.** -/
+theorem IsMaximalTorus.eq_bot {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {I : HopfIdeal k H.obj} (hI : IsMaximalTorus k H.obj I) (hH : torusCommHopfAlgProperty k H) :
+    I = ⊥ :=
+  le_bot_iff.mp (((isMaximalTorus_iff _ _ _).mp hI).2 ⊥
+    ((isMaximalTorus_iff _ _ _).mp (isMaximalTorus_bot hH)).1 bot_le)
 
 /-- **A torus is its own maximal torus after every field extension.** -/
 theorem isMaximalTorus_baseChangeHopfIdeal_bot {k : Type u} [Field k]

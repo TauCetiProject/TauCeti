@@ -207,6 +207,29 @@ theorem PinnedAction.coordinateMap_comp_coordinate_inv {a : Q →* b.basedAut}
   simpa only [BialgHom.comp_apply, WithConv.ofConv_toConv, AlgHom.id_apply,
     BialgHom.coe_toAlgHom] using this
 
+variable {M} in
+/-- The coordinate automorphism of `q` restricts to the torus as the action of `a q` on
+characters. -/
+theorem PinnedAction.coordinateMap_comp_coordinate {a : Q →* b.basedAut}
+    (L : M.PinnedAction a) (q : Q) :
+    p.torus.coordinateMap.hom.comp (L.coordinate q).asIso.hom.hom =
+      (MonoidAlgebra.mapDomainBialgHom k
+        (M.characterAut (a q : P.Aut)).toMonoidHom).comp p.torus.coordinateMap.hom := by
+  -- Apply the formula for the inverse automorphism to the image of a function under `q`.
+  refine BialgHom.ext fun h ↦ ?_
+  have hq := DFunLike.congr_fun (L.coordinateMap_comp_coordinate_inv q)
+    ((L.coordinate q).asIso.hom.hom h)
+  have hc : ((L.coordinate q)⁻¹).asIso.hom.hom ((L.coordinate q).asIso.hom.hom h) = h := by simp
+  have hid : (M.characterAut (a q : P.Aut)).toMonoidHom.comp
+      (M.characterAut (a q : P.Aut)⁻¹).toMonoidHom = .id _ :=
+    MonoidHom.ext fun x ↦ by
+      rw [map_inv]
+      exact MulAut.apply_inv_self _ _ x
+  rw [BialgHom.comp_apply, BialgHom.comp_apply, hc] at hq
+  rw [BialgHom.comp_apply, BialgHom.comp_apply, hq,
+    MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHom, hid, MonoidAlgebra.mapDomainBialgHom_id,
+    BialgHom.id_apply]
+
 /-- Lift a trivial based action by the identity in every component.
 If the original based action is trivial, as for a split original group,
 use `RootPairing.Base.dualGaloisAction_one` to obtain the trivial dual action. -/

@@ -682,6 +682,17 @@ theorem galoisAction_eq_torusGaloisAction
     (h : ∀ σ, D.torusGaloisAction σ ∈ D.base.basedAut) : D.galoisAction = D.torusGaloisAction :=
   MonoidHom.ext fun σ ↦ (D.galoisAction_eq_iff (h σ)).mpr ⟨1, one_mem _, one_mul _⟩
 
+/-- If the action of `σ` on the characters of the torus preserves the base, the dual of the based
+action of `σ` is the action of `σ` on the cocharacters of the torus. -/
+theorem cocharacterEquiv_dualGaloisAction_galoisAction_smul {σ : Field.absoluteGaloisGroup k}
+    (hσ : D.torusGaloisAction σ ∈ D.base.basedAut) (y : Y) :
+    D.cocharacterEquiv (RootPairing.dualGaloisAction D.galoisAction σ • y) =
+      MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresentation _ σ
+        (D.cocharacterEquiv y) := by
+  rw [RootPairing.dualGaloisAction_apply,
+    (D.galoisAction_eq_iff hσ).mpr ⟨1, one_mem _, one_mul _⟩, ← RootPairing.dualGaloisAction_apply,
+    cocharacterEquiv_dualGaloisAction_torusGaloisAction_smul]
+
 /-- An absolute Galois automorphism acting trivially on the characters of the torus acts trivially
 on the based root datum. -/
 theorem ker_torusGaloisAction_le_ker_galoisAction :

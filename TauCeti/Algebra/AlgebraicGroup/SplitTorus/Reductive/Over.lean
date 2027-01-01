@@ -34,7 +34,7 @@ namespace TauCeti.SplitTorus
 universe u
 
 /-- The coordinate algebra of the split torus is smooth over every commutative ring. -/
-theorem algebraSmooth_coordinateRing (R : Type u) [CommRing R] (σ : Type u) [Finite σ] :
+instance algebraSmooth_coordinateRing (R : Type u) [CommRing R] (σ : Type u) [Finite σ] :
     Algebra.Smooth R (DiagonalizableGroup.coordinateRing R (characterGroup σ)) := by
   have : AddGroup.FG (σ →₀ ℤ) := Module.Finite.iff_addGroup_fg.mp inferInstance
   -- By definition, the coordinate algebra of the split torus is the group algebra
