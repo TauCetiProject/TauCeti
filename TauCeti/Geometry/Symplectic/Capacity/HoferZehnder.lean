@@ -372,19 +372,6 @@ theorem IsContractibleHZAdmissible.comp {ψ : M → M₂} {W₂ U₂ : Set M₂}
     exact congrArg Subtype.val
       ((hγ.continuous.subtype_mk _ : Continuous γ').isConst_of_preconnectedSpace t 0)
 
-omit [FiniteDimensional ℝ E] in
-/-- A symplectomorphism `ψ` carries a Hamiltonian `F` admissible for `U` in `W` to the
-Hamiltonian `F ∘ ψ⁻¹` admissible for `ψ(U)` in `ψ(W)`. -/
-theorem IsContractibleHZAdmissible.comp_symm (hσ₂ : σ₂.IsNondegenerate)
-    (ψ : M ≃ₘ⟮I, I₂⟯ M₂) (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ)
-    (hF : σ.IsContractibleHZAdmissible W U F) :
-    σ₂.IsContractibleHZAdmissible (ψ '' W) (ψ '' U) (F ∘ ψ.symm) := by
-  have hσ : σ.IsNondegenerate := hψ ▸ hσ₂.isNondegenerate_mpullback_of_isLocalDiffeomorph
-    ψ.isLocalDiffeomorph
-  rw [ψ.image_eq_preimage_symm, ψ.image_eq_preimage_symm]
-  exact hF.comp hσ ψ.symm.isLocalDiffeomorph (SmoothForm.mpullback_symm_eq_of_mpullback_eq hψ)
-    ψ.symm.toHomeomorph.map_cocompact.le ψ.symm.surjective
-
 omit [FiniteDimensional ℝ E₂] in
 /-- **Capacities do not decrease under pullback along surjective cocompact local
 symplectomorphisms.** Let `ψ : M → M₂` be a smooth local diffeomorphism pulling a nondegenerate
