@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.Recursion
 public import TauCeti.MeasureTheory.Group.Circle
--- Proof-only: the moments of normalized arc length, and the measures carried by finitely many
--- points.
-import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.BernsteinSzego
+-- Proof-only: measures carried by finitely many points.
 import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.Support
 
 /-!
@@ -60,10 +58,7 @@ variable {a b : ℝ≥0} {ζ : Circle}
 private theorem circleMoment_smul_add_smul_dirac (a b : ℝ≥0) (ζ : Circle) (k : ℤ) :
     (a • normalizedCircleArcLength + b • Measure.dirac ζ).circleMoment k =
       (if k = 0 then (a : ℂ) else 0) + b * (ζ : ℂ) ^ k := by
-  rw [Measure.circleMoment_add, ENNReal.smul_def, ENNReal.smul_def,
-    Measure.circleMoment_smul, Measure.circleMoment_smul,
-    Measure.circleMoment_normalizedCircleArcLength, Measure.circleMoment_dirac]
-  simp
+  simp [Measure.circleMoment_add_measure]
 
 /-- The measure `a m + b δ_ζ` is nontrivial if and only if `a ≠ 0`: a finite set can carry the
 point mass, but no multiple of the arc length. -/
@@ -147,7 +142,7 @@ theorem verblunskyProd_smul_normalizedCircleArcLength_add_smul_dirac (ha : a ≠
       rw [verblunsky_smul_normalizedCircleArcLength_add_smul_dirac ha, hc, norm_div,
         Complex.norm_of_nonneg h1.le]
       simp
-    rw [verblunskyProd_def, Finset.prod_range_succ, ← verblunskyProd_def, ih, hnorm]
+    rw [verblunskyProd_succ, ih, hnorm]
     push_cast
     field_simp
     ring
