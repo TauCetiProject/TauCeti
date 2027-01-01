@@ -120,11 +120,12 @@ theorem d_comp_averageLast (n : ℕ) :
   -- `ρ(y_0) (h f (tail y)) + ∑ j, (-1)^(j+1) • h f (contractNth j y) + (-1)^n • f y`.
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_add, ModuleCat.hom_smul,
     LinearMap.add_apply, LinearMap.smul_apply, ModuleCat.hom_id, LinearMap.id_apply, d_hom_apply,
-    Pi.add_apply, Pi.smul_apply, averageLast_hom_apply]
-  -- Split the last two faces of `d f` evaluated at `Fin.snoc y g`. The other
+    Pi.add_apply, Pi.smul_apply]
+  -- Unfold `h` and split the last two faces of `d f` evaluated at `Fin.snoc y g`. The other
   -- contractions commute with appending `g`; contracting the last two entries gives
   -- `f (Fin.snoc (init y) (y_n * g))`; the last face drops `g` and gives `f y`.
-  simp only [Fin.snoc_apply_zero, Fin.sum_univ_castSucc (n := n + 1),
+  simp only [averageLast, ModuleCat.hom_ofHom, LinearMap.coe_mk, AddHom.coe_mk, d_hom_apply,
+    Fin.snoc_apply_zero, Fin.sum_univ_castSucc (n := n + 1),
     Fin.sum_univ_castSucc (n := n), Fin.contractNth_castSucc_castSucc_snoc,
     Fin.contractNth_castSucc_last_snoc, Fin.contractNth_last, Fin.init_snoc]
   -- The differential drops the first argument as `fun i => _ i.succ`, which is `Fin.tail`.
@@ -136,13 +137,13 @@ theorem d_comp_averageLast (n : ℕ) :
     Equiv.sum_comp (Equiv.mulLeft (y (Fin.last n))) fun g => f (Fin.snoc (Fin.init y) g)
   -- Translation absorbs `y_n` into the averaged variable. The constant last face sums to
   -- `|G| • f y`, and division in `Rep k G` commutes with the action in the first face.
-  simp only [htail, Finset.sum_add_distrib, ← Finset.smul_sum, ← map_sum, hlast,
-    Finset.sum_comm (γ := G), Fin.val_castSucc, Fin.val_last]
+  simp only [htail, Finset.sum_add_distrib, ← Finset.smul_sum, hlast, Finset.sum_comm (γ := G),
+    Fin.val_castSucc, Fin.val_last]
+  rw [Finset.sum_const, Finset.card_univ]
   have hc : (inv (Fintype.card G • 𝟙 A)).hom (Fintype.card G • f y) = f y :=
     Rep.inv_hom_apply _ _ (asIso (Fintype.card G • 𝟙 A)) (f y)
   have hsign : (-1 : k) ^ (n + 1 + 1) = (-1) ^ n := by ring
-  simp only [Finset.sum_const, Finset.card_univ, map_add, map_smul, map_sum, Rep.hom_comm_apply,
-    hc, hsign, add_assoc]
+  simp only [map_add, map_smul, map_sum, Rep.hom_comm_apply, hc, hsign, add_assoc]
 
 /-- **Averaging over the last argument of a coboundary of degree one.** On `0`-cochains,
 `h ∘ d` is the averaging projection minus the identity. -/
@@ -204,11 +205,11 @@ theorem isProj_averageCochainMap_f_zero :
     LinearMap.IsProj (LinearMap.ker (d A 0).hom) ((averageCochainMap A).f 0).hom where
   map_mem f := by
     have h := (averageCochainMap A).comm 0 1
-    rw [inhomogeneousCochains.d_def, averageCochainMap_f_succ A 0, comp_zero] at h
+    rw [inhomogeneousCochains.d_def, averageCochainMap_f_succ A 0, Limits.comp_zero] at h
     simpa using congr($(h).hom f)
   map_id f hf := by
     have h := congr($(d_zero_comp_averageLast A).hom f)
-    simpa [LinearMap.mem_ker.mp hf] using h.symm
+    simpa [LinearMap.mem_ker.mp hf, sub_eq_zero] using h.symm
 
 /-- **The averaging contraction.** The identity of the complex of inhomogeneous cochains is
 homotopic to the averaging projection onto the invariants placed in degree `0`, through the
