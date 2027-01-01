@@ -68,6 +68,7 @@ theorem isOfType_mapCoeff_conj_logDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) 
 
 include hJ in
 /-- For a nowhere vanishing pseudoholomorphic function `u`, `∂ log |u|² = dlog u`. -/
+@[simp]
 theorem del_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
     J.del (logNormSq u hu hu₀) = logDeriv u hu hu₀ := by
   rw [(isOfType_zero_zero _ J).del_eq, mextDerivₗ_logNormSq, map_add,
@@ -77,6 +78,7 @@ theorem del_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u 
 include hJ in
 /-- For a nowhere vanishing pseudoholomorphic function `u`, `∂bar log |u|²` is the conjugate of
 `dlog u`. -/
+@[simp]
 theorem delBar_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
     J.delBar (logNormSq u hu hu₀) =
       mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (logDeriv u hu hu₀) := by
@@ -87,6 +89,7 @@ theorem delBar_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x,
 
 include hJ in
 /-- The logarithmic derivative of a nowhere vanishing pseudoholomorphic function is `∂`-closed. -/
+@[simp]
 theorem del_logDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
     J.del (logDeriv u hu hu₀) = 0 := by
   rw [(isOfType_logDeriv hJ hu hu₀).del_eq, mextDerivₗ_logDeriv, map_zero]
@@ -94,6 +97,7 @@ theorem del_logDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x
 include hJ in
 /-- The logarithmic derivative of a nowhere vanishing pseudoholomorphic function is
 `∂bar`-closed. -/
+@[simp]
 theorem delBar_logDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
     J.delBar (logDeriv u hu hu₀) = 0 := by
   rw [(isOfType_logDeriv hJ hu hu₀).delBar_eq, mextDerivₗ_logDeriv, map_zero]

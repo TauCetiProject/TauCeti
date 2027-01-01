@@ -171,6 +171,7 @@ theorem IsLogarithmicAt.pairPullback {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ 
     (hgV.restrict_commutes g V U) hU
 
 /-- **Being logarithmic is a local condition**: it can be checked on an open neighbourhood. -/
+@[simp]
 theorem isLogarithmicAt_restrictForms_iff {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {U : Opens M}
     (x : U) : IsLogarithmicAt (X.comap U.subtypeVal) (restrictForms X U η) x ↔
       IsLogarithmicAt X η x := by

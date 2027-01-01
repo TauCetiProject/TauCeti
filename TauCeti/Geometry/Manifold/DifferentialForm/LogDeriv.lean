@@ -446,6 +446,7 @@ theorem mextDerivₗ_logDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : �
       ZeroMemClass.coe_zero]
 
 /-- The differential of `log |u|²` is the sum of `dlog u` and its conjugate. -/
+@[simp]
 theorem mextDerivₗ_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
     mextDerivₗ I 0 (logNormSq u hu hu₀) =
       logDeriv u hu hu₀ + mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (logDeriv u hu hu₀) :=
