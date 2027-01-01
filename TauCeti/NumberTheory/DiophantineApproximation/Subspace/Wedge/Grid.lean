@@ -301,7 +301,7 @@ private theorem exists_jump_plucker_mem_approxDomain [LinearOrder ι] :
     (fun h ↦ hR.ne' (by rw [h, finrank_bot])) fun h ↦ hRN.ne (by
       rw [h, finrank_top, Module.finrank_fintype_fun_eq_card])
   obtain ⟨hRk, hkN⟩ := mem_Ico.1 hk
-  have hmono := monotoneOn_successiveMinimum_approx hLinf hLfin c hQ0
+  have hmono := monotoneOn_successiveMinimum_approx S₀ L c hQ0
   obtain ⟨y, σ, hspan, hmem⟩ := hE S₀ L c Q x μ hLinf hLfin hQ0 hQ.ne' hx hmono hμ hxΛ
     fun v i l ↦ (mixedEmbedding_mem_smul_approxBody_iff (hμ l l.isLt)).1 (hxB l) v i
   -- Raising the jump to the exponent `card ι ≥ card ι - R` keeps it: the ratio is at most `1`.

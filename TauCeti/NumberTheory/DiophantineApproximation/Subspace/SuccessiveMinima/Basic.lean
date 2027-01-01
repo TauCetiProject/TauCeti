@@ -57,24 +57,19 @@ theorem successiveMinimum_approx_pos {S₀ : Finset (FinitePlace K)}
     (hQ : 0 < Q) {l : ℕ} (hl : l < Fintype.card ι) :
     0 < (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l := by
   let _ := discreteTopology_mixedImage_approxModule hLFin c Q
-  let _ := isZLattice_mixedImage_approxModule hLFin c hQ.ne'
-  obtain ⟨B, hcoe, hB⟩ := exists_convexBody_eq_approxBody hLInf c hQ
-  simpa only [hcoe] using (approxModule S₀ L c Q).successiveMinimum_pos B.isCompact
-    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hB)) hl
+  refine Submodule.successiveMinimum_pos (isBounded_approxBody hLInf c Q)
+    (absorbent_nhds_zero (approxBody_mem_nhds_zero L c hQ)) ?_
+  rwa [span_approxModule_eq_top S₀ L c hQ.ne', finrank_top, finrank_fintype_fun_eq_card]
 
 /-- Below `#ι`, the successive minima over `K` of an approximation domain of positive level are
-nondecreasing. -/
-theorem monotoneOn_successiveMinimum_approx {S₀ : Finset (FinitePlace K)}
-    {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
-    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val))
-    (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ} (hQ : 0 < Q) :
+nondecreasing. The forms need not be independent. -/
+theorem monotoneOn_successiveMinimum_approx (S₀ : Finset (FinitePlace K))
+    (L : AbsoluteValue K ℝ → ι → Dual K (ι → K)) (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ}
+    (hQ : 0 < Q) :
     MonotoneOn ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q))
       (Set.Iio (Fintype.card ι)) := by
-  let _ := discreteTopology_mixedImage_approxModule hLfin c Q
-  let _ := isZLattice_mixedImage_approxModule hLfin c hQ.ne'
-  obtain ⟨B, hcoe, hB⟩ := exists_convexBody_eq_approxBody hLinf c hQ
-  simpa only [hcoe] using (approxModule S₀ L c Q).monotoneOn_successiveMinimum
-    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hB))
+  have h := Submodule.monotoneOn_successiveMinimum (Λ := approxModule S₀ L c Q)
+    (absorbent_nhds_zero (approxBody_mem_nhds_zero L c hQ))
+  rwa [span_approxModule_eq_top S₀ L c hQ.ne', finrank_top, finrank_fintype_fun_eq_card] at h
 
 end TauCeti.NumberField

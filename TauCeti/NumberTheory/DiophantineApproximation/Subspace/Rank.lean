@@ -107,7 +107,8 @@ theorem successiveMinimum_approx_le_one_iff {S₀ : Finset (FinitePlace K)}
   let _ := isZLattice_mixedImage_approxModule hLfin c hQ.ne'
   obtain ⟨B, hcoe, hB⟩ := exists_convexBody_eq_approxBody hLinf c hQ
   rw [approxSpan_eq_span_mixedEmbedding c hQ.le, ← hcoe]
-  exact Submodule.successiveMinimum_le_iff_lt_finrank_span hB hl one_pos
+  exact Submodule.successiveMinimum_le_iff_lt_finrank_span hB
+    (hl.trans_eq (Submodule.finrank_span_eq_card_of_isZLattice _).symm) one_pos
 
 open scoped Classical in
 /-- A family realizing the successive minima spans an approximation domain with its first

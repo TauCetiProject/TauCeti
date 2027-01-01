@@ -211,7 +211,7 @@ theorem approxLowerConst_mul_rpow_le_last_successiveMinimum_pow_dim {S₀ : Fins
       (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)
         (Fintype.card ι - 1) ^ (finrank ℚ K * Fintype.card ι) := by
   refine (le_prod_successiveMinimum_approx hLinf hLfin c hQ).trans ?_
-  have hmono := monotoneOn_successiveMinimum_approx hLinf hLfin c hQ
+  have hmono := monotoneOn_successiveMinimum_approx S₀ L c hQ
   set μ := (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)
   set N := Fintype.card ι
   have hbound (l : Fin N) : μ l ≤ μ (N - 1) :=

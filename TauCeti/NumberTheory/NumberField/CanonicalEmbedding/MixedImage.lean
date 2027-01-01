@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Gauge
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 import Mathlib.Algebra.Module.ZLattice.Summable
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
+import TauCeti.Algebra.Module.ZLattice.LeastGauge
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
@@ -55,6 +57,9 @@ is finitely generated, and it spans over `ℝ` exactly when `Λ` spans over `K`.
   exactly when the module spans `ι → K` over `K`.
 * `Submodule.isZLattice_mixedImage`, `Submodule.isZLattice_mixedImage_iff`: a discrete mixed
   image is a full lattice exactly when the module spans `ι → K` over `K`.
+* `Submodule.finite_setOf_gauge_le`: if the mixed image is discrete, only finitely many vectors of
+  the module have a mixed embedding of bounded gauge with respect to a relatively compact absorbent
+  set.
 * `Submodule.finrank_mixedImage_le`, `Submodule.summable_norm_mixedEmbedding_rpow`: the mixed image
   has rank at most `[K : ℚ] * #ι`, so for a finitely generated module the norms of its vectors are
   summable to every real power below `-[K : ℚ] * #ι`.
@@ -256,6 +261,16 @@ theorem coe_mixedImageEquiv_apply (Λ : Submodule (𝓞 K) (ι → K)) (x : Λ.r
     (Λ.mixedImageEquiv x : ι → mixedSpace K) = fun i ↦ mixedEmbedding K ((x : ι → K) i) :=
   coe_equivMapOfInjective_apply ..
 
+/-- **Bounded gauge sublevels of `Λ` are finite.** If the mixed image of `Λ` is discrete and `B` is
+relatively compact and absorbent, only finitely many vectors of `Λ` have a mixed embedding of gauge
+at most `r` with respect to `B`. The set `B` need not be convex. -/
+theorem finite_setOf_gauge_le (Λ : Submodule (𝓞 K) (ι → K)) [DiscreteTopology Λ.mixedImage]
+    {B : Set (ι → mixedSpace K)} (hB : IsCompact (closure B)) (hBa : Absorbent ℝ B) (r : ℝ) :
+    {x : ι → K | x ∈ Λ ∧ gauge B (fun j ↦ mixedEmbedding K (x j)) ≤ r}.Finite :=
+  ((ZLattice.finite_setOf_gauge_le Λ.mixedImage hB hBa r).preimage
+    (Function.Injective.piMap fun _ ↦ mixedEmbedding_injective K).injOn).subset
+      fun x hx ↦ ⟨mem_mixedImage.2 ⟨x, hx.1, rfl⟩, hx.2⟩
+
 section Finite
 
 variable [Finite ι]
@@ -394,6 +409,14 @@ open scoped Classical in
 theorem isZLattice_mixedImage_iff {Λ : Submodule (𝓞 K) (ι → K)} [DiscreteTopology Λ.mixedImage] :
     IsZLattice ℝ Λ.mixedImage ↔ span K (Λ : Set (ι → K)) = ⊤ :=
   ⟨fun h ↦ span_real_mixedImage_eq_top_iff.mp h.span_top, isZLattice_mixedImage⟩
+
+open scoped Classical in
+/-- If the mixed image of an `𝓞 K`-submodule `Λ` of `ι → K` is a full lattice, the `K`-span of `Λ`
+has dimension `#ι`. -/
+theorem finrank_span_eq_card_of_isZLattice (Λ : Submodule (𝓞 K) (ι → K))
+    [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage] :
+    finrank K (span K (Λ : Set (ι → K))) = Fintype.card ι := by
+  rw [isZLattice_mixedImage_iff.1 ‹_›, finrank_top, finrank_fintype_fun_eq_card]
 
 /-- The mixed image of an `𝓞 K`-submodule of `ι → K` has rank at most `[K : ℚ] * #ι`. -/
 theorem finrank_mixedImage_le (Λ : Submodule (𝓞 K) (ι → K)) :
