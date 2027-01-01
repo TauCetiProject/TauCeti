@@ -47,11 +47,14 @@ theorem mulVecCoefficients_mul_actualExponent {A : Matrix L J ℂ}
     (g : ℂ → ℂ) (c : J → ℤ → ℂ) (l : L) (n : ℤ) :
     mulVecCoefficients A d (fun j i ↦ g (actualExponent (r j) i) * c j i)
         l n = g (actualExponent (s l) n) * mulVecCoefficients A d c l n := by
-  simp only [mulVecCoefficients_apply]
-  refine Eq.trans ?_ (dotProduct_smul (g (actualExponent (s l) n)) (A l)
-    (fun j ↦ c j (n - d l j)))
-  refine Finset.sum_smul_congr_of_ne_zero Finset.univ (A l) _ _ fun j _ h ↦ ?_
-  rw [Pi.smul_apply, smul_eq_mul, hd l j h, actualExponent_add_intCast, sub_add_cancel]
+  calc
+    _ = A l ⬝ᵥ (g (actualExponent (s l) n) • fun j ↦ c j (n - d l j)) := by
+      simp only [mulVecCoefficients_apply, dotProduct, ← smul_eq_mul (α := ℂ)]
+      refine Finset.sum_smul_congr_of_ne_zero Finset.univ (A l) _ _ fun j _ h ↦ ?_
+      rw [Pi.smul_apply, hd l j h, actualExponent_add_intCast, sub_add_cancel]
+    _ = _ := by
+      simpa only [mulVecCoefficients_apply, dotProduct, smul_eq_mul] using
+        dotProduct_smul (g (actualExponent (s l) n)) (A l) (fun j ↦ c j (n - d l j))
 
 /-- An injective matrix transport preserves and reflects agreement on a set of actual exponents
 when each nonzero matrix entry matches the source and target lifts. -/
@@ -88,7 +91,7 @@ variable [DecidableEq J] [DecidableEq L]
 omit [DecidableEq L] in
 /-- A left inverse intertwiner gives a left inverse on coefficients, with each transport using the
 actual exponent lifts in its direction. -/
-theorem leftInverse_coefficients (hP : Intertwines P r s) (hQ : Intertwines Q s r)
+theorem leftInverse_mulVecCoefficients (hP : Intertwines P r s) (hQ : Intertwines Q s r)
     (hQP : Q * P = 1) :
     Function.LeftInverse (mulVecCoefficients Q (integerShift Q s r hQ))
       (mulVecCoefficients P (integerShift P r s hP)) := by
@@ -96,7 +99,7 @@ theorem leftInverse_coefficients (hP : Intertwines P r s) (hQ : Intertwines Q s 
   have hzero (i j : J) (hij : (Q * P) i j ≠ 0) : r j = r i + ((0 : ℤ) : ℂ) := by
     rw [hQP] at hij
     simpa using Matrix.eq_of_one_apply_ne_zero (g := r) i j hij
-  rw [P.mulVecCoefficients_mul Q (fun _ _ ↦ integerShift_spec hP)
+  rw [P.mulVecCoefficients_mulVecCoefficients Q (fun _ _ ↦ integerShift_spec hP)
     (fun _ _ ↦ integerShift_spec hQ) hzero, hQP, mulVecCoefficients_one (fun _ ↦ rfl)]
 
 /-- An invertible diagonal monodromy intertwiner, with its inverse supplied as a matrix,
@@ -107,10 +110,10 @@ noncomputable def coefficientEquiv (hP : Intertwines P r s) (hQP : Q * P = 1)
   invFun := mulVecCoefficients Q (integerShift Q s r (hP.of_inverse hQP hPQ))
   left_inv c := by
     simpa only [LinearMap.toFun_eq_coe, Matrix.mulVecCoefficientsLinearMap_apply] using
-      leftInverse_coefficients hP (hP.of_inverse hQP hPQ) hQP c
+      leftInverse_mulVecCoefficients hP (hP.of_inverse hQP hPQ) hQP c
   right_inv c := by
     simpa only [LinearMap.toFun_eq_coe, Matrix.mulVecCoefficientsLinearMap_apply] using
-      leftInverse_coefficients (hP.of_inverse hQP hPQ) hP hPQ c
+      leftInverse_mulVecCoefficients (hP.of_inverse hQP hPQ) hP hPQ c
 
 /-- The forward coordinate equivalence uses the given matrix with the canonical shifts of its
 nonzero entries. -/

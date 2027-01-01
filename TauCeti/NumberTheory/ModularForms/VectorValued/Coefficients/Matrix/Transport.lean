@@ -45,10 +45,12 @@ def Matrix.mulVecCoefficientsLinearMap {J L : Type*} [Fintype J] (A : Matrix L J
   toFun := mulVecCoefficients A d
   map_add' c c' := by
     funext l n
-    exact dotProduct_add (A l) (fun j ↦ c j (n - d l j)) (fun j ↦ c' j (n - d l j))
+    simpa only [mulVecCoefficients_apply, dotProduct, Pi.add_apply] using
+      dotProduct_add (A l) (fun j ↦ c j (n - d l j)) (fun j ↦ c' j (n - d l j))
   map_smul' a c := by
     funext l n
-    exact dotProduct_smul a (A l) (fun j ↦ c j (n - d l j))
+    simpa only [mulVecCoefficients_apply, dotProduct, Pi.smul_apply, RingHom.id_apply] using
+      dotProduct_smul a (A l) (fun j ↦ c j (n - d l j))
 
 /-- The linear map acts by the shifted matrix coefficient formula. -/
 @[simp]
@@ -62,7 +64,7 @@ variable {J L M : Type*} [Fintype J] [Fintype L]
 
 /-- Successive matrix transports with compatible exponent lifts compose by matrix multiplication.
 The arrays of shifts need to agree with the exponent differences only at nonzero entries. -/
-theorem Matrix.mulVecCoefficients_mul (A : Matrix L J ℂ) (B : Matrix M L ℂ)
+theorem Matrix.mulVecCoefficients_mulVecCoefficients (A : Matrix L J ℂ) (B : Matrix M L ℂ)
     {r : J → ℂ} {s : L → ℂ} {t : M → ℂ}
     {d : L → J → ℤ} {e : M → L → ℤ} {f : M → J → ℤ}
     (hd : ∀ l j, A l j ≠ 0 → r j = s l + d l j)
@@ -78,20 +80,18 @@ theorem Matrix.mulVecCoefficients_mul (A : Matrix L J ℂ) (B : Matrix M L ℂ)
   let v (j : J) : ℂ := c j (n - shift j)
   calc
     _ = (B *ᵥ (A *ᵥ v)) m := by
-      simp only [mulVecCoefficients_apply, Matrix.mulVec_apply_eq_sum]
+      simp only [mulVecCoefficients_apply, Matrix.mulVec_apply_eq_sum, ← smul_eq_mul (α := ℂ)]
       refine Finset.sum_smul_congr_of_ne_zero Finset.univ (B m) _ _ fun l _ hB ↦ ?_
       refine Finset.sum_smul_congr_of_ne_zero Finset.univ (A l) _ _ fun j _ hA ↦ ?_
       have hsum : shift j = e m l + d l j := by
         apply shift_eq
         rw [hd l j hA, he m l hB, Int.cast_add, add_assoc]
-      change c j (n - e m l - d l j) = c j (n - shift j)
-      rw [hsum, sub_sub]
+      simp only [v, hsum, sub_sub]
     _ = ((B * A) *ᵥ v) m := congrFun (Matrix.mulVec_mulVec v B A) m
     _ = _ := by
-      rw [Matrix.mulVec_apply_eq_sum, mulVecCoefficients_apply]
+      simp only [Matrix.mulVec_apply_eq_sum, mulVecCoefficients_apply, ← smul_eq_mul (α := ℂ)]
       refine Finset.sum_smul_congr_of_ne_zero Finset.univ ((B * A) m) _ _ fun j _ h ↦ ?_
-      change c j (n - shift j) = c j (n - f m j)
-      rw [shift_eq j _ (hf m j h)]
+      simp only [v, shift_eq j _ (hf m j h)]
 
 end
 
