@@ -11,11 +11,8 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 
 /-!
@@ -104,35 +101,6 @@ theorem exists_hasDerivAt_eventually_mem_frontier (hΩ : Ω.IsC2Domain) (hx : x 
       frontier_setOf_lt_fst hφ.continuous]
     exact ⟨by simp [p], ht⟩
 
-/-- A supporting half-space at a smooth boundary point of a convex domain. -/
-theorem inner_outerUnitNormal_sub_nonpos (hΩ : Ω.IsC2Domain) (hc : Convex ℝ Ω)
-    (hx : x ∈ frontier Ω) {y : WithLp 2 (ℝ × E)} (hy : y ∈ closure Ω) :
-    ⟪Ω.outerUnitNormal x, y - x⟫_ℝ ≤ 0 := by
-  obtain ⟨L, hL⟩ := geometric_hahn_banach_open_point hc hΩ.isOpen
-    (hΩ.isOpen.frontier_eq ▸ hx : x ∈ closure Ω \ Ω).2
-  have hle : ∀ z ∈ closure Ω, L z ≤ L x :=
-    fun _ hz ↦ closure_minimal (fun z hz ↦ (hL z hz).le)
-      (isClosed_le L.continuous continuous_const) hz
-  -- The separator is positive on the outer normal and annihilates every tangent vector.
-  have hpos : 0 < L (Ω.outerUnitNormal x) := by
-    obtain ⟨t, ht, ht'⟩ := ((hΩ.isOuterUnitNormalAt_outerUnitNormal hx).eventually_sub_smul_mem.and
-      self_mem_nhdsWithin).exists
-    have h := hL _ ht
-    rw [map_sub, map_smul, smul_eq_mul, sub_lt_self_iff] at h
-    exact pos_of_mul_pos_right h (le_of_lt ht')
-  let a := ⟪Ω.outerUnitNormal x, y - x⟫_ℝ
-  have ht : ⟪Ω.outerUnitNormal x, y - x - a • Ω.outerUnitNormal x⟫_ℝ = 0 := by
-    rw [inner_eq_zero_symm]
-    simpa [a, hΩ.norm_outerUnitNormal hx] using
-      inner_sub_div_norm_sq_smul_self_eq_zero (𝕜 := ℝ) (y - x) (Ω.outerUnitNormal x)
-  obtain ⟨c, h₀, hdc, hcF⟩ := hΩ.exists_hasDerivAt_eventually_mem_frontier hx ht
-  have hm : IsLocalMax (L ∘ c) 0 := by
-    filter_upwards [hcF] with t ht
-    simpa only [Function.comp_apply, h₀] using hle _ (frontier_subset_closure ht)
-  have he := hm.hasDerivAt_eq_zero (L.hasFDerivAt.comp_hasDerivAt 0 hdc)
-  rw [map_sub, map_sub, map_smul, smul_eq_mul, sub_eq_zero] at he
-  exact nonpos_of_mul_nonpos_left (he ▸ sub_nonpos.mpr (hle _ hy) : a * L _ ≤ 0) hpos
-
 /-- The second fundamental form with respect to the outer normal is nonnegative on
 tangent vectors to the boundary of a convex domain. -/
 theorem inner_fderivWithin_outerUnitNormal_nonneg (hΩ : Ω.IsC2Domain) (hc : Convex ℝ Ω)
@@ -148,8 +116,10 @@ theorem inner_fderivWithin_outerUnitNormal_nonneg (hΩ : Ω.IsC2Domain) (hc : Co
   rw [slope_def_module, slope_def_module, Function.comp_apply, Function.comp_apply, h₀,
     real_inner_smul_left, real_inner_smul_right, ← mul_assoc]
   refine mul_nonneg (mul_self_nonneg _) ?_
-  have h₁ := hΩ.inner_outerUnitNormal_sub_nonpos hc hx (frontier_subset_closure ht)
-  have h₂ := hΩ.inner_outerUnitNormal_sub_nonpos hc ht (frontier_subset_closure hx)
+  have h₁ := (hΩ.isOuterUnitNormalAt_outerUnitNormal hx).inner_sub_nonpos hc
+    (frontier_subset_closure ht)
+  have h₂ := (hΩ.isOuterUnitNormalAt_outerUnitNormal ht).inner_sub_nonpos hc
+    (frontier_subset_closure hx)
   rw [← neg_sub, inner_neg_right, neg_nonpos] at h₂
   rw [real_inner_comm, inner_sub_left]
   exact sub_nonneg.mpr (h₁.trans h₂)
