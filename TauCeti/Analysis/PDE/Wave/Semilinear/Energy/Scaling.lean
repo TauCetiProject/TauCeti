@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.Wave.Semilinear.Energy.Solution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation.Laplacian
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
-import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Function.Lp.Dilation.Curve
 
 /-!
 # The scaling symmetry of semilinear wave equations
@@ -56,7 +56,10 @@ The general laws used here are `MeasureTheory.Measure.coeFn_rpow_smul_dilateLp_i
 function as a multiple of a normalized dilation),
 `MeasureTheory.Lp.eHomogeneousSobolevNorm_ofReal_rpow_smul_dilateLp` (the scaling of the
 homogeneous seminorms), `SchwartzMap.inner_toLp_dilateLp` (the pairing of a test function with a
-normalized dilation) and `SchwartzMap.laplacian_dilate`. The complex, general-exponent scaling
+normalized dilation), `SchwartzMap.laplacian_dilate`, and, for rescaled curves,
+`MeasureTheory.Measure.hasDerivWithinAt_rpow_smul_dilateLp_inv_comp_mul` (the time derivative)
+and `MeasureTheory.Measure.setLIntegral_lintegral_rpow_smul_dilateLp_inv_comp_mul` (the
+space-time integrals). The complex, general-exponent scaling
 calculations are modelled on the scaling of Navier–Stokes data,
 `TauCeti.eHomogeneousSobolevNorm_rpow_smul_dilateLp`, which treats the real field `λ u₀(λ ·)`.
 
@@ -233,64 +236,44 @@ end NLW
 
 variable {μ m p T l : ℝ} {u v : ℝ → Lp ℂ 2 (volume : Measure E)}
 
-/-- The `L^q` space-time integral of `λ^a u(λt, λx)` over `[0, T') × E` is a constant multiple of
-that of `u` over `[0, λT') × E`. -/
+/-- The complex scalar `(r : ℂ)` acts on `L²(E, ℂ)` as the real scalar `r`. The general laws for
+rescaled curves are stated with real scalars, the scaling of `IsNLWSolution` with complex ones. -/
+private theorem ofReal_smul_Lp (r : ℝ) (f : Lp ℂ 2 (volume : Measure E)) :
+    ((r : ℝ) : ℂ) • f = r • f :=
+  (RCLike.real_smul_eq_coe_smul (K := ℂ) r f).symm
+
+/-- The `L^q` space-time integral of `λ^a u(λt, λx)` over `[0, T') × E` is `λ^{aq - d - 1}` times
+that of `u` over `[0, λT') × E`, where `d` is the dimension of `E`: the complex-scalar form of
+`MeasureTheory.Measure.setLIntegral_lintegral_rpow_smul_dilateLp_inv_comp_mul`. -/
 private theorem lintegral_Ico_lintegral_smul_dilateLp (a : ℝ) {q : ℝ} (hq : 0 ≤ q) (hl : 0 < l)
     (T' : ℝ) :
     ∫⁻ t in Ico 0 T', ∫⁻ x, ‖⇑(((l ^ (a - finrank ℝ E / 2) : ℝ) : ℂ) •
         Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) (u (l * t))) x‖ₑ ^ q =
-      ‖((l ^ a : ℝ) : ℂ)‖ₑ ^ q * ENNReal.ofReal |(l ^ finrank ℝ E)⁻¹| * ENNReal.ofReal l⁻¹ *
+      ENNReal.ofReal (l ^ (a * q - finrank ℝ E - 1)) *
         ∫⁻ s in Ico 0 (l * T'), ∫⁻ x, ‖(u s : E → ℂ) x‖ₑ ^ q := by
-  set F : ℝ → ℝ≥0∞ := fun s ↦ ∫⁻ x, ‖(u s : E → ℂ) x‖ₑ ^ q
-  -- At each time, the change of variables `y = λx` in space.
-  have hx (t : ℝ) : ∫⁻ x, ‖⇑(((l ^ (a - finrank ℝ E / 2) : ℝ) : ℂ) •
-      Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) (u (l * t))) x‖ₑ ^ q =
-      ‖((l ^ a : ℝ) : ℂ)‖ₑ ^ q * ENNReal.ofReal |(l ^ finrank ℝ E)⁻¹| * F (l * t) := by
-    rw [lintegral_congr_ae (by
-        filter_upwards [coeFn_smul_dilateLp a hl (u (l * t))] with x hx
-        rw [hx, eNorm_mul, ENNReal.mul_rpow_of_nonneg _ _ hq]),
-      lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hq eNorm_ne_top),
-      Measure.lintegral_comp_smul volume (fun y ↦ ‖(u (l * t) : E → ℂ) y‖ₑ ^ q) hl.ne', mul_assoc]
-  -- The change of variables `s = λt` in time.
-  have ht : ∫⁻ t in Ico 0 T', F (l * t) = ENNReal.ofReal l⁻¹ * ∫⁻ s in Ico 0 (l * T'), F s := by
-    simpa only [zero_add, smul_eq_mul, preimage_const_mul_Ico₀ _ _ hl, zero_div,
-      mul_div_cancel_left₀ _ hl.ne', finrank_self, pow_one, abs_of_pos (inv_pos.2 hl)] using
-      Measure.setLIntegral_comp_add_smul volume F 0 hl.ne' (Ico 0 (l * T'))
-  simp_rw [hx]
-  rw [lintegral_const_mul' _ _ (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hq eNorm_ne_top)
-    ENNReal.ofReal_ne_top), ht]
-  simp only [mul_assoc]
+  have h := Measure.setLIntegral_lintegral_rpow_smul_dilateLp_inv_comp_mul (𝕜 := ℝ) (μ := volume)
+    a hq hl u (Ico 0 (l * T'))
+  rw [preimage_const_mul_Ico₀ _ _ hl, zero_div, mul_div_cancel_left₀ _ hl.ne',
+    ENNReal.toReal_ofNat] at h
+  simpa only [ofReal_smul_Lp] using h
 
-/-- The derivative of `t ↦ λ^{b} u(λt, λ ·)` is `λ^{b+1} (∂ₜu)(λt, λ ·)`. -/
+/-- The derivative of `t ↦ λ^{b} u(λt, λ ·)` is `λ^{b+1} (∂ₜu)(λt, λ ·)`: the complex-scalar form
+of `MeasureTheory.Measure.hasDerivWithinAt_rpow_smul_dilateLp_inv_comp_mul`. -/
 private theorem hasDerivWithinAt_smul_dilateLp_comp_mul (b : ℝ) (hl : 0 < l) {s s' : Set ℝ}
     {t : ℝ} (hmaps : MapsTo (fun t ↦ l * t) s s') (hu : HasDerivWithinAt u (v (l * t)) s' (l * t)) :
     HasDerivWithinAt (fun t ↦ ((l ^ (b - finrank ℝ E / 2) : ℝ) : ℂ) •
         Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) (u (l * t)))
       (((l ^ (b + 1 - finrank ℝ E / 2) : ℝ) : ℂ) •
         Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) (v (l * t))) s t := by
-  set D := Measure.dilateLp (F := ℂ) (volume : Measure E) ℝ 2 l⁻¹ (inv_pos.2 hl)
-  have hlin : HasDerivAt (fun t : ℝ ↦ l * t) l t := by
-    simpa using (hasDerivAt_id t).const_mul l
-  have h := (D.toContinuousLinearEquiv.hasFDerivAt.comp_hasDerivWithinAt t
-    (hu.scomp t hlin.hasDerivWithinAt hmaps)).const_smul
-      (((l ^ (b - finrank ℝ E / 2) : ℝ) : ℂ))
-  convert h using 1
-  · funext r
-    simp only [Pi.smul_apply, Function.comp_apply, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-  have hc : ((l ^ (b + 1 - finrank ℝ E / 2) : ℝ) : ℂ) =
-      ((l ^ (b - finrank ℝ E / 2) : ℝ) : ℂ) * (l : ℂ) := by
-    rw [← Complex.ofReal_mul, ← Real.rpow_add_one hl.ne']
-    ring_nf
-  simp only [ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    map_smul]
-  rw [hc, mul_smul]
-  refine congrArg _ ?_
-  -- The chain rule produces the real scalar action of `l`; convert it to the complex one.
-  exact (RCLike.real_smul_eq_coe_smul (K := ℂ) l (D (v (l * t)))).symm
+  have h := Measure.hasDerivWithinAt_rpow_smul_dilateLp_inv_comp_mul (𝕜 := ℝ) b hl hmaps hu
+  rw [ENNReal.toReal_ofNat] at h
+  simpa only [ofReal_smul_Lp] using h
 
-/-- The lower-order terms of the weak form of the equation with mass `λm`, tested against `φ`, at
-`λ^{2/(p-1)} w(λ ·)`, are `λ^{2/(p-1) + 2 - d}` times those of the equation with mass `m`, tested
-against `φ(λ⁻¹ ·)`, at `w`. -/
+/-- The time integrand `⟪Δφ, w⟫ - m²⟪φ, w⟫ - ∫ ⟪φ, N(w)⟫` of the weak form of the equation with
+mass `m`, tested against `φ`, comprises the Laplacian, mass and nonlinear terms. For the mass `λm`,
+the test function `φ` and the state `λ^{2/(p-1)} w(λ ·)`, it is `λ^{2/(p-1) + 2 - d}` times its
+value for the mass `m`, the test function `φ(λ⁻¹ ·)` and the state `w`, where `d` is the dimension
+of `E`. -/
 private theorem integrand_smul_dilateLp (μ m : ℝ) (hp : p ≠ 1) (hl : 0 < l) (φ : 𝓢(E, ℂ))
     (w : Lp ℂ 2 (volume : Measure E)) :
     ⟪(Δ φ).toLp 2, ((l ^ (2 / (p - 1) - finrank ℝ E / 2) : ℝ) : ℂ) •
@@ -372,9 +355,7 @@ theorem IsNLWSolution.rescale (hu : IsNLWSolution μ m p T u v) (hp : p ≠ 1) (
       have : (3 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hd
       exact div_nonneg (by positivity) (by linarith)
     rw [lintegral_Ico_lintegral_smul_dilateLp _ hq hl T']
-    refine ENNReal.mul_lt_top (ENNReal.mul_lt_top (ENNReal.mul_lt_top
-      (ENNReal.rpow_lt_top_of_nonneg hq eNorm_ne_top) ENNReal.ofReal_lt_top) ENNReal.ofReal_lt_top)
-      (hu.lintegral_lt_top hd (l * T') ?_)
+    refine ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hu.lintegral_lt_top hd (l * T') ?_)
     rw [mul_comm]
     exact (lt_div_iff₀ hl).1 hT'
   · -- The weak form of the equation: test the equation for `u` against `φ(λ⁻¹ ·)` at time `λt`,
