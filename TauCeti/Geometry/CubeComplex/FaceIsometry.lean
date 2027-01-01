@@ -27,7 +27,7 @@ image, and the coordinate of a point along an edge is determined by its distance
 
 ## Main statements
 
-* `IsometryEquiv.exists_cubeFace_equiv`: an isometric equivalence between faces of cubes is a
+* `IsometryEquiv.exists_freeCoords_equiv`: an isometric equivalence between faces of cubes is a
   bijection of the free coordinates followed by reflections.
 * `IsometryEquiv.exists_cubeVertex_eq`: an isometric equivalence between faces carries
   vertices to vertices.
@@ -106,7 +106,7 @@ private theorem exists_coord_eq (h : cubeFace f ≃ᵢ cubeFace g) {v : Fin k �
 between two faces is a bijection `σ` of their free coordinates followed by the reflections
 `t ↦ 1 - t` of the coordinates with `s l = true`. The fixed coordinates of the two faces
 are constant. -/
-theorem exists_cubeFace_equiv (h : cubeFace f ≃ᵢ cubeFace g) :
+theorem exists_freeCoords_equiv (h : cubeFace f ≃ᵢ cubeFace g) :
     ∃ (σ : {l // f l = none} ≃ {i // g i = none}) (s : {l // f l = none} → Bool),
       ∀ (z : cubeFace f) (l : {l // f l = none}),
         (h z).val.val (σ l) = if s l then 1 - z.val.val l else z.val.val l := by

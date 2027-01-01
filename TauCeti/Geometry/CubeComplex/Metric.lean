@@ -165,7 +165,7 @@ theorem _root_.IsometryEquiv.cubeEll1Dist_eq {m : ℕ} {f : Fin k → Option Boo
       fun _ ↦ rfl).symm
     obtain ⟨c, hc⟩ := Option.ne_none_iff_exists'.1 fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
     rw [mem_cubeFace.1 x.property i c hc, mem_cubeFace.1 y.property i c hc, edist_self]
-  obtain ⟨e, s, he⟩ := h.exists_cubeFace_equiv
+  obtain ⟨e, s, he⟩ := h.exists_freeCoords_equiv
   rw [key, key, ← e.sum_comp]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [he, he]
