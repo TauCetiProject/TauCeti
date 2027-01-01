@@ -48,11 +48,8 @@ variable {k : Type*} [Field k] (X : Arrow)
 Frobenius functional on each endpoint. The arrow need not be finite. -/
 def dualIsoOfFrobenius : X.leftDual.Iso X.rightDual := by
   have := hφ.isFrobeniusFunctional.isPerfPair
-  have hr : Function.Bijective (ψ.smulPairing X.rightᵐᵒᵖ) := by
-    convert (opLinearEquiv k (M := X.right)).symm.dualMap.bijective.comp
-      hψ.isFrobeniusFunctional.isPerfPair.bijective_left using 1
-    ext x a
-    simp
+  have := hψ.isFrobeniusFunctional.isPerfPair
+  have hr := ψ.bijective_smulPairing_op_of_isPerfPair
   let L := φ.dualTransferEquiv (M := X.carrier)
   let R := ψ.homTransferEquiv (M := X.carrier) hr
   refine
