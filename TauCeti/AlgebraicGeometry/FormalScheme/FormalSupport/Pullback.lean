@@ -130,7 +130,7 @@ theorem cohSupportedPullbackId_inv_app_hom (h : 𝒥' ≤ 𝒥.extension (𝟙 Y
     ((cohSupportedPullbackId h).inv.app F).hom = (Modules.pullbackId Y).inv.app F.obj :=
   (rfl)
 
-/-- The isomorphism `cohSupportedPullbackComp` is that of `𝒪_Y`-modules. -/
+/-- The isomorphism `cohSupportedPullbackComp` is that of `𝒪_Z`-modules. -/
 @[simp]
 theorem cohSupportedPullbackComp_hom_app_hom (g : Z ⟶ X) (f : X ⟶ Y) (h : 𝒦 ≤ 𝒥.extension f)
     (h' : ℒ ≤ 𝒦.extension g) (F : 𝒥.cohSupported.FullSubcategory) :
