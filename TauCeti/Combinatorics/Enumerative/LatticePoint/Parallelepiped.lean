@@ -325,16 +325,41 @@ section Rescaling
 variable {κ' : Type*} [Fintype κ'] {β : κ' → ι → ℕ}
 
 omit [Fintype κ] [Fintype κ'] in
-/-- A reindexed positive rational rescaling of a family has the same simplicial monoid. -/
-theorem simplicialMonoid_eq_of_equiv_pos_smul [Finite κ] (e : κ ≃ κ') {q : κ → ℚ}
+/-- A reindexed positive rational rescaling of a family, indexed by any type, has the same
+simplicial monoid. -/
+theorem simplicialMonoid_eq_of_equiv_pos_smul (e : κ ≃ κ') {q : κ → ℚ}
     (hq : ∀ k, 0 < q k) (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
     simplicialMonoid α = simplicialMonoid β := by
-  have := Fintype.ofFinite κ
-  have : Fintype κ' := Fintype.ofEquiv κ e
-  refine SetLike.coe_injective ?_
-  rw [coe_simplicialMonoid, coe_simplicialMonoid]
-  exact ratCombinations_eq_of_equiv_pos_smul
-    (fun x hx c hc => Set.mem_Ici.2 (mul_nonneg (Set.mem_Ici.1 hx) hc.le)) e hq h
+  have key (x y : ι → ℕ) (r : ℚ) (hr : 0 ≤ r) (hxy : ∀ i, (x i : ℚ) = r * (y i : ℚ)) :
+      ∃ n m : ℕ, 0 < n ∧ n • x = m • y := by
+    obtain ⟨n, c, hn, hc⟩ :=
+      exists_nat_mul_eq_natCast (Finset.univ : Finset Unit) (x := fun _ => r) (fun _ _ => hr)
+    refine ⟨n, c (), hn, funext fun i => ?_⟩
+    have hc0 : (n : ℚ) * r = (c () : ℚ) := hc () (Finset.mem_univ _)
+    exact_mod_cast (show ((n • x) i : ℚ) = ((c () • y) i : ℚ) by
+      simp only [Pi.smul_apply, smul_eq_mul, Nat.cast_mul]
+      rw [hxy i, ← mul_assoc, hc0])
+  apply le_antisymm
+  · refine (simplicialMonoid_le_iff (nsmulSaturated_simplicialMonoid β)).2 fun k => ?_
+    obtain ⟨n, m, hn, hnm⟩ := key (α k) (β (e k)) (q k) (hq k).le
+      (fun i => by simpa using congrFun (h k) i)
+    rw [simplicialMonoid_eq_nsmulSaturation, AddSubmonoid.mem_nsmulSaturation]
+    refine ⟨n, hn, ?_⟩
+    rw [hnm]
+    exact (AddSubmonoid.closure (Set.range β)).nsmul_mem
+      (AddSubmonoid.subset_closure ⟨e k, rfl⟩) m
+  · refine (simplicialMonoid_le_iff (nsmulSaturated_simplicialMonoid α)).2 fun j => ?_
+    obtain ⟨k, rfl⟩ := e.surjective j
+    have hk : ∀ i, (β (e k) i : ℚ) = (q k)⁻¹ * (α k i : ℚ) := by
+      intro i
+      have := congrFun (h k) i
+      simp only [Pi.smul_apply, smul_eq_mul] at this
+      rw [this, ← mul_assoc, inv_mul_cancel₀ (hq k).ne', one_mul]
+    obtain ⟨n, m, hn, hnm⟩ := key (β (e k)) (α k) (q k)⁻¹ (inv_nonneg.2 (hq k).le) hk
+    rw [simplicialMonoid_eq_nsmulSaturation, AddSubmonoid.mem_nsmulSaturation]
+    refine ⟨n, hn, ?_⟩
+    rw [hnm]
+    exact (AddSubmonoid.closure (Set.range α)).nsmul_mem (AddSubmonoid.subset_closure ⟨k, rfl⟩) m
 
 /-- A reindexed positive rational rescaling of a family has the same interior. -/
 theorem simplicialInterior_eq_of_equiv_pos_smul (e : κ ≃ κ') {q : κ → ℚ} (hq : ∀ k, 0 < q k)

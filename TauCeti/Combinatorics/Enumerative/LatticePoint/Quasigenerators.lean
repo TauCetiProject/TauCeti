@@ -7,7 +7,6 @@ module
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.Combinatorics.Enumerative.LatticePoint.Parallelepiped
 
@@ -19,14 +18,14 @@ A family `α` of vectors of natural numbers is a family of *quasigenerators* of 
 over `ℚ` and `F` is the simplicial monoid `M(α)` of the family.
 Linear independence makes `M(α)` the set of lattice points of the simplicial
 cone spanned by the `αₖ`, so a family of quasigenerators is a choice of one nonzero lattice point
-on each ray of that cone, up to the positive rational rescaling that replaces a lattice point by
-another lattice point of the same ray.
+on each extreme ray (edge) of that cone, up to the positive rational rescaling that replaces a
+lattice point by another lattice point of the same ray.
 
 The main result is that this choice is unique up to reindexing and positive rational rescaling:
-any two families of quasigenerators of the same set have the same cardinality, and after a
+any two finite families of quasigenerators of the same set have the same cardinality, and after a
 bijection of the index types each member of one family is a positive rational multiple of the
-corresponding member of the other. Consequently the interior `M⁺(α)` depends only on `F`, and not
-on the chosen family of quasigenerators.
+corresponding member of the other. Consequently the interior `M⁺(α)` of a finite family of
+quasigenerators depends only on `F`, and not on the chosen family of quasigenerators.
 
 ## Main definitions
 
@@ -34,8 +33,9 @@ on the chosen family of quasigenerators.
 
 ## Main results
 
-* `TauCeti.IsQuasigenerators.exists_unique_pos_smul`: each quasigenerator is a positive rational
-  multiple of a unique quasigenerator of any other family of quasigenerators of the same set.
+* `TauCeti.IsQuasigenerators.exists_unique_pos_smul`: each member of a finite family of
+  quasigenerators is a positive rational multiple of a unique member of any other finite family of
+  quasigenerators of the same set.
 * `TauCeti.IsQuasigenerators.exists_equiv_pos_smul`: quasigenerators are unique up to reindexing
   and positive rational rescaling.
 * `TauCeti.IsQuasigenerators.of_equiv_pos_smul`: conversely, reindexing and positive rational
@@ -104,7 +104,7 @@ end IsQuasigenerators
 variable [Finite κ] [Finite κ']
 
 omit [Finite κ] [Finite κ'] in
-/-- Each member of a family of quasigenerators is a nonnegative rational combination of any other
+/-- Each member of a family of quasigenerators is a nonnegative rational combination of any finite
 family of quasigenerators of the same set. -/
 theorem IsQuasigenerators.exists_nonneg_coeff [Fintype κ']
     (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) (k : κ) :
@@ -116,13 +116,13 @@ theorem IsQuasigenerators.exists_nonneg_coeff [Fintype κ']
   rw [coe_simplicialMonoid] at hmem
   exact mem_ratCombinations.1 hmem
 
-/-- The rational span of one family of quasigenerators is contained in the span of any other
+omit [Finite κ] in
+/-- The rational span of one family of quasigenerators is contained in the span of any finite
 family of quasigenerators of the same set. -/
 theorem IsQuasigenerators.span_le_span
     (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) :
     Submodule.span ℚ (Set.range fun k i => (α k i : ℚ)) ≤
       Submodule.span ℚ (Set.range fun j i => (β j i : ℚ)) := by
-  have := Fintype.ofFinite κ
   have := Fintype.ofFinite κ'
   refine Submodule.span_le.2 ?_
   rintro _ ⟨k, rfl⟩
@@ -130,13 +130,14 @@ theorem IsQuasigenerators.span_le_span
   refine (Submodule.mem_span_range_iff_exists_fun _).2 ⟨b, funext fun i => ?_⟩
   simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using (hb i).symm
 
-/-- The rational span of a family of quasigenerators depends only on the set. -/
+/-- The rational span of a finite family of quasigenerators depends only on the set: two finite
+families of quasigenerators of the same set have the same rational span. -/
 theorem IsQuasigenerators.span_eq (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) :
     Submodule.span ℚ (Set.range fun k i => (α k i : ℚ)) =
       Submodule.span ℚ (Set.range fun j i => (β j i : ℚ)) :=
   le_antisymm (hα.span_le_span hβ) (hβ.span_le_span hα)
 
-/-- Two families of quasigenerators of the same set have the same cardinality. -/
+/-- Two finite families of quasigenerators of the same set have the same cardinality. -/
 theorem IsQuasigenerators.card_eq (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) :
     Nat.card κ = Nat.card κ' := by
   have := Fintype.ofFinite κ
@@ -149,7 +150,7 @@ theorem IsQuasigenerators.card_eq (hα : IsQuasigenerators F α) (hβ : IsQuasig
 
 
 omit [Finite κ] [Finite κ'] in
-/-- Substituting nonnegative combinations of two families of quasigenerators recovers each
+/-- Substituting nonnegative combinations of two finite families of quasigenerators recovers each
 quasigenerator as a combination of itself with coefficient `1`. -/
 private theorem exists_coeff_subst [Fintype κ] [Fintype κ']
     (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) (k : κ) :
@@ -180,8 +181,8 @@ private theorem exists_coeff_subst [Fintype κ] [Fintype κ']
   refine ⟨A, B, hA, hBnn, hAeq, hBeq, by simpa using congrFun hc k, fun m hm => ?_⟩
   simpa [hm] using congrFun hc m
 
-/-- Each quasigenerator is a positive rational multiple of some member of any other family of
-quasigenerators of the same set. -/
+/-- Each member of a finite family of quasigenerators is a positive rational multiple of some
+member of any other finite family of quasigenerators of the same set. -/
 private theorem exists_pos_mul
     (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) (k : κ) :
     ∃ j, ∃ q : ℚ, 0 < q ∧ (∀ i, (α k i : ℚ) = q * β j i) ∧
@@ -276,15 +277,13 @@ theorem IsQuasigenerators.simplicialInterior_eq [Fintype κ] [Fintype κ']
   obtain ⟨e, q, hq, h⟩ := hα.exists_equiv_pos_smul hβ
   exact simplicialInterior_eq_of_equiv_pos_smul e hq h
 
-omit [Finite κ'] in
+omit [Finite κ] [Finite κ'] in
 /-- Reindexing a family of quasigenerators of `F` and rescaling each member by a positive rational
 number gives again a family of quasigenerators of `F`. -/
 theorem IsQuasigenerators.of_equiv_pos_smul (hα : IsQuasigenerators F α) (e : κ ≃ κ')
     {q : κ → ℚ} (hq : ∀ k, 0 < q k)
     (h : ∀ k, (fun i => (β (e k) i : ℚ)) = q k • fun i => (α k i : ℚ)) :
     IsQuasigenerators F β := by
-  have := Fintype.ofFinite κ
-  have : Fintype κ' := Fintype.ofEquiv κ e
   have h' (k : κ) : (fun i => (α k i : ℚ)) = (q k)⁻¹ • fun i => (β (e k) i : ℚ) := by
     rw [h k, smul_smul, inv_mul_cancel₀ (hq k).ne', one_smul]
   refine ⟨?_, ?_⟩
