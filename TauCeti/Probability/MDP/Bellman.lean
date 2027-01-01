@@ -45,6 +45,8 @@ state space whose singletons are measurable.
   iterates from any bounded function converge to them.
 * `MDP.value_eq_optimalValue_of_subsingleton`: with a single action, the only policy has the
   optimal value, for every `γ`.
+* `MDP.bellmanEval_zero_eq_value`, `MDP.bellman_zero_eq_optimalValue`: at discount `0` one step of
+  either operator reaches its value from any bounded function.
 * `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: for `γ < 1` and a nonempty state space, both
   are bounded by `rewardBound / (1 - γ)`.
 * `MDP.sum_toReal_mul_sub_value_eq_zero`: for `γ < 1` the mean advantage of a policy over itself is
@@ -250,6 +252,10 @@ theorem optimalValue_zero_apply (s : S) : M.optimalValue 0 s = ⨆ a, M.reward s
     (tendsto_iterate_of_forall_eq (fun v ↦ lp.ext (funext fun t ↦ by simp)) 0).limUnder_eq
   rw [h, bellman_zero_apply]
 
+/-- At discount `0` the optimality operator sends every bounded function to the optimal value. -/
+theorem bellman_zero_eq_optimalValue (v : BoundedFn S) : M.bellman 0 v = M.optimalValue 0 :=
+  lp.ext (funext fun s ↦ by simp)
+
 section Countable
 
 variable [Countable S] [MeasurableSingletonClass S] {γ : ℝ≥0}
@@ -408,6 +414,13 @@ theorem value_zero_apply (π : S → PMF A) (s : S) :
     (tendsto_iterate_of_forall_eq (fun v ↦ lp.ext (funext fun t ↦ by simp)) 0).limUnder_eq
   rw [h]
   simp
+
+omit [Nonempty A] in
+/-- At discount `0` the evaluation operator of a randomized stationary policy sends every bounded
+function to the value of the policy. -/
+theorem bellmanEval_zero_eq_value (π : S → PMF A) (v : BoundedFn S) :
+    M.bellmanEval 0 π v = M.value 0 π :=
+  lp.ext (funext fun s ↦ by simp)
 
 /-- With a single action, the value of the only policy is the optimal value. -/
 theorem value_eq_optimalValue_of_subsingleton [Subsingleton A] (γ : ℝ≥0) (π : S → PMF A) :
