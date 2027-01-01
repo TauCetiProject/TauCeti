@@ -53,6 +53,8 @@ which `Φ` is read off.
   direct sum of its weight submodules.**
 * `Derivation.adjointWeightSpace_mapDomainBialgHom_comp`: restricting along `D(N) → D(M)` for
   `q : M →* N`, the `n`-weight space is the sum of the `m`-weight spaces with `q m = n`.
+* `Derivation.adjointWeightSpace_mapDomainBialgHom_comp_of_injective`: if `q` is injective, then the
+  `q m`-weight space is the `m`-weight space.
 * `Derivation.sup_iSup_adjointWeightSpace_eq_top`: the trivial weight submodule together
   with the submodules indexed by `nontrivialAdjointWeights π` exhaust the Lie algebra.
 * `Derivation.iSup_adjointWeightSpace_eq_top_iff`: a sum of weight submodules over a predicate is
@@ -209,6 +211,15 @@ theorem adjointWeightSpace_mapDomainBialgHom_comp {N : Type*} [CommGroup N]
   simp only [adjointWeightSpace, BialgHom.comp_toCoalgHom]
   exact DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp _ π.toCoalgHom
     q n
+
+/-- Restricting along `D(N) → D(M)` for an injective `q : M →* N` does not change the adjoint weight
+spaces: the `q m`-weight space for `D(N) → D(M) → G` is the `m`-weight space for `D(M) → G`. -/
+theorem adjointWeightSpace_mapDomainBialgHom_comp_of_injective {N : Type*} [CommGroup N]
+    (π : H →ₐc[R] MonoidAlgebra R M) {q : M →* N} (hq : Function.Injective q) (m : M) :
+    adjointWeightSpace ((MonoidAlgebra.mapDomainBialgHom R q).comp π) (q m) =
+      adjointWeightSpace π m := by
+  rw [adjointWeightSpace_mapDomainBialgHom_comp, ← Set.image_singleton,
+    Set.preimage_image_eq _ hq, iSup_singleton]
 
 /-- A tangent vector `x` has weight `α` exactly when the adjoint action of the universal point of
 `D(M)` on `R[M]`-valued derivations multiplies the derivation of `x` by the group-algebra basis
