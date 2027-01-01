@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Picard.AbelJacobiBaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ConstantExtension
@@ -13,7 +12,6 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.GroupLaw
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.GenusOne.Represented
 public import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.JacobianPoints
 
 /-!
 # The Jacobian of a Weierstrass elliptic curve
@@ -25,9 +23,6 @@ isomorphism of schemes. Transporting the identity of the abelian variety `W.toAb
 along this isomorphism produces a unique isomorphism of abelian varieties
 `Jac (projModel W) ≅ W.toAbelianVariety`.
 
-The file also identifies the group of `K`-points of `Jac (projModel W)` with
-`Pic⁰ (projModel W)`, by the equivalence `jacobianPointsAddEquivPicZero` for pointed curves.
-
 ## Main declarations
 
 * `WeierstrassCurve.projModelAbelJacobi`: the Abel–Jacobi morphism of `projModel W` pointed at
@@ -36,9 +31,7 @@ The file also identifies the group of `K`-points of `Jac (projModel W)` with
 * `WeierstrassCurve.jacobianIsoToAbelianVariety`: the isomorphism of abelian varieties
   `Jac (projModel W) ≅ W.toAbelianVariety`;
 * `WeierstrassCurve.projModelAbelJacobi_comp_jacobianIsoToAbelianVariety_hom`: the isomorphism
-  carries Abel–Jacobi to the identity of the elliptic curve;
-* `WeierstrassCurve.jacobianPointsPicZeroAddEquiv`: the additive equivalence between the
-  `K`-points of the Jacobian and `Pic⁰ (projModel W)`.
+  carries Abel–Jacobi to the identity of the elliptic curve.
 
 ## References
 
@@ -173,44 +166,5 @@ theorem projModelAbelJacobi_def :
       abelJacobi (W.projModel ↘ Spec (.of K)) W.projModelZero_over
         (jacobianRepresentableBy (W.projModel ↘ Spec (.of K))) :=
   (rfl)
-
-/-! ### `K`-points -/
-
-/-- **`K`-points of the Jacobian of an elliptic curve are `Pic⁰` of the projective model.** For an
-elliptic Weierstrass curve `W` over `K`, this sends a `K`-point of the Jacobian to its line-bundle
-class; addition of points becomes tensor product of line bundles. -/
-noncomputable def jacobianPointsPicZeroAddEquiv :
-    (jacobian (W.projModel ↘ Spec (.of K))).Points K ≃+
-      LineBundleClass.picZero K W.projModel :=
-  jacobianPointsAddEquivPicZero W.projModelZero_over
-
-/-- For an elliptic Weierstrass curve `W` over `K`, the equivalence on `K`-points of its Jacobian
-is the equivalence for the projective model pointed at its origin. -/
-theorem jacobianPointsPicZeroAddEquiv_def :
-    W.jacobianPointsPicZeroAddEquiv = jacobianPointsAddEquivPicZero W.projModelZero_over :=
-  (rfl)
-
-/-- For an elliptic Weierstrass curve `W` over `K`, the equivalence assigns to a `K`-point `P`
-of the Jacobian the line-bundle class of the corresponding point of the degree-zero Picard
-component. -/
-@[simp]
-theorem coe_jacobianPointsPicZeroAddEquiv
-    (P : (jacobian (W.projModel ↘ Spec (.of K))).Points K) :
-    (W.jacobianPointsPicZeroAddEquiv P : Additive (LineBundleClass W.projModel)).toMul =
-      (picardComponentIdEquivOfSection W.projModelZero_over 0
-        ((AbelianVariety.Points.overMkIdAddEquiv _ P).toMul ≫
-          eqToHom (jacobian_toOver (W.projModel ↘ Spec (.of K))))).val :=
-  coe_jacobianPointsAddEquivPicZero W.projModelZero_over P
-
-/-- For an elliptic Weierstrass curve `W` over `K`, the Abel–Jacobi image of the origin corresponds
-to the zero class in `Pic⁰ (projModel W)`. -/
-@[simp]
-theorem jacobianPointsPicZeroAddEquiv_basePoint_comp_projModelAbelJacobi :
-    W.jacobianPointsPicZeroAddEquiv
-      ((AbelianVariety.Points.overMkIdAddEquiv (jacobian (W.projModel ↘ Spec (.of K)))).symm
-        (Additive.ofMul (basePoint W.projModelZero_over (𝟙_ (Over (Spec (.of K)))) ≫
-          W.projModelAbelJacobi))) = 0 := by
-  rw [jacobianPointsPicZeroAddEquiv_def, projModelAbelJacobi_def]
-  exact jacobianPointsAddEquivPicZero_basePoint_comp_abelJacobi W.projModelZero_over
 
 end WeierstrassCurve

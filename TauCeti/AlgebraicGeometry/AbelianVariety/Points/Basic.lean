@@ -86,56 +86,6 @@ variable {A B C : AbelianVariety K} {L M N : Type u} [CommRing L] [Algebra K L]
 theorem ext {P Q : A.Points L} (h : P.toMul.left = Q.toMul.left) : P = Q :=
   Additive.toMul.injective (Over.OverMorphism.ext h)
 
-private noncomputable def specAlgebraMapSelfIso (K : Type u) [Field K] :
-    Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K K))) ≅ Over.mk (𝟙 (Spec (.of K))) :=
-  Over.isoMk (Iso.refl (Spec (.of K))) (by simp)
-
-/-- **The rational points of an abelian variety as morphisms out of the identity.** The group
-`A(K)` of `K`-points of an abelian variety `A` over `K` is the group of morphisms
-`Spec K ⟶ A` over `Spec K`. The two source objects differ only in their structure morphisms,
-`Spec (algebraMap K K)` and the identity `Spec K ⟶ Spec K`. -/
-noncomputable def overMkIdAddEquiv (A : AbelianVariety K) :
-    A.Points K ≃+ Additive (Over.mk (𝟙 (Spec (.of K))) ⟶ A.toOver) where
-  toFun := CommGrp.pointsPrecomp (CommGrp.mk A.toOver) (specAlgebraMapSelfIso K).inv
-  invFun := CommGrp.pointsPrecomp (CommGrp.mk A.toOver) (specAlgebraMapSelfIso K).hom
-  left_inv P := by
-    apply Additive.toMul.injective
-    rw [congrArg Additive.toMul (CommGrp.pointsPrecomp_apply (G := CommGrp.mk A.toOver) _ _),
-      toMul_ofMul,
-      congrArg Additive.toMul (CommGrp.pointsPrecomp_apply (G := CommGrp.mk A.toOver) _ _),
-      toMul_ofMul, ← Category.assoc, Iso.hom_inv_id, Category.id_comp]
-  right_inv φ := by
-    apply Additive.toMul.injective
-    rw [congrArg Additive.toMul (CommGrp.pointsPrecomp_apply (G := CommGrp.mk A.toOver) _ _),
-      toMul_ofMul,
-      congrArg Additive.toMul (CommGrp.pointsPrecomp_apply (G := CommGrp.mk A.toOver) _ _),
-      toMul_ofMul, ← Category.assoc, Iso.inv_hom_id, Category.id_comp]
-  map_add' := map_add (CommGrp.pointsPrecomp (CommGrp.mk A.toOver) (specAlgebraMapSelfIso K).inv)
-
-/-- Viewing a `K`-point `P` of `A` as a morphism out of `Spec K` over itself preserves its
-underlying morphism of schemes. -/
-@[simp]
-theorem toMul_overMkIdAddEquiv_left (P : A.Points K) :
-    (overMkIdAddEquiv A P).toMul.left = P.toMul.left := by
-  have h := congrArg (fun x ↦ x.toMul.left)
-    (CommGrp.pointsPrecomp_apply (G := CommGrp.mk A.toOver) (specAlgebraMapSelfIso K).inv P)
-  simpa [overMkIdAddEquiv, specAlgebraMapSelfIso] using h
-
-/-- Transporting a morphism out of `Spec K` over itself back to a `K`-point of `A`
-preserves its underlying morphism of schemes. -/
--- Not `[simp]`: `simp` rewrites the implicit `algebraMap K K` in `Over.Hom.left`.
-theorem toMul_overMkIdAddEquiv_symm_left
-    (φ : Additive (Over.mk (𝟙 (Spec (.of K))) ⟶ A.toOver)) :
-    ((overMkIdAddEquiv A).symm φ).toMul.left = φ.toMul.left := by
-  have h := congrArg (fun x ↦ x.toMul.left)
-    (CommGrp.pointsPrecomp_apply (G := CommGrp.mk A.toOver) (specAlgebraMapSelfIso K).hom φ)
-  simpa [overMkIdAddEquiv, specAlgebraMapSelfIso] using h
-
-/-- The zero point of an abelian variety, viewed as a morphism out of `Spec K` over itself, is the
-unit morphism. -/
-theorem toMul_overMkIdAddEquiv_zero : (overMkIdAddEquiv A 0).toMul = 1 := by
-  rw [map_zero, toMul_zero]
-
 /-! ### Extension of scalars -/
 
 /-- **The map `A(L) → A(M)`** induced by a homomorphism `f : L →ₐ[K] M`: precomposition with

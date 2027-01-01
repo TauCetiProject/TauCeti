@@ -167,6 +167,97 @@ lemma picardComponentRepresentableBy_homEquiv_picardComponentEquivOfSection_symm
 
 end Degree
 
+/-! ### The fibre over the identity -/
+
+section IdentityFiber
+
+variable {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
+
+/-- The fibre of `f : X ⟶ S` over the identity of `S` is `X`, through the second projection. -/
+def identityFiberIso : pullback (𝟙 S) f ≅ X :=
+  asIso (pullback.snd (𝟙 S) f)
+
+@[simp]
+lemma identityFiberIso_hom : (identityFiberIso f).hom = pullback.snd (𝟙 S) f :=
+  asIso_hom _
+
+lemma identityFiberIso_hom_comp : (identityFiberIso f).hom ≫ f = pullback.fst (𝟙 S) f := by
+  rw [identityFiberIso_hom, ← pullback.condition, Category.comp_id]
+
+lemma identityFiberIso_inv_comp : (identityFiberIso f).inv ≫ pullback.fst (𝟙 S) f = f :=
+  (Iso.inv_comp_eq _).2 (identityFiberIso_hom_comp f).symm
+
+/-- The fibre of a morphism from an integral scheme over the identity of its base is integral. -/
+instance isIntegral_pullback_id [IsIntegral X] : IsIntegral (pullback (𝟙 S) f) :=
+  isIntegral_of_isOpenImmersion (pullback.snd (𝟙 S) f)
+
+/-- A section `x₀` of `f` as a section of the fibre of `f` over the identity of `S`. -/
+def identityFiberPoint : S ⟶ pullback (𝟙 S) f :=
+  pullback.lift (𝟙 S) x₀ (by rw [Category.id_comp, hx₀])
+
+@[simp]
+lemma identityFiberPoint_fst : identityFiberPoint f hx₀ ≫ pullback.fst (𝟙 S) f = 𝟙 S :=
+  pullback.lift_fst _ _ _
+
+@[simp]
+lemma identityFiberPoint_snd : identityFiberPoint f hx₀ ≫ pullback.snd (𝟙 S) f = x₀ :=
+  pullback.lift_snd _ _ _
+
+end IdentityFiber
+
+/-! ### The points of `Picᵈ` of a pointed scheme over a field -/
+
+section IdentityDegree
+
+variable [X.Over (Spec (.of k))] {x₀ : Spec (.of k) ⟶ X} (hx₀ : x₀ ≫ (X ↘ Spec (.of k)) = 𝟙 _)
+  [UniversallyClosed (X ↘ Spec (.of k))] [QuasiSeparated (X ↘ Spec (.of k))] [IsIntegral X]
+  (d : ℤ) [HasPicardComponent (X ↘ Spec (.of k)) d]
+
+private local instance : (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))).Over (Spec (.of k)) :=
+  ⟨pullback.fst _ _⟩
+
+/-- **The rational points of `Picᵈ` of a pointed integral scheme over `k`.** If `X` is an integral
+scheme over `k` with a rational point `x₀`, the `k`-points of its degree-`d` Picard component are
+the line-bundle classes of degree `d` on `X` itself. -/
+def picardComponentIdEquivOfSection :
+    (Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) d) ≃
+      {a : LineBundleClass X // a.eulerDegree k = d} :=
+  (picardComponentEquivOfSection (X ↘ Spec (.of k)) (𝟙 _)
+      (identityFiberPoint (X ↘ Spec (.of k)) hx₀)
+      (identityFiberPoint_fst (X ↘ Spec (.of k)) hx₀) d).trans
+    (Equiv.subtypeEquiv
+      (LineBundleClass.pullbackEquiv (identityFiberIso (X ↘ Spec (.of k))).symm).toEquiv
+      fun a ↦ by
+        rw [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, LineBundleClass.pullbackEquiv_apply,
+          Iso.symm_hom, LineBundleClass.eulerDegree_pullback_of_isIso _
+            (identityFiberIso_inv_comp (X ↘ Spec (.of k)))])
+
+/-- `picardComponentIdEquivOfSection` is `picardComponentEquivOfSection` at the identity of
+`Spec k`, pulled back from the fibre to `X`. -/
+theorem coe_picardComponentIdEquivOfSection
+    (φ : Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) d) :
+    (picardComponentIdEquivOfSection hx₀ d φ).val =
+      LineBundleClass.pullback (identityFiberIso (X ↘ Spec (.of k))).inv
+        (picardComponentEquivOfSection (X ↘ Spec (.of k)) (𝟙 _)
+          (identityFiberPoint (X ↘ Spec (.of k)) hx₀)
+          (identityFiberPoint_fst (X ↘ Spec (.of k)) hx₀) d φ).val := by
+  simp only [picardComponentIdEquivOfSection, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+    MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, LineBundleClass.pullbackEquiv_apply, Iso.symm_hom]
+
+/-- Pulling the class `picardComponentIdEquivOfSection` back to the fibre over the identity gives
+the class on that fibre read by `picardComponentEquivOfSection`. -/
+theorem pullback_picardComponentIdEquivOfSection
+    (φ : Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) d) :
+    LineBundleClass.pullback (pullback.snd (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)))
+        (picardComponentIdEquivOfSection hx₀ d φ).val =
+      (picardComponentEquivOfSection (X ↘ Spec (.of k)) (𝟙 _)
+        (identityFiberPoint (X ↘ Spec (.of k)) hx₀)
+        (identityFiberPoint_fst (X ↘ Spec (.of k)) hx₀) d φ).val := by
+  rw [coe_picardComponentIdEquivOfSection, ← identityFiberIso_hom, LineBundleClass.pullback_comp,
+    Iso.hom_inv_id, LineBundleClass.pullback_id]
+
+end IdentityDegree
+
 /-! ### The group of points of `Pic⁰` and its action on the points of `Picᵈ` -/
 
 section Group
