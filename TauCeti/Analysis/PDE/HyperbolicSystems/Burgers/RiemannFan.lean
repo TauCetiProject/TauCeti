@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.ConservationLaws.ScalarSystem
+public import TauCeti.Analysis.PDE.HyperbolicSystems.ScalarSystem
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -15,10 +15,10 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 # Burgers' equation as a hyperbolic system
 
 Burgers' equation `∂ₜu + ∂ₓ(u² / 2) = 0`, as a scalar system with states `Fin 1 → ℝ`, is strictly
-hyperbolic with speed `λ(u) = u`, and its field is genuinely nonlinear. Its jump from `0` to `1`
-with speed `1 / 2` satisfies the Rankine–Hugoniot condition but is not a Lax shock, since
-`λ(1) = 1 > 1 / 2`; the Riemann problem from `0` to `1` is solved by the rarefaction fan
-`W ξ = ξ` on `[0, 1]`.
+hyperbolic with speed `λ(u) = u`, and its field is genuinely nonlinear. It has no Lax shock from
+a state `a` to a state `b ≥ a`, since a Lax shock needs `b < s < a`: so the jump from `0` to `1`
+with speed `1 / 2` satisfies the Rankine–Hugoniot condition but is not a Lax shock. For `a < b`
+the Riemann problem from `a` to `b` is solved by the rarefaction fan `W ξ = ξ` on `[a, b]`.
 
 ## Main definitions
 
@@ -28,10 +28,9 @@ with speed `1 / 2` satisfies the Rankine–Hugoniot condition but is not a Lax s
 ## Main statements
 
 * `TauCeti.isStrictlyHyperbolicOn_burgers`, `TauCeti.isGenuinelyNonlinearOn_burgers`.
-* `TauCeti.not_isLaxShock_burgers_zero_one`: the Rankine–Hugoniot jump from `0` to `1` is not a
-  Lax shock.
+* `TauCeti.not_isLaxShock_burgers_of_le`: there is no Lax shock from a state to a larger one.
 * `TauCeti.isRarefactionFan_burgers`, `TauCeti.isRiemannFan_burgers_rarefaction` and
-  `TauCeti.isWeakConservationLaw_burgers_rarefaction`: the rarefaction from `0` to `1`.
+  `TauCeti.isWeakConservationLaw_burgers_rarefaction`: the rarefaction from `a` to `b > a`.
 
 ## References
 
@@ -101,24 +100,27 @@ theorem isGenuinelyNonlinearOn_burgers (k : Fin 1) :
   isGenuinelyNonlinearOn_iff.2 fun u _ ↦ by
   simp [(hasFDerivAt_burgersSpeed k u).fderiv]
 
-/-- **The Lax condition is not implied by Rankine–Hugoniot.** For Burgers' equation the jump from
-`0` to `1` with speed `1 / 2` satisfies the Rankine–Hugoniot condition, but it is not a Lax
-shock: the speed `λ(1) = 1` on the right exceeds `1 / 2`. -/
-theorem not_isLaxShock_burgers_zero_one :
-    burgersFlux 1 - burgersFlux 0 = (1 / 2 : ℝ) • (1 - 0) ∧
-      ¬IsLaxShock burgersFlux burgersSpeed 0 0 1 (1 / 2) := by
-  refine ⟨funext fun _ ↦ ?_, fun h ↦ ?_⟩
-  · simp [burgersFlux]
-  · have := h.speed_right_lt
-    simp [burgersSpeed] at this
-    norm_num at this
+/-- **Burgers' equation has no Lax shock from a state to a larger one.** A Lax shock from `a` to
+`b` needs `λ(b) < s < λ(a)`, that is `b < s < a`. -/
+theorem not_isLaxShock_burgers_of_le {a b : Fin 1 → ℝ} (hab : a 0 ≤ b 0) (k : Fin 1) (s : ℝ) :
+    ¬IsLaxShock burgersFlux burgersSpeed k a b s := fun h ↦ by
+  have h₁ := h.speed_right_lt
+  have h₂ := h.lt_speed_left
+  simp only [burgersSpeed_apply] at h₁ h₂
+  linarith
 
-/-- **A rarefaction fan of Burgers' equation.** The profile `ξ ↦ max 0 (min ξ 1)` is a
-rarefaction fan on the speeds `[0, 1]`. -/
-theorem isRarefactionFan_burgers :
-    IsRarefactionFan burgersSpeed scalarEigenvector 0 (fun ξ _ ↦ max 0 (min ξ 1)) 0 1 where
-  lt := one_pos
-  speed_eq ξ hξ := by simp [burgersSpeed, hξ.1, hξ.2]
+/-- The Lax condition is not implied by Rankine–Hugoniot: for Burgers' equation the jump from `0`
+to `1` with speed `1 / 2` satisfies the Rankine–Hugoniot condition but is not a Lax shock. -/
+example : burgersFlux 1 - burgersFlux 0 = (1 / 2 : ℝ) • (1 - 0) ∧
+    ¬IsLaxShock burgersFlux burgersSpeed 0 0 1 (1 / 2) :=
+  ⟨funext fun _ ↦ by norm_num, not_isLaxShock_burgers_of_le (by simp) _ _⟩
+
+/-- **A rarefaction fan of Burgers' equation.** For `a < b`, the profile `ξ ↦ max a (min ξ b)`
+is a rarefaction fan on the speeds `[a, b]`. -/
+theorem isRarefactionFan_burgers {a b : ℝ} (hab : a < b) (k : Fin 1) :
+    IsRarefactionFan burgersSpeed scalarEigenvector k (fun ξ _ ↦ max a (min ξ b)) a b where
+  lt := hab
+  speed_eq ξ hξ := by simp [hξ.1, hξ.2]
   exists_hasDerivWithinAt ξ hξ := by
     refine ⟨1, ?_⟩
     have h : HasDerivAt (fun ξ : ℝ ↦ fun _ : Fin 1 ↦ ξ) 1 ξ :=
@@ -127,28 +129,38 @@ theorem isRarefactionFan_burgers :
     · simp [hη.1, hη.2]
     · simp [hξ.1, hξ.2]
 
-/-- **The rarefaction of Burgers' equation.** The profile `ξ ↦ max 0 (min ξ 1)` is a Riemann fan
-from `0` to `1`: a single rarefaction fan on the speeds `[0, 1]`. -/
-theorem isRiemannFan_burgers_rarefaction :
-    IsRiemannFan burgersFlux burgersSpeed scalarEigenvector univ 0 1
-      (fun ξ _ ↦ max 0 (min ξ 1)) := by
-  refine isRiemannFan_iff.2 ⟨![0, 1], fun _ ↦ 0, fun _ ↦ 1, rfl, rfl, ?_⟩
+/-- **The rarefaction of Burgers' equation.** For `a < b`, the profile `ξ ↦ max a (min ξ b)` is a
+Riemann fan from `a` to `b`: a single rarefaction fan on the speeds `[a, b]`. -/
+theorem isRiemannFan_burgers_rarefaction {a b : ℝ} (hab : a < b) :
+    IsRiemannFan burgersFlux burgersSpeed scalarEigenvector univ (fun _ ↦ a) (fun _ ↦ b)
+      (fun ξ _ ↦ max a (min ξ b)) := by
+  refine isRiemannFan_iff.2 ⟨![fun _ ↦ a, fun _ ↦ b], fun _ ↦ a, fun _ ↦ b, rfl, rfl, ?_⟩
   refine ⟨fun _ ↦ mem_univ _, fun _ ↦ mem_univ _, fun k k' h ↦ ?_,
     fun ξ hξ ↦ ?_, fun ξ hξ ↦ ?_, fun k k' h ↦ ?_, fun k ↦ ?_⟩
   · exact absurd h (Subsingleton.elim k k').not_lt
-  · funext; simp [(hξ 0).le]
-  · funext; simp [(hξ 0).le]
+  · funext
+    simp [max_eq_left (min_le_of_left_le (hξ 0).le)]
+  · funext
+    simp [min_eq_right (hξ 0).le, hab.le]
   · omega
-  · have h := IsElementaryWave.rarefaction (f := burgersFlux) isRarefactionFan_burgers
+  · have h := IsElementaryWave.rarefaction (f := burgersFlux) (isRarefactionFan_burgers hab k)
     have hk : k = 0 := Subsingleton.elim _ _
     subst hk
-    convert h using 1 <;> funext <;> simp
+    convert h using 1 <;> funext <;> simp [hab.le]
 
-/-- **The rarefaction of Burgers' equation is a weak solution**: `u(t, x) = max 0 (min (x / t) 1)`
-solves `∂ₜu + ∂ₓ(u² / 2) = 0` with the Riemann datum from `0` to `1`. -/
-theorem isWeakConservationLaw_burgers_rarefaction :
-    IsWeakConservationLaw burgersFlux (riemannData 0 1) fun t x _ ↦ max 0 (min (x / t) 1) :=
+/-- **The rarefaction of Burgers' equation is a weak solution**: for `a < b`,
+`u(t, x) = max a (min (x / t) b)` solves `∂ₜu + ∂ₓ(u² / 2) = 0` with the Riemann datum from `a`
+to `b`. -/
+theorem isWeakConservationLaw_burgers_rarefaction {a b : ℝ} (hab : a < b) :
+    IsWeakConservationLaw burgersFlux (riemannData (fun _ ↦ a) (fun _ ↦ b))
+      fun t x _ ↦ max a (min (x / t) b) :=
   isWeakConservationLaw_of_isRiemannFan isStrictlyHyperbolicOn_burgers
-    isRiemannFan_burgers_rarefaction
+    (isRiemannFan_burgers_rarefaction hab)
+
+/-- The rarefaction `u(t, x) = max 0 (min (x / t) 1)` solves Burgers' equation with the Riemann
+datum from `0` to `1`. -/
+example : IsWeakConservationLaw burgersFlux (riemannData (fun _ ↦ 0) (fun _ ↦ 1))
+    fun t x _ ↦ max 0 (min (x / t) 1) :=
+  isWeakConservationLaw_burgers_rarefaction one_pos
 
 end TauCeti

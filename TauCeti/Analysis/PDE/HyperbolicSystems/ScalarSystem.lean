@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.ConservationLaws.RiemannFan
+public import TauCeti.Analysis.PDE.HyperbolicSystems.RiemannFan
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 

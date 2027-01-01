@@ -254,10 +254,13 @@ theorem IsGenuinelyNonlinearOn.not_isLinearlyDegenerateOn (h : IsGenuinelyNonlin
     (hU : U.Nonempty) : ¬IsLinearlyDegenerateOn lam r k U := fun h' ↦
   (h _ hU.some_mem).ne' (h' _ hU.some_mem)
 
-/-- A field with constant speed is linearly degenerate, as in a linear system `f(u) = A u`. -/
-theorem isLinearlyDegenerateOn_of_forall_eq {c : ℝ} (h : ∀ u, lam k u = c) :
-    IsLinearlyDegenerateOn lam r k U := fun u _ ↦ by
-  simp [show lam k = fun _ ↦ c from funext h]
+/-- A field with constant speed on an open set of states is linearly degenerate there, as in a
+linear system `f(u) = A u`. -/
+theorem isLinearlyDegenerateOn_of_forall_eq {c : ℝ} (hU : IsOpen U) (h : ∀ u ∈ U, lam k u = c) :
+    IsLinearlyDegenerateOn lam r k U := fun u hu ↦ by
+  have hev : lam k =ᶠ[nhds u] fun _ ↦ c :=
+    Filter.eventually_of_mem (hU.mem_nhds hu) h
+  simp [hev.fderiv_eq]
 
 /-- An elementary wave on a nondegenerate interval of speeds is a rarefaction fan from `W σ` to
 `W τ`. -/
@@ -287,12 +290,12 @@ theorem IsRarefactionFan.hasDerivWithinAt (hR : IsRarefactionFan lam r k W σ τ
   refine ⟨right_ne_zero_of_mul_eq_one hmul, ?_⟩
   rwa [eq_inv_of_mul_eq_one_left hmul] at hc
 
-/-- **A linearly degenerate field has no rarefaction fans**, starting in the set where it is
-linearly degenerate at a state where `λ_k` is differentiable. -/
+/-- **A linearly degenerate field has no rarefaction fans** passing, at some speed `ξ` of the fan,
+through a state of the set where it is linearly degenerate at which `λ_k` is differentiable. -/
 theorem IsLinearlyDegenerateOn.not_isRarefactionFan (h : IsLinearlyDegenerateOn lam r k U)
-    (hU : W σ ∈ U) (hlam : DifferentiableAt ℝ (lam k) (W σ)) :
+    {ξ : ℝ} (hξ : ξ ∈ Icc σ τ) (hU : W ξ ∈ U) (hlam : DifferentiableAt ℝ (lam k) (W ξ)) :
     ¬IsRarefactionFan lam r k W σ τ := fun hR ↦
-  (hR.hasDerivWithinAt (left_mem_Icc.2 hR.lt.le) hlam).1 (h _ hU)
+  (hR.hasDerivWithinAt hξ hlam).1 (h _ hU)
 
 /-- The derivative of a rarefaction fan is continuous on its interval of speeds, when the fan
 lies in an open set where `λ_k` is `C¹` and `r_k` is continuous. -/
@@ -449,8 +452,10 @@ private theorem IsRarefactionFan.isWaveMeasure (hhyp : IsStrictlyHyperbolicOn f 
   have hftc {F F' : ℝ → Fin m → ℝ} (hF : ∀ η ∈ Icc σ τ, HasDerivWithinAt F (F' η) (Icc σ τ) η)
       (hF' : ContinuousOn F' (Icc σ τ)) {ζ : ℝ} (hζ : ζ ∈ Icc σ τ) :
       ∫ η in σ..ζ, F' η = F ζ - F σ :=
-    TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivWithinAt_Icc hζ.1
-      (fun η hη ↦ (hF η ⟨hη.1, hη.2.trans hζ.2⟩).mono (Icc_subset_Icc_right hζ.2))
+    TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivWithinAt_uIcc
+      (fun η hη ↦ by
+        rw [uIcc_of_le hζ.1] at hη ⊢
+        exact (hF η ⟨hη.1, hη.2.trans hζ.2⟩).mono (Icc_subset_Icc_right hζ.2))
       ((hF'.mono (Icc_subset_Icc_right hζ.2)).intervalIntegrable_of_Icc hζ.1)
   have hclamp (ξ : ℝ) : max σ (min ξ τ) ∈ Icc σ τ :=
     ⟨le_max_left _ _, max_le hR.lt.le (min_le_right _ _)⟩
