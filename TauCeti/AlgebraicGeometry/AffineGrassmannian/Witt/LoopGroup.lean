@@ -16,7 +16,8 @@ Let `p` be a prime and `k` a commutative ring. This file defines the loop group 
 setting of Witt vectors, as the functor `S ↦ GL_n(W(S)[1/p])` from perfect `k`-algebras of
 characteristic `p` to groups, and its projections to the Witt vector affine Grassmannian and to the
 Witt vector affine flag variety: they send a loop `h` to the lattice `h W(S)ⁿ` and to the translate
-by `h` of the standard chain of lattices. Over a perfect field both projections are surjective.
+by `h` of the standard chain of lattices. The first is surjective over every perfect local ring, and
+the second over every perfect field.
 
 ## Main definitions
 
@@ -26,9 +27,10 @@ by `h` of the standard chain of lattices. Over a perfect field both projections 
 
 ## Main results
 
-* `TauCeti.AffineGrassmannian.wittLoopToLattice_app_surjective`,
-  `TauCeti.AffineGrassmannian.wittLoopToFlags_app_surjective`: every point over a perfect field
-  comes from a loop.
+* `TauCeti.AffineGrassmannian.wittLoopToLattice_app_surjective`: every point of the affine
+  Grassmannian over a perfect local ring comes from a loop.
+* `TauCeti.AffineGrassmannian.wittLoopToFlags_app_surjective`: every point of the affine flag
+  variety over a perfect field comes from a loop.
 
 ## References
 
@@ -113,13 +115,14 @@ theorem coe_wittLoopToFlags_app_apply (h : GL (Fin n) (Localization.Away (p : �
         (S := Localization.Away (p : 𝕎 S.obj)) (p : 𝕎 S.obj)) i :=
   (rfl)
 
-/-- Every point of the affine Grassmannian over a perfect field comes from a loop. -/
-theorem wittLoopToLattice_app_surjective (hS : IsField S.obj) :
+/-- Every point of the affine Grassmannian over a perfect local ring comes from a loop. -/
+theorem wittLoopToLattice_app_surjective [IsLocalRing S.obj] :
     Function.Surjective ((wittLoopToLattice p k n).app S) := by
-  obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hS
-  exact fun Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
-    (Fin n → Localization.Away (p : 𝕎 K)) ↦
-      ProjectiveLattice.exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 K)) Λ
+  have : CharP S.obj p := S.property.charP_of_nontrivial
+  intro (Λ : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
+    (Fin n → Localization.Away (p : 𝕎 S.obj)))
+  obtain ⟨h, hh⟩ := ProjectiveLattice.exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 S.obj)) Λ
+  exact ⟨h, (wittLoopToLattice_app_apply h).trans hh⟩
 
 /-- Every point of the affine flag variety over a perfect field comes from a loop. -/
 theorem wittLoopToFlags_app_surjective (hS : IsField S.obj) :
@@ -127,6 +130,8 @@ theorem wittLoopToFlags_app_surjective (hS : IsField S.obj) :
   obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hS
   rintro ⟨Λ, hΛ⟩
   obtain ⟨h, hh⟩ := isStandardChain_iff.1 (mem_wittFlags_field_iff.1 hΛ)
-  exact ⟨h, Subtype.ext (funext hh)⟩
+  refine ⟨h, Subtype.ext ?_⟩
+  rw [coe_wittLoopToFlags_app_apply]
+  exact funext hh
 
 end TauCeti.AffineGrassmannian

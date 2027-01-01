@@ -208,21 +208,26 @@ theorem exists_isDomain_hom_apply_eq {K : PerfectFpAlgCat.{w} p R} [IsDomain K.o
     have h := ((perfectionAdjunction p K.obj).homEquiv (of K.obj D) (self K)).apply_symm_apply
       (ofHom e)
     rw [Adjunction.homEquiv_unit] at h
-    exact congr($(h).hom (algebraMap K.obj[X] D Polynomial.X)).trans (by simp [e])
+    have hX := congr($(h).hom (algebraMap K.obj[X] D Polynomial.X))
+    rw [CommAlgCat.hom_comp, AlgHom.comp_apply, CommAlgCat.hom_ofHom] at hX
+    exact hX.trans (by simp [e])
   obtain ⟨φ, hφ⟩ := key a ha
   obtain ⟨ψ, hψ⟩ := key b hb
   let F := perfectRestrictScalars (p := p) (algebraMap R K.obj)
-  have hs (c : K.obj) : (inv (perfectStructureMap (self K))).hom.hom c = c := by
-    have h := congr($(IsIso.hom_inv_id (perfectStructureMap (self K))).hom.hom c)
+  have hs (χ : A ⟶ self K) (s : A.obj) :
+      (F.map χ ≫ inv (perfectStructureMap (self K))).hom.hom s = χ.hom.hom s := by
+    have h := congr($(IsIso.hom_inv_id (perfectStructureMap (self K))).hom.hom (χ.hom.hom s))
+    rw [ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp, AlgHom.comp_apply] at h ⊢
+    -- `F.map χ` is the function `χ`, and the structure map of `self K` is the identity of `K`.
     exact (congrArg (inv (perfectStructureMap (self K))).hom.hom
-      (perfectStructureMap_hom_hom_apply (self K) c).symm).trans h
+      (perfectStructureMap_hom_hom_apply (self K) _).symm).trans h
   refine ⟨F.obj A, hA, perfectStructureMap A, η (algebraMap K.obj[X] D Polynomial.X),
     F.map φ ≫ inv (perfectStructureMap (self K)), F.map ψ ≫ inv (perfectStructureMap (self K)),
     ?_, ?_, ?_, ?_, ?_⟩
   · rw [← Category.assoc, perfectStructureMap_comp_map, IsIso.hom_inv_id]
   · rw [← Category.assoc, perfectStructureMap_comp_map, IsIso.hom_inv_id]
-  · exact (hs _).trans hφ
-  · exact (hs _).trans hψ
+  · exact (hs φ _).trans hφ
+  · exact (hs ψ _).trans hψ
   · have h : IsUnit (η (algebraMap K.obj[X] D f)) :=
       (IsLocalization.Away.algebraMap_isUnit f).map η
     have hf' : η (algebraMap K.obj[X] D f) =

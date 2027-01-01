@@ -331,9 +331,12 @@ theorem wittDegree_awayNatCastBaseChange_frobenius (Λ : (wittLatticeFunctor p n
   · exact LocallyConstant.ext fun q ↦ isEmptyElim q
   have : CharP A.obj p :=
     (CharP.charP_iff_prime_eq_zero Fact.out).mpr (isReducedFpAlgebra_iff.mp A.property).2
-  rw [WittVector.frobenius_eq_map_frobenius]
-  refine (wittDegree_map (ObjectProperty.homMk (CommRingCat.ofHom (_root_.frobenius A.obj p)))
-    Λ).trans (LocallyConstant.ext fun q ↦ ?_)
+  have hF := wittLatticeFunctor_map_apply
+    (ObjectProperty.homMk (CommRingCat.ofHom (_root_.frobenius A.obj p)) : A ⟶ A) Λ
+  rw [ObjectProperty.homMk_hom, CommRingCat.hom_ofHom] at hF
+  rw [WittVector.frobenius_eq_map_frobenius, ← hF, wittDegree_map]
+  refine LocallyConstant.ext fun q ↦ ?_
+  rw [LocallyConstant.coe_comap_apply, ContinuousMap.coe_mk]
   exact congrArg (wittDegree Λ) (PrimeSpectrum.ext (q.isPrime.comap_frobenius p))
 
 /-- Over a perfect field `k`, the degree of a lattice as a function on the one-point space `Spec k`
