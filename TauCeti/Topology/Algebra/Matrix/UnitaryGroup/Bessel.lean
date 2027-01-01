@@ -38,7 +38,8 @@ for a compact set `K`, the points near `K` at `l` (`TauCeti.IsFloorNear`) form a
 product of `Q_l` and `K`.
 
 The Weyl element `w_a(c) = TauCeti.floorWeylElement T a c` of a floor `a` is continuous in the unit
-`c`.
+`c`, and the Weyl element `w_p = TauCeti.splitWeylElement l p T` of the first `l` hyperbolic pairs
+is continuous in the parameters `p`.
 
 Over a locally compact Hausdorff field, the unitary group `G_N` of the split form of
 `diag(1_κ, -N)`, for `N ≠ 0`, is closed in the matrices, so `G_N` and its closed subgroup `U` are
@@ -54,6 +55,7 @@ locally compact, and `G_N` is σ-compact when the field is.
   form.
 * `Matrix.isClosed_setOf_isFloorNear`: the points near a compact set at `l` form a closed set.
 * `Matrix.continuous_floorWeylElement`: `w_a(c)` is continuous in `c`.
+* `Matrix.continuous_splitWeylElement`: `w_p` is continuous in `p`.
 * `Matrix.continuous_frameOrbitPoint`: `σ ↦ σ⁻¹ f_b` is continuous.
 * `Matrix.continuous_besselSimpleRootSum`: `σ` is continuous.
 * `Matrix.continuous_floorSectionPoint`, `Matrix.isClosed_floorSection`: the points of a section of
@@ -209,6 +211,26 @@ theorem continuous_floorWeylElement [ContinuousStar R]
   refine Topology.IsInducing.subtypeVal.continuous_iff.2 (Units.continuous_iff.2 ⟨h_val, ?_⟩)
   refine (h_val.comp continuous_star).congr fun c ↦ ?_
   simp [← floorWeylElement_inv]
+
+omit [T1Space R] in
+/-- The Weyl element `w_p` of the first `l` hyperbolic pairs is continuous in its parameters
+`p`. -/
+@[fun_prop]
+theorem continuous_splitWeylElement [ContinuousStar R] (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R)
+    (l : ℕ) : Continuous fun p : Fin ϱ → Rˣ ↦ splitWeylElement l p T := by
+  have h_val : Continuous fun p : Fin ϱ → Rˣ ↦ ((splitWeylElement l p T :
+      GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
+    refine continuous_matrix fun i j ↦ ?_
+    simp only [coe_splitWeylElement]
+    rcases i with a | i | a <;> rcases j with b | j | b <;>
+      simp only [splitWeylMatrix_inl_inl, splitWeylMatrix_inl_middle, splitWeylMatrix_inl_eStar,
+        splitWeylMatrix_middle_inl, splitWeylMatrix_middle_middle, splitWeylMatrix_middle_eStar,
+        splitWeylMatrix_eStar_inl, splitWeylMatrix_eStar_middle, splitWeylMatrix_eStar_eStar,
+        diagonal_apply] <;> (try split_ifs) <;> fun_prop
+  refine Topology.IsInducing.subtypeVal.continuous_iff.2 (Units.continuous_iff.2 ⟨h_val, ?_⟩)
+  refine (h_val.comp continuous_star).congr fun p ↦ ?_
+  simp only [Function.comp_apply]
+  rw [← Subgroup.coe_inv, splitWeylElement_inv]
 
 omit [T1Space R] in
 /-- The vector `σ⁻¹ f_b` of a frame vector `f_b` (`TauCeti.frameOrbitPoint`) is continuous in

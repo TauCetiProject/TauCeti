@@ -14,6 +14,8 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.B
 public import TauCeti.MeasureTheory.Integral.SieveSystem
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
 public import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
+import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -47,6 +49,11 @@ continuous functions with values in `ℂ^I` of an irreducible type, such that `W
 
 ## Main results
 
+* `TauCeti.integrable_mul_conj_inv_mul`: the coordinate integrands of the orbital integral at `γ`
+  are integrable if `W` and `W(γ⁻¹ ·)` are essentially bounded with product supported in a set of
+  finite measure.
+* `TauCeti.inner_besselOrbitalIntegral_eq_integral_prod`: the inner product of two orbital
+  integrals as an integral over two copies of the group.
 * `TauCeti.BesselSystem.ext`: Bessel systems with the same index set, functions, degree and type
   are equal.
 * `TauCeti.BesselSystem.nonempty`, `TauCeti.BesselSystem.eight_le`: the index set is nonempty, and
@@ -100,6 +107,51 @@ theorem besselOrbitalIntegral_apply (μ : Measure G) (W : G → EuclideanSpace �
     (x : I × I) :
     besselOrbitalIntegral μ W γ x = ∫ y, W y x.1 * conj (W (γ⁻¹ * y) x.2) ∂μ :=
   (rfl)
+
+/-- The coordinate integrands of `TauCeti.besselOrbitalIntegral μ W γ` are integrable if `W` and
+`y ↦ W (γ⁻¹ y)` are a.e. strongly measurable and essentially bounded, and one of them vanishes at
+each point off a set `S` of finite measure. -/
+theorem integrable_mul_conj_inv_mul {μ : Measure G} {W : G → EuclideanSpace ℂ I} {γ : G}
+    [Fintype I] (hW : AEStronglyMeasurable W μ)
+    (hW' : AEStronglyMeasurable (fun y ↦ W (γ⁻¹ * y)) μ)
+    {C C' : ℝ} (hC : ∀ᵐ y ∂μ, ‖W y‖ ≤ C) (hC' : ∀ᵐ y ∂μ, ‖W (γ⁻¹ * y)‖ ≤ C')
+    {S : Set G} (hS : μ S ≠ ⊤) (hsupp : ∀ y, W y ≠ 0 → W (γ⁻¹ * y) ≠ 0 → y ∈ S) (x : I × I) :
+    Integrable (fun y ↦ W y x.1 * conj (W (γ⁻¹ * y) x.2)) μ := by
+  have h_supp : Function.support (fun y ↦ W y x.1 * conj (W (γ⁻¹ * y) x.2)) ⊆ S := fun y hy ↦ by
+    obtain ⟨h₁, h₂⟩ := mul_ne_zero_iff.1 hy
+    refine hsupp y (fun h ↦ h₁ ?_) fun h ↦ h₂ ?_ <;> simp [h]
+  have h_meas : AEStronglyMeasurable (fun y ↦ W y x.1 * conj (W (γ⁻¹ * y) x.2)) μ :=
+    ((PiLp.continuous_apply 2 _ x.1).comp_aestronglyMeasurable hW).mul
+      (Complex.continuous_conj.comp_aestronglyMeasurable
+        ((PiLp.continuous_apply 2 _ x.2).comp_aestronglyMeasurable hW'))
+  refine (integrableOn_iff_integrable_of_support_subset h_supp).1
+    (Measure.integrableOn_of_bounded hS h_meas (M := C * C') (ae_restrict_of_ae ?_))
+  filter_upwards [hC, hC'] with y hy hy'
+  rw [norm_mul, RCLike.norm_conj]
+  exact mul_le_mul ((PiLp.norm_apply_le _ _).trans hy) ((PiLp.norm_apply_le _ _).trans hy')
+    (norm_nonneg _) ((norm_nonneg _).trans hy)
+
+/-- **The inner product of two orbital integrals** at `γ` and `γ'`, whose coordinate integrands are
+integrable, is the `μ × μ`-integral of `⟪W y, W y'⟫ conj ⟪W (γ⁻¹ y), W (γ'⁻¹ y')⟫`. -/
+theorem inner_besselOrbitalIntegral_eq_integral_prod [Fintype I] {μ : Measure G} [SFinite μ]
+    {W : G → EuclideanSpace ℂ I} {γ γ' : G}
+    (h : ∀ x : I × I, Integrable (fun y ↦ W y x.1 * conj (W (γ⁻¹ * y) x.2)) μ)
+    (h' : ∀ x : I × I, Integrable (fun y ↦ W y x.1 * conj (W (γ'⁻¹ * y) x.2)) μ) :
+    ⟪besselOrbitalIntegral μ W γ, besselOrbitalIntegral μ W γ'⟫_ℂ =
+      ∫ z, ⟪W z.1, W z.2⟫_ℂ * conj ⟪W (γ⁻¹ * z.1), W (γ'⁻¹ * z.2)⟫_ℂ ∂μ.prod μ := by
+  let g (δ y : G) : EuclideanSpace ℂ (I × I) :=
+    WithLp.toLp 2 fun x ↦ W y x.1 * conj (W (δ⁻¹ * y) x.2)
+  have hg {δ : G} (hδ : ∀ x : I × I, Integrable (fun y ↦ W y x.1 * conj (W (δ⁻¹ * y) x.2)) μ) :
+      besselOrbitalIntegral μ W δ = ∫ y, g δ y ∂μ := by
+    ext x
+    rw [besselOrbitalIntegral_apply, eval_integral_piLp hδ]
+  rw [hg h, hg h', inner_integral_integral_eq_integral_prod (Integrable.of_eval_piLp h)
+    (Integrable.of_eval_piLp h')]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp only [g, PiLp.inner_apply, RCLike.inner_apply, Fintype.sum_prod_type, _root_.map_sum,
+    map_mul, Complex.conj_conj]
+  rw [Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun i' _ ↦ by ring
 
 end Orbital
 
