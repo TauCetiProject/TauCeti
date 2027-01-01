@@ -54,11 +54,12 @@ out by `B`.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.IsParabolicOver.existsUnique_conjugate_eq_baseChangeHopfIdeal`: a Galois-stable
-  conjugacy class of parabolic subgroups contains exactly one parabolic subgroup that is defined
-  over `k` and contains `B`.
-* `TauCeti.HopfIdeal.IsParabolicOver.existsUnique_conjugate_comapOfSurjective_inv_eq`: the parabolic
-  subgroup of `G` containing `B` that corresponds to a parabolic subgroup of an inner form.
+* `TauCeti.HopfIdeal.IsParabolicOver.existsUnique_le_and_exists_conjugate_eq_baseChangeHopfIdeal`:
+  a Galois-stable conjugacy class of parabolic subgroups contains exactly one parabolic subgroup
+  that is defined over `k` and contains `B`.
+* `TauCeti.HopfIdeal.IsParabolicOver.existsUnique_le_and_exists_conjugate_comapOfSurjective_inv_eq`:
+  the parabolic subgroup of `G` containing `B` that corresponds to a parabolic subgroup of an inner
+  form.
 
 ## References
 
@@ -103,7 +104,8 @@ variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 over `k`, and let `P` be a closed subgroup of `G_L` that contains a Borel subgroup. If the conjugacy
 class of `P` is Galois-stable, then it contains exactly one subgroup that is defined over `k` and
 contains `B`. The subgroup `P` need not be smooth. -/
-theorem IsBorelOver.existsUnique_conjugate_eq_baseChangeHopfIdeal (hB : IsBorelOver k H B)
+theorem IsBorelOver.existsUnique_le_and_exists_conjugate_eq_baseChangeHopfIdeal
+    (hB : IsBorelOver k H B)
     (hC : IsBorelOver L (CommHopfAlgCat.baseChange (K := L) H) C) (hPC : P ≤ C)
     (hP : P.HasGaloisStableConjugacyClass) :
     ∃! Q : HopfIdeal k H, Q ≤ B ∧
@@ -132,7 +134,7 @@ theorem IsBorelOver.existsUnique_conjugate_eq_baseChangeHopfIdeal (hB : IsBorelO
 /-- **Descent of parabolic subgroups.** Let `B` be a Borel subgroup of `G` over `k`. If the
 conjugacy class of a parabolic subgroup `P` of `G_L` is Galois-stable, then it contains exactly one
 subgroup that is the base change of a parabolic subgroup of `G` over `k` containing `B`. -/
-theorem IsParabolicOver.existsUnique_conjugate_eq_baseChangeHopfIdeal
+theorem IsParabolicOver.existsUnique_le_and_exists_conjugate_eq_baseChangeHopfIdeal
     (hP : IsParabolicOver L (CommHopfAlgCat.baseChange (K := L) H) P)
     (hP' : P.HasGaloisStableConjugacyClass) (hB : IsBorelOver k H B) :
     ∃! Q : HopfIdeal k H, (IsParabolicOver k H Q ∧ Q ≤ B) ∧
@@ -140,7 +142,7 @@ theorem IsParabolicOver.existsUnique_conjugate_eq_baseChangeHopfIdeal
         P.conjugate g = CommHopfAlgCat.baseChangeHopfIdeal (K := L) Q := by
   obtain ⟨C, hC, hPC⟩ :=
     (isParabolicOver_iff_isParabolicOverAlgClosed.mp hP).exists_le_isBorelOverAlgClosed
-  obtain ⟨Q, ⟨hQB, g, hg⟩, huniq⟩ := hB.existsUnique_conjugate_eq_baseChangeHopfIdeal
+  obtain ⟨Q, ⟨hQB, g, hg⟩, huniq⟩ := hB.existsUnique_le_and_exists_conjugate_eq_baseChangeHopfIdeal
     (isBorelOver_iff_isBorelOverAlgClosed.mpr hC) hPC hP'
   have hQ := (hB.isParabolicOver.isParabolicOver_baseChangeHopfIdeal_iff hQB).mp
     (hg ▸ hP.conjugate g)
@@ -164,7 +166,8 @@ noncomputable def IsBorelOver.galoisStableParabolicConjugacyClassEquiv (hB : IsB
       exact ⟨(Q.property.1.baseChange L).conjugate g,
         (hasGaloisStableConjugacyClass_baseChangeHopfIdeal Q.val).conjugate g⟩)
     fun I ⟨hI, hI'⟩ ↦ by
-      obtain ⟨Q, ⟨hQ, hg⟩, huniq⟩ := hI.existsUnique_conjugate_eq_baseChangeHopfIdeal hI' hB
+      obtain ⟨Q, ⟨hQ, hg⟩, huniq⟩ :=
+        hI.existsUnique_le_and_exists_conjugate_eq_baseChangeHopfIdeal hI' hB
       exact ⟨⟨Q, hQ⟩, mem_orbit_iff_exists_conjugate_eq.mpr hg, fun Q' hQ' ↦
         Subtype.ext (huniq _ ⟨Q'.property, mem_orbit_iff_exists_conjugate_eq.mp hQ'⟩)⟩
 
@@ -222,7 +225,7 @@ theorem IsBorelOver.coe_galoisStableParabolicConjugacyClassEquiv_symm_apply_eq_i
 `ψ : G_L ≃ G'_L` be an inner twist and let `P` be a parabolic subgroup of `G'` over `k`. There is
 exactly one parabolic subgroup `Q` of `G` over `k` that contains `B` and for which `Q_L` is
 conjugate to `ψ⁻¹(P_L)`. In coordinates, `ψ` is the isomorphism `e`. -/
-theorem IsParabolicOver.existsUnique_conjugate_comapOfSurjective_inv_eq
+theorem IsParabolicOver.existsUnique_le_and_exists_conjugate_comapOfSurjective_inv_eq
     {H' : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
     {e : CommHopfAlgCat.baseChange (K := L) H' ≅ CommHopfAlgCat.baseChange (K := L) H}
     {P : HopfIdeal k H'} (hP : IsParabolicOver k H' P) (he : GaloisPoints.IsInnerTwist e)
@@ -232,7 +235,7 @@ theorem IsParabolicOver.existsUnique_conjugate_comapOfSurjective_inv_eq
         ((CommHopfAlgCat.baseChangeHopfIdeal (K := L) P).comapOfSurjective e.inv.hom
           (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate g =
             CommHopfAlgCat.baseChangeHopfIdeal (K := L) Q :=
-  ((hP.baseChange L).comapOfIso e.symm).existsUnique_conjugate_eq_baseChangeHopfIdeal
+  ((hP.baseChange L).comapOfIso e.symm).existsUnique_le_and_exists_conjugate_eq_baseChangeHopfIdeal
     ((he.hasGaloisStableConjugacyClass_comapOfSurjective_inv_iff _).mpr
       (hasGaloisStableConjugacyClass_baseChangeHopfIdeal P)) hB
 

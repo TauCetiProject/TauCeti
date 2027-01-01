@@ -43,8 +43,8 @@ and needs hypotheses on `G` and `P`.
   Galois-stable exactly when the class of `σ(P)` is.
 * `TauCeti.HopfIdeal.hasGaloisStableConjugacyClass_iff_forall_mem_orbit`: Galois stability of the
   class as a set of closed subgroups.
-* `TauCeti.HopfIdeal.hasGaloisStableConjugacyClass_of_conjugate_eq_baseChangeHopfIdeal`: the class
-  of a closed subgroup with a conjugate defined over `k` is Galois-stable.
+* `TauCeti.HopfIdeal.hasGaloisStableConjugacyClass_baseChangeHopfIdeal`: the class of a closed
+  subgroup defined over `k` is Galois-stable.
 
 ## References
 
@@ -151,14 +151,6 @@ theorem hasGaloisStableConjugacyClass_conjugate_iff (P : HopfIdeal L (baseChange
     (P.conjugate h).HasGaloisStableConjugacyClass ↔ P.HasGaloisStableConjugacyClass :=
   ⟨fun hP ↦ by simpa only [conjugate_inv_conjugate] using hP.conjugate h⁻¹,
     fun hP ↦ hP.conjugate h⟩
-
-/-- A closed subgroup of `G_L` with a conjugate that is defined over `k` has a Galois-stable
-conjugacy class. -/
-theorem hasGaloisStableConjugacyClass_of_conjugate_eq_baseChangeHopfIdeal
-    {g : WithConv (baseChange (K := L) H →ₐ[L] L)} {J : HopfIdeal k H}
-    (h : P.conjugate g = baseChangeHopfIdeal (K := L) J) : P.HasGaloisStableConjugacyClass :=
-  (P.hasGaloisStableConjugacyClass_conjugate_iff g).mp
-    (h ▸ hasGaloisStableConjugacyClass_baseChangeHopfIdeal J)
 
 /-- The conjugacy class of `P` is Galois-stable exactly when, as a set of closed subgroups, it is
 mapped into itself by every automorphism of the scalars. -/

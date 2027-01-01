@@ -162,9 +162,8 @@ theorem IsBorelOverAlgClosed.exists_conjugate_eq_parabolicConjugacyClassEquiv_sy
       P.conjugate g = ((hB.parabolicConjugacyClassEquiv hN).symm O).val := by
   have hQ := ((hB.coe_parabolicConjugacyClassEquiv_symm_apply_eq_iff hN O _).mp rfl).right
   rw [MulAction.orbitRel.Quotient.mem_orbit] at hP hQ
-  obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp
+  exact mem_orbit_iff_exists_conjugate_eq.mp
     (MulAction.orbitRel_apply.mp (Quotient.exact' (hQ.trans hP.symm)))
-  exact ⟨g, by rw [← hg, smul_eq_conjugate]⟩
 
 end SelfNormalizing
 
