@@ -113,15 +113,14 @@ theorem rieszMutualEnergy_comm [OpensMeasurableSpace E] [SecondCountableTopology
   simpa only [rieszMutualEnergy_eq_lintegral_rieszPotential] using
     lintegral_rieszPotential_comm α μ ν
 
-/-- Mutual energy is additive in its right measure, provided `ν₁` is s-finite and `E` is
-second-countable with a Borel-compatible σ-algebra (`OpensMeasurableSpace`). -/
+/-- Mutual energy is additive in its right measure, provided `E` has a Borel-compatible σ-algebra
+(`OpensMeasurableSpace`). -/
 @[simp]
-theorem rieszMutualEnergy_add_right [OpensMeasurableSpace E] [SecondCountableTopology E]
-    (α : ℝ) (μ ν₁ ν₂ : Measure E) [SFinite ν₁] :
+theorem rieszMutualEnergy_add_right [OpensMeasurableSpace E] (α : ℝ) (μ ν₁ ν₂ : Measure E) :
     rieszMutualEnergy α μ (ν₁ + ν₂) =
       rieszMutualEnergy α μ ν₁ + rieszMutualEnergy α μ ν₂ := by
   simp only [rieszMutualEnergy_eq_lintegral_rieszPotential]
-  rw [← lintegral_add_left (measurable_rieszPotential measurable_const)]
+  rw [← lintegral_add_left (measurable_rieszPotential aemeasurable_const)]
   simp only [rieszPotential_def, lintegral_add_measure]
 
 /-- The mutual energy of a measure with itself is its Riesz `(n - α)`-energy. -/

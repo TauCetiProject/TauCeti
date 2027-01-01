@@ -111,6 +111,8 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.lintegral_setLIntegral_enorm_sub_rpow_le`: an upper bound
   `n μ(B(0, 1)) D ^ (n + s) / (n + s) · ν A` for the integral over a set of centres `p` of the
   potential `∫ x in A, ‖x - p‖ ^ s dν` of an s-finite measure `ν`.
+* `TauCeti.measurable_enorm_sub_rpow`: every real power of `‖x - y‖ₑ` is jointly measurable in
+  `(x, y)`, in any second-countable seminormed group.
 * `TauCeti.ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le`: off-diagonal real-norm domination
   `‖f y‖ ≤ C * ‖x - y‖ ^ s` on a measurable set implies `∀ᵐ y, ‖f y‖ₑ ≤ ofReal C * ‖x - y‖ₑ ^ s`
   under any null-singleton measure.
@@ -161,6 +163,13 @@ namespace TauCeti
 
 open MeasureTheory Metric Set
 open scoped ENNReal
+
+/-- For every real exponent `s`, the kernel `‖x - y‖ₑ ^ s` is jointly measurable in `(x, y)`. -/
+theorem measurable_enorm_sub_rpow {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] [SecondCountableTopology E] (s : ℝ) :
+    Measurable fun z : E × E ↦ ‖z.1 - z.2‖ₑ ^ s := by
+  simpa only [eDist_eq_eNorm_sub] using
+    (measurable_edist : Measurable fun z : E × E ↦ edist z.1 z.2).pow_const s
 
 /-- Off-diagonal real-norm domination `‖f y‖ ≤ C * ‖x - y‖ ^ s` on a measurable set `Ω` implies
 almost-everywhere extended-norm domination `‖f y‖ₑ ≤ ENNReal.ofReal C * ‖x - y‖ₑ ^ s` under

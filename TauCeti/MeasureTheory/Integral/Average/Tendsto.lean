@@ -179,6 +179,7 @@ theorem LowerSemicontinuousAt.le_liminf_setLAverage (hf : LowerSemicontinuousAt 
   exact laverage_mono_ae (ae_restrict_of_ae_restrict_of_subset hi
     ((ae_restrict_mem hU.measurableSet).mono fun y hy ↦ (hUc y hy).le))
 
+omit [OpensMeasurableSpace E] in
 /-- At a point `x` of upper semicontinuity, the upper limit of the means of an extended nonnegative
 function over sets shrinking to `x` is at most its value. No assumption on the measure is needed:
 the average is at most the supremum of the function over the set, also when the set has zero or
@@ -189,12 +190,10 @@ theorem UpperSemicontinuousAt.limsup_setLAverage_le (hf : UpperSemicontinuousAt 
   refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ limsup_le_of_le (by isBoundedDefault) ?_
   obtain ⟨U, hUc, hU, hxU⟩ := eventually_nhds_iff.1 (hf c hc)
   filter_upwards [hs.eventually (eventually_smallSets_subset.2 (hU.mem_nhds hxU))] with i hi
-  calc ⨍⁻ y in s i, f y ∂ν ≤ ⨍⁻ _ in s i, c ∂ν :=
-        laverage_mono_ae (ae_restrict_of_ae_restrict_of_subset hi
-          ((ae_restrict_mem hU.measurableSet).mono fun y hy ↦ (hUc y hy).le))
-    _ ≤ c := by
-        rw [setLAverage_eq, setLIntegral_const]
-        exact ENNReal.div_le_of_le_mul le_rfl
+  rw [setLAverage_eq]
+  refine ENNReal.div_le_of_le_mul ?_
+  rw [← setLIntegral_const]
+  exact setLIntegral_mono measurable_const fun y hy ↦ (hUc y (hi hy)).le
 
 /-- At a point `x` of continuity of an extended nonnegative function, its means over sets shrinking
 to `x` tend to its value, which may be infinite, for a measure that is eventually positive and
@@ -240,6 +239,7 @@ theorem LowerSemicontinuousAt.le_liminf_setLAverage_ball (hf : LowerSemicontinuo
       (Measure.mem_support_iff_forall x |>.1 hx _ (Metric.ball_mem_nhds x hr)).ne')
     ((hs.eventually hν.eventually).mono fun _ hr ↦ hr.ne)
 
+omit [OpensMeasurableSpace E] in
 /-- At a point of upper semicontinuity, the averages of an extended nonnegative function over
 shrinking balls are at most its value in the limit. No measurability or finiteness assumption is
 needed: the average is at most the supremum of the function over the ball, also when the ball has

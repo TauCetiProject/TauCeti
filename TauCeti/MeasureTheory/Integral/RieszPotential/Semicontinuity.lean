@@ -8,16 +8,16 @@ module
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
-import TauCeti.MeasureTheory.Integral.DistRpow
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 /-!
-# Lower semicontinuity of Riesz potentials and the punctured lower limit
+# Spatial means of Riesz potentials and the punctured lower limit
 
-The Riesz potential `I_α f (x) = ∫⁻ y, ‖x - y‖ₑ ^ (α - n) * ‖f y‖ₑ ∂μ` of a function whose
-extended norm is a.e.-measurable with respect to an arbitrary measure `μ` is a lower semicontinuous
-function of `x`. The kernel is a power in `ℝ≥0∞`, so for `α < n` it is `∞` at `y = x`. For `f = 1`
-this is the lower semicontinuity of the potential `U^μ_α` of a positive measure `μ`.
+The Riesz potential `I_α f (x) = ∫⁻ y, ‖x - y‖ₑ ^ (α - n) * ‖f y‖ₑ ∂μ` of a function whose extended
+norm is a.e.-measurable with respect to an arbitrary measure `μ` is a lower semicontinuous function
+of `x` (`MeasureTheory.Measure.lowerSemicontinuous_rieszPotential`). The kernel is a power in
+`ℝ≥0∞`, so for `α < n` it is `∞` at `y = x`. For `f = 1` this is the lower semicontinuity of the
+potential `U^μ_α` of a positive measure `μ`.
 
 For `0 < α ≤ n`, where `n` is the dimension, the potential of a function with a.e.-measurable
 extended norm at every point `x` moreover equals its lower limit at points `y → x` with `y ≠ x`.
@@ -30,7 +30,6 @@ ball minus its centre, which is a `ν`-null set.
 
 ## Main declarations
 
-* `TauCeti.lowerSemicontinuous_rieszPotential`: the Riesz potential is lower semicontinuous.
 * `TauCeti.tendsto_setLAverage_rieszPotential`: for `0 < α ≤ n`, the means of the potential, with
   respect to an arbitrary measure, of a function with a.e.-measurable extended norm, over balls
   shrinking to a point and taken with respect to an additive Haar measure, converge to its value
@@ -50,26 +49,6 @@ namespace TauCeti
 
 open MeasureTheory Filter Topology Module
 open scoped ENNReal
-
-section Semicontinuity
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-  [OpensMeasurableSpace E] [ENorm F]
-
-/-- **Lower semicontinuity of Riesz potentials.** For every measure `μ`, every order `α` and every
-`f` whose extended norm is almost everywhere measurable, the Riesz potential `I_α f` is a lower
-semicontinuous function, with values in `ℝ≥0∞`. With `f = 1` this is the lower semicontinuity of
-the potential of the measure `μ` (Landkof, (1.3.7), p. 59). -/
-theorem lowerSemicontinuous_rieszPotential (μ : Measure E) (α : ℝ) {f : E → F}
-    (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) : LowerSemicontinuous (rieszPotential μ α f) := by
-  have h : rieszPotential (μ.withDensity fun y ↦ ‖f y‖ₑ) α (fun _ : E ↦ (1 : ℝ)) =
-      fun x ↦ ∫⁻ y, edist x y ^ (-(finrank ℝ E - α)) ∂(μ.withDensity fun y ↦ ‖f y‖ₑ) :=
-    funext fun x ↦ by
-      simp only [rieszPotential_def, eNorm_one, mul_one, eDist_eq_eNorm_sub, neg_sub]
-  rw [rieszPotential_eq_rieszPotential_withDensity μ α hf, h]
-  exact lowerSemicontinuous_lintegral_edist_rpow_neg
-
-end Semicontinuity
 
 section PuncturedLiminf
 
@@ -92,8 +71,8 @@ theorem tendsto_setLAverage_rieszPotential {ν : Measure E} [ν.IsAddHaarMeasure
   · rw [hU]
     refine tendsto_of_le_liminf_of_limsup_le ?_ le_top
     simpa [hU] using LowerSemicontinuousAt.le_liminf_setLAverage_ball
-      (lowerSemicontinuous_rieszPotential μ α hf x) hx (ν.finiteAt_nhds x)
-  rw [rieszPotential_eq_rieszPotential_withDensity μ α hf] at hU ⊢
+      (μ.lowerSemicontinuous_rieszPotential α hf x) hx (ν.finiteAt_nhds x)
+  rw [μ.rieszPotential_eq_rieszPotential_withDensity α hf] at hU ⊢
   rw [rieszPotential_def] at hU
   simp only [eNorm_one, mul_one] at hU
   have : SigmaFinite (μ.withDensity fun y ↦ ‖f y‖ₑ) :=
@@ -104,7 +83,7 @@ theorem tendsto_setLAverage_rieszPotential {ν : Measure E} [ν.IsAddHaarMeasure
       (fun z ↦ ⨍⁻ y in Metric.ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂ν)
       (μ.withDensity fun y ↦ ‖f y‖ₑ) := by
     refine .of_forall fun r ↦ Measurable.aemeasurable ?_
-    have h := measurable_rieszPotential (α := α) (f := fun _ : E ↦ (1 : ℝ)) measurable_const
+    have h := measurable_rieszPotential (α := α) (f := fun _ : E ↦ (1 : ℝ)) aemeasurable_const
       (μ := (ν.restrict (Metric.ball x r) Set.univ)⁻¹ • ν.restrict (Metric.ball x r))
     rw [funext (rieszPotential_def _ α _)] at h
     simpa only [laverage, eNorm_one, mul_one, eNorm_sub_rev] using h
@@ -127,7 +106,7 @@ theorem tendsto_setLAverage_rieszPotential {ν : Measure E} [ν.IsAddHaarMeasure
   rw [rieszPotential_def]
   simp only [eNorm_one, mul_one]
   refine hD.congr fun r ↦ ?_
-  simpa using (setLAverage_rieszPotential (ν := ν)
+  simpa using (Measure.setLAverage_rieszPotential (ν := ν)
     (μ := μ.withDensity fun y ↦ ‖f y‖ₑ) α (f := fun _ : E ↦ (1 : ℝ)) aemeasurable_const
     (Metric.ball x r)).symm
 
@@ -139,7 +118,7 @@ theorem rieszPotential_eq_liminf_nhdsNE {α : ℝ} (hα : 0 < α) (hαn : α ≤
     rieszPotential μ α f x = liminf (rieszPotential μ α f) (𝓝[≠] x) := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by exact_mod_cast hα.trans_le hαn)
   refine le_antisymm ((lowerSemicontinuousAt_iff_le_liminf.1
-    (lowerSemicontinuous_rieszPotential μ α hf x)).trans
+    (μ.lowerSemicontinuous_rieszPotential α hf x)).trans
     (liminf_le_liminf_of_le nhdsWithin_le_nhds)) ?_
   -- Below the punctured `liminf`, the potential is eventually larger; so are its means over small
   -- balls, which tend to its value at `x`.
