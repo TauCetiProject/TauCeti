@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Norm
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Algebra.Order.Group.DimensionGroup.Basic
-import TauCeti.MeasureTheory.Function.L1Space.TensorExtension
+import TauCeti.Algebra.Order.Group.PositivePartHom
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Approximation
 import TauCeti.MeasureTheory.Function.Lp.Order
@@ -50,6 +50,8 @@ Hilbert spaces, which is `ContinuousLinearMap.modulus`.
   nonnegative functions.
 * `ContinuousLinearMap.HasPositiveMajorant.ae_norm_apply_le_latticeModulus`: if `q < ∞` and `T` has
   a positive majorant, then the lattice modulus is itself a majorant, hence the least one.
+* `ContinuousLinearMap.HasPositiveMajorant.forall_latticeModulus_apply_le_iff`: in that case the
+  majorants of `T` are exactly the real operators above `|T|` on the nonnegative functions.
 * `ContinuousLinearMap.HasPositiveMajorant.isLUB_latticeModulus_apply`: the Riesz–Kantorovich
   formula, if `q < ∞` and `T` has a positive majorant.
 * `ContinuousLinearMap.hasTensorExtension_lp_one_count_iff` and
@@ -60,10 +62,6 @@ Hilbert spaces, which is `ContinuousLinearMap.modulus`.
   sides are zero if `T` has no extension to `ℓ¹`. If `T` has a positive majorant, this is the
   largest norm of an extension of `T`
   (`ContinuousLinearMap.HasPositiveMajorant.norm_tensorExtension_le`).
-* `ContinuousLinearMap.IsPositiveOnLp.ofRealLI_latticeModulus_apply`: the lattice modulus of a
-  positive operator is its restriction to real functions.
-* `ContinuousLinearMap.norm_latticeModulus_of_lp_one`: every bounded operator
-  `T : L¹(μ) → L^q(ν)`, `q < ∞`, has a positive majorant, and `‖|T|‖ = ‖T‖`.
 
 ## References
 
@@ -314,24 +312,6 @@ private theorem posMajorant_add (hq : q ≠ ∞) (hC : DecompositionSumsBound T 
         (le_posMajorant hq hC (add_nonneg hu hw) (add_mem_decompositionSums hb hc)))
     exact le_sub_iff_add_le'.1 (posMajorant_le hq hC hw hc)
 
-private theorem posMajorant_zero (hq : q ≠ ∞) (hC : DecompositionSumsBound T C) :
-    posMajorant T (0 : Lp ℝ p μ) = 0 := by
-  have h0 := posMajorant_add hq hC (T := T) le_rfl le_rfl
-  rw [add_zero] at h0
-  exact left_eq_add.1 h0
-
-/-- The majorant evaluated on differences of nonnegative classes. -/
-private theorem posMajorant_sub_eq (hq : q ≠ ∞) (hC : DecompositionSumsBound T C)
-    {a b c d : Lp ℝ p μ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d)
-    (habcd : a - b = c - d) :
-    posMajorant T a - posMajorant T b = posMajorant T c - posMajorant T d := by
-  have hadd : a + d = c + b := by
-    rw [← sub_add_cancel a b, habcd]
-    abel
-  have := congrArg (posMajorant T) hadd
-  rw [posMajorant_add hq hC ha hd, posMajorant_add hq hC hc hb] at this
-  rw [sub_eq_sub_iff_add_eq_add, this]
-
 end PositiveCone
 
 /-! ### The majorant as a bounded operator -/
@@ -343,18 +323,7 @@ variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} {C : ℝ}
 /-- `f ↦ D f⁺ - D f⁻` for the majorant `D` on the positive cone. -/
 private noncomputable def majorantAddHom (hq : q ≠ ∞) (hC : DecompositionSumsBound T C) :
     Lp ℝ p μ →+ Lp ℝ q ν :=
-  .mk' (fun f ↦ posMajorant T f⁺ - posMajorant T f⁻) fun f g ↦ by
-    rw [posMajorant_sub_eq hq hC (posPart_nonneg (f + g)) (negPart_nonneg (f + g))
-      (add_nonneg (posPart_nonneg f) (posPart_nonneg g))
-      (add_nonneg (negPart_nonneg f) (negPart_nonneg g)) (by
-        rw [posPart_sub_negPart, add_sub_add_comm, posPart_sub_negPart, posPart_sub_negPart]),
-      posMajorant_add hq hC (posPart_nonneg f) (posPart_nonneg g),
-      posMajorant_add hq hC (negPart_nonneg f) (negPart_nonneg g)]
-    abel
-
-private theorem majorantAddHom_apply (hq : q ≠ ∞) (hC : DecompositionSumsBound T C)
-    (f : Lp ℝ p μ) : majorantAddHom hq hC f = posMajorant T f⁺ - posMajorant T f⁻ :=
-  rfl
+  .ofMapAddNonneg (posMajorant T) fun _ _ hu hw ↦ posMajorant_add hq hC hu hw
 
 private theorem abs_majorantAddHom_le (hq : q ≠ ∞) (hC : DecompositionSumsBound T C)
     (f : Lp ℝ p μ) : |majorantAddHom hq hC f| ≤ posMajorant T |f| := by
@@ -362,7 +331,7 @@ private theorem abs_majorantAddHom_le (hq : q ≠ ∞) (hC : DecompositionSumsBo
     rw [← posMajorant_add hq hC (posPart_nonneg f) (negPart_nonneg f), posPart_add_negPart]
   have h₁ := posMajorant_nonneg hq hC (posPart_nonneg f)
   have h₂ := posMajorant_nonneg hq hC (negPart_nonneg f)
-  rw [majorantAddHom_apply, habs]
+  rw [majorantAddHom, AddMonoidHom.ofMapAddNonneg_apply, habs]
   refine abs_le'.2 ⟨(sub_le_self _ h₂).trans (le_add_of_nonneg_right h₂), ?_⟩
   rw [neg_sub]
   exact (sub_le_self _ h₁).trans (le_add_of_nonneg_left h₁)
@@ -385,8 +354,8 @@ private noncomputable def majorant (hq : q ≠ ∞) (hC : DecompositionSumsBound
 /-- On a nonnegative class the bounded operator is the majorant on the positive cone. -/
 private theorem majorant_apply_of_nonneg (hq : q ≠ ∞) (hC : DecompositionSumsBound T C)
     {f : Lp ℝ p μ} (hf : 0 ≤ f) : majorant hq hC f = posMajorant T f := by
-  rw [majorant, AddMonoidHom.coe_toRealLinearMap, majorantAddHom_apply, posPart_of_nonneg hf,
-    negPart_of_nonneg hf, posMajorant_zero hq hC, sub_zero]
+  rw [majorant, AddMonoidHom.coe_toRealLinearMap, majorantAddHom,
+    AddMonoidHom.ofMapAddNonneg_apply_of_nonneg _ _ hf]
 
 private theorem norm_majorant_le (hq : q ≠ ∞) (hC : DecompositionSumsBound T C) (hC₀ : 0 ≤ C) :
     ‖majorant hq hC‖ ≤ C :=
@@ -399,16 +368,6 @@ end Majorant
 section Domination
 
 variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} {D : Lp ℝ p μ →L[ℝ] Lp ℝ q ν}
-
-/-- Majorants in terms of the order of `L^q`. -/
-private theorem forall_normLp_apply_le_iff :
-    (∀ φ : Lp 𝕜 p μ, Lp.normLp (T φ) ≤ D (Lp.normLp φ)) ↔
-      ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t := by
-  refine forall_congr' fun φ ↦ ?_
-  rw [← Lp.coeFn_le]
-  refine Filter.eventually_congr ?_
-  filter_upwards [Lp.coeFn_normLp (T φ)] with t ht
-  rw [ht]
 
 /-- If `|T v| ≤ D v` for `v ≥ 0`, then `|T φ| ≤ D |φ|` for every simple function `φ`. -/
 private theorem normLp_apply_toLp_simpleFunc_le
@@ -453,11 +412,7 @@ private theorem normLp_apply_toLp_simpleFunc_le
 theorem ae_norm_apply_le_of_forall_nonneg
     (hD : ∀ v : Lp ℝ p μ, 0 ≤ v → ∀ᵐ t ∂ν, ‖T (Lp.ofRealLI 𝕜 p μ v) t‖ ≤ D v t)
     (φ : Lp 𝕜 p μ) : ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t := by
-  have hD' (v : Lp ℝ p μ) (hv : 0 ≤ v) : Lp.normLp (T (Lp.ofRealLI 𝕜 p μ v)) ≤ D v := by
-    rw [← Lp.coeFn_le]
-    filter_upwards [hD v hv, Lp.coeFn_normLp (T (Lp.ofRealLI 𝕜 p μ v))] with t ht ht'
-    rwa [ht']
-  refine forall_normLp_apply_le_iff.1 (fun φ ↦ ?_) φ
+  refine Lp.normLp_le_iff.1 ?_
   have hclosed : IsClosed {φ : Lp 𝕜 p μ | Lp.normLp (T φ) ≤ D (Lp.normLp φ)} :=
     isClosed_le (Lp.continuous_normLp.comp T.continuous) (D.continuous.comp Lp.continuous_normLp)
   refine hclosed.closure_subset (Metric.mem_closure_iff.2 fun ε hε ↦ ?_)
@@ -468,35 +423,11 @@ theorem ae_norm_apply_le_of_forall_nonneg
     have hsub : MemLp (⇑φ - ⇑g) p μ :=
       (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).2 (hg.trans ENNReal.ofReal_lt_top)
     simpa using (Lp.memLp φ).sub hsub
-  refine ⟨hgLp.toLp g, normLp_apply_toLp_simpleFunc_le hD' g hgLp, ?_⟩
+  refine ⟨hgLp.toLp g, normLp_apply_toLp_simpleFunc_le
+    (fun v hv ↦ Lp.normLp_le_iff.2 (hD v hv)) g hgLp, ?_⟩
   rw [← ENNReal.ofReal_lt_ofReal_iff hε, ← edist_dist, Lp.edist_def]
   refine (eLpNorm_congr_ae ?_).trans_lt hg
   exact (Filter.EventuallyEq.refl _ _).sub hgLp.coeFn_toLp
-
-/-- A sum of majorants is a majorant of the sum. -/
-private theorem ae_norm_add_apply_le {U : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν}
-    {E : Lp ℝ p μ →L[ℝ] Lp ℝ q ν} (hU : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖U φ t‖ ≤ E (Lp.normLp φ) t)
-    (hT : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) (φ : Lp 𝕜 p μ) :
-    ∀ᵐ t ∂ν, ‖(U + T) φ t‖ ≤ (E + D) (Lp.normLp φ) t :=
-  forall_normLp_apply_le_iff.1 (fun φ ↦ (Lp.normLp_add_le _ _).trans
-    (add_le_add (forall_normLp_apply_le_iff.2 hU φ) (forall_normLp_apply_le_iff.2 hT φ))) φ
-
-/-- `‖c‖ D` is a majorant of `c T`. -/
-private theorem ae_norm_smul_apply_le (c : 𝕜)
-    (hT : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) (φ : Lp 𝕜 p μ) :
-    ∀ᵐ t ∂ν, ‖(c • T) φ t‖ ≤ (‖c‖ • D) (Lp.normLp φ) t :=
-  forall_normLp_apply_le_iff.1 (fun φ ↦ (Lp.normLp_smul c (T φ)).trans_le
-    (smul_le_smul_of_nonneg_left (forall_normLp_apply_le_iff.2 hT φ) (norm_nonneg c))) φ
-
-/-- A composition of majorants is a majorant of the composition. -/
-private theorem ae_norm_comp_apply_le {R' : Type*} [MeasurableSpace R'] {ν' : Measure R'}
-    {r : ℝ≥0∞} [Fact (1 ≤ r)] {T₁ : Lp 𝕜 q ν →L[𝕜] Lp 𝕜 r ν'} {D₁ : Lp ℝ q ν →L[ℝ] Lp ℝ r ν'}
-    (hT₁ : ∀ ψ : Lp 𝕜 q ν, ∀ᵐ t ∂ν', ‖T₁ ψ t‖ ≤ D₁ (Lp.normLp ψ) t)
-    (hT : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) (φ : Lp 𝕜 p μ) :
-    ∀ᵐ t ∂ν', ‖(T₁ ∘L T) φ t‖ ≤ (D₁ ∘L D) (Lp.normLp φ) t :=
-  forall_normLp_apply_le_iff.1 (fun φ ↦ (forall_normLp_apply_le_iff.2 hT₁ (T φ)).trans
-    ((Lp.coeFn_le _ _).1 ((isPositiveOnLp_of_ae_norm_le hT₁).ae_le_of_ae_le
-      ((Lp.coeFn_le _ _).2 (forall_normLp_apply_le_iff.2 hT φ))))) φ
 
 end Domination
 
@@ -524,27 +455,6 @@ theorem HasPositiveMajorant.intro (D : Lp ℝ p μ →L[ℝ] Lp ℝ q ν)
     (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) : T.HasPositiveMajorant :=
   ⟨D, isPositiveOnLp_of_ae_norm_le hTD, hTD⟩
 
-/-- A sum of operators with a positive majorant has a positive majorant. -/
-theorem HasPositiveMajorant.add {U : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} (hU : U.HasPositiveMajorant)
-    (hT : T.HasPositiveMajorant) : (U + T).HasPositiveMajorant :=
-  have ⟨_, _, hE⟩ := hU
-  have ⟨_, _, hD⟩ := hT
-  .intro _ (ae_norm_add_apply_le hE hD)
-
-/-- A scalar multiple of an operator with a positive majorant has a positive majorant. -/
-theorem HasPositiveMajorant.smul (c : 𝕜) (hT : T.HasPositiveMajorant) :
-    (c • T).HasPositiveMajorant :=
-  have ⟨_, _, hD⟩ := hT
-  .intro _ (ae_norm_smul_apply_le c hD)
-
-/-- A composition of operators with a positive majorant has a positive majorant. -/
-theorem HasPositiveMajorant.comp {R' : Type*} [MeasurableSpace R'] {ν' : Measure R'} {r : ℝ≥0∞}
-    [Fact (1 ≤ r)] {T₁ : Lp 𝕜 q ν →L[𝕜] Lp 𝕜 r ν'} (h₁ : T₁.HasPositiveMajorant)
-    (hT : T.HasPositiveMajorant) : (T₁ ∘L T).HasPositiveMajorant :=
-  have ⟨_, _, hD₁⟩ := h₁
-  have ⟨_, _, hD⟩ := hT
-  .intro _ (ae_norm_comp_apply_le hD₁ hD)
-
 /-- `D` is a majorant of `T` below every other majorant on the nonnegative functions. -/
 private def IsLeastMajorant (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν) (D : Lp ℝ p μ →L[ℝ] Lp ℝ q ν) : Prop :=
   (∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) ∧
@@ -559,6 +469,7 @@ noncomputable def latticeModulus (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν) : Lp
   open Classical in if h : ∃ D, IsLeastMajorant T D then h.choose else 0
 
 /-- The lattice modulus is zero when there is no positive majorant. -/
+@[simp]
 theorem latticeModulus_of_not_hasPositiveMajorant (h : ¬ T.HasPositiveMajorant) :
     T.latticeModulus = 0 := by
   rw [latticeModulus, dite_eq_right]
@@ -611,57 +522,18 @@ theorem norm_latticeModulus_le (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖
     (isPositiveOnLp_latticeModulus T).ae_nonneg ((Lp.coeFn_nonneg v).2 hv)] with t h₁ h₂
   simpa [abs_of_nonneg h₂] using h₁
 
-/-- The zero operator has lattice modulus zero. -/
-@[simp]
-theorem latticeModulus_zero : (0 : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν).latticeModulus = 0 :=
-  latticeModulus_eq_of_forall_le
-    (forall_normLp_apply_le_iff.1 fun φ ↦ by simp) fun _ hD' _ hv ↦ (Lp.coeFn_nonneg _).1
-      ((isPositiveOnLp_of_ae_norm_le hD').ae_nonneg ((Lp.coeFn_nonneg _).2 hv))
-
-/-- If `D` is the least majorant of `T` and `c ≠ 0`, then `|c| D` is that of `c T`. -/
-private theorem IsLeastMajorant.smul (h : IsLeastMajorant T D) {c : 𝕜} (hc : c ≠ 0) :
-    IsLeastMajorant (c • T) (‖c‖ • D) := by
-  refine ⟨ae_norm_smul_apply_le c h.1, fun D' hD' v hv ↦ ?_⟩
-  have hle := h.2 (‖c⁻¹‖ • D') (by simpa [smul_smul, hc] using ae_norm_smul_apply_le c⁻¹ hD') v hv
-  rw [smul_apply, norm_inv, le_inv_smul_iff_of_pos (norm_pos_iff.2 hc)] at hle
-  exact hle
-
-/-- The lattice modulus is absolutely homogeneous: `|c T| = |c| |T|`. -/
-@[simp]
-theorem latticeModulus_smul (c : 𝕜) (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν) :
-    (c • T).latticeModulus = ‖c‖ • T.latticeModulus := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · rw [zero_smul 𝕜 T, latticeModulus_zero, norm_zero, zero_smul ℝ T.latticeModulus]
-  by_cases h : ∃ D, IsLeastMajorant T D
-  · obtain ⟨D, hD⟩ := h
-    rw [latticeModulus_eq_of_forall_le hD.1 hD.2,
-      latticeModulus_eq_of_forall_le (hD.smul hc).1 (hD.smul hc).2]
-  · have h' : ¬ ∃ D, IsLeastMajorant (c • T) D := fun ⟨D, hD⟩ ↦
-      h ⟨_, by simpa [smul_smul, hc] using hD.smul (inv_ne_zero hc)⟩
-    rw [latticeModulus, latticeModulus, dite_eq_right h, dite_eq_right h']
-    ext1 v
-    simp
-
-/-- An operator and its negative have the same lattice modulus. -/
-@[simp]
-theorem latticeModulus_neg (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν) :
-    (-T).latticeModulus = T.latticeModulus := by
-  rw [← neg_one_smul 𝕜 T, latticeModulus_smul, norm_neg, norm_one, one_smul ℝ T.latticeModulus]
-
 private theorem ae_norm_apply_le_majorant {C : ℝ} (hq : q ≠ ∞) (hC : DecompositionSumsBound T C)
     (φ : Lp 𝕜 p μ) : ∀ᵐ t ∂ν, ‖T φ t‖ ≤ majorant hq hC (Lp.normLp φ) t := by
-  refine ae_norm_apply_le_of_forall_nonneg (fun v hv ↦ ?_) φ
-  have hle := le_posMajorant hq hC hv (self_mem_decompositionSums hv)
-  rw [← majorant_apply_of_nonneg hq hC hv, ← Lp.coeFn_le] at hle
-  filter_upwards [hle, Lp.coeFn_normLp (T (Lp.ofRealLI 𝕜 p μ v))] with t ht ht'
-  rwa [ht'] at ht
+  refine ae_norm_apply_le_of_forall_nonneg (fun v hv ↦ Lp.normLp_le_iff.1 ?_) φ
+  rw [majorant_apply_of_nonneg hq hC hv]
+  exact le_posMajorant hq hC hv (self_mem_decompositionSums hv)
 
 private theorem latticeModulus_eq_majorant {C : ℝ} (hq : q ≠ ∞) (hC : DecompositionSumsBound T C) :
     T.latticeModulus = majorant hq hC :=
   latticeModulus_eq_of_forall_le (ae_norm_apply_le_majorant hq hC) fun D' hD' v hv ↦ by
     rw [majorant_apply_of_nonneg hq hC hv]
     exact posMajorant_le hq hC hv fun a ha ↦
-      le_of_mem_decompositionSums (forall_normLp_apply_le_iff.2 hD') ha
+      le_of_mem_decompositionSums (fun φ ↦ Lp.normLp_le_iff.2 (hD' φ)) ha
 
 /-- The decomposition sums of an operator with a positive majorant are bounded in norm. -/
 private theorem HasPositiveMajorant.exists_norm_le (h : T.HasPositiveMajorant) :
@@ -669,7 +541,7 @@ private theorem HasPositiveMajorant.exists_norm_le (h : T.HasPositiveMajorant) :
   obtain ⟨D, -, hD⟩ := h
   refine ⟨‖D‖, fun v _ a ha ↦ (norm_le_norm_of_abs_le_abs ?_).trans (D.le_opNorm v)⟩
   rw [abs_of_nonneg (nonneg_of_mem_decompositionSums ha)]
-  exact (le_of_mem_decompositionSums (forall_normLp_apply_le_iff.2 hD) ha).trans (le_abs_self _)
+  exact (le_of_mem_decompositionSums (fun φ ↦ Lp.normLp_le_iff.2 (hD φ)) ha).trans (le_abs_self _)
 
 /-- **The lattice modulus is a majorant.** For `q < ∞`, if `T : Lᵖ(μ) → L^q(ν)` has a positive
 majorant, then `|T φ| ≤ |T| |φ|` almost everywhere for every `φ`. -/
@@ -678,6 +550,19 @@ theorem HasPositiveMajorant.ae_norm_apply_le_latticeModulus (hq : q ≠ ∞) (h 
   obtain ⟨C, hC⟩ := h.exists_norm_le
   rw [latticeModulus_eq_majorant hq hC]
   exact ae_norm_apply_le_majorant hq hC φ
+
+/-- **The majorants of `T` are the operators above `|T|`.** For `q < ∞`, if `T : Lᵖ(μ) → L^q(ν)` has
+a positive majorant, then a bounded real operator `D` satisfies `|T| v ≤ D v` for every `v ≥ 0`
+exactly when `|T φ| ≤ D |φ|` almost everywhere for every `φ`. -/
+theorem HasPositiveMajorant.forall_latticeModulus_apply_le_iff (hq : q ≠ ∞)
+    (h : T.HasPositiveMajorant) :
+    (∀ v : Lp ℝ p μ, 0 ≤ v → T.latticeModulus v ≤ D v) ↔
+      ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t := by
+  refine ⟨fun hD ↦ ae_norm_apply_le_of_forall_nonneg fun v hv ↦ Lp.normLp_le_iff.1 ?_,
+    fun hTD v hv ↦ latticeModulus_apply_le hTD hv⟩
+  have hle := Lp.normLp_le_iff.2 (h.ae_norm_apply_le_latticeModulus hq (Lp.ofRealLI 𝕜 p μ v))
+  rw [Lp.normLp_ofRealLI, abs_of_nonneg hv] at hle
+  exact hle.trans (hD v hv)
 
 /-- **Riesz–Kantorovich formula.** For `q < ∞`, if `T : Lᵖ(μ) → L^q(ν)` has a positive majorant and
 `v ≥ 0`, then `|T| v` is the least upper bound of the sums `∑ⱼ |T uⱼ|` over the finite
@@ -690,83 +575,7 @@ theorem HasPositiveMajorant.isLUB_latticeModulus_apply (hq : q ≠ ∞) (h : T.H
   rw [latticeModulus_eq_majorant hq hC, majorant_apply_of_nonneg hq hC hv]
   exact (isLUB_posMajorant hq hC hv).1
 
-/-- For `q < ∞`, an operator with a positive majorant has norm at most that of its lattice
-modulus. -/
-theorem HasPositiveMajorant.norm_le_norm_latticeModulus (hq : q ≠ ∞) (h : T.HasPositiveMajorant) :
-    ‖T‖ ≤ ‖T.latticeModulus‖ :=
-  opNorm_le_bound _ (norm_nonneg _) fun φ ↦
-    norm_le_opNorm_mul_norm_of_ae_norm_le (h.ae_norm_apply_le_latticeModulus hq φ)
-
-/-- **Triangle inequality for the lattice modulus.** For `q < ∞`, if `U` and `T` have positive
-majorants, then `|U + T| v ≤ |U| v + |T| v` for `v ≥ 0`. -/
-theorem HasPositiveMajorant.latticeModulus_add_apply_le (hq : q ≠ ∞)
-    {U : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} (hU : U.HasPositiveMajorant) (hT : T.HasPositiveMajorant)
-    {v : Lp ℝ p μ} (hv : 0 ≤ v) :
-    (U + T).latticeModulus v ≤ U.latticeModulus v + T.latticeModulus v :=
-  latticeModulus_apply_le (ae_norm_add_apply_le (hU.ae_norm_apply_le_latticeModulus hq)
-    (hT.ae_norm_apply_le_latticeModulus hq)) hv
-
-/-- **The lattice modulus is submultiplicative.** If `T : Lᵖ(μ) → L^q(ν)` and
-`T₁ : L^q(ν) → L^r(ν')` have positive majorants and `q, r < ∞`, then `|T₁ T| v ≤ |T₁| (|T| v)` for
-`v ≥ 0`. -/
-theorem HasPositiveMajorant.latticeModulus_comp_apply_le {R' : Type*} [MeasurableSpace R']
-    {ν' : Measure R'} {r : ℝ≥0∞} [Fact (1 ≤ r)] (hq : q ≠ ∞) (hr : r ≠ ∞)
-    {T₁ : Lp 𝕜 q ν →L[𝕜] Lp 𝕜 r ν'} (h₁ : T₁.HasPositiveMajorant) (hT : T.HasPositiveMajorant)
-    {v : Lp ℝ p μ} (hv : 0 ≤ v) :
-    (T₁ ∘L T).latticeModulus v ≤ T₁.latticeModulus (T.latticeModulus v) :=
-  latticeModulus_apply_le (ae_norm_comp_apply_le (h₁.ae_norm_apply_le_latticeModulus hr)
-    (hT.ae_norm_apply_le_latticeModulus hq)) hv
-
 end Modulus
-
-/-! ### Positive operators -/
-
-section Positive
-
-variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν}
-
-/-- A positive operator is its own least positive majorant, on real functions. -/
-private theorem IsPositiveOnLp.exists_latticeModulus_eq (hT : T.IsPositiveOnLp) :
-    T.HasPositiveMajorant ∧ ‖T.latticeModulus‖ = ‖T‖ ∧
-      ∀ g, Lp.ofRealLI 𝕜 q ν (T.latticeModulus g) = T (Lp.ofRealLI 𝕜 p μ g) := by
-  obtain ⟨D, hD, hnorm, hDT⟩ := hT.exists_real_restriction
-  have hnormLp (v : Lp ℝ p μ) (hv : 0 ≤ v) : Lp.normLp (T (Lp.ofRealLI 𝕜 p μ v)) = D v := by
-    rw [← hDT, Lp.normLp_ofRealLI,
-      abs_of_nonneg ((Lp.coeFn_nonneg _).1 (hD.ae_nonneg ((Lp.coeFn_nonneg v).2 hv)))]
-  have hmaj := ae_norm_apply_le_of_forall_nonneg (T := T) (D := D) fun v hv ↦ by
-    filter_upwards [Lp.coeFn_normLp (T (Lp.ofRealLI 𝕜 p μ v))] with t ht
-    rw [← ht, hnormLp v hv]
-  have hmod : T.latticeModulus = D := latticeModulus_eq_of_forall_le hmaj fun D' hD' v hv ↦ by
-    have h := forall_normLp_apply_le_iff.2 hD' (Lp.ofRealLI 𝕜 p μ v)
-    rwa [hnormLp v hv, Lp.normLp_ofRealLI, abs_of_nonneg hv] at h
-  exact ⟨.intro D hmaj, by rw [hmod, hnorm], by rw [hmod]; exact hDT⟩
-
-/-- A positive operator has a positive majorant. -/
-theorem IsPositiveOnLp.hasPositiveMajorant (hT : T.IsPositiveOnLp) : T.HasPositiveMajorant :=
-  hT.exists_latticeModulus_eq.1
-
-/-- The lattice modulus of a positive operator `T` is the restriction of `T` to real functions. -/
-theorem IsPositiveOnLp.ofRealLI_latticeModulus_apply (hT : T.IsPositiveOnLp) (g : Lp ℝ p μ) :
-    Lp.ofRealLI 𝕜 q ν (T.latticeModulus g) = T (Lp.ofRealLI 𝕜 p μ g) :=
-  hT.exists_latticeModulus_eq.2.2 g
-
-/-- The lattice modulus of a positive operator `T` has norm `‖T‖`. -/
-theorem IsPositiveOnLp.norm_latticeModulus (hT : T.IsPositiveOnLp) : ‖T.latticeModulus‖ = ‖T‖ :=
-  hT.exists_latticeModulus_eq.2.1
-
-/-- A positive operator on real functions is its own lattice modulus. -/
-theorem IsPositiveOnLp.latticeModulus_eq {T : Lp ℝ p μ →L[ℝ] Lp ℝ q ν} (hT : T.IsPositiveOnLp) :
-    T.latticeModulus = T := by
-  ext1 g
-  simpa using hT.ofRealLI_latticeModulus_apply g
-
-/-- The lattice modulus is its own lattice modulus. -/
-@[simp]
-theorem latticeModulus_latticeModulus (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν) :
-    T.latticeModulus.latticeModulus = T.latticeModulus :=
-  (isPositiveOnLp_latticeModulus T).latticeModulus_eq
-
-end Positive
 
 /-! ### Tensor extensions and positive majorants -/
 
@@ -829,25 +638,5 @@ theorem norm_latticeModulus (hp : p ≠ ∞) (hq : q ≠ ∞) (T : Lp 𝕜 p μ 
       (mt (HasTensorExtension.hasPositiveMajorant hq) h), norm_zero, norm_zero]
 
 end TensorExtension
-
-/-! ### Operators on `L¹` -/
-
-section LpOneSource
-
-variable (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 q ν)
-
-/-- For `q < ∞`, every bounded operator `T : L¹(μ) → L^q(ν)` has a positive majorant. -/
-theorem hasPositiveMajorant_of_lp_one (hq : q ≠ ∞) : T.HasPositiveMajorant :=
-  HasTensorExtension.hasPositiveMajorant hq
-    (.intro (T.lpOneTensorExtension _) T.lpOneTensorExtension_toSpanSingleton_compLp)
-
-/-- For `q < ∞`, the lattice modulus of a bounded operator `T : L¹(μ) → L^q(ν)` has norm `‖T‖`. -/
-theorem norm_latticeModulus_of_lp_one (hq : q ≠ ∞) : ‖T.latticeModulus‖ = ‖T‖ := by
-  refine le_antisymm ?_ ((T.hasPositiveMajorant_of_lp_one hq).norm_le_norm_latticeModulus hq)
-  rw [norm_latticeModulus ENNReal.one_ne_top hq, ← eq_tensorExtension_of_forall ENNReal.one_ne_top
-    T.lpOneTensorExtension_toSpanSingleton_compLp]
-  exact norm_lpOneTensorExtension_le T
-
-end LpOneSource
 
 end ContinuousLinearMap
