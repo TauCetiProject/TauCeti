@@ -11,7 +11,6 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.Quaternion.CentralSimple
-import TauCeti.Algebra.Quaternion.MatrixSplitting
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.Logic.Equiv.Set
 import TauCeti.NumberTheory.Quaternion.Ramification.Classification

@@ -36,7 +36,7 @@ import TauCeti.GroupTheory.GroupAction.ConjAct.Conjugators
   equals the centralizer of `Set.range f`.
 * `Subalgebra.unitsCentralizerSingletonEquiv`: the centralizer of a unit `u` in the group of units
   is the group of units of the centralizer of `u` in the algebra.
-* `Subalgebra.centralizerUnitsCongr`: an isomorphism between the centralizers of two units in their
+* `AlgEquiv.centralizerUnitsCongr`: an isomorphism between the centralizers of two units in their
   algebras gives one between their centralizers in the groups of units.
 * `Subalgebra.center_tensorProduct_eq_range_of_free`: for a commutative algebra `A` that is free as
   a module, the center of `A ⊗ B` is the range of `id ⊗ (Z(B) ↪ B)`.
@@ -123,33 +123,6 @@ theorem coe_unitsCentralizerSingletonEquiv_symm_apply (v : (centralizer R {(u : 
   obtain ⟨w, rfl⟩ := (unitsCentralizerSingletonEquiv R u).surjective v
   simp
 
-variable {R u} {B : Type*} [Semiring B] [Algebra R B] {v : Bˣ}
-  (e : centralizer R {(u : A)} ≃ₐ[R] centralizer R {(v : B)})
-
-/-- An isomorphism between the centralizers of two units in their algebras restricts to an
-isomorphism between the centralizers in the groups of units. -/
-noncomputable def centralizerUnitsCongr : Subgroup.centralizer {u} ≃* Subgroup.centralizer {v} :=
-  (unitsCentralizerSingletonEquiv R u).trans <|
-    (Units.mapEquiv e.toMulEquiv).trans (unitsCentralizerSingletonEquiv R v).symm
-
-@[simp]
-theorem coe_centralizerUnitsCongr (w : Subgroup.centralizer {u})
-    (hw : ((w : Aˣ) : A) ∈ centralizer R {(u : A)}) :
-    ((centralizerUnitsCongr e w : Bˣ) : B) = e ⟨(w : Aˣ), hw⟩ := by
-  have h : (unitsCentralizerSingletonEquiv R u w : centralizer R {(u : A)}) = ⟨(w : Aˣ), hw⟩ :=
-    Subtype.ext (coe_unitsCentralizerSingletonEquiv_apply R u w)
-  simp [centralizerUnitsCongr, h]
-
-theorem centralizerUnitsCongr_symm :
-    (centralizerUnitsCongr e).symm = centralizerUnitsCongr e.symm :=
-  (rfl)
-
-@[simp]
-theorem coe_centralizerUnitsCongr_symm (w : Subgroup.centralizer {v})
-    (hw : ((w : Bˣ) : B) ∈ centralizer R {(v : B)}) :
-    (((centralizerUnitsCongr e).symm w : Aˣ) : A) = e.symm ⟨(w : Bˣ), hw⟩ := by
-  rw [centralizerUnitsCongr_symm, coe_centralizerUnitsCongr _ w hw]
-
 end Units
 
 /-- Every value of a multiplicative homomorphism from a commutative magma into an `R`-algebra lies
@@ -170,6 +143,39 @@ theorem map_centralizer_le_centralizer_image {R A B : Type*} [CommSemiring R] [S
   simp only [AlgHom.coe_toRingHom, ← map_mul, ha b hb]
 
 end Subalgebra
+
+namespace AlgEquiv
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+  {u : Aˣ} {v : Bˣ}
+  (e : Subalgebra.centralizer R {(u : A)} ≃ₐ[R] Subalgebra.centralizer R {(v : B)})
+
+/-- An isomorphism between the centralizers of two units in their algebras restricts to an
+isomorphism between the centralizers in the groups of units. -/
+noncomputable def centralizerUnitsCongr : Subgroup.centralizer {u} ≃* Subgroup.centralizer {v} :=
+  (Subalgebra.unitsCentralizerSingletonEquiv R u).trans <|
+    (Units.mapEquiv e.toMulEquiv).trans (Subalgebra.unitsCentralizerSingletonEquiv R v).symm
+
+@[simp]
+theorem coe_centralizerUnitsCongr (w : Subgroup.centralizer {u})
+    (hw : ((w : Aˣ) : A) ∈ Subalgebra.centralizer R {(u : A)}) :
+    ((e.centralizerUnitsCongr w : Bˣ) : B) = e ⟨(w : Aˣ), hw⟩ := by
+  have h : (Subalgebra.unitsCentralizerSingletonEquiv R u w :
+      Subalgebra.centralizer R {(u : A)}) = ⟨(w : Aˣ), hw⟩ :=
+    Subtype.ext (Subalgebra.coe_unitsCentralizerSingletonEquiv_apply R u w)
+  simp [centralizerUnitsCongr, h]
+
+@[simp]
+theorem centralizerUnitsCongr_symm :
+    e.centralizerUnitsCongr.symm = e.symm.centralizerUnitsCongr :=
+  (rfl)
+
+theorem coe_centralizerUnitsCongr_symm (w : Subgroup.centralizer {v})
+    (hw : ((w : Bˣ) : B) ∈ Subalgebra.centralizer R {(v : B)}) :
+    ((e.centralizerUnitsCongr.symm w : Aˣ) : A) = e.symm ⟨(w : Bˣ), hw⟩ := by
+  rw [centralizerUnitsCongr_symm, coe_centralizerUnitsCongr _ w hw]
+
+end AlgEquiv
 
 namespace AlgHom
 

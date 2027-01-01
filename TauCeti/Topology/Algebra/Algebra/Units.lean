@@ -180,32 +180,36 @@ theorem continuous_subgroup_units_of_linearMap {K A B : Type*} [Field K] [Topolo
   exact continuous_subgroup_units_of_forall_eq L fun w ↦
     (h w).trans (LinearMap.congr_fun hL ⟨(w : Aˣ), hS w w.property⟩).symm
 
-/-- If an isomorphism between the centralizers of two units in their algebras is the restriction of
-a linear map between the algebras, then the isomorphism between the centralizers in the groups of
-units is continuous. -/
+/-- Let `A` and `B` be algebras over a semiring `R` with a topology, where `A` has the module
+topology and the addition and the scalar multiplication of `B` are continuous. If an isomorphism
+between the centralizers in `A` and `B` of units `u` and `v` is the restriction of a linear map `A →
+B`, then the isomorphism between the centralizers of `u` and `v` in the groups of units is
+continuous. -/
 theorem continuous_centralizerUnitsCongr_of_forall_eq {R A B : Type*} [CommSemiring R]
     [TopologicalSpace R] [Semiring A] [Algebra R A] [TopologicalSpace A] [IsModuleTopology R A]
     [Semiring B] [Algebra R B] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul R B]
     {u : Aˣ} {v : Bˣ}
     (e : Subalgebra.centralizer R {(u : A)} ≃ₐ[R] Subalgebra.centralizer R {(v : B)})
     (L : A →ₗ[R] B) (hL : ∀ c, (e c : B) = L c) :
-    Continuous (Subalgebra.centralizerUnitsCongr e) :=
-  continuous_subgroup_units_of_forall_eq L (φ := (Subalgebra.centralizerUnitsCongr e).toMonoidHom)
-    fun w ↦ (Subalgebra.coe_centralizerUnitsCongr e w
+    Continuous e.centralizerUnitsCongr :=
+  continuous_subgroup_units_of_forall_eq L (φ := e.centralizerUnitsCongr.toMonoidHom)
+    fun w ↦ (e.coe_centralizerUnitsCongr w
       (Subalgebra.coe_mem_centralizer_singleton_iff.2 w.property)).trans (hL _)
 
-/-- Over a topological field, an isomorphism between the centralizers of two units in their algebras
-gives a continuous isomorphism between the centralizers in the groups of units. -/
+/-- Let `A` and `B` be algebras over a topological field, where `A` has the module topology and the
+addition and the scalar multiplication of `B` are continuous. Then an isomorphism between the
+centralizers in `A` and `B` of units `u` and `v` gives a continuous isomorphism between the
+centralizers of `u` and `v` in the groups of units. -/
 theorem continuous_centralizerUnitsCongr {K A B : Type*} [Field K] [TopologicalSpace K]
     [Ring A] [Algebra K A] [TopologicalSpace A] [IsModuleTopology K A]
     [Ring B] [Algebra K B] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul K B]
     {u : Aˣ} {v : Bˣ}
     (e : Subalgebra.centralizer K {(u : A)} ≃ₐ[K] Subalgebra.centralizer K {(v : B)}) :
-    Continuous (Subalgebra.centralizerUnitsCongr e) :=
+    Continuous e.centralizerUnitsCongr :=
   continuous_subgroup_units_of_linearMap (S := (Subalgebra.centralizer K {(u : A)}).toSubmodule)
-    (φ := (Subalgebra.centralizerUnitsCongr e).toMonoidHom)
+    (φ := e.centralizerUnitsCongr.toMonoidHom)
     ((Subalgebra.val _).toLinearMap ∘ₗ e.toLinearMap)
     (fun _ hw ↦ Subalgebra.coe_mem_centralizer_singleton_iff.2 hw)
-    fun w ↦ Subalgebra.coe_centralizerUnitsCongr e w _
+    fun w ↦ e.coe_centralizerUnitsCongr w _
 
 end IsModuleTopology

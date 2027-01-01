@@ -59,7 +59,7 @@ noncomputable def centralizerContinuousMulEquiv
       IsModuleTopology.continuous_centralizerUnitsCongr (h.centralizerAlgEquiv hg)
   continuous_invFun := by
     have := IsModuleTopology.toContinuousAdd F ℍ[F,c₁,c₂,c₃]
-    simpa [centralizerMulEquiv_def, Subalgebra.centralizerUnitsCongr_symm] using
+    simpa [centralizerMulEquiv_def] using
       IsModuleTopology.continuous_centralizerUnitsCongr (h.centralizerAlgEquiv hg).symm
 
 /-- The isomorphism of groups underlying `centralizerContinuousMulEquiv` is
@@ -101,8 +101,9 @@ variable {F : Type*} [Field F] {c₁ c₂ c₃ : F} (S : Type*) [CommRing S] [Al
   (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly)
 
 /-- **Matching elliptic elements have centralizers in `ℍ[S,c₁,c₂,c₃]ˣ` and in `GL₂(S)` which are
-isomorphic as topological groups**, for every topological commutative `F`-algebra `S`. When `S` is
-the ring of adeles of a number field `F`, these are the adelic points of the centralizers. -/
+isomorphic as topological groups**, for every topological commutative `F`-algebra `S`, when
+`ℍ[F,c₁,c₂,c₃]` is central and `ℍ[S,c₁,c₂,c₃]` has the `S`-module topology. When `S` is the ring of
+adeles of a number field `F`, these are the adelic points of the centralizers. -/
 noncomputable def baseChangeCentralizerContinuousMulEquiv :
     Subgroup.centralizer
         {Units.map (mapAlgHom F S c₁ c₂ c₃ h₁ h₂ h₃ : ℍ[F,c₁,c₂,c₃] →* ℍ[S,d₁,d₂,d₃]) u} ≃ₜ*
@@ -115,10 +116,11 @@ noncomputable def baseChangeCentralizerContinuousMulEquiv :
   continuous_invFun := by
     have := IsModuleTopology.toContinuousAdd S ℍ[S,d₁,d₂,d₃]
     obtain ⟨L, hL⟩ := h.exists_linearMap_eq_baseChangeCentralizerAlgEquiv_symm S h₁ h₂ h₃ hg
-    have hsymm := Subalgebra.centralizerUnitsCongr_symm
+    -- `simp` needs the units `u` and `v`: in the type of `baseChangeCentralizerAlgEquiv` there are
+    -- only the elements of the algebras which underlie them by definition
+    have hsymm := (h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg).centralizerUnitsCongr_symm
       (u := Units.map (mapAlgHom F S c₁ c₂ c₃ h₁ h₂ h₃ : ℍ[F,c₁,c₂,c₃] →* ℍ[S,d₁,d₂,d₃]) u)
       (v := GeneralLinearGroup.map (algebraMap F S) g)
-      (h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg)
     simpa [baseChangeCentralizerMulEquiv_def, hsymm] using
       IsModuleTopology.continuous_centralizerUnitsCongr_of_forall_eq _ L hL
 

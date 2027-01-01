@@ -317,12 +317,12 @@ noncomputable def centralizerMulEquiv {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin
     (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
     (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) :
     Subgroup.centralizer {u} ≃* Subgroup.centralizer {g} :=
-  Subalgebra.centralizerUnitsCongr (h.centralizerAlgEquiv hg)
+  (h.centralizerAlgEquiv hg).centralizerUnitsCongr
 
 theorem centralizerMulEquiv_def {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
     (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
     (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) :
-    h.centralizerMulEquiv hg = Subalgebra.centralizerUnitsCongr (h.centralizerAlgEquiv hg) :=
+    h.centralizerMulEquiv hg = (h.centralizerAlgEquiv hg).centralizerUnitsCongr :=
   (rfl)
 
 /-- The isomorphism of the centralizers in the unit groups is the one of the centralizers in the
@@ -334,7 +334,7 @@ theorem coe_centralizerMulEquiv {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
       Subalgebra.centralizer F {(u : ℍ[F,c₁,c₂,c₃])}) :
     ((h.centralizerMulEquiv hg w : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) =
       h.centralizerAlgEquiv hg ⟨(w : ℍ[F,c₁,c₂,c₃]ˣ), hw⟩ :=
-  Subalgebra.coe_centralizerUnitsCongr _ w hw
+  (h.centralizerAlgEquiv hg).coe_centralizerUnitsCongr w hw
 
 /-- The inverse isomorphism of the centralizers in the unit groups is the one of the centralizers in
 the algebras. -/
@@ -345,7 +345,7 @@ theorem coe_centralizerMulEquiv_symm {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 
       Subalgebra.centralizer F {(g : Matrix (Fin 2) (Fin 2) F)}) :
     (((h.centralizerMulEquiv hg).symm w : ℍ[F,c₁,c₂,c₃]ˣ) : ℍ[F,c₁,c₂,c₃]) =
       (h.centralizerAlgEquiv hg).symm ⟨(w : GL (Fin 2) F), hw⟩ :=
-  Subalgebra.coe_centralizerUnitsCongr_symm _ w hw
+  (h.centralizerAlgEquiv hg).coe_centralizerUnitsCongr_symm w hw
 
 /-- The isomorphism of the centralizers in the unit groups takes `u` to `g`. -/
 @[simp]

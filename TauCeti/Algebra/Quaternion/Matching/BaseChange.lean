@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Quaternion.BaseChange
 public import TauCeti.Algebra.Quaternion.Matching.Basic
 import TauCeti.Algebra.Matrix.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
-import TauCeti.RingTheory.Flat.IsBaseChange
+import TauCeti.RingTheory.Flat.Centralizer
 
 /-!
 # Centralizers of matching elements after extension of scalars
@@ -64,8 +64,9 @@ section AlgEquiv
 variable {x : ℍ[F,c₁,c₂,c₃]} {M : Matrix (Fin 2) (Fin 2) F} (h : IsMatching x M)
   (hM : Irreducible M.charpoly)
 
-/-- **Matching elliptic elements have isomorphic centralizers over every `F`-algebra `S`.** The
-isomorphism is the extension of scalars of `QuaternionAlgebra.IsMatching.centralizerAlgEquiv`. -/
+/-- **Matching elliptic elements have isomorphic centralizers over every commutative `F`-algebra
+`S`**, when `ℍ[F,c₁,c₂,c₃]` is central. The isomorphism is the extension of scalars of
+`QuaternionAlgebra.IsMatching.centralizerAlgEquiv`. -/
 noncomputable def baseChangeCentralizerAlgEquiv :
     Subalgebra.centralizer S {mapAlgHom F S c₁ c₂ c₃ h₁ h₂ h₃ x} ≃ₐ[S]
       Subalgebra.centralizer S {M.map (algebraMap F S)} :=
@@ -160,20 +161,19 @@ variable {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
   (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly)
 
 /-- **Matching elliptic elements have isomorphic centralizers in `ℍ[S,c₁,c₂,c₃]ˣ` and in `GL₂(S)`**,
-for every commutative `F`-algebra `S`. -/
+for every commutative `F`-algebra `S`, when `ℍ[F,c₁,c₂,c₃]` is central. -/
 noncomputable def baseChangeCentralizerMulEquiv :
     Subgroup.centralizer {Units.map (mapAlgHom F S c₁ c₂ c₃ h₁ h₂ h₃ : _ →* ℍ[S,d₁,d₂,d₃]) u} ≃*
       Subgroup.centralizer {GeneralLinearGroup.map (algebraMap F S) g} :=
   -- by definition, the elements of the algebras underlying the two units are the images of `u`, `g`
-  Subalgebra.centralizerUnitsCongr (v := GeneralLinearGroup.map (algebraMap F S) g)
-    (h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg)
+  (h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg).centralizerUnitsCongr
+    (v := GeneralLinearGroup.map (algebraMap F S) g)
 
 theorem baseChangeCentralizerMulEquiv_def :
     h.baseChangeCentralizerMulEquiv S h₁ h₂ h₃ hg =
-      Subalgebra.centralizerUnitsCongr
+      (h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg).centralizerUnitsCongr
         (u := Units.map (mapAlgHom F S c₁ c₂ c₃ h₁ h₂ h₃ : _ →* ℍ[S,d₁,d₂,d₃]) u)
-        (v := GeneralLinearGroup.map (algebraMap F S) g)
-        (h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg) :=
+        (v := GeneralLinearGroup.map (algebraMap F S) g) :=
   (rfl)
 
 /-- The isomorphism of the centralizers in the unit groups is the one of the centralizers in the
@@ -186,7 +186,7 @@ theorem coe_baseChangeCentralizerMulEquiv
     ((h.baseChangeCentralizerMulEquiv S h₁ h₂ h₃ hg w : GL (Fin 2) S) :
         Matrix (Fin 2) (Fin 2) S) =
       h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg ⟨(w : ℍ[S,d₁,d₂,d₃]ˣ), hw⟩ :=
-  Subalgebra.coe_centralizerUnitsCongr (v := GeneralLinearGroup.map (algebraMap F S) g) _ w hw
+  AlgEquiv.coe_centralizerUnitsCongr (v := GeneralLinearGroup.map (algebraMap F S) g) _ w hw
 
 /-- The inverse isomorphism of the centralizers in the unit groups is the one of the centralizers in
 the algebras. -/
@@ -196,7 +196,7 @@ theorem coe_baseChangeCentralizerMulEquiv_symm
       Subalgebra.centralizer S {(g : Matrix (Fin 2) (Fin 2) F).map (algebraMap F S)}) :
     (((h.baseChangeCentralizerMulEquiv S h₁ h₂ h₃ hg).symm w : ℍ[S,d₁,d₂,d₃]ˣ) : ℍ[S,d₁,d₂,d₃]) =
       (h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg).symm ⟨(w : GL (Fin 2) S), hw⟩ :=
-  Subalgebra.coe_centralizerUnitsCongr_symm (v := GeneralLinearGroup.map (algebraMap F S) g) _ w hw
+  AlgEquiv.coe_centralizerUnitsCongr_symm (v := GeneralLinearGroup.map (algebraMap F S) g) _ w hw
 
 /-- The isomorphism of the centralizers in the unit groups takes each element to a matching
 element. -/
