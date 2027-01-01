@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.SplitTorus
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.DVRExtension.Basic
-public import TauCeti.Topology.Algebra.Group.CompactElements
+public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed
@@ -58,8 +58,8 @@ Here `𝒢` is a reductive model of the torus `T`.
   `T(K)` is integral exactly when its powers have bounded denominators.
 * `TauCeti.IntegralModel.SmoothModel.IsReductive.isGreatest_integralPoints`: over a nonarchimedean
   local field, the integral points of `𝒢` are the greatest compact subgroup of `T(K)`.
-* `TauCeti.IntegralModel.SmoothModel.IsReductive.integralPoints_eq_compactElements`: they are the
-  compact elements of `T(K)`, which define unramified characters.
+* `TauCeti.IntegralModel.SmoothModel.IsReductive.integralPoints_eq_generatedByCompactSubgroups`:
+  they are the compact elements of `T(K)`, which define unramified characters.
 * `TauCeti.IntegralModel.IsHyperspecialSubgroup.eq_of_torus`: `T` has at most one hyperspecial
   subgroup.
 * `TauCeti.IntegralModel.isHyperspecialSubgroup_splitTorus_iff`: the hyperspecial subgroup of the
@@ -331,14 +331,15 @@ theorem IsReductive.isGreatest_integralPoints (hT : torusCommHopfAlgProperty E T
 
 /-- The integral points of a reductive model of a commutative group over a nonarchimedean local
 field are the compact elements of the group of rational points. The group is necessarily a torus. -/
-theorem IsReductive.integralPoints_eq_compactElements [_root_.Coalgebra.IsCocomm E T]
+theorem IsReductive.integralPoints_eq_generatedByCompactSubgroups [_root_.Coalgebra.IsCocomm E T]
     {𝒢 : SmoothModel 𝒪[E] E T} (h𝒢 : 𝒢.IsReductive) :
-    𝒢.integralPoints = compactElements (WithConv (T →ₐ[E] E)) := by
+    𝒢.integralPoints = generatedByCompactSubgroups (WithConv (T →ₐ[E] E)) := by
   have hT : torusCommHopfAlgProperty E T := h𝒢.genericFiber.torus_of_geometricallySolvable
     (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm _ _)
   refine le_antisymm
-    (𝒢.integralPoints.le_compactElements (h𝒢.isGreatest_integralPoints hT).1) fun x hx ↦ ?_
-  obtain ⟨C, hC, hxC⟩ := mem_compactElements_iff.1 hx
+    (𝒢.integralPoints.le_generatedByCompactSubgroups (h𝒢.isGreatest_integralPoints hT).1)
+    fun x hx ↦ ?_
+  obtain ⟨C, hC, hxC⟩ := mem_generatedByCompactSubgroups_iff.1 hx
   exact (h𝒢.isGreatest_integralPoints hT).2 hC hxC
 
 end LocalField
