@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.FamilyVariation
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -42,6 +44,8 @@ smooth vector fields along `(Φ ·).2`. It uses no connection on `V`.
 * `TauCeti.Manifold.contMDiffAt_snd_totalSpaceMk_smul`: for a `C^n` section `ξ`, the family of maps
   `(t, y) ↦ (Φ (y, t • ξ y)).2` is jointly `C^n`.
 * `TauCeti.Manifold.contMDiffAt_fiberwiseDeriv_apply`: `L_w` sends smooth fields to smooth fields.
+* `TauCeti.Manifold.bijective_fiberwiseDeriv`: `L_w` is bijective when `Φ` is a partial
+  diffeomorphism over the identity of `M` and `w` lies in its source.
 -/
 
 public section
@@ -136,6 +140,41 @@ theorem contMDiffAt_snd_totalSpaceMk_smul {n : ℕ∞ω} {Φ : TotalSpace F V �
       (Function.uncurry fun (t : ℝ) y ↦ (Φ (TotalSpace.mk' F y (t • ξ y))).2) (t₀, x) :=
   contMDiffAt_snd.comp (t₀, x) (hΦ.comp (t₀, x)
     (contMDiffAt_fst.smul_totalSpace (hξ.comp (t₀, x) contMDiffAt_snd)))
+
+/-- If `Φ` is a partial diffeomorphism from the total space of `V` to `M × N` over the identity of
+`M`, then its derivative along the fibre through a point of its source is bijective. -/
+theorem bijective_fiberwiseDeriv {n : ℕ∞ω}
+    {Φ : PartialDiffeomorph (I.prod 𝓘(ℝ, F)) (I.prod I') (TotalSpace F V) (M × N) n} (hn : n ≠ 0)
+    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {w : TotalSpace F V} (hw : w ∈ Φ.source) :
+    Function.Bijective (fiberwiseDeriv I I' Φ w) := by
+  have hbase := FiberBundle.mem_baseSet_trivializationAt F V w.proj
+  have hinv := (Φ.isInvertible_mfderiv hn hw).bijective
+  have hfst (ζ : E × F) : (mfderiv (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w ζ : E × E').1 = ζ.1 :=
+    fst_mfderiv_apply_of_proj_eq (Φ.mdifferentiableAt hn hw)
+      (eventually_of_mem (Φ.open_source.mem_nhds hw) hproj) ζ
+  -- By definition `L_w b` is the second component of `dΦ_w (0, b)`, for `b` read in the
+  -- trivialization; the tangent spaces are the model spaces `E × F` and `E × E'` by definition.
+  have hL (b : V w.proj) : (fiberwiseDeriv I I' Φ w b : E') =
+      (mfderiv (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w
+        (((0 : E), (trivializationAt F V w.proj).continuousLinearMapAt ℝ w.proj b) : E × F) :
+          E × E').2 := rfl
+  constructor
+  · refine (injective_iff_map_eq_zero (fiberwiseDeriv I I' Φ w)).2 fun b hb ↦ ?_
+    have h0 := hinv.injective ((Prod.ext (hfst _) ((hL b).symm.trans hb) :
+      (mfderiv (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w
+        (((0 : E), (trivializationAt F V w.proj).continuousLinearMapAt ℝ w.proj b) : E × F) :
+          E × E') = 0).trans (map_zero (mfderiv (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w)).symm)
+    rw [← (trivializationAt F V w.proj).symmL_continuousLinearMapAt (R := ℝ) hbase b,
+      show (trivializationAt F V w.proj).continuousLinearMapAt ℝ w.proj b = 0 from
+        congrArg Prod.snd h0, map_zero]
+  · intro c
+    obtain ⟨ζ, hζ⟩ := hinv.surjective ((0, c) : E × E')
+    refine ⟨(trivializationAt F V w.proj).symmL ℝ w.proj (ζ : E × F).2, (hL _).trans ?_⟩
+    rw [(trivializationAt F V w.proj).continuousLinearMapAt_symmL hbase]
+    have hζ' : (((0 : E), (ζ : E × F).2) : E × F) = ζ :=
+      Prod.ext ((congrArg Prod.fst hζ).symm.trans (hfst ζ)) rfl
+    exact (congrArg (fun z : E × F ↦ (mfderiv (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w z : E × E').2)
+      hζ').trans (congrArg Prod.snd hζ)
 
 section Smooth
 

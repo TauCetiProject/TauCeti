@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iwahori
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.LatticeStratification
+import TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Iwahori
 import TauCeti.NumberTheory.HeckeStacks.ADLV.FieldExtension
 
 /-!
@@ -221,15 +222,12 @@ theorem dimension_wittIwahoriLocus_nonneg_iff_of_forall_nonempty_iff
         .mk _ (GeneralLinear.iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
           (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)).unit w) := by
   have : CharP k p := (algebraMap k K).charP (algebraMap k K).injective p
-  refine dimension_nonneg_iff.trans ⟨?_, fun hb ↦ ?_⟩
-  · rintro ⟨L, hL, ⟨y⟩⟩
-    obtain ⟨L, _, _, _, hL, y, -⟩ := (pointSet.mk hL y).exists_isAlgClosed_mk_eq_toENat_trdeg_eq
-    have h := (h L hL).1 ⟨_, y.property⟩
-    rw [← wittMapGL_iwahoriWeylLift k] at h ⊢
-    exact (twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff_of_isAlgClosed L K).1 h
-  · have hK : CommAlgCat.isPerfectFpAlgebra p (.of k K) :=
-      CommAlgCat.isPerfectFpAlgebra_of_perfectRing k K
-    exact ⟨⟨.of k K, hK⟩, Field.toIsField K, ((h K hK).2 hb).to_subtype⟩
+  refine ⟨fun hb ↦ ?_, dimension_wittIwahoriLocus_nonneg_of_twistedConjClasses_mk_eq K⟩
+  obtain ⟨L, hL, ⟨y⟩⟩ := dimension_nonneg_iff.1 hb
+  obtain ⟨L, _, _, _, hL, y, -⟩ := (pointSet.mk hL y).exists_isAlgClosed_mk_eq_toENat_trdeg_eq
+  have h := (h L hL).1 ⟨_, y.property⟩
+  rw [← wittMapGL_iwahoriWeylLift k] at h ⊢
+  exact (twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff_of_isAlgClosed L K).1 h
 
 /-! ### The superbasic locus -/
 

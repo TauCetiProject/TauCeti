@@ -169,8 +169,6 @@ section Euclidean
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F]
 
-attribute [local instance] instIsContinuousRiemannianBundleInnerProductSpace
-
 /-- On a Euclidean source, the energy is `TauCeti.mapDirichletEnergyOn`. -/
 theorem energyOn_eq_mapDirichletEnergyOn (u : F → N) (K : Set F) :
     energyOn 𝓘(ℝ, F) J u K = mapDirichletEnergyOn J u K := by

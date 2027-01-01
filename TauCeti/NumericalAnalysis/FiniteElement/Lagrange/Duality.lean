@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.NumericalAnalysis.Galerkin.DirichletProblem
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Approximation
@@ -17,11 +18,16 @@ Dirichlet Galerkin solution. The adjoint solution has zero boundary values, so i
 Scott–Zhang interpolant is an admissible test function. The gradient estimate for this
 interpolant uses only degree one of approximation, even for higher degree elements.
 
+With Céa's lemma this bounds the difference of the exact and the discrete solution operators in the
+operator norm of `L²(Ω)` by a multiple of the mesh size.
+
 ## Main results
 
 * `TauCeti.exists_norm_value_le_mul_meshSize_of_orthogonal`: the estimate on one mesh for every
   function that is orthogonal to the Lagrange space in the energy form.
 * `TauCeti.exists_aubinNitsche`: the estimate for the error of the Galerkin solution.
+* `TauCeti.exists_norm_solutionOperator_sub_le`: for the solution maps `S₀` on `H¹₀(Ω)` and `S` on a
+  Lagrange space of an elliptic compact form pair with value map `j`, `‖j ∘ S₀ - j ∘ S‖ ≤ C h`.
 
 ## References
 
@@ -107,5 +113,58 @@ theorem exists_aubinNitsche {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ
     rw [Affine.Simplex.cellDiam_def, Affine.Simplex.cellInball_def]
     exact isShapeRegular_iff.mp hσ n i) (hstars n) (u - uh)
     (huh.energyFormH1_coe_sub_eq_zero hAm hA_bound hu)
+
+attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace in
+/-- **Norm convergence of the discrete solution operators.** In positive dimension, let `P` be the
+compact form pair of the value map `H¹₀(Ω) → L²(Ω)` and the energy form of `-div(A ∇u)`, with `A`
+almost everywhere uniformly elliptic and strongly measurable, and let the adjoint problem have `H²`
+regularity. For every degree `k ≥ 1` and shape bound `σ` there is one constant `C` such that, for
+every mesh of `Ω` with connected stars and `h_K ≤ σ ρ_K` on each cell, the solution operators on
+`H¹₀(Ω)` and on the Lagrange space of degree `k` with zero boundary values differ by at most `C h`
+in the operator norm of `L²(Ω)`, where `h` is the mesh size. -/
+theorem exists_norm_solutionOperator_sub_le {d : ℕ} [NeZero d]
+    {Ω : Opens (EuclideanSpace ℝ (Fin d))}
+    {P : CompactFormPair ℝ (W1p0 volume Ω 2)
+      (Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))}
+    {A : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ} {lam Lam Creg : ℝ} {k : ℕ} (σ : ℝ)
+    (hk : 1 ≤ k) (hval : P.inclusion = W1p0.valueL)
+    (hform : ∀ u v, P.form u v = energyFormH1 A 0 0 (u : W1p volume Ω 2) (v : W1p volume Ω 2))
+    (hA : IsUniformlyEllipticAE volume (Ω : Set (EuclideanSpace ℝ (Fin d))) A lam Lam)
+    (hAm : AEStronglyMeasurable A (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
+    (hreg : HasAdjointH2Regularity volume Ω A Creg)
+    {S₀ : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ] W1p0 volume Ω 2}
+    (hS₀ : P.IsSolutionMap ⊤ S₀) :
+    ∃ C : ℝ, ∀ M : SimplicialMesh d, M.domainOpens = Ω →
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ S, P.IsSolutionMap (M.lagrangeSubmoduleW1p0 k Ω 2) S →
+        ‖P.inclusion ∘L S₀ - P.inclusion ∘L S‖ ≤ C * M.meshSize := by
+  -- Replace `A` by an almost everywhere equal field that is elliptic at every point.
+  obtain ⟨B, hAB, hB⟩ := hA.exists_ae_eq_uniformlyEllipticOn
+  replace hB := hB.mono_set (Set.subset_univ (Ω : Set (EuclideanSpace ℝ (Fin d))))
+  replace hAm := hAm.congr hAB
+  replace hform (u v) := (hform u v).trans (energyFormH1_congr_ae hAB .rfl .rfl _ _)
+  have hL : 0 ≤ Lam / lam := div_nonneg hB.upper_nonneg hB.pos.le
+  obtain ⟨C, hC, hAN⟩ := exists_aubinNitsche (σ := σ) hk
+    (fun _ hx ↦ hB.upper_bound hx) hAm (hreg.congr_ae hAB)
+  refine ⟨C * (Lam / lam * ‖S₀‖), fun M hM hσ hstar S hS ↦ ?_⟩
+  have hh := M.meshSize_nonneg
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ ?_
+  have hu := isGalerkinSolution_top_iff.1 (hS₀.isGalerkinSolution hval hform f)
+  have huh := hS.isGalerkinSolution hval hform f
+  have hcea := norm_gradient_sub_le_div_mul_norm_gradient_sub hB hAm hu huh (zero_mem _)
+  rw [ZeroMemClass.coe_zero, sub_zero] at hcea
+  calc ‖(P.inclusion ∘L S₀ - P.inclusion ∘L S) f‖
+      = ‖W1p.value ((S₀ f : W1p volume Ω 2) - (S f : W1p volume Ω 2))‖ := by
+        simp [hval, sub_apply]
+    _ ≤ C * M.meshSize * ‖W1p.gradient ((S₀ f : W1p volume Ω 2) - (S f : W1p volume Ω 2))‖ :=
+        hAN _ (fun _ ↦ hM) (isShapeRegular_const_iff.2 hσ) (fun _ ↦ hstar) hu 0 _ huh
+    _ ≤ C * M.meshSize * (Lam / lam * (‖S₀‖ * ‖f‖)) := by
+        gcongr
+        refine hcea.trans ?_
+        gcongr
+        refine (W1p.norm_gradient_le _).trans ?_
+        rw [Submodule.norm_coe]
+        exact S₀.le_opNorm f
+    _ = C * (Lam / lam * ‖S₀‖) * M.meshSize * ‖f‖ := by ring
 
 end TauCeti
