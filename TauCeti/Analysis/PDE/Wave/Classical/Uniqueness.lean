@@ -32,8 +32,10 @@ space dimension, d'Alembert's formula gives such a uniqueness theorem directly
 (`TauCeti.PDE.eq_of_deriv_deriv_eq_add_of_eq_initial`).
 
 * **Uniqueness.** Two `C²` solutions with the same forcing and the same Cauchy data agree, on a
-  closed slab `[0, T] × E` (`TauCeti.eq_of_deriv_deriv_eq_laplacian_add_of_mem_Icc`) and on
-  `ℝ × E` (`TauCeti.eq_of_deriv_deriv_eq_laplacian_add`). The forcing is an arbitrary function.
+  closed slab `[0, T] × E`
+  (`TauCeti.eq_of_deriv_deriv_eq_laplacian_add_of_eq_initial_of_mem_Icc`) and on `ℝ × E`
+  (`TauCeti.eq_of_deriv_deriv_eq_laplacian_add_of_eq_initial`). The forcing is an arbitrary
+  function.
 * **Agreement with Duhamel's formula.** A `C²` solution with Schwartz data and forcing is
   `waveSolution f g + waveForcedSolution G`, on `[0, T] × E`
   (`TauCeti.eq_waveSolution_add_waveForcedSolution_of_mem_Icc`) and on `ℝ × E`
@@ -77,7 +79,7 @@ section Uniqueness
 open SymmetricHyperbolic
 
 /-- Scalar solutions of the free equation on `ℝⁿ` with zero data vanish. -/
-private theorem eq_zero_of_deriv_deriv_eq_laplacian {n : ℕ}
+private theorem eq_zero_of_deriv_deriv_eq_laplacian_of_initial_eq_zero {n : ℕ}
     {w : ℝ → EuclideanSpace ℝ (Fin n) → ℝ} {T : ℝ} (hT : 0 < T)
     (hw : ContDiffOn ℝ 2 (uncurry w) (Icc 0 T ×ˢ univ))
     (hwave : ∀ t ∈ Ioo 0 T, ∀ x, deriv (fun s ↦ deriv (fun r ↦ w r x) s) t = Δ (w t) x)
@@ -100,7 +102,7 @@ private theorem eq_zero_of_deriv_deriv_eq_laplacian {n : ℕ}
       (hw.differentiableOn two_ne_zero (0, y) ⟨h0T, mem_univ y⟩)
     have hz : (fun z ↦ uncurry w ((0 : ℝ), z)) = fun _ ↦ 0 := funext h0
     rw [hz] at h
-    exact (congrArg (· v) (h.unique (hasFDerivAt_const (0 : ℝ) y)) :)
+    simpa using congrArg (· v) (h.unique (hasFDerivAt_const (0 : ℝ) y))
   have hU := isClassicalSolution_waveSystem (G := 0) hT hw (by simpa using hwave)
   have hzero (s : ℝ) (hs : s ∈ Icc 0 T) : fderivWithin ℝ (uncurry w) S (s, x) (1, 0) = 0 := by
     have h := hU.eq_zero_of_dist_lt (x₀ := x) (R := T + 1) isSymmetricHyperbolic_waveSystem
@@ -128,7 +130,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 satisfy `∂ₜ²u = Δu + G` and `∂ₜ²v = Δv + G` at the times `0 < t < T`, with the same initial
 displacement and the same initial velocity. Then `u = v` on `[0, T] × E`. No growth condition at
 infinity and no regularity of the forcing `G` is assumed. -/
-theorem eq_of_deriv_deriv_eq_laplacian_add_of_mem_Icc {u v G : ℝ → E → F} {T : ℝ}
+theorem eq_of_deriv_deriv_eq_laplacian_add_of_eq_initial_of_mem_Icc {u v G : ℝ → E → F} {T : ℝ}
     (hu : ContDiffOn ℝ 2 (uncurry u) (Icc 0 T ×ˢ univ))
     (hv : ContDiffOn ℝ 2 (uncurry v) (Icc 0 T ×ˢ univ))
     (hwu : ∀ t ∈ Ioo 0 T, ∀ x, deriv (fun s ↦ deriv (fun r ↦ u r x) s) t = Δ (u t) x + G t x)
@@ -155,8 +157,9 @@ theorem eq_of_deriv_deriv_eq_laplacian_add_of_mem_Icc {u v G : ℝ → E → F} 
       DifferentiableWithinAt ℝ (fun r ↦ z r y) (Icc 0 T) 0 :=
     (hz.comp (contDiff_id.prodMk contDiff_const).contDiffOn
       fun _ hr ↦ ⟨hr, mem_univ y⟩).differentiableOn two_ne_zero 0 h0T
-  have key := eq_zero_of_deriv_deriv_eq_laplacian (w := fun s y ↦ ℓ (u s (e y) - v s (e y))) hT
-    ?_ (fun s hs y ↦ ?_) (fun y ↦ by simp [h0]) (fun y ↦ ?_) ht (e.symm x)
+  have key := eq_zero_of_deriv_deriv_eq_laplacian_of_initial_eq_zero
+    (w := fun s y ↦ ℓ (u s (e y) - v s (e y))) hT ?_ (fun s hs y ↦ ?_) (fun y ↦ by simp [h0])
+    (fun y ↦ ?_) ht (e.symm x)
   · simpa [sub_eq_zero] using key
   · exact ℓ.contDiff.comp_contDiffOn ((hu.sub hv).comp
       (contDiff_fst.prodMk (e.toContinuousLinearEquiv.contDiff.comp contDiff_snd)).contDiffOn
@@ -184,8 +187,8 @@ theorem eq_of_deriv_deriv_eq_laplacian_add_of_mem_Icc {u v G : ℝ → E → F} 
 /-- **Uniqueness for the Cauchy problem.** Two `C²` solutions of `∂ₜ²u = Δu + G` on `ℝ × E` with the
 same initial displacement and the same initial velocity are equal. No growth condition at infinity
 and no regularity of the forcing `G` is assumed. -/
-theorem eq_of_deriv_deriv_eq_laplacian_add {u v G : ℝ → E → F} (hu : ContDiff ℝ 2 (uncurry u))
-    (hv : ContDiff ℝ 2 (uncurry v))
+theorem eq_of_deriv_deriv_eq_laplacian_add_of_eq_initial {u v G : ℝ → E → F}
+    (hu : ContDiff ℝ 2 (uncurry u)) (hv : ContDiff ℝ 2 (uncurry v))
     (hwu : ∀ t x, deriv (fun s ↦ deriv (fun r ↦ u r x) s) t = Δ (u t) x + G t x)
     (hwv : ∀ t x, deriv (fun s ↦ deriv (fun r ↦ v r x) s) t = Δ (v t) x + G t x)
     (h0 : u 0 = v 0) (h1 : ∀ x, deriv (fun s ↦ u s x) 0 = deriv (fun s ↦ v s x) 0) : u = v := by
@@ -201,7 +204,7 @@ theorem eq_of_deriv_deriv_eq_laplacian_add {u v G : ℝ → E → F} (hu : ContD
     obtain rfl | ht := ht.eq_or_lt
     · rw [h0]
     have hmem : (0 : ℝ) ∈ Icc 0 t := left_mem_Icc.2 ht.le
-    refine eq_of_deriv_deriv_eq_laplacian_add_of_mem_Icc hu.contDiffOn hv.contDiffOn
+    refine eq_of_deriv_deriv_eq_laplacian_add_of_eq_initial_of_mem_Icc hu.contDiffOn hv.contDiffOn
       (fun s _ ↦ hwu s) (fun s _ ↦ hwv s) (congrFun h0) (fun y ↦ ?_) (right_mem_Icc.2 ht.le) x
     rw [(hdiff hu y 0).derivWithin (uniqueDiffOn_Icc ht 0 hmem),
       (hdiff hv y 0).derivWithin (uniqueDiffOn_Icc ht 0 hmem), h1]
@@ -247,7 +250,7 @@ theorem eq_waveSolution_add_waveForcedSolution_of_mem_Icc (hG : Continuous G) {u
   obtain rfl | hT := (ht.1.trans ht.2).eq_or_lt
   · simp [le_antisymm ht.2 ht.1, h0, waveSolution_time_zero]
   have hmem : (0 : ℝ) ∈ Icc 0 T := left_mem_Icc.2 hT.le
-  refine eq_of_deriv_deriv_eq_laplacian_add_of_mem_Icc (G := fun t ↦ G t) hu
+  refine eq_of_deriv_deriv_eq_laplacian_add_of_eq_initial_of_mem_Icc (G := fun t ↦ G t) hu
     (contDiff_uncurry_waveSolution_add_waveForcedSolution f g hG).contDiffOn hwave
     (fun s _ ↦ deriv_deriv_waveSolution_add_waveForcedSolution f g hG s)
     (fun y ↦ by simp [h0, waveSolution_time_zero]) (fun y ↦ ?_) ht x
@@ -263,7 +266,7 @@ theorem eq_waveSolution_add_waveForcedSolution (hG : Continuous G) {u : ℝ → 
     (hwave : ∀ t x, deriv (fun s ↦ deriv (fun r ↦ u r x) s) t = Δ (u t) x + G t x)
     (h0 : u 0 = f) (h1 : ∀ x, deriv (fun s ↦ u s x) 0 = g x) :
     u = waveSolution f g + waveForcedSolution G :=
-  eq_of_deriv_deriv_eq_laplacian_add (G := fun t ↦ G t) hu
+  eq_of_deriv_deriv_eq_laplacian_add_of_eq_initial (G := fun t ↦ G t) hu
     (contDiff_uncurry_waveSolution_add_waveForcedSolution f g hG) hwave
     (deriv_deriv_waveSolution_add_waveForcedSolution f g hG)
     (by simp [h0, waveSolution_time_zero])
@@ -276,7 +279,7 @@ theorem eq_waveSolution_add_waveForcedSolution (hG : Continuous G) {u : ℝ → 
 theorem eq_waveSolution {u : ℝ → E → F} (hu : ContDiff ℝ 2 (uncurry u))
     (hwave : ∀ t x, deriv (fun s ↦ deriv (fun r ↦ u r x) s) t = Δ (u t) x)
     (h0 : u 0 = f) (h1 : ∀ x, deriv (fun s ↦ u s x) 0 = g x) : u = waveSolution f g :=
-  eq_of_deriv_deriv_eq_laplacian_add (G := 0) hu
+  eq_of_deriv_deriv_eq_laplacian_add_of_eq_initial (G := 0) hu
     ((contDiff_waveSolution f g).of_le (by simp)) (by simpa using hwave)
     (by simp) (by rw [h0, waveSolution_time_zero])
     fun x ↦ (h1 x).trans (deriv_waveSolution_time_zero f g x).symm

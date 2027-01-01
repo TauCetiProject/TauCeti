@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.TangentCone.Prod
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Prod
 
@@ -161,22 +160,16 @@ theorem isClassicalSolution_waveSystem {w G : ℝ → EuclideanSpace ℝ (Fin n)
       simp only [U, uncurry_apply_pair, components_apply]
     rw [h]
     exact (components n).hasFDerivAt.comp (t, x) hH
-  have hUt : deriv (fun s ↦ U s x) t = components n (H (1, 0)) := by
-    have h := (hasDerivAt_slice_left hU.differentiableAt).deriv
-    simpa only [hU.fderiv, uncurry_apply_pair, ContinuousLinearMap.comp_apply] using h
-  have hUx (j : Fin n) : fderiv ℝ (U t) x (EuclideanSpace.single j 1) =
-      components n (H (0, EuclideanSpace.single j 1)) := by
-    have h := hU.differentiableAt.fderiv_apply_zero_mk (EuclideanSpace.single j 1)
-    rw [hU.fderiv, ContinuousLinearMap.comp_apply] at h
-    simpa only [uncurry_apply_pair] using h.symm
   have hsymm (v v' : ℝ × EuclideanSpace ℝ (Fin n)) : H v v' = H v' v :=
     (hw2.isSymmSndFDerivAt (by simp)).eq v v'
-  have htt : H (1, 0) (1, 0) = deriv (fun s ↦ deriv (fun r ↦ w r x) s) t :=
-    (fderiv_fderiv_slice_left_apply hw2 1 1).symm.trans (fderiv_fderiv_apply_one_one _ t)
+  have htt : H (1, 0) (1, 0) = deriv (fun s ↦ deriv (fun r ↦ w r x) s) t := by
+    simpa only [fderiv_fderiv_apply_one_one, uncurry_apply_pair] using
+      (fderiv_fderiv_slice_left_apply hw2 1 1).symm
   have hlap : ∑ j, H (0, EuclideanSpace.single j 1) (0, EuclideanSpace.single j 1) = Δ (w t) x := by
     simpa using (hw2.laplacian_comp_prodMk_eq_sum (EuclideanSpace.basisFun (Fin n) ℝ)).symm
-  rw [LinearSystem.apply_def, waveSystem_A0, waveSystem_B, one_mulVec, zero_mulVec, add_zero, hUt]
-  simp only [hUx, sum_waveSystem_A_mulVec, components_apply]
+  rw [LinearSystem.apply_eq_fderiv_uncurry _ hU.differentiableAt, hU.fderiv, waveSystem_A0,
+    waveSystem_B, one_mulVec, zero_mulVec, add_zero]
+  simp only [ContinuousLinearMap.comp_apply, sum_waveSystem_A_mulVec, components_apply]
   ext i
   refine Fin.cases ?_ (fun k ↦ ?_) i
   · simp [htt, hlap, hwave t ht x]
