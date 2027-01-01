@@ -162,11 +162,8 @@ theorem isWhittakerFunction_whittakerCoefficient (hK : ∀ ξ : K, ψ (algebraMa
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) :
     IsWhittakerFunction (Circle.coeHom.compAddChar ψ) (whittakerCoefficient ψ φ) :=
-  isWhittakerFunction_iff.2 fun u g ↦ by
-    rw [whittakerCoefficient_upperUnitriangularGroup_mul hK hφ,
-      UpperUnitriangularGroup.adjacentChar_apply, UpperUnitriangularGroup.adjacentChar_apply,
-      MonoidHom.coe_compAddChar, Function.comp_apply]
-    exact congrArg (· * _) (Circle.coeHom_apply _).symm
+  isWhittakerFunction_coeHom_compAddChar_iff.2
+    (whittakerCoefficient_upperUnitriangularGroup_mul hK hφ)
 
 /-- If `φ` is left invariant under `N(K)`, then so is its Whittaker coefficient. -/
 theorem whittakerCoefficient_upperUnitriangularGroupMap_mul

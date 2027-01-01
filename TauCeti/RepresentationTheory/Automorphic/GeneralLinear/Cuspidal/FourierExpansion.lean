@@ -85,7 +85,8 @@ theorem hasSum_lastColumnCoefficient (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) : ℂ)⁻¹ * φ (leftCornerGL 1 x * g)
   have ha (ξ : {ξ : Fin (n + 1) → K // ξ ≠ 0}) : lastColumnCoefficient ψ φ
       (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (s ξ)) 0 * g) = a ξ := by
-    rw [lastColumnCoefficient_leftCornerGL_map_zero_mul hK hφ, hs]
+    rw [lastColumnCoefficient_leftCornerGL_map_zero_mul hK hcol
+      (isLeftMirabolicInvariant_iff.1 hφ _ 0), hs]
   have ha0 : ∀ ξ ∉ Set.range (Subtype.val : {ξ : Fin (n + 1) → K // ξ ≠ 0} → _), a ξ = 0 := by
     intro ξ hξ
     obtain rfl : ξ = 0 := by simpa using hξ
