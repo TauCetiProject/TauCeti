@@ -363,17 +363,8 @@ theorem congr (ha : IsSemiclassicalSymbol I δ m a) {a' : ℝ → E → F} (haa'
 
 end IsSemiclassicalSymbol
 
-/-- A constant family lies in `S^0_δ`, over any set of parameters and for any type `δ`. -/
-theorem isSemiclassicalSymbol_const (c : F) : IsSemiclassicalSymbol I δ 0 fun _ (_ : E) ↦ c := by
-  refine ⟨fun _ _ ↦ contDiff_const, fun k ↦ ne_top_of_le_ne_top (eNorm_ne_top (x := c))
-    (semiclassicalSymbolSeminorm_le_iff.2 fun h _ ↦ ?_)⟩
-  rw [symbolSeminorm_const]
-  split_ifs with hk
-  · simp [hk]
-  · simp
-
 /-- A family of constants that is bounded uniformly in the parameter lies in `S^0_δ`, over any set
-of parameters and for any type `δ`. -/
+of parameters and for any `δ : ℝ`. -/
 theorem isSemiclassicalSymbol_const_of_norm_le {c : ℝ → F} {C : ℝ} (hc : ∀ h ∈ I, ‖c h‖ ≤ C) :
     IsSemiclassicalSymbol I δ 0 fun h (_ : E) ↦ c h := by
   refine ⟨fun _ _ ↦ contDiff_const, fun k ↦ ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := C))
@@ -382,6 +373,10 @@ theorem isSemiclassicalSymbol_const_of_norm_le {c : ℝ → F} {C : ℝ} (hc : �
   split_ifs with hk
   · simpa [hk, ← ofReal_norm] using ENNReal.ofReal_le_ofReal (hc h hh)
   · simp
+
+/-- A constant family lies in `S^0_δ`, over any set of parameters and for any `δ : ℝ`. -/
+theorem isSemiclassicalSymbol_const (c : F) : IsSemiclassicalSymbol I δ 0 fun _ (_ : E) ↦ c :=
+  isSemiclassicalSymbol_const_of_norm_le (C := ‖c‖) fun _ _ ↦ le_rfl
 
 namespace IsSemiclassicalSymbol
 

@@ -53,6 +53,8 @@ under the rescaling `x ↦ h x`, `y ↦ h y`, `η ↦ η / h`.
 
 * `TauCeti.bchTaylorCoeff_smul`, `TauCeti.isGlobalSymbol_bchTaylorCoeff`: the Taylor coefficient
   of degree `k` in `η` is a homogeneous polynomial of degree `k`, hence a symbol of order `k`.
+* `TauCeti.bchCoeff_add_left`, `TauCeti.bchCoeff_add_right`, `TauCeti.bchCoeff_smul_left`,
+  `TauCeti.bchCoeff_smul_right`: `C j` is bilinear, on inputs that are `C^j` at the point.
 * `TauCeti.bchCoeff_zero`: `C 0 (a, b) = a b`.
 * `TauCeti.bchCoeff_comp_smul`: `C j (a_h, b_h) = h ^ j (C j (a, b))_h`, where `c_h = c (h • ·)`.
 * `TauCeti.bchCoeff_const_left`, `TauCeti.bchCoeff_const_right`: for `j ≥ 1`, `C j (a, b)`
@@ -60,8 +62,8 @@ under the rescaling `x ↦ h x`, `y ↦ h y`, `η ↦ η / h`.
 * `TauCeti.bchCoeff_eq_zero_of_isMulCommutative`: for a commutative group `C j = 0` for `j ≥ 1`,
   since then `{x, y} = 0` near the origin.
 * `TauCeti.IsGlobalSymbol.bchCoeff`: `C j` maps `S ^ m₁ × S ^ m₂` to `S ^ (m₁ + m₂ - j)`.
-* `TauCeti.IsSemiclassicalSymbol.bchCoeff`: over `h ∈ (0, 1]`, `C j` maps `S ^ m₁_δ × S ^ m₂_δ` to
-  `h ^ (-2 δ j) S ^ (m₁ + m₂ - j)_δ`.
+* `TauCeti.IsSemiclassicalSymbol.bchCoeff`: for `δ ≥ 0` and over `h ∈ (0, 1]`, `C j` maps
+  `S ^ m₁_δ × S ^ m₂_δ` to `h ^ (-2 δ j) S ^ (m₁ + m₂ - j)_δ`.
 
 ## References
 
@@ -143,14 +145,13 @@ theorem bchTaylorCoeff_smul (P Q k : ℕ) (u : Fin P → E) (v : Fin Q → E) (h
 polynomial of degree `k`. -/
 theorem isGlobalSymbol_bchTaylorCoeff (P Q k : ℕ) (u : Fin P → E) (v : Fin Q → E) :
     IsGlobalSymbol k (bchTaylorCoeff G P Q k u v) := by
-  rw [show bchTaylorCoeff G P Q k u v = fun η ↦ bchTaylorCoeff G P Q k u v η from rfl]
-  simp only [bchTaylorCoeff_def]
-  exact (ContinuousMultilinearMap.isGlobalSymbol_apply_const _).const_smul (𝕜 := ℂ) _
+  rw [funext (bchTaylorCoeff_def G P Q k u v)]
+  simpa using (isGlobalSymbol_const _).mul (ContinuousMultilinearMap.isGlobalSymbol_apply_const _)
 
 /-- The Taylor coefficients of degree `0` in `η` and positive degree in `(x, y)` vanish, since
 `Ω(x, y, 0) = 1`. -/
-theorem bchTaylorCoeff_zero_right {P Q : ℕ} (hPQ : P + Q ≠ 0) (u : Fin P → E) (v : Fin Q → E)
-    (η : E) : bchTaylorCoeff G P Q 0 u v η = 0 := by
+theorem bchTaylorCoeff_degree_zero_eq_zero {P Q : ℕ} (hPQ : P + Q ≠ 0) (u : Fin P → E)
+    (v : Fin Q → E) (η : E) : bchTaylorCoeff G P Q 0 u v η = 0 := by
   simp [bchTaylorCoeff_def, iteratedFDeriv_const_of_ne hPQ]
 
 /-- For a commutative group every Taylor coefficient of positive degree in `(x, y)` vanishes,
@@ -203,6 +204,60 @@ theorem bchCoeff_def (j : ℕ) (a b : E → ℂ) (η : E) :
     else 0 :=
   (rfl)
 
+omit [FiniteDimensional ℝ E] in
+/-- `iteratedFDeriv` commutes with complex scalar multiples, with no smoothness hypothesis: for
+`c ≠ 0`, multiplication by `c` is a continuous linear equivalence. -/
+private theorem iteratedFDeriv_complex_smul_apply (c : ℂ) (f : E → ℂ) (x : E) (n : ℕ) :
+    iteratedFDeriv ℝ n (c • f) x = c • iteratedFDeriv ℝ n f x := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  · have h := (ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (M₁ := ℂ)
+      (Units.mk0 c hc)).iteratedFDeriv_comp_left (f := f) (x := x) (i := n)
+    ext v
+    simpa [Function.comp_def, Pi.smul_def] using congr($h v)
+
+/-- `C j` is additive in its first argument, at a point where both summands are `C^j`. -/
+theorem bchCoeff_add_left {j : ℕ} {a a' : E → ℂ} {η : E} (ha : ContDiffAt ℝ j a η)
+    (ha' : ContDiffAt ℝ j a' η) (b : E → ℂ) :
+    bchCoeff G j (a + a') b η = bchCoeff G j a b η + bchCoeff G j a' b η := by
+  simp only [bchCoeff_def, ← sum_add_distrib]
+  refine sum_congr rfl fun P hP ↦ sum_congr rfl fun Q _ ↦ ?_
+  have hPj : (P : WithTop ℕ∞) ≤ j := by exact_mod_cast Nat.lt_succ_iff.1 (mem_range.1 hP)
+  split_ifs
+  · simp only [iteratedFDeriv_add_apply (ha.of_le hPj) (ha'.of_le hPj),
+      add_apply, add_mul, mul_add, sum_add_distrib]
+  · simp
+
+/-- `C j` is additive in its second argument, at a point where both summands are `C^j`. -/
+theorem bchCoeff_add_right {j : ℕ} (a : E → ℂ) {b b' : E → ℂ} {η : E} (hb : ContDiffAt ℝ j b η)
+    (hb' : ContDiffAt ℝ j b' η) :
+    bchCoeff G j a (b + b') η = bchCoeff G j a b η + bchCoeff G j a b' η := by
+  simp only [bchCoeff_def, ← sum_add_distrib]
+  refine sum_congr rfl fun P _ ↦ sum_congr rfl fun Q hQ ↦ ?_
+  have hQj : (Q : WithTop ℕ∞) ≤ j := by exact_mod_cast Nat.lt_succ_iff.1 (mem_range.1 hQ)
+  split_ifs
+  · simp only [iteratedFDeriv_add_apply (hb.of_le hQj) (hb'.of_le hQj),
+      add_apply, mul_add, sum_add_distrib]
+  · simp
+
+/-- `C j` is homogeneous in its first argument. -/
+theorem bchCoeff_smul_left (j : ℕ) (c : ℂ) (a b : E → ℂ) :
+    bchCoeff G j (c • a) b = c • bchCoeff G j a b := by
+  ext η
+  simp only [bchCoeff_def, iteratedFDeriv_complex_smul_apply, Pi.smul_apply, smul_apply,
+    smul_eq_mul, mul_sum, mul_ite, mul_zero]
+  exact sum_congr rfl fun P _ ↦ sum_congr rfl fun Q _ ↦ if_congr Iff.rfl
+    (sum_congr rfl fun i _ ↦ sum_congr rfl fun l _ ↦ by ring) rfl
+
+/-- `C j` is homogeneous in its second argument. -/
+theorem bchCoeff_smul_right (j : ℕ) (c : ℂ) (a b : E → ℂ) :
+    bchCoeff G j a (c • b) = c • bchCoeff G j a b := by
+  ext η
+  simp only [bchCoeff_def, iteratedFDeriv_complex_smul_apply, Pi.smul_apply, smul_apply,
+    smul_eq_mul, mul_sum, mul_ite, mul_zero]
+  exact sum_congr rfl fun P _ ↦ sum_congr rfl fun Q _ ↦ if_congr Iff.rfl
+    (sum_congr rfl fun i _ ↦ sum_congr rfl fun l _ ↦ by ring) rfl
+
 /-- **The leading coefficient is the product**: `C 0 (a, b) = a b`. -/
 @[simp]
 theorem bchCoeff_zero (a b : E → ℂ) : bchCoeff G 0 a b = a * b := by
@@ -241,7 +296,7 @@ theorem bchCoeff_const_left {j : ℕ} (hj : j ≠ 0) (c : ℂ) (b : E → ℂ) :
   · rcases eq_or_ne P 0 with rfl | hP
     · -- For `P = 0` the degree in `η` is `Q - j = 0`.
       have hQj : Q - j = 0 := by simp at hQ; omega
-      simp [hQj, bchTaylorCoeff_zero_right G (show 0 + Q ≠ 0 by omega)]
+      simp [hQj, bchTaylorCoeff_degree_zero_eq_zero G (show 0 + Q ≠ 0 by omega)]
     · simp [iteratedFDeriv_const_of_ne hP]
   · rfl
 
@@ -256,7 +311,7 @@ theorem bchCoeff_const_right {j : ℕ} (hj : j ≠ 0) (a : E → ℂ) (c : ℂ) 
   · rcases eq_or_ne Q 0 with rfl | hQ
     · -- For `Q = 0` the degree in `η` is `P - j = 0`.
       have hPj : P - j = 0 := by simp at hP; omega
-      simp [hPj, bchTaylorCoeff_zero_right G (show P + 0 ≠ 0 by omega)]
+      simp [hPj, bchTaylorCoeff_degree_zero_eq_zero G (show P + 0 ≠ 0 by omega)]
     · simp [iteratedFDeriv_const_of_ne hQ]
   · rfl
 
@@ -278,8 +333,7 @@ of degree `k` in `η` times derivatives of orders `P` and `Q` of `a` and `b`, of
 theorem IsGlobalSymbol.bchCoeff {m₁ m₂ : ℝ} {a b : E → ℂ} (ha : IsGlobalSymbol m₁ a)
     (hb : IsGlobalSymbol m₂ b) (j : ℕ) :
     IsGlobalSymbol (m₁ + m₂ - j) (TauCeti.bchCoeff G j a b) := by
-  rw [show TauCeti.bchCoeff G j a b = fun η ↦ TauCeti.bchCoeff G j a b η from rfl]
-  simp only [bchCoeff_def]
+  rw [funext (bchCoeff_def G j a b)]
   refine IsGlobalSymbol.sum _ fun P _ ↦ IsGlobalSymbol.sum _ fun Q _ ↦ ?_
   split_ifs with hPQ
   · have hk : ((P + Q - j : ℕ) : ℝ) + ((m₁ - P) + (m₂ - Q)) = m₁ + m₂ - j := by
@@ -337,11 +391,11 @@ private theorem isSemiclassicalSymbol_bchCoeff_term {I : Set ℝ} (hI : I ⊆ Io
   simp only [ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.mul_apply',
     ContinuousMultilinearMap.apply_apply]
 
-/-- **The semiclassical orders of the BCH coefficients**: over parameters `h ∈ (0, 1]`, `C j`
-maps `S ^ m₁_δ × S ^ m₂_δ` to `h ^ (-2 δ j) S ^ (m₁ + m₂ - j)_δ` (Nelson–Venkatesh (4.11)), that
-is, `h ↦ h ^ (2 δ j) C j (a h, b h)` lies in `S ^ (m₁ + m₂ - j)_δ`. The term of multidegree
-`(P, Q, k)` differentiates `a` and `b` `P` and `Q` times, costing `h ^ (-δ (P + Q))`, and
-`P, Q ≤ j`. -/
+/-- **The semiclassical orders of the BCH coefficients**: for `δ ≥ 0` and over parameters
+`h ∈ (0, 1]`, `C j` maps `S ^ m₁_δ × S ^ m₂_δ` to `h ^ (-2 δ j) S ^ (m₁ + m₂ - j)_δ`
+(Nelson–Venkatesh (4.11)), that is, `h ↦ h ^ (2 δ j) C j (a h, b h)` lies in
+`S ^ (m₁ + m₂ - j)_δ`. The term of multidegree `(P, Q, k)` differentiates `a` and `b` `P` and `Q`
+times, costing `h ^ (-δ (P + Q))`, and `P, Q ≤ j`. -/
 theorem IsSemiclassicalSymbol.bchCoeff {I : Set ℝ} (hI : I ⊆ Ioc 0 1) {δ m₁ m₂ : ℝ}
     (hδ : 0 ≤ δ) {a b : ℝ → E → ℂ} (ha : IsSemiclassicalSymbol I δ m₁ a)
     (hb : IsSemiclassicalSymbol I δ m₂ b) (j : ℕ) :

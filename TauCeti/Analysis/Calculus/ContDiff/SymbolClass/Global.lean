@@ -430,10 +430,11 @@ theorem _root_.ContinuousMultilinearMap.isGlobalSymbol_apply_const {k : ℕ}
     IsGlobalSymbol k fun ξ ↦ μ fun _ ↦ ξ := by
   set D : E →L[ℝ] Fin k → E := ContinuousLinearMap.pi fun _ ↦ ContinuousLinearMap.id ℝ E
   have hDξ (ξ : E) : ‖D ξ‖ ≤ ‖ξ‖ := by
-    rw [show D ξ = fun _ ↦ ξ from rfl]
+    have h : D ξ = fun _ ↦ ξ := by ext; simp [D]
+    rw [h]
     exact pi_norm_const_le ξ
   have hD : ‖D‖ ≤ 1 := D.opNorm_le_bound zero_le_one fun ξ ↦ by simpa using hDξ ξ
-  have hf : (fun ξ ↦ μ fun _ ↦ ξ) = μ ∘ D := rfl
+  have hf : (fun ξ ↦ μ fun _ ↦ ξ) = μ ∘ D := funext fun ξ ↦ by simp [D]
   refine isGlobalSymbol_iff.2 ⟨μ.contDiff.comp D.contDiff,
     fun r ↦ ⟨k.descFactorial r * ‖μ‖, fun ξ ↦ ?_⟩⟩
   rw [hf, D.iteratedFDeriv_comp_right (μ.contDiff (n := ⊤)) ξ le_top]
