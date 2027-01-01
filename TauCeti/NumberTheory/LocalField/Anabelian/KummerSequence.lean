@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Torsion.TateModule
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Transfer
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.ZMod.Val
 
 /-!
@@ -30,7 +31,10 @@ through a character `G → (ℤ/ℓ^ν)ˣ` (`KummerSequence.levelCharacter`); th
 characters compatible, and they assemble to the **character** `χ : G → ℤ_ℓˣ` of the Kummer
 sequence (`KummerSequence.character`), the scalar by which `G` acts on the Tate module
 (`KummerSequence.smul_eq_character_smul`). For `G_K` and the Kummer sequence above it is the
-`ℓ`-adic cyclotomic character (Hyeon, Proposition 3.2).
+`ℓ`-adic cyclotomic character (Hyeon, Proposition 3.2). The character is assembled from the level
+characters the way Mathlib's `cyclotomicCharacter` is assembled from `modularCyclotomicCharacter`
+(`Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter`): the least representatives of the level
+characters are congruent modulo `ℓ^ν`, and `PadicInt.ofIntSeq` lifts them to `ℤ_ℓ`.
 
 Everything is invariant under isomorphisms by transport of structure: a topological group
 isomorphism `α : G ≃ₜ* G'` carries a Kummer sequence `(H_ν)` of `G` to the Kummer sequence
@@ -94,7 +98,7 @@ structure KummerSequence where
   card_level (ν : ℕ) :
     Nat.card (TateModuleLevel ℓ (Additive (TopologicalAbelianization (subgroup ν))) ν) = ℓ ^ ν
   /-- The transfer `H_ν^{ab} → H_{ν+1}^{ab}` restricts to a bijection of `ℓ^ν`-torsion. -/
-  bijective_transfer (ν : ℕ) :
+  levelMap_transferOfLE_bijective (ν : ℕ) :
     Function.Bijective (TateModule.levelMap (p := ℓ)
       (haveI := finiteIndex_subgroup (ν + 1)
        (transferOfLE (subgroup_succ_le ν) (isOpen_subgroup (ν + 1)) :
@@ -137,9 +141,9 @@ theorem transfer_apply (ν : ℕ) (x : Additive (TopologicalAbelianization (S.su
   (rfl)
 
 /-- The transfer restricts to a bijection `H_ν^{ab}[ℓ^ν] → H_{ν+1}^{ab}[ℓ^ν]`. -/
-theorem bijective_levelMap_transfer (ν : ℕ) :
+theorem levelMap_transfer_bijective (ν : ℕ) :
     Function.Bijective (TateModule.levelMap (p := ℓ) (S.transfer ν) ν) :=
-  S.bijective_transfer ν
+  S.levelMap_transferOfLE_bijective ν
 
 /-- Conjugation by `g : G` on `H_ν^{ab}`, written additively. -/
 def conj (g : G) (ν : ℕ) :
@@ -174,40 +178,20 @@ section LevelCharacter
 
 variable [NeZero ℓ]
 
-/-- A scalar of `ZMod (ℓ ^ ν)` is determined by its action on the level `H_ν^{ab}[ℓ^ν]`, which is
-cyclic of order `ℓ ^ ν`. -/
-theorem eq_of_forall_smul_eq {ν : ℕ} {c c' : ZMod (ℓ ^ ν)}
-    (h : ∀ x : S.Level ν, c • x = c' • x) : c = c' := by
-  obtain ⟨y, hy⟩ := IsAddCyclic.exists_generator (α := S.Level ν)
-  have horder : addOrderOf y = ℓ ^ ν := by
-    rw [addOrderOf_eq_card_of_forall_mem_zmultiples hy, S.card_level ν]
-  have hy0 : (c - c').val • y = 0 := by
-    rw [← ZMod.smul_eq_val_nsmul, sub_smul, h y, sub_self]
-  have hdvd := addOrderOf_dvd_of_nsmul_eq_zero hy0
-  rw [horder] at hdvd
-  rw [← sub_eq_zero, ← ZMod.val_eq_zero]
-  exact Nat.eq_zero_of_dvd_of_lt hdvd (ZMod.val_lt _)
-
-omit [NeZero ℓ] in
-/-- Conjugation by `g` acts on the cyclic level `H_ν^{ab}[ℓ^ν]` as multiplication by a scalar. -/
-theorem exists_levelMap_conj_eq_smul (g : G) (ν : ℕ) :
-    ∃ c : ZMod (ℓ ^ ν), ∀ x : S.Level ν, TateModule.levelMap (S.conj g ν) ν x = c • x := by
-  obtain ⟨m, hm⟩ := AddMonoidHom.map_addCyclic (TateModule.levelMap (p := ℓ) (S.conj g ν) ν)
-  exact ⟨m, fun x ↦ by rw [hm x, Int.cast_smul_eq_zsmul]⟩
-
-/-- The scalar by which `g` acts on the level `H_ν^{ab}[ℓ^ν]`. -/
+/-- The scalar by which `g` acts on the cyclic level `H_ν^{ab}[ℓ^ν]`. -/
 private def levelCharacterAux (ν : ℕ) (g : G) : ZMod (ℓ ^ ν) :=
-  (S.exists_levelMap_conj_eq_smul g ν).choose
+  (TauCeti.TateModule.exists_levelMap_eq_smul (S.conj g ν) ν).choose
 
 omit [NeZero ℓ] in
 private theorem levelCharacterAux_spec (ν : ℕ) (g : G) (x : S.Level ν) :
     TateModule.levelMap (S.conj g ν) ν x = S.levelCharacterAux ν g • x :=
-  (S.exists_levelMap_conj_eq_smul g ν).choose_spec x
+  (TauCeti.TateModule.exists_levelMap_eq_smul (S.conj g ν) ν).choose_spec x
 
 private theorem levelCharacterAux_unique (ν : ℕ) (g : G) {c : ZMod (ℓ ^ ν)}
     (hc : ∀ x : S.Level ν, TateModule.levelMap (S.conj g ν) ν x = c • x) :
     c = S.levelCharacterAux ν g :=
-  S.eq_of_forall_smul_eq fun x ↦ (hc x).symm.trans (S.levelCharacterAux_spec ν g x)
+  TauCeti.TateModule.eq_of_forall_smul_eq (S.card_level ν) fun x ↦
+    (hc x).symm.trans (S.levelCharacterAux_spec ν g x)
 
 /-- The **character of the `ν`-th level**: `g ∈ G` acts on the cyclic group `H_ν^{ab}[ℓ^ν]` of
 order `ℓ ^ ν` by conjugation as multiplication by `levelCharacter ν g ∈ (ℤ/ℓ^ν)ˣ`
@@ -257,7 +241,7 @@ theorem castHom_levelCharacter_succ (ν : ℕ) (g : G) :
   refine S.levelCharacter_unique fun x ↦ ?_
   -- Compare `g` acting on `x` and on its transfer, which lies in the level `ν + 1`: the transfer
   -- is equivariant and injective on `H_ν^{ab}[ℓ^ν]`.
-  apply (S.bijective_levelMap_transfer ν).1
+  apply (S.levelMap_transfer_bijective ν).1
   apply Subtype.ext
   have hx : (ℓ ^ ν) • (x : Additive (TopologicalAbelianization (S.subgroup ν))) = 0 :=
     AddSubgroup.torsionBy.nsmul_iff.mp x.property
@@ -266,10 +250,19 @@ theorem castHom_levelCharacter_succ (ν : ℕ) (g : G) :
     rw [← map_nsmul, hx, map_zero]
   have hTx : (ℓ ^ (ν + 1)) • S.transfer ν x = 0 := by
     rw [pow_succ', mul_nsmul', hTx₀, nsmul_zero]
-  rw [TateModule.levelMap_apply, TateModule.levelMap_apply, TateModule.levelMap_apply,
-    S.transfer_conj, S.conj_eq_val_nsmul g hTx, ZMod.smul_eq_val_nsmul,
-    AddSubgroup.coe_nsmul, map_nsmul, ZMod.castHom_apply, ZMod.cast_eq_val, ZMod.val_natCast,
-    ← AddSubgroup.torsionBy.mod_self_nsmul' _ (AddSubgroup.torsionBy.nsmul_iff.mpr hTx₀)]
+  -- On the transfer of `x`, conjugation by `g` is multiplication by the representative of the
+  -- character of level `ν + 1`.
+  have hconj : S.conj g (ν + 1) (S.transfer ν x) =
+      (S.levelCharacter (ν + 1) g : ZMod (ℓ ^ (ν + 1))).val • S.transfer ν x :=
+    S.conj_eq_val_nsmul g hTx
+  -- Since `ℓ ^ ν` kills the transfer of `x`, that representative may be reduced modulo `ℓ ^ ν`.
+  have hred : (S.levelCharacter (ν + 1) g : ZMod (ℓ ^ (ν + 1))).val • S.transfer ν x =
+      (ZMod.castHom (pow_dvd_pow ℓ ν.le_succ) (ZMod (ℓ ^ ν))
+        (S.levelCharacter (ν + 1) g : ZMod (ℓ ^ (ν + 1)))).val • S.transfer ν x := by
+    rw [ZMod.castHom_apply, ZMod.cast_eq_val, ZMod.val_natCast,
+      ← AddSubgroup.torsionBy.mod_self_nsmul' _ (AddSubgroup.torsionBy.nsmul_iff.mpr hTx₀)]
+  simp only [TateModule.levelMap_apply, S.transfer_conj, hconj, hred, ZMod.smul_eq_val_nsmul,
+    AddSubgroup.coe_nsmul, map_nsmul]
 
 end LevelCharacter
 
@@ -281,9 +274,12 @@ variable [Fact ℓ.Prime]
 private theorem pow_dvd_val_levelCharacter_sub (g : G) (ν : ℕ) :
     (ℓ : ℤ) ^ ν ∣ ((S.levelCharacter (ν + 1) g : ZMod (ℓ ^ (ν + 1))).val : ℤ) -
       ((S.levelCharacter ν g : ZMod (ℓ ^ ν)).val : ℤ) := by
-  rw [← Nat.cast_pow, ← ZMod.intCast_eq_intCast_iff_dvd_sub, Int.cast_natCast, Int.cast_natCast,
-    ZMod.natCast_zmod_val, ZMod.natCast_val, ← ZMod.castHom_apply (h := pow_dvd_pow ℓ ν.le_succ),
-    castHom_levelCharacter_succ]
+  -- Both representatives reduce modulo `ℓ ^ ν` to the character of level `ν`.
+  have h := S.castHom_levelCharacter_succ ν g
+  rw [ZMod.castHom_apply, ← ZMod.natCast_val] at h
+  rw [← Nat.cast_pow, ← ZMod.intCast_eq_intCast_iff_dvd_sub]
+  push_cast
+  rw [h, ZMod.natCast_zmod_val]
 
 /-- The `ℓ`-adic integer whose reductions are the level characters of `g`. -/
 private def characterAux (g : G) : ℤ_[ℓ] :=
@@ -477,23 +473,6 @@ private theorem abelianizationEquiv_apply (α : G ≃ₜ* G') (H : Subgroup G)
       Additive.ofMul ((α.ofSubgroups H _ rfl).topologicalAbelianizationCongr x.toMul) :=
   (rfl)
 
-private theorem bijective_levelMap_abelianizationEquiv (α : G ≃ₜ* G') (H : Subgroup G) (n : ℕ) :
-    Function.Bijective (TateModule.levelMap (p := ℓ) (abelianizationEquiv α H).toAddMonoidHom n) :=
-  TauCeti.TateModule.bijective_levelMap_addEquiv _ n
-
-/-- The isomorphism `H^{ab} ≃+ (α H)^{ab}` intertwines conjugation by `g` and by `α g`. -/
-private theorem abelianizationEquiv_conj (α : G ≃ₜ* G') (H : Subgroup G) [H.Normal]
-    [(H.map α.toMulEquiv.toMonoidHom).Normal] (g : G) (x : TopologicalAbelianization H) :
-    (α.ofSubgroups H _ rfl).topologicalAbelianizationCongr (ConjAct.toConjAct g • x) =
-      ConjAct.toConjAct (α g) • (α.ofSubgroups H _ rfl).topologicalAbelianizationCongr x := by
-  induction x using QuotientGroup.induction_on with | H h => ?_
-  rw [MulAction.Quotient.smul_mk, ContinuousMulEquiv.topologicalAbelianizationCongr_mk,
-    ContinuousMulEquiv.topologicalAbelianizationCongr_mk, MulAction.Quotient.smul_mk]
-  refine congrArg _ (Subtype.ext ?_)
-  rw [ContinuousMulEquiv.coe_ofSubgroups_apply, ConjAct.Subgroup.val_conj_smul,
-    ConjAct.Subgroup.val_conj_smul, ContinuousMulEquiv.coe_ofSubgroups_apply,
-    ConjAct.toConjAct_smul, ConjAct.toConjAct_smul, map_mul, map_mul, map_inv]
-
 omit [IsTopologicalGroup G'] in
 private theorem isOpen_map_subgroup (α : G ≃ₜ* G') (ν : ℕ) :
     IsOpen ((S.subgroup ν).map α.toMulEquiv.toMonoidHom : Set G') := by
@@ -502,7 +481,7 @@ private theorem isOpen_map_subgroup (α : G ≃ₜ* G') (ν : ℕ) :
 
 /-- The transfer between the images of `H_ν` and `H_{ν+1}` under `α` restricts to a bijection of
 `ℓ ^ ν`-torsion, by naturality of the transfer. -/
-private theorem bijective_levelMap_transferOfLE_map (α : G ≃ₜ* G') (ν : ℕ) :
+private theorem levelMap_transferOfLE_map_bijective (α : G ≃ₜ* G') (ν : ℕ) :
     haveI : ((S.subgroup (ν + 1)).map α.toMulEquiv.toMonoidHom).FiniteIndex :=
       Subgroup.FiniteIndex.map_of_surjective _ α.surjective
     Function.Bijective (TateModule.levelMap (p := ℓ)
@@ -518,19 +497,19 @@ private theorem bijective_levelMap_transferOfLE_map (α : G ≃ₜ* G') (ν : �
         TopologicalAbelianization ((S.subgroup ν).map α.toMulEquiv.toMonoidHom) →*
           TopologicalAbelianization ((S.subgroup (ν + 1)).map α.toMulEquiv.toMonoidHom)
         ).toAdditive ν ∘
-        TateModule.levelMap (abelianizationEquiv α (S.subgroup ν)).toAddMonoidHom ν =
-      TateModule.levelMap (abelianizationEquiv α (S.subgroup (ν + 1))).toAddMonoidHom ν ∘
+        (abelianizationEquiv α (S.subgroup ν)).torsionByCongr ((ℓ ^ ν : ℕ) : ℤ) =
+      (abelianizationEquiv α (S.subgroup (ν + 1))).torsionByCongr ((ℓ ^ ν : ℕ) : ℤ) ∘
         TateModule.levelMap (S.transfer ν) ν := by
     funext x
     refine Subtype.ext ?_
-    simp only [Function.comp_apply, TateModule.levelMap_apply, AddEquiv.coe_toAddMonoidHom,
+    simp only [Function.comp_apply, TateModule.levelMap_apply, AddEquiv.torsionByCongr_apply_coe,
       abelianizationEquiv_apply, transfer_apply, MonoidHom.toAdditive_apply_apply]
     exact congrArg Additive.ofMul (transferOfLE_topologicalAbelianizationCongr
       (S.subgroup_succ_le ν) (S.isOpen_subgroup (ν + 1)) α _ _ rfl rfl x.val.toMul)
   rw [← Function.Bijective.of_comp_iff _
-    (bijective_levelMap_abelianizationEquiv α (S.subgroup ν) ν), hcomm]
-  exact (bijective_levelMap_abelianizationEquiv α (S.subgroup (ν + 1)) ν).comp
-    (S.bijective_levelMap_transfer ν)
+    ((abelianizationEquiv α (S.subgroup ν)).torsionByCongr ((ℓ ^ ν : ℕ) : ℤ)).bijective, hcomm]
+  exact ((abelianizationEquiv α (S.subgroup (ν + 1))).torsionByCongr _).bijective.comp
+    (S.levelMap_transfer_bijective ν)
 
 /-- The **image of a Kummer sequence under a topological group isomorphism** `α : G ≃ₜ* G'`: the
 Kummer sequence `(α H_ν)` of `G'`. -/
@@ -546,10 +525,11 @@ def map (α : G ≃ₜ* G') : KummerSequence G' ℓ where
     rw [← map_commutator_of_surjective (f := α.toMulEquiv.toMonoidHom) α.surjective]
     exact Subgroup.map_mono (S.commutator_le ν)
   isAddCyclic_level ν := isAddCyclic_of_surjective _
-    (bijective_levelMap_abelianizationEquiv α (S.subgroup ν) ν).2
-  card_level ν := (Nat.card_congr (Equiv.ofBijective _
-    (bijective_levelMap_abelianizationEquiv α (S.subgroup ν) ν))).symm.trans (S.card_level ν)
-  bijective_transfer := S.bijective_levelMap_transferOfLE_map α
+    ((abelianizationEquiv α (S.subgroup ν)).torsionByCongr ((ℓ ^ ν : ℕ) : ℤ)).surjective
+  card_level ν := (Nat.card_congr
+    ((abelianizationEquiv α (S.subgroup ν)).torsionByCongr ((ℓ ^ ν : ℕ) : ℤ)).toEquiv).symm.trans
+      (S.card_level ν)
+  levelMap_transferOfLE_bijective := S.levelMap_transferOfLE_map_bijective α
 
 /-- The subgroups of `S.map α` are the images of those of `S`. -/
 @[simp]
@@ -567,19 +547,21 @@ levelCharacter_{(H_ν)} ν g`. -/
 theorem levelCharacter_map (α : G ≃ₜ* G') (ν : ℕ) (g : G) :
     (S.map α).levelCharacter ν (α g) = S.levelCharacter ν g := by
   refine Units.ext ((S.map α).levelCharacter_unique fun x' ↦ ?_).symm
-  obtain ⟨x, rfl⟩ := (bijective_levelMap_abelianizationEquiv α (S.subgroup ν) ν).2 x'
-  refine Eq.trans ?_ (ZMod.map_smul (TateModule.levelMap (p := ℓ)
-    (abelianizationEquiv α (S.subgroup ν)).toAddMonoidHom ν) _ x)
+  obtain ⟨x, rfl⟩ :=
+    ((abelianizationEquiv α (S.subgroup ν)).torsionByCongr ((ℓ ^ ν : ℕ) : ℤ)).surjective x'
+  refine Eq.trans ?_ (ZMod.map_smul
+    ((abelianizationEquiv α (S.subgroup ν)).torsionByCongr ((ℓ ^ ν : ℕ) : ℤ)).toAddMonoidHom _ x)
   rw [← S.levelMap_conj_eq_levelCharacter_smul]
   refine Subtype.ext ?_
   -- The level of `S.map α` is not syntactically `TateModuleLevel` of `(S.subgroup ν).map α`, so
   -- `TateModule.levelMap_apply` is applied up to definitional unfolding of `map` instead of `rw`.
-  refine ((TateModule.levelMap_apply _ _ _).trans
-    (congrArg _ (TateModule.levelMap_apply _ _ _))).trans ?_
-  rw [TateModule.levelMap_apply, TateModule.levelMap_apply]
+  refine (TateModule.levelMap_apply _ _ _).trans ?_
+  rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.torsionByCongr_apply_coe,
+    AddEquiv.torsionByCongr_apply_coe, TateModule.levelMap_apply]
   have : ((S.subgroup ν).map α.toMulEquiv.toMonoidHom).Normal :=
     inferInstanceAs ((S.map α).subgroup ν).Normal
-  exact congrArg Additive.ofMul (abelianizationEquiv_conj α (S.subgroup ν) g x.val.toMul).symm
+  exact congrArg Additive.ofMul
+    (α.topologicalAbelianizationCongr_ofSubgroups_smul rfl g x.val.toMul).symm
 
 end LevelCharacter
 

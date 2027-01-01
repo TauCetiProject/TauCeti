@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.Module.ZMod.Val
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.Congruence
@@ -52,6 +53,9 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.proj_smul`: projection is semilinear for reduction
   `ℤ_p → ZMod (p ^ n)`.
 * `TauCeti.TateModule.map_commSq`: commuting squares of homomorphisms induce commuting squares.
+* `TauCeti.TateModule.exists_levelMap_eq_smul`, `TauCeti.TateModule.eq_of_forall_smul_eq`: an
+  endomorphism of `A` acts on a cyclic level `A[p^n]` as a scalar of `ZMod (p ^ n)`, which is unique
+  when the level has `p^n` elements.
 * `TauCeti.TateModule.exact_map`: Tate modules are left exact. An exact sequence
   `0 → A → B → C` induces an exact sequence `0 → T_p A → T_p B → T_p C`
   (`TauCeti.TateModule.mapLinearMap_injective`, `TauCeti.TateModule.range_mapLinearMap_eq_ker`).
@@ -258,12 +262,6 @@ to them. -/
 theorem coe_levelMap_eq_torsionByMap (f : A →+ B) (n : ℕ) :
     ⇑(levelMap (p := p) f n) = ⇑(torsionByMap ((p ^ n : ℕ) : ℤ) f.toIntLinearMap) :=
   funext fun x ↦ Subtype.ext (coe_torsionByMap_apply ((p ^ n : ℕ) : ℤ) f.toIntLinearMap x).symm
-
-/-- An additive isomorphism induces a bijection on each torsion level. -/
-theorem bijective_levelMap_addEquiv (e : A ≃+ B) (n : ℕ) :
-    Function.Bijective (levelMap (p := p) e.toAddMonoidHom n) :=
-  ⟨fun x y h ↦ Subtype.ext (e.injective (by simpa using congrArg Subtype.val h)), fun y ↦
-    ⟨levelMap e.symm.toAddMonoidHom n y, Subtype.ext (by simp)⟩⟩
 
 /-- The maps induced on torsion levels commute with the transition maps. -/
 theorem levelMap_tateModuleTransition (f : A →+ B) (n : ℕ) (x : TateModuleLevel p A (n + 1)) :
@@ -473,6 +471,32 @@ theorem mapLinearEquiv_symm (e : A ≃+ B) :
 end Map
 
 end PadicModule
+
+section Cyclic
+
+/-- A scalar of `ZMod (p ^ n)` is determined by its action on a level `A[p^n]` that is cyclic of
+order `p ^ n`. -/
+theorem eq_of_forall_smul_eq [NeZero p] {n : ℕ} [IsAddCyclic (TateModuleLevel p A n)]
+    (hcard : Nat.card (TateModuleLevel p A n) = p ^ n) {c c' : ZMod (p ^ n)}
+    (h : ∀ x : TateModuleLevel p A n, c • x = c' • x) : c = c' := by
+  obtain ⟨y, hy⟩ := IsAddCyclic.exists_generator (α := TateModuleLevel p A n)
+  have horder : addOrderOf y = p ^ n := by
+    rw [addOrderOf_eq_card_of_forall_mem_zmultiples hy, hcard]
+  have hy0 : (c - c').val • y = 0 := by
+    rw [← ZMod.smul_eq_val_nsmul, sub_smul, h y, sub_self]
+  have hdvd := addOrderOf_dvd_of_nsmul_eq_zero hy0
+  rw [horder] at hdvd
+  rw [← sub_eq_zero, ← ZMod.val_eq_zero]
+  exact Nat.eq_zero_of_dvd_of_lt hdvd (ZMod.val_lt _)
+
+/-- An additive endomorphism of `A` acts on a cyclic level `A[p^n]` as multiplication by a scalar
+of `ZMod (p ^ n)`. -/
+theorem exists_levelMap_eq_smul (f : A →+ A) (n : ℕ) [IsAddCyclic (TateModuleLevel p A n)] :
+    ∃ c : ZMod (p ^ n), ∀ x : TateModuleLevel p A n, levelMap f n x = c • x := by
+  obtain ⟨m, hm⟩ := AddMonoidHom.map_addCyclic (levelMap (p := p) f n)
+  exact ⟨m, fun x ↦ by rw [hm x, Int.cast_smul_eq_zsmul]⟩
+
+end Cyclic
 
 /-! ### Systems of divisions -/
 
