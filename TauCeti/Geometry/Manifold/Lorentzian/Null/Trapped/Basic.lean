@@ -22,6 +22,10 @@ At `y` the surface is
 * *marginally trapped* if `θ` is zero on one ray and negative on the other;
 * *untrapped* if `θ` is positive on one ray and negative on the other.
 
+Each condition includes that `F` is spacelike of codimension two at `y`: `dim S + 2 = dim M`, and
+the induced form is positive definite at `y`. Otherwise there may be no future-directed null normal
+vector, as for a spacelike hypersurface, and a condition on all of them would be empty.
+
 These definitions do not mention an order of the two rays or a normalization of the vectors. For a
 normalized pair `p`, `q` of null normals, `θ(p) θ(q) = -g(H, H)` with the trace `H` of the second
 fundamental form. Hence the surface is trapped, marginally trapped or untrapped at `y` exactly when
@@ -77,53 +81,59 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-! ### The three conditions -/
 
 variable (J) in
-/-- A spacelike surface `F` of codimension two is **trapped at `y`** if its expansion in the
-direction of every future-directed null normal vector at `y` is negative. There are two rays of such
-vectors, see `IsNullNormalPair.isTrappedAt_iff`. -/
-def IsTrappedAt : Prop :=
-  ∀ v, τ.IsFutureNullNormal J F y v → g.val.normalExpansion J cov F y v < 0
+/-- A surface `F` is **trapped at `y`** if it is spacelike of codimension two at `y`, and its
+expansion in the direction of every future-directed null normal vector at `y` is negative. There are
+two rays of such vectors, see `IsNullNormalPair.isTrappedAt_iff`. -/
+@[mk_iff]
+structure IsTrappedAt : Prop where
+  /-- The source has codimension two. -/
+  finrank_add_two : finrank ℝ E' + 2 = finrank ℝ E
+  /-- The induced form is positive definite at the point. -/
+  posDef : (g.val.inducedForm J F y).toQuadraticMap.PosDef
+  /-- The expansion is negative on all future-directed null normal vectors. -/
+  normalExpansion_neg (v : TangentSpace I (F y)) (hv : τ.IsFutureNullNormal J F y v) :
+    g.val.normalExpansion J cov F y v < 0
 
 variable (J) in
-/-- A spacelike surface `F` of codimension two is **marginally trapped at `y`** if its expansion is
-zero in the direction of one future-directed null normal vector at `y`, and negative in the
-direction of another. -/
-def IsMarginallyTrappedAt : Prop :=
-  ∃ v w, τ.IsFutureNullNormal J F y v ∧ τ.IsFutureNullNormal J F y w ∧
+/-- A surface `F` is **marginally trapped at `y`** if it is spacelike of codimension two at `y`, and
+its expansion is zero in the direction of one future-directed null normal vector at `y`, and
+negative in the direction of another. -/
+@[mk_iff]
+structure IsMarginallyTrappedAt : Prop where
+  /-- The source has codimension two. -/
+  finrank_add_two : finrank ℝ E' + 2 = finrank ℝ E
+  /-- The induced form is positive definite at the point. -/
+  posDef : (g.val.inducedForm J F y).toQuadraticMap.PosDef
+  /-- The expansion is zero on one future-directed null normal vector and negative on another. -/
+  exists_normalExpansion : ∃ v w, τ.IsFutureNullNormal J F y v ∧ τ.IsFutureNullNormal J F y w ∧
     g.val.normalExpansion J cov F y v = 0 ∧ g.val.normalExpansion J cov F y w < 0
 
 variable (J) in
-/-- A spacelike surface `F` of codimension two is **untrapped at `y`** if its expansion is positive
-in the direction of one future-directed null normal vector at `y`, and negative in the direction of
-another. -/
-def IsUntrappedAt : Prop :=
-  ∃ v w, τ.IsFutureNullNormal J F y v ∧ τ.IsFutureNullNormal J F y w ∧
+/-- A surface `F` is **untrapped at `y`** if it is spacelike of codimension two at `y`, and its
+expansion is positive in the direction of one future-directed null normal vector at `y`, and
+negative in the direction of another. -/
+@[mk_iff]
+structure IsUntrappedAt : Prop where
+  /-- The source has codimension two. -/
+  finrank_add_two : finrank ℝ E' + 2 = finrank ℝ E
+  /-- The induced form is positive definite at the point. -/
+  posDef : (g.val.inducedForm J F y).toQuadraticMap.PosDef
+  /-- The expansion is positive on one future-directed null normal vector and negative on
+  another. -/
+  exists_normalExpansion : ∃ v w, τ.IsFutureNullNormal J F y v ∧ τ.IsFutureNullNormal J F y w ∧
     0 < g.val.normalExpansion J cov F y v ∧ g.val.normalExpansion J cov F y w < 0
 
 variable {τ cov F y}
 
-theorem isTrappedAt_iff : τ.IsTrappedAt J cov F y ↔
-    ∀ v, τ.IsFutureNullNormal J F y v → g.val.normalExpansion J cov F y v < 0 :=
-  Iff.rfl
-
-theorem isMarginallyTrappedAt_iff : τ.IsMarginallyTrappedAt J cov F y ↔
-    ∃ v w, τ.IsFutureNullNormal J F y v ∧ τ.IsFutureNullNormal J F y w ∧
-      g.val.normalExpansion J cov F y v = 0 ∧ g.val.normalExpansion J cov F y w < 0 :=
-  Iff.rfl
-
-theorem isUntrappedAt_iff : τ.IsUntrappedAt J cov F y ↔
-    ∃ v w, τ.IsFutureNullNormal J F y v ∧ τ.IsFutureNullNormal J F y w ∧
-      0 < g.val.normalExpansion J cov F y v ∧ g.val.normalExpansion J cov F y w < 0 :=
-  Iff.rfl
-
 /-- A surface is not both trapped and marginally trapped at a point. -/
 theorem IsTrappedAt.not_isMarginallyTrappedAt (h : τ.IsTrappedAt J cov F y) :
     ¬τ.IsMarginallyTrappedAt J cov F y :=
-  fun ⟨v, _, hv, _, hv0, _⟩ ↦ (h v hv).ne hv0
+  fun ⟨_, _, v, _, hv, _, hv0, _⟩ ↦ (h.normalExpansion_neg v hv).ne hv0
 
 /-- A surface is not both trapped and untrapped at a point. -/
 theorem IsTrappedAt.not_isUntrappedAt (h : τ.IsTrappedAt J cov F y) :
     ¬τ.IsUntrappedAt J cov F y :=
-  fun ⟨v, _, hv, _, hv0, _⟩ ↦ (h v hv).not_gt hv0
+  fun ⟨_, _, v, _, hv, _, hv0, _⟩ ↦ (h.normalExpansion_neg v hv).not_gt hv0
 
 /-! ### In terms of a normalized pair of null normals -/
 
@@ -155,7 +165,8 @@ theorem normalExpansion_mul_normalExpansion :
 negative. -/
 theorem isTrappedAt_iff : τ.IsTrappedAt J cov F y ↔
     g.val.normalExpansion J cov F y p < 0 ∧ g.val.normalExpansion J cov F y q < 0 := by
-  refine ⟨fun ht ↦ ⟨ht p h.left, ht q h.right⟩, fun ⟨hp, hq⟩ v hv ↦ ?_⟩
+  refine ⟨fun ht ↦ ⟨ht.normalExpansion_neg p h.left, ht.normalExpansion_neg q h.right⟩,
+    fun ⟨hp, hq⟩ ↦ ⟨hdim, hpos, fun v hv ↦ ?_⟩⟩
   obtain ⟨c, hc, rfl | rfl⟩ := (h.isFutureNullNormal_iff hdim hpos).1 hv <;>
     simpa [hc, mul_neg_iff, hc.not_gt]
 
@@ -164,26 +175,28 @@ is zero and the other is negative. -/
 theorem isMarginallyTrappedAt_iff : τ.IsMarginallyTrappedAt J cov F y ↔
     g.val.normalExpansion J cov F y p = 0 ∧ g.val.normalExpansion J cov F y q < 0 ∨
       g.val.normalExpansion J cov F y p < 0 ∧ g.val.normalExpansion J cov F y q = 0 := by
-  refine ⟨fun ⟨v, w, hv, hw, hv0, hw0⟩ ↦ ?_, ?_⟩
+  refine ⟨fun ⟨_, _, v, w, hv, hw, hv0, hw0⟩ ↦ ?_, ?_⟩
   · obtain ⟨c, hc, rfl | rfl⟩ := (h.isFutureNullNormal_iff hdim hpos).1 hv <;>
       obtain ⟨d, hd, rfl | rfl⟩ := (h.isFutureNullNormal_iff hdim hpos).1 hw <;>
       simp_all [hc.ne', mul_neg_iff, hd.not_gt]
   · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    exacts [⟨p, q, h.left, h.right, h1, h2⟩, ⟨q, p, h.right, h.left, h2, h1⟩]
+    exacts [⟨hdim, hpos, p, q, h.left, h.right, h1, h2⟩,
+      ⟨hdim, hpos, q, p, h.right, h.left, h2, h1⟩]
 
 /-- A surface is untrapped exactly when the two expansions of a normalized pair of null normals have
 opposite signs. -/
 theorem isUntrappedAt_iff : τ.IsUntrappedAt J cov F y ↔
     g.val.normalExpansion J cov F y p * g.val.normalExpansion J cov F y q < 0 := by
   rw [mul_neg_iff]
-  refine ⟨fun ⟨v, w, hv, hw, hv0, hw0⟩ ↦ ?_, ?_⟩
+  refine ⟨fun ⟨_, _, v, w, hv, hw, hv0, hw0⟩ ↦ ?_, ?_⟩
   · obtain ⟨c, hc, rfl | rfl⟩ := (h.isFutureNullNormal_iff hdim hpos).1 hv <;>
       obtain ⟨d, hd, rfl | rfl⟩ := (h.isFutureNullNormal_iff hdim hpos).1 hw <;>
       simp only [map_smul, smul_eq_mul, mul_pos_iff_of_pos_left hc, mul_neg_iff, hd, hd.not_gt,
         true_and, false_and, or_false] at hv0 hw0
     exacts [absurd hv0 hw0.not_gt, .inl ⟨hv0, hw0⟩, .inr ⟨hw0, hv0⟩, absurd hv0 hw0.not_gt]
   · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    exacts [⟨p, q, h.left, h.right, h1, h2⟩, ⟨q, p, h.right, h.left, h2, h1⟩]
+    exacts [⟨hdim, hpos, p, q, h.left, h.right, h1, h2⟩,
+      ⟨hdim, hpos, q, p, h.right, h.left, h2, h1⟩]
 
 end IsNullNormalPair
 
@@ -201,7 +214,7 @@ future-directed timelike. -/
 theorem isTrappedAt_iff_isFutureTimelike : τ.IsTrappedAt J cov F y ↔
     τ.IsFutureTimelike (-g.val.traceSecondFundamentalForm J cov F y) := by
   obtain ⟨p, q, h⟩ := τ.exists_isNullNormalPair hdim hpos
-  refine ⟨fun ht ↦ ?_, fun ht v hv ↦ ?_⟩
+  refine ⟨fun ht ↦ ?_, fun ht ↦ ⟨hdim, hpos, fun v hv ↦ ?_⟩⟩
   · obtain ⟨hp, hq⟩ := (h.isTrappedAt_iff hdim hpos).1 ht
     have hH : (g (F y)).toBilinForm.IsTimelike
         (-g.val.traceSecondFundamentalForm J cov F y) := by

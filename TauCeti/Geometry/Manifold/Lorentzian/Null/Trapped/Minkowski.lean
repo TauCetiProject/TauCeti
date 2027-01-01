@@ -26,9 +26,9 @@ future-directed null normals at `(t, r x)` are spanned by `ℓ₊ = (1, x)` and 
 `g(ℓ₊, ℓ₋) = -2`, and its null expansions are `θ(ℓ₊) = n / r` and `θ(ℓ₋) = -n / r`. So for `n ≥ 1`
 it is untrapped. For `n = 2`, in `ℝ^{1,3}`, the expansions are `±2 / r`.
 
-A compact spacelike surface of codimension two in Minkowski space, without boundary, is not trapped
-at a point where the time coordinate is minimal, and not marginally trapped there either. So
-Minkowski space has no closed trapped surface.
+A compact surface in Minkowski space, without boundary, is not trapped at a point where the time
+coordinate is minimal, and not marginally trapped there either. So Minkowski space has no closed
+trapped surface.
 
 ## Main definitions
 
@@ -321,49 +321,49 @@ private theorem apply_secondFundamentalForm_partial_nonpos (hF : ContMDiff J �
   rw [mvfderiv_fun_neg, neg_apply, hH, neg_nonpos]
   exact hH0
 
-/-- **A surface is not trapped at a lowest point.** Let `F` be a `C²` surface of codimension two in
-Minkowski space with positive definite induced form at `y`, without boundary. If the time coordinate
-has a local minimum along `F` at `y`, then `F` is neither trapped nor marginally trapped at `y`. -/
-theorem not_isTrappedAt_minkowskiMetric_of_isLocalMin (hdim : finrank ℝ E' + 2 = finrank ℝ (ℝ × E))
-    (hF : ContMDiff J 𝓘(ℝ, ℝ × E) 2 F)
-    (hpos : ((minkowskiMetric E k).val.inducedForm J F y).toQuadraticMap.PosDef)
+/-- **A surface is not trapped at a lowest point.** Let `F` be a `C²` map from a manifold without
+boundary to Minkowski space. If the time coordinate has a local minimum along `F` at `y`, then `F`
+is neither trapped nor marginally trapped at `y`. -/
+theorem not_isTrappedAt_minkowskiMetric_of_isLocalMin (hF : ContMDiff J 𝓘(ℝ, ℝ × E) 2 F)
     (hmin : IsLocalMin (fun z ↦ (F z).1) y) :
     ¬(minkowskiTimeOrientation E k).IsTrappedAt J cov F y ∧
       ¬(minkowskiTimeOrientation E k).IsMarginallyTrappedAt J cov F y := by
-  have hnd := nondegenerate_inducedForm_of_posDef hpos
-  have hle : minkowskiMetric E k (F y)
-      ((minkowskiMetric E k).val.traceSecondFundamentalForm J cov F y)
-        (constVectorField ((1, 0) : ℝ × E) (F y)) ≤ 0 := by
-    obtain ⟨b, hb⟩ := LinearMap.BilinForm.exists_orthogonal_basis
-      (LinearMap.BilinForm.isSymm_iff.1 ((minkowskiMetric E k).val.isSymm_inducedForm (J := J) F y))
-    rw [traceSecondFundamentalForm_eq_sum_inv_smul hnd b hb, map_sum, sum_apply]
-    refine Finset.sum_nonpos fun i _ ↦ ?_
-    rw [map_smul, smul_apply, smul_eq_mul]
-    exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 (hpos _ (b.ne_zero i)).le)
-      (apply_secondFundamentalForm_partial_nonpos hcov hk hF hpos hmin (b i))
   have hT : (minkowskiTimeOrientation E k).IsFutureTimelike
       (constVectorField ((1, 0) : ℝ × E) (F y)) :=
     (isFutureTimelike_minkowskiTimeOrientation_iff _).2 (by rw [constVectorField_eq]; simp)
-  have hnot : ¬(minkowskiTimeOrientation E k).IsFutureCausal
-      (-(minkowskiMetric E k).val.traceSecondFundamentalForm J cov F y) := fun h ↦ by
+  have hnot (hpos : ((minkowskiMetric E k).val.inducedForm J F y).toQuadraticMap.PosDef) :
+      ¬(minkowskiTimeOrientation E k).IsFutureCausal
+        (-(minkowskiMetric E k).val.traceSecondFundamentalForm J cov F y) := fun h ↦ by
+    have hle : minkowskiMetric E k (F y)
+        ((minkowskiMetric E k).val.traceSecondFundamentalForm J cov F y)
+          (constVectorField ((1, 0) : ℝ × E) (F y)) ≤ 0 := by
+      obtain ⟨b, hb⟩ := LinearMap.BilinForm.exists_orthogonal_basis
+        (LinearMap.BilinForm.isSymm_iff.1
+          ((minkowskiMetric E k).val.isSymm_inducedForm (J := J) F y))
+      rw [traceSecondFundamentalForm_eq_sum_inv_smul (nondegenerate_inducedForm_of_posDef hpos) b
+        hb, map_sum, sum_apply]
+      refine Finset.sum_nonpos fun i _ ↦ ?_
+      rw [map_smul, smul_apply, smul_eq_mul]
+      exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 (hpos _ (b.ne_zero i)).le)
+        (apply_secondFundamentalForm_partial_nonpos hcov hk hF hpos hmin (b i))
     have := h.apply_neg hT
     rw [map_neg, neg_apply] at this
     linarith
-  rw [TimeOrientation.isTrappedAt_iff_isFutureTimelike hdim hpos,
-    TimeOrientation.isMarginallyTrappedAt_iff_isFutureNullNormal hdim hpos]
-  exact ⟨fun h ↦ hnot h.isFutureCausal, fun h ↦ hnot h.isFutureCausal⟩
+  exact ⟨fun h ↦ hnot h.posDef ((TimeOrientation.isTrappedAt_iff_isFutureTimelike
+      h.finrank_add_two h.posDef).1 h).isFutureCausal,
+    fun h ↦ hnot h.posDef ((TimeOrientation.isMarginallyTrappedAt_iff_isFutureNullNormal
+      h.finrank_add_two h.posDef).1 h).isFutureCausal⟩
 
 /-- **Minkowski space has no closed trapped surface**, and no closed marginally trapped surface: a
-nonempty compact `C²` spacelike surface of codimension two without boundary has a point at which it
-is neither trapped nor marginally trapped. -/
+`C²` map from a nonempty compact manifold without boundary has a point at which it is neither
+trapped nor marginally trapped. -/
 theorem exists_not_isTrappedAt_minkowskiMetric [CompactSpace S] [Nonempty S]
-    (hS : (minkowskiMetric E k).IsSpacelikeCodimTwo J F) (hF : ContMDiff J 𝓘(ℝ, ℝ × E) 2 F) :
+    (hF : ContMDiff J 𝓘(ℝ, ℝ × E) 2 F) :
     ∃ y, ¬(minkowskiTimeOrientation E k).IsTrappedAt J cov F y ∧
       ¬(minkowskiTimeOrientation E k).IsMarginallyTrappedAt J cov F y := by
   obtain ⟨y, hy⟩ := Continuous.exists_forall_le' (continuous_fst.comp hF.continuous)
     (Classical.arbitrary S) (by simp)
-  exact ⟨y, not_isTrappedAt_minkowskiMetric_of_isLocalMin hcov hk hS.finrank_add_two hF
-    (hS.posDef y) (.of_forall hy)⟩
+  exact ⟨y, not_isTrappedAt_minkowskiMetric_of_isLocalMin hcov hk hF (.of_forall hy)⟩
 
 end Closed
 
