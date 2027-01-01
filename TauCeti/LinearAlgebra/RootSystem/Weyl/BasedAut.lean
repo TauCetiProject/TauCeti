@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
+public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Component.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
@@ -15,7 +16,9 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import Mathlib.GroupTheory.Perm.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.LinearAlgebra.RootSystem.Base.Basic
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
+import TauCeti.LinearAlgebra.RootSystem.Isomorphism.SimpleRoots
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Automorphism
 
 /-!
@@ -68,6 +71,10 @@ preserving the Cartan matrix extends uniquely to a based automorphism
 * `RootPairing.Base.mem_basedAut_iff`, `RootPairing.Base.mem_basedAut_iff_forall_mem_support`
   and `RootPairing.Base.mem_basedAut_iff_map_eq`: an automorphism is based exactly when it carries
   the simple roots onto, or into, themselves, and exactly when it fixes the base.
+* `RootPairing.Base.basedAutSupportPerm_injective`: the based automorphisms of a semisimple root
+  datum act faithfully on the simple roots.
+* `RootPairing.Base.basedAutSupportPerm_mem_matrixSymmetryGroup`: a based automorphism permutes the
+  simple roots by a symmetry of the Cartan matrix.
 * `RootPairing.Base.exists_mem_root'_ne_zero_of_reachable`: if a based automorphism `σ` permutes the
   components of the Dynkin diagram transitively, a coweight that is not orthogonal to all roots is
   not orthogonal to any nonempty `σ`-stable union of components.
@@ -182,6 +189,20 @@ theorem coe_basedAutSupportPerm_apply (δ : b.basedAut) (i : b.support) :
 theorem coe_basedAutSupportPerm_symm_apply (δ : b.basedAut) (i : b.support) :
     ((b.basedAutSupportPerm δ).symm i : ι) = (δ : P.Aut).indexEquiv.symm i := by
   rw [basedAutSupportPerm_apply, coe_supportPerm_symm_apply]
+
+/-- The based automorphisms of a semisimple root datum act faithfully on the simple roots. -/
+theorem basedAutSupportPerm_injective (hP : P.corootKer = ⊥) :
+    Function.Injective b.basedAutSupportPerm := fun δ η h ↦
+  Subtype.ext <| b.equiv_ext hP fun i hi ↦ by
+    rw [← coe_basedAutSupportPerm_apply δ ⟨i, hi⟩, h, coe_basedAutSupportPerm_apply]
+
+/-- A based automorphism permutes the simple roots by a symmetry of the Cartan matrix. -/
+theorem basedAutSupportPerm_mem_matrixSymmetryGroup [P.IsCrystallographic] (δ : b.basedAut) :
+    b.basedAutSupportPerm δ ∈ matrixSymmetryGroup b.cartanMatrix := by
+  refine mem_matrixSymmetryGroup_iff.mpr (Matrix.ext fun i j ↦ ?_)
+  rw [Matrix.submatrix_apply]
+  exact b.cartanMatrixIn_apply_eq_of_indexEquiv_eq ℤ b (δ : P.Aut).toHom
+    (fun i ↦ (coe_basedAutSupportPerm_apply δ i).symm) i j
 
 /-- Every set of simple roots is stable under a trivial based action. -/
 theorem mapsTo_basedAutSupportPerm_of_eq_one {W : Type*} [Monoid W] {a : W →* b.basedAut}

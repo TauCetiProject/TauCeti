@@ -70,17 +70,13 @@ simple coroots. -/
 theorem Base.finite_image_mkQ_corootKer (b : P.Base) {S : Set M} (c : ι → ℕ)
     (hS : ∀ x ∈ S, ∀ i ∈ b.support, ∃ n < c i, P.coroot' i x = n) :
     (P.corootKer.mkQ '' S).Finite := by
-  -- `L` records the values of the simple coroots; its kernel is `P.corootKer`.
-  let L : M →ₗ[R] b.support → R := LinearMap.pi fun i ↦ P.coroot' i
-  have hL : P.corootKer = LinearMap.ker L := by
-    simpa only [L, LinearMap.ker_pi, iInf_subtype] using
-      b.iInf_ker_coroot'_support_eq_corootKer.symm
-  refine Set.Finite.of_finite_image (f := P.corootKer.liftQ L hL.le) ?_
+  have hL : P.corootKer = LinearMap.ker b.simpleCorootEval := b.ker_simpleCorootEval.symm
+  refine Set.Finite.of_finite_image (f := P.corootKer.liftQ b.simpleCorootEval hL.le) ?_
     (LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ hL.ge)).injOn
   refine (Set.Finite.pi' fun i : b.support ↦
     (Set.finite_Iio (c i)).image ((↑) : ℕ → R)).subset ?_
   rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩ i
   obtain ⟨n, hn, h⟩ := hS x hx i i.property
-  exact ⟨n, hn, by simp [L, h]⟩
+  exact ⟨n, hn, by simp [h]⟩
 
 end RootPairing

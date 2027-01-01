@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
+import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Group.Equiv.Pow
@@ -60,6 +61,9 @@ coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental grou
   the centre is a torus exactly when `X ⧸ ℤΦ` is torsion-free.
 * `TauCeti.SplitMaximalTorus.RootModel.centerDefiningIdeal_eq_augmentation_iff`: the centre is
   trivial exactly when `X = ℤΦ`.
+  `TauCeti.SplitMaximalTorus.RootModel.centerDefiningIdeal_eq_augmentation_iff_of_reductive` is the
+  case of a reductive group over a field of characteristic zero, where the torus contains the
+  centre.
 
 ## References
 
@@ -316,6 +320,16 @@ theorem rootSpan_eq_top_of_centerDefiningIdeal_eq_augmentation
     (h : CommHopfAlgCat.centerDefiningIdeal H = HopfIdeal.augmentation k H) :
     P.rootSpan ℤ = ⊤ :=
   (M.centerDefiningIdeal_eq_augmentation_iff (h ▸ HopfIdeal.le_augmentation k H _)).mp h
+
+omit [ConnectedSpace (PrimeSpectrum H)] hZ in
+/-- **A split reductive group has trivial centre exactly when the roots span the characters of the
+torus**, over a field of characteristic zero. -/
+theorem centerDefiningIdeal_eq_augmentation_iff_of_reductive [CharZero k]
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) :
+    CommHopfAlgCat.centerDefiningIdeal H = HopfIdeal.augmentation k H ↔ P.rootSpan ℤ = ⊤ :=
+  have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
+  M.centerDefiningIdeal_eq_augmentation_iff
+    (definingIdeal_le_of_isCentral hH T (CommHopfAlgCat.isCentral_centerDefiningIdeal H))
 
 /-- **The centre of the abstract group of points.** If the split maximal torus contains the centre
 and the rational points are Zariski dense, then for every `k`-algebra `A` the centre of the abstract

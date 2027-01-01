@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Center
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.AbsoluteRoot
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Criterion
-import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.AbsoluteRoot
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 
