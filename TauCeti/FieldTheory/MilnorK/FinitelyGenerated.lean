@@ -258,6 +258,8 @@ theorem exists_fg_nsmul_eq_degreeMap_algebraMap {m n : ℕ} {x : degree F n} {y 
   obtain ⟨_, ⟨t, rfl⟩, ht⟩ := exists_fg_map_algebraMap_eq_zero
     (by simpa using congrArg Subtype.val hd)
   let E₂ := adjoin E₁ (t : Set L)
+  -- `E₂.restrictScalars F` has the same carrier, field structure and `F`-algebra structure as `E₂`,
+  -- so the goal for it is by definition the statement over `E₂`
   refine ⟨E₂.restrictScalars F, hE₁.restrictScalars_adjoin t.finite_toSet,
     degreeMap (algebraMap E₁ E₂) n ⟨z, hz⟩, ?_⟩
   have h₂ : degreeMap (algebraMap E₁ E₂) n d = 0 := Subtype.ext (by simpa using ht)

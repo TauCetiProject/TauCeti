@@ -193,6 +193,7 @@ algebraic closures is `TauCeti.injective_absoluteGaloisGroup_mapOfAlgebra`. -/
 theorem _root_.AlgHom.absoluteGaloisGroupMap_injective [Algebra.IsAlgebraic K L]
     (τ : SeparableClosure K →ₐ[K] SeparableClosure L) :
     Function.Injective (absoluteGaloisGroupMap τ) := by
+  -- `Lˢ` is an algebra over `Kˢ` through `τ`, so `algebraMap Kˢ Lˢ` is `τ` by definition
   let := (τ : SeparableClosure K →+* SeparableClosure L).toAlgebra
   have : IsScalarTower K (SeparableClosure K) (SeparableClosure L) :=
     .of_algebraMap_eq fun x ↦ (τ.commutes x).symm

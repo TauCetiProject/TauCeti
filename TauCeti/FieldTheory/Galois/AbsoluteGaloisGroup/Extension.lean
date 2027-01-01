@@ -474,7 +474,7 @@ theorem _root_.AlgHom.exists_range_absoluteGaloisGroupMap_le_of_isOpen
   have hι (y : M) : τ.comp M.val y ∈ ι.range := by
     obtain ⟨z, hz⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := L) (τ y)).2 fun g ↦ by
       rw [← absoluteGaloisGroupMap_commutes τ g]
-      exact congrArg τ (y.property ⟨_, hτ g⟩)
+      exact congrArg τ ((mem_fixedField_iff V _).1 y.property _ (hτ g))
     exact ⟨z, hz⟩
   let j : M →ₐ[K] L := ((AlgEquiv.ofInjectiveField ι).symm : ι.range →ₐ[K] L).comp
     ((τ.comp M.val).codRestrict ι.range hι)

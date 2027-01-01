@@ -55,9 +55,9 @@ are trivial, and a choice of `ζ_ℓ` turns the Galois symbol into a Brauer symb
 of whose finite extensions have `ℓ`-power degree. It is algebraic over `K` with finite subextensions
 of degree prime to `ℓ`, and it contains the `ℓ`-th roots of unity. By the change of field, the
 Galois symbol modulo `ℓ` is bijective over `K` in degree `h` as soon as it is over such fields
-(`TauCeti.galoisSymbolMod_bijective_of_forall_finrank_eq_pow`). With the change of level, the
+(`TauCeti.galoisSymbolMod_bijective_of_forall_isAlgebraic`). With the change of level, the
 Merkurjev–Suslin theorem for `K` and `n` reduces to these fields and to prime levels
-(`TauCeti.galoisSymbolMod_two_bijective_of_forall_finrank_eq_pow`).
+(`TauCeti.galoisSymbolMod_two_bijective_of_forall_isAlgebraic`).
 
 ## Main results
 
@@ -70,9 +70,9 @@ Merkurjev–Suslin theorem for `K` and `n` reduces to these fields and to prime 
 * `TauCeti.galoisSymbolMod_two_injective_of_forall_prime`: the same for injectivity on `K₂`.
 * `TauCeti.galoisSymbolMod_two_bijective_of_forall_cyclotomicField`: the reduction to prime levels
   over cyclotomic extensions.
-* `TauCeti.galoisSymbolMod_bijective_of_forall_finrank_eq_pow`: the reduction, at a prime level `p`
+* `TauCeti.galoisSymbolMod_bijective_of_forall_isAlgebraic`: the reduction, at a prime level `p`
   and in every degree `h ≥ 1`, to fields all of whose finite extensions have `p`-power degree.
-* `TauCeti.galoisSymbolMod_two_bijective_of_forall_finrank_eq_pow`: the reduction of the
+* `TauCeti.galoisSymbolMod_two_bijective_of_forall_isAlgebraic`: the reduction of the
   Merkurjev–Suslin theorem at every level to such fields.
 
 ## References
@@ -139,6 +139,8 @@ private theorem exists_finiteDimensional_galoisSymbol_eq_kummerTensorBaseChange
     rw [map_sub, kummerTensorBaseChange_galoisSymbol hn₁ L, hz', hz,
       kummerTensorBaseChange_comp_apply, sub_self]
   obtain ⟨E₂, _, -, hE₂⟩ := exists_finiteDimensional_kummerTensorBaseChange_eq_zero h0
+  -- `E₂.restrictScalars K` has the same carrier, field structure and `K`-algebra structure as `E₂`,
+  -- so the goal for it is by definition the statement over `E₂`
   refine ⟨E₂.restrictScalars K, .trans K E₁ E₂,
     MilnorK.degreeMap (algebraMap E₁ E₂) h ⟨z₁, hz₁⟩, ?_⟩
   rw [map_sub, kummerTensorBaseChange_galoisSymbol hn₁ E₂, kummerTensorBaseChange_comp_apply,
@@ -269,7 +271,7 @@ in every degree `h ≥ 1`. The Galois symbol `K_hᴹ(K)/p → Hʰ(G_K, μₚ^{�
 bijective over every algebraic extension `L` of `K` all of whose finite extensions have `p`-power
 degree. Such an `L` contains a primitive `p`-th root of unity
 (`TauCeti.exists_isPrimitiveRoot_of_forall_finrank_eq_pow`). -/
-theorem galoisSymbolMod_bijective_of_forall_finrank_eq_pow {p : ℕ} (hp : IsUnit (p : K))
+theorem galoisSymbolMod_bijective_of_forall_isAlgebraic {p : ℕ} (hp : IsUnit (p : K))
     (hp' : p.Prime) (hh : h ≠ 0)
     (H : ∀ (L : Type u) [Field L] [Algebra K L] [Algebra.IsAlgebraic K L] (hpL : IsUnit (p : L)),
       (∀ (M : Type u) [Field M] [Algebra L M] [FiniteDimensional L M],
@@ -290,7 +292,7 @@ theorem galoisSymbolMod_bijective_of_forall_finrank_eq_pow {p : ℕ} (hp : IsUni
 degree.** The Galois symbol `K₂(K)/n → H²(G_K, μₙ^{⊗2})` is bijective if, for every prime `p`
 dividing `n`, the Galois symbol modulo `p` is bijective over every algebraic extension `L` of `K`
 all of whose finite extensions have `p`-power degree. -/
-theorem galoisSymbolMod_two_bijective_of_forall_finrank_eq_pow
+theorem galoisSymbolMod_two_bijective_of_forall_isAlgebraic
     (H : ∀ p : ℕ, p.Prime → p ∣ n → ∀ (L : Type u) [Field L] [Algebra K L]
       [Algebra.IsAlgebraic K L] (hpL : IsUnit (p : L)),
       (∀ (M : Type u) [Field M] [Algebra L M] [FiniteDimensional L M],
@@ -298,7 +300,7 @@ theorem galoisSymbolMod_two_bijective_of_forall_finrank_eq_pow
       Function.Bijective (galoisSymbolMod hpL (h := 2) two_ne_zero)) :
     Function.Bijective (galoisSymbolMod hn (h := 2) two_ne_zero) :=
   galoisSymbolMod_two_bijective_of_forall_prime hn fun p hp hp' hpn ↦
-    galoisSymbolMod_bijective_of_forall_finrank_eq_pow hp hp' two_ne_zero (H p hp' hpn)
+    galoisSymbolMod_bijective_of_forall_isAlgebraic hp hp' two_ne_zero (H p hp' hpn)
 
 end PrimeToClosure
 

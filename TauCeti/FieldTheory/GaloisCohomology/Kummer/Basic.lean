@@ -924,7 +924,8 @@ theorem _root_.AlgHom.kummerCoeffBaseChange_bijective [NeZero n]
   have hy := (mem_rootsOfUnity' n _).1 y.toMul.property
   have hfin := isOfFinOrder_iff_pow_eq_one.2 ⟨n, NeZero.pos n, hy⟩
   obtain ⟨z, hz⟩ := hfin.mem_range_algebraMap_of_isSepClosed (SeparableClosure K)
-  have hz' : τ z = ((y.toMul : (SeparableClosure L)ˣ) : SeparableClosure L) := hz
+  have hz' : τ z = ((y.toMul : (SeparableClosure L)ˣ) : SeparableClosure L) := by
+    rwa [RingHom.algebraMap_toAlgebra, RingHom.coe_coe] at hz
   have hzn : z ^ n = 1 := τ.injective <|
     (map_pow τ z n).trans <| (hz'.symm ▸ hy).trans (map_one τ).symm
   exact ⟨.ofMul (rootsOfUnity.mkOfPowEq z hzn),
