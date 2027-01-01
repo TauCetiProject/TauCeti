@@ -6,38 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.TwoWeylCocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
+import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
-import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Levi
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Solvable
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # Borel subgroups of a group with a system of root groups
 
 Let `G` be an affine group over a commutative ring `R`, with a split maximal torus `T` and a system
-of root groups `x_i : 𝔾ₐ → G` for a reduced root datum `P`. This file constructs the Borel subgroups
-that contain `T` from these data alone, over every base ring and in every characteristic.
+of root groups `x_i : 𝔾ₐ → G` for a reduced root datum `P`. If `G` is reductive, then every base of
+`P` determines a Borel subgroup of `G` that contains `T`, over every commutative ring and in every
+characteristic.
 
 A cocharacter `ψ` of `T` is *regular* when `⟨α_i, ψ⟩ ≠ 0` for every root `α_i`. Let `G` be
-reductive. Then the dynamic parabolic subgroup `P(ψ)` is a Borel subgroup of `G` over `R` exactly
-when `ψ` is regular, if `R` is not the zero ring. The root vector `X_i` is tangent to `P(ψ)` exactly
-when `⟨α_i, ψ⟩ ≥ 0`. For a base `b` of `P` the cocharacter `2ρ^∨`, the sum of the positive coroots,
-is regular, and `⟨α_i, 2ρ^∨⟩ > 0` exactly when `α_i` is positive. So `b` determines a Borel subgroup
-`TauCeti.SplitMaximalTorus.borelOfBase`, whose positive roots are those of `b`.
+reductive. The dynamic parabolic subgroup `P(ψ)` of a regular cocharacter is a Borel subgroup of `G`
+over `R`. If `R` is not the zero ring, the converse holds, and the root vector `X_i` is tangent to
+`P(ψ)` exactly when `⟨α_i, ψ⟩ ≥ 0`. For a base `b` of `P` the cocharacter `2ρ^∨`, the sum of the
+positive coroots, is regular, and `⟨α_i, 2ρ^∨⟩ > 0` exactly when `α_i` is positive. So `b`
+determines a Borel subgroup `P(2ρ^∨)`, which is `TauCeti.SplitMaximalTorus.borelOfBase`. Over a
+nonzero ring its positive roots are those of `b`.
 
 The Borel property is a statement about geometric fibres. Let the base be an algebraically closed
 field `k`, and let `ψ` be regular. The group `P(ψ)` is smooth and connected, and it is an extension
@@ -49,16 +43,12 @@ have the same Lie algebra, and `B = P(ψ)`.
 
 For reductive groups over fields of characteristic zero, without a choice of root groups, the Borel
 property of `P(ψ)` is
-`TauCeti.SplitMaximalTorus.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter`. Its proof
-uses the bracket of two opposite root vectors, which can vanish in characteristic two, and Cartier's
-theorem, which fails in characteristic `p`.
+`TauCeti.SplitMaximalTorus.isBorel_parabolicDefiningHopfIdeal_cocharacter`. Its proof uses the
+bracket of two opposite root vectors, which can vanish in characteristic two, and Cartier's theorem,
+which fails in characteristic `p`.
 
 Coordinate rings reverse arrows: `B ≤ I` says that the subgroup cut out by `B` contains the one cut
 out by `I`.
-
-## Main definitions
-
-* `TauCeti.SplitMaximalTorus.borelOfBase`: the closed subgroup `P(2ρ^∨)` for a base `b` of `P`.
 
 ## Main results
 
@@ -69,10 +59,10 @@ out by `I`.
 * `TauCeti.SplitMaximalTorus.RootGroups.isBorelOver_parabolicDefiningHopfIdeal_cocharacter_iff`:
   over a nonzero ring, `P(ψ)` is a Borel subgroup if and only if `ψ` is regular.
 * `TauCeti.SplitMaximalTorus.RootGroups.isBorelOver_borelOfBase`: `borelOfBase` is a Borel subgroup.
-* `TauCeti.SplitMaximalTorus.RootGroups.rootVector_mem_lieSubalgebra_borelOfBase_iff`: the root
-  vector `X_i` is tangent to `borelOfBase` if and only if `α_i` is positive.
-* `TauCeti.SplitMaximalTorus.baseChangeHopfIdeal_borelOfBase`: the construction commutes with base
-  change.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_quotientPointsSubgroup_borelOfBase_iff`: a
+  point `x_i(a)` lies in `borelOfBase` if and only if `α_i` is positive or `a = 0`.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootVector_mem_lieSubalgebra_borelOfBase_iff`: over a
+  nonzero ring, the root vector `X_i` is tangent to `borelOfBase` if and only if `α_i` is positive.
 
 ## References
 
@@ -89,11 +79,9 @@ open CategoryTheory TauCeti.Cocharacter
 
 universe u v w
 
-namespace TauCeti.SplitMaximalTorus
+namespace TauCeti.SplitMaximalTorus.RootGroups
 
 variable {r : ℕ} {ι : Type v} {Y : Type w} [AddCommGroup Y]
-
-namespace RootGroups
 
 section Tangent
 
@@ -112,8 +100,8 @@ theorem rootPoints_mem_parabolic_cocharacter_iff {A : Type*} [CommRing A] [Algeb
   exact (D.hasConjugationWeight i).mapDomain_mem_parabolic_cocharacter_iff
     (D.rootHom_surjective i) ψ a
 
-/-- **The root vectors in the Lie algebra of a dynamic parabolic subgroup**: `X_i` is tangent to
-`P(ψ)` exactly when `⟨α_i, ψ⟩ ≥ 0`. -/
+/-- **The root vectors in the Lie algebra of a dynamic parabolic subgroup**: over a nonzero ring,
+`X_i` is tangent to `P(ψ)` exactly when `⟨α_i, ψ⟩ ≥ 0`. -/
 -- Rewrite first: plain `simp` unfolds the membership before this lemma can apply.
 @[simp↓]
 theorem rootVector_mem_lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_iff [Nontrivial R]
@@ -157,20 +145,11 @@ theorem isBorelCandidate_parabolicDefiningHopfIdeal_cocharacter_iff :
       (fun x ↦ D.mem_adjointWeightSpace_one_iff.mp) fun α hα ↦ by
         obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_subset_range_root hα
         exact hψ i
-  -- `P(ψ)` is an extension of the torus `Z(ψ) = T` by the unipotent group `U(ψ)`.
-  let l := T.coordinateMap.hom.cocharacter ψ
-  refine .mk (BialgHom.smoothCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal
-      (H := FiniteTypeCommHopfAlgCat.of k H) l)
-    l.geometricallyConnectedCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal
-    (geometricallySolvablePointsCommHopfAlgProperty_of_kernel k
-      (BialgHom.parabolicLimitToLeviCoordinateMap l) ?_ ?_)
-  · rw [hT]
-    have := (T.splitTorus_quotient.torus k _).isCocomm
-    exact geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k _
-  · have hU := (smoothUnipotentCommHopfAlgProperty_iff ..).mp
-      (BialgHom.isUnipotentRadicalCandidate_kernelHopfIdeal_parabolicLimitToLeviCoordinateMap
-        (H := FiniteTypeCommHopfAlgCat.of k H) l).smoothUnipotent
-    exact ((geometricallyUnipotentPointsCommHopfAlgProperty_iff ..).mpr hU.2).geometricallySolvable
+  refine HopfIdeal.isBorelCandidate_parabolicDefiningHopfIdeal
+    (H := FiniteTypeCommHopfAlgCat.of k H) _ ?_
+  rw [hT]
+  have := (T.splitTorus_quotient.torus k _).isCocomm
+  exact geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k _
 
 include D in
 /-- **A dynamic parabolic subgroup of a cocharacter of the torus is a Borel subgroup exactly when
@@ -247,58 +226,39 @@ theorem isBorelOver_parabolicDefiningHopfIdeal_cocharacter_iff [Nontrivial R]
 
 end Over
 
-end RootGroups
-
 /-! ### The Borel subgroup of a base -/
 
+section Base
+
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
-  (T : SplitMaximalTorus R H r) {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [Finite ι]
-  (b : P.Base)
-
-/-- **The closed subgroup of a base.** Let `P` be a root datum on the character lattice of the split
-maximal torus `T`, and let `b` be a base of `P`. This is the ideal of the dynamic parabolic subgroup
-`P(2ρ^∨)`, where `2ρ^∨` is the sum of the positive coroots. If `G` is reductive and has a system of
-root groups for `T` and `P`, it is a Borel subgroup
-(`TauCeti.SplitMaximalTorus.RootGroups.isBorelOver_borelOfBase`), and its positive roots are those
-of `b`. -/
-noncomputable def borelOfBase : HopfIdeal R H :=
-  parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter (P.twoWeylCocharacter b))
-
-/-- The closed subgroup of a base is the dynamic parabolic subgroup of `2ρ^∨`. -/
-theorem borelOfBase_def : T.borelOfBase b =
-    parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter (P.twoWeylCocharacter b)) :=
-  (rfl)
-
-/-- The closed subgroup of a base contains the torus. -/
-theorem borelOfBase_le_definingIdeal : T.borelOfBase b ≤ T.definingIdeal :=
-  (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
-    (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal _)
-
-/-- **The closed subgroup of a base commutes with base change.** -/
-@[simp]
-theorem baseChangeHopfIdeal_borelOfBase (S : Type u) [CommRing S] [Algebra R S] :
-    CommHopfAlgCat.baseChangeHopfIdeal (K := S) (T.borelOfBase b) =
-      (T.baseChange S).borelOfBase b := by
-  rw [borelOfBase_def, borelOfBase_def, hom_baseChange_coordinateMap,
-    BialgHom.cocharacter_monoidAlgebraBaseChange]
-  exact baseChangeHopfIdeal_parabolicDefiningHopfIdeal _
-
-namespace RootGroups
-
-variable {T} (D : T.RootGroups P)
+  {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [Finite ι]
+  (D : T.RootGroups P) (b : P.Base)
 
 include D in
 /-- **The closed subgroup of a base is a Borel subgroup**, over every commutative ring. The group is
 reductive with a system of root groups for `T` and `P`. -/
 theorem isBorelOver_borelOfBase
     (hG : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H)) :
-    (T.borelOfBase b).IsBorelOver R H :=
+    (T.borelOfBase b).IsBorelOver R H := by
   have := b.isReduced
-  D.isBorelOver_parabolicDefiningHopfIdeal_cocharacter hG
+  rw [borelOfBase_def]
+  exact D.isBorelOver_parabolicDefiningHopfIdeal_cocharacter hG
     (P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b)
 
-/-- **The positive roots of the Borel subgroup of a base**: the root vector `X_i` is tangent to it
-exactly when `α_i` is positive for the base. -/
+/-- **The root groups in the closed subgroup of a base.** The point `x_i(a)` lies in it exactly when
+`α_i` is positive for the base or `a = 0`. -/
+@[simp]
+theorem rootPoints_mem_quotientPointsSubgroup_borelOfBase_iff {A : Type*} [CommRing A] [Algebra R A]
+    (i : ι) (a : A) :
+    D.rootPoints i (.ofAdd a) ∈
+        CommHopfAlgCat.quotientPointsSubgroup H (T.borelOfBase b) (.of R A) ↔
+      b.IsPos i ∨ a = 0 := by
+  rw [borelOfBase_def, quotientPointsSubgroup_parabolicDefiningHopfIdeal,
+    rootPoints_mem_parabolic_cocharacter_iff, P.pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff,
+    mem_posRoots]
+
+/-- **The positive roots of the closed subgroup of a base**: over a nonzero ring, the root vector
+`X_i` is tangent to it exactly when `α_i` is positive for the base. -/
 -- Rewrite first: plain `simp` unfolds the membership before this lemma can apply.
 @[simp↓]
 theorem rootVector_mem_lieSubalgebra_borelOfBase_iff [Nontrivial R] (i : ι) :
@@ -306,6 +266,6 @@ theorem rootVector_mem_lieSubalgebra_borelOfBase_iff [Nontrivial R] (i : ι) :
   rw [borelOfBase_def, rootVector_mem_lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_iff,
     P.pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff, mem_posRoots]
 
-end RootGroups
+end Base
 
-end TauCeti.SplitMaximalTorus
+end TauCeti.SplitMaximalTorus.RootGroups

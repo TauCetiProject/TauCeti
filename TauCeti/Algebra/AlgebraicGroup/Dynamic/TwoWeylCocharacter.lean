@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 
 /-!
@@ -32,12 +33,17 @@ Lie U_G(2ρ^∨) = ⊕_{α > 0} 𝔤_α,   Lie Z_G(2ρ^∨) = 𝔤_0,   Lie P_G(
 ```
 
 Here `𝔤_0` is the trivial weight space, the weight space `Derivation.adjointWeightSpace π 1` of the
-trivial character. These are statements about Lie algebras only: no comparison of `P_G(2ρ^∨)` with a
-Borel subgroup is made here. None of them needs a field, smoothness or reductivity. The second one
-holds for every cocharacter that pairs to a nonzero integer with every root
+trivial character. These are statements about Lie algebras only. None of them needs a field,
+smoothness or reductivity. The second one holds for every cocharacter that pairs to a nonzero
+integer with every root
 (`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule_of_pairing_ne_zero`). For a
 smooth connected group `G` over a field, it gives an equality of groups: the centralizer of `2ρ^∨`
 is the centralizer of `T`.
+
+For a split maximal torus `T` the closed subgroup `P_G(2ρ^∨)` is called
+`TauCeti.SplitMaximalTorus.borelOfBase`. This file shows only that it contains `T` and commutes with
+base change. It is a Borel subgroup if `G` is reductive and has a system of root groups
+(`TauCeti.SplitMaximalTorus.RootGroups.isBorelOver_borelOfBase`).
 
 ## Main declarations
 
@@ -60,6 +66,9 @@ is the centralizer of `T`.
 * `BialgHom.comap_lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_twoWeylCocharacter`: over
   a domain of characteristic zero, if the roots span the character lattice, `Lie U_G(2ρ^∨)` is layer
   `2` of the filtration by the eigenvalues of `ad 2ρ^∨`.
+* `TauCeti.SplitMaximalTorus.borelOfBase`: the closed subgroup `P_G(2ρ^∨)` for a split maximal torus
+  and a base.
+* `TauCeti.SplitMaximalTorus.baseChangeHopfIdeal_borelOfBase`: it commutes with base change.
 
 ## References
 
@@ -270,3 +279,45 @@ theorem leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfI
 end Centralizer
 
 end BialgHom
+
+/-! ### The closed subgroup of a base -/
+
+namespace TauCeti.SplitMaximalTorus
+
+open Cocharacter
+
+universe u
+
+variable {r : ℕ} {ι Y : Type*} [AddCommGroup Y] {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R}
+  [Algebra.FiniteType R H] (T : SplitMaximalTorus R H r)
+  {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [Finite ι] (b : P.Base)
+
+/-- **The closed subgroup of a base.** Let `P` be a root datum on the character lattice of the split
+maximal torus `T`, and let `b` be a base of `P`. This is the ideal of the dynamic parabolic subgroup
+`P(2ρ^∨)`, where `2ρ^∨` is the sum of the positive coroots. If `G` is reductive and has a system of
+root groups for `T` and `P`, it is a Borel subgroup
+(`TauCeti.SplitMaximalTorus.RootGroups.isBorelOver_borelOfBase`), and over a nonzero ring its
+positive roots are those of `b`. -/
+noncomputable def borelOfBase : HopfIdeal R H :=
+  parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter (P.twoWeylCocharacter b))
+
+/-- The closed subgroup of a base is the dynamic parabolic subgroup of `2ρ^∨`. -/
+theorem borelOfBase_def : T.borelOfBase b =
+    parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter (P.twoWeylCocharacter b)) :=
+  (rfl)
+
+/-- The closed subgroup of a base contains the torus. -/
+theorem borelOfBase_le_definingIdeal : T.borelOfBase b ≤ T.definingIdeal :=
+  (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
+    (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal _)
+
+/-- **The closed subgroup of a base commutes with base change.** -/
+@[simp]
+theorem baseChangeHopfIdeal_borelOfBase (S : Type u) [CommRing S] [Algebra R S] :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := S) (T.borelOfBase b) =
+      (T.baseChange S).borelOfBase b := by
+  rw [borelOfBase_def, borelOfBase_def, hom_baseChange_coordinateMap,
+    BialgHom.cocharacter_monoidAlgebraBaseChange]
+  exact baseChangeHopfIdeal_parabolicDefiningHopfIdeal _
+
+end TauCeti.SplitMaximalTorus

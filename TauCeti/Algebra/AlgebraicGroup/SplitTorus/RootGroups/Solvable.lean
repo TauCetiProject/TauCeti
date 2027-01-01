@@ -13,10 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.SingularCocharacter
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Levi
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.Ring.Card
-import TauCeti.LinearAlgebra.RootSystem.Positive
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Opposite root groups and solvable subgroups
@@ -74,28 +71,6 @@ section Points
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
   {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   (D : T.RootGroups P) {A : Type*} [CommRing A] [Algebra R A]
-
-/-- A group of points which contains `x_i(A)` and `x_{-i}(A)` contains the values of the coroot
-`α_i^∨`. -/
-theorem corootPoints_mem_of_range_rootPoints_le (i : ι) {K : Subgroup (WithConv (H →ₐ[R] A))}
-    (hi : (D.rootPoints (A := A) i).range ≤ K)
-    (hi' : (D.rootPoints (A := A) (P.reflectionPerm i i)).range ≤ K) (c : Aˣ) :
-    T.corootPoints P i c ∈ K := by
-  have hx (a : A) : D.rootPoints i (.ofAdd a) ∈ K := hi ⟨_, rfl⟩
-  have hy (a : A) : D.rootPoints (P.reflectionPerm i i) (.ofAdd a) ∈ K := hi' ⟨_, rfl⟩
-  have h := D.rootPoints_mul_opposite i (c - 1 : A) 1 c (by ring)
-  rw [← mul_inv_eq_iff_eq_mul, ← inv_mul_eq_iff_eq_mul] at h
-  rw [← h]
-  exact mul_mem (inv_mem (hy _)) (mul_mem (mul_mem (hx _) (hy _)) (inv_mem (hx _)))
-
-open scoped commutatorElement in
-/-- The commutator of a value of a coroot and a point of a root group:
-`[α_j^∨(c), x_i(a)] = x_i((c ^ ⟨α_i, α_j^∨⟩ - 1) a)`. -/
-theorem commutatorElement_corootPoints_rootPoints (i j : ι) (c : Aˣ) (a : A) :
-    ⁅T.corootPoints P j c, D.rootPoints i (.ofAdd a)⁆ =
-      D.rootPoints i (.ofAdd ((↑(c ^ P.pairing i j) - 1) * a)) := by
-  rw [commutatorElement_def, D.corootPoints_mul_rootPoints, mul_inv_cancel_right, ← map_inv,
-    ← map_mul, ← ofAdd_neg, ← ofAdd_add, sub_one_mul, sub_eq_add_neg]
 
 /-- If a group of points contains `x_i(A)` and `x_{-i}(A)`, then its commutator subgroup contains
 `x_i(A)`, provided that `A` has a unit `c` for which `c ^ 2 - 1` is a unit. -/

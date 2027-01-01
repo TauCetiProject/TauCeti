@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Intersection
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.CommonKernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
@@ -63,7 +64,7 @@ public section
 
 open CategoryTheory TauCeti.Cocharacter TauCeti.HopfIdeal
 
-universe u v w
+universe u v w x
 
 namespace TauCeti.SplitMaximalTorus.RootGroups
 
@@ -197,33 +198,25 @@ variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k
 /-- The root groups killed by `ψ` lie in the identity component of the centralizer of the
 cocharacter of `ψ`, because `𝔾ₐ` is connected. -/
 theorem range_rootPoints_le_identityComponent_levi_cocharacter {i : ι}
-    (hi : DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0) (A : CommAlgCat.{u} k) :
+    (hi : DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0) (A : CommAlgCat.{x} k) :
     (D.rootPoints (A := A) i).range ≤ CommHopfAlgCat.quotientPointsSubgroup H
       (identityComponent (H := FiniteTypeCommHopfAlgCat.of k H)
         (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ))) A := by
   let J := kerOfSurjective (D.rootHom i).hom (D.rootHom_surjective i)
   have hJ : leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) ≤ J := by
-    -- The generic point of the root group centralizes the cocharacter.
-    have h : (D.rootHom i).hom.mapDomain (WithConv.toConv (AlgHom.id k _)) ∈
-        (D.rootPoints (A := AdditiveGroup.coordinateHopfAlgebra k) i).range := by
-      rw [D.range_rootPoints]
-      exact ⟨_, rfl⟩
-    obtain ⟨a, ha⟩ := h
-    have h := (D.rootPoints_mem_levi_cocharacter_iff ψ i a.toAdd).mpr (.inl hi)
-    rw [ofAdd_toAdd, ha, ← quotientPointsSubgroup_leviDefiningHopfIdeal _ (CommAlgCat.of k _),
-      CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at h
-    exact fun x hx ↦ (mem_kerOfSurjective _ _).mpr (by simpa using h x hx)
+    refine (le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun A ↦ ?_
+    rw [quotientPointsSubgroup_kerOfSurjective_eq_range, ← D.range_rootPoints,
+      quotientPointsSubgroup_leviDefiningHopfIdeal]
+    rintro _ ⟨a, rfl⟩
+    exact (D.rootPoints_mem_levi_cocharacter_iff ψ i a.toAdd).mpr (.inl hi)
   have hconn : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H J) :=
     (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
       (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso (D.rootHom i) (D.rootHom_surjective i)).symm
       (AdditiveGroup.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k)
-  refine le_trans ?_ (CommHopfAlgCat.quotientPointsSubgroup_antitone H A
-    (identityComponent_le_of_le (H := FiniteTypeCommHopfAlgCat.of k H) hJ hconn))
-  rw [D.range_rootPoints]
-  rintro _ ⟨g, rfl⟩
-  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦ ?_
-  have hx' : (D.rootHom i).hom x = 0 := (mem_kerOfSurjective _ _).mp hx
-  simp [hx']
+  rw [D.range_rootPoints, ← quotientPointsSubgroup_kerOfSurjective_eq_range _
+    (D.rootHom_surjective i)]
+  exact CommHopfAlgCat.quotientPointsSubgroup_antitone H A
+    (identityComponent_le_of_le (H := FiniteTypeCommHopfAlgCat.of k H) hJ hconn)
 
 /-- **The Lie algebra decides which centralizers a smooth closed subgroup contains.** Let `B` be a
 smooth closed subgroup, over a field, that contains `T`. Then `B` contains the identity component of
@@ -249,14 +242,10 @@ theorem le_identityComponent_leviDefiningHopfIdeal_cocharacter_iff {B : HopfIdea
           rw [← BialgHom.cocharacter_id_comp, BialgHom.comp_apply,
             (T.mem_definingIdeal x).mp (hB (mem_toIdeal.mp hx)), map_zero]
   have hle : (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)).lieSubalgebra (B := k) ≤
-      B.lieSubalgebra := by
-    rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
-      BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
-      Submodule.map_le_iff_le_comap, Derivation.iSup_adjointWeightSpace_eq_sup_iSup _
-        D.nontrivialAdjointWeights_subset_range_root]
-    refine sup_le (iSup_le fun _ x hx ↦ ?_) (iSup₂_le fun i hi x hx ↦ ?_)
-    · exact lieSubalgebra_antitone hB (D.mem_adjointWeightSpace_one_iff.mp hx)
-    · exact (D.forall_mem_lieSubalgebra_iff B i).mpr (h i hi) x hx
+      B.lieSubalgebra :=
+    (D.lieSubalgebra_le_iff (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ) hB).mpr
+      fun i hi ↦ h i
+        ((D.rootVector_mem_lieSubalgebra_leviDefiningHopfIdeal_cocharacter_iff ψ i).mp hi)
   exact le_sup_left.trans (le_identityComponent_of_lieSubalgebra_le
     (H := FiniteTypeCommHopfAlgCat.of k H) le_sup_right fun x hx ↦
       (mem_lieSubalgebra_sup_iff _ _ _).mpr ⟨hle hx, hx⟩)
