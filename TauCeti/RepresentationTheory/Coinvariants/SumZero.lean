@@ -51,9 +51,9 @@ theorem exists_support_subset_sub_mem_coinvariantsKer {D : Set S}
       x - y ∈ Coinvariants.ker (sumZeroSubrepresentation S ρ).toRepresentation := by
   let τ := sumZeroSubrepresentation S ρ
   -- The elements `single w y - single v y` generate the sum-zero subrepresentation.
-  -- In the next definition, `show` states the goal as membership in `τ`, for `simp`.
   let e (w v : S) (y : Y) : τ.toSubmodule :=
-    ⟨single w y - single v y, show _ ∈ τ by simp [τ, sum_sub_index]⟩
+    ⟨single w y - single v y,
+      (mem_sumZeroSubrepresentation_iff ρ).2 (by simp [sum_sub_index])⟩
   let N : Submodule k τ.toSubmodule :=
     (supported Y k D).comap τ.toSubmodule.subtype ⊔ Coinvariants.ker τ.toRepresentation
   have hsupp (z : τ.toSubmodule) (hz : (z : S →₀ Y) ∈ supported Y k D) : z ∈ N :=
@@ -65,9 +65,9 @@ theorem exists_support_subset_sub_mem_coinvariantsKer {D : Set S}
     obtain ⟨g, d, hd, rfl⟩ := hD w
     obtain ⟨v, hv, hgv⟩ := hfix g
     have hgv' : g⁻¹ • v = v := inv_smul_eq_iff.2 hgv.symm
-    -- In `hz`, `show` reads the action of `τ` on the underlying element of `S →₀ Y`.
     have hz : τ.toRepresentation g⁻¹ (e (g • d) v y) = e d v (ρ g⁻¹ y) :=
-      Subtype.ext <| show permFinsupp S ρ g⁻¹ (single (g • d) y - single v y) = _ by
+      Subrepresentation.toRepresentation_apply_coe.2 <| by
+        simp only [e]
         rw [map_sub, permFinsupp_single, permFinsupp_single, inv_smul_smul, hgv']
     have hsplit : e (g • d) d₀ y =
         -(τ.toRepresentation g⁻¹ (e (g • d) v y) - e (g • d) v y) +
