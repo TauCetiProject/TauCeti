@@ -10,8 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactoriza
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
-import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Iwahori factorizations over a nonarchimedean local field
@@ -28,8 +26,9 @@ every cocharacter `λ` of `G` over `𝒪[E]` at once
 the image of a congruence subgroup of level `𝓂[E] ^ m` with `m ≥ 1`.
 
 Let `ϖ ≠ 0` lie in `𝓂[E]`, for instance a uniformizer. Conjugation by powers of `λ(ϖ)` contracts
-`U(λ)(E)` to the identity (`TauCeti.Cocharacter.tendsto_pow_conj_nhds_one`), and conjugation by
-powers of `λ(ϖ)⁻¹` contracts the integral points of `U(-λ)` to the identity uniformly
+`U(λ)(E)` to the identity, by `TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one` in
+`TauCeti.Topology.Algebra.PointTopology.Dynamic`, which holds over any topological semiring.
+Conjugation by powers of `λ(ϖ)⁻¹` contracts the integral points of `U(-λ)` to the identity uniformly
 (`TauCeti.Cocharacter.eventually_forall_inv_pow_conj_mem`).
 
 For the image `K` of a congruence subgroup of level `𝓂[E] ^ m` with `m ≥ 1`, the stability of
@@ -84,28 +83,6 @@ theorem exists_isCompact_isOpen_forall_exists_eq_mul_mul [IsNonarchimedeanLocalF
 
 variable [IsValuativeTopology E] [IsDiscreteValuationRing 𝒪[E]] [Algebra.FiniteType 𝒪[E] H]
   {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]} {ϖ : 𝒪[E]} {t : Eˣ}
-
-/-- **Powers of `λ(ϖ)` contract `U(λ)(E)` to the identity**, for an element `ϖ ≠ 0` of the maximal
-ideal of the valuation ring of a discretely valued field `E` and a cocharacter `λ` of an affine
-group of finite type over `𝒪[E]`. -/
-theorem tendsto_pow_conj_nhds_one (hϖ : ϖ ∈ 𝓂[E]) (ht : algebraMap 𝒪[E] E ϖ = t)
-    {n : WithConv (H →ₐ[𝒪[E]] E)} (hn : n ∈ unipotent E l) :
-    Tendsto (fun k : ℕ ↦ pointsHom E l t ^ k * n * (pointsHom E l t ^ k)⁻¹) atTop (𝓝 1) := by
-  -- A uniformizer `π` divides `ϖ`, which divides a power of `π`, so `E = 𝒪[E][1/ϖ]`.
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
-  have hϖ0 : ϖ ≠ 0 := by
-    rintro rfl
-    exact t.ne_zero (by rw [← ht, map_zero])
-  obtain ⟨r, hr⟩ := IsDiscreteValuationRing.associated_pow_irreducible hϖ0 hπ
-  have hπϖ : π ∣ ϖ ^ 1 := by
-    rwa [pow_one, ← Ideal.mem_span_singleton, ← hπ.maximalIdeal_eq]
-  have : IsLocalization.Away π E := hπ.isLocalizationAway_fractionRing
-  have : IsLocalization.Away ϖ E := .of_dvd_pow_of_dvd_pow hr.dvd hπϖ
-  refine (hasBasis_nhds_one_map_congruenceSubgroup E H).tendsto_right_iff.mpr fun m _ ↦ ?_
-  filter_upwards [eventually_pow_conj_mem_map_congruenceSubgroup_inf_unipotent (A := 𝒪[E])
-    (I := 𝓂[E] ^ m) (IsFractionRing.injective 𝒪[E] E) ht
-    (Ideal.pow_mem_pow hϖ m) hn] with k hk
-  exact hk.1
 
 /-- **Powers of `λ(ϖ)⁻¹` contract the integral points of `U(-λ)` uniformly to the identity**, for an
 element `ϖ ≠ 0` of the maximal ideal: every neighbourhood of the identity of `G(E)` contains the

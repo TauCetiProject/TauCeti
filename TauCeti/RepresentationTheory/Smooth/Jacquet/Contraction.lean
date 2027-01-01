@@ -189,10 +189,7 @@ theorem apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
     have hev : ∀ n ∈ N, ∀ᶠ k : ℕ in atTop, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K := fun n hn ↦ by
       obtain ⟨j, hj⟩ := hexp n hn
       filter_upwards [eventually_ge_atTop j] with k hk
-      obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hk
-      have h : φ a ^ i * (φ a ^ j * n * (φ a ^ j)⁻¹) * (φ a ^ i)⁻¹ ∈ K ⊓ N :=
-        Set.pow_mul_mul_inv_mem_of_forall (s := ((K ⊓ N : Subgroup G) : Set G)) haN i _ hj
-      simpa [pow_add, mul_assoc] using (Subgroup.mem_inf.1 h).left
+      exact (Set.pow_mul_mul_inv_mem_of_le (s := ((K ⊓ N : Subgroup G) : Set G)) haN hk hj).left
     obtain ⟨k, hk⟩ :=
       (eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer hK hev hv').exists
     exact ⟨k, Subtype.ext (by rw [hpow, coe_invariantsUOperator_apply, hk, ZeroMemClass.coe_zero])⟩
