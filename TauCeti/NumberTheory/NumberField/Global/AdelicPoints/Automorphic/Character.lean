@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Form
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.RepresentationTheory.Automorphic.CharacterTwist
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.ExponentialPolynomial
+import TauCeti.RepresentationTheory.Automorphic.FiniteDimensional
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TotallyDisconnected
 import TauCeti.Topology.Algebra.PointTopology.Separation
@@ -24,16 +28,26 @@ points have open kernel, and it has moderate growth, because `|η(χ(x))|` is a 
 idele norm of `χ(x)`. Hence it is an automorphic form, and multiplication by it is an automorphism
 of the space of automorphic forms.
 
+The logarithm `log |χ(x)|` of the idele norm of `χ(x)` is an additive character of `G(𝔸_K)`, the
+pairing of the Harish-Chandra map `TauCeti.AdelicPoints.harishChandra` with `χ`. It and all
+polynomials in it are automorphic forms too: the translates of `P(log |χ(x)|)` span a
+finite-dimensional space, and `|log t| ≤ t⁻¹ + t`.
+
 ## Main definitions
 
 * `GroupLike.heckeCharacterComp`: the smooth character `η ∘ χ` in the coordinates for automorphic
   forms, as a homomorphism in the Hecke character `η`.
+* `GroupLike.logIdeleNorm`: the smooth function `log |χ(x)|`.
 
 ## Main results
 
 * `GroupLike.finitePart_heckeCharacterComp`: its finite part, in terms of the finite part of `η`.
+* `hasModerateGrowth_ideleNorm_characterValue_infinitePlacesFinite`, in the namespace
+  `TauCeti.AdelicPoints.AutomorphicData`: the idele norm of `χ` has moderate growth.
 * `TauCeti.AdelicPoints.AutomorphicData.characterUnit_heckeCharacterComp_mem_automorphicForms`:
   `η ∘ χ` is an automorphic form.
+* `TauCeti.AdelicPoints.AutomorphicData.aeval_logIdeleNorm_mem_automorphicForms`: polynomials in
+  `log |χ(x)|` are automorphic forms.
 * `TauCeti.AdelicPoints.AutomorphicData.map_mulCharacter_heckeCharacterComp_automorphicForms`:
   multiplication by `η ∘ χ` maps the space of automorphic forms onto itself.
 
@@ -48,7 +62,8 @@ public section
 noncomputable section
 
 open NumberField IsDedekindDomain TauCeti.GlobalNumberFields
-open scoped NumberField ContDiff Manifold NNReal
+open Polynomial (aeval coe_aeval_eq_eval)
+open scoped NumberField ContDiff Manifold NNReal Polynomial
 open scoped NumberField.InfinitePlace.Completion
 
 namespace TauCeti.AdelicPoints
@@ -117,6 +132,58 @@ theorem _root_.GroupLike.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeChar
   rw [MonoidHom.mem_ker, GroupLike.heckeCharacterComp_apply, ContinuousMulEquiv.symm_apply_apply,
     (QuotientGroup.eq_one_iff _).2 h, map_one]
 
+/-- The logarithm `log |χ(x)|` of the idele norm of the value of a rational character `χ` of `G`, as
+a smooth function of finite level. It is the pairing of the Harish-Chandra map with `χ`. -/
+def _root_.GroupLike.logIdeleNorm (χ : GroupLike K H) : smoothFunctions K H :=
+  ⟨fun p ↦ ((harishChandra K H
+      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)).toAdd χ : ℂ),
+    adelicSmoothFunctions.ofReal_comp_mem_of_map_mul_eq_add
+      (fun p q ↦ by rw [map_mul, map_mul, toAdd_mul, RealCharacterSpace.add_apply])
+      (by simpa only [Function.comp_def, harishChandra_apply, ideleClassNorm_mk] using
+        continuous_log_ideleClassNorm.comp <| QuotientGroup.continuous_mk.comp <|
+          χ.continuous_characterValue.comp <|
+            map_continuous (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm)⟩
+
+/-- The value of `log |χ(x)|` is the pairing of the Harish-Chandra map with `χ`. -/
+theorem _root_.GroupLike.logIdeleNorm_apply_eq_harishChandra (χ : GroupLike K H)
+    (p : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) :
+    χ.logIdeleNorm.val p = (harishChandra K H
+      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)).toAdd χ :=
+  (rfl)
+
+@[simp]
+theorem _root_.GroupLike.logIdeleNorm_apply (χ : GroupLike K H)
+    (p : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) :
+    χ.logIdeleNorm.val p = Real.log (ideleNorm (χ.characterValue (AdeleRing (𝓞 K) K)
+      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)) : ℝ≥0) := by
+  rw [GroupLike.logIdeleNorm_apply_eq_harishChandra, harishChandra_apply]
+
+/-- The function `log |χ(x)|` is an additive character. -/
+theorem _root_.GroupLike.logIdeleNorm_apply_mul (χ : GroupLike K H)
+    (p q : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) :
+    χ.logIdeleNorm.val (p * q) = χ.logIdeleNorm.val p + χ.logIdeleNorm.val q := by
+  simp only [GroupLike.logIdeleNorm_apply_eq_harishChandra, map_mul, toAdd_mul,
+    RealCharacterSpace.add_apply, Complex.ofReal_add]
+
+/-- The function `log |χ(x)|` vanishes at the rational points. -/
+theorem _root_.GroupLike.logIdeleNorm_apply_eq_zero_of_mem (χ : GroupLike K H)
+    {g : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H}
+    (hg : g ∈ rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) : χ.logIdeleNorm.val g = 0 := by
+  rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite] at hg
+  obtain ⟨_, ⟨γ, rfl⟩, rfl⟩ := hg
+  rw [GroupLike.logIdeleNorm_apply_eq_harishChandra, ContinuousMulEquiv.symm_apply_apply,
+    harishChandra_diagonal, toAdd_one, RealCharacterSpace.zero_apply, Complex.ofReal_zero]
+
+/-- A polynomial in the logarithm of the idele norm of `χ` has the value `P(log |χ(x)|)`. -/
+@[simp]
+theorem _root_.GroupLike.aeval_logIdeleNorm_apply (χ : GroupLike K H) (P : ℂ[X])
+    (p : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) :
+    (aeval χ.logIdeleNorm P).val p =
+      P.eval (Real.log (ideleNorm (χ.characterValue (AdeleRing (𝓞 K) K)
+        ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)) : ℝ≥0) : ℂ) := by
+  rw [Polynomial.aeval_subalgebra_coe, Polynomial.aeval_fn_apply, coe_aeval_eq_eval,
+    GroupLike.logIdeleNorm_apply]
+
 end
 
 namespace AutomorphicData
@@ -126,23 +193,28 @@ variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   [Algebra.Smooth K H]
   (d : AutomorphicData K H) (χ : GroupLike K H) (η : HeckeCharacter K)
 
+omit [Algebra.Smooth K H] in
+/-- The idele norm of the value of a rational character has moderate growth, in the coordinates for
+automorphic forms. -/
+theorem hasModerateGrowth_ideleNorm_characterValue_infinitePlacesFinite :
+    HasModerateGrowth d.height fun p ↦ ((ideleNorm (χ.characterValue (AdeleRing (𝓞 K) K)
+      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)) : ℝ≥0) : ℝ) :=
+  d.hasModerateGrowth_comp_infinitePlacesFiniteContinuousMulEquiv_iff.1 <| by
+    simpa only [ContinuousMulEquiv.symm_apply_apply] using
+      AdelicPoints.hasModerateGrowth_ideleNorm_characterValue d.embedding.surjective χ
+
 /-- The character `η ∘ χ` has moderate growth. -/
 theorem hasModerateGrowth_heckeCharacterComp :
     HasModerateGrowth d.height fun p ↦ ((χ.heckeCharacterComp η).val p : ℂ) := by
   have h₀ x := zero_le_one.trans (d.one_le_height x)
-  -- the idele norm of the value of a rational character has moderate growth
-  have key (ψ : GroupLike K H) : HasModerateGrowth d.height fun p ↦
-      ((ideleNorm (ψ.characterValue (AdeleRing (𝓞 K) K)
-        ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)) : ℝ≥0) : ℝ) :=
-    d.hasModerateGrowth_comp_infinitePlacesFiniteContinuousMulEquiv_iff.1 <| by
-      simpa only [ContinuousMulEquiv.symm_apply_apply] using
-        hasModerateGrowth_ideleNorm_characterValue d.embedding.surjective ψ
   rcases le_total 0 η.shift with hη | hη
-  · refine ((key χ).rpow_const h₀ hη).of_norm_le fun p ↦ ?_
+  · refine ((d.hasModerateGrowth_ideleNorm_characterValue_infinitePlacesFinite χ).rpow_const h₀
+      hη).of_norm_le fun p ↦ ?_
     rw [GroupLike.heckeCharacterComp_apply, HeckeCharacter.norm_apply_eq_rpow_shift,
       ideleClassNorm_mk]
     exact Real.le_norm_self _
-  · refine ((key χ⁻¹).rpow_const h₀ (neg_nonneg.2 hη)).of_norm_le fun p ↦ ?_
+  · refine ((d.hasModerateGrowth_ideleNorm_characterValue_infinitePlacesFinite χ⁻¹).rpow_const h₀
+      (neg_nonneg.2 hη)).of_norm_le fun p ↦ ?_
     rw [GroupLike.heckeCharacterComp_apply, HeckeCharacter.norm_apply_eq_rpow_shift,
       ideleClassNorm_mk]
     simp [GroupLike.characterValue_inv, Real.inv_rpow, Real.rpow_neg, le_abs_self]
@@ -168,6 +240,48 @@ theorem mulCharacter_heckeCharacterComp_mem_automorphicForms_iff
     (χ.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp η)
     (d.hasModerateGrowth_heckeCharacterComp χ η) ?_
   simpa using d.hasModerateGrowth_heckeCharacterComp χ η⁻¹
+
+/-- The logarithm of the idele norm of a rational character has moderate growth. -/
+theorem hasModerateGrowth_logIdeleNorm : HasModerateGrowth d.height χ.logIdeleNorm.val := by
+  refine ((d.hasModerateGrowth_ideleNorm_characterValue_infinitePlacesFinite χ⁻¹).add
+    (d.hasModerateGrowth_ideleNorm_characterValue_infinitePlacesFinite χ)
+      d.one_le_height).of_norm_le fun p ↦ ?_
+  rw [GroupLike.logIdeleNorm_apply, Complex.norm_real, Real.norm_eq_abs, Pi.add_apply]
+  -- The claim is `|log t| ≤ t⁻¹ + t` for `t = |χ(x)|`.
+  refine le_trans ?_ (Real.le_norm_self _)
+  simpa [GroupLike.characterValue_inv, Real.rpow_neg_one] using
+    Real.abs_log_le_inv_mul_rpow_add_rpow (coe_ideleNorm_pos (χ.characterValue (AdeleRing (𝓞 K) K)
+      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p))).le one_pos
+
+/-- **Polynomials in the logarithm of the idele norm of a rational character are automorphic
+forms.** -/
+theorem aeval_logIdeleNorm_mem_automorphicForms (P : ℂ[X]) :
+    aeval χ.logIdeleNorm P ∈ d.automorphicForms := by
+  have hgr : HasModerateGrowth d.height (aeval χ.logIdeleNorm P).val := by
+    have h₀ x := zero_le_one.trans (d.one_le_height x)
+    induction P using Polynomial.induction_on with
+    | C a =>
+      rw [Polynomial.aeval_C]
+      exact .const a
+    | add p q hp hq => simpa using hp.add hq d.one_le_height
+    | monomial n a h =>
+      rw [pow_succ, ← mul_assoc, map_mul, Polynomial.aeval_X]
+      exact h.mul (d.hasModerateGrowth_logIdeleNorm χ) h₀
+  have hfin : (adelicSmoothFunctions.rightTranslate (infinitePointsModel K H)
+      (∀ w, InfiniteLocalPoints K H w) (FiniteAdelicPoints (𝓞 K) K H)).IsGFinite
+        (aeval χ.logIdeleNorm P) := by
+    rw [adelicSmoothFunctions.isGFinite_rightTranslate_iff]
+    convert isGFinite_exponentialPolynomial (ℓ := fun p ↦ (χ.logIdeleNorm.val p).re)
+      (fun p q ↦ by rw [χ.logIdeleNorm_apply_mul, Complex.add_re]) (.single 1 P) using 1
+    ext p
+    simp
+  refine mem_automorphicForms.2 ⟨adelicSmoothFunctions.mem_leftInvariant_iff.2 fun γ hγ x ↦ ?_,
+    hfin.comp _,
+    adelicSmoothFunctions.isCenterFinite_of_isGFinite_rightTranslate_comp_inl (hfin.comp _), hgr⟩
+  have h : χ.logIdeleNorm.val (γ * x) = χ.logIdeleNorm.val x := by
+    rw [χ.logIdeleNorm_apply_mul, χ.logIdeleNorm_apply_eq_zero_of_mem hγ, zero_add]
+  rw [GroupLike.logIdeleNorm_apply, GroupLike.logIdeleNorm_apply] at h
+  rw [GroupLike.aeval_logIdeleNorm_apply, GroupLike.aeval_logIdeleNorm_apply, h]
 
 /-- Multiplication by `η ∘ χ` maps the space of automorphic forms onto itself. -/
 theorem map_mulCharacter_heckeCharacterComp_automorphicForms :
