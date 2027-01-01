@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Convex.Slope
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Convex.Deriv
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # The recession constant of a function on the half-line
@@ -18,8 +22,9 @@ energy `∫ U(ρ) dm` of a measure assigns to its part singular with respect to 
 `m`: concentrating mass `M` on an `m`-null set costs `U'(∞) M`.
 
 The constant is defined as an upper limit (`TauCeti.recessionConstant`), so it exists for every
-function. For `U` convex on `[0, ∞)` the slopes `(U s - U 0) / s` are monotone, so `U(s) / s`
-genuinely converges to it (`ConvexOn.tendsto_div_recessionConstant`).
+function. For `U` convex on a half-line `[a, ∞)` the slopes `(U s - U a) / (s - a)` are monotone, so
+`U(s) / s` genuinely converges to it (`ConvexOn.tendsto_div_recessionConstant`), and so does the
+right derivative of `U` (`ConvexOn.tendsto_rightDeriv_recessionConstant`).
 
 ## Main definitions
 
@@ -27,10 +32,11 @@ genuinely converges to it (`ConvexOn.tendsto_div_recessionConstant`).
 
 ## Main results
 
-* `TauCeti.tendsto_div_atTop_of_tendsto_sub_const_div`: the slopes `(U(s) - c) / s` and `U(s) / s`
+* `TauCeti.tendsto_sub_div_sub_atTop_iff`: the slopes `(U(s) - c) / (s - a)` and `U(s) / s`
   have the same limit at infinity.
-* `ConvexOn.tendsto_div_recessionConstant`: for `U` convex on `[0, ∞)`, `U(s) / s` tends to the
+* `ConvexOn.tendsto_div_recessionConstant`: for `U` convex on a half-line, `U(s) / s` tends to the
   recession constant.
+* `ConvexOn.tendsto_rightDeriv_recessionConstant`: so does the right derivative of `U`.
 * `TauCeti.recessionConstant_mul_log`: the recession constant of `r ↦ r log r` is `⊤`.
 
 ## References
@@ -51,7 +57,7 @@ namespace TauCeti
 
 /-- The *recession constant* `U'(∞) = lim_{s → ∞} U(s) / s` of a function `U : ℝ → ℝ`, as an
 extended real. It is defined as the upper limit of `U(s) / s`, so it exists for every `U`; for `U`
-convex on `[0, ∞)` it is a genuine limit (`ConvexOn.tendsto_div_recessionConstant`). -/
+convex on a half-line it is a genuine limit (`ConvexOn.tendsto_div_recessionConstant`). -/
 def recessionConstant (U : ℝ → ℝ) : EReal :=
   limsup (fun s : ℝ ↦ ((U s / s : ℝ) : EReal)) atTop
 
@@ -66,19 +72,27 @@ theorem recessionConstant_eq_of_tendsto {U : ℝ → ℝ} {L : EReal}
     recessionConstant U = L :=
   h.limsup_eq
 
-/-- The slopes at infinity of `U` do not depend on the height they are measured from: if
-`(U(s) - c) / s` tends to `L` as `s → ∞` for some constant `c`, then so does `U(s) / s`. -/
-theorem tendsto_div_atTop_of_tendsto_sub_const_div {U : ℝ → ℝ} {c : ℝ} {L : EReal}
-    (h : Tendsto (fun s : ℝ ↦ (((U s - c) / s : ℝ) : EReal)) atTop (𝓝 L)) :
-    Tendsto (fun s : ℝ ↦ ((U s / s : ℝ) : EReal)) atTop (𝓝 L) := by
-  have h₀ : Tendsto (fun s : ℝ ↦ ((c / s : ℝ) : EReal)) atTop (𝓝 0) := by
-    rw [← EReal.coe_zero]
-    exact EReal.tendsto_coe.2 (tendsto_const_nhds.div_atTop tendsto_id)
-  have hsum := (EReal.continuousAt_add (.inr EReal.zero_ne_bot)
-    (.inr EReal.zero_ne_top)).tendsto.comp (h.prodMk_nhds h₀)
-  rw [add_zero] at hsum
-  refine hsum.congr fun s ↦ ?_
-  rw [Function.comp_apply, ← EReal.coe_add, ← add_div, sub_add_cancel]
+/-- If the slopes of `U` measured from the point `(a, c)` have a limit at infinity, then the slopes
+measured from any other point `(b, d)` have the same limit. -/
+private theorem tendsto_sub_div_sub_atTop_of_tendsto {U : ℝ → ℝ} {c a : ℝ} (d b : ℝ) {L : EReal}
+    (h : Tendsto (fun s : ℝ ↦ (((U s - c) / (s - a) : ℝ) : EReal)) atTop (𝓝 L)) :
+    Tendsto (fun s : ℝ ↦ (((U s - d) / (s - b) : ℝ) : EReal)) atTop (𝓝 L) := by
+  have hr : Tendsto (fun s : ℝ ↦ (s - a) / (s - b)) atTop (𝓝 1) := by
+    simpa only [sub_eq_add_neg] using tendsto_add_div_add_atTop (-a) (-b)
+  have he : Tendsto (fun s : ℝ ↦ (c - d) / (s - b)) atTop (𝓝 0) :=
+    (tendsto_atTop_add_const_right atTop (-b) tendsto_id).const_div_atTop (c - d)
+  refine (EReal.tendsto_coe_mul_add_of_tendsto_one_of_tendsto_zero h hr he).congr' ?_
+  filter_upwards [eventually_gt_atTop a] with s hsa
+  rw [div_mul_div_cancel₀ (sub_ne_zero.2 hsa.ne'), ← add_div, sub_add_sub_cancel]
+
+/-- The slopes at infinity of `U` do not depend on the point they are measured from:
+`(U(s) - c) / (s - a)` and `U(s) / s` have the same limit as `s → ∞`, if any. -/
+theorem tendsto_sub_div_sub_atTop_iff {U : ℝ → ℝ} {c a : ℝ} {L : EReal} :
+    Tendsto (fun s : ℝ ↦ (((U s - c) / (s - a) : ℝ) : EReal)) atTop (𝓝 L) ↔
+      Tendsto (fun s : ℝ ↦ ((U s / s : ℝ) : EReal)) atTop (𝓝 L) :=
+  ⟨fun h ↦ by simpa only [sub_zero] using tendsto_sub_div_sub_atTop_of_tendsto 0 0 h,
+    fun h ↦ tendsto_sub_div_sub_atTop_of_tendsto (c := 0) (a := 0) c a
+      (by simpa only [sub_zero] using h)⟩
 
 /-- The recession constant of `r ↦ r log r` is `⊤`: its slopes `log s` are unbounded. -/
 theorem recessionConstant_mul_log : recessionConstant (fun r ↦ r * Real.log r) = ⊤ := by
@@ -91,21 +105,34 @@ end TauCeti
 
 open TauCeti
 
-/-- For `U` convex on `[0, ∞)`, `U(s) / s` tends to the recession constant of `U` as `s → ∞`. -/
-theorem ConvexOn.tendsto_div_recessionConstant {U : ℝ → ℝ} (hU : ConvexOn ℝ (Ici 0) U) :
+/-- For `U` convex on a half-line `[a, ∞)`, `U(s) / s` tends to the recession constant of `U` as
+`s → ∞`. -/
+theorem ConvexOn.tendsto_div_recessionConstant {U : ℝ → ℝ} {a : ℝ} (hU : ConvexOn ℝ (Ici a) U) :
     Tendsto (fun s : ℝ ↦ ((U s / s : ℝ) : EReal)) atTop (𝓝 (recessionConstant U)) := by
-  -- The secant slope from `0`, read off at times `≥ 1` so that it is monotone on all of `ℝ`.
-  set g : ℝ → EReal := fun s ↦ (((U (max s 1) - U 0) / max s 1 : ℝ) : EReal) with hg_def
-  have hg_mono : Monotone g := fun s t hst ↦ by
-    have h₁ : (0 : ℝ) < max s 1 := lt_max_of_lt_right one_pos
-    have h₂ := hU.secant_mono (a := 0) (x := max s 1) (y := max t 1) self_mem_Ici
-      (mem_Ici.2 h₁.le) (mem_Ici.2 (h₁.trans_le (max_le_max_right 1 hst)).le) h₁.ne'
-      (h₁.trans_le (max_le_max_right 1 hst)).ne' (max_le_max_right 1 hst)
-    simp only [sub_zero] at h₂
-    exact EReal.coe_le_coe_iff.2 h₂
-  have hg : Tendsto g atTop (𝓝 (⨆ s, g s)) := tendsto_atTop_iSup hg_mono
-  have hlim : Tendsto (fun s : ℝ ↦ ((U s / s : ℝ) : EReal)) atTop (𝓝 (⨆ s, g s)) := by
-    refine tendsto_div_atTop_of_tendsto_sub_const_div (c := U 0) (hg.congr' ?_)
-    filter_upwards [eventually_ge_atTop 1] with s hs
-    simp only [hg_def, max_eq_left hs]
+  -- The secant slopes from `a` are monotone on `(a, ∞)`, so they converge to their supremum.
+  have hslope := tendsto_atTop_iSup (f := fun s : Ioi a ↦ ((slope U a s : ℝ) : EReal))
+    fun ⟨s, hs⟩ ⟨t, ht⟩ hst ↦ EReal.coe_le_coe_iff.2 <|
+      hU.monotoneOn_slope_gt self_mem_Ici ⟨le_of_lt hs, hs⟩ ⟨le_of_lt ht, ht⟩ hst
+  rw [tendsto_comp_val_Ioi_atTop (f := fun s ↦ ((slope U a s : ℝ) : EReal))] at hslope
+  simp only [slope_def_field] at hslope
+  have hlim := tendsto_sub_div_sub_atTop_iff.1 hslope
   rwa [recessionConstant_eq_of_tendsto hlim]
+
+/-- For `U` convex on a half-line, the right derivative of `U` tends to the recession constant. -/
+theorem ConvexOn.tendsto_rightDeriv_recessionConstant {U : ℝ → ℝ} {a : ℝ}
+    (hU : ConvexOn ℝ (Ici a) U) :
+    Tendsto (fun s : ℝ ↦ ((derivWithin U (Ioi s) s : ℝ) : EReal)) atTop
+      (𝓝 (recessionConstant U)) := by
+  have hslope (c b : ℝ) := tendsto_sub_div_sub_atTop_iff (c := c) (a := b).2
+    hU.tendsto_div_recessionConstant
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hslope (U a) a) tendsto_const_nhds ?_ ?_
+  · filter_upwards [eventually_gt_atTop a] with s hs
+    have h := hU.add_rightDeriv_mul_sub_le (by simpa using hs) (self_mem_Ici (a := a))
+    rw [EReal.coe_le_coe_iff, div_le_iff₀ (sub_pos.2 hs)]
+    linarith
+  · filter_upwards [eventually_gt_atTop a] with s hs
+    refine ge_of_tendsto (hslope (U s) s) ?_
+    filter_upwards [eventually_gt_atTop s] with t ht
+    have h := hU.add_rightDeriv_mul_sub_le (by simpa using hs) (mem_Ici.2 (hs.trans ht).le)
+    rw [EReal.coe_le_coe_iff, le_div_iff₀ (sub_pos.2 ht)]
+    linarith

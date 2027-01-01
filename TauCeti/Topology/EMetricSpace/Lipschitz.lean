@@ -24,7 +24,8 @@ import TauCeti.Topology.UniformSpace.Complete
 This file gives a real-valued Lipschitz estimate for the extended distance from a fixed point,
 records non-expansiveness (`edist` contraction) of `ENNReal.toReal` and `ENNReal.ofReal`
 (`ENNReal.edist_toReal_le`, `ENNReal.edist_ofReal_le`; stated directly in terms of `edist` because
-`ℝ≥0∞` carries `WeakEMetricSpace` rather than `PseudoEMetricSpace`), shows that the inclusion of a
+`ℝ≥0∞` carries `WeakEMetricSpace` rather than `PseudoEMetricSpace`), computes the extended distance
+between the images of nonnegative reals (`ENNReal.edist_ofReal`), shows that the inclusion of a
 subset into a larger subset is `1`-Lipschitz, shows that a binary operation whose extended
 distances are bounded by the sum of those of its arguments is `2`-Lipschitz on the product
 (`LipschitzWith.uncurry_of_edist_le_add`), records that a Lipschitz bound on a set only depends on
@@ -274,6 +275,13 @@ theorem ENNReal.edist_toReal_le (a b : ℝ≥0∞) : edist a.toReal b.toReal ≤
     · rw [← ENNReal.coe_toNNReal_eq_toReal a, ← ENNReal.coe_toNNReal_eq_toReal b,
         NNReal.isometry_coe.edist_eq, ← ENNReal.edist_coe,
         ENNReal.coe_toNNReal ha, ENNReal.coe_toNNReal hb]
+
+/-- The extended distance between the images of two nonnegative reals under `ENNReal.ofReal` is the
+absolute value of their difference. -/
+theorem ENNReal.edist_ofReal {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    edist (ENNReal.ofReal a) (ENNReal.ofReal b) = ENNReal.ofReal |a - b| := by
+  rw [ENNReal.edist_eq_max, ← ENNReal.ofReal_sub a hb, ← ENNReal.ofReal_sub b ha,
+    ← ENNReal.ofReal_max, abs_eq_max_neg, neg_sub]
 
 /-- `ENNReal.ofReal` does not increase extended distances. Stated directly via `edist` because
 `ℝ≥0∞` carries `WeakEMetricSpace` rather than `PseudoEMetricSpace`. -/

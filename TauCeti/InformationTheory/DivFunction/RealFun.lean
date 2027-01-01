@@ -10,6 +10,7 @@ public import TauCeti.InformationTheory.DivFunction.Basic
 
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Convex.Deriv
+import TauCeti.Analysis.Convex.ENNReal
 import TauCeti.Topology.Instances.ENNReal.DenseRange
 import TauCeti.Topology.Order.NeighborhoodBasis
 
@@ -105,23 +106,10 @@ lemma realFun_add {x : ℝ} (hf : f (ENNReal.ofReal x) ≠ ∞) (hg : g (ENNReal
 /-! ### Convexity and continuity -/
 
 /-- The real function of `f` is convex on the set of nonnegative reals at which `f` is finite. -/
-lemma convexOn_realFun : ConvexOn ℝ {x | 0 ≤ x ∧ f (ENNReal.ofReal x) ≠ ∞} f.realFun := by
-  have key {x y a b : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
-      f (ENNReal.ofReal (a * x + b * y))
-        ≤ ENNReal.ofReal a * f (ENNReal.ofReal x) + ENNReal.ofReal b * f (ENNReal.ofReal y) := by
-    lift a to ℝ≥0 using ha
-    lift b to ℝ≥0 using hb
-    rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_mul (by positivity)]
-    simpa [ENNReal.smul_def] using f.convexOn.2 (mem_univ (ENNReal.ofReal x))
-      (mem_univ (ENNReal.ofReal y)) (zero_le (a := a)) (zero_le (a := b)) (mod_cast hab)
-  refine ⟨fun x ⟨hx, hfx⟩ y ⟨hy, hfy⟩ a b ha hb hab ↦
-    ⟨by simp only [smul_eq_mul]; positivity, ne_top_of_le_ne_top (by finiteness)
-      (key hx hy ha hb hab)⟩, fun x ⟨hx, hfx⟩ y ⟨hy, hfy⟩ a b ha hb hab ↦ ?_⟩
-  refine (ENNReal.toReal_mono (by finiteness) (key hx hy ha hb hab)).trans_eq ?_
-  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
-  simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal ha, ENNReal.toReal_ofReal hb, realFun_def,
-    smul_eq_mul]
+lemma convexOn_realFun : ConvexOn ℝ {x | 0 ≤ x ∧ f (ENNReal.ofReal x) ≠ ∞} f.realFun :=
+  f.convexOn.convexOn_toReal_comp_ofReal
+    (ordConnected_Ici.inter (f.ordConnected_setOf_ne_top.preimage_mono ENNReal.ofReal_mono)).convex
+    (fun _ hx ↦ hx.1) (mapsTo_univ _ _) fun _ hx ↦ hx.2
 
 variable {f} in
 /-- The real function of a divergence function which is finite on `(0, ∞)` is convex on `(0, ∞)`. -/

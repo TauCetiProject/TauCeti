@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.Complex.PowerSeries.Moments
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Topology.Instances.ENNReal.NhdsTop
 
 /-!
 # Hayman's saddle-point quantities
@@ -87,14 +88,8 @@ theorem haymanA_def (G : ℂ → ℂ) (r : ℝ) : haymanA G r = ((r : ℂ) * der
 theorem haymanB_def (G : ℂ → ℂ) (r : ℝ) : haymanB G r = r * deriv (haymanA G) r := (rfl)
 
 /-- For `ρ = ∞`, `r → ρ⁻` is `r → ∞`. -/
-@[simp] theorem leftNhdsRadius_top : leftNhdsRadius ⊤ = atTop := by
-  refine le_antisymm (fun t ht ↦ ?_) (tendsto_iff_comap.1 (tendsto_nhdsWithin_iff.2
-    ⟨ENNReal.tendsto_ofReal_atTop, .of_forall fun _ ↦ ENNReal.ofReal_lt_top⟩))
-  obtain ⟨c, hc⟩ := mem_atTop_sets.1 ht
-  refine ⟨Set.Ioi (ENNReal.ofReal (max c 0)), mem_nhdsWithin_of_mem_nhds
-    (Ioi_mem_nhds ENNReal.ofReal_lt_top), fun x hx ↦ hc x ?_⟩
-  have hx' : max c 0 < x := (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (le_max_right _ _)).1 hx
-  exact (le_max_left _ _).trans hx'.le
+@[simp] theorem leftNhdsRadius_top : leftNhdsRadius ⊤ = atTop :=
+  ENNReal.comap_ofReal_nhdsLT_top
 
 /-- At a positive finite radius the filter is the ordinary left neighbourhood. -/
 @[simp] theorem leftNhdsRadius_ofReal {R : ℝ} (hR : 0 < R) :
