@@ -130,6 +130,10 @@ theorem bruhatCell_eq_doubleCoset {g : G} {w : T.WeylGroup}
   rw [T.bruhatCell_mk]
   exact (DoubleCoset.doubleCoset_eq_of_mem hn).symm
 
+/-- An element `n ∈ N` lies in the Bruhat cell of its class. -/
+theorem coe_mem_bruhatCell_mk (n : T.subgroupN) : (n : G) ∈ T.bruhatCell (QuotientGroup.mk n) :=
+  T.mem_bruhatCell_iff.mpr ⟨n, rfl, DoubleCoset.mem_doubleCoset_self _ _ _⟩
+
 /-- Every Weyl-indexed Bruhat cell contains a representative from the normalizer subgroup. -/
 theorem exists_mem_bruhatCell (w : T.WeylGroup) :
     ∃ n : T.subgroupN, QuotientGroup.mk n = w ∧ (n : G) ∈ T.bruhatCell w := by

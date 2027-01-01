@@ -85,27 +85,13 @@ theorem existsUnique_nilCoxeterLift :
       ∀ v w, F v * F w =
         if cs.length (v * w) = cs.length v + cs.length w then F (v * w) else 0 := by
   classical
-  obtain ⟨F, hF, huniq⟩ := TauCeti.existsUnique_reducedWordLift cs f hbraid
-  have hFone : F 1 = 1 := by
-    simpa using hF [] (by simp [IsReduced])
-  have hFsimple : ∀ i, F (cs.simple i) = f i := by
-    intro i
-    simpa using hF [i] (by simp [IsReduced])
-  refine ⟨F, ⟨hFone, hFsimple, cs.mul_eq_ite_of_reducedWordLift f hself hbraid F hF⟩, ?_⟩
+  refine ⟨cs.reducedWordLift f hbraid, ⟨cs.reducedWordLift_one f hbraid,
+    cs.reducedWordLift_simple f hbraid, cs.mul_eq_ite_of_reducedWordLift f hself hbraid _
+      fun _ hω ↦ cs.reducedWordLift_wordProd f hbraid hω⟩, ?_⟩
   rintro F' ⟨hF'one, hF'simple, hF'mul⟩
-  apply huniq F'
-  intro ω hω
-  induction ω with
-  | nil => simpa using hF'one
-  | cons i ω ih =>
-    have htail : cs.IsReduced ω := by simpa using hω.drop 1
-    have hadd : cs.length (cs.simple i * cs.wordProd ω) =
-        cs.length (cs.simple i) + cs.length (cs.wordProd ω) := by
-      rw [← cs.wordProd_cons, hω.eq, htail.eq, cs.length_simple, List.length_cons,
-        Nat.add_comm]
-    have hm := hF'mul (cs.simple i) (cs.wordProd ω)
-    simp only [hadd, ↓reduceIte] at hm
-    rw [cs.wordProd_cons, ← hm, hF'simple, ih htail]
-    simp
+  refine cs.eq_reducedWordLift f hbraid fun ω hω ↦ ?_
+  simpa only [hF'simple] using
+    hω.map_wordProd_eq_prod_map hF'one fun i w h ↦ by
+      rw [hF'mul, ite_eq_left (by rw [h, cs.length_simple, add_comm])]
 
 end CoxeterSystem
