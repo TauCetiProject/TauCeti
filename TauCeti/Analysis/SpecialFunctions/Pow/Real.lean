@@ -1099,10 +1099,8 @@ theorem pow_mul_rpow_neg_add {x : ℝ} (hx : x ≠ 0) (a : ℝ) (k : ℕ) :
 theorem pow_div_pow_pow_eq_rpow_of_le {x : ℝ} (hx : x ≠ 0) {a b : ℕ} (hab : a ≤ b) (M : ℕ) :
     (x ^ a / x ^ b) ^ M = x ^ (-(M * |(b : ℝ) - a|)) := by
   rw [abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast hab)), ← Nat.cast_sub hab, ← Nat.cast_mul,
-    rpow_neg_natCast_eq_inv_pow, mul_comm M, pow_mul, ← inv_pow]
-  congr 1
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hab
-  rw [Nat.add_sub_cancel_left, pow_add, div_mul_eq_div_div, div_self (pow_ne_zero a hx), one_div]
+    rpow_neg_natCast_eq_inv_pow, mul_comm M, pow_mul, ← inv_pow, ← inv_pow, inv_pow_sub₀ hx hab,
+    div_eq_inv_mul]
 
 /-- If `a * b ≤ K` and `t⁻¹ ≤ c * b ^ q` with `a, b ≥ 0`, `t > 0` and `q ≥ 0`, then
 `a ^ q ≤ K ^ q * c * t`. -/
@@ -1298,21 +1296,21 @@ theorem Real.rpow_finsum_of_pos {α : Type*} {a : ℝ} (ha : 0 < a) (f : α → 
     refine (finprod_of_infinite_mulSupport fun h ↦ hf (h.subset fun i hi h1 ↦ hi ?_)).symm
     rwa [← Real.rpow_right_inj ha ha1, Real.rpow_zero]
 
+open scoped NNReal in
 /-- A real power of a `finprod` of nonnegative reals is the `finprod` of the powers, the
 real-exponent form of `finprod_pow`; if `f` has infinite multiplicative support, both sides equal
 `1`. -/
 theorem Real.finprod_rpow {α : Type*} {f : α → ℝ} (h0 : ∀ i, 0 ≤ f i) (r : ℝ) :
     (∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r := by
-  by_cases hf : f.HasFiniteMulSupport
-  · rw [finprod_eq_prod_of_mulSupport_subset _ hf.coe_toFinset.ge,
-      finprod_eq_prod_of_mulSupport_subset _ (s := hf.toFinset)
-        fun i hi ↦ hf.mem_toFinset.mpr fun h ↦ hi (by simp [h]),
-      Real.finsetProd_rpow _ _ fun i _ ↦ h0 i]
-  · rw [finprod_of_infinite_mulSupport hf, Real.one_rpow]
-    rcases eq_or_ne r 0 with rfl | hr
-    · simp
-    refine (finprod_of_infinite_mulSupport fun h ↦ hf (h.subset fun i hi h1 ↦ hi ?_)).symm
-    rwa [← Real.rpow_left_inj (h0 i) zero_le_one hr, Real.one_rpow]
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  lift f to α → ℝ≥0 using h0
+  have h₁ := NNReal.toRealHom.toMonoidHom.map_finprod_of_injective NNReal.coe_injective f
+  have h₂ := (NNReal.toRealHom.toMonoidHom.comp (NNReal.rpowMonoidHom r)).map_finprod_of_injective
+    (NNReal.coe_injective.comp (NNReal.rpow_left_injective hr)) f
+  simp only [MonoidHom.comp_apply, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    NNReal.coe_toRealHom, NNReal.rpowMonoidHom_apply, NNReal.coe_rpow] at h₁ h₂
+  simpa only [← h₁] using h₂
 
 /-- `(∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z)` for a family `a` that is nonnegative on `s`,
 a natural number `n` and a real exponent `z`. -/
