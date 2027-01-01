@@ -115,6 +115,16 @@ theorem congr_cocycle_apply (φ : LHom σ τ) (w : W) :
     (congr e he d hd φ).cocycle w = BialgHom.mapDomain d.inv.hom (φ.cocycle w) :=
   CrossedCocycle.map_apply ..
 
+@[simp]
+theorem congr_symm_apply_hom (φ : LHom σ' τ') :
+    ((congr e he d hd).symm φ).hom = d.hom ≫ φ.hom ≫ e.inv :=
+  (rfl)
+
+@[simp]
+theorem congr_symm_apply_cocycle_apply (φ : LHom σ' τ') (w : W) :
+    ((congr e he d hd).symm φ).cocycle w = BialgHom.mapDomain d.hom.hom (φ.cocycle w) :=
+  CrossedCocycle.map_apply ..
+
 /-- **Transport does not change ramification**: the crossed cocycles of an L-homomorphism and of its
 transport are trivial on the same elements of `W`. -/
 @[simp]
@@ -132,14 +142,14 @@ theorem congr_refl :
     simp [-BialgHom.mapDomain_apply]
 
 /-- The inverse of the transport is the transport along the inverse isomorphisms. This is not a simp
-lemma, because it would prevent the cancellation of the transport with its inverse. -/
+lemma, because it would prevent the cancellation of the transport with its inverse. For `simp`,
+`TauCeti.Langlands.LHom.congr_symm_apply_hom` and
+`TauCeti.Langlands.LHom.congr_symm_apply_cocycle_apply` compute the inverse. -/
 theorem congr_symm : (congr e he d hd).symm = congr e.symm
     (fun w ↦ (CommSq.mk (he w).symm).horiz_inv.w.symm) d.symm
     (fun w ↦ (CommSq.mk (hd w).symm).horiz_inv.w.symm) :=
-  Equiv.ext fun φ ↦ (Equiv.symm_apply_eq _).mpr <| LHom.ext (by simp) <|
-    CrossedCocycle.ext fun w ↦ by
-      rw [congr_cocycle_apply, congr_cocycle_apply]
-      exact (mapDomain_inv_mapDomain_hom d _).symm
+  Equiv.ext fun φ ↦ LHom.ext (by simp) <| CrossedCocycle.ext fun w ↦ by
+    rw [congr_symm_apply_cocycle_apply, congr_cocycle_apply, Iso.symm_inv]
 
 /-- Transports compose. -/
 @[simp]

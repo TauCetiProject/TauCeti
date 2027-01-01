@@ -19,7 +19,9 @@ This file shows that the same holds for the L-homomorphisms between the L-groups
 groups: for any two choices for both groups there is a canonical bijection between the sets of
 L-homomorphisms.
 
-The bijection is a case of `TauCeti.Langlands.LHom.congr`. So it is compatible with composition,
+The bijection is a case of `TauCeti.Langlands.LHom.congr`, by
+`TauCeti.Langlands.LHom.changeOfPinning_eq_congr` and `TauCeti.Langlands.LHom.outerCongr_eq_congr`.
+So it is compatible with composition,
 conjugation, pull-back and the map on conjugacy classes, and it preserves ramification and
 admissibility. Weak lifts, which the principle of functoriality is about, are not treated here.
 
@@ -44,6 +46,11 @@ There are two forms, as for L-groups.
 ## Main results
 
 * `TauCeti.Langlands.LHom.changeOfPinning_eq`: independence of the pinned isomorphisms.
+* `TauCeti.Langlands.LHom.changeOfPinning_refl`, `TauCeti.Langlands.LHom.changeOfPinning_symm`,
+  `TauCeti.Langlands.LHom.changeOfPinning_trans` and `TauCeti.Langlands.LHom.changeOfPinning_comp`:
+  compatibility with identities, inverses and composition.
+* `TauCeti.Langlands.LHom.isAdmissible_changeOfPinning_iff` and
+  `TauCeti.Langlands.LHom.isAdmissible_outerCongr_iff`: the bijections preserve admissibility.
 * `TauCeti.Langlands.LHom.pointHom_changeOfPinning_apply` and
   `TauCeti.Langlands.LHom.pointHom_outerCongr_apply`: the point homomorphisms correspond under the
   isomorphisms of L-groups.
@@ -81,32 +88,69 @@ namespace LHom
 
 section ChangeOfPinning
 
-variable {ι₁ X₁ Y₁ ι₁' X₁' Y₁' ι₂ X₂ Y₂ ι₂' X₂' Y₂' : Type*} [AddCommGroup X₁] [AddCommGroup Y₁]
-  [AddCommGroup X₁'] [AddCommGroup Y₁'] [AddCommGroup X₂] [AddCommGroup Y₂] [AddCommGroup X₂']
-  [AddCommGroup Y₂'] {E : Type u} [CommRing E] [IsDomain E] [CharZero E] [TopologicalSpace E]
-  {A A' B B' : _root_.CommHopfAlgCat.{u} E} [Algebra.FiniteType E A] [Algebra.Smooth E A]
-  [Algebra.FiniteType E A'] [Algebra.Smooth E A'] [Algebra.FiniteType E B] [Algebra.Smooth E B]
-  [Algebra.FiniteType E B'] [Algebra.Smooth E B'] {r s : ℕ} {p : Pinning E A r}
-  {p' : Pinning E A' r} {q : Pinning E B s} {q' : Pinning E B' s} {W : Type*} [Group W]
-  [TopologicalSpace W] {P₁ : RootDatum ι₁ X₁ Y₁} {P₁' : RootDatum ι₁' X₁' Y₁'}
-  {P₂ : RootDatum ι₂ X₂ Y₂} {P₂' : RootDatum ι₂' X₂' Y₂'} {b₁ : P₁.Base} {b₁' : P₁'.Base}
-  {b₂ : P₂.Base} {b₂' : P₂'.Base} {M : p.torus.RootModel p.borel b₁}
-  {M' : p'.torus.RootModel p'.borel b₁'} {N : q.torus.RootModel q.borel b₂}
-  {N' : q'.torus.RootModel q'.borel b₂'} {g₁ : P₁.Equiv P₁'} {g₂ : P₂.Equiv P₂'} {e : A ≅ A'}
-  {d : B ≅ B'} {a₁ : W →* b₁.basedAut} {a₁' : W →* b₁'.basedAut} {a₂ : W →* b₂.basedAut}
-  {a₂' : W →* b₂'.basedAut} (he : M.IsPinnedIso M' g₁ e) (L : M.PinnedAction a₁)
-  (L' : M'.PinnedAction a₁') (ha₁ : ∀ w, (a₁' w : P₁'.Aut) = g₁.autCongr (a₁ w : P₁.Aut))
-  (hd : N.IsPinnedIso N' g₂ d) (K : N.PinnedAction a₂) (K' : N'.PinnedAction a₂')
+variable {ι₁ X₁ Y₁ ι₁' X₁' Y₁' ι₁'' X₁'' Y₁'' ι₂ X₂ Y₂ ι₂' X₂' Y₂' ι₂'' X₂'' Y₂'' ι₃ X₃ Y₃ ι₃' X₃'
+  Y₃' : Type*} [AddCommGroup X₁] [AddCommGroup Y₁] [AddCommGroup X₁'] [AddCommGroup Y₁']
+  [AddCommGroup X₁''] [AddCommGroup Y₁''] [AddCommGroup X₂] [AddCommGroup Y₂] [AddCommGroup X₂']
+  [AddCommGroup Y₂'] [AddCommGroup X₂''] [AddCommGroup Y₂''] [AddCommGroup X₃] [AddCommGroup Y₃]
+  [AddCommGroup X₃'] [AddCommGroup Y₃'] {E : Type u} [CommRing E] [IsDomain E] [CharZero E]
+  [TopologicalSpace E] {A A' A'' B B' B'' C C' : _root_.CommHopfAlgCat.{u} E}
+  [Algebra.FiniteType E A] [Algebra.Smooth E A] [Algebra.FiniteType E A'] [Algebra.Smooth E A']
+  [Algebra.FiniteType E A''] [Algebra.Smooth E A''] [Algebra.FiniteType E B] [Algebra.Smooth E B]
+  [Algebra.FiniteType E B'] [Algebra.Smooth E B'] [Algebra.FiniteType E B''] [Algebra.Smooth E B'']
+  [Algebra.FiniteType E C] [Algebra.Smooth E C] [Algebra.FiniteType E C'] [Algebra.Smooth E C']
+  {r s t : ℕ} {p : Pinning E A r} {p' : Pinning E A' r} {p'' : Pinning E A'' r} {q : Pinning E B s}
+  {q' : Pinning E B' s} {q'' : Pinning E B'' s} {m : Pinning E C t} {m' : Pinning E C' t}
+  {W : Type*} [Group W] [TopologicalSpace W] {P₁ : RootDatum ι₁ X₁ Y₁} {P₁' : RootDatum ι₁' X₁' Y₁'}
+  {P₁'' : RootDatum ι₁'' X₁'' Y₁''} {P₂ : RootDatum ι₂ X₂ Y₂} {P₂' : RootDatum ι₂' X₂' Y₂'}
+  {P₂'' : RootDatum ι₂'' X₂'' Y₂''} {P₃ : RootDatum ι₃ X₃ Y₃} {P₃' : RootDatum ι₃' X₃' Y₃'}
+  {b₁ : P₁.Base} {b₁' : P₁'.Base} {b₁'' : P₁''.Base} {b₂ : P₂.Base} {b₂' : P₂'.Base}
+  {b₂'' : P₂''.Base} {b₃ : P₃.Base} {b₃' : P₃'.Base} {M : p.torus.RootModel p.borel b₁}
+  {M' : p'.torus.RootModel p'.borel b₁'} {M'' : p''.torus.RootModel p''.borel b₁''}
+  {N : q.torus.RootModel q.borel b₂} {N' : q'.torus.RootModel q'.borel b₂'}
+  {N'' : q''.torus.RootModel q''.borel b₂''} {O : m.torus.RootModel m.borel b₃}
+  {O' : m'.torus.RootModel m'.borel b₃'} {g₁ : P₁.Equiv P₁'} {g₁' : P₁'.Equiv P₁''}
+  {g₂ : P₂.Equiv P₂'} {g₂' : P₂'.Equiv P₂''} {g₃ : P₃.Equiv P₃'} {e : A ≅ A'} {e' : A' ≅ A''}
+  {d : B ≅ B'} {d' : B' ≅ B''} {c : C ≅ C'} {a₁ : W →* b₁.basedAut} {a₁' : W →* b₁'.basedAut}
+  {a₁'' : W →* b₁''.basedAut} {a₂ : W →* b₂.basedAut} {a₂' : W →* b₂'.basedAut}
+  {a₂'' : W →* b₂''.basedAut} {a₃ : W →* b₃.basedAut} {a₃' : W →* b₃'.basedAut}
+  (he : M.IsPinnedIso M' g₁ e) (he' : M'.IsPinnedIso M'' g₁' e') (L : M.PinnedAction a₁)
+  (L' : M'.PinnedAction a₁') (L'' : M''.PinnedAction a₁'')
+  (ha₁ : ∀ w, (a₁' w : P₁'.Aut) = g₁.autCongr (a₁ w : P₁.Aut))
+  (ha₁' : ∀ w, (a₁'' w : P₁''.Aut) = g₁'.autCongr (a₁' w : P₁'.Aut))
+  (hd : N.IsPinnedIso N' g₂ d) (hd' : N'.IsPinnedIso N'' g₂' d') (K : N.PinnedAction a₂)
+  (K' : N'.PinnedAction a₂') (K'' : N''.PinnedAction a₂'')
   (ha₂ : ∀ w, (a₂' w : P₂'.Aut) = g₂.autCongr (a₂ w : P₂.Aut))
+  (ha₂' : ∀ w, (a₂'' w : P₂''.Aut) = g₂'.autCongr (a₂' w : P₂'.Aut))
+  (hc : O.IsPinnedIso O' g₃ c) (J : O.PinnedAction a₃) (J' : O'.PinnedAction a₃')
+  (ha₃ : ∀ w, (a₃' w : P₃'.Aut) = g₃.autCongr (a₃ w : P₃.Aut))
 
 /-- **Change of pinning for L-homomorphisms.** Let `G₁ ≅ G₁'` and `G₂ ≅ G₂'` be pinned isomorphisms
 over equivalences of root data that intertwine the based actions of `W`. They give a bijection
 between the L-homomorphisms from `G₁(E) ⋊ W` to `G₂(E) ⋊ W` and those from `G₁'(E) ⋊ W` to
 `G₂'(E) ⋊ W`. -/
-abbrev changeOfPinning :
+def changeOfPinning :
     LHom L.coordinate K.coordinate ≃ LHom L'.coordinate K'.coordinate :=
   congr e (fun w ↦ he.coordinate_hom_comp L L' (ha₁ w)) d
     fun w ↦ hd.coordinate_hom_comp K K' (ha₂ w)
+
+/-- The change of pinning is the transport along the pinned isomorphisms. So the results on
+`TauCeti.Langlands.LHom.congr` apply to it. -/
+theorem changeOfPinning_eq_congr :
+    changeOfPinning he L L' ha₁ hd K K' ha₂ =
+      congr e (fun w ↦ he.coordinate_hom_comp L L' (ha₁ w)) d
+        fun w ↦ hd.coordinate_hom_comp K K' (ha₂ w) :=
+  (rfl)
+
+@[simp]
+theorem changeOfPinning_hom (φ : LHom L.coordinate K.coordinate) :
+    (changeOfPinning he L L' ha₁ hd K K' ha₂ φ).hom = d.inv ≫ φ.hom ≫ e.hom :=
+  congr_hom ..
+
+@[simp]
+theorem changeOfPinning_cocycle_apply (φ : LHom L.coordinate K.coordinate) (w : W) :
+    (changeOfPinning he L L' ha₁ hd K K' ha₂ φ).cocycle w =
+      BialgHom.mapDomain d.inv.hom (φ.cocycle w) :=
+  congr_cocycle_apply ..
 
 /-- **The bijection depends only on the equivalences of root data**, and not on the pinned
 isomorphisms over them. -/
@@ -116,6 +160,42 @@ theorem changeOfPinning_eq {f : A ≅ A'} (hf : M.IsPinnedIso M' g₁ f) {c : B 
   obtain rfl := he.eq hf
   obtain rfl := hd.eq hc
   rfl
+
+/-- The identities give the identity. -/
+@[simp]
+theorem changeOfPinning_refl :
+    changeOfPinning (.refl M) L L (fun w ↦ by simp) (.refl N) K K (fun w ↦ by simp) =
+      .refl (LHom L.coordinate K.coordinate) :=
+  congr_refl
+
+/-- **Changes of pinning compose.** -/
+@[simp]
+theorem changeOfPinning_trans :
+    (changeOfPinning he L L' ha₁ hd K K' ha₂).trans
+        (changeOfPinning he' L' L'' ha₁' hd' K' K'' ha₂') =
+      changeOfPinning (he.trans he') L L''
+        (fun w ↦ by rw [ha₁', ha₁, RootPairing.Equiv.autCongr_comp, MulEquiv.trans_apply])
+        (hd.trans hd') K K''
+        (fun w ↦ by rw [ha₂', ha₂, RootPairing.Equiv.autCongr_comp, MulEquiv.trans_apply]) :=
+  congr_trans ..
+
+/-- The inverse of a change of pinning is the change of pinning for the inverse isomorphisms. -/
+@[simp]
+theorem changeOfPinning_symm :
+    (changeOfPinning he L L' ha₁ hd K K' ha₂).symm =
+      changeOfPinning he.symm L' L
+        (fun w ↦ by rw [← RootPairing.Equiv.autCongr_symm, MulEquiv.eq_symm_apply, ha₁])
+        hd.symm K' K
+        (fun w ↦ by rw [← RootPairing.Equiv.autCongr_symm, MulEquiv.eq_symm_apply, ha₂]) :=
+  congr_symm ..
+
+/-- **Changes of pinning are compatible with composition of L-homomorphisms.** -/
+theorem changeOfPinning_comp [IsTopologicalSemiring E] (ψ : LHom K.coordinate J.coordinate)
+    (φ : LHom L.coordinate K.coordinate) :
+    changeOfPinning he L L' ha₁ hc J J' ha₃ (ψ.comp φ) =
+      (changeOfPinning hd K K' ha₂ hc J J' ha₃ ψ).comp
+        (changeOfPinning he L L' ha₁ hd K K' ha₂ φ) :=
+  congr_comp ..
 
 /-- The point homomorphisms correspond under the changes of pinning for the two L-groups. -/
 @[simp]
@@ -128,6 +208,30 @@ theorem pointHom_changeOfPinning_apply [IsTopologicalSemiring E]
     (pointHom_congr_apply _ _ _ _ φ x).trans (SemidirectProduct.ext (by simp) (by simp))
 
 end ChangeOfPinning
+
+/-- **The change of pinning preserves and detects admissible L-homomorphisms.** -/
+@[simp]
+theorem isAdmissible_changeOfPinning_iff {ι₁ X₁ Y₁ ι₁' X₁' Y₁' ι₂ X₂ Y₂ ι₂' X₂' Y₂' : Type*}
+    [AddCommGroup X₁] [AddCommGroup Y₁] [AddCommGroup X₁'] [AddCommGroup Y₁'] [AddCommGroup X₂]
+    [AddCommGroup Y₂] [AddCommGroup X₂'] [AddCommGroup Y₂'] {E : Type u} [Field E] [CharZero E]
+    [TopologicalSpace E] [IsTopologicalSemiring E] {A A' B B' : _root_.CommHopfAlgCat.{u} E}
+    [Algebra.FiniteType E A] [Algebra.Smooth E A] [Algebra.FiniteType E A'] [Algebra.Smooth E A']
+    [Algebra.FiniteType E B] [Algebra.Smooth E B] [Algebra.FiniteType E B'] [Algebra.Smooth E B']
+    {r s : ℕ} {p : Pinning E A r} {p' : Pinning E A' r} {q : Pinning E B s} {q' : Pinning E B' s}
+    {W : Type*} [Group W] [TopologicalSpace W] {P₁ : RootDatum ι₁ X₁ Y₁}
+    {P₁' : RootDatum ι₁' X₁' Y₁'} {P₂ : RootDatum ι₂ X₂ Y₂} {P₂' : RootDatum ι₂' X₂' Y₂'}
+    {b₁ : P₁.Base} {b₁' : P₁'.Base} {b₂ : P₂.Base} {b₂' : P₂'.Base}
+    {M : p.torus.RootModel p.borel b₁} {M' : p'.torus.RootModel p'.borel b₁'}
+    {N : q.torus.RootModel q.borel b₂} {N' : q'.torus.RootModel q'.borel b₂'}
+    {g₁ : P₁.Equiv P₁'} {g₂ : P₂.Equiv P₂'} {e : A ≅ A'} {d : B ≅ B'} {a₁ : W →* b₁.basedAut}
+    {a₁' : W →* b₁'.basedAut} {a₂ : W →* b₂.basedAut} {a₂' : W →* b₂'.basedAut}
+    (he : M.IsPinnedIso M' g₁ e) (L : M.PinnedAction a₁) (L' : M'.PinnedAction a₁')
+    (ha₁ : ∀ w, (a₁' w : P₁'.Aut) = g₁.autCongr (a₁ w : P₁.Aut)) (hd : N.IsPinnedIso N' g₂ d)
+    (K : N.PinnedAction a₂) (K' : N'.PinnedAction a₂')
+    (ha₂ : ∀ w, (a₂' w : P₂'.Aut) = g₂.autCongr (a₂ w : P₂.Aut)) [Finite K.coordinate.range]
+    [Finite K'.coordinate.range] (φ : LHom L.coordinate K.coordinate) :
+    (changeOfPinning he L L' ha₁ hd K K' ha₂ φ).IsAdmissible ↔ φ.IsAdmissible :=
+  isAdmissible_congr_iff ..
 
 section OuterAction
 
@@ -155,9 +259,29 @@ variable {E : Type u} [Field E] [IsAlgClosed E] [CharZero E] [TopologicalSpace E
 automorphisms, and let `e` and `d` be isomorphisms under which the outer actions on the two sources
 and on the two targets correspond. The pinned representatives of `e` and `d` are equivariant, and
 they give this bijection of L-homomorphisms. -/
-abbrev outerCongr : LHom σ τ ≃ LHom σ' τ' :=
+def outerCongr : LHom σ τ ≃ LHom σ' τ' :=
   congr (P.pinnedIso P' e) (fun w ↦ Pinning.hom_comp_pinnedIso_hom (hσ w) (hσ' w) (he w))
     (Q.pinnedIso Q' d) fun w ↦ Pinning.hom_comp_pinnedIso_hom (hτ w) (hτ' w) (hd w)
+
+/-- The bijection is the transport along the pinned representatives of `e` and `d`. So the results
+on `TauCeti.Langlands.LHom.congr` apply to it. -/
+theorem outerCongr_eq_congr :
+    outerCongr hσ hσ' e he hτ hτ' d hd =
+      congr (P.pinnedIso P' e) (fun w ↦ Pinning.hom_comp_pinnedIso_hom (hσ w) (hσ' w) (he w))
+        (Q.pinnedIso Q' d) fun w ↦ Pinning.hom_comp_pinnedIso_hom (hτ w) (hτ' w) (hd w) :=
+  (rfl)
+
+@[simp]
+theorem outerCongr_hom (φ : LHom σ τ) :
+    (outerCongr hσ hσ' e he hτ hτ' d hd φ).hom =
+      (Q.pinnedIso Q' d).inv ≫ φ.hom ≫ (P.pinnedIso P' e).hom :=
+  congr_hom ..
+
+@[simp]
+theorem outerCongr_cocycle_apply (φ : LHom σ τ) (w : W) :
+    (outerCongr hσ hσ' e he hτ hτ' d hd φ).cocycle w =
+      BialgHom.mapDomain (Q.pinnedIso Q' d).inv.hom (φ.cocycle w) :=
+  congr_cocycle_apply ..
 
 /-- **The bijection depends only on the classes of `e` and `d` up to inner automorphisms.** -/
 theorem outerCongr_eq {e₂ : A ≅ A'} (h : ∃ g, e₂ = A.innerConjugationIso g ≪≫ e)
@@ -168,6 +292,7 @@ theorem outerCongr_eq {e₂ : A ≅ A'} (h : ∃ g, e₂ = A.innerConjugationIso
   simp only [outerCongr, P.pinnedIso_eq_pinnedIso_iff.mpr h, Q.pinnedIso_eq_pinnedIso_iff.mpr k]
 
 /-- For one pinning of each group, the identities give the identity. -/
+@[simp]
 theorem outerCongr_refl :
     outerCongr hσ hσ (.refl A) (fun w ↦ by rw [outerAutCongr_refl, MulEquiv.refl_apply])
       hτ hτ (.refl B) (fun w ↦ by rw [outerAutCongr_refl, MulEquiv.refl_apply]) =
@@ -175,6 +300,7 @@ theorem outerCongr_refl :
   simp only [outerCongr, Pinning.pinnedIso_refl, congr_refl]
 
 /-- **The bijections compose.** -/
+@[simp]
 theorem outerCongr_trans :
     (outerCongr hσ hσ' e he hτ hτ' d hd).trans (outerCongr hσ' hσ'' e' he' hτ' hτ'' d' hd') =
       outerCongr hσ hσ'' (e ≪≫ e')
@@ -183,6 +309,7 @@ theorem outerCongr_trans :
   simp only [outerCongr, congr_trans, Pinning.pinnedIso_trans]
 
 /-- The inverse is the bijection given by the inverses of `e` and `d`. -/
+@[simp]
 theorem outerCongr_symm :
     (outerCongr hσ hσ' e he hτ hτ' d hd).symm = outerCongr hσ' hσ e.symm
       (fun w ↦ by rw [← outerAutCongr_symm, MulEquiv.symm_apply_eq, he]) hτ' hτ d.symm
@@ -194,6 +321,13 @@ theorem outerCongr_comp [IsTopologicalSemiring E] (ψ : LHom τ υ) (φ : LHom �
     outerCongr hσ hσ' e he hυ hυ' c hc (ψ.comp φ) =
       (outerCongr hτ hτ' d hd hυ hυ' c hc ψ).comp (outerCongr hσ hσ' e he hτ hτ' d hd φ) :=
   congr_comp ..
+
+/-- **The bijection preserves and detects admissible L-homomorphisms.** -/
+@[simp]
+theorem isAdmissible_outerCongr_iff [IsTopologicalSemiring E] [Finite τ.range] [Finite τ'.range]
+    (φ : LHom σ τ) :
+    (outerCongr hσ hσ' e he hτ hτ' d hd φ).IsAdmissible ↔ φ.IsAdmissible :=
+  isAdmissible_congr_iff ..
 
 /-- The point homomorphisms correspond under the isomorphisms of the two L-groups. -/
 @[simp]
@@ -246,7 +380,7 @@ include hy in
 carries one pinning of the target to the other. -/
 theorem outerCongr_refl_cocycle_apply (φ : LHom σ τ) (w : W) :
     (outerCongr hσ hσ₂ (.refl A) k hτ hτ₂ (.refl B) l φ).cocycle w = y * φ.cocycle w * y⁻¹ := by
-  rw [congr_cocycle_apply, Pinning.pinnedIso_refl_eq_innerAut_iff.mpr hy,
+  rw [outerCongr_cocycle_apply, Pinning.pinnedIso_refl_eq_innerAut_iff.mpr hy,
     CommHopfAlgCat.innerAut_asIso, CommHopfAlgCat.mapDomain_innerConjugationIso_inv]
   simp
 
@@ -261,7 +395,7 @@ theorem outerCongr_refl_hom (φ : LHom σ τ) :
       (BialgHom.mapDomain φ.hom.hom x)⁻¹ • φ.hom := by
     rw [← map_inv, ← Category.comp_id (A.innerConjugationIso x⁻¹).hom,
       ← CommHopfAlgCat.smul_hom_def, CommHopfAlgCat.Hom.comp_smul, Category.comp_id]
-  rw [congr_hom, Pinning.pinnedIso_refl_eq_innerAut_iff.mpr hx,
+  rw [outerCongr_hom, Pinning.pinnedIso_refl_eq_innerAut_iff.mpr hx,
     Pinning.pinnedIso_refl_eq_innerAut_iff.mpr hy, CommHopfAlgCat.innerAut_asIso,
     CommHopfAlgCat.innerAut_asIso, hx', CommHopfAlgCat.innerConjugationIso_inv_point, Iso.symm_inv,
     ← CommHopfAlgCat.smul_hom_def, smul_smul]

@@ -120,7 +120,7 @@ example : ∃ F : LHom L.coordinate K.coordinate ≃ LHom L'.coordinate K'.coord
         (GaloisPoints.scalarConj_refl_hom_of_conjIso_eq_refl GaloisPoints.conjIso_one)).symm)
       hd K K' (fun _ ↦ (D₂.autCongr_comparison_dualGaloisAction D₂'
         (GaloisPoints.scalarConj_refl_hom_of_conjIso_eq_refl GaloisPoints.conjIso_one)).symm),
-    fun φ ↦ LHom.isAdmissible_congr_iff _ _ _ _ φ⟩
+    LHom.isAdmissible_changeOfPinning_iff _ _ _ _ _ _ _ _⟩
 
 end LHom
 
