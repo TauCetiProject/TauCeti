@@ -492,6 +492,18 @@ theorem _root_.Equiv.Perm.exists_prodCongrLeft_eq (w : Perm (α × β)) (hw : �
 
 end ProdCongr
 
+/-- Two maps on a finite type whose fibres have equal cardinalities are related by a permutation
+of their domain. -/
+theorem exists_perm_comp_eq_of_card_fiber_eq {β : Type*} [Finite α] {f f' : α → β}
+    (h : ∀ c, Nat.card {x // f x = c} = Nat.card {x // f' x = c}) :
+    ∃ σ : Equiv.Perm α, ∀ x, f' (σ x) = f x := by
+  let := fun c : β ↦ Fintype.ofFinite {x // f x = c}
+  let := fun c : β ↦ Fintype.ofFinite {x // f' x = c}
+  let e : ∀ c, {x // f x = c} ≃ {x // f' x = c} := fun c ↦
+    Fintype.equivOfCardEq (by
+      simpa only [← Nat.card_eq_fintype_card] using h c)
+  exact ⟨Equiv.ofFiberEquiv e, Equiv.ofFiberEquiv_map e⟩
+
 section Quotient
 
 open Finset
@@ -520,12 +532,11 @@ noncomputable def quotientFiberSubgroupEquiv (f : α → ι) :
       simpa only [Equiv.Perm.mul_apply, Equiv.Perm.coe_inv, Quotient.lift_mk, Function.comp_apply,
         Equiv.symm_apply_apply] using this,
     fun c => by
-      have hcard : ∀ i, Fintype.card {a // c.val a = i} = Fintype.card {a // f a = i} := fun i => by
-        rw [Fintype.card_subtype, Fintype.card_subtype, c.property i]
       -- Matching the fibers of `c` with those of `f` produces `e` with `f ∘ e = c`.
-      let e : Equiv.Perm α := Equiv.ofFiberEquiv fun i => Fintype.equivOfCardEq (hcard i)
+      obtain ⟨e, he⟩ := exists_perm_comp_eq_of_card_fiber_eq (f := c.val) (f' := f) (fun i => by
+        simpa only [Nat.card_eq_fintype_card, Fintype.card_subtype] using c.property i)
       refine ⟨Quotient.mk _ e⁻¹, Subtype.ext (funext fun a => ?_)⟩
-      exact (inv_inv e).symm ▸ Equiv.ofFiberEquiv_map _ a⟩
+      exact (inv_inv e).symm ▸ he a⟩
 
 /-- The coset of `g` is sent to the rearrangement `f ∘ g⁻¹` of `f`. -/
 @[simp]
