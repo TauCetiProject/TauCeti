@@ -23,9 +23,9 @@ the identity gives the Laplacian. On the Fourier side `D_T` is multiplication by
 `-(2π)² ⟪ξ, T ξ⟫`.
 
 Consequently `exp (-2π² i ⟪ξ, T ξ⟫ / t)` is the symbol of `exp (i D_T / (2t))`, and pairing it with
-`𝓕 u` gives the asymptotic expansion `∑_ν (i/(2t))^ν/ν! · D_T^ν u(0)` as `t → ∞`, with a remainder
-bounded by the first omitted term. This is the source of the higher-order terms in the method of
-stationary phase.
+`𝓕 u` gives the asymptotic expansion `∑_ν (i/(2t))^ν/ν! · D_T^ν u(0)` as `t → ∞`. The remainder
+after the terms with `ν < n` is at most `(2t)^{-n}/n! · ∫ |𝓕 (D_T^n u)|`. This is the source of the
+higher-order terms in the method of stationary phase.
 
 ## Main declarations
 
