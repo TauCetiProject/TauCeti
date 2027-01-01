@@ -164,7 +164,7 @@ def translationHom : FiniteAdelicPoints R K H →* Equiv.Perm (LocallySymmetricS
 @[simp]
 theorem translationHom_mk (g : FiniteAdelicPoints R K H) (x : E) (a : FiniteAdelicPoints R K H) :
     translationHom E U g (mk U x a) = mk U x (a * g) :=
-  rightTranslation_mk _ x a
+  rightTranslation_mk (fun u hu ↦ by rwa [inv_mul_cancel_comm]) x a
 
 /-- The inverse of the translation by `g` sends `[x, a]_U` to `[x, a g⁻¹]_U`. -/
 @[simp]
