@@ -99,7 +99,6 @@ theorem IsSmoothCharacter.isSmooth_charTwist_iff {χ : G →* Aˣ} (hχ : IsSmoo
   rwa [charTwist_charTwist, show χ⁻¹ * χ = 1 by ext; simp, charTwist_one] at this
 
 /-- A representation and its twist by a smooth character have the same smooth linear forms. -/
-@[simp]
 theorem IsSmoothCharacter.mem_smoothVectors_dual_charTwist_iff {χ : G →* Aˣ}
     (hχ : IsSmoothCharacter χ) {ρ : Representation A G V} {l : Module.Dual A V} :
     l ∈ (charTwist χ ρ).dual.smoothVectors ↔ l ∈ ρ.dual.smoothVectors := by
