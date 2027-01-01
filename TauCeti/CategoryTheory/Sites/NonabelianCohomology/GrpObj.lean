@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Sites.Canonical
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
@@ -49,6 +50,9 @@ this is what the functoriality `NonabelianH1.map` along homomorphisms requires.
 * `CategoryTheory.GrothendieckTopology.uliftYonedaGrpObjIsoYonedaGrp`: the isomorphism from the
   underlying presheaf of groups of the lifted sheaf of points to the presheaf of points without
   the universe lift.
+* `CategoryTheory.GrothendieckTopology.yonedaAddGrpObjToGrp`: the sheaf of groups of points of an
+  additive group object, written multiplicatively, with sections the morphisms into it
+  (`yonedaAddGrpObjToGrpObjEquiv`).
 * `CategoryTheory.GrothendieckTopology.uliftYonedaGrpMap`: a continuous monoidal functor `F` maps
   the sheaf of points of `G` to the direct image of the sheaf of points of `F G`.
 * `CategoryTheory.GrothendieckTopology.isMulCommutative_uliftYonedaGrp_obj_obj`: the sheaf of
@@ -358,6 +362,48 @@ lemma uliftYonedaGrpObjRepresentableBy_homEquiv (G : Grp C) {T : C} (g : T ⟶ G
     (uliftYonedaGrpObjRepresentableBy.{w} (J := J) G).homEquiv g =
       (uliftYonedaGrpObjEquiv.{w} (J := J) G (op T)).symm g :=
   (rfl)
+
+section AddGrpObj
+
+open scoped AddMonObj
+
+variable (J) in
+/-- The sheaf of groups of points `T ↦ Multiplicative (T ⟶ E)` of an additive group object `E` of
+a subcanonical site: the presheaf of additive groups `yonedaAddGrpObj E`, written
+multiplicatively. It is a sheaf since its underlying presheaf of sets is represented by `E`.
+
+Use `yonedaAddGrpObjToGrpObjEquiv` to identify its sections with morphisms into `E`. -/
+-- exposed so that its groups of sections are seen to be the groups `Multiplicative (T ⟶ E)`,
+-- which morphisms of action groupoids built from points of `E` use
+@[expose] def yonedaAddGrpObjToGrp (E : C) [AddGrpObj E] : Sheaf J GrpCat.{v} where
+  obj := yonedaAddGrpObj E ⋙ AddGrpCat.toGrp
+  property := Presheaf.isSheaf_of_isSheaf_comp J _ (forget GrpCat.{v})
+    ((isSheaf_iff_isSheaf_of_type J _).2
+      (Subcanonical.isSheaf_of_isRepresentable (_root_.CategoryTheory.yoneda.obj E)))
+
+variable (J) in
+/-- The underlying presheaf of groups of the sheaf of points of an additive group object `E` is the
+presheaf of additive groups `yonedaAddGrpObj E`, written multiplicatively. -/
+lemma yonedaAddGrpObjToGrp_obj (E : C) [AddGrpObj E] :
+    (J.yonedaAddGrpObjToGrp E).obj = yonedaAddGrpObj E ⋙ AddGrpCat.toGrp :=
+  (rfl)
+
+/-- The group of sections over `T` of the sheaf of points of an additive group object `E` is the
+group of morphisms `T ⟶ E`, written multiplicatively. -/
+@[expose] def yonedaAddGrpObjToGrpObjEquiv (E : C) [AddGrpObj E] (T : Cᵒᵖ) :
+    (J.yonedaAddGrpObjToGrp E).obj.obj T ≃* Multiplicative (unop T ⟶ E) :=
+  MulEquiv.refl _
+
+/-- Restriction of sections of the sheaf of points of an additive group object `E` along
+`f : T ⟶ T'` is precomposition with `f.unop`. -/
+@[simp]
+lemma yonedaAddGrpObjToGrpObjEquiv_map (E : C) [AddGrpObj E] {T T' : Cᵒᵖ} (f : T ⟶ T')
+    (g : (J.yonedaAddGrpObjToGrp E).obj.obj T) :
+    yonedaAddGrpObjToGrpObjEquiv E T' ((J.yonedaAddGrpObjToGrp E).obj.map f g) =
+      Multiplicative.ofAdd (f.unop ≫ Multiplicative.toAdd (yonedaAddGrpObjToGrpObjEquiv E T g)) :=
+  (rfl)
+
+end AddGrpObj
 
 variable (J) in
 /-- The sheaf of points of an object `X` with an action of a group object `G`, with the action of
