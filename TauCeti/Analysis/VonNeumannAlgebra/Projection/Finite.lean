@@ -145,24 +145,11 @@ namespace IsFiniteProjection
 /-- A subprojection of a finite projection is finite. -/
 theorem of_le (hp : M.IsFiniteProjection p) (hq : IsStarProjection q) (hqM : q ∈ M)
     (hqp : q ≤ p) : M.IsFiniteProjection q := by
-  refine isFiniteProjection_iff_projectionEquivalent.2 ⟨hq, hqM, fun e hqe hep ↦ ?_⟩
-  -- Adding the complement `p - q` to both sides gives `p ∼ e + (p - q) ≤ p`.
-  have hpq : IsStarProjection (p - q) := (hq.le_iff_isStarProjection_sub hp.isStarProjection).1 hqp
-  have hpqM : p - q ∈ M := sub_mem hp.mem hqM
-  have hqp' : q * p = q := (hq.le_iff_mul_eq_left hp.isStarProjection).1 hqp
-  have he := hqe.isStarProjection_right
-  have hep' : e * q = e := (he.le_iff_mul_eq_left hq).1 hep
-  have heqp : e * p = e := by rw [← hep', mul_assoc, hqp']
-  have hsum := hqe.add (p₂ := p - q) (q₂ := p - q)
-    (by rw [mul_sub, hqp', hq.isIdempotentElem.eq, sub_self])
-    (by rw [mul_sub, heqp, hep', sub_self]) (.refl hpq hpqM)
-  rw [add_sub_cancel] at hsum
-  have hle : e + (p - q) ≤ p := by
-    calc e + (p - q) ≤ q + (p - q) := by gcongr
-      _ = p := add_sub_cancel q p
-  have h := hp.eq_of_projectionEquivalent hsum hle
-  calc e = e + (p - q) - (p - q) := (add_sub_cancel_right e _).symm
-    _ = q := by rw [h, sub_sub_cancel]
+  refine (isFiniteProjection_coe_iff ⟨q, hqM⟩).2
+    ⟨hq, fun hinf ↦ ((isFiniteProjection_coe_iff ⟨p, hp.mem⟩).1 hp).2 ?_⟩
+  -- If `q` were infinite, then so would be the larger projection `p`.
+  exact hinf.of_le ⟨Subtype.ext hp.isStarProjection.isIdempotentElem.eq,
+    Subtype.ext hp.isStarProjection.isSelfAdjoint.star_eq⟩ (Subtype.coe_le_coe.1 hqp)
 
 /-- A projection equivalent to a finite projection is finite. -/
 theorem of_projectionEquivalent (hp : M.IsFiniteProjection p) (h : ProjectionEquivalent M p q) :

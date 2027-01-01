@@ -28,6 +28,8 @@ the Kirchberg algebras of the classification theory are the separable nuclear on
 * `TauCeti.IsPurelyInfiniteSimple.of_isHereditary`: a nonzero closed hereditary C⋆-subalgebra of
   a purely infinite simple C⋆-algebra is purely infinite simple; in particular so is every corner
   `p A p` of a nonzero projection `p`.
+* `StarAlgEquiv.isPurelyInfiniteSimple_iff`: pure infiniteness is invariant under
+  `⋆`-isomorphism.
 * `TauCeti.not_isPurelyInfiniteSimple_of_isMulCommutative`: no commutative C⋆-algebra is purely
   infinite simple. For instance `ℂ` is simple but not purely infinite.
 
@@ -35,8 +37,8 @@ the Kirchberg algebras of the classification theory are the separable nuclear on
 
 The definition takes the order on `A` as a parameter `[PartialOrder A]`, and heredity and
 infiniteness are computed in that order. It is Rørdam's notion when the order is the C⋆-order,
-that is, under `[StarOrderedRing A]`, which every result after the definition assumes except
-the commutative non-example.
+that is, under `[StarOrderedRing A]`, which every result below assumes except the unfolding lemma
+`TauCeti.isPurelyInfiniteSimple_iff` and the commutative non-example.
 
 ## References
 
@@ -141,6 +143,28 @@ theorem of_isHereditary (h : IsPurelyInfiniteSimple A) {B : NonUnitalStarSubalge
     (NonUnitalStarSubalgebra.isHereditary_map_subtype hB hC) hC'0
   exact ⟨q, hqC, hB.isInfiniteProjection_coe_iff.mp hq⟩
 
+/-- A C⋆-algebra `⋆`-isomorphic to a purely infinite simple C⋆-algebra is purely infinite
+simple. -/
+theorem of_starAlgEquiv {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    (h : IsPurelyInfiniteSimple A) (e : A ≃⋆ₐ[ℂ] B) : IsPurelyInfiniteSimple B := by
+  refine ⟨h.isCStarSimple.of_starAlgEquiv e, fun D hDc hD hD0 ↦ ?_⟩
+  -- Pull `D` back to a nonzero closed hereditary subalgebra of `A`.
+  let D' := D.comap (NonUnitalStarAlgHom.ofClass e)
+  have hD'c : IsClosed (D' : Set A) := hDc.preimage (StarAlgEquiv.isometry e).continuous
+  have hD' : IsHereditary D' := isHereditary_def.mpr fun _ _ ha hab hb ↦
+    hD.mem_of_le (map_nonneg e ha) (OrderHomClass.mono e hab) hb
+  have hD'0 : D' ≠ ⊥ := fun h ↦ hD0 <| eq_bot_iff.mpr fun y hy ↦ by
+    have hy' : e.symm y ∈ D' := by simpa [D', NonUnitalStarSubalgebra.mem_comap] using hy
+    simpa [h, NonUnitalStarAlgebra.mem_bot] using hy'
+  obtain ⟨p, hp, hpi⟩ := h.exists_isInfiniteProjection D' hD'c hD' hD'0
+  exact ⟨e p, hp, (isInfiniteProjection_map_iff e).mpr hpi⟩
+
 end IsPurelyInfiniteSimple
+
+/-- Pure infiniteness of simple C⋆-algebras is invariant under `⋆`-isomorphism. -/
+theorem _root_.StarAlgEquiv.isPurelyInfiniteSimple_iff {B : Type*} [NonUnitalCStarAlgebra B]
+    [PartialOrder B] [StarOrderedRing B] (e : A ≃⋆ₐ[ℂ] B) :
+    IsPurelyInfiniteSimple A ↔ IsPurelyInfiniteSimple B :=
+  ⟨fun h ↦ h.of_starAlgEquiv e, fun h ↦ h.of_starAlgEquiv e.symm⟩
 
 end TauCeti

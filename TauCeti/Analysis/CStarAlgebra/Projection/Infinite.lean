@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Star.Projection
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Algebra.Star.PartialIsometry
+import Mathlib.Algebra.Star.Orthogonal
 import TauCeti.Algebra.Order.Star.Basic
 
 /-!
@@ -26,7 +27,9 @@ proper star (for instance a C⋆-algebra) an infinite projection is nonzero
 (`TauCeti.IsProperlyInfiniteProjection.isInfiniteProjection`): if `vv⋆ = p`, then `ww⋆ ≤ p` and
 `p · ww⋆ = 0` force `ww⋆ = 0`, hence `w = 0` and `p = w⋆w = 0`. A projection above an infinite
 projection is infinite (`TauCeti.IsInfiniteProjection.of_le`), and a commutative ring has no
-infinite projection (`TauCeti.not_isInfiniteProjection_of_isMulCommutative`).
+infinite projection (`TauCeti.not_isInfiniteProjection_of_isMulCommutative`). Infiniteness is
+preserved by injective `⋆`-homomorphisms (`TauCeti.IsInfiniteProjection.map`) and invariant under
+`⋆`-isomorphisms (`TauCeti.isInfiniteProjection_map_iff`).
 
 Both notions are invariant under Murray–von Neumann equivalence: if `u⋆u = p` and `uu⋆ = q`,
 the witnesses `v` of `p` give witnesses `u v u⋆` of `q`
@@ -116,6 +119,31 @@ theorem not_isInfiniteProjection_of_isMulCommutative [IsMulCommutative R] (p : R
   rintro ⟨-, v, hv, -, hne⟩
   exact hne (by rw [mul_comm' v, hv])
 
+section Map
+
+variable {F S : Type*} [NonUnitalRing S] [StarRing S] [PartialOrder S] [StarOrderedRing R]
+  [StarOrderedRing S]
+
+/-- An injective `⋆`-homomorphism maps infinite projections to infinite projections. -/
+theorem IsInfiniteProjection.map [FunLike F R S] [NonUnitalRingHomClass F R S]
+    [StarHomClass F R S] {p : R} (hp : IsInfiniteProjection p) (f : F)
+    (hf : Function.Injective f) : IsInfiniteProjection (f p) := by
+  obtain ⟨hpp, v, hv, hvp, hne⟩ := hp
+  refine ⟨hpp.map f, f v, by rw [← map_star, ← map_mul, hv], ?_, ?_⟩ <;>
+    rw [← map_star, ← map_mul]
+  · exact OrderHomClass.mono f hvp
+  · exact hf.ne hne
+
+/-- Infiniteness of projections is invariant under `⋆`-isomorphism. -/
+@[simp]
+theorem isInfiniteProjection_map_iff [EquivLike F R S] [StarRingEquivClass F R S] (e : F) {p : R} :
+    IsInfiniteProjection (e p) ↔ IsInfiniteProjection p := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map e (EquivLike.injective e)⟩
+  have hp : (StarRingEquiv.ofClass e).symm (e p) = p := EquivLike.inv_apply_apply e p
+  exact hp ▸ h.map (StarRingEquiv.ofClass e).symm (EquivLike.injective _)
+
+end Map
+
 variable [StarOrderedRing R] [IsProperStar R]
 
 /-- **Infiniteness passes up to larger projections**: if `q ≤ p` are projections and `q` is
@@ -125,27 +153,20 @@ theorem IsInfiniteProjection.of_le {p q : R} (hq : IsInfiniteProjection q)
   -- If `v⋆v = q` and `vv⋆ < q`, then `w = v + (p - q)` has `w⋆w = p` and
   -- `ww⋆ = vv⋆ + (p - q) < p`.
   obtain ⟨hqq, v, hv, hvq, hne⟩ := hq
-  have hpq : p * q = q := (hqq.le_iff_mul_eq_right hp).mp hqp
-  have hqp' : q * p = q := (hqq.le_iff_mul_eq_left hp).mp hqp
   have hvq' : v * q = v :=
     StarOrderedRing.mul_eq_self_of_star_mul_self_le hv.le hqq.isIdempotentElem.eq
   have hqv : q * v = v :=
     StarOrderedRing.mul_eq_self_of_mul_star_self_le hvq hqq.isIdempotentElem.eq
-  -- `v` lives in the corner of `q`, so it is killed by `p - q` on both sides.
-  have hvp : v * p = v := by rw [← hvq', mul_assoc, hqp']
-  have hpv : p * v = v := by rw [← hqv, ← mul_assoc, hpq]
-  have h₁ : v * (p - q) = 0 := by rw [mul_sub, hvp, hvq', sub_self]
-  have h₂ : (p - q) * v = 0 := by rw [sub_mul, hpv, hqv, sub_self]
-  have hsa : star (p - q) = p - q := (hp.isSelfAdjoint.sub hqq.isSelfAdjoint).star_eq
-  have hpq₂ : (p - q) * (p - q) = p - q :=
-    ((hqq.le_iff_isIdempotentElem_sub hp).mp hqp).eq
-  have h₃ : star v * (p - q) = 0 := by rw [← hsa, ← star_mul, h₂, star_zero]
-  have h₄ : (p - q) * star v = 0 := by rw [← hsa, ← star_mul, h₁, star_zero]
+  have hd := (hqq.le_iff_isStarProjection_sub hp).mp hqp
+  have hqd := (hqq.le_iff_isStarOrtho_sub hp).mp hqp
+  -- `v` lives in the corner of `q`, so it is star-orthogonal to `p - q`.
+  have ho : IsStarOrtho v (p - q) :=
+    ⟨by rw [← hvq', mul_assoc, hqd.mul_star_eq_zero, mul_zero],
+      by rw [← hqv, ← mul_assoc, hqd.star_mul_eq_zero, zero_mul]⟩
   have hww : star (v + (p - q)) * (v + (p - q)) = p := by
-    rw [star_add, hsa, add_mul, mul_add, mul_add, hv, h₃, h₂, hpq₂]
-    abel
+    rw [ho.star_add_mul_add, hv, hd.isSelfAdjoint.star_eq, hd.isIdempotentElem.eq, add_sub_cancel]
   have hww' : (v + (p - q)) * star (v + (p - q)) = v * star v + (p - q) := by
-    rw [star_add, hsa, add_mul, mul_add, mul_add, h₁, h₄, hpq₂, add_zero, zero_add]
+    rw [ho.add_mul_star_add, hd.isSelfAdjoint.star_eq, hd.isIdempotentElem.eq]
   refine ⟨hp, v + (p - q), hww, ?_, fun h ↦ hne ?_⟩
   · rw [hww']
     calc v * star v + (p - q) ≤ q + (p - q) := add_le_add_left hvq _

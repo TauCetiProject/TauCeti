@@ -28,12 +28,13 @@ In a simple C⋆-algebra every nonzero element is full, that is, generates the w
 closed two-sided ideal (`TauCeti.IsCStarSimple.isFull_iff_ne_zero`). A nonzero closed hereditary
 C⋆-subalgebra of a simple C⋆-algebra is again simple (`TauCeti.IsCStarSimple.of_isHereditary`),
 since its closed ideals correspond to the closed ideals of the ambient algebra that it generates
-(`NonUnitalStarSubalgebra.restrictIdeal_inducedClosedIdeal`).
+(`NonUnitalStarSubalgebra.restrictIdeal_inducedClosedIdeal`). Simplicity is invariant under
+`⋆`-isomorphism (`StarAlgEquiv.isCStarSimple_iff`).
 
 ## References
 
 * B. Blackadar, *Operator Algebras: Theory of C⋆-Algebras and von Neumann Algebras*,
-  Encyclopaedia of Mathematical Sciences 122, Springer, 2006, II.5.3.5 and II.8.2.
+  Encyclopaedia of Mathematical Sciences 122, Springer, 2006, II.5.3.5 and II.5.4.
 -/
 
 public section
@@ -74,6 +75,23 @@ theorem IsCStarSimple.isFull_iff_ne_zero (h : IsCStarSimple A) {a : A} : IsFull 
   refine ⟨?_, h.isFull⟩
   rintro ha rfl
   exact not_isFull_zero ha
+
+/-- A C⋆-algebra `⋆`-isomorphic to a simple C⋆-algebra is simple. -/
+theorem IsCStarSimple.of_starAlgEquiv {B : Type*} [NonUnitalCStarAlgebra B] (h : IsCStarSimple A)
+    (e : A ≃⋆ₐ[ℂ] B) : IsCStarSimple B := by
+  refine ⟨have := h.nontrivial; e.symm.surjective.nontrivial, fun I hI ↦ ?_⟩
+  -- Pull `I` back to a closed ideal of `A` along the order isomorphism of ideal lattices.
+  let φ := (RingEquiv.ofClass e).symm.mapTwoSidedIdeal
+  have hcl : IsClosed (φ I : Set A) := by
+    convert hI.preimage (StarAlgEquiv.isometry e).continuous using 1
+    ext x
+    simp [φ, RingEquiv.mapTwoSidedIdeal_apply, TwoSidedIdeal.mem_comap]
+  simpa using h.eq_bot_or_eq_top _ hcl
+
+/-- Simplicity of C⋆-algebras is invariant under `⋆`-isomorphism. -/
+theorem _root_.StarAlgEquiv.isCStarSimple_iff {B : Type*} [NonUnitalCStarAlgebra B]
+    (e : A ≃⋆ₐ[ℂ] B) : IsCStarSimple A ↔ IsCStarSimple B :=
+  ⟨fun h ↦ h.of_starAlgEquiv e, fun h ↦ h.of_starAlgEquiv e.symm⟩
 
 end Defs
 
