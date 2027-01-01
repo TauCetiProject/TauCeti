@@ -140,6 +140,14 @@ theorem toMonoidHom_atPlace_apply (x : ClassFieldTheory.WeilGroup P.Completion �
 theorem smul_atPlace (g : WithConv (H →ₐ[k] k)) : (g • ψ).atPlace j = g • ψ.atPlace j :=
   ψ.smul_comp _ g
 
+/-- The localization of an Arthur homomorphism trivial on `SL₂`. -/
+@[simp]
+theorem ofWeil_atPlace (φ : TauCeti.WeilGroup 𝔽 F E →* LGroup ρ k) (hφ : ∀ w, (φ w).right = η w) :
+    (ofWeil φ hφ).atPlace j =
+      ofWeil (φ.comp (continuousLocalWeilMap 𝔽 j : ClassFieldTheory.WeilGroup P.Completion →* _))
+        fun w ↦ hφ (continuousLocalWeilMap 𝔽 j w) :=
+  ofWeil_comp φ hφ _
+
 /-- Localization does not change the nilpotent element. -/
 @[simp]
 theorem nilpotent_atPlace : (ψ.atPlace j).nilpotent = ψ.nilpotent :=

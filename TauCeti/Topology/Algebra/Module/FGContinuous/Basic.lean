@@ -12,9 +12,12 @@ public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Polynomial.Eval.Degree
+public import Mathlib.RingTheory.FiniteType
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.Algebra.Algebra.Bilinear
+import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Topology.Separation.Connected
@@ -72,8 +75,12 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
   disjoint unions, and on finite jointly surjective families of continuous maps from compact spaces
   to a Hausdorff space.
 * `TauCeti.FGContinuous.of_iUnion_isOpen`: FG-continuity can be tested on a finite open cover.
-* `IsLocallyConstant.fgContinuous_apply`: a locally constant choice among FG-continuous functions on
-  a compact space is FG-continuous.
+* `IsLocallyConstant.fgContinuous_apply_of_finite_range`: a locally constant choice, with finitely
+  many values, among FG-continuous functions is FG-continuous. The case of a compact space is
+  `IsLocallyConstant.fgContinuous_apply`.
+* `TauCeti.exists_finite_subalgebra_forall_mem_of_fgContinuous`: a family of homomorphisms from an
+  algebra of finite type to an integral algebra, FG-continuous at each element, has values in one
+  finite subalgebra.
 * `TauCeti.fgContinuous_pi_iff`: a function to a finite product of modules is FG-continuous exactly
   when its coordinates are.
 * `TauCeti.fgContinuous_iff_continuous_and_exists_fg`: comparison with continuity for a Hausdorff
@@ -483,6 +490,28 @@ theorem polynomial_eval {A : Type*} [Ring A] [Algebra R A] {f : S → A} (hf : F
 end CommRing
 
 end FGContinuous
+
+/-- **Finite coefficients.** Let `B` be an algebra of finite type and `A` an integral algebra over
+`R`. If a family of algebra homomorphisms `x t : B → A` is FG-continuous in `t` at each element of
+`B`, then all its members have values in one finite subalgebra of `A`. -/
+theorem exists_finite_subalgebra_forall_mem_of_fgContinuous {R S A B : Type*} [CommRing R]
+    [TopologicalSpace R] [TopologicalSpace S] [CommRing A] [Algebra R A] [Algebra.IsIntegral R A]
+    [Semiring B] [Algebra R B] [Algebra.FiniteType R B] {x : S → B →ₐ[R] A}
+    (hx : ∀ b, FGContinuous R fun t ↦ x t b) :
+    ∃ E : Subalgebra R A, Module.Finite R E ∧ ∀ t b, x t b ∈ E := by
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R) (A := B)
+  choose N hmem hN _ using fun b ↦ fgContinuous_iff.1 (hx b)
+  choose g hg using hN
+  let T : Set A := ⋃ b ∈ s, (g b : Set A)
+  refine ⟨Algebra.adjoin R T, Module.Finite.iff_fg.2 <| fg_adjoin_of_finite
+    (s.finite_toSet.biUnion fun b _ ↦ (g b).finite_toSet)
+    fun a _ ↦ Algebra.IsIntegral.isIntegral a, fun t b ↦ ?_⟩
+  -- The elements with value in this subalgebra at `t` form a subalgebra containing `s`.
+  suffices Algebra.adjoin R (s : Set B) ≤ (Algebra.adjoin R T).comap (x t) from
+    this (hs ▸ Algebra.mem_top)
+  refine Algebra.adjoin_le fun b hb ↦ ?_
+  have hT : (g b : Set A) ⊆ T := Set.subset_biUnion_of_mem (u := fun b ↦ (g b : Set A)) hb
+  exact Algebra.span_le_adjoin R T (Submodule.span_mono hT (hg b ▸ hmem b t))
 
 /-- Over an `I`-adic ring, a function is FG-continuous exactly when it takes values in a finitely
 generated submodule and is continuous for the `I`-adic topology of that submodule. -/

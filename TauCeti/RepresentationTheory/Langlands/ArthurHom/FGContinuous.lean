@@ -95,20 +95,12 @@ theorem IsFGContinuous.exists_finiteDimensional {k : Type u} [Field k]
     (hA : A.FG) :
     ∃ E : IntermediateField K₀ k, FiniteDimensional K₀ E ∧
       ∀ w, ∀ a ∈ A, (ψ.weil w).left.ofConv a ∈ E := by
-  obtain ⟨s, rfl⟩ := hA
-  choose N hmem hN _ using fun a : s ↦ fgContinuous_iff.1 (hψ a)
-  choose t ht using hN
-  refine ⟨IntermediateField.adjoin K₀ (⋃ a, (t a : Set k)),
-    IntermediateField.finiteDimensional_adjoin fun x _ ↦ Algebra.IsIntegral.isIntegral x,
-    fun w a ha ↦ ?_⟩
-  -- The functions whose value at `ψ(w)` lies in this field form a subalgebra containing `s`.
-  refine (Algebra.adjoin_le
-    (S := (IntermediateField.adjoin K₀ (⋃ a, (t a : Set k))).toSubalgebra.comap
-      ((ψ.weil w).left.ofConv.restrictScalars K₀)) fun b hb ↦ ?_) ha
-  have h := hmem ⟨b, hb⟩ w
-  rw [← ht] at h
-  exact Submodule.span_le (p := (IntermediateField.adjoin K₀ _).toSubalgebra.toSubmodule).2
-    (fun x hx ↦ IntermediateField.subset_adjoin _ _ (Set.mem_iUnion.2 ⟨_, hx⟩)) h
+  have := A.fg_iff_finiteType.1 hA
+  obtain ⟨E, hE, h⟩ := exists_finite_subalgebra_forall_mem_of_fgContinuous
+    (x := fun w ↦ ((ψ.weil w).left.ofConv.restrictScalars K₀).comp A.val) fun a ↦ hψ a
+  -- A subalgebra of an algebraic extension is a field.
+  exact ⟨E.toIntermediateField fun x hx ↦ E.inv_mem_of_algebraic (x := ⟨x, hx⟩)
+    (Algebra.IsAlgebraic.isAlgebraic x), hE, fun w a ha ↦ h w ⟨a, ha⟩⟩
 
 end Model
 

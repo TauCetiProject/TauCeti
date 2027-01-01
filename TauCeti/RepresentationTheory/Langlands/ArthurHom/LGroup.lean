@@ -194,6 +194,17 @@ theorem toMonoidHom_comp_apply (x : W' × SL(2, k)) :
 theorem smul_comp (g : WithConv (H →ₐ[k] k)) : (g • ψ).comp f = g • ψ.comp f :=
   ArthurLHom.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
 
+/-- Restriction along the identity changes nothing. -/
+@[simp]
+theorem comp_id : ψ.comp (MonoidHom.id W) = ψ :=
+  ArthurLHom.ext (by simp) (by simp)
+
+/-- Successive restrictions are restrictions along the composite. -/
+@[simp]
+theorem comp_comp {W'' : Type*} [Monoid W''] (g : W'' →* W') :
+    (ψ.comp f).comp g = ψ.comp (f.comp g) :=
+  ArthurLHom.ext (by simp [MonoidHom.comp_assoc]) (by simp)
+
 end Comp
 
 /-- A homomorphism `φ : W → G(k) ⋊ Q` over `η`, as an Arthur homomorphism trivial on `SL₂`. -/
