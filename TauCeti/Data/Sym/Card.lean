@@ -11,7 +11,7 @@ public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Sym.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Set.PowersetCard
-import Mathlib.Data.Finsupp.Multiset
+import Mathlib.Algebra.Order.Antidiag.Pi
 import Mathlib.Data.Sym.Card
 import TauCeti.Algebra.Order.Antidiag.Moments
 
@@ -86,13 +86,8 @@ theorem sum_count {α : Type*} [Fintype α] [DecidableEq α] (n : ℕ) (a : α) 
   -- The multiplicities in the tuples are the functions `α → ℕ` with sum `n`.
   have h := Finset.sum_piAntidiag_choose (Finset.mem_univ a) n 1
   rw [Finset.card_univ, Nat.add_sub_cancel_left, Nat.add_comm n] at h
-  rw [← h]
-  refine Finset.sum_bij (fun s _ ↦ (Sym.equivNatSumOfFintype α n s : α → ℕ)) (fun s _ ↦ ?_)
-    (fun s _ t _ hst ↦ (Sym.equivNatSumOfFintype α n).injective (Subtype.ext hst))
-    (fun P hP ↦ ?_) fun s _ ↦ by simp
-  · exact Finset.mem_piAntidiag.2 ⟨(Sym.equivNatSumOfFintype α n s).property, by simp⟩
-  · exact ⟨(Sym.equivNatSumOfFintype α n).symm ⟨P, (Finset.mem_piAntidiag.1 hP).1⟩,
-      Finset.mem_univ _, by rw [Equiv.apply_symm_apply]⟩
+  rw [← h, ← Finset.map_sym_eq_piAntidiag, Finset.sum_map, Finset.sym_univ]
+  simp
 
 /-- **The product of all monomials of degree `n`** in the values of `f` on a type with `r` elements
 is the power of `∏ a, f a` with exponent `(r + n - 1).choose r`. -/

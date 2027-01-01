@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Group.Matrix
+public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.SymmetricPower.Matrix
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Polynomial
 import TauCeti.Algebra.MvPolynomial.Monomial
-import TauCeti.Topology.Algebra.MvPolynomial.LinearSubst
 
 /-!
 # Matrix coefficients of the symmetric powers of the standard representation
@@ -35,9 +34,9 @@ topological ring the matrix of `g` depends continuously on `g`.
   multiplies out to the monomial with exponent vector `Multiset.toFinsupp s`.
 * `TauCeti.coeff_symPowerRepEquivPolynomialRep`: the coordinate of a symmetric tensor at `s` is
   the coefficient of that monomial.
-* `TauCeti.toMatrix_symPowerRep_apply`: the matrix coefficients of `g` are the coefficients of the
-  substituted monomials.
-* `TauCeti.continuous_toMatrix_symPowerRep`: over a topological ring the matrix of `g` is
+* `Matrix.symmetricPower_apply_eq_coeff_polynomialAction`: the entries of
+  `Matrix.symmetricPower g d` are the coefficients of the substituted monomials.
+* `Matrix.continuous_symmetricPower`: over a topological semiring `Matrix.symmetricPower g d` is
   continuous in `g`.
 -/
 
@@ -50,7 +49,6 @@ namespace TauCeti
 
 /-- **The matrix of `g ∈ GL_n(R)` acting on `Symᵈ(Rⁿ)`**, in the basis of pure symmetric tensors of
 standard basis vectors, is the symmetric power `Matrix.symmetricPower g d`. -/
-@[simp]
 theorem toMatrix_symPowerRep {R : Type*} [CommSemiring R] {n d : ℕ} (g : GL (Fin n) R) :
     LinearMap.toMatrix ((Pi.basisFun R (Fin n)).symmetricPower d)
         ((Pi.basisFun R (Fin n)).symmetricPower d) (symPowerRep R n d g) =
@@ -91,30 +89,40 @@ theorem coeff_symPowerRepEquivPolynomialRep (x : Sym[R]^d(Fin n → R)) (s : Sym
       Finsupp.single_apply, Multiset.toFinsupp.injective.eq_iff, Sym.coe_inj]
   exact LinearMap.congr_fun hL x
 
-/-- **The matrix coefficients of a symmetric power are coefficients of substituted monomials.**
-In the basis `(Pi.basisFun R (Fin n)).symmetricPower d`, the entry at `(s, t)` of the matrix of
-`g` acting on `Symᵈ(Rⁿ)` is the coefficient of `Xˢ` in `Xᵗ(g)`, the monomial `Xᵗ` with the
-standard vectors substituted by their images under `g`, where `Xˢ` and `Xᵗ` are the monomials with
+/-- **The entries of a symmetric power are coefficients of substituted monomials.** The entry at
+`(s, t)` of the `d`-th symmetric power of a square matrix `A`, which for `A ∈ GL_n(R)` is a matrix
+coefficient of `Symᵈ(Rⁿ)`, is the coefficient of `Xˢ` in `Xᵗ(A)`, the monomial `Xᵗ` with the
+standard vectors substituted by their images under `A`, where `Xˢ` and `Xᵗ` are the monomials with
 exponent vectors `Multiset.toFinsupp s` and `Multiset.toFinsupp t`. -/
-theorem toMatrix_symPowerRep_apply (g : GL (Fin n) R) (s t : Sym (Fin n) d) :
-    LinearMap.toMatrix ((Pi.basisFun R (Fin n)).symmetricPower d)
-        ((Pi.basisFun R (Fin n)).symmetricPower d) (symPowerRep R n d g) s t =
-      (polynomialAction (g : Matrix (Fin n) (Fin n) R)
-        (monomial (Multiset.toFinsupp (t : Multiset (Fin n))) 1)).coeff
-        (Multiset.toFinsupp (s : Multiset (Fin n))) := by
-  rw [LinearMap.toMatrix_apply, ← coeff_symPowerRepEquivPolynomialRep,
-    coe_symPowerRepEquivPolynomialRep_symPowerRep,
-    coe_symPowerRepEquivPolynomialRep_symmetricPower_basisFun]
+theorem _root_.Matrix.symmetricPower_apply_eq_coeff_polynomialAction {R σ : Type*} [CommSemiring R]
+    [Fintype σ] [DecidableEq σ] (A : Matrix σ σ R) {d : ℕ} (s t : Sym σ d) :
+    A.symmetricPower d s t =
+      (polynomialAction A (monomial (Multiset.toFinsupp (t : Multiset σ)) 1)).coeff
+        (Multiset.toFinsupp (s : Multiset σ)) := by
+  have hX (p : Fin d → σ) :
+      monomial (Multiset.toFinsupp (Sym.ofFn p : Multiset σ)) (1 : R) = ∏ i, X (p i) := by
+    rw [← prod_map_X_eq_monomial]
+    simp [List.prod_ofFn]
+  obtain ⟨q, rfl⟩ := Sym.ofFn_surjective t
+  -- Multiply out `∏ i, ∑ j, A j (q i) * X j`; the terms with the monomial `Xˢ` are those of the
+  -- orderings of `s`.
+  simp only [symmetricPower_apply_ofFn, hX, map_prod, polynomialAction_X, Finset.prod_univ_sum,
+    Fintype.piFinset_univ, Finset.prod_mul_distrib, coeff_sum, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [← map_prod, coeff_C_mul, ← hX, coeff_monomial]
+  simp [Multiset.toFinsupp.injective.eq_iff, -Sym.coe_ofFn, eq_comm]
 
-/-- **The matrix of a symmetric power is continuous.** Over a topological ring, the matrix of
-`g ∈ GL_n(R)` acting on `Symᵈ(Rⁿ)`, in the basis of pure symmetric tensors of standard basis
-vectors, depends continuously on `g`: its entries are polynomials in the entries of `g`. -/
-theorem continuous_toMatrix_symPowerRep [TopologicalSpace R] [IsTopologicalSemiring R] :
-    Continuous fun g : GL (Fin n) R ↦
-      LinearMap.toMatrix ((Pi.basisFun R (Fin n)).symmetricPower d)
-        ((Pi.basisFun R (Fin n)).symmetricPower d) (symPowerRep R n d g) := by
-  refine continuous_pi fun s ↦ continuous_pi fun t ↦ ?_
-  simp_rw [toMatrix_symPowerRep_apply, polynomialAction_eq_linearSubst_transpose]
-  exact (continuous_coeff_linearSubst _ _).comp Units.continuous_val.matrix_transpose
+/-- **Symmetric powers of matrices are continuous.** Over a topological semiring the symmetric power
+`A.symmetricPower d` depends continuously on `A`: its entries are polynomials in those of `A`. -/
+@[fun_prop]
+theorem _root_.Matrix.continuous_symmetricPower {R ι κ : Type*} [CommSemiring R]
+    [TopologicalSpace R] [IsTopologicalSemiring R] [Finite ι] [Fintype κ] [DecidableEq κ] (d : ℕ) :
+    Continuous fun A : Matrix ι κ R ↦ A.symmetricPower d := by
+  classical
+  have := Fintype.ofFinite ι
+  refine continuous_matrix fun s t ↦ ?_
+  obtain ⟨q, rfl⟩ := Sym.ofFn_surjective t
+  simp only [symmetricPower_apply_ofFn]
+  fun_prop
 
 end TauCeti
