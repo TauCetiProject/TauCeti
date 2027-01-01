@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.Coalgebra.TensorProduct
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Finite
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
 import TauCeti.Algebra.Coalgebra.Hom
@@ -35,6 +36,7 @@ The property passes to tensor products and to arbitrary extensions of scalars. S
 ## Main declarations
 
 * `TauCeti.HasSplitFiniteSubcoalgebras`: the property.
+* `TauCeti.HasSplitFiniteSubcoalgebras.flat`: such a coalgebra is a flat module.
 * `TauCeti.HasSplitFiniteSubcoalgebras.of_equiv`: transport along an isomorphism of coalgebras.
 * `TauCeti.HasSplitFiniteSubcoalgebras.of_free`: free coalgebras over a principal ideal domain.
 * `TauCeti.HasSplitFiniteSubcoalgebras.tensorProduct`, with the more precise
@@ -70,6 +72,27 @@ class HasSplitFiniteSubcoalgebras (R : Type u) (B : Type v) [CommSemiring R] [Ad
     ∃ (D : Type v) (_ : AddCommMonoid D) (_ : Module R D) (_ : Coalgebra R D)
       (i : D →ₗc[R] B) (r : B →ₗ[R] D), Module.Finite R D ∧ Module.Projective R D ∧
         Function.LeftInverse r i ∧ N ≤ LinearMap.range i.toLinearMap
+
+/-- A coalgebra with split finite subcoalgebras is a flat module, since each finitely generated
+submodule lies in a projective retract. -/
+theorem HasSplitFiniteSubcoalgebras.flat (R : Type u) (B : Type v) [CommSemiring R]
+    [AddCommMonoid B] [Module R B] [Coalgebra R B] [HasSplitFiniteSubcoalgebras R B] :
+    Module.Flat R B := by
+  refine Module.Flat.iff_rTensor_injectiveₛ.mpr fun P _ _ N t t' h ↦ ?_
+  obtain ⟨B', hB', ht⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite {t, t'}
+    (Set.toFinite _)
+  obtain ⟨D, _, _, _, i, r, _, _, hr, hi⟩ :=
+    HasSplitFiniteSubcoalgebras.exists_split_of_fg B' (Module.Finite.iff_fg.mp hB')
+  have hr' : r ∘ₗ i.toLinearMap = .id := LinearMap.ext hr
+  -- Both elements lie in `N ⊗ D`, and `P ⊗ D` is a retract of `P ⊗ B`.
+  have hD : LinearMap.range (B'.subtype.lTensor N) ≤ LinearMap.range (i.toLinearMap.lTensor N) :=
+    TensorProduct.range_map_mono le_rfl (B'.range_subtype.trans_le hi)
+  obtain ⟨y, rfl⟩ := hD (ht (Set.mem_insert _ _))
+  obtain ⟨y', rfl⟩ := hD (ht (Set.mem_insert_of_mem _ rfl))
+  have h' := congrArg (r.lTensor P) h
+  simp only [← LinearMap.lTensor_rTensor_comm, ← LinearMap.lTensor_comp_apply, hr',
+    LinearMap.lTensor_id_apply] at h'
+  exact congrArg _ (Module.Flat.iff_rTensor_injectiveₛ.mp inferInstance N h')
 
 /-- A finite projective coalgebra has split finite subcoalgebras: take the whole coalgebra. -/
 instance (priority := low) HasSplitFiniteSubcoalgebras.of_finite_of_projective (R : Type u)

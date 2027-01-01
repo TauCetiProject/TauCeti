@@ -52,6 +52,10 @@ representation `M` of `H`. Its elements are the `M`-valued functions `F` on `G` 
 
 * `TauCeti.Comodule.mem_induced_iff_lTensor_restrictMulRight`: the induced functions are those
   that are `h ↦ h • F(s i)` on each coset `H s i`.
+* `TauCeti.Comodule.rTensor_inducedEquivPi_ext`: the elements of `Ind M ⊗ X` are determined by their
+  values in `M ⊗ X` at the `s i`.
+* `TauCeti.Comodule.mem_range_lTensor_induced_iff`: the image of `Ind M ⊗ X'` in `Ind M ⊗ X` is
+  described by the values at the `s i`.
 * `TauCeti.Comodule.finrank_induced`: the rank of an induced representation.
 * `TauCeti.Comodule.inducedPiHom_bijective`: the restriction of an induced representation.
 * `TauCeti.Comodule.inducedPointsHom_bijective`: the points of an induced representation.
@@ -137,6 +141,44 @@ theorem inducedEquivPi_inducedMap {M' : Type*} [AddCommMonoid M'] [Module R M'] 
   rw [inducedEquivPi, inducedEquivPi, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     inducedEquivTensorProduct_inducedMap, TensorProduct.piScalarRight_rTensor R,
     Function.comp_apply, Hom.coe_toLinearMap]
+
+variable {X : Type*} [AddCommMonoid X] [Module R X]
+
+/-- Two elements of `Ind M ⊗ X` are equal if their values in `M ⊗ X` at all `s i` are equal. -/
+theorem rTensor_inducedEquivPi_ext {t t' : induced f.toCoalgHom M ⊗[R] X}
+    (h : ∀ i, (LinearMap.proj i ∘ₗ (inducedEquivPi M hs).toLinearMap).rTensor X t =
+      (LinearMap.proj i ∘ₗ (inducedEquivPi M hs).toLinearMap).rTensor X t') : t = t' := by
+  classical
+  let := Fintype.ofFinite ι
+  let e := (inducedEquivPi M hs).rTensor X ≪≫ₗ TensorProduct.piLeft R X fun _ : ι ↦ M
+  have he (t) (i : ι) : e t i =
+      (LinearMap.proj i ∘ₗ (inducedEquivPi M hs).toLinearMap).rTensor X t := by
+    induction t with
+    | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+    | tmul F x => simp [e]
+  exact e.injective <| funext fun i ↦ by rw [he, he, h]
+
+/-- An element of `Ind M ⊗ X` lies in the image of `Ind M ⊗ X'`, for a linear map `p : X' → X`, if
+and only if its values in `M ⊗ X` at all `s i` lie in the image of `M ⊗ X'`. -/
+theorem mem_range_lTensor_induced_iff {X' : Type*} [AddCommMonoid X'] [Module R X']
+    (p : X' →ₗ[R] X) {t : induced f.toCoalgHom M ⊗[R] X} :
+    t ∈ LinearMap.range (p.lTensor (induced f.toCoalgHom M)) ↔
+      ∀ i, (LinearMap.proj i ∘ₗ (inducedEquivPi M hs).toLinearMap).rTensor X t ∈
+        LinearMap.range (p.lTensor M) := by
+  classical
+  let := Fintype.ofFinite ι
+  let e := (inducedEquivPi M hs).rTensor X' ≪≫ₗ TensorProduct.piLeft R X' fun _ : ι ↦ M
+  have he (z) (i : ι) : (LinearMap.proj i ∘ₗ (inducedEquivPi M hs).toLinearMap).rTensor X
+      (p.lTensor (induced f.toCoalgHom M) z) = p.lTensor M (e z i) := by
+    induction z with
+    | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+    | tmul F x => simp [e]
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨z, rfl⟩ i
+    exact ⟨_, (he z i).symm⟩
+  · choose u hu using h
+    exact ⟨e.symm u, rTensor_inducedEquivPi_ext hs fun i ↦ by
+      rw [he, LinearEquiv.apply_symm_apply, hu]⟩
 
 variable (M) in
 include hs in

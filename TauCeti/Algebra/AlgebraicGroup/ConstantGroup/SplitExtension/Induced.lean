@@ -1,0 +1,238 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Comodule
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.FiniteIndex
+import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
+import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Corestrict
+
+/-!
+# Induction from the normal subgroup of a split extension
+
+Let `L` be a split extension of a finite group `Γ` by an affine group `N` over a commutative ring
+`R`, in the sense of `TauCeti.ConstantGroup.IsSplitExtension`; for example `L = N ⋊ Γ`. The
+representation `Ind M` of `L` induced from a representation `M` of `N` consists of the functions
+`F : Γ → M` (`TauCeti.Comodule.inducedEquivPi`). The element `n` of `N` acts on the value at `γ` as
+`γ * n * γ⁻¹`. The order of `Γ` is not assumed to be invertible in `R`.
+
+Since `N` is normal of finite index, `Ind` is also left adjoint to the restriction from `L` to `N`:
+`M` embeds in `Ind M` as the functions which are `0` outside `1`, and every morphism from `M` to the
+restriction of a representation `V` of `L` extends to `Ind M → V`, as a trace over `Γ`.
+
+## Main definitions
+
+The names are in the namespace `TauCeti.ConstantGroup.IsSplitExtension`.
+
+* `inducedSection`: the inclusion `M → Ind M`, a morphism of representations of `N`.
+* `inducedDesc`: the morphism `Ind M → V` of representations of `L` given by a morphism `M → V` of
+  representations of `N`.
+
+## Main results
+
+* `rTensor_inducedEquivPi_corestrictCoact`: the restriction of `Ind M` to `N`.
+* `inducedDesc_inducedSection`, `inducedDesc_surjective`: `inducedDesc q` extends `q`, and it is
+  surjective if `q` is.
+* `exists_leftInverse_induced_tensor`: `Ind (M ⊗ M')` is a retract of `Ind M ⊗ Ind M'`.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed., I.3.3–I.3.4 for induction, and
+  I.8.14 for the left adjoint in the case of finite group schemes.
+-/
+
+public section
+
+open TensorProduct WithConv TauCeti.Comodule
+
+attribute [local instance] TauCeti.Comodule.cofree
+
+namespace TauCeti.ConstantGroup.IsSplitExtension
+
+variable {R C D Γ : Type*} [CommRing R] [CommSemiring C] [HopfAlgebra R C] [Module.Flat R C]
+  [CommSemiring D] [Bialgebra R D] [Group Γ] [Finite Γ] {f : C →ₐc[R] D}
+  {s : Γ →* WithConv (C →ₐ[R] R)} {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
+  {M : Type*} [AddCommMonoid M] [Module R M] [Comodule R D M]
+
+/-- The value of an induced function at the identity of `Γ` is its value at the identity of `L`. -/
+theorem inducedEquivPi_one (F : induced f.toCoalgHom M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedEquivPi M h.isRightTransversal F 1 = inducedEval f.toCoalgHom F := by
+  let := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+  rw [inducedEquivPi_apply, ← inducedEval_basePointsRepresentation, map_one, map_one,
+    one_apply_eq_self]
+
+include h in
+/-- **The restriction of an induced representation to `N`.** The element `n` of `N` maps the value
+`F γ` of an induced function `F` to `(γ * n * γ⁻¹) • F γ`. -/
+theorem rTensor_inducedEquivPi_corestrictCoact (F : induced f.toCoalgHom M) (γ : Γ) :
+    (LinearMap.proj γ ∘ₗ (inducedEquivPi M h.isRightTransversal).toLinearMap).rTensor D
+        (corestrictCoact f.toCoalgHom F) =
+      (ρ γ⁻¹).lTensor M (coact (inducedEquivPi M h.isRightTransversal F γ)) := by
+  let := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+  have hev (F : induced f.toCoalgHom M) : inducedEquivPi M h.isRightTransversal F γ =
+      inducedEval f.toCoalgHom (basePointsRepresentation (H := C) _ (s γ) F) := by
+    rw [inducedEquivPi_apply, inducedEval_basePointsRepresentation]
+  have hev' : LinearMap.proj γ ∘ₗ (inducedEquivPi M h.isRightTransversal).toLinearMap =
+      (inducedEval f.toCoalgHom).toLinearMap ∘ₗ basePointsRepresentation (H := C) _ (s γ) :=
+    LinearMap.ext hev
+  have hρ : ρ γ⁻¹ ∘ₗ ρ γ = LinearMap.id := LinearMap.ext (ρ.inv_self_apply γ)
+  have hN : (inducedEval (M := M) f.toCoalgHom).toLinearMap.rTensor D (corestrictCoact f.toCoalgHom
+      (basePointsRepresentation (H := C) _ (s γ) F)) =
+        coact (inducedEval f.toCoalgHom (basePointsRepresentation (H := C) _ (s γ) F)) :=
+    LinearMap.congr_fun (inducedEval (M := M) f.toCoalgHom).map_coact _
+  rw [hev', hev, ← hN, h.corestrictCoact_basePointsRepresentation, LinearMap.rTensor_map,
+    LinearMap.lTensor_map, hρ, LinearMap.rTensor_def]
+
+variable (M) in
+/-- **The inclusion `M → Ind M`.** It maps `m` to the induced function with value `m` at `1` and
+value `0` at the other elements of `Γ`. It is a morphism of representations of `N`, since `N` is
+normal, and a section of the evaluation `Ind M → M` at `1`. -/
+noncomputable def inducedSection :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    Hom R D M (induced f.toCoalgHom M) :=
+  letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+  letI := Classical.decEq Γ
+  { toLinearMap := (inducedEquivPi M h.isRightTransversal).symm.toLinearMap ∘ₗ
+      LinearMap.single R (fun _ : Γ ↦ M) 1
+    map_coact := LinearMap.ext fun m ↦ rTensor_inducedEquivPi_ext h.isRightTransversal fun γ ↦ by
+      have hγ := (h.rTensor_inducedEquivPi_corestrictCoact
+        ((inducedEquivPi M h.isRightTransversal).symm (Pi.single 1 m)) γ).symm
+      rw [LinearEquiv.apply_symm_apply] at hγ
+      refine Eq.trans ?_ hγ
+      rw [LinearMap.comp_apply, ← LinearMap.rTensor_def, ← LinearMap.rTensor_comp_apply,
+        ← LinearMap.comp_assoc, LinearMap.comp_assoc _ _ (LinearMap.proj γ),
+        LinearEquiv.comp_symm, LinearMap.comp_id]
+      obtain rfl | hγ := eq_or_ne γ 1
+      · rw [LinearMap.proj_comp_single_same, Pi.single_eq_same, inv_one, map_one,
+          Module.End.one_eq_id, LinearMap.lTensor_id, LinearMap.rTensor_id]
+      · rw [LinearMap.proj_comp_single_ne _ _ _ _ hγ, Pi.single_eq_of_ne hγ, map_zero, map_zero,
+          LinearMap.rTensor_zero, LinearMap.zero_apply] }
+
+/-- The values of `inducedSection M m` at the elements of `Γ`. -/
+@[simp]
+theorem inducedEquivPi_inducedSection [DecidableEq Γ] (m : M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedEquivPi M h.isRightTransversal (h.inducedSection M m) = Pi.single 1 m := by
+  let := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+  rw [← Hom.coe_toLinearMap, inducedSection]
+  refine (LinearEquiv.apply_symm_apply _ _).trans ?_
+  rw [LinearMap.single_apply]
+  congr!
+
+/-- The section `inducedSection` followed by the evaluation at the element `γ` of `Γ`. -/
+theorem inducedEval_basePointsRepresentation_inducedSection [DecidableEq Γ] (γ : Γ) (m : M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedEval f.toCoalgHom (basePointsRepresentation (H := C) _ (s γ) (h.inducedSection M m)) =
+      if γ = 1 then m else 0 := by
+  let := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+  rw [inducedEval_basePointsRepresentation, ← inducedEquivPi_apply h.isRightTransversal,
+    inducedEquivPi_inducedSection, Pi.single_apply]
+
+/-- The map `inducedSection` is a section of the evaluation at `1`. -/
+theorem inducedEval_inducedSection (m : M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedEval f.toCoalgHom (h.inducedSection M m) = m := by
+  classical
+  simpa using h.inducedEval_basePointsRepresentation_inducedSection 1 m
+
+section Trace
+
+variable [Fintype Γ] {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R C V]
+
+/-- **Induction is left adjoint to restriction.** A morphism `q : M → V` of representations of `N`,
+where `V` is a representation of `L`, gives a morphism `Ind M → V` of representations of `L`, the
+trace of `F ↦ q (F 1)`. It maps `F` to the sum of the `γ • q (F γ⁻¹)`. -/
+noncomputable def inducedDesc (q : letI := Corestrict (M := V) f.toCoalgHom; Hom R D M V) :
+    Hom R C (induced f.toCoalgHom M) V :=
+  letI := Corestrict (M := V) f.toCoalgHom
+  letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+  h.traceHom (q.comp (inducedEval f.toCoalgHom))
+
+/-- The formula for `inducedDesc`. -/
+theorem inducedDesc_apply (q : letI := Corestrict (M := V) f.toCoalgHom; Hom R D M V)
+    (F : induced f.toCoalgHom M) : h.inducedDesc q F =
+      ∑ γ, basePointsRepresentation (H := C) V (s γ)
+        (q (inducedEquivPi M h.isRightTransversal F γ⁻¹)) := by
+  let := Corestrict (M := V) f.toCoalgHom
+  let := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+  rw [inducedDesc, traceHom_apply]
+  refine Finset.sum_congr rfl fun γ _ ↦ ?_
+  rw [Hom.comp_apply, inducedEval_basePointsRepresentation, inducedEquivPi_apply]
+
+/-- The morphism `inducedDesc q` restricts to `q` along `inducedSection`. -/
+@[simp]
+theorem inducedDesc_inducedSection (q : letI := Corestrict (M := V) f.toCoalgHom; Hom R D M V)
+    (m : M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    h.inducedDesc q (h.inducedSection M m) = q m := by
+  classical
+  let := Corestrict (M := V) f.toCoalgHom
+  rw [inducedDesc_apply, Finset.sum_eq_single 1 (fun γ _ hγ ↦ ?_) (by simp)]
+  · rw [inv_one, inducedEquivPi_inducedSection, Pi.single_eq_same, map_one, map_one,
+      one_apply_eq_self]
+  · rw [inducedEquivPi_inducedSection, Pi.single_eq_of_ne (inv_ne_one.mpr hγ), map_zero, map_zero]
+
+/-- If `q` is surjective, then so is `inducedDesc q`. -/
+theorem inducedDesc_surjective {q : letI := Corestrict (M := V) f.toCoalgHom; Hom R D M V}
+    (hq : Function.Surjective q) : Function.Surjective (h.inducedDesc q) := fun v ↦ by
+  obtain ⟨m, rfl⟩ := hq v
+  exact ⟨_, h.inducedDesc_inducedSection q m⟩
+
+end Trace
+
+section Tensor
+
+attribute [local instance] TauCeti.Comodule.tensor
+
+variable {M' : Type*} [AddCommMonoid M'] [Module R M'] [Comodule R D M']
+
+include h in
+/-- **Induction and tensor products.** The representation induced from `M ⊗ M'` is a retract of the
+tensor product of the representations induced from `M` and `M'`. In terms of functions on `L`, the
+retraction maps `F ⊗ F'` to `g ↦ F g ⊗ F' g`, and the section is `inducedDesc` of the tensor product
+of the sections `inducedSection`. -/
+theorem exists_leftInverse_induced_tensor :
+    ∃ (i : Hom R C (induced f.toCoalgHom (M ⊗[R] M'))
+        (induced f.toCoalgHom M ⊗[R] induced f.toCoalgHom M'))
+      (r : Hom R C (induced f.toCoalgHom M ⊗[R] induced f.toCoalgHom M')
+        (induced f.toCoalgHom (M ⊗[R] M'))), Function.LeftInverse r i := by
+  classical
+  let := Fintype.ofFinite Γ
+  let := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+  let := Corestrict (M := induced f.toCoalgHom M') f.toCoalgHom
+  let ψ := (h.inducedSection M).tensorMapToCorestrict (h.inducedSection M')
+  let φ := (inducedEval (M := M) f.toCoalgHom).tensorMapOfCorestrict
+    (inducedEval (M := M') f.toCoalgHom)
+  have key (γ : Γ) (t : M ⊗[R] M') : φ (basePointsRepresentation (H := C) _ (s γ) (ψ t)) =
+      if γ = 1 then t else 0 := by
+    induction t with
+    | add x y hx hy =>
+      rw [map_add, map_add, map_add, hx, hy]
+      split_ifs <;> simp
+    | tmul a b =>
+      rw [Hom.tensorMapToCorestrict_apply, TensorProduct.map_tmul, Hom.coe_toLinearMap,
+        Hom.coe_toLinearMap, basePointsRepresentation_tensor_tmul,
+        Hom.tensorMapOfCorestrict_apply, TensorProduct.map_tmul, Hom.coe_toLinearMap,
+        Hom.coe_toLinearMap,
+        h.inducedEval_basePointsRepresentation_inducedSection,
+        h.inducedEval_basePointsRepresentation_inducedSection]
+      split_ifs <;> simp
+  let := Corestrict (M := induced f.toCoalgHom (M ⊗[R] M')) f.toCoalgHom
+  -- By Frobenius reciprocity it suffices to compare the values at `1`.
+  have hid : (inducedLift f.toCoalgHom φ).comp (h.inducedDesc ψ) = .id R C _ := by
+    refine (inducedEquiv f.toCoalgHom).injective <| Hom.ext fun F ↦ ?_
+    rw [inducedEquiv_apply, inducedEquiv_apply, Hom.comp_apply, corestrictHom_apply, Hom.comp_apply,
+      inducedEval_inducedLift, Hom.comp_apply, corestrictHom_apply, Hom.id_apply,
+      inducedDesc_apply, map_sum]
+    simp_rw [key]
+    rw [Finset.sum_ite_eq' Finset.univ 1, ite_eq_left (Finset.mem_univ _), inv_one,
+      h.inducedEquivPi_one]
+  exact ⟨h.inducedDesc ψ, inducedLift f.toCoalgHom φ, DFunLike.congr_fun hid⟩
+
+end Tensor
+
+end TauCeti.ConstantGroup.IsSplitExtension

@@ -22,6 +22,8 @@ of monoidal corestriction, without a finite generation hypothesis.
 * `TauCeti.Comodule.corestrictCoact_trivial`: corestriction preserves the trivial coaction.
 * `TauCeti.Comodule.tensorCoact_corestrict`: corestriction preserves the diagonal coaction.
 * `BialgHom.corestrict_tensor`: the same statement for the comodule structures.
+* `TauCeti.Comodule.Hom.tensorMapOfCorestrict`, `TauCeti.Comodule.Hom.tensorMapToCorestrict`: tensor
+  products of morphisms out of corestrictions, and of morphisms into corestrictions.
 * `TauCeti.Comodule.Hom.rTensorCorestrict`: the tensor product of a morphism out of a corestriction
   with a comodule.
 
@@ -93,10 +95,62 @@ theorem _root_.BialgHom.corestrict_tensor [Comodule R C M]
 
 section Hom
 
-variable {f} [Comodule R C M] {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R D V]
-  (N : Type*) [AddCommMonoid N] [Module R N] [Comodule R C N]
+variable {f} [Comodule R C M] {N : Type*} [AddCommMonoid N] [Module R N] [Comodule R C N]
+  {V W : Type*} [AddCommMonoid V] [Module R V] [Comodule R D V]
+  [AddCommMonoid W] [Module R W] [Comodule R D W]
 
 attribute [local instance] tensor
+
+/-- Let `M` and `N` be comodules over `C`, corestricted along `f : C → D`. For morphisms `π : M → V`
+and `σ : N → W` of comodules over `D`, this is the morphism `π ⊗ σ : M ⊗ N → V ⊗ W` out of the
+corestriction of the tensor product over `C`. -/
+def Hom.tensorMapOfCorestrict (π : letI := Corestrict (M := M) f.toCoalgHom; Hom R D M V)
+    (σ : letI := Corestrict (M := N) f.toCoalgHom; Hom R D N W) :
+    letI := Corestrict (M := M ⊗[R] N) f.toCoalgHom
+    Hom R D (M ⊗[R] N) (V ⊗[R] W) :=
+  letI := Corestrict (M := M) f.toCoalgHom
+  letI := Corestrict (M := N) f.toCoalgHom
+  @Hom.mk _ _ _ _ _ _ _ _ _ _ (Corestrict (M := M ⊗[R] N) f.toCoalgHom) _ _ _
+    (TensorProduct.map π.toLinearMap σ.toLinearMap) <| by
+      rw [f.corestrict_tensor]
+      exact (Hom.tensorMap π σ).map_coact
+
+/-- The morphism `TauCeti.Comodule.Hom.tensorMapOfCorestrict` acts as `π ⊗ σ`. -/
+@[simp]
+theorem Hom.tensorMapOfCorestrict_apply
+    (π : letI := Corestrict (M := M) f.toCoalgHom; Hom R D M V)
+    (σ : letI := Corestrict (M := N) f.toCoalgHom; Hom R D N W) (x : M ⊗[R] N) :
+    letI := Corestrict (M := M) f.toCoalgHom
+    letI := Corestrict (M := N) f.toCoalgHom
+    π.tensorMapOfCorestrict σ x = TensorProduct.map π.toLinearMap σ.toLinearMap x :=
+  (rfl)
+
+/-- Let `M` and `N` be comodules over `C`, corestricted along `f : C → D`. For morphisms `π : V → M`
+and `σ : W → N` of comodules over `D`, this is the morphism `π ⊗ σ : V ⊗ W → M ⊗ N` into the
+corestriction of the tensor product over `C`. -/
+def Hom.tensorMapToCorestrict (π : letI := Corestrict (M := M) f.toCoalgHom; Hom R D V M)
+    (σ : letI := Corestrict (M := N) f.toCoalgHom; Hom R D W N) :
+    letI := Corestrict (M := M ⊗[R] N) f.toCoalgHom
+    Hom R D (V ⊗[R] W) (M ⊗[R] N) :=
+  letI := Corestrict (M := M) f.toCoalgHom
+  letI := Corestrict (M := N) f.toCoalgHom
+  @Hom.mk _ _ _ _ _ _ _ _ _ _ _ _ _ (Corestrict (M := M ⊗[R] N) f.toCoalgHom)
+    (TensorProduct.map π.toLinearMap σ.toLinearMap) <| by
+      rw [f.corestrict_tensor]
+      exact (Hom.tensorMap π σ).map_coact
+
+/-- The morphism `TauCeti.Comodule.Hom.tensorMapToCorestrict` acts as `π ⊗ σ`. -/
+@[simp]
+theorem Hom.tensorMapToCorestrict_apply
+    (π : letI := Corestrict (M := M) f.toCoalgHom; Hom R D V M)
+    (σ : letI := Corestrict (M := N) f.toCoalgHom; Hom R D W N) (x : V ⊗[R] W) :
+    letI := Corestrict (M := M) f.toCoalgHom
+    letI := Corestrict (M := N) f.toCoalgHom
+    letI := Corestrict (M := M ⊗[R] N) f.toCoalgHom
+    π.tensorMapToCorestrict σ x = TensorProduct.map π.toLinearMap σ.toLinearMap x :=
+  (rfl)
+
+variable (N)
 
 /-- Let `π : M → V` be a morphism of comodules over `D`, where `M` is a comodule over `C`,
 corestricted along `f : C → D`. For a comodule `N` over `C`, this is the morphism
@@ -106,14 +160,8 @@ def Hom.rTensorCorestrict
     letI := Corestrict (M := M ⊗[R] N) f.toCoalgHom
     letI := Corestrict (M := N) f.toCoalgHom
     Hom R D (M ⊗[R] N) (V ⊗[R] N) :=
-  letI := Corestrict (M := M) f.toCoalgHom
   letI := Corestrict (M := N) f.toCoalgHom
-  letI ψ := Hom.tensorMap π (Hom.id R D N)
-  @Hom.mk _ _ _ _ _ _ _ _ _ _ (Corestrict (M := M ⊗[R] N) f.toCoalgHom) _ _ _
-    (π.toLinearMap.rTensor N) <| by
-      rw [f.corestrict_tensor]
-      simpa only [ψ, Hom.tensorMap_toLinearMap, Hom.id_toLinearMap, ← LinearMap.rTensor_def]
-        using ψ.map_coact
+  π.tensorMapOfCorestrict (Hom.id R D N)
 
 /-- The linear map of `TauCeti.Comodule.Hom.rTensorCorestrict` is `π ⊗ N`. -/
 @[simp]
