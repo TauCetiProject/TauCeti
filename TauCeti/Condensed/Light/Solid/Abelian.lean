@@ -25,7 +25,7 @@ an abelian full subcategory whose inclusion preserves finite limits and finite c
 (`CategoryTheory.ObjectProperty.preservesFiniteColimits_ι`).
 
 These are the kernel, cokernel and extension closure properties of Rodríguez Camargo,
-*Notes on Solid Geometry*, [Theorem 3.2.4(1)](https://arxiv.org/abs/2603.03012v1), Section 3.2,
+*Notes on Solid Geometry*, [Theorem 3.2.4](https://arxiv.org/abs/2603.03012v1), Section 3.2,
 over a commutative coefficient ring; closure under infinite colimits is not treated here. The
 exactness input is the internal projectivity of Theorem 2.3.3(3) there.
 -/

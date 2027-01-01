@@ -101,6 +101,16 @@ variable (R hA)
 @[simp]
 theorem root_mem_realRoots (i : I) : R.root i ∈ R.realRoots hA := ⟨1, i, one_smul _ _⟩
 
+/-- A finite Weyl group has finitely many real roots, even without a finiteness assumption
+on the index set. -/
+theorem finite_realRoots_of_finite_weylGroup [Finite (R.weylGroup hA)] :
+    (R.realRoots hA).Finite := by
+  have : Finite I := Finite.of_injective _ (R.weylSimple_injective hA)
+  refine (Set.finite_range fun p : R.weylGroup hA × I ↦ p.1 • R.root p.2).subset ?_
+  intro β hβ
+  obtain ⟨w, i, rfl⟩ := mem_realRoots_iff.mp hβ
+  exact ⟨(w, i), rfl⟩
+
 /-- The real roots are stable under the Weyl group. -/
 @[simp]
 theorem smul_mem_realRoots_iff (w : R.weylGroup hA) {β : Dual K H} :
@@ -328,6 +338,22 @@ roots `β` with `w(β)` negative are exactly `ℓ(w)` in number. -/
 theorem ncard_inversionSet (w : W) :
     (R.inversionSet _ w).ncard = R.weylLength (diag_map_intCast hdiag) w :=
   (R.finite_inversionSet_and_ncard_eq hdiag hoff hzero w).2
+
+include hoff hzero in
+/-- The Weyl group is finite exactly when the positive real roots form a finite set. -/
+theorem finite_weylGroup_iff_finite_pos_realRoots :
+    Finite W ↔ {β | β ∈ Φ ∧ β ∈ R.posRootCone}.Finite := by
+  classical
+  refine ⟨fun _ ↦ (R.finite_realRoots_of_finite_weylGroup _).subset fun _ h ↦ h.1, fun h ↦ ?_⟩
+  have : Finite I := (Set.finite_range_iff R.root_linearIndependent.injective).mp <|
+    h.subset <| Set.range_subset_iff.mpr fun i ↦
+      ⟨R.root_mem_realRoots _ i, R.root_mem_posRootCone i⟩
+  let cs := R.weylCoxeterSystem hdiag hoff hzero
+  apply Finite.of_finite_univ
+  refine (cs.finite_setOf_length_le {β | β ∈ Φ ∧ β ∈ R.posRootCone}.ncard).subset fun w _ ↦ ?_
+  rw [Set.mem_ofPred_eq, weylCoxeterSystem_length, ← R.ncard_inversionSet hdiag hoff hzero]
+  exact Set.ncard_le_ncard (fun β hβ ↦
+    ⟨(mem_inversionSet_iff.mp hβ).1, (mem_inversionSet_iff.mp hβ).2.1⟩) h
 
 include hoff hzero in
 /-- Only the identity has an empty inversion set. -/

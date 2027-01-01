@@ -11,9 +11,6 @@ public import TauCeti.Algebra.Lie.Current.MaurerCartan.OuterDerivation
 public import TauCeti.Algebra.Lie.Current.MaurerCartan.VectorField
 public import TauCeti.Algebra.Lie.Current.Sugawara.OuterDerivation
 
-import Mathlib.Algebra.CharZero.Infinite
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
-
 /-!
 # The change of the deformed Segal--Sugawara modes under loops
 
@@ -29,9 +26,11 @@ first order in `ℏ`:
 `(g · Sₙ(ℏ) - Sₙ(ℏ)) / ℏ mod ℏ = a⁻¹ (a / 2 · Res(t^{n+1} Φ(θ g, θ g) dt) - ι(t^{n+1} θ g))`
 
 for `g` in the commutator subgroup of `M`
-(`TauCeti.CurrentAlgebra.MaurerCartanAction.levelDividedDifference_deformedSugawaraMode`). For
-`SLₙ` in characteristic zero the loops fix the center and form a perfect group, so the formula holds
-for every loop (`TauCeti.CurrentAlgebra.levelDividedDifference_deformedSugawaraMode_specialLinear`).
+(`TauCeti.CurrentAlgebra.MaurerCartanAction.levelDividedDifference_deformedSugawaraMode`). If the
+loops of a group `G` fix the center and form a perfect group, the formula holds for every loop
+(`TauCeti.CurrentAlgebra.levelDividedDifference_deformedSugawaraMode_loop`). This applies to `SLₙ`
+in characteristic zero
+(`TauCeti.CurrentAlgebra.levelDividedDifference_deformedSugawaraMode_specialLinear`).
 
 No computation with normally ordered products is needed. The divided commutator with `Sₙ(ℏ)` is the
 derivation `a⁻¹ t^{n+1} d/dt` of `Û`. Conjugating it by `g` adds an inner derivation, and both sides
@@ -107,6 +106,36 @@ theorem levelDividedDifference_deformedSugawaraMode (h : (2 * a) • Φ = killin
 
 end MaurerCartanAction
 
+section Loop
+
+variable {K H : Type*} [Field K] [CommRing H] [HopfAlgebra K H]
+  [Module.Finite K (Bialgebra.CotangentSpace K H)]
+  [LieAlgebra.IsKilling K (Module.Dual K (Bialgebra.CotangentSpace K H))]
+  {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K H))}
+  [Group.IsPerfect (Derivation.adjointFormStabilizer K⸨X⸩ Φ)]
+  {hΦ : Φ.lieInvariant (Module.Dual K (Bialgebra.CotangentSpace K H))} {hΦs : Φ.IsSymm} {a : K}
+
+/-- **The first-order change of the deformed Segal--Sugawara modes under loops of a group `G`.** At
+the critical level `2 a Φ = κ`, suppose that the loops of `G` which preserve `Φ` form a perfect
+group and fix the center of `Û` pointwise. Then every such loop `g` changes the mode `Sₘ(ℏ)` by `ℏ`
+times `a⁻¹ (a / 2 · Res(t^{m+1} Φ(dlog g, dlog g) dt) - ι(t^{m+1} dlog g))`, to first order in
+`ℏ`. -/
+theorem levelDividedDifference_deformedSugawaraMode_loop (h : (2 * a) • Φ = killingForm K _)
+    (hfix : ∀ g, ∀ z ∈ Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a),
+      (loopMaurerCartanAction K H Φ).completedEnvelopingAut hΦ hΦs a g z = z) (m : ℤ)
+    (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) :
+    levelDividedDifference
+        ((loopMaurerCartanAction K H Φ).levelDeformationAut hΦ hΦs a g).toAlgHom
+        ⟨deformedSugawaraMode Φ hΦ hΦs a m,
+          MaurerCartanAction.mem_equalizer_levelDeformationAut_iff.2 <| by
+            simpa using hfix g _ (sugawaraMode_mem_center h m)⟩ =
+      a⁻¹ • (loopMaurerCartanAction K H Φ).vectorFieldCorrection hΦ hΦs a (a / 2)
+        (HahnSeries.single (m + 1) 1) g :=
+  MaurerCartanAction.levelDividedDifference_deformedSugawaraMode h (.id _) m
+    (fun g u ↦ by simp [loopAdjoint_smul]) hfix Group.IsPerfect.mem_commutator
+
+end Loop
+
 section SpecialLinear
 
 variable {K : Type*} [Field K] [CharZero K] {n : ℕ}
@@ -128,13 +157,11 @@ theorem levelDividedDifference_deformedSugawaraMode_specialLinear
             simpa using completedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g
               (sugawaraMode_mem_center h m)⟩ =
       a⁻¹ • (loopMaurerCartanAction K _ Φ).vectorFieldCorrection hΦ hΦs a (a / 2)
-        (HahnSeries.single (m + 1) 1) g := by
-  have : CharZero K⸨X⸩ := HahnSeries.charZero
-  obtain ⟨g, rfl⟩ := (specialLinearLoopEquiv K hΦ).surjective g
-  exact MaurerCartanAction.levelDividedDifference_deformedSugawaraMode h
-    (specialLinearLoopEquiv K hΦ).toMonoidHom m (fun g u ↦ by simp [loopAdjoint_smul])
-    (fun g z hz ↦ completedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a _ hz)
-    Group.IsPerfect.mem_commutator
+        (HahnSeries.single (m + 1) 1) g :=
+  have := isPerfect_adjointFormStabilizer_specialLinear hΦ K
+  levelDividedDifference_deformedSugawaraMode_loop h
+    (fun g _ ↦ completedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g)
+    m g
 
 end SpecialLinear
 

@@ -26,9 +26,9 @@ orbits. Both hypotheses are needed, and are the two conjuncts of
 `TauCeti.PassportSpec.IsAdmissible` that make a generating triple connected. This is the shape in
 which passport sizes are computed: generating triples of a fixed subgroup with fixed cycle data
 are counted inside that subgroup, and the count is then divided by the normalizer action rather
-than by the whole symmetric group. The normalizer is not `P.G` itself: two generating triples of
-`P.G` can be conjugate in the symmetric group only through an element normalizing `P.G`, and
-inner conjugation is in general a proper subgroup of that.
+than by the whole symmetric group. The normalizer contains `P.G` and can be larger. It is the right
+group to divide by: two generating triples of `P` can be conjugate in the symmetric group only
+through an element normalizing `P.G`, and such an element need not lie in `P.G`.
 
 ## Main declarations
 
@@ -88,7 +88,7 @@ theorem IsGeneratingTriple.cycleData_eq (ht : P.IsGeneratingTriple t) :
     t.cycleData = (P.lam0, P.lam1, P.laminf) := by
   rw [← ht.2.1, ← ht.2.2.1, ← ht.2.2.2]
 
-/-- The components of a generating triple of `P` lie in the reference subgroup. -/
+/-- The `0`-component of a generating triple of `P` lies in the reference subgroup. -/
 theorem IsGeneratingTriple.σ0_mem (ht : P.IsGeneratingTriple t) : t.σ0 ∈ P.G :=
   ht.monodromyGroup_eq ▸ t.σ0_mem_monodromyGroup
 
