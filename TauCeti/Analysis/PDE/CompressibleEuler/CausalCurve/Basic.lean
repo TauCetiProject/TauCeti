@@ -40,6 +40,8 @@ on them, and the existence of straight causal curves near a point.
   `p` within `D`. Then a velocity in the open cone at `p` gives a causal segment in `D` which ends
   at `p` if `D` is a neighbourhood of `p` within the times up to that of `p`, and one which starts
   at `p` if `D` is a neighbourhood of `p` within the times from that of `p` on.
+* `TauCeti.CompressibleEuler.exists_lt_isPastCausalCurve_Icc`: in particular, where `c > 0` causal
+  curves can be continued into the past from the interior points of `D`.
 
 ## References
 
@@ -238,6 +240,15 @@ theorem exists_isPastCausalCurve_add_smul (hD : D ∈ 𝓝[Iic p.1 ×ˢ univ] p)
     fun t ht ↦ ⟨ht.2, ht.1, by linarith [ht.2]⟩
   refine ⟨δ, hδ, h.restrict ordConnected_Icc hsub (fun t ht ↦ h.mem t (hsub ht)) fun _ _ ↦ rfl,
     ⟨⟨by linarith, le_rfl⟩, fun t ht ↦ ht.2⟩, by simp⟩
+
+/-- **Continuation into the past.** Let `κ = (c, v)` be continuous at `p` within `D`, with
+`c(p) > 0`. If `D` is a neighbourhood of `p` within the times up to that of `p`, for example a
+neighbourhood of `p`, then `p` is the end of a past causal curve in `D` which starts earlier. -/
+theorem exists_lt_isPastCausalCurve_Icc (hD : D ∈ 𝓝[Iic p.1 ×ˢ univ] p)
+    (hκ : ContinuousWithinAt κ D p) (hc : 0 < (κ p).1) :
+    ∃ a < p.1, ∃ y, IsPastCausalCurve κ D p (Icc a p.1) y := by
+  obtain ⟨δ, hδ, h⟩ := exists_isPastCausalCurve_add_smul hD hκ (u := (κ p).2) (by simpa using hc)
+  exact ⟨p.1 - δ, sub_lt_self _ hδ, _, h⟩
 
 /-- **Causal segments into the future.** If `D` is a neighbourhood of `p` within the times from that
 of `p` on, and `u` lies in the open cone at `p`, then the segment of velocity `u` starting at `p` is

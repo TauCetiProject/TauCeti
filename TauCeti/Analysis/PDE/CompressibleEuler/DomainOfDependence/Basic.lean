@@ -19,6 +19,7 @@ import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Data.Set.Graph
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
+import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -43,6 +44,9 @@ The main results are:
   constant field are causal, and curves reaching the initial time are past-inextendible;
 * `TauCeti.CompressibleEuler.IsPastCausalCurve.exists_isPastInextendible`: every past causal curve
   has a past-inextendible extension, so that no point depends on the empty set;
+* `TauCeti.CompressibleEuler.IsPastCausalCurve.insert_left`: a past causal curve can be continued to
+  the left end of its interval if it has a locally Lipschitz extension
+  whose point at this time lies in `D`;
 * `TauCeti.CompressibleEuler.IsPastInextendible.sInf_mem_of_isComplete`: a past-inextendible causal
   curve which stays in a complete subset of `D` on which `‖v‖ + c` is bounded contains its left end;
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_comp_smul_add`: domains of dependence are
@@ -648,6 +652,30 @@ private theorem IsCausalCurve.exists_lipschitzWith (hx : IsCausalCurve κ D J x)
   · obtain ⟨y, hy, hyC⟩ := hlim a ha
     simpa only [projIcc_left, extendFrom_eq ha hy] using hyC
 
+/-- **Adding the left end.** A past causal curve on an interval `J`, all of whose times are later
+than `a`, can be continued to the time `a` if some locally Lipschitz curve on a longer interval `J'`
+agrees with it on `J` and passes through a point of `D` at the time `a`. -/
+theorem IsPastCausalCurve.insert_left {J' : Set ℝ} {y : ℝ → E} {a : ℝ}
+    (hx : IsPastCausalCurve κ D p J x) (hJ' : J'.OrdConnected) (hy : LocallyLipschitzOn J' y)
+    (hJ : J ⊆ J') (hyx : EqOn y x J) (ha : a ≤ p.1) (hya : (a, y a) ∈ D)
+    (haJ : ∀ t ∈ J', a < t → t ∈ J) :
+    IsPastCausalCurve κ D p (J' ∩ Ici a) y := by
+  refine ⟨⟨hJ'.inter ordConnected_Ici, fun t ht ↦ ht.2.eq_or_lt.elim (fun h ↦ h ▸ hya) fun h ↦ ?_,
+    hy.mono inter_subset_left, ?_⟩, ⟨⟨hJ hx.isGreatest.1, ha⟩, fun t ht ↦ ht.2.eq_or_lt.elim
+      (fun h ↦ h ▸ ha) fun h ↦ hx.isGreatest.2 (haJ t ht.1 h)⟩,
+    (hyx hx.isGreatest.1).trans hx.apply_fst⟩
+  · rw [hyx (haJ t ht.1 h)]
+    exact hx.mem t (haJ t ht.1 h)
+  filter_upwards [hx.ae_norm_sub_le, Measure.ae_ne volume a] with t ht hta htJ'
+  have hat : a < t := lt_of_le_of_ne htJ'.2 hta.symm
+  have htJ : t ∈ J := haJ t htJ'.1 hat
+  have hset : J =ᶠ[𝓝 t] (J' ∩ Ici a : Set ℝ) := by
+    filter_upwards [Ioi_mem_nhds hat] with s hs
+    exact ⟨fun h ↦ ⟨hJ h, le_of_lt hs⟩, fun h ↦ haJ s h.1 hs⟩
+  obtain ⟨hd, hw⟩ := ht htJ
+  refine ⟨(differentiableWithinAt_congr_set hset).1 (hd.congr hyx (hyx htJ)), ?_⟩
+  rwa [← derivWithin_congr_set hset, derivWithin_congr hyx (hyx htJ), hyx htJ]
+
 /-- **Past-inextendible causal curves contain their left end.** A past-inextendible past causal
 curve in `D` over an interval `J` which is bounded below, which stays in a complete subset of `D`
 and along which `‖v‖ + c` is bounded, is defined at the time `inf J`. Nothing is assumed on `D` or
@@ -659,28 +687,14 @@ theorem IsPastInextendible.sInf_mem_of_isComplete (hx : IsPastCausalCurve κ D p
   have hp : p.1 ∈ J := hx.isGreatest.1
   have hap : sInf J ≤ p.1 := csInf_le hbelow hp
   have hJ : J ⊆ Icc (sInf J) p.1 := fun t ht ↦ ⟨csInf_le hbelow ht, hx.isGreatest.2 ht⟩
-  have hJ' : Ioc (sInf J) p.1 ⊆ J := fun t ht ↦ by
-    obtain ⟨s, hs, hst⟩ := exists_lt_of_csInf_lt ⟨_, hp⟩ ht.1
-    exact hx.ordConnected.out hs hp ⟨hst.le, ht.2⟩
+  have hJ' : Ioc (sInf J) p.1 ⊆ J :=
+    hx.ordConnected.Ioc_subset_of_isGLB hp (isGLB_csInf ⟨_, hp⟩ hbelow)
   obtain ⟨g, hg, hgx, hgC⟩ := hx.exists_lipschitzWith hC hxC hM hap hJ
     (csInf_mem_closure ⟨_, hp⟩ hbelow) hJ'
   -- Adding the limit point `(inf J, g (inf J))` extends the curve to `[inf J, p.1]`.
-  have hy : IsPastCausalCurve κ D p (Icc (sInf J) p.1) g := by
-    refine ⟨⟨ordConnected_Icc, fun t ht ↦ ?_, hg.locallyLipschitz.locallyLipschitzOn, ?_⟩,
-      isGreatest_Icc hap, (hgx hp).symm.trans hx.apply_fst⟩
-    · rcases ht.1.eq_or_lt with rfl | hat
-      · exact hCD hgC
-      · exact hgx (hJ' ⟨hat, ht.2⟩) ▸ hx.mem t (hJ' ⟨hat, ht.2⟩)
-    · filter_upwards [hx.ae_norm_sub_le, Measure.ae_ne volume (sInf J)] with t ht hta htI
-      have hat : sInf J < t := htI.1.lt_of_ne hta.symm
-      have htJ : t ∈ J := hJ' ⟨hat, htI.2⟩
-      have hset : J =ᶠ[𝓝 t] Icc (sInf J) p.1 := by
-        filter_upwards [Ioi_mem_nhds hat] with s hs
-        exact ⟨fun h ↦ hJ h, fun h ↦ hJ' ⟨hs, h.2⟩⟩
-      obtain ⟨hd, hw⟩ := ht htJ
-      rw [← differentiableWithinAt_congr_set hset, ← derivWithin_congr_set hset,
-        derivWithin_congr hgx.symm (hgx htJ).symm, ← hgx htJ]
-      exact ⟨hd.congr hgx.symm (hgx htJ).symm, hw⟩
+  have hy := hx.insert_left ordConnected_Icc hg.locallyLipschitz.locallyLipschitzOn hJ hgx.symm hap
+    (hCD hgC) fun t ht hat ↦ hJ' ⟨hat, ht.2⟩
+  rw [inter_eq_left.2 Icc_subset_Ici_self] at hy
   exact (hinext hy hJ hgx.symm).subset (left_mem_Icc.2 hap)
 
 end LeftEnd

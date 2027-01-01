@@ -71,13 +71,9 @@ theorem IsPastInextendible.left_mem_of_isComplete (hD : IsHalfSpaceDomain t₀ D
     (hκ : ContinuousOn κ D) (hc : ∀ q ∈ D, 0 < (κ q).1) (hx : IsPastCausalCurve κ D p J x)
     (hinext : IsPastInextendible κ D p J x) {C : Set (ℝ × E)} (hC : IsComplete C) (hCD : C ⊆ D)
     (hxC : ∀ t ∈ J, (t, x t) ∈ C) {M : ℝ}
-    (hM : ∀ t ∈ J, ‖(κ (t, x t)).2‖ + (κ (t, x t)).1 ≤ M) : t₀ ∈ J := by
-  -- Straight segments with velocity `v` continue causal curves into the past.
-  refine hinext.left_mem_of_forall_exists hD.subset (fun q hq hqt ↦ ?_) hx hC hCD hxC hM
-  obtain ⟨δ, hδ, h⟩ := exists_isPastCausalCurve_add_smul
-    (mem_nhdsWithin_of_mem_nhds (hD.mem_nhds hq hqt)) (hκ q hq) (u := (κ q).2)
-    (by simpa using hc q hq)
-  exact ⟨q.1 - δ, by linarith, _, h⟩
+    (hM : ∀ t ∈ J, ‖(κ (t, x t)).2‖ + (κ (t, x t)).1 ≤ M) : t₀ ∈ J :=
+  hinext.left_mem_of_forall_exists hD.subset (fun q hq hqt ↦ exists_lt_isPastCausalCurve_Icc
+    (mem_nhdsWithin_of_mem_nhds (hD.mem_nhds hq hqt)) (hκ q hq) (hc q hq)) hx hC hCD hxC hM
 
 /-- **A criterion for dependence on the initial slice.** Let `κ = (c, v)` be a continuous cone field
 with `c > 0` on a half-space domain `D ⊆ [t₀, ∞) × E`. If all past causal curves in `D` ending at

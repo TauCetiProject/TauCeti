@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import TauCeti.Analysis.Calculus.FDeriv.StrictIncrease
 import TauCeti.Analysis.Calculus.MeanValue.Segment
 
 /-!
@@ -41,25 +42,6 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {φ : E → ℝ} {φ' : E →L[ℝ] ℝ} {s : Set E} {x : E}
 
-/-- Let `φ` have the nonzero strict derivative `φ'` at `x`. Then there is a direction `w`
-such that near `x` the function `φ` increases with speed at least `1` along `w`. -/
-private theorem exists_direction (hφ : HasStrictFDerivAt φ φ' x) (h₀ : φ' ≠ 0) :
-    ∃ w : E, ∃ r > 0, ∀ a ∈ ball x r, ∀ τ ≥ 0, a + τ • w ∈ ball x r →
-      φ a + τ ≤ φ (a + τ • w) := by
-  obtain ⟨u, hu⟩ := ContinuousLinearMap.exists_ne_zero h₀
-  obtain ⟨w, hw⟩ : ∃ w, φ' w = 2 :=
-    ⟨(2 * (φ' u)⁻¹) • u, by rw [map_smul, smul_eq_mul, inv_mul_cancel_right₀ hu]⟩
-  have hε : 0 < (‖w‖ + 1)⁻¹ := by positivity
-  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hφ.isLittleO.def hε)
-  refine ⟨w, r, hr, fun a ha τ hτ hb ↦ ?_⟩
-  have h := (abs_le.1 (hball (a + τ • w, a) (ball_prod_same x x r ▸ ⟨hb, ha⟩))).1
-  have hle : (‖w‖ + 1)⁻¹ * (τ * ‖w‖) ≤ τ := by
-    rw [inv_mul_le_iff₀ (by positivity)]
-    nlinarith
-  simp only [add_sub_cancel_left, map_smul, hw, norm_smul, Real.norm_of_nonneg hτ,
-    smul_eq_mul] at h
-  linarith
-
 /-- **Short paths on one side of a level set.** Let `φ` have a nonzero strict derivative at `x`, and
 let `s` agree near `x` with `{y | 0 ≤ φ y}`. Two points `a`, `b` of `s` near `x` are joined in `s`,
 close to `x`, by the segments through `a + σ w` and `b + σ w`, for a fixed direction `w` and some
@@ -70,7 +52,7 @@ private theorem exists_segment_subset (hφ : HasStrictFDerivAt φ φ' x) (h₀ :
       σ ≤ L * ‖b - a‖ ∧ segment ℝ a (a + σ • w) ⊆ s ∩ ball x ρ ∧
       segment ℝ b (b + σ • w) ⊆ s ∩ ball x ρ ∧
       segment ℝ (a + σ • w) (b + σ • w) ⊆ s ∩ ball x ρ := by
-  obtain ⟨w, r, hr, hup⟩ := exists_direction hφ h₀
+  obtain ⟨w, r, hr, hup⟩ := hφ.exists_forall_add_le_apply_add_smul h₀
   obtain ⟨L, V, hV, hL⟩ := hφ.exists_lipschitzOnWith
   have hev : ∀ᶠ y in 𝓝 x, (y ∈ ball x r ∧ y ∈ V) ∧ y ∈ ball x ρ :=
     inter_mem (inter_mem (ball_mem_nhds x hr) hV) (ball_mem_nhds x hρ)
@@ -154,7 +136,7 @@ theorem _root_.ContDiffWithinAt.exists_eventually_neg_mul_le {g : E → ℝ}
     (hφx : φ x = 0) (hs : ∀ᶠ y in 𝓝 x, y ∈ s ↔ 0 ≤ φ y) (hg₀ : ∀ᶠ y in 𝓝 x, φ y = 0 → 0 ≤ g y) :
     ∃ K : ℝ≥0, ∀ᶠ y in 𝓝[s] x, -(K * φ y) ≤ g y := by
   obtain ⟨K, U, hU, hK⟩ := hg.exists_lipschitzOnWith_of_nonneg hφ h₀ hs
-  obtain ⟨w, r, hr, hup⟩ := exists_direction hφ h₀
+  obtain ⟨w, r, hr, hup⟩ := hφ.exists_forall_add_le_apply_add_smul h₀
   obtain ⟨L, V, hV, hL⟩ := hφ.exists_lipschitzOnWith
   have hr' : ∀ᶠ y in 𝓝 x, y ∈ ball x r ∧ y ∈ V := inter_mem (ball_mem_nhds x hr) hV
   obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff_ball.1

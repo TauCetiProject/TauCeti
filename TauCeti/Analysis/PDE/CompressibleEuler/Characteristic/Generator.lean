@@ -46,7 +46,7 @@ branch.
   curve in `D` and one in `C` with the same end point agree at their common times.
 * `TauCeti.CompressibleEuler.causalPast_subset_characteristicHypersurface`: causal pasts in `D` of
   points of `C` lie in `C`.
-* `TauCeti.CompressibleEuler.characteristicHypersurface_subset_futureDomainOfDependence`: the
+* `TauCeti.CompressibleEuler.mem_futureDomainOfDependence_of_characteristicHypersurface`: the
   points of `C` depend on the initial slice.
 
 ## References
@@ -298,25 +298,24 @@ theorem causalPast_subset_characteristicHypersurface (hW : IsOpen W) (hφ : Cont
   have hmem := hz.mem _ ht'
   rwa [← hx.eqOn_of_characteristicHypersurface hW hφ hnull hD hDC hκ hz ⟨ht, ht'⟩, hxq] at hmem
 
-/-- **The points of a sound-null hypersurface depend on the initial slice.** Let the hypersurface
-`C = {φ = 0}`, with `φ` of class `C²`, have a future null conormal for the `C¹` cone field `κ` on
-`D`. Here `D` lies in the wedge and is relatively open in it at the points of `C`. If every point of
-`C` is the end of a causal curve in `C` which starts at the time `t₀`, then all past-inextendible
-causal curves in `D` which end on `C` meet the initial slice. -/
-theorem characteristicHypersurface_subset_futureDomainOfDependence (hW : IsOpen W)
+/-- **The points of a sound-null hypersurface depend on the initial slice.** In the setting of
+`IsPastCausalCurve.eqOn_of_characteristicHypersurface`, let the point `p ∈ C` be the end of a causal
+curve in `C` which starts at the time `t₀`. Then all past-inextendible causal curves in `D` which
+end at `p` meet the initial slice. -/
+theorem mem_futureDomainOfDependence_of_characteristicHypersurface (hW : IsOpen W)
     (hφ : ContDiffOn ℝ 2 φ W)
     (hnull : ∀ p ∈ characteristicHypersurface t₀ W φ, IsFutureNullCovector (κ p) (fderiv ℝ φ p))
-    (hgen : ∀ p ∈ characteristicHypersurface t₀ W φ, ∃ J x, t₀ ∈ J ∧
-      IsPastCausalCurve κ (characteristicHypersurface t₀ W φ) p J x)
     (hD : D ⊆ characteristicWedge t₀ W φ)
     (hDC : ∀ p ∈ characteristicHypersurface t₀ W φ, D ∈ 𝓝[characteristicWedge t₀ W φ] p)
-    (hκ : ContDiffOn ℝ 1 κ D) :
-    characteristicHypersurface t₀ W φ ⊆ futureDomainOfDependence κ D ({t₀} ×ˢ univ) := by
+    (hκ : ContDiffOn ℝ 1 κ D) {p : ℝ × E}
+    (hgen : ∃ J x, t₀ ∈ J ∧ IsPastCausalCurve κ (characteristicHypersurface t₀ W φ) p J x) :
+    p ∈ futureDomainOfDependence κ D ({t₀} ×ˢ univ) := by
   have hCD : characteristicHypersurface t₀ W φ ⊆ D := fun q hq ↦
     mem_of_mem_nhdsWithin (characteristicHypersurface_subset_characteristicWedge hq) (hDC q hq)
-  intro p hp
+  obtain ⟨J', z, ht₀, hz⟩ := hgen
+  have hp : p ∈ characteristicHypersurface t₀ W φ := by
+    simpa only [hz.apply_fst] using hz.mem p.1 hz.isGreatest.1
   refine mem_futureDomainOfDependence.2 ⟨hCD hp, fun J x hx hinext ↦ ?_⟩
-  obtain ⟨J', z, ht₀, hz⟩ := hgen p hp
   have hpt : t₀ ≤ p.1 := hz.isGreatest.2 ht₀
   have hJ' : Icc t₀ p.1 ⊆ J' := hz.ordConnected.out ht₀ hz.isGreatest.1
   have hJ : J ⊆ Icc t₀ p.1 := fun t ht ↦
