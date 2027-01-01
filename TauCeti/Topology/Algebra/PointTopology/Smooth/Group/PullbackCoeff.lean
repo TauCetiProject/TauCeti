@@ -23,8 +23,9 @@ pullback of `η` along `ψ` is `f dx₁ ∧ ⋯ ∧ dx_d`, where `f x` is the va
 vectors `(ψ⁻¹ ∂ψ/∂xⱼ)(x)` at the identity (`TauCeti.PointTopology.pullbackCoeff`). Since these
 vectors do not change when `ψ` is translated on the left by a point, neither does `f`
 (`TauCeti.PointTopology.pullbackCoeff_const_mul`). Under a change of parameters it is multiplied by
-the Jacobian determinant (`TauCeti.PointTopology.pullbackCoeff_comp`), and it is analytic where the
-evaluations of `ψ` are (`TauCeti.PointTopology.analyticAt_pullbackCoeff`).
+the Jacobian determinant (`TauCeti.PointTopology.pullbackCoeff_comp`). If `K` is complete and `G` is
+of finite type, it is analytic where the evaluations of `ψ` are
+(`TauCeti.PointTopology.analyticAt_pullbackCoeff`).
 
 Functions `t₁, …, t_d ∈ H` are coordinates on `G` near the identity if their classes `dtᵢ` are a
 basis of the cotangent space. In these coordinates the derivative at `x` of `z ↦ (ψ x)⁻¹ * ψ z` is
@@ -32,8 +33,9 @@ the linear map `TauCeti.PointTopology.coordDeriv t ψ x`, and for `η = c • dt
 coefficient is `c` times its determinant
 (`TauCeti.PointTopology.pullbackCoeff_eq_mul_det_coordDeriv`).
 
-For a smooth group and the inverse of a chart in the analytic atlas of `G(K)`, the coefficient of a
-nonzero form does not vanish (`TauCeti.PointTopology.pullbackCoeff_symm_ne_zero`).
+For a smooth group over a complete field `K` and the inverse of a chart in the analytic atlas of
+`G(K)`, the coefficient of a nonzero form does not vanish
+(`TauCeti.PointTopology.pullbackCoeff_symm_ne_zero`).
 
 ## References
 
@@ -152,8 +154,8 @@ theorem pullbackCoeff_comp [Module.Finite k (CotangentSpace k H)] (η : TopFormL
   rw [pullbackCoeff_eq_mul_det_coordDeriv hη, pullbackCoeff_eq_mul_det_coordDeriv hη, h,
     LinearMap.det_comp, mul_assoc]
 
-/-- **The coefficient of the pullback is analytic** where the evaluations of `ψ` are, for a group of
-finite type. -/
+/-- **The coefficient of the pullback is analytic** where the evaluations of `ψ` are, for a complete
+field `K` and a group of finite type. -/
 theorem analyticAt_pullbackCoeff [CompleteSpace K] [Algebra.FiniteType k H] (η : TopFormLine k H)
     (hψ : ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) x) : AnalyticAt K (pullbackCoeff η ψ) x := by
   obtain ⟨t, c, -, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
@@ -166,8 +168,8 @@ theorem analyticAt_pullbackCoeff [CompleteSpace K] [Algebra.FiniteType k H] (η 
   simpa only [LinearMap.toMatrix'_apply, coordDeriv_apply] using
     analyticAt_leftLogDeriv_apply hψ (Pi.single j 1) (cotangentMap k H (t i))
 
-/-- The map `coordDeriv t ψ x` is the derivative at `x` of `z ↦ (ψ x)⁻¹ * ψ z` in the coordinates
-`t i`. -/
+/-- Let `K` be complete and the evaluations of `ψ` analytic at `x`. Then `coordDeriv t ψ x` is the
+strict derivative at `x` of `z ↦ (ψ x)⁻¹ * ψ z` in the coordinates `t i`. -/
 theorem hasStrictFDerivAt_coordDeriv [CompleteSpace K]
     (hψ : ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) x) :
     HasStrictFDerivAt (fun z i ↦ ((ψ x)⁻¹ * ψ z).ofConv (t i))

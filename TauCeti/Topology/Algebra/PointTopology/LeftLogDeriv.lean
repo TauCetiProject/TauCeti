@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FiniteType
 public import Mathlib.Topology.Algebra.WithConv
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Topology.Algebra.PointTopology.Group
@@ -29,8 +28,8 @@ of `G` at the identity, a `k`-linear map from the cotangent space `𝔪 ⧸ 𝔪
 (`TauCeti.PointTopology.leftLogDeriv`). In other words it is the pullback `ψ⁻¹ dψ` along `ψ` of the
 Maurer-Cartan form of `G`, and it is unchanged when `ψ` is translated on the left by a point.
 Left-invariant differential forms on `G` are pulled back along `ψ` by evaluating them on it. It
-satisfies the chain rule (`TauCeti.PointTopology.leftLogDeriv_comp`), and if `G` is of finite type
-and the evaluations of `ψ` are analytic, so is the left logarithmic derivative
+satisfies the chain rule (`TauCeti.PointTopology.leftLogDeriv_comp`). If `K` is complete, `G` is of
+finite type and the evaluations of `ψ` are analytic, so is the left logarithmic derivative
 (`TauCeti.PointTopology.analyticAt_leftLogDeriv_apply`).
 
 For the inverse of an analytic chart of `G(K)` it is injective
@@ -52,34 +51,6 @@ namespace TauCeti.PointTopology
 
 variable {k H K F G : Type*} [NontriviallyNormedField K] [NormedAddCommGroup F] [NormedSpace K F]
   [NormedAddCommGroup G] [NormedSpace K G]
-
-section Evaluation
-
-variable [CommSemiring k] [Semiring H] [Algebra k H] [Algebra.FiniteType k H] [CompleteSpace K]
-  [Algebra k K] {ψ : F → WithConv (H →ₐ[k] K)} {w : F}
-
-/-- If the evaluations of a family of points of an algebra of finite type are analytic at `w`, then
-near `w` they are all analytic, on a neighbourhood that does not depend on the evaluation. -/
-theorem eventually_forall_analyticAt_ofConv (hψ : ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) w) :
-    ∀ᶠ y in 𝓝 w, ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) y := by
-  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
-  filter_upwards [(eventually_all_finset s).2 fun a _ ↦ (hψ a).eventually_analyticAt] with y hy h
-  have hh : h ∈ Algebra.adjoin k (s : Set H) := hs ▸ Algebra.mem_top
-  induction hh using Algebra.adjoin_induction with
-  | mem a ha => exact hy a ha
-  | algebraMap c => simpa using analyticAt_const
-  | add a b _ _ ha hb => simpa using ha.fun_add hb
-  | mul a b _ _ ha hb => simpa using ha.fun_mul hb
-
-/-- A family of points of an algebra of finite type whose evaluations are analytic at `w` is
-continuous near `w`. -/
-theorem eventually_continuousAt_of_analyticAt_ofConv
-    (hψ : ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) w) : ∀ᶠ z in 𝓝 w, ContinuousAt ψ z := by
-  filter_upwards [eventually_forall_analyticAt_ofConv hψ] with z hz
-  exact isHomeomorph_ofConv.isInducing.continuousAt_iff.2
-    (continuousAt_iff.2 fun h ↦ (hz h).continuousAt)
-
-end Evaluation
 
 section Translation
 
@@ -163,13 +134,11 @@ theorem leftLogDeriv_congr {ψ' : F → WithConv (H →ₐ[k] K)} (h : ψ =ᶠ[�
   have hd (a : H) : (fun z ↦ (ψ z).ofConv a) =ᶠ[𝓝 w] fun z ↦ (ψ' z).ofConv a :=
     h.fun_comp fun x ↦ x.ofConv a
   by_cases hψ : ∀ a, DifferentiableAt K (fun z ↦ (ψ z).ofConv a) w
-  · ext v c
-    obtain ⟨a, rfl⟩ := Bialgebra.cotangentMap_surjective k H c
-    have ha : (fun z ↦ ((ψ w)⁻¹ * ψ z).ofConv a) =ᶠ[𝓝 w] fun z ↦ ((ψ w)⁻¹ * ψ' z).ofConv a :=
-      h.fun_comp fun x ↦ ((ψ w)⁻¹ * x).ofConv a
-    rw [leftLogDeriv_cotangentMap hψ,
-      leftLogDeriv_cotangentMap fun a ↦ (hd a).differentiableAt_iff.1 (hψ a), ← h.self_of_nhds,
-      ha.fderiv_eq]
+  · rw [leftLogDeriv, leftLogDeriv, dite_eq_left hψ,
+      dite_eq_left fun a ↦ (hd a).differentiableAt_iff.1 (hψ a)]
+    exact cotangentDifferential_congr _ _ _ _ <| by
+      rw [← h.self_of_nhds]
+      exact h.fun_comp fun x ↦ ((ψ w)⁻¹ * x).ofConv
   · rw [leftLogDeriv_of_not_differentiableAt hψ, leftLogDeriv_of_not_differentiableAt fun hψ' ↦
       hψ fun a ↦ (hd a).differentiableAt_iff.2 (hψ' a)]
 
@@ -177,17 +146,15 @@ theorem leftLogDeriv_congr {ψ' : F → WithConv (H →ₐ[k] K)} (h : ψ =ᶠ[�
 theorem leftLogDeriv_comp {φ : G → F} {φ' : G →L[K] F} {u : G}
     (hψ : ∀ h, DifferentiableAt K (fun z ↦ (ψ z).ofConv h) (φ u)) (hφ : HasFDerivAt φ φ' u)
     (v : G) : leftLogDeriv (fun z ↦ ψ (φ z)) u v = leftLogDeriv ψ (φ u) (φ' v) := by
-  ext c
-  obtain ⟨h, rfl⟩ := Bialgebra.cotangentMap_surjective k H c
-  have hd : HasFDerivAt (fun z ↦ ((ψ (φ u))⁻¹ * ψ (φ z)).ofConv h)
-      ((fderiv K (fun z ↦ ((ψ (φ u))⁻¹ * ψ z).ofConv h) (φ u)).comp φ') u :=
-    (differentiableAt_mul_ofConv_apply hψ _ h).hasFDerivAt.comp u hφ
-  rw [leftLogDeriv_cotangentMap hψ,
-    leftLogDeriv_cotangentMap fun h ↦ (hψ h).comp u hφ.differentiableAt, hd.fderiv,
-    ContinuousLinearMap.comp_apply]
+  have hd (h : H) : DifferentiableAt K (fun z ↦ (ψ (φ z)).ofConv h) u :=
+    (hψ h).comp u hφ.differentiableAt
+  rw [leftLogDeriv, leftLogDeriv, dite_eq_left hψ, dite_eq_left hd]
+  exact cotangentDifferential_comp (f := fun z ↦ ((ψ (φ u))⁻¹ * ψ z).ofConv) _
+    (differentiableAt_mul_ofConv_apply hψ _) hφ _ v
 
-/-- **The left logarithmic derivative is analytic**: for an algebra of finite type and a family of
-points with analytic evaluations at `w`, its values are analytic functions of the parameter. -/
+/-- **The left logarithmic derivative is analytic**: for `K` complete, `H` of finite type and a
+family of points with analytic evaluations at `w`, its values are analytic functions of the
+parameter. -/
 theorem analyticAt_leftLogDeriv_apply [Algebra.FiniteType k H] [CompleteSpace K]
     (hψ : ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) w) (v : F) (c : CotangentSpace k H) :
     AnalyticAt K (fun z ↦ leftLogDeriv ψ z v c) w := by
@@ -198,7 +165,7 @@ theorem analyticAt_leftLogDeriv_apply [Algebra.FiniteType k H] [CompleteSpace K]
     Finset.analyticAt_fun_sum _ fun i _ ↦ (hψ _).fun_mul <|
       ((ContinuousLinearMap.apply K K v).analyticAt _).fun_comp (hψ _).fderiv
   refine hsum.congr ?_
-  filter_upwards [eventually_forall_analyticAt_ofConv hψ] with z hz
+  filter_upwards [eventually_forall_analyticAt hψ] with z hz
   have hz' (h : H) := (hz h).differentiableAt
   rw [leftLogDeriv_cotangentMap hz']
   simp_rw [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)]
