@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.Dynamics.WanderingSet
 public import TauCeti.Topology.Category.TopCat.CyclicQuotient
 
+import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.DisjointGluing
 import TauCeti.Topology.Sheaves.Exact
@@ -21,11 +23,12 @@ import TauCeti.Topology.Sheaves.Exact
 Let `φ` be a homeomorphism of a topological space `X`, let `q : X ⟶ Z` be the quotient by `φ`, a
 coequalizer of `𝟙 X` and `φ`, and let `F` be a sheaf on `X` with an isomorphism `Φ : F ≅ φ_* F`. On
 the sections of `F` over `φ`-stable opens `Φ` is an endomorphism, so it gives an endomorphism of
-the direct image `q_* F`. The sheaf on `Z` descended from `(F, Φ)` is the kernel `V` of `Φ - 1` on
-`q_* F`.
+the direct image `q_* F`. The kernel `V` of `Φ - 1` on `q_* F` is the *invariant direct image*.
 
-If every point of `X` lies in a wandering open, an open disjoint from its images under the positive
-iterates of `φ`, then `Φ - 1` is an epimorphism of sheaves, so that there is a short exact sequence
+Suppose that every point of `X` lies in a wandering open, an open disjoint from its images under the
+positive iterates of `φ`. Then `V` is the sheaf on `Z` descended from `(F, Φ)`; without this
+hypothesis its stalks can be smaller than those of `F`, for instance at the image of a fixed point
+of `φ`. Moreover `Φ - 1` is then an epimorphism of sheaves, so that there is a short exact sequence
 
 ```text
 0 ⟶ V ⟶ q_* F ⟶ q_* F ⟶ 0
@@ -59,7 +62,7 @@ public section
 
 open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace TauCeti
 
-universe u
+universe w v u
 
 namespace TopCat
 
@@ -152,7 +155,7 @@ groups with an isomorphism `Φ : F ≅ φ_* F` and let `W` be the union of the t
 open `V` by the integer powers of the homeomorphism `φ`. Then every section `t` of `F` over `W` is
 of the form `Φ s - s`. -/
 theorem Presheaf.IsSheaf.exists_map_app_sub_eq_of_isWanderingOpen
-    {F : X.Presheaf AddCommGrpCat.{u}} (hF : F.IsSheaf) (Φ : F ⟶ (Presheaf.pushforward _ φ).obj F)
+    {F : X.Presheaf AddCommGrpCat.{v}} (hF : F.IsSheaf) (Φ : F ⟶ (Presheaf.pushforward _ φ).obj F)
     [IsIso Φ] (he : ⇑φ = e) (hV : IsWanderingOpen e V)
     (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (hφW : W ≤ (Opens.map φ).obj W)
     (t : F.obj (op W)) :
@@ -177,19 +180,22 @@ theorem Presheaf.IsSheaf.exists_map_app_sub_eq_of_isWanderingOpen
     simpa [Function.onFun, zpow_neg, ← Homeomorph.inv_def, Homeomorph.image_symm] using this
   have hWT : W ≤ iSup (translate e V) := fun x hx ↦ by
     simpa using hW.le hx
-  have hF' : IsSheaf (F ⋙ CategoryTheory.forget AddCommGrpCat.{u}) :=
-    (isSheaf_iff_isSheaf_comp _ F).mp hF
+  have hF' : IsSheaf (F ⋙ CategoryTheory.forget AddCommGrpCat.{v}) :=
+    GrothendieckTopology.HasSheafCompose.isSheaf F hF
   obtain ⟨r, hr⟩ := hF'.exists_isGluing_of_pairwise_disjoint hdisj s
   -- `r` glues the sections `s k`; over `φ⁻⁽ᵏ⁺¹⁾ V` the equation is the recursion for `s`
   let r' : F.obj (op W) := F.map (homOfLE hWT).op r
   have hr' (k : ℤ) : F.map (homOfLE (hT k)).op r' = s k := by
     rw [← hr k, ← ConcreteCategory.comp_apply, ← F.map_comp]
     rfl
-  refine ⟨r', TopCat.Sheaf.eq_of_locally_eq' ⟨F, hF⟩ (fun k ↦ translate e V (k + 1)) W
-    (fun k ↦ homOfLE (hT (k + 1))) (fun x hx ↦ ?_) _ _ fun k ↦ ?_⟩
+  refine ⟨r', CategoryTheory.Presheaf.IsSheaf.isSeparated hF W
+    (Sieve.ofArrows _ fun k ↦ homOfLE (hT (k + 1))) (fun x hx ↦ ?_) _ _ ?_⟩
   · obtain ⟨k, hk⟩ := Opens.mem_iSup.mp (hWT hx)
-    exact Opens.mem_iSup.mpr ⟨k - 1, by rwa [sub_add_cancel]⟩
-  · have h₁ : F.map (homOfLE (hT (k + 1))).op (F.map (homOfLE hφW).op (Φ.app (op W) r')) =
+    exact ⟨_, homOfLE (hT (k - 1 + 1)), Sieve.ofArrows_mk _ _ _, by rwa [sub_add_cancel]⟩
+  · rintro _ _ ⟨_, g, _, ⟨k⟩, rfl⟩
+    rw [op_comp, F.map_comp, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+    refine congrArg _ ?_
+    have h₁ : F.map (homOfLE (hT (k + 1))).op (F.map (homOfLE hφW).op (Φ.app (op W) r')) =
         T k (F.map (homOfLE (hT k)).op r') := by
       have h := congr($(Φ.naturality (homOfLE (hT k)).op) r')
       refine .trans ?_ (congrArg (F.map (homOfLE (hφT k)).op) h).symm
@@ -208,7 +214,7 @@ include hq
 opens `U` of `Z` such that every section of `F` over `q⁻¹ U` is of the form `Φ s - s` are a basis of
 the topology: they contain the images of the wandering opens. -/
 theorem Presheaf.IsSheaf.isBasis_setOf_forall_exists_map_app_sub_eq
-    {F : X.Presheaf AddCommGrpCat.{u}} (hF : F.IsSheaf) (Φ : F ⟶ (Presheaf.pushforward _ φ).obj F)
+    {F : X.Presheaf AddCommGrpCat.{v}} (hF : F.IsSheaf) (Φ : F ⟶ (Presheaf.pushforward _ φ).obj F)
     [IsIso φ] [IsIso Φ] (hφ : nonwanderingSet φ = ∅) :
     Opens.IsBasis {U : Opens Z | ∀ t : F.obj (op ((Opens.map q).obj U)), ∃ s,
       F.map (homOfLE (map_obj_le_map_obj_map_obj w U)).op (Φ.app _ s) - s = t} := by
@@ -227,18 +233,26 @@ theorem Presheaf.IsSheaf.isBasis_setOf_forall_exists_map_app_sub_eq
         (Set.subset_preimage_image _ _) subset_rfl) _,
     ⟨x, ⟨hx, hz⟩, rfl⟩, Set.image_subset_iff.mpr Set.inter_subset_right⟩
 
+variable {R : Type w} [Ring R] [HasSheafify (Opens.grothendieckTopology Z) AddCommGrpCat.{v}]
+  [(Opens.grothendieckTopology Z).WEqualsLocallyBijective AddCommGrpCat.{v}]
+  [(Opens.grothendieckTopology X).HasSheafCompose (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})]
+  [(Opens.grothendieckTopology Z).HasSheafCompose (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})]
+  {F : X.Sheaf (ModuleCat.{v} R)} (Φ : F ⟶ (Sheaf.pushforward _ φ).obj F)
+
 /-- **`Φ - 1` is an epimorphism on the quotient.** Let `q : X ⟶ Z` be the quotient by a
 homeomorphism `φ` without non-wandering points, and let `F` be a sheaf of modules over a ring with
 an isomorphism `Φ : F ≅ φ_* F`. Then the endomorphism `Φ - 1` of `q_* F` is an epimorphism of
 sheaves. -/
-theorem Sheaf.epi_pushforwardEnd_sub_id {R : Type u} [Ring R] {F : X.Sheaf (ModuleCat.{u} R)}
-    (Φ : F ⟶ (Sheaf.pushforward _ φ).obj F) [IsIso φ] [IsIso Φ] (hφ : nonwanderingSet φ = ∅) :
+theorem Sheaf.epi_pushforwardEnd_sub_id [IsIso φ] [IsIso Φ] (hφ : nonwanderingSet φ = ∅) :
     Epi (pushforwardEnd w Φ - 𝟙 _) := by
-  let G := forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
+  let G := forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}
   have : IsIso Φ.hom := inferInstanceAs (IsIso ((sheafToPresheaf _ _).map Φ))
   let Ψ : F.obj ⋙ G ⟶ (Presheaf.pushforward _ φ).obj (F.obj ⋙ G) := Functor.whiskerRight Φ.hom G
   have : IsIso Ψ :=
     inferInstanceAs (IsIso (((Functor.whiskeringRight _ _ _).obj G).map Φ.hom))
+  have : (sheafCompose (Opens.grothendieckTopology Z) G).Faithful := inferInstance
+  have := (sheafCompose (Opens.grothendieckTopology Z) G).reflectsEpimorphisms_of_faithful
+  refine (sheafCompose (Opens.grothendieckTopology Z) G).epi_of_epi_map ?_
   -- the sections and their restriction maps are the same before and after forgetting
   exact epi_of_isBasis (Presheaf.IsSheaf.isBasis_setOf_forall_exists_map_app_sub_eq hq
     (F := F.obj ⋙ G) ((sheafCompose _ G).obj F).property Ψ hφ) _ fun U hU t ↦
@@ -249,9 +263,9 @@ theorem Sheaf.epi_pushforwardEnd_sub_id {R : Type u} [Ring R] {F : X.Sheaf (Modu
 non-wandering points, let `F` be a sheaf of modules over a ring with an isomorphism `Φ : F ≅ φ_* F`,
 and let `i : V ⟶ q_* F` be the kernel of `Φ - 1`, the sheaf on `Z` descended from `(F, Φ)`. Then the
 sequence `0 ⟶ V ⟶ q_* F ⟶ q_* F ⟶ 0` with second map `Φ - 1` is exact. -/
-theorem Sheaf.shortExact_pushforwardEnd_sub_id {R : Type u} [Ring R]
-    {F : X.Sheaf (ModuleCat.{u} R)} (Φ : F ⟶ (Sheaf.pushforward _ φ).obj F) [IsIso φ] [IsIso Φ]
-    (hφ : nonwanderingSet φ = ∅) {V : Z.Sheaf (ModuleCat.{u} R)}
+theorem Sheaf.shortExact_pushforwardEnd_sub_id
+    [HasSheafify (Opens.grothendieckTopology Z) (ModuleCat.{v} R)] [IsIso φ] [IsIso Φ]
+    (hφ : nonwanderingSet φ = ∅) {V : Z.Sheaf (ModuleCat.{v} R)}
     {i : V ⟶ (Sheaf.pushforward _ q).obj F} {hi : i ≫ (pushforwardEnd w Φ - 𝟙 _) = 0}
     (hV : IsLimit (KernelFork.ofι i hi)) :
     (ShortComplex.mk i (pushforwardEnd w Φ - 𝟙 _) hi).ShortExact where

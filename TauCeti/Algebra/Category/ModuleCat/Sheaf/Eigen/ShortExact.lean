@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.CyclicQuotient
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExactImageSieve
+import TauCeti.CategoryTheory.Sites.LocallyBijective
 import TauCeti.Topology.Sheaves.CyclicQuotient
 import TauCeti.Topology.Sheaves.Exact
 
@@ -36,11 +36,12 @@ non-wandering points, where `B = q_* 𝒪_X` and `A = 𝒪_Z`.
 * `TauCeti.SheafOfModules.scaledEnd`: the `A`-linear endomorphism `a φ` of `B`, for a global section
   `a` of `A`.
 * `TauCeti.SheafOfModules.eigensheafShortComplex`: the complex `eigensheaf ⟶ B ⟶ B`.
+* `TauCeti.SheafOfModules.isLimitEigensheafKernelFork`: the eigensheaf is the kernel of
+  `c⁻¹ φ - 1`, on every site.
 
 ## Main results
 
-* `TauCeti.SheafOfModules.exact_eigensheafShortComplex`: the eigensheaf is the kernel of
-  `c⁻¹ φ - 1`.
+* `TauCeti.SheafOfModules.exact_eigensheafShortComplex`: the complex `eigensheaf ⟶ B ⟶ B` is exact.
 * `TauCeti.SheafOfModules.shortExact_eigensheafShortComplex`: the sequence is short exact if `c` has
   local eigenunits and `φ - 1` is an epimorphism.
 * `TauCeti.SheafOfModules.shortExact_eigensheafShortComplex_sheafMap`: the sequence is short exact
@@ -135,17 +136,23 @@ abbrev eigensheafShortComplex (c : (A.obj.obj (op T))ˣ) :
     ShortComplex (_root_.SheafOfModules.{u} (ringCatSheaf A)) :=
   .mk _ _ (eigenSubmodule_ι_comp_scaledEnd_sub_id ι φ hφ hT c)
 
-/-- The eigensheaf for `c` is the kernel of `c⁻¹ φ - 1`. -/
+/-- **The eigensheaf is a kernel**: the inclusion of the eigensheaf for `c` into `B` is a kernel of
+`c⁻¹ φ - 1`. -/
+def isLimitEigensheafKernelFork (c : (A.obj.obj (op T))ˣ) :
+    IsLimit (KernelFork.ofι _ (eigenSubmodule_ι_comp_scaledEnd_sub_id ι φ hφ hT c)) :=
+  have : Mono (eigenSubmodule ι φ hφ hT ↑c).ι := inferInstance
+  KernelFork.IsLimit.ofι' _ _ fun g hg ↦
+    ⟨(eigenSubmodule ι φ hφ hT ↑c).lift g fun U s ↦
+      (mem_eigenSubmodule_iff ι φ hφ hT _ U _).mpr
+        ((scaledEnd_inv_app_eq_iff ι φ hφ hT c _).mp
+          (sub_eq_zero.mp congr(($hg).val.app U s))), _root_.SheafOfModules.Submodule.lift_ι _ _ _⟩
+
+/-- The sequence `eigensheaf ⟶ B ⟶ B` is exact. -/
 theorem exact_eigensheafShortComplex [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
     [HasWeakSheafify J AddCommGrpCat.{u}] (c : (A.obj.obj (op T))ˣ) :
-    (eigensheafShortComplex ι φ hφ hT c).Exact := by
-  refine (ShortComplex.sheafOfModules_exact_iff_imageSieve_mem _).mpr
-    fun U (s : B.obj.obj (op U)) hs ↦ ?_
-  have hs : IsEigensection ι φ hT (c : A.obj.obj (op T)) s :=
-    (scaledEnd_inv_app_eq_iff ι φ hφ hT c s).mp (sub_eq_zero.mp hs)
-  -- `s` itself is a section of the eigensheaf, and the inclusion does not change it
-  exact J.superset_covering (fun V f _ ↦
-    ⟨⟨_, (mem_eigenSubmodule_iff ι φ hφ hT _ _ _).mpr (hs.map f.op)⟩, rfl⟩) (J.top_mem U)
+    (eigensheafShortComplex ι φ hφ hT c).Exact :=
+  have := hasSheafify_of_hasWeakSheafify J AddCommGrpCat.{u}
+  ShortComplex.exact_of_f_is_kernel _ (isLimitEigensheafKernelFork ι φ hφ hT c)
 
 variable {ι φ hφ hT} in
 /-- If `φ - 1` is an epimorphism and the unit `c` has local eigenunits, then `c⁻¹ φ - 1` is an
