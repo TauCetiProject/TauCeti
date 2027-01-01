@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Separation.Hausdorff
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 
 /-!
 # Continuous functions into topological groups with zero
 
-Criteria for a pole, and the quotient of two continuous functions vanishing nowhere.
+Criteria for a pole, the quotient of two continuous functions vanishing nowhere, and zero as a limit
+of units.
 
 * `TauCeti.not_continuousAt_of_tendsto_zero_of_tendsto_mul`: the pole criterion: a function `f`
   for which a factor `g` tending to `0` makes `g * f` tend to a nonzero limit along a nontrivial
@@ -22,6 +24,7 @@ Criteria for a pole, and the quotient of two continuous functions vanishing nowh
   the limit hypothesis holds vacuously, and every function is continuous).
 * `ContinuousOn.exists_continuousOn_eq_mul_of_ne_zero`: two functions continuous on a set and
   vanishing nowhere on it differ there by a continuous factor vanishing nowhere.
+* `Units.zero_mem_closure_range_val`: `0` is a limit of units if it is not isolated.
 -/
 
 public section
@@ -63,5 +66,13 @@ theorem _root_.ContinuousOn.exists_continuousOn_eq_mul_of_ne_zero {G₀ : Type*}
     ∃ u : B → G₀, ContinuousOn u s ∧ ∀ b ∈ s, u b ≠ 0 ∧ g b = u b * f b :=
   ⟨fun b ↦ g b / f b, hg.div hf hf0, fun b hb ↦
     ⟨div_ne_zero (hg0 b hb) (hf0 b hb), (div_mul_cancel₀ _ (hf0 b hb)).symm⟩⟩
+
+/-- In a group with zero whose topology does not isolate `0`, for instance a nontrivially normed
+field, `0` is a limit of units. -/
+theorem _root_.Units.zero_mem_closure_range_val {G₀ : Type*} [GroupWithZero G₀]
+    [TopologicalSpace G₀] [(𝓝[≠] (0 : G₀)).NeBot] :
+    (0 : G₀) ∈ closure (Set.range ((↑) : G₀ˣ → G₀)) := by
+  rw [Units.range_val_eq_compl_zero]
+  exact dense_compl_singleton 0 0
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LocalField.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Topology
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
@@ -41,6 +42,8 @@ decomposition.
 * `TauCeti.HopfIdeal.IsParabolic.compactSpace_quotient`: the same for a topological field `K` such
   that the projective spaces over `K` have compact `K`-points and smooth morphisms induce open maps
   on `K`-points.
+* `TauCeti.HopfIdeal.IsParabolic.compactSpace_quotient_parabolic`: the case of a dynamic parabolic
+  subgroup `P(λ)` over a nonarchimedean local field.
 
 ## References
 
@@ -103,5 +106,16 @@ theorem compactSpace_quotient_of_isNonarchimedeanLocalField {E : Type u} [Field 
       CommHopfAlgCat.quotientPointsSubgroup G.obj P (CommAlgCat.of E E)) :=
   hP.compactSpace_quotient fun _ _ g _ ↦
     isOpenMap_map_of_smooth_of_isNonarchimedeanLocalField E g.left (Over.w g)
+
+/-- **`G(E)/P(λ)(E)` is compact** over a nonarchimedean local field `E`, for a cocharacter `λ` of a
+smooth affine group scheme `G` of finite type whose dynamic subgroup `P(λ)` is a parabolic
+subgroup. -/
+theorem compactSpace_quotient_parabolic {E H : Type u} [Field E] [ValuativeRel E]
+    [TopologicalSpace E] [IsNonarchimedeanLocalField E] [CommRing H] [HopfAlgebra E H]
+    [Algebra.Smooth E H] {l : H →ₐc[E] LaurentPolynomial E}
+    (hl : IsParabolic E (.of E H) (Cocharacter.parabolicDefiningHopfIdeal l)) :
+    CompactSpace (WithConv (H →ₐ[E] E) ⧸ Cocharacter.parabolic E l) := by
+  have := hl.compactSpace_quotient_of_isNonarchimedeanLocalField (G := .of E H)
+  rwa [← Cocharacter.quotientPointsSubgroup_parabolicDefiningHopfIdeal l (A := E)]
 
 end TauCeti.HopfIdeal.IsParabolic
