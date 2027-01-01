@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Epsilon.Basic
 import TauCeti.Analysis.Analytic.IsolatedZeros
-import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Addition.Tau
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Derivative
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
@@ -100,8 +99,9 @@ private theorem jacobiZetaTau_add_of_sub_ne_zero (hu : nevilleTheta .n τ u ≠ 
     linear_combination h0
   have hDu := logDeriv_nevilleTheta_n_sq_mul_sub hu hv hD
   have hDv := logDeriv_nevilleTheta_n_sq_mul_sub hv hu (by simpa only [mul_right_comm] using hD)
-  -- the derivative in `u`
-  have h₁ : jacobiZetaTau τ (u + v) + jacobiZetaTau τ (u - v) = logDeriv (fun x ↦
+  have hsum {u v : ℂ} (huv : nevilleTheta .n τ (u + v) ≠ 0)
+      (huv' : nevilleTheta .n τ (u - v) ≠ 0) :
+      jacobiZetaTau τ (u + v) + jacobiZetaTau τ (u - v) = logDeriv (fun x ↦
       nevilleTheta .n τ x ^ 2 * nevilleTheta .n τ v ^ 2 -
         thetaModulus τ ^ 2 * nevilleTheta .s τ x ^ 2 * nevilleTheta .s τ v ^ 2) u := by
     simp only [← nevilleTheta_n_add_mul_nevilleTheta_n_sub]
@@ -110,20 +110,10 @@ private theorem jacobiZetaTau_add_of_sub_ne_zero (hu : nevilleTheta .n τ u ≠ 
       logDeriv_fun_comp (x := u) (g := (· + v)) (hdiff _) (by fun_prop),
       logDeriv_fun_comp (x := u) (g := (· - v)) (hdiff _) (by fun_prop),
       deriv_add_const, deriv_sub_const, deriv_id'', mul_one]
-  -- the derivative in `v`
-  have h₂ : jacobiZetaTau τ (u + v) - jacobiZetaTau τ (u - v) = logDeriv (fun x ↦
-      nevilleTheta .n τ x ^ 2 * nevilleTheta .n τ u ^ 2 -
-        thetaModulus τ ^ 2 * nevilleTheta .s τ x ^ 2 * nevilleTheta .s τ u ^ 2) v := by
-    have hfun : (fun x ↦ nevilleTheta .n τ x ^ 2 * nevilleTheta .n τ u ^ 2 -
-        thetaModulus τ ^ 2 * nevilleTheta .s τ x ^ 2 * nevilleTheta .s τ u ^ 2) =
-        fun x ↦ nevilleTheta .n τ (u + x) * nevilleTheta .n τ (u - x) := by
-      funext x
-      rw [nevilleTheta_n_add_mul_nevilleTheta_n_sub]
-      ring
-    rw [hfun, logDeriv_fun_mul v huv huv' (by fun_prop) (by fun_prop), logDeriv_comp_const_sub]
-    simp only [jacobiZetaTau_def,
-      logDeriv_fun_comp (x := v) (g := (u + ·)) (hdiff _) (by fun_prop),
-      deriv_const_add_id, mul_one, sub_eq_add_neg]
+  have h₁ := hsum huv huv'
+  have h₂ := hsum (u := v) (v := u) (by rwa [add_comm v u])
+    (by rwa [← neg_sub u v, nevilleTheta_n_neg])
+  rw [add_comm v u, ← neg_sub u v, jacobiZetaTau_neg, ← sub_eq_add_neg] at h₂
   rw [hDu] at h₁
   rw [hDv] at h₂
   rw [jacobiSnTau_add hu hv hD]
