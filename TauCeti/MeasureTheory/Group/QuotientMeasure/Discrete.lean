@@ -178,30 +178,11 @@ measure has mass `1`. -/
 additive subgroup with counting measure has mass `1`. -/]
 theorem quotientMeasure_count_count_singleton (q : orbitRel.Quotient H G) :
     (count : Measure H).quotientMeasure (count : Measure G) {q} = 1 := by
-  classical
-  have hq : MeasurableSet {q} := measurableSet_quotient.2 (.of_discrete)
-  -- Apply Weil's formula to the indicator of a representative of `q`.
-  have h_sum (q' : orbitRel.Quotient H G) :
-      ∫⁻ h : H, ({q.out} : Set G).indicator 1 (h • q'.out) ∂count =
-        ({q} : Set (orbitRel.Quotient H G)).indicator (1 : orbitRel.Quotient H G → ℝ≥0∞) q' := by
-    have h_mk (h : H) : Quotient.mk (orbitRel H G) (h • q'.out) = q' :=
-      (Quotient.sound (mem_orbit q'.out h)).trans q'.out_eq
-    rw [lintegral_count]
-    by_cases hq' : q' = q
-    · subst hq'
-      rw [tsum_eq_single 1 fun h hh ↦ indicator_of_notMem (fun h_eq ↦ hh ?_) _]
-      · simp
-      · simpa [Subgroup.smul_def] using h_eq
-    · rw [indicator_of_notMem (by simpa using hq')]
-      refine tsum_eq_zero_iff.2 fun h ↦ indicator_of_notMem (fun h_eq ↦ hq' ?_) _
-      rw [← h_mk h, mem_singleton_iff.1 h_eq]
-      exact q.out_eq
-  have : MeasurableSMul₂ H G := measurableSMul₂_of_countable
-  have h := Measure.lintegral_quotientMeasure_lintegral
-    (measurePreserving_cutoffMeasure (ν := (count : Measure H)) (μ := (count : Measure G)))
-    (f := ({q.out} : Set G).indicator 1) (measurable_of_countable _).aemeasurable
-  simpa only [h_sum, lintegral_indicator_one hq,
-    lintegral_indicator_one (measurableSet_singleton q.out), count_singleton] using h
+  have h := Measure.quotientMeasure_count_image_mk (H := H) (count : Measure G)
+    (measurableSet_singleton q.out) (by
+      rintro _ rfl h hh
+      exact Subtype.ext (by simpa [Subgroup.smul_def] using hh))
+  rwa [image_singleton, q.out_eq, count_singleton] at h
 
 end Countable
 

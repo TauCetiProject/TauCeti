@@ -69,6 +69,7 @@ def integralLattice : AddSubgroup (RealCharacterSpace k H) where
     exact ⟨-n, by simp [hn]⟩
 
 variable {k H} in
+@[simp]
 theorem mem_integralLattice {a : RealCharacterSpace k H} :
     a ∈ integralLattice k H ↔ ∀ χ : GroupLike k H, ∃ n : ℤ, a χ = n :=
   Iff.rfl
@@ -92,16 +93,24 @@ private abbrev CharactersModTorsion : Type _ :=
 
 variable {k H} {ι : Type*}
 
+/-- The case `N = ℝ` of `TauCeti.bijective_lcomp_mkQ_torsion`, for precomposition as a real linear
+map. -/
+private theorem bijective_lcomp_mkQ : Function.Bijective
+    ((Submodule.torsion ℤ (Additive (GroupLike k H))).mkQ.lcomp ℝ ℝ) :=
+  -- `LinearMap.lcomp` has the same underlying map for the scalars `ℤ` and `ℝ`.
+  bijective_lcomp_mkQ_torsion (R := ℤ) (N := ℝ)
+
 /-- The elements of `a_G` are the homomorphisms to `ℝ` from the characters modulo torsion. -/
 private def modTorsionEquiv : (CharactersModTorsion k H →ₗ[ℤ] ℝ) ≃ₗ[ℝ] RealCharacterSpace k H :=
   (LinearEquiv.ofBijective ((Submodule.torsion ℤ (Additive (GroupLike k H))).mkQ.lcomp ℝ ℝ)
-    bijective_lcomp_mkQ_torsion).trans
+    bijective_lcomp_mkQ).trans
       ((addMonoidHomLequivInt ℝ).symm.trans (linearEquiv k H).symm)
 
 private theorem modTorsionEquiv_apply (f : CharactersModTorsion k H →ₗ[ℤ] ℝ) (χ : GroupLike k H) :
     modTorsionEquiv f χ = f (Submodule.Quotient.mk (.ofMul χ)) := by
-  rw [modTorsionEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, linearEquiv_symm_apply]
-  rfl
+  rw [modTorsionEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, linearEquiv_symm_apply,
+    addMonoidHomLequivInt_symm_apply, LinearMap.toAddMonoidHom_coe, LinearEquiv.ofBijective_apply,
+    LinearMap.lcomp_apply, Submodule.mkQ_apply]
 
 /-- The coordinates on `a_G` given by a basis of the characters modulo torsion: the values at the
 basis. -/
@@ -170,8 +179,10 @@ private theorem isAddFundamentalDomain_coordCLE (μ : Measure (RealCharacterSpac
     ((coordCLE k H).continuous.measurable.measurePreserving μ).quasiMeasurePreserving
     e.symm.bijective fun v a ↦ ?_
   have hv : coordCLE k H (e.symm v) = v := by
-    rw [coordCLE, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology]
-    exact congrArg Subtype.val (e.apply_symm_apply v)
+    have he (l : integralLattice k H) : (e l : _ → ℝ) = coordCLE k H l := by
+      rw [coordCLE, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology]
+      exact congrArg Subtype.val (Equiv.subtypeEquiv_apply _ _ l)
+    rw [← he, e.apply_symm_apply]
   simp only [AddSubgroup.vadd_def, vadd_eq_add, map_add, hv]
 
 /-- The integral lattice has a fundamental domain in `a_G`. -/

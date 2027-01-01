@@ -64,7 +64,7 @@ instance isHaarMeasure_haarFstFactor (μ : Measure (G × A)) [μ.IsHaarMeasure] 
   .nnreal_smul _ (haarScalarFactor_pos_of_isHaarMeasure _ _).ne'
 
 /-- The product of `haarFstFactor μ ν` and `ν` is `μ`. -/
-@[to_additive (attr := simp)
+@[to_additive (attr := simp) addHaarFstFactor_prod
 /-- The product of `addHaarFstFactor μ ν` and `ν` is `μ`. -/]
 theorem haarFstFactor_prod : (haarFstFactor μ ν).prod ν = μ := by
   rw [haarFstFactor, prod_smul_left]
@@ -82,7 +82,7 @@ theorem eq_haarFstFactor {ρ : Measure G} (h : ρ.prod ν = μ) :
 
 omit [SecondCountableTopology G] in
 /-- Scaling the measure `μ` scales its first factor. -/
-@[to_additive
+@[to_additive (attr := simp) addHaarFstFactor_smul
 /-- Scaling the measure `μ` scales its first factor. -/]
 theorem haarFstFactor_smul (c : ℝ≥0) :
     haarFstFactor (c • μ) ν = c • haarFstFactor μ ν := by
