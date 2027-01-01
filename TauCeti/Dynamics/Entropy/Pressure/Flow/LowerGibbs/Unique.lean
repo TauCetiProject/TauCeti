@@ -171,7 +171,8 @@ private theorem measureEntropy_add_integral_lt_topologicalPressure_timeOne (hg :
   obtain ⟨N, x, ℓ, hℓ, hsub, hmem⟩ := @exists_measurable_label_ball_dynEntourage X
     (g.dynamicalPseudoMetricSpace 1) (g 1) _ _ _ (g.continuous_toFun 1) r hr n
   have hclose (y z : X) (hyz : ℓ y = ℓ z) : ∀ s ∈ Icc (0 : ℝ) n, dist (g s y) (g s z) < 4 * r := by
-    refine g.dist_apply_lt_of_forall_dynamicalDistance_lt (by positivity) (by omega) fun k hk ↦ ?_
+    rw [← mul_one (n : ℝ)]
+    refine g.dist_apply_lt_of_forall_dynamicalDistance_lt (by omega) fun k hk ↦ ?_
     have := @dist_iterate_lt_of_label_eq X (g.dynamicalPseudoMetricSpace 1) (g 1) _ r n x ℓ hmem
       y z hyz k hk
     simpa only [g.dist_dynamicalPseudoMetricSpace 1, abs_one] using this

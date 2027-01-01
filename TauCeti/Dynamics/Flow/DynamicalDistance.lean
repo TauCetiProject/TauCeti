@@ -42,8 +42,8 @@ time-`t` map.
 * `Flow.dynamicalDistance_natCast_mul_lt`: closeness for the dynamical distance of the time-`t` map
   over `n ≥ 1` steps gives closeness for the flow over the time `n * t`.
 * `Flow.dist_apply_lt_of_forall_dynamicalDistance_lt`: closeness for the dynamical distance over
-  the horizon `1` along `n ≥ 1` steps of the time-one map gives closeness under the flow during
-  `[0, n]`.
+  the horizon `t` along `n ≥ 1` steps of the time-`t` map gives closeness under the flow during
+  `[0, n * t]`.
 * `Flow.flowBowenEntourage_dist_le_eq`: for `0 ≤ r`, the closed flow Bowen entourage over `[0, r]`
   equals that of the dynamical distance.
 * `Flow.uniformity_eq_iInf_dynamicalDistance`: on a compact space, the dynamical distance over a
@@ -235,17 +235,18 @@ theorem dynamicalDistance_natCast_mul_lt {δ : ℝ} {n : ℕ} (hn : 0 < n) (hε 
       Dynamics.mem_dynEntourage.2 <| (TauCeti.dynamicalDistance_lt_iff
         ((TauCeti.dynamicalDistance_nonneg _ _ _ _).trans_lt hxy)).1 hxy
 
-/-- Two points whose images under the time-one map stay less than `ε` apart for the dynamical
-distance over the horizon `1` during `n ≥ 1` steps stay less than `ε` apart under the flow during
-the time `[0, n]`. -/
-theorem dist_apply_lt_of_forall_dynamicalDistance_lt (hε : 0 < ε) {n : ℕ} (hn : 0 < n)
-    (h : ∀ k < n, g.dynamicalDistance 1 ((g 1)^[k] x) ((g 1)^[k] y) < ε) :
-    ∀ s ∈ Icc (0 : ℝ) n, dist (g s x) (g s y) < ε := by
+/-- Two points whose images under the time-`t` map stay less than `ε` apart for the dynamical
+distance over the horizon `t` during `n ≥ 1` steps stay less than `ε` apart under the flow during
+the time `[0, n * t]`. -/
+theorem dist_apply_lt_of_forall_dynamicalDistance_lt {n : ℕ} (hn : 0 < n)
+    (h : ∀ k < n, g.dynamicalDistance t ((g t)^[k] x) ((g t)^[k] y) < ε) :
+    ∀ s ∈ Icc 0 (n * t), dist (g s x) (g s y) < ε := by
+  have hε : 0 < ε := (g.dynamicalDistance_nonneg t _ _).trans_lt (h 0 hn)
   have hxy :
-      (x, y) ∈ Dynamics.dynEntourage (g 1) (g.flowBowenEntourage {p | dist p.1 p.2 < ε} 1) n :=
+      (x, y) ∈ Dynamics.dynEntourage (g t) (g.flowBowenEntourage {p | dist p.1 p.2 < ε} t) n :=
     Dynamics.mem_dynEntourage.2 fun k hk ↦
       (g.mem_flowBowenEntourage_iff_dynamicalDistance_lt hε).2 (h k hk)
-  rw [g.dynEntourage_flowBowenEntourage_eq _ hn, mul_one] at hxy
+  rw [g.dynEntourage_flowBowenEntourage_eq _ hn] at hxy
   exact g.mem_flowBowenEntourage_iff.1 hxy
 
 /-- On a compact space, points close for the dynamical distance of the time-`t` map over `n ≥ 1`
