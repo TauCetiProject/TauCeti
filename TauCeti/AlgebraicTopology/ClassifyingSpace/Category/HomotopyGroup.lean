@@ -61,6 +61,10 @@ weak homotopy equivalence of classifying spaces, for example if it is a left adj
   example of a left adjoint, induce a weak homotopy equivalence `BE → BC × BD`.
 * `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_prod_bijective`: the components of
   such a functor `E ⥤ C × D` induce a bijection onto the product of homotopy groups.
+* `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_fst_prod_snd_bijective`: the
+  projections of `C × D` induce such a bijection for `B(C × D)`.
+* `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_eq_sectL_mul_sectR`: a functor
+  `C × D ⥤ E` induces the product of the homomorphisms induced by its restrictions to the factors.
 -/
 
 public section
@@ -215,6 +219,70 @@ theorem classifyingSpaceHomotopyGroupHom_prod_bijective {F : E ⥤ C} {G : E ⥤
     ((Equiv.bijective _).comp
       ((HomotopyGroup.bijective_map_congr rfl rfl _).1
         ((isWeakHomotopyEquivalence_prodMk_classifyingSpaceMap hFG).map_bijective N _)))
+
+variable (N) in
+/-- The two projections of `C × D` identify the homotopy groups of `B(C × D)` with the products of
+those of `BC` and of `BD`. -/
+theorem classifyingSpaceHomotopyGroupHom_fst_prod_snd_bijective (c : C) (d : D) :
+    Function.Bijective
+      (((CategoryTheory.Prod.fst C D).classifyingSpaceHomotopyGroupHom (N := N) (c := (c, d))
+          (𝟙 c)).prod
+        ((CategoryTheory.Prod.snd C D).classifyingSpaceHomotopyGroupHom (c := (c, d)) (𝟙 d))) :=
+  -- The functor with the two projections as components is the identity of `C × D` by definition.
+  have : ((CategoryTheory.Prod.fst C D).prod' (CategoryTheory.Prod.snd C D)).IsEquivalence :=
+    inferInstanceAs (𝟭 (C × D)).IsEquivalence
+  classifyingSpaceHomotopyGroupHom_prod_bijective (F := CategoryTheory.Prod.fst C D)
+    (G := CategoryTheory.Prod.snd C D) (isWeakHomotopyEquivalence_classifyingSpaceMap _)
+    (e := (c, d)) (𝟙 c) (𝟙 d)
+
+/-- **A functor out of a product of categories.** For a functor `F : C × D ⥤ E`, the homomorphism
+of homotopy groups induced by `F` is the product of those induced by its restrictions
+`X ↦ F (X, d)` and `Y ↦ F (c, Y)` to the two factors through the base point `(c, d)`, each applied
+to the component in its factor. -/
+theorem classifyingSpaceHomotopyGroupHom_eq_sectL_mul_sectR (F : C × D ⥤ E) {c : C} {d : D} {e : E}
+    (f : F.obj (c, d) ⟶ e) (a : HomotopyGroup N (classifyingSpace (C × D)) (vertex (c, d))) :
+    F.classifyingSpaceHomotopyGroupHom f a =
+      (CategoryTheory.Prod.sectL C d ⋙ F).classifyingSpaceHomotopyGroupHom (c := c) f
+          ((CategoryTheory.Prod.fst C D).classifyingSpaceHomotopyGroupHom (𝟙 c) a) *
+        (CategoryTheory.Prod.sectR c D ⋙ F).classifyingSpaceHomotopyGroupHom (c := d) f
+          ((CategoryTheory.Prod.snd C D).classifyingSpaceHomotopyGroupHom (𝟙 d) a) := by
+  let p := (CategoryTheory.Prod.fst C D).classifyingSpaceHomotopyGroupHom (N := N) (c := (c, d))
+    (𝟙 c)
+  let q := (CategoryTheory.Prod.snd C D).classifyingSpaceHomotopyGroupHom (N := N) (c := (c, d))
+    (𝟙 d)
+  let l := (CategoryTheory.Prod.sectL C d).classifyingSpaceHomotopyGroupHom (N := N) (c := c)
+    (𝟙 (c, d))
+  let r := (CategoryTheory.Prod.sectR c D).classifyingSpaceHomotopyGroupHom (N := N) (c := d)
+    (𝟙 (c, d))
+  -- The composites of the sections with the projections are identities and constant functors, by
+  -- definition.
+  have hpl : p.comp l = .id _ := by
+    rw [← classifyingSpaceHomotopyGroupHom_comp]
+    exact (congrArg _ (Category.comp_id _)).trans (classifyingSpaceHomotopyGroupHom_id c)
+  have hql : q.comp l = 1 := by
+    rw [← classifyingSpaceHomotopyGroupHom_comp]
+    exact classifyingSpaceHomotopyGroupHom_const _
+  have hpr : p.comp r = 1 := by
+    rw [← classifyingSpaceHomotopyGroupHom_comp]
+    exact classifyingSpaceHomotopyGroupHom_const _
+  have hqr : q.comp r = .id _ := by
+    rw [← classifyingSpaceHomotopyGroupHom_comp]
+    exact (congrArg _ (Category.comp_id _)).trans (classifyingSpaceHomotopyGroupHom_id d)
+  -- So `a` is the product of the images of its components under the sections.
+  have ha : l (p a) * r (q a) = a := by
+    refine (classifyingSpaceHomotopyGroupHom_fst_prod_snd_bijective N c d).1 (Prod.ext ?_ ?_)
+    · calc p (l (p a) * r (q a)) = (p.comp l) (p a) * (p.comp r) (q a) := map_mul p _ _
+        _ = p a := by rw [hpl, hpr, MonoidHom.id_apply, one_apply, mul_one]
+    · calc q (l (p a) * r (q a)) = (q.comp l) (p a) * (q.comp r) (q a) := map_mul q _ _
+        _ = q a := by rw [hql, hqr, MonoidHom.id_apply, one_apply, one_mul]
+  have hf : F.map (𝟙 (c, d)) ≫ f = f := by rw [F.map_id, Category.id_comp]
+  have hl : (CategoryTheory.Prod.sectL C d ⋙ F).classifyingSpaceHomotopyGroupHom (N := N) (c := c) f
+      = (F.classifyingSpaceHomotopyGroupHom f).comp l := by
+    rw [← classifyingSpaceHomotopyGroupHom_comp, hf]
+  have hr : (CategoryTheory.Prod.sectR c D ⋙ F).classifyingSpaceHomotopyGroupHom (N := N) (c := d) f
+      = (F.classifyingSpaceHomotopyGroupHom f).comp r := by
+    rw [← classifyingSpaceHomotopyGroupHom_comp, hf]
+  rw [hl, hr, MonoidHom.comp_apply, MonoidHom.comp_apply, ← map_mul, ha]
 
 end CategoryTheory.Functor
 
