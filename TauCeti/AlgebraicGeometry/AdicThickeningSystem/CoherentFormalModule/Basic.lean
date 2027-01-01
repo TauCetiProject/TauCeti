@@ -623,6 +623,10 @@ section CompOfEq
 
 variable {𝔄 𝔅 ℭ 𝔇 : AdicThickeningSystem.{u}}
 
+-- The proofs below substitute the equations between morphisms before they simplify. If two
+-- compositions differ only in the proof inside an `eqToHom`, the kernel unfolds both of them,
+-- which is very slow here.
+
 /-- Pulling back along `f` and then along `g` is pulling back along any morphism `f'` equal to
 `g ≫ f`: the composition isomorphism `pullbackComp g f`, transported along `g ≫ f = f'`. -/
 def pullbackCompOfEq {g : 𝔄 ⟶ 𝔅} {f : 𝔅 ⟶ ℭ} {f' : 𝔄 ⟶ ℭ} (w : g ≫ f = f') :
@@ -634,7 +638,8 @@ lemma pullbackCompOfEq_hom_app {g : 𝔄 ⟶ 𝔅} {f : 𝔅 ⟶ ℭ} {f' : 𝔄
     (M : CoherentFormalModule ℭ) :
     (pullbackCompOfEq w).hom.app M =
       (pullbackComp g f).hom.app M ≫ eqToHom (by rw [w]) := by
-  simp [pullbackCompOfEq, CategoryTheory.eqToHom_app]
+  subst w
+  simp [pullbackCompOfEq]
 
 /-- The restriction isomorphisms only depend on the composite, up to transport along an
 equality of the first morphisms. -/
@@ -642,8 +647,8 @@ lemma pullbackCompOfEq_hom_app_of_eq {g g' : 𝔄 ⟶ 𝔅} (hg : g = g') {f : �
     {f' : 𝔄 ⟶ ℭ} (w : g ≫ f = f') (w' : g' ≫ f = f') (M : CoherentFormalModule ℭ) :
     (pullbackCompOfEq w).hom.app M =
       eqToHom (by subst hg; rfl) ≫ (pullbackCompOfEq w').hom.app M := by
-  subst hg
-  simp
+  subst hg w
+  simp [pullbackCompOfEq]
 
 /-- Pullback along a morphism equal to the identity is the identity, through `pullbackId`. -/
 lemma pullbackCompOfEq_hom_app_of_eq_id {g : 𝔄 ⟶ 𝔄} (hg : g = 𝟙 𝔄) {f f' : 𝔄 ⟶ ℭ}
@@ -651,7 +656,9 @@ lemma pullbackCompOfEq_hom_app_of_eq_id {g : 𝔄 ⟶ 𝔄} (hg : g = 𝟙 𝔄)
     (pullbackCompOfEq w).hom.app M =
       eqToHom (by subst hg; rfl) ≫ (pullbackId 𝔄).hom.app ((pullback f).obj M) ≫
         eqToHom (by subst hg w; simp) := by
-  subst hg w
+  -- `subst hg` would turn `hg` into `hg.symm.symm` inside the `eqToHom`s.
+  obtain rfl := hg.symm
+  subst w
   simp [pullbackCompOfEq_hom_app, pullbackComp_id_left_hom_app]
 
 /-- The **associativity of the restriction isomorphisms**: restricting along `c`, then along `b`,
@@ -672,8 +679,9 @@ pulled back modules: `eqToHom_naturality` for the maps `(pullback g).map a`. -/
 @[reassoc]
 lemma pullback_map_comp_eqToHom {g g' : 𝔄 ⟶ 𝔅} (hg : g = g') {P Q : CoherentFormalModule 𝔅}
     (a : P ⟶ Q) :
-    (pullback g).map a ≫ eqToHom (by rw [hg]) = eqToHom (by rw [hg]) ≫ (pullback g').map a :=
-  eqToHom_naturality (fun g ↦ (pullback g).map a) hg
+    (pullback g).map a ≫ eqToHom (by rw [hg]) = eqToHom (by rw [hg]) ≫ (pullback g').map a := by
+  subst hg
+  simp
 
 end CompOfEq
 
