@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Group.Subgroup.SubgroupOf
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.MeasureTheory.Group.LIntegral
+import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
 
 /-!
@@ -105,6 +106,29 @@ private theorem ofReal_mul_lintegral_iwasawa_translate [lam.IsMulRightInvariant]
       rw [← lintegral_mul_right_eq_self _ k]
       simp
 
+omit [ν.IsMulRightInvariant] in
+/-- The measure `dm dn` in the coordinates `i(m) n` is invariant under left translation by elements
+`n₀ i(m₀)`. -/
+private theorem lintegral_lintegral_mul_left [ν.IsMulLeftInvariant] [lam.IsMulLeftInvariant]
+    (h_conj : ∀ m (f : G → ℝ≥0∞), Measurable f →
+      ∫⁻ n : N, f (i m * n * (i m)⁻¹) ∂lam = .ofReal (w m) * ∫⁻ n : N, f n ∂lam)
+    {f : G → ℝ≥0∞} (hf : Measurable f) (n₀ : N) (m₀ : M) :
+    ∫⁻ m : M, ∫⁻ n : N, f (n₀ * i m₀ * (i m * n)) ∂lam ∂ν =
+      ∫⁻ m : M, ∫⁻ n : N, f (i m * n) ∂lam ∂ν := by
+  -- Absorb `m₀` into `m`; then move `i(m)` past `n` and absorb `n₀` into `n`.
+  have h_move {g : G → ℝ≥0∞} (hg : Measurable g) (m : M) :
+      ∫⁻ n : N, g (i m * n) ∂lam = .ofReal (w m) * ∫⁻ n : N, g (n * i m) ∂lam := by
+    simpa using h_conj m (fun x ↦ g (x * i m)) (by fun_prop)
+  calc
+    _ = ∫⁻ m : M, ∫⁻ n : N, f (n₀ * (i m * n)) ∂lam ∂ν := by
+      simpa [mul_assoc] using
+        lintegral_mul_left_eq_self (fun m : M ↦ ∫⁻ n : N, f (n₀ * (i m * n)) ∂lam) m₀
+    _ = _ := by
+      refine lintegral_congr fun m ↦ ?_
+      rw [h_move hf, h_move (g := fun x ↦ f (n₀ * x)) (by fun_prop),
+        ← lintegral_mul_left_eq_self (fun n : N ↦ f (n * i m)) n₀]
+      simp [mul_assoc]
+
 omit [ν.IsMulRightInvariant] [CompactSpace K] [κ.IsHaarMeasure] in
 /-- Translating the argument by `n i(m) k` does not change the integral of `g ((i(a) u)⁻¹ x l)` in
 the Iwasawa coordinates. -/
@@ -115,20 +139,11 @@ private theorem lintegral_iwasawa_inv_mul_translate [ν.IsMulLeftInvariant]
     {g : G → ℝ≥0∞} (hg : Measurable g) (n : N) (m : M) (k : K) :
     ∫⁻ l : K, ∫⁻ a : M, ∫⁻ u : N, g ((i a * u)⁻¹ * (n * i m * k * l)) ∂lam ∂ν ∂κ =
       ∫⁻ l : K, ∫⁻ a : M, ∫⁻ u : N, g ((i a * u)⁻¹ * l) ∂lam ∂ν ∂κ := by
-  -- Move `(i a)⁻¹` past `u⁻¹` to absorb `n` into `u`; then absorb `m` into `a` and `k` into `l`.
-  have h_absorb (a : M) (z : G) :
-      ∫⁻ u : N, g ((i a * u)⁻¹ * (n * z)) ∂lam = ∫⁻ u : N, g ((i a * u)⁻¹ * z) ∂lam := by
-    have h_move (y : G) : ∫⁻ u : N, g ((i a * u)⁻¹ * y) ∂lam =
-        .ofReal (w a) * ∫⁻ u : N, g ((i a)⁻¹ * ((u : G)⁻¹ * y)) ∂lam := by
-      simpa [mul_assoc] using h_conj a (fun x ↦ g ((i a)⁻¹ * (x⁻¹ * y))) (by fun_prop)
-    rw [h_move, h_move, ← lintegral_mul_left_eq_self _ n]
-    simp [mul_assoc]
   calc
-    _ = ∫⁻ l : K, ∫⁻ a : M, ∫⁻ u : N, g ((i a * u)⁻¹ * (i m * (k * l))) ∂lam ∂ν ∂κ := by
-      simp only [mul_assoc, h_absorb]
     _ = ∫⁻ l : K, ∫⁻ a : M, ∫⁻ u : N, g ((i a * u)⁻¹ * (k * l)) ∂lam ∂ν ∂κ := by
       refine lintegral_congr fun l ↦ ?_
-      rw [← lintegral_mul_left_eq_self _ m]
+      rw [← lintegral_lintegral_mul_left h_conj
+        (f := fun x ↦ g (x⁻¹ * (n * i m * k * l))) (by fun_prop) n m]
       simp [mul_assoc]
     _ = ∫⁻ l : K, ∫⁻ a : M, ∫⁻ u : N, g ((i a * u)⁻¹ * l) ∂lam ∂ν ∂κ :=
       lintegral_mul_left_eq_self (fun l : K ↦ ∫⁻ a : M, ∫⁻ u : N, g ((i a * u)⁻¹ * l) ∂lam ∂ν) k
@@ -249,49 +264,6 @@ private theorem measurable_ofReal_of_lintegral_conj [SFinite lam] (hK : IsOpen (
   simp only [h]
   fun_prop
 
-omit [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] in
-/-- The Haar measure `κ` of an open compact subgroup `K` is proportional to the restriction of the
-Haar measure `μ` of the group. -/
-private theorem mul_lintegral_eq_mul_setLIntegral (μ : Measure G) [μ.IsHaarMeasure]
-    (hK : IsOpen (K : Set G)) (f : G → ℝ≥0∞) :
-    μ K * ∫⁻ k : K, f k ∂κ = κ univ * ∫⁻ x in K, f x ∂μ := by
-  have : (μ.comap ((↑) : K → G)).IsHaarMeasure :=
-    IsHaarMeasure.comap (mH := inferInstance) μ (f := K.subtype) hK.isOpenEmbedding_subtypeVal
-  obtain ⟨c, hc⟩ : ∃ c : ℝ≥0, μ.comap ((↑) : K → G) = c • κ :=
-    ⟨_, isMulInvariant_eq_smul_of_compactSpace _ κ⟩
-  have h (g : G → ℝ≥0∞) : ∫⁻ x in K, g x ∂μ = c * ∫⁻ k : K, g k ∂κ := by
-    rw [← lintegral_subtype_comap hK.measurableSet]
-    -- The subtypes of `K` as a subgroup and as a set agree.
-    refine (congrArg (fun ρ : Measure K ↦ ∫⁻ k : K, g k ∂ρ) hc).trans ?_
-    rw [lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul]
-  have h_univ : μ K = c * κ univ := by simpa using h 1
-  rw [h, h_univ]
-  ring
-
-omit [ν.IsMulRightInvariant] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
-  [LocallyCompactSpace M] [SecondCountableTopology M] in
-/-- The measure `dm dn` in the coordinates `i(m) n` is invariant under left translation by elements
-`n₀ i(m₀)`. -/
-private theorem lintegral_lintegral_mul_left
-    (h_conj : ∀ m (f : G → ℝ≥0∞), Measurable f →
-      ∫⁻ n : N, f (i m * n * (i m)⁻¹) ∂lam = .ofReal (w m) * ∫⁻ n : N, f n ∂lam)
-    {f : G → ℝ≥0∞} (hf : Measurable f) (n₀ : N) (m₀ : M) :
-    ∫⁻ m : M, ∫⁻ n : N, f (n₀ * i m₀ * (i m * n)) ∂lam ∂ν =
-      ∫⁻ m : M, ∫⁻ n : N, f (i m * n) ∂lam ∂ν := by
-  -- Absorb `m₀` into `m`; then move `i(m)` past `n` and absorb `n₀` into `n`.
-  have h_move {g : G → ℝ≥0∞} (hg : Measurable g) (m : M) :
-      ∫⁻ n : N, g (i m * n) ∂lam = .ofReal (w m) * ∫⁻ n : N, g (n * i m) ∂lam := by
-    simpa using h_conj m (fun x ↦ g (x * i m)) (by fun_prop)
-  calc
-    _ = ∫⁻ m : M, ∫⁻ n : N, f (n₀ * (i m * n)) ∂lam ∂ν := by
-      simpa [mul_assoc] using
-        lintegral_mul_left_eq_self (fun m : M ↦ ∫⁻ n : N, f (n₀ * (i m * n)) ∂lam) m₀
-    _ = _ := by
-      refine lintegral_congr fun m ↦ ?_
-      rw [h_move hf, h_move (g := fun x ↦ f (n₀ * x)) (by fun_prop),
-        ← lintegral_mul_left_eq_self (fun n : N ↦ f (n * i m)) n₀]
-      simp [mul_assoc]
-
 omit [IsTopologicalGroup G] [IsTopologicalGroup M] [ν.IsMulRightInvariant] [CompactSpace K]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [LocallyCompactSpace M]
   [SecondCountableTopology M] [ν.IsHaarMeasure] [lam.IsHaarMeasure] in
@@ -358,7 +330,7 @@ theorem lintegral_iwasawa_eq_of_isOpen (μ : Measure G) [μ.IsHaarMeasure] (hN :
       _ = ∫⁻ p, κ univ * ∫⁻ x, f x * φ (x⁻¹ * b p) ∂μ ∂ν.prod lam := by
         rw [lintegral_lintegral_swap (by fun_prop), ← lintegral_const_mul' _ _ hμ₁]
         exact lintegral_congr fun p ↦ by
-          rw [mul_lintegral_eq_mul_setLIntegral μ hK fun x ↦ f (b p * x), h_right]
+          rw [measure_mul_lintegral_subgroup_eq hK.measurableSet fun x ↦ f (b p * x), h_right]
       _ = κ univ * ∫⁻ x, f x * ∫⁻ p, φ (x⁻¹ * b p) ∂ν.prod lam ∂μ := by
         rw [lintegral_const_mul' _ _ (measure_ne_top _ _), lintegral_lintegral_swap (by fun_prop)]
         exact congrArg _ (lintegral_congr fun x ↦ lintegral_const_mul _ (by fun_prop))

@@ -36,7 +36,9 @@ example the ring of integers of a nonarchimedean local field. Let `G` be a smoot
 `R` with connected fibres, and let `λ` be a cocharacter of `G` over `R` whose dynamic subgroup
 `P(λ)` is a parabolic subgroup of `G`. Then `G(K) = G(R) P(λ)(K)`
 (`TauCeti.Cocharacter.exists_mapValue_ofId_mul_eq`,
-`TauCeti.Cocharacter.integralPoints_mul_parabolic_eq_univ`).
+`TauCeti.Cocharacter.integralPoints_mul_parabolic_eq_univ`), and hence
+`G(K) = U(λ)(K) Z(λ)(K) G(R)`
+(`TauCeti.Cocharacter.exists_eq_unipotent_mul_levi_mul_integralPoints`).
 
 If `R` is the ring of integers of a nonarchimedean local field and `G` is a reductive group scheme,
 then `G(R)` is a hyperspecial maximal compact subgroup of `G(K)`. No splitting assumption is made,
@@ -269,23 +271,20 @@ theorem integralPoints_mul_parabolic_eq_univ [IsDomain R] [IsDiscreteValuationRi
     ⟨w, by simp [AlgHom.pointsBaseChange_def]⟩)
     ((baseChangePointsMulEquiv_mem_parabolic_iff l q).mpr hq)
 
-/-- **The limit of an integral point is integral.** Let `λ` be a cocharacter over `R` and let
-`R → K` be injective. If a point of `P(λ)(K)` extends to `R`, then so does its limit in `Z(λ)(K)`.
-So `P(λ)(K) ∩ G(R)` is the product of `Z(λ)(K) ∩ G(R)` and `U(λ)(K) ∩ G(R)`, by
-`TauCeti.Cocharacter.leviDecompositionInfEquiv`. -/
-theorem limit_mem_integralPoints {K : Type*} [CommRing K] [Algebra R K] [FaithfulSMul R K]
-    (g : parabolic K (l.baseChangeCocharacter K))
-    (hg : g.val ∈ IntegralModel.integralPoints R K H) :
-    limit K (l.baseChangeCocharacter K) g ∈ IntegralModel.integralPoints R K H := by
-  obtain ⟨g, hP⟩ := g
-  obtain ⟨w, rfl⟩ := IntegralModel.mem_integralPoints_iff_exists.mp hg
-  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply] at hP
-  have hw : w ∈ parabolic R l := (mapValue_mem_parabolic_iff (φ := Algebra.ofId R K)
-    (FaithfulSMul.algebraMap_injective R K)).mp
-      ((baseChangePointsMulEquiv_mem_parabolic_iff l _).mp hP)
-  refine IntegralModel.mem_integralPoints_iff_exists.mpr ⟨limit R l ⟨w, hw⟩, ?_⟩
-  simp only [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply]
-  rw [mapValue_limit]
-  exact baseChangePointsMulEquiv_limit l _
+/-- **Iwasawa decomposition**, with the dynamic Levi subgroup: if `P(λ)` is a parabolic subgroup of
+`G`, then `G(K) = U(λ)(K) Z(λ)(K) G(R)`. -/
+theorem exists_eq_unipotent_mul_levi_mul_integralPoints [IsDomain R] [IsDiscreteValuationRing R]
+    [HenselianLocalRing R] [Finite (ResidueField R)] {K : Type u} [Field K] [Algebra R K]
+    [IsFractionRing R K] [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
+    [ConnectedSpace (PrimeSpectrum (ResidueField R ⊗[R] H))]
+    (hl : HopfIdeal.IsParabolicOver R (.of R H) (parabolicDefiningHopfIdeal l))
+    (g : WithConv (K ⊗[R] H →ₐ[K] K)) :
+    ∃ (n : unipotent K (l.baseChangeCocharacter K)) (m : levi K (l.baseChangeCocharacter K))
+      (k : IntegralModel.integralPoints R K H), g = n * m * k := by
+  obtain ⟨k, hk, p, hp, h⟩ :=
+    (integralPoints_mul_parabolic_eq_univ K hl).symm.subset (Set.mem_univ g⁻¹)
+  obtain ⟨n, hn, m, hm, h'⟩ := exists_mem_unipotent_mem_levi (inv_mem hp)
+  refine ⟨⟨n, hn⟩, ⟨m, hm⟩, ⟨k⁻¹, inv_mem hk⟩, ?_⟩
+  rw [← inv_inv g, ← h, ← h', mul_inv_rev]
 
 end TauCeti.Cocharacter
