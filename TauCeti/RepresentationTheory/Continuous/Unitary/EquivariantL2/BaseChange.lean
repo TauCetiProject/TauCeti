@@ -12,12 +12,13 @@ import TauCeti.Algebra.Algebra.Units.Hom
 /-!
 # Right translation on the units of a base change with a central character
 
-Let `D` be an algebra over a field `K`, let `R` be a commutative `K`-algebra, and let `A` be the
-base change of `D` to `R`. A unitary character `ω` of `Rˣ` that is trivial on `Kˣ` extends to the
-unitary character `d z ↦ ω z` of the group `Dˣ Rˣ` of products of a unit of `D` and a scalar unit
-over `R`. This file shows that scalar units act through `ω`, by right translation, on the space
-`TauCeti.EquivariantL2` of functions on `Aˣ` that transform under this character and are square
-integrable on `Dˣ Rˣ \ Aˣ`. The functions that represent its elements are described in
+Let `D` be a nonzero algebra over a commutative ring `K`, free as a module, let `R` be a commutative
+`K`-algebra with `K → R` injective, and let `A` be the base change of `D` to `R`. A unitary
+character `ω` of `Rˣ` that is trivial on `Kˣ` extends to the unitary character `d z ↦ ω z` of the
+group `Dˣ Rˣ` of products of a unit of `D` and a scalar unit over `R`. This file shows that scalar
+units act through `ω`, by right translation, on the space `TauCeti.EquivariantL2` of functions on
+`Aˣ` that transform under this character and are square integrable on `Dˣ Rˣ \ Aˣ`. The functions
+that represent its elements are described in
 `TauCeti/MeasureTheory/Function/EquivariantL2/BaseChange.lean`. For matrix algebras this is
 `TauCeti.EquivariantL2.rightTranslation_scalar`.
 
@@ -34,8 +35,9 @@ open MeasureTheory MulAction
 
 namespace TauCeti
 
-variable {𝕜 K R D A E : Type*} [RCLike 𝕜] [Field K] [CommRing R] [Algebra K R] [Ring D]
-  [Algebra K D] [Nontrivial D] [Ring A] [Algebra R A] [Algebra K A] [IsScalarTower K R A]
+variable {𝕜 K R D A E : Type*} [RCLike 𝕜] [CommRing K] [CommRing R] [Algebra K R]
+  [FaithfulSMul K R] [Ring D] [Algebra K D] [Module.Free K D] [Nontrivial D] [Ring A]
+  [Algebra R A] [Algebra K A] [IsScalarTower K R A]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [MeasurableSpace Aˣ] {f : D →ₐ[K] A}
   (hf : IsBaseChange R f.toLinearMap) {ω : Rˣ →* unitary 𝕜}
   (hω : ∀ x : Kˣ, ω (Units.map (algebraMap K R : K →* R) x) = 1)

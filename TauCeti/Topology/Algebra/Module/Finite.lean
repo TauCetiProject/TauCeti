@@ -37,9 +37,10 @@ section `M → Aⁿ` is a continuous injection, and so `M` is Hausdorff as soon 
 Kedlaya–Liu, Lemma 2.2.12(a), where the module topology of a finite projective module is
 identified with the subspace topology from such a summand embedding).
 
-The topology is kept as the explicit expression `moduleTopology A M` in the statements: these are
-theorem constructors for local instances, rather than global instances whose heads would hide the
-topology on `M` from typeclass search.
+The theorems named `_moduleTopology` keep the topology as the explicit expression
+`moduleTopology A M`: these are theorem constructors for local instances, rather than global
+instances whose heads would hide the topology on `M` from typeclass search. The theorems named
+`_of_isModuleTopology` apply to any topology on `M` with `IsModuleTopology A M`.
 
 ## Main results
 

@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.Quaternion.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.DivisionAlgebra.CentralCharacterL2
 public import TauCeti.NumberTheory.Quaternion.Adelic.Character
+public import TauCeti.NumberTheory.Quaternion.Adelic.Cocompact
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
-import TauCeti.NumberTheory.Quaternion.Adelic.Cocompact
 import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.Character
 import TauCeti.Topology.Algebra.Group.Units
 
@@ -25,17 +25,18 @@ irreducible representations of `D(𝔸)ˣ` with finite multiplicities
 (`TauCeti.GlobalNumberFields.isDiscretelyDecomposable_unitsCentralCharacterL2`,
 `TauCeti.GlobalNumberFields.finiteDimensional_contIntertwiningMap_unitsCentralCharacterL2`). This
 file determines its one-dimensional constituents: they are the lines spanned by the functions
-`χ ∘ Nrd`, for the Hecke characters `χ` of `F` with `χ² = ω`, and each occurs with multiplicity one.
+`χ ∘ Nrd`, for the Hecke characters `χ` of `F` with `χ² = ω`, and each occurs with multiplicity one
+if the measure is nonzero.
 
 These are the constituents that the Jacquet–Langlands correspondence with cuspidal representations
 of `GL₂` leaves out. The results on them only need a finite invariant measure on
-`Dˣ 𝔸ˣ \ D(𝔸)ˣ`, which exists if `D` is a division algebra
-(`TauCeti.GlobalNumberFields.exists_smulInvariantMeasure_unitsMulIdeles`).
+`Dˣ 𝔸ˣ \ D(𝔸)ˣ`, and the space is nonzero only if the measure is. A nonzero one exists if `D` is a
+division algebra (`TauCeti.GlobalNumberFields.exists_smulInvariantMeasure_unitsMulIdeles`).
 
 ## Main definitions
 
-* `TauCeti.QuaternionAlgebra.rationalUnitsMulIdeles`: the subgroup `Dˣ 𝔸ˣ` of `D(𝔸)ˣ`.
-* `TauCeti.QuaternionAlgebra.rationalUnitsMulIdelesCharacter`: the character `d z ↦ ω z` on it.
+* `TauCeti.QuaternionAlgebra.rationalUnitsMulIdelesCharacter`: the character `d z ↦ ω z` on the
+  subgroup `Dˣ 𝔸ˣ` of `D(𝔸)ˣ`, which is `TauCeti.QuaternionAlgebra.rationalUnitsMulIdeles`.
 
 The space `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` is `TauCeti.GlobalNumberFields.UnitsCentralCharacterL2`, for the
 coefficientwise map `ℍ[F,a,b] → ℍ[𝔸_F,a,b]`.
@@ -46,8 +47,9 @@ coefficientwise map `ℍ[F,a,b] → ℍ[𝔸_F,a,b]`.
   the space if `χ² = ω`.
 * `TauCeti.QuaternionAlgebra.toEquivariantL2_heckeCharacter_comp_normIdeleClass_ne_zero`: it is
   nonzero if the measure is.
-* `TauCeti.QuaternionAlgebra.mem_span_heckeCharacter_comp_normIdeleClass_iff`: it has multiplicity
-  one.
+* `TauCeti.QuaternionAlgebra.mem_span_heckeCharacter_comp_normIdeleClass_iff`: the vectors on
+  which `D(𝔸)ˣ` acts through `χ ∘ Nrd` are its multiples. So it has multiplicity one if the measure
+  is nonzero.
 * `TauCeti.QuaternionAlgebra.existsUnique_heckeCharacter_comp_normIdeleClass_eq_span`: every
   one-dimensional invariant subspace is spanned by `χ ∘ Nrd` for a unique Hecke character `χ` with
   `χ² = ω`.
@@ -65,11 +67,6 @@ open scoped NumberField.AdeleRing Quaternion
 namespace TauCeti.QuaternionAlgebra
 
 variable {F : Type*} [Field F] [NumberField F] (a b : Fˣ)
-
-/-- The subgroup `Dˣ 𝔸ˣ` of the units of `ℍ[𝔸_F,a,b]`, for `D = ℍ[F,a,b]`. -/
-noncomputable abbrev rationalUnitsMulIdeles :
-    Subgroup ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ :=
-  unitsMulIdeles (mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
 
 variable {ω : 𝔸[F]ˣ →* unitary ℂ}
   (hω : ∀ x : Fˣ, ω (Units.map (algebraMap F 𝔸[F] : F →* 𝔸[F]) x) = 1)
@@ -89,7 +86,7 @@ variable [MeasurableSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F
   [BorelSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ]
 
 /-- A character `χ` with `χ² = ω` is unitary, so `χ ∘ Nrd` is a unitary character of `D(𝔸)ˣ`. It
-is continuous, and restricts to `d z ↦ ω z` on `Dˣ 𝔸ˣ`. -/
+is measurable, and restricts to `d z ↦ ω z` on `Dˣ 𝔸ˣ`. -/
 private theorem exists_unitary_eq_heckeCharacter_comp_normIdeleClass (χ : HeckeCharacter F)
     (hχ : ∀ z : 𝔸[F]ˣ, (χ (QuotientGroup.mk z) : ℂ) ^ 2 = ω z) :
     ∃ ψ : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ →* unitary ℂ,
@@ -140,9 +137,10 @@ variable [SMulInvariantMeasure ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F �
     ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) ρ]
 
 variable {a b} in
-/-- **`χ ∘ Nrd` has multiplicity one.** Let `χ` be a Hecke character of `F` with `χ² = ω`. The
-vectors of `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` on which `D(𝔸)ˣ` acts through the character `χ ∘ Nrd` are the
-multiples of the function `χ ∘ Nrd`. -/
+/-- **`χ ∘ Nrd` has multiplicity at most one**, and exactly one if `ρ ≠ 0`, by
+`TauCeti.QuaternionAlgebra.toEquivariantL2_heckeCharacter_comp_normIdeleClass_ne_zero`. Let `χ` be a
+Hecke character of `F` with `χ² = ω`. The vectors of `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` on which `D(𝔸)ˣ`
+acts through the character `χ ∘ Nrd` are the multiples of the function `χ ∘ Nrd`. -/
 theorem mem_span_heckeCharacter_comp_normIdeleClass_iff {χ : HeckeCharacter F}
     (hχ : ∀ z : 𝔸[F]ˣ, (χ (QuotientGroup.mk z) : ℂ) ^ 2 = ω z)
     {u : UnitsCentralCharacterL2 (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl

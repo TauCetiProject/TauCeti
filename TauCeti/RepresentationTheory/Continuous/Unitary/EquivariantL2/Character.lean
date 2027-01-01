@@ -31,7 +31,7 @@ almost everywhere a multiple of `χ`.
 * `TauCeti.EquivariantL2.toEquivariantL2_character_ne_zero`: it is nonzero if `ρ` is.
 * `TauCeti.EquivariantL2.continuous_of_forall_rightTranslation_apply_eq_smul`: a character through
   which `G` acts on a nonzero vector is continuous.
-* `TauCeti.EquivariantL2.coe_apply_eq_of_forall_rightTranslation_apply_eq_smul`: a character
+* `TauCeti.EquivariantL2.apply_coe_eq_of_forall_rightTranslation_apply_eq_smul`: a character
   through which `G` acts on a nonzero vector extends `ω`.
 * `TauCeti.EquivariantL2.isFiniteMeasure_of_forall_rightTranslation_apply_eq_smul`: such a character
   exists only if `ρ` is finite.
@@ -135,7 +135,7 @@ theorem continuous_of_forall_rightTranslation_apply_eq_smul {u : EquivariantL2 �
 
 /-- If `G` acts on a nonzero vector of `L²(H \ G, ω; ρ)` through the character `χ`, then `χ`
 restricts to `ω` on `H`. -/
-theorem coe_apply_eq_of_forall_rightTranslation_apply_eq_smul {u : EquivariantL2 ω ρ 𝕜}
+theorem apply_coe_eq_of_forall_rightTranslation_apply_eq_smul {u : EquivariantL2 ω ρ 𝕜}
     (hu : u ≠ 0) (h : ∀ g, rightTranslation G 𝕜 ω ρ g u = (χ g : 𝕜) • u) (k : H) :
     χ k = ω k := by
   have hχ := (continuous_subtypeVal.comp
@@ -170,8 +170,10 @@ theorem isFiniteMeasure_of_forall_rightTranslation_apply_eq_smul {u : Equivarian
     ((memLp_congr_ae hρ).1 hf.memLp_norm)).elim (fun h0 ↦ (hc (norm_eq_zero.1 h0)).elim)
       fun hlt ↦ ⟨hlt⟩
 
-/-- **Multiplicity one.** Let `χ` be a unitary character of `G` that restricts to `ω` on `H`. The
-vectors of `L²(H \ G, ω; ρ)` on which `G` acts through `χ` are the multiples of `χ`. -/
+/-- **Multiplicity at most one**, and exactly one if `ρ ≠ 0`, by
+`TauCeti.EquivariantL2.toEquivariantL2_character_ne_zero`. Let `χ` be a unitary character of `G`
+that lies in `L²(H \ G, ω; ρ)`. The vectors of this space on which `G` acts through `χ` are the
+multiples of `χ`. -/
 theorem mem_span_character_iff (hχ : IsEquivariantL2 ω ρ fun g ↦ (χ g : 𝕜))
     {u : EquivariantL2 ω ρ 𝕜} :
     u ∈ Submodule.span 𝕜 {hχ.toEquivariantL2} ↔
@@ -215,7 +217,7 @@ theorem exists_character_eq_span_of_finrank_eq_one
     simpa using! congrArg Subtype.val (hψ ⟨g, Subgroup.mem_top g⟩ w)
   have hv0 : (v : EquivariantL2 ω ρ 𝕜) ≠ 0 := by simpa using hv
   have hcont := continuous_of_forall_rightTranslation_apply_eq_smul hv0 fun g ↦ hχW g v
-  have hω := coe_apply_eq_of_forall_rightTranslation_apply_eq_smul hv0 fun g ↦ hχW g v
+  have hω := apply_coe_eq_of_forall_rightTranslation_apply_eq_smul hv0 fun g ↦ hχW g v
   have := isFiniteMeasure_of_forall_rightTranslation_apply_eq_smul hv0 fun g ↦ hχW g v
   have hχ := isEquivariantL2_character (ρ := ρ) (continuous_subtypeVal.comp hcont).measurable hω
   refine ⟨χ, hcont, hω, hχ, Submodule.eq_of_le_of_finrank_le

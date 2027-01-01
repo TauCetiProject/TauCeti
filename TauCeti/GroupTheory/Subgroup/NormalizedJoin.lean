@@ -160,7 +160,7 @@ theorem liftSupRangeOfLeNormalizer_of_mem {γ : G} (hγ : γ ∈ Γ) (h : γ ∈
 
 /-- The homomorphism `γ ζ(z) ↦ ω z` restricts to `ω`. -/
 @[simp]
-theorem liftSupRangeOfLeNormalizer_apply (z : Z) (h : ζ z ∈ Γ ⊔ ζ.range) :
+theorem liftSupRangeOfLeNormalizer_right (z : Z) (h : ζ z ∈ Γ ⊔ ζ.range) :
     liftSupRangeOfLeNormalizer Γ ζ hζ ω hω ⟨ζ z, h⟩ = ω z := by
   simpa using liftSupRangeOfLeNormalizer_mul Γ ζ hζ ω hω Γ.one_mem z (by simpa using h)
 
@@ -172,7 +172,7 @@ theorem eq_liftSupRangeOfLeNormalizer {φ : ↥(Γ ⊔ ζ.range) →* M}
   refine Γ.sup_hom_ext ζ.range (fun γ ↦ ?_) ?_
   · exact (hΓ γ γ.property).trans (liftSupRangeOfLeNormalizer_of_mem Γ ζ hζ ω hω γ.property _).symm
   · rintro ⟨_, z, rfl⟩
-    exact (hZ z).trans (liftSupRangeOfLeNormalizer_apply Γ ζ hζ ω hω z _).symm
+    exact (hZ z).trans (liftSupRangeOfLeNormalizer_right Γ ζ hζ ω hω z _).symm
 
 end Trivial
 

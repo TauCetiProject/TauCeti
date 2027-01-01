@@ -19,8 +19,6 @@ products of its vectors. This file expresses the coordinates of any product in t
 * `Module.Basis.repr_mul`: the coordinates of a product in terms of the structure constants.
 * `Module.Basis.exists_repr_ne_zero_of_repr_mul_ne_zero`: a basis vector occurring in `x * y`
   occurs in `b i * b j` for some `b i` occurring in `x` and some `b j` occurring in `y`.
-* `Module.Basis.exists_repr_mul_repr_ne_zero`: if `x * y ≠ 0`, then some product of a coordinate of
-  `x` and a coordinate of `y` is nonzero.
 -/
 
 public section
@@ -49,14 +47,5 @@ theorem exists_repr_ne_zero_of_repr_mul_ne_zero {x y : A} {k : ι} (h : b.repr (
   obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero hi
   exact ⟨i, j, left_ne_zero_of_mul hj, left_ne_zero_of_mul (right_ne_zero_of_mul hj),
     right_ne_zero_of_mul (right_ne_zero_of_mul hj)⟩
-
-/-- If `x * y` is nonzero, then some product of a coordinate of `x` and a coordinate of `y` is
-nonzero. -/
-theorem exists_repr_mul_repr_ne_zero {x y : A} (h : x * y ≠ 0) :
-    ∃ i j, b.repr x i * b.repr y j ≠ 0 := by
-  contrapose! h
-  refine b.ext_elem fun k ↦ ?_
-  rw [repr_mul]
-  simp [Finsupp.sum, ← mul_assoc, h]
 
 end Module.Basis
