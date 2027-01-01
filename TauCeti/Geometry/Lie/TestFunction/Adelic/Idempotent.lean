@@ -168,9 +168,24 @@ variable {J : OpenSubgroup Gf} {hJ : IsCompact (J : Set Gf)}
 
 /-- The adelic test function `a ⊗ e_J`, for a test function `a` on `G` and the normalized indicator
 `e_J` of a compact open subgroup `J` of `Gf`. -/
-abbrev levelTestFunction [SeparatelyContinuousMul Gf] {ν : HaarMeasureWithValues ℂ Gf}
+def levelTestFunction [SeparatelyContinuousMul Gf] {ν : HaarMeasureWithValues ℂ Gf}
     (hν : IsUnit (ν (J.toCompactOpens hJ))) (a : LieTestFunction I G) : AdelicTestFunction I G Gf :=
   a ⊗ₜ[ℂ] (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported
+
+/-- `a ⊗ e_J` as a pure tensor. -/
+theorem levelTestFunction_eq_tmul [SeparatelyContinuousMul Gf] {ν : HaarMeasureWithValues ℂ Gf}
+    (hν : IsUnit (ν (J.toCompactOpens hJ))) (a : LieTestFunction I G) :
+    levelTestFunction hν a =
+      a ⊗ₜ[ℂ] (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported :=
+  (rfl)
+
+/-- The value of `a ⊗ e_J` at `(g, h)` is `a g * e_J h`. -/
+@[simp]
+theorem toFunction_levelTestFunction [SeparatelyContinuousMul Gf] {ν : HaarMeasureWithValues ℂ Gf}
+    (hν : IsUnit (ν (J.toCompactOpens hJ))) (a : LieTestFunction I G) (p : G × Gf) :
+    toFunction I G Gf (levelTestFunction hν a) p =
+      a p.1 * (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported.val p.2 := by
+  rw [levelTestFunction_eq_tmul, toFunction_tmul]
 
 /-- **Integration against `a ⊗ e_J`.** If `Φ` is constant on the sets `{g} × J`, then its integral
 against `a ⊗ e_J` over `G × Gf` is the integral of `Φ (·, 1)` against `a` over `G`. The normalized
@@ -188,7 +203,7 @@ theorem integral_levelTestFunction_smul [IsTopologicalGroup Gf] [T2Space Gf] [Me
     exact HeckeAlgebra.integral_normalizedIndicator hm
   have hpt (p : Gf × G) : toFunction I G Gf (levelTestFunction hm a) p.swap • Φ p.swap =
       (e : LocallyConstant Gf ℂ) p.1 • a p.2 • Φ (p.2, 1) := by
-    rw [toFunction_tmul, mul_comm, mul_smul, Prod.fst_swap, Prod.snd_swap]
+    rw [toFunction_levelTestFunction, mul_comm, mul_smul, Prod.fst_swap, Prod.snd_swap]
     by_cases hp : p.1 ∈ J
     · rw [← hΦ _ _ hp, Prod.swap]
     · simp [e, hp]

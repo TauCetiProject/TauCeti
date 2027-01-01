@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.Analysis.Asymptotics.ModerateGrowth
 public import TauCeti.RepresentationTheory.GFinite
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
+import TauCeti.RepresentationTheory.GFinite.Conj
 
 /-!
 # Automorphic forms on a product of groups
@@ -89,14 +90,10 @@ theorem isGFinite_rightTranslate [Group G] [ContMDiffMul I ∞ G] {K : Subgroup 
     (y : G × D) :
     Representation.IsGFinite
       ((R).comp ((MonoidHom.inl G D).comp (MulAut.conj y.1 • K).subtype)) (R y f) := by
-  -- `R y` intertwines the action of `K`, pulled back to the conjugate, with that of the conjugate.
-  refine (hf.comp (Subgroup.equivSMul (MulAut.conj y.1) K).symm.toMonoidHom).map
-    (LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (R y) fun u f ↦ ?_)
-  have hu : y * (((Subgroup.equivSMul (MulAut.conj y.1) K).symm u : G), 1) = ((u : G), 1) * y := by
-    have h := Subgroup.equivSMul_symm_apply_coe (MulAut.conj y.1) K u
-    rw [MulAut.smul_def, MulAut.conj_inv_apply] at h
-    ext <;> simp [h, mul_assoc]
-  simpa [← mul_apply_eq_comp, ← map_mul] using congr(R $hu f)
+  refine hf.apply_of_semiconjBy (Subgroup.equivSMul (MulAut.conj y.1) K).symm.toMonoidHom fun u ↦ ?_
+  have h := Subgroup.equivSMul_symm_apply_coe (MulAut.conj y.1) K u
+  rw [MulAut.smul_def, MulAut.conj_inv_apply] at h
+  ext <;> simp [h, mul_assoc]
 
 variable [CompleteSpace E] [Group G] [LieGroup I ∞ G]
 

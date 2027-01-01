@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.Geometry.Lie.TestFunction.Adelic.Idempotent
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Weighted
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.RepresentationTheory.Continuous.Integrated.Adelic
@@ -209,12 +210,11 @@ variable [IsTopologicalGroup G] [SecondCountableTopology G] [BorelSpace G]
 measure `ν ≠ 0`, are equal. -/
 theorem eq_of_ae_eq_out (hf : f ∈ leftInvariant I Γ) (hg : g ∈ leftInvariant I Γ)
     (h : (fun q : orbitRel.Quotient Γ (G × D) ↦ f.val q.out) =ᵐ[ν] fun q ↦ g.val q.out) :
-    f = g := by
+    f = g :=
   have := I.t1Space G
-  have h' := (Γ.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure haar ν).ae_eq_comp h
-  simp only [Function.comp_def, apply_out_mk hf, apply_out_mk hg] at h'
-  exact Subtype.ext (((adelicSmoothFunctions.continuous f).ae_eq_iff_eq haar
-    (adelicSmoothFunctions.continuous g)).1 h')
+  Subtype.ext <| Γ.eq_of_continuous_of_ae_eq_out (adelicSmoothFunctions.continuous f)
+    (adelicSmoothFunctions.continuous g) (fun γ x ↦ mem_leftInvariant_iff.1 hf γ γ.property x)
+    (fun γ x ↦ mem_leftInvariant_iff.1 hg γ γ.property x) h
 
 /-- For `ν ≠ 0`, a left `Γ`-invariant smooth function of finite level is determined by its
 class. -/
@@ -424,10 +424,8 @@ private theorem integral_levelTestFunction_mul_mk (J : OpenSubgroup D) (hJ : IsC
       u (Quotient.mk (orbitRel Γ (G × D)) (x * y)) ∂(haar : Measure G).prod haar =
         ∫ y, β y * F (x.1 * y, x.2) ∂haar := by
   have := I.t1Space G
-  have hu' : (fun x ↦ u (Quotient.mk (orbitRel Γ (G × D)) x)) =ᵐ[(haar : Measure G).prod haar] F :=
-    ((Γ.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure _ ν).ae_eq_comp hu).trans
-      (.of_forall fun x ↦ TauCeti.MulAction.apply_out_mk_of_smul_invariant (G := Γ) (F := F)
-        (fun γ x ↦ hFΓ γ γ.property x) x)
+  have hu' := Γ.comp_mk_ae_eq_of_ae_eq_out ((haar : Measure G).prod haar)
+    (fun γ x ↦ hFΓ γ γ.property x) hu
   refine .trans ?_ <| (AdelicTestFunction.integral_levelTestFunction_smul haar
     (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ haar J hJ) β (Φ := fun y ↦ F (x * y))
     fun g j hj ↦ by simpa [Prod.mul_def] using hFJ (x.1 * g) x.2 j hj).trans <| by
@@ -477,7 +475,7 @@ private theorem exists_mem_leftInvariantLevel_of_levelOperator_eq (hp : p ≠ �
     have h1 : (x, t * j) * (((1, j) : G × D)⁻¹ * y) = (x, t) * y := by simp [Prod.mul_def]
     have h2 : AdelicTestFunction.toFunction I G D Φ (((1, j) : G × D)⁻¹ * y) =
         AdelicTestFunction.toFunction I G D Φ y := by
-      simp only [hΦ, AdelicTestFunction.toFunction_tmul, Prod.fst_mul, Prod.snd_mul,
+      simp only [hΦ, AdelicTestFunction.toFunction_levelTestFunction, Prod.fst_mul, Prod.snd_mul,
         Prod.fst_inv, Prod.snd_inv, inv_one, one_mul]
       rw [HeckeAlgebra.normalizedIndicator_apply_mul_left _ (J.inv_mem hj)]
     dsimp only
@@ -636,10 +634,8 @@ particular every automorphic form, has a class in `Lᵖ`, for a finite measure. 
 theorem mem_leftInvariantMemLp_of_compactSpace [ContinuousConstSMul D D]
     [OpensMeasurableSpace G] [OpensMeasurableSpace D] [SecondCountableTopologyEither G D]
     [IsFiniteMeasure ν] (hf : f ∈ leftInvariant I Γ) : f ∈ leftInvariantMemLp I Γ p ν := by
-  have hm : Measurable fun q : orbitRel.Quotient Γ (G × D) ↦ f.val q.out :=
-    measurable_from_quotient.2 <| by
-      simpa only [Function.comp_def, Quotient.mk''_eq_mk, apply_out_mk hf] using
-        (adelicSmoothFunctions.continuous f).measurable
+  have hm := (adelicSmoothFunctions.continuous f).stronglyMeasurable.comp_out_of_smul_invariant
+    (H := Γ) fun γ x ↦ mem_leftInvariant_iff.1 hf γ γ.property x
   obtain ⟨C, hC⟩ := exists_forall_norm_le_of_compactSpace hf
   exact mem_leftInvariantMemLp_iff.2
     ⟨hf, .of_bound hm.aestronglyMeasurable C (.of_forall fun q ↦ hC q.out)⟩

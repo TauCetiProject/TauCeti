@@ -48,7 +48,9 @@ Some hypothesis such as `ν ≠ 0` is needed: for `ν = 0` a class does not dete
 ## Main results
 
 * `Subgroup.mem_cuspidalLp_iff_of_continuous`: a class represented by a continuous function on `𝒢`
-  is cuspidal exactly when the constant terms of that function vanish identically.
+  is cuspidal exactly when the constant terms of that function vanish identically, and
+  `Subgroup.mem_cuspidalLp_iff_of_ae_eq_out`: the same for a class that is represented on `Γ \ 𝒢` by
+  a continuous left `Γ`-invariant function.
 * `Subgroup.isClosed_cuspidalLp`: the cuspidal subspace is closed.
 * `Subgroup.lpRightTranslation_mem_cuspidalLp`: it is stable under right translation.
 * `Subgroup.cuspidalLp_le_of_conj`: it depends only on the `Γ`-conjugacy classes of the subgroups
@@ -199,6 +201,13 @@ theorem mem_cuspidalLp_iff_of_continuous (μ : Measure 𝒢) [μ.IsHaarMeasure] 
   have : SecondCountableTopology (N i) := TopologicalSpace.Subtype.secondCountableTopology _
   exact (Γ.continuous_constantTerm (N i) hf fun γ hγ ↦ congrFun (hinv γ hγ.1)).ae_eq_iff_eq μ
     continuous_zero
+
+/-- If the class `u` is represented on `Γ \ 𝒢` by a continuous left `Γ`-invariant function `f`, then
+`u` is cuspidal exactly when all constant terms of `f` vanish identically. -/
+theorem mem_cuspidalLp_iff_of_ae_eq_out {u : Lp V p ν} {f : 𝒢 → V} (hf : Continuous f)
+    (hinv : ∀ (γ : Γ) (g : 𝒢), f (γ * g) = f g) (hu : u =ᵐ[ν] fun q ↦ f q.out) :
+    u ∈ Γ.cuspidalLp V p ν N 𝕜 ↔ ∀ i, Γ.constantTerm (N i) f = 0 :=
+  Γ.mem_cuspidalLp_iff_of_continuous haar hf (Γ.comp_mk_ae_eq_of_ae_eq_out haar hinv hu)
 
 variable (N) in
 /-- The cuspidal subspace is closed in `Lᵖ(Γ \ 𝒢)`. -/

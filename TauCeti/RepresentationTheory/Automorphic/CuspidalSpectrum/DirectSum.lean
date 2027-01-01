@@ -95,9 +95,8 @@ theorem mem_cuspidalLp_iff_of_ae_eq_out [IsFiniteMeasureOnCompacts ν]
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ) {u : Lp ℂ p ν}
     (hu : u =ᵐ[ν] fun q ↦ f.val q.out) :
     u ∈ Γ.cuspidalLp ℂ p ν N ℂ ↔ ∀ i, Γ.constantTerm (N i) f.val = 0 :=
-  Γ.mem_cuspidalLp_iff_of_continuous haar (adelicSmoothFunctions.continuous f)
-    (((Γ.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure haar ν).ae_eq_comp hu).trans
-      (.of_forall (apply_out_mk hf)))
+  Γ.mem_cuspidalLp_iff_of_ae_eq_out (adelicSmoothFunctions.continuous f)
+    (fun γ x ↦ mem_leftInvariant_iff.1 hf γ γ.property x) hu
 
 variable [LieGroup I ∞ G] [CompleteSpace E] {K : Subgroup G}
 
