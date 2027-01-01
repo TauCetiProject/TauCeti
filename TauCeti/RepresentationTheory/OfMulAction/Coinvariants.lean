@@ -35,6 +35,8 @@ construction using invariant orbit sums, this works even for infinite orbits.
 
 * `Representation.Equiv.ofMulActionOrbitRelQuotientViaCoinvariants_single_mk`: the image of
   a basis term at an orbit, computed using any representative.
+* `Representation.Equiv.symm_ofMulActionOrbitRelQuotientViaCoinvariants`: descent commutes
+  with taking inverses.
 * `Representation.IsPermutation.isAddTorsionFree_coinvariants`: the coinvariants of a permutation
   representation are torsion-free if `k` is.
 -/
@@ -115,6 +117,25 @@ theorem ofMulActionOrbitRelQuotientViaCoinvariants_single_mk (x : X) (r : k) :
   simp only [ofMulActionOrbitRelQuotientViaCoinvariants, mk_apply, LinearEquiv.trans_apply,
     ofMulActionCoinvariantsEquiv_symm_single, LinearEquiv.ofBijective_apply, Coinvariants.map_mk,
     ofMulActionCoinvariantsEquiv_mk, IntertwiningMap.coe_mk, coe_toLinearMap]
+
+/-- The inverse of the equivalence on orbit modules is induced by the inverse of `e`. -/
+@[simp]
+theorem symm_ofMulActionOrbitRelQuotientViaCoinvariants :
+    (e.ofMulActionOrbitRelQuotientViaCoinvariants I).symm =
+      e.symm.ofMulActionOrbitRelQuotientViaCoinvariants I := by
+  have h (v : k[X]) :
+      e.ofMulActionOrbitRelQuotientViaCoinvariants I
+          (mapDomainLinearMap k k (Quotient.mk (orbitRel I X)) v) =
+        mapDomainLinearMap k k (Quotient.mk (orbitRel I Y)) (e v) := by
+    induction v using MonoidAlgebra.induction_linear <;> simp [*]
+  refine Representation.Equiv.ext <| funext fun v ↦ ?_
+  induction v using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add v w hv hw => simp [hv, hw]
+  | single ω r =>
+    induction ω using Quotient.inductionOn with | h y => ?_
+    apply EquivLike.injective (e.ofMulActionOrbitRelQuotientViaCoinvariants I)
+    simp [h]
 
 end Equiv
 
