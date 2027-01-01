@@ -11,7 +11,6 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
 import TauCeti.Analysis.Normed.Group.InfiniteSum
-import TauCeti.Analysis.Normed.Module.WeaklyUnconditionallyCauchy
 import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.RandomSums.Expansion
@@ -28,9 +27,9 @@ For independent symmetric scalar coordinates and finite `p ≥ 1`, a series with
 `Lᵖ` limit converges almost surely to that limit exactly when it gives an unconditional
 expansion in `Lᵖ`. For independent centered coordinates, comparison with a higher moment
 makes the almost sure limit automatically `p`-integrable. This applies to unit and standard
-Gaussian coordinates. If the Banach space contains no copy of `c₀`, bounded finite subsums
-suffice for summability in the first chaos. For independent centered series it suffices to
-bound the initial sums.
+Gaussian coordinates. For finite `p ≥ 1` and a Banach space containing no copy of `c₀`, an
+independent centered series is summable in the first chaos exactly when its initial sums are
+bounded (`ProbabilityTheory.iIndepFun.summable_chaosTerm_iff_bounded`).
 
 ## References
 
