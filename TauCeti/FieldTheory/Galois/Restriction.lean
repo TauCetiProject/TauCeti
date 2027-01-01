@@ -59,6 +59,8 @@ restriction, and conjugation transport properties.
   (`IntermediateField.restrictRestrictAlgEquivMapHom_self_injective`).
 * `IntermediateField.continuous_restrictRestrictAlgEquivMapHom`: this restriction is continuous for
   the Krull topologies.
+* `IntermediateField.restrictRestrictAlgEquivMapHom_comp_restrictNormalHom`: restricting through a
+  normal intermediate extension does not change the restriction.
 * `IntermediateField.units_map_val_restrictNormalHom`: the inclusion of units of a normal
   intermediate field intertwines restriction with the action on units.
 * `AlgHom.restrictNormalHom_comp`: precomposing the embedding with an automorphism conjugates
@@ -483,6 +485,22 @@ theorem IntermediateField.restrictRestrictAlgEquivMapHom_self_injective [Normal 
   AlgEquiv.ext fun x ↦ by
     rw [← IntermediateField.restrictRestrictAlgEquivMapHom_self_apply (F := F), h,
       IntermediateField.restrictRestrictAlgEquivMapHom_self_apply]
+
+/-- **Restriction through a normal intermediate extension.** For a tower `K ⊆ L ⊆ L'` with `L / K`
+normal and `H` contained in `L`, restricting `σ ∈ Gal(L'/K)` to `Gal(H/F)` is the same as first
+restricting `σ` to `Gal(L/K)`. -/
+theorem IntermediateField.restrictRestrictAlgEquivMapHom_comp_restrictNormalHom {L' : Type*}
+    [Field L'] [Algebra F L'] [Algebra K L'] [Algebra L L'] [Algebra H L'] [IsScalarTower F K L']
+    [IsScalarTower F H L'] [IsScalarTower K L L'] [IsScalarTower H L L'] [Normal K L] :
+    (IntermediateField.restrictRestrictAlgEquivMapHom F H K L).comp
+        (AlgEquiv.restrictNormalHom (F := K) (K₁ := L') L) =
+      IntermediateField.restrictRestrictAlgEquivMapHom F H K L' :=
+  MonoidHom.ext fun σ ↦ AlgEquiv.ext fun x ↦ (algebraMap H L').injective <| by
+    rw [MonoidHom.comp_apply, IsScalarTower.algebraMap_apply H L L',
+      IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply,
+      AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes,
+      ← IsScalarTower.algebraMap_apply,
+      IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply]
 
 end RestrictRestrict
 
