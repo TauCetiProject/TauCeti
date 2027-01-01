@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
-import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
-import TauCeti.Data.Matrix.DotProduct.Pi
+public import TauCeti.Analysis.InnerProductSpace.PairingSpace
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.LinearAlgebra.PiTensorProduct.SesquilinearForm
 public import TauCeti.RepresentationTheory.ClassicalGroups.TensorPower.Basic
 
 /-!
@@ -25,8 +26,8 @@ action of `g : GL n 𝕜` is the action of the conjugate transpose `star g`.
 ## Main results
 
 * `TauCeti.tensorPowerForm_tprod_tprod`: its value on pure tensors.
-* `TauCeti.isSymm_tensorPowerForm`, `TauCeti.tensorPowerForm_apply_self_pos`: it is Hermitian and
-  positive definite.
+* `TauCeti.isPosDef_tensorPowerForm`, `TauCeti.isSymm_tensorPowerForm`,
+  `TauCeti.tensorPowerForm_apply_self_pos`: it is Hermitian and positive definite.
 * `TauCeti.tensorPowerForm_tensorPowerRep_apply`: contravariance.
 -/
 
@@ -39,21 +40,21 @@ namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜] (n d : ℕ)
 
-/-- **The standard Hermitian form on a tensor power**: the form on `(𝕜ⁿ)^{⊗d}` for which the
-monomial basis `TauCeti.tensorPowerBasis` is orthonormal. By `TauCeti.tensorPowerForm_tprod_tprod`
-it is the product of the standard Hermitian forms of the tensor factors, so it does not depend on
-the basis. -/
+/-- **The standard Hermitian form on a tensor power** `(𝕜ⁿ)^{⊗d}`: the product
+`PiTensorProduct.sesqForm` of the standard Hermitian forms of the tensor factors. The monomial basis
+`TauCeti.tensorPowerBasis` is orthonormal for it (`TauCeti.tensorPowerForm_apply`). -/
 noncomputable def tensorPowerForm :
     (⨂[𝕜]^d (Fin n → 𝕜)) →ₗ⋆[𝕜] (⨂[𝕜]^d (Fin n → 𝕜)) →ₗ[𝕜] 𝕜 :=
-  Matrix.toLinearMapₛₗ₂ (starRingEnd 𝕜) (tensorPowerBasis 𝕜 n d) (tensorPowerBasis 𝕜 n d) 1
+  PiTensorProduct.sesqForm fun _ ↦
+    Matrix.toLinearMap₂'Aux (starRingEnd 𝕜) (RingHom.id 𝕜) 1
 
 variable {n d}
 
-/-- The value of the standard Hermitian form in the coordinates of the monomial basis. -/
-theorem tensorPowerForm_apply (x y : ⨂[𝕜]^d (Fin n → 𝕜)) :
-    tensorPowerForm n d x y =
-      ∑ w, star ((tensorPowerBasis 𝕜 n d).repr x w) * (tensorPowerBasis 𝕜 n d).repr y w := by
-  simp [tensorPowerForm, Matrix.one_apply]
+/-- The standard form of a tensor power is positive definite. -/
+instance isPosDef_tensorPowerForm : (tensorPowerForm (𝕜 := 𝕜) n d).IsPosDef := by
+  have := (PosDef.one (n := Fin n) (R := 𝕜)).isPosDef_toLinearMap₂'Aux
+  rw [tensorPowerForm]
+  infer_instance
 
 /-- On pure tensors, the standard Hermitian form of a tensor power is the product of the standard
 Hermitian forms of the factors. -/
@@ -61,25 +62,27 @@ Hermitian forms of the factors. -/
 theorem tensorPowerForm_tprod_tprod (x y : Fin d → Fin n → 𝕜) :
     tensorPowerForm n d (PiTensorProduct.tprod 𝕜 x) (PiTensorProduct.tprod 𝕜 y) =
       ∏ i, star (x i) ⬝ᵥ y i := by
-  rw [← prod_dotProduct_prod]
-  simp [tensorPowerForm_apply, tensorPowerBasis_def, dotProduct]
+  simp only [tensorPowerForm, PiTensorProduct.sesqForm_tprod_tprod, toLinearMap₂'Aux_star_apply,
+    one_mulVec]
+
+/-- The value of the standard Hermitian form in the coordinates of the monomial basis. -/
+theorem tensorPowerForm_apply (x y : ⨂[𝕜]^d (Fin n → 𝕜)) :
+    tensorPowerForm n d x y =
+      ∑ w, star ((tensorPowerBasis 𝕜 n d).repr x w) * (tensorPowerBasis 𝕜 n d).repr y w := by
+  have h (u v) : tensorPowerForm n d (tensorPowerBasis 𝕜 n d u) (tensorPowerBasis 𝕜 n d v) =
+      if u = v then 1 else 0 := by
+    simp [Pi.single_apply, Fintype.prod_ite_zero, funext_iff, eq_comm]
+  conv_lhs => rw [← (tensorPowerBasis 𝕜 n d).sum_repr x, ← (tensorPowerBasis 𝕜 n d).sum_repr y]
+  simp [-Basis.sum_repr, -tensorPowerBasis_apply, h, mul_comm]
 
 /-- The standard form of a tensor power is Hermitian. -/
-theorem isSymm_tensorPowerForm : (tensorPowerForm (𝕜 := 𝕜) n d).IsSymm where
-  eq x y := by
-    simp [tensorPowerForm_apply, mul_comm]
+theorem isSymm_tensorPowerForm : (tensorPowerForm (𝕜 := 𝕜) n d).IsSymm :=
+  LinearMap.IsPosDef.isSymm
 
-/-- The standard form of a tensor power is positive definite. -/
+/-- The standard form of a tensor power is positive on nonzero vectors, for the order of `𝕜`. -/
 theorem tensorPowerForm_apply_self_pos {x : ⨂[𝕜]^d (Fin n → 𝕜)} (hx : x ≠ 0) :
-    0 < tensorPowerForm n d x x := by
-  obtain ⟨w, hw⟩ : ∃ w, (tensorPowerBasis 𝕜 n d).repr x w ≠ 0 := by
-    contrapose! hx
-    exact (tensorPowerBasis 𝕜 n d).repr.map_eq_zero_iff.mp (Finsupp.ext hx)
-  rw [tensorPowerForm_apply]
-  exact Finset.sum_pos' (fun _ _ ↦ star_mul_self_nonneg _)
-    ⟨w, Finset.mem_univ w, by
-      rw [RCLike.star_def, RCLike.conj_mul]
-      exact_mod_cast pow_pos (norm_pos_iff.mpr hw) 2⟩
+    0 < tensorPowerForm n d x x :=
+  LinearMap.IsPosDef.apply_self_pos hx
 
 /-- **Contravariance of the standard form.** The adjoint of the action of `g` on a tensor power is
 the action of the conjugate transpose `star g`. -/

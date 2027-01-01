@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
+import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # Tensor maps of families of linear maps
@@ -17,8 +19,10 @@ tensor maps is the tensor map of the family whose `k`-th factor is the sum of th
 factors. It also records that a tensor map over an empty index type is the identity, that the
 tensor map of factorwise left inverses is a left inverse, that a semilinear tensor map along `σ`
 over an empty index type is `σ` under the scalar identification `PiTensorProduct.isEmptyEquiv`,
-that a tensor map with a zero factor is zero, that a tensor map with surjective factors is
-surjective, and that scaling every factor of a tensor map scales it by the product of the scalars.
+that a tensor map with a zero factor is zero, that the range of a tensor map is monotone in the
+ranges of the factors, that a tensor map with surjective factors is surjective, and that scaling
+every factor of a tensor map scales it by the product of the scalars. Finally, every tensor comes
+from a tensor product of finitely generated submodules of the factors.
 
 ## Main results
 
@@ -33,9 +37,20 @@ surjective, and that scaling every factor of a tensor map scales it by the produ
 * `TauCeti.PiTensorProduct.isEmptyEquiv_map`: over an empty index type, a tensor map along
   `σ : R →+* S` is `σ` under the identifications of the tensor products with the scalars.
 * `TauCeti.PiTensorProduct.map_eq_zero_of_eq_zero`: a tensor map with a zero factor is zero.
+* `TauCeti.PiTensorProduct.range_map_mono`: the range of a tensor map is monotone in the ranges of
+  its factors.
 * `TauCeti.PiTensorProduct.map_surjective`: a tensor map with surjective factors is surjective.
 * `TauCeti.PiTensorProduct.map_smul_univ`: scaling the `i`-th factor of a tensor map by `c i` for
   every `i` scales the tensor map by `∏ i, c i`.
+* `PiTensorProduct.exists_fg_mem_range_map_subtype`: every tensor lies in the image of the tensor
+  product of some finitely generated submodules of the factors.
+
+## References
+
+* `TauCeti.PiTensorProduct.range_map_mono` and `PiTensorProduct.exists_fg_mem_range_map_subtype` are
+  the versions for families of Mathlib's `TensorProduct.range_map_mono` and
+  `TensorProduct.exists_finite_submodule_of_setFinite`; the latter is by Jz Pan, and its proof is
+  followed here.
 -/
 
 public section
@@ -106,15 +121,24 @@ theorem map_eq_zero_of_eq_zero (f : ∀ i, s i →ₛₗ[σ] u i) {k : ι} (hk :
   ext v
   simpa using (PiTensorProduct.tprod S).map_coord_zero k (by simp [hk])
 
+/-- The range of a tensor map is monotone in the ranges of its factors. In particular the image of
+`⨂ i, P i` in `⨂ i, u i` is monotone in the family of submodules `P i`. -/
+theorem range_map_mono {S' : Type*} [CommSemiring S'] {σ' : S' →+* S} [RingHomSurjective σ]
+    [RingHomSurjective σ'] {s' : ι → Type*} [∀ i, AddCommMonoid (s' i)] [∀ i, Module S' (s' i)]
+    {f : ∀ i, s i →ₛₗ[σ] u i} {g : ∀ i, s' i →ₛₗ[σ'] u i}
+    (h : ∀ i, LinearMap.range (f i) ≤ LinearMap.range (g i)) :
+    LinearMap.range (PiTensorProduct.map f) ≤ LinearMap.range (PiTensorProduct.map g) := by
+  simp_rw [PiTensorProduct.map_range_eq_span_tprod]
+  refine Submodule.span_mono ?_
+  rintro _ ⟨m, rfl⟩
+  choose n hn using fun i ↦ h i (LinearMap.mem_range_self (f i) (m i))
+  exact ⟨n, by simp only [hn]⟩
+
 /-- A tensor map with surjective factors is surjective. The index type may be infinite. -/
 theorem map_surjective [RingHomSurjective σ] {f : ∀ i, s i →ₛₗ[σ] u i}
     (hf : ∀ i, Function.Surjective (f i)) : Function.Surjective (PiTensorProduct.map f) := by
-  choose g hg using hf
-  rw [← LinearMap.range_eq_top, PiTensorProduct.map_range_eq_span_tprod, eq_top_iff,
-    ← PiTensorProduct.span_tprod_eq_top]
-  refine Submodule.span_mono ?_
-  rintro _ ⟨q, rfl⟩
-  exact ⟨fun i ↦ g i (q i), by simp only [hg]⟩
+  rw [← LinearMap.range_eq_top, eq_top_iff, ← LinearMap.range_id, ← PiTensorProduct.map_id]
+  exact range_map_mono fun i ↦ by rw [LinearMap.range_eq_top.2 (hf i)]; exact le_top
 
 /-- Scaling the `i`-th factor of a tensor map by `c i`, for every `i`, scales the tensor map by
 `∏ i, c i`. This is `MultilinearMap.map_smul_univ` for `PiTensorProduct.mapMultilinear`, stated in
@@ -127,3 +151,25 @@ theorem map_smul_univ [Fintype ι] (c : ι → S) (f : ∀ i, s i →ₛₗ[σ] 
 end semilinear
 
 end TauCeti.PiTensorProduct
+
+namespace PiTensorProduct
+
+open TauCeti.PiTensorProduct
+
+/-- Every tensor lies in the image of `⨂ i, P i` for some finitely generated submodules `P i` of the
+factors. -/
+theorem exists_fg_mem_range_map_subtype {ι R : Type*} [CommSemiring R] {V : ι → Type*}
+    [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)] (x : ⨂[R] i, V i) :
+    ∃ P : ∀ i, Submodule R (V i), (∀ i, (P i).FG) ∧
+      x ∈ LinearMap.range (map fun i ↦ (P i).subtype) := by
+  induction x using PiTensorProduct.induction_on with
+  | smul_tprod r v =>
+    exact ⟨fun i ↦ R ∙ v i, fun i ↦ Submodule.fg_span_singleton _, r • tprod R fun i ↦
+      ⟨v i, Submodule.mem_span_singleton_self _⟩, by simp⟩
+  | add x y hx hy =>
+    obtain ⟨P, hP, hx⟩ := hx
+    obtain ⟨Q, hQ, hy⟩ := hy
+    exact ⟨fun i ↦ P i ⊔ Q i, fun i ↦ (hP i).sup (hQ i),
+      add_mem (range_map_mono (fun i ↦ by simp) hx) (range_map_mono (fun i ↦ by simp) hy)⟩
+
+end PiTensorProduct
