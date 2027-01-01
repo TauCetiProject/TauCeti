@@ -47,7 +47,7 @@ bounds `ū(x) ≤ C₀ (ū(y) + F)` with `F = ‖f‖_{Lⁿ(Ω)} / λ`, since `r
 ball is at most the one on `Ω`. As `ū ≥ 0` on `Ω`, the shifted function `w = ū + F` then satisfies
 the multiplicative comparisons `w(x) ≤ (C₀ + 1) w(y)` on `B(z, r)`, with a constant uniform over
 all admissible data. The covering argument of the harmonic Harnack inequality on compact sets
-(`IsPreconnected.exists_eventually_forall_le_mul_of_locally`) propagates them across the
+(`IsPreconnected.exists_forall_le_mul_of_locally`) propagates them across the
 preconnected `Ω` to a comparison with a base point that is uniform over `K`.
 
 ## References
@@ -197,8 +197,6 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
         ∀ x ∈ K, ∀ y ∈ K, preciseRepresentative mu u x ≤
           C * (preciseRepresentative mu u y +
             (eLpNorm f (Fintype.card ι) (mu.restrict Ω)).toReal / lam) := by
-  rcases K.eq_empty_or_nonempty with rfl | ⟨p, hp⟩
-  · exact ⟨1, one_pos, by simp⟩
   obtain ⟨C₀, hC₀, H⟩ :=
     TauCeti.PDE.exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_le_of_wkpLoc
       (mu := mu) κ
@@ -214,7 +212,7 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
   -- Near every point of `Ω` the shifted functions are comparable, uniformly in the data.
   have hlocal (z : EuclideanSpace ℝ ι) (hz : z ∈ (Ω : Set (EuclideanSpace ℝ ι))) :
       ∃ V ∈ 𝓝[(Ω : Set (EuclideanSpace ℝ ι))] z, ∃ C : ℝ, 0 < C ∧
-        ∀ᶠ d : HarnackDatum mu (Ω : Set (EuclideanSpace ℝ ι)) κ in ⊤,
+        ∀ d : HarnackDatum mu (Ω : Set (EuclideanSpace ℝ ι)) κ,
           ∀ y ∈ V, w d y ≤ C * w d z ∧ w d z ≤ C * w d y := by
     obtain ⟨ε, hε, hεΩ⟩ := Metric.isOpen_iff.1 Ω.isOpen z hz
     set r := min (ε / 2) 1
@@ -223,25 +221,24 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
       (ball_subset_ball (by linarith [min_le_left (ε / 2) 1])).trans hεΩ
     have hzr : z ∈ ball z r := mem_ball_self hr
     exact ⟨ball z r, nhdsWithin_le_nhds (ball_mem_nhds z hr), C₀ + 1, by linarith,
-      eventually_top.2 fun d y hy ↦
+      fun d y hy ↦
         ⟨d.add_le_add_one_mul_add hC₀ H hB (min_le_right _ _) hzr hy,
           d.add_le_add_one_mul_add hC₀ H hB (min_le_right _ _) hy hzr⟩⟩
-  obtain ⟨C, hC, h⟩ := hΩ.exists_eventually_forall_le_mul_of_locally (u := w) (l := ⊤) hK hKΩ
-    (hKΩ hp) (eventually_top.2 fun d ↦ hw0 d (hKΩ hp)) hlocal
-  have hC₀' : 0 ≤ C := zero_le_one.trans hC
-  refine ⟨C * C, mul_pos (one_pos.trans_le hC) (one_pos.trans_le hC), ?_⟩
+  have hbase : ∀ d : HarnackDatum mu (Ω : Set (EuclideanSpace ℝ ι)) κ,
+      ∀ x ∈ K, 0 ≤ w d x := fun d x hx => hw0 d (hKΩ hx)
+  obtain ⟨C, hC, h⟩ := hΩ.exists_forall_le_mul_of_locally (u := w) hK hKΩ hbase hlocal
+  refine ⟨C, zero_lt_one.trans_le hC, ?_⟩
   intro lam Lam a f u ha hLam hloc hnonneg hf x hx y hy
   let d : HarnackDatum mu (Ω : Set (EuclideanSpace ℝ ι)) κ :=
     ⟨lam, Lam, a, f, u, ha, hLam, hloc, hnonneg, hf⟩
-  have hd := eventually_top.1 h d
+  have hd := h d
   have hF : 0 ≤ (eLpNorm f (Fintype.card ι) (mu.restrict Ω)).toReal / lam :=
     div_nonneg ENNReal.toReal_nonneg ha.pos.le
   calc preciseRepresentative mu u x ≤ w d x := le_add_of_nonneg_right hF
-    _ ≤ C * w d p := (hd x hx).1
-    _ ≤ C * (C * w d y) := mul_le_mul_of_nonneg_left (hd y hy).2 hC₀'
-    _ = C * C * (preciseRepresentative mu u y +
+    _ ≤ C * w d y := hd x hx y hy
+    _ = C * (preciseRepresentative mu u y +
           (eLpNorm f (Fintype.card ι) (mu.restrict Ω)).toReal / lam) := by
-      rw [← mul_assoc]
+      rfl
 
 /-- **The Harnack inequality of Krylov and Safonov on compact sets, for local strong solutions of
 the equation** (Gilbarg–Trudinger, Corollary 9.25, with the covering argument of the proof of
