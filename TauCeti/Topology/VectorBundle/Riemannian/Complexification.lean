@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.TensorComplexification
+public import TauCeti.Analysis.InnerProductSpace.Complexification.Tensor
 public import TauCeti.Topology.VectorBundle.Complexification
 public import TauCeti.Topology.VectorBundle.Riemannian.DirectSum
 
@@ -83,6 +83,17 @@ theorem toProd_complexificationIsometryHermitianSum (x : B) (u : ℂ ⊗[ℝ] E 
       (realPart (E x) u, imaginaryPart (E x) u) := by
   simp [complexificationIsometryHermitianSum]
 
+omit [TopologicalSpace B] in
+/-- The inverse of `complexificationIsometryHermitianSum` is `(s, t) ↦ s + i t`. -/
+@[simp]
+theorem complexificationIsometryHermitianSum_symm_apply (x : B) (v : HermitianSum ℝ E E x) :
+    (complexificationIsometryHermitianSum E x).symm v =
+      1 ⊗ₜ[ℝ] (HermitianSum.toProd x v).1 + Complex.I ⊗ₜ[ℝ] (HermitianSum.toProd x v).2 := by
+  rw [LinearIsometryEquiv.symm_apply_eq]
+  refine (HermitianSum.toProd x).injective ?_
+  rw [toProd_complexificationIsometryHermitianSum]
+  simp
+
 /-- The equivalences `ℂ ⊗ Eₓ ≃ Eₓ ⊕ Eₓ` are continuous on total spaces. -/
 theorem continuous_totalSpaceMk_complexificationIsometryHermitianSum :
     Continuous fun u : TotalSpace (Complexification F) fun x ↦ ℂ ⊗[ℝ] E x ↦
@@ -133,6 +144,19 @@ private theorem toProd_complexificationHermitianSumLinearEquiv (x : B)
   | tmul c w => simp [complexificationHermitianSumLinearEquiv]
   | add u v hu hv => rw [map_add, map_add, hu, hv, map_add, map_add, Prod.mk_add_mk]
 
+omit [TopologicalSpace B] in
+private theorem complexificationHermitianSumLinearEquiv_symm_apply (x : B)
+    (v : HermitianSum ℂ (fun x ↦ ℂ ⊗[ℝ] E x) (fun x ↦ ℂ ⊗[ℝ] E₂ x) x) :
+    (complexificationHermitianSumLinearEquiv E E₂ x).symm v =
+      (HermitianSum.inl (E₁ := E) ℝ E₂ x).toContinuousLinearMap.baseChangeComplex
+          (HermitianSum.toProd x v).1 +
+        (HermitianSum.inr (E₂ := E₂) ℝ E x).toContinuousLinearMap.baseChangeComplex
+          (HermitianSum.toProd x v).2 := by
+  rw [LinearEquiv.symm_apply_eq]
+  refine (HermitianSum.toProd x).injective ?_
+  rw [toProd_complexificationHermitianSumLinearEquiv]
+  refine Prod.ext ?_ ?_ <;> apply complexification_ext <;> simp
+
 variable (E E₂) in
 /-- **The complexification of `E₁ ⊕ E₂` is `(ℂ ⊗ E₁) ⊕ (ℂ ⊗ E₂)`**, on the fibre over `x`: the
 complex linear equivalence whose components are the complexifications of the projections. -/
@@ -149,10 +173,8 @@ def complexificationHermitianSumEquiv (x : B) :
     refine (((HermitianSum.inl (E₁ := E) ℝ E₂ x).toContinuousLinearMap.baseChangeComplex.coprod
       (HermitianSum.inr (E₂ := E₂) ℝ E x).toContinuousLinearMap.baseChangeComplex).continuous.comp
         (HermitianSum.toProdL x).continuous).congr fun v ↦
-          (LinearEquiv.eq_symm_apply (complexificationHermitianSumLinearEquiv E E₂ x)).2
-            ((HermitianSum.toProd x).injective ?_)
-    rw [toProd_complexificationHermitianSumLinearEquiv]
-    refine Prod.ext ?_ ?_ <;> apply complexification_ext <;> simp
+          Eq.trans ?_ (complexificationHermitianSumLinearEquiv_symm_apply x v).symm
+    simp
 
 omit [TopologicalSpace B] in
 /-- The components of `complexificationHermitianSumEquiv` are the complexifications of the
@@ -163,6 +185,19 @@ theorem toProd_complexificationHermitianSumEquiv (x : B) (u : ℂ ⊗[ℝ] Hermi
       ((HermitianSum.fstL ℝ E E₂ x).baseChangeComplex u,
         (HermitianSum.sndL ℝ E E₂ x).baseChangeComplex u) :=
   toProd_complexificationHermitianSumLinearEquiv x u
+
+omit [TopologicalSpace B] in
+/-- The inverse of `complexificationHermitianSumEquiv` is the sum of the complexifications of the
+inclusions. -/
+@[simp]
+theorem complexificationHermitianSumEquiv_symm_apply (x : B)
+    (v : HermitianSum ℂ (fun x ↦ ℂ ⊗[ℝ] E x) (fun x ↦ ℂ ⊗[ℝ] E₂ x) x) :
+    (complexificationHermitianSumEquiv E E₂ x).symm v =
+      (HermitianSum.inl (E₁ := E) ℝ E₂ x).toContinuousLinearMap.baseChangeComplex
+          (HermitianSum.toProd x v).1 +
+        (HermitianSum.inr (E₂ := E₂) ℝ E x).toContinuousLinearMap.baseChangeComplex
+          (HermitianSum.toProd x v).2 :=
+  complexificationHermitianSumLinearEquiv_symm_apply x v
 
 /-- The equivalences `ℂ ⊗ (E₁ ⊕ E₂)ₓ ≃ (ℂ ⊗ E₁)ₓ ⊕ (ℂ ⊗ E₂)ₓ` are continuous on total spaces. -/
 theorem continuous_totalSpaceMk_complexificationHermitianSumEquiv :
@@ -179,8 +214,8 @@ theorem continuous_totalSpaceMk_complexificationHermitianSumEquiv :
   have h₂ : Continuous fun v : TotalSpace (F × F₂) (HermitianSum ℝ E E₂) ↦
       TotalSpace.mk' F₂ (id v.proj) (HermitianSum.sndL ℝ E E₂ v.proj v.snd) :=
     (continuous_snd.comp h).congr fun _ ↦ by rw [HermitianSum.sndL_apply]; rfl
-  refine ((continuous_totalSpaceMk_baseChangeComplex h₁).prodMk
-    (continuous_totalSpaceMk_baseChangeComplex h₂)).congr fun u ↦ ?_
+  refine (h₁.totalSpaceMk_baseChangeComplex.prodMk
+    h₂.totalSpaceMk_baseChangeComplex).congr fun u ↦ ?_
   have hu := toProd_complexificationHermitianSumEquiv u.proj u.snd
   exact Prod.ext (congrArg (TotalSpace.mk u.proj) (congrArg Prod.fst hu).symm)
     (congrArg (TotalSpace.mk u.proj) (congrArg Prod.snd hu).symm)

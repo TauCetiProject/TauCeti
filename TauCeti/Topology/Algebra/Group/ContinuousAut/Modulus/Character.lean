@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.Order.Ring.NNRat
 public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Data.Rat.Cast.Lemmas
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.Data.Nat.Cast.Field
 
 /-!
 # The modulus character with values in a ring of coefficients, and its square root
@@ -191,21 +191,11 @@ theorem modulusChar_mul_natCast_eq_one {A : Type*} [Semiring A] {u : Aˣ} (hu : 
     {n : ℕ} (hn : N.conjModulus (inclusion hP p) * n = 1) :
     (N.modulusChar hP hq h u p : A) * n = 1 := by
   obtain ⟨k, hk⟩ := h p
-  have hnk : (n : ℚ≥0) = (q : ℚ≥0) ^ (-k) := by
-    rw [zpow_neg, ← hk]
-    exact eq_inv_of_mul_eq_one_right hn
-  -- `n` is a natural number, so the exponent `-k` is nonnegative.
-  obtain ⟨j, hj⟩ : ∃ j : ℕ, -k = j := Int.eq_ofNat_of_zero_le <| by
-    by_contra! hneg
-    have h₁ : (q : ℚ≥0) ^ (-k) < 1 := zpow_lt_one_of_neg₀ (by exact_mod_cast hq) hneg
-    rw [← hnk, Nat.cast_lt_one] at h₁
-    simp [h₁] at hn
-  obtain rfl : n = q ^ j := by
-    rw [hj, zpow_natCast] at hnk
-    exact_mod_cast hnk
-  have huk : u ^ k * u ^ j = 1 := by
-    rw [← zpow_natCast u j, ← hj, zpow_neg, mul_inv_cancel]
-  simpa [modulusChar_apply_of_conjModulus_eq hP hq h u hk, hu] using congrArg Units.val huk
+  have hd : ((1 : ℕ) / n : ℚ≥0) = (q : ℚ≥0) ^ k := by
+    rw [Nat.cast_one, one_div, ← hk]
+    exact (eq_inv_of_mul_eq_one_left hn).symm
+  rw [modulusChar_apply_of_conjModulus_eq hP hq h u hk, ← Nat.cast_eq_zpow_mul_of_div_eq_zpow hd hu,
+    Nat.cast_one]
 
 end SeparatelyContinuousMul
 

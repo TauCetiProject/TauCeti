@@ -306,7 +306,7 @@ theorem generalLinearEquiv_symm_pointsMulEquiv_mapValue {A : Type w} [CommRing A
         (A ⊗[R] V)).symm (pointsMulEquiv R V A p)) := by
   refine Units.ext ?_
   rw [Module.End.mapValueGL_coe]
-  exact Module.End.eq_mapValue φ _ _ (LinearMap.ext (pointsMulEquiv_mapValue_rTensor φ p))
+  exact LinearMap.eq_mapValue φ _ _ (LinearMap.ext (pointsMulEquiv_mapValue_rTensor φ p))
 
 /-- **The functor of points of `GL(V)` is the functor of automorphisms of the scalar extensions of
 `V`** (`TauCeti.GeneralLinear.scalarExtensionAutomorphismsFunctor`). The module is in the universe

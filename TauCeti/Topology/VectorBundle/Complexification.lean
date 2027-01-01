@@ -18,7 +18,7 @@ For any real vector bundle `E : B → Type*` with model fibre `F` whose complexi
 bundle `fun x ↦ ℂ ⊗[ℝ] E x` with Taylor-normed model fibre `TauCeti.Complexification F` (adapting
 `Mathlib.Topology.VectorBundle.Hom` by Heather Macbeth and Floris van Doorn), prove
 `TauCeti.continuousWithinAt_complexification_totalSpace_iff` and the continuity of complexified
-bundle morphisms (`TauCeti.continuous_totalSpaceMk_baseChangeComplex`), establish `inCoordinates`
+bundle morphisms (`Continuous.totalSpaceMk_baseChangeComplex`), establish `inCoordinates`
 formulas and Hom-bundle continuity for `realPartCLM`, `imaginaryPartCLM`, `oneTmulCLM`, `ITmulCLM`,
 `tmulConjCLE`, `tmulConjCLM`, and `complexificationEquivProd`, and construct
 `TauCeti.tmulConjHomeomorph` and `TauCeti.complexificationTotalSpaceHomeomorphProd`.
@@ -414,7 +414,7 @@ theorem continuous_complexification_section_iff {s : ∀ x, ℂ ⊗[ℝ] E x} :
 /-- **The complexification of a morphism of real vector bundles is continuous.** If `Φ` is a family
 of real linear maps `E' b → E (g b)` over `g : B' → B`, continuous on total spaces, then so is the
 family of the complex linear maps `ℂ ⊗ E' b → ℂ ⊗ E (g b)`. -/
-theorem continuous_totalSpaceMk_baseChangeComplex {B' : Type*} [TopologicalSpace B']
+theorem _root_.Continuous.totalSpaceMk_baseChangeComplex {B' : Type*} [TopologicalSpace B']
     {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {E' : B' → Type*}
     [∀ x, AddCommGroup (E' x)] [∀ x, Module ℝ (E' x)] [TopologicalSpace (TotalSpace F' E')]
     [∀ x, TopologicalSpace (E' x)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
