@@ -39,8 +39,8 @@ multiplication, and right translation by `g` is the action of `MulOpposite.op g`
 * `MeasureTheory.Measure.smulInvariantMeasure_range_diagonal`,
   `MeasureTheory.Measure.smulInvariantMeasure_rationalSubgroupOfNormOne`: right Haar measures on
   `G(𝔸_K)` and on `G(𝔸_K)^1` are invariant under left multiplication by `G(K)`.
-* `MeasureTheory.Measure.exists_unique_measure_range_diagonal`,
-  `MeasureTheory.Measure.exists_unique_measure_rationalSubgroupOfNormOne`: the invariant measures on
+* `MeasureTheory.Measure.exists_unique_quotientMeasure_range_diagonal`,
+  `MeasureTheory.Measure.exists_unique_quotientMeasure_rationalSubgroupOfNormOne`: the invariant measures on
   `G(K)\G(𝔸_K)` and `G(K)\G(𝔸_K)^1`, characterized by unfolding and equal to the image of Haar
   measure on any fundamental domain.
 
@@ -112,7 +112,7 @@ field `K` and a right Haar measure `μ` on `G(𝔸_K)`. There is exactly one rig
 on `G(K)\G(𝔸_K)`, finite on compact sets, with `∫ f dμ = ∫_{G(K)\G(𝔸_K)} ∑_{γ ∈ G(K)} f(γ g) dρ` for
 every compactly supported continuous `f`. It is the image of the restriction of `μ` to any
 fundamental domain, by `MeasureTheory.IsFundamentalDomain.projection_respects_measure`. -/
-theorem _root_.MeasureTheory.Measure.exists_unique_measure_range_diagonal :
+theorem _root_.MeasureTheory.Measure.exists_unique_quotientMeasure_range_diagonal :
     ∃! ρ : Measure (orbitRel.Quotient (diagonal (𝓞 K) K H).range (AdelicPoints (𝓞 K) K H)),
       IsFiniteMeasureOnCompacts ρ ∧
       SMulInvariantMeasure (AdelicPoints (𝓞 K) K H)ᵐᵒᵖ
@@ -150,7 +150,7 @@ measure. There is exactly one right invariant measure `ρ` on `G(K)\G(𝔸_K)^1`
 sets, with `∫ f dμ = ∫_{G(K)\G(𝔸_K)^1} ∑_{γ ∈ G(K)} f(γ g) dρ` for every compactly supported
 continuous `f`. It is the image of the restriction of `μ` to any fundamental domain, by
 `MeasureTheory.IsFundamentalDomain.projection_respects_measure`. -/
-theorem _root_.MeasureTheory.Measure.exists_unique_measure_rationalSubgroupOfNormOne :
+theorem _root_.MeasureTheory.Measure.exists_unique_quotientMeasure_rationalSubgroupOfNormOne :
     ∃! ρ : Measure (orbitRel.Quotient (rationalSubgroupOfNormOne K H) (normOne K H)),
       IsFiniteMeasureOnCompacts ρ ∧
       SMulInvariantMeasure (normOne K H)ᵐᵒᵖ
