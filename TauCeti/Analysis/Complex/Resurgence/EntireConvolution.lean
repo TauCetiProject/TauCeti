@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Complex.Resurgence.Continuable
 public import TauCeti.Analysis.Complex.Summability.Convolution
 import Mathlib.Analysis.Complex.HasPrimitives
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.MeasureTheory.Integral.CurveIntegral.Basic
+import TauCeti.MeasureTheory.Integral.CurveIntegral.Segment
 
 /-!
 # Convolution of a continuable germ with an entire function
@@ -36,8 +38,8 @@ the segment from `c t` to `ξ`.
 
 * E. Delabaere, *Divergent Series, Summability and Resurgence III: Resurgent Methods and the First
   Painlevé Equation*, Lecture Notes in Mathematics 2155, Springer, 2016, Definition 3.7 and
-  Theorem 3.2, p. 39 (the general convolution theorem, of which this is the case where one factor
-  has no singular points).
+  Theorem 3.2, p. 39 (convolution of germs with closed discrete singular sets). For closed
+  discrete `Ω`, our theorem covers the case where one factor has no singular points.
 -/
 
 public section
@@ -51,20 +53,16 @@ variable {ϕ p q : ℂ → ℂ} {a b d ξ x : ℂ} {r : ℝ}
 
 /-- The integral of `p(η) ϕ(ξ - η)` over the segment from `a` to `b`. -/
 private noncomputable def segmentConv (ϕ p : ℂ → ℂ) (a b ξ : ℂ) : ℂ :=
-  (b - a) * ∫ t in (0 : ℝ)..1, p (a + t * (b - a)) * ϕ (ξ - (a + t * (b - a)))
+  ∫ᶜ η in Path.segment a b, ContinuousLinearMap.toSpanSingleton ℂ (p η * ϕ (ξ - η))
 
 /-- The convolution is the integral over the segment from `0` to `ξ`. -/
 private theorem borelConv_eq_segmentConv (ϕ ψ : ℂ → ℂ) (ξ : ℂ) :
     borelConv ϕ ψ ξ = segmentConv ϕ ψ 0 ξ ξ := by
-  rw [borelConv_comm, borelConv_def, segmentConv, ← intervalIntegral.integral_const_mul]
+  rw [borelConv_comm, borelConv_def, segmentConv, curveIntegral_segment]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  simp only [sub_zero, zero_add, sub_mul, one_mul]
-
-/-- For a point `a` of a disc and `0 ≤ t ≤ 1`, the segment from `a` to a point of the disc stays in
-the disc. -/
-private theorem add_ofReal_mul_sub_mem_ball (ha : a ∈ ball x r) (hb : b ∈ ball x r) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) : a + t * (b - a) ∈ ball x r := by
-  simpa using (convex_ball x r).add_smul_sub_mem ha hb ht
+  simp only [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul,
+    AffineMap.lineMap_apply_module',
+    real_smul, sub_zero, add_zero, sub_mul, one_mul]
 
 /-- **Change of base point.** By Cauchy's theorem in a disc on which `p` is holomorphic, the
 integral from `a` to `d` is the sum of those from `a` to `b` and from `b` to `d`. -/
@@ -75,20 +73,14 @@ private theorem segmentConv_add_segmentConv (hϕ : Differentiable ℂ ϕ)
   have hk : DifferentiableOn ℂ (fun η ↦ p η * ϕ (ξ - η)) (ball x r) :=
     hp.mul (hϕ.comp (by fun_prop)).differentiableOn
   obtain ⟨K, hK⟩ := hk.isExactOn_ball
-  -- The integral over a segment in the disc is a difference of values of a primitive `K`.
-  have key {u v : ℂ} (hu : u ∈ ball x r) (hv : v ∈ ball x r) :
-      segmentConv ϕ p u v ξ = K v - K u := by
-    have h := intervalIntegral.integral_unitInterval_deriv_eq_sub (z₀ := u) (z₁ := v - u)
-      (f := K) (f' := fun η ↦ p η * ϕ (ξ - η))
-      (hk.continuousOn.comp (by fun_prop) fun t ht ↦ by
-        simpa using add_ofReal_mul_sub_mem_ball hu hv ht)
-      (fun t ht ↦ hK _ (by simpa using add_ofReal_mul_sub_mem_ball hu hv ht))
-    simpa only [segmentConv, real_smul, smul_eq_mul, add_sub_cancel] using h
-  rw [key ha hb, key hb hd, key ha hd]
-  ring
+  have hseg := (convex_ball x r).segment_subset ha hd
+  exact (curveIntegral_segment_add_segment_toSpanSingleton_eq_sub
+    ((convex_ball x r).starConvex hb) ha hd hK hk.continuousOn).trans
+      (curveIntegral_segment_toSpanSingleton_eq_sub (fun z hz ↦ hK z (hseg hz))
+        (hk.continuousOn.mono hseg)).symm
 
 /-- The integral of `p(η) ϕ(ξ - η)` over the segment from `a` to `e ξ` is differentiable in `ξ`, for
-an analytic endpoint `e ξ` in a disc about `a` on which `p` is holomorphic. -/
+an analytic endpoint `e ξ` in a disc that contains `a` and on which `p` is holomorphic. -/
 private theorem differentiableAt_segmentConv (hϕ : Differentiable ℂ ϕ)
     (hp : DifferentiableOn ℂ p (ball x r)) (ha : a ∈ ball x r) {e : ℂ → ℂ}
     (he : AnalyticAt ℂ e ξ) (heξ : e ξ ∈ ball x r) :
@@ -101,12 +93,16 @@ private theorem differentiableAt_segmentConv (hϕ : Differentiable ℂ ϕ)
     have hγ : AnalyticAt ℂ (fun w : ℂ × ℂ ↦ a + w.2 * (e w.1 - a)) (ξ, (t : ℂ)) :=
       analyticAt_const.add (analyticAt_snd.mul
         ((he.comp_of_eq analyticAt_fst rfl).sub analyticAt_const))
-    exact ((hp.analyticAt (isOpen_ball.mem_nhds
-      (add_ofReal_mul_sub_mem_ball ha heξ ht))).comp_of_eq hγ rfl).mul
+    have hmem : a + t * (e ξ - a) ∈ ball x r := by
+      simpa using (convex_ball x r).add_smul_sub_mem ha heξ ht
+    exact ((hp.analyticAt (isOpen_ball.mem_nhds hmem)).comp_of_eq hγ rfl).mul
         ((hϕ.analyticAt _).comp_of_eq (analyticAt_fst.sub hγ) rfl)
   have h := (hasDerivAt_intervalIntegral_smul_of_analyticAt (g := fun _ ↦ 1) hker
     intervalIntegrable_const).differentiableAt
   simp only [one_smul] at h
+  simp only [segmentConv, curveIntegral_segment, ContinuousLinearMap.toSpanSingleton_apply,
+    smul_eq_mul, AffineMap.lineMap_apply_module', real_smul, add_comm _ a,
+    intervalIntegral.integral_const_mul]
   exact (he.differentiableAt.sub_const a).mul h
 
 /-- Near `a`, the integral over the segment from `a` to `ξ` depends only on the germ of `p`
@@ -115,11 +111,10 @@ private theorem segmentConv_eventuallyEq (ϕ : ℂ → ℂ) (h : p =ᶠ[𝓝 a] 
     (fun ξ ↦ segmentConv ϕ p a ξ ξ) =ᶠ[𝓝 a] fun ξ ↦ segmentConv ϕ q a ξ ξ := by
   obtain ⟨ε, hε, hball⟩ := eventually_nhds_iff_ball.1 h
   filter_upwards [ball_mem_nhds a hε] with ξ hξ
-  rw [segmentConv, segmentConv]
-  congr 1
-  refine intervalIntegral.integral_congr fun t ht ↦ ?_
-  rw [uIcc_of_le zero_le_one] at ht
-  simp only [hball _ (add_ofReal_mul_sub_mem_ball (mem_ball_self hε) hξ ht)]
+  apply curveIntegral_congr
+  rw [Path.range_segment]
+  intro η hη
+  simp only [hball η ((convex_ball a ε).segment_subset (mem_ball_self hε) hξ hη)]
 
 /-- The germs that continue the convolution: `F` is a germ at `a` of a sum of an entire function and
 of the integral of `p(η) ϕ(ξ - η)` over the segment from `a` to `ξ`. -/
