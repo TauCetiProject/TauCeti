@@ -374,6 +374,20 @@ theorem map_unitIsoSelf_inv_comp_ihomPrecomp (M : Rep.{u} k H) :
     ((f.ihomPrecomp_hom_apply (𝟙 _) M _ a).trans (unitIsoSelf_inv_hom_apply M m a)).trans
       (unitIsoSelf_inv_hom_apply (res f M) m a).symm
 
+/-- `MonoidHom.ihomPrecomp` is natural in both representations: restriction along `f` carries
+the map `ℓ ↦ ψ ∘ ℓ ∘ φ` from `Homₖ(B, M)` to `Homₖ(A, M')` to the corresponding map for the
+restrictions of `φ` and `ψ`. -/
+theorem map_pre_app_comp_ihom_map_comp_ihomPrecomp {A B : Rep.{u} k H} (φ : A ⟶ B)
+    {M M' : Rep.{u} k H} (ψ : M ⟶ M') :
+    (resFunctor f).map ((MonoidalClosed.pre φ).app M ≫ (ihom A).map ψ) ≫
+        f.ihomPrecomp (𝟙 (res f A)) M' =
+      f.ihomPrecomp (𝟙 (res f B)) M ≫
+        (MonoidalClosed.pre ((resFunctor f).map φ)).app (res f M) ≫
+          (ihom (res f A)).map ((resFunctor f).map ψ) :=
+  Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun ℓ ↦ LinearMap.ext fun a ↦
+    congrArg ψ.hom ((pre_app_hom_apply φ M ℓ a).trans
+      (pre_app_hom_apply ((resFunctor f).map φ) (res f M) ℓ a).symm)
+
 /-- `MonoidHom.ihomPrecomp` is natural in the representation `M`: precomposition commutes with
 postcomposition. -/
 @[reassoc]
