@@ -14,6 +14,9 @@ public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Vertex.Deletion
 On at least three vertices, vertex-hypomorphic graphs are either both connected or both
 disconnected. This follows by recognizing connectedness from the existence of two distinct
 connected vertex-deleted graphs, a condition preserved by the given card isomorphisms.
+
+For example, a graph with a universal vertex, a vertex of degree `n - 1`, is connected, so every
+graph hypomorphic to it is connected when `n ≥ 3`.
 -/
 
 public section
@@ -32,5 +35,11 @@ theorem IsHypomorphic.connected_iff (h : G.IsHypomorphic H) (hcard : 3 ≤ Nat.c
     obtain ⟨e⟩ := isHypomorphic_iff.mp h v
     exact e.connected_iff
   simp_rw [hconn]
+
+/-- On at least three vertices, every graph hypomorphic to a graph with a universal vertex, that
+is a vertex adjacent to all others, is connected. -/
+theorem IsHypomorphic.connected_of_isUniversal (h : G.IsHypomorphic H) (hcard : 3 ≤ Nat.card V)
+    {v : V} (hv : G.IsUniversal v) : H.Connected :=
+  (h.connected_iff hcard).1 (.of_isUniversal hv)
 
 end SimpleGraph

@@ -76,6 +76,8 @@ edges is needed for edge reconstruction, and three edges are not enough.
 * `SimpleGraph.isEdgeReconstructible_bot` and
   `SimpleGraph.isEdgeReconstructible_of_ncard_edgeSet_eq_one`: graphs with no edge and with one
   edge are edge-reconstructible.
+* `SimpleGraph.isEdgeReconstructible_top`: complete graphs are edge-reconstructible, on any vertex
+  type.
 * `SimpleGraph.isEdgeHypomorphic_of_forall_nonempty_iso`: graphs with equally many edges, finitely
   many, are edge-hypomorphic when every edge-deleted subgraph of the one is isomorphic to every
   edge-deleted subgraph of the other.
@@ -226,6 +228,32 @@ theorem isEdgeHypomorphic_bot_iff : (⊥ : SimpleGraph V).IsEdgeHypomorphic H �
 /-- The edgeless graph is edge-reconstructible. -/
 theorem isEdgeReconstructible_bot : (⊥ : SimpleGraph V).IsEdgeReconstructible :=
   fun _ h => isEdgeHypomorphic_bot_iff.1 h ▸ ⟨Iso.refl⟩
+
+/-- The complete graph on any vertex type, finite or not, is edge-reconstructible: the only graph
+edge-hypomorphic to it is the complete graph. -/
+theorem isEdgeReconstructible_top : (⊤ : SimpleGraph V).IsEdgeReconstructible := by
+  -- A non-edge `s(u, w)` of `H` and the deleted edge `θ s(u, w)` would be two distinct non-edges of
+  -- `H` minus that edge, while `⊤` minus `s(u, w)` has only one.
+  rintro H ⟨θ, hθ, hiso⟩
+  suffices H = ⊤ from this ▸ ⟨Iso.refl⟩
+  refine eq_top_iff.2 fun u w huw => by_contra fun hH => ?_
+  have he : s(u, w) ∈ (⊤ : SimpleGraph V).edgeSet := huw
+  have hmem : θ s(u, w) ∈ H.edgeSet := hθ.mapsTo he
+  obtain ⟨φ⟩ := hiso _ he
+  generalize θ s(u, w) = f at hmem φ
+  induction f using Sym2.ind with | mk a b => ?_
+  -- In `⊤` with the edge `s(u, w)` deleted, `s(u, w)` is the only pair of distinct non-adjacent
+  -- vertices, so `φ` pulls both `s(a, b)` and `s(u, w)` back to it.
+  have key (x y : V) (hxy : x ≠ y) (hadj : ¬(H.deleteEdges {s(a, b)}).Adj x y) :
+      s(φ.symm x, φ.symm y) = s(u, w) := by
+    by_contra hne
+    exact hadj (φ.symm.map_adj_iff.1 ((deleteEdges_adj ..).2
+      ⟨(top_adj ..).2 (φ.symm.injective.ne hxy), by simpa using hne⟩))
+  have h := (key a b (H.ne_of_adj hmem) (by simp)).trans
+    (key u w huw.ne (by simp [deleteEdges_adj, hH])).symm
+  rw [← Sym2.map_mk, ← Sym2.map_mk] at h
+  rw [Sym2.map.injective φ.symm.injective h] at hmem
+  exact hH hmem
 
 /-- Two graphs with equally many edges, finitely many, are edge-hypomorphic as soon as every
 edge-deleted subgraph of the one is isomorphic to every edge-deleted subgraph of the other: any
