@@ -42,7 +42,9 @@ at most `m` needs only that `m!` is invertible in `A`.
 ## Main definitions and results
 
 * `TauCeti.LieRinehartAlgebra.Representation.toAlgHom_mem_orderFiltration`: the step of index `p` of
-  the filtration of `V(A, L)` acts by differential operators of order at most `p`.
+  the filtration of `V(A, L)` acts by differential operators of order at most `p`. For `m : ℕ` and
+  the steps of `TauCeti.differentialOperators` this is
+  `TauCeti.LieRinehartAlgebra.Representation.toAlgHom_mem_differentialOperators`.
 * `TauCeti.LieRinehartAlgebra.map_filtration_toAlgHom_self_of_isUnit` and
   `TauCeti.LieRinehartAlgebra.Representation.toAlgHom_mem_orderFiltration_iff_of_isUnit`: the
   comparison in orders at most `m`, for `m!` invertible in `A`.
@@ -121,13 +123,20 @@ theorem toAlgHom_mem_orderFiltration (ρ : Representation R A L M) {p : ℤ}
     refine ih ?_
     simpa using mul_sub_mul_mem_filtration hv (ιAlg_mem_filtration_zero a)
 
+/-- An element of the step of index `m : ℕ` of the filtration of `V(A, L)` acts on every
+representation by a differential operator of order at most `m`. -/
+theorem toAlgHom_mem_differentialOperators (ρ : Representation R A L M) {m : ℕ}
+    {v : EnvelopingAlgebra R A L} (hv : v ∈ filtration R A L m) :
+    ρ.toAlgHom v ∈ differentialOperators R A M M m := by
+  simpa only [orderFiltration_natCast] using ρ.toAlgHom_mem_orderFiltration hv
+
 /-- Every element of `V(A, L)` acts on every representation by a differential operator of finite
 order. -/
 theorem toAlgHom_mem_differentialOperatorsSubalgebra (ρ : Representation R A L M)
     (v : EnvelopingAlgebra R A L) : ρ.toAlgHom v ∈ differentialOperatorsSubalgebra R A M := by
   obtain ⟨m, hm⟩ := exists_mem_filtration v
   rw [mem_differentialOperatorsSubalgebra]
-  exact ⟨m, by simpa using ρ.toAlgHom_mem_orderFiltration hm⟩
+  exact ⟨m, ρ.toAlgHom_mem_differentialOperators hm⟩
 
 end Representation
 
@@ -234,10 +243,10 @@ theorem map_filtration_toAlgHom_self_of_isUnit {m : ℕ} (hm : IsUnit (m ! : A))
       (Representation.self R A (Derivation R A A)).toAlgHom.toLinearMap =
         differentialOperators R A A A m := by
   obtain ⟨n, f, X, h⟩ := KaehlerDifferential.exists_forall_D_eq_sum_smul R A
-  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun v hv ↦ ?_)
+  exact le_antisymm
+    (Submodule.map_le_iff_le_comap.2 fun _ ↦ Representation.toAlgHom_mem_differentialOperators _)
     (differentialOperators_le_map_filtration
       (fun δ ↦ δ.apply_eq_sum_smul_of_forall_D_eq_sum_smul h) hm)
-  simpa using Representation.toAlgHom_mem_orderFiltration (.self R A (Derivation R A A)) hv
 
 /-- Suppose that `Ω[A⁄R]` is finite and projective and that `m!` is invertible in `A`. An element of
 the step of index `m` of the filtration of `V(A, Der_R(A))` lies in the step of index `p` exactly
@@ -266,6 +275,17 @@ theorem Representation.toAlgHom_mem_orderFiltration_iff {M : Type*} [AddCommGrou
   obtain ⟨m, hm⟩ := exists_mem_filtration v
   exact ρ.toAlgHom_mem_orderFiltration_iff_of_isUnit
     (isUnit_natCast_of_ne_zero ℚ m.factorial_ne_zero) hm
+
+/-- If `A` is a `ℚ`-algebra and `Ω[A⁄R]` is finite and projective, an element of `V(A, Der_R(A))`
+lies in the step of index `m : ℕ` of the filtration exactly when it acts on a faithful `A`-module by
+a differential operator of order at most `m`. -/
+@[simp]
+theorem Representation.toAlgHom_mem_differentialOperators_iff {M : Type*} [AddCommGroup M]
+    [Module R M] [Module A M] [IsScalarTower R A M] [FaithfulSMul A M]
+    (ρ : Representation R A (Derivation R A A) M)
+    {v : EnvelopingAlgebra R A (Derivation R A A)} {m : ℕ} :
+    ρ.toAlgHom v ∈ differentialOperators R A M M m ↔ v ∈ filtration R A (Derivation R A A) m := by
+  rw [← orderFiltration_natCast, toAlgHom_mem_orderFiltration_iff]
 
 /-- If `A` is a `ℚ`-algebra and `Ω[A⁄R]` is finite and projective, the enveloping algebra
 `V(A, Der_R(A))` acts faithfully on every faithful `A`-module with a representation. -/
