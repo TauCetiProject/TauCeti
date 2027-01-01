@@ -59,8 +59,8 @@ theorem outerAction_mk (g : G) :
 /-- The kernel of the outer action is the image of the centralizer of `N` in `G ⧸ N`. -/
 theorem ker_outerAction :
     N.outerAction.ker = (centralizer (N : Set G)).map (QuotientGroup.mk' N) := by
-  rw [outerAction, QuotientGroup.ker_map, ← MulAut.map_conjNormal_self_eq_range_conj N,
-    comap_map_eq, MulAut.ker_conjNormal, map_sup, QuotientGroup.map_mk'_self, bot_sup_eq]
+  rw [outerAction, QuotientGroup.ker_map, ← MulAut.map_conjNormal_self_eq_range_conj N]
+  simp [comap_map_eq, MulAut.ker_conjNormal, map_sup]
 
 /-- The outer action is faithful exactly when the centralizer of `N` in `G` is contained in `N`. -/
 theorem outerAction_injective_iff :
