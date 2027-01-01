@@ -7,14 +7,16 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
 public import TauCeti.GroupTheory.GroupExtension.Pullback
+import TauCeti.GroupTheory.GroupExtension.LiftObstruction
 
 /-!
 # The class of a change of quotient and coefficients
 
 Let `S` be an extension of `G` by an abelian group `M`, let `q : H →* G`, let `H` act on `M`
-through `q`, and let `f : M →* N` be equivariant for `H`. An extension `C` of `H` by `N` together
-with a homomorphism `j : S.pullbackSubgroup q →* E'` over `H` which restricts to `f` on the kernels
-is a change of quotient and coefficients of `S`. This file computes the class of `C`, and decides
+through `q`, and let `f : M →* N` be equivariant for `H`. An extension `C` of `H` by `N`, with
+middle group `E'`, together with a homomorphism `j : S.pullbackSubgroup q →* E'` over `H` which
+restricts to `f` on the kernels, is a change of quotient and coefficients of `S`.
+This file computes the class of `C`, and decides
 for an extension `T` of `H` by `P` and an equivariant `g : P →* N` whether there is a homomorphism
 `T → C` over `H` which restricts to `g` on the kernels.
 
@@ -22,7 +24,7 @@ for an extension `T` of `H` by `P` and an equivariant `g : P →* N` whether the
 
 * `TauCeti.GroupExtension.map_cohomologyClass_factorSet_eq_of_pullback`: the class of `C` is the
   image under `f` of the pullback along `q` of the class of `S`.
-* `TauCeti.GroupExtension.exists_hom_pullback_iff_map_cohomologyClass_eq`: the criterion for a
+* `TauCeti.GroupExtension.exists_hom_iff_map_cohomologyClass_eq_map_map`: the criterion for a
   homomorphism into `C`.
 -/
 
@@ -39,8 +41,10 @@ variable {G H M N P : Type} [Group G] [Group H] [CommGroup M] [CommGroup N] [Com
   [MulDistribMulAction H P] {E E' D : Type*} [Group E] [Group E'] [Group D]
   {S : GroupExtension M E G} {C : GroupExtension N E' H} {T : GroupExtension P D H}
 
-/-- **The class of a change of quotient and coefficients** is the image under the coefficient map
-`f` of the pullback along `q` of the class of `S`. -/
+/-- **The class of a change of quotient and coefficients.** Let `H` act on `M` through
+`q : H →* G`, and let `j` be a homomorphism over `H` from the pullback of `S` along `q` to `C`
+which restricts to `f` on the kernels. Then the class of `C` is the image under `f` of the pullback
+along `q` of the class of `S`. -/
 theorem map_cohomologyClass_factorSet_eq_of_pullback (q : H →* G)
     (hq : ∀ (h : H) (m : M), h • m = q h • m) (f : M →*[H] N) (j : S.pullbackSubgroup q →* E')
     (hj : C.rightHom.comp j = (S.pullback q).rightHom)
@@ -54,18 +58,16 @@ theorem map_cohomologyClass_factorSet_eq_of_pullback (q : H →* G)
   have hP : (S.pullback q).InducesAction := hS.pullback_of_smul_eq q hq
   let t := normalizeSection (S.pullback q).surjInvRightHom
   have ht : t 1 = 1 := normalizeSection_one _
-  -- The class of the pullback of `S` is the pullback of the class of `S`.
-  have hpull := map_cohomologyClass_factorSet_eq_map (S := S.pullback q) (T := S) q hq
-    (MulDistribMulActionHom.id H) (S.pullbackSnd q) (by rw [pullbackSnd_comp_inl]; rfl)
-    (S.rightHom_comp_pullbackSnd q) hP hS t ht s hs
-  rw [MulDistribMulActionHom.toRepHom_id, groupCohomology.map_id] at hpull
-  rw [← hpull]
+  rw [← S.liftObstruction_eq_map_cohomologyClass_factorSet q hS hP s hs,
+    S.liftObstruction_eq_cohomologyClass_factorSet q hP t ht]
   exact (exists_hom_iff_map_cohomologyClass_eq f t c ht hc hP hC).1 ⟨j, hjf, hj⟩
 
-/-- **Homomorphisms into a change of quotient and coefficients.** There is a homomorphism `T → C`
-over `H` which restricts to `g` on the kernels if and only if the image of the class of `T` under
-`g` is the image under `f` of the pullback along `q` of the class of `S`. -/
-theorem exists_hom_pullback_iff_map_cohomologyClass_eq (q : H →* G)
+/-- **Homomorphisms into a change of quotient and coefficients.** Let `H` act on `M` through
+`q : H →* G`, and let `j` be a homomorphism over `H` from the pullback of `S` along `q` to `C`
+which restricts to `f` on the kernels. There is a homomorphism `T → C` over `H` which restricts to
+`g` on the kernels if and only if the image of the class of `T` under `g` is the image under `f` of
+the pullback along `q` of the class of `S`. -/
+theorem exists_hom_iff_map_cohomologyClass_eq_map_map (q : H →* G)
     (hq : ∀ (h : H) (m : M), h • m = q h • m) (f : M →*[H] N) (j : S.pullbackSubgroup q →* E')
     (hj : C.rightHom.comp j = (S.pullback q).rightHom)
     (hjf : j.comp (S.pullback q).inl = C.inl.comp f.toMonoidHom) (g : P →*[H] N)
