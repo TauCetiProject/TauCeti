@@ -18,7 +18,9 @@ Every point `x` of `Bundle.Trivial B G` is the right translate
 `op (trivialFiberCoord B G x) • unitSection B G (proj x)`
 (`TauCeti.PrincipalBundle.op_trivialFiberCoord_smul_unitSection`), and the preferred sections of
 `Bundle.Trivial B G` are all the unit section
-(`TauCeti.PrincipalBundle.preferredSection_trivial`).
+(`TauCeti.PrincipalBundle.preferredSection_trivial`). In the product coordinates
+`TauCeti.ManifoldTotalSpace.diffeomorphProd`, the right action of `g` fixes the first coordinate and
+multiplies the second coordinate by `g` (`TauCeti.ManifoldTotalSpace.diffeomorphProd_op_smul`).
 
 Connection forms and gauge transformations on `Bundle.Trivial B G` are built on top of this layer
 in `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Trivial` and
@@ -30,6 +32,7 @@ public section
 noncomputable section
 
 open Bundle MulOpposite
+open scoped ContDiff
 open TauCeti.ManifoldTotalSpace
   (homeomorph_proj_trivialFiberCoord proj trivialFiberCoord unitSection unitSection_def)
 
@@ -72,3 +75,26 @@ theorem preferredSection_trivial [Group G] (x : B) :
 end Basic
 
 end TauCeti.PrincipalBundle
+
+namespace TauCeti.ManifoldTotalSpace
+
+section DiffeomorphProd
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*} [TopologicalSpace HB]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG] {HG : Type*} [TopologicalSpace HG]
+  {B G : Type*} [TopologicalSpace B] [ChartedSpace HB B] [TopologicalSpace G] [ChartedSpace HG G]
+  (n : ℕ∞ω) (IB : ModelWithCorners 𝕜 EB HB) (IG : ModelWithCorners 𝕜 EG HG)
+
+/-- In the coordinates `B × G` of the trivial bundle, the right action of `g` fixes the first
+coordinate and multiplies the second one by `g` on the right. -/
+theorem diffeomorphProd_op_smul [Monoid G] (g : G) (x : ManifoldTotalSpace G (Bundle.Trivial B G)) :
+    diffeomorphProd n B G IB IG (op g • x) =
+      ((diffeomorphProd n B G IB IG x).1, (diffeomorphProd n B G IB IG x).2 * g) := by
+  obtain ⟨q, rfl⟩ := (homeomorph G (Bundle.Trivial B G)).surjective x
+  rw [smul_homeomorph, diffeomorphProd_homeomorph, diffeomorphProd_homeomorph]
+  exact Prod.ext rfl (op_smul_eq_mul g q.snd)
+
+end DiffeomorphProd
+
+end TauCeti.ManifoldTotalSpace
