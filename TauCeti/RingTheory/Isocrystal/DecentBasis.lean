@@ -49,6 +49,8 @@ whether or not `σ` fixes it:
   valuations gives `r ∣ r λ m`.
 * `LinearMap.HasNewtonSlopes.den_dvd_card_filter`: the denominator of a rational `q` divides the
   multiplicity of `q` as a Newton slope.
+* `LinearMap.HasNewtonSlopes.exists_natCast_eq_sum_max_neg`: the sum of the negative parts of the
+  Newton slopes is an integer.
 * `LinearMap.HasNewtonSlopes.isNewtonVector`: a decreasing tuple of Newton slopes is a
   `TauCeti.IsNewtonVector`.
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
@@ -401,6 +403,27 @@ theorem HasNewtonSlopes.den_dvd_card_filter [v.IsRankOneDiscrete] (hv : ∀ x, v
     q.den ∣ #{i | s i = q} :=
   Finset.univ.forall_exists_int_card_mul_eq_iff_forall_den_dvd.1
     (fun i _ ↦ hs.exists_int_card_mul_eq hv hπ i) q
+
+/-- **The sum of the negative parts of the Newton slopes is an integer.** Let `π` be a uniformizer
+of a rank-one discrete valuation which `σ` preserves. Then `∑ i, max (-s i) 0` is a natural number
+for Newton slopes `s i`, since each slope has a multiplicity divisible by its denominator. -/
+theorem HasNewtonSlopes.exists_natCast_eq_sum_max_neg [v.IsRankOneDiscrete]
+    (hv : ∀ x, v (σ x) = v x) (hπ : v.IsUniformizer π) {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) :
+    ∃ d : ℕ, (d : ℚ) = ∑ i, max (-s i) 0 := by
+  have h (q : ℚ) : ∃ d : ℕ, (d : ℚ) = ∑ i with s i = q, max (-s i) 0 := by
+    obtain ⟨c, hc⟩ := hs.den_dvd_card_filter hv hπ q
+    refine ⟨c * (-q.num).toNat, ?_⟩
+    have hsum : ∑ i with s i = q, max (-s i) 0 = #{i | s i = q} • max (-q) 0 :=
+      sum_eq_card_nsmul fun i hi ↦ by rw [(mem_filter.1 hi).2]
+    have hnum : (((-q.num).toNat : ℤ) : ℚ) = max (-q.num : ℚ) 0 := by
+      exact_mod_cast Int.ofNat_toNat (-q.num)
+    rw [hsum, hc, nsmul_eq_mul, Nat.cast_mul, Nat.cast_mul, mul_comm (q.den : ℚ), mul_assoc,
+      mul_max_of_nonneg _ _ q.den.cast_nonneg, mul_zero, mul_neg, Rat.den_mul_eq_num, ← hnum,
+      Int.cast_natCast]
+  choose d hd using h
+  exact ⟨∑ q ∈ univ.image s, d q, by
+    rw [Nat.cast_sum, ← sum_fiberwise_of_maps_to fun i _ ↦ mem_image_of_mem s (mem_univ i)]
+    exact sum_congr rfl fun q _ ↦ hd q⟩
 
 /-- **Newton slopes form a Newton vector.** Let `π` be a uniformizer of a rank-one discrete
 valuation which `σ` preserves. Then a decreasing tuple of Newton slopes of `Φ` is a Newton

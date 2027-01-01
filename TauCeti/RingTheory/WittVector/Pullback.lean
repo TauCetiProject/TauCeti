@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.WittVector.Basic
 public import TauCeti.RingTheory.LocalRing.Pullback
+public import TauCeti.RingTheory.Localization.Away.Basic
+import TauCeti.RingTheory.WittVector.Truncated.Basic
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Witt vectors of pullbacks
@@ -26,6 +30,9 @@ pairs is the pair of `n`-th Witt coordinates.
 
 * `WittVector.coe_pullbackEquiv`, `WittVector.coe_coeff_pullbackEquiv_symm`: the isomorphism and
   its inverse in terms of the projections and of Witt coordinates.
+* `WittVector.exists_awayNatCastMap_sub_mem_range`: for perfect rings, elements of `W(R)[1/p]` and
+  `W(S)[1/p]` that agree modulo `W(T)` come, modulo integral elements, from `W(R₀)[1/p]` for the
+  pullback `R₀` of `R` and `S` over `T`.
 -/
 
 public section
@@ -72,5 +79,45 @@ theorem coe_coeff_pullbackEquiv_symm (y : (map (p := p) f).pullback (map g)) (n 
         (y : WittVector p R × WittVector p S).2.coeff n) := by
   obtain ⟨w, rfl⟩ := (pullbackEquiv p f g).surjective y
   simp [map_coeff]
+
+/-- Let `R₀` be the pullback of two maps `φ : R → T` and `ψ : S → T` of perfect rings of
+characteristic `p`; for fields, this is the intersection of `R` and `S` in `T`. If `x ∈ W(R)[1/p]`
+and `y ∈ W(S)[1/p]` agree in `W(T)[1/p]` modulo `W(T)`, then they agree modulo integral elements
+with a common `z ∈ W(R₀)[1/p]`. -/
+theorem exists_awayNatCastMap_sub_mem_range {R₀ : Type*} [CommRing R₀] [CharP R p] [PerfectRing R p]
+    [CharP S p] [PerfectRing S p] [CharP T p] [PerfectRing T p] {α : R₀ →+* R} {β : R₀ →+* S}
+    {φ : R →+* T} {ψ : S →+* T} (h : ∀ a b, φ a = ψ b → ∃ c, α c = a ∧ β c = b)
+    {x : Localization.Away (p : WittVector p R)} {y : Localization.Away (p : WittVector p S)}
+    (hxy : Localization.awayNatCastMap p (map φ) x -
+        Localization.awayNatCastMap p (map ψ) y ∈
+      Set.range (algebraMap (WittVector p T) (Localization.Away (p : WittVector p T)))) :
+    ∃ z : Localization.Away (p : WittVector p R₀),
+      Localization.awayNatCastMap p (map α) z - x ∈
+        Set.range (algebraMap (WittVector p R) (Localization.Away (p : WittVector p R))) ∧
+      Localization.awayNatCastMap p (map β) z - y ∈
+        Set.range (algebraMap (WittVector p S) (Localization.Away (p : WittVector p S))) := by
+  -- Write `x = a / p ^ n` and `y = b / p ^ n` with a common denominator.
+  obtain ⟨N, hN⟩ := IsLocalization.Away.exists_forall_ge_eq_mul_invSelf_pow (p : WittVector p R) x
+  obtain ⟨N', hN'⟩ := IsLocalization.Away.exists_forall_ge_eq_mul_invSelf_pow (p : WittVector p S) y
+  obtain ⟨a, rfl⟩ := hN _ (Nat.le_add_right N N')
+  obtain ⟨b, rfl⟩ := hN' _ (Nat.le_add_left N' N)
+  generalize N + N' = n at hxy ⊢
+  simp only [map_mul, map_pow, Localization.awayNatCastMap_algebraMap,
+    Localization.awayNatCastMap_invSelf, ← sub_mul, ← map_sub] at hxy ⊢
+  simp only [IsLocalization.Away.algebraMap_mul_invSelf_pow_mem_range_iff,
+    ← Ideal.mem_span_singleton, ← ker_truncate, RingHom.sub_mem_ker_iff,
+    ← TruncatedWittVector.map_wittVector_truncate] at hxy
+  choose c hc hc' using fun i ↦ h ((truncate n a).coeff i)
+    ((truncate n b).coeff i) (by
+      rw [← TruncatedWittVector.map_coeff, hxy, TruncatedWittVector.map_coeff])
+  refine ⟨algebraMap _ _ (TruncatedWittVector.mk p c).out *
+    IsLocalization.Away.invSelf (p : WittVector p R₀) ^ n, ?_, ?_⟩ <;>
+  · simp only [map_mul, map_pow, Localization.awayNatCastMap_algebraMap,
+      Localization.awayNatCastMap_invSelf, ← sub_mul, ← map_sub]
+    simp only [IsLocalization.Away.algebraMap_mul_invSelf_pow_mem_range_iff,
+      ← Ideal.mem_span_singleton, ← ker_truncate, RingHom.sub_mem_ker_iff,
+      ← TruncatedWittVector.map_wittVector_truncate]
+    ext i
+    simp [hc, hc']
 
 end WittVector

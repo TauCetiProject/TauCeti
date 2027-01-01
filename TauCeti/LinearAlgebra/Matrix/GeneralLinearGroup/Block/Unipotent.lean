@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
@@ -38,6 +39,9 @@ are described here without reference to the blocks.
   second block, the matrix is a left corner matrix.
 * `Matrix.GeneralLinearGroup.map_upperBlockGL`: ring homomorphisms commute with forming block
   unipotent matrices.
+* `Matrix.GeneralLinearGroup.twistedConjugate_upperBlockGL_mul_inv`: the Lang map
+  `u ↦ u⁻¹ b σ(u) b⁻¹` of these matrices for a block diagonal matrix `b = diag(A, D)` is
+  `X ↦ A σ(X) D⁻¹ - X`.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_add_map`: translating the block by the image of a matrix
   over another ring is a left multiplication.
 -/
@@ -125,6 +129,19 @@ variable {R S m k : Type*} [CommRing R] [CommRing S] [Fintype m] [DecidableEq m]
 theorem GeneralLinearGroup.map_upperBlockGL (f : R →+* S) (X : Matrix m k R) :
     map f (upperBlockGL X) = upperBlockGL (X.map f) := by
   ext (i | i) (j | j) <;> simp [Matrix.one_apply, apply_ite f]
+
+/-- **The Lang map of the block unipotent matrices.** Let `σ` be a ring endomorphism, let
+`b = diag(A, D)` and let `u(X) = fromBlocks 1 X 0 1`. Then
+`u(X)⁻¹ b σ(u(X)) b⁻¹ = u(A σ(X) D⁻¹ - X)`. -/
+theorem GeneralLinearGroup.twistedConjugate_upperBlockGL_mul_inv (σ : R →+* R) (A : GL m R)
+    (D : GL k R) (X : Matrix m k R) :
+    (map σ).twistedConjugate (TauCeti.fromBlocksGL (A, D)) (upperBlockGL X) *
+        (TauCeti.fromBlocksGL (A, D))⁻¹ =
+      upperBlockGL (A.val * X.map σ * (D⁻¹).val - X) := by
+  rw [mul_inv_eq_iff_eq_mul, MonoidHom.twistedConjugate_apply]
+  refine Units.ext ?_
+  simpa [fromBlocks_multiply, fromBlocks_map, Matrix.sub_mul, Matrix.mul_assoc] using
+    (sub_eq_add_neg _ _).symm
 
 /-- For a ring homomorphism `f : R →+* S`, translating the block `X` over `S` of a block unipotent
 matrix by the image of a block `T` over `R` is left multiplication by the image of the block

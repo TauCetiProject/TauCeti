@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
+public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.WittVector.MapEquiv
 
@@ -29,6 +30,13 @@ over perfect `k`-algebras.
 * `TauCeti.AffineGrassmannian.wittMapGL_scalar_zpow`: base change preserves the scalar matrix
   `p ^ c`.
 * `TauCeti.AffineGrassmannian.wittMapGL_injective`: base change along an injective map is injective.
+* `TauCeti.AffineGrassmannian.compLeft_wittMapGL_mulVec`: the action of `GL_ι` on vectors commutes
+  with base change.
+* `TauCeti.AffineGrassmannian.awayNatCastBaseChange_map_algebraMap`: the base change of a lattice
+  over `W(k)` is functorial in the `k`-algebra.
+* `TauCeti.AffineGrassmannian.awayNatCastBaseChange_GL_smul_standard`,
+  `TauCeti.AffineGrassmannian.awayNatCastBaseChange_GL_smul_diagonal`: the base changes of the
+  lattices `g W(k)^ι` and `g diag(p ^ a) W(k)^ι`.
 * `TauCeti.AffineGrassmannian.wittTranslateHom_comp`: the composite of two translations.
 * `TauCeti.AffineGrassmannian.inv_wittTranslateHom`: the inverse of the translation by `h` is the
   translation by `h⁻¹`.
@@ -109,6 +117,54 @@ theorem wittMapGL_wittMapGL {S : Type*} (T : Type*) [CommRing S] [CommRing T] [A
     wittMapGL T (wittMapGL S b) = wittMapGL T b := by
   rw [← map_wittMapGL (IsScalarTower.toAlgHom k S T) b, wittMapGL_def T,
     IsScalarTower.coe_toAlgHom]
+
+/-- Base change along a `k`-algebra map commutes with the action of `GL_ι(W(k)[1/p])` on
+vectors. -/
+theorem compLeft_wittMapGL_mulVec {S T : Type*} [CommRing S] [CommRing T] [Algebra k S]
+    [Algebra k T] (f : S →ₐ[k] T) (g : GL ι (Localization.Away (p : 𝕎 k)))
+    (v : ι → Localization.Away (p : 𝕎 S)) :
+    (Localization.awayNatCastMap p (WittVector.map (f : S →+* T))).compLeft ι
+        ((wittMapGL S g).val *ᵥ v) = (wittMapGL T g).val *ᵥ
+      (Localization.awayNatCastMap p (WittVector.map (f : S →+* T))).compLeft ι v := by
+  rw [← map_wittMapGL f g, GeneralLinearGroup.val_map_apply]
+  exact funext fun i ↦ RingHom.map_mulVec _ _ _ _
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The base change of a lattice along `k → S`, followed by the base change along a `k`-algebra map
+`S → T`, is its base change along `k → T`. -/
+@[simp]
+theorem awayNatCastBaseChange_map_algebraMap [Finite ι] {S T : Type*} [CommRing S] [CommRing T]
+    [Algebra k S] [Algebra k T] [FaithfulSMul (𝕎 S) (Localization.Away (p : 𝕎 S))]
+    [FaithfulSMul (𝕎 T) (Localization.Away (p : 𝕎 T))] (f : S →ₐ[k] T)
+    (Λ : ProjectiveLattice (𝕎 k) (Localization.Away (p : 𝕎 k))
+      (ι → Localization.Away (p : 𝕎 k))) :
+    (Λ.awayNatCastBaseChange (WittVector.map (algebraMap k S))).awayNatCastBaseChange
+        (WittVector.map (f : S →+* T)) =
+      Λ.awayNatCastBaseChange (WittVector.map (algebraMap k T)) := by
+  rw [← awayNatCastBaseChange_comp, ← WittVector.map_comp, f.comp_algebraMap]
+
+/-- The base change of the lattice `g W(k)^ι` along `k → S` is `g W(S)^ι`. -/
+theorem awayNatCastBaseChange_GL_smul_standard {S : Type*} [CommRing S] [Algebra k S]
+    [FaithfulSMul (𝕎 k) (Localization.Away (p : 𝕎 k))]
+    [FaithfulSMul (𝕎 S) (Localization.Away (p : 𝕎 S))]
+    (g : GL ι (Localization.Away (p : 𝕎 k))) :
+    (g • standard (𝕎 k) (Localization.Away (p : 𝕎 k)) ι).awayNatCastBaseChange
+        (WittVector.map (algebraMap k S)) =
+      wittMapGL S g • standard (𝕎 S) (Localization.Away (p : 𝕎 S)) ι := by
+  rw [awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard, wittMapGL_def]
+
+/-- The base change of the lattice `g diag(p ^ a) W(k)^ι` along `k → S` is
+`g diag(p ^ a) W(S)^ι`. -/
+theorem awayNatCastBaseChange_GL_smul_diagonal {S : Type*} [CommRing S] [Algebra k S]
+    [FaithfulSMul (𝕎 k) (Localization.Away (p : 𝕎 k))]
+    [FaithfulSMul (𝕎 S) (Localization.Away (p : 𝕎 S))]
+    (g : GL ι (Localization.Away (p : 𝕎 k))) (a : ι → ℤ)
+    (hk : IsUnit (algebraMap (𝕎 k) (Localization.Away (p : 𝕎 k)) p))
+    (hS : IsUnit (algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) p)) :
+    (g • ProjectiveLattice.diagonal a hk).awayNatCastBaseChange
+        (WittVector.map (algebraMap k S)) =
+      wittMapGL S g • ProjectiveLattice.diagonal a hS := by
+  rw [awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_diagonal _ _ _ hS, wittMapGL_def]
 
 /-- Base change along an injective structure map `k → S` is injective. -/
 theorem wittMapGL_injective (S : Type*) [CommRing S] [Algebra k S] [FaithfulSMul k S] :

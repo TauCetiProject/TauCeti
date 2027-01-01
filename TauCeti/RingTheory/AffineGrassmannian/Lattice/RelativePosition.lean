@@ -68,6 +68,9 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
   position `(m, …, m)` differ by the scalar `ξ ^ m`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.exists_det_eq`: the determinants of the two
   frames differ by a unit times `ξ ^ ∑ᵢ aᵢ`.
+* `TauCeti.ProjectiveLattice.HasRelativePosition.nonempty_relQuotient_equiv_maximalIdeal` and
+  `TauCeti.ProjectiveLattice.HasRelativePosition.length_relQuotient`: over a discrete valuation
+  ring, the quotient of two lattices in relative position `a ≥ 0`, and its length `∑ᵢ aᵢ`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.baseChange`,
   `TauCeti.ProjectiveLattice.HasRelativePositionLE.baseChange`: preservation under base change of
   lattices along `B → B'`.
@@ -629,10 +632,19 @@ theorem hasRelativePosition_iff_forall_not_hasRelativePositionLE (hϖ : Irreduci
 
 /-- Over a discrete valuation ring with maximal ideal `𝔪`, if `Λ` and `Λ'` are in a natural relative
 position `a`, then `Λ ⧸ Λ'` is `∏ᵢ R ⧸ 𝔪 ^ aᵢ`. -/
-private theorem HasRelativePosition.nonempty_relQuotient_equiv_maximalIdeal {a : ι → ℕ}
+theorem HasRelativePosition.nonempty_relQuotient_equiv_maximalIdeal {a : ι → ℕ}
     (h : HasRelativePosition hξ (fun i ↦ (a i : ℤ)) Λ Λ') (hϖ : Irreducible ϖ) :
     Nonempty (RelQuotient Λ Λ' ≃ₗ[R] ∀ i, R ⧸ IsLocalRing.maximalIdeal R ^ a i) :=
   h.nonempty_relQuotient_equiv.map fun e ↦ e.trans (hϖ.piQuotientSpanPowEquiv a)
+
+/-- Over a discrete valuation ring, if `Λ` and `Λ'` are in a natural relative position `a`, then
+`Λ ⧸ Λ'` has length `∑ᵢ aᵢ`. -/
+theorem HasRelativePosition.length_relQuotient {a : ι → ℕ}
+    (h : HasRelativePosition hξ (fun i ↦ (a i : ℤ)) Λ Λ') (hϖ : Irreducible ϖ) :
+    Module.length R (RelQuotient Λ Λ') = (∑ i, a i : ℕ) := by
+  obtain ⟨e⟩ := h.nonempty_relQuotient_equiv_maximalIdeal hϖ
+  rw [e.length_eq]
+  exact IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal a
 
 /-- **Bounded relative position and the quotient.** Over a discrete valuation ring with maximal
 ideal `𝔪`, let `Λ' ⊆ Λ` with `Λ ⧸ Λ' ≅ ∏ₗ R ⧸ 𝔪 ^ νₗ`. For natural `μ`, the lattices are in

@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Stabilizer
 public import Mathlib.RingTheory.Valuation.Integers
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Valuation.AddValuation
 import Mathlib.GroupTheory.GroupAction.SubMulAction
@@ -51,6 +52,8 @@ orbits of the positive loop group by the dominant coweights. Moreover, the latti
   `a` (`TauCeti.ProjectiveLattice.diagonal_inj`).
 * `TauCeti.ProjectiveLattice.coe_standardEquiv_mem_diagonal_natCast_iff`: for natural exponents `k`,
   an integral vector `x` lies in `diag(ξ^k) Bⁿ` exactly when `ξ ^ k i` divides every `x i`.
+* `TauCeti.ProjectiveLattice.toSubmodule_GL_smul_diagonal_natCast`: for natural exponents `k`, the
+  lattice `g diag(ξ^k) Bⁿ` is spanned by the multiples by `ξ ^ k i` of the columns of `g`.
 * `TauCeti.ProjectiveLattice.relQuotientDiagonalEquiv`: for natural exponents `k`, the quotient
   `Bⁿ ⧸ diag(ξ^k) Bⁿ` is `∏ i, B ⧸ (ξ ^ k i)`.
 * `TauCeti.ProjectiveLattice.diagonal_const_natCast_le_iff`: `ξ^m Bⁿ ⊆ Λ` exactly when `ξ ^ m`
@@ -132,6 +135,19 @@ theorem diagonal_zero (hξ : IsUnit (algebraMap B K ξ)) :
 theorem diagonal_const (m : ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
     diagonal (fun _ : n ↦ m) hξ = GeneralLinearGroup.scalar n (hξ.unit ^ m) • standard B K n := by
   rw [← diagGL_smul_standard, diagGL_const]
+
+/-- The lattice `g diag(ξ^k) Bⁿ`, for natural exponents `k`, is spanned by the multiples
+`ξ ^ k i • g e_i` of the columns of `g`. -/
+theorem toSubmodule_GL_smul_diagonal_natCast (g : GL n K) (k : n → ℕ)
+    (hξ : IsUnit (algebraMap B K ξ)) :
+    (g • diagonal (fun i ↦ (k i : ℤ)) hξ).toSubmodule =
+      Submodule.span B (Set.range fun i ↦ ξ ^ k i • g.val.col i) := by
+  rw [← diagGL_smul_standard, smul_smul,
+    GeneralLinearGroup.toSubmodule_smul_standard_eq_coefficientLattice,
+    ← GeneralLinearGroup.span_range_col_eq_coefficientLattice]
+  congr 2
+  ext i j
+  simp [GeneralLinearGroup.coe_diagonal_apply, Algebra.smul_def, mul_comm]
 
 /-- `diag(ξ^a)` sends the lattice of `b` to the lattice of `a + b`. -/
 theorem diagGL_smul_diagonal (a b : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
