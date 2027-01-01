@@ -19,16 +19,17 @@ import TauCeti.Data.Multiset.Filter
 /-!
 # Multiplicities of labelled roots
 
-The proof of `Polynomial.rootMultiplicity_mul_eq_of_comp_eq` adapts the centered composition
-formula `rootMultiplicity_comp_sub_C` from B. Braams,
-[lean-POLY](https://github.com/bjbraams/lean-POLY),
-`POLY/Composition/FibreProduct.lean`.
-
 If a finite family enumerates a polynomial's roots with multiplicity, the multiplicity
 at each label depends only on which labels coincide
 (`TauCeti.rootMultiplicity_eq_of_roots_eq_map`). Consequently an eventually constant
 collision relation gives eventually constant multiplicities, without any continuity or
 splitting assumptions on the polynomial family.
+
+For any function `f`, the count of `y` in `P.roots.map f` is the sum of the multiplicities of
+the distinct roots `t` of `P` with `f t = y` (`Polynomial.count_map_roots_eq_sum_rootMultiplicity`).
+If `G ∘ A = H ∘ B`, the product of the multiplicities of `G` at `A(t)` and `A` at `t` equals the
+corresponding product for `H` and `B` (`Polynomial.rootMultiplicity_mul_eq_of_comp_eq`).
+Here the multiplicity of a polynomial `p` at `u` means the root multiplicity of `u` in `p - p(u)`.
 
 We also count the root zero: it occurs in `f.roots` with multiplicity the order of vanishing
 `f.natTrailingDegree`, so the roots satisfying a predicate that holds at zero number
@@ -135,6 +136,13 @@ every degree `d` and number `e ≤ d` of roots with `d - e` even is attained, by
 
 Over an ordered ring, every root of `p` lies strictly inside the interval of radius one more than
 the sum of the absolute values of the distinct roots (`Polynomial.abs_lt_sum_abs_roots_add_one`).
+
+## References
+
+The proof of `Polynomial.rootMultiplicity_mul_eq_of_comp_eq` adapts the centered composition
+formula `rootMultiplicity_comp_sub_C` from B. Braams,
+[lean-POLY](https://github.com/bjbraams/lean-POLY),
+`POLY/Composition/FibreProduct.lean`.
 -/
 
 public section
@@ -540,7 +548,8 @@ section IsDomain
 
 variable {R : Type*} [CommRing R] [IsDomain R]
 
-/-- The number of times that `y` occurs among the values of `f` at the roots of `P`. -/
+/-- Counting the roots of `P` with multiplicity, the number of occurrences of `y` among their
+images under `f` is the sum of the multiplicities of the distinct roots `t` with `f t = y`. -/
 theorem count_map_roots_eq_sum_rootMultiplicity {S : Type*} [DecidableEq R] [DecidableEq S]
     (P : R[X]) (f : R → S) (y : S) :
     (P.roots.map f).count y =

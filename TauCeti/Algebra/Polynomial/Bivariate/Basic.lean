@@ -39,6 +39,8 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
 * `Polynomial.evalEval_eq_zero_iff_exists_eq_of_map_eq_prod`: if `Q(x, Y)` splits into linear
   factors after an injective ring homomorphism `f`, its roots are the `y` with `f y` among the roots
   of the factors.
+* `Polynomial.eq_zero_of_eval₂_compRingHom_eq_zero`: if `deg A` and `deg B` are coprime, a bivariate
+  polynomial of degree less than `deg B` in `Y` that vanishes at `(B, A)` is zero.
 * `Polynomial.Bivariate.eval_equivMvPolynomial`: evaluating `equivMvPolynomial R F` at `v`
   evaluates `F` at `(v 0, v 1)` via `Polynomial.evalEval`.
 * `Polynomial.Bivariate.totalDegree_equivMvPolynomial_le`: total-degree bound for

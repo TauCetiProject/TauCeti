@@ -22,9 +22,13 @@ If `deg G = deg B` and `B - x` splits, then they are all the roots.
 
 For a point `(x, y)` with `G(y) = H(x)`, let `r` be the multiplicity of `y` as a root of `G - G(y)`
 and `s` that of `x` as a root of `H - H(x)`. For each `t` over this point, let `e_A(t)` and `e_B(t)`
-be the multiplicities of `t` as a root of `A - y` and of `B - x`. Then `r e_A(t) = s e_B(t)`, the
-`e_B(t)` add up to `r` if `deg G = deg B` and `B - x` splits, and there are at most `gcd(r, s)` such
-points if `G` is nonconstant. Exchanging `(G, A)` and `(H, B)` shows that the `e_A(t)` sum to `s`
+be the multiplicities of `t` as a root of `A - y` and of `B - x`.
+We use the relation `r e_A(t) = s e_B(t)`
+(`Polynomial.rootMultiplicity_mul_eq_of_comp_eq` from `TauCeti.Algebra.Polynomial.Roots`)
+to prove the bound on the number of points in the fibre.
+The `e_B(t)` add up to `r` if `deg G = deg B` and `B - x` splits.
+If `G` is nonconstant, there are at most `gcd(r, s)` points in the fibre.
+Exchanging `(G, A)` and `(H, B)` shows that the `e_A(t)` sum to `s`
 if `deg H = deg A` and `A - y` splits.
 
 ## Main results
@@ -33,7 +37,6 @@ if `deg H = deg A` and `A - y` splits.
   `Polynomial.map_eval_roots_sub_C_eq_roots_of_comp_eq`: the values of `A` at the roots of `B - x`
   are among the roots of `G - H(x)` for nonconstant `G`. Equality holds if `deg G = deg B` and
   `B - x` splits.
-* `Polynomial.rootMultiplicity_mul_eq_of_comp_eq`: the relation `r e_A(t) = s e_B(t)`.
 * `Polynomial.sum_rootMultiplicity_eq_of_comp_eq`: the `e_B(t)` over `(x, y)` add up to `r`
   if `deg G = deg B` and `B - x` splits.
 * `Polynomial.card_filter_roots_le_gcd_of_comp_eq`: there are at most `gcd(r, s)` points over
