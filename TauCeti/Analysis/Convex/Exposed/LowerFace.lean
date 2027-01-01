@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Integer
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Exposed.Hull
 import TauCeti.LinearAlgebra.AffineSpace.Codimension
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # Lower faces of sets in `K → ℝ`
@@ -27,8 +28,12 @@ Minkowski sum is the sum of the lower faces (`TauCeti.lowerFace_add`,
 `TauCeti.lowerFace_finsetSum`), and the lower face of a convex hull is the convex hull of the lower
 face (`TauCeti.lowerFace_convexHull`). For `ν ≠ 0` a lower face lies in a hyperplane, so its
 dimension is less than the number of coordinates (`TauCeti.finrank_vectorSpan_lowerFace_lt`).
-The linear map of an integer matrix carries lower faces to lower faces
-(`TauCeti.lowerFace_image_realLatticeMap`).
+
+For an integer matrix `A` acting on column vectors, the lower face for `μ` of the image of `S` is
+the image of the lower face of `S` for the pulled-back weight `μ * A`
+(`TauCeti.lowerFace_image_realLatticeMap`). If `A` completes `ν` to a nonsingular matrix, it
+preserves the dimension of the subsets of lower faces for `ν`
+(`TauCeti.finrank_vectorSpan_image_realLatticeMap`).
 
 ## Main definitions
 
@@ -44,6 +49,8 @@ The linear map of an integer matrix carries lower faces to lower faces
 * `TauCeti.lowerFace_add`, `TauCeti.lowerFace_finsetSum`: lower faces of Minkowski sums.
 * `TauCeti.lowerFace_convexHull`: the lower face of a convex hull.
 * `TauCeti.lowerFace_image_realLatticeMap`: lower faces of the image under an integer matrix.
+* `TauCeti.finrank_vectorSpan_image_realLatticeMap`: completing `ν` to a nonsingular matrix, the
+  further rows preserve the dimension of every subset of a lower face for `ν`.
 * `TauCeti.finrank_vectorSpan_lowerFace_lt`: for `ν ≠ 0`, a lower face has dimension less than
   the number of coordinates.
 * `TauCeti.ker_negWeight_eq_vectorSpan`: a set of codimension one in a level set of the weight for
@@ -149,17 +156,9 @@ theorem lowerFace_convexHull (ν : K → ℤ) (S : Set (K → ℝ)) :
     lowerFace ν (convexHull ℝ S) = convexHull ℝ (lowerFace ν S) := by
   simp only [lowerFace_eq_toExposed, ContinuousLinearMap.toExposed_convexHull]
 
-/-- The weight for `μ` of the image of a point under the real linear map of an integer matrix `A` is
-the weight of the point for the row vector `μ * A`. -/
-theorem sum_mul_realLatticeMap {K' : Type*} [Fintype K'] (A : K' → K → ℤ) (μ : K' → ℤ)
-    (y : K → ℝ) :
-    ∑ l, (μ l : ℝ) * realLatticeMap A y l = ∑ i, ((μ ᵥ* Matrix.of A) i : ℝ) * y i := by
-  simp only [realLatticeMap_apply, Matrix.vecMul, dotProduct, Matrix.of_apply, Int.cast_sum,
-    Int.cast_mul, Finset.mul_sum, Finset.sum_mul, mul_assoc]
-  exact Finset.sum_comm
-
 /-- The lower face for `μ` of the image of a set under the real linear map of an integer matrix `A`
 is the image of the lower face for the row vector `μ * A`. -/
+@[simp]
 theorem lowerFace_image_realLatticeMap {K' : Type*} [Fintype K'] (A : K' → K → ℤ) (μ : K' → ℤ)
     (S : Set (K → ℝ)) :
     lowerFace μ (realLatticeMap A '' S) =
@@ -173,6 +172,29 @@ theorem lowerFace_image_realLatticeMap {K' : Type*} [Fintype K'] (A : K' → K �
     refine ⟨Set.mem_image_of_mem _ hy, ?_⟩
     rintro _ ⟨w, hw, rfl⟩
     simpa only [sum_mul_realLatticeMap] using h w hw
+
+/-- If `ν` is completed by the rows `A` to a nonsingular matrix, the map of `A` preserves the
+dimension of every subset of a lower face for `ν`. -/
+theorem finrank_vectorSpan_image_realLatticeMap {n : ℕ} {ν : Fin (n + 1) → ℤ}
+    {A : Fin n → Fin (n + 1) → ℤ}
+    (hA : (Matrix.of (Fin.cons ν A : Fin (n + 1) → Fin (n + 1) → ℤ)).det ≠ 0)
+    {F S : Set (Fin (n + 1) → ℝ)} (hF : F ⊆ lowerFace ν S) :
+    finrank ℝ (vectorSpan ℝ (realLatticeMap A '' F)) = finrank ℝ (vectorSpan ℝ F) := by
+  have hker : vectorSpan ℝ F ≤ LinearMap.ker (negWeight ν).toLinearMap := by
+    rw [← direction_affineSpan]
+    exact (AffineSubspace.direction_le (affineSpan_mono ℝ hF)).trans
+      ((negWeight ν).direction_affineSpan_le_ker_of_eq_toExposed (lowerFace_eq_toExposed ν S))
+  have hinj : Function.Injective ((realLatticeMap A).submoduleMap (vectorSpan ℝ F)) := by
+    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ Subtype.ext ?_
+    refine funext fun i ↦ (smul_eq_zero.1 <|
+      Matrix.det_smul_eq_zero_of_sum_smul_eq_zero _ (Fin.cases ?_ fun l ↦ ?_) i).resolve_left hA
+    · simpa using hker v.property
+    · simpa using congrFun (congrArg Subtype.val hv) l
+  have himage : vectorSpan ℝ (realLatticeMap A '' F) =
+      (vectorSpan ℝ F).map (realLatticeMap A) :=
+    ((realLatticeMap A).toAffineMap.map_vectorSpan (s := F)).symm
+  rw [himage]
+  exact (LinearEquiv.ofBijective _ ⟨hinj, LinearMap.submoduleMap_surjective _ _⟩).finrank_eq.symm
 
 /-- For a nonzero weight, a lower face lies in a hyperplane, so its dimension is less than the
 number of variables. -/

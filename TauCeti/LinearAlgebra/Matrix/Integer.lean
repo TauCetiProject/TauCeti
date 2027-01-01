@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.Integer
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
@@ -44,9 +45,15 @@ its real extension `TauCeti.realLatticeMap A : ℝ^ι → ℝ^κ`.
   `M = c • A` in a division ring of characteristic zero.
 * `Matrix.isSymm_of_map_intCast_eq_smul`: an integer matrix that is a scalar multiple of a
   symmetric matrix is symmetric.
+* `TauCeti.latticeMap_eq_mulVecLin`: `latticeMap A` is Mathlib's `Matrix.mulVecLin` of `A`, read on
+  finitely supported vectors.
 * `TauCeti.realLatticeMap_eq_mulVecLin`: `realLatticeMap A` is Mathlib's `Matrix.mulVecLin` of the
   real cast of `A`.
 * `TauCeti.det_realLatticeMap`: the determinant of `realLatticeMap A` is that of `A`.
+* `Matrix.dotProduct_map_intCast_mulVec`: moving the cast of an integer matrix from one factor of a
+  dot product to the other.
+* `TauCeti.weight_latticeMap`, `TauCeti.sum_mul_realLatticeMap`: the weight for `μ` after either map
+  is the weight for the row vector `μ * A` before it.
 -/
 
 public section
@@ -118,9 +125,20 @@ theorem det_num_eq_zero_iff [DecidableEq n] {A : Matrix n n ℚ} : A.num.det = 0
   rw [← Int.cast_eq_zero (α := ℚ), intCast_det_num, mul_eq_zero_iff_left
     (pow_ne_zero _ (Nat.cast_ne_zero.2 A.den_ne_zero))]
 
+/-- Pairing a cast integer row vector `v` with the image of `x` under the cast of an integer matrix
+`A` is pairing the cast of `v * A` with `x`. -/
+theorem dotProduct_map_intCast_mulVec {m n R : Type*} [Fintype m] [Fintype n] [NonAssocRing R]
+    (v : m → ℤ) (A : Matrix m n ℤ) (x : n → R) :
+    (fun i ↦ (v i : R)) ⬝ᵥ (A.map ((↑) : ℤ → R) *ᵥ x) = (fun j ↦ ((v ᵥ* A) j : R)) ⬝ᵥ x := by
+  simp only [dotProduct, mulVec, vecMul, map_apply, ← zsmul_eq_mul, Finset.smul_sum,
+    Finset.sum_smul, mul_smul]
+  exact Finset.sum_comm
+
 end Matrix
 
 namespace TauCeti
+
+open scoped Matrix
 
 variable {ι κ : Type*} [Fintype ι]
 
@@ -131,10 +149,26 @@ noncomputable def latticeMap [Finite κ] (A : κ → ι → ℤ) : (ι →₀ �
   ((Finsupp.linearEquivFunOnFinite ℤ ℤ κ).symm.toLinearMap ∘ₗ (Matrix.of A).mulVecLin ∘ₗ
     (Finsupp.linearEquivFunOnFinite ℤ ℤ ι).toLinearMap).toAddMonoidHom
 
+/-- `latticeMap A` is Mathlib's linear map `Matrix.mulVecLin` of the integer matrix with rows `A k`,
+read on finitely supported vectors. -/
+theorem latticeMap_eq_mulVecLin [Finite κ] (A : κ → ι → ℤ) :
+    latticeMap A =
+      ((Finsupp.linearEquivFunOnFinite ℤ ℤ κ).symm.toLinearMap ∘ₗ (Matrix.of A).mulVecLin ∘ₗ
+        (Finsupp.linearEquivFunOnFinite ℤ ℤ ι).toLinearMap).toAddMonoidHom :=
+  (rfl)
+
 @[simp]
 theorem latticeMap_apply [Finite κ] (A : κ → ι → ℤ) (α : ι →₀ ℤ) (k : κ) :
     latticeMap A α k = ∑ i, A k i * α i := by
   simp [latticeMap, Matrix.mulVec, dotProduct]
+
+/-- The weight for `μ` of the image of an exponent under an integer matrix `A` is the weight of the
+exponent for the row vector `μ * A`. -/
+@[simp]
+theorem weight_latticeMap [Fintype κ] (A : κ → ι → ℤ) (μ : κ → ℤ) (α : ι →₀ ℤ) :
+    Finsupp.weight μ (latticeMap A α) = Finsupp.weight (μ ᵥ* Matrix.of A) α := by
+  simpa [Finsupp.weight_eq_sum, dotProduct, Matrix.mulVec, mul_comm] using
+    Matrix.dotProduct_mulVec μ (Matrix.of A) α
 
 /-- The linear map `ℝ^ι → ℝ^κ` of the integer matrix with rows `A k`, sending `y` to the vector
 of the weights `∑ i, A k i * y i`. It is the real extension of the homomorphism `ℤ^ι → ℤ^κ` of the
@@ -152,6 +186,12 @@ theorem realLatticeMap_eq_mulVecLin (A : κ → ι → ℤ) :
 theorem realLatticeMap_apply (A : κ → ι → ℤ) (y : ι → ℝ) (k : κ) :
     realLatticeMap A y k = ∑ i, (A k i : ℝ) * y i := by
   simp [realLatticeMap_eq_mulVecLin, Matrix.mulVec, dotProduct]
+
+/-- The weight for `μ` of the image of a point under the real linear map of an integer matrix `A` is
+the weight of the point for the row vector `μ * A`. -/
+theorem sum_mul_realLatticeMap [Fintype κ] (A : κ → ι → ℤ) (μ : κ → ℤ) (y : ι → ℝ) :
+    ∑ k, (μ k : ℝ) * realLatticeMap A y k = ∑ i, ((μ ᵥ* Matrix.of A) i : ℝ) * y i :=
+  Matrix.dotProduct_map_intCast_mulVec μ (Matrix.of A) y
 
 /-- The determinant of the linear map of a square integer matrix is the determinant of the
 matrix. -/

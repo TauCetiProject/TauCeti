@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.LowerFace
-import Mathlib.Analysis.Convex.Topology
-import Mathlib.LinearAlgebra.Matrix.Nondegenerate
-import TauCeti.Analysis.Convex.Exposed
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # Laurent polynomials under integer matrices
@@ -38,8 +36,6 @@ the images of the lower faces for `ν`.
 * `TauCeti.LaurentRing.newtonPolytope_mapDomain_latticeMap_initialForm`: the Newton polytope of the
   initial form of `f` for `ν`, in the variables of such a completion, is the image of the lower face
   for `ν` of the Newton polytope of `f`.
-* `TauCeti.finrank_vectorSpan_image_realLatticeMap`: that map preserves the dimension of every
-  subset of a lower face for `ν`.
 
 ## References
 
@@ -50,7 +46,7 @@ the images of the lower faces for `ν`.
 
 public section
 
-open AddMonoidAlgebra Matrix Module
+open AddMonoidAlgebra Matrix
 
 namespace TauCeti
 
@@ -66,20 +62,13 @@ theorem latticePoint_latticeMap [Finite K'] (A : K' → K → ℤ) (α : K →�
   ext l
   simp
 
-/-- The weight for `μ` of the image of an exponent under an integer matrix `A` is the weight of the
-exponent for the row vector `μ * A`. -/
-theorem weight_latticeMap [Fintype K'] (A : K' → K → ℤ) (μ : K' → ℤ) (α : K →₀ ℤ) :
-    Finsupp.weight μ (latticeMap A α) = Finsupp.weight (μ ᵥ* Matrix.of A) α := by
-  have h := sum_mul_realLatticeMap A μ (latticePoint α)
-  rw [← latticePoint_latticeMap, sum_mul_latticePoint, sum_mul_latticePoint] at h
-  exact_mod_cast h
-
 section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
 
 /-- Evaluation at `x` after the substitution `xᵢ ↦ ∏ₗ yₗ ^ A l i` is evaluation at the point with
 coordinates `∏ₗ xₗ ^ A l i`. -/
+@[simp]
 theorem aeval_mapDomain_latticeMap [Fintype K'] {S : Type*} [CommSemiring S] [Algebra R S]
     (A : K' → K → ℤ) (x : K' → Sˣ) (f : LaurentRing R K) :
     aeval x (mapDomain (latticeMap A) f) = aeval (fun i ↦ ∏ l, x l ^ A l i) f := by
@@ -117,9 +106,12 @@ theorem initialForm_mapDomain_latticeMap [Fintype K']
       coeff_mapDomain, Finsupp.notMem_support_iff.1 fun h ↦
         hβ (Finset.image_mono _ support_initialForm_subset (Finsupp.mapDomain_support h))]
 
+end CommSemiring
+
 /-- If an integer matrix `A` tells the exponents of `f` apart, the Newton polytope of the Laurent
 polynomial `f(∏ₗ yₗ ^ A l i)` is the image under `A` of the Newton polytope of `f`. -/
-theorem newtonPolytope_mapDomain_latticeMap [Finite K']
+theorem newtonPolytope_mapDomain_latticeMap {R : Type*} [Semiring R] [Finite K']
+    {f : LaurentRing R K} {A : K' → K → ℤ}
     (hA : Set.InjOn (latticeMap A) f.coeff.support) :
     AddMonoidAlgebra.newtonPolytope (mapDomain (latticeMap A) f) =
       realLatticeMap A '' AddMonoidAlgebra.newtonPolytope f := by
@@ -129,8 +121,6 @@ theorem newtonPolytope_mapDomain_latticeMap [Finite K']
     Finset.coe_image, Set.image_image, Set.image_image]
   simp
 
-end CommSemiring
-
 end LaurentRing
 
 /-! ### Completions of a weight vector -/
@@ -138,20 +128,6 @@ end LaurentRing
 section Completion
 
 variable {n : ℕ} {ν : Fin (n + 1) → ℤ} {A : Fin n → Fin (n + 1) → ℤ}
-
-/-- If `ν` is completed by the rows `A` to a nonsingular matrix, a vector on which `ν` and all the
-rows `A l` vanish is zero. -/
-private theorem eq_zero_of_forall_sum_mul_eq_zero {S : Type*} [CommRing S] [IsDomain S] [CharZero S]
-    (hA : (Matrix.of (Fin.cons ν A : Fin (n + 1) → Fin (n + 1) → ℤ)).det ≠ 0) {y : Fin (n + 1) → S}
-    (hν : ∑ i, (ν i : S) * y i = 0) (hy : ∀ l, ∑ i, (A l i : S) * y i = 0) : y = 0 := by
-  have hdet : ((Matrix.of (Fin.cons ν A : Fin (n + 1) → Fin (n + 1) → ℤ)).map
-      (Int.castRingHom S)).det ≠ 0 := by
-    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
-    simpa using hA
-  refine Matrix.eq_zero_of_mulVec_eq_zero hdet (funext fun l ↦ ?_)
-  refine Fin.cases ?_ (fun l ↦ ?_) l
-  · simpa [Matrix.mulVec, dotProduct] using hν
-  · simpa [Matrix.mulVec, dotProduct] using hy l
 
 /-- If `ν` is completed by the rows `A` to a nonsingular matrix, then `A` tells the exponents of the
 initial form for `ν` of a Laurent polynomial apart, all of them having the same weight for `ν`. -/
@@ -162,10 +138,9 @@ theorem LaurentRing.injOn_latticeMap_support_initialForm {R : Type*} [CommSemiri
   intro α hα β hβ h
   have hw := weight_eq_of_mem_support_initialForm (Finset.mem_coe.1 hα) (Finset.mem_coe.1 hβ)
   rw [← sub_eq_zero, ← map_sub] at hw h
-  refine sub_eq_zero.1 (DFunLike.coe_injective ?_)
-  refine eq_zero_of_forall_sum_mul_eq_zero (S := ℤ) hA ?_ fun l ↦ ?_
-  · rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (by simp)] at hw
-    simpa [mul_comm] using hw
+  refine sub_eq_zero.1 <| Finsupp.ext fun i ↦ (smul_eq_zero.1 <|
+    Matrix.det_smul_eq_zero_of_sum_smul_eq_zero _ (Fin.cases ?_ fun l ↦ ?_) i).resolve_left hA
+  · simpa [Finsupp.weight_eq_sum, mul_comm] using hw
   · simpa [mul_sub] using DFunLike.congr_fun h l
 
 /-- Let `ν` be completed by the rows `A` to a nonsingular matrix. The Newton polytope of the initial
@@ -178,27 +153,6 @@ theorem LaurentRing.newtonPolytope_mapDomain_latticeMap_initialForm {R : Type*} 
       realLatticeMap A '' lowerFace ν (AddMonoidAlgebra.newtonPolytope f) := by
   rw [newtonPolytope_mapDomain_latticeMap (injOn_latticeMap_support_initialForm hA f),
     lowerFace_newtonPolytope]
-
-/-- If `ν` is completed by the rows `A` to a nonsingular matrix, the map of `A` preserves the
-dimension of every subset of a lower face for `ν`. -/
-theorem finrank_vectorSpan_image_realLatticeMap
-    (hA : (Matrix.of (Fin.cons ν A : Fin (n + 1) → Fin (n + 1) → ℤ)).det ≠ 0)
-    {F S : Set (Fin (n + 1) → ℝ)} (hF : F ⊆ lowerFace ν S) :
-    finrank ℝ (vectorSpan ℝ (realLatticeMap A '' F)) = finrank ℝ (vectorSpan ℝ F) := by
-  have hker : vectorSpan ℝ F ≤ LinearMap.ker (negWeight ν).toLinearMap := by
-    rw [← direction_affineSpan]
-    exact (AffineSubspace.direction_le (affineSpan_mono ℝ hF)).trans
-      ((negWeight ν).direction_affineSpan_le_ker_of_eq_toExposed (lowerFace_eq_toExposed ν S))
-  have hinj : Function.Injective ((realLatticeMap A).submoduleMap (vectorSpan ℝ F)) := by
-    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ Subtype.ext ?_
-    refine eq_zero_of_forall_sum_mul_eq_zero hA ?_ fun l ↦ ?_
-    · simpa using hker v.property
-    · simpa using congrFun (congrArg Subtype.val hv) l
-  have himage : vectorSpan ℝ (realLatticeMap A '' F) =
-      (vectorSpan ℝ F).map (realLatticeMap A) :=
-    ((realLatticeMap A).toAffineMap.map_vectorSpan (s := F)).symm
-  rw [himage]
-  exact (LinearEquiv.ofBijective _ ⟨hinj, LinearMap.submoduleMap_surjective _ _⟩).finrank_eq.symm
 
 end Completion
 

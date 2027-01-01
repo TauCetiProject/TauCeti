@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.Algebra.MvPolynomial.Laurent.Zeros
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
 import TauCeti.Algebra.MvPolynomial.Laurent.Newton.LatticeMap
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 import TauCeti.Analysis.Convex.Polyhedron.PrimitiveNormal
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.RingTheory.KrullDimension.Presentation
 
@@ -22,8 +24,8 @@ Let `f = (f_j)_{j ∈ ι}` be a system of Laurent polynomials in finitely many v
 satisfying the following condition on their behaviour at infinity: for every nonzero weight `ν` for
 which the lower face `lowerFace ν P` has codimension at least two in `ℝ^K`, the initial forms
 `initialForm ν (f_j)` have no common zero on the torus. For as many equations as variables minus
-one, this is part of proper non-degeneracy (`TauCeti.LaurentRing.IsProperlyNondegenerate`), and it
-holds for generic coefficients.
+one, this is part of proper non-degeneracy (`TauCeti.LaurentRing.IsProperlyNondegenerate`), and over
+an algebraically closed field it holds for generic coefficients on fixed nonempty finite supports.
 
 The only weights at which such a system has zeros at infinity are then those with a lower face of
 codimension one: up to positive multiples, the finitely many normals of the facets of `P` if `P` has
@@ -48,14 +50,15 @@ on the completion. Non-degeneracy and the finiteness statements hold for all of 
   non-degenerate.
 * `TauCeti.LaurentRing.finite_setOf_isPrimitive_and_exists_aeval_initialForm_eq_zero`: only
   finitely many primitive weights have an initial system with a common zero.
-* `TauCeti.LaurentRing.finite_setOf_isPrimitive_and_torusRootCount_ne_zero`: only finitely many face
-  systems have a nonzero root count.
+* `TauCeti.LaurentRing.finite_setOf_isPrimitive_and_torusRootCount_ne_zero`: for a fixed choice of
+  an integer matrix for each primitive weight, only finitely many primitive weights give an initial
+  system with a nonzero root count after the substitution.
 * `TauCeti.LaurentRing.ringKrullDim_quotient_span_range_le_one` and
   `TauCeti.LaurentRing.ringKrullDim_quotient_eq_one_of_mem_minimalPrimes`: the common zero set has
   dimension at most one, and with fewer equations than variables all its components are curves.
-* `TauCeti.LaurentRing.isBKKNondegenerate_of_lowerFace`: if moreover the initial forms of
-  `f₀, …, fₙ` have no common zero for the weights with a lower face of codimension one, then the
-  system `f₀, …, fₙ` is non-degenerate.
+* `TauCeti.LaurentRing.isBKKNondegenerate_of_lowerFace`: if a subsystem satisfies the condition and
+  the initial forms of the whole system have no common zero for the nonzero weights with a lower
+  face of codimension one for the subsystem, then the whole system is non-degenerate.
 
 ## References
 
@@ -103,7 +106,8 @@ theorem isBKKNondegenerate_mapDomain_latticeMap_initialForm {n : ℕ}
       ext i
       simp [w, Matrix.vecMul, dotProduct, Fin.sum_univ_succ]
     exact funext fun l ↦ congrFun (Matrix.eq_zero_of_vecMul_eq_zero hA hvec) l.succ
-  -- The lower face for `w` is a proper face of the one for `ν`, so its dimension is less than `n`.
+  -- The matrix `A` preserves the dimension of the lower face for `w` and maps it into a hyperplane
+  -- on which the weight for `μ` is constant, so that dimension is less than `n`.
   have hface : lowerFace w (∑ j, AddMonoidAlgebra.newtonPolytope (f j)) =
       lowerFace (μ ᵥ* Matrix.of A)
         (lowerFace ν (∑ j, AddMonoidAlgebra.newtonPolytope (f j))) := by
@@ -140,20 +144,21 @@ theorem finite_setOf_isPrimitive_and_exists_aeval_initialForm_eq_zero
 
 end CommSemiring
 
-/-- Let `f` be a system of Laurent polynomials in `n + 1` variables whose initial forms have no
-common zero for the nonzero weights with a lower face of dimension less than `n` on the Minkowski
-sum of the Newton polytopes. Only for finitely many primitive weights `ν` does the initial system,
-written in `n` variables through integer matrices `A ν`, have a nonzero root count. -/
-theorem finite_setOf_isPrimitive_and_torusRootCount_ne_zero {k ι : Type*} [Field k] [Fintype ι]
-    {n : ℕ}
-    {f : ι → LaurentRing k (Fin (n + 1))} (A : (Fin (n + 1) → ℤ) → Fin n → Fin (n + 1) → ℤ)
-    (hf : ∀ ν : Fin (n + 1) → ℤ, ν ≠ 0 →
-      finrank ℝ (vectorSpan ℝ (lowerFace ν (∑ j, AddMonoidAlgebra.newtonPolytope (f j)))) < n →
-      ¬∃ x : Fin (n + 1) → kˣ, ∀ j, aeval x (initialForm ν (f j)) = 0) :
+/-- Let `f` be a system of Laurent polynomials whose initial forms have no common zero for the
+nonzero weights with a lower face of codimension at least two on the Minkowski sum of the Newton
+polytopes. For a fixed choice of integer matrices `A ν`, only for finitely many primitive weights
+`ν` does the initial system, rewritten through `A ν`, have a nonzero root count. -/
+theorem finite_setOf_isPrimitive_and_torusRootCount_ne_zero {k ι K K' : Type*} [Field k] [Fintype ι]
+    [Fintype K] [Finite K'] {f : ι → LaurentRing k K} (A : (K → ℤ) → K' → K → ℤ)
+    (hf : ∀ ν : K → ℤ, ν ≠ 0 →
+      finrank ℝ (vectorSpan ℝ (lowerFace ν (∑ j, AddMonoidAlgebra.newtonPolytope (f j)))) + 1 <
+        Fintype.card K →
+      ¬∃ x : K → kˣ, ∀ j, aeval x (initialForm ν (f j)) = 0) :
     {ν | IsPrimitive ν ∧
       torusRootCount (fun j ↦ mapDomain (latticeMap (A ν)) (initialForm ν (f j))) ≠ 0}.Finite := by
-  refine (finite_setOf_isPrimitive_and_exists_aeval_initialForm_eq_zero (f := f) fun ν hν h ↦
-    hf ν hν (by simpa using h)).subset fun ν ⟨hν, hne⟩ ↦ ⟨hν, ?_⟩
+  have := Fintype.ofFinite K'
+  refine (finite_setOf_isPrimitive_and_exists_aeval_initialForm_eq_zero hf).subset
+    fun ν ⟨hν, hne⟩ ↦ ⟨hν, ?_⟩
   rw [Ne, torusRootCount_eq_zero_iff, not_not] at hne
   obtain ⟨x, hx⟩ := hne
   exact ⟨_, fun j ↦ (aeval_mapDomain_latticeMap (A ν) x _).symm.trans (hx j)⟩
@@ -187,8 +192,7 @@ private theorem finite_setOf_aeval_eq_zero_and_aeval_single_eq [Finite K] {f : �
   refine hβ ν hν ⟨branchLeadingCoeff φ, fun j ↦ ?_⟩ ?_
   · rw [← initialForm_zsmul hd, ← hdν]
     exact aeval_initialForm_eq_zero_of_apply_eq_zero φ (hφ (some j))
-  · simpa [hdν, Finsupp.weight_apply, Finsupp.sum, ← Finset.mul_sum, mul_left_comm, hd.ne']
-      using hwβ
+  · rwa [hdν, Finsupp.weight_smul_left, smul_eq_mul, mul_eq_zero_iff_left hd.ne'] at hwβ
 
 /-- **The zero set is at most a curve.** Let the initial forms of a system have no common zero for
 the nonzero weights with a lower face of codimension at least two on the Minkowski sum of the Newton
@@ -208,7 +212,7 @@ theorem ringKrullDim_quotient_span_range_le_one [Fintype ι] [Fintype K] {f : ι
   set β : K →₀ ℤ := Finsupp.equivFunOnFinite.symm b
   have hβ (ν : K → ℤ) (hν : IsPrimitive ν)
       (hx : ∃ x : K → kˣ, ∀ j, aeval x (initialForm ν (f j)) = 0) : Finsupp.weight ν β ≠ 0 := by
-    simpa [β, Finsupp.weight_apply, Finsupp.sum_fintype, dotProduct] using
+    simpa [β, Finsupp.weight_eq_sum, dotProduct] using
       hb ν (hfin.mem_toFinset.2 ⟨hν, hx⟩)
   refine (ringKrullDim_le_iff_isMaximal_height_le 1).2 fun M hM ↦ ?_
   have := Ideal.comap_isMaximal_of_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
@@ -257,29 +261,30 @@ theorem ringKrullDim_quotient_eq_one_of_mem_minimalPrimes [Fintype ι] [Fintype 
 
 end Dimension
 
-/-! ### One more equation -/
+/-! ### Adding equations -/
 
-/-- Let `f₀, …, fₙ` be Laurent polynomials in `n + 1` variables and let `P` be the Minkowski sum of
-the Newton polytopes of `f₁, …, fₙ`. The system `f₀, …, fₙ` is non-degenerate if the initial forms
-of `f₁, …, fₙ` have no common zero for the nonzero weights with a lower face of `P` of dimension
-less than `n`, and those of `f₀, …, fₙ` have none for the nonzero weights with a lower face of
-dimension `n`. -/
-theorem isBKKNondegenerate_of_lowerFace {R : Type*} [CommSemiring R] {n : ℕ}
-    {f : Fin (n + 1) → LaurentRing R (Fin (n + 1))}
-    (h₁ : ∀ ν : Fin (n + 1) → ℤ, ν ≠ 0 → finrank ℝ (vectorSpan ℝ (lowerFace ν
-        (∑ j : Fin n, AddMonoidAlgebra.newtonPolytope (f j.succ)))) < n →
-      ¬∃ x : Fin (n + 1) → Rˣ, ∀ j : Fin n, aeval x (initialForm ν (f j.succ)) = 0)
-    (h₂ : ∀ ν : Fin (n + 1) → ℤ, ν ≠ 0 → finrank ℝ (vectorSpan ℝ (lowerFace ν
-        (∑ j : Fin n, AddMonoidAlgebra.newtonPolytope (f j.succ)))) = n →
-      ¬∃ x : Fin (n + 1) → Rˣ, ∀ j, aeval x (initialForm ν (f j)) = 0) :
+/-- Let `f` be a system of Laurent polynomials and let `P` be the Minkowski sum of the Newton
+polytopes of a finite subsystem `f ∘ e`. The system `f` is non-degenerate if the initial forms of
+the subsystem have no common zero for the nonzero weights with a lower face of `P` of codimension at
+least two, and those of `f` have none for the nonzero weights with a lower face of `P` of
+codimension one. -/
+theorem isBKKNondegenerate_of_lowerFace {R K ι ι' : Type*} [CommSemiring R] [Fintype K] [Fintype ι']
+    {f : ι → LaurentRing R K} (e : ι' → ι)
+    (h₁ : ∀ ν : K → ℤ, ν ≠ 0 →
+      finrank ℝ (vectorSpan ℝ (lowerFace ν (∑ j, AddMonoidAlgebra.newtonPolytope (f (e j))))) + 1 <
+        Fintype.card K →
+      ¬∃ x : K → Rˣ, ∀ j, aeval x (initialForm ν (f (e j))) = 0)
+    (h₂ : ∀ ν : K → ℤ, ν ≠ 0 →
+      finrank ℝ (vectorSpan ℝ (lowerFace ν (∑ j, AddMonoidAlgebra.newtonPolytope (f (e j))))) + 1 =
+        Fintype.card K →
+      ¬∃ x : K → Rˣ, ∀ j, aeval x (initialForm ν (f j)) = 0) :
     IsBKKNondegenerate f := by
   refine isBKKNondegenerate_iff.2 fun ν hν x ↦ ?_
   by_contra! hx
-  have hle := finrank_vectorSpan_lowerFace_lt hν
-    (∑ j : Fin n, AddMonoidAlgebra.newtonPolytope (f j.succ))
-  rw [Fintype.card_fin, Nat.lt_succ_iff] at hle
+  have hle := Nat.succ_le_of_lt <| finrank_vectorSpan_lowerFace_lt hν
+    (∑ j, AddMonoidAlgebra.newtonPolytope (f (e j)))
   rcases hle.lt_or_eq with h | h
-  · exact h₁ ν hν h ⟨x, fun j ↦ hx j.succ⟩
+  · exact h₁ ν hν h ⟨x, fun j ↦ hx (e j)⟩
   · exact h₂ ν hν h ⟨x, hx⟩
 
 end TauCeti.LaurentRing

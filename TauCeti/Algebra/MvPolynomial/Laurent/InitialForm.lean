@@ -11,6 +11,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Grading
 public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
 public import TauCeti.Data.Finsupp.Weight.Min
 import Mathlib.Order.Filter.Finite
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Initial forms of Laurent polynomials
@@ -216,10 +217,8 @@ theorem initialForm_initialForm (f : LaurentRing R K) :
 theorem initialForm_zsmul {d : ℤ} (hd : 0 < d) (ν : K → ℤ) (f : LaurentRing R K) :
     initialForm (d • ν) f = initialForm ν f := by
   classical
-  have hw (α : K →₀ ℤ) : Finsupp.weight (d • ν) α = d * Finsupp.weight ν α := by
-    simp [Finsupp.weight_apply, Finsupp.sum, Finset.mul_sum, mul_left_comm]
   ext α
-  simp only [coeff_initialForm, hw, mul_le_mul_iff_right₀ hd]
+  simp only [coeff_initialForm, Finsupp.weight_smul_left, smul_eq_mul, mul_le_mul_iff_right₀ hd]
 
 /-- **Initial forms of initial forms.** The initial form for `μ` of the initial form of `f` for `ν`
 is the initial form of `f` for the weight `N ν + μ`, for all large `N`. -/
@@ -228,8 +227,8 @@ theorem eventually_initialForm_nsmul_add_eq (ν μ : K → ℤ) (f : LaurentRing
   classical
   have hw (N : ℕ) (α : K →₀ ℤ) :
       Finsupp.weight (N • ν + μ) α = N * Finsupp.weight ν α + Finsupp.weight μ α := by
-    simp [Finsupp.weight_apply, Finsupp.sum, mul_add, Finset.sum_add_distrib, Finset.mul_sum,
-      mul_left_comm]
+    rw [← nsmul_eq_mul, ← Finsupp.weight_smul_left]
+    simp only [Finsupp.weight_apply, Pi.add_apply, smul_add, Finsupp.sum_add]
   -- For large `N`, a strict inequality between two weights for `ν` is one for `N ν + μ`.
   have hlt : ∀ᶠ N : ℕ in Filter.atTop, ∀ α ∈ f.coeff.support, ∀ β ∈ f.coeff.support,
       Finsupp.weight ν β < Finsupp.weight ν α →
