@@ -15,7 +15,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
-import TauCeti.Analysis.PDE.FundamentalSolution.Planar.LogNormSq
+import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Log.NormSq
 import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.Divisor.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
@@ -74,7 +74,7 @@ continuous field of the affine Sobolev space `A_m^s` has this end framing, so ev
 
 The multiplicities enter through any function `n` with the local factorization property. The
 similarity principle supplies one, and it is unique
-(`ContinuousAt.eq_of_eventually_sub_pow_smul_eq`). Smoothness `C²` of the connection is assumed
+(`ContinuousAt.eq_of_frequently_sub_pow_smul_eq`). Smoothness `C²` of the connection is assumed
 so that the factor `v` is `C²`.
 
 ## References

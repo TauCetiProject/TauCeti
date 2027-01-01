@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.LocallyCorepresentable
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSpace
-import Mathlib.RingTheory.KrullDimension.Polynomial
+public import TauCeti.Algebra.Category.CommAlgCat.Perfect.AffineLine
+import TauCeti.FieldTheory.Perfect
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.Perfect.IsPRadical.Basic
@@ -23,6 +23,10 @@ ideals of `B`, and its dimension, which is the supremum of the transcendence deg
 residue fields of `B`. If `B` is of finite type over `k`, this is the Krull dimension of `B`.
 Consequently the dimension of a functor which is covered by open charts, each of them the perfection
 of an affine scheme of finite type, is the supremum of the Krull dimensions of these schemes.
+
+If `B` is a domain, the generic point has the largest transcendence degree, that of `B` over `k`,
+and every nonempty open subset contains it. So nonempty open subsets of an integral perfect affine
+scheme, for instance of an affine space, have the dimension of the whole scheme.
 
 The computation rests on the following fact: the residue field `κ(P)` of a prime `P` of `B` and its
 perfection have the same transcendence degree, and every map from `B` to a perfect field with kernel
@@ -41,8 +45,15 @@ perfection have the same transcendence degree, and every map from `B` to a perfe
   degree of a point is that of the residue field of the prime ideal.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_ι_comp_coyoneda_eq_ringKrullDim`: for `B` of
   finite type, the dimension of `Hom(B, -)` is the Krull dimension of `B`.
-* `TauCeti.FunctorOfPoints.Perfect.dimension_affineSpaceFunctor`: the dimension of affine space is
-  the number of coordinates.
+* `TauCeti.FunctorOfPoints.Perfect.dimension_eq_toENat_trdeg_of_corepresentableBy`: the dimension
+  of a functor corepresented by a domain is the transcendence degree of the domain.
+* `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_of_exists_ideal`: a nonempty open
+  subfunctor of a functor corepresented by a domain has the same dimension.
+* `TauCeti.FunctorOfPoints.Perfect.dimension_affineSpace` and
+  `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_card_of_exists_ideal`: the dimension of
+  affine space, and of its nonempty open subfunctors, is the number of coordinates.
+* `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_one_of_forall_mem_iff`: the complement
+  of finitely many rational points of the affine line has dimension one.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_iSup_ringKrullDim_of_isOpenChart`: the
   dimension of a functor with a covering by open charts.
 
@@ -56,7 +67,7 @@ public section
 
 open CategoryTheory CommAlgCat TauCeti.CommAlgCat Opposite
 
-universe w u
+universe w v u
 
 namespace TauCeti.FunctorOfPoints.Perfect
 
@@ -168,11 +179,7 @@ residue field of the corresponding prime ideal of `B`. -/
 theorem pointSet.trdeg_eq_toENat_trdeg_residueField
     (x : pointSet ((isPerfectFpAlgebra.{w} (R := k) p).ι ⋙ coyoneda.obj (op B))) :
     x.trdeg = (Algebra.trdeg k x.toPrimeSpectrum.asIdeal.ResidueField).toENat := by
-  -- The field over which `x` is defined has characteristic `p`, so `k` does as well.
-  have : CharP k p := by
-    obtain ⟨M, hM, -, -⟩ := x.exists_mk_eq
-    have := hM.nontrivial
-    exact (RingHom.charP_iff _ (algebraMap k M.obj).injective p).2 M.property.charP_of_nontrivial
+  have : CharP k p := x.charP
   obtain ⟨K, hK, φ, hφ, ht, H⟩ := exists_ker_eq_trdeg_eq (p := p) x.toPrimeSpectrum.asIdeal
   have hx : mk hK φ = x := toPrimeSpectrum_bijective.injective
     (PrimeSpectrum.ext ((asIdeal_toPrimeSpectrum_mk hK φ).trans hφ))
@@ -218,28 +225,175 @@ theorem dimension_coyoneda (E : PerfectFpAlgCat.{w} p k) :
     refine fun K hK ↦ ⟨fun φ : E ⟶ K ↦ ?_⟩
     have := hK.nontrivial
     exact not_subsingleton K.obj (φ.hom.hom : E.obj →+* K.obj).codomain_trivial
-  · have := E.property.charP_of_nontrivial
-    have : CharP k p := (RingHom.charP_iff _ (algebraMap k E.obj).injective p).2 this
+  · have : CharP k p := E.property.charP_base
     exact (dimension_eq_of_equiv
       (fun _ _ ↦ (isPerfectFpAlgebra.{w} (R := k) p).fullyFaithfulι.homEquiv)
       fun _ _ _ _ _ _ ↦ (isPerfectFpAlgebra.{w} (R := k) p).ι.map_comp _ _).trans
         dimension_ι_comp_coyoneda
 
+/-! ### Integral perfect affine schemes and their open subsets -/
+
+section Domain
+
+omit [CharP k p] in
+/-- A functor corepresented by `E` has the dimension of `Hom(E, -)`. The functor may take values in
+a universe other than that of `E`. -/
+theorem dimension_eq_dimension_coyoneda {F : PerfectFpAlgCat.{w} p k ⥤ Type v}
+    {E : PerfectFpAlgCat.{w} p k} (h : F.CorepresentableBy E) :
+    dimension F = dimension (coyoneda.obj (op E)) :=
+  (dimension_eq_of_equiv (fun _ _ ↦ h.homEquiv) fun _ _ _ _ φ f ↦ h.homEquiv_comp φ f).symm
+
+omit [CharP k p] in
+/-- If `F` is corepresented by a perfect `k`-algebra `E` which is a domain, the dimension of `F` is
+the transcendence degree of `E` over `k`. -/
+theorem dimension_eq_toENat_trdeg_of_corepresentableBy {F : PerfectFpAlgCat.{w} p k ⥤ Type v}
+    {E : PerfectFpAlgCat.{w} p k} [IsDomain E.obj] (h : F.CorepresentableBy E) :
+    dimension F = (Algebra.trdeg k E.obj).toENat := by
+  rw [dimension_eq_dimension_coyoneda h, dimension_coyoneda, iSup_toENat_trdeg_residueField]
+
+omit [CharP k p] in
+/-- If `F` is corepresented by `E`, a point of `F` given by an injective map from `E` to a perfect
+field has at least the transcendence degree of `E` over `k`. -/
+theorem pointSet.toENat_trdeg_le_trdeg_mk {F : PerfectFpAlgCat.{w} p k ⥤ Type v}
+    {E K : PerfectFpAlgCat.{w} p k} (h : F.CorepresentableBy E) (hK : IsField K.obj) {φ : E ⟶ K}
+    (hφ : Function.Injective φ.hom.hom) :
+    (Algebra.trdeg k E.obj).toENat ≤ (mk hK (h.homEquiv φ)).trdeg :=
+  le_trdeg_iff.2 fun L hL y hy ↦ by
+    obtain ⟨M, hM, a, b, hab⟩ := mk_eq_mk_iff.1 hy
+    obtain ⟨ψ, rfl⟩ := h.homEquiv.surjective y
+    rw [← h.homEquiv_comp, ← h.homEquiv_comp, h.homEquiv.apply_eq_iff_eq] at hab
+    let := hK.toField
+    have := hM.nontrivial
+    have hψ : Function.Injective (ψ ≫ a).hom.hom := hab ▸
+      (b.hom.hom : K.obj →+* M.obj).injective.comp hφ
+    exact Cardinal.toENat.monotone' (trdeg_le_of_injective ψ.hom.hom (.of_comp hψ))
+
+omit [CharP k p] in
+/-- **Nonempty open subsets of an integral affine scheme have full dimension.** Let `F` be
+corepresented by a perfect `k`-algebra which is a domain, and `G` a subfunctor of `F` which is open:
+for every `x ∈ F(A)` there is an ideal `J` of `A` such that a map `φ : A ⟶ B` carries `x` into
+`G(B)` exactly when `φ` sends `J` to the unit ideal. If `G(K)` is not empty for some nonzero `K`,
+then `G` has the dimension of `F`. -/
+theorem dimension_toFunctor_eq_of_exists_ideal {F : PerfectFpAlgCat.{w} p k ⥤ Type v}
+    {E : PerfectFpAlgCat.{w} p k} [IsDomain E.obj] (h : F.CorepresentableBy E) {G : Subfunctor F}
+    (hG : ∀ {A : PerfectFpAlgCat.{w} p k} (x : F.obj A), ∃ J : Ideal A.obj,
+      ∀ {B : PerfectFpAlgCat.{w} p k} (φ : A ⟶ B),
+        F.map φ x ∈ G.obj B ↔ J.map (φ.hom.hom : A.obj →+* B.obj) = ⊤)
+    (hne : ∃ K : PerfectFpAlgCat.{w} p k, Nontrivial K.obj ∧ (G.obj K).Nonempty) :
+    dimension G.toFunctor = dimension F := by
+  have hι : IsFieldwiseEmbedding G.ι := isFieldwiseEmbedding_ι_of_exists_ideal fun x ↦ by
+    obtain ⟨J, hJ⟩ := hG x
+    exact ⟨⊥, J, fun φ ↦ by rw [hJ, and_iff_right bot_le]⟩
+  refine hι.dimension_le.antisymm ?_
+  obtain ⟨J, hJ⟩ := hG (h.homEquiv (𝟙 E))
+  simp only [← h.homEquiv_comp, Category.id_comp] at hJ
+  -- The open subset `G` is the complement of the zero locus of the ideal `J` of `E`, which is not
+  -- zero because `G` is not empty. So `G` contains the generic point.
+  obtain ⟨a, haJ, ha⟩ : ∃ a ∈ J, a ≠ 0 := by
+    obtain ⟨K, hK, x, hx⟩ := hne
+    obtain ⟨φ, rfl⟩ := h.homEquiv.surjective x
+    refine J.ne_bot_iff.1 fun hJ₀ ↦ bot_ne_top (α := Ideal K.obj) ?_
+    rw [← (hJ φ).1 hx, hJ₀, Ideal.map_bot]
+  have := E.property.perfectRing
+  have := E.property.charP_of_nontrivial
+  have : PerfectRing (FractionRing E.obj) p := IsFractionRing.perfectRing E.obj p
+  let K : PerfectFpAlgCat.{w} p k := ⟨of k (FractionRing E.obj), isPerfectFpAlgebra_iff.2
+    ⟨inferInstanceAs (PerfectRing (FractionRing E.obj) p), by
+      rw [← map_natCast (algebraMap E.obj _), E.property.natCast_eq_zero, map_zero]⟩⟩
+  have hK : IsField K.obj := Field.toIsField (FractionRing E.obj)
+  let η : E ⟶ K := ObjectProperty.homMk (ofHom (IsScalarTower.toAlgHom k E.obj _))
+  have hη : Function.Injective η.hom.hom := IsFractionRing.injective E.obj (FractionRing E.obj)
+  have hx : h.homEquiv η ∈ G.obj K := (hJ η).2 <| Ideal.eq_top_of_isUnit_mem _
+    (Ideal.mem_map_of_mem _ haJ) (IsUnit.mk0 (G₀ := FractionRing E.obj) _
+      ((map_ne_zero_iff (algebraMap E.obj _) hη).2 ha))
+  let y : pointSet G.toFunctor := pointSet.mk hK ⟨_, hx⟩
+  rw [dimension_eq_toENat_trdeg_of_corepresentableBy h]
+  calc ((Algebra.trdeg k E.obj).toENat : WithBot ℕ∞)
+    _ ≤ (pointSet.map G.ι y).trdeg := WithBot.coe_le_coe.2 <| by
+      rw [pointSet.map_mk]
+      exact pointSet.toENat_trdeg_le_trdeg_mk h hK hη
+    _ = y.trdeg := by rw [hι.trdeg_map]
+    _ ≤ dimension G.toFunctor := trdeg_le_dimension y
+
+end Domain
+
+/-! ### Affine space -/
+
+section AffineSpace
+
+open PerfectFpAlgCat
+
+variable (V : Type v)
+
+/-- The dimension of affine space over `k`, on perfect `k`-algebras, is the number of
+coordinates, which may be infinite. -/
+theorem dimension_affineSpace : dimension (affineSpace.{max u v} p k V) = ENat.card V := by
+  rw [dimension_eq_dimension_coyoneda (affineSpaceCorepresentableBy p k V),
+    dimension_coyoneda_perfection, dimension_ι_comp_coyoneda, iSup_toENat_trdeg_residueField,
+    MvPolynomial.trdeg_of_isDomain, Cardinal.toENat_lift, ENat.card]
+
+variable {V} in
+omit [CharP k p] in
+/-- **The dimension of a nonempty open subset of affine space** over `k` is the number of
+coordinates. As in `dimension_toFunctor_eq_of_exists_ideal`, open means that for every `x` in the
+affine space over `A`, the subset contains the image of `x` along `φ : A ⟶ B` exactly when `φ` sends
+a certain ideal `J` of `A` to the unit ideal, and nonempty means that it has a point over some
+nonzero `K`. -/
+theorem dimension_toFunctor_eq_card_of_exists_ideal {G : Subfunctor (affineSpace.{max u v} p k V)}
+    (hG : ∀ {A : PerfectFpAlgCat.{max u v} p k} (x : (affineSpace.{max u v} p k V).obj A),
+      ∃ J : Ideal A.obj, ∀ {B : PerfectFpAlgCat.{max u v} p k} (φ : A ⟶ B),
+        (affineSpace.{max u v} p k V).map φ x ∈ G.obj B ↔
+          J.map (φ.hom.hom : A.obj →+* B.obj) = ⊤)
+    (hne : ∃ K : PerfectFpAlgCat.{max u v} p k, Nontrivial K.obj ∧ (G.obj K).Nonempty) :
+    dimension G.toFunctor = ENat.card V := by
+  have : CharP k p := let ⟨K, _, _⟩ := hne; K.property.charP_base
+  have : IsDomain ((perfection p k).obj (of k (MvPolynomial V k))).obj :=
+    isDomain_perfection_obj (by simp [Ideal.isPrime_bot])
+  rw [dimension_toFunctor_eq_of_exists_ideal (affineSpaceCorepresentableBy p k V) hG hne,
+    dimension_affineSpace]
+
+/-- **The complement of finitely many rational points of the affine line has dimension one.** Let
+`G` be a subfunctor of the affine line over `k` whose points over every perfect field are the
+elements which are not in the finite subset `s` of `k`. Then `G` has dimension one. The points of
+`G` over other rings do not matter. -/
+theorem dimension_toFunctor_eq_one_of_forall_mem_iff {G : Subfunctor (affineSpace.{u} p k Unit)}
+    (s : Finset k) (hG : ∀ T : PerfectFpAlgCat.{u} p k, IsField T.obj → ∀ t : Unit → T.obj,
+      t ∈ G.obj T ↔ ∀ c ∈ s, t () ≠ algebraMap k T.obj c) :
+    dimension G.toFunctor = 1 := by
+  -- The open subfunctor where the product of the differences with the points of `s` is a unit.
+  have hmap {S T : PerfectFpAlgCat.{u} p k} (f : S ⟶ T) (t : Unit → S.obj) :
+      ∏ c ∈ s, (f.hom.hom (t ()) - algebraMap k T.obj c) =
+        f.hom.hom (∏ c ∈ s, (t () - algebraMap k S.obj c)) := by simp
+  let U : Subfunctor (affineSpace.{u} p k Unit) :=
+    { obj T := {t : Unit → T.obj | IsUnit (∏ c ∈ s, (t () - algebraMap k T.obj c))}
+      -- By `affineSpace_map_apply`, `f` acts on the coordinate `t ()`. Membership in `U` means by
+      -- definition that the product is a unit.
+      map {S T} f t ht := (hmap f t ▸ IsUnit.map f.hom.hom ht :) }
+  have hU (T : PerfectFpAlgCat.{u} p k) (hT : IsField T.obj) : G.obj T = U.obj T := by
+    let := hT.toField
+    ext t
+    refine (hG T hT t).trans (.trans ?_ (isUnit_iff_ne_zero (G₀ := T.obj)).symm)
+    simp [Finset.prod_eq_zero_iff, sub_eq_zero]
+  rw [dimension_toFunctor_eq_of_bijOn (T := U) (𝟙 _) fun T hT ↦ hU T hT ▸ Set.bijOn_id _,
+    dimension_toFunctor_eq_card_of_exists_ideal (G := U) (fun {A} (x : Unit → A.obj) ↦
+      ⟨Ideal.span {∏ c ∈ s, (x () - algebraMap k A.obj c)}, fun {B} φ ↦ ?_⟩) ?_]
+  · simp
+  · -- An algebraically closed field is infinite, so it has a point outside of `s`.
+    let Ω := AlgebraicClosure k
+    obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset (s.map ⟨_, (algebraMap k Ω).injective⟩)
+    refine ⟨⟨of k Ω, isPerfectFpAlgebra_iff.2 ⟨inferInstance, CharP.cast_eq_zero Ω p⟩⟩,
+      inferInstanceAs (Nontrivial Ω), fun _ ↦ t, ?_⟩
+    refine IsUnit.mk0 (G₀ := Ω) _ (Finset.prod_ne_zero_iff.2 fun c hc ↦ sub_ne_zero.2 fun h ↦ ht ?_)
+    exact Finset.mem_map.2 ⟨c, hc, h.symm⟩
+  · rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top]
+    -- Again by `affineSpace_map_apply` and the definition of `U`.
+    exact iff_of_eq (congrArg IsUnit (hmap φ x))
+
+end AffineSpace
+
 section Charts
 
 variable {k : Type u} [Field k] [CharP k p]
-
-/-- The dimension of affine space over `k`, on perfect `k`-algebras, is the number of
-coordinates. -/
-theorem dimension_affineSpaceFunctor (V : Type u) [Finite V] :
-    dimension ((isPerfectFpAlgebra.{u} (R := k) p).ι ⋙ opOp (CommAlgCat.{u} k) ⋙
-      affineSpaceFunctor k V) = Nat.card V := by
-  refine (dimension_congr (Functor.isoWhiskerLeft _
-    (Functor.isoWhiskerLeft _ (affineSpaceFunctorIsoYoneda k V) ≪≫
-      Coyoneda.opIso.app (op (of k (MvPolynomial V k)))))).trans ?_
-  rw [dimension_ι_comp_coyoneda_eq_ringKrullDim]
-  exact MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite.trans
-    (by rw [ringKrullDim_eq_zero_of_field, zero_add])
 
 /-- **The dimension of a perfect scheme locally of perfectly finite type.** Let `F` be covered on
 points over perfect fields by open charts which are perfections of affine schemes `Spec (B i)` of

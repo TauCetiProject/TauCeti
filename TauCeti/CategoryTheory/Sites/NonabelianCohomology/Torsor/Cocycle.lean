@@ -148,7 +148,8 @@ theorem nonempty_iso_iff_isCohomologous_oneCocycle (hU : J.CoversTop U) :
     Nonempty (P ≅ Q) ↔ (P.oneCocycle s).IsCohomologous (Q.oneCocycle t) := by
   refine ⟨fun ⟨e⟩ ↦ isCohomologous_oneCocycle_of_hom s t e.hom, ?_⟩
   rintro ⟨α : ∀ i, G.obj.obj (op (U i)), h⟩
-  obtain ⟨f, -⟩ := exists_hom_app_eq_of_sdiv_eq hU (fun i ↦ α i • s i) t fun T i j a b ↦ by
+  obtain ⟨f, -⟩ := exists_hom_app_eq_of_sdiv_eq Q.sheaf.property hU (fun i ↦ α i • s i) t
+    fun T i j a b ↦ by
     rw [← P.oneCocycle_ev fun i ↦ α i • s i, ← Q.oneCocycle_ev t,
       ← P.eq_oneCocycle_smul_of_oneCohomologyRelation s h]
   exact ⟨asIso f⟩

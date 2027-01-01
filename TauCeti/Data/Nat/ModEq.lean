@@ -48,6 +48,7 @@ of its residues `h % p` has fewer than `p` elements.
   if the `i` agree, and then `m * j ≡ m * j' [MOD l]` forces `j = j'`.
 * `Nat.not_dvd_sub_one_of_dvd_add_one`: a number `t > 2` dividing `q + 1` does not divide
   `q - 1`.
+* `Nat.not_dvd_of_modEq_one`: if `q ≠ 1` and `q ≡ 1 (mod n)`, then `q` does not divide `n`.
 * `Nat.sub_one_modEq_sub_one_iff_dvd`: for positive `n` and `m`, `n - 1 ≡ m - 1 (mod m)` if and
   only if `m ∣ n`; this reduces the class `q / 2 - 1` modulo a divisor of `q / 2`.
 * `Nat.exists_forall_not_modEq_iff_card_image_mod_lt`: for `p > 0`, a finite set of natural
@@ -192,6 +193,10 @@ theorem not_dvd_sub_one_of_dvd_add_one {t q : ℕ} (ht : 2 < t) (htq : t ∣ q +
     ¬ t ∣ q - 1 := fun h ↦ by
   have := Nat.le_of_dvd (by omega) (Nat.dvd_sub htq h)
   omega
+
+/-- If `q ≠ 1` and `q ≡ 1 (mod n)`, then `q` does not divide the modulus `n`. -/
+theorem not_dvd_of_modEq_one {q n : ℕ} (hq : q ≠ 1) (h : q ≡ 1 [MOD n]) : ¬ q ∣ n :=
+  fun hdvd ↦ hq (Coprime.eq_one_of_dvd (h.gcd_eq.trans (gcd_one_left n)) hdvd)
 
 /-- For positive `n` and `m`, `n - 1 ≡ m - 1 (mod m)` holds exactly when `m ∣ n`. -/
 theorem sub_one_modEq_sub_one_iff_dvd {n m : ℕ} (hn : n ≠ 0) (hm : m ≠ 0) :

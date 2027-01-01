@@ -41,10 +41,11 @@ local notation "S₀" => CommHopfAlgCat.of ℝ DeligneTorus.S
 
 variable {A : CommHopfAlgCat.{0} ℚ}
 
-/-- The conjugation action on homomorphisms into a real scalar extension. This local instance
-lets instance search find the existing action when the point type reduces to a tensor product. -/
-noncomputable local instance {B : CommHopfAlgCat ℝ} :
-    MulAction (HopfAlgebra.points (R := ℝ) (H := ℝ ⊗[ℚ] A) (CommAlgCat.of ℝ ℝ))
+/-- The conjugation action on homomorphisms into a real scalar extension. This instance lets
+instance search find the existing action when the point type reduces to a tensor product. It is
+scoped to `TauCeti.Shimura`, where statements about conjugates of such homomorphisms use it. -/
+scoped instance instMulActionBaseChangeHom {B : CommHopfAlgCat ℝ} :
+    MulAction (WithConv (CommHopfAlgCat.baseChange (K := ℝ) A →ₐ[ℝ] ℝ))
       (CommHopfAlgCat.baseChange (K := ℝ) A ⟶ B) :=
   CommHopfAlgCat.instMulActionHom (H := CommHopfAlgCat.baseChange (K := ℝ) A) (L := B)
 

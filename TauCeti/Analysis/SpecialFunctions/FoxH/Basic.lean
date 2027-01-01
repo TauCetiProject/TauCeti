@@ -44,8 +44,15 @@ separating-contour integral defining the Fox `H`-function.
 * `TauCeti.FoxHParams.leftPoles`, `TauCeti.FoxHParams.rightPoles`: the two families of poles, with
   `TauCeti.FoxHParams.Separated` (they are disjoint) and `TauCeti.FoxHParams.LineAvoidsPoles`
   (a vertical line meets neither).
+* `TauCeti.FoxHParams.append`: the concatenation of two sets of parameters, group by group.
+* `TauCeti.FoxHParams.inv`: reflection of the parameters with weights unchanged.
 
 ## Main results
+
+* `TauCeti.FoxHParams.log_radius`: `log ρ = ∑ β_j log β_j - ∑ α_j log α_j`.
+* `TauCeti.FoxHParams.foxHKernel_inv`, `TauCeti.FoxHParams.foxHIntegrand_inv`: reflection
+  exchanges the pole families. The reflected integrand at `(w, s)` equals the original
+  integrand at `(-w, -s)`, negating both the logarithmic argument and the integration variable.
 
 * `TauCeti.FoxHParams.analyticOnNhd_foxHKernel`, `TauCeti.FoxHParams.analyticOnNhd_foxHIntegrand`:
   the kernel and the integrand are holomorphic off `leftPoles ∪ rightPoles`.
@@ -60,6 +67,9 @@ separating-contour integral defining the Fox `H`-function.
 * `TauCeti.FoxHParams.exists_lt_forall_leftPoles_re_lt`,
   `TauCeti.FoxHParams.exists_gt_forall_rightPoles_lt_re`: such a line can be moved slightly to
   either side.
+* `TauCeti.FoxHParams.foxHKernel_append`, `TauCeti.FoxHParams.delta_append`,
+  `TauCeti.FoxHParams.leftPoles_append`, `TauCeti.FoxHParams.rightPoles_append`: concatenation
+  multiplies the kernels, adds the constants `Δ` and unites the families of poles.
 
 ## References
 
@@ -180,6 +190,24 @@ theorem radius_pos : 0 < P.radius := by
       refine Real.rpow_pos_of_pos (P.pos x ?_) _
       simp only [List.mem_append] at hx ⊢
       tauto
+
+/-- The logarithm of the radius `ρ = ∏ β_j^{β_j} / ∏ α_j^{α_j}`. -/
+theorem log_radius :
+    Real.log P.radius = ((P.bTop ++ P.bBot).map fun x => x.2 * Real.log x.2).sum -
+      ((P.aTop ++ P.aBot).map fun x => x.2 * Real.log x.2).sum := by
+  have h (l : List (ℂ × ℝ)) (hl : ∀ x ∈ l, 0 < x.2) :
+      (l.map fun x => x.2 ^ x.2).prod ≠ 0 ∧
+        Real.log (l.map fun x => x.2 ^ x.2).prod = (l.map fun x => x.2 * Real.log x.2).sum := by
+    have h0 : ∀ r ∈ l.map fun x => x.2 ^ x.2, r ≠ 0 := by
+      simpa using fun a b hx => (Real.rpow_pos_of_pos (hl (a, b) hx) b).ne'
+    refine ⟨List.prod_ne_zero fun h => h0 0 h rfl, ?_⟩
+    rw [Real.log_list_prod h0, List.map_map]
+    exact congrArg List.sum (List.map_congr_left fun x hx => Real.log_rpow (hl x hx) _)
+  have hb := h (P.bTop ++ P.bBot) fun x hx =>
+    P.pos x (by simp only [List.mem_append] at hx ⊢; tauto)
+  have ha := h (P.aTop ++ P.aBot) fun x hx =>
+    P.pos x (by simp only [List.mem_append] at hx ⊢; tauto)
+  rw [radius_def, Real.log_div hb.1 ha.1, hb.2, ha.2]
 
 /-! ### Poles -/
 
@@ -464,6 +492,177 @@ theorem continuous_foxHIntegrand_line (w : ℂ) {c : ℝ} (hc : P.LineAvoidsPole
     Continuous fun τ : ℝ => P.foxHIntegrand w (c + τ * I) := by
   simp only [foxHIntegrand_def]
   exact (continuous_foxHKernel_line hc).mul (by fun_prop)
+
+/-! ### Reflection of parameters -/
+
+variable (P)
+
+/-- Exchange the two parameter families and complement each value, preserving its weight. -/
+def inv : FoxHParams where
+  aTop := P.bTop.map fun x => (1 - x.1, x.2)
+  aBot := P.bBot.map fun x => (1 - x.1, x.2)
+  bTop := P.aTop.map fun x => (1 - x.1, x.2)
+  bBot := P.aBot.map fun x => (1 - x.1, x.2)
+  pos x hx := by
+    simp only [List.mem_append, List.mem_map] at hx
+    have h := P.pos
+    simp only [List.mem_append] at h
+    grind
+
+@[simp] theorem inv_aTop : P.inv.aTop = P.bTop.map fun x => (1 - x.1, x.2) := (rfl)
+
+@[simp] theorem inv_aBot : P.inv.aBot = P.bBot.map fun x => (1 - x.1, x.2) := (rfl)
+
+@[simp] theorem inv_bTop : P.inv.bTop = P.aTop.map fun x => (1 - x.1, x.2) := (rfl)
+
+@[simp] theorem inv_bBot : P.inv.bBot = P.aBot.map fun x => (1 - x.1, x.2) := (rfl)
+
+@[simp] theorem inv_inv : P.inv.inv = P := by
+  ext <;> simp [Function.comp_def]
+
+@[simp] theorem delta_inv : P.inv.delta = P.delta := by
+  simp only [delta_def, inv_aTop, inv_aBot, inv_bTop, inv_bBot, List.map_map,
+    Function.comp_def]
+  ring
+
+@[simp] theorem kappa_inv : P.inv.kappa = -P.kappa := by
+  simp [kappa_def, List.map_map, Function.comp_def]
+
+@[simp] theorem radius_inv : P.inv.radius = P.radius⁻¹ := by
+  simp [radius_def, List.map_map, Function.comp_def, inv_div]
+
+/-- Reflection sends left poles to right poles, including coincidences. -/
+@[simp high] theorem mem_leftPoles_inv_iff {s : ℂ} :
+    s ∈ P.inv.leftPoles ↔ -s ∈ P.rightPoles := by
+  rw [mem_leftPoles_iff, mem_rightPoles_iff]
+  simp only [inv_bTop, List.mem_map, exists_exists_and_eq_and, neg_eq_iff_eq_neg, neg_div]
+
+@[simp high] theorem mem_rightPoles_inv_iff {s : ℂ} :
+    s ∈ P.inv.rightPoles ↔ -s ∈ P.leftPoles := by
+  simpa only [inv_inv, neg_neg] using (P.inv.mem_leftPoles_inv_iff (s := -s)).symm
+
+@[simp] theorem separated_inv_iff : P.inv.Separated ↔ P.Separated := by
+  simp only [separated_iff_disjoint, disjoint_left, mem_leftPoles_inv_iff,
+    mem_rightPoles_inv_iff]
+  exact ⟨fun h s hl hr => h (by simpa using hr : -(-s) ∈ P.rightPoles)
+    (by simpa using hl), fun h _ hr hl => h hl hr⟩
+
+@[simp] theorem lineAvoidsPoles_inv_iff {c : ℝ} :
+    P.inv.LineAvoidsPoles c ↔ P.LineAvoidsPoles (-c) := by
+  simp only [lineAvoidsPoles_iff, mem_union, mem_leftPoles_inv_iff, mem_rightPoles_inv_iff]
+  constructor
+  · intro h s hs he
+    exact h (-s) (by simpa only [neg_neg] using hs.symm) (by simp [he])
+  · intro h s hs he
+    exact h (-s) hs.symm (by simp [he])
+
+/-- The reflected Gamma product evaluates the original kernel at the opposite point. -/
+@[simp] theorem foxHKernel_inv (s : ℂ) :
+    P.inv.foxHKernel s = P.foxHKernel (-s) := by
+  simp [foxHKernel_def, Function.comp_def, sub_eq_add_neg]
+  ring
+
+/-- Reflection negates both the logarithmic argument `w` and the integration variable `s`. -/
+@[simp] theorem foxHIntegrand_inv (w s : ℂ) :
+    P.inv.foxHIntegrand w s = P.foxHIntegrand (-w) (-s) := by
+  simp [foxHIntegrand_def]
+
+/-! ### Concatenation of parameters -/
+
+variable (Q : FoxHParams)
+
+/-- The concatenation of two sets of parameters, group by group. Its kernel is the product of the
+two kernels (`TauCeti.FoxHParams.foxHKernel_append`). -/
+def append : FoxHParams where
+  aTop := P.aTop ++ Q.aTop
+  aBot := P.aBot ++ Q.aBot
+  bTop := P.bTop ++ Q.bTop
+  bBot := P.bBot ++ Q.bBot
+  pos x hx := by
+    have hP := P.pos x
+    have hQ := Q.pos x
+    simp only [List.mem_append] at hx hP hQ
+    tauto
+
+@[simp]
+theorem aTop_append : (P.append Q).aTop = P.aTop ++ Q.aTop := (rfl)
+
+@[simp]
+theorem aBot_append : (P.append Q).aBot = P.aBot ++ Q.aBot := (rfl)
+
+@[simp]
+theorem bTop_append : (P.append Q).bTop = P.bTop ++ Q.bTop := (rfl)
+
+@[simp]
+theorem bBot_append : (P.append Q).bBot = P.bBot ++ Q.bBot := (rfl)
+
+/-- The kernel of the concatenated parameters is the product of the kernels. -/
+@[simp]
+theorem foxHKernel_append (s : ℂ) :
+    (P.append Q).foxHKernel s = P.foxHKernel s * Q.foxHKernel s := by
+  simp only [foxHKernel_def, aTop_append, aBot_append, bTop_append, bBot_append, List.map_append,
+    List.prod_append]
+  ring
+
+/-- The integrand of the concatenated parameters at `w₁ + w₂` is the product of the integrands at
+`w₁` and `w₂`. -/
+theorem foxHIntegrand_append (w₁ w₂ s : ℂ) :
+    (P.append Q).foxHIntegrand (w₁ + w₂) s = P.foxHIntegrand w₁ s * Q.foxHIntegrand w₂ s := by
+  simp only [foxHIntegrand_def, foxHKernel_append, mul_add, neg_add, Complex.exp_add]
+  ring
+
+/-- The constant `Δ` is additive under concatenation. -/
+@[simp]
+theorem delta_append : (P.append Q).delta = P.delta + Q.delta := by
+  simp only [delta_def, aTop_append, aBot_append, bTop_append, bBot_append, List.map_append,
+    List.sum_append]
+  ring
+
+/-- The constant `κ` is additive under concatenation. -/
+@[simp]
+theorem kappa_append : (P.append Q).kappa = P.kappa + Q.kappa := by
+  simp only [kappa_def, aTop_append, aBot_append, bTop_append, bBot_append, List.map_append,
+    List.sum_append]
+  ring
+
+/-- The constant `ρ` is multiplicative under concatenation. -/
+@[simp]
+theorem radius_append : (P.append Q).radius = P.radius * Q.radius := by
+  simp only [radius_def, aTop_append, aBot_append, bTop_append, bBot_append, List.map_append,
+    List.prod_append, div_mul_div_comm]
+  congr 1 <;> ring
+
+/-- The left poles of the concatenated parameters are those of either set, as a set of points:
+orders of coinciding poles are not recorded. -/
+@[simp]
+theorem leftPoles_append : (P.append Q).leftPoles = P.leftPoles ∪ Q.leftPoles := by
+  ext s
+  simp only [mem_leftPoles_iff, bTop_append, List.mem_append, or_and_right, exists_or, mem_union]
+
+/-- The right poles of the concatenated parameters are those of either set, as a set of points:
+orders of coinciding poles are not recorded. -/
+@[simp]
+theorem rightPoles_append : (P.append Q).rightPoles = P.rightPoles ∪ Q.rightPoles := by
+  ext s
+  simp only [mem_rightPoles_iff, aTop_append, List.mem_append, or_and_right, exists_or, mem_union]
+
+/-- A vertical line meets no pole of the concatenated parameters exactly when it meets no pole of
+either set. -/
+@[simp]
+theorem lineAvoidsPoles_append {c : ℝ} :
+    (P.append Q).LineAvoidsPoles c ↔ P.LineAvoidsPoles c ∧ Q.LineAvoidsPoles c := by
+  simp only [lineAvoidsPoles_iff, leftPoles_append, rightPoles_append, mem_union]
+  grind
+
+/-- The concatenated parameters are separated exactly when each set is separated and no left pole
+of one is a right pole of the other. -/
+@[simp]
+theorem separated_append :
+    (P.append Q).Separated ↔ (P.Separated ∧ Q.Separated) ∧
+      Disjoint P.leftPoles Q.rightPoles ∧ Disjoint Q.leftPoles P.rightPoles := by
+  simp only [separated_iff_disjoint, leftPoles_append, rightPoles_append, disjoint_union_left,
+    disjoint_union_right]
+  tauto
 
 end FoxHParams
 

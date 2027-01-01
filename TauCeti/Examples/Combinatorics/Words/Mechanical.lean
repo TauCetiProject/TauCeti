@@ -86,7 +86,8 @@ example : (List.range 28).map (lowerMechanical (2 - φ) (2 - φ)) =
 
 /-- **Check.** The points `{-k (2 - φ)}`, `0 ≤ k ≤ 3`, that cut the circle for the factors of
 length `3` of the Fibonacci word. -/
-example : orbitFract (-(2 - φ)) 4 = {0, √5 - 2, (√5 - 1) / 2, (3 * √5 - 5) / 2} := by
+theorem orbitFract_neg_two_sub_goldenRatio_four :
+    orbitFract (-(2 - φ)) 4 = {0, √5 - 2, (√5 - 1) / 2, (3 * √5 - 5) / 2} := by
   have h₁ := sqrt_five_gt_d7
   have h₂ := sqrt_five_lt_d6
   have h (k : ℕ) (z : ℤ) (x : ℝ) (hx : 0 ≤ x) (hx' : x < 1) (h : k * -(2 - φ) = z + x) :

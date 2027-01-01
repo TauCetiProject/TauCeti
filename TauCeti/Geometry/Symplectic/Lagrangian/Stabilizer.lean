@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Geometry.Symplectic.Standard.Compatible
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 import Mathlib.Analysis.Normed.Operator.Prod
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Normed.Operator.PositiveDeterminant
 import TauCeti.LinearAlgebra.Prod.LowerTriangular

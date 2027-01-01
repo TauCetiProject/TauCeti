@@ -11,6 +11,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.GroupTheory.CrossedCocycle.Splitting
 import TauCeti.Topology.Algebra.Group.DenseExtension
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Extending crossed cocycles from a dense domain
@@ -38,11 +39,9 @@ variable {D G H : Type*} [TopologicalSpace G] [Group H]
 /-- Two locally constant crossed cocycles that agree on a dense image are equal. -/
 theorem eq_of_comap_eq_of_denseRange [Monoid D] [Monoid G] {β : G →* MulAut H} {ι : D →* G}
     (hι : DenseRange ι) {c c' : CrossedCocycle β} (hc : IsLocallyConstant c)
-    (hc' : IsLocallyConstant c') (h : c.comap ι = c'.comap ι) : c = c' := by
-  let _ : TopologicalSpace H := ⊥
-  have : DiscreteTopology H := ⟨rfl⟩
-  exact DFunLike.coe_injective <| hι.equalizer hc.continuous hc'.continuous <|
-    funext fun d ↦ by simpa using DFunLike.congr_fun h d
+    (hc' : IsLocallyConstant c') (h : c.comap ι = c'.comap ι) : c = c' :=
+  DFunLike.coe_injective <| hc.ext_on hc' hι <| Set.forall_mem_range.2 fun d ↦ by
+    simpa using DFunLike.congr_fun h d
 
 /-- **Extension of a crossed cocycle from a dense domain.** Let `ι : D →* G` have dense image, let
 `β : G →* MulAut H` have open kernel and let `c` be a crossed cocycle on `D` for `β ∘ ι` which is

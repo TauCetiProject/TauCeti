@@ -28,8 +28,10 @@ pointwise, `f ↦ (z ↦ M z (f z))`. For a measure `μ` on the plane, an expone
 nonzero operator is essentially bounded (`TauCeti.memLp_of_jetOperator_ne_zero`), as is one whose
 operator, restricted to a Sobolev space, has a right inverse into a nontrivial `Lᵖ` space
 (`TauCeti.memLp_of_jetOperator_comp_comp_eq_id`), or into any `Lᵖ` space of a `σ`-finite measure
-(`TauCeti.memLp_of_jetOperator_comp_comp_eq_id_of_sigmaFinite`). It is additive
-in `M` (`TauCeti.jetOperator_add`), negating `M` negates it (`TauCeti.jetOperator_neg`), and
+(`TauCeti.memLp_of_jetOperator_comp_comp_eq_id_of_sigmaFinite`). The operators of one field at two
+exponents agree on jets that agree almost everywhere (`TauCeti.jetOperator_ae_eq_of_ae_eq`). The
+operator is additive in `M` (`TauCeti.jetOperator_add`), negating `M` negates it
+(`TauCeti.jetOperator_neg`), and
 multiplying `M` by an essentially bounded scalar function multiplies its values pointwise
 (`TauCeti.coeFn_jetOperator_smul`). A coefficient field acting on values only and vanishing off a
 set `s` gives an operator controlled by the value on `s`
@@ -79,7 +81,9 @@ continuously on `A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). For an 
 bounded `C(z)`, the field of `∂s + A ∂t + C(z)` is in `L^∞`
 (`TauCeti.memLp_top_firstOrderJetCoeff`; for `C(s, t) = -λ(s)` with `λ` bounded and measurable,
 `TauCeti.memLp_top_firstOrderJetCoeff_neg_smul`). The field `(J, J'(·) b + G)` of a linearized
-operator is bounded by `1 + ‖J‖ + ‖J'‖ ‖b‖ + ‖G‖` (`TauCeti.norm_firstOrderJetCoeff_flip_add_le`).
+operator is bounded by `1 + ‖J‖ + ‖J'‖ ‖b‖ + ‖G‖` (`TauCeti.norm_firstOrderJetCoeff_flip_add_le`),
+and it changes little when `J`, `J'`, `b` and `G` do
+(`TauCeti.norm_firstOrderJetCoeff_flip_add_sub_le`).
 Composed with bounded coefficients, continuous on a set
 carrying almost all of the measure, along an almost everywhere strongly measurable map, the field
 `(J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞` for essentially bounded `b`
@@ -190,6 +194,18 @@ theorem jetOperator_congr_ae {μ : Measure (ℝ × ℝ)} {M M' : ℝ × ℝ → 
       MemLp.toLp_congr hM (hM.ae_eq h) h]
   · rw [jetOperator_of_not_memLp hM,
       jetOperator_of_not_memLp fun hM' ↦ hM ((memLp_congr_ae h).2 hM')]
+
+/-- The first-order operators of one coefficient field at two exponents agree almost everywhere on
+jets that agree almost everywhere. No bound on the field is needed: if it is not essentially
+bounded, both operators are `0`. -/
+theorem jetOperator_ae_eq_of_ae_eq {q : ℝ≥0∞} [Fact (1 ≤ q)] {μ : Measure (ℝ × ℝ)}
+    (M : ℝ × ℝ → V × V × V →L[ℝ] W) {f : Lp (V × V × V) p μ} {g : Lp (V × V × V) q μ}
+    (hfg : f =ᵐ[μ] g) : jetOperator p μ M f =ᵐ[μ] jetOperator q μ M g := by
+  by_cases hM : MemLp M ∞ μ
+  · filter_upwards [coeFn_jetOperator hM f, coeFn_jetOperator hM g, hfg] with z h₁ h₂ h₃
+    rw [h₁, h₂, h₃]
+  · rw [jetOperator_of_not_memLp hM, jetOperator_of_not_memLp hM]
+    exact (Lp.coeFn_zero W p μ).trans (Lp.coeFn_zero W q μ).symm
 
 /-- The first-order operator is additive in its coefficient field. -/
 theorem jetOperator_add {μ : Measure (ℝ × ℝ)} {M N : ℝ × ℝ → V × V × V →L[ℝ] W}
@@ -336,15 +352,21 @@ theorem coeFn_jetOperator_smul {μ : Measure (ℝ × ℝ)} {b : ℝ × ℝ → �
     coeFn_jetOperator hM f] with z h₁ h₂
   rw [h₁, h₂, smul_apply]
 
-/-- An almost everywhere bound `‖M z‖ ≤ C` on the coefficient field bounds the first-order
-operator by `C`. -/
+/-- An almost everywhere bound `‖M z‖ ≤ C` on the coefficient field gives the bound
+`‖jetOperator p μ M f‖ ≤ C * ‖f‖` for every `f`. The field need not be measurable: if it fails to
+be almost everywhere strongly measurable, the operator is `0`. -/
 theorem norm_jetOperator_apply_le {μ : Measure (ℝ × ℝ)} {M : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hM : MemLp M ∞ μ) {C : ℝ} (hC : ∀ᵐ z ∂μ, ‖M z‖ ≤ C) (f : Lp (V × V × V) p μ) :
-    ‖jetOperator p μ M f‖ ≤ C * ‖f‖ :=
-  Lp.norm_le_mul_norm_of_ae_le_mul (by
-    filter_upwards [coeFn_jetOperator hM f, hC] with z h₁ h₂
+    {C : ℝ} (hC : ∀ᵐ z ∂μ, ‖M z‖ ≤ C) (f : Lp (V × V × V) p μ) :
+    ‖jetOperator p μ M f‖ ≤ C * ‖f‖ := by
+  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+  by_cases hM : MemLp M ∞ μ
+  · filter_upwards [coeFn_jetOperator hM f, hC] with z h₁ h₂
     rw [h₁]
-    exact ((M z).le_opNorm _).trans (mul_le_mul_of_nonneg_right h₂ (norm_nonneg _)))
+    exact ((M z).le_opNorm _).trans (mul_le_mul_of_nonneg_right h₂ (norm_nonneg _))
+  · rw [jetOperator_of_not_memLp hM, zero_apply]
+    filter_upwards [Lp.coeFn_zero W p μ, hC] with z h₁ h₂
+    rw [h₁, Pi.zero_apply, norm_zero]
+    exact mul_nonneg ((norm_nonneg _).trans h₂) (norm_nonneg _)
 
 /-- A coefficient field bounded by `C`, acting on values only, `M z (0, a, b) = 0`, and vanishing
 off a measurable set `s` gives a first-order operator controlled by `C` times the `Lᵖ` norm of the
@@ -544,7 +566,7 @@ theorem isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le {μ : Mea
       add_sub_cancel_left ((jetOperator p μ G₀).comp S.subtypeL)]
     refine ContinuousLinearMap.opNorm_le_bound _ hε fun x ↦ ?_
     rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe x]
-    exact norm_jetOperator_apply_le hP hPb _
+    exact norm_jetOperator_apply_le hPb _
   set D := (jetOperator p μ G₀).comp S.subtypeL
   set M := ‖D.inverse‖
   have hM : 0 ≤ M := ContinuousLinearMap.opNorm_nonneg _
@@ -744,11 +766,34 @@ theorem norm_firstOrderJetCoeff_flip_add_le {J G : V →L[ℝ] V} {J' : V →L[�
   rw [ContinuousLinearMap.opNorm_flip]
   exact mul_le_mul hJ' hb (norm_nonneg _) ((norm_nonneg J').trans hJ')
 
-/-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `U` carry
-almost all of `μ`, let `J` be bounded, and `J'`, `G'` bounded, all three continuous in `(z, y)` on
-`U × V`, along an almost everywhere strongly measurable map `u`. For an essentially bounded, almost
-everywhere strongly measurable `b`, the coefficient field
-`z ↦ (J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞`. -/
+/-- The coefficient fields `(A, T(·) a + S)` and `(A', T'(·) b + S')` on jets of two linearized
+operators differ by at most `η + (L η + η C + η)` when `‖A - A'‖`, `‖T - T'‖`, `‖S - S'‖` and
+`‖a - b‖` are at most `η`, `‖T‖ ≤ L` and `‖b‖ ≤ C`. -/
+theorem norm_firstOrderJetCoeff_flip_add_sub_le {A A' S S' : V →L[ℝ] V}
+    {T T' : V →L[ℝ] V →L[ℝ] V} {a b : V} {η L C : ℝ} (hA : ‖A - A'‖ ≤ η) (hT : ‖T - T'‖ ≤ η)
+    (hS : ‖S - S'‖ ≤ η) (hL : ‖T‖ ≤ L) (hab : ‖a - b‖ ≤ η) (hb : ‖b‖ ≤ C) :
+    ‖firstOrderJetCoeff A (T.flip a + S) - firstOrderJetCoeff A' (T'.flip b + S')‖ ≤
+      η + (L * η + η * C + η) := by
+  have hsplit : T.flip a + S - (T'.flip b + S') =
+      T.flip (a - b) + (T - T').flip b + (S - S') := by
+    ext x
+    simp only [sub_apply, add_apply, ContinuousLinearMap.flip_apply, map_sub]
+    abel
+  have hflip (T : V →L[ℝ] V →L[ℝ] V) (c : V) : ‖T.flip c‖ ≤ ‖T‖ * ‖c‖ :=
+    (T.flip.le_opNorm c).trans_eq (by rw [ContinuousLinearMap.opNorm_flip])
+  have hη : 0 ≤ η := (norm_nonneg _).trans hA
+  have hL₀ : 0 ≤ L := T.opNorm_nonneg.trans hL
+  refine (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans ?_
+  rw [hsplit]
+  refine add_le_add hA ((norm_add₃_le).trans (add_le_add (add_le_add ?_ ?_) hS))
+  · exact (hflip _ _).trans (by gcongr)
+  · exact (hflip _ _).trans (by gcongr)
+
+/-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `U` carry almost
+all of `μ`, let `J`, `J'`, `G'` be continuous in `(z, y)` on `U × V`, and let `u` be an almost
+everywhere strongly measurable map along which all three are essentially bounded. For an essentially
+bounded, almost everywhere strongly measurable `b`, the coefficient field `z ↦ (J(z, u z), J'(z, u
+z)(·) b(z) + G'(z, u z))` is in `L^∞`. -/
 theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)} {U : Set (ℝ × ℝ)}
     (hU : ∀ᵐ z ∂μ, z ∈ U) {J : ℝ × ℝ → V → V →L[ℝ] V} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
     {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJc : ContinuousOn (Function.uncurry J) (U ×ˢ Set.univ))
@@ -756,8 +801,8 @@ theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)} {U : S
     (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ Set.univ))
     {u b : ℝ × ℝ → V} (hu : AEStronglyMeasurable u μ)
     (hb : AEStronglyMeasurable b μ) {B C : ℝ} {K L : ℝ≥0}
-    (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hbB : ∀ᵐ z ∂μ, ‖b z‖ ≤ B) :
+    (hJC : ∀ᵐ z ∂μ, ‖J z (u z)‖ ≤ C) (hJ'K : ∀ᵐ z ∂μ, ‖J' z (u z)‖ ≤ K)
+    (hG'K : ∀ᵐ z ∂μ, ‖G' z (u z)‖ ≤ L) (hbB : ∀ᵐ z ∂μ, ‖b z‖ ≤ B) :
     MemLp (fun z ↦ firstOrderJetCoeff (J z (u z)) ((J' z (u z)).flip (b z) + G' z (u z))) ∞ μ := by
   refine memLp_top_of_bound ?_ (1 + C + (K * B + L)) ?_
   · have hΦ : Continuous fun q : (V →L[ℝ] V) × ((V →L[ℝ] V →L[ℝ] V) × V) × (V →L[ℝ] V) ↦
@@ -776,7 +821,7 @@ theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)} {U : S
     exact (hΦ.comp_aestronglyMeasurable ((hy J hJc).prodMk
       ((hJ'c.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu) hUu).prodMk hb
         |>.prodMk (hy G' hG'c))) :)
-  · filter_upwards [hbB] with z hz
-    exact norm_firstOrderJetCoeff_flip_add_le (hJC _ _) (hJ'K _ _) (hG'K _ _) hz
+  · filter_upwards [hJC, hJ'K, hG'K, hbB] with z h₁ h₂ h₃ h₄
+    exact norm_firstOrderJetCoeff_flip_add_le h₁ h₂ h₃ h₄
 
 end TauCeti

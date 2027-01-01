@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Hom
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Order.Interval.Set.OrderIso
 
 /-!
 # Restriction and transport of incidence functions
@@ -226,8 +227,7 @@ private theorem apply_eq_of_restrict_eq [AddCommMonoid R] [Mul R]
     (h : f.restrict (Set.Icc a b) =
       e.symm.incidenceAlgebraCongr R (g.restrict (Set.Icc c d))) :
     f a b = g c d := by
-  have hle : a ≤ b ↔ c ≤ d := by
-    simpa only [Set.nonempty_coe_sort, Set.nonempty_Icc] using e.toEquiv.nonempty_congr
+  have hle := e.le_iff_le_of_Icc
   by_cases hab : a ≤ b
   · have : Fact (a ≤ b) := ⟨hab⟩
     have : Fact (c ≤ d) := ⟨hle.mp hab⟩

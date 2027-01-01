@@ -9,7 +9,7 @@ import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Constructions.UnitInterval
 import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Probability.OptimalStopping.Optimality
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Small Snell envelopes

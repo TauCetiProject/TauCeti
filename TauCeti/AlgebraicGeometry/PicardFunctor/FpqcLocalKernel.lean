@@ -67,7 +67,7 @@ theorem exists_pullback_eq_of_fpqc_locally_trivial
   let p := Limits.pullback.fst T.hom f
   exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj p L) ≪≫
     eqToIso (QuasicoherentSheaf.pullback_obj_obj p N).symm ≪≫
-      (ObjectProperty.ι _).mapIso e⟩
+      (QuasicoherentSheaf.toModules _).mapIso e⟩
 
 /-- If `f` preserves global functions after every base change through `T`, two line-bundle
 classes that agree on the pullback of an fpqc cover of `T` differ by a pullback from `T`. -/

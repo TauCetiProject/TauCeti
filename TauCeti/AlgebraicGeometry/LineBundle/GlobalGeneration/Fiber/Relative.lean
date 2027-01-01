@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Relative
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
-import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Fiber.Cohomology
 
 /-!
@@ -36,6 +35,10 @@ The hypotheses of the statement over one affine open `U` are asked only at the p
 
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isGloballyGenerated_pullback_preimage_ι_of_fiber`:
   over an affine open of the base, global generation from the fibres over its closed points.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.isRelativelyGloballyGenerated_of_fiber_of_iSup_eq_top`:
+  for `f` proper and flat over a locally Noetherian base, `L` is relatively globally generated if
+  the base has a cover by affine opens such that, at each point `s` closed in a member, `L_s` is
+  globally generated and `H¹(X_s, L_s) = 0`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isRelativelyGloballyGenerated_of_fiber` and, in the
   same namespace,
   `isRelativelyGloballyGenerated_iff_forall_isGloballyGenerated_pullback_fiberι`: for `f` proper
@@ -83,9 +86,7 @@ theorem isGloballyGenerated_pullback_preimage_ι_of_fiber {U : S.Opens} (hU : Is
   let R := Γ(S, U)
   let := f.preimageOverAffineOpen hU
   let W := (f ⁻¹ᵁ U).toScheme
-  obtain ⟨_, _, _, hN, hfin⟩ :=
-    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      L.obj hU fun x _ ↦ L.obj.flat_stalk_over_target f x
+  have hL (x : X) (_ : f x ∈ U) := L.obj.flat_stalk_over_target f x
   have hW : W ↘ Spec (.of R) = f ∣_ U ≫ hU.isoSpec.hom := f.preimageOverAffineOpen_over hU
   have : IsProper (W ↘ Spec (.of R)) := f.property_preimageOverAffineOpen hU @IsProper inferInstance
   refine isGloballyGenerated_of_residueFibers _ (W ↘ Spec (.of R)).isClosedMap
@@ -105,11 +106,26 @@ theorem isGloballyGenerated_pullback_preimage_ι_of_fiber {U : S.Opens} (hU : Is
     dsimp only
     let K := p.asIdeal.ResidueField
     rw [pullback_obj_obj]
-    exact (bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber (n := 0)
-      _ hN hfin (fun I _ ↦
-        (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
-          L.obj hU 1 I).mp (h₁ I))
+    exact (f.bijective_cohomologyBaseChange_preimageOverAffineOpen L.obj hU 0 hL h₁
       (IsPullback.of_hasPullback (W ↘ Spec (.of R)) (Spec.algebraMap R K))).surjective
+
+/-- **Relative global generation from the fibres over an affine cover.** Let `f : X ⟶ S` be a proper
+flat morphism to a locally Noetherian scheme and `L` an invertible sheaf on `X`. If `S` is covered
+by affine opens `U i` such that the restriction of `L` to the fibre of `f` at every point closed in
+`U i` is globally generated with vanishing `H¹`, then `L` is relatively globally generated for
+`f`. -/
+theorem isRelativelyGloballyGenerated_of_fiber_of_iSup_eq_top
+    {ι : Sort*} (U : ι → S.Opens) (hU : ∀ i, IsAffineOpen (U i)) (hcov : ⨆ i, U i = ⊤)
+    (hgen : ∀ i, ∀ (I : Ideal Γ(S, U i)) [I.IsMaximal],
+      ((pullback (f.fiberι ((hU i).fromSpec ⟨I, inferInstance⟩))).obj L).IsGloballyGenerated)
+    (h₁ : ∀ i, f.SubsingletonCohomologyAtChartClosedPoints L.obj (hU i) 1) :
+    (LineBundleClass.mk L).IsRelativelyGloballyGenerated f :=
+  (LineBundleClass.isRelativelyGloballyGenerated_iff_of_iSup_eq_top_of_isAffineOpen
+    (fun i : PLift ι ↦ U i.down) ((iSup_plift_down U).trans hcov) fun i ↦ hU i.down).mpr
+      fun i ↦ by
+        rw [LineBundleClass.pullback_mk, LineBundleClass.isGloballyGenerated_mk_iff]
+        exact L.isGloballyGenerated_pullback_preimage_ι_of_fiber f (hU i.down) (hgen i.down)
+          (h₁ i.down)
 
 /-- **Relative global generation from the fibres.** Let `f : X ⟶ S` be a proper flat morphism to
 a locally Noetherian scheme and `L` an invertible sheaf on `X`. If for every point `s` of `S` the
@@ -119,12 +135,10 @@ theorem isRelativelyGloballyGenerated_of_fiber
     (hgen : ∀ s : S, ((pullback (f.fiberι s)).obj L).IsGloballyGenerated)
     (h₁ : ∀ s : S,
       Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj L.obj) 1)) :
-    (LineBundleClass.mk L).IsRelativelyGloballyGenerated f := by
-  constructor
-  intro U hU
-  rw [LineBundleClass.pullback_mk, LineBundleClass.isGloballyGenerated_mk_iff]
-  exact L.isGloballyGenerated_pullback_preimage_ι_of_fiber f hU (fun _ _ ↦ hgen _)
-    (fun _ _ ↦ h₁ _)
+    (LineBundleClass.mk L).IsRelativelyGloballyGenerated f :=
+  L.isRelativelyGloballyGenerated_of_fiber_of_iSup_eq_top f _
+    (fun U : S.affineOpens ↦ U.property) (iSup_affineOpens_eq_top S) (fun _ _ _ ↦ hgen _)
+    fun _ _ _ ↦ h₁ _
 
 /-- **Relative global generation is global generation on the fibres**, for a proper flat morphism
 `f : X ⟶ S` to a locally Noetherian scheme and an invertible sheaf `L` on `X` with

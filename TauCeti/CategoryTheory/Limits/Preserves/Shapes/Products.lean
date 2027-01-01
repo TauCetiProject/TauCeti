@@ -23,6 +23,9 @@ preserves it.
 
 ## Main results
 
+* `CategoryTheory.Limits.hasProduct_comp`: a product of the family `G.obj (K.obj (f n))`
+  gives a product of `(K ⋙ G).obj (f n)`. This theorem is not a global instance.
+  Use `attribute [local instance] CategoryTheory.Limits.hasProduct_comp` to enable it locally.
 * `CategoryTheory.Limits.piComparison_id`: the comparison for an existing product under
   the identity functor is the identity morphism.
 * `CategoryTheory.Limits.piComparison_comp`, `CategoryTheory.Limits.sigmaComparison_comp`: the
@@ -46,6 +49,12 @@ lemma piComparison_id {C : Type u} [Category.{v} C] {J : Type w} (X : J → C) [
     piComparison (𝟭 C) X = 𝟙 _ := by
   let : HasProduct (fun j ↦ (𝟭 C).obj (X j)) := ‹HasProduct X›
   exact Pi.lift_π (f := X)
+
+/-- A product of the images of a family under a functor is a product for the composite
+family. Activate this instance locally when typeclass search does not unfold composition. -/
+theorem hasProduct_comp {I J B E : Type*} [Category* J] [Category* B] [Category* E]
+    (K : J ⥤ B) (G : B ⥤ E) (f : I → J) [h : HasProduct fun n ↦ G.obj (K.obj (f n))] :
+    HasProduct (fun n ↦ (K ⋙ G).obj (f n)) := h
 
 /-- The comparison for a composite factors through the image of the intermediate product. -/
 lemma piComparison_comp {C D E : Type*} [Category* C] [Category* D] [Category* E]

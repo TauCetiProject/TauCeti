@@ -41,6 +41,8 @@ particular those coming from ray class characters, have shift `0`.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.HeckeCharacter.normPow_injective`: the exponent of `‖·‖ ^ s` is
+  unique.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.norm_apply_eq_rpow_shift`: `|χ(c)| = ‖c‖ ^ σ`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.shift_eq_of_norm_apply_eq_rpow`: the shift is the
   only real exponent with this property.
@@ -119,6 +121,25 @@ theorem normPow_add (s t : ℂ) : normPow K (s + t) = normPow K s * normPow K t 
 /-- The norm character with the negated exponent is the inverse character. -/
 theorem normPow_neg (s : ℂ) : normPow K (-s) = (normPow K s)⁻¹ :=
   eq_inv_of_mul_eq_one_left <| by rw [← normPow_add, neg_add_cancel, normPow_zero]
+
+/-- The exponent of a complex power of the idele class norm is unique. -/
+theorem normPow_injective : Function.Injective (normPow K) := fun s t h ↦ by
+  have h1 : normPow K (s - t) = 1 := by
+    rw [sub_eq_add_neg, normPow_add, normPow_neg, h, mul_inv_cancel]
+  refine sub_eq_zero.1 ((MonoidHom.finite_range_cpowCharacter_iff _
+    (continuous_ideleClassNorm (K := K)) ideleClassNorm_surjective).1 ?_)
+  rw [← normPow, h1, FunLike.coe_one]
+  exact Set.finite_range_const
+
+/-- Two complex powers of the idele class norm agree exactly when their exponents do. -/
+@[simp]
+theorem normPow_inj {s t : ℂ} : normPow K s = normPow K t ↔ s = t :=
+  normPow_injective.eq_iff
+
+/-- A complex power of the idele class norm is trivial exactly when its exponent is `0`. -/
+@[simp]
+theorem normPow_eq_one_iff {s : ℂ} : normPow K s = 1 ↔ s = 0 := by
+  rw [← normPow_zero, normPow_inj]
 
 /-! ### The shift -/
 

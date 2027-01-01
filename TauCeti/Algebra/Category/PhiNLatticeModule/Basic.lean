@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.RingTheory.Isocrystal.Monodromy.Basic
 
 /-!
 # `(φ, N)`-modules with a lattice
@@ -32,9 +33,8 @@ maximal unramified extension `Fⁿʳ` of `F = W(k)[1/p]` with its Frobenius, `c 
 filtration on `M` itself; the de Rham lattice `Λ` replaces the Hodge filtration, which over a
 discretely valued `K` would be recovered as `Λ = Fil⁰ (B_dR ⊗ M_K)`. Gluing `M` with `Λ` produces
 a vector bundle on the Fargues–Fontaine curve, and the nonnegativity of its slopes is the
-acyclicity condition of Colmez–Nizioł. Here `A` and `B` are arbitrary rings, so the
-construction can be specialized to Mathlib's `BDeRhamPlus` and `BDeRham` once `BDeRham` is given
-an `L`-algebra structure.
+acyclicity condition of Colmez–Nizioł. Here `A` and `B` are arbitrary rings; the specialization
+to Mathlib's `BDeRhamPlus` and `BDeRham` over `ℂ_p` is `TauCeti.DeRhamPhiNModule`.
 
 The lattice recovers its ambient module after scalar extension: the map
 `B ⊗[A] Λ → B ⊗[L] M` is an isomorphism (`Submodule.rationalizationEquiv`), natural in
@@ -52,6 +52,7 @@ lattices `tᵐ B_dR⁺` for different `m`.
 * `TauCeti.PhiNLatticeModule.latticeFunctor`: the lattice as a functor to `A`-modules.
 * `TauCeti.PhiNLatticeModule.isoMk`: an isomorphism from a linear equivalence matching the
   lattices.
+* `TauCeti.PhiNLatticeModule.zeroMonodromy M`: the module `M` with its monodromy replaced by zero.
 * `TauCeti.PhiNLatticeModule.trivialLine u`: the unit isocrystal with the lattice spanned by
   `u ⊗ 1`.
 
@@ -63,10 +64,14 @@ lattices `tᵐ B_dR⁺` for different `m`.
   its scalar extension maps the source lattice onto the target lattice.
 * `TauCeti.PhiNLatticeModule.rationalizationEquiv_comp_baseChange_latticeMap`: the isomorphism
   `B ⊗[A] Λ ≃ B ⊗[L] M` is natural.
+* `TauCeti.PhiNLatticeModule.isNilpotent_monodromy`: the monodromy is nilpotent if `L` is
+  algebraic over a subring `E` and `c` is an element of `E` which is not a root of unity.
 * `TauCeti.PhiNLatticeModule.finrank_lattice`: the lattice has rank `dim_L M`.
 * `TauCeti.PhiNLatticeModule.lattice_eq_bot_iff`: the lattice is zero exactly when `M` is.
 * `TauCeti.PhiNLatticeModule.lattice_trivialLine_eq_iff`: the lattices `A (u ⊗ 1)` and
   `A (u' ⊗ 1)` agree exactly when `u' = a u` for a unit `a` of `A`.
+* `TauCeti.PhiNLatticeModule.lattice_trivialLine_zpow_inj`: for a nonzero nonunit `ϖ` of `A` with
+  image `t`, the lattices `A (tᵐ ⊗ 1)`, `m ∈ ℤ`, are pairwise distinct.
 
 ## References
 
@@ -79,6 +84,7 @@ lattices `tᵐ B_dR⁺` for different `m`.
 public section
 
 open CategoryTheory Module TensorProduct
+open scoped TauCeti.FiniteIsocrystal
 
 universe u v w
 
@@ -259,6 +265,24 @@ def forgetToFiniteIsocrystal : PhiNLatticeModule.{u} σ c A B ⥤ FiniteIsocryst
 instance : (forgetToFiniteIsocrystal (σ := σ) (c := c) (A := A) (B := B)).Faithful where
   map_injective h := hom_ext (congrArg FiniteIsocrystal.Hom.hom h)
 
+/-! ### Nilpotence of the monodromy -/
+
+/-- **The monodromy is nilpotent** if `E → L` is injective, `L` is algebraic over `E`, and `c` is
+the image of an element of `E` which is not a root of unity. -/
+theorem isNilpotent_monodromy [FaithfulSMul E L] [Algebra.IsAlgebraic E L] {e : E}
+    (he : ¬IsOfFinOrder e) (hc : algebraMap E L e = c) (M : PhiNLatticeModule.{u} σ c A B) :
+    IsNilpotent M.monodromy :=
+  ⟨_, pow_finrank_eq_zero_of_frobenius_monodromy_of_isAlgebraic (φ := M.frobeniusEquiv) he
+    fun x ↦ by simpa [hc] using M.monodromy_frobenius x⟩
+
+/-! ### Forgetting the monodromy -/
+
+/-- The `(φ, N)`-module with a lattice obtained from `M` by replacing its monodromy by zero. -/
+abbrev zeroMonodromy (M : PhiNLatticeModule.{u} σ c A B) : PhiNLatticeModule.{u} σ c A B where
+  __ := M
+  monodromy := 0
+  monodromy_frobenius _ := by simp
+
 /-! ### The lattice and its scalar extension -/
 
 /-- The `A`-linear map between lattices induced by a morphism: the restriction of its scalar
@@ -366,6 +390,22 @@ theorem lattice_trivialLine_eq_iff (u u' : Bˣ) :
   rw [lattice_trivialLine, lattice_trivialLine,
     ← (Submodule.map_injective_of_injective e.injective).eq_iff, he, he,
     Submodule.span_singleton_eq_span_singleton]
+
+/-- On the unit isocrystal, the lattices `A (tᵐ ⊗ 1)`, `m ∈ ℤ`, spanned by the powers of the image
+`t` of a nonzero nonunit `ϖ` of `A`, are pairwise distinct. For `A = B_dR⁺` and a uniformizer `t`
+these are the lattices `tᵐ B_dR⁺` on the trivial rank-one module. -/
+theorem lattice_trivialLine_zpow_inj {ϖ : A} (hϖ : ϖ ≠ 0) (hu : ¬IsUnit ϖ) {m n : ℤ} :
+    (trivialLine σ c A (Units.mk0 (algebraMap A B ϖ)
+        ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A B)).mpr hϖ) ^ m)).lattice =
+      (trivialLine σ c A (Units.mk0 (algebraMap A B ϖ)
+        ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A B)).mpr hϖ) ^ n)).lattice ↔
+      m = n := by
+  have : IsDomain A := IsDomain.of_faithfulSMul A B
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  obtain ⟨a, ha⟩ := (lattice_trivialLine_eq_iff _ _).mp h
+  simp only [Units.val_zpow_eq_zpow_val, Units.val_mk0] at ha
+  exact (Submodule.strictAnti_span_singleton_zpow hϖ hu).injective
+    (Submodule.span_singleton_eq_span_singleton.mpr ⟨a, ha⟩)
 
 end Unit
 

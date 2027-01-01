@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Union
 public import Mathlib.Data.Set.Pairwise.Lattice
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Data.Finset.Max
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Order.Preorder.Finite
 
@@ -27,6 +28,11 @@ every member of the family that is disjoint from all members of the subfamily be
 subfamily meets every nonempty member of the family
 (`Finset.not_disjoint_biUnion_of_forall_disjoint_biUnion_mem`), which is how it is used in
 covering and pigeonhole arguments.
+
+From any finite family of sets `s i` with weights `w i` in a linear order, greedy selection picks a
+pairwise disjoint subfamily indexed by `J ⊆ I` such that every `i ∈ I` has a representative `j ∈ J`
+with `w i ≤ w j` and either `i = j` or `(s i ∩ s j).Nonempty`
+(`Finset.exists_subset_pairwiseDisjoint`).
 -/
 
 public section
@@ -73,6 +79,40 @@ theorem exists_strictMono_blocks_of_forall_exists_disjoint {P : Finset ℕ → P
   rw [mem_Ico, hn]
   exact ⟨hbn _ i hi, lt_of_le_of_lt (Finset.le_sup (f := id) hi)
     (lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_right _ _))⟩
+
+/-- **Weighted greedy disjoint selection.** From any finite family of sets `s i` with weights
+`w i` in a linear order, one can choose a pairwise disjoint subfamily indexed by `J ⊆ I` such that
+every `i ∈ I` has a representative `j ∈ J` with `w i ≤ w j` and either `i = j` or
+`(s i ∩ s j).Nonempty`. -/
+theorem exists_subset_pairwiseDisjoint {ι α β : Type*} [LinearOrder β]
+    (I : Finset ι) (s : ι → Set α) (w : ι → β) :
+    ∃ J ⊆ I, (J : Set ι).PairwiseDisjoint s ∧
+      ∀ i ∈ I, ∃ j ∈ J, w i ≤ w j ∧ (i = j ∨ (s i ∩ s j).Nonempty) := by
+  classical
+  induction I using Finset.strongInduction with
+  | H I ih =>
+    rcases I.eq_empty_or_nonempty with rfl | hI
+    · exact ⟨∅, Finset.empty_subset _, by simp, by simp⟩
+    -- Choose an index of largest weight and recurse on the sets disjoint from it.
+    obtain ⟨i₀, hi₀, hmax⟩ := I.exists_max_image w hI
+    set I' := (I.erase i₀).filter fun i => Disjoint (s i) (s i₀)
+    have hI'I : I' ⊆ I := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
+    obtain ⟨J', hJ'I', hJ'd, hJ'c⟩ :=
+      ih I' (Finset.ssubset_of_subset_of_ssubset (Finset.filter_subset _ _)
+        (Finset.erase_ssubset hi₀))
+    refine ⟨insert i₀ J', Finset.insert_subset hi₀ (hJ'I'.trans hI'I), ?_, fun i hi => ?_⟩
+    · rw [Finset.coe_insert]
+      exact hJ'd.insert fun j hj _ => (Finset.mem_filter.1 (hJ'I' hj)).2.symm
+    by_cases hi' : i ∈ I'
+    · obtain ⟨j, hj, hrep⟩ := hJ'c i hi'
+      exact ⟨j, Finset.mem_insert_of_mem hj, hrep⟩
+    refine ⟨i₀, Finset.mem_insert_self _ _, hmax i hi, ?_⟩
+    by_cases h : i = i₀
+    · exact Or.inl h
+    · right
+      rw [← Set.not_disjoint_iff_nonempty_inter]
+      intro hdisj
+      exact hi' (Finset.mem_filter.2 ⟨Finset.mem_erase.2 ⟨h, hi⟩, hdisj⟩)
 
 variable {β : Type*} [DecidableEq β]
 

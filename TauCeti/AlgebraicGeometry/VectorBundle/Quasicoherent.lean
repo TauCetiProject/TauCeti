@@ -17,7 +17,8 @@ category of quasicoherent sheaves by a symmetric monoidal functor, compatibly wi
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.toQuasicoherent`: the fully faithful
-  symmetric monoidal inclusion;
+  symmetric monoidal inclusion, with its braided monoidal structure
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.toQuasicoherentBraided`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackToQuasicoherentIso`: the inclusion
   commutes with pullback;
 * `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.isFiniteLocallyFree`: the property of a
@@ -43,7 +44,7 @@ variable (X : Scheme.{u})
 namespace FiniteLocallyFreeSheaf
 
 /-- The fully faithful symmetric monoidal inclusion of finite locally free sheaves into
-quasicoherent sheaves. -/
+quasicoherent sheaves. Its monoidal structure is `toQuasicoherentBraided`. -/
 abbrev toQuasicoherent : FiniteLocallyFreeSheaf X ⥤ QuasicoherentSheaf X :=
   ObjectProperty.ιOfLE fun E hE ↦ E.isQuasicoherent_of_isFiniteLocallyFree hE
 
@@ -60,6 +61,15 @@ particular it preserves finite biproducts, and so finite products and coproducts
 -- identify.
 instance : (toQuasicoherent X).Additive where
   map_add := rfl
+
+-- Quasi-coherence is a monoidal property for the category structure of `X.Modules`, which
+-- instance search does not find through `QuasicoherentSheaf X`, so it is passed explicitly, as in
+-- `InvertibleSheaf.toQuasicoherentBraided` in `TauCeti/AlgebraicGeometry/LineBundle/Monoidal.lean`.
+/-- The inclusion of finite locally free sheaves into quasicoherent sheaves is braided monoidal. -/
+instance toQuasicoherentBraided : (toQuasicoherent X).Braided :=
+  @ObjectProperty.instBraidedFullSubcategoryιOfLE X.Modules _ _ _ _ _ _
+    (Scheme.Modules.isMonoidal_isQuasicoherent X)
+    fun E hE ↦ E.isQuasicoherent_of_isFiniteLocallyFree hE
 
 @[simp]
 theorem toQuasicoherent_obj_obj (E : FiniteLocallyFreeSheaf X) :

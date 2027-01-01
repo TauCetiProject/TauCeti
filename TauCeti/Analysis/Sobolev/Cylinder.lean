@@ -16,11 +16,11 @@ import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.Periodization
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 import TauCeti.MeasureTheory.Integral.Rectangle
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
-import TauCeti.Topology.Algebra.Order.Floor
 import TauCeti.Topology.Compactness.Normed
 
 /-!
@@ -231,23 +231,11 @@ On the open strip it agrees with `ξ` near every point
 theorem comp_fract_mem_testSection (hξ : ContDiff ℝ 2 ξ) (hξc : HasCompactSupport ξ)
     (hξS : tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1) :
     (fun z : ℝ × ℝ ↦ ξ (z.1, Int.fract z.2)) ∈ testSection V := by
-  -- `ξ` vanishes within `δ` of the two boundary lines of the strip, for some `δ > 0`, so it is
-  -- periodic in `t` near `0`.
-  obtain ⟨δ, hδ, hδS⟩ := hξc.isCompact.exists_cthickening_subset_open
-    (isOpen_univ.prod isOpen_Ioo) hξS
-  have hper (s : ℝ) {t : ℝ} (ht₀ : -δ < t) (ht : t < 0) : ξ (s, t + 1) = ξ (s, t) := by
-    have h₁ : (s, t + 1) ∉ tsupport ξ := fun h ↦ lt_irrefl (1 : ℝ)
-      (hδS (mem_cthickening_of_dist_le (s, 1) (s, t + 1) δ _ h (by
-        simpa [Prod.dist_eq, Real.dist_eq, abs_of_neg ht] using ⟨hδ.le, by linarith⟩))).2.2
-    have h₂ : (s, t) ∉ tsupport ξ := fun h ↦ (hξS h).2.1.not_gt ht
-    rw [image_eq_zero_of_notMem_tsupport h₁, image_eq_zero_of_notMem_tsupport h₂]
   obtain ⟨R, -, hR⟩ := hξc.exists_pos_le_norm
-  refine ⟨contDiff_iff_contDiffAt.2 fun z ↦ ?_, fun s t ↦ by simp only [Int.fract_add_one], R,
+  refine ⟨contDiff_comp_fract_snd hξ hξS, fun s t ↦ by simp only [Int.fract_add_one], R,
     fun s t hs ↦ hR _ ?_⟩
-  · exact (hξ.comp (contDiff_fst.prodMk (contDiff_snd.sub contDiff_const))).contDiffAt
-      |>.congr_of_eventuallyEq (apply_fract_snd_eventuallyEq hδ hper z)
-  · rw [Prod.norm_def, Real.norm_eq_abs]
-    exact hs.trans (le_max_left _ _)
+  rw [Prod.norm_def, Real.norm_eq_abs]
+  exact hs.trans (le_max_left _ _)
 
 /-- The test sections are invariant under translation in the `s` direction. -/
 instance : IsTranslationInvariant (testSection V) :=

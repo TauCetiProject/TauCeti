@@ -81,7 +81,9 @@ variable {q : QuasiData k H}
 
 variable {A : Type*} [Semiring A] [Algebra k A]
 
-private theorem split_right (hq : IsQuasiBialgebra q) :
+/-- Splitting the first leg by the coproduct and then applying the counit to the second factor
+undoes the splitting, up to a unit of `k` in the middle. -/
+theorem map_map_counit_comp_assoc_comp_map_comul (hq : IsQuasiBialgebra q) :
     (map (AlgHom.id k H) (map q.counit (AlgHom.id k A))).comp
       ((Algebra.TensorProduct.assoc k k k H H A).toAlgHom.comp
         (map q.comul (AlgHom.id k A))) =
@@ -119,7 +121,8 @@ theorem counit_left_Φ (hq : IsQuasiBialgebra q) :
     rw [← map_comp, AlgHom.id_comp, hq.split_left]
   -- After projection the two surviving coproduct terms are both s(Φ).
   have h := congrArg p hq.pentagon
-  have first := DFunLike.congr_fun (hq.split_right (A := H ⊗[k] H)) ↑q.Φ
+  have first := DFunLike.congr_fun
+    (hq.map_map_counit_comp_assoc_comp_map_comul (A := H ⊗[k] H)) ↑q.Φ
   have second := DFunLike.congr_fun mid ↑q.Φ
   simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, i, j, p] at first second vanish
   simp only [p, i, j, map_mul, vanish, one_mul, mul_one, first, second] at h
@@ -140,7 +143,7 @@ theorem counit_right_Φ (hq : IsQuasiBialgebra q) :
     simp only [p, i, c, s, ← map_comp, AlgHom.id_comp, hq.counit_left]
   have mid : p.comp (map i ((Algebra.TensorProduct.assoc k k k H H H).toAlgHom.comp
       (map q.comul i))) = s := by
-    rw [← map_comp, AlgHom.id_comp, hq.split_right]
+    rw [← map_comp, AlgHom.id_comp, hq.map_map_counit_comp_assoc_comp_map_comul]
   have vanish : p ((Algebra.TensorProduct.assoc k k k H H (H ⊗[k] H))
       (map q.comul (AlgHom.id k (H ⊗[k] H)) ↑q.Φ)) = 1 := by
     have e := DFunLike.congr_fun (q.comul.map_map_comp_assoc_comp_map i i c) ↑q.Φ
@@ -312,9 +315,9 @@ namespace IsHom
 variable {q : QuasiData k H} {r : QuasiData k K} {f : H →ₐ[k] K}
   {A B : Type*} [Semiring A] [Algebra k A] [Semiring B] [Algebra k B]
 
--- A strict morphism commutes with splitting the first leg, including
--- reassociation. The remaining legs can carry any algebra map.
-private theorem split (hf : q.IsHom r f) (g : A →ₐ[k] B) :
+/-- A strict morphism commutes with splitting the first leg by the coproduct, including
+reassociation. The remaining legs can carry any algebra map. -/
+theorem map_map_comp_assoc_comp_map_comul (hf : q.IsHom r f) (g : A →ₐ[k] B) :
     (map f (map f g)).comp ((Algebra.TensorProduct.assoc k k k H H A).toAlgHom.comp
       (map q.comul (AlgHom.id k A))) =
     ((Algebra.TensorProduct.assoc k k k K K B).toAlgHom.comp
@@ -327,7 +330,7 @@ private theorem quasi_coassoc (hf : q.IsHom r f) (hq : IsQuasiBialgebra q) (x : 
       r.Φ * Algebra.TensorProduct.assoc k k k K K K
         (map r.comul (AlgHom.id k K) (r.comul (f x))) * ↑r.Φ⁻¹ := by
   have a := AlgHom.congr_fun (map_comp_map_of_comp_eq_right f hf.map_comp_comul) (q.comul x)
-  have b := AlgHom.congr_fun (hf.split f) (q.comul x)
+  have b := AlgHom.congr_fun (hf.map_map_comp_assoc_comp_map_comul f) (q.comul x)
   have c := AlgHom.congr_fun hf.map_comp_comul x
   simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] at a b c
   rw [← c, a, hq.quasi_coassoc]
@@ -361,8 +364,8 @@ theorem isQuasiBialgebra (hf : q.IsHom r f) (hs : Function.Surjective f)
     -- Transport each of the five factors along the fourth tensor power.
     have last := map_comp_map_of_comp_eq_right f
       (map_comp_map_of_comp_eq_right f hf.map_comp_comul).symm
-    have first := hf.split (map f f)
-    have middle := map_comp_map_of_comp_eq_right f (hf.split f)
+    have first := hf.map_map_comp_assoc_comp_map_comul (map f f)
+    have middle := map_comp_map_of_comp_eq_right f (hf.map_map_comp_assoc_comp_map_comul f)
     have left := map_comp_includeRight f (map f (map f f))
     have right := map_comp_map_of_comp_eq_right f
       (map_comp_map_of_comp_eq_right f (map_comp_includeLeft f f)).symm
