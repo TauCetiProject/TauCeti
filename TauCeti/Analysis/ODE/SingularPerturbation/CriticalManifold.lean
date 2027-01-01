@@ -188,12 +188,12 @@ theorem norm_fderiv_le_of_norm_exp_smul_fastJacobian_le {g' : E × F × ℝ →L
     (hroot : ∀ᶠ x in 𝓝 x₀, g (x, h x, 0) = 0) {C γ : ℝ} (hγ : 0 < γ)
     (hexp : ∀ s : ℝ, 0 ≤ s → ‖exp (s • fastJacobian g h x₀)‖ ≤ C * Real.exp (-γ * s)) :
     ‖fderiv ℝ h x₀‖ ≤ C / γ * ‖fderiv ℝ (fun x ↦ g (x, h x₀, 0)) x₀‖ := by
-  have hB := ContinuousLinearMap.isInvertible_of_norm_exp_smul_le hγ hexp
+  have hB := ContinuousLinearMap.isInvertible_of_norm_exp_smul_le hγ fun t ht ↦ hexp t ht.le
   rw [(hasStrictFDerivAt_of_isInvertible_fastJacobian hg hh hroot hB).hasFDerivAt.fderiv]
   refine (ContinuousLinearMap.opNorm_comp_le (-(fastJacobian g h x₀).inverse) _).trans ?_
   rw [norm_neg]
   gcongr
-  exact ContinuousLinearMap.norm_inverse_le_of_norm_exp_smul_le hγ hexp
+  exact ContinuousLinearMap.norm_inverse_le_of_norm_exp_smul_le hγ fun t ht ↦ hexp t ht.le
 
 /-- **The critical manifold on a set.** A continuous root `h` of `g (·, ·, 0)` on a set `U`,
 with invertible fast Jacobians there, is `C^n` on `U` when `g` is `C^n` at the points

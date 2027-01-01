@@ -113,18 +113,18 @@ open Filter NormedSpace Topology
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
 
 /-- **An exponentially stable operator is invertible.** If `‖exp (t • A)‖ ≤ C e^{-γ t}` for
-`t ≥ 0` with `γ > 0`, then `A` is invertible. -/
+`t > 0` with `γ > 0`, then `A` is invertible. -/
 theorem isInvertible_of_norm_exp_smul_le {A : X →L[ℝ] X} {C γ : ℝ} (hγ : 0 < γ)
-    (hA : ∀ t, 0 ≤ t → ‖exp (t • A)‖ ≤ C * Real.exp (-γ * t)) : A.IsInvertible :=
+    (hA : ∀ t, 0 < t → ‖exp (t • A)‖ ≤ C * Real.exp (-γ * t)) : A.IsInvertible :=
   isInvertible_iff_isUnit.2 (isUnit_of_integrableOn_exp_smul
-    (integrableOn_Ioi_exp_smul hγ fun t ht ↦ hA t ht.le))
+    (integrableOn_Ioi_exp_smul hγ hA))
 
 /-- **The inverse of an exponentially stable operator.** If `‖exp (t • A)‖ ≤ C e^{-γ t}` for
-`t ≥ 0` with `γ > 0`, then `‖A⁻¹‖ ≤ C / γ`. -/
+`t > 0` with `γ > 0`, then `‖A⁻¹‖ ≤ C / γ`. -/
 theorem norm_inverse_le_of_norm_exp_smul_le {A : X →L[ℝ] X} {C γ : ℝ} (hγ : 0 < γ)
-    (hA : ∀ t, 0 ≤ t → ‖exp (t • A)‖ ≤ C * Real.exp (-γ * t)) : ‖A.inverse‖ ≤ C / γ := by
+    (hA : ∀ t, 0 < t → ‖exp (t • A)‖ ≤ C * Real.exp (-γ * t)) : ‖A.inverse‖ ≤ C / γ := by
   rw [← ringInverse_eq_inverse]
-  exact NormedSpace.norm_inverse_le_of_norm_exp_smul_le hγ fun t ht ↦ hA t ht.le
+  exact NormedSpace.norm_ringInverse_le_of_norm_exp_smul_le hγ hA
 
 /-- **A stable operator is invertible.** If `exp (t • A) → 0` as `t → ∞`, then `A` is
 invertible. -/
@@ -132,7 +132,7 @@ theorem isInvertible_of_tendsto_exp_smul {A : X →L[ℝ] X}
     (hA : Tendsto (fun t : ℝ ↦ exp (t • A)) atTop (𝓝 0)) : A.IsInvertible := by
   obtain ⟨C, γ, -, hγ, hCγ⟩ := (isCompact_singleton (x := A)).exists_norm_exp_smul_le
     continuousOn_id (by simpa using hA)
-  exact isInvertible_of_norm_exp_smul_le hγ fun t ht ↦ by simpa using hCγ A rfl t ht
+  exact isInvertible_of_norm_exp_smul_le hγ fun t ht ↦ by simpa using hCγ A rfl t ht.le
 
 end ContinuousLinearMap
 

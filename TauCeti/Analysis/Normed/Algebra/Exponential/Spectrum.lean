@@ -33,7 +33,6 @@ The norm of the unit is normalized by passing to the left regular renorming
 ## Main results
 
 * `spectrum.map_exp`: `spectrum ℂ (exp a) = exp '' spectrum ℂ a`.
-* `TauCeti.norm_exp_add_algebraMap`: `‖exp (x + z)‖ = exp (re z) * ‖exp x‖` for a scalar `z`.
 * `TauCeti.exists_norm_exp_smul_le_of_re_neg`: if `re μ < 0` on the spectrum of `a`, then
   `‖exp (t a)‖ ≤ K * exp (-α t)` for `t ≥ 0`, with `K, α > 0`.
 * `TauCeti.tendsto_exp_smul_iff_forall_re_neg`: `exp (t a) → 0` as `t → +∞` if and only if
@@ -74,14 +73,6 @@ theorem spectrum.map_exp (a : 𝔸) : spectrum ℂ (exp a) = exp '' spectrum ℂ
 
 namespace TauCeti
 
-/-- **Shifting by a scalar.** Adding the scalar `z` to `x` multiplies the norm of `exp x` by
-`exp (re z)`. -/
-theorem norm_exp_add_algebraMap (x : 𝔸) (z : ℂ) :
-    ‖exp (x + algebraMap ℂ 𝔸 z)‖ = Real.exp z.re * ‖exp x‖ := by
-  let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℂ _
-  rw [exp_add_of_commute (Algebra.commute_algebraMap_right _ _), ← algebraMap_exp_comm]
-  simp [Algebra.algebraMap_eq_smul_one, norm_smul, ← Complex.exp_eq_exp_ℂ, Complex.norm_exp]
-
 /-- The decay bound for an algebra whose unit has norm at most one. -/
 private theorem exists_norm_exp_smul_le_of_re_neg_of_norm_one_le [Nontrivial 𝔸]
     (h_one : ‖(1 : 𝔸)‖ ≤ 1) (a : 𝔸) (ha : ∀ μ ∈ spectrum ℂ a, μ.re < 0) :
@@ -113,7 +104,7 @@ private theorem exists_norm_exp_smul_le_of_re_neg_of_norm_one_le [Nontrivial �
   have haN : (t : ℂ) • a = (t : ℂ) • N + algebraMap ℂ 𝔸 (-((t : ℂ) * β)) := by
     rw [hN, smul_add, map_neg, map_mul, ← Algebra.smul_def, add_neg_cancel_right]
   have hre : (-((t : ℂ) * β)).re = -β * t := by simp [mul_comm]
-  rw [haN, norm_exp_add_algebraMap, hre, mul_comm]
+  rw [haN, norm_exp_add_algebraMap, RCLike.re_eq_complex_re, hre, mul_comm]
   gcongr
   exact norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le h_one hC ht
 
@@ -190,7 +181,8 @@ theorem exists_norm_exp_smul_le_of_re_lt (a : 𝔸) {c : ℝ} (ha : ∀ μ ∈ s
   -- Undo the shift: `exp (t • a) = exp (c t) * exp (t • (a - c))`.
   have hac : (t : ℂ) • a = (t : ℂ) • (a - algebraMap ℂ 𝔸 c) + algebraMap ℂ 𝔸 ((t : ℂ) * c) := by
     rw [smul_sub, map_mul, ← Algebra.smul_def, sub_add_cancel]
-  rw [hac, norm_exp_add_algebraMap, ← Complex.ofReal_mul, Complex.ofReal_re]
+  rw [hac, norm_exp_add_algebraMap, RCLike.re_eq_complex_re,
+    ← Complex.ofReal_mul, Complex.ofReal_re]
   calc _ ≤ Real.exp (t * c) * (K * Real.exp (-α * t)) := by gcongr; exact h t ht
     _ = K * Real.exp (t * c + -α * t) := by rw [Real.exp_add]; ring
     _ = K * Real.exp ((c - α) * t) := by ring_nf

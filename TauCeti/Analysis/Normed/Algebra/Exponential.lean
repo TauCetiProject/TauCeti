@@ -14,6 +14,7 @@ import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.Commute
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.RingTheory.Idempotents.Combination
+import TauCeti.Analysis.Normed.Algebra.Completion
 import TauCeti.Analysis.Normed.Algebra.PowerSeries.Truncation
 import TauCeti.Topology.Algebra.Field
 
@@ -36,6 +37,7 @@ Baker--Campbell--Hausdorff expansion.
 
 ## Main results
 
+* `TauCeti.norm_exp_add_algebraMap`: `‖exp (x + z)‖ = exp (re z) * ‖exp x‖` for a scalar `z`.
 * `RCLike.exp_ofReal`: the exponential on real scalars in real or complex normed fields.
 * `RCLike.norm_exp`: the norm of the exponential of a real or complex scalar is the real
   exponential of its real part.
@@ -492,6 +494,44 @@ theorem norm_exp_sub_one_sub_id_le [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸]
 section RCLike
 
 variable {𝕜 : Type*} [RCLike 𝕜] [NormedAlgebra 𝕜 𝔸]
+
+open UniformSpace in
+/-- **Shifting by a scalar.** Adding the scalar `z` to `x` multiplies the norm of `exp x` by
+`exp (re z)`. -/
+theorem norm_exp_add_algebraMap (x : 𝔸) (z : 𝕜) :
+    ‖exp (x + algebraMap 𝕜 𝔸 z)‖ = Real.exp (RCLike.re z) * ‖exp x‖ := by
+  let +nondep : NormedAlgebra ℚ (Completion 𝔸) := .restrictScalars ℚ 𝕜 _
+  let f (a : 𝔸) (n : ℕ) := (n !⁻¹ : 𝕜) • a ^ n
+  -- The series sums to b exactly when the exponential in the completion is the image of b.
+  have hs (a b : 𝔸) : HasSum (f a) b ↔ exp (a : Completion 𝔸) = (b : Completion 𝔸) := by
+    rw [← (Completion.isUniformInducing_coe 𝔸).isInducing.hasSum_iff
+      (g := Completion.coeRingHom) _ _]
+    have hp (n : ℕ) : Completion.coeRingHom (f a n) =
+        (n !⁻¹ : 𝕜) • (a : Completion 𝔸) ^ n := by
+      exact (Completion.coe_smul _ _).trans (congrArg ((n !⁻¹ : 𝕜) • ·)
+        (map_pow Completion.coeRingHom a n))
+    simp_rw [Function.comp_def, hp]
+    exact ⟨fun h ↦ (exp_series_hasSum_exp' (𝕂 := 𝕜) _).unique h,
+      fun h ↦ by
+        change HasSum _ (b : Completion 𝔸)
+        rw [← h]
+        exact exp_series_hasSum_exp' (𝕂 := 𝕜) _⟩
+  have shift (a b : 𝔸) (c : 𝕜) (h : HasSum (f a) b) :
+      HasSum (f (a + algebraMap 𝕜 𝔸 c)) (exp c • b) := by
+    rw [hs, Completion.coe_add, Completion.coe_smul]
+    change exp ((a : Completion 𝔸) + algebraMap 𝕜 (Completion 𝔸) c) = _
+    rw [add_comm, exp_add_of_commute (Algebra.commutes _ _), ← algebraMap_exp_comm,
+      ← Algebra.smul_def, (hs a b).mp h]
+  rw [exp_eq_tsum 𝕜]
+  change ‖∑' n, f (x + algebraMap 𝕜 𝔸 z) n‖ = _ * ‖∑' n, f x n‖
+  by_cases h : Summable (f x)
+  · rw [(shift _ _ z h.hasSum).tsum_eq, norm_smul, RCLike.norm_exp]
+  -- Shifting back shows that both series have the junk value zero in this case.
+  have hn : ¬ Summable (f (x + algebraMap 𝕜 𝔸 z)) := by
+    intro ht
+    apply h
+    simpa only [map_neg, add_neg_cancel_right] using (shift _ _ (-z) ht.hasSum).summable
+  rw [tsum_eq_zero_of_not_summable hn, tsum_eq_zero_of_not_summable h, norm_zero, mul_zero]
 
 /-- In a normed algebra whose unit has norm at most one, the exponential of a scalar multiple
 satisfies `‖exp (t • a)‖ ≤ Real.exp (‖a‖ * ‖t‖)`. -/
