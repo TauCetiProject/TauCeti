@@ -28,17 +28,20 @@ outside `S`. If `a ∉ S` or `N.wired S` is disconnected, it is `0` everywhere.
 * `TauCeti.ElectricalNetwork.wiredVoltage_nonneg`,
   `TauCeti.ElectricalNetwork.wiredVoltage_le_wiredResistance`: the wired voltage lies between `0`
   and the wired resistance.
-* `TauCeti.ElectricalNetwork.wiredVoltage_le_toReal_resistanceToInfty`: if the resistance to
-  infinity is finite, it bounds every wired voltage.
+* `TauCeti.ElectricalNetwork.ofReal_wiredVoltage_le_resistanceToInfty` and
+  `TauCeti.ElectricalNetwork.wiredVoltage_le_toReal_resistanceToInfty`: the resistance to infinity
+  bounds every wired voltage, in `[0, ∞]`, and as a real number if it is finite.
 * `TauCeti.ElectricalNetwork.hasSum_cond_mul_wiredVoltage_sub`: if the graph of `N.wired S` is
   preconnected, then at each vertex `x ∈ S` whose conductances are summable, the currents that the
   wired voltage drives out of `x` in `N` are summable, with sum `1` if `x = a`, and `0` otherwise.
 * `TauCeti.ElectricalNetwork.wiredVoltage_mono`: wired voltages increase from `S` to
   `T ⊇ S`, if the conductances at each vertex of `S` are summable and the graph of `N.wired T` is
   preconnected.
-* `TauCeti.ElectricalNetwork.tendsto_wiredVoltage`: on a preconnected network with finite weights,
+* `TauCeti.ElectricalNetwork.tendsto_wiredVoltage_atTop` and
+  `TauCeti.ElectricalNetwork.tendsto_wiredVoltage`: on a preconnected network with finite weights,
   infinitely many vertices and finite resistance from `a` to infinity, the wired voltages converge
-  along every increasing exhaustion, to a limit that does not depend on the exhaustion.
+  along the directed set of all finite sets of vertices, and along every increasing exhaustion to
+  the same limit.
 * `TauCeti.ElectricalNetwork.potentialEnergy_wiredVoltage`: the energy in `N` of the wired voltage
   is the wired resistance, if the conductances are summable at each vertex where the wired voltage
   is not `0`.
@@ -122,12 +125,18 @@ theorem wiredVoltage_le_wiredResistance (S : Finset V) (a x : V) :
     exact voltage_le_effResistance _ _ _ _
   · simp [ha]
 
+/-- The resistance from `a` to infinity, finite or not, bounds the wired voltages of all finite sets
+at all vertices, in `[0, ∞]`. -/
+theorem ofReal_wiredVoltage_le_resistanceToInfty (S : Finset V) (a x : V) :
+    ENNReal.ofReal (N.wiredVoltage S a x) ≤ N.resistanceToInfty a :=
+  (ENNReal.ofReal_le_ofReal (N.wiredVoltage_le_wiredResistance S a x)).trans
+    (N.ofReal_wiredResistance_le_resistanceToInfty S a)
+
 /-- If the resistance from `a` to infinity is finite, then it bounds the wired voltages of all
 finite sets at all vertices. -/
 theorem wiredVoltage_le_toReal_resistanceToInfty {a : V} (hR : N.resistanceToInfty a ≠ ∞)
     (S : Finset V) (x : V) : N.wiredVoltage S a x ≤ (N.resistanceToInfty a).toReal :=
-  (N.wiredVoltage_le_wiredResistance S a x).trans <|
-    (ENNReal.ofReal_le_iff_le_toReal hR).1 (N.ofReal_wiredResistance_le_resistanceToInfty S a)
+  (ENNReal.ofReal_le_iff_le_toReal hR).1 (N.ofReal_wiredVoltage_le_resistanceToInfty S a x)
 
 variable {N} in
 /-- **The node law of the wired voltage.** If the graph of `N.wired S` is preconnected, then at
@@ -205,6 +214,17 @@ theorem wiredVoltage_mono {S T : Finset V} (hST : S ⊆ T)
   · have hy : (y : V) ∉ S := ho y rfl
     simpa [g, u, hy] using N.wiredVoltage_nonneg T a y
 
+/-- On a preconnected network with finite weights, infinitely many vertices and finite resistance
+from `a` to infinity, the wired voltages converge at every vertex to their supremum along the
+directed set of all finite sets of vertices. -/
+theorem tendsto_wiredVoltage_atTop [Infinite V] (hsum : ∀ x, Summable (N.cond x))
+    (hconn : N.graph.Preconnected) {a : V} (hR : N.resistanceToInfty a ≠ ∞) (x : V) :
+    Tendsto (fun S : Finset V => N.wiredVoltage S a x) atTop
+      (𝓝 (⨆ S : Finset V, N.wiredVoltage S a x)) :=
+  tendsto_atTop_ciSup (fun _ T hST => wiredVoltage_mono hST (fun y => hsum y)
+    (connected_wired hconn (fun y => hsum y) T.exists_notMem).preconnected a x)
+    ⟨_, Set.forall_mem_range.2 fun T => N.wiredVoltage_le_toReal_resistanceToInfty hR T x⟩
+
 /-- **Convergence of the wired voltages.** On a preconnected network with finite weights, infinitely
 many vertices and finite resistance from `a` to infinity, the wired voltages converge at every
 vertex along every increasing exhaustion by finite sets. The limit is the supremum of the wired
@@ -214,11 +234,8 @@ theorem tendsto_wiredVoltage [Infinite V] (hsum : ∀ x, Summable (N.cond x))
     [Preorder ι]
     {S : ι → Finset V} (hS : Monotone S) (hcover : ∀ x, ∃ i, x ∈ S i) (x : V) :
     Tendsto (fun i => N.wiredVoltage (S i) a x) atTop
-      (𝓝 (⨆ T : Finset V, N.wiredVoltage T a x)) := by
-  refine (tendsto_atTop_ciSup (fun S T hST => wiredVoltage_mono hST (fun y => hsum y)
-    (connected_wired hconn (fun y => hsum y) T.exists_notMem).preconnected a x) ?_).comp
-    (tendsto_atTop_finset_of_monotone hS hcover)
-  exact ⟨_, Set.forall_mem_range.2 fun T => N.wiredVoltage_le_toReal_resistanceToInfty hR T x⟩
+      (𝓝 (⨆ T : Finset V, N.wiredVoltage T a x)) :=
+  (tendsto_wiredVoltage_atTop hsum hconn hR x).comp (tendsto_atTop_finset_of_monotone hS hcover)
 
 /-- The supremum of the wired voltages at the source `a`, which, under the hypotheses of
 `tendsto_wiredVoltage`, is the value at `a` of their limit, is the resistance from `a` to infinity.

@@ -61,7 +61,7 @@ theorem tsum_pow_walk_apply_singleton (hsum : ∀ x, Summable (N.cond x))
     (hN : N.graph.Preconnected) (a x : V) :
     ∑' n, (N.walk ^ n) a {x} = ENNReal.ofReal (N.weight x) * N.resistanceToInfty a *
       markovChainLaw (Measure.dirac x) N.walk {ω | Function.hittingAfter ω {a} 0 ≠ ⊤} := by
-  have := N.isIrreducible_walk hN fun x => (hsum x).tsum_ofReal_ne_top
+  have := N.isIrreducible_walk hN hsum
   have := Kernel.countable_of_isIrreducible_count (κ := N.walk)
   have hw : ENNReal.ofReal (N.weight a) ≠ 0 := (ENNReal.ofReal_pos.2
     (N.weight_pos_of_preconnected hN a (hsum a))).ne'

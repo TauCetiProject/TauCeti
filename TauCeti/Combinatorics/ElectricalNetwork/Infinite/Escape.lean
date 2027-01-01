@@ -25,12 +25,14 @@ of stepping out of `S` is `0` for both walks there, but the wired walk may step 
   walk of `N` steps out of `S`, even if the conductances at `x` are not summable.
 * `wired_walk_some_some`: from `x ∈ S` with summable conductances, the wired walk steps to `y ∈ S`
   with the probability that the walk of `N` steps to `y`.
+* `map_walk_eq_wired_walk`: for `x ∈ S` with summable conductances, a step of the wired walk is a
+  step of the walk of `N` in which the vertices outside `S` are replaced by `none`.
 * `lintegral_wired_walk`: for `x ∈ S` with summable conductances, the mean after one step of a
   function that is constant off `S` is the same for both walks.
 * `wired_hitBefore_some`: from `x ∈ S`, the walk leaves `S` before it enters `A ⊆ S` with the
   hitting probability of the wired walk.
-* `wired_escapeProb_singleton`: from `a ∈ S`, the walk leaves `S` before it returns to `a` with the
-  escape probability of the wired walk.
+* `wired_escapeProb_some`: from `x ∈ S`, the walk leaves `S` before it enters `A ⊆ S` at a positive
+  time with the escape probability of the wired walk.
 * `markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_weight_mul_wiredResistance_inv`
   is the probability `1 / (c a * R)`, for `N.wired S` preconnected, of leaving `S` before returning
   to `a ∈ S`, with `c a` the weight and `R` the wired resistance of `a`.
@@ -86,16 +88,37 @@ theorem wired_walk_some_none (x : S) :
       measure_add_measure_compl .of_discrete, measure_univ]
   exact (ENNReal.add_left_inj (by simp [PMF.apply_ne_top, ENNReal.sum_eq_top])).1 (h1.trans h2.symm)
 
+/-- From a vertex `x ∈ S` with summable conductances, the law of a step of the walk of the wired
+network `N.wired S` is the image of the law of a step of the walk of `N` under the map that merges
+the vertices outside `S` into `none`. -/
+theorem map_walk_eq_wired_walk [DecidableEq V] (x : S) (hsum : Summable (N.cond x)) :
+    (N.walk x).map (fun y => if hy : y ∈ S then some ⟨y, hy⟩ else none) =
+      (N.wired S).walk (some x) := by
+  refine Measure.ext_of_singleton fun o => ?_
+  rw [Measure.map_apply .of_discrete (measurableSet_singleton o)]
+  rcases o with _ | y
+  · rw [wired_walk_some_none]
+    congr 1
+    ext z
+    simp
+  · rw [N.wired_walk_some_some x y hsum]
+    congr 1
+    ext z
+    by_cases hz : z ∈ S
+    · simp [hz, Subtype.ext_iff]
+    · simpa [hz] using fun h : z = y => hz (h ▸ y.property)
+
 /-- For `x ∈ S` with summable conductances, the mean after one step of the walk of `N` from `x` of a
 function with the constant value `c` off `S` is the mean after one step of the wired walk. -/
 theorem lintegral_wired_walk (x : S) (hsum : Summable (N.cond x)) {h : V → ℝ≥0∞} {c : ℝ≥0∞}
     (hc : ∀ y ∉ S, h y = c) :
     ∫⁻ o, o.elim c (fun y : S => h y) ∂(N.wired S).walk (some x) = ∫⁻ y, h y ∂N.walk x := by
-  rw [lintegral_fintype, Fintype.sum_option, wired_walk_some_none, add_comm,
-    ← lintegral_add_compl h (.of_discrete : MeasurableSet (S : Set V)), lintegral_finset,
-    setLIntegral_congr_fun (g := fun _ => c) .of_discrete fun y hy => hc y hy]
-  simp_rw [setLIntegral_const, ← Finset.sum_coe_sort S, Option.elim_none,
-    Option.elim_some, N.wired_walk_some_some x _ hsum]
+  classical
+  rw [← N.map_walk_eq_wired_walk x hsum, lintegral_map .of_discrete .of_discrete]
+  refine lintegral_congr fun y => ?_
+  by_cases hy : y ∈ S
+  · simp [hy]
+  · simp [hy, hc y hy]
 
 /-- **Leaving `S` before entering `A`.** Let `A ⊆ S`, and let every vertex of `S` outside `A` that
 `x ∈ S` reaches in `N.wired S` have summable conductances. From `x`, the walk of the wired network
@@ -141,24 +164,32 @@ theorem wired_hitBefore_some {A : Set S} (x : S) (hsum : ∀ y : S,
         (by simp) (by simpa)).symm
     · rintro (_ | z) <;> simp [h]
 
-/-- Let the vertices of the finite set `S` have summable conductances. From `a ∈ S`, the walk of the
-wired network `N.wired S` reaches `none` before it returns to `a` with the probability that the walk
-of `N` leaves `S` before it returns to `a`. The wired network need not be connected. -/
-theorem wired_escapeProb_singleton {a : V} (ha : a ∈ S) (hsum : ∀ x ∈ S, Summable (N.cond x)) :
-    (N.wired S).escapeProb {some ⟨a, ha⟩} {none} (some ⟨a, ha⟩) =
-      (markovChainLaw (Measure.dirac a) N.walk).real
-        {ω | hittingAfter ω (S : Set V)ᶜ 0 < hittingAfter ω {a} 1} := by
+/-- **Leaving `S` before returning to `A`.** Let `A ⊆ S`, and let `x ∈ S` and every vertex of `S`
+outside `A` that `x` reaches in `N.wired S` have summable conductances. From `x`, the walk of the
+wired network `N.wired S` reaches `none` before it enters `A` at a positive time with the
+probability that the walk of `N` leaves `S` before it enters `A` at a positive time. The vertex `x`
+may lie in `A` or not, and the wired network need not be connected. -/
+theorem wired_escapeProb_some {A : Set S} (x : S) (hx : Summable (N.cond x)) (hsum : ∀ y : S,
+      (N.wired S).graph.Reachable (some x) (some y) → y ∉ A → Summable (N.cond y)) :
+    (N.wired S).escapeProb (some '' A) {none} (some x) =
+      (markovChainLaw (Measure.dirac (x : V)) N.walk).real
+        {ω | hittingAfter ω (S : Set V)ᶜ 0 < hittingAfter ω (Subtype.val '' A) 1} := by
   -- Take one step of each walk and compare the hitting probabilities after it.
   rw [escapeProb_def, measureReal_def, measureReal_def,
     markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one .of_discrete .of_discrete (by simp),
-    markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one .of_discrete .of_discrete (by simpa),
-    ← N.lintegral_wired_walk ⟨a, ha⟩ (hsum a ha) fun y hy =>
-      markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (by simpa) (by grind)]
-  refine congrArg _ (lintegral_congr fun | none => ?_ | some y => ?_)
+    markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one .of_discrete .of_discrete (by simp),
+    ← N.lintegral_wired_walk x hx fun y hy =>
+      markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (by simpa) (by simp [hy])]
+  -- The step of the wired walk stays in the component of `x`.
+  have hreach : ∀ᵐ o ∂(N.wired S).walk (some x), (N.wired S).graph.Reachable (some x) o :=
+    mem_ae_iff.2 ((Kernel.isClosedSet_def _ _).1
+      (isClosedSet_walk_setOf_reachable _ (some x)) _ (.refl (some x)))
+  refine congrArg _ (lintegral_congr_ae ?_)
+  filter_upwards [hreach] with o ho
+  obtain _ | y := o
   · exact markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (by simp) (by simp)
-  have hy := N.wired_hitBefore_some (A := {⟨a, ha⟩}) y fun z _ _ => hsum z z.property
-  rwa [Set.image_singleton, Set.image_singleton, hitBefore_def,
-    measureReal_eq_measureReal_iff] at hy
+  have hy := N.wired_hitBefore_some y fun z hz => hsum z (ho.trans hz)
+  rwa [hitBefore_def, measureReal_eq_measureReal_iff] at hy
 
 omit [MeasurableSpace (Option S)] [MeasurableSingletonClass (Option S)] in
 /-- **Leaving `S` before returning to `a`.** Let the vertices of the finite set `S` have summable
@@ -181,8 +212,10 @@ theorem
   have hpos : 0 < N.weight a := hw ▸ (N.wired S).weight_pos_of_preconnected hconn _
   have hR : 0 < N.wiredResistance S a :=
     N.wiredResistance_of_mem ha ▸ (N.wired S).effResistance_pos hconn hne
-  have h := N.wired_escapeProb_singleton ha hsum
-  rw [(N.wired S).escapeProb_eq hconn hne, hw, ← N.wiredResistance_of_mem ha] at h
+  have h := N.wired_escapeProb_some (A := {⟨a, ha⟩}) ⟨a, ha⟩ (hsum a ha) fun y _ _ =>
+    hsum y y.property
+  rw [Set.image_singleton, Set.image_singleton, (N.wired S).escapeProb_eq hconn hne, hw,
+    ← N.wiredResistance_of_mem ha] at h
   rw [← ENNReal.ofReal_mul hpos.le, ← ENNReal.ofReal_inv_of_pos (mul_pos hpos hR), h,
     ofReal_measureReal]
 

@@ -68,8 +68,8 @@ theorem isRecurrent_walk_biasedNetwork_of_branchingNumber_lt (hbr : T.branchingN
   · have : Finite {u // T.IsVertex u} := (isFinite_iff.1 hT).to_subtype
     exact Kernel.isRecurrent_of_finite x
   have : Infinite {u // T.IsVertex u} := Set.infinite_coe_iff.2 (isFinite_iff.not.1 hT)
-  refine (Kernel.isRecurrent_iff_isRecurrent ⟨[], isVertex_nil⟩ x).1 (not_not.1 fun h ↦ ?_)
-  exact ((ElectricalNetwork.isTransient_walk_iff_resistanceToInfty_lt_top hlf.summable hconn _).1
-    (Kernel.isTransient_iff.2 h)).ne (resistanceToInfty_biasedNetwork_eq_top hT hbr)
+  exact (Kernel.isRecurrent_iff_isRecurrent ⟨[], isVertex_nil⟩ x).1
+    ((ElectricalNetwork.isRecurrent_walk_iff_resistanceToInfty_eq_top hlf.summable hconn _).2
+      (resistanceToInfty_biasedNetwork_eq_top hT hbr))
 
 end TauCeti.LocallyFiniteTree

@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Voltage
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Combinatorics.ElectricalNetwork.Flow
 import TauCeti.Topology.Algebra.InfiniteSum.Bergstrom
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Topology.Algebra.InfiniteSum.Indicator
 
 /-!
@@ -28,14 +29,15 @@ positivity on unit flows
 neighbours, the others on every network.
 
 These objects are the competitors in Thomson's principle at infinity. Let the network have finite
-weights: the conductances at every vertex are summable. If it is connected and has infinitely many
-vertices, the resistance to infinity is the infimum of their energies, so they support Thomson's
-bound and energy minimization for the resistance to infinity. The bound
-`resistanceToInfty_le_flowEnergyToInfty` needs neither connectedness nor infinitely many vertices.
-If the resistance to infinity is finite, at most one unit flow to infinity has energy at most this
-resistance (`IsUnitFlowToInfty.eq_of_flowEnergyToInfty_le`). If the network is also preconnected and
-has infinitely many vertices, `exists_currentToInfty` gives this flow, the current to infinity: it
-is driven by the limit of the voltages of the wired networks
+weights: the conductances at every vertex are summable. If it is preconnected and has infinitely
+many vertices, the resistance to infinity is the infimum of their energies
+(`resistanceToInfty_eq_iInf_flowEnergyToInfty`). The lower bound
+`resistanceToInfty_le_flowEnergyToInfty` needs neither connectedness nor infinitely many vertices,
+and summable conductances only at the vertices joined to `a`. Under the same assumption, if the
+resistance to infinity is finite, at most one unit flow to infinity has energy at most this
+resistance (`IsUnitFlowToInfty.eq_of_flowEnergyToInfty_le`). If the network has finite weights and
+infinitely many vertices and is preconnected, `exists_currentToInfty` gives this flow, the current
+to infinity: it is driven by the limit of the voltages of the wired networks
 (`isUnitFlowToInfty_iSup_wiredVoltage`), has energy equal to the resistance to infinity, so the
 infimum is attained, and the wired currents converge to it along every increasing exhaustion by
 finite sets. The wired voltages are bounded by the resistance to infinity `R`, so the currents out
@@ -43,15 +45,18 @@ of `x` are dominated by the summable family `c x y * R`, and the node law passes
 every vertex, also at one with infinitely many neighbours.
 
 If an induced network has a unit flow to infinity, the whole network has one of the same energy
-(`IsUnitFlowToInfty.exists_of_induce`). If no edge leaves the set of vertices, as for a connected
-component, the induced network has a unit flow to infinity of energy below a given bound exactly
-when the whole network has one
+(`IsUnitFlowToInfty.exists_of_induce`). Conversely, a unit flow to infinity that never leaves a set
+of vertices restricts to one in the induced network (`IsUnitFlowToInfty.induce`), and restriction
+does not increase the energy (`flowEnergyToInfty_induce_le`). If no edge leaves the set of vertices,
+as for a connected component, the induced network has a unit flow to infinity of energy below a
+given bound exactly when the whole network has one
 (`exists_isUnitFlowToInfty_induce_and_flowEnergyToInfty_lt_iff`).
 
 Net outflow at a vertex `x` is the sum `∑' y, θ x y` of a series, which a unit flow is required to
 make absolutely convergent (`IsUnitFlowToInfty.summable`), so that the node conditions never hold
 through the junk value `0` of a divergent series. The vertex `x` may have infinitely many
-neighbours.
+neighbours. For flows of finite energy this convergence is automatic at every vertex with summable
+conductances (`summable_of_flowEnergyToInfty_ne_top`).
 
 ## References
 
@@ -109,7 +114,7 @@ variable {N} in
 /-- A unit flow from `a` to infinity is an antisymmetric function on pairs that vanishes where the
 conductance does and whose flow out of every vertex `x` is summable, with sum `1` if `x = a` and `0`
 otherwise. -/
-theorem isUnitFlowToInfty_iff [DecidableEq V] {a : V} {θ : V → V → ℝ} :
+theorem isUnitFlowToInfty_iff {a : V} [DecidablePred (· = a)] {θ : V → V → ℝ} :
     N.IsUnitFlowToInfty a θ ↔ (∀ x y, θ x y = -θ y x) ∧ (∀ x y, N.cond x y = 0 → θ x y = 0) ∧
       ∀ x, HasSum (θ x) (if x = a then 1 else 0) :=
   ⟨fun hθ => ⟨hθ.antisymm, hθ.support, fun x => hθ.hasSum x⟩, fun ⟨hanti, hsupp, hsum⟩ =>
@@ -235,6 +240,29 @@ theorem flowEnergyToInfty_cond_mul_sub (f : V → ℝ) :
   · simp [hc]
   · field_simp
 
+/-- Let a function `θ` on pairs vanish where the conductance does, and let its energy be finite.
+Then its values out of every vertex `x` with summable conductances are summable. So on a network
+with finite weights the condition `IsUnitFlowToInfty.summable` holds for every such function. -/
+theorem summable_of_flowEnergyToInfty_ne_top {θ : V → V → ℝ}
+    (hθ : ∀ x y, N.cond x y = 0 → θ x y = 0) (hE : N.flowEnergyToInfty θ ≠ ∞) {x : V}
+    (hsum : Summable (N.cond x)) : Summable (θ x) := by
+  have h : ∑' x, ∑' y, ENNReal.ofReal (θ x y ^ 2 / N.cond x y) ≠ ∞ := fun h => hE <| by
+    rw [flowEnergyToInfty_def, h, ENNReal.top_div_of_ne_top ENNReal.ofNat_ne_top]
+  exact ((ENNReal.tsum_ofReal_ne_top_iff fun y => div_nonneg (sq_nonneg _) (N.nonneg x y)).1
+    (ne_top_of_tsum_ne_top h x)).of_sq_div hsum (N.nonneg x) (hθ x)
+
+/-- Restricting a flow to a set `S` of vertices does not increase its energy: the pairs with both
+entries in `S` contribute at most the whole sum. -/
+theorem flowEnergyToInfty_induce_le (S : Set V) (θ : V → V → ℝ) :
+    (N.induce S).flowEnergyToInfty (fun x y => θ x y) ≤ N.flowEnergyToInfty θ := by
+  rw [flowEnergyToInfty_def, flowEnergyToInfty_def]
+  refine ENNReal.div_le_div_right ?_ 2
+  simp only [induce_cond]
+  exact (tsum_le_tsum fun x : S => tsum_comp_le_tsum_of_injective Subtype.val_injective
+    fun y => ENNReal.ofReal (θ x y ^ 2 / N.cond x y)).trans
+    (tsum_comp_le_tsum_of_injective Subtype.val_injective
+      fun x => ∑' y, ENNReal.ofReal (θ x y ^ 2 / N.cond x y))
+
 /-- Every unit flow to infinity has strictly positive energy. -/
 theorem IsUnitFlowToInfty.flowEnergyToInfty_pos {N : ElectricalNetwork V} {a : V}
     {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) : 0 < N.flowEnergyToInfty θ := by
@@ -282,6 +310,19 @@ theorem IsUnitFlowToInfty.exists_of_induce {N : ElectricalNetwork V} {S : Set V}
         by_contra fun h => hy (h0 x y fun h' => h h'.2)]
     simp only [hθ, induce_cond]
 
+/-- If a unit flow from `a ∈ S` to infinity never leaves the set of vertices `S`, its restriction to
+`S` is a unit flow from `a` to infinity in the induced network `N.induce S`. -/
+theorem IsUnitFlowToInfty.induce {N : ElectricalNetwork V} {S : Set V} {a : S} {θ : V → V → ℝ}
+    (hθ : N.IsUnitFlowToInfty a θ) (hS : ∀ x ∈ S, ∀ y, θ x y ≠ 0 → y ∈ S) :
+    (N.induce S).IsUnitFlowToInfty a fun x y => θ x y := by
+  classical
+  have hrow (x : S) : HasSum (fun y : S => θ x y) (if x = a then 1 else 0) := by
+    simpa only [Subtype.ext_iff, comp_def] using
+      (hasSum_subtype_iff_of_support_subset (s := S) fun y hy => hS x x.property y hy).2
+        (hθ.hasSum x)
+  refine isUnitFlowToInfty_iff.2 ⟨fun x y => hθ.antisymm x y, fun x y hc => hθ.support x y ?_, hrow⟩
+  rwa [induce_cond] at hc
+
 /-- If no edge of positive conductance leaves the set of vertices `S`, then for `a ∈ S` the induced
 network `N.induce S` has a unit flow from `a` to infinity of energy less than `E` exactly when `N`
 has one. -/
@@ -289,27 +330,15 @@ theorem exists_isUnitFlowToInfty_induce_and_flowEnergyToInfty_lt_iff {S : Set V}
     (hS : ∀ x ∈ S, ∀ y, 0 < N.cond x y → y ∈ S) (a : S) (E : ℝ≥0∞) :
     (∃ η, (N.induce S).IsUnitFlowToInfty a η ∧ (N.induce S).flowEnergyToInfty η < E) ↔
       ∃ θ, N.IsUnitFlowToInfty a θ ∧ N.flowEnergyToInfty θ < E := by
-  classical
   constructor
   · rintro ⟨η, hη, hE⟩
     obtain ⟨θ, hθ, h⟩ := hη.exists_of_induce
     exact ⟨θ, hθ, h.trans_lt hE⟩
   · rintro ⟨θ, hθ, hE⟩
-    -- Restrict the flow to `S`: no flow leaves `S`.
-    have hrow (x : S) : HasSum (fun y : S => θ x y) (if x = a then 1 else 0) := by
-      simpa only [Subtype.ext_iff, comp_def] using
-        (hasSum_subtype_iff_of_support_subset (s := S) fun y hy => hS x x.property y
-          ((N.nonneg x y).lt_of_ne' fun hc => hy (hθ.support x y hc))).2 (hθ.hasSum x)
-    refine ⟨fun x y => θ x y, isUnitFlowToInfty_iff.2 ⟨fun x y => hθ.antisymm x y,
-      fun x y hc => hθ.support x y ?_, hrow⟩, lt_of_le_of_lt ?_ hE⟩
-    · rwa [induce_cond] at hc
-    · rw [flowEnergyToInfty_def, flowEnergyToInfty_def]
-      refine ENNReal.div_le_div_right ?_ 2
-      simp only [induce_cond]
-      exact (tsum_le_tsum fun x : S => tsum_comp_le_tsum_of_injective Subtype.val_injective
-        fun y => ENNReal.ofReal (θ x y ^ 2 / N.cond x y)).trans
-        (tsum_comp_le_tsum_of_injective Subtype.val_injective
-          fun x => ∑' y, ENNReal.ofReal (θ x y ^ 2 / N.cond x y))
+    -- No flow leaves `S`.
+    exact ⟨_, hθ.induce fun x hx y h => hS x hx y
+      ((N.nonneg x y).lt_of_ne' fun hc => h (hθ.support x y hc)),
+      (N.flowEnergyToInfty_induce_le S θ).trans_lt hE⟩
 
 /-! ### Thomson's bound at infinity -/
 
@@ -328,12 +357,46 @@ private theorem IsUnitFlowToInfty.sum_add_two_mul_le_tsum_tsum {N : ElectricalNe
   gcongr
   exact ENNReal.ofReal_sq_tsum_div_tsum_le_tsum (fun y => N.nonneg x y) fun y => hθ.support x y
 
-/-- Let the conductances at every vertex of the finite set `S` be summable, and let `a ∈ S`. Wiring
-the complement of `S` turns a unit flow from `a` to infinity into a unit flow from `a` to `none` of
-no greater energy. -/
+/-- Setting a unit flow from `a` to infinity to `0` outside the connected component of `a` gives a
+unit flow from `a` to infinity of no greater energy. -/
+private theorem IsUnitFlowToInfty.exists_eq_zero_of_not_reachable {N : ElectricalNetwork V} {a : V}
+    {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) :
+    ∃ η, N.IsUnitFlowToInfty a η ∧ N.flowEnergyToInfty η ≤ N.flowEnergyToInfty θ ∧
+      ∀ x, ¬N.graph.Reachable a x → η x = 0 := by
+  classical
+  let η (x y : V) : ℝ := if N.graph.Reachable a x then θ x y else 0
+  have hin {x : V} (hx : N.graph.Reachable a x) : η x = θ x := funext fun _ => ite_eq_left hx
+  have hout {x : V} (hx : ¬N.graph.Reachable a x) : η x = 0 := funext fun _ => ite_eq_right hx
+  refine ⟨η, isUnitFlowToInfty_iff.2 ⟨fun x y => ?_, fun x y hc => ?_, fun x => ?_⟩, ?_,
+    fun x => hout⟩
+  · by_cases hc : N.cond x y = 0
+    · simp [η, hθ.support x y hc, hθ.support y x (N.symm x y ▸ hc)]
+    have hxy := N.reachable_of_cond_pos ((N.nonneg x y).lt_of_ne' hc)
+    by_cases hx : N.graph.Reachable a x
+    · rw [hin hx, hin (hx.trans hxy), hθ.antisymm]
+    · rw [hout hx, hout fun hy => hx (hy.trans hxy.symm)]
+      simp
+  · simp [η, hθ.support x y hc]
+  · by_cases hx : N.graph.Reachable a x
+    · rw [hin hx]
+      exact hθ.hasSum x
+    · have hxa : x ≠ a := by
+        rintro rfl
+        exact hx .rfl
+      rw [hout hx, ite_eq_right hxa]
+      exact hasSum_zero
+  · rw [flowEnergyToInfty_def, flowEnergyToInfty_def]
+    refine ENNReal.div_le_div_right (tsum_le_tsum fun x => tsum_le_tsum fun y => ?_) 2
+    by_cases hx : N.graph.Reachable a x
+    · rw [hin hx]
+    · simp [hout hx]
+
+/-- Let `a ∈ S`, and let the conductances be summable at every vertex of the finite set `S` at which
+the unit flow from `a` to infinity does not vanish. Wiring the complement of `S` turns this flow
+into a unit flow from `a` to `none` of no greater energy. -/
 private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork V} {a : V}
     {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) {S : Finset V}
-    (hsum : ∀ x : S, Summable (N.cond x)) (ha : a ∈ S) :
+    (hsum : ∀ x : S, θ x ≠ 0 → Summable (N.cond x)) (ha : a ∈ S) :
     ∃ φ, (N.wired S).IsUnitFlow (some ⟨a, ha⟩) none φ ∧
       ENNReal.ofReal ((N.wired S).flowEnergy φ) ≤ N.flowEnergyToInfty θ := by
   let b (x : S) : ℝ := ∑' y : ↥((↑S : Set V)ᶜ), θ x y
@@ -342,9 +405,11 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
     | some x, none => b x
     | none, some y => -b y
     | none, none => 0
-  have hb0 (x : S) (hx : (N.wired S).cond (some x) none = 0) : b x = 0 :=
-    (tsum_congr fun y : ↥((↑S : Set V)ᶜ) => hθ.support x y
-      ((wired_cond_some_none_eq_zero_iff x (hsum x)).1 hx y y.property)).trans tsum_zero
+  have hb0 (x : S) (hx : (N.wired S).cond (some x) none = 0) : b x = 0 := by
+    by_cases h0 : θ x = 0
+    · simp [b, h0]
+    exact (tsum_congr fun y : ↥((↑S : Set V)ᶜ) => hθ.support x y
+      ((wired_cond_some_none_eq_zero_iff x (hsum x h0)).1 hx y y.property)).trans tsum_zero
   have hrow (x : S) : ∑ v, φ (some x) v = ∑' y, θ x y := by
     simp only [Fintype.sum_option, φ, b]
     rw [← (hθ.summable x).sum_add_tsum_compl (s := S), ← Finset.sum_coe_sort S, add_comm]
@@ -375,27 +440,31 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
   rw [ENNReal.ofReal_sum_of_nonneg fun (y : S) _ => hE x y, ENNReal.ofReal_mul zero_le_two,
     ENNReal.ofReal_ofNat]
 
-/-- **Thomson's bound at infinity** (Lyons–Peres, proof of Theorem 2.11): on a network with finite
-weights, every unit flow from `a` to infinity has energy at least the resistance from `a` to
-infinity, in `[0, ∞]`. The network need not be connected and the resistance may be infinite. -/
-theorem resistanceToInfty_le_flowEnergyToInfty {N : ElectricalNetwork V}
-    (hsum : ∀ x, Summable (N.cond x)) {a : V} {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) :
-    N.resistanceToInfty a ≤ N.flowEnergyToInfty θ := by
+/-- **Thomson's bound at infinity** (Lyons–Peres, proof of Theorem 2.11): if the conductances at
+every vertex joined to `a` are summable, every unit flow from `a` to infinity has energy at least
+the resistance from `a` to infinity, in `[0, ∞]`. The network need not be connected and the
+resistance may be infinite. -/
+theorem resistanceToInfty_le_flowEnergyToInfty {N : ElectricalNetwork V} {a : V}
+    (hsum : ∀ x, N.graph.Reachable a x → Summable (N.cond x)) {θ : V → V → ℝ}
+    (hθ : N.IsUnitFlowToInfty a θ) : N.resistanceToInfty a ≤ N.flowEnergyToInfty θ := by
   classical
-  refine N.resistanceToInfty_le_iff.2 fun S => ?_
+  -- It suffices to consider a flow that vanishes outside the component of `a`.
+  obtain ⟨η, hη, hηθ, h0⟩ := hθ.exists_eq_zero_of_not_reachable
+  refine (N.resistanceToInfty_le_iff.2 fun S => ?_).trans hηθ
   by_cases ha : a ∈ S
-  · obtain ⟨φ, hφ, hle⟩ := hθ.exists_isUnitFlow_wired (fun x => hsum x) ha
+  · obtain ⟨φ, hφ, hle⟩ := hη.exists_isUnitFlow_wired
+      (fun x hx => hsum x (not_imp_comm.1 (h0 x) hx)) ha
     rw [N.wiredResistance_of_mem ha]
     exact (ENNReal.ofReal_le_ofReal ((N.wired S).effResistance_le_flowEnergy hφ)).trans hle
   · simp [ha]
 
-/-- **Uniqueness of the minimal unit flow to infinity** (Lyons–Peres, Proposition 2.12): on a
-network with finite weights in which the resistance from `a` to infinity is finite, two unit flows
-from `a` to infinity with energy at most this resistance are equal. The network need not be
-connected; the existence of such a flow is not claimed. -/
-theorem IsUnitFlowToInfty.eq_of_flowEnergyToInfty_le {N : ElectricalNetwork V}
-    (hsum : ∀ x, Summable (N.cond x)) {a : V} (hR : N.resistanceToInfty a ≠ ∞) {θ η : V → V → ℝ}
-    (hθ : N.IsUnitFlowToInfty a θ) (hη : N.IsUnitFlowToInfty a η)
+/-- **Uniqueness of the minimal unit flow to infinity** (Lyons–Peres, Proposition 2.12): if the
+conductances at every vertex joined to `a` are summable and the resistance from `a` to infinity is
+finite, two unit flows from `a` to infinity with energy at most this resistance are equal. The
+network need not be connected; the existence of such a flow is not claimed. -/
+theorem IsUnitFlowToInfty.eq_of_flowEnergyToInfty_le {N : ElectricalNetwork V} {a : V}
+    (hsum : ∀ x, N.graph.Reachable a x → Summable (N.cond x)) (hR : N.resistanceToInfty a ≠ ∞)
+    {θ η : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) (hη : N.IsUnitFlowToInfty a η)
     (hEθ : N.flowEnergyToInfty θ ≤ N.resistanceToInfty a)
     (hEη : N.flowEnergyToInfty η ≤ N.resistanceToInfty a) : θ = η := by
   have hadd : 4 * N.resistanceToInfty a ≤ N.flowEnergyToInfty (θ + η) := by
@@ -428,8 +497,7 @@ theorem isUnitFlowToInfty_iSup_wiredVoltage [Infinite V] {N : ElectricalNetwork 
       ((⨆ S : Finset V, N.wiredVoltage S a x) - ⨆ S : Finset V, N.wiredVoltage S a y) := by
   classical
   have hv (y : V) : Tendsto (fun S : Finset V => N.wiredVoltage S a y) atTop
-      (𝓝 (⨆ S : Finset V, N.wiredVoltage S a y)) :=
-    tendsto_wiredVoltage hsum hconn hR monotone_id (fun z => ⟨{z}, Finset.mem_singleton_self z⟩) y
+      (𝓝 (⨆ S : Finset V, N.wiredVoltage S a y)) := tendsto_wiredVoltage_atTop hsum hconn hR y
   refine isUnitFlowToInfty_iff.2 ⟨fun x y => by rw [N.symm x y]; ring, fun x y hc => by simp [hc],
     fun x => ?_⟩
   have hlim (y : V) := ((hv x).sub (hv y)).const_mul (N.cond x y)
@@ -463,13 +531,27 @@ theorem flowEnergyToInfty_iSup_wiredVoltage [Infinite V] {N : ElectricalNetwork 
     N.flowEnergyToInfty (fun x y => N.cond x y *
       ((⨆ S : Finset V, N.wiredVoltage S a x) - ⨆ S : Finset V, N.wiredVoltage S a y)) =
       N.resistanceToInfty a := by
-  refine le_antisymm ?_ <|
-    resistanceToInfty_le_flowEnergyToInfty hsum (isUnitFlowToInfty_iSup_wiredVoltage hsum hconn hR)
+  refine le_antisymm ?_ <| resistanceToInfty_le_flowEnergyToInfty (fun x _ => hsum x)
+    (isUnitFlowToInfty_iSup_wiredVoltage hsum hconn hR)
   rw [N.flowEnergyToInfty_cond_mul_sub fun x => ⨆ S : Finset V, N.wiredVoltage S a x]
-  exact N.potentialEnergy_le_of_tendsto (tendsto_wiredVoltage hsum hconn hR monotone_id
-    fun y => ⟨{y}, Finset.mem_singleton_self y⟩) <| .of_forall fun S =>
-      (potentialEnergy_wiredVoltage fun x _ => hsum x).trans_le
-        (N.ofReal_wiredResistance_le_resistanceToInfty S a)
+  exact N.potentialEnergy_le_of_tendsto (tendsto_wiredVoltage_atTop hsum hconn hR) <|
+    .of_forall fun S => (potentialEnergy_wiredVoltage fun x _ => hsum x).trans_le
+      (N.ofReal_wiredResistance_le_resistanceToInfty S a)
+
+/-- **Thomson's principle at infinity**: on a preconnected network with finite weights and
+infinitely many vertices, the resistance from `a` to infinity is the infimum, in `[0, ∞]`, of the
+energies of the unit flows from `a` to infinity. If it is infinite, every such flow has infinite
+energy. -/
+theorem resistanceToInfty_eq_iInf_flowEnergyToInfty [Infinite V] {N : ElectricalNetwork V}
+    (hsum : ∀ x, Summable (N.cond x)) (hconn : N.graph.Preconnected) (a : V) :
+    N.resistanceToInfty a =
+      ⨅ (θ : V → V → ℝ) (_ : N.IsUnitFlowToInfty a θ), N.flowEnergyToInfty θ := by
+  refine le_antisymm (le_iInf₂ fun θ hθ =>
+    resistanceToInfty_le_flowEnergyToInfty (fun x _ => hsum x) hθ) ?_
+  obtain hR | hR := eq_or_ne (N.resistanceToInfty a) ∞
+  · exact le_top.trans_eq hR.symm
+  · exact iInf₂_le_of_le _ (isUnitFlowToInfty_iSup_wiredVoltage hsum hconn hR)
+      (flowEnergyToInfty_iSup_wiredVoltage hsum hconn hR).le
 
 /-- **The current to infinity** (Lyons–Peres, Proposition 2.12): on a preconnected network with
 finite weights, infinitely many vertices and finite resistance from `a` to infinity, there is a unit
@@ -488,7 +570,8 @@ theorem exists_currentToInfty [Infinite V] {N : ElectricalNetwork V}
           (𝓝 (i x y)) := by
   have hi := isUnitFlowToInfty_iSup_wiredVoltage hsum hconn hR
   have hE := flowEnergyToInfty_iSup_wiredVoltage hsum hconn hR
-  exact ⟨_, hi, hE, fun θ hθ hEθ => hθ.eq_of_flowEnergyToInfty_le hsum hR hi hEθ hE.le,
+  exact ⟨_, hi, hE, fun θ hθ hEθ => hθ.eq_of_flowEnergyToInfty_le (fun x _ => hsum x) hR hi
+    hEθ hE.le,
     fun hS hcover x y =>
       ((tendsto_wiredVoltage hsum hconn hR hS hcover x).sub
         (tendsto_wiredVoltage hsum hconn hR hS hcover y)).const_mul _⟩

@@ -27,6 +27,8 @@ countable support of `p`.
 
 * `PMF.toMeasure_eq_sum_dirac`: the measure of `p` is the sum over the support of `p` of the point
   masses at `a` with weight `p a`.
+* `PMF.toMeasure_eq_count_withDensity`: if singletons are measurable, the measure of `p` has the
+  density `p` with respect to counting measure.
 * `PMF.integral_eq_tsum_of_finiteDimensional`: the integral of a function with values in a
   finite-dimensional space is the sum of its values weighted by `p`, if singletons are measurable.
 -/
@@ -48,6 +50,13 @@ theorem toMeasure_eq_sum_dirac {α : Type*} [MeasurableSpace α] (p : PMF α) :
   rw [hp, Measure.sum_apply _ hs, Measure.sum_apply _ hs]
   exact (tsum_subtype_eq_of_support_subset (f := fun a => (p a • Measure.dirac a) s)
     (s := p.support) fun a ha h => ha (by simp [h])).symm
+
+/-- On a measurable space with measurable singletons, the measure of a probability mass function `p`
+has the density `p` with respect to counting measure. -/
+theorem toMeasure_eq_count_withDensity {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    (p : PMF α) : p.toMeasure = Measure.count.withDensity p := by
+  ext s hs
+  rw [toMeasure_apply _ hs, withDensity_apply _ hs, ← lintegral_indicator hs, lintegral_count]
 
 /-- On a measurable space with measurable singletons, the integral of a function with values in a
 finite-dimensional space against the measure of a probability mass function `p` is the sum of its

@@ -28,9 +28,9 @@ when `∀ x, Summable (N.cond x)`; every locally finite network does.
 The random walk of the network steps from `x` to `y` with probability `c x y / c x` when `c x > 0`
 and is absorbing (stays at `x` with probability `1`) when `c x = 0` (see
 `TauCeti.Combinatorics.ElectricalNetwork.RandomWalk`). On a network with finite weights it is
-reversible with respect to counting measure weighted by the vertex weights. Conversely, on a
-countable vertex type, a Markov kernel reversible with respect to a measure that gives every vertex
-a positive finite mass is the walk of the network whose conductances are its flows between vertices.
+reversible with respect to counting measure weighted by the vertex weights. Conversely, on every
+discrete vertex type, a Markov kernel reversible with respect to a measure that gives every vertex a
+positive finite mass is the walk of the network whose conductances are its flows between vertices.
 At a vertex whose conductances are not summable the walk stays put, and then reversibility with
 respect to the vertex weights can fail.
 
@@ -247,11 +247,11 @@ theorem mem_supp_of_cond_pos {C : N.graph.ConnectedComponent} {x y : V} (hx : x 
     (SimpleGraph.ConnectedComponent.sound (N.reachable_of_cond_pos h)).symm.trans
       ((SimpleGraph.ConnectedComponent.mem_supp_iff C x).1 hx)
 
-/-- The network induced on a connected component of the graph is preconnected. -/
-theorem preconnected_graph_induce_supp (C : N.graph.ConnectedComponent) :
-    (N.induce C.supp).graph.Preconnected := by
+/-- The network induced on a connected component of the graph is connected. -/
+theorem connected_graph_induce_supp (C : N.graph.ConnectedComponent) :
+    (N.induce C.supp).graph.Connected := by
   rw [graph_induce]
-  exact C.maximal_connected_induce_supp.prop.preconnected
+  exact C.maximal_connected_induce_supp.prop
 
 /-- Restricting a reweighted network to `S` agrees with reweighting the induced network by the
 pulled-back factors. -/
@@ -344,13 +344,18 @@ theorem weight_pos_of_preconnected [Nontrivial V] (hN : N.graph.Preconnected) (x
   have ⟨_, hxy⟩ := hN.exists_adj_of_nontrivial x
   N.weight_pos_of_adj hxy hsum
 
+/-- The weight of a vertex in an induced network is the sum of the series of the conductances to the
+vertices in `S`. -/
+theorem weight_induce_eq_tsum (S : Set V) (x : S) :
+    (N.induce S).weight x = ∑' y : S, N.cond x.val y := by
+  simp only [weight_def, induce_cond]
+
 /-- At a vertex `x ∈ S` with summable conductances in `N` (automatic on a finite vertex type), its
 weight in the induced network `N.induce S` is at most its weight in `N`. -/
 theorem weight_induce_le (S : Set V) (x : S)
     (hsum : Summable (N.cond x.val) := by exact .of_finite) :
     (N.induce S).weight x ≤ N.weight x.val := by
-  rw [weight_def, weight_def]
-  simp only [induce_cond]
+  rw [weight_induce_eq_tsum, weight_def]
   exact hsum.tsum_subtype_le (N.cond x.val) S (N.nonneg x.val)
 
 /-- If every vertex having positive conductance with `x` lies in `S`, then the weight of `x` in
@@ -358,8 +363,7 @@ the induced network `N.induce S` equals its weight in `N`. -/
 theorem weight_induce_of_forall_mem (S : Set V) (x : S)
     (h : ∀ y, 0 < N.cond x.val y → y ∈ S) :
     (N.induce S).weight x = N.weight x.val := by
-  rw [weight_def, weight_def]
-  simp only [induce_cond]
+  rw [weight_induce_eq_tsum, weight_def]
   exact tsum_subtype_eq_of_support_subset fun y hy => h y ((N.nonneg x.val y).lt_of_ne' hy)
 
 /-- Scaling all conductances by `c` scales every weight by the same factor. -/
@@ -385,12 +389,6 @@ theorem isLocallyFiniteNetwork_of_finite [Finite V] : N.IsLocallyFiniteNetwork :
 theorem IsLocallyFiniteNetwork.summable {N : ElectricalNetwork V} (hlf : N.IsLocallyFiniteNetwork)
     (x : V) : Summable (N.cond x) :=
   summable_of_hasFiniteSupport (hlf x)
-
-/-- In a locally finite network, the `ℝ≥0∞`-sum of the conductances at every vertex is finite. -/
-theorem IsLocallyFiniteNetwork.tsum_ofReal_cond_ne_top {N : ElectricalNetwork V}
-    (hlf : N.IsLocallyFiniteNetwork) (x : V) :
-    ∑' y, ENNReal.ofReal (N.cond x y) ≠ ∞ :=
-  (hlf.summable x).tsum_ofReal_ne_top
 
 /-- In a locally finite network, every vertex has finitely many graph neighbors. -/
 theorem IsLocallyFiniteNetwork.finite_adj {N : ElectricalNetwork V} (hlf : N.IsLocallyFiniteNetwork)
@@ -456,8 +454,7 @@ omit [Fintype V] in
 /-- The weight of a vertex in an induced network is the sum of conductances to vertices in `S`. -/
 theorem weight_induce (S : Set V) [Fintype S] (x : S) :
     (N.induce S).weight x = ∑ y ∈ S.toFinset, N.cond x.val y := by
-  rw [weight_eq_sum]
-  simp only [induce_cond]
+  rw [weight_induce_eq_tsum, tsum_fintype]
   exact Finset.sum_set_coe (f := N.cond x.val) S
 
 /-- The total weight of an induced network is at most the total weight of the ambient network. -/
