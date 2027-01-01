@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
-import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Quotient
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Exact
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Primitive
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.AdditiveSection
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.CentralSeries
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Coconnected
@@ -25,11 +27,11 @@ by dévissage along a central series of `U` whose successive quotients embed in 
 the coordinate in `𝔾ₐ` of a cocycle is a coboundary by the additive Hilbert 90, and it is split off
 by a one-parameter subgroup of `U` that is defined over `k`.
 
-Consequently a quotient homomorphism `G → Q` of affine groups of finite type over `k` with unipotent
-kernel is surjective on rational points, by the criterion
-`CommHopfAlgCat.Hom.mapDomain_surjective_of_subsingleton_nonabelianH1` for kernels with trivial
-`H¹`. For a Levi quotient of a parabolic subgroup `P`, whose
-kernel is the unipotent radical, this says that `P(k) → M(k)` is surjective.
+Consequently a quotient homomorphism `G → Q` of affine groups over `k` whose kernel is unipotent and
+of finite type is surjective on rational points, by the criterion
+`TauCeti.CommHopfAlgCat.IsShortExact.mapDomain_surjective_of_subsingleton_galoisH1` for smooth
+kernels with trivial `H¹`. For a Levi quotient of a parabolic subgroup `P`, whose kernel is the
+unipotent radical, this says that `P(k) → M(k)` is surjective.
 
 In characteristic `p` the first statement can fail for the constant group `ℤ/p`, whose cohomology
 is `k/{a ^ p - a}` for `L` separably closed. The second fails for the Frobenius `𝔾ₐ → 𝔾ₐ` over an
@@ -142,14 +144,17 @@ variable {k : Type u} [Field k] [CharZero k]
 
 open TauCeti in
 /-- **Quotients by unipotent groups are surjective on rational points** in characteristic zero. Let
-`f` be the coordinate map of a homomorphism `G → Q` of affine groups, where `G` is of finite type.
-If `f` is injective, so that `G → Q` is a quotient homomorphism, and the kernel of `G → Q` is
-unipotent, then `G(k) → Q(k)` is surjective. -/
-theorem mapDomain_surjective_of_unipotent_kernel {H K : _root_.CommHopfAlgCat.{u} k}
-    [Algebra.FiniteType k K] (f : H ⟶ K) (hf : Function.Injective f.hom)
+`f` be the coordinate map of a homomorphism `G → Q` of affine groups. If `f` is injective, so that
+`G → Q` is a quotient homomorphism, and the kernel of `G → Q` is unipotent and of finite type, then
+`G(k) → Q(k)` is surjective. -/
+theorem mapDomain_surjective_of_unipotent_kernel {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K)
+    [Algebra.FiniteType k (CommHopfAlgCat.quotient K (kernelHopfIdeal f))]
+    (hf : Function.Injective f.hom)
     (hker : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient K (kernelHopfIdeal f))) :
     Function.Surjective (BialgHom.mapDomain (A := k) f.hom) :=
-  have := hker.subsingleton_nonabelianH1 (AlgebraicClosure k)
-  f.mapDomain_surjective_of_subsingleton_nonabelianH1 (AlgebraicClosure k) hf
+  have := HopfAlgebra.smooth_of_charZero k (CommHopfAlgCat.quotient K (kernelHopfIdeal f))
+  have := hker.subsingleton_nonabelianH1 (SeparableClosure k)
+  (isShortExact_mkQuotient_kernelHopfIdeal f
+    (f.faithfullyFlat_of_injective hf)).mapDomain_surjective_of_subsingleton_galoisH1
 
 end CommHopfAlgCat.Hom

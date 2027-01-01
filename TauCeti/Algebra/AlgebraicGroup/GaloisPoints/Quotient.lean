@@ -9,14 +9,11 @@ public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Central.Action
-import Mathlib.FieldTheory.Galois.IsGaloisGroup
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
-# Quotients by closed subgroups on points and on nonabelian `H¹`
+# Quotients by central closed subgroups on points and on nonabelian `H¹`
 
 Let `G` be an affine group of finite type over a field `k`, with coordinate Hopf algebra `H`, let
 `Z` be a central closed subgroup and `G/Z` the quotient. For an algebraically closed
@@ -28,32 +25,17 @@ equivariant for the group `Γ` of `k`-automorphisms of `L`. Consequently two cla
 `H¹(Γ, G(L))` have the same image in `H¹(Γ, (G/Z)(L))` exactly when they differ by the action of a
 class of `H¹(Γ, Z(L))`.
 
-Now let `L` be a commutative ring and `k` the subring fixed by the group `Γ` of `k`-automorphisms of
-`L`, for instance a Galois extension `L/k` of fields. Let `G → Q` be a homomorphism of affine groups
-over `k` with kernel `N`, central or not, and give `Γ` a topology for which it acts continuously on
-the discrete group `G(L)`. For a Galois extension of fields the Krull topology has this property if
-`G` is of finite type or `L/k` is finite. If `G(L) → Q(L)` is surjective, a rational point of `Q`
-defines a class in `H¹(Γ, N(L))`, which is trivial exactly when the point lifts to `G(k)`. So
-`G(k) → Q(k)` is surjective if `G(L) → Q(L)` is and `H¹(Γ, N(L))` is trivial. If `k` is a perfect
-field and `L` is its algebraic closure, the first condition holds for every quotient homomorphism of
-groups of finite type. For the kernels `GLₙ` and `SLₙ` the second one is Hilbert's Theorem 90.
-
 ## Main declarations
 
 * `CommHopfAlgCat.quotientGaloisPointsHom`: the inclusion on points of a closed subgroup.
 * `CommHopfAlgCat.galoisPointsMap_eq_one_iff`: the kernel on points of any morphism.
 * `CommHopfAlgCat.galoisPointsMap_coinvariantsι_eq_one_iff`: the kernel of the quotient on points.
-* `CommHopfAlgCat.isGroupExtension_quotientGaloisPointsHom_of_surjective`: homomorphisms that are
-  surjective on points.
-* `CommHopfAlgCat.Hom.mapDomain_surjective_of_map_surjective`,
-  `CommHopfAlgCat.Hom.mapDomain_surjective_of_subsingleton_nonabelianH1`: surjectivity on rational
-  points if the kernel has trivial `H¹`.
 * `TauCeti.GaloisPoints.isGroupExtension_quotientGaloisPointsHom`: normal quotients.
 * `TauCeti.GaloisPoints.map_coinvariantsι_eq_map_iff`: the fibre theorem for a central subgroup.
 
 ## References
 
-* J.-P. Serre, *Galois Cohomology*, Springer, 1997, I.5.4 and I.5.7.
+* J.-P. Serre, *Galois Cohomology*, Springer, 1997, I.5.7.
 -/
 
 public section
@@ -169,88 +151,28 @@ end Kernel
 section Projection
 
 variable {k : Type u} [CommRing k] (H : _root_.CommHopfAlgCat.{v} k)
-  {I : HopfIdeal k H} (L : Type w)
-
-/-- A homomorphism that is surjective on `L`-valued points gives an equivariant extension on these
-points when the closed subgroup is its kernel on points. -/
-theorem isGroupExtension_quotientGaloisPointsHom_of_surjective [CommRing L] [Algebra k L]
-    {B : _root_.CommHopfAlgCat.{v} k} (f : B ⟶ H) (hs : Function.Surjective (map L f.hom))
-    (hker : ∀ g : GaloisPoints k H L,
-      map L f.hom g = 1 ↔ g ∈ Set.range (quotientGaloisPointsHom H I L)) :
-    NonabelianH1.IsGroupExtension (L ≃ₐ[k] L) (quotientGaloisPointsHom H I L) (map L f.hom) where
-  map_smul_left := quotientGaloisPointsHom_smul H I L
-  map_smul_right σ g := GaloisPoints.map_smul _ σ g
-  isEmbedding :=
-    (GaloisPoints.isEmbedding_map_of_surjective (CommHopfAlgCat.mkQuotient_surjective H I)).comp
-      (ContinuousMulEquiv.multiplicativeAdditive _).toHomeomorph.isEmbedding
-  surjective := hs
-  mulExact := hker
+  {I : HopfIdeal k H} (L : Type w) [Field L] [Algebra k L] [IsAlgClosed L]
 
 /-- A finite-type projection surjective on prime spectra gives an equivariant extension on
 points over an algebraically closed field when the closed subgroup is its kernel on points. -/
 theorem isGroupExtension_quotientGaloisPointsHom_of_comap_surjective
-    [Field L] [Algebra k L] [IsAlgClosed L] {B : _root_.CommHopfAlgCat.{v} k} (f : B ⟶ H)
+    {B : _root_.CommHopfAlgCat.{v} k} (f : B ⟶ H)
     (hfinite : f.hom.toAlgHom.FiniteType)
     (hs : Function.Surjective (PrimeSpectrum.comap f.hom.toAlgHom.toRingHom))
     (hker : ∀ g : GaloisPoints k H L,
       map L f.hom g = 1 ↔ g ∈ Set.range (quotientGaloisPointsHom H I L)) :
-    NonabelianH1.IsGroupExtension (L ≃ₐ[k] L) (quotientGaloisPointsHom H I L) (map L f.hom) :=
-  H.isGroupExtension_quotientGaloisPointsHom_of_surjective L f
-    (map_surjective_of_comap_surjective L f hfinite hs) hker
+    NonabelianH1.IsGroupExtension (L ≃ₐ[k] L) (quotientGaloisPointsHom H I L) (map L f.hom) := by
+  exact {
+    map_smul_left := quotientGaloisPointsHom_smul H I L
+    map_smul_right σ g := GaloisPoints.map_smul _ σ g
+    isEmbedding :=
+      (GaloisPoints.isEmbedding_map_of_surjective (CommHopfAlgCat.mkQuotient_surjective H I)).comp
+        (ContinuousMulEquiv.multiplicativeAdditive _).toHomeomorph.isEmbedding
+    surjective := map_surjective_of_comap_surjective L f hfinite hs
+    mulExact := hker
+  }
 
 end Projection
-
-section Rational
-
-/-- **Rational points lift if the kernel has trivial `H¹`.** Let `L` be a commutative ring and `k` a
-subring that consists of the elements fixed by the group `Γ` of `k`-automorphisms of `L`. The main
-example is a Galois extension `L/k` of fields, finite or infinite. Let `f` be the coordinate map of
-a homomorphism `G → Q` of affine groups over `k` with kernel `N`, and give `Γ` a topology for which
-it acts continuously on the discrete group `G(L)`. For a Galois extension of fields the Krull
-topology has this property if `G` is of finite type or `L/k` is finite. If `G(L) → Q(L)` is
-surjective and `H¹(Γ, N(L))` is trivial, then `G(k) → Q(k)` is surjective. -/
-theorem Hom.mapDomain_surjective_of_map_surjective {k : Type u} [CommRing k]
-    {H K : _root_.CommHopfAlgCat.{v} k} (L : Type w) [CommRing L] [Algebra k L] [FaithfulSMul k L]
-    [Algebra.IsInvariant k L (L ≃ₐ[k] L)] [TopologicalSpace (L ≃ₐ[k] L)]
-    [ContinuousSMul (L ≃ₐ[k] L) (GaloisPoints k K L)] (f : H ⟶ K)
-    (hs : Function.Surjective (map L f.hom))
-    [Subsingleton (NonabelianH1 (L ≃ₐ[k] L)
-      (GaloisPoints k (CommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f)) L))] :
-    Function.Surjective (BialgHom.mapDomain (A := k) f.hom) := by
-  have hE := K.isGroupExtension_quotientGaloisPointsHom_of_surjective
-    (I := CommHopfAlgCat.kernelHopfIdeal f) L f hs fun g ↦
-      (galoisPointsMap_eq_one_iff L f g).trans (K.mem_range_quotientGaloisPointsHom_iff _ L g).symm
-  have : Subsingleton (NonabelianH1 (L ≃ₐ[k] L) (Multiplicative (Additive
-      (GaloisPoints k (CommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f)) L)))) :=
-    (NonabelianH1.mapEquiv (ContinuousMulEquiv.multiplicativeAdditive
-      (GaloisPoints k (CommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f)) L))
-      fun σ x ↦ by simp).injective.subsingleton
-  intro y
-  obtain ⟨x, hx, hxy⟩ := (hE.connecting_eq_one_iff
-    (c := ⟨GaloisPoints.ofRational k H L y, fun σ ↦ GaloisPoints.smul_ofRational σ y⟩)).mp
-      (Subsingleton.elim _ _)
-  obtain ⟨x, rfl⟩ := GaloisPoints.mem_range_ofRational_iff.mpr hx
-  exact ⟨x, GaloisPoints.ofRational_injective k H L
-    ((GaloisPoints.map_ofRational f.hom x).symm.trans hxy)⟩
-
-/-- **Quotients by groups with trivial `H¹` are surjective on rational points** over a perfect field
-`k`. Let `L/k` be an algebraically closed Galois extension, that is, an algebraic closure of the
-perfect field `k`, and let `f` be the coordinate map of a homomorphism `G → Q` of affine groups,
-where `G` is of finite type. If `f` is injective, so that `G → Q` is a quotient homomorphism, and
-the kernel `N` has trivial `H¹(Gal(L/k), N(L))`, then `G(k) → Q(k)` is surjective. -/
-theorem Hom.mapDomain_surjective_of_subsingleton_nonabelianH1 {k : Type u} [Field k] (L : Type w)
-    [Field L] [Algebra k L] [IsAlgClosed L] [IsGalois k L] {H K : _root_.CommHopfAlgCat.{u} k}
-    [Algebra.FiniteType k K] (f : H ⟶ K) (hf : Function.Injective f.hom)
-    [Subsingleton (NonabelianH1 (L ≃ₐ[k] L)
-      (GaloisPoints k (CommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f)) L))] :
-    Function.Surjective (BialgHom.mapDomain (A := k) f.hom) := by
-  have := CommHopfAlgCat.finiteType_of_injective f hf
-  refine f.mapDomain_surjective_of_map_surjective L fun y ↦ ?_
-  obtain ⟨y, rfl⟩ := (equiv k H _).surjective y
-  obtain ⟨x, rfl⟩ := CommHopfAlgCat.mapDomain_surjective_of_injective L f hf y
-  exact ⟨equiv k K _ x, map_equiv f.hom x⟩
-
-end Rational
 
 end CommHopfAlgCat
 
