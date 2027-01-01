@@ -259,13 +259,12 @@ theorem pointSetMap_surjective_iff {f : X ⟶ Y} (hf : IsRepresentableBySpaces f
     refine ⟨_, (pointSetMap_fst_eq_pointSetMap_snd y f (pointSetMap φ r)).symm.trans ?_⟩
     rw [hr', pointSetMap_schemeEquivPointSet]
 
-/-- If there is a surjective morphism to `Y` from a scheme with at most one point, for instance from
-the spectrum of a field, then `|Y|` has at most one point. -/
+/-- If there is a surjective morphism `p : X ⟶ Y` from a stack with at most one point, for instance
+from the spectrum of a field, then `|Y|` has at most one point. -/
 theorem _root_.TauCeti.AlgebraicGeometry.RepresentableProperty.subsingleton_pointSet
-    [Subsingleton U] {p : (ofScheme U).toSchPseudofunctor ⟶ Y}
+    [Subsingleton X.pointSet] {p : X ⟶ Y}
     (hp : RepresentableProperty Spaces.SurjectiveOnPoints p) : Subsingleton Y.pointSet :=
-  (pointSetOfHom_surjective_iff.2
-    ((pointSetMap_surjective_iff hp.isRepresentableBySpaces).2 hp)).subsingleton
+  ((pointSetMap_surjective_iff hp.isRepresentableBySpaces).2 hp).subsingleton
 
 /-- If `|Y|` has at most one point, every morphism `f : X ⟶ Y` representable by algebraic spaces
 from a stack with a point is surjective. -/
