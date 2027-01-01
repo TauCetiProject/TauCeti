@@ -11,8 +11,8 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertVari
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Subfunctor.Basic
 public import TauCeti.LinearAlgebra.RootSystem.ModPAbelian.TestWeight
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.CurveExponents
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.RootTangent
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RootCurve
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertVariety.Order
@@ -387,8 +387,7 @@ private theorem exists_positiveLoopOrbitClosure_le_finkelbergMirkovicBound :
       (∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) ∧
         positiveLoopOrbitClosure (loopPoint k (T.cocharacter P μ)) ≤
           finkelbergMirkovicBound b T.coordinateMap.hom ψ μ := by
-  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
+  have := D.finite_index
   have := b.isReduced
   have hψ (i : ι) (hi : i ∈ b.support) :
       0 < pairing (.ofAdd (P.root i)) (P.twoWeylCocharacter b) :=

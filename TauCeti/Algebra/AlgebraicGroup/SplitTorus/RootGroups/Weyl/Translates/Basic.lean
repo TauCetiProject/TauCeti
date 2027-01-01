@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Levi
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
+import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
 # The Weyl translates of the open cell cover the points over a local ring
@@ -474,11 +475,10 @@ theorem exists_mapValue_mul_mul_eq_of_isAlgClosed [P.IsReduced]
       ∃ q ∈ parabolic F (T.coordinateMap.hom.cocharacter ψ),
         AlgHom.mapValue (Algebra.ofId R F) (rep w) * (p * q) = g := by
   -- The point `g` comes from a point over an algebraic closure `E` of a residue field of `H`.
-  let 𝔭 := RingHom.ker g.ofConv.toRingHom
+  let 𝔭 := RingHom.ker (g.ofConv : H →+* F)
   have : 𝔭.IsPrime := RingHom.ker_isPrime _
   let E := AlgebraicClosure 𝔭.ResidueField
-  let f : 𝔭.ResidueField →ₐ[R] F := Ideal.ResidueField.liftₐ 𝔭 g.ofConv le_rfl fun x hx ↦
-    IsUnit.mk0 _ hx
+  let f : 𝔭.ResidueField →ₐ[R] F := g.ofConv.residueEmbedding
   let _ : Algebra 𝔭.ResidueField F := f.toRingHom.toAlgebra
   have : IsScalarTower R 𝔭.ResidueField F := .of_algHom f
   let θ : E →ₐ[R] F := (IsAlgClosed.lift : E →ₐ[𝔭.ResidueField] F).restrictScalars R
@@ -495,8 +495,10 @@ theorem exists_mapValue_mul_mul_eq_of_isAlgClosed [P.IsReduced]
   have hx : AlgHom.mapValue θ (WithConv.toConv x) = g := by
     ext h
     -- On the residue field `θ` is `f`, and `f` sends the class of `h` to `g h`.
+    have hf := DFunLike.congr_fun g.ofConv.residueEmbedding_comp h
+    rw [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply] at hf
     simpa [θ, x, f, IsScalarTower.algebraMap_apply H 𝔭.ResidueField E,
-      RingHom.algebraMap_toAlgebra] using Ideal.ResidueField.liftₐ_algebraMap 𝔭 g.ofConv _ _ h
+      RingHom.algebraMap_toAlgebra] using hf
   obtain ⟨w, p, hp, q, hq, h⟩ :=
     D.exists_mapValue_mul_mul_eq_of_isAlgClosed_small E hrep ψ (.toConv x)
   refine ⟨w, _, parabolic_le_comap θ hp, _, parabolic_le_comap θ hq, ?_⟩
