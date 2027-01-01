@@ -204,8 +204,9 @@ theorem scalarConjCocharacter_one_tmul (h : H) :
       AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (l (1 ⊗ₜ h)) :=
   scalarConjCoeff_one_tmul σ l h
 
-/-- **The transported cocharacter is equivariant.** Its value at the image of `x` under `σ` is
-obtained from the value of `l` at `x` by applying `σ` to the coefficients. -/
+/-- **Evaluation is equivariant** under simultaneous transport of the cocharacter and its
+argument: the value of `σ l` at `σ • x` is `σ` applied to the coefficients of the value of `l`
+at `x`. -/
 @[simp]
 theorem scalarConjCocharacter_smul (x : S ⊗[R] H) :
     l.scalarConjCocharacter σ (σ • x) =

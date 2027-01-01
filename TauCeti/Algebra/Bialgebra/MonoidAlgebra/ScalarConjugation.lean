@@ -12,8 +12,8 @@ public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 # Scalar conjugation of homomorphisms to a monoid algebra
 
 An automorphism `σ` of `S` over `R` acts on the homomorphisms of coordinate bialgebras
-`ν : S ⊗[R] H → S[X]`, for any exponent monoid `X`, through the coefficients. For `X = ℤ` these are
-the cocharacters of `Spec (S ⊗[R] H)`.
+`ν : S ⊗[R] H → S[X]`, for any commutative additive exponent monoid `X`, through the coefficients.
+For `X = ℤ` these are the cocharacters of `Spec (S ⊗[R] H)`.
 
 ## Main definitions
 
@@ -36,7 +36,8 @@ variable {R S H : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiri
   [Bialgebra R H] (σ τ : S ≃ₐ[R] S)
 
 /-- An automorphism `σ` of `S` over `R` acts on the homomorphisms of coordinate bialgebras
-`ν : S ⊗[R] H → S[X]`, for any exponent monoid `X`, through the coefficients. -/
+`ν : S ⊗[R] H → S[X]`, for any commutative additive exponent monoid `X`, through the
+coefficients. -/
 noncomputable def scalarConjCoeff {X : Type*} [AddCommMonoid X]
     (ν : S ⊗[R] H →ₐc[S] AddMonoidAlgebra S X) : S ⊗[R] H →ₐc[S] AddMonoidAlgebra S X :=
   (AddMonoidAlgebra.scalarTensorBialgEquiv R S (G := X)).toBialgHom.comp
@@ -72,8 +73,9 @@ theorem scalarConjCoeff_comp {X H' : Type*} [AddCommMonoid X] [Semiring H'] [Bia
   rw [scalarConjCoeff, scalarConjCoeff, BialgHom.comp_assoc, ← scalarConj_comp,
     BialgHom.comp_assoc]
 
-/-- **The transported homomorphism is equivariant.** Its value at the image of `x` under `σ` is
-obtained from the value of `ν` at `x` by applying `σ` to the coefficients. -/
+/-- **Evaluation is equivariant** under simultaneous transport of the homomorphism and its
+argument: the value of `σ ν` at `σ • x` is `σ` applied to the coefficients of the value of `ν`
+at `x`. -/
 @[simp]
 theorem scalarConjCoeff_smul {X : Type*} [AddCommMonoid X]
     (ν : S ⊗[R] H →ₐc[S] AddMonoidAlgebra S X) (x : S ⊗[R] H) :

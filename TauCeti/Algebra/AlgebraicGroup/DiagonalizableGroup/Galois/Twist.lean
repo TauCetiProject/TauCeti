@@ -169,7 +169,7 @@ theorem ofDiagonalizable_zpowersMulHom (l : L ⊗[k] H →ₐc[L] LaurentPolynom
   rw [hz, BialgHom.mapDomain_toMultiplicativeBialgEquiv_comp_pointsMulEquiv_symm,
     ofCocharacter_apply, baseChangeEquiv_symm_apply]
 
-/-- A homomorphism `f : G' → G` over `k` carries the values of `ν` to those of `f ∘ ν`. -/
+/-- A homomorphism `f : G → G'` over `k` carries the values of `ν` to those of `f ∘ ν`. -/
 @[simp]
 theorem map_ofDiagonalizable {H' : Type*} [Semiring H'] [HopfAlgebra k H'] (φ : H' →ₐc[k] H)
     (ν : L ⊗[k] H →ₐc[L] AddMonoidAlgebra L X) (d : Multiplicative X →* Lˣ) :
