@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.PowerSeries.Holonomic.Integral
 public import TauCeti.RingTheory.LaurentSeries.RatFunc
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin.Basis
 
 /-!
 # Scalar spans of holonomic power series with integral pullback
@@ -46,7 +47,9 @@ has integral coefficients, since then `X ∈ H`. For other `χ` the variable nee
 * `TauCeti.span_range_basis_integralHolonomicSpan` and
   `TauCeti.finite_and_finrank_integralHolonomicSpan_le`: for such `K` and `K'`, a basis of the
   `K`-span spans the `K'`-span, so if `K` and `K'` are fields, the `K'`-span has dimension at most
-  that of the `K`-span.
+  that of the `K`-span. These specialise the general
+  `TauCeti.Algebra.span_range_basis_adjoin_eq_of_range_subset` and
+  `TauCeti.Algebra.finite_and_finrank_adjoin_le_of_range_subset`.
 * `TauCeti.toSubring_integralHolonomicSpan_adjoin_le` and
   `TauCeti.span_integralHolonomicSpan_adjoin`: `W ⊆ V` and `V = ℚ(X) W`.
 * `TauCeti.span_range_basis_integralHolonomicSpan_adjoin`: a basis of `W` over `ℚ(p)` spans `V`
@@ -152,24 +155,8 @@ theorem span_range_basis_integralHolonomicSpan
     (h : (algebraMap K ℚ⸨X⸩).range ≤ (algebraMap K' ℚ⸨X⸩).range) {ι : Type*}
     (b : Module.Basis ι K (integralHolonomicSpan K U hχ)) :
     Submodule.span K' (Set.range fun i ↦ (b i : ℚ⸨X⸩)) =
-      Subalgebra.toSubmodule (integralHolonomicSpan K' U hχ) := by
-  rw [← span_integralHolonomicSpan h]
-  refine le_antisymm (Submodule.span_mono (Set.range_subset_iff.2 fun i ↦ (b i).property))
-    (Submodule.span_le.2 fun x hx ↦ ?_)
-  -- `x` is a `K`-linear combination of the `b i`, and `K` acts on `ℚ⸨X⸩` through `K'`
-  have hx' : x ∈ Submodule.span K (Set.range fun i ↦ (b i : ℚ⸨X⸩)) := by
-    have h := Submodule.mem_map_of_mem (f := (integralHolonomicSpan K U hχ).val.toLinearMap)
-      (b.span_eq ▸ Submodule.mem_top (x := (⟨x, hx⟩ : integralHolonomicSpan K U hχ)))
-    rwa [Submodule.map_span, ← Set.range_comp] at h
-  clear hx
-  induction hx' using Submodule.span_induction with
-  | mem y hy => exact Submodule.subset_span hy
-  | zero => exact zero_mem _
-  | add _ _ _ _ h₁ h₂ => exact add_mem h₁ h₂
-  | smul c y _ hy =>
-    obtain ⟨r, hr⟩ := h ⟨c, rfl⟩
-    rw [Algebra.smul_def, ← hr, ← Algebra.smul_def]
-    exact Submodule.smul_mem _ r hy
+      Subalgebra.toSubmodule (integralHolonomicSpan K' U hχ) :=
+  Algebra.span_range_basis_adjoin_eq_of_range_subset h _ b
 
 /-- If the images of `K` and `K'` in `ℚ⸨X⸩` satisfy `K ⊆ K'`, and the image of `K'` lies in the
 `K`-span of `H(U, χ, ℤ)`, then the `K`-span and the `K'`-span of `H(U, χ, ℤ)` coincide. -/
@@ -191,12 +178,9 @@ theorem finite_and_finrank_integralHolonomicSpan_le [Field K] [Algebra K ℚ⸨X
     Module.Finite K' (integralHolonomicSpan K' U hχ) ∧
       Module.finrank K' (integralHolonomicSpan K' U hχ) ≤
         Module.finrank K (integralHolonomicSpan K U hχ) := by
-  have hb := span_range_basis_integralHolonomicSpan h
-    (Module.finBasis K (integralHolonomicSpan K U hχ))
-  refine ⟨?_, ?_⟩
-  · exact FiniteDimensional.of_subalgebra_toSubmodule (hb ▸ .span_of_finite _ (Set.finite_range _))
-  · rw [← Subalgebra.finrank_toSubmodule, ← hb]
-    exact (finrank_range_le_card _).trans_eq (Fintype.card_fin _)
+  -- instance search does not unfold `integralHolonomicSpan` to the `Algebra.adjoin` it is
+  unfold integralHolonomicSpan at *
+  exact Algebra.finite_and_finrank_adjoin_le_of_range_subset h _
 
 /-! ### The spans over `ℚ(p)` and over `ℚ(X)` -/
 
