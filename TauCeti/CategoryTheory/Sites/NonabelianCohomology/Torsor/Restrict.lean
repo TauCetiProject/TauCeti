@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.CoversTop
+public import TauCeti.CategoryTheory.Sites.LocallyNonempty
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Automorphisms
 
 /-!
-# Restriction of torsors along a cocontinuous functor
+# Restriction of torsors along a functor of sites
 
-A continuous and cocontinuous functor of sites restricts torsors and their morphisms
-(`CategoryTheory.Sheaf.Torsor.restrictFunctor`).
-Local nonemptiness is preserved by cocontinuity, and the action is the original action
-on the sections over the image object.
+A continuous functor of sites that preserves locally nonempty sheaves
+(`CategoryTheory.Functor.PreservesLocallyNonempty`), for instance a continuous and cocontinuous
+one, restricts torsors and their morphisms (`CategoryTheory.Sheaf.Torsor.restrictFunctor`).
+The action is the original action on the sections over the image object.
 
 ## Main declarations
 
@@ -34,7 +34,7 @@ namespace CategoryTheory.Sheaf
 
 variable {C : Type u₁} [Category.{v₁} C] (J : GrothendieckTopology C)
   {D : Type u₂} [Category.{v₂} D] {K : GrothendieckTopology D}
-  (u : C ⥤ D) [u.IsContinuous J K] [u.IsCocontinuous J K] {G : Sheaf K GrpCat.{w}}
+  (u : C ⥤ D) [u.IsContinuous J K] {G : Sheaf K GrpCat.{w}}
 
 /-- The restriction of a sheaf of commutative groups has commutative groups of sections. -/
 instance isMulCommutative_sheafPushforwardContinuous_obj
@@ -44,9 +44,11 @@ instance isMulCommutative_sheafPushforwardContinuous_obj
 
 namespace Torsor
 
-/-- The restriction `u_* Q` of a `G`-torsor `Q` along a continuous and cocontinuous functor `u`,
-a torsor under `u_* G`: over `U` its sections are those of `Q` over `u(U)`, with the action of
-`G(u(U))`. It is locally nonempty because `u` is cocontinuous.
+variable [Functor.PreservesLocallyNonempty.{w} u J K]
+
+/-- The restriction `u_* Q` of a `G`-torsor `Q` along a continuous functor `u` that preserves
+locally nonempty sheaves, a torsor under `u_* G`: over `U` its sections are those of `Q` over
+`u(U)`, with the action of `G(u(U))`.
 
 The body is exposed because the sheaf of `u_* Q` is, by definition, the pushforward of the sheaf of
 `Q`: the statement of `restrictMap_hom` and the action in `restrict_smul` rely on it. Use
@@ -56,7 +58,7 @@ def restrict (Q : Torsor G) : Torsor ((u.sheafPushforwardContinuous GrpCat.{w} J
   sheaf := (u.sheafPushforwardContinuous (Type w) J K).obj Q.sheaf
   mulAction U := Q.mulAction (u.op.obj U)
   map_smul _ _ f g p := Q.map_smul (u.op.map f) g p
-  coversTop := Q.coversTop.of_isCocontinuous u Q.sheaf.obj
+  coversTop := Functor.PreservesLocallyNonempty.coversTop (u := u) Q.sheaf Q.coversTop
   bijective U := Q.bijective (u.op.obj U)
 
 @[simp]
@@ -111,8 +113,9 @@ lemma restrictMap_hom_hom_app {Q R : Torsor G} (f : Q ⟶ R) (U : Cᵒᵖ)
   (rfl)
 
 variable (G) in
-/-- The restriction of torsors `Torsor.restrict` along a continuous and cocontinuous functor `u`,
-as a functor from `G`-torsors to torsors under the restriction `u_* G`. -/
+/-- The restriction of torsors `Torsor.restrict` along a continuous functor `u` that preserves
+locally nonempty sheaves, as a functor from `G`-torsors to torsors under the restriction
+`u_* G`. -/
 @[expose, simps]
 def restrictFunctor : Torsor G ⥤ Torsor ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G) where
   obj Q := Q.restrict J u

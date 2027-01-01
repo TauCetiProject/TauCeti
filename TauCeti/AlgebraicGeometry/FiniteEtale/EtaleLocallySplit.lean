@@ -35,6 +35,9 @@ neighbourhood of any point (`TauCeti.FiniteEtaleScheme.exists_pullback_iso_trivi
   neighbourhood's coordinate ring.
 * `TauCeti.FiniteEtaleScheme.exists_pullback_iso_trivialCover`: every finite étale `S`-scheme is
   étale locally a trivial cover.
+* `AlgebraicGeometry.Scheme.Hom.exists_sections_etaleLocally`: a finite étale morphism has, over an
+  affine étale neighbourhood of any point, finitely many sections exhibiting its source as a
+  coproduct of copies of the neighbourhood.
 
 ## References
 
@@ -109,3 +112,28 @@ theorem exists_pullback_iso_trivialCover {S : Scheme.{u}} (X : FiniteEtaleScheme
       ofHomSpecAlgebraMapPiIso A (ULift.{u} (Fin n))⟩⟩
 
 end TauCeti.FiniteEtaleScheme
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- Over an affine étale neighbourhood `g : Spec A ⟶ T` of any point of `T`, the base change of a
+finite étale morphism `p : Z ⟶ T` is a coproduct of copies of `Spec A`, with inclusions finitely
+many sections of it. -/
+theorem exists_sections_etaleLocally {Z T : Scheme.{u}} (p : Z ⟶ T) [IsFinite p] [Etale p]
+    (t : T) :
+    ∃ (A : CommRingCat.{u}) (g : Spec A ⟶ T), Etale g ∧ (∃ a, g a = t) ∧
+      ∃ (M : Type u) (_ : Finite M) (σ : M → (Spec A ⟶ pullback p g)),
+        (∀ m, σ m ≫ pullback.snd p g = 𝟙 _) ∧
+          Nonempty (IsColimit (Cofan.mk (pullback p g) σ)) := by
+  let X := TauCeti.FiniteEtaleScheme.ofHom p
+  obtain ⟨A, g, hg, a, ha, M, hM, ⟨e⟩⟩ := X.exists_pullback_iso_trivialCover t
+  refine ⟨A, g, hg, ⟨a, ha⟩, M, hM,
+    fun m ↦ (TauCeti.FiniteEtaleScheme.trivialCover.ι (Spec A) M m ≫ e.inv).hom.left,
+    fun m ↦ Over.w (TauCeti.FiniteEtaleScheme.trivialCover.ι (Spec A) M m ≫ e.inv).hom, ?_⟩
+  have hc : IsColimit (Cofan.mk ((TauCeti.FiniteEtaleScheme.pullback g).obj X) fun m ↦
+      TauCeti.FiniteEtaleScheme.trivialCover.ι (Spec A) M m ≫ e.inv) :=
+    (TauCeti.FiniteEtaleScheme.trivialCover.isColimit (Spec A) M).ofIsoColimit
+      (Cofan.ext e.symm fun _ ↦ rfl)
+  exact ⟨isColimitCofanMkObjOfIsColimit
+    ((TauCeti.finiteEtaleSchemeProperty (Spec A)).ι ⋙ Over.forget _) _ _ hc⟩
+
+end AlgebraicGeometry.Scheme.Hom
