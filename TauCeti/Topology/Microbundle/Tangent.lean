@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Microbundle.Basic
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # The tangent microbundle of a topological manifold
@@ -85,33 +86,17 @@ section Naturality
 
 variable {N : Type*} [TopologicalSpace N] [ChartedSpace H N]
 
-/-- The map `(x, y) ↦ (x, (x, f y))` from `M × M` into the total space of the pullback of the
+/-- The map `(x, y) ↦ (x, (f x, f y))` from `M × M` into the total space of the pullback of the
 tangent microbundle of `N`. -/
-private def tangentComapMap (f : C(M, N)) (z : M × M) : (tangent H N).ComapTotal f :=
+private def tangentComapMap (f : C(M, N)) (z : M × M) :
+    (f : M → N).Pullback (tangent H N).proj :=
   ⟨(z.1, (f z.1, f z.2)), rfl⟩
 
 omit [ChartedSpace H M] in
 private theorem isOpenEmbedding_tangentComapMap {f : C(M, N)} (hf : IsOpenEmbedding f) :
-    IsOpenEmbedding (tangentComapMap (H := H) f) := by
-  have hc : Continuous (tangentComapMap (H := H) f) :=
-    Continuous.subtype_mk (by fun_prop) _
-  refine .of_continuous_injective_isOpenMap hc (fun z w h => ?_) fun s hs => ?_
-  · have h' := congrArg Subtype.val h
-    exact Prod.ext (Prod.mk.inj h').1 (hf.injective (Prod.mk.inj (Prod.mk.inj h').2).2)
-  have himage : tangentComapMap (H := H) f '' s =
-      Subtype.val ⁻¹' (Prod.map id (Prod.snd) ⁻¹' (Prod.map id f '' s)) := by
-    ext ⟨⟨x, u, v⟩, h⟩
-    constructor
-    · rintro ⟨z, hz, h'⟩
-      obtain ⟨rfl, h''⟩ := Prod.mk.inj (congrArg Subtype.val h')
-      exact ⟨z, hz, Prod.ext rfl (Prod.mk.inj h'').2⟩
-    · rintro ⟨z, hz, h'⟩
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj h'
-      have hu : f z.1 = u := h
-      exact ⟨z, hz, Subtype.ext (Prod.ext rfl (Prod.ext hu rfl))⟩
-  rw [himage]
-  exact ((((IsOpenEmbedding.id.prodMap hf).isOpenMap s hs).preimage
-    (continuous_id.prodMap continuous_snd)).preimage continuous_subtypeVal)
+    IsOpenEmbedding (tangentComapMap (H := H) f) :=
+  (hf.isLocalHomeomorph.pullback_snd (tangent H N).proj.continuous).isOpenEmbedding_of_comp
+    (hf.prodMap hf) (Continuous.subtype_mk (by fun_prop) _)
 
 /-- The tangent microbundle is natural under open embeddings: that of `M` is equivalent to the
 pullback of that of `N`. -/
@@ -129,13 +114,13 @@ def tangentEquivComap (f : C(M, N)) (hf : IsOpenEmbedding f) :
         simp only [IsOpenEmbedding.toOpenPartialHomeomorph_apply]
         rfl
       proj_map := fun _ _ => by
-        simp only [IsOpenEmbedding.toOpenPartialHomeomorph_apply]
+        rw [comap_proj_apply, IsOpenEmbedding.toOpenPartialHomeomorph_apply]
         rfl }
   else
     haveI : IsEmpty M := not_nonempty_iff.mp h
-    haveI : IsEmpty ((tangent H N).ComapTotal f) := ⟨fun z => isEmptyElim z.val.1⟩
+    haveI : IsEmpty ((f : M → N).Pullback (tangent H N).proj) := ⟨fun z => isEmptyElim z.val.1⟩
     { toOpenPartialHomeomorph := (Homeomorph.empty (X := M × M)
-        (Y := (tangent H N).ComapTotal f)).toOpenPartialHomeomorph
+        (Y := (f : M → N).Pullback (tangent H N).proj)).toOpenPartialHomeomorph
       zeroSection_mem_source := fun x => isEmptyElim x
       map_zeroSection := fun x => isEmptyElim x
       proj_map := fun z _ => isEmptyElim z.1 }

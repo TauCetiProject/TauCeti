@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
+public import TauCeti.Topology.Constructions.Basic
+public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
 # Microbundles
@@ -127,80 +129,64 @@ section Comap
 
 variable {Y : Type*} [TopologicalSpace Y]
 
-/-- The total space of the pullback of `b` along `f`. -/
-abbrev ComapTotal (b : Microbundle B E F) (f : C(Y, B)) : Type _ :=
-  {z : Y × E // f z.1 = b.proj z.2}
-
 variable (b : Microbundle B E F) (f : C(Y, B))
 
 /-- The pullback along `f` of a chart of `b` around `f y₀` is a chart of the fibre product
 around `y₀`. -/
 theorem exists_chart_comap (y₀ : Y) :
-    ∃ e : OpenPartialHomeomorph (b.ComapTotal f) (Y × F),
-      (⟨(y₀, b.zeroSection (f y₀)), (b.proj_zeroSection _).symm⟩ : b.ComapTotal f) ∈ e.source ∧
-      (∀ z ∈ e.source, (e z).1 = z.val.1) ∧
-        ∀ y, (⟨(y, b.zeroSection (f y)), (b.proj_zeroSection _).symm⟩ : b.ComapTotal f) ∈ e.source →
+    ∃ e : OpenPartialHomeomorph ((f : Y → B).Pullback b.proj) (Y × F),
+      (⟨(y₀, b.zeroSection (f y₀)), (b.proj_zeroSection _).symm⟩ :
+          (f : Y → B).Pullback b.proj) ∈ e.source ∧
+      (∀ z ∈ e.source, (e z).1 = z.fst) ∧
+        ∀ y, (⟨(y, b.zeroSection (f y)), (b.proj_zeroSection _).symm⟩ :
+              (f : Y → B).Pullback b.proj) ∈ e.source →
           e ⟨(y, b.zeroSection (f y)), (b.proj_zeroSection _).symm⟩ = (y, 0) := by
-  classical
   obtain ⟨e, hx, hp, hs⟩ := b.exists_chart (f y₀)
-  have hback (w : Y × F) (hw : (f w.1, w.2) ∈ e.target) : b.proj (e.symm (f w.1, w.2)) = f w.1 := by
-    rw [← hp _ (e.map_target hw), e.right_inv hw]
-  have hforth (z : E) (hz : z ∈ e.source) : (b.proj z, (e z).2) = e z :=
-    Prod.ext (hp z hz).symm rfl
-  have hg : Continuous fun w : Y × F => (f w.1, w.2) := by fun_prop
-  let c : OpenPartialHomeomorph (b.ComapTotal f) (Y × F) :=
-    { toFun := fun z => (z.val.1, (e z.val.2).2)
-      invFun := fun w => if h : b.proj (e.symm (f w.1, w.2)) = f w.1 then
-        ⟨(w.1, e.symm (f w.1, w.2)), h.symm⟩
-        else ⟨(w.1, b.zeroSection (f w.1)), (b.proj_zeroSection _).symm⟩
-      source := (fun z => z.val.2) ⁻¹' e.source
-      target := (fun w : Y × F => (f w.1, w.2)) ⁻¹' e.target
-      map_source' := fun z hz => by
-        rw [mem_preimage, z.property, hforth _ hz]
-        exact e.map_source hz
-      map_target' := fun w hw => by
-        rw [mem_preimage, dite_eq_left (hback w hw)]
-        exact e.map_target hw
-      left_inv' := fun z hz => by
-        have h : e.symm (f z.val.1, (e z.val.2).2) = z.val.2 := by
-          rw [z.property, hforth _ hz, e.left_inv hz]
-        rw [dite_eq_left (by rw [h, z.property])]
-        exact Subtype.ext (Prod.ext rfl h)
-      right_inv' := fun w hw => by
-        rw [dite_eq_left (hback w hw)]
-        change (w.1, (e (e.symm (f w.1, w.2))).2) = w
-        rw [e.right_inv hw]
-      open_source := e.open_source.preimage (by fun_prop)
-      open_target := e.open_target.preimage hg
-      continuousOn_toFun := by
-        refine (continuous_fst.comp continuous_subtypeVal).continuousOn.prodMk
-          (continuous_snd.comp_continuousOn (e.continuousOn.comp ?_ fun _ h => h))
-        exact (continuous_snd.comp continuous_subtypeVal).continuousOn
-      continuousOn_invFun := by
-        have hval : IsInducing (Subtype.val : b.ComapTotal f → Y × E) :=
-          IsEmbedding.subtypeVal.isInducing
-        refine hval.continuousOn_iff.mpr ?_
-        refine (continuous_fst.continuousOn.prodMk
-          (e.continuousOn_symm.comp hg.continuousOn fun _ h => h)).congr fun w hw => ?_
-        simp only [Function.comp_apply, dite_eq_left (hback w hw)] }
-  refine ⟨c, hx, fun _ _ => rfl, fun y hy => ?_⟩
-  change (y, (e (b.zeroSection (f y))).2) = (y, 0)
-  rw [hs (f y) hy]
+  -- restrict `id × e` to the fibre product, read in the coordinates `(y, v) ↦ (y, (f y, v))`
+  let c := ((OpenPartialHomeomorph.refl Y).prod e).subtypeCoord {p | f p.1 = b.proj p.2}
+    ⟨⟨(y₀, b.zeroSection (f y₀)), (b.proj_zeroSection _).symm⟩⟩
+    (fun w : Y × F => (w.1, (f w.1, w.2))) (Prod.map id Prod.snd)
+    (fun {w} hw => by
+      have hw' : (f w.1, w.2) ∈ e.target := hw.2
+      change f w.1 = b.proj (e.symm (f w.1, w.2))
+      rw [← hp _ (e.map_target hw'), e.right_inv hw'])
+    (fun {z} hz (hz' : f z.1 = b.proj z.2) =>
+      Prod.ext rfl (Prod.ext (hz'.trans (hp _ hz.2).symm) rfl))
+    (fun _ _ => rfl) (by fun_prop) (by fun_prop)
+  have happ (z : {p : Y × E | f p.1 = b.proj p.2}) : c z = (z.val.1, (e z.val.2).2) := by
+    refine (OpenPartialHomeomorph.subtypeCoord_apply _ _ _ _ _ _ _ _ _ _ z).trans ?_
+    rfl
+  have hsrc (z : {p : Y × E | f p.1 = b.proj p.2}) : z ∈ c.source ↔ z.val.2 ∈ e.source := by
+    refine (Set.ext_iff.mp (OpenPartialHomeomorph.subtypeCoord_source ..) z).trans ?_
+    exact ⟨fun h => h.2, fun h => ⟨mem_univ _, h⟩⟩
+  refine ⟨c, (hsrc _).2 hx, fun z _ => congrArg Prod.fst (happ z), fun y hy => ?_⟩
+  refine (happ _).trans (Prod.ext rfl ?_)
+  change (e (b.zeroSection (f y))).2 = 0
+  rw [hs (f y) ((hsrc _).1 hy)]
 
 /-- The **pullback** of the microbundle `b` along `f`, with total space the fibre product of `f`
 and the projection of `b`. -/
-@[expose] def comap : Microbundle Y (b.ComapTotal f) F where
-  zeroSection := ⟨fun y => ⟨(y, b.zeroSection (f y)), (b.proj_zeroSection _).symm⟩, by fun_prop⟩
-  proj := ⟨fun z => z.val.1, by fun_prop⟩
-  proj_zeroSection _ := rfl
-  exists_chart := b.exists_chart_comap f
+@[expose] def comap : Microbundle Y ((f : Y → B).Pullback b.proj) F where
+  zeroSection := ⟨fun y => ⟨(y, b.zeroSection (f y)), (b.proj_zeroSection _).symm⟩,
+    Continuous.subtype_mk (by fun_prop) _⟩
+  proj := ContinuousMap.pullbackFst f b.proj
+  proj_zeroSection _ := by
+    rw [ContinuousMap.coe_pullbackFst]
+    rfl
+  exists_chart y₀ := by
+    obtain ⟨e, h₁, h₂, h₃⟩ := b.exists_chart_comap f y₀
+    refine ⟨e, h₁, fun z hz => ?_, h₃⟩
+    rw [ContinuousMap.coe_pullbackFst]
+    exact h₂ z hz
 
 @[simp]
 theorem comap_zeroSection_apply_val (y : Y) :
     ((b.comap f).zeroSection y).val = (y, b.zeroSection (f y)) := rfl
 
 @[simp]
-theorem comap_proj_apply (z : b.ComapTotal f) : (b.comap f).proj z = z.val.1 := rfl
+theorem comap_proj_apply (z : (f : Y → B).Pullback b.proj) : (b.comap f).proj z = z.fst := by
+  change ContinuousMap.pullbackFst _ _ z = _
+  rw [ContinuousMap.coe_pullbackFst]
 
 end Comap
 
