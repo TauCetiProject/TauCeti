@@ -29,6 +29,8 @@ using Mathlib's expansion `Cubic.prod_X_sub_C_eq`.
   `ab + ac + bc = a'b' + a'c' + b'c'`.
 * `Cubic.map_a`, `Cubic.map_b`, `Cubic.map_c`, `Cubic.map_d` and `Cubic.discr_map`: mapping the
   coefficients of a cubic along a ring homomorphism maps its coefficients and its discriminant.
+* `Cubic.sq_dvd_discr_iff_of_dvd_a_of_dvd_b` tests square divisibility of the discriminant
+  when a regular prime element divides the first two coefficients.
 * `Cubic.instFinite`: a cubic is its four coefficients (`Cubic.equivProd`), so there are finitely
   many cubics over a finite ring, and `Nat.card_cubic`: there are `q⁴` cubics over a type with
   `q` elements.
@@ -151,6 +153,24 @@ theorem discr_map [Ring R] [Ring S] (φ : R →+* S) (P : Cubic R) :
   simp [discr, map_ofNat]
 
 end Map
+
+/-- If a regular prime element `π` divides `a` and `b`, its square divides the discriminant
+exactly when `π ∣ 2`, `π ∣ c`, or `π² ∣ a`. -/
+theorem sq_dvd_discr_iff_of_dvd_a_of_dvd_b {R : Type*} [CommRing R]
+    {P : Cubic R} {π : R} (hπ : Prime π) (hreg : IsLeftRegular π)
+    (ha : π ∣ P.a) (hb : π ∣ P.b) :
+    π ^ 2 ∣ P.discr ↔ π ∣ 2 ∨ π ∣ P.c ∨ π ^ 2 ∣ P.a := by
+  obtain ⟨x, hx⟩ := ha
+  obtain ⟨y, hy⟩ := hb
+  -- Modulo π² only the term -4 a c³ survives.
+  have hmod : π ^ 2 ∣ P.discr - π * (-(2 ^ 2) * P.c ^ 3 * x) := by
+    refine ⟨y ^ 2 * P.c ^ 2 - 4 * π * y ^ 3 * P.d - 27 * x ^ 2 * P.d ^ 2 +
+      18 * x * y * P.c * P.d, ?_⟩
+    rw [Cubic.discr, hx, hy]
+    ring
+  rw [dvd_iff_dvd_of_dvd_sub hmod, hx, sq π]
+  simp only [hreg.dvd_cancel_left, hπ.dvd_mul, dvd_neg,
+    hπ.dvd_pow_iff_dvd two_ne_zero, hπ.dvd_pow_iff_dvd three_ne_zero, or_assoc]
 
 end Cubic
 

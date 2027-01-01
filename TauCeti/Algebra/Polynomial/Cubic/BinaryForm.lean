@@ -66,6 +66,9 @@ localizations and completions.
 * `Cubic.polynomialAction_mul`: substitution is a left action of the monoid of `2 × 2` matrices.
 * `Cubic.discr_polynomialAction`: `disc (f ∘ M) = (det M)⁶ disc f` for every `2 × 2` matrix.
 * `Cubic.discr_smul`: `(g • P).discr = det(g)² * P.discr`.
+* `Cubic.dvd_discr_smul_iff` gives invariance of divisibility under substitution.
+* `Cubic.dvd_discr_of_dvd_smul_a_of_dvd_smul_b` tests divisibility using the first two
+  coefficients of a translate.
 * `Cubic.discr_smul_eq_zero_iff`: the action preserves vanishing of the discriminant.
 * `Cubic.scalar_smul`: the scalar matrix `u • 1` acts by multiplying every coefficient by `u`.
 * `Cubic.smul_map`: mapping coefficients along a ring homomorphism is equivariant for
@@ -389,6 +392,19 @@ theorem discr_smul (g : GL (Fin 2) R) (P : Cubic R) :
 theorem dvd_discr_smul_iff (g : GL (Fin 2) R) (P : Cubic R) {q : R} :
     q ∣ (g • P).discr ↔ q ∣ P.discr := by
   rw [discr_smul, ((GeneralLinearGroup.det g).isUnit.pow 2).dvd_mul_left]
+
+/-- A common divisor of the first two coefficients of any invertible translate divides
+the discriminant of the original binary cubic. -/
+theorem dvd_discr_of_dvd_smul_a_of_dvd_smul_b {g : GL (Fin 2) R} {P : Cubic R} {q : R}
+    (ha : q ∣ (g • P).a) (hb : q ∣ (g • P).b) : q ∣ P.discr := by
+  rw [← dvd_discr_smul_iff g, discr]
+  obtain ⟨x, hx⟩ := ha
+  obtain ⟨y, hy⟩ := hb
+  rw [hx, hy]
+  generalize (g • P).c = c, (g • P).d = d
+  refine ⟨q * y ^ 2 * c ^ 2 - 4 * x * c ^ 3 - 4 * q ^ 2 * y ^ 3 * d -
+    27 * q * x ^ 2 * d ^ 2 + 18 * q * x * y * c * d, ?_⟩
+  ring
 
 /-- The action preserves vanishing of the discriminant. -/
 theorem discr_smul_eq_zero_iff (g : GL (Fin 2) R) (P : Cubic R) :

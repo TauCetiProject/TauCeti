@@ -18,6 +18,7 @@ that is the splitting symbol `(1²1)` or `(1³)`, exactly when some translate un
 of `GL₂(K)` has `a = b = 0` (`Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_iff`): a repeated
 factor has degree one, since its square divides a form of degree three, so it vanishes at a point
 of `ℙ¹(K)`, and a matrix moving this point to `(1 : 0)` turns the factor into a multiple of `v`.
+For a nonzero form in these coordinates, the multiple zero is triple exactly when `c = 0`.
 The multiple zero is unique: when `a = b = 0` for a nonzero `f`, the translates by `g` with
 `a = b = 0` are exactly those with `g₀₁ = 0`, the matrices fixing `(1 : 0)`
 (`Cubic.smul_a_eq_zero_and_smul_b_eq_zero_iff`).
@@ -31,6 +32,8 @@ stabilizer of `(1 : 0)`.
 
 * `Cubic.splittingSymbol_eq_or_of_a_eq_zero_of_b_eq_zero`: a nonzero form with `a = b = 0` has
   the splitting symbol `(1²1)` or `(1³)`.
+* `Cubic.splittingSymbol_eq_one_cube_iff_of_a_eq_zero_of_b_eq_zero` characterizes the symbol
+  `(1³)` by `c = 0` for a nonzero form with `a = b = 0`.
 * `Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_of_splittingSymbol`: a form with the splitting
   symbol `(1²1)` or `(1³)` has a `GL₂(K)`-translate with `a = b = 0`.
 * `Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_iff`: a nonzero form has the splitting symbol
