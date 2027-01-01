@@ -332,8 +332,8 @@ section Isotropy
 variable {x : C}
 
 /-- The **isotropy homomorphism** of a principal orbibundle at a point `p` over the object `x`: an
-arrow `f : x ⟶ x` is sent to the `g` with `f • p = p · g`. Every arrow is kept, including those
-which act trivially on the objects. -/
+arrow `f : x ⟶ x` is sent to the `g` with `f • p = p · g`. Every arrow `x ⟶ x` is kept,
+including those which act trivially near `x` (ineffective isotropy). -/
 def isotropyHom (p : P x) : End x →* G where
   toFun f := division G p (ρ.act f.asHom p)
   map_one' := by rw [End.one_asHom, act_id_apply, division_self]
@@ -367,8 +367,7 @@ theorem injective_isotropyHom_iff [∀ f : x ⟶ x, IsIso f] (p : P x) :
     Function.Injective (ρ.isotropyHom p) ↔ ∀ f : x ⟶ x, ρ.act f p = p → f = 𝟙 x := by
   let : Group (End x) := groupOfIsUnit fun f ↦ (isUnit_iff_isIso f).2 inferInstance
   refine (injective_iff_map_eq_one (ρ.isotropyHom p)).trans (End.homEquiv.forall_congr fun f ↦ ?_)
-  rw [isotropyHom_eq_iff, op_one, one_smul, End.ext_iff, End.one_asHom]
-  exact Iff.rfl
+  rw [isotropyHom_eq_iff, op_one, one_smul, End.ext_iff, End.one_asHom, End.homEquiv_apply]
 
 end Isotropy
 
@@ -454,7 +453,7 @@ def toPrincipalOrbibundle : PrincipalOrbibundle J IG n G (Trivial C G) where
     rw [inCoordinates_def, Trivial.eq_trivialization C G (trivializationAt G _ a₀.left),
       Trivial.eq_trivialization C G (trivializationAt G _ a₀.right), Trivial.trivialization_apply,
       hsymm]
-    exact mul_one (F.map a.hom : G)
+    exact (MulActionHom.End.mulOppositeEquiv_symm_apply_apply (F.map a.hom : G) 1).trans (mul_one _)
 
 @[simp]
 theorem toPrincipalOrbibundle_act {x y : C} (a : x ⟶ y) (t : G) :

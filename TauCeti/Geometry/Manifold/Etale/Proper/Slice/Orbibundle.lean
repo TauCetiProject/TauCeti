@@ -152,14 +152,17 @@ theorem diffeomorphProd_slicePrincipalOrbibundle_act
     (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)) G)).surjective v
   obtain ⟨z, y, a⟩ := a
   obtain rfl : z = x := h.trans (ManifoldTotalSpace.proj_homeomorph G x t)
-  rw [PrincipalOrbibundle.toGroupoidAction_act_homeomorph]
-  have hv : ManifoldTotalSpace.diffeomorphProd n X G J I
-      (ManifoldTotalSpace.homeomorph G (Trivial X G) ⟨z, t⟩) = (z, t) :=
+  rw [PrincipalOrbibundle.toGroupoidAction_act_homeomorph, slicePrincipalOrbibundle_act]
+  -- `diffeomorphProd` is stated over `X`, and the objects of the slice presentation are `X` by
+  -- definition of `InducedCategory`, so its value at a point is recorded over the objects first.
+  have hv (w : InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) (g : G) :
+      ManifoldTotalSpace.diffeomorphProd n X G J I (ManifoldTotalSpace.homeomorph G
+        (Trivial (InducedCategory (ActionCategory G M)
+          fun x : X ↦ ActionCategory.objEquiv G M (σ x)) G) ⟨w, g⟩) = (w, g) :=
     ManifoldTotalSpace.diffeomorphProd_homeomorph n J I _
-  refine (ManifoldTotalSpace.diffeomorphProd_homeomorph n J I _).trans
-    (.trans ?_ (GroupoidAction.act_inducedActionCategoryProd _ _ _).symm)
-  exact congrArg (Prod.mk y) ((hΦ.slicePrincipalOrbibundle_act a t).trans
-    (congrArg (fun q : X × G ↦ a.hom.hom * q.2) hv.symm))
+  refine .trans ?_ (GroupoidAction.act_inducedActionCategoryProd _ _ _).symm
+  rw [hv, hv]
 
 /-- The isotropy homomorphism at the point `(x, t)` sends an arrow `h : x ⟶ x` to `t⁻¹ h t`. -/
 @[simp]
