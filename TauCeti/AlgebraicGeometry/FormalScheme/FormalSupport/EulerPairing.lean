@@ -83,28 +83,34 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [I
   (f : ofScheme.obj W ⟶ ofSpf A) (hf : toSpec f = W ↘ Spec (.of A))
   (k : W.toFormalScheme ⟶ X) [IsClosedImmersion k]
 
-omit [X.sheaf.IsCoherentRing] [IsClosedImmersion k] in
-/-- For a closed immersion `g : W ⟶ W'` of schemes, `ofScheme.map g` is a morphism from
-`ofScheme.obj W`, which agrees with `W.toFormalScheme` only after unfolding `ofScheme`. This lemma
-gives it as a morphism from `W.toFormalScheme`, so that the results on closed immersions of formal
-schemes can be used to rewrite. -/
+omit [X.sheaf.IsCoherentRing] in
+/-- A morphism `g : W ⟶ W'` of closed subschemes of `X` is a closed immersion. As a morphism of
+formal schemes, `ofScheme.map g` has source `ofScheme.obj W`, which agrees with `W.toFormalScheme`
+only after unfolding `ofScheme`. This lemma gives it as a morphism from `W.toFormalScheme`, so that
+the results on closed immersions of formal schemes can be used to rewrite. -/
 private theorem exists_comp_eq_and_eulerDegree_cohK0Pushforward [W'.Over (Spec (.of A))]
     [IsProper (W' ↘ Spec (.of A))] [AlgebraicGeometry.IsNoetherian W']
     [EssentiallySmall.{w₄} W'.toFormalScheme.Coh] (g : W ⟶ W') [g.IsOver (Spec (.of A))]
-    [AlgebraicGeometry.IsClosedImmersion g] (f' : ofScheme.obj W' ⟶ ofSpf A)
-    (hf' : toSpec f' = W' ↘ Spec (.of A)) (k' : W'.toFormalScheme ⟶ X)
-    (hk : ofScheme.map g ≫ k' = k) :
+    (f' : ofScheme.obj W' ⟶ ofSpf A) (hf' : toSpec f' = W' ↘ Spec (.of A))
+    (k' : W'.toFormalScheme ⟶ X) [IsClosedImmersion k'] (hk : ofScheme.map g ≫ k' = k) :
     ∃ (g' : W.toFormalScheme ⟶ W'.toFormalScheme) (_ : IsClosedImmersion g'), g' ≫ k' = k ∧
       ∀ x, eulerDegree hI f' hf' (cohK0Pushforward g' x : CohK0 W'.toFormalScheme) =
-        eulerDegree hI f hf x :=
-  ⟨ofScheme.map g, inferInstance, hk, eulerDegree_cohK0Pushforward hI f hf g f' hf'⟩
+        eulerDegree hI f hf x := by
+  subst hk
+  -- the instance is given by hand, since its source is `W.toFormalScheme` and not `ofScheme.obj W`
+  have hg : IsClosedImmersion (X := W.toFormalScheme) (Y := W'.toFormalScheme) (ofScheme.map g) :=
+    @IsClosedImmersion.of_comp _ _ _ _ k' _ ‹_›
+  -- `ofScheme.map g` has by definition the same underlying morphism of locally ringed spaces as `g`
+  have : AlgebraicGeometry.IsClosedImmersion g :=
+    g.isClosedImmersion_toLRSHom_iff.mp hg.toIsClosedImmersion
+  exact ⟨ofScheme.map g, hg, rfl, eulerDegree_cohK0Pushforward hI f hf g f' hf'⟩
 
 /-! ### The Euler degree of a formally supported module -/
 
 section Supported
 
 variable {𝒥 𝒦 : X.IdealSheafData} [EssentiallySmall.{w₁} 𝒥.cohSupported.FullSubcategory]
-  [EssentiallySmall.{w₁} 𝒦.cohSupported.FullSubcategory]
+  [EssentiallySmall.{w₂} 𝒦.cohSupported.FullSubcategory]
   (h : (ker k).formallySupported = 𝒥.formallySupported)
 
 /-- **The Euler degree of formally supported modules**: the homomorphism `K₀(Coh_W(X)) → ℤ` obtained
@@ -156,9 +162,8 @@ section Thickening
 
 variable [W'.Over (Spec (.of A))] [IsProper (W' ↘ Spec (.of A))]
   [AlgebraicGeometry.IsNoetherian W'] (g : W ⟶ W') [g.IsOver (Spec (.of A))]
-  [AlgebraicGeometry.IsClosedImmersion g] (f' : ofScheme.obj W' ⟶ ofSpf A)
-  (hf' : toSpec f' = W' ↘ Spec (.of A)) (k' : W'.toFormalScheme ⟶ X) [IsClosedImmersion k']
-  (hk : ofScheme.map g ≫ k' = k)
+  (f' : ofScheme.obj W' ⟶ ofSpf A) (hf' : toSpec f' = W' ↘ Spec (.of A))
+  (k' : W'.toFormalScheme ⟶ X) [IsClosedImmersion k'] (hk : ofScheme.map g ≫ k' = k)
 
 include hk in
 /-- **The Euler degree is compatible with enlarging the support**: for closed immersions
@@ -175,22 +180,29 @@ theorem supportedEulerDegree_map_ιOfLE
   rw [map_ιOfLE_cohK0EquivCohSupported g' k' h h' hle, supportedEulerDegree_cohK0EquivCohSupported,
     supportedEulerDegree_cohK0EquivCohSupported, hdeg]
 
+omit [AlgebraicGeometry.IsNoetherian W'] in
 include hI hf' hk in
 /-- **The Euler degree on a thickening.** Let `W ⟶ W' ⟶ X` be closed immersions with `W` and `W'`
-proper over `Spf A`, such that the same modules are formally supported on `W` and on `W'`, for
-instance `W = V(𝒥)` and `W' = V(𝒥ⁿ)`. If the ideal sheaf of `W'` kills `F`, then the Euler degree of
-`F` is that of the coherent module `k'^* F` on `W'`, although `F` need not be the direct image of a
-module on `W`. -/
+proper over `Spf A`, for instance `W = V(𝒥)` and `W' = V(𝒥ⁿ)`. If `F` is formally supported on `W`
+and the ideal sheaf of `W'` kills `F`, then the Euler degree of `F` is that of the coherent module
+`k'^* F` on `W'`, although `F` need not be the direct image of a module on `W`. -/
 theorem supportedEulerDegree_of_of_ker_le_annihilator_of_isClosedImmersion
-    (h' : (ker k').formallySupported = 𝒥.formallySupported)
     (F : 𝒥.cohSupported.FullSubcategory)
     (hF : ker k' ≤ SheafOfModules.annihilator (R := X.sheaf) F.obj) :
     supportedEulerDegree hI f hf k h (.of F) =
       lengthEulerChar A
         (W'.toFormalSchemeModulesEquiv.functor.obj ((Modules.pullback k').obj F.obj)) := by
-  rw [← supportedEulerDegree_map_ιOfLE hI f hf k h g f' hf' k' hk h' le_rfl,
-    AbelianK0.map_ιOfLE_refl, AddMonoidHom.id_apply,
-    supportedEulerDegree_of_of_ker_le_annihilator hI f' hf' k' h' F hF]
+  have := LocallyOfFiniteType.isLocallyNoetherian (W' ↘ Spec (.of A))
+  have := QuasiCompact.compactSpace_of_compactSpace (W' ↘ Spec (.of A))
+  have : AlgebraicGeometry.IsNoetherian W' := ⟨⟩
+  have hle : 𝒥.cohSupported ≤ (ker k').cohSupported := by
+    have hker : ker k' ≤ ker k := hk ▸ ker_le_ker_comp (X := W'.toFormalScheme)
+      (Z := W.toFormalScheme) (ofScheme.map g) k'
+    exact fun G hG ↦ cohSupported_iff.mpr ⟨(cohSupported_iff.mp hG).1,
+      formallySupported_anti hker _ (h.ge _ (cohSupported_iff.mp hG).2)⟩
+  rw [← supportedEulerDegree_map_ιOfLE (𝒦 := ker k') hI f hf k h g f' hf' k' hk rfl hle,
+    AbelianK0.map_of]
+  exact supportedEulerDegree_of_of_ker_le_annihilator hI f' hf' k' rfl ⟨F.obj, hle _ F.property⟩ hF
 
 end Thickening
 
@@ -285,9 +297,9 @@ theorem eulerPairing_cohK0Pushforward_right [Z'.IsLocallyNoetherian] [CompactSpa
 theorem eulerPairing_eq_of_isClosedImmersion [W'.Over (Spec (.of A))]
     [IsProper (W' ↘ Spec (.of A))] [AlgebraicGeometry.IsNoetherian W']
     [EssentiallySmall.{w₄} W'.toFormalScheme.Coh] (g : W ⟶ W') [g.IsOver (Spec (.of A))]
-    [AlgebraicGeometry.IsClosedImmersion g] (f' : ofScheme.obj W' ⟶ ofSpf A)
-    (hf' : toSpec f' = W' ↘ Spec (.of A)) (k' : W'.toFormalScheme ⟶ X) [IsClosedImmersion k']
-    (hk : ofScheme.map g ≫ k' = k) (h : ker k ≤ ker i ⊔ ker j) (x : CohK0 Y) (y : CohK0 Z) :
+    (f' : ofScheme.obj W' ⟶ ofSpf A) (hf' : toSpec f' = W' ↘ Spec (.of A))
+    (k' : W'.toFormalScheme ⟶ X) [IsClosedImmersion k'] (hk : ofScheme.map g ≫ k' = k)
+    (h : ker k ≤ ker i ⊔ ker j) (x : CohK0 Y) (y : CohK0 Z) :
     eulerPairing hI f' hf' k' hX i j
         (le_trans (b := ker k) (hk ▸ ker_le_ker_comp (X := W'.toFormalScheme)
           (Z := W.toFormalScheme) (ofScheme.map g) k') h) x y =
