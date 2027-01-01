@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra.ExponentClass
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.OperatorCategory.FullSymbol
+import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Linear
 import TauCeti.LinearAlgebra.Submodule.Independent
 
 /-!
@@ -116,9 +117,10 @@ theorem mem_fullSymbolsOfExponentClass_iff
 @[simp]
 theorem fullSymbol_map_mem_fullSymbolsOfExponentClass_iff {f : X ⟶ Y} :
     (fullSymbol n M).map f ∈ fullSymbolsOfExponentClass c X Y ↔ f ∈ homOfExponentClass c X Y :=
-  fullSymbol_map_mem_map_iff fun _ hf ↦ mem_homOfExponentClass_iff.2 <|
-    sectionSmoothingPseudodifferentialOperators_le_exponentClass c
-      (mem_smoothingIdeal_hom_iff.1 hf)
+  (smoothingIdeal n M).quotientFunctor_map_mem_map_iff fun _ hf ↦
+    mem_homOfExponentClass_iff.2 <|
+      sectionSmoothingPseudodifferentialOperators_le_exponentClass c
+        (mem_smoothingIdeal_hom_iff.1 ((MorphismIdeal.mem_homSubmodule ℂ _ _).1 hf))
 
 /-- **The full symbols of exponent class `c` are the full symbols of the orders of class `c`.** -/
 theorem mem_fullSymbolsOfExponentClass_iff_exists_fullSymbolsOfOrder
