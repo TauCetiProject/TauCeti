@@ -241,7 +241,11 @@ theorem exists_robinsonSchensted_filter_le_fst_eq_appendToRow {w : List α} {k :
         simp only [filter_append, hxk, hxk.le, decide_true, filter_cons_of_pos, filter_nil,
           robinsonSchensted_append_singleton]
       · exact le_length_rowInsert x hs
-      · rw [heq, rowInsert_appendToRow hxk fun _ => lt_of_mem_flatten_robinsonSchensted_filter_lt]
+      · rw [heq, rowInsert_appendToRow hxk
+          (fun _ _ _ hz =>
+            lt_of_mem_flatten_robinsonSchensted_filter_lt (mem_flatten_of_mem_getD hz))
+          fun _ hz =>
+            (lt_of_mem_flatten_robinsonSchensted_filter_lt (mem_flatten_of_mem_getD hz)).le]
     · have hx : x ∉ w := by simpa [count_append, count_eq_zero] using hk
       have hfilter : w.filter (· ≤ x) = w.filter (· < x) := filter_congr fun a ha => by grind
       refine ⟨0, Nat.zero_le _, ?_⟩

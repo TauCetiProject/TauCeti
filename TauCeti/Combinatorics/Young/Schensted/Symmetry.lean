@@ -143,15 +143,12 @@ private theorem robinsonSchenstedKnuth_ofFn_snd {n : ℕ} (σ : Equiv.Perm (Fin 
   have htop : ((ofFn fun k => (k, σ k)).map Prod.fst).Nodup := by
     rw [map_ofFn]
     exact nodup_ofFn.mpr fun _ _ h => h
-  have hsorted : ((ofFn fun k => (k, σ k)).map toLex).SortedLE := by
-    rw [map_ofFn, sortedLE_ofFn_iff]
-    exact StrictMono.monotone fun i j hij => Prod.Lex.toLex_lt_toLex.mpr (.inl hij)
   have hQ := nodup_flatten.mp ((flatten_robinsonSchenstedKnuth_snd_perm _).nodup_iff.mpr htop)
   have hP := nodup_flatten.mp
     ((flatten_robinsonSchensted_fst_perm _).nodup_iff.mpr (nodup_ofFn.mpr σ⁻¹.injective))
   -- Neither tableau has repeated entries, so it suffices that each label `k` lies in the same row
   -- of both, which is `Equiv.Perm.findIdx?_robinsonSchensted_ofFn_eq_some`.
-  have hQt := isTableauRows_robinsonSchenstedKnuth_snd hsorted
+  have hQt := isTableauRows_robinsonSchenstedKnuth_snd (sortedLE_map_toLex_ofFn_prodMk σ)
   have hPt := isTableauRows_robinsonSchensted_fst (ofFn ⇑σ⁻¹)
   refine eq_of_forall_mem_getD hQt.nil_notMem hPt.nil_notMem hQt.sortedLE hPt.sortedLE
     hQ.1 hP.1 fun i k => ?_

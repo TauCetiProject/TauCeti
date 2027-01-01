@@ -106,8 +106,7 @@ private noncomputable def rskMap {n : ℕ} (σ : Equiv.Perm (Fin n)) :
   let Q : StandardYoungTableau ν := (StandardYoungTableau.latticeWordEquiv ν).symm
     ⟨p.2, isLatticeWord_robinsonSchensted_snd w, fun i => by
       rw [← length_getD_robinsonSchensted_fst w]
-      exact YoungDiagram.length_getD_of_map_length_eq_rowLens
-        (List.rowLens_tableauShape p.1 hp).symm i⟩
+      exact (List.rowLen_tableauShape p.1 hp i).symm⟩
   have hμ : YoungDiagram.ofPartition μ = ν := YoungDiagram.ofPartition_toPartition hcard
   exact ⟨μ, castStandardYoungTableau hμ.symm P, castStandardYoungTableau hμ.symm Q⟩
 

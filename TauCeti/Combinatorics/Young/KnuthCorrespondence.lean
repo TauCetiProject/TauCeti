@@ -9,33 +9,44 @@ public import Mathlib.Order.Prod.Lex.Basic
 public import TauCeti.Combinatorics.Young.RobinsonSchensted
 public import TauCeti.Combinatorics.Young.Schensted.Bumping
 public import TauCeti.Data.List.Sort
+import Mathlib.Data.List.Pairwise
 
 /-!
 # The Robinson--Schensted--Knuth correspondence for two-line arrays
 
 A **two-line array** is a list of pairs `(u₁, v₁), (u₂, v₂), …, (uₙ, vₙ)` which is weakly
-increasing in the lexicographic order: `u₁ ≤ u₂ ≤ ⋯ ≤ uₙ`, and `vₖ ≤ vₖ₊₁` whenever
-`uₖ = uₖ₊₁`. Such arrays are the same thing as finitely supported matrices of natural numbers,
-the entry in position `(u, v)` being the number of occurrences of the pair `(u, v)`.
+increasing in the lexicographic order: for each `k`, either `uₖ < uₖ₊₁`, or `uₖ = uₖ₊₁` and
+`vₖ ≤ vₖ₊₁`. When the top letters `uₖ` and the bottom letters `vₖ` are taken from linear orders,
+this says that `u₁ ≤ u₂ ≤ ⋯ ≤ uₙ`, and that `vₖ ≤ vₖ₊₁` whenever `uₖ = uₖ₊₁`. Such arrays are then
+the same thing as finitely supported matrices of natural numbers, the entry in position `(u, v)`
+being the number of occurrences of the pair `(u, v)`.
 
-Knuth's generalization of the Robinson--Schensted correspondence inserts the bottom letters
-`v₁, v₂, …, vₙ` one after another into the empty tableau by Schensted row insertion, giving the
-**insertion tableau** `P`, and records the top letter `uₖ` at the end of the row in which the
-insertion of `vₖ` adds its new cell, giving the **recording tableau** `Q`. Both are semistandard
-tableaux of the same shape, `P` has the bottom letters as entries and `Q` the top letters, and
-every such pair arises from exactly one two-line array. The proof that `Q` is semistandard and
-that the array can be recovered rests on the bumping lemma
-(`TauCeti.rowInsert_column_lt_of_le`): the letters inserted under equal top letters weakly
-increase, so they add their cells in strictly increasing columns, and the cells recorded with a
-given top letter form a horizontal strip. The last of them is therefore the rightmost occurrence
-of the largest entry of `Q`, which sits at the end of the highest row ending in that entry;
-reverse row insertion from that cell (`TauCeti.reverseRowInsert`) undoes the last step.
+Knuth's generalization of the Robinson--Schensted correspondence inserts the bottom letters `v₁, v₂,
+…, vₙ` one after another into the empty tableau by Schensted row insertion, giving the **insertion
+tableau** `P`, and records the top letter `uₖ` at the end of the row in which the insertion of `vₖ`
+adds its new cell, giving the **recording tableau** `Q`. Both are semistandard tableaux of the same
+shape, `P` has the bottom letters as entries and `Q` the top letters, and, for linear orders, every
+such pair arises from exactly one two-line array. The proof that `Q` is semistandard and that the
+array can be recovered rests on the bumping lemma (`TauCeti.rowInsert_column_lt_of_le`): the letters
+inserted under equal top letters weakly increase, so they add their cells in strictly increasing
+columns, and the cells recorded with a given top letter form a horizontal strip. The last of them is
+therefore the rightmost occurrence of the largest entry of `Q`, which sits at the end of the highest
+row ending in that entry; reverse row insertion from that cell (`TauCeti.reverseRowInsert`) undoes
+the last step.
+
+The bottom letters are always taken from a linear order, which row insertion needs. For the top
+letters a preorder is enough to show that `Q` is semistandard and that the correspondence is
+injective on two-line arrays. In a two-line array over a preorder, two consecutive top letters
+satisfy `uₖ < uₖ₊₁` or `uₖ = uₖ₊₁`, so they are never distinct letters with `uₖ ≤ uₖ₊₁ ≤ uₖ`. The
+description of the image, and with it the bijection `TauCeti.robinsonSchenstedKnuthEquiv`, is
+proved for top letters from a linear order.
 
 ## Main definitions
 
 * `TauCeti.robinsonSchenstedKnuth`: the insertion and recording tableaux of a list of pairs.
 * `TauCeti.robinsonSchenstedKnuthEquiv`: the Robinson--Schensted--Knuth correspondence, as a
-  bijection from two-line arrays onto pairs of semistandard tableaux of the same shape.
+  bijection from two-line arrays onto pairs of semistandard tableaux of the same shape, for top
+  letters from a linear order.
 
 ## Main statements
 
@@ -44,10 +55,13 @@ reverse row insertion from that cell (`TauCeti.reverseRowInsert`) undoes the las
   `TauCeti.flatten_robinsonSchenstedKnuth_snd_perm`: the entries of the insertion and recording
   tableaux are the bottom and the top letters of the array.
 * `TauCeti.isTableauRows_robinsonSchenstedKnuth_snd`: the recording tableau of a two-line array is
-  semistandard.
-* `TauCeti.robinsonSchenstedKnuth_injOn` and `TauCeti.exists_robinsonSchenstedKnuth_eq_iff`: the
-  correspondence is injective on two-line arrays, and its image consists of the pairs of
-  semistandard tableaux of the same shape.
+  semistandard, for top letters from a preorder.
+* `TauCeti.notMem_getD_robinsonSchenstedKnuth_snd_of_lt`: no row of the recording tableau above the
+  last cell contains the last top letter.
+* `TauCeti.robinsonSchenstedKnuth_injOn`: the correspondence is injective on two-line arrays, for
+  top letters from a preorder.
+* `TauCeti.exists_robinsonSchenstedKnuth_eq_iff`: for top letters from a linear order, the image of
+  the two-line arrays consists of the pairs of semistandard tableaux of the same shape.
 * `TauCeti.robinsonSchenstedKnuth_map`: the correspondence commutes with relabelling the top
   letters, and the bottom letters by a monotone map, provided that bottom letters with the same
   image occur in weakly increasing order. This reduces two-line arrays to arrays of distinct
@@ -208,26 +222,37 @@ theorem findIdx?_robinsonSchenstedKnuth_snd [DecidableEq α] {ws : List (α × �
         ← length_map (f := Prod.snd), ← length_robinsonSchensted_snd, getElem?_concat_length,
         robinsonSchenstedKnuth_fst]
 
-variable [LinearOrder α]
+/-- The entries of the recording tableau of the earlier pairs of a two-line array are smaller than
+or equal to the last top letter. For a preorder this says more than
+`TauCeti.le_of_mem_flatten_robinsonSchenstedKnuth_snd`. -/
+theorem lt_or_eq_of_mem_flatten_robinsonSchenstedKnuth_snd [Preorder α] {ws : List (α × β)}
+    {w : α × β} (h : ((ws ++ [w]).map toLex).SortedLE) {x : α}
+    (hx : x ∈ (robinsonSchenstedKnuth ws).2.flatten) : x < w.1 ∨ x = w.1 := by
+  obtain ⟨v, hv, rfl⟩ := mem_map.mp ((flatten_robinsonSchenstedKnuth_snd_perm ws).subset hx)
+  rw [map_append, map_singleton, sortedLE_iff_pairwise, pairwise_append] at h
+  have hvw := h.2.2 _ (mem_map_of_mem hv) _ (mem_singleton_self _)
+  exact (Prod.Lex.toLex_le_toLex.mp hvw).imp_right And.left
 
 /-- The entries of the recording tableau of the earlier pairs of a two-line array are at most the
 last top letter. -/
-private theorem le_of_mem_flatten_snd {ws : List (α × β)} {w : α × β}
+theorem le_of_mem_flatten_robinsonSchenstedKnuth_snd [Preorder α] {ws : List (α × β)} {w : α × β}
     (h : ((ws ++ [w]).map toLex).SortedLE) {x : α}
-    (hx : x ∈ (robinsonSchenstedKnuth ws).2.flatten) : x ≤ w.1 := by
-  obtain ⟨v, hv, rfl⟩ := mem_map.mp ((flatten_robinsonSchenstedKnuth_snd_perm ws).subset hx)
-  exact Prod.Lex.monotone_fst _ _
-    (((sortedLE_concat (l := ws.map toLex) (a := toLex w)).mp (by simpa using h)).1 _
-      (mem_map_of_mem hv))
+    (hx : x ∈ (robinsonSchenstedKnuth ws).2.flatten) : x ≤ w.1 :=
+  (lt_or_eq_of_mem_flatten_robinsonSchenstedKnuth_snd h hx).elim le_of_lt le_of_eq
 
-/-- The entries of the recording tableau of a two-line array are at most the last top letter. -/
-private theorem le_of_mem_flatten_snd_append {ws : List (α × β)} {w : α × β}
+/-- The entries of the recording tableau of a two-line array are smaller than or equal to the last
+top letter. -/
+private theorem lt_or_eq_of_mem_flatten_snd_append [Preorder α] {ws : List (α × β)} {w : α × β}
     (h : ((ws ++ [w]).map toLex).SortedLE) {x : α}
-    (hx : x ∈ (robinsonSchenstedKnuth (ws ++ [w])).2.flatten) : x ≤ w.1 := by
+    (hx : x ∈ (robinsonSchenstedKnuth (ws ++ [w])).2.flatten) : x < w.1 ∨ x = w.1 := by
   rw [robinsonSchenstedKnuth_append_singleton] at hx
   rcases mem_append.mp ((flatten_appendToRow_perm _ _ _).subset hx) with hx | hx
-  · exact le_of_mem_flatten_snd h hx
-  · exact (mem_singleton.mp hx).le
+  · exact lt_or_eq_of_mem_flatten_robinsonSchenstedKnuth_snd h hx
+  · exact .inr (mem_singleton.mp hx)
+
+section Preorder
+
+variable [Preorder α]
 
 /-- **The cells recorded with the last top letter form a horizontal strip**: in the recording
 tableau of the earlier pairs of a two-line array ending in `(a, b)`, every cell containing `a` lies
@@ -256,8 +281,10 @@ private theorem lt_of_getElem?_getD_snd_eq_some (ws : List (α × β)) (a : α) 
       · exact hle
     -- An old cell containing `a` forces `w.1 = a`, and then lies left of the cell added for `w`.
     have hold (ha' : ((robinsonSchenstedKnuth ws).2.getD i [])[j]? = some a) := by
-      have hw : w.1 = a := le_antisymm (Prod.Lex.monotone_fst _ _ hwab)
-        (le_of_mem_flatten_snd hws (mem_flatten_of_mem_getD (mem_of_getElem? ha')))
+      have haw : a ≤ w.1 := le_of_mem_flatten_robinsonSchenstedKnuth_snd hws
+        (mem_flatten_of_mem_getD (mem_of_getElem? ha'))
+      have hw : w.1 = a := (Prod.Lex.toLex_le_toLex.mp hwab).elim
+        (fun hlt => absurd haw hlt.not_ge) And.left
       exact (ih w.1 w.2 hws (hw ▸ ha')).trans (hcol hw)
     rw [robinsonSchenstedKnuth_append_singleton] at ha ⊢
     rw [getD_appendToRow _ (rowInsertIndex_le_length_snd ws w.2)] at ha
@@ -276,27 +303,23 @@ private theorem lt_of_getElem?_getD_snd_eq_some (ws : List (α × β)) (a : α) 
         exact hcol rfl
     · exact hold ha
 
-/-- Dropping the last pair of a two-line array leaves a two-line array. -/
-private theorem sortedLE_map_toLex_of_append_singleton {ws : List (α × β)} {w : α × β}
-    (h : ((ws ++ [w]).map toLex).SortedLE) : (ws.map toLex).SortedLE :=
-  (sortedLE_append_singleton.mp (by rwa [map_append] at h)).1
-
 /-- **The recording tableau of a two-line array is a tableau.** -/
 theorem isTableauRows_robinsonSchenstedKnuth_snd {ws : List (α × β)}
     (h : (ws.map toLex).SortedLE) : (robinsonSchenstedKnuth ws).2.IsTableauRows := by
   induction ws using reverseRecOn with
   | nil => simp
   | append_singleton ws w ih =>
-    have hws := sortedLE_map_toLex_of_append_singleton h
+    have hws := h.of_map_append_left
     have hP := isTableauRows_robinsonSchenstedKnuth_fst ws
     rw [robinsonSchenstedKnuth_append_singleton]
-    refine (ih hws).appendToRow
-      (fun x hx => le_of_mem_flatten_snd h (mem_flatten_of_mem_getD hx)) fun i hi => ?_
+    have hle {i : ℕ} {x : α} (hx : x ∈ (robinsonSchenstedKnuth ws).2.getD i []) : x ≤ w.1 :=
+      le_of_mem_flatten_robinsonSchenstedKnuth_snd h (mem_flatten_of_mem_getD hx)
+    refine (ih hws).appendToRow (fun x hx => hle hx) fun i hi => ?_
     have hlen := length_getD_succ_lt_of_rowInsertIndex_eq_succ hP hi
     rw [← hi, length_getD_robinsonSchenstedKnuth_fst, length_getD_robinsonSchenstedKnuth_fst]
       at hlen
-    refine ⟨hlen, lt_of_le_of_ne
-      (le_of_mem_flatten_snd h (mem_flatten_of_mem_getD (getElem_mem _))) fun heq => ?_⟩
+    refine ⟨hlen, (lt_or_eq_of_mem_flatten_robinsonSchenstedKnuth_snd h
+      (mem_flatten_of_mem_getD (getElem_mem _))).resolve_right fun heq => ?_⟩
     -- The entry above the new cell is not the new top letter, by the horizontal strip property.
     have := lt_of_getElem?_getD_snd_eq_some ws w.1 w.2 h
       (List.getElem?_eq_some_iff.mpr ⟨hlen, heq⟩)
@@ -334,6 +357,26 @@ private theorem getLast?_getD_robinsonSchenstedKnuth_snd (ws : List (α × β)) 
   rw [← hm] at hlen
   omega
 
+/-- **The last cell is the highest one of its horizontal strip**: in the recording tableau of the
+earlier pairs of a two-line array ending in `(a, b)`, no row above the row of the cell added by
+inserting `b` contains `a`. -/
+theorem notMem_getD_robinsonSchenstedKnuth_snd_of_lt {ws : List (α × β)} {a : α} {b : β}
+    (h : ((ws ++ [(a, b)]).map toLex).SortedLE) {i : ℕ}
+    (hi : i < rowInsertIndex b (robinsonSchenstedKnuth ws).1) :
+    a ∉ (robinsonSchenstedKnuth ws).2.getD i [] := by
+  intro ha
+  -- The largest entry `a` of the weakly increasing row `i` would be its last entry.
+  refine (getLast?_getD_robinsonSchenstedKnuth_snd ws a b h).2 i hi ?_
+  have hne := ne_nil_of_mem ha
+  have hsorted : ((robinsonSchenstedKnuth ws).2.getD i []).SortedLE :=
+    (isTableauRows_robinsonSchenstedKnuth_snd h.of_map_append_left).sortedLE_getD i
+  rw [robinsonSchenstedKnuth_append_singleton,
+    getD_appendToRow _ (rowInsertIndex_le_length_snd ws b), ite_eq_right hi.ne,
+    getLast?_eq_some_getLast hne]
+  exact congrArg some <| (lt_or_eq_of_mem_flatten_robinsonSchenstedKnuth_snd h
+    (mem_flatten_of_mem_getD (getLast_mem hne))).resolve_left
+      (hsorted.pairwise.rel_getLast ha).not_gt
+
 /-- **One step of inverting the correspondence.** If the two-line arrays `ws ++ [w]` and
 `vs ++ [v]` have the same insertion and recording tableaux, then `w = v`, and `ws` and `vs` have
 the same tableaux. -/
@@ -350,8 +393,10 @@ private theorem eq_and_robinsonSchenstedKnuth_eq_of_append_singleton {ws vs : Li
   have hmem {x : α} {rows : List (List α)} {i : ℕ}
       (hrow : (rows.getD i []).getLast? = some x) : x ∈ rows.flatten :=
     mem_flatten_of_mem_getD (mem_of_getLast? hrow)
-  have haa' : a = a' := le_antisymm (le_of_mem_flatten_snd_append hvs (h ▸ hmem hlastw))
-    (le_of_mem_flatten_snd_append hws (h ▸ hmem hlastv))
+  have haa' : a = a' := by
+    rcases lt_or_eq_of_mem_flatten_snd_append hvs (h ▸ hmem hlastw) with hlt | heq
+    · exact ((lt_or_eq_of_mem_flatten_snd_append hws (h ▸ hmem hlastv)).resolve_left hlt.asymm).symm
+    · exact heq
   subst haa'
   -- The rows of the two last new cells agree: each is the highest row ending in `a`.
   have hk : rowInsertIndex b (robinsonSchenstedKnuth ws).1 =
@@ -373,12 +418,10 @@ private theorem eq_and_robinsonSchenstedKnuth_eq_of_append_singleton {ws vs : Li
   -- Removing the last cell, in the row it was added to, recovers the earlier recording tableaux.
   have hQ : (robinsonSchenstedKnuth ws).2 = (robinsonSchenstedKnuth vs).2 := by
     rw [← dropLastOfRow_appendToRow a
-        (isTableauRows_robinsonSchenstedKnuth_snd
-          (sortedLE_map_toLex_of_append_singleton hws)).nil_notMem
+        (isTableauRows_robinsonSchenstedKnuth_snd hws.of_map_append_left).nil_notMem
         (rowInsertIndex_le_length_snd ws b), hrec, ← hk,
       dropLastOfRow_appendToRow a
-        (isTableauRows_robinsonSchenstedKnuth_snd
-          (sortedLE_map_toLex_of_append_singleton hvs)).nil_notMem
+        (isTableauRows_robinsonSchenstedKnuth_snd hvs.of_map_append_left).nil_notMem
         (hk ▸ rowInsertIndex_le_length_snd vs b)]
   exact ⟨rfl, Prod.ext hP hQ⟩
 
@@ -401,14 +444,15 @@ theorem robinsonSchenstedKnuth_injOn :
       simp at this
     -- Peel off the last pair and recurse on the earlier two-line arrays.
     obtain ⟨rfl, hrsk⟩ := eq_and_robinsonSchenstedKnuth_eq_of_append_singleton hws hvs h
-    rw [ih (sortedLE_map_toLex_of_append_singleton hws)
-      (sortedLE_map_toLex_of_append_singleton hvs) hrsk]
+    rw [ih hws.of_map_append_left hvs.of_map_append_left hrsk]
+
+end Preorder
 
 /-- **Recovering the order of a two-line array**: appending `(a, b)` to a two-line array gives a
 two-line array if `a` is at least every top letter so far, and no row of the recording tableau
 above the row of the cell added by inserting `b` ends in `a`. -/
-private theorem sortedLE_map_toLex_append_singleton_of_forall {ws : List (α × β)}
-    (hws : (ws.map toLex).SortedLE) {a : α} {b : β}
+private theorem sortedLE_map_toLex_append_singleton_of_forall [PartialOrder α]
+    {ws : List (α × β)} (hws : (ws.map toLex).SortedLE) {a : α} {b : β}
     (hmax : ∀ x ∈ (robinsonSchenstedKnuth ws).2.flatten, x ≤ a)
     (hrow : ∀ i < rowInsertIndex b (robinsonSchenstedKnuth ws).1,
       ((robinsonSchenstedKnuth ws).2.getD i []).getLast? ≠ some a) :
@@ -430,6 +474,8 @@ private theorem sortedLE_map_toLex_append_singleton_of_forall {ws : List (α × 
       rowInsert b' (robinsonSchenstedKnuth vs).1 := by simp
   rw [← hP]
   exact not_lt.mp fun hlt => hrow _ hlt hlast
+
+variable [LinearOrder α]
 
 /-- **The image of the Robinson--Schensted--Knuth correspondence**: a pair of lists of rows is the
 pair of insertion and recording tableaux of some two-line array exactly when both are tableaux of
