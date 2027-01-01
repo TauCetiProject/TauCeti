@@ -87,11 +87,9 @@ noncomputable def baseChange : GroupoidObject.{w} C where
   t := pullback.lift (pullback.fst _ _ ≫ G.t) (pullback.snd _ _)
     ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hπ.symm).trans pullback.condition))
   e := pullback.lift (pullback.fst _ _ ≫ G.e) (pullback.snd _ _) (by
-    have h : G.e ≫ G.s = 𝟙 _ := by ext U x; exact G.s_e x
-    rw [Category.assoc, reassoc_of% h, pullback.condition])
+    rw [Category.assoc, e_comp_s_assoc, pullback.condition])
   i := pullback.lift (pullback.fst _ _ ≫ G.i) (pullback.snd _ _) (by
-    have h : G.i ≫ G.s = G.t := by ext U x; exact G.s_i x
-    rw [Category.assoc, reassoc_of% h, ← hπ, pullback.condition])
+    rw [Category.assoc, i_comp_s_assoc, ← hπ, pullback.condition])
   c U q q' h := FunctorToTypes.pullbackMk
     (G.c ((pullback.fst (G.s ≫ π) f).app U q) ((pullback.fst (G.s ≫ π) f).app U q') (by
       simpa using congrArg ((pullback.fst π f).app U) h))

@@ -35,6 +35,8 @@ If `Y` is the product of `S` with a curve and `U_j` is the complement of the gra
 * `TauCeti.AlgebraicGeometry.modificationChainStack.bundle`: the projection to the `j`-th bundle;
 * `TauCeti.AlgebraicGeometry.modificationChainStack.objEquiv`: the fibre over `T` is the groupoid of
   chains of modifications on `T ×_S Y`;
+* `TauCeti.AlgebraicGeometry.modificationChainStack.mapObjEquivIso`: base change of points along
+  `T' ⟶ T` is pullback of chains along `T' ×_S Y ⟶ T ×_S Y`;
 * `TauCeti.AlgebraicGeometry.modificationChainStack.ofChain`: the point over `T` given by a chain;
 * `TauCeti.AlgebraicGeometry.modificationChainStack.restrict`: restriction of chains along a
   morphism `Y' ⟶ Y`, which on points is `TauCeti.AlgebraicGeometry.ModificationChain.pullback`
@@ -624,6 +626,88 @@ lemma restrictObjEquivIso_inv_app_iso_hom_app (x : (modificationChainStack n U).
   ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 end RestrictFibre
+
+section MapFibre
+
+variable {T T' : Over S} (g : T' ⟶ T)
+
+/-- The comparison of the bundles of the base change of a point along `g` with the pullbacks of its
+bundles along `T' ×_S Y ⟶ T ×_S Y` commutes with the modifications. -/
+private lemma pointModification_map_comp (x : (modificationChainStack n U).obj (.mk (op T)))
+    (j : Fin k) :
+    (pointModification (((modificationChainStack n U).map g.op.toLoc).toFunctor.obj x)
+          j).iso.hom.hom ≫
+        (FiniteLocallyFreeSheaf.pullback (pullback.snd T'.hom Y.hom ⁻¹ᵁ U j).ι).map
+          ((mapObjEquivIso n Y g).hom.app
+            (((bundle n U j.succ).app (.mk (op T))).toFunctor.obj x)).iso.hom.hom =
+      (FiniteLocallyFreeSheaf.pullback (pullback.snd T'.hom Y.hom ⁻¹ᵁ U j).ι).map
+          ((mapObjEquivIso n Y g).hom.app
+            (((bundle n U j.castSucc).app (.mk (op T))).toFunctor.obj x)).iso.hom.hom ≫
+        Scheme.Hom.pullbackOpenHom (((Over.fiberProduct S).obj Y).map g)
+          (preimage_snd_eq_preimage_fiberProduct_obj_map Y g (U j)).le
+          (pointModification x j).iso.hom.hom := by
+  rw [pointModification_def, pointModification_def]
+  -- The bundles of the base change are the base changes of the bundles by definition
+  -- (`Stack.isoChain.proj_app_obj_map_obj`), so `rw` does not find the terms of the two lemmas.
+  exact (congrArg (fun q ↦ (restrictOpensHomEquiv (U j) _ _ q).iso.hom.hom ≫ _)
+    (Stack.isoChain.stepIso_map_obj_hom.{u + 1, u} g.op.toLoc x j)).trans
+      (restrictOpensHomEquiv_map_iso_hom_hom (U j) g (Stack.isoChain.stepIso x j).hom)
+
+/-- **Base change of points is pullback of chains.** Base change of the points of the stack of
+chains along `g : T' ⟶ T` is the pullback of chains of modifications along
+`T' ×_S Y ⟶ T ×_S Y`. -/
+def mapObjEquivIso :
+    ((modificationChainStack n U).map g.op.toLoc).toFunctor ⋙
+        (modificationChainStack.objEquiv n U T').functor ≅
+      (modificationChainStack.objEquiv n U T).functor ⋙
+        (ModificationChain.pullback (U := fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j)
+          (W := fun j ↦ pullback.snd T'.hom Y.hom ⁻¹ᵁ U j)
+          (((Over.fiberProduct S).obj Y).map g)
+          fun j ↦ (preimage_snd_eq_preimage_fiberProduct_obj_map Y g (U j)).le).core :=
+  NatIso.ofComponents
+    (fun x ↦ Core.isoMk <| ModificationChain.isoMk
+      (fun j ↦ (Core.inclusion _ ⋙ FixedRank.toFiniteLocallyFree _ n).mapIso
+        ((vectorBundleStack.mapObjEquivIso n Y g).app
+          (((bundle n U j).app (.mk (op T))).toFunctor.obj x)))
+      -- As in `restrictObjEquivIso`, by the definitions of `objEquiv` and of pullback of chains.
+      (pointModification_map_comp n U g x))
+    -- The `j`-th component of the naturality square is that of `vectorBundleStack.mapObjEquivIso`
+    -- at the `j`-th component of `f`, by definition.
+    fun f ↦ Core.hom_ext <| ModificationChain.hom_ext fun j ↦
+      congrArg (fun q ↦ q.iso.hom.hom) ((vectorBundleStack.mapObjEquivIso n Y g).hom.naturality
+        (((bundle n U j).app (.mk (op T))).toFunctor.map f))
+
+variable {U}
+
+/-- On the `j`-th bundle, `modificationChainStack.mapObjEquivIso` is the comparison
+`vectorBundleStack.mapObjEquivIso` for vector bundles. -/
+lemma mapObjEquivIso_hom_app_iso_hom_app (x : (modificationChainStack n U).obj (.mk (op T)))
+    (j : Fin (k + 1)) :
+    ((mapObjEquivIso n U g).hom.app x).iso.hom.app j =
+      eqToHom (by rw [Functor.comp_obj, objEquiv_functor_obj_bundle]; rfl) ≫
+        ((vectorBundleStack.mapObjEquivIso n Y g).hom.app
+          (((bundle n U j).app (.mk (op T))).toFunctor.obj x)).iso.hom.hom ≫
+        eqToHom (by
+          exact (congrArg (fun E ↦ ((FixedRank.pullback _).obj E).obj)
+            (objEquiv_functor_obj_bundle x j)).symm) :=
+  -- By `objEquiv_functor_obj_bundle`, which holds by definition, both `eqToHom` are identities.
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- On the `j`-th bundle, the inverse of `modificationChainStack.mapObjEquivIso` is the inverse
+comparison `vectorBundleStack.mapObjEquivIso` for vector bundles. -/
+lemma mapObjEquivIso_inv_app_iso_hom_app (x : (modificationChainStack n U).obj (.mk (op T)))
+    (j : Fin (k + 1)) :
+    ((mapObjEquivIso n U g).inv.app x).iso.hom.app j =
+      eqToHom (by
+          exact congrArg (fun E ↦ ((FixedRank.pullback _).obj E).obj)
+            (objEquiv_functor_obj_bundle x j)) ≫
+        ((vectorBundleStack.mapObjEquivIso n Y g).inv.app
+          (((bundle n U j).app (.mk (op T))).toFunctor.obj x)).iso.hom.hom ≫
+        eqToHom (by symm; rw [Functor.comp_obj, objEquiv_functor_obj_bundle]; rfl) :=
+  -- As for `mapObjEquivIso_hom_app_iso_hom_app`.
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+end MapFibre
 
 /-- **A chain of length zero is a vector bundle.** -/
 theorem isEquivalence_bundle_app (U : Fin 0 → Y.left.Opens) (j : Fin 1)

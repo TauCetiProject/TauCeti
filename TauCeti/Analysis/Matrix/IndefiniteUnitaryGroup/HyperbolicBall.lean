@@ -20,10 +20,16 @@ isometric actions, for instance `TauCeti.translationLength`, applies to it.
 The two metrics define the same topology (`TauCeti.HyperbolicBall.homeomorphBall`), and closed balls
 of the invariant metric are compact, so the invariant metric is complete.
 
-## Main definitions
+## Main definitions and results
 
 * `TauCeti.HyperbolicBall`: the open unit ball with the metric `TauCeti.ballDist`.
 * `TauCeti.HyperbolicBall.homeomorphBall`: the homeomorphism to the ball with its Euclidean metric.
+* `TauCeti.HyperbolicBall.cosh_dist_div_sq` expresses the distance in Euclidean coordinates,
+  with positive denominator factors by `TauCeti.HyperbolicBall.defect_pos`.
+* `TauCeti.HyperbolicBall.dist_le_iff` and `TauCeti.HyperbolicBall.dist_lt_iff` describe closed and
+  open balls by inequalities in Euclidean coordinates.
+* `TauCeti.HyperbolicBall.exists_dist_lt_of_ne` gives a point strictly inside every closed ball
+  containing two given distinct points.
 
 ## References
 
@@ -78,6 +84,75 @@ noncomputable instance : MetricSpace (HyperbolicBall 𝕜 q) where
 /-- The distance of `HyperbolicBall 𝕜 q` is `TauCeti.ballDist`. -/
 theorem dist_def (x y : HyperbolicBall 𝕜 q) : dist x y = ballDist x.toBall.val y.toBall.val :=
   (rfl)
+
+/-! ### Distance bounds in Euclidean coordinates -/
+
+/-- The defect `1 - ‖x‖ ^ 2` in the distance formula is positive inside the unit ball. -/
+theorem defect_pos (x : HyperbolicBall 𝕜 q) : 0 < 1 - ‖x.toBall.val‖ ^ 2 :=
+  sub_pos.mpr ((sq_lt_one_iff₀ (norm_nonneg _)).mpr x.norm_toBall_lt_one)
+
+/-- The squared hyperbolic cosine of the scaled distance in Euclidean coordinates. -/
+theorem cosh_dist_div_sq (x y : HyperbolicBall 𝕜 q) :
+    cosh (dist x y / √2) ^ 2 =
+      ‖1 - inner 𝕜 x.toBall.val y.toBall.val‖ ^ 2 /
+        ((1 - ‖x.toBall.val‖ ^ 2) * (1 - ‖y.toBall.val‖ ^ 2)) := by
+  rw [dist_def]
+  exact cosh_ballDist_div_sq x.norm_toBall_lt_one y.norm_toBall_lt_one
+
+/-- The sublevel condition for the distance to `a`, with the denominator cleared. -/
+theorem dist_le_iff {a x : HyperbolicBall 𝕜 q} {r : ℝ} (hr : 0 ≤ r) :
+    dist x a ≤ r ↔
+      ‖1 - inner 𝕜 a.toBall.val x.toBall.val‖ ^ 2 ≤
+        (cosh (r / √2) ^ 2 * (1 - ‖a.toBall.val‖ ^ 2)) * (1 - ‖x.toBall.val‖ ^ 2) := by
+  have h := strictMonoOn_cosh_div_sq (by positivity : √2 ≠ 0)
+  rw [dist_comm x a, ← h.le_iff_le (Set.mem_Ici.mpr dist_nonneg) (Set.mem_Ici.mpr hr),
+    cosh_dist_div_sq, div_le_iff₀ (mul_pos (defect_pos a) (defect_pos x)), mul_assoc]
+
+/-- The strict sublevel condition for the distance to `a`, with the denominator cleared. -/
+theorem dist_lt_iff {a x : HyperbolicBall 𝕜 q} {r : ℝ} (hr : 0 ≤ r) :
+    dist x a < r ↔
+      ‖1 - inner 𝕜 a.toBall.val x.toBall.val‖ ^ 2 <
+        (cosh (r / √2) ^ 2 * (1 - ‖a.toBall.val‖ ^ 2)) * (1 - ‖x.toBall.val‖ ^ 2) := by
+  have h := strictMonoOn_cosh_div_sq (by positivity : √2 ≠ 0)
+  rw [dist_comm x a, ← h.lt_iff_lt (Set.mem_Ici.mpr dist_nonneg) (Set.mem_Ici.mpr hr),
+    cosh_dist_div_sq, div_lt_iff₀ (mul_pos (defect_pos a) (defect_pos x)), mul_assoc]
+
+/-- For distinct `x,y` there is a point strictly inside every closed hyperbolic ball
+containing them both. The point used here is the affine midpoint in the bounded model. -/
+theorem exists_dist_lt_of_ne {x y : HyperbolicBall 𝕜 q} (hne : x ≠ y) :
+    ∃ m : HyperbolicBall 𝕜 q, ∀ a : HyperbolicBall 𝕜 q, ∀ r : ℝ,
+      dist x a ≤ r → dist y a ≤ r → dist m a < r := by
+  let u := x.toBall.val
+  let v := y.toBall.val
+  let w := (2 : 𝕜)⁻¹ • (u + v)
+  have huv : u ≠ v := fun h ↦ hne (HyperbolicBall.ext (Subtype.ext h))
+  have hw : 2 * ‖w‖ ^ 2 < ‖u‖ ^ 2 + ‖v‖ ^ 2 := by
+    dsimp only [w]
+    rw [norm_smul, norm_inv, RCLike.norm_ofNat]
+    nlinarith [parallelogram_law_with_norm 𝕜 u v, sq_pos_of_pos (norm_sub_pos_iff.mpr huv)]
+  have hw1 : ‖w‖ < 1 := by
+    have hu : ‖u‖ < 1 := x.norm_toBall_lt_one
+    have hv : ‖v‖ < 1 := y.norm_toBall_lt_one
+    nlinarith [norm_nonneg u, norm_nonneg v]
+  let m : HyperbolicBall 𝕜 q := ⟨w, mem_ball_zero_iff.mpr hw1⟩
+  refine ⟨m, fun a r hx hy ↦ ?_⟩
+  have hr := dist_nonneg.trans hx
+  let z := a.toBall.val
+  let C := cosh (r / √2) ^ 2 * (1 - ‖z‖ ^ 2)
+  have hC : 0 < C := mul_pos (sq_pos_of_pos (cosh_pos _)) (defect_pos a)
+  have hmid : 1 - inner 𝕜 z w =
+      (2 : 𝕜)⁻¹ * ((1 - inner 𝕜 z u) + (1 - inner 𝕜 z v)) := by
+    rw [inner_smul_right, inner_add_right]
+    ring
+  have hle : 2 * ‖1 - inner 𝕜 z w‖ ^ 2 ≤
+      ‖1 - inner 𝕜 z u‖ ^ 2 + ‖1 - inner 𝕜 z v‖ ^ 2 := by
+    rw [hmid, norm_mul, norm_inv, RCLike.norm_ofNat]
+    nlinarith [parallelogram_law_with_norm 𝕜 (1 - inner 𝕜 z u) (1 - inner 𝕜 z v),
+      sq_nonneg ‖(1 - inner 𝕜 z u) - (1 - inner 𝕜 z v)‖]
+  have hlt : ‖1 - inner 𝕜 z w‖ ^ 2 < C * (1 - ‖w‖ ^ 2) := by
+    linarith only [hle, (dist_le_iff hr).mp hx, (dist_le_iff hr).mp hy,
+      mul_lt_mul_of_pos_left hw hC]
+  exact (dist_lt_iff hr).mpr hlt
 
 /-! ### The action of `PU(1, q)` -/
 

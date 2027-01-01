@@ -14,17 +14,18 @@ public import Mathlib.Topology.Compactness.SigmaCompact
 # The topology of the conjugation-action copy of a group
 
 The type synonym `ConjAct G`, through which a group `G` acts by conjugation, carries the topology of
-`G`. It is a topological group when `G` is, and it is compact, locally compact, σ-compact or
-nonarchimedean when `G` is. A topological group acts continuously on itself by conjugation.
+`G`. It is a topological group when `G` is, and compact, locally compact, σ-compact, second countable
+or nonarchimedean when `G` is.
 
 ## Main results
 
 * `TauCeti.instTopologicalSpaceConjAct`: the topology of `ConjAct G`.
 * `TauCeti.instIsTopologicalGroupConjAct`: `ConjAct G` is a topological group when `G` is.
 * `TauCeti.instCompactSpaceConjAct`: `ConjAct G` is compact when `G` is.
-* `TauCeti.instLocallyCompactSpaceConjAct`, `TauCeti.instSigmaCompactSpaceConjAct`,
-  `TauCeti.instNonarchimedeanGroupConjAct`: the same for these properties.
-* `TauCeti.instContinuousSMulConjAct`: the action of `ConjAct G` on `G` is continuous.
+* `TauCeti.instSigmaCompactSpaceConjAct`, `TauCeti.instNonarchimedeanGroupConjAct`: the same for
+  σ-compact and for nonarchimedean groups.
+* `TauCeti.instContinuousSMulConjAct`: a topological group acts continuously on itself by
+  conjugation.
 -/
 
 public section
@@ -59,13 +60,22 @@ instance instNonarchimedeanGroupConjAct [Group G] [NonarchimedeanGroup G] :
     NonarchimedeanGroup (ConjAct G) :=
   inferInstanceAs (NonarchimedeanGroup G)
 
+/-- The conjugation-action copy of a second countable space is second countable. -/
+instance instSecondCountableTopologyConjAct [SecondCountableTopology G] :
+    SecondCountableTopology (ConjAct G) :=
+  inferInstanceAs (SecondCountableTopology G)
+
+/-- The identification of the conjugation-action copy of `G` with `G` is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_ofConjAct [Group G] : Continuous (ConjAct.ofConjAct : ConjAct G → G) :=
+  -- The topology of `ConjAct G` is by definition that of `G`.
+  continuous_id
+
 /-- A topological group acts continuously on itself by conjugation. -/
 instance instContinuousSMulConjAct [Group G] [IsTopologicalGroup G] :
     ContinuousSMul (ConjAct G) G where
   continuous_smul := by
-    -- the topology of `ConjAct G` is by definition that of `G`
-    have h : Continuous (ConjAct.ofConjAct : ConjAct G → G) := continuous_id
     simp only [ConjAct.smul_def]
-    exact ((h.comp continuous_fst).mul continuous_snd).mul (h.comp continuous_fst).inv
+    fun_prop
 
 end TauCeti

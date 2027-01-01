@@ -80,17 +80,8 @@ theorem isIso_cechHypercohomology_map_of_isZero_mappingConeFunctor
     (h : ∀ n, IsZero ((cechHypercohomology A E hE n).obj (NatTrans.mappingConeFunctor α)))
     (n : ℤ) : IsIso ((cechHypercohomology A E hE n).map α) := by
   -- the square `(𝟙 P, α)` induces a map of mapping cones
-  have hψ (X Y : Cᵒᵖ) (f : X ⟶ Y) :
-      CochainComplex.mappingCone.map (𝟙 (P.obj X)) (𝟙 (P.obj Y)) (P.map f) (P.map f) (by simp) ≫
-        CochainComplex.mappingCone.map (𝟙 (P.obj Y)) (α.app Y) (𝟙 _) (α.app Y) (by simp) =
-      CochainComplex.mappingCone.map (𝟙 (P.obj X)) (α.app X) (𝟙 _) (α.app X) (by simp) ≫
-        CochainComplex.mappingCone.map (α.app X) (α.app Y) (P.map f) (Q.map f)
-          (α.naturality f).symm := by
-    rw [← CochainComplex.mappingCone.map_comp, ← CochainComplex.mappingCone.map_comp]
-    congr 1 <;> simp
   let ψ : NatTrans.mappingConeFunctor (𝟙 P) ⟶ NatTrans.mappingConeFunctor α :=
-    { app X := CochainComplex.mappingCone.map _ _ (𝟙 _) (α.app X) (by simp)
-      naturality X Y f := hψ X Y f }
+    NatTrans.mappingConeFunctorMap (𝟙 P) α rfl
   -- and a map from the cone sequence of `𝟙 P` to that of `α`, the identity on `P⟦1⟧`
   let φ : NatTrans.mappingConeInrShortComplex (𝟙 P) ⟶ NatTrans.mappingConeInrShortComplex α :=
     { τ₁ := α

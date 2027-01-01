@@ -17,7 +17,7 @@ import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.LinearAlgebra.Matrix.Antitranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Iwasawa
 import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.LLL
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactPowers
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Powers
 
 /-!
 # Standard Siegel domains in `GLₙ(ℝ)`

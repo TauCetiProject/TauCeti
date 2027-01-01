@@ -29,6 +29,10 @@ cohomology object of `K` (`CategoryTheory.Functor.isZero_mapDerivedCategory_obj_
 object `X` of `C₁` placed in one degree it is zero exactly when `F.obj X` is
 (`CategoryTheory.Functor.isZero_mapDerivedCategory_singleFunctor_obj_iff`).
 
+The isomorphism by which Mathlib exhibits `F.mapDerivedCategory` as induced by `F` on complexes is
+`CategoryTheory.Functor.mapDerivedCategoryFactors`
+(`CategoryTheory.Functor.lifting_iso_mapDerivedCategory`).
+
 The derived essential image of a single object placed in degree `n` is detected by
 membership of that object in the essential image of `F`. The same test applies to a
 degreewise truncation via its cohomology object. These are the single-degree steps for
@@ -81,6 +85,16 @@ variable {C₁ : Type*} [Category* C₁] [Abelian C₁] [HasDerivedCategory.{w�
 namespace CategoryTheory.Functor
 
 variable (F : C₁ ⥤ C₂) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+
+/-- The chosen isomorphism exhibiting `F.mapDerivedCategory` as induced by `F` on complexes is
+`CategoryTheory.Functor.mapDerivedCategoryFactors`. This computes the components of natural
+transformations obtained by `CategoryTheory.Localization.liftNatTrans` against
+`F.mapDerivedCategory`. -/
+@[simp]
+lemma lifting_iso_mapDerivedCategory :
+    Localization.Lifting.iso Q (HomologicalComplex.quasiIso C₁ (.up ℤ))
+      (F.mapHomologicalComplex (.up ℤ) ⋙ Q) F.mapDerivedCategory = F.mapDerivedCategoryFactors :=
+  rfl
 
 /-- The homology of the functor induced by an exact functor `F` on derived categories is `F`
 applied to homology. -/
