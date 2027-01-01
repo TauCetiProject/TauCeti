@@ -17,14 +17,13 @@ linear over the ground semiring of a linear monoidal category. Rescaling a doubl
 by `r` therefore rescales its composite with its double dual by `r ^ 2`. This turns normalization
 into a square-root problem and allows the two signed lifts to be classified for objects with scalar
 endomorphisms over an algebraically closed field of characteristic different from two.
+
+The linear mate `(U ⊗ B ⟶ A) ≃ (Aᘁ ⊗ U ⟶ Bᘁ)` is related to the right adjoint mate and the
+comparison `(U ⊗ B)ᘁ ≅ Bᘁ ⊗ Uᘁ` by `TauCeti.tensorRightHomEquiv_tensorHomMateLinearEquiv`.
+
 The instances use
 `TauCeti.doubleRightDualFunctor_map`, `TauCeti.rightAdjointMate_add` and
 `TauCeti.rightAdjointMate_smul`.
-
-For right duals `Aᘁ` and `Bᘁ`, Frobenius reciprocity on both sides gives a linear isomorphism
-`(Y ⊗ B ⟶ A) ≃ (Aᘁ ⊗ Y ⟶ Bᘁ)` (`TauCeti.tensorHomMateLinearEquiv`). For `Y = 𝟙_ C` it says that
-taking right adjoint mates is a linear isomorphism `(X ⟶ Y) ≃ (Yᘁ ⟶ Xᘁ)`
-(`TauCeti.rightAdjointMateLinearEquiv`), so the two spaces have the same dimension.
 -/
 
 public section
@@ -32,6 +31,36 @@ public section
 open CategoryTheory MonoidalCategory
 
 namespace TauCeti
+
+section Mate
+
+open ExactPairing
+
+variable {D : Type*} [Category* D] [MonoidalCategory D] [Preadditive D] [MonoidalPreadditive D]
+
+/-- Transposing `tensorHomMateLinearEquiv k U A B g : Aᘁ ⊗ U ⟶ Bᘁ` along `tensorRightHomEquiv`
+recovers the right adjoint mate `gᘁ` followed by `(rightDualTensorIso U B).hom`. -/
+theorem tensorRightHomEquiv_tensorHomMateLinearEquiv (k : Type*) [Semiring k] [Linear k D]
+    [MonoidalLinear k D] {U A B : D} [HasRightDual U] [HasRightDual A] [HasRightDual B]
+    [HasRightDual (U ⊗ B)] (g : U ⊗ B ⟶ A) :
+    tensorRightHomEquiv Aᘁ U Uᘁ Bᘁ (tensorHomMateLinearEquiv k U A B g) =
+      gᘁ ≫ (rightDualTensorIso U B).hom := by
+  apply (tensorRightHomEquiv Aᘁ U Uᘁ Bᘁ).symm.injective
+  rw [Equiv.symm_apply_apply]
+  refine ExactPairing.rightHom_ext (X := B) ?_
+  rw [tensorHomMateLinearEquiv_whiskerRight_evaluation]
+  symm
+  dsimp only [tensorRightHomEquiv, Equiv.coe_fn_symm_mk]
+  calc _ = (α_ (Aᘁ : D) U B).hom ≫
+            ((gᘁ ≫ (rightDualTensorIso U B).hom) ▷ (U ⊗ B) ≫ ε_ (U ⊗ B) (Bᘁ ⊗ Uᘁ)) := by
+          rw [ExactPairing.tensor_evaluation]
+          simp only [comp_whiskerRight, Category.assoc]
+          monoidal
+    _ = (α_ (Aᘁ : D) U B).hom ≫ Aᘁ ◁ g ≫ ε_ A Aᘁ := by
+          rw [comp_whiskerRight_assoc, rightDualTensorIso_hom_whiskerRight_evaluation,
+            rightAdjointMate_comp_evaluation]
+
+end Mate
 
 variable {C : Type*} [Category* C] [MonoidalCategory C] [RightRigidCategory C]
 
@@ -53,80 +82,5 @@ instance instLinearDoubleRightDualFunctor {R : Type*} [Semiring R] [Preadditive 
     have hmap : r • (doubleRightDualFunctor C).map f = r • fᘁᘁ :=
       congrArg (fun g : (Xᘁ : C)ᘁ ⟶ (Yᘁ : C)ᘁ ↦ r • g) (doubleRightDualFunctor_map f)
     exact (doubleRightDualFunctor_map (r • f)).trans (h.trans hmap.symm)
-
-section Mate
-
-open ExactPairing
-
-variable {D : Type*} [Category* D] [MonoidalCategory D] [Preadditive D] [MonoidalPreadditive D]
-  (R : Type*) [Semiring R] [Linear R D] [MonoidalLinear R D]
-
-/-- The mate `Aᘁ ⊗ Y ⟶ Bᘁ` of a morphism `Y ⊗ B ⟶ A`, as a linear isomorphism. It is the composite
-of the Frobenius reciprocities `(Y ⊗ B ⟶ A) ≃ (Y ⟶ A ⊗ Bᘁ) ≃ (Aᘁ ⊗ Y ⟶ Bᘁ)`. -/
-noncomputable def tensorHomMateLinearEquiv (Y A B : D) [HasRightDual A] [HasRightDual B] :
-    (Y ⊗ B ⟶ A) ≃ₗ[R] ((Aᘁ : D) ⊗ Y ⟶ Bᘁ) :=
-  (tensorRightHomLinearEquiv R Y B Bᘁ A).trans (tensorLeftHomLinearEquiv R Y A Aᘁ Bᘁ).symm
-
-/-- The mate of `g : Y ⊗ B ⟶ A` inserts the coevaluation of `B`, applies `g`, and evaluates against
-`Aᘁ`. -/
-theorem tensorHomMateLinearEquiv_apply {Y A B : D} [HasRightDual A] [HasRightDual B]
-    (g : Y ⊗ B ⟶ A) :
-    tensorHomMateLinearEquiv R Y A B g =
-      𝟙 _ ⊗≫ (Aᘁ : D) ◁ Y ◁ η_ B Bᘁ ⊗≫ Aᘁ ◁ g ▷ Bᘁ ⊗≫ ε_ A Aᘁ ▷ Bᘁ ⊗≫ 𝟙 _ := by
-  simp only [tensorHomMateLinearEquiv, LinearEquiv.trans_apply, tensorRightHomLinearEquiv_apply,
-    tensorLeftHomLinearEquiv_symm_apply, tensorRightHomEquiv, tensorLeftHomEquiv,
-    Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk]
-  monoidal
-
-/-- The morphism `Y ⊗ B ⟶ A` whose mate is `g : Aᘁ ⊗ Y ⟶ Bᘁ` inserts the coevaluation of `A`,
-applies `g`, and evaluates against `B`. -/
-theorem tensorHomMateLinearEquiv_symm_apply {Y A B : D} [HasRightDual A] [HasRightDual B]
-    (g : (Aᘁ : D) ⊗ Y ⟶ Bᘁ) :
-    (tensorHomMateLinearEquiv R Y A B).symm g =
-      𝟙 _ ⊗≫ η_ A Aᘁ ▷ Y ▷ B ⊗≫ A ◁ g ▷ B ⊗≫ A ◁ ε_ B Bᘁ ⊗≫ 𝟙 _ := by
-  simp only [tensorHomMateLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.symm_symm,
-    LinearEquiv.trans_apply, tensorLeftHomLinearEquiv_apply, tensorRightHomLinearEquiv_symm_apply,
-    tensorRightHomEquiv, tensorLeftHomEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk]
-  monoidal
-
-/-- The mate of `g : Y ⊗ B ⟶ A` is the morphism `Aᘁ ⊗ Y ⟶ Bᘁ` which corresponds to the same morphism
-`Y ⟶ A ⊗ Bᘁ` as `g`. -/
-theorem tensorLeftHomEquiv_tensorHomMateLinearEquiv {Y A B : D} [HasRightDual A] [HasRightDual B]
-    (g : Y ⊗ B ⟶ A) :
-    tensorLeftHomEquiv Y A Aᘁ Bᘁ (tensorHomMateLinearEquiv R Y A B g) =
-      tensorRightHomEquiv Y B Bᘁ A g := by
-  simp only [tensorHomMateLinearEquiv, LinearEquiv.trans_apply, tensorRightHomLinearEquiv_apply,
-    tensorLeftHomLinearEquiv_symm_apply, Equiv.apply_symm_apply]
-
-variable (X Y : D) [HasRightDual X] [HasRightDual Y]
-
-/-- Taking right adjoint mates, as a linear isomorphism `(X ⟶ Y) ≃ (Yᘁ ⟶ Xᘁ)`. It is the case of the
-tensor unit of `TauCeti.tensorHomMateLinearEquiv`. -/
-noncomputable def rightAdjointMateLinearEquiv : (X ⟶ Y) ≃ₗ[R] ((Yᘁ : D) ⟶ Xᘁ) :=
-  (Linear.homCongr R (λ_ X).symm (Iso.refl Y)).trans <|
-    (tensorHomMateLinearEquiv R (𝟙_ D) Y X).trans <|
-      Linear.homCongr R (ρ_ (Yᘁ : D)) (Iso.refl Xᘁ)
-
-variable {X Y}
-
-/-- The linear isomorphism `TauCeti.rightAdjointMateLinearEquiv` takes `f` to its right adjoint
-mate. -/
-@[simp]
-theorem rightAdjointMateLinearEquiv_apply (f : X ⟶ Y) :
-    rightAdjointMateLinearEquiv R X Y f = fᘁ := by
-  simp only [rightAdjointMateLinearEquiv, LinearEquiv.trans_apply, Linear.homCongr_apply,
-    tensorHomMateLinearEquiv_apply, rightAdjointMate, Iso.refl_hom, Iso.symm_inv]
-  monoidal
-
-/-- The inverse of `TauCeti.rightAdjointMateLinearEquiv` takes `g` to its left adjoint mate, where
-`X` and `Y` are the left duals of `Xᘁ` and `Yᘁ`. -/
-@[simp]
-theorem rightAdjointMateLinearEquiv_symm_apply (g : (Yᘁ : D) ⟶ Xᘁ) :
-    (rightAdjointMateLinearEquiv R X Y).symm g = leftAdjointMate g := by
-  rw [LinearEquiv.symm_apply_eq, rightAdjointMateLinearEquiv_apply]
-  -- `X` is by definition the left dual of `Xᘁ` (`CategoryTheory.leftDual_rightDual`).
-  exact (rightAdjointMate_leftAdjointMate g).symm
-
-end Mate
 
 end TauCeti

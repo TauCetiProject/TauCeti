@@ -87,9 +87,9 @@ pairing of `Tᘁ` and `T` is closing up `b ≫ g` by the pairing of `Sᘁ` and `
 private theorem coevaluation_comp_whiskerRight_evaluation {S T U : C} [ExactPairing Sᘁ S]
     [ExactPairing Tᘁ T] (b : S ⟶ U ⊗ T) (g : U ⊗ T ⟶ S) :
     η_ (Tᘁ : C) T ≫ (tensorLeftHomEquiv Tᘁ Sᘁ S U ((tensorRightHomEquiv S Tᘁ T U).symm b) ≫
-        inductionMate k U g) ▷ T ≫ ε_ T Tᘁ =
+        tensorHomMateLinearEquiv k U S T g) ▷ T ≫ ε_ T Tᘁ =
       η_ (Sᘁ : C) S ≫ (Sᘁ : C) ◁ (b ≫ g) ≫ ε_ S Sᘁ := by
-  rw [comp_whiskerRight, Category.assoc, inductionMate_whiskerRight_evaluation,
+  rw [comp_whiskerRight, Category.assoc, tensorHomMateLinearEquiv_whiskerRight_evaluation,
     coevaluation_whiskerRight_tensorLeftHomEquiv_assoc, Equiv.apply_symm_apply, whiskerLeft_comp,
     Category.assoc]
 
@@ -219,26 +219,27 @@ private theorem inductionTerm_comp_whiskerLeft_contract {A : C} (b : HalfBraidin
     inductionTerm k A g f ≫
         U ◁ (T ◁ (b.β Tᘁ).hom ≫ (α_ _ _ _).inv ≫ ε_ (Tᘁ : C) T ▷ A ≫ (λ_ A).hom) =
       counitPrefix b S U ≫
-        (S ◁ inductionMate k U g ≫ (tensorRightHomEquiv S Tᘁ T U).symm f) ▷ A := by
-  have hnat : A ◁ inductionMate k U g ≫ (b.β Tᘁ).hom =
+        (S ◁ tensorHomMateLinearEquiv k U S T g ≫ (tensorRightHomEquiv S Tᘁ T U).symm f) ▷ A := by
+  have hnat : A ◁ tensorHomMateLinearEquiv k U S T g ≫ (b.β Tᘁ).hom =
       (α_ _ _ _).inv ≫ (b.β Sᘁ).hom ▷ U ≫ (α_ _ _ _).hom ≫ (Sᘁ : C) ◁ (b.β U).hom ≫
-        (α_ _ _ _).inv ≫ inductionMate k U g ▷ A := by
+        (α_ _ _ _).inv ≫ tensorHomMateLinearEquiv k U S T g ▷ A := by
     rw [b.naturality, b.monoidal]
     simp only [Category.assoc]
   calc
-    _ = 𝟙 _ ⊗≫ f ▷ A ▷ Sᘁ ▷ U ⊗≫ U ◁ T ◁ (A ◁ inductionMate k U g ≫ (b.β Tᘁ).hom) ⊗≫
+    _ = 𝟙 _ ⊗≫ f ▷ A ▷ Sᘁ ▷ U ⊗≫ U ◁ T ◁ (A ◁ tensorHomMateLinearEquiv k U S T g ≫ (b.β Tᘁ).hom) ⊗≫
           U ◁ ε_ (Tᘁ : C) T ▷ A ⊗≫ 𝟙 _ := by
       rw [inductionTerm_apply]
       simp only [whiskerLeft_comp]
       monoidal
     _ = 𝟙 _ ⊗≫ (f ▷ ((A ⊗ Sᘁ) ⊗ U) ≫ (U ⊗ T) ◁ ((b.β Sᘁ).hom ▷ U ⊗≫
-          (Sᘁ : C) ◁ (b.β U).hom ⊗≫ inductionMate k U g ▷ A)) ⊗≫ U ◁ ε_ (Tᘁ : C) T ▷ A ⊗≫
-          𝟙 _ := by
+          (Sᘁ : C) ◁ (b.β U).hom ⊗≫ tensorHomMateLinearEquiv k U S T g ▷ A)) ⊗≫
+            U ◁ ε_ (Tᘁ : C) T ▷ A ⊗≫ 𝟙 _ := by
       rw [hnat]
       simp only [whiskerLeft_comp]
       monoidal
     _ = 𝟙 _ ⊗≫ (S ◁ ((b.β Sᘁ).hom ▷ U ⊗≫ (Sᘁ : C) ◁ (b.β U).hom ⊗≫
-          inductionMate k U g ▷ A) ≫ f ▷ (Tᘁ ⊗ A)) ⊗≫ U ◁ ε_ (Tᘁ : C) T ▷ A ⊗≫ 𝟙 _ := by
+          tensorHomMateLinearEquiv k U S T g ▷ A) ≫ f ▷ (Tᘁ ⊗ A)) ⊗≫
+            U ◁ ε_ (Tᘁ : C) T ▷ A ⊗≫ 𝟙 _ := by
       rw [whisker_exchange]
     _ = _ := by
       simp only [counitPrefix, tensorRightHomEquiv, Equiv.coe_fn_symm_mk, comp_whiskerRight]
@@ -258,24 +259,26 @@ canonical element of `S ⟶ U ⊗ T`, transported to `(Sᘁ ⊗ U ⟶ Tᘁ) × (
 by Frobenius reciprocity, is the canonical element of `Tᘁ ⟶ Sᘁ ⊗ U` contracted with the evaluation
 of `S`. The normalizations make the two pairings agree, by the string identity
 `coevaluation_comp_whiskerRight_evaluation`. -/
-private theorem sum_whiskerLeft_inductionMate_comp {S T U : C} [Simple S] [Simple T]
+private theorem sum_whiskerLeft_mate_comp {S T U : C} [Simple S] [Simple T]
     [PS : ExactPairing Sᘁ S] [PT : ExactPairing Tᘁ T] (hS : η_ (Sᘁ : C) S ≫ ε_ S Sᘁ = 𝟙 (𝟙_ C))
     (hT : η_ (Tᘁ : C) T ≫ ε_ T Tᘁ = 𝟙 (𝟙_ C))
     {ι : Type*} [Fintype ι] [DecidableEq ι] (B : Basis ι k (S ⟶ U ⊗ T))
     {ι' : Type*} [Fintype ι'] [DecidableEq ι'] (P : Basis ι' k (Tᘁ ⟶ Sᘁ ⊗ U)) :
-    ∑ i, S ◁ inductionMate k U (B.homDual i) ≫ (tensorRightHomEquiv S Tᘁ T U).symm (B i) =
+    ∑ i, S ◁ tensorHomMateLinearEquiv k U S T (B.homDual i) ≫
+        (tensorRightHomEquiv S Tᘁ T U).symm (B i) =
       ∑ j, S ◁ (P.homDual j ≫ P j) ≫ (α_ _ _ _).inv ≫ ε_ (Sᘁ : C) S ▷ U ≫ (λ_ U).hom := by
   have h1 : (𝟙 (𝟙_ C)) ≠ 0 := id_ne_zero (𝟙_ C)
   -- Frobenius reciprocity `(S ⟶ U ⊗ T) ≃ (S ⊗ Tᘁ ⟶ U) ≃ (Tᘁ ⟶ Sᘁ ⊗ U)`.
   let q : (S ⟶ U ⊗ T) ≃ₗ[k] (Tᘁ ⟶ Sᘁ ⊗ U) :=
     (tensorRightHomLinearEquiv k S Tᘁ T U).symm.trans (tensorLeftHomLinearEquiv k Tᘁ Sᘁ S U)
   -- The mates of the dual basis of `B` are the dual basis of the transported basis.
-  have hQ (i : ι) : (B.map q).homDual i = inductionMate k U (B.homDual i) := by
+  have hQ (i : ι) : (B.map q).homDual i = tensorHomMateLinearEquiv k U S T (B.homDual i) := by
     symm
     rw [Basis.eq_homDual_iff]
     intro j
     obtain ⟨c, hc⟩ :=
-      endomorphism_simple_eq_smul_id k ((B.map q) j ≫ inductionMate k U (B.homDual i))
+      endomorphism_simple_eq_smul_id k
+        ((B.map q) j ≫ tensorHomMateLinearEquiv k U S T (B.homDual i))
     have key := coevaluation_comp_whiskerRight_evaluation k (B j) (B.homDual i)
     have hq : (B.map q) j =
         tensorLeftHomEquiv Tᘁ Sᘁ S U ((tensorRightHomEquiv S Tᘁ T U).symm (B j)) := by
@@ -358,7 +361,7 @@ private theorem counitF_comm {A : C} (b : HalfBraiding A) (U : C) :
     rw [inductionβComponent_eq k A U S T (Module.finBasis k _), Preadditive.sum_comp]
     simp only [counitSummand, inductionTerm_comp_whiskerLeft_contract k b
       (P := normalizedExactPairing k T.repr)]
-    rw [← sum_whiskerLeft_inductionMate_comp k (PS := PS)
+    rw [← sum_whiskerLeft_mate_comp k (PS := PS)
       (PT := normalizedExactPairing k T.repr) hS
       (normalizedExactPairing_coevaluation_comp_evaluation k T.repr)
       (Module.finBasis k (S.repr ⟶ U ⊗ T.repr))

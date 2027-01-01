@@ -37,7 +37,7 @@ of `T` is, up to associators,
 `∑ i, (F bᵢ ≫ δ) ▷ V ▷ F Sᘁ ▷ F U ≫ F U ◁ F T ◁ V ◁ (μ ≫ F m(bᵢ*))`,
 
 where `bᵢ` runs over a basis of `S ⟶ U ⊗ T` in `C`, `bᵢ*` over the dual basis of `U ⊗ T ⟶ S`,
-`m(g) : Sᘁ ⊗ U ⟶ Tᘁ` is the mate `CategoryTheory.Center.inductionMate` of `g`, and `μ` and `δ`
+`m(g) : Sᘁ ⊗ U ⟶ Tᘁ` is the mate `TauCeti.tensorHomMateLinearEquiv` of `g`, and `μ` and `δ`
 are the tensor comparisons of `F`. The dual bases live in `C`, so the arguments for the Drinfeld
 centre apply: naturality in `U` is the naturality of the canonical element `∑ i, bᵢ* ⊗ bᵢ`, and
 compatibility with the tensorator of `F` follows from the computation of the canonical element of
@@ -130,13 +130,13 @@ variable (F : C ⥤ D) [F.Monoidal] [F.Additive] [F.Linear k] (V : D)
 /-- The building block of the half-braiding of the induced object: for `g : Y ⊗ B ⟶ A` and
 `f : A ⟶ Y' ⊗ B` in `C`, the morphism `(F A ⊗ V ⊗ F Aᘁ) ⊗ F Y ⟶ F Y' ⊗ F B ⊗ V ⊗ F Bᘁ` of `D`
 which applies the image of `f` to `F A` and the image of the mate `Aᘁ ⊗ Y ⟶ Bᘁ` of `g`
-(`CategoryTheory.Center.inductionMate`) to the remaining factors, through the tensor comparisons
+(`TauCeti.tensorHomMateLinearEquiv`) to the remaining factors, through the tensor comparisons
 of `F`. It is `k`-bilinear in `g` and `f`. -/
 def inductionTerm {A B Y Y' : C} :
     (Y ⊗ B ⟶ A) →ₗ[k] (A ⟶ Y' ⊗ B) →ₗ[k]
       ((F.obj A ⊗ V ⊗ F.obj Aᘁ) ⊗ F.obj Y ⟶ F.obj Y' ⊗ F.obj B ⊗ V ⊗ F.obj Bᘁ) :=
   LinearMap.mk₂ k (fun g f ↦ 𝟙 _ ⊗≫ (F.map f ≫ δ F Y' B) ▷ V ▷ F.obj Aᘁ ▷ F.obj Y ⊗≫
-      F.obj Y' ◁ F.obj B ◁ V ◁ (μ F Aᘁ Y ≫ F.map (Center.inductionMate k Y g)))
+      F.obj Y' ◁ F.obj B ◁ V ◁ (μ F Aᘁ Y ≫ F.map (tensorHomMateLinearEquiv k Y A B g)))
     (fun g₁ g₂ f ↦ by simp [monoidalComp])
     (fun c g f ↦ by simp [monoidalComp])
     (fun g f₁ f₂ ↦ by simp [monoidalComp])
@@ -146,7 +146,7 @@ def inductionTerm {A B Y Y' : C} :
 `F Aᘁ ⊗ F Y`. -/
 theorem inductionTerm_apply {A B Y Y' : C} (g : Y ⊗ B ⟶ A) (f : A ⟶ Y' ⊗ B) :
     inductionTerm k F V g f = 𝟙 _ ⊗≫ (F.map f ≫ δ F Y' B) ▷ V ▷ F.obj Aᘁ ▷ F.obj Y ⊗≫
-      F.obj Y' ◁ F.obj B ◁ V ◁ (μ F Aᘁ Y ≫ F.map (Center.inductionMate k Y g)) :=
+      F.obj Y' ◁ F.obj B ◁ V ◁ (μ F Aᘁ Y ≫ F.map (tensorHomMateLinearEquiv k Y A B g)) :=
   (rfl)
 
 /-- `inductionTerm` is natural in the object braided past from the left. -/
@@ -154,12 +154,12 @@ theorem whiskerLeft_comp_inductionTerm {A B Y Y₁ Y' : C} (h : Y ⟶ Y₁) (g :
     (f : A ⟶ Y' ⊗ B) :
     (F.obj A ⊗ V ⊗ F.obj Aᘁ) ◁ F.map h ≫ inductionTerm k F V g f =
       inductionTerm k F V (h ▷ B ≫ g) f := by
-  rw [inductionTerm_apply, inductionTerm_apply, ← Center.whiskerLeft_comp_inductionMate,
+  rw [inductionTerm_apply, inductionTerm_apply, ← whiskerLeft_comp_tensorHomMateLinearEquiv,
     F.map_comp, ← μ_natural_right_assoc]
   calc
     _ = 𝟙 _ ⊗≫ ((F.obj A ⊗ V ⊗ F.obj Aᘁ) ◁ F.map h ≫
           ((F.map f ≫ δ F Y' B) ▷ (V ⊗ F.obj Aᘁ)) ▷ F.obj Y₁) ⊗≫
-          F.obj Y' ◁ F.obj B ◁ V ◁ (μ F Aᘁ Y₁ ≫ F.map (Center.inductionMate k Y₁ g)) := by
+          F.obj Y' ◁ F.obj B ◁ V ◁ (μ F Aᘁ Y₁ ≫ F.map (tensorHomMateLinearEquiv k Y₁ A B g)) := by
       monoidal
     _ = _ := by rw [whisker_exchange]; monoidal
 
@@ -171,7 +171,7 @@ theorem inductionTerm_comp_whiskerRight {A B Y Y' Y'' : C} (g : Y ⊗ B ⟶ A) (
   rw [inductionTerm_apply, inductionTerm_apply, F.map_comp, Category.assoc, ← δ_natural_left]
   calc
     _ = 𝟙 _ ⊗≫ (F.map f ≫ δ F Y' B) ▷ V ▷ F.obj Aᘁ ▷ F.obj Y ⊗≫
-          (F.obj Y' ◁ (F.obj B ◁ V ◁ (μ F Aᘁ Y ≫ F.map (Center.inductionMate k Y g))) ≫
+          (F.obj Y' ◁ (F.obj B ◁ V ◁ (μ F Aᘁ Y ≫ F.map (tensorHomMateLinearEquiv k Y A B g))) ≫
             F.map h ▷ (F.obj B ⊗ V ⊗ F.obj Bᘁ)) := by
       monoidal
     _ = _ := by rw [whisker_exchange]; monoidal
@@ -185,11 +185,12 @@ theorem whiskerRight_comp_inductionTerm {V' : D} (h : V ⟶ V') {A B Y Y' : C} (
   calc
     _ = 𝟙 _ ⊗≫ (F.obj A ◁ (h ▷ (F.obj Aᘁ ⊗ F.obj Y)) ≫
           (F.map f ≫ δ F Y' B) ▷ (V' ⊗ F.obj Aᘁ ⊗ F.obj Y)) ⊗≫
-          F.obj Y' ◁ F.obj B ◁ V' ◁ (μ F Aᘁ Y ≫ F.map (Center.inductionMate k Y g)) ⊗≫ 𝟙 _ := by
+          F.obj Y' ◁ F.obj B ◁ V' ◁
+            (μ F Aᘁ Y ≫ F.map (tensorHomMateLinearEquiv k Y A B g)) ⊗≫ 𝟙 _ := by
       monoidal
     _ = 𝟙 _ ⊗≫ (F.map f ≫ δ F Y' B) ▷ V ▷ F.obj Aᘁ ▷ F.obj Y ⊗≫
           F.obj Y' ◁ F.obj B ◁ (h ▷ (F.obj Aᘁ ⊗ F.obj Y) ≫
-            V' ◁ (μ F Aᘁ Y ≫ F.map (Center.inductionMate k Y g))) ⊗≫ 𝟙 _ := by
+            V' ◁ (μ F Aᘁ Y ≫ F.map (tensorHomMateLinearEquiv k Y A B g))) ⊗≫ 𝟙 _ := by
       rw [whisker_exchange]; monoidal
     _ = _ := by rw [← whisker_exchange]; monoidal
 
@@ -208,11 +209,11 @@ theorem whiskerLeft_μ_comp_inductionTerm_tensor {Y Z S T R : C} (g : Y ⊗ T �
     simp only [Functor.map_comp, map_whiskerLeft, map_associator_inv, Category.assoc, μ_δ,
       μ_δ_assoc, Category.comp_id, MonoidalCategory.whiskerLeft_comp]
   have hr : F.obj Sᘁ ◁ μ F Y Z ≫ μ F Sᘁ (Y ⊗ Z) ≫
-      F.map (Center.inductionMate k (Y ⊗ Z) ((α_ Y Z R).hom ≫ Y ◁ g' ≫ g)) =
-      (α_ _ _ _).inv ≫ (μ F Sᘁ Y ≫ F.map (Center.inductionMate k Y g)) ▷ F.obj Z ≫
-        μ F Tᘁ Z ≫ F.map (Center.inductionMate k Z g') := by
-    rw [Center.inductionMate_tensor, F.map_comp, F.map_comp, LaxMonoidal.associativity_inv_assoc,
-      ← μ_natural_left_assoc]
+      F.map (tensorHomMateLinearEquiv k (Y ⊗ Z) S R ((α_ Y Z R).hom ≫ Y ◁ g' ≫ g)) =
+      (α_ _ _ _).inv ≫ (μ F Sᘁ Y ≫ F.map (tensorHomMateLinearEquiv k Y S T g)) ▷ F.obj Z ≫
+        μ F Tᘁ Z ≫ F.map (tensorHomMateLinearEquiv k Z T R g') := by
+    rw [tensorHomMateLinearEquiv_tensor, F.map_comp, F.map_comp,
+      LaxMonoidal.associativity_inv_assoc, ← μ_natural_left_assoc]
     simp
   rw [inductionTerm_apply, inductionTerm_apply, inductionTerm_apply, hl]
   exact inductionTerm_tensor_aux _ _ _ _ _ _ hr
@@ -224,19 +225,19 @@ theorem whiskerLeft_ε_comp_inductionTerm_leftUnitor (A : C) :
       (ρ_ _).hom ≫ (λ_ _).inv ≫ ε F ▷ (F.obj A ⊗ V ⊗ F.obj Aᘁ) := by
   have hl : F.map (λ_ A).inv ≫ δ F (𝟙_ C) A = (λ_ (F.obj A)).inv ≫ ε F ▷ F.obj A := by
     simp only [map_leftUnitor_inv, Category.assoc, μ_δ, Category.comp_id]
-  have hr : F.obj Aᘁ ◁ ε F ≫ μ F Aᘁ (𝟙_ C) ≫ F.map (Center.inductionMate k (𝟙_ C) (λ_ A).hom) =
-      (ρ_ (F.obj Aᘁ)).hom := by
-    rw [Center.inductionMate_leftUnitor, LaxMonoidal.right_unitality]
+  have hr : F.obj Aᘁ ◁ ε F ≫ μ F Aᘁ (𝟙_ C) ≫
+      F.map (tensorHomMateLinearEquiv k (𝟙_ C) A A (λ_ A).hom) = (ρ_ (F.obj Aᘁ)).hom := by
+    rw [tensorHomMateLinearEquiv_leftUnitor, LaxMonoidal.right_unitality]
   rw [inductionTerm_apply, hl]
   calc
     _ = 𝟙 _ ⊗≫ (𝟙_ D ◁ (F.obj A ⊗ V ⊗ F.obj Aᘁ) ◁ ε F ≫
           ε F ▷ ((F.obj A ⊗ V ⊗ F.obj Aᘁ) ⊗ F.obj (𝟙_ C))) ⊗≫
           F.obj (𝟙_ C) ◁ F.obj A ◁ V ◁ (μ F Aᘁ (𝟙_ C) ≫
-            F.map (Center.inductionMate k (𝟙_ C) (λ_ A).hom)) := by
+            F.map (tensorHomMateLinearEquiv k (𝟙_ C) A A (λ_ A).hom)) := by
       monoidal
     _ = 𝟙 _ ⊗≫ ε F ▷ (F.obj A ⊗ V ⊗ F.obj Aᘁ) ⊗≫
           F.obj (𝟙_ C) ◁ F.obj A ◁ V ◁ (F.obj Aᘁ ◁ ε F ≫ μ F Aᘁ (𝟙_ C) ≫
-            F.map (Center.inductionMate k (𝟙_ C) (λ_ A).hom)) := by
+            F.map (tensorHomMateLinearEquiv k (𝟙_ C) A A (λ_ A).hom)) := by
       rw [whisker_exchange]; monoidal
     _ = _ := by rw [hr]; monoidal
 

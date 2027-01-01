@@ -84,20 +84,17 @@ and `Y ⟶ X` are isomorphic. The isomorphism is not canonical: it depends on de
 and `Y` into simple objects. -/
 theorem nonempty_linearEquiv_hom_comm (hX : IsSemisimpleObject X) (hY : IsSemisimpleObject Y) :
     Nonempty ((X ⟶ Y) ≃ₗ[R] (Y ⟶ X)) := by
+  -- Schur's lemma: there are no nonzero morphisms between simple objects of different classes.
+  have h₀ {A B : D} [Simple A] [Simple B] (h : SimpleClasses.classOf A ≠ SimpleClasses.classOf B) :
+      Subsingleton (A ⟶ B) := by
+    rwa [← not_nontrivial_iff_subsingleton, nontrivial_iff_exists_ne 0,
+      ← SimpleClasses.classOf_eq_iff_exists_ne_zero]
   have hs (A B : D) [Simple A] [Simple B] : Nonempty ((A ⟶ B) ≃ₗ[R] (B ⟶ A)) := by
-    by_cases h : Nonempty (A ≅ B)
-    · obtain ⟨e⟩ := h
+    by_cases h : SimpleClasses.classOf A = SimpleClasses.classOf B
+    · obtain ⟨e⟩ := (SimpleClasses.classOf_eq_iff_nonempty_iso A B).1 h
       exact ⟨CategoryTheory.Linear.homCongr R e e.symm⟩
-    · have h₁ (f : A ⟶ B) : f = 0 := by
-        by_contra hf
-        have := isIso_of_hom_simple hf
-        exact h ⟨asIso f⟩
-      have h₂ (f : B ⟶ A) : f = 0 := by
-        by_contra hf
-        have := isIso_of_hom_simple hf
-        exact h ⟨(asIso f).symm⟩
-      have : Subsingleton (A ⟶ B) := ⟨fun f g ↦ by rw [h₁ f, h₁ g]⟩
-      have : Subsingleton (B ⟶ A) := ⟨fun f g ↦ by rw [h₂ f, h₂ g]⟩
+    · have := h₀ h
+      have := h₀ (Ne.symm h)
       exact ⟨0⟩
   obtain ⟨ι, _, f, hf, hbf, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp hX
   obtain ⟨κ, _, g, hg, hbg, ⟨d⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp hY

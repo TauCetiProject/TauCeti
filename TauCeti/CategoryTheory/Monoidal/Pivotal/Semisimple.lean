@@ -40,8 +40,8 @@ pivotal structures and their traces are controlled by what happens on simple obj
   dimensions on simple objects are equal.
 * `TauCeti.sphericalCategory_iff_leftDim_eq_rightDim`: a pivotal structure is spherical if and
   only if its left and right dimensions agree on simple objects.
-* `TauCeti.leftTrace_app_eq_sum_simpleMultiplicities`: the left trace of a natural endomorphism of
-  the identity functor in terms of its left traces on simple objects.
+* `CategoryTheory.NatTrans.leftTrace_app_eq_sum_simpleMultiplicities`: the left trace of a
+  natural endomorphism of the identity functor in terms of its left traces on simple objects.
 
 ## References
 
@@ -125,7 +125,8 @@ attribute [local instance] Abelian.hasFiniteBiproducts
 /-- The left trace of a natural endomorphism `z` of the identity functor of a finite semisimple
 pivotal category on an object `X` is the sum of the left traces of `z` on the simple objects,
 weighted by their multiplicities in `X`. -/
-theorem leftTrace_app_eq_sum_simpleMultiplicities (z : 𝟭 C ⟶ 𝟭 C) (X : C) :
+theorem _root_.CategoryTheory.NatTrans.leftTrace_app_eq_sum_simpleMultiplicities (z : 𝟭 C ⟶ 𝟭 C)
+    (X : C) :
     leftTrace (X := X) (z.app X) =
       (simpleMultiplicities X).sum fun S n ↦ n • leftTrace (X := S.repr) (z.app S.repr) := by
   have : MonoidalPreadditive C := monoidalPreadditive_of_rightRigid C

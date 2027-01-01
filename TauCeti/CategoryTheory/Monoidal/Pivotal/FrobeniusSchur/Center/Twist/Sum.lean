@@ -13,7 +13,6 @@ import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon.Scalar
 import TauCeti.CategoryTheory.Monoidal.Center.Ribbon
 import TauCeti.CategoryTheory.Monoidal.Center.Semisimple
 import TauCeti.CategoryTheory.Monoidal.Pivotal.Semisimple
-import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
 import TauCeti.CategoryTheory.Semisimple.Finrank
 import TauCeti.CategoryTheory.Simple.Rigid
 
@@ -43,8 +42,10 @@ simple object of the centre and on its dual.
 ## Main results
 
 * `CategoryTheory.Center.frobeniusSchurZIndicator_smul_globalDim_eq_sum`: the formula above;
-* `CategoryTheory.Center.frobeniusSchurIndicator_eq_inv_globalDim_mul_sum`: the formula for
-  `ν_n(V)` in `k`, for `n > 0` and `dim C ≠ 0`;
+* `CategoryTheory.Center.frobeniusSchurZIndicator_eq_inv_globalDim_mul_sum`: the formula divided by
+  `dim C ≠ 0`, for every integer `n`;
+* `CategoryTheory.Center.frobeniusSchurIndicator_eq_inv_globalDim_mul_sum`: the same formula for the
+  `n`-th Frobenius–Schur indicator, for `n > 0`;
 * `CategoryTheory.Center.frobeniusSchurZIndicator_neg_one`: `ν_{n,-1}(V) = ν_{-n,1}(V)`, for
   spherical `C` with `dim C ≠ 0`.
 
@@ -97,23 +98,45 @@ theorem frobeniusSchurZIndicator_smul_globalDim_eq_sum [IsFiniteSemisimpleCatego
     -- The value of `mapAut` at an automorphism of `𝟭` is its component at `Y`, as for `h`.
     rfl
   have h := congrArg Hom.f
-    (leftTrace_app_eq_sum_simpleMultiplicities z ((induction k C).obj V))
+    (NatTrans.leftTrace_app_eq_sum_simpleMultiplicities z ((induction k C).obj V))
   rw [← hz, leftTrace_f, leftTrace_twist_zpow_induction_obj, Finsupp.sum_fintype _ _ (by simp),
     sum_f] at h
   rw [h]
   refine Finset.sum_congr rfl fun X _ ↦ ?_
-  rw [← hz, twist_zpow_hom_eq_twistScalar_zpow_smul (bijective_algebraMap_end_of_simple k X.repr),
-    leftTrace_smul, leftTrace_id, induction_obj,
-    simpleMultiplicities_inductionCenterObj_apply_eq_finrank, nsmul_f, smul_f, leftDim_f,
-    ← Nat.cast_smul_eq_nsmul k]
+  rw [← hz, twist_zpow_hom_eq_twistScalar_zpow_smul (bijective_algebraMap_end_of_simple k X.repr)]
+  simp only [induction_obj, simpleMultiplicities_inductionCenterObj_apply_eq_finrank,
+    leftTrace_smul, leftTrace_id, smul_f, leftDim_f, ← Nat.cast_smul_eq_nsmul k]
   -- `leftDim X.repr.1` is an endomorphism of the unit of `C`, which is by definition the object
   -- underlying the unit of the centre. `rw` does not see this.
   exact (smul_smul _ _ _).trans (congrArg (· • _) (mul_comm _ _))
 
+/-- If the global dimension of `C` is not zero, then for every integer `n` the indicator
+`ν_{n,1}(V)` is `(dim C)⁻¹ ∑ X, θ_X^n · dim Hom_C(X, V) · d(X)`, the sum over the simple classes `X`
+of the centre. Here `θ_X` is the scalar of the twist of the centre on `X`, and `dim C` and the left
+dimension `d(X)` are read in `k`. -/
+theorem frobeniusSchurZIndicator_eq_inv_globalDim_mul_sum (hdim : globalDim C ≠ 0) (n : ℤ) :
+    frobeniusSchurZIndicator (𝟙_ (Center C)) V k n 1 =
+      (endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)))⁻¹ *
+        ∑ X : SimpleClasses (Center C),
+          ((twistScalar (bijective_algebraMap_end_of_simple k X.repr) ^ n : kˣ) : k) *
+            Module.finrank k (X.repr.1 ⟶ V) *
+              endAlgEquivOfSimple k (𝟙_ C) (End.of (leftDim X.repr.1)) := by
+  have := isFiniteSemisimpleCategory_of_globalDim_ne_zero k hdim
+  have h₀ : endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ≠ 0 := fun h ↦ hdim <| by
+    simpa using (endAlgEquivOfSimple_apply_eq_iff _ _).1 h
+  let φ : (𝟙_ C ⟶ 𝟙_ C) ≃ₗ[k] k :=
+    (End.linearEquiv (R := k) (X := 𝟙_ C)).symm.trans (endAlgEquivOfSimple k (𝟙_ C)).toLinearEquiv
+  -- By definition `End.linearEquiv.symm` is `End.of`.
+  have hφ (f : 𝟙_ C ⟶ 𝟙_ C) : φ f = endAlgEquivOfSimple k (𝟙_ C) (End.of f) := rfl
+  have h := congrArg φ (frobeniusSchurZIndicator_smul_globalDim_eq_sum k V n)
+  simp only [map_smul, map_sum] at h
+  rw [eq_inv_mul_iff_mul_eq₀ h₀, mul_comm]
+  simpa only [hφ, smul_eq_mul] using h
+
 /-- **Ng–Schauenburg**: if the global dimension of `C` is not zero, then for `n > 0` the `n`-th
-Frobenius–Schur indicator of `V` is `(dim C)⁻¹ ∑ X, θ_X^n · dim Hom_C(X, V) · d(X)`, the sum over
-the simple classes `X` of the centre. Here `θ_X` is the scalar of the twist of the centre on `X`,
-and `dim C` and the left dimension `d(X)` are read in `k`. -/
+Frobenius–Schur indicator of `V` is `(dim C)⁻¹ ∑ X, θ_X^n · dim Hom_C(X, V) · d(X)`. This is the
+case of positive integers of
+`CategoryTheory.Center.frobeniusSchurZIndicator_eq_inv_globalDim_mul_sum`. -/
 theorem frobeniusSchurIndicator_eq_inv_globalDim_mul_sum (hdim : globalDim C ≠ 0) (n : ℕ+) :
     TauCeti.frobeniusSchurIndicator k V n =
       (endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)))⁻¹ *
@@ -121,17 +144,9 @@ theorem frobeniusSchurIndicator_eq_inv_globalDim_mul_sum (hdim : globalDim C ≠
           ((twistScalar (bijective_algebraMap_end_of_simple k X.repr) : kˣ) : k) ^ (n : ℕ) *
             Module.finrank k (X.repr.1 ⟶ V) *
               endAlgEquivOfSimple k (𝟙_ C) (End.of (leftDim X.repr.1)) := by
-  have := isFiniteSemisimpleCategory_of_globalDim_ne_zero k hdim
-  have h₀ : endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ≠ 0 := fun h ↦ hdim <| by
-    simpa using (endAlgEquivOfSimple_apply_eq_iff _ _).1 h
-  let φ : (𝟙_ C ⟶ 𝟙_ C) →ₗ[k] k :=
-    { toFun f := endAlgEquivOfSimple k (𝟙_ C) (End.of f)
-      map_add' f g := by simp
-      map_smul' c f := by simp }
-  have h := congrArg φ (frobeniusSchurZIndicator_smul_globalDim_eq_sum k V (n : ℕ))
-  rw [frobeniusSchurZIndicator_natCast, frobeniusSchurIndicator_unit, map_smul, map_sum] at h
-  rw [eq_inv_mul_iff_mul_eq₀ h₀, mul_comm]
-  simpa [φ] using h
+  simpa only [frobeniusSchurZIndicator_natCast, frobeniusSchurIndicator_unit, zpow_natCast,
+    Units.val_pow_eq_pow_val] using
+      frobeniusSchurZIndicator_eq_inv_globalDim_mul_sum k V hdim ((n : ℕ) : ℤ)
 
 omit [Fintype (SimpleClasses (Center C))] in
 /-- **The inverse rotation**: if `C` is spherical and its global dimension is not zero, then

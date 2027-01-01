@@ -86,11 +86,11 @@ theorem δ_whiskerRight_comp_inductionTerm (X : C) {A B Y Y' : C} (g : Y ⊗ B �
       μ F (A ⊗ X ⊗ Aᘁ) Y ≫ F.map (Center.inductionTerm k X g f) ≫
         δ F Y' (B ⊗ X ⊗ Bᘁ) ≫ F.obj Y' ◁ (δ F B (X ⊗ Bᘁ) ≫ F.obj B ◁ δ F X Bᘁ) := by
   have h₁ : Center.inductionTerm k X g f = (α_ _ _ _).hom ≫ A ◁ (α_ _ _ _).hom ≫
-      f ▷ (X ⊗ Aᘁ ⊗ Y) ≫ (α_ _ _ _).hom ≫ Y' ◁ B ◁ X ◁ Center.inductionMate k Y g := by
+      f ▷ (X ⊗ Aᘁ ⊗ Y) ≫ (α_ _ _ _).hom ≫ Y' ◁ B ◁ X ◁ tensorHomMateLinearEquiv k Y A B g := by
     rw [Center.inductionTerm_apply]; monoidal
   have h₂ : inductionTerm k F (F.obj X) g f = (α_ _ _ _).hom ≫ F.obj A ◁ (α_ _ _ _).hom ≫
       (F.map f ≫ δ F Y' B) ▷ (F.obj X ⊗ F.obj Aᘁ ⊗ F.obj Y) ≫ (α_ _ _ _).hom ≫
-        F.obj Y' ◁ F.obj B ◁ F.obj X ◁ (μ F Aᘁ Y ≫ F.map (Center.inductionMate k Y g)) := by
+        F.obj Y' ◁ F.obj B ◁ F.obj X ◁ (μ F Aᘁ Y ≫ F.map (tensorHomMateLinearEquiv k Y A B g)) := by
     rw [inductionTerm_apply]; monoidal
   rw [h₁, h₂]
   simp only [Functor.map_comp, Functor.Monoidal.map_whiskerRight,
