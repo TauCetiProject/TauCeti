@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Group.ForwardDiff
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.GFinite
+public import Mathlib.Topology.Algebra.Monoid.Defs
+public import Mathlib.Topology.Algebra.ConstMulAction
+import Mathlib.Topology.Algebra.Monoid
 
 /-!
 # Functions on a monoid under right translation
@@ -19,7 +22,8 @@ Pullback along a map `ℓ` from `G` to an additive monoid with `ℓ (x * z) = �
 forward difference with step `h` to the operator `R(z) - 1`. Conversely, pullback along a map `φ`
 from an additive monoid to `G` with `φ (m + h) = φ m * z` carries `R(z) - 1` to the forward
 difference with step `h`. Pullback along a surjective homomorphism preserves and reflects the
-property that the translates of a function span a finite-dimensional space.
+property that the translates of a function span a finite-dimensional space. For a topological monoid
+the translates of a continuous function span a space of continuous functions.
 
 ## Main results
 
@@ -28,6 +32,8 @@ property that the translates of a function span a finite-dimensional space.
   `R(z) - 1`.
 * `Representation.isGFinite_rightRegular_comp_iff`: finiteness of a function under right translation
   can be tested after composition with a surjective homomorphism.
+* `Representation.continuous_of_mem_span_rightRegular`: the functions in the span of the right
+  translates of a continuous function are continuous.
 -/
 
 public section
@@ -86,5 +92,19 @@ theorem isGFinite_rightRegular_comp_iff (hp : Function.Surjective p) {g : G → 
   exact ⟨.of_injective q hq, .map q⟩
 
 end GFinite
+
+/-- The functions in the span of the right translates of a continuous function are continuous. -/
+theorem continuous_of_mem_span_rightRegular {k G V : Type*} [Semiring k] [Monoid G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommMonoid V] [Module k V]
+    [TopologicalSpace V] [ContinuousAdd V] [ContinuousConstSMul k V] {f g : G → V}
+    (hf : Continuous f) (hg : g ∈ Submodule.span k (Set.range fun y ↦ rightRegular k G V y f)) :
+    Continuous g := by
+  induction hg using Submodule.span_induction with
+  | mem g hg =>
+    obtain ⟨y, rfl⟩ := hg
+    exact (hf.comp (continuous_mul_const y)).congr fun x ↦ by simp
+  | zero => exact continuous_zero
+  | add g g' _ _ h h' => exact h.add h'
+  | smul c g _ h => exact h.const_smul c
 
 end Representation

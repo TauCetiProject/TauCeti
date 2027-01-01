@@ -75,6 +75,14 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-! ### Exponential polynomials as smooth functions -/
 
+/-- The norm of the idele class of an adelic point of `𝔾ₘ` is the idele norm of its coordinate. -/
+@[simp]
+theorem ideleClassNorm_toIdeleClass
+    (p : (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) × FiniteAdelicPoints (𝓞 K) K K[T;T⁻¹]) :
+    ideleClassNorm (toIdeleClass (𝓞 K) K p) =
+      ideleNorm (pointsMulEquiv ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K K[T;T⁻¹]).symm p)) := by
+  rw [toIdeleClass_apply, ideleClassNorm_mk]
+
 variable (K) in
 /-- The exponential polynomial `∑ χ, χ(x) P_χ(log |x|)` on the adelic points of `𝔾ₘ`, as a smooth
 function of finite level, for a finitely supported family of polynomials `P_χ` indexed by the Hecke
@@ -111,8 +119,8 @@ theorem heckeExponentialPolynomial_apply (c : HeckeCharacter K →₀ ℂ[X])
   | single χ P =>
     rw [heckeExponentialPolynomial_single, exponentialPolynomial_single,
       adelicSmoothFunctions.mulCharacter_apply, GroupLike.aeval_logIdeleNorm_apply,
-      heckeCharacterComp_groupLikeT_apply, characterValue_groupLikeT, toIdeleClass_apply,
-      ideleClassNorm_mk]
+      heckeCharacterComp_groupLikeT_apply, characterValue_groupLikeT,
+      ← ideleClassNorm_toIdeleClass]
 
 /-- A smooth function that is the pullback of a function `g` on the idele class group is finite
 under right translation exactly when `g` is. -/

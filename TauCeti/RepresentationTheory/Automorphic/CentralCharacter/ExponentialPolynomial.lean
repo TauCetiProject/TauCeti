@@ -71,17 +71,6 @@ section Group
 variable {A : Type*} [Group A] [TopologicalSpace A] [SeparatelyContinuousMul A] {f : A → ℂ}
   {ℓ : A → ℝ}
 
-/-- The functions in the span of the right translates of a continuous function are continuous. -/
-private theorem continuous_of_mem_span_rightRegular (hc : Continuous f) {g : A → ℂ}
-    (hg : g ∈ Submodule.span ℂ (Set.range fun y ↦ Representation.rightRegular ℂ A ℂ y f)) :
-    Continuous g := by
-  have hle : Submodule.span ℂ (Set.range fun y ↦ Representation.rightRegular ℂ A ℂ y f) ≤
-      LinearMap.range (FunLike.coeLinearMap ℂ C(A, ℂ)) :=
-    Submodule.span_le.2 <| Set.range_subset_iff.2 fun y ↦
-      ⟨⟨fun x ↦ f (x * y), hc.comp (continuous_mul_const y)⟩, by ext; simp⟩
-  obtain ⟨w, rfl⟩ := hle hg
-  exact w.continuous
-
 /-- A continuous function with trivial generalized central character for a subgroup `Z` is invariant
 under right translation by every element of `Z` whose powers stay in a compact set. -/
 theorem HasGeneralizedCentralCharacter.apply_mul_eq_of_isCompact
@@ -277,7 +266,7 @@ private theorem HasGeneralizedCentralCharacter.exists_continuousMonoidHom_eq
     simp [ρ]
   have hχ : χ = η.comp (⊤ : Subgroup A).subtype := hvχ.character_unique_of_nonzero
     (hasCentralCharacter_iff.2 fun z g ↦ hv z g).hasGeneralizedCentralCharacter hv0
-  have hvc : Continuous v := continuous_of_mem_span_rightRegular hc hvS
+  have hvc : Continuous v := Representation.continuous_of_mem_span_rightRegular hc hvS
   have hv1 : v 1 ≠ 0 := fun h ↦ hv0 (funext fun y ↦ by simpa [h] using hv y 1)
   have hη : Continuous η := Units.isEmbedding_val₀.continuous_iff.2 <|
     (hvc.div_const (v 1)).congr fun y ↦ by
@@ -326,7 +315,7 @@ theorem mem_range_exponentialPolynomial_iff [SeparatelyContinuousMul A]
   have hmem := Submodule.span_mono (Set.range_comp_subset_range (⊤ : Subgroup A).subtype
     fun y ↦ Representation.rightRegular ℂ A ℂ y f) (hF χ).2
   exact (hF χ).1.mem_range_exponentialPolynomial hℓ hq hK
-    (continuous_of_mem_span_rightRegular hc hmem) <| (Representation.mem_gFiniteSubmodule _).1 <|
+    (Representation.continuous_of_mem_span_rightRegular hc hmem) <| (Representation.mem_gFiniteSubmodule _).1 <|
       Submodule.span_le.2 (Set.range_subset_iff.2 fun y ↦
         (Representation.mem_gFiniteSubmodule _).2 (hfin.apply y)) hmem
 
