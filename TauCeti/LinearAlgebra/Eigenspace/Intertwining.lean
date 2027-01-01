@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 
 /-!
 # Eigenvalues and intertwining maps
@@ -21,6 +22,10 @@ If instead `X` is surjective, over any commutative ring and with no finiteness a
 maximal generalized eigenspaces of `A` for the scalars in a set `S` span `E`, then those of `B` for
 the scalars in `S` span `F`
 (`Module.End.biSup_maxGenEigenspace_eq_top_of_surjective_of_comp_eq`).
+
+If `X` maps a vector to an eigenvector of `B` with eigenvalue `μ`, where `E` is finite-dimensional
+over an arbitrary field, then `μ` is an eigenvalue of `A`
+(`Module.End.hasEigenvalue_of_comp_eq_of_hasEigenvector`).
 
 A nonzero map `X : E →ₗ[K] F` satisfying `A (X w) = X (B w) + z • X w` forces `z` to be a
 difference of spectral values of `A` and `B`, when `E` is finite-dimensional and `K` is
@@ -69,6 +74,29 @@ theorem range_le_biSup_maxGenEigenspace_of_iSup_eq_top {A : End R M} {B : End R 
       (le_biSup B.maxGenEigenspace (hS μ (HasUnifEigenvalue.lt zero_lt_one hμ)))
 
 end CommRing
+
+/-- Let `X : E →ₗ[K] F` intertwine an endomorphism `A` of a finite-dimensional vector space with an
+endomorphism `B` of `F`. If the image of `X` contains an eigenvector of `B` with eigenvalue `μ`,
+then `μ` is an eigenvalue of `A`. -/
+theorem hasEigenvalue_of_comp_eq_of_hasEigenvector {K E F : Type*} [Field K] [AddCommGroup E]
+    [Module K E] [FiniteDimensional K E] [AddCommGroup F] [Module K F] {A : End K E} {B : End K F}
+    {X : E →ₗ[K] F} (h : B ∘ₗ X = X ∘ₗ A) {v : E} {μ : K} (hv : B.HasEigenvector μ (X v)) :
+    A.HasEigenvalue μ := by
+  refine hasEigenvalue_of_isRoot ?_
+  -- The minimal polynomial of `A` annihilates `X v`, on which `B` acts by `μ`.
+  have hpow (n : ℕ) (x : E) : X ((A ^ n) x) = (B ^ n) (X x) := by
+    induction n generalizing x with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ, pow_succ, mul_apply_eq_comp, mul_apply_eq_comp, ih, ← LinearMap.comp_apply B, h,
+        LinearMap.comp_apply]
+  have hp (p : Polynomial K) (x : E) : X (Polynomial.aeval A p x) = Polynomial.aeval B p (X x) := by
+    induction p using Polynomial.induction_on' with
+    | add p q hp hq => simp [hp, hq]
+    | monomial n a => simp [Polynomial.aeval_monomial, hpow]
+  have h1 := hp (minpoly K A) v
+  rw [minpoly.aeval, LinearMap.zero_apply, map_zero, aeval_apply_of_hasEigenvector hv] at h1
+  exact (smul_eq_zero.1 h1.symm).resolve_right hv.2
 
 variable {K E F : Type*} [Field K] [IsAlgClosed K] [AddCommGroup E] [Module K E]
   [FiniteDimensional K E] [AddCommGroup F] [Module K F]

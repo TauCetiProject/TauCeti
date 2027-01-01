@@ -30,6 +30,10 @@ integrable on each piece of a countable measurable partition of a set off which 
 everywhere (`MeasureTheory.AEFinStronglyMeasurable.exists_pairwise_disjoint_integrableOn`). This
 reduces statements about such functions to statements about integrable ones, piece by piece.
 
+A function which is at most `B i` in norm on the `i`-th member of a countable cover is integrable if
+`∑ i, B i * w i` converges for upper bounds `w i` of the measures of the members
+(`MeasureTheory.integrable_of_summable_mul_measure`).
+
 A map into a Borel space that is continuous at almost every point is almost everywhere measurable,
 with no measurability hypothesis (`TauCeti.aemeasurable_of_ae_continuousAt`): its continuity set has
 full measure, hence is null-measurable, and Mathlib's `ContinuousOn.aemeasurable₀` applies. This is
@@ -47,6 +51,31 @@ public section
 open Function Set
 
 namespace MeasureTheory
+
+/-- **Integrability by a countable cover.** Let `S i` be a countable cover on which an almost
+everywhere strongly measurable function `f` satisfies `‖f x‖ ≤ B i`, and let `w i` be real
+upper bounds of the measures of the `S i`. If `∑ i, B i * w i` converges, then `f` is integrable. -/
+theorem integrable_of_summable_mul_measure {X ι : Type*} [MeasurableSpace X] [Countable ι]
+    {μ : Measure X} {E : Type*} [NormedAddCommGroup E] {f : X → E} (hf : AEStronglyMeasurable f μ)
+    {S : ι → Set X} (hcov : ⋃ i, S i = Set.univ) {B w : ι → ℝ}
+    (hB : ∀ i, ∀ x ∈ S i, ‖f x‖ ≤ B i) (hw : ∀ i, μ (S i) ≤ ENNReal.ofReal (w i))
+    (hsum : Summable fun i ↦ B i * w i) :
+    Integrable f μ := by
+  refine ⟨hf, (hasFiniteIntegral_iff_norm f).2 ?_⟩
+  calc ∫⁻ x, ENNReal.ofReal ‖f x‖ ∂μ
+      = ∫⁻ x in ⋃ i, S i, ENNReal.ofReal ‖f x‖ ∂μ := by rw [hcov, Measure.restrict_univ]
+    _ ≤ ∑' i, ∫⁻ x in S i, ENNReal.ofReal ‖f x‖ ∂μ := lintegral_iUnion_le _ _
+    _ ≤ ∑' i, ENNReal.ofReal (B i * w i) := tsum_le_tsum fun i ↦ by
+        rcases (S i).eq_empty_or_nonempty with h | ⟨x, hx⟩
+        · simp [h]
+        calc _ ≤ ∫⁻ _ in S i, ENNReal.ofReal (B i) ∂μ :=
+              setLIntegral_mono_ae aemeasurable_const <| .of_forall fun x hx ↦
+                ENNReal.ofReal_le_ofReal (hB i x hx)
+          _ ≤ _ := by
+            rw [setLIntegral_const, ENNReal.ofReal_mul ((norm_nonneg _).trans (hB i x hx))]
+            gcongr
+            exact hw i
+    _ < ⊤ := hsum.tsum_ofReal_lt_top
 
 /-- Weighting a zero extension is integrable exactly when the weighted function is
 integrable on the null-measurable set. The weight need not be measurable. -/

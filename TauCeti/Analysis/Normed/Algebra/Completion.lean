@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Analysis.Normed.Module.Completion
 
 /-!
@@ -19,7 +20,8 @@ The construction factors the one used for the Monsky–Washnitzer algebra in
 `TauCeti.RingTheory.Dagger.Completion`.
 
 The file also records that the completion of a seminormed algebra, commutative or not, is a
-normed algebra (`UniformSpace.Completion.instNormedAlgebraOfSeminormedRing`).
+normed algebra (`UniformSpace.Completion.instNormedAlgebraOfSeminormedRing`), and that the spectrum
+of an element can only shrink in the completion (`UniformSpace.Completion.spectrum_coe_subset`).
 -/
 
 public section
@@ -33,6 +35,15 @@ commutative rings only; the scalar action is the one of the completed normed spa
 instance UniformSpace.Completion.instNormedAlgebraOfSeminormedRing {𝕜 R : Type*}
     [NormedField 𝕜] [SeminormedRing R] [NormedAlgebra 𝕜 R] : NormedAlgebra 𝕜 (Completion R) where
   norm_smul_le := norm_smul_le
+
+/-- The spectrum of an element of a seminormed algebra contains its spectrum in the completion. -/
+theorem UniformSpace.Completion.spectrum_coe_subset (𝕜 : Type*) {R : Type*} [NormedField 𝕜]
+    [SeminormedRing R] [NormedAlgebra 𝕜 R] (a : R) :
+    spectrum 𝕜 (a : Completion R) ⊆ spectrum 𝕜 a := fun z hz ↦ by
+  by_contra hza
+  have h := (spectrum.notMem_iff.1 hza).map (Completion.coeRingHom (α := R))
+  rw [map_sub] at h
+  exact spectrum.mem_iff.1 hz h
 
 namespace AlgHom
 

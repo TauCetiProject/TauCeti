@@ -29,6 +29,8 @@ block-scalar matrix on the Lie algebra `𝔫` of the unipotent radical:
 * `TauCeti.BlockTriangularGroup.blockScalar_eq_blockScalar_iff`: a block-scalar matrix determines
   the values of the family at the ranks which occur.
 * `TauCeti.BlockTriangularGroup.coe_blockScalar_const`: a constant family gives a scalar matrix.
+* `TauCeti.BlockTriangularGroup.blockScalar_mem_leviSubgroup`: block-scalar matrices lie in the Levi
+  subgroup.
 * `TauCeti.BlockTriangularGroup.commute_blockScalar`: block-scalar matrices commute with the Levi
   subgroup.
 * `TauCeti.BlockTriangularGroup.reindex_blockScalar`: relabelling the indices carries block-scalar
@@ -62,6 +64,10 @@ variable {b}
 theorem coe_blockScalar (u : α → Rˣ) :
     (blockScalar b u : GL m R) = GeneralLinearGroup.diagonal fun i ↦ u (b i) :=
   (rfl)
+
+/-- Block-scalar matrices lie in the Levi subgroup. -/
+theorem blockScalar_mem_leviSubgroup (u : α → Rˣ) : (blockScalar b u : GL m R) ∈ leviSubgroup b R :=
+  coe_blockScalar (b := b) u ▸ diagGL_mem_leviSubgroup b _
 
 /-- A constant family gives a scalar matrix. -/
 theorem coe_blockScalar_const (c : Rˣ) :

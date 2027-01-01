@@ -40,6 +40,8 @@ a character `ω` with `|ι (ω z)| = 1` for all `z`. For `E = ℂ` and `ι = Rin
 * `Representation.HasIotaUnitaryCentralCharacter.charTwist`: twists by characters which are
   unitary at `ι` on `Z`.
 * `Representation.HasIotaUnitaryCentralCharacter.dual`: the dual representation.
+* `Representation.hasIotaUnitaryCentralCharacter_subtype_range_iff`: the condition only depends on
+  the image of `ζ`.
 * `Representation.hasIotaUnitaryCentralCharacter_ofLinearCharacter_iff`: the condition for a
   character of `G`.
 * `Representation.hasIotaUnitaryCentralCharacter_baseChange_iff`,
@@ -127,6 +129,29 @@ theorem HasIotaUnitaryCentralCharacter.dual {G : Type*} [Group G] {ρ : Represen
   have hv : ρ (ζ z)⁻¹ v = (ω z : E)⁻¹ • v := by
     rw [eq_inv_smul_iff₀ (ω z).ne_zero, ← hω, self_inv_apply]
   simp [dual_apply, Module.Dual.transpose_apply, hv]
+
+/-- **Parametrisations of a subgroup.** The condition along a homomorphism `ζ : Z →* G` of groups
+only depends on the image of `ζ`: it is the condition along the inclusion of this subgroup. -/
+theorem hasIotaUnitaryCentralCharacter_subtype_range_iff {G Z : Type*} [Group G] [Group Z]
+    {ρ : Representation E G V} {ζ : Z →* G} :
+    HasIotaUnitaryCentralCharacter ι ρ ζ.range.subtype ↔ HasIotaUnitaryCentralCharacter ι ρ ζ := by
+  refine ⟨fun ⟨ω, hω, h⟩ ↦ ⟨ω.comp ζ.rangeRestrict, fun z ↦ hω (ζ.rangeRestrict z), fun _ ↦ h _⟩,
+    fun ⟨ω, hω, h⟩ ↦ ?_⟩
+  cases subsingleton_or_nontrivial V with
+  | inl _ => exact hasIotaUnitaryCentralCharacter_of_subsingleton
+  | inr _ =>
+    obtain ⟨v, hv⟩ := exists_ne (0 : V)
+    have hker : ζ.rangeRestrict.ker ≤ ω.ker := fun z hz ↦ by
+      rw [MonoidHom.ker_rangeRestrict, MonoidHom.mem_ker] at hz
+      refine Units.ext (smul_left_injective E hv ?_)
+      simpa [hz] using (hω z v).symm
+    have hlift (z : Z) : ζ.rangeRestrict.liftOfSurjective ζ.rangeRestrict_surjective ⟨ω, hker⟩
+        (ζ.rangeRestrict z) = ω z := MonoidHom.liftOfRightInverse_comp_apply _ _ _ ⟨ω, hker⟩ z
+    refine ⟨ζ.rangeRestrict.liftOfSurjective ζ.rangeRestrict_surjective ⟨ω, hker⟩, fun y v ↦ ?_,
+      fun y ↦ ?_⟩ <;> obtain ⟨z, rfl⟩ := ζ.rangeRestrict_surjective y
+    · rw [hlift]
+      exact hω z v
+    · rw [hlift, h]
 
 /-- The line of a character `χ` of `G` has an `ι`-unitary central character exactly when the values
 of `χ ∘ ζ` have absolute value `1` at `ι`. -/

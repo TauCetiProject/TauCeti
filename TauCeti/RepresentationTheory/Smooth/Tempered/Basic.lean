@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Haar.BlockScalarModulus
 public import TauCeti.RepresentationTheory.CentralCharacter.Unitary
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.BlockExponent
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 import TauCeti.NumberTheory.LocalField.Uniformizer
@@ -36,7 +37,9 @@ square root of the modulus character.
 
 With a strict inequality away from the elements which are compact modulo the centre, one obtains
 Casselman's criterion for square-integrability modulo the centre. This file defines the strict
-condition and proves that it implies temperedness; matrix coefficients are not considered.
+condition and proves that it implies temperedness. The equivalence with square-integrability is
+`Representation.isIotaSquareIntegrableMod_center_iff_satisfiesStrictCasselmanCriterion`, in
+`TauCeti.RepresentationTheory.Smooth.SquareIntegrable.Casselman`.
 
 All rankings are allowed, so `P` runs over the parabolic subgroups containing the diagonal torus. It
 suffices to consider the monotone rankings, which give the standard parabolic subgroups
@@ -50,6 +53,8 @@ and the condition is a consequence of the unitarity of the central character.
 
 ## Main results
 
+* `Representation.hasIotaUnitaryCentralCharacter_center_iff`: the condition on the central character
+  along the centre and along the scalar matrices.
 * `Representation.HasIotaUnitaryCentralCharacter.norm_exponent_eq_one`: the exponents of a smooth
   representation with `ι`-unitary central character have absolute value `1` at `ι` on the elements
   which are compact modulo the centre.
@@ -84,6 +89,15 @@ variable {F V W m α : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
 namespace Representation
 
 open TauCeti
+
+omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
+/-- For `GL m F`, an `ι`-unitary central character along the inclusion of the centre is the same as
+one along the scalar matrices. -/
+theorem hasIotaUnitaryCentralCharacter_center_iff {E : Type*} [Field E] [AddCommGroup V]
+    [Module E V] {ι : E →+* ℂ} {ρ : Representation E (GL m F) V} :
+    HasIotaUnitaryCentralCharacter ι ρ (Subgroup.center (GL m F)).subtype ↔
+      HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m) := by
+  rw [GeneralLinearGroup.center_eq_range_scalar, hasIotaUnitaryCentralCharacter_subtype_range_iff]
 
 /-- **Exponents are unitary on the elements which are compact modulo the centre.** Let `χ` be an
 exponent of a smooth representation with `ι`-unitary central character. If `a` is compact modulo the
@@ -153,8 +167,8 @@ admissible, its central character is unitary, and every exponent `χ` along ever
 satisfies `|χ a| < δ_P(a) ^ (1/2)` at every point of the negative cone, walls included, except those
 which are compact modulo the centre (`TauCeti.blockCompactModCenter`). Casselman proved that this
 characterises the admissible representations with unitary central character whose matrix
-coefficients are square-integrable modulo the centre. That theorem is not used here, and this
-file makes no statement about matrix coefficients. -/
+coefficients are square-integrable modulo the centre; see
+`Representation.isIotaSquareIntegrableMod_center_iff_satisfiesStrictCasselmanCriterion`. -/
 @[mk_iff]
 structure SatisfiesStrictCasselmanCriterion : Prop extends IsAdmissible ρ where
   /-- The central character is unitary. -/

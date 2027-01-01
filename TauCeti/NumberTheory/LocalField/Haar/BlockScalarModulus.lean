@@ -33,6 +33,7 @@ exponents of representations of `GL m F` are inequalities on the negative cone i
 * `TauCeti.blockScalarModulus_eq_prod`: `δ_P(a) = ∏_{b i < b j} |a (b i)| / |a (b j)|`.
 * `TauCeti.blockScalarModulus_le_one`, `TauCeti.blockScalarModulus_lt_one`: the modulus on the
   negative cone.
+* `TauCeti.blockScalarModulus_comp_of_monotone`: the modulus for a coarser ranking.
 
 ## References
 
@@ -189,5 +190,19 @@ theorem blockScalarModulus_comp_symm {n : Type*} [Fintype n] [DecidableEq n] (e 
     blockScalarModulus F (b ∘ e.symm) a = blockScalarModulus F b a := by
   simp only [blockScalarModulus_eq_prod, Finset.prod_filter]
   exact Fintype.prod_equiv (e.prodCongr e).symm _ _ fun p ↦ by simp
+
+/-- **The modulus of a coarser ranking.** For a monotone map `g` of ranks, the modulus along `g ∘ b`
+of a family `a` is the modulus along `b` of the family `a ∘ g`: the roots on which the two products
+differ have the value `1` on `a ∘ g`. -/
+theorem blockScalarModulus_comp_of_monotone {β : Type*} [LinearOrder β] {g : α → β}
+    (hg : Monotone g) (a : β → Fˣ) :
+    blockScalarModulus F b (a ∘ g) = blockScalarModulus F (g ∘ b) a := by
+  rw [blockScalarModulus_eq_prod, blockScalarModulus_eq_prod]
+  refine (Finset.prod_subset (fun p hp ↦ ?_) fun p hp hp' ↦ ?_).symm
+  · simpa using hg.reflect_lt (by simpa using hp)
+  · have h : g (b p.1) = g (b p.2) :=
+      le_antisymm (hg (by simpa using hp : b p.1 < b p.2).le) (by simpa using hp')
+    simp only [Function.comp_apply, h]
+    exact div_self ((normalizedAbsoluteValue F).ne_zero (Units.ne_zero _))
 
 end TauCeti

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 public import TauCeti.LinearAlgebra.End.Stable
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Jacquet
@@ -13,7 +14,6 @@ public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Set.Function
-import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
@@ -57,7 +57,9 @@ they apply to every model of the Jacquet module.
 * `Representation.isNilpotent_invariantsUOperator`: if `V^K` is finitely generated and contained in
   `V(N)`, the powers of `t` contract `N` into `K`, and `U_t ^ m = U_{t ^ m}` on `V^K` for all `m`,
   then `U_t` is nilpotent on `V^K`.
-* `Representation.IntertwiningMap.map_uOperator_apply`: `pr (U v) = a (pr v)` on `V^K`.
+* `Representation.IntertwiningMap.map_uOperator_apply`,
+  `Representation.IntertwiningMap.map_uOperator_apply_of_mem_positiveSubmonoid`:
+  `pr (U v) = a (pr v)` on `V^K`.
 * `Representation.IntertwiningMap.apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero`:
   the kernel of `pr` on `V^K`.
 * `Representation.IntertwiningMap.exists_apply_eq_apply_pow_apply`: the image of `V^K` under `pr`.
@@ -180,6 +182,21 @@ theorem map_uOperator_apply
   have h := (pr.invariantsComap K ⟨v, hv⟩).property
   rw [coe_invariantsComap_apply] at h
   exact pr.map_uOperator_apply_of_forall_apply_eq hN hK hdec ha h fun l hl ↦ hv ⟨_, hL l hl⟩
+
+/-- Let `K` have an Iwahori factorization with respect to `N`, `φ` and `N'`, let `a` be positive
+with `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)`, and let `pr` kill the vectors `n v - v` with `n ∈ N`. Then `pr`
+intertwines the operator `U = e_K ∘ ρ(φ a)` on `V^K` with `J a`. -/
+theorem map_uOperator_apply_of_mem_positiveSubmonoid {N' : Subgroup G}
+    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
+    (hK : TauCeti.HasUnitProOrder A K) (hf : K.HasIwahoriFactorization N N' φ)
+    (ha : a ∈ K.positiveSubmonoid N N' φ)
+    (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
+    {v : V} (hv : v ∈ invariants (ρ.comp K.subtype)) :
+    pr (ρ.uOperator K hK (φ a) v) = J a (pr v) := by
+  refine pr.map_uOperator_apply (L := (K ⊓ N' : Subgroup G)) hN hK (fun c hc ↦ ?_) haK
+    (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha).2 l hl).1) hv
+  obtain ⟨n, hn, x, hx, l, hl, h⟩ := hf.exists_eq_mul c hc
+  exact ⟨n, hn.2, x, hx, l, hl, h⟩
 
 end IntertwiningMap
 
