@@ -22,7 +22,8 @@ field `F` this has the following consequences.
 
 * `BialgHom.exists_forall_ne_zero_exists_unipotent_mul_parabolic_eq`: for each field-valued point
   `u q` of the big cell, there is a function `f` on `G` with `f (u q) ≠ 0` such that all points of
-  `G(F)` with `f ≠ 0` are in the big cell. The point `u q` can also have values in a nontrivial ring.
+  `G(F)` with `f ≠ 0` are in the big cell. The point `u q` can also have values in a nontrivial
+  ring.
 * `BialgHom.exists_unipotent_mul_parabolic_eq_of_injective`: a point of `G(F)`
   that is injective on functions, that is, a generic point of `G`, lies in the big cell.
 * `BialgHom.exists_unipotent_mul_parabolic_eq_mul_mapValue`: if `F` is an algebra over an
