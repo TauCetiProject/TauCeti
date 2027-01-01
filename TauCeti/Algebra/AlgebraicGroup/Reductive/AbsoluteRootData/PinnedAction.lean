@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Faithful
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Lift
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.SimpleRootHom
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 
 /-!
@@ -38,12 +39,20 @@ over `ℤ`.
 The action of `W` on the dual based root datum is the dual of the restriction of
 `TauCeti.AbsoluteRootData.basedGaloisAction` along `f`.
 
+Let `K / k` be a field extension, and let `φ` be an embedding over `k` of the algebraic closure of
+`k` in that of `K`. The root datum of `D.baseChange φ` is that of `D`, so `G` and `G_K` have the
+same dual group. The absolute Galois group of `K` acts on it through restriction along `φ`. More
+generally, let `W' → W` be a homomorphism over this restriction, for instance that of Weil groups
+for a completion `K` of a number field `k`. Then `W'` acts through `W' → W`.
+
 ## Main definitions
 
 * `TauCeti.AbsoluteRootData.dualGroupAction`: **the action of `W` on the dual group of `G`** over a
   field of characteristic zero.
 * `TauCeti.AbsoluteRootData.descendSplittingField`: the action of the Galois group of the splitting
   field on the dual group, if `W` maps onto this group.
+* `TauCeti.AbsoluteRootData.restrictPinnedAction`: the action on the dual group of `G_K` given by
+  that for `G`.
 
 ## Main results
 
@@ -56,6 +65,8 @@ The action of `W` on the dual based root datum is the dual of the restriction of
 * `TauCeti.AbsoluteRootData.pinnedAction_coordinate_eq_one_iff`: the action on the dual group is
   trivial exactly when the action on the based root datum is.
 * `TauCeti.AbsoluteRootData.isOpen_ker_pinnedAction_coordinate`: the action has open kernel.
+* `TauCeti.AbsoluteRootData.pinnedAction_baseChange_coordinate`: every lift for `G_K` is the
+  restriction of that for `G`.
 
 ## References
 
@@ -197,5 +208,46 @@ theorem dualGroupAction_comp_coordinate (f : W →* Field.absoluteGaloisGroup k)
     RootPairing.Base.dualGaloisAction_apply, MonoidHom.comp_apply]
 
 end Field
+
+/-! ### Extension of the ground field -/
+
+section BaseChange
+
+open Field.absoluteGaloisGroup (toAlgEquiv)
+
+variable {K : Type v} [Field K] [Algebra k K] {φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K}
+  {W' : Type*} [Group W'] {f' : W' →* Field.absoluteGaloisGroup K} {g : W' →* W}
+  (hg : ∀ w, f (g w) = toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup (f' w)))
+
+section Restrict
+
+variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
+  {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ}
+  {p : Pinning R H r} {N : p.torus.RootModel p.borel D.base.flip}
+  (L : N.PinnedAction (D.base.dualGaloisAction (D.basedGaloisAction.comp f)))
+
+/-- **The action on the dual group of `G_K` given by that for `G`.** Let `W` act through a
+homomorphism to the absolute Galois group of `k`, and `W'` through one to that of `K`, and let
+`g : W' → W` lie over the restriction along `φ`. Then `W'` acts on the dual group through `g`. -/
+def restrictPinnedAction : N.PinnedAction
+    ((D.baseChange φ).base.dualGaloisAction ((D.baseChange φ).basedGaloisAction.comp f')) :=
+  .ofIsPinnedIso (L.coordinate.comp g) fun w ↦ by
+    simpa [D.dualGaloisAction_baseChange_apply, ← hg] using L.isPinnedIso_coordinate (g w)
+
+@[simp]
+theorem restrictPinnedAction_coordinate :
+    (D.restrictPinnedAction hg L).coordinate = L.coordinate.comp g :=
+  PinnedAction.ofIsPinnedIso_coordinate _ _
+
+end Restrict
+
+include hg in
+/-- **The action on the dual group of `G_K` is the restriction of that for `G`**, for every lift. -/
+theorem pinnedAction_baseChange_coordinate (L' : N.PinnedAction
+      ((D.baseChange φ).base.dualGaloisAction ((D.baseChange φ).basedGaloisAction.comp f'))) :
+    L'.coordinate = L.coordinate.comp g := by
+  rw [Subsingleton.elim L' (D.restrictPinnedAction hg L), restrictPinnedAction_coordinate]
+
+end BaseChange
 
 end TauCeti.AbsoluteRootData

@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.Lift
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 
 /-!
 # Adjoint weights and Weyl groups over a splitting field, with their Galois action
@@ -53,6 +54,8 @@ are the same closed immersion `T → G` and `ψ` is the identity of `G_K`.
 ## Main results
 
 * `BialgHom.characterRestriction_comp`: the restriction of functions to characters is natural.
+* `BialgHom.characterRestriction_eq_domCongr_of_map_eq`: the restriction does not depend on the
+  ground field.
 * `BialgHom.characterRestriction_mkQuotient_eq_zero_iff`: the kernel of the restriction to a closed
   subgroup `T` is the base change of the ideal of `T`.
 * `BialgHom.groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff`: the nontrivial adjoint
@@ -144,6 +147,29 @@ theorem characterRestriction_surjective (hf : Function.Surjective f) :
   intro y
   obtain ⟨x, hx⟩ := h (MonoidAlgebra.liftGroupLikeBialgHom y)
   exact ⟨x, (characterRestriction_eq_iff f hK).mpr hx⟩
+
+variable {f} in
+/-- **Restriction to `T` in terms of characters does not depend on the ground field.** Let `K` be an
+extension of the ground fields `k` and `k'`, and let `f` and `f'` be the coordinate maps of
+homomorphisms `T → G` over `k` and `T' → G'` over `k'`. Let `b` identify `T` and `T'` over `K`. If
+`b` matches the restrictions to `T` and to `T'` of a function on `G_K` and of one on `G'_K`, then
+the isomorphism of characters given by `b` matches these restrictions in terms of characters. -/
+theorem characterRestriction_eq_domCongr_of_map_eq {k' H' A' : Type u} [Field k'] [Algebra k' K]
+    [CommRing H'] [HopfAlgebra k' H'] [CommRing A'] [HopfAlgebra k' A'] {f' : H' →ₐc[k'] A'}
+    (hK' : Submodule.span K (Set.range (GroupLike.val (R := K) (A := K ⊗[k'] A'))) = ⊤)
+    (b : K ⊗[k] A ≃ₐc[K] K ⊗[k'] A') {x : K ⊗[k] H} {x' : K ⊗[k'] H'}
+    (h : Bialgebra.TensorProduct.map (BialgHom.id K K) f' x' =
+      b (Bialgebra.TensorProduct.map (BialgHom.id K K) f x)) :
+    f'.characterRestriction hK' x' =
+      MonoidAlgebra.domCongr K K b.mapGroupLike (f.characterRestriction hK x) := by
+  rw [characterRestriction_eq_iff, h, ← liftGroupLikeBialgHom_characterRestriction f hK]
+  have hb := DFunLike.congr_fun (BialgHom.comp_liftGroupLikeBialgHom b.toBialgHom)
+    (f.characterRestriction hK x)
+  have hg : b.toBialgHom.mapGroupLike = b.mapGroupLike.toMonoidHom := by ext; simp
+  rw [BialgHom.comp_apply, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, hg,
+    ← MonoidAlgebra.domCongrBialgEquiv_toBialgHom, BialgEquiv.coe_toBialgHom] at hb
+  -- `MonoidAlgebra.domCongrBialgEquiv` has the function of `MonoidAlgebra.domCongr` by definition.
+  exact hb
 
 /-- **The kernel of the restriction to a closed subgroup** `T` which is diagonalizable over `K`, in
 terms of the characters of `T_K`: it is the base change of the ideal of `T`. -/
