@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.PatchPresentation
 public import TauCeti.RingTheory.Henselization.Separable
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-import TauCeti.LinearAlgebra.Basis.MapMem
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.Henselization.SimpleRoot
 import TauCeti.FieldTheory.Minpoly.TorsionFree
 
@@ -17,10 +17,11 @@ import TauCeti.FieldTheory.Minpoly.TorsionFree
 
 Let `F` be a field and `E/F` a finite extension. The valuations `w` of `F` for which `E`
 embeds into the henselization of `F` at `w` form an open set for the patch topology on the
-valuation spectrum of `F`. This set is empty unless `E/F` is separable. At a fixed valuation
-`w`, an embedding into its henselization exists exactly when there is an embedding into every
-henselian valued extension in the universe of `F` whose valuation subring restricts to that of
-`w`. In particular, the locus is independent of the choice of henselization.
+valuation spectrum of `F`. For an arbitrary extension `E/F`, this set is empty unless `E/F` is
+separable. At a fixed valuation `w`, an embedding into its henselization exists exactly when
+there is an embedding into every henselian valued extension in the universe of `F` whose
+valuation subring restricts to that of `w`. In particular, the locus is independent of the
+choice of henselization.
 
 ## Main results
 
@@ -138,7 +139,8 @@ theorem isOpen_patchTopology_setOf_nonempty_algHom_henselizationField [FiniteDim
         ⟨y, Polynomial.mem_aroots.mpr ⟨minpoly.ne_zero hη, by rwa [hp]⟩⟩
     exact ⟨g.comp eK⟩
 
-/-- If a field extension is not separable, its embedding locus is empty. -/
+/-- If `E/F` is inseparable, no valuation of `F` has a henselization admitting an
+`F`-embedding of `E`. -/
 theorem setOf_nonempty_algHom_henselizationField_eq_empty_of_not_isSeparable
     (hE : ¬ Algebra.IsSeparable F E) :
     {w : Spv F | Nonempty (E →ₐ[F] w.valuation.valuationSubring.HenselizationField)} = ∅ := by

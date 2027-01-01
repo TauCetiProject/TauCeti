@@ -38,6 +38,8 @@ vectors indexed by `κ` are parametrized by their values on the vectors indexed 
   indexed by `s` exactly when its coordinates outside `s` vanish.
 * `Module.Basis.map_span_image_le_iff`: the same criterion for the image of the span of a family
   under a linear map.
+* `Module.Basis.apply_mem_of_forall_mem`: a linear map takes values in a submodule if it
+  sends every vector of a basis into that submodule.
 * `Module.Basis.repr_map_eq_of_map_basis`: a linear map carrying one basis to another preserves
   coordinates.
 * `Module.Basis.repr_apply_eq_sum`: expanding a vector in a finite basis `c` and reading a
@@ -128,6 +130,15 @@ theorem exists_apply_eq_of_ne_zero {K : Type*} {V : Type u} [DivisionRing K] [Ad
 end DivisionRing
 
 section Semiring
+
+/-- Let `M` and `N` be modules over a semiring `R`. If a linear map `f` from `M` to `N`
+sends every vector of the basis `b` of `M` into the submodule `p` of `N`, then `f a` is in
+`p` for every `a` in `M`. -/
+theorem apply_mem_of_forall_mem {R M N ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (b : Basis ι R M) (f : M →ₗ[R] N)
+    {p : Submodule R N} (hb : ∀ i, f (b i) ∈ p) (a : M) : f a ∈ p := by
+  have h : p.comap f = ⊤ := (Submodule.eq_top_iff_forall_basis_mem b).mpr hb
+  exact Submodule.mem_comap.mp (h.symm ▸ (Submodule.mem_top : a ∈ (⊤ : Submodule R M)))
 
 variable {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 

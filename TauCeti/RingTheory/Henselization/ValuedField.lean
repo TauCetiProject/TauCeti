@@ -176,9 +176,10 @@ instance henselianLocalRing_henselization : HenselianLocalRing V.henselization :
   V.henselizationEquiv.henselianLocalRing
 
 open Polynomial in
-/-- **Hensel's lemma in the henselization.** If a polynomial with coefficients in `W` has a
-point x ∈ W at which its value lies in the maximal ideal of W and the value of its derivative has
-valuation one, then it has a root in the henselization of (K, W). -/
+/-- **Hensel's lemma in the henselization.** Let `W` be a valuation subring of the field `K`.
+If a polynomial with coefficients in `W` has a point `x ∈ W` at which its value lies in the
+maximal ideal of `W` and its derivative has multiplicative valuation one, then it has a root
+in the henselization of `K` at `W`. -/
 theorem exists_root_henselizationField_of_eval_mem_nonunits (W : ValuationSubring K) (p : K[X])
     (hcoeff : ∀ n, p.coeff n ∈ W) {x : K} (hx : x ∈ W)
     (hpx : p.eval x ∈ W.nonunits) (hdx : W.valuation ((derivative p).eval x) = 1) :
