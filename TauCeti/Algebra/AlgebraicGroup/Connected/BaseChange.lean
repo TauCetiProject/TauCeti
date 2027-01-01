@@ -41,6 +41,8 @@ two scalar extensions, after which connectedness descends along an injective map
   connected spectrum is geometrically connected.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.baseChange`: geometric connectedness is
   preserved by extension of the base field.
+* `TauCeti.connectedSpace_primeSpectrum_tensorProduct_of_isScalarTower`: connectedness of the fiber
+  of an affine group over a ring at a field is preserved by extension of the field.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.of_baseChange`: geometric connectedness
   descends from an extension of the base field.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.baseChange_iff`: geometric connectedness is
@@ -103,6 +105,18 @@ theorem geometricallyConnectedCommHopfAlgProperty.baseChange
   exact (PrimeSpectrum.homeomorphOfRingEquiv
     (Algebra.TensorProduct.baseChangeTowerRightAlgEquiv k K H L).toRingEquiv).connectedSpace_iff.mpr
       (hH.connectedSpace_tensorProduct k L H)
+
+/-- **Connectedness of a fiber is preserved by field extensions.** If the fiber of an affine group
+over a ring `R` at a field `K` is connected, then so is its fiber at every field extension of
+`K`. -/
+theorem connectedSpace_primeSpectrum_tensorProduct_of_isScalarTower {R : Type*} [CommRing R]
+    (K : Type u) (L : Type v) [Field K] [Field L] [Algebra R K] [Algebra R L] [Algebra K L]
+    [IsScalarTower R K L] (H : Type w) [CommRing H] [HopfAlgebra R H]
+    [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))] : ConnectedSpace (PrimeSpectrum (L ⊗[R] H)) :=
+  have h := geometricallyConnectedCommHopfAlgProperty.of_connectedSpace K (.of K (K ⊗[R] H))
+  (PrimeSpectrum.homeomorphOfRingEquiv
+    (Algebra.TensorProduct.cancelBaseChange R K L L H).toRingEquiv).connectedSpace_iff.mp
+      (h.baseChange K L _).connectedSpace
 
 /-- **Geometric connectedness descends from an extension of the base field.**
 

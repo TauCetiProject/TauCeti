@@ -42,6 +42,8 @@ the geometric fibers.
 * `TauCeti.HopfIdeal.IsParabolicOver.conjugate` and
   `TauCeti.HopfIdeal.isParabolicOver_conjugate_iff`: invariance under conjugation by an `R`-point.
 * `TauCeti.HopfIdeal.IsParabolicOver.baseChange`: stability under base change along `R → S`.
+* `TauCeti.HopfIdeal.IsParabolicOver.geometricFiber_of_baseChange`: the geometric fibers of a closed
+  subgroup whose base change along `R → S` is parabolic.
 
 ## References
 
@@ -170,6 +172,22 @@ theorem baseChange (hI : IsParabolicOver R H I) :
     ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
   exact FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal (E := S) R k H' I ▸
     (hI.geometricFiber k).comapOfIso (FiniteTypeCommHopfAlgCat.baseChangeTowerIso R k H')
+
+variable {S} in
+/-- If the base change of a closed subgroup along `R → S` is a parabolic subgroup, then so are its
+geometric fibers over the algebraically closed fields `k` such that `R → k` factors through `S`. -/
+theorem geometricFiber_of_baseChange
+    (hI : IsParabolicOver S (CommHopfAlgCat.baseChange (K := S) H)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := S) I))
+    (k : Type u) [Field k] [Algebra R k] [Algebra S k] [IsScalarTower R S k] [IsAlgClosed k] :
+    IsParabolicOverAlgClosed k
+      (FiniteTypeCommHopfAlgCat.baseChange (K := k)
+        ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := k) I) :=
+  let H' : FiniteTypeCommHopfAlgCat.{u, u} R :=
+    ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
+  FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv (E := S) R k H' I ▸
+    (hI.geometricFiber k).comapOfIso (FiniteTypeCommHopfAlgCat.baseChangeTowerIso R k H').symm
 
 end BaseChange
 

@@ -92,12 +92,8 @@ private theorem IsSeparatingParabolicSemiInvariant.exists_inv_mul_mapValue_mem_p
     ∃ y : WithConv (H →ₐ[R] κ),
       h⁻¹ * AlgHom.mapValue (IsScalarTower.toAlgHom R κ k) y ∈ parabolic k l := by
   have := Fintype.ofFinite κ
-  have hc := geometricallyConnectedCommHopfAlgProperty.of_connectedSpace κ
-    (.of κ (κ ⊗[R] H))
   have : ConnectedSpace (PrimeSpectrum (k ⊗[R] H)) :=
-    (PrimeSpectrum.homeomorphOfRingEquiv
-      (Algebra.TensorProduct.cancelBaseChange R κ k k H).toRingEquiv).connectedSpace_iff.mp
-      (geometricallyConnectedCommHopfAlgProperty.baseChange κ k _ hc).connectedSpace
+    connectedSpace_primeSpectrum_tensorProduct_of_isScalarTower κ k H
   let φ : k →ₐ[R] k := (FiniteField.frobeniusAlgHom κ k).restrictScalars R
   let σ : k ≃ₐ[R] k := (FiniteField.frobeniusAlgEquiv κ k (ringExpChar k)).restrictScalars R
   have hσ : (σ : k →ₐ[R] k) = φ := by ext; simp [σ, φ]
