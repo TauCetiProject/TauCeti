@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot.Simple
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Derived
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.FiniteQuotient
