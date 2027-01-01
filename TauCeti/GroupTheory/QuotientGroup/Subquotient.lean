@@ -136,6 +136,8 @@ noncomputable def _root_.MonoidHom.mapSubquotientEquiv (f : G →* Q) (K H : Sub
 theorem _root_.MonoidHom.mapSubquotientEquiv_mk (f : G →* Q) (K H : Subgroup G) (x : H) :
     f.mapSubquotientEquiv K H (QuotientGroup.mk x) = QuotientGroup.mk (f.subgroupMap H x) := by
   rw [MonoidHom.mapSubquotientEquiv, Equiv.trans_apply]
+  -- `exact` unfolds `Subgroup.quotientEquivOfEq` on `mk x` by defeq; Mathlib's
+  -- `Subgroup.quotientEquivOfEq_mk` lacks `@[to_additive]`, so the rewrite is not used here.
   exact TauCeti.QuotientGroup.congrComapOfSurjectiveMk_mk _ _ _ x
 
 /-- Pushing forward `K.subgroupOf H` along `H.equivMapOfInjective M.subtype M.subtype_injective`
