@@ -43,13 +43,12 @@ variable {A : Type*} [CommRing A] (U : Submonoid A) {ι : Type*} {c : ComplexSha
   {X Y : HomologicalComplex (ModuleCat A) c}
 
 /-- **Homology commutes with localization.** A chain map of complexes of modules which is a
-localization at `U` in every degree is a localization at `U` on homology in every degree. This is
-the exactness of localization, applied through the five lemma `IsLocalizedModule.of_exact` to
-`0 → Zₙ → Xₙ → X_{next n}` and to `X_{prev n} → Zₙ → Hₙ → 0`. -/
+localization at `U` in every degree is a localization at `U` on homology in every degree. -/
 theorem isLocalizedModule_homologyMap (φ : X ⟶ Y) (hφ : ∀ i, IsLocalizedModule U (φ.f i).hom)
     (n : ι) : IsLocalizedModule U (homologyMap φ n).hom := by
   let o : PUnit.{1} →ₗ[A] PUnit.{1} := 0
   have : IsLocalizedModule U o := IsLocalizedModule.of_subsingleton U o
+  -- The five lemma for `0 → Zₙ → Xₙ → X_{next n}` gives the localization on cycles.
   have : IsLocalizedModule U (cyclesMap φ n).hom := by
     refine IsLocalizedModule.of_exact U (f₁ := o) (f₂ := (0 : PUnit.{1} →ₗ[A] X.cycles n))
       (g₁ := o) (g₂ := (0 : PUnit.{1} →ₗ[A] Y.cycles n)) (i₁ := o) (i₂ := o)
@@ -62,6 +61,7 @@ theorem isLocalizedModule_homologyMap (φ : X ⟶ Y) (hφ : ∀ i, IsLocalizedMo
     · exact (LinearMap.exact_zero_iff_injective _ _).2 (X.moduleCat_iCycles_injective n)
     · exact fun _ ↦ ⟨fun _ ↦ ⟨0, Subsingleton.elim _ _⟩, fun _ ↦ LinearMap.zero_apply _⟩
     · exact (LinearMap.exact_zero_iff_injective _ _).2 (Y.moduleCat_iCycles_injective n)
+  -- The five lemma for `X_{prev n} → Zₙ → Hₙ → 0` gives the localization on homology.
   refine IsLocalizedModule.of_exact U (f₁ := (X.toCycles (c.prev n) n).hom)
     (f₃ := (0 : X.homology n →ₗ[A] PUnit.{1})) (f₄ := o) (g₁ := (Y.toCycles (c.prev n) n).hom)
     (g₃ := (0 : Y.homology n →ₗ[A] PUnit.{1})) (g₄ := o) (i₁ := (φ.f (c.prev n)).hom)

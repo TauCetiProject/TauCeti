@@ -25,9 +25,9 @@ Let `S` be an algebra over a commutative ring `R`. If an `S`-module `M` has a co
 `R`-action, derived restriction takes its stalk in degree `i` to the stalk of the
 given `R`-module in degree `i`, naturally in `M`.
 
-For a homomorphism `f : A →+* B` of commutative rings, derived restriction of scalars sends
-multiplication by `f a` to multiplication by `a`
-(`RingHom.restrictScalars_mapDerivedCategory_map_smul_id`).
+For a homomorphism `f : A →+* B` of commutative rings, derived restriction of scalars is
+semilinear: it sends `f a • g` to `a` times its image of `g`
+(`RingHom.restrictScalars_mapDerivedCategory_map_smul`).
 -/
 
 public section
@@ -235,11 +235,12 @@ variable {A : Type u₁} {B : Type u₂} [CommRing A] [CommRing B]
   [HasDerivedCategory.{w₁} (ModuleCat.{v} A)] [HasDerivedCategory.{w₂} (ModuleCat.{v} B)]
   (f : A →+* B)
 
-/-- Derived restriction of scalars along `f : A →+* B` sends multiplication by `f a` on an object
-of `D(B)` to multiplication by `a`. -/
-theorem restrictScalars_mapDerivedCategory_map_smul_id (X : DerivedCategory (ModuleCat.{v} B))
-    (a : A) :
-    (ModuleCat.restrictScalars.{v} f).mapDerivedCategory.map (f a • 𝟙 X) = a • 𝟙 _ := by
+/-- Derived restriction of scalars along `f : A →+* B` is semilinear: it sends `f a • g` to
+`a` times the image of `g`, for every morphism `g` of `D(B)`. -/
+theorem restrictScalars_mapDerivedCategory_map_smul {X Y : DerivedCategory (ModuleCat.{v} B)}
+    (g : X ⟶ Y) (a : A) :
+    (ModuleCat.restrictScalars.{v} f).mapDerivedCategory.map (f a • g) =
+      a • (ModuleCat.restrictScalars.{v} f).mapDerivedCategory.map g := by
   let G := ModuleCat.restrictScalars.{v} f
   -- On complexes, restriction sends multiplication by `f a` to multiplication by `a`.
   have hG (K : CochainComplex (ModuleCat.{v} B) ℤ) :
@@ -258,7 +259,11 @@ theorem restrictScalars_mapDerivedCategory_map_smul_id (X : DerivedCategory (Mod
   let e := Q.objObjPreimageIso X
   have hX : f a • 𝟙 X = e.inv ≫ (f a • 𝟙 (Q.obj (Q.objPreimage X))) ≫ e.hom := by
     simp
-  rw [hX, Functor.map_comp, Functor.map_comp, hQ, Linear.smul_comp, Linear.comp_smul,
-    Category.id_comp, ← Functor.map_comp, e.inv_hom_id, CategoryTheory.Functor.map_id]
+  have hid : G.mapDerivedCategory.map (f a • 𝟙 X) = a • 𝟙 _ := by
+    rw [hX, Functor.map_comp, Functor.map_comp, hQ, Linear.smul_comp, Linear.comp_smul,
+      Category.id_comp, ← Functor.map_comp, e.inv_hom_id, CategoryTheory.Functor.map_id]
+  -- A general morphism factors through multiplication on its source.
+  have hg : f a • g = (f a • 𝟙 X) ≫ g := by rw [Linear.smul_comp, Category.id_comp]
+  rw [hg, Functor.map_comp, hid, Linear.smul_comp, Category.id_comp]
 
 end RingHom

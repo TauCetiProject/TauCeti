@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Module.FinitePresentation
-public import Mathlib.Data.Int.Interval
+public import TauCeti.Algebra.Homology.Embedding.CochainComplex
 public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Localization
 import TauCeti.Algebra.Category.ModuleCat.Localization
@@ -50,26 +49,6 @@ section
 
 variable {P J J' : CochainComplex (ModuleCat A) ℤ} (u : J ⟶ J')
 
-/-- When `P` lies in degrees `≤ b` and `J` in degrees `≥ a`, a component `P.X p ⟶ J.X q` of a
-cochain of degree `m` from `P` to `J` has zero source or zero target unless `p` lies in the window
-`[a - m, b]`. -/
-lemma isZero_or_isZero_of_notMem_Icc (a b m : ℤ) [P.IsStrictlyLE b] [J.IsStrictlyGE a]
-    {p q : ℤ} (hpq : p + m = q) (hp : p ∉ Set.Icc (a - m) b) :
-    IsZero (P.X p) ∨ IsZero (J.X q) := by
-  rw [Set.mem_Icc, not_and_or, not_le, not_le] at hp
-  rcases hp with hp | hp
-  · exact .inr (J.isZero_of_isStrictlyGE a q (by lia))
-  · exact .inl (P.isZero_of_isStrictlyLE b p hp)
-
-/-- When `P` lies in degrees `≤ b` and `J` in degrees `≥ a`, only finitely many `p` have both
-`P.X p` and `J.X (p + m)` nonzero. -/
-lemma finite_setOf_not_isZero_and_not_isZero (a b m : ℤ) [P.IsStrictlyLE b]
-    [J.IsStrictlyGE a] : {p : ℤ | ¬ IsZero (P.X p) ∧ ¬ IsZero (J.X (p + m))}.Finite :=
-  (Set.finite_Icc (a - m) b).subset fun p hp ↦ by
-    by_contra h
-    rcases isZero_or_isZero_of_notMem_Icc (P := P) (J := J) a b m rfl h with h' | h'
-    exacts [hp.1 h', hp.2 h']
-
 /-- **Linear Hom complexes out of finitely presented complexes commute with localization.** Let
 `u : J ⟶ J'` be a localization at `U` in every degree and let `P` be a cochain complex of finitely
 presented modules. If only finitely many `p` have both `P.X p` and `J.X (p + m)` nonzero, then
@@ -90,8 +69,9 @@ theorem isLocalizedModule_linearHomComplexPostcomp_f_of_finite
   have hprod (t : ℤ → U) {p : ℤ} (hp : p ∈ W) :
       ((∏ p' ∈ W, t p' : U) : A) = (∏ p' ∈ W.erase p, (t p' : A)) * t p := by
     rw [Submonoid.coe_finsetProd, Finset.prod_erase_mul _ _ hp]
-  refine ⟨fun s ↦ isUnit_algebraMap_linearHomComplex_X (s : A) (fun q ↦ (hu q).map_units s) m,
-    fun z' ↦ ?_, fun {x₁ x₂} hx ↦ ?_⟩
+  refine ⟨fun s ↦ isUnit_algebraMap_linearHomComplex_X (s : A) (fun q ↦
+    (ConcreteCategory.isIso_iff_bijective _).2 <| (Module.End.isUnit_iff _).1 <|
+      (hu q).map_units s) m, fun z' ↦ ?_, fun {x₁ x₂} hx ↦ ?_⟩
   · -- A cochain into `J'` is, up to an element of `U`, the image of a cochain into `J`.
     choose g s hg using fun (p q : ℤ) (hpq : p + m = q) ↦
       Module.FinitePresentation.exists_lift_of_isLocalizedModule U (u.f q).hom (z'.v p q hpq).hom
@@ -139,7 +119,7 @@ theorem isLocalizedModule_linearHomComplexPostcomp_f (hu : ∀ q, IsLocalizedMod
     [∀ p, Module.FinitePresentation A (P.X p)] (m : ℤ) :
     IsLocalizedModule U ((linearHomComplexPostcomp A P u).f m).hom :=
   isLocalizedModule_linearHomComplexPostcomp_f_of_finite U u hu m
-    (finite_setOf_not_isZero_and_not_isZero a b m)
+    (P.finite_setOf_not_isZero_and_not_isZero J a b m)
 
 /-- **Cohomology of linear Hom complexes out of finitely presented complexes commutes with
 localization.** Let `u : J ⟶ J'` be a localization at `U` in every degree and let `P` be a cochain
@@ -163,7 +143,7 @@ theorem isLocalizedModule_homologyMap_linearHomComplexPostcomp
     [∀ p, Module.FinitePresentation A (P.X p)] (n : ℤ) :
     IsLocalizedModule U (HomologicalComplex.homologyMap (linearHomComplexPostcomp A P u) n).hom :=
   isLocalizedModule_homologyMap_linearHomComplexPostcomp_of_finite U u hu
-    (fun m ↦ finite_setOf_not_isZero_and_not_isZero a b m) n
+    (fun m ↦ P.finite_setOf_not_isZero_and_not_isZero J a b m) n
 
 end
 

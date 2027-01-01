@@ -83,7 +83,7 @@ theorem isLocalizedModule_rightComp_Q_map {K : DerivedCategory (ModuleCat.{v} A)
           (E J).symm.toLinearMap := by
     ext f
     obtain ⟨c, rfl⟩ := (E J).surjective f
-    simp [E, linearHomComplexHomologyZeroLinearEquivQ_homologyMap_postcomp]
+    simp [E]
   have := isLocalizedModule_homologyMap_linearHomComplexPostcomp (P := P) U u hu a b 0
   -- Transport along the isomorphism `Q.obj P ≅ K`.
   have hP' : IsLocalizedModule U (Linear.rightComp A (Q.obj P) (Q.map u)) := by
@@ -179,7 +179,8 @@ theorem bijective_smul_id_localization (J : CochainComplex (ModuleCat.{u} A) ℤ
       Iso.app_hom, Functor.map_comp, Category.assoc, u, Functor.comp_obj]
     simp only [F, G, JU, ← Functor.map_comp_assoc, Iso.inv_hom_id_app_assoc]
   have hS (x : A) : G.mapDerivedCategory.map (algebraMap A B x • 𝟙 (Q.obj JU)) = x • 𝟙 _ :=
-    (algebraMap A B).restrictScalars_mapDerivedCategory_map_smul_id (Q.obj JU) x
+    ((algebraMap A B).restrictScalars_mapDerivedCategory_map_smul (𝟙 (Q.obj JU)) x).trans
+      (by rw [CategoryTheory.Functor.map_id])
   -- The map `c ↦ Ψ (c • 𝟙)` is `A`-linear, and on `A` it is the localization `θ ∘ -` composed
   -- with the homothety of `J`; so it is the unique isomorphism of localizations.
   let Φ : B →ₗ[A] (Q.obj J ⟶ Q.obj JU') :=

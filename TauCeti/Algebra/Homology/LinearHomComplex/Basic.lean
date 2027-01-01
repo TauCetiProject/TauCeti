@@ -492,28 +492,24 @@ namespace TauCeti
 
 /-- If multiplication by `s` is invertible on every term of `K`, then it is invertible on the
 cochains from `P` to `K` of every degree. -/
-theorem isUnit_algebraMap_linearHomComplex_X {A : Type*} [CommRing A]
-    {P K : CochainComplex (ModuleCat A) ℤ} (s : A)
-    (hs : ∀ q, IsUnit (algebraMap A (Module.End A (K.X q)) s)) (m : ℤ) :
-    IsUnit (algebraMap A (Module.End A ((linearHomComplex A P K).X m)) s) := by
+theorem isUnit_algebraMap_linearHomComplex_X {R : Type w} [CommRing R] {C : Type u}
+    [Category.{v} C] [Preadditive C] [Linear R C] {P K : CochainComplex C ℤ} (s : R)
+    (hs : ∀ q, IsIso (s • 𝟙 (K.X q))) (m : ℤ) :
+    IsUnit (algebraMap R (Module.End R ((linearHomComplex R P K).X m)) s) := by
   refine (Module.End.isUnit_iff _).2 ⟨fun z z' hzz' ↦ ?_, fun z ↦ ?_⟩
-  · -- Injectivity, degreewise.
+  · -- Injectivity, degreewise: `s • -` is postcomposition with the isomorphism `s • 𝟙`.
     rw [Module.algebraMap_end_apply, Module.algebraMap_end_apply] at hzz'
-    refine Cochain.ext _ _ fun p q hpq ↦ ModuleCat.hom_ext (LinearMap.ext fun x ↦
-      ((Module.End.isUnit_iff _).1 (hs q)).1 ?_)
-    have := congr((Cochain.v $hzz' p q hpq).hom x)
-    rw [Cochain.smul_linearHomComplex_v, Cochain.smul_linearHomComplex_v, ModuleCat.hom_smul,
-      ModuleCat.hom_smul] at this
-    simpa only [Module.algebraMap_end_apply, LinearMap.smul_apply] using this
-  · -- Surjectivity: compose with the inverse of `s` in every degree.
-    let inv (q : ℤ) : K.X q ⟶ K.X q := ModuleCat.ofHom (hs q).unit.inv
-    refine ⟨Cochain.mk fun p q hpq ↦ z.v p q hpq ≫ inv q, ?_⟩
+    refine Cochain.ext _ _ fun p q hpq ↦ (cancel_mono (s • 𝟙 (K.X q))).1 ?_
+    have := Cochain.congr_v hzz' p q hpq
+    rw [Cochain.smul_linearHomComplex_v, Cochain.smul_linearHomComplex_v] at this
+    simpa only [Linear.comp_smul, Category.comp_id] using this
+  · -- Surjectivity: postcompose with the inverse of `s • 𝟙` in every degree.
+    refine ⟨Cochain.mk fun p q hpq ↦ z.v p q hpq ≫ inv (s • 𝟙 (K.X q)), ?_⟩
     rw [Module.algebraMap_end_apply]
-    refine Cochain.ext _ _ fun p q hpq ↦ ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-    rw [Cochain.smul_linearHomComplex_v, Cochain.mk_v]
-    simp only [ModuleCat.hom_smul, LinearMap.smul_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
-      inv, ModuleCat.hom_ofHom]
-    exact Module.End.isUnit_apply_inv_apply_of_isUnit (hs q) _
+    refine Cochain.ext _ _ fun p q hpq ↦ ?_
+    rw [Cochain.smul_linearHomComplex_v, Cochain.mk_v, ← Linear.comp_smul,
+      ← Category.comp_id (inv (s • 𝟙 (K.X q))), ← Linear.comp_smul, IsIso.inv_hom_id,
+      Category.comp_id]
 
 /-- Two morphisms from a complex of modules to the `R`-linear Hom complex of two complexes of
 modules agree as soon as their values agree on all pairs of elements. -/

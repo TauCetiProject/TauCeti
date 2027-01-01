@@ -20,8 +20,10 @@ morphisms `K ⟶ L⟦n⟧` in the derived category since `K` is K-projective. Th
 K-injective complexes is in `TauCeti.Algebra.Homology.LinearHomComplex.KInjective`.
 
 In degree `0` this identifies the cohomology of `Hom^•(K, L)` with the morphisms `K ⟶ L` in the
-derived category (`TauCeti.linearHomComplexHomologyZeroLinearEquivQ`), compatibly with
-postcomposition (`TauCeti.linearHomComplexHomologyZeroLinearEquivQ_homologyMap_postcomp`).
+derived category (`TauCeti.linearHomComplexHomologyZeroLinearEquivQ`): the class of a cocycle goes
+to the image of the chain map it defines
+(`TauCeti.linearHomComplexHomologyZeroLinearEquivQ_symm_mk`), compatibly with postcomposition
+(`TauCeti.linearHomComplexHomologyZeroLinearEquivQ_homologyMap_postcomp`).
 -/
 
 public section
@@ -95,8 +97,26 @@ theorem linearHomComplexHomologyZeroLinearEquivQ_apply (L : CochainComplex C ℤ
     Iso.app_inv]
   rw [LinearEquiv.ofBijective_apply, Functor.coe_mapLinearMap, Category.assoc]
 
+open CochainComplex.HomComplex in
+/-- The class of a cocycle `x` of degree `0` corresponds to the image in the derived category of
+the chain map `K ⟶ L` defined by `x`. -/
+@[simp]
+theorem linearHomComplexHomologyZeroLinearEquivQ_symm_mk {L : CochainComplex C ℤ}
+    (x : Cocycle K L 0) :
+    linearHomComplexHomologyZeroLinearEquivQ R K L
+        ((homologyLinearEquiv R K L 0).symm (CohomologyClass.mk x)) = Q.map x.homOf := by
+  -- The chain map `K ⟶ L⟦0⟧` of `x`, followed by `L⟦0⟧ ≅ L`, is the chain map `K ⟶ L` of `x`.
+  have h : Cocycle.equivHomShift.symm x ≫ (shiftFunctorZero _ ℤ).hom.app L = x.homOf := by
+    ext p
+    simp [Cocycle.equivHomShift, Cocycle.homOf, CochainComplex.shiftFunctorZero_hom_app_f,
+      Cochain.rightShift_v _ 0 0 (add_zero 0) p p (add_zero p) p (by simp)]
+  rw [linearHomComplexHomologyZeroLinearEquivQ_apply, linearHomComplexHomologyLinearEquiv_symm_mk,
+    ← Functor.map_comp, h]
+  simp
+
 /-- The identification of the degree-`0` cohomology of `Hom^•(K, -)` with morphisms out of `K` in
 the derived category sends postcomposition by a chain map `g` to composition with `Q.map g`. -/
+@[simp]
 theorem linearHomComplexHomologyZeroLinearEquivQ_homologyMap_postcomp {L L' : CochainComplex C ℤ}
     (g : L ⟶ L') (c : (CochainComplex.linearHomComplex R K L).homology 0) :
     linearHomComplexHomologyZeroLinearEquivQ R K L'
