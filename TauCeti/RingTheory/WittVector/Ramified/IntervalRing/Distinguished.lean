@@ -178,6 +178,16 @@ theorem IsDistinguishedAt.frobenius (hπ : algebraMap O A π = 0) {f : A → ℝ
   · rw [h₀, hq, ← Real.rpow_natCast_mul hf,
       mul_div_cancel₀ _ (Nat.cast_ne_zero.2 Nat.card_pos.ne'), h.map_coeff_zero_rpow]
 
+/-- The `n`-th iterate of the Frobenius divides the exponent of a distinguished element by `qⁿ`. -/
+theorem IsDistinguishedAt.frobenius_pow (hπ : algebraMap O A π = 0) {f : A → ℝ} {c ρ : ℝ} {ξ : W A'}
+    (h : IsDistinguishedAt f c ρ ξ) (hf : ∀ a, 0 ≤ f a) (n : ℕ) :
+    IsDistinguishedAt f c (ρ / q ^ n) ((RamifiedWittVector.frobenius ^ n) ξ) := by
+  induction n with
+  | zero => simpa using h
+  | succ n ih =>
+    rw [pow_succ, ← div_div, pow_succ', AlgHom.mul_apply]
+    exact ih.frobenius hπ (hf _)
+
 /-- **Multiplication by a unit does not change the exponent.** Let `f` be nonnegative and
 submultiplicative, for instance a ring seminorm, with `f ≤ 1` on `A'`. If `ξ` has exponent `ρ` and
 `ξ₀` lies in the Jacobson radical of `A'`, then `y ξ` has exponent `ρ` for every unit `y` of

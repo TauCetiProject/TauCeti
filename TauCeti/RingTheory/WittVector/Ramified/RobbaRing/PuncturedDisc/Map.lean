@@ -132,6 +132,14 @@ theorem puncturedDiscToInterval_puncturedDiscRestrict (h : r' ≤ r) (hs : 0 < s
       puncturedDiscToInterval hs hst (htr.trans h) x := by
   simp [puncturedDiscRestrict]
 
+/-- On integral Witt vectors, restriction to a smaller punctured disc is the identity. -/
+@[simp]
+theorem puncturedDiscRestrict_toPuncturedDisc {S : Subalgebra O A} {hS : ∀ a ∈ S, f a ≤ 1}
+    (h : r' ≤ r) (x : RamifiedWittVector π S) :
+    puncturedDiscRestrict hpow hπ hc h (toPuncturedDisc hpow hπ hc r hS x) =
+      toPuncturedDisc hpow hπ hc r' hS x :=
+  PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp
+
 @[fun_prop]
 theorem continuous_puncturedDiscRestrict (h : r' ≤ r) :
     Continuous (puncturedDiscRestrict hpow hπ hc h) :=
@@ -254,6 +262,14 @@ theorem continuous_puncturedDiscFrobenius :
 theorem puncturedDiscFrobenius_algebraMap (x : Wᵇ) :
     puncturedDiscFrobenius hpow hπ hc r (algebraMap Wᵇ (D (q * r)) x) =
       algebraMap Wᵇ (D r) (boundedFrobenius _ _ hπ x) :=
+  PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp
+
+/-- On integral Witt vectors, the Frobenius is the Frobenius of ramified Witt vectors. -/
+@[simp]
+theorem puncturedDiscFrobenius_toPuncturedDisc {S : Subalgebra O A} {hS : ∀ a ∈ S, f a ≤ 1}
+    (x : RamifiedWittVector π S) :
+    puncturedDiscFrobenius hpow hπ hc r (toPuncturedDisc hpow hπ hc (q * r) hS x) =
+      toPuncturedDisc hpow hπ hc r hS (frobenius x) :=
   PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp
 
 /-- Every exponent is at least `q s` for some `s ≤ r`. -/
@@ -389,6 +405,16 @@ theorem puncturedDiscMap_algebraMap (x : Wᵇ) :
     puncturedDiscMap hpow hπ hc r hpow' hπ' g hg (algebraMap Wᵇ (D r) x) =
       algebraMap _ (PuncturedPeriodDiscRing hpow' hπ' hc r) (boundedMap _ _ hπ _ _ hπ' g hg x) :=
   PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp
+
+/-- On integral Witt vectors, the map induced by `g` is the map of ramified Witt vectors induced by
+the restriction `g₀` of `g` to subalgebras on which the seminorms are at most `1`. -/
+theorem puncturedDiscMap_toPuncturedDisc {S : Subalgebra O A} {S' : Subalgebra O A'}
+    {hS : ∀ a ∈ S, f a ≤ 1} {hS' : ∀ a ∈ S', f' a ≤ 1} (g₀ : S →ₐ[O] S')
+    (h : ∀ a, (g₀ a : A') = g a) (x : RamifiedWittVector π S) :
+    puncturedDiscMap hpow hπ hc r hpow' hπ' g hg (toPuncturedDisc hpow hπ hc r hS x) =
+      toPuncturedDisc hpow' hπ' hc r hS' (map g₀ x) :=
+  PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by
+    simpa using intervalRingMap_toIntervalRing hg g₀ h x
 
 @[simp]
 theorem puncturedDiscMap_id :

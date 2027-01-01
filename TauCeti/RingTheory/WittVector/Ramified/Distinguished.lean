@@ -54,6 +54,8 @@ the `p`-typical file, and the proofs of the Teichmüller form and of the product
 ## Main results
 
 * `TauCeti.RamifiedWittVector.isDistinguished_iff_exists_unit`: the form `ξ = [ξ_0] + π u`.
+* `TauCeti.RamifiedWittVector.IsDistinguished.exists_unit_teichmuller_dvd_inv_mul_sub`: a unit
+  multiple of `ξ` is congruent to `π` modulo `[ξ_0]`.
 * `TauCeti.RamifiedWittVector.isDistinguished_algebraMap_add_teichmuller_mul`: `π + [ϖ] α` is
   distinguished for `ϖ` in the Jacobson radical.
 * `TauCeti.RamifiedWittVector.isDistinguished_mul_iff_isUnit_ghostComponent_one`,
@@ -199,6 +201,14 @@ theorem isDistinguished_frobenius_iff {ξ : W A} :
   rw [isDistinguished_iff, isDistinguished_iff, coeff_frobenius_of_algebraMap_eq_zero hπ,
     isUnit_pow_iff Nat.card_pos.ne']
 
+/-- If `π` vanishes in `A`, the iterates of the Frobenius preserve and reflect distinguished
+elements. -/
+theorem isDistinguished_frobenius_pow_iff (n : ℕ) {ξ : W A} :
+    ((frobenius ^ n) ξ).IsDistinguished ↔ ξ.IsDistinguished := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ', AlgHom.mul_apply, isDistinguished_frobenius_iff hπ, ih]
+
 /-- If `π` vanishes in `A`, then `[a] + π u` is distinguished exactly when `u_0` is a unit. -/
 @[simp]
 theorem isDistinguished_teichmuller_add_algebraMap_mul_iff (a : A) (u : W A) :
@@ -252,6 +262,15 @@ theorem isDistinguished_iff_exists_unit (hA : Function.Surjective fun a : A ↦ 
     exact ⟨h.unit, by rwa [h.unit_spec]⟩
   · rw [hu, isDistinguished_teichmuller_add_algebraMap_mul_iff hπ, ← hunit]
     exact u.isUnit
+
+/-- **Normalizing a distinguished element.** If `π` vanishes in `A`, the `q`-power map of `A` is
+surjective and `ξ` is distinguished, then `u⁻¹ ξ` is congruent to `π` modulo `[ξ_0]` for a unit
+`u`, namely for the unit with `ξ = [ξ_0] + π u`. -/
+theorem IsDistinguished.exists_unit_teichmuller_dvd_inv_mul_sub
+    (hA : Function.Surjective fun a : A ↦ a ^ q) {ξ : W A} (h : ξ.IsDistinguished) :
+    ∃ u : (W A)ˣ, teichmuller (ξ.coeff 0) ∣ (↑u⁻¹ : W A) * ξ - algebraMap O (W A) π := by
+  obtain ⟨u, hu⟩ := (isDistinguished_iff_exists_unit hπ hA).1 h
+  exact ⟨u, ↑u⁻¹, by linear_combination (↑u⁻¹ : W A) * hu + algebraMap O (W A) π * u.inv_mul⟩
 
 /-- **`[ξ_0]` and `π` are associated modulo a distinguished element `ξ`** if `π` vanishes in `A` and
 the `q`-power map of `A` is surjective. -/

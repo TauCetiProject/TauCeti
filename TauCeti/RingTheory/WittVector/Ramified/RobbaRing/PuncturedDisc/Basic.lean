@@ -44,6 +44,8 @@ converge on a punctured disc: there is no variable here.
 * `TauCeti.RamifiedWittVector.puncturedDiscToInterval`: restriction `B_(0,r] → B_[s,t]`.
 * `TauCeti.RamifiedWittVector.puncturedDiscLift`: the universal property of the inverse limit.
 * `TauCeti.RamifiedWittVector.puncturedDiscUniformizer`: the uniformizer `π` as a unit of `B_(0,r]`.
+* `TauCeti.RamifiedWittVector.toPuncturedDisc`: the map `W(A⁺) → B_(0,r]` for a subalgebra `A⁺` of
+  `{f ≤ 1}`.
 
 ## Main results
 
@@ -55,6 +57,8 @@ converge on a punctured disc: there is no variable here.
   injective.
 * `TauCeti.RamifiedWittVector.isUnit_puncturedPeriodDiscRing_iff`: a function is invertible if and
   only if its restrictions to the annuli with exponents in `[s, r]` are.
+* `TauCeti.RamifiedWittVector.multipliable_puncturedPeriodDiscRing_iff`: convergence of infinite
+  products can be checked on the annuli with exponents in `[s, r]`.
 * `TauCeti.RamifiedWittVector.hasBasis_nhds_zero_puncturedPeriodDiscRing`: the norms of the
   restrictions define the topology.
 * `TauCeti.RamifiedWittVector.dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing`: bounded
@@ -346,6 +350,27 @@ theorem continuous_puncturedPeriodDiscRing_iff {X : Type*} [TopologicalSpace X] 
   rw [isUniformInducing_puncturedDiscToInterval_all.isInducing.continuous_iff, continuous_pi_iff]
   exact ⟨fun h s hs hsr ↦ h ⟨s, hs, hsr⟩, fun h s ↦ h s s.property.1 s.property.2⟩
 
+/-- **Infinite products in `B_(0,r]`.** A family of functions on the punctured disc is multipliable
+if and only if its restrictions to the annuli with exponents in `[s, r]` are. -/
+theorem multipliable_puncturedPeriodDiscRing_iff {ι : Type*} {x : ι → D r} : Multipliable x ↔
+    ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r),
+      Multipliable fun i ↦ puncturedDiscToInterval hs hsr le_rfl (x i) := by
+  refine ⟨fun h s hs hsr ↦ h.map _ (continuous_puncturedDiscToInterval ..), fun h ↦ ?_⟩
+  -- The products on the annuli are compatible because restriction is continuous.
+  obtain ⟨y, hy, -⟩ := existsUnique_puncturedDiscToInterval_eq (hpow := hpow) (hπ := hπ) (hc := hc)
+    (u := fun s : Ioc (0 : ℝ) r ↦ s.val) (fun s ↦ s.property.1) (fun s ↦ s.property.2)
+    (fun s hs hsr ↦ ⟨⟨s, hs, hsr⟩, le_rfl⟩)
+    (fun s ↦ ∏' i, puncturedDiscToInterval s.property.1 s.property.2 le_rfl (x i))
+    fun s t hst ↦ by
+      rw [(h s.val s.property.1 s.property.2).map_tprod _ (continuous_intervalRingRestrict ..)]
+      simp only [intervalRingRestrict_puncturedDiscToInterval]
+  refine ⟨y, ?_⟩
+  rw [HasProd, isUniformInducing_puncturedDiscToInterval_all.isInducing.tendsto_nhds_iff,
+    tendsto_pi_nhds]
+  intro s
+  simp only [Function.comp_def, map_prod, hy]
+  exact (h s.val s.property.1 s.property.2).hasProd
+
 /-- For `r ≤ 0` there are no annuli, and the ring is trivial. -/
 theorem subsingleton_puncturedPeriodDiscRing (hr : r ≤ 0) : Subsingleton (D r) :=
   ⟨fun _ _ ↦ PuncturedPeriodDiscRing.ext fun _ hs hsr ↦ (hs.not_ge (hsr.trans hr)).elim⟩
@@ -491,6 +516,30 @@ theorem puncturedDiscToInterval_puncturedDiscUniformizer_inv {s t : ℝ} (hs : 0
         (IntervalRing hpow hπ hc hs (hs.trans_le hst))ˣ) : IntervalRing hpow hπ hc _ _) := by
   simpa only [zpow_one] using
     puncturedDiscToInterval_puncturedDiscUniformizer_zpow_inv hs hst htr 1
+
+variable (hpow hπ hc r) in
+/-- The map `W(A⁺) → B_(0,r]`, for a subalgebra `A⁺` of `A` on which `f ≤ 1`. -/
+noncomputable def toPuncturedDisc {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1) :
+    RamifiedWittVector π A' →ₐ[O] D r :=
+  (IsScalarTower.toAlgHom O Wᵇ (D r)).comp (mapBounded _ _ hπ hA')
+
+section ToPuncturedDisc
+
+variable {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1}
+
+theorem toPuncturedDisc_apply (x : RamifiedWittVector π A') :
+    toPuncturedDisc hpow hπ hc r hA' x = algebraMap Wᵇ (D r) (mapBounded _ _ hπ hA' x) :=
+  (rfl)
+
+/-- On each annulus, the map `W(A⁺) → B_(0,r]` is the map `W(A⁺) → B_[s,t]`. -/
+@[simp]
+theorem puncturedDiscToInterval_toPuncturedDisc (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r)
+    (x : RamifiedWittVector π A') :
+    puncturedDiscToInterval hs hst htr (toPuncturedDisc hpow hπ hc r hA' x) =
+      toIntervalRing hpow hπ hc hs (hs.trans_le hst) hA' x := by
+  rw [toPuncturedDisc_apply, AlgHom.commutes, toIntervalRing_apply]
+
+end ToPuncturedDisc
 
 /-- Continuous ring homomorphisms from `B_(0,r]` to a semiring with a Hausdorff topology are
 determined by their values on bounded vectors. -/

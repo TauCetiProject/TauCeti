@@ -32,6 +32,8 @@ and `ℛ^int` is a local ring if `A` is. For `c = 1` the ring `ℛ^int` consists
 
 * `TauCeti.RamifiedWittVector.integralRobbaSubalgebra`: the ring `ℛ^int`, as a subalgebra of the
   ramified Witt vectors.
+* `TauCeti.RamifiedWittVector.toIntegralRobba`: the map `W(A⁺) → ℛ^int` for a subalgebra `A⁺` of
+  `{f ≤ 1}`.
 * `TauCeti.RamifiedWittVector.integralRobbaResidue`: the map `ℛ^int → A` given by the zeroth
   coordinate.
 * `TauCeti.RamifiedWittVector.integralRobbaFrobenius`,
@@ -102,6 +104,22 @@ theorem boundedSubalgebra_le_integralRobbaSubalgebra :
     boundedSubalgebra (π := π) (f := f) hf hO hπ ≤ Rⁱ :=
   (boundedSubalgebra_le_gaussSubalgebra hf hO hπ hc hc1 one_pos).trans
     (gaussSubalgebra_le_integralRobbaSubalgebra hf hO hπ hc hc1 one_pos)
+
+section ToIntegralRobba
+
+variable {S : Subalgebra O A} (hS : ∀ a ∈ S, f a ≤ 1)
+
+/-- The map `W(A⁺) → ℛ^int`, for a subalgebra `A⁺` of `A` on which `f ≤ 1`. -/
+noncomputable def toIntegralRobba : RamifiedWittVector π S →ₐ[O] Rⁱ :=
+  (Subalgebra.inclusion (boundedSubalgebra_le_integralRobbaSubalgebra hf hO hπ hc hc1)).comp
+    (mapBounded hf hO hπ hS)
+
+@[simp]
+theorem coe_toIntegralRobba (x : RamifiedWittVector π S) :
+    (toIntegralRobba hf hO hπ hc hc1 hS x : W A) = map S.val x :=
+  coe_mapBounded hf hO hπ hS x
+
+end ToIntegralRobba
 
 /-- **`ℛ^int` in terms of coordinates.** For `c < 1`, a vector `x` lies in `ℛ^int` if and only if
 there is `M` with `f(xₙ) ≤ M ^ ((n + 1) qⁿ)` for all `n`. If `A` is perfect, `f` is
@@ -180,6 +198,14 @@ theorem isUnit_integralRobbaSubalgebra_iff (hc1 : c < 1)
   have hunit : IsUnit (t ↑u⁻¹ * x) := .of_mul_eq_one ⟨y, ρ, hρ.1, hyρ⟩ <| Subtype.ext <| by
     simpa [z] using hy
   exact isUnit_of_mul_isUnit_right hunit
+
+/-- For `c < 1`, an integral Witt vector is invertible in `ℛ^int` if and only if its zeroth
+coordinate is invertible in `A`. It need not be invertible in `W(A⁺)`. -/
+theorem isUnit_toIntegralRobba_iff (hc1 : c < 1) {S : Subalgebra O A} {hS : ∀ a ∈ S, f a ≤ 1}
+    {y : RamifiedWittVector π S} :
+    IsUnit (toIntegralRobba hf hO hπ hc hc1.le hS y) ↔ IsUnit (y.coeff 0 : A) := by
+  rw [isUnit_integralRobbaSubalgebra_iff hf hO hπ hc hc1, coe_toIntegralRobba, coeff_map,
+    Subalgebra.coe_val]
 
 /-- For `c < 1`, the residue map `ℛ^int → A` is a local homomorphism: a vector whose image is a unit
 is a unit. -/

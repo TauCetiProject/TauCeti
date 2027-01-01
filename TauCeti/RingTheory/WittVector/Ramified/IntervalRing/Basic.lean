@@ -80,6 +80,8 @@ uniform and its power-bounded elements form the unit ball.
   and `B_[r,s]` is uniform.
 * `TauCeti.RamifiedWittVector.norm_toIntervalRing_le_one`: the image of `W(A⁺)` lies in the unit
   ball.
+* `TauCeti.RamifiedWittVector.tendsto_toIntervalRing_frobenius_iterate`: the iterates of the
+  Frobenius on a multiple of `[t]` tend to zero if `f(t) < 1`.
 * `IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero`: the image of a Witt vector whose
   first `n` coordinates vanish has norm at most `c ^ n`.
 * `TauCeti.RamifiedWittVector.min_gaussTerm_mul_norm_le_intervalRing`: a lower bound for `‖ξ x‖` for
@@ -573,6 +575,24 @@ theorem _root_.IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero {n : 
 elements by `coe_powerBoundedSubring_intervalRing`. -/
 theorem norm_toIntervalRing_le_one (x : W A') : ‖toIntervalRing hpow hπ hc hr hs hA' x‖ ≤ 1 := by
   simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 0 x
+
+/-- **The Frobenius contracts multiples of `[t]`.** If `f(t) < 1` and `x` is a multiple of `[t]` in
+`W(A⁺)`, then the iterates `φⁿ(x)` of the Frobenius tend to zero in `B_[r,s]`. -/
+theorem tendsto_toIntervalRing_frobenius_iterate {t : A'} (ht : f t < 1) {x : W A'}
+    (hx : teichmuller t ∣ x) :
+    Filter.Tendsto (fun n ↦ toIntervalRing hpow hπ hc hr hs hA' ((frobenius ^ n) x)) Filter.atTop
+      (nhds 0) := by
+  obtain ⟨b, rfl⟩ := hx
+  have h1 : ‖toIntervalRing hpow hπ hc hr hs hA' (teichmuller t)‖ < 1 := by
+    rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing]
+    exact max_lt (Real.rpow_lt_one (apply_nonneg f _) ht hr)
+      (Real.rpow_lt_one (apply_nonneg f _) ht hs)
+  refine squeeze_zero_norm (fun n ↦ ?_) ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _)
+    h1).comp (tendsto_pow_atTop_atTop_of_one_lt (Finite.one_lt_card (α := ResidueField O))))
+  rw [map_mul, frobenius_pow_teichmuller, map_pow, map_mul, map_pow]
+  exact (norm_mul_le _ _).trans <| (mul_le_of_le_one_right (norm_nonneg _)
+    (norm_toIntervalRing_le_one hpow hπ hc hr hs hA' _)).trans
+      (norm_pow_le' _ (pow_pos Nat.card_pos n))
 
 /-- **Denominators.** Suppose that `A⁺` contains `{f < 1}`, and let `f(ϖ) < 1`. Every element of the
 ring of bounded vectors with `π` inverted becomes a bounded vector after multiplication by a power
