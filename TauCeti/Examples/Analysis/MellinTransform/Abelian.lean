@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.MellinTransform.Abelian
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 
 /-!
 # The Abelian theorem for Mellin convolution: an example
@@ -60,21 +61,8 @@ theorem isRegularlyVarying_indicator_rpow :
 
 /-- The cut power `x^{1/2} 1_{[1,∞)}(x)` has a left power bound of order `1/2`. -/
 theorem hasLeftPowerBound_indicator_rpow :
-    HasLeftPowerBound ((Ici 1).indicator fun x : ℝ ↦ x ^ (1 / 2 : ℝ)) (1 / 2) := by
-  refine hasLeftPowerBound_iff.2
-    ⟨(by fun_prop : Measurable fun x : ℝ ↦ x ^ (1 / 2 : ℝ)).indicator measurableSet_Ici,
-      fun _ _ ↦ ⟨1, one_pos, fun x hx ↦ ?_⟩⟩
-  have hx0 : 0 ≤ x ^ (1 / 2 : ℝ) := rpow_nonneg hx.1.le _
-  have hfx : 0 ≤ (Ici 1).indicator (fun x : ℝ ↦ x ^ (1 / 2 : ℝ)) x :=
-    indicator_nonneg (fun y hy ↦ rpow_nonneg (zero_le_one.trans (mem_Ici.1 hy)) _) x
-  rw [one_mul, abs_of_nonneg hfx]
-  exact indicator_le_self' (fun _ _ ↦ hx0) x
-
-/-- The function `u ↦ u^{-1/2} e^{-u}` is integrable on `(0, ∞)`. -/
-theorem integrableOn_rpow_mul_exp_neg :
-    IntegrableOn (fun u : ℝ ↦ u ^ (-(1 / 2) : ℝ) * exp (-u)) (Ioi 0) :=
-  (GammaIntegral_convergent (s := 1 / 2) (by norm_num)).congr_fun
-    (fun u _ ↦ by norm_num [mul_comm]) measurableSet_Ioi
+    HasLeftPowerBound ((Ici 1).indicator fun x : ℝ ↦ x ^ (1 / 2 : ℝ)) (1 / 2) :=
+  (hasLeftPowerBound_rpow _).indicator measurableSet_Ici
 
 /-- The convolution of `k(u) = u e^{-u}` with the cut power `x^{1/2} 1_{[1,∞)}(x)` is
 `x^{1/2} ∫_0^x u^{-1/2} e^{-u} du`. For `x ≤ 0` both sides vanish: the input vanishes at
@@ -83,10 +71,7 @@ theorem realMellinConv_eq (x : ℝ) :
     realMellinConv (fun u ↦ u * exp (-u)) ((Ici 1).indicator fun x : ℝ ↦ x ^ (1 / 2 : ℝ)) x =
       x ^ (1 / 2 : ℝ) * ∫ u in (0 : ℝ)..x, u ^ (-(1 / 2) : ℝ) * exp (-u) := by
   rcases le_or_gt x 0 with hx | hx
-  · have hpow : x ^ (1 / 2 : ℝ) = 0 := by
-      rcases hx.lt_or_eq with hx | rfl
-      · rw [rpow_def_of_neg hx, one_div_mul_eq_div, cos_pi_div_two, mul_zero]
-      · exact zero_rpow one_half_pos.ne'
+  · have hpow : x ^ (1 / 2 : ℝ) = 0 := by rw [← sqrt_eq_rpow, sqrt_eq_zero_of_nonpos hx]
     rw [hpow, zero_mul, realMellinConv_eq_integral]
     refine setIntegral_eq_zero_of_forall_eq_zero fun u (hu : 0 < u) ↦ ?_
     rw [indicator_of_notMem (fun h ↦ (div_nonpos_of_nonpos_of_nonneg hx hu.le).not_gt
@@ -106,10 +91,9 @@ theorem realMellinConv_pos {x : ℝ} (hx : 0 < x) :
     0 < realMellinConv (fun u ↦ u * exp (-u))
       ((Ici 1).indicator fun x : ℝ ↦ x ^ (1 / 2 : ℝ)) x := by
   rw [realMellinConv_eq]
-  refine mul_pos (rpow_pos_of_pos hx _) (intervalIntegral.intervalIntegral_pos_of_pos_on ?_
+  exact mul_pos (rpow_pos_of_pos hx _) (intervalIntegral.intervalIntegral_pos_of_pos_on
+    (intervalIntegrable_rpow_mul_exp_neg (by norm_num) 0 x)
     (fun u hu ↦ mul_pos (rpow_pos_of_pos hu.1 _) (exp_pos _)) hx)
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hx.le]
-  exact integrableOn_rpow_mul_exp_neg.mono_set Ioc_subset_Ioi_self
 
 /-- By the Abelian theorem the ratio `(k ⋆ f)(x) / f(x)` tends to `m(1/2) = √π`. -/
 example : Tendsto (fun x ↦ realMellinConv (fun u ↦ u * exp (-u))

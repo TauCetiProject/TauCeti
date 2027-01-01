@@ -102,6 +102,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
 * `TauCeti.integrableOn_Ioc_cpow_smul_of_le`, `TauCeti.continuousOn_integral_Ioc_cpow_smul`:
   absolute convergence and continuity of the Mellin integral over `(0, 1]` on a closed half-plane
   `σ ≤ Re z` where `t ^ (σ - 1) g(t)` is integrable.
+* `TauCeti.mellinConvergent_ofReal_iff_integrableOn`: at a real exponent `c`, absolute
+  convergence is integrability of `t ^ (c - 1) • f t` on `(0, ∞)`.
 * `TauCeti.mellin_ofReal_zero`, `TauCeti.mellinConvergent_ofReal_zero_iff`: at `s = 0` the
   Mellin transform of a real function is the real integral `∫_{(0,∞)} f(x) dx/x`.
 * `MellinConvergent.of_support_inter_Ioi_subset_Icc`: for a function vanishing on `(0, ∞)` off a
@@ -761,6 +763,13 @@ theorem mellin_ofReal_zero (f : ℝ → ℝ) :
   rw [mellin, ← integral_complex_ofReal]
   refine setIntegral_congr_fun measurableSet_Ioi fun x _ ↦ ?_
   simp [cpow_neg_one, div_eq_inv_mul]
+
+/-- At a real exponent `c`, absolute convergence of the Mellin transform of `f` is
+integrability of the real-power integrand `t ↦ t ^ (c - 1) • f t` on `(0, ∞)`. -/
+theorem mellinConvergent_ofReal_iff_integrableOn (f : ℝ → E) (c : ℝ) :
+    MellinConvergent f c ↔ IntegrableOn (fun t ↦ t ^ (c - 1) • f t) (Ioi 0) := by
+  refine integrableOn_congr_fun (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi
+  rw [← ofReal_one, ← ofReal_sub, ← ofReal_cpow ht.le, Complex.coe_smul]
 
 /-- For a real function `f`, absolute convergence of the Mellin transform at `0` is
 integrability of `x ↦ f x / x` on `(0, ∞)`. -/

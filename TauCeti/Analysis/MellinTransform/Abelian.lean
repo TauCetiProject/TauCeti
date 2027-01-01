@@ -22,7 +22,9 @@ Drasin–Shea theorem, whose Tauberian converse recovers regular variation of `f
 of the ratio.
 
 Absolute convergence and the power bound of `k ⋆ f` near `0` only use a polynomial estimate
-`|f y| ≤ C (y ^ p + y ^ (p + ε))` on `(0, ∞)` for every `ε > 0`, which regular variation supplies.
+`|f y| ≤ C (y ^ p + y ^ (p + ε))` on `(0, ∞)` for every `ε > 0`, which regular variation
+together with the left power bound supplies
+(`TauCeti.IsRegularlyVarying.exists_abs_le_rpow_add_rpow`).
 The ratio limit follows by dominated convergence from the power envelope
 `|f (x u)| ≤ C f(x) u ^ p max (u ^ ε) (u ^ (-ε))` of
 `TauCeti.IsRegularlyVarying.exists_abs_comp_mul_le`, with `ε` at most the radius of the strip.
@@ -163,12 +165,18 @@ theorem HasMellinConvRatio.tendsto (h : HasMellinConvRatio k f c) :
 
 /-- The ratio integrand `k(u) f(x/u) / (u f(x))` is dominated, for large `x`, by the strip
 moments at `p ± h`, where the envelope of `f` at `u⁻¹` has slack `h`. -/
-private theorem norm_ratio_integrand_le {C h x u : ℝ} (hC : 0 ≤ C) (hu : 0 < u) (hfx : 0 < f x)
+private theorem norm_ratio_integrand_le {C h x u : ℝ} (hu : 0 < u) (hfx : 0 < f x)
     (henv : |f (x * u⁻¹)| ≤ C * f x * u⁻¹ ^ p * max (u⁻¹ ^ h) (u⁻¹ ^ (-h))) :
     ‖k u * f (x / u) / u / f x‖ ≤
       C * (‖u ^ (-(p - h) - 1) * k u‖ + ‖u ^ (-(p + h) - 1) * k u‖) := by
   rw [inv_rpow hu.le, inv_rpow hu.le, inv_rpow hu.le, ← rpow_neg hu.le, ← rpow_neg hu.le,
     ← rpow_neg hu.le, neg_neg, ← div_eq_mul_inv] at henv
+  -- The envelope bounds `|f (x / u)| ≥ 0` by `C` times a positive factor, so `C ≥ 0`.
+  have hC : 0 ≤ C := by
+    have h0 := (abs_nonneg _).trans henv
+    rw [mul_assoc, mul_assoc] at h0
+    exact nonneg_of_mul_nonneg_left h0
+      (mul_pos hfx (mul_pos (rpow_pos_of_pos hu _) (lt_max_of_lt_left (rpow_pos_of_pos hu _))))
   have hmax : max (u ^ (-h)) (u ^ h) ≤ u ^ h + u ^ (-h) := max_le
     (le_add_of_nonneg_left (rpow_nonneg hu.le h)) (le_add_of_nonneg_right (rpow_nonneg hu.le _))
   simp only [norm_mul, norm_div, Real.norm_eq_abs, abs_of_pos hu, abs_of_pos hfx,
@@ -194,7 +202,7 @@ theorem HasMellinStrip.hasMellinConvRatio (hs : HasMellinStrip k p)
   refine hasMellinConvRatio_iff.2 ⟨fun x hx ↦ hs.integrableOn_mul_comp_div hf.measurable
     (fun ε hε ↦ hr.exists_abs_le_rpow_add_rpow hf hε) hx, ?_⟩
   obtain ⟨h, hh, hint⟩ := hs.exists_integrableOn_rpow_mul
-  obtain ⟨C, hC, X, -, henv⟩ := hr.exists_abs_comp_mul_le hf hh
+  obtain ⟨C, -, X, -, henv⟩ := hr.exists_abs_comp_mul_le hf hh
   have hk := hs.measurable
   have hfm := hf.measurable
   rw [mellinMoment_eq_integral]
@@ -209,7 +217,7 @@ theorem HasMellinStrip.hasMellinConvRatio (hs : HasMellinStrip k p)
   · filter_upwards [eventually_ge_atTop X, hr.eventually_pos] with x hxX hfx
     rw [ae_restrict_iff' measurableSet_Ioi]
     exact Eventually.of_forall fun u (hu : 0 < u) ↦
-      norm_ratio_integrand_le hC.le hu hfx (henv x hxX u⁻¹ (inv_pos.2 hu))
+      norm_ratio_integrand_le hu hfx (henv x hxX u⁻¹ (inv_pos.2 hu))
   · rw [ae_restrict_iff' measurableSet_Ioi]
     refine Eventually.of_forall fun u (hu : 0 < u) ↦ ?_
     have hlim := ((hr.tendsto_div u⁻¹ (inv_pos.2 hu)).const_mul (k u)).div_const u

@@ -190,11 +190,8 @@ theorem mellinConvergent_neg_iff_integrable_mellinLogKernel (k : ℝ → ℝ) (q
 theorem mellinConvergent_neg_iff_integrableOn (k : ℝ → ℝ) (q : ℝ) :
     MellinConvergent (fun t ↦ (k t : ℂ)) (-(q : ℂ)) ↔
       IntegrableOn (fun t ↦ t ^ (-q - 1) * k t) (Ioi 0) := by
-  have hfun : EqOn (fun t : ℝ ↦ (t : ℂ) ^ (-(q : ℂ) - 1) • (k t : ℂ))
-      (fun t ↦ ((t ^ (-q - 1) * k t : ℝ) : ℂ)) (Ioi 0) := fun t (ht : 0 < t) ↦ by
-    dsimp only
-    rw [smul_eq_mul, ofReal_mul, ofReal_cpow ht.le, ofReal_sub, ofReal_neg, ofReal_one]
-  rw [MellinConvergent, integrableOn_congr_fun hfun measurableSet_Ioi]
+  rw [← ofReal_neg, mellinConvergent_ofReal_iff_integrableOn]
+  simp_rw [Complex.real_smul, ← ofReal_mul]
   exact (Integrable.iff_ofReal (𝕜 := ℂ)).symm
 
 /-- The Mellin moment of `k` at order `q` is the integral of its logarithmic kernel at `q`,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
+import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
 /-!
@@ -33,6 +34,7 @@ on every interval `(0, b]`. If moreover `f` is regularly varying with index `p`,
 
 * `TauCeti.hasLeftPowerBound_rpow`, `TauCeti.hasLeftPowerBound_of_eqOn_zero`: powers, and
   measurable functions vanishing near `0` and bounded on each `(0, b]`, have left power bounds.
+* `TauCeti.HasLeftPowerBound.indicator`: restriction to a measurable set keeps a left power bound.
 * `TauCeti.IsRegularlyVarying.exists_abs_le_rpow_add_rpow`: the global bound
   `|f y| ≤ C (y ^ p + y ^ (p + ε))`.
 * `TauCeti.IsRegularlyVarying.exists_abs_comp_mul_le`: the two-sided power envelope
@@ -72,15 +74,25 @@ theorem HasLeftPowerBound.measurable (hf : HasLeftPowerBound f p) : Measurable f
   (hasLeftPowerBound_iff.1 hf).1
 
 /-- A function with a left power bound of order `p` is bounded by a multiple of `x ^ p` on each
-interval `(0, b]`. -/
-theorem HasLeftPowerBound.exists_abs_le (hf : HasLeftPowerBound f p) {b : ℝ} (hb : 0 < b) :
-    ∃ C > (0 : ℝ), ∀ x ∈ Ioc 0 b, |f x| ≤ C * x ^ p :=
-  (hasLeftPowerBound_iff.1 hf).2 b hb
+interval `(0, b]`. For `b ≤ 0` the interval is empty. -/
+theorem HasLeftPowerBound.exists_abs_le (hf : HasLeftPowerBound f p) (b : ℝ) :
+    ∃ C > (0 : ℝ), ∀ x ∈ Ioc 0 b, |f x| ≤ C * x ^ p := by
+  rcases le_or_gt b 0 with hb | hb
+  · exact ⟨1, one_pos, fun x hx ↦ absurd (hx.1.trans_le hx.2) hb.not_gt⟩
+  · exact (hasLeftPowerBound_iff.1 hf).2 b hb
 
 /-- The power `x ↦ x ^ p` has a left power bound of order `p`. -/
 theorem hasLeftPowerBound_rpow (p : ℝ) : HasLeftPowerBound (fun x ↦ x ^ p) p :=
   hasLeftPowerBound_iff.2 ⟨by fun_prop, fun _ _ ↦ ⟨1, one_pos, fun x hx ↦ by
     rw [one_mul, abs_of_nonneg (rpow_nonneg hx.1.le p)]⟩⟩
+
+/-- Restricting `f` to a measurable set keeps its left power bound, since
+`|s.indicator f x| ≤ |f x|`. -/
+theorem HasLeftPowerBound.indicator (hf : HasLeftPowerBound f p) {s : Set ℝ}
+    (hs : MeasurableSet s) : HasLeftPowerBound (s.indicator f) p :=
+  hasLeftPowerBound_iff.2 ⟨hf.measurable.indicator hs, fun b _ ↦
+    (hf.exists_abs_le b).imp fun _ ⟨hC, h⟩ ↦ ⟨hC, fun x hx ↦
+      (norm_indicator_le_norm_self (s := s) (f := f) (a := x)).trans (h x hx)⟩⟩
 
 /-- A measurable function which vanishes on some `(0, a)` and is bounded on every `(0, b]` has a
 left power bound of every order. -/
@@ -112,7 +124,7 @@ theorem IsRegularlyVarying.exists_abs_le_rpow_add_rpow (hr : IsRegularlyVarying 
     (hf : HasLeftPowerBound f p) {ε : ℝ} (hε : 0 < ε) :
     ∃ C > (0 : ℝ), ∀ y > (0 : ℝ), |f y| ≤ C * (y ^ p + y ^ (p + ε)) := by
   obtain ⟨X, hX⟩ := eventually_atTop.1 (hr.eventually_rpow_le_and_le_rpow hf.measurable hε)
-  obtain ⟨C, hC, hCb⟩ := hf.exists_abs_le (lt_max_of_lt_right one_pos : (0 : ℝ) < max X 1)
+  obtain ⟨C, hC, hCb⟩ := hf.exists_abs_le (max X 1)
   refine ⟨max C 1, by positivity, fun y hy ↦ ?_⟩
   have h1 : 0 ≤ y ^ p := rpow_nonneg hy.le p
   have h2 : 0 ≤ y ^ (p + ε) := rpow_nonneg hy.le _
@@ -137,7 +149,7 @@ theorem IsRegularlyVarying.exists_abs_comp_mul_le (hr : IsRegularlyVarying p f)
       |f (x * u)| ≤ C * f x * u ^ p * max (u ^ ε) (u ^ (-ε)) := by
   obtain ⟨x₀, hx₀, hpos, hpot⟩ := hr.potter_bound hf.measurable hε one_lt_two
   obtain ⟨X₁, hX₁⟩ := eventually_atTop.1 (hr.eventually_rpow_le_and_le_rpow hf.measurable hε)
-  obtain ⟨C₀, hC₀, hC₀b⟩ := hf.exists_abs_le hx₀
+  obtain ⟨C₀, hC₀, hC₀b⟩ := hf.exists_abs_le x₀
   refine ⟨max 2 (C₀ * x₀ ^ ε), by positivity, max x₀ X₁, lt_max_of_lt_left hx₀,
     fun x hx u hu ↦ ?_⟩
   have hxx₀ : x₀ ≤ x := (le_max_left _ _).trans hx
