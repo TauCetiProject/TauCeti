@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.LatticePoint.Diophantine.CompletelyFundamental
+public import TauCeti.Algebra.Group.Submonoid.CompletelyFundamental
 public import TauCeti.Combinatorics.Enumerative.MagicSquare.Basic
 import TauCeti.Data.Matrix.LineSum.PermMatrix
 import TauCeti.Data.Matrix.Torsion
@@ -51,7 +51,10 @@ quasipolynomial whose period divides two; those consequences are not proved in t
 * Both lemmas were formalized before for the labels `Fin n`, as `cfSet_equalLineSumMonoid` and
   `cfSet_symEqualLineSumMonoid_subset` in `EnumerativeCombinatorics/Polyhedral/MagicSquare.lean` of
   <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
-  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`). The proofs here follow the same argument.
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`). The proofs here that the permutation
+  matrices are completely fundamental and of the second lemma follow the same argument; that there
+  are no other completely fundamental magic squares is deduced here from the generation of the magic
+  squares by the permutation matrices.
 -/
 
 public section
@@ -111,15 +114,9 @@ nonempty: the empty matrix is a permutation matrix, but it is zero. -/
 theorem isCompletelyFundamental_magicSquares_iff [DecidableEq ι] [Nonempty ι] :
     IsCompletelyFundamental (magicSquares ι : Set (Matrix ι ι ℕ)) A ↔
       ∃ σ : Equiv.Perm ι, σ.permMatrix ℕ = A := by
-  refine ⟨fun hA => ?_, ?_⟩
-  · obtain ⟨σ, B, hB, h⟩ := exists_eq_permMatrix_add_of_mem_magicSquares hA.mem hA.ne_zero
-    obtain ⟨i, hi, hσ, -⟩ := hA.exists_eq_nsmul one_pos σ.permMatrix_mem_magicSquares hB
-      (by rw [one_nsmul, h])
-    obtain rfl | rfl := Nat.le_one_iff_eq_zero_or_eq_one.1 hi
-    · exact absurd (by rw [hσ, zero_nsmul]) (isCompletelyFundamental_permMatrix σ).ne_zero
-    · exact ⟨σ, by rw [hσ, one_nsmul]⟩
-  · rintro ⟨σ, rfl⟩
-    exact isCompletelyFundamental_permMatrix σ
+  rw [isCompletelyFundamental_iff_mem_of_le_nsmulSaturation_closure
+    (Set.forall_mem_range.2 isCompletelyFundamental_permMatrix)
+    (closure_range_permMatrix.ge.trans AddSubmonoid.le_nsmulSaturation), Set.mem_range]
 
 /-- There are `n!` completely fundamental magic squares of size `n ≥ 1`. -/
 theorem ncard_setOf_isCompletelyFundamental_magicSquares [Nonempty ι] :
