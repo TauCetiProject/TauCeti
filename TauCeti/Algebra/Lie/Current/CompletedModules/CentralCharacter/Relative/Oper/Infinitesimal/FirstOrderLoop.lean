@@ -90,7 +90,7 @@ variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
   [Invertible (2 : K)] {f : K[ε]} (hf : f * f = 0)
   {p q : InfinitesimalOperGroupoid K K} (g : p ⟶ q)
 
-attribute [local instance] infinitesimalOperLoopAction leftLinearInfinitesimalOperCocycleTransport
+attribute [local instance] specialLinearLoopAction
 
 local notation "𝔤" => Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2))
 local notation "γ" => baseChangeFirstOrderLoopHom f hf hΦ

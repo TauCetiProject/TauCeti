@@ -21,6 +21,10 @@ also satisfy the hypothesis under which they act by twisting on the fiber of eac
 character of the center
 (`TauCeti.CurrentAlgebra.relativeDiscreteCentralCharacterMonoidalLeftActionLoop`).
 
+## Main definitions
+
+* `TauCeti.CurrentAlgebra.specialLinearLoopAction`: this action, for `SLₙ`.
+
 ## Main results
 
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center`:
@@ -36,7 +40,7 @@ public section
 
 noncomputable section
 
-open TauCeti.Deformation
+open CategoryTheory MonoidalCategory TauCeti.Deformation
 open scoped LaurentSeries TensorProduct
 
 -- The coefficientwise algebra structure matches the module used by the tensor product, and is the
@@ -45,9 +49,8 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.CurrentAlgebra
 
-universe v u v₁ u₁
+universe w v u v₁ u₁
 
-open CategoryTheory in
 /-- For `SLₙ` over a field of characteristic zero, the type of lifts over all Artinian coefficients
 is defined for every compatible family of characters. -/
 example {K : Type u} [Field K] [CharZero K] {n : ℕ} {Φ : LinearMap.BilinForm K
@@ -81,5 +84,18 @@ theorem baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center {
       (1 ⊗ₜ (z : CompletedEnveloping Φ hΦ hΦs a)) = 1 ⊗ₜ (z : CompletedEnveloping Φ hΦ hΦs a) :=
   baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
     hΦ hΦs a g 1 z.property
+
+/-- The twisting action of the loops of `SLₙ` with coefficients in `S` on the category `C(χ)` of a
+character `χ : Z → S`. -/
+abbrev specialLinearLoopAction {K : Type*} [Field K] [CharZero K] {n : ℕ} {S : Type*} [CommRing S]
+    [Algebra K S] [Module.Finite K S] {Φ : LinearMap.BilinForm K
+      (Module.Dual K (Bialgebra.CotangentSpace K (SpecialLinear.coordinateHopfAlgebra K n)))}
+    {hΦ : Φ.lieInvariant
+      (Module.Dual K (Bialgebra.CotangentSpace K (SpecialLinear.coordinateHopfAlgebra K n)))}
+    {hΦs : Φ.IsSymm} {a : K} (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] S) :
+    MonoidalLeftAction (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ))
+      (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory :=
+  relativeDiscreteCentralCharacterMonoidalLeftActionLoop.{w} χ
+    baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center
 
 end TauCeti.CurrentAlgebra
