@@ -12,7 +12,6 @@ import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.Normal.Closure
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Galois descent of the averaged overlap
@@ -89,11 +88,7 @@ theorem existsUnique_averageOverlap_galois (Φ : CMType E) :
   let i := j.comp s.toAlgHom
   have hi : ι.comp i = K.toIntermediateField.val := hs
   let π := i.restrictNormalHom
-  have hπ : Continuous π := by
-    have : FiniteDimensional ℚ i.fieldRange := i.toLinearMap.finiteDimensional_range
-    apply MonoidHom.continuous_of_isOpen_ker
-    rw [AlgHom.ker_restrictNormalHom]
-    exact IntermediateField.fixingSubgroup_isOpen _
+  have hπ : Continuous π := i.continuous_restrictNormalHom
   have hres (σ : Gal(ℂ/ℚ)) : π (σ.restrictNormal Ω) = σ.restrictNormal K := by
     simpa only [π, AlgHom.restrictNormalHom_toAlgHom, hi, IntermediateField.restrictNormalHom_val,
       AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, ι]

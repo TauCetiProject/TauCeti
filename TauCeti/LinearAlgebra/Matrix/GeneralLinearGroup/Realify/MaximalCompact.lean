@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.Analysis.Matrix.Polar.Realify
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 public import TauCeti.Topology.Algebra.Matrix.Realify
+import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 
 /-!
 # Maximal compact subgroups of the realified general linear group

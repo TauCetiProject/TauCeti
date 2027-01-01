@@ -5,16 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.PSeries
-public import TauCeti.Analysis.SpecialFunctions.Log.Base
-public import Mathlib.Topology.Algebra.InfiniteSum.Real
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Analysis.PSeries.Shifted
-import TauCeti.Topology.Algebra.InfiniteSum.Order
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Analysis.PSeries.Shifted
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.Lebesgue.Sublevel.Growth
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # `p`-series and weighted summability from sublevel counts
@@ -31,39 +28,37 @@ Nothing here is specific to any application, and the file contains no number the
 term is `0`, by the junk value of `0 ^ (-t)`.
 
 The file also records the value `π ^ 2 / 3` of `∑_{n ∈ ℤ} n⁻²`, and the tail bound
-`∑_{k ∈ s} k⁻² ≤ 2 / (m + 1)` for a finite set `s` of natural numbers above `m`. The summability
-over `ℤ` of the shifted weights `(1 + |n|) ^ r` for `r < -1` is in
-`TauCeti.Analysis.PSeries.Shifted`, which needs none of the zeta values used here.
+`∑_{k ∈ s} k⁻² ≤ 2 / (m + 1)` for a finite set `s` of natural numbers above `m`. The one-dimensional
+shifted `p`-series criteria, arithmetic-progression divergence bounds, and shifted-power tail bounds
+live in `TauCeti.Analysis.PSeries.Shifted`, which needs none of the zeta values used here.
 
-A weighted family of radii with finite sublevel sets also has summable reciprocal powers
-when its weighted counts grow at a smaller exponent. The proof partitions the radii into
-dyadic annuli and compares their contributions with a geometric series.
+A family with nonnegative weights and finite sublevel sets has summable reciprocal powers whenever
+its weighted sublevel counts grow at a strictly smaller exponent. In two natural variables,
+`∑_{a, b ≥ 0} (a + b + c) ^ s` converges if and only if `s < -2`.
 
 ## Main results
 
+* `TauCeti.tsum_nat_add_one_rpow` — `∑' n : ℕ, (n + 1) ^ r = ∑' n : ℕ, n ^ r`.
 * `TauCeti.tsum_nat_rpow_neg_le_two` — `∑' m : ℕ, m ^ (-t) ≤ 2` for `2 ≤ t`.
 * `TauCeti.hasSum_int_inv_sq` — `∑_{n ∈ ℤ} n⁻² = π ^ 2 / 3`.
-* `TauCeti.hasSum_one_div_add_one_sq`: `∑_{n ≥ 0} 1 / (n + 1) ^ 2 = π ^ 2 / 6`.
+* `TauCeti.hasSum_one_div_add_one_sq` — `∑_{n ≥ 0} 1 / (n + 1) ^ 2 = π ^ 2 / 6`.
 * `TauCeti.sum_inv_sq_le_two_div_of_forall_lt` — `∑_{k ∈ s} k⁻² ≤ 2 / (m + 1)` for a finite set
   `s` of natural numbers `k > m`.
 * `Nat.tsum_ite_lt_inv_sq_le_two_div` — `∑_{k > m} k⁻² ≤ 2 / (m + 1)` in `ℝ≥0∞`.
-* `TauCeti.summable_mul_rpow_of_count_growth` — weighted reciprocal powers are summable
-  when sublevel counts grow at a smaller exponent.
+* `TauCeti.summable_mul_rpow_of_count_growth` — nonnegatively weighted reciprocal powers are
+  summable when sublevel counts grow at a smaller exponent.
 * `TauCeti.summable_natCast_rpow_neg_of_ncard_fiber_le` — `∑ N(i) ^ (-σ)` converges for
   `σ > n + 1` when each nonzero value `q` of `N : ι → ℕ` is taken at most `C * q ^ n` times.
-* `TauCeti.summable_norm_inv_natCast_add_one_zpow` — `∑ k : ℕ, ‖((k + 1) ^ n)⁻¹‖` converges in
-  an `RCLike` field for an integer exponent `n > 1`.
-* `TauCeti.not_summable_norm_zpow_neg_add_mul` — along a nonvanishing arithmetic progression
-  `w + v n` in `ℂ`, the norms of the inverse `k`-th powers are not summable for `k < 2`.
-* `TauCeti.not_summable_one_div_add_add_two_sq` — the double series `∑_{a, b ≥ 0} (a + b + 2)⁻²`
-  over `ℕ × ℕ` diverges; it is the comparison series for lattice sums of weight two.
-* `TauCeti.tsum_Ioi_le_of_le_rpow` — a nonnegative sequence bounded by `E (m + n₀) ^ (e - s)`
-  with `e ≤ 0` and `1 < s` has tails `∑_{m > n}` bounded by a multiple of `(n + 1 + n₀) ^ e`.
+* `TauCeti.summable_add_add_rpow_iff`, `TauCeti.summable_one_div_add_add_pow_iff` — the double
+  series `∑_{a, b ≥ 0} (a + b + c) ^ s` converges if and only if `s < -2`, and
+  `∑_{a, b ≥ 0} 1 / (a + b + c) ^ k` converges if and only if `2 < k`.
 -/
 
 public section
 
 namespace TauCeti
+
+/-! ### Real `p`-series values and bounds -/
 
 /-- Shifting the natural index by one preserves the sum of its real powers. -/
 theorem tsum_nat_add_one_rpow (r : ℝ) :
@@ -139,71 +134,55 @@ theorem _root_.Nat.tsum_ite_lt_inv_sq_le_two_div (m : ℕ) :
 
 open Filter Topology
 
-/-- Weighted reciprocal powers are summable when the weighted sublevel counts grow at a
-strictly smaller power. The radii are at least one and every sublevel set is finite. -/
+/-! ### Summability from counting bounds -/
+
+/-- Nonnegatively weighted reciprocal powers are summable when the weighted sublevel counts grow at
+a strictly smaller power and every sublevel set is finite. -/
 theorem summable_mul_rpow_of_count_growth {ι : Type*} (r w : ι → ℝ)
-    (hr : ∀ i, 1 ≤ r i) (hw : ∀ i, 0 ≤ w i)
-    (hfinite : ∀ R : ℝ, {i | r i ≤ R}.Finite)
-    {C B p : ℝ} (hp : 0 ≤ p) (hBp : B < p)
+    (hw : ∀ i, 0 ≤ w i) (hfinite : ∀ R : ℝ, {i | r i ≤ R}.Finite)
+    {C B p : ℝ} (hBp : B < p)
     (hcount : ∀ᶠ R : ℝ in atTop,
       (∑' i : {i | r i ≤ R}, w i) ≤ C * R ^ B) :
     Summable (fun i ↦ w i * (r i) ^ (-p)) := by
   classical
-  -- Partition the radii into dyadic annuli, each with a finite index set.
-  let bin (i : ι) : ℕ := ⌊Real.logb 2 (r i)⌋₊
-  have hb (i : ι) : (2 : ℝ) ^ bin i ≤ r i ∧ r i < (2 : ℝ) ^ (bin i + 1) :=
-    ⟨Real.pow_natFloor_logb_le_self (by norm_num) (hr i),
-      Real.lt_pow_natFloor_logb_add_one (by norm_num) (by linarith [hr i])⟩
-  have hbinfinite (n : ℕ) : {i | bin i = n}.Finite :=
-    (hfinite ((2 : ℝ) ^ (n + 1))).subset (fun i hi ↦ by
-      have hi' : bin i = n := hi
-      rw [Set.mem_ofPred_eq]
-      simpa only [hi'] using (hb i).2.le)
-  let (n : ℕ) : Fintype {i | bin i = n} := (hbinfinite n).fintype
-  let (R : ℝ) : Fintype {i | r i ≤ R} := (hfinite R).fintype
-  rw [summable_partition (fun i ↦ mul_nonneg (hw i) (Real.rpow_nonneg (by linarith [hr i]) _))
-    (s := fun n ↦ {i | bin i = n}) (fun i ↦ ⟨bin i, rfl, fun n hn ↦ hn.symm⟩)]
-  refine ⟨fun n ↦ Summable.of_finite, ?_⟩
-  -- The annular upper bounds form a convergent geometric series because B < p.
-  let q : ℝ := 2 ^ (B - p)
-  have hq0 : 0 ≤ q := Real.rpow_nonneg (by norm_num) _
-  have hq1 : q < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (sub_neg.mpr hBp)
-  have hgeo := (summable_geometric_of_lt_one hq0 hq1).mul_left (C * 2 ^ B)
-  apply hgeo.of_norm_bounded_eventually_nat
-  have ht : Tendsto (fun n : ℕ ↦ (2 : ℝ) ^ (n + 1)) atTop atTop :=
-    (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 2)).comp
-      (tendsto_add_atTop_nat 1)
-  filter_upwards [ht.eventually hcount] with n hn
-  have hsum0 : 0 ≤ ∑' i : {i | bin i = n}, w i * (r i) ^ (-p) :=
-    tsum_nonneg (fun i ↦ mul_nonneg (hw i) (Real.rpow_nonneg (by linarith [hr i]) _))
-  rw [Real.norm_eq_abs, abs_of_nonneg hsum0]
-  -- Compare the weight of one annulus with the enclosing sublevel count.
-  have hweight : (∑' i : {i | bin i = n}, w i) ≤
-      ∑' i : {i | r i ≤ (2 : ℝ) ^ (n + 1)}, w i := by
-    let e : {i | bin i = n} → {i | r i ≤ (2 : ℝ) ^ (n + 1)} :=
-      fun i ↦ ⟨i, by
-        have hi : bin i = n := i.property
-        rw [Set.mem_ofPred_eq]
-        simpa only [hi] using (hb i).2.le⟩
-    apply Summable.tsum_le_tsum_of_inj e
-      (fun i j h ↦ Subtype.ext (congrArg
-        (fun t : {i | r i ≤ (2 : ℝ) ^ (n + 1)} ↦ (t : ι)) h))
-      (fun i _ ↦ hw i) (fun i ↦ le_rfl) Summable.of_finite Summable.of_finite
-  have hscale : ((2 : ℝ) ^ (n + 1)) ^ B * ((2 : ℝ) ^ n) ^ (-p) =
-      2 ^ B * q ^ n := by
-    simpa only [q, sub_eq_add_neg] using Real.pow_succ_rpow_mul_pow_rpow two_pos B (-p) n
-  calc
-    _ ≤ ∑' i : {i | bin i = n}, w i * ((2 : ℝ) ^ n) ^ (-p) := by
-      apply Summable.tsum_le_tsum _ Summable.of_finite Summable.of_finite
-      intro i
-      apply mul_le_mul_of_nonneg_left _ (hw i)
-      apply Real.rpow_le_rpow_of_nonpos (by positivity) _ (neg_nonpos.mpr hp)
-      have hi : bin i = n := i.property
-      simpa only [hi] using (hb i).1
-    _ = (∑' i : {i | bin i = n}, w i) * ((2 : ℝ) ^ n) ^ (-p) := tsum_mul_right
-    _ ≤ (C * ((2 : ℝ) ^ (n + 1)) ^ B) * ((2 : ℝ) ^ n) ^ (-p) :=
-      mul_le_mul_of_nonneg_right (hweight.trans hn) (by positivity)
-    _ = (C * 2 ^ B) * q ^ n := by rw [mul_assoc, hscale]; ring
+  -- When `p ≤ 0`, `B < 0` forces `C * R ^ B → 0`, so every weight vanishes.
+  rcases le_or_gt p 0 with hp | hp
+  · have hw0 (i : ι) : w i = 0 := by
+      refine le_antisymm (ge_of_tendsto (f := fun R : ℝ ↦ C * R ^ B)
+        (by simpa only [mul_zero, neg_neg] using
+          (tendsto_rpow_neg_atTop (neg_pos.mpr (hBp.trans_le hp))).const_mul C) ?_) (hw i)
+      filter_upwards [hcount, eventually_ge_atTop (r i)] with R hR hri
+      have := (hfinite R).to_subtype
+      exact (Summable.of_finite.le_tsum (⟨i, hri⟩ : {j | r j ≤ R}) fun j _ ↦ hw j).trans hR
+    simp [hw0]
+  obtain ⟨R₁, hR₁⟩ := eventually_atTop.mp hcount
+  set R₀ : ℝ := max 1 R₁
+  have hR₀1 : 1 ≤ R₀ := le_max_left 1 R₁
+  let v (i : ι) : ℝ := max R₀ (r i)
+  have hv1 (i : ι) : 1 ≤ v i := hR₀1.trans (le_max_left R₀ (r i))
+  have hle := tsum_mul_ofReal_rpow_neg_le_of_tsum_indicator_le_rpow
+    (w := fun i ↦ ENNReal.ofReal (w i)) (v := v) (C := ENNReal.ofReal C)
+    (fun i _ ↦ hv1 i) hp hBp fun R hR ↦ by
+      rcases lt_or_ge R R₀ with hlt | hge
+      · have hempty : {i | v i ≤ R} = ∅ := Set.eq_empty_of_forall_notMem fun i hi ↦
+          hlt.not_ge ((le_max_left R₀ (r i)).trans hi)
+        simp [hempty]
+      · have heq : {i | v i ≤ R} = {i | r i ≤ R} :=
+          Set.ext fun i ↦ max_le_iff.trans (and_iff_right hge)
+        have := (hfinite R).to_subtype
+        rw [heq, ← tsum_subtype,
+          ← ENNReal.ofReal_tsum_of_nonneg (fun i : {i | r i ≤ R} ↦ hw i) Summable.of_finite,
+          ← ENNReal.ofReal_mul (Real.rpow_nonneg (zero_le_one.trans hR) _), mul_comm (R ^ B)]
+        exact ENNReal.ofReal_le_ofReal (hR₁ R ((le_max_right 1 R₁).trans hge))
+  have hsum_v : Summable fun i ↦ w i * v i ^ (-p) := by
+    refine (ENNReal.tsum_ofReal_ne_top_iff fun i ↦
+      mul_nonneg (hw i) (Real.rpow_nonneg (zero_le_one.trans (hv1 i)) _)).mp ?_
+    simp_rw [ENNReal.ofReal_mul (hw _)]
+    exact ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top) hle
+  refine hsum_v.congr_cofinite ?_
+  filter_upwards [(hfinite R₀).compl_mem_cofinite] with i hi
+  have hi' : ¬ r i ≤ R₀ := hi
+  simp only [v, max_eq_right (le_of_not_ge hi')]
 
 /-- **Reciprocal powers are summable when the fibres grow polynomially.** Let `N : ι → ℕ` take
 each nonzero value `q` on a finite set of at most `C * q ^ n` indices. Then `∑ N(i) ^ (-σ)`
@@ -240,86 +219,79 @@ theorem summable_natCast_rpow_neg_of_ncard_fiber_le {ι : Type*} (N : ι → ℕ
     _ ≤ ∑' q : ℕ, (C : ℝ) * ((q : ℝ) ^ n * (q : ℝ) ^ (-σ)) :=
         hsum.sum_le_tsum _ fun _ _ ↦ by positivity
 
-/-- **The shifted `p`-series in `𝕜`.** For an integer exponent `n > 1`, the norms of the
-reciprocals `((k + 1) ^ n)⁻¹` in an `RCLike` field `𝕜` are summable over `k : ℕ`. -/
-theorem summable_norm_inv_natCast_add_one_zpow (𝕜 : Type*) [RCLike 𝕜] {n : ℤ} (hn : 1 < n) :
-    Summable fun k : ℕ ↦ ‖((k + 1 : 𝕜) ^ n)⁻¹‖ := by
-  obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = m := ⟨n.toNat, by omega⟩
-  simpa [zpow_natCast, one_div] using summable_pow_div_add (1 : 𝕜) m 1 (by omega)
+/-! ### Double `p`-series -/
 
-/-- Along a nonvanishing arithmetic progression `w + v n`, the norms of the inverse `k`-th powers
-are not summable for `k < 2`: they are bounded below by a multiple of the harmonic series. -/
-theorem not_summable_norm_zpow_neg_add_mul {k : ℕ} {v : ℂ} (hk : k < 2) {w : ℂ}
-    (hne : ∀ n : ℕ, w + v * n ≠ 0) :
-    ¬ Summable fun n : ℕ ↦ ‖(w + v * n) ^ (-(k : ℤ))‖ := by
-  intro h1
-  set C : ℝ := ‖w‖ + ‖v‖ + 1 with hC
-  have hC1 : 1 ≤ C := by linarith [norm_nonneg w, norm_nonneg v]
-  -- the harmonic lower bound `‖w + v n‖ ≤ C (n + 1)`, hence `1 / (C (n + 1)) ≤ ‖(w + v n)⁻ᵏ‖`
-  have hbound (n : ℕ) : 1 / (C * (n + 1)) ≤ ‖(w + v * n) ^ (-(k : ℤ))‖ := by
-    have hpos : 0 < ‖w + v * n‖ := norm_pos_iff.mpr (hne n)
-    have hle : ‖w + v * n‖ ≤ C * (n + 1) := by
-      calc ‖w + v * n‖ ≤ ‖w‖ + ‖v‖ * n := by
-            refine (norm_add_le _ _).trans ?_
-            simp
-        _ ≤ C * (n + 1) := by
-            rw [hC]
-            have : (0 : ℝ) ≤ n := n.cast_nonneg
-            nlinarith [norm_nonneg w, norm_nonneg v]
-    interval_cases k
-    · simp only [Nat.cast_zero, neg_zero, zpow_zero, norm_one]
-      rw [div_le_one (by positivity)]
-      nlinarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
-    · simp only [Nat.cast_one, zpow_neg, zpow_one, norm_inv]
-      rw [← one_div]
-      exact one_div_le_one_div_of_le hpos hle
-  have h2 : Summable fun n : ℕ ↦ 1 / (C * (n + 1)) :=
-    h1.of_nonneg_of_le (fun n ↦ by positivity) hbound
-  have h3 : Summable fun n : ℕ ↦ 1 / ((n + 1 : ℕ) : ℝ) := by
-    refine (h2.mul_left C).congr fun n ↦ ?_
-    push_cast
-    field_simp
-  exact Real.not_summable_one_div_natCast ((summable_nat_add_iff 1).mp h3)
-
-/-- **Tails dominated by shifted powers.** If `0 ≤ b m ≤ E * (m + n₀) ^ (e - s)` with `e ≤ 0`
-and `1 < s`, then the tails satisfy `∑_{m > n} b m ≤ E * S * (n + 1 + n₀) ^ e`, where
-`S = ∑ m, (m + n₀) ^ (-s)`. -/
-theorem tsum_Ioi_le_of_le_rpow {b : ℕ → ℝ} {E e s : ℝ} {n₀ : ℕ} (hE : 0 ≤ E) (he : e ≤ 0)
-    (hs : 1 < s) (hb0 : ∀ m, 0 ≤ b m) (hb : ∀ m, b m ≤ E * ((m + n₀ : ℕ) : ℝ) ^ (e - s))
-    (n : ℕ) : ∑' m : Set.Ioi n, b m ≤
-      E * (∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-s)) * ((n + 1 + n₀ : ℕ) : ℝ) ^ e := by
-  have hbs : Summable b := (((summable_nat_add_iff n₀).2
-    (Real.summable_nat_rpow.2 (by linarith))).mul_left E).of_nonneg_of_le hb0 hb
-  -- reindex the tail over `m > n` as the shifted sum `∑ᵢ b (i + (n + 1))`
-  refine ((hbs.subtype _).tsum_le_tsum_of_inj (fun m : Set.Ioi n ↦ (m : ℕ) - (n + 1))
-    (fun m m' h ↦ ?_) (fun _ _ ↦ hb0 _) (fun m ↦ ?_) ((summable_nat_add_iff (n + 1)).2 hbs)).trans
-    (tsum_nat_add_le_of_le_rpow hE he hs hb0 hb (by omega))
-  · have := m.property.out
-    have := m'.property.out
-    exact Subtype.ext (by simp only at h; omega)
-  · have := m.property.out
-    exact le_of_eq (congrArg b (by omega))
-
-/-- `∑_{a,b ≥ 0} (a + b + 2)^{−2}` diverges. Adapted from B. Braams,
-`lean-DLMF`, `DLMF/Theta/PowerSeries.lean`. -/
-theorem not_summable_one_div_add_add_two_sq :
-    ¬ Summable fun p : ℕ × ℕ ↦ (1 : ℝ) / ((p.1 : ℝ) + p.2 + 2) ^ 2 := by
+/-- Divergence half of `summable_add_add_rpow_iff`. Adapted from B. Braams, `lean-DLMF`,
+`DLMF/Theta/PowerSeries.lean`. -/
+private theorem not_summable_add_add_rpow_of_le {c s : ℝ} (hs : -2 ≤ s) :
+    ¬ Summable fun p : ℕ × ℕ ↦ ((p.1 : ℝ) + p.2 + c) ^ s := by
   intro h
-  refine Real.not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ?_)
-  refine .of_nonneg_of_le (fun _ ↦ by positivity) (fun a ↦ ?_) (h.prod.mul_left 4)
-  -- the terms with `b ≤ a` contribute at least `(a + 1) / (2 (a + 1))²`
-  have hsum := (h.prod_factor a).card_add_one_nsmul_le_tsum
-    (s := Finset.range a) (j := a) (by simp) (fun b hb ↦ by
-      have := (Finset.mem_range.mp hb).le
-      gcongr) (fun _ _ _ ↦ by positivity)
-  rw [Finset.card_range, nsmul_eq_mul] at hsum
-  calc (1 : ℝ) / ((a + 1 : ℕ) : ℝ) = 4 * (((a + 1 : ℕ) : ℝ) * (1 / (2 * (a + 1)) ^ 2)) := by
-        push_cast
-        field_simp
-        norm_num
-    _ ≤ _ := by
-      rw [show 2 * ((a : ℝ) + 1) = a + a + 2 by ring]
-      exact mul_le_mul_of_nonneg_left hsum (by norm_num)
+  set N : ℕ := ⌈|c|⌉₊ + 1
+  have hlow (a : ℕ) : (1 / 9 : ℝ) / ((a : ℝ) + N) ≤
+      ∑' b : ℕ, (((a + N : ℕ) : ℝ) + b + c) ^ s := by
+    have ha_c : |c| + 1 ≤ (a + N : ℕ) := by
+      have : (⌈|c|⌉₊ : ℝ) + 1 ≤ (a + N : ℕ) := by exact_mod_cast (by omega : ⌈|c|⌉₊ + 1 ≤ a + N)
+      linarith [Nat.le_ceil |c|]
+    have hterm (b : ℕ) (hb : b ∈ Finset.range (a + N + 1)) :
+        ((3 * ((a + N : ℕ) : ℝ)) ^ 2)⁻¹ ≤ (((a + N : ℕ) : ℝ) + b + c) ^ s := by
+      have hb' : (b : ℝ) ≤ (a + N : ℕ) := by
+        exact_mod_cast Nat.lt_succ_iff.mp (Finset.mem_range.mp hb)
+      have hge1 : 1 ≤ ((a + N : ℕ) : ℝ) + b + c := by
+        linarith [neg_abs_le c, (b.cast_nonneg : (0 : ℝ) ≤ b)]
+      calc ((3 * ((a + N : ℕ) : ℝ)) ^ 2)⁻¹ = (3 * ((a + N : ℕ) : ℝ)) ^ (-2 : ℝ) := by
+            rw [Real.rpow_neg (by positivity), Real.rpow_two]
+        _ ≤ (((a + N : ℕ) : ℝ) + b + c) ^ (-2 : ℝ) :=
+            Real.rpow_le_rpow_of_nonpos (by linarith) (by linarith [le_abs_self c]) (by norm_num)
+        _ ≤ (((a + N : ℕ) : ℝ) + b + c) ^ s := Real.rpow_le_rpow_of_exponent_le hge1 hs
+    have hsum := ((h.prod_factor (a + N)).sum_le_tsum (Finset.range (a + N + 1)) fun b _ ↦
+      Real.rpow_nonneg (by linarith [neg_abs_le c, (b.cast_nonneg : (0 : ℝ) ≤ b)]) s).trans'
+      (Finset.sum_le_sum hterm)
+    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hsum
+    refine le_trans ?_ hsum
+    have hpos : (0 : ℝ) < (a + N : ℕ) := by linarith [abs_nonneg c]
+    rw [← Nat.cast_add, div_div, one_div, inv_le_iff_one_le_mul₀ (by positivity)]
+    field_simp; push_cast; nlinarith
+  exact Real.not_summable_div_natCast_add (d := 1 / 9) (by norm_num) N <|
+    ((summable_nat_add_iff N).2 h.prod).of_nonneg_of_le (fun _ ↦ by positivity) hlow
+
+/-- The double series `∑_{a, b ≥ 0} (a + b + c) ^ s` over `ℕ × ℕ` converges if and only if
+`s < -2`. The divergence half is adapted from B. Braams, `lean-DLMF`,
+`DLMF/Theta/PowerSeries.lean`. -/
+@[simp]
+theorem summable_add_add_rpow_iff {c s : ℝ} :
+    Summable (fun p : ℕ × ℕ ↦ ((p.1 : ℝ) + p.2 + c) ^ s) ↔ s < -2 := by
+  refine ⟨fun h ↦ lt_of_not_ge fun hs ↦ not_summable_add_add_rpow_of_le hs h, fun hs ↦ ?_⟩
+  have hsub (R : ℝ) : {q : ℕ × ℕ | (q.1 : ℝ) + q.2 + c ≤ R} ⊆
+      ((Finset.range (⌊R - c⌋₊ + 1) ×ˢ Finset.range (⌊R - c⌋₊ + 1) : Finset (ℕ × ℕ)) :
+        Set (ℕ × ℕ)) := fun q hq ↦ by
+    have hq' : (q.1 : ℝ) + q.2 + c ≤ R := hq
+    simp only [Finset.coe_product, Finset.coe_range, Set.mem_prod, Set.mem_Iio, Nat.lt_succ_iff]
+    exact ⟨Nat.le_floor (by linarith [(q.2.cast_nonneg : (0 : ℝ) ≤ q.2)]),
+      Nat.le_floor (by linarith [(q.1.cast_nonneg : (0 : ℝ) ≤ q.1)])⟩
+  have hfin (R : ℝ) := (Finset.finite_toSet _).subset (hsub R)
+  simpa only [one_mul, neg_neg] using summable_mul_rpow_of_count_growth
+    (fun q : ℕ × ℕ ↦ (q.1 : ℝ) + q.2 + c) (fun _ ↦ 1) (fun _ ↦ zero_le_one) hfin
+    (C := 9) (B := 2) (p := -s) (by linarith) <| by
+      filter_upwards [eventually_ge_atTop (max 1 |c|)] with R hR
+      have hR1 : 1 ≤ R := (le_max_left _ _).trans hR
+      have hRc : |c| ≤ R := (le_max_right _ _).trans hR
+      have := (hfin R).to_subtype
+      rw [tsum_const, Nat.card_coe_set_eq, nsmul_one, Real.rpow_two]
+      have hle := Set.ncard_le_ncard (hsub R) (Finset.finite_toSet _)
+      rw [Set.ncard_coe_finset, Finset.card_product, Finset.card_range, ← sq] at hle
+      have hcard : ({q : ℕ × ℕ | (q.1 : ℝ) + q.2 + c ≤ R}.ncard : ℝ) ≤
+          (⌊R - c⌋₊ + 1 : ℝ) ^ 2 := by exact_mod_cast hle
+      nlinarith [Nat.floor_le (by linarith [le_abs_self c] : 0 ≤ R - c), neg_abs_le c,
+        le_abs_self c]
+
+/-- The double series `∑_{a, b ≥ 0} 1 / (a + b + c) ^ k` over `ℕ × ℕ` converges if and only if
+`2 < k`. -/
+theorem summable_one_div_add_add_pow_iff {c : ℝ} {k : ℕ} :
+    Summable (fun p : ℕ × ℕ ↦ (1 : ℝ) / ((p.1 : ℝ) + p.2 + c) ^ k) ↔ 2 < k := by
+  simp_rw [one_div, ← Real.rpow_neg_natCast_eq_inv_pow]
+  rw [summable_add_add_rpow_iff]
+  norm_cast
+  omega
 
 end TauCeti
 

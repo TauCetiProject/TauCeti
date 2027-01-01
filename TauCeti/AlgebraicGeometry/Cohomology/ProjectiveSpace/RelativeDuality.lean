@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Transpose
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Duality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections.BaseLinear
 
 /-!
 # Relative Serre duality for projective space over an affine base
@@ -89,7 +91,10 @@ private theorem isIso_higherDirectImageTranspose_twistingSheaf (hn : Fintype.car
   have : Nontrivial κ := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
   have := Module.Finite.of_basis b
   let s := b.symmetricAlgebraHomogeneous a
-  let s' := s.map (homogeneousSubmoduleLinearEquivTwistingSheafTop a b)
+  -- the explicit type of `e` keeps the kernel check of this proof within its limit
+  let e : 𝒜 a ≃ₗ[R] Γ(𝒪 a, ⊤) := Proj.linearEquivTwistingSheafTop
+    (Proj.over_eq_toSpecCoeff_homogeneousSubmodule R M) (bijective_toTwistingSheaf_top a b)
+  let s' := s.map e
   -- Inserting the section `s' i` on the left of `𝒪(m)` and then exchanging the factors is
   -- inserting it on the right, which is multiplication by the form `s i`.
   have h (i) : (λ_ (𝒪 m)).inv ≫ (𝒪 a).unitHomEquivTop.symm (s' i) ▷ 𝒪 m ≫
@@ -106,7 +111,7 @@ private theorem isIso_higherDirectImageTranspose_twistingSheaf (hn : Fintype.car
       _ = Proj.twistingSheaf.mulSection m (s' i) :=
         Proj.twistingSheaf.tensorWithSection_comp_tensorObjIso_hom _ _ _ m (s' i)
       _ = _ := by
-        rw [Module.Basis.map_apply, homogeneousSubmoduleLinearEquivTwistingSheafTop_apply]
+        rw [Module.Basis.map_apply, Proj.linearEquivTwistingSheafTop_apply]
   rw [isIso_higherDirectImageTranspose_evaluationPairing_iff _ _ _ s']
   -- In the basis `s`, this is the perfect pairing of forms with the top cohomology.
   convert (s.constr R (M' := Cohomology (𝒪 (m + a)) (n + 1))).symm.bijective.comp

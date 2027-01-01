@@ -23,6 +23,13 @@ physical hard-sphere flow only on the hard-core region: collision radius `0 ≤ 
 displacement with `ε ≤ ‖a‖` and time `0 ≤ s`. The branch lemmas below are stated through
 `HasCollisionBy`, and the physical statements carry these hypotheses explicitly.
 
+## Main results
+
+* `TauCeti.HardSphere.twoBodyMap_collisionTime`: the state at the collision time.
+* `TauCeti.HardSphere.twoBodyMap_snd_eq_of_iff`: the velocity changes only at the collision time.
+* `TauCeti.HardSphere.le_norm_twoBodyMap_fst`: the motion stays outside the ball of radius `ε`.
+* `TauCeti.HardSphere.twoBodyMap_add`: the semigroup law.
+
 ## References
 
 * I. Gallagher, L. Saint-Raymond and B. Texier, *From Newton to Boltzmann: Hard Spheres and
@@ -105,6 +112,23 @@ theorem twoBodyMap_of_neg {ε s : ℝ} {a u : E} (hε : 0 ≤ ε) (hs : s < 0) (
     twoBodyMap ε s a u = (a + s • u, u) :=
   twoBodyMap_of_not_hasCollisionBy fun hc ↦
     (hc.2.2.trans_lt hs).not_ge (collisionTime_nonneg hε ha hc.1.le)
+
+/-- The velocity of the two-body motion changes only at the collision time. -/
+theorem twoBodyMap_snd_eq_of_iff {ε s t : ℝ} {a u : E}
+    (h : collisionTime ε a u ≤ s ↔ collisionTime ε a u ≤ t) :
+    (twoBodyMap ε s a u).2 = (twoBodyMap ε t a u).2 := by
+  have hiff : HasCollisionBy ε s a u ↔ HasCollisionBy ε t a u := by
+    simp only [hasCollisionBy_iff, h]
+  by_cases hc : HasCollisionBy ε s a u
+  · rw [twoBodyMap_of_hasCollisionBy hc, twoBodyMap_of_hasCollisionBy (hiff.1 hc)]
+  · rw [twoBodyMap_of_not_hasCollisionBy hc, twoBodyMap_of_not_hasCollisionBy (mt hiff.2 hc)]
+
+/-- The state of the two-body motion at its collision time. -/
+theorem twoBodyMap_collisionTime {ε : ℝ} {a u : E}
+    (h : HasCollisionBy ε (collisionTime ε a u) a u) :
+    twoBodyMap ε (collisionTime ε a u) a u =
+      (collisionPoint ε a u, (ℝ ∙ collisionPoint ε a u)ᗮ.reflection u) := by
+  rw [twoBodyMap_of_hasCollisionBy h, sub_self, zero_smul, add_zero]
 
 /-- The two-body map preserves the relative speed. -/
 @[simp]

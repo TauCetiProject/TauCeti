@@ -43,6 +43,7 @@ the distance-`2` graph of `G`.
   of the point graph, as counts in `G`.
 * `SimpleGraph.IsGeneralizedPolygon.dist_le`: the distances in a generalized `m`-gon are at most
   `m`.
+* `SimpleGraph.IsGeneralizedPolygon.finite`: a locally finite generalized polygon is finite.
 * `SimpleGraph.IsGeneralizedPolygon.two_mul_lt_egirth`: the extended girth exceeds `2n` for `n < m`.
 * `SimpleGraph.IsGeneralizedPolygon.exists_dist_eq`: every vertex of a generalized `m`-gon has a
   vertex at distance `m`.
@@ -54,6 +55,8 @@ the distance-`2` graph of `G`.
   generalized `m`-gon have diameter `⌊m/2⌋`.
 * `SimpleGraph.IsGeneralizedPolygon.exists_dist_pointGraph_eq`: they have two vertices at distance
   `i` for every `2i ≤ m`.
+* `SimpleGraph.HasOrder.of_isRegularOfDegree`: an `(s + 1)`-regular graph has order `(s, s)`
+  for every `2`-colouring.
 
 ## References
 
@@ -123,6 +126,12 @@ theorem HasOrder.degree_of_false (h : G.HasOrder c s t) {v : V} (hv : c v = fals
 /-- A colouring of order `(s, s)` makes the graph `(s + 1)`-regular. -/
 theorem HasOrder.isRegularOfDegree (h : G.HasOrder c s s) : G.IsRegularOfDegree (s + 1) :=
   fun v ↦ by simpa using h v
+
+/-- An `(s + 1)`-regular graph has order `(s, s)` for every `2`-colouring. -/
+theorem HasOrder.of_isRegularOfDegree (hG : G.IsRegularOfDegree (s + 1)) : G.HasOrder c s s :=
+  fun v ↦ by
+    rw [hG.degree_eq]
+    split <;> rfl
 
 /-- Exchanging the two colours exchanges the order `(s, t)` to `(t, s)`. -/
 theorem HasOrder.swap (h : G.HasOrder c s t) :
@@ -298,6 +307,10 @@ theorem ediam_ne_top (hP : G.IsGeneralizedPolygon m) : G.ediam ≠ ⊤ :=
 theorem dist_le (hP : G.IsGeneralizedPolygon m) (u v : V) : G.dist u v ≤ m :=
   hP.diam_eq ▸ dist_le_diam hP.ediam_ne_top
 
+/-- A locally finite generalized polygon has finitely many vertices. -/
+theorem finite [G.LocallyFinite] (hP : G.IsGeneralizedPolygon m) : Finite V :=
+  finite_of_ediam_ne_top hP.ediam_ne_top
+
 /-- The extended girth of a generalized `m`-gon exceeds twice every number less than `m`. -/
 theorem two_mul_lt_egirth (hP : G.IsGeneralizedPolygon m) {n : ℕ} (hn : n < m) :
     2 * (n : ℕ∞) < G.egirth := by
@@ -327,6 +340,29 @@ theorem exists_apply_eq (hP : G.IsGeneralizedPolygon m) (c : G.Coloring Bool) (b
   by_cases hyb : c y = b
   · exact ⟨y, hyb⟩
   · exact ⟨u, by cases b <;> cases hcu : c u <;> cases hcy : c y <;> simp_all⟩
+
+/-- Both order parameters of a generalized polygon are positive. -/
+theorem one_le_order [G.LocallyFinite] {c : G.Coloring Bool} {s t : ℕ}
+    (hP : G.IsGeneralizedPolygon m) (hc : G.HasOrder c s t) : 1 ≤ s ∧ 1 ≤ t := by
+  classical
+  have hdeg (b : Bool) : ∃ u, c u = b ∧ 2 ≤ G.degree u := by
+    obtain ⟨v, hv⟩ := hP.exists_apply_eq c (!b)
+    obtain ⟨x, hx⟩ := hP.exists_dist_eq v
+    rw [dist_comm] at hx
+    have := hP.two_le
+    obtain ⟨u, huv, hu⟩ := exists_adj_dist_add_one_eq (G := G) (x := x) (v := v) (by omega)
+    obtain ⟨w, hwu, hw⟩ := exists_adj_dist_add_one_eq (G := G) (x := x) (v := u) (by omega)
+    have hne : v ≠ w := by rintro rfl; omega
+    refine ⟨u, ?_, ?_⟩
+    · have h := c.valid huv
+      cases b <;> simpa [hv] using h
+    · rw [← card_neighborFinset_eq_degree, ← Finset.card_pair hne]
+      exact Finset.card_le_card (by simp [Finset.insert_subset_iff, huv, hwu.symm])
+  obtain ⟨u, hu, hs⟩ := hdeg true
+  obtain ⟨v, hv, ht⟩ := hdeg false
+  rw [hc.degree_of_true hu] at hs
+  rw [hc.degree_of_false hv] at ht
+  omega
 
 /-- The point graph and the line graph of a generalized `m`-gon have diameter `⌊m/2⌋`. -/
 theorem diam_pointGraph (hP : G.IsGeneralizedPolygon m) (c : G.Coloring Bool) (b : Bool) :

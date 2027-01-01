@@ -315,13 +315,8 @@ theorem existsUnique_isRationalSimple_facetPolyhedron_eq_range [Nonempty P] [T2S
       Toric.IsRationalSimple i (fun j : F ↦ (j : N × ℝ).1) (fun j : F ↦ (j : N × ℝ).2) ∧
       Toric.facetPolyhedron i (fun j : F ↦ (j : N × ℝ).1) (fun j : F ↦ (j : N × ℝ).2) =
         range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET) := by
-  have hcompact : IsCompact (range fun y ↦
-      (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) := by
-    obtain ⟨μ', hμ'⟩ := h.exists_forall_quotientMk_eq
-    convert isCompact_range (h.continuous_toContinuousLinearMap_quotient hμ') using 1
-    rw [← Quotient.mk_surjective.range_comp]
-    exact congrArg range (funext fun y ↦ congrArg _ (hμ' y).symm)
-  refine Toric.existsUnique_isRationalSimple_facetPolyhedron_eq hi (range_nonempty _) hcompact
+  refine Toric.existsUnique_isRationalSimple_facetPolyhedron_eq hi (range_nonempty _)
+    h.isCompact_range_toContinuousLinearMap
     (LinearMap.convex_range_toContinuousLinearMap_iff.2 h.convex_range)
     h.finite_extremePoints_range fun v hv ↦ ?_
   rw [h.extremePoints_range_eq] at hv

@@ -300,17 +300,11 @@ theorem isOpen_setOf_germ_mem_nonZeroDivisors [X.IsLocallyNoetherian] {U : Opens
   obtain ⟨p, rfl⟩ := hfV.ge hxV
   have hfU (q : Spf.carrier A) : f.base q ∈ U := hVU (hfV.le ⟨q, rfl⟩)
   -- the section `t` pulls back to the global section given by some `a ∈ A`
-  have hle : ⊤ ≤ (Opens.map f.base).obj U := fun q _ ↦ hfU q
-  obtain ⟨a, ha⟩ : ∃ a : A, (Spf.topSectionsIso A).inv a =
-      (Spf A).presheaf.map (homOfLE hle).op (f.c.app (op U) t) :=
-    ⟨_, ConcreteCategory.congr_hom (Spf.topSectionsIso A).hom_inv_id _⟩
+  obtain ⟨a, ha⟩ := Spf.exists_stalkMap_germ_eq_germ_topSectionsIso_inv f hfU t
   have hgerm (q : Spf.carrier A) : LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv f q
       (X.presheaf.germ U (f.base q) (hfU q) t) =
-        (Spf A).presheaf.germ ⊤ q trivial ((Spf.topSectionsIso A).inv a) := by
-    rw [ha]
-    exact (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply f q _).trans <|
-      (LocallyRingedSpace.stalkMap_germ_apply f U q (hfU q) t).trans
-      (TopCat.Presheaf.germ_res_apply (Spf A).presheaf (homOfLE hle) q trivial _).symm
+        (Spf A).presheaf.germ ⊤ q trivial ((Spf.topSectionsIso A).inv a) :=
+    (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply f q _).trans (ha q)
   have hiff (q : Spf.carrier A) : X.presheaf.germ U (f.base q) (hfU q) t ∈ nonZeroDivisors _ ↔
       (Spf A).presheaf.germ ⊤ q trivial ((Spf.topSectionsIso A).inv a) ∈ nonZeroDivisors _ := by
     rw [← hgerm, ← isSMulRegular_iff_mem_nonZeroDivisors, ← isSMulRegular_iff_mem_nonZeroDivisors,

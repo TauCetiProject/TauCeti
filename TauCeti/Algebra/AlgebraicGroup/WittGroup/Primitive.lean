@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Bialgebra.Primitive
 public import TauCeti.Algebra.AlgebraicGroup.WittGroup.Transition
 public import TauCeti.Algebra.Bialgebra.Hom.Convolution
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Primitive
-public import TauCeti.Algebra.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 
 /-!

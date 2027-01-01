@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Topology.Sequences
 import Mathlib.Analysis.LocallyConvex.WeakSpace
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Goldstine
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
@@ -37,7 +38,10 @@ sequential cluster point converges weakly to it
 sequentially weakly closed subset is weakly compact
 (`TauCeti.isCompact_toWeakSpace_of_isBounded_of_isSeqClosed`).
 Consequently a bounded operator from a reflexive seminormed space into a normed space maps closed
-balls to norm-closed sets (`ContinuousLinearMap.isClosed_image_closedBall`).
+balls to norm-closed sets (`ContinuousLinearMap.isClosed_image_closedBall`), and a weak limit, in
+particular a norm limit, of values at vectors of norm at most `r i → M` is the value at a vector of
+norm at most `M` (`ContinuousLinearMap.exists_apply_eq_and_norm_le_of_tendsto_toWeakSpace`,
+`ContinuousLinearMap.exists_apply_eq_and_norm_le_of_tendsto`).
 
 ## References
 
@@ -120,6 +124,52 @@ theorem _root_.ContinuousLinearMap.isClosed_image_closedBall
   rw [← preimage_image_eq (T '' closedBall x r) (toWeakSpace 𝕜 G).injective]
   exact hK.isClosed.preimage
     ((toWeakSpaceCLM 𝕜 G).continuous.congr (toWeakSpaceCLM_apply 𝕜 G))
+
+/-- **Lower semicontinuity of the norm along a bounded operator on a reflexive space**, for weak
+convergence. Let `E` be a reflexive real or complex seminormed space and let `T : E →L[𝕜] G` be
+bounded, with `G` normed. If `T (w i) → y` weakly, and frequently `‖w i‖ ≤ r i`, with `r i → M`,
+then `y = T v` for some `v` with `‖v‖ ≤ M`. -/
+theorem _root_.ContinuousLinearMap.exists_apply_eq_and_norm_le_of_tendsto_toWeakSpace
+    (hE : Surjective (inclusionInDoubleDual 𝕜 E)) {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] (T : E →L[𝕜] G) {ι : Type*} {l : Filter ι} {w : ι → E} {y : G} {r : ι → ℝ}
+    {M : ℝ} (hw : ∃ᶠ i in l, ‖w i‖ ≤ r i) (hr : Tendsto r l (𝓝 M))
+    (hy : Tendsto (fun i ↦ toWeakSpace 𝕜 G (T (w i))) l (𝓝 (toWeakSpace 𝕜 G y))) :
+    ∃ v, T v = y ∧ ‖v‖ ≤ M := by
+  -- Along an ultrafilter `U ≤ l` on which `‖w i‖ ≤ r i`, the `w i` are eventually in every ball of
+  -- radius `M + ε`. These balls are weakly compact, so the `w i` converge weakly to some `v`.
+  have : (l ⊓ 𝓟 {i | ‖w i‖ ≤ r i}).NeBot := frequently_iff_neBot.1 hw
+  obtain ⟨U, hU⟩ := Ultrafilter.exists_le (l ⊓ 𝓟 {i | ‖w i‖ ≤ r i})
+  obtain ⟨hUl, hU⟩ := le_inf_iff.1 hU
+  have hball {ε : ℝ} (hε : 0 < ε) :
+      ∀ᶠ i in U, toWeakSpace 𝕜 E (w i) ∈ toWeakSpace 𝕜 E '' closedBall 0 (M + ε) := by
+    filter_upwards [le_principal_iff.1 hU,
+      (hr.mono_left hUl).eventually_le_const (lt_add_of_pos_right M hε)] with i hi hi'
+    exact mem_image_of_mem _ (mem_closedBall_zero_iff.2 (hi.trans hi'))
+  obtain ⟨_, ⟨v, -, rfl⟩, hv⟩ := (isCompact_toWeakSpace_closedBall hE 0 (M + 1)).ultrafilter_le_nhds
+    (U.map fun i ↦ toWeakSpace 𝕜 E (w i)) (le_principal_iff.2 (hball one_pos))
+  refine ⟨v, (toWeakSpace 𝕜 G).injective (tendsto_nhds_unique ?_ (hy.mono_left hUl)),
+    le_of_forall_pos_le_add fun ε hε ↦ ?_⟩
+  · have hT (x : E) : WeakSpace.map T (toWeakSpace 𝕜 E x) = toWeakSpace 𝕜 G (T x) :=
+      WeakSpace.map_apply T x
+    simpa only [comp_def, hT] using ((WeakSpace.map T).continuous.tendsto _).comp hv
+  · let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+    let : IsScalarTower ℝ 𝕜 E := .of_algebraMap_smul fun _ _ ↦ rfl
+    obtain ⟨v', hv', h⟩ := ((convex_closedBall (0 : E) (M + ε)).isClosed_toWeakSpace_image 𝕜
+      isClosed_closedBall).mem_of_tendsto hv (hball hε)
+    rw [← (toWeakSpace 𝕜 E).injective h]
+    exact mem_closedBall_zero_iff.1 hv'
+
+/-- **Lower semicontinuity of the norm along a bounded operator on a reflexive space.** Let `E` be a
+reflexive real or complex seminormed space and let `T : E →L[𝕜] G` be bounded, with `G` normed. If
+`T (w i) → y`, and frequently `‖w i‖ ≤ r i`, with `r i → M`, then `y = T v` for some `v` with
+`‖v‖ ≤ M`. -/
+theorem _root_.ContinuousLinearMap.exists_apply_eq_and_norm_le_of_tendsto
+    (hE : Surjective (inclusionInDoubleDual 𝕜 E)) {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] (T : E →L[𝕜] G) {ι : Type*} {l : Filter ι} {w : ι → E} {y : G} {r : ι → ℝ}
+    {M : ℝ} (hw : ∃ᶠ i in l, ‖w i‖ ≤ r i) (hr : Tendsto r l (𝓝 M))
+    (hy : Tendsto (fun i ↦ T (w i)) l (𝓝 y)) : ∃ v, T v = y ∧ ‖v‖ ≤ M :=
+  T.exists_apply_eq_and_norm_le_of_tendsto_toWeakSpace hE hw hr
+    (((toWeakSpaceCLM 𝕜 G).continuous.tendsto y).comp hy)
 
 section Normed
 
