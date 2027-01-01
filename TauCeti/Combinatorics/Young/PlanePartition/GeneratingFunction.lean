@@ -53,12 +53,12 @@ Cauchy identity for Schur polynomials.
 
 * `TauCeti.PlanePartition.traceSizeSeries_mul_prod`: the trace generating function of the plane
   partitions with bounded numbers of rows and columns.
-* `TauCeti.PlanePartition.mk_natCard_numRows_le_numCols_le_mul_prod`: their generating function by
-  size.
-* `TauCeti.PlanePartition.trunc_mk_natCard_numRows_le_mul_prod`: the generating function of the
-  plane partitions with a bounded number of rows.
-* `TauCeti.PlanePartition.trunc_mk_natCard_size_mul_prod`: MacMahon's generating function of all
-  plane partitions.
+* `TauCeti.PlanePartition.powerSeriesMk_natCard_numRows_le_numCols_le_mul_prod`: their generating
+  function by size.
+* `TauCeti.PlanePartition.trunc_powerSeriesMk_natCard_numRows_le_mul_prod`: the generating function
+  of the plane partitions with a bounded number of rows.
+* `TauCeti.PlanePartition.trunc_powerSeriesMk_natCard_size_mul_prod`: MacMahon's generating function
+  of all plane partitions.
 
 ## References
 
@@ -72,8 +72,8 @@ Cauchy identity for Schur polynomials.
 * C. Defant (AxiomProver), the repository `AxiomMath/EnumerativeCombinatorics`, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache-2.0, file
   `EnumerativeCombinatorics/PlanePartition/GeneratingFunction.lean`. The theorems
-  `traceSizeSeries_mul_prod`, `trunc_mk_natCard_numRows_le_mul_prod` and
-  `trunc_mk_natCard_size_mul_prod` are its `hasSum_trace_size_planePartitionsRC`,
+  `traceSizeSeries_mul_prod`, `trunc_powerSeriesMk_natCard_numRows_le_mul_prod` and
+  `trunc_powerSeriesMk_natCard_size_mul_prod` are its `hasSum_trace_size_planePartitionsRC`,
   `hasSum_size_planePartitionsR` and `hasSum_size_planePartition`, and the derivation of the last
   two from the first follows it. Its proof of the first applies the Robinson–Schensted–Knuth
   correspondence where the one here applies the Cauchy identity.
@@ -167,7 +167,7 @@ variable (r c : ℕ)
 
 /-- The plane partitions of trace `k` with at most `r` rows and at most `c` columns have the
 generating function `∑_(μ ⊢ k) s_μ(1, x, …, x^(r-1)) s_μ(x, x², …, x^c)` by size. -/
-private theorem mk_natCard_trace_eq_sum_aeval_schurPoly (k : ℕ) :
+private theorem powerSeriesMk_natCard_trace_eq_sum_aeval_schurPoly (k : ℕ) :
     PowerSeries.mk (fun n => (Nat.card {π : PlanePartition //
         (π.numRows ≤ r ∧ π.numCols ≤ c) ∧ π.trace = k ∧ π.size = n} : R)) =
       ∑ μ : k.Partition,
@@ -210,7 +210,7 @@ theorem traceSizeSeries_mul_prod (r c : ℕ) :
   have hfactor (m : ℕ) := PowerSeries.map_coeToPowerSeries_one_sub_C_X_pow_mul_X_pow (R := R) 1 m
   simp only [pow_one] at hfactor
   simp only [map_mul, map_prod, hfactor, map_coeToPowerSeries_traceSizeSeries, map_one]
-  simp only [← map_mul, ← map_prod, mk_natCard_trace_eq_sum_aeval_schurPoly,
+  simp only [← map_mul, ← map_prod, powerSeriesMk_natCard_trace_eq_sum_aeval_schurPoly,
     mk_sum_aeval_schurPoly_mul_aeval_schurPoly, ← pow_add, ← add_assoc]
   simp only [prod_range, ← prod_mul_distrib, powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one,
     prod_const_one, map_one]
@@ -218,7 +218,7 @@ theorem traceSizeSeries_mul_prod (r c : ℕ) :
 /-- **The generating function of plane partitions with bounded numbers of rows and columns**: for
 all `r` and `c`, `(∑_π x^|π|) · ∏_(i < r) ∏_(j < c) (1 - x^(i + j + 1)) = 1`, where `π` runs over
 the plane partitions with at most `r` rows and at most `c` columns. -/
-theorem mk_natCard_numRows_le_numCols_le_mul_prod (r c : ℕ) :
+theorem powerSeriesMk_natCard_numRows_le_numCols_le_mul_prod (r c : ℕ) :
     PowerSeries.mk (fun n => (Nat.card {π : PlanePartition //
         π.numRows ≤ r ∧ π.numCols ≤ c ∧ π.size = n} : R)) *
       ∏ i ∈ range r, ∏ j ∈ range c, (1 - PowerSeries.X ^ (i + j + 1)) = 1 := by
@@ -228,7 +228,7 @@ theorem mk_natCard_numRows_le_numCols_le_mul_prod (r c : ℕ) :
 /-- **The generating function of plane partitions with at most `r` rows**,
 `∑_π x^|π| = ∏_(k ≥ 1) (1 - x^k)^(-min(k, r))`, up to degree `N`: only the factors with `k ≤ N`
 matter, and the product of the series with their inverses is `1` up to degree `N`. -/
-theorem trunc_mk_natCard_numRows_le_mul_prod (r N : ℕ) :
+theorem trunc_powerSeriesMk_natCard_numRows_le_mul_prod (r N : ℕ) :
     PowerSeries.trunc (N + 1)
       (PowerSeries.mk (fun n => (Nat.card {π : PlanePartition //
           π.numRows ≤ r ∧ π.size = n} : R)) *
@@ -248,12 +248,12 @@ theorem trunc_mk_natCard_numRows_le_mul_prod (r N : ℕ) :
     refine congrArg _ (prod_congr rfl fun k hk => ?_)
     rw [Nat.card_filter_range_product_add_eq, Nat.sub_eq_zero_of_le (mem_range.1 hk), Nat.sub_zero]
   rw [PowerSeries.trunc_mul_eq_of_trunc_eq hcols hprod,
-    mk_natCard_numRows_le_numCols_le_mul_prod, PowerSeries.trunc_one]
+    powerSeriesMk_natCard_numRows_le_numCols_le_mul_prod, PowerSeries.trunc_one]
 
 /-- **MacMahon's generating function of plane partitions**,
 `∑_π x^|π| = ∏_(k ≥ 1) (1 - x^k)^(-k)`, up to degree `N`: only the factors with `k ≤ N` matter, and
 the product of the series with their inverses is `1` up to degree `N`. -/
-theorem trunc_mk_natCard_size_mul_prod (N : ℕ) :
+theorem trunc_powerSeriesMk_natCard_size_mul_prod (N : ℕ) :
     PowerSeries.trunc (N + 1)
       (PowerSeries.mk (fun n => (Nat.card {π : PlanePartition // π.size = n} : R)) *
         ∏ i ∈ range N, (1 - PowerSeries.X ^ (i + 1)) ^ (i + 1)) = 1 := by
@@ -267,7 +267,7 @@ theorem trunc_mk_natCard_size_mul_prod (N : ℕ) :
       ∏ k ∈ range N, (1 - PowerSeries.X ^ (k + 1)) ^ min (k + 1) N :=
     prod_congr rfl fun k hk => by rw [min_eq_left (mem_range.1 hk)]
   rw [hprod, PowerSeries.trunc_mul_eq_of_trunc_eq hrows rfl,
-    trunc_mk_natCard_numRows_le_mul_prod]
+    trunc_powerSeriesMk_natCard_numRows_le_mul_prod]
 
 end CommRing
 
