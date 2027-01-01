@@ -33,23 +33,24 @@ No hypothesis on `M` is made: torsion coefficient modules such as `R/ϖᵐ` and 
   integral `2 × 2` matrices on `Sym^d(R²) ⊗ M`.
 * `TauCeti.SiegelModularForm.formalSeries R M d D Γ`: the submodule of coefficient functions
   supported on the Fourier indices of bound `D` and covariant under `Γ`.
-* `TauCeti.SiegelModularForm.coeff Q`: the coefficient at `Q`, as a linear map.
+* `TauCeti.SiegelModularForm.formalSeriesCoeff Q`: the coefficient at `Q`, as a linear map.
 * `TauCeti.SiegelModularForm.formalSeriesMap g`: the map of formal series induced by a linear
   map `g` of coefficient modules.
 
 ## Main results
 
-* `TauCeti.SiegelModularForm.coeff_normalizedAction`: covariance `a(γ · Q) = ρ_d(γ) a(Q)`.
+* `TauCeti.SiegelModularForm.formalSeriesCoeff_normalizedAction`: covariance
+  `a(γ · Q) = ρ_d(γ) a(Q)`.
 * `TauCeti.SiegelModularForm.formalSeries_ext`: formal series agreeing at every Fourier index
   are equal.
 * `TauCeti.SiegelModularForm.extendFourierCoefficients_mem_formalSeries_iff`: the zero extension
   of a function on the Fourier indices is a formal series exactly when it is covariant on them.
-* `TauCeti.SiegelModularForm.coefficientRep_coeff_of_normalizedAction_eq`: the coefficient at
-  `Q` is fixed by the stabilizer of `Q` in `Γ`.
+* `TauCeti.SiegelModularForm.coefficientRep_formalSeriesCoeff_of_normalizedAction_eq`: the
+  coefficient at `Q` is fixed by the stabilizer of `Q` in `Γ`.
 * `TauCeti.SiegelModularForm.indicator_const_mem_formalSeries_zero`: in symmetric degree `0`, a
   constant function on the Fourier indices is a formal series, for any coefficient module.
-* `TauCeti.SiegelModularForm.two_smul_coeff_eq_zero`: if `-1 ∈ Γ` and `d` is odd, every
-  coefficient is killed by `2`.
+* `TauCeti.SiegelModularForm.two_smul_formalSeriesCoeff_eq_zero`: if `-1 ∈ Γ` and `d` is odd,
+  every coefficient is killed by `2`.
 
 ## References
 
@@ -200,45 +201,46 @@ theorem formalSeries_le {E : ℕ+} (h : (D : ℕ) ∣ (E : ℕ)) :
 
 /-- The **coefficient** of a formal series at a rational binary quadratic form `Q`, as a linear
 map to `Sym^d(R²) ⊗ M`. -/
-noncomputable def coeff (Q : BinaryQuadraticForm ℚ) :
+noncomputable def formalSeriesCoeff (Q : BinaryQuadraticForm ℚ) :
     formalSeries R M d D Γ →ₗ[R] Sym[R]^d(Fin 2 → R) ⊗[R] M :=
   (LinearMap.proj Q).comp (formalSeries R M d D Γ).subtype
 
 /-- The coefficient of a formal series is the value of its coefficient function. -/
-theorem coeff_apply (Q : BinaryQuadraticForm ℚ) (F : formalSeries R M d D Γ) :
-    coeff Q F = (F : BinaryQuadraticForm ℚ → Sym[R]^d(Fin 2 → R) ⊗[R] M) Q :=
+theorem formalSeriesCoeff_apply (Q : BinaryQuadraticForm ℚ) (F : formalSeries R M d D Γ) :
+    formalSeriesCoeff Q F = (F : BinaryQuadraticForm ℚ → Sym[R]^d(Fin 2 → R) ⊗[R] M) Q :=
   (rfl)
 
 /-- The coefficients of the formal series built from a covariant coefficient function are its
 values. -/
 @[simp]
-theorem coeff_mk (Q : BinaryQuadraticForm ℚ)
+theorem formalSeriesCoeff_mk (Q : BinaryQuadraticForm ℚ)
     (f : BinaryQuadraticForm ℚ → Sym[R]^d(Fin 2 → R) ⊗[R] M) (hf : f ∈ formalSeries R M d D Γ) :
-    coeff Q ⟨f, hf⟩ = f Q :=
+    formalSeriesCoeff Q ⟨f, hf⟩ = f Q :=
   (rfl)
 
 /-- A formal series has coefficient zero at every index outside the Fourier indices. -/
 @[simp]
-theorem coeff_eq_zero_of_notMem {Q : BinaryQuadraticForm ℚ} (hQ : Q ∉ fourierIndices D)
-    (F : formalSeries R M d D Γ) : coeff Q F = 0 :=
+theorem formalSeriesCoeff_eq_zero_of_notMem {Q : BinaryQuadraticForm ℚ} (hQ : Q ∉ fourierIndices D)
+    (F : formalSeries R M d D Γ) : formalSeriesCoeff Q F = 0 :=
   F.property.1 Q hQ
 
 /-- **Covariance.** For `γ ∈ Γ`, the coefficient at `γ · Q` is `ρ_d(γ)` applied to the coefficient
 at `Q`. -/
-theorem coeff_normalizedAction {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (Q : BinaryQuadraticForm ℚ)
+theorem formalSeriesCoeff_normalizedAction {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (Q : BinaryQuadraticForm ℚ)
     (F : formalSeries R M d D Γ) :
-    coeff (Q.normalizedAction (SpecialLinearGroup.mapGL ℚ γ)) F =
-      coefficientRep R M d (γ : Matrix (Fin 2) (Fin 2) ℤ) (coeff Q F) :=
+    formalSeriesCoeff (Q.normalizedAction (SpecialLinearGroup.mapGL ℚ γ)) F =
+      coefficientRep R M d (γ : Matrix (Fin 2) (Fin 2) ℤ) (formalSeriesCoeff Q F) :=
   F.property.2 γ hγ Q
 
 /-- **Formal series are determined by their coefficients at the Fourier indices.** -/
 @[ext]
 theorem formalSeries_ext {F G : formalSeries R M d D Γ}
-    (h : ∀ Q ∈ fourierIndices D, coeff Q F = coeff Q G) : F = G := by
+    (h : ∀ Q ∈ fourierIndices D, formalSeriesCoeff Q F = formalSeriesCoeff Q G) : F = G := by
   refine Subtype.ext (funext fun Q ↦ ?_)
   by_cases hQ : Q ∈ fourierIndices D
   · exact h Q hQ
-  · rw [← coeff_apply, ← coeff_apply, coeff_eq_zero_of_notMem hQ, coeff_eq_zero_of_notMem hQ]
+  · rw [← formalSeriesCoeff_apply, ← formalSeriesCoeff_apply,
+      formalSeriesCoeff_eq_zero_of_notMem hQ, formalSeriesCoeff_eq_zero_of_notMem hQ]
 
 /-- **Zero extension of covariant coefficients.** The zero extension of a function on the Fourier
 indices is a formal series exactly when the function is covariant under `Γ` on the indices, which
@@ -267,16 +269,17 @@ theorem extendFourierCoefficients_mem_formalSeries_iff
 
 /-- **Invariance under the stabilizer.** If `γ ∈ Γ` fixes `Q`, then the coefficient at `Q` is
 fixed by `ρ_d(γ)`. -/
-theorem coefficientRep_coeff_of_normalizedAction_eq {γ : SL(2, ℤ)} (hγ : γ ∈ Γ)
+theorem coefficientRep_formalSeriesCoeff_of_normalizedAction_eq {γ : SL(2, ℤ)} (hγ : γ ∈ Γ)
     {Q : BinaryQuadraticForm ℚ} (hQ : Q.normalizedAction (SpecialLinearGroup.mapGL ℚ γ) = Q)
     (F : formalSeries R M d D Γ) :
-    coefficientRep R M d (γ : Matrix (Fin 2) (Fin 2) ℤ) (coeff Q F) =
-      coeff Q F := by
-  rw [← coeff_normalizedAction hγ, hQ]
+    coefficientRep R M d (γ : Matrix (Fin 2) (Fin 2) ℤ) (formalSeriesCoeff Q F) =
+      formalSeriesCoeff Q F := by
+  rw [← formalSeriesCoeff_normalizedAction hγ, hQ]
 
 /-- If `-1 ∈ Γ`, every coefficient of a formal series is fixed by `(-1) ^ d`. -/
-theorem neg_one_pow_smul_coeff (h : (-1 : SL(2, ℤ)) ∈ Γ) (Q : BinaryQuadraticForm ℚ)
-    (F : formalSeries R M d D Γ) : ((-1 : R) ^ d) • coeff Q F = coeff Q F := by
+theorem neg_one_pow_smul_formalSeriesCoeff (h : (-1 : SL(2, ℤ)) ∈ Γ) (Q : BinaryQuadraticForm ℚ)
+    (F : formalSeries R M d D Γ) :
+    ((-1 : R) ^ d) • formalSeriesCoeff Q F = formalSeriesCoeff Q F := by
   -- `-1` is the scalar matrix `-I₂`: it fixes every form and acts on coefficients by `(-1) ^ d`
   have hs : ((-1 : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) = scalar (Fin 2) (-1 : ℤ) := by
     ext i j
@@ -285,17 +288,18 @@ theorem neg_one_pow_smul_coeff (h : (-1 : SL(2, ℤ)) ∈ Γ) (Q : BinaryQuadrat
       GeneralLinearGroup.scalar (Fin 2) (-1 : ℚˣ) := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [GeneralLinearGroup.coe_scalar]
-  have := coefficientRep_coeff_of_normalizedAction_eq h (Q := Q)
+  have := coefficientRep_formalSeriesCoeff_of_normalizedAction_eq h (Q := Q)
     (by rw [hGL, BinaryQuadraticForm.normalizedAction_scalar]) F
   rwa [hs, coefficientRep_scalar, Int.cast_neg, Int.cast_one] at this
 
 /-- **Odd symmetric degree at a level containing `-1`.** If `-1 ∈ Γ` and `d` is odd, every
 coefficient of a formal series is killed by `2`. -/
-theorem two_smul_coeff_eq_zero (h : (-1 : SL(2, ℤ)) ∈ Γ) (hd : Odd d) (Q : BinaryQuadraticForm ℚ)
-    (F : formalSeries R M d D Γ) : (2 : R) • coeff Q F = 0 := by
-  have hneg := neg_one_pow_smul_coeff h Q F
+theorem two_smul_formalSeriesCoeff_eq_zero (h : (-1 : SL(2, ℤ)) ∈ Γ) (hd : Odd d)
+    (Q : BinaryQuadraticForm ℚ) (F : formalSeries R M d D Γ) :
+    (2 : R) • formalSeriesCoeff Q F = 0 := by
+  have hneg := neg_one_pow_smul_formalSeriesCoeff h Q F
   rw [hd.neg_one_pow] at hneg
-  have h0 : ((1 : R) + -1) • coeff Q F = 0 := by rw [add_neg_cancel, zero_smul]
+  have h0 : ((1 : R) + -1) • formalSeriesCoeff Q F = 0 := by rw [add_neg_cancel, zero_smul]
   rwa [add_smul, one_smul, hneg, ← two_smul R] at h0
 
 end FormalSeries
@@ -318,9 +322,9 @@ noncomputable def formalSeriesMap (g : M →ₗ[R] N) :
 /-- The coefficients of the image of a formal series under a change of coefficient module are
 the images of its coefficients. -/
 @[simp]
-theorem coeff_formalSeriesMap (g : M →ₗ[R] N) (Q : BinaryQuadraticForm ℚ)
+theorem formalSeriesCoeff_formalSeriesMap (g : M →ₗ[R] N) (Q : BinaryQuadraticForm ℚ)
     (F : formalSeries R M d D Γ) :
-    coeff Q (formalSeriesMap g F) = g.lTensor _ (coeff Q F) :=
+    formalSeriesCoeff Q (formalSeriesMap g F) = g.lTensor _ (formalSeriesCoeff Q F) :=
   (rfl)
 
 /-- The identity of the coefficient module induces the identity on formal series. -/
