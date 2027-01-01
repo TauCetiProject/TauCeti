@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Norma
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Basic
 public import TauCeti.NumberTheory.ModularForms.TrivialNebentypus
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Positive
 
 /-!
 # The weight-two Eisenstein subspace with fixed nebentypus
@@ -153,7 +153,7 @@ open scoped Classical in
 /-- The positive coefficients of the weight-two series of an index, as a combination of the
 sequences of `linearIndependent_twistedDivisorSum`: for the trivial pair, `24 t` times the
 sequence of the index minus `24` times that of `(1, 1, 1)`. -/
-private lemma qExpansion_weightTwoForm_coeff_eq (n : {n : ℕ // n ≠ 0}) :
+private lemma qExpansion_weightTwoForm_coeff_eq (n : ℕ+) :
     (qExpansion 1 a.weightTwoForm).coeff n =
       (if a.psi = 1 ∧ a.phi = 1 then 24 * (a.t : ℂ) else 1) *
           (if a.t ∣ (n : ℕ) then DirichletCharacter.twistedDivisorSum 1 a.psi a.phi (n / a.t)
@@ -164,12 +164,12 @@ private lemma qExpansion_weightTwoForm_coeff_eq (n : {n : ℕ // n ≠ 0}) :
               (one even_two : CharIndex N 2).phi (n / (one even_two : CharIndex N 2).t)
           else 0) := by
   by_cases h : a.psi = 1 ∧ a.phi = 1
-  · rw [qExpansion_weightTwoForm_coeff_of_eq_one a h n.property, ite_eq_left h, ite_eq_left h,
+  · rw [qExpansion_weightTwoForm_coeff_of_eq_one a h n.ne_zero, ite_eq_left h, ite_eq_left h,
       twistedDivisorSum_of_eq_one a h,
       twistedDivisorSum_of_eq_one (one even_two) ⟨one_psi _, one_phi _⟩]
     simp only [one_t, one_dvd, ite_true, Nat.div_one]
     split_ifs <;> ring
-  · rw [qExpansion_weightTwoForm_coeff_of_ne_one a (not_and_or.mp h) n.property, ite_eq_right h,
+  · rw [qExpansion_weightTwoForm_coeff_of_ne_one a (not_and_or.mp h) n.ne_zero, ite_eq_right h,
       ite_eq_right h]
     ring
 
@@ -181,17 +181,15 @@ theorem linearIndepOn_weightTwoForm :
   classical
   let _ : Fintype (CharIndex N 2) := Fintype.ofFinite _
   -- The positive Fourier coefficients.
-  let L : ModularForm ((Gamma1 N).map (mapGL ℝ)) 2 →ₗ[ℂ] {n : ℕ // n ≠ 0} → ℂ :=
-    LinearMap.pi fun n ↦ (PowerSeries.coeff (n : ℕ)).comp
-      (ModularForm.qExpansionLinearMap one_pos (one_mem_strictPeriods_Gamma1_map N) 2)
+  let L := ModularForm.positiveQExpansionLinearMap one_pos (one_mem_strictPeriods_Gamma1_map N) 2
   have hv := linearIndependent_twistedDivisorSum (N := N) (k := 2) one_ne_zero
-  set v := fun (a : CharIndex N 2) (n : {n : ℕ // n ≠ 0}) ↦
+  set v := fun (a : CharIndex N 2) (n : ℕ+) ↦
     if a.t ∣ (n : ℕ) then DirichletCharacter.twistedDivisorSum 1 a.psi a.phi (n / a.t) else 0
   set α : CharIndex N 2 → ℂ := fun a ↦ if a.psi = 1 ∧ a.phi = 1 then 24 * (a.t : ℂ) else 1
   set β : CharIndex N 2 → ℂ := fun a ↦ if a.psi = 1 ∧ a.phi = 1 then -24 else 0
   have hL (a : CharIndex N 2) : L a.weightTwoForm = α a • v a + β a • v (one even_two) := by
     funext n
-    simp only [L, LinearMap.pi_apply, LinearMap.comp_apply, ModularForm.qExpansionLinearMap_apply,
+    simp only [L, ModularForm.positiveQExpansionLinearMap_apply,
       Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     exact qExpansion_weightTwoForm_coeff_eq a n
   refine linearIndepOn_iff.mpr fun l hl hzero ↦ ?_

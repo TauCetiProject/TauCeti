@@ -56,6 +56,9 @@ jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and 
 
 * `IsPreorder` instances for all five reducibilities, and mixed `Trans` instances for every
   ordered pair of distinct reducibilities and for each equivalence with its reducibility.
+* `StrongWeihrauchReducible.of_subset`,
+  `Problem.of_strongWeihrauchReducible_of_subset`: identity-program strong Weihrauch reductions
+  from restricting instances and enlarging solution sets.
 * `StrongWeihrauchReducible.weihrauchReducible`,
   `StrongWeihrauchReducible.strongComputableReducible`,
   `WeihrauchReducible.computableReducible`,
@@ -63,6 +66,7 @@ jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and 
   `ComputableReducible.omegaModelReducible`, and the corresponding implications on equivalences:
   the hierarchy implications.
 * `admitsComputableSolutions_iff_computableReducible_id`,
+  `id_computableReducible_iff`,
   `weihrauchReducible_id_iff`,
   `codesJump_iff_tj_computableReducible`: characterizations of `Problem.id` and `Problem.tj`.
 * `OmegaModelReducible.isTotal`,
@@ -71,6 +75,9 @@ jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and 
   `ComputableReducible.codesJump`,
   `ComputableReducible.admitsLowSolutions`,
   `ComputableReducible.admitsConeAvoidance`: preservation of totality and complexity predicates.
+* `Problem.AdmitsConeAvoidance.not_tj_omegaModelReducible`,
+  `Problem.AdmitsConeAvoidance.not_tj_computableReducible`: nonreducibility of `Problem.tj` for
+  any problem admitting cone avoidance.
 * `id_strongWeihrauchReducible_tj`, `not_tj_omegaModelReducible_id`: strict separation of
   `Problem.id` and `Problem.tj`.
 
@@ -550,6 +557,19 @@ theorem ComputableReducible.admitsConeAvoidance {P Q : Problem} (h : P ≤_c Q)
   obtain ⟨Y, hY, hYA⟩ := hback Y' hY'
   exact ⟨Y, hY, fun hC => hY'avoid (hC.trans hYA)⟩
 
+/-- The Turing jump problem does not `ω`-model reduce to a problem admitting cone avoidance. -/
+theorem Problem.AdmitsConeAvoidance.not_tj_omegaModelReducible
+    {P : Problem} (hP : P.AdmitsConeAvoidance) : ¬ Problem.tj ≤_ω P := by
+  intro h
+  obtain ⟨S, hS, -, -, hnot, hmod⟩ :=
+    hP.exists_isTuringIdeal_modelsProblem_notMem (Set.not_jump_turingReducible ∅)
+  exact hnot (modelsProblem_tj_iff.1 (omegaModelReducible_iff.1 h S hS hmod) ∅ hS.empty_mem)
+
+/-- The Turing jump problem does not computably reduce to a problem admitting cone avoidance. -/
+theorem Problem.AdmitsConeAvoidance.not_tj_computableReducible
+    {P : Problem} (hP : P.AdmitsConeAvoidance) : ¬ Problem.tj ≤_c P :=
+  fun h => hP.not_tj_omegaModelReducible h.omegaModelReducible
+
 /-! ### Universal characterizations and separation of `Problem.id` and `Problem.tj` -/
 
 /-- A problem admits computable solutions exactly when it computably reduces to `Problem.id`. -/
@@ -564,6 +584,17 @@ theorem admitsComputableSolutions_iff_computableReducible_id {P : Problem} :
         exact Set.turingReducible_join_left)⟩⟩
   · intro h
     exact h.admitsComputableSolutions Problem.id_admitsComputableSolutions
+
+/-- `Problem.id` computably reduces to `P` exactly when `P` has a computable instance. -/
+theorem id_computableReducible_iff {P : Problem} :
+    Problem.id ≤_c P ↔ ∃ X ∈ P.instances, ComputablePred (· ∈ X) := by
+  constructor
+  · intro h
+    obtain ⟨X, hX, hX₀, -⟩ := h ∅ (by simp)
+    exact ⟨X, hX, (Set.turingReducible_empty_iff X).1 hX₀⟩
+  · rintro ⟨X₀, hX₀, hcomp⟩ X _
+    exact ⟨X₀, hX₀, hcomp.oracle_turingReducible X.oracle,
+      fun _ _ => ⟨X, Problem.mem_solutions_id.2 rfl, Set.turingReducible_join_left⟩⟩
 
 /-- A problem Weihrauch-reduces to `Problem.id` exactly when a single program computes a solution
 from every instance. -/
