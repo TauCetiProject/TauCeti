@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 import TauCeti.Topology.FiberBundle.Separation
@@ -52,6 +53,9 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
   `TopCat.Sheaf (ModuleCat.{max u v} ℂ)`.
 * `TauCeti.holomorphicSectionSheaf.sectionEval`: evaluation of the sections over an open set at
   one of its points, a linear map to the fibre.
+* `TauCeti.holomorphicSectionSheaf.instModuleHolomorphic`: the sections over an open set are a
+  module over the holomorphic functions on it, compatibly with restriction
+  (`TauCeti.holomorphicSectionSheaf.map_holomorphic_smul`).
 * `TauCeti.holomorphicSectionSheaf.homOfLinearMap`: the sheaf morphism induced by a fibrewise
   linear map whose total-space map is analytic.
 * `TauCeti.holomorphicSectionSheaf.isoOfLinearEquiv`: the sheaf isomorphism induced by an
@@ -327,6 +331,16 @@ theorem sub_apply {U : (Opens (TopCat.of X))ᵒᵖ} (s t : (holomorphicSectionSh
 @[simp]
 theorem smul_apply {U : (Opens (TopCat.of X))ᵒᵖ} (c : ℂ)
     (s : (holomorphicSectionSheaf I F V).obj.obj U) (x : ↥(unop U)) : (c • s) x = c • s x := (rfl)
+
+/-- Finite sums of holomorphic sections are evaluated pointwise. -/
+@[simp]
+theorem sum_apply {ι : Type*} {U : (Opens (TopCat.of X))ᵒᵖ} (t : Finset ι)
+    (s : ι → (holomorphicSectionSheaf I F V).obj.obj U) (x : ↥(unop U)) :
+    (∑ i ∈ t, s i) x = ∑ i ∈ t, s i x :=
+  map_sum (M := (holomorphicSectionSheaf I F V).obj.obj U)
+    { toFun := fun s ↦ s x
+      map_zero' := zero_apply x
+      map_add' := fun s t ↦ add_apply s t x : _ →+ V x } s t
 
 /-- Restriction of sections of the sheaf restricts the underlying sections of `V`. -/
 @[simp]
@@ -655,6 +669,74 @@ theorem sectionEval_surjective_iff_of_linearEquiv (φ : ∀ x, V₁ x ≃ₗ[ℂ
   ⟨sectionEval_surjective_of_homOfLinearMap (fun x ↦ (φ x).toLinearMap) hφ hx (φ x).surjective,
     sectionEval_surjective_of_homOfLinearMap (fun x ↦ (φ x).symm.toLinearMap) hφ' hx
       (φ x).symm.surjective⟩
+
+/-! ### Multiplication by holomorphic functions -/
+
+section HolomorphicSMul
+
+-- The ring of holomorphic functions on an open subset of `X` is in the universe of `ℂ`, so that `X`
+-- is in `Type`.
+variable {X : Type} [TopologicalSpace X] [ChartedSpace H X]
+  {V : X → Type v} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
+
+/-- Holomorphic functions on `U` multiply the holomorphic sections of `V` over `U` pointwise. -/
+instance instSMulHolomorphic {U : (Opens (TopCat.of X))ᵒᵖ} :
+    SMul ((holomorphicStructureSheaf I X).obj.obj U)
+      ((holomorphicSectionSheaf I F V).obj.obj U) where
+  smul f s := ofContMDiff (fun x ↦ f x • s x) <| by
+    exact (holomorphicStructureSheaf.contMDiff f).smul_totalSpace (contMDiff s)
+
+/-- A holomorphic function multiplies the values of a holomorphic section. -/
+@[simp]
+theorem holomorphic_smul_apply {U : (Opens (TopCat.of X))ᵒᵖ}
+    (f : (holomorphicStructureSheaf I X).obj.obj U) (s : (holomorphicSectionSheaf I F V).obj.obj U)
+    (x : ↥(unop U)) : (f • s) x = f x • s x :=
+  ofContMDiff_apply _ _ x
+
+/-- The holomorphic sections of `V` over `U` are a module over the holomorphic functions on `U`. -/
+instance instModuleHolomorphic {U : (Opens (TopCat.of X))ᵒᵖ} :
+    Module ((holomorphicStructureSheaf I X).obj.obj U)
+      ((holomorphicSectionSheaf I F V).obj.obj U) where
+  one_smul _ := ext fun _ ↦ by simp
+  mul_smul _ _ _ := ext fun _ ↦ by simp [mul_smul]
+  smul_zero _ := ext fun _ ↦ by simp
+  smul_add _ _ _ := ext fun _ ↦ by simp
+  add_smul _ _ _ := ext fun _ ↦ by simp [add_smul]
+  zero_smul _ := ext fun _ ↦ by simp
+
+/-- Multiplication by a constant is multiplication by the constant holomorphic function. -/
+instance instIsScalarTowerHolomorphic {U : (Opens (TopCat.of X))ᵒᵖ} :
+    IsScalarTower ℂ ((holomorphicStructureSheaf I X).obj.obj U)
+      ((holomorphicSectionSheaf I F V).obj.obj U) where
+  smul_assoc _ _ _ := ext fun _ ↦ by simp [mul_smul]
+
+/-- Restriction of sections is semilinear for restriction of holomorphic functions. -/
+theorem map_holomorphic_smul {U W : (Opens (TopCat.of X))ᵒᵖ} (h : U ⟶ W)
+    (f : (holomorphicStructureSheaf I X).obj.obj U)
+    (s : (holomorphicSectionSheaf I F V).obj.obj U) :
+    (holomorphicSectionSheaf I F V).obj.map h (f • s) =
+      (holomorphicStructureSheaf I X).obj.map h f • (holomorphicSectionSheaf I F V).obj.map h s :=
+  ext fun x ↦ by
+    rw [map_apply, holomorphic_smul_apply, holomorphic_smul_apply, map_apply,
+      holomorphicStructureSheaf.map_apply]
+
+/-- The morphism of sheaves induced by a fibrewise linear map is linear over the holomorphic
+functions. -/
+theorem homOfLinearMap_app_holomorphic_smul
+    {V₁ : X → Type v} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, TopologicalSpace (V₁ x)]
+    [FiberBundle F₁ V₁] [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℂ (V₁ x)] [VectorBundle ℂ F₁ V₁]
+    {V₂ : X → Type v} [TopologicalSpace (TotalSpace F₂ V₂)] [∀ x, TopologicalSpace (V₂ x)]
+    [FiberBundle F₂ V₂] [∀ x, AddCommGroup (V₂ x)] [∀ x, Module ℂ (V₂ x)] [VectorBundle ℂ F₂ V₂]
+    (φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x)
+    (hφ : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
+      (fun v : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ v.proj (φ v.proj v.snd)))
+    {U : (Opens (TopCat.of X))ᵒᵖ} (f : (holomorphicStructureSheaf I X).obj.obj U)
+    (s : (holomorphicSectionSheaf I F₁ V₁).obj.obj U) :
+    (homOfLinearMap φ hφ).hom.app U (f • s) = f • (homOfLinearMap φ hφ).hom.app U s :=
+  ext fun x ↦ by simp
+
+end HolomorphicSMul
 
 /-! ### The trivial line bundle -/
 
