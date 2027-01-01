@@ -22,6 +22,7 @@ realization need not satisfy this constraint.
 
 For a generalized Cartan matrix, a left null vector `c` of the Cartan matrix gives
 such a central element `∑ i, c i • hᵢ`.
+Every dominant integral weight of nonzero level gives an infinite-dimensional simple module.
 At any node with `c i ≠ 0`, a fundamental highest weight yields an infinite-dimensional
 module in integrable category O, of level `c i` relative to this element.
 -/
@@ -35,6 +36,28 @@ namespace TauCeti.KacMoody
 variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H] {A : Matrix I I ℤ}
   [CharZero K] (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
 
+/-- A dominant integral weight of nonzero level relative to a left null vector `c`
+gives an infinite-dimensional simple module in integrable category O. The associated
+central element acts by the level. -/
+theorem isIntegrableO_not_finiteDimensional_of_mulVec_eq_zero [Fintype I]
+    (hA : A.IsGeneralizedCartan) {c : I → K}
+    (hc : (A.map (Int.cast : ℤ → K)).transpose *ᵥ c = 0)
+    {μ : Module.Dual K H} {n : I → ℕ} (hμ : ∀ j, μ (R.coroot j) = (n j : K))
+    (hlevel : ∑ j, c j * (n j : K) ≠ 0) :
+    IsIntegrableO R (IrreducibleModule R μ) ∧ ¬ FiniteDimensional K (IrreducibleModule R μ) ∧
+      ∀ m : IrreducibleModule R μ,
+        ⁅cartanElement R (R.corootMap c), m⁆ = (∑ j, c j * (n j : K)) • m := by
+  have hz := (R.corootMap_mem_cartanCenter_iff c).mpr hc
+  have he : μ (R.corootMap c) = ∑ j, c j * (n j : K) := by
+    simp [R.corootMap_apply, map_sum, hμ]
+  refine ⟨(isIntegrableO_irreducibleModule_iff μ hA.diag hA.offDiag_nonpos
+    (fun i j ↦ (hA.zero_comm i j).mp)).mpr (fun j ↦ ⟨n j, hμ j⟩),
+    not_finiteDimensional_irreducibleModule_of_ne_zero_on_cartanCenter R
+      hA hz (R.corootMap_mem_corootSpan c) (he.trans_ne hlevel), ?_⟩
+  intro m
+  rw [lie_cartanElement_of_mem_cartanCenter (irreducibleGenerator_mem_weightSpace R μ)
+    (lieSpan_irreducibleGenerator_eq_top R μ) hz, he]
+
 /-- For a left null vector `c` and a node `i` with `c i ≠ 0`, there is a fundamental
 weight at `i` whose simple module is integrable, infinite-dimensional and has central
 scalar `c i` for the corresponding linear combination of simple coroots. -/
@@ -46,17 +69,8 @@ theorem exists_isIntegrableO_not_finiteDimensional_of_mulVec_eq_zero [Fintype I]
       ∀ m : IrreducibleModule R μ, ⁅cartanElement R (R.corootMap c), m⁆ = c i • m := by
   obtain ⟨μ, hμ⟩ := R.coroot_linearIndependent.exists_linearMap_forall_apply_eq
     (fun j ↦ if j = i then (1 : K) else 0)
-  have hz := (R.corootMap_mem_cartanCenter_iff c).mpr hc
-  have hlevel : μ (R.corootMap c) = c i := by
-    simp [R.corootMap_apply, map_sum, hμ]
-  refine ⟨μ, hμ, ?_, not_finiteDimensional_irreducibleModule_of_ne_zero_on_cartanCenter R
-    hA hz (R.corootMap_mem_corootSpan c) (hlevel.trans_ne hi), ?_⟩
-  · apply (isIntegrableO_irreducibleModule_iff μ hA.diag hA.offDiag_nonpos
-      (fun i j ↦ (hA.zero_comm i j).mp)).mpr
-    intro j
-    exact ⟨if j = i then 1 else 0, by simp [hμ]⟩
-  · intro m
-    rw [lie_cartanElement_of_mem_cartanCenter (irreducibleGenerator_mem_weightSpace R μ)
-      (lieSpan_irreducibleGenerator_eq_top R μ) hz, hlevel]
+  refine ⟨μ, hμ, ?_⟩
+  simpa using isIntegrableO_not_finiteDimensional_of_mulVec_eq_zero R hA hc
+    (μ := μ) (n := fun j ↦ if j = i then 1 else 0) (by simp [hμ]) (by simpa using hi)
 
 end TauCeti.KacMoody

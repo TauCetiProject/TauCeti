@@ -114,12 +114,9 @@ theorem weightSpace_le_eigenspace (μ : Module.Dual K H) (x : H) :
 weight of the generator. -/
 theorem lie_cartanElement_of_mem_cartanCenter {μ : Module.Dual K H} {v : M}
     (hv : v ∈ weightSpace R M μ) (hgen : LieSubmodule.lieSpan K (PresentedLieAlgebra R) {v} = ⊤)
-    {z : H} (hz : z ∈ R.cartanCenter) (m : M) : ⁅cartanElement R z, m⁆ = μ z • m := by
-  have he := LieModuleHom.ext_of_lieSpan_eq_top hgen
-    (f := centralEnd K _ M ⟨cartanElement R z, cartanElement_mem_center R hz⟩)
-    (g := μ z • LieModuleHom.id)
-    (Set.eqOn_singleton.mpr (by simpa using mem_weightSpace_iff.mp hv z))
-  simpa using LieModuleHom.congr_fun he m
+    {z : H} (hz : z ∈ R.cartanCenter) (m : M) : ⁅cartanElement R z, m⁆ = μ z • m :=
+  lie_center_eq_smul_of_lieSpan_eq_top hgen ⟨cartanElement R z, cartanElement_mem_center R hz⟩
+    (mem_weightSpace_iff.mp hv z) m
 
 /-- In finite dimension every weight vanishes on the central part of the coroot span. -/
 theorem weightSpace_eq_bot_of_ne_zero_on_cartanCenter [CharZero K]
