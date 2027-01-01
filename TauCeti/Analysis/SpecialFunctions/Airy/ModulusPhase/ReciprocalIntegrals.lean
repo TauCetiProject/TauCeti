@@ -7,18 +7,16 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.ModulusPhase
 import TauCeti.Analysis.SpecialFunctions.Airy.ModulusPhase.Identities
-import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
 
 /-!
-# The Airy phases at `+∞` and the integrals of the reciprocal squared moduli
+# Integrals of the reciprocal squared Airy moduli
 
 Let `M = Real.airyModulus`, `N = Real.airyDerivModulus` be the moduli and `θ = Real.airyPhase`,
 `φ = Real.airyDerivPhase` the phases of the Airy functions on the real line, so that
 `θ′ = −1/(π M²)`, `φ′ = x/(π N²)`, `θ(0) = π/6` and `φ(0) = −π/6`.
 
-On `[0, ∞)` the phases satisfy `0 < θ ≤ π/6` and `−π/6 ≤ φ < 0`, so there they are the principal
-arctangents of `Ai/Bi` and `Ai′/Bi′`, and both tend to `0` at `+∞`. Integrating `θ′` and `φ′` gives,
-for every real `x`,
+Both phases tend to `0` at `+∞` by `Real.tendsto_airyPhase_atTop` and
+`Real.tendsto_airyDerivPhase_atTop`. Integrating `θ′` and `φ′` gives, for every real `x`,
 
 `∫ₓ^∞ M(t)⁻² dt = π θ(x)`,  `∫ₓ^∞ t N(t)⁻² dt = −π φ(x)`,
 
@@ -28,12 +26,6 @@ and at `x = 0` the two integrals DLMF 9.11.19
 
 ## Main results
 
-* `Real.airyPhase_le_pi_div_six_iff`: `θ(x) ≤ π/6` exactly for `x ≥ 0`.
-* `Real.neg_pi_div_six_le_airyDerivPhase`: `−π/6 ≤ φ` on `ℝ`; `Real.airyDerivPhase_neg`: `φ < 0` on
-  `[0, ∞)`.
-* `Real.airyPhase_eq_arctan`, `Real.airyDerivPhase_eq_arctan`: `θ = arctan (Ai/Bi)` and
-  `φ = arctan (Ai′/Bi′)` on `[0, ∞)`.
-* `Real.tendsto_airyPhase_atTop`, `Real.tendsto_airyDerivPhase_atTop`: `θ → 0` and `φ → 0` at `+∞`.
 * `Real.integral_Ioi_inv_airyModulus_sq`, `Real.integral_Ioi_div_airyDerivModulus_sq`: the integrals
   of `M⁻²` and `t N⁻²` over `(x, ∞)`, with the integrability in
   `Real.integrableOn_Ioi_inv_airyModulus_sq`, `Real.integrableOn_Ioi_div_airyDerivModulus_sq`.
@@ -46,71 +38,16 @@ and at `x = 0` the two integrals DLMF 9.11.19
   <https://dlmf.nist.gov/9.11>.
 
 The proof is adapted from B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>, file
-`DLMF/Airy/Products.lean` (`tendsto_airyAi_div_airyBi`, `tendsto_airyAiDeriv_div_airyBiDeriv`,
-`airy_modulus_reciprocal_integrals`), where the arctangents of `Ai/Bi` and `Ai′/Bi′` serve as
-primitives in place of the phases.
+`DLMF/Airy/Products.lean` (`airy_modulus_reciprocal_integrals`), where the arctangents of
+`Ai/Bi` and `Ai′/Bi′` serve as primitives in place of the phases.
 -/
 
 public section
 
-open Filter MeasureTheory Set TauCeti
-open scoped Real Topology
+open MeasureTheory Set TauCeti
+open scoped Real
 
 namespace Real
-
-/-! ### The phases on `[0, ∞)` -/
-
-/-- `θ(x) ≤ π/6` exactly for `x ≥ 0`. -/
-theorem airyPhase_le_pi_div_six_iff {x : ℝ} : airyPhase x ≤ π / 6 ↔ 0 ≤ x := by
-  rw [← airyPhase_zero, strictAnti_airyPhase.le_iff_ge]
-
-/-- `−π/6 ≤ φ(x)` for every real `x`; this is the value `φ(0)`. -/
-theorem neg_pi_div_six_le_airyDerivPhase (x : ℝ) : -(π / 6) ≤ airyDerivPhase x := by
-  rw [← airyDerivPhase_zero]
-  rcases le_total x 0 with hx | hx
-  · exact strictAntiOn_airyDerivPhase.antitoneOn hx self_mem_Iic hx
-  · exact strictMonoOn_airyDerivPhase.monotoneOn self_mem_Ici hx hx
-
-/-- `φ(x) < 0` for `x ≥ 0`. -/
-theorem airyDerivPhase_neg {x : ℝ} (hx : 0 ≤ x) : airyDerivPhase x < 0 := by
-  have h0 : airyDerivPhase 0 < 0 := by
-    rw [airyDerivPhase_zero, neg_lt_zero]
-    positivity
-  -- `φ` is continuous and has no zero on `[0, ∞)`, since `Ai′ = N sin φ < 0` there.
-  refine isPreconnected_Ici.gt_of_ne differentiable_airyDerivPhase.continuous.continuousOn
-    ?_ ⟨0, self_mem_Ici, h0⟩ (mem_Ici.mpr hx)
-  intro y hy hy0
-  refine (deriv_airyAi_neg hy).ne ?_
-  rw [deriv_real_airyAi_eq_derivModulus_mul_sin, hy0, sin_zero, mul_zero]
-
-/-- `θ(x) = arctan (Ai(x)/Bi(x))` for `x ≥ 0`: the integer in DLMF 9.8.4 is `0` there. -/
-theorem airyPhase_eq_arctan {x : ℝ} (hx : 0 ≤ x) :
-    airyPhase x = arctan (airyAi x / airyBi x) := by
-  rw [← tan_airyPhase, arctan_tan]
-  · linarith [airyPhase_pos x, pi_pos]
-  · linarith [airyPhase_le_pi_div_six_iff.2 hx, pi_pos]
-
-/-- `φ(x) = arctan (Ai′(x)/Bi′(x))` for `x ≥ 0`: the integer in DLMF 9.8.8 is `0` there. -/
-theorem airyDerivPhase_eq_arctan {x : ℝ} (hx : 0 ≤ x) :
-    airyDerivPhase x = arctan (deriv airyAi x / deriv airyBi x) := by
-  rw [← tan_airyDerivPhase, arctan_tan]
-  · linarith [neg_pi_div_six_le_airyDerivPhase x, pi_pos]
-  · linarith [airyDerivPhase_neg hx, pi_pos]
-
-/-- `θ(x) → 0` as `x → +∞`. -/
-theorem tendsto_airyPhase_atTop : Tendsto airyPhase atTop (𝓝 0) := by
-  have h := (continuous_arctan.tendsto' 0 0 arctan_zero).comp
-    (tendsto_airyAi_atTop.div_atTop tendsto_airyBi_atTop)
-  exact h.congr' ((eventually_ge_atTop 0).mono fun x hx ↦ (airyPhase_eq_arctan hx).symm)
-
-/-- `φ(x) → 0` as `x → +∞`. -/
-theorem tendsto_airyDerivPhase_atTop : Tendsto airyDerivPhase atTop (𝓝 0) := by
-  -- `Ai′ → 0` and `Bi′ → ∞`.
-  have h := (continuous_arctan.tendsto' 0 0 arctan_zero).comp
-    (tendsto_deriv_airyAi_atTop.div_atTop tendsto_deriv_airyBi_atTop)
-  exact h.congr' ((eventually_ge_atTop 0).mono fun x hx ↦ (airyDerivPhase_eq_arctan hx).symm)
-
-/-! ### The integrals of the reciprocal squared moduli -/
 
 /-- `−π θ` is a primitive of `M⁻²`. -/
 private theorem hasDerivAt_neg_pi_mul_airyPhase (x : ℝ) :

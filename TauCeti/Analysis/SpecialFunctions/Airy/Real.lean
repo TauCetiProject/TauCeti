@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer.Basic
+import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Complex.IteratedDeriv
@@ -25,8 +26,8 @@ derivatives. Hence `Ai`, `Bi`, `Ai′`, `Bi′` are real on the real line, and t
 `Gi = Bi − Hi` and `Hi` is real on the real line, so is `Gi`.
 
 On `[0, ∞)` the series of `Bi` and `Bi′` have positive terms, so `Bi > 0` and `Bi′ > 0` there,
-and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)`, `Bi′(x) ≥ 3^{−7/6} x² / Γ(5/3)` give `Bi(x) → ∞` and
-`Bi′(x) → ∞` as `x → ∞`.
+and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)` gives `Bi(x) → ∞` as `x → ∞`. By Airy's equation
+`Bi′′(x) = x Bi(x) → ∞`, so eventually `Bi′′(x) ≥ 1` and hence `Bi′(x) → ∞`.
 
 ## Main results
 
@@ -74,9 +75,10 @@ equation and the Wronskian on the real line from its file `DLMF/Airy/Basic/Modul
 that `Bi/Ai` increases, by the quotient rule and the Wronskian, follows
 `exists_negative_airyAi_eq_airyBi` in its file
 `DLMF/AsymptoticApproximations/ODE/AiryEnvelopeData.lean`. The positivity of `Bi`
-and `Bi′` and the limits of `Bi` and `Bi′` are proved here from the series, rather than through the
+and `Bi′` and the limit of `Bi` follow here from the series, and the limit of `Bi′` from Airy's
+equation. The corresponding arguments in lean-DLMF use the
 zero locations (`DLMF/Airy/Zeros/RealAndAi.lean`, `DLMF/Airy/RealOrderProperties.lean`) and
-convexity (`DLMF/Airy/Products.lean`) used in lean-DLMF.
+convexity (`DLMF/Airy/Products.lean`) in that project.
 -/
 
 public section
@@ -392,21 +394,9 @@ theorem _root_.Real.tendsto_airyBi_atTop : Tendsto Real.airyBi atTop atTop := by
     (-1 / 6 : ℝ)]
 
 /-- `Bi′(x) → ∞` as `x → ∞`. -/
-theorem _root_.Real.tendsto_deriv_airyBi_atTop : Tendsto (deriv Real.airyBi) atTop atTop := by
-  -- For `x ≥ 0`, dropping the first series and bounding `₀F₁(; 5/3; x³/9) ≥ 1/Γ(5/3)` gives
-  -- the quadratic lower bound `Bi′(x) ≥ 3^{−1/6} Γ(5/3)⁻¹ x²/3`.
-  have hc : 0 < (3 : ℝ) ^ (-1 / 6 : ℝ) * (Real.Gamma (5 / 3))⁻¹ / 3 := by
-    have := Real.Gamma_pos_of_pos (by norm_num : (0 : ℝ) < 5 / 3)
-    positivity
-  refine tendsto_atTop_mono' _ ((eventually_ge_atTop 0).mono fun x hx => ?_)
-    ((tendsto_pow_atTop two_ne_zero).const_mul_atTop hc)
-  have h1 := regularizedHGFun_zero_singleton_ofReal_re_pos (b := 1 / 3) (y := x ^ 3 / 9)
-    (by norm_num) (by positivity)
-  have h2 := inv_Gamma_le_regularizedHGFun_zero_singleton_ofReal_re (b := 5 / 3)
-    (y := x ^ 3 / 9) (by norm_num) (by positivity)
-  rw [deriv_real_airyBi_eq]
-  have : 0 ≤ (3 : ℝ) ^ (-1 / 6 : ℝ) * (x ^ 2 / 3) := by positivity
-  nlinarith [mul_le_mul_of_nonneg_left h2 this, Real.rpow_pos_of_pos (by norm_num : (0 : ℝ) < 3)
-    (1 / 6 : ℝ)]
+theorem _root_.Real.tendsto_deriv_airyBi_atTop : Tendsto (deriv Real.airyBi) atTop atTop :=
+  tendsto_atTop_atTop_of_hasDerivAt_le (.of_forall Real.hasDerivAt_deriv_airyBi)
+    (.of_forall hasDerivAt_id)
+    ((tendsto_id.atTop_mul_atTop₀ Real.tendsto_airyBi_atTop).eventually_ge_atTop 1) tendsto_id
 
 end TauCeti
