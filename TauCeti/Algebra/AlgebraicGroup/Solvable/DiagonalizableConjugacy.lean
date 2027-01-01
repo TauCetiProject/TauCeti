@@ -16,7 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Primitive
 import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Primitive
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth

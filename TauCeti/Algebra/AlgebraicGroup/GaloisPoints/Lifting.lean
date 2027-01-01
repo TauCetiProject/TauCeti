@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.InvariantCosets
 import TauCeti.RingTheory.Smooth.SeparablePoint

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Homomorphism
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Central
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Root.System
 import TauCeti.LinearAlgebra.RootSystem.Isogeny.Basic

@@ -27,6 +27,8 @@ two this is stronger than having determinant one.
 * `TauCeti.GeneralSpin.dicksonKernelVectorAction`: the vector action `ρ : GSpin(q) ⟶ SO(q)`.
 * `TauCeti.GeneralSpin.dicksonKernelVectorAction_comp_dicksonKernelInclusion`: composed with the
   inclusion `SO(q) ⟶ O(q)` it is `TauCeti.GeneralSpin.vectorAction`.
+* `TauCeti.GeneralSpin.mapDomain_dicksonKernelVectorActionMap_eq_one_iff`: it has the same kernel on
+  points as the vector action to `O(q)`.
 
 ## References
 
@@ -121,6 +123,14 @@ theorem mkQuotient_comp_dicksonKernelVectorActionMap :
         (QuadraticOrthogonal.dicksonKernelHopfIdeal hq) ≫ dicksonKernelVectorActionMap hq b =
       vectorActionMap b :=
   CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
+
+/-- The vector actions to `SO(q)` and to `O(q)` have the same kernel on points. -/
+theorem mapDomain_dicksonKernelVectorActionMap_eq_one_iff {A : Type w} [CommRing A]
+    [Algebra R A] (y : WithConv (coordinateHopfAlgebra b →ₐ[R] A)) :
+    BialgHom.mapDomain (dicksonKernelVectorActionMap hq b).hom y = 1 ↔
+      BialgHom.mapDomain (vectorActionMap b).hom y = 1 :=
+  CommHopfAlgCat.mapDomain_eq_one_iff_of_mkQuotient_comp_eq
+    (mkQuotient_comp_dicksonKernelVectorActionMap hq b) y
 
 /-- **The vector action to `SO(q)` followed by the inclusion `SO(q) ⟶ O(q)`** is the vector action
 to `O(q)`. -/

@@ -179,7 +179,7 @@ private theorem sub_algebraMap_counit_mem_kernelHopfIdeal (f : H ⟶ K) (h : H) 
 the source group scheme kills the kernel Hopf ideal exactly when its composite with `f`
 is the counit-unit composite. This is the kernel property tested against an arbitrary
 commutative `R`-algebra; `TauCeti.CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff` (in
-`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel`) packages it on the functors of
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic`) packages it on the functors of
 points. -/
 theorem kernelHopfIdeal_toIdeal_le_ker_iff (f : H ⟶ K) {A : Type w} [Ring A]
     [Algebra R A] (φ : ↥K →ₐ[R] A) :

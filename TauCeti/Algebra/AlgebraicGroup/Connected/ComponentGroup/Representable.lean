@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import Mathlib.Algebra.BigOperators.Pi
 

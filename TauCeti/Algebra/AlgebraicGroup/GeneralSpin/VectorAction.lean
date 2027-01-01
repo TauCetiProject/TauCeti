@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.VectorAction
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 
 /-!
 # The vector action `ρ : GSpin(q) ⟶ O(q)` and its factorization through `ker(det)`
@@ -34,6 +35,8 @@ nondegenerate of even rank, `SO(q)` is the kernel of the Dickson invariant, and 
 * `TauCeti.GeneralSpin.det_toConv_comp_vectorActionMap_eq_one`: `ρ(g)` has determinant one.
 * `TauCeti.GeneralSpin.detKernelVectorAction`: the vector action as a morphism
   `GSpin(q) ⟶ ker(det)`.
+* `TauCeti.GeneralSpin.mapDomain_detKernelVectorActionMap_eq_one_iff`: it has the same kernel on
+  points as the vector action to `O(q)`.
 
 ## References
 
@@ -225,6 +228,15 @@ theorem quotientMapOfLe_comp_detKernelVectorActionMap :
   CommHopfAlgCat.mkQuotient_hom_ext <| by
     rw [CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc,
       mkQuotient_comp_detKernelVectorActionMap]
+
+/-- The vector actions to `ker(det)` and to `O(q)` have the same kernel on points. -/
+theorem mapDomain_detKernelVectorActionMap_eq_one_iff {A : Type w} [CommRing A]
+    [Algebra R A] (y : WithConv (coordinateHopfAlgebra b →ₐ[R] A)) :
+    BialgHom.mapDomain (detKernelVectorActionMap b).hom y = 1 ↔
+      BialgHom.mapDomain (vectorActionMap b).hom y = 1 :=
+  (CommHopfAlgCat.mapDomain_eq_one_iff_of_mkQuotient_comp_eq
+    (mkQuotient_comp_detKernelVectorActionMap b) y).trans
+    (CommHopfAlgCat.mapDomain_eq_one_iff_of_mkQuotient_comp_eq rfl y).symm
 
 /-- **The vector action to `ker(det)` followed by the inclusion into `GLₙ`** is the vector action
 to `O(q)` followed by the inclusion into `GLₙ`. -/

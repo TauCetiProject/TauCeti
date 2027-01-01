@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.ProjectiveModule.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.ProjectiveModule.Similitude
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel

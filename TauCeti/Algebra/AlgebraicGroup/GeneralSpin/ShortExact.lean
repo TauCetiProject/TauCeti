@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.RingTheory.RingHom.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Dickson
-public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Scalar
+public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Scalar.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.FaithfullyFlat
@@ -180,10 +180,9 @@ private theorem faithfullyFlat_of_forall_isLocalRing_exists_comp_eq (hq : IsDisc
         z.comp (f.hom : H →ₐ[R] coordinateHopfAlgebra b) = y) :
     f.hom.toAlgHom.toRingHom.FaithfullyFlat := by
   have hker : Module.Flat R (coordinateHopfAlgebra b ⧸ (kernelHopfIdeal f).toIdeal) := by
-    have := isIso_scalarVectorActionKernelMap b hq
     rw [hf]
     exact .of_linearEquiv (M := R[T;T⁻¹])
-      (CommHopfAlgCat.ofIso (asIso (scalarVectorActionKernelMap b))).toAlgEquiv.toLinearEquiv
+      (CommHopfAlgCat.ofIso (vectorActionKernelCoordinateIso b hq)).toAlgEquiv.toLinearEquiv
   obtain ⟨S, _, _, P, _, hP⟩ := isFlatLocallySplit_iff.mp
     (isFlatLocallySplit_iff_isDiscrNondegenerate.mpr hq)
   refine f.faithfullyFlat_of_forall_isMaximal_exists_comp_eq_algebraMap fun m hm ↦ ?_
@@ -210,10 +209,10 @@ private theorem isShortExact_of_kernelHopfIdeal_eq (hq : IsDiscrNondegenerate q)
     {H : _root_.CommHopfAlgCat.{u} R} {f : H ⟶ coordinateHopfAlgebra b}
     (hf : kernelHopfIdeal f = kernelHopfIdeal (vectorActionMap b))
     (hflat : f.hom.toAlgHom.toRingHom.FaithfullyFlat) : IsShortExact f (scalarMap b) := by
-  have := isIso_scalarVectorActionKernelMap b hq
   refine (CommHopfAlgCat.isShortExact_iff_exists_iso f _).mpr ⟨hflat, ?_⟩
   rw [hf]
-  exact ⟨asIso (scalarVectorActionKernelMap b), mkQuotient_comp_scalarVectorActionKernelMap b⟩
+  exact ⟨vectorActionKernelCoordinateIso b hq,
+    mkQuotient_comp_vectorActionKernelCoordinateIso_hom b hq⟩
 
 /-- In a short exact sequence starting with the scalars `𝔾_m ⟶ GSpin(q)`, the quotient map is
 smooth, since `𝔾_m` is. -/
