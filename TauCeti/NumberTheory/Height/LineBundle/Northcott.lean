@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Northcott
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.SeparatesPoints
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints.Degree
 public import TauCeti.NumberTheory.Height.LineBundle.WeilHeight
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Ample
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.NormalizedHeight
@@ -20,9 +21,10 @@ Let `K` be a number field, `Ω` an algebraic extension of `K`, for instance an a
 and `X` a projective scheme over `K`. For an ample line bundle class `a` on `X`, every function
 `h : X(Ω) → ℝ` in the Weil height class of `a` has the Northcott property for points of bounded
 degree: for all `D` and `B`, only finitely many points of `X` with values in `Ω` are defined over a
-subfield of degree at most `D` over `K` and have `h x ≤ B`
-(`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.finite_setOf_le_of_mk_eq_weilHeight`). In
-particular `h` is a Northcott function on the points of `X` with values in `K`
+subfield of degree at most `D` over `K` (`TauCeti.SchemePointTopology.Points.degreeLE`) and have
+`h x ≤ B` (`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.finite_setOf_le_of_mk_eq_weilHeight`).
+In particular, when `Ω` is a finite extension of `K`, for instance `K` itself, `h` is a Northcott
+function on the points of `X` with values in `Ω`
 (`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.northcott_of_mk_eq_weilHeight`). The Weil height
 is relative to `K`, that is `[K : ℚ]` times the absolute height, which does not affect finiteness.
 Both statements hold for every representative of the height class, so they are unaffected by a
@@ -60,9 +62,10 @@ universe u
 namespace TauCeti.AlgebraicGeometry
 
 variable {K : Type u} [Field K] {X : Scheme.{u}} {Ω : Type u} [Field Ω] [Algebra K Ω]
-  [Algebra.IsAlgebraic K Ω]
 
 namespace InvertibleSheaf.SeparatesPointsOver
+
+variable [Algebra.IsAlgebraic K Ω]
 
 /-- A point of `X` defined over an intermediate field `F` of `Ω / K` has a vector of homogeneous
 coordinates with entries in `F`, whose height relative to `K` is its height for the sections. -/
@@ -96,9 +99,7 @@ defined over an intermediate field of degree at most `D` over `K` and have heigh
 the `s i`. -/
 theorem finite_setOf_sectionsHeight_le (hs : L.SeparatesPointsOver s (X ↘ Spec (.of K)))
     (D : ℕ) (B : ℝ) :
-    {x : Points (R := Ω) (X ↘ Spec (.of K)) |
-      (∃ F : IntermediateField K Ω, FiniteDimensional K F ∧ finrank K F ≤ D ∧
-        ∃ y : Spec (.of F) ⟶ X, Spec.map (CommRingCat.ofHom (algebraMap F Ω)) ≫ y = x.val) ∧
+    {x ∈ Points.degreeLE (Ω := Ω) (X ↘ Spec (.of K)) D |
       L.sectionsHeight K s x.val ≤ B}.Finite := by
   have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
   have : Algebra.IsAlgebraic ℚ Ω := .trans ℚ K Ω
@@ -112,7 +113,8 @@ theorem finite_setOf_sectionsHeight_le (hs : L.SeparatesPointsOver s (X ↘ Spec
     ((finite_setOf_absoluteProjectiveTupleHeight_le (finrank ℚ K * D)
       (Real.exp (B / finrank ℚ K))).subset ?_) fun x _ y _ hxy ↦ ?_
   · -- Points of bounded degree and height have coordinates of bounded degree and height.
-    rintro _ ⟨x, ⟨⟨F, _, hF, y, hy⟩, hB⟩, rfl⟩
+    rintro _ ⟨x, ⟨hx, hB⟩, rfl⟩
+    obtain ⟨F, _, hF, y, hy⟩ := Points.mem_degreeLE.mp hx
     obtain ⟨r, hr0, hrF, hr, hrh⟩ :=
       exists_coordinates_mem (K := K) hs.iSup_nonvanishingLocus_eq_top F y
     rw [hy] at hr hrh
@@ -155,13 +157,10 @@ field `K`, `Ω` an algebraic extension of `K`, and `h` a function on the points 
 in `Ω` representing the Weil height of an ample line bundle class `a`. For all `D` and `B`, only
 finitely many points of `X` with values in `Ω` are defined over an intermediate field of degree at
 most `D` over `K` and have `h x ≤ B`. -/
-theorem IsAmple.finite_setOf_le_of_mk_eq_weilHeight {a : LineBundleClass X} (ha : a.IsAmple)
-    {h : Points (R := Ω) (X ↘ Spec (.of K)) → ℝ}
+theorem IsAmple.finite_setOf_le_of_mk_eq_weilHeight [Algebra.IsAlgebraic K Ω]
+    {a : LineBundleClass X} (ha : a.IsAmple) {h : Points (R := Ω) (X ↘ Spec (.of K)) → ℝ}
     (hh : HeightClass.mk h = weilHeight K Ω (Additive.ofMul a)) (D : ℕ) (B : ℝ) :
-    {x : Points (R := Ω) (X ↘ Spec (.of K)) |
-      (∃ F : IntermediateField K Ω, FiniteDimensional K F ∧ finrank K F ≤ D ∧
-        ∃ y : Spec (.of F) ⟶ X, Spec.map (CommRingCat.ofHom (algebraMap F Ω)) ≫ y = x.val) ∧
-      h x ≤ B}.Finite := by
+    {x ∈ Points.degreeLE (X ↘ Spec (.of K)) D | h x ≤ B}.Finite := by
   obtain ⟨L, rfl⟩ := mk_surjective a
   -- Sections of a power `a ^ n` that separate points, since they define an immersion.
   obtain ⟨n, -, M, hM, J, _, t, ht, _⟩ :=
@@ -181,17 +180,15 @@ theorem IsAmple.finite_setOf_le_of_mk_eq_weilHeight {a : LineBundleClass X} (ha 
   linarith
 
 /-- **Northcott's theorem for ample line bundles over a number field.** On a projective scheme `X`
-over a number field `K`, a function on the points of `X` with values in `K` that represents the
-Weil height of an ample line bundle class has the Northcott property: only finitely many points
-have height at most `B`, for every `B`. -/
-theorem IsAmple.northcott_of_mk_eq_weilHeight {a : LineBundleClass X} (ha : a.IsAmple)
-    {h : Points (R := K) (X ↘ Spec (.of K)) → ℝ}
-    (hh : HeightClass.mk h = weilHeight K K (Additive.ofMul a)) : Northcott h where
-  finite_le B := (ha.finite_setOf_le_of_mk_eq_weilHeight hh 1 B).subset fun x hx ↦
-    ⟨⟨⊥, inferInstance, by simp,
-      Spec.map (CommRingCat.ofHom (algebraMap K (⊥ : IntermediateField K K))) ≫ x.val, by
-        rw [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq,
-          Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id, Category.id_comp]⟩, hx⟩
+over a number field `K`, a function on the points of `X` with values in a finite extension `Ω` of
+`K` that represents the Weil height of an ample line bundle class has the Northcott property: only
+finitely many points have height at most `B`, for every `B`. For `Ω = K` these are the points of
+`X` over `K`. -/
+theorem IsAmple.northcott_of_mk_eq_weilHeight [FiniteDimensional K Ω] {a : LineBundleClass X}
+    (ha : a.IsAmple) {h : Points (R := Ω) (X ↘ Spec (.of K)) → ℝ}
+    (hh : HeightClass.mk h = weilHeight K Ω (Additive.ofMul a)) : Northcott h where
+  finite_le B := (ha.finite_setOf_le_of_mk_eq_weilHeight hh (finrank K Ω) B).subset
+    fun x hx ↦ ⟨Points.mem_degreeLE_finrank x, hx⟩
 
 end LineBundleClass
 
