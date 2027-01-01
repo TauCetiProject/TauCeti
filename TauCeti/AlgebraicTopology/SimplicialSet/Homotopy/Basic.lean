@@ -41,8 +41,6 @@ simplicial homotopies `SSet.Homotopy`, and defines homotopies of morphisms of pa
   adjunction.
 * `SSet.Homotopy.op`: opposite reverses a simplicial homotopy.
   `SSet.lift_const_id_comp_opIso_inv` describes its restriction to a vertical edge.
-* `SSet.stdSimplex.contractionLast`: the dual standard-simplex contraction, from the identity
-  to the constant map at the last vertex, fixing that vertex. For `Δ[1]` it is maximum.
 * `SSet.Homotopy.ulift`, `SSet.Homotopy.ofUlift`, `SSet.Homotopy.uliftEquiv`: homotopies
   transport bijectively along `SSet.uliftFunctor`.
 * `SSet.ihomEdgeEquiv`: the vertices of the simplicial set `Fun(X, Z) = (ihom X).obj Z` are the
@@ -697,44 +695,3 @@ structure Homotopy {P P' : SSetPair.{w}} (f g : P ⟶ P') where
   w : P.hom ▷ Δ[1] ≫ right.h = left.h ≫ P'.hom
 
 end SSetPair
-
-namespace SSet.stdSimplex
-
-/-- The contraction of the standard simplex `Δ[n]` onto its last vertex: the homotopy from the
-identity to the constant map at `Fin.last n` which is the identity over the vertex `0` of `Δ[1]`
-and the constant map at `Fin.last n` over the vertex `1`. It is `SSet.stdSimplex.homotopyOfLE` for
-the identity and the constant map at `Fin.last n`. -/
-@[no_expose]
-noncomputable def contractionLast (n : ℕ) :
-    Homotopy (𝟙 Δ[n]) (SSet.const (obj₀Equiv.symm (Fin.last n))) :=
-  let H := homotopyOfLE (𝟙 ⦋n⦌) (SimplexCategory.const _ _ (Fin.last n))
-    fun _ ↦ by simpa using Fin.le_last _
-  .mk' H.h (by rw [H.h₀, CategoryTheory.Functor.map_id]) <| by
-    -- The constant operator factors through `⦋0⦌`, where it is the vertex `Fin.last n`.
-    have hc : SimplexCategory.const ⦋n⦌ ⦋n⦌ (Fin.last n) =
-        SimplexCategory.const ⦋n⦌ ⦋0⦌ 0 ≫ SimplexCategory.const ⦋0⦌ ⦋n⦌ (Fin.last n) := by
-      rw [SimplexCategory.const_comp, SimplexCategory.const_apply]
-    rw [H.h₁, hc, CategoryTheory.Functor.map_comp, map_const_zero, comp_const]
-
-/-- Vertexwise evaluation of the standard simplex contraction. -/
-@[simp]
-lemma contractionLast_h_app_apply {n m : ℕ} (σ : Δ[n] _⦋m⦌) (e : Δ[1] _⦋m⦌)
-    (i : Fin (m + 1)) :
-    dsimp% (contractionLast n).h.app (op ⦋m⦌) (σ, e) i = if e i = 0 then σ i else Fin.last n := by
-  simp [contractionLast]
-
-/-- The contraction of `Δ[n]` onto its last vertex fixes that vertex. -/
-@[reassoc]
-lemma lift_const_last_contractionLast_h {Z : SSet.{w}} (n : ℕ) (f : Z ⟶ Δ[1]) :
-    lift (SSet.const (obj₀Equiv.symm (Fin.last n))) f ≫ (contractionLast n).h =
-      SSet.const (obj₀Equiv.symm (Fin.last n)) := by
-  ext ⟨⟨m⟩⟩ z i
-  -- Evaluate the pairing, keeping the contraction behind its component API.
-  refine congrArg Fin.val ((contractionLast_h_app_apply
-    ((SSet.const (obj₀Equiv.symm (Fin.last n)) : Z ⟶ Δ[n]).app _ z) (f.app _ z) i).trans ?_)
-  have hc : (SSet.const (obj₀Equiv.symm (Fin.last n)) : Z ⟶ Δ[n]).app _ z i = Fin.last n :=
-    const_app_apply _ z i
-  simp only [hc, ite_self]
-  exact hc.symm
-
-end SSet.stdSimplex

@@ -37,8 +37,9 @@ In a homotopy-cartesian square one of two parallel maps is a weak homotopy equiv
 the other one is. This gives two consequences for a pullback square of a Kan fibration `p` along
 `s : K ⟶ S`:
 
-* if `s` is a weak equivalence, then so is its base change `K ×_S X ⟶ X`
-  (`SSet.modelCategoryQuillen.weakEquivalence_fst_of_isPullback`), which is right properness;
+* if `s` is a weak equivalence, then so is its base change `K ×_S X ⟶ X`, which is right
+  properness (`SSet.modelCategoryQuillen.isRightProper`, used through
+  `HomotopicalAlgebra.IsRightProper.weakEquivalence_of_isPullback`);
 * if `p` is a weak equivalence, then so is its base change `K ×_S X ⟶ K`
   (`SSet.modelCategoryQuillen.weakEquivalence_snd_of_isPullback`). Applied to the vertices of the
   base, this says that the fibres of a Kan fibration which is a weak equivalence have weakly
@@ -53,8 +54,6 @@ span `X ⟵ A ⟶ A` to the span `X ⟵ A ⟶ B`.
 
 * `SSet.isHomotopyCartesian_toTop_map_of_isPullback_of_fibration`: pullback squares of Kan
   fibrations realize to homotopy-cartesian squares.
-* `SSet.modelCategoryQuillen.weakEquivalence_fst_of_isPullback`: the pullback of a weak
-  equivalence along a Kan fibration is a weak equivalence.
 * `SSet.modelCategoryQuillen.weakEquivalence_snd_of_isPullback`: the pullback of a Kan fibration
   which is a weak equivalence is a weak equivalence.
 * `SSet.modelCategoryQuillen.isLeftProper`, `SSet.modelCategoryQuillen.isRightProper`: the
@@ -89,22 +88,11 @@ theorem isHomotopyCartesian_toTop_map_of_isPullback_of_fibration [Fibration p]
   -- Over a simplex `σ`, the fibre over a vertex `v` is a base change of the anodyne vertex
   -- inclusion `v` along the Kan fibration `X_σ ⟶ Δ[n]`, hence anodyne.
   have h₁ := IsPullback.of_hasPullback p σ
-  have : Fibration (pullback.snd p σ) :=
-    ⟨(fibrations SSet.{u}).of_isPullback h₁ (mem_fibrations p)⟩
   have h₂ := IsPullback.of_hasPullback (pullback.snd p σ) v
   exact ⟨_, _, _, _, _, _, h₁, h₂, weakEquivalence_of_anodyneExtensions
     (anodyneExtensions.of_isPullback h₂.flip (anodyneExtensions_stdSimplex_vertex v))⟩
 
 namespace modelCategoryQuillen
-
-/-- **Right properness.** In a pullback square of a Kan fibration `p` along a weak equivalence `s`,
-the map `a` parallel to `s` is a weak equivalence. -/
-theorem weakEquivalence_fst_of_isPullback [Fibration p] [WeakEquivalence s]
-    (sq : IsPullback a q p s) : WeakEquivalence a := by
-  rw [weakEquivalence_iff]
-  exact (TauCeti.isHomotopyCartesian_iff_top_of_bot _ ((weakEquivalence_iff s).1 ‹_›)).1
-    ((CommSq.isHomotopyCartesian_iff _).1
-      (isHomotopyCartesian_toTop_map_of_isPullback_of_fibration sq))
 
 /-- In a pullback square of a Kan fibration `p` which is a weak equivalence, along any map `s`, the
 map `q` parallel to `p` is a weak equivalence. For `s` the inclusion of a vertex, this says that the
@@ -118,8 +106,12 @@ theorem weakEquivalence_snd_of_isPullback [Fibration p] [WeakEquivalence p]
 
 /-- The Kan–Quillen classes of simplicial sets are right proper: the pullback of a weak equivalence
 along a Kan fibration is a weak equivalence. -/
-instance isRightProper : IsRightProper SSet.{u} :=
-  (isRightProper_iff _).2 fun _ _ _ _ _ _ _ _ sq _ _ ↦ weakEquivalence_fst_of_isPullback sq
+instance isRightProper : IsRightProper SSet.{u} := by
+  refine (isRightProper_iff _).2 fun _ _ _ _ _ _ _ b sq _ _ ↦ ?_
+  rw [weakEquivalence_iff]
+  exact (TauCeti.isHomotopyCartesian_iff_top_of_bot _ ((weakEquivalence_iff b).1 ‹_›)).1
+    ((CommSq.isHomotopyCartesian_iff _).1
+      (isHomotopyCartesian_toTop_map_of_isPullback_of_fibration sq))
 
 /-- The Kan–Quillen classes of simplicial sets are left proper: the pushout of a weak equivalence
 along a monomorphism is a weak equivalence. -/

@@ -72,6 +72,9 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
   (`SSet.stdSimplex.lift_const_zero_contraction_h`); for `n = 1` it is the minimum of the two
   coordinates of `Δ[1] ⊗ Δ[1]`, and so the second coordinate where the first is `1`
   (`SSet.stdSimplex.lift_const_one_contraction_h`).
+* `SSet.stdSimplex.contractionLast`: the dual contraction, from the identity of `Δ[n]` to the
+  constant map at its last vertex, which fixes the last vertex
+  (`SSet.stdSimplex.lift_const_last_contractionLast_h`).
 * `SSet.stdSimplex.homotopyOfLE`: two monotone maps `f ≤ g` of vertices induce a homotopy from the
   map `Δ[n] ⟶ Δ[m]` given by `f` to that given by `g`.
 * `SSet.stdSimplex.objEquiv_objMk₁_zero`, `SSet.stdSimplex.objEquiv_objMk₁_last`: the extreme
@@ -535,6 +538,43 @@ lemma lift_const_one_contraction_h {Z : SSet.{u}} (f : Z ⟶ Δ[1]) :
   split_ifs with h
   · exact h.symm
   · exact (Fin.eq_one_of_ne_zero _ h).symm
+
+/-- The contraction of the standard simplex `Δ[n]` onto its last vertex: the homotopy from the
+identity to the constant map at `Fin.last n` which is the identity over the vertex `0` of `Δ[1]`
+and the constant map at `Fin.last n` over the vertex `1`. It is `SSet.stdSimplex.homotopyOfLE` for
+the identity and the constant map at `Fin.last n`. -/
+noncomputable def contractionLast (n : ℕ) :
+    Homotopy (𝟙 Δ[n]) (SSet.const (obj₀Equiv.symm (Fin.last n))) :=
+  let H := homotopyOfLE (𝟙 ⦋n⦌) (SimplexCategory.const _ _ (Fin.last n))
+    fun _ ↦ by simpa using Fin.le_last _
+  { h := H.h
+    h₀ := H.h₀.trans (CategoryTheory.Functor.map_id _ _)
+    -- The constant operator factors through `⦋0⦌`, where it is the vertex `Fin.last n`.
+    h₁ := H.h₁.trans (show stdSimplex.map _ = SSet.const _ by
+      rw [SimplexCategory.const_fac_thru_zero, CategoryTheory.Functor.map_comp, map_const_zero,
+        comp_const])
+    rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩ }
+
+/-- Vertexwise evaluation of the standard simplex contraction. -/
+@[simp]
+lemma contractionLast_h_app_apply {n m : ℕ} (σ : (Δ[n] : SSet.{u}) _⦋m⦌)
+    (e : (Δ[1] : SSet.{u}) _⦋m⦌) (i : Fin (m + 1)) :
+    dsimp% (contractionLast n).h.app (op ⦋m⦌) (σ, e) i = if e i = 0 then σ i else Fin.last n := by
+  simp [contractionLast]
+
+/-- The contraction of `Δ[n]` onto its last vertex fixes that vertex. -/
+@[reassoc]
+lemma lift_const_last_contractionLast_h {Z : SSet.{u}} (n : ℕ) (f : Z ⟶ Δ[1]) :
+    lift (SSet.const (obj₀Equiv.symm (Fin.last n))) f ≫ (contractionLast n).h =
+      SSet.const (obj₀Equiv.symm (Fin.last n)) := by
+  ext ⟨⟨m⟩⟩ z i
+  -- Evaluate the pairing, keeping the contraction behind its component API.
+  refine congrArg Fin.val ((contractionLast_h_app_apply
+    ((SSet.const (obj₀Equiv.symm (Fin.last n)) : Z ⟶ Δ[n]).app _ z) (f.app _ z) i).trans ?_)
+  have hc : (SSet.const (obj₀Equiv.symm (Fin.last n)) : Z ⟶ Δ[n]).app _ z i = Fin.last n :=
+    const_app_apply _ z i
+  simp only [hc, ite_self]
+  exact hc.symm
 
 /-- The `m`-simplex of `Δ[1]` taking `0` times the value `0` is constant at `1`. -/
 @[simp]
