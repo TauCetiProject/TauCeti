@@ -55,6 +55,8 @@ which is a set of unique differentiability
   to `t < T` gives a characteristic data set.
 * `TauCeti.CompressibleEuler.EquationOfState.IsCharacteristicData.edge_subset_closure`: the edge
   lies in the closure of `S₀`.
+* `TauCeti.CompressibleEuler.IsFutureNullCovector.exists_isPastCausalCurve`: null lines of a
+  constant cone.
 * `TauCeti.CompressibleEuler.EquationOfState.isCharacteristicData_const`: constant states with a
   characteristic hyperplane.
 
@@ -72,6 +74,21 @@ open Filter Set Topology
 open scoped RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
+
+/-- **Null lines of a constant cone.** Let `ζ` be a future null covector of the constant sound speed
+and velocity `κ = (c, v)`, with `c ≥ 0`. The line of velocity `v - c N` through `p`, where `N` is
+the wave normal of `ζ`, is a past causal curve on `[t₀, p.1]` along which `ζ` is constant. -/
+theorem IsFutureNullCovector.exists_isPastCausalCurve {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {κ : ℝ × E} {ζ : (ℝ × E) →L[ℝ] ℝ}
+    (hζ : IsFutureNullCovector κ ζ) (hc : 0 ≤ κ.1) {t₀ : ℝ} {p : ℝ × E} (hp : t₀ ≤ p.1) :
+    ∃ x, IsPastCausalCurve (fun _ ↦ κ) {q | t₀ ≤ q.1 ∧ ζ q = ζ p} p (Icc t₀ p.1) x := by
+  refine ⟨_, isPastCausalCurve_segment (c₀ := κ.1) (v₀ := κ.2) (u := κ.2 - κ.1 • waveNormal ζ)
+    ?_ hp fun t ht ↦ ⟨ht.1, ?_⟩⟩
+  · rw [sub_sub_cancel_left, norm_neg, norm_smul, norm_waveNormal hζ.comp_inr_ne_zero, mul_one,
+      Real.norm_of_nonneg hc]
+  · have h : ((t, p.2 + (t - p.1) • (κ.2 - κ.1 • waveNormal ζ)) : ℝ × E) =
+        p + (t - p.1) • (1, κ.2 - κ.1 • waveNormal ζ) := Prod.ext (by simp) (by simp)
+    rw [h, map_add, map_smul, hζ.apply_nullGenerator_eq_zero, smul_zero, add_zero]
 
 namespace EquationOfState
 
@@ -339,8 +356,8 @@ end IsCharacteristicData
 
 /-! ### Constant states -/
 
-/-- The hyperplane `{ζ = ζ (t₀, x₀)}` of a future null covector `ζ` is ruled by the null generators,
-which are lines of velocity `v - c N` and hence causal curves of the constant state. -/
+/-- The hyperplane `{ζ = ζ (t₀, x₀)}` of a future null covector `ζ` is ruled by null lines, which
+are causal curves of the constant state. -/
 private theorem exists_isPastCausalCurve_const {e : EquationOfState} {t₀ : ℝ}
     {U₀ : ℝ × EuclideanSpace ℝ (Fin n) × ℝ} (hU : (U₀.1, U₀.2.2) ∈ e.domain)
     {ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ}
@@ -349,28 +366,13 @@ private theorem exists_isPastCausalCurve_const {e : EquationOfState} {t₀ : ℝ
     (hp : p ∈ characteristicHypersurface t₀ univ fun p ↦ ζ (p - (t₀, x₀))) :
     ∃ J x, t₀ ∈ J ∧ IsPastCausalCurve (e.acousticalCone fun _ ↦ U₀)
       (characteristicHypersurface t₀ univ fun p ↦ ζ (p - (t₀, x₀))) p J x := by
-  have hp' := mem_characteristicHypersurface.1 hp
-  have hline (t : ℝ) : ζ ((t, p.2 + (t - p.1) • (U₀.2.1 -
-      e.soundSpeed (U₀.1, U₀.2.2) • waveNormal ζ)) - (t₀, x₀)) = 0 := by
-    have hs : ((t, p.2 + (t - p.1) • (U₀.2.1 - e.soundSpeed (U₀.1, U₀.2.2) • waveNormal ζ)) :
-        ℝ × EuclideanSpace ℝ (Fin n)) - (t₀, x₀) = (p - (t₀, x₀)) +
-          (t - p.1) • (1, U₀.2.1 - e.soundSpeed (U₀.1, U₀.2.2) • waveNormal ζ) := by
-      refine Prod.ext ?_ ?_
-      · simp only [Prod.fst_sub, Prod.fst_add, Prod.smul_fst, smul_eq_mul]
-        ring
-      · simp only [Prod.snd_sub, Prod.snd_add, Prod.smul_snd]
-        abel
-    have h₀ : ζ (p - (t₀, x₀)) = 0 := hp'.2.2
-    have h₁ : ζ (1, U₀.2.1 - e.soundSpeed (U₀.1, U₀.2.2) • waveNormal ζ) = 0 :=
-      hζ.apply_nullGenerator_eq_zero
-    rw [hs, map_add, map_smul, h₀, h₁, smul_zero, add_zero]
-  refine ⟨Icc t₀ p.1, fun t ↦ p.2 + (t - p.1) • (U₀.2.1 -
-    e.soundSpeed (U₀.1, U₀.2.2) • waveNormal ζ), left_mem_Icc.2 hp'.2.1,
-    isPastCausalCurve_const_add_smul ordConnected_Icc (isGreatest_Icc hp'.2.1) _
-      (fun t ht ↦ mem_characteristicHypersurface.2 ⟨mem_univ _, ht.1, hline t⟩) fun t _ _ ↦ ?_⟩
-  simp only [acousticalCone_apply]
-  rw [sub_sub_cancel_left, norm_neg, norm_smul, norm_waveNormal hζ.comp_inr_ne_zero, mul_one,
-    Real.norm_of_nonneg (e.soundSpeed_pos hU).le]
+  obtain ⟨-, ht, hp⟩ := mem_characteristicHypersurface.1 hp
+  obtain ⟨x, hx⟩ := hζ.exists_isPastCausalCurve (e.soundSpeed_pos hU).le ht
+  rw [acousticalCone_const]
+  refine ⟨_, x, left_mem_Icc.2 ht, hx.mono (fun q hq ↦ ?_) (eqOn_refl _ _)⟩
+  rw [map_sub, sub_eq_zero] at hp
+  refine mem_characteristicHypersurface.2 ⟨mem_univ _, hq.1, ?_⟩
+  rw [map_sub, hq.2, hp, sub_self]
 
 /-- **Constant data on a characteristic hyperplane.** Let `U₀` be an admissible state and let `ζ` be
 a covector which is future null for its sound cone. Then `U₀` on the half-space `{ζ (t₀, x) > ζ q}`
