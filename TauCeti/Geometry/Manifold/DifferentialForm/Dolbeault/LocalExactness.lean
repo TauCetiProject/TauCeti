@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.ComplexManifo
 public import TauCeti.Analysis.Complex.Polydisc.Basic
 public import TauCeti.Analysis.Complex.Wirtinger.Polydisc
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Geometry.Manifold.Complex.CoordinateDisc
+import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Leibniz
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Opens.Contraction
 
@@ -26,6 +28,10 @@ Banach space, is `∂bar` of a smooth form of type
 `(p,q)` on the same polydisc: this is the Dolbeault–Grothendieck lemma on polydiscs. Here neither
 form is assumed to extend smoothly across the boundary of the polydisc.
 
+Polydiscs in holomorphic charts give the same statement on arbitrarily small neighbourhoods of each
+point of a finite-dimensional complex manifold. It says that the sheaves of forms of type `(p,q)`,
+for `q = 0, 1, …`, form an exact sequence in positive degrees.
+
 ## Main declarations
 
 * `TauCeti.SmoothForm.IsOfType.exists_delBar_eventually_eq_of_pi`: local exactness of closed
@@ -35,6 +41,9 @@ form is assumed to extend smoothly across the boundary of the polydisc.
   closed, with a primitive smooth on all of `ι → ℂ`.
 * `TauCeti.SmoothForm.IsOfType.exists_delBar_eq_of_polydisc`: the Dolbeault–Grothendieck lemma
   for smooth `(p,q+1)`-forms on a whole open polydisc.
+* `TauCeti.SmoothForm.exists_opens_forall_exists_delBar_eq`: every point of a finite-dimensional
+  complex manifold has arbitrarily small open neighbourhoods on which closed `(p,q+1)`-forms are
+  exact.
 
 ## Implementation notes
 
@@ -347,5 +356,36 @@ theorem IsOfType.exists_delBar_eq_of_polydisc {c : ι → ℂ} {r : ι → ℝ} 
     exact ⟨f, hf, Subtype.ext (funext fun z ↦ eventually_top.1 hfη z)⟩
 
 end Polydisc
+
+/-! ### Complex manifolds -/
+
+section Manifold
+
+open TopologicalSpace (Opens)
+
+/-- **The Dolbeault–Grothendieck lemma on a complex manifold.** Every neighbourhood `V` of a point
+`x` of a finite-dimensional complex manifold contains an open neighbourhood `U` of `x` such that
+every smooth `∂bar`-closed form of type `(p,q+1)` on `U`, with coefficients in a complex Banach
+space, is `∂bar` of a smooth form of type `(p,q)` on `U`. The same `U` serves
+for all `k`, `p` and `q`. -/
+theorem exists_opens_forall_exists_delBar_eq [FiniteDimensional ℂ E] [CompleteSpace F]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+    {V : Opens M} {x : M} (hx : x ∈ V) :
+    ∃ U ≤ V, x ∈ U ∧ ∀ {k p q : ℕ} {η : SmoothForm 𝓘(ℝ, E) U F (k + 1)},
+      η.IsOfType (ofComplexManifold E U) p (q + 1) → (ofComplexManifold E U).delBar η = 0 →
+        ∃ ξ : SmoothForm 𝓘(ℝ, E) U F k, ξ.IsOfType (ofComplexManifold E U) p q ∧
+          (ofComplexManifold E U).delBar ξ = η := by
+  obtain ⟨U, hxU, hUV, c, r, -, ⟨e⟩⟩ :=
+    exists_opens_subset_diffeomorph_polydisc ∞ (E := E) (V.isOpen.mem_nhds hx)
+  let er := e.restrictScalarsSelf ℝ
+  have he : IsPseudoholomorphic (ofComplexManifold E U) (ofComplexManifold _ (polydisc c _)) er :=
+    isPseudoholomorphic_ofComplexManifold_iff.2 <| by
+      simpa only [er, Diffeomorph.coe_restrictScalarsSelf] using
+        e.contMDiff.mdifferentiable (by simp)
+  exact ⟨U, hUV, hxU, fun hη hclosed ↦ hη.exists_delBar_eq_of_leftInverse er.contMDiff he
+    er.symm.contMDiff (he.diffeomorph_symm (by simp)) er.symm_apply_apply
+    (fun η hη hclosed ↦ hη.exists_delBar_eq_of_polydisc hclosed) hclosed⟩
+
+end Manifold
 
 end TauCeti.SmoothForm

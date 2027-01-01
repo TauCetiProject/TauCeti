@@ -20,6 +20,7 @@ public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Complex.Chart
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.ContMDiff.Analytic
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 -- Supplies `exists_germ_eq` for stalks of ring-valued presheaves.
 import Mathlib.Algebra.Category.Ring.FilteredColimits
@@ -811,6 +812,21 @@ theorem contMDiff {U : (Opens (TopCat.of X))ᵒᵖ}
 theorem mdifferentiable {U : (Opens (TopCat.of X))ᵒᵖ}
     (f : (holomorphicStructureSheafModules I X).obj.obj U) : MDifferentiable I 𝓘(ℂ) f :=
   (contMDiff f).mdifferentiable (by simp)
+
+/-- A section of the module sheaf of a complex manifold modelled on `E`, as a smooth function of
+the underlying real manifold. -/
+def toContMDiffMap {Z : Type u} [TopologicalSpace Z] [ChartedSpace E Z] {U : Opens Z}
+    (f : (holomorphicStructureSheafModules 𝓘(ℂ, E) Z).obj.obj (op (α := Opens Z) U)) :
+    C^∞⟮𝓘(ℝ, E), U; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  ⟨f, by simpa only [modelWithCornersSelf_restrictScalars] using
+    ((contMDiff f).of_le le_top).restrictScalars ℝ⟩
+
+/-- Regarding a holomorphic section as a real smooth function preserves its values. -/
+@[simp]
+theorem toContMDiffMap_apply {Z : Type u} [TopologicalSpace Z] [ChartedSpace E Z] {U : Opens Z}
+    (f : (holomorphicStructureSheafModules 𝓘(ℂ, E) Z).obj.obj (op (α := Opens Z) U)) (x : U) :
+    toContMDiffMap f x = f x :=
+  (rfl)
 
 /-- Complex analytic functions give sections of the module sheaf for any complex model. -/
 def ofContMDiff {U : Opens X} (f : U → ℂ) (hf : ContMDiff I 𝓘(ℂ) ω f) :
