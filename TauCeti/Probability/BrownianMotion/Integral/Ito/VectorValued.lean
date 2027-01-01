@@ -22,13 +22,15 @@ predictable process agreeing with it `(dt × P)`-almost everywhere on each finit
 equivalent to asking it of the coordinates in one orthonormal basis.
 
 For separable `E`, against a pre-Brownian motion relative to the filtration, the `E`-valued
-integral is unique up to indistinguishability. For finite-dimensional `E` it has almost surely
-continuous paths.
-For an integrand with finite expected square energy on `(0, T]` it is square integrable at time `T`
-and satisfies the isometry `E⟪I_T, J_T⟫ = E ∫_(0,T] ⟪H, K⟫`, in particular
-`E‖I_T‖² = E ∫_(0,T] ‖H‖²`; the energy may be infinite on longer horizons. Every predictable
-integrand whose paths almost surely have finite square energy on every finite horizon has a
-predictable integral; the paths of `W` need not be continuous.
+integral is unique up to indistinguishability.
+
+Now let `E` be finite-dimensional, and let `W` be a pre-Brownian motion relative to the filtration.
+The integral has almost surely continuous paths. For an integrand with finite expected square
+energy on `(0, T]` it is square integrable at time `T` and satisfies the isometry
+`E⟪I_T, J_T⟫ = E ∫_(0,T] ⟪H, K⟫`, in particular `E‖I_T‖² = E ∫_(0,T] ‖H‖²`; the energy may be
+infinite on longer horizons. Every predictable integrand whose paths almost surely have finite
+square energy on every finite horizon has a predictable integral; the paths of `W` need not be
+continuous.
 
 ## Main results
 
@@ -75,8 +77,9 @@ every vector `v`, the real process `⟪v, I⟫` is an Itô integral of `⟪v, H�
 weak, scalarwise condition, whose exceptional null sets may depend on `v`: for non-separable `E`
 it need not determine `I` up to indistinguishability. For separable `E`, against a pre-Brownian
 motion relative to the filtration, it is unique up to indistinguishability
-(`TauCeti.Probability.isVectorItoIntegral_unique`). For any `W`, it suffices to check the vectors
-of one orthonormal basis (`OrthonormalBasis.isVectorItoIntegral_iff`). -/
+(`TauCeti.Probability.isVectorItoIntegral_unique`). For finite-dimensional `E` and any `W`, it
+suffices to check the vectors of one orthonormal basis
+(`OrthonormalBasis.isVectorItoIntegral_iff`). -/
 def IsVectorItoIntegral (ℱ : Filtration ℝ≥0 mΩ) (P : Measure Ω) (W : ℝ≥0 → Ω → ℝ)
     (H I : ℝ≥0 → Ω → E) : Prop :=
   ∀ v : E, IsItoIntegral ℱ P W (fun t ω ↦ ⟪v, H t ω⟫_ℝ) (fun t ω ↦ ⟪v, I t ω⟫_ℝ)

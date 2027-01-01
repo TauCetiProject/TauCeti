@@ -176,8 +176,8 @@ theorem IsItoIntegral.propagator_apply {W : ℝ≥0 → Ω → ℝ} (hW : IsFilt
   have hL (M : (ι → ℝ) →L[ℝ] (ι → ℝ)) (x : ι → ℝ) : M x i = ∑ j, L j M * x j := by
     rw [M.apply_eq_sum_smul_single x]
     simp [L, mul_comm]
-  have hsum := Finset.sum_hom_rel (s := Finset.univ) (r := IsItoIntegral ℱ P W) .zero
-    fun j _ _ h ↦ (isItoIntegral_propagator_mul hW hA (hN j) (L j)).add h
+  have hsum := Finset.univ.isItoIntegral_sum fun j _ ↦
+    isItoIntegral_propagator_mul hW hA (hN j) (L j)
   convert hsum.congr ?_ using 1
   · ext t ω
     simp only [Finset.sum_apply]

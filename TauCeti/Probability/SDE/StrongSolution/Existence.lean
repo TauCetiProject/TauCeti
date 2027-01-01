@@ -172,12 +172,11 @@ private theorem exists_isPicardStep (hW : IsFilteredPreBrownianReal ℱ W P)
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hBf {f : ℝ≥0 → ℝ → ℝ} (hf : IsPicardCoeff M f) :
       BrownianIntegrable ℱ P fun t ω ↦ f t (H t ω) := by
-    refine ⟨?_, fun T ↦ ?_⟩
+    refine IsStronglyPredictable.brownianIntegrable_of_memLp_timeMeasure ?_ fun T ↦ ?_
     · let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
       exact (hf.measurable.comp
         (ℱ.measurable_fst_predictable.prodMk hH.measurable)).stronglyMeasurable
-    · simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, timeMeasure_def,
-        Function.uncurry_def] using hf.memLp hw hH hH2 T
+    · simpa only [Function.uncurry_def] using hf.memLp hw hH hH2 T
   have hB := hBf hσ
   obtain ⟨J, hJ, hJp, -⟩ := hB.locallyBrownianIntegrable.exists_isItoIntegral hW
   have hi : ∀ᵐ ω ∂P, ∀ T, Integrable (fun s ↦ b s (H s ω)) (timeMeasure T) :=
