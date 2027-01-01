@@ -46,10 +46,11 @@ this file derives the consequences for pushforwards of measures `μ` restricted 
   almost everywhere measurable and finite on `S`, lower integrals, integrability and Bochner
   integrals over `T '' S` against `σ` are computed on `S` against `ρ` weighted by `J`, for
   arbitrary integrands.
-* If `X` is a second countable space, `T` is injective on `S` and near every `x ∈ S` it multiplies
-  the measure of small measurable subsets of `S` by a constant `J x`, then
-  `σ (T '' S) = ∫⁻ x in S, J x ∂ρ`. This passes from a local scaling law, the output of an
-  infinitesimal computation, to the hypothesis of the previous item.
+* If `X` is a hereditarily Lindelöf space (for instance a second countable one) whose open sets are
+  measurable, `ρ` is locally finite, `T` is injective on `S` and maps measurable subsets of `S` to
+  measurable sets, and near every `x ∈ S` it multiplies the measure of small measurable subsets of
+  `S` by a constant `J x`, then `σ (T '' S) = ∫⁻ x in S, J x ∂ρ`. This passes from a local scaling
+  law, the output of an infinitesimal computation, to the hypothesis of the previous item.
 
 ## Main statements
 

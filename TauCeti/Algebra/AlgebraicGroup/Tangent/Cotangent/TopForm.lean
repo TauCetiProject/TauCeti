@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 public import TauCeti.LinearAlgebra.Determinant.BaseChange
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
 
 /-!
 # The line of invariant top-degree forms of an affine group
@@ -55,6 +56,9 @@ This file proves the three basic properties of this line, for a finite free cota
   (`TauCeti.HopfAlgebra.detLineCongr_cotangentSpaceEquiv_pointConjugationBialgEquiv_inv_apply`),
   which gives the formula `R_g^* ω = det (Ad g)⁻¹ ω`. The comparison of right translation of
   Kähler differentials with this action at the identity is not formalized here.
+
+Over a field, every element of the line is `c • dt₁ ∧ ⋯ ∧ dt_d` for functions `t₁, …, t_d` whose
+differentials are a basis of `ω` (`TauCeti.Bialgebra.exists_eq_smul_ιMulti_cotangentMap`).
 
 For a group of finite type over a field the cotangent space is finite-dimensional
 (`TauCeti.Bialgebra.instModuleFiniteCotangentSpace`), so `d` is the dimension of the group when it
@@ -138,6 +142,34 @@ theorem coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti (c : S) {x : TopFo
     cotangentSpaceBaseChangeEquiv_tmul_cotangentMap R S A (1 : S) (h i)
 
 end BaseChange
+
+section Field
+
+variable {k A : Type*} [Field k] [CommRing A] [_root_.Bialgebra k A]
+  [Module.Finite k (CotangentSpace k A)]
+
+/-- **Top forms in coordinates.** Over a field, every element of the top-form line is a multiple
+`c • dt₁ ∧ ⋯ ∧ dt_d` of the exterior product of the differentials of `t₁, …, t_d ∈ A` that are a
+basis of the cotangent space at the identity. -/
+theorem exists_eq_smul_ιMulti_cotangentMap (η : TopFormLine k A) :
+    ∃ (t : Fin (finrank k (CotangentSpace k A)) → A) (c : k),
+      LinearIndependent k (cotangentMap k A ∘ t) ∧
+        η = c • exteriorPower.ιMulti k _ (cotangentMap k A ∘ t) := by
+  let b := Module.finBasis k (CotangentSpace k A)
+  choose t ht using fun i ↦ cotangentMap_surjective k A (b i)
+  obtain ⟨c, hc⟩ := b.exists_smul_ιMulti_eq η
+  have htb : cotangentMap k A ∘ t = b := funext ht
+  exact ⟨t, c, htb ▸ b.linearIndependent, htb ▸ hc.symm⟩
+
+/-- The equation `η = c • v₁ ∧ ⋯ ∧ v_d` in the top-form line can be checked in the exterior algebra
+of the cotangent space. -/
+theorem coe_eq_smul_ιMulti_iff {η : TopFormLine k A} {c : k}
+    {v : Fin (finrank k (CotangentSpace k A)) → CotangentSpace k A} :
+    (η : ExteriorAlgebra k (CotangentSpace k A)) = c • ExteriorAlgebra.ιMulti k _ v ↔
+      η = c • exteriorPower.ιMulti k _ v := by
+  rw [← exteriorPower.ιMulti_apply_coe, ← Submodule.coe_smul, Subtype.coe_inj]
+
+end Field
 
 end Bialgebra
 

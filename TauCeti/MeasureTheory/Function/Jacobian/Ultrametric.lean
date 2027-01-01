@@ -163,9 +163,11 @@ private theorem continuousOn_of_isGoodBall {x : E} {r : ℝ} (hgood : IsGoodBall
     ContinuousOn f (closedBall x r) :=
   hgood.2.choose_spec.2.continuousOn
 
+omit [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] in
 include μ ν in
 /-- On a good ball around `x`, every closed sub-ball has image measure `J x` times its measure. -/
-private theorem image_closedBall_of_isGoodBall {x : E} (hJ : ∀ s, ν (f' x '' s) = J x * μ s)
+private theorem image_closedBall_of_isGoodBall [μ.IsAddLeftInvariant] [ν.IsAddLeftInvariant] {x : E}
+    (hJ : ∀ t, ν (f' x '' closedBall 0 t) = J x * μ (closedBall 0 t))
     {r : ℝ} (hgood : IsGoodBall f f' x r) {y : E} (hy : y ∈ closedBall x r) {t : ℝ}
     (ht : t ≤ r) : ν (f '' closedBall y t) = J x * μ (closedBall y t) := by
   obtain ⟨-, c, hc, hf⟩ := hgood
@@ -180,8 +182,8 @@ private theorem scale_eq_of_isGoodBall {x y : E} (hJx : ∀ s, ν (f' x '' s) = 
     {r : ℝ} (hgood : IsGoodBall f f' x r) (hy : y ∈ closedBall x r) : J y = J x := by
   obtain ⟨r', hgood'⟩ := exists_isGoodBall hf'
   have ht : 0 < min r r' := lt_min hgood.1 hgood'.1
-  have h1 := image_closedBall_of_isGoodBall μ ν hJx hgood hy (min_le_left r r')
-  have h2 := image_closedBall_of_isGoodBall μ ν hJy hgood'
+  have h1 := image_closedBall_of_isGoodBall μ ν (fun _ ↦ hJx _) hgood hy (min_le_left r r')
+  have h2 := image_closedBall_of_isGoodBall μ ν (fun _ ↦ hJy _) hgood'
     (mem_closedBall_self hgood'.1.le) (min_le_right r r')
   rw [h2] at h1
   exact (ENNReal.mul_left_inj (measure_closedBall_pos μ y ht).ne'
@@ -199,9 +201,12 @@ private theorem imageMeasure_apply {U : Set E} (hU : MeasurableSet U) (hcont : C
   rw [imageMeasure, (MeasurableEmbedding.subtypeVal hU).map_apply, he.comap_apply,
     image_domRestrict]
 
+omit [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] in
 include μ in
 /-- On a good ball `D` around `x`, the image measure of `f` on `D` is `J x • μ` on `D`. -/
-private theorem imageMeasure_of_isGoodBall {x : E} (hJ : ∀ s, ν (f' x '' s) = J x * μ s) {r : ℝ}
+private theorem imageMeasure_of_isGoodBall [μ.IsAddLeftInvariant] [ν.IsAddLeftInvariant]
+    [IsFiniteMeasureOnCompacts ν] {x : E}
+    (hJ : ∀ t, ν (f' x '' closedBall 0 t) = J x * μ (closedBall 0 t)) {r : ℝ}
     (hgood : IsGoodBall f f' x r) :
     imageMeasure ν (closedBall x r) f = (J x • μ).restrict (closedBall x r) := by
   set D := closedBall x r
@@ -238,9 +243,12 @@ private theorem imageMeasure_of_isGoodBall {x : E} (hJ : ∀ s, ν (f' x '' s) =
   · rw [happly, Measure.restrict_apply MeasurableSet.univ, smul_apply, smul_eq_mul, univ_inter]
     exact image_closedBall_of_isGoodBall μ ν hJ hgood (mem_closedBall_self hgood.1.le) le_rfl
 
+omit [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] in
 include μ ν in
 /-- On a good ball around `x`, `f` multiplies the measure of every measurable set by `J x`. -/
-private theorem measure_image_of_isGoodBall {x : E} (hJ : ∀ s, ν (f' x '' s) = J x * μ s) {r : ℝ}
+private theorem measure_image_of_isGoodBall [μ.IsAddLeftInvariant] [ν.IsAddLeftInvariant]
+    [IsFiniteMeasureOnCompacts ν] {x : E}
+    (hJ : ∀ t, ν (f' x '' closedBall 0 t) = J x * μ (closedBall 0 t)) {r : ℝ}
     (hgood : IsGoodBall f f' x r) {t : Set E} (ht : t ⊆ closedBall x r) (htm : MeasurableSet t) :
     ν (f '' t) = J x * μ t := by
   have h := congrArg (· t) (imageMeasure_of_isGoodBall μ ν hJ hgood)
@@ -264,7 +272,7 @@ theorem lintegral_eq_addHaar_image_of_isUltrametricDist {s : Set E} (hs : Measur
     (fun t hts ht ↦ ht.image_of_continuousOn_injOn (hcont.mono hts) (hinj.mono hts)) fun x hx ↦ ?_
   obtain ⟨r, hr⟩ := exists_isGoodBall (hf' x hx)
   exact ⟨closedBall x r, mem_nhdsWithin_of_mem_nhds (closedBall_mem_nhds x hr.1), fun t ht htm ↦
-    measure_image_of_isGoodBall μ ν (hJ x hx) hr ht htm⟩
+    measure_image_of_isGoodBall μ ν (fun _ ↦ hJ x hx _) hr ht htm⟩
 
 /-- **Change of variables for Haar measure under an analytic map over an ultrametric space.**
 Let `f` be analytic and injective on a measurable subset `s` of a proper ultrametric normed space
@@ -372,12 +380,14 @@ theorem integral_image_eq_integral_toReal_smul_of_isUltrametricDist {G : Type*}
 end ChangeOfVariables
 
 /-- **Local scaling of Haar measure over an ultrametric space.** If `f` has the invertible strict
-derivative `A` at `x`, and `A` multiplies Haar measure by `J`, then near `x` the map `f` is
-continuous and injective and multiplies the measure of every measurable set by `J`. -/
+derivative `A` at `x`, and `A` multiplies the Haar measure of closed balls around `0` by `J`, then
+near `x` the map `f` is continuous and injective and multiplies the measure of every measurable set
+by `J`. -/
 theorem _root_.HasStrictFDerivAt.exists_mem_nhds_measure_image_eq_mul_of_isUltrametricDist
-    [IsUltrametricDist E] [ProperSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure F)
-    [ν.IsAddHaarMeasure] {f : E → F} {A : E ≃L[𝕜] F} {x : E}
-    (hf : HasStrictFDerivAt f (A : E →L[𝕜] F) x) {J : ℝ≥0∞} (hJ : ∀ t, ν (A '' t) = J * μ t) :
+    [IsUltrametricDist E] [ProperSpace E] (μ : Measure E) [μ.IsAddLeftInvariant] (ν : Measure F)
+    [ν.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts ν] {f : E → F} {A : E ≃L[𝕜] F} {x : E}
+    (hf : HasStrictFDerivAt f (A : E →L[𝕜] F) x) {J : ℝ≥0∞}
+    (hJ : ∀ t, ν (A '' closedBall 0 t) = J * μ (closedBall 0 t)) :
     ∃ U ∈ 𝓝 x, ContinuousOn f U ∧ InjOn f U ∧
       ∀ t ⊆ U, MeasurableSet t → ν (f '' t) = J * μ t := by
   obtain ⟨r, hr⟩ := exists_isGoodBall (f' := fun _ ↦ A) hf

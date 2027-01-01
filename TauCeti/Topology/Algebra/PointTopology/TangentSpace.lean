@@ -20,8 +20,8 @@ Let `K` be a nontrivially normed field, `A` a `K`-algebra and `x : A →ₐ[K] K
 `[a] ↦ D (z ↦ (f z) a) (w) v`
 
 on the cotangent space `𝔪 ⧸ 𝔪 ^ 2` (`TauCeti.PointTopology.pointDifferential`). It is well defined
-by the rule of Leibniz. More generally, for a `k`-algebra with `K` an algebra over `k`, and any ideal
-`I` on which `f w` vanishes, the same formula gives functionals on `I ⧸ I ^ 2`
+by the rule of Leibniz. More generally, the same formula gives functionals on `I ⧸ I ^ 2` for every
+ideal `I` on which `f w` vanishes
 (`TauCeti.PointTopology.cotangentDifferential`).
 
 The differential of the inverse of an analytic chart at `x`
@@ -179,9 +179,10 @@ theorem eq_zero_of_forall_fderiv_symm_apply_eq_zero {k : Type*} [CommSemiring k]
     rw [← h1, e.right_inv h2, id]
   have h := ((hΦ.differentiableAt.hasFDerivAt.comp w hs).congr_of_eventuallyEq hid.symm).unique
     (hasFDerivAt_id w)
-  have := congrArg (fun L : E →L[K] E ↦ L v) h
-  simpa [show (ContinuousLinearMap.pi fun i ↦ fderiv K (fun w ↦ e.symm w (a i)) w) v = 0 from
-    funext fun i ↦ hv (a i)] using this.symm
+  have hpi : (ContinuousLinearMap.pi fun i ↦ fderiv K (fun w ↦ e.symm w (a i)) w) v = 0 := by
+    ext i
+    simpa using hv (a i)
+  simpa [hpi] using (congrArg (fun L : E →L[K] E ↦ L v) h).symm
 
 /-- The coordinates of an analytic chart separate directions: the derivatives of the evaluations
 determine a coordinate vector. The algebra need not be smooth. -/

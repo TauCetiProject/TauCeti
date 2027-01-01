@@ -76,13 +76,16 @@ private theorem map_gaugeMeasure_eq_of_finrank_eq_one {H G : Type*} [CommRing H]
       ⟨Φ ⁻¹' V, (map_continuous Φ).continuousAt.preimage_mem_nhds (by rwa [map_one]),
         fun s hs hsm ↦ ?_⟩
     have hs' : Φ.symm ⁻¹' s = Φ '' s := (Φ.toEquiv.image_eq_preimage_symm s).symm
-    have h2 := (measurePreserving_funUnique (localAddHaar K) (Fin 1)).measure_preimage_equiv
-      ((fun x ↦ x.ofConv t) '' s)
+    have h2 : (Measure.pi fun _ : Fin 1 ↦ localAddHaar K) ((fun x _ ↦ x.ofConv t) '' s) =
+        localAddHaar K ((fun x ↦ x.ofConv t) '' s) := by
+      rw [← (measurePreserving_funUnique (localAddHaar K) (Fin 1)).measure_preimage_equiv
+        ((fun x ↦ x.ofConv t) '' s)]
+      congr 1
+      ext y
+      simp [funext_iff]
     rw [map_apply hΦm' hsm, hν _ (hs' ▸ image_subset_iff.2 hs) (hΦm' hsm), hs', image_image,
-      image_congr fun x _ ↦ hj x, ← h2, map_one, map_one, NNRat.cast_one, ENNReal.coe_one, one_mul,
-      ← MeasurableEquiv.image_symm, image_image]
-    -- the inverse of `MeasurableEquiv.funUnique` sends `a` to the constant function `a`
-    rfl
+      image_congr fun x _ ↦ hj x, h2]
+    simp
   rw [← h, Measure.map_map hΦm hΦm']
   simp [Function.comp_def]
 
@@ -102,8 +105,9 @@ theorem map_gaugeMeasure_additiveGroup :
       (AdditiveGroup.gaPointsContinuousMulEquiv k K x).toAdd =
         x.ofConv (SymmetricAlgebra.ι k k 1) := by simp
   simp_rw [← hΦ]
-  -- `Multiplicative K` is the type `K`, and the instances of `TypeTags` make `localAddHaar K` a
-  -- Haar measure on it
+  -- `Multiplicative K` is by definition the type `K`, with the same measures, and the instances of
+  -- `TauCeti.MeasureTheory.Group.TypeTags` make `localAddHaar K` a Haar measure on it; the map
+  -- `Multiplicative.toAdd` is the identity
   exact map_gaugeMeasure_eq_of_finrank_eq_one (ν := (localAddHaar K : Measure (Multiplicative K)))
     (AdditiveGroup.finrank_cotangentSpace k) (AdditiveGroup.cotangentMap_ι_one_ne_zero k)
     (AdditiveGroup.gaPointsContinuousMulEquiv k K) (j := Multiplicative.toAdd) hΦ univ_mem

@@ -92,9 +92,15 @@ noncomputable def leftLogDeriv : F →ₗ[K] (CotangentSpace k H →ₗ[k] K) :=
   if hψ : ∀ h, DifferentiableAt K (fun z ↦ (ψ z).ofConv h) w then
     cotangentDifferential (I := TauCeti.Bialgebra.AugmentationIdeal k H)
       (f := fun z ↦ ((ψ w)⁻¹ * ψ z).ofConv) (fun a ha ↦ by
-        have ha' : counit (R := k) a = 0 := ha
+        have ha' : counit (R := k) a = 0 := by simpa using RingHom.mem_ker.1 ha
         simp [ha']) (differentiableAt_mul_ofConv_apply hψ (ψ w)⁻¹)
   else 0
+
+/-- If some evaluation of `ψ` is not differentiable at `w`, the left logarithmic derivative is zero
+by convention. -/
+theorem leftLogDeriv_of_not_differentiableAt
+    (hψ : ¬ ∀ h, DifferentiableAt K (fun z ↦ (ψ z).ofConv h) w) : leftLogDeriv ψ w = 0 :=
+  dite_eq_right hψ
 
 /-- The left logarithmic derivative evaluated on the cotangent class of `h`. -/
 theorem leftLogDeriv_cotangentMap (hψ : ∀ h, DifferentiableAt K (fun z ↦ (ψ z).ofConv h) w)
@@ -116,7 +122,7 @@ theorem leftLogDeriv_const_mul (g : WithConv (H →ₐ[k] K)) :
     simp only [mul_inv_rev, mul_assoc, inv_mul_cancel_left]
   · have hg : ¬ ∀ h, DifferentiableAt K (fun z ↦ (g * ψ z).ofConv h) w := fun hg ↦ hψ <| by
       simpa only [inv_mul_cancel_left] using differentiableAt_mul_ofConv_apply hg g⁻¹
-    rw [leftLogDeriv, leftLogDeriv, dite_eq_right hψ, dite_eq_right hg]
+    rw [leftLogDeriv_of_not_differentiableAt hψ, leftLogDeriv_of_not_differentiableAt hg]
 
 /-- **Directions in the kernel of the left logarithmic derivative** are those in which the
 derivatives of all evaluations vanish. -/

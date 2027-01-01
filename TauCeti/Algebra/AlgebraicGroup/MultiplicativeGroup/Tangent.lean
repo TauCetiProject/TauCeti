@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.MonoidAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Map
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
+import TauCeti.LinearAlgebra.Span.Singleton
 
 /-!
 # The tangent Lie algebra of the multiplicative group
@@ -281,23 +282,28 @@ theorem span_singleton_cotangentMap_T_one_eq_top :
   exact span_singleton_cotangentMap_single_one_eq_top_of_forall_mem_zpowers R _
     Int.mem_zpowers_ofAdd_one
 
+/-- Some linear functional on the cotangent space of `𝔾ₘ` takes the value one on the class of `T`:
+the one which belongs to the tangent vector with parameter one. -/
+private theorem exists_apply_cotangentMap_T_one_eq_one :
+    ∃ φ : CotangentSpace R R[T;T⁻¹] →ₗ[R] R,
+      φ (cotangentMap R R[T;T⁻¹] (LaurentPolynomial.T 1)) = 1 :=
+  ⟨Derivation.cotangentLinearEquiv.symm (tangentLinearEquiv.symm 1), by
+    rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
+      ← tangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]⟩
+
 /-- The cotangent space of `𝔾ₘ` at the identity has rank one. -/
 theorem finrank_cotangentSpace [Nontrivial R] :
     Module.finrank R (CotangentSpace R R[T;T⁻¹]) = 1 := by
-  -- the functional which belongs to the tangent vector with parameter one
-  let φ := Derivation.cotangentLinearEquiv.symm ((tangentLinearEquiv (R := R) (B := R)).symm 1)
-  have hφ : φ (cotangentMap R R[T;T⁻¹] (LaurentPolynomial.T 1)) = 1 := by
-    rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
-      ← tangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
-  exact Module.finrank_of_bijective_toSpanSingleton
-    ⟨Function.LeftInverse.injective (g := φ) fun r ↦ by simp [hφ],
-      (Submodule.span_singleton_eq_top_iff _ _).1 (span_singleton_cotangentMap_T_one_eq_top R)⟩
+  obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_T_one_eq_one R
+  exact Module.finrank_of_bijective_toSpanSingleton <|
+    Submodule.bijective_toSpanSingleton_of_apply_eq_one
+      (span_singleton_cotangentMap_T_one_eq_top R) hφ
 
 /-- The cotangent class of the coordinate `T` of `𝔾ₘ` is not zero. -/
 theorem cotangentMap_T_one_ne_zero [Nontrivial R] :
     cotangentMap R R[T;T⁻¹] (LaurentPolynomial.T 1) ≠ 0 := fun h ↦ by
-  have := Module.nontrivial_of_finrank_eq_succ (finrank_cotangentSpace R)
-  simpa [h] using span_singleton_cotangentMap_T_one_eq_top R
+  obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_T_one_eq_one R
+  simp [h] at hφ
 
 end Cotangent
 

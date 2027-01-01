@@ -5,17 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.TopForm
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
-public import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 public import TauCeti.NumberTheory.LocalField.AdjointModulus.Basic
 public import TauCeti.NumberTheory.LocalField.GaugeMeasure.Basic
-public import TauCeti.Topology.Algebra.PointTopology.LeftLogDeriv
-public import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.Manifold
+public import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.PullbackCoeff
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 import Mathlib.Topology.MetricSpace.Ultra.Pi
 import TauCeti.Geometry.Lie.Haar.Ultrametric
-import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Function.Jacobian.Ultrametric
 import TauCeti.MeasureTheory.Measure.Haar.Unique
@@ -49,22 +45,21 @@ this property (`TauCeti.GaugeMeasure.eq_gaugeMeasure_of_exists_mem_nhds`). The f
 to the topology of `K`, and not to a norm or to an atlas of `G(K)`. That a Haar measure satisfies it
 for all `t` and `c` at the same time is the change of variables formula over `K`.
 
-The formula in arbitrary coordinates is then a theorem. Let `ψ` be a map from a subset `s` of `K^d`
-to `G(K)`, analytic in the sense that `x ↦ ψ x h` is analytic for all `h ∈ H`. The coefficient `f`
-of `ψ^* η = f dx₁ ∧ ⋯ ∧ dx_d` at `x` is the value of `η` on the `d` tangent vectors
-`(ψ⁻¹ ∂ψ/∂xⱼ)(x)` at the identity (`TauCeti.GaugeMeasure.pullbackCoeff`), and if `ψ` is injective on
-`s` and `f` does not vanish there, then `|η|` restricted to `ψ(s)` is the image of `|f| dx` on `s`
-(`TauCeti.GaugeMeasure.map_restrict_chartMeasure_eq_restrict_gaugeMeasure`). Indeed `ψ` is the left
+The formula in arbitrary coordinates is then a theorem. Let `ψ` be a map from a measurable subset
+`s` of `K^d` to `G(K)`, analytic in the sense that `x ↦ ψ x h` is analytic for all `h ∈ H`. The
+coefficient `f` of `ψ^* η = f dx₁ ∧ ⋯ ∧ dx_d` at `x` is the value of `η` on the `d` tangent vectors
+`(ψ⁻¹ ∂ψ/∂xⱼ)(x)` at the identity (`TauCeti.PointTopology.pullbackCoeff`), and if `ψ` is injective
+on `s` and `f` does not vanish there, then `|η|` restricted to `ψ(s)` is the image of `|f| dx` on
+`s` (`TauCeti.GaugeMeasure.map_restrict_chartMeasure_eq_restrict_gaugeMeasure`). Indeed `ψ` is the left
 translate by `ψ x` of the map `z ↦ (ψ x)⁻¹ * ψ z`, which takes the value `1` at `x`, and `|η|` is
 left-invariant. For a gauge form and the inverse of a chart in the analytic atlas of `G(K)` the
-coefficient never vanishes (`TauCeti.GaugeMeasure.pullbackCoeff_symm_ne_zero`).
+coefficient never vanishes (`TauCeti.PointTopology.pullbackCoeff_symm_ne_zero`).
 
 The characteristic of `K` is arbitrary.
 
-## Main definitions
+## Main definition
 
 * `TauCeti.GaugeMeasure.gaugeMeasure K η`: the measure `|η|` on `G(K)`.
-* `TauCeti.GaugeMeasure.pullbackCoeff η ψ`: the coefficient of `ψ^* η`.
 
 ## Main results
 
@@ -73,7 +68,7 @@ The characteristic of `K` is arbitrary.
 * `TauCeti.GaugeMeasure.map_mul_right_gaugeMeasure`: the image of `|η|` under right translation by
   `g` is `|det Ad(g)|_K |η|`.
 * `TauCeti.GaugeMeasure.map_baseChangePointsContinuousMulEquiv_gaugeMeasure`: `|η|` is the measure
-  of the extension of `η` to `K`, under `G(K) ≃ G_K(K)`.
+  of the extension of `η` to a field `k'` between `k` and `K`, under `G(K) ≃ G_{k'}(K)`.
 * `TauCeti.GaugeMeasure.map_mapDomainContinuousMulEquiv_gaugeMeasure`: compatibility with
   isomorphisms of groups.
 * `TauCeti.GaugeMeasure.gaugeMeasure_image_eq_chartMeasure`,
@@ -98,40 +93,6 @@ namespace TauCeti.GaugeMeasure
 
 variable {k H K : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
 
-section Coefficient
-
-variable [NontriviallyNormedField K] [Algebra k K]
-
-/-- The coefficient `f` of the pullback `ψ^* η = f dx₁ ∧ ⋯ ∧ dx_d` of a left-invariant top form `η`
-on `G = Spec H` along a map `ψ` from `K^d` to `G(K)`. At `x` it is the value of `η` on the tangent
-vectors `(ψ⁻¹ ∂ψ/∂xⱼ)(x)` at the identity, the values of the left logarithmic derivative of `ψ` on
-the standard basis. -/
-noncomputable def pullbackCoeff [Module.Finite k (CotangentSpace k H)] (η : TopFormLine k H)
-    (ψ : ModelSpace k H K → WithConv (H →ₐ[k] K)) (x : ModelSpace k H K) : K :=
-  exteriorPower.evalDet (fun j ↦ leftLogDeriv ψ x (Pi.single j 1)) η
-
-/-- The pullback of the zero form is zero. -/
-@[simp]
-theorem pullbackCoeff_zero [Module.Finite k (CotangentSpace k H)]
-    (ψ : ModelSpace k H K → WithConv (H →ₐ[k] K)) :
-    pullbackCoeff (0 : TopFormLine k H) ψ = 0 :=
-  funext fun _ ↦ map_zero _
-
-end Coefficient
-
-/-- A top form is a multiple of the exterior product of the classes of elements of `H` that are a
-basis of the cotangent space. -/
-private theorem exists_eq_smul_ιMulti [Module.Finite k (CotangentSpace k H)]
-    (η : TopFormLine k H) :
-    ∃ (t : Fin (Module.finrank k (CotangentSpace k H)) → H) (c : k),
-      LinearIndependent k (cotangentMap k H ∘ t) ∧
-        η = c • exteriorPower.ιMulti k _ (cotangentMap k H ∘ t) := by
-  let b := Module.finBasis k (CotangentSpace k H)
-  choose t ht using fun i ↦ Bialgebra.cotangentMap_surjective k H (b i)
-  obtain ⟨c, hc⟩ := b.exists_smul_ιMulti_eq η
-  have htb : cotangentMap k H ∘ t = b := funext ht
-  exact ⟨t, c, htb ▸ b.linearIndependent, htb ▸ hc.symm⟩
-
 section Density
 
 variable [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
@@ -146,111 +107,18 @@ private def HasDensityNearOne (μ : Measure (WithConv (H →ₐ[k] K)))
 
 end Density
 
-/-- A nonzero top form written as an exterior product of `n` classes determines `n`. -/
-private theorem finrank_eq_of_coe_eq_smul_ιMulti {V : Type*} [AddCommGroup V] [Module k V]
-    {η : detLine k V} (h0 : η ≠ 0) {n : ℕ} {v : Fin n → V} {c : k}
-    (hη : (η : ExteriorAlgebra k V) = c • ExteriorAlgebra.ιMulti k n v) :
-    Module.finrank k V = n :=
-  DirectSum.degree_eq_of_mem_mem (fun i : ℕ ↦ ⋀[k]^i V) η.property
-    (hη ▸ Submodule.smul_mem _ c (ExteriorAlgebra.ιMulti_range k n ⟨v, rfl⟩))
-    (Subtype.coe_ne_coe.2 h0)
-
 section Normed
 
 variable [NontriviallyNormedField K] [ValuativeRel K] [IsNonarchimedeanLocalField K] [Algebra k K]
-
-/-- The derivative at `x` of `z ↦ (ψ x)⁻¹ * ψ z` in the coordinates `t i` of the group. -/
-private noncomputable def coordDeriv (t : Fin (Module.finrank k (CotangentSpace k H)) → H)
-    (ψ : ModelSpace k H K → WithConv (H →ₐ[k] K)) (x : ModelSpace k H K) :
-    ModelSpace k H K →ₗ[K] ModelSpace k H K where
-  toFun v i := leftLogDeriv ψ x v (cotangentMap k H (t i))
-  map_add' u v := by ext; simp
-  map_smul' a v := by ext; simp
 
 variable {t : Fin (Module.finrank k (CotangentSpace k H)) → H}
   {ψ : ModelSpace k H K → WithConv (H →ₐ[k] K)} {x : ModelSpace k H K}
   {e : OpenPartialHomeomorph (WithConv (H →ₐ[k] K)) (ModelSpace k H K)}
 
-omit [ValuativeRel K] [IsNonarchimedeanLocalField K] in
-/-- If `η = c • dt₁ ∧ ⋯ ∧ dt_d`, the coefficient of `ψ^* η` is `c` times the Jacobian determinant in
-the coordinates `t i`. -/
-private theorem pullbackCoeff_eq [Module.Finite k (CotangentSpace k H)] {η : TopFormLine k H}
-    {c : k} (hη : η = c • exteriorPower.ιMulti k _ (cotangentMap k H ∘ t)) :
-    pullbackCoeff η ψ x =
-      algebraMap k K c * LinearMap.det (coordDeriv t ψ x) := by
-  rw [pullbackCoeff, hη, map_smul, exteriorPower.evalDet_ιMulti, Algebra.smul_def,
-    ← LinearMap.det_toMatrix']
-  -- both matrices have the entries `leftLogDeriv ψ x (Pi.single j 1) (cotangentMap k H (t i))`
-  congr 2
-
-/-- The map `coordDeriv t ψ x` is the derivative it is meant to be. -/
-private theorem hasStrictFDerivAt_coord (hψ : ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) x) :
-    HasStrictFDerivAt (fun z i ↦ ((ψ x)⁻¹ * ψ z).ofConv (t i))
-      (LinearMap.toContinuousLinearMap (coordDeriv t ψ x)) x := by
-  have h := (AnalyticAt.pi fun i ↦ analyticAt_mul_ofConv_apply hψ (ψ x)⁻¹ (t i)).hasStrictFDerivAt
-  refine h.congr_fderiv ?_
-  ext v i
-  rw [fderiv_pi fun i ↦ (analyticAt_mul_ofConv_apply hψ (ψ x)⁻¹ (t i)).differentiableAt]
-  exact (leftLogDeriv_cotangentMap (fun h ↦ (hψ h).differentiableAt) _ _).symm
-
-omit [ValuativeRel K] [IsNonarchimedeanLocalField K] in
-/-- If the classes of the `t i` are a basis and the left logarithmic derivative is injective, the
-coordinates have invertible derivative. -/
-private theorem det_coordDeriv_ne_zero [Module.Finite k (CotangentSpace k H)]
-    (ht : LinearIndependent k (cotangentMap k H ∘ t))
-    (hψ : Function.Injective (leftLogDeriv ψ x)) : LinearMap.det (coordDeriv t ψ x) ≠ 0 := by
-  rw [Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, LinearMap.ker_eq_bot']
-  intro v hv
-  refine hψ ((LinearMap.ext_on_range (ht.span_eq_top_of_card_eq_finrank' (by simp))
-    fun i ↦ ?_).trans (map_zero _).symm)
-  exact congrFun hv i
-
-section Chart
-
-variable {y : ModelSpace k H K} [CompleteSpace K] [Algebra.Smooth k H]
-
-omit [ValuativeRel K] [IsNonarchimedeanLocalField K] in
-/-- The inverse of a chart in the atlas has analytic evaluations. -/
-private theorem analyticAt_symm (he : e ∈ atlas _ (WithConv (H →ₐ[k] K))) (hy : y ∈ e.target)
-    (h : H) : AnalyticAt K (fun z ↦ (e.symm z).ofConv h) y := by
-  simpa using (mem_atlas_withConv_iff.1 he).analyticAt_symm_apply (w := y) (by simpa using hy) h
-
-omit [ValuativeRel K] [IsNonarchimedeanLocalField K] in
-/-- The coordinates `t i` have invertible derivative in every chart, if the classes of the `t i` are
-a basis of the cotangent space. -/
-private theorem det_coordDeriv_symm_ne_zero (ht : LinearIndependent k (cotangentMap k H ∘ t))
-    (he : e ∈ atlas _ (WithConv (H →ₐ[k] K))) (hy : y ∈ e.target) :
-    LinearMap.det (coordDeriv t e.symm y) ≠ 0 :=
-  det_coordDeriv_ne_zero ht ((mem_atlas_withConv_iff.1 he).leftLogDeriv_symm_injective hy)
-
-omit [ValuativeRel K] [IsNonarchimedeanLocalField K] in
-/-- **The coefficient of a gauge form in an analytic chart does not vanish.** -/
-theorem pullbackCoeff_symm_ne_zero {η : TopFormLine k H} (hη : η ≠ 0)
-    (he : e ∈ atlas _ (WithConv (H →ₐ[k] K))) (hy : y ∈ e.target) :
-    pullbackCoeff η e.symm y ≠ 0 := by
-  obtain ⟨t, c, ht, rfl⟩ := exists_eq_smul_ιMulti η
-  rw [pullbackCoeff_eq rfl]
-  refine mul_ne_zero ((map_ne_zero _).2 ?_) (det_coordDeriv_symm_ne_zero ht he hy)
-  rintro rfl
-  exact hη (zero_smul _ _)
-
-end Chart
-
 section Measure
 
 variable [Algebra.Smooth k H] [MeasurableSpace K] [BorelSpace K]
   [MeasurableSpace (WithConv (H →ₐ[k] K))] [BorelSpace (WithConv (H →ₐ[k] K))]
-
-open scoped ContDiff in
-omit [MeasurableSpace K] [BorelSpace K] [MeasurableSpace (WithConv (H →ₐ[k] K))]
-  [BorelSpace (WithConv (H →ₐ[k] K))] in
-/-- A map to `G(K)` whose evaluations are analytic at `x` is continuous near `x`. This uses the
-charts of `G(K)`, since there may be infinitely many evaluations. -/
-private theorem eventually_continuousAt (hψ : ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) x) :
-    ∀ᶠ z in 𝓝 x, ContinuousAt ψ z := by
-  have h : ContMDiffAt 𝓘(K, ModelSpace k H K) 𝓘(K, ModelSpace k H K) ω ψ x :=
-    contMDiffAt_iff_ofConv.2 fun h ↦ (hψ h).contDiffAt.contMDiffAt
-  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 h] with z hz using hz.continuousAt
 
 omit [Algebra.Smooth k H] [MeasurableSpace (WithConv (H →ₐ[k] K))]
   [BorelSpace (WithConv (H →ₐ[k] K))] in
@@ -270,10 +138,10 @@ private theorem exists_mem_nhds_image_coord (hψ : ∀ h, AnalyticAt K (fun z �
   have hA : (A : ModelSpace k H K →L[K] ModelSpace k H K) = L :=
     L.coe_toContinuousLinearEquivOfDetNeZero hdet
   have h : HasStrictFDerivAt (fun z i ↦ ((ψ x)⁻¹ * ψ z).ofConv (t i))
-      (A : ModelSpace k H K →L[K] ModelSpace k H K) x := hA ▸ hasStrictFDerivAt_coord hψ
+      (A : ModelSpace k H K →L[K] ModelSpace k H K) x := hA ▸ hasStrictFDerivAt_coordDeriv hψ
   obtain ⟨V, hV, -, hinj, hVm⟩ := h.exists_mem_nhds_measure_image_eq_mul_of_isUltrametricDist
     (Measure.pi fun _ ↦ localAddHaar K) (Measure.pi fun _ ↦ localAddHaar K)
-    fun r ↦ addHaar_image_linearMap_of_isNonarchimedeanLocalField _ (coordDeriv t ψ x) r
+    fun _ ↦ addHaar_image_linearMap_of_isNonarchimedeanLocalField _ (coordDeriv t ψ x) _
   exact ⟨V, hV, hinj, hVm⟩
 
 /-- **The local formula in coordinates.** If `μ` is left-invariant and `a` times the volume in the
@@ -288,7 +156,7 @@ private theorem HasDensityNearOne.exists_mem_nhds_measure_image
           (Measure.pi fun _ ↦ localAddHaar K) r := by
   obtain ⟨U, hU, hμU⟩ := hμ
   obtain ⟨V, hV, hinj, hVm⟩ := exists_mem_nhds_image_coord hψ hdet
-  have hcont := eventually_continuousAt hψ
+  have hcont := eventually_continuousAt_of_analyticAt_ofConv hψ
   have hUψ : ∀ᶠ z in 𝓝 x, (ψ x)⁻¹ * ψ z ∈ U := by
     refine (hcont.self_of_nhds.const_mul (ψ x)⁻¹).eventually ?_
     simp only [inv_mul_cancel]
@@ -317,7 +185,8 @@ private theorem hasDensityNearOne_of_chart {μ : Measure (WithConv (H →ₐ[k] 
     (hab : a = b * ((normalizedAbsoluteValue K (LinearMap.det (coordDeriv t e.symm (e 1))) : ℝ≥0) :
       ℝ≥0∞)) : HasDensityNearOne μ t b := by
   obtain ⟨V, hV, hμV⟩ := hμ
-  obtain ⟨W, hW, -, hWm⟩ := exists_mem_nhds_image_coord (analyticAt_symm he (e.map_source h1))
+  obtain ⟨W, hW, -, hWm⟩ := exists_mem_nhds_image_coord
+    (analyticAt_symm_ofConv_apply he (e.map_source h1))
     (det_coordDeriv_symm_ne_zero ht he (e.map_source h1))
   refine ⟨e.source ∩ e ⁻¹' (V ∩ W), inter_mem (e.open_source.mem_nhds h1)
     ((e.continuousAt h1).preimage_mem_nhds (inter_mem hV hW)), fun s hs hsm ↦ ?_⟩
@@ -357,7 +226,7 @@ private theorem exists_isHaarMeasure_of_normed (η : TopFormLine k H) (hη : η 
       hasDensityNearOne_of_chart (a := f) ht he h1
         ⟨_, Metric.closedBall_mem_nhds _ hr, fun s hs hsm ↦ ?_⟩ ?_⟩
   · rw [smul_apply, hCr s hs hsm, smul_eq_mul, mul_assoc, ENNReal.inv_mul_cancel_left hC0 hC]
-  · simp only [f, pullbackCoeff_eq hc, map_mul, NNRat.cast_mul, ENNReal.coe_mul]
+  · simp only [f, pullbackCoeff_eq_mul_det_coordDeriv hc, map_mul, NNRat.cast_mul, ENNReal.coe_mul]
 
 end Measure
 
@@ -447,10 +316,14 @@ theorem exists_mem_nhds_gaugeMeasure_apply {η : TopFormLine k H} {n : ℕ} {t :
   · have hc : c = 0 := (smul_eq_zero.1 hη.symm).resolve_right fun h ↦
       (exteriorPower.ιMulti_ne_zero_iff _).2 ht (Subtype.ext h)
     exact ⟨univ, univ_mem, fun s _ _ ↦ by simp [hc]⟩
-  · obtain rfl := finrank_eq_of_coe_eq_smul_ιMulti h0 hη
-    replace hη : η = c • exteriorPower.ιMulti k _ (cotangentMap k H ∘ t) := Subtype.ext hη
+  · -- a nonzero top form that is an exterior product of `n` classes determines `n`
+    obtain rfl : Module.finrank k (CotangentSpace k H) = n :=
+      DirectSum.degree_eq_of_mem_mem (fun i : ℕ ↦ ⋀[k]^i (CotangentSpace k H)) η.property
+        (hη ▸ Submodule.smul_mem _ c (ExteriorAlgebra.ιMulti_range k n ⟨_, rfl⟩))
+        (Subtype.coe_ne_coe.2 h0)
     rw [gaugeMeasure, dite_eq_right h0]
-    exact (exists_isHaarMeasure_hasDensityNearOne η h0).choose_spec.2 t c ht hη
+    exact (exists_isHaarMeasure_hasDensityNearOne η h0).choose_spec.2 t c ht
+      (Bialgebra.coe_eq_smul_ιMulti_iff.1 hη)
 
 /-- **The measure of a gauge form is determined near the identity.** Let `η = c • dt₁ ∧ ⋯ ∧ dtₙ` be
 a gauge form. A left-invariant measure, finite on compact sets, that is `|c|_K dt₁ ⋯ dtₙ` near `1`
@@ -489,8 +362,8 @@ theorem gaugeMeasure_smul (c : k) (η : TopFormLine k H) :
   · simp
   rcases eq_or_ne η 0 with rfl | h0
   · simp
-  obtain ⟨t, a, ht, hη⟩ := exists_eq_smul_ιMulti η
-  have hη' := congrArg Subtype.val hη
+  obtain ⟨t, a, ht, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
+  have hη' := Bialgebra.coe_eq_smul_ιMulti_iff.2 hη
   have := isHaarMeasure_gaugeMeasure (K := K) h0
   have : IsFiniteMeasureOnCompacts
       (((normalizedAbsoluteValue K (algebraMap k K c) : ℝ≥0) : ℝ≥0∞) • gaugeMeasure K η) :=
@@ -541,28 +414,31 @@ private theorem map_gaugeMeasure_of_ofConv_eq {k' H' : Type*} [Field k'] [CommRi
   exact image_congr fun x _ ↦ funext fun i ↦ (hΦ x i).symm
 
 open scoped TensorProduct in
-/-- **The measure of a gauge form and extension of scalars.** The group `G(K)` is also the group of
-`K`-points of the base change `G_K` of `G` to `K`, and `|η|` is the measure of the form on `G_K`
-obtained from `η` by extension of scalars. For a number field `k` and a completion `K` this says
-that the local measure of a form over `k` is the measure of the form it defines over `K`. -/
-theorem map_baseChangePointsContinuousMulEquiv_gaugeMeasure
-    [MeasurableSpace (WithConv (K ⊗[k] H →ₐ[K] K))] [BorelSpace (WithConv (K ⊗[k] H →ₐ[K] K))]
-    (η : TopFormLine k H) :
-    (gaugeMeasure K η).map (baseChangePointsContinuousMulEquiv (K := K)) =
-      gaugeMeasure K (Bialgebra.topFormLineBaseChangeEquiv k H K (1 ⊗ₜ η)) := by
+/-- **The measure of a gauge form and extension of scalars.** Let `k'` be a field between `k` and
+`K`, for instance `K` itself. The group `G(K)` is also the group of `K`-points of the base change
+`G_{k'}` of `G` to `k'`, and `|η|` is the measure of the form on `G_{k'}` obtained from `η` by
+extension of scalars. For a number field `k`, a completion `K` and `k' = K` this says that the local
+measure of a form over `k` is the measure of the form it defines over `K`. -/
+theorem map_baseChangePointsContinuousMulEquiv_gaugeMeasure {k' : Type*} [Field k'] [Algebra k k']
+    [Algebra k' K] [IsScalarTower k k' K] [MeasurableSpace (WithConv (k' ⊗[k] H →ₐ[k'] K))]
+    [BorelSpace (WithConv (k' ⊗[k] H →ₐ[k'] K))] (η : TopFormLine k H) :
+    (gaugeMeasure K η).map (baseChangePointsContinuousMulEquiv (K := k')) =
+      gaugeMeasure K (Bialgebra.topFormLineBaseChangeEquiv k H k' (1 ⊗ₜ η)) := by
   rcases eq_or_ne η 0 with rfl | h0
   · simp
-  obtain ⟨t, c, ht, hη⟩ := exists_eq_smul_ιMulti η
-  have hη' : (1 : K) ⊗ₜ[k] η =
-      algebraMap k K c ⊗ₜ exteriorPower.ιMulti k _ (cotangentMap k H ∘ t) := by
+  obtain ⟨t, c, ht, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
+  have hη' : (1 : k') ⊗ₜ[k] η =
+      algebraMap k k' c ⊗ₜ exteriorPower.ιMulti k _ (cotangentMap k H ∘ t) := by
     rw [hη, ← TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one]
   refine map_gaugeMeasure_of_ofConv_eq h0 ?_ _ (t' := fun i ↦ 1 ⊗ₜ t i) ht
-    (congrArg Subtype.val hη) (c' := algebraMap k K c) ?_ rfl fun x i ↦ ?_
+    (Bialgebra.coe_eq_smul_ιMulti_iff.2 hη) (c' := algebraMap k k' c) ?_
+    (IsScalarTower.algebraMap_apply k k' K c).symm fun x i ↦ ?_
   · rw [Ne, LinearEquiv.map_eq_zero_iff]
-    exact fun h ↦ h0 (Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) _
+    exact fun h ↦ h0 (Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := k') _
       (h.trans (TensorProduct.tmul_zero _ _).symm))
   · rw [hη']
-    exact Bialgebra.coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti _ rfl
+    exact Bialgebra.coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti _
+      (exteriorPower.ιMulti_apply_coe _ _ _)
   · simp
 
 /-- **The measure of a gauge form and isomorphisms of groups.** An isomorphism `φ : H ≃ H'` of Hopf
@@ -576,13 +452,13 @@ theorem map_mapDomainContinuousMulEquiv_gaugeMeasure {H' : Type*} [CommRing H']
       (φ.mapDomainContinuousMulEquiv (R := K)) = gaugeMeasure K η := by
   rcases eq_or_ne η 0 with rfl | h0
   · simp
-  obtain ⟨t, c, ht, hη⟩ := exists_eq_smul_ιMulti η
+  obtain ⟨t, c, ht, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
   have ht' : LinearIndependent k (cotangentMap k H' ∘ φ ∘ t) := by
     convert ht.map' (φ.cotangentSpaceEquiv : _ →ₗ[k] _) φ.cotangentSpaceEquiv.ker using 1
     ext i
     exact (φ.cotangentSpaceEquiv_cotangentMap (t i)).symm
   refine map_gaugeMeasure_of_ofConv_eq (by simpa using h0) h0 _ (t := φ ∘ t) ht' (c := c) ?_
-    (congrArg Subtype.val hη) rfl fun x i ↦ ?_
+    (Bialgebra.coe_eq_smul_ιMulti_iff.2 hη) rfl fun x i ↦ ?_
   · rw [hη, map_smul, Submodule.coe_smul, LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti _ rfl]
     congr 2
     ext i
@@ -627,24 +503,24 @@ theorem gaugeMeasure_image_eq_chartMeasure (η : TopFormLine k H) (hs : Measurab
     (hψ : ∀ x ∈ s, ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) x) (hinj : InjOn ψ s)
     (hη : ∀ x ∈ s, pullbackCoeff η ψ x ≠ 0) :
     gaugeMeasure K η (ψ '' s) = chartMeasure 1 (pullbackCoeff η ψ) s := by
-  obtain ⟨t, c, ht, hc⟩ := exists_eq_smul_ιMulti η
+  obtain ⟨t, c, ht, hc⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
   have hcont : ContinuousOn ψ s := fun x hx ↦
-    (eventually_continuousAt (hψ x hx)).self_of_nhds.continuousWithinAt
+    (eventually_continuousAt_of_analyticAt_ofConv (hψ x hx)).self_of_nhds.continuousWithinAt
   have himage (r : Set (ModelSpace k H K)) (hr : r ⊆ s) (hrm : MeasurableSet r) :
       MeasurableSet (ψ '' r) :=
     hrm.image_of_continuousOn_injOn (hcont.mono hr) (hinj.mono hr)
   have hnear : HasDensityNearOne (gaugeMeasure K η) t
       ((normalizedAbsoluteValue K (algebraMap k K c) : ℝ≥0) : ℝ≥0∞) :=
-    exists_mem_nhds_gaugeMeasure_apply ht (congrArg Subtype.val hc)
+    exists_mem_nhds_gaugeMeasure_apply ht (Bialgebra.coe_eq_smul_ιMulti_iff.2 hc)
   rw [chartMeasure_apply]
   simp only [PNat.val_ofNat, Nat.cast_one, div_one, ENNReal.rpow_one]
   refine (lintegral_eq_measure_image_of_forall_exists_mem_nhdsWithin _ _ hs hinj himage
     fun x hx ↦ ?_).symm
   have hdet : LinearMap.det (coordDeriv t ψ x) ≠ 0 := fun h ↦ hη x hx (by
-    rw [pullbackCoeff_eq hc, h, mul_zero])
+    rw [pullbackCoeff_eq_mul_det_coordDeriv hc, h, mul_zero])
   obtain ⟨V, hV, h⟩ := hnear.exists_mem_nhds_measure_image (hψ x hx) hdet
   refine ⟨V, mem_nhdsWithin_of_mem_nhds hV, fun r hr hrm ↦ ?_⟩
-  rw [h r hr hrm, pullbackCoeff_eq hc, map_mul, NNRat.cast_mul, ENNReal.coe_mul]
+  rw [h r hr hrm, pullbackCoeff_eq_mul_det_coordDeriv hc, map_mul, NNRat.cast_mul, ENNReal.coe_mul]
 
 /-- **The measure of a gauge form in coordinates**, as an equality of measures: in the setting of
 `TauCeti.GaugeMeasure.gaugeMeasure_image_eq_chartMeasure`, the restriction of `|η|` to `ψ(s)` is the
@@ -656,7 +532,7 @@ theorem map_restrict_chartMeasure_eq_restrict_gaugeMeasure (η : TopFormLine k H
     ((chartMeasure 1 (pullbackCoeff η ψ)).restrict s).map ψ =
       (gaugeMeasure K η).restrict (ψ '' s) := by
   have hcont : ContinuousOn ψ s := fun x hx ↦
-    (eventually_continuousAt (hψ x hx)).self_of_nhds.continuousWithinAt
+    (eventually_continuousAt_of_analyticAt_ofConv (hψ x hx)).self_of_nhds.continuousWithinAt
   rw [chartMeasure_eq_withDensity, restrict_withDensity hs]
   refine map_withDensity_eq_restrict_image _ _ hs
     (continuousOn_iff_continuous_domRestrict.1 hcont).measurable fun r hr hrs ↦ ?_
@@ -674,7 +550,8 @@ theorem gaugeMeasure_image_chart_symm (η : TopFormLine k H)
   · simp
   have hs : e.symm '' s ⊆ e.source := image_subset_iff.2 fun x hx ↦ e.map_target (hse hx)
   have h := map_restrict_chartMeasure_eq_restrict_gaugeMeasure η e.open_target.measurableSet
-    (fun _ hx ↦ analyticAt_symm he hx) e.symm.injOn fun _ hx ↦ pullbackCoeff_symm_ne_zero hη he hx
+    (fun _ hx ↦ analyticAt_symm_ofConv_apply he hx) e.symm.injOn
+    fun _ hx ↦ pullbackCoeff_symm_ne_zero hη he hx
   rw [e.symm_image_target_eq_source, ← e.comapMeasure_def] at h
   rw [← Measure.restrict_eq_self _ hs, ← h, e.comapMeasure_apply_of_subset _ hs,
     (e.rightInvOn.mono hse).image_image]

@@ -49,6 +49,8 @@ underlying `G(K)`, for `K = ℝ` or `ℂ`.
 * `TauCeti.PointTopology.instLieGroupWithConv`: `G(K)` is an analytic Lie group over `K`. Over a
   nontrivially normed field over which `K` is a normed algebra, it is an analytic Lie group by
   `LieGroup.restrictScalars_self`.
+* `TauCeti.PointTopology.eventually_continuousAt_of_analyticAt_ofConv`: a family of points with
+  analytic evaluations at a parameter is continuous near it.
 * `BialgHom.contMDiff_mapDomain`: homomorphisms of smooth affine groups are analytic on points.
 
 ## References
@@ -154,6 +156,13 @@ theorem mem_atlas_withConv_iff
       IsAnalyticChart ((WithConv.homeomorph _).symm.toOpenPartialHomeomorph.trans e) :=
   Iff.rfl
 
+/-- The inverse of a chart in the atlas has analytic evaluations. -/
+theorem analyticAt_symm_ofConv_apply
+    {e : OpenPartialHomeomorph (WithConv (H →ₐ[k] K)) (ModelSpace k H K)}
+    (he : e ∈ atlas (ModelSpace k H K) (WithConv (H →ₐ[k] K))) {w : ModelSpace k H K}
+    (hw : w ∈ e.target) (h : H) : AnalyticAt K (fun z ↦ (e.symm z).ofConv h) w := by
+  simpa using (mem_atlas_withConv_iff.1 he).analyticAt_symm_apply (w := w) (by simpa using hw) h
+
 section Evaluation
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 K]
@@ -225,6 +234,16 @@ instance instLieGroupWithConv :
   contMDiff_inv := contMDiff_iff_ofConv.2 fun h ↦ by
     simp_rw [WithConv.algHom_inv_apply]
     exact contMDiff_ofConv_apply K _
+
+/-- A map from a normed space to the points of a smooth affine group whose evaluations are analytic
+at `x` is continuous near `x`. Each evaluation is continuous on a neighbourhood of `x`, but there
+may be infinitely many of them; the charts reduce the statement to finitely many. -/
+theorem eventually_continuousAt_of_analyticAt_ofConv {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace K E] {ψ : E → WithConv (H →ₐ[k] K)} {x : E}
+    (hψ : ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) x) : ∀ᶠ z in 𝓝 x, ContinuousAt ψ z := by
+  have h : ContMDiffAt 𝓘(K, E) 𝓘(K, ModelSpace k H K) ω ψ x :=
+    contMDiffAt_iff_ofConv.2 fun h ↦ (hψ h).contDiffAt.contMDiffAt
+  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 h] with z hz using hz.continuousAt
 
 end TauCeti.PointTopology
 
