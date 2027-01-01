@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GeneratingVector.Basic
 public import TauCeti.GroupTheory.GeneratingVector.PresentedGroup
+public import Mathlib.GroupTheory.Index
 
 /-!
 # Generating vectors are surface-kernel epimorphisms
@@ -44,6 +45,8 @@ post-composition with group isomorphisms.
 * `TauCeti.GenVector.surfaceKernelHomEquiv_map`, `TauCeti.GenVector.surfaceKernelHomEquiv_smul`:
   the correspondence intertwines transport along isomorphisms, and hence the actions of
   `MulAut G` and of `G` by simultaneous conjugation.
+* `TauCeti.SurfaceKernelHom.finiteIndex_comap_iff`: a subgroup of the target of a surface-kernel
+  epimorphism has finite index exactly when its preimage does.
 
 ## References
 
@@ -79,6 +82,15 @@ theorem surjective (φ : SurfaceKernelHom G σ) : Function.Surjective φ.val :=
 @[simp]
 theorem orderOf_C (φ : SurfaceKernelHom G σ) (j : Fin σ.r) : orderOf (φ.val (C j)) = σ.m j :=
   φ.property.2 j
+
+/-! ### Preimages of subgroups -/
+
+/-- A subgroup of the target of a surface-kernel epimorphism has finite index exactly when its
+preimage does. -/
+theorem finiteIndex_comap_iff (φ : SurfaceKernelHom G σ) (L : Subgroup G) :
+    (L.comap φ.val).FiniteIndex ↔ L.FiniteIndex := by
+  rw [Subgroup.finiteIndex_iff, Subgroup.finiteIndex_iff,
+    L.index_comap_of_surjective φ.surjective]
 
 /-- Surface-kernel epimorphisms agree if they agree on the distinguished generators. -/
 @[ext]
