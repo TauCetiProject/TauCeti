@@ -24,9 +24,9 @@ elements exactly when their difference is in the range of the first map
 (`CategoryTheory.ShortComplex.moduleCatLeftHomologyData_π_hom_eq_iff`).
 The linear map `ShortComplex.moduleCatHomologyClass` sends cycles onto their homology
 classes. Two cycles have the same homology class exactly when their difference is a boundary.
-Linear maps out of homology are determined by their values on these classes. A cycle `c` gives the
-linear map `r ↦ [r • c]` into the homology (`CategoryTheory.ShortComplex.moduleCatCycleMap`), whose
-kernel consists of the `r` with `r • c` a boundary, and which is onto when every cycle differs
+A cycle `c` gives the linear map `r ↦ [r • c]` into the homology
+(`CategoryTheory.ShortComplex.moduleCatCycleMap`), whose kernel consists of the `r` with `r • c`
+a boundary, and which is onto when every cycle differs
 from a multiple of `c` by a boundary.  When the third term is
 torsion-free, a vector with a regular multiple in that range is a cycle
 (`CategoryTheory.ShortComplex.mem_ker_g_of_smul_mem_range_f`).  This file also records two
@@ -214,20 +214,11 @@ lemma moduleCatHomologyClass_surjective : Function.Surjective S.moduleCatHomolog
 /-- Two cycles have the same homology class exactly when their difference is a boundary. -/
 lemma moduleCatHomologyClass_eq_iff (z z' : LinearMap.ker S.g.hom) :
     S.moduleCatHomologyClass z = S.moduleCatHomologyClass z' ↔
-      z - z' ∈ LinearMap.range S.moduleCatToCycles := by
+      ∃ y, S.f.hom y = (z : S.X₂) - z' := by
   rw [moduleCatHomologyClass_apply, moduleCatHomologyClass_apply]
   have hinj : Function.Injective S.moduleCatHomologyIso.inv.hom :=
     (ModuleCat.mono_iff_injective _).1 inferInstance
-  exact hinj.eq_iff.trans (Submodule.Quotient.eq _)
-
-/-- Two linear maps out of homology are equal if they agree on the classes of all cycles. -/
-lemma moduleCatHomologyClass_hom_ext {N : Type*} [AddCommMonoid N] [Module R N]
-    {f g : S.homology →ₗ[R] N}
-    (h : ∀ z, f (S.moduleCatHomologyClass z) = g (S.moduleCatHomologyClass z)) : f = g := by
-  apply LinearMap.ext
-  intro y
-  obtain ⟨z, rfl⟩ := S.moduleCatHomologyClass_surjective y
-  exact h z
+  exact hinj.eq_iff.trans (S.moduleCatLeftHomologyData_π_hom_eq_iff z z')
 
 /-- The linear map sending `r : R` to the homology class of `r • c`, for a cycle `c` of a short
 complex of modules. -/

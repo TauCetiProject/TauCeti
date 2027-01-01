@@ -169,13 +169,13 @@ lemma mul_mem_ker_d (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t)
 
 private def cyclePair (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t) :
     LinearMap.ker (X₁.shortComplex p).g.hom →ₗ[R]
-      LinearMap.ker (X₂.shortComplex q).g.hom →ₗ[R] X.derivedE t :=
-  LinearMap.mk₂ R
-    (fun x y ↦ X.derivedClass t ⟨φ.mul hpq x y, mul_mem_ker_d hφ hpq x.property y.property⟩)
-    (by intros; rw [← map_add]; congr 1; ext; simp)
-    (by intros; rw [← map_smul]; congr 1; ext; simp)
-    (by intros; rw [← map_add]; congr 1; ext; simp)
-    (by intros; rw [← map_smul]; congr 1; ext; simp)
+      LinearMap.ker (X₂.shortComplex q).g.hom →ₗ[R] X.derivedE t := by
+  let f := (φ.mul hpq).domRestrict₁₂
+    (LinearMap.ker (X₁.shortComplex p).g.hom) (LinearMap.ker (X₂.shortComplex q).g.hom)
+  let i := (LinearMap.ker (X.shortComplex t).g.hom).subtype
+  exact (f.codRestrict₂ i Subtype.val_injective fun x y ↦
+    ⟨⟨φ.mul hpq x y, mul_mem_ker_d hφ hpq x.property y.property⟩, rfl⟩).compr₂
+      (X.derivedClass t)
 
 private lemma pair_d_right (hφ : φ.IsLeibniz ℓ) {p q₀ q t₀ t : κ}
     (hq : q₀ + c + b = q) (ht₀ : p + q₀ = t₀) (hpq : p + q = t) (ht : t₀ + c + b = t)
@@ -193,6 +193,19 @@ private lemma pair_d_left (hφ : φ.IsLeibniz ℓ) {p₀ p q t₀ t : κ}
   rw [hφ ht₀ hp (add_assoc q c b) ht hpq (by rw [← ht, ← ht₀]; abel)]
   simp only [hy, map_zero, smul_zero, add_zero]
 
+private lemma cyclePair_apply (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t)
+    (x : LinearMap.ker (X₁.shortComplex p).g.hom)
+    (y : LinearMap.ker (X₂.shortComplex q).g.hom) :
+    cyclePair hφ hpq x y =
+      X.derivedClass t ⟨φ.mul hpq x y, mul_mem_ker_d hφ hpq x.property y.property⟩ := by
+  unfold cyclePair
+  rw [LinearMap.compr₂_apply]
+  apply congrArg (X.derivedClass t)
+  apply Subtype.ext
+  change (LinearMap.ker (X.shortComplex t).g.hom).subtype _ = _
+  exact Eq.trans (LinearMap.codRestrict₂_apply _ _ _ _ x y)
+    (LinearMap.domRestrict₁₂_apply _ _ _ x y)
+
 private lemma cyclePair_boundary_right (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t) :
     LinearMap.range (X₂.shortComplex q).moduleCatToCycles ≤
       LinearMap.ker (cyclePair hφ hpq).flip := by
@@ -200,6 +213,7 @@ private lemma cyclePair_boundary_right (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hp
   rw [LinearMap.mem_ker]
   apply LinearMap.ext
   intro x
+  rw [LinearMap.flip_apply, LinearMap.zero_apply, cyclePair_apply]
   exact derivedClass_eq_zero_of_d X (p₀ := p + (q - (c + b))) (by rw [← hpq]; abel)
     ((Int.negOnePow (ℓ p) : ℤ) • φ.mul (rfl : p + (q - (c + b)) = _) (x : X₁.E p) w) _
     (pair_d_right hφ (by abel) rfl hpq (by rw [← hpq]; abel) _ x.property w)
@@ -211,6 +225,7 @@ private lemma cyclePair_boundary_left (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq
   rw [LinearMap.mem_ker]
   apply LinearMap.ext
   intro y
+  rw [LinearMap.zero_apply, cyclePair_apply]
   exact derivedClass_eq_zero_of_d X (p₀ := (p - (c + b)) + q) (by rw [← hpq]; abel)
     (φ.mul (rfl : (p - (c + b)) + q = _) w (y : X₂.E q)) _
     (pair_d_left hφ (by abel) rfl hpq (by rw [← hpq]; abel) w _ y.property)
@@ -237,13 +252,6 @@ private lemma derived_mul_apply (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a 
         (cyclePair_boundary_left hφ hpq) (cyclePair_boundary_right hφ hpq))
         ((X₁.shortComplex p).moduleCatHomologyIso.hom.hom x)
         ((X₂.shortComplex q).moduleCatHomologyIso.hom.hom y) :=
-  (rfl)
-
-private lemma cyclePair_apply (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t)
-    (x : LinearMap.ker (X₁.shortComplex p).g.hom)
-    (y : LinearMap.ker (X₂.shortComplex q).g.hom) :
-    cyclePair hφ hpq x y =
-      X.derivedClass t ⟨φ.mul hpq x y, mul_mem_ker_d hφ hpq x.property y.property⟩ :=
   (rfl)
 
 /-- The derived pairing on classes of cycles is the class of the product. -/
@@ -388,10 +396,11 @@ def ofDegreeEq (φ : Pairing X₁ X₂ X) {b' : κ} (hb : b = b') :
     Pairing (X₁.ofDegreeEq hb) (X₂.ofDegreeEq hb) (X.ofDegreeEq hb) where
   mul := fun ⦃_ _ _⦄ hpq ↦ φ.mul hpq
 
+/-- Transport of the degree of `j` preserves multiplication on the `E` terms. -/
 @[simp]
 lemma ofDegreeEq_mul (φ : Pairing X₁ X₂ X) {b' : κ} (hb : b = b') {p q t : κ}
     (hpq : p + q = t) (x : X₁.E p) (y : X₂.E q) :
-    (φ.ofDegreeEq hb).mul hpq x y = φ.mul hpq x y := by rfl
+    (φ.ofDegreeEq hb).mul hpq x y = φ.mul hpq x y := (rfl)
 
 /-- Changing the degree of `j` along an equality preserves Massey's conditions. -/
 @[simp]
@@ -439,7 +448,7 @@ theorem isLeibniz_iterate (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) (hφ : �
 /-- The zeroth iterated pairing is the original pairing. -/
 lemma iterate_zero_mul (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) (hφ : ∀ n, φ.IsMassey ℓ n)
     {p q t : κ} (hpq : p + q = t) (x : X₁.E p) (y : X₂.E q) :
-    (φ.iterate ℓ hφ 0).mul hpq x y = φ.mul hpq x y := by rfl
+    (φ.iterate ℓ hφ 0).mul hpq x y = φ.mul hpq x y := (rfl)
 
 /-- The pairing on the next iterated derived couple is induced on homology by the previous one. -/
 @[simp]

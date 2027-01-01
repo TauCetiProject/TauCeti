@@ -72,15 +72,15 @@ lemma derivedClass_eq_homologyπ (p : κ) (z : LinearMap.ker (X.shortComplex p).
 lemma derivedClass_eq_iff (p : κ) (z z' : LinearMap.ker (X.shortComplex p).g.hom) :
     X.derivedClass p z = X.derivedClass p z' ↔
       ∃ w : X.E (p - (c + b)),
-        (X.d (show p - (c + b) + c + b = p by abel)).hom w = (z : X.E p) - z' := by
-  rw [derivedClass_apply, derivedClass_apply, ShortComplex.moduleCatHomologyClass_eq_iff]
-  exact ⟨fun ⟨w, hw⟩ ↦ ⟨w, congrArg Subtype.val hw⟩, fun ⟨w, hw⟩ ↦ ⟨w, Subtype.ext hw⟩⟩
+        (X.d (show p - (c + b) + c + b = p by abel)).hom w = (z : X.E p) - z' :=
+  (X.shortComplex p).moduleCatHomologyClass_eq_iff z z'
 
 /-- Every element of the `E` term of the derived couple is the class of a cycle. -/
 lemma derivedClass_surjective (p : κ) : Function.Surjective (X.derivedClass p) :=
   (X.shortComplex p).moduleCatHomologyClass_surjective
 
-/-- The map `k` of the derived couple sends the class of a cycle `z` to `k z`. -/
+/-- After inclusion into the original `D` term, the derived map `k` sends the class of
+a cycle `z` to `k z`. -/
 @[simp]
 lemma derivedDι_derivedK_derivedClass {p q : κ} (h : p + c = q)
     (z : LinearMap.ker (X.shortComplex p).g.hom) :
@@ -169,8 +169,8 @@ lemma derived_k_derivedClass_eq_iPow_toDerivedD_iff (Y : ExactCouple (ModuleCat.
   erw [← (Y.derivedDι_injective (p + c)).eq_iff, derived_k, Y.derivedDι_derivedK_derivedClass,
     Y.derivedDι_derived_iPow_toDerivedD b' hb m hwx hxy hwy]
 
-/-- If `j w` differs from a cycle by a boundary, correcting `w` by the image under `k` gives the
-desired value of `j` without changing a positive power of `i` applied to `w`. -/
+/-- If the class of `z₀` equals the class of `j w`, then some `w'` has the same image
+under `i ^ (m + 1)` as `w` and satisfies `j w' = z₀`. -/
 lemma exists_iPow_eq_and_j_eq_of_derivedClass_eq (Y : ExactCouple (ModuleCat.{v} R) a b c)
     (m : ℕ) {t t₁ t₂ : κ} (ht₁ : t₁ + (m + 1) • a = t + c) (ht₂ : t₁ + b = t₂)
     (w : Y.D t₁) (z₀ : LinearMap.ker (Y.shortComplex t₂).g.hom)
