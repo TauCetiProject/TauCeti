@@ -17,10 +17,11 @@ import TauCeti.GroupTheory.SemidirectProduct
 # Compatible parameters that factor through the degree
 
 Let `F` be a function field over a finite field `𝔽` with Weil group `W_F`, and let a finite group
-`Q` act on an affine group `G` over a field `k`. An element `x` of `G(k) ⋊ Q` gives the homomorphism
-`w ↦ x ^ deg w` from `W_F` to `G(K) ⋊ Q`, for every extension `K` of `k`
-(`TauCeti.Langlands.degreeParameter`). If `x` is semisimple over `K`, this is a compatible
-global parameter, unramified at all places, whose class at a place `P` is that of `x ^ deg P`.
+`Q` act on an affine group `G` over a commutative ring `k`, usually a field. An element `x` of
+`G(k) ⋊ Q` gives the homomorphism `w ↦ x ^ deg w` from `W_F` to `G(K) ⋊ Q`, for every commutative
+algebra `K` over `k` (`TauCeti.Langlands.degreeParameter`). If `K` is a field and `x` is semisimple
+over `K`, this is a compatible global parameter, unramified at all places, whose class at a place
+`P` is that of `x ^ deg P`.
 
 For example, let `G` be `SL₂`, the dual group of `PGL₂`, and let `v ∈ k` be a square root of the
 number `q` of elements of `𝔽`. The element `x = diag(v, v⁻¹)` gives a parameter with the class of
@@ -82,7 +83,7 @@ theorem degreeParameter_one : degreeParameter 𝔽 F E K (1 : LGroup ρ k) = 1 :
 
 end Definition
 
-variable [Field k] {H : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H} [Field K] [Algebra k K]
+variable [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H} [Field K] [Algebra k K]
   [Algebra 𝔽 F] [Normal F E] [∀ P : Place 𝔽 F, Finite P.ResidueField] [Finite Q]
   [TopologicalSpace Q]
 

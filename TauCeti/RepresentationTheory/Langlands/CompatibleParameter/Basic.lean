@@ -22,10 +22,10 @@ import TauCeti.RepresentationTheory.Langlands.LGroup.ConjugacyDescent
 
 Let `F` be a function field over a finite field `𝔽`, let `E/F` be a normal extension, usually an
 algebraic closure, and let `W_F` be the Weil group of `F` with its Weil topology. Let a finite group
-`Q` act on an affine group `G` over a field `k`, and let `η : W_F → Q` be a continuous homomorphism.
-Let `K` be an extension of `k`. In the application `k` is an algebraic closure of `ℚ`, `K` is an
-algebraic closure of `ℚ_ℓ` with a fixed embedding of `k`, `G` is the dual group of a reductive group
-over `F`, and `G ⋊ Q` is a finite form of its L-group.
+`Q` act on an affine group `G` over a commutative ring `k`, usually a field, and let `η : W_F → Q`
+be a continuous homomorphism. Let `K` be a field over `k`. In the application `k` is an algebraic
+closure of `ℚ`, `K` is an algebraic closure of `ℚ_ℓ` with a fixed embedding of `k`, `G` is the dual
+group of a reductive group over `F`, and `G ⋊ Q` is a finite form of its L-group.
 
 Let `S` be a set of places of `F`, and let `s P` be a conjugacy class of `G(k) ⋊ Q` for each place
 `P`. In the application `s P` is, for `P` outside `S`, the Satake class of the local component at
@@ -38,17 +38,21 @@ homomorphism `φ : W_F → G(K) ⋊ Q` is a *compatible global parameter* for th
 * for every place `P` outside `S` the value `φ(Frob_P)` at the geometric Frobenius `Frob_P` is
   semisimple, and its conjugacy class in `G(K) ⋊ Q` is the image of `s P`.
 
-The classes `s P` at the places outside `S` are then semisimple too
+If `k` is a field, the classes `s P` at the places outside `S` are then semisimple too
 (`TauCeti.Langlands.IsCompatibleParameter.isSemisimplePoint_of_mk_eq`).
 
 Here *continuous* means that each function on `G` gives a function on `W_F` which, on compact
 subsets, is continuous with a finite coefficient model over a topological ring `R`, such as `ℤ_ℓ`
-or `ℚ_ℓ`. The classes are those of the whole group `G(K) ⋊ Q`, because the element `Frob_P` is only
-defined up to conjugation in `W_F` and inertia, and conjugation by a value of `φ` need not be
-conjugation by an element of `G(K)`. The values of `s` at the places in `S` play no role.
+or `ℚ_ℓ`. The finite group `Q` is meant to be discrete, as it is in the application. The definition
+allows any topology on `Q`, but invariance under conjugation and the continuity of `τ ∘ φ` below are
+proved for discrete `Q` only.
 
-The condition compares classes over two fields, so it can only be stated for classes that are
-defined over the small field `k`. If `k` and `K` are algebraically closed, then
+The classes are those of the whole group `G(K) ⋊ Q`, because the element `Frob_P` is only defined up
+to conjugation in `W_F` and inertia, and conjugation by a value of `φ` need not be conjugation by an
+element of `G(K)`. The values of `s` at the places in `S` play no role.
+
+The condition compares classes over `k` with classes over `K`, so it can only be stated for classes
+that are defined over `k`. If `k` and `K` are algebraically closed, then
 `TauCeti.Langlands.exists_isCompatibleParameter_iff` says when a given `φ` is compatible with some
 family: the elements `φ(Frob_P)` must be semisimple, and their eigenvalues on one faithful
 representation of `G ⋊ Q` must lie in `k`. By `TauCeti.Langlands.IsCompatibleParameter.eqOn` the
@@ -61,8 +65,8 @@ file makes no statement about the global conjugacy class of `φ`.
 An algebraic representation `τ` of `G ⋊ Q` on a finite-dimensional space `V` gives the
 representation `τ ∘ φ` of `W_F` on `K ⊗ V`, which is
 `TauCeti.Langlands.LGroup.algebraicComp φ V`. For a compatible parameter it is semisimple (by
-definition), continuous, and unramified outside `S`. The characteristic polynomial of `Frob_P` on it
-is that of `τ(s P)`, with coefficients in `k`.
+definition) and unramified outside `S`, and if `Q` is discrete it is continuous. The characteristic
+polynomial of `Frob_P` on it is that of `τ(s P)`, with coefficients in `k`.
 
 In the application, with `S` finite, `E` an algebraic closure of `F` and `ℓ` invertible in `F`, such
 a representation corresponds to a lisse Weil sheaf on the complement of `S` in the curve of `F`.
@@ -82,10 +86,10 @@ sheaf.
 * `TauCeti.Langlands.IsCompatibleParameter.isSemisimplePoint_of_mk_eq`: the classes outside `S` are
   semisimple.
 * `TauCeti.Langlands.IsCompatibleParameter.conj`, `TauCeti.Langlands.IsCompatibleParameter.map`:
-  conjugation by `G(K)` and functoriality in `G`.
+  conjugation by `G(K)`, for discrete `Q`, and functoriality in `G`.
 * `TauCeti.Langlands.IsCompatibleParameter.fgContinuousOnCompacts_algebraicComp`,
   `TauCeti.Langlands.IsCompatibleParameter.algebraicComp_apply_eq_one`: the representations
-  `τ ∘ φ` are continuous and unramified outside `S`.
+  `τ ∘ φ` are continuous, for discrete `Q`, and unramified outside `S`.
 * `TauCeti.Langlands.IsCompatibleParameter.charpoly_algebraicComp`: the characteristic
   polynomials of Frobenius elements.
 * `TauCeti.Langlands.exists_isCompatibleParameter_iff`: the criterion for the existence of a
@@ -116,8 +120,11 @@ universe u
 variable {𝔽 F E : Type*} [Field 𝔽] [Fintype 𝔽] [Field F] [Algebra 𝔽 F] [Field E] [Algebra F E]
   [Algebra 𝔽 E] [Normal F E] [Infinite (algebraicClosure 𝔽 E)]
   [∀ P : Place 𝔽 F, Finite P.ResidueField]
-  {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type u} [Group Q] [Finite Q]
-  [TopologicalSpace Q] {ρ : Q →* Aut H} {K : Type u} [Field K] [Algebra k K]
+  {Q : Type u} [Group Q] [Finite Q] [TopologicalSpace Q] {K : Type u} [Field K]
+
+section CommRing
+
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H} [Algebra k K]
 
 /-- A homomorphism `φ : W_F → G(K) ⋊ Q` from the Weil group of a function field is a **compatible
 global parameter**, outside the set `S` of places, for a family `s` of conjugacy classes of
@@ -170,8 +177,8 @@ theorem of_exists_hasLocalDegree (hη : ∀ w, (φ w).right = η w)
   apply_eq_one hP _ hi := hunr _ hP _ hi
   isSemisimplePoint_apply {P} hP Φ hΦ := by
     obtain ⟨Φ', hΦ', hs, -⟩ := h P hP
-    exact (isSemisimplePoint_semidirectPoint_iff_of_isConj
-      (hΦ.isConj_apply (hunr P hP) hΦ')).1 hs
+    exact (isSemisimplePoint_iff_of_isConj ((ConstantGroup.semidirectPoint ρ K).map_isConj
+      (hΦ.isConj_apply (hunr P hP) hΦ'))).1 hs
   map_eq_mk {P} hP Φ hΦ := by
     obtain ⟨Φ', hΦ', -, hm⟩ := h P hP
     exact hm.trans (ConjClasses.mk_eq_mk_iff_isConj.2 (hΦ.isConj_apply (hunr P hP) hΦ'))
@@ -198,14 +205,6 @@ theorem congr (h : IsCompatibleParameter R η S s φ) (hs : Set.EqOn s s' Sᶜ) 
   isSemisimplePoint_apply := h.isSemisimplePoint_apply
   map_eq_mk hP _ hΦ := hs hP ▸ h.map_eq_mk hP hΦ
 
-/-- **A parameter determines the classes outside `S`**, if `k` is algebraically closed and `G` is of
-finite type. -/
-theorem eqOn [IsAlgClosed k] [Algebra.FiniteType k H] (h : IsCompatibleParameter R η S s φ)
-    (h' : IsCompatibleParameter R η S s' φ) : Set.EqOn s s' Sᶜ := fun P hP ↦ by
-  obtain ⟨Φ, hΦ⟩ := WeilGroup.exists_hasLocalDegree E P (.ofAdd 1)
-  exact conjClasses_map_mapValue_ofId_injective K
-    ((h.map_eq_mk hP hΦ).trans (h'.map_eq_mk hP hΦ).symm)
-
 /-- **The classes determine a parameter locally at the Frobenius elements outside `S`**: two
 parameters which are compatible with the same family have conjugate values there. The conjugating
 element can depend on the place. -/
@@ -223,19 +222,10 @@ theorem isConj_mapValue (h : IsCompatibleParameter R η S s φ) {P : Place 𝔽 
     IsConj (mapValue ρ (Algebra.ofId k K) x) (φ Φ) := by
   rw [← ConjClasses.mk_eq_mk_iff_isConj, ← h.map_eq_mk hP hΦ, ← hx, ConjClasses.map_mk]
 
-/-- **The classes outside `S` are semisimple.** -/
-theorem isSemisimplePoint_of_mk_eq (h : IsCompatibleParameter R η S s φ) {P : Place 𝔽 F}
-    (hP : P ∉ S) {x : LGroup ρ k} (hx : ConjClasses.mk x = s P) :
-    IsSemisimplePoint (ConstantGroup.semidirectPoint ρ k x) := by
-  obtain ⟨Φ, hΦ⟩ := WeilGroup.exists_hasLocalDegree E P (.ofAdd 1)
-  refine .of_mapValue (Algebra.ofId k K) ?_
-  rw [mapValue_semidirectPoint,
-    isSemisimplePoint_semidirectPoint_iff_of_isConj (h.isConj_mapValue hP hx hΦ)]
-  exact h.isSemisimplePoint_apply hP hΦ
-
 /-! ### Conjugation -/
 
-/-- **Conjugation by a point of `G` over `K`** preserves compatible parameters. -/
+/-- **Conjugation by a point of `G` over `K`** preserves compatible parameters, if `Q` is discrete.
+Then `η` is locally constant. -/
 theorem conj [DiscreteTopology Q] (h : IsCompatibleParameter R η S s φ)
     (g : WithConv (H →ₐ[k] K)) :
     IsCompatibleParameter R η S s
@@ -254,7 +244,8 @@ theorem conj [DiscreteTopology Q] (h : IsCompatibleParameter R η S s φ)
   isSemisimpleHom := (isSemisimpleHom_conj_iff _).2 h.isSemisimpleHom
   apply_eq_one hP _ hi := by simp [h.apply_eq_one hP hi]
   isSemisimplePoint_apply hP Φ hΦ :=
-    (isSemisimplePoint_semidirectPoint_iff_of_isConj (isConj_iff.2 ⟨inl g, by simp⟩)).1
+    (isSemisimplePoint_iff_of_isConj ((ConstantGroup.semidirectPoint ρ K).map_isConj
+      (isConj_iff.2 ⟨inl g, by simp⟩))).1
       (h.isSemisimplePoint_apply hP hΦ)
   map_eq_mk hP Φ hΦ := (h.map_eq_mk hP hΦ).trans <|
     ConjClasses.mk_eq_mk_iff_isConj.2 (isConj_iff.2 ⟨inl g, by simp⟩)
@@ -300,8 +291,8 @@ section Continuity
 -- The actions of `k` and `R` on a commutative algebra over both of them commute.
 attribute [local instance] SMulCommClass.of_commMonoid
 
-/-- **The representation `τ ∘ φ` is continuous**: the orbit map of each vector is, on compact
-subsets, continuous with a finite coefficient model over `R`. -/
+/-- **The representation `τ ∘ φ` is continuous if `Q` is discrete**: the orbit map of each vector
+is, on compact subsets, continuous with a finite coefficient model over `R`. -/
 theorem fgContinuousOnCompacts_algebraicComp [DiscreteTopology Q]
     (h : IsCompatibleParameter R η S s φ) (v : K ⊗[k] V) :
     FGContinuousOnCompacts R fun w ↦ algebraicComp φ V w v :=
@@ -312,10 +303,11 @@ theorem fgContinuousOnCompacts_algebraicComp [DiscreteTopology Q]
 end Continuity
 
 /-- **The characteristic polynomial of Frobenius on `τ ∘ φ`** at a place outside `S` is that of
-`τ(x)`, for an element `x` of the class at this place. So its coefficients lie in `k`. -/
-theorem charpoly_algebraicComp [Module.Finite k V] (h : IsCompatibleParameter R η S s φ)
-    {P : Place 𝔽 F} (hP : P ∉ S) {x : LGroup ρ k} (hx : ConjClasses.mk x = s P)
-    {Φ : WeilGroup 𝔽 F E} (hΦ : WeilGroup.HasLocalDegree P Φ (.ofAdd 1)) :
+`τ(x)`, for an element `x` of the class at this place. So its coefficients come from `k`. -/
+theorem charpoly_algebraicComp [Module.Free k V] [Module.Finite k V]
+    (h : IsCompatibleParameter R η S s φ) {P : Place 𝔽 F} (hP : P ∉ S) {x : LGroup ρ k}
+    (hx : ConjClasses.mk x = s P) {Φ : WeilGroup 𝔽 F E}
+    (hΦ : WeilGroup.HasLocalDegree P Φ (.ofAdd 1)) :
     (algebraicComp φ V Φ).charpoly =
       (representation ρ k V x).charpoly.map (algebraMap k K) := by
   obtain ⟨c, hc⟩ := isConj_iff.1 (h.isConj_mapValue hP hx hΦ)
@@ -330,10 +322,48 @@ theorem charpoly_algebraicComp [Module.Finite k V] (h : IsCompatibleParameter R 
     Comodule.charpoly_endOfPoint_comp (M := V) (ConstantGroup.semidirectPoint ρ k x).ofConv
       (Algebra.ofId k K)
 
+end LocalSystem
+
+end IsCompatibleParameter
+
+end CommRing
+
+/-! ### Classes over a field -/
+
+section Field
+
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H} [Algebra k K]
+
+namespace IsCompatibleParameter
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [Algebra R K] {η : WeilGroup 𝔽 F E →ₜ* Q}
+  {S : Set (Place 𝔽 F)} {s s' : Place 𝔽 F → ConjClasses (LGroup ρ k)}
+  {φ : WeilGroup 𝔽 F E →* LGroup ρ K}
+
+/-- **A parameter determines the classes outside `S`**, if `k` is algebraically closed and `G` is of
+finite type. -/
+theorem eqOn [IsAlgClosed k] [Algebra.FiniteType k H] (h : IsCompatibleParameter R η S s φ)
+    (h' : IsCompatibleParameter R η S s' φ) : Set.EqOn s s' Sᶜ := fun P hP ↦ by
+  obtain ⟨Φ, hΦ⟩ := WeilGroup.exists_hasLocalDegree E P (.ofAdd 1)
+  exact conjClasses_map_mapValue_ofId_injective K
+    ((h.map_eq_mk hP hΦ).trans (h'.map_eq_mk hP hΦ).symm)
+
+/-- **The classes outside `S` are semisimple.** -/
+theorem isSemisimplePoint_of_mk_eq (h : IsCompatibleParameter R η S s φ) {P : Place 𝔽 F}
+    (hP : P ∉ S) {x : LGroup ρ k} (hx : ConjClasses.mk x = s P) :
+    IsSemisimplePoint (ConstantGroup.semidirectPoint ρ k x) := by
+  obtain ⟨Φ, hΦ⟩ := WeilGroup.exists_hasLocalDegree E P (.ofAdd 1)
+  refine .of_mapValue (Algebra.ofId k K) ?_
+  rw [mapValue_semidirectPoint,
+    isSemisimplePoint_iff_of_isConj
+      ((ConstantGroup.semidirectPoint ρ K).map_isConj (h.isConj_mapValue hP hx hΦ))]
+  exact h.isSemisimplePoint_apply hP hΦ
+
 /-- The eigenvalues of Frobenius on `τ ∘ φ` at a place outside `S` lie in `k`, if `k` is
 algebraically closed. For `k` an algebraic closure of `ℚ` this says that they are algebraic
 numbers. -/
-theorem mem_range_algebraMap_of_hasEigenvalue [IsAlgClosed k]
+theorem mem_range_algebraMap_of_hasEigenvalue [IsAlgClosed k] (V : Type*) [AddCommGroup V]
+    [Module k V] [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V]
     (h : IsCompatibleParameter R η S s φ) {P : Place 𝔽 F} (hP : P ∉ S) {Φ : WeilGroup 𝔽 F E}
     (hΦ : WeilGroup.HasLocalDegree P Φ (.ofAdd 1)) {μ : K}
     (hμ : Module.End.HasEigenvalue (algebraicComp φ V Φ) μ) : μ ∈ (algebraMap k K).range := by
@@ -343,8 +373,6 @@ theorem mem_range_algebraMap_of_hasEigenvalue [IsAlgClosed k]
     (y := ConstantGroup.semidirectPoint ρ k x) ?_ hμ
   rw [mapValue_semidirectPoint]
   exact MonoidHom.map_isConj _ (h.isConj_mapValue hP hx hΦ)
-
-end LocalSystem
 
 end IsCompatibleParameter
 
@@ -388,5 +416,7 @@ theorem exists_isCompatibleParameter_iff [IsAlgClosed k] [IsAlgClosed K] {R : Ty
   refine ⟨fun P ↦ ConjClasses.mk (x P), .of_exists_hasLocalDegree hη hcont hss hunr fun P hP ↦ ?_⟩
   obtain ⟨Φ, hΦ, hs, hconj⟩ := hx P hP
   exact ⟨Φ, hΦ, hs, ConjClasses.map_mk_eq_mk_iff_isConj.2 hconj⟩
+
+end Field
 
 end TauCeti.Langlands

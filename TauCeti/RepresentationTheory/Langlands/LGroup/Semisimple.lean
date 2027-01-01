@@ -58,9 +58,6 @@ because semisimplicity on either side implies it.
 * `TauCeti.Langlands.LGroup.isSemisimplePoint_toFiniteForm_iff`: semisimplicity can be tested in any
   finite form in which the image of `w` has order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.isSemisimple_conj_iff`: invariance under conjugation.
-* `TauCeti.Langlands.LGroup.isSemisimplePoint_semidirectPoint_iff_of_isConj`: for a finite group
-  `Q`, conjugate elements of `G(K) ⋊ Q` give points of `G ⋊ Q` of which both or neither are
-  semisimple.
 * `TauCeti.Langlands.LGroup.isSemisimple_iff_of_pointsAction_eq_self`: if `w` fixes `g` and acts on
   `G` with order nonzero in `K`, then `(g, w)` is semisimple exactly when `g` is.
 * `TauCeti.Langlands.LGroup.isSemisimple_inr_iff`: the element `(1, w)` is semisimple exactly when
@@ -108,16 +105,6 @@ open CategoryTheory WithConv SemidirectProduct TauCeti.CommHopfAlgCat TauCeti.Ho
 namespace TauCeti.Langlands.LGroup
 
 universe u v
-
-/-- Semisimplicity of an element of `G(K) ⋊ Q`, as a point of the affine group `G ⋊ Q`, only depends
-on its conjugacy class. -/
-theorem isSemisimplePoint_semidirectPoint_iff_of_isConj {k : Type u} [CommRing k]
-    {H : _root_.CommHopfAlgCat.{u} k} {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H}
-    {K : Type u} [Field K] [Algebra k K] {x y : LGroup ρ K} (h : IsConj x y) :
-    IsSemisimplePoint (ConstantGroup.semidirectPoint ρ K x) ↔
-      IsSemisimplePoint (ConstantGroup.semidirectPoint ρ K y) := by
-  obtain ⟨c, rfl⟩ := isConj_iff.1 h
-  rw [map_mul, map_mul, map_inv, isSemisimplePoint_conj_iff]
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
   {K : Type u} [Field K] [Algebra k K]
