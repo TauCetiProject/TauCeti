@@ -39,8 +39,8 @@ the residue field.
 ## Main results
 
 * `TauCeti.SpecialLinear.exists_leftInverse_coalgHomDesc_homogeneousCoalgHom`: the restrictions of
-  the homogeneous polynomials with degrees in a window of length `n` form a direct summand of the
-  coordinate ring.
+  the homogeneous polynomials with degrees pairwise distinct modulo `n`, for instance with degrees
+  in a window of length `n`, form a direct summand of the coordinate ring.
 * `TauCeti.SpecialLinear.containsEnoughFreeComodules_of_dual_homogeneousComodule`: the finite sums
   of the representations `P_dᵛ` contain enough free comodules.
 * `TauCeti.SpecialLinear.exists_containsEnoughFreeComodules_tensorThickHull`: so does the thick
@@ -68,19 +68,18 @@ universe u
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 
-/-- The restrictions to `SLₙ` of the homogeneous polynomials with degrees `d` in a window
-`N - n < d ≤ N` (all `d ≤ N` for `n = 0`) form a direct summand of the coordinate ring of `SLₙ` as a
-module, over every commutative ring. -/
-theorem exists_leftInverse_coalgHomDesc_homogeneousCoalgHom (N : ℕ) :
+variable {n} in
+/-- For degrees `d i` which are pairwise distinct modulo `n`, the joint restriction to `SLₙ` of the
+homogeneous polynomials of degrees `d i` is the inclusion of a direct summand of the coordinate ring
+of `SLₙ` as a module, over every commutative ring. -/
+theorem exists_leftInverse_coalgHomDesc_homogeneousCoalgHom {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {d : ι → ℕ} (hd : Function.Injective fun i ↦ (d i : ZMod n)) :
     ∃ r : coordinateHopfAlgebra R n →ₗ[R]
-        ∀ d : {d : Fin (N + 1) // n = 0 ∨ N < d + n},
-          (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) (d : ℕ)).toSubmodule,
-      Function.LeftInverse r (Pi.coalgHomDesc
-        fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦ homogeneousCoalgHom R n d) := by
+        ∀ i, (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) (d i)).toSubmodule,
+      Function.LeftInverse r (Pi.coalgHomDesc fun i ↦ homogeneousCoalgHom R n (d i)) := by
   obtain ⟨r, hr⟩ := (LinearMap.exists_leftInverse_iff_forall_injective_lTensor_residueField
-    (Pi.coalgHomDesc fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦
-      homogeneousCoalgHom R n d).toLinearMap).mpr
-      fun I _ ↦ lTensor_coalgHomDesc_homogeneousCoalgHom_window_injective R I.ResidueField n N
+    (Pi.coalgHomDesc fun i ↦ homogeneousCoalgHom R n (d i)).toLinearMap).mpr
+      fun I _ ↦ lTensor_coalgHomDesc_homogeneousCoalgHom_injective R I.ResidueField hd
   exact ⟨r, LinearMap.congr_fun hr⟩
 
 variable {R n}
@@ -97,7 +96,8 @@ theorem containsEnoughFreeComodules_of_dual_homogeneousComodule
   refine .of_dualCorestrict (Function.Involutive.bijective HopfAlgebra.antipode_antipode)
     fun P hP ↦ ?_
   obtain ⟨N, hN⟩ := exists_le_range_coalgHomDesc_homogeneousCoalgHom R n hP
-  obtain ⟨r, hr⟩ := exists_leftInverse_coalgHomDesc_homogeneousCoalgHom R n N
+  obtain ⟨r, hr⟩ := exists_leftInverse_coalgHomDesc_homogeneousCoalgHom R
+    (natCast_window_injective n N)
   refine ⟨_, _, _, _, inferInstance, inferInstance, _, r, hr, hN, 𝒲.prop_of_iso
     (dualCorestrictPiIso _).symm <| 𝒲.prop_of_isLimit_fan (biproduct.isLimit _) fun d ↦ ?_⟩
   -- By definition, `FGComoduleCat.corestrict` keeps the module and changes the coaction to

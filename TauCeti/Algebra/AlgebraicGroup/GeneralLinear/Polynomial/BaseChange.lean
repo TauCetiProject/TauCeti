@@ -70,21 +70,12 @@ theorem coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom
 with every `R`-algebra `A`, because it becomes the same map over `A`. -/
 theorem lTensor_coalgHomDesc_twistedPolynomialCoalgHom_injective (N : ℕ) (m : ℤ) :
     Function.Injective ((Pi.coalgHomDesc fun d : Fin (N + 1) ↦
-      twistedPolynomialCoalgHom R n d m).toLinearMap.lTensor A) := by
-  let ε := TensorProduct.piRight R A A (fun d : Fin (N + 1) ↦
-      (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) (d : ℕ)).toSubmodule) ≪≫ₗ
-    LinearEquiv.piCongrRight fun d : Fin (N + 1) ↦
-      (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d).toLinearEquiv
-  refine .of_comp (f := coordinateHopfAlgebraBaseChangeBialgEquiv R A n) ?_
-  convert (coalgHomDesc_twistedPolynomialCoalgHom_injective A n N m).comp ε.injective using 1
-  ext z
-  dsimp only [Function.comp_apply]
-  induction z with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a p =>
-    simpa [ε, TensorProduct.tmul_sum, -twistedPolynomialCoalgHom_apply] using
-      Finset.sum_congr rfl fun (d : Fin (N + 1)) _ ↦
-        coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom R A n d m a (p d)
+      twistedPolynomialCoalgHom R n d m).toLinearMap.lTensor A) :=
+  Pi.lTensor_coalgHomDesc_injective _ _
+    (fun d ↦ (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d).toLinearEquiv)
+    (coordinateHopfAlgebraBaseChangeBialgEquiv R A n : _ →+ _)
+    (fun d ↦ coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom R A n d m)
+    (coalgHomDesc_twistedPolynomialCoalgHom_injective A n N m)
 
 end Coordinate
 

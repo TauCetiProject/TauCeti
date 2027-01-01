@@ -140,8 +140,8 @@ theorem polynomialPresentation_symm_mk (p : MvPolynomial (Fin n × Fin n) R) :
         (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom ij.1 ij.2) p :=
   fromPolynomialQuotient_mk R n p
 
-/-- The coordinate Hopf algebra of `SLₙ` is a free module over every commutative ring, because
-`det X - 1` is monic for a lexicographic monomial order. -/
+/-- The coordinate Hopf algebra of `SLₙ` is a free module over every commutative ring, for every `n`
+including `0`. -/
 instance free_coordinateHopfAlgebra : Module.Free R (coordinateHopfAlgebra R n) :=
   .of_equiv (polynomialPresentation R n).symm.toLinearEquiv
 

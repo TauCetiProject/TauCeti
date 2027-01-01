@@ -38,8 +38,10 @@ submodule of the coordinate ring lies in the image of the injective map from the
 
 * `TauCeti.SpecialLinear.coalgHomDesc_homogeneousCoalgHom_injective`: joint injectivity for degrees
   which are distinct modulo `n`.
+* `TauCeti.SpecialLinear.natCast_window_injective`: the degrees `d ≤ N` with `N - n < d` or
+  `n = 0` are pairwise distinct modulo `n`.
 * `TauCeti.SpecialLinear.coalgHomDesc_homogeneousCoalgHom_window_injective`: joint injectivity for
-  the degrees `d ≤ N` with `N - n < d` or `n = 0`.
+  these degrees.
 * `TauCeti.SpecialLinear.exists_le_range_coalgHomDesc_homogeneousCoalgHom`: finitely many coordinate
   functions come from polynomials with degrees in such a window.
 
@@ -111,13 +113,11 @@ theorem coalgHomDesc_homogeneousCoalgHom_injective {ι : Type*} [Fintype ι] [De
   subst hn
   exact Matrix.det_fin_zero
 
-/-- The restriction maps from the homogeneous polynomials with degrees `d` in a window
-`N - n < d ≤ N` of length `n` to functions on `SLₙ` are jointly injective. For `n = 0` the window is
-`d ≤ N`. -/
-theorem coalgHomDesc_homogeneousCoalgHom_window_injective (N : ℕ) :
-    Function.Injective (Pi.coalgHomDesc
-      fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦ homogeneousCoalgHom R n d) := by
-  refine coalgHomDesc_homogeneousCoalgHom_injective R fun d e h ↦ Subtype.ext (Fin.ext ?_)
+/-- The degrees `d` in a window `N - n < d ≤ N` of length `n` are pairwise distinct modulo `n`. For
+`n = 0` the window is `d ≤ N`. -/
+theorem natCast_window_injective (N : ℕ) :
+    Function.Injective fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦ ((d : ℕ) : ZMod n) := by
+  refine fun d e h ↦ Subtype.ext (Fin.ext ?_)
   rcases eq_or_ne n 0 with rfl | hn
   · exact Nat.cast_injective (R := ZMod 0) h
   · have : NeZero n := ⟨hn⟩
@@ -125,6 +125,14 @@ theorem coalgHomDesc_homogeneousCoalgHom_window_injective (N : ℕ) :
     have he := e.property.resolve_left hn
     exact Nat.cast_injective <| (CharP.intCast_injOn_Ioc_iff (ZMod n) n (N - n) N).mpr (by omega)
       (x₁ := (d : ℕ)) ⟨by omega, by omega⟩ (x₂ := (e : ℕ)) ⟨by omega, by omega⟩ (by simpa using h)
+
+/-- The restriction maps from the homogeneous polynomials with degrees `d` in a window
+`N - n < d ≤ N` of length `n` to functions on `SLₙ` are jointly injective. For `n = 0` the window is
+`d ≤ N`. -/
+theorem coalgHomDesc_homogeneousCoalgHom_window_injective (N : ℕ) :
+    Function.Injective (Pi.coalgHomDesc
+      fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦ homogeneousCoalgHom R n d) :=
+  coalgHomDesc_homogeneousCoalgHom_injective R (natCast_window_injective n N)
 
 /-- As functions on `SLₙ`, the homogeneous polynomials of degree `d` are among those of degree
 `d + n * k`, because `p` and `p · det ^ k` have the same restriction. -/

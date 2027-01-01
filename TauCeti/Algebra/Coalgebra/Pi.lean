@@ -45,6 +45,8 @@ nontrivial.
 * `Pi.singleCoalgHom`, `Pi.coalgHomDesc`, `Pi.coalgHom_ext`: a finite product of coalgebras is
   their coproduct, with the coalgebra maps `Pi.single i` as inclusions.
 * `Pi.range_coalgHomDesc`: the range of a map out of a finite product is the sum of the ranges.
+* `Pi.lTensor_coalgHomDesc_injective`: a map out of a finite product stays injective after base
+  change, if its base change is identified with an injective map of the same kind.
 * `Pi.comul_eq_sum_single`: `Δ f = ∑ i, eᵢ ⊗ f i eᵢ` on `n → R`.
 * `Pi.mul'_comp_comul`: multiplication after comultiplication is the identity on `n → R`.
 * `Pi.comul_one_ne_one`: `Δ(1) ≠ 1 ⊗ 1` on `n → R` when `n` has two distinct elements and `R` is
@@ -188,6 +190,28 @@ theorem coalgHom_ext {f g : (Π i, A i) →ₗc[R] D}
     (h : ∀ i, f.comp (singleCoalgHom R A i) = g.comp (singleCoalgHom R A i)) : f = g :=
   CoalgHom.linearMapOfClass_injective <| LinearMap.pi_ext fun i a ↦ by
     simpa using DFunLike.congr_fun (h i) a
+
+/-- Let `B` be an `R`-algebra. Suppose that, after the tensor product with `B`, the coalgebra maps
+`f i` out of the factors are identified with coalgebra maps `g i` over `B`: there are equivalences
+`φ i : B ⊗ A i ≃ E i` and an additive map `e : B ⊗ D → D'` with `e (b ⊗ f i x) = g i (φ i (b ⊗ x))`.
+If `Pi.coalgHomDesc g` is injective, then `Pi.coalgHomDesc f` stays injective after the tensor
+product with `B`. -/
+theorem lTensor_coalgHomDesc_injective {B : Type*} [CommSemiring B] [Algebra R B]
+    {E : n → Type*} [Π i, AddCommMonoid (E i)] [Π i, Module B (E i)]
+    [Π i, CoalgebraStruct B (E i)] {D' : Type*} [AddCommMonoid D'] [Module B D']
+    [CoalgebraStruct B D'] (f : ∀ i, A i →ₗc[R] D) (g : ∀ i, E i →ₗc[B] D')
+    (φ : ∀ i, B ⊗[R] A i ≃ₗ[B] E i) (e : B ⊗[R] D →+ D')
+    (he : ∀ i (b : B) (x : A i), e (b ⊗ₜ f i x) = g i (φ i (b ⊗ₜ x)))
+    (hg : Function.Injective (coalgHomDesc g)) :
+    Function.Injective ((coalgHomDesc f).toLinearMap.lTensor B) := by
+  let ε := TensorProduct.piRight R B B A ≪≫ₗ LinearEquiv.piCongrRight φ
+  refine .of_comp (f := e) ?_
+  convert hg.comp ε.injective using 1
+  ext z
+  dsimp only [Function.comp_apply]
+  induction z with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul b x => simp [ε, tmul_sum, he]
 
 end CoalgHom
 

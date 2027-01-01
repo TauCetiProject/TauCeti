@@ -26,9 +26,9 @@ entries to the representation of the same kind over `A`. This follows from the s
 
 ## Main results
 
-* `TauCeti.SpecialLinear.lTensor_coalgHomDesc_homogeneousCoalgHom_window_injective`: the
-  restrictions to `SLₙ` of homogeneous polynomials with degrees in a window of length `n` inject
-  into the coordinate ring of `SLₙ` over `R` also after the tensor product with `A`.
+* `TauCeti.SpecialLinear.lTensor_coalgHomDesc_homogeneousCoalgHom_injective`: the restrictions to
+  `SLₙ` of homogeneous polynomials with degrees pairwise distinct modulo `n` jointly inject into the
+  coordinate ring of `SLₙ` over `R` also after the tensor product with `A`.
 
 ## References
 
@@ -63,26 +63,19 @@ theorem coordinateHopfAlgebraBaseChangeIso_hom_tmul_homogeneousCoalgHom (d : ℕ
     GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv,
     GeneralLinear.coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom]
 
-/-- The joint restriction to `SLₙ` of the homogeneous polynomials over `R` with degrees `d` in a
-window `N - n < d ≤ N` (all `d ≤ N` for `n = 0`) stays injective after the tensor product with every
-`R`-algebra `A`, because it becomes the same map over `A`. -/
-theorem lTensor_coalgHomDesc_homogeneousCoalgHom_window_injective (N : ℕ) :
-    Function.Injective ((Pi.coalgHomDesc fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦
-      homogeneousCoalgHom R n d).toLinearMap.lTensor A) := by
-  let ε := TensorProduct.piRight R A A (fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦
-      (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) (d : ℕ)).toSubmodule) ≪≫ₗ
-    LinearEquiv.piCongrRight fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦
-      (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d).toLinearEquiv
-  refine .of_comp (f := (coordinateHopfAlgebraBaseChangeIso R A n).hom.hom) ?_
-  convert (coalgHomDesc_homogeneousCoalgHom_window_injective A n N).comp ε.injective using 1
-  ext z
-  dsimp only [Function.comp_apply]
-  induction z with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a p =>
-    simpa [ε, TensorProduct.tmul_sum, -homogeneousCoalgHom_apply] using
-      Finset.sum_congr rfl fun (d : {d : Fin (N + 1) // n = 0 ∨ N < d + n}) _ ↦
-        coordinateHopfAlgebraBaseChangeIso_hom_tmul_homogeneousCoalgHom R A n d a (p d)
+variable {n} in
+/-- For degrees `d i` which are pairwise distinct modulo `n`, the joint restriction to `SLₙ` of the
+homogeneous polynomials over `R` of degrees `d i` stays injective after the tensor product with
+every `R`-algebra `A`, because it becomes the same map over `A`. -/
+theorem lTensor_coalgHomDesc_homogeneousCoalgHom_injective {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {d : ι → ℕ} (hd : Function.Injective fun i ↦ (d i : ZMod n)) :
+    Function.Injective
+      ((Pi.coalgHomDesc fun i ↦ homogeneousCoalgHom R n (d i)).toLinearMap.lTensor A) :=
+  Pi.lTensor_coalgHomDesc_injective _ _
+    (fun i ↦ (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) (d i)).toLinearEquiv)
+    ((coordinateHopfAlgebraBaseChangeIso R A n).hom.hom : _ →+ _)
+    (fun i ↦ coordinateHopfAlgebraBaseChangeIso_hom_tmul_homogeneousCoalgHom R A n (d i))
+    (coalgHomDesc_homogeneousCoalgHom_injective A hd)
 
 end Coordinate
 
