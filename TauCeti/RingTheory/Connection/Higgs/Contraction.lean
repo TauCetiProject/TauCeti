@@ -139,4 +139,13 @@ theorem IsFlat.grHiggsContract_comm {c : ModuleConnection (KaehlerDifferential.D
   rw [← h]
   exact hc.contract_mem _ hij hm
 
+/-- The graded Higgs component along `φ` vanishes if and only if `c.contract φ` preserves `F i`. -/
+theorem grHiggsContract_eq_zero_iff (hc : c.IsGriffithsTransversal F) {i j : ℤ} (hij : j + 1 = i)
+    (φ : Ω →ₗ[A] A) :
+    grHiggsContract hc hij φ = 0 ↔ ∀ m ∈ F i, c.contract φ m ∈ F i := by
+  subst hij
+  simp only [LinearMap.ext_iff, Submodule.Quotient.forall, grHiggsContract_mk,
+    LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
+    Submodule.coe_subtype, Subtype.forall]
+
 end TauCeti.ModuleConnection
