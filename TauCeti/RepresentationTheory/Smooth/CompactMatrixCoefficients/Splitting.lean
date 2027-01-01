@@ -87,10 +87,10 @@ to `σ`. -/
 private theorem exists_mem_isotypicComponent_sub_mem_reject
     (hG : TauCeti.HasCofinalUnitProOrder 𝕜 G) [IsSmooth ρ] (v : V) :
     ∃ t ∈ ρ.isotypicComponent σ, v - t ∈ ρ.reject σ := by
-  have : IsAdmissible σ := isAdmissible hG
   -- The values at `v` of the maps to `σ` are fixed by a compact open subgroup, so they span a
   -- finite-dimensional space.
-  obtain ⟨K, hK, -, hKv⟩ := hG.exists_le ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
+  obtain ⟨K, hK, hA, hKv⟩ := hG.exists_le ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
+  have : IsAdmissible σ := isAdmissible K hK hA
   have := IsAdmissible.finite_invariants (ρ := σ) K hK
   have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range fun f : IntertwiningMap ρ σ ↦ f v)) := by
     refine Submodule.finiteDimensional_of_le (S₂ := invariants (σ.comp (K : Subgroup G).subtype))
@@ -141,7 +141,8 @@ theorem isCompl_isotypicComponentSubrep_reject (hG : TauCeti.HasCofinalUnitProOr
     obtain ⟨f, hf⟩ := exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top
       (isotypicComponent_toRepresentation_isotypicComponentSubrep_eq_top ρ σ)
       (v := (⟨v, hv⟩ : T.toSubmodule)) fun h ↦ hv0 (congrArg Subtype.val h)
-    have : IsAdmissible σ := isAdmissible hG
+    obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
+    have : IsAdmissible σ := isAdmissible U₀ hU₀ hA
     obtain ⟨g, rfl⟩ := exists_comp_eq_of_injective hG T.subtype T.subtype_injective f
     exact hf (by simpa using mem_reject_iff.1 hv' g)
   · obtain ⟨t, ht, h⟩ := exists_mem_isotypicComponent_sub_mem_reject (ρ := ρ) (σ := σ) hG v
