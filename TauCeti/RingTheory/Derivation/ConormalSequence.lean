@@ -22,8 +22,9 @@ conormal module to the Hausdorff reduction of `Ω` modulo `I`,
 
 `0 → I ⧸ closure (I ^ 2) → Ω ⧸ closure (I Ω) → Ω[(A ⧸ I)⁄k] → 0`.
 
-The second map `r` sends `[da]` to the differential of the class of `a`. It exists when `d` has a
-universal property for derivations with values in `Ω[(A ⧸ I)⁄k]`; this file takes `r` as given.
+The second map `r` sends `[da]` to the differential of the class of `a`. It exists when the
+derivation `A → Ω[(A ⧸ I)⁄k]` factors through `d` and a linear map on `Ω` which vanishes on the
+closure of `I Ω`; this file takes `r` as given.
 
 Suppose that the projection `A → A ⧸ I` has a section `σ` which is a homomorphism of algebras. The
 section defines a map `Ω[(A ⧸ I)⁄k] → Ω ⧸ closure (I Ω)`, `dx ↦ [d (σ x)]`

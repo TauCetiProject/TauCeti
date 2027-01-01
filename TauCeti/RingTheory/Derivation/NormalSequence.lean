@@ -15,19 +15,20 @@ import TauCeti.RingTheory.Derivation.Quotient.Basic
 
 Let `A` be a topological algebra over a commutative semiring `k`, and `I` an ideal of `A`. We regard
 `A` as the functions on a space `X` and `A ⧸ I` as the functions on a subspace `Y`. For a
-topological `A ⧸ I`-module `N`, for instance `A ⧸ I`, the continuous derivations `A ⧸ I → N` are the
-vector fields on `Y` with coefficients in `N`, and the continuous derivations `A → N` are the
-restrictions to `Y` of vector fields on `X`. A continuous derivation of `A` kills the closure of
-`I ^ 2` as soon as its values are annihilated by `I`, so on `I` it defines a continuous linear
-functional on the Hausdorff conormal module (`TauCeti.HausdorffConormal`), the **normal component**.
-This gives the normal sequence
+topological `A ⧸ I`-module `N` with closed points, for instance `A ⧸ I` if `I` is closed, the
+continuous derivations `A ⧸ I → N` are the vector fields on `Y` with coefficients in `N`, and the
+continuous derivations `A → N` are the vector fields on `X` along `Y` with coefficients in `N`. A
+continuous derivation `A → N` kills `I ^ 2`, since `I` annihilates `N`, and then also the closure of
+`I ^ 2`, since the points of `N` are closed. So on `I` it defines a continuous linear functional on
+the Hausdorff conormal module (`TauCeti.HausdorffConormal`), the **normal component**. This gives
+the normal sequence
 
 `0 → Der_cont(A ⧸ I, N) → Der_cont(A, N) → Hom_cont(I ⧸ closure (I ^ 2), N) → 0`,
 
-which is exact on the left and in the middle. If the projection `A → A ⧸ I` has a continuous section
-`σ` which is a homomorphism of algebras, it is exact on the right. In fact `a ↦ [a - σ (a mod I)]`
-is then a derivation of `A` with values in the conormal module, which restricts to the projection on
-`I`.
+which is exact on the left and, if `k` is a ring, in the middle. If the projection `A → A ⧸ I` has a
+continuous section `σ` which is a homomorphism of algebras, it is exact on the right. In fact
+`a ↦ [a - σ (a mod I)]` is then a derivation of `A` with values in the conormal module, which
+restricts to the projection on `I`.
 
 ## Main definitions
 
@@ -42,7 +43,8 @@ is then a derivation of `A` with values in the conormal module, which restricts 
 
 * `TauCeti.continuousDerivationSubmodule.inflation_injective`,
   `TauCeti.continuousDerivationSubmodule.exact_inflation_toNormal`,
-  `TauCeti.continuousDerivationSubmodule.toNormal_surjective`: the normal sequence is exact.
+  `TauCeti.continuousDerivationSubmodule.toNormal_surjective`: the normal sequence is exact, on the
+  right if there is a continuous section.
 -/
 
 public section
@@ -195,7 +197,8 @@ theorem toNormal_apply_mk (D : continuousDerivationSubmodule k A N) (x : I) :
 
 /-- **Exactness of the normal sequence on the right.** If the projection `A → A ⧸ I` has a
 continuous section which is a homomorphism of algebras, every continuous functional on the
-Hausdorff conormal module is the normal component of a continuous derivation. -/
+Hausdorff conormal module with values in a topological `A ⧸ I`-module `N` with closed points is the
+normal component of a continuous derivation `A → N`. -/
 theorem toNormal_surjective {σ : A ⧸ I →ₐ[k] A} (hσ : ∀ x, Ideal.Quotient.mk I (σ x) = x)
     (hcont : Continuous σ) : Function.Surjective (toNormal k I N) := by
   intro φ
@@ -235,8 +238,9 @@ theorem inflation_injective : Function.Injective (inflation k I N) := by
 
 end NormalSequence
 
-/-- **Exactness of the normal sequence in the middle**: a continuous derivation of `A` has the
-normal component zero exactly when it comes from a continuous derivation of `A ⧸ I`. -/
+/-- **Exactness of the normal sequence in the middle**: a continuous derivation of `A` with values
+in a topological `A ⧸ I`-module with closed points has the normal component zero exactly when it
+comes from a continuous derivation of `A ⧸ I`. -/
 theorem exact_inflation_toNormal (k : Type*) [CommRing k] [Algebra k A] (I : Ideal A) (N : Type*)
     [AddCommGroup N] [Module k N] [Module A N] [Module (A ⧸ I) N] [IsScalarTower k A N]
     [IsScalarTower k (A ⧸ I) N] [IsScalarTower A (A ⧸ I) N] [TopologicalSpace N] [T1Space N]

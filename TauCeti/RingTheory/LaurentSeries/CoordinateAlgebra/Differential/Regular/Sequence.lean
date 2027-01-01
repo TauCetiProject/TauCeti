@@ -31,7 +31,8 @@ the cotangent bundle to the regular tuples, and the first term is the conormal m
 of `I ^ 2` is necessary, since `I ^ 2` is in general not closed
 (see `TauCeti.Topology.Algebra.Module.HausdorffReduction`) and the map `[f] ↦ [df]` vanishes on the
 classes of all elements of its closure. Dually, the normal sequence of
-`TauCeti.RingTheory.Derivation.NormalSequence` is exact.
+`TauCeti.RingTheory.Derivation.NormalSequence`, with values in a topological `A ⧸ I`-module with
+closed points, is exact.
 
 The module `Ω_cont ⧸ closure (I Ω_cont)` has a universal property
 (`TauCeti.LaurentCoordinateAlgebra.regularLift`): it is the target of the universal continuous
@@ -329,9 +330,9 @@ end Lift
 
 variable (ι k) in
 /-- **Exactness of the normal sequence of the regular tuples on the right**: every continuous
-functional on the conormal module with values in a topological `A ⧸ I`-module `N` is the normal
-component of a continuous derivation `A → N`. Exactness on the left and in the middle holds for
-every ideal (`TauCeti.continuousDerivationSubmodule.inflation_injective`,
+functional on the conormal module with values in a topological `A ⧸ I`-module `N` with closed points
+is the normal component of a continuous derivation `A → N`. Exactness on the left and in the middle
+holds for every ideal (`TauCeti.continuousDerivationSubmodule.inflation_injective`,
 `TauCeti.continuousDerivationSubmodule.exact_inflation_toNormal`). -/
 theorem toNormal_regularIdeal_surjective (N : Type*) [AddCommGroup N] [Module k N]
     [Module (LaurentCoordinateAlgebra ι k) N]
