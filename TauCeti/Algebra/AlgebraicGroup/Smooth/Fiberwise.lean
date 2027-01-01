@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Etale.Descent
@@ -34,6 +36,8 @@ extensions of algebraically closed fields.
   arbitrary base change.
 * `TauCeti.smoothFiberwiseCommHopfAlgPropertyOver.tensorProduct`: the condition is preserved by
   direct products when the fieldwise property is.
+* `TauCeti.smoothFiberwiseCommHopfAlgPropertyOver.iteratedTensorProduct`: the same for the product
+  of a finite family.
 * `TauCeti.smoothFiberwiseCommHopfAlgPropertyOver.of_baseChange_of_faithfullyFlat`: the condition
   descends along faithfully flat base change when the fieldwise property descends along
   extensions of algebraically closed fields.
@@ -130,6 +134,28 @@ theorem tensorProduct [∀ (k : Type u) [Field k], (P k).IsClosedUnderIsomorphis
   ⟨FiniteTypeCommHopfAlgCat.smooth_tensorProduct hH.smooth hK.smooth, fun k _ _ _ ↦
     (P k).prop_of_iso (FiniteTypeCommHopfAlgCat.baseChangeTensorProductIso k H K).symm
       (hP k _ _ (hH.geometricFiber k) (hK.geometricFiber k))⟩
+
+/-- **Finite products preserve smoothness with prescribed geometric fibers** when the fieldwise
+property is preserved by products of families with the same index type over algebraically closed
+fields. -/
+theorem iteratedTensorProduct [∀ (k : Type u) [Field k], (P k).IsClosedUnderIsomorphisms]
+    {ι : Type*} [Finite ι]
+    (hP : ∀ (k : Type u) [Field k] [IsAlgClosed k] (H : ι → FiniteTypeCommHopfAlgCat.{u, u} k),
+      (∀ i, P k (H i)) → P k (FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H))
+    {H : ι → CommHopfAlgCat.{u} R} [∀ i, Algebra.FiniteType R (H i)]
+    (hH : ∀ i, smoothFiberwiseCommHopfAlgPropertyOver P R (.of R (H i))) :
+    smoothFiberwiseCommHopfAlgPropertyOver P R
+      (.of R (CommHopfAlgCat.iteratedTensorProduct.{u, u} R H)) := by
+  refine ⟨CommHopfAlgCat.smooth_iteratedTensorProduct.{u, u} (h := fun i ↦ (hH i).smooth),
+    fun k _ _ _ ↦ ?_⟩
+  let F (i : ι) := FiniteTypeCommHopfAlgCat.baseChange (K := k) (.of R (H i))
+  let e : FiniteTypeCommHopfAlgCat.baseChange (K := k)
+      (.of R (CommHopfAlgCat.iteratedTensorProduct.{u, u} R H)) ≅
+        FiniteTypeCommHopfAlgCat.iteratedTensorProduct k F :=
+    FiniteTypeCommHopfAlgCat.baseChangeIsoOfObjIso rfl
+      (FiniteTypeCommHopfAlgCat.iteratedTensorProduct_obj k F)
+      (CommHopfAlgCat.baseChangeIteratedTensorProductIso k H)
+  exact (P k).prop_of_iso e.symm (hP k F fun i ↦ (hH i).geometricFiber k)
 
 /-- **Smoothness with prescribed geometric fibers descends along faithfully flat base change**
 when the fieldwise property descends along extensions of algebraically closed fields: if `R → S`

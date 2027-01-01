@@ -60,7 +60,8 @@ lemma ι_obj_app_obj_homMk_id {X : Over S}
     (p : ofPresheaf.{u'} (yoneda.obj X) ⟶ G) :
     (ι G (𝟙 X.left ≫ X.hom)).obj ((p.app (.mk (op (Over.mk (𝟙 X.left ≫ X.hom))))).toFunctor.obj
         ((ofPresheaf.objEquiv.{u'} (P := yoneda.obj X) (op _)).symm (Over.homMk (𝟙 X.left)))) =
-      (yonedaEvaluation.{u'} (sigmaOver G) X.left).obj
+      (StrongTrans.sectionEvaluation.{u'} (sigmaOver G) (P := yoneda.obj X.left)
+          (a := .mk (op X.left)) (𝟙 X.left)).obj
         (yonedaPullbackObj.{u'} (sigmaOver (ofPresheaf.{u'} (yoneda.obj X))) X.left
             ⟨X.hom, (ofPresheaf.objEquiv.{u'} (P := yoneda.obj X) (op X)).symm (𝟙 X)⟩ ≫
           mapStrongTrans p) := by

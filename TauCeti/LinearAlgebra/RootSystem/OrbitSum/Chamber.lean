@@ -125,7 +125,7 @@ theorem pairingIn_le_zero_of_mem_orbitIndices [IsDomain R] [CharZero R]
   have hper (z : ι) : (σ.indexEquiv ^ m) z = z := by
     rw [pow_orderOf_eq_one, Equiv.Perm.one_apply]
   have hroot (z : ι) (k : ℕ) : P.root ((σ.indexEquiv ^ k) z) = (σ ^ k).weightMap (P.root z) := by
-    rw [← Equiv.indexEquiv_pow, Hom.root_weightMap_apply]
+    rw [← Hom.indexEquiv_pow, ← Equiv.toHom_pow, Hom.root_weightMap_apply]
   have hsum : ∑ k ∈ Finset.range m, P.root ((σ.indexEquiv ^ k) g) = 0 := by
     simp_rw [hroot, hg, map_sub, ← hroot, Finset.sum_sub_distrib,
       sum_range_root_pow_apply_eq_nsmul (hper a), sum_range_root_pow_apply_eq_nsmul (hper c),
