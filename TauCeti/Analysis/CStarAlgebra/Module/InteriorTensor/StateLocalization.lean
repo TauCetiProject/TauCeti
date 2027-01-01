@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.InducedRepresentation
-import TauCeti.Analysis.Normed.Operator.Completion
+import Mathlib.Analysis.Normed.Operator.Extend
 
 /-!
 # Localization of a Hilbert C⋆-module at a positive functional
@@ -148,54 +148,49 @@ theorem tmul_toGNS (x : E) (a : A) :
     NonUnitalStarAlgHom.toAdjointableAction_apply_apply,
     ω.gnsNonUnitalStarAlgHom_apply_gnsNonUnitalVector, PositiveLinearMap.toGNS_apply]
 
-variable (E) in
-/-- `x ↦ x ⊗ ξ_ω` on `Pre ω E`, an isometry. -/
-private noncomputable def preTensor :
-    Pre ω E →ₗᵢ[ℂ] InteriorTensorProduct E π_ω :=
-  LinearMap.isometryOfInner
-    { toFun := fun x ↦ InteriorTensorProduct.tmul E π_ω ((toPre E ω).symm x) ω.gnsNonUnitalVector
-      map_add' := fun x y ↦ by rw [map_add, InteriorTensorProduct.add_tmul]
-      map_smul' := fun c x ↦ by
-        rw [map_smul, RingHom.id_apply, InteriorTensorProduct.smul_tmul'] }
-    fun x y ↦ inner_tmul_gnsNonUnitalVector ω _ _
-
-private theorem preTensor_toPre (x : E) :
-    preTensor E ω (toPre E ω x) = InteriorTensorProduct.tmul E π_ω x ω.gnsNonUnitalVector :=
-  (rfl)
+/-- `‖x ⊗ ξ_ω‖ = ‖[x]‖`. -/
+theorem norm_tmul_gnsNonUnitalVector (x : E) :
+    ‖InteriorTensorProduct.tmul E π_ω x ω.gnsNonUnitalVector‖ = ‖mk ω x‖ := by
+  rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), norm_eq_sqrt_re_inner (𝕜 := ℂ) (mk ω x),
+    inner_tmul_gnsNonUnitalVector, inner_mk_mk]
 
 variable (E) in
-private theorem surjective_fromCompletion_preTensor :
-    Function.Surjective (preTensor E ω).fromCompletion := by
-  set i := (preTensor E ω).fromCompletion with hi
-  have hcoe (x : E) : i (mk ω x) =
-      InteriorTensorProduct.tmul E π_ω x ω.gnsNonUnitalVector := by
-    rw [hi, mk_apply, LinearIsometry.fromCompletion_apply_coe, preTensor_toPre]
-  have hclosed : IsClosed (Set.range i) := i.isometry.isClosedEmbedding.isClosed_range
+/-- The vectors `x ⊗ ξ_ω` are dense in `E ⊗_A H_ω`. -/
+theorem denseRange_tmulRight_gnsNonUnitalVector :
+    DenseRange (InteriorTensorProduct.tmulRight E π_ω ω.gnsNonUnitalVector) := by
+  set T := InteriorTensorProduct.tmulRight E π_ω ω.gnsNonUnitalVector
+  set R := LinearMap.range (T : E →ₗ[ℂ] InteriorTensorProduct E π_ω)
   have htmul (x : E) (v : ω.toPositiveLinearMap.GNS) :
-      InteriorTensorProduct.tmul E π_ω x v ∈ LinearMap.range i.toLinearMap := by
+      InteriorTensorProduct.tmul E π_ω x v ∈ R.topologicalClosure := by
     refine ω.toPositiveLinearMap.denseRange_toGNS.induction_on v
-      (hclosed.preimage (by fun_prop)) fun a ↦ ?_
-    exact ⟨mk ω (op a • x), (hcoe _).trans (tmul_toGNS ω x a).symm⟩
-  have htop : LinearMap.range i.toLinearMap = ⊤ := by
+      (R.isClosed_topologicalClosure.preimage (by fun_prop)) fun a ↦ ?_
+    exact R.le_topologicalClosure
+      ⟨op a • x, (InteriorTensorProduct.tmulRight_apply _ _).trans (tmul_toGNS ω x a).symm⟩
+  have htop : R.topologicalClosure = ⊤ := by
     refine eq_top_iff.2 ((InteriorTensorProduct.topologicalClosure_span_range_tmul E _).ge.trans
-      (Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) hclosed))
+      (Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_)
+        R.isClosed_topologicalClosure))
     rintro _ ⟨⟨x, v⟩, rfl⟩
     exact htmul x v
-  exact LinearMap.range_eq_top.1 htop
+  have h := Submodule.dense_iff_topologicalClosure_eq_top.2 htop
+  rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe] at h
 
 variable (E) in
 /-- **State localization is induction from the GNS representation**: the unitary
 `StateLocalization ω E ≅ E ⊗_A H_ω`, `[x] ↦ x ⊗ ξ_ω`. -/
 noncomputable def equivInteriorTensorProduct :
     StateLocalization ω E ≃ₗᵢ[ℂ] InteriorTensorProduct E π_ω :=
-  LinearIsometryEquiv.ofSurjective (preTensor E ω).fromCompletion
-    (surjective_fromCompletion_preTensor E ω)
+  (LinearEquiv.refl ℂ E).extendOfIsometry (mk ω).toLinearMap
+    (InteriorTensorProduct.tmulRight E π_ω ω.gnsNonUnitalVector).toLinearMap (denseRange_mk ω)
+    (denseRange_tmulRight_gnsNonUnitalVector E ω) fun x ↦
+      (congrArg norm (InteriorTensorProduct.tmulRight_apply x _)).trans
+        (norm_tmul_gnsNonUnitalVector ω x)
 
 @[simp] theorem equivInteriorTensorProduct_mk (x : E) :
     equivInteriorTensorProduct E ω (mk ω x) =
       InteriorTensorProduct.tmul E π_ω x ω.gnsNonUnitalVector := by
-  rw [equivInteriorTensorProduct, LinearIsometryEquiv.coe_ofSurjective, mk_apply,
-    LinearIsometry.fromCompletion_apply_coe, preTensor_toPre]
+  rw [← InteriorTensorProduct.tmulRight_apply]
+  exact LinearEquiv.extendOfIsometry_eq _ _ _ _ _ _ x
 
 @[simp] theorem equivInteriorTensorProduct_symm_tmul (x : E) :
     (equivInteriorTensorProduct E ω).symm

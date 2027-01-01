@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Associator
 public import TauCeti.Analysis.CStarAlgebra.Representation.HilbertSum
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.TmulLeft
 
 /-!
 # Induced representations of Hilbert C⋆-modules
@@ -156,25 +157,15 @@ theorem isNondegenerate_inducedRepresentation (hρ : ρ.IsNondegenerateAction) :
   refine (topologicalClosure_span_range_tmul E _).ge.trans
     (Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) S.isClosed_topologicalClosure)
   rintro _ ⟨⟨x, y⟩, rfl⟩
-  refine map_mem_closure (f := fun x ↦ tmul E π.toAdjointableAction x y) (by fun_prop)
-    (NonUnitalStarAlgHom.isNondegenerateAction_iff_dense.1 hρ x) fun z hz ↦ ?_
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨⟨c, e⟩, rfl⟩ := hz
-    exact Submodule.subset_span
-      (Set.mem_iUnion.2 ⟨c, tmul E _ e y, inducedRepresentation_apply_tmul π ρ c e y⟩)
-  | zero =>
-    change tmul E π.toAdjointableAction 0 y ∈ S
-    rw [zero_tmul]
-    exact S.zero_mem
-  | add a b _ _ ha hb =>
-    change tmul E π.toAdjointableAction (a + b) y ∈ S
-    rw [add_tmul]
-    exact S.add_mem ha hb
-  | smul r a _ ha =>
-    change tmul E π.toAdjointableAction (r • a) y ∈ S
-    rw [← smul_tmul']
-    exact S.smul_mem r ha
+  dsimp only
+  rw [← tmulRight_apply]
+  refine map_mem_closure (map_continuous (tmulRight E π.toAdjointableAction y))
+    (NonUnitalStarAlgHom.isNondegenerateAction_iff_dense.1 hρ x)
+    (Submodule.mapsTo_span (f := (tmulRight E π.toAdjointableAction y).toLinearMap)
+      fun z hz ↦ ?_)
+  obtain ⟨⟨c, e⟩, rfl⟩ := hz
+  exact Set.mem_iUnion.2 ⟨c, tmul E _ e y,
+    (inducedRepresentation_apply_tmul π ρ c e y).trans (tmulRight_apply _ _).symm⟩
 
 end Induced
 
@@ -314,18 +305,14 @@ variable {B E ι : Type*} {H : ι → Type*}
   [∀ i, NormedAddCommGroup (H i)] [∀ i, InnerProductSpace ℂ (H i)] [∀ i, CompleteSpace (H i)]
   (π : ∀ i, B →⋆ₙₐ[ℂ] (H i →L[ℂ] H i))
 
+open NonUnitalStarAlgHom (evalCLM_comp_hilbertSum_apply)
+
 omit [PartialOrder B] [StarOrderedRing B] in
 private theorem single_intertwines [DecidableEq ι] (i : ι) (b : B) :
     (lp.singleContinuousLinearMap ℂ H 2 i).comp (π i b) =
       (NonUnitalStarAlgHom.hilbertSum π b).comp (lp.singleContinuousLinearMap ℂ H 2 i) := by
   ext1 ξ
   simp
-
-omit [PartialOrder B] [StarOrderedRing B] in
-private theorem eval_intertwines (i : ι) (b : B) :
-    (lp.evalCLM ℂ H 2 i).comp (NonUnitalStarAlgHom.hilbertSum π b) =
-      (π i b).comp (lp.evalCLM ℂ H 2 i) :=
-  NonUnitalStarAlgHom.evalCLM_comp_hilbertSum_apply π b i
 
 variable (E) in
 private noncomputable def inducedSingle [DecidableEq ι] (i : ι) :
@@ -335,7 +322,7 @@ private noncomputable def inducedSingle [DecidableEq ι] (i : ι) :
 
 private theorem adjoint_inducedSingle [DecidableEq ι] (i : ι) :
     ContinuousLinearMap.adjoint (inducedSingle E π i) =
-      inducedIntertwiner E (lp.evalCLM ℂ H 2 i) (eval_intertwines π i) := by
+      inducedIntertwiner E (lp.evalCLM ℂ H 2 i) (evalCLM_comp_hilbertSum_apply π · i) := by
   rw [inducedSingle, adjoint_inducedIntertwiner]
   congr 1
   exact lp.adjoint_singleContinuousLinearMap i
@@ -344,21 +331,22 @@ private theorem inner_inducedSingle [DecidableEq ι] (i j : ι)
     (z : InteriorTensorProduct E (π i).toAdjointableAction)
     (w : InteriorTensorProduct E (π j).toAdjointableAction) :
     inner ℂ (inducedSingle E π i z) (inducedSingle E π j w) =
-      inner ℂ z (inducedIntertwiner E (lp.evalCLM ℂ H 2 i) (eval_intertwines π i)
-        (inducedSingle E π j w)) := by
+      inner ℂ z (inducedIntertwiner E (lp.evalCLM ℂ H 2 i)
+        (evalCLM_comp_hilbertSum_apply π · i) (inducedSingle E π j w)) := by
   rw [← adjoint_inducedSingle, ContinuousLinearMap.adjoint_inner_right]
 
 private theorem isHilbertSum_inducedSingle [DecidableEq ι] :
     IsHilbertSum ℂ (fun i ↦ InteriorTensorProduct E (π i).toAdjointableAction)
       (fun i ↦ LinearMap.isometryOfInner (inducedSingle E π i).toLinearMap fun z w ↦ by
-        have h : (inducedIntertwiner E (lp.evalCLM ℂ H 2 i) (eval_intertwines π i)).comp
-            (inducedSingle E π i) = ContinuousLinearMap.id ℂ _ := by
+        have h : (inducedIntertwiner E (lp.evalCLM ℂ H 2 i)
+            (evalCLM_comp_hilbertSum_apply π · i)).comp (inducedSingle E π i) =
+              ContinuousLinearMap.id ℂ _ := by
           ext x y
           simp [inducedSingle]
         exact (inner_inducedSingle π i i z w).trans (congrArg (inner ℂ z) congr($h w))) := by
   refine IsHilbertSum.mk (fun i j hij z w ↦ ?_) ?_
-  · have h : (inducedIntertwiner E (lp.evalCLM ℂ H 2 i) (eval_intertwines π i)).comp
-        (inducedSingle E π j) = 0 := by
+  · have h : (inducedIntertwiner E (lp.evalCLM ℂ H 2 i)
+        (evalCLM_comp_hilbertSum_apply π · i)).comp (inducedSingle E π j) = 0 := by
       ext x y
       simp [inducedSingle, hij]
     exact (inner_inducedSingle π i j z w).trans
@@ -369,13 +357,10 @@ private theorem isHilbertSum_inducedSingle [DecidableEq ι] :
         V.isClosed_topologicalClosure)
     rintro _ ⟨⟨x, ξ⟩, rfl⟩
     have h : HasSum (fun i ↦ tmul E (NonUnitalStarAlgHom.hilbertSum π).toAdjointableAction x
-        (lp.single 2 i (ξ i))) (tmul E _ x ξ) :=
-      (lp.hasSum_single ENNReal.ofNat_ne_top ξ).map
-        (AddMonoidHom.mk' (tmul E (NonUnitalStarAlgHom.hilbertSum π).toAdjointableAction x)
-          (tmul_add x)) (by
-            change Continuous fun y ↦
-              tmul E (NonUnitalStarAlgHom.hilbertSum π).toAdjointableAction x y
-            fun_prop)
+        (lp.single 2 i (ξ i))) (tmul E _ x ξ) := by
+      simpa only [AdjointableMap.toContinuousLinearMap_apply, tmulLeft_apply] using
+        (lp.hasSum_single ENNReal.ofNat_ne_top ξ).mapL
+          (tmulLeft (NonUnitalStarAlgHom.hilbertSum π).toAdjointableAction x).toContinuousLinearMap
     refine V.isClosed_topologicalClosure.mem_of_tendsto h (.of_forall fun s ↦ ?_)
     refine sum_mem fun i _ ↦ V.le_topologicalClosure (Submodule.mem_iSup_of_mem i ?_)
     exact ⟨tmul E _ x (ξ i), by simp [inducedSingle]⟩
@@ -395,7 +380,7 @@ theorem inducedHilbertSumEquiv_apply
     (i : ι) :
     inducedHilbertSumEquiv E π z i =
       inducedIntertwiner E (lp.evalCLM ℂ H 2 i)
-        (fun b ↦ NonUnitalStarAlgHom.evalCLM_comp_hilbertSum_apply π b i) z := by
+        (evalCLM_comp_hilbertSum_apply π · i) z := by
   classical
   refine ext_inner_left ℂ fun w ↦ ?_
   rw [← lp.inner_single_left (𝕜 := ℂ) i w (inducedHilbertSumEquiv E π z), ← adjoint_inducedSingle,
@@ -423,7 +408,8 @@ theorem inducedHilbertSumEquiv_inducedRepresentation [CompleteSpace E] {C : Type
   ext i
   rw [NonUnitalStarAlgHom.hilbertSum_apply_apply, inducedHilbertSumEquiv_apply,
     inducedHilbertSumEquiv_apply]
-  exact congr($(inducedIntertwiner_comp_inducedRepresentation ρ (eval_intertwines π i) c) z)
+  exact congr($(inducedIntertwiner_comp_inducedRepresentation ρ
+    (evalCLM_comp_hilbertSum_apply π · i) c) z)
 
 end HilbertSum
 
