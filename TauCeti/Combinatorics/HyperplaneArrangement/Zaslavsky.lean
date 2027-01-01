@@ -748,6 +748,12 @@ private noncomputable def normalForm (i : ι) : Dual ℝ (d → ℝ) :=
 private lemma normalForm_apply (i : ι) (x : d → ℝ) : A.normalForm i x = A.normal i ⬝ᵥ x := by
   simp [normalForm]
 
+private lemma kerInf_normalForm (B : Finset ι) :
+    kerInf A.normalForm B =
+      ⨅ i ∈ B, LinearMap.ker (dotProductBilin ℝ ℝ (A.normal i)) := by
+  ext x
+  simp [mem_kerInf, Submodule.mem_iInf, normalForm_apply, dotProductBilin_apply_apply]
+
 private lemma side_iff_sign [DecidableEq ι] {T : Finset ι} {i : ι} {y z : ℝ} :
     Side T i y z ↔ SignType.sign (y - z) = if i ∈ T then -1 else 1 := by
   by_cases hi : i ∈ T <;> simp [Side, hi, sign_eq_neg_one_iff, sign_eq_one_iff, sub_neg, sub_pos]
@@ -850,28 +856,19 @@ theorem ncard_regions [Finite ι] :
   rw [term, fl_zero_top]
   by_cases h : (A.flat B).Nonempty
   · have hdir : vectorSpan ℝ (A.flat B) = kerInf A.normalForm B := by
-      rw [A.vectorSpan_flat h]
-      ext v
-      simp [kerInf, Submodule.mem_iInf, normalForm_apply, dotProductBilin]
+      rw [A.vectorSpan_flat h, A.kerInf_normalForm]
     rw [ind_pos h, top_inf_eq, ← hdir]
     simp [h]
   · rw [ind_neg h, zero_mul]; simp [h]
 
 /-! ### The relatively bounded regions -/
 
-private lemma mem_kerInf_univ [Fintype ι] {x : d → ℝ} :
-    x ∈ kerInf A.normalForm univ ↔ ∀ i, A.normal i ⬝ᵥ x = 0 := by
-  simp [mem_kerInf, normalForm_apply]
-
 /-- The span of the normals and their common kernel are complementary. -/
 private lemma isCompl_span_kerInf [Fintype ι] :
     IsCompl (Submodule.span ℝ (Set.range A.normal)) (kerInf A.normalForm univ) := by
-  have h : kerInf A.normalForm univ =
-      ⨅ i, LinearMap.ker (dotProductBilin ℝ ℝ (A.normal i)) := by
-    ext x
-    simp [mem_kerInf_univ, Submodule.mem_iInf, dotProductBilin]
-  rw [h]
-  exact TauCeti.isCompl_span_range_iInf_ker_dotProductBilin A.normal
+  rw [A.kerInf_normalForm]
+  simpa only [Finset.mem_univ, iInf_pos] using
+    TauCeti.isCompl_span_range_iInf_ker_dotProductBilin A.normal
 
 private lemma finrank_span_add_finrank_kerInf [Fintype ι] :
     finrank ℝ (Submodule.span ℝ (Set.range A.normal)) + finrank ℝ (kerInf A.normalForm univ) =
