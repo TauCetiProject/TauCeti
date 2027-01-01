@@ -434,6 +434,27 @@ theorem isMulCentral_contentIdempotent (ν : I →₀ ℕ) :
   rw [h]
   exact isMulCentral_diagonal _ fun i σ => by simp only [content_comp_perm]
 
+/-- Compressing `z` to the content corner multiplies it by the content idempotent. -/
+theorem val_compress_contentIdempotent (ν : I →₀ ℕ) (z : QuiverHeckeAlgebra P n) :
+    ((isIdempotentElem_contentIdempotent ν).compress z).val = contentIdempotent ν * z :=
+  (isIdempotentElem_contentIdempotent ν).val_compress_of_commute
+    ((isMulCentral_contentIdempotent ν).comm z)
+
+/-- A sequence idempotent `e(i)`, compressed to `R(ν)`, is idempotent. -/
+theorem isIdempotentElem_compress_e (ν : I →₀ ℕ) (i : Fin n → I) :
+    IsIdempotentElem ((isIdempotentElem_contentIdempotent (P := P) ν).compress (e i)) := by
+  simpa only [IsIdempotentElem.compressAlgHom_apply] using
+    (isIdempotentElem_e P n i).map ((isIdempotentElem_contentIdempotent (P := P) ν).compressAlgHom k
+      (isMulCentral_contentIdempotent ν))
+
+/-- Sequence idempotents of other contents vanish when compressed to the content corner. -/
+@[simp]
+theorem compress_e_eq_zero_of_content_ne {ν : I →₀ ℕ} (i : Fin n → I) (hi : content i ≠ ν) :
+    (isIdempotentElem_contentIdempotent (P := P) ν).compress (e i) = 0 :=
+  Subtype.ext (by
+    rw [val_compress_contentIdempotent, contentIdempotent_mul_e, ite_eq_right hi,
+      IsIdempotentElem.Corner.val_zero])
+
 /-- Projecting a compressed element retains precisely the sequences of the chosen content. -/
 theorem val_compress_contentIdempotent_mul_e (ν : I →₀ ℕ)
     (x : QuiverHeckeAlgebra P n) (i : Fin n → I) :

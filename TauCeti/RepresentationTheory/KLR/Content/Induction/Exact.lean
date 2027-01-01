@@ -83,8 +83,7 @@ private theorem val_val_shuffleVector
     (shuffleVector (P := P) (β := β) (ν := ν) ω u).val.val =
       ((ω u).map psi).prod * concatIdempotent P n m β ν := by
   rw [shuffleVector, IsIdempotentElem.InductionBimodule.val_mk,
-    IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress_of_commute
-      _ ((isMulCentral_contentIdempotent (β + ν)).comm _),
+    IsIdempotentElem.Corner.val_mul, val_compress_contentIdempotent,
     val_contentConcatIdempotent, (isMulCentral_contentIdempotent (β + ν)).comm, mul_assoc,
     contentIdempotent_add_mul_concatIdempotent]
 
@@ -203,6 +202,18 @@ instance : Module.Free
         (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner)
       (contentConcat P n m β ν)) :=
   .of_basis (inductionBimoduleShuffleBasis P β ν (permCoxeterSystem (n + m)).reducedWord
+    (fun u _ ↦ (permCoxeterSystem (n + m)).isReduced_reducedWord u)
+    (fun u _ ↦ (permCoxeterSystem (n + m)).wordProd_reducedWord u))
+
+instance : Module.Finite
+    ((isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+      (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner)ᵐᵒᵖ
+    ((isIdempotentElem_contentConcatIdempotent P n m β ν).InductionBimodule
+      (A := (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+        (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner)
+      (contentConcat P n m β ν)) := by
+  classical
+  exact .of_basis (inductionBimoduleShuffleBasis P β ν (permCoxeterSystem (n + m)).reducedWord
     (fun u _ ↦ (permCoxeterSystem (n + m)).isReduced_reducedWord u)
     (fun u _ ↦ (permCoxeterSystem (n + m)).wordProd_reducedWord u))
 

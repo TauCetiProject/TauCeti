@@ -154,10 +154,7 @@ def contentStrandRevCornerPieceEquiv (ν : I →₀ ℕ) (i j : Fin n → I) (d 
         ((isIdempotentElem_contentIdempotent ν).compress (e (j ∘ Fin.rev)))) := by
   refine (contentStrandRevEquiv ν).toLinearEquiv.ofSubmodules _ _ ?_
   ext x
-  have he (l : Fin n → I) :
-      IsIdempotentElem ((isIdempotentElem_contentIdempotent ν).compress (e (P := P) l)) := by
-    simpa only [IsIdempotentElem.compressAlgHom_apply] using (isIdempotentElem_e P n l).map
-      ((isIdempotentElem_contentIdempotent ν).compressAlgHom k (isMulCentral_contentIdempotent ν))
+  have he (l : Fin n → I) := isIdempotentElem_compress_e (P := P) ν l
   simp only [Submodule.mem_map_equiv, Submodule.mem_inf, mem_cornerSubmodule_iff k (he _) (he _),
     ← AlgEquiv.toLinearEquiv_symm, contentStrandRevEquiv_symm, AlgEquiv.toLinearEquiv_apply,
     mem_contentGradedPiece_iff, val_contentStrandRevEquiv, strandRevEquiv_mem_gradedPiece_iff]

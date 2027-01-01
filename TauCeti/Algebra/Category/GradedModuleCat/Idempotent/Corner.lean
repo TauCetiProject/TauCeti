@@ -41,6 +41,7 @@ functors of graded cyclotomic quiver Hecke algebras.
 
 * `TauCeti.GradedModuleCat.isHomogeneous_smul_top`: for `e` of degree zero, `eM` is a homogeneous
   submodule.
+* `TauCeti.GradedModuleCat.map_subtype_submodule_smul_top_piece`: its degree-`p` piece is `e • Mₚ`.
 * `IsIdempotentElem.mem_gradedCornerObj_piece_iff`: the degree-`p` elements of `eM` are those of
   degree `p` in `M`.
 * `IsIdempotentElem.gradedCornerFunctor_map_exact`: the graded corner functor preserves exact
@@ -66,19 +67,39 @@ variable {k : Type uk} {A : Type uA} [CommRing k] [Ring A] [Algebra k A]
 
 namespace TauCeti.GradedModuleCat
 
+/-- The action of an element of degree zero commutes with taking homogeneous components. -/
+theorem smul_coe_decompose (he₀ : e ∈ 𝒜 0) (M : GradedModuleCat.{v} 𝒜) (x : M) (p : ℤ) :
+    e • (DirectSum.decompose M.grading.piece x p : M) =
+      DirectSum.decompose M.grading.piece (e • x) p :=
+  DirectSum.map_decompose_shift M.grading.piece M.grading.piece
+    (DistribSMul.toAddMonoidHom M e) id Function.injective_id
+    (fun i z hz ↦ by simpa using SetLike.GradedSMul.smul_mem (B := M.grading.piece) he₀ hz) p x
+
 /-- For `e` of degree zero, the piece `eM` of a graded module is a homogeneous submodule: the
 homogeneous components of `e • y` are the products of `e` with those of `y`. -/
 theorem isHomogeneous_smul_top (he₀ : e ∈ 𝒜 0) (M : GradedModuleCat.{v} 𝒜) :
     DirectSum.SetLike.IsHomogeneous M.grading.piece (e • (⊤ : Submodule k M)) := by
   intro p x hx
   obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
-  have h : e • (DirectSum.decompose M.grading.piece y p : M) =
-      DirectSum.decompose M.grading.piece (e • y) p :=
-    DirectSum.map_decompose_shift M.grading.piece M.grading.piece
-      (DistribSMul.toAddMonoidHom M e) id Function.injective_id
-      (fun i z hz ↦ by simpa using SetLike.GradedSMul.smul_mem (B := M.grading.piece) he₀ hz) p y
-  rw [← h]
+  rw [← smul_coe_decompose he₀]
   exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
+
+/-- For `e` of degree zero, the degree-`p` piece of the homogeneous submodule `eM` is `e • Mₚ`. -/
+theorem map_subtype_submodule_smul_top_piece (he₀ : e ∈ 𝒜 0) (M : GradedModuleCat.{v} 𝒜) (p : ℤ) :
+    ((M.grading.submodule _ (isHomogeneous_smul_top he₀ M)).piece p).map
+        (e • (⊤ : Submodule k M)).subtype = e • M.grading.piece p := by
+  ext x
+  simp only [Submodule.mem_map, InternalGrading.mem_submodule_piece, Submodule.subtype_apply]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 x.property
+    have h := smul_coe_decompose he₀ M y p
+    rw [hy, DirectSum.decompose_of_mem_same _ hx] at h
+    exact h ▸ Submodule.smul_mem_pointwise_smul _ _ _ (SetLike.coe_mem _)
+  · intro hx
+    obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
+    exact ⟨⟨_, Submodule.smul_mem_pointwise_smul _ _ _ trivial⟩,
+      by simpa using SetLike.GradedSMul.smul_mem (B := M.grading.piece) he₀ hy, rfl⟩
 
 end TauCeti.GradedModuleCat
 
