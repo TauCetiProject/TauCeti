@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Cusp.LocalMultiplicity
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLevel
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Cusp
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.WithCenter
 
 /-!
@@ -34,6 +33,10 @@ open Matrix Matrix.ProjectiveSpecialLinearGroup MulAction OnePoint Subgroup
 open scoped MatrixGroups
 
 namespace Subgroup
+
+private theorem comap_map_sl2zToPSL2R (K : Subgroup SL(2, ℤ)) :
+    (K.map sl2zToPSL2R).comap sl2zToPSL2R = K.adjoinNegOne := by
+  rw [comap_map_eq, sl2zToPSL2R_ker, ← withCenter_def, withCenter_eq_adjoinNegOne]
 
 /-- The multiplicity over the level-one cusp is the least positive translation exponent
 at γ∞ for which either sign of the conjugated translation belongs to the subgroup. -/
@@ -65,8 +68,8 @@ theorem localMultiplicity_compactifiedQuotientMap_cuspOrbitOfSL2Z
   simp only [coe_mul, coe_inv, coe_pow, D, TauCeti.ModularGroup.cuspDatumInfty_generator,
     psl2zToPSL2R_mk, g]
   -- Pull the projective membership test back along SL₂(ℤ) → PSL₂(ℝ).
-  rw [← map_pow, ← map_mul, ← map_inv, ← map_mul, ← mem_comap, comap_map_eq]
-  rw [sl2zToPSL2R_ker, ← withCenter_def, withCenter_eq_adjoinNegOne, signedWidth_dvd_iff]
+  rw [← map_pow, ← map_mul, ← map_inv, ← map_mul, ← mem_comap, comap_map_sl2zToPSL2R,
+    signedWidth_dvd_iff]
 
 /-- In a tower of modular curves the signed width upstairs is the signed width downstairs
 times the local multiplicity of the intermediate map. -/
@@ -76,63 +79,22 @@ theorem signedWidth_eq_mul_localMultiplicity {H K : Subgroup SL(2, ℤ)}
     H.signedWidth γ = K.signedWidth γ *
       localMultiplicity (compactifiedQuotientMap h) (ofCusp (H.cuspOrbitOfSL2Z γ)) := by
   have hle := map_le_iff_le_comap.mp h
-  rw [comap_map_eq, sl2zToPSL2R_ker, ← withCenter_def, withCenter_eq_adjoinNegOne] at hle
-  have : K.adjoinNegOne.FiniteIndex := finiteIndex_of_le hle
-  have : K.FiniteIndex := by
-    constructor
-    rw [← relIndex_mul_index K.le_adjoinNegOne]
-    exact mul_ne_zero K.relIndex_adjoinNegOne_ne_zero FiniteIndex.index_ne_zero
-  have hc : cuspOrbitMap h (H.cuspOrbitOfSL2Z γ) = K.cuspOrbitOfSL2Z γ := by
-    apply Subtype.ext
-    rw [cuspOrbitMap_val, cuspOrbitOfSL2Z_val, cuspOrbitOfSL2Z_val]
-    rfl
+  rw [comap_map_sl2zToPSL2R] at hle
+  have : K.FiniteIndex := K.finiteIndex_adjoinNegOne_iff.mp (finiteIndex_of_le hle)
   have hk := K.map_sl2zToPSL2R_le_range_psl2zToPSL2R
   rw [← localMultiplicity_compactifiedQuotientMap_cuspOrbitOfSL2Z,
     ← compactifiedQuotientMap_comp h hk]
   rw [localMultiplicity_comp_of_eventually_mdifferentiableAt
     (.of_forall (mdifferentiable_compactifiedQuotientMap hk))
     (.of_forall (mdifferentiable_compactifiedQuotientMap h)),
-    compactifiedQuotientMap_ofCusp, hc, localMultiplicity_compactifiedQuotientMap_cuspOrbitOfSL2Z]
+    compactifiedQuotientMap_ofCusp, cuspOrbitMap_cuspOrbitOfSL2Z,
+    localMultiplicity_compactifiedQuotientMap_cuspOrbitOfSL2Z]
 
 end Subgroup
 
 namespace TauCeti
 
 variable (N : ℕ) [NeZero N] (γ : SL(2, ℤ))
-
-/-- Adjoining the central sign to Γ₀(N) leaves its arithmetic cusp width unchanged. -/
-@[simp]
-theorem signedWidth_Gamma0 :
-    (Gamma0 N).signedWidth γ = cuspWidthGamma0 N γ := by
-  refine Nat.dvd_right_iff_eq.mp fun m ↦ ?_
-  rw [signedWidth_dvd_iff, adjoinNegOne_eq_self_iff.mpr neg_one_mem_Gamma0, ← zpow_natCast,
-    conj_T_zpow_mem_Gamma0_iff_cuspWidthGamma0_dvd, Int.natCast_dvd_natCast]
-
-/-- The projective width for Γ₁(N). At level four the effective group equals the image of
-Γ₀(4), so the denominator enters the gcd squared. -/
-@[simp]
-theorem signedWidth_Gamma1 :
-    (Gamma1 N).signedWidth γ =
-      if N = 4 then cuspWidthGamma0 N γ else N / Int.gcd (γ 1 0) N := by
-  split
-  · subst N
-    rw [← signedWidth_adjoinNegOne, adjoinNegOne_Gamma1_eq_Gamma0 (by decide),
-      signedWidth_Gamma0]
-  next hN =>
-    refine Nat.dvd_right_iff_eq.mp fun m ↦ ?_
-    rw [signedWidth_dvd_iff, ← conj_T_pow_mem_Gamma1_iff]
-    by_cases h : N ∣ 2
-    · rw [adjoinNegOne_eq_self_iff.mpr (neg_one_mem_Gamma1_iff.mpr h)]
-    rw [mem_adjoinNegOne_iff]
-    refine or_iff_left ?_
-    intro hm
-    rw [← neg_mul, ← mul_neg, ← zpow_natCast] at hm
-    have hd := dvd_two_sub_trace_of_conj_mem_Gamma1 hm
-    rw [SpecialLinearGroup.coe_neg, ModularGroup.coe_T_zpow] at hd
-    norm_num [Matrix.trace_fin_two] at hd
-    have h4 : N ∣ 4 := by exact_mod_cast hd
-    have hle := Nat.le_of_dvd (by decide : 0 < 4) h4
-    interval_cases N <;> contradiction
 
 /-- At a cusp of denominator c let g = gcd(c,N). The ramification index of X₁(N) → X₀(N)
 is gcd(g,N/g), except at level four where the map is an isomorphism. -/

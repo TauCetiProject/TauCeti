@@ -9,6 +9,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.ArithmeticSubgroups
 -- `Subgroup.index_smul`: conjugation preserves the index.
 import TauCeti.GroupTheory.Index.Map
+import TauCeti.GroupTheory.Index.Basic
 -- `card_center_subgroupOf_eq_two_iff` and `mapGL_neg_one` for the `SL` facts.
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 -- `index_map_mk'_of_neg_one_mem` and its companion: the index of the image in `PSL(2, R)`.
@@ -77,6 +78,12 @@ theorem projectiveIndex_def (H : Subgroup G) : H.projectiveIndex = H.adjoinNegOn
 /-- `±H` has finite index whenever `H` does. -/
 instance finiteIndex_adjoinNegOne (H : Subgroup G) [H.FiniteIndex] : H.adjoinNegOne.FiniteIndex :=
   finiteIndex_of_le H.le_adjoinNegOne
+
+/-- Adjoining `-1` preserves and reflects finiteness of the index. -/
+@[simp]
+theorem finiteIndex_adjoinNegOne_iff (H : Subgroup G) :
+    H.adjoinNegOne.FiniteIndex ↔ H.FiniteIndex :=
+  ⟨fun _ ↦ finiteIndex_of_finiteIndex_subgroupOf H H.adjoinNegOne, fun _ ↦ inferInstance⟩
 
 /-- The projective index divides the index. -/
 theorem projectiveIndex_dvd_index (H : Subgroup G) : H.projectiveIndex ∣ H.index :=
