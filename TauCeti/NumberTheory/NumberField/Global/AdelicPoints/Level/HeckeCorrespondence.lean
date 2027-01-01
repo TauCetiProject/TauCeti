@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Subgroup.Conjugates
-public import TauCeti.NumberTheory.HeckeRing.Basic
+public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Covering
 public import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 
@@ -27,13 +27,15 @@ statement about `p₁` gives one about `p₂`.
 
 The correspondence depends only on the double coset `UgV`: it relates `[x]` to the points `[x h]`
 with `h ∈ UgV`, and the spaces `X_{U_g}` of two representatives are homeomorphic over `X_U × X_V`.
-Now let `K` be a number field, let the arithmetic groups `G(K) ∩ x U x⁻¹` be torsion free, for
-instance at a neat level `U`, and let `U` and `K_∞ ∩ G(𝔸_K)^1` be compact. Then the fibre of `p₁`
-over `[x]` is the set of left cosets `hV` in `UgV`, and `p₂` sends the point of `hV` to `[x h]`.
-Hence pulling back a function along `p₂` and summing over the fibres of `p₁` is the action of the
-double coset `UgV` by the sum over its left cosets. If moreover `V` is open and `K_∞` is closed
-and large enough, `p₁` is a finite covering. Its degree `[U : U ∩ gVg⁻¹]` is the degree of
-`UgV` in the Hecke ring.
+Now let `K` be a number field, let `G` be of finite type and let `U` and `K_∞ ∩ G(𝔸_K)^1` be
+compact. If the arithmetic group `G(K) ∩ x U x⁻¹` is torsion free, for instance at a neat level `U`,
+the fibre of `p₁` over `[x]` is the set of left cosets `hV` in `UgV`, and `p₂` sends the point of
+`hV` to `[x h]`. Hence, when `UgV` is a finite union of left cosets of `V`, for instance for `V`
+open, pulling back a function along `p₂` and summing over the fibre of `p₁` is the action of the
+double coset `UgV` by the sum over its left cosets. If all these arithmetic groups are torsion free,
+`V` is open, `K_∞` is closed and `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)`, then `p₁` is a finite
+covering. Its degree `[U : U ∩ gVg⁻¹]` is the number of left cosets of `V` in `UgV`, the degree
+`HeckeCoset.degree` of the double coset; for `U = V` this is its degree in the Hecke ring of `U`.
 
 ## Main definitions
 
@@ -60,7 +62,8 @@ and large enough, `p₁` is a finite covering. Its degree `[U : U ∩ gVg⁻¹]`
   `TauCeti.AdelicPoints.LevelQuotient.natCard_preimage_heckeFst_eq_degree`,
   `TauCeti.AdelicPoints.LevelQuotient.natCard_preimage_heckeSnd`: their degrees.
 * `TauCeti.AdelicPoints.LevelQuotient.finsum_heckeFst_heckeSnd`: the sum of `f ∘ p₂` over a fibre of
-  `p₁`, as a sum over representatives of the left cosets in `UgV`.
+  `p₁`, as a sum over representatives of the left cosets in `UgV`. Both sums are `∑ᶠ`, which
+  is `0` when infinitely many terms are nonzero.
 
 ## References
 
@@ -83,11 +86,6 @@ variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
 
 /-! ### The two maps -/
 
-/-- Conjugation by `g⁻¹` carries `U ∩ gVg⁻¹` onto `V ∩ g⁻¹Ug`. -/
-private theorem mem_mackeySubgroup_iff_conj_mem (u : FiniteAdelicPoints R K H) :
-    u ∈ mackeySubgroup g V U ↔ g⁻¹ * u * g ∈ mackeySubgroup g⁻¹ U V := by
-  simp [mul_assoc, and_comm]
-
 /-- **The first map of the Hecke correspondence** `T_g`: the level map `X_{U ∩ gVg⁻¹} → X_U`,
 `[x] ↦ [x]`. -/
 noncomputable def heckeFst :
@@ -100,7 +98,7 @@ noncomputable def heckeFst :
 `TauCeti.AdelicPoints.LevelQuotient.heckeSnd_heckeTranspose`). -/
 noncomputable def heckeTranspose :
     LevelQuotient (mackeySubgroup g V U) Kinf ≃ₜ LevelQuotient (mackeySubgroup g⁻¹ U V) Kinf :=
-  translate g (mem_mackeySubgroup_iff_conj_mem U V g)
+  translate g fun _ ↦ mem_mackeySubgroup_iff_conj_mem
 
 /-- **The second map of the Hecke correspondence** `T_g`: the map `X_{U ∩ gVg⁻¹} → X_V`,
 `[x] ↦ [x g]`. It is the Hecke translation by `g` followed by a level map. -/
@@ -110,6 +108,17 @@ noncomputable def heckeSnd :
 
 /-- The first map of the Hecke correspondence is the level map. -/
 theorem heckeFst_def : heckeFst U V Kinf g = levelMap mackeySubgroup_le_right le_rfl :=
+  (rfl)
+
+/-- The transpose is the Hecke translation by `g`. -/
+theorem heckeTranspose_def :
+    heckeTranspose U V Kinf g = translate g fun _ ↦ mem_mackeySubgroup_iff_conj_mem :=
+  (rfl)
+
+/-- The second map of the Hecke correspondence `T_g` is the transpose followed by the first map of
+`T_{g⁻¹}`. -/
+theorem heckeSnd_def :
+    heckeSnd U V Kinf g = heckeFst V U Kinf g⁻¹ ∘ heckeTranspose U V Kinf g :=
   (rfl)
 
 variable {U V Kinf g}
@@ -126,11 +135,17 @@ theorem heckeTranspose_mk (x : AdelicPoints R K H) :
     heckeTranspose U V Kinf g (mk _ Kinf x) = mk _ Kinf (x * finiteEmbed R K H g) :=
   translate_mk _ _ x
 
+/-- The inverse of the transpose sends the class of `x` to the class of `x g⁻¹`. -/
+@[simp]
+theorem heckeTranspose_symm_mk (x : AdelicPoints R K H) :
+    (heckeTranspose U V Kinf g).symm (mk _ Kinf x) = mk _ Kinf (x * (finiteEmbed R K H g)⁻¹) :=
+  translate_symm_mk _ _ x
+
 /-- The second map of `T_g` sends the class of `x` to the class of `x g`. -/
 @[simp]
 theorem heckeSnd_mk (x : AdelicPoints R K H) :
     heckeSnd U V Kinf g (mk _ Kinf x) = mk V Kinf (x * finiteEmbed R K H g) := by
-  rw [heckeSnd, Function.comp_apply, heckeTranspose_mk, heckeFst_mk]
+  rw [heckeSnd_def, Function.comp_apply, heckeTranspose_mk, heckeFst_mk]
 
 /-- The first map of `T_{g⁻¹}` is the second map of `T_g`, after the transpose. -/
 @[simp]
@@ -204,9 +219,13 @@ theorem exists_heckeFst_eq_and_heckeSnd_eq_iff {x : AdelicPoints R K H} {q : Lev
 noncomputable def heckeCongr {u v : FiniteAdelicPoints R K H} (hu : u ∈ U) (hv : v ∈ V) :
     LevelQuotient (mackeySubgroup (u * g * v) V U) Kinf ≃ₜ
       LevelQuotient (mackeySubgroup g V U) Kinf :=
-  translate u fun w ↦ by
-    rw [mackeySubgroup_conj hu hv, Subgroup.mem_pointwise_smul_iff_inv_smul_mem]
-    simp [MulAut.smul_def]
+  translate u fun _ ↦ mem_mackeySubgroup_mul_mul_iff hu hv
+
+/-- Changing the representative by `u` and `v` is the Hecke translation by `u`. -/
+theorem heckeCongr_def {u v : FiniteAdelicPoints R K H} (hu : u ∈ U) (hv : v ∈ V) :
+    heckeCongr (Kinf := Kinf) (g := g) hu hv =
+      translate u fun _ ↦ mem_mackeySubgroup_mul_mul_iff hu hv :=
+  (rfl)
 
 /-- Changing the representative by `u` and `v` sends the class of `x` to the class of `x u`. -/
 @[simp]
@@ -215,6 +234,15 @@ theorem heckeCongr_mk {u v : FiniteAdelicPoints R K H} (hu : u ∈ U) (hv : v �
     heckeCongr (Kinf := Kinf) (g := g) hu hv (mk _ Kinf x) =
       mk _ Kinf (x * finiteEmbed R K H u) :=
   translate_mk _ _ x
+
+/-- The inverse of the change of representative by `u` and `v` sends the class of `x` to the class
+of `x u⁻¹`. -/
+@[simp]
+theorem heckeCongr_symm_mk {u v : FiniteAdelicPoints R K H} (hu : u ∈ U) (hv : v ∈ V)
+    (x : AdelicPoints R K H) :
+    (heckeCongr (Kinf := Kinf) (g := g) hu hv).symm (mk _ Kinf x) =
+      mk _ Kinf (x * (finiteEmbed R K H u)⁻¹) :=
+  translate_symm_mk _ _ x
 
 /-- Changing the representative is compatible with the maps to `X_U`. -/
 @[simp]
@@ -325,9 +353,34 @@ theorem isFiniteCover_heckeSnd (htf : ∀ x, IsMulTorsionFree (levelArithmetic x
   (isFiniteCover_heckeFst htf hV hU hKc hK hKH g⁻¹).comp
     (heckeTranspose U V Kinf g).isFiniteCover
 
+/-- **The degree of a Hecke correspondence.** If the arithmetic groups `Γ_{x,U}` are torsion free
+and `U` and `K_∞ ∩ G(𝔸_K)^1` are compact, every fibre of the first map of `T_g` has
+`[U : U ∩ gVg⁻¹]` points. If the index is infinite, both sides are `0`. -/
+theorem natCard_preimage_heckeFst (htf : ∀ x, IsMulTorsionFree (levelArithmetic x U))
+    (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
+    (hK : IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
+      Set (AdelicPoints (𝓞 K) K H))) (g : FiniteAdelicPoints (𝓞 K) K H)
+    (q : LevelQuotient U Kinf) :
+    Nat.card (heckeFst U V Kinf g ⁻¹' {q}) = (mackeySubgroup g V U).relIndex U :=
+  natCard_preimage_levelMap htf _ hU hK q
+
+/-- **The degree of a Hecke correspondence is the degree of its double coset** `UgV`, the number of
+left cosets of `V` in `UgV`. If there are infinitely many, both sides are `0`. -/
+theorem natCard_preimage_heckeFst_eq_degree
+    (htf : ∀ x, IsMulTorsionFree (levelArithmetic x U))
+    (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
+    (hK : IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
+      Set (AdelicPoints (𝓞 K) K H))) (g : FiniteAdelicPoints (𝓞 K) K H)
+    (q : LevelQuotient U Kinf) :
+    Nat.card (heckeFst U V Kinf g ⁻¹' {q}) =
+      (HeckeCoset.mk U V (⟨g, Submonoid.mem_top g⟩ : (⊤ : Submonoid _))).degree := by
+  rw [natCard_preimage_heckeFst htf hU hK, HeckeCoset.degree_mk, mackeySubgroup_def,
+    Subgroup.inf_relIndex_left, Subgroup.toConjAct_smul_eq_mulAut_conj_smul]
+
 section Fiber
 
-variable (htf : ∀ x, IsMulTorsionFree (levelArithmetic x U))
+variable (x : AdelicPoints (𝓞 K) K H)
+  (htf : IsMulTorsionFree (levelArithmetic (finiteProjection (𝓞 K) K H x) U))
   (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
   (hK : IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
     Set (AdelicPoints (𝓞 K) K H)))
@@ -335,41 +388,26 @@ variable (htf : ∀ x, IsMulTorsionFree (levelArithmetic x U))
 
 include htf hU hK
 
-/-- **The degree of a Hecke correspondence.** If the arithmetic groups `Γ_{x,U}` are torsion free
-and `U` and `K_∞ ∩ G(𝔸_K)^1` are compact, every fibre of the first map of `T_g` has
-`[U : U ∩ gVg⁻¹]` points. If the index is infinite, both sides are `0`. -/
-theorem natCard_preimage_heckeFst (q : LevelQuotient U Kinf) :
-    Nat.card (heckeFst U V Kinf g ⁻¹' {q}) = (mackeySubgroup g V U).relIndex U :=
-  natCard_preimage_levelMap htf _ hU hK q
-
-/-- **The degree of a Hecke correspondence is the degree of its double coset** `UgV`, the number of
-left cosets of `V` in `UgV`. -/
-theorem natCard_preimage_heckeFst_eq_degree (q : LevelQuotient U Kinf) :
-    Nat.card (heckeFst U V Kinf g ⁻¹' {q}) =
-      (HeckeCoset.mk U V (⟨g, Submonoid.mem_top g⟩ : (⊤ : Submonoid _))).degree := by
-  rw [natCard_preimage_heckeFst htf hU hK, HeckeCoset.degree_mk, mackeySubgroup_def,
-    Subgroup.inf_relIndex_left, Subgroup.toConjAct_smul_eq_mulAut_conj_smul]
-
-/-- **The fibre of the first map of a Hecke correspondence.** If the arithmetic groups `Γ_{x,U}` are
-torsion free and `U` and `K_∞ ∩ G(𝔸_K)^1` are compact, the fibre of `p₁` over `[x]` is in bijection
-with the left cosets of `V` in `UgV`, the `U`-orbit of `gV`. The coset `ugV` corresponds to `[x u]`;
-the second map of `T_g` sends the point of `hV` to `[x h]`
+/-- **The fibre of the first map of a Hecke correspondence.** If the arithmetic group `Γ_{x_f,U}`
+is torsion free and `U` and `K_∞ ∩ G(𝔸_K)^1` are compact, the fibre of `p₁` over `[x]` is in
+bijection with the left cosets of `V` in `UgV`, the `U`-orbit of `gV`. The coset `ugV` corresponds
+to `[x u]`; the second map of `T_g` sends the point of `hV` to `[x h]`
 (`TauCeti.AdelicPoints.LevelQuotient.heckeSnd_heckeFiberEquiv`). -/
-noncomputable def heckeFiberEquiv (x : AdelicPoints (𝓞 K) K H) :
+noncomputable def heckeFiberEquiv :
     orbit U (g : FiniteAdelicPoints (𝓞 K) K H ⧸ V) ≃ heckeFst U V Kinf g ⁻¹' {mk U Kinf x} :=
   calc
     _ ≃ U ⧸ (mackeySubgroup g V U).subgroupOf U :=
       (orbitEquivQuotientStabilizer U _).trans
         (Subgroup.quotientEquivOfEq (stabilizer_eq_mackeySubgroup_subgroupOf g V U))
     _ ≃ levelMap mackeySubgroup_le_right le_rfl ⁻¹' {mk U Kinf x} :=
-      quotientEquivPreimageLevelMap htf _ hU hK x
+      quotientEquivPreimageLevelMap x htf _ hU hK
     _ ≃ heckeFst U V Kinf g ⁻¹' {mk U Kinf x} :=
       Set.equivOfEq (congrArg (· ⁻¹' {mk U Kinf x}) (heckeFst_def U V Kinf g).symm)
 
 /-- The coset `ugV` corresponds to the point `[x u]` of the fibre over `[x]`. -/
 @[simp]
-theorem coe_heckeFiberEquiv_smul (x : AdelicPoints (𝓞 K) K H) (u : U) :
-    (heckeFiberEquiv htf hU hK g x ⟨u • (g : FiniteAdelicPoints (𝓞 K) K H ⧸ V),
+theorem coe_heckeFiberEquiv_smul (u : U) :
+    (heckeFiberEquiv x htf hU hK g ⟨u • (g : FiniteAdelicPoints (𝓞 K) K H ⧸ V),
       mem_orbit _ u⟩ : LevelQuotient (mackeySubgroup g V U) Kinf) =
       mk _ Kinf (x * finiteEmbed (𝓞 K) K H u) := by
   have h : orbitEquivQuotientStabilizer U (g : FiniteAdelicPoints (𝓞 K) K H ⧸ V)
@@ -380,44 +418,40 @@ theorem coe_heckeFiberEquiv_smul (x : AdelicPoints (𝓞 K) K H) (u : U) :
 /-- **The second map on a fibre of the first**: it sends the point of the fibre over `[x]` given by
 the coset `hV ⊆ UgV` to `[x h]`. -/
 @[simp]
-theorem heckeSnd_heckeFiberEquiv (x : AdelicPoints (𝓞 K) K H) {h : FiniteAdelicPoints (𝓞 K) K H}
+theorem heckeSnd_heckeFiberEquiv {h : FiniteAdelicPoints (𝓞 K) K H}
     (hh : (h : FiniteAdelicPoints (𝓞 K) K H ⧸ V) ∈ orbit U (g : FiniteAdelicPoints (𝓞 K) K H ⧸ V)) :
-    heckeSnd U V Kinf g (heckeFiberEquiv (V := V) htf hU hK g x ⟨h, hh⟩ :
+    heckeSnd U V Kinf g (heckeFiberEquiv (V := V) x htf hU hK g ⟨h, hh⟩ :
       LevelQuotient (mackeySubgroup g V U) Kinf) =
       mk V Kinf (x * finiteEmbed (𝓞 K) K H h) := by
-  obtain ⟨u, hu⟩ := id hh
-  have hv : (u * g)⁻¹ * h ∈ V := QuotientGroup.eq.1 hu
+  obtain ⟨u, hu⟩ := mem_orbit_iff.1 hh
+  -- `U` acts on `G(𝔸_f)/V` by multiplication of representatives, so `u g V = h V`.
+  have hv : (u * g)⁻¹ * h ∈ V := by
+    rw [← QuotientGroup.eq, ← hu, Subgroup.smul_def, Quotient.smul_coe, smul_eq_mul]
   have hp : (⟨h, hh⟩ : orbit U (g : FiniteAdelicPoints (𝓞 K) K H ⧸ V)) = ⟨u • g, mem_orbit _ u⟩ :=
     Subtype.ext hu.symm
   rw [hp, coe_heckeFiberEquiv_smul, heckeSnd_mk, mul_assoc, ← map_mul,
     ← mk_mul_finiteEmbed_of_mem hv, mul_assoc, ← map_mul, mul_inv_cancel_left]
 
-/-- **A Hecke correspondence acts by the double coset.** Let the arithmetic groups `Γ_{x,U}` be
+/-- **A Hecke correspondence acts by the double coset.** Let the arithmetic group `Γ_{x_f,U}` be
 torsion free and `U` and `K_∞ ∩ G(𝔸_K)^1` compact, and let `UgV` be the disjoint union of the left
 cosets `a i V`. Then pulling back a function `f` on `X_V` along `p₂` and summing over the fibre of
-`p₁` at `[x]` gives `∑ f [x (a i)]`. -/
+`p₁` at `[x]` gives `∑ᶠ i, f [x (a i)]`. If there are finitely many cosets, for instance for `V`
+open, these are ordinary finite sums. In general both sides are `0` when infinitely many terms are
+nonzero. -/
 theorem finsum_heckeFst_heckeSnd {ι M : Type*} [AddCommMonoid M]
-    {a : ι → FiniteAdelicPoints (𝓞 K) K H}
-    (ha : Function.Injective fun i ↦ (a i : FiniteAdelicPoints (𝓞 K) K H ⧸ V))
-    (hg : DoubleCoset.doubleCoset g (U : Set (FiniteAdelicPoints (𝓞 K) K H)) V =
-      ⋃ i, (a i * ·) '' (V : Set (FiniteAdelicPoints (𝓞 K) K H)))
-    (f : LevelQuotient V Kinf → M) (x : AdelicPoints (𝓞 K) K H) :
+    {a : ι → FiniteAdelicPoints (𝓞 K) K H} (ha : U.IsCosetSystem V g a)
+    (f : LevelQuotient V Kinf → M) :
     ∑ᶠ p : heckeFst U V Kinf g ⁻¹' {mk U Kinf x}, f (heckeSnd U V Kinf g p) =
       ∑ᶠ i, f (mk V Kinf (x * finiteEmbed (𝓞 K) K H (a i))) := by
-  have hmem (h : FiniteAdelicPoints (𝓞 K) K H) :
-      (h : FiniteAdelicPoints (𝓞 K) K H ⧸ V) ∈ orbit U (g : FiniteAdelicPoints (𝓞 K) K H ⧸ V) ↔
-        ∃ i, (a i : FiniteAdelicPoints (𝓞 K) K H ⧸ V) = h := by
-    rw [← mem_doubleCoset_iff_mk_mem_orbit, hg]
-    simp [QuotientGroup.eq]
-  let b (i : ι) : orbit U (g : FiniteAdelicPoints (𝓞 K) K H ⧸ V) := ⟨a i, (hmem _).2 ⟨i, rfl⟩⟩
-  have hb : Function.Bijective b :=
-    ⟨fun i j hij ↦ ha (congrArg Subtype.val hij), fun ⟨c, hc⟩ ↦ by
-      obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective c
-      obtain ⟨i, hi⟩ := (hmem h).1 hc
-      exact ⟨i, Subtype.ext hi⟩⟩
-  refine (finsum_eq_of_bijective _ ((heckeFiberEquiv htf hU hK g x).bijective.comp hb)
-    fun i ↦ ?_).symm
-  rw [Function.comp_apply, heckeSnd_heckeFiberEquiv]
+  have himage : QuotientGroup.mk '' DoubleCoset.doubleCoset g (U : Set _) V =
+      orbit U (g : FiniteAdelicPoints (𝓞 K) K H ⧸ V) := by
+    rw [← preimage_orbit_eq_doubleCoset, Set.image_preimage_eq _ QuotientGroup.mk_surjective]
+  let e := ha.equivCosets.trans (Set.equivOfEq himage)
+  have he (i : ι) : (e i : FiniteAdelicPoints (𝓞 K) K H ⧸ V) = a i := by simp [e]
+  rw [← finsum_comp_equiv (e.trans (heckeFiberEquiv x htf hU hK g))]
+  refine finsum_congr fun i ↦ ?_
+  have hi : e i = ⟨a i, he i ▸ (e i).property⟩ := Subtype.ext (he i)
+  rw [Equiv.trans_apply, hi, heckeSnd_heckeFiberEquiv]
 
 end Fiber
 
@@ -430,7 +464,7 @@ theorem natCard_preimage_heckeSnd (htf : ∀ x, IsMulTorsionFree (levelArithmeti
       Set (AdelicPoints (𝓞 K) K H))) (g : FiniteAdelicPoints (𝓞 K) K H)
     (q : LevelQuotient V Kinf) :
     Nat.card (heckeSnd U V Kinf g ⁻¹' {q}) = (mackeySubgroup g⁻¹ U V).relIndex V := by
-  rw [← natCard_preimage_heckeFst htf hV hK g⁻¹ q, heckeSnd, Set.preimage_comp]
+  rw [← natCard_preimage_heckeFst htf hV hK g⁻¹ q, heckeSnd_def, Set.preimage_comp]
   exact Nat.card_preimage_of_injective (heckeTranspose U V Kinf g).injective
     (by simp [(heckeTranspose U V Kinf g).surjective.range_eq])
 

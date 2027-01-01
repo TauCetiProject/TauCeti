@@ -7,11 +7,15 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.DoubleCoset
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 
 /-!
-# Conjugates of principal congruence levels in `GL_n(𝔸_f)`
+# Conjugates of congruence levels in `GL_n(𝔸_f)`
 
 For a Dedekind domain `R` with fraction field `K` and a finite index type `ι`, write `K(N)` for
 the principal congruence level `IsDedekindDomain.FiniteAdeleRing.principalLevel K ι N` of an ideal
@@ -23,6 +27,9 @@ continuous, so the elements that conjugation by `g` carries into `K(N)` form a n
 neighbourhoods of `1` meet in one, a single level `K(M)` has all of finitely many conjugates
 `g_k⁻¹ K(M) g_k` inside given levels `K(N_k)`.
 
+For `GL₂`, the level `K₀(N)` is the intersection of `GL₂(Ô)` with its conjugate by `diag(1, t)`,
+where `t` is an integral finite idele with ideal `N`.
+
 ## Main results
 
 * `IsDedekindDomain.FiniteAdeleRing.comap_conj_principalLevel_mem_nhds`: for `N ≠ ⊥`, the
@@ -33,6 +40,8 @@ neighbourhoods of `1` meet in one, a single level `K(M)` has all of finitely man
 * `IsDedekindDomain.FiniteAdeleRing.mul_transvectionUnit_mul_inv_mem_principalLevel`: the conjugate
   `k e_{ab}(t) k⁻¹` of an elementary matrix lies in `K(N)` if `t` lies in `r d² Ô`, where `r ∈ N`
   and `d` is a common denominator of the entries of `k` and `k⁻¹`.
+* `IsDedekindDomain.FiniteAdeleRing.mackeySubgroup_diagonal_range_integralGL`:
+  `GL₂(Ô) ∩ g GL₂(Ô) g⁻¹ = K₀(N)` for `g = diag(1, t)` and `N` the ideal of `t`.
 
 ## References
 
@@ -121,5 +130,37 @@ theorem mul_transvectionUnit_mul_inv_mem_principalLevel {N : Ideal R} {r : R} (h
       split_ifs <;> simp
     rw [AddSubgroupClass.coe_sub, MulMemClass.coe_mul, Subalgebra.coe_algebraMap, h1]
     exact sub_eq_iff_eq_add'.2 h
+
+/-- **`K₀(N)` as an intersection of conjugates**: for an integral finite idele `t` with ideal `N`
+and `g = diag(1, t)`, the level `GL₂(Ô) ∩ g GL₂(Ô) g⁻¹` is `K₀(N)`. -/
+theorem mackeySubgroup_diagonal_range_integralGL (t : integralFiniteIdeles R K) :
+    mackeySubgroup (GeneralLinearGroup.diagonal ![1, (t : 𝔸ᶠ[R, K]ˣ)])
+      (integralGL K (Fin 2)).range (integralGL K (Fin 2)).range =
+        level0 K (toIntegralIdeal t : Ideal R) := by
+  -- `diag(1, t)⁻¹` is `diag(t, 1)` up to a scalar, so both conjugate in the same way.
+  have hdiag : scalar (Fin 2) (t : 𝔸ᶠ[R, K]ˣ)⁻¹ *
+      GeneralLinearGroup.diagonal ![(t : 𝔸ᶠ[R, K]ˣ), 1] =
+        (GeneralLinearGroup.diagonal ![1, (t : 𝔸ᶠ[R, K]ˣ)])⁻¹ := by
+    rw [eq_inv_iff_mul_eq_one, mul_assoc, diagGL_fin_two_mul_swap, ← map_mul, mul_one,
+      inv_mul_cancel, map_one]
+  have hconj := forall_conj_eq_iff_exists_scalar_mul_eq.2 ⟨_, hdiag⟩
+  have hval : (integralAdeles R K).val.toRingHom = algebraMap (integralAdeles R K) 𝔸ᶠ[R, K] :=
+    RingHom.ext fun a ↦ (Algebra.algebraMap_ofSubsemiring_apply _ a).symm
+  have key (w : GL (Fin 2) (integralAdeles R K)) :
+      (GeneralLinearGroup.diagonal ![1, (t : 𝔸ᶠ[R, K]ˣ)])⁻¹ * integralGL K (Fin 2) w *
+          GeneralLinearGroup.diagonal ![1, (t : 𝔸ᶠ[R, K]ˣ)] ∈ (integralGL K (Fin 2)).range ↔
+        w ∈ GL2K0 (completedIdeal K (toIntegralIdeal t : Ideal R)) := by
+    have h := hconj (integralGL K (Fin 2) w)
+    rw [inv_inv] at h
+    rw [h, MonoidHom.range_eq_map, ← GL2K0_top, GL2K0.mem_iff, completedIdeal_toIntegralIdeal,
+      ← Ideal.mul_top (Ideal.span _), integralGL_def, hval]
+    exact diagGL_mul_map_mul_inv_mem_map_GL2K0_iff (Algebra.algebraMap_ofSubsemiring_apply _ _) ⊤ w
+  ext u
+  rw [mem_mackeySubgroup_iff, level0_def, Subgroup.mem_map]
+  constructor
+  · rintro ⟨⟨w, rfl⟩, hw⟩
+    exact ⟨w, (key w).1 hw, rfl⟩
+  · rintro ⟨w, hw, rfl⟩
+    exact ⟨⟨w, rfl⟩, (key w).2 hw⟩
 
 end IsDedekindDomain.FiniteAdeleRing
