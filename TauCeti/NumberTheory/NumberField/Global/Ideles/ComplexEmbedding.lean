@@ -45,6 +45,8 @@ All in the namespace `TauCeti.GlobalNumberFields`:
   place is injective and determines the place.
 * `complexIdeleClassMap_injective`, `complexIdeleClassMap_left_inj`: an embedding that is not
   real gives an injective homomorphism, and every embedding is determined by its homomorphism.
+* `coe_ideleClassNorm_realIdeleClassMap`, `coe_ideleClassNorm_complexIdeleClassMap`: the norms of
+  the idele classes in the images.
 -/
 
 public section
@@ -53,7 +55,7 @@ noncomputable section
 
 open NumberField NumberField.ComplexEmbedding NumberField.InfinitePlace
 open NumberField.InfinitePlace.Completion
-open scoped AdeleGaloisAction
+open scoped AdeleGaloisAction NNReal
 
 attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
 
@@ -172,6 +174,23 @@ theorem complexIdeleClassMap_left_inj {τ τ' : K →+* ℂ} :
   have hi : i = star i := complexIdeleClassMap_injective hτ <| by
     rw [← complexIdeleClassMap_conjugate, hc, h]
   exact absurd (congrArg (fun u : ℂˣ ↦ (u : ℂ).im) hi) (by norm_num [i])
+
+/-- The idele class norm of the class of a real number `r` at an infinite place `v` is `|r|` if `v`
+is real, and `|r|²` if `v` is complex. -/
+@[simp]
+theorem coe_ideleClassNorm_realIdeleClassMap (v : InfinitePlace K) (r : ℝˣ) :
+    ((ideleClassNorm (realIdeleClassMap v r) : ℝ≥0) : ℝ) = |(r : ℝ)| ^ v.mult := by
+  rw [realIdeleClassMap_apply, IdeleClassGroup.ofCompletion_apply, ideleClassNorm_mk,
+    coe_ideleNorm_ofCompletion, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    completionNormalizedAbsValue_ofReal]
+
+/-- The idele class norm on the image of the homomorphism `ℂˣ → C_K` of a complex embedding is
+`z ↦ |z|²`, whether or not the embedding is real. -/
+@[simp]
+theorem coe_ideleClassNorm_complexIdeleClassMap (τ : K →+* ℂ) (z : ℂˣ) :
+    ((ideleClassNorm (complexIdeleClassMap τ z) : ℝ≥0) : ℝ) = ‖(z : ℂ)‖ ^ 2 := by
+  rw [complexIdeleClassMap_apply rfl, IdeleClassGroup.ofCompletion_apply, ideleClassNorm_mk,
+    coe_ideleNorm_ofCompletion, completionNormalizedAbsValue_complexNorm]
 
 end NumberField
 

@@ -72,6 +72,7 @@ orientations, and the antipodal map has orientation sign `(-1)^(n+1)` for every 
   circle of `ℂ` at `z` is positive exactly when it points counterclockwise,
   `Re z Im w - Im z Re w > 0`, equivalently `Im (conj z * w) > 0`
   (`Complex.orientation_eq_orientationAt_sphereOrientation_iff_im_conj_mul`).
+* `TauCeti.orientable_circle`: the unit circle `Circle` of `ℂ` is orientable.
 * `TauCeti.circleTangentBasis`: a positively oriented tangent basis of the unit circle of `ℂ`.
 * `TauCeti.isOrientationPreservingAt_sphere_iff_im_conj_mul`,
   `TauCeti.isOrientationReversingAt_sphere_iff_im_conj_mul`: a self-map of the unit circle of `ℂ`
@@ -430,6 +431,11 @@ section Circle
 open scoped ComplexConjugate
 
 attribute [local instance] finrank_real_complex_fact'
+
+/-- The unit circle `Circle` of `ℂ` is orientable, for instance by the outward-normal orientation of
+`sphere (0 : ℂ) 1`. -/
+instance orientable_circle : Orientable (𝓡 1) Circle :=
+  orientable_sphere (E := ℂ) (n := 1)
 
 /-- A tangent basis `c` of the unit circle of `ℂ` at `z` is positive for the outward-normal
 orientation exactly when its vector `w`, read in `ℂ`, points counterclockwise:
