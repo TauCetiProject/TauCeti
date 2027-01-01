@@ -187,6 +187,14 @@ lemma extEquiv_restrict (F : Sheaf J AddCommGrpCat.{max w v}) {X Y : C} (f : X �
   congr 3
   exact (freeIso_hom_naturality J f).symm
 
+/-- `extEquiv` is compatible with a morphism `φ : F ⟶ G` of coefficient sheaves. -/
+lemma extEquiv_comp_mk₀ {F G : Sheaf J AddCommGrpCat.{max w v}} (φ : F ⟶ G) {X : C} {n : ℕ}
+    (x : Ext.{max w v} ((uliftFreeYonedaSheafFunctor.{w} J).obj X) F n) :
+    extEquiv G X n (x.comp (Ext.mk₀ φ) (add_zero n)) =
+      (extEquiv F X n x).comp (Ext.mk₀ ((sheafEquiv J).functor.map φ)) (add_zero n) := by
+  rw [extEquiv_apply, extEquiv_apply, ← Adjunction.extEquiv_naturality_right₀,
+    Ext.comp_assoc_of_third_deg_zero]
+
 /-- Under `extEquiv` and `Sheaf.H'AddEquivExt`, restriction of cohomology classes on `ULiftHom C`
 along `ULiftHom.up.map f` is restriction of `Ext` classes along
 `ℤ[ULift (yoneda.obj X)] ⟶ ℤ[ULift (yoneda.obj Y)]`. -/
