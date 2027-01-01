@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Topology.Separation.Basic
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Weil divisors as finite integer combinations of points
@@ -388,9 +389,7 @@ lemma weightedDegree_apply (w : X → ℤ) (D : WeilDivisor X) :
 /-- The weighted degree is the finite sum `∑ᶠ x, D x * w x` over all points. -/
 lemma weightedDegree_eq_finsum (w : X → ℤ) (D : WeilDivisor X) :
     weightedDegree w D = ∑ᶠ x, D x * w x := by
-  rw [weightedDegree_apply, Finsupp.sum]
-  exact (finsum_eq_sum_of_support_subset (fun x => D x * w x) fun x hx =>
-    Finsupp.mem_support_iff.2 (left_ne_zero_of_mul (Function.mem_support.1 hx))).symm
+  simp only [weightedDegree_eq_weight, Finsupp.weight_eq_finsum, smul_eq_mul]
 
 /-- **The weighted degree on a fundamental domain.** If `p : Y → X` maps `S` bijectively onto `X`,
 then the weighted degree of `D` is the sum of `D (p y) * w (p y)` over `y ∈ S`. For instance, a
