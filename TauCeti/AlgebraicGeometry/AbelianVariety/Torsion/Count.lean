@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.SeparablePoints
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
 
 /-!
@@ -38,6 +39,8 @@ group `E(Ω)[p]` of an elliptic curve has order `1` or `p`, although `E[p]` has 
   `Ω` is a separably closed extension of `K`.
 * `AbelianVariety.natCard_torsionBy_geometricPoints_of_dim_eq`: `#A(Ω)[n] = |n|^{2g}` for such
   `n` and `Ω`, if `A` has dimension `g`.
+* `AbelianVariety.natCard_ker_zpowGroupHom_of_dim_eq`: the same count for the rational points of `A`
+  over a separably closed field.
 * `AbelianVariety.nonempty_torsionBy_geometricPoints_addEquiv_pi_zmod`: `A(Ω)[n] ≅ (ℤ/n)^{2g}`.
 
 ## References
@@ -48,7 +51,7 @@ group `E(Ω)[p]` of an elliptic curve has order `1` or `p`, although `E[p]` has 
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry MonoidalCategory
 open scoped CategoryTheory.MonObj
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
@@ -86,6 +89,18 @@ theorem natCard_torsionBy_geometricPoints_of_dim_eq {g : ℕ} (hg : A.dim = g) {
     (hn : (n : K) ≠ 0) :
     Nat.card (AddSubgroup.torsionBy (A.Points Ω) n) = n.natAbs ^ (2 * g) := by
   rw [A.natCard_torsionBy_geometricPoints Ω hn, A.deg_mulBy_of_dim_eq hg]
+
+/-- **The number of rational `n`-torsion points.** If `A` has dimension `g` over a separably closed
+field `K` and `n` is an integer nonzero in `K`, then `A` has `|n|^{2g}` rational points killed by
+`n`. This is `natCard_torsionBy_geometricPoints_of_dim_eq` for `Ω = K`, stated for the sections of
+`A` over `Spec K`. -/
+theorem natCard_ker_zpowGroupHom_of_dim_eq [IsSepClosed K] {g : ℕ} (hg : A.dim = g) {n : ℤ}
+    (hn : (n : K) ≠ 0) :
+    Nat.card (zpowGroupHom n :
+      (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) →* (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver)).ker =
+        n.natAbs ^ (2 * g) := by
+  rw [ker_zpowGroupHom_eq_torsionBy, ← A.natCard_torsionBy_geometricPoints_of_dim_eq K hg hn]
+  exact Nat.card_congr ((specSectionsMulEquiv K A.toOver).toAdditive.torsionByCongr n).toEquiv
 
 /-- **The geometric torsion of an abelian variety.** If `A` has dimension `g` and `n` is a natural
 number nonzero in `K`, then `A(Ω)[n]` is isomorphic to `(ℤ/n)^{2g}` for every separably closed

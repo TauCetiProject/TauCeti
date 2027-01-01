@@ -145,8 +145,7 @@ private theorem heckeOperator_mem_stage (b : J'.HeckeFunctionAlgebra ℂ) :
   intro f hf
   obtain ⟨hJ, hΓ, hN⟩ := mem_uniformGrowthStage.1 hf
   refine mem_uniformGrowthStage.2 ⟨mem_level_iff_le_stabilizer.2 fun t ht ↦ ?_,
-    heckeOperator_apply_mem (fun t _ f hf ↦ by
-      simpa using rightTranslate_mem_leftInvariant hf (1, t)) hΓ,
+    heckeOperator_mem_leftInvariant b hΓ,
     heckeOperator_apply_mem (fun t _ f hf ↦ by
       simpa using rightTranslate_mem_uniformGrowth (1, t)
         (H.isBigO_rpow_comp_mul_right N (1, t)) hf) hN⟩

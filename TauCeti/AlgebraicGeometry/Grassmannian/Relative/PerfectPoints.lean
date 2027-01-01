@@ -191,9 +191,7 @@ theorem exists_iso_perfectPointsFunctor_grassmannianOver {F : PerfectFpAlgCat.{u
     (fun U ↦ U.property.isOpenChart_fromSpecOver) (fun K hK y ↦ ?_) (fun K hK U V θ θ' h ↦ ?_)
     ?_
   · let := hK.toField
-    obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset
-      (TopologicalSpace.Opens.mem_top (Over.Hom.left y (IsLocalRing.closedPoint K.obj)))
-    exact ⟨⟨U, hU⟩, hU.exists_map_fromSpecOver_eq_iff_closedPoint_mem.2 hxU⟩
+    exact X.exists_affineOpens_map_fromSpecOver_eq y
   · let := hK.toField
     have hxU := U.property.exists_map_fromSpecOver_eq_iff_closedPoint_mem.1 ⟨θ, rfl⟩
     have hxV := V.property.exists_map_fromSpecOver_eq_iff_closedPoint_mem.1 ⟨θ', h.symm⟩

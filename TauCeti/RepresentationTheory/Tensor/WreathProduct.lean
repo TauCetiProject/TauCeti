@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Tensor.External
 public import TauCeti.RepresentationTheory.Tensor.Induction.Basic
 import TauCeti.RepresentationTheory.Tensor.Induction.Trace
+import TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # The representation `σ ≀ τ` of a wreath product
@@ -31,10 +33,9 @@ For finite-dimensional complex representations `σ` and `τ` and `D = Sₖ`, `ι
 inducing `σ ≀ τ` from `Sₖ ≀ Sₘ` to `Sₘₖ` corresponds under the Frobenius characteristic to the
 plethysm of the symmetric function of `τ` with that of `σ`.
 
-For finite `ι` and finite free modules `M` and `N` over a nontrivial commutative semiring, the
-dimension `(dim M) ^ |ι| * dim N` of `(⨂ i : ι, M) ⊗ N` is computed by
-`Module.finrank_tensorProduct` and by `Module.finrank_piTensorProduct`, which is in
-`TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic`.
+For finite `ι` and free modules `M` and `N` over a commutative semiring satisfying the strong rank
+condition, the space of `σ ≀ τ` has dimension `(dim M) ^ |ι| * dim N`
+(`Representation.finrank_asModule_wreathRep`).
 
 ## Main definitions
 
@@ -44,6 +45,9 @@ dimension `(dim M) ^ |ι| * dim N` of `(⨂ i : ι, M) ⊗ N` is computed by
   equivalence, in each argument.
 
 ## Main results
+
+* `Representation.finrank_asModule_wreathRep`: for finite `ι` and free modules `M` and `N`, the
+  representation `σ ≀ τ` has dimension `(dim M) ^ |ι| * dim N`.
 
 * `Representation.wreathRep_eq_tprod`: `σ ≀ τ` as a tensor product of two representations of the
   wreath product.
@@ -100,6 +104,19 @@ theorem wreathRep_eq_tprod (σ : Representation R D M) (τ : Representation R (E
 
 variable {σ : Representation R D M} {σ' : Representation R D M'}
   {τ : Representation R (Equiv.Perm ι) N} {τ' : Representation R (Equiv.Perm ι) N'}
+
+/-! ### The dimension -/
+
+/-- **The dimension of `σ ≀ τ`.** For finite `ι` and free modules `M` and `N` over a commutative
+semiring satisfying the strong rank condition, the representation `σ ≀ τ` has dimension
+`(dim M) ^ |ι| * dim N`. This holds for modules of any rank, with `finrank` equal to `0` for a free
+module of infinite rank. -/
+theorem finrank_asModule_wreathRep [Fintype ι] [StrongRankCondition R] [Module.Free R M]
+    [Module.Free R N] (σ : Representation R D M) (τ : Representation R (Equiv.Perm ι) N) :
+    Module.finrank R (σ.wreathRep τ).asModule =
+      Module.finrank R M ^ Fintype.card ι * Module.finrank R N := by
+  rw [(σ.wreathRep τ).asModuleEquiv.finrank_eq, Module.finrank_tensorProduct,
+    Module.finrank_piTensorProduct, Finset.prod_const, Finset.card_univ]
 
 /-! ### Functoriality -/
 
