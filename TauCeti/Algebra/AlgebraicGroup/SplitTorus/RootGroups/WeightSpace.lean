@@ -49,10 +49,11 @@ central subgroup of `G` is contained in `T`.
   tangent vectors with values in the weight space of `α_i`, over an `R`-algebra.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
   nontrivial weight of `T` on `Lie G` is a root of `P`.
-* `TauCeti.SplitMaximalTorus.RootGroups.exists_map_root_eq_of_adjointWeightSpace_ne_bot`: the same
-  for a diagonalizable group that acts through a homomorphism to `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_baseChange_subset_range_root`: the
   same after every base change.
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_map_root_eq_of_adjointWeightSpace_ne_bot`: if a
+  diagonalizable group acts through a homomorphism to `T`, then its nontrivial weights on `Lie G`
+  are pullbacks of roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
   the nontrivial weights are exactly the roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_ofAdd_root_pow_eq_bot`: if `P` is

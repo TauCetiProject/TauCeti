@@ -48,10 +48,10 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
 * `TauCeti.SplitMaximalTorus.RootGroups.hasOppositeRootRelation` and
   `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mul_opposite`: the relation between opposite root
   groups, for algebras in any universe.
-* `TauCeti.SplitMaximalTorus.RootGroups.map_corootPoints_eq_one`: a homomorphism from the points of
-  `G` that is trivial on `x_i` is trivial on the coroot `α_i^∨`.
 * `TauCeti.SplitMaximalTorus.RootGroups.opposite_mul_rootPoints`: the same relation in the other
   order.
+* `TauCeti.SplitMaximalTorus.RootGroups.map_corootPoints_eq_one`: a homomorphism from the points of
+  `G` that is trivial on `x_i` is trivial on the coroot `α_i^∨`.
 * `TauCeti.SplitMaximalTorus.RootGroups.map_rootHom_reflectionPerm_comp_eq`: homomorphisms from `G`
   which agree on `T` and `x_i` agree on `x_{-i}`.
 

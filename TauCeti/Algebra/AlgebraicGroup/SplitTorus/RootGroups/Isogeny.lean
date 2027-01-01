@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.OneParameter
 public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Basic
+import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Finite
@@ -18,8 +19,7 @@ import TauCeti.Algebra.Polynomial.Laurent.Regular
 import TauCeti.LinearAlgebra.Dual.FiniteIndex
 import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.RootSystem.Reduced
-import TauCeti.QuantumGroups.QuantumInteger.FiniteOrder
-import TauCeti.QuantumGroups.QuantumInteger.Transcendental
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
 # The isogeny of root data induced by an isogeny of split groups
@@ -209,9 +209,8 @@ theorem coroot'_map_eq_of_rootHom_comp_eq [P.IsReduced] {p : ℕ} [ExpChar R p]
   obtain ⟨n', c', hc', hn', h'⟩ := D.exists_rootHom_reflectionPerm_comp_eq hφ D' hu hi
   -- Compare the two relations between opposite root groups at the generic point `t`.
   let t := Units.mk0 (RatFunc.X : RatFunc R) RatFunc.transcendental_X.ne_zero
-  have ht : ¬IsOfFinOrder t := Units.isOfFinOrder_val.not.mp
-    (isGenericQuantumParameter_iff_ne_zero_and_not_isOfFinOrder.mp
-      (isGenericQuantumParameter_ratFunc_X R)).2
+  have ht : ¬IsOfFinOrder t := Units.isOfFinOrder_val.not.mp <|
+    isOfFinOrder_iff_pow_eq_one.not.mpr fun ⟨_, hm, h1⟩ ↦ RatFunc.transcendental_X.pow_ne_one hm h1
   let b := algebraMap R (RatFunc R) c * (t - 1 : RatFunc R) ^ p ^ n
   have hs : 1 + b * algebraMap R (RatFunc R) c' ≠ 0 := by
     have h1 : b * algebraMap R (RatFunc R) c' = algebraMap (Polynomial R) (RatFunc R)
