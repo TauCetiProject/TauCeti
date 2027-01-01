@@ -25,6 +25,8 @@ finiteness statements for heights count.
 ## Main results
 
 * `TauCeti.SchemePointTopology.Points.degreeLE_mono`: the set grows with `D`.
+* `TauCeti.SchemePointTopology.Points.mapsTo_map_degreeLE`: morphisms over `K` preserve the bound
+  on the degree.
 * `TauCeti.SchemePointTopology.Points.mem_degreeLE_finrank`: when `Ω` is finite over `K`, every
   point has degree at most `[Ω : K]`.
 -/
@@ -60,6 +62,13 @@ variable (Ω f) in
 /-- A point of degree at most `D` has degree at most every `D' ≥ D`. -/
 theorem degreeLE_mono : Monotone (degreeLE (Ω := Ω) f) :=
   fun _ _ hD _ ⟨F, hF, hFD, y, hy⟩ ↦ ⟨F, hF, hFD.trans hD, y, hy⟩
+
+/-- A morphism over `K` sends points of degree at most `D` to points of degree at most `D`: the
+image of a point defined over `F` is defined over `F`. -/
+theorem mapsTo_map_degreeLE {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of K)} (g : X ⟶ Y)
+    (hg : g ≫ fY = f) (D : ℕ) :
+    Set.MapsTo (map g hg) (degreeLE (Ω := Ω) f D) (degreeLE fY D) :=
+  fun _ ⟨F, hF, hFD, y, hy⟩ ↦ ⟨F, hF, hFD, y ≫ g, by rw [map_val, ← hy, Category.assoc]⟩
 
 /-- When `Ω` is finite over `K`, every point with values in `Ω` has degree at most `[Ω : K]`:
 it is defined over the top intermediate field. -/
