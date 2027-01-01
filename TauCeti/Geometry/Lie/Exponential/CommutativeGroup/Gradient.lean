@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Analysis.Calculus.DifferentialForm.SimplyConnected
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.SimplyConnected
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Tangent.Lattice
 import TauCeti.Topology.Covering.LiftOn
 
 /-!

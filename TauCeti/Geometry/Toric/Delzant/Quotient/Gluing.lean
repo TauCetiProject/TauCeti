@@ -133,14 +133,11 @@ theorem exists_isToricOrbifoldIso_delzantLevel_of_forall_exists
     hZ.surjective_hom.denseRange.preconnectedSpace hπ
   -- The orbifold is the Delzant quotient, which is compact and connected.
   have hne' : (facetPolyhedron i u c).Nonempty := hne.imp fun _ ↦ And.left
-  have := compactSpace_delzantQuotient (i := i) (u := u) (c := c) hb
   have := DelzantQuotient.connectedSpace hβ hb hne'
-  -- The kernel of `πΔ` is the kernel torus, by definition (`MonoidHom.coe_toMultiplicative_ker`).
-  let e : DelzantQuotient i u c ≃ₜ Quotient (orbitRel πΔ.ker (delzantLevel i u c)) :=
-    DelzantQuotient.homeomorphOrbitRelQuotient i u c
-  have : CompactSpace (Quotient (orbitRel πΔ.ker (delzantLevel i u c))) := e.compactSpace
-  have : PreconnectedSpace (Quotient (orbitRel πΔ.ker (delzantLevel i u c))) :=
-    e.surjective.denseRange.preconnectedSpace e.continuous
+  have : CompactSpace (Quotient (orbitRel πΔ.ker (delzantLevel i u c))) :=
+    DelzantQuotient.compactSpace_orbitRelQuotient hb
+  have : ConnectedSpace (Quotient (orbitRel πΔ.ker (delzantLevel i u c))) :=
+    DelzantQuotient.connectedSpace_orbitRelQuotient hβ hb hne'
   have : Nonempty (delzantLevel i u c) :=
     (DelzantQuotient.mk_surjective (Classical.arbitrary (DelzantQuotient i u c))).nonempty
   have hμΔ (z) : (LinearMap.toContinuousLinearMap (μΔ z) : StrongDual ℝ V) =
