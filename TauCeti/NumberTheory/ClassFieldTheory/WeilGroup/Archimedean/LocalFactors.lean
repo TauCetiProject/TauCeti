@@ -253,17 +253,17 @@ theorem isNegOneScalar_add_iff {x y : RealWeilRepRing} (hx : x ∈ effectiveCone
   rintro ⟨hxx, hyy, hxy⟩ k (hk | hk) l (hl | hl)
   exacts [hxx k hk l hl, hxy k hk l hl, (hxy l hl k hk).symm, hyy k hk l hl]
 
-/-- `-1` acts trivially on the trivial character. -/
+/-- `-1` acts by a scalar on the trivial character, whose only doubled weight is `0`. -/
 @[simp]
 theorem isNegOneScalar_one : (1 : RealWeilRepRing).IsNegOneScalar := by
   simp [isNegOneScalar_iff]
 
-/-- `-1` acts trivially on the sign character. -/
+/-- `-1` acts by a scalar on the sign character, whose only doubled weight is `0`. -/
 @[simp]
 theorem isNegOneScalar_sign : sign.IsNegOneScalar := by
   simp [isNegOneScalar_iff]
 
-/-- `-1` acts on `I_w` by the scalar `(-1) ^ w`. -/
+/-- `-1` acts by a scalar on `I_w`: its doubled weights `w` and `-w` have the same parity. -/
 @[simp]
 theorem isNegOneScalar_ind (w : ℤ) : (ind w).IsNegOneScalar := by
   have h : w ≡ -w [ZMOD 2] := Int.modEq_iff_dvd.2 ⟨-w, by ring⟩
