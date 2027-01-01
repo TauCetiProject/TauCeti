@@ -473,8 +473,8 @@ private theorem smul_smul_mul_comm {R B : Type*} [Mul B] [SMul R B] [IsScalarTow
 
 /-- A power of a product of two scalars acts on products as the product of the powers, even if the
 scalars do not commute with each other. -/
-private theorem mul_pow_smul_mul_eq {R B : Type*} [Monoid R] [Mul B] [SMul R B] [IsScalarTower R R B]
-    [IsScalarTower R B B] [SMulCommClass R B B] (t u : R) (k : ℕ) (b c : B) :
+private theorem mul_pow_smul_mul_eq {R B : Type*} [Monoid R] [Mul B] [SMul R B]
+    [IsScalarTower R R B] [IsScalarTower R B B] [SMulCommClass R B B] (t u : R) (k : ℕ) (b c : B) :
     (t * u) ^ k • (b * c) = t ^ k • u ^ k • (b * c) := by
   have hmul (r s : R) (x : B) : (r * s) • x = r • s • x := smul_assoc r s x
   induction k generalizing b c with
