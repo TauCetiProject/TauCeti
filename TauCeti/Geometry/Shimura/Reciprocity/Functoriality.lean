@@ -72,6 +72,8 @@ open scoped TauCeti.PointTopology
 
 namespace TauCeti.Shimura.PureDatum.SpecialPair
 
+open AdelicPoints (LocallySymmetricSpace)
+
 noncomputable section
 
 variable {D D' : PureDatum} {K : Subgroup D.FiniteAdelicPoints} {L : Subgroup D'.FiniteAdelicPoints}
@@ -89,7 +91,7 @@ theorem reflexField_le_of_map_mk_eq_mk (g : D ⟶ D')
     (hg : ∀ k ∈ K, g.mapFiniteAdelicPoints k ∈ L)
     (h : AnalyticPoints.map g hg (.mk K P.point a) = .mk L Q.point b) :
     Q.datum.reflexField ≤ P.datum.reflexField := by
-  rw [AnalyticPoints.map_mk, AnalyticPoints.mk_eq_mk_iff] at h
+  rw [AnalyticPoints.map_mk, LocallySymmetricSpace.mk_eq_mk_iff] at h
   obtain ⟨q, k, -, hq, -⟩ := h
   exact reflexField_le_of_mapPoint_eq (g ≫ conj q) (by rw [comp_mapPoint, conj_mapPoint, hq])
 
@@ -107,15 +109,15 @@ theorem map_galoisConj_finiteIdeleArtinMap (g : D ⟶ D')
     AnalyticPoints.map g hg (P.galoisConj hK (finiteIdeleArtinMap _ s) a) =
       Q.galoisConj hL (finiteIdeleArtinMap _
         (Units.map (finiteAdeleNorm Q.datum.reflexField P.datum.reflexField) s)) b := by
-  rw [AnalyticPoints.map_mk, AnalyticPoints.mk_eq_mk_iff] at h
+  rw [AnalyticPoints.map_mk, LocallySymmetricSpace.mk_eq_mk_iff] at h
   obtain ⟨q, k, hk, hq, rfl⟩ := h
   -- `g` followed by conjugation by `q` sends `h` to `h'`, so it carries `r_h(s)` to `r_{h'}(N(s))`
   have hr := mapFiniteAdelicPoints_finiteIdelicReflexNorm (P := P) (Q := Q) (g ≫ conj q)
     (by rw [comp_mapPoint, conj_mapPoint, hq]) s
   rw [comp_mapFiniteAdelicPoints, conj_mapFiniteAdelicPoints] at hr
   rw [galoisConj_finiteIdeleArtinMap, galoisConj_finiteIdeleArtinMap, AnalyticPoints.map_mk,
-    map_mul, ← hr, hq, ← mul_assoc, AnalyticPoints.mk_mul_of_mem _ _ hk,
-    ← AnalyticPoints.mk_smul_smul q]
+    map_mul, ← hr, hq, ← mul_assoc, LocallySymmetricSpace.mk_mul_of_mem _ _ hk,
+    ← LocallySymmetricSpace.mk_smul_smul q]
   simp [AdelicPoints.rational_smul_def, mul_assoc]
 
 variable [Algebra (AlgebraicClosure Q.datum.reflexField) (AlgebraicClosure P.datum.reflexField)]
@@ -144,7 +146,7 @@ section Independence
 
 /-- The reflex field of a special pair `(T, h)` depends only on the point `[h, a]_K`. -/
 theorem reflexField_eq_of_mk_eq_mk {P Q : D.SpecialPair} {a b : D.FiniteAdelicPoints}
-    (h : AnalyticPoints.mk K P.point a = .mk K Q.point b) :
+    (h : LocallySymmetricSpace.mk K P.point a = .mk K Q.point b) :
     P.datum.reflexField = Q.datum.reflexField :=
   le_antisymm
     (reflexField_le_of_map_mk_eq_mk (K := K) (L := K) (𝟙 D) (by simp) (by simpa using h.symm))
@@ -161,7 +163,7 @@ theorem galoisConj_eq_galoisConj_of_mk_eq_mk {P Q : D.SpecialPair} {a b : D.Fini
     [IsScalarTower Q.datum.reflexField (AlgebraicClosure Q.datum.reflexField)
       (AlgebraicClosure P.datum.reflexField)]
     (hK : IsOpen (K : Set D.FiniteAdelicPoints))
-    (h : AnalyticPoints.mk K P.point a = .mk K Q.point b)
+    (h : LocallySymmetricSpace.mk K P.point a = .mk K Q.point b)
     (σ : Field.absoluteGaloisGroup P.datum.reflexField) :
     P.galoisConj hK σ a = Q.galoisConj hK (Field.absoluteGaloisGroup.mapOfAlgebra
       Q.datum.reflexField P.datum.reflexField σ) b := by
@@ -172,7 +174,7 @@ variable (P : D.SpecialPair) (hK : IsOpen (K : Set D.FiniteAdelicPoints))
 /-- **Independence of the representative.** For a fixed special pair `(T, h)`, the conjugate
 `σ[h, a]_K` depends only on the point `[h, a]_K`. -/
 theorem galoisConj_congr {a b : D.FiniteAdelicPoints}
-    (h : AnalyticPoints.mk K P.point a = .mk K P.point b)
+    (h : LocallySymmetricSpace.mk K P.point a = .mk K P.point b)
     (σ : Field.absoluteGaloisGroupAbelianization P.datum.reflexField) :
     P.galoisConj hK σ a = P.galoisConj hK σ b := by
   obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective σ
@@ -224,7 +226,7 @@ def galoisAction : Field.absoluteGaloisGroupAbelianization P.datum.reflexField �
 /-- The element `σ` sends the point `[h, a]_K` to its conjugate `σ[h, a]_K`. -/
 @[simp]
 theorem coe_galoisAction_mk (σ : Field.absoluteGaloisGroupAbelianization P.datum.reflexField)
-    (a : D.FiniteAdelicPoints) (ha : AnalyticPoints.mk K P.point a ∈ heckeOrbit K P.point) :
+    (a : D.FiniteAdelicPoints) (ha : LocallySymmetricSpace.mk K P.point a ∈ heckeOrbit K P.point) :
     (P.galoisAction hK σ ⟨.mk K P.point a, ha⟩ : AnalyticPoints D K) = P.galoisConj hK σ a := by
   rw [galoisAction, MonoidHom.toHomPerm_apply_apply]
   -- An element of `Function.End` is applied as a function, here the one given in `galoisAction`.
@@ -235,12 +237,12 @@ theorem levelMap_galoisAction {K' : Subgroup D.FiniteAdelicPoints}
     (hK' : IsOpen (K' : Set D.FiniteAdelicPoints)) (hKK' : K' ≤ K)
     (σ : Field.absoluteGaloisGroupAbelianization P.datum.reflexField)
     (z : heckeOrbit K' P.point) :
-    AnalyticPoints.levelMap hKK' (P.galoisAction hK' σ z) =
-      P.galoisAction hK σ ⟨AnalyticPoints.levelMap hKK' z,
+    LocallySymmetricSpace.levelMap (E := D.Point) hKK' (P.galoisAction hK' σ z) =
+      P.galoisAction hK σ ⟨LocallySymmetricSpace.levelMap hKK' z,
         image_levelMap_heckeOrbit hKK' P.point ▸ Set.mem_image_of_mem _ z.property⟩ := by
   obtain ⟨z, hz⟩ := z
   obtain ⟨a, rfl⟩ := mem_heckeOrbit.1 hz
-  simp only [AnalyticPoints.levelMap_mk, coe_galoisAction_mk, P.levelMap_galoisConj hK hK']
+  simp only [LocallySymmetricSpace.levelMap_mk, coe_galoisAction_mk, P.levelMap_galoisConj hK hK']
 
 /-- The reciprocity action on the Hecke orbit of `h` commutes with right translation by
 `G(𝔸_f)`. -/
@@ -249,12 +251,12 @@ theorem rightTranslation_galoisAction {K' : Subgroup D.FiniteAdelicPoints}
     (hg : ∀ k ∈ K, g⁻¹ * k * g ∈ K')
     (σ : Field.absoluteGaloisGroupAbelianization P.datum.reflexField)
     (z : heckeOrbit K P.point) :
-    AnalyticPoints.rightTranslation g hg (P.galoisAction hK σ z) =
-      P.galoisAction hK' σ ⟨AnalyticPoints.rightTranslation g hg z,
+    LocallySymmetricSpace.rightTranslation (E := D.Point) g hg (P.galoisAction hK σ z) =
+      P.galoisAction hK' σ ⟨LocallySymmetricSpace.rightTranslation g hg z,
         image_rightTranslation_heckeOrbit hg P.point ▸ Set.mem_image_of_mem _ z.property⟩ := by
   obtain ⟨z, hz⟩ := z
   obtain ⟨a, rfl⟩ := mem_heckeOrbit.1 hz
-  simp only [AnalyticPoints.rightTranslation_mk, coe_galoisAction_mk,
+  simp only [LocallySymmetricSpace.rightTranslation_mk, coe_galoisAction_mk,
     P.rightTranslation_galoisConj hK hK']
 
 /-- **Functoriality of the reciprocity action.** Suppose that a morphism of data sends one special
