@@ -50,18 +50,20 @@ comparison.
   (`IsCompact.exists_mem_extremePoints_isMinOn`), so every direction lies in the normal cone at
   some vertex (`TauCeti.Toric.IsDelzant.isComplete_normalFan`).
 * **The face dictionary.** The cones of the normal fan are exactly the normal cones at the points
-  of `Δ` (`TauCeti.Toric.IsDelzant.mem_normalFan_cones_iff`), and for points of a Delzant polytope
-  the normal cone at `x` lies in the one at `y` exactly when every facet through `x` passes
-  through `y` (`TauCeti.Toric.IsDelzant.normalCone_le_normalCone_iff`). The face dictionary of
+  of `Δ` (`TauCeti.Toric.IsDelzant.mem_normalFan_cones_iff`), and for points of `Δ` the
+  normal cone at `x` lies in the one at `y` exactly when every facet through `x` passes
+  through `y` (`TauCeti.Toric.normalCone_le_normalCone_iff`). The face dictionary of
   `TauCeti.Geometry.Toric.Delzant.Face.Basic` indexes the nonempty faces of `Δ` by the sets of
   facets through their relative interior points, reversing inclusion; read through it, these two
   statements match the faces of `Δ` with the cones of the normal fan. In particular distinct
-  vertices have distinct normal cones (`TauCeti.Toric.IsDelzant.injOn_normalCone`).
+  vertices have distinct normal cones (`TauCeti.Toric.injOn_normalCone`).
 * **Rays.** The rays of the normal fan are the facets of the polytope: the ray of a facet is
   spanned by its normal, which is its primitive generator
   (`TauCeti.Toric.IsDelzant.facetRayEquiv`, `TauCeti.Toric.IsDelzant.primitiveGenerator_facetRay`),
   and it lies in the normal cone at a point exactly when the facet passes through the point
-  (`TauCeti.Toric.IsDelzant.toCone_facetRay_le_normalCone_iff`).
+  (`TauCeti.Toric.IsDelzant.toCone_facetRay_le_normalCone_iff`). Equivalently, the normal of a
+  facet lies in the normal cone at a point exactly when the facet passes through the point
+  (`TauCeti.Toric.IsDelzant.apply_mem_normalCone_iff`).
 * **Translations.** Translating the polytope, which shifts the moment map by a constant, does not
   change its normal fan (`TauCeti.Toric.IsDelzant.normalFan_add`).
 
@@ -243,6 +245,43 @@ theorem normalCone_inf_isFaceOf_left (hx : x ∈ facetPolyhedron i u c)
   exact PointedCone.isFaceOf_inf_ker fun w hw ↦
     sub_nonneg.2 (apply_le_apply_of_mem_normalCone hy hw)
 
+/-- **Facet normals in normal cones.** If some point `y` of the polyhedron lies on the facet `j`,
+then the normal `u j` lies in the normal cone at a point `x` of the polyhedron exactly when the
+facet passes through `x`. -/
+theorem apply_mem_normalCone_iff {j : ι} (hx : x ∈ facetPolyhedron i u c)
+    (hy : y ∈ facetPolyhedron i u c) (hj : j ∈ activeSet (facetPairing i u) c y) :
+    i (u j) ∈ normalCone i u c x ↔ j ∈ activeSet (facetPairing i u) c x := by
+  refine ⟨fun h ↦ ?_, apply_mem_normalCone⟩
+  rw [mem_activeSet, facetPairing_apply] at hj ⊢
+  exact le_antisymm ((apply_le_apply_of_mem_normalCone hy h).trans_eq hj)
+    (mem_facetPolyhedron.1 hx j)
+
+/-- **Normal cones determine the facets.** For points `x` and `y` of the polyhedron, the normal
+cone at `x` lies in the normal cone at `y` exactly when every facet through `x` passes
+through `y`. -/
+theorem normalCone_le_normalCone_iff (hx : x ∈ facetPolyhedron i u c)
+    (hy : y ∈ facetPolyhedron i u c) :
+    normalCone i u c x ≤ normalCone i u c y ↔
+      activeSet (facetPairing i u) c x ⊆ activeSet (facetPairing i u) c y :=
+  ⟨fun h _ hj ↦ (apply_mem_normalCone_iff hy hx hj).1 (h (apply_mem_normalCone hj)),
+    normalCone_mono⟩
+
+/-- Two points of the polyhedron have the same normal cone exactly when they lie on the same
+facets. -/
+theorem normalCone_eq_normalCone_iff (hx : x ∈ facetPolyhedron i u c)
+    (hy : y ∈ facetPolyhedron i u c) :
+    normalCone i u c x = normalCone i u c y ↔
+      activeSet (facetPairing i u) c x = activeSet (facetPairing i u) c y := by
+  rw [le_antisymm_iff, normalCone_le_normalCone_iff hx hy, normalCone_le_normalCone_iff hy hx,
+    subset_antisymm_iff]
+
+/-- Distinct vertices of the polyhedron have distinct normal cones. -/
+theorem injOn_normalCone [Finite ι] :
+    InjOn (normalCone i u c) ((facetPolyhedron i u c).extremePoints ℝ) := by
+  intro v hv v' hv' h
+  exact injOn_activeSet_extremePoints_facetPolyhedron hv hv'
+    ((normalCone_eq_normalCone_iff (extremePoints_subset hv) (extremePoints_subset hv')).1 h)
+
 /-- Translating a facet presentation by `y` translates its normal cones: the normal cone at `y + x`
 of the translated presentation is the normal cone at `x`. -/
 @[simp]
@@ -300,32 +339,12 @@ namespace IsDelzant
 variable (hΔ : IsDelzant i u c)
 include hΔ
 
-/-- **Normal cones determine the facets.** For points `x` and `y` of a Delzant polytope, the
-normal cone at `x` lies in the normal cone at `y` exactly when every facet through `x` passes
-through `y`. -/
-theorem normalCone_le_normalCone_iff (hi : IsIntegralLattice i)
-    (hx : x ∈ facetPolyhedron i u c) (hy : y ∈ facetPolyhedron i u c) :
-    normalCone i u c x ≤ normalCone i u c y ↔
-      activeSet (facetPairing i u) c x ⊆ activeSet (facetPairing i u) c y := by
-  refine ⟨fun h j hj ↦ ?_, normalCone_mono⟩
-  have hli := hΔ.linearIndepOn_real_activeSet hi hx
-  -- The normal `i (u j)` lies in the span of the normals through both points, which are linearly
-  -- independent together with it.
-  have hmem : i (u j) ∈ PointedCone.hull ℝ ((fun j ↦ i (u j)) ''
-      (activeSet (facetPairing i u) c x ∩ activeSet (facetPairing i u) c y)) := by
-    rw [← normalCone_inf_normalCone hx hy, inf_eq_left.2 h]
-    exact apply_mem_normalCone hj
-  exact ((hli.mono inter_subset_left).mem_span_iff.1 (PointedCone.hull_le_span ℝ _ hmem)
-    (hli.mono (insert_subset hj inter_subset_left))).2
-
-/-- Two points of a Delzant polytope have the same normal cone exactly when they lie on the same
-facets. -/
-theorem normalCone_eq_normalCone_iff (hi : IsIntegralLattice i)
-    (hx : x ∈ facetPolyhedron i u c) (hy : y ∈ facetPolyhedron i u c) :
-    normalCone i u c x = normalCone i u c y ↔
-      activeSet (facetPairing i u) c x = activeSet (facetPairing i u) c y := by
-  rw [le_antisymm_iff, hΔ.normalCone_le_normalCone_iff hi hx hy,
-    hΔ.normalCone_le_normalCone_iff hi hy hx, subset_antisymm_iff]
+/-- **Facet normals in normal cones.** The normal `u j` of a facet lies in the normal cone at a
+point of a Delzant polytope exactly when the facet passes through the point. -/
+theorem apply_mem_normalCone_iff (hx : x ∈ facetPolyhedron i u c) {j : ι} :
+    i (u j) ∈ normalCone i u c x ↔ j ∈ activeSet (facetPairing i u) c x := by
+  obtain ⟨y, hy, hyj⟩ := hΔ.irredundant j
+  exact Toric.apply_mem_normalCone_iff hx hy (hyj ▸ mem_singleton j)
 
 /-- **The rays of a normal cone.** The rays of the normal cone at a point of a Delzant polytope are
 indexed by the facets through the point: the ray of a facet `j` contains its normal `u j`
@@ -357,13 +376,6 @@ theorem primitiveGenerator_normalCone (hi : IsIntegralLattice i)
     ⟨(hΔ.apply_mem_iff_toricRayEquivActiveSet hi hx ρ _).2 rfl, hΔ.isPrimitive _⟩
 
 variable [Finite ι]
-
-/-- Distinct vertices of a Delzant polytope have distinct normal cones. -/
-theorem injOn_normalCone (hi : IsIntegralLattice i) :
-    InjOn (normalCone i u c) ((facetPolyhedron i u c).extremePoints ℝ) := by
-  intro v hv v' hv' h
-  exact injOn_activeSet_extremePoints_facetPolyhedron hv hv'
-    ((hΔ.normalCone_eq_normalCone_iff hi (extremePoints_subset hv) (extremePoints_subset hv')).1 h)
 
 /-- The *normal fan* of a Delzant polytope: the fan generated by the normal cones at its vertices.
 Its cones are the normal cones at all the points of the polytope
@@ -510,9 +522,7 @@ passes through the point. -/
 theorem toCone_facetRay_le_normalCone_iff (hi : IsIntegralLattice i)
     (hx : x ∈ facetPolyhedron i u c) {j : ι} :
     (hΔ.facetRay hi j).toCone.val ≤ normalCone i u c x ↔ j ∈ activeSet (facetPairing i u) c x := by
-  obtain ⟨y, hy, hyj⟩ := hΔ.irredundant j
-  rw [toCone_facetRay, ← image_singleton (f := fun j ↦ i (u j)), ← hyj, ← normalCone_def,
-    hΔ.normalCone_le_normalCone_iff hi hy hx, hyj, singleton_subset_iff]
+  rw [toCone_facetRay, Submodule.span_singleton_le_iff_mem, hΔ.apply_mem_normalCone_iff hx]
 
 /-! ### Translations -/
 
