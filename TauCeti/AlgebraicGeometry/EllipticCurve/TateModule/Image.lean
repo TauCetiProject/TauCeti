@@ -16,7 +16,6 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.NumberTheory.Padics.SpecialLinearGroup.Lifting
 import TauCeti.RepresentationTheory.AsGroupHom
-import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -91,8 +90,6 @@ theorem continuous_toMatrix_tateModuleGaloisRepresentation :
     Continuous fun σ : K ≃ₐ[F] K ↦
       LinearMap.toMatrix b b (W.tateModuleGaloisRepresentation ℓ σ) := by
   have : Module.Finite ℤ_[ℓ] (TateModule ℓ (W⁄K).toAffine.Point) := .of_basis b
-  have := isModuleTopology_of_finite_of_compactSpace (R := ℤ_[ℓ])
-    (M := TateModule ℓ (W⁄K).toAffine.Point)
   exact (ModuleTopology.continuous_linearMap_apply_iff_continuous_toMatrix b b _).mp
     (W.continuous_tateModuleGaloisRepresentation_apply ℓ)
 
