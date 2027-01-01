@@ -260,6 +260,18 @@ theorem jacobianMulRepresentableBy_homEquiv {T : Over (Spec (.of k))}
   -- `jacobian_toOver` holds by `rfl`, so its `eqToHom` is the identity.
   congrArg _ (Category.comp_id φ).symm
 
+/-- Transport from the Jacobian to the degree-zero Picard component is a morphism of monoid
+objects. -/
+instance isMonHom_eqToHom_jacobian_toOver :
+    IsMonHom (eqToIso (jacobian_toOver f)).hom := by
+  -- The equality `commGrpMk_jacobian_toOver` identifies the two commutative group objects.
+  have key : ∀ (A C : CommGrp (Over (Spec (.of k)))) (h : A = C),
+      IsMonHom (eqToIso (congrArg CommGrp.X h)).hom := by
+    intro A C h
+    subst h
+    exact inferInstanceAs (IsMonHom (𝟙 A.X))
+  exact key _ _ (commGrpMk_jacobian_toOver f)
+
 section BaseChange
 
 variable (K : Type u) [Field K] [Algebra k K]
