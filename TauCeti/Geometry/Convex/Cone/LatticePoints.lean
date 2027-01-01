@@ -5,7 +5,8 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Geometry.Convex.Cone.Pointed
+public import Mathlib.Algebra.Group.Submonoid.Saturation
+public import Mathlib.Geometry.Convex.Cone.Face.Basic
 
 /-!
 # Lattice points of cones
@@ -15,6 +16,7 @@ points. Membership is unchanged by multiplication by a positive integer. In
 particular, when a positive multiple of a primitive vector lies in the cone,
 the primitive vector itself lies in the cone. These statements require neither
 rationality nor salience, and the additive map need not be injective.
+If two cones meet in a face of the second, then so do their monoids of lattice points.
 The monoid construction allows ordered semirings; the positive-multiple
 characterizations use an ordered field. In addition, over any ordered semiring,
 the pointed cone hull of the image of `AddSubmonoid.closure s` along an additive
@@ -60,6 +62,17 @@ theorem latticePoints_inf (σ τ : PointedCone R V) (i : N →+ V) :
     (σ ⊓ τ).latticePoints i = σ.latticePoints i ⊓ τ.latticePoints i := by
   ext n
   simp
+
+/-- If two cones `σ` and `τ` meet in a face of `τ`, then so do their lattice points. -/
+theorem addSaturated_comap_subtype_latticePoints {σ τ : PointedCone R V} (i : N →+ V)
+    (h : (σ ⊓ τ).IsFaceOf τ) :
+    ((σ.latticePoints i).comap (τ.latticePoints i).subtype).AddSaturated :=
+  .of_left fun p q hpq ↦ by
+    have hp := mem_latticePoints.1 p.property
+    have hq := mem_latticePoints.1 q.property
+    simp only [AddSubmonoid.mem_comap, AddSubmonoid.subtype_apply, mem_latticePoints,
+      map_add] at hpq ⊢
+    exact (h.mem_of_add_mem_left hp hq ⟨hpq, add_mem hp hq⟩).1
 
 variable {K W : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommMonoid W] [Module K W]
