@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
-public import TauCeti.Data.ZMod.Units
 import TauCeti.Algebra.Group.Subgroup.ZPowers
-import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Int.LinearCongruence
+import TauCeti.Data.ZMod.Units
 
 /-!
 # Cyclotomic orbits of Γ₁ cusp labels
@@ -56,26 +56,9 @@ theorem mk_eq_mk_iff_exists_modEq {r s : (ZMod m)ˣ} {b c : (ZMod d)ˣ}
     (QuotientGroup.mk (r, b) : Label m d) = QuotientGroup.mk (s, c) ↔
       (c = b ∧ ∃ k : ℤ, a + m * j * k ≡ a' [ZMOD (m : ℤ) * d]) ∨
       (c = -b ∧ ∃ k : ℤ, a + m * j * k ≡ -a' [ZMOD (m : ℤ) * d]) := by
-  have rot (x : ℤ) : (x : ZMod m) = r ↔
-      ∃ k : ℤ, a + m * j * k ≡ x [ZMOD (m : ℤ) * d] := by
-    rw [← ha, eq_comm, ZMod.intCast_eq_intCast_iff, Int.modEq_iff_dvd]
-    obtain ⟨u, v, huv⟩ := hj
-    constructor
-    · rintro ⟨t, ht⟩
-      refine ⟨u * t, Int.modEq_iff_dvd.mpr ⟨v * t, ?_⟩⟩
-      linear_combination ht - m * t * huv
-    · rintro ⟨k, hk⟩
-      obtain ⟨t, ht⟩ := Int.modEq_iff_dvd.mp hk
-      exact ⟨j * k + d * t, by linear_combination ht⟩
-  simp only [mk_eq_mk_iff, ← rot, Int.cast_neg, ha', ← Units.val_neg, Units.val_inj,
-    neg_eq_iff_eq_neg, and_comm]
-
-/-- Inversion fixes a reduced pair precisely at the four exceptional factorizations
-of the level, including the 2-gon at level four. -/
-theorem neg_pair_eq_iff (r : (ZMod m)ˣ) (b : (ZMod d)ˣ) :
-    (-r, -b) = (r, b) ↔ (m = 1 ∨ m = 2) ∧ (d = 1 ∨ d = 2) := by
-  simp only [Prod.mk.injEq, ← neg_one_mul r, ← neg_one_mul b, mul_eq_right,
-    Units.ext_iff, Units.coe_neg_one, Units.val_one, ZMod.neg_one_eq_one_iff]
+  simp only [mk_eq_mk_iff, ← Int.modEq_iff_exists_add_mul_modEq hj,
+    ← ZMod.intCast_eq_intCast_iff, Int.cast_neg, ha, ha', ← Units.val_neg, Units.val_inj,
+    neg_eq_iff_eq_neg, and_comm, eq_comm (a := r)]
 
 /-- The component index forgets the root exponent and retains the polygon generator
 up to sign. -/
@@ -85,7 +68,8 @@ def component (m d : ℕ) : Label m d →* (ZMod d)ˣ ⧸ Subgroup.zpowers (-1 :
 
 @[simp]
 theorem component_mk (r : (ZMod m)ˣ) (b : (ZMod d)ˣ) :
-    component m d (QuotientGroup.mk (r, b)) = QuotientGroup.mk b := (rfl)
+    component m d (QuotientGroup.mk (r, b)) = QuotientGroup.mk b := by
+  simp [component]
 
 /-- Every unit up to sign occurs as a component index. -/
 theorem component_surjective (m d : ℕ) : Function.Surjective (component m d) := by
@@ -99,7 +83,7 @@ theorem two_mul_card_label (m d : ℕ) [NeZero m] [NeZero d] (h : 2 < m ∨ 2 < 
     2 * Nat.card (Label m d) = m.totient * d.totient := by
   have hne : ((-1 : (ZMod m)ˣ), (-1 : (ZMod d)ˣ)) ≠ 1 := by
     intro he
-    have := (neg_pair_eq_iff (1 : (ZMod m)ˣ) (1 : (ZMod d)ˣ)).mp he
+    have := ((1 : (ZMod m)ˣ).neg_pair_eq_iff (1 : (ZMod d)ˣ)).mp he
     omega
   have ho := orderOf_eq_prime (p := 2) (by simp [Prod.pow_def]) hne
   rw [mul_comm, ← ho, ← Nat.card_zpowers, Label,
@@ -114,7 +98,20 @@ noncomputable def galoisTranslation : Gal(K/ℚ) →* Label m d :=
   (QuotientGroup.mk' _).comp ((galEquivZMod m K).toMonoidHom.prod 1)
 
 theorem galoisTranslation_apply (σ : Gal(K/ℚ)) :
-    galoisTranslation m d K σ = QuotientGroup.mk (galEquivZMod m K σ, 1) := (rfl)
+    galoisTranslation m d K σ = QuotientGroup.mk (galEquivZMod m K σ, 1) := by
+  simp [galoisTranslation]
+
+@[simp]
+theorem component_galoisTranslation (σ : Gal(K/ℚ)) :
+    component m d (galoisTranslation m d K σ) = 1 := by
+  rw [galoisTranslation_apply, component_mk, QuotientGroup.mk_one]
+
+/-- Galois translation preserves the component of every label. -/
+@[simp]
+theorem component_galoisTranslation_mul (σ : Gal(K/ℚ)) (x : Label m d) :
+    component m d (galoisTranslation m d K σ * x) = component m d x := by
+  rw [map_mul, component_galoisTranslation]
+  exact one_mul (component m d x)
 
 @[simp]
 theorem galoisTranslation_mul_mk (σ : Gal(K/ℚ)) (r : (ZMod m)ˣ) (b : (ZMod d)ˣ) :
@@ -151,9 +148,7 @@ theorem galoisTranslation_mul_eq_self_iff (σ : Gal(K/ℚ)) (x : Label m d) :
   induction x using QuotientGroup.induction_on with
   | _ p =>
     obtain ⟨r, b⟩ := p
-    have hb : b = -b ↔ d = 1 ∨ d = 2 := by
-      rw [eq_comm, ← neg_one_mul b, mul_eq_right, Units.ext_iff, Units.coe_neg_one,
-        Units.val_one, ZMod.neg_one_eq_one_iff]
+    have hb : b = -b ↔ d = 1 ∨ d = 2 := eq_comm.trans b.neg_eq_self_iff
     simp [galoisTranslation_mul_mk, mk_eq_mk_iff, hb, ← neg_mul, eq_comm (a := r),
       mul_eq_right, neg_eq_iff_eq_neg]
 
@@ -165,13 +160,13 @@ noncomputable def galEquivFiber (hd : 2 < d) (b : (ZMod d)ˣ) :
     by simp⟩) <| by
     constructor
     · intro σ τ h
-      have he := congrArg Subtype.val h
-      simp only [galoisTranslation_mul_mk, mul_one, mk_eq_mk_iff] at he
-      rcases he with ⟨he, _⟩ | ⟨_, hb⟩
-      · exact (galEquivZMod m K).injective he.symm
-      · have : Fact (2 < d) := ⟨hd⟩
-        rw [eq_comm, ← neg_one_mul b, mul_eq_right] at hb
-        exact (ZMod.neg_one_ne_one (congrArg Units.val hb)).elim
+      have he : galoisTranslation m d K (τ⁻¹ * σ) * QuotientGroup.mk (1, b) =
+          QuotientGroup.mk (1, b) := by
+        rw [map_mul, map_inv, mul_assoc (G := Label m d), inv_mul_eq_iff_eq_mul]
+        exact congrArg Subtype.val h
+      rcases (galoisTranslation_mul_eq_self_iff m d K _ _).mp he with hστ | ⟨_, hd'⟩
+      · exact (inv_mul_eq_one.mp hστ).symm
+      · omega
     · rintro ⟨x, hx⟩
       obtain ⟨σ, hσ⟩ := (component_eq_iff_exists_galoisTranslation m d K
         (QuotientGroup.mk (1, b)) x).mp (by rw [component_mk, hx])

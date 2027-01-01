@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.RingTheory.Int.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.ZMod.Divisibility
@@ -34,6 +36,15 @@ solution in the canonical interval of representatives `[0, m)`. For odd `n`, the
 public section
 
 namespace Int
+
+/-- When `j` is coprime to `d`, shifts by `m * j` reach every lift modulo `m * d`
+of the residue class of `a` modulo `m`. -/
+theorem modEq_iff_exists_add_mul_modEq {a x m j d : ℤ} (hj : IsCoprime j d) :
+    a ≡ x [ZMOD m] ↔ ∃ k : ℤ, a + m * j * k ≡ x [ZMOD m * d] := by
+  rw [Int.modEq_iff_dvd]
+  simp only [Int.modEq_iff_add_fac, add_assoc, ← sub_eq_iff_eq_add' (a := x) (b := a)]
+  rw [← gcd_dvd_iff_exists, ← Int.coe_gcd, Int.gcd_mul_left,
+    Int.isCoprime_iff_gcd_eq_one.mp hj, mul_one, Int.natCast_natAbs, abs_dvd]
 
 /-- **A reduced integer solution to a linear congruence.** For `0 < m`, whenever
 `Int.gcd a m ∣ b` there is an `r` in `[0, m)` solving `a * r ≡ b (mod m)`.
