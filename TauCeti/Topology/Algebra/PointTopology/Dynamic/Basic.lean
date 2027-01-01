@@ -133,15 +133,17 @@ theorem toMonoidHom_continuousLimitToLevi :
     (continuousLimitToLevi A l : parabolic A l →* levi A l) = limitToLevi A l := by
   rfl
 
+/-- The inclusion `Z(λ)(A) → P(λ)(A)` is continuous. -/
+theorem continuous_leviToParabolic : Continuous (leviToParabolic A l) :=
+  continuous_induced_rng.2 <| continuous_subtypeVal.congr fun z ↦
+    (coe_leviToParabolic_apply A l z).symm
+
 /-- **The limit homomorphism `P(λ)(A) → Z(λ)(A)` is an open quotient map** over a topological
 semiring `A`. The inclusion of `Z(λ)(A)` is a continuous section. -/
 theorem isOpenQuotientMap_continuousLimitToLevi [IsTopologicalSemiring A] :
     IsOpenQuotientMap (continuousLimitToLevi A l) :=
   MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
-    IsQuotientMap.of_inverse (f := leviToParabolic A l)
-      (continuous_induced_rng.2 <| continuous_subtypeVal.congr fun z ↦
-        (coe_leviToParabolic_apply A l z).symm)
-      (continuousLimitToLevi A l).continuous
+    IsQuotientMap.of_inverse (continuous_leviToParabolic l) (continuousLimitToLevi A l).continuous
       fun z ↦ by rw [coe_continuousLimitToLevi, limitToLevi_leviToParabolic]
 
 variable {l} in

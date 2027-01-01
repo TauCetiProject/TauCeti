@@ -10,8 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactoriza
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
-import TauCeti.RingTheory.Localization.Away.Basic
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+import TauCeti.Topology.Algebra.PointTopology.Dynamic.Basic
+import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!
 # Iwahori factorizations over a nonarchimedean local field
@@ -85,27 +86,23 @@ theorem exists_isCompact_isOpen_forall_exists_eq_mul_mul [IsNonarchimedeanLocalF
 variable [IsValuativeTopology E] [IsDiscreteValuationRing 𝒪[E]] [Algebra.FiniteType 𝒪[E] H]
   {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]} {ϖ : 𝒪[E]} {t : Eˣ}
 
+omit [Algebra.FiniteType 𝒪[E] H] in
 /-- **Powers of `λ(ϖ)` contract `U(λ)(E)` to the identity**, for an element `ϖ ≠ 0` of the maximal
 ideal of the valuation ring of a discretely valued field `E` and a cocharacter `λ` of an affine
-group of finite type over `𝒪[E]`. -/
+group over `𝒪[E]`. -/
 theorem tendsto_pow_conj_nhds_one (hϖ : ϖ ∈ 𝓂[E]) (ht : algebraMap 𝒪[E] E ϖ = t)
     {n : WithConv (H →ₐ[𝒪[E]] E)} (hn : n ∈ unipotent E l) :
     Tendsto (fun k : ℕ ↦ pointsHom E l t ^ k * n * (pointsHom E l t ^ k)⁻¹) atTop (𝓝 1) := by
-  -- A uniformizer `π` divides `ϖ`, which divides a power of `π`, so `E = 𝒪[E][1/ϖ]`.
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
-  have hϖ0 : ϖ ≠ 0 := by
-    rintro rfl
-    exact t.ne_zero (by rw [← ht, map_zero])
-  obtain ⟨r, hr⟩ := IsDiscreteValuationRing.associated_pow_irreducible hϖ0 hπ
-  have hπϖ : π ∣ ϖ ^ 1 := by
-    rwa [pow_one, ← Ideal.mem_span_singleton, ← hπ.maximalIdeal_eq]
-  have : IsLocalization.Away π E := hπ.isLocalizationAway_fractionRing
-  have : IsLocalization.Away ϖ E := .of_dvd_pow_of_dvd_pow hr.dvd hπϖ
-  refine (hasBasis_nhds_one_map_congruenceSubgroup E H).tendsto_right_iff.mpr fun m _ ↦ ?_
-  filter_upwards [eventually_pow_conj_mem_map_congruenceSubgroup_inf_unipotent (A := 𝒪[E])
-    (I := 𝓂[E] ^ m) (IsFractionRing.injective 𝒪[E] E) ht
-    (Ideal.pow_mem_pow hϖ m) hn] with k hk
-  exact hk.1
+  -- The powers of `t` tend to `0`, and `λ(t ^ k) n λ(t ^ k)⁻¹` tends to the limit `1` of `n`.
+  have h₀ : Tendsto (fun k : ℕ ↦ ((t ^ k : Eˣ) : E)) atTop (𝓝 0) := by
+    have h : IsTopologicallyNilpotent (𝒪[E].subtype ϖ) :=
+      ((isAdic_maximalIdeal E).isTopologicallyNilpotent_of_mem hϖ).map (φ := 𝒪[E].subtype)
+        continuous_subtypeVal
+    have ht' : 𝒪[E].subtype ϖ = t := ht
+    simpa only [IsTopologicallyNilpotent, ht', Units.val_pow_eq_pow_val] using h
+  obtain ⟨hP, h₁⟩ := mem_unipotent_iff.1 hn
+  have h := (tendsto_pointsHom_mul_mul_inv_nhds_limit ⟨n, hP⟩).comp (tendsto_comap_iff.2 h₀)
+  simpa only [Function.comp_def, map_pow, h₁] using h
 
 /-- **Powers of `λ(ϖ)⁻¹` contract the integral points of `U(-λ)` uniformly to the identity**, for an
 element `ϖ ≠ 0` of the maximal ideal: every neighbourhood of the identity of `G(E)` contains the
