@@ -193,6 +193,15 @@ theorem comp_mem_homSubmodule {D'' : Type*} [AddCommGroup D''] [Module L D'']
   ⟨fun x ↦ by simp [hf.1, hf'.1], fun x ↦ by simp [hf.2.1, hf'.2.1],
     fun g x ↦ by simp [hf.2.2, hf'.2.2]⟩
 
+/-- The inverse of a bijective morphism of `(φ, N, G)`-modules is a morphism. -/
+theorem symm_mem_homSubmodule [Module F D] [IsScalarTower F L D] {e : D ≃ₗ[L] D'}
+    (he : (e : D →ₗ[L] D') ∈ M.homSubmodule M') :
+    (e.symm : D' →ₗ[L] D) ∈ M'.homSubmodule M := by
+  simp only [mem_homSubmodule_iff, LinearEquiv.coe_toLinearMap] at he ⊢
+  exact ⟨fun x ↦ by rw [LinearEquiv.symm_apply_eq, he.1, LinearEquiv.apply_symm_apply],
+    fun x ↦ by rw [LinearEquiv.symm_apply_eq, he.2.1, LinearEquiv.apply_symm_apply],
+    fun g x ↦ by rw [LinearEquiv.symm_apply_eq, he.2.2, LinearEquiv.apply_symm_apply]⟩
+
 variable (M M')
 
 /-- **Descent for morphisms.** If every element of `L` fixed by `σ` comes from `F`, a family of

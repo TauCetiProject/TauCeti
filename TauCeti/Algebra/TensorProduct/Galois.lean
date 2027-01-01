@@ -82,9 +82,10 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
 * `Submodule.existsUnique_baseChange_eq_iff_forall_map_mem`: the subspaces arising by scalar
   extension are exactly the stable ones, and each arises from a unique subspace.
 * `LinearMap.existsUnique_baseChange_eq_iff_forall_smul`: a linear map between scalar extensions
-  descends uniquely exactly when it commutes with a group acting on the extension field with fixed
-  field `k`.
-* `LinearMap.existsUnique_baseChange_eq_iff`: the same for the automorphism group.
+  of free modules descends uniquely exactly when it commutes with a group acting on the extension
+  whose fixed scalars come from the base ring.
+* `LinearMap.existsUnique_baseChange_eq_iff`: the same for the automorphism group of a field
+  extension.
 * `AlgHom.galoisDescend`: descent of an equivariant algebra morphism.
 * `AlgHom.existsUnique_map_eq_iff`: equivariance characterizes unique descent.
 * `AlgEquiv.galoisDescend`: descent of an equivariant algebra isomorphism.
@@ -465,15 +466,17 @@ namespace LinearMap
 
 section Group
 
-variable {k L V W : Type*} [Field k] [Field L] [Algebra k L] (G : Type*) [Group G]
-  [MulSemiringAction G L] [SMulCommClass G k L] [Algebra.IsInvariant k L G] [AddCommGroup V]
-  [Module k V] [AddCommGroup W] [Module k W]
+variable {k L V W : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [FaithfulSMul k L]
+  (G : Type*) [Group G] [MulSemiringAction G L] [SMulCommClass G k L] [Algebra.IsInvariant k L G]
+  [AddCommMonoid V] [Module k V] [Module.Free k V] [AddCommMonoid W] [Module k W]
+  [Module.Free k W]
 
 local instance : SMulCommClass k G L := SMulCommClass.symm _ _ _
 
-/-- Let a group `G` act on a field `L` by `k`-algebra automorphisms with fixed field `k`. An
-`L`-linear map between scalar extensions descends uniquely exactly when it commutes with the
-scalar-factor action of `G`. No finiteness of `G`, `L / k`, `V` or `W` is required. -/
+/-- Let a group `G` act by `k`-algebra automorphisms on a faithful commutative `k`-algebra `L`, in
+which the scalars fixed by `G` come from `k`. An `L`-linear map between scalar extensions of free
+`k`-modules descends uniquely exactly when it commutes with the scalar-factor action of `G`. No
+finiteness of `G`, `L`, `V` or `W` is required. -/
 theorem existsUnique_baseChange_eq_iff_forall_smul (F : L ⊗[k] V →ₗ[L] L ⊗[k] W) :
     (∃! f : V →ₗ[k] W, f.baseChange L = F) ↔ ∀ (g : G) (x : L ⊗[k] V), F (g • x) = g • F x := by
   constructor
