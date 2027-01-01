@@ -56,6 +56,8 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
   forms are killed by `∂bar` and `∂bar*`.
 * `delBarLaplacian_delBarGreenOperator`, `delBarGreenOperator_delBarLaplacian`:
   `Δ G = G Δ = 1 - H`; `delBarGreenOperator_eq_iff` characterizes `G`.
+* `delBarHarmonicProjection_eq_iff`: `H α` is the harmonic form `β` with `α - β` in the range
+  of `Δ`.
 * `delBarHarmonicProjection_add_delBar_add_delBarCodifferential`: the Hodge decomposition
   `α = H α + ∂bar ∂bar* G α + ∂bar* ∂bar G α`.
 * `typeProjection_delBarHarmonicProjection`, `typeProjection_delBarGreenOperator`: `H` and `G`
@@ -255,6 +257,17 @@ theorem delBarHarmonicProjection_eq_self_iff (hkl : k + l = 2 * d) {α : SmoothF
 theorem delBarHarmonicProjection_eq_zero_iff (hkl : k + l = 2 * d) {α : SmoothForm I₀ M ℂ k} :
     J.delBarHarmonicProjection o hJ hkl α = 0 ↔ α ∈ LinearMap.range (J.delBarLaplacian o hkl) :=
   Submodule.projection_apply_eq_zero_iff _
+
+/-- **Characterization of the harmonic projection**: `H α` is the unique harmonic form `β` such
+that `α - β` lies in the range of `Δ_∂bar`. -/
+theorem delBarHarmonicProjection_eq_iff (hkl : k + l = 2 * d) {α β : SmoothForm I₀ M ℂ k} :
+    J.delBarHarmonicProjection o hJ hkl α = β ↔
+      J.delBarLaplacian o hkl β = 0 ∧ α - β ∈ LinearMap.range (J.delBarLaplacian o hkl) := by
+  refine ⟨?_, fun ⟨hβ, hαβ⟩ ↦ ?_⟩
+  · rintro rfl
+    exact ⟨J.delBarLaplacian_delBarHarmonicProjection o hJ hkl α, Submodule.sub_projection_mem _ α⟩
+  · rw [← sub_add_cancel α β, map_add, (J.delBarHarmonicProjection_eq_zero_iff o hJ hkl).2 hαβ,
+      (J.delBarHarmonicProjection_eq_self_iff o hJ hkl).2 hβ, zero_add]
 
 /-- The harmonic projection is idempotent. -/
 @[simp]
@@ -456,6 +469,7 @@ theorem delBarGreenOperator_delBarCodifferential (hkl : k + 1 + l = 2 * d)
 include hN in
 /-- **The harmonic projection kills `∂bar`-exact forms** on a complex manifold: `H (∂bar α) = 0`,
 since `H (∂bar α) = ∂bar (H α)` and harmonic forms are `∂bar`-closed. -/
+@[simp]
 theorem delBarHarmonicProjection_delBar (hkl : k + 1 + l = 2 * d) (α : SmoothForm I₀ M ℂ k) :
     J.delBarHarmonicProjection o hJ hkl (J.delBar α) = 0 := by
   have hkl' : k + (l + 1) = 2 * d := by omega
@@ -467,6 +481,7 @@ theorem delBarHarmonicProjection_delBar (hkl : k + 1 + l = 2 * d) (α : SmoothFo
 include hN in
 /-- **The harmonic projection kills `∂bar*`-exact forms** on a complex manifold:
 `H (∂bar* β) = 0`, since `H (∂bar* β) = ∂bar* (H β)` and harmonic forms are killed by `∂bar*`. -/
+@[simp]
 theorem delBarHarmonicProjection_delBarCodifferential (hkl : k + 1 + l = 2 * d)
     (hkl' : k + (l + 1) = 2 * d) (β : SmoothForm I₀ M ℂ (k + 1)) :
     J.delBarHarmonicProjection o hJ hkl' (J.delBarCodifferential o hkl β) = 0 := by
