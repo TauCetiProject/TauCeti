@@ -10,12 +10,11 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.Real.OfDigits
 public import TauCeti.MeasureTheory.Measure.Lebesgue.CantorSet
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
-public import TauCeti.Topology.Instances.CantorSet
+public import TauCeti.Topology.Instances.CantorSet.Gap
 
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Analysis.Calculus.Monotone.Series
-import TauCeti.Topology.UnitInterval.Collapse
 
 /-!
 # The Cantor–Lebesgue function
@@ -37,8 +36,7 @@ Lebesgue-null Cantor set, hence mutually singular with Lebesgue measure.
 The Cantor function is self-similar, `C (x / 3) = C x / 2` and `C ((2 + x) / 3) = (1 + C x) / 2` on
 the unit interval. It follows that `C` collapses exactly the closed middle thirds: two distinct
 points of `[0, 1]` have the same image if and only if they lie in the closure of one of the
-intervals removed in the construction of the Cantor set. Every monotone map of `[0, 1]` onto itself
-with this property is `C` followed by an increasing homeomorphism.
+intervals removed in the construction of the Cantor set.
 
 Since `C` is positive on `(0, ∞)`, the series `∑ₙ 2⁻ⁿ C (x - qₙ)` over a dense sequence `qₙ` is
 strictly increasing. It is continuous, and its derivative is `0` almost everywhere by Fubini's
@@ -62,11 +60,11 @@ theorem on termwise differentiation: a continuous strictly increasing singular f
 * `TauCeti.image_cantorFunction_cantorSet`: `cantorFunction` maps the Cantor set onto `[0, 1]`.
 * `TauCeti.cantorFunction_div_three`, `TauCeti.cantorFunction_two_add_div_three`: self-similarity.
 * `TauCeti.cantorFunction_eq_iff`: the pairs of points at which `cantorFunction` agrees.
+* `TauCeti.cantorFunction_lt_one_iff`: `cantorFunction x` is less than `1` exactly for `x < 1`.
+* `TauCeti.monotone_restrict_cantorFunction`, `TauCeti.isQuotientMap_restrict_cantorFunction`: on
+  the unit interval, `cantorFunction` is a monotone quotient map onto the unit interval.
 * `TauCeti.restrict_cantorFunction_eq_iff`: on the unit interval, `cantorFunction` identifies two
   distinct points exactly when they lie in one closed middle third.
-* `Monotone.existsUnique_homeomorph_comp_restrict_cantorFunction_eq`: a monotone surjection of the
-  unit interval collapsing the closed middle thirds is `cantorFunction` followed by a unique
-  increasing homeomorphism.
 * `TauCeti.ae_hasDerivAt_cantorFunction`: the derivative of `cantorFunction` is `0` almost
   everywhere.
 * `TauCeti.eVariationOn_cantorFunction`: the total variation of `cantorFunction` is `1`.
@@ -419,81 +417,95 @@ theorem mutuallySingular_cantorStieltjesFunction_measure_volume :
 
 private lemma ternary_eq_head_add_tail (s : ℕ → Bool) :
     ternary s = (cond (s 0) 2 0 + ternary fun i ↦ s (i + 1)) / 3 := by
-  rw [ternary_eq, ofDigits_eq_sum_add_ofDigits _ 1, ternary_eq]
-  cases h : s 0 <;> simp [ofDigitsTerm, h] <;> ring
+  rw [ternary_eq, ofDigits_eq_add_tail, ternary_eq]
+  cases s 0 <;> simp <;> ring
 
 private lemma dyadic_eq_head_add_tail (s : ℕ → Bool) :
     dyadic s = (cond (s 0) 1 0 + dyadic fun i ↦ s (i + 1)) / 2 := by
-  rw [dyadic, ofDigits_eq_sum_add_ofDigits _ 1, dyadic]
-  cases h : s 0 <;> simp [ofDigitsTerm, h] <;> ring
+  rw [dyadic, ofDigits_eq_add_tail, dyadic]
+  cases s 0 <;> simp <;> ring
 
-private lemma ternary_cons (b : Bool) (s : ℕ → Bool) :
-    ternary (fun i ↦ Nat.casesOn i b s) = (cond b 2 0 + ternary s) / 3 :=
-  ternary_eq_head_add_tail _
+private lemma dyadic_nonneg (s : ℕ → Bool) : 0 ≤ dyadic s := by
+  rw [dyadic]
+  exact ofDigits_nonneg _
 
-private lemma dyadic_cons (b : Bool) (s : ℕ → Bool) :
-    dyadic (fun i ↦ Nat.casesOn i b s) = (cond b 1 0 + dyadic s) / 2 :=
-  dyadic_eq_head_add_tail _
-
-private lemma ternary_nonneg (s : ℕ → Bool) : 0 ≤ ternary s :=
-  ternary_eq s ▸ ofDigits_nonneg _
+private lemma dyadic_le_one (s : ℕ → Bool) : dyadic s ≤ 1 := by
+  rw [dyadic]
+  exact ofDigits_le_one _
 
 private lemma dyadic_le_cantorFunction {s : ℕ → Bool} {x : ℝ} (h : ternary s ≤ x) :
     dyadic s ≤ cantorFunction x :=
   cantorFunction_ternary s ▸ monotone_cantorFunction h
 
-/-- **Self-similarity of the Cantor function on the left third**: the graph over `[0, 1/3]` is the
-whole graph, shrunk by `3` horizontally and by `2` vertically. -/
+/-- A nonnegative upper bound of the dyadic values of the Cantor points up to `x` bounds the Cantor
+function at `x`. -/
+private lemma cantorFunction_le {x c : ℝ} (hc : 0 ≤ c) (h : ∀ s, ternary s ≤ x → dyadic s ≤ c) :
+    cantorFunction x ≤ c := by
+  rw [cantorFunction]
+  exact Real.sSup_le (forall_mem_image.2 h) hc
+
+/-- **Self-similarity of the Cantor function on the left third**: for all `x ≤ 1`, the value at
+`x / 3` is half the value at `x`. So the graph over `[0, 1/3]` is the graph over `[0, 1]`, shrunk by
+`3` horizontally and by `2` vertically. -/
 theorem cantorFunction_div_three {x : ℝ} (hx : x ≤ 1) :
     cantorFunction (x / 3) = cantorFunction x / 2 := by
-  refine le_antisymm (Real.sSup_le (forall_mem_image.2 fun s (hs : ternary s ≤ x / 3) ↦ ?_)
-    (div_nonneg (cantorFunction_nonneg x) zero_le_two)) ?_
+  refine le_antisymm (cantorFunction_le (div_nonneg (cantorFunction_nonneg x) zero_le_two)
+    fun s hs ↦ ?_) ?_
   · rw [ternary_eq_head_add_tail] at hs
     rw [dyadic_eq_head_add_tail]
-    have := ternary_nonneg fun i ↦ s (i + 1)
+    have h0 : 0 ≤ ternary fun i ↦ s (i + 1) := by
+      rw [ternary_eq]
+      exact ofDigits_nonneg _
     cases h : s 0 <;> simp only [h, Bool.cond_true, Bool.cond_false] at hs ⊢
     · linarith [dyadic_le_cantorFunction (s := fun i ↦ s (i + 1)) (x := x) (by linarith)]
     · linarith
   · suffices cantorFunction x ≤ 2 * cantorFunction (x / 3) by linarith
-    refine Real.sSup_le (forall_mem_image.2 fun s (hs : ternary s ≤ x) ↦ ?_)
-      (mul_nonneg zero_le_two (cantorFunction_nonneg _))
-    have h3 := ternary_cons false s
-    have h2 := dyadic_cons false s
-    rw [Bool.cond_false, zero_add] at h3 h2
+    refine cantorFunction_le (mul_nonneg zero_le_two (cantorFunction_nonneg _)) fun s hs ↦ ?_
+    have h3 := ternary_eq_head_add_tail fun i ↦ i.casesOn false s
+    have h2 := dyadic_eq_head_add_tail fun i ↦ i.casesOn false s
+    simp only [Nat.rec_zero, Bool.cond_false, zero_add] at h3 h2
     linarith [dyadic_le_cantorFunction (h3.trans_le (by linarith : _ ≤ x / 3))]
 
-/-- **Self-similarity of the Cantor function on the right third**: the graph over `[2/3, 1]` is the
-whole graph, shrunk by `3` horizontally and by `2` vertically and moved to end at `(1, 1)`. -/
+/-- **Self-similarity of the Cantor function on the right third**: for all `0 ≤ x`, the value at
+`(2 + x) / 3` is the mean of `1` and the value at `x`. So the graph over `[2/3, 1]` is the graph
+over `[0, 1]`, shrunk by `3` horizontally and by `2` vertically and moved to end at `(1, 1)`. -/
 theorem cantorFunction_two_add_div_three {x : ℝ} (hx : 0 ≤ x) :
     cantorFunction ((2 + x) / 3) = (1 + cantorFunction x) / 2 := by
-  refine le_antisymm (Real.sSup_le (forall_mem_image.2 fun s (hs : ternary s ≤ (2 + x) / 3) ↦ ?_)
-    (by linarith [cantorFunction_nonneg x])) ?_
+  refine le_antisymm (cantorFunction_le (by linarith [cantorFunction_nonneg x])
+    fun s hs ↦ ?_) ?_
   · rw [ternary_eq_head_add_tail] at hs
     rw [dyadic_eq_head_add_tail]
     cases h : s 0 <;> simp only [h, Bool.cond_true, Bool.cond_false] at hs ⊢
-    · linarith [cantorFunction_nonneg x,
-        show dyadic (fun i ↦ s (i + 1)) ≤ 1 from ofDigits_le_one _]
+    · linarith [cantorFunction_nonneg x, dyadic_le_one fun i ↦ s (i + 1)]
     · linarith [dyadic_le_cantorFunction (s := fun i ↦ s (i + 1)) (x := x) (by linarith)]
   · have key (s : ℕ → Bool) (hs : ternary s ≤ x) :
         dyadic s ≤ 2 * cantorFunction ((2 + x) / 3) - 1 := by
-      have h3 := ternary_cons true s
-      have h2 := dyadic_cons true s
-      rw [Bool.cond_true] at h3 h2
+      have h3 := ternary_eq_head_add_tail fun i ↦ i.casesOn true s
+      have h2 := dyadic_eq_head_add_tail fun i ↦ i.casesOn true s
+      simp only [Nat.rec_zero, Bool.cond_true] at h3 h2
       linarith [dyadic_le_cantorFunction (h3.trans_le (by linarith : _ ≤ (2 + x) / 3))]
     obtain ⟨s, hs⟩ : (0 : ℝ) ∈ range ternary := range_ternary ▸ zero_mem_cantorSet
-    have h0 := key s (hs.trans_le hx)
-    have : cantorFunction x ≤ 2 * cantorFunction ((2 + x) / 3) - 1 :=
-      Real.sSup_le (forall_mem_image.2 key) ((ofDigits_nonneg _).trans h0)
-    linarith
+    linarith [cantorFunction_le ((dyadic_nonneg s).trans (key s (hs.trans_le hx))) key]
+
+/-- `cantorFunction_div_three` in the coordinate `x` of the left third. -/
+private lemma cantorFunction_of_le_one_third {x : ℝ} (hx : x ≤ 1 / 3) :
+    cantorFunction x = cantorFunction (3 * x) / 2 := by
+  rw [← cantorFunction_div_three (by linarith), mul_div_cancel_left₀ _ three_ne_zero]
+
+/-- `cantorFunction_two_add_div_three` in the coordinate `x` of the right third. -/
+private lemma cantorFunction_of_two_thirds_le {x : ℝ} (hx : 2 / 3 ≤ x) :
+    cantorFunction x = (1 + cantorFunction (3 * x - 2)) / 2 := by
+  rw [← cantorFunction_two_add_div_three (by linarith), add_sub_cancel,
+    mul_div_cancel_left₀ _ three_ne_zero]
 
 /-- The Cantor function is `1/2` on the closed middle third `[1/3, 2/3]`. -/
-theorem cantorFunction_of_mem_Icc {x : ℝ} (hx : x ∈ Icc (1 / 3) (2 / 3)) :
+theorem cantorFunction_eq_one_div_two_of_mem_Icc {x : ℝ} (hx : x ∈ Icc (1 / 3) (2 / 3)) :
     cantorFunction x = 1 / 2 := by
   have h1 := cantorFunction_div_three le_rfl
   have h2 := cantorFunction_two_add_div_three le_rfl
   rw [cantorFunction_one] at h1
   rw [cantorFunction_zero, add_zero, add_zero] at h2
-  exact le_antisymm (h2 ▸ monotone_cantorFunction hx.2) (h1 ▸ monotone_cantorFunction hx.1)
+  exact (monotone_cantorFunction.eq_of_ge_of_le (h1.trans h2.symm) hx.1 hx.2).trans h1
 
 /-- The Cantor function is less than `1` exactly on `(-∞, 1)`. -/
 @[simp]
@@ -506,21 +518,22 @@ theorem cantorFunction_lt_one_iff {x : ℝ} : cantorFunction x < 1 ↔ x < 1 := 
   | succ n ih =>
     rcases le_total x (2 / 3) with h | h
     · have := monotone_cantorFunction h
-      rw [cantorFunction_of_mem_Icc (by norm_num : (2 / 3 : ℝ) ∈ Icc (1 / 3) (2 / 3))] at this
+      rw [cantorFunction_eq_one_div_two_of_mem_Icc (x := 2 / 3) (by norm_num)] at this
       linarith
     · have := ih (x := 3 * x - 2) (by linarith) (by rw [pow_succ] at hn; linarith)
-      have heq := cantorFunction_two_add_div_three (x := 3 * x - 2) (by linarith)
-      rw [show (2 + (3 * x - 2)) / 3 = x by ring] at heq
-      linarith
+      linarith [cantorFunction_of_two_thirds_le h]
 
-/-- The Cantor function takes the same value at the two ends of each gap of the Cantor set. -/
-@[simp]
+/-- The Cantor function takes the same value at the two ends of each gap of the Cantor set. As a
+`simp` rule it is applied before the endpoint is simplified, so it also applies to explicit
+words. -/
+@[simp↓]
 theorem cantorFunction_cantorGapRight (w : List Bool) :
     cantorFunction (cantorGapRight w) = cantorFunction (cantorGapLeft w) := by
   induction w with
   | nil =>
-    rw [cantorGapLeft_nil, cantorGapRight_nil, cantorFunction_of_mem_Icc (by norm_num),
-      cantorFunction_of_mem_Icc (by norm_num)]
+    rw [cantorGapLeft_nil, cantorGapRight_nil,
+      cantorFunction_eq_one_div_two_of_mem_Icc (by norm_num),
+      cantorFunction_eq_one_div_two_of_mem_Icc (by norm_num)]
   | cons b w ih =>
     have hl := cantorGapLeft_pos w
     have hr := cantorGapRight_lt_one w
@@ -532,12 +545,14 @@ theorem cantorFunction_cantorGapRight (w : List Bool) :
         cantorFunction_two_add_div_three hl.le,
         cantorFunction_two_add_div_three (hl.trans hlr).le, ih]
 
-/-- Two distinct points of the unit interval at which the Cantor function agrees lie in the closure
-of one gap of the Cantor set. As long as they lie in one outer third, that third is blown up to the
-unit interval, which triples their distance; `n` bounds the number of steps. -/
-private lemma exists_cantorGap_of_cantorFunction_eq (n : ℕ) {s t : ℝ} (hs : 0 ≤ s) (ht : t ≤ 1)
-    (hn : (1 / 3) ^ n ≤ t - s) (h : cantorFunction s = cantorFunction t) :
-    ∃ w, cantorGapLeft w ≤ s ∧ t ≤ cantorGapRight w := by
+/-- Two points of the unit interval at distance at least `(1 / 3) ^ n` at which the Cantor function
+agrees lie in the closure of one gap of the Cantor set. -/
+private lemma exists_mem_Icc_cantorGap_of_cantorFunction_eq (n : ℕ) {s t : ℝ} (hs : 0 ≤ s)
+    (ht : t ≤ 1) (hn : (1 / 3) ^ n ≤ t - s) (h : cantorFunction s = cantorFunction t) :
+    ∃ w, s ∈ Icc (cantorGapLeft w) (cantorGapRight w) ∧
+      t ∈ Icc (cantorGapLeft w) (cantorGapRight w) := by
+  -- As long as both points lie in one outer third, that third is blown up to the unit interval,
+  -- which triples their distance; `n` bounds the number of steps.
   induction n generalizing s t with
   | zero =>
     rw [pow_zero] at hn
@@ -546,39 +561,34 @@ private lemma exists_cantorGap_of_cantorFunction_eq (n : ℕ) {s t : ℝ} (hs : 
   | succ n ih =>
     have hst : s < t := sub_pos.1 (lt_of_lt_of_le (by positivity) hn)
     rw [pow_succ] at hn
-    have left {x : ℝ} (hx : x ≤ 1 / 3) : cantorFunction x = cantorFunction (3 * x) / 2 := by
-      rw [← cantorFunction_div_three (by linarith), mul_div_cancel_left₀ _ three_ne_zero]
-    have right {x : ℝ} (hx : 2 / 3 ≤ x) :
-        cantorFunction x = (1 + cantorFunction (3 * x - 2)) / 2 := by
-      rw [← cantorFunction_two_add_div_three (by linarith)]
-      congr 1
-      ring
     rcases le_or_gt t (1 / 3) with ht3 | ht3
-    · rw [left (x := s) (by linarith), left ht3] at h
+    · rw [cantorFunction_of_le_one_third (x := s) (by linarith),
+        cantorFunction_of_le_one_third ht3] at h
       obtain ⟨w, hw⟩ := ih (s := 3 * s) (t := 3 * t) (by linarith) (by linarith) (by linarith)
         (by linarith)
-      exact ⟨false :: w, by rw [cantorGapLeft_false_cons]; linarith,
-        by rw [cantorGapRight_false_cons]; linarith⟩
+      exact ⟨false :: w, hw.imp mem_Icc_cantorGap_false_cons.2 mem_Icc_cantorGap_false_cons.2⟩
     rcases le_or_gt (2 / 3) s with hs3 | hs3
-    · rw [right hs3, right (x := t) (by linarith)] at h
+    · rw [cantorFunction_of_two_thirds_le hs3,
+        cantorFunction_of_two_thirds_le (x := t) (by linarith)] at h
       obtain ⟨w, hw⟩ := ih (s := 3 * s - 2) (t := 3 * t - 2) (by linarith) (by linarith)
         (by linarith) (by linarith)
-      exact ⟨true :: w, by rw [cantorGapLeft_true_cons]; linarith,
-        by rw [cantorGapRight_true_cons]; linarith⟩
+      exact ⟨true :: w, hw.imp mem_Icc_cantorGap_true_cons.2 mem_Icc_cantorGap_true_cons.2⟩
     -- Otherwise `s < 2 / 3` and `1 / 3 < t`, and both points lie in the middle third.
-    refine ⟨[], ?_, ?_⟩
-    · rw [cantorGapLeft_nil]
+    have hs1 : 1 / 3 ≤ s := by
       by_contra! hs'
       have h1 := cantorFunction_lt_one_iff.2 (by linarith : 3 * s < 1)
       have h2 := monotone_cantorFunction ht3.le
-      rw [cantorFunction_of_mem_Icc (x := 1 / 3) (by norm_num)] at h2
-      linarith [left hs'.le]
-    · rw [cantorGapRight_nil]
+      rw [cantorFunction_eq_one_div_two_of_mem_Icc (x := 1 / 3) (by norm_num)] at h2
+      linarith [cantorFunction_of_le_one_third hs'.le]
+    have ht2 : t ≤ 2 / 3 := by
       by_contra! ht'
       have h1 := cantorFunction_pos_iff.2 (by linarith : 0 < 3 * t - 2)
       have h2 := monotone_cantorFunction hs3.le
-      rw [cantorFunction_of_mem_Icc (x := 2 / 3) (by norm_num)] at h2
-      linarith [right ht'.le]
+      rw [cantorFunction_eq_one_div_two_of_mem_Icc (x := 2 / 3) (by norm_num)] at h2
+      linarith [cantorFunction_of_two_thirds_le ht'.le]
+    refine ⟨[], ?_⟩
+    rw [cantorGapLeft_nil, cantorGapRight_nil]
+    exact ⟨⟨hs1, hs3.le⟩, ht3.le, ht2⟩
 
 /-- **The fibres of the Cantor function.** The Cantor function agrees at two points `s < t` of the
 real line exactly when both lie in `(-∞, 0]`, both lie in `[1, ∞)`, or both lie in the closure of
@@ -593,18 +603,38 @@ theorem cantorFunction_eq_iff {s t : ℝ} (hst : s < t) :
     have hs0 : 0 < s := cantorFunction_pos_iff.1 (h ▸ cantorFunction_pos_iff.2 ht0)
     have ht1 : t < 1 := cantorFunction_lt_one_iff.1 (h ▸ cantorFunction_lt_one_iff.2 hs1)
     obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (sub_pos.2 hst) (by norm_num : (1 / 3 : ℝ) < 1)
-    exact exists_cantorGap_of_cantorFunction_eq n hs0.le ht1.le hn.le h
+    obtain ⟨w, hs, ht⟩ := exists_mem_Icc_cantorGap_of_cantorFunction_eq n hs0.le ht1.le hn.le h
+    exact ⟨w, hs.1, ht.2⟩
   · rintro (h | h | ⟨w, hs, ht⟩)
     · rw [cantorFunction_of_nonpos h, cantorFunction_of_nonpos (hst.le.trans h)]
     · rw [cantorFunction_of_one_le h, cantorFunction_of_one_le (h.trans hst.le)]
-    · exact (monotone_cantorFunction hst.le).antisymm <| (monotone_cantorFunction ht).trans <|
-        (cantorFunction_cantorGapRight w).trans_le (monotone_cantorFunction hs)
+    · have hw := (cantorFunction_cantorGapRight w).symm
+      rw [monotone_cantorFunction.eq_of_ge_of_le hw hs (hst.le.trans ht),
+        monotone_cantorFunction.eq_of_ge_of_le hw (hs.trans hst.le) ht]
 
 /-! ### The Cantor function collapses the middle thirds -/
 
 /-- The Cantor function maps the unit interval to itself. -/
 theorem mapsTo_cantorFunction_unitInterval : MapsTo cantorFunction unitInterval unitInterval :=
   fun x _ ↦ ⟨cantorFunction_nonneg x, cantorFunction_le_one x⟩
+
+/-- The Cantor function restricts to a monotone map of the unit interval to itself. -/
+theorem monotone_restrict_cantorFunction :
+    Monotone mapsTo_cantorFunction_unitInterval.restrict := fun s t hst ↦ by
+  rw [← Subtype.coe_le_coe, MapsTo.val_restrict_apply, MapsTo.val_restrict_apply]
+  exact monotone_cantorFunction (Subtype.coe_le_coe.2 hst)
+
+/-- The restriction of the Cantor function to the unit interval fixes `0`. -/
+@[simp]
+theorem restrict_cantorFunction_zero :
+    MapsTo.restrict _ _ _ mapsTo_cantorFunction_unitInterval 0 = 0 :=
+  Subtype.ext <| by rw [MapsTo.val_restrict_apply, Icc.coe_zero, cantorFunction_zero]
+
+/-- The restriction of the Cantor function to the unit interval fixes `1`. -/
+@[simp]
+theorem restrict_cantorFunction_one :
+    MapsTo.restrict _ _ _ mapsTo_cantorFunction_unitInterval 1 = 1 :=
+  Subtype.ext <| by rw [MapsTo.val_restrict_apply, Icc.coe_one, cantorFunction_one]
 
 /-- The Cantor function restricts to a surjection of the unit interval onto itself. -/
 theorem surjective_restrict_cantorFunction :
@@ -620,30 +650,18 @@ theorem isQuotientMap_restrict_cantorFunction :
 
 /-- **The Cantor function collapses the closed middle thirds**: on the unit interval it identifies
 two distinct points exactly when they lie in the closure of one of the middle thirds removed in the
-construction of the Cantor set. -/
+construction of the Cantor set. With `TauCeti.monotone_restrict_cantorFunction` and
+`TauCeti.surjective_restrict_cantorFunction`, this is what
+`Monotone.existsUnique_homeomorph_comp_eq_of_collapsing` needs to compare the Cantor function with
+any other monotone surjection that identifies the same pairs. -/
 theorem restrict_cantorFunction_eq_iff {s t : unitInterval} (hst : s < t) :
     MapsTo.restrict _ _ _ mapsTo_cantorFunction_unitInterval s =
         MapsTo.restrict _ _ _ mapsTo_cantorFunction_unitInterval t ↔
       ∃ w, cantorGapLeft w ≤ s ∧ t ≤ cantorGapRight w := by
-  have hst' : (s : ℝ) < t := hst
+  have hst' : (s : ℝ) < t := Subtype.coe_lt_coe.2 hst
   rw [Subtype.ext_iff, MapsTo.val_restrict_apply, MapsTo.val_restrict_apply,
     cantorFunction_eq_iff hst', or_iff_right (s.property.1.trans_lt hst').not_ge,
     or_iff_right (hst'.trans_le t.property.2).not_ge]
-
-/-- **Uniqueness of the collapse of the middle thirds.** A monotone map of the unit interval onto
-itself that identifies two distinct points exactly when they lie in one closed middle third is the
-Cantor function followed by a unique increasing homeomorphism. -/
-theorem _root_.Monotone.existsUnique_homeomorph_comp_restrict_cantorFunction_eq
-    {q : unitInterval → unitInterval} (hq : Monotone q) (hs : Function.Surjective q)
-    (h : ∀ s t, s < t → (q s = q t ↔ ∃ w, cantorGapLeft w ≤ s ∧ t ≤ cantorGapRight w)) :
-    ∃! e : unitInterval ≃ₜ unitInterval,
-      Monotone e ∧ e ∘ mapsTo_cantorFunction_unitInterval.restrict = q :=
-  Monotone.existsUnique_homeomorph_comp_eq_of_collapsing
-    (a := fun w ↦ ⟨cantorGapLeft w, cantorSet_subset_unitInterval (cantorGapLeft_mem_cantorSet w)⟩)
-    (b := fun w ↦
-      ⟨cantorGapRight w, cantorSet_subset_unitInterval (cantorGapRight_mem_cantorSet w)⟩)
-    (fun _ _ hst ↦ monotone_cantorFunction hst) hq surjective_restrict_cantorFunction hs
-    (fun _ _ ↦ restrict_cantorFunction_eq_iff) h
 
 /-! ### A strictly increasing singular function -/
 

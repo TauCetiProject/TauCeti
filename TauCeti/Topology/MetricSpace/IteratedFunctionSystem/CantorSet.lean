@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Hutchinson
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Disjoint
-import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SymmetricCantor
 
 /-!
 # The dimensions of Cantor sets
@@ -41,8 +41,9 @@ values `log 2 / log 3` for Mathlib's middle-thirds `cantorSet`, which is the cas
 
 ## Implementation notes
 
-The set `K` is the attractor of the similarity system `x ↦ c x`, `x ↦ c x + (1 - c)` on `ℝ`, both
-of ratio `c`, and `s = log 2 / log c⁻¹` is the solution of `2 c ^ s = 1`. The set `K` lies in
+The set `K` is the attractor of the similarity system `x ↦ c x`, `x ↦ c x + (1 - c)` on `ℝ`
+(`TauCeti.cantorIFS`), both of ratio `c`, and `s = log 2 / log c⁻¹` is the solution of
+`2 c ^ s = 1`. The set `K` lies in
 `[0, 1]`, by comparing its least and greatest elements with their images. For `c < 1/2` the two
 images of `K` lie in the disjoint intervals `[0, c]` and `[1 - c, 1]`, so the theorem on
 attractors with disjoint images (`TauCeti.IFS.IsAttractor.hausdorffMeasure_pos_of_disjoint`) gives
@@ -65,47 +66,6 @@ open scoped NNReal ENNReal
 namespace TauCeti
 
 variable {c : ℝ} {K : Set ℝ}
-
-/-- The similarity system `x ↦ c x`, `x ↦ c x + (1 - c)` on `ℝ`, with both ratios equal to `c`.
-For `c ≤ 1/2` its attractor is the symmetric Cantor set of ratio `c`. -/
-private noncomputable def cantorIFS (c : ℝ) (hc₀ : 0 < c) (hc₁ : c < 1) : IFS Bool ℝ :=
-  smulAddIFS (fun _ ↦ c) (fun b ↦ cond b (1 - c) 0) (fun _ ↦ hc₀.ne')
-    (fun _ ↦ by rwa [Real.norm_of_nonneg hc₀.le])
-
-@[simp]
-private theorem cantorIFS_apply_false (hc₀ : 0 < c) (hc₁ : c < 1) :
-    cantorIFS c hc₀ hc₁ false = fun x ↦ c * x := by
-  ext x
-  simp [cantorIFS]
-
-@[simp]
-private theorem cantorIFS_apply_true (hc₀ : 0 < c) (hc₁ : c < 1) :
-    cantorIFS c hc₀ hc₁ true = fun x ↦ c * x + (1 - c) := by
-  ext x
-  simp [cantorIFS]
-
-private theorem cantorIFS_ratio (hc₀ : 0 < c) (hc₁ : c < 1) (b : Bool) :
-    (cantorIFS c hc₀ hc₁).ratio b = c.toNNReal := by
-  rw [cantorIFS, smulAddIFS_ratio, Real.toNNReal_eq_nnNorm_of_nonneg hc₀.le]
-
-private theorem cantorIFS_isSimilarity (hc₀ : 0 < c) (hc₁ : c < 1) :
-    (cantorIFS c hc₀ hc₁).IsSimilarity :=
-  isSimilarity_smulAddIFS _ _ _ _
-
-private theorem iUnion_cantorIFS_image (hc₀ : 0 < c) (hc₁ : c < 1) (A : Set ℝ) :
-    ⋃ b, cantorIFS c hc₀ hc₁ b '' A =
-      (fun x ↦ c * x) '' A ∪ (fun x ↦ c * x + (1 - c)) '' A := by
-  rw [union_comm, union_eq_iUnion]
-  exact iUnion_congr fun b ↦ by
-    cases b <;> simp only [cantorIFS_apply_false, cantorIFS_apply_true, Bool.cond_false,
-      Bool.cond_true]
-
-/-- A nonempty compact set equal to the union of its images under `x ↦ c x` and
-`x ↦ c x + (1 - c)` is an attractor of `cantorIFS c`. -/
-private theorem isAttractor_cantorIFS (hc₀ : 0 < c) (hc₁ : c < 1) (hK : IsCompact K)
-    (hne : K.Nonempty) (heq : (fun x ↦ c * x) '' K ∪ (fun x ↦ c * x + (1 - c)) '' K = K) :
-    (cantorIFS c hc₀ hc₁).IsAttractor K :=
-  ⟨hK, hne, (iUnion_cantorIFS_image hc₀ hc₁ K).trans heq⟩
 
 /-- The exponent `log 2 / log c⁻¹` solves the Moran equation `c ^ s + c ^ s = 1` of
 `cantorIFS c`. -/
@@ -186,7 +146,7 @@ theorem hausdorffMeasure_symmetricCantor_pos (hc₀ : 0 < c) (hc : c ≤ 1 / 2) 
     0 < μH[Real.log 2 / Real.log c⁻¹] K := by
   rcases hc.lt_or_eq with hc | rfl
   · exact (isAttractor_cantorIFS hc₀ (by linarith) hK hne heq).hausdorffMeasure_pos_of_disjoint
-      (cantorIFS_isSimilarity hc₀ _) (pairwise_disjoint_cantorIFS_image hc₀ hc hK hne heq)
+      (isSimilarity_cantorIFS hc₀ _) (pairwise_disjoint_cantorIFS_image hc₀ hc hK hne heq)
       (sum_cantorIFS_ratio_rpow hc₀ _)
   · rw [eq_Icc_of_eq_union_image hK hne heq]
     norm_num [hausdorffMeasure_real]
@@ -225,19 +185,11 @@ theorem lowerBoxDim_symmetricCantor (hc₀ : 0 < c) (hc : c ≤ 1 / 2) (hK : IsC
     (lowerBoxDim_le_upperBoxDim.trans_eq (upperBoxDim_symmetricCantor hc₀ hc hK hne heq))
     ((dimH_symmetricCantor hc₀ hc hK hne heq).symm.trans_le (dimH_le_lowerBoxDim K))
 
-/-- Mathlib's `cantorSet_eq_union_halves`, with the maps written as `x ↦ c x` and
-`x ↦ c x + (1 - c)` for `c = 1/3`. -/
-private theorem cantorSet_eq_union_image :
-    (fun x ↦ 1 / 3 * x) '' cantorSet ∪ (fun x ↦ 1 / 3 * x + (1 - 1 / 3)) '' cantorSet =
-      cantorSet := by
-  conv_rhs => rw [cantorSet_eq_union_halves]
-  congr 1 <;> exact image_congr fun x _ ↦ by ring
-
 /-- *The Hausdorff dimension of the Cantor set.* The middle-thirds Cantor set has Hausdorff
 dimension `log 2 / log 3`. -/
 theorem dimH_cantorSet : dimH cantorSet = ENNReal.ofReal (Real.log 2 / Real.log 3) := by
   simpa using dimH_symmetricCantor (by norm_num) (by norm_num) isCompact_cantorSet
-    ⟨0, zero_mem_cantorSet⟩ cantorSet_eq_union_image
+    ⟨0, zero_mem_cantorSet⟩ image_union_image_cantorSet
 
 /-- The middle-thirds Cantor set has Hausdorff dimension less than `1`. -/
 theorem dimH_cantorSet_lt_one : dimH cantorSet < 1 := by
@@ -249,33 +201,33 @@ box-counting dimension `log 2 / log 3`. -/
 theorem upperBoxDim_cantorSet :
     upperBoxDim cantorSet = ENNReal.ofReal (Real.log 2 / Real.log 3) := by
   simpa using upperBoxDim_symmetricCantor (by norm_num) (by norm_num) isCompact_cantorSet
-    ⟨0, zero_mem_cantorSet⟩ cantorSet_eq_union_image
+    ⟨0, zero_mem_cantorSet⟩ image_union_image_cantorSet
 
 /-- *The lower box-counting dimension of the Cantor set.* The middle-thirds Cantor set has lower
 box-counting dimension `log 2 / log 3`. -/
 theorem lowerBoxDim_cantorSet :
     lowerBoxDim cantorSet = ENNReal.ofReal (Real.log 2 / Real.log 3) := by
   simpa using lowerBoxDim_symmetricCantor (by norm_num) (by norm_num) isCompact_cantorSet
-    ⟨0, zero_mem_cantorSet⟩ cantorSet_eq_union_image
+    ⟨0, zero_mem_cantorSet⟩ image_union_image_cantorSet
 
 /-- A nonempty compact set equal to the union of its images under `x ↦ x / 3` and
 `x ↦ (2 + x) / 3` is the middle-thirds Cantor set. -/
 theorem eq_cantorSet_of_image_union_image_eq (hK : IsCompact K) (hne : K.Nonempty)
     (heq : (· / 3) '' K ∪ (fun x ↦ (2 + x) / 3) '' K = K) : K = cantorSet := by
   refine (isAttractor_cantorIFS (c := 1 / 3) (by norm_num) (by norm_num) hK hne ?_).unique
-    (isAttractor_cantorIFS _ _ isCompact_cantorSet ⟨0, zero_mem_cantorSet⟩ cantorSet_eq_union_image)
+    isAttractor_cantorSet
   conv_rhs => rw [← heq]
   congr 1 <;> exact image_congr fun x _ ↦ by ring
 
 /-- The middle-thirds Cantor set has finite Hausdorff measure in its dimension `log 2 / log 3`. -/
 theorem hausdorffMeasure_cantorSet_lt_top : μH[Real.log 2 / Real.log 3] cantorSet < ∞ := by
   simpa using hausdorffMeasure_symmetricCantor_lt_top (by norm_num) (by norm_num)
-    isCompact_cantorSet cantorSet_eq_union_image
+    isCompact_cantorSet image_union_image_cantorSet
 
 /-- The middle-thirds Cantor set has positive Hausdorff measure in its dimension
 `log 2 / log 3`. -/
 theorem hausdorffMeasure_cantorSet_pos : 0 < μH[Real.log 2 / Real.log 3] cantorSet := by
   simpa using hausdorffMeasure_symmetricCantor_pos (by norm_num) (by norm_num)
-    isCompact_cantorSet ⟨0, zero_mem_cantorSet⟩ cantorSet_eq_union_image
+    isCompact_cantorSet ⟨0, zero_mem_cantorSet⟩ image_union_image_cantorSet
 
 end TauCeti
