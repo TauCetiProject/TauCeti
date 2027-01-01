@@ -78,6 +78,8 @@ eigenvector in the representation.
 * `Representation.IntertwiningMap.exists_ne_zero_forall_apply_eq_smul`: for a representation of a
   commutative monoid over a field, if an intertwining map to the line of `χ` is nonzero at a
   `G`-finite vector, then there is a nonzero `χ`-eigenvector.
+* `Representation.nontrivial_intertwiningMap_ofLinearCharacter_iff`: over a domain, there is a
+  nonzero intertwining map between two lines exactly when their characters agree.
 
 ## References
 
@@ -326,5 +328,15 @@ theorem IntertwiningMap.exists_ne_zero_forall_apply_eq_smul {k T V : Type*} [Fie
     ⟨y, mem_cyclicSubrepresentation_self y, hℓy⟩
     fun t x _ ↦ by simpa using ℓ.isIntertwining _ _ t x
   exact ⟨v, hv0, hv⟩
+
+/-- **Two lines over a domain have a nonzero intertwining map between them exactly when their
+characters agree.** -/
+@[simp]
+theorem nontrivial_intertwiningMap_ofLinearCharacter_iff [CommSemiring k] [IsCancelMulZero k]
+    [Nontrivial k] {χ ψ : G →* kˣ} :
+    Nontrivial (IntertwiningMap (ofLinearCharacter χ) (ofLinearCharacter ψ)) ↔ χ = ψ := by
+  rw [(intertwiningMapOfLinearCharacterEquiv χ (ofLinearCharacter ψ)).toEquiv.nontrivial_congr,
+    Submodule.nontrivial_iff_ne_bot, ne_eq, weightSpace_ofLinearCharacter_eq_bot_iff, not_not,
+    eq_comm]
 
 end Representation

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.DiracSystem.Norm
 public import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.ODE.DiracSystem.Constant
 
 /-!
@@ -65,11 +66,6 @@ theorem det_diracFundamentalMatrix_I_mul_const_zero (c t : ℝ) :
   have h' : ((Real.cosh (c * t) : ℂ)) ^ 2 - (Real.sinh (c * t) : ℂ) ^ 2 = 1 := by
     exact_mod_cast h
   linear_combination h'
-
-/-- `|1 + i| = √2`. -/
-private theorem norm_one_add_I : ‖(1 : ℂ) + I‖ = √2 := by
-  rw [norm_def, normSq_apply]
-  norm_num
 
 /-- **The norm convention.** For `q = 1 + i` at `z = 0`,
 `M(1, 0) = cosh(√2) + (sinh(√2)/√2) [[1, -1], [-1, -1]]`. -/
