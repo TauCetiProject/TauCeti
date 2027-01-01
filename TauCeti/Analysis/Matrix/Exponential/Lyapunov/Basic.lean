@@ -50,6 +50,8 @@ has the value `0`.
   `exp (t Aᵀ) * Q * exp (t A)` over `t > 0`.
 * `Matrix.IsHurwitz.posSemidef_of_lyapunov_eq_neg`: for a real Hurwitz matrix `A` and positive
   semidefinite `Q`, every solution of `Aᵀ P + P A = -Q` is positive semidefinite.
+* `Matrix.IsHurwitz.posDef_of_lyapunov_eq_neg`: if moreover `Q` is positive definite, then so is
+  every solution.
 
 ## References
 
@@ -232,5 +234,15 @@ theorem IsHurwitz.posSemidef_of_lyapunov_eq_neg {A P Q : Matrix n n ℝ} (hA : A
       ← lyapunovIntegral_map_ofReal_transpose]
     exact hQ.map_ofReal.lyapunovIntegral hA.re_neg_transpose_map_ofReal
   simpa [Matrix.map_map, Function.comp_def] using hc.map_re
+
+/-- For a stable real matrix `A` and a positive definite forcing `Q`, every solution `P` of the
+Lyapunov equation `Aᵀ P + P A = -Q` is positive definite; in particular it is symmetric, although
+that is not assumed. -/
+theorem IsHurwitz.posDef_of_lyapunov_eq_neg {A P Q : Matrix n n ℝ} (hA : A.IsHurwitz)
+    (hQ : Q.PosDef) (h : Aᵀ * P + P * A = -Q) : P.PosDef := by
+  rw [← TauCeti.Matrix.posDef_map_ofReal_iff,
+    (TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral hA P Q).mp h,
+    ← lyapunovIntegral_map_ofReal_transpose]
+  exact hQ.map_ofReal.lyapunovIntegral hA.re_neg_transpose_map_ofReal
 
 end Matrix
