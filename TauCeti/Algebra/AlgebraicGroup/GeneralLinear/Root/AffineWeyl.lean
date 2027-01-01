@@ -240,7 +240,7 @@ theorem alcoveShift_affineSimpleReflection (s : Option (Fin n))
 /-- **The root subgroup of a simple affine root.** This is the matrix `1 + c E_(k,k+1)` for the node
 `some k` and the matrix `1 + ϖ c E_(n,0)` for the affine node. For `n = 0` there are no roots, and
 it is `1`. -/
-def affineSimpleTransvection {O : Type*} [CommRing O] (s : Option (Fin n)) (ϖ c : O) :
+def affineSimpleTransvection {O : Type*} [Ring O] (s : Option (Fin n)) (ϖ c : O) :
     Matrix.GeneralLinearGroup (Fin (n + 1)) O :=
   if h : (affineSimpleRootIndex n s).1 ≠ (affineSimpleRootIndex n s).2 then
     transvectionUnit h
@@ -249,7 +249,9 @@ def affineSimpleTransvection {O : Type*} [CommRing O] (s : Option (Fin n)) (ϖ c
 
 section AffineSimpleTransvection
 
-variable {O O' : Type*} [CommRing O] [CommRing O'] (s : Option (Fin n)) (ϖ c d : O)
+section Ring
+
+variable {O : Type*} [Ring O] (s : Option (Fin n)) (ϖ c d : O)
 
 /-- For `n ≠ 0`, the elements of the root subgroup of a simple affine root are transvections. -/
 theorem affineSimpleTransvection_of_ne_zero (hn : n ≠ 0) :
@@ -257,6 +259,12 @@ theorem affineSimpleTransvection_of_ne_zero (hn : n ≠ 0) :
       transvectionUnit (affineSimpleRootIndex_fst_ne_snd hn s)
         (if (affineSimpleRootIndex n s).1 < (affineSimpleRootIndex n s).2 then c else ϖ * c) :=
   dite_eq_left (affineSimpleRootIndex_fst_ne_snd hn s)
+
+/-- For `GL_1` there are no roots, and the root subgroup of the only node is trivial. -/
+@[simp]
+theorem affineSimpleTransvection_fin_zero (s : Option (Fin 0)) :
+    affineSimpleTransvection s ϖ c = 1 :=
+  dite_eq_right (not_not_intro (Subsingleton.elim (α := Fin 1) _ _))
 
 @[simp]
 theorem affineSimpleTransvection_zero : affineSimpleTransvection s ϖ 0 = 1 := by
@@ -274,6 +282,10 @@ theorem affineSimpleTransvection_inv :
     (affineSimpleTransvection s ϖ c)⁻¹ = affineSimpleTransvection s ϖ (-c) := by
   rw [inv_eq_iff_mul_eq_one, ← affineSimpleTransvection_add, add_neg_cancel,
     affineSimpleTransvection_zero]
+
+end Ring
+
+variable {O O' : Type*} [CommRing O] [CommRing O'] (s : Option (Fin n)) (ϖ c : O)
 
 @[simp]
 theorem map_affineSimpleTransvection (f : O →+* O') :

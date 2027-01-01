@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
+public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.WittVector.Basic
 import Mathlib.RingTheory.WittVector.Complete
@@ -14,6 +15,7 @@ import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.Defs
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # Inclusions of Witt vector lattices are closed conditions
@@ -57,6 +59,9 @@ detected by perfect fields, which detect the vanishing of the quotient
   `TauCeti.AffineGrassmannian.eq_iff_forall_perfectField`.
 * `TauCeti.AffineGrassmannian.eq_of_le_of_forall_perfectField`: over any reduced ring
   with `p = 0`, two lattices `Λ ⊆ Λ'` which agree at the maps to perfect fields are equal.
+* `TauCeti.AffineGrassmannian.exists_coeff_zero_eq_one_of_forall_perfectField_not_le`: a lattice in
+  a diagonal lattice contains a vector with a normalized coordinate if at no map to a perfect field
+  this coordinate is divisible by an additional factor `p` on the whole lattice.
 
 ## References
 
@@ -131,7 +136,7 @@ theorem wittIncidenceIdeal_le_ker_iff {A' : Type*} [CommRing A'] [PerfectRing A'
   obtain ⟨_, ⟨m, rfl⟩, hm⟩ := exists_smul_mem (Submonoid.powers (p : 𝕎 A)) Λ Λ'
   exact (hiff m (hm v hv)).mpr (H m (hm v hv))
 
-open scoped WittVector in
+open scoped _root_.WittVector in
 /-- **Equality of Witt vector lattices is a closed condition.** For a ring map `f : A → A'` to a
 perfect ring with `p = 0`, the base changes of `Λ` and `Λ'` along `W(f)` agree exactly when `f`
 kills the ideals `wittIncidenceIdeal Λ Λ'` and `wittIncidenceIdeal Λ' Λ`. -/
@@ -171,6 +176,99 @@ theorem eq_iff_forall_perfectField [PerfectRing A p] (hA : (p : A) = 0) :
     Λ = Λ' ↔ ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
       Λ.awayNatCastBaseChange (WittVector.map φ) = Λ'.awayNatCastBaseChange (WittVector.map φ) := by
   simp only [le_antisymm_iff, le_iff_forall_perfectField hA, forall_and]
+
+section Coordinate
+
+open scoped _root_.WittVector
+
+variable {n : Type*}
+
+/-- The ideal of the `y ∈ W(A)` such that `u y` is the `b`-th coordinate of some vector in `Λ`. -/
+private noncomputable def coordIdeal (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+    (n → Localization.Away (p : 𝕎 A))) (b : n) (u : (Localization.Away (p : 𝕎 A))ˣ) :
+    Ideal (𝕎 A) :=
+  (Λ.toSubmodule.map (((u⁻¹ : (Localization.Away (p : 𝕎 A))ˣ) : Localization.Away (p : 𝕎 A)) •
+      LinearMap.proj (R := Localization.Away (p : 𝕎 A))
+        (φ := fun _ : n ↦ Localization.Away (p : 𝕎 A)) b |>.restrictScalars (𝕎 A))).comap
+    (Algebra.linearMap (𝕎 A) (Localization.Away (p : 𝕎 A)))
+
+private theorem mem_coordIdeal {Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+      (n → Localization.Away (p : 𝕎 A))} {b : n} {u : (Localization.Away (p : 𝕎 A))ˣ} {y : 𝕎 A} :
+    y ∈ coordIdeal Λ b u ↔
+      ∃ v ∈ Λ, v b = u * algebraMap (𝕎 A) (Localization.Away (p : 𝕎 A)) y := by
+  rw [coordIdeal, Submodule.mem_comap, Submodule.mem_map]
+  refine exists_congr fun v ↦ and_congr_right fun _ ↦ ?_
+  rw [← Units.inv_mul_eq_iff_eq_mul]
+  simp
+
+/-- The lattice `Λ` spans, and so it contains `p ^ N u e_b` for some `N`. -/
+private theorem exists_natCast_pow_mem_coordIdeal
+    (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A)) (n → Localization.Away (p : 𝕎 A)))
+    (b : n) (u : (Localization.Away (p : 𝕎 A))ˣ) : ∃ N : ℕ, (p : 𝕎 A) ^ N ∈ coordIdeal Λ b u := by
+  classical
+  obtain ⟨_, ⟨N, rfl⟩, hN⟩ := (Submodule.span_eq_top_iff_forall_exists_smul_mem
+    (Submonoid.powers (p : 𝕎 A))).1 Λ.span_eq_top (Pi.single b (u : Localization.Away (p : 𝕎 A)))
+  exact ⟨N, mem_coordIdeal.2 ⟨_, hN, by simp [Algebra.smul_def, mul_comm]⟩⟩
+
+/-- **A normalized coordinate of a lattice from perfect fields.** Let `Λ` be a lattice over `W(A)`
+contained in the diagonal lattice with exponents `k`. If at no map from `A` to a perfect field of
+characteristic `p` the base change of `Λ` is contained in the smaller diagonal lattice with one more
+factor `p` in the `b`-th coordinate, then some vector of `Λ` has the `b`-th coordinate `p ^ k b * y`
+for a Witt vector `y` with zeroth coefficient `1`. -/
+theorem exists_coeff_zero_eq_one_of_forall_perfectField_not_le [Fintype n] [DecidableEq n]
+    [FaithfulSMul (𝕎 A) (Localization.Away (p : 𝕎 A))]
+    {Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A)) (n → Localization.Away (p : 𝕎 A))}
+    {b : n} {k : n → ℤ} (h : Λ ≤ diagonal k (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 A)))
+    (h' : ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
+      ¬ Λ.awayNatCastBaseChange (WittVector.map φ) ≤
+        diagonal (k + Pi.single b 1) (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))) :
+    ∃ y : 𝕎 A, y.coeff 0 = 1 ∧ ∃ v ∈ Λ, v b =
+      ((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)).unit ^
+        k b : (Localization.Away (p : 𝕎 A))ˣ) * algebraMap (𝕎 A) _ y := by
+  have hpA := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)
+  suffices h : (coordIdeal Λ b (hpA.unit ^ k b)).map WittVector.constantCoeff = ⊤ by
+    obtain ⟨y, hy, hy1⟩ := (Ideal.mem_map_iff_of_surjective _
+      (WittVector.constantCoeff_surjective p)).1 (h ▸ Submodule.mem_top (x := 1))
+    exact ⟨y, by rw [← hy1, WittVector.constantCoeff_apply], mem_coordIdeal.1 hy⟩
+  by_contra hne
+  obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hne
+  have hp : (p : A) ∈ 𝔪 := by
+    obtain ⟨N, hN⟩ := exists_natCast_pow_mem_coordIdeal Λ b (hpA.unit ^ k b)
+    refine h𝔪.isPrime.mem_of_pow_mem N (hle ?_)
+    simpa only [map_pow, map_natCast] using Ideal.mem_map_of_mem WittVector.constantCoeff hN
+  obtain ⟨K, _, _, _, φ', hφ'⟩ := (⊥ : Ideal (A ⧸ 𝔪)).exists_ringHom_perfectField_ker_eq (p := p)
+    (by rwa [← map_natCast (Ideal.Quotient.mk 𝔪), Ideal.Quotient.eq_zero_iff_mem])
+  set φ := φ'.comp (Ideal.Quotient.mk 𝔪)
+  have hφ : RingHom.ker φ = 𝔪 := by
+    rw [← RingHom.comap_ker, hφ', ← RingHom.ker_eq_comap_bot, Ideal.mk_ker]
+  have hpK := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)
+  refine h' φ ?_
+  rw [← toSubmodule_le_toSubmodule, toSubmodule_awayNatCastBaseChange_le_iff]
+  intro v hv
+  rw [mem_toSubmodule, mem_diagonal]
+  intro i
+  obtain ⟨y, hy⟩ := mem_diagonal.1 (h hv) i
+  have hu : Localization.awayNatCastMap p (WittVector.map φ)
+      ((hpA.unit ^ k i : (Localization.Away (p : 𝕎 A))ˣ)) =
+    ((hpK.unit ^ k i : (Localization.Away (p : 𝕎 K))ˣ) : (Localization.Away (p : 𝕎 K))) := by
+    rw [← Localization.unitsMap_awayNatCastMap_unit p (WittVector.map φ) hpA hpK, ← map_zpow,
+      Units.coe_map, MonoidHom.coe_ofClass]
+  have hφi : (Localization.awayNatCastMap p (WittVector.map φ)).compLeft n v i =
+      (hpK.unit ^ k i : (Localization.Away (p : 𝕎 K))ˣ) * algebraMap _ _ (WittVector.map φ y) := by
+    rw [RingHom.compLeft_apply, Function.comp_apply, hy, map_mul, hu,
+      Localization.awayNatCastMap_algebraMap]
+  rw [hφi]
+  obtain rfl | hi := eq_or_ne i b
+  · have h0 : (WittVector.map φ y).coeff 0 = 0 := by
+      rw [WittVector.map_coeff, ← RingHom.mem_ker, hφ]
+      exact hle (Ideal.mem_map_of_mem _ (mem_coordIdeal.2 ⟨v, hv, hy⟩))
+    obtain ⟨z, hz⟩ := (WittVector.coeff_zero_eq_zero_iff_p_dvd p (surjective_frobenius K p) _).1 h0
+    refine ⟨z, ?_⟩
+    rw [hz, map_mul, ← mul_assoc, Pi.add_apply, Pi.single_eq_same, _root_.zpow_add_one,
+      Units.val_mul, hpK.unit_spec]
+  · exact ⟨_, by rw [Pi.add_apply, Pi.single_eq_of_ne hi, add_zero]⟩
+
+end Coordinate
 
 variable {n : ℕ} {A : (isReducedFpAlgebra.{u} p).FullSubcategory}
   {Λ Λ' : (wittLatticeFunctor p n).obj A}
