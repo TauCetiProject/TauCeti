@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Separation.Basic
+public import Mathlib.Topology.Connected.Basic
 
 /-!
 # Local spaces
@@ -21,7 +21,10 @@ point (`IsLocalRing.specializes_closedPoint`).
 ## Main declarations
 
 * `TauCeti.IsLocalSpace`: local spaces;
+* `TauCeti.IsLocalSpace.connectedSpace`: the connectedness instance for local spaces;
 * `TauCeti.isLocalSpace_iff_forall_univ_mem`: the characterization by open covers;
+* `SpecializingMap.isLocalSpace`: locality from a subsingleton fibre over a common specialization;
+* `Continuous.isLocalSpace_of_surjective` and `Homeomorph.isLocalSpace_iff`: transport of locality.
 * `TauCeti.isLocalSpace_iff_existsUnique_isClosed_singleton`: the characterization by closed points.
 
 ## References
@@ -47,6 +50,33 @@ variable (X) in
 /-- A space is local exactly when it has a point to which all points specialize. -/
 lemma isLocalSpace_iff : IsLocalSpace X ↔ ∃ x : X, ∀ y : X, y ⤳ x :=
   ⟨fun h ↦ h.exists_forall_specializes, fun h ↦ ⟨h⟩⟩
+
+/-- The continuous surjective image of a local space is local. -/
+theorem _root_.Continuous.isLocalSpace_of_surjective {Y : Type*} [TopologicalSpace Y]
+    [IsLocalSpace X] {f : X → Y} (hf : Continuous f) (hs : Function.Surjective f) :
+    IsLocalSpace Y := by
+  obtain ⟨x, hx⟩ := IsLocalSpace.exists_forall_specializes (X := X)
+  refine (isLocalSpace_iff Y).mpr ⟨f x, fun y ↦ ?_⟩
+  obtain ⟨z, rfl⟩ := hs y
+  exact (hx z).map hf
+
+/-- A nonempty space is local if a specializing map has a subsingleton fibre over a point
+to which every point of the target specializes. -/
+theorem _root_.SpecializingMap.isLocalSpace {Y : Type*} [TopologicalSpace Y] {f : X → Y}
+    (hf : SpecializingMap f) [Nonempty X] {y : Y} (hy : ∀ y', y' ⤳ y)
+    (hfib : (f ⁻¹' {y}).Subsingleton) : IsLocalSpace X := by
+  obtain ⟨x⟩ := ‹Nonempty X›
+  obtain ⟨z, _, hz⟩ := hf (hy (f x))
+  refine (isLocalSpace_iff X).mpr ⟨z, fun w ↦ ?_⟩
+  obtain ⟨v, hw, hv⟩ := hf (hy (f w))
+  have hvz : v = z := hfib hv hz
+  exact hvz ▸ hw
+
+/-- Locality is invariant under homeomorphism. -/
+theorem _root_.Homeomorph.isLocalSpace_iff {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+    IsLocalSpace X ↔ IsLocalSpace Y :=
+  ⟨fun _ ↦ e.continuous.isLocalSpace_of_surjective e.surjective,
+    fun _ ↦ e.symm.continuous.isLocalSpace_of_surjective e.symm.surjective⟩
 
 /-- A local space is not empty. -/
 instance (priority := 100) IsLocalSpace.nonempty [IsLocalSpace X] : Nonempty X :=
@@ -95,5 +125,13 @@ theorem isLocalSpace_iff_existsUnique_isClosed_singleton [CompactSpace X] [T0Spa
     obtain ⟨z, hz, hz'⟩ := isClosed_closure.exists_closed_singleton
       (closure_nonempty_iff.2 (singleton_nonempty y))
     exact specializes_iff_mem_closure.2 (hx z hz' ▸ hz)
+
+/-- A local space is connected. -/
+instance (priority := 100) IsLocalSpace.connectedSpace [IsLocalSpace X] : ConnectedSpace X := by
+  obtain ⟨s, hs⟩ := IsLocalSpace.exists_forall_specializes (X := X)
+  refine { toNonempty := ⟨s⟩, isPreconnected_univ := ?_ }
+  exact isPreconnected_of_forall s fun x _ ↦
+    ⟨closure {x}, Set.subset_univ _, specializes_iff_mem_closure.mp (hs x),
+      subset_closure (Set.mem_singleton x), isPreconnected_singleton.closure⟩
 
 end TauCeti

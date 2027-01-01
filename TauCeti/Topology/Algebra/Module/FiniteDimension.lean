@@ -23,6 +23,7 @@ public import TauCeti.LinearAlgebra.Basis.Semilinear
 -- Private: used only inside proofs.
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Topology.Algebra.Module.Multilinear.ModuleTopology
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Multilinear.Span
 import TauCeti.LinearAlgebra.Quotient.Lift
@@ -172,6 +173,10 @@ the smaller ring: `DenseRange.span_image_eq_top`.
 A linear map `Λ` vanishing on the kernel of a continuous finite-rank linear map `J` with Hausdorff
 range is continuous: `LinearMap.continuous_of_ker_le_ker`. No topological assumption on the domain
 is needed.
+
+When every linear relation between vectors `f i` of a finite-dimensional space also holds between
+vectors `T i` of a topological vector space, some continuous linear map sends each `f i` to `T i`:
+`TauCeti.exists_forall_apply_eq_of_ker_linearCombination_le`.
 
 An injective continuous affine map between topological affine spaces whose domain direction space
 is finite-dimensional and whose codomain is Hausdorff is a closed embedding, hence proper:
@@ -981,6 +986,23 @@ theorem isClosedEmbedding_of_injective {f : P →ᴬ[𝕜] Q} (hf : Function.Inj
     LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.2 hinj)
 
 end ContinuousAffineMap
+
+/-- **Vectors with the linear relations of a family are linear images of it.** Let `f i` be vectors
+in a finite-dimensional Hausdorff topological vector space `V` over a complete nontrivially normed
+field, and `T i` vectors in a topological vector space `W` over the same field, such that every
+linear relation between the `f i` holds between the `T i`. Then there is a continuous linear map `L`
+from `V` to `W` with `L (f i) = T i` for every `i`. -/
+theorem TauCeti.exists_forall_apply_eq_of_ker_linearCombination_le {𝕜 ι V W : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup V] [Module 𝕜 V]
+    [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul 𝕜 V] [T2Space V]
+    [FiniteDimensional 𝕜 V] [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] [ContinuousSMul 𝕜 W] {f : ι → V} {T : ι → W}
+    (h : LinearMap.ker (Finsupp.linearCombination 𝕜 f) ≤
+      LinearMap.ker (Finsupp.linearCombination 𝕜 T)) :
+    ∃ L : V →L[𝕜] W, ∀ i, L (f i) = T i := by
+  obtain ⟨L, hL⟩ := (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule _ _).2 h
+  exact ⟨LinearMap.toContinuousLinearMap L, fun i ↦ by
+    simpa using LinearMap.congr_fun hL (Finsupp.single i 1)⟩
 
 /-- The affine line `t ↦ y + t • e` through `y` in a nonzero direction `e` of a Hausdorff
 topological vector space over a complete nontrivially normed field is a closed embedding of the

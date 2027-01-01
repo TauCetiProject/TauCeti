@@ -37,7 +37,8 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
 ## Main results
 
 * `TauCeti.Comodule.coe_semilinearEndOfPoint`: if `σ` is an automorphism, the map is the composite
-  of the action of `b` with the action of `σ` on the first factor.
+  of the action of `b` with the action of `σ` on the first factor;
+  `TauCeti.Comodule.coe_semilinearEndOfPoint_eq_smul` writes it as `x ↦ b (σ • x)`.
 * `TauCeti.Comodule.baseChange_semilinearEndOfPoint`: morphisms of comodules intertwine these maps.
 * `TauCeti.Comodule.semilinearEndOfPoint_comm_lTensor_coact`: the image of the coaction of a vector
   evaluated at a linear map is again of this form.
@@ -48,6 +49,8 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
   tensor product of the maps.
 * `TauCeti.Comodule.distribBaseChange_symm_map_semilinearEndOfPoint`: the same statement for every
   tensor, not only for pure tensors.
+* `TauCeti.Comodule.rid_semilinearEndOfPoint_trivial`: on the trivial comodule `R`, the map is `σ`
+  through `A ⊗[R] R ≅ A`.
 * `TauCeti.Comodule.semilinearEndOfPoint_corestrict`: on a comodule corestricted along a morphism of
   bialgebras, `b` acts like its image under the morphism of points.
 * `TauCeti.IsRightComoduleAlgebra.semilinearEndOfPoint_mul`: on a comodule algebra the map is
@@ -107,6 +110,14 @@ theorem coe_semilinearEndOfPoint (σ : A ≃ₐ[R] A) (b : WithConv (H →ₐ[R]
       endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ := funext fun x ↦ by
   rw [semilinearEndOfPoint_apply, LinearMap.comp_apply, ScalarAut.semilinearMap_apply,
     ScalarAut.rTensor_toLinearMap_eq_smul]
+
+variable (V) in
+/-- For an automorphism `σ` of `A`, the semilinear action of `b` is the function `x ↦ b (σ • x)`,
+where `σ` acts on the first factor of `A ⊗[R] V`. -/
+theorem coe_semilinearEndOfPoint_eq_smul (σ : A ≃ₐ[R] A) (b : WithConv (H →ₐ[R] A)) :
+    ⇑(semilinearEndOfPoint V (σ : A →ₐ[R] A) b) = fun x ↦ endOfPoint V b.ofConv (σ • x) := by
+  rw [coe_semilinearEndOfPoint]
+  simp only [LinearMap.coe_comp, Function.comp_def, ScalarAut.semilinearMap_apply]
 
 /-- Morphisms of comodules intertwine the semilinear actions of a point. -/
 theorem baseChange_semilinearEndOfPoint (f : Hom R H V W) (b : WithConv (H →ₐ[R] A))
@@ -243,6 +254,27 @@ theorem distribBaseChange_symm_map_semilinearEndOfPoint (b : WithConv (H →ₐ[
   | tmul x y => exact semilinearEndOfPoint_tensor σ b x y
 
 end Tensor
+
+section Trivial
+
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemiring A]
+  [Algebra R A] (σ : A →ₐ[R] A)
+
+attribute [local instance] trivial
+
+/-- On the trivial comodule `R`, the semilinear action of a point is `σ`, through the identification
+`A ⊗[R] R ≅ A`. -/
+theorem rid_semilinearEndOfPoint_trivial (b : WithConv (H →ₐ[R] A)) (x : A ⊗[R] R) :
+    TensorProduct.AlgebraTensorModule.rid R A A (semilinearEndOfPoint R σ b x) =
+      σ (TensorProduct.AlgebraTensorModule.rid R A A x) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a c =>
+    rw [semilinearEndOfPoint_tmul, endOfPoint_trivial, LinearMap.id_apply,
+      TensorProduct.AlgebraTensorModule.rid_tmul, TensorProduct.AlgebraTensorModule.rid_tmul,
+      map_smul]
+
+end Trivial
 
 section HopfAlgebra
 

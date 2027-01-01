@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Basic
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
+import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Tilde
 
 /-!
 # Fitting ideal sheaves of cokernels
@@ -56,12 +57,6 @@ theorem fittingIdeal_cokernel_tilde {R : CommRingCat.{u}}
     (tilde.functor R).mapIso e.symm ≪≫ PreservesCokernel.iso (tilde.functor R) f
   have h := fittingIdeal_congr (M := tilde Q)
     (fun U ↦ finite_sections_of_isAffineOpen _ U.val U.property) e' k
-  rw [← h, fittingIdeal_Spec]
-  have : Module.Finite R ((𝟭 (ModuleCat R)).obj Q) :=
-    inferInstanceAs (Module.Finite R (N ⧸ LinearMap.range f.hom))
-  have := Module.Finite.equiv (tilde.toTildeΓNatIso.app Q).toLinearEquiv
-  exact congrArg (fun I : Ideal R ↦
-    Scheme.IdealSheafData.ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom))
-    (TauCeti.fittingIdeal_congr (tilde.toTildeΓNatIso.app Q).toLinearEquiv.symm k)
+  rw [← h, fittingIdeal_tilde]
 
 end AlgebraicGeometry.Scheme.Modules

@@ -42,6 +42,9 @@ indecomposability of the left ideal it generates.
   nonzero product are equal (`TauCeti.IsPrimitiveIdempotent.eq_of_commute_of_mul_ne_zero`), and
   distinct commuting primitive idempotents are orthogonal
   (`TauCeti.IsPrimitiveIdempotent.mul_eq_zero_of_ne`).
+* `TauCeti.isPrimitiveIdempotent_map_iff_of_bijOn_corner`: if a homomorphism is bijective from the
+  idempotents of the corner ring of `e` onto those of the corner ring of its image, then `e` is
+  primitive exactly when its image is.
 * `TauCeti.isPrimitiveIdempotent_map_iff_of_bijOn`: along a ring homomorphism out of a commutative
   ring that is bijective on idempotents, an idempotent is primitive exactly when its image is.
 * `TauCeti.isPrimitiveIdempotent_iff_isIndecomposableModule`: **an idempotent is primitive exactly
@@ -242,6 +245,28 @@ theorem isPrimitiveIdempotent_iff_eq_zero_or_eq :
   ⟨fun h ↦ ⟨h.isIdempotentElem, h.ne_zero, fun _ hf hef hfe ↦ h.eq_zero_or_eq hf hef hfe⟩,
     fun ⟨he, h0, h⟩ ↦ isPrimitiveIdempotent_of_eq_zero_or_eq he h0 h⟩
 
+/-- **Primitivity along a bijection on the idempotents of a corner.** If a ring homomorphism `f`
+restricts to a bijection from the idempotents `u` with `eu = ue = u` onto the idempotents `t` with
+`f(e)t = tf(e) = t`, then `e` is primitive exactly when `f e` is. -/
+theorem isPrimitiveIdempotent_map_iff_of_bijOn_corner {B : Type v} [NonUnitalNonAssocRing B]
+    {F : Type*} [FunLike F A B] [NonUnitalRingHomClass F A B] (f : F) (he : IsIdempotentElem e)
+    (hf : Set.BijOn f {u | IsIdempotentElem u ∧ e * u = u ∧ u * e = u}
+      {t | IsIdempotentElem t ∧ f e * t = t ∧ t * f e = t}) :
+    IsPrimitiveIdempotent (f e) ↔ IsPrimitiveIdempotent e := by
+  have h0 : (0 : A) ∈ {u | IsIdempotentElem u ∧ e * u = u ∧ u * e = u} :=
+    ⟨.zero, mul_zero e, zero_mul e⟩
+  have h1 : e ∈ {u | IsIdempotentElem u ∧ e * u = u ∧ u * e = u} := ⟨he, he.eq, he.eq⟩
+  refine ⟨fun h ↦ isPrimitiveIdempotent_of_eq_zero_or_eq he
+    (fun h' ↦ h.ne_zero (by rw [h', map_zero])) fun u hu heu hue ↦ ?_,
+    fun h ↦ isPrimitiveIdempotent_of_eq_zero_or_eq (he.map f)
+      (fun h' ↦ h.ne_zero (hf.injOn h1 h0 (h'.trans (map_zero f).symm))) fun t ht het hte ↦ ?_⟩
+  · have hu' := hf.mapsTo ⟨hu, heu, hue⟩
+    exact (h.eq_zero_or_eq hu'.1 hu'.2.1 hu'.2.2).imp
+      (fun h' ↦ hf.injOn ⟨hu, heu, hue⟩ h0 (h'.trans (map_zero f).symm))
+      (hf.injOn ⟨hu, heu, hue⟩ h1)
+  · obtain ⟨u, ⟨hu, heu, hue⟩, rfl⟩ := hf.surjOn ⟨ht, het, hte⟩
+    exact (h.eq_zero_or_eq hu heu hue).imp (fun h' ↦ by rw [h', map_zero]) fun h' ↦ by rw [h']
+
 end NonUnitalNonAssocRing
 
 section Ring
@@ -280,21 +305,12 @@ of an idempotent `u`, and `e * u` is an idempotent of the corner ring of `e` wit
 theorem isPrimitiveIdempotent_map_iff_of_bijOn {S : Type*} [CommRing S] (f : S →+* A)
     (hf : Set.BijOn f {e | IsIdempotentElem e} {t | IsIdempotentElem t}) {e : S}
     (he : IsIdempotentElem e) : IsPrimitiveIdempotent (f e) ↔ IsPrimitiveIdempotent e := by
-  have hinj {u : S} (hu : IsIdempotentElem u) {v : S} (hv : IsIdempotentElem v) (h : f u = f v) :
-      u = v :=
-    hf.injOn hu hv h
-  refine ⟨fun h ↦ isPrimitiveIdempotent_of_eq_zero_or_eq he (fun h0 ↦ h.ne_zero (by
-    rw [h0, map_zero])) fun u hu heu _ ↦ ?_, fun h ↦ isPrimitiveIdempotent_of_eq_zero_or_eq
-    (he.map f) (fun h0 ↦ h.ne_zero (hinj he .zero (by rw [h0, map_zero]))) fun t ht hft _ ↦ ?_⟩
-  · refine (h.eq_zero_or_eq (hu.map f) (by rw [← map_mul, heu])
-      (by rw [← map_mul, mul_comm, heu])).imp (fun h0 ↦ hinj hu .zero ?_) (hinj hu he)
-    rw [h0, map_zero]
-  · obtain ⟨u, hu, rfl⟩ := hf.surjOn ht
-    have hfeu : f (e * u) = f u := by rw [map_mul, hft]
-    refine (h.eq_zero_or_eq (he.mul hu) (by rw [← mul_assoc, he.eq])
-      (by rw [mul_comm, ← mul_assoc, he.eq])).imp (fun h0 ↦ ?_) fun h1 ↦ ?_
-    · rw [← hfeu, h0, map_zero]
-    · rw [← hfeu, h1]
+  refine isPrimitiveIdempotent_map_iff_of_bijOn_corner f he
+    ⟨fun u ⟨hu, heu, hue⟩ ↦ ⟨hu.map f, by rw [← map_mul, heu], by rw [← map_mul, hue]⟩,
+      hf.injOn.mono fun _ hu ↦ hu.1, fun t ⟨ht, het, _⟩ ↦ ?_⟩
+  obtain ⟨u, hu, rfl⟩ := hf.surjOn ht
+  have heu : e * (e * u) = e * u := by rw [← mul_assoc, he.eq]
+  exact ⟨e * u, ⟨he.mul hu, heu, (mul_comm _ _).trans heu⟩, by rw [map_mul, het]⟩
 
 /-- **A primitive idempotent generates an indecomposable left ideal.** An idempotent endomorphism
 `f` of `Ae` is right multiplication by `u = f e`, which is an idempotent of the corner ring `eAe`;
