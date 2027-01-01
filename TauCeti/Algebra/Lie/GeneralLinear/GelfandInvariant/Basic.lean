@@ -51,8 +51,8 @@ Gelfand invariants are central there.
 * `TauCeti.gelfandInvariant_zero`, `TauCeti.gelfandInvariant_one` and
   `TauCeti.gelfandInvariant_two`: the invariants of degree at most two are the rank, the image of
   the identity matrix and the trace-form Casimir element.
-* `TauCeti.map_glEmbedding_gelfandInvariant`: the image of a Gelfand invariant along a corner
-  embedding is the trace of a power of the corresponding submatrix of `𝔼`.
+* `Function.Embedding.map_glEmbedding_gelfandInvariant`: the image of a Gelfand invariant along a
+  corner embedding is the trace of a power of the corresponding submatrix of `𝔼`.
 * `TauCeti.map_glEmbedding_castSuccEmb_gelfandTsetlinGenerator`: the generators below the top
   level come from the next smaller corner.
 * `TauCeti.commute_gelfandTsetlinGenerator_map_glEmbedding`: a Gelfand-Tsetlin generator at level
@@ -147,10 +147,10 @@ variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 /-- The image of the Gelfand invariant of `gl m` along a corner embedding `f : m ↪ n` is the
 trace of the `r`-th power of the submatrix of `𝔼` on the range of `f`. -/
-theorem map_glEmbedding_gelfandInvariant (f : m ↪ n) (r : ℕ) :
+theorem _root_.Function.Embedding.map_glEmbedding_gelfandInvariant (f : m ↪ n) (r : ℕ) :
     UniversalEnvelopingAlgebra.map K (glEmbedding K f) (gelfandInvariant K m r) =
       trace ((glGeneratorMatrix K n).submatrix f f ^ r) := by
-  rw [gelfandInvariant_def, AddMonoidHom.map_trace, ← map_glEmbedding_glGeneratorMatrix,
+  rw [gelfandInvariant_def, AddMonoidHom.map_trace, ← f.map_glEmbedding_glGeneratorMatrix,
     ← AlgHom.mapMatrix_apply, ← AlgHom.mapMatrix_apply, map_pow]
 
 end Embedding
@@ -177,7 +177,7 @@ the upper-left `k × k` corner of the generator matrix. -/
 theorem gelfandTsetlinGenerator_eq_trace {k : ℕ} (hk : k ≤ n) (r : ℕ) :
     gelfandTsetlinGenerator K hk r =
       trace ((glGeneratorMatrix K (Fin n)).submatrix (Fin.castLE hk) (Fin.castLE hk) ^ r) :=
-  map_glEmbedding_gelfandInvariant _ r
+  (Fin.castLEEmb hk).map_glEmbedding_gelfandInvariant r
 
 /-- At the top level the Gelfand-Tsetlin generators are the Gelfand invariants of `gl (Fin n)`. -/
 @[simp]

@@ -26,8 +26,8 @@ the matrix of `gl m` to a submatrix of the matrix of `gl n`.
 
 * `TauCeti.mem_center_iff_forall_commute_glGeneratorMatrix`: an element of `U(gl n)` is central
   exactly when it commutes with the matrix-unit generators.
-* `TauCeti.map_glEmbedding_glGeneratorMatrix`: the enveloping-algebra map of a corner embedding
-  sends the generator matrix to a submatrix of the generator matrix.
+* `Function.Embedding.map_glEmbedding_glGeneratorMatrix`: the enveloping-algebra map of a corner
+  embedding sends the generator matrix to a submatrix of the generator matrix.
 -/
 
 public section
@@ -76,7 +76,7 @@ variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 /-- The enveloping-algebra map of a corner embedding sends the generator matrix of `gl m` to the
 submatrix of the generator matrix of `gl n` on the range of the embedding. -/
-theorem map_glEmbedding_glGeneratorMatrix (f : m ↪ n) :
+theorem _root_.Function.Embedding.map_glEmbedding_glGeneratorMatrix (f : m ↪ n) :
     (glGeneratorMatrix K m).map (UniversalEnvelopingAlgebra.map K (glEmbedding K f)) =
       (glGeneratorMatrix K n).submatrix f f := by
   ext a b

@@ -237,7 +237,7 @@ theorem _root_.Function.Embedding.map_glEmbedding_capelliPolynomial (f : Fin k �
             UniversalEnvelopingAlgebra K (Matrix ι ι K)) =
       (glGeneratorMatrix K ι).quantumMinorPoly f f := by
   rw [capelliPolynomial_def, RingHom.map_quantumMinorPoly, AlgHom.coe_toRingHom,
-    map_glEmbedding_glGeneratorMatrix, quantumMinorPoly_submatrix _ f.injective,
+    f.map_glEmbedding_glGeneratorMatrix, quantumMinorPoly_submatrix _ f.injective,
     Function.comp_id]
 
 /-- The image of the Capelli invariant `C_r` of `gl k`, `r ≤ k`, along a corner embedding
