@@ -11,6 +11,8 @@ public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
 import Mathlib.Tactic.Group
 import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Algebra.ProperAction.Basic
+import TauCeti.GroupTheory.DoubleCoset.Inv
+import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
@@ -235,15 +237,8 @@ theorem isLocallyClosed_range_mackeyCoset [LocallyCompactSpace (G ⧸ U)] [Sigma
     IsLocallyClosed (range (mackeyCoset s U V)) := by
   -- `G ⧸ U` is Hausdorff because `U` is closed.
   have := hU
-  have : Countable (MulAction.orbitRel.Quotient V (G ⧸ U)) := by
-    refine Surjective.countable (f := fun D : DoubleCoset.Quotient (V : Set G) (U : Set G) ↦
-      (Quotient.mk'' (D.out : G ⧸ U) : MulAction.orbitRel.Quotient V (G ⧸ U))) fun q ↦ ?_
-    induction q using Quotient.inductionOn with | h t =>
-    obtain ⟨D, u, rfl⟩ := mem_iUnion.1
-      ((iUnion_range_mackeyCoset U V _ DoubleCoset.out_eq').ge (mem_univ t))
-    refine ⟨D, (Quotient.sound' ?_).symm⟩
-    induction u using QuotientGroup.induction_on with | H v =>
-    exact ⟨v, (mackeyCoset_mk _ U V v).symm⟩
+  have : Countable (MulAction.orbitRel.Quotient V (G ⧸ U)) := .of_equiv _
+    ((DoubleCoset.quotientInvEquiv V U).trans (doubleCosetQuotientEquivOrbitRelQuotient U V))
   rw [range_eq_orbit (mackeyCoset_smul s U V)]
   exact isLocallyClosed_orbit_of_countable _
 

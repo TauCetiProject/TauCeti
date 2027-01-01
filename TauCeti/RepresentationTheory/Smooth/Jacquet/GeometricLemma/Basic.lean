@@ -80,12 +80,11 @@ universe u v v' w
 namespace TauCeti.SmoothRep
 
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
-  [NonarchimedeanGroup G] {H Q : Subgroup G} {N : Subgroup Q} [N.Normal]
-  {L : Type v'} [Group L] [TopologicalSpace L]
+  {H Q : Subgroup G} {N : Subgroup Q} [N.Normal] {L : Type v'} [Group L] [TopologicalSpace L]
 
 section Orbit
 
-variable [SeparatelyContinuousMul L] {U₀ : CompactOpenSubgroup N}
+variable [NonarchimedeanGroup G] [SeparatelyContinuousMul L] {U₀ : CompactOpenSubgroup N}
   (h₀ : HasUnitProOrder A U₀.toSubgroup) (hH : IsClosed (H : Set G)) (ι : L →ₜ* Q)
 
 /-- **The contribution of one orbit to the Jacquet module of an induced representation.** For
@@ -112,7 +111,8 @@ end Orbit
 
 section Filtration
 
-variable (N) (ι : L →ₜ* Q) (X : SmoothRep.{max v w} A H) {k : ℕ} (s : Fin k → G)
+variable [SeparatelyContinuousMul G] (N) (ι : L →ₜ* Q) (X : SmoothRep.{max v w} A H) {k : ℕ}
+  (s : Fin k → G)
 
 /-- **The filtration of the Jacquet module of an induced representation** by the orbits of `Q` on
 `G ⧸ H`: the `n`-th step consists of the classes of the vectors of `c-Ind_H^G X` that are supported
@@ -163,13 +163,13 @@ private abbrev exhaustion (U : {U : CompactOpenSubgroup N // HasUnitProOrder A U
     Subgroup Q :=
   U.val.toSubgroup.map N.subtype
 
-omit [NonarchimedeanGroup G] [N.Normal] in
+omit [N.Normal] in
 private theorem compactSpace_exhaustion
     (U : {U : CompactOpenSubgroup N // HasUnitProOrder A U.toSubgroup}) :
     CompactSpace (exhaustion U) :=
   isCompact_iff_compactSpace.1 (U.val.isCompact.image continuous_subtypeVal)
 
-omit [NonarchimedeanGroup G] [N.Normal] in
+omit [N.Normal] in
 private theorem hasUnitProOrder_exhaustion
     (U : {U : CompactOpenSubgroup N // HasUnitProOrder A U.toSubgroup}) :
     HasUnitProOrder A (exhaustion U) :=
@@ -182,12 +182,12 @@ variable (hex : ∀ C : Set N, IsCompact C →
 
 include hex
 
-omit [NonarchimedeanGroup G] [N.Normal] in
+omit [N.Normal] in
 private theorem directed_exhaustion : Directed (· ≤ ·) (exhaustion (A := A) (N := N)) := fun U V ↦
   let ⟨W, hW, h⟩ := hex (U.val ∪ V.val) (U.val.isCompact.union V.val.isCompact)
   ⟨⟨W, hW⟩, Subgroup.map_mono fun _ hx ↦ h (.inl hx), Subgroup.map_mono fun _ hx ↦ h (.inr hx)⟩
 
-omit [NonarchimedeanGroup G] [N.Normal] in
+omit [N.Normal] in
 private theorem eq_iSup_exhaustion : N = ⨆ U, exhaustion (A := A) (N := N) U := by
   refine le_antisymm (fun n hn ↦ ?_) (iSup_le fun U ↦ Subgroup.map_subtype_le _)
   obtain ⟨U, hU, h⟩ := hex {⟨n, hn⟩} isCompact_singleton
@@ -197,8 +197,8 @@ end Exhaustion
 
 section Graded
 
-variable [LocallyCompactSpace G] [SigmaCompactSpace Q] [WeaklyLocallyCompactSpace Q]
-  [SeparatelyContinuousMul L]
+variable [NonarchimedeanGroup G] [LocallyCompactSpace G] [SigmaCompactSpace Q]
+  [WeaklyLocallyCompactSpace Q] [SeparatelyContinuousMul L]
   {φ : Q →ₜ* L} {ι : L →ₜ* Q} (hι : ∀ l, φ (ι l) = l) (hN : N = (φ : Q →* L).ker)
   (hex : ∀ C : Set N, IsCompact C →
     ∃ U : CompactOpenSubgroup N, HasUnitProOrder A U.toSubgroup ∧ C ⊆ U)

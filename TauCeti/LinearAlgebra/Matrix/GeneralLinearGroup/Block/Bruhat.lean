@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
-import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # The Bruhat decomposition for two standard parabolic subgroups
@@ -47,13 +47,6 @@ namespace TauCeti
 
 variable {m α β : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] [LinearOrder β]
 
-omit [DecidableEq m] in
-/-- Every ranking of a finite type is monotone for a suitable numbering. -/
-private theorem exists_equiv_fin_monotone (b : m → α) :
-    ∃ e : Fin (Fintype.card m) ≃ m, Monotone (b ∘ e) :=
-  ⟨(Tuple.sort (b ∘ (Fintype.equivFin m).symm)).trans (Fintype.equivFin m).symm,
-    Tuple.monotone_sort (b ∘ (Fintype.equivFin m).symm)⟩
-
 /-- A numbering for which `b` is monotone carries upper triangular matrices to block triangular
 ones. -/
 private theorem reindexGL_mem_blockTriangularGroup {R : Type*} [CommRing R] {n : ℕ} {b : m → α}
@@ -70,8 +63,10 @@ theorem exists_mem_doubleCoset_blockTriangularGroup_permutationGL {k : Type*} [F
     (b : m → α) (c : m → β) (g : GL m k) :
     ∃ w : Equiv.Perm m, g ∈ DoubleCoset.doubleCoset (permutationGL (k := k) w)
       (blockTriangularGroup k b : Set (GL m k)) (blockTriangularGroup k c) := by
-  obtain ⟨e, he⟩ := exists_equiv_fin_monotone b
-  obtain ⟨f, hf⟩ := exists_equiv_fin_monotone c
+  obtain ⟨e, he⟩ : ∃ e : Fin (Fintype.card m) ≃ m, Monotone (b ∘ e) :=
+    (Fintype.exists_equiv_fin_monotone_comp_symm b).imp' Equiv.symm fun _ h ↦ h
+  obtain ⟨f, hf⟩ : ∃ f : Fin (Fintype.card m) ≃ m, Monotone (c ∘ f) :=
+    (Fintype.exists_equiv_fin_monotone_comp_symm c).imp' Equiv.symm fun _ h ↦ h
   -- `σ` carries the second numbering to the first one
   let σ : Equiv.Perm m := f.symm.trans e
   obtain ⟨τ, hτ⟩ := exists_mem_doubleCoset_permutationGL

@@ -72,16 +72,17 @@ namespace TauCeti
 
 universe u v v' w
 
-variable {F : Type v} [Field F] [ValuativeRel F] [TopologicalSpace F]
-  [IsNonarchimedeanLocalField F] {m : Type v'} [Fintype m] [DecidableEq m]
-  {α β : Type*} [LinearOrder α] [LinearOrder β] (b : m → α) (c : m → β)
+variable {m : Type v'} [Fintype m] [DecidableEq m] {α β : Type*} [LinearOrder α] [LinearOrder β]
+  {b : m → α} {c : m → β}
 
-variable (F) in
 /-- **The orbits of a standard parabolic subgroup on a partial flag variety can be numbered with
-open initial unions.** There are permutations `w₀, …, wₖ₋₁` whose matrices represent each double
-coset in `P_b \ GL m F / P_c` exactly once, such that the union of the first `n` orbits of `P_b` on
-`GL m F ⧸ P_c` is open for every `n`. -/
-theorem exists_perm_bijective_isOpen_mackeyOrbitUnion_blockTriangularGroup :
+open initial unions.** Let `F` be a topological field for which `GL m F` is locally compact and
+σ-compact, for instance a local field. There are permutations `w₀, …, wₖ₋₁` whose matrices represent
+each double coset in `P_b \ GL m F / P_c` exactly once, such that the union of the first `n` orbits
+of `P_b` on `GL m F ⧸ P_c` is open for every `n`. -/
+theorem exists_perm_bijective_isOpen_mackeyOrbitUnion_blockTriangularGroup (F : Type*) [Field F]
+    [TopologicalSpace F] [IsTopologicalRing F] [T1Space F] [LocallyCompactSpace (GL m F)]
+    [SigmaCompactSpace (GL m F)] (b : m → α) (c : m → β) :
     ∃ (k : ℕ) (w : Fin k → Equiv.Perm m),
       Bijective (fun i ↦ DoubleCoset.mk (blockTriangularGroup F b) (blockTriangularGroup F c)
         (permutationGL (w i))) ∧
@@ -96,23 +97,22 @@ theorem exists_perm_bijective_isOpen_mackeyOrbitUnion_blockTriangularGroup :
     (fun g ↦ isLocallyClosed_range_mackeyCoset isClosed_blockTriangularGroup g) _ hr
   exact ⟨_, r ∘ e, by simpa only [Function.comp_apply, hr] using e.bijective, he⟩
 
-variable {b c}
-
-omit [ValuativeRel F] [IsNonarchimedeanLocalField F] in
 /-- For a permutation matrix `w`, the subgroup `P_b ∩ w P_c w⁻¹` of `P_b` is stable under the
 projection of `P_b` onto its Levi subgroup. -/
-theorem continuousLeviProjection_mem_mackeySubgroup_subgroupOf (w : Equiv.Perm m)
-    {q : blockTriangularGroup F b} (hq : q ∈ (mackeySubgroup (permutationGL w)
-      (blockTriangularGroup F c) (blockTriangularGroup F b)).subgroupOf _) :
+theorem continuousLeviProjection_mem_mackeySubgroup_subgroupOf {R : Type*} [CommRing R]
+    [TopologicalSpace R] (w : Equiv.Perm m) {q : blockTriangularGroup R b}
+    (hq : q ∈ (mackeySubgroup (permutationGL w)
+      (blockTriangularGroup R c) (blockTriangularGroup R b)).subgroupOf _) :
     ContinuousMonoidHom.subgroupInclusion leviSubgroup_le_blockTriangularGroup
-        (continuousLeviProjection b F q) ∈
-      (mackeySubgroup (permutationGL w) (blockTriangularGroup F c)
-        (blockTriangularGroup F b)).subgroupOf _ := by
+        (continuousLeviProjection b R q) ∈
+      (mackeySubgroup (permutationGL w) (blockTriangularGroup R c)
+        (blockTriangularGroup R b)).subgroupOf _ := by
   rw [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff] at hq ⊢
   rw [continuousLeviProjection_apply]
   exact ⟨Subtype.property _, leviProjection_conj_permutationGL_mem w hq.2⟩
 
-variable {p : ℕ} [CharP 𝓀[F] p] {A : Type u} [CommRing A]
+variable {F : Type v} [Field F] [ValuativeRel F] [TopologicalSpace F]
+  [IsNonarchimedeanLocalField F] {p : ℕ} [CharP 𝓀[F] p] {A : Type u} [CommRing A]
 
 /-- **The unipotent radical is exhausted by compact open subgroups.** If the residue characteristic
 of `F` is a unit in `A`, every compact subset of the unipotent radical of `P_b`, regarded as a

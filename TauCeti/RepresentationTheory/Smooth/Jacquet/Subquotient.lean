@@ -98,16 +98,12 @@ theorem mk_mem_jacquetImage_iff_mk_mem_coinvariantsKer {v : V.obj} :
       jacquetImage N φ S ↔
         (Submodule.Quotient.mk v : _ ⧸ S.toSubmodule) ∈
           Coinvariants.ker (S.quotient.comp N.subtype) := by
-  rw [mk_mem_jacquetImage_iff, ← IntertwiningMap.map_coinvariantsKer_of_surjective
-    (S.mkQ.res N.subtype) (by rw [IntertwiningMap.coe_res]; exact S.mkQ_surjective),
-    Submodule.mem_map]
-  simp only [IntertwiningMap.toLinearMap_apply, IntertwiningMap.coe_res,
-    Subrepresentation.coe_mkQ, Submodule.mkQ_apply]
-  constructor
-  · rintro ⟨u, hu, h⟩
-    exact ⟨v - u, h, (Submodule.Quotient.eq _).2 (by simpa using hu)⟩
-  · rintro ⟨x, hx, h⟩
-    exact ⟨v - x, (Submodule.Quotient.eq _).1 h.symm, by simpa using hx⟩
+  have h := (S.mkQ.res N.subtype).ker_coinvariantsMap_of_surjective
+    (by rw [IntertwiningMap.coe_res]; exact S.mkQ_surjective)
+  rw [IntertwiningMap.toLinearMap_res, Subrepresentation.toLinearMap_mkQ, Submodule.ker_mkQ] at h
+  refine mem_jacquetImage_iff.trans (Submodule.mem_map.symm.trans ?_)
+  rw [← h, LinearMap.mem_ker, Coinvariants.map_mk, IntertwiningMap.coe_res,
+    Subrepresentation.coe_mkQ, Submodule.mkQ_apply, Coinvariants.mk_eq_zero]
 
 variable (N φ) in
 /-- A larger subrepresentation has a larger image in the Jacquet module. -/
@@ -133,35 +129,59 @@ section Subquotient
 
 variable {W : SmoothRep.{w} A P} (e : (S.comap T.subtype).quotient.Equiv W.obj.ρ)
 
+variable (N φ) in
+/-- The map `u ↦ [f u]` to the Jacquet module of `W`, for an intertwining map `f` to `W`. -/
+private noncomputable def jacquetMkComp {U : Type*} [AddCommGroup U] [Module A U]
+    {τ : Representation A P U} {W : SmoothRep.{w} A P} (f : τ.IntertwiningMap W.obj.ρ) :
+    IntertwiningMap (τ.comp (φ : M →* P)) ((jacquetFunctor A N φ).obj W).obj.ρ :=
+  (jacquetMk A N φ W).hom.hom.comp (f.res (φ : M →* P))
+
+private theorem jacquetMkComp_apply {U : Type*} [AddCommGroup U] [Module A U]
+    {τ : Representation A P U} {W : SmoothRep.{w} A P} (f : τ.IntertwiningMap W.obj.ρ) (u : U) :
+    jacquetMkComp N φ f u = Coinvariants.mk (W.obj.ρ.comp N.subtype) (f u) :=
+  (IntertwiningMap.comp_apply ..).trans <| (jacquetMk_hom_hom_apply N φ W _).trans <|
+    congrArg (Coinvariants.mk (W.obj.ρ.comp N.subtype))
+      (congrFun (IntertwiningMap.coe_res f (φ : M →* P)) u)
+
 /-- The map `v ↦ [e [v]]` from `T` onto the Jacquet module of `W ≅ T ⧸ (S ∩ T)`. -/
 private noncomputable def subquotientMap : IntertwiningMap (T.toRepresentation.comp (φ : M →* P))
-    ((jacquetFunctor A N φ).obj W).obj.ρ where
-  toLinearMap := (Coinvariants.mk (W.obj.ρ.comp N.subtype)) ∘ₗ e.toLinearMap ∘ₗ
-    (S.comap T.subtype).toSubmodule.mkQ
-  isIntertwining' m := LinearMap.ext fun v ↦ by
-    have h := e.toIntertwiningMap.isIntertwining _ _ (φ m) (Submodule.Quotient.mk v)
-    rw [Subrepresentation.quotient_apply_quotientMk] at h
-    exact (congrArg (Coinvariants.mk (W.obj.ρ.comp N.subtype)) h).trans
-      (jacquetFunctor_obj_obj_ρ_apply_mk N φ W m _).symm
+    ((jacquetFunctor A N φ).obj W).obj.ρ :=
+  jacquetMkComp N φ (e.toIntertwiningMap.comp (S.comap T.subtype).mkQ)
+
+private theorem subquotientMap_apply (v : T.toSubmodule) :
+    subquotientMap (N := N) (φ := φ) e v =
+      Coinvariants.mk (W.obj.ρ.comp N.subtype) (e (Submodule.Quotient.mk v)) := by
+  rw [subquotientMap, jacquetMkComp_apply, IntertwiningMap.comp_apply, Subrepresentation.coe_mkQ,
+    Submodule.mkQ_apply, Equiv.coe_toIntertwiningMap]
 
 /-- The map `v ↦ [[v]]` from `T` onto the subquotient of the Jacquet module of `V` given by the
 images of `S` and `T`. -/
 private noncomputable def imageMap : IntertwiningMap (T.toRepresentation.comp (φ : M →* P))
-    ((jacquetImage N φ S).comap (jacquetImage N φ T).subtype).quotient where
-  toLinearMap := ((jacquetImage N φ S).comap (jacquetImage N φ T).subtype).toSubmodule.mkQ ∘ₗ
-    (Coinvariants.mk (V.obj.ρ.comp N.subtype)).restrict fun _ hv ↦ mk_mem_jacquetImage hv
-  isIntertwining' m := LinearMap.ext fun v ↦ by
-    refine .trans ?_ (Subrepresentation.quotient_apply_quotientMk _ m _).symm
-    exact congrArg Submodule.Quotient.mk
-      (Subtype.ext (jacquetFunctor_obj_obj_ρ_apply_mk N φ V m v.val).symm)
+    ((jacquetImage N φ S).comap (jacquetImage N φ T).subtype).quotient :=
+  ((jacquetImage N φ S).comap (jacquetImage N φ T).subtype).mkQ.comp <|
+    (jacquetMkComp N φ T.subtype).codRestrict (jacquetImage N φ T) fun v ↦ by
+      rw [jacquetMkComp_apply, Subrepresentation.coe_subtype]
+      exact mk_mem_jacquetImage v.property
+
+private theorem imageMap_apply (v : T.toSubmodule) :
+    imageMap (N := N) (φ := φ) (S := S) v = Submodule.Quotient.mk
+      ⟨Coinvariants.mk (V.obj.ρ.comp N.subtype) v.val, mk_mem_jacquetImage v.property⟩ := by
+  rw [imageMap, IntertwiningMap.comp_apply, Subrepresentation.coe_mkQ, Submodule.mkQ_apply]
+  exact congrArg Submodule.Quotient.mk
+    (Subtype.ext ((IntertwiningMap.codRestrict_apply_coe ..).trans <|
+      (jacquetMkComp_apply _ v).trans (by rw [Subrepresentation.coe_subtype])))
 
 private theorem subquotientMap_surjective :
-    Function.Surjective (subquotientMap (N := N) (φ := φ) e) :=
-  (Coinvariants.mk_surjective _).comp (e.toLinearEquiv.surjective.comp (Submodule.mkQ_surjective _))
+    Function.Surjective (subquotientMap (N := N) (φ := φ) e) := fun x ↦ by
+  obtain ⟨w, rfl⟩ := Coinvariants.mk_surjective (W.obj.ρ.comp N.subtype) x
+  obtain ⟨y, rfl⟩ := e.toLinearEquiv.surjective w
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  exact ⟨v, subquotientMap_apply e v⟩
 
 private theorem imageMap_surjective :
-    Function.Surjective (imageMap (N := N) (φ := φ) (S := S) (T := T)) :=
-  (Submodule.mkQ_surjective _).comp fun ⟨_, v, hv, h⟩ ↦ ⟨⟨v, hv⟩, Subtype.ext h⟩
+    Function.Surjective (imageMap (N := N) (φ := φ) (S := S) (T := T)) := fun x ↦ by
+  obtain ⟨⟨_, v, hv, rfl⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  exact ⟨⟨v, hv⟩, imageMap_apply _⟩
 
 variable {ι : Type*} {K : ι → Subgroup P} [∀ i, CompactSpace (K i)]
 
@@ -177,24 +197,23 @@ private theorem ker_subquotientMap_eq (hK : Directed (· ≤ ·) K) (hN : N = �
   have hp (v : T.toSubmodule) : p v = Submodule.Quotient.mk v.val := by
     rw [IntertwiningMap.comp_apply, Subrepresentation.coe_mkQ, Subrepresentation.coe_subtype,
       Submodule.mkQ_apply]
-  have hpS (v : T.toSubmodule) : p v = 0 ↔ v ∈ S.comap T.subtype := by
-    rw [hp, Submodule.Quotient.mk_eq_zero, Subrepresentation.mem_comap,
-      Subrepresentation.coe_subtype, Subrepresentation.mem_toSubmodule]
-  let j₀ := (S.comap T.subtype).liftQ p fun v hv ↦ (hpS v).2 hv
-  have hj₀p (v : T.toSubmodule) : j₀ (Submodule.Quotient.mk v) = p v :=
-    Subrepresentation.liftQ_mk _ _ _ v
-  have hj₀ : Function.Injective j₀ := (injective_iff_map_eq_zero _).2 fun x hx ↦ by
-    induction x using Submodule.Quotient.induction_on with | H v =>
-    rw [hj₀p, hpS] at hx
-    exact (Submodule.Quotient.mk_eq_zero _).2 hx
+  have hpS : LinearMap.ker p.toLinearMap = (S.comap T.subtype).toSubmodule := by
+    rw [IntertwiningMap.comp_toLinearMap, LinearMap.ker_comp, Subrepresentation.toLinearMap_mkQ,
+      Submodule.ker_mkQ, Subrepresentation.toSubmodule_comap]
+  let j₀ := (S.comap T.subtype).liftQ p hpS.ge
+  have hj₀ : Function.Injective j₀ := LinearMap.ker_eq_bot.1 <|
+    (congrArg _ (Subrepresentation.toLinearMap_liftQ _ _ _)).trans <|
+      Submodule.ker_liftQ_eq_bot _ _ _ hpS.le
   let j : W.obj.ρ.IntertwiningMap S.quotient := j₀.comp e.symm.toIntertwiningMap
   have hj : Function.Injective j := hj₀.comp e.symm.toLinearEquiv.injective
   have hje (v : T.toSubmodule) : j (e (Submodule.Quotient.mk v)) = Submodule.Quotient.mk v.val :=
-    (congrArg j₀ (e.symm_apply_apply _)).trans ((hj₀p v).trans (hp v))
+    (congrArg j₀ (e.symm_apply_apply _)).trans <|
+      (Subrepresentation.liftQ_mk _ _ _ v).trans (hp v)
   refine SetLike.ext fun v ↦ ?_
   calc v ∈ (subquotientMap (N := N) (φ := φ) e).ker
-      ↔ e (Submodule.Quotient.mk v) ∈ Coinvariants.ker (W.obj.ρ.comp N.subtype) :=
-        Coinvariants.mk_eq_zero _
+      ↔ e (Submodule.Quotient.mk v) ∈ Coinvariants.ker (W.obj.ρ.comp N.subtype) := by
+        rw [IntertwiningMap.mem_ker, subquotientMap_apply]
+        exact Coinvariants.mk_eq_zero _
     _ ↔ Submodule.Quotient.mk v.val ∈ Coinvariants.ker (S.quotient.comp N.subtype) := by
         rw [← j.apply_mem_coinvariantsKer_iff_of_injective hj hK hN hA, hje]
     _ ↔ (⟨Coinvariants.mk (V.obj.ρ.comp N.subtype) v.val, mk_mem_jacquetImage v.property⟩ :
@@ -202,8 +221,9 @@ private theorem ker_subquotientMap_eq (hK : Directed (· ≤ ·) K) (hN : N = �
             (jacquetImage N φ S).comap (jacquetImage N φ T).subtype := by
         rw [Subrepresentation.mem_comap, Subrepresentation.coe_subtype]
         exact mk_mem_jacquetImage_iff_mk_mem_coinvariantsKer.symm
-    _ ↔ v ∈ (imageMap (N := N) (φ := φ) (S := S) (T := T)).ker :=
-        (Submodule.Quotient.mk_eq_zero _).symm
+    _ ↔ v ∈ (imageMap (N := N) (φ := φ) (S := S) (T := T)).ker := by
+        rw [IntertwiningMap.mem_ker, imageMap_apply]
+        exact (Submodule.Quotient.mk_eq_zero _).symm
 
 variable (N φ) in
 /-- **Subquotients of a Jacquet module.** Let `N` be the directed union of compact subgroups of
@@ -223,8 +243,9 @@ theorem jacquetImageSubquotientEquiv_mk (hK : Directed (· ≤ ·) K) (hN : N = 
     (hA : ∀ i, HasUnitProOrder A (K i)) (v : T.toSubmodule) :
     jacquetImageSubquotientEquiv N φ e hK hN hA (Submodule.Quotient.mk
       ⟨Coinvariants.mk (V.obj.ρ.comp N.subtype) v.val, mk_mem_jacquetImage v.property⟩) =
-      Coinvariants.mk (W.obj.ρ.comp N.subtype) (e (Submodule.Quotient.mk v)) :=
-  IntertwiningMap.equivOfSurjectiveOfKerEq_symm_apply _ _ (subquotientMap_surjective e)
+      Coinvariants.mk (W.obj.ρ.comp N.subtype) (e (Submodule.Quotient.mk v)) := by
+  rw [← subquotientMap_apply (φ := φ), ← imageMap_apply]
+  exact IntertwiningMap.equivOfSurjectiveOfKerEq_symm_apply _ _ (subquotientMap_surjective e)
     imageMap_surjective (ker_subquotientMap_eq e hK hN hA) v
 
 end Subquotient
