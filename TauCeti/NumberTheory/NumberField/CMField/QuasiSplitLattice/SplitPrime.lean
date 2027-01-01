@@ -377,9 +377,9 @@ private theorem comp_mem_embeddingLattice_of_forall {φ : F →ₐ[ℚ] ℚ_[q]}
     (h : ∀ x ∈ D.lattice, ‖φ ((complexConj F ∘ x) ⬝ᵥ JAntidiag n F *ᵥ z)‖ ≤ 1) :
     (fun i ↦ φ (z i)) ∈ D.embeddingLattice φ := by
   let b := Module.Free.chooseBasis ℤ D.lattice
-  obtain ⟨a, ha, hab⟩ := (φ : F →+* ℚ_[q]).exists_norm_apply_eq_one_and_forall_coe_eq_mul
-    fun i ↦ h (b i) (b i).property
-  rw [AlgHom.coe_toRingHom] at ha
+  obtain ⟨a, ha, hab⟩ := FinitePlace.exists_apply_eq_one_forall_mul_mem_range _ fun i ↦
+    ((φ : F →+* ℚ_[q]).mk_padicPrime_apply _).trans_le (h (b i) (b i).property)
+  rw [RingHom.mk_padicPrime_apply, AlgHom.coe_toRingHom] at ha
   have haz : (a : F) • z ∈ D.lattice := by
     -- `x ↦ conj(x)ᵀ J (a z)` is additive, and its values at the basis `b` are integers
     let g : D.lattice →ₗ[ℤ] F :=
@@ -393,7 +393,7 @@ private theorem comp_mem_embeddingLattice_of_forall {φ : F →ₐ[ℚ] ℚ_[q]}
       rintro _ ⟨i, rfl⟩
       obtain ⟨c, hc⟩ := hab i
       rw [SetLike.mem_coe, Submodule.mem_comap, hg, mulVec_smul, dotProduct_smul, smul_eq_mul, ← hc,
-        RingOfIntegers.coe_eq_algebraMap, ← mul_one (algebraMap (𝓞 F) F c), ← Algebra.smul_def]
+        ← mul_one (algebraMap (𝓞 F) F c), ← Algebra.smul_def]
       exact Submodule.smul_mem _ c (FractionalIdeal.one_mem_inv_coeIdeal differentIdeal_ne_bot)
     refine D.mem_lattice_iff_forall_mem_inv_differentIdeal.mpr fun x hx ↦ ?_
     rw [← hg ⟨x, hx⟩]

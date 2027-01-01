@@ -63,8 +63,6 @@ remainder theorem, as different embeddings have different primes.
 * `RingHom.norm_apply_ringOfIntegers_le_one`: an embedding into `ℚ_[p]` maps `𝓞 K` to `ℤ_[p]`.
 * `RingHom.norm_apply_le_one_of_mem_inv_differentIdeal`: it also maps the inverse different of `K`
   to `ℤ_[p]`, because its prime is unramified.
-* `RingHom.exists_norm_apply_eq_one_and_forall_coe_eq_mul`: finitely many elements of `K` which an
-  embedding maps to `ℤ_[p]` have a common denominator which it maps to a unit.
 * `RingHom.padicPrime_injective`: an embedding into `ℚ_[p]` is determined by its prime.
 * `RingHom.valuation_padicPrime`: the valuation of `x ≠ 0` at the prime of `φ` is
   `WithZero.exp (-(φ x).valuation)`.
@@ -173,25 +171,6 @@ theorem norm_apply_le_one_of_mem_inv_differentIdeal {x : K}
     (FractionalIdeal.mem_inv_iff hne).mp hx d (FractionalIdeal.mem_coeIdeal_of_mem _ hd)
   have h := φ.norm_apply_ringOfIntegers_le_one a
   rwa [RingOfIntegers.coe_eq_algebraMap, ha, map_mul, norm_mul, hd1, mul_one] at h
-
-/-- **Common denominators at an embedding.** If `φ` maps the finitely many elements `x i` of `K` to
-`ℤ_[p]`, there is an integer `a` of `K` such that `φ a` is a unit of `ℤ_[p]` and every `a * x i` is
-an integer of `K`. -/
-theorem exists_norm_apply_eq_one_and_forall_coe_eq_mul {ι : Type*} [_root_.Finite ι] {x : ι → K}
-    (hx : ∀ i, ‖φ (x i)‖ ≤ 1) :
-    ∃ a : 𝓞 K, ‖φ a‖ = 1 ∧ ∀ i, ∃ b : 𝓞 K, (b : K) = a * x i := by
-  classical
-  have := Fintype.ofFinite ι
-  have hd (i) : ∃ b d : 𝓞 K, ‖φ d‖ = 1 ∧ (b : K) = d * x i := by
-    obtain ⟨b, d, h⟩ := (φ.padicPrime p).exists_primeCompl_mul_eq_of_integer (x i) <| by
-      simpa using (φ.norm_apply_le_norm_apply_iff p (x i) 1).mp (by simpa using hx i)
-    refine ⟨b, d, (φ.norm_apply_ringOfIntegers_le_one d).antisymm <| not_lt.mp fun hlt ↦
-      d.property ((mem_padicPrime_iff _ _).mpr hlt), ?_⟩
-    rw [RingOfIntegers.coe_eq_algebraMap, RingOfIntegers.coe_eq_algebraMap, ← h, mul_comm]
-  choose b d hd hb using hd
-  refine ⟨∏ i, d i, by simp [hd], fun i ↦ ⟨(∏ j ∈ Finset.univ.erase i, d j) * b i, ?_⟩⟩
-  simp only [RingOfIntegers.coe_eq_algebraMap] at hb ⊢
-  rw [← Finset.prod_erase_mul _ _ (Finset.mem_univ i), map_mul, map_mul, hb, mul_assoc]
 
 /-- **An embedding into `ℚ_[p]` is determined by its prime.** This is special to `ℚ_[p]`, which has
 no nontrivial continuous automorphisms: conjugate embeddings into an extension of `ℚ_[p]` have the
