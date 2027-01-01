@@ -50,6 +50,8 @@ neighbourhood of `u(M)`
 * `TauCeti.SobolevSection.isOpen_expChart_source`: its source is open.
 * `TauCeti.SobolevSection.hasStrictFDerivAt_comp_expChart_apply`: the derivative at `ξ = 0` of
   `f (exp_u ξ (x))` is `ξ ↦ df (ξ x)`.
+* `TauCeti.SobolevSection.contMDiffAt_expChart_apply`: the value `exp_u ξ (x)` is a smooth function
+  of `ξ` wherever `ξ x` lies in the domain of the exponential map, in particular at `ξ = 0`.
 * `TauCeti.SobolevSection.expChart_ofExponentLEL`,
   `TauCeti.SobolevSection.ofExponentLEL_mem_expChart_source_iff`: it commutes with lowering the
   exponent `p`.
@@ -234,6 +236,22 @@ theorem hasStrictFDerivAt_comp_expChart_apply {G : Type*} [NormedAddCommGroup G]
       (congrArg (Manifold.riemannianExp J N (u x)) (evalL_apply h x ξ).symm))
   rw [hfun]
   exact h1
+
+/-- **The value of the exponential chart at a point is smooth in the section.** For every `x`, the
+map `ξ ↦ exp_u ξ (x)` from `W^{1,p}(u^* TN)` to `N` is smooth at every `ξ₀` whose value at `x` lies
+in the domain of the exponential map at `u x`, in particular at `ξ₀ = 0`. -/
+theorem contMDiffAt_expChart_apply (x : M) {ξ₀ : SobolevSection A volume p 1}
+    (hξ₀ : toSection ξ₀ x ∈ Manifold.expDomain J N (u x)) :
+    ContMDiffAt 𝓘(ℝ, SobolevSection A volume p 1) J ∞
+      (fun ξ : SobolevSection A volume p 1 ↦ expChart hu h hU hr ξ x) ξ₀ := by
+  have he : ContMDiffAt 𝓘(ℝ, TangentSpace J (u x)) J ∞ (Manifold.riemannianExp J N (u x))
+      (evalL (A := A) h x ξ₀) := by
+    rw [evalL_apply]
+    exact Manifold.contMDiffAt_riemannianExp hξ₀
+  refine (he.comp ξ₀ (evalL (A := A) h x).contDiff.contMDiff.contMDiffAt).congr_of_eventuallyEq
+    (.of_forall fun ξ ↦ ?_)
+  exact (expChart_apply hu h hU hr ξ x).trans
+    (congrArg (Manifold.riemannianExp J N (u x)) (evalL_apply h x ξ).symm)
 
 /-- If `u(M) ⊆ U`, then the zero section lies in the source of the exponential chart. -/
 theorem zero_mem_expChart_source (huU : ∀ x, u x ∈ U) :

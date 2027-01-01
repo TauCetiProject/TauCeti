@@ -32,14 +32,16 @@ The condition on `A` is that the Harish-Chandra map `H_G : G(𝔸_K) → a_G`, g
 `⟨H_G(a), ψ⟩ = log ‖ψ(a)‖` for the rational characters `ψ` of `G`
 (`TauCeti.AdelicPoints.harishChandra`), restricts to a proper map on `A`. It is meant for `A = A_∞`,
 the identity component of the group of real points of the largest central torus of `Res_{K/ℚ} G`
-that is split over `ℚ`, which `H_G` maps isomorphically onto `a_G`. It also holds for `A = 1`, and
-then the quotient is `G(K) \ G(𝔸_K)`. It fails for the group of all adelic points of the centre if
-the subgroup of its elements of norm one is not compact.
+that is split over `ℚ`. This is `TauCeti.AdelicPoints.splitComponent`, and it satisfies the
+condition because `H_G` restricts to an isomorphism of topological groups from it to `a_G`
+(`TauCeti.AdelicPoints.splitComponentEquiv`). The condition also holds for `A = 1`, and then the
+quotient is `G(K) \ G(𝔸_K)`. It fails for the group of all adelic points of the centre if the
+subgroup of its elements of norm one is not compact.
 
 Both theorems also assume that `K_∞` is the fixed subgroup of a Cartan involution of `∏_w G(K_w)`
 with a compatible invariant form, given as a `TauCeti.Lie.ReductiveCartanDatum`. This is a
 hypothesis on `G` and `K_∞`: the existence of such a datum is not derived here from the reductivity
-of `G`. That `H_G` is proper on `A_∞` is not proved here either.
+of `G`.
 
 The results use no reduction theory. The converse, that cusp forms are bounded and square integrable
 modulo `A_∞`, does, and is not proved here.

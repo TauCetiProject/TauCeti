@@ -8,6 +8,9 @@ module
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import Mathlib.Topology.Algebra.Module.Basic
+public import Mathlib.Topology.Algebra.UniformRing
+import TauCeti.Topology.Algebra.LinearTopology
+import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # Completions of linearly topologized modules
@@ -16,7 +19,8 @@ A topological module is linearly topologized if its open submodules form a basis
 of zero (Mathlib's `IsLinearTopology`). Let `M → N` be a linear map that is inducing with dense
 range, but not necessarily injective, and let addition and the action of every scalar be continuous
 on `N`. If `M` is linearly topologized, then so is `N`. In particular the completion of a linearly
-topologized module is linearly topologized.
+topologized module is linearly topologized. The completion `Â` of a linearly topologized ring `A` is
+moreover linearly topologized as a module over itself, not only over `A`.
 
 ## Main results
 
@@ -25,6 +29,8 @@ topologized module is linearly topologized.
   module that is inducing with dense range.
 * `UniformSpace.Completion.instIsLinearTopology`: the completion of a linearly topologized module
   is linearly topologized.
+* `UniformSpace.Completion.instIsLinearTopologySelf`: the completion of a linearly topologized ring
+  is a linearly topologized ring.
 -/
 
 public section
@@ -61,5 +67,16 @@ instance UniformSpace.Completion.instIsLinearTopology [UniformContinuousConstSMu
     [IsLinearTopology R M] : IsLinearTopology R (Completion M) :=
   .of_isDenseInducing (Completion.toComplL (S := R) (α := M)).toLinearMap
     Completion.isDenseInducing_coe
+
+/-- The completion of a ring with a (left) linear topology has a (left) linear topology. -/
+instance UniformSpace.Completion.instIsLinearTopologySelf {A : Type*} [Ring A] [UniformSpace A]
+    [IsUniformAddGroup A] [IsTopologicalRing A] [IsLinearTopology A A] :
+    IsLinearTopology (Completion A) (Completion A) := by
+  refine .of_smul_mem_closure (R := A) fun s x ↦ ?_
+  have h (a : A) : a • x = (a : Completion A) • x := by
+    rw [← smul_one_smul (Completion A) a x, ← Completion.coe_one, ← Completion.coe_smul,
+      smul_eq_mul a, mul_one]
+  exact map_mem_closure (f := (· • x)) (continuous_id.smul continuous_const)
+    (Completion.denseRange_coe s) (Set.forall_mem_range.2 fun a ↦ ⟨a, h a⟩)
 
 end Completion

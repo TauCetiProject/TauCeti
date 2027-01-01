@@ -28,6 +28,8 @@ sets is then regular
 
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_quotientMeasure`,
   `MeasureTheory.Measure.isFiniteMeasureOnCompacts_orbitUnfold`: finiteness on compact sets.
+* `MeasureTheory.Measure.cutoffMeasure_lt_top_of_forall_exists_smul_mem`: a set whose points have
+  orbits meeting a fixed compact set has finite volume in the quotient.
 * `MeasureTheory.Measure.exists_setLIntegral_orbitUnfold_comp_mk_le`: integrals over a compact
   subset of `X` of functions on the orbit space, for the unfolded measure, are bounded by a constant
   times integrals over the orbit space.
@@ -99,6 +101,30 @@ theorem isFiniteMeasureOnCompacts_quotientMeasure [LocallyCompactSpace H] [Conti
     _ = μ D := by
         rw [lintegral_quotientMeasure_lintegral hμ h_ind.aemeasurable,
           lintegral_indicator_one hD.measurableSet]
+
+omit [LocallyCompactSpace X] [SecondCountableTopology X] in
+/-- **Sets that are compact modulo `H` have finite volume in `H \ X`.** If the orbit of every point
+of `S` meets the compact set `C`, then `S` has finite mass for the measure on `X` which computes
+integrals over `H \ X`. -/
+@[to_additive addCutoffMeasure_lt_top_of_forall_exists_vadd_mem /-- **Sets that are compact modulo
+`H` have finite volume in `H \ X`.** If the orbit of every point of `S` meets the compact set `C`,
+then `S` has finite mass for the measure on `X` which computes integrals over `H \ X`. -/]
+theorem cutoffMeasure_lt_top_of_forall_exists_smul_mem [LocallyCompactSpace H] [ContinuousSMul H X]
+    [WeaklyLocallyCompactSpace X] [ν.IsOpenPosMeasure] [ν.IsInvInvariant] [HasOrbitCutoff ν X]
+    [IsFiniteMeasureOnCompacts μ] [SFinite μ] [SMulInvariantMeasure H X μ] {C S : Set X}
+    (hC : IsCompact C) (hS : ∀ x ∈ S, ∃ h : H, h • x ∈ C) : ν.cutoffMeasure μ S < ∞ := by
+  have := isFiniteMeasureOnCompacts_quotientMeasure
+    (measurePreserving_cutoffMeasure (ν := ν) (μ := μ))
+  have hsub : S ⊆ Quotient.mk (orbitRel H X) ⁻¹' (Quotient.mk (orbitRel H X) '' C) := fun x hx ↦ by
+    obtain ⟨h, hh⟩ := hS x hx
+    exact ⟨h • x, hh, Quotient.sound (mem_orbit x h)⟩
+  calc ν.cutoffMeasure μ S
+      ≤ ν.cutoffMeasure μ (Quotient.mk (orbitRel H X) ⁻¹' (Quotient.mk (orbitRel H X) '' C)) :=
+        measure_mono hsub
+    _ ≤ ν.quotientMeasure μ (Quotient.mk (orbitRel H X) '' C) := by
+        rw [quotientMeasure_def]
+        exact le_map_apply measurable_quotient_mk''.aemeasurable _
+    _ < ∞ := (hC.image isOpenQuotientMap_quotientMk.continuous).measure_lt_top
 
 omit [LocallyCompactSpace X] [SecondCountableTopology X] in
 /-- For a proper action and a compact set `K` in `X`, there is a constant `c` such that the
