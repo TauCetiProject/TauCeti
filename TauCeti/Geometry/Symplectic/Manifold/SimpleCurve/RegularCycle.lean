@@ -34,8 +34,8 @@ images is good; so a bad class has no conjugate pair of such cycles.
   (`TauCeti.SimplePseudoholomorphicCurve.range_mem_regularImmersedImages_iff`). The image of an
   embedded curve `C` belongs to it exactly when `κ · [C] ≤ [C] · [C]`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.range_mem_regularImmersedImages_iff`), so exceptional
-  spheres always do (`TauCeti.exceptionalImages_subset_regularImmersedImages`). Immersed simple
-  curves with distinct images meet nonnegatively, and in intersection number zero exactly when they
+  spheres always do (`TauCeti.exceptionalImages_subset_regularImmersedImages`). Simple curves
+  with distinct images meet nonnegatively, and in intersection number zero exactly when they
   are disjoint
   (`TauCeti.SimplePseudoholomorphicCurve.intersectionForm_homologyClass_eq_zero_iff_of_range_ne`),
   so distinct regular immersed images do too
@@ -156,16 +156,13 @@ theorem range_mem_regularImmersedImages_iff :
   · rwa [← homologyClass_eq_of_range_eq hD, ← genus_eq_of_range_eq hD]
 
 omit [I.Boundaryless] [CompactSpace X] [FiniteDimensional ℝ E] [T2Space X] in
-variable {C} in
-/-- The properties of an immersed simple curve, for its bundled continuous map. -/
-private theorem toContinuousMap_props
-    (hC : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I C.toFun x)) :
+/-- The properties of a simple curve, for its bundled continuous map. -/
+private theorem toContinuousMap_props :
     ContMDiff 𝓘(ℝ, ℂ) I 1 C.toContinuousMap ∧
       IsPseudoholomorphic (ofComplexManifold ℂ C.carrier) J C.toContinuousMap ∧
-        (∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I C.toContinuousMap x)) ∧
-          IsSomewhereInjective 𝓘(ℝ, ℂ) I C.toContinuousMap := by
+        IsSomewhereInjective 𝓘(ℝ, ℂ) I C.toContinuousMap := by
   rw [C.coe_toContinuousMap]
-  exact ⟨C.contMDiff_one, C.isPseudoholomorphic, hC, C.isSomewhereInjective⟩
+  exact ⟨C.contMDiff_one, C.isPseudoholomorphic, C.isSomewhereInjective⟩
 
 /-- **Singular adjunction for a regular immersed image.** A simple curve `C` with regular immersed
 image satisfies the numerical conditions of `TauCeti.IsRegularSimpleCurve`, for its class, its genus
@@ -176,7 +173,9 @@ theorem exists_isRegularSimpleCurve_of_range_mem_regularImmersedImages [Connecte
         (RiemannSurface.genus C.carrier) δ ∧
       (δ = 0 ↔ IsEmbeddedPseudoholomorphicImage J (range C.toFun)) := by
   obtain ⟨himm, hind⟩ := C.range_mem_regularImmersedImages_iff.1 hC
-  obtain ⟨hu, hJu, himm', hs⟩ := toContinuousMap_props himm
+  obtain ⟨hu, hJu, hs⟩ := toContinuousMap_props C
+  have himm' : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I C.toContinuousMap x) := by
+    rwa [coe_toContinuousMap]
   rw [C.homologyClass_def] at hind ⊢
   obtain ⟨δ, hreg, hδ⟩ := hs.exists_isRegularSimpleCurve hE G' hu hJu himm' hind
   refine ⟨δ, hreg, hδ.trans ⟨fun hinj ↦ ?_, fun h ↦ ?_⟩⟩
@@ -239,29 +238,26 @@ namespace SimplePseudoholomorphicCurve
 
 variable {C D : SimplePseudoholomorphicCurve J}
 
-/-- **Immersed simple curves with distinct images meet nonnegatively.** -/
+/-- **Simple curves with distinct images meet nonnegatively.** -/
 theorem intersectionForm_homologyClass_nonneg_of_range_ne
-    (hC : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I C.toFun x))
-    (hD : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I D.toFun x))
     (hne : range C.toFun ≠ range D.toFun) : 0 ≤ BJ C.homologyClass D.homologyClass := by
   rw [homologyClass_def, homologyClass_def]
-  obtain ⟨hu, hJu, hdu, -⟩ := toContinuousMap_props hC
-  obtain ⟨hv, hJv, hdv, -⟩ := toContinuousMap_props hD
-  exact intersectionForm_mapFundamentalClass_nonneg_of_range_ne hE _ hu hJu hdu _ hv hJv hdv
+  obtain ⟨hu, hJu, hsu⟩ := toContinuousMap_props C
+  obtain ⟨hv, hJv, hsv⟩ := toContinuousMap_props D
+  exact intersectionForm_mapFundamentalClass_nonneg_of_range_ne hE _ hu hJu hsu.exists_apply_ne _ hv
+    hJv hsv.exists_apply_ne
     (by simpa only [coe_toContinuousMap] using hne)
 
-/-- **Immersed simple curves with distinct images are disjoint exactly when their classes have
+/-- **Simple curves with distinct images are disjoint exactly when their classes have
 intersection number zero.** -/
 theorem intersectionForm_homologyClass_eq_zero_iff_of_range_ne
-    (hC : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I C.toFun x))
-    (hD : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I D.toFun x))
     (hne : range C.toFun ≠ range D.toFun) :
     BJ C.homologyClass D.homologyClass = 0 ↔ Disjoint (range C.toFun) (range D.toFun) := by
   rw [homologyClass_def, homologyClass_def]
-  obtain ⟨hu, hJu, hdu, -⟩ := toContinuousMap_props hC
-  obtain ⟨hv, hJv, hdv, -⟩ := toContinuousMap_props hD
-  have h := intersectionForm_mapFundamentalClass_eq_zero_iff_of_range_ne hE _ hu hJu hdu _ hv hJv
-    hdv (by simpa only [coe_toContinuousMap] using hne)
+  obtain ⟨hu, hJu, hsu⟩ := toContinuousMap_props C
+  obtain ⟨hv, hJv, hsv⟩ := toContinuousMap_props D
+  have h := intersectionForm_mapFundamentalClass_eq_zero_iff_of_range_ne hE _ hu hJu
+    hsu.exists_apply_ne _ hv hJv hsv.exists_apply_ne (by simpa only [coe_toContinuousMap] using hne)
   rwa [C.coe_toContinuousMap, D.coe_toContinuousMap] at h
 
 end SimplePseudoholomorphicCurve
@@ -271,10 +267,10 @@ end SimplePseudoholomorphicCurve
 theorem intersectionForm_simpleCurveClass_nonneg_of_mem_regularImmersedImages
     (hT : T ∈ regularImmersedImages J G' hE) (hT' : T' ∈ regularImmersedImages J G' hE)
     (hne : T ≠ T') : 0 ≤ BJ (simpleCurveClass J T) (simpleCurveClass J T') := by
-  obtain ⟨C, rfl, hC, -⟩ := mem_regularImmersedImages.1 hT
-  obtain ⟨D, rfl, hD, -⟩ := mem_regularImmersedImages.1 hT'
+  obtain ⟨C, rfl, -, -⟩ := mem_regularImmersedImages.1 hT
+  obtain ⟨D, rfl, -, -⟩ := mem_regularImmersedImages.1 hT'
   rw [simpleCurveClass_range, simpleCurveClass_range]
-  exact SimplePseudoholomorphicCurve.intersectionForm_homologyClass_nonneg_of_range_ne hC hD hne
+  exact SimplePseudoholomorphicCurve.intersectionForm_homologyClass_nonneg_of_range_ne hne
 
 /-- **Distinct regular immersed images are disjoint exactly when their classes have intersection
 number zero**, by
@@ -283,11 +279,10 @@ theorem intersectionForm_simpleCurveClass_eq_zero_iff_of_mem_regularImmersedImag
     (hT : T ∈ regularImmersedImages J G' hE) (hT' : T' ∈ regularImmersedImages J G' hE)
     (hne : T ≠ T') :
     BJ (simpleCurveClass J T) (simpleCurveClass J T') = 0 ↔ Disjoint T T' := by
-  obtain ⟨C, rfl, hC, -⟩ := mem_regularImmersedImages.1 hT
-  obtain ⟨D, rfl, hD, -⟩ := mem_regularImmersedImages.1 hT'
+  obtain ⟨C, rfl, -, -⟩ := mem_regularImmersedImages.1 hT
+  obtain ⟨D, rfl, -, -⟩ := mem_regularImmersedImages.1 hT'
   rw [simpleCurveClass_range, simpleCurveClass_range]
-  exact SimplePseudoholomorphicCurve.intersectionForm_homologyClass_eq_zero_iff_of_range_ne hC hD
-    hne
+  exact SimplePseudoholomorphicCurve.intersectionForm_homologyClass_eq_zero_iff_of_range_ne hne
 
 /-- **Regular immersed images of negative square are exceptional spheres.** -/
 theorem mem_exceptionalImages_of_mem_regularImmersedImages_of_apply_self_neg
@@ -295,7 +290,9 @@ theorem mem_exceptionalImages_of_mem_regularImmersedImages_of_apply_self_neg
     (hneg : BJ (simpleCurveClass J T) (simpleCurveClass J T) < 0) :
     T ∈ exceptionalImages J BJ := by
   obtain ⟨C, rfl, himm, hind⟩ := mem_regularImmersedImages.1 hT
-  obtain ⟨hu, hJu, hdu, hs⟩ := SimplePseudoholomorphicCurve.toContinuousMap_props himm
+  obtain ⟨hu, hJu, hs⟩ := SimplePseudoholomorphicCurve.toContinuousMap_props C
+  have hdu : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I C.toContinuousMap x) := by
+    rwa [C.coe_toContinuousMap]
   rw [simpleCurveClass_range, C.homologyClass_def] at hneg
   rw [C.homologyClass_def] at hind
   have h := (hs.injective_and_range_mem_exceptionalImages_of_apply_self_neg hE G' hu hJu hdu hind
