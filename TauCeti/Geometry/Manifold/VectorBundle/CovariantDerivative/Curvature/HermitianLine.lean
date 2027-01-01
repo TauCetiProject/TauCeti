@@ -55,6 +55,13 @@ one-form `θ` this is
 their phase forms differ by the angle form of `(z₀, z₁)`: `θ_u = θ_e + z₀ dz₁ - z₁ dz₀`
 (`CovariantDerivative.IsHermitianLine.phaseForm_apply_eq_add`).
 
+**The connection adapted to a section.** Where a section `α` has no zero, the connection `∇'`
+adapted to `α / |α|` (`CovariantDerivative.unitSectionConnection`) is the unitary connection for
+which `α / |α|` is parallel
+(`CovariantDerivative.IsHermitianLine.unitSectionConnection_apply_self_eq_zero`), and it differs
+from `∇` by at most `|∇α| / |α|`
+(`CovariantDerivative.norm_sub_unitSectionConnection_inv_norm_smul_apply_le`).
+
 In Taubes's passage from solutions of the Seiberg–Witten equations on a symplectic four-manifold
 to pseudoholomorphic curves, `V` is the twisting line `E` and `i F_∇ = -f` is compared with the
 current of the limiting curve through the cutoff current built from `f`, which lives in
@@ -159,6 +166,24 @@ theorem inner_sq_add_inner_apply_sq_eq_norm_sq_mul_norm_sq (hL : cov.IsHermitian
   rw [map_smul, real_inner_smul_left, real_inner_smul_left] at h
   rw [← h]
   field_simp
+
+/-- **The adapted connection makes its section parallel.** On a Hermitian line, if `u` has unit
+length near `x`, then `∇' u = 0` at `x` for the connection `∇'` adapted to `u`: on a line, `∇'u` is
+orthogonal to everything. -/
+theorem unitSectionConnection_apply_self_eq_zero (hL : cov.IsHermitianLine J) {u : Π x : M, V x}
+    {x : M} (hu : MDiffAt (T% u) x) (hu₁ : ∀ᶠ y in 𝓝 x, ‖u y‖ = 1) :
+    cov.unitSectionConnection J u u x = 0 := by
+  have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
+  have : IsContMDiffRiemannianBundle I 1 F V := .of_le (n := ∞) (by simp)
+  ext v
+  have h₁ := inner_unitSectionConnection_apply_self_eq_zero J u hL.isMetricCompatible
+    (hL.inner_apply_left x) hu hu₁ v
+  have h₂ := cov.inner_unitSectionConnection_apply_self_apply_eq_zero J u
+    (by rw [hL.norm_apply, hu₁.self_of_nhds]) v
+  rw [(orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x) (hL.apply_apply x)
+    hu₁.self_of_nhds).eq_inner_smul_add_inner_smul (hL.finrank_fiber x)
+    (cov.unitSectionConnection J u u x v), real_inner_comm, h₁, real_inner_comm, h₂]
+  simp
 
 /-- **The phase form under a change of unit section.** Let `e` and `u` be sections of a
 Hermitian line, differentiable at `x`, with `e` of length one near `x` and `u` of length one at
@@ -390,20 +415,9 @@ theorem curvatureTensor_eq_mextDeriv_smul (hL : cov.IsHermitianLine J)
   have hud {y : M} : MDiffAt (T% u) y := hu.mdifferentiableAt (by simp)
   have hJu : CMDiff ∞ (T% (fun y ↦ J y (u y))) := hL.contMDiff.clm_bundle_apply hu
   -- The section `u` is parallel on `U` for the adapted connection.
-  have hpar : ∀ y ∈ U, cov.addOneForm (smulRightOneForm (-θ) J) u y = 0 := by
-    intro y hy
-    ext v
+  have hpar : ∀ y ∈ U, cov.addOneForm (smulRightOneForm (-θ) J) u y = 0 := fun y hy ↦ by
     rw [← hadapt]
-    have h₁ := inner_unitSectionConnection_apply_self_eq_zero J u hL.isMetricCompatible
-      (hL.inner_apply_left y) hud
-      (eventually_of_mem (hU.mem_nhds hy) hu₁) v
-    have h₂ := cov.inner_unitSectionConnection_apply_self_apply_eq_zero J u
-      (by rw [hL.norm_apply, hu₁ y hy]) v
-    rw [(orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left y) (hL.apply_apply y)
-      (hu₁ y hy)).eq_inner_smul_add_inner_smul (hL.finrank_fiber y)
-      (cov.unitSectionConnection J u u y v),
-      real_inner_comm, h₁, real_inner_comm, h₂]
-    simp
+    exact hL.unitSectionConnection_apply_self_eq_zero hud (eventually_of_mem (hU.mem_nhds hy) hu₁)
   -- So is `J u`, since `J` is parallel.
   have hparJ : ∀ y ∈ U,
       cov.addOneForm (smulRightOneForm (-θ) J) (fun y ↦ J y (u y)) y = 0 := by

@@ -100,16 +100,14 @@ theorem phaseForm_chernConnection_inv_norm_smul [IsContMDiffRiemannianBundle �
   have hqd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (fun z ↦ ‖σ z‖ ^ 2) x :=
     ((contMDiff_norm_sq_bundle 𝓘(ℝ, E) 1 F V).mdifferentiable one_ne_zero _).comp x hσd
   have hn : ‖σ x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  have hgd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (fun z ↦ ‖σ z‖⁻¹) x :=
-    MDifferentiableAt.comp (g := fun z : TotalSpace F V ↦ ‖z.snd‖⁻¹) x
-      (((contMDiffAt_norm_bundle hx).inv₀ hn).mdifferentiableAt one_ne_zero) hσd
-  have hphase := DFunLike.congr_fun ((chernConnection E F V hI).phaseForm_smul
+  have hphase := DFunLike.congr_fun ((chernConnection E F V hI).phaseForm_inv_norm_smul
     (fun y ↦ (Complex.smulIEquiv (V y)).toContinuousLinearMap) σ
-    (fun a b ↦ by simpa using real_inner_I_smul_left (hI x) a b) hgd hσd) v
+    (fun a b ↦ by simpa using real_inner_I_smul_left (hI x) a b) hσd hx) v
   have hlog := (ofComplexManifold E M).twistedDifferential_comp
     (Real.hasDerivAt_log (pow_ne_zero 2 hn)) hqd
   rw [Function.comp_def] at hlog
-  rw [hphase, smul_apply, phaseForm_chernConnection hI hσ, hlog, smul_apply, inv_pow]
+  refine hphase.trans ?_
+  rw [smul_apply, phaseForm_chernConnection hI hσ, hlog, smul_apply, inv_pow]
 
 section Curvature
 

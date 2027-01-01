@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Positiv
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.CanonicalLine
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ExponentialDecay
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Kato
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricAdjoint
 
 /-!
 # Exponential decay of large-parameter solutions away from the zeros
@@ -31,7 +32,8 @@ zeros of `α`, then with `ε = C (1 / r + exp (-c √r R))` the following hold a
 The constants `C`, `c` depend on the background and on the bound for the forcing, but not on `r`,
 on the solution, on `z` or on `R`. In particular, every point at which `|α|² ≤ σ < 1` lies within a
 fixed multiple of `r^(-1/2)` of a zero of `α`, and for a solution whose `α` has no zeros the
-estimates hold everywhere with `ε = C / r`.
+estimates hold everywhere with `ε = C / r`. Conversely `|α|` is bounded below at distance at least
+`c₀ r^(-1/2)` from the zeros, for every `c₀ > 0`.
 
 The list of estimates is the predicate `TauCeti.SeibergWitten.IsNearVacuumAt`. It is used for three
 values of `ε`: the one above, the value `C / r` for solutions without zeros, and the value
@@ -63,6 +65,8 @@ values of `ε`: the one above, the value `C / r` for solutions without zeros, an
 * `TauCeti.SeibergWitten.exists_forall_isNearVacuumAt_of_forall_ne_zero`: solutions without zeros.
 * `TauCeti.SeibergWitten.exists_forall_exists_eq_zero_dist_le_of_isLargeParameterSolution`: the
   localization of the zeros at every threshold below one.
+* `TauCeti.SeibergWitten.exists_forall_exists_eq_zero_dist_lt_of_isLargeParameterSolution`: the
+  localization of the zeros at every distance of order `r^(-1/2)`.
 
 ## References
 
@@ -480,7 +484,7 @@ and `r₀` such that for `r ≥ r₀` and every solution with forcing bounded by
 which the canonical component `α` satisfies `|α(z)|² ≤ σ` has a zero of `α` at distance at most
 `A / √r`. For `σ = 1 / 2` this covers the support of the cutoff current. For small thresholds the
 distance can be made less than `ε / √r` for any `ε > 0`, see
-`TauCeti.SeibergWitten.exists_forall_exists_apply_eq_zero_dist_lt_of_isLargeParameterSolution`. -/
+`TauCeti.SeibergWitten.exists_forall_exists_eq_zero_dist_lt_of_isLargeParameterSolution`. -/
 theorem exists_forall_exists_eq_zero_dist_le_of_isLargeParameterSolution {Λ σ : ℝ} (hΛ : 0 ≤ Λ)
     (hσ : σ < 1) :
     ∃ A, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2}
@@ -499,5 +503,47 @@ theorem exists_forall_exists_eq_zero_dist_le_of_isLargeParameterSolution {Λ σ 
     (inferInstance : ContMDiffCovariantDerivative covL ∞) θ hL.contMDiff
   obtain ⟨Φ, hΦ, hcb, hdα, hdbar, hW, hdef⟩ := hdec r hr₁' h hα hαχ
   exact hloc r hr₂' _ (hL.addOneForm_smulRightOneForm θ) Φ hΦ α _ hα hcb hdα hdbar hW hdef
+
+omit [ContMDiffCovariantDerivative covL ∞] hP hPP hPJ in
+/-- **Taubes's zero localization for solutions, at every distance.** On a closed symplectic
+four-manifold with a compatible metric, let `Λ ≥ 0` and `ε > 0`. There are constants `δ > 0` and
+`r₀` such that for `r ≥ r₀` and every solution with forcing bounded by `Λ`, every point `z` at which
+the canonical component `α` satisfies `|α(z)| ≤ δ` has a zero of `α` at distance less than
+`ε / √r`. So `|α| > δ` at distance at least `ε / √r` from the zeros. -/
+theorem exists_forall_exists_eq_zero_dist_lt_of_isLargeParameterSolution {Λ ε : ℝ} (hΛ : 0 ≤ Λ)
+    (hε : 0 < ε) :
+    ∃ δ > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2}
+      {χ : Π y : M, V y}, IsLargeParameterSolution o ρ oM cov c J κ
+        (j.kahlerTwoForm hjo.inner_apply_apply) r Λ θ η χ →
+      ∀ {α : Π y : M, L y}, (∀ y, ν y (α y) = P y (χ y)) →
+      ∀ z, ‖α z‖ ≤ δ → ∃ y, α y = 0 ∧ dist y z < ε / √r := by
+  -- The projection `q` of `V` to `L` is the adjoint of the inclusion `ν`.
+  let gL := ContMDiffRiemannianMetric.ofInnerProductSpace I ∞ F' L
+  let gV := ContMDiffRiemannianMetric.ofInnerProductSpace I ∞ F V
+  let q (x : M) : V x →L[ℝ] L x := gL.adjoint gV x (ν x)
+  have hq : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F')) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F') (E := fun y ↦ V y →L[ℝ] L y) x (q x)) :=
+    (gL.contMDiff_adjoint gV).clm_bundle_apply hν.contMDiff
+  have hadj (x : M) (a : L x) (s : V x) : ⟪ν x a, s⟫_ℝ = ⟪a, q x s⟫_ℝ := by
+    have h := gL.inner_adjoint_apply gV x (ν x) s a
+    rw [ContMDiffRiemannianMetric.ofInnerProductSpace_inner,
+      ContMDiffRiemannianMetric.ofInnerProductSpace_inner] at h
+    rw [real_inner_comm, ← h, real_inner_comm]
+  have hqν (x : M) (a : L x) : q x (ν x a) = a := ext_inner_left ℝ fun b ↦ by
+    rw [← hadj, hν.inner_apply_apply]
+  have hqP (x : M) (s : V x) : q x (P x s) = q x s := ext_inner_left ℝ fun b ↦ by
+    rw [← hadj, ← hadj, ← hPadj, hν.proj_apply]
+  have hqκ (x : M) (s : V x) (ψ : positiveHalfSpinors o ρ) (hs : κ x s = ψ) :
+      κ x (ν x (q x s)) = cliffordProjection o ρ (Ω x) ψ := by
+    obtain ⟨a, ha⟩ := hν.exists_apply_eq hQ hρ h₂ (Fact.out : finrank ℝ U = 4).symm
+      (fun y ↦ hjo.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm o (hτo y) (hΩω y)) hκJ hPκ hL
+      (hs ▸ ψ.property)
+    rw [← hqP, ← ha, hqν, ha, hPκ x s ψ hs]
+  obtain ⟨δ, hδ, r₀, hr₀, hloc⟩ :=
+    exists_forall_exists_apply_eq_zero_dist_lt_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp hcd
+      hJs hJp hτo hκc hκJ hjo hω hΩω hν.contMDiff hq hqν hadj hν.mem_positiveHalfSpinors hqκ hΛ hε
+  refine ⟨δ, hδ, r₀, hr₀, fun r hr θ η χ h α hαχ z hz ↦ ?_⟩
+  have hqα (y : M) : q y (χ y) = α y := by rw [← hqP, ← hαχ, hqν]
+  simpa only [hqα] using hloc r hr h z (by rwa [hqα])
 
 end TauCeti.SeibergWitten

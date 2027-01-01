@@ -67,6 +67,9 @@ The formula is assembled from three facts.
 * `IsMetricCompatible.neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_le` (in the
   namespace `CovariantDerivative`): the resulting inequality under bounds on `R`, on the Riemann
   curvature and on the divergence `∑ᵢ (∇_{eᵢ}R)(·, eᵢ) σ`.
+* `neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_le_add_sum_inner` (in the namespace
+  `CovariantDerivative.IsMetricCompatible`): the same inequality with the main part of the
+  divergence kept as a signed term.
 
 ## References
 
@@ -215,15 +218,16 @@ theorem laplaceBeltrami_innerCovariantDerivative_self (hcov : cov.IsMetricCompat
   ring
 
 omit [IsContMDiffRiemannianBundle I ∞ F V] in
-/-- The curvature term `Kⱼ` of the Bochner formula has norm at most `n (2 c_R + c_T) |∇σ| + D`. -/
-private theorem norm_sum_curvature_le {σ : Π y : M, V y} (x : M) {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) {cR cT D : ℝ}
+/-- The curvature term `Kⱼ` of the Bochner formula differs from an approximation `Tⱼ` of the
+divergence term by at most `n (2 c_R + c_T) |∇σ| + D`. -/
+private theorem norm_sum_curvature_sub_le {σ : Π y : M, V y} (x : M) {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) {cR cT D : ℝ} {T : ι → V x}
     (hR : ∀ u v s, ‖cov.curvatureTensor x u v s‖ ≤ cR * ‖u‖ * ‖v‖ * ‖s‖)
     (hRT : ∀ u v w, ‖(∇ᵀ).curvatureTensor x u v w‖ ≤ cT * ‖u‖ * ‖v‖ * ‖w‖)
-    (hD : ∀ j, ‖∑ i, cov.derivCurvatureTensor (∇ᵀ) x (b i) (b j) (b i) (σ x)‖ ≤ D) (j : ι) :
+    (hD : ∀ j, ‖∑ i, cov.derivCurvatureTensor (∇ᵀ) x (b i) (b j) (b i) (σ x) - T j‖ ≤ D) (j : ι) :
     ‖∑ i, ((2 : ℝ) • cov.curvatureTensor x (b j) (b i) (cov σ x (b i)) +
       cov.derivCurvatureTensor (∇ᵀ) x (b i) (b j) (b i) (σ x) -
-      cov σ x ((∇ᵀ).curvatureTensor x (b j) (b i) (b i)))‖ ≤
+      cov σ x ((∇ᵀ).curvatureTensor x (b j) (b i) (b i))) - T j‖ ≤
         Fintype.card ι * (2 * cR + cT) * √(cov.innerCovariantDerivative σ σ x) + D := by
   set A := √(cov.innerCovariantDerivative σ σ x) with hAdef
   have hA0 : 0 ≤ A := Real.sqrt_nonneg _
@@ -265,11 +269,52 @@ private theorem norm_sum_curvature_le {σ : Π y : M, V y} (x : M) {ι : Type*} 
       Fintype.card ι * (A * cT) := by
     refine (norm_sum_le _ _).trans ?_
     exact (Finset.sum_le_card_nsmul _ _ (A * cT) fun i _ ↦ hRT' i j).trans_eq (by simp)
-  linarith [norm_sub_le (∑ i, (2 : ℝ) • cov.curvatureTensor x (b j) (b i) (cov σ x (b i)) +
-    ∑ i, cov.derivCurvatureTensor (∇ᵀ) x (b i) (b j) (b i) (σ x))
-      (∑ i, cov σ x ((∇ᵀ).curvatureTensor x (b j) (b i) (b i))),
-    norm_add_le (∑ i, (2 : ℝ) • cov.curvatureTensor x (b j) (b i) (cov σ x (b i)))
-      (∑ i, cov.derivCurvatureTensor (∇ᵀ) x (b i) (b j) (b i) (σ x)), hD j]
+  rw [add_sub_right_comm, add_sub_assoc]
+  grw [norm_add_le, norm_sub_le, h1, h2, hD j]
+  exact le_of_eq (by ring)
+
+/-- **The Bochner inequality, with the main part of the curvature term.** Under curvature bounds at
+`x`, the Bochner formula bounds `-Δ |∇σ|² / 2 + |∇²σ|²` by the pairing of `∇(∇*∇σ)` with `∇σ`, the
+pairing of the main part of the divergence of the curvature with `∇σ`, and terms of order at most
+two in `|∇σ|`. Suppose that, for an orthonormal basis `eᵢ` of the tangent space at `x` with `n`
+elements, `|R(u, v) s| ≤ c_R |u| |v| |s|` for the curvature `R` of `∇`,
+`|Rᵀ(u, v) w| ≤ c_T |u| |v| |w|` for the Riemann curvature `Rᵀ`, and the divergence of `R` applied
+to `σ` satisfies `|∑ᵢ (∇_{eᵢ}R)(eⱼ, eᵢ) σ - Tⱼ| ≤ D` for every `j`. Then, with `|∇σ| = √⟪∇σ, ∇σ⟫`
+the Hilbert–Schmidt norm,
+
+`-Δ |∇σ|² / 2 + ∑ᵢⱼ |∇²σ(eᵢ, eⱼ)|² ≤ ∑ⱼ ⟪∇_{eⱼ}(∇*∇σ), ∇_{eⱼ}σ⟫ + ∑ⱼ ⟪Tⱼ, ∇_{eⱼ}σ⟫ +`
+`  n (n (2 c_R + c_T) |∇σ| + D) |∇σ|`.
+
+The vectors `Tⱼ` keep the sign of a divergence which is not small: at a solution of the
+Seiberg–Witten equations it is the current of the spinor. -/
+theorem neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_le_add_sum_inner
+    (hcov : cov.IsMetricCompatible) {σ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ)) (x : M)
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) {cR cT D : ℝ}
+    {T : ι → V x}
+    (hR : ∀ u v s, ‖cov.curvatureTensor x u v s‖ ≤ cR * ‖u‖ * ‖v‖ * ‖s‖)
+    (hRT : ∀ u v w, ‖(∇ᵀ).curvatureTensor x u v w‖ ≤ cT * ‖u‖ * ‖v‖ * ‖w‖)
+    (hD : ∀ j, ‖∑ i, cov.derivCurvatureTensor (∇ᵀ) x (b i) (b j) (b i) (σ x) - T j‖ ≤ D) :
+    -(TauCeti.Manifold.laplaceBeltrami I (cov.innerCovariantDerivative σ σ) x / 2) +
+        ∑ i, ∑ j, ‖cov.secondCovariantDerivative (∇ᵀ) σ x (b i) (b j)‖ ^ 2 ≤
+      ∑ j, ⟪cov (cov.roughLaplacian (∇ᵀ) σ) x (b j), cov σ x (b j)⟫ +
+        ∑ j, ⟪T j, cov σ x (b j)⟫ +
+        Fintype.card ι * (Fintype.card ι * (2 * cR + cT) *
+          √(cov.innerCovariantDerivative σ σ x) + D) * √(cov.innerCovariantDerivative σ σ x) := by
+  rw [hcov.laplaceBeltrami_innerCovariantDerivative_self hσ x b]
+  set A := √(cov.innerCovariantDerivative σ σ x)
+  have ha (i : ι) : ‖cov σ x (b i)‖ ≤ A :=
+    cov.norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative σ x b i
+  have hK := norm_sum_curvature_sub_le x b hR hRT hD
+  have hKa : ∑ j, ⟪∑ i, ((2 : ℝ) • cov.curvatureTensor x (b j) (b i) (cov σ x (b i)) +
+      cov.derivCurvatureTensor (∇ᵀ) x (b i) (b j) (b i) (σ x) -
+      cov σ x ((∇ᵀ).curvatureTensor x (b j) (b i) (b i))) - T j, cov σ x (b j)⟫ ≤
+        Fintype.card ι * ((Fintype.card ι * (2 * cR + cT) * A + D) * A) := by
+    refine (Finset.sum_le_card_nsmul _ _ ((Fintype.card ι * (2 * cR + cT) * A + D) * A)
+      fun j _ ↦ ?_).trans_eq (by simp)
+    refine (real_inner_le_norm _ _).trans ?_
+    exact mul_le_mul (hK j) (ha j) (norm_nonneg _) ((norm_nonneg _).trans (hK j))
+  rw [Finset.sum_congr rfl fun j _ ↦ inner_sub_left _ (T j) _, Finset.sum_sub_distrib] at hKa
+  linarith
 
 /-- **The Bochner inequality for an equation of Laplace type.** Under curvature bounds at `x`,
 the Bochner formula bounds `-Δ |∇σ|² / 2 + |∇²σ|²` by the pairing of `∇(∇*∇σ)` with `∇σ` plus
@@ -294,20 +339,8 @@ theorem neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_le
       ∑ j, ⟪cov (cov.roughLaplacian (∇ᵀ) σ) x (b j), cov σ x (b j)⟫ +
         Fintype.card ι * (Fintype.card ι * (2 * cR + cT) *
           √(cov.innerCovariantDerivative σ σ x) + D) * √(cov.innerCovariantDerivative σ σ x) := by
-  rw [hcov.laplaceBeltrami_innerCovariantDerivative_self hσ x b]
-  set A := √(cov.innerCovariantDerivative σ σ x)
-  have ha (i : ι) : ‖cov σ x (b i)‖ ≤ A :=
-    cov.norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative σ x b i
-  have hK := norm_sum_curvature_le x b hR hRT hD
-  have hKa : ∑ j, ⟪∑ i, ((2 : ℝ) • cov.curvatureTensor x (b j) (b i) (cov σ x (b i)) +
-      cov.derivCurvatureTensor (∇ᵀ) x (b i) (b j) (b i) (σ x) -
-      cov σ x ((∇ᵀ).curvatureTensor x (b j) (b i) (b i))), cov σ x (b j)⟫ ≤
-        Fintype.card ι * ((Fintype.card ι * (2 * cR + cT) * A + D) * A) := by
-    refine (Finset.sum_le_card_nsmul _ _ ((Fintype.card ι * (2 * cR + cT) * A + D) * A)
-      fun j _ ↦ ?_).trans_eq (by simp)
-    refine (real_inner_le_norm _ _).trans ?_
-    exact mul_le_mul (hK j) (ha j) (norm_nonneg _) ((norm_nonneg _).trans (hK j))
-  linarith
+  simpa using hcov.neg_laplaceBeltrami_innerCovariantDerivative_self_div_two_add_le_add_sum_inner
+    hσ x b hR hRT (T := 0) (by simpa using hD)
 
 end Hessian
 
