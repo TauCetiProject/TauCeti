@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Category.TopCat.GlueData
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Doubling a space along an open subset
@@ -27,6 +28,13 @@ case for the Hausdorff criterion `TopCat.GlueData.t2Space_iff_isClosed_chartRel`
 example is the plane with a doubled origin, the double of `ℂ` along `ℂ \ {0}`, which is locally
 homeomorphic to `ℂ` but not Hausdorff.
 
+A path of `X` that meets `U` lifts through the fold map to a path of the double with its ends in any
+prescribed copies: it changes copies at a parameter where it lies in `U`. So the double is
+path-connected exactly when `X` is and `U` is nonempty. Arcs behave differently. Let `U` be the
+complement of a point `x`, so that only `x` is doubled. The two copies of `x` are joined by an arc,
+that is, by an injective path, exactly when there is a simple loop in `X` based at `x`: the arc
+folds to the loop, and the loop lifts to the arc.
+
 ## Main declarations
 
 * `TauCeti.doubleGlueData`: two copies of `X` glued along `U` by the identity.
@@ -35,6 +43,7 @@ homeomorphic to `ℂ` but not Hausdorff.
 * `TauCeti.doubleFold` restricts to the identity on each copy of `X`.
 * `TauCeti.doubleFold_eq_iff`, `TauCeti.injOn_doubleFold`: the points of the double over a point of
   `X` are its two copies, which coincide over `U`.
+* `TauCeti.doubleGlueData_range_ι_union_range_ι`: the two copies of `X` cover the double.
 * `TauCeti.doubleFoldFiberEquiv` identifies the fibre over a point outside `U` with `Bool`,
   one point from each copy.
 * `TauCeti.t2Space_doubleGlueData_iff`: the double is Hausdorff exactly when `X` is Hausdorff and
@@ -43,6 +52,12 @@ homeomorphic to `ℂ` but not Hausdorff.
   relation between the two charts not closed.
 * `TauCeti.not_disjoint_nhds_doubleGlueData_ι`: the two images of a point of `closure U` cannot
   be separated by open sets.
+* `Path.exists_path_doubleGlueData`: paths meeting `U` lift to the double, with ends in prescribed
+  copies.
+* `TauCeti.pathConnectedSpace_doubleGlueData_iff`: the double is path-connected exactly when `X` is
+  path-connected and `U` is nonempty.
+* `TauCeti.exists_injective_path_doubleGlueData_iff`: the two copies of a doubled point are joined
+  by an arc exactly when the point lies on a simple loop.
 
 ## References
 
@@ -53,7 +68,8 @@ homeomorphic to `ℂ` but not Hausdorff.
 
 public section
 
-open CategoryTheory CategoryTheory.Limits TopologicalSpace Set Topology Filter
+open CategoryTheory CategoryTheory.Limits TopologicalSpace Set Topology Filter Function
+open unitInterval
 
 universe u
 
@@ -152,11 +168,18 @@ theorem doubleFold_eq_iff {i j : (doubleGlueData X U).J} (hij : i ≠ j)
   constructor
   · rintro rfl
     obtain ⟨k, hk⟩ := exists_doubleGlueData_ι_doubleFold_eq p
-    have hBool : ∀ a b c : Bool, a ≠ b → c = a ∨ c = b := by decide
-    rcases hBool i.down j.down k.down (ULift.down_injective.ne hij) with h | h
-    · exact Or.inl ((ULift.down_injective h) ▸ hk.symm)
-    · exact Or.inr ((ULift.down_injective h) ▸ hk.symm)
+    have : Finite (doubleGlueData X U).J := by rw [doubleGlueData_J]; infer_instance
+    rcases Finite.eq_or_eq_of_card_le_two (by simp [Nat.card_eq_fintype_card]) hij k with rfl | rfl
+    · exact Or.inl hk.symm
+    · exact Or.inr hk.symm
   · rintro (rfl | rfl) <;> exact doubleFold_ι _ _
+
+/-- The two copies of `X` cover the double. -/
+theorem doubleGlueData_range_ι_union_range_ι {i j : (doubleGlueData X U).J} (hij : i ≠ j) :
+    range ((doubleGlueData X U).toGlueData.ι i) ∪ range ((doubleGlueData X U).toGlueData.ι j) =
+      univ :=
+  eq_univ_of_forall fun p ↦ ((doubleFold_eq_iff hij).1 (Eq.refl (doubleFold U p))).imp
+    (fun h ↦ ⟨_, h.symm⟩) (fun h ↦ ⟨_, h.symm⟩)
 
 /-- The fold map is injective over the gluing locus: a point of `U` has a single preimage in the
 double. -/
@@ -177,9 +200,9 @@ noncomputable def doubleFoldFiberEquiv {x : X} (hx : x ∉ U) :
       exact congrArg ULift.down
         ((doubleGlueData_ι_eq_iff.mp (congrArg Subtype.val h)).2.resolve_right hx)
     · rintro ⟨p, hp⟩
-      obtain ⟨⟨i⟩, y, rfl⟩ := (doubleGlueData X U).ι_jointly_surjective p
-      exact ⟨i, Subtype.ext (congrArg ((doubleGlueData X U).toGlueData.ι ⟨i⟩)
-        (hp.symm.trans (doubleFold_ι ⟨i⟩ y)))⟩
+      obtain ⟨i, hi⟩ := exists_doubleGlueData_ι_doubleFold_eq p
+      rw [hp] at hi
+      exact ⟨i.down, Subtype.ext hi⟩
 
 @[simp]
 theorem doubleFoldFiberEquiv_apply_coe {x : X} (hx : x ∉ U) (b : Bool) :
@@ -261,5 +284,101 @@ theorem not_disjoint_nhds_doubleGlueData_ι {x : X} (hx : x ∈ closure (U : Set
       ((map_mono nhdsWithin_le_nhds).trans ((doubleGlueData X U).ι_isOpenEmbedding j
         |>.map_nhds_eq x).le)
   exact (map_neBot (hf := this)).ne (disjoint_self.1 (h'.mono_right heq.le))
+
+/-! ### Paths and arcs in the double -/
+
+variable {x y : X}
+
+/-- A path of `X` that meets `U` lifts through the fold map to a path of the double of `X` along `U`
+whose ends lie in any two prescribed copies of `X`. -/
+theorem _root_.Path.exists_path_doubleGlueData (γ : Path x y) (hγ : (range γ ∩ U).Nonempty)
+    (i j : (doubleGlueData X U).J) :
+    ∃ δ : Path ((doubleGlueData X U).toGlueData.ι i x) ((doubleGlueData X U).toGlueData.ι j y),
+      ∀ t, doubleFold U (δ t) = γ t := by
+  obtain ⟨_, ⟨t₀, rfl⟩, ht₀⟩ := hγ
+  have hι (k : (doubleGlueData X U).J) :
+      Continuous fun t : I ↦ (doubleGlueData X U).toGlueData.ι k (γ t) :=
+    ((doubleGlueData X U).ι_isOpenEmbedding k).continuous.comp γ.continuous
+  -- Follow `γ` in the copy `i` up to a parameter where it lies in `U`, then in the copy `j`.
+  refine ⟨⟨⟨fun t ↦ if t ≤ t₀ then (doubleGlueData X U).toGlueData.ι i (γ t) else
+    (doubleGlueData X U).toGlueData.ι j (γ t), ?_⟩, ?_, ?_⟩, fun t ↦ ?_⟩
+  · refine (hι i).if_le (hι j) continuous_id continuous_const ?_
+    rintro _ rfl
+    exact doubleGlueData_ι_eq_iff.2 ⟨rfl, Or.inr ht₀⟩
+  · simp
+  · by_cases h : 1 ≤ t₀
+    · obtain rfl : t₀ = 1 := le_antisymm le_one' h
+      rw [γ.target] at ht₀
+      simp [SetLike.mem_coe.1 ht₀]
+    · simp [h]
+  · dsimp
+    split_ifs <;> exact doubleFold_ι _ _
+
+/-- **The double is path-connected exactly when the space is path-connected and the gluing locus is
+nonempty.** -/
+theorem pathConnectedSpace_doubleGlueData_iff :
+    PathConnectedSpace (doubleGlueData X U).toGlueData.glued ↔
+      PathConnectedSpace X ∧ (U : Set X).Nonempty := by
+  constructor
+  · intro h
+    have hsurj : Surjective (doubleFold U) := fun x ↦
+      ⟨(doubleGlueData X U).toGlueData.ι ⟨false⟩ x, doubleFold_ι _ x⟩
+    have hX : PathConnectedSpace X := hsurj.pathConnectedSpace (doubleFold U).continuous
+    obtain ⟨x⟩ := hX.nonempty
+    obtain ⟨i, j, hij⟩ : ∃ i j : (doubleGlueData X U).J, i ≠ j :=
+      ⟨_, _, doubleGlueData_false_ne_true⟩
+    -- The two copies of `X` are open and cover the double, so they meet, at a point of `U`.
+    have hV := nonempty_inter ((doubleGlueData X U).ι_isOpenEmbedding i).isOpen_range
+      ((doubleGlueData X U).ι_isOpenEmbedding j).isOpen_range
+      (doubleGlueData_range_ι_union_range_ι hij) ⟨_, x, rfl⟩ ⟨_, x, rfl⟩
+    rw [TopCat.GlueData.range_ι_inter_range_ι_nonempty_iff, doubleGlueData_V] at hV
+    obtain ⟨⟨u, hu⟩⟩ := hV
+    exact ⟨hX, u, hu.resolve_left hij⟩
+  · rintro ⟨hX, u, hu⟩
+    -- The two copies of `X` are path-connected and share the image of `u`.
+    rw [pathConnectedSpace_iff_univ, ← (doubleGlueData X U).iUnion_range_ι]
+    have : Nonempty (doubleGlueData X U).J := ⟨⟨false⟩⟩
+    have : ∀ i, PathConnectedSpace ((doubleGlueData X U).U i) := fun i ↦ by rwa [doubleGlueData_U]
+    exact isPathConnected_iUnion
+      (fun i ↦ isPathConnected_range ((doubleGlueData X U).ι_isOpenEmbedding i).continuous)
+      ⟨(doubleGlueData X U).toGlueData.ι ⟨false⟩ u, mem_iInter.2 fun i ↦
+        ⟨u, doubleGlueData_ι_eq_iff.2 ⟨rfl, Or.inr hu⟩⟩⟩
+
+/-- **The two copies of a doubled point are joined by an arc exactly when the point lies on a simple
+loop.** Here the double of `X` is taken along the complement of `x`, so that only `x` is doubled,
+and a simple loop is a path from `x` to `x` that is injective on `[0, 1)`. -/
+theorem exists_injective_path_doubleGlueData_iff (hU : (U : Set X) = {x}ᶜ)
+    {i j : (doubleGlueData X U).J} (hij : i ≠ j) :
+    (∃ δ : Path ((doubleGlueData X U).toGlueData.ι i x) ((doubleGlueData X U).toGlueData.ι j x),
+        Injective δ) ↔ ∃ γ : Path x x, InjOn γ (Ico 0 1) := by
+  have hmem {y : X} : y ∈ U ↔ y ≠ x := by rw [← SetLike.mem_coe, hU, mem_compl_singleton_iff]
+  constructor
+  · rintro ⟨δ, hδ⟩
+    refine ⟨(δ.map (doubleFold U).continuous).cast (doubleFold_ι i x).symm (doubleFold_ι j x).symm,
+      fun s hs t ht hst ↦ hδ ?_⟩
+    simp only [Path.cast_coe, Path.map_coe, comp_apply] at hst
+    by_cases h : doubleFold U (δ s) = x
+    · -- Before the parameter `1`, the path `δ` takes no value over `x` but its source.
+      have key {r : I} (hr : r ∈ Ico 0 1) (hrx : doubleFold U (δ r) = x) :=
+        ((doubleFold_eq_iff hij).1 hrx).resolve_right fun hrj ↦
+          hr.2.ne (hδ (hrj.trans δ.target.symm))
+      rw [key hs h, key ht (hst.symm.trans h)]
+    · exact injOn_doubleFold (hmem.2 h) (hmem.2 fun h' ↦ h (hst.trans h')) hst
+  · rintro ⟨γ, hγ⟩
+    have hx {t : I} (ht : t ∈ Ico (0 : I) 1) (h : γ t = x) : t = 0 :=
+      hγ ht ⟨le_rfl, zero_lt_one⟩ (h.trans γ.source.symm)
+    obtain ⟨m, hm0, hm1⟩ := exists_between (zero_lt_one (α := I))
+    obtain ⟨δ, hδ⟩ := γ.exists_path_doubleGlueData
+      ⟨γ m, mem_range_self m, hmem.2 fun h ↦ hm0.ne' (hx ⟨hm0.le, hm1⟩ h)⟩ i j
+    have hne : δ 0 ≠ δ 1 := by simp [hij, hmem]
+    have hinj : InjOn δ (Ico 0 1) :=
+      InjOn.of_comp (g := doubleFold U) (hγ.congr fun t _ ↦ (hδ t).symm)
+    -- It remains to see that `δ` does not take its value at `1` on `[0, 1)`.
+    refine ⟨δ, ?_⟩
+    rw [← injOn_univ, univ_eq_Icc, ← insert_right_Ico zero_le_one, injOn_insert right_notMem_Ico]
+    refine ⟨hinj, ?_⟩
+    rintro ⟨t, ht, hδt⟩
+    have ht0 : t = 0 := hx ht (by rw [← hδ, hδt, hδ, γ.target])
+    exact hne (ht0 ▸ hδt)
 
 end TauCeti

@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Path.Double
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
-import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.Topology.Circle.Loop
 
 /-!
 # The line with two origins is not arcwise connected
@@ -24,13 +24,14 @@ to `s` and `t` inside `[s, t]` (`Continuous.eq_of_frequently_nhdsGE_prod_nhdsLE`
 that fails here: the path that runs from one origin to `1 / 2` and back to the other origin takes
 equal values at `t` and `1 - t` for all `0 < t < 1`, but its ends are distinct.
 
-The failure is special to the line. In the plane with two origins, which is not Hausdorff either,
-an arc joins the two origins: it runs once around a circle through the origin.
+By contrast, an arc joins the two origins of the plane with two origins, which is not Hausdorff
+either: it runs once around a circle through the origin. Loop deletion still fails there, for the
+path that runs out and back along the real axis.
 
 ## Main results
 
 * `TauCeti.LineWithTwoOrigins`, `TauCeti.LineWithTwoOrigins.origin`: the space and its two origins.
-* `TauCeti.LineWithTwoOrigins.not_injective_path`: no arc joins the two origins.
+* `Path.not_injective_lineWithTwoOrigins`: no arc joins the two origins.
 * `TauCeti.LineWithTwoOrigins.exists_path_frequently_eq`: loop deletion fails for a path between the
   two origins.
 * `TauCeti.exists_injective_path_doubleGlueData_complex`: an arc joins the two origins of the plane
@@ -64,14 +65,14 @@ theorem origin_false_ne_origin_true : origin false ≠ origin true := fun h ↦
 /-- The line with two origins is a T₁ space. -/
 instance : T1Space LineWithTwoOrigins :=
   have : ∀ i, T1Space ((doubleGlueData ℝ ⟨{0}ᶜ, isOpen_compl_singleton⟩).U i) :=
-    fun _ ↦ inferInstanceAs (T1Space ℝ)
+    fun _ ↦ by rw [doubleGlueData_U]; infer_instance
   inferInstance
 
 /-- The line with two origins is locally path-connected. -/
 instance : LocallyPathConnectedSpace LineWithTwoOrigins :=
   have : ∀ i, LocallyPathConnectedSpace
       ((doubleGlueData ℝ ⟨{0}ᶜ, isOpen_compl_singleton⟩).U i) :=
-    fun _ ↦ inferInstanceAs (LocallyPathConnectedSpace ℝ)
+    fun _ ↦ by rw [doubleGlueData_U]; infer_instance
   inferInstance
 
 /-- The line with two origins is path-connected. -/
@@ -80,8 +81,9 @@ instance : PathConnectedSpace LineWithTwoOrigins :=
 
 /-- **The line with two origins is not arcwise connected**: a path from one origin to the other is
 never injective. -/
-theorem not_injective_path (δ : Path (origin false) (origin true)) : ¬ Injective δ :=
-  not_injective_path_doubleGlueData rfl doubleGlueData_false_ne_true δ
+theorem _root_.Path.not_injective_lineWithTwoOrigins (δ : Path (origin false) (origin true)) :
+    ¬ Injective δ :=
+  δ.not_injective_doubleGlueData
 
 /-- **Loop deletion fails in the line with two origins.** There is a path from one origin to the
 other that takes equal values at parameters arbitrarily close to `0` and to `1`, although its values
@@ -94,7 +96,7 @@ theorem exists_path_frequently_eq :
   have hγ {t : I} (ht : t ∈ Ioo (0 : I) 1) : γ t ≠ 0 := hγt t ▸
     (lt_min (unitInterval.coe_pos.2 ht.1) (sub_pos.2 (unitInterval.coe_lt_one.2 ht.2))).ne'
   obtain ⟨m, hm⟩ := exists_between (zero_lt_one (α := I))
-  obtain ⟨δ, hδ⟩ := exists_path_doubleGlueData (U := ⟨{0}ᶜ, isOpen_compl_singleton⟩) γ
+  obtain ⟨δ, hδ⟩ := γ.exists_path_doubleGlueData (U := ⟨{0}ᶜ, isOpen_compl_singleton⟩)
     ⟨γ m, mem_range_self m, hγ hm⟩ ⟨false⟩ ⟨true⟩
   refine ⟨δ, ?_⟩
   have hlim : Tendsto (fun t : I ↦ (t, σ t)) (𝓝[>] 0) (𝓝[≥] 0 ×ˢ 𝓝[≤] 1) := by
@@ -119,14 +121,16 @@ theorem exists_injective_path_doubleGlueData_complex :
         ((doubleGlueData ℂ ⟨{0}ᶜ, isOpen_compl_singleton⟩).toGlueData.ι ⟨false⟩ (0 : ℂ))
         ((doubleGlueData ℂ ⟨{0}ᶜ, isOpen_compl_singleton⟩).toGlueData.ι ⟨true⟩ (0 : ℂ)),
       Injective δ := by
+  -- The loop runs once around the unit circle, translated so that it starts at `0`.
+  let f : C(Circle, ℂ) := ⟨fun z ↦ (z : ℂ) - 1, by fun_prop⟩
+  have hf : 0 = f 1 := by simp [f]
+  have hinj : Injective f := (sub_left_injective (b := (1 : ℂ))).comp Circle.coe_injective
   refine (exists_injective_path_doubleGlueData_iff rfl doubleGlueData_false_ne_true).2
-    ⟨⟨⟨fun t ↦ circleMap (-1) 1 (2 * Real.pi * t),
-      by unfold circleMap; fun_prop⟩, by simp [circleMap], by simp [circleMap]⟩,
-      fun s hs t ht hst ↦ ?_⟩
-  have hmem {r : I} (hr : r ∈ Ico (0 : I) 1) : 2 * Real.pi * r ∈ Ico 0 (2 * Real.pi) :=
-    ⟨mul_nonneg Real.two_pi_pos.le r.property.1,
-      mul_lt_of_lt_one_right Real.two_pi_pos (unitInterval.coe_lt_one.2 hr.2)⟩
-  exact Subtype.ext (mul_left_cancel₀ Real.two_pi_pos.ne'
-    (injOn_circleMap_of_abs_sub_le' one_ne_zero (by simp) (hmem hs) (hmem ht) hst))
+    ⟨f.toBasedLoop.cast hf hf, fun s hs t ht hst ↦ ?_⟩
+  rw [Path.cast_coe, ContinuousMap.toBasedLoop_apply, ContinuousMap.toBasedLoop_apply] at hst
+  rcases eq_or_of_unitToCircle_eq (hinj hst) with h | ⟨-, h⟩ | ⟨h, -⟩
+  · exact h
+  · exact absurd h ht.2.ne
+  · exact absurd h hs.2.ne
 
 end TauCeti
