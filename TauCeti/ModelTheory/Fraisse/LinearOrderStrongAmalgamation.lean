@@ -37,7 +37,7 @@ open CategoryTheory Set TauCeti
 
 namespace FirstOrder.Language
 
-variable {A B C : Type w} [LinearOrder A] [LinearOrder B] [LinearOrder C]
+variable {A B C : Type*} [LinearOrder A] [LinearOrder B] [LinearOrder C]
 
 section
 

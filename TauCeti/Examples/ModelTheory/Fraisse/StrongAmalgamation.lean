@@ -122,7 +122,7 @@ theorem linearOrder_check :
     let c : linearOrderAmalgamCarrier o o :=
       linearOrderAmalgamGlue o o 1
     let a : linearOrderAmalgamCarrier o o := linearOrderAmalgamInl o o 0
-    a ≤ b ∧ b ≤ c ∧ a ≠ b ∧ b ≠ c := by
+    Nat.card (linearOrderAmalgamCarrier o o) = 3 ∧ a < b ∧ b < c := by
   intro o b c a
   have h1 : (1 : Fin 2) ∉ range orderRoot := by
     rintro ⟨x, hx⟩
@@ -132,14 +132,28 @@ theorem linearOrder_check :
   have hcut : linearOrderAmalgamCut o o (linearOrderAmalgamInl o o 1) =
       linearOrderAmalgamCut o o (linearOrderAmalgamInr o o ⟨1, h1⟩) := by
     rw [linearOrderAmalgamCut_inl, linearOrderAmalgamCut_inr]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · exact (linearOrderAmalgamInl_le_linearOrderAmalgamInl_iff o o 0 1).2 (by decide)
+  have ho : (o : Fin 1 → Fin 2) = ⇑orderRoot :=
+    OrderEmbedding.coe_ofStrictMono (HomClass.strictMono orderRoot)
+  have hr : range o = ({0} : Set (Fin 2)) := by
+    rw [ho]
+    ext x
+    rw [mem_singleton_iff]
+    constructor
+    · rintro ⟨y, rfl⟩
+      exact orderRoot_apply y
+    · intro hx
+      exact ⟨0, (orderRoot_apply 0).trans hx.symm⟩
+  refine ⟨?_, ?_, ?_⟩
+  · have hcomp : Nat.card {c : Fin 2 // c ∉ range o} = 1 := by
+      rw [hr, Nat.card_eq_fintype_card]
+      decide
+    rw [Nat.card_congr (linearOrderAmalgamEquiv o o), Nat.card_sum, Nat.card_fin, hcomp]
+  · refine lt_of_le_of_ne
+      ((linearOrderAmalgamInl_le_linearOrderAmalgamInl_iff o o 0 1).2 (by decide)) ?_
+    intro h
+    exact (by decide : (0 : Fin 2) ≠ 1) (linearOrderAmalgamInl_injective o o h)
   · rw [hc]
-    exact linearOrderAmalgamInl_le_linearOrderAmalgamInr_of_cut_eq o o hcut
-  · intro h
-    have hh : linearOrderAmalgamInl o o 0 = linearOrderAmalgamInl o o 1 := h
-    exact (by decide : (0 : Fin 2) ≠ 1) (linearOrderAmalgamInl_injective o o hh)
-  · intro h
-    exact linearOrderAmalgamInl_ne_linearOrderAmalgamInr o o 1 ⟨1, h1⟩ (h.trans hc)
+    exact lt_of_le_of_ne (linearOrderAmalgamInl_le_linearOrderAmalgamInr_of_cut_eq o o hcut)
+      (linearOrderAmalgamInl_ne_linearOrderAmalgamInr o o 1 ⟨1, h1⟩)
 
 end TauCeti.StrongAmalgamationExamples

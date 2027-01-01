@@ -92,9 +92,8 @@ theorem freeAmalgamGlue_eq_inr_iff {i : ι} {w : W i} {x : Σ i, ↥(S i)ᶜ} :
 theorem freeAmalgamGlue_injective (i : ι) : Function.Injective (freeAmalgamGlue F i) :=
   by
     classical
-    exact (Sum.map_injective.2
-      ⟨(F i).injective, fun (x y : ↥(S i)ᶜ) (h : (⟨i, x⟩ : Σ i, ↥(S i)ᶜ) = ⟨i, y⟩) =>
-        eq_of_heq (Sigma.mk.inj_iff.mp h).2⟩).comp (Equiv.Set.sumCompl (S i)).symm.injective
+    exact (Sum.map_injective.2 ⟨(F i).injective, sigma_mk_injective (i := i)⟩).comp
+      (Equiv.Set.sumCompl (S i)).symm.injective
 
 /-- The first graph meets the image of another graph in the free amalgam exactly in the image of
 the part that is glued. -/

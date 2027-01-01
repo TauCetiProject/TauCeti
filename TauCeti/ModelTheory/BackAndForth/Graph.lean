@@ -108,17 +108,6 @@ theorem Embedding.toLanguageEmbedding_apply (e : G ↪g H) (v : V) :
     letI := H.structure
     e.toLanguageEmbedding v = e v := (rfl)
 
-/-- An embedding of structures in the language of graphs preserves and reflects adjacency of
-pairs. -/
-@[simp]
-theorem _root_.FirstOrder.Language.Embedding.relMap_adj_pair_iff {X Y : Type*}
-    [Language.graph.Structure X] [Language.graph.Structure Y]
-    (u : X ↪[Language.graph] Y) (a b : X) :
-    RelMap Language.adj ![u a, u b] ↔ RelMap Language.adj ![a, b] := by
-  have h : ⇑u ∘ ![a, b] = ![u a, u b] := (FinVec.map_eq u ![a, b]).symm
-  rw [← h]
-  exact u.map_rel Language.adj ![a, b]
-
 /-- Convert an embedding of the graph underlying a model of the theory of simple graphs into an
 embedding in the language of graphs. -/
 def Embedding.toLanguageEmbeddingOfModel {V W : Type*} [Language.graph.Structure V]

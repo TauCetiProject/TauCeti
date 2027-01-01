@@ -8,7 +8,8 @@ module
 public import Mathlib.ModelTheory.Fraisse
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Logic.Equiv.Set
+import TauCeti.Logic.Embedding.Finite
+public import TauCeti.ModelTheory.Basic
 public import TauCeti.ModelTheory.Fraisse.Representative
 
 /-!
@@ -31,6 +32,8 @@ strong amalgamation.
 
 ## Main results
 
+* `FirstOrder.Language.Embedding.exists_comp_eq_empty_of_nonempty_embedding`: an embedding
+  of the second factor into the first can extend the embedding from their finite base.
 * `FirstOrder.Language.StrongAmalgamation.amalgamation`: strong amalgamation implies amalgamation.
 * `FirstOrder.Language.strongAmalgamation_representativeClass_iff`: strong amalgamation of an
   isomorphism closure is equivalent to strong amalgamation of the representatives.
@@ -72,16 +75,6 @@ theorem strongAmalgamation_iff :
   rw [StrongAmalgamation]
 
 variable {K}
-
-/-- In a commuting square, the image of the base is contained in the intersection of the two
-factor images. -/
-theorem Embedding.range_comp_subset_inter_range {M N P Q : Type*} [L.Structure M] [L.Structure N]
-    [L.Structure P] [L.Structure Q] (MN : M ↪[L] N) (MP : M ↪[L] P) (NQ : N ↪[L] Q)
-    (PQ : P ↪[L] Q) (h : NQ.comp MN = PQ.comp MP) :
-    range (NQ.comp MN) ⊆ range NQ ∩ range PQ := by
-  rintro x ⟨m, rfl⟩
-  refine ⟨⟨MN m, (Embedding.comp_apply _ _ _).symm⟩, ⟨MP m, ?_⟩⟩
-  rw [h, Embedding.comp_apply]
 
 /-- Strong amalgamation implies amalgamation. -/
 theorem StrongAmalgamation.amalgamation (h : StrongAmalgamation K) : Amalgamation K := by
@@ -140,47 +133,22 @@ theorem strongAmalgamation_representativeClass_iff :
         simp only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding, Function.comp_apply]
       rw [hcoN, hcoP, EquivLike.range_comp, EquivLike.range_comp, hinter, ← hbase]
 
-namespace empty
-
-/-- In the empty language, given two embeddings into finite sets, the embedding into the larger
-set extends along the embedding into the smaller set. -/
-theorem exists_comp_eq_of_natCard_le {M N P : Type*}
+/-- For two empty-language embeddings from a finite base, if the second factor embeds into
+the first, that embedding can be chosen to extend the first embedding along the second. -/
+theorem Embedding.exists_comp_eq_empty_of_nonempty_embedding {M N P : Type*} [Finite M]
     [Language.empty.Structure M] [Language.empty.Structure N] [Language.empty.Structure P]
-    (f : M ↪[Language.empty] N) (g : M ↪[Language.empty] P)
-    (hNf : Finite N) (hPf : Finite P) (hcard : Nat.card P ≤ Nat.card N) :
-    ∃ h : P ↪[Language.empty] N, h.comp g = f := by
-  classical
-  have hcomp : Nat.card ↥(range g)ᶜ ≤ Nat.card ↥(range f)ᶜ := by
-    have hP := Nat.card_congr (Equiv.Set.sumCompl (range g))
-    have hN := Nat.card_congr (Equiv.Set.sumCompl (range f))
-    rw [Nat.card_sum, Nat.card_range_of_injective g.injective] at hP
-    rw [Nat.card_sum, Nat.card_range_of_injective f.injective] at hN
-    omega
-  let _ := Fintype.ofFinite ↥(range g)ᶜ
-  let _ := Fintype.ofFinite ↥(range f)ᶜ
-  have hc : Fintype.card ↥(range g)ᶜ ≤ Fintype.card ↥(range f)ᶜ := by
-    simpa only [← Nat.card_eq_fintype_card] using hcomp
-  obtain ⟨k⟩ := Function.Embedding.nonempty_of_card_le hc
-  let l : range g → range f :=
-    fun x => ⟨f ((Equiv.ofInjective g g.injective).symm x), mem_range_self _⟩
-  have hl : Function.Injective l := by
-    intro x y hxy
-    apply (Equiv.ofInjective g g.injective).symm.injective
-    exact f.injective (congrArg Subtype.val hxy)
-  let h₀ : P → N :=
-    Equiv.Set.sumCompl (range f) ∘ Sum.map l k ∘ (Equiv.Set.sumCompl (range g)).symm
-  have hh₀ : Function.Injective h₀ :=
-    (Equiv.Set.sumCompl (range f)).injective.comp
-      ((Sum.map_injective.2 ⟨hl, k.injective⟩).comp
-        (Equiv.Set.sumCompl (range g)).symm.injective)
-  refine ⟨StrongHomClass.toEmbedding (⟨h₀, hh₀⟩ : P ↪ N), ?_⟩
+    (f : M ↪[Language.empty] N) (g : M ↪[Language.empty] P) (h : Nonempty (P ↪ N)) :
+    ∃ k : P ↪[Language.empty] N, k.comp g = f := by
+  obtain ⟨k, hk⟩ := f.toEmbedding.exists_trans_eq_of_nonempty_embedding g.toEmbedding h
+  refine ⟨StrongHomClass.toEmbedding k, ?_⟩
   apply Embedding.ext
   intro x
-  have hg : g x ∈ range g := mem_range_self x
-  simp only [Embedding.comp_apply, StrongHomClass.toEmbedding_toFun,
-    Function.Embedding.coeFn_mk]
-  simp only [h₀, Function.comp_apply, Equiv.Set.sumCompl_symm_apply_of_mem hg,
-    Sum.map_inl, Equiv.Set.sumCompl_apply_inl, l, Equiv.ofInjective_symm_apply]
+  rw [Embedding.comp_apply, StrongHomClass.toEmbedding_toFun]
+  -- A language embedding and its underlying function embedding act identically.
+  change k (g.toEmbedding x) = f.toEmbedding x
+  exact congrArg (fun e : M ↪ N => e x) hk
+
+namespace empty
 
 /-- In the empty language, the structure with `k` elements belongs to the class of finite
 structures with at most `m` elements when `k ≤ m`. -/
@@ -203,10 +171,17 @@ theorem amalgamation_card_le (m : ℕ) :
   have hN0 := hN
   have hP0 := hP
   rw [mem_ofPred_eq] at hN hP
-  rcases le_total (Nat.card P) (Nat.card N) with hPN | hNP
-  · obtain ⟨h, hh⟩ := exists_comp_eq_of_natCard_le f g hN.1 hP.1 hPN
+  let _ : Finite N := hN.1
+  let _ : Finite P := hP.1
+  let _ : Finite M := Finite.of_injective f f.injective
+  let _ := Fintype.ofFinite N
+  let _ := Fintype.ofFinite P
+  rcases le_total (Fintype.card P) (Fintype.card N) with hPN | hNP
+  · obtain ⟨h, hh⟩ := f.exists_comp_eq_empty_of_nonempty_embedding g
+      (Function.Embedding.nonempty_of_card_le hPN)
     exact ⟨N, Embedding.refl _ _, h, hN0, hh.symm⟩
-  · obtain ⟨h, hh⟩ := exists_comp_eq_of_natCard_le g f hP.1 hN.1 hNP
+  · obtain ⟨h, hh⟩ := g.exists_comp_eq_empty_of_nonempty_embedding f
+      (Function.Embedding.nonempty_of_card_le hNP)
     exact ⟨P, h, Embedding.refl _ _, hP0, hh⟩
 
 /-- In the empty language, for every `m ≥ 1`, the class of finite sets with at most `m` elements

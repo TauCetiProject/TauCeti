@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.ModelTheory.Basic
 import Mathlib.Basic.Countable.Basic
+import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
 # Basic facts about first-order languages
@@ -25,6 +26,12 @@ Additions to Mathlib's `Mathlib.ModelTheory.Basic`.
   `FirstOrder.Language.nonempty_structure_of_isRelational`: a type carries some `L`-structure
   when it is nonempty, and over any type when `L` is relational. On the empty type a constant
   symbol has no interpretation, so some such hypothesis is needed.
+
+* `FirstOrder.Language.StrongHomClass.relMap_pair_iff`: strong homomorphisms preserve and reflect
+  binary relations.
+* `FirstOrder.Language.Embedding.comp_comp_eq_of_comp_eq` and
+  `FirstOrder.Language.Equiv.comp_toEmbedding_comp_eq_comp_toEmbedding_comp`: commuting squares
+  of embeddings are preserved by postcomposition and transport across isomorphisms.
 
 ## Main definitions
 
@@ -128,6 +135,39 @@ theorem not_relMap_relStructure_of_ne (lt : L.Relations 2) {M : Type*} (r : M �
   match n, hn with
   | 0, _ | 1, _ | _ + 3, _ => exact id
   | 2, hn => exact absurd rfl hn
+
+/-- A strong homomorphism preserves and reflects any binary relation of the language. -/
+@[simp]
+theorem StrongHomClass.relMap_pair_iff {F M N : Type*} [L.Structure M] [L.Structure N]
+    [FunLike F M N] [L.StrongHomClass F M N] (f : F) (r : L.Relations 2) (a b : M) :
+    Structure.RelMap r ![f a, f b] ↔ Structure.RelMap r ![a, b] := by
+  have h : ⇑f ∘ ![a, b] = ![f a, f b] := (FinVec.map_eq f ![a, b]).symm
+  rw [← h]
+  exact StrongHomClass.map_rel f r ![a, b]
+
+/-- Postcomposing both sides of a commuting square with an embedding preserves commutation. -/
+theorem Embedding.comp_comp_eq_of_comp_eq {M N P Q Q' : Type*}
+    [L.Structure M] [L.Structure N] [L.Structure P] [L.Structure Q] [L.Structure Q']
+    {f : M ↪[L] N} {g : M ↪[L] P} {a : N ↪[L] Q} {b : P ↪[L] Q}
+    (e : Q ↪[L] Q') (h : a.comp f = b.comp g) :
+    (e.comp a).comp f = (e.comp b).comp g := by
+  rw [Embedding.comp_assoc, h, ← Embedding.comp_assoc]
+
+/-- A commuting square between isomorphic copies of structures pulls back along the
+isomorphisms to a commuting square between the original structures. -/
+theorem Equiv.comp_toEmbedding_comp_eq_comp_toEmbedding_comp
+    {M N P M' N' P' Q : Type*}
+    [L.Structure M] [L.Structure N] [L.Structure P] [L.Structure M'] [L.Structure N']
+    [L.Structure P'] [L.Structure Q]
+    (eM : M ≃[L] M') (eN : N ≃[L] N') (eP : P ≃[L] P')
+    {f : M ↪[L] N} {g : M ↪[L] P} {a : N' ↪[L] Q} {b : P' ↪[L] Q}
+    (h : a.comp (eN.toEmbedding.comp (f.comp eM.symm.toEmbedding)) =
+      b.comp (eP.toEmbedding.comp (g.comp eM.symm.toEmbedding))) :
+    (a.comp eN.toEmbedding).comp f = (b.comp eP.toEmbedding).comp g := by
+  ext x
+  have hx := DFunLike.congr_fun h (eM x)
+  simpa only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding,
+    Language.Equiv.symm_apply_apply] using hx
 
 end Language
 

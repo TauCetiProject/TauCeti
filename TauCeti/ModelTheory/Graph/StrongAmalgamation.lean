@@ -9,6 +9,7 @@ public import Mathlib.ModelTheory.Graph
 public import TauCeti.Combinatorics.SimpleGraph.FreeAmalgam
 public import TauCeti.ModelTheory.BackAndForth.Graph
 public import TauCeti.ModelTheory.Fraisse.StrongAmalgamation
+import TauCeti.ModelTheory.Basic
 
 /-!
 # Strong amalgamation of finite graphs
@@ -45,7 +46,7 @@ namespace FirstOrder.Language.graph
 
 open Structure
 
-variable {M N P : Type w} [Language.graph.Structure M] [Language.graph.Structure N]
+variable {M N P : Type*} [Language.graph.Structure M] [Language.graph.Structure N]
   [Language.graph.Structure P] [N ⊨ Theory.simpleGraph] [P ⊨ Theory.simpleGraph]
 
 variable (f : M ↪[Language.graph] N) (g : M ↪[Language.graph] P)
@@ -60,8 +61,8 @@ private noncomputable def freeAmalgamRoot :
       map_rel_iff' := by
         intro a b
         simp only [G₀, SimpleGraph.comap_adj, simpleGraphOfStructure_adj]
-        exact (_root_.FirstOrder.Language.Embedding.relMap_adj_pair_iff g a b).trans
-          (_root_.FirstOrder.Language.Embedding.relMap_adj_pair_iff f a b).symm }
+        exact (StrongHomClass.relMap_pair_iff g Language.adj a b).trans
+          (StrongHomClass.relMap_pair_iff f Language.adj a b).symm }
   (SimpleGraph.Embedding.comap ⟨f, f.injective⟩ (simpleGraphOfStructure N)).comp
     g'.isoInduceRange.symm.toEmbedding
 

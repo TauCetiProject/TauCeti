@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.ModelTheory.Syntax
+public import TauCeti.ModelTheory.Basic
 import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
@@ -59,13 +60,10 @@ theorem relMap_mem_iff_vec {X : Type*} [Language.set.Structure X] (v : Fin 2 →
 
 /-- A strong homomorphism of structures for the language of set theory preserves and reflects
 membership on pairs. -/
-@[simp]
 theorem relMap_mem_map_iff {X Y F : Type*} [Language.set.Structure X] [Language.set.Structure Y]
     [FunLike F X Y] [StrongHomClass Language.set F X Y] (g : F) (a b : X) :
-    Structure.RelMap mem ![g a, g b] ↔ Structure.RelMap mem ![a, b] := by
-  have h : ⇑g ∘ ![a, b] = ![g a, g b] := (FinVec.map_eq g ![a, b]).symm
-  rw [← h]
-  exact StrongHomClass.map_rel g mem ![a, b]
+    Structure.RelMap mem ![g a, g b] ↔ Structure.RelMap mem ![a, b] :=
+  StrongHomClass.relMap_pair_iff g mem a b
 
 end set
 
