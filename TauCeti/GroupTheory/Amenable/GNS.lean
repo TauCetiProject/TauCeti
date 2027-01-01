@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 public import Mathlib.Analysis.CStarAlgebra.GelfandNaimarkSegal
 public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 public import TauCeti.GroupTheory.Amenable.Content
 public import TauCeti.RepresentationTheory.Continuous.Unitary.MeanValue
+public import TauCeti.Topology.ContinuousMap.Bounded.StarOrdered
 import TauCeti.Analysis.CStarAlgebra.Action.ContinuousMap
 import TauCeti.Analysis.CStarAlgebra.Action.Covariant.GNS
 
@@ -23,6 +23,9 @@ all bounded functions (`TauCeti.ComplexMean.toPositiveLinearMap`). Its GNS space
 unitary representation of `G` on this space, the left regular representation
 `TauCeti.ComplexMean.gnsRepresentation`. The class of the constant function `1` is an invariant unit
 vector.
+
+Positivity refers to the pointwise order on `G →ᵇ ℂ`. Like the order on `ℂ`, it is an instance only
+after `open scoped ComplexOrder`, which files using this API need.
 
 For a real mean `m` write `m(A)` for the value of its content `m.toContent` at `A ⊆ G`, and
 `[1_A]` for the class of the indicator function of `A`. Then `⟪[1_A], [1_B]⟫ = m(A ∩ B)`, and
@@ -58,22 +61,13 @@ namespace TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [DiscreteTopology G]
 
-/-- The spectral order on the C⋆-algebra `G →ᵇ ℂ`. Mathlib's GNS construction asks for a functional
-that is positive for an order making the C⋆-algebra a star-ordered ring, and Mathlib does not put an
-order on `G →ᵇ ℂ`. -/
-local instance boundedSpectralOrder : PartialOrder (G →ᵇ ℂ) := CStarAlgebra.spectralOrder _
-
-local instance boundedStarOrderedRing : StarOrderedRing (G →ᵇ ℂ) :=
-  CStarAlgebra.spectralOrderedRing _
-
 namespace ComplexMean
 
 /-- A complex mean on a discrete group, as a positive functional on the C⋆-algebra `G →ᵇ ℂ` of all
-bounded functions with its spectral order. -/
+bounded functions with the pointwise order. -/
 def toPositiveLinearMap (M : ComplexMean G) : (G →ᵇ ℂ) →ₚ[ℂ] ℂ :=
-  .mk₀ (M.toLinearMap ∘ₗ (ComplexUCB.discreteAlgEquiv G).symm.toLinearMap) fun f hf ↦ by
-    obtain ⟨s, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1 hf
-    exact M.apply_nonneg fun x ↦ by simpa using star_mul_self_nonneg (s x)
+  .mk₀ (M.toLinearMap ∘ₗ (ComplexUCB.discreteAlgEquiv G).symm.toLinearMap) fun f hf ↦
+    M.apply_nonneg fun x ↦ by simpa using BoundedContinuousFunction.complex_le_def.1 hf x
 
 /-- The positive functional of a complex mean has the same values as the mean. -/
 @[simp]
