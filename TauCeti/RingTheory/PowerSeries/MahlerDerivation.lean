@@ -273,11 +273,9 @@ theorem mahlerLogDeriv_map_C (c : Rˣ) :
 are exactly the constant units. Over `ZMod 3` the nonconstant unit `1 + X ^ 3` has `Δ = 0`. -/
 theorem mahlerLogDeriv_eq_zero_iff [HasUniqueDiv R] {f : R⟦X⟧ˣ} :
     mahlerLogDeriv f = 0 ↔ (f : R⟦X⟧) = C (constantCoeff (f : R⟦X⟧)) := by
-  refine ⟨fun h ↦ derivative.ext ?_ (by simp), fun h ↦ ?_⟩
-  · have hY : IsUnit (1 + X : R⟦X⟧) := isUnit_iff_constantCoeff.mpr (by simp)
-    rw [mahlerLogDeriv_eq_iff, zero_mul, mahlerDerivation_apply] at h
-    rw [hY.mul_right_eq_zero.mp h, derivative_C]
-  · rw [mahlerLogDeriv_eq_iff, zero_mul, h, mahlerDerivation_C]
+  have hY : IsUnit (1 + X : R⟦X⟧) := isUnit_iff_constantCoeff.mpr (by simp)
+  rw [mahlerLogDeriv_eq_iff, zero_mul, mahlerDerivation_apply, hY.mul_right_eq_zero,
+    derivative_eq_zero_iff_eq_C]
 
 /-- Change of coefficients commutes with the Mahler logarithmic derivative. -/
 theorem map_mahlerLogDeriv {S : Type*} [CommRing S] (φ : R →+* S) (f : R⟦X⟧ˣ) :

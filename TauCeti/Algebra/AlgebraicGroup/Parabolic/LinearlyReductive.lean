@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Coinvariants
 
@@ -67,8 +66,8 @@ is linearly reductive and is a Borel subgroup. -/
 theorem IsBorelOverAlgClosed.eq_bot_of_le_of_isLinearlyReductive
     [ConnectedSpace (PrimeSpectrum G)] {B : HopfIdeal k G} (hB : IsBorelOverAlgClosed k G B)
     (hIB : I ≤ B) (hlr : Coalgebra.IsLinearlyReductive.{u, u, u} k (G ⧸ I.toIdeal)) :
-    I = ⊥ := by
-  exact eq_bot_of_coinvariants_eq_bot_of_isLinearlyReductive hlr (hB.coinvariants_eq_bot_of_le hIB)
+    I = ⊥ :=
+  eq_bot_of_coinvariants_eq_bot_of_isLinearlyReductive hlr (hB.coinvariants_eq_bot_of_le hIB)
 
 /-- **A linearly reductive parabolic subgroup is the whole group.** Let `G` be a smooth
 geometrically connected affine group over a field `k`, not assumed to be algebraically closed, and
@@ -76,17 +75,7 @@ let `P` be a parabolic `k`-subgroup, cut out by `I`. If `P` is linearly reductiv
 theorem IsParabolic.eq_bot_of_isLinearlyReductive {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
     [Algebra.Smooth k H] (hH : geometricallyConnectedCommHopfAlgProperty k H)
     {I : HopfIdeal k H} (hI : IsParabolic k H I)
-    (hlr : Coalgebra.IsLinearlyReductive.{u, u, u} k (H ⧸ I.toIdeal)) : I = ⊥ := by
-  let K := AlgebraicClosure k
-  let G : FiniteTypeCommHopfAlgCat.{u, u} K := FiniteTypeCommHopfAlgCat.baseChange (K := K)
-    ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
-  have : Algebra.Smooth K G := Algebra.Smooth.baseChange k H K
-  have : IsReduced G := isReduced_of_smooth K G
-  have : ConnectedSpace (PrimeSpectrum G) := hH.connectedSpace_algebraicClosureBaseChange
-  obtain ⟨J, hJ, hIJ⟩ := hI.exists_le_isBorelOverAlgClosed
-  refine CommHopfAlgCat.baseChangeHopfIdeal_injective (K := K) ?_
-  rw [CommHopfAlgCat.baseChangeHopfIdeal_bot]
-  exact hJ.eq_bot_of_le_of_isLinearlyReductive (G := G) hIJ
-    (isLinearlyReductive_quotient_baseChangeHopfIdeal I K hlr)
+    (hlr : Coalgebra.IsLinearlyReductive.{u, u, u} k (H ⧸ I.toIdeal)) : I = ⊥ :=
+  eq_bot_of_coinvariants_eq_bot_of_isLinearlyReductive hlr (hI.coinvariants_eq_bot hH)
 
 end TauCeti.HopfIdeal

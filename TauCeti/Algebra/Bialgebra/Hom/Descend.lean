@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.Algebra.Algebra.Hom
+public import TauCeti.Algebra.QuasiBialgebra.Basic
 
 /-!
-# Descent through a surjective bialgebra homomorphism
+# Descent of bialgebras and their homomorphisms
+
+`AlgHom.bialgebraOfSurjective` descends a bialgebra structure along a surjective algebra map
+when the coproduct and counit factor through it. `AlgHom.toBialgHomOfSurjective` bundles the
+surjection as a bialgebra map.
 
 If an algebra homomorphism becomes a bialgebra homomorphism after precomposition with a
 surjective bialgebra homomorphism, it preserves both the counit and the comultiplication.
@@ -21,6 +25,68 @@ This gives two ways to descend a bialgebra homomorphism `φ` through a surjectio
 -/
 
 public section
+
+namespace AlgHom
+
+open Bialgebra Coalgebra TauCeti
+open scoped TensorProduct
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
+  [Algebra R B] (q : A →ₐ[R] B) (hq : Function.Surjective q)
+  (δ : B →ₐ[R] B ⊗[R] B) (ε : B →ₐ[R] R)
+  (hδ : δ.comp q = (Algebra.TensorProduct.map q q).comp (comulAlgHom R A))
+  (hε : ε.comp q = counitAlgHom R A)
+
+/-- The `R`-bialgebra structure on `B` with coproduct `δ` and counit `ε`, given a surjective
+algebra map `q : A →ₐ[R] B` satisfying `δ ∘ q = (q ⊗ q) ∘ Δ_A` and `ε ∘ q = ε_A`, where
+`Δ_A` and `ε_A` are the coproduct and counit of `A`.
+
+The ideal quotient instance in Robert Hawkins'
+[Mathlib.RingTheory.Bialgebra.Quotient](https://github.com/leanprover-community/mathlib4/blob/3b556f815b813d7d43e156c4ffc2c07abb413ce0/Mathlib/RingTheory/Bialgebra/Quotient.lean#L57-L65)
+is the model for the statement. -/
+noncomputable abbrev bialgebraOfSurjective : Bialgebra R B := by
+  let t : QuasiData R B := ⟨δ, ε, 1⟩
+  have h : (QuasiData.ofBialgebra R A).IsHom t q := by
+    refine ⟨?_, ?_, ?_⟩
+    · simpa only [QuasiData.ofBialgebra_comul] using hδ.symm
+    · simpa only [QuasiData.ofBialgebra_counit] using hε
+    · simp [t]
+  exact (h.isQuasiBialgebra hq (QuasiData.isQuasiBialgebra_ofBialgebra R A)).toBialgebra rfl
+
+/-- The descended coproduct is the given algebra map. -/
+@[simp] theorem bialgebraOfSurjective_comulAlgHom :
+    letI := bialgebraOfSurjective q hq δ ε hδ hε
+    comulAlgHom R B = δ := (rfl)
+
+/-- The descended counit is the given algebra map. -/
+@[simp] theorem bialgebraOfSurjective_counitAlgHom :
+    letI := bialgebraOfSurjective q hq δ ε hδ hε
+    counitAlgHom R B = ε := (rfl)
+
+@[simp] theorem bialgebraOfSurjective_comul :
+    letI := bialgebraOfSurjective q hq δ ε hδ hε
+    comul (R := R) = δ.toLinearMap := (rfl)
+
+@[simp] theorem bialgebraOfSurjective_counit :
+    letI := bialgebraOfSurjective q hq δ ε hδ hε
+    counit (R := R) = ε.toLinearMap := (rfl)
+
+/-- The original surjection as a morphism to the descended bialgebra. -/
+noncomputable def toBialgHomOfSurjective :
+    letI := bialgebraOfSurjective q hq δ ε hδ hε
+    A →ₐc[R] B :=
+  letI := bialgebraOfSurjective q hq δ ε hδ hε
+  BialgHom.ofAlgHom q hε hδ.symm
+
+@[simp] theorem toBialgHomOfSurjective_toAlgHom :
+    letI := bialgebraOfSurjective q hq δ ε hδ hε
+    (toBialgHomOfSurjective q hq δ ε hδ hε).toAlgHom = q := (rfl)
+
+@[simp] theorem toBialgHomOfSurjective_apply (x : A) :
+    letI := bialgebraOfSurjective q hq δ ε hδ hε
+    toBialgHomOfSurjective q hq δ ε hδ hε x = q x := (rfl)
+
+end AlgHom
 
 namespace BialgHom
 

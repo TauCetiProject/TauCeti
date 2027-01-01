@@ -109,9 +109,7 @@ def equivariantCone.map (f : M ⟶ N) (f' : M' ⟶ N') (x : M ⟶ M') (y : N ⟶
     rw [← Endofunctor.Algebra.comp_f, w, Endofunctor.Algebra.comp_f])
   h := by
     dsimp only [Functor.id_map, equivariantCone]
-    rw [← mappingCone.map_comp, ← mappingCone.map_comp]
-    congr 1
-    exacts [x.h, y.h]
+    exact mappingCone.map_comp_map_eq_map_comp_map _ _ _ _ x.h y.h
 
 @[simp]
 lemma equivariantCone.map_f (f : M ⟶ N) (f' : M' ⟶ N') (x : M ⟶ M') (y : N ⟶ N')
@@ -190,8 +188,7 @@ def reduceTransition (k m : ℤ) : reduceFunctor (C := C) (k * m) ⟶ reduceFunc
   naturality _ _ f := by
     refine Endofunctor.Algebra.Hom.ext ?_
     dsimp only [Endofunctor.Algebra.comp_f, reduceFunctor, equivariantCone, equivariantCone.map]
-    rw [← mappingCone.map_comp, ← mappingCone.map_comp]
-    congr 1 <;> simp
+    exact mappingCone.map_comp_map_eq_map_comp_map _ _ _ _ (by simp) (by simp)
 
 lemma reduceTransition_app (k m : ℤ) (M : Endofunctor.Algebra (𝟭 (CochainComplex C ℤ))) :
     (reduceTransition k m).app M =
@@ -267,10 +264,8 @@ private lemma map_sub_id_comp_map (f : M ⟶ N) (f' : M' ⟶ N') (x : M ⟶ M') 
       mappingCone.map f.f f'.f x.f y.f (by
           rw [← Endofunctor.Algebra.comp_f, w, Endofunctor.Algebra.comp_f]) ≫
         mappingCone.map f'.f f'.f (id (α := M'.a ⟶ M'.a) M'.str - 𝟙 M'.a)
-          (id (α := N'.a ⟶ N'.a) N'.str - 𝟙 N'.a) (sub_id_comm f') := by
-  rw [← mappingCone.map_comp, ← mappingCone.map_comp]
-  congr 1
-  exacts [(sub_id_comm x).symm, (sub_id_comm y).symm]
+          (id (α := N'.a ⟶ N'.a) N'.str - 𝟙 N'.a) (sub_id_comm f') :=
+  mappingCone.map_comp_map_eq_map_comp_map _ _ _ _ (sub_id_comm x).symm (sub_id_comm y).symm
 
 /-- The isomorphism `fixedPointsComplexTotalIso` is the shift of the identification of the
 mapping cones of the two descriptions of `φ - 1` on the mapping cone. -/
@@ -364,14 +359,12 @@ theorem equivariantCone.fixedPointsComplexIso_hom_naturality (f : M ⟶ N) (f' :
       (hv := (sub_id_comm y).symm),
     Functor.map_comp_assoc, mappingCone.shiftIso_hom_naturality_assoc]
   congr 3
-  refine (mappingCone.map_comp _ _ _ _ _ _ _ _ _).symm.trans
-    (Eq.trans ?_ (mappingCone.map_comp _ _ _ _ _ _ _ _ _))
   -- The maps of fixed-point complexes are by definition shifted maps of mapping cones.
-  congr 1
-  exacts [(Category.comp_id _).trans ((fixedPointsComplexFunctor_map_eq x).symm.trans
-      (Category.id_comp _).symm),
-    (Category.comp_id _).trans ((fixedPointsComplexFunctor_map_eq y).symm.trans
-      (Category.id_comp _).symm)]
+  exact mappingCone.map_comp_map_eq_map_comp_map _ _ _ _
+    ((Category.comp_id _).trans ((fixedPointsComplexFunctor_map_eq x).symm.trans
+      (Category.id_comp _).symm))
+    ((Category.comp_id _).trans ((fixedPointsComplexFunctor_map_eq y).symm.trans
+      (Category.id_comp _).symm))
 
 /-- Under `equivariantCone.fixedPointsComplexIso`, the map of fixed-point complexes induced by the
 inclusion of the target in the mapping cone is the right inclusion of the mapping cone. -/
@@ -554,10 +547,9 @@ theorem fixedPointsComplexReduceIso_hom_transition (k m : ℤ)
   simp only [fixedPointsComplexReduceIso, Iso.trans_hom, mappingCone.mapIso, Iso.refl_hom,
     reduceTransition_app, equivariantCone.fixedPointsComplexIso_hom_naturality_assoc,
     Category.assoc]
-  rw [← mappingCone.map_comp, ← mappingCone.map_comp]
-  congr 1
-  simp only [fixedPointsComplexFunctor_map_zsmul_id, Functor.map_id, Category.comp_id,
-    Category.id_comp]
+  refine congrArg (_ ≫ ·) (mappingCone.map_comp_map_eq_map_comp_map _ _ _ _ ?_ ?_)
+  · simp only [fixedPointsComplexFunctor_map_zsmul_id, Category.comp_id, Category.id_comp]
+  · simp only [Functor.map_id, Category.comp_id]
 
 /-- Under `fixedPointsComplexReduceIso`, the map of fixed-point complexes induced by the canonical
 map `M ⟶ M/m` is the right inclusion of the mapping cone. -/

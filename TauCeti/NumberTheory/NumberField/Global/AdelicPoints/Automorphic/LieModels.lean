@@ -19,6 +19,11 @@ inherits the structure of an embedded Lie subgroup. Both real model spaces are
 finite-dimensional and complete. The identity on the local points is a diffeomorphism
 even when the models come from different automorphic data. For fixed data the same
 holds on the chosen maximal compact subgroup.
+
+The argument for finite dimensionality of the ambient model follows
+`Manifold.IsImmersionAtOfComplement.nonempty_continuousLinearEquiv`.
+The two identity diffeomorphisms follow the construction in
+`TauCeti.GeneralLinear.ClosedImmersion.matrixDiffeomorph`.
 -/
 
 public section
