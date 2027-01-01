@@ -47,6 +47,7 @@ In the same namespace:
   time-oriented Lorentzian metric.
 * `isFutureCausalCurveIn_comp_iff` and `isPastInextendibleIn_comp_iff`: changes of parameter.
 * `IsFutureCausalCurveIn.if_le` and `IsPastInextendibleIn.if_le`: concatenation.
+* `IsPastInextendibleIn.restrict`: past-inextendible curves in `D` stay so in a smaller subset.
 * `isPastInextendibleIn_congr_of_eqOn`: past-inextendibility depends only on an initial part of the
   curve.
 * `isFutureCausalCurveIn_congr_field` and `isPastInextendibleIn_congr_field`: fields with the same
@@ -305,6 +306,15 @@ theorem isPastInextendibleIn_congr_field
     ⟨by simpa only [isFutureCausalCurveIn_congr_field h] using hγ.not_exists_of_isLeast,
       hγ.not_hasPastEndpoint⟩
   exact ⟨key h, key fun x hx v ↦ (h x hx v).symm⟩
+
+/-- **Past-inextendibility passes to smaller subsets**: a past-inextendible curve in `D` is
+past-inextendible for the restriction of the field to `D' ⊆ D`. -/
+theorem IsPastInextendibleIn.restrict (h : 𝔤.IsPastInextendibleIn γ J) (hD : D' ⊆ D) :
+    (𝔤.restrict hD).IsPastInextendibleIn γ J where
+  not_exists_of_isLeast a ha := fun ⟨δ, a', haa', hδ, hδa⟩ ↦
+    h.not_exists_of_isLeast a ha
+      ⟨δ, a', haa', ((isFutureCausalCurveIn_restrict_iff hD).1 hδ).2, hδa⟩
+  not_hasPastEndpoint hJ q hq := h.not_hasPastEndpoint hJ q (hD hq)
 
 /-- **Past-inextendibility depends only on an initial part of the curve**: the parameter intervals
 and the curves may differ after a common parameter `c`. -/

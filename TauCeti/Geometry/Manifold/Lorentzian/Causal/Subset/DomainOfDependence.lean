@@ -33,7 +33,9 @@ In the same namespace:
 
 * `inter_subset_futureDomainOfDependenceIn` and `futureDomainOfDependenceIn_mono`.
 * `futureDomainOfDependenceIn_idem`: `D⁺_D(D⁺_D(S)) = D⁺_D(S)`.
-* `IsFutureCausalCurveIn.mem_futureDomainOfDependenceIn`: going back along curves that miss `S`.
+* `IsFutureCausalCurveIn.mem_futureDomainOfDependenceIn` and
+  `IsFutureCausalCurveIn.mem_pastDomainOfDependenceIn`: going back, respectively forward, along
+  curves that miss `S`.
 * `futureDomainOfDependenceIn_eq_of_form_eq_smul`: conformal invariance, and independence of the
   time field.
 * `mem_pastDomainOfDependenceIn_iff`: the past domain of dependence in terms of the future causal
@@ -237,6 +239,17 @@ theorem IsFutureCausalCurveIn.mem_futureDomainOfDependenceIn
   · obtain ⟨y, hy, rfl⟩ := hx.resolve_left fun hx ↦ hxc (hc.2 hx)
     rw [ite_eq_right hxc, add_assoc, sub_add_sub_cancel', sub_self, add_zero] at hxS
     exact (hS y hy hxS).elim
+
+/-- **Going forward along a curve that misses `S`.** If a future causal curve in `D` on `[a, b]`
+starts in the past domain of dependence of `S` and misses `S`, then it ends there. -/
+theorem IsFutureCausalCurveIn.mem_pastDomainOfDependenceIn
+    (h : 𝔤.IsFutureCausalCurveIn γ (Icc a b)) (hab : a ≤ b)
+    (ha : γ a ∈ 𝔤.pastDomainOfDependenceIn S) (hS : ∀ x ∈ Icc a b, γ x ∉ S) :
+    γ b ∈ 𝔤.pastDomainOfDependenceIn S := by
+  have hneg := h.neg_comp_neg
+  rw [neg_Icc] at hneg
+  simpa using hneg.mem_futureDomainOfDependenceIn (S := S) (neg_le_neg hab) (by simpa using ha)
+    fun x hx ↦ hS (-x) ⟨le_neg.2 hx.2, neg_le.2 hx.1⟩
 
 /-! ### Dependence on the field -/
 

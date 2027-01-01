@@ -26,7 +26,7 @@ are the future-directed vectors of the time orientation `[T]` at the points of `
 
 * `TauCeti.Manifold.TimeOrientedLorentzianFieldOn I D`: time-oriented Lorentzian fields on `D`, with
   the opposite field `-𝔤`, which has the opposite time field.
-* `TauCeti.Manifold.TimeOrientedLorentzianFieldOn.mono`: restriction to a smaller subset.
+* `TauCeti.Manifold.TimeOrientedLorentzianFieldOn.restrict`: restriction to a smaller subset.
 * `TauCeti.Manifold.TimeOrientedLorentzianFieldOn.ofTimelikeVectorField`: the restriction of a
   Lorentzian metric with a timelike vector field.
 * `TauCeti.Manifold.TimeOrientedLorentzianFieldOn.IsFutureCausal` and
@@ -34,9 +34,10 @@ are the future-directed vectors of the time orientation `[T]` at the points of `
 
 ## Main results
 
-* `TauCeti.Manifold.TimeOrientedLorentzianFieldOn.isFutureCausal_iff_of_form_eq_smul`: the
-  future-directed causal vectors depend only on the conformal class of the form and on the time cone
-  of the time field.
+* `TauCeti.Manifold.TimeOrientedLorentzianFieldOn.isFutureCausal_iff_of_form_eq_smul` and
+  `TauCeti.Manifold.TimeOrientedLorentzianFieldOn.isFutureTimelike_iff_of_form_eq_smul`: the
+  future-directed vectors depend only on the conformal class of the form and on the time cone of the
+  time field.
 * `TauCeti.Manifold.TimeOrientedLorentzianFieldOn.isFutureCausal_ofTimelikeVectorField_iff`: the
   comparison with the time orientation of a Lorentzian metric.
 * `TauCeti.Manifold.TimeOrientedLorentzianFieldOn.isOpen_setOf_isFutureTimelike`: over an open set
@@ -152,6 +153,10 @@ theorem IsFutureTimelike.isFutureCausal (h : 𝔤.IsFutureTimelike v) : 𝔤.IsF
 theorem IsFutureCausal.ne_zero (h : 𝔤.IsFutureCausal v) : v ≠ 0 :=
   h.2.1.ne_zero
 
+/-- Future-directed timelike vectors are nonzero. -/
+theorem IsFutureTimelike.ne_zero (h : 𝔤.IsFutureTimelike v) : v ≠ 0 :=
+  h.isFutureCausal.ne_zero
+
 /-- Positive multiples of future-directed causal vectors are future-directed causal. -/
 theorem IsFutureCausal.smul {c : ℝ} (hc : 0 < c) (h : 𝔤.IsFutureCausal v) :
     𝔤.IsFutureCausal (c • v) := by
@@ -159,6 +164,11 @@ theorem IsFutureCausal.smul {c : ℝ} (hc : 0 < c) (h : 𝔤.IsFutureCausal v) :
   refine ⟨hx, (LinearMap.BilinForm.isCausal_smul_iff hc.ne').2 hv, ?_⟩
   rw [map_smul, _root_.smul_apply, smul_eq_mul]
   exact mul_neg_of_pos_of_neg hc hvT
+
+/-- Positive multiples of future-directed timelike vectors are future-directed timelike. -/
+theorem IsFutureTimelike.smul {c : ℝ} (hc : 0 < c) (h : 𝔤.IsFutureTimelike v) :
+    𝔤.IsFutureTimelike (c • v) :=
+  ⟨h.1, (LinearMap.BilinForm.isTimelike_smul_iff hc.ne').2 h.2.1, (h.isFutureCausal.smul hc).2.2⟩
 
 variable (𝔤) in
 /-- The time field is future-directed timelike. -/
@@ -183,6 +193,22 @@ theorem isFutureCausal_iff_of_form_eq_smul (hx : x ∈ D) {c : ℝ} (hc : 0 < c)
   refine and_congr_right fun hv ↦ ?_
   simpa using ((𝔤.isLorentzian ⟨x, hx⟩).apply_neg_iff_apply_neg hv
     (𝔤.isTimelike_timeField ⟨x, hx⟩) hT' (by simpa using hT)).symm
+
+/-- **The future-directed timelike vectors depend only on the cones.** At a point of `D`, two fields
+have the same future-directed timelike vectors if their forms are positive multiples of each other
+and their time fields pair negatively. -/
+theorem isFutureTimelike_iff_of_form_eq_smul (hx : x ∈ D) {c : ℝ} (hc : 0 < c)
+    (hform : 𝔥.form ⟨x, hx⟩ = c • 𝔤.form ⟨x, hx⟩)
+    (hT : 𝔤.form ⟨x, hx⟩ (𝔤.timeField ⟨x, hx⟩) (𝔥.timeField ⟨x, hx⟩) < 0) :
+    𝔥.IsFutureTimelike v ↔ 𝔤.IsFutureTimelike v := by
+  have hb : (𝔥.form ⟨x, hx⟩).toBilinForm = c • (𝔤.form ⟨x, hx⟩).toBilinForm :=
+    LinearMap.ext₂ fun v w ↦ by simp [hform]
+  have hv : (𝔥.form ⟨x, hx⟩).toBilinForm.IsTimelike v ↔
+      (𝔤.form ⟨x, hx⟩).toBilinForm.IsTimelike v := by
+    rw [hb, LinearMap.BilinForm.isTimelike_smul_form_iff hc]
+  have hcausal := isFutureCausal_iff_of_form_eq_smul (v := v) hx hc hform hT
+  exact ⟨fun h ↦ ⟨hx, hv.1 h.2.1, (hcausal.1 h.isFutureCausal).2.2⟩,
+    fun h ↦ ⟨hx, hv.2 h.2.1, (hcausal.2 h.isFutureCausal).2.2⟩⟩
 
 /-! ### The opposite time orientation -/
 

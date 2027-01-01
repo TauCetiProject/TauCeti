@@ -30,8 +30,8 @@ In the namespace `TauCeti.Manifold`:
 
 * `isTimeFunction_fst_of_mk_eq_minkowskiTimeOrientation`: the time coordinate is a time function on
   every subset of Minkowski space.
-* `exists_isLeast_of_isPastInextendibleIn_minkowski`: past-inextendible future causal curves in the
-  half-space `{t ≥ 0}` start on the slice `{t = 0}`.
+* `exists_isLeast_of_isPastInextendibleIn_halfSpace_minkowski`: past-inextendible future causal
+  curves in the half-space `{t ≥ 0}` start on the slice `{t = 0}`.
 * `futureDomainOfDependenceIn_univ_zero_prod_minkowski` and
   `futureDomainOfDependenceIn_halfSpace_zero_prod_minkowski`: the future domain of dependence of
   `{0} × A` in Minkowski space and in the half-space `{t ≥ 0}`.
@@ -74,7 +74,7 @@ theorem isFutureCausalCurveIn_add_smul_minkowski (hT : mk T = minkowskiTimeOrien
 /-- **Past-inextendible curves in the half-space `{t ≥ 0}` start on the initial slice.** The
 parameter interval of a past-inextendible future causal curve in the half-space `{t ≥ 0}` of
 Minkowski space has a least element, and the time coordinate vanishes there. -/
-theorem exists_isLeast_of_isPastInextendibleIn_minkowski
+theorem exists_isLeast_of_isPastInextendibleIn_halfSpace_minkowski
     (hT : mk T = minkowskiTimeOrientation E k)
     (hγ : (ofTimelikeVectorField T {p : ℝ × E | 0 ≤ p.1}).IsFutureCausalCurveIn γ J)
     (hinext : (ofTimelikeVectorField T {p : ℝ × E | 0 ≤ p.1}).IsPastInextendibleIn γ J) :
@@ -109,7 +109,7 @@ theorem exists_isLeast_of_isPastInextendibleIn_minkowski
 
 /-- Past-inextendible future causal curves in Minkowski space take every time up to that of any of
 their points. -/
-theorem exists_fst_eq_of_isPastInextendibleIn_minkowski
+theorem exists_fst_eq_of_isPastInextendibleIn_univ_minkowski
     (hT : mk T = minkowskiTimeOrientation E k)
     (hγ : (ofTimelikeVectorField T univ).IsFutureCausalCurveIn γ J)
     (hinext : (ofTimelikeVectorField T univ).IsPastInextendibleIn γ J) (hb : b ∈ J) {c : ℝ}
@@ -159,36 +159,32 @@ theorem futureDomainOfDependenceIn_univ_zero_prod_minkowski
       {p | 0 ≤ p.1 ∧ closedBall p.2 p.1 ⊆ A} := by
   -- A line with future-directed causal direction is past-inextendible on `(-∞, t]`.
   have hline {p q v : ℝ × E} {t : ℝ} (hp : p ∈
-      (ofTimelikeVectorField T univ).futureDomainOfDependenceIn ({0} ×ˢ A)) (hv₁ : v.1 = 1)
+      (ofTimelikeVectorField T univ).futureDomainOfDependenceIn ({0} ×ˢ A))
       (hv : ‖v.2‖ ≤ v.1) (hv₀ : v ≠ 0) (hpq : q + t • v = p) :
       ∃ s ≤ t, q + s • v ∈ ({0} ×ˢ A : Set (ℝ × E)) := by
     have hcurve := isFutureCausalCurveIn_add_smul_minkowski (D := univ) hT
       (ordConnected_Iic (a := t)) (p := q) hv hv₀ fun _ _ ↦ mem_univ _
-    have hcurve' := (isFutureCausalCurveIn_ofTimelikeVectorField_iff.1 hcurve).2.2
-    rw [hT] at hcurve'
     refine (mem_futureDomainOfDependenceIn_iff.1 hp).2 _ _ t isGreatest_Iic hpq hcurve ?_
-    rw [isPastInextendibleIn_univ_iff,
-      isPastInextendible_iff_not_bddBelow_of_isFutureCausalCurveOn_minkowskiTimeOrientation hcurve',
-      not_bddBelow_iff]
-    refine fun c ↦ ⟨_, mem_image_of_mem _ (mem_Iic.2 (min_le_left t (c - q.1 - 1))), ?_⟩
-    simp only [Prod.fst_add, Prod.smul_fst, hv₁, smul_eq_mul, mul_one]
-    linarith [min_le_right t (c - q.1 - 1)]
+    rw [isPastInextendibleIn_univ_iff]
+    simpa using (isPastInextendible_inter_Iic_iff (mem_univ t)).2
+      ((isInextendibleCausalCurve_minkowskiTimeOrientation_add_smul_iff (k := k) q v).2
+        ⟨hv, hv₀⟩).isPastInextendible
   ext p
   refine ⟨fun hp ↦ ?_, fun ⟨hp₀, hpA⟩ ↦ mem_futureDomainOfDependenceIn_iff.2
     ⟨mem_univ p, fun γ J b hb hγb hγ hinext ↦ ?_⟩⟩
   · have hp₀ : 0 ≤ p.1 := by
-      obtain ⟨s, hs, hsA⟩ := hline (q := p) (v := (1, 0)) (t := 0) hp rfl (by simp) (by simp)
+      obtain ⟨s, hs, hsA⟩ := hline (q := p) (v := (1, 0)) (t := 0) hp (by simp) (by simp)
         (by simp)
       have hsum : p.1 + s = 0 := by simpa using hsA.1
       linarith
     refine ⟨hp₀, fun y hy ↦ ?_⟩
     obtain ⟨v, hv₁, hv, hv₀, hvp⟩ := exists_direction (mem_closedBall'.1 hy)
-    obtain ⟨s, -, hs⟩ := hline hp hv₁ hv hv₀ hvp
+    obtain ⟨s, -, hs⟩ := hline hp hv hv₀ hvp
     obtain rfl : s = 0 := by simpa [hv₁] using hs.1
     simpa using hs.2
   · subst hγb
     obtain ⟨s, hs, hs₀⟩ :=
-      exists_fst_eq_of_isPastInextendibleIn_minkowski hT hγ hinext hb.1 hp₀
+      exists_fst_eq_of_isPastInextendibleIn_univ_minkowski hT hγ hinext hb.1 hp₀
     exact ⟨s, hs, mem_zero_prod_of_closedBall_subset hT hγ hb hs hs₀ hpA⟩
 
 /-- **Domains of dependence in a half-space of Minkowski space.** In the half-space `{t ≥ 0}`, the
@@ -214,7 +210,7 @@ theorem futureDomainOfDependenceIn_halfSpace_zero_prod_minkowski
     obtain rfl : s = 0 := by simpa [hv₁] using hs.1
     simpa using hs.2
   · subst hγb
-    obtain ⟨a, ha, ha₀⟩ := exists_isLeast_of_isPastInextendibleIn_minkowski hT hγ hinext
+    obtain ⟨a, ha, ha₀⟩ := exists_isLeast_of_isPastInextendibleIn_halfSpace_minkowski hT hγ hinext
     exact ⟨a, ha.1, mem_zero_prod_of_closedBall_subset hT hγ hb ha.1 ha₀ hpA⟩
 
 end TauCeti.Manifold

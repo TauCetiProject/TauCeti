@@ -15,8 +15,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.Curve
 Checks of the notions of `TauCeti.Geometry.Manifold.Lorentzian.Causal.Subset.DomainOfDependence` in
 the closed half-plane `{t ≥ 0}` of the Minkowski plane.
 
-* The domain of dependence of the half-line `{t = 0, x ≥ 0}` is `{t ≥ 0, x ≥ t}`, and that of the
-  segment `{t = 0, |x| ≤ 1}` is the triangle `{0 ≤ t ≤ 1 - |x|}`.
+* The future domain of dependence of the half-line `{t = 0, x ≥ 0}` is `{t ≥ 0, x ≥ t}`, and that of
+  the segment `{t = 0, |x| ≤ 1}` is the triangle `{0 ≤ t ≤ 1 - |x|}`.
 * A one-point curve on the initial line is past-inextendible in the half-plane.
 * The curve `s ↦ (√s, 0)` on `(0, 1]` is a future causal curve in the half-plane. It is not
   Lipschitz near `s = 0`, but it has the past endpoint `(0, 0)` in the half-plane, so it is not
@@ -35,7 +35,7 @@ open LorentzianMetric LorentzianMetric.TimeOrientation TimeOrientedLorentzianFie
 
 variable {k : ℕ∞ω} {T : (minkowskiMetric ℝ k).TimelikeVectorField}
 
-/-- In the half-plane `{t ≥ 0}`, the domain of dependence of `{t = 0, x ≥ 0}` is
+/-- In the half-plane `{t ≥ 0}`, the future domain of dependence of `{t = 0, x ≥ 0}` is
 `{t ≥ 0, x ≥ t}`. -/
 example (hT : mk T = minkowskiTimeOrientation ℝ k) :
     (ofTimelikeVectorField T {p : ℝ × ℝ | 0 ≤ p.1}).futureDomainOfDependenceIn ({0} ×ˢ Ici 0) =
@@ -45,8 +45,8 @@ example (hT : mk T = minkowskiTimeOrientation ℝ k) :
   refine and_congr_right fun hp ↦ ?_
   rw [Real.closedBall_eq_Icc, Icc_subset_Ici_iff (by linarith), sub_nonneg]
 
-/-- In the half-plane `{t ≥ 0}`, the domain of dependence of `{t = 0, |x| ≤ 1}` is the triangle
-`{0 ≤ t ≤ 1 - |x|}`. It is the same set in the whole Minkowski plane. -/
+/-- In the half-plane `{t ≥ 0}`, the future domain of dependence of `{t = 0, |x| ≤ 1}` is the
+triangle `{0 ≤ t ≤ 1 - |x|}`. It is the same set in the whole Minkowski plane. -/
 example (hT : mk T = minkowskiTimeOrientation ℝ k) :
     (ofTimelikeVectorField T {p : ℝ × ℝ | 0 ≤ p.1}).futureDomainOfDependenceIn
         ({0} ×ˢ {x | |x| ≤ 1}) = {p | 0 ≤ p.1 ∧ p.1 ≤ 1 - |p.2|} ∧
