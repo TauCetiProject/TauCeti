@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.ShortStrings
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dominant
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.StringLength
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Invariance
 

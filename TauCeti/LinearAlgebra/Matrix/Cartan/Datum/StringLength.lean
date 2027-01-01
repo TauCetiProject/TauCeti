@@ -7,8 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
 import TauCeti.Algebra.Order.Monoid.Submonoid.Map
-import TauCeti.GroupTheory.Coxeter.Geometric.Basic
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dominant
 
 /-!
 # A bound on the root strings below a weight
@@ -24,13 +22,12 @@ are stable under `W`. For the root pairing of a datum of finite type these `μ` 
 in it. Here the datum may have any type.
 
 If `W` is finite, every `W`-orbit in the coweight lattice contains a coweight that pairs
-nonnegatively with every simple root, so there is such a `w` for every `i`. If `W` is infinite there
-may be none: in affine type no `w hᵢ` pairs nonnegatively with every simple root.
+nonnegatively with every simple root, by `TauCeti.CartanDatum.exists_forall_pairing_root_nonneg`, so
+there is such a `w` for every `i`. If `W` is infinite there may be none: in affine type no `w hᵢ`
+pairs nonnegatively with every simple root.
 
 ## Main results
 
-* `TauCeti.CartanDatum.exists_forall_pairing_root_nonneg`: for a finite Weyl group, every coweight
-  is mapped by some `w ∈ W` to a coweight that pairs nonnegatively with every simple root.
 * `TauCeti.CartanDatum.natCast_le_pairing_of_sub_weightAction_mem_closure`: the bound
   `n ≤ ⟨λ, w hᵢ⟩`.
 
@@ -43,26 +40,7 @@ public section
 
 namespace TauCeti.CartanDatum
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
-
-/-- **For a finite Weyl group, every orbit in the coweight lattice contains a coweight that pairs
-nonnegatively with every simple root.** A Cartan datum of finite type has a finite Weyl group by
-`TauCeti.CartanDatum.IsFiniteType.finite_weylGroup`. -/
-theorem exists_forall_pairing_root_nonneg [Finite D.weylGroup] (y : Y) :
-    ∃ w : D.weylGroup, ∀ i, 0 ≤ D.pairing (D.root i) ((w : Y ≃ₗ[ℤ] Y) y) := by
-  classical
-  have : Finite ι := .of_injective _ D.weylCoxeterSystem.simple_injective
-  obtain ⟨rho, hrho⟩ := D.exists_forall_le_coweight 1
-  -- Take `w` such that `⟨ρ, w y⟩` is maximal, for a weight `ρ` with `⟨ρ, hᵢ⟩ ≥ 1` for all `i`.
-  obtain ⟨w, hw⟩ := Finite.exists_max fun w : D.weylGroup ↦ D.pairing rho ((w : Y ≃ₗ[ℤ] Y) y)
-  refine ⟨w, fun i ↦ ?_⟩
-  have h := hw (D.weylCoxeterSystem.simple i * w)
-  have hi : 1 ≤ D.pairing rho (D.coroot i) := by simpa [D.coweight_def] using hrho i
-  rw [Subgroup.coe_mul, coe_weylCoxeterSystem_simple, mul_apply_eq_comp, coreflection_apply,
-    map_sub, map_zsmul, smul_eq_mul] at h
-  nlinarith
-
-variable {D} [DecidableEq ι]
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y} [DecidableEq ι]
 
 /-- **A bound on root strings.** Let `μ` and `μ + nαᵢ` be weights whose translates under the Weyl
 group are all of the form `λ` minus a sum of simple roots. If `w hᵢ` pairs nonnegatively with every
