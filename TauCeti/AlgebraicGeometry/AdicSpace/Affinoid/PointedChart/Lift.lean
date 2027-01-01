@@ -101,8 +101,8 @@ variable {W : Type*} [CommRing W] [UniformSpace W] [IsUniformAddGroup W] [IsTopo
 
 omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] [T2Space W] [IsUniformAddGroup L]
   [CompleteSpace L] in
-/-- Morphisms of Huber pairs out of a complete pair commute with the evaluation of restricted series
-at integral elements. -/
+/-- Morphisms of Huber pairs out of a complete Hausdorff pair commute with the evaluation of
+restricted series over a Tate ring at integral elements. -/
 private theorem map_weightedEval (g : Wplus.Hom V) (y : Aplus.Hom Wplus) {N : ℕ} {t : Fin N → W}
     (ht : ∀ i, t i ∈ Wplus.plus) (f : tateSeries N A) :
     g.toRingHom (weightedEval y.toRingHom t (f : MvPowerSeries (Fin N) A)) =

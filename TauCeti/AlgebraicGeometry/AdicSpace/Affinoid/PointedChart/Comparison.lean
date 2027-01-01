@@ -17,11 +17,13 @@ Two étale algebras over `(A, A⁺)` with the same completed residue field at a 
 near that point. This file proves this for all morphisms to complete Hausdorff sheafy Huber pairs
 which satisfy the lifting property of étale algebras for points with values in a complete Hausdorff
 field `L`: a point lifts to a morphism on an affinoid neighbourhood, and the lift is unique on a
-smaller one (`TauCeti.AdicSpace.HasUniqueLocalLifts`). The property holds for finite étale morphisms
-over a complete Hausdorff Tate ring. It also holds for affinoid open subspaces over a complete
-Hausdorff ring when `Spa(L, L⁺)` has a point to which all others specialize. It is stable under
-composition, so it holds for the composites "finite étale after rational after finite étale" that
-occur in composing étale morphisms.
+smaller one (`TauCeti.AdicSpace.HasUniqueLocalLifts`). Here the images of both rings in `L` generate
+dense subfields, and `Spa(L, L⁺)` has a point to which all others specialize, as for the completed
+residue field at an analytic point. The property holds for finite étale morphisms over a complete
+Hausdorff Tate ring. It also holds for affinoid open subspaces over a complete Hausdorff ring when
+`Spa(L, L⁺)` has a point to which all others specialize. It is stable under composition, so it holds
+for the composites "finite étale after rational after finite étale" that occur in composing étale
+morphisms.
 
 ## Main definitions and results
 
@@ -29,7 +31,8 @@ occur in composing étale morphisms.
 * `TauCeti.AdicSpace.HasUniqueLocalLifts.comp`, `of_pointedChart` and `of_isFiniteEtale`: its
   stability under composition and the two basic cases.
 * `TauCeti.AdicSpace.HasUniqueLocalLifts.exists_isOpenImmersion`: two such algebras with a common
-  point have a common open subspace containing it.
+  point, at which the images of both generate dense subfields, have a common open subspace
+  containing it.
 
 ## References
 
@@ -66,7 +69,8 @@ following hold for every `(L, L⁺)`-valued point `ε` of a sheafy pair `(R, R�
   `(B, B⁺) → (R, R⁺)` which agree on `(A, A⁺)` and at `ε` agree on an affinoid neighbourhood of
   `ε`. -/
 structure HasUniqueLocalLifts (V : Pair L) (f : S.Hom T) : Prop where
-  /-- Points over a point `ε` with dense image extend to an affinoid neighbourhood of `ε`. -/
+  /-- If the image of `R` under `ε` generates a dense subfield of `L`, then points of `(B, B⁺)` over
+  `ε` extend to an affinoid neighbourhood of `ε`. -/
   exists_hom : ∀ {R : Type u} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
     [IsTopologicalRing R] [IsHuberRing R] {W : Pair R}
     (hW : IsSheafyForEveryPresentation W.plus) {ε : W.Hom V},

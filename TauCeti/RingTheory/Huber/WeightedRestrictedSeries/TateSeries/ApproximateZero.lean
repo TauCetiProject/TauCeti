@@ -118,8 +118,7 @@ include hφ hG in
 /-- The data of Newton's method over a ring of definition `C₀` of `C` which contains the image of a
 ring of definition `A₀` of `A`. Let `G` have coefficients in `A₀`, let `t` be a tuple in `C₀` and
 `d ∈ C₀`, and suppose that `d * J(t) = φ(ϖ) ^ k` for the Jacobian determinant `J` of `G`. Then the
-Jacobian matrix of `G` at `t` has a left inverse up to the factor `φ(ϖ) ^ k`, with entries in `C₀`.
--/
+Jacobian matrix of `G` at `t` has a left inverse over `C₀` up to the factor `φ(ϖ) ^ k`. -/
 private theorem exists_mul_jacobianMatrix_eq_pow_smul_one {Q : PairOfDefinition C}
     (hPQ : ∀ a ∈ P.ringOfDefinition, φ a ∈ Q.ringOfDefinition) {t : Fin N → C}
     (ht : ∀ i, t i ∈ Q.ringOfDefinition) {d : C} (hd : d ∈ Q.ringOfDefinition) {k : ℕ}
