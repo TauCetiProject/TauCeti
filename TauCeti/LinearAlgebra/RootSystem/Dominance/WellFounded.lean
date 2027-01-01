@@ -12,6 +12,7 @@ import Mathlib.Data.Pi.Interval
 import Mathlib.Order.WellFoundedSet
 import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.RootSystem.Dominance.Coweight
+import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
@@ -59,7 +60,8 @@ theorem finite_setOf_ratLE_mem_dominantChamber (lam : M) :
   let ρ := twoWeylVector P.flip b.flip
   have hle {x : M} (hx : b.RatLE x lam) : P.toLinearMap x ρ ≤ P.toLinearMap lam ρ := by
     refine b.ratLE_iff_forall_toLinearMap_apply_le.mp hx ρ fun i hi ↦ ?_
-    exact (coroot'_twoWeylVector P.flip b.flip hi).symm ▸ zero_le_two
+    rw [← P.flip_coroot' i, coroot'_twoWeylVector P.flip b.flip (by rwa [Base.flip_support])]
+    exact zero_le_two
   refine Set.Finite.of_finite_image (f := fun x (i : b.support) ↦ P.coroot' i x)
     ((Set.finite_Icc 0 fun _ : b.support ↦ P.toLinearMap lam ρ).subset ?_) ?_
   · rintro _ ⟨x, ⟨hx, hxl⟩, rfl⟩

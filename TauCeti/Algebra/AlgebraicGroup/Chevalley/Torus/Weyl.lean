@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coroot
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -279,17 +280,13 @@ theorem exists_perm_coordinateWeight_eq (i : Fin t.rank) :
   -- Let `s` be the generic torus point, over the ring of Laurent polynomials. The simple Weyl
   -- representative conjugates it to its reflection, so the two diagonal matrices have the same
   -- entries up to a permutation.
-  let A := AddMonoidAlgebra ℤ (Fin t.rank → ℤ)
-  let φ : Multiplicative (Fin t.rank → ℤ) →* Aˣ :=
-    (Units.map (AddMonoidAlgebra.of ℤ (Fin t.rank → ℤ))).comp toUnits.toMonoidHom
-  let s : Fin t.rank → Aˣ := fun k ↦ φ (ofAdd (Pi.single k 1))
+  let A := MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))
+  let q : WithConv (A →ₐ[ℤ] A) := .toConv (AlgHom.id ℤ A)
+  let s : Fin t.rank → Aˣ := SplitTorus.pointsMulEquiv q
   have hs (μ : Fin t.rank → ℤ) :
-      (torusCharacter s μ : A) = AddMonoidAlgebra.of ℤ (Fin t.rank → ℤ) (ofAdd μ) := by
-    have h : torusCharacter s μ = φ (ofAdd μ) := by
-      simp only [torusCharacter_def, s, ← map_zpow, ← map_prod, ← ofAdd_zsmul, ← ofAdd_sum]
-      rw [← pi_eq_sum_univ' μ]
-    simp only [h, φ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Units.coe_map,
-      val_toUnits_apply]
+      (torusCharacter s μ : A) = MonoidAlgebra.single (SplitTorus.weightCharacter μ) 1 := by
+    rw [← SplitTorus.charOfPoint_weightCharacter, DiagonalizableGroup.charOfPoint_apply_coe]
+    exact AlgHom.id_apply _
   have h := congrArg (fun g : D.points A ↦ g.val.val)
     (mul_inv_eq_iff_eq_mul.mp (D.weylElement_conj_torusPoints i A s))
   simp only [Subgroup.coe_mul, Units.val_mul, coe_torusPoints_eq_diagonal,
@@ -299,7 +296,7 @@ theorem exists_perm_coordinateWeight_eq (i : Fin t.rank) :
   refine ⟨e, fun j ↦ ?_⟩
   have hj := he j
   rw [hs, hs] at hj
-  rw [← ofAdd.injective (AddMonoidAlgebra.of_injective hj),
+  rw [← SplitTorus.weightCharacter_injective (MonoidAlgebra.single_left_injective one_ne_zero hj),
     simpleReflectionCharacterMap_simpleReflectionCharacterMap]
 
 /-- The coordinate weights, counted with multiplicity, sum to zero. -/

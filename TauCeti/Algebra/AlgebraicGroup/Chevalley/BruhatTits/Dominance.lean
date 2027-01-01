@@ -127,10 +127,10 @@ private theorem dominanceLE_of_torusPoints_zpow_mul_map_eq [IsLocalRing O] [Nont
   -- Compare the minors of the two sides on the weight vectors of degree at least `c`.
   have key (c : ℤ) : l ⬝ᵥ ∑ j with c ≤ η (D.weight j), D.coordinateWeight j ≤
       m ⬝ᵥ ∑ j with c ≤ η (D.weight j), D.coordinateWeight j := by
-    refine f.le_of_zpow_mul_map_eq hp hπ (D.isUnit_principalMinor_le_degree hη c hy)
+    refine f.le_of_zpow_mul_map_eq hp hπ (D.isUnit_principalMinor_filter_le_degree hη c hy)
       (b := D.principalMinor {j | c ≤ η (D.weight j)} z) ?_
     rw [← principalMinor_map, ← principalMinor_map]
-    simpa only [← mul_assoc, D.principalMinor_le_degree_mul_of_mem_positivePoints hη c _ hu,
+    simpa only [← mul_assoc, D.principalMinor_filter_le_degree_mul_of_mem_positivePoints hη c _ hu,
       principalMinor_torusPoints_mul, principalMinor_mul_torusPoints,
       torusCharacter_zpow, dotProduct] using
         congrArg (D.principalMinor {j | c ≤ η (D.weight j)}) h

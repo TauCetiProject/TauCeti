@@ -175,21 +175,18 @@ the spherical Hecke algebra to the finitely supported functions on monotone expo
 noncomputable def constantTermMonotoneEquiv [Ring.HasFiniteQuotients R]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
     (integralGL R K (Fin n)).HeckeFunctionAlgebra A ≃ₗ[A] ({a : Fin n → ℤ // Monotone a} →₀ A) :=
-  ((isTriangularFamily_diagGL_zpow hϖ hπ).constantTermEquiv
+  (isTriangularFamily_diagGL_zpow hϖ hπ).constantTermEquiv (fun _ ↦ Set.mem_ofPred)
     (fun b _ ↦ (finite_setOf_majorizes b).subset fun _ ha ↦ ha.2) fun _ _ ↦
-      Subgroup.Commensurable.commensurator_eq_top_iff.1 commensurator_integralGL_eq_top _).trans
-    (Finsupp.domLCongr (Equiv.subtypeEquivRight fun _ ↦ Set.mem_ofPred))
+      Subgroup.Commensurable.commensurator_eq_top_iff.1 commensurator_integralGL_eq_top _
 
 /-- The value of `constantTermMonotoneEquiv` at `a` is the constant term at `a`. -/
 @[simp]
 theorem constantTermMonotoneEquiv_apply [Ring.HasFiniteQuotients R]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (f : (integralGL R K (Fin n)).HeckeFunctionAlgebra A) (a : {a : Fin n → ℤ // Monotone a}) :
-    constantTermMonotoneEquiv hϖ hπ f a = constantTerm π f a := by
-  rw [constantTermMonotoneEquiv, LinearEquiv.trans_apply, Finsupp.domLCongr_apply,
-    Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply, constantTerm_eq_constantTerm_diagonal]
-  exact ((isTriangularFamily_diagGL_zpow hϖ hπ).constantTermEquiv_apply _ _ f _).trans
-    (by rw [Equiv.subtypeEquivRight_symm_apply])
+    constantTermMonotoneEquiv hϖ hπ f a = constantTerm π f a :=
+  ((isTriangularFamily_diagGL_zpow hϖ hπ).constantTermEquiv_apply _ _ _ f a).trans
+    (constantTerm_eq_constantTerm_diagonal π f a).symm
 
 end Equiv
 

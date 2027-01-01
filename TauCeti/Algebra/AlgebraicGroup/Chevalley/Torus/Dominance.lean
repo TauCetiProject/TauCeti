@@ -37,8 +37,8 @@ with `η (ω j) ≥ c`.
 * `TauCeti.DynkinType.ChevalleyDatum.DominanceLE.antisymm`: the dominance order is antisymmetric.
 * `TauCeti.DynkinType.ChevalleyDatum.DominanceLE.add`: the dominance order is compatible with
   addition.
-* `TauCeti.DynkinType.ChevalleyDatum.finite_setOf_dominanceLE`: only finitely many dominant
-  cocharacters lie below a given cocharacter.
+* `TauCeti.DynkinType.ChevalleyDatum.finite_setOf_dominanceLE_mem_dominantCocharacters`: only
+  finitely many dominant cocharacters lie below a given cocharacter.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_nsmul_eq_sum_zsmul_coordinateWeight`: a multiple of a
   dominant character as a combination of the weights of the representation.
 
@@ -135,7 +135,7 @@ theorem dominanceLE_add_left_iff (l l' m : Fin t.rank → ℤ) :
 
 /-- Only finitely many dominant cocharacters lie below a given cocharacter in the dominance order.
 -/
-theorem finite_setOf_dominanceLE (l : Fin t.rank → ℤ) :
+theorem finite_setOf_dominanceLE_mem_dominantCocharacters (l : Fin t.rank → ℤ) :
     {m ∈ D.dominantCocharacters | D.DominanceLE m l}.Finite := by
   have hinj : Function.Injective fun m : Fin t.rank → ℤ ↦
       dotProductEquiv ℤ _ m ∘ₗ D.weightLatticeBasis.equivFun.toLinearMap := fun _ _ h ↦

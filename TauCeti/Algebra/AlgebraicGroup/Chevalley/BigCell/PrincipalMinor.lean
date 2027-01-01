@@ -43,10 +43,10 @@ at least `c`, for any degree that is nonnegative on the simple roots.
   `TauCeti.DynkinType.ChevalleyDatum.principalMinor_mul_of_mem_negativePoints`: invariance under
   the unipotent subgroups.
 * `TauCeti.DynkinType.ChevalleyDatum.principalMinor_bigCellMul`: the values on the big cell.
-* `TauCeti.DynkinType.ChevalleyDatum.principalMinor_le_degree_mul_of_mem_positivePoints`,
-  `TauCeti.DynkinType.ChevalleyDatum.principalMinor_le_degree_mul_of_mem_negativePoints`,
-  `TauCeti.DynkinType.ChevalleyDatum.principalMinor_le_degree_bigCellMul`: the same for the minors
-  on the weight vectors of degree at least `c`.
+* `TauCeti.DynkinType.ChevalleyDatum.principalMinor_filter_le_degree_mul_of_mem_positivePoints`,
+  `TauCeti.DynkinType.ChevalleyDatum.principalMinor_filter_le_degree_mul_of_mem_negativePoints`,
+  `TauCeti.DynkinType.ChevalleyDatum.principalMinor_filter_le_degree_bigCellMul`: the same for
+  the minors on the weight vectors of degree at least `c`.
 
 ## References
 
@@ -189,6 +189,12 @@ private noncomputable def refinedDegree (ht : t.Valid) (η : (Fin t.rank → ℤ
     (Fin t.rank → ℤ) →+ G ×ₗ ℚ :=
   (toLexAddEquiv (G × ℚ)).toAddMonoidHom.comp (η.prod (t.weightDegree ht))
 
+omit [LinearOrder G] [IsOrderedAddMonoid G] in
+private theorem refinedDegree_apply (η : (Fin t.rank → ℤ) →+ G) (μ : Fin t.rank → ℤ) :
+    refinedDegree ht η μ = toLex (η μ, t.weightDegree ht μ) := by
+  rw [refinedDegree, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, coe_toLexAddEquiv,
+    AddMonoidHom.prod_apply]
+
 /-- A degree that is nonnegative on the simple roots is positive on the positive roots after the
 refinement by the height. -/
 private theorem refinedDegree_root_pos {η : (Fin t.rank → ℤ) →+ G}
@@ -201,8 +207,8 @@ private theorem refinedDegree_root_pos {η : (Fin t.rank → ℤ) →+ G}
         (t.posRoots_rationalRootSystem ht ▸ hγ))
     obtain ⟨i, rfl⟩ := exists_simpleIndex_eq_of_mem_support (by rwa [support_rationalBase])
     exact hη i
-  exact Prod.Lex.toLex_lt_toLex.mpr
-    (h0.lt_or_eq.imp_right fun h ↦ ⟨h, t.weightDegree_root_pos ht hγ⟩)
+  rw [refinedDegree_apply, ← toLex_zero, Prod.Lex.toLex_lt_toLex]
+  exact (h0.lt_or_eq.imp_right fun h ↦ ⟨h, t.weightDegree_root_pos ht hγ⟩)
 
 omit [IsOrderedAddMonoid G] in
 /-- The weight vectors of degree at least `c` form a union of leading blocks for the refined degree.
@@ -214,12 +220,13 @@ private theorem mem_of_orderedWeightBlock_le (η : (Fin t.rank → ℤ) →+ G) 
     j ∈ ({j | c ≤ η (D.weight j)} : Finset (Fin D.dim)) := by
   rw [Finset.mem_filter_univ] at hi ⊢
   by_contra! hj
-  exact hji.not_gt (orderedWeightBlock_lt_of_degree_lt _ _
-    (Prod.Lex.toLex_lt_toLex.mpr (.inl (hj.trans_le hi))))
+  refine hji.not_gt (orderedWeightBlock_lt_of_degree_lt _ _ ?_)
+  rw [refinedDegree_apply, refinedDegree_apply, Prod.Lex.toLex_lt_toLex]
+  exact .inl (hj.trans_le hi)
 
 /-- For a degree `η` that is nonnegative on the simple roots, the minor on the weight vectors of
 degree at least `c` is invariant under the positive unipotent subgroup on the right. -/
-theorem principalMinor_le_degree_mul_of_mem_positivePoints {η : (Fin t.rank → ℤ) →+ G}
+theorem principalMinor_filter_le_degree_mul_of_mem_positivePoints {η : (Fin t.rank → ℤ) →+ G}
     (hη : ∀ i, 0 ≤ η ((t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i))) (c : G)
     (g : D.points A) {u : D.points A} (hu : u ∈ D.positivePoints A) :
     D.principalMinor {j | c ≤ η (D.weight j)} (g * u) =
@@ -229,7 +236,7 @@ theorem principalMinor_le_degree_mul_of_mem_positivePoints {η : (Fin t.rank →
 
 /-- For a degree `η` that is nonnegative on the simple roots, the minor on the weight vectors of
 degree at least `c` is invariant under the negative unipotent subgroup on the left. -/
-theorem principalMinor_le_degree_mul_of_mem_negativePoints {η : (Fin t.rank → ℤ) →+ G}
+theorem principalMinor_filter_le_degree_mul_of_mem_negativePoints {η : (Fin t.rank → ℤ) →+ G}
     (hη : ∀ i, 0 ≤ η ((t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i))) (c : G)
     {v : D.points A} (hv : v ∈ D.negativePoints A) (g : D.points A) :
     D.principalMinor {j | c ≤ η (D.weight j)} (v * g) =
@@ -240,7 +247,7 @@ theorem principalMinor_le_degree_mul_of_mem_negativePoints {η : (Fin t.rank →
 /-- For a degree `η` that is nonnegative on the simple roots, the minor on the weight vectors of
 degree at least `c` takes the value `μ(z)` at a point `v z u` of the big cell, where `μ` is the sum
 of the weights of these vectors. -/
-theorem principalMinor_le_degree_bigCellMul {η : (Fin t.rank → ℤ) →+ G}
+theorem principalMinor_filter_le_degree_bigCellMul {η : (Fin t.rank → ℤ) →+ G}
     (hη : ∀ i, 0 ≤ η ((t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i))) (c : G)
     (x : D.negativePoints A × ((Fin t.rank → Aˣ) × D.positivePoints A)) :
     D.principalMinor {j | c ≤ η (D.weight j)} (D.bigCellMul A x) =
@@ -249,12 +256,12 @@ theorem principalMinor_le_degree_bigCellMul {η : (Fin t.rank → ℤ) →+ G}
 
 /-- For a degree `η` that is nonnegative on the simple roots, the minor on the weight vectors of
 degree at least `c` is a unit on the big cell. -/
-theorem isUnit_principalMinor_le_degree {η : (Fin t.rank → ℤ) →+ G}
+theorem isUnit_principalMinor_filter_le_degree {η : (Fin t.rank → ℤ) →+ G}
     (hη : ∀ i, 0 ≤ η ((t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i))) (c : G)
     {g : D.points A} (hg : g ∈ Set.range (D.bigCellMul A)) :
     IsUnit (D.principalMinor {j | c ≤ η (D.weight j)} g) := by
   obtain ⟨x, rfl⟩ := hg
-  rw [D.principalMinor_le_degree_bigCellMul hη]
+  rw [D.principalMinor_filter_le_degree_bigCellMul hη]
   exact Units.isUnit _
 
 end LargeDegree

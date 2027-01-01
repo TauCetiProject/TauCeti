@@ -269,21 +269,28 @@ private theorem constantTermFinsupp_bijective (h : IsTriangularFamily K H r S t)
 element of `S` has only finitely many elements of `S` below it, and that the double cosets of the
 elements `t b` with `b ∈ S` are finite unions of left cosets. Over any commutative ring `A`, sending
 a Hecke function to its constant terms at the elements `t a` with `a ∈ S` is an `A`-linear
-equivalence onto the finitely supported functions on `S`. -/
-noncomputable def constantTermEquiv (h : IsTriangularFamily K H r S t)
+equivalence onto the finitely supported functions on `S`. The set `S` may be given by a predicate
+`p`. -/
+noncomputable def constantTermEquiv (h : IsTriangularFamily K H r S t) {p : Λ → Prop}
+    (hp : ∀ a, a ∈ S ↔ p a)
     (hfin : ∀ b ∈ S, {a ∈ S | r a b}.Finite)
     (hK : ∀ b ∈ S, (ConjAct.toConjAct (t b) • K).IsFiniteRelIndex K) :
-    K.HeckeFunctionAlgebra A ≃ₗ[A] (S →₀ A) :=
-  .ofBijective (h.constantTermFinsupp hfin) (h.constantTermFinsupp_bijective hfin hK)
+    K.HeckeFunctionAlgebra A ≃ₗ[A] ({a // p a} →₀ A) :=
+  (LinearEquiv.ofBijective (h.constantTermFinsupp hfin)
+    (h.constantTermFinsupp_bijective hfin hK)).trans
+      (Finsupp.domLCongr (Equiv.subtypeEquivRight hp))
 
 /-- The value of `constantTermEquiv` at `a` is the constant term at `t a`. -/
 @[simp]
-theorem constantTermEquiv_apply (h : IsTriangularFamily K H r S t)
+theorem constantTermEquiv_apply (h : IsTriangularFamily K H r S t) {p : Λ → Prop}
+    (hp : ∀ a, a ∈ S ↔ p a)
     (hfin : ∀ b ∈ S, {a ∈ S | r a b}.Finite)
     (hK : ∀ b ∈ S, (ConjAct.toConjAct (t b) • K).IsFiniteRelIndex K)
-    (f : K.HeckeFunctionAlgebra A) (a : S) :
-    h.constantTermEquiv hfin hK f a = constantTerm H f (t a) :=
-  h.constantTermFinsupp_apply hfin f a
+    (f : K.HeckeFunctionAlgebra A) (a : {a // p a}) :
+    h.constantTermEquiv hp hfin hK f a = constantTerm H f (t a) := by
+  rw [constantTermEquiv, LinearEquiv.trans_apply, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
+    Finsupp.equivMapDomain_apply, LinearEquiv.ofBijective_apply, constantTermFinsupp_apply,
+    Equiv.subtypeEquivRight_symm_apply]
 
 end Ring
 
