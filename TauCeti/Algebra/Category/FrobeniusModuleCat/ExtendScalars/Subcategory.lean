@@ -142,6 +142,7 @@ noncomputable def extendScalarsFiniteProjectiveComp' (f : R →+* S) (h : f.comp
     extendScalarsFiniteProjective fg (hfg ▸ RingHom.comp_intertwines h hg) ≅
       extendScalarsFiniteProjective f h ⋙ extendScalarsFiniteProjective g hg :=
   let e := extendScalarsComp' f h g hg fg hfg (hfg ▸ RingHom.comp_intertwines h hg)
+  -- The restricted functors are `extendScalars` on underlying morphisms, by definition.
   NatIso.ofComponents (fun M ↦ (isFiniteProjective υ).isoMk (e.app M.obj))
     (fun a ↦ ObjectProperty.hom_ext _ (e.hom.naturality a.hom))
 

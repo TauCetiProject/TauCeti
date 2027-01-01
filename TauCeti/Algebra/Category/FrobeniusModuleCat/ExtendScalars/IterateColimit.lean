@@ -153,7 +153,10 @@ private theorem extendScalars_map_tensorUnit_bijective (M : FrobeniusModuleCat �
   have he : e ∘ (extendScalars f h).map = hb.mapsTo.restrict ∘ tensorUnitHomEquiv M := by
     funext g
     refine Subtype.ext ((coe_tensorUnitHomEquiv _ _).trans ?_)
-    -- Both sides are `1 ⊗ g 1`, the value of the scalar extension of `g` at `1 ⊗ 1`.
+    -- Both sides are `1 ⊗ g 1`, the value of the scalar extension of `g` at `1 ⊗ 1`. By definition,
+    -- `e` precomposes with the unit comparison and evaluates at `1 : S'`, where the carrier of the
+    -- unit is `S'`. Since this carrier is `S'` only after unfolding, the steps are chained with
+    -- `Eq.trans` instead of `rw`.
     refine (congrArg _ (extendScalarsεIso_hom_hom_f_apply f h (1 : S'))).trans ?_
     refine (extendScalars_map_hom_f_tmul f h g 1 (1 : S)).trans ?_
     exact (ModuleCat.ExtendScalars.oneTmul_apply f M.carrier _).symm.trans
@@ -283,6 +286,8 @@ theorem shortExact_map_extendScalarsFiniteProjective_map_ι_forget_iff
   have := (isFiniteProjective_iff.mp T.X₂.property).2
   have := (isFiniteProjective_iff.mp T.X₃.property).1
   have := (isFiniteProjective_iff.mp T.X₃.property).2
+  -- The last map of the complex in `hT` is the scalar extension of `T.g` on underlying modules, by
+  -- definition of the restricted functor.
   have hg : Surjective T.g.hom.hom.f :=
     (extendScalars_map_hom_f_surjective_iff h hf T.g.hom).1
       ((ModuleCat.epi_iff_surjective _).1 hT.epi_g)
