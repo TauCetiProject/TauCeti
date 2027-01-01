@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Dominance
 public import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm.Triangular
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Commensurator
 import TauCeti.Algebra.Algebra.IsUnit

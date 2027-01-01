@@ -56,6 +56,8 @@ can be written on `κ → S` without tensor products, see
 * `RootPairing.baseChange_pairing`, `RootPairing.baseChange_coroot'_tmul`, and
   `RootPairing.baseChange_root'_tmul`: the pairings and root/coroot forms of the extension on pure
   tensors.
+* `RootPairing.flip_baseChange_coroot'`: the coroot functionals of the extension of the dual pairing
+  are the root functionals of the extension.
 * `RootPairing.baseChange_reflection_tmul` and `RootPairing.baseChange_coreflection_tmul`: the
   reflections of the extension are the extensions of the reflections of `P`.
 * `RootPairing.tmul_mem_corootKer_flip_baseChange`: if every root kills a coweight `z`, every root
@@ -221,6 +223,13 @@ theorem baseChange_coroot'_tmul (i : ι) (a : S) (x : M) :
 @[simp]
 theorem baseChange_root'_tmul (i : ι) (a : S) (y : N) :
     (P.baseChange S).root' i (a ⊗ₜ y) = a * algebraMap R S (P.root' i y) := by
+  simp [root']
+
+/-- The coroot functionals of the extension of the dual pairing are the root functionals of the
+extension. -/
+theorem flip_baseChange_coroot' [Module.Free R M] [Module.Finite R M] (i : ι) :
+    (P.flip.baseChange S).coroot' i = (P.baseChange S).root' i := by
+  ext y
   simp [root']
 
 /-- The Coxeter weights of the extension are those of `P`, mapped to `S`. -/
