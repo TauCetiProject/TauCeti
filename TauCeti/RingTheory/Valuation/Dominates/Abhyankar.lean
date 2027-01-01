@@ -8,19 +8,18 @@ module
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.LocalRing.LocalSubring
+public import TauCeti.RingTheory.Valuation.Composite.ResidueField
 public import TauCeti.RingTheory.Valuation.Dominates.RationalRank
-import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
-import Mathlib.RingTheory.Localization.LocalizationLocalization
+public import TauCeti.RingTheory.Valuation.Ramification.Tower
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.KrullDimension.DimensionInequality
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Localization.AtPrime.FractionRing
 import TauCeti.RingTheory.Valuation.Abhyankar
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
-import TauCeti.RingTheory.Valuation.Composite.ResidueField
-import TauCeti.RingTheory.Valuation.Height
 import TauCeti.RingTheory.Valuation.RationalRank
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -65,6 +64,12 @@ first case applies to `W` on `R_𝔪`.
 * `ValuationSubring.exists_localSubring_ringKrullDim_add_card_le`: elements `x₁, …, x_n` of `V` with
   algebraically independent residues lie in a Noetherian local subring `S` of `K` containing `R`,
   with fraction field `K` and dominated by `V`, such that `dim S + n ≤ dim R`.
+* `ValuationSubring.trdeg_residueField_comapResidue_eq`: for a composite `V = W ∘ O` centred at `p`
+  through `W`, with `U` the valuation subring of `κ(p)` induced by `O`,
+  `trdeg(κ_V / κ_R) = trdeg(κ_U / κ_{R ⧸ p}) + trdeg(κ_O / κ_U)`.
+* `ValuationSubring.rank_valueGroup_add_trdeg_le_of_isCenteredAt`: for such a composite,
+  `rr(Γ_V) + trdeg(κ_V / κ_R)` is at most `rr(Γ_W) + trdeg(κ_W / κ(p))` plus
+  `rr(Γ_U) + trdeg(κ_U / κ_{R ⧸ p})`.
 * `ValuationSubring.rank_valueGroup_add_trdeg_le_ringKrullDim`: the Abhyankar inequality
   `rr(Γ_V) + trdeg(κ_V / κ_R) ≤ dim R`.
 
@@ -229,18 +234,11 @@ namespace ValuationSubring
 
 universe u
 
-/-- A surjective local homomorphism induces a surjective map of residue fields. -/
-private theorem residueField_map_surjective {A B : Type*} [CommRing A] [IsLocalRing A]
-    [CommRing B] [IsLocalRing B] {f : A →+* B} [IsLocalHom f] (hf : Function.Surjective f) :
-    Function.Surjective (ResidueField.map f) := fun y ↦ by
-  obtain ⟨a, rfl⟩ := (residue_surjective.comp hf) y
-  exact ⟨residue A a, ResidueField.map_residue f a⟩
-
 /-- Let `V = W ∘ O` dominate the local ring `R`, where `O` is the valuation subring of a valuation
 `v` of `κ_W`, and let `W` be centred at `p` on `R`. If the valuation subring `U` of `κ(p)` induced
 by `v` dominates `R ⧸ p`, then `trdeg(κ_V / κ_R) = trdeg(κ_U / κ_{R ⧸ p}) + trdeg(κ_O / κ_U)`: the
 residue field of `V` is that of `O`, and `κ_{R ⧸ p}` is algebraic over `κ_R`. -/
-private theorem trdeg_residueField_comapResidue_eq {K R : Type u} [Field K]
+theorem trdeg_residueField_comapResidue_eq {K R : Type u} [Field K]
     [CommRing R] [IsLocalRing R] [Algebra R K] {W : ValuationSubring K} {Γ : Type*}
     [LinearOrderedCommGroupWithZero Γ] (v : Valuation (ResidueField W) Γ)
     [Algebra R (W.comapResidue v.valuationSubring)]
@@ -252,8 +250,7 @@ private theorem trdeg_residueField_comapResidue_eq {K R : Type u} [Field K]
     [IsScalarTower (R ⧸ p) (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring
       p.ResidueField]
     [IsLocalHom (algebraMap (R ⧸ p)
-      (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring)]
-    [(v.comap (algebraMap p.ResidueField (ResidueField W))).HasExtension v] :
+      (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring)] :
     Algebra.trdeg (ResidueField R) (ResidueField (W.comapResidue v.valuationSubring)) =
       Algebra.trdeg (ResidueField (R ⧸ p))
           (ResidueField (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring) +
@@ -275,8 +272,13 @@ private theorem trdeg_residueField_comapResidue_eq {K R : Type u} [Field K]
   have : IsScalarTower (ResidueField R)
       (ResidueField (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring)
       (ResidueField v.valuationSubring) := .of_algebraMap_eq' rfl
-  have : Algebra.IsIntegral (ResidueField R) (ResidueField (R ⧸ p)) :=
-    Algebra.isIntegral_of_surjective (residueField_map_surjective Ideal.Quotient.mk_surjective)
+  have : Algebra.IsIntegral (ResidueField R) (ResidueField (R ⧸ p)) := by
+    refine Algebra.isIntegral_of_surjective fun y ↦ ?_
+    obtain ⟨x, rfl⟩ :=
+      (TauCeti.residueFieldEquivOfSurjective (Ideal.Quotient.mk_surjective (I := p))).surjective y
+    obtain ⟨r, rfl⟩ := residue_surjective x
+    rw [TauCeti.residueFieldEquivOfSurjective_residue]
+    exact ⟨residue R r, ResidueField.map_residue _ r⟩
   -- The isomorphism `κ_V ≅ κ_O` is compatible with the maps from `κ_R`.
   have hcomm (x : ResidueField R) : residueFieldComapResidueEquiv v.valuationSubring
       (algebraMap (ResidueField R) _ x) = algebraMap (ResidueField R) _ x := by
@@ -308,7 +310,7 @@ valuation subring of a valuation `v` of `κ_W`, and let `W` be centred at `p` on
 the valuation subring of `κ(p)` induced by `v`, and suppose that it dominates `R ⧸ p`. Then
 `rr(Γ_V) + trdeg(κ_V / κ_R)` is at most the sum of `rr(Γ_W) + trdeg(κ_W / κ(p))` and
 `rr(Γ_U) + trdeg(κ_U / κ_{R ⧸ p})`. -/
-private theorem rank_valueGroup_add_trdeg_le_of_isCenteredAt {K R : Type u} [Field K]
+theorem rank_valueGroup_add_trdeg_le_of_isCenteredAt {K R : Type u} [Field K]
     [CommRing R] [IsLocalRing R] [Algebra R K] {W : ValuationSubring K} {Γ : Type*}
     [LinearOrderedCommGroupWithZero Γ] (v : Valuation (ResidueField W) Γ)
     [Algebra R (W.comapResidue v.valuationSubring)]
@@ -331,8 +333,6 @@ private theorem rank_valueGroup_add_trdeg_le_of_isCenteredAt {K R : Type u} [Fie
         (Algebra.trdeg (ResidueField (R ⧸ p)) (ResidueField (v.comap (algebraMap p.ResidueField
           (ResidueField W))).valuationSubring)).toENat) := by
   -- The Abhyankar inequality for the extension `κ_W / κ(p)`, valued by `v` over `U`.
-  have : (v.comap (algebraMap p.ResidueField (ResidueField W))).HasExtension v :=
-    ⟨Valuation.IsEquiv.refl⟩
   have hA := Valuation.HasExtension.rank_valueGroup_add_trdeg_le_rank_valueGroup_add_trdeg
     (v.comap (algebraMap p.ResidueField (ResidueField W))) v
   -- Additivity of the rational rank along the composite.
@@ -462,10 +462,8 @@ private theorem rank_valueGroup_add_trdeg_le_of_abhyankarBelow_of_comapResidue {
       (R ⧸ p)).exists_isLocalHom_algebraMap
   -- The inequality for `U` on `R ⧸ p`, which has smaller dimension since `p ≠ ⊥`.
   have : IsDomain R := IsDomain.of_faithfulSMul R K
-  obtain ⟨r, hrp, hr0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hp0
   have h2 := IH (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring (R ⧸ p)
-    (ringKrullDim_succ_le_of_surjective _ Ideal.Quotient.mk_surjective
-      (mem_nonZeroDivisors_of_ne_zero hr0) (Ideal.Quotient.eq_zero_iff_mem.mpr hrp))
+    (TauCeti.ringKrullDim_quotient_add_one_le_of_ne_bot hp0)
   -- Combine, using `ht p + dim (R ⧸ p) ≤ dim R`.
   refine (WithBot.coe_le_coe.mpr (rank_valueGroup_add_trdeg_le_of_isCenteredAt v hp hf)).trans ?_
   rw [WithBot.coe_add]
@@ -505,11 +503,10 @@ private theorem rank_valueGroup_add_trdeg_le_ringKrullDim_of_le (n : ℕ) :
   intro K _ V R _ _ _ _ _ _ _ _ hRn
   refine rank_valueGroup_add_trdeg_le_of_abhyankarBelow V R fun V' R' _ _ _ _ _ _ _ _ h ↦ ?_
   -- `dim R' + 1 ≤ n` forces `dim R' ≤ m` for some `m < n`.
-  obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.mp (ringKrullDim_ne_bot (R := R'))
-  have h' := hd ▸ h.trans hRn
-  induction d using ENat.recTopCoe with
-  | top => norm_cast at h'
-  | coe m => exact ih m (by exact_mod_cast h') V' R' hd.symm.le
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, ringKrullDim R' = m :=
+    ⟨_, Order.krullDim_eq_length_of_finiteDimensionalOrder⟩
+  have h' := hm ▸ h.trans hRn
+  exact ih m (by exact_mod_cast h') V' R' hm.le
 
 /-- **The Abhyankar inequality for local rings.** Let `V` be a valuation subring of the fraction
 field `K` of a Noetherian local domain `R`, dominating `R`, given as a local homomorphism `R → V`
@@ -550,9 +547,8 @@ theorem rank_valueGroup_add_trdeg_le_ringKrullDim {K : Type*} [Field K] (V : Val
   rw [← TauCeti.trdeg_eq_of_isAlgebraic_base (R := ResidueField R) (S := ResidueField R'),
     ringKrullDim_eq_of_ringEquiv e]
   -- `R'` has finite dimension `n`, and the inequality holds in the universe of `K`.
-  obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.mp (ringKrullDim_ne_bot (R := R'))
-  have hd' : d ≠ ⊤ := fun h ↦ ringKrullDim_ne_top (R := R') (by rw [← hd, h]; rfl)
-  obtain ⟨n, rfl⟩ := ENat.ne_top_iff_exists.mp hd'
-  exact rank_valueGroup_add_trdeg_le_ringKrullDim_of_le n V R' hd.symm.le
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, ringKrullDim R' = n :=
+    ⟨_, Order.krullDim_eq_length_of_finiteDimensionalOrder⟩
+  exact rank_valueGroup_add_trdeg_le_ringKrullDim_of_le n V R' hn.le
 
 end ValuationSubring

@@ -14,7 +14,6 @@ import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.GroupTheory.Subgroup.AdditiveRank
 import TauCeti.Order.KrullDimension
 import TauCeti.RingTheory.AlgebraicIndependent.Basic
-import TauCeti.RingTheory.Valuation.Height
 import TauCeti.RingTheory.Valuation.LinearIndependent
 import TauCeti.RingTheory.Valuation.Ramification.Tower
 import TauCeti.RingTheory.Valuation.RationalRank

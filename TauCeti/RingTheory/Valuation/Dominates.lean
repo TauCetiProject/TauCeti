@@ -141,7 +141,8 @@ theorem Dominates.exists_isLocalHom_algebraMap (hV : V.Dominates R) :
     ∃ (_ : Algebra R V) (_ : IsScalarTower R V K), IsLocalHom (algebraMap R V) := by
   obtain ⟨h, hl⟩ := dominates_iff_exists_isLocalHom_codRestrict.mp hV
   let : Algebra R V := ((algebraMap R K).codRestrict V h).toAlgebra
-  exact ⟨this, .of_algebraMap_eq fun _ ↦ rfl, hl⟩
+  refine ⟨this, .of_algebraMap_eq fun r ↦ ?_, hl⟩
+  rw [ValuationSubring.algebraMap_apply, RingHom.algebraMap_toAlgebra, RingHom.codRestrict_apply]
 
 variable (K R) in
 /-- **Existence of a dominating valuation**: every local ring with a map to a field `K` is
