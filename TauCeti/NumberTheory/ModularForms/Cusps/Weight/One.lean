@@ -26,8 +26,10 @@ cusp at which some weight-one form has a nonzero constant term. Not every cusp i
 odd weight the constant term vanishes at every irregular cusp
 (`ModularForm.constantTermAt_eq_zero_of_not_isRegular`), and at all cusps if `-1 ∈ H`. Applying the
 bound to representatives of the regular cusps therefore gives `2 dim (M₁(H) / S₁(H)) ≤ ε∞^reg`,
-where `ε∞^reg` is the number of regular cusps. This count can exceed the number of cusps carrying
-a nonzero constant term in weight one, for instance when `-1 ∈ H`.
+where `ε∞^reg` is the number of regular cusps
+(`TauCeti.ModularForm.two_mul_finrank_quotient_cuspFormSubmodule_le_card_isRegular_cuspOrbit`).
+This count can exceed the number of cusps carrying a nonzero constant term in weight one,
+for instance when `-1 ∈ H`.
 
 The constant terms of weight-one forms satisfy a quadratic relation. For `f, g ∈ M₁(H)` the
 product `f g` has weight two, and the weight-two residue relation for `f g`
@@ -51,6 +53,10 @@ Eisenstein series span such a complement.
 * `TauCeti.ModularForm.two_mul_finrank_le_natCard_of_disjoint`: a subspace of `M₁(H)` disjoint
   from the cusp forms has dimension at most half the size of any family of cusp representatives
   meeting every cusp that carries a constant term in weight one.
+* `TauCeti.ModularForm.two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint` and
+  `TauCeti.ModularForm.two_mul_finrank_quotient_cuspFormSubmodule_le_card_isRegular_cuspOrbit`:
+  both a subspace disjoint from the cusp forms and the quotient by the cusp forms have
+  dimension at most half the number of regular cusps of `H`.
 * `TauCeti.ModularForm.two_mul_finrank_le_card_cuspOrbit_of_disjoint` and
   `TauCeti.ModularForm.two_mul_finrank_quotient_cuspFormSubmodule_le_card_cuspOrbit`: the same
   bound by the number of cusps of `H`.

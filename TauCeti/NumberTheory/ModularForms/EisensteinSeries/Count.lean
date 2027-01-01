@@ -44,7 +44,8 @@ parities, so exactly half of the `totient(g) totient(N / g)` pairs have parity `
 At the levels `1`, `2` and `4` the count is direct. Modulo `1` and `2` the only character is
 trivial and even, so a pair of such characters has parity `(-1)^k` exactly when `k` is even. There
 are `1`, `2` and `3` indices in even weight, and `0`, `0` and `2` in odd weight. In odd weight the
-level-`4` count is one less than the three cusps of `Γ₁(4)`, matching its irregular cusp.
+level-`4` count is one less than the three cusps of `Γ₁(4)`, since one cusp is irregular.
+Thus for every `N > 2` the odd-weight indices count exactly the regular cusps of `Γ₁(N)`.
 
 ## Main results
 
@@ -55,6 +56,8 @@ level-`4` count is one less than the three cusps of `Γ₁(4)`, matching its irr
   `2 · #CharIndex N k = ∑_{g ∣ N} totient(g) totient(N / g)` for `N ∉ {1, 2, 4}`.
 * `TauCeti.EisensteinSeries.CharIndex.card_eq_card_cuspOrbit_Gamma1`: for `N ∉ {1, 2, 4}`, the
   indices are as many as the cusps of `Γ₁(N)`.
+* `TauCeti.EisensteinSeries.CharIndex.card_eq_card_isRegular_cuspOrbit_Gamma1`: for `N > 2`
+  and odd `k`, the number of indices equals the number of regular cusps of `Γ₁(N)`.
 * `TauCeti.EisensteinSeries.CharIndex.card_one`, `TauCeti.EisensteinSeries.CharIndex.card_two`,
   `TauCeti.EisensteinSeries.CharIndex.card_four`: the counts at the levels `1`, `2` and `4`.
 
