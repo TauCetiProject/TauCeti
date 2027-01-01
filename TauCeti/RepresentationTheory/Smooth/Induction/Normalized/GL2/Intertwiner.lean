@@ -34,7 +34,8 @@ On a vector `φ` fixed by `GL₂(𝒪[F])`, the operator multiplies the value at
 rank-one formula of Gindikin and Karpelevich. For example, the factor is `3/4` for
 `μ(𝒪[F]) = 1`, `q = 2` and `z = -1`.
 
-The Haar measure `μ` on `F` is arbitrary. The square root `r` of `q` in the normalization is either
+The Haar measure `μ` on `F` is arbitrary, and `J` is homogeneous in it
+(`TauCeti.gl2Intertwiner_smul_measure`). The square root `r` of `q` in the normalization is either
 of the two complex ones. For the negative one, `I(χ₁, χ₂)` is the usual principal series of the
 twists of `χ₁` and `χ₂` by the unramified character with the value `-1` at the uniformizers.
 
@@ -69,19 +70,12 @@ noncomputable section
 
 open HeckeRing.GLn MeasureTheory Representation ValuativeRel Filter Topology
 open Matrix.GeneralLinearGroup (upperRightHom)
-open scoped MatrixGroups
+open scoped ENNReal MatrixGroups
 
 namespace TauCeti
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] {r : ℂˣ} {χ₁ χ₂ : Fˣ →* ℂˣ}
-
-/-- `|x|⁻¹ = (r ^ v(x))²` for a square root `r` of `q`. -/
-private theorem inv_normalizedAbsoluteValue_eq (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F]) (x : Fˣ) :
-    ((normalizedAbsoluteValue F x : ℚ≥0) : ℂ)⁻¹ =
-      (r : ℂ) ^ (normalizedValuation F x).toAdd * (r : ℂ) ^ (normalizedValuation F x).toAdd := by
-  rw [normalizedAbsoluteValue_coe, NNRat.cast_zpow, NNRat.cast_natCast, ← hr, zpow_neg, inv_inv,
-    ← mul_zpow, sq]
 
 /-! ### The integrand -/
 
@@ -108,7 +102,7 @@ theorem gl2SmoothPrincipalSeries_weyl_mul_units (hr : (r : ℂ) ^ 2 = Nat.card �
     rw [normalizedValuation_neg, map_inv, toAdd_inv]
   have hχ : χ₁ (-u⁻¹) = χ₁ (-1) * (χ₁ u)⁻¹ := by rw [← map_inv, ← map_mul, neg_one_mul]
   rw [GL2Borel.weyl_mul_upperRightHom, mul_assoc, gl2SmoothPrincipalSeries_val_val_mk_mul,
-    inv_normalizedAbsoluteValue_eq hr, hv, hχ, mul_assoc (GL2WeylElement F * _)]
+    inv_normalizedAbsoluteValue_eq_zpow_mul_zpow hr, hv, hχ, mul_assoc (GL2WeylElement F * _)]
   push_cast [div_apply, Units.val_div_eq_div_val, sub_neg_eq_add, zpow_add₀ r.ne_zero]
   ring
 
@@ -159,7 +153,7 @@ private theorem regularizedIntegral_gl2SmoothPrincipalSeries_mk_mul
     regularizedIntegral_comp_mul_left (f := fun x ↦ f (x + t)) (a⁻¹ * d),
     (hasCharacterTail_gl2SmoothPrincipalSeries_weyl_mul φ hr g).regularizedIntegral_comp_add_right
       (isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul φ g).continuous,
-    inv_normalizedAbsoluteValue_eq hr]
+    inv_normalizedAbsoluteValue_eq_zpow_mul_zpow hr]
   simp only [smul_eq_mul, map_mul, map_inv, toAdd_mul, toAdd_inv]
   generalize (normalizedValuation F a).toAdd = m
   generalize (normalizedValuation F d).toAdd = n
@@ -183,17 +177,19 @@ def gl2Intertwiner (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F]) (μ : Measure F) [μ.
         φ.val.val (GL2WeylElement F * upperRightHom x * g), mem_coindV.2 fun p g ↦ by
           obtain ⟨p, hp⟩ := p
           obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.1 hp
-          rw [ofLinearCharacter_apply, gl2InducingChar_mk]
+          rw [ofLinearCharacter_apply, gl2InducingChar_mk, Subgroup.subtype_apply]
           exact regularizedIntegral_gl2SmoothPrincipalSeries_mk_mul hr μ φ a d b g⟩
       map_add' φ φ' := by
         ext g
+        simp only [Submodule.coe_add, Pi.add_apply]
         exact (hasCharacterTail_gl2SmoothPrincipalSeries_weyl_mul φ hr g).regularizedIntegral_add
           (hasCharacterTail_gl2SmoothPrincipalSeries_weyl_mul φ' hr g)
           (isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul φ g).continuous.locallyIntegrable
           (isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul φ' g).continuous.locallyIntegrable
       map_smul' z φ := by
         ext g
-        exact regularizedIntegral_const_smul z
+        simp only [Submodule.coe_smul, Pi.smul_apply, regularizedIntegral_const_smul,
+          RingHom.id_apply]
       isIntertwining' g := by
         ext φ x
         simp [mul_assoc] }
@@ -238,6 +234,15 @@ theorem gl2Intertwiner_self (χ : Fˣ →* ℂˣ) (hr : (r : ℂ) ^ 2 = Nat.card
   refine IntertwiningMap.ext <| LinearMap.ext fun φ ↦ Subtype.ext <| Subtype.ext <|
     funext fun g ↦ (gl2Intertwiner_apply_val_val hr μ φ g).trans ?_
   rw [show χ / χ = 1 from div_self' χ, regularizedIntegral_one]
+  simp
+
+/-- The operator is homogeneous in the Haar measure. -/
+@[simp]
+theorem gl2Intertwiner_smul_measure (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F]) (μ : Measure F)
+    [μ.IsAddHaarMeasure] (c : ℝ≥0∞) [(c • μ).IsAddHaarMeasure] :
+    gl2Intertwiner χ₁ χ₂ hr (c • μ) = (c.toReal : ℂ) • gl2Intertwiner χ₁ χ₂ hr μ := by
+  refine IntertwiningMap.ext <| LinearMap.ext fun φ ↦ Subtype.ext <| Subtype.ext <|
+    funext fun g ↦ (gl2Intertwiner_apply_val_val hr (c • μ) φ g).trans ?_
   simp
 
 end Operator

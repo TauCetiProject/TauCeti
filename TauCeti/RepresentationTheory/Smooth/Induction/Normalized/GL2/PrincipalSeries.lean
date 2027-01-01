@@ -185,7 +185,7 @@ def gl2SmoothPrincipalSeriesMk (f : GL (Fin 2) F → A)
   ⟨⟨f, mem_coindV.2 fun p g ↦ by
     obtain ⟨p, hp⟩ := p
     obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.1 hp
-    rw [ofLinearCharacter_apply, gl2InducingChar_mk]
+    rw [ofLinearCharacter_apply, gl2InducingChar_mk, Subgroup.subtype_apply]
     exact hf a d b g⟩, Subrepresentation.mem_toSubmodule.2 (mem_smoothVectors_coind_iff.2 hf')⟩
 
 /-- The function underlying `gl2SmoothPrincipalSeriesMk f hf hf'` is `f`. -/
@@ -270,7 +270,8 @@ theorem unitFiltration_zero_le_ker_of_gl2SmoothPrincipalSeries_spherical [IsRigh
     (hφ : integralGL 𝒪[F] F (Fin 2) ≤ (gl2SmoothPrincipalSeries r χ₁ χ₂).stabilizer φ)
     (h : φ ≠ 0) : unitFiltration F 0 ≤ χ₁.ker ∧ unitFiltration F 0 ≤ χ₂.ker := by
   have h1 : φ.val.val 1 ≠ 0 := fun h1 ↦ h <|
-    gl2SmoothPrincipalSeries_ext_of_spherical hφ (fun k _ ↦ mem_stabilizer.2 (map_zero _)) h1
+    gl2SmoothPrincipalSeries_ext_of_spherical hφ (fun k _ ↦ mem_stabilizer.2 (map_zero _))
+      (by simpa using h1)
   have key {a d : Fˣ} (ha : a ∈ unitFiltration F 0) (hd : d ∈ unitFiltration F 0) :
       χ₁ a * χ₂ d = 1 :=
     Units.val_eq_one.1 <| (mul_eq_right₀ h1).1 <|

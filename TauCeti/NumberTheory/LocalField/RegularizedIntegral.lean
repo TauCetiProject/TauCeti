@@ -88,6 +88,7 @@ theorem hasCharacterTail_iff : HasCharacterTail ψ c f ↔ ∀ᶠ x in cocompact
   Iff.rfl
 
 /-- The functions with tail coefficient `0` are the functions of compact support. -/
+@[simp]
 theorem hasCharacterTail_zero_iff : HasCharacterTail ψ (0 : E) f ↔ HasCompactSupport f := by
   rw [hasCharacterTail_iff, hasCompactSupport_iff_eventuallyEq, coclosedCompact_eq_cocompact]
   have h0 : ∀ᶠ x : K in cocompact K, x ≠ 0 := isCompact_singleton.compl_mem_cocompact
@@ -232,6 +233,27 @@ theorem dilationSub_comm (a b : Kˣ) :
   rw [mul_comm ((ψ a : ℂ)⁻¹ * _)]
   abel
 
+/-- The dilation difference commutes with scalar multiplication. -/
+@[simp]
+theorem dilationSub_const_smul (a : Kˣ) (z : ℂ) :
+    dilationSub ψ a (fun x ↦ z • f x) = fun x ↦ z • dilationSub ψ a f x := by
+  ext x
+  rw [dilationSub_apply, dilationSub_apply, smul_sub, smul_comm z]
+
+/-- The dilation difference is additive. -/
+@[simp]
+theorem dilationSub_add (a : Kˣ) :
+    dilationSub ψ a (fun x ↦ f x + g x) = fun x ↦ dilationSub ψ a f x + dilationSub ψ a g x := by
+  ext x
+  simp only [dilationSub_apply, smul_add]
+  abel
+
+/-- The dilation difference commutes with dilations of the argument. -/
+theorem dilationSub_comp_mul_left (a b : Kˣ) :
+    dilationSub ψ a (fun x ↦ f (b * x)) = fun x ↦ dilationSub ψ a f (b * x) := by
+  ext x
+  simp only [dilationSub_apply, mul_left_comm]
+
 /-- The dilation difference of a function with tail `ψ` has compact support. -/
 theorem HasCharacterTail.hasCompactSupport_dilationSub (hf : HasCharacterTail ψ c f) (a : Kˣ) :
     HasCompactSupport (dilationSub ψ a f) := by
@@ -327,11 +349,16 @@ theorem regularizedIntegral_one : regularizedIntegral (1 : Kˣ →* ℂˣ) μ f 
 @[simp]
 theorem regularizedIntegral_const_smul (z : ℂ) :
     regularizedIntegral ψ μ (fun x ↦ z • f x) = z • regularizedIntegral ψ μ f := by
-  have h (a : Kˣ) : dilationSub ψ a (fun x ↦ z • f x) = fun x ↦ z • dilationSub ψ a f x := by
-    ext x
-    rw [dilationSub_apply, dilationSub_apply, smul_sub, smul_comm z]
-  simp only [regularizedIntegral, h, integral_smul]
+  simp only [regularizedIntegral, dilationSub_const_smul, integral_smul]
   rw [smul_comm]
+
+/-- The regularized integral is homogeneous in the measure. As for an integral, the scalar `∞`
+acts as `0`. -/
+@[simp]
+theorem regularizedIntegral_smul_measure (z : ℝ≥0∞) :
+    regularizedIntegral ψ (z • μ) f = (z.toReal : ℂ) • regularizedIntegral ψ μ f := by
+  simp only [regularizedIntegral, integral_smul_measure]
+  rw [← Complex.coe_smul, smul_comm]
 
 variable [BorelSpace K] [μ.IsAddHaarMeasure]
 
@@ -359,22 +386,14 @@ theorem HasCharacterTail.regularizedIntegral_add (hf : HasCharacterTail ψ c f)
     (hg : HasCharacterTail ψ d g) (hfi : LocallyIntegrable f μ) (hgi : LocallyIntegrable g μ) :
     regularizedIntegral ψ μ (fun x ↦ f x + g x) =
       regularizedIntegral ψ μ f + regularizedIntegral ψ μ g := by
-  have h (a : Kˣ) : dilationSub ψ a (fun x ↦ f x + g x) =
-      fun x ↦ dilationSub ψ a f x + dilationSub ψ a g x := by
-    ext x
-    simp only [dilationSub_apply, smul_add]
-    abel
-  simp only [regularizedIntegral, h]
+  simp only [regularizedIntegral, dilationSub_add]
   rw [integral_add (hf.integrable_dilationSub hfi _) (hg.integrable_dilationSub hgi _), smul_add]
 
 /-- Dilation multiplies the regularized integral by `|b|⁻¹`, as for an integral. -/
 theorem regularizedIntegral_comp_mul_left (b : Kˣ) :
     regularizedIntegral ψ μ (fun x ↦ f (b * x)) =
       ((normalizedAbsoluteValue K b : ℚ≥0) : ℂ)⁻¹ • regularizedIntegral ψ μ f := by
-  have h (a : Kˣ) : dilationSub ψ a (fun x ↦ f (b * x)) = fun x ↦ dilationSub ψ a f (b * x) := by
-    ext x
-    simp only [dilationSub_apply, mul_left_comm]
-  simp only [regularizedIntegral, h]
+  simp only [regularizedIntegral, dilationSub_comp_mul_left]
   rw [integral_comp_units_mul_left, smul_comm]
 
 /-- **Translation invariance.** For continuous `f` with tail `ψ`, the regularized integral of
