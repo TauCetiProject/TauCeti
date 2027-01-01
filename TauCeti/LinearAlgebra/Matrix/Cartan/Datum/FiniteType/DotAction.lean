@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Action
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Weyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction.Lattice
@@ -28,6 +29,8 @@ the classical Weyl character.
 * `TauCeti.CartanDatum.IsFiniteType.weylSign_weylGroupEquiv`: the sign of `w` is `(-1) ^ ℓ(w)`, for
   the length in the simple reflections of the datum.
 * `TauCeti.CartanDatum.IsFiniteType.latticeDotAction_weylGroupEquiv`: the two dot actions agree.
+* `TauCeti.CartanDatum.IsFiniteType.finsum_neg_one_pow_length_smul_dotAction`: the alternating sums
+  over a dot orbit agree.
 -/
 
 public section
@@ -59,5 +62,17 @@ theorem latticeDotAction_weylGroupEquiv (w : D.weylGroup) (μ : X) :
   | one => simp
   | mul u v hu hv =>
     rw [map_mul, RootPairing.latticeDotAction_mul, hv, hu, map_mul, Equiv.Perm.mul_apply]
+
+/-- **Alternating sums over a dot orbit agree**: the sum over the Weyl group of the datum, with the
+signs `(-1) ^ ℓ(w)`, is the sum over the Weyl group of the root pairing, with the sign character. -/
+theorem finsum_neg_one_pow_length_smul_dotAction [Fintype hD.toRootPairing.weylGroup] {M : Type*}
+    [AddCommGroup M] (g : X → M) (μ : X) :
+    ∑ᶠ w : D.weylGroup, (-1 : ℤ) ^ D.weylCoxeterSystem.length w • g (D.dotAction w μ) =
+      ∑ w : hD.toRootPairing.weylGroup, (weylSign hD.toRootPairing hD.base w : ℤ) •
+        g (RootPairing.latticeDotAction hD.toRootPairing hD.base w μ) := by
+  rw [← finsum_eq_sum_of_fintype, ← finsum_comp_equiv hD.weylGroupEquiv.toEquiv]
+  refine finsum_congr fun w => ?_
+  rw [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, hD.weylSign_weylGroupEquiv,
+    hD.latticeDotAction_weylGroupEquiv, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
 
 end TauCeti.CartanDatum.IsFiniteType

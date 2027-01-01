@@ -5,17 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.DeterminesStabilizer
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Coaction
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.CategoryTheory.Yoneda.Cofan
 import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
@@ -159,8 +155,10 @@ theorem toUnit_comp_smul {c : CrossedCocycle ((φ (.of k k)).comp θ)}
     toUnit 𝐗[k, k] ≫ (g • x) = (algSpec (CommRingCat.of k)).map
       ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).op := by
   let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
-  obtain ⟨x', hx', -⟩ := existsUnique_toUnit_comp_eq_algSpec_map k
-    ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c))
+  -- The section formula uses `CommAlgCat.ofHom f.hom`, which is the classifying map `f` by
+  -- definition (`CommAlgCat.ofHom_hom`).
+  have hx' := ((e.homEquiv (Y := .of k k)).symm
+    ((ν.app (.of k k)).hom (toConv u) • c)).hom.toUnit_comp_toSection
   rwa [(smul_eq_iff_smul_eq N φ hφ ν e hx hx' hg).mpr rfl]
 
 end Points
@@ -390,12 +388,13 @@ theorem hasClosedGaugeOrbit_smul_iff (u : WithConv (H →ₐ[k] k))
   have key (u : WithConv (H →ₐ[k] k)) {c : CrossedCocycle ((φ (.of k k)).comp θ)}
       (h : HasClosedGaugeOrbit N φ hφ ν c) :
       HasClosedGaugeOrbit N φ hφ ν ((ν.app (.of k k)).hom u • c) := by
-    obtain ⟨(g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐆[k, H]), hg, -⟩ :=
-      existsUnique_toUnit_comp_eq_algSpec_map k (CommAlgCat.ofHom u.ofConv)
+    have hg := u.toUnit_comp_toGroupSection
     obtain ⟨A, e, x, hx, h⟩ := h
     let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
     refine (hasClosedGaugeOrbit_iff N φ hφ ν e (toUnit_comp_smul N φ hφ ν e hx hg)).2 ?_
-    rwa [SchemeAction.orbit_smul]
+    -- The group scheme `hopfSpec` has underlying scheme `Spec H` by definition.
+    -- Its group law and `specModObj` action are the ones used for `u.toGroupSection`.
+    exact (congrArg IsClosed (SchemeAction.orbit_smul 𝐆[k, H] u.toGroupSection x)).mpr h
   refine ⟨fun h ↦ ?_, key u⟩
   have hu : (ν.app (.of k k)).hom u⁻¹ • (ν.app (.of k k)).hom u • c = c :=
     (congrArg (fun n : N.obj (.of k k) ↦ n • (ν.app (.of k k)).hom u • c)
@@ -437,10 +436,16 @@ theorem HasClosedGaugeOrbit.of_forall_smul_eq {Δ : Type w} [Monoid Δ] {Δ' : T
   obtain rfl : θ'.comp f = θ := MonoidHom.ext hf
   let := (gaugeAction _ φ hφ ν (θ'.comp f) e).toComoduleAlgebra
   let := (gaugeAction _ φ hφ ν θ' e').toComoduleAlgebra
-  obtain ⟨x, hx, -⟩ :=
-    existsUnique_toUnit_comp_eq_algSpec_map k ((e.homEquiv (Y := .of k k)).symm c)
-  obtain ⟨x', hx', -⟩ :=
-    existsUnique_toUnit_comp_eq_algSpec_map k ((e'.homEquiv (Y := .of k k)).symm c')
+  -- For both classifying maps `f`, the section formula uses `CommAlgCat.ofHom f.hom`,
+  -- which is `f` by definition (`CommAlgCat.ofHom_hom`).
+  let x := ((e.homEquiv (Y := .of k k)).symm c).hom.toSection
+  let x' := ((e'.homEquiv (Y := .of k k)).symm c').hom.toSection
+  have hx : toUnit 𝐗[k, k] ≫ x =
+      (algSpec (CommRingCat.of k)).map ((e.homEquiv (Y := .of k k)).symm c).op :=
+    ((e.homEquiv (Y := .of k k)).symm c).hom.toUnit_comp_toSection
+  have hx' : toUnit 𝐗[k, k] ≫ x' =
+      (algSpec (CommRingCat.of k)).map ((e'.homEquiv (Y := .of k k)).symm c').op :=
+    ((e'.homEquiv (Y := .of k k)).symm c').hom.toUnit_comp_toSection
   let m : 𝐗[k, A'] ⟶ 𝐗[k, A] :=
     (algSpec (CommRingCat.of k)).map (comapHom e e' f fun _ ↦ rfl).op
   have : IsModHom 𝐆[k, H] m := isModHom_algSpec_map_comapHom N φ hφ ν f e e'
@@ -449,7 +454,10 @@ theorem HasClosedGaugeOrbit.of_forall_smul_eq {Δ : Type w} [Monoid Δ] {Δ' : T
   refine SchemeAction.isClosed_orbit_of_forall_smul_eq 𝐆[k, H] m x' ?_ fun g hg ↦ ?_
   · rw [hm]
     exact (hasClosedGaugeOrbit_iff N φ hφ ν e hx).1 h
-  · obtain ⟨u, hu⟩ := exists_toUnit_comp_eq_algSpec_map k g
+  · -- The underlying scheme of `hopfSpec` is `Spec H` by definition. Thus `g` is a
+    -- section of this spectrum with the same group law and `specModObj` action.
+    obtain ⟨u, rfl⟩ := (WithConv.toGroupSection_bijective (R := k) (H := H)).2 g
+    have hu := u.toUnit_comp_toGroupSection
     rw [hm, smul_eq_iff_smul_eq N φ hφ ν e hx hx hu] at hg
     exact (smul_eq_iff_smul_eq N φ hφ ν e' hx' hx' hu).2 (hstab _ hg)
 

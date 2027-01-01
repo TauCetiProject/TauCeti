@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Vertex.Zhu.Ideal
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.Algebra.Equiv
 
 /-!
 # Zhu's algebra
@@ -33,8 +34,9 @@ scalar map is `c ↦ [c 1]`. Weights may be negative: no positivity of the gradi
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.mk_vacuum`: `[1]` is the unit.
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.algebraMap_apply`: the scalar map is
   `c ↦ [c 1]`.
-* `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.lift_mk` and
-  `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.algHom_ext`: the universal property of `A(V)`.
+* `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.lift_mk`,
+  `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.algHom_ext` and
+  `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.algEquiv_ext`: the universal property of `A(V)`.
 
 ## References
 
@@ -194,6 +196,11 @@ theorem lift_mk (f : V →ₗ[K] B) (hO : ∀ u v, f (A.zhuCircle u v) = 0)
 @[ext]
 theorem algHom_ext {f g : A.ZhuAlgebra →ₐ[K] B} (h : ∀ u, f (mk A u) = g (mk A u)) : f = g :=
   AlgHom.ext fun x ↦ induction_on x h
+
+/-- Algebra equivalences out of Zhu's algebra agree once they agree on the classes of states. -/
+@[ext]
+theorem algEquiv_ext {f g : A.ZhuAlgebra ≃ₐ[K] B} (h : ∀ u, f (mk A u) = g (mk A u)) : f = g :=
+  AlgEquiv.ext fun x ↦ induction_on x h
 
 end Lift
 
