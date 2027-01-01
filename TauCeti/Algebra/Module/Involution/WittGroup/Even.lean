@@ -32,9 +32,9 @@ is an isomorphism if every symmetric element of `M` is a norm, for instance if `
 **Alternating forms.** Let `S` be a commutative ring and take for `J` the sign twist `-1` of the
 identity involution of `S`. The norms `a - a` vanish, so the even forms are the alternating ones. If
 `S` is a Prüfer domain, for instance a field or `ℤ`, then every such form has a Lagrangian, and the
-Witt group vanishes. If `2 = 0` in `S`, the sign twist does nothing, and the Witt group of even
-forms for the identity involution vanishes: over `𝔽₂` the form `⟨1⟩` is not even, and every even
-form is metabolic.
+Witt group vanishes. If moreover `2 = 0` in `S`, the sign twist does nothing, and the Witt group of
+even forms for the identity involution vanishes: over `𝔽₂` the form `⟨1⟩` is not even, and every
+even form is metabolic.
 
 ## Main definitions
 
@@ -392,10 +392,10 @@ section Alternating
 
 variable {S : Type u} [CommRing S]
 
-/-- For the sign twist of the identity involution on a commutative ring, the even forms are the
-alternating ones. -/
-theorem NonsingularSymmetricForm.isEven_neg_trivial_iff
-    {X : (-(trivial S S)).NonsingularSymmetricForm} : X.IsEven ↔ ∀ x, X.form x x = 0 := by
+/-- For the sign twist of the identity involution on a module over a commutative ring, the even
+forms are the alternating ones. -/
+theorem NonsingularSymmetricForm.isEven_neg_trivial_iff {N : Type v} [AddCommGroup N] [Module S N]
+    {X : (-(trivial S N)).NonsingularSymmetricForm} : X.IsEven ↔ ∀ x, X.form x x = 0 := by
   simp [isEven_iff, eq_comm]
 
 variable [IsDomain S] [IsPruferDomain S]
