@@ -50,7 +50,8 @@ already realized over `R`.
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootModel.weylGroup_baseChange`: the Weyl group of a split maximal
-  torus with a root model does not change under base change, for a group with connected fibers.
+  torus with a root model does not change under base change, for a smooth group with connected
+  fibers.
 * `TauCeti.SplitMaximalTorus.RootModel.baseChange_simpleRootVector`: the simple root vectors of the
   base change.
 * `TauCeti.SplitMaximalTorus.RootModel.baseChange_torusPoints`: the embedding of the torus of the

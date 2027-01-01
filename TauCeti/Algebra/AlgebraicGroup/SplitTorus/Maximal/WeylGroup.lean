@@ -17,8 +17,8 @@ ring `R` with connected spectrum. Its characters are the elements of `ℤʳ`, an
 under base change to a ring `S` with connected spectrum. A point of `G` over `R` which normalizes
 `T` gives a point over `S`, so the Weyl group of `T`, as a group of automorphisms of `ℤʳ`, is
 contained in that of its base change. The inclusion can be strict, since there can be more
-normalizing points over `S`. For a torus with a root model in a group with connected fibers it is an
-equality (`TauCeti.SplitMaximalTorus.RootModel.weylGroup_baseChange`).
+normalizing points over `S`. For a torus with a root model in a smooth group with connected fibers
+it is an equality (`TauCeti.SplitMaximalTorus.RootModel.weylGroup_baseChange`).
 
 ## Main results
 

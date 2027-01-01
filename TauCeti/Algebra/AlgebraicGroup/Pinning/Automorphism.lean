@@ -220,18 +220,11 @@ theorem pinnedAutBaseChange_injective (h : Function.Injective P.characterAction)
 
 /-- **Base change of pinned automorphisms along the identity is trivial**: the base change of `σ`
 along `R → R` corresponds to `σ` under the identification `R ⊗[R] H ≅ H`. -/
--- Apply before `coe_pinnedAutBaseChange` rewrites the base change of `σ`.
-@[simp↓]
 theorem conjAut_pinnedAutBaseChange_self (σ : P.pinnedAut) :
     (CommHopfAlgCat.baseChangeSelfIso H).conjAut
         (P.pinnedAutBaseChange R σ : Aut (CommHopfAlgCat.baseChange (K := R) H)) =
       (σ : Aut H) := by
-  refine Aut.ext (Iso.ext (_root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun h ↦ ?_)))
-  simp only [Iso.conjAut_apply, Iso.trans_hom, Iso.symm_hom, coe_pinnedAutBaseChange,
-    CommHopfAlgCat.baseChangeAction_asIso_hom, Subgroup.coe_subtype]
-  rw [_root_.CommHopfAlgCat.comp_apply, CommHopfAlgCat.baseChangeSelfIso_inv_apply,
-    _root_.CommHopfAlgCat.comp_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
-    CommHopfAlgCat.baseChangeSelfIso_hom_apply, one_smul]
+  rw [coe_pinnedAutBaseChange, CommHopfAlgCat.conjAut_baseChangeAction_self, Subgroup.coe_subtype]
 
 /-- **Base change of pinned automorphisms composes in stages.** For a tower `R → S → S'` the base
 change of `σ` to `S` and then to `S'` corresponds to its base change to `S'` under the tower
@@ -242,8 +235,12 @@ theorem conjAut_pinnedAutBaseChange_pinnedAutBaseChange (S' : Type u) [CommRing 
         ((P.baseChange S).pinnedAutBaseChange S' (P.pinnedAutBaseChange S σ) :
           Aut (CommHopfAlgCat.baseChange (K := S') (CommHopfAlgCat.baseChange (K := S) H))) =
       (P.pinnedAutBaseChange S' σ : Aut (CommHopfAlgCat.baseChange (K := S') H)) := by
-  refine Aut.ext (Iso.ext ?_)
-  simp [Iso.conjAut_apply]
+  have h : (P.baseChange S).pinnedAut.subtype.comp (P.pinnedAutBaseChange S) =
+      CommHopfAlgCat.baseChangeAction S P.pinnedAut.subtype :=
+    MonoidHom.ext (P.coe_pinnedAutBaseChange S)
+  rw [coe_pinnedAutBaseChange, coe_pinnedAutBaseChange, ← MonoidHom.comp_apply,
+    ← CommHopfAlgCat.baseChangeAction_comp, h,
+    CommHopfAlgCat.conjAut_baseChangeAction_baseChangeAction]
 
 end BaseChange
 
