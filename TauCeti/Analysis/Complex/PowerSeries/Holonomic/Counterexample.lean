@@ -109,14 +109,11 @@ theorem eq_quarticInv_of_subst_eq_X {Q : ℚ⟦X⟧} (h : (quartic : ℚ⟦X⟧)
   -- valuation `5` of `-32`.
   have hQ : HasSubst Q := by
     refine HasSubst.of_constantCoeff_zero' ?_
-    have hq : (quartic : ℚ⟦X⟧) = ((MvPolynomial.X () + MvPolynomial.C (32⁻¹ : ℚ) *
-        MvPolynomial.X () ^ 4 : MvPolynomial Unit ℚ) : MvPowerSeries Unit ℚ) := by
-      simp [quartic_def]
-      rfl
     have h0 := congrArg constantCoeff h
-    rw [hq, subst, MvPowerSeries.subst_coe] at h0
-    simp only [map_add, MvPolynomial.aeval_X, map_mul, MvPolynomial.algHom_C, algebraMap_eq,
-      map_pow, constantCoeff_C, constantCoeff_X] at h0
+    rw [Polynomial.toPowerSeries_toMvPowerSeries, subst, MvPowerSeries.subst_coe] at h0
+    simp only [quartic_def, map_add, map_mul, map_pow, Polynomial.aeval_X, Polynomial.aeval_C,
+      MvPolynomial.algebraMap_eq, MvPolynomial.aeval_X, MvPolynomial.algHom_C, algebraMap_eq,
+      constantCoeff_C, constantCoeff_X] at h0
     by_contra hc
     have h3 : constantCoeff Q ^ 3 = -32 := by
       have : constantCoeff Q * (constantCoeff Q ^ 3 + 32) = 0 := by
