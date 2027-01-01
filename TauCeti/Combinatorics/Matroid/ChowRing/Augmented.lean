@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.LinearAlgebra.Graded.LinearMap
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # The augmented Chow ring of a matroid
@@ -62,6 +63,10 @@ the ranks of `F` and `G` add up to the rank of `F ∨ G`, and `y_F y_G = 0` othe
 * `Matroid.AugmentedChowRing.y_eq_finsum`,
   `Matroid.AugmentedChowRing.x_mul_x_eq_zero_of_not_le_of_not_le` and
   `Matroid.AugmentedChowRing.y_mul_x_eq_zero_of_notMem`: the defining relations.
+* `Matroid.AugmentedChowRing.algHom_ext_of_x_ne_of_y`: for any flat `F`, an algebra map out of
+  the augmented Chow ring is determined by its values on the classes `x_G` with `G ≠ F` and `y_e`.
+* `Matroid.AugmentedChowRing.map_mem_of_x_mem_of_y_mem`: an algebra map sending the generators
+  into degree one respects the gradings.
 * `Matroid.AugmentedChowRing.y_sq_eq_zero`: `y_e² = 0`.
 * `Matroid.AugmentedChowRing.prod_y_eq_zero_of_not_indep`: products over dependent sets vanish.
 * `Matroid.AugmentedChowRing.prod_y_eq_prod_y_of_closure_eq`: independent sets with the same
@@ -318,6 +323,52 @@ theorem algHom_ext {A : Type*} [Semiring A] [Algebra R A]
     refine finsum_mem_induction (fun p ↦ f (Ideal.Quotient.mk _ p) = g (Ideal.Quotient.mk _ p))
       (by simp) (fun _ _ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]) fun F _ ↦ ?_
     simpa using h F.val
+
+/-- Two algebra maps out of `C(M)` agree as soon as they agree on the classes `x_G` for `G ≠ F`
+and on the classes `y_e`, for any flat `F`: if `F` is proper, the linear relation of an element
+outside `F` expresses `x_F` through these, and `x_⊤ = 0`. -/
+theorem algHom_ext_of_x_ne_of_y [Finite M.Flat] {F : M.Flat} {A : Type*} [Ring A] [Algebra R A]
+    {f g : M.AugmentedChowRing R →ₐ[R] A} (hx : ∀ G, G ≠ F → f (x G) = g (x G))
+    (hy : ∀ e, f (y e) = g (y e)) : f = g := by
+  refine algHom_ext fun G ↦ ?_
+  rcases eq_or_ne G F with rfl | hG
+  · rcases eq_or_ne G ⊤ with rfl | hGtop
+    · rw [x_top, map_zero, map_zero]
+    obtain ⟨i, hiE, hiG⟩ : ∃ i ∈ M.E, i ∉ G := by
+      by_contra! h
+      exact hGtop (le_antisymm le_top fun i hi ↦ h i hi)
+    have hs : {G' : M.Flat | i ∉ G'}.Finite := toFinite _
+    have key : x G =
+        y i - ∑ᶠ G' ∈ {G' : M.Flat | i ∉ G'} \ {G}, (x G' : M.AugmentedChowRing R) := by
+      rw [y_eq_finsum hiE, ← finsum_mem_add_sdiff (singleton_subset_iff.2
+        (show G ∈ {G' : M.Flat | i ∉ G'} from hiG)) hs, finsum_mem_singleton, add_sub_cancel_right]
+    rw [key, map_sub, map_sub, TauCeti.map_finsum_mem _ _ (hs.subset sdiff_subset),
+      TauCeti.map_finsum_mem _ _ (hs.subset sdiff_subset), hy]
+    exact congrArg _ (finsum_mem_congr rfl fun G' hG' ↦ hx G' hG'.2)
+  · exact hx G hG
+
+/-- An algebra map out of the augmented Chow ring into a graded algebra respects the gradings as
+soon as it sends every generator `x_F` and `y_e` into degree one. -/
+theorem map_mem_of_x_mem_of_y_mem {A : Type*} [Semiring A] [Algebra R A]
+    {𝒜 : ℕ → Submodule R A} [SetLike.GradedMonoid 𝒜] (f : M.AugmentedChowRing R →ₐ[R] A)
+    (hx : ∀ F : M.Flat, f (x F) ∈ 𝒜 1) (hy : ∀ e : α, f (y e) ∈ 𝒜 1) {k : ℕ}
+    {c : M.AugmentedChowRing R} (hc : c ∈ M.augmentedChowGrading R k) : f c ∈ 𝒜 k := by
+  obtain ⟨p, hp, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).1 hc
+  -- Evaluate in the commutative ring `C(M)`, graded by the preimages of the pieces of `A`.
+  let ℬ : ℕ → Submodule R (M.AugmentedChowRing R) := fun i ↦ (𝒜 i).comap f.toLinearMap
+  have : SetLike.GradedMonoid ℬ :=
+    { one_mem := by simpa [ℬ] using SetLike.GradedOne.one_mem (A := 𝒜)
+      mul_mem := fun i j a b ha hb ↦ by
+        simpa [ℬ] using SetLike.GradedMul.mul_mem (A := 𝒜) (i := i) (j := j) ha hb }
+  have h := DFunLike.congr_fun
+    (aeval_unique (Ideal.Quotient.mkₐ R (M.augmentedChowIdeal R).toIdeal)) p
+  rw [Ideal.Quotient.mkₐ_eq_mk] at h
+  suffices Ideal.Quotient.mk (M.augmentedChowIdeal R).toIdeal p ∈ ℬ k by simpa [ℬ] using this
+  rw [h]
+  refine ((mem_homogeneousSubmodule _ _).1 hp).aeval_mem fun v ↦ ?_
+  rcases v with F | e
+  · simpa [ℬ] using hx F.val
+  · simpa [ℬ] using hy e.val
 
 /-- A product of classes `y_e` over a set not contained in a flat `F` annihilates `x_F`. -/
 theorem prod_y_mul_x_eq_zero_of_not_subset {K : Finset α} {F : M.Flat} (h : ¬(K : Set α) ⊆ F) :

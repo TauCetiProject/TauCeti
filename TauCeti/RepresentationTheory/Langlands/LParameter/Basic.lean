@@ -33,6 +33,8 @@ that the two definitions agree.
   `G(A)`.
 * `TauCeti.LParameter.map`: change of coefficients.
 * `TauCeti.LParameter.comap`: restriction along a continuous homomorphism.
+* `TauCeti.LParameter.equivCrossedCocycle`: the L-parameters are the crossed cocycles that are
+  condensed families.
 * `TauCeti.LParameter.semidirectHomEquiv`: the L-parameters are the lifts of `η` to homomorphisms
   `Γ → G(A) ⋊ Q` whose first coordinate is a condensed family.
 * `TauCeti.LParameter.splittingEquiv`: they are also the splittings of `G(A) ⋊ Γ → Γ` with this
@@ -43,6 +45,8 @@ that the two definitions agree.
 * `TauCeti.CrossedCocycle.isCondensedFamily_iff_of_isOpenEmbedding`: a crossed cocycle is a
   condensed family, as an L-parameter has to be, if and only if its restriction to an open subgroup
   is a condensed family.
+  `TauCeti.CrossedCocycle.fgContinuousOnCompacts_apply_of_openSubgroup` is the main step, for an
+  affine group over another ring than the continuity.
 * `TauCeti.LParameter.semidirectHomEquiv_map` and `TauCeti.LParameter.splittingEquiv_map`: the
   descriptions of L-parameters as lifts and as splittings are natural in `A`.
 * `TauCeti.LParameter.semidirectHomEquiv_smul` and `TauCeti.LParameter.splittingEquiv_smul`: under
@@ -131,6 +135,26 @@ theorem toCrossedCocycle_one : (1 : LParameter ρ η A).toCrossedCocycle = 1 := 
 
 @[simp]
 theorem one_apply (γ : Γ) : (1 : LParameter ρ η A) γ = 1 := (rfl)
+
+/-- L-parameters are the crossed cocycles that are condensed families of points. -/
+def equivCrossedCocycle : LParameter ρ η A ≃
+    {c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)) // IsCondensedFamily c} where
+  toFun φ := ⟨φ.toCrossedCocycle, φ.isCondensedFamily'⟩
+  invFun c := ⟨c.val, c.property⟩
+
+@[simp]
+theorem coe_equivCrossedCocycle_apply (φ : LParameter ρ η A) :
+    (equivCrossedCocycle φ).val = φ.toCrossedCocycle := (rfl)
+
+@[simp]
+theorem toCrossedCocycle_equivCrossedCocycle_symm
+    (c : {c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)) // IsCondensedFamily c}) :
+    (equivCrossedCocycle.symm c).toCrossedCocycle = c.val := (rfl)
+
+@[simp]
+theorem equivCrossedCocycle_symm_apply
+    (c : {c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)) // IsCondensedFamily c})
+    (γ : Γ) : equivCrossedCocycle.symm c γ = c.val γ := (rfl)
 
 /-! ### Change of coefficients -/
 
@@ -321,7 +345,7 @@ theorem splittingEquiv_smul (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ �
     CrossedCocycle.toSplitting_smul]
 
 /-- The gauge action of `G(A)` on the L-parameters with values in `G(A)`. -/
-noncomputable instance : MulAction (WithConv (H →ₐ[R] A)) (LParameter ρ η A) :=
+noncomputable instance instMulAction : MulAction (WithConv (H →ₐ[R] A)) (LParameter ρ η A) :=
   toCrossedCocycle_injective.mulAction _ toCrossedCocycle_smul
 
 /-- Change of coefficients commutes with gauge. -/
@@ -335,9 +359,33 @@ theorem map_smul (f : A →ₐ[R] B) (g : WithConv (H →ₐ[R] A)) (φ : LParam
 theorem comap_smul (f : Δ →ₜ* Γ) (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ η A) :
     (g • φ).comap f = g • φ.comap f := ext fun _ ↦ by simp
 
+/-- Two L-parameters of `Γ` are gauge equivalent if and only if their restrictions along a
+surjective homomorphism `f` are. -/
+theorem orbitRel_comap_iff {f : Δ →ₜ* Γ} (hf : Function.Surjective f) {φ ψ : LParameter ρ η A} :
+    MulAction.orbitRel (WithConv (H →ₐ[R] A)) _ (φ.comap f) (ψ.comap f) ↔
+      MulAction.orbitRel (WithConv (H →ₐ[R] A)) _ φ ψ := by
+  simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, ← comap_smul]
+  exact exists_congr fun g ↦ ⟨fun h ↦ ext <| hf.forall.2 fun δ ↦ by
+    simpa only [comap_apply] using DFunLike.congr_fun h δ, fun h ↦ by rw [h]⟩
+
 end LParameter
 
 /-! ### Restriction to an open subgroup -/
+
+/-- **The coordinates of a crossed cocycle are FG-continuous on compact subsets if they are so on an
+open subgroup.** The crossed cocycle has values in `G(A)` for an affine group `G` over a commutative
+ring `k`, the group `Γ` acts through an action on `G`, and the continuity is over `R`. -/
+theorem CrossedCocycle.fgContinuousOnCompacts_apply_of_openSubgroup [IsTopologicalRing R]
+    [ContinuousMul Γ] {k : Type*} [CommRing k] {H : _root_.CommHopfAlgCat k} [Algebra k A]
+    {Q : Type*} [Monoid Q] {ρ : Q →* Aut H} {η : Γ →* Q}
+    (c : CrossedCocycle ((pointsAction ρ A).comp η)) (U : OpenSubgroup Γ)
+    (hc : ∀ h : H, FGContinuousOnCompacts R fun u : U ↦ (c u).ofConv h) (h : H) :
+    FGContinuousOnCompacts R fun γ ↦ (c γ).ofConv h := by
+  -- On a coset `γ U`, the cocycle is the product of the point `c γ` and the family `η γ • c`.
+  refine (fgContinuousOnCompacts_iff_openSubgroup U).2 fun γ ↦ ?_
+  simp only [c.apply_mul]
+  refine fgContinuousOnCompacts_mul_apply (fun _ ↦ .const _) (fun h ↦ ?_) h
+  simpa using hc (((ρ (η γ))⁻¹).asIso.hom.hom h)
 
 /-- **A crossed cocycle is a condensed family of points if and only if its restriction to an open
 subgroup is one.** The open subgroup is given by an open embedding `ι : Δ → Γ`. If `η` is
@@ -346,18 +394,14 @@ theorem CrossedCocycle.isCondensedFamily_iff_of_isOpenEmbedding [IsTopologicalRi
     [ContinuousMul Γ] {Q : Type*} [Monoid Q] {ρ : Q →* Aut H} {η : Γ →* Q} {ι : Δ →* Γ}
     (hι : IsOpenEmbedding ι) (c : CrossedCocycle ((pointsAction ρ A).comp η)) :
     IsCondensedFamily c ↔ IsCondensedFamily fun δ ↦ c (ι δ) := by
-  refine ⟨fun hc ↦ hc.comp hι.continuous, fun hc ↦ isCondensedFamily_iff.2 fun h ↦ ?_⟩
+  refine ⟨fun hc ↦ hc.comp hι.continuous, fun hc ↦ isCondensedFamily_iff.2 ?_⟩
   let U : OpenSubgroup Γ := ⟨ι.range, hι.isOpen_range⟩
   have hU : IsCondensedFamily fun u : U ↦ c u := by
     let e := hι.isEmbedding.toHomeomorph
     have he (u : U) : ι (e.symm ⟨u, u.property⟩) = u :=
       congrArg Subtype.val (e.apply_symm_apply ⟨u, u.property⟩)
     simpa only [he] using hc.comp (g := fun u : U ↦ e.symm ⟨u, u.property⟩) (by fun_prop)
-  -- On a coset `γ U`, the cocycle is the product of the point `c γ` and the family `η γ • c`.
-  refine (fgContinuousOnCompacts_iff_openSubgroup U).2 fun γ ↦ ?_
-  have h' := (IsCondensedFamily.const (c γ)).mul
-    (hU.pointsAction ρ (IsLocallyConstant.const (η γ)))
-  simpa [c.apply_mul] using isCondensedFamily_iff.1 h' h
+  exact c.fgContinuousOnCompacts_apply_of_openSubgroup U (isCondensedFamily_iff.1 hU)
 
 /-- Let `H` be of finite type and let each element of `A` have an open annihilator in `R`; for
 `R = ℤ_ℓ` this holds if `A` is an `𝔽_ℓ`-algebra. Then every L-parameter of a locally compact group

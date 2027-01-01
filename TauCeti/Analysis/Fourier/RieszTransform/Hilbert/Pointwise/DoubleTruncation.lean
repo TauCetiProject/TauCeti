@@ -31,6 +31,7 @@ converge to `-cos x`.
 
 public section
 
+open scoped ENNReal
 open Filter MeasureTheory Set Topology
 
 namespace TauCeti
@@ -86,5 +87,16 @@ theorem hasHilbertTransformAt_iff_tendsto_integral_hilbertKernel
     rw [add_zero] at this
     rw [← map_fst_prod (𝓝[>] (0 : ℝ)) (atTop : Filter ℝ), tendsto_map'_iff]
     exact this.congr' (hadd.mono fun r hr ↦ hr.symm)
+
+/-- For `f ∈ Lᵖ`, `1 ≤ p < ∞`, a limit of the integrals over `ε < |t| < R` is the principal
+value. -/
+theorem hasHilbertTransformAt_of_tendsto {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞)
+    (hf : MemLp f p)
+    (h : Tendsto (fun u : ℝ × ℝ ↦ ∫ t in {t : ℝ | u.1 < |t| ∧ |t| < u.2},
+      (Real.pi * t)⁻¹ • f (x - t)) (𝓝[>] 0 ×ˢ atTop) (𝓝 L)) :
+    HasHilbertTransformAt f L x :=
+  (hasHilbertTransformAt_iff_tendsto_integral_hilbertKernel
+    (eventually_nhdsWithin_of_forall fun _ hε ↦
+      integrableOn_inv_sub_smul_of_memLp hp hp_top hf x hε)).2 h
 
 end TauCeti

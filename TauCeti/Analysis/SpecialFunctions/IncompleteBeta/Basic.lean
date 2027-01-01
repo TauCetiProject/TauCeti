@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.Calculus.RealCharts
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import Mathlib.Topology.Order.MonotoneContinuity
 
 /-!
@@ -37,6 +40,12 @@ The real-variable theory of Euler's beta integral that the construction rests on
 * `TauCeti.incompleteBeta_zero`, `TauCeti.incompleteBeta_one_right` and
   `TauCeti.incompleteBeta_one_eq_beta` — the values `B_0(a, b) = 0`, `B_x(a, 1) = x ^ a / a` for
   `0 ≤ a`, and `B_1(a, b) = Β(a, b)` for `0 ≤ a` and `0 ≤ b`;
+* `TauCeti.abs_incompleteBeta_le` — the bound
+  `|B_x(a, b)| ≤ max 1 ((1 - x) ^ (b - 1)) * (x ^ a / a)` for `0 ≤ a`, `0 ≤ x < 1` and every real
+  `b`;
+* `TauCeti.mul_incompleteBeta_eq_add_mul_add_one_left_sub_one_right` — the antidiagonal step
+  `a B_x(a, b) = x ^ a (1 - x) ^ (b - 1) + (b - 1) B_x(a + 1, b - 1)` for `0 < a`, `x < 1` and
+  every real `b`;
 * `TauCeti.regularizedIncompleteBeta` — the definition;
 * `TauCeti.regularizedIncompleteBeta_eq_incompleteBeta_div` and
   `TauCeti.regularizedIncompleteBeta_eq_incompleteBeta_div_of_mem_Icc` — the normalization
@@ -63,6 +72,8 @@ The real-variable theory of Euler's beta integral that the construction rests on
   its two inverse identities on the valid domains;
 * `TauCeti.continuousOn_inverseRegularizedIncompleteBeta` and
   `TauCeti.measurable_inverseRegularizedIncompleteBeta` — regularity of the inverse in its level;
+* `TauCeti.integral_rpow_mul_one_add_sub_rpow_eq_mul_integral_Ioi` — the second-beta-integral upper
+  tail beyond `v > -1` as an integral over `(0, 1)`;
 * `TauCeti.integral_Ioi_rpow_one_add_rpow_eq_interval_tail` and
   `TauCeti.integral_Ioi_rpow_one_add_rpow_tail_eq` — the second-beta-integral upper tail,
   rewritten through the incomplete beta function;
@@ -140,6 +151,24 @@ theorem incompleteBeta_one_right (ha : 0 ≤ a) : incompleteBeta a 1 x = x ^ a /
   simp only [Real.rpow_zero, mul_one]
   rw [integral_rpow (Or.inl (by linarith)), sub_add_cancel, Real.zero_rpow ha.ne', sub_zero]
 
+/-- An elementary bound for the incomplete beta function: on `[0, x]` the factor
+`(1 - t) ^ (b - 1)` is at most the larger of its two end values, and `∫ t in 0..x, t ^ (a - 1)` is
+`x ^ a / a`. The parameter `b` may be any real number. -/
+theorem abs_incompleteBeta_le (ha : 0 ≤ a) (b : ℝ) (hx0 : 0 ≤ x) (hx1 : x < 1) :
+    |incompleteBeta a b x| ≤ max 1 ((1 - x) ^ (b - 1)) * (x ^ a / a) := by
+  rcases ha.eq_or_lt with rfl | ha
+  · simp
+  have h := TauCeti.intervalIntegral.norm_integral_le_of_norm_le_mul_sub_rpow_right
+    (f := fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) (K := max 1 ((1 - x) ^ (b - 1)))
+    (by linarith : -1 < a - 1) hx0 (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht => ?_)
+  · simpa only [incompleteBeta_def, Real.norm_eq_abs, sub_zero, sub_add_cancel] using h
+  · have hpow : (1 - t) ^ (b - 1) ≤ max 1 ((1 - x) ^ (b - 1)) := by
+      simpa [max_comm] using Real.rpow_le_max_mul_rpow (a := 1 - x) (b := 1) (x := 1 - t) (y := 1)
+        (sub_pos.2 hx1) zero_le_one (by linarith [ht.2]) (by linarith [ht.1]) (b - 1)
+    rw [sub_zero, norm_mul, Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _),
+      Real.norm_of_nonneg (Real.rpow_nonneg (by linarith [ht.2]) _), mul_comm]
+    exact mul_le_mul_of_nonneg_right hpow (Real.rpow_nonneg ht.1.le _)
+
 /-- At `x = 1` the incomplete beta function is Euler's beta function: `B_1(a, b) = Β(a, b)` for
 `0 ≤ a` and `0 ≤ b`. When a parameter is `0` both sides vanish: the integrand is not integrable,
 and `Β` takes the value `0` through `Γ(0) = 0`. -/
@@ -156,6 +185,33 @@ theorem incompleteBeta_one_eq_beta (ha : 0 ≤ a) (hb : 0 ≤ b) : incompleteBet
   rw [hbeta, incompleteBeta_def, intervalIntegral.integral_undef]
   rwa [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one,
     integrableOn_rpow_mul_one_sub_rpow_iff]
+
+/-- **The antidiagonal step of the incomplete beta function**, an integration by parts:
+`a B_x(a, b) = x ^ a (1 - x) ^ (b - 1) + (b - 1) B_x(a + 1, b - 1)` for `0 < a` and `x < 1`. As the
+interval of integration does not reach the singularity at `1`, the parameter `b` may be any real
+number. -/
+theorem mul_incompleteBeta_eq_add_mul_add_one_left_sub_one_right (ha : 0 < a) (b : ℝ)
+    (hx : x < 1) :
+    a * incompleteBeta a b x =
+      x ^ a * (1 - x) ^ (b - 1) + (b - 1) * incompleteBeta (a + 1) (b - 1) x := by
+  have hlt {t : ℝ} (ht : t ∈ uIcc 0 x) : t < 1 := ht.2.trans_lt (max_lt one_pos hx)
+  have h₁ := (intervalIntegrable_rpow_mul_one_sub_rpow_of_lt_one ha b hx).const_mul a
+  have h₂ := (intervalIntegrable_rpow_mul_one_sub_rpow_of_lt_one (add_pos ha one_pos) (b - 1)
+    hx).const_mul (b - 1)
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDeriv_right
+    (f := fun t : ℝ => t ^ a * (1 - t) ^ (b - 1))
+    ((Real.continuous_rpow_const ha.le).continuousOn.mul
+      (ContinuousOn.rpow_const (by fun_prop) fun t ht => .inl (sub_pos.2 (hlt ht)).ne'))
+    (fun t ht => (hasDerivAt_rpow_mul_one_sub_rpow a (b - 1) (.inl ?_)
+      (.inl (hlt (Ioo_subset_Icc_self ht)).ne)).hasDerivWithinAt)
+    (by simpa only [add_sub_cancel_right] using h₁.sub h₂)
+  · rw [intervalIntegral.integral_sub h₁ (by simpa only [add_sub_cancel_right] using h₂),
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+      Real.zero_rpow ha.ne', zero_mul, sub_zero] at hftc
+    rw [incompleteBeta_def, incompleteBeta_def, add_sub_cancel_right]
+    linear_combination hftc
+  · rintro rfl
+    exact left_notMem_uIoo ht
 
 /-! ## The regularized incomplete beta function -/
 
@@ -409,6 +465,30 @@ theorem integral_Ioi_rpow_one_add_rpow_eq_interval_tail {a b u0 : ℝ} (hu01 : u
   rw [integral_Ioi_eq_integral_div_one_sub _ hu01]
   refine setIntegral_congr_fun measurableSet_Ioo fun u hu => ?_
   exact inv_sq_smul_rpow_mul_one_add_rpow a b hu.2
+
+/-- The upper tail of Euler's second beta integral beyond `v > -1`, as an integral over `(0, 1)`,
+through the substitution `w = (1 + v) / (1 + y)`. -/
+theorem integral_rpow_mul_one_add_sub_rpow_eq_mul_integral_Ioi (a b : ℝ) {v : ℝ} (hv : -1 < v) :
+    ∫ w in (0 : ℝ)..1, w ^ (b - 1) * (1 + v - w) ^ (a - 1) =
+      (1 + v) ^ (a + b - 1) * ∫ y in Ioi v, y ^ (a - 1) * (1 + y) ^ (-(a + b)) := by
+  have hc : 0 < 1 + v := by linarith
+  have hu1 : v / (1 + v) < 1 := (div_lt_one hc).2 (by linarith)
+  have hv' : v / (1 + v) / (1 - v / (1 + v)) = v := by field_simp; ring
+  -- Both sides are integrals over `(v / (1 + v), 1)`, in the variable `u = y / (1 + y)`.
+  have htail := integral_Ioi_rpow_one_add_rpow_eq_interval_tail (a := a) (b := b) hu1
+  rw [hv'] at htail
+  have hsub := intervalIntegral.smul_integral_comp_sub_mul (a := v / (1 + v)) (b := 1)
+    (fun w : ℝ => w ^ (b - 1) * (1 + v - w) ^ (a - 1)) (1 + v) (1 + v)
+  rw [mul_one, sub_self, mul_div_cancel₀ _ hc.ne', add_sub_cancel_right] at hsub
+  rw [← hsub, htail, intervalIntegral.integral_of_le hu1.le, integral_Ioc_eq_integral_Ioo,
+    smul_eq_mul, ← integral_const_mul, ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioo fun u hu => ?_
+  have hexp : (1 + v) ^ (a + b - 1) = (1 + v) * ((1 + v) ^ (b - 1) * (1 + v) ^ (a - 1)) := by
+    rw [show a + b - 1 = 1 + ((b - 1) + (a - 1)) by ring, Real.rpow_add hc, Real.rpow_add hc,
+      Real.rpow_one]
+  rw [sub_sub_cancel, ← mul_one_sub, Real.mul_rpow hc.le (sub_nonneg.2 hu.2.le),
+    Real.mul_rpow_of_nonneg_left hc.le u, hexp]
+  ring
 
 /-- The upper tail of the first beta-integral kernel is the total beta mass minus the normalized
 lower incomplete beta mass. -/
@@ -782,40 +862,23 @@ theorem regularizedIncompleteBeta_add_one_left (ha : 0 < a) (hb : 0 < b)
     (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     regularizedIncompleteBeta (a + 1) b x = regularizedIncompleteBeta a b x -
       x ^ a * (1 - x) ^ b / (a * beta a b) := by
-  have ha1 : (0 : ℝ) < a + 1 := by linarith
-  have hb1 : (0 : ℝ) < b + 1 := by linarith
-  have hab : (0 : ℝ) < a + b := by linarith
-  have hmem : x ∈ Icc (0 : ℝ) 1 := ⟨hx0, hx1⟩
-  -- the two integrals produced by the derivative of `t ^ a * (1 - t) ^ b`
-  have hJ : IntervalIntegrable (fun t : ℝ => t ^ a * (1 - t) ^ (b - 1)) volume 0 x := by
-    simpa using intervalIntegrable_rpow_mul_one_sub_rpow ha1 hb (u := 0) (v := x)
-  have hA : IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ b) volume 0 x := by
-    simpa using intervalIntegrable_rpow_mul_one_sub_rpow ha hb1 (u := 0) (v := x)
-  -- the fundamental theorem of calculus applied to `t ^ a * (1 - t) ^ b`, whose derivative is
-  -- asked for only on the open interval, where neither endpoint singularity is met
-  have hftc : ∫ t in (0 : ℝ)..x, (a * (t ^ (a - 1) * (1 - t) ^ b) -
-      b * (t ^ a * (1 - t) ^ (b - 1))) = x ^ a * (1 - x) ^ b := by
-    have hcontf : ContinuousOn (fun t : ℝ => t ^ a * (1 - t) ^ b) (Icc 0 x) :=
-      ((Real.continuous_rpow_const ha.le).mul
-        ((continuous_const.sub continuous_id).rpow_const fun _ => Or.inr hb.le)).continuousOn
-    have hderivf : ∀ t ∈ Ioo (0 : ℝ) x, HasDerivWithinAt (fun t : ℝ => t ^ a * (1 - t) ^ b)
-        (a * (t ^ (a - 1) * (1 - t) ^ b) - b * (t ^ a * (1 - t) ^ (b - 1))) (Ioi t) t :=
-      fun t ht => (hasDerivAt_rpow_mul_one_sub_rpow a b (Or.inl ht.1.ne')
-        (Or.inl (ht.2.trans_le hx1).ne)).hasDerivWithinAt
-    have hint : IntervalIntegrable (fun t : ℝ => a * (t ^ (a - 1) * (1 - t) ^ b) -
-        b * (t ^ a * (1 - t) ^ (b - 1))) volume 0 x := (hA.const_mul a).sub (hJ.const_mul b)
-    rw [intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le hx0 hcontf hderivf hint,
-      Real.zero_rpow ha.ne', zero_mul, sub_zero]
-  -- expand the integral of the derivative, and split off one power of `1 - t`
-  rw [intervalIntegral.integral_sub (hA.const_mul a) (hJ.const_mul b),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    integral_rpow_mul_one_sub_rpow_add_one_right ha hb] at hftc
-  rw [regularizedIncompleteBeta_def_of_mem_Icc ha1 hb hmem,
-    regularizedIncompleteBeta_def_of_mem_Icc ha hb hmem, add_sub_cancel_right,
-    beta_add_one_left ha.ne' hab.ne']
+  have ha1 : 0 < a + 1 := by linarith
+  rcases hx1.eq_or_lt with rfl | hx1
+  · simp [ha.le, ha1.le, hb, hb.ne']
+  -- the antidiagonal step at `(a, b + 1)`, with `B_x(a, b + 1) = B_x(a, b) - B_x(a + 1, b)`
+  have hstep := mul_incompleteBeta_eq_add_mul_add_one_left_sub_one_right ha (b + 1) hx1
+  have hsplit : incompleteBeta a (b + 1) x = incompleteBeta a b x - incompleteBeta (a + 1) b x := by
+    simpa only [incompleteBeta_def, add_sub_cancel_right] using
+      integral_rpow_mul_one_sub_rpow_add_one_right ha hb
+  rw [add_sub_cancel_right, hsplit] at hstep
+  have hmem : x ∈ Icc (0 : ℝ) 1 := ⟨hx0, hx1.le⟩
+  have hab := (add_pos ha hb).ne'
+  rw [regularizedIncompleteBeta_eq_incompleteBeta_div_of_mem_Icc ha1 hb hmem,
+    regularizedIncompleteBeta_eq_incompleteBeta_div_of_mem_Icc ha hb hmem,
+    beta_add_one_left ha.ne' hab]
   have hbeta := (beta_pos ha hb).ne'
-  field_simp [hbeta, ha.ne', hab.ne']
-  linear_combination -hftc
+  field_simp
+  linear_combination -hstep
 
 /-- The unit-step recurrence in the second parameter,
 `I_x(a, b + 1) = I_x(a, b) + x ^ a * (1 - x) ^ b / (b * Β(a, b))`.

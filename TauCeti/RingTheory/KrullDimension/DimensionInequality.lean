@@ -52,6 +52,8 @@ the one given by `Ideal.ResidueField.map`; any two such structures agree.
   Noetherian, `ht Q + trdeg_{κ(p)} κ(Q) = ht p + 1`.
 * `Ideal.height_add_trdeg_residueField_le`: the dimension inequality
   `ht Q + trdeg_{κ(p)} κ(Q) ≤ ht p + trdeg_A B`.
+* `Ideal.height_add_trdeg_residueField_le_height_of_isAlgebraic`: if `B` is algebraic over `A`, then
+  `ht Q + trdeg_{κ(p)} κ(Q) ≤ ht p`.
 
 ## Implementation notes
 
@@ -324,8 +326,19 @@ theorem height_add_trdeg_residueField_le [IsNoetherianRing A] [IsDomain B] [Fait
 
 /-- **The dimension inequality for algebraic extensions.** Let `A ⊆ B` be an extension of domains
 with `A` Noetherian and `B` of finite type and algebraic over `A`, for instance a finitely
-generated `A`-subalgebra of the fraction field of `A`. Then every prime `Q` of `B` has height at
-most that of the prime `Q ∩ A` below it: `trdeg_A B = 0` in the dimension inequality. -/
+generated `A`-subalgebra of the fraction field of `A`, and let `Q` be a prime of `B` lying over the
+prime `p` of `A`. Then `ht Q + trdeg_{κ(p)} κ(Q) ≤ ht p`: `trdeg_A B = 0` in the dimension
+inequality. -/
+theorem height_add_trdeg_residueField_le_height_of_isAlgebraic [IsNoetherianRing A] [IsDomain B]
+    [FaithfulSMul A B] [Algebra.FiniteType A B] [Algebra.IsAlgebraic A B] (p : Ideal A) [p.IsPrime]
+    (Q : Ideal B) [Q.IsPrime] [Q.LiesOver p] [Algebra p.ResidueField Q.ResidueField]
+    [IsScalarTower A p.ResidueField Q.ResidueField] :
+    Q.height + (Algebra.trdeg p.ResidueField Q.ResidueField).toENat ≤ p.height := by
+  simpa only [trdeg_eq_zero (R := A) (A := B), map_zero, add_zero] using
+    height_add_trdeg_residueField_le p Q
+
+/-- Let `A ⊆ B` be an extension of domains with `A` Noetherian and `B` of finite type and algebraic
+over `A`. Then every prime `Q` of `B` has height at most that of the prime `Q ∩ A` below it. -/
 theorem height_le_height_under_of_isAlgebraic [IsNoetherianRing A] [IsDomain B]
     [FaithfulSMul A B] [Algebra.FiniteType A B] [Algebra.IsAlgebraic A B] (Q : Ideal B)
     [Q.IsPrime] : Q.height ≤ (Q.under A).height := by
@@ -333,8 +346,6 @@ theorem height_le_height_under_of_isAlgebraic [IsNoetherianRing A] [IsDomain B]
     (ResidueField.map (Q.under A) Q (algebraMap A B) rfl).toAlgebra
   have : IsScalarTower A (Q.under A).ResidueField Q.ResidueField :=
     .of_algebraMap_eq fun a ↦ (ResidueField.map_algebraMap _ _ _ _ a).symm
-  have h := height_add_trdeg_residueField_le (Q.under A) Q
-  rw [trdeg_eq_zero (R := A) (A := B), map_zero, add_zero] at h
-  exact le_self_add.trans h
+  exact le_self_add.trans (height_add_trdeg_residueField_le_height_of_isAlgebraic (Q.under A) Q)
 
 end Ideal

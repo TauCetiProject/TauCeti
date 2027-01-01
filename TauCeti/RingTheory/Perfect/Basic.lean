@@ -26,6 +26,7 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 * `PerfectRing.of_dvd`: bijectivity of the `n`-th power map passes to the divisors of `n`.
 * `MulEquiv.perfectRing`: a multiplicative equivalence preserves bijectivity of the
   `p`-th power map.
+* `PerfectRing.of_forall_eq_iff`: an intersection of perfect monoids is perfect.
 * `PerfectRing.injective_pow_of_submonoidClass`: the `p`-th power map is injective on any
   submonoid of a perfect monoid.
 * `PerfectRing.mem_of_pow_mem`: a perfect submonoid of a perfect monoid is closed under
@@ -34,6 +35,8 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
   perfect.
 * `Subalgebra.perfectRing_saturation`: the saturation of a perfect subalgebra of a perfect ring
   by any submonoid contained in it is perfect.
+* `TauCeti.zpow_powMulEquiv_neg_add_one_pow`: in a perfect monoid, the `p`-th power of the
+  `(i + 1)`-st iterated `p`-th root is the `i`-th one, for `i : ℤ`.
 * `TauCeti.iterateFrobeniusEquiv_symm_pow`: the `p ^ n`-th power of the `p ^ n`-th root of `x`
   is `x`.
 * `TauCeti.iterateFrobeniusEquiv_symm_add_pow`: the `p ^ n`-th power of the `p ^ (m + n)`-th root
@@ -116,6 +119,22 @@ theorem MulEquiv.perfectRing {M N : Type*} [Monoid M] [Monoid N] (e : M ≃* N)
   rw [hcomm]
   exact e.bijective.comp PerfectRing.bijective_frobenius
 
+/-- **Intersections of perfect monoids are perfect.** Let `α : N → K` and `β : N → L` be the
+pullback of `φ : K → M` and `ψ : L → M`, with `α` injective. If `K` and `L` are perfect and the
+`p`-th power map is injective on `M`, then `N` is perfect. -/
+theorem PerfectRing.of_forall_eq_iff {N K L M : Type*} [Monoid N] [Monoid K] [Monoid L] [Monoid M]
+    {p : ℕ} [PerfectRing K p] [PerfectRing L p] {α : N →* K} {β : N →* L} {φ : K →* M}
+    {ψ : L →* M} (hα : Function.Injective α) (hM : Function.Injective fun x : M ↦ x ^ p)
+    (h : ∀ a b, φ a = ψ b ↔ ∃ c, α c = a ∧ β c = b) : PerfectRing N p := by
+  have hK := PerfectRing.bijective_frobenius (R := K) (p := p)
+  have hL := PerfectRing.bijective_frobenius (R := L) (p := p)
+  refine ⟨fun a b hab ↦ hα (hK.1 (by simpa using congrArg α hab)), fun a ↦ ?_⟩
+  obtain ⟨b, hb⟩ := hK.2 (α a)
+  obtain ⟨c, hc⟩ := hL.2 (β a)
+  obtain ⟨d, rfl, rfl⟩ := (h b c).1 <| hM <| by
+    simpa [← map_pow, hb, hc] using (h _ _).2 ⟨a, rfl, rfl⟩
+  exact ⟨d, hα (by simpa using hb)⟩
+
 /-- The `p`-th power map is injective on any submonoid of a perfect monoid. -/
 theorem PerfectRing.injective_pow_of_submonoidClass {A T : Type*} [Monoid A]
     [SetLike T A] [SubmonoidClass T A] {p : ℕ} [PerfectRing A p] (t : T) :
@@ -173,6 +192,12 @@ instance Subalgebra.perfectRing_saturation {S A : Type*} [CommSemiring S] [CommS
       exact ⟨⟨y, m, hm, hty ▸ ht⟩, Subtype.ext (SubmonoidClass.coe_pow _ p)⟩
 
 namespace TauCeti
+
+/-- In a perfect monoid, the `p`-th power of the `(i + 1)`-st iterated `p`-th root is the `i`-th
+one, for `i : ℤ`. -/
+theorem zpow_powMulEquiv_neg_add_one_pow {M : Type*} [CommMonoid M] {p : ℕ} [PerfectRing M p]
+    (a : M) (i : ℤ) : ((powMulEquiv M p ^ (-(i + 1))) a) ^ p = (powMulEquiv M p ^ (-i)) a := by
+  rw [← powMulEquiv_apply, ← MulAut.mul_apply, ← zpow_one_add, neg_add_rev, add_neg_cancel_left]
 
 variable {R : Type*} [CommSemiring R] {p : ℕ} [ExpChar R p] [PerfectRing R p]
 

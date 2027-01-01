@@ -21,6 +21,7 @@ import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.FieldTheory.Minpoly.IsIntegrallyClosedIn
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
@@ -71,6 +72,8 @@ closure of `K`, and Mathlib's `IntermediateField.LinearDisjoint.isDomain`.
 * `TauCeti.isDomain_tensorProduct_of_isIntegrallyClosedIn`: exact constants give a domain after
   a separable algebraic extension of scalars, and
   `TauCeti.isField_tensorProduct_of_isIntegrallyClosedIn`: this domain is a field.
+* `TauCeti.map_mem_algebraicClosure_of_finite`: a multiplicative map sends the elements algebraic
+  over a finite field to algebraic elements, even if it does not preserve the field.
 * `TauCeti.countable_algebraicClosure`: the relative algebraic closure of a countable field is
   countable.
 * `TauCeti.integralClosure_eq_map_integralClosure_algebraicClosure`: for fields `k ⊆ K` over a
@@ -213,6 +216,13 @@ theorem algebraicClosure_eq_bot_of_isDomain_tensorProduct (L : Type*) [Field L] 
     [IsAlgClosed L] [IsDomain (K ⊗[k] L)] : algebraicClosure k K = ⊥ :=
   algebraicClosure_eq_bot_iff_isIntegrallyClosedIn.mpr
     (isIntegrallyClosedIn_of_isDomain_tensorProduct (k := k) (A := K) L)
+
+/-- A multiplicative map between fields sends an element algebraic over a finite field `k` to an
+element algebraic over any base field `k'` of the target, even if it does not map `k` to `k'`. -/
+theorem map_mem_algebraicClosure_of_finite {k' K' G : Type*} [Finite k] [Field k'] [Field K']
+    [Algebra k' K'] [FunLike G K K'] [MonoidHomClass G K K'] (f : G) {x : K}
+    (hx : x ∈ algebraicClosure k K) : f x ∈ algebraicClosure k' K' :=
+  mem_algebraicClosure_iff'.2 ((mem_algebraicClosure_iff'.1 hx).map_of_finite f)
 
 /-- The relative algebraic closure of a countable field `k` in `K` is countable: there are only
 countably many polynomials over `k`, each with finitely many roots. -/

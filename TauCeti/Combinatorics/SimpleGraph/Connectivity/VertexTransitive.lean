@@ -30,8 +30,9 @@ three vertices the vertex connectivity is at least `2 (k + 1) / 3` (Watkins, Mad
   exterior (vertices neither in `F` nor adjacent to `F`) is nonempty; let `κ₀` be the least number
   of outside neighbours of a fragment. A vertex atom is a fragment with `κ₀` neighbours and of least
   size `a` among those. The crossing argument on the three-by-three partitions of two fragments
-  shows that an atom meeting a fragment lies in it, so atoms are blocks of imprimitivity, the
-  neighbourhood of an atom is a union of atoms, and `2 a ≤ κ₀`. Counting the neighbours of a vertex
+  shows that an atom meeting a fragment with `κ₀` outside neighbours lies in it; for other fragments
+  this can fail. So atoms are blocks of imprimitivity, the neighbourhood of an atom is a union of
+  atoms, and `2 a ≤ κ₀`. Counting the neighbours of a vertex
   of the atom gives `k + 1 ≤ a + κ₀`, and `κ₀` is at most the vertex connectivity, which
   gives `2 (k + 1) ≤ 3 κ₀`.
 

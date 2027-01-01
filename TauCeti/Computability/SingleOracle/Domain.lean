@@ -67,7 +67,7 @@ private theorem exists_unionListBody :
     ∃ u : Code, ∀ (O : ℕ → ℕ) (cs : List Code) (x : ℕ),
       (eval (O : ℕ →. ℕ) u (Nat.pair (encode cs) x)).Dom ↔
         ∃ c ∈ cs, (eval (O : ℕ →. ℕ) c x).Dom := by
-  obtain ⟨u, hu⟩ := exists_code_dom_iff_exists_answers primrec_unionSearchPred
+  obtain ⟨u, hu⟩ := exists_code_dom_iff_exists_answers primrec_unionSearchPred.to_comp
   refine ⟨u, fun O cs x => ?_⟩
   rw [hu O (Nat.pair (encode cs) x)]
   simp only [unionSearchPred, Nat.unpair_pair, ofNat_encode, List.any_eq_true,
@@ -150,7 +150,7 @@ private theorem exists_rangeDomBody :
     ∃ r : Code, ∀ (O : ℕ → ℕ) (f : Code) (y : ℕ),
       (eval (O : ℕ →. ℕ) r (Nat.pair (encode f) y)).Dom ↔
         y ∈ (eval (O : ℕ →. ℕ) f).ran := by
-  obtain ⟨r, hr⟩ := exists_code_dom_iff_exists_answers primrec_rangeSearchPred
+  obtain ⟨r, hr⟩ := exists_code_dom_iff_exists_answers primrec_rangeSearchPred.to_comp
   refine ⟨r, fun O f y => ?_⟩
   rw [hr O (Nat.pair (encode f) y)]
   simp only [rangeSearchPred, Nat.unpair_pair, ofNat_encode, PFun.ran, Set.mem_ofPred_eq]

@@ -83,15 +83,14 @@ attribute [local instance] InnerProductSpace.complexToReal
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The perturbation of the positive PSS plane given by `(c / 2) ‖y‖²`, evaluated on a tangent
-vector `v`, is `a ‖y‖²` for a scalar `a` depending on the point of the plane. -/
-private theorem perturbation_div_two_mul_norm_sq (c : ℝ) (w v : ℂ) :
-    (fun y : F ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
-      (smoothTransition ((positive.endCoord w).re - 1) * positive.endAngularForm w v * (c / 2)) *
+/-- The perturbation of a PSS plane given by `(c / 2) ‖y‖²`, evaluated on a tangent vector `v`, is
+`a ‖y‖²` for a scalar `a` depending on the point of the plane. -/
+theorem _root_.TauCeti.Floer.PSSPlane.perturbation_div_two_mul_norm_sq (p : PSSPlane) (c : ℝ)
+    (w v : ℂ) : (fun y : F ↦ p.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
+      (smoothTransition (p.endSign * (p.endCoord w).re - 1) * p.endAngularForm w v * (c / 2)) *
         ‖y‖ ^ 2 := by
   funext y
-  simp only [perturbation_def, endSign_positive, one_mul, FunLike.coe_smul,
-    Pi.smul_apply, smul_eq_mul]
+  simp only [perturbation_def, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   ring
 
 /-- **The zeroth-order coefficient of the quadratic model plane.** Along the constant map `0`, for
@@ -106,8 +105,8 @@ theorem floerLinearizationCoeff_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ 
           (equivRealProdCLM.symm z) x I) (fun _ ↦ 0) z v =
       -(((c * smoothTransition ((positive.endCoord (equivRealProdCLM.symm z)).re - 1) : ℝ) : ℂ) *
         (starRingEnd ℂ) ((((2 * π : ℝ) : ℂ) * equivRealProdCLM.symm z)⁻¹)) • v := by
-  refine (floerLinearizationCoeff_mul_norm_sq (perturbation_div_two_mul_norm_sq c _ 1)
-    (perturbation_div_two_mul_norm_sq c _ I) v).trans ?_
+  refine (floerLinearizationCoeff_mul_norm_sq (perturbation_div_two_mul_norm_sq positive c _ 1)
+    (perturbation_div_two_mul_norm_sq positive c _ I) v).trans ?_
   rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← sub_smul, ← neg_smul]
   congr 1
   simp only [endAngularForm_apply, endSign_positive, mul_one, mul_inv_rev, Complex.ext_iff]
@@ -363,15 +362,15 @@ private theorem eq_zero_of_floerLinearizationAdjoint_positive_div_two_mul_norm_s
 
 /-! ### The model operator -/
 
-/-- The constant map `0` solves the Floer equation of the positive PSS plane of `(c / 2) ‖y‖²`:
-its perturbed derivative vanishes. -/
-theorem perturbedFDeriv_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ × ℝ) :
-    (imInnerSymplecticForm F).perturbedFDeriv
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+/-- The constant map `0` solves the Floer equation of a PSS plane of `(c / 2) ‖y‖²`: its perturbed
+derivative vanishes. -/
+theorem perturbedFDeriv_pssPlanePerturbation_div_two_mul_norm_sq (p : PSSPlane) (c : ℝ)
+    (z : ℝ × ℝ) : (imInnerSymplecticForm F).perturbedFDeriv
+      (fun z x ↦ p.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ p.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0) z = 0 := by
   have h (v : ℂ) : (imInnerSymplecticForm F).hamiltonianVectorField
-      (fun y ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) y v)
+      (fun y ↦ p.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) y v)
       0 = 0 := by
     rw [perturbation_div_two_mul_norm_sq, hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
     exact smul_zero _
@@ -394,7 +393,8 @@ theorem memLp_floerConformalJetCoeff_positive_div_two_mul_norm_sq (c : ℝ) :
     (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (T := 0)
     (fun _ _ ↦ rfl)
     (fun _ _ ↦ by
-      rw [perturbedFDeriv_positive_div_two_mul_norm_sq, ContinuousLinearMap.toLinearMap_zero]
+      rw [perturbedFDeriv_pssPlanePerturbation_div_two_mul_norm_sq,
+        ContinuousLinearMap.toLinearMap_zero]
       exact isComplexLinearMap_zero _ _)
     (Cu := 0) (Cδ := 0) (fun _ _ ↦ by simp)
     (fun _ _ ↦ by simp [sliceDefect_def, comp_def,
@@ -472,9 +472,10 @@ theorem isFredholm_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
     (fun _ ↦ contDiffAt_const) (fun _ _ ↦ rfl) contDiff_const
     (fun _ _ ↦ imInnerSymplecticForm_compatible) (fun _ _ ↦ rfl)
     (fun z _ ↦ by
-      rw [perturbedFDeriv_positive_div_two_mul_norm_sq, ContinuousLinearMap.toLinearMap_zero]
+      rw [perturbedFDeriv_pssPlanePerturbation_div_two_mul_norm_sq,
+        ContinuousLinearMap.toLinearMap_zero]
       exact isComplexLinearMap_zero _ _)
-    (by simp only [floerEnergyDensity_def, perturbedFDeriv_positive_div_two_mul_norm_sq,
+    (by simp only [floerEnergyDensity_def, perturbedFDeriv_pssPlanePerturbation_div_two_mul_norm_sq,
       zero_apply, map_zero, zero_apply, ENNReal.ofReal_zero, lintegral_zero, ne_eq,
       ENNReal.zero_ne_top, not_false_eq_true])
     (fun x _ _ hx ↦ by

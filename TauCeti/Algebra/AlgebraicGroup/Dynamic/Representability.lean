@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.Polynomial.Laurent.Coeff
 public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 
 /-!
 # Representability of dynamic parabolic subgroups
@@ -26,11 +27,18 @@ field, or reductivity assumption. For a finite-type ambient group its coordinate
 is again of finite type. This does not assert smoothness or properness of the homogeneous
 space, nor that the dynamic unipotent subgroup is the unipotent radical.
 
+A point lies in the dynamic parabolic exactly when it kills the coefficient ideal
+(`BialgHom.mem_parabolic_iff_toIdeal_le_ker`). So membership can be tested after an injective map of
+value algebras (`TauCeti.Cocharacter.mapValue_mem_parabolic_iff`).
+
 A cocharacter factors through its own dynamic parabolic (`BialgHom.parabolicCocharacter`).
 Universal conjugation is natural in the group
 (`BialgHom.coeff_conjugationAlgHom_map`) and fixes characters
-(`BialgHom.conjugationAlgHom_groupLike`). For a commutative group the dynamic parabolic of every
-cocharacter is the whole group (`BialgHom.parabolicDefiningHopfIdeal_eq_bot`).
+(`BialgHom.conjugationAlgHom_groupLike`) and the identity
+(`BialgHom.counit_coeff_conjugationAlgHom`). Passing to the opposite cocharacter reverses its
+coefficients (`BialgHom.coeff_conjugationAlgHom_oppositeCocharacter`). For a commutative group the
+dynamic parabolic of every cocharacter is the whole group
+(`BialgHom.parabolicDefiningHopfIdeal_eq_bot`).
 
 The coefficients of universal conjugation also decide integrality of conjugates: for `A ⊆ B`,
 `g ∈ G(B)` and a unit `u` of `B`, the point `l(u) g l(u)⁻¹` lies in `G(A)` exactly when `A` contains
@@ -54,8 +62,10 @@ namespace TauCeti.Cocharacter
 
 universe u v w
 
-variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
-variable {A : Type w} [CommRing A] [Algebra R A]
+section Semiring
+
+variable {R : Type u} {H : Type v} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
+variable {A : Type w} [CommSemiring A] [Algebra R A]
 
 /-- Universal conjugation by a cocharacter, evaluated at the identity algebra homomorphism
 (the universal point of the ambient group, not its identity element). -/
@@ -72,6 +82,32 @@ theorem coeff_conjugate (l : H →ₐc[R] LaurentPolynomial R)
   have hc := congrArg (fun p : WithConv (H →ₐ[R] LaurentPolynomial A) ↦
     (p.ofConv h).coeff n) heq
   simpa only [AddMonoidAlgebra.coeff_mapAlgHom, AlgHom.comp_apply, conjugationAlgHom] using hc.symm
+
+end Semiring
+
+variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable {A : Type w} [CommRing A] [Algebra R A]
+
+/-- The `n`-th coefficient of universal conjugation by the opposite cocharacter is the `(-n)`-th
+coefficient of universal conjugation. -/
+@[simp]
+theorem _root_.BialgHom.coeff_conjugationAlgHom_oppositeCocharacter
+    (l : H →ₐc[R] LaurentPolynomial R) (h : H) (n : ℤ) :
+    (conjugationAlgHom l.oppositeCocharacter h).coeff n = (conjugationAlgHom l h).coeff (-n) := by
+  simpa only [coeff_conjugate, ofConv_toConv, AlgHom.id_apply] using
+    coeff_conjugate_oppositeCocharacter l (toConv (AlgHom.id R H)) h n
+
+/-- The counit takes the constant coefficient of universal conjugation to the counit, and the
+other coefficients to zero: conjugation fixes the identity. -/
+@[simp]
+theorem _root_.BialgHom.counit_coeff_conjugationAlgHom (l : H →ₐc[R] LaurentPolynomial R)
+    (h : H) (n : ℤ) :
+    Coalgebra.counit (R := R) ((conjugationAlgHom l h).coeff n) =
+      if n = 0 then Coalgebra.counit (R := R) h else 0 := by
+  have key := coeff_conjugate l (1 : WithConv (H →ₐ[R] R)) h n
+  rw [map_one, AlgHom.convOne_apply, AlgHom.convOne_apply, Algebra.algebraMap_self_apply,
+    ← LaurentPolynomial.C_eq_algebraMap, LaurentPolynomial.C_apply] at key
+  exact key.symm
 
 /-- Universal conjugation is natural in the group: its coefficients on `φ h` are the images of the
 coefficients of `h` for the cocharacter `l.comp φ`. -/
@@ -292,12 +328,8 @@ theorem quotientPointsSubgroup_parabolicDefiningHopfIdeal
     CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
       (parabolicDefiningHopfIdeal l) (CommAlgCat.of R A) = parabolic A l := by
   ext g
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  have hker : (∀ x ∈ parabolicDefiningHopfIdeal l, g.ofConv x = 0) ↔
-      (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) := by
-    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker,
-      RingHom.coe_coe]
-  rw [hker, parabolicDefiningHopfIdeal_toIdeal]
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+    AlgHom.toRingHom_eq_coe, parabolicDefiningHopfIdeal_toIdeal]
   exact negativeCoefficientIdeal_le_ker_iff l g
 
 /-- A point of the ambient group that factors through the coordinate ring of the dynamic parabolic
@@ -308,15 +340,31 @@ theorem toConv_comp_mkₐ_mem_parabolic (l : H →ₐc[R] LaurentPolynomial R)
   rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
   exact CommHopfAlgCat.toConv_comp_mkₐ_mem_quotientPointsSubgroup (.of R H) _ (.of R A) q
 
+/-- A point lies in the dynamic parabolic if and only if its kernel contains the defining ideal. -/
+theorem _root_.BialgHom.mem_parabolic_iff_toIdeal_le_ker (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] A)) :
+    g ∈ parabolic A l ↔
+      (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker g.ofConv.toRingHom := by
+  rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal l]
+  exact CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _ _ _
+
+/-- Along an injective map of value algebras, a point lies in the dynamic parabolic exactly when its
+image does. -/
+theorem mapValue_mem_parabolic_iff {B : Type*} [CommRing B] [Algebra R B]
+    {l : H →ₐc[R] LaurentPolynomial R} {φ : A →ₐ[R] B} (hφ : Function.Injective φ)
+    {g : WithConv (H →ₐ[R] A)} : AlgHom.mapValue φ g ∈ parabolic B l ↔ g ∈ parabolic A l := by
+  rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
+    ← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
+  exact CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff (.of R H) _ hφ g
+
 /-- The universal point of a closed subgroup of the dynamic parabolic, that is, of a closed subgroup
 whose defining ideal contains the coefficient ideal, lies in the dynamic parabolic. -/
 theorem toConv_mkQuotient_mem_parabolic (l : H →ₐc[R] LaurentPolynomial R) {I : HopfIdeal R H}
     (hI : parabolicDefiningHopfIdeal l ≤ I) :
     toConv (CommHopfAlgCat.mkQuotient (.of R H) I).hom.toAlgHom ∈
       parabolic (CommHopfAlgCat.quotient (.of R H) I) l := by
-  rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  exact fun h hh ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff (.of R H) I h).mpr (hI hh)
+  rw [l.mem_parabolic_iff_toIdeal_le_ker, ofConv_toConv, CommHopfAlgCat.mkQuotient_ker]
+  exact HopfIdeal.toIdeal_le_toIdeal.mpr hI
 
 /-- The coefficient ideal is the smallest Hopf ideal containing all the negative coefficients. -/
 theorem parabolicDefiningHopfIdeal_le_iff (l : H →ₐc[R] LaurentPolynomial R)
@@ -383,9 +431,7 @@ theorem parabolicDefiningHopfIdeal_le_ker (l : H →ₐc[R] LaurentPolynomial R)
     (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
   have h : genericPoint R l ∈ parabolic (LaurentPolynomial R) l :=
     levi_le_parabolic (genericPoint_mem_levi l)
-  rwa [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, l.genericPoint_self,
-    ofConv_toConv] at h
+  rwa [mem_parabolic_iff_toIdeal_le_ker, l.genericPoint_self, ofConv_toConv] at h
 
 /-- A cocharacter `l` of `G`, regarded as a cocharacter of its dynamic parabolic `P(l)`. -/
 noncomputable def parabolicCocharacter (l : H →ₐc[R] LaurentPolynomial R) :

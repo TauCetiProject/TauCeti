@@ -27,7 +27,9 @@ logarithmic growth linearly with arbitrarily small slope `η`. Against a power i
 Mathlib's `log x ≤ x ^ ε / ε` gives `ε log x · x ^ (-ε) ≤ 1` for `x ≥ 0` and every real `ε`
 (`Real.mul_log_mul_rpow_neg_le_one`), which turns a bound `≫ 1 / log q` into the power form
 `≫ ε q ^ (-ε)` with a constant independent of `ε`. Conversely, `e < 3` yields
-`1 < log x` for every `x ≥ 3` (`Real.one_lt_log_of_three_le`). From `e² < (3 / 2) ^ 5`
+`1 < log x` for every `x ≥ 3` (`Real.one_lt_log_of_three_le`), and `1 ≤ log (e N / s)` for
+`0 < s ≤ N` (`Real.one_le_log_exp_one_mul_div`), the logarithmic factor of sparse-recovery
+sample sizes. From `e² < (3 / 2) ^ 5`
 (Mathlib's `Real.exp_one_lt_d9`) one obtains `log (3 / 2) > 2 / 5`
 (`Real.two_fifths_lt_log_three_halves`), which locates the zero of the unoffset logarithmic
 integral below `3 / 2`.
@@ -45,6 +47,11 @@ truncation `min (-log x) 1` obeys the same bound (`Real.min_neg_log_one_le_two_m
 which compares the truncated logarithm of `|α|²` with the defect `1 - |α|²`.
 A lower bound `κ` on a power `x ^ m` gives `1 - x ≤ -log κ / m` for `x ≥ 0`
 (`Real.one_sub_le_neg_log_div_of_le_pow`).
+
+Raising Mathlib's `|log x| x ^ t < 1 / t` on `(0, 1]` to the power `1 / θ` with `t = p θ`
+dominates a power by a negative power of the logarithm near `0`:
+`x ^ p ≤ (p θ) ^ (-1/θ) |log x| ^ (-1/θ)` for `|x| < 1` (`Real.rpow_le_mul_abs_log_rpow`), so a
+Hölder modulus of continuity is a logarithmic modulus of every order.
 
 `Real.neg_log_le_sqrt_two_div` bounds `-log x` by `sqrt (2 / x)` for every `x ≥ 0`,
 including the totalized value at zero. `Real.posLog_le_sqrt_two_mul_abs` bounds
@@ -84,6 +91,7 @@ polynomial rate `x² / 2 - x³ / 3`.
 
 * `Real.log_two_le_one`: `log 2 ≤ 1`.
 * `Real.one_lt_log_of_three_le`: `1 < log x` for `3 ≤ x`.
+* `Real.one_le_log_exp_one_mul_div`: `1 ≤ log (e N / s)` for `0 < s ≤ N`.
 * `Real.log_four_le_two`: `log 4 ≤ 2`.
 * `Real.two_fifths_lt_log_three_halves`: `2 / 5 < log (3 / 2)`.
 * `Real.log_div_self_le_half`: `log x / x ≤ 1 / 2` for every nonnegative real `x`.
@@ -99,12 +107,16 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `Real.abs_log_le_two_mul_one_sub`: `|log x| ≤ 2 (1 - x)` for `1 / 2 ≤ x ≤ 1`.
 * `Real.abs_log_le_inv_mul_rpow_add_rpow`: `|log x| ≤ δ⁻¹ (x ^ (-δ) + x ^ δ)` for `x ≥ 0` and
   `δ > 0`.
+* `Real.rpow_le_mul_abs_log_rpow`: `x ^ p ≤ (p θ) ^ (-θ⁻¹) |log x| ^ (-θ⁻¹)` for `|x| < 1`,
+  `p > 0` and `θ ≥ 0`.
 * `Real.min_neg_log_one_le_two_mul_one_sub`: `min (-log x) 1 ≤ 2 (1 - x)` for `x ≤ 1`.
 * `Real.neg_log_le_sqrt_two_div`: `-log x ≤ sqrt (2 / x)` for every nonnegative real `x`.
 * `Real.posLog_le_sqrt_two_mul_abs`: `posLog x ≤ sqrt (2 * |x|)` for every real `x`.
 * `Real.sq_log_mul_exp_one_le_sixteen_mul_sqrt`: `(log x · e)² ≤ 16 √x` for `x ≥ 1`.
 * `Real.mul_log_natCast_div_le_log_of_pow_le_mul_pow`: a logarithmic bound from a
   cross-multiplied comparison of natural powers.
+* `Real.log_natCast_le_three_mul_log_div_two`: `log n ≤ 3 log ⌊n / 2⌋` for a natural number
+  `n ≥ 4`.
 * `TauCeti.pow_le_one_add_two_mul_of_log_le`: `z^n ≤ 1 + 2 ε` when `log z ≤ L`, `n L ≤ ε` and
   `0 ≤ ε ≤ 1 / 2`.
 * `Real.log_sub_one_div_le_log`: `log a - 1 / m ≤ log m` for `0 ≤ m` and `0 ≤ a ≤ m + 1`.
@@ -132,6 +144,39 @@ theorem log_two_le_one : log 2 ≤ 1 :=
 /-- For `x ≥ 3`, `1 < log x`. -/
 theorem one_lt_log_of_three_le {x : ℝ} (hx : 3 ≤ x) : 1 < log x :=
   (lt_log_iff_exp_lt (by linarith)).mpr (exp_one_lt_three.trans_le hx)
+
+/-- For `0 < s ≤ N`, `1 ≤ log (e N / s)`. -/
+theorem one_le_log_exp_one_mul_div {s N : ℝ} (hs : 0 < s) (hsN : s ≤ N) :
+    1 ≤ log (exp 1 * N / s) := by
+  have hN := hs.trans_le hsN
+  rw [le_log_iff_exp_le (by positivity), mul_div_assoc]
+  exact le_mul_of_one_le_right (exp_pos 1).le ((one_le_div hs).2 hsN)
+
+/-- For natural numbers `s ≤ p`, `log (e p / s)` is nonnegative even when `s = 0`. -/
+theorem log_exp_one_mul_div_nonneg {p s : ℕ} (hsp : s ≤ p) :
+    0 ≤ log (exp 1 * p / s) := by
+  rcases Nat.eq_zero_or_pos s with rfl | hs
+  · simp
+  have hsp' : (s : ℝ) ≤ p := by exact_mod_cast hsp
+  exact zero_le_one.trans (one_le_log_exp_one_mul_div (by exact_mod_cast hs) hsp')
+
+/-- For `s ≤ p` and `r = min (a s) p`, `r log (e p / r) ≤ a s log (e p / s)`: the sample size
+condition at order `r` follows from the one at order `s`. -/
+theorem min_mul_log_exp_one_mul_div_le {a p s : ℕ} (hsp : s ≤ p) :
+    (min (a * s) p : ℕ) * log (exp 1 * p / (min (a * s) p : ℕ)) ≤
+      a * (s * log (exp 1 * p / s)) := by
+  rcases Nat.eq_zero_or_pos (a * s) with h0 | h0
+  · rcases Nat.mul_eq_zero.1 h0 with rfl | rfl <;> simp
+  obtain ⟨ha, hs⟩ := CanonicallyOrderedAdd.mul_pos.1 h0
+  set r := min (a * s) p
+  have hsr : s ≤ r := le_min (Nat.le_mul_of_pos_left s ha) hsp
+  have : (0 : ℝ) < s := by exact_mod_cast hs
+  have hr : (0 : ℝ) < r := by exact_mod_cast hs.trans_le hsr
+  have hp : (0 : ℝ) < p := by exact_mod_cast hs.trans_le hsp
+  have hlog := log_exp_one_mul_div_nonneg (min_le_right (a * s) p)
+  rw [← mul_assoc]
+  gcongr
+  exact_mod_cast min_le_left (a * s) p
 
 /-- The natural logarithm of `4` is at most `2`. -/
 theorem log_four_le_two : log 4 ≤ 2 := by
@@ -230,6 +275,36 @@ theorem abs_log_le_inv_mul_rpow_add_rpow {x δ : ℝ} (hx : 0 ≤ x) (hδ : 0 < 
   rw [← div_eq_inv_mul, add_div, abs_le]
   constructor <;> linarith
 
+/-- A power is dominated by a negative power of the logarithm near `0`: for `|x| < 1`, `p > 0` and
+`θ ≥ 0`, `x^p ≤ (p θ)^{−1/θ} |log x|^{−1/θ}`, from `|log x| |x|^{pθ} < 1/(pθ)`. -/
+theorem rpow_le_mul_abs_log_rpow {x p θ : ℝ} (hx : |x| < 1) (hp : 0 < p) (hθ : 0 ≤ θ) :
+    x ^ p ≤ (p * θ) ^ (-θ⁻¹) * |log x| ^ (-θ⁻¹) := by
+  refine (le_abs_self _).trans <| (abs_rpow_le_abs_rpow x p).trans ?_
+  rcases hθ.eq_or_lt with rfl | hθ
+  · simpa using rpow_le_one (abs_nonneg x) hx.le hp.le
+  rcases (abs_nonneg x).eq_or_lt with h0 | hx0
+  · rw [← h0, zero_rpow hp.ne']
+    positivity
+  have ht : 0 < p * θ := by positivity
+  have hlog : 0 < |log x| := by
+    rw [← log_abs]
+    exact abs_pos.2 (log_neg hx0 hx).ne
+  have h := abs_log_mul_self_rpow_lt |x| (p * θ) hx0 hx.le ht
+  rw [log_abs, abs_mul, abs_of_pos (rpow_pos_of_pos hx0 _)] at h
+  -- Raise `|log x| |x|^{pθ} ≤ (pθ)⁻¹` to the power `1/θ`.
+  have h' : |log x| ^ θ⁻¹ * |x| ^ p ≤ (p * θ) ^ (-θ⁻¹) := by
+    calc |log x| ^ θ⁻¹ * |x| ^ p = (|log x| * |x| ^ (p * θ)) ^ θ⁻¹ := by
+          rw [mul_rpow hlog.le (by positivity), ← rpow_mul hx0.le,
+            mul_inv_cancel_right₀ hθ.ne']
+      _ ≤ (p * θ)⁻¹ ^ θ⁻¹ := by
+          gcongr
+          simpa using h.le
+      _ = (p * θ) ^ (-θ⁻¹) := by rw [inv_rpow ht.le, rpow_neg ht.le]
+  calc |x| ^ p = |log x| ^ (-θ⁻¹) * (|log x| ^ θ⁻¹ * |x| ^ p) := by
+        rw [← mul_assoc, ← rpow_add hlog, neg_add_cancel, rpow_zero, one_mul]
+    _ ≤ |log x| ^ (-θ⁻¹) * (p * θ) ^ (-θ⁻¹) := by gcongr
+    _ = _ := mul_comm _ _
+
 /-- For every `x ≤ 1`, the truncation of `-log x` at height one is controlled by the distance
 to `1`: `min (-log x) 1 ≤ 2 (1 - x)`. For `x ≤ 0` the right side is at least `2`. -/
 theorem min_neg_log_one_le_two_mul_one_sub {x : ℝ} (hx₁ : x ≤ 1) :
@@ -294,6 +369,18 @@ theorem sq_log_mul_exp_one_le_sixteen_mul_sqrt {x : ℝ} (hx : 1 ≤ x) :
     (exp_one_mul_le_exp (x := log x / 4)) 2
   rw [hsqrt]
   nlinarith
+
+/-- For a natural number `n ≥ 4`, halving `n` keeps at least a third of its logarithm:
+`log n ≤ 3 log ⌊n / 2⌋`. This fails for `n = 2` and `n = 3`, where the right side is `0`. -/
+theorem log_natCast_le_three_mul_log_div_two {n : ℕ} (hn : 4 ≤ n) :
+    log n ≤ 3 * log (n / 2 : ℕ) := by
+  have hm : 2 ≤ n / 2 := by omega
+  have h : n ≤ (n / 2) ^ 3 := by
+    have : n ≤ 2 * (n / 2) + 1 := by omega
+    nlinarith [Nat.mul_le_mul hm hm]
+  calc log n ≤ log (((n / 2 : ℕ) : ℝ) ^ 3) :=
+        log_le_log (by positivity) (mod_cast h)
+    _ = 3 * log (n / 2 : ℕ) := by simp [log_pow]
 
 /-- An upper bound on a power of a ratio of natural numbers gives a logarithmic bound
 with any nonnegative coefficient at most the exponent, including when the ratio is zero. -/

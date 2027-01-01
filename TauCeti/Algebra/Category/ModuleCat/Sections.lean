@@ -21,7 +21,8 @@ For a diagram `F : J ⥤ ModuleCat R`, Mathlib's `ModuleCat.sectionsSubmodule F`
 compatible families `(s j)_j`, the concrete model of the limit of `F`. This file adds the linear
 maps attached to it: the projections `ModuleCat.sectionsπ F j` to the stages, and the map
 `ModuleCat.sectionsMap α` on sections induced by a natural transformation `α : F ⟶ G`, applied
-componentwise.
+componentwise. The point of a cone over `F` maps to the sections of `F` by
+`ModuleCat.sectionOfCone`, which for small `J` is bijective exactly when the cone is a limit cone.
 
 Taking sections is left exact: if every component of `α` is injective, so is `sectionsMap α`.
 It is not right exact in general, but it is over a cofiltered index category when the components
@@ -37,6 +38,7 @@ limit of a cofiltered system of short exact sequences of finite modules is short
 
 * `ModuleCat.sectionsπ F j`: the projection from the sections of `F` to `F.obj j`.
 * `ModuleCat.sectionsMap α`: the linear map on sections induced by a natural transformation.
+* `ModuleCat.sectionOfCone c`: the linear map from the point of a cone to the sections.
 
 ## Main results
 
@@ -46,6 +48,10 @@ limit of a cofiltered system of short exact sequences of finite modules is short
   the corresponding component of `α`.
 * `ModuleCat.exact_sectionsMap`, `ModuleCat.sectionsMap_surjective`: exactness and surjectivity
   pass to sections along cofiltered systems with finite kernels.
+* `ModuleCat.isLimit_iff_bijective_sectionOfCone`: a cone is a limit cone iff its point is
+  identified with the module of sections.
+* `ModuleCat.exact_of_isLimit`, `ModuleCat.surjective_of_isLimit`: exactness and surjectivity pass
+  to the points of limit cones along cofiltered systems with finite kernels.
 -/
 
 public section
@@ -194,5 +200,83 @@ theorem sectionsMap_surjective [IsCofilteredOrEmpty J] {α : F ⟶ G}
   (mem_range_sectionsMap_iff hfin).2 fun j ↦ hα j (s.val j)
 
 end Maps
+
+section Cone
+
+open Limits
+
+variable {F G H : J ⥤ ModuleCat.{w} R}
+
+/-- The linear map from the point of a cone to the sections of the diagram, sending an element to
+the compatible family of its projections. This is the linear form of Mathlib's
+`CategoryTheory.Limits.Types.sectionOfCone`. -/
+def sectionOfCone (c : Cone F) : c.pt →ₗ[R] sectionsSubmodule F :=
+  (LinearMap.pi fun j ↦ (c.π.app j).hom).codRestrict _ fun x ↦
+    mem_sectionsSubmodule.2 fun f ↦ ConcreteCategory.congr_hom (c.w f) x
+
+@[simp]
+theorem sectionOfCone_apply (c : Cone F) (x : c.pt) (j : J) :
+    (sectionOfCone c x).val j = c.π.app j x :=
+  (rfl)
+
+/-- The components of `sectionOfCone c` are the projections of `c`. -/
+@[simp]
+theorem sectionsπ_comp_sectionOfCone (c : Cone F) (j : J) :
+    sectionsπ F j ∘ₗ sectionOfCone c = (c.π.app j).hom :=
+  LinearMap.ext fun x ↦ (sectionsπ_apply ..).trans (sectionOfCone_apply c x j)
+
+/-- A morphism `f` between the points of two cones which lies over a natural transformation `α`
+corresponds to the map `sectionsMap α` on sections. -/
+theorem sectionsMap_comp_sectionOfCone {α : F ⟶ G} {c : Cone F} {d : Cone G} {f : c.pt ⟶ d.pt}
+    (hf : ∀ j, f ≫ d.π.app j = c.π.app j ≫ α.app j) :
+    sectionsMap α ∘ₗ sectionOfCone c = sectionOfCone d ∘ₗ f.hom :=
+  LinearMap.ext fun x ↦ sectionsSubmodule_ext fun j ↦ by
+    simpa using (ConcreteCategory.congr_hom (hf j) x).symm
+
+variable [Small.{w} J]
+
+/-- A cone over a diagram of modules is a limit cone if and only if its point is identified with the
+module of sections, that is, every compatible family is the family of projections of a unique
+element of the point. -/
+theorem isLimit_iff_bijective_sectionOfCone (c : Cone F) :
+    Nonempty (IsLimit c) ↔ Bijective (sectionOfCone c) := by
+  have := hasLimitsOfShape.{t, v, w} (R := R) (J := J)
+  have : PreservesLimit F (forget (ModuleCat.{w} R)) :=
+    preservesLimit_of_preserves_limit_cone (HasLimits.limitConeIsLimit F)
+      (Types.Small.limitConeIsLimit.{v} (F ⋙ forget _))
+  have := reflectsLimit_of_reflectsIsomorphisms F (forget (ModuleCat.{w} R))
+  -- `sectionsSubmodule F` is by definition the submodule carried by the sections of `F ⋙ forget _`,
+  -- so the last step identifies `sectionOfCone c` with the map of sets for the underlying cone.
+  exact (show Nonempty (IsLimit c) ↔ Nonempty (IsLimit ((forget _).mapCone c)) from
+    ⟨fun ⟨h⟩ ↦ ⟨isLimitOfPreserves _ h⟩, fun ⟨h⟩ ↦ ⟨isLimitOfReflects _ h⟩⟩).trans <|
+      Types.isLimit_iff_bijective_sectionOfCone _
+
+variable [IsCofilteredOrEmpty J] {β : G ⟶ H} {c₂ : Cone G} {c₃ : Cone H} {g : c₂.pt ⟶ c₃.pt}
+
+/-- Over a cofiltered index category, a morphism of limits induced by componentwise surjections with
+finite kernels is surjective. -/
+theorem surjective_of_isLimit (h₂ : IsLimit c₂) (h₃ : IsLimit c₃)
+    (hg : ∀ j, g ≫ c₃.π.app j = c₂.π.app j ≫ β.app j) (hβ : ∀ j, Surjective (β.app j))
+    (hfin : ∀ j, Finite (LinearMap.ker (β.app j).hom)) : Surjective g := by
+  have h := (sectionsMap_surjective hβ hfin).comp
+    ((isLimit_iff_bijective_sectionOfCone c₂).1 ⟨h₂⟩).surjective
+  rw [← LinearMap.coe_comp, sectionsMap_comp_sectionOfCone hg, LinearMap.coe_comp] at h
+  exact h.of_comp_left ((isLimit_iff_bijective_sectionOfCone c₃).1 ⟨h₃⟩).injective
+
+/-- Over a cofiltered index category, the limit of a system of exact sequences `F ⟶ G ⟶ H` whose
+first maps have finite kernels is exact. -/
+theorem exact_of_isLimit {α : F ⟶ G} {c₁ : Cone F} {f : c₁.pt ⟶ c₂.pt} (h₁ : IsLimit c₁)
+    (h₂ : IsLimit c₂) (h₃ : IsLimit c₃) (hf : ∀ j, f ≫ c₂.π.app j = c₁.π.app j ≫ α.app j)
+    (hg : ∀ j, g ≫ c₃.π.app j = c₂.π.app j ≫ β.app j)
+    (hαβ : ∀ j, Exact (α.app j) (β.app j)) (hfin : ∀ j, Finite (LinearMap.ker (α.app j).hom)) :
+    Exact f g :=
+  (Exact.iff_of_ladder_linearEquiv
+    (e₁ := .ofBijective _ ((isLimit_iff_bijective_sectionOfCone c₁).1 ⟨h₁⟩))
+    (e₂ := .ofBijective _ ((isLimit_iff_bijective_sectionOfCone c₂).1 ⟨h₂⟩))
+    (e₃ := .ofBijective _ ((isLimit_iff_bijective_sectionOfCone c₃).1 ⟨h₃⟩))
+    (f₁₂ := f.hom) (f₂₃ := g.hom) (sectionsMap_comp_sectionOfCone hf)
+    (sectionsMap_comp_sectionOfCone hg)).1 (exact_sectionsMap hαβ hfin)
+
+end Cone
 
 end ModuleCat

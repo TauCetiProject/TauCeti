@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.Antidiag.Finsupp
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Diagonal
-public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.SchurAlgebra
+public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.WordMonomial
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 import TauCeti.Data.Finsupp.MapDomain
 
@@ -47,6 +47,10 @@ distinct weights.
 * `TauCeti.SchurAlgebra.weightIdempotent`: the weight idempotent `e_α`.
 * `TauCeti.SchurAlgebra.weightIdempotent_eq_basis`: for `α` of degree `d`, `e_α` is the dual
   basis element of the diagonal monomial `∏ₐ Xₐₐ^{αₐ}`.
+* `TauCeti.SchurAlgebra.weightIdempotent_mul_apply_homogeneousWordMonomial` and
+  `TauCeti.SchurAlgebra.mul_weightIdempotent_apply_homogeneousWordMonomial`: multiplication by
+  `e_α` keeps the values on the word monomials `x_{I,J}` whose row word `I`, respectively column
+  word `J`, has content `α`.
 * `TauCeti.SchurAlgebra.completeOrthogonalIdempotents_weightIdempotent`: the `e_α` with `α` of
   degree `d` form a complete family of orthogonal idempotents.
 * `TauCeti.SchurAlgebra.range_convolutionAction_weightIdempotent`: on a polynomial
@@ -151,6 +155,57 @@ theorem completeOrthogonalIdempotents_weightIdempotent :
   ⟨(orthogonalIdempotents_weightIdempotent R ι d).embedding (Function.Embedding.subtype _), by
     rw [Finset.sum_coe_sort]
     exact sum_weightIdempotent R ι d⟩
+
+/-! ### Weight idempotents on word monomials -/
+
+section WordMonomial
+
+variable {R ι d}
+
+/-- The weight idempotent `e_α` takes the value `1` on the word monomial `x_{I,I}` of a word `I`
+of content `α`, and `0` on every other word monomial. -/
+@[simp]
+theorem weightIdempotent_apply_homogeneousWordMonomial (α : ι →₀ ℕ) (I J : Fin d → ι) :
+    weightIdempotent R ι d α (homogeneousWordMonomial R ι I J) =
+      if I = J ∧ ∑ t, Finsupp.single (I t) 1 = α then 1 else 0 := by
+  rw [homogeneousWordMonomial_eq_basis, weightIdempotent_apply_basis]
+  refine if_congr ?_ rfl rfl
+  dsimp only
+  constructor
+  · intro h
+    obtain ⟨hdiag, hα⟩ := (Finsupp.eq_mapDomain_diag_iff _ _).1 h
+    refine ⟨funext fun t ↦ hdiag (I t, J t) ?_, ?_⟩
+    · rw [Finsupp.mem_support_iff, wordPairCount_apply]
+      exact Finset.card_ne_zero_of_mem (a := t) (by simp)
+    · simpa [wordPairCount_def, Finsupp.mapDomain_finsetSum] using hα
+  · rintro ⟨rfl, rfl⟩
+    simp [wordPairCount_def, Finsupp.mapDomain_finsetSum]
+
+/-- Left multiplication by the weight idempotent `e_α` keeps the values on the word monomials
+`x_{I,J}` whose row word `I` has content `α`, and annihilates the others. -/
+theorem weightIdempotent_mul_apply_homogeneousWordMonomial (α : ι →₀ ℕ) (f : SchurAlgebra R ι d)
+    (I J : Fin d → ι) :
+    (weightIdempotent R ι d α * f) (homogeneousWordMonomial R ι I J) =
+      if ∑ t, Finsupp.single (I t) 1 = α then f (homogeneousWordMonomial R ι I J) else 0 := by
+  rw [mul_apply_homogeneousWordMonomial, Finset.sum_eq_single I]
+  · simp
+  · intro K _ hK
+    simp [hK.symm]
+  · simp
+
+/-- Right multiplication by the weight idempotent `e_α` keeps the values on the word monomials
+`x_{I,J}` whose column word `J` has content `α`, and annihilates the others. -/
+theorem mul_weightIdempotent_apply_homogeneousWordMonomial (α : ι →₀ ℕ) (f : SchurAlgebra R ι d)
+    (I J : Fin d → ι) :
+    (f * weightIdempotent R ι d α) (homogeneousWordMonomial R ι I J) =
+      if ∑ t, Finsupp.single (J t) 1 = α then f (homogeneousWordMonomial R ι I J) else 0 := by
+  rw [mul_apply_homogeneousWordMonomial, Finset.sum_eq_single J]
+  · simp
+  · intro K _ hK
+    simp [hK]
+  · simp
+
+end WordMonomial
 
 /-! ### The action on polynomial representations -/
 

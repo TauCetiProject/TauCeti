@@ -24,7 +24,8 @@ For continuous linear maps `f : (Fin m → R) →L[R] (Fin m' → R)` and
 the coordinate pair `(i, j)` is the index `finProdFinEquiv (i, j)`. Viewing a vector as an
 `m × n` array, it applies `g` to every row and then `f` to every column. Its matrix is the
 reindexed Kronecker product of the matrices of `f` and `g`
-(`ContinuousLinearMap.toMatrix'_kronecker`), and as a linear map it is `TensorProduct.map f g`
+(`ContinuousLinearMap.toMatrix'_kronecker`, on vectors
+`ContinuousLinearMap.kronecker_apply_eq_mulVec`), and as a linear map it is `TensorProduct.map f g`
 conjugated by `TauCeti.piTensorEquiv` (`ContinuousLinearMap.toLinearMap_kronecker_eq`,
 pointwise `ContinuousLinearMap.piTensorEquiv_symm_kronecker_apply`).
 
@@ -118,6 +119,22 @@ theorem toMatrix'_kronecker :
   simp only [LinearMap.toMatrix'_apply, coe_coe, kronecker_apply, Matrix.reindex_apply,
     Matrix.submatrix_apply, Equiv.symm_apply_apply, Matrix.kronecker_apply, h, map_smul,
     Pi.smul_apply, smul_eq_mul, mul_comm]
+
+/-- If `f` and `g` act by the matrices `M` and `N`, then their Kronecker product acts by the
+reindexed Kronecker product of `M` and `N`. This is `toMatrix'_kronecker` applied to a vector. -/
+theorem kronecker_apply_eq_mulVec {f : (Fin m → R) →L[R] (Fin m' → R)}
+    {g : (Fin n → R) →L[R] (Fin n' → R)} {M : Matrix (Fin m') (Fin m) R}
+    {N : Matrix (Fin n') (Fin n) R} (hf : ∀ v, f v = M.mulVec v) (hg : ∀ v, g v = N.mulVec v)
+    (v : Fin (m * n) → R) :
+    f.kronecker g v =
+      (Matrix.reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N)).mulVec v := by
+  have hM : LinearMap.toMatrix' (f : (Fin m → R) →ₗ[R] Fin m' → R) = M := by
+    ext i j
+    simp [LinearMap.toMatrix'_apply, hf]
+  have hN : LinearMap.toMatrix' (g : (Fin n → R) →ₗ[R] Fin n' → R) = N := by
+    ext i j
+    simp [LinearMap.toMatrix'_apply, hg]
+  rw [← hM, ← hN, ← toMatrix'_kronecker, LinearMap.toMatrix'_mulVec, coe_coe]
 
 @[simp] theorem id_kronecker_id :
     (ContinuousLinearMap.id R (Fin m → R)).kronecker (ContinuousLinearMap.id R (Fin n → R)) =

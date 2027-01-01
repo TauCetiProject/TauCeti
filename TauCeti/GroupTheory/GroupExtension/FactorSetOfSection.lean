@@ -54,6 +54,8 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
 * `TauCeti.GroupExtension.factorSet`: the factor set of a normalized section.
 * `TauCeti.GroupExtension.normalizeSection`: any section, corrected to send `1` to `1`.
 * `GroupExtension.evalFactorSet`: the factor set of a section, extended linearly to `2`-chains.
+* `GroupExtension.conjugationAction`: the action of the quotient on the abelian kernel
+  by conjugation by lifts.
 
 ## Main results
 
@@ -83,6 +85,8 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
   another carries the factor set of the first to that of the second.
 * `GroupExtension.Section.map_inl_factorSetFun_of_le_center`: a map of extensions into a central
   extension carries the factor set of a section to that of a target section, up to a coboundary.
+* `GroupExtension.map_conjugationAction_smul`: a map of group extensions intertwines
+  the conjugation actions on their abelian kernels along the induced map of quotient groups.
 
 ## References
 
@@ -161,6 +165,56 @@ theorem inducesAction_iff_conjActOfSection_eq [MulDistribMulAction G M] (σ : S.
     fun h => GroupExtension.inducesAction_iff.2 fun e m => ?_⟩
   rw [conjAct_eq_of_rightHom_eq (S := S) (e' := σ (S.rightHom e)) (by simp)]
   simpa using DFunLike.congr_fun (DFunLike.congr_fun h (S.rightHom e)) m
+
+section
+
+variable {X E Γ : Type*} [CommGroup X] [Group E] [Group Γ]
+  (S : GroupExtension X E Γ)
+
+/-- The quotient acts on the abelian kernel by conjugation by any lift. -/
+@[instance_reducible]
+noncomputable def _root_.GroupExtension.conjugationAction : MulDistribMulAction Γ X :=
+  MulDistribMulAction.compHom X (TauCeti.GroupExtension.conjActOfSection S.surjInvRightHom)
+
+/-- Conjugation by any lift of a quotient element computes its action on the kernel. -/
+@[simp]
+theorem _root_.GroupExtension.conjugationAction_rightHom_smul (e : E) (x : X) :
+    letI := S.conjugationAction
+    S.rightHom e • x = S.conjAct e x := by
+  let := S.conjugationAction
+  -- Evaluate the action through its defining homomorphism to kernel automorphisms.
+  change TauCeti.GroupExtension.conjActOfSection S.surjInvRightHom (S.rightHom e) x = _
+  rw [TauCeti.GroupExtension.conjActOfSection_apply,
+    TauCeti.GroupExtension.conjAct_eq_of_rightHom_eq (S := S)
+      (S.surjInvRightHom.rightHom_section (S.rightHom e))]
+
+/-- The quotient action is induced by the group extension. -/
+theorem _root_.GroupExtension.inducesAction_conjugationAction :
+    letI := S.conjugationAction
+    S.InducesAction :=
+  letI := S.conjugationAction
+  GroupExtension.inducesAction_iff.2 fun e x ↦ (S.conjugationAction_rightHom_smul e x).symm
+
+/-- A map of extensions intertwines their quotient actions on abelian kernels, including when
+the quotient group changes. -/
+theorem _root_.GroupExtension.map_conjugationAction_smul {Y F Δ : Type*}
+    [CommGroup Y] [Group F] [Group Δ]
+    (T : GroupExtension Y F Δ) (f : X →* Y) (g : E →* F) (φ : Γ →* Δ)
+    (hi : T.inl.comp f = g.comp S.inl) (hq : T.rightHom.comp g = φ.comp S.rightHom)
+    (γ : Γ) (x : X) :
+    letI := S.conjugationAction
+    letI := T.conjugationAction
+    f (γ • x) = φ γ • f x := by
+  let := S.conjugationAction
+  let := T.conjugationAction
+  obtain ⟨e, rfl⟩ := S.rightHom_surjective γ
+  have hq' : T.rightHom (g e) = φ (S.rightHom e) := DFunLike.congr_fun hq e
+  have hi' (y : X) : T.inl (f y) = g (S.inl y) := DFunLike.congr_fun hi y
+  rw [← hq', S.conjugationAction_rightHom_smul, T.conjugationAction_rightHom_smul]
+  apply T.inl_injective
+  rw [hi', T.inl_conjAct_comm, hi', S.inl_conjAct_comm, map_mul, map_mul, map_inv]
+
+end
 
 end ConjAct
 

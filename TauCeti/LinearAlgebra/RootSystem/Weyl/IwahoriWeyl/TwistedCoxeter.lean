@@ -162,14 +162,9 @@ theorem exists_Tw_sModEq_isTwistedCoxeterElement {R : Type*} [CommRing R] (z : R
         [SMOD twistedCommutatorSubmodule R (RingHomClass.toRingHom (diagramAut z e he))] := by
   obtain ⟨c, n, hc, hcmin, hn, hpath⟩ :=
     exists_hasReductionPath_isTwistedCoxeterElement σ hlam hσ ha
-  -- The simple reflections of the finite Weyl group are among those of the affine Weyl group.
-  have hsimple (i : b.support) : ∃ s, Subgroup.inclusion
-      P.affineWeylGroup_le_extendedAffineWeylGroup (b.componentAffineWeylCoxeterSystem.simple s) =
-        P.weylGroupToExtendedAffine (weylGroup.ofIdx P i) := by
-    refine ⟨⟨P.rationalRootSystem.componentOf i, some ⟨⟨i, rfl⟩, by simp⟩⟩, Subtype.ext ?_⟩
-    simp
   rw [← hv] at hpath
-  obtain ⟨x, hx, hpath⟩ := (hpath.of_forall_exists_eq hsimple).exists_of_mul_right
+  obtain ⟨x, hx, hpath⟩ := (hpath.of_forall_exists_eq fun i ↦
+      b.exists_inclusion_simple_eq_weylGroupToExtendedAffine_ofIdx i.property).exists_of_mul_right
     (τ' := (b.componentAffineWeylCoxeterSystem.diagramAut e he).toMonoidHom)
     (ℓ' := b.componentAffineWeylCoxeterSystem.length)
     (t := b.componentAffineWeylCoxeterSystem.simple) hω (fun x ↦ by

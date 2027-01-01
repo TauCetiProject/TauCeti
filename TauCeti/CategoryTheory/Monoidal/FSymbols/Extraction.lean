@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Basis
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 import TauCeti.CategoryTheory.Monoidal.HomUnit
+import TauCeti.CategoryTheory.Preadditive.HomOrthogonal
 
 /-!
 # Extraction of F-symbols

@@ -8,8 +8,10 @@ module
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.Independence.Biorthogonal
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+public import TauCeti.Probability.RandomSums.Norm.Double
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.Fintype.Pi
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -20,7 +22,11 @@ Biorthogonal scalar coordinates recover the diagonal pairing of vector and dual-
 tuples. Hölder's inequality bounds this pairing by the two conjugate random moments,
 including the exponents one and infinity. For independent centered coefficients with
 second absolute moment one, the dual sum uses conjugated coefficients. Its coefficient
-law is the conjugate pushforward of the primal law.
+law is the conjugate pushforward of the primal law. The same change of law conjugates the products
+of row and column coefficients in a double random sum
+(`MeasureTheory.Measure.doubleNorm_map_star`), and independent coordinates that are their own
+biorthogonal tests keep this property at the conjugate exponent under it
+(`TauCeti.BiorthogonalAt.map_star`).
 
 Independent coordinates with a common unit probability law, such as real signs or uniform
 complex phases, are their own biorthogonal tests at every exponent, including both endpoints
@@ -29,8 +35,14 @@ standard Gaussian law are their own tests for `1 < p < ∞`
 (`MeasureTheory.Measure.IsStandardGaussianLaw.biorthogonalAt_self`); at either endpoint one of
 the two exponents is infinite, and a Gaussian coordinate is not essentially bounded.
 
-In particular, for `1 ≤ p` and a Banach target, the finite coordinate operator
-`TauCeti.finiteBiorthogonalProjection` with such unit probability law coordinates as their own
+Products of independent coordinates with a common unit law over distinct finite sets of indices
+are also their own tests at every exponent
+(`MeasureTheory.Measure.IsUnitLaw.biorthogonalAt_finsetProd`), in particular the products
+`∏ j, z (j, i j)` of one coordinate from each of finitely many families
+(`MeasureTheory.Measure.IsUnitLaw.biorthogonalAt_prod_apply`).
+
+For `1 ≤ p` and a Banach target, the finite coordinate operator
+`TauCeti.finiteCoordinateOperator` with such unit probability law coordinates as their own
 tests is a bounded projection onto the finite coefficient sums, the Rademacher projection over
 the reals; `TauCeti.BiorthogonalAt.integral_toLp_mul_conj` supplies its biorthogonality
 hypothesis.
@@ -125,6 +137,38 @@ theorem enorm_sum_apply_le (h : BiorthogonalAt a b r μ)
       exact ENNReal.ofReal_le_ofReal <|
         (φ.opNorm_comp_le _).trans (mul_le_of_le_one_left (norm_nonneg _) hφ)
 
+omit [Fact (1 ≤ r)] in
+/-- If the coordinates with σ-finite laws `ν i` on a finite product are their own biorthogonal tests
+at `r`, then the coordinates with the conjugate laws are their own tests at the conjugate
+exponent. -/
+theorem map_star {ν : ι → Measure 𝕜} [∀ i, SigmaFinite (ν i)] {s : ℝ≥0∞} [r.HolderConjugate s]
+    (h : BiorthogonalAt (fun i (z : ι → 𝕜) ↦ z i) (fun i z ↦ z i) r (Measure.pi ν)) :
+    BiorthogonalAt (fun i (z : ι → 𝕜) ↦ z i) (fun i z ↦ z i) s
+      (Measure.pi fun i ↦ (ν i).map star) := by
+  have : s.HolderConjugate r := (inferInstance : r.HolderConjugate s).symm
+  have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  have (i : ι) : SigmaFinite ((ν i).map star) :=
+    (MeasurableEquiv.ofInvolutive star star_involutive hstar).sigmaFinite_map
+  have hφ : MeasurePreserving (fun (z : ι → 𝕜) (i : ι) ↦ star (z i)) (Measure.pi ν)
+      (Measure.pi fun i ↦ (ν i).map star) :=
+    measurePreserving_pi _ _ fun i ↦ hstar.measurePreserving (ν i)
+  have hmem {t : ℝ≥0∞} (i : ι) (hi : MemLp (fun z : ι → 𝕜 ↦ z i) t (Measure.pi ν)) :
+      MemLp (fun z : ι → 𝕜 ↦ z i) t (Measure.pi fun i ↦ (ν i).map star) := by
+    rw [← hφ.map_eq]
+    exact (memLp_map_measure_iff (continuous_apply i).aestronglyMeasurable hφ.aemeasurable).2
+      hi.star
+  have hint (i j : ι) : ∫ z : ι → 𝕜, z i * conj (z j) ∂(Measure.pi fun i ↦ (ν i).map star) =
+      ∫ z : ι → 𝕜, z j * conj (z i) ∂(Measure.pi ν) := by
+    have hcont : Continuous fun z : ι → 𝕜 ↦ z i * conj (z j) :=
+      (continuous_apply i).mul (RCLike.continuous_conj.comp (continuous_apply j))
+    rw [← hφ.map_eq, integral_map hφ.aemeasurable hcont.aestronglyMeasurable]
+    simp [mul_comm]
+  refine ⟨fun i ↦ hmem i ?_, fun i ↦ hmem i ?_, fun i ↦ (hint i i).trans
+    (h.integral_mul_conj_self i), fun i j hij ↦ (hint i j).trans
+    (h.integral_mul_conj_of_ne hij.symm)⟩
+  · simpa only [ENNReal.HolderConjugate.conjExponent_eq (p := r) (q := s)] using h.memLp_right i
+  · simpa only [ENNReal.HolderConjugate.conjExponent_eq (p := s) (q := r)] using h.memLp_left i
+
 end TauCeti.BiorthogonalAt
 
 namespace MeasureTheory.Measure
@@ -148,6 +192,25 @@ theorem lawNorm_map_star [SigmaFinite ν] (x : ι → F) :
     (fun _ : ι ↦ (continuous_star.measurable : Measurable (star : 𝕜 → 𝕜)).aemeasurable)]
   simpa only [Function.comp_def, RCLike.star_def] using
     eLpNorm_map_measure hsum.aestronglyMeasurable hm.aemeasurable
+
+variable (ν) in
+/-- A double random sum with the conjugate pushforward law is a sum of conjugated products of row
+and column coefficients with the original σ-finite law, at every moment. -/
+theorem doubleNorm_map_star {κ : Type*} [Fintype κ] [SigmaFinite ν] (x : ι × κ → F) :
+    doubleNorm (ν.map star) s x =
+      eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, conj (z.1 ij.1 * z.2 ij.2) • x ij) s
+        ((Measure.pi fun _ ↦ ν).prod (Measure.pi fun _ ↦ ν)) := by
+  have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  have : SigmaFinite (ν.map star) :=
+    (MeasurableEquiv.ofInvolutive star star_involutive hstar).sigmaFinite_map
+  have hι : Measurable (fun z : ι → 𝕜 ↦ fun i ↦ star (z i)) := by fun_prop
+  have hκ : Measurable (fun z : κ → 𝕜 ↦ fun i ↦ star (z i)) := by fun_prop
+  have hsum : Continuous
+      (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, (z.1 ij.1 * z.2 ij.2) • x ij) := by fun_prop
+  rw [doubleNorm_eq_eLpNorm_sum, ← Measure.pi_map_pi (fun _ : ι ↦ hstar.aemeasurable),
+    ← Measure.pi_map_pi (fun _ : κ ↦ hstar.aemeasurable), Measure.map_prod_map _ _ hι hκ,
+    eLpNorm_map_measure hsum.aestronglyMeasurable (hι.prodMap hκ).aemeasurable]
+  simp only [Function.comp_def, Prod.map_fst, Prod.map_snd, RCLike.star_def, map_mul]
 
 variable [IsProbabilityMeasure ν]
 
@@ -250,5 +313,29 @@ theorem IsStandardGaussianLaw.biorthogonalAt_self (hν : IsStandardGaussianLaw �
     TauCeti.BiorthogonalAt ξ ξ p μ :=
   hi.biorthogonalAt_self_of_hasLaw hξ (hν.memLp_id hp)
     (hν.memLp_id (ENNReal.conjExponent_ne_top hp₁)) hν.integral_id hν.integral_norm_sq
+
+/-- Products of independent coordinates with a common unit law over distinct finite sets of indices
+are biorthogonal to themselves at every exponent. -/
+theorem IsUnitLaw.biorthogonalAt_finsetProd {κ : Type*} {z : κ → Ω → 𝕜} {A : ι → Finset κ}
+    (hν : IsUnitLaw ν) (hi : iIndepFun z μ) (hz : ∀ q, HasLaw (z q) ν μ)
+    (hA : Function.Injective A) (p : ℝ≥0∞) :
+    TauCeti.BiorthogonalAt (fun i ω ↦ ∏ q ∈ A i, z q ω) (fun i ω ↦ ∏ q ∈ A i, z q ω) p μ :=
+  have := hi.isProbabilityMeasure
+  have hmem (r : ℝ≥0∞) (q : κ) : MemLp (z q) r μ :=
+    ((hz q).memLp hν.memLp_id_top).mono_exponent le_top
+  have hsecond (q : κ) : ∫ ω, ‖z q ω‖ ^ 2 ∂μ = 1 :=
+    have := (hz q).isProbabilityMeasure_iff.1 this
+    ((hz q).integral_comp (f := fun z : 𝕜 ↦ ‖z‖ ^ 2) (by fun_prop)).trans hν.integral_norm_sq
+  hi.biorthogonalAt_finsetProd (hmem p) (hmem _)
+    (fun q ↦ (hz q).integral_eq.trans hν.integral_id) hsecond hA
+
+/-- The products of one coordinate from each of finitely many families are biorthogonal to
+themselves at every exponent, when all coordinates are independent with a common unit law. -/
+theorem IsUnitLaw.biorthogonalAt_prod_apply {κ : Type*} [Fintype κ] {z : κ × ι → Ω → 𝕜}
+    (hν : IsUnitLaw ν) (hi : iIndepFun z μ) (hz : ∀ q, HasLaw (z q) ν μ) (p : ℝ≥0∞) :
+    TauCeti.BiorthogonalAt (fun (i : κ → ι) ω ↦ ∏ j, z (j, i j) ω)
+      (fun i ω ↦ ∏ j, z (j, i j) ω) p μ := by
+  simpa only [Function.prod_finsetGraph] using
+    hν.biorthogonalAt_finsetProd hi hz Function.finsetGraph_injective p
 
 end MeasureTheory.Measure

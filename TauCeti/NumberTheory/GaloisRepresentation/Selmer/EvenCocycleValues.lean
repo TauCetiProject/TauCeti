@@ -79,7 +79,7 @@ theorem apply_pow_mul_mul_div_eq_two_nsmul_of_mem_evenCocycles
     rwa [TauCeti.cyclotomicCharacter_algAutCongr]
   have h_inv : z (σ u)⁻¹ = -z u := by
     rw [apply_inv_eq_neg_of_mem_cocycleSelmerModule ((evenCocycles_def hc).le hz)
-      (tateTwistChar_smul_eq_self (hσ hu)), hconj]
+      fun _ ↦ tateTwistChar_smul_eq_self (hσ hu) _, hconj]
   rw [hcoc, h_pow, h_kill, zero_add, hδ', hcoc, hcoc, tateTwistChar_smul_eq_self hg, hconj,
     map_mul, mul_smul, tateTwistChar_smul_eq_self (hσ hg), tateTwistChar_smul_eq_self hg,
     div_eq_mul_inv, hcoc, tateTwistChar_smul_eq_self hu, h_inv, add_neg_cancel, add_zero,

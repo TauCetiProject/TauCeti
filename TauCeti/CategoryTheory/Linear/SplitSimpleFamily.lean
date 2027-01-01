@@ -16,6 +16,7 @@ public import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.CategoryTheory.Linear.EndScalars
+import TauCeti.CategoryTheory.Preadditive.HomOrthogonal
 
 /-!
 # Split simple families and dual bases of morphisms over a commutative semiring
@@ -231,16 +232,6 @@ theorem sum_dual_eq [Fintype κ] (hc : ∀ j k, b j ≫ c k = if j = k then 𝟙
 end Naturality
 
 end Module.Basis
-
-/-- Isomorphic members of a hom-orthogonal family have the same index, if one of them has more than
-one endomorphism. -/
-theorem CategoryTheory.HomOrthogonal.eq_of_iso {C : Type*} [Category* C] {ι : Type*} {S : ι → C}
-    (hS : HomOrthogonal S) {i j : ι} [Nontrivial (End (S i))] (e : S i ≅ S j) : i = j := by
-  by_contra h
-  have : Subsingleton (S i ⟶ S j) := hS h
-  refine not_subsingleton (End (S i)) ⟨fun f g ↦ End.ext ?_⟩
-  rw [← cancel_mono e.hom]
-  exact Subsingleton.elim _ _
 
 namespace TauCeti
 

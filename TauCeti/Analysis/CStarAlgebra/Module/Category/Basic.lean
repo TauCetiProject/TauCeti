@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
+public import TauCeti.Analysis.CStarAlgebra.Module.Action
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 import TauCeti.Analysis.Normed.Module.Basic
 
@@ -24,6 +26,9 @@ Hilbert C⋆-module unitaries `TauCeti.CStarModuleUnitary`. When `A` is a C⋆-a
 norm makes `HilbertModuleCat A` a `TauCeti.CStarCategory`, whose endomorphism C⋆-algebras are the
 C⋆-algebras `AdjointableMap A E E`. Its zero objects are the zero modules.
 
+Over a unital coefficient ring `B`, forgetting the norm and the inner product is an additive
+functor from right Hilbert `B`-modules to right `B`-modules.
+
 ## Main definitions
 
 * `TauCeti.HilbertModuleCat A`: the category, with object constructor `of`.
@@ -35,6 +40,8 @@ C⋆-algebras `AdjointableMap A E E`. Its zero objects are the zero modules.
 * `TauCeti.CStarModuleUnitary.toHilbertModuleCatIso`: a module unitary as a categorical
   isomorphism.
 * `TauCeti.HilbertModuleCat.endStarAlgEquiv`: `End X` is `⋆`-isomorphic to `AdjointableMap A X X`.
+* `TauCeti.HilbertModuleCat.hasForgetToModuleCat`: over a unital coefficient ring `B`, the
+  forgetful functor from `HilbertModuleCat Bᵐᵒᵖ` to `ModuleCat Bᵐᵒᵖ`.
 
 ## Main results
 
@@ -314,6 +321,45 @@ def endStarAlgEquiv (X : HilbertModuleCat.{v} A) : End X ≃⋆ₐ[ℂ] Adjointa
 /-- Inverse evaluation of `HilbertModuleCat.endStarAlgEquiv`. -/
 @[simp] theorem endStarAlgEquiv_symm_apply (T : AdjointableMap A X X) :
     X.endStarAlgEquiv.symm T = End.of (ofHom T) := (rfl)
+
+/-! ### The forgetful functor to modules
+
+The functor is exposed, like the category itself, so that its values are the bundled modules by
+definition. -/
+
+@[expose] section Forget
+
+variable {B : Type u} [SeminormedRing B] [StarRing B] [Module ℂ B] [StarModule ℂ B]
+  [PartialOrder B]
+
+/-- Over a unital coefficient ring `B`, a bundled right Hilbert `B`-module is a right `B`-module.
+This is the structure `CStarModule.module`, with the given scalar multiplication. It is an instance
+for right modules only, so that for `B = ℂ` it does not compete with the complex vector space
+structure `HilbertModuleCat.normedSpace`. -/
+instance instModuleMulOpposite (X : HilbertModuleCat.{v} Bᵐᵒᵖ) : Module Bᵐᵒᵖ X :=
+  CStarModule.module Bᵐᵒᵖ X
+
+/-- Over a unital coefficient ring, the forgetful functor from right Hilbert C⋆-modules and
+adjointable operators to right modules and linear maps. -/
+instance hasForgetToModuleCat : HasForget₂ (HilbertModuleCat.{v} Bᵐᵒᵖ) (ModuleCat.{v} Bᵐᵒᵖ) where
+  forget₂.obj X := ModuleCat.of Bᵐᵒᵖ X
+  forget₂.map f := ModuleCat.ofHom f.hom.toCoeffLinearMap
+  forget_comp := CategoryTheory.Functor.ext (fun _ ↦ rfl) fun X Y f ↦ by ext x; simp
+
+/-- The module underlying a right Hilbert C⋆-module. -/
+@[simp] theorem forget₂_moduleCat_obj (X : HilbertModuleCat.{v} Bᵐᵒᵖ) :
+    (forget₂ (HilbertModuleCat.{v} Bᵐᵒᵖ) (ModuleCat.{v} Bᵐᵒᵖ)).obj X = ModuleCat.of Bᵐᵒᵖ X := (rfl)
+
+/-- The linear map underlying a morphism of right Hilbert C⋆-modules. -/
+@[simp] theorem forget₂_moduleCat_map {X Y : HilbertModuleCat.{v} Bᵐᵒᵖ} (f : X ⟶ Y) :
+    (forget₂ (HilbertModuleCat.{v} Bᵐᵒᵖ) (ModuleCat.{v} Bᵐᵒᵖ)).map f =
+      ModuleCat.ofHom f.hom.toCoeffLinearMap := (rfl)
+
+instance additive_forget₂_moduleCat :
+    (forget₂ (HilbertModuleCat.{v} Bᵐᵒᵖ) (ModuleCat.{v} Bᵐᵒᵖ)).Additive where
+  map_add {_ _ f g} := by simp [ModuleCat.ofHom_add]
+
+end Forget
 
 /-! ### Zero objects -/
 

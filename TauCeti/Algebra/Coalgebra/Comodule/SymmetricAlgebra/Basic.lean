@@ -6,11 +6,12 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
+public import TauCeti.Algebra.Coalgebra.Comodule.OfSubmodule
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import TauCeti.RingTheory.GradedAlgebra.DecomposeTensor
 
+import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -20,12 +21,13 @@ The symmetric algebra of a right comodule over a commutative bialgebra has a mul
 coaction extending the coaction of its generators. Every homogeneous piece is stable under this
 coaction. Applied to the dual of a finite-dimensional representation, this is the graded
 homogeneous-coordinate algebra for its projective space, used in constructing projective orbits
-and homogeneous spaces.
+and homogeneous spaces. As for exterior powers, the grading makes the homogeneous pieces comodules
+in their own right without any flatness (`TauCeti.Comodule.symmetricPower`).
 
 The construction works over commutative semirings and requires neither freeness nor flatness.
 The comodule structure is selected explicitly, rather than installed as a global instance.
-Comodule morphisms induce morphisms of symmetric algebras, and algebra-valued points act by
-algebra homomorphisms on scalar extensions.
+Comodule morphisms induce morphisms of symmetric algebras and of symmetric powers, and
+algebra-valued points act by algebra homomorphisms on scalar extensions.
 
 The construction and proof organization adapt
 `TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Basic`; the symmetric algebra uses Mathlib's
@@ -157,6 +159,17 @@ theorem symmetricAlgebra_coact :
       (symmetricAlgebraCoact R H M).toLinearMap :=
   (rfl)
 
+/-- Applying the algebra map that extends `f` to the coaction of a generator applies `f` to the
+coaction of `M`. -/
+theorem _root_.LinearMap.rTensor_lift_coact_ι {A : Type*} [CommSemiring A] [Algebra R A]
+    (f : M →ₗ[R] A) (m : M) :
+    Algebra.TensorProduct.rTensor H (SymmetricAlgebra.lift f)
+        (coact (R := R) (C := H) (SymmetricAlgebra.ι R M m)) =
+      f.rTensor H (coact (R := R) (C := H) m) := by
+  rw [symmetricAlgebra_coact, AlgHom.toLinearMap_apply, symmetricAlgebraCoact_ι,
+    ← AlgHom.rTensor_toLinearMap_apply, ← LinearMap.rTensor_comp_apply, AlgHom.toLinearMap_eq_coe,
+    SymmetricAlgebra.lift_comp_ι]
+
 namespace Hom
 
 variable (R H M) in
@@ -185,17 +198,12 @@ private theorem symmetricAlgebraCoact_comp_map (f : Hom R H M N) :
       (symmetricAlgebraCoact R H N).comp (SymmetricAlgebra.map R f.toLinearMap) := by
   apply SymmetricAlgebra.algHom_ext
   ext m
-  have hmap (z : M ⊗[R] H) :
-      Algebra.TensorProduct.map (SymmetricAlgebra.map R f.toLinearMap) (AlgHom.id R H)
-          ((SymmetricAlgebra.ι R M).rTensor H z) =
-        (SymmetricAlgebra.ι R N).rTensor H (TensorProduct.map f.toLinearMap LinearMap.id z) := by
-    induction z using TensorProduct.inductionOn with
-    | tmul m h => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  simp only [← AlgHom.toLinearMap_eq_coe, LinearMap.comp_apply,
-    AlgHom.toLinearMap_apply, AlgHom.comp_apply,
-    symmetricAlgebraCoact_ι, hmap, Hom.map_coact_apply, SymmetricAlgebra.map_apply_ι,
-    Hom.coe_toLinearMap]
+  have h := (SymmetricAlgebra.ι R N ∘ₗ f.toLinearMap).rTensor_lift_coact_ι (H := H) m
+  rw [symmetricAlgebra_coact, AlgHom.toLinearMap_apply, LinearMap.rTensor_comp_apply,
+    LinearMap.rTensor_def H f.toLinearMap, f.map_coact_apply] at h
+  have hmap : SymmetricAlgebra.lift (SymmetricAlgebra.ι R N ∘ₗ f.toLinearMap) =
+      SymmetricAlgebra.map R f.toLinearMap := (SymmetricAlgebra.map_unique _ _ _).1 (by simp)
+  simpa [hmap, Algebra.TensorProduct.rTensor] using h
 
 /-- The map of symmetric algebras induced by a comodule morphism, as a comodule morphism. -/
 noncomputable def symmetricAlgebraMap (f : Hom R H M N) :
@@ -282,6 +290,122 @@ theorem symmetricPowerSubcomodule_toSubmodule (n : ℕ) :
 theorem mem_symmetricPowerSubcomodule {n : ℕ} {x : SymmetricAlgebra R M} :
     x ∈ symmetricPowerSubcomodule R H M n ↔ x ∈ SymmetricAlgebra.homogeneousSubmodule R M n :=
   Iff.rfl
+
+variable (R H M) in
+/-- The coaction on the `n`th symmetric power, obtained by restricting the multiplicative coaction
+on the symmetric algebra to its homogeneous degree `n`. -/
+noncomputable def symmetricPowerCoact (n : ℕ) : SymmetricAlgebra.homogeneousSubmodule R M n →ₗ[R]
+    SymmetricAlgebra.homogeneousSubmodule R M n ⊗[R] H :=
+  (SymmetricAlgebra.homogeneousSubmodule R M n).inducedCoact
+    (DirectSum.subtype_rTensor_injective (SymmetricAlgebra.homogeneousSubmodule R M) H n)
+    fun _ hx ↦ DirectSum.decomposeTensor_apply (ℳ := SymmetricAlgebra.homogeneousSubmodule R M)
+      (N := H) ▸ symmetricAlgebraCoact_mem_decomposeTensor hx
+
+/-- Including the symmetric-power coaction recovers the coaction on the symmetric algebra. -/
+@[simp]
+theorem subtype_rTensor_symmetricPowerCoact (n : ℕ)
+    (x : SymmetricAlgebra.homogeneousSubmodule R M n) :
+    (SymmetricAlgebra.homogeneousSubmodule R M n).subtype.rTensor H
+      (symmetricPowerCoact R H M n x) = symmetricAlgebraCoact R H M x :=
+  Submodule.subtype_rTensor_inducedCoact ..
+
+/-- The coaction on the zeroth symmetric power is trivial. -/
+@[simp]
+theorem symmetricPowerCoact_zero (x : SymmetricAlgebra.homogeneousSubmodule R M 0) :
+    symmetricPowerCoact R H M 0 x = x ⊗ₜ 1 :=
+  Submodule.inducedCoact_of_le_span_singleton _ _
+    ((pow_zero (LinearMap.range (SymmetricAlgebra.ι R M))).trans Submodule.one_eq_span).le
+    (by simp [Algebra.TensorProduct.one_def]) x
+
+variable (R H M) in
+/-- The `n`th symmetric power of a comodule. This is not a global instance: select it explicitly,
+as with `Comodule.exteriorPower`. No flatness hypothesis on `H` is needed. -/
+@[implicit_reducible]
+noncomputable def symmetricPower (n : ℕ) :
+    Comodule R H (SymmetricAlgebra.homogeneousSubmodule R M n) :=
+  (SymmetricAlgebra.homogeneousSubmodule R M n).toComodule
+    (DirectSum.subtype_rTensor_injective (SymmetricAlgebra.homogeneousSubmodule R M) (H ⊗[R] H) n)
+    fun _ hx ↦ DirectSum.decomposeTensor_apply (ℳ := SymmetricAlgebra.homogeneousSubmodule R M)
+      (N := H) ▸ symmetricAlgebraCoact_mem_decomposeTensor hx
+
+attribute [local instance] symmetricPower
+
+/-- The symmetric-power comodule has the homogeneous restriction coaction. -/
+@[simp]
+theorem symmetricPower_coact (n : ℕ) :
+    coact (R := R) (C := H) (M := SymmetricAlgebra.homogeneousSubmodule R M n) =
+      symmetricPowerCoact R H M n :=
+  Submodule.toComodule_coact ..
+
+variable (R H M) in
+/-- The inclusion of a homogeneous symmetric power into the symmetric algebra, as a comodule
+morphism. -/
+noncomputable def Hom.symmetricPowerSubtype (n : ℕ) :
+    Hom R H (SymmetricAlgebra.homogeneousSubmodule R M n) (SymmetricAlgebra R M) :=
+  (SymmetricAlgebra.homogeneousSubmodule R M n).comoduleSubtype _ _
+
+@[simp]
+theorem Hom.symmetricPowerSubtype_toLinearMap (n : ℕ) :
+    (symmetricPowerSubtype R H M n).toLinearMap =
+      (SymmetricAlgebra.homogeneousSubmodule R M n).subtype :=
+  Submodule.comoduleSubtype_toLinearMap ..
+
+@[simp]
+theorem Hom.symmetricPowerSubtype_apply (n : ℕ)
+    (x : SymmetricAlgebra.homogeneousSubmodule R M n) :
+    symmetricPowerSubtype R H M n x = (x : SymmetricAlgebra R M) :=
+  Submodule.comoduleSubtype_apply ..
+
+namespace Hom
+
+/-- The map of symmetric powers induced by a comodule morphism, as a comodule morphism. -/
+noncomputable def symmetricPowerMap (n : ℕ) (f : Hom R H M N) :
+    Hom R H (SymmetricAlgebra.homogeneousSubmodule R M n)
+      (SymmetricAlgebra.homogeneousSubmodule R N n) where
+  toLinearMap := SymmetricAlgebra.homogeneousSubmoduleMapₛₗ f.toLinearMap n
+  map_coact := map_coact_of_comp_eq ((symmetricAlgebraMap f).comp (symmetricPowerSubtype R H M n))
+    (symmetricPowerSubtype R H N n)
+    (by simpa using
+      DirectSum.subtype_rTensor_injective (SymmetricAlgebra.homogeneousSubmodule R N) H n)
+    (LinearMap.ext fun x ↦ by simp [SymmetricAlgebra.mapₛₗ_eq_map])
+
+@[simp]
+theorem symmetricPowerMap_toLinearMap (n : ℕ) (f : Hom R H M N) :
+    (symmetricPowerMap n f).toLinearMap =
+      SymmetricAlgebra.homogeneousSubmoduleMapₛₗ f.toLinearMap n :=
+  (rfl)
+
+/-- The map of symmetric powers is the restriction of the map of symmetric algebras. -/
+@[simp]
+theorem coe_symmetricPowerMap_apply (n : ℕ) (f : Hom R H M N)
+    (x : SymmetricAlgebra.homogeneousSubmodule R M n) :
+    (symmetricPowerMap n f x : SymmetricAlgebra R N) = SymmetricAlgebra.map R f.toLinearMap x := by
+  simp [← Hom.coe_toLinearMap, SymmetricAlgebra.mapₛₗ_eq_map]
+
+/-- Symmetric-power maps preserve identity morphisms. -/
+@[simp]
+theorem symmetricPowerMap_id (n : ℕ) :
+    symmetricPowerMap n (𝟙 (ComoduleCat.of R H M)) =
+      𝟙 (ComoduleCat.of R H (SymmetricAlgebra.homogeneousSubmodule R M n)) := by
+  ext x
+  simp [← ComoduleCat.ofHom_id, id_apply]
+
+/-- Symmetric-power maps preserve composition. -/
+@[simp]
+theorem symmetricPowerMap_comp (n : ℕ) (g : Hom R H N P) (f : Hom R H M N) :
+    symmetricPowerMap n (g.comp f) = (symmetricPowerMap n g).comp (symmetricPowerMap n f) := by
+  ext x
+  simp [← AlgHom.comp_apply, SymmetricAlgebra.map_comp_map]
+
+/-- Symmetric-power maps commute with the inclusions into the symmetric algebras. -/
+@[simp]
+theorem symmetricPowerSubtype_comp_symmetricPowerMap (n : ℕ) (f : Hom R H M N) :
+    (symmetricPowerSubtype R H N n).comp (symmetricPowerMap n f) =
+      (symmetricAlgebraMap f).comp (symmetricPowerSubtype R H M n) := by
+  ext x
+  simp
+
+end Hom
 
 end SymmetricPower
 

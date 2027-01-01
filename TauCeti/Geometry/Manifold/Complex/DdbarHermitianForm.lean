@@ -219,6 +219,15 @@ theorem Compatible.isRelEigenvalueVector_self_iff (x : X)
   exact TauCeti.isRelEigenvalueVector_self_iff (hκ.invariant.isSymm_twoFormSesqForm x)
     fun _ ↦ hκ.re_twoFormSesqForm_apply_self_pos x
 
+/-- The Hermitian form of a compatible two-form admits an orthonormal family indexed by the
+complex dimension at each point. -/
+theorem Compatible.exists_orthonormal_family (x : X) :
+    ∃ b : Fin (finrank ℂ E) → E,
+      ∀ i j, twoFormHermitianForm E κ.val x (b i) (b j) = if i = j then 1 else 0 := by
+  obtain ⟨b, hb⟩ :=
+    (isRelEigenvalueVector_def _ _ _).1 ((hκ.isRelEigenvalueVector_self_iff x).2 rfl)
+  exact ⟨b, fun i j ↦ (hb i j).1⟩
+
 end SmoothTwoForm
 
 end TauCeti

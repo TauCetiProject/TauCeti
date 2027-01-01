@@ -21,8 +21,6 @@ import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
-import Mathlib.Geometry.Manifold.MFDeriv.Atlas
-import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
@@ -165,8 +163,7 @@ gives a map `ℓ ∘ φ ∘ u` differentiable at `z`, for every real linear `ℓ
 private lemma differentiableAt_comp_extChartAt_comp {u : ℂ → M} {z : ℂ} {x₀ : M}
     (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u z) (hz : u z ∈ (chartAt H x₀).source) (ℓ : E →L[ℝ] ℂ) :
     DifferentiableAt ℝ (fun w ↦ ℓ (extChartAt I x₀ (u w))) z :=
-  ℓ.differentiableAt.comp z
-    (mdifferentiableAt_iff_differentiableAt.1 ((mdifferentiableAt_extChartAt hz).comp z hu))
+  ℓ.differentiableAt.comp z (hu.differentiableAt_extChartAt_comp (by rwa [extChartAt_source]))
 
 /-- Near a point `z₀` at which the derivative of `u` is injective, a real linear map `ℓ` from the
 model to `ℂ` turns `u`, read in the chart centred at `u z₀`, into a local diffeomorphism of `ℂ`:

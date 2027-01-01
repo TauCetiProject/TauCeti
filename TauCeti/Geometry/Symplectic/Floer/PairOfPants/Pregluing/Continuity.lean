@@ -9,13 +9,10 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Constraint
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton
-import TauCeti.Analysis.Calculus.FDeriv.UniformConvergence
-import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
-import TauCeti.Analysis.Sobolev.Strip.Increment
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Continuity.BandChart
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Continuity
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Continuity of glued pairs of pants in the gluing parameter
@@ -41,12 +38,15 @@ The estimate for the orthonormal jets splits `S` into three parts.
 
 * On the truncation of `S` at the height `R₀ + 2`, a compact set, `w_R → w_{R₀}` uniformly with
   first derivatives, since `w_R` is smooth in `R` and the point together
-  (`TauCeti.Floer.contDiffOn_uncurry_preglueEnd`).
+  (`TauCeti.Floer.contDiffOn_uncurry_preglueEnd`,
+  `TauCeti.ConformalSobolev.IsWeight.`
+  `tendsto_eLpNorm_indicator_orthonormalJet_sub_of_contDiffOn_uncurry`).
 * On the ends other than `q`, both maps are `u`.
 * Beyond the height `R₀ + 2` of the end `q`, read in the positive end chart, `w_R` is the translate
   `v(s - 2R, t)`. The translation estimate on the strip bounds the `Lᵖ` norm of the jet of the
-  difference by `2 |R - R₀|` times that of the jet of `∂s v`
-  (`TauCeti.StripSobolev.eLpNorm_jet_comp_add_sub_comp_add_le`).
+  difference by a multiple of `|R - R₀|` times that of the jet of `∂s v`
+  (`TauCeti.ConformalBandChart.`
+  `tendsto_eLpNorm_indicator_orthonormalJet_preglueEndChart_sub`).
 
 This is the counterpart, at an end of the pair of pants, of
 `TauCeti.Geometry.Symplectic.Floer.Pregluing.Continuity` for glued cylinders.
@@ -71,80 +71,6 @@ namespace TauCeti.Floer
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {q : Puncture} {x : ℝ → V}
   {u v : ℝ × ℝ → V} {p : ℝ≥0∞} [Fact (1 ≤ p)] {R₀ : ℝ}
 
-omit [Fact (1 ≤ p)] in
-/-- On the truncation at the height `R₀ + 2` the orthonormal jets of `w_R - w_{R₀}` tend to zero in
-`Lᵖ` as `R → R₀`, by `C¹` convergence on a compact set. -/
-private theorem tendsto_eLpNorm_indicator_truncation_orthonormalJet_preglueEnd_sub
-    (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR₀ : 1 < R₀) :
-    Tendsto (fun R ↦ eLpNorm ((Complex.equivRealProdCLM.symm ⁻¹' truncation (R₀ + 2)).indicator
-      (orthonormalJet cylindricalWeight (preglueEnd q x u v R - preglueEnd q x u v R₀))) p
-        (areaMeasure thricePuncturedSphereReal cylindricalWeight)) (𝓝 R₀) (𝓝 0) := by
-  have hw {R : ℝ} (hR : 1 < R) := contDiffOn_preglueEnd (q := q) hx hxp hu hv hvp hR.le
-  obtain ⟨h₀, h₁⟩ := (contDiffOn_uncurry_preglueEnd (q := q) hx hxp hu hv
-    hvp).tendstoLocallyUniformlyOn_and_fderiv_of_uncurry (Ioi_mem_nhds hR₀)
-      isOpen_thricePuncturedSphereReal
-  -- Clamp the parameter away from `1`, which does not change it near `R₀`.
-  obtain ⟨c, hc1, hcR⟩ := exists_between hR₀
-  have hclamp : Tendsto (fun R ↦ max R c) (𝓝 R₀) (𝓝 R₀) := by
-    simpa [hcR.le] using (tendsto_id (x := 𝓝 R₀)).max (tendsto_const_nhds (x := c))
-  have hw' (R : ℝ) := hw (hc1.trans_le (le_max_right R c))
-  have h := isWeight_cylindricalWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub
-    (isCompact_preimage_truncation (R₀ + 2))
-    (preimage_truncation_subset_thricePuncturedSphereReal (R₀ + 2)) p
-    (hw hR₀) hw' (g := fun _ ↦ preglueEnd q x u v R₀)
-    (.of_forall fun R ↦ aestronglyMeasurable_orthonormalJet isWeight_cylindricalWeight
-      ((hw' R).sub (hw hR₀)))
-    (h₀.comp_tendsto hclamp) (h₁.comp_tendsto hclamp) (.of_forall fun _ _ _ ↦ .rfl)
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_nhds hcR] with R hR
-  rw [max_eq_left hR]
-
-/-- Beyond the height `R₀ + 2` of the end `q` the orthonormal jet of `w_R - w_{R₀}` is at most a
-multiple of `|R - R₀|` in `Lᵖ`, for `R` near `R₀`: read in the end chart, both maps are translates
-of `v`. -/
-private theorem eLpNorm_indicator_orthonormalJet_preglueEnd_sub_le (hpt : p ≠ ∞)
-    (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (hv : ContDiff ℝ 2 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR₀ : 1 < R₀) {R : ℝ}
-    (hR : 1 < R) (hRR₀ : R < R₀ + 1) :
-    eLpNorm ({z | R₀ + 2 < (positiveEndCoord q z).1}.indicator
-        (orthonormalJet cylindricalWeight (preglueEnd q x u v R - preglueEnd q x u v R₀))) p
-      (areaMeasure thricePuncturedSphereReal cylindricalWeight) ≤
-        ENNReal.ofReal (5 * Real.pi * (5 * Real.pi + 2)) *
-          (‖-(2 * R) - -(2 * R₀)‖ₑ *
-            eLpNorm (jet fun z ↦ fderiv ℝ v z (1, 0)) p stripMeasure) := by
-  have hd := (contDiffOn_preglueEnd (q := q) hx hxp hu (hv.of_le one_le_two) hvp hR.le).sub
-    (contDiffOn_preglueEnd (q := q) hx hxp hu (hv.of_le one_le_two) hvp hR₀.le)
-  have hΦ := positiveEndBandChart_chart q
-  refine ((positiveEndBandChart q).eLpNorm_indicator_orthonormalJet_le isWeight_cylindricalWeight
-    hpt (measurableSet_lt measurable_const (measurable_positiveEndCoord q).fst)
-    (fun ζ ↦ by rw [hΦ, mem_ofPred_eq, fst_positiveEndCoord_positiveEndChart])
-    (fun ζ hζ ↦ ⟨one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ,
-      positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi q (by linarith)⟩)
-    (aestronglyMeasurable_orthonormalJet isWeight_cylindricalWeight hd)
-    (fun ζ hζ ↦ (hd.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds (hΦ ▸
-      positiveEndChart_mem_thricePuncturedSphereReal (by linarith)))).differentiableAt
-        one_ne_zero)).trans ?_
-  gcongr
-  -- Beyond that height both pre-glued maps are translates of `v`.
-  have he : {ζ : ℝ × ℝ | R₀ + 2 < ζ.1}.indicator
-      (jet ((preglueEnd q x u v R - preglueEnd q x u v R₀) ∘ (positiveEndBandChart q).chart)) =
-        {ζ : ℝ × ℝ | R₀ + 2 < ζ.1}.indicator
-          (jet fun z ↦ v (z + (-(2 * R), 0)) - v (z + (-(2 * R₀), 0))) := by
-    refine indicator_congr fun ζ (hζ : R₀ + 2 < ζ.1) ↦ ?_
-    have h {R' : ℝ} (hR' : 1 < R') (hR'ζ : R' < R₀ + 1) :=
-      preglueEnd_comp_positiveEndChart_eventuallyEq (q := q) (x := x) (u := u) hxp hvp
-        (zero_le_one.trans hR'.le) (ζ := ζ) (by linarith)
-    have he : (preglueEnd q x u v R - preglueEnd q x u v R₀) ∘ positiveEndChart q =ᶠ[𝓝 ζ]
-        fun z ↦ v (z + (-(2 * R), 0)) - v (z + (-(2 * R₀), 0)) := by
-      filter_upwards [h hR hRR₀, h hR₀ (by linarith)] with y hy hy₀
-      simpa [sub_eq_add_neg] using congrArg₂ (· - ·) hy hy₀
-    rw [hΦ, StripSobolev.jet_apply, StripSobolev.jet_apply, he.fderiv_eq, he.eq_of_nhds]
-  refine (congrArg (eLpNorm · p stripMeasure) he).trans_le ?_
-  exact (eLpNorm_indicator_le _
-    (measurableSet_lt measurable_const measurable_fst).nullMeasurableSet).trans
-    (StripSobolev.eLpNorm_jet_comp_add_sub_comp_add_le hv Fact.out (-(2 * R)) (-(2 * R₀)))
-
 /-- **The orthonormal jets of `w_R - w_{R₀}` tend to zero in `Lᵖ(S)` as `R → R₀`.** Let
 `1 ≤ p < ∞` and `R₀ > 1`, let `u` be `C¹` on `S`, `x` a `C¹` loop and `v` a `C²` map, of period one
 in `t`, with the jet of `∂s v` in `Lᵖ` of the strip. Then for `R` near `R₀` the orthonormal jet of
@@ -160,23 +86,26 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_preglueEnd_sub (hpt 
       Tendsto (fun R ↦ eLpNorm (orthonormalJet cylindricalWeight
         (preglueEnd q x u v R - preglueEnd q x u v R₀)) p
           (areaMeasure thricePuncturedSphereReal cylindricalWeight)) (𝓝 R₀) (𝓝 0) := by
+  have hw {R : ℝ} (hR : 1 < R) :=
+    contDiffOn_preglueEnd (q := q) hx hxp hu (hv.of_le one_le_two) hvp hR.le
   refine eventually_memLp_and_tendsto_eLpNorm_of_tendsto_eLpNorm_indicator (T := R₀ + 2)
-    (tendsto_eLpNorm_indicator_truncation_orthonormalJet_preglueEnd_sub hx hxp hu
-      (hv.of_le one_le_two) hvp hR₀) fun r ↦ ?_
+    (isWeight_cylindricalWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_contDiffOn_uncurry
+      (isCompact_preimage_truncation (R₀ + 2))
+      (preimage_truncation_subset_thricePuncturedSphereReal (R₀ + 2)) p
+      (contDiffOn_uncurry_preglueEnd hx hxp hu (hv.of_le one_le_two) hvp) (Ioi_mem_nhds hR₀))
+    fun r ↦ ?_
   by_cases hrq : r = q
   · subst hrq
-    have h0 : Tendsto (fun R ↦ ENNReal.ofReal (5 * Real.pi * (5 * Real.pi + 2)) *
-        (‖-(2 * R) - -(2 * R₀)‖ₑ * eLpNorm (jet fun z ↦ fderiv ℝ v z (1, 0)) p stripMeasure))
-          (𝓝 R₀) (𝓝 0) := by
-      have h : Tendsto (fun R ↦ ‖-(2 * R) - -(2 * R₀)‖ₑ) (𝓝 R₀) (𝓝 0) := by
-        have hc : Continuous fun R ↦ ‖-(2 * R) - -(2 * R₀)‖ₑ := by fun_prop
-        simpa using hc.tendsto R₀
-      simpa using ENNReal.Tendsto.const_mul (ENNReal.Tendsto.mul_const h
-        (.inr hj.eLpNorm_ne_top)) (.inr ENNReal.ofReal_ne_top)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h0
-      (.of_forall fun _ ↦ bot_le) ?_
-    filter_upwards [eventually_gt_nhds hR₀, eventually_lt_nhds (lt_add_one R₀)] with R hR hRR₀
-    exact eLpNorm_indicator_orthonormalJet_preglueEnd_sub_le hpt hx hxp hu hv hvp hR₀ hR hRR₀
+    have hΦ := positiveEndBandChart_chart r
+    simp only [preglueEnd_eq_preglueEndChart, ← hΦ] at hw ⊢
+    exact (positiveEndBandChart r).tendsto_eLpNorm_indicator_orthonormalJet_preglueEndChart_sub
+      isWeight_cylindricalWeight hpt (hΦ ▸ isEndChart_positiveEndChart r)
+      (measurableSet_lt measurable_const (measurable_positiveEndCoord r).fst)
+      (fun ζ ↦ by rw [hΦ, mem_ofPred_eq, fst_positiveEndCoord_positiveEndChart])
+      (fun ζ hζ ↦ hΦ ▸ positiveEndChart_mem_thricePuncturedSphereReal (by linarith))
+      (fun ζ hζ ↦ ⟨one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight r ζ,
+        positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi r (by linarith)⟩)
+      hxp hv hvp hj (by linarith) ((eventually_gt_nhds hR₀).mono fun R hR ↦ (hw hR).sub (hw hR₀))
   · -- On the other ends both maps are `u`.
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_gt_nhds hR₀] with R hR
@@ -209,20 +138,11 @@ theorem exists_tendsto_zero_ae_eq_orthonormalJet_preglueEnd_sub (hpt : p ≠ ∞
           orthonormalJet cylindricalWeight (preglueEnd q x u v R - preglueEnd q x u v R₀) := by
   obtain ⟨hm, ht⟩ := eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_preglueEnd_sub (q := q)
     hpt (hx.of_le one_le_two) hxp (hu.of_le one_le_two) hv hvp hj hR₀
-  have h : ∀ᶠ R in 𝓝 R₀, ∃ δ : W1p V thricePuncturedSphereReal cylindricalWeight p,
-      (δ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-        =ᵐ[areaMeasure thricePuncturedSphereReal cylindricalWeight]
-          orthonormalJet cylindricalWeight (preglueEnd q x u v R - preglueEnd q x u v R₀) := by
-    filter_upwards [hm, eventually_gt_nhds hR₀] with R hR hR1
-    exact ⟨⟨hR.toLp _, toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt
-      ((contDiffOn_preglueEnd (n := 2) hx hxp hu hv hvp hR1.le).sub
-        (contDiffOn_preglueEnd (n := 2) hx hxp hu hv hvp hR₀.le)) hR⟩, hR.coeFn_toLp⟩
-  obtain ⟨δ, hδ⟩ := h.choice
-  refine ⟨δ, tendsto_zero_iff_norm_tendsto_zero.2 ?_, hδ⟩
-  have ht' := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp ht
-  rw [ENNReal.toReal_zero] at ht'
-  refine ht'.congr' (hδ.mono fun R hR ↦ ?_)
-  rw [comp_apply, ← eLpNorm_congr_ae hR, ← Lp.norm_def, Submodule.norm_coe]
+  exact Eventually.exists_tendsto_zero_ae_eq_orthonormalJet
+    ((eventually_gt_nhds hR₀).mono fun R hR ↦
+      toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt
+        ((contDiffOn_preglueEnd (n := 2) hx hxp hu hv hvp hR.le).sub
+          (contDiffOn_preglueEnd (n := 2) hx hxp hu hv hvp hR₀.le))) hm ht
 
 /-- **Convergence of the corrections gives uniform convergence of the corrected pre-glued pairs of
 pants.** Let `2 < p < ∞` and `R₀ > 1`, and let `u`, `x` and `v` be as in
@@ -241,18 +161,13 @@ theorem tendstoUniformlyOn_preglueEnd_add_continuousValue [CompleteSpace V] (hp 
         continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z)
       (fun z ↦ preglueEnd q x u v R₀ z +
         continuousValue p hasBoundedGeometry_cylindricalWeight ξ₀ z) l
-          thricePuncturedSphereReal := by
-  have hw := (eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_preglueEnd_sub (q := q) hpt hx
-    hxp hu hv hvp hj hR₀).2
-  lift p to ℝ≥0 using hpt
-  have hρ := hasBoundedGeometry_cylindricalWeight
-  have hcv := BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1
-    (((continuousValue (V := V) p hρ).continuous.tendsto _).comp hξ)
-  refine TendstoUniformlyOn.add ?_ (hcv.tendstoUniformlyOn (s := thricePuncturedSphereReal))
-  exact hρ.tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub (mod_cast hp)
-    (((eventually_gt_nhds hR₀).filter_mono hl).mono fun R hR ↦
+          thricePuncturedSphereReal :=
+  hasBoundedGeometry_cylindricalWeight.tendstoUniformlyOn_add_continuousValue hp hpt
+    (((eventually_gt_nhds hR₀).filter_mono hl).mono fun _ hR ↦
       (contDiffOn_preglueEnd hx hxp hu (hv.of_le one_le_two) hvp hR.le).sub
-        (contDiffOn_preglueEnd hx hxp hu (hv.of_le one_le_two) hvp hR₀.le)) (hw.mono_left hl)
+        (contDiffOn_preglueEnd hx hxp hu (hv.of_le one_le_two) hvp hR₀.le))
+    ((eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_preglueEnd_sub (q := q) hpt hx hxp hu hv
+      hvp hj hR₀).2.mono_left hl) hξ
 
 end TauCeti.Floer
 
@@ -289,7 +204,6 @@ theorem exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add (ω :
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {z₀ : ℝ × ℝ} {l : V →L[ℝ] ℝ} {A B : ℝ}
     (hB : ∀ᶠ R in atTop, ∀ z ∈ thricePuncturedSphereReal,
@@ -313,29 +227,17 @@ theorem exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add (ω :
               (areaMeasure thricePuncturedSphereReal cylindricalWeight)) z).2.2) +
         ω.floerConformalZerothOrder cylindricalWeight J Ks Kt z (preglueEnd q x u v R z +
           continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) = 0) :
-    ∃ R₀, ContinuousOn ξ (Ioi R₀) := by
-  obtain ⟨r, hr, hcont⟩ :=
-    exists_pos_continuousOn_of_ae_floerConformal_add_of_comp_prod_eq_id (P := ℝ) (F := ℝ)
-      hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt hJc hGc
-      hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt A.toNNReal B
-  -- Beyond some `R₀` all the bounds hold, `ξ_R` is small and the constraint is read on the end.
-  obtain ⟨R₀, hR₀⟩ := eventually_atTop.1 (hB.and (hA.and (hξl.and (hξF.and
-    ((hξ.norm.eventually_le_const (by simpa using hr)).and
-      ((eventually_gt_atTop 1).and (eventually_gt_atTop (-z₀.1 / 2))))))))
-  refine ⟨R₀, hcont (Ioi R₀) (preglueEnd q x u v) (endConstraint q p z₀ l) ξ (fun R hR ↦ ?_)
-    (fun R hR ↦ (hR₀ R (le_of_lt hR)).1) (fun R hR ↦ ?_)
-    ((continuousOn_endConstraint hp hpt q z₀ l).mono fun R hR ↦ ?_) (fun R hR ↦ ?_)
-    (fun R hR ↦ ?_) (fun R hR ↦ ?_) ((continuousOn_const (c := 0)).congr fun R hR ↦ ?_)⟩ <;>
-    obtain ⟨-, hS, hl, hF, hr, h1, hz₀⟩ := hR₀ R (le_of_lt hR)
-  · exact (contDiffOn_preglueEnd (n := 2) hx hxp hu hv hvp h1.le).differentiableOn two_ne_zero
-  · obtain ⟨δ, hδ0, hδ⟩ := exists_tendsto_zero_ae_eq_orthonormalJet_preglueEnd_sub (q := q) hpt hx
-      hxp hu hv hvp hj h1
-    exact ⟨δ, hδ0.mono_left nhdsWithin_le_nhds, nhdsWithin_le_nhds hδ⟩
-  · rw [mem_ofPred_eq]
-    linarith
-  · exact hS.imp fun S hS ↦ ⟨hS.1, hS.2.trans (Real.le_coe_toNNReal A)⟩
-  · exact hr
-  · exact hF
-  · exact hl
+    ∃ R₀, ContinuousOn ξ (Ioi R₀) :=
+  ω.exists_continuousOn_Ioi_of_eventually_ae_floerConformal_add
+    hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt hJc hGc
+    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt
+    ((eventually_ge_atTop 1).mono fun R hR ↦
+      (contDiffOn_preglueEnd (n := 2) hx hxp hu hv hvp hR).differentiableOn two_ne_zero) hB
+    ((eventually_gt_atTop 1).mono fun R hR ↦
+      exists_tendsto_zero_ae_eq_orthonormalJet_preglueEnd_sub hpt hx hxp hu hv hvp hj hR)
+    ((eventually_gt_atTop (-z₀.1 / 2)).mono fun R hR ↦
+      (continuousOn_endConstraint hp hpt q z₀ l).continuousAt
+        ((isOpen_lt continuous_const (by fun_prop)).mem_nhds
+          (show 0 < z₀.1 + 2 * R by linarith))) hA hξ hξl hξF
 
 end TauCeti.SymplecticForm

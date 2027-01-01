@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Derived
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.FiniteQuotient
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Weyl
 
@@ -69,6 +71,8 @@ field of definition and no boundedness of the image of `W` is imposed.
   that both lie over the same element of the Galois group. In characteristic `p` this holds for
   quotients of order prime to `p`
   (`TauCeti.Langlands.ArthurHom.map_langlandsHom_eq_map_weil_of_card_units_cast_ne_zero`).
+* `TauCeti.Langlands.ArthurHom.characterValue_langlandsHom`: it has the same image as `ψ(w)` under
+  every character of `G`.
 
 ## References
 
@@ -176,9 +180,7 @@ noncomputable instance : MulAction (WithConv (H →ₐ[k] k)) (ArthurHom W H) wh
 theorem sl2Points_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (s : SL(2, k)) :
     (g • ψ).sl2Points s = g * ψ.sl2Points s * g⁻¹ := by
   simp only [sl2Points_apply, sl2_smul]
-  have h := CommHopfAlgCat.Hom.mapDomain_smul_apply ψ.sl2 g (CommAlgCat.of k k)
-    ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm s)
-  rwa [HopfAlgebra.extendPoint_self] at h
+  exact ψ.sl2.mapDomain_smul_apply_self g _
 
 /-- Conjugation on the values on `W × SL₂(k)`. -/
 @[simp]
@@ -672,6 +674,21 @@ theorem map_langlandsHom_eq_map_weil [CharZero k] {Γ : Type*} [Monoid Γ] [Fini
     p (ψ.langlandsHom χ w) = p (ψ.weil w) :=
   map_langlandsHom_eq_map_weil_of_card_units_cast_ne_zero
     (Nat.cast_ne_zero.mpr Nat.card_pos.ne') p ψ χ w
+
+/-- Characters of `G` are trivial on the image of `SL₂`. -/
+@[simp]
+theorem characterValue_sl2Points (ψ : ArthurHom W H) (η : GroupLike k H) (s : SL(2, k)) :
+    η.characterValue k (ψ.sl2Points s) = 1 := by
+  rw [sl2Points_apply, GroupLike.characterValue_mapDomain,
+    SpecialLinear.groupLike_eq_one k 2 (ψ.sl2.hom.mapGroupLike η),
+    GroupLike.characterValue_one]
+
+/-- A character of `G` takes the same value at `ψ(w)` and at the value of the Langlands homomorphism
+at `w`. -/
+@[simp]
+theorem characterValue_langlandsHom (ψ : ArthurHom W H) (η : GroupLike k H) (χ : W →* kˣ) (w : W) :
+    η.characterValue k (ψ.langlandsHom χ w) = η.characterValue k (ψ.weil w) := by
+  rw [langlandsHom_apply, pointsHom_cocharacter, map_mul, characterValue_sl2Points, mul_one]
 
 /-- The value of the Langlands homomorphism at `w` is semisimple exactly when `ψ(w)` is. -/
 @[simp]

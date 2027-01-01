@@ -151,6 +151,24 @@ theorem schurWeight_mem_doublyStochastic [DecidableEq ι] (v e : OrthonormalBasi
 
 end OrthonormalBasis
 
+/-- The squared norm of the difference of two operators on an eigenvector of the first is a
+Schur-weighted sum of squared eigenvalue gaps in an orthonormal eigenbasis of the second.
+
+The coordinate computation is adapted from the proof of `CKMA.hoffman_wielandt` in
+lean-CKMA's `CKMA/Analysis/InnerProductSpace/MatrixInequalities.lean`. -/
+theorem TauCeti.norm_sub_apply_sq_eq_sum_schurWeight_mul {T S : E →ₗ[𝕜] E}
+    {u : OrthonormalBasis ι 𝕜 E} {v : OrthonormalBasis κ 𝕜 E} {α : 𝕜} {β : κ → 𝕜}
+    (i : ι) (hT : T (u i) = α • u i) (hS : ∀ j, S (v j) = β j • v j) :
+    ‖(T - S) (u i)‖ ^ 2 = ∑ j, u.schurWeight v i j * ‖α - β j‖ ^ 2 := by
+  rw [← v.sum_sq_norm_inner_right]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  -- In the eigenbasis `v`, the `j`-th coordinate of `S (u i)` is `β j` times that of `u i`.
+  have hSu : ⟪v j, S (u i)⟫_𝕜 = β j * ⟪v j, u i⟫_𝕜 := by
+    simpa only [OrthonormalBasis.repr_apply_apply] using v.repr_apply_of_eigenbasis S hS (u i) j
+  rw [LinearMap.sub_apply, inner_sub_right, hSu, hT,
+    inner_smul_right, ← sub_mul, norm_mul, mul_pow,
+    OrthonormalBasis.schurWeight_apply, norm_inner_symm, mul_comm]
+
 namespace LinearMap.IsSymmetric
 
 variable [FiniteDimensional 𝕜 E] {T : E →ₗ[𝕜] E} {n : ℕ}

@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Reexpansion
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.RingTheory.Huber.Padic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
@@ -28,6 +29,13 @@ as computed by the finite factorial projection.
 The element `(3 - 2q)⁻¹` of the order-one completion has the expansion `∑ 2 ^ n X ^ n` at one. The
 shift sends it to a series with constant coefficient `1/5`. An element of the integral completion at
 the orders one and two has an integral value at `-1`, so `(3 - 2q)⁻¹` does not come from there.
+
+Completeness of the coefficients is essential: no ring homomorphism `ℤ⟦X⟧ →+* ℤ` sends `X` to `-2`.
+
+Let `B` be a domain, complete and Hausdorff for a linear topology in which the prime `p` is
+topologically nilpotent, and suppose that `B` has a primitive `n`-th root of unity. If `m` and `n`
+have the same prime-to-`p` part, then re-expansion relates each primitive `m`-th root of unity in
+`B` to some primitive `n`-th root.
 -/
 
 public section
@@ -46,11 +54,10 @@ example : IsAdic (Ideal.span {PowerSeries.C ((2 : ℕ) : ℤ_[2]), PowerSeries.X
     (Huber.PadicInt.isAdic_maximalIdeal (p := 2))
 
 private theorem hasEval_neg_two : PowerSeries.HasEval (-(2 : ℤ_[2])) := by
-  have h₂ : ((2 : ℕ) : ℤ_[2]) ∈ IsLocalRing.maximalIdeal ℤ_[2] :=
-    PadicInt.p_nonunit
-  have hI := Huber.PadicInt.isAdic_maximalIdeal (p := 2)
-  have h := hI.isTopologicallyNilpotent_sub_of_pow_prime_pow_eq (e := 1)
-    h₂ Nat.prime_two (a := (-1 : ℤ_[2])) (b := 1) (by simp [pow_two])
+  have h₂ : IsTopologicallyNilpotent ((2 : ℕ) : ℤ_[2]) :=
+    Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.mpr dvd_rfl
+  have h := h₂.sub_of_pow_prime_pow_eq (e := 1)
+    Nat.prime_two (a := (-1 : ℤ_[2])) (b := 1) (by simp [pow_two])
   have he : (-1 : ℤ_[2]) - 1 = -2 := by ring
   exact he ▸ h
 
@@ -92,6 +99,35 @@ example : ¬PowerSeries.HasEval (1 : ℤ_[2]) := by
   intro h
   have hdvd := Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.mp h
   exact (PadicInt.prime_p (p := 2)).not_isUnit (isUnit_of_dvd_one hdvd)
+
+open _root_.PowerSeries in
+/-- Over `ℤ` with no completion there is no shift by `-2`: no ring homomorphism `ℤ⟦X⟧ →+* ℤ` sends
+`X` to `-2`, since it would send the unit `1 - X` to `3`. -/
+example (f : ℤ⟦X⟧ →+* ℤ) : f X ≠ -2 := fun hf ↦ by
+  have h : IsUnit (1 - X : ℤ⟦X⟧) := .of_mul_eq_one_right _ (mk_one_mul_one_sub_eq_one ℤ)
+  have := h.map f
+  rw [map_sub, map_one, hf, Int.isUnit_iff] at this
+  omega
+
+/-- Let `B` be a complete Hausdorff linearly topologized domain in which `p` is topologically
+nilpotent, with a primitive `n`-th root of unity. If `m` and `n` have the same prime-to-`p` part,
+the expansion of a completed element at a primitive `m`-th root of unity in `B` determines its
+expansion at a suitable primitive `n`-th root. -/
+example {R B : Type*} [CommRing R] [CommRing B] [IsDomain B] [Algebra R B]
+    [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B] [IsLinearTopology B B]
+    [CompleteSpace B] [T2Space B]
+    {p : ℕ} (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime)
+    {S : Set ℕ} {m n : ℕ} [NeZero m] [NeZero n] (hm : m ∈ S) (hn : n ∈ S)
+    (hmn : ordCompl[p] m = ordCompl[p] n)
+    {ζ ξ : B} (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ n) :
+    ∃ (ζ' : B) (hζ' : IsPrimitiveRoot ζ' n) (hclose : PowerSeries.HasEval (ζ' - ζ)),
+      ∀ x : CycloCompletion R S, taylorAt hn ζ' hζ'.aeval_cyclotomic x =
+        PowerSeries.taylorAlgHom hclose (taylorAt hm ζ hζ.aeval_cyclotomic x) := by
+  obtain ⟨ζ', hζ', h⟩ :=
+    (hζ.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq hξ (NeZero.ne m) (NeZero.ne n)
+      hpn hp).mpr hmn
+  have hclose : PowerSeries.HasEval (ζ' - ζ) := by simpa using h.neg
+  exact ⟨ζ', hζ', hclose, taylorAt_reexpansion hm hn _ _ hclose⟩
 
 /-- Summing the integral Kontsevich element's order-one Taylor series at `-2` in
 `ℤ_[2]` recovers the order-two value. -/

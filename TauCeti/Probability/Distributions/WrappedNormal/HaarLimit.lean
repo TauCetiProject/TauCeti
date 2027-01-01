@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.WrappedNormal.Basic
-public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Fourier
 
 /-!
 # The Haar limit of wrapped normal laws
@@ -36,7 +36,7 @@ theorem tendsto_wrappedNormalMeasure_atTop_haar (m : AddCircle (2 * π)) :
   let : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
   apply ProbabilityMeasure.tendsto_haarAddCircle_iff.2
   intro n hn
-  have hnR : (n : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hn
+  have hnR : ((n : ℤ) : ℝ) ≠ 0 := Int.cast_ne_zero.mpr (Int.natCast_ne_zero.mpr hn)
   have hscale : Tendsto (fun v : ℝ≥0 ↦ (v : ℝ)) atTop atTop :=
     NNReal.tendsto_coe_atTop.mpr tendsto_id
   have hexp := tendsto_exp_neg_atTop_nhds_zero.comp

@@ -28,6 +28,7 @@ import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.Sum
 
 /-!
 # The mean squared distance between two independent copies and nonzero-variance bounds
@@ -70,6 +71,9 @@ deviation `√Var[X]`.
 * `MeasureTheory.MemLp.integrable_norm_sub_sq_prod`: for `f ∈ L²(μ)` and a finite measure `μ`,
   the function `(x, y) ↦ ‖f x - f y‖²` is integrable for `μ ⊗ μ`.
 * `TauCeti.integral_norm_sub_sq_prod`: the identity above.
+* `MeasureTheory.AEStronglyMeasurable.lintegral_ofReal_sub_sq_prod`: for a real random variable `X`
+  on a probability space, `∫∫ (X x - X y)² dμ(x) dμ(y)` is twice the extended variance of `X`,
+  whether or not `X` is square-integrable.
 * `MeasureTheory.MemLp.integral_norm_sub_toReal_eLpNorm_one_sq`: the variance of the norm
   as the difference of squared `L²` and `L¹` norms.
 * `MeasureTheory.MemLp.tendsto_integral_norm_sub_integral_sq_cond`: for events `A i` of masses
@@ -99,6 +103,11 @@ deviation `√Var[X]`.
   `μ s (1 - μ s)` under a probability measure.
 * `TauCeti.measureReal_mul_integral_sq_le_variance`: a random variable `X` vanishing on a measurable
   set `B` has variance at least `μ B · ∫ X² dμ` under a probability measure `μ`.
+* `MeasureTheory.Measure.variance_const`: the constant `c` has variance `c² m (1 - m)²` under a
+  measure of total mass `m`.
+* `TauCeti.variance_ne_zero_iff_exists_ne`: on a finite probability space with measurable
+  singletons, a function has nonzero variance exactly when it takes different values at two states
+  of nonzero mass.
 * `TauCeti.exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one`: on a finite
   probability space with measurable singletons and no atom of full mass, some real function has
   nonzero variance.
@@ -395,6 +404,40 @@ theorem integral_norm_sub_sq_prod [IsFiniteMeasure μ] {f : α → E} (hf : MemL
 
 end InnerProductSpace
 
+end TauCeti
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+/-- **The mean squared distance between two independent copies, in `[0, ∞]`.** For a real random
+variable `X` on a probability space, `∫∫ (X x - X y)² dμ(x) dμ(y) = 2 Var X`. Both sides are `∞`
+when `X` is not square-integrable. -/
+theorem lintegral_ofReal_sub_sq_prod {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) :
+    ∫⁻ z, ENNReal.ofReal ((X z.1 - X z.2) ^ 2) ∂μ.prod μ = 2 * evariance X μ := by
+  by_cases hX2 : MemLp X 2 μ
+  · have h := TauCeti.integral_norm_sub_sq_prod hX2
+    simp only [Real.norm_eq_abs, sq_abs, probReal_univ, one_mul] at h
+    rw [← ofReal_integral_eq_lintegral_ofReal
+        (by simpa [Real.norm_eq_abs, sq_abs] using hX2.integrable_norm_sub_sq_prod)
+        (.of_forall fun _ ↦ sq_nonneg _), h, ← ofReal_variance hX2, variance_eq_sub hX2,
+      ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+    simp only [Pi.pow_apply]
+  -- Otherwise `X - X y` is not square-integrable for any `y`, so every section integral is `∞`.
+  have hsec (y : Ω) : ∫⁻ x, ENNReal.ofReal ((X x - X y) ^ 2) ∂μ = ∞ := by
+    by_contra hne
+    have hsub : MemLp (fun x ↦ X x - X y) 2 μ := by
+      rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top
+        (show AEStronglyMeasurable (fun x ↦ X x - X y) μ from hX.sub aestronglyMeasurable_const)]
+      simpa [← eNorm_pow, Real.eNorm_of_nonneg (sq_nonneg _)] using lt_top_iff_ne_top.2 hne
+    exact hX2 (by simpa [Pi.add_def] using hsub.add (memLp_const (X y)))
+  rw [evariance_eq_top hX hX2, lintegral_prod_symm _ (by
+    exact ((hX.comp_fst.sub hX.comp_snd).aemeasurable.pow_const 2).ennreal_ofReal)]
+  simp [hsec]
+
+end MeasureTheory.AEStronglyMeasurable
+
+namespace TauCeti
+
 /-- Mathlib's variance of a square-integrable observable under a finite measure, expanded in terms
 of the total mass: it is the integral of the square plus the mass minus `2`, times the square of
 the integral. For a probability measure this is `variance_eq_sub`. -/
@@ -475,6 +518,35 @@ theorem measureReal_mul_integral_sq_le_variance {Ω : Type*} [MeasurableSpace Ω
   · -- Otherwise the second moment is the junk value `0`.
     rw [integral_undef (mt (memLp_two_iff_integrable_sq hX).2 hX2), mul_zero]
     exact variance_nonneg X μ
+
+/-- The variance of the constant `c` under a measure of total mass `m` is `c² m (1 - m)²`. It is `0`
+under a probability measure. Under a measure of infinite mass both sides are `0`. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.variance_const {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) (c : ℝ) :
+    variance (fun _ : Ω => c) μ = c ^ 2 * (μ.real Set.univ * (1 - μ.real Set.univ) ^ 2) := by
+  rw [variance_eq_integral aemeasurable_const]
+  simp only [integral_const, smul_eq_mul]
+  ring
+
+/-- On a finite space with measurable singletons, a real function has nonzero variance under a
+probability measure, or the zero measure, exactly when it takes different values at two states of
+nonzero mass. -/
+theorem variance_ne_zero_iff_exists_ne {Ω : Type*} [Finite Ω] [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] {μ : Measure Ω} [IsZeroOrProbabilityMeasure μ] {X : Ω → ℝ} :
+    variance X μ ≠ 0 ↔ ∃ x y, μ {x} ≠ 0 ∧ μ {y} ≠ 0 ∧ X x ≠ X y := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | hμ
+  · simp
+  rw [← not_iff_not, not_not]
+  push Not
+  refine ⟨fun h x y hx hy => ?_, fun h => ?_⟩
+  · have hX := ae_iff_of_countable.1 (ae_eq_integral_of_variance_eq_zero .of_discrete h)
+    exact (hX x hx).trans (hX y hy).symm
+  · obtain ⟨x, hx⟩ : ∃ x, μ {x} ≠ 0 := by
+      by_contra! h0
+      exact IsProbabilityMeasure.ne_zero μ (Measure.ext_of_singleton fun x => by simp [h0 x])
+    rw [variance_congr (ae_iff_of_countable.2 fun y hy => h y x hy hx)]
+    simp
 
 /-- On a finite probability space with measurable singletons and no atom of full mass, some real
 function has nonzero variance: the indicator of a state of mass `p ∈ (0, 1)` has variance
@@ -662,12 +734,10 @@ theorem variance_weighted_coordinate_sum_of_covariance_eq_zero {Ω ι : Type*} [
     (hX : ∀ i ∈ s, MemLp (X i) 2 P)
     (hcov : (s : Set ι).Pairwise fun i j ↦ cov[X i, X j; P] = 0) :
     Var[fun ω ↦ ∑ i ∈ s, a i * X i ω; P] = ∑ i ∈ s, a i ^ 2 * Var[X i; P] := by
-  rw [variance_fun_sum' fun i hi ↦ (hX i hi).const_mul (a i)]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ by
-      rw [covariance_const_mul_left, covariance_const_mul_right, hcov hi hj hji.symm, mul_zero,
-        mul_zero],
-    covariance_self ((hX i hi).const_mul (a i)).aemeasurable, variance_const_mul]
+  rw [← covariance_self (Finset.aemeasurable_fun_sum s fun i hi ↦
+      ((hX i hi).const_mul (a i)).aemeasurable),
+    covariance_weighted_coordinate_sum_of_covariance_eq_zero a a hX hcov]
+  simp only [sq]
 
 /-- Chebyshev's bound for a weighted sum of pairwise uncorrelated square-integrable variables on a
 finite measure space. -/

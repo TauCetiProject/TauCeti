@@ -9,11 +9,11 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.Matrix.RestrictedIsometry
-import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.InnerProductSpace.CoveringNumber
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Matrix.RestrictedIsometry.Net
+import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Probability.RandomProjection.Gaussian
 
 /-!
@@ -21,10 +21,10 @@ import TauCeti.Probability.RandomProjection.Gaussian
 
 Let `B` be a random `m × N` matrix such that, for each fixed vector `x`, the squared length
 `‖B x‖²` is close to `‖x‖²` with high probability:
-`P(|‖B x‖² - ‖x‖²| > t ‖x‖²) ≤ 2 exp (-c t² m)` for `0 < t < 1`. Nothing else is assumed about `B`:
-its entries need not be independent. Then `B` preserves the lengths of all `s`-sparse vectors at
-once: for `0 < δ < 1` its restricted isometry constant `δₛ` is at most `δ`, except with probability
-at most `ε`, as soon as
+`P(|‖B x‖² - ‖x‖²| > t ‖x‖²) ≤ 2 exp (-c t² m)` for `0 < t < 1`, with `c > 0`. Nothing else is
+assumed about `B`: its entries need not be independent. Then `B` nearly preserves the lengths of all
+`s`-sparse vectors at once: for `s ≤ N`, `0 < δ < 1` and `ε > 0` its restricted isometry constant
+`δₛ` is at most `δ`, except with probability at most `ε`, as soon as
 
 `m ≥ (2 / (3c)) δ⁻² (s (9 + 2 log (N / s)) + 2 log (2 / ε))`.
 
@@ -40,12 +40,16 @@ hypothesis with `c = 1/12`, by the distributional Johnson–Lindenstrauss lemma.
 
 * `TauCeti.measureReal_lt_restrictedGramDeviation_le`: the bound on one set `S` of columns, from a
   tail bound at the unit vectors supported on `S`.
+* `TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_restrictedGramDeviation`: the union
+  bound over the sets of `s` columns, from a tail bound for the Gram deviation of each.
 * `TauCeti.measureReal_lt_restrictedIsometryConstant_le`: the bound for `δₛ`, from a tail bound at
   the `s`-sparse unit vectors.
 * `TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_concentration`: the restricted isometry
   property from the concentration inequality, with explicit constants.
 * `TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_gaussian`: the restricted isometry
   property of `m^{-1/2} A` for a matrix `A` with independent standard Gaussian entries.
+* `TauCeti.exists_restrictedIsometryConstant_le`: for `s ≤ N` and `δ > 0`, some real `m × N` matrix
+  has `δₛ ≤ δ` as soon as `m > 8 δ⁻² (s (9 + 2 log (N / s)) + 2 log 2)`.
 
 `TauCeti.rip_of_subgaussian` is the corresponding statement for matrices with independent
 sub-Gaussian entries, with constants that are not explicit.
@@ -69,8 +73,9 @@ variable {Ω m ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [Fintype m] [F
   [DecidableEq ι]
 
 /-- **Gram deviation on one set of columns.** Let `B` be a random matrix and `S` a set of columns.
-If for every unit vector `x` supported on `S` the probability that `‖B x‖²` differs from `1` by
-more than `t` is at most `p`, then for `0 < η < 1/2` the probability that the Gram matrix
+Let `t ≥ 0` and `p ≥ 0`. If for every unit vector `x` supported on `S` the probability that `‖B x‖²`
+differs from `1` by more than `t` is at most `p`, then for `0 < η < 1/2` the probability that the
+Gram matrix
 `B_Sᵀ B_S` differs from the identity by more than `(1 - 2η)⁻¹ t` is at most `(1 + 2 / η) ^ #S * p`
 (Foucart–Rauhut, proof of Thm 9.9). -/
 theorem measureReal_lt_restrictedGramDeviation_le [IsFiniteMeasure μ] {B : Ω → Matrix m ι ℝ}
@@ -95,8 +100,38 @@ theorem measureReal_lt_restrictedGramDeviation_le [IsFiniteMeasure μ] {B : Ω �
         simpa using sum_le_card_nsmul N _ p fun x hx ↦ h x (hN hx).1 (hN hx).2
     _ ≤ (1 + 2 / (η : ℝ)) ^ #S * p := mul_le_mul_of_nonneg_right hcard hp
 
+/-- **Union bound over supports.** Let `B` be a random matrix with `N ≥ s` columns. If for every
+set `S` of `s` columns the Gram deviation `‖B_Sᵀ B_S - 1‖` exceeds `r` with probability at most `p`,
+then the restricted isometry constant `δₛ` of `B` exceeds `r` with probability at most
+`(e N / s) ^ s * p`. -/
+theorem measureReal_lt_restrictedIsometryConstant_le_of_restrictedGramDeviation
+    {B : Ω → Matrix m ι ℝ} {s : ℕ} (hs : s ≤ Fintype.card ι) {r p : ℝ}
+    (h : ∀ S : Finset ι, #S = s → μ.real {ω | r < (B ω).restrictedGramDeviation S} ≤ p) :
+    μ.real {ω | r < (B ω).restrictedIsometryConstant s} ≤
+      (exp 1 / s * Fintype.card ι) ^ s * p := by
+  obtain ⟨S₀, -, hS₀⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (by simpa using hs)
+  have hp : 0 ≤ p := measureReal_nonneg.trans (h S₀ hS₀)
+  -- `δₛ` exceeds `r` exactly when the Gram deviation of some set of `s` columns does.
+  have hset : {ω | r < (B ω).restrictedIsometryConstant s} =
+      ⋃ S ∈ powersetCard s (univ : Finset ι), {ω | r < (B ω).restrictedGramDeviation S} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, mem_powersetCard_univ, exists_prop, ← not_le,
+      restrictedIsometryConstant_le_iff_of_le_card hs, not_forall]
+  have hchoose : ((Fintype.card ι).choose s : ℝ) ≤ (exp 1 / s * Fintype.card ι) ^ s :=
+    (Nat.choose_le_exp_one_mul_div_pow _ s).trans_eq (by ring)
+  calc _ ≤ ∑ S ∈ powersetCard s (univ : Finset ι),
+          μ.real {ω | r < (B ω).restrictedGramDeviation S} :=
+        hset ▸ measureReal_biUnion_finset_le _ _
+    _ ≤ #(powersetCard s (univ : Finset ι)) * p := by
+        rw [← nsmul_eq_mul]
+        exact sum_le_card_nsmul _ _ _ fun S hS ↦ h S (mem_powersetCard_univ.1 hS)
+    _ ≤ _ := by
+        rw [card_powersetCard, card_univ]
+        gcongr
+
 /-- **Restricted isometry constants from a tail bound at each sparse vector.** Let `B` be a random
-matrix with `N ≥ s` columns. If for every `s`-sparse unit vector `x` the probability that `‖B x‖²`
+matrix with `N ≥ s` columns, and let `t ≥ 0` and `p ≥ 0`. If for every `s`-sparse unit vector `x`
+the probability that `‖B x‖²`
 differs from `1` by more than `t` is at most `p`, then for `0 < η < 1/2` the probability that the
 restricted isometry constant `δₛ` of `B` exceeds `(1 - 2η)⁻¹ t` is at most
 `(e N / s) ^ s * ((1 + 2 / η) ^ s * p)`. -/
@@ -107,32 +142,13 @@ theorem measureReal_lt_restrictedIsometryConstant_le [IsFiniteMeasure μ] {B : �
       μ.real {ω | t < |‖toEuclideanLin (B ω) x‖ ^ 2 - 1|} ≤ p) :
     μ.real {ω | (1 - 2 * (η : ℝ))⁻¹ * t < (B ω).restrictedIsometryConstant s} ≤
       (exp 1 / s * Fintype.card ι) ^ s * ((1 + 2 / (η : ℝ)) ^ s * p) := by
-  have hsub : {ω | (1 - 2 * (η : ℝ))⁻¹ * t < (B ω).restrictedIsometryConstant s} ⊆
-      ⋃ S ∈ powersetCard s (univ : Finset ι),
-        {ω | (1 - 2 * (η : ℝ))⁻¹ * t < (B ω).restrictedGramDeviation S} := by
-    intro ω hω
-    by_contra hnot
-    simp only [Set.mem_iUnion, mem_powersetCard_univ, Set.mem_ofPred_eq, not_exists,
-      not_lt] at hnot
-    exact hω.not_ge ((restrictedIsometryConstant_le_iff_of_le_card hs).2 hnot)
-  have hchoose : ((Fintype.card ι).choose s : ℝ) ≤ (exp 1 / s * Fintype.card ι) ^ s :=
-    (single_le_sum (f := fun i ↦ ((Fintype.card ι).choose i : ℝ)) (fun _ _ ↦ Nat.cast_nonneg _)
-      (self_mem_range_succ s)).trans (sum_choose_le_exp_pow hs)
-  calc _ ≤ ∑ S ∈ powersetCard s (univ : Finset ι),
-          μ.real {ω | (1 - 2 * (η : ℝ))⁻¹ * t < (B ω).restrictedGramDeviation S} :=
-        (measureReal_mono hsub (measure_ne_top _ _)).trans (measureReal_biUnion_finset_le _ _)
-    _ ≤ #(powersetCard s (univ : Finset ι)) * ((1 + 2 / (η : ℝ)) ^ s * p) := by
-        rw [← nsmul_eq_mul]
-        refine sum_le_card_nsmul _ _ _ fun S hS ↦ ?_
-        rw [← mem_powersetCard_univ.1 hS]
-        refine measureReal_lt_restrictedGramDeviation_le hη0 hη ht hp fun x hx hxS ↦ h x hx ?_
-        rw [← mem_powersetCard_univ.1 hS, hammingNorm]
-        refine card_le_card fun i hi ↦ ?_
-        by_contra hiS
-        exact (mem_filter.1 hi).2 (hxS i hiS)
-    _ ≤ _ := by
-        rw [card_powersetCard, card_univ]
-        gcongr
+  refine measureReal_lt_restrictedIsometryConstant_le_of_restrictedGramDeviation hs fun S hS ↦ ?_
+  rw [← hS]
+  refine measureReal_lt_restrictedGramDeviation_le hη0 hη ht hp fun x hx hxS ↦ h x hx ?_
+  rw [← hS, hammingNorm]
+  refine card_le_card fun i hi ↦ ?_
+  by_contra hiS
+  exact (mem_filter.1 hi).2 (hxS i hiS)
 
 /-- `33 ≤ e ^ (7 / 2)`, where `33 = 1 + 2 / η` is the base of the net bound for `η = 1/16`. -/
 private lemma thirtyThree_le_exp : (33 : ℝ) ≤ exp (7 / 2) := by
@@ -244,5 +260,41 @@ theorem measureReal_lt_restrictedIsometryConstant_le_of_gaussian {A : Ω → Mat
   have hm0 : (0 : ℝ) ≤ Fintype.card m := Nat.cast_nonneg _
   have ht : t ^ 2 / 12 ≤ (t ^ 2 / 2 - t ^ 3 / 3) / 2 := by nlinarith [sq_nonneg t]
   nlinarith [mul_le_mul_of_nonneg_left ht hm0]
+
+variable (m ι) in
+/-- **Existence of matrices with small restricted isometry constants.** If `s ≤ N`, `δ > 0` and
+`m > 8 δ⁻² (s (9 + 2 log (N / s)) + 2 log 2)`, then some real `m × N` matrix has restricted isometry
+constant `δₛ ≤ δ`. -/
+theorem exists_restrictedIsometryConstant_le {s : ℕ} (hs : s ≤ Fintype.card ι) {δ : ℝ}
+    (hδ0 : 0 < δ)
+    (hm : 8 / δ ^ 2 * (s * (9 + 2 * log (Fintype.card ι / s)) + 2 * log 2) < Fintype.card m) :
+    ∃ A : Matrix m ι ℝ, A.restrictedIsometryConstant s ≤ δ := by
+  rcases le_or_gt 1 δ with hδ1 | hδ1
+  · -- For `δ ≥ 1` the zero matrix will do.
+    refine ⟨0, (hasRIP_iff_restrictedIsometryConstant_le hδ0.le).1
+      ((hasRIP_def _ s δ).2 fun x _ ↦ ?_)⟩
+    simp only [map_zero, LinearMap.zero_apply, norm_zero]
+    constructor <;> nlinarith [sq_nonneg ‖x‖]
+  -- The strict inequality leaves room for a failure probability `ε = exp (-r) < 1`.
+  set X := s * (9 + 2 * log (Fintype.card ι / s)) + 2 * log 2
+  set r := (δ ^ 2 / 8 * Fintype.card m - X) / 2 with hr
+  have hr0 : 0 < r := by
+    have h : 8 / δ ^ 2 * X = X / (δ ^ 2 / 8) := by field_simp
+    rw [h, div_lt_iff₀' (by positivity)] at hm
+    linarith
+  have hlog : log (2 / exp (-r)) = log 2 + r := by
+    rw [log_div two_ne_zero (exp_pos _).ne', log_exp, sub_neg_eq_add]
+  -- Draw the entries from the product of standard Gaussian laws.
+  let P : Measure (m × ι → ℝ) := Measure.pi fun _ ↦ gaussianReal 0 1
+  have hbad := measureReal_lt_restrictedIsometryConstant_le_of_gaussian (μ := P)
+    (A := fun ω ↦ Matrix.of fun i j ↦ ω (i, j)) (iIndepFun_pi fun _ ↦ aemeasurable_id)
+    (fun q ↦ (measurePreserving_eval (fun _ : m × ι ↦ gaussianReal 0 1) q).hasLaw)
+    hs hδ0 hδ1 (exp_pos (-r)) (by
+      rw [hlog, show s * (9 + 2 * log (Fintype.card ι / s)) + 2 * (log 2 + r) =
+        δ ^ 2 / 8 * Fintype.card m by rw [hr]; ring]
+      exact le_of_eq (by field_simp))
+  by_contra! h
+  simp only [h, Set.ofPred_true, probReal_univ] at hbad
+  exact (exp_lt_one_iff.2 (neg_lt_zero.2 hr0)).not_ge hbad
 
 end TauCeti

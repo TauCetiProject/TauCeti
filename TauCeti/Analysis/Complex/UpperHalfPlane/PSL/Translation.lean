@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Extended
 public import Mathlib.Algebra.Group.Action.Sum
 public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 public import Mathlib.NumberTheory.ModularForms.Cusps
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
 /-!
