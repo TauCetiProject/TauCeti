@@ -33,8 +33,9 @@ algebraic spaces.
 * `StackInGroupoids.representableProperty_locallyOfFiniteTypeSpace_ofSheafMap_yoneda_map_iff`:
   a morphism of schemes is locally of finite type exactly when it is so as a morphism of stacks.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_algSpace_representableProperty_iff`:
-  over a scheme, a composite of morphisms representable by algebraic spaces is presented by a
-  composite of morphisms of algebraic spaces.
+  for a composite of morphisms representable by algebraic spaces whose target is a scheme, the
+  representable properties of the two morphisms and of the composite are those of a composite of
+  morphisms of algebraic spaces.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.comp`: stability under composition.
 
 ## References
@@ -95,10 +96,10 @@ theorem StackInGroupoids.representableProperty_locallyOfFiniteTypeSpace_ofSheafM
     Spaces.LocallyOfFiniteTypeSpace.yoneda_map_iff
 
 /-- **Composites over a scheme are composites of algebraic spaces.** Let `a : X ⟶ Y` and
-`b : Y ⟶ h_T` be representable by algebraic spaces, for a scheme `T`. Then `X` and `Y` are presented
-by algebraic spaces `F` and `G`, and there are morphisms `η : F ⟶ G` and `ζ : G ⟶ T` of algebraic
-spaces such that `a`, `b` and `a ≫ b` have a representable property exactly when `η`, `ζ` and
-`η ≫ ζ` have it. -/
+`b : Y ⟶ h_T` be representable by algebraic spaces, for a scheme `T`. Then there are algebraic
+spaces `F` and `G` and morphisms `η : F ⟶ G` and `ζ : G ⟶ T` such that, for every property `P`
+which respects isomorphisms and is tested on schemes over the target, `a`, `b` and `a ≫ b` have the
+representable property `P` exactly when `η`, `ζ` and `η ≫ ζ` have `P`. -/
 theorem IsRepresentableBySpaces.exists_algSpace_representableProperty_iff {T : Scheme.{u}}
     {a : X ⟶ Y} {b : Y ⟶ (StackInGroupoids.ofScheme T).toSchPseudofunctor}
     (ha : IsRepresentableBySpaces a) (hb : IsRepresentableBySpaces b) :
