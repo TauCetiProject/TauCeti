@@ -61,6 +61,10 @@ one self-similar probability measure (`TauCeti.IFS.IsAttractor.existsUnique_isSe
 and so does every system on a nonempty complete metric space
 (`TauCeti.IFS.existsUnique_isSelfSimilarMeasure`).
 
+A map that semiconjugates the maps of one system to those of another sends self-similar measures to
+self-similar measures, with the weights added up over the maps of the first system that have the
+same image (`TauCeti.IFS.IsSelfSimilarMeasure.map`).
+
 ## References
 
 * J. E. Hutchinson, *Fractals and self similarity*, Indiana Univ. Math. J. 30 (1981), 713–747,
@@ -128,6 +132,35 @@ protected theorem smul (hμ : F.IsSelfSimilarMeasure p μ) (c : ℝ≥0∞) :
   have h (i : ι) : p i • (c • μ).map (F i) = c • (p i • μ.map (F i)) := by
     rw [Measure.map_smul c (F.continuous i).aemeasurable, smul_comm]
   exact ⟨by rw [Finset.sum_congr rfl fun i _ ↦ h i, ← Finset.smul_sum, hμ.sum_smul_map_eq]⟩
+
+/-- **Images of self-similar measures.** Let `σ` semiconjugate each map `F i` to `G (π i)`. If `μ`
+is self-similar for `F` with weights `p`, then `μ.map σ` is self-similar for `G`, where the weight
+of `k` is the sum of the weights `p i` with `π i = k`. This is the measure counterpart of
+`TauCeti.IFS.IsAttractor.image`; here `π` need not be surjective. -/
+protected theorem map {κ Y : Type*} [Fintype κ] [DecidableEq κ] [MetricSpace Y] [MeasurableSpace Y]
+    [BorelSpace Y] {G : IFS κ Y} {q : κ → ℝ≥0∞} {σ : X → Y} {π : ι → κ}
+    (hμ : F.IsSelfSimilarMeasure p μ) (hσ : AEMeasurable σ μ)
+    (h : ∀ i, Semiconj σ (F i) (G (π i))) (hq : ∀ k, ∑ i with π i = k, p i = q k) :
+    G.IsSelfSimilarMeasure q (μ.map σ) := by
+  have hsum : AEMeasurable σ (∑ i, p i • μ.map (F i)) := by rwa [hμ.sum_smul_map_eq]
+  -- The two systems push `μ` forward to the same measure along `F i` and `G (π i)`.
+  have hmap (i : ι) : (p i • μ.map (F i)).map σ = p i • (μ.map σ).map (G (π i)) := by
+    rcases eq_or_ne (p i) 0 with hi | hi
+    · simp [hi]
+    have hσi : AEMeasurable σ (μ.map (F i)) := (aemeasurable_smul_measure_iff hi).1
+      (hsum.mono_measure (Finset.single_le_sum (f := fun i ↦ p i • μ.map (F i))
+        (fun _ _ ↦ Measure.zero_le _) (Finset.mem_univ i)))
+    rw [Measure.map_smul _ hσi, hσi.map_map_of_aemeasurable (F.continuous i).aemeasurable,
+      (G.continuous _).aemeasurable.map_map_of_aemeasurable hσ, (h i).comp_eq]
+  constructor
+  calc ∑ k, q k • (μ.map σ).map (G k)
+      = ∑ k, ∑ i with π i = k, p i • (μ.map σ).map (G (π i)) := by
+        refine Finset.sum_congr rfl fun k _ ↦ ?_
+        rw [← hq, Finset.sum_smul]
+        exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.1 hi).2]
+    _ = μ.map σ := by
+        rw [Finset.sum_fiberwise, ← Finset.sum_congr rfl fun i _ ↦ hmap i,
+          ← Measure.map_finset_sum' hsum, hμ.sum_smul_map_eq]
 
 end IsSelfSimilarMeasure
 

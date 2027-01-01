@@ -185,8 +185,9 @@ theorem hausdorffMeasure_eq_top_of_isAttractor_cantorChain {K : Fin 2 → Set �
   have := Measure.nullSingletonClass_hausdorff ℝ hs
   have hI := hK.subset_of_isClosed (C := fun _ ↦ Icc 0 1) (fun _ ↦ isClosed_Icc) (fun _ ↦ by simp)
     fun e ↦ by rw [cantorChain_eq_digitIFS]; exact mapsTo_digitIFS_Icc _ _
-  have hC : μH[Real.log 2 / Real.log 3] (K 1) ≠ 0 :=
-    eq_cantorSet_of_isAttractor_cantorChain hK ▸ hausdorffMeasure_cantorSet_pos.ne'
+  have hC : μH[Real.log 2 / Real.log 3] (K 1) ≠ 0 := by
+    rw [eq_cantorSet_of_isAttractor_cantorChain hK, hausdorffMeasure_cantorSet]
+    exact one_ne_zero
   have hr : ((3⁻¹ : ℝ≥0) : ℝ≥0∞) ^ (Real.log 2 / Real.log 3) = 2⁻¹ := by
     rw [← ENNReal.coe_rpow_of_nonneg _ hs.le, ← ENNReal.coe_two, ← ENNReal.coe_inv two_ne_zero,
       ENNReal.coe_inj, ← NNReal.coe_inj]
