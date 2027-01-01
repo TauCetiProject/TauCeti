@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Module
-public import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 public import TauCeti.Algebra.Homology.AInfinity.Curved.Twist
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.EnergyFiltration
 public import TauCeti.Topology.Algebra.Nonarchimedean.EnergyFiltration
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Order.Filter.AtTopBot.Archimedean
-import Mathlib.Order.Filter.AtTopBot.Field
 
 /-!
 # Deforming a filtered curved `A∞` algebra by an element of positive energy
@@ -226,11 +223,8 @@ omit [T2Space A] in
 theorem summable_insertionTaylor (w : TensorWords R A) :
     Summable fun t ↦ 𝒜.insertionTaylor b t w := by
   obtain ⟨c, hc⟩ := exists_mem_energyFiltration h.exists_mem w
-  refine h.isEnergyFiltration.summable_of_mem (e := fun t : ℕ ↦ c + t * ε)
-    (fun t ↦ h.insertionTaylor_mem hbε t hc) ?_
-  rw [Nat.cofinite_eq_atTop]
-  exact tendsto_atTop_add_const_left _ c
-    (Tendsto.atTop_mul_const hε tendsto_natCast_atTop_atTop)
+  exact h.isEnergyFiltration.summable_of_mem_add_nat_mul hε
+    (fun t ↦ h.insertionTaylor_mem hbε t hc)
 
 end IsEnergyFiltered
 
@@ -268,11 +262,9 @@ the terms with at least `T` insertions have energy at least `c + T ε`. -/
 theorem filteredTwistTaylor_sub_twistTaylor_mem (T : ℕ) {c : ℝ} {w : TensorWords R A}
     (hw : w ∈ energyFiltration R F c) :
     filteredTwistTaylor h hε hbε w - 𝒜.twistTaylor b T w ∈ F (c + T * ε) := by
-  rw [filteredTwistTaylor_apply, twistTaylor_apply,
-    ← (h.summable_insertionTaylor hε hbε w).sum_add_tsum_nat_add T, add_sub_cancel_left]
-  refine h.isEnergyFiltration.tsum_mem fun t ↦ h.antitone ?_ (h.insertionTaylor_mem hbε _ hw)
-  push_cast
-  nlinarith [(t.cast_nonneg : (0 : ℝ) ≤ t)]
+  rw [twistTaylor_apply]
+  exact h.isEnergyFiltration.sub_sum_mem_of_hasSum hε.le (fun t ↦ h.insertionTaylor_mem hbε t hw)
+    (hasSum_filteredTwistTaylor h hε hbε w) T
 
 /-- If the insertion series terminates, the convergent deformed Taylor map is the deformed Taylor
 map of the arity-nilpotent regime. -/

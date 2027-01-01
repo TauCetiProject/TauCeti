@@ -11,10 +11,13 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.ProductMeasure
 
 import TauCeti.Analysis.SpecificLimits.MaxOneSubPow
+import TauCeti.Dynamics.Circle.BinaryExpansion.Haar
 import TauCeti.MeasureTheory.Measure.IntegerSlabs
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Digits
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMeasure
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # The biased binary law
@@ -38,6 +41,10 @@ interval in `[0, 1]`.
 * `TauCeti.cdf_biasedBinary_sub_le`: the increase over a dyadic interval of length `2⁻ⁿ` is at most
   `max p (1 - p) ^ n`.
 * `TauCeti.nullSingletonClass_biasedBinary`: for `0 < p < 1` the law has no atoms.
+* `TauCeti.biasedBinary_half`: for `p = 1 / 2` the law is the uniform distribution on `[0, 1]`.
+* `TauCeti.map_infinitePi_bernoulliMeasure_ofDigits`: the law in terms of independent coin tosses
+  with values in `Bool`. For a fair coin the number they code is uniformly distributed in `[0, 1]`
+  (`TauCeti.map_infinitePi_bernoulliMeasure_half_ofDigits`).
 
 ## References
 
@@ -200,5 +207,36 @@ theorem nullSingletonClass_biasedBinary (h0 : 0 < p) (h1 : p < 1) :
   rw [← Measure.measureReal_Ioc_eq_cdf_sub _ (by gcongr; linarith)]
   exact measureReal_mono (singleton_subset_iff.2
     ⟨(div_lt_iff₀ (by positivity)).2 hlt, (le_div_iff₀ (by positivity)).2 hge⟩)
+
+/-- **The binary digits of a uniform random number.** If the binary digits of a number are
+independent and each is `0` or `1` with probability `1 / 2`, the number is uniformly distributed in
+`[0, 1]`. -/
+theorem biasedBinary_half : biasedBinary unitInterval.half = volume.restrict (Icc 0 1) := by
+  have h : Ber((0 : Fin 2), 1, unitInterval.half) = uniformOn univ := by
+    refine Measure.ext_of_singleton fun i ↦ ?_
+    rw [Probability.uniformOn_univ_singleton]
+    fin_cases i <;> simp
+  rw [biasedBinary_def, h, measurePreserving_ofDigits.map_eq, restrict_Ico_eq_restrict_Icc]
+
+/-- The binary number coded by independent tosses of a coin, with `true` read as the digit `1` and
+`false` as the digit `0`, follows a biased binary law. If `true` has probability `p`, the digit `0`
+has probability `1 - p`. -/
+theorem map_infinitePi_bernoulliMeasure_ofDigits (p : I) :
+    (Measure.infinitePi fun _ : ℕ ↦ Ber(true, false, p)).map
+      (fun ω ↦ Real.ofDigits fun i ↦ cond (ω i) (1 : Fin 2) 0) = biasedBinary (σ p) := by
+  have he : Ber(true, false, p).map (fun b ↦ cond b (1 : Fin 2) 0) = Ber((0 : Fin 2), 1, σ p) := by
+    rw [map_bernoulliMeasure, bernoulliMeasure_def, bernoulliMeasure_def, unitInterval.symm_symm,
+      add_comm, Bool.cond_true, Bool.cond_false]
+  rw [biasedBinary_def, ← he,
+    ← Measure.infinitePi_map_pi (fun _ : ℕ ↦ Ber(true, false, p))
+      (f := fun _ b ↦ cond b (1 : Fin 2) 0) (fun _ ↦ .of_discrete),
+    Measure.map_map Real.continuous_ofDigits.measurable (by fun_prop), Function.comp_def]
+
+/-- The binary number coded by independent tosses of a fair coin is uniformly distributed in
+`[0, 1]`. -/
+theorem map_infinitePi_bernoulliMeasure_half_ofDigits :
+    (Measure.infinitePi fun _ : ℕ ↦ Ber(true, false, unitInterval.half)).map
+      (fun ω ↦ Real.ofDigits fun i ↦ cond (ω i) (1 : Fin 2) 0) = volume.restrict (Icc 0 1) := by
+  rw [map_infinitePi_bernoulliMeasure_ofDigits, unitInterval.symm_half, biasedBinary_half]
 
 end TauCeti

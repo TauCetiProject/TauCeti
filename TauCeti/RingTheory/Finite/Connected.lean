@@ -19,9 +19,9 @@ the constant. Geometrically, a map from a connected reduced affine scheme to a f
 factors through the image of any rational point of its source.
 
 The image algebra is finite-dimensional, reduced, and connected, hence a field. The rational
-point embeds that field in the base field, so every element of the image is a scalar. This is
-the same finite-connected-ring argument used for
-`TauCeti.HopfIdeal.augmentation_eq_bot_of_moduleFinite`, without any Hopf structure.
+point embeds that field in the base field, so every element of the image is a scalar. For
+the identity map of a finite connected reduced Hopf algebra and its counit, this is the case of a
+base field in `TauCeti.HopfIdeal.augmentation_eq_bot_of_isIntegral`.
 
 The result applies to regular maps into finite group-scheme kernels, including nonreduced ones.
 -/

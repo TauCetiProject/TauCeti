@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 public import TauCeti.NumberTheory.Redei.MinimalRamification
 public import TauCeti.NumberTheory.Redei.Symbol
-import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.FinitePlace
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
@@ -18,6 +17,7 @@ import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
 import TauCeti.NumberTheory.QuadraticForm.Global.Transport.Quadratic
 import TauCeti.NumberTheory.RamificationInertia.SquareRoot
 import TauCeti.NumberTheory.Redei.ConicField.Splitting
+import TauCeti.NumberTheory.Redei.LocalComparison.Conjugation
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
@@ -101,7 +101,7 @@ and the conjugates `β'`, `γ'` with their norm equations. Since the norm `c z'�
 valuation at `p`, the place `v` has residue degree one, and `γ` has odd valuation at `v` if `v` is
 stable under `τ`. -/
 private theorem exists_conj_of_dvd (h : IsRedeiAdmissible a b c) (hL : Module.finrank ℚ L = 2)
-    (hα : α ^ 2 = algebraMap ℚ L a) (htop : adjoin ℚ {α} = ⊤) {β γ : Lˣ}
+    (hα : α ^ 2 = algebraMap ℚ L a) {β γ : Lˣ}
     (hβ : (β : L) = algebraMap ℚ L x + algebraMap ℚ L y * α)
     (hγ : (γ : L) = algebraMap ℚ L x' + algebraMap ℚ L y' * α)
     (hF : IsConicFieldOf (a : ℚ) b x y z F) (hF' : IsConicFieldOf (a : ℚ) c x' y' z' F')
@@ -116,21 +116,11 @@ private theorem exists_conj_of_dvd (h : IsRedeiAdmissible a b c) (hL : Module.fi
   have ha := h.not_isSquare_left
   have hN : Odd (padicValRat p (c * z' ^ 2)) := (odd_padicValRat_mul_sq_iff (hF'.z_ne_zero ha)).mpr
     ((Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree h.squarefree₃).mpr hpc)
-  obtain ⟨P, hP, hP0, hPp⟩ := exists_prime_ne_zero_liesOver (K := L) p hp.out
-  let v : HeightOneSpectrum (𝓞 L) := ⟨P, hP, hP0⟩
-  have : v.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := hPp
-  obtain ⟨τ, hτα⟩ := exists_algEquiv_apply_eq_neg_of_sq_eq hL htop hα
-  have hτ : τ ≠ 1 := by
-    rintro rfl
-    have hα0 : α = 0 := self_eq_neg.mp hτα
-    refine ha ⟨0, ?_⟩
-    simpa [hα0] using hα.symm
-  obtain ⟨β', hβ', hβτ, -, hβN⟩ :=
-    exists_conj_mul_eq_of_sq_eq (isConicFieldOf_iff.mp hF).2.1 hα hτα hβ
-  obtain ⟨γ', hγ', hγτ, hγτ', hγN⟩ :=
-    exists_conj_mul_eq_of_sq_eq (isConicFieldOf_iff.mp hF').2.1 hα hτα hγ
+  obtain ⟨v, τ, β', γ', hvp, hτ, hβ', hγ', ⟨hβτ, -⟩, ⟨hγτ, hγτ'⟩, hβN, hγN⟩ :=
+    exists_place_and_conj p hL ha hα (isConicFieldOf_iff.mp hF).2.1 (isConicFieldOf_iff.mp hF').2.1
+      hβ hγ
   have hx : (γ : L) * τ γ = algebraMap ℚ L (c * z' ^ 2) := by rw [hγτ', hγN]
-  exact ⟨v, τ, β', γ', hPp, hτ, hβτ, hγτ, hβ', hγ', hβN, hγN, hN,
+  exact ⟨v, τ, β', γ', hvp, hτ, hβτ, hγτ, hβ', hγ', hβN, hγN, hN,
     v.inertiaDeg_eq_one_of_odd_padicValRat hL hN hx,
     v.odd_log_valuation_of_odd_padicValRat hL hN hx⟩
 
@@ -148,7 +138,7 @@ private theorem finprod_eq_one_iff_of_dvd (h : IsRedeiAdmissible a b c) (hp2 : p
   have : Algebra.IsQuadraticExtension ℚ L := ⟨hL⟩
   have ha := h.not_isSquare_left
   obtain ⟨v, τ, β', γ', hvp, hτ, hβτ, hγτ, -, -, hβN, hγN, hN, hf, hγodd⟩ :=
-    h.exists_conj_of_dvd hL hα htop hβ hγ hF.isConicFieldOf hF' hpc
+    h.exists_conj_of_dvd hL hα hβ hγ hF.isConicFieldOf hF' hpc
   have hbsq : IsSquare (algebraMap L (v.adicCompletion L) (algebraMap ℚ L b)) :=
     isSquare_algebraMap_adicCompletion_rat_of_conicSymbol_eq_one hp2 h.conicSymbol_eq_one₂₃
       (by simp [padicValInt.eq_zero_of_not_dvd hpb])
@@ -190,7 +180,7 @@ private theorem finprod_eq_one_iff_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) (
   have htop' := TauCeti.IntermediateField.adjoin_simple_eq_top_of_finrank_eq_two_of_not_isSquare
     hL hα' ha
   obtain ⟨v, τ, β', γ', hvp, hτ, hβτ, hγτ, hβ', hγ', hβN, hγN, -, hf, -⟩ :=
-    h.exists_conj_of_dvd hL hα htop hβ hγ hF hF' hpc
+    h.exists_conj_of_dvd hL hα hβ hγ hF hF' hpc
   have he := v.ramificationIdx_eq_one_of_even_padicValRat hp2 hα htop
     (by simp [padicValInt.eq_zero_of_not_dvd (h.not_dvd_of_dvd_of_dvd hp.out.ne_one hpb hpc)])
   have hv : τ • v ≠ v := fun hv ↦ by

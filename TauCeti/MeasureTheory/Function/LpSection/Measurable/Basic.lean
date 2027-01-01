@@ -129,6 +129,13 @@ theorem AEStronglyMeasurableSection.restrict (hs : AEStronglyMeasurableSection �
     (A : Set B) : AEStronglyMeasurableSection 𝕜 F (μ.restrict A) s :=
   hs.mono_measure Measure.restrict_le_self
 
+/-- A section that is a.e.-strongly measurable for two measures is so for their sum. -/
+theorem AEStronglyMeasurableSection.add_measure (hμ : AEStronglyMeasurableSection 𝕜 F μ s)
+    (hν : AEStronglyMeasurableSection 𝕜 F ν s) : AEStronglyMeasurableSection 𝕜 F (μ + ν) s :=
+  fun e _ ↦ by
+    rw [Measure.restrict_add]
+    exact (hμ e).add_measure (hν e)
+
 /-- A section almost everywhere equal to an a.e.-strongly measurable section is a.e.-strongly
 measurable. -/
 theorem AEStronglyMeasurableSection.congr (hs : AEStronglyMeasurableSection 𝕜 F μ s)
