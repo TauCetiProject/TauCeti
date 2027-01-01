@@ -27,9 +27,9 @@ of the limit segment, it contains the whole segment.
 
 ## Main results
 
-* `TauCeti.Examples.SineCurve.isPreconnected_inter`: in the closed sine curve, the intersection of
-  two closed preconnected sets is preconnected.
-* `TauCeti.Examples.SineCurve.not_isJordanCurve`: the closed sine curve contains no Jordan curve.
+* `IsClosed.isPreconnected_inter_warsawCircleSineCurve`: in the closed sine curve, the
+  intersection of two closed preconnected sets is preconnected.
+* `Set.not_isJordanCurve_warsawCircleSineCurve`: the closed sine curve contains no Jordan curve.
 * `TauCeti.Examples.SineCurve.not_locallyConnectedSpace`: it is not locally connected.
 -/
 
@@ -109,25 +109,16 @@ intersection. -/
 private theorem isPreconnected_inter_of_fst_eq_zero (hs : IsPreconnected s) (ht : IsClosed t)
     (htc : IsPreconnected t) (hs₀ : ∀ p ∈ s, p.val.fst = 0) : IsPreconnected (s ∩ t) := by
   by_cases! ht₀ : ∀ p ∈ t, p.val.fst = 0
-  · -- both sets are intervals in the limit segment, which the map `k` parametrises
-    have h₁ : (-1 : ℝ) ≤ 1 := by norm_num
+  · -- both sets are intervals in the limit segment, where the second coordinate is injective
     let g : warsawCircleSineCurve → ℝ := fun p ↦ p.val.snd
     have hg : Continuous g := by fun_prop
-    let k : ℝ → warsawCircleSineCurve := fun y ↦
-      ⟨(0, projIcc (-1) 1 h₁ y), mem_warsawCircleSineCurve_iff.2 <| .inl <|
-        mem_warsawCircleLimitSegment_iff.2 ⟨rfl, Subtype.property _⟩⟩
-    have hk : Continuous k := by fun_prop
-    have hkg {p : warsawCircleSineCurve} (hp : p.val.fst = 0) : k (g p) = p :=
-      Subtype.ext <| Prod.ext hp.symm <|
-        congrArg Subtype.val (projIcc_of_mem h₁ (snd_mem_Icc p))
-    have h : k '' (g '' s ∩ g '' t) = s ∩ t := by
-      refine Subset.antisymm ?_ fun p hp ↦
-        ⟨g p, ⟨mem_image_of_mem g hp.left, mem_image_of_mem g hp.right⟩, hkg (hs₀ p hp.left)⟩
-      rintro _ ⟨_, ⟨⟨p, hp, rfl⟩, q, hq, hqp⟩, rfl⟩
-      exact ⟨(hkg (hs₀ p hp)).symm ▸ hp, hqp ▸ (hkg (ht₀ q hq)).symm ▸ hq⟩
-    rw [← h]
+    have h : Prod.mk 0 '' (g '' s ∩ g '' t) = Subtype.val '' (s ∩ t) := by
+      rw [← image_inter_on fun q hq p hp hqp ↦
+        Subtype.ext (Prod.ext ((ht₀ q hq).trans (hs₀ p hp).symm) hqp), image_image]
+      exact image_congr fun p hp ↦ Prod.ext (hs₀ p hp.left).symm rfl
+    rw [← IsInducing.subtypeVal.isPreconnected_image, ← h]
     exact ((hs.image g hg.continuousOn).ordConnected.inter
-      (htc.image g hg.continuousOn).ordConnected).isPreconnected.image k hk.continuousOn
+      (htc.image g hg.continuousOn).ordConnected).isPreconnected.image _ (by fun_prop)
   · obtain ⟨q, hq, hq₀⟩ := ht₀
     obtain hst | ⟨r, hrs, hrt⟩ := (s ∩ t).eq_empty_or_nonempty
     · exact hst ▸ isPreconnected_empty
@@ -136,8 +127,9 @@ private theorem isPreconnected_inter_of_fst_eq_zero (hs : IsPreconnected s) (ht 
         mem_of_fst_eq ht htc hq hq₀ hrt ((hs₀ p hp).trans (hs₀ r hrs).symm)]
 
 /-- In the closed sine curve, the intersection of two closed preconnected sets is preconnected. -/
-theorem isPreconnected_inter (hs : IsClosed s) (ht : IsClosed t) (hsc : IsPreconnected s)
-    (htc : IsPreconnected t) : IsPreconnected (s ∩ t) := by
+theorem _root_.IsClosed.isPreconnected_inter_warsawCircleSineCurve (hs : IsClosed s)
+    (ht : IsClosed t) (hsc : IsPreconnected s) (htc : IsPreconnected t) :
+    IsPreconnected (s ∩ t) := by
   by_cases! hs₀ : ∀ p ∈ s, p.val.fst = 0
   · exact isPreconnected_inter_of_fst_eq_zero hsc ht htc hs₀
   by_cases! ht₀ : ∀ p ∈ t, p.val.fst = 0
@@ -163,12 +155,15 @@ theorem isPreconnected_inter (hs : IsClosed s) (ht : IsClosed t) (hsc : IsPrecon
     (inter_subset_left.trans (image_subset_range f s))).isPreconnected
 
 /-- The closed sine curve contains no Jordan curve. -/
-theorem not_isJordanCurve (C : Set warsawCircleSineCurve) : ¬ IsJordanCurve C :=
-  not_isJordanCurve_of_forall_isPreconnected_inter (fun _ _ ↦ isPreconnected_inter) C
+theorem _root_.Set.not_isJordanCurve_warsawCircleSineCurve (C : Set warsawCircleSineCurve) :
+    ¬ IsJordanCurve C :=
+  not_isJordanCurve_of_forall_isPreconnected_inter
+    (fun _ _ ↦ IsClosed.isPreconnected_inter_warsawCircleSineCurve) C
 
 /-- Every nonempty closed connected subset of the closed sine curve is unicoherent. -/
 example (hs : IsClosed s) (hsc : IsConnected s) : UnicoherentSpace s :=
-  forall_isPreconnected_inter_iff_forall_unicoherentSpace.1 (fun _ _ ↦ isPreconnected_inter) hs hsc
+  forall_isPreconnected_inter_iff_forall_unicoherentSpace.1
+    (fun _ _ ↦ IsClosed.isPreconnected_inter_warsawCircleSineCurve) hs hsc
 
 /-- The closed sine curve is not locally connected. -/
 theorem not_locallyConnectedSpace : ¬ LocallyConnectedSpace warsawCircleSineCurve := by
@@ -208,8 +203,9 @@ example : CompactSpace warsawCircleSineCurve ∧ ConnectedSpace warsawCircleSine
       IsArcBetween x y t → s = t) ∧
     ¬ DendriteSpace warsawCircleSineCurve := by
   refine ⟨compactSpace, isConnected_iff_connectedSpace.1 ?_, inferInstance,
-    fun _ _ ↦ isPreconnected_inter,
-    forall_not_isJordanCurve_iff_forall_isArcBetween_eq.1 not_isJordanCurve,
+    fun _ _ ↦ IsClosed.isPreconnected_inter_warsawCircleSineCurve,
+    forall_not_isJordanCurve_iff_forall_isArcBetween_eq.1
+      not_isJordanCurve_warsawCircleSineCurve,
     fun _ ↦ not_locallyConnectedSpace inferInstance⟩
   have h : warsawCircleSineGraph = (fun x ↦ (x, Real.sin x⁻¹)) '' Ioc 0 1 := by
     ext r
