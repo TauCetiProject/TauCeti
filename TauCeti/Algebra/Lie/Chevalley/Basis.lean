@@ -185,8 +185,7 @@ theorem range_baseChange_cartan_eq_center_sup_span_coroot :
     rw [← image_comp, image_eq_range] at h
     simpa using Submodule.span_le_restrictScalars ℤ A _ h
   · obtain ⟨hr, -⟩ := (mem_center_baseChange_iff c A z).1 hz
-    exact ⟨(baseChangeEquiv c A z).1, (baseChangeEquiv c A).injective (by
-      rw [baseChangeEquiv_cartan]; exact Prod.ext rfl hr.symm)⟩
+    exact ⟨(baseChangeEquiv c A z).1, baseChange_cartan_baseChangeEquiv_fst c A hr⟩
   · rintro _ ⟨i, rfl⟩
     exact ⟨1 ⊗ₜ P.coroot i, by simp⟩
 
