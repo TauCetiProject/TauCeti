@@ -13,7 +13,6 @@ import Mathlib.MeasureTheory.Group.Action
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Group.ProductBall
 import TauCeti.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Topology.Algebra.Module.FiniteDimension.Finrank
 
 /-!
 # The measure and doubling of Bohr sets of unitary representations

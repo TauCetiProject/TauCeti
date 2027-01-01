@@ -21,6 +21,7 @@ public import Mathlib.Topology.Algebra.Module.Star
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 -- Private: `Subspace.dual_finrank_eq` is used only inside proofs.
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Topology.Algebra.Module.Multilinear.ModuleTopology
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -57,7 +58,10 @@ Continuous `𝕜`-linear maps from a finite-dimensional space into a space that 
 over a second division ring `𝕜'`, acting continuously and commuting with `𝕜`, form a
 finite-dimensional space over `𝕜'`, for instance over `ℂ` for real-linear maps into a complex
 space (`ContinuousLinearMap.finiteDimensional_of_smulCommClass`). No topology on the scalars and
-no relation between `𝕜` and `𝕜'` is needed.
+no relation between `𝕜` and `𝕜'` is needed. When `𝕜` is a complete nontrivially normed field and
+the source is Hausdorff, every linear map is continuous, so the dimension over `𝕜'` is
+`finrank 𝕜 E * finrank 𝕜' F` (`Module.finrank_continuousLinearMap`). For instance this computes the
+real dimension of a space of complex-linear maps.
 
 A multilinear map `f : MultilinearMap (RingHom.id
 𝕜) M N` on finitely many finite-dimensional Hausdorff
@@ -439,6 +443,26 @@ theorem finiteDimensional_of_smulCommClass : FiniteDimensional 𝕜' (E →L[�
   .of_injective (coeLM 𝕜' : (E →L[𝕜] F) →ₗ[𝕜'] E →ₗ[𝕜] F) coe_injective
 
 end ContinuousLinearMap
+
+namespace Module
+
+variable {𝕜 𝕜' E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [DivisionRing 𝕜']
+  [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module 𝕜 E]
+  [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E]
+  [AddCommGroup F] [TopologicalSpace F] [IsTopologicalAddGroup F] [Module 𝕜 F]
+  [ContinuousSMul 𝕜 F] [Module 𝕜' F] [SMulCommClass 𝕜 𝕜' F] [ContinuousConstSMul 𝕜' F]
+
+/-- The space of continuous `𝕜`-linear maps from a finite-dimensional Hausdorff space `E` to a
+space `F` with a second, commuting scalar action of a division ring `𝕜'` has dimension
+`finrank 𝕜 E * finrank 𝕜' F` over `𝕜'`. It is the continuous companion of
+`Module.finrank_linearMap`. -/
+theorem finrank_continuousLinearMap :
+    finrank 𝕜' (E →L[𝕜] F) = finrank 𝕜 E * finrank 𝕜' F := by
+  rw [← finrank_linearMap 𝕜 𝕜' E F]
+  exact (LinearEquiv.ofBijective (ContinuousLinearMap.coeLM 𝕜' : (E →L[𝕜] F) →ₗ[𝕜'] E →ₗ[𝕜] F)
+    ⟨ContinuousLinearMap.coe_injective, fun f ↦ ⟨f.toContinuousLinearMap, rfl⟩⟩).finrank_eq
+
+end Module
 
 namespace Module.End
 
