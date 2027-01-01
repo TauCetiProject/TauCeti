@@ -10,6 +10,7 @@ public import Mathlib.ModelTheory.Algebra.Ring.FreeCommRing
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The first-order theory of henselian valued fields
@@ -24,6 +25,14 @@ element `x` of `V` lies in `𝔪` exactly when `¬ x ∣ 1`, and it is a unit ex
 
 `TauCeti.Theory.henselianValuedField` is the theory of valued fields together with all of these
 sentences. Its models are exactly the henselian valued fields.
+
+## Implementation notes
+
+The encoding of the generic monic polynomial of degree `n` as a term, through
+`FreeCommRing (Fin (n + 1))` and `FirstOrder.Ring.termOfFreeCommRing`, follows Mathlib's
+`FirstOrder.Field.genericMonicPoly` and `FirstOrder.Field.genericMonicPolyHasRoot` in
+`Mathlib/ModelTheory/Algebra/Field/IsAlgClosed.lean`, and the computation of its realization
+follows `FirstOrder.Field.realize_genericMonicPolyHasRoot`.
 
 ## Main definitions
 
@@ -71,7 +80,7 @@ private noncomputable def henselPoly (n : ℕ) : (FreeCommRing (Fin (n + 1)))[X]
 private theorem lift_eval_henselPoly {R : Type*} [CommRing R] {n : ℕ} (d : Fin (n + 1) → R) :
     FreeCommRing.lift d ((henselPoly n).eval (FreeCommRing.of (Fin.last n))) =
       (monicOfCoeff (d ∘ Fin.castSucc)).eval (d (Fin.last n)) := by
-  rw [← eval_map_apply, henselPoly, map_monicOfCoeff, FreeCommRing.lift_of]
+  rw [henselPoly, map_eval_monicOfCoeff, FreeCommRing.lift_of]
   congr 2
   ext i
   simp
@@ -80,7 +89,7 @@ private theorem lift_eval_derivative_henselPoly {R : Type*} [CommRing R] {n : �
     (d : Fin (n + 1) → R) :
     FreeCommRing.lift d ((henselPoly n).derivative.eval (FreeCommRing.of (Fin.last n))) =
       (monicOfCoeff (d ∘ Fin.castSucc)).derivative.eval (d (Fin.last n)) := by
-  rw [← eval_map_apply, ← derivative_map, henselPoly, map_monicOfCoeff, FreeCommRing.lift_of]
+  rw [henselPoly, map_eval_derivative_monicOfCoeff, FreeCommRing.lift_of]
   congr 3
   ext i
   simp
@@ -118,6 +127,23 @@ Hensel's lemma for monic polynomials of every degree. -/
 noncomputable def Theory.henselianValuedField : valLang.Theory :=
   Theory.valuedField ∪ Set.range henselSentence
 
+/-- The axioms of `TauCeti.Theory.henselianValuedField`: those of the theory of valued fields and
+the sentences `TauCeti.henselSentence n`. -/
+theorem Theory.henselianValuedField_def :
+    Theory.henselianValuedField = Theory.valuedField ∪ Set.range henselSentence :=
+  (rfl)
+
+/-- The theory of henselian valued fields contains the theory of valued fields. -/
+theorem Theory.valuedField_subset_henselianValuedField :
+    Theory.valuedField ⊆ Theory.henselianValuedField :=
+  Set.subset_union_left
+
+/-- Hensel's lemma for monic polynomials of degree `n` is an axiom of the theory of henselian
+valued fields. -/
+theorem henselSentence_mem_henselianValuedField (n : ℕ) :
+    henselSentence n ∈ Theory.henselianValuedField :=
+  Set.mem_union_right _ (Set.mem_range_self n)
+
 /-- Hensel's lemma holds in a local ring `R` for monic polynomials of degree `n`. -/
 private def HenselOfDegree (R : Type*) [CommRing R] [IsLocalRing R] (n : ℕ) : Prop :=
   ∀ f : R[X], f.Monic → f.natDegree = n → ∀ a₀ : R, f.eval a₀ ∈ maximalIdeal R →
@@ -130,89 +156,68 @@ private theorem henselianLocalRing_iff_forall_henselOfDegree (R : Type*) [CommRi
 
 section Realize
 
-variable {K : Type*} [Field K]
-
-/-- For elements of a valuation subring `V`, the polynomial `TauCeti.Polynomial.monicOfCoeff`
-evaluates in `K` as it does in `V`. -/
-private theorem coe_eval_monicOfCoeff (V : ValuationSubring K) {n : ℕ} (c : Fin n → V) (x : V) :
-    (monicOfCoeff (fun i ↦ (c i : K))).eval (x : K) = ((monicOfCoeff c).eval x : V) := by
-  rw [← V.coe_subtype, ← eval_map_apply, map_monicOfCoeff]
-
-private theorem coe_eval_derivative_monicOfCoeff (V : ValuationSubring K) {n : ℕ}
-    (c : Fin n → V) (x : V) :
-    (monicOfCoeff (fun i ↦ (c i : K))).derivative.eval (x : K) =
-      ((monicOfCoeff c).derivative.eval x : V) := by
-  rw [← V.coe_subtype, ← eval_map_apply, ← derivative_map, map_monicOfCoeff]
-
-/-- For an element `u` of a valuation subring `V`, a multiple of `u` by an element of `V` equals
-`1` exactly when `u` is a unit of `V`, that is, when `u` is not in the maximal ideal. -/
-private theorem exists_mem_mul_eq_one_iff (V : ValuationSubring K) (u : V) :
-    (∃ a ∈ V, a * (u : K) = 1) ↔ u ∉ maximalIdeal V := by
-  rw [notMem_maximalIdeal, isUnit_iff_exists_inv']
-  exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨⟨a, ha⟩, Subtype.ext h⟩,
-    fun ⟨b, hb⟩ ↦ ⟨b, b.property, congrArg Subtype.val hb⟩⟩
-
-variable [valLang.Structure K] [CompatibleRing K]
+variable {K : Type*} [Field K] [valLang.Structure K] [CompatibleRing K]
   [(LHom.sumInl : Language.ring →ᴸ valLang).IsExpansionOn K]
 
-/-- The semantics of `henselSentence n` in a field whose divisibility relation is the one induced
-by a valuation subring `V`. -/
-private theorem realize_henselSentence_iff_of_relMap (V : ValuationSubring K)
-    (hV : ∀ x y : K, RelMap valDvd ![x, y] ↔ ∃ a ∈ V, a * x = y) (n : ℕ) :
-    K ⊨ henselSentence n ↔ HenselOfDegree V n := by
+/-- Hensel's lemma for monic polynomials of degree `n` holds in the valuation ring recovered from a
+model of the theory of valued fields exactly when the model satisfies `henselSentence n`. -/
+@[simp]
+theorem realize_henselSentence [K ⊨ Theory.valuedField] (n : ℕ) :
+    K ⊨ henselSentence n ↔
+      ∀ f : (valuationSubringOfModel (K := K))[X], f.Monic → f.natDegree = n →
+        ∀ a₀, f.eval a₀ ∈ maximalIdeal _ → IsUnit (f.derivative.eval a₀) →
+          ∃ a, f.IsRoot a ∧ a - a₀ ∈ maximalIdeal _ := by
   rw [henselSentence, Sentence.Realize, BoundedFormula.realize_alls]
   simp only [BoundedFormula.realize_imp, BoundedFormula.realize_iInf, BoundedFormula.realize_not,
     BoundedFormula.realize_ex, BoundedFormula.realize_inf, BoundedFormula.realize_bdEqual,
     BoundedFormula.realize_rel₂, LHom.realize_onTerm, Term.realize_relabel,
     realize_termOfFreeCommRing, Ring.realize_add, Ring.realize_neg, Ring.realize_one,
-    Ring.realize_zero, hV]
+    Ring.realize_zero, relMap_valDvd_iff_exists]
   simp only [Function.comp_apply, Term.realize_var, Sum.elim_inr, mul_one,
     Fin.snoc_last, Fin.snoc_castSucc, lift_eval_henselPoly, lift_eval_derivative_henselPoly,
     Fin.lastCases_last, Function.comp_def, Fin.lastCases_castSucc, exists_eq_right]
+  set V := valuationSubringOfModel (K := K)
   have hsub (a b : V) : (a : K) + -(b : K) = ((a - b : V) : K) := by
     simp [sub_eq_add_neg]
+  have heval (c : Fin n → V) (x : V) :
+      (monicOfCoeff fun i ↦ (c i : K)).eval (x : K) = ((monicOfCoeff c).eval x : V) :=
+    (map_eval_monicOfCoeff V.subtype c x).symm
+  have hderiv (c : Fin n → V) (x : V) :
+      (monicOfCoeff fun i ↦ (c i : K)).derivative.eval (x : K) =
+        ((monicOfCoeff c).derivative.eval x : V) :=
+    (map_eval_derivative_monicOfCoeff V.subtype c x).symm
   constructor
   · intro H f hf hn a₀ h₁ h₂
     subst hn
     obtain ⟨b, ⟨hb, hfb⟩, hba⟩ := H (Fin.snoc (fun i ↦ ((f.coeff i : V) : K)) (a₀ : K))
       (Fin.lastCases (by simp) (by simp))
-      (by simpa [coe_eval_monicOfCoeff, monicOfCoeff_coeff hf rfl, exists_mem_mul_eq_one_iff])
-      (by simpa [coe_eval_derivative_monicOfCoeff, monicOfCoeff_coeff hf rfl,
-        exists_mem_mul_eq_one_iff, notMem_maximalIdeal])
+      (by simpa [heval, monicOfCoeff_coeff hf rfl, V.exists_mem_mul_eq_one_iff])
+      (by simpa [hderiv, monicOfCoeff_coeff hf rfl, V.exists_mem_mul_eq_one_iff,
+        notMem_maximalIdeal])
     lift b to V using hb
-    rw [Fin.snoc_last, hsub, exists_mem_mul_eq_one_iff, not_not] at hba
+    rw [Fin.snoc_last, hsub, V.exists_mem_mul_eq_one_iff, not_not] at hba
     refine ⟨b, ?_, hba⟩
-    simpa [coe_eval_monicOfCoeff, monicOfCoeff_coeff hf rfl] using hfb
+    simpa [heval, monicOfCoeff_coeff hf rfl] using hfb
   · intro H xs hxs h₁ h₂
     lift xs to Fin (n + 1) → V using hxs
     obtain ⟨b, hfb, hba⟩ := H _ (monic_monicOfCoeff (fun i ↦ xs i.castSucc))
       (natDegree_monicOfCoeff _) (xs (Fin.last n))
-      (by simpa [coe_eval_monicOfCoeff, exists_mem_mul_eq_one_iff] using h₁)
-      (by simpa [coe_eval_derivative_monicOfCoeff, exists_mem_mul_eq_one_iff,
-        notMem_maximalIdeal] using h₂)
+      (by simpa [heval, V.exists_mem_mul_eq_one_iff] using h₁)
+      (by simpa [hderiv, V.exists_mem_mul_eq_one_iff, notMem_maximalIdeal] using h₂)
     refine ⟨b, ⟨b.property, ?_⟩, ?_⟩
-    · simpa [coe_eval_monicOfCoeff] using hfb
-    · rwa [hsub, exists_mem_mul_eq_one_iff, not_not]
-
-/-- Hensel's lemma for monic polynomials of degree `n` holds in the valuation ring recovered from a
-model of the theory of valued fields exactly when the model satisfies `henselSentence n`. -/
-theorem realize_henselSentence [K ⊨ Theory.valuedField] (n : ℕ) :
-    K ⊨ henselSentence n ↔
-      ∀ f : (valuationSubringOfModel (K := K))[X], f.Monic → f.natDegree = n →
-        ∀ a₀, f.eval a₀ ∈ maximalIdeal _ → IsUnit (f.derivative.eval a₀) →
-          ∃ a, f.IsRoot a ∧ a - a₀ ∈ maximalIdeal _ :=
-  realize_henselSentence_iff_of_relMap _ relMap_valDvd_iff_exists n
+    · simpa [heval] using hfb
+    · rwa [hsub, V.exists_mem_mul_eq_one_iff, not_not]
 
 /-- The theory of henselian valued fields contains the theory of valued fields. -/
 instance model_valuedField_of_model_henselianValuedField {M : Type*} [valLang.Structure M]
     [M ⊨ Theory.henselianValuedField] : M ⊨ Theory.valuedField :=
-  Theory.Model.mono ‹_› Set.subset_union_left
+  Theory.Model.mono ‹_› Theory.valuedField_subset_henselianValuedField
 
 /-- A model of the theory of valued fields is a model of the theory of henselian valued fields
 exactly when its recovered valuation subring is a henselian local ring. -/
 theorem model_henselianValuedField_iff [K ⊨ Theory.valuedField] :
     K ⊨ Theory.henselianValuedField ↔ HenselianLocalRing (valuationSubringOfModel (K := K)) := by
-  rw [Theory.henselianValuedField, Theory.model_union_iff,
+  rw [Theory.henselianValuedField_def, Theory.model_union_iff,
     henselianLocalRing_iff_forall_henselOfDegree,
     Theory.model_iff (Set.range henselSentence), Set.forall_mem_range]
   exact (and_iff_right ‹_›).trans (forall_congr' realize_henselSentence)
@@ -235,6 +240,7 @@ variable {K : Type*} [Field K] (V : ValuationSubring K)
 
 /-- In a field with valuation subring `V`, the sentence `henselSentence n` says that Hensel's lemma
 holds in `V` for monic polynomials of degree `n`. -/
+@[simp]
 theorem realize_henselSentence (n : ℕ) :
     @Sentence.Realize valLang K V.valStructure (henselSentence n) ↔
       ∀ f : V[X], f.Monic → f.natDegree = n → ∀ a₀ : V, f.eval a₀ ∈ maximalIdeal V →
@@ -242,18 +248,18 @@ theorem realize_henselSentence (n : ℕ) :
   let := Ring.compatibleRingOfRing K
   let := V.valStructure
   have := V.valStructure_isExpansionOn
-  exact realize_henselSentence_iff_of_relMap V
-    (fun x y ↦ V.valStructure_relMap_valDvd_iff_exists ![x, y]) n
+  have h := TauCeti.realize_henselSentence (K := K) n
+  rwa [V.valuationSubringOfModel_valStructure] at h
 
 /-- A field with valuation subring `V` is a model of the theory of henselian valued fields exactly
 when `V` is a henselian local ring. -/
 theorem model_henselianValuedField_iff :
     @Theory.Model valLang K V.valStructure Theory.henselianValuedField ↔ HenselianLocalRing V := by
+  let := Ring.compatibleRingOfRing K
   let := V.valStructure
-  rw [Theory.henselianValuedField, Theory.model_union_iff,
-    henselianLocalRing_iff_forall_henselOfDegree, Theory.model_iff (Set.range henselSentence),
-    Set.forall_mem_range]
-  exact (and_iff_right V.model_valuedField).trans (forall_congr' V.realize_henselSentence)
+  have := V.valStructure_isExpansionOn
+  have h := TauCeti.model_henselianValuedField_iff (K := K)
+  rwa [V.valuationSubringOfModel_valStructure] at h
 
 /-- A henselian valued field is a model of the theory of henselian valued fields. -/
 instance model_henselianValuedField [HenselianLocalRing V] :
