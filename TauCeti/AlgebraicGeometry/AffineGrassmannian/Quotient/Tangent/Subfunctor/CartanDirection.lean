@@ -310,24 +310,18 @@ theorem mem_cartanCurveTangentSpan_pi_iff
     x ∈ (pi S e.weightEquiv.toAddEquiv).cartanCurveTangentSpan ((Base.pi b).map e) μ y ↔
       ∀ l, derivationComp (CommHopfAlgCat.includeFactor.{u, u} k G l).hom x ∈
         (S l).cartanCurveTangentSpan (b l) (e.coweightMap μ l) (e.coweightMap y l) := by
-  rw [cartanCurveTangentSpan_pi S e b hy]
-  refine ⟨fun hx l ↦ ?_, fun hx ↦ ?_⟩
-  · suffices h : (⨆ j, ((S j).cartanCurveTangentSpan (b j) (e.coweightMap μ j)
-        (e.coweightMap y j)).map (derivationComp (CommHopfAlgCat.projectFactor.{u, u} k G j).hom)) ≤
-          ((S l).cartanCurveTangentSpan (b l) (e.coweightMap μ l) (e.coweightMap y l)).comap
-            (derivationComp (CommHopfAlgCat.includeFactor.{u, u} k G l).hom) from h hx
-    refine iSup_le fun j ↦ Submodule.map_le_iff_le_comap.mpr fun d hd ↦ ?_
-    rw [Submodule.mem_comap, Submodule.mem_comap, ← CommHopfAlgCat.derivationPiLieEquiv_apply,
-      CommHopfAlgCat.derivationPiLieEquiv_derivationComp_projectFactor]
-    obtain rfl | h := eq_or_ne l j
-    · rwa [Pi.single_eq_same]
-    · rw [Pi.single_eq_of_ne h]
-      exact zero_mem _
-  · rw [← (CommHopfAlgCat.derivationPiLieEquiv.{u, u} k G k⸨X⸩).symm_apply_apply x,
-      CommHopfAlgCat.derivationPiLieEquiv_symm_apply]
-    refine sum_mem fun l _ ↦ Submodule.mem_iSup_of_mem l (Submodule.mem_map_of_mem ?_)
-    rw [CommHopfAlgCat.derivationPiLieEquiv_apply]
-    exact hx l
+  -- Under `Lie (∏ G l) ≃ ∏ Lie (G l)` the embedding of a factor is `LinearMap.single`.
+  let E := (CommHopfAlgCat.derivationPiLieEquiv.{u, u} k G k⸨X⸩).toLinearEquiv.restrictScalars k
+  have hE (l : κ) :
+      E.toLinearMap ∘ₗ derivationComp (CommHopfAlgCat.projectFactor.{u, u} k G l).hom =
+        LinearMap.single k (fun l ↦ Derivation k (G l) (Bialgebra.CounitAlgebra k (G l) k⸨X⸩)) l :=
+    LinearMap.ext fun d ↦ by simp [E]
+  have hx (S : Submodule k _) : x ∈ S ↔ E x ∈ S.map E.toLinearMap := by
+    rw [Submodule.mem_map_equiv, E.symm_apply_apply]
+  rw [cartanCurveTangentSpan_pi S e b hy, hx, Submodule.map_iSup]
+  simp_rw [← Submodule.map_comp, hE]
+  rw [Submodule.iSup_map_single, Submodule.mem_pi]
+  exact forall_congr' fun l ↦ by simp [E]
 
 end Product
 

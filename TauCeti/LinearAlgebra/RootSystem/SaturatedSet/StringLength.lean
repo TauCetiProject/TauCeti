@@ -108,7 +108,7 @@ theorem Equiv.saturatedStringLength_flip_coweightMap (μ y : N₂) (i : ι) :
     P.flip.saturatedStringLength b.flip (e.coweightMap μ) (e.coweightMap y) i =
       Q.flip.saturatedStringLength (b.map e).flip μ y (e.indexEquiv i) := by
   have h := e.flip.saturatedStringLength_weightEquiv_map (b := (b.map e).flip) μ y (e.indexEquiv i)
-  rw [Base.flip_map_map_flip] at h
+  rw [Base.map_flip_map_flip] at h
   simpa using h
 
 end Equiv

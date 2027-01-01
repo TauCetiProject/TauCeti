@@ -112,7 +112,7 @@ theorem Equiv.coweightMap_mem_saturatedSet_flip_iff {ι₂ M₂ N₂ : Type*} [A
     e.coweightMap y ∈ P.flip.saturatedSet b.flip (e.coweightMap μ) ↔
       y ∈ Q.flip.saturatedSet (b.map e).flip μ := by
   have h := congr(e.flip.weightEquiv y ∈ $(e.flip.image_saturatedSet (b := (b.map e).flip) μ))
-  rw [e.flip.weightEquiv.injective.mem_set_image, Base.flip_map_map_flip] at h
+  rw [e.flip.weightEquiv.injective.mem_set_image, Base.map_flip_map_flip] at h
   simpa using h.symm
 
 /-- **The saturated set is convex along root strings**: if `x` and `x - n α` are members, so is

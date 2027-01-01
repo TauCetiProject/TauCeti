@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Values
 public import TauCeti.RingTheory.LaurentSeries.PrincipalPart
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 
 /-!
 # The adjoint action of `t^λ` on tangent vectors with values in principal parts
@@ -108,11 +109,11 @@ theorem smul_mapValue_corootVector_mem_adTangentValuedIn {k : Type u} [CommRing 
     {R : Type*} [CommRing R] [Algebra k R] {V : Submodule k R⸨X⸩} {f : R⸨X⸩} (hf : f ∈ V) :
     f • Derivation.mapValue (Algebra.ofId k R⸨X⸩) (T.corootVector P i) ∈
       Bialgebra.adTangentValuedIn (loopPoint R (T.cocharacter P y)) V := by
-  rw [Bialgebra.mem_adTangentValuedIn_iff, cocharacter_def,
-    ← BialgHom.mapDomain_loopPoint_cocharacter_id, ← map_inv, ← Derivation.adRepresentation_apply,
-    map_smul, Derivation.adRepresentation_apply, adDerivation_mapDomain_mapValue_corootVector,
-    Bialgebra.mem_tangentValuedIn_iff]
-  intro h
+  rw [corootVector_eq_derivationComp_coordinateMap, Derivation.mapValue_derivationComp,
+    ← derivationCompLieHom_apply, ← map_smul, derivationCompLieHom_apply, cocharacter_def,
+    ← BialgHom.mapDomain_loopPoint_cocharacter_id]
+  refine Bialgebra.derivationComp_mem_adTangentValuedIn_mapDomain_of_isCocomm _ _
+    (Bialgebra.mem_tangentValuedIn_iff.mpr fun h ↦ ?_)
   rw [algEquivSelf_derivation_smul_apply, Derivation.mapValue_apply,
     Bialgebra.CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply, mul_comm, ← Algebra.smul_def]
   exact V.smul_mem _ hf

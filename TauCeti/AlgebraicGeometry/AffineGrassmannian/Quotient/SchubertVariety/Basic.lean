@@ -39,6 +39,8 @@ The closure is defined as a subfunctor. We do not prove here that it is represen
   contains the orbit.
 * `TauCeti.HopfAlgebra.positiveLoopOrbitClosure_le_iff_of_isReduced`: containment in a closed
   subfunctor can be checked over fields.
+* `TauCeti.HopfAlgebra.positiveLoopPerm_mapValue_mem_positiveLoopOrbitClosure`: stability under the
+  specializations of a positive loop over a projective `k`-algebra.
 * `TauCeti.HopfAlgebra.positiveLoopPerm_mem_positiveLoopOrbitClosure_iff`: stability under `L⁺G`.
 * `TauCeti.HopfAlgebra.positiveLoopOrbitClosure_le_positiveLoopOrbitClosure_iff`: the closure for
   `x` contains the closure for `y` exactly when it contains the point `y`.
@@ -166,29 +168,41 @@ theorem positiveLoopOrbitClosure_le_iff_of_isReduced [IsReduced (positiveLoopHop
   rwa [Set.mem_preimage, loopGrassmannian_map_positiveLoopPerm, map_constPt, Quiver.Hom.unop_op,
     Quiver.Hom.unop_op, CommAlgCat.hom_ofHom, mapValue_universalPositiveLoop] at this
 
+/-- **The closure of the orbit is stable under projective families of positive loops.** Let `g` be a
+positive loop over a `k`-algebra `B` which is projective as a `k`-module. Then the closure of the
+orbit is stable under the specializations of `g` along all homomorphisms `φ : B → A`. -/
+theorem positiveLoopPerm_mapValue_mem_positiveLoopOrbitClosure {B : Type u} [CommRing B]
+    [Algebra k B] [Module.Projective k B] (g : WithConv (H →ₐ[k] B⟦X⟧))
+    {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (φ : B →ₐ[k] A.unop.unop) {z : (loopGrassmannian k H).obj.obj A}
+    (hz : z ∈ (positiveLoopOrbitClosure x).obj A) :
+    positiveLoopPerm k H A (AlgHom.mapValue (PowerSeries.mapAlgHom φ) g) z ∈
+      (positiveLoopOrbitClosure x).obj A :=
+  -- The orbit is stable, and the closure is compatible with products with the affine scheme
+  -- `Spec B`.
+  (isClosedSubfunctor_positiveLoopOrbitClosure x).app_mem_of_mem_closedClosure
+    (fun C ψ z ↦ positiveLoopPerm k H (op (op C)) (AlgHom.mapValue (PowerSeries.mapAlgHom ψ) g) z)
+    (fun f ψ z ↦ by
+      rw [loopGrassmannian_map_positiveLoopPerm, Quiver.Hom.unop_op, Quiver.Hom.unop_op,
+        AlgHom.mapValue_mapValue, PowerSeries.mapAlgHom_comp])
+    (fun C ψ z hz ↦ positiveLoopOrbit_le_positiveLoopOrbitClosure x _
+      ((positiveLoopPerm_mem_positiveLoopOrbit_iff _).mpr hz)) φ hz
+
 /-- **The closure of the orbit is stable under constant loops** with values in a group whose
 coordinate ring `K` is projective over `k`, for instance a split torus or `𝔾ₐ`. The coordinate ring
 of `L⁺G` need not be projective. -/
 theorem isConstantLoopStable_positiveLoopOrbitClosure_of_projective {K : Type u} [CommRing K]
     [_root_.Bialgebra k K] [Module.Projective k K] (π : H →ₐc[k] K)
     (x : WithConv (H →ₐ[k] k⸨X⸩)) : IsConstantLoopStable π (positiveLoopOrbitClosure x) := by
-  -- The orbit is stable, and the closure is compatible with products with the affine scheme
-  -- `Spec K`.
-  have hst := isConstantLoopStable_iff.mp <| isConstantLoopStable_of_forall_positiveLoopPerm_mem π
-    (Z := positiveLoopOrbit x) fun g _ hz ↦ (positiveLoopPerm_mem_positiveLoopOrbit_iff g).mpr hz
   refine isConstantLoopStable_iff.mpr fun R _ _ p y hy ↦ ?_
-  refine (isClosedSubfunctor_positiveLoopOrbitClosure x).app_mem_of_mem_closedClosure (B := K)
-    (fun A φ (z : LoopGrassmannianPoints k H A) ↦
-      AlgHom.mapValue (IsScalarTower.toAlgHom k A A⸨X⸩) (BialgHom.mapDomain π (toConv φ)) • z)
-    (fun {A C} f φ z ↦ ?_)
-    (fun A φ z hz ↦ positiveLoopOrbit_le_positiveLoopOrbitClosure x _ (hst (toConv φ) z hz))
-    p.ofConv hy
-  -- Constant loops are natural in the coefficient algebra.
-  have h := loopGrassmannianMapValue_smul f.hom (AlgHom.mapValue (IsScalarTower.toAlgHom k A A⸨X⸩)
-    (BialgHom.mapDomain π (toConv φ))) z
-  rwa [mapValue_mapAlgHom_mapValue_toAlgHom, ← BialgHom.mapDomain_mapValue_apply π f.hom,
-    AlgHom.mapValue_apply f.hom, ofConv_toConv, loopGrassmannianMapValue_def,
-    loopGrassmannianMapValue_def] at h
+  -- The constant loop of `p` is a specialization of the constant loop of the universal point.
+  have hp : AlgHom.mapValue (IsScalarTower.toAlgHom k R R⟦X⟧) (BialgHom.mapDomain π p) =
+      AlgHom.mapValue (PowerSeries.mapAlgHom p.ofConv)
+        (AlgHom.mapValue (IsScalarTower.toAlgHom k K K⟦X⟧)
+          (BialgHom.mapDomain π (toConv (AlgHom.id k K)))) := by
+    ext h : 2
+    simp [PowerSeries.mapAlgHom_apply]
+  rw [← positiveLoopPerm_mapValue_toAlgHom, hp]
+  exact positiveLoopPerm_mapValue_mem_positiveLoopOrbitClosure _ p.ofConv hy
 
 variable [Module.Projective k (positiveLoopHopfAlgebra k H)]
 
@@ -201,16 +215,9 @@ theorem positiveLoopPerm_mem_positiveLoopOrbitClosure_iff {A : ((CommAlgCat.{u} 
       z ∈ (positiveLoopOrbitClosure x).obj A := by
   have key (g) {z} (hz : z ∈ (positiveLoopOrbitClosure x).obj A) :
       positiveLoopPerm k H A g z ∈ (positiveLoopOrbitClosure x).obj A := by
-    have h := (isClosedSubfunctor_positiveLoopOrbitClosure x).app_mem_of_mem_closedClosure
-      (B := positiveLoopHopfAlgebra k H)
-      (fun C φ z ↦ positiveLoopPerm k H (op (op C)) (positiveLoopPointsMulEquiv k H C (toConv φ)) z)
-      (fun f φ z ↦ by
-        rw [loopGrassmannian_map_positiveLoopPerm, Quiver.Hom.unop_op, Quiver.Hom.unop_op,
-          ← positiveLoopPointsMulEquiv_naturality, AlgHom.mapValue_apply])
-      (fun C φ z hz ↦ positiveLoopOrbit_le_positiveLoopOrbitClosure x _
-        ((positiveLoopPerm_mem_positiveLoopOrbit_iff _).mpr hz))
-      ((positiveLoopPointsMulEquiv k H A.unop.unop).symm g).ofConv hz
-    simpa using h
+    rw [← (positiveLoopPointsMulEquiv k H A.unop.unop).apply_symm_apply g,
+      ← mapValue_universalPositiveLoop]
+    exact positiveLoopPerm_mapValue_mem_positiveLoopOrbitClosure _ _ hz
   refine ⟨fun hz ↦ ?_, key g⟩
   have := key g⁻¹ hz
   rwa [← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel, map_one, Equiv.Perm.one_apply] at this

@@ -46,6 +46,8 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image
   coweight of `P` commutes with base change of `T`, and so does each coroot.
 * `TauCeti.SplitMaximalTorus.corootPoints_dualNumberUnit`: the differential of a coroot on
   dual-number points, `α_i^∨(1 + ε a) = 1 + ε a H_i`.
+* `TauCeti.SplitMaximalTorus.corootVector_eq_derivationComp_coordinateMap`: the coroot vector is the
+  image of a tangent vector of `T`.
 * `TauCeti.SplitMaximalTorus.adDerivation_mapDomain_mapValue_corootVector`: the torus `T` acts
   trivially on `H_i`.
 
@@ -242,7 +244,7 @@ theorem corootVector_reflectionPerm_self (i : ι) :
 
 /-- The coroot vector `H_i` is the image of a tangent vector of `T`: the image of the unit tangent
 vector of `𝔾ₘ` under the differential of the coroot, as a cocharacter of `T`. -/
-private theorem corootVector_eq_derivationComp_coordinateMap (i : ι) :
+theorem corootVector_eq_derivationComp_coordinateMap (i : ι) :
     T.corootVector P i = derivationComp T.coordinateMap.hom
       (derivationComp ((BialgHom.id R _).cocharacter
           (P.toLinearMap.coweightCocharacter (P.coroot i)))
