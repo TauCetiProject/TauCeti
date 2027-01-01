@@ -10,6 +10,7 @@ public import Mathlib.Topology.EMetricSpace.Weak
 public import TauCeti.InformationTheory.FDivergence.MixtureFun
 import Mathlib.Tactic.FieldSimp
 import TauCeti.InformationTheory.Hellinger.Fun.Basic
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Worked examples: slopes at infinity and mixture functions
@@ -36,12 +37,7 @@ namespace TauCeti.MixtureFunExamples
 /-! ### Total variation -/
 
 /-- The function `x ↦ |1 - x|` of total variation, with the value `∞` at `∞`, is the extended
-distance to `1`. At a finite point it is given by its formula. -/
-theorem edist_one_ofReal {x : ℝ} (hx : 0 ≤ x) :
-    edist 1 (ENNReal.ofReal x) = ENNReal.ofReal |1 - x| := by
-  rw [← ENNReal.coe_one, ENNReal.ofReal, ENNReal.edist_coe, edist_dist, NNReal.dist_eq,
-    NNReal.coe_one, Real.coe_toNNReal x hx]
-
+distance `edist 1`. Its slope at infinity is `1`. -/
 theorem derivAtTop_edist_one : derivAtTop (edist 1) = 1 := by
   have h : recessionConstant (fun x ↦ |1 - x|) = ((1 : ℝ) : EReal) := by
     refine recessionConstant_eq_of_tendsto
@@ -51,7 +47,7 @@ theorem derivAtTop_edist_one : derivAtTop (edist 1) = 1 := by
   rw [derivAtTop_eq_toENNReal_recessionConstant (φ := fun x ↦ |1 - x|), h]
   · rw [EReal.real_coe_toENNReal, ENNReal.ofReal_one]
   · filter_upwards [eventually_ge_atTop 0] with x hx
-    exact edist_one_ofReal hx
+    simpa using ENNReal.edist_ofReal zero_le_one hx
 
 /-- The mixture function of `x ↦ |1 - x|` is `p ↦ |1 - 2 p|` on `[0, 1]`. -/
 example {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -62,7 +58,8 @@ example {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
   rw [mixtureFun_of_add_eq_one (q := ENNReal.ofReal (1 - p))
       (by rw [← ENNReal.ofReal_add hp0 hq.le, add_sub_cancel, ENNReal.ofReal_one])
       (ENNReal.ofReal_pos.2 hq).ne', ← ENNReal.ofReal_div_of_pos hq,
-    edist_one_ofReal (div_nonneg hp0 hq.le), ← ENNReal.ofReal_mul hq.le]
+    ← ENNReal.ofReal_one, ENNReal.edist_ofReal zero_le_one (div_nonneg hp0 hq.le),
+    ← ENNReal.ofReal_mul hq.le]
   nth_rw 1 [← abs_of_pos hq]
   rw [← abs_mul]
   congr 2

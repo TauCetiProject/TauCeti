@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import TauCeti.Data.EReal.Module
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Weights
 import TauCeti.Topology.Instances.ENNReal.Dense
 import TauCeti.Topology.Instances.EReal.Affine
@@ -67,13 +68,6 @@ protected theorem concaveOn_iff : ConcaveOn ℝ≥0∞ s f ↔ ConcaveOn ℝ≥0
 
 end ENNReal
 
-/-- `ENNReal.ofReal` commutes with combinations of nonnegative reals with weights in `ℝ≥0`. -/
-private theorem smul_ofReal_add_smul_ofReal (a b : ℝ≥0) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    a • ENNReal.ofReal x + b • ENNReal.ofReal y = ENNReal.ofReal (a * x + b * y) := by
-  rw [ENNReal.ofReal_add (by positivity) (by positivity)]
-  simp only [ENNReal.ofReal_mul, NNReal.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.smul_def,
-    smul_eq_mul]
-
 /-- For a function `f` on `[0, ∞]` with real values on `(0, ∞)` given by a function `g`, a concavity
 inequality for `f` between two points of `(0, ∞)` is the one for `g`. -/
 private theorem smul_add_smul_le_iff {f : ℝ≥0∞ → EReal} {g : ℝ → ℝ}
@@ -84,7 +78,7 @@ private theorem smul_add_smul_le_iff {f : ℝ≥0∞ → EReal} {g : ℝ → ℝ
     (a : ℝ) • g x + (b : ℝ) • g y ≤ g ((a : ℝ) • x + (b : ℝ) • y) := by
   have hpos : 0 < (a : ℝ) * x + b * y :=
     convex_Ioi (0 : ℝ) hx hy a.coe_nonneg b.coe_nonneg (by exact_mod_cast hab)
-  simp only [smul_ofReal_add_smul_ofReal a b hx.le hy.le, hfg _ hpos, hfg x hx, hfg y hy,
+  simp only [ENNReal.smul_ofReal_add_smul_ofReal a b hx.le hy.le, hfg _ hpos, hfg x hx, hfg y hy,
     smul_eq_mul]
   norm_cast
 
@@ -173,7 +167,7 @@ theorem convexOn_toReal_comp_ofReal (hf : ConvexOn ℝ≥0 t f) {s : Set ℝ} (h
   have hle := hf.2 (hst hx) (hst hy) zero_le zero_le (mod_cast huv)
   have hfin (w : ℝ≥0) {z : ℝ} (hz : z ∈ s) : (w : ℝ≥0∞) * f (ENNReal.ofReal z) ≠ ∞ :=
     ENNReal.mul_ne_top ENNReal.coe_ne_top (h z hz)
-  rw [smul_ofReal_add_smul_ofReal u v (h0 hx) (h0 hy)] at hle
+  rw [ENNReal.smul_ofReal_add_smul_ofReal u v (h0 hx) (h0 hy)] at hle
   simp only [ENNReal.smul_def, smul_eq_mul] at hle
   simpa [ENNReal.toReal_add (hfin u hx) (hfin v hy)] using
     ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hfin u hx, hfin v hy⟩) hle
