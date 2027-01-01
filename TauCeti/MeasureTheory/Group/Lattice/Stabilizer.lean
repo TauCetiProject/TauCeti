@@ -7,9 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.Group.Lattice
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import Mathlib.MeasureTheory.Measure.Trim
 import TauCeti.Dynamics.Ergodic.Action.Map
 import TauCeti.Dynamics.Ergodic.Action.QuotientProbability
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
@@ -55,10 +55,7 @@ theorem Subgroup.isLattice_of_smulInvariantMeasure [T2Space G] (Γ : Subgroup G)
     [DiscreteTopology Γ] (ν : Measure (G ⧸ Γ)) [SMulInvariantMeasure G (G ⧸ Γ) ν]
     [IsFiniteMeasure ν] [NeZero ν] (m : Measure G) [m.IsHaarMeasure] :
     Γ.IsLattice m := by
-  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
   have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace G
-  have : SecondCountableTopology (G ⧸ Γ) :=
-    Topology.IsOpenQuotientMap.secondCountableTopology QuotientGroup.isOpenQuotientMap_mk
   let e : (G ⧸ Γ) ≃ₜ orbitRel.Quotient Γ G :=
     (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ).symm
   have he : MeasurableEmbedding e := e.measurableEmbedding
@@ -78,11 +75,10 @@ theorem Subgroup.isLattice_of_smulInvariantMeasure [T2Space G] (Γ : Subgroup G)
       rfl
   obtain ⟨m', hm', hκ⟩ := Γ.exists_isHaarMeasure_quotientMeasureEqMeasurePreimage κ
   obtain ⟨s, -, hs⟩ := Γ.exists_isFundamentalDomain_mul_left m'
-  have hfin : m' s < ∞ := by
-    have h := hs.projection_respects_measure_apply κ MeasurableSet.univ
-    rw [preimage_univ, univ_inter] at h
-    exact h ▸ measure_lt_top κ univ
   have : Countable Γ := countable_of_Lindelof_of_discrete
+  have hfin : m' s < ∞ := by
+    rw [← hs.covolume_eq_volume m']
+    exact QuotientMeasureEqMeasurePreimage.covolume_ne_top κ
   have := hs.isMulRightInvariant_of_measure_ne_top hfin.ne
   apply Subgroup.IsLattice.of_isHaarMeasure (μ := m')
   exact Subgroup.isLattice_iff_discreteTopology_and_exists_isFundamentalDomain_measure_lt_top.mpr
@@ -135,16 +131,11 @@ theorem isLattice_stabilizer_of_orbit
       rw [mul_smul, hs x hx]
     rw [trim_nullMeasurableSet_eq hb (hm.nullMeasurable hS), measure_preimage_smul ρ,
       trim_measurableSet_eq hb hS]
-  have : IsClosed (stabilizer G y : Set G) :=
-    (stabilizer G y).isClosed_of_discreteTopology
-  have : SecondCountableTopology (G ⧸ stabilizer G y) :=
-    Topology.IsOpenQuotientMap.secondCountableTopology QuotientGroup.isOpenQuotientMap_mk
   obtain ⟨η, hη, hp⟩ :=
     exists_smulInvariantMeasure_measurePreserving_ofQuotientStabilizer hc hν
   have : IsFiniteMeasure η := (Measure.isFiniteMeasure_map_iff hp.measurable.aemeasurable).mp
     (by rw [hp.map_eq]; infer_instance)
-  have : NeZero η := ⟨(Measure.map_ne_zero_iff hp.measurable.aemeasurable).mp
-    (by rw [hp.map_eq]; exact NeZero.ne ν)⟩
+  have : NeZero η := hp.neZero
   exact (stabilizer G y).isLattice_of_smulInvariantMeasure η m
 
 end MulAction
