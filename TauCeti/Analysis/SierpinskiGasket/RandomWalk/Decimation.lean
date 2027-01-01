@@ -10,9 +10,6 @@ public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Law
 import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Excursion
 import TauCeti.Probability.MarkovChain.StrongMarkov.Iterate
 import TauCeti.Probability.Process.HittingTime.Disjoint.Restart
-import TauCeti.Probability.Process.PathLaw.Filtration
-import TauCeti.Probability.Process.PathLaw.Shift
-import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Decimation of the random walk on the Sierpiński gasket
@@ -56,21 +53,6 @@ namespace TauCeti.SierpinskiGasket
 
 variable {n : ℕ}
 
-/-- A vertex of level `n`, as a vertex of level `n + 1`. -/
-private def succInclusion (n : ℕ) (x : ↥(vertices n)) : ↥(vertices (n + 1)) :=
-  ⟨x, vertices_subset_vertices_succ n x.property⟩
-
-@[simp]
-private theorem coe_succInclusion (x : ↥(vertices n)) :
-    (succInclusion n x : Plane) = x :=
-  (rfl)
-
-/-- The inclusion of a vertex of level `n` into level `n + 1` lands in the points of `V_n`. -/
-private theorem succInclusion_mem_levelSet (x : ↥(vertices n)) :
-    succInclusion n x ∈ levelSet n (n + 1) := by
-  rw [mem_levelSet, coe_succInclusion]
-  exact x.property
-
 /-! ### The one-step joint law -/
 
 /-- The probability that an excursion from a vertex `x` of level `n` ends after `k + 2` steps
@@ -83,27 +65,19 @@ private theorem markovChainLaw_hittingAfter_add_two_and_apply_eq (x : ↥(vertic
       ((levelNetwork n).walk x) (succInclusion n ⁻¹' {y}) * crossingLaw {k + 2} := by
   let x' := succInclusion n x
   have hx : (x' : Plane) ∈ vertices n := mem_levelSet.1 (succInclusion_mem_levelSet x)
-  let τ : (ℕ → ↥(vertices (n + 1))) → WithTop ℕ :=
-    fun ω ↦ hittingAfter ω (levelSet n (n + 1) \ {x'}) 0
   have hjoint :=
     markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_mem
       (n := n) (x := x') hx k {(y : Plane)}
   rw [← levelSet_def] at hjoint
-  have hsets : {ω | τ ω = (k + 2 : ℕ) ∧ ω (k + 2) = y} =
-      {ω : ℕ → ↥(vertices (n + 1)) |
-        hittingAfter ω (levelSet n (n + 1) \ {x'}) 0 = (k + 2 : ℕ) ∧
-          (ω (k + 2) : Plane) ∈ ({(y : Plane)} : Set Plane)} := by
-    ext ω
-    simp only [mem_ofPred_eq, mem_singleton_iff]
-    exact and_congr_right fun _ ↦ ⟨fun h ↦ congrArg Subtype.val h, Subtype.ext⟩
+  simp only [mem_singleton_iff, Subtype.coe_inj] at hjoint
   have hpre : succInclusion n ⁻¹' {y} =
       {w : ↥(vertices n) | (w : Plane) ∈ ({(y : Plane)} : Set Plane)} := by
     ext w
     simp only [mem_preimage, mem_singleton_iff, mem_ofPred_eq]
     rw [← coe_succInclusion w]
-    exact ⟨fun h ↦ congrArg Subtype.val h, Subtype.ext⟩
+    exact Subtype.coe_inj.symm
   have hxeq : (⟨x', hx⟩ : ↥(vertices n)) = x := Subtype.ext (coe_succInclusion x)
-  rw [hsets, hjoint, hxeq, hpre, crossingLaw_singleton_add_two, mul_comm]
+  rw [hjoint, hxeq, hpre, crossingLaw_singleton_add_two, mul_comm]
   congr 2
   ring
 

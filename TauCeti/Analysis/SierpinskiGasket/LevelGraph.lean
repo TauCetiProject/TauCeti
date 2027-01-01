@@ -270,6 +270,16 @@ theorem not_isDiag_of_mem_edges {m : ℕ} {e : Sym2 Plane} (he : e ∈ edges m) 
 theorem mk_self_notMem_edges (m : ℕ) (x : Plane) : s(x, x) ∉ edges m :=
   fun h ↦ not_isDiag_of_mem_edges h (Sym2.mk_isDiag_iff.mpr rfl)
 
+/-- A vertex of level `n`, as a vertex of level `n + 1`. -/
+def succInclusion (n : ℕ) (x : ↥(vertices n)) : ↥(vertices (n + 1)) :=
+  ⟨x, vertices_subset_vertices_succ n x.property⟩
+
+/-- The vertex inclusion preserves the underlying point in the plane. -/
+@[simp]
+theorem coe_succInclusion (x : ↥(vertices n)) :
+    (succInclusion n x : Plane) = x :=
+  (rfl)
+
 /-- The simple graph on the actual vertices of level `m`, with the sides of cells as edges. -/
 def levelGraph (m : ℕ) : SimpleGraph ↥(vertices m) where
   Adj x y := s(x.val, y.val) ∈ edges m

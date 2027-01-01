@@ -11,7 +11,6 @@ public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Reachability
 public import TauCeti.Probability.Process.HittingTime.Disjoint
-import TauCeti.Probability.MarkovChain.Recurrence
 
 /-!
 # The simple random walk on the level graphs of the Sierpiński gasket
@@ -174,6 +173,12 @@ theorem mem_levelSet {m n : ℕ} {y : ↥(vertices n)} :
 /-- The set `levelSet m n` consists of the vertices of level `n` that lie in `V_m`. -/
 theorem levelSet_def (m n : ℕ) : levelSet m n = {y : ↥(vertices n) | (y : Plane) ∈ vertices m} :=
   (rfl)
+
+/-- The inclusion of a vertex of level `n` into level `n + 1` lands in the points of `V_n`. -/
+theorem succInclusion_mem_levelSet (x : ↥(vertices n)) :
+    succInclusion n x ∈ levelSet n (n + 1) := by
+  rw [mem_levelSet, coe_succInclusion]
+  exact x.property
 
 /-- The sets `V_m`, read among the vertices of level `n`, increase with `m`. -/
 theorem monotone_levelSet (n : ℕ) : Monotone fun m ↦ levelSet m n :=
