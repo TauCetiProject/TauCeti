@@ -53,7 +53,7 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ν : E} {lam Q c : ℝ}
 
 /-- The half-space profile `x ↦ λ (⟪x, ν⟫ - c)⁺` is Lipschitz with constant `|λ| ‖ν‖`. -/
-theorem lipschitzWith_halfSpace (lam c : ℝ) (ν : E) :
+theorem lipschitzWith_const_mul_max_inner_sub_const (lam c : ℝ) (ν : E) :
     LipschitzWith (‖lam‖₊ * ‖ν‖₊) fun x : E ↦ lam * max (⟪x, ν⟫ - c) 0 := by
   have h : LipschitzWith ‖ν‖₊ fun x : E ↦ ⟪x, ν⟫ - c := by
     refine .of_dist_le_mul fun x y ↦ ?_
@@ -63,7 +63,7 @@ theorem lipschitzWith_halfSpace (lam c : ℝ) (ν : E) :
 
 /-- The gradient of the half-space profile `x ↦ λ (⟪x, ν⟫ - c)⁺` is `λ ν` on the open half-space
 `{c < ⟪x, ν⟫}` and, by the convention for points of non-differentiability, zero elsewhere. -/
-theorem gradient_halfSpace [CompleteSpace E] (lam c : ℝ) (ν x : E) :
+theorem gradient_const_mul_max_inner_sub_const [CompleteSpace E] (lam c : ℝ) (ν x : E) :
     ∇ (fun x : E ↦ lam * max (⟪x, ν⟫ - c) 0) x =
       indicator {x | c < ⟪x, ν⟫} (fun _ ↦ lam • ν) x := by
   have hν : ∇ (fun x : E ↦ ⟪x, ν⟫ - c) = fun _ ↦ ν := by
@@ -110,14 +110,12 @@ private theorem integral_halfSpace (hν : ‖ν‖ = 1) (hlam : 0 < lam) (hξ : 
     exact ((hη.continuous_fderiv one_ne_zero).clm_apply continuous_const)
       |>.integrable_of_hasCompactSupport (hηc.fderiv_apply (𝕜 := ℝ) ν)
   have hi₂ : Integrable fun x ↦ LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap := by
-    have h : Continuous fun x ↦ LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap :=
-      continuous_trace.comp hDξ
-    exact h.integrable_of_hasCompactSupport ((hξc.fderiv ℝ).comp_left
-      (g := fun A : E →L[ℝ] E ↦ LinearMap.trace ℝ E A.toLinearMap) (by simp))
+    simpa only [traceCLM_apply] using (traceCLM ℝ E).integrable_comp
+      (hDξ.integrable_of_hasCompactSupport (hξc.fderiv ℝ))
   calc _ = ∫ x, indicator {x | c < ⟪x, ν⟫} (fun x ↦ 2 * lam ^ 2 * ⟪ν, fderiv ℝ ξ x ν⟫ -
         (lam ^ 2 + Q ^ 2) * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) x := by
         refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-        simp only [gradient_halfSpace, hpos]
+        simp only [gradient_const_mul_max_inner_sub_const, hpos]
         by_cases hx : c < ⟪x, ν⟫
         · simp only [mem_ofPred_eq, hx, indicator_of_mem, Pi.one_apply, map_smul, norm_smul, hν,
             mul_one, Real.norm_eq_abs, sq_abs, real_inner_smul_left, real_inner_smul_right]
@@ -140,8 +138,8 @@ theorem hasFirstInnerVariation_altCaffarelliEnergy_halfSpace (hν : ‖ν‖ = 1
       ((Q ^ 2 - lam ^ 2) * ∫ x in {x | ⟪x, ν⟫ = c}, ⟪ξ x, ν⟫ ∂μHE[finrank ℝ E - 1]) := by
   rw [← integral_halfSpace hν hlam hξ hξc, ← setIntegral_univ]
   exact hasFirstInnerVariation_altCaffarelliEnergy_of_isCompact_closure isOpen_univ
-    (lipschitzWith_halfSpace lam c ν).locallyLipschitz.locallyLipschitzOn hD hDc (subset_univ _)
-    hξ hξc hξD
+    (lipschitzWith_const_mul_max_inner_sub_const lam c ν).locallyLipschitz.locallyLipschitzOn
+    hD hDc (subset_univ _) hξ hξc hξD
 
 /-- There is a smooth compactly supported vector field with positive flux through a hyperplane
 orthogonal to a unit vector `ν`. -/
@@ -168,7 +166,7 @@ theorem isInnerVariationStationaryOn_altCaffarelliEnergy_halfSpace_iff (hν : �
     IsInnerVariationStationaryOn (altCaffarelliEnergy Q)
       (fun x : E ↦ lam * max (⟪x, ν⟫ - c) 0) univ ↔ lam = Q := by
   rw [isInnerVariationStationaryOn_altCaffarelliEnergy_iff isOpen_univ
-    (lipschitzWith_halfSpace lam c ν).locallyLipschitz.locallyLipschitzOn]
+    (lipschitzWith_const_mul_max_inner_sub_const lam c ν).locallyLipschitz.locallyLipschitzOn]
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨ξ, hξ, hξc, hpos⟩ := exists_flux_pos hν c
     have h0 := h ξ hξ hξc (subset_univ _)

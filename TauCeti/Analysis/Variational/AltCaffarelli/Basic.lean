@@ -154,9 +154,10 @@ theorem hasFirstInnerVariation_altCaffarelliEnergy (hD : IsOpen D) (hu : Locally
   have hF (x : E) (A : E →L[ℝ] E) :
       fderiv ℝ (fun l : StrongDual ℝ E ↦ ‖l‖ ^ 2) (fderiv ℝ u x) ((fderiv ℝ u x).comp A) =
         2 * ⟪∇ u x, A (∇ u x)⟫ := by
-    rw [fderiv_norm_sq_apply, two_smul, add_apply, ← two_mul,
-      innerSL_apply_apply, StrongDual.inner_eq_inner_toDual_symm, toDual_symm_apply, ← gradient,
-      ContinuousLinearMap.comp_apply, inner_gradient_left]
+    have hu' : fderiv ℝ u x = innerSL ℝ (∇ u x) := by
+      ext y
+      rw [innerSL_apply_apply, inner_gradient_left]
+    simp [hu', fderiv_norm_sq_apply, -inner_gradient_left]
   simp only [hW] at hi₂ ⊢
   simpa only [hE, hF, norm_gradient_eq_norm_fderiv] using
     hasFirstInnerVariation_lintegral_fderiv_add (F := fun l : StrongDual ℝ E ↦ ‖l‖ ^ 2)

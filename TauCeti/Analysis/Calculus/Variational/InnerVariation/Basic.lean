@@ -447,6 +447,12 @@ end Transport
 
 variable {u : E → G}
 
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
+/-- The constant weight of the energies of maps is integrable on the support of `ξ`. -/
+private theorem integrableOn_one_inter_tsupport [IsFiniteMeasureOnCompacts μ]
+    (hξc : HasCompactSupport ξ) : IntegrableOn (fun _ ↦ (1 : ℝ)) (D ∩ tsupport ξ) μ :=
+  integrableOn_const ((measure_mono inter_subset_right).trans_lt hξc.measure_lt_top).ne
+
 /-- **Inner variations of a locally Lipschitz map of finite energy have finite energy.** Under the
 hypotheses of `TauCeti.hasDerivAt_integral_comp_innerVariation_of_integrableOn`, the energy density
 `F(D(u ∘ Ψ_t))`, where `Ψ_t x = x + t • ξ x`, is integrable on `D` for all small `t`. -/
@@ -461,8 +467,8 @@ theorem eventually_integrableOn_comp_innerVariation (hD : IsOpen D)
   filter_upwards [eventually_forall_fderiv_comp_innerVariation (G := G) hξ hL,
     eventually_integrableOn_pullback_innerVariation (w := fun _ ↦ 1)
       hF (measurable_fderiv ℝ u).aestronglyMeasurable
-      (integrableOn_const ((measure_mono inter_subset_right).trans_lt hξc.measure_lt_top).ne)
-      hξ hξc ((subset_tsupport ξ).trans hξD) (Eventually.of_forall hK)
+      (integrableOn_one_inter_tsupport hξc) hξ hξc ((subset_tsupport ξ).trans hξD)
+      (Eventually.of_forall hK)
       (by simpa only [one_mul] using hint)] with t ht h
   simpa only [ht u, one_mul] using h
 
@@ -483,8 +489,8 @@ theorem hasDerivAt_integral_comp_innerVariation_of_integrableOn (hD : IsOpen D)
   refine HasDerivAt.congr_of_eventuallyEq (by
     simpa only [one_mul] using hasDerivAt_integral_pullback_innerVariation (w := fun _ ↦ 1)
       hF (measurable_fderiv ℝ u).aestronglyMeasurable
-      (integrableOn_const ((measure_mono inter_subset_right).trans_lt hξc.measure_lt_top).ne)
-      hξ hξc ((subset_tsupport ξ).trans hξD) (Eventually.of_forall hK)
+      (integrableOn_one_inter_tsupport hξc) hξ hξc ((subset_tsupport ξ).trans hξD)
+      (Eventually.of_forall hK)
       (by simpa only [one_mul] using hint)) ?_
   filter_upwards [eventually_forall_fderiv_comp_innerVariation (G := G) hξ hL] with t ht
   simp only [ht u]

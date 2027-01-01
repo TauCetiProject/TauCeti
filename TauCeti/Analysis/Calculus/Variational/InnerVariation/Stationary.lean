@@ -165,13 +165,13 @@ theorem hasFirstInnerVariation_lintegral_fderiv_add (hD : IsOpen D) (hF : ContDi
   have e₂ := hWu.eventually_comp_add_smul hξ hξc hξD'
   have d₁ := hasDerivAt_integral_comp_innerVariation_of_integrableOn hD hF hu hFu hξ hξc hξD
   have d₂ := hWu.hasDerivAt_setIntegral_comp_add_smul hξ hξc hξD'
-  have hdiv : Continuous fun x ↦ LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap :=
-    continuous_trace.comp (hξ.continuous_fderiv one_ne_zero)
-  obtain ⟨S, hS⟩ := ((hξc.fderiv ℝ).comp_left (g := fun A : E →L[ℝ] E ↦
-    LinearMap.trace ℝ E A.toLinearMap) (by simp)).exists_bound_of_continuous hdiv
+  have hDξ : Continuous (fderiv ℝ ξ) := hξ.continuous_fderiv one_ne_zero
+  obtain ⟨S, hS⟩ := (hξc.fderiv ℝ).exists_bound_of_continuous hDξ
   have hbdd {f : E → ℝ} (hf : IntegrableOn f D μ) :
-      IntegrableOn (fun x ↦ f x * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) D μ :=
-    hf.mul_bdd (c := S) hdiv.aestronglyMeasurable (Eventually.of_forall hS)
+      IntegrableOn (fun x ↦ f x * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) D μ := by
+    simpa only [IntegrableOn, comp_apply, traceCLM_apply] using
+      hf.mul_bdd ((traceCLM ℝ E).continuous.comp hDξ).aestronglyMeasurable
+        (Eventually.of_forall fun x ↦ (traceCLM ℝ E).le_opNorm_of_le (hS x))
   refine .of_integral (Eventually.of_forall fun _ ↦ rfl)
     (Eventually.of_forall fun _ ↦ Eventually.of_forall fun _ ↦ h₀ _ _)
     (by filter_upwards [e₁, e₂] with t h₁ h₂ using h₁.add h₂)
