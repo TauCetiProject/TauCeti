@@ -13,11 +13,12 @@ import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Product
 /-!
 # The relative Harish-Chandra homomorphism of a parabolic decomposition
 
-Let `L = A ⊕ B` be a Lie algebra which is the direct sum of two subalgebras, and let `q : B → M` be
-a homomorphism of Lie algebras. In the main example `A` is the nilradical `𝔫` of a parabolic
-subalgebra of a reductive Lie algebra, `B = 𝔪 ⊕ 𝔫⁻` is the opposite parabolic subalgebra and `q` is
-its projection onto the Levi factor `𝔪`. The decomposition `U(A) ⊗ U(B) ≃ U(L)` gives a linear
-projection
+Let `L = A ⊕ B` be a Lie algebra over a commutative ring `R` which is the direct sum of two
+subalgebras, and let `q : B → M` be a homomorphism of Lie algebras. In the main example `A` is the
+nilradical `𝔫` of a parabolic subalgebra of a reductive Lie algebra, `B = 𝔪 ⊕ 𝔫⁻` is the opposite
+parabolic subalgebra and `q` is its projection onto the Levi factor `𝔪`. Suppose that `A` and `B`
+are free `R`-modules, which is automatic over a field. The decomposition `U(A) ⊗ U(B) ≃ U(L)` then
+gives a linear projection
 
 `parabolicProjection : U(L) → U(M)`,   `a b ↦ ε(a) U(q)(b)`.
 
@@ -27,9 +28,10 @@ homomorphism of algebras between the centres, the **relative Harish-Chandra homo
 
 `parabolicCenterHom : Z(U(L)) → Z(U(M))`.
 
-Its leading term for the PBW filtrations is the map `S(L) → S(M)` induced by the linear map
-`L → M` which is `q` on `B` and zero on `A`. Together with symmetrization this compares the
-relative Harish-Chandra homomorphism with a homomorphism of rings of invariants `S(L)^L → S(M)^M`.
+Its leading term for the PBW filtrations is the map `S(L) → S(M)` induced by the linear map `L → M`
+which is `q` on `B` and zero on `A`. Over a `ℚ`-algebra, together with symmetrization this compares
+the relative Harish-Chandra homomorphism with a homomorphism of rings of invariants
+`S(L)^L → S(M)^M`.
 
 No `ρ`-shift is made. For a split semisimple Lie algebra `L = 𝔫⁻ ⊕ 𝔟` and the projection
 `𝔟 → H` of a Borel subalgebra onto the Cartan subalgebra, `parabolicProjection` is
@@ -112,9 +114,10 @@ section Projection
 variable [Module.Free R A] [Module.Free R B]
 
 /-- **The projection attached to a parabolic decomposition.** Let `L = A ⊕ B` with `A` and `B`
-subalgebras, and let `q : B → M` be a Lie algebra homomorphism. The projection `U(L) → U(M)` writes
-an element through the decomposition `U(A) ⊗ U(B) ≃ U(L)`, applies the augmentation to the factor in
-`U(A)` and `U(q)` to the factor in `U(B)`, so that `a b ↦ ε(a) U(q)(b)`
+subalgebras which are free modules, and let `q : B → M` be a Lie algebra homomorphism. The
+projection `U(L) → U(M)` writes an element through the decomposition `U(A) ⊗ U(B) ≃ U(L)`, applies
+the augmentation to the factor in `U(A)` and `U(q)` to the factor in `U(B)`, so that
+`a b ↦ ε(a) U(q)(b)`
 (`TauCeti.UniversalEnvelopingAlgebra.parabolicProjection_map_incl_mul_map_incl`). -/
 noncomputable def parabolicProjection : U L →ₗ[R] U M :=
   (map R q).toLinearMap ∘ₗ (TensorProduct.lid R (U B)).toLinearMap ∘ₗ
@@ -165,6 +168,11 @@ theorem parabolicProjection_mul_map_incl (u : U L) (b : U B) :
       parabolicProjection_map_incl_mul_map_incl]
     simp
   simpa using LinearMap.congr_fun key u
+
+/-- A generator `b` of `B` on the right passes through the projection. -/
+theorem parabolicProjection_mul_ι_coe (u : U L) (b : B) :
+    parabolicProjection hAB q (u * ιᵤ (b : L)) = parabolicProjection hAB q u * ιᵤ (q b) := by
+  simpa only [map_ι, coe_incl] using parabolicProjection_mul_map_incl hAB q u (ιᵤ b)
 
 /-- **Reduction modulo `A U(L)`.** A linear map on `U(L)` which vanishes on `A U(L)` takes the same
 value at `u` and at the component of `u` in `U(B)`. -/
@@ -255,8 +263,8 @@ theorem parabolicProjection_mem_center
     parabolicProjection_ι_coe_mul hAB q hb, sub_self]
 
 /-- **The relative Harish-Chandra homomorphism** `Z(U(L)) → Z(U(M))` attached to a parabolic
-decomposition `L = A ⊕ B` and a homomorphism `q : B → M` for which every element of `M` lifts to an
-element of `B` normalizing `A`: the restriction of
+decomposition `L = A ⊕ B`, with `A` and `B` free, and a homomorphism `q : B → M` for which every
+element of `M` lifts to an element of `B` normalizing `A`: the restriction of
 `TauCeti.UniversalEnvelopingAlgebra.parabolicProjection` to the centres. No `ρ`-shift is made. -/
 noncomputable def parabolicCenterHom
     (hq : ∀ m, ∃ b : B, q b = m ∧ ∀ x ∈ A, ⁅(b : L), x⁆ ∈ A) :
@@ -331,10 +339,8 @@ private theorem exists_parabolicProjection_mul_ι_eq (u : U L) (x : L) :
         parabolicProjection hAB q (u * ιᵤ a - ιᵤ a * u) := by
   obtain ⟨a, b, ha, hb, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hAB.codisjoint x
   refine ⟨a, ?_⟩
-  have hι : ιᵤ b = map R B.incl (ιᵤ (⟨b, hb⟩ : B)) := by rw [map_ι, coe_incl]
-  have hs := parabolicSymbolMap_coe hAB q ⟨b, hb⟩
-  have hu := parabolicProjection_mul_map_incl hAB q u (ιᵤ (⟨b, hb⟩ : B))
-  rw [← hι, map_ι, ← hs] at hu
+  have hu := parabolicProjection_mul_ι_coe hAB q u ⟨b, hb⟩
+  rw [← parabolicSymbolMap_coe hAB q] at hu
   rw [map_add, map_add, parabolicSymbolMap_of_mem hAB q ha, zero_add, mul_add, map_add, hu,
     map_sub, parabolicProjection_ι_mul_of_mem hAB q ha, sub_zero, add_comm]
 
@@ -394,9 +400,9 @@ theorem parabolicProjection_prod_map_ι_sub_mem_pbwFiltrationPrevious (l : List 
     refine parabolicProjection_mem_pbwFiltration hAB q ?_
     simpa using mul_sub_mul_mem_pbwFiltrationPrevious R L hw (ι_mem_pbwFiltration_one R L a)
 
-/-- **The leading term of the projection on a symmetrization**: for `p ∈ S(L)` of degree at most
-`n`, the projection of the symmetrization of `p` agrees with the symmetrization of the image of `p`
-under `S(L) → S(M)` up to PBW degree below `n`. -/
+/-- **The leading term of the projection on a symmetrization**, over a `ℚ`-algebra: for `p ∈ S(L)`
+of degree at most `n`, the projection of the symmetrization of `p` agrees with the symmetrization of
+the image of `p` under `S(L) → S(M)` up to PBW degree below `n`. -/
 theorem parabolicProjection_pbwSymmetrizationMap_sub_mem_pbwFiltrationPrevious [Algebra ℚ R]
     {n : ℕ} {p : SymmetricAlgebra R L}
     (hp : p ∈ Algebra.wordFiltration (SymmetricAlgebra.ι R L) n) :

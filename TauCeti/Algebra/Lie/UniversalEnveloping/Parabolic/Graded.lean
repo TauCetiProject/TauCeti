@@ -14,13 +14,15 @@ import TauCeti.RingTheory.Flat.TorsionFree
 /-!
 # The Harish-Chandra homomorphism of a graded Lie algebra
 
-Let `𝔤` be a Lie algebra graded by `ℤ`, with `𝔪` its piece of degree zero, `𝔫` the sum of the pieces
-of positive degree and `𝔫⁻` the sum of the pieces of negative degree. This file specializes the
-relative Harish-Chandra homomorphism `TauCeti.UniversalEnvelopingAlgebra.parabolicCenterHom` to the
-parabolic decomposition `𝔤 = 𝔫 ⊕ (𝔪 ⊕ 𝔫⁻)` of `TauCeti.Algebra.Lie.Graded.Parabolic`, as
+Let `𝔤` be a Lie algebra over a commutative ring `R` graded by `ℤ`, with `𝔪` its piece of degree
+zero, `𝔫` the sum of the pieces of positive degree and `𝔫⁻` the sum of the pieces of negative
+degree. Suppose that `𝔫` and `𝔪 ⊕ 𝔫⁻` are free `R`-modules, which is automatic over a field. This
+file specializes the relative Harish-Chandra homomorphism
+`TauCeti.UniversalEnvelopingAlgebra.parabolicCenterHom` to the parabolic decomposition
+`𝔤 = 𝔫 ⊕ (𝔪 ⊕ 𝔫⁻)` of `TauCeti.Algebra.Lie.Graded.Parabolic`, as
 `TauCeti.gradedCenterHom : Z(U(𝔤)) → Z(U(𝔪))`.
 
-Suppose that the base ring has no additive torsion and that there is a grading element `h`,
+Suppose moreover that the base ring has no additive torsion and that there is a grading element `h`,
 with `⁅h, x⁆ = n x` for `x` of degree `n`. A central element `z` commutes with `h`, so it has no
 component of negative degree, and `z` is congruent to its image in `U(𝔪)` modulo `𝔫 U(𝔤)`. Hence
 a linear map from a `𝔤`-module to an `𝔪`-module which intertwines the actions of `𝔪` and factors
@@ -94,7 +96,8 @@ variable [Module.Free R (gradedNilradical ℒ)] [Module.Free R (gradedOppositePa
 
 /-- **The Harish-Chandra projection of a graded Lie algebra** `U(𝔤) → U(𝔪)`, for `𝔤` graded by `ℤ`
 with Levi factor `𝔪` of degree zero, nilradical `𝔫` of positive degrees and opposite nilradical
-`𝔫⁻` of negative degrees: the projection along `𝔫 U(𝔤) + U(𝔤) 𝔫⁻`. -/
+`𝔫⁻` of negative degrees, where `𝔫` and `𝔪 ⊕ 𝔫⁻` are free modules: the projection along
+`𝔫 U(𝔤) + U(𝔤) 𝔫⁻`. -/
 noncomputable def gradedParabolicProjection : U L →ₗ[R] U (gradedLevi ℒ) :=
   parabolicProjection (isCompl_gradedNilradical_gradedOppositeParabolic ℒ) (gradedLeviProj ℒ)
 
@@ -128,12 +131,13 @@ theorem gradedParabolicProjection_mul_ι_of_mem_of_neg {n : ℤ} {x : L} (hx : x
     gradedParabolicProjection ℒ (u * ιᵤ x) = 0 := by
   have hx0 : gradedLeviProj ℒ ⟨x, le_gradedOppositeParabolic hn.le hx⟩ = 0 :=
     Subtype.ext (by simp [DirectSum.decompose_of_mem_ne ℒ hx hn.ne])
-  have h := parabolicProjection_mul_map_incl (isCompl_gradedNilradical_gradedOppositeParabolic ℒ)
-    (gradedLeviProj ℒ) u (ιᵤ ⟨x, le_gradedOppositeParabolic hn.le hx⟩)
-  rwa [map_ι, map_ι, LieSubalgebra.coe_incl, hx0, map_zero, mul_zero] at h
+  have h := parabolicProjection_mul_ι_coe (isCompl_gradedNilradical_gradedOppositeParabolic ℒ)
+    (gradedLeviProj ℒ) u ⟨x, le_gradedOppositeParabolic hn.le hx⟩
+  rwa [hx0, map_zero, mul_zero] at h
 
 /-- **The Harish-Chandra homomorphism of a graded Lie algebra** `Z(U(𝔤)) → Z(U(𝔪))`, the restriction
-of `TauCeti.gradedParabolicProjection` to the centres, without a `ρ`-shift. -/
+of `TauCeti.gradedParabolicProjection` to the centres, without a `ρ`-shift. The modules `𝔫` and
+`𝔪 ⊕ 𝔫⁻` are assumed to be free. -/
 noncomputable def gradedCenterHom :
     Subalgebra.center R (U L) →ₐ[R] Subalgebra.center R (U (gradedLevi ℒ)) :=
   parabolicCenterHom (isCompl_gradedNilradical_gradedOppositeParabolic ℒ) (gradedLeviProj ℒ)
@@ -209,7 +213,7 @@ private theorem map_inclusion_gradedLeviProj (h' : gradedOppositeParabolic ℒ) 
 /-- **The defining congruence of the Harish-Chandra homomorphism**, `z ≡ μ(z)` modulo `𝔫 U(𝔤)`: a
 linear map on `U(𝔤)` which vanishes on `𝔫 U(𝔤)` takes the same value at a central element `z` and at
 its image in `U(𝔪)`. Here the grading of `𝔤` is given by the eigenvalues of `ad h`, over a ring
-without additive torsion. -/
+without additive torsion, and `𝔫` and `𝔪 ⊕ 𝔫⁻` are free modules. -/
 theorem apply_map_incl_gradedCenterHom {P : Type*} [AddCommMonoid P] [Module R P]
     (f : U L →ₗ[R] P) (hf : ∀ x ∈ gradedNilradical ℒ, ∀ u, f (ιᵤ x * u) = 0)
     (z : Subalgebra.center R (U L)) :
@@ -225,15 +229,16 @@ theorem apply_map_incl_gradedCenterHom {P : Type*} [AddCommMonoid P] [Module R P
   rw [map_inclusion_gradedLeviProj hh h' rfl]
   have h1 := parabolicProjection_ι_coe_mul hAB LieHom.id (b := h')
     (fun x hx ↦ lie_mem_gradedNilradical hm hx) z
-  have h2 := parabolicProjection_mul_map_incl hAB LieHom.id (z : U L) (ιᵤ h')
-  rw [map_ι, map_ι, LieSubalgebra.coe_incl, ← Subalgebra.mem_center_iff.1 z.property, h1] at h2
+  have h2 := parabolicProjection_mul_ι_coe hAB LieHom.id (z : U L) h'
+  rw [← Subalgebra.mem_center_iff.1 z.property, h1] at h2
   rw [Ring.lie_def, sub_eq_zero]
   exact h2
 
-/-- **The centre acts through the Harish-Chandra homomorphism on `𝔫`-coinvariants.** Let
-`𝔤` be graded by the eigenvalues of `ad h`, over a ring without additive torsion, and `r : V → W` a
-linear map from a `𝔤`-module to an `𝔪`-module which intertwines the actions of `𝔪` and kills `𝔫 V`.
-Then `r` intertwines the action of `z ∈ Z(U(𝔤))` with that of its image in `Z(U(𝔪))`. -/
+/-- **The centre acts through the Harish-Chandra homomorphism on `𝔫`-coinvariants.** Let `𝔤` be
+graded by the eigenvalues of `ad h`, over a ring without additive torsion, with `𝔫` and `𝔪 ⊕ 𝔫⁻`
+free modules, and `r : V → W` a linear map from a `𝔤`-module to an `𝔪`-module which intertwines the
+actions of `𝔪` and kills `𝔫 V`. Then `r` intertwines the action of `z ∈ Z(U(𝔤))` with that of its
+image in `Z(U(𝔪))`. -/
 theorem map_centralAction_eq_gradedCenterHom {V W : Type*} [AddCommGroup V] [Module R V]
     [LieRingModule L V] [LieModule R L V] [AddCommGroup W] [Module R W]
     [LieRingModule (gradedLevi ℒ) W] [LieModule R (gradedLevi ℒ) W] {r : V →ₗ[R] W}
@@ -245,10 +250,13 @@ theorem map_centralAction_eq_gradedCenterHom {V W : Type*} [AddCommGroup V] [Mod
   have h := apply_map_incl_gradedCenterHom hh (r ∘ₗ (representation R L V).toLinearMap.flip v)
     (fun x hx u ↦ by simpa using hr x hx (representation R L V u v)) z
   simp only [LinearMap.comp_apply, LinearMap.flip_apply, AlgHom.toLinearMap_apply] at h
-  rw [centralAction_apply, centralAction_apply, ← h]
-  let r' : V →ₗ⁅R, gradedLevi ℒ⁆ W := { r with map_lie' := fun {m v} ↦ hr' m v }
-  exact (congrArg r (_root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie
-    (gradedLevi ℒ).incl (LinearMap.id : V →ₗ[R] V) (by simp) _ v).symm).trans
-      (map_representation R _ V W r' _ v)
+  -- restrict the action on `V` to `𝔪`, then use that `r` is equivariant
+  have hV := _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie
+    (gradedLevi ℒ).incl (LinearMap.id : V →ₗ[R] V) (by simp)
+    (gradedCenterHom ℒ z : U (gradedLevi ℒ)) v
+  rw [LinearMap.id_apply, LinearMap.id_apply] at hV
+  rw [centralAction_apply, centralAction_apply, ← h, ← hV,
+    _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie LieHom.id r hr', map_id,
+    AlgHom.id_apply]
 
 end TauCeti

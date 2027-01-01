@@ -62,10 +62,12 @@ and any nondegenerate bilinear form on `z(L)`.
 * `TauCeti.exists_algHom_comp_reductiveCartanRestriction_eq`: an equivariant surjection from `L`
   onto a reductive subalgebra containing `z(L) ⊕ H` is compatible with the restrictions of the two
   symmetric algebras to their Cartan subalgebras.
-* `LieSubalgebra.reductiveCartanRestriction_comp_val_injective` and
-  `LieSubalgebra.finite_reductiveCartanRestriction_comp_val`: the restriction
-  `S(L)^L → S(z(L)) ⊗ S(H)` is injective and finite.
-* `TauCeti.SymmetricAlgebra.isNoetherianRing_lieInvariants`: `S(L)^L` is a Noetherian ring.
+* `LieSubalgebra.reductiveCartanRestriction_comp_val_injective`: the restriction
+  `S(L)^L → S(z(L)) ⊗ S(H)` is injective if `H` is a splitting Cartan subalgebra of `[L, L]`.
+* `LieSubalgebra.finite_reductiveCartanRestriction_comp_val`: for `K` algebraically closed, this
+  restriction is finite.
+* `TauCeti.SymmetricAlgebra.isNoetherianRing_lieInvariants`: for `K` algebraically closed,
+  `S(L)^L` is a Noetherian ring.
 
 ## References
 
@@ -278,7 +280,27 @@ open LieAlgebra TauCeti TauCeti.SymmetricAlgebra
 
 variable {K : Type*} [Field K] [CharZero K]
   {L : Type*} [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] [HasCentralRadical K L]
-  (H : LieSubalgebra K (derivedSeries K L 1)) [H.IsCartanSubalgebra] [IsAlgClosed K]
+  (H : LieSubalgebra K (derivedSeries K L 1)) [H.IsCartanSubalgebra]
+
+/-- **The restriction to a Cartan subalgebra is injective on the invariants** of a reductive Lie
+algebra over a field of characteristic zero, for a splitting Cartan subalgebra `H` of `[L, L]`. -/
+theorem reductiveCartanRestriction_comp_val_injective
+    [LieModule.IsTriangularizable K H (derivedSeries K L 1)] :
+    Function.Injective ((reductiveCartanRestriction H).comp (lieInvariants K L L).val) := by
+  have h : (reductiveCartanRestriction H).comp (lieInvariants K L L).val =
+      (Algebra.TensorProduct.map (AlgHom.id K _) ((lieCartanRestriction H).comp
+        (lieInvariants K (derivedSeries K L 1) (derivedSeries K L 1)).val)).comp
+          (reductiveLieInvariantsEquiv K L).toAlgHom := by
+    refine AlgHom.ext fun p ↦ ?_
+    rw [AlgHom.comp_apply, Subalgebra.val_apply, reductiveCartanRestriction_apply,
+      ← map_val_reductiveLieInvariantsEquiv_apply, ← AlgHom.comp_apply,
+      ← Algebra.TensorProduct.map_id_comp, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
+  rw [h, AlgHom.coe_comp]
+  exact (Algebra.TensorProduct.map_injective_of_flat_flat _ _ Function.injective_id
+    fun p q hpq ↦ Subtype.ext (lieCartanRestriction_injOn_lieInvariants H p.property q.property
+      hpq)).comp (reductiveLieInvariantsEquiv K L).injective
+
+variable [IsAlgClosed K]
 
 /-- **Chevalley's restriction isomorphism of a reductive Lie algebra**,
 `S(L)^L ≃ₐ S(z(L)) ⊗ S(H)^W`: `reductiveLieInvariantsEquiv` followed by the identity of `S(z(L))`
@@ -343,16 +365,9 @@ theorem reductiveCartanRestriction_comp_val :
         H.reductiveLieChevalleyRestrictionIso.toAlgHom :=
   AlgHom.ext fun p ↦ by simp
 
-/-- **The restriction to a Cartan subalgebra is injective on the invariants** of a reductive Lie
-algebra. -/
-theorem reductiveCartanRestriction_comp_val_injective :
-    Function.Injective ((reductiveCartanRestriction H).comp (lieInvariants K L L).val) := by
-  rw [reductiveCartanRestriction_comp_val, AlgHom.coe_comp]
-  exact (Algebra.TensorProduct.map_injective_of_flat_flat _ _ Function.injective_id
-    Subtype.val_injective).comp H.reductiveLieChevalleyRestrictionIso.injective
-
 /-- **The functions on a Cartan subalgebra are finite over the invariants** of a reductive Lie
-algebra: `S(z(L)) ⊗ S(H)` is a finite module over `S(L)^L`, through the restriction. -/
+algebra over an algebraically closed field of characteristic zero: `S(z(L)) ⊗ S(H)` is a finite
+module over `S(L)^L`, through the restriction. -/
 theorem finite_reductiveCartanRestriction_comp_val :
     ((reductiveCartanRestriction H).comp (lieInvariants K L L).val).Finite := by
   rw [reductiveCartanRestriction_comp_val]

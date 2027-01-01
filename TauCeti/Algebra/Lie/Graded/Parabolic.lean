@@ -57,11 +57,19 @@ variable (ℒ : ℤ → Submodule R L) [SetLike.GradedBracket ℒ ℒ]
 
 /-- The **Levi factor** `𝔤₀` of the parabolic subalgebra `𝔤_{≥0}` of a `ℤ`-graded Lie algebra: the
 piece of degree zero. -/
-abbrev gradedLevi : LieSubalgebra R L := signSubalgebra ℒ (AddMonoidHom.id ℤ) 0
+def gradedLevi : LieSubalgebra R L := signSubalgebra ℒ (AddMonoidHom.id ℤ) 0
+
+/-- The Levi factor is the subalgebra of the pieces whose degree has sign zero. -/
+theorem gradedLevi_def : gradedLevi ℒ = signSubalgebra ℒ (AddMonoidHom.id ℤ) 0 :=
+  (rfl)
 
 /-- The **nilradical** `𝔤_{>0}` of the parabolic subalgebra `𝔤_{≥0}` of a `ℤ`-graded Lie algebra:
 the sum of the pieces of positive degree. -/
-abbrev gradedNilradical : LieSubalgebra R L := signSubalgebra ℒ (AddMonoidHom.id ℤ) 1
+def gradedNilradical : LieSubalgebra R L := signSubalgebra ℒ (AddMonoidHom.id ℤ) 1
+
+/-- The nilradical is the subalgebra of the pieces whose degree has sign one. -/
+theorem gradedNilradical_def : gradedNilradical ℒ = signSubalgebra ℒ (AddMonoidHom.id ℤ) 1 :=
+  (rfl)
 
 /-- The **opposite parabolic subalgebra** `𝔤_{≤0}` of a `ℤ`-graded Lie algebra: the sum of the
 pieces of degree at most zero. -/
@@ -72,10 +80,17 @@ def gradedOppositeParabolic : LieSubalgebra R L :=
         rw [Set.mem_ofPred_eq] at ha hb ⊢
         omega }
 
+/-- The underlying module of the Levi factor is the piece of degree zero. -/
+@[simp]
+theorem gradedLevi_toSubmodule : (gradedLevi ℒ).toSubmodule = ℒ 0 := by
+  simp [gradedLevi, iSup_subtype, sign_eq_zero_iff]
+
 /-- The underlying module of the nilradical is the sum of the pieces of positive degree. -/
+@[simp]
 theorem gradedNilradical_toSubmodule :
     (gradedNilradical ℒ).toSubmodule = ⨆ n : {n : ℤ // 0 < n}, ℒ n := by
-  simp only [signSubalgebra_toSubmodule, iSup_subtype, AddMonoidHom.id_apply, sign_eq_one_iff]
+  simp only [gradedNilradical, signSubalgebra_toSubmodule, iSup_subtype, AddMonoidHom.id_apply,
+    sign_eq_one_iff]
 
 /-- The underlying module of the opposite parabolic subalgebra is the sum of the pieces of degree at
 most zero. -/
@@ -104,11 +119,8 @@ theorem gradedNilradical_induction {motive : ∀ x, x ∈ gradedNilradical ℒ �
     (mem : ∀ n (hn : 0 < n) x (hx : x ∈ ℒ n), motive x (le_gradedNilradical hn hx))
     (zero : motive 0 (zero_mem _))
     (add : ∀ x y hx hy, motive x hx → motive y hy → motive (x + y) (add_mem hx hy)) {x : L}
-    (hx : x ∈ gradedNilradical ℒ) : motive x hx := by
-  have hmem {y : L} : y ∈ gradedNilradical ℒ ↔ y ∈ ⨆ n : {n : ℤ // 0 < n}, ℒ n := by
-    rw [← gradedNilradical_toSubmodule, LieSubalgebra.mem_toSubmodule]
-  exact Submodule.iSup_induction' _ (motive := fun y hy ↦ motive y (hmem.2 hy))
-    (fun n ↦ mem n n.property) zero (fun y z hy hz ↦ add y z (hmem.2 hy) (hmem.2 hz)) (hmem.1 hx)
+    (hx : x ∈ gradedNilradical ℒ) : motive x hx :=
+  signSubalgebra_induction (motive := motive) (fun n hn ↦ mem n (sign_eq_one_iff.1 hn)) zero add hx
 
 /-- To prove a property closed under addition on the opposite parabolic subalgebra, it is enough to
 prove it on the pieces of nonpositive degree. -/
@@ -124,13 +136,7 @@ theorem gradedOppositeParabolic_induction
 /-- The Levi factor is the piece of degree zero. -/
 @[simp]
 theorem mem_gradedLevi {x : L} : x ∈ gradedLevi ℒ ↔ x ∈ ℒ 0 := by
-  rw [← LieSubalgebra.mem_toSubmodule, signSubalgebra_toSubmodule]
-  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · refine (iSup_le fun n ↦ ?_ : _ ≤ ℒ 0) hx
-    obtain ⟨n, hn⟩ := n
-    obtain rfl : n = 0 := by simpa using hn
-    exact le_rfl
-  · exact Submodule.mem_iSup_of_mem ⟨0, by simp⟩ hx
+  rw [← LieSubalgebra.mem_toSubmodule, gradedLevi_toSubmodule]
 
 /-- The Levi factor lies in the opposite parabolic subalgebra. -/
 theorem gradedLevi_le_gradedOppositeParabolic : gradedLevi ℒ ≤ gradedOppositeParabolic ℒ :=
@@ -156,7 +162,8 @@ variable (ℒ : ℤ → Submodule R L) [GradedLieAlgebra ℒ]
 /-- An element lies in the nilradical exactly when its components of degree at most zero vanish. -/
 theorem mem_gradedNilradical_iff {x : L} :
     x ∈ gradedNilradical ℒ ↔ ∀ n ≤ 0, (DirectSum.decompose ℒ x n : L) = 0 := by
-  simp only [mem_signSubalgebra_iff, AddMonoidHom.id_apply, ne_eq, sign_eq_one_iff, not_lt]
+  simp only [gradedNilradical, mem_signSubalgebra_iff, AddMonoidHom.id_apply, ne_eq,
+    sign_eq_one_iff, not_lt]
 
 /-- An element lies in the opposite parabolic subalgebra exactly when its components of positive
 degree vanish. -/
@@ -237,7 +244,8 @@ variable [HasUniqueDiv L]
 
 /-- If `L` has no additive torsion, the pieces of the grading are the eigenspaces of the grading
 element. -/
-theorem lie_eq_smul_iff_mem [DirectSum.Decomposition ℒ] {n : ℤ} {x : L} : ⁅h, x⁆ = (n : R) • x ↔ x ∈ ℒ n := by
+theorem lie_eq_smul_iff_mem [DirectSum.Decomposition ℒ] {n : ℤ} {x : L} :
+    ⁅h, x⁆ = (n : R) • x ↔ x ∈ ℒ n := by
   have hind : iSupIndep fun n : ℤ ↦ (ad R L h).eigenspace (n : R) :=
     (ad R L h).iSupIndep_eigenspace_intCast
   have heq := (hind.le_iff_eq_of_iSup_eq_top

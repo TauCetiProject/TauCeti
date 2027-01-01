@@ -208,11 +208,10 @@ theorem cartanProjection_ι_mul_of_mem_negativeNilradical' {x : L}
 theorem cartanProjection_mul_ι_of_mem_positiveNilradical {x : L}
     (hx : x ∈ positiveNilradical H b) (u : U L) :
     cartanProjection b (u * _root_.UniversalEnvelopingAlgebra.ι K x) = 0 := by
-  have h := UniversalEnvelopingAlgebra.parabolicProjection_mul_map_incl
+  have h := UniversalEnvelopingAlgebra.parabolicProjection_mul_ι_coe
     (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b) u
-    (_root_.UniversalEnvelopingAlgebra.ι K ⟨x, positiveNilradical_le_borelSubalgebra H b hx⟩)
-  rwa [UniversalEnvelopingAlgebra.map_ι, UniversalEnvelopingAlgebra.map_ι, LieSubalgebra.coe_incl,
-    borelCartanProjection_apply, killingCartanProjection_eq_zero_of_mem_positiveNilradical b hx,
+    ⟨x, positiveNilradical_le_borelSubalgebra H b hx⟩
+  rwa [borelCartanProjection_apply, killingCartanProjection_eq_zero_of_mem_positiveNilradical b hx,
     map_zero, mul_zero] at h
 
 /-- The `simp`-normal form of `cartanProjection_mul_ι_of_mem_positiveNilradical`, stated for the

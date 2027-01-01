@@ -77,9 +77,9 @@ variable {R L M : Type*} [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R 
 
 local notation "𝒜" => Subalgebra.grading (lieInvariants R M M) (homogeneousSubmodule R M)
 
-/-- **The leading term of the relative Harish-Chandra homomorphism**: on the symmetrization of a Lie
-invariant `p` of degree at most `n` it agrees with the symmetrization of the image of `p` under
-`S(L)^L → S(M)^M` up to PBW degree below `n`. -/
+/-- **The leading term of the relative Harish-Chandra homomorphism**, over a `ℚ`-algebra and with
+`A` and `B` free: on the symmetrization of a Lie invariant `p` of degree at most `n` it agrees with
+the symmetrization of the image of `p` under `S(L)^L → S(M)^M` up to PBW degree below `n`. -/
 theorem parabolicCenterHom_lieInvariantsCenterEquiv_sub_mem {n : ℕ}
     {p : lieInvariants R L L}
     (hp : (p : SymmetricAlgebra R L) ∈ Algebra.wordFiltration (SymmetricAlgebra.ι R L) n) :

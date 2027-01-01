@@ -201,7 +201,8 @@ theorem mulEquiv_symm_mul (h : IsCompl (A : Submodule R L) (B : Submodule R L))
   rw [← mulEquiv_tmul A B h, LinearEquiv.symm_apply_apply]
 
 /-- Linear maps out of the ambient enveloping algebra are determined by their values on products of
-elements of the two factors of the relative PBW decomposition. -/
+elements of the two factors of the relative PBW decomposition, for free Lie subalgebras `A` and `B`
+which complement each other as modules. -/
 theorem linearMap_ext_mul (h : IsCompl (A : Submodule R L) (B : Submodule R L))
     [Module.Free R A] [Module.Free R B] {P : Type*} [AddCommMonoid P] [Module R P] {f g : U →ₗ[R] P}
     (hfg : ∀ (a : UniversalEnvelopingAlgebra R A) (b : UniversalEnvelopingAlgebra R B),
