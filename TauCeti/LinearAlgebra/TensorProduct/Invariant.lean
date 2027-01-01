@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Module.Submodule.Invariant
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.LinearAlgebra.End.Invariant
+import TauCeti.LinearAlgebra.LinearMap.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
@@ -64,13 +66,6 @@ theorem Submodule.mem_invtSubmodule_baseChange_lsmul_iff {R O A D : Type*} [Comm
 
 open TensorProduct LinearMap
 
-private theorem baseChangeHom_comp_lmul_apply {R A D : Type*} [CommSemiring R] [Semiring A]
-    [Algebra R A] [Semiring D] [Algebra R D] (d : D) :
-    (Module.End.baseChangeHom R A D).comp (Algebra.lmul R D) d = (mulLeft R d).baseChange A :=
-  -- `Module.End.baseChangeHom` is `LinearMap.baseChange` and `Algebra.lmul` is `LinearMap.mulLeft` by
-  -- definition; the generated simp lemma for the former unfolds to `TensorProduct.liftAux`
-  rfl
-
 /-- The action of an `R`-algebra `D` by left multiplication on the quotient of `A ⊗[R] D` by a
 submodule `N` which is stable under `D`. It is the case of `AlgHom.invtQuot` for the action of `D`
 on `A ⊗[R] D`. -/
@@ -79,18 +74,18 @@ noncomputable def Submodule.quotientLmul {R A D : Type*} [CommSemiring R] [Ring 
     (hN : ∀ d, N ∈ Module.End.invtSubmodule ((mulLeft R d).baseChange A)) :
     D →ₐ[R] Module.End A ((A ⊗[R] D) ⧸ N) :=
   ((Module.End.baseChangeHom R A D).comp (Algebra.lmul R D)).invtQuot fun d ↦ by
-    rw [baseChangeHom_comp_lmul_apply]
+    rw [AlgHom.comp_apply, Module.End.baseChangeHom_apply, TauCeti.Algebra.lmul_eq_mulLeft]
     exact hN d
 
-/-- By definition `d` acts through the map which left multiplication by `d` induces on the
+/-- An element `d` acts through the map which left multiplication by `d` induces on the
 quotient. -/
 theorem Submodule.quotientLmul_apply {R A D : Type*} [CommSemiring R] [Ring A] [Algebra R A]
     [Semiring D] [Algebra R D] (N : Submodule A (A ⊗[R] D))
     (hN : ∀ d, N ∈ Module.End.invtSubmodule ((mulLeft R d).baseChange A)) (d : D) :
     N.quotientLmul hN d = N.mapQ N ((mulLeft R d).baseChange A)
       ((Module.End.mem_invtSubmodule _).1 (hN d)) := by
-  simp only [quotientLmul, AlgHom.invtQuot_apply, Module.End.invtQuot_def,
-    baseChangeHom_comp_lmul_apply]
+  simp only [quotientLmul, AlgHom.invtQuot_apply, Module.End.invtQuot_def, AlgHom.comp_apply,
+    Module.End.baseChangeHom_apply, TauCeti.Algebra.lmul_eq_mulLeft]
 
 @[simp]
 theorem Submodule.quotientLmul_mk {R A D : Type*} [CommSemiring R] [Ring A] [Algebra R A]

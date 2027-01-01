@@ -17,8 +17,10 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.Finiteness.Finsupp
+import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.End.Adjoin
+import TauCeti.LinearAlgebra.LinearMap.BaseChange
 import TauCeti.NumberTheory.HeckeStacks.ADLV.LeadingIndex
 
 /-!
@@ -318,9 +320,8 @@ theorem forall_mulLeft_mem_invtSubmodule_iff {A κ : Type*} [Semiring A] [Algebr
   -- the action of `D` on the base change, as an algebra map
   let φ : D →ₐ[R] Module.End A (A ⊗[R] D) :=
     (Module.End.baseChangeHom R A D).comp (Algebra.lmul R D)
-  -- by definition: `Module.End.baseChangeHom` is `LinearMap.baseChange`, and `Algebra.lmul` is the
-  -- left multiplication
-  have hφ (d : D) : φ d = (LinearMap.mulLeft R d).baseChange A := rfl
+  have hφ (d : D) : φ d = (LinearMap.mulLeft R d).baseChange A := by
+    rw [AlgHom.comp_apply, Module.End.baseChangeHom_apply, TauCeti.Algebra.lmul_eq_mulLeft]
   simp only [← hφ] at hu hc ⊢
   have htop : Algebra.adjoin R (insert h.gen (h.ι '' Set.range b)) = ⊤ := by
     rw [← Algebra.adjoin_insert_adjoin, ← AlgHom.map_adjoin, hb, Algebra.map_top,
