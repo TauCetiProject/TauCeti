@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
 
 /-!
@@ -28,9 +29,10 @@ Write `F(c; w) = ∑ₖ wᵏ / (k! Γ(c + k))` for the regularized function
 * `TauCeti.hasDerivAt_besselJNormalized`, `TauCeti.deriv_besselJNormalized`,
   `TauCeti.differentiable_besselJNormalized`: `𝔧_ν` is entire, with
   `𝔧_ν'(z) = −z/(2(ν + 1)) 𝔧_{ν+1}(z)`.
-* `TauCeti.cpow_mul_besselJNormalized`, `TauCeti.besselJNormalized_eq_mul_besselJ`: the relation to
-  `J_ν`, and `TauCeti.besselJNormalized_natCast_div_two_sub_one`: `𝔧_{n/2−1}` is the zonal Bessel
-  function of `ℝⁿ`.
+* `TauCeti.cpow_mul_besselJNormalized`, `TauCeti.besselJNormalized_eq_mul_besselJ`,
+  `TauCeti.besselJNormalized_eq_zero_iff`: the relation to `J_ν` and to its zeros.
+* `TauCeti.besselJNormalized_natCast_div_two_sub_one`: `𝔧_{n/2−1}` is the zonal Bessel function of
+  `ℝⁿ`.
 * `TauCeti.besselJNormalized_neg_one_half`, `TauCeti.besselJNormalized_one_half`:
   `𝔧_{−1/2}(z) = cos z` and `𝔧_{1/2}(z) = sin z / z`.
 
@@ -121,6 +123,11 @@ theorem besselJNormalized_eq_mul_besselJ (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
   rw [mul_right_comm, ← cpow_mul_besselJNormalized, cpow_neg]
   field_simp
 
+/-- For `z ≠ 0`, `𝔧_ν(z) = 0` if and only if `J_ν(z) = 0`, when `ν` is not a negative integer. -/
+theorem besselJNormalized_eq_zero_iff {ν z : ℂ} (hν : Gamma (ν + 1) ≠ 0) (hz : z ≠ 0) :
+    besselJNormalized ν z = 0 ↔ besselJ ν z = 0 := by
+  simp [besselJNormalized_eq_mul_besselJ ν hz, hν, cpow_eq_zero_iff, hz]
+
 /-- At `ν = n/2 − 1` the normalized Bessel function is the zonal Bessel function of `ℝⁿ`:
 `𝔧_{n/2−1}(λ r) = Ω_n(λ, r)`. -/
 theorem besselJNormalized_natCast_div_two_sub_one (n : ℕ) (lam : ℂ) (r : ℝ) :
@@ -144,5 +151,17 @@ theorem besselJNormalized_one_half {z : ℂ} (hz : z ≠ 0) :
   rw [besselJNormalized_def, Gamma_add_one _ (by norm_num), eq_div_iff hz,
     show (2⁻¹ : ℂ) + 1 = 3 / 2 by norm_num, ← one_div]
   exact mul_right_cancel₀ I_ne_zero (by linear_combination h)
+
+/-- The normalized Bessel function is nonzero on the imaginary axis, for real `ν > -1`. -/
+theorem besselJNormalized_ofReal_mul_I_ne_zero {ν : ℝ} (hν : -1 < ν) (y : ℝ) :
+    besselJNormalized ν (y * I) ≠ 0 := by
+  have hν1 : 0 < ν + 1 := by linarith
+  have h := regularizedHGFun_zero_singleton_ofReal_re_pos hν1 (sq_nonneg (y / 2))
+  have hcast : -((y : ℂ) * I / 2) ^ 2 = ((y / 2) ^ 2 : ℝ) := by
+    push_cast
+    linear_combination -(y : ℂ) ^ 2 / 4 * I_sq
+  rw [besselJNormalized_def, hcast, ← ofReal_one, ← ofReal_add]
+  refine mul_ne_zero (Gamma_ne_zero_of_re_pos (by simpa using hν1)) fun h0 ↦ h.ne' ?_
+  rw [h0, zero_re]
 
 end TauCeti

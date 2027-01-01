@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Continuous.Conjugate
 public import TauCeti.RepresentationTheory.Continuous.OrthogonalDecomposition
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Equivalence
 import TauCeti.RepresentationTheory.Compact.UnitaryModel
+import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
 # The Peter-Weyl theorem: the matrix coefficients are a Hilbert basis of `L²(G)`
@@ -81,6 +82,7 @@ the span `TauCeti.modelSubmodule` of the matrix coefficients of the models insid
 ## Main definitions
 
 * `TauCeti.IrrepModel`, `TauCeti.IsIrrepSkeleton`: the chosen data and the exhaustion property.
+* `TauCeti.IrrepModel.trivial`: the trivial one-dimensional model.
 * `TauCeti.modelSubmodule`: the span of the models' matrix coefficients in `C(G, 𝕜)`.
 * `TauCeti.peterWeylFamily`: the normalized matrix coefficients, indexed by
   `Σ i, Fin (models i).dim × Fin (models i).dim`.
@@ -168,6 +170,25 @@ noncomputable def oneDimensionalEquiv :
   let e : Fin (Module.finrank 𝕜 𝕜) ≃ Fin 1 := finCongr (by simp)
   ((stdOrthonormalBasis 𝕜 𝕜).reindex e).equiv
     (EuclideanSpace.basisFun (Fin 1) 𝕜) (Equiv.refl (Fin 1))
+
+variable (𝕜 G) in
+/-- The **trivial model**: the trivial representation on the standard one-dimensional carrier. -/
+noncomputable def trivial : IrrepModel 𝕜 G where
+  dim := 1
+  rep := ContRepresentation.trivial 𝕜 G (EuclideanSpace 𝕜 (Fin 1))
+  continuous_rep := ContRepresentation.continuous_trivial _ _ _
+  isUnitary := ContRepresentation.isUnitary_trivial
+  isIrreducible := Representation.isIrreducible_of_finrank_eq_one _ (by simp)
+
+/-- The trivial model is one-dimensional. -/
+@[simp]
+theorem trivial_dim : (trivial 𝕜 G).dim = 1 :=
+  (rfl)
+
+/-- Every group element acts on the trivial model as the identity. -/
+@[simp]
+theorem trivial_rep (g : G) : (trivial 𝕜 G).rep g = 1 :=
+  (rfl)
 
 /-- The canonical orthonormal basis of the carrier of a model. -/
 noncomputable def basis (m : IrrepModel 𝕜 G) :

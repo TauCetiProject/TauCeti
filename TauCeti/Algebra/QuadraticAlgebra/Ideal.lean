@@ -12,7 +12,7 @@ import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
-import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 
 /-!
 # Ideals of a quadratic algebra extended from the coefficients

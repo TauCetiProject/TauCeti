@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.BaseChange
 public import TauCeti.AlgebraicGeometry.Shtuka.NoLeg
 public import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 
 /-!
 # Global shtukas without legs
@@ -42,6 +44,8 @@ the finite group that acts on level structures, see
   `TauCeti.AlgebraicGeometry.GlobalShtuka.mem_essImage_ofBundle_of_modification_eq_map`: with legs,
   its essential image contains the shtukas whose modifications extend to isomorphisms of bundles on
   `Spec Ω × X`;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.nonempty_iso_trivial`: over a separably closed field all
+  shtukas without legs are trivial if `X` is finite over `k`;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.generalLinearGroupMulEquivAutTrivial`: over a connected
   affine base the automorphism group of the trivial shtuka is `GL_n(Γ(X, 𝒪_X))`, if the
   modifications are defined on large enough opens.
@@ -327,6 +331,19 @@ theorem essSurj_ofBundle {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra k Ω
     mem_essImage_ofBundle_of_modification_eq_map E (fun j ↦
       (FiniteLocallyFreeSheaf.pullback (legsCompl c y j).ι).preimageIso (E.chain.modification j))
       (by simp)
+
+/-- Let `X` be finite over the finite field `k` and let `Ω` be a separably closed extension of `k`.
+If the modifications are defined everywhere, in particular if there are no legs, every global shtuka
+over `Spec Ω` is trivial. -/
+theorem nonempty_iso_trivial {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsFinite f]
+    {y : I → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk f)} (hU : ∀ j, legsCompl c y j = ⊤)
+    (E : GlobalShtuka ha c n y) : Nonempty (E ≅ trivial ha c n y) := by
+  have := essSurj_ofBundle (ha := ha) (n := n) hU
+  let : X.Over (Spec (.of k)) := ⟨f⟩
+  have : IsFinite (X ↘ Spec (.of k)) := ‹IsFinite f›
+  obtain ⟨e⟩ := FixedRank.nonempty_iso_free_of_isFinite k ((ofBundle ha c n y).objPreimage E)
+  exact ⟨((ofBundle ha c n y).objObjPreimageIso E).symm ≪≫ (ofBundle ha c n y).mapIso e ≪≫
+    ofBundleFreeIso ha c n y⟩
 
 /-- Let `X` be proper over the finite field `k` and let `Ω` be a separably closed extension of `k`.
 If the modifications are defined everywhere, in particular if there are no legs, the constant shtuka

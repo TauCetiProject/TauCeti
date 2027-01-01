@@ -11,7 +11,7 @@ import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Translation
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 

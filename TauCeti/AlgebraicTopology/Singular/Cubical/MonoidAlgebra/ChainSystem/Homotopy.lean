@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ContinuationChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.RepresentingChainSystem
-import TauCeti.Algebra.Homology.DG.Twisted.Invertible
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Topology.ContinuousMap.CodRestrict
 
 /-!
@@ -403,9 +403,9 @@ theorem isUnit_continuationCocycle (T : S.Homotopy S')
     (hq : ∀ x z y (u : M x z) (v : M z y), q x y (ι x z y (u, v)) = q x z u * q z y v)
     (hT : ∀ x y, ind x = ind y → T.chain x y = 0) :
     IsUnit (Matrix.of (T.continuationCocycle q hq).ν) :=
-  (T.continuationCocycle q hq).isUnit_of_eq_one_of_le fun x y hxy ↦ by
-    rw [continuationCocycle_ν, hxy.lt_or_eq.elim T.chain_eq_zero_of_lt (hT x y), map_zero,
-      add_zero]
+  Matrix.isUnit_of_apply_eq_one_of_le ind fun x y hxy ↦ by
+    rw [Matrix.of_apply, continuationCocycle_ν, hxy.lt_or_eq.elim T.chain_eq_zero_of_lt (hT x y),
+      map_zero, add_zero]
 
 end Homotopy
 
