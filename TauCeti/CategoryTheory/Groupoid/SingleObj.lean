@@ -166,7 +166,7 @@ homomorphism `f : End x₀ →* G`, where `x₀` is a chosen object of `C`. For 
 morphism from `x₀`, `τ y` is a chosen morphism `x₀ ⟶ y`. A morphism `g : y ⟶ z` in the component
 of `x₀` is sent to the image under `f` of `τ y ≫ g ≫ inv (τ z)`, as in `functorOfEndHom`; every
 morphism in another component is sent to `1`. -/
-@[expose] noncomputable def functorOfEndHomDisconnected
+noncomputable def functorOfEndHomDisconnected
     (τ : ∀ y : C, Nonempty (x₀ ⟶ y) → (x₀ ⟶ y)) {G : Type*} [Monoid G]
     (f : End x₀ →* G) : C ⥤ SingleObj G where
   obj _ := SingleObj.star G

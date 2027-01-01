@@ -817,7 +817,7 @@ private lemma exists_map_retraction_eq (G : FundamentalGroupoid X ⥤ SingleObj 
 
 /-- A functor from the fundamental groupoid of `X` to a group that sends the attached loops to `1`
 extends to the space with the 2-cells attached. -/
-private theorem exists_map_incl_comp_eq (G : FundamentalGroupoid X ⥤ SingleObj M)
+theorem exists_map_incl_comp_eq (G : FundamentalGroupoid X ⥤ SingleObj M)
     (hG : ∀ i, G.map (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (γ i))).asHom =
       (1 : M)) :
     ∃ H : FundamentalGroupoid (TwoCellAttachment γ) ⥤ SingleObj M,
@@ -856,6 +856,7 @@ private theorem exists_map_incl_comp_eq (G : FundamentalGroupoid X ⥤ SingleObj
     incl_ne_cell squareCentre_mem_Ioo_prod_Ioo y h.symm⟩, by fun_prop⟩
   have hj : (retraction (γ := γ)).comp j = ContinuousMap.id X :=
     ContinuousMap.ext fun y ↦ retraction_incl y _
+  -- `j` is `incl γ` with its codomain restricted, so composing with the subtype map gives it back.
   have hincl : incl γ = (ContinuousMap.subtypeVal (centres γ)ᶜ).comp j := rfl
   rw [hincl, FundamentalGroupoid.map_comp, Functor.assoc,
     TauCeti.FundamentalGroupoid.map_subtypeVal_comp_glueTwo_left, ← Functor.assoc,

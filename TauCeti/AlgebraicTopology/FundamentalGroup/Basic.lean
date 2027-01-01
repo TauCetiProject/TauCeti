@@ -534,8 +534,7 @@ variable {K : Type*} [Monoid K]
 /-- For any topological space `Y`, a monoid homomorphism `f` from the fundamental group at a
 basepoint `y` to a monoid `K` extends to a functor from the fundamental groupoid of `Y` to the
 one-object category on the units of `K`: the functor sends the based loops `g.asHom` to the image
-of `g` in the units. The space need not be path connected: morphisms in other path components are
-sent to `1`. -/
+of `g` in the units. The space need not be path connected. -/
 theorem exists_functor_map_asHom_eq {Y : Type*} [TopologicalSpace Y]
     (y : Y) (f : FundamentalGroup Y y →* K) :
     ∃ F : FundamentalGroupoid Y ⥤ SingleObj Kˣ,
