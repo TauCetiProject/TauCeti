@@ -25,11 +25,12 @@ point `0.(2s₀)(2s₁)…` (in base `3`).
 * `Real.ofDigits_const_zero`: the all-zero digit sequence has value `0`.
 * `Real.sum_ofDigitsTerm_le_ofDigits`, `Real.ofDigits_le_sum_ofDigitsTerm_add`: the value of a
   digit sequence lies between its `n`-th partial sum and that partial sum plus `b⁻ⁿ`.
-* `Real.digitVal`, `Real.sum_ofDigitsTerm_eq_digitVal`: the `n`-th partial sum is the integer
-  `Real.digitVal a n` over `bⁿ`, where `0 ≤ Real.digitVal a n < bⁿ`
-  (`Real.digitVal_nonneg`, `Real.digitVal_lt_pow`).
-* `Real.digitVal_mul_inv_pow_le_ofDigits`, `Real.ofDigits_le_digitVal_add_one_mul_inv_pow`: the
-  value of a digit sequence lies in `[N b⁻ⁿ, (N + 1) b⁻ⁿ]` for `N = Real.digitVal a n`.
+* `Real.prefixVal`, `Real.sum_ofDigitsTerm_eq_prefixVal_div_pow`:
+  the `n`-th partial sum is the integer `Real.prefixVal a n` over `bⁿ`,
+  where `0 ≤ Real.prefixVal a n < bⁿ`
+  (`Real.prefixVal_nonneg`, `Real.prefixVal_lt_pow`).
+* `Real.prefixVal_mul_inv_pow_le_ofDigits`, `Real.ofDigits_le_prefixVal_add_one_mul_inv_pow`: the
+  value of a digit sequence lies in `[N b⁻ⁿ, (N + 1) b⁻ⁿ]` for `N = Real.prefixVal a n`.
 * `Real.ofDigits_add_le_ofDigits`: quantitative lexicographic comparison of `Real.ofDigits`.
 * `Real.ofDigits_le_ofDigits_of_lt`: lexicographic monotonicity of `Real.ofDigits`.
 * `Real.ofDigits_lt_ofDigits_of_add_one_lt`: strict lexicographic monotonicity when the first
@@ -68,29 +69,29 @@ theorem ofDigits_le_sum_ofDigitsTerm_add (a : ℕ → Fin b) (n : ℕ) :
   exact add_le_add_right (mul_le_of_le_one_right (by positivity) (ofDigits_le_one _)) _
 
 /-- The integer whose base-`b` digits are the first `n` digits of `a`, most significant first. -/
-def digitVal (a : ℕ → Fin b) : ℕ → ℤ
+def prefixVal (a : ℕ → Fin b) : ℕ → ℤ
   | 0 => 0
-  | n + 1 => b * digitVal a n + ((a n : ℕ) : ℤ)
+  | n + 1 => b * prefixVal a n + ((a n : ℕ) : ℤ)
 
 @[simp]
-theorem digitVal_zero (a : ℕ → Fin b) : digitVal a 0 = 0 := by
-  simp [digitVal]
+theorem prefixVal_zero (a : ℕ → Fin b) : prefixVal a 0 = 0 := by
+  simp [prefixVal]
 
 @[simp]
-theorem digitVal_succ (a : ℕ → Fin b) (n : ℕ) :
-    digitVal a (n + 1) = b * digitVal a n + ((a n : ℕ) : ℤ) := by
-  simp [digitVal]
+theorem prefixVal_succ (a : ℕ → Fin b) (n : ℕ) :
+    prefixVal a (n + 1) = b * prefixVal a n + ((a n : ℕ) : ℤ) := by
+  simp [prefixVal]
 
 /-- The integer formed by the first `n` digits is nonnegative. -/
-theorem digitVal_nonneg (a : ℕ → Fin b) (n : ℕ) : 0 ≤ digitVal a n := by
+theorem prefixVal_nonneg (a : ℕ → Fin b) (n : ℕ) : 0 ≤ prefixVal a n := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [digitVal_succ]
+    rw [prefixVal_succ]
     exact add_nonneg (mul_nonneg (Int.natCast_nonneg b) ih) (Int.natCast_nonneg _)
 
 /-- The integer formed by the first `n` digits in base `b` is less than `b ^ n`. -/
-theorem digitVal_lt_pow (a : ℕ → Fin b) (n : ℕ) : digitVal a n < (b : ℤ) ^ n := by
+theorem prefixVal_lt_pow (a : ℕ → Fin b) (n : ℕ) : prefixVal a n < (b : ℤ) ^ n := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -98,14 +99,14 @@ theorem digitVal_lt_pow (a : ℕ → Fin b) (n : ℕ) : digitVal a n < (b : ℤ)
       have := (a n).isLt
       omega
     have hb : (0 : ℤ) ≤ b := Int.natCast_nonneg b
-    have hle : digitVal a n + 1 ≤ (b : ℤ) ^ n := by omega
+    have hle : prefixVal a n + 1 ≤ (b : ℤ) ^ n := by omega
     have hmul := mul_le_mul_of_nonneg_left hle hb
-    rw [digitVal_succ, pow_succ]
+    rw [prefixVal_succ, pow_succ]
     nlinarith
 
-/-- The `n`-th partial sum of a digit sequence is the integer `digitVal a n` over `bⁿ`. -/
-theorem sum_ofDigitsTerm_eq_digitVal (a : ℕ → Fin b) (n : ℕ) :
-    ∑ j ∈ Finset.range n, ofDigitsTerm a j = (digitVal a n : ℝ) / (b : ℝ) ^ n := by
+/-- The `n`-th partial sum of a digit sequence is the integer `prefixVal a n` over `bⁿ`. -/
+theorem sum_ofDigitsTerm_eq_prefixVal_div_pow (a : ℕ → Fin b) (n : ℕ) :
+    ∑ j ∈ Finset.range n, ofDigitsTerm a j = (prefixVal a n : ℝ) / (b : ℝ) ^ n := by
   have hb : (b : ℝ) ≠ 0 := by
     have := (a 0).isLt
     exact_mod_cast (show b ≠ 0 by omega)
@@ -113,21 +114,21 @@ theorem sum_ofDigitsTerm_eq_digitVal (a : ℕ → Fin b) (n : ℕ) :
   | zero => simp
   | succ n ih =>
     rw [Finset.sum_range_succ, ih]
-    simp only [ofDigitsTerm, digitVal_succ]
+    simp only [ofDigitsTerm, prefixVal_succ]
     push_cast
     field_simp
     ring
 
-/-- The value of a digit sequence is at least `digitVal a n * b⁻ⁿ`. -/
-theorem digitVal_mul_inv_pow_le_ofDigits (a : ℕ → Fin b) (n : ℕ) :
-    (digitVal a n : ℝ) * ((b : ℝ) ^ n)⁻¹ ≤ ofDigits a := by
-  rw [← div_eq_mul_inv, ← sum_ofDigitsTerm_eq_digitVal]
+/-- The value of a digit sequence is at least `prefixVal a n * b⁻ⁿ`. -/
+theorem prefixVal_mul_inv_pow_le_ofDigits (a : ℕ → Fin b) (n : ℕ) :
+    (prefixVal a n : ℝ) * ((b : ℝ) ^ n)⁻¹ ≤ ofDigits a := by
+  rw [← div_eq_mul_inv, ← sum_ofDigitsTerm_eq_prefixVal_div_pow]
   exact sum_ofDigitsTerm_le_ofDigits a n
 
-/-- The value of a digit sequence is at most `(digitVal a n + 1) * b⁻ⁿ`. -/
-theorem ofDigits_le_digitVal_add_one_mul_inv_pow (a : ℕ → Fin b) (n : ℕ) :
-    ofDigits a ≤ ((digitVal a n : ℝ) + 1) * ((b : ℝ) ^ n)⁻¹ := by
-  rw [add_mul, one_mul, ← div_eq_mul_inv, ← sum_ofDigitsTerm_eq_digitVal]
+/-- The value of a digit sequence is at most `(prefixVal a n + 1) * b⁻ⁿ`. -/
+theorem ofDigits_le_prefixVal_add_one_mul_inv_pow (a : ℕ → Fin b) (n : ℕ) :
+    ofDigits a ≤ ((prefixVal a n : ℝ) + 1) * ((b : ℝ) ^ n)⁻¹ := by
+  rw [add_mul, one_mul, ← div_eq_mul_inv, ← sum_ofDigitsTerm_eq_prefixVal_div_pow]
   exact ofDigits_le_sum_ofDigitsTerm_add a n
 
 /-- If the digits of `a` are at most those of `a'` before position `n`, the value of `a'`

@@ -47,7 +47,7 @@ public section
 
 open scoped NNReal ENNReal
 
-open Real (digitVal)
+open Real (prefixVal)
 
 namespace TauCeti
 
@@ -72,7 +72,7 @@ private theorem liftWord_eq_ofFn (e : List (Fin R) → Fin k ↪o Fin R) (i : �
     -- both sides unfold to `liftWord e i n ++ [liftDigit e i n]`
     rfl
 
-/-- The step of `digitVal_sub_le_digitVal_liftDigit_sub` for equal admissible prefixes: the same
+/-- The step of `prefixVal_sub_le_prefixVal_liftDigit_sub` for equal admissible prefixes: the same
 order embedding chooses the next digit of both sequences. -/
 private theorem liftDigit_step_of_liftWord_eq (e : List (Fin R) → Fin k ↪o Fin R)
     {i i' : ℕ → Fin k} {n : ℕ} (hwe : liftWord e i n = liftWord e i' n) (A B : ℤ) :
@@ -96,18 +96,18 @@ private theorem liftDigit_step_of_liftWord_eq (e : List (Fin R) → Fin k ↪o F
 
 /-- Equal values of the admissible prefixes force equal index prefixes, and a gap between the
 former bounds the gap between the latter. -/
-private theorem digitVal_sub_le_digitVal_liftDigit_sub
+private theorem prefixVal_sub_le_prefixVal_liftDigit_sub
     (e : List (Fin R) → Fin k ↪o Fin R) (n : ℕ)
     (i i' : ℕ → Fin k) :
-    (digitVal (liftDigit e i) n = digitVal (liftDigit e i') n →
-      liftWord e i n = liftWord e i' n ∧ digitVal i n = digitVal i' n) ∧
-    (digitVal (liftDigit e i) n < digitVal (liftDigit e i') n →
-      0 < digitVal i' n - digitVal i n ∧
-        digitVal i' n - digitVal i n ≤
-          digitVal (liftDigit e i') n - digitVal (liftDigit e i) n) := by
+    (prefixVal (liftDigit e i) n = prefixVal (liftDigit e i') n →
+      liftWord e i n = liftWord e i' n ∧ prefixVal i n = prefixVal i' n) ∧
+    (prefixVal (liftDigit e i) n < prefixVal (liftDigit e i') n →
+      0 < prefixVal i' n - prefixVal i n ∧
+        prefixVal i' n - prefixVal i n ≤
+          prefixVal (liftDigit e i') n - prefixVal (liftDigit e i) n) := by
   have hkR : k ≤ R := by simpa using Fintype.card_le_of_embedding (e []).toEmbedding
   induction n generalizing i i' with
-  | zero => simp [Real.digitVal_zero, liftWord]
+  | zero => simp [Real.prefixVal_zero, liftWord]
   | succ n ih =>
     obtain ⟨h1, h2⟩ := ih i i'
     obtain ⟨-, h2'⟩ := ih i' i
@@ -129,31 +129,31 @@ private theorem digitVal_sub_le_digitVal_liftDigit_sub
     have hk0 : (0 : ℤ) ≤ k := by positivity
     have hkR' : (k : ℤ) ≤ R := by exact_mod_cast hkR
     have hb2z : ((liftDigit e i n : ℕ) : ℤ) + (k - (i n : ℕ)) ≤ R := by omega
-    simp only [Real.digitVal_succ, hw, hw']
+    simp only [Real.prefixVal_succ, hw, hw']
     -- Compare the values of the admissible prefixes at `n`. In the two strict cases the gap
     -- only grows; in the equal case the same embedding chooses the digit at `n`.
-    rcases lt_trichotomy (digitVal (liftDigit e i) n) (digitVal (liftDigit e i') n) with
+    rcases lt_trichotomy (prefixVal (liftDigit e i) n) (prefixVal (liftDigit e i') n) with
       hlt | heq | hgt
     · obtain ⟨hG1, hG2⟩ := h2 hlt
-      have h3 : 0 ≤ (R : ℤ) * (digitVal (liftDigit e i') n - digitVal (liftDigit e i) n - 1) :=
+      have h3 : 0 ≤ (R : ℤ) * (prefixVal (liftDigit e i') n - prefixVal (liftDigit e i) n - 1) :=
         mul_nonneg hR0 (by linarith)
-      have h4 : (k : ℤ) * (digitVal i' n - digitVal i n - 1) ≤
-          R * (digitVal (liftDigit e i') n - digitVal (liftDigit e i) n - 1) :=
+      have h4 : (k : ℤ) * (prefixVal i' n - prefixVal i n - 1) ≤
+          R * (prefixVal (liftDigit e i') n - prefixVal (liftDigit e i) n - 1) :=
         mul_le_mul hkR' (by linarith) (by linarith) hR0
-      have h5 : 0 ≤ (k : ℤ) * (digitVal i' n - digitVal i n - 1) := mul_nonneg hk0 (by linarith)
+      have h5 : 0 ≤ (k : ℤ) * (prefixVal i' n - prefixVal i n - 1) := mul_nonneg hk0 (by linarith)
       refine ⟨fun h ↦ ?_, fun _ ↦ ⟨by linarith, by linarith [hb1z']⟩⟩
       exfalso
       linarith
     · obtain ⟨hwe, hGe⟩ := h1 heq
       obtain ⟨s1, s2⟩ := liftDigit_step_of_liftWord_eq e hwe
-        ((R : ℤ) * digitVal (liftDigit e i') n) ((k : ℤ) * digitVal i' n)
+        ((R : ℤ) * prefixVal (liftDigit e i') n) ((k : ℤ) * prefixVal i' n)
       rw [hGe, heq]
       exact ⟨fun h ↦ ⟨by rw [hwe, (s1 h).1], (s1 h).2⟩, s2⟩
     · have hG := h2' hgt
-      have h3 : 0 ≤ (R : ℤ) * (digitVal (liftDigit e i) n - digitVal (liftDigit e i') n - 1) :=
+      have h3 : 0 ≤ (R : ℤ) * (prefixVal (liftDigit e i) n - prefixVal (liftDigit e i') n - 1) :=
         mul_nonneg hR0 (by linarith [hG.1, hG.2])
-      have hX : (R : ℤ) * digitVal (liftDigit e i') n + ((liftDigit e i' n : ℕ) : ℤ) <
-          R * digitVal (liftDigit e i) n + ((liftDigit e i n : ℕ) : ℤ) := by linarith
+      have hX : (R : ℤ) * prefixVal (liftDigit e i') n + ((liftDigit e i' n : ℕ) : ℤ) <
+          R * prefixVal (liftDigit e i) n + ((liftDigit e i n : ℕ) : ℤ) := by linarith
       exact ⟨fun h ↦ absurd h.symm hX.ne, fun h ↦ absurd h (not_lt.2 hX.le)⟩
 
 /-- If two admissible sequences have values at distance at most `R⁻ⁿ`, their index sequences
@@ -168,14 +168,14 @@ private theorem abs_ofDigits_sub_le_of_liftDigit
   have hk0 : (0 : ℝ) < k := by
     have := (i 0).isLt
     exact_mod_cast (show 0 < k by omega)
-  have hx1 := Real.digitVal_mul_inv_pow_le_ofDigits (liftDigit e i) n
-  have hx2 := Real.ofDigits_le_digitVal_add_one_mul_inv_pow (liftDigit e i) n
-  have hx1' := Real.digitVal_mul_inv_pow_le_ofDigits (liftDigit e i') n
-  have hx2' := Real.ofDigits_le_digitVal_add_one_mul_inv_pow (liftDigit e i') n
-  have hy1 := Real.digitVal_mul_inv_pow_le_ofDigits i n
-  have hy2 := Real.ofDigits_le_digitVal_add_one_mul_inv_pow i n
-  have hy1' := Real.digitVal_mul_inv_pow_le_ofDigits i' n
-  have hy2' := Real.ofDigits_le_digitVal_add_one_mul_inv_pow i' n
+  have hx1 := Real.prefixVal_mul_inv_pow_le_ofDigits (liftDigit e i) n
+  have hx2 := Real.ofDigits_le_prefixVal_add_one_mul_inv_pow (liftDigit e i) n
+  have hx1' := Real.prefixVal_mul_inv_pow_le_ofDigits (liftDigit e i') n
+  have hx2' := Real.ofDigits_le_prefixVal_add_one_mul_inv_pow (liftDigit e i') n
+  have hy1 := Real.prefixVal_mul_inv_pow_le_ofDigits i n
+  have hy2 := Real.ofDigits_le_prefixVal_add_one_mul_inv_pow i n
+  have hy1' := Real.prefixVal_mul_inv_pow_le_ofDigits i' n
+  have hy2' := Real.ofDigits_le_prefixVal_add_one_mul_inv_pow i' n
   have hc : 0 < ((R : ℝ) ^ n)⁻¹ := inv_pos.2 (pow_pos hR n)
   have hd : 0 < ((k : ℝ) ^ n)⁻¹ := inv_pos.2 (pow_pos hk0 n)
   rw [abs_le] at h ⊢
@@ -188,10 +188,10 @@ private theorem abs_ofDigits_sub_le_of_liftDigit
     nlinarith [mul_le_mul_of_nonneg_right h4 hc.le]
   have hX := hgap _ _ _ _ hx1' hx2 (by linarith)
   have hX' := hgap _ _ _ _ hx1 hx2' (by linarith)
-  have hG : digitVal i' n - digitVal i n ≤ 2 ∧ digitVal i n - digitVal i' n ≤ 2 := by
-    obtain ⟨h1, h2⟩ := digitVal_sub_le_digitVal_liftDigit_sub e n i i'
-    obtain ⟨-, h2'⟩ := digitVal_sub_le_digitVal_liftDigit_sub e n i' i
-    rcases lt_trichotomy (digitVal (liftDigit e i) n) (digitVal (liftDigit e i') n) with
+  have hG : prefixVal i' n - prefixVal i n ≤ 2 ∧ prefixVal i n - prefixVal i' n ≤ 2 := by
+    obtain ⟨h1, h2⟩ := prefixVal_sub_le_prefixVal_liftDigit_sub e n i i'
+    obtain ⟨-, h2'⟩ := prefixVal_sub_le_prefixVal_liftDigit_sub e n i' i
+    rcases lt_trichotomy (prefixVal (liftDigit e i) n) (prefixVal (liftDigit e i') n) with
       hlt | heq | hgt
     · obtain ⟨h4, h5⟩ := h2 hlt
       constructor <;> omega
@@ -200,8 +200,8 @@ private theorem abs_ofDigits_sub_le_of_liftDigit
     · obtain ⟨h4, h5⟩ := h2' hgt
       constructor <;> omega
   obtain ⟨hG1, hG2⟩ := hG
-  have hG1' : (digitVal i' n : ℝ) - digitVal i n ≤ 2 := by exact_mod_cast hG1
-  have hG2' : (digitVal i n : ℝ) - digitVal i' n ≤ 2 := by exact_mod_cast hG2
+  have hG1' : (prefixVal i' n : ℝ) - prefixVal i n ≤ 2 := by exact_mod_cast hG1
+  have hG2' : (prefixVal i n : ℝ) - prefixVal i' n ≤ 2 := by exact_mod_cast hG2
   constructor
   · nlinarith [mul_le_mul_of_nonneg_right hG1' hd.le]
   · nlinarith [mul_le_mul_of_nonneg_right hG2' hd.le]
