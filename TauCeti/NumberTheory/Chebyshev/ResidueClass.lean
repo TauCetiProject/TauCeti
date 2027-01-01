@@ -326,7 +326,7 @@ theorem primeCountAP_zero_of_prime {p : ℕ} (hp : p.Prime) (x : ℝ) :
 theorem psiAP_zero_of_prime {p : ℕ} (hp : p.Prime) (x : ℝ) :
     psiAP p 0 x = p.log ⌊x⌋₊ * Real.log p := by
   rw [psiAP, sum_filter, ← Icc_add_one_left_eq_Ioc, zero_add,
-    Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log fun n hn ↦ by simp [vonMangoldt_eq_zero_iff.2 hn],
+    Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log fun n _ hn ↦ by simp [vonMangoldt_eq_zero_iff.2 hn],
     sum_eq_single p (fun r hr hrp ↦ sum_eq_zero fun k _ ↦ ?_) fun hp' ↦ ?_]
   · calc _ = ∑ _ ∈ Icc 1 (p.log ⌊x⌋₊), Real.log p := sum_congr rfl fun k hk ↦ by
           have hk : k ≠ 0 := by simp at hk; lia

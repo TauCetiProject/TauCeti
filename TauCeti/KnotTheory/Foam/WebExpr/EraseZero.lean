@@ -65,6 +65,10 @@ def toPNat (s : WebBoundary ℕ) : WebBoundary ℕ+ :=
     eraseZero (s ++ s') = eraseZero s ++ eraseZero s' := by
   simp [eraseZero]
 
+@[simp] theorem eraseZero_reverse (s : WebBoundary ℕ) :
+    eraseZero s.reverse = (eraseZero s).reverse := by
+  simp [eraseZero]
+
 /-- A `0`-labelled strand in second position is deleted. -/
 @[simp] theorem eraseZero_cons_cons_zero (x : ℕ × Bool) (b : Bool) (s : WebBoundary ℕ) :
     eraseZero (x :: (0, b) :: s) = eraseZero (x :: s) := by
@@ -103,6 +107,10 @@ theorem toPNat_cons_of_ne_zero {a : ℕ} (ha : a ≠ 0) (b : Bool) (s : WebBound
     toPNat (s ++ s') = toPNat s ++ toPNat s' := by
   simp [toPNat]
 
+@[simp] theorem toPNat_reverse (s : WebBoundary ℕ) :
+    toPNat s.reverse = (toPNat s).reverse := by
+  simp [toPNat]
+
 /-- A `0`-labelled strand in second position is deleted. -/
 @[simp] theorem toPNat_cons_cons_zero (x : ℕ × Bool) (b : Bool) (s : WebBoundary ℕ) :
     toPNat (x :: (0, b) :: s) = toPNat (x :: s) := by
@@ -123,6 +131,13 @@ theorem toPNat_cons_of_ne_zero {a : ℕ} (ha : a ≠ 0) (b : Bool) (s : WebBound
   · intro h
     -- The label `⟨(a : ℕ), _⟩` produced by the filter is `a` by structure eta.
     exact ⟨_, h, by simp [a.ne_zero]; rfl⟩
+
+/-- Zero-label erasure keeps every strand labelled above `N`: the erased word has such a strand
+exactly when the original word does. -/
+theorem exists_mem_toPNat_lt {s : WebBoundary ℕ} {N : ℕ} :
+    (∃ y ∈ toPNat s, N < (y.1 : ℕ)) ↔ ∃ x ∈ s, N < x.1 :=
+  ⟨fun ⟨y, hy, hN⟩ ↦ ⟨(y.1, y.2), mem_toPNat.1 hy, hN⟩,
+    fun ⟨x, hx, hN⟩ ↦ ⟨(⟨x.1, by omega⟩, x.2), mem_toPNat.2 hx, hN⟩⟩
 
 /-- Transporting the positive part back to natural labels gives the erasure. -/
 @[simp] theorem map_coeAddHom_toPNat (s : WebBoundary ℕ) :

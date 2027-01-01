@@ -93,24 +93,8 @@ theorem isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul {g : D.points A}
         (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
         (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det := by
   obtain ⟨⟨v, s, u⟩, rfl⟩ := hg
-  let b := orderedWeightBlock (t.weightDegree ht) D.weight
-  let L : Matrix (Fin D.dim) (Fin D.dim) A :=
-    ((v.val : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A)
-  let U : Matrix (Fin D.dim) (Fin D.dim) A :=
-    ((D.torusPoints A s * u.val : D.points A) : Matrix.GeneralLinearGroup (Fin D.dim) A)
-  have hL : L.BlockUnitriangular (OrderDual.toDual ∘ b) :=
-    D.blockUnitriangular_toDual_of_mem_negativePoints A v.property
-  have hU : U.BlockTriangular b := by
-    simpa only [U, Subgroup.coe_mul, Units.val_mul] using
-      (D.blockTriangular_torusPoints A b s).mul
-        (D.blockUnitriangular_of_mem_positivePoints A u.property).blockTriangular
-  have hUdet : IsUnit U.det := (Matrix.isUnit_iff_isUnit_det U).mp (Units.isUnit _)
-  have hmat : ((D.bigCellMul A (v, s, u) : Matrix.GeneralLinearGroup (Fin D.dim) A) :
-      Matrix (Fin D.dim) (Fin D.dim) A) = L * 1 * U := by
-    simp only [L, U, bigCellMul_apply, mul_assoc, Subgroup.coe_mul, Units.val_mul, Matrix.mul_one]
-  rw [hmat, Matrix.isUnit_det_toSquareBlockProp_mul_mul_iff hL.blockTriangular hU
-    hL.isUnit_det hUdet fun _ _ hji hi => hji.trans hi]
-  exact (Matrix.blockUnitriangular_one (R := A) (b := b)).toSquareBlockProp _ |>.isUnit_det
+  simpa only [bigCellMul_apply, Subgroup.coe_mul, D.coe_torusPoints, kostantTorusMatrix_apply] using
+    D.isUnit_det_toBlock_negativePoints_mul_diagonal_mul_positivePoints v.property u.property _ a
 
 end Ring
 

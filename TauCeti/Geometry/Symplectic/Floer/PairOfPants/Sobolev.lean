@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal
+public import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.Normed.Module.Basic
@@ -55,8 +57,10 @@ such as the semi-Fredholm estimate of the linearized Floer operator along a Floe
 transfer to the norm of `H1`. Pointwise, the weight is at least `|w - c_q|⁻²` for the center `c_q`
 of every end
 (`TauCeti.Floer.inv_norm_sub_endCenter_sq_le_cylindricalWeight`,
-`TauCeti.Floer.inv_sqrt_cylindricalWeight_le_norm_sub_endCenter`), and on the end `q` it is at most
-`5 |w - c_q|⁻²` (`TauCeti.Floer.norm_sub_endCenter_sq_mul_cylindricalWeight_le`,
+`TauCeti.Floer.inv_sqrt_cylindricalWeight_le_norm_sub_endCenter`), so the form `dt` of every end is
+bounded in the cylindrical metric
+(`TauCeti.Floer.abs_inv_sqrt_cylindricalWeight_mul_endAngularForm_le`). On the end `q` the weight is
+at most `5 |w - c_q|⁻²` (`TauCeti.Floer.norm_sub_endCenter_sq_mul_cylindricalWeight_le`,
 `TauCeti.Floer.norm_sub_endCenter_sq_le_mul_inv_cylindricalWeight`): the distance
 `|w - c_q|` to the center of the end is, up to the constant `2π`, the conformal factor of the end
 chart. In the positive end chart this distance is `|φ'_q(s, t) - c_q| = |b_q| exp (∓2πs)`
@@ -71,8 +75,10 @@ weight by a factor tending to `1`
 (`TauCeti.Floer.tendsto_sqrt_cylindricalWeight_div_sqrt_cylindricalWeight_add`). In the end chart
 the weighted conformal scale `r √ρ` is `2π √(|w - c_q|² ρ(w))`
 (`TauCeti.Floer.positiveEndChartScale_mul_sqrt_cylindricalWeight`), which is at least `1`
-(`TauCeti.Floer.inv_sqrt_cylindricalWeight_mul_inv_positiveEndChartScale_le_one`); on the output
-end this is `2π √(|w|² ρ(w))`
+(`TauCeti.Floer.inv_sqrt_cylindricalWeight_mul_inv_positiveEndChartScale_le_one`), so the positive
+end charts parametrise cylindrical ends of `S` with the weight `ρ`
+(`TauCeti.Floer.isCylindricalEndChart_positiveEndChart`); on the output end this is
+`2π √(|w|² ρ(w))`
 (`TauCeti.Floer.positiveEndChartScale_inf_mul_sqrt_cylindricalWeight`), and
 `|w|² ρ(w)` (`TauCeti.Floer.normSqMulCylindricalWeight`) tends to `2`
 (`TauCeti.Floer.tendsto_normSqMulCylindricalWeight_cobounded`).
@@ -119,6 +125,18 @@ the junk value of the inverse at `0`. -/
 theorem measurable_cylindricalWeight : Measurable cylindricalWeight := by
   rw [funext cylindricalWeight_apply]
   fun_prop
+
+/-- The cylindrical weight is smooth on the pair of pants. -/
+theorem contDiffOn_cylindricalWeight {n : WithTop ℕ∞} :
+    ContDiffOn ℝ n cylindricalWeight thricePuncturedSphereReal := by
+  have he : ContDiff ℝ n fun z : ℝ × ℝ ↦ Complex.equivRealProdCLM.symm z :=
+    Complex.equivRealProdCLM.symm.contDiff
+  simp only [funext cylindricalWeight_apply, Complex.normSq_eq_norm_sq]
+  refine ((he.norm_sq ℝ).contDiffOn.inv fun z hz ↦ ?_).add
+    (((he.sub contDiff_const).norm_sq ℝ).contDiffOn.inv fun z hz ↦ ?_)
+  · exact pow_ne_zero 2 (norm_ne_zero_iff.2 (mem_thricePuncturedSphereReal_iff.1 hz).1)
+  · exact pow_ne_zero 2 (norm_ne_zero_iff.2
+      (sub_ne_zero.2 (mem_thricePuncturedSphereReal_iff.1 hz).2))
 
 /-- The cylindrical weight is a conformal weight on the pair of pants: it is continuous and
 positive on `S`. -/
@@ -237,6 +255,26 @@ theorem inv_sqrt_cylindricalWeight_le_norm_sub_endCenter (q : Puncture) {z : ℝ
   Real.inv_sqrt_le_of_inv_sq_le (norm_pos_iff.2 (sub_ne_zero.2 hz))
     (inv_norm_sub_endCenter_sq_le_cylindricalWeight q z)
 
+/-- **The form `dt` of an end is bounded in the cylindrical metric**: away from the center of the
+end `q`, the angular form of `q` has absolute value at most `1` on `ρ^(-1/2) v`, for `|v| ≤ 1`. -/
+theorem abs_inv_sqrt_cylindricalWeight_mul_endAngularForm_le (q : Puncture) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) {v : ℂ} (hv : ‖v‖ ≤ 1) :
+    |(√(cylindricalWeight z))⁻¹ * q.endAngularForm (Complex.equivRealProdCLM.symm z) v| ≤ 1 := by
+  set w := Complex.equivRealProdCLM.symm z
+  have hn : 0 < ‖w - q.endCenter‖ := norm_pos_iff.2 (sub_ne_zero.2 hz)
+  have h : |q.endAngularForm w v| ≤ (2 * π * ‖w - q.endCenter‖)⁻¹ := by
+    rw [endAngularForm_apply]
+    refine (Complex.abs_im_le_norm _).trans ?_
+    rw [norm_mul, norm_inv, norm_neg, norm_mul, norm_mul, Complex.norm_real, Complex.norm_ofNat,
+      Real.norm_of_nonneg pi_pos.le]
+    exact mul_le_of_le_one_right (by positivity) hv
+  rw [abs_mul, abs_of_nonneg (by positivity)]
+  calc _ ≤ ‖w - q.endCenter‖ * (2 * π * ‖w - q.endCenter‖)⁻¹ := by
+        gcongr
+        exact inv_sqrt_cylindricalWeight_le_norm_sub_endCenter q hz
+    _ = (2 * π)⁻¹ := by field_simp
+    _ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [two_le_pi])
+
 /-- The inverse distance `|z - c_q|⁻¹` to the center `c_q` of an end is at most the square root of
 the cylindrical weight. -/
 theorem inv_norm_sub_endCenter_le_sqrt_cylindricalWeight (q : Puncture) (z : ℝ × ℝ) :
@@ -264,6 +302,21 @@ theorem inv_sqrt_cylindricalWeight_mul_inv_positiveEndChartScale_le_one (q : Pun
   rw [inv_mul_le_one₀ hρ, positiveEndChartScale_apply, mul_inv]
   refine le_trans (mul_le_of_le_one_left (inv_nonneg.2 hn.le) (inv_le_one_of_one_le₀ ?_)) h
   linarith [Real.two_le_pi]
+
+/-- **The ends of the pair of pants are cylindrical ends.** The positive end charts parametrise
+cylindrical ends of the pair of pants with its cylindrical weight. -/
+theorem isCylindricalEndChart_positiveEndChart (q : Puncture) :
+    IsCylindricalEndChart thricePuncturedSphereReal cylindricalWeight (positiveEndChart q) where
+  contDiff := contDiff_positiveEndChart q _
+  mem _ hζ := positiveEndChart_mem_thricePuncturedSphereReal hζ
+  exists_localInverse ζ _ := by
+    obtain ⟨ψ, hψζ, hψ, L, hL, hLe⟩ := exists_localInverse_positiveEndChart q ζ
+    have key {c : ℝ} (hc : |c| ≤ (positiveEndChartScale q ζ)⁻¹) :
+        |(√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ * c| ≤ 1 := by
+      rw [abs_mul, abs_of_nonneg (by positivity)]
+      exact (mul_le_mul_of_nonneg_left hc (by positivity)).trans
+        (inv_sqrt_cylindricalWeight_mul_inv_positiveEndChartScale_le_one q ζ)
+    exact ⟨ψ, hψζ, hψ, L, hL, fun e he ↦ ⟨key (hLe e he).1, key (hLe e he).2⟩⟩
 
 /-- **The cylindrical weight on an end chart, from above.** On the part `s ≥ 0` of the positive
 end chart `φ'_q`, the cylindrical weight at `φ'_q(ζ)` times the square of the conformal scale of

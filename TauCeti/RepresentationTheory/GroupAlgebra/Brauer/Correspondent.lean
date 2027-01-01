@@ -50,6 +50,8 @@ defect zero to blocks of defect zero.
   `TauCeti.brauerCorrespondent_single_of_mem`, `TauCeti.brauerCorrespondent_single_of_notMem`: its
   values at `1` and at basis elements.
 * `TauCeti.brauerCorrespondent_eq_zero_iff`: it vanishes exactly when `Br_D(e)` does.
+* `TauCeti.brauerCorrespondent_mapDomainRingHom_subtype`: it fixes the elements of `R[H]` supported
+  on `C_G(D)`.
 * `TauCeti.brauerCorrespondent_mul`: it is multiplicative on `R[G]^D` for a `p`-subgroup `D` in
   characteristic `p`.
 * `TauCeti.brauerCorrespondent_mem_center`: for `H ≤ N_G(D)` it maps `R[G]^H`, so in particular
@@ -158,6 +160,18 @@ theorem brauerCorrespondent_eq_zero_iff {hCH : Subgroup.centralizer (D : Set G) 
     {x : MonoidAlgebra R G} : brauerCorrespondent hCH x = 0 ↔ brauerProjection D x = 0 := by
   rw [brauerCorrespondent_apply, ← map_zero (mapDomainRingHom R (Subgroup.inclusion hCH))]
   exact (mapDomain_injective (Subgroup.inclusion_injective _)).eq_iff
+
+/-- The Brauer correspondent in `R[H]` of an element of `R[H]` supported on `C_G(D)` is the element
+itself. -/
+theorem brauerCorrespondent_mapDomainRingHom_subtype
+    (hCH : Subgroup.centralizer (D : Set G) ≤ H) {x : MonoidAlgebra R H}
+    (hx : ∀ h : H, (h : G) ∉ Subgroup.centralizer (D : Set G) → x.coeff h = 0) :
+    brauerCorrespondent hCH (mapDomainRingHom R H.subtype x) = x := by
+  ext h
+  by_cases hh : (h : G) ∈ Subgroup.centralizer (D : Set G)
+  · rw [coeff_brauerCorrespondent_of_mem _ _ hh, mapDomainRingHom_apply, coeff_mapDomain]
+    exact Finsupp.mapDomain_apply_of_injective H.subtype_injective x.coeff h
+  · rw [coeff_brauerCorrespondent_of_notMem _ _ hh, hx h hh]
 
 /-- **The Brauer correspondent of an `H`-invariant element is central.** For
 `C_G(D) ≤ H ≤ N_G(D)` and `z ∈ R[G]` commuting with `H`, for instance `z ∈ Z(R[G])`

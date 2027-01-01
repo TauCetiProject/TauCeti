@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Nat.Bit.Field
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Three.Basic
+import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # Djoković's presentation of the third Conway group holds in the ATLAS model
@@ -286,61 +287,85 @@ Entry `i` of the table is the image of the point `i`. -/
   Function.Involutive.toPerm (fun i : Fin 276 ↦ Fin.ofNat 276 (Nat.bitField 9 t i))
     (by unfold Function.Involutive; decide +kernel)
 
+/- The kernel evaluates words in these permutations through their tables, written in `23` rows of
+`12` points. -/
+private instance : Equiv.Perm.HasTable 9 12 23 a := .ofPerm a (by decide)
+
+private instance : Equiv.Perm.HasTable 9 12 23 b := .ofPerm b (by decide)
+
+private instance : Equiv.Perm.HasTable 9 12 23 a⁻¹ := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 9 12 23 b⁻¹ := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 9 12 23 imageA := .ofPerm imageA (by decide)
+
+private instance : Equiv.Perm.HasTable 9 12 23 imageB := .ofPerm imageB (by decide)
+
+private instance : Equiv.Perm.HasTable 9 12 23 imageC := .ofPerm imageC (by decide)
+
+private instance : Equiv.Perm.HasTable 9 12 23 imageD := .ofPerm imageD (by decide)
+
+private instance : Equiv.Perm.HasTable 9 12 23 imageE := .ofPerm imageE (by decide)
+
+private instance : Equiv.Perm.HasTable 9 12 23 imageF := .ofPerm imageF (by decide)
+
+private instance : Equiv.Perm.HasTable 9 12 23 imageG := .ofPerm imageG (by decide)
+
 /-! ### The images as words in the file generators, and conversely -/
 
 /-- The image of the generator `a` as a word in the file generators. -/
 theorem imageA_eq :
     imageA = a * b⁻¹ * a * b * a * b⁻¹ * a * b * b * a * b⁻¹ * a⁻¹ * b⁻¹ * a * b * b * a⁻¹ * b * a *
-      b * a⁻¹ * b * b * a⁻¹ * b * a⁻¹ * b⁻¹ * a⁻¹ * b * a⁻¹ := by
-  decide +kernel
+      b * a⁻¹ * b * b * a⁻¹ * b * a⁻¹ * b⁻¹ * a⁻¹ * b * a⁻¹ :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of the generator `b` as a word in the file generators. -/
 theorem imageB_eq :
     imageB = a * b⁻¹ * a⁻¹ * b * a⁻¹ * b * a * b⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ * a * b *
-      a⁻¹ * b * a * b⁻¹ * a⁻¹ * b * a * b * b * a⁻¹ * b⁻¹ * a * b * a * b * b * a⁻¹ := by
-  decide +kernel
+      a⁻¹ * b * a * b⁻¹ * a⁻¹ * b * a * b * b * a⁻¹ * b⁻¹ * a * b * a * b * b * a⁻¹ :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of the generator `c` as a word in the file generators. -/
 theorem imageC_eq :
     imageC = b * a * b * a * b * a * b * b * a * b * a * b * a⁻¹ * b * b * a * b⁻¹ * a⁻¹ * b⁻¹ *
-      a⁻¹ * b * b * a⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ := by
-  decide +kernel
+      a⁻¹ * b * b * a⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of the generator `d` as a word in the file generators. -/
 theorem imageD_eq :
     imageD = b⁻¹ * a * b * a⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b *
-      b * a⁻¹ * b * a⁻¹ * b * a⁻¹ * b * a⁻¹ * b⁻¹ * a * b * a * b * a * b⁻¹ * a⁻¹ * b := by
-  decide +kernel
+      b * a⁻¹ * b * a⁻¹ * b * a⁻¹ * b * a⁻¹ * b⁻¹ * a * b * a * b * a * b⁻¹ * a⁻¹ * b :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of the generator `g` as a word in the file generators. -/
 theorem imageG_eq :
     imageG = b * a⁻¹ * b * a * b * a⁻¹ * b * b * a⁻¹ * b⁻¹ * a * b⁻¹ * a⁻¹ * b * b * a * b * a⁻¹ *
-      b * a⁻¹ * b⁻¹ * a * b⁻¹ * a⁻¹ * b * a * b⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ * b := by
-  decide +kernel
+      b * a⁻¹ * b⁻¹ * a * b⁻¹ * a⁻¹ * b * a * b⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ * b :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of the generator `e` in terms of the images of `a`, `b` and `c`: the relator
 `e(abc)³` of presentation (13.1), solved for the involution `e`. -/
-theorem imageE_eq : imageE = (imageA * imageB * imageC) ^ 3 := by
-  decide +kernel
+theorem imageE_eq : imageE = (imageA * imageB * imageC) ^ 3 :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of the generator `f` in terms of the images of `a` and `g`: the relator `f(ag)³` of
 presentation (13.1), solved for the involution `f`. -/
-theorem imageF_eq : imageF = (imageA * imageG) ^ 3 := by
-  decide +kernel
+theorem imageF_eq : imageF = (imageA * imageG) ^ 3 :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The first file generator as a word in the seven images. -/
 theorem a_eq :
     a = imageB * imageC * imageG * imageB * imageF * imageC * imageA * imageG * imageD * imageE *
       imageC * imageD * imageB * imageF * imageB * imageC * imageG * imageA * imageB * imageC *
-      imageG * imageD * imageC * imageG * imageD * imageC * imageA * imageB := by
-  decide +kernel
+      imageG * imageD * imageC * imageG * imageD * imageC * imageA * imageB :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The second file generator as a word in the seven images. -/
 theorem b_eq :
     b = imageC * imageG * imageD * imageC * imageA * imageB * imageF * imageC * imageA * imageG *
       imageC * imageB * imageA * imageF * imageE * imageD * imageC * imageB * imageF * imageD *
-      imageB * imageC * imageA * imageG * imageB * imageA := by
-  decide +kernel
+      imageB * imageC * imageA * imageG * imageB * imageA :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-! ### The assignment and the relators -/
 
@@ -377,17 +402,18 @@ are trivial. Separate closed checks keep each computation small. -/
 private theorem relators_sq :
     imageA ^ 2 = 1 ∧ imageB ^ 2 = 1 ∧ imageC ^ 2 = 1 ∧ imageD ^ 2 = 1 ∧ imageE ^ 2 = 1 ∧
       imageF ^ 2 = 1 ∧ imageG ^ 2 = 1 := by
-  decide +kernel
+  -- each image is defined as an involution, so its inverse is the same function
+  and_intros <;> exact isSelfInv_iff_sq_eq_one.mp rfl
 
 private theorem relators_commute :
     (imageA * imageC) ^ 2 = 1 ∧ (imageA * imageD) ^ 2 = 1 ∧ (imageA * imageE) ^ 2 = 1 ∧
       (imageB * imageD) ^ 2 = 1 ∧ (imageC * imageE) ^ 2 = 1 ∧ (imageD * imageG) ^ 2 = 1 ∧
       (imageE * imageG) ^ 2 = 1 := by
-  decide +kernel
+  and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relators_cube :
     (imageA * imageB) ^ 3 = 1 ∧ (imageC * imageD) ^ 3 = 1 ∧ (imageD * imageE) ^ 3 = 1 := by
-  decide +kernel
+  and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relators_mixed :
     imageF * (imageA * imageG) ^ 3 = 1 ∧ imageG * (imageB * imageF) ^ 3 = 1 ∧
@@ -395,7 +421,11 @@ private theorem relators_mixed :
       imageE * (imageA * imageC * imageG) ^ 4 = 1 ∧
       (imageB * imageC * imageF * imageC * imageF) ^ 3 = 1 ∧
       imageE * (imageA * imageB * imageC * imageF) ^ 7 = 1 := by
-  decide +kernel
+  obtain ⟨-, -, -, -, hE, hF, -⟩ := relators_sq
+  -- by `imageF_eq` and `imageE_eq`, the first and the fourth relator are the squares of `imageF`
+  -- and `imageE`
+  refine ⟨by rw [← imageF_eq, ← sq, hF], ?_, ?_, by rw [← imageE_eq, ← sq, hE], ?_, ?_, ?_⟩ <;>
+  exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- All twenty-four transcribed relators of presentation (13.1) hold at the chosen images. -/
 theorem lift_presentationImage_toFreeGroup_eq_one :

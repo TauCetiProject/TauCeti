@@ -14,6 +14,8 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RingHom.Flat
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.Ideal.Over
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.LocalRing.Module
@@ -75,6 +77,11 @@ ring, the same conclusions hold if the map is injective on the fibres at all max
 (`LinearMap.injective_of_forall_lTensor_residueField_injective` and
 `LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective`), since both can be
 checked after localizing at the maximal ideals.
+
+Over a Noetherian ring a family of maps out of a flat module can be tested on fibres without any
+finiteness of the modules (`Module.Flat.eq_zero_of_forall_lTensor_residueField`). If the maps
+`u_j : M → N_j` between flat modules are jointly injective after tensoring with the residue field of
+every prime ideal, then they are jointly injective after tensoring with every module.
 
 Two special cases of the local criterion for flatness are derived.
 
@@ -154,6 +161,9 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
   `LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective`: over any commutative
   ring, a map from a finite module to a flat module that is injective on the fibres at all maximal
   ideals is injective and has flat cokernel.
+* `Module.Flat.eq_zero_of_forall_lTensor_residueField`: over a Noetherian ring, a family of maps
+  between flat modules that is jointly injective on the fibres at all primes is jointly injective
+  after tensoring with every module.
 
 * `Module.Flat.quotient_of_lTensor_injective`: test quotient flatness on modules killed by the
   ideal.
@@ -167,6 +177,8 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
 * `Module.Flat.of_forall_flat_quotient_pow`: the infinitesimal form of the local criterion over
   Noetherian rings; `Module.flat_iff_forall_flat_quotient_pow` is the equivalence.
 * `Module.Flat.quotient_smul_top`: `M ⧸ I M` is flat over `R ⧸ I` when `M` is flat over `R`.
+* `Module.Flat.quotient_map`: `S ⧸ I S` is flat over `R ⧸ I` when the `R`-algebra `S` is flat over
+  `R`.
 * `Module.Flat.of_flat_quotient_map`: the criterion for flatness over the fibres.
 * `Module.Free.of_free_closed_fiber`: for a local map `A → B` of local rings with `B` Noetherian,
   a finite `B`-module `N` flat over `A` is free over `B` if `N ⧸ 𝔪_A N` is free over `B ⧸ 𝔪_A B`.
@@ -347,6 +359,61 @@ theorem LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective (
 
 end FibreInjectionMaximal
 
+section JointFibreInjection
+
+universe v
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- **Joint injectivity can be tested on the fibres.** Let `u_j : M → N_j` be maps between flat
+modules over a Noetherian ring `R`. If for every prime `p` the zero vector is the only element of
+`κ(p) ⊗ M` that all `u_j` kill, then the same holds in `Q ⊗ M` for every `R`-module `Q`. The modules
+need not be finite.
+
+The ring has to be Noetherian. Let `V` be a valuation ring of rank one whose maximal ideal `m` is
+idempotent, and let `x ∈ m` be nonzero. Over `V ⧸ (x)`, whose only prime ideal is `m ⧸ (x)`, the
+module `m ⧸ x m` is flat and nonzero, and its fibre is zero. So the zero map on it is injective on
+the only fibre. -/
+theorem Module.Flat.eq_zero_of_forall_lTensor_residueField [IsNoetherianRing R] [Module.Flat R M]
+    {J : Sort*} {N : J → Type*} [∀ j, AddCommGroup (N j)] [∀ j, Module R (N j)]
+    [∀ j, Module.Flat R (N j)] (u : ∀ j, M →ₗ[R] N j)
+    (h : ∀ (p : Ideal R) [p.IsPrime] (x : p.ResidueField ⊗[R] M),
+      (∀ j, (u j).lTensor p.ResidueField x = 0) → x = 0)
+    {Q : Type v} [AddCommGroup Q] [Module R Q] {x : Q ⊗[R] M}
+    (hx : ∀ j, (u j).lTensor Q x = 0) : x = 0 := by
+  -- What all `u j` kill in `N₁ ⊗ M` can be computed after an injection `N₁ → N₂`.
+  have of_injective {N₁ : Type v} [AddCommGroup N₁] [Module R N₁] {N₂ : Type v} [AddCommGroup N₂]
+      [Module R N₂] {f : N₁ →ₗ[R] N₂} (hf : Function.Injective f) {y : N₁ ⊗[R] M}
+      (hy : ∀ j, (u j).lTensor N₂ (f.rTensor M y) = 0) (j : J) : (u j).lTensor N₁ y = 0 :=
+    (injective_iff_map_eq_zero _).mp
+      (Module.Flat.rTensor_preserves_injective_linearMap (M := N j) f hf) _
+      (by rw [← LinearMap.lTensor_rTensor_comm, hy])
+  -- For a finite module use a filtration with quotients `R ⧸ p`, each of which embeds into `κ(p)`.
+  have of_finite (Q₁ : Type v) [AddCommGroup Q₁] [Module R Q₁] (hfin : Module.Finite R Q₁) :
+      ∀ y : Q₁ ⊗[R] M, (∀ j, (u j).lTensor Q₁ y = 0) → y = 0 := by
+    refine IsNoetherianRing.induction_on_isQuotientEquivQuotientPrime R hfin
+      (motive := fun N _ _ _ ↦ ∀ y : N ⊗[R] M, (∀ j, (u j).lTensor N y = 0) → y = 0) ?_ ?_ ?_
+    · exact fun N _ _ _ _ y _ ↦ Subsingleton.elim _ _
+    · intro Q _ _ _ p e y hy
+      let f : Q →ₗ[R] p.asIdeal.ResidueField :=
+        (IsScalarTower.toAlgHom R (R ⧸ p.asIdeal) p.asIdeal.ResidueField).toLinearMap ∘ₗ
+          e.toLinearMap
+      have hf : Function.Injective f :=
+        p.asIdeal.injective_algebraMap_quotient_residueField.comp e.injective
+      exact (injective_iff_map_eq_zero _).mp
+        (Module.Flat.rTensor_preserves_injective_linearMap (M := M) f hf) _
+        (h p.asIdeal _ fun j ↦ by rw [LinearMap.lTensor_rTensor_comm, hy, map_zero])
+    · intro N₁ _ _ _ N₂ _ _ _ N₃ _ _ _ f g hf hg hfg h₁ h₃ y hy
+      obtain ⟨z, rfl⟩ := (_root_.rTensor_exact M hfg hg y).mp
+        (h₃ _ fun j ↦ by rw [LinearMap.lTensor_rTensor_comm, hy, map_zero])
+      rw [h₁ z (of_injective hf hy), map_zero]
+  obtain ⟨Q', hfin, hQ'⟩ := TensorProduct.exists_finite_submodule_left_of_setFinite {x}
+    (Set.finite_singleton x)
+  obtain ⟨y, rfl⟩ := hQ' rfl
+  rw [of_finite _ hfin y (of_injective Q'.injective_subtype hx), map_zero]
+
+end JointFibreInjection
+
 universe uTensorCriterion
 
 namespace Module
@@ -363,6 +430,15 @@ instance Flat.quotient_smul_top [Flat R M] (I : Ideal R) :
     Flat (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M)) :=
   .of_linearEquiv ((quotTensorEquivQuotSMul M I).symm.extendScalarsOfSurjective
     Ideal.Quotient.mk_surjective)
+
+/-- If an `R`-algebra `S` is flat over `R`, then `S ⧸ I S` is flat over `R ⧸ I`. This is
+`Module.Flat.quotient_smul_top` for `M = S`, with the quotient taken by the extended ideal. -/
+instance Flat.quotient_map (S : Type*) [CommRing S] [Algebra R S] [Flat R S] (I : Ideal R) :
+    Flat (R ⧸ I) (S ⧸ I.map (algebraMap R S)) :=
+  .of_linearEquiv <| ((Submodule.quotEquivOfEq _ ((I.map (algebraMap R S)).restrictScalars R)
+    (Ideal.smul_top_eq_map I) ≪≫ₗ
+    Submodule.Quotient.restrictScalarsEquiv R _).extendScalarsOfSurjective
+    Ideal.Quotient.mk_surjective).symm
 
 /-! ### The local criterion -/
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.KreinMilman
 public import TauCeti.Geometry.Convex.Cone.Face.Exposed
-public import TauCeti.Geometry.Toric.Algebraic.Ray.Face
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
 public import TauCeti.Geometry.Toric.Algebraic.Regular
 public import TauCeti.Geometry.Toric.Delzant.Face.Basic
 
@@ -57,6 +57,11 @@ comparison.
   facets through their relative interior points, reversing inclusion; read through it, these two
   statements match the faces of `Δ` with the cones of the normal fan. In particular distinct
   vertices have distinct normal cones (`TauCeti.Toric.IsDelzant.injOn_normalCone`).
+* **Rays.** The rays of the normal fan are the facets of the polytope: the ray of a facet is
+  spanned by its normal, which is its primitive generator
+  (`TauCeti.Toric.IsDelzant.facetRayEquiv`, `TauCeti.Toric.IsDelzant.primitiveGenerator_facetRay`),
+  and it lies in the normal cone at a point exactly when the facet passes through the point
+  (`TauCeti.Toric.IsDelzant.toCone_facetRay_le_normalCone_iff`).
 * **Translations.** Translating the polytope, which shifts the moment map by a constant, does not
   change its normal fan (`TauCeti.Toric.IsDelzant.normalFan_add`).
 
@@ -66,6 +71,8 @@ comparison.
 * `TauCeti.Toric.IsDelzant.normalFan`: the normal fan of a Delzant polytope.
 * `TauCeti.Toric.IsDelzant.toricRayEquivActiveSet`: the rays of the normal cone at a point are
   indexed by the facets through it.
+* `TauCeti.Toric.IsDelzant.facetRay`, `TauCeti.Toric.IsDelzant.facetRayEquiv`: the ray of the
+  normal fan spanned by a facet normal, and the correspondence between facets and rays.
 
 ## Main results
 
@@ -422,6 +429,93 @@ theorem isComplete_normalFan (hi : IsIntegralLattice i) : (hΔ.normalFan hi).IsC
   refine ⟨_, hΔ.normalCone_mem_normalFan_cones hi (extremePoints_subset hv), ?_⟩
   exact ((hΔ.isSmoothVertex v hv).mem_normalCone_iff hi (extremePoints_subset hv)).2
     fun z hz ↦ by simpa using hmin hz
+
+/-- The normal fan of a Delzant polytope has a cone: the normal cone at any vertex. -/
+instance nonempty_cones_normalFan (hi : IsIntegralLattice i) :
+    Nonempty (hΔ.normalFan hi).cones :=
+  have := hi.finiteDimensional
+  ⟨⟨_, hΔ.normalCone_mem_normalFan_cones hi hΔ.nonempty.some_mem⟩⟩
+
+/-! ### The rays of the normal fan -/
+
+/-- The cone spanned by the normal of a facet is a cone of the normal fan: it is the normal cone
+at a point lying on that facet alone. -/
+theorem hull_singleton_mem_normalFan_cones (hi : IsIntegralLattice i) (j : ι) :
+    PointedCone.hull ℝ {i (u j)} ∈ (hΔ.normalFan hi).cones := by
+  obtain ⟨x, hx, hxj⟩ := hΔ.irredundant j
+  exact (hΔ.mem_normalFan_cones_iff hi).2 ⟨x, hx, by rw [normalCone_def, hxj, image_singleton]⟩
+
+/-- The ray of the normal fan of a Delzant polytope spanned by the normal of the facet `j`. Every
+ray of the normal fan arises in this way from exactly one facet
+(`TauCeti.Toric.IsDelzant.facetRayEquiv`). -/
+def facetRay (hi : IsIntegralLattice i) (j : ι) : (hΔ.normalFan hi).Ray :=
+  Fan.Ray.ofHullSingleton (hΔ.hull_singleton_mem_normalFan_cones hi j)
+    ((map_ne_zero_iff i hi.injective).2 (hΔ.ne_zero j)) rfl
+
+@[simp]
+theorem toCone_facetRay (hi : IsIntegralLattice i) (j : ι) :
+    (hΔ.facetRay hi j).toCone.val = PointedCone.hull ℝ {i (u j)} :=
+  Fan.Ray.toCone_ofHullSingleton _ _ _
+
+/-- The primitive generator of the ray of a facet is the normal of the facet. -/
+@[simp]
+theorem primitiveGenerator_facetRay (hi : IsIntegralLattice i) (j : ι) :
+    (hΔ.facetRay hi j).primitiveGenerator = u j :=
+  have := hi.finiteDimensional
+  (Fan.Ray.primitiveGenerator_eq_iff _).2
+    ⟨hΔ.toCone_facetRay hi j ▸ PointedCone.subset_hull (mem_singleton _), hΔ.isPrimitive j⟩
+
+/-- The rays of distinct facets are distinct. -/
+theorem facetRay_injective (hi : IsIntegralLattice i) : Function.Injective (hΔ.facetRay hi) :=
+  fun j k h ↦ hΔ.injective <| by
+    rw [← hΔ.primitiveGenerator_facetRay hi j, h, primitiveGenerator_facetRay]
+
+/-- Every ray of the normal fan is the ray of a facet: a ray of the normal fan is the normal cone at
+some point of the polytope, and the normal of any facet through that point lies on it. -/
+theorem facetRay_surjective (hi : IsIntegralLattice i) : Function.Surjective (hΔ.facetRay hi) := by
+  intro ρ
+  have := hi.finiteDimensional
+  obtain ⟨x, -, hxρ⟩ := (hΔ.mem_normalFan_cones_iff hi).1 ρ.toCone.property
+  obtain ⟨j, hj⟩ : (activeSet (facetPairing i u) c x).Nonempty := by
+    refine ne_empty_iff_nonempty.1 fun h ↦ Fan.Ray.toCone_ne_bot _ ρ ?_
+    rw [← hxρ, normalCone_def, h, image_empty]
+    exact Submodule.span_empty
+  have hρ : ρ.primitiveGenerator = u j :=
+    (Fan.Ray.primitiveGenerator_eq_iff _).2 ⟨hxρ ▸ apply_mem_normalCone hj, hΔ.isPrimitive j⟩
+  have h := ρ.toCone_eq_hull_primitiveGenerator
+  rw [hρ] at h
+  exact ⟨j, Subtype.ext (Subtype.ext ((hΔ.toCone_facetRay hi j).trans h.symm))⟩
+
+/-- **The rays of the normal fan are the facets.** The rays of the normal fan of a Delzant
+polytope correspond to its facets, the ray of a facet being spanned by its normal
+(`TauCeti.Toric.IsDelzant.primitiveGenerator_facetRay`). -/
+def facetRayEquiv (hi : IsIntegralLattice i) : ι ≃ (hΔ.normalFan hi).Ray :=
+  Equiv.ofBijective _ ⟨hΔ.facetRay_injective hi, hΔ.facetRay_surjective hi⟩
+
+@[simp]
+theorem facetRayEquiv_apply (hi : IsIntegralLattice i) (j : ι) :
+    hΔ.facetRayEquiv hi j = hΔ.facetRay hi j :=
+  (rfl)
+
+@[simp]
+theorem facetRayEquiv_symm_facetRay (hi : IsIntegralLattice i) (j : ι) :
+    (hΔ.facetRayEquiv hi).symm (hΔ.facetRay hi j) = j :=
+  (hΔ.facetRayEquiv hi).symm_apply_apply j
+
+/-- The normal of the facet of a ray of the normal fan is the primitive generator of the ray. -/
+theorem apply_facetRayEquiv_symm (hi : IsIntegralLattice i) (ρ : (hΔ.normalFan hi).Ray) :
+    u ((hΔ.facetRayEquiv hi).symm ρ) = ρ.primitiveGenerator := by
+  conv_rhs => rw [← (hΔ.facetRayEquiv hi).apply_symm_apply ρ]
+  rw [facetRayEquiv_apply, primitiveGenerator_facetRay]
+
+/-- The ray of a facet lies in the normal cone at a point of the polytope exactly when the facet
+passes through the point. -/
+theorem toCone_facetRay_le_normalCone_iff (hi : IsIntegralLattice i)
+    (hx : x ∈ facetPolyhedron i u c) {j : ι} :
+    (hΔ.facetRay hi j).toCone.val ≤ normalCone i u c x ↔ j ∈ activeSet (facetPairing i u) c x := by
+  obtain ⟨y, hy, hyj⟩ := hΔ.irredundant j
+  rw [toCone_facetRay, ← image_singleton (f := fun j ↦ i (u j)), ← hyj, ← normalCone_def,
+    hΔ.normalCone_le_normalCone_iff hi hy hx, hyj, singleton_subset_iff]
 
 /-! ### Translations -/
 

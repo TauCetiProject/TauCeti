@@ -22,8 +22,9 @@ discrete Galois module `A(Kˢ)`, in degree one, over the completions of `K` at a
 
 The local cohomology here has coefficients in the fixed module `A(Kˢ)`, on which the Galois group
 of `K_v` acts through that of `K`. The classical definition uses the module `A(K_vˢ)` instead. The
-two agree because `H¹(K_v, A(Kˢ)) → H¹(K_v, A(K_vˢ))` is an isomorphism, which is not proved here;
-see Milne, *Arithmetic Duality Theorems*, I, Remark 3.10.
+two agree (`AbelianVariety.shaEquivClassicalSha`, in
+`TauCeti/AlgebraicGeometry/AbelianVariety/Sha/Comparison.lean`); see Milne, *Arithmetic Duality
+Theorems*, I, Remark 3.10.
 
 A homomorphism `A ⟶ B` induces `Sha(A/K) → Sha(B/K)`, functorially and additively in the
 homomorphism, and `[n]` induces multiplication by `n`. Consequently, if `ψ ∘ φ = [n]` then the

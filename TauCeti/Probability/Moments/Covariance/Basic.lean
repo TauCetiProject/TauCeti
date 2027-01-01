@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.CovarianceBilin
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
@@ -46,6 +48,8 @@ totalized coordinate by coordinate.
 * `TauCeti.posSemidef_covMatrix` and `TauCeti.posSemidef_covMatrix_map` prove that covariance
   matrices of finite measures and laws of random vectors are positive semidefinite under the same
   moment hypotheses.
+* `TauCeti.memLp_two_id_of_covMatrix_diag_ne_zero` derives a finite second moment from a nowhere
+  vanishing diagonal of the covariance matrix.
 * `TauCeti.integral_inner_toEuclideanLin_sub_integral_eq_trace_mul_covMatrix` computes the mean
   of a quadratic form of the centred variable as a trace against the covariance matrix.
 * `TauCeti.integral_inner_toEuclideanLin_sub_integral_eq_trace_mul_covMatrix_map` is the same
@@ -272,6 +276,15 @@ theorem posSemidef_covMatrix_map [Fintype ι] {Ω : Type*} [MeasurableSpace Ω] 
     (covMatrix (P.map X)).PosSemidef :=
   posSemidef_covMatrix _ hX.id_map
 
+/-- A finite measure whose covariance matrix has no zero on its diagonal, for instance a positive
+definite one, has a finite second moment: the variance of a coordinate that is not square integrable
+is `0` by convention. -/
+theorem memLp_two_id_of_covMatrix_diag_ne_zero [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)}
+    [IsFiniteMeasure μ] (h : ∀ i, covMatrix μ i i ≠ 0) : MemLp id 2 μ :=
+  MemLp.of_eval_piLp fun i ↦ memLp_two_of_variance_ne_zero (by fun_prop) <| by
+    simpa [covariance_self (by fun_prop : AEMeasurable (fun z : EuclideanSpace ℝ ι ↦ z i) μ)]
+      using h i
+
 /-- Pushing forward a real measure along `u ↦ u • v` yields the rank-one covariance matrix
 `Var[id; μ] • Matrix.vecMulVec v v`. -/
 @[simp]
@@ -479,3 +492,38 @@ theorem covarianceBilin_eq_smul_innerSL [IsFiniteMeasure μ]
 end IsometryInvariant
 
 end TauCeti
+
+namespace MeasureTheory
+
+open scoped Matrix
+
+variable {Ω κ : Type*} [MeasurableSpace Ω] [Fintype κ] {P : Measure Ω}
+  {β : Ω → EuclideanSpace ℝ κ}
+
+/-- The covariance of two square-integrable variables with a common independent linear trend
+is the original covariance plus the covariance contributed by the trend. -/
+theorem MemLp.covariance_dotProduct_add_dotProduct_add [IsFiniteMeasure P] {X Y : Ω → ℝ}
+    (hX : MemLp X 2 P) (hY : MemLp Y 2 P) (hβ : MemLp β 2 P)
+    (hβX : IndepFun β X P) (hβY : IndepFun β Y P) (u v : κ → ℝ) :
+    cov[fun ω ↦ u ⬝ᵥ WithLp.ofLp (β ω) + X ω, fun ω ↦ v ⬝ᵥ WithLp.ofLp (β ω) + Y ω; P] =
+      cov[X, Y; P] + u ⬝ᵥ (TauCeti.covMatrix (P.map β) *ᵥ v) := by
+  classical
+  have hD (u : κ → ℝ) : MemLp (fun ω ↦ u ⬝ᵥ WithLp.ofLp (β ω)) 2 P := by
+    simpa only [← EuclideanSpace.ofLp_dotProduct_ofLp, WithLp.ofLp_toLp] using
+      hβ.const_inner (𝕜 := ℝ) (WithLp.toLp 2 u)
+  have hDE {X : Ω → ℝ} (hX : MemLp X 2 P) (h : IndepFun β X P) (u : κ → ℝ) :
+      cov[fun ω ↦ u ⬝ᵥ WithLp.ofLp (β ω), X; P] = 0 :=
+    (h.comp (φ := fun b ↦ u ⬝ᵥ WithLp.ofLp b) (by fun_prop)
+      measurable_id).covariance_eq_zero (hD u) hX
+  have hDD : cov[fun ω ↦ u ⬝ᵥ WithLp.ofLp (β ω), fun ω ↦ v ⬝ᵥ WithLp.ofLp (β ω); P] =
+      u ⬝ᵥ (TauCeti.covMatrix (P.map β) *ᵥ v) := by
+    simpa only [← EuclideanSpace.ofLp_dotProduct_ofLp, WithLp.ofLp_toLp,
+      Matrix.ofLp_toLpLin] using
+      TauCeti.covariance_inner_eq_inner_covMatrix_map hβ (WithLp.toLp 2 u) (WithLp.toLp 2 v)
+  -- Write the two variables as sums of functions, for bilinearity.
+  change cov[(fun ω ↦ u ⬝ᵥ WithLp.ofLp (β ω)) + X, (fun ω ↦ v ⬝ᵥ WithLp.ofLp (β ω)) + Y; P] = _
+  rw [covariance_add_left (hD u) hX ((hD v).add hY), covariance_add_right (hD u) (hD v) hY,
+    covariance_add_right hX (hD v) hY, hDD, hDE hY hβY, covariance_comm X, hDE hX hβX]
+  ring
+
+end MeasureTheory

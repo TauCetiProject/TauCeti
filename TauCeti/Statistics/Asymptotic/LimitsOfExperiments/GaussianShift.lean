@@ -16,7 +16,7 @@ import TauCeti.Probability.Distributions.Gaussian.Continuity
 import TauCeti.Probability.Kernel.Randomization
 import TauCeti.Statistics.Asymptotic.LimitsOfExperiments.Anderson
 import TauCeti.Statistics.Completeness.Bounded
-import TauCeti.Statistics.ExponentialFamily.Gaussian
+import TauCeti.Statistics.ExponentialFamily.MultivariateGaussian
 
 /-!
 # Estimation in the Gaussian shift experiment

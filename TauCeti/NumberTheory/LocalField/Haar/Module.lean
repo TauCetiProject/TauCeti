@@ -745,8 +745,8 @@ theorem map_localAddHaar {W : Type*} [AddCommGroup W] [Module E W] [Module 𝒪[
   have hpre : ee ⁻¹' (L' : Set W) = (L : Set V) := by
     ext x
     simp [L', hee]
-  rw [Measure.map_apply ee.continuous.measurable (isClosed L').measurableSet, hpre,
-    localAddHaar_self L]
+  rw [Measure.map_apply ee.continuous.measurable
+    L'.isClosed_of_isValuativeTopology.measurableSet, hpre, localAddHaar_self L]
 
 end Borel
 

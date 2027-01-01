@@ -268,7 +268,7 @@ theorem isEFunction_single (k : ℕ) {c : ℂ} (hc : IsAlgebraic ℚ c) :
       positivity
   · set q := Algebra.natDenominator c
     have hq0 : 1 ≤ q :=
-      Nat.one_le_iff_ne_zero.mpr (Algebra.natDenominator_ne_zero_of_isAlgebraic_rat hc)
+      Nat.one_le_iff_ne_zero.mpr (Algebra.natDenominator_ne_zero_iff_isAlgebraic_rat.mpr hc)
     have hqint : IsIntegral ℤ ((q : ℂ) * c) := by
       simpa [q, nsmul_eq_mul] using Algebra.isIntegral_natDenominator_smul c
     refine ⟨q, by positivity, fun _ ↦ q, fun n ↦ ⟨hq0, ?_, fun m _ ↦ ?_⟩⟩
@@ -347,7 +347,7 @@ protected theorem smul {c : ℂ} (hc : IsAlgebraic ℚ c) {a : ℕ → ℂ} (ha 
   obtain ⟨D, hD, d, hd⟩ := ha.den_le
   set q := Algebra.natDenominator c
   have hq1 : 1 ≤ q :=
-    Nat.one_le_iff_ne_zero.mpr (Algebra.natDenominator_ne_zero_of_isAlgebraic_rat hc)
+    Nat.one_le_iff_ne_zero.mpr (Algebra.natDenominator_ne_zero_iff_isAlgebraic_rat.mpr hc)
   have hqint : IsIntegral ℤ ((q : ℂ) * c) := by
     simpa [q, nsmul_eq_mul] using Algebra.isIntegral_natDenominator_smul c
   refine of_house_le (fun n ↦ hc.mul (ha.isAlgebraic n))
@@ -489,7 +489,7 @@ protected theorem rescale {α : ℂ} (hα : IsAlgebraic ℚ α) {a : ℕ → ℂ
       _ = B ^ (n + 1) := by rw [← mul_pow]
   · set q := Algebra.natDenominator α
     have hq1 : 1 ≤ q :=
-      Nat.one_le_iff_ne_zero.mpr (Algebra.natDenominator_ne_zero_of_isAlgebraic_rat hα)
+      Nat.one_le_iff_ne_zero.mpr (Algebra.natDenominator_ne_zero_iff_isAlgebraic_rat.mpr hα)
     have hqint : IsIntegral ℤ ((q : ℂ) * α) := by
       simpa [q, nsmul_eq_mul] using Algebra.isIntegral_natDenominator_smul α
     refine ⟨q * D, by positivity, fun n ↦ q ^ n * d n, fun n ↦ ?_⟩
