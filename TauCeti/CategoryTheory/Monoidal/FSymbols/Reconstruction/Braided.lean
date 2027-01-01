@@ -26,6 +26,8 @@ additivity of the tensor product of `C` is used.
 ## Main definitions
 
 * `TauCeti.FSymbols.Reconstruction.extractedBraided`: the reconstruction functor is braided.
+* `TauCeti.FSymbols.Reconstruction.braidedOfEq`: the same for F- and R-symbols that are given and
+  satisfy the defining equations of the extracted ones.
 
 ## Main results
 
@@ -146,6 +148,36 @@ theorem extractedBraided_toMonoidal :
     letI := (φ.rSymbols hS).braidedCategory
     (extractedBraided S φ hS).toMonoidal = extractedMonoidal S φ hS :=
   (rfl)
+
+section OfEq
+
+variable {P : FSymbols R N} (h : φ.fSymbols hS = P) (Q : RSymbols P)
+  (hQ : ∀ a b c i, φ.basis a b c i =
+    ∑ j, Q.R a b c i j • ((β_ (S a) (S b)).hom ≫ φ.basis b a c j))
+
+/-- The braided structure on the realization functor of F-symbols `P` that are equal to the
+F-symbols of a fusion basis `φ`, for R-symbols `Q` of `P` that express `φ` in the braided fusion
+basis. Its monoidal structure is `TauCeti.FSymbols.Reconstruction.monoidalOfEq`. -/
+@[instance_reducible]
+def braidedOfEq :
+    letI := Q.braidedCategory
+    (functor P.toPreFSymbols S).Braided :=
+  letI := Q.braidedCategory
+  { monoidalOfEq S φ hS h with
+    braided X Y := by
+      have key := tensorator_comp_functor_map_braiding S Q.toPreRSymbols φ hQ X Y
+      rwa [← monoidalOfEq_μ S φ hS h X Y, ← monoidalOfEq_μ S φ hS h Y X,
+        ← RSymbols.braidedCategory_braiding] at key }
+
+/-- The monoidal structure of `TauCeti.FSymbols.Reconstruction.braidedOfEq` is
+`TauCeti.FSymbols.Reconstruction.monoidalOfEq`. -/
+@[simp]
+theorem braidedOfEq_toMonoidal :
+    letI := Q.braidedCategory
+    (braidedOfEq S φ hS h Q hQ).toMonoidal = monoidalOfEq S φ hS h :=
+  (rfl)
+
+end OfEq
 
 end TauCeti.FSymbols.Reconstruction
 

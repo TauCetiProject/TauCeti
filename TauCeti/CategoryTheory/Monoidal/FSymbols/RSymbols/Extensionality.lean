@@ -28,6 +28,8 @@ The proof solves the forward hexagon at `a, b, c` for the R-matrices `R^{af}_d` 
 * `TauCeti.RSymbols.R_eq_of_mem_reach`: agreement on generators implies agreement on reachable
   labels.
 * `TauCeti.RSymbols.ext_of_generators`: R-symbols which agree on generators are equal.
+* `TauCeti.RSymbols.R_eq_of_generators`: the same for the R-matrices over two F-symbols that are
+  known to be equal.
 
 ## References
 
@@ -87,6 +89,14 @@ theorem ext_of_generators (hG : ∀ a, a ≠ N.unit → a ∈ N.reach G)
   by_cases hb : b = N.unit
   · rw [hb, X.R_unit_right_eq Y]
   exact R_eq_of_mem_reach h (hG a ha) (hH b hb)
+
+/-- R-symbols of equal F-symbols that agree on generators have the same R-matrices. This is
+`TauCeti.RSymbols.ext_of_generators` without transport along the equality. -/
+theorem R_eq_of_generators {P' : FSymbols K N} {X : RSymbols P} {Y : RSymbols P'} (hP : P = P')
+    (hG : ∀ a, a ≠ N.unit → a ∈ N.reach G) (hH : ∀ b, b ≠ N.unit → b ∈ N.reach H)
+    (h : ∀ v ∈ G, ∀ w ∈ H, X.R v w = Y.R v w) : X.R = Y.R := by
+  subst hP
+  exact congrArg (fun Z : RSymbols P ↦ Z.R) (ext_of_generators hG hH h)
 
 end RSymbols
 

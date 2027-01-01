@@ -913,6 +913,9 @@ F-symbols extracted from a fusion basis. For F-symbols given by a formula, the e
 def monoidalOfEq : (functor P.toPreFSymbols S).Monoidal :=
   h ▸ extractedMonoidal S φ hS
 
+/-- For the extracted F-symbols themselves, `monoidalOfEq` is the extracted monoidal structure. -/
+theorem monoidalOfEq_rfl : monoidalOfEq S φ hS rfl = extractedMonoidal S φ hS := (rfl)
+
 -- The four lemmas on the structure maps of `monoidalOfEq` are not simp lemmas, because unifying
 -- `monoidalOfEq` with `extractedMonoidal` is expensive.
 /-- The unit map of `monoidalOfEq` is the unit comparison of the fusion basis. -/
