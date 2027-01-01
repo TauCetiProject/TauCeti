@@ -51,6 +51,8 @@ multiplied by its volume of `U₀`.
   compact open subgroup `W`, then `μ K` is the number of those cosets times `μ W`.
 * `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_eq_relIndex_smul`: `μ U = [U : W] • μ W` for
   compact open subgroups `W ≤ U`.
+* `TauCeti.HaarMeasureWithValues.ext_of_forall_exists_le`: Haar measures which agree on arbitrarily
+  small compact open subgroups are equal, with no condition on pro-orders.
 * `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_eq_inverse_mul`: `μ W = [U₀ : W]⁻¹ * μ U₀`
   for an open subgroup `W ≤ U₀` when `U₀` has invertible pro-order.
 * `TauCeti.HaarMeasureWithValues.hasUnitProOrder_of_isUnit`: a compact open subgroup whose volume
@@ -289,6 +291,20 @@ theorem apply_toCompactOpens_eq_relIndex_smul {U W : OpenSubgroup G} (hU : IsCom
     μ (U.toCompactOpens hU) = (W : Subgroup G).relIndex U • μ (W.toCompactOpens hW) := by
   rw [μ.apply_eq_ncard_smul _ W hW (OpenSubgroup.forall_mul_mem_toCompactOpens hU h),
     OpenSubgroup.ncard_image_mk_toCompactOpens hU W]
+
+/-- Two Haar measures are equal if they agree on arbitrarily small compact open subgroups. -/
+theorem ext_of_forall_exists_le {μ ν : HaarMeasureWithValues A G}
+    (h : ∀ W : OpenSubgroup G, IsCompact (W : Set G) → ∃ (U : OpenSubgroup G)
+      (hU : IsCompact (U : Set G)), U ≤ W ∧ μ (U.toCompactOpens hU) = ν (U.toCompactOpens hU)) :
+    μ = ν := by
+  ext K
+  rcases (K : Set G).eq_empty_or_nonempty with hK | hK
+  · simp [show K = ⊥ from CompactOpens.ext hK]
+  -- `K` is a union of left cosets of a compact open subgroup `W`, hence of `U`
+  obtain ⟨W, hW, hKW⟩ := CompactOpens.exists_isCompact_openSubgroup_forall_mul_mem hK
+  obtain ⟨U, hU, hUW, hμν⟩ := h W hW
+  have hKU : ∀ k ∈ K, ∀ u ∈ U, k * u ∈ K := fun k hk u hu ↦ hKW k hk u (hUW hu)
+  rw [μ.apply_eq_ncard_smul K U hU hKU, ν.apply_eq_ncard_smul K U hU hKU, hμν]
 
 end Cosets
 
