@@ -44,7 +44,9 @@ The proof follows the plan of the order theorem `TauCeti.Sporadic.card_Ru` for t
 model, in `TauCeti/GroupTheory/SpecificGroups/Sporadic/Rudvalis/Order.lean`: rows kept as bit
 masks, generators applied to rows by networks of delta swaps, rows computed by a walk, and cells
 cut out by bit planes. The part of that plan that does not depend on the model is used here in
-the general form of `TauCeti/GroupTheory/Perm/InvariantRelation/BitMask.lean`.
+the general form of three files: `TauCeti/GroupTheory/Perm/InvariantRelation/BitMask.lean` for the
+cells and the bound for the order, `BitMask/Blocks.lean` beside it for the walk and the check of
+invariance on blocks of rows, and `BitMask/Rigidity.lean` for the base.
 
 The base points and the `33` points were found by a computer search. They are private
 computation data: only the kernel-checked facts about them enter the proofs, so nothing depends
