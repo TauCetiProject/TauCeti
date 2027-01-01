@@ -140,6 +140,15 @@ def homToFunctor (C D : LinCat.{w, v, u} R) : (C ⟶ D) ⥤ (C ⥤ D) :=
 instance (C D : LinCat.{w, v, u} R) : (homToFunctor C D).Additive :=
   Functor.inducedFunctor_additive Hom.toFunctor
 
+instance (C D : LinCat.{w, v, u} R) : (homToFunctor C D).Full :=
+  InducedCategory.full Hom.toFunctor
+
+instance (C D : LinCat.{w, v, u} R) : (homToFunctor C D).Faithful :=
+  InducedCategory.faithful Hom.toFunctor
+
+instance (C D : LinCat.{w, v, u} R) : (homToFunctor C D).Linear R :=
+  Functor.inducedFunctorLinear R Hom.toFunctor
+
 section Hom₂
 
 variable {C D : LinCat.{w, v, u} R} {F G H : C ⟶ D}

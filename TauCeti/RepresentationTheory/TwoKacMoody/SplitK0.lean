@@ -93,19 +93,27 @@ def splitK0F (i : I) : Module.End ℤ G.TotalSplitK0 :=
   DirectSum.shiftLinearMap (-D.root i) fun y ↦
     (SplitK0.map (G.F i (neg_add_cancel_right y _)).toFunctor).toIntLinearMap
 
-@[simp]
-theorem splitK0E_apply_add (i : I) (m : G.TotalSplitK0) (x : X) :
-    G.splitK0E i m (x + D.root i) = SplitK0.map (G.E i rfl).toFunctor (m x) := by
+/-- The component of the raising operator at an explicitly identified target weight. -/
+theorem splitK0E_apply_of_eq (i : I) {x y : X} (h : x + D.root i = y) (m : G.TotalSplitK0) :
+    G.splitK0E i m y = SplitK0.map (G.E i h).toFunctor (m x) := by
+  subst y
   simp [splitK0E]
 
 @[simp]
-theorem splitK0F_apply (i : I) (m : G.TotalSplitK0) (x : X) :
-    G.splitK0F i m x = SplitK0.map (G.F i rfl).toFunctor (m (x + D.root i)) := by
-  suffices ∀ y (h : x + D.root i = y),
-      G.splitK0F i m x = SplitK0.map (G.F i h).toFunctor (m y) from this _ rfl
-  intro y h
+theorem splitK0E_apply_add (i : I) (m : G.TotalSplitK0) (x : X) :
+    G.splitK0E i m (x + D.root i) = SplitK0.map (G.E i rfl).toFunctor (m x) :=
+  G.splitK0E_apply_of_eq i rfl m
+
+/-- The component of the lowering operator with an explicitly identified source weight. -/
+theorem splitK0F_apply_of_eq (i : I) {x y : X} (h : x + D.root i = y) (m : G.TotalSplitK0) :
+    G.splitK0F i m x = SplitK0.map (G.F i h).toFunctor (m y) := by
   obtain rfl := ((eq_sub_iff_add_eq.mpr h).trans (sub_eq_add_neg _ _)).symm
   simp [splitK0F]
+
+@[simp]
+theorem splitK0F_apply (i : I) (m : G.TotalSplitK0) (x : X) :
+    G.splitK0F i m x = SplitK0.map (G.F i rfl).toFunctor (m (x + D.root i)) :=
+  G.splitK0F_apply_of_eq i rfl m
 
 @[simp]
 theorem splitK0E_lof (i : I) (x : X) (m : SplitK0 (G.obj x).carrier) :
