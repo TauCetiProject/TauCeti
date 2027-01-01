@@ -99,6 +99,12 @@ end Function.Embedding
 
 namespace TauCeti
 
+/-- For nonpositive `n`, the finite summand is empty, leaving only the unit index. -/
+theorem subsingleton_unit_sum_fin_toNat_of_nonpos {n : ℤ} (hn : n ≤ 0) :
+    Subsingleton (Unit ⊕ Fin n.toNat) := by
+  simp [subsingleton_iff, Sum.forall, Fin.forall_iff]
+  omega
+
 /-- The equivalence `Unit ⊕ Unit ≃ Fin 2`, sending the left summand to `0` and the right to `1`.
 
 An `Equiv` rather than a bare `Function.Embedding`: injectivity is what turns a coefficient under

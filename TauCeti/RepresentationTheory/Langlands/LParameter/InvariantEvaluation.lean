@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Langlands.LParameter.Weil.Basic
 /-!
 # The image of inertia and the values of invariants
 
-Let `G = Spec H` be a linearly reductive affine group of finite type over an algebraically closed
+Let `G = Spec H` be a geometrically reductive group of finite type over an algebraically closed
 field `k`. Let a group `Q` act on `G`, and let `η` be a homomorphism from the Weil group of a local
 field to `Q`. Let `c` be a crossed cocycle of the Weil group with values in `G(k)`. This file shows
 that the values of the invariants control the image of the inertia group.
@@ -61,7 +61,7 @@ variable {K : Type w} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {η : WeilGroup K →* Q}
   (c : CrossedCocycle ((pointsAction ρ k).comp η)) {n : ℕ} {δ : Fin n → WeilGroup K}
 
-/-- **Finite image of inertia.** Let `Spec H` be linearly reductive and of finite type. Let `δ` be
+/-- **Finite image of inertia.** Let `Spec H` be geometrically reductive of finite type. Let `δ` be
 a tuple in the Weil group such that `c ∘ δ` has a closed orbit, and such that each gauge
 transformation that fixes the values of `c` at `δ` fixes `c`. If the value of each invariant at the
 tuple `(δ, σ)` is constant for `σ` near `1`, then the lift `γ ↦ (c γ, η γ)` takes finitely many
@@ -70,7 +70,7 @@ theorem finite_range_toSemidirectHom_inertia
     (hδ : HasClosedGaugeOrbit 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _)
       (θ := η.comp (FreeGroup.lift δ)) (c.comap (FreeGroup.lift δ)))
     (hstab : ∀ g : WithConv (H →ₐ[k] k), (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c)
-    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+    (hH : Bialgebra.IsGeometricallyReductive k H)
     (h : ∀ f : invariants 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (n + 1), ∀ᶠ σ in 𝓝 1,
       evalCocycle (R := .of k k) c
           (ι 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] η (Fin.snoc δ σ) f) =

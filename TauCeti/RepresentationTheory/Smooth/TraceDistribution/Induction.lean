@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
 public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution
 import Mathlib.Analysis.RCLike.Lemmas
@@ -44,7 +45,8 @@ the formula becomes
 `tr (Ind_H^G σ)(f, μ) = c ∫_M tr σ(m) ∫_K ∫_N f(k⁻¹ m n k) dn dk dm`
 
 (`TauCeti.SmoothRep.traceDistribution_indFunctor_obj_of_homeomorph`), so the trace only depends on
-the averaged constant term `m ↦ ∫_K ∫_N f(k⁻¹ m n k) dn dk` of `f`.
+the averaged constant term `m ↦ ∫_K ∫_N f(k⁻¹ m n k) dn dk` of `f`
+(`MeasureTheory.Measure.averagedConstantTerm`).
 
 ## The proof
 
@@ -422,7 +424,7 @@ the trace of `f` on `Ind_H^G σ` is
 
 `μ(K) / (κ(K) μ_M(M ∩ K) μ_N(N ∩ K)) ∫_M tr σ(m) ∫_K ∫_N f(k⁻¹ m n k) dn dk dm`,
 
-an integral of the averaged constant term of `f`. -/
+an integral of the averaged constant term `MeasureTheory.Measure.averagedConstantTerm` of `f`. -/
 theorem traceDistribution_indFunctor_obj_of_homeomorph {M N : Subgroup G}
     (hG : HasCofinalUnitProOrder 𝕜 G) (hH : IsClosed (H : Set G))
     (hMN : M ≤ Subgroup.normalizer (N : Set G)) (e : M × N ≃ₜ H)
@@ -434,7 +436,7 @@ theorem traceDistribution_indFunctor_obj_of_homeomorph {M N : Subgroup G}
     ((indFunctor 𝕜 H).obj X).obj.ρ.traceDistribution hG f (ofMeasureRCLike 𝕜 μ) =
       ((μ.real K / (κ.real univ * (μM.real (K.subgroupOf M) * μN.real (K.subgroupOf N))) : ℝ) : 𝕜) *
         ∫ m : M, X.obj.ρ.character (e (m, 1)) *
-          ∫ k : K, ∫ n : N, (f : LocallyConstant G 𝕜) ((k : G)⁻¹ * (m * n) * k) ∂μN ∂κ ∂μM := by
+          μN.averagedConstantTerm κ (f : LocallyConstant G 𝕜) m ∂μM := by
   have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
   have := hKc.locallyCompactSpace_of_mem_nhds_of_group (hK.mem_nhds K.one_mem)
   have : LocallyCompactSpace (M × N) :=
@@ -465,7 +467,7 @@ theorem traceDistribution_indFunctor_obj_of_homeomorph {M N : Subgroup G}
   simp_rw [mul_comm (X.obj.ρ.character _)]
   rw [integral_prod _ hint]
   refine integral_congr_ae (.of_forall fun m ↦ ?_)
-  simp only [hσ', he, integral_mul_const]
+  simp only [hσ', he, integral_mul_const, Measure.averagedConstantTerm_def]
   congr 1
   have := integrable_conj_mul hN m μN κ f (θ := 1) continuous_const
   simp only [Pi.one_apply, mul_one] at this

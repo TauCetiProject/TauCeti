@@ -123,7 +123,7 @@ instance hasFiniteProjectiveInvariants_normalizedParabolicIndGL_obj {A : Type u}
     ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj.ρ.HasFiniteProjectiveInvariants :=
   have := finiteDimensional_inflation.{u, v, v', w} r W
   hasFiniteProjectiveInvariants_indFunctor_obj.{u, max v v', w} (inflation r W)
-    (isClosed_blockTriangularGroup F b)
+    isClosed_blockTriangularGroup
 
 variable {𝕜 : Type u} [RCLike 𝕜] (r : 𝕜ˣ) (W : SmoothRep.{max v v' w} 𝕜 (leviSubgroup b F))
   [FiniteDimensional 𝕜 W.obj] [MeasurableSpace (GL m F)] [BorelSpace (GL m F)]
@@ -147,8 +147,7 @@ theorem traceDistribution_normalizedParabolicIndGL_obj (hG : HasCofinalUnitProOr
         ∫ a : leviSubgroup b F,
           blockModulusChar F b r (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup a) *
             W.obj.ρ.character a *
-          ∫ k : integralGL 𝒪[F] F m, ∫ n : unitriangularSubgroup b F,
-            (f : LocallyConstant (GL m F) 𝕜) ((k : GL m F)⁻¹ * (a * n) * k) ∂μN ∂κ ∂μM := by
+          μN.averagedConstantTerm κ (f : LocallyConstant (GL m F) 𝕜) a ∂μM := by
   have := finiteDimensional_inflation.{u, v, v', w} r W
   have : CompactSpace (integralGL 𝒪[F] F m) := compactSpace_integralGL_integer F m
   have hPK : (blockTriangularGroup F b : Set (GL m F)) * (integralGL 𝒪[F] F m : Set (GL m F)) =
@@ -160,7 +159,7 @@ theorem traceDistribution_normalizedParabolicIndGL_obj (hG : HasCofinalUnitProOr
       (inflation r W)).obj.ρ.HasFiniteProjectiveInvariants :=
     hasFiniteProjectiveInvariants_normalizedParabolicIndGL_obj.{u, v, v', w} r W
   refine (traceDistribution_indFunctor_obj_of_homeomorph.{u, max v v', w}
-    (K := integralGL 𝒪[F] F m) (inflation r W) hG (isClosed_blockTriangularGroup F b)
+    (K := integralGL 𝒪[F] F m) (inflation r W) hG isClosed_blockTriangularGroup
     (leviSubgroup_le_normalizer_unitriangularSubgroup F b) (leviProdUnitriangularHomeomorph b F)
     coe_leviProdUnitriangularHomeomorph_apply (inflation_obj_ρ_apply_one.{u, v, v', w} r W)
     (isOpen_integralGL_integer F m) hPK (fun a n h ↦ ?_) μ μM μN κ f).trans ?_
@@ -180,11 +179,10 @@ theorem traceDistribution_normalizedParabolicIndGL_obj_eq_zero
     (hG : HasCofinalUnitProOrder 𝕜 (GL m F)) (μ : Measure (GL m F)) [μ.IsHaarMeasure]
     (μN : Measure (unitriangularSubgroup b F)) [μN.IsHaarMeasure]
     (κ : Measure (integralGL 𝒪[F] F m)) [κ.IsHaarMeasure] {f : compactlySupported 𝕜 (GL m F) 𝕜}
-    (hf : ∀ a ∈ leviSubgroup b F, ∫ k : integralGL 𝒪[F] F m, ∫ n : unitriangularSubgroup b F,
-      (f : LocallyConstant (GL m F) 𝕜) ((k : GL m F)⁻¹ * (a * n) * k) ∂μN ∂κ = 0) :
+    (hf : ∀ a ∈ leviSubgroup b F,
+      μN.averagedConstantTerm κ (f : LocallyConstant (GL m F) 𝕜) a = 0) :
     ((normalizedParabolicIndGL.{u, v, v', w} 𝕜 b r).obj W).obj.ρ.traceDistribution hG f
       (ofMeasureRCLike 𝕜 μ) = 0 := by
-  have : LocallyCompactSpace (leviSubgroup b F) := isClosed_leviSubgroup.locallyCompactSpace
   rw [traceDistribution_normalizedParabolicIndGL_obj r W hG μ Measure.haar μN κ f]
   simp [fun a : leviSubgroup b F ↦ hf a a.property]
 

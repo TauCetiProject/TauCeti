@@ -86,9 +86,7 @@ theorem traceDistribution_normalizedParabolicIndGL_fin_two {r : ℂˣ}
             normalizedAbsCpowCharacter F ((1 + s) / 2)
               ((piUnitsEquivLeviSubgroup Function.injective_id).symm a 0 /
                 (piUnitsEquivLeviSubgroup Function.injective_id).symm a 1)) *
-          ∫ k : integralGL 𝒪[F] F (Fin 2), ∫ n : unitriangularSubgroup (id : Fin 2 → Fin 2) F,
-            (f : LocallyConstant (GL (Fin 2) F) ℂ) ((k : GL (Fin 2) F)⁻¹ * (a * n) * k)
-              ∂μN ∂κ ∂μA := by
+          μN.averagedConstantTerm κ (f : LocallyConstant (GL (Fin 2) F) ℂ) a ∂μA := by
   refine (traceDistribution_normalizedParabolicIndGL_obj.{0, v, 0, w} r W hG μG μA μN κ f).trans
     (congrArg (_ * ·) (integral_congr_ae (.of_forall fun a ↦ congrArg (· * _) ?_)))
   have h := hW ((piUnitsEquivLeviSubgroup Function.injective_id).symm a)

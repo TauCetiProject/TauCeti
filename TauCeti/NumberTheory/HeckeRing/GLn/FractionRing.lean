@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
 import Mathlib.Tactic.Group
@@ -61,6 +62,8 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.map_det_integralGL`: `det GL_ι(R) = Rˣ` for nonempty `ι`, so that a character
   `μ ∘ det` is trivial on `GL_ι(R)` exactly when `μ` is trivial on `Rˣ`
   (`HeckeRing.GLn.integralGL_le_ker_comp_det_iff`).
+* `HeckeRing.GLn.diagonal_mem_integralGL_of_mul_mem`: the diagonal part of an integral upper
+  triangular matrix is integral.
 * `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`: transposition swaps left and
   right cosets of `GL_ι(R)`, `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly when `GL_ι(R) g = GL_ι(R) h`.
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
@@ -242,6 +245,31 @@ theorem exists_det_eq_algebraMap_of_mem_integralGL {g : GL ι K} (hg : g ∈ int
   refine ⟨GeneralLinearGroup.det k, ?_⟩
   rw [GeneralLinearGroup.val_det_apply, RingHom.map_det, GeneralLinearGroup.val_map_apply,
     RingHom.mapMatrix_apply]
+
+/-- The diagonal part of an integral upper triangular matrix is integral: for an algebra `K` over a
+commutative ring `R`, if `t * u ∈ GL_m(R)` with `t` diagonal and `u` upper unitriangular, then
+`t ∈ GL_m(R)`. Here `GL_m(R)` is the image in `GL_m(K)`, and `R → K` need not be injective. -/
+theorem diagonal_mem_integralGL_of_mul_mem {m R K : Type*} [Fintype m] [LinearOrder m]
+    [CommRing R] [CommRing K] [Algebra R K] {t : m → Kˣ} {u : GL m K}
+    (hu : u ∈ TauCeti.upperUnitriangularGroup m K)
+    (h : GeneralLinearGroup.diagonal t * u ∈ integralGL R K m) :
+    GeneralLinearGroup.diagonal t ∈ integralGL R K m := by
+  -- For the ranking by `id`, the Levi projection of `t * u` is `t`.
+  let t' : TauCeti.leviSubgroup (id : m → m) K :=
+    ⟨GeneralLinearGroup.diagonal t, TauCeti.diagGL_mem_leviSubgroup id t⟩
+  have hu' : u ∈ TauCeti.unitriangularSubgroup (id : m → m) K := by
+    obtain ⟨h₀, h₁⟩ := (isUpperUnitriangular_def _).1 (TauCeti.UpperUnitriangularGroup.mem_iff.1 hu)
+    refine (TauCeti.mem_unitriangularSubgroup id).2 (blockUnitriangular_iff_forall_le.2 ?_)
+    intro i j (hij : j ≤ i)
+    obtain rfl | hij := hij.eq_or_lt
+    · rw [h₁, one_apply_eq]
+    · rw [h₀ hij, one_apply_ne hij.ne']
+  let u' : TauCeti.blockTriangularGroup K (id : m → m) :=
+    ⟨u, TauCeti.unitriangularSubgroup_le_blockTriangularGroup id hu'⟩
+  have := leviProjection_mem_integralGL
+    (p := Subgroup.inclusion TauCeti.leviSubgroup_le_blockTriangularGroup t' * u') h
+  rwa [map_mul, TauCeti.leviProjection_inclusion, (TauCeti.leviProjection_eq_one_iff u').2 hu',
+    mul_one] at this
 
 /-- The determinant of a conjugate `g⁻¹ γ g` of an element `γ` of `GL_ι(R)` by `g ∈ GL_ι(K)` is
 the image of the determinant of `γ`. -/

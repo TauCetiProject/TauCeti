@@ -11,19 +11,20 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 import TauCeti.Topology.Instances.Matrix
 
 /-!
-# The block upper triangular subgroups of `GL ι R` are closed
+# Block upper triangular subgroups of `GL m R` are closed
 
-For a commutative topological ring `R` whose points are closed, the block upper triangular subgroup
-`TauCeti.blockTriangularGroup R b` for a ranking `b` of the indices is a closed subset of `GL ι R`,
-which carries the topology of `Units`: it is the preimage, under the continuous coercion to
-matrices, of the vanishing locus of the entries below the diagonal blocks. In particular this holds
-for the upper triangular subgroup `TauCeti.upperTriangularGroup ι R`. So the quotient
-`GL ι R ⧸ upperTriangularGroup ι R` is Hausdorff whenever `GL ι R` is a topological group.
+For a commutative topological ring `R` whose points are closed and a ranking `b` of the finite index
+type `m`, the block upper triangular subgroup `TauCeti.blockTriangularGroup R b` is a closed subset
+of `GL m R`, which carries the topology of `Units`: it is the preimage, under the continuous
+coercion to matrices, of the vanishing locus of the entries below the diagonal blocks. So the
+quotient `GL m R ⧸ blockTriangularGroup R b` is Hausdorff whenever `GL m R` is a topological group.
+The upper triangular subgroup `TauCeti.upperTriangularGroup ι R` is the case of the identity
+ranking.
 
 ## Main results
 
-* `TauCeti.isClosed_blockTriangularGroup`: the instance that the block upper triangular subgroups
-  are closed.
+* `TauCeti.isClosed_blockTriangularGroup`: the instance that the block upper triangular subgroup is
+  closed.
 * `TauCeti.isClosed_upperTriangularGroup`: the instance that the upper triangular subgroup is
   closed.
 * `TauCeti.locallyCompactSpace_upperTriangularGroup`: it is locally compact if `GL ι R` is.
@@ -35,23 +36,23 @@ open Matrix
 
 namespace TauCeti
 
-/-- **The block upper triangular subgroups of `GL m R` are closed**: such a subgroup is cut out by
-the vanishing of the entries below the diagonal blocks. -/
-instance isClosed_blockTriangularGroup {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α]
-    (R : Type*) [CommRing R] [TopologicalSpace R] [T1Space R] (b : m → α) :
+/-- **The block upper triangular subgroup of `GL m R` is closed**: it is cut out by the vanishing of
+the entries below the diagonal blocks. -/
+instance isClosed_blockTriangularGroup {m α R : Type*} [Fintype m] [DecidableEq m] [LinearOrder α]
+    {b : m → α} [CommRing R] [TopologicalSpace R] [T1Space R] :
     IsClosed (blockTriangularGroup R b : Set (GL m R)) := by
   convert (isClosed_setOfPred_forall_apply_eq (fun i j ↦ b j < b i) (0 : Matrix m m R)).preimage
     Units.continuous_val
-  exact Set.ext fun _ ↦ mem_blockTriangularGroup_iff
+  ext g
+  simp [mem_blockTriangularGroup_iff, BlockTriangular]
 
 variable (ι R : Type*) [Fintype ι] [LinearOrder ι] [CommRing R] [TopologicalSpace R] [T1Space R]
 
-/-- **The upper triangular subgroup of `GL ι R` is closed**: it is cut out by the vanishing of the
-entries below the diagonal. -/
+/-- **The upper triangular subgroup of `GL ι R` is closed**. -/
 instance isClosed_upperTriangularGroup :
-    IsClosed (upperTriangularGroup ι R : Set (GL ι R)) := by
-  rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
-  exact isClosed_blockTriangularGroup R id
+    IsClosed (upperTriangularGroup ι R : Set (GL ι R)) :=
+  blockTriangularGroup_eq_upperTriangularGroup_of_strictMono (R := R) (strictMono_id (α := ι)) ▸
+    isClosed_blockTriangularGroup
 
 /-- The upper triangular subgroup is locally compact if `GL ι R` is, for instance over a local
 field. -/
