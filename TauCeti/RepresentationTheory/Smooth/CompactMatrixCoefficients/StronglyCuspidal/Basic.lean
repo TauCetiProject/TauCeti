@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
-import TauCeti.Topology.Clopen
+import TauCeti.Topology.Maps.IsOpenEmbedding
 
 /-!
 # Matrix coefficients of supercuspidal representations are strongly cuspidal
