@@ -27,7 +27,9 @@ the strict counterpart of Mathlib's `Set.Iic_prod_eq`.
 
 The principal ideal and the principal filter of a point `x` of a binary product are order isomorphic
 to the products of those of its coordinates (`Prod.iicOrderIso`, `Prod.iciOrderIso`), the binary
-counterparts of `Pi.iicOrderIso` and `Pi.iciOrderIso`.
+counterparts of `Pi.iicOrderIso` and `Pi.iciOrderIso`. Likewise a closed interval of a binary
+product is order isomorphic to the product of the closed intervals between the coordinates of its
+endpoints (`Prod.iccOrderIso`), the binary counterpart of `Pi.iccOrderIso`.
 -/
 
 public section
@@ -110,5 +112,34 @@ theorem coe_iciOrderIso_snd (z : Set.Ici x) : ((iciOrderIso x z).2 : β) = (z : 
 @[simp]
 theorem coe_iciOrderIso_symm_apply (z : Set.Ici x.1 × Set.Ici x.2) :
     ((iciOrderIso x).symm z : α × β) = (↑z.1, ↑z.2) := (rfl)
+
+variable (y : α × β)
+
+/-- The closed interval from `x` to `y` in a binary product is order isomorphic to the product of
+the closed intervals between the coordinates of `x` and `y`. -/
+def iccOrderIso : Set.Icc x y ≃o Set.Icc x.1 y.1 × Set.Icc x.2 y.2 where
+  toFun z := (⟨(z : α × β).1, z.property.1.1, z.property.2.1⟩,
+    ⟨(z : α × β).2, z.property.1.2, z.property.2.2⟩)
+  invFun z := ⟨(z.1, z.2), ⟨z.1.property.1, z.2.property.1⟩, z.1.property.2, z.2.property.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := Iff.rfl
+
+/-- The first component of the image of `z ∈ [x, y]` under `Prod.iccOrderIso` is the first component
+of `z`. -/
+@[simp]
+theorem coe_iccOrderIso_fst (z : Set.Icc x y) :
+    ((iccOrderIso x y z).1 : α) = (z : α × β).1 := (rfl)
+
+/-- The second component of the image of `z ∈ [x, y]` under `Prod.iccOrderIso` is the second
+component of `z`. -/
+@[simp]
+theorem coe_iccOrderIso_snd (z : Set.Icc x y) :
+    ((iccOrderIso x y z).2 : β) = (z : α × β).2 := (rfl)
+
+/-- The inverse of `Prod.iccOrderIso` pairs the two components into a point of `[x, y]`. -/
+@[simp]
+theorem coe_iccOrderIso_symm_apply (z : Set.Icc x.1 y.1 × Set.Icc x.2 y.2) :
+    ((iccOrderIso x y).symm z : α × β) = (↑z.1, ↑z.2) := (rfl)
 
 end Prod

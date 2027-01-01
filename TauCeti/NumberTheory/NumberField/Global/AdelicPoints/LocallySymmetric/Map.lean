@@ -161,7 +161,8 @@ theorem continuous_map (φ : H' →ₐc[K] H) {f : E → E'}
     simpa only [map_mk, Function.comp_def] using continuous_mk (hfc.comp continuous_fst)
       (φ.continuous_mapDomain.comp continuous_snd)
 
-/-- The induced map is an open quotient map when `E → E'` and `G(𝔸_{K,f}) → G'(𝔸_{K,f})` are. -/
+/-- If `G'(K)` acts on `E'` by homeomorphisms, the induced map is an open quotient map when
+`E → E'` and `G(𝔸_{K,f}) → G'(𝔸_{K,f})` are. -/
 theorem isOpenQuotientMap_map [ContinuousConstSMul (WithConv (H' →ₐ[K] K)) E']
     (φ : H' →ₐc[K] H) {f : E → E'}
     (hf : ∀ (γ : WithConv (H →ₐ[K] K)) x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
@@ -172,8 +173,8 @@ theorem isOpenQuotientMap_map [ContinuousConstSMul (WithConv (H' →ₐ[K] K)) E
       mk U p.1 p.2) := by
     simpa only [Function.comp_def, map_mk, Prod.map] using
       (isOpenQuotientMap_mk E' U').comp (hfo.prodMap hφ)
-  exact ⟨.of_comp h.surjective, continuous_map φ hf hU hfo.continuous,
-    .of_comp (isQuotientMap_mk E U).continuous (isQuotientMap_mk E U).surjective h.isOpenMap⟩
+  exact .of_comp (isQuotientMap_mk E U).continuous (isQuotientMap_mk E U).surjective
+    (continuous_map φ hf hU hfo.continuous) h
 
 end Topology
 

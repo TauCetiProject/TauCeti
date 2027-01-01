@@ -39,8 +39,6 @@ union of the upper and the lower half-plane. Only the action of `G(K)` enters. A
 
 * `TauCeti.AdelicPoints.LocallySymmetricSpace E U`: the space `X_U`.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.mk U x a`: the class `[x, a]_U`.
-* `TauCeti.AdelicPoints.LocallySymmetricSpace.fiberMap U a`: the map `Γ_a\E → X_U`,
-  `[x] ↦ [x, a]_U`, for the arithmetic group `Γ_a = G(K) ∩ a U a⁻¹`.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.lift`: the function on `X_U` induced by an invariant
   function of `x` and `a`.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.levelMap`: the map `X_{U'} → X_U`,
@@ -49,20 +47,17 @@ union of the upper and the lower half-plane. Only the action of `G(K)` enters. A
 ## Main results
 
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_eq_mk_iff`: equality of classes.
-* `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_eq_mk_left_iff`: `[x, a]_U = [y, a]_U` exactly
-  when `x` and `y` are in one orbit of the arithmetic group `G(K) ∩ a U a⁻¹`.
-* `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_left_surjective`: if the class set of `U` is a
-  point, then `x ↦ [x, a]_U` is surjective.
-* `TauCeti.AdelicPoints.LocallySymmetricSpace.isOpenEmbedding_fiberMap`: for open `U`, `Γ_a\E` is an
-  open subspace of `X_U`. If the class set of `U` is a point, it is all of `X_U`
-  (`TauCeti.AdelicPoints.LocallySymmetricSpace.isHomeomorph_fiberMap`).
-* `TauCeti.AdelicPoints.LocallySymmetricSpace.isOpenQuotientMap_mk`: the projection
-  `E × G(𝔸_{K,f}) → X_U` is an open quotient map.
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.isQuotientMap_mk`: the projection
+  `E × G(𝔸_{K,f}) → X_U` is a quotient map. It is open when `G(K)` acts on `E` by homeomorphisms
+  (`TauCeti.AdelicPoints.LocallySymmetricSpace.isOpenQuotientMap_mk`).
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.continuous_iff_forall_continuous_mk`: for open `U`,
   continuity on `X_U` is continuity in `x` for each fixed `a`.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.levelMap_eq_mk_iff`: the fibres of the level maps.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.isOpenQuotientMap_levelMap`: the level maps are open
-  quotient maps.
+  quotient maps, with no assumption on the action of `G(K)` on `E`.
+
+The decomposition of `X_U` by the class set `G(K)\G(𝔸_{K,f})/U` is in
+`TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.ClassSet`.
 
 ## References
 
@@ -119,6 +114,7 @@ theorem mk_eq_mk_iff {x y : E} {a b : FiniteAdelicPoints R K H} :
   rw [mk_def, mk_def, BalancedProduct.mk_coe_eq_mk_coe_iff]
 
 /-- The class is unchanged under right translation of the finite adelic point by the level. -/
+@[simp]
 theorem mk_mul_of_mem (x : E) (a : FiniteAdelicPoints R K H) {u : FiniteAdelicPoints R K H}
     (hu : u ∈ U) : mk U x (a * u) = mk U x a :=
   (mk_eq_mk_iff.2 ⟨1, u, hu, by simp, by simp⟩).symm
@@ -128,69 +124,6 @@ theorem mk_mul_of_mem (x : E) (a : FiniteAdelicPoints R K H) {u : FiniteAdelicPo
 theorem mk_smul_smul (γ : WithConv (H →ₐ[K] K)) (x : E) (a : FiniteAdelicPoints R K H) :
     mk U (γ • x) (γ • a) = mk U x a :=
   (mk_eq_mk_iff.2 ⟨γ, 1, one_mem U, rfl, by simp⟩).symm
-
-/-! ### Classes with a fixed finite adelic point -/
-
-/-- The arithmetic group `G(K) ∩ a U a⁻¹` and the stabilizer of the coset `a U` have the same orbits
-on `E`. -/
-private theorem orbitRel_levelArithmetic_iff (a : FiniteAdelicPoints R K H) (x y : E) :
-    orbitRel (levelArithmetic a U) E x y ↔
-      orbitRel (stabilizer (WithConv (H →ₐ[K] K)) (a : FiniteAdelicPoints R K H ⧸ U)) E x y := by
-  rw [stabilizer_mk]
-
-variable (U) in
-/-- The map `Γ_a\E → X_U`, `[x] ↦ [x, a]_U`, for the arithmetic group `Γ_a = G(K) ∩ a U a⁻¹`. -/
-def fiberMap (a : FiniteAdelicPoints R K H) :
-    orbitRel.Quotient (levelArithmetic a U) E → LocallySymmetricSpace E U :=
-  TauCeti.MulAction.orbitRelQuotientStabilizerMap (a : FiniteAdelicPoints R K H ⧸ U) ∘
-    Quotient.congrRight (orbitRel_levelArithmetic_iff a)
-
-/-- The map `Γ_a\E → X_U` sends the orbit of `x` to `[x, a]_U`. -/
-@[simp]
-theorem fiberMap_mk (a : FiniteAdelicPoints R K H) (x : E) :
-    fiberMap U a (Quotient.mk _ x) = mk U x a :=
-  TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk (a : FiniteAdelicPoints R K H ⧸ U) x
-
-/-- The map `Γ_a\E → X_U` is injective. -/
-theorem fiberMap_injective (a : FiniteAdelicPoints R K H) :
-    Function.Injective (fiberMap (E := E) U a) :=
-  (TauCeti.MulAction.orbitRelQuotientStabilizerMap_injective _).comp (Equiv.injective _)
-
-/-- The image of `Γ_a\E` in `X_U` consists of the classes whose second component lies in the orbit
-of the coset `a U` under `G(K)`. -/
-theorem range_fiberMap (a : FiniteAdelicPoints R K H) :
-    Set.range (fiberMap (E := E) U a) = BalancedProduct.orbitProj ⁻¹'
-      {Quotient.mk (orbitRel (WithConv (H →ₐ[K] K)) _) (a : FiniteAdelicPoints R K H ⧸ U)} := by
-  rw [fiberMap, (Equiv.surjective _).range_comp,
-    BalancedProduct.range_orbitRelQuotientStabilizerMap]
-
-/-- When the class set of `U` is a point, the map `Γ_a\E → X_U` is surjective. -/
-theorem fiberMap_surjective [Subsingleton (ClassSet U)] (a : FiniteAdelicPoints R K H) :
-    Function.Surjective (fiberMap (E := E) U a) := by
-  have : IsPretransitive (WithConv (H →ₐ[K] K)) (FiniteAdelicPoints R K H ⧸ U) :=
-    (pretransitive_iff_subsingleton_quotient _ _).2
-      (doubleCosetEquivOrbitRelQuotient U).symm.subsingleton
-  exact (TauCeti.MulAction.orbitRelQuotientStabilizerMap_surjective _).comp (Equiv.surjective _)
-
-/-- For a fixed finite adelic point `a`, the classes `[x, a]_U` and `[y, a]_U` agree exactly when
-`x` and `y` are in the same orbit of the arithmetic group `G(K) ∩ a U a⁻¹`. -/
-theorem mk_eq_mk_left_iff {x y : E} {a : FiniteAdelicPoints R K H} :
-    mk U x a = mk U y a ↔ ∃ γ ∈ levelArithmetic a U, y = γ • x := by
-  rw [eq_comm, ← fiberMap_mk, ← fiberMap_mk, (fiberMap_injective a).eq_iff, Quotient.eq,
-    orbitRel_apply, mem_orbit_iff]
-  simp only [Subtype.exists, Subgroup.mk_smul, exists_prop, eq_comm]
-
-/-- When the class set of `U` is a point, every class is of the form `[x, a]_U` for a fixed finite
-adelic point `a`, for instance `a = 1`. -/
-theorem mk_left_surjective [Subsingleton (ClassSet U)] (a : FiniteAdelicPoints R K H) :
-    Function.Surjective fun x : E ↦ mk U x a := by
-  simpa only [Function.comp_def, fiberMap_mk] using
-    (fiberMap_surjective (E := E) a).comp Quotient.mk_surjective
-
-/-- When `E` is a point and the class set of `U` is a point, `X_U` is a point. -/
-theorem subsingleton_of_subsingleton_classSet [Subsingleton E] [Subsingleton (ClassSet U)] :
-    Subsingleton (LocallySymmetricSpace E U) :=
-  (mk_left_surjective 1).subsingleton
 
 /-! ### Functions on the locally symmetric space -/
 
@@ -270,36 +203,12 @@ theorem continuous_iff_forall_continuous_mk [TopologicalSpace Z]
 variable [ContinuousConstSMul (WithConv (H →ₐ[K] K)) E]
 
 variable (E U) in
-/-- The projection `E × G(𝔸_{K,f}) → X_U`, `(x, a) ↦ [x, a]_U`, is an open quotient map. -/
+/-- When `G(K)` acts on `E` by homeomorphisms, the projection `E × G(𝔸_{K,f}) → X_U`,
+`(x, a) ↦ [x, a]_U`, is an open quotient map. -/
 theorem isOpenQuotientMap_mk :
     IsOpenQuotientMap fun p : E × FiniteAdelicPoints R K H ↦ mk U p.1 p.2 :=
   MulAction.isOpenQuotientMap_quotientMk.comp
     (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk)
-
-/-- For an open level `U`, the orbit space `Γ_a\E` is an open subspace of `X_U`. -/
-theorem isOpenEmbedding_fiberMap (hU : IsOpen (U : Set (FiniteAdelicPoints R K H)))
-    (a : FiniteAdelicPoints R K H) : IsOpenEmbedding (fiberMap (E := E) U a) :=
-  have := QuotientGroup.discreteTopology hU
-  (BalancedProduct.isOpenEmbedding_orbitRelQuotientStabilizerMap _).comp
-    (Homeomorph.Quotient.congrRight (orbitRel_levelArithmetic_iff a)).isOpenEmbedding
-
-/-- For an open level `U` whose class set is a point, `Γ_a\E → X_U`, `[x] ↦ [x, a]_U`, is a
-homeomorphism. -/
-theorem isHomeomorph_fiberMap [Subsingleton (ClassSet U)]
-    (hU : IsOpen (U : Set (FiniteAdelicPoints R K H))) (a : FiniteAdelicPoints R K H) :
-    IsHomeomorph (fiberMap (E := E) U a) :=
-  isHomeomorph_iff_isEmbedding_surjective.2
-    ⟨(isOpenEmbedding_fiberMap hU a).isEmbedding, fiberMap_surjective a⟩
-
-/-- For an open level `U` and a fixed finite adelic point `a`, the map `E → X_U`, `x ↦ [x, a]_U`, is
-open. By `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_eq_mk_left_iff` its fibres are the orbits
-of the arithmetic group `G(K) ∩ a U a⁻¹`. -/
-theorem isOpenMap_mk_left (hU : IsOpen (U : Set (FiniteAdelicPoints R K H)))
-    (a : FiniteAdelicPoints R K H) : IsOpenMap fun x : E ↦ mk U x a := by
-  have : ContinuousConstSMul (levelArithmetic a U) E :=
-    ⟨fun γ ↦ continuous_const_smul (γ : WithConv (H →ₐ[K] K))⟩
-  simpa only [Function.comp_def, fiberMap_mk] using
-    (isOpenEmbedding_fiberMap (E := E) hU a).isOpenMap.comp isOpenQuotientMap_quotientMk.isOpenMap
 
 end Topology
 
@@ -351,15 +260,6 @@ theorem levelMap_eq_mk_iff (h : U' ≤ U) {s : LocallySymmetricSpace E U'} {x : 
   · rintro ⟨u, hu, rfl⟩
     rw [levelMap_mk, mk_mul_of_mem x a hu]
 
-/-- Let `U' ≤ U` and let `b = γ a u` with `γ ∈ G(K)` and `u ∈ U`. The level map carries the piece
-`Γ_{b,U'}\E` to the piece `Γ_{a,U}\E` by `[x] ↦ [γ⁻¹ x]`. -/
-theorem levelMap_fiberMap_smul_mul (h : U' ≤ U) (γ : WithConv (H →ₐ[K] K))
-    (a : FiniteAdelicPoints R K H) {u : FiniteAdelicPoints R K H} (hu : u ∈ U) (x : E) :
-    levelMap h (fiberMap U' (γ • a * u) (Quotient.mk _ x)) =
-      fiberMap U a (Quotient.mk _ (γ⁻¹ • x)) := by
-  rw [fiberMap_mk, fiberMap_mk, levelMap_mk, mk_mul_of_mem _ _ hu, ← mk_smul_smul γ (γ⁻¹ • x) a,
-    smul_inv_smul]
-
 /-- The level maps are continuous. -/
 @[fun_prop]
 theorem continuous_levelMap [TopologicalSpace E] (h : U' ≤ U) :
@@ -367,7 +267,8 @@ theorem continuous_levelMap [TopologicalSpace E] (h : U' ≤ U) :
   continuous_iff.2 <| by
     simpa only [levelMap_mk] using continuous_mk continuous_fst continuous_snd
 
-/-- The level maps are open quotient maps; in particular they are surjective. -/
+/-- The level maps are open quotient maps; in particular they are surjective. The action of `G(K)`
+on `E` need not be continuous. -/
 theorem isOpenQuotientMap_levelMap [TopologicalSpace E] (h : U' ≤ U) :
     IsOpenQuotientMap (levelMap (E := E) h) where
   surjective s := by

@@ -53,17 +53,12 @@ theorem finite_classSet (F : Type*) [Field F] [NumberField F] (n : ℕ)
 /-- Over a number field `F`, the class set of `GLₙ` at the level `GLₙ(Ô)` has as many elements as
 the class number of `F`, for `n ≥ 1`. -/
 theorem card_classSet (F : Type*) [Field F] [NumberField F] (n : ℕ) [NeZero n] :
-    Nat.card (ClassSet ((integralGL F (Fin n) (R := 𝓞 F)).range.comap
-      (GeneralLinear.pointsMulEquiv (R := F) (A := FiniteAdeleRing (𝓞 F) F) n :
-        FiniteAdelicPoints (𝓞 F) F (GeneralLinear.coordinateHopfAlgebra F n) →* _))) =
-        classNumber F := by
+    Nat.card (ClassSet (integralLevelGeneralLinear (𝓞 F) F n)) = classNumber F := by
   rw [Nat.card_congr (classSetGeneralLinearEquiv (𝓞 F) F n), classNumber, Nat.card_eq_fintype_card]
 
 /-- Over `ℚ`, the class set of `GLₙ` at the level `GLₙ(ℤ̂)` has one element, for `n ≥ 1`. -/
 theorem card_classSet_rat (n : ℕ) [NeZero n] :
-    Nat.card (ClassSet ((integralGL ℚ (Fin n) (R := ℤ)).range.comap
-      (GeneralLinear.pointsMulEquiv (R := ℚ) (A := FiniteAdeleRing ℤ ℚ) n :
-        FiniteAdelicPoints ℤ ℚ (GeneralLinear.coordinateHopfAlgebra ℚ n) →* _))) = 1 := by
+    Nat.card (ClassSet (integralLevelGeneralLinear ℤ ℚ n)) = 1 := by
   rw [Nat.card_congr (classSetGeneralLinearEquiv ℤ ℚ n), Nat.card_unique]
 
 end TauCeti.ClassNumberExample

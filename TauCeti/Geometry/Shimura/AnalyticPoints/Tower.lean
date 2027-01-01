@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Category.TopCat.Basic
 public import TauCeti.Geometry.Shimura.AnalyticPoints.Basic
-public import TauCeti.Geometry.Shimura.ShimuraData.Level
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
 
 /-!

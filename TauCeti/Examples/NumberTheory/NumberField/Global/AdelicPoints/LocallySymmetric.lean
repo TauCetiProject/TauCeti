@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.GeneralLinear
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Basic
-import TauCeti.Topology.Homeomorph.Quotient
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.ClassSet
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Examples of arithmetic locally symmetric spaces
@@ -77,18 +77,11 @@ example {E : Type*} [TopologicalSpace E] [MulAction (WithConv (K →ₐ[K] K)) E
 
 end General
 
-/-- The level `GLₙ(Ô)` of `GLₙ` over `ℚ`. -/
-noncomputable abbrev integralLevel (n : ℕ) :
-    Subgroup (FiniteAdelicPoints ℤ ℚ (coordinateHopfAlgebra ℚ n)) :=
-  (integralGL ℚ (Fin n) (R := ℤ)).range.comap
-    (pointsMulEquiv (R := ℚ) (A := FiniteAdeleRing ℤ ℚ) n :
-      FiniteAdelicPoints ℤ ℚ (coordinateHopfAlgebra ℚ n) →* _)
-
 /-- **`GL₁` over `ℚ`**: at the level `Ô^×`, with a point as archimedean factor, the locally
 symmetric space `ℚ^×\(pt × 𝔸_f^×/Ô^×)` is a point. -/
 example [MulAction (WithConv (coordinateHopfAlgebra ℚ 1 →ₐ[ℚ] ℚ)) PUnit] :
-    Subsingleton (LocallySymmetricSpace PUnit (integralLevel 1)) :=
-  have : Subsingleton (ClassSet (integralLevel 1)) :=
+    Subsingleton (LocallySymmetricSpace PUnit (integralLevelGeneralLinear ℤ ℚ 1)) :=
+  have : Subsingleton (ClassSet (integralLevelGeneralLinear ℤ ℚ 1)) :=
     (classSetGeneralLinearEquiv ℤ ℚ 1).subsingleton
   LocallySymmetricSpace.subsingleton_of_subsingleton_classSet
 
@@ -115,12 +108,12 @@ attribute [local instance] actionUpperHalfPlane
 /-- The images in `GL₂(ℝ)` of the arithmetic group `GL₂(ℚ) ∩ GL₂(Ô)` are the integral
 matrices. -/
 theorem map_rationalToGLReal_levelArithmetic :
-    (levelArithmetic 1 (integralLevel 2)).map rationalToGLReal =
+    (levelArithmetic 1 (integralLevelGeneralLinear ℤ ℚ 2)).map rationalToGLReal =
       (GeneralLinearGroup.map (n := Fin 2) (algebraMap ℤ ℝ)).range := by
   have key (γ : WithConv (coordinateHopfAlgebra ℚ 2 →ₐ[ℚ] ℚ)) :
-      γ ∈ levelArithmetic 1 (integralLevel 2) ↔ pointsMulEquiv (R := ℚ) (A := ℚ) 2 γ ∈
+      γ ∈ levelArithmetic 1 (integralLevelGeneralLinear ℤ ℚ 2) ↔ pointsMulEquiv (R := ℚ) (A := ℚ) 2 γ ∈
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap ℤ ℚ)).range := by
-    rw [levelArithmetic_one, Subgroup.mem_comap, Subgroup.mem_comap, MonoidHom.coe_ofClass,
+    rw [levelArithmetic_one, Subgroup.mem_comap, mem_integralLevelGeneralLinear_iff,
       pointsMulEquiv_finiteDiagonal, map_algebraMap_mem_range_integralGL_iff]
   have hcomp (g : GL (Fin 2) ℤ) : GeneralLinearGroup.map (algebraMap ℚ ℝ)
       (GeneralLinearGroup.map (algebraMap ℤ ℚ) g) = GeneralLinearGroup.map (algebraMap ℤ ℝ) g := by
@@ -141,28 +134,18 @@ theorem map_rationalToGLReal_levelArithmetic :
 symmetric space is `GL₂(ℤ)\ℍ`, through `[z] ↦ [z, 1]`. -/
 theorem exists_homeomorph_glTwo_upperHalfPlane :
     ∃ e : orbitRel.Quotient (GeneralLinearGroup.map (n := Fin 2) (algebraMap ℤ ℝ)).range ℍ ≃ₜ
-        LocallySymmetricSpace ℍ (integralLevel 2),
-      ∀ z : ℍ, e (Quotient.mk _ z) = LocallySymmetricSpace.mk (integralLevel 2) z 1 := by
+        LocallySymmetricSpace ℍ (integralLevelGeneralLinear ℤ ℚ 2),
+      ∀ z : ℍ, e (Quotient.mk _ z) = LocallySymmetricSpace.mk (integralLevelGeneralLinear ℤ ℚ 2) z 1 := by
   have : ContinuousConstSMul (WithConv (coordinateHopfAlgebra ℚ 2 →ₐ[ℚ] ℚ)) ℍ :=
     ⟨fun γ ↦ continuous_const_smul (rationalToGLReal γ)⟩
-  have hU : IsOpen (integralLevel 2 :
-      Set (FiniteAdelicPoints ℤ ℚ (coordinateHopfAlgebra ℚ 2))) :=
-    (isOpen_range_integralGL ℚ (Fin 2)).preimage
-      ((GeneralLinear.pointsContinuousMulEquiv (k := ℚ) 2).continuous.congr
-        (GeneralLinear.pointsContinuousMulEquiv_apply 2))
-  have : Subsingleton (ClassSet (integralLevel 2)) :=
+  have : Subsingleton (ClassSet (integralLevelGeneralLinear ℤ ℚ 2)) :=
     (classSetGeneralLinearEquiv ℤ ℚ 2).subsingleton
-  -- Both groups act through `GL₂(ℝ)`, where they have the same image.
-  have horb (z w : ℍ) :
-      orbitRel (GeneralLinearGroup.map (n := Fin 2) (algebraMap ℤ ℝ)).range ℍ z w ↔
-        orbitRel (levelArithmetic 1 (integralLevel 2)) ℍ z w := by
-    simp only [← map_rationalToGLReal_levelArithmetic, orbitRel_apply, mem_orbit_iff,
-      Subtype.exists, Subgroup.mk_smul, compHom_smul_def, Subgroup.mem_map, exists_prop,
-      exists_exists_and_eq_and]
-  -- By class number one the piece of the finite adelic point `1` is the whole space.
-  refine ⟨(Homeomorph.Quotient.congrRight horb).trans
-    (LocallySymmetricSpace.isHomeomorph_fiberMap hU 1).homeomorph, fun z ↦ ?_⟩
-  rw [Homeomorph.trans_apply, Homeomorph.Quotient.congrRight_mk]
-  exact LocallySymmetricSpace.fiberMap_mk 1 z
+  -- Both groups act through `GL₂(ℝ)`, where they have the same image. By class number one the piece
+  -- of the finite adelic point `1` is the whole space.
+  exact ⟨((levelArithmetic 1 (integralLevelGeneralLinear ℤ ℚ 2)).orbitRelQuotientHomeomorphMap
+      (fun γ z ↦ (compHom_smul_def rationalToGLReal γ z).symm)
+      map_rationalToGLReal_levelArithmetic).symm.trans
+    (LocallySymmetricSpace.fiberHomeomorph (isOpen_integralLevelGeneralLinear ℤ ℚ 2) 1),
+    fun z ↦ by simp⟩
 
 end TauCeti.Examples.LocallySymmetricSpace

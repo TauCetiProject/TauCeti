@@ -38,6 +38,11 @@ that of such spaces. In particular:
   `Sh_K(G, X) → Sh_{K'}(G, X)`, `[x, a]_K ↦ [x, a g]_{K'}`, for `g⁻¹ K g ≤ K'`, and
   `TauCeti.AdelicPoints.LocallySymmetricSpace.translate` is the homeomorphism that it gives for
   `K' = g⁻¹ K g`.
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.toClassSet` is the projection
+  `Sh_K(G, X) → G(ℚ)\G(𝔸_f)/K`, `[x, a]_K ↦ G(ℚ) a K`. Its fibre over the double coset of `a` is
+  `Γ_a\X`, for the arithmetic group `Γ_a = G(ℚ) ∩ a K a⁻¹`, and for open `K` the space `Sh_K(G, X)`
+  is the disjoint union of these fibres
+  (`TauCeti.AdelicPoints.LocallySymmetricSpace.sigmaFiberHomeomorph`).
 
 ## Main definitions
 

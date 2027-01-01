@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Covering.Deck
-public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
@@ -47,9 +46,8 @@ proper map of orbit spaces.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.finite_preimage_levelMap`,
   `TauCeti.AdelicPoints.LocallySymmetricSpace.ncard_preimage_levelMap_le`: the fibres are finite,
   with at most `[U : U']` points.
-* `TauCeti.AdelicPoints.LocallySymmetricSpace.isClosedMap_levelMap`,
-  `TauCeti.AdelicPoints.LocallySymmetricSpace.isProperMap_levelMap`: the level map is closed and
-  proper when `U / U'` is compact.
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.isProperMap_levelMap`: the level map is proper, and in
+  particular closed, when `U / U'` is compact.
 
 ## References
 
@@ -76,16 +74,12 @@ variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
 `u ↦ [x, a u]_{U'}`. -/
 private theorem preimage_levelMap_mk (hU : U' ≤ U) (x : E) (a : FiniteAdelicPoints R K H) :
     levelMap hU ⁻¹' {mk U x a} = Set.range fun σ : U ⧸ U'.subgroupOf U ↦
-      Quotient.liftOn' σ (fun u : U ↦ mk U' x (a * (u : FiniteAdelicPoints R K H)))
-        fun u v huv ↦ by
-          rw [← mk_mul_of_mem x (a * (u : FiniteAdelicPoints R K H)) (Subgroup.mem_subgroupOf.1
-            (QuotientGroup.leftRel_apply.1 huv))]
-          simp [mul_assoc] := by
+      BalancedProduct.mk (WithConv (H →ₐ[K] K)) x (a • Subgroup.quotientSubgroupOfToQuotient U' U σ)
+      := by
   ext s
-  simp only [Set.mem_preimage, Set.mem_singleton_iff, levelMap_eq_mk_iff, Set.mem_range]
-  exact ⟨fun ⟨u, hu, hs⟩ ↦ ⟨((⟨u, hu⟩ : U) : U ⧸ U'.subgroupOf U), hs⟩, fun ⟨σ, hσ⟩ ↦ by
-    induction σ using QuotientGroup.induction_on with | _ u
-    exact ⟨u, u.property, hσ⟩⟩
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, levelMap_eq_mk_iff, Set.mem_range,
+    QuotientGroup.mk_surjective.exists, Subgroup.quotientSubgroupOfToQuotient_apply_mk,
+    MulAction.Quotient.smul_coe, smul_eq_mul, ← mk_def, Subtype.exists, exists_prop]
 
 /-- **The fibres of a change of level are finite.** If `U'` has finite index in `U`, every fibre of
 `X_{U'} → X_U` is finite. -/
@@ -189,12 +183,6 @@ theorem isProperMap_levelMap (hU : U' ≤ U) [CompactSpace (U ⧸ U'.subgroupOf 
   exact φ.isProperMap_orbitRelQuotientMap
     (isProperMap_id.prodMap (by simpa using Subgroup.isProperMap_quotientMapOfLE hU))
     Function.surjective_id
-
-/-- **A change of level is a closed map.** If `U / U'` is compact, for instance if `U'` has finite
-index in `U`, then `X_{U'} → X_U` is closed. -/
-theorem isClosedMap_levelMap (hU : U' ≤ U) [CompactSpace (U ⧸ U'.subgroupOf U)] :
-    IsClosedMap (levelMap (E := E) hU) :=
-  (isProperMap_levelMap hU).isClosedMap
 
 end
 

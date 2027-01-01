@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Shimura.AnalyticPoints.DoubleCosetFiber
+public import TauCeti.Geometry.Shimura.AnalyticPoints.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.CenterQuotient
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NeatLevel.Basic
 public import TauCeti.Topology.Algebra.GroupAction.Effective
 import TauCeti.Geometry.Shimura.AnalyticPoints.Map
 import TauCeti.Geometry.Shimura.ShimuraData.ProperAction
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.ClassSet
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SArithmetic.RealPoints
 import TauCeti.Topology.Algebra.ConstMulAction.TorsionFree
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
@@ -200,11 +201,13 @@ namespace AnalyticPoints
 /-- **The space `Sh_K(G, X)` is Hausdorff** for every compact open level `K`. -/
 theorem t2Space (hKc : IsCompact (K : Set D.FiniteAdelicPoints))
     (hKo : IsOpen (K : Set D.FiniteAdelicPoints)) : T2Space (AnalyticPoints D K) := by
-  let rep : DoubleCosets D K → D.FiniteAdelicPoints := Quotient.out
-  have (c : DoubleCosets D K) :
+  let rep : ClassSet K → D.FiniteAdelicPoints := Quotient.out
+  have (c : ClassSet K) :
       T2Space (orbitRel.Quotient (levelArithmetic (rep c) K) D.Point) :=
     PureDatum.t2Space_orbitRelQuotient_levelArithmetic hKc (rep c)
-  exact (sigmaFiberHomeomorph hKo rep fun c ↦ Quotient.out_eq c).t2Space
+  refine (LocallySymmetricSpace.sigmaFiberHomeomorph hKo rep ?_).t2Space
+  convert Function.bijective_id with c
+  exact Quotient.out_eq c
 
 /-- **`X` is a local model of `Sh_K(G, X)` at a neat level.** For compact open neat `K` and
 `a ∈ G(𝔸_f)`, the map `X → Sh_K(G, X)`, `x ↦ [x, a]_K`, is a local homeomorphism. -/

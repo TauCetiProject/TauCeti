@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Shimura.AnalyticPoints.DoubleCosetFiber
+public import TauCeti.Geometry.Shimura.AnalyticPoints.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Component
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.ClassSet
 public import TauCeti.Topology.Covering.BalancedProduct.ConnectedComponents
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.Topology.Constructions.SumProd
@@ -290,7 +291,7 @@ theorem connectedComponentsEquiv_symm_mk (hK : IsOpen (K : Set D.FiniteAdelicPoi
 
 /-- If `G(ℚ)\G(𝔸_f)/K` is finite, `Sh_K(G, X)` has finitely many connected components, because `X`
 has finitely many. -/
-instance finite_connectedComponents [Finite (DoubleCosets D K)] :
+instance finite_connectedComponents [Finite (AdelicPoints.ClassSet K)] :
     Finite (ConnectedComponents (AnalyticPoints D K)) := by
   have := Finite.of_equiv _ (AdelicPoints.doubleCosetEquivOrbitRelQuotient K)
   exact BalancedProduct.finite_connectedComponents
@@ -355,7 +356,7 @@ abbrev ComponentDoubleCosets (c : ConnectedComponents D.Point) : Type :=
 
 /-- If `G(ℚ)\G(𝔸_f)/K` is finite, so is `G(ℚ)₊\G(𝔸_f)/K`, because `X` has finitely many connected
 components. -/
-instance finite_componentDoubleCosets [Finite (DoubleCosets D K)]
+instance finite_componentDoubleCosets [Finite (AdelicPoints.ClassSet K)]
     (c : ConnectedComponents D.Point) : Finite (ComponentDoubleCosets K c) :=
   have := Finite.of_equiv _ (AdelicPoints.doubleCosetEquivOrbitRelQuotient K)
   .of_equiv _ (AdelicPoints.doubleCosetSubgroupEquivOrbitRelQuotient K _).symm

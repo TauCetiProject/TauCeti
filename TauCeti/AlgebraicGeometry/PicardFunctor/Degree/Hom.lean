@@ -52,7 +52,9 @@ variable [GeometricallyConnected f]
 /-- The degree homomorphism on sections, with values in locally constant integers. -/
 def relativePicardFppfSheafDegreeHom (T : Over S) :
     (relativePicardFppfSheaf f).obj.obj (op T) →+ LocallyConstant T.left ℤ where
-  toFun σ := ⟨_, isLocallyConstant_relativePicardFppfSheafDegree f σ⟩
+  toFun σ :=
+    have := SmoothOfRelativeDimension.smooth 1 f
+    ⟨_, isLocallyConstant_relativePicardFppfSheafDegree f σ⟩
   map_zero' := LocallyConstant.ext (relativePicardFppfSheafDegree_zero f)
   map_add' σ τ := LocallyConstant.ext (relativePicardFppfSheafDegree_add f σ τ)
 

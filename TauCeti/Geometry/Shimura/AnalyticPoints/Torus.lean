@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Shimura.AnalyticPoints.DoubleCosetFiber
+public import TauCeti.Geometry.Shimura.AnalyticPoints.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.ClassSet
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Torus
 
@@ -67,15 +68,16 @@ section Subsingleton
 variable [Subsingleton D.Point] (K : Subgroup D.FiniteAdelicPoints)
 
 /-- When `X` is a single point, `Sh_K(G, X)` is the set of double cosets `G(ℚ)\G(𝔸_f)/K`. -/
-def equivDoubleCosets : AnalyticPoints D K ≃ DoubleCosets D K :=
-  .ofBijective doubleCoset ⟨doubleCoset_injective, doubleCoset_surjective⟩
+def equivDoubleCosets : AnalyticPoints D K ≃ AdelicPoints.ClassSet K :=
+  .ofBijective LocallySymmetricSpace.toClassSet ⟨LocallySymmetricSpace.toClassSet_injective,
+    LocallySymmetricSpace.toClassSet_surjective⟩
 
 /-- The bijection with the double cosets sends `[x, a]_K` to the double coset of `a`. -/
 @[simp]
 theorem equivDoubleCosets_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
     equivDoubleCosets K (LocallySymmetricSpace.mk K x a) =
       DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K a :=
-  doubleCoset_mk x a
+  LocallySymmetricSpace.toClassSet_mk x a
 
 /-- The double coset of `a` corresponds to `[x, a]_K`, where `x` is the point of `X`. Not `@[simp]`:
 the left-hand side does not determine the term `x`. -/
@@ -88,9 +90,9 @@ theorem equivDoubleCosets_symm_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
 /-- When `X` is a single point and `K` is open, `Sh_K(G, X)` is discrete. -/
 theorem discreteTopology_of_subsingleton {K : Subgroup D.FiniteAdelicPoints}
     (hK : IsOpen (K : Set D.FiniteAdelicPoints)) : DiscreteTopology (AnalyticPoints D K) :=
-  let _ : TopologicalSpace (DoubleCosets D K) := ⊥
-  have : DiscreteTopology (DoubleCosets D K) := ⟨rfl⟩
-  .of_continuous_injective (isLocallyConstant_doubleCoset hK).continuous
+  let _ : TopologicalSpace (AdelicPoints.ClassSet K) := ⊥
+  have : DiscreteTopology (AdelicPoints.ClassSet K) := ⟨rfl⟩
+  .of_continuous_injective (LocallySymmetricSpace.isLocallyConstant_toClassSet hK).continuous
     (equivDoubleCosets K).injective
 
 end Subsingleton
@@ -99,7 +101,7 @@ end Subsingleton
 example (T : TorusCommHopfAlgCat ℚ)
     (h : CommHopfAlgCat.baseChange (K := ℝ) T.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S)
     (K : Subgroup (PureDatum.ofTorus T h).FiniteAdelicPoints) :
-    AnalyticPoints (PureDatum.ofTorus T h) K ≃ DoubleCosets (PureDatum.ofTorus T h) K :=
+    AnalyticPoints (PureDatum.ofTorus T h) K ≃ AdelicPoints.ClassSet K :=
   equivDoubleCosets K
 
 /-- **The zero-dimensional Shimura varieties of a torus are finite.** If `G` is a torus and `K` is
@@ -108,7 +110,7 @@ theorem finite_of_torus (hD : torusCommHopfAlgProperty ℚ D.G.obj)
     {K : Subgroup D.FiniteAdelicPoints} (hK : IsOpen (K : Set D.FiniteAdelicPoints)) :
     Finite (AnalyticPoints D K) :=
   have := hD.isCocomm
-  have : Finite (DoubleCosets D K) :=
+  have : Finite (AdelicPoints.ClassSet K) :=
     AdelicPoints.finite_doubleCosetQuotient_finiteDiagonal ℤ hD hK
   .of_equiv _ (equivDoubleCosets K).symm
 
