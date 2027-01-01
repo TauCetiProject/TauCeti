@@ -32,9 +32,10 @@ of `Asymptotics.HasAsymptoticExpansion`: the remainder after `N` terms is `O` of
 with index `N`. The usual assumption `Re ν_0 > -1` is not needed: a convergent Laplace integral has
 `f` integrable near `0`, so that `c_n = 0` whenever `Re ν_n ≤ -1`.
 
-For absolutely convergent integrals this is `Asymptotics.hasAsymptoticExpansion_laplace_sector` of
-`TauCeti.Analysis.LaplaceTransform.Watson.Basic`. Here the integral may converge conditionally, as
-for `f(t) = sin t / t` at `s = 0`; the behaviour of `f` away from `0` does not enter the expansion.
+The scalar analogue for absolutely convergent integrals with `Re ν_0 > -1` is
+`Asymptotics.hasAsymptoticExpansion_laplace_sector` in
+`TauCeti.Analysis.LaplaceTransform.Watson.Basic`. Here the integral may converge conditionally,
+as for `f(t) = sin t / t` at `s = 0`. Only the behaviour near `0` determines the expansion.
 
 The terms are transforms of powers (`TauCeti.hasLaplace_cpow_sub_one`), so that the remainder of
 `F` is the transform of the remainder of `f`, and the theorem follows from its big-O form: if
@@ -46,7 +47,7 @@ transform truncated at `1`, which is `O(e^{-δ|s|/2})` by
 
 ## Main results
 
-* `TauCeti.isBigO_improperLaplace_sector`: the big-O form.
+* `Asymptotics.IsBigO.improperLaplace_sector`: the big-O form.
 * `TauCeti.ImproperLaplaceConvergent.hasAsymptoticExpansion_improperLaplace_of_neg_one_lt`: Watson's
   lemma for a sequence of exponents with `Re ν_n > -1`, in any order.
 * `TauCeti.ImproperLaplaceConvergent.hasAsymptoticExpansion_improperLaplace`: Watson's lemma for
@@ -107,7 +108,8 @@ private theorem ImproperLaplaceConvergent.isBigO_tail_one_sector
 improper Laplace integral of `f` converges at no point, then `improperLaplace f` is `0` by
 definition; for `a ≤ -1` the statement is weaker than
 `TauCeti.ImproperLaplaceConvergent.tendsto_improperLaplace_sector`. -/
-theorem isBigO_improperLaplace_sector {a : ℝ} (h0 : f =O[𝓝[>] 0] fun t ↦ t ^ a) (hδ : 0 < δ) :
+theorem _root_.Asymptotics.IsBigO.improperLaplace_sector {a : ℝ}
+    (h0 : f =O[𝓝[>] 0] fun t ↦ t ^ a) (hδ : 0 < δ) :
     improperLaplace f =O[cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s‖ ≤ s.re}]
       fun s ↦ ‖s‖ ^ (-(a + 1)) := by
   by_cases hf : ∃ s₀, ImproperLaplaceConvergent f s₀
@@ -181,7 +183,7 @@ theorem ImproperLaplaceConvergent.hasAsymptoticExpansion_improperLaplace_of_neg_
       =O[cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s‖ ≤ s.re}] fun s ↦ s ^ (-(ν N + 1)) := by
     simpa using (isTheta_cpow_const_rpow (f := id) (b := -(ν N + 1)) fun _ _ ↦
       (hnorm.eventually_gt_atTop 0).mono fun s hs ↦ norm_pos_iff.mp hs).symm.isBigO
-  refine ((isBigO_improperLaplace_sector hR hδ).trans hpow).congr' ?_ EventuallyEq.rfl
+  refine ((hR.improperLaplace_sector hδ).trans hpow).congr' ?_ EventuallyEq.rfl
   filter_upwards [hre.eventually_gt_atTop s₀.re, hre.eventually_gt_atTop 0] with s hs₀ hs
   exact ((hf.of_re_lt hs₀).hasImproperLaplace.sub
     (hasLaplace_sum fun n _ ↦ hterm hs n).hasImproperLaplace).improperLaplace_eq
