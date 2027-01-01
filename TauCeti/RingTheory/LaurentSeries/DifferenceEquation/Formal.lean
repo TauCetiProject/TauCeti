@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.LaurentSeries.WeightedLattice
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Matrix.Vec
 import TauCeti.Algebra.Module.LinearMap.End
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.Quotient.Lift
 import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
@@ -60,12 +61,19 @@ private theorem tendsto_pow_zero_of_mem_lattice_succ {S : Submodule ℤ (ι → 
       ∀ i, (T x).val i ∈ lattice K K (a + 1)) (x : S) :
     Tendsto (fun n : ℕ ↦ (T ^ n) x) atTop (𝓝 0) := by
   obtain ⟨b, hb⟩ := exists_forall_mem_lattice K x.val
+  let F (n : ℕ) : Submodule ℤ S := (weightedLattice ℤ K (0 : ι → ℤ) (b + n)).submoduleOf S
+  have hmem (n : ℕ) (y : S) : y ∈ F n ↔ ∀ i, y.val i ∈ lattice K K (b + n) := by
+    simp only [F, Submodule.mem_submoduleOf, mem_weightedLattice_iff, Int.cast_id, Pi.zero_apply,
+      add_zero, mem_lattice_iff]
+  have hF (n : ℕ) : (F n).map T ≤ F (n + 1) := by
+    rintro _ ⟨y, hy, rfl⟩
+    rw [hmem]
+    simpa only [Nat.cast_succ, ← add_assoc] using hT _ y ((hmem n y).mp hy)
   have hg (n : ℕ) : ∀ i, ((T ^ n) x).val i ∈ lattice K K (b + n) := by
-    induction n with
-    | zero => simpa
-    | succ n ih =>
-      simpa only [pow_succ', mul_apply_eq_comp, Nat.cast_succ, ← add_assoc] using
-        hT _ _ ih
+    have hx0 : x ∈ F 0 := (hmem 0 x).mpr (by simpa using hb)
+    have hpow := Module.End.pow_apply_mem_of_map_le hF hx0 n
+    rw [zero_add] at hpow
+    exact (hmem n _).mp hpow
   rw [tendsto_subtype_rng, Submodule.coe_zero]
   refine tendsto_zero_iff_eventually_mem_lattice.mpr fun a ↦ ?_
   filter_upwards [eventually_ge_atTop (a - b).toNat] with n hn i
@@ -100,11 +108,13 @@ theorem _root_.Module.End.bijOn_sub_one_of_pow_mem_lattice_succ
   have hb := U.toAddMonoidHom.sub_id_bijective_of_tendsto_iterate_zero hcont fun x ↦ by
     simpa only [LinearMap.toAddMonoidHom_coe, pow_apply_eq_iterate] using
       tendsto_pow_zero_of_mem_lattice_succ U hU x
-  apply ((T ^ r).bijOn_sub_one_iff_bijective_restrict hr).mpr
-  have he : ⇑(U.toAddMonoidHom - AddMonoidHom.id S) = ⇑(U - 1) := by
+  have hmr : ∀ x ∈ S, (T ^ r - 1) x ∈ S := fun x hx ↦ S.sub_mem (hr x hx) hx
+  apply (LinearMap.bijective_restrict_iff (f := T ^ r - 1) (p := S) (q := S) hmr).mp
+  have he : ⇑(U.toAddMonoidHom - AddMonoidHom.id S) = ⇑((T ^ r - 1).restrict hmr) := by
     funext x
-    simp only [sub_apply, LinearMap.toAddMonoidHom_coe, AddMonoidHom.id_apply,
-      LinearMap.sub_apply, one_apply_eq_self]
+    apply Subtype.ext
+    simp only [sub_apply, Submodule.coe_sub, LinearMap.toAddMonoidHom_coe, AddMonoidHom.id_apply,
+      U, LinearMap.coe_restrict_apply, LinearMap.sub_apply, one_apply_eq_self]
   rwa [he] at hb
 
 /-- If a positive iterate of a Laurent-series operator raises every lower bound on exponents,

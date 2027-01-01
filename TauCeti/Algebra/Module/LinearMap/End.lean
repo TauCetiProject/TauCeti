@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Ring.Units
 import TauCeti.LinearAlgebra.End.Restrict
 
@@ -129,34 +130,25 @@ namespace Module.End
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] (T : Module.End R M)
   {S : Submodule R M}
 
-/-- On an invariant submodule, bijectivity of the difference is equivalent to
-bijectivity of the difference of the restricted endomorphism and the identity. -/
-theorem bijOn_sub_one_iff_bijective_restrict (hS : ∀ x ∈ S, T x ∈ S) :
-    Set.BijOn ⇑(T - 1) (S : Set M) S ↔
-      Function.Bijective ⇑((T.restrict hS : Module.End R S) - 1) := by
-  have hm : Set.MapsTo ⇑(T - 1) (S : Set M) S := fun x hx ↦ S.sub_mem (hS x hx) hx
-  have h₁ := LinearMap.restrict_eq_one_of_forall_apply_eq
-    (F := (1 : Module.End R M)) (D := S) (fun _ _ ↦ rfl)
-  have he : hm.restrict _ _ _ = ⇑((T.restrict hS : Module.End R S) - 1) := by
-    rw [← h₁, LinearMap.restrict_sub (f := T) (g := (1 : Module.End R M))
-      (p := S) (q := S) hS (fun _ hx ↦ hx) hm]
-    funext x
-    apply Subtype.ext
-    exact (hm.val_restrict_apply x).trans
-      (LinearMap.coe_restrict_apply (f := T - 1) (p := S) (q := S) hm x).symm
-  rw [← he]
-  exact ⟨fun h ↦ h.bijective, fun h ↦
-    ⟨hm, hm.restrict_inj.mp h.1, hm.restrict_surjective_iff.mp h.2⟩⟩
-
 /-- If a power of an endomorphism minus the identity is bijective on an invariant
 submodule, then so is the endomorphism minus the identity. -/
 theorem bijOn_sub_one_of_pow_sub_one (hS : ∀ x ∈ S, T x ∈ S) {r : ℕ}
     (h : Set.BijOn ⇑(T ^ r - 1) (S : Set M) S) :
     Set.BijOn ⇑(T - 1) (S : Set M) S := by
-  apply (T.bijOn_sub_one_iff_bijective_restrict hS).mpr
+  have hm : ∀ x ∈ S, (T - 1) x ∈ S := fun x hx ↦ S.sub_mem (hS x hx) hx
+  have hS' := pow_apply_mem_of_forall_mem r hS
+  have hm' : ∀ x ∈ S, (T ^ r - 1) x ∈ S := fun x hx ↦ S.sub_mem (hS' x hx) hx
+  have h₁ := LinearMap.restrict_eq_one_of_forall_apply_eq
+    (F := (1 : Module.End R M)) (D := S) (fun _ _ ↦ rfl)
+  have hsub {U : Module.End R M} (hU : ∀ x ∈ S, U x ∈ S) (hU' : ∀ x ∈ S, (U - 1) x ∈ S) :
+      (U - 1).restrict hU' = (U.restrict hU : Module.End R S) - 1 := by
+    rw [← h₁, LinearMap.restrict_sub (f := U) (g := (1 : Module.End R M))
+      (p := S) (q := S) hU (fun _ hx ↦ hx) hU']
+  refine (LinearMap.bijective_restrict_iff (f := T - 1) (p := S) (q := S) hm).mp ?_
+  rw [hsub hS hm]
   apply sub_one_bijective_of_pow_sub_one_bijective _ (r := r)
-  rw [pow_restrict]
-  exact ((T ^ r).bijOn_sub_one_iff_bijective_restrict _).mp h
+  rw [pow_restrict, ← hsub hS' hm']
+  exact (LinearMap.bijective_restrict_iff (f := T ^ r - 1) (p := S) (q := S) hm').mpr h
 
 end Module.End
 
