@@ -38,6 +38,8 @@ theorem weightSpace_listTensor_eq_top {R : Type u} [CommSemiring R]
     {f : ι → X} (hY : ∀ j, weightSpace (Y j) π.toCoalgHom (f j) = ⊤) (l : List ι) :
     weightSpace (listTensor Y l : FGComoduleCat.{u, v, u} R C) π.toCoalgHom (l.map f).prod = ⊤ := by
   classical
+  -- By definition, the tensor unit in `FGComoduleCat` is `R` with the trivial coaction, and the
+  -- tensor product is the tensor product of comodules.
   induction l with
   | nil => exact (weightSpace_trivial (V := R) π 1).trans (ite_eq_left rfl)
   | cons j l ih => exact weightSpace_tensor_eq_top (hY j) ih

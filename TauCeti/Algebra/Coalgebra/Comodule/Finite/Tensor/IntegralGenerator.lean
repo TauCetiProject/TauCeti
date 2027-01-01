@@ -22,9 +22,9 @@ sequences which split over `A`. We also require that the resolution has bounded 
 form that the matrix coefficients of all its terms lie in one finitely generated submodule of the
 coordinate ring. So infinite resolutions are allowed, but only finitely many weights occur in them.
 
-Generation in this sense makes no use of division by integers or of complete reducibility. Consider a
-property of finite projective representations which passes from the tensor powers of `A ⊗ U` to the
-thick tensor hull of `A ⊗ U`, and from the terms of a left resolution with bounded matrix
+Generation in this sense makes no use of division by integers or of complete reducibility. Consider
+a property of finite projective representations which passes from the tensor powers of `A ⊗ U` to
+the thick tensor hull of `A ⊗ U`, and from the terms of a left resolution with bounded matrix
 coefficients to the representation that it resolves. Such a property can be checked on the tensor
 powers of `A ⊗ U`.
 

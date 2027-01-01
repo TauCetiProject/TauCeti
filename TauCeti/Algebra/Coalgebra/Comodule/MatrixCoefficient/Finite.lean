@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
@@ -63,9 +63,8 @@ theorem exists_fg_matrixCoefficientSubmodule_le [Module.Finite R M] :
   obtain ⟨P, hP, h⟩ := (coact (R := R) (C := C) (M := M)).exists_fg_forall_mem_range_lTensor
   refine ⟨P, hP, matrixCoefficientSubmodule_le fun φ m ↦ ?_⟩
   obtain ⟨t, ht⟩ := h m
-  rw [matrixCoefficient_def, ← ht, ← LinearMap.comp_apply, LinearMap.map_comp_lTensor,
-    LinearMap.id_comp, ← LinearEquiv.coe_toLinearMap, ← LinearMap.comp_apply,
-    CoassocSimps.lid_comp_map]
+  rw [matrixCoefficient_def, ← ht, ← LinearMap.rTensor_def, ← LinearMap.lTensor_rTensor_comm,
+    LinearMap.lid_lTensor_apply]
   exact Submodule.coe_mem _
 
 /-- Over a projective coalgebra, finitely many elements spanned by matrix coefficients of a

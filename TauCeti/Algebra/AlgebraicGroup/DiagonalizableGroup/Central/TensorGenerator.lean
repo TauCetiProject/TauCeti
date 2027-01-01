@@ -17,7 +17,7 @@ import TauCeti.Data.List.Gordan
 /-!
 # Integral tensor generators of quotients by central diagonalizable subgroups
 
-Let `G = Spec C` be a flat affine group over a commutative ring `R`, and let `Q = Spec B` be the
+Let `G = Spec C` be an affine group over a commutative ring `R`, and let `Q = Spec B` be the
 quotient of `G` by the image of a central homomorphism `D(X) → G` from a diagonalizable group. We
 show that if `G` has an integral tensor generator `U`, then so does `Q`.
 
@@ -66,7 +66,6 @@ variable {B : Type y} [CommRing B] [HopfAlgebra R B] {C : Type v} [CommRing C] [
   {X : Type x} [CommGroup X] {π : C →ₐc[R] MonoidAlgebra R X} {i : B →ₐc[R] C}
   (h : IsCentralQuotient π i)
 include h
-variable [Module.Flat R C]
 
 /-- **The invariants of what `U` generates.** Let `U` be built from the words in comodules `Y j`
 with only the weight `f j`, and let `S` be a set of words such that every word of weight `1` is a
@@ -118,8 +117,9 @@ theorem exists_forall_tensorThickHull_le_inverseImage_invariants (U : FGComodule
         tensorThickHull ((FGComoduleCat.baseChange R C A).obj U) ≤
           (tensorThickHull ((FGComoduleCat.baseChange R B A).obj U')).inverseImage
             (h.baseChange A).invariants := by
-  obtain ⟨n, x, -, ⟨e⟩⟩ := exists_iso_biproduct_weightFunctor π.toCoalgHom h.map_comul U
-  let Y (k : Fin n) := (weightFunctor π.toCoalgHom h.map_comul (x k)).obj U
+  obtain ⟨T, ⟨e⟩⟩ := exists_iso_biproduct_weightFunctor π.toCoalgHom h.map_comul U
+  let x (k : T) : X := k
+  let Y (k : T) := (weightFunctor π.toCoalgHom h.map_comul (x k)).obj U
   have hY (k) : weightSpace (Y k) π.toCoalgHom (x k) = ⊤ := weightSpace_weightFunctor_obj _
   obtain ⟨S, hS, hS1, hSL⟩ := List.exists_finite_forall_perm_flatten_of_prod_map_eq_one x
   have := hS.to_subtype
@@ -148,7 +148,7 @@ theorem exists_forall_tensorThickHull_le_inverseImage_invariants (U : FGComodule
       (linearlySplitThickClosure _).prop_of_iso (ρ_ (F.obj (Y k)))
         (le_linearlySplitThickClosure _ _ (ObjectProperty.ofObj_apply _ [k]))
 
-/-- **Integral tensor generators of central quotients.** Let `G` be a flat affine group over `R`. If
+/-- **Integral tensor generators of central quotients.** Let `G` be an affine group over `R`. If
 `G` has an integral tensor generator, then so has the quotient of `G` by the image of a central
 homomorphism from a diagonalizable group. -/
 theorem exists_isIntegralTensorGenerator {U : FGComoduleCat.{u, v, u} R C}

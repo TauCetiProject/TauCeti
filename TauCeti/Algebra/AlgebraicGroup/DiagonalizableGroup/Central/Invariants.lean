@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.WeightF
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.EssImage
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
@@ -16,7 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Coalgebra.Hom
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Iso
 
 /-!
 # Quotients by central diagonalizable subgroups and their representations
@@ -29,11 +29,11 @@ of the functions invariant under `D(X)`. We call this
 `TauCeti.DiagonalizableGroup.IsCentralQuotient`.
 
 Restriction along `G → Spec B`, which is `FGComoduleCat.corestrict i`, then identifies the
-representations of `Spec B` with the representations of `G` on which `D(X)` acts trivially. If `C`
-is flat over `R`, the functor `V ↦ V^{D(X)}` of invariants takes values in these, so it gives a
-functor from representations of `G` to representations of `Spec B`, which is left inverse to
-restriction. All of this holds over every commutative ring, for finitely generated comodules, and it
-is compatible with extension of scalars.
+representations of `Spec B` with the representations of `G` on which `D(X)` acts trivially. The
+functor `V ↦ V^{D(X)}` of invariants takes values in these, so it gives a functor from
+representations of `G` to representations of `Spec B`, which is left inverse to restriction. All of
+this holds over every commutative ring, for finitely generated comodules, and `C` need not be flat.
+The property of being such a quotient is stable under extension of scalars.
 
 ## Main definitions
 
@@ -52,7 +52,6 @@ is compatible with extension of scalars.
   `TauCeti.DiagonalizableGroup.IsCentralQuotient.corestrictCompInvariantsIso`: invariants and
   restriction.
 * `TauCeti.DiagonalizableGroup.IsCentralQuotient.exact_invariants_map`,
-  `TauCeti.DiagonalizableGroup.IsCentralQuotient.surjective_invariants_map`,
   `TauCeti.DiagonalizableGroup.IsCentralQuotient.isLinearlySplitExact_invariants_map`: the functor
   of invariants is exact.
 
@@ -115,13 +114,14 @@ theorem of_isEffective {B C : Type v} [CommRing B] [HopfAlgebra R B] [CommRing C
           ((CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff f A n).mpr hn))
         exact ofConv_mul_mapDomain_apply_of_mem_weightSpace_one hc g t
       rw [CommHopfAlgCat.coinvariants_kernelHopfIdeal_eq_range_of_isEffective f heff] at hc'
-      exact hc'
+      obtain ⟨b, hb⟩ := hc'
+      exact ⟨b, hb⟩
 
 variable {π : C →ₐc[R] MonoidAlgebra R X} {i : B →ₐc[R] C} (h : IsCentralQuotient π i)
 include h
 
 /-- The two corestrictions along `π` of the comultiplication agree, because `D(X)` is central. This
-is the hypothesis of `weightSubcomodule` and `weightFunctor`. -/
+is the hypothesis of `weightFunctor`. -/
 theorem map_comul (c : C) :
     TensorProduct.map LinearMap.id π.toCoalgHom.toLinearMap (Coalgebra.comul c) =
       TensorProduct.comm R (MonoidAlgebra R X) C
@@ -165,7 +165,7 @@ theorem baseChange (A : Type*) [CommRing A] [Algebra R A] :
     rw [hC, ← h.range_eq, hi, LinearMap.range_baseChange]
 
 /-- The composite `D(X) → G → Q` is trivial. -/
-theorem comp_eq : π.comp i =
+theorem comp_eq_unitBialgHom_comp_counitBialgHom : π.comp i =
     (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B) := by
   refine comp_eq_unitBialgHom_comp_counitBialgHom_iff.mpr fun b ↦ ?_
   rw [← h.range_eq]
@@ -180,7 +180,8 @@ theorem existsUnique_comp_iff {D : Type*} [Semiring D] [Bialgebra R D] {f : D �
   rw [comp_eq_unitBialgHom_comp_counitBialgHom_iff]
   refine ⟨?_, fun hf ↦ ?_⟩
   · rintro ⟨g, rfl, -⟩ d
-    exact comp_eq_unitBialgHom_comp_counitBialgHom_iff.mp h.comp_eq (g d)
+    exact comp_eq_unitBialgHom_comp_counitBialgHom_iff.mp
+      h.comp_eq_unitBialgHom_comp_counitBialgHom (g d)
   · obtain ⟨r, hr⟩ := h.exists_leftInverse
     have hinj :=
       (Coalgebra.TensorProduct.leftInverse_map (i := i.toCoalgHom) (r := r) hr hr).injective
@@ -188,7 +189,8 @@ theorem existsUnique_comp_iff {D : Type*} [Semiring D] [Bialgebra R D] {f : D �
       obtain ⟨b, hb⟩ := h.range_eq.symm ▸ hf d
       exact ⟨b, hb⟩
     exact ⟨f.codRestrictOfInjectiveTensor i hinj hfi,
-      f.codRestrictOfInjectiveTensor_comp i hinj hfi, fun g hg ↦ BialgHom.eq_codRestrictOfInjectiveTensor hinj hfi hg⟩
+      f.codRestrictOfInjectiveTensor_comp i hinj hfi,
+      fun g hg ↦ BialgHom.eq_codRestrictOfInjectiveTensor hinj hfi hg⟩
 
 /-- On a representation of the quotient, `D(X)` acts trivially. -/
 theorem weightSpace_corestrict_eq_top (E : FGComoduleCat.{u, y, w} R B) :
@@ -196,7 +198,8 @@ theorem weightSpace_corestrict_eq_top (E : FGComoduleCat.{u, y, w} R B) :
   classical
   have hE := weightSpace_corestrict (V := E) i.toCoalgHom π.toCoalgHom 1
   have hπ : π.toCoalgHom.comp i.toCoalgHom = ((Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp
-      (Bialgebra.counitBialgHom R B)).toCoalgHom := congrArg BialgHom.toCoalgHom h.comp_eq
+      (Bialgebra.counitBialgHom R B)).toCoalgHom := 
+    congrArg BialgHom.toCoalgHom h.comp_eq_unitBialgHom_comp_counitBialgHom
   rw [hπ, weightSpace_unitBialgHom_comp_counitBialgHom, ite_eq_left rfl] at hE
   exact hE
 
@@ -212,8 +215,6 @@ theorem exists_corestrict_iso (V : FGComoduleCat.{u, v, w} R C)
 theorem full_corestrict : (corestrict.{u, y, v, w} i.toCoalgHom).Full :=
   h.exists_leftInverse.elim fun _ hr ↦ i.toCoalgHom.full_corestrict_of_leftInverse hr
 
-variable [Module.Flat R C]
-
 /-- **The functor of invariants**, which sends a representation `V` of `G` to the representation
 `V^{D(X)}` of the quotient. It is the weight functor for the trivial weight, lifted along the fully
 faithful restriction functor: see `invariantsCompCorestrictIso`. -/
@@ -222,8 +223,8 @@ noncomputable def invariants : FGComoduleCat.{u, v, w} R C ⥤ FGComoduleCat.{u,
   Functor.essImage.liftFunctor (weightFunctor π.toCoalgHom h.map_comul 1)
     (corestrict i.toCoalgHom) fun V ↦ h.exists_corestrict_iso _ (weightSpace_weightFunctor_obj V)
 
-/-- As a representation of `G`, the representation `V^{D(X)}` is the weight subcomodule of `V` for
-the trivial weight. -/
+/-- As a representation of `G`, the representation `V^{D(X)}` is the direct summand of `V` that
+consists of the vectors of trivial weight. -/
 noncomputable def invariantsCompCorestrictIso :
     h.invariants ⋙ corestrict.{u, y, v, w} i.toCoalgHom ≅
       weightFunctor π.toCoalgHom h.map_comul 1 :=
@@ -236,23 +237,20 @@ noncomputable def corestrictCompWeightFunctorIso :
     corestrict.{u, y, v, w} i.toCoalgHom ⋙ weightFunctor π.toCoalgHom h.map_comul 1 ≅
       corestrict i.toCoalgHom :=
   haveI (E : FGComoduleCat.{u, y, w} R B) : IsIso ((Functor.whiskerLeft (corestrict i.toCoalgHom)
-      (weightFunctorι π.toCoalgHom h.map_comul 1)).app E) := by
-    let f := (weightFunctorι π.toCoalgHom h.map_comul 1).app ((corestrict i.toCoalgHom).obj E)
-    have hf : Function.Bijective f := ⟨weightFunctorι_app_injective, fun v ↦
-      range_weightFunctorι_app.ge (h.weightSpace_corestrict_eq_top E ▸ Submodule.mem_top)⟩
-    have := (isoOfBijective f.hom hf).isIso_hom
-    rwa [isoOfBijective_hom] at this
+      (weightFunctorι π.toCoalgHom h.map_comul 1)).app E) :=
+    isIso_weightFunctorι_app (h.weightSpace_corestrict_eq_top E)
   haveI := NatIso.isIso_of_isIso_app (Functor.whiskerLeft (corestrict.{u, y, v, w} i.toCoalgHom)
       (weightFunctorι π.toCoalgHom h.map_comul 1))
   asIso (Functor.whiskerLeft (corestrict i.toCoalgHom) (weightFunctorι π.toCoalgHom h.map_comul 1))
     ≪≫ Functor.rightUnitor _
 
-/-- The comparison `corestrictCompWeightFunctorIso` is the inclusion of the weight subcomodule. -/
+/-- The comparison `corestrictCompWeightFunctorIso` is the inclusion `V_1 → V`, for the
+restriction `V` of `E`. -/
 @[simp]
 theorem corestrictCompWeightFunctorIso_hom_app (E : FGComoduleCat.{u, y, w} R B) :
     h.corestrictCompWeightFunctorIso.hom.app E =
-      (weightFunctorι π.toCoalgHom h.map_comul 1).app ((corestrict i.toCoalgHom).obj E) :=
-  Category.comp_id _
+      (weightFunctorι π.toCoalgHom h.map_comul 1).app ((corestrict i.toCoalgHom).obj E) := by
+  simp [corestrictCompWeightFunctorIso]
 
 /-- The functor of invariants is left inverse to restriction along `G → Q`. -/
 noncomputable def corestrictCompInvariantsIso :
@@ -263,7 +261,7 @@ noncomputable def corestrictCompInvariantsIso :
       h.corestrictCompWeightFunctorIso ≪≫ (Functor.leftUnitor _).symm
 
 /-- After restriction to `G`, the comparison `corestrictCompInvariantsIso` is the identification of
-the invariants with the weight subcomodule for the trivial weight, followed by its inclusion. -/
+the invariants with the vectors of trivial weight, followed by their inclusion. -/
 @[reassoc (attr := simp)]
 theorem corestrict_map_corestrictCompInvariantsIso_hom_app (E : FGComoduleCat.{u, y, w} R B) :
     (corestrict i.toCoalgHom).map (h.corestrictCompInvariantsIso.hom.app E) =
@@ -282,12 +280,6 @@ theorem exact_invariants_map {U V W : FGComoduleCat.{u, v, w} R C} {f : U ⟶ V}
 instance : h.invariants.{u, v, w, x, y}.Additive :=
   have := Functor.additive_of_iso h.invariantsCompCorestrictIso.symm
   Functor.additive_of_comp_faithful h.invariants (corestrict i.toCoalgHom)
-
-/-- The functor of invariants preserves surjections. -/
-theorem surjective_invariants_map {U V : FGComoduleCat.{u, v, w} R C} {f : U ⟶ V}
-    (hf : Function.Surjective f) : Function.Surjective (h.invariants.map f) := by
-  rw [← exact_zero_iff_surjective (Z := h.invariants.obj V), ← h.invariants.map_zero V V]
-  exact h.exact_invariants_map (exact_zero_iff_surjective.mpr hf)
 
 /-- The functor of invariants preserves linearly split exact sequences. -/
 theorem isLinearlySplitExact_invariants_map {U V W : FGComoduleCat.{u, v, w} R C} {f : U ⟶ V}

@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
-import TauCeti.Algebra.Bialgebra.BiInvariant
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.LinearAlgebra.Submodule.EqOn

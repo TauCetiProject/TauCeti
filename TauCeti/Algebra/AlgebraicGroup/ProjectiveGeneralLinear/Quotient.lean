@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Center.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
-public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+public import TauCeti.RingTheory.TensorProduct.Effective
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import Mathlib.RingTheory.Localization.Away.AdjoinRoot
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
@@ -126,8 +126,7 @@ theorem isEffective_conjugationMap (R : Type u) [CommRing R] :
   have : Module.FaithfullyFlat (coordinateHopfAlgebra n R) S := hφ
   let z' : GeneralLinear.coordinateHopfAlgebra R n →ₐ[coordinateHopfAlgebra n R] S :=
     { z.toRingHom with commutes' := fun x ↦ DFunLike.congr_fun hz x }
-  exact .of_isEffective_tensorProduct_of_faithfullyFlat _ _ S
-    (.of_section (Algebra.TensorProduct.lift (.id S S) z' fun _ _ ↦ .all _ _))
+  exact .of_algHom_of_faithfullyFlat z'
 
 /-- **`GLₙ → PGLₙ` is an fppf quotient map**: over any commutative ring, the comparison from the
 fppf quotient of `GLₙ` by the kernel of the conjugation homomorphism to `PGLₙ` is an isomorphism
