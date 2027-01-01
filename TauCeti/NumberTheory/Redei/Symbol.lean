@@ -10,8 +10,10 @@ public import Mathlib.NumberTheory.RamificationInertia.Galois
 public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.HilbertSymbol.Conic
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
+public import TauCeti.NumberTheory.NumberField.Frobenius
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Data.ZMod.Two
+import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.RingTheory.RamificationInertia.Bijective
 
 /-!
@@ -44,6 +46,9 @@ the Artin symbol is not formalized here.
 
 * `TauCeti.splitDefect_eq_zero_iff_inertiaDeg_eq_one`: for `F` Galois over `ℚ`, the split defect
   can be read off at any prime above `p`.
+* `TauCeti.splitDefect_eq_zero_iff_of_isArithFrobAt`: the split defect at `p` vanishes exactly when
+  a Frobenius element over an intermediate field is trivial, at an unramified prime that lies over
+  a prime of residue degree one.
 * `TauCeti.redeiValue_mul`: for coprime nonzero `c, c'`, the Rédei value at `c c'` is the sum of
   those at `c` and `c'`.
 * `TauCeti.redeiValue_squarefreePart_mul`: the Rédei value is additive on square classes: for
@@ -114,6 +119,21 @@ theorem splitDefect_eq_zero_iff_inertiaDeg_eq_one [NumberField F] [IsGalois ℚ 
     splitDefect F p = 0 ↔ P.inertiaDeg ℤ = 1 := by
   rw [splitDefect_eq_zero_iff,
     Ideal.inertiaDegIn_eq_inertiaDeg (Ideal.span {(p : ℤ)}) P (F ≃ₐ[ℚ] F)]
+
+/-- **The split defect as a Frobenius element.** Let `F` be a number field Galois over `ℚ`, let `K`
+be a subfield, and let `Q` be a prime of `𝓞 F` above `p` that is unramified over `K` and lies over a
+prime of `K` of residue degree one over `ℚ`. Then the split defect of `F` at `p` vanishes exactly
+when a Frobenius element of `F / K` at `Q` is trivial. -/
+theorem splitDefect_eq_zero_iff_of_isArithFrobAt [NumberField F] [IsGalois ℚ F] {K : Type*}
+    [Field K] [Algebra K F] {p : ℕ} (Q : Ideal (𝓞 F)) [Q.IsPrime]
+    [Q.LiesOver (Ideal.span {(p : ℤ)})] [Algebra.IsUnramifiedAt (𝓞 K) Q]
+    (hf : (Q.under (𝓞 K)).inertiaDeg ℤ = 1) {σ : F ≃ₐ[K] F} (hσ : IsArithFrobAt (𝓞 K) σ Q) :
+    splitDefect F p = 0 ↔ σ = 1 := by
+  have : CharZero K := RingHom.charZero (algebraMap K F)
+  have : NumberField K := NumberField.of_tower ℚ F K
+  have : IsGalois K F := IsGalois.tower_top_of_isGalois ℚ K F
+  rw [splitDefect_eq_zero_iff_inertiaDeg_eq_one Q, Ideal.inertiaDeg_tower (Q.under (𝓞 K)) Q, hf,
+    one_mul, ← Ideal.orderOf_eq_inertiaDeg_of_isArithFrobAt Q hσ, orderOf_eq_one_iff]
 
 /-- The archimedean defect is one exactly when `c < 0` and `F` is not totally real. -/
 theorem archDefect_eq_one_iff {c : ℤ} : archDefect F c = 1 ↔ c < 0 ∧ ¬IsTotallyReal F := by

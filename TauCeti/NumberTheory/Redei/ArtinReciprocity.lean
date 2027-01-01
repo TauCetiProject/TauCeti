@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Frobenius
 public import TauCeti.NumberTheory.Redei.SecondKind
 public import TauCeti.NumberTheory.Redei.Symbol
 import Mathlib.Tactic.NormNum.LegendreSymbol
@@ -13,14 +12,13 @@ import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Data.ZMod.Two
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
-import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.PrimeTorsion
 import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.ProductFormula
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.Ramification
 import TauCeti.NumberTheory.NumberField.ExistsRamified
-import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
+import TauCeti.NumberTheory.NumberField.Frobenius
 import TauCeti.NumberTheory.NumberField.Frobenius.Tower
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.Inertia
@@ -62,18 +60,10 @@ class fields of `K` in the wide and in the narrow sense.
 
 ## Main results
 
-* `TauCeti.splitDefect_eq_zero_iff_of_isArithFrobAt`: the split defect at `p` vanishes exactly when
-  a Frobenius element over an intermediate field is trivial, at an unramified prime that lies over
-  a prime of residue degree one.
-* `TauCeti.IsConicFieldOf.isCoprime_fundamentalDiscriminant`: if a conic field of `(a, b)` is
-  unramified over `ℚ(√(ab))` at every prime, the fundamental discriminants of `a` and `b` are
-  coprime.
-* `TauCeti.IsConicFieldOf.redeiValue_neg_mul_eq_zero`: such a conic field has Rédei value `0` at
-  `-ab`.
-* `Int.IsSecondKind.isRedeiAdmissible`: for a decomposition of the second kind, the squarefree parts
-  `a`, `b` of the two factors and `-ab` form an admissible triple.
-* `Int.IsSecondKind.redeiValue_neg_squarefreePart_eq_zero`: the Rédei symbol of this triple
-  vanishes.
+* `TauCeti.IsConicFieldOf.redeiValue_neg_mul_eq_zero`: if a conic field of `(a, b)` is unramified
+  over `ℚ(√(ab))` at every prime, it has Rédei value `0` at `-ab`.
+* `Int.IsSecondKind.redeiValue_neg_squarefreePart_eq_zero`: for a decomposition of the second
+  kind, the Rédei symbol of the squarefree parts `a`, `b` of the two factors and `-ab` vanishes.
 
 ## References
 
@@ -88,20 +78,6 @@ open IntermediateField IsDedekindDomain NumberField TauCeti.Multiquadratic
 open TauCeti.ClassFieldTheory NumberField.InfinitePlace
 
 namespace TauCeti
-
-/-! ### The split defect and Frobenius elements -/
-
-/-- **The split defect as a Frobenius element.** Let `F` be a number field Galois over `ℚ`, let `K`
-be a subfield, and let `Q` be a prime of `𝓞 F` above `p` that is unramified over `K` and lies over a
-prime of `K` of residue degree one over `ℚ`. Then the split defect of `F` at `p` vanishes exactly
-when a Frobenius element of `F / K` at `Q` is trivial. -/
-theorem splitDefect_eq_zero_iff_of_isArithFrobAt {F : Type*} [Field F] [NumberField F]
-    [IsGalois ℚ F] {K : Type*} [Field K] [NumberField K] [Algebra K F] [IsGalois K F] {p : ℕ}
-    (Q : Ideal (𝓞 F)) [Q.IsPrime] [Q.LiesOver (Ideal.span {(p : ℤ)})]
-    [Algebra.IsUnramifiedAt (𝓞 K) Q] (hf : (Q.under (𝓞 K)).inertiaDeg ℤ = 1) {σ : F ≃ₐ[K] F}
-    (hσ : IsArithFrobAt (𝓞 K) σ Q) : splitDefect F p = 0 ↔ σ = 1 := by
-  rw [splitDefect_eq_zero_iff_inertiaDeg_eq_one Q, Ideal.inertiaDeg_tower (Q.under (𝓞 K)) Q, hf,
-    one_mul, ← Ideal.orderOf_eq_inertiaDeg_of_isArithFrobAt Q hσ, orderOf_eq_one_iff]
 
 /-! ### Local Artin symbols of the square root of the radicand -/
 
@@ -134,24 +110,11 @@ private theorem adjoin_eq_top (hK : Module.finrank ℚ K = 2) (hd : Squarefree d
   IntermediateField.adjoin_simple_eq_top_of_finrank_eq_two_of_not_isSquare hK
     (a := (d : ℚ)) (by simpa using hδ) (hd.isSquare_intCast_rat_iff_eq_one.not.mpr hd1)
 
-omit [NumberField F] [Algebra K F] in
-/-- A prime dividing `d` ramifies in `ℚ(√d)`. -/
-private theorem mem_ramifiedPrimes_of_dvd (hK : Module.finrank ℚ K = 2) (hd : Squarefree d)
-    (hd1 : d ≠ 1) (hδ : (δ : K) ^ 2 = d) {p : ℕ} [hp : Fact p.Prime] (hpd : (p : ℤ) ∣ d) :
-    p ∈ ramifiedPrimes K := by
-  obtain ⟨P, _, -, _⟩ := NumberField.exists_prime_ne_zero_liesOver (K := K) p hp.out
-  have htop : Algebra.adjoin ℚ {(δ : K)} = ⊤ :=
-    Algebra.adjoin_eq_top_of_intermediateField (fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x)
-      (adjoin_eq_top hK hd hd1 hδ)
-  rw [NumberField.mem_ramifiedPrimes_iff_ramificationIdx_eq_two hK P,
-    ramificationIdx_eq_ite_dvd_fundamentalDiscriminant hd (by simpa using hδ) htop hp.out,
-    ite_eq_left (hpd.trans (dvd_fundamentalDiscriminant d))]
-
-/-- A product over the finite places of `ℚ(√d)` whose factors are trivial at the places above the
-primes not dividing `d` is a product over the primes `p ∣ d`, each of which has a single place
-above it. -/
+/-- Let `K` be a quadratic field containing `√d`. A product over the finite places of `K` whose
+factors are trivial at the places above the primes not dividing `d` is a product over the primes
+`p ∣ d`, each of which has a single place above it. -/
 private theorem exists_finprod_eq_prod_primeFactors (hK : Module.finrank ℚ K = 2)
-    (hd : Squarefree d) (hd1 : d ≠ 1) (hδ : (δ : K) ^ 2 = d) {M : Type*} [CommMonoid M]
+    (hd : Squarefree d) (hδ : (δ : K) ^ 2 = d) {M : Type*} [CommMonoid M]
     (f : HeightOneSpectrum (𝓞 K) → M)
     (hf : ∀ (v : HeightOneSpectrum (𝓞 K)) (p : ℕ) [Fact p.Prime]
       [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})], ¬(p : ℤ) ∣ d → f v = 1) :
@@ -183,7 +146,8 @@ private theorem exists_finprod_eq_prod_primeFactors (hK : Module.finrank ℚ K =
     ⟨hp, Int.natCast_dvd.mp hpd, Int.natAbs_ne_zero.mpr hd.ne_zero⟩
   have h2 : (g p).asIdeal ∈ (Ideal.span {(p : ℤ)}).primesOver (𝓞 K) := ⟨(g p).isPrime, hg p hmem⟩
   rw [NumberField.primesOver_eq_singleton_of_mem_ramifiedPrimes hK
-    (mem_ramifiedPrimes_of_dvd hK hd hd1 hδ hpd) v.asIdeal] at h2
+    (mem_ramifiedPrimes_of_dvd_of_not_sq_dvd hp hpd
+      (Int.squarefree_iff_prime_sq_not_dvd.mp hd p hp) (by simpa using hδ)) v.asIdeal] at h2
   exact Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨p, hmem, HeightOneSpectrum.ext h2⟩)
 
 variable [IsGalois K F]
@@ -226,14 +190,16 @@ private theorem sq_eq_one_of_isArithFrobAt [IsGalois ℚ F] [IsMulCommutative Ga
   have hram : ¬Q.asIdeal.inertia Gal(F/ℚ) ≤ C := by
     rw [← NumberField.ramificationIdx_under_eq_one_iff_inertia_le (F := K) C Q.asIdeal Q.isPrime,
       NumberField.ramificationIdx_eq_two_of_mem_ramifiedPrimes hK
-        (mem_ramifiedPrimes_of_dvd hK hd hd1 hδ hpd) (Q.asIdeal.under (𝓞 K))]
+        (mem_ramifiedPrimes_of_dvd_of_not_sq_dvd hp.out hpd
+          (Int.squarefree_iff_prime_sq_not_dvd.mp hd p hp.out) (by simpa using hδ))
+        (Q.asIdeal.under (𝓞 K))]
     decide
   obtain ⟨τ, hτ, hτC⟩ := not_le_iff_exists_mem_notMem.mp hram
   have hcomm : Commute τ (σ.restrictScalars ℚ) :=
     hunr.commute_of_mem_inertia Q.asIdeal hτ hσ.mem_stabilizer
   have hσC : ∀ g ∈ C, Commute g (σ.restrictScalars ℚ) := by
     rintro _ ⟨g, rfl⟩
-    exact Commute.map (show Commute g σ from mul_comm g σ) (AlgEquiv.restrictScalarsHom ℚ)
+    exact (Commute.all g σ).map (AlgEquiv.restrictScalarsHom ℚ)
   have hcenter : σ.restrictScalars ℚ ∈ Subgroup.center Gal(F/ℚ) := by
     refine Subgroup.mem_center_iff.mpr fun g ↦ ?_
     by_cases hg : g ∈ C
@@ -264,7 +230,8 @@ private theorem localArtinAt_of_dvd [IsGalois ℚ F] [IsMulCommutative Gal(F/K)]
   have := hur w
   have : w.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) :=
     Ideal.LiesOver.trans w.asIdeal (w.under (𝓞 K)).asIdeal _
-  have hram := mem_ramifiedPrimes_of_dvd hK hd hd1 hδ hpd
+  have hram := mem_ramifiedPrimes_of_dvd_of_not_sq_dvd hp.out hpd
+    (Int.squarefree_iff_prime_sq_not_dvd.mp hd p hp.out) (by simpa using hδ)
   have hf := NumberField.inertiaDeg_eq_one_of_mem_ramifiedPrimes hK hram (w.under (𝓞 K)).asIdeal
   have hval : padicValInt p d = 1 := by
     rw [padicValInt, ← Nat.factorization_def _ hp.out, Nat.factorization_eq_one_of_squarefree
@@ -351,7 +318,7 @@ private theorem redeiValue_neg_eq_zero [IsGalois ℚ F] [IsCyclic Gal(F/K)]
     isCyclic_of_surjective _ (Group.Abelianization.surjective_of Gal(F/K))
   let f (v : HeightOneSpectrum (𝓞 K)) : Group.Abelianization Gal(F/K) :=
     localArtinAt K F v (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom δ)
-  obtain ⟨g, hg, hprod⟩ := exists_finprod_eq_prod_primeFactors hK hd hd1 hδ f
+  obtain ⟨g, hg, hprod⟩ := exists_finprod_eq_prod_primeFactors hK hd hδ f
     fun v p _ _ h ↦ localArtinAt_eq_one_of_not_dvd hδ hur v h
   have hfin (p : ℕ) (hp : p ∈ d.natAbs.primeFactors) :
       f (g p) ^ 2 = 1 ∧ (f (g p) = 1 ↔ splitDefect F p = 0) := by
@@ -384,63 +351,6 @@ namespace IsConicFieldOf
 
 variable {a b : ℤ} {x y z : ℚ}
 
-/-- Let `a` and `b` be squarefree integers with a conic field that is unramified over `ℚ(√(ab))` at
-every prime. Then the fundamental discriminants of `a` and `b` are coprime. -/
-theorem isCoprime_fundamentalDiscriminant {F : Type*} [Field F] [Algebra ℚ F]
-    (h : IsConicFieldOf (a : ℚ) b x y z F) (ha : Squarefree a) (hb : Squarefree b)
-    (hur : ∀ (p : ℕ) [Fact p.Prime], IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F p) :
-    IsCoprime (fundamentalDiscriminant a) (fundamentalDiscriminant b) := by
-  have : CharZero F := algebraRat.charZero F
-  obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
-  rw [Int.isCoprime_iff_gcd_eq_one, Nat.eq_one_iff_not_exists_prime_dvd]
-  intro p hp hpg
-  have : Fact p.Prime := ⟨hp⟩
-  have hpa := (Int.natCast_dvd_natCast.mpr hpg).trans (Int.gcd_dvd_left _ _)
-  have hpb := (Int.natCast_dvd_natCast.mpr hpg).trans (Int.gcd_dvd_right _ _)
-  have h1 := h.kroneckerSym_fundamentalDiscriminant_eq_one
-    (Int.squarefree_iff_prime_sq_not_dvd.mp ha p hp)
-    (Int.squarefree_iff_prime_sq_not_dvd.mp hb p hp) hpa (hur p)
-  have h0 := kroneckerSym_eq_zero_iff.not.mp (h1.trans_ne one_ne_zero)
-  have hdvd := Int.dvd_coe_gcd hpb (dvd_refl (p : ℤ))
-  rw [not_not.mp h0] at hdvd
-  exact hp.not_dvd_one (Int.natCast_dvd_natCast.mp hdvd)
-
-/-- A conic field of `(a, b)` is cyclic over `ℚ(√(ab))`, for squarefree integers `a` and `b`. If
-`a = 1` or `b = 1`, its degree over `ℚ(√(ab))` is at most two. -/
-private theorem isCyclic_algEquiv_adjoin_mul_of_squarefree {F : Type*} [Field F] [NumberField F]
-    (h : IsConicFieldOf (a : ℚ) b x y z F) (ha : Squarefree a) (hb : Squarefree b) {sa sb r : F}
-    (hsa : sa ^ 2 = algebraMap ℚ F a) (hsb : sb ^ 2 = algebraMap ℚ F b)
-    (hr : r ^ 2 = algebraMap ℚ F x + algebraMap ℚ F y * sa) (htop : adjoin ℚ {sa, sb, r} = ⊤) :
-    IsCyclic Gal(F/ℚ⟮sa * sb⟯) := by
-  by_cases hab : a ≠ 1 ∧ b ≠ 1
-  · exact h.isCyclic_algEquiv_adjoin_mul (ha.isSquare_intCast_rat_iff_eq_one.not.mpr hab.1)
-      (hb.isSquare_intCast_rat_iff_eq_one.not.mpr hab.2) hsa hsb
-  have hmem := mem_adjoin_simple_self ℚ (sa * sb)
-  -- One of `√a` and `√b` is `± 1`, so both lie in `ℚ(√a √b)`.
-  have hs : sa ∈ ℚ⟮sa * sb⟯ ∧ sb ∈ ℚ⟮sa * sb⟯ := by
-    rw [not_and_or, not_not, not_not] at hab
-    rcases hab with rfl | rfl
-    · obtain rfl | rfl := sq_eq_sq_iff_eq_or_eq_neg.mp (show sa ^ 2 = 1 ^ 2 by simpa using hsa) <;>
-        simpa [one_mem, neg_mem_iff] using hmem
-    · obtain rfl | rfl := sq_eq_sq_iff_eq_or_eq_neg.mp (show sb ^ 2 = 1 ^ 2 by simpa using hsb) <;>
-        simpa [one_mem, neg_mem_iff] using hmem
-  have hgen : adjoin ℚ⟮sa * sb⟯ {r} = ⊤ := by
-    rw [← restrictScalars_eq_top_iff (K := ℚ), eq_top_iff, ← htop, adjoin_le_iff]
-    rintro _ (rfl | rfl | rfl)
-    · exact (adjoin ℚ⟮_ * sb⟯ {r}).algebraMap_mem ⟨_, hs.1⟩
-    · exact (adjoin ℚ⟮sa * _⟯ {r}).algebraMap_mem ⟨_, hs.2⟩
-    · exact mem_adjoin_simple_self _ _
-  have hle : Module.finrank ℚ⟮sa * sb⟯ F ≤ 2 :=
-    TauCeti.IntermediateField.finrank_le_of_adjoin_simple_eq_top_of_pow_mem hgen two_ne_zero
-      ⟨algebraMap ℚ _ x + algebraMap ℚ _ y * ⟨sa, hs.1⟩, by simp [hr]⟩
-  have := h.isGalois
-  have : IsGalois ℚ⟮sa * sb⟯ F := IsGalois.tower_top_of_isGalois ℚ _ F
-  have hcard := (IsGalois.card_aut_eq_finrank ℚ⟮sa * sb⟯ F).trans_le hle
-  interval_cases hn : Nat.card Gal(F/ℚ⟮sa * sb⟯)
-  · exact absurd hn Nat.card_pos.ne'
-  · exact isCyclic_of_card_dvd_prime (p := 2) (hn ▸ one_dvd 2)
-  · exact isCyclic_of_prime_card (p := 2) hn
-
 /-- The version of `TauCeti.IsConicFieldOf.redeiValue_neg_mul_eq_zero` for fields in the lowest
 universe, where the local Artin symbols are defined. -/
 private theorem redeiValue_neg_mul_eq_zero_aux {F : Type} [Field F] [NumberField F]
@@ -454,7 +364,7 @@ private theorem redeiValue_neg_mul_eq_zero_aux {F : Type} [Field F] [NumberField
       (dvd_fundamentalDiscriminant b), ha, hb⟩
   have hpart : ((a : ℚ) * b).squarefreePart = a * b := by
     rw [← Int.cast_mul, Rat.squarefreePart_intCast_of_squarefree hab]
-  obtain ⟨-, -, sa, sb, r, hsa, hsb, hr, htop⟩ := isConicFieldOf_iff.mp h
+  obtain ⟨-, -, sa, sb, -, hsa, hsb, -⟩ := isConicFieldOf_iff.mp h
   have hs : (sa * sb) ^ 2 = algebraMap ℚ F ((a * b : ℤ) : ℚ) := by
     rw [mul_pow, hsa, hsb, Int.cast_mul, map_mul]
   have hs0 : sa * sb ≠ 0 := fun h0 ↦ by
@@ -484,7 +394,7 @@ private theorem redeiValue_neg_mul_eq_zero_aux {F : Type} [Field F] [NumberField
       (Module.Free.bijective_algebraMap_of_finrank_eq_one hF))
     rw [hab1, redeiValue_neg_one_eq_zero_iff]
     infer_instance
-  have := h.isCyclic_algEquiv_adjoin_mul_of_squarefree ha hb hsa hsb hr htop
+  have := h.isCyclic_algEquiv_adjoin_mul hsa hsb
   exact redeiValue_neg_eq_zero (K := ℚ⟮sa * sb⟯)
     (δ := Units.mk0 (AdjoinSimple.gen ℚ (sa * sb)) fun h0 ↦ hs0 (congrArg Subtype.val h0))
     (TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare hs
@@ -519,49 +429,6 @@ open TauCeti
 namespace Int.IsSecondKind
 
 variable {D d₁ : ℤ}
-
-/-- If `d₁` is of the second kind, then the squarefree part of `D` is the product of those of `d₁`
-and `D / d₁`. -/
-theorem squarefreePart_eq_mul (h : IsSecondKind D d₁) : (D : ℚ).squarefreePart =
-    (d₁ : ℚ).squarefreePart * ((D / d₁ : ℤ) : ℚ).squarefreePart := by
-  rw [h.dvd.squarefreePart_intCast_eq, ← Int.cast_mul, Rat.squarefreePart_intCast_of_squarefree]
-  exact _root_.squarefree_mul_iff.mpr ⟨isRelPrime_iff_isCoprime.mpr <|
-      h.isCoprime.of_isCoprime_of_dvd_left (Rat.squarefreePart_intCast_dvd _)
-        |>.of_isCoprime_of_dvd_right (Rat.squarefreePart_intCast_dvd _),
-    Rat.squarefree_squarefreePart (Int.cast_ne_zero.mpr h.isFundamentalDiscr.ne_zero),
-    Rat.squarefree_squarefreePart (Int.cast_ne_zero.mpr h.isFundamentalDiscr_div.ne_zero)⟩
-
-/-- **An admissible triple.** If `d₁` is of the second kind, `a` and `b` are the squarefree parts of
-`d₁` and `D / d₁`, and `d = ab` is that of `D`, then the triple `(a, b, -d)` is admissible. -/
-theorem isRedeiAdmissible (h : IsSecondKind D d₁) :
-    IsRedeiAdmissible (d₁ : ℚ).squarefreePart ((D / d₁ : ℤ) : ℚ).squarefreePart
-      (-(D : ℚ).squarefreePart) := by
-  have h1 := h.isFundamentalDiscr
-  have h2 := h.isFundamentalDiscr_div
-  have ha := h1.squarefreePart_eq_one_iff.not.mpr h.ne_one
-  have hb := h2.squarefreePart_eq_one_iff.not.mpr h.div.ne_one
-  have hsa := Rat.squarefree_squarefreePart (Int.cast_ne_zero.mpr h1.ne_zero : (d₁ : ℚ) ≠ 0)
-  have hsb := Rat.squarefree_squarefreePart
-    (Int.cast_ne_zero.mpr h2.ne_zero : ((D / d₁ : ℤ) : ℚ) ≠ 0)
-  have hsol := h.conicSymbol_eq_one
-  have hmul := h.squarefreePart_eq_mul
-  -- `(a, -ab) = (a, b)`, since `-a` is a norm from `ℚ(√a)`.
-  have hneg {r s : ℤ} (hr : r ≠ 0) (hs : s ≠ 0) :
-      conicSymbol ℚ (r : ℚ) ((-(r * s) : ℤ) : ℚ) = conicSymbol ℚ (r : ℚ) s := by
-    have := conicSymbol_eq_hilbertSymbol two_ne_zero (Units.mk0 (r : ℚ) (Int.cast_ne_zero.mpr hr))
-    have h3 := hilbertSymbol_neg_self_mul (Units.mk0 (r : ℚ) (Int.cast_ne_zero.mpr hr))
-      (Units.mk0 (s : ℚ) (Int.cast_ne_zero.mpr hs))
-    rw [← this, ← this] at h3
-    simpa using h3
-  refine ⟨hsa, hsb, (Rat.squarefree_squarefreePart
-    (Int.cast_ne_zero.mpr h.isFundamentalDiscr_self.ne_zero)).neg, ha, hb, fun h3 ↦ ?_, hsol, ?_,
-    ?_, ?_⟩
-  · rw [hmul, neg_eq_iff_eq_neg, Int.mul_eq_neg_one_iff_eq_one_or_neg_one] at h3
-    exact h3.elim (fun h3 ↦ ha h3.1) fun h3 ↦ hb h3.2
-  · rw [hmul, hneg hsa.ne_zero hsb.ne_zero, hsol]
-  · rw [hmul, mul_comm, hneg hsb.ne_zero hsa.ne_zero, conicSymbol_comm, hsol]
-  · rw [h1.fundamentalDiscriminant_squarefreePart, h2.fundamentalDiscriminant_squarefreePart,
-      Int.isCoprime_iff_gcd_eq_one.mp h.isCoprime, Nat.cast_one, Int.one_gcd]
 
 /-- **The Rédei symbol `[d₁, d₂, -d]` of a decomposition of the second kind vanishes.** Let `d₁` be
 of the second kind, let `a` and `b` be the squarefree parts of `d₁` and `D / d₁`, and let `d = ab`

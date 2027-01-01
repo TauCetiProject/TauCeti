@@ -47,13 +47,14 @@ This is the missing input flagged as a TODO of `Mathlib/RingTheory/Polynomial/Mo
 `Polynomial.Splits.surjective_toPermHom_of_iSup_inertia_eq_top` takes generation by inertia
 subgroups as a hypothesis.
 
-The second half of the file draws the consequence that genus theory needs. If `M` is abelian over
-`ℚ` and unramified at all finite places over the fixed field `F` of a subgroup `H`, then the
-inertia subgroup of a prime of `𝓞 M` meets `Gal(M/F)` trivially, so every element of it is killed
-by the index of `H`. Generation by inertia promotes this to all of `Gal(M/ℚ)`, whose exponent
-therefore divides `H.index = [F : ℚ]`. Taking `F` quadratic is the classical first step towards
-the genus field being multiquadratic; the passage from exponent `2` to a compositum of quadratic
-fields is Kummer theory over `ℚ` and is not formalised here.
+The second half of the file draws a consequence for central elements. Let `H` be a commutative
+subgroup of `G` such that `K` is unramified at all finite places over the fixed field `F` of `H`.
+Then every inertia subgroup meets `H` trivially, so the transfer `G →* H` is trivial on the inertia
+subgroups, and hence on all of `G`. On a central element the transfer is the power by `H.index`, so
+central elements are killed by `H.index = [F : ℚ]`. If `G` is abelian, this says that the exponent
+of `G` divides `[F : ℚ]`, which is what genus theory needs. Taking `F` quadratic is the classical
+first step towards the genus field being multiquadratic; the passage from exponent `2` to a
+compositum of quadratic fields is Kummer theory over `ℚ` and is not formalised here.
 
 ## Main results
 

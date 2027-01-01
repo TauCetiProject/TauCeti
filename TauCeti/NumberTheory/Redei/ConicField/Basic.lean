@@ -16,6 +16,7 @@ import TauCeti.Algebra.Group.Even
 import TauCeti.Algebra.Squarefree
 import TauCeti.Data.Rat.PrimitiveDenominator
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.FieldTheory.SplittingField.Basic
 
@@ -43,7 +44,7 @@ conic fields in characteristic not two:
   `K(√a)` does not change the conic field;
 * `TauCeti.IsConicFieldOf.isCyclic_algEquiv_adjoin_mul` and
   `TauCeti.IsConicFieldOf.finrank_adjoin_mul`: for any square roots `sa, sb` of `a, b` in `F`,
-  the extension `F / K(sa sb)` is cyclic of degree four;
+  the extension `F / K(sa sb)` is cyclic, and it has degree four if `a, b` are not squares;
 * `TauCeti.IsConicFieldOf.finrank_eq_of_squarefree`: for squarefree integers `a, b ≠ 1`, the
   degree over `ℚ` is `8`, or `4` when `a = b`.
 
@@ -488,16 +489,95 @@ private theorem sq_apply_eq_neg {E : Type*} [Field E] [Algebra K E] [Algebra E F
     rw [h1, map_neg]
     exact neg_eq_iff_eq_neg.mpr (mul_left_cancel₀ hr'0 (by linear_combination -hσrr'))
 
-/-- **The cyclic quartic structure of a conic field.** In characteristic not two, for `a, b` not
-squares and any square roots `sa, sb` of `a, b` in a conic field `F` of `(a, b)`, the extension
-`F / K(sa sb)` is cyclic (of degree four, by `TauCeti.IsConicFieldOf.finrank_adjoin_mul`). -/
-theorem isCyclic_algEquiv_adjoin_mul [NeZero (2 : K)] (h : IsConicFieldOf a b x y z F)
-    (ha : ¬IsSquare a) (hb : ¬IsSquare b) {sa sb : F} (hsa : sa ^ 2 = algebraMap K F a)
-    (hsb : sb ^ 2 = algebraMap K F b) : IsCyclic (F ≃ₐ[K⟮sa * sb⟯] F) := by
-  have hz := h.z_ne_zero ha
-  have hb0 : b ≠ 0 := by rintro rfl; exact hb ⟨0, by simp⟩
+/-- Let `F` be generated over `K` by `s`, `t`, `r`, and let `L` be an intermediate field that
+contains `s` and `t ^ 2`. If `t` and `r ^ 2` lie in `L`, or if `r = 0`, then `F` has degree at most
+two over `L`. -/
+private theorem finrank_le_two_of_adjoin_eq_top (L : IntermediateField K F) {s t r : F}
+    (htop : adjoin K {s, t, r} = ⊤) (hs : s ∈ L) (ht : t ^ 2 ∈ L)
+    (h : t ∈ L ∧ r ^ 2 ∈ L ∨ r = 0) : Module.finrank L F ≤ 2 := by
+  have hgen {u : F} (hu : ({s, t, r} : Set F) ⊆ adjoin L {u}) (hu2 : u ^ 2 ∈ L) :
+      Module.finrank L F ≤ 2 := by
+    refine TauCeti.IntermediateField.finrank_le_of_adjoin_simple_eq_top_of_pow_mem (β := u) ?_
+      two_ne_zero ⟨⟨_, hu2⟩, rfl⟩
+    rw [← restrictScalars_eq_top_iff (K := K), eq_top_iff, ← htop, adjoin_le_iff]
+    exact hu
+  have hL {u v : F} (hv : v ∈ L) : v ∈ adjoin L {u} := (adjoin L {u}).algebraMap_mem ⟨v, hv⟩
+  rcases h with ⟨ht, hr⟩ | rfl
+  · refine hgen (u := r) ?_ hr
+    rintro _ (rfl | rfl | rfl)
+    exacts [hL hs, hL ht, mem_adjoin_simple_self _ _]
+  · refine hgen (u := t) ?_ ht
+    rintro _ (rfl | rfl | rfl)
+    exacts [hL hs, mem_adjoin_simple_self _ _, zero_mem _]
+
+/-- If one of `a`, `b` is a square, a conic field `F` of `(a, b)` has degree at most two over
+`K(sa sb)`, for any square roots `sa, sb` of `a, b` in `F`. -/
+private theorem finrank_adjoin_mul_le_two (h : IsConicFieldOf a b x y z F)
+    (hab : IsSquare a ∨ IsSquare b) {sa sb : F} (hsa : sa ^ 2 = algebraMap K F a)
+    (hsb : sb ^ 2 = algebraMap K F b) : Module.finrank K⟮sa * sb⟯ F ≤ 2 := by
+  obtain ⟨-, hpt, sa₀, sb₀, r, hsa₀, hsb₀, hr, htop⟩ := h
+  have hpt' : algebraMap K F x ^ 2 =
+      (sa₀ * algebraMap K F y) ^ 2 + (sb₀ * algebraMap K F z) ^ 2 := by
+    simp only [mul_pow, hsa₀, hsb₀, ← map_pow, ← map_mul, ← map_add]
+    exact congrArg _ (by linear_combination hpt)
+  have hK (c : K) : algebraMap K F c ∈ K⟮sa * sb⟯ := IntermediateField.algebraMap_mem _ c
+  have hdiv {w : F} {c d : K} (hc : c ≠ 0) (h : (w * algebraMap K F c) ^ 2 = algebraMap K F d ^ 2) :
+      w ∈ K⟮sa * sb⟯ := by
+    have hc' : algebraMap K F c ≠ 0 := (_root_.map_ne_zero _).mpr hc
+    rw [← mul_div_cancel_right₀ w hc']
+    refine div_mem ?_ (hK c)
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp h with h | h <;> rw [h]
+    exacts [hK d, neg_mem (hK d)]
+  have hmem : sa₀ * sb₀ ∈ K⟮sa * sb⟯ := by
+    have := mem_adjoin_simple_self K (sa * sb)
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hsa₀.trans hsa.symm) with h | h <;>
+      rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hsb₀.trans hsb.symm) with h' | h' <;>
+        simpa [h, h', neg_mem_iff] using this
+  have hr2 (h1 : sa₀ ∈ K⟮sa * sb⟯) : r ^ 2 ∈ K⟮sa * sb⟯ :=
+    hr ▸ add_mem (hK x) (mul_mem (hK y) h1)
+  rcases hab with ⟨d, hd⟩ | ⟨d, hd⟩
+  · have h1 : sa₀ ∈ K⟮sa * sb⟯ := hdiv (c := 1) (d := d) one_ne_zero (by simp [hsa₀, hd, sq])
+    refine finrank_le_two_of_adjoin_eq_top _ htop h1 (hsb₀ ▸ hK b) ?_
+    rcases eq_or_ne sa₀ 0 with h0 | h0
+    · rcases eq_or_ne z 0 with rfl | hz
+      · exact .inr (by simpa [h0, show algebraMap K F x = 0 by simpa [h0] using hpt'] using hr)
+      · exact .inl ⟨hdiv hz (by simpa [h0] using hpt'.symm), hr2 h1⟩
+    · exact .inl ⟨by simpa [h0] using mul_mem (inv_mem h1) hmem, hr2 h1⟩
+  · have h1 : sb₀ ∈ K⟮sa * sb⟯ := hdiv (c := 1) (d := d) one_ne_zero (by simp [hsb₀, hd, sq])
+    refine finrank_le_two_of_adjoin_eq_top _ (Set.insert_comm sa₀ sb₀ {r} ▸ htop) h1
+      (hsa₀ ▸ hK a) ?_
+    rcases eq_or_ne sb₀ 0 with h0 | h0
+    · rcases eq_or_ne y 0 with rfl | hy
+      · exact .inr (by simpa [show algebraMap K F x = 0 by simpa [h0] using hpt'] using hr)
+      · have h2 : sa₀ ∈ K⟮sa * sb⟯ := hdiv hy (by simpa [h0] using hpt'.symm)
+        exact .inl ⟨h2, hr2 h2⟩
+    · have h2 : sa₀ ∈ K⟮sa * sb⟯ := by simpa [h0] using mul_mem hmem (inv_mem h1)
+      exact .inl ⟨h2, hr2 h2⟩
+
+/-- In characteristic two a conic field is purely inseparable, and so has no nontrivial
+automorphisms. -/
+private theorem subsingleton_algEquiv_of_two_eq_zero (h : IsConicFieldOf a b x y z F)
+    (h2 : (2 : K) = 0) : Subsingleton (F ≃ₐ[K] F) := by
+  have : CharP F 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero
+    (by rw [← map_ofNat (algebraMap K F) 2, h2, map_zero])
+  obtain ⟨-, -, sa, sb, r, hsa, hsb, hr, htop⟩ := h
+  refine ⟨fun σ τ ↦ TauCeti.IntermediateField.algEquiv_ext_of_adjoin_eq_top htop ?_⟩
+  have hsq {s : F} (hs : σ (s ^ 2) = τ (s ^ 2)) : σ s = τ s :=
+    CharTwo.sq_injective (by simpa using hs)
+  have hσ : σ sa = τ sa := hsq (by rw [hsa, σ.commutes, τ.commutes])
+  rintro _ (rfl | rfl | rfl)
+  exacts [hσ, hsq (by rw [hsb, σ.commutes, τ.commutes]), hsq (by simp [hr, hσ])]
+
+/-- The case of `TauCeti.IsConicFieldOf.isCyclic_algEquiv_adjoin_mul` where `2 ≠ 0` and `a`, `b` are
+not squares: an automorphism over `K(sa sb)` that moves `√a` has order four. -/
+private theorem isCyclic_algEquiv_adjoin_mul_of_not_isSquare [NeZero (2 : K)]
+    (h : IsConicFieldOf a b x y z F) (ha : ¬IsSquare a) (hb : ¬IsSquare b) {sa sb : F}
+    (hsa : sa ^ 2 = algebraMap K F a) (hsb : sb ^ 2 = algebraMap K F b) :
+    IsCyclic (F ≃ₐ[K⟮sa * sb⟯] F) := by
   have := h.finiteDimensional
   have := h.isGalois
+  have hz := h.z_ne_zero ha
+  have hb0 : b ≠ 0 := by rintro rfl; exact hb ⟨0, by simp⟩
   obtain ⟨-, hpt, sa₀, sb₀, r, hsa₀, hsb₀, hr, -⟩ := id h
   have ha0 : a ≠ 0 := by rintro rfl; exact ha ⟨0, by simp⟩
   have hsq : ∀ {u v : F}, u ^ 2 = algebraMap K F a → v ^ 2 = algebraMap K F b →
@@ -538,6 +618,31 @@ theorem isCyclic_algEquiv_adjoin_mul [NeZero (2 : K)] (h : IsConicFieldOf a b x 
     · have := pow_card_eq_one' (x := σ)
       rwa [hcard] at this
   exact isCyclic_of_orderOf_eq_card σ (horder.trans hcard.symm)
+
+/-- **The cyclic structure of a conic field.** For any square roots `sa, sb` of `a, b` in a conic
+field `F` of `(a, b)`, the automorphism group of `F / K(sa sb)` is cyclic. In characteristic not
+two, the extension has degree four if `a` and `b` are not squares
+(`TauCeti.IsConicFieldOf.finrank_adjoin_mul`), and at most two otherwise. In characteristic two the
+group is trivial. -/
+theorem isCyclic_algEquiv_adjoin_mul (h : IsConicFieldOf a b x y z F)
+    {sa sb : F} (hsa : sa ^ 2 = algebraMap K F a) (hsb : sb ^ 2 = algebraMap K F b) :
+    IsCyclic (F ≃ₐ[K⟮sa * sb⟯] F) := by
+  by_cases h2 : (2 : K) = 0
+  · have := h.subsingleton_algEquiv_of_two_eq_zero h2
+    have := (AlgEquiv.restrictScalars_injective K (S := K⟮sa * sb⟯) (A := F) (B := F)).subsingleton
+    exact isCyclic_of_subsingleton
+  have : NeZero (2 : K) := ⟨h2⟩
+  have := h.finiteDimensional
+  have := h.isGalois
+  by_cases hab : IsSquare a ∨ IsSquare b
+  · have hcard := (IsGalois.card_aut_eq_finrank K⟮sa * sb⟯ F).trans_le
+      (h.finrank_adjoin_mul_le_two hab hsa hsb)
+    interval_cases hn : Nat.card (F ≃ₐ[K⟮sa * sb⟯] F)
+    · exact absurd hn Nat.card_pos.ne'
+    · exact isCyclic_of_card_dvd_prime (p := 2) (hn ▸ one_dvd 2)
+    · exact isCyclic_of_prime_card (p := 2) hn
+  obtain ⟨ha, hb⟩ := not_or.mp hab
+  exact h.isCyclic_algEquiv_adjoin_mul_of_not_isSquare ha hb hsa hsb
 
 /-- **Degree of a rational conic field.** For squarefree integers `a, b ≠ 1`, a conic field of
 `(a, b)` over `ℚ` has degree `4` when `a = b` and `8` otherwise. -/
