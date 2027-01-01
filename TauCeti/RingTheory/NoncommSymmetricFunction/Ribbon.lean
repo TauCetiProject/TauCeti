@@ -31,9 +31,10 @@ which adds the last part of `α` to the first part of `β`. The coarsenings of `
 (`Composition.sum_boundaries_subset_append`), and the coarsenings of `α ⊙ β` are the `γ ⊙ δ`
 (`Composition.sum_boundaries_subset_nearAppend`); comparing the signs gives the rule.
 
-The two extreme compositions give the two families of generators: `R_(n) = H_n`, and the ribbon
-function of `(1, …, 1)`, which every composition of `n` is coarser than, is the noncommutative
-elementary symmetric function `E_n`. The second equality follows from the product rule: the sum
+The two extreme compositions give the two families of generators: `R_(n) = H_n` for `n ≥ 1`, and
+the ribbon function of `(1, …, 1)`, which every composition of `n` is coarser than, is the
+noncommutative elementary symmetric function `E_n`. In degree zero the second equality is
+`R_∅ = E₀ = 1`. For `n ≥ 1` it follows from the product rule: the sum
 `∑_{i < n} (-1)^i R_(1^i) H_(n - i)` telescopes to `(-1)^(n - 1) R_(1^n)`, which is the recursion
 `TauCeti.NoncommSymmetricFunction.esymm_eq_neg_sum` for the `E_n`.
 
