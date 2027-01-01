@@ -232,7 +232,8 @@ variable (P hI) in
 `quotientPreAdicHom`, read in the full subcategory `(Adic)`. -/
 def quotientAdicHom (h : (spaYPresheaf P ϖ).IsSheaf) :
     spaYAdicSpace P hI h ⟶ spaXAdicSpace P hI h :=
-  ObjectProperty.homMk (quotientPreAdicHom P hI h)
+  PreAdicSpace.toCyclicQuotientAdicHom (isColimitQuotientPresheafedCofork P hI) h
+    (nonwanderingSet_spaYFrobenius_base P hI) (isLocallyAffinoid_spaYPreAdicSpace P hI)
 
 /-- The morphism of pre-adic spaces underlying Frobenius on the adic space `𝒴` is
 `spaYFrobenius`. -/
@@ -246,13 +247,15 @@ theorem spaYAdicFrobenius_hom (h : (spaYPresheaf P ϖ).IsSheaf) :
 @[simp]
 theorem quotientAdicHom_hom (h : (spaYPresheaf P ϖ).IsSheaf) :
     (quotientAdicHom P hI h).hom = quotientPreAdicHom P hI h :=
-  (rfl)
+  PreAdicSpace.Hom.ext' ((PreAdicSpace.toCyclicQuotient_toHom (isColimitQuotientPresheafedCofork P hI)
+    h (nonwanderingSet_spaYFrobenius_base P hI)).trans (quotientPreAdicHom_toHom h).symm)
 
 /-- **The projection to `𝒳` is Frobenius-invariant** as a morphism of adic spaces. -/
 @[reassoc (attr := simp)]
 theorem spaYAdicFrobenius_comp_quotientAdicHom (h : (spaYPresheaf P ϖ).IsSheaf) :
     spaYAdicFrobenius P hI h ≫ quotientAdicHom P hI h = quotientAdicHom P hI h :=
-  ObjectProperty.hom_ext _ (spaYFrobenius_comp_quotientPreAdicHom h)
+  PreAdicSpace.homMk_comp_toCyclicQuotientAdicHom (isColimitQuotientPresheafedCofork P hI) h
+    (nonwanderingSet_spaYFrobenius_base P hI) (isLocallyAffinoid_spaYPreAdicSpace P hI)
 
 variable (P hI) in
 /-- **`𝒳 = 𝒴 / φ^ℤ` is the quotient of `𝒴` by Frobenius in `(Adic)`**: when `𝒪_𝒴` is a sheaf, the
@@ -263,15 +266,7 @@ adic spaces. -/
 def isColimitQuotientAdicCofork (h : (spaYPresheaf P ϖ).IsSheaf) :
     IsColimit (Cofork.ofπ (f := 𝟙 _) (g := spaYAdicFrobenius P hI h) (quotientAdicHom P hI h)
       ((Category.id_comp _).trans (spaYAdicFrobenius_comp_quotientAdicHom h).symm)) :=
-  Cofork.IsColimit.mk _
-    (fun s ↦ ObjectProperty.homMk (quotientPreAdicDesc s.π.hom h (by
-      have hs := congrArg InducedCategory.Hom.hom s.condition
-      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-        ObjectProperty.FullSubcategory.id_hom, Category.id_comp, spaYAdicFrobenius_hom] at hs
-      exact hs.symm)))
-    (fun s ↦ ObjectProperty.hom_ext _ (quotientPreAdicHom_comp_quotientPreAdicDesc h _))
-    (fun s m hm ↦ ObjectProperty.hom_ext _ (quotientPreAdicHom_hom_ext
-      ((congrArg InducedCategory.Hom.hom hm).trans
-        (quotientPreAdicHom_comp_quotientPreAdicDesc h _).symm)))
+  PreAdicSpace.isColimitCyclicQuotientAdicCofork (isColimitQuotientPresheafedCofork P hI) h
+    (nonwanderingSet_spaYFrobenius_base P hI) (isLocallyAffinoid_spaYPreAdicSpace P hI)
 
 end TauCeti.FarguesFontaine

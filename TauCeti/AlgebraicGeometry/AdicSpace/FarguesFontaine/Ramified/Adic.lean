@@ -374,7 +374,9 @@ theorem ramifiedSpaYAdicFrobeniusIso_inv_hom :
 /-- **The projection `𝒴 ⟶ X` as a morphism of adic spaces**: the morphism
 `ramifiedQuotientPreAdicHom` of pre-adic spaces, read in the full subcategory `(Adic)`. -/
 def ramifiedQuotientAdicHom : 𝒴ₐ ⟶ ramifiedSpaXAdicSpace P hI hπ hR :=
-  ObjectProperty.homMk (ramifiedQuotientPreAdicHom P hI hπ hR)
+  PreAdicSpace.toCyclicQuotientAdicHom (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h𝒴
+    (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+    (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid
 
 /-- The morphism of pre-adic spaces underlying the projection of adic spaces is
 `ramifiedQuotientPreAdicHom`. -/
@@ -388,9 +390,10 @@ theorem ramifiedQuotientAdicHom_hom :
 theorem ramifiedSpaYAdicFrobeniusIso_hom_comp_ramifiedQuotientAdicHom :
     (ramifiedSpaYAdicFrobeniusIso P hI hπ hR).hom ≫ ramifiedQuotientAdicHom P hI hπ hR =
       ramifiedQuotientAdicHom P hI hπ hR :=
-  ObjectProperty.hom_ext _ (PreAdicSpace.comp_toCyclicQuotient
+  PreAdicSpace.homMk_comp_toCyclicQuotientAdicHom
     (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h𝒴
-    (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR))
+    (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+    (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid
 
 /-- **`X = 𝒴 / φ^ℤ` is the quotient of `𝒴` by Frobenius in `(Adic)`**: the adic space `X` is the
 coequalizer of the identity and Frobenius on the adic space `𝒴`. The analogue in `𝒱^pre` is
@@ -400,8 +403,9 @@ def isColimitRamifiedQuotientAdicCofork :
       (ramifiedQuotientAdicHom P hI hπ hR)
       ((Category.id_comp _).trans
         (ramifiedSpaYAdicFrobeniusIso_hom_comp_ramifiedQuotientAdicHom P hI hπ hR).symm)) :=
-  -- the inclusion of `(Adic)` into `𝒱^pre` is fully faithful, so it reflects colimits
-  isColimitOfIsColimitCoforkMap (ObjectProperty.ι _) _
-    (isColimitRamifiedQuotientPreAdicCofork P hI hπ hR)
+  PreAdicSpace.isColimitCyclicQuotientAdicCofork
+    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h𝒴
+    (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+    (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid
 
 end TauCeti.FarguesFontaine

@@ -28,7 +28,8 @@ property as an argument. Wandering opens are charts of `Z`
 induces isomorphisms on stalks. The powers of `φ` preserve the stalk valuations and act
 transitively on the fibres of `q`, so the valuations descend, and `TauCeti.PreAdicSpace.descend`
 gives the pre-adic structure on `Z`. The result is again sheafy, and it is the coequalizer of the
-identity and `φ` in the category `𝒱^pre` of pre-adic spaces.
+identity and `φ` in the category `𝒱^pre` of pre-adic spaces. If `X` is an adic space, so is the
+quotient, and it is the coequalizer in the category `(Adic)` of adic spaces too.
 
 The main examples are the adic Fargues–Fontaine curves `𝒴 / φ^ℤ`
 (`TauCeti.FarguesFontaine.spaXPreAdicSpace`, `TauCeti.FarguesFontaine.ramifiedSpaXPreAdicSpace`).
@@ -41,6 +42,10 @@ The main examples are the adic Fargues–Fontaine curves `𝒴 / φ^ℤ`
   `φ`-invariant morphism out of `X`.
 * `TauCeti.PreAdicSpace.isColimitCyclicQuotientCofork`: the quotient is the coequalizer of the
   identity and `φ` in `𝒱^pre`.
+* `TauCeti.PreAdicSpace.toCyclicQuotientAdicHom` and
+  `TauCeti.PreAdicSpace.isColimitCyclicQuotientAdicCofork`: the projection as a morphism of adic
+  spaces when `X` is an adic space, and the quotient as the coequalizer of the identity and `φ` in
+  `(Adic)`.
 * `TauCeti.PreAdicSpace.ringSheafedSpaceIso`: `φ` as an automorphism of ringed spaces.
 * `TauCeti.PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom` and
   `TauCeti.PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork`: the projection as a
@@ -394,5 +399,34 @@ theorem cyclicQuotient_hom_ext {m₁ m₂ : cyclicQuotient hq hX hφ ⟶ W}
 
 instance : Epi (toCyclicQuotient hq hX hφ) :=
   Cofork.IsColimit.epi (isColimitCyclicQuotientCofork hq hX hφ)
+
+/-! ### The quotient in `(Adic)` -/
+
+variable (hX' : isLocallyAffinoid X)
+
+/-- **The projection onto the quotient of an adic space by an automorphism**, as a morphism of adic
+spaces: the morphism `toCyclicQuotient` of pre-adic spaces, read in the full subcategory
+`(Adic)`. -/
+abbrev toCyclicQuotientAdicHom :
+    (⟨X, isAdic_iff.mpr ⟨hX, hX'⟩⟩ : AdicSpace.{u}) ⟶
+      ⟨cyclicQuotient hq hX hφ, isAdic_cyclicQuotient hq hX hφ hX'⟩ :=
+  ObjectProperty.homMk (toCyclicQuotient hq hX hφ)
+
+/-- The projection onto the quotient by `φ`, as a morphism of adic spaces, is invariant under
+`φ`. -/
+@[reassoc]
+theorem homMk_comp_toCyclicQuotientAdicHom :
+    ObjectProperty.homMk φ ≫ toCyclicQuotientAdicHom hq hX hφ hX' =
+      toCyclicQuotientAdicHom hq hX hφ hX' :=
+  ObjectProperty.hom_ext _ (comp_toCyclicQuotient hq hX hφ)
+
+/-- **The quotient of an adic space by an automorphism is a coequalizer in `(Adic)`**, of the
+identity and the automorphism. The analogue in `𝒱^pre` is `isColimitCyclicQuotientCofork`. -/
+def isColimitCyclicQuotientAdicCofork :
+    IsColimit (Cofork.ofπ (f := 𝟙 _) (g := ObjectProperty.homMk φ)
+      (toCyclicQuotientAdicHom hq hX hφ hX')
+      ((Category.id_comp _).trans (homMk_comp_toCyclicQuotientAdicHom hq hX hφ hX').symm)) :=
+  -- the inclusion of `(Adic)` into `𝒱^pre` is fully faithful, so it reflects colimits
+  isColimitOfIsColimitCoforkMap isAdic.ι _ (isColimitCyclicQuotientCofork hq hX hφ)
 
 end TauCeti.PreAdicSpace
