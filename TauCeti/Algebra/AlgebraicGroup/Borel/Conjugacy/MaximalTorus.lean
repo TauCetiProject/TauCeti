@@ -176,14 +176,9 @@ theorem IsMaximalTorus.exists_mem_stabilizer_conjugate_eq (hI : IsMaximalTorus k
     (hB : IsBorelOverAlgClosed k H B) (hC : IsBorelOverAlgClosed k H C) (hBI : B ≤ I)
     (hCI : C ≤ I) :
     ∃ n ∈ MulAction.stabilizer (WithConv (H →ₐ[k] k)) I, B.conjugate n = C := by
-  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff k H B).mp hB).1
-  obtain ⟨g, rfl⟩ := hB.exists_conjugate_eq hC
-  -- `g T g⁻¹` and `T` are maximal tori of `g B g⁻¹`, conjugate by one of its points `c`.
-  obtain ⟨c, hc, hcI⟩ := (hI.conjugate g).exists_mem_quotientPointsSubgroup_conjugate_eq hI
-    (conjugate_mono g hBI) hCI
-  refine ⟨c * g, ?_, ?_⟩
-  · rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, conjugate_mul, hcI]
-  · rw [conjugate_mul, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hc]
+  obtain ⟨n, -, hnB, hnI⟩ :=
+    hB.exists_mem_quotientPointsSubgroup_conjugate_eq_and_conjugate_eq hC bot_le bot_le hI hI hBI hCI
+  exact ⟨n, by rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, hnI], hnB⟩
 
 /-- **The normalizer of a maximal torus permutes transitively the fixed cosets.** Over an
 algebraically closed field, let `I` cut out a maximal torus `T` of `G`, and

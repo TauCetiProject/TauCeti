@@ -78,27 +78,24 @@ theorem exists_comapOfIso_innerConjugationIso_eq_reindex (P Q : Pinning k H r) :
       P.comapOfIso (H.innerConjugationIso g) = Q.reindex φ := by
   have hP := (HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed ..).mp P.isBorel
   have hQ := (HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed ..).mp Q.isBorel
-  obtain ⟨a, ha⟩ := hP.exists_conjugate_eq hQ
-  obtain ⟨b, hb, hbT⟩ := (HopfIdeal.IsMaximalTorus.conjugate (H := FiniteTypeCommHopfAlgCat.of k H)
-    P.torus.isMaximalTorus_definingIdeal a).exists_mem_quotientPointsSubgroup_conjugate_eq
-      Q.torus.isMaximalTorus_definingIdeal
-      (ha.ge.trans (HopfIdeal.conjugate_mono a P.borel_le_torus)) Q.borel_le_torus
-  have hborel : (P.comapOfIso (H.innerConjugationIso (b * a))).borel = Q.borel := by
-    rw [comapOfIso_innerConjugationIso_borel, HopfIdeal.conjugate_mul, ha,
-      HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup _ hb]
+  obtain ⟨g, -, hgB, hgT⟩ :=
+    hP.exists_mem_quotientPointsSubgroup_conjugate_eq_and_conjugate_eq hQ bot_le bot_le
+      P.torus.isMaximalTorus_definingIdeal Q.torus.isMaximalTorus_definingIdeal P.borel_le_torus
+      Q.borel_le_torus
+  have hborel : (P.comapOfIso (H.innerConjugationIso g)).borel = Q.borel := by
+    rw [comapOfIso_innerConjugationIso_borel, hgB]
   obtain ⟨φ, hφ⟩ := SplitMaximalTorus.definingIdeal_eq_iff_exists_reindex_eq.mp
     (show Q.torus.definingIdeal =
-        (P.comapOfIso (H.innerConjugationIso (b * a))).torus.definingIdeal by
-      rw [comapOfIso_torus, SplitMaximalTorus.definingIdeal_comapOfIso_innerConjugationIso,
-        HopfIdeal.conjugate_mul, hbT])
-  -- `P` conjugated by `b * a` and `Q.reindex φ` have the same Borel subgroup and the same torus, so
+        (P.comapOfIso (H.innerConjugationIso g)).torus.definingIdeal by
+      rw [comapOfIso_torus, SplitMaximalTorus.definingIdeal_comapOfIso_innerConjugationIso, hgT])
+  -- `P` conjugated by `g` and `Q.reindex φ` have the same Borel subgroup and the same torus, so
   -- they differ by a rescaling, which a point `t` of the torus achieves.
   obtain ⟨t, ht⟩ := ((Q.reindex φ).forall_exists_comapOfIso_innerConjugationIso_eq_iff.mpr
     (SplitMaximalTorus.simpleRootValues_surjective <| (Q.reindex φ).torus.linearIndepOn_isSimpleRoot
       (Q.reindex φ).reductive (Q.reindex φ).isBorel (Q.reindex φ).borel_le_torus))
-    (P.comapOfIso (H.innerConjugationIso (b * a))) (by rw [reindex_torus, hφ])
+    (P.comapOfIso (H.innerConjugationIso g)) (by rw [reindex_torus, hφ])
     (by rw [reindex_borel, hborel])
-  refine ⟨(BialgHom.mapDomain (Q.reindex φ).torus.coordinateMap.hom t)⁻¹ * (b * a), φ, ?_⟩
+  refine ⟨(BialgHom.mapDomain (Q.reindex φ).torus.coordinateMap.hom t)⁻¹ * g, φ, ?_⟩
   rw [CommHopfAlgCat.innerConjugationIso_mul, ← comapOfIso_comapOfIso, ← ht, comapOfIso_comapOfIso,
     ← CommHopfAlgCat.innerConjugationIso_mul, inv_mul_cancel,
     CommHopfAlgCat.innerConjugationIso_one, comapOfIso_refl]
