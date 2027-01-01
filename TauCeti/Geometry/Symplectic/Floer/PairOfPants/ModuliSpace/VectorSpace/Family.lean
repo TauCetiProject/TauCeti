@@ -27,9 +27,7 @@ ends. This file defines the space of these pairs, and adds to it the limits of s
 trajectory breaks off at an end.
 
 * `TauCeti.SymplecticForm.floerPairOfPantsFamilySpace` is the space of the solutions `(p, u)`, a
-  subspace of the product of the space of parameters and `C(S, V)`. If `C` and `B` are compact and
-  the structures `J_p` are tamed by `ω` on `B`, one energy bound serves for all of it
-  (`TauCeti.SymplecticForm.exists_forall_mem_floerPairsOfPants_of_mem_floerPairOfPantsFamilySpace`).
+  subspace of the product of the space of parameters and `C(S, V)`.
 * `TauCeti.SymplecticForm.BrokenPairOfPantsFamilySpace` is the space of once-broken solutions: a
   solution `(p, u)` with an orbit `y ≠ x_q` at one end `q`, and a connecting trajectory from `y` to
   `x_q` modulo translation. It is a once-broken pair of pants for the data at `p`
@@ -41,17 +39,23 @@ trajectory breaks off at an end.
   adjoined for each once-broken solution `b`, to which `pairOfPantsFamilyBreakingFilter b`
   converges.
 
-Let the data be smooth in `(p, z, x)` for `p` in an open set `O` of a finite-dimensional space `P`,
-let `C ⊆ O` and `B` be compact, and let the data on the ends be cylindrical beyond some height.
+Let `K_p(z, x)` and `J_p(z, x)` be smooth in `(p, z, x)` on `O × S × V`, for an open set `O` of a
+finite-dimensional space `P`, and let `C ⊆ O` and `B` be compact. Let the data be cylindrical beyond
+some height on every end `r`: there `K_p` is `H_r(t) dt`, for a `1`-periodic Hamiltonian `H_r`, and
+`J_p` is `J_r(t, x)`, both independent of `p`. Under these assumptions the results are as follows.
 
-* **Hausdorff.** If the structures `J_p` are tamed by `ω` on `B` for `p ∈ C`, the compactified space
-  is Hausdorff (`TauCeti.SymplecticForm.t2Space_compactifiedPairOfPantsFamilySpace`). This needs
-  neither regularity nor nondegenerate orbits.
+* **Bounded energy.** If the structures `J_p` are tamed by `ω` on `B` for `p ∈ C`, one energy bound
+  serves for all solutions of the family over `C` in `B` with given asymptotic orbits
+  (`TauCeti.SymplecticForm.exists_forall_mem_floerPairsOfPants_of_mem_floerPairOfPantsFamilySpace`).
+* **Hausdorff.** Under the same condition the compactified space is Hausdorff
+  (`TauCeti.SymplecticForm.t2Space_compactifiedPairOfPantsFamilySpace`). This needs neither
+  regularity nor nondegenerate orbits.
 * **Finite.** Let `V` be a complex inner product space of dimension `n` with `ω = Im ⟪·, ·⟫`, let
   the structures `J_p` be compatible with `ω`, let the suspended Hamiltonian vector fields of the
-  end Hamiltonians be globally Lipschitz, and let the family be regular over `C`, with nondegenerate
-  orbits in `B`. If `∑ r, CZ(x_r) + dim P = n`, so that the extended operators at the solutions
-  have index zero, there are finitely many solutions
+  end Hamiltonians be globally Lipschitz, with nondegenerate orbits in `B`, and let the family over
+  `C` and the nonstationary connecting trajectories at the ends be regular. If
+  `∑ r, CZ(x_r) + dim P = n`, so that the extended operators at the solutions have index zero,
+  there are finitely many solutions
   (`finite_floerPairOfPantsFamilySpace_of_sum_orbitConleyZehnderIndex_add_finrank_eq`).
   If `∑ r, CZ(x_r) + dim P = n + 1`, so that they have index one, there are finitely many
   once-broken solutions (`TauCeti.SymplecticForm.finite_brokenPairOfPantsFamilySpace`).
