@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.ConvexRing
-public import TauCeti.Probability.RandomClosedSet.Invariance
+public import TauCeti.Probability.RandomClosedSet.MeanMeasure
 
 /-!
 # The specific volume of a stationary random closed set
@@ -22,7 +22,7 @@ then `v_d(Z)` is the **volume fraction** `P(x ∈ Z)`, which does not depend on 
 polyconvexity cannot be omitted, since the extension of `V_d` is `0` off the finite unions of
 convex bodies.
 
-By Fubini's theorem, the mean measure `E μ(Z ∩ W)` is the integral of `P(x ∈ Z)` over `x ∈ W`
+For s-finite `P` and `μ`, the mean measure `E μ(Z ∩ W)` is the integral of `P(x ∈ Z)` over `x ∈ W`
 (Robbins' theorem). For a stationary `Z` the integrand is constant, so
 `E μ(Z ∩ W) = P(0 ∈ Z) μ(W)` for every window `W`. For the volume and the windows `B_r` this shows
 that the quotient that defines `v_d(Z)` is constant in `r > 0`.
@@ -34,14 +34,10 @@ that the quotient that defines `v_d(Z)` is constant in `r > 0`.
 
 ## Main results
 
-* `TauCeti.RandomClosedSet.lintegral_measure_inter`: Robbins' theorem.
-* `TauCeti.RandomClosedSet.IsStationary.lintegral_measure_inter`,
-  `TauCeti.RandomClosedSet.IsStationary.integral_measureReal_inter`: then
-  `E μ(Z ∩ W) = P(x ∈ Z) μ(W)`.
 * `TauCeti.RandomClosedSet.IsStationary.integral_convexRingExtension_intrinsicVolume_finrank`:
-  the mean of `V_d(Z ∩ W)` when `Z ∩ W` is almost surely polyconvex.
-* `TauCeti.RandomClosedSet.specificIntrinsicVolume_top`: the specific volume is the volume
-  fraction.
+  the mean of `V_d(Z ∩ W)` for stationary `Z` when `Z ∩ W` is almost surely polyconvex.
+* `TauCeti.RandomClosedSet.specificIntrinsicVolume_top`: for stationary, almost surely locally
+  polyconvex `Z`, the specific volume is the volume fraction.
 * `TauCeti.RandomClosedSet.specificIntrinsicVolume_eq_zero_of_finrank_lt`: `v_j(Z) = 0` for `j > d`.
 
 ## References
@@ -64,62 +60,6 @@ attribute [local instance] TauCeti.fellMeasurableSpace
 namespace TauCeti.RandomClosedSet
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-
-/-! ### Robbins' theorem -/
-
-section Fubini
-
-variable {E : Type*} [TopologicalSpace E] [LocallyCompactSpace E] [SecondCountableTopology E]
-  [MeasurableSpace E] [OpensMeasurableSpace E]
-
-/-- **Robbins' theorem.** The mean measure `E μ(Z ∩ W)` of the part of a random closed set `Z` in a
-window `W` is the integral of `P(x ∈ Z)` over `x ∈ W`. The set `W` need not be measurable. -/
-theorem lintegral_measure_inter [SFinite P] {Z : Ω → Closeds E} (hZ : AEMeasurable Z P)
-    (μ : Measure E) [SFinite μ] (W : Set E) :
-    ∫⁻ ω, μ (Z ω ∩ W) ∂P = ∫⁻ x in W, P {ω | x ∈ Z ω} ∂μ := by
-  have hS := measurableSet_fell_setOf_mem (X := E)
-  have hx (x : E) : (P.map Z) ((fun F ↦ (F, x)) ⁻¹' {p : Closeds E × E | p.2 ∈ p.1}) =
-      P {ω | x ∈ Z ω} := by
-    rw [Measure.map_apply_of_aemeasurable hZ (measurable_prodMk_right hS)]
-    simp only [preimage_ofPred_eq]
-  calc ∫⁻ ω, μ (Z ω ∩ W) ∂P = ∫⁻ F, μ (F ∩ W) ∂(P.map Z) :=
-        (lintegral_map' (measurable_fell_measure_inter μ W).aemeasurable hZ).symm
-    _ = ((P.map Z).prod (μ.restrict W)) {p : Closeds E × E | p.2 ∈ p.1} := by
-        rw [Measure.prod_apply hS]
-        exact lintegral_congr fun F ↦ (Measure.restrict_apply F.isClosed.measurableSet).symm
-    _ = ∫⁻ x in W, P {ω | x ∈ Z ω} ∂μ := by
-        simp only [Measure.prod_apply_symm hS, hx]
-
-end Fubini
-
-section Stationary
-
-variable {E : Type*} [TopologicalSpace E] [AddGroup E] [IsTopologicalAddGroup E]
-  [LocallyCompactSpace E] [SecondCountableTopology E] [MeasurableSpace E] [OpensMeasurableSpace E]
-  {Z : Ω → Closeds E}
-
-/-- For a stationary random closed set `Z` and every point `x`, the mean measure of `Z ∩ W` is
-`P(x ∈ Z) μ(W)`. The measure `μ` need not be translation invariant. -/
-theorem IsStationary.lintegral_measure_inter [SFinite P] (hs : IsStationary P Z)
-    (hZ : AEMeasurable Z P) (μ : Measure E) [SFinite μ] (W : Set E) (x : E) :
-    ∫⁻ ω, μ (Z ω ∩ W) ∂P = P {ω | x ∈ Z ω} * μ W := by
-  rw [RandomClosedSet.lintegral_measure_inter hZ μ W,
-    lintegral_congr fun y ↦ hs.measure_setOf_mem_eq hZ y x, setLIntegral_const]
-
-/-- For a stationary random closed set `Z` and every point `x`, the mean measure of `Z ∩ W` is
-`P(x ∈ Z) μ(W)`, as real numbers, if `Z ∩ W` almost surely has finite measure. If `μ(W)` is
-infinite, both sides are `0`. -/
-theorem IsStationary.integral_measureReal_inter [SFinite P] (hs : IsStationary P Z)
-    (hZ : AEMeasurable Z P) (μ : Measure E) [SFinite μ] {W : Set E}
-    (hfin : ∀ᵐ ω ∂P, μ (Z ω ∩ W) ≠ ∞) (x : E) :
-    ∫ ω, μ.real (Z ω ∩ W) ∂P = P.real {ω | x ∈ Z ω} * μ.real W := by
-  have hmeas : AEMeasurable (fun ω ↦ μ (Z ω ∩ W)) P :=
-    (measurable_fell_measure_inter μ W).comp_aemeasurable hZ
-  simp only [measureReal_def]
-  rw [integral_toReal hmeas (hfin.mono fun ω hω ↦ hω.lt_top),
-    hs.lintegral_measure_inter hZ μ W x, ENNReal.toReal_mul]
-
-end Stationary
 
 /-! ### Specific intrinsic volumes -/
 

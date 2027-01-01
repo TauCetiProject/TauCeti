@@ -45,8 +45,8 @@ instance, to be used as a local instance.
   (`TauCeti.measurable_fell_of_inter_nonempty`).
 * `TauCeti.measurableSet_fell_setOf_mem`: in such a space, the relation `x ∈ F` is jointly
   measurable in the closed set `F` and the point `x`.
-* `TauCeti.measurable_fell_measure_inter`: `μ(F ∩ W)` is a measurable function of
-  the closed set `F`.
+* `TauCeti.measurable_fell_measure_inter`: in such a space with measurable open sets, for an
+  s-finite measure `μ`, `μ(F ∩ W)` is a measurable function of the closed set `F`.
 * `TauCeti.measurable_fell_biSup`: in such a space, the supremum of a lower semicontinuous
   function over a closed set, such as a support function or the supremum of the norms, is a
   measurable function of the set.
@@ -247,8 +247,9 @@ theorem measurableSet_fell_setOf_mem [LocallyCompactSpace X] [SecondCountableTop
   exact (MeasurableSet.biUnion h𝒦c fun K hK ↦
     (measurableSet_fell_setOf_disjoint (h𝒦 K hK)).prod isOpen_interior.measurableSet).compl
 
-/-- The measure of the part of a closed set in a window `W` is a measurable function of the closed
-set for the Fell σ-algebra. The set `W` need not be measurable. -/
+/-- In a locally compact, second-countable space with measurable open sets, for an s-finite
+measure `μ`, the measure `μ(F ∩ W)` is a measurable function of the closed set `F` for the
+Fell σ-algebra. The window `W` need not be measurable. -/
 theorem measurable_fell_measure_inter
     [LocallyCompactSpace X] [SecondCountableTopology X] [MeasurableSpace X] [OpensMeasurableSpace X]
     (μ : Measure X) [SFinite μ] (W : Set X) :
