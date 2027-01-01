@@ -16,9 +16,10 @@ import TauCeti.SetTheory.Cardinal.Finite
 # The fibres of `b ↦ b ^ q + b` over a field with `q²` elements
 
 Let `K` be a field with `Nat.card K = q ^ 2`. The statements take only `q`, with no
-characteristic assumed. At `q = 0` the field is infinite, since `Nat.card K = 0`; the equations
-below are then solved directly, and `Nat.card` of a solution type is `0`, not a number of
-solutions.
+characteristic assumed. At `q = 0` the field is infinite, since `Nat.card K = 0`, and the equations
+below are solved directly. Those in one variable then have exactly one solution. The affine equation
+`z + z ^ q = x ^ q * x` has infinitely many, so `Nat.card` of its solution type is `0`, not a number
+of solutions.
 
 For `q ≠ 0`, `K` is a finite field with `q²` elements, and `q = p ^ n` is a power of its
 characteristic `p`, which the proof of the count recovers. The map `T b = b ^ q + b` is then
@@ -30,7 +31,8 @@ product is `|K| = q²`, so both have exactly `q` elements. The image is then the
 of `X ^ q - X` in `K`, and each fibre over it is a coset of the kernel.
 
 This is the count behind the order `q³` of the translation group of the Hermitian function
-field: for `a ∈ K`, the element `c = a ^ (q + 1)` satisfies `c ^ q = c`.
+field: for `a ∈ K`, the element `c = a ^ (q + 1)` satisfies `c ^ q = c`. The count over all
+`a` is `TauCeti.FiniteField.natCard_add_pow_eq_pow_mul`.
 
 For `ε = ±1`, every `c` with `c ^ q = ε c` is of the form `b + ε b ^ q`, and some nonzero `b`
 solves `b + ε b ^ q = 0`. For `ε = 1` this follows from the count above; for `ε = -1`, `b = 1`
