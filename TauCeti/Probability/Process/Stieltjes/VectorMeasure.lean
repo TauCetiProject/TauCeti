@@ -37,9 +37,9 @@ variation the positive and negative variation parts
 a finite horizon with the difference of the parts' restricted Stieltjes measures via
 `BoundedVariationOn.vectorMeasureIcc_eq_toSignedMeasure_sub`.
 
-For a process with right-continuous paths on a time index which may have gaps, the Stieltjes vector
-measures of the paths of finite total variation form a random vector measure, dominated by the
-Stieltjes measures of the variation process from any base point
+For a process with strongly measurable values and right-continuous paths, on a time index which may
+have gaps, the Stieltjes vector measures of the paths of finite total variation form a random vector
+measure, dominated by the Stieltjes measures of the variation process from any base point
 (`MeasureTheory.exists_randomVectorMeasure_eq_stieltjesMeasure`).
 
 On a time index which may have gaps, as `ℕ`, let the paths be right-continuous. The integrals over

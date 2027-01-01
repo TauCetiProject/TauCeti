@@ -23,8 +23,9 @@ The one-sided limits at a point `t` allow atoms. If the right neighbourhoods `�
 generated and the function is integrable up to some point after `t`, then the cumulative integral is
 right-continuous at `t`. If the left neighbourhoods `𝓝[<] t` are countably generated and the
 function is integrable over the points strictly before `t`, then the limit from the left at `t` is
-the integral over these points. In particular the integral over `(a, t]` is right-continuous in `t`
-when the function is integrable on every `(a, b]` (`MeasureTheory.isRightContinuous_integral_Ioc`).
+the integral over these points. In particular, if all these right neighbourhoods are countably
+generated, then the integral over `(a, t]` is right-continuous in `t` when the function is
+integrable on every `(a, b]` (`MeasureTheory.isRightContinuous_integral_Ioc`).
 
 These statements apply in particular to nonnegative real time, without extending the integrand to
 negative times.
@@ -192,7 +193,8 @@ theorem IntegrableOn.eVariationOn_integral_Ioc_le [ClosedIicTopology ι] {a b : 
   exact (eVariationOn.mono _ (subset_univ _)).trans hf.eVariationOn_integral_Iic_le
 
 omit [OrderTopology ι] in
-/-- The total variation of an accumulated integral is bounded by the integral of the norm. Atoms are
+/-- The total variation of an accumulated integral over `(a, t]` is bounded by the integral of the
+norm over `(a, ∞)`, if the function is a.e. strongly measurable on every `(a, b]`. Atoms are
 allowed, and both sides may be infinite. -/
 theorem eVariationOn_integral_Ioc_le_lintegral [ClosedIicTopology ι] {a : ι}
     (hf : ∀ b, AEStronglyMeasurable f (μ.restrict (Ioc a b))) :
@@ -210,9 +212,11 @@ theorem eVariationOn_integral_Ioc_le_lintegral [ClosedIicTopology ι] {a : ι}
   exact hle p.2
 
 omit [OrderTopology ι] in
-/-- Local integrability on every finite horizon gives a right-continuous accumulated integral. The
-measure may have atoms, and no integrability on the whole space is required. -/
-theorem isRightContinuous_integral_Ioc [OrderClosedTopology ι] [FirstCountableTopology ι] {a : ι}
+/-- Local integrability on every finite horizon gives a right-continuous accumulated integral, if
+the right neighbourhoods are countably generated. The measure may have atoms, and no integrability
+on the whole space is required. -/
+theorem isRightContinuous_integral_Ioc [OrderClosedTopology ι]
+    [∀ t : ι, (𝓝[>] t).IsCountablyGenerated] {a : ι}
     (hf : ∀ b, IntegrableOn f (Ioc a b) μ) :
     IsRightContinuous (fun t => ∫ s in Ioc a t, f s ∂μ) :=
   TauCeti.isRightContinuous_of_forall_lt fun _ T htT ↦ (hf T).tendsto_integral_Ioc_nhdsGT htT

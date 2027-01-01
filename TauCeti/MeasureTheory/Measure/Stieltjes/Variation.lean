@@ -15,8 +15,9 @@ import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 /-!
 # Stieltjes measures and variation
 
-Throughout, the order topology of the linear order is second-countable, its closed intervals are
-compact and it carries its Borel σ-algebra. The order may have gaps.
+Throughout, the order topology of the linear order is second-countable and the order carries its
+Borel σ-algebra. The order may have gaps. Closed intervals are assumed compact, except in the two
+upper bounds by the total variation below.
 
 Let `f` be a right-continuous function of locally bounded variation on this order, with values in a
 pseudo-extended-metric space. Its cumulative variation
@@ -25,17 +26,21 @@ has a Stieltjes measure `d|f| = stieltjesMeasureOfMono |f|`. This file computes 
 `(a, b]` for this measure, and shows that for `a ≤ b` it is at least the distance between `f a`
 and `f b`.
 
-For a monotone right-continuous real function `f`, the total mass of the Stieltjes measure
-`stieltjesMeasureOfMono f` is the total variation of `f`. Consequently, integrating a function
-bounded by `1` against this measure gives a function of `t`, the integral over `(a, t]`, whose total
-variation is at most that of `f`.
+For every real function `f`, the total mass of the Stieltjes measure `stieltjesMeasureOfMono f` is
+at most the total variation of `f`, with equality if `f` is monotone and right-continuous and closed
+intervals are compact. Consequently, integrating an a.e. strongly measurable function bounded by `1`
+almost everywhere against this measure gives a function of `t`, the integral over `(a, t]`, whose
+total variation is at most that of `f`.
 
 ## Main statements
 
+* `TauCeti.stieltjesMeasureOfMono_univ_le_eVariationOn`: the total mass of the Stieltjes measure of
+  a real function is at most its total variation.
 * `Monotone.stieltjesMeasureOfMono_univ_eq_eVariationOn`: the total mass of the Stieltjes measure of
   a monotone right-continuous function is its total variation, finite or not.
-* `Monotone.eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le`: the total variation of
-  `t ↦ ∫ s in Ioc a t, g s ∂df` is at most that of `f`, if `‖g‖ ≤ 1` almost everywhere.
+* `TauCeti.eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le`: the total variation of
+  `t ↦ ∫ s in Ioc a t, g s ∂df` is at most that of `f`, if `g` is a.e. strongly measurable and
+  `‖g‖ ≤ 1` almost everywhere.
 * `LocallyBoundedVariationOn.stieltjesMeasureOfMono_variationOnFromTo_Ioc`: the mass of `(a, b]`
   is `ENNReal.ofReal (|f| b - |f| a)`, that is `|f| b - |f| a` if `a ≤ b` and `0` otherwise.
 * `LocallyBoundedVariationOn.edist_le_stieltjesMeasureOfMono_variationOnFromTo`: for `a ≤ b`,
@@ -46,6 +51,44 @@ public section
 
 open MeasureTheory Set TauCeti
 
+namespace TauCeti
+
+variable {R : Type*} [LinearOrder R] [TopologicalSpace R] [OrderTopology R] [MeasurableSpace R]
+  [BorelSpace R] [SecondCountableTopology R]
+
+/-- The total mass of the Stieltjes measure of a function `f` is at most the total variation of `f`.
+This upper bound holds for every `f` and without compactness of closed intervals; see
+`Monotone.stieltjesMeasureOfMono_univ_eq_eVariationOn` for the equality. -/
+theorem stieltjesMeasureOfMono_univ_le_eVariationOn (f : R → ℝ) :
+    stieltjesMeasureOfMono f univ ≤ eVariationOn f univ := by
+  cases isEmpty_or_nonempty R
+  · simp [univ_eq_empty_iff.2 ‹IsEmpty R›]
+  -- Up to the bottom element, which has mass `0`, `R` is an increasing union of intervals.
+  obtain ⟨u, v, h_mono, h_union⟩ := exists_monotone_Ioc_iUnion_eq_compl_botSet (R := R)
+  rw [← measure_of_measure_compl_eq_zero (s := botSetᶜ) (by simp), ← h_union, h_mono.measure_iUnion]
+  refine iSup_le fun n ↦ (stieltjesMeasureOfMono_Ioc_le f _ _).trans ?_
+  refine le_trans ?_ (eVariationOn.edist_le f (mem_univ (v n)) (mem_univ (u n)))
+  rw [edist_dist, Real.dist_eq]
+  exact ENNReal.ofReal_le_ofReal (le_abs_self _)
+
+/-- Integrating a function bounded by `1` almost everywhere against the Stieltjes measure of a
+function `f` does not increase the total variation: that of `t ↦ ∫ s in Ioc a t, g s ∂df` is at most
+that of `f`, if `g` is a.e. strongly measurable. Both may be infinite. This holds for every `f`,
+since the Stieltjes measure is `0` unless `f` is monotone and right-continuous. -/
+theorem eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (f : R → ℝ) {g : R → E}
+    (hg : AEStronglyMeasurable g (stieltjesMeasureOfMono f))
+    (hg_le : ∀ᵐ s ∂stieltjesMeasureOfMono f, ‖g s‖ ≤ 1) (a : R) :
+    eVariationOn (fun t ↦ ∫ s in Ioc a t, g s ∂stieltjesMeasureOfMono f) univ
+      ≤ eVariationOn f univ := by
+  refine (eVariationOn_integral_Ioc_le_lintegral fun _ ↦ hg.restrict).trans ?_
+  refine le_trans ?_ (stieltjesMeasureOfMono_univ_le_eVariationOn f)
+  rw [← lintegral_one]
+  refine (setLIntegral_le_lintegral _ _).trans (lintegral_mono_ae (hg_le.mono fun s hs ↦ ?_))
+  rwa [← ofReal_norm, ENNReal.ofReal_le_one]
+
+end TauCeti
+
 /-- On a linear order whose order topology is second-countable and whose closed intervals are
 compact, the total mass of the Stieltjes measure of a monotone right-continuous function `f` is the
 total variation of `f`. Both may be infinite. -/
@@ -54,35 +97,11 @@ theorem Monotone.stieltjesMeasureOfMono_univ_eq_eVariationOn {R : Type*} [Linear
     [SecondCountableTopology R] [CompactIccSpace R] {f : R → ℝ} (hf : Monotone f)
     (hf_rc : IsRightContinuous f) :
     stieltjesMeasureOfMono f univ = eVariationOn f univ := by
-  have h_Ioc (a b : R) : stieltjesMeasureOfMono f (Ioc a b) = eVariationOn f (univ ∩ Icc a b) := by
-    rw [hf.stieltjesMeasureOfMono_Ioc hf_rc,
-      (hf.monotoneOn univ).eVariationOn_eq (mem_univ a) (mem_univ b)]
-  apply le_antisymm
-  · cases isEmpty_or_nonempty R
-    · simp [univ_eq_empty_iff.2 ‹IsEmpty R›]
-    -- Up to the bottom element, which has mass `0`, `R` is an increasing union of intervals.
-    obtain ⟨u, v, h_mono, h_union⟩ := exists_monotone_Ioc_iUnion_eq_compl_botSet (R := R)
-    rw [← measure_of_measure_compl_eq_zero (s := botSetᶜ) (by simp), ← h_union,
-      h_mono.measure_iUnion]
-    exact iSup_le fun n ↦ (h_Ioc _ _).trans_le (eVariationOn.mono f inter_subset_left)
-  · rw [eVariationOn.eq_biSup_inter_Icc]
-    exact iSup₂_le fun p _ ↦ (h_Ioc _ _).symm.trans_le (measure_mono (subset_univ _))
-
-/-- Integrating a function bounded by `1` against the Stieltjes measure of a monotone
-right-continuous function `f` does not increase the total variation: that of
-`t ↦ ∫ s in Ioc a t, g s ∂df` is at most that of `f`. Both may be infinite. -/
-theorem Monotone.eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le {R E : Type*} [LinearOrder R]
-    [TopologicalSpace R] [OrderTopology R] [MeasurableSpace R] [BorelSpace R]
-    [SecondCountableTopology R] [CompactIccSpace R] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : R → ℝ} (hf : Monotone f) (hf_rc : IsRightContinuous f) {g : R → E}
-    (hg : AEStronglyMeasurable g (stieltjesMeasureOfMono f))
-    (hg_le : ∀ᵐ s ∂stieltjesMeasureOfMono f, ‖g s‖ ≤ 1) (a : R) :
-    eVariationOn (fun t ↦ ∫ s in Ioc a t, g s ∂stieltjesMeasureOfMono f) univ
-      ≤ eVariationOn f univ := by
-  refine (eVariationOn_integral_Ioc_le_lintegral fun _ ↦ hg.restrict).trans ?_
-  rw [← hf.stieltjesMeasureOfMono_univ_eq_eVariationOn hf_rc, ← lintegral_one]
-  refine (setLIntegral_le_lintegral _ _).trans (lintegral_mono_ae (hg_le.mono fun s hs ↦ ?_))
-  rwa [← ofReal_norm, ENNReal.ofReal_le_one]
+  refine le_antisymm (stieltjesMeasureOfMono_univ_le_eVariationOn f) ?_
+  rw [eVariationOn.eq_biSup_inter_Icc]
+  refine iSup₂_le fun p _ ↦ le_trans ?_ (measure_mono (subset_univ (Ioc p.1 p.2)))
+  rw [hf.stieltjesMeasureOfMono_Ioc hf_rc,
+    (hf.monotoneOn univ).eVariationOn_eq (mem_univ p.1) (mem_univ p.2)]
 
 namespace LocallyBoundedVariationOn
 

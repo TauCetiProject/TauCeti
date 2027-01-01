@@ -130,9 +130,10 @@ theorem integral_swapCompProd {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   rw [integral_map measurable_swap.aemeasurable hf.aestronglyMeasurable]
   exact integral_compProd (hf.comp_measurable measurable_swap)
 
-/-- The integral over a measurable rectangle of a function which is integrable on it for an
-assembled measure is obtained by integrating over the first-coordinate side against the kernel, and
-then over the second-coordinate side against the base measure. -/
+/-- For an s-finite base measure and an s-finite kernel, the integral over a measurable rectangle of
+a function which is integrable on it for the assembled measure is obtained by integrating over the
+first-coordinate side against the kernel, and then over the second-coordinate side against the base
+measure. -/
 theorem setIntegral_swapCompProd_prod {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {μ : Measure V} [SFinite μ] {κ : Kernel V Ω} [IsSFiniteKernel κ] {f : Ω × V → E}
     {A : Set Ω} (hA : MeasurableSet A) {B : Set V} (hB : MeasurableSet B)

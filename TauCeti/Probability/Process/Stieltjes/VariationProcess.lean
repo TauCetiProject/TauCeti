@@ -16,8 +16,8 @@ values in an extended pseudometric space, and let `V = TauCeti.variationProcess 
 variation process from a time `a`. The paths of `V` are nondecreasing and right-continuous, so `V`
 has a Doléans measure `P.doleansMeasureOfMono V`. This file shows that the Stieltjes measures of the
 paths of `V` form a measurable family, which is the hypothesis of the formulas for the Doléans
-measure such as `MeasureTheory.Measure.doleansMeasureOfMono_apply`, and computes the total mass of
-the Doléans measure. The process `X` need not be adapted to a filtration.
+measure such as `MeasureTheory.Measure.doleansMeasureOfMono_apply`, and, for an s-finite `P`,
+computes the total mass of the Doléans measure. The process `X` need not be adapted to a filtration.
 
 The time index is a second-countable linear order with its order topology and compact closed
 intervals. It may have gaps, as `ℕ` has.
@@ -27,7 +27,8 @@ intervals. It may have gaps, as `ℕ` has.
 * `TauCeti.HasFiniteVariation.measurable_stieltjesMeasureOfMono_variationProcess`: the Stieltjes
   measures of the paths of the variation process form a measurable family.
 * `TauCeti.HasFiniteVariation.doleansMeasureOfMono_variationProcess_univ`: the total mass of the
-  Doléans measure of the variation process is the expected total variation of `X`.
+  Doléans measure of the variation process is the expected total variation of `X`, if `P` is
+  s-finite.
 -/
 
 public section
@@ -51,9 +52,9 @@ theorem measurable_stieltjesMeasureOfMono_variationProcess (hX : HasFiniteVariat
     (fun ω ↦ (hX.locallyBoundedVariationOn ω).monotone_variationProcess a)
     (hX.variationProcess a).isRightContinuous
 
-/-- The total mass of the Doléans measure of the variation process, from any starting time, of a
-process of finite variation with strongly measurable values is the expected total variation of the
-process, which may be infinite. -/
+/-- If `P` is s-finite, the total mass of the Doléans measure of the variation process, from any
+starting time, of a process of finite variation with strongly measurable values is the expected
+total variation of the process, which may be infinite. -/
 theorem doleansMeasureOfMono_variationProcess_univ {P : Measure Ω} [SFinite P]
     (hX : HasFiniteVariation X) (hXm : ∀ t, StronglyMeasurable (X t)) (a : ι) :
     P.doleansMeasureOfMono (TauCeti.variationProcess X a) univ

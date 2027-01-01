@@ -13,8 +13,8 @@ import TauCeti.MeasureTheory.VectorMeasure.Random
 /-!
 # Densities of averages of random vector measures on a sub-σ-algebra
 
-Let `μ : Ω → VectorMeasure X F` be a random vector measure, dominated by a kernel `κ` of positive
-measures, and let `P` be a measure on `Ω`. Averaging gives the set function
+Let `μ : Ω → VectorMeasure X F` be a random vector measure, dominated by an s-finite kernel `κ` of
+positive measures, and let `P` be a measure on `Ω`. Averaging gives the set function
 `S ↦ ∫ ω, μ ω {x | (x, ω) ∈ S} ∂P` on the measurable subsets of `X × Ω`. Let `m` be a
 sub-σ-algebra of the product σ-algebra, and let `ρ` be a finite measure which dominates the average
 of `κ` on the sets of `m`. If `F` has the Radon–Nikodým property with respect to the restriction of

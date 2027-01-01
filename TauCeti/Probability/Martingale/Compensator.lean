@@ -16,22 +16,23 @@ import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Random
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Predictable.Stieltjes
+import TauCeti.Probability.Process.Stieltjes.Integral
 import TauCeti.Probability.Process.Stieltjes.VariationProcess
 import TauCeti.Probability.Process.Stieltjes.VectorMeasure
 
 /-!
 # Predictable compensators of processes of integrable variation in Banach spaces
 
-Let `A` be an adapted process of integrable variation (`TauCeti.HasIntegrableVariation`), with
-values in a Banach space `F` with the Radon–Nikodým property. Its variation process
+Let `A` be a strongly adapted process of integrable variation (`TauCeti.HasIntegrableVariation`),
+with values in a Banach space `F` with the Radon–Nikodým property. Its variation process
 `V = TauCeti.variationProcess A ⊥` is a real nondecreasing process. This file deduces a predictable
 compensator of `A` from one of `V`: if `W` is a predictable nondecreasing right-continuous process
 such that `V - W` is a martingale, then there is a predictable process `g` with `‖g‖ ≤ 1` such that
 `A - A ⊥ - ∫ g dW` is a martingale.
 
-More generally `W` may be any predictable nondecreasing right-continuous process whose Doléans
-measure agrees with that of `V` on predictable sets. If the variation process `V` is itself
-predictable, one can take `W = V`.
+More generally, `A - A ⊥ - ∫ g dW` is a martingale for such a `g` whenever `W` is an adapted
+nondecreasing right-continuous process whose Doléans measure agrees with that of `V` on predictable
+sets. If the variation process `V` is itself predictable, one can take `W = V`.
 
 The time index is a linear order with a bottom element, a second-countable order topology and
 compact closed intervals. It may have gaps, as `ℕ` has. The filtration is σ-finite for `P`, and need
@@ -40,14 +41,15 @@ not be complete or right-continuous.
 The process `g` is a predictable density: its integral over a predictable set `S` for the Doléans
 measure of `W` is the expectation of the mass which the Stieltjes vector measure of the path of `A`
 gives to the section of `S`. For the existence of this density `A` need not be adapted: it is enough
-that its values are strongly measurable.
+that its values are strongly measurable. Moreover, the Radon–Nikodým property is only needed there
+with respect to the restriction of the Doléans measure of `W` to the predictable sets.
 
 ## Main statements
 
 * `TauCeti.HasIntegrableVariation.exists_setIntegral_doleansMeasureOfMono_eq`: existence of the
   predictable density `g`, characterized by its integrals over the predictable sets.
 * `MeasureTheory.StronglyAdapted.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono`:
-  for a predictable `W`, a process `g` such that `A - A ⊥ - ∫ g dW` is a martingale.
+  for an adapted `W`, a process `g` such that `A - A ⊥ - ∫ g dW` is a martingale.
 * `MeasureTheory.StronglyAdapted.exists_isStronglyPredictable_martingale_sub`: existence of a
   predictable compensator `C` of `A`, given a predictable compensator of the variation process. The
   process `C` starts at `0`, has integrable variation, and its expected total variation is at most
@@ -94,16 +96,20 @@ private lemma isFiniteMeasure_doleansMeasureOfMono [SFinite P]
 
 variable [NormedSpace ℝ F]
 
-/-- **Predictable density with respect to the variation.** Let `A` be a process of integrable
-variation with strongly measurable values, in a space with the Radon–Nikodým property. It need not
-be adapted. Let `W` be a process whose Doléans measure agrees on predictable sets with that of the
-variation process of `A`, for instance the variation process itself. For almost every `ω`, let `μ ω`
-be the Stieltjes vector measure of the path of `A`, as in
+/-- **Predictable density with respect to the variation.** Let `P` be s-finite and `A` be a process
+of integrable variation with strongly measurable values, in a Banach space. It need not be adapted.
+Let `W` be a process whose Doléans measure agrees on predictable sets with that of the variation
+process of `A`, for instance the variation process itself. Assume that the space has the
+Radon–Nikodým property with respect to the Doléans measure of `W` on the predictable σ-algebra, as a
+space with the Radon–Nikodým property does (`TauCeti.HasRNP.hasRNPWith`). For almost every `ω`, let
+`μ ω` be the Stieltjes vector measure of the path of `A`, as in
 `MeasureTheory.exists_randomVectorMeasure_eq_stieltjesMeasure`. Then there is a predictable process
 `g` with `‖g‖ ≤ 1` whose integral over every predictable set `S` for the Doléans measure of `W` is
 the expectation of the mass given by `μ ω` to the section of `S` at `ω`. -/
 theorem _root_.TauCeti.HasIntegrableVariation.exists_setIntegral_doleansMeasureOfMono_eq
-    [SFinite P] [CompleteSpace F] (hA_var : HasIntegrableVariation A P) (hF : HasRNP F)
+    [SFinite P] [CompleteSpace F] (hA_var : HasIntegrableVariation A P)
+    (hF : @HasRNPWith (ι × Ω) 𝓕.predictable F _ _
+      ((P.doleansMeasureOfMono W).trim 𝓕.predictable_le_prod))
     (hA : ∀ t, StronglyMeasurable (A t))
     (hVW : ∀ S, MeasurableSet[𝓕.predictable] S →
       P.doleansMeasureOfMono (variationProcess A ⊥) S = P.doleansMeasureOfMono W S)
@@ -127,7 +133,7 @@ theorem _root_.TauCeti.HasIntegrableVariation.exists_setIntegral_doleansMeasureO
     𝓕.predictable_le_prod (ρ := P.doleansMeasureOfMono W) (fun S hS ↦ by
       rw [← hVW S hS, Measure.doleansMeasureOfMono_apply hV_meas (𝓕.predictable_le_prod S hS)]
       simp only [stieltjesKernelOfMono_apply hV_meas, le_refl])
-    (by let : MeasurableSpace (ι × Ω) := 𝓕.predictable; exact hF.hasRNPWith _)
+    hF
   refine ⟨fun t ω ↦ g (t, ω), .of_stronglyMeasurable_uncurry hg, fun t ω ↦ hg_le _,
     fun S hS ↦ (hgν S hS).trans (integral_congr_ae ?_)⟩
   filter_upwards [hA_fin, hμ] with ω h hμω
@@ -149,7 +155,8 @@ private lemma exists_predictable_density [SFinite P]
   have hA_rc := hA_var.hasFiniteVariation.isRightContinuous
   have hA_fin := hA_var.ae_boundedVariationOn fun t ↦ (hA t).aestronglyMeasurable
   obtain ⟨μ, -, hμ⟩ := exists_randomVectorMeasure_eq_stieltjesMeasure hA hA_rc
-  obtain ⟨g, hg, hg_le, hgμ⟩ := hA_var.exists_setIntegral_doleansMeasureOfMono_eq hF hA hVW
+  obtain ⟨g, hg, hg_le, hgμ⟩ := hA_var.exists_setIntegral_doleansMeasureOfMono_eq
+    (by let : MeasurableSpace (ι × Ω) := 𝓕.predictable; exact hF.hasRNPWith _) hA hVW
     (ae_of_all P fun ω h ↦ (hμ ω h).1)
   refine ⟨g, hg, hg_le, fun s t hst G hG ↦ ?_⟩
   have hG' : MeasurableSet G := 𝓕.le s G hG
@@ -167,15 +174,15 @@ private lemma exists_predictable_density [SFinite P]
 
 variable [SigmaFiniteFiltration P 𝓕]
 
-/-- **Predictable density with respect to an increasing process.** Let `A` be an adapted process of
-integrable variation, with values in a space with the Radon–Nikodým property. Let `W` be a
-predictable process with nondecreasing right-continuous paths, whose Doléans measure agrees on
+/-- **Predictable density with respect to an increasing process.** Let `A` be a strongly adapted
+process of integrable variation, with values in a space with the Radon–Nikodým property. Let `W` be
+an adapted process with nondecreasing right-continuous paths, whose Doléans measure agrees on
 predictable sets with that of the variation process of `A`. Then there is a predictable process `g`
 with `‖g‖ ≤ 1` such that `A - A ⊥ - ∫ g dW` is a martingale. The hypothesis on `W` holds if `W` is
 the compensator of the variation process (`MeasureTheory.Martingale.doleansMeasureOfMono_eq`). -/
 theorem StronglyAdapted.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono (hF : HasRNP F)
     (hA : StronglyAdapted 𝓕 A) (hA_var : HasIntegrableVariation A P)
-    (hW : IsStronglyPredictable 𝓕 W) (hW_mono : ∀ ω, Monotone (W · ω))
+    (hW : Adapted 𝓕 W) (hW_mono : ∀ ω, Monotone (W · ω))
     (hW_rc : ∀ ω, IsRightContinuous (W · ω))
     (hVW : ∀ S, MeasurableSet[𝓕.predictable] S →
       P.doleansMeasureOfMono (TauCeti.variationProcess A ⊥) S = P.doleansMeasureOfMono W S) :
@@ -184,26 +191,26 @@ theorem StronglyAdapted.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono
         - ∫ s in Ioc ⊥ t, g s ω ∂stieltjesMeasureOfMono (W · ω)) 𝓕 P := by
   have : CompleteSpace F := hF.completeSpace
   have : SigmaFinite P := .of_trim (𝓕.le ⊥)
+  have hW_t (t : ι) : Measurable (W t) := (hW t).mono (𝓕.le t) le_rfl
   have hW_meas : Measurable fun ω ↦ stieltjesMeasureOfMono (W · ω) :=
-    measurable_stieltjesMeasureOfMono (fun t ↦ ((hW.stronglyAdapted t).mono (𝓕.le t)).measurable)
-      hW_mono hW_rc
+    measurable_stieltjesMeasureOfMono hW_t hW_mono hW_rc
   have hA_meas (t : ι) : StronglyMeasurable (A t) := (hA t).mono (𝓕.le t)
   have := isFiniteMeasure_doleansMeasureOfMono hA_meas hA_var hVW
   obtain ⟨g, hg, hg_le, hgA⟩ := exists_predictable_density hF hA_meas hA_var hW_meas hVW
   have hA_int' (t : ι) : Integrable (fun ω ↦ A t ω - A ⊥ ω) P :=
     hA_var.integrable_sub (hA_meas ⊥).aestronglyMeasurable (hA_meas t).aestronglyMeasurable
   have hC_int (t : ι) :
-      Integrable (fun ω ↦ ∫ s in Ioc ⊥ t, g s ω ∂stieltjesMeasureOfMono (W · ω)) P := by
-    have hW_t (t : ι) : Measurable (W t) := ((hW.stronglyAdapted t).mono (𝓕.le t)).measurable
-    exact Measure.integrable_setIntegral_Ioc_stieltjesMeasureOfMono hW_t hW_mono hW_rc
+      Integrable (fun ω ↦ ∫ s in Ioc ⊥ t, g s ω ∂stieltjesMeasureOfMono (W · ω)) P :=
+    Measure.integrable_setIntegral_Ioc_stieltjesMeasureOfMono hW_t hW_mono hW_rc
       ((Measure.integrable_sub_iff_doleansMeasureOfMono_ne_top hW_t hW_mono hW_rc bot_le).2
         (measure_ne_top _ _))
       (hg.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable
       (ae_of_all _ fun p ↦ hg_le p.1 p.2)
   refine ⟨g, hg, hg_le,
     (StronglyAdapted.martingale_iff_setIntegral_eq (fun t ↦ ((hA t).sub
-      ((hA ⊥).mono (𝓕.mono bot_le))).sub ((hg.setIntegral_stieltjesMeasureOfMono hW hW_mono
-        hW_rc ⊥).stronglyAdapted t)) fun t ↦ (hA_int' t).sub (hC_int t)).2 fun s t hst G hG ↦ ?_⟩
+      ((hA ⊥).mono (𝓕.mono bot_le))).sub
+        ((hg.isStronglyProgressive.setIntegral_stieltjesMeasureOfMono hW hW_mono
+          hW_rc ⊥).stronglyAdapted t)) fun t ↦ (hA_int' t).sub (hC_int t)).2 fun s t hst G hG ↦ ?_⟩
   -- on `G`, the expected increments of `A` and of `∫ g dW` agree
   have h_eq := hgA s t hst G hG
   have h_sub (ω : Ω) := eq_sub_of_add_eq' (setIntegral_Ioc_add_setIntegral_Ioc
@@ -221,9 +228,9 @@ theorem StronglyAdapted.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono
     integral_sub (hA_int' t).integrableOn (hC_int t).integrableOn, sub_eq_sub_iff_sub_eq_sub]
   simpa only [neg_sub] using congrArg Neg.neg (h_eq.trans h_eq').symm
 
-/-- **Predictable compensators in spaces with the Radon–Nikodým property.** Let `A` be an adapted
-process of integrable variation, with values in a space with the Radon–Nikodým property. Suppose
-that the variation process of `A` has a predictable compensator `W` with nondecreasing
+/-- **Predictable compensators in spaces with the Radon–Nikodým property.** Let `A` be a strongly
+adapted process of integrable variation, with values in a space with the Radon–Nikodým property.
+Suppose that the variation process of `A` has a predictable compensator `W` with nondecreasing
 right-continuous paths. Then `A` has a predictable compensator: there is a predictable process `C`
 of integrable variation, with `C ⊥ = 0`, such that `A - A ⊥ - C` is a martingale. The expected total
 variation of `C` is at most that of `A`. -/
@@ -250,7 +257,7 @@ theorem StronglyAdapted.exists_isStronglyPredictable_martingale_sub (hF : HasRNP
   have hVW' (S : Set (ι × Ω)) (hS : MeasurableSet[𝓕.predictable] S) :=
     hVW.doleansMeasureOfMono_eq hV_meas hV_mono hV_rc hV_int hW_mono hW_rc hS
   obtain ⟨g, hg, hg_le, h_mart⟩ := hA.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono hF
-    hA_var hW hW_mono hW_rc hVW'
+    hA_var hW.stronglyAdapted.adapted hW_mono hW_rc hVW'
   have hg_path (ω : Ω) : StronglyMeasurable (g · ω) := hg.stronglyMeasurable_path
   have hg_int (ω : Ω) (t : ι) : IntegrableOn (g · ω) (Ioc ⊥ t) (stieltjesMeasureOfMono (W · ω)) :=
     Measure.integrableOn_of_bounded (stieltjesMeasureOfMono_Ioc_ne_top _ _ _)
@@ -264,8 +271,8 @@ theorem StronglyAdapted.exists_isStronglyPredictable_martingale_sub (hF : HasRNP
         (measurable_stieltjesMeasureOfMono
           (fun t ↦ ((hW.stronglyAdapted t).mono (𝓕.le t)).measurable) hW_mono hW_rc)
         hW_mono hW_rc]
-    exact lintegral_mono fun ω ↦ (hW_mono ω).eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le
-      (hW_rc ω) (hg_path ω).aestronglyMeasurable (ae_of_all _ (hg_le · ω)) ⊥
+    exact lintegral_mono fun ω ↦ eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le (W · ω)
+      (hg_path ω).aestronglyMeasurable (ae_of_all _ (hg_le · ω)) ⊥
   refine ⟨_, hg.setIntegral_stieltjesMeasureOfMono hW hW_mono hW_rc ⊥, by ext; simp,
     ⟨⟨fun ω ↦ isRightContinuous_integral_Ioc (hg_int ω), fun ω a b _ _ ↦ ?_⟩,
       hC_var.trans_lt hA_var.lintegral_eVariationOn_lt_top⟩, hC_var, h_mart⟩

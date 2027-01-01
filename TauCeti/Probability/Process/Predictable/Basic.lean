@@ -843,7 +843,7 @@ ranges over the predictable σ-algebra and `s` over the Borel σ-algebra. Hence 
 can be stopped at a second time variable. -/
 theorem MeasureTheory.Filtration.measurable_min_prodMk_predictable {ι Ω : Type*}
     {m : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
-    [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] (ℱ : Filtration ι m) :
+    [ClosedIicTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] (ℱ : Filtration ι m) :
     Measurable[ℱ.predictable.prod inferInstance, ℱ.predictable]
       fun p : (ι × Ω) × ι ↦ (min p.2 p.1.1, p.1.2) := by
   let : MeasurableSpace (ι × Ω) := ℱ.predictable
@@ -856,7 +856,8 @@ theorem MeasureTheory.Filtration.measurable_min_prodMk_predictable {ι Ω : Type
       simp only [mem_preimage, mem_prod, mem_singleton_iff, min_eq_bot, mem_union, mem_univ]
       tauto
     rw [h]
-    exact ((measurableSet_predictable_univ_prod hA).prod (measurableSet_singleton ⊥)).union
+    have h_bot : MeasurableSet ({⊥} : Set ι) := Set.Iic_bot (α := ι) ▸ measurableSet_Iic
+    exact ((measurableSet_predictable_univ_prod hA).prod h_bot).union
       ((measurableSet_predictable_singleton_bot_prod hA).prod .univ)
   · rw [MeasurableSpace.map_def]
     have h : (fun p : (ι × Ω) × ι ↦ (min p.2 p.1.1, p.1.2)) ⁻¹' (Ioi i ×ˢ A)

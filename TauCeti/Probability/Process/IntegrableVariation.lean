@@ -49,7 +49,7 @@ finite constants, up to random variables with finite integrals
 ## Main statements
 
 * `TauCeti.HasIntegrableVariation.integrable_sub`: the increments of a process of integrable
-  variation are integrable.
+  variation are integrable, between times at which its values are a.e. strongly measurable.
 * `TauCeti.HasIntegrableVariation.variationProcess`: the variation process of a process of
   integrable variation has integrable variation.
 * `TauCeti.HasIntegrableVariation.ae_boundedVariationOn`: almost every path of a process of
