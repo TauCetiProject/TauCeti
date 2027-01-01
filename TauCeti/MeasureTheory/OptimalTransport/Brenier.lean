@@ -13,7 +13,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Cost.CyclicalMonotonicity
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.Mixture
 public import TauCeti.MeasureTheory.OptimalTransport.Existence.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Monge
-public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Space
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.MongeAmpere.Decomposition
 import TauCeti.Analysis.Convex.MongeAmpere.Interpolation
@@ -129,8 +129,8 @@ are those of `‖x - y‖ ^ 2`, whose transport cost is twice as large
   `Tₜ x = (1 - t) • x + t • ∇ u x` push it, for `0 ≤ t < 1`, to absolutely continuous laws with
   densities `gₜ`, and the Jacobian equation `g₀ x = det ((1 - t) • 1 + t • D²u x) gₜ (Tₜ x)` holds
   almost everywhere;
-* `TauCeti.transportCost_norm_sub_sq_div_two_ne_top` — laws with finite second moment have finite
-  quadratic transport cost, so Brenier's theorem applies to them;
+* `TauCeti.HasFiniteMoment.transportCost_norm_sub_sq_div_two_ne_top` — laws with finite second
+  moment have finite quadratic transport cost, so Brenier's theorem applies to them;
 * `TauCeti.IsCoupling.isOptimalCoupling_of_isCyclicallyMonotone_norm_sub_sq_div_two` and
   `TauCeti.IsCoupling.isOptimalCoupling_of_ae_mem_subdifferential` — for marginals with finite
   second moments, a plan concentrated on a cyclically monotone set, or on the subdifferential graph
@@ -713,8 +713,9 @@ theorem gradient_ae_eq_gradient_of_hasLaw [IsFiniteMeasure μ] (hμ2 : MemLp id 
 /-- **Brenier's theorem.** Let `μ` be a probability measure and `ν` a measure on a
 finite-dimensional real inner product space `E`, with `μ` absolutely continuous with respect to an
 additive Haar measure, and suppose the optimal cost for `‖x - y‖ ^ 2 / 2` is finite, as it is for
-laws with finite second moment (`TauCeti.transportCost_norm_sub_sq_div_two_ne_top`); then `ν` is a
-probability measure too. Then there is a convex, lower
+laws with finite second moment
+(`TauCeti.HasFiniteMoment.transportCost_norm_sub_sq_div_two_ne_top`). Then `ν` is a probability
+measure too. There is a convex, lower
 semicontinuous `u : E → EReal` that never takes the value `⊥`, is finite near `μ`-almost every
 point and has differentiable real representative there, such that the gradient
 `T = ∇ (fun x => (u x).toReal)`:

@@ -51,7 +51,9 @@ on the Chern-zero periods rather than on the area periods alone.
   (`DensePeriodExample.not_discreteTopology_map_area_ker_chern_tripleSphereProduct`), and
   `TauCeti.Floer.exists_notMem_novikovModule_of_dense` applies: a fixed degree and an energy bound
   do not make a product kernel supported on finitely many classes below each valuation level. On
-  this target that finiteness must come from compactness of the moduli spaces.
+  this target that finiteness must come from compactness of the moduli spaces, and it does: see
+  `TauCeti.Geometry.Symplectic.Floer.Examples.Sphere.TripleProduct`, which also identifies this
+  model with the period group of the symplectic manifold `S² × S² × S²`.
 
 ## References
 
@@ -190,6 +192,25 @@ theorem tripleArea_apply (s : ℤ × ℤ × ℤ) : tripleArea s = s.1 + √2 * s
 theorem chernTripleSphereProduct_apply (s : ℤ × ℤ × ℤ) :
     chernTripleSphereProduct s = 2 * s.1 + 2 * s.2.1 + 2 * s.2.2 :=
   (rfl)
+
+/-- In the product of three spheres with areas `1`, `√2` and `√3`, a spherical class with vanishing
+area and first Chern number is zero. So the period group is the group `ℤ × ℤ × ℤ` of spherical
+classes. -/
+theorem ker_tripleArea_prod_chernTripleSphereProduct :
+    (tripleArea.prod chernTripleSphereProduct).ker = ⊥ := by
+  refine (AddSubgroup.eq_bot_iff_forall _).2 fun ⟨a, b, c⟩ h ↦ ?_
+  simp only [AddMonoidHom.mem_ker, AddMonoidHom.prod_apply, Prod.mk_eq_zero, tripleArea_apply,
+    chernTripleSphereProduct_apply] at h
+  obtain ⟨harea, hchern⟩ := h
+  obtain rfl : a = -b - c := by omega
+  have h2 : √2 - 1 ≠ 0 := (sub_pos.2 Real.one_lt_sqrt_two).ne'
+  -- The area is `(√2 - 1) (b + c θ)` for the irrational number `θ = (√3 - 1) / (√2 - 1)`.
+  obtain ⟨rfl, rfl⟩ : b = 0 ∧ c = 0 := by
+    refine irrational_sqrt_three_sub_one_div_sqrt_two_sub_one.intCast_add_mul_eq_zero_iff.1 ?_
+    field_simp
+    push_cast at harea
+    linear_combination harea
+  simp
 
 /-- In the product of three spheres with areas `1`, `√2` and `√3`, the areas of the Chern-zero
 classes of the period group are dense in `ℝ`. -/

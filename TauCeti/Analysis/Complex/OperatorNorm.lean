@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.RCLike.OperatorNorm
 import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
 /-!
 # Bounds for real-linear maps out of the complex line
@@ -29,7 +30,9 @@ it multiplies the operator norm by `‖c‖`
 (`ContinuousLinearMap.norm_comp_restrictScalars_smulRight_one`). Conversely, if `L I = A (L 1)`
 for an endomorphism `A` with `A² = -1` and `‖A‖ ≤ M`, then `L` is complex linear for `A`, and its
 value at any `a` controls its value at `1`: `‖a‖ * ‖L 1‖ ≤ (1 + M) * ‖L a‖`
-(`ContinuousLinearMap.norm_mul_norm_apply_one_le_of_apply_I_eq`).
+(`ContinuousLinearMap.norm_mul_norm_apply_one_le_of_apply_I_eq`). When `A` is
+multiplication by `I` on a complex vector space, `L` is conformal: `‖L z‖ = ‖z‖ * ‖L 1‖`
+(`ContinuousLinearMap.norm_apply_eq_mul_norm_apply_one_of_apply_I_eq`).
 
 A combination `a • reCLM ± b • imCLM` of the real and imaginary parts has operator norm at most
 `|a| + |b|` (`Complex.norm_smul_reCLM_add_smul_imCLM_le`,
@@ -165,6 +168,14 @@ theorem norm_mul_norm_apply_one_le_of_apply_I_eq {V : Type*} [SeminormedAddCommG
     smul_eq_mul, inv_mul_cancel₀ ha, one_mul, norm_inv] at h
   calc ‖a‖ * ‖L 1‖ ≤ ‖a‖ * ((1 + M) * ‖L a‖ * ‖a‖⁻¹) := by gcongr
     _ = (1 + M) * ‖L a‖ := by field_simp
+
+/-- **A real-linear map out of `ℂ` with `L I = I • L 1` is conformal**: it scales norms by
+`‖L 1‖`. -/
+theorem norm_apply_eq_mul_norm_apply_one_of_apply_I_eq {V : Type*} [SeminormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedSpace ℂ V] [LinearMap.CompatibleSMul ℂ V ℝ ℂ] {L : ℂ →L[ℝ] V}
+    (hL : L Complex.I = Complex.I • L 1) (z : ℂ) : ‖L z‖ = ‖z‖ * ‖L 1‖ := by
+  obtain ⟨L', rfl⟩ := L.exists_restrictScalars_eq_iff_apply_I_eq.2 hL
+  simpa [norm_smul] using congr(‖$(L'.map_smul z 1)‖)
 
 end ContinuousLinearMap
 

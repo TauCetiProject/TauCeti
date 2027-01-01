@@ -223,8 +223,10 @@ theorem schwarzChristoffelFiniteBoundary_eq_image_union_edges {n : ℕ}
   classical
   let B := schwarzChristoffelBoundary a e z₀
   let D : Set ℝ := {x | -1 < ∑ i with a i = x, e i}
-  have hamin := apply_zero_le_of_forall_mem_range hb.monotone hab
-  have hamax := le_apply_last_of_forall_mem_range hb.monotone hab
+  have hamin : ∀ i, e i ≠ 0 → b 0 ≤ a i := fun i hi =>
+    let ⟨j, hj⟩ := hab i hi; hj ▸ hb.monotone j.zero_le
+  have hamax : ∀ i, e i ≠ 0 → a i ≤ b (Fin.last n) := fun i hi =>
+    let ⟨j, hj⟩ := hab i hi; hj ▸ hb.monotone j.le_last
   have hcover := univ_eq_Iic_union_Ici_union_iUnion_Icc_castSucc_succ b
   have hDl : Iic (b 0) ⊆ D := fun x hx =>
     Finset.lt_sum_filter_of_lt_zero_of_forall_ne_zero_le (α := OrderDual ℝ)
@@ -284,8 +286,10 @@ theorem schwarzChristoffelFiniteBoundary_eq_union_edges {n : ℕ}
       ⋃ j : Fin n, schwarzChristoffelFiniteEdge a e z₀ (b j.castSucc) (b j.succ) := by
   classical
   let B := schwarzChristoffelBoundary a e z₀
-  have hamin := apply_zero_le_of_forall_mem_range hb.monotone hab
-  have hamax := le_apply_last_of_forall_mem_range hb.monotone hab
+  have hamin : ∀ i, e i ≠ 0 → b 0 ≤ a i := fun i hi =>
+    let ⟨j, hj⟩ := hab i hi; hj ▸ hb.monotone j.zero_le
+  have hamax : ∀ i, e i ≠ 0 → a i ≤ b (Fin.last n) := fun i hi =>
+    let ⟨j, hj⟩ := hab i hi; hj ▸ hb.monotone j.le_last
   rw [schwarzChristoffelFiniteBoundary_eq_image_union_edges a e z₀ b hb hab hfinite hleft hright]
   -- Add the finite value at parameter infinity, or use the two divergent outer rays.
   by_cases hS : ∑ i, e i < -1

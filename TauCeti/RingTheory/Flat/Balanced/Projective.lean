@@ -31,9 +31,9 @@ the equivalence `TauCeti.moduleCatEquivModCat A`. It identifies flatness
 (`ModuleCat.isFinitelyPresentedFunctor_moduleCatEquivModCat_iff`). That comparison concerns modules
 in the universe of `A`, so a finitely presented module, being small, is first replaced by its
 `Shrink`. A projective module in an arbitrary universe is a retract of a free module, and is flat
-by the closure of flat modules under direct sums and retracts
-(`TauCeti.Module.BalancedFlat.directSum`, `TauCeti.Module.BalancedFlat.of_retract`), themselves
-deduced from the same closure properties over `SingleObj Aᵐᵒᵖ`.
+by the closure of flat modules under direct sums (`TauCeti.Module.BalancedFlat.directSum`), deduced
+from the same property over `SingleObj Aᵐᵒᵖ`, and under retracts
+(`TauCeti.Module.BalancedFlat.of_retract`), which follows from the equational criterion.
 
 ## Main results
 

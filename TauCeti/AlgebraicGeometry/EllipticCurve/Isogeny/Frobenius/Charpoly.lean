@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Dual
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
 -- Proof-only: `deg (id - π) = #E(𝔽_q)` and the determinants of the Frobenius pencil on torsion.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Trace
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Trace.Basic
 -- Proof-only: base change of morphisms is an injective ring map.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.BaseChange
 -- Proof-only: the pencil determinant of a `2 × 2` matrix.

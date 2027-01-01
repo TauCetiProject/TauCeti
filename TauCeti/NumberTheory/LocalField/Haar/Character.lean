@@ -49,6 +49,8 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
 
 ## Main results
 
+* `MeasureTheory.Measure.measure_integer_ne_zero`,
+  `MeasureTheory.Measure.measure_integer_ne_top`: `𝒪[K]` has positive finite additive Haar measure.
 * `TauCeti.existsUnique_isAddHaarMeasure_measure_integer_eq_one`: there is exactly one additive
   Haar measure on `K` giving `𝒪[K]` mass one.
 * `MeasureTheory.Measure.addHaar_smul_integer_of_irreducible`: the maximal ideal `ϖ • 𝒪[K]`
@@ -95,6 +97,8 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
   measurable.
 * `MeasureTheory.Measure.addHaar_setOf_valuation_eq_one`: the units of `𝒪[K]`, the elements of
   valuation one, have mass `(1 - q⁻¹) μ 𝒪[K]`.
+* `MeasureTheory.Measure.addHaar_setOf_valuation_lt_one`: the maximal ideal of `𝒪[K]`, the elements
+  of valuation less than one, has mass `q⁻¹ μ 𝒪[K]`.
 
 ## References
 
@@ -192,6 +196,14 @@ theorem measurableSet_setOf_valuation_eq_one {R : Type*} [Ring R] [ValuativeRel 
     MeasurableSet {x : R | valuation R x = 1} := by
   simpa only [Valuation.restrict_eq_one_iff] using ((valuation R).isClosed_sphere 1).measurableSet
 
+/-- In a ring with a valuative topology, the elements of valuation less than one form a measurable
+set: they are the open unit ball. In a local field this is the maximal ideal of the ring of
+integers. -/
+theorem measurableSet_setOf_valuation_lt_one {R : Type*} [Ring R] [ValuativeRel R]
+    [TopologicalSpace R] [IsValuativeTopology R] [MeasurableSpace R] [OpensMeasurableSpace R] :
+    MeasurableSet {x : R | valuation R x < 1} := by
+  simpa only [Valuation.restrict_lt_one_iff] using ((valuation R).isOpen_ball 1).measurableSet
+
 /-- **The normalized Haar measure of a local field.** There is exactly one additive Haar measure
 on `K` giving the ring of integers `𝒪[K]` mass one, namely
 `MeasureTheory.Measure.addHaarMeasure (integerPositiveCompacts K)`. -/
@@ -247,6 +259,20 @@ open TauCeti
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
+
+/-- In a ring with a valuative topology, the ring of integers has nonzero measure for every measure
+that is positive on nonempty open sets, such as an additive Haar measure. -/
+theorem Measure.measure_integer_ne_zero {R : Type*} [Ring R] [ValuativeRel R] [TopologicalSpace R]
+    [IsValuativeTopology R] [MeasurableSpace R] (μ : Measure R) [μ.IsOpenPosMeasure] :
+    μ 𝒪[R] ≠ 0 :=
+  Valuation.isOpen_integer.measure_ne_zero μ ⟨0, zero_mem _⟩
+
+/-- The ring of integers has finite measure for every measure that is finite on compact sets, such
+as an additive Haar measure. -/
+theorem Measure.measure_integer_ne_top [MeasurableSpace K] (μ : Measure K)
+    [IsFiniteMeasureOnCompacts μ] : μ 𝒪[K] ≠ ∞ := by
+  rw [← coe_integerPositiveCompacts K]
+  exact (integerPositiveCompacts K).isCompact.measure_ne_top
 
 /-- For every additive Haar measure on `K` and every uniformizer `ϖ`, the maximal ideal
 `ϖ • 𝒪[K]` has `q⁻¹` times the mass of `𝒪[K]`, where `q` is the cardinality of the residue field:
@@ -389,7 +415,7 @@ theorem addHaar_smul_eq_normalizedAbsoluteValue_mul (a : K) (s : Set K) :
     rw [h i trivial]
     exact zero_mem _
   have h := measure_integerBox_inter_coord_eq_zero (Measure.pi fun _ : Unit ↦ μ)
-    (by simpa [integerBox_def, pi_pi] using (integerPositiveCompacts K).isCompact.measure_ne_top) ()
+    (by simpa [integerBox_def, pi_pi] using measure_integer_ne_top μ) ()
   rwa [h0, pi_pi, Fintype.prod_unique] at h
 
 /-- **Pushforward of Haar measure on a local field.** For `a ≠ 0`, multiplication by `a` pushes
@@ -406,13 +432,8 @@ Haar mass of `𝒪[K]` by a real factor `c`, then `c = |a|_K`. -/
 theorem eq_normalizedAbsoluteValue_of_addHaar_smul_integer {a : K} (ha : a ≠ 0) {c : ℝ}
     (h : μ (a • (𝒪[K] : Set K)) = ENNReal.ofReal c * μ 𝒪[K]) :
     c = normalizedAbsoluteValue K a := by
-  have h0 : μ 𝒪[K] ≠ 0 := by
-    rw [← coe_integerPositiveCompacts K]
-    exact (measure_pos_of_nonempty_interior μ (integerPositiveCompacts K).interior_nonempty).ne'
-  have htop : μ 𝒪[K] ≠ ∞ := by
-    rw [← coe_integerPositiveCompacts K]
-    exact (integerPositiveCompacts K).isCompact.measure_ne_top
-  rw [addHaar_smul_eq_normalizedAbsoluteValue_mul, ENNReal.mul_left_inj h0 htop] at h
+  rw [addHaar_smul_eq_normalizedAbsoluteValue_mul,
+    ENNReal.mul_left_inj (measure_integer_ne_zero μ) (measure_integer_ne_top μ)] at h
   have hpos : (0 : ℝ) < normalizedAbsoluteValue K a := by
     exact_mod_cast (normalizedAbsoluteValue K).pos ha
   have hc : 0 < c := ENNReal.ofReal_pos.1 (h ▸ by exact_mod_cast hpos)
@@ -485,8 +506,7 @@ theorem addHaar_setOf_normalizedAbsoluteValue_eq (a : K) :
     exact ⟨fun h ↦ ⟨h.le, not_lt.2 h.ge⟩, fun h ↦ h.1.antisymm (not_lt.1 h.2)⟩
   have hmeas :=
     measurableSet_setOf_normalizedAbsoluteValue_lt (K := K) (normalizedAbsoluteValue K a)
-  have hfin : μ 𝒪[K] ≠ ∞ :=
-    (IsNonarchimedeanLocalField.isCompact_closedBall K 1).measure_ne_top
+  have hfin : μ 𝒪[K] ≠ ∞ := measure_integer_ne_top μ
   have hq : (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹ ≠ ∞ :=
     ENNReal.inv_ne_top.2 natCard_residueField_pos.ne'
   rw [h, measure_sdiff (Set.ofPred_subset_ofPred.2 fun _ hx ↦ hx.le) hmeas.nullMeasurableSet
@@ -501,6 +521,12 @@ cardinality of the residue field: they are the complement in `𝒪[K]` of the ma
 theorem addHaar_setOf_valuation_eq_one :
     μ {x : K | valuation K x = 1} = (1 - (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹) * μ 𝒪[K] := by
   simpa using addHaar_setOf_normalizedAbsoluteValue_eq μ (1 : K)
+
+/-- **Haar measure of the maximal ideal of a local field.** The elements of valuation less than one
+have Haar mass `q⁻¹ μ 𝒪[K]`, where `q` is the cardinality of the residue field. -/
+theorem addHaar_setOf_valuation_lt_one :
+    μ {x : K | valuation K x < 1} = (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹ * μ 𝒪[K] := by
+  simpa using addHaar_setOf_normalizedAbsoluteValue_lt μ (1 : K)
 
 section Scaling
 

@@ -16,7 +16,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative
 import TauCeti.Geometry.Lie.FundamentalVectorField.Adjoint
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Exponential
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Lie.Algebra
 
 /-!
 # The nonlinear Coulomb slice at a principal connection of Sobolev class
@@ -178,6 +178,22 @@ theorem add_coe_expGaugeTransform_eq_inv_smul (hΘ : IsConnectionForm Θ)
         gaugeGroup G P IB IG)⁻¹ • (Θ + η.val) := by
   rw [inv_smul_eq_mpullback]
   exact add_coe_expGaugeTransform hΘ ξ η
+
+/-- The gauge transform of a connection by `exp 0` is the connection itself. -/
+@[simp]
+theorem expGaugeTransform_zero_left (hΘ : IsConnectionForm Θ) (η : adTensorialForms G P IB IG 1) :
+    expGaugeTransform hΘ 0 η = η := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have h1 : (⟨_, mulInvariantExp_mem_gaugeGroup
+      (mem_adTensorialForms.1 (0 : adTensorialForms G P IB IG 0).property)⟩ :
+        gaugeGroup G P IB IG) = 1 := by
+    refine Subtype.ext (funext fun y ↦ ?_)
+    have h0 : (0 : adTensorialForms G P IB IG 0).val.val y 0 = 0 := by
+      rw [ZeroMemClass.coe_zero, SmoothBundleForm.val_zero_apply]
+    rw [OneMemClass.coe_one, Pi.one_apply]
+    exact (congrArg (mulInvariantExp (I := IG) (G := G)) h0).trans mulInvariantExp_zero
+  refine Subtype.ext (add_left_cancel (a := Θ) ?_)
+  rw [add_coe_expGaugeTransform_eq_inv_smul, h1, inv_one, one_smul]
 
 /-- **The transform by `exp ζ` relative to `Θ`, in closed form.** On the total space,
 `Φ_{exp ζ}^* (Θ + η) - Θ` is at every vector `v` the image of `η(v)` under the time-one flow of the

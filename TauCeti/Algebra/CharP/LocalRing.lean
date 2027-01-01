@@ -13,6 +13,8 @@ import Mathlib.Algebra.CharP.Reduced
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Regular.NatCast
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Invertible integers and the residue characteristic of a local ring
@@ -29,6 +31,10 @@ ideal because iterated Frobenius on the residue field is injective.
 
 * `IsLocalRing.isUnit_natCast_iff_not_dvd`: `n` is a unit of a local ring `R` exactly when
   the residue characteristic of `R` does not divide `n`.
+* `IsLocalRing.isUnit_natCast_of_coprime_of_not_isUnit`: if `p` is not a unit of `R`, every
+  natural number coprime to `p` is.
+* `IsLocalRing.charZero_of_not_isUnit`: if moreover `p ≠ 0` in an `R`-algebra without zero
+  divisors, that algebra has characteristic zero.
 * `IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero`: a natural number that is nonzero in
   the residue field of `R` is nonzero in every nontrivial `R`-algebra.
 * `IsLocalRing.natCast_dvd_natCast_iff_ordProj_dvd`: in a local ring `R` of characteristic `0`
@@ -57,6 +63,27 @@ theorem isUnit_natCast_iff_not_dvd {R : Type*} [CommRing R] [IsLocalRing R]
     {n : ℕ} :
     IsUnit (n : R) ↔ ¬ ringChar (IsLocalRing.ResidueField R) ∣ n := by
   rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_natCast, ne_eq, ← ringChar.spec]
+
+/-- If a natural number `p` is not a unit of a commutative local ring `R`, every natural number
+coprime to `p` is a unit: `p` lies in the maximal ideal, which is the Jacobson radical of `R`. -/
+theorem isUnit_natCast_of_coprime_of_not_isUnit {R : Type*} [CommRing R] [IsLocalRing R]
+    {p n : ℕ} (hp : ¬IsUnit (p : R)) (hn : p.Coprime n) : IsUnit (n : R) :=
+  TauCeti.Ring.isUnit_natCast_of_coprime_of_mem_jacobson
+    (by rw [ringJacobson_eq_maximalIdeal]; exact (mem_maximalIdeal _).2 hp) hn
+
+/-- If a natural number `p` is not a unit of a commutative local ring `R` but is nonzero in an
+`R`-algebra `A` without zero divisors, then `A` has characteristic zero: `p` acts regularly on `A`
+and the natural numbers coprime to `p` are units, so every nonzero natural number acts
+regularly. -/
+theorem charZero_of_not_isUnit {R A : Type*} [CommRing R] [IsLocalRing R] [Ring A]
+    [NoZeroDivisors A] [Algebra R A] {p : ℕ} (h : ¬IsUnit (p : R)) (hpA : (p : A) ≠ 0) :
+    CharZero A := by
+  have : Nontrivial A := ⟨⟨p, 0, hpA⟩⟩
+  have hreg : IsSMulRegular A (p : A) := fun _ _ hab ↦ mul_left_cancel₀ hpA hab
+  refine charZero_of_inj_zero fun n hn ↦ by_contra fun hn0 ↦ ?_
+  exact one_ne_zero (hreg.natCast_of_coprime_isUnit
+    (fun m hm ↦ (isUnit_natCast_of_coprime_of_not_isUnit h hm).natCast_of_algebra) hn0
+    (by simp [hn] : (n : A) • (1 : A) = (n : A) • 0))
 
 /-- A natural number that is nonzero in the residue field of a local ring `R` is a unit of `R`, so
 it is nonzero in every nontrivial `R`-algebra. For `R` the valuation ring of a field, this applies

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.PaleyWiener
+import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -15,14 +16,19 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 A square-integrable density on `(-t,t]` determines an entire Paley–Wiener transform.
 Its real restriction gives an `L²` class, whose norm is `√(2π)` times the density norm.
 Consequently the real restrictions form a closed linear subspace of `L²(ℝ)`.
+
+On the real line the members of the space tend to `0` at `±∞`
+(`TauCeti.tendsto_cocompact_of_mem_paleyWienerSpace`), and point evaluations at `z : ℂ` are bounded
+by `√(t / π) e^{t |Im z|}` times the norm of `L²(ℝ)`
+(`TauCeti.norm_apply_le_of_mem_paleyWienerSpace`).
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory Set Complex
-open scoped ComplexConjugate Interval NNReal Real
+open Filter MeasureTheory Set Complex
+open scoped ComplexConjugate Interval NNReal Real Topology
 
 namespace TauCeti
 
@@ -68,6 +74,37 @@ theorem differentiable_of_mem_paleyWienerSpace (ht : 0 ≤ t) {F : ℂ → ℂ}
     (hF : F ∈ paleyWienerSpace t ht) : Differentiable ℂ F := by
   obtain ⟨φ, _, rfl⟩ := (mem_paleyWienerSpace_iff ht).mp hF
   exact differentiable_paleyWienerFunction t φ
+
+/-- The restriction to the real line of a member of the Paley–Wiener space is square integrable. -/
+theorem memLp_of_mem_paleyWienerSpace (ht : 0 ≤ t) {F : ℂ → ℂ} (hF : F ∈ paleyWienerSpace t ht) :
+    MemLp (fun x : ℝ ↦ F x) 2 := by
+  obtain ⟨φ, hφ, rfl⟩ := (mem_paleyWienerSpace_iff ht).mp hF
+  exact memLp_paleyWienerFunction ht hφ
+
+/-- **Riemann–Lebesgue.** The restriction to the real line of a member of the Paley–Wiener space
+tends to `0` at `±∞`. -/
+theorem tendsto_cocompact_of_mem_paleyWienerSpace (ht : 0 ≤ t) {F : ℂ → ℂ}
+    (hF : F ∈ paleyWienerSpace t ht) : Tendsto (fun x : ℝ ↦ F x) (cocompact ℝ) (𝓝 0) := by
+  obtain ⟨φ, -, rfl⟩ := (mem_paleyWienerSpace_iff ht).mp hF
+  simp_rw [paleyWienerFunction_ofReal_eq_fourier ht]
+  exact (Real.zero_at_infty_fourier _).comp (Homeomorph.mulLeft₀ _
+    (neg_ne_zero.2 (inv_ne_zero Real.two_pi_pos.ne'))).isClosedEmbedding.tendsto_cocompact
+
+/-- **Point evaluations are bounded on the Paley–Wiener space**, for the norm of `L²(ℝ)`:
+`|F(z)| ≤ √(t / π) ‖F‖_{L²(ℝ)} e^{t |Im z|}`. -/
+theorem norm_apply_le_of_mem_paleyWienerSpace (ht : 0 ≤ t) {F : ℂ → ℂ}
+    (hF : F ∈ paleyWienerSpace t ht) (z : ℂ) :
+    ‖F z‖ ≤ √(t / π) * (eLpNorm (fun x : ℝ ↦ F x) 2 volume).toReal * Real.exp (t * |z.im|) := by
+  obtain ⟨φ, hφ, rfl⟩ := (mem_paleyWienerSpace_iff ht).mp hF
+  refine (norm_paleyWienerFunction_le_sqrt ht hφ z).trans_eq ?_
+  have h := integral_norm_paleyWienerFunction_sq ht hφ
+  rw [integral_norm_sq_eq_toReal_eLpNorm_sq
+    (memLp_paleyWienerFunction ht hφ).aestronglyMeasurable] at h
+  congr 1
+  rw [← Real.sqrt_sq ENNReal.toReal_nonneg, h, ← Real.sqrt_mul (by positivity),
+    ← Real.sqrt_mul (by positivity)]
+  congr 1
+  field_simp
 
 /-- The Paley–Wiener transform followed by restriction to the real line as an `L²` class. -/
 def paleyWienerBoundary (t : ℝ) (ht : 0 ≤ t) :

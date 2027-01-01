@@ -27,6 +27,8 @@ The definition makes sense for a preorder `P`, where only the strict order has t
 * `TauCeti.LinExt.init`: the linear extension left after deleting the last letter.
 * `TauCeti.LinExt.equivSurjectiveOrderHom`: the linear extensions of a partial order with `n`
   elements are its surjective order-preserving maps to `Fin n`.
+* `TauCeti.LinExt.equivMonotone`: the linear extensions of a partial order are its monotone
+  bijections with `Fin n`.
 * `OrderIso.linExtCongr`: an order isomorphism `P ≃o Q` carries linear extensions of `P` to linear
   extensions of `Q`.
 * `TauCeti.LinExt.dualEquiv`: reversing a linear extension of `P` gives a linear extension of the
@@ -150,6 +152,24 @@ theorem equivSurjectiveOrderHom_symm_symm_apply (hn : Nat.card P = n)
     (f : {f : P →o Fin n // Function.Surjective f}) (x : P) :
     ((equivSurjectiveOrderHom hn).symm f).val.symm x = f.val x := by
   rw [← equivSurjectiveOrderHom_apply hn, Equiv.apply_symm_apply]
+
+/-- The linear extensions of a partial order `P` are the monotone bijections of `P` with `Fin n`: a
+linear extension goes to the bijection giving the position of each element. -/
+def equivMonotone (P : Type*) [PartialOrder P] (n : ℕ) :
+    LinExt P n ≃ {e : P ≃ Fin n // Monotone e} :=
+  (Equiv.symmEquiv (Fin n) P).subtypeEquiv fun w =>
+    ⟨StrictMono.monotone, fun h => h.strictMono_of_injective w.symm.injective⟩
+
+/-- The monotone bijection of a linear extension gives the position of each element. -/
+@[simp]
+theorem val_equivMonotone_apply (w : LinExt P n) : (equivMonotone P n w).val = w.val.symm :=
+  (rfl)
+
+/-- The linear extension of a monotone bijection `e` lists the element `e.symm a` at place `a`. -/
+@[simp]
+theorem val_equivMonotone_symm_apply (e : {e : P ≃ Fin n // Monotone e}) :
+    ((equivMonotone P n).symm e).val = e.val.symm :=
+  (rfl)
 
 end OrderHom
 
