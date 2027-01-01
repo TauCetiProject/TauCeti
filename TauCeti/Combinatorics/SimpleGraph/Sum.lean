@@ -37,7 +37,7 @@ its image under the corresponding inclusion, which is how a product over the edg
 splits into products over the edges of `G` and of `H`.
 
 Nor does Mathlib describe the subgraphs of a disjoint sum: `SimpleGraph.subgraphSumEquiv` says they
-are the pairs of subgraphs of `G` and `H`, and `SimpleGraph.ncard_edgeSet_subgraphSumEquiv_symm`
+are the pairs of subgraphs of `G` and `H`, and `SimpleGraph.encard_edgeSet_subgraphSumEquiv_symm`
 that the edge counts of such a pair add up.
 
 The supremum of graphs mapped by `Function.Embedding.sigmaMk` gives an indexed disjoint
@@ -61,8 +61,9 @@ two sides. The supremum of the two graphs is the join of `G` and `H`.
 * `TauCeti.sum_bot_bot` — a disjoint sum of edgeless graphs is edgeless;
 * `SimpleGraph.coe_edgeSetSumEquiv_symm_inl`, `SimpleGraph.coe_edgeSetSumEquiv_symm_inr` — the
   edges of the two summands sit in the disjoint sum through the two inclusions;
-* `SimpleGraph.subgraphSumEquiv`, `SimpleGraph.ncard_edgeSet_subgraphSumEquiv_symm` — subgraphs of
-  `G ⊕g H` are pairs of subgraphs of `G` and `H`, and their edge counts add.
+* `SimpleGraph.subgraphSumEquiv`, `SimpleGraph.encard_edgeSet_subgraphSumEquiv_symm`,
+  `SimpleGraph.ncard_edgeSet_subgraphSumEquiv_symm` — subgraphs of `G ⊕g H` are pairs of subgraphs
+  of `G` and `H`, and their edge counts add, in `ℕ∞` and, for finitely many edges, in `ℕ`.
 * `SimpleGraph.degree_sum_inl`, `SimpleGraph.degree_sum_inr` — the degree of a vertex of a
   disjoint sum is its degree in its summand.
 * `SimpleGraph.Iso.sumInduceCompl`, `SimpleGraph.Iso.sumEmpty`,
@@ -170,25 +171,27 @@ def subgraphSumEquiv (G : SimpleGraph V) (H : SimpleGraph W) :
     · simp
     · simpa [Relation.Map] using @B.adj_sub x
 
-/-- The number of edges of the subgraph of `G ⊕g H` assembled from subgraphs `A` of `G` and `B` of
-`H` with finitely many edges is the sum of their numbers of edges. -/
-theorem ncard_edgeSet_subgraphSumEquiv_symm {G : SimpleGraph V} {H : SimpleGraph W}
-    {A : G.Subgraph} {B : H.Subgraph} (hA : A.edgeSet.Finite) (hB : B.edgeSet.Finite) :
-    ((G.subgraphSumEquiv H).symm (A, B)).edgeSet.ncard = A.edgeSet.ncard + B.edgeSet.ncard := by
-  have hA' : (A.map (Embedding.sumInl (H := H)).toHom).edgeSet.Finite := by
-    rw [Subgraph.edgeSet_map]
-    exact hA.image _
-  have hB' : (B.map (Embedding.sumInr (G := G)).toHom).edgeSet.Finite := by
-    rw [Subgraph.edgeSet_map]
-    exact hB.image _
-  rw [subgraphSumEquiv_symm_apply, Subgraph.edgeSet_sup, Set.ncard_union_eq ?_ hA' hB',
-    Subgraph.ncard_edgeSet_map _ _ Sum.inl_injective.injOn,
-    Subgraph.ncard_edgeSet_map _ _ Sum.inr_injective.injOn]
+/-- The number of edges, in `ℕ∞`, of the subgraph of `G ⊕g H` assembled from subgraphs `A` of `G`
+and `B` of `H` is the sum of their numbers of edges. -/
+theorem encard_edgeSet_subgraphSumEquiv_symm {G : SimpleGraph V} {H : SimpleGraph W}
+    (A : G.Subgraph) (B : H.Subgraph) :
+    ((G.subgraphSumEquiv H).symm (A, B)).edgeSet.encard = A.edgeSet.encard + B.edgeSet.encard := by
+  rw [subgraphSumEquiv_symm_apply, Subgraph.edgeSet_sup, Set.encard_union_eq,
+    Subgraph.encard_edgeSet_map _ _ Sum.inl_injective.injOn,
+    Subgraph.encard_edgeSet_map _ _ Sum.inr_injective.injOn]
   rw [Subgraph.edgeSet_map, Subgraph.edgeSet_map, Set.disjoint_left]
   rintro _ ⟨e, -, rfl⟩ ⟨f, -, h⟩
   induction e using Sym2.ind
   induction f using Sym2.ind
   simp at h
+
+/-- The number of edges of the subgraph of `G ⊕g H` assembled from subgraphs `A` of `G` and `B` of
+`H` with finitely many edges is the sum of their numbers of edges. -/
+theorem ncard_edgeSet_subgraphSumEquiv_symm {G : SimpleGraph V} {H : SimpleGraph W}
+    {A : G.Subgraph} {B : H.Subgraph} (hA : A.edgeSet.Finite) (hB : B.edgeSet.Finite) :
+    ((G.subgraphSumEquiv H).symm (A, B)).edgeSet.ncard = A.edgeSet.ncard + B.edgeSet.ncard := by
+  rw [Set.ncard_def, encard_edgeSet_subgraphSumEquiv_symm,
+    ENat.toNat_add hA.encard_lt_top.ne hB.encard_lt_top.ne, ← Set.ncard_def, ← Set.ncard_def]
 
 /-- Within one fiber, the supremum of graphs mapped into a sigma type has exactly the
 adjacency of that fiber. -/
