@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Fibers.Finite
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
 
 /-!
@@ -21,8 +22,10 @@ homomorphism of group schemes this says that its kernel has finitely many `Ω`-v
 
 * `AlgebraicGeometry.Scheme.Hom.finite_comp_eq`: a quasi-compact, locally quasi-finite morphism has
   finitely many `Ω`-valued points above each `Ω`-valued point of the target.
-* `CategoryTheory.Over.Hom.finite_rationalFiber`: the same for rational points of schemes over a
-  field.
+* `AlgebraicGeometry.Scheme.Hom.finite_overHom`: if the morphism is moreover separated, the same
+  holds for points with values in an integral scheme.
+* `CategoryTheory.Over.Hom.finite_rationalFiber`: a quasi-compact, locally quasi-finite morphism of
+  schemes over a field has finitely many rational points above each rational point.
 -/
 
 public section
@@ -49,6 +52,22 @@ theorem AlgebraicGeometry.Scheme.Hom.finite_comp_eq {X Y : Scheme.{u}} (f : X �
   simpa only [F, Over.homMk_left, pullback.lift_fst] using
     congrArg (fun s : 𝟙_ (Over (Spec (.of Ω))) ⟶ Over.mk (pullback.snd f y) ↦
       s.left ≫ pullback.fst f y) h
+
+/-- **A separated, quasi-compact, locally quasi-finite morphism has finitely many points with values
+in an integral scheme in each fibre.** For such an `f : X ⟶ Y`, an integral scheme `T` and
+`y : T ⟶ Y`, there are finitely many morphisms `T ⟶ X` over `Y`: each of them is determined by its
+restriction to the generic point of `T`. -/
+instance AlgebraicGeometry.Scheme.Hom.finite_overHom {X Y T : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyQuasiFinite f] [QuasiCompact f] [IsSeparated f] [IsIntegral T] (y : T ⟶ Y) :
+    Finite (Over.mk y ⟶ Over.mk f) := by
+  let ξ : Spec T.functionField ⟶ T := T.fromSpecStalk (genericPoint T)
+  have : IsDominant ξ := inferInstance
+  have := f.finite_comp_eq (ξ ≫ y)
+  have hw (x : Over.mk y ⟶ Over.mk f) : x.left ≫ f = y := by simpa using Over.w x
+  refine .of_injective (fun x ↦ (⟨ξ ≫ x.left, by rw [Category.assoc, hw]⟩ :
+    {x : Spec T.functionField ⟶ X // x ≫ f = ξ ≫ y})) fun a b h ↦ Over.OverMorphism.ext ?_
+  exact ext_of_isDominant_of_isSeparated (X := T) f ((hw a).trans (hw b).symm) ξ
+    (congrArg Subtype.val h)
 
 /-- A quasi-compact, locally quasi-finite morphism of schemes over a field has finitely many
 rational lifts of a fixed rational point. -/
