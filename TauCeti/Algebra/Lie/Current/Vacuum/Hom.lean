@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.Vacuum.VertexAlgebra
 public import TauCeti.Algebra.Lie.Current.Vacuum.Mode.Lift
+public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra.Basic
 public import TauCeti.Algebra.Vertex.Borcherds.Basic
 public import TauCeti.Algebra.Vertex.SkewSymmetry
 
@@ -57,6 +58,8 @@ vacuum and intertwines the modes of the generating states
   of the modes of the states `φ x`.
 * `TauCeti.CurrentAlgebra.isAffineCurrentMap_vacuumCurrentState`: the generating states of the
   affine vertex algebra form an affine current map.
+* `TauCeti.CurrentAlgebra.isAffineCurrentMap_ι_single_zero`: the free bosons of a Heisenberg
+  vertex algebra form an affine current map of an abelian Lie algebra.
 * `TauCeti.CurrentAlgebra.IsAffineCurrentMap.comp`: morphisms of formal vertex algebras preserve
   affine current maps.
 * `TauCeti.CurrentAlgebra.IsAffineCurrentMap.of_basis`: an affine current map can be checked on the
@@ -202,6 +205,24 @@ theorem IsAffineCurrentMap.of_basis [HasUniqueDiv W] {ι : Type*} [LinearOrder �
   · simpa [P, Q0] using ext (P 0) Q0 (fun i j ↦ by simpa [P, Q0] using (H i j).1) x y
   · simpa [P, Q1] using ext (P 1) Q1 (fun i j ↦ by simpa [P, Q1] using (H i j).2.1) x y
   · simpa [P] using ext (P n) 0 (fun i j ↦ by simpa [P] using (H i j).2.2 n hn) x y
+
+/-- **Free bosons are affine currents.** For a symmetric form `B` on an abelian Lie algebra `H`, the
+states `h₋₁|0⟩` of the Heisenberg vertex algebra of `B` have the products of the affine currents of
+`H` at level `B`, that is for the form `-B` and the central value `1`. -/
+theorem isAffineCurrentMap_ι_single_zero {H : Type*} [LieRing H]
+    [LieAlgebra R H] [IsLieAbelian H] [HasUniqueDiv (HeisenbergFockSpace R H)]
+    (B : LinearMap.BilinForm R H) (hB : B.IsSymm) :
+    IsAffineCurrentMap (-B) 1 (HeisenbergFockSpace.formalVertexAxioms B hB)
+      (SymmetricAlgebra.ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle 0) := by
+  have h (x y : H) (n : ℕ) := HeisenbergFockSpace.ncoeff_natCast_bosonField_ι_single_zero B x y n
+  refine ⟨fun x y ↦ ?_, fun x y ↦ ?_, fun x y n hn ↦ ?_⟩
+  · simpa only [Nat.cast_zero, zero_ne_one, ↓reduceIte, trivial_lie_zero, map_zero,
+      LinearMap.comp_apply, Finsupp.lsingle_apply,
+      HeisenbergFockSpace.formalVertexAxioms_field_ι_single_zero] using h x y 0
+  · simpa [Algebra.algebraMap_eq_smul_one] using h x y 1
+  · lift n to ℕ using by omega
+    simpa [show n ≠ 1 by omega] using h x y n
+
 
 end CurrentMap
 

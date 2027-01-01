@@ -41,6 +41,9 @@ identifies the image of the unit cube under positive coordinatewise scaling.
 sigma index. Its underlying homeomorphism is `TauCeti.piSigmaConstHomeomorph`, which is linear
 coordinatewise, so coordinate calculations can use both the homeomorphism and the linear API.
 
+`ContinuousLinearEquiv.piRestrictOfSubsingleton` discards coordinates whose index fails a
+predicate when those fibres are subsingletons.
+
 Over an empty index type, `ContinuousLinearMap.piMap T` is a continuous linear equivalence
 between zero spaces (`ContinuousLinearMap.piMap_eq_of_isEmpty`), and
 `ContinuousLinearMap.piCongrLeft_symm_comp_piMap` reindexes a product operator along an
@@ -282,6 +285,48 @@ theorem negCoord_single_of_ne {k i : ι} (h : i ≠ k) (v : Q i) :
   simp [negCoord, h]
 
 end NegCoord
+
+section RestrictSubsingleton
+
+variable {ι : Type*} {M : ι → Type*}
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, TopologicalSpace (M i)]
+
+/-- Discard coordinates where `p i` fails, when all such fibres are subsingletons. This is the
+topological counterpart of `LinearEquiv.piRestrictOfSubsingleton` in `TauCeti.LinearAlgebra.Pi`. -/
+noncomputable def piRestrictOfSubsingleton (p : ι → Prop)
+    (hp : ∀ i, ¬ p i → Subsingleton (M i)) :
+    ((i : ι) → M i) ≃L[R] ((i : {i // p i}) → M i.val) := by
+  classical
+  haveI (i : {i // ¬ p i}) : Subsingleton (M i.val) := hp i.val i.property
+  letI : Unique ((i : {i // ¬ p i}) → M i.val) := uniqueOfSubsingleton 0
+  exact
+    { __ := (Homeomorph.piEquivPiSubtypeProd p M).trans (Homeomorph.prodUnique _ _)
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+
+/-- Applying `piRestrictOfSubsingleton` evaluates at the underlying index. -/
+@[simp]
+theorem piRestrictOfSubsingleton_apply (p : ι → Prop)
+    (hp : ∀ i, ¬ p i → Subsingleton (M i)) (x : (i : ι) → M i) (i : {i // p i}) :
+    piRestrictOfSubsingleton R p hp x i = x i.val :=
+  (rfl)
+
+/-- On an index satisfying `p`, the inverse of `piRestrictOfSubsingleton` reads that coordinate. -/
+@[simp]
+theorem piRestrictOfSubsingleton_symm_apply_of_mem (p : ι → Prop)
+    (hp : ∀ i, ¬ p i → Subsingleton (M i)) (y : (i : {i // p i}) → M i.val) {i : ι} (hi : p i) :
+    (piRestrictOfSubsingleton R p hp).symm y i = y ⟨i, hi⟩ := by
+  simpa only [piRestrictOfSubsingleton_apply] using
+    congrFun ((piRestrictOfSubsingleton R p hp).apply_symm_apply y) ⟨i, hi⟩
+
+/-- On an index failing `p`, the inverse of `piRestrictOfSubsingleton` returns `0`. -/
+@[simp]
+theorem piRestrictOfSubsingleton_symm_apply_of_notMem (p : ι → Prop)
+    (hp : ∀ i, ¬ p i → Subsingleton (M i)) (y : (i : {i // p i}) → M i.val) {i : ι} (hi : ¬ p i) :
+    (piRestrictOfSubsingleton R p hp).symm y i = 0 :=
+  (hp i hi).elim _ _
+
+end RestrictSubsingleton
 
 end ContinuousLinearEquiv
 

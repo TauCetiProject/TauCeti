@@ -403,13 +403,10 @@ theorem tensorMultiplicitySeries_eq_characterFractions (V X : FDRep k G) :
     V.tensorMultiplicitySeries X =
       PowerSeries.C (Nat.card G : k)⁻¹ * ∑ g : G, PowerSeries.C (X.character g⁻¹) *
         (1 - PowerSeries.C (V.character g) * PowerSeries.X)⁻¹ := by
-  have hinv (a : k) : (1 - PowerSeries.C a * PowerSeries.X)⁻¹ = PowerSeries.mk (a ^ ·) :=
-    (PowerSeries.inv_eq_iff_mul_eq_one (by simp)).mpr
-      (TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one a)
   ext n
   rw [coeff_tensorMultiplicitySeries, ← scalar_product_char_eq_finrank_equivariant]
-  simp only [hinv, char_tensorPower, PowerSeries.coeff_C_mul, map_sum, PowerSeries.coeff_mk,
-    mul_comm (V.character _ ^ n)]
+  simp only [PowerSeries.inv_one_sub_C_mul_X_eq_mk_pow, char_tensorPower, PowerSeries.coeff_C_mul,
+    map_sum, PowerSeries.coeff_mk, mul_comm (V.character _ ^ n)]
 
 /-- **Rationality of the tensor-multiplicity series.** `Q(z) F_X(z) = N_X(z)`. -/
 theorem tensorMultiplicityDenominator_mul_tensorMultiplicitySeries (V X : FDRep k G) :

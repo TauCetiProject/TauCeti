@@ -20,7 +20,7 @@ Let `Pᵢ` be polynomial generators of the algebra `S(L)^L` of invariant functio
 contains states `zᵢ` whose symbols are the functions `Pᵢ(A(0))` on the arcs `A(u) ∈ L*⟦u⟧`, then
 `𝔷` is the free commutative differential algebra on the `zᵢ`. The theorem of Feigin and Frenkel says
 that at the critical level `𝔷` is free on as many generators as the rank of `L`. It is thus reduced
-to the existence of these states, which is not proved here. For `sl₂` see
+to the existence of these states, which is not proved here. For `sl n` see
 `TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.FeiginFrenkel`.
 
 ## Main results

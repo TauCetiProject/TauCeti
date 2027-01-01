@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 
 /-!
 # The arctan center of a finite measure on the line
@@ -95,14 +96,9 @@ theorem strictAnti_arctanBalance [IsFiniteMeasure μ] [NeZero μ] : StrictAnti �
     Integrable.of_bound (continuous_arctan.comp (continuous_sub_right m)).aestronglyMeasurable
       (π / 2) (ae_of_all _ fun s ↦ (abs_arctan_lt_pi_div_two (s - m)).le)
   intro m m' hmm'
-  rw [← sub_pos, arctanBalance_def, arctanBalance_def, ← integral_sub (hint m) (hint m'),
-    integral_pos_iff_support_of_nonneg
-      (fun s ↦ sub_nonneg.2 (arctan_mono (by linarith))) ((hint m).sub (hint m'))]
-  have hsupp : Function.support (fun s ↦ arctan (s - m) - arctan (s - m')) = univ :=
-    Function.support_eq_univ fun s ↦
-      (sub_pos.2 (arctan_strictMono (by linarith))).ne'
-  rw [hsupp, Measure.measure_univ_pos]
-  exact NeZero.ne μ
+  rw [arctanBalance_def, arctanBalance_def]
+  exact integral_strict_mono_ae (hint m') (hint m)
+    (.of_forall fun s ↦ arctan_strictMono (by linarith))
 
 /-- As `m → -∞` the arctan balance of a finite measure tends to `π / 2` times its total mass. -/
 theorem tendsto_arctanBalance_atBot [IsFiniteMeasure μ] :

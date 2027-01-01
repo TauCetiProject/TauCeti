@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
+public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AdjacentQuotient
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semisimple
 
 /-!
 # The upper-unitriangular subgroup of `GL₂`
@@ -37,6 +39,8 @@ the Whittaker characters of `GL₂` are built.
   `!![1, b; 0, 1]` for its coordinate `b`.
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord_surjective`: the coordinate is surjective.
 * `TauCeti.UpperUnitriangularGroup.instIsMulCommutativeFinTwo`: `U₂(R)` is commutative.
+* `TauCeti.UpperUnitriangularGroup.isSemisimple_upperRightHom_iff`: over a field, `!![1, b; 0, 1]`
+  is semisimple exactly when `b = 0`.
 -/
 
 public section
@@ -111,6 +115,19 @@ theorem upperRightHom_toAdd_finTwoCoord (u : upperUnitriangularGroup (Fin 2) R) 
 `GL₂`. -/
 theorem finTwoCoord_surjective : Function.Surjective (finTwoCoord (R := R)) := fun b ↦
   ⟨⟨_, upperRightHom_mem_upperUnitriangularGroup b.toAdd⟩, finTwoCoord_upperRightHom _⟩
+
+/-- Over a field, the unipotent matrix `!![1, b; 0, 1]` is semisimple exactly when `b = 0`. -/
+theorem isSemisimple_upperRightHom_iff {K : Type*} [Field K] {b : K} :
+    Module.End.IsSemisimple
+      (GeneralLinearGroup.upperRightHom b : Matrix (Fin 2) (Fin 2) K).mulVecLin ↔ b = 0 := by
+  rw [← GeneralLinearGroup.isSemisimple_toLin_iff]
+  refine ⟨fun h ↦ GeneralLinearGroup.injective_upperRightHom ?_, fun h ↦ ?_⟩
+  · refine GeneralLinearGroup.toLin.injective ?_
+    rw [h.eq_one_of_isUnipotent
+      (isUnipotent_toLin ⟨_, upperRightHom_mem_upperUnitriangularGroup b⟩),
+      AddChar.map_zero_eq_one, map_one]
+  · rw [h, AddChar.map_zero_eq_one, map_one]
+    exact LinearMap.GeneralLinearGroup.isSemisimple_one
 
 end UpperUnitriangularGroup
 

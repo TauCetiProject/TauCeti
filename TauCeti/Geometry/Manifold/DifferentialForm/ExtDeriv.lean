@@ -40,7 +40,8 @@ differentiable function is closed exactly when the function is locally constant.
 * `TauCeti.RoughForm.inChartAt`: the coordinate expression of a rough form in a chart.
 * `TauCeti.mextDerivWithin`, `TauCeti.mextDeriv`: the exterior derivative of a rough form.
 * `TauCeti.mextDerivWithin_congr_of_eventuallyEq`, `TauCeti.mextDerivWithin_congr_set`: locality.
-* `TauCeti.mextDerivWithin_add`, `TauCeti.mextDerivWithin_smul`: linearity.
+* `TauCeti.mextDerivWithin_add`, `TauCeti.mextDeriv_sum_apply`, `TauCeti.mextDerivWithin_smul`:
+  linearity.
 * `TauCeti.mextDerivWithin_eq_extDerivWithin`, `TauCeti.mextDeriv_eq_extDeriv`: over the model
   space, the manifold exterior derivative is the flat one.
 * `TauCeti.mextDerivWithin_ofFunction`, `TauCeti.mextDeriv_ofFunction`,
@@ -117,6 +118,12 @@ theorem inChartAt_neg (φ : RoughForm I M F k) (x₀ : M) :
 theorem inChartAt_sub (φ η : RoughForm I M F k) (x₀ : M) :
     (φ - η).inChartAt x₀ = φ.inChartAt x₀ - η.inChartAt x₀ := by
   rw [sub_eq_add_neg, inChartAt_add, inChartAt_neg, sub_eq_add_neg]
+
+/-- The coordinate expression of a finite sum of forms is the sum of the coordinate expressions. -/
+@[simp]
+theorem inChartAt_sum {ι : Type*} (φ : ι → RoughForm I M F k) (s : Finset ι) (x₀ : M) :
+    (∑ i ∈ s, φ i).inChartAt x₀ = ∑ i ∈ s, (φ i).inChartAt x₀ :=
+  map_sum (AddMonoidHom.mk' (fun φ : RoughForm I M F k ↦ φ.inChartAt x₀) (inChartAt_add · · x₀)) φ s
 
 /-- Scalar localization of a form multiplies its coordinate expression by the pulled-back scalar. -/
 theorem inChartAt_fun_smul (f : M → ℝ) (φ : RoughForm I M F k) (α : M) (y : E) :
@@ -259,6 +266,21 @@ theorem mextDeriv_add
     mextDeriv (φ + η) x = mextDeriv φ x + mextDeriv η x := by
   simp only [← mextDerivWithin_univ]
   exact mextDerivWithin_add (uniqueMDiffWithinAt_univ I) (by simpa using hφ) (by simpa using hη)
+
+/-- At a point where the coordinate expressions of finitely many forms are differentiable, the
+exterior derivative of the sum is the sum of the exterior derivatives. -/
+theorem mextDeriv_sum_apply {ι : Type*} {φ : ι → RoughForm I M F k} {s : Finset ι} {x : M}
+    (hφ : ∀ i ∈ s,
+      DifferentiableWithinAt ℝ ((φ i).inChartAt x) (range I) (extChartAt I x x)) :
+    mextDeriv (∑ i ∈ s, φ i) x = ∑ i ∈ s, mextDeriv (φ i) x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    have hs := fun j hj ↦ hφ j (Finset.mem_insert_of_mem hj)
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, mextDeriv_add (hφ i (by simp)) ?_, ih hs]
+    rw [RoughForm.inChartAt_sum]
+    exact DifferentiableWithinAt.sum hs
 
 /-- The exterior derivative commutes with scalar multiplication of the coefficients wherever
 derivatives within the set are unique; no differentiability of the form is needed. The scalars

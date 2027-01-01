@@ -77,6 +77,8 @@ its finite subgraphs are.
   neighbour closer to it, and every other vertex has exactly one.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
+* `SimpleGraph.IsAcyclic.two_mul_dist_le`: in a forest, the distance to a fixed vertex is convex
+  along the paths.
 * `SimpleGraph.IsAcyclic.two_mul_sum_dist_lt`: the sum of the distances to all vertices is strictly
   convex along the paths of a finite forest.
 * `SimpleGraph.IsAcyclic.eq_of_adj_of_sum_dist_le`: a vertex of a finite forest has at most one
@@ -516,6 +518,22 @@ theorem IsTree.card_filter_dist_lt_add_card_filter_dist_gt {V : Type*} {G : Simp
   have hne := hG.dist_ne_of_adj r ((mem_neighborFinset G x y).1 hy)
   omega
 
+/-- The distance to a fixed vertex `u` is convex along the paths of a forest: at a vertex `a` it is
+at most the average of its values at two different neighbours of `a`. -/
+theorem IsAcyclic.two_mul_dist_le {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic) {a b c : V}
+    (hab : G.Adj a b) (hac : G.Adj a c) (hbc : b ≠ c) (u : V) :
+    2 * G.dist u a ≤ G.dist u b + G.dist u c := by
+  by_cases hua : G.Reachable u a
+  · have hb := hG.dist_eq_dist_add_one_of_adj_of_reachable u hab hua
+    have hc := hG.dist_eq_dist_add_one_of_adj_of_reachable u hac hua
+    by_contra! hlt
+    -- Otherwise one neighbour is closer to `u` than `a`, and so is the other.
+    have hau : a ≠ u := by
+      rintro rfl
+      simp at hlt
+    exact hbc ((hG.existsUnique_adj_dist_lt hua hau).unique ⟨hab, by omega⟩ ⟨hac, by omega⟩)
+  · simp [dist_eq_zero_of_not_reachable hua]
+
 open Finset in
 /-- The sum of the distances to all vertices is strictly convex along the paths of a finite forest:
 at a vertex `a` it is less than the average of its values at two different neighbours of `a`.
@@ -524,18 +542,8 @@ theorem IsAcyclic.two_mul_sum_dist_lt {V : Type*} {G : SimpleGraph V} [Fintype V
     (hG : G.IsAcyclic) {a b c : V} (hab : G.Adj a b) (hac : G.Adj a c) (hbc : b ≠ c) :
     2 * ∑ u, G.dist u a < ∑ u, G.dist u b + ∑ u, G.dist u c := by
   rw [mul_sum, ← sum_add_distrib]
-  refine sum_lt_sum (fun u _ ↦ ?_) ⟨a, mem_univ a, ?_⟩
-  · by_cases hua : G.Reachable u a
-    · have hb := hG.dist_eq_dist_add_one_of_adj_of_reachable u hab hua
-      have hc := hG.dist_eq_dist_add_one_of_adj_of_reachable u hac hua
-      by_contra! hlt
-      -- Otherwise one neighbour is closer to `u` than `a`, and so is the other.
-      have hau : a ≠ u := by
-        rintro rfl
-        simp at hlt
-      exact hbc ((hG.existsUnique_adj_dist_lt hua hau).unique ⟨hab, by omega⟩ ⟨hac, by omega⟩)
-    · simp [dist_eq_zero_of_not_reachable hua]
-  · simp [dist_eq_one_iff_adj.2 hab, dist_eq_one_iff_adj.2 hac]
+  refine sum_lt_sum (fun u _ ↦ hG.two_mul_dist_le hab hac hbc u) ⟨a, mem_univ a, ?_⟩
+  simp [dist_eq_one_iff_adj.2 hab, dist_eq_one_iff_adj.2 hac]
 
 /-- A vertex of a finite forest has at most one neighbour whose sum of distances to all vertices is
 at most its own. -/

@@ -31,6 +31,10 @@ measurable.
   evaluation sigma-algebra on measures.
 * `MeasureTheory.Measure.measurable_restrict` — restricting a measure to a fixed measurable set is
   measurable for the evaluation sigma-algebra.
+* `MeasureTheory.Measure.measurable_withDensity_left` — weighting a measure by a fixed measurable
+  density is measurable in the measure.
+* `MeasureTheory.Measure.measurable_comap` — pulling a measure back along a fixed measurable
+  embedding is measurable in the measure.
 * `MeasureTheory.Measure.measurableSet_setOf_forall_ne_top` — the measures finite on each set of
   a countable family of measurable sets form a measurable set.
 * `Measurable.measure_of_isPiSystem_of_iUnion` — measurability on a generating π-system
@@ -60,6 +64,8 @@ measurable.
 * `MeasureTheory.StronglyMeasurable.integral_measure` — integrating a fixed strongly measurable
   function is strongly measurable in the measure, with the probability-measure specialization
   `MeasureTheory.StronglyMeasurable.integral_probabilityMeasure`.
+* `TauCeti.MeasureTheory.measurable_integral_mul_eval` — the array of the second moments
+  `∫ x, x i * x j ∂P` depends measurably on the law `P` of a random family;
 * `MeasureTheory.StronglyMeasurable.setIntegral_measure` — integrating a fixed strongly
   measurable function over a fixed measurable set is strongly measurable along a measurable family
   of measures.
@@ -99,6 +105,27 @@ theorem measurable_restrict {X : Type*} [MeasurableSpace X] {s : Set X}
     Measurable (fun μ : Measure X ↦ μ.restrict s) := by
   refine measurable_of_measurable_coe _ fun A hA ↦ ?_
   simpa only [restrict_apply hA] using measurable_coe (hA.inter hs)
+
+/-- Weighting a measure by a fixed measurable density is measurable in the measure. This complements
+`MeasureTheory.measurable_withDensity`, where the measure is fixed and the density varies. -/
+@[fun_prop]
+theorem measurable_withDensity_left {X : Type*} [MeasurableSpace X] {f : X → ℝ≥0∞}
+    (hf : Measurable f) : Measurable fun μ : Measure X ↦ μ.withDensity f := by
+  refine measurable_of_measurable_coe _ fun A hA ↦ ?_
+  simp_rw [withDensity_apply _ hA, ← lintegral_indicator hA]
+  exact measurable_lintegral (hf.indicator hA)
+
+/-- Pulling a measure back along a fixed measurable embedding is measurable in the measure. -/
+@[fun_prop]
+theorem measurable_comap {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {f : X → Y}
+    (hf : MeasurableEmbedding f) : Measurable fun μ : Measure Y ↦ μ.comap f := by
+  refine measurable_of_measurable_coe _ fun A hA ↦ ?_
+  simpa only [hf.comap_apply] using measurable_coe (hf.measurableSet_image.2 hA)
+
+/-- The measures of total mass `r` form a measurable set. -/
+theorem measurableSet_mass_eq {X : Type*} [MeasurableSpace X] (r : ℝ≥0∞) :
+    MeasurableSet {μ : Measure X | μ Set.univ = r} :=
+  measurable_coe .univ (measurableSet_singleton _)
 
 /-- The measures that are finite on each set of a countable family of measurable sets form a
 measurable set of the Giry space `Measure X`. -/
@@ -246,6 +273,14 @@ theorem MeasureTheory.StronglyMeasurable.integral_probabilityMeasure {α E : Typ
     (hf : StronglyMeasurable f) :
     StronglyMeasurable fun P : ProbabilityMeasure α ↦ ∫ x, f x ∂(P : Measure α) :=
   hf.integral_measure.comp_measurable measurable_subtypeVal
+
+/-- The array of the second moments `∫ x, x i * x j ∂P` of a law `P` on `ι → 𝕜` is a measurable
+function of `P`. The index type `ι` is arbitrary. -/
+theorem TauCeti.MeasureTheory.measurable_integral_mul_eval {ι 𝕜 : Type*} [RCLike 𝕜] :
+    Measurable fun (P : ProbabilityMeasure (ι → 𝕜)) (p : ι × ι) ↦
+      ∫ x, x p.1 * x p.2 ∂(P : Measure (ι → 𝕜)) :=
+  Measurable.of_eval fun p ↦ (StronglyMeasurable.integral_probabilityMeasure
+    (by fun_prop : Measurable fun x : ι → 𝕜 ↦ x p.1 * x p.2).stronglyMeasurable).measurable
 
 /-- Integrating a fixed strongly measurable function over a fixed measurable set is strongly
 measurable along a measurable family of measures, such as a random measure. -/
