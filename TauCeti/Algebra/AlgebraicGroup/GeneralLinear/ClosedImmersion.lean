@@ -23,6 +23,8 @@ regular comodule construction in `Comodule.exists_bialgHom_coordinateHopfAlgebra
 The point maps are injective and natural in the coefficient algebra. Over a topological ring
 they are embeddings for the point topology, with closed image if the ring is T1.
 
+The general linear group itself has the identity as closed immersion (`ClosedImmersion.id`).
+
 A closed immersion can be restricted along a further closed immersion
 (`ClosedImmersion.compSurjective`) and extended to a larger base ring
 (`ClosedImmersion.baseChange`). Neither operation changes the matrix of a point.
@@ -58,6 +60,15 @@ instance instNonemptyOfFiniteType {k H : Type*} [CommRing k] [IsDedekindDomain k
   obtain ⟨n, f, hf⟩ :=
     Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
   exact ⟨⟨n, f, hf⟩⟩
+
+/-- The identity of `GLₙ`, as a closed immersion into a general linear group. The definition is
+exposed because the type of its matrices depends on its dimension. -/
+@[expose, simps]
+def id (k : Type*) [CommRing k] (n : ℕ) :
+    ClosedImmersion k (coordinateHopfAlgebra k n) where
+  dim := n
+  coord := .id k _
+  surjective := Function.surjective_id
 
 section Constructions
 
@@ -129,6 +140,15 @@ def onPoints : WithConv (H →ₐ[k] R) →* GL (Fin e.dim) R :=
 theorem onPoints_eq (x : WithConv (H →ₐ[k] R)) :
     e.onPoints R x = pointsMulEquiv e.dim (BialgHom.mapDomain e.coord x) :=
   (rfl)
+
+/-- The identity closed immersion of `GLₙ` takes a point to its matrix. -/
+@[simp]
+theorem onPoints_id (n : ℕ) (x : WithConv (coordinateHopfAlgebra k n →ₐ[k] R)) :
+    (ClosedImmersion.id k n).onPoints R x = pointsMulEquiv n x :=
+  -- The dimension of `ClosedImmersion.id k n` is `n` by definition. As it occurs in the type of the
+  -- coordinates, this is not a rewrite.
+  (onPoints_eq _ R x).trans
+    (congrArg (pointsMulEquiv n) (DFunLike.congr_fun BialgHom.mapDomain_id x))
 
 /-- Evaluating an arbitrary regular function on the matrix recovers the original
 point evaluated on its pullback. -/
