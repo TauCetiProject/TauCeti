@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Energy
+public import TauCeti.Examples.LinearAlgebra.Matrix.RotationMatrix
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Tactic.IntervalCases
 import TauCeti.Data.Matrix.DotProduct
@@ -33,7 +34,7 @@ See Lax, *Hyperbolic Partial Differential Equations* (2006), Theorem 8.1 and (8.
 
 public section
 
-open Matrix
+open Matrix TauCeti.Examples
 
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
 
@@ -94,9 +95,6 @@ noncomputable def counterexampleState : State 1 2 :=
 theorem counterexampleState_apply (j : Fin 1 → ℤ) :
     counterexampleState j = counterexampleValue (j 0) := by
   rw [counterexampleState, Finsupp.ofSupportFinite_coe]
-
-/-- The rotation generator `[[0, 1], [−1, 0]]`, which is not symmetric. -/
-def rotationMatrix : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; -1, 0]
 
 /-- The rotation generator is not symmetric. -/
 theorem not_isSymm_rotationMatrix : ¬ rotationMatrix.IsSymm := fun h ↦ by
