@@ -12,9 +12,10 @@ public import TauCeti.Algebra.TensorProduct.BaseChange
 
 The comparison equivalence inserts a scalar extension into one factor. On pure tensors,
 the forward map inserts a unit and the inverse moves the middle scalar to the last factor.
-The comparison is natural in the last factor, and the last factor may be replaced by an isomorphic
-algebra over the base ring. The comparison turns the conjugation of a map between scalar
-extensions by a scalar automorphism into the conjugation by a semilinear map of the last factor.
+The comparison is natural in the last factor. The last factor may be replaced by an isomorphic
+algebra over the base ring, and this version is natural in both factors. The comparison turns the
+conjugation of a map between scalar extensions by a scalar automorphism into the conjugation by a
+semilinear map of the last factor.
 -/
 
 public section
@@ -136,6 +137,18 @@ variable {S}
 theorem congrInsertBaseChangeLeft_symm_tmul (e : T' ≃ₐ[R] T) (s : S) (a : A) (t : T) :
     (congrInsertBaseChangeLeft S A e).symm ((s ⊗ₜ[R] a) ⊗ₜ[S] t) = a ⊗ₜ[R] e.symm (s • t) := by
   simp [congrInsertBaseChangeLeft]
+
+/-- The comparison is natural in both factors: it carries `f ⊗ h` to `(id ⊗ f) ⊗ g`, if the
+isomorphisms `e` and `e'` carry `h` to `g`. -/
+theorem congrInsertBaseChangeLeft_map {B U U' : Type*} [Semiring B] [Algebra R B] [Semiring U]
+    [Algebra R U] [Algebra S U] [IsScalarTower R S U] [Semiring U'] [Algebra R U']
+    {e : T' ≃ₐ[R] T} {e' : U' ≃ₐ[R] U} (f : A →ₐ[R] B) {g : T →ₐ[S] U} {h : T' →ₐ[R] U'}
+    (hgh : ∀ t, g (e t) = e' (h t)) (x : A ⊗[R] T') :
+    congrInsertBaseChangeLeft S B e' (map f h x) =
+      map (map (.id S S) f) g (congrInsertBaseChangeLeft S A e x) := by
+  induction x using _root_.TensorProduct.inductionOn with
+  | tmul a t => simp [hgh]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end Congr
 

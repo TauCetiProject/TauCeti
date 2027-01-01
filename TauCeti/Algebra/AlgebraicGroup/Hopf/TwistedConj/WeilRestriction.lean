@@ -215,7 +215,7 @@ end Torsor
 section BaseChange
 
 open _root_.Algebra.TensorProduct (congrInsertBaseChangeLeft congrInsertBaseChangeLeft_tmul
-  congrInsertBaseChangeLeft_symm_tmul includeRight includeRight_apply)
+  congrInsertBaseChangeLeft_symm_tmul congrInsertBaseChangeLeft_map includeRight includeRight_apply)
 
 variable (B : Type*) [CommRing B] [Algebra R B]
 
@@ -265,10 +265,10 @@ private theorem map_congrInsertBaseChangeLeft_eq_iterate (z : B ⊗[R] A) :
         (congrInsertBaseChangeLeft S B ψ z) =
       congrInsertBaseChangeLeft S B ψ
         ((⇑(_root_.Algebra.TensorProduct.congr (.refl : B ≃ₐ[R] B) σ))^[d] z) := by
-  rw [← AlgEquiv.coe_pow, _root_.Algebra.TensorProduct.congr_pow]
-  induction z using TensorProduct.inductionOn with
-  | tmul b a => simp [hφ]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  rw [← AlgEquiv.coe_pow, _root_.Algebra.TensorProduct.congr_pow, ← AlgEquiv.aut_one, one_pow,
+    AlgEquiv.aut_one]
+  simpa using (congrInsertBaseChangeLeft_map (e := ψ) (e' := ψ) (.id R B) (g := φ)
+    (h := ((σ ^ d : A ≃ₐ[R] A) : A →ₐ[R] A)) (fun a ↦ by simp [hφ]) z).symm
 
 /-- Extension of coefficients to `B` commutes with the evaluation of the norm, so the twisted
 centralizers of the two results agree. -/
@@ -338,8 +338,8 @@ theorem twistedCentralizerBaseChangeEquiv_twistedCentralizerBaseChangeMap {C : T
   rw [coe_twistedCentralizerBaseChangeEquiv_apply, AlgHom.coe_twistedCentralizerBaseChangeMap_apply,
     AlgHom.coe_twistedCentralizerBaseChangeMap_apply, coe_twistedCentralizerBaseChangeEquiv_apply,
     evalPoints_mapValue, mapValue_evalPoints]
-  refine congrArg (evalPoints H · g.val) (_root_.Algebra.TensorProduct.ext' fun x a ↦ ?_)
-  simp
+  exact congrArg (evalPoints H · g.val)
+    (AlgHom.ext (congrInsertBaseChangeLeft_map f (g := .id S A') fun _ ↦ by simp))
 
 end BaseChange
 
