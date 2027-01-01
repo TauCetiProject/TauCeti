@@ -134,7 +134,7 @@ theorem sesqForm_doubleCosetOperator_lineParahoric_left_eq_right_inv [StarRing A
     (hy : y ∈ weightSpace (ρ.comp (lineParahoric R K i).subtype) 1) :
     B (ρ.doubleCosetOperator (lineParahoric R K i) (GeneralLinearGroup.diagonal d) x) y =
       B x (ρ.doubleCosetOperator (lineParahoric R K i) (GeneralLinearGroup.diagonal d)⁻¹ y) :=
-  sesqForm_doubleCosetOperator_left_eq_right_inv hB.apply
+  pairing_doubleCosetOperator_left_eq_right_inv hB.apply
     (relIndex_conjAct_inv_lineParahoric_eq hϖ hπ d) hx hy
 
 /-- **The quadratic relation with the spherical mean.** Let `u` be a unit of the coefficient

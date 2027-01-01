@@ -129,7 +129,7 @@ private theorem HasSphericalCharacter.of_pairing (h : π.HasSphericalCharacter K
     rw [mem_weightSpace_comp_subgroup_subtype_one_iff] at hw hT ⊢
     intro k hk
     rw [map_sub, map_smul, hw k hk, hT k hk]
-  · have hadj := sesqForm_doubleCosetOperator_left_eq_right_inv hB (hdeg g⁻¹) hv hw
+  · have hadj := pairing_doubleCosetOperator_left_eq_right_inv hB (hdeg g⁻¹) hv hw
     rw [inv_inv] at hadj
     rw [dualCharacter_apply, compInv_indicatorDoubleCoset, sub_eq_add_neg, map_add, ← hadj,
       h.2 _ v hv, map_smul, LinearMap.smul_apply, ← map_smul, ← map_add, add_neg_cancel, map_zero]

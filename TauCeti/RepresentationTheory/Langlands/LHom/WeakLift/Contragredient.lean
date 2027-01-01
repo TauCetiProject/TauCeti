@@ -76,10 +76,10 @@ theorem isWeakLift_comp_inverseTranspose_iff :
     (φ.comp (inverseTranspose ℂ W n)).IsWeakLift Φ
         (π.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := FiniteAdeleRing O F))) P ↔
       φ.IsWeakLift Φ π P := by
-  simp only [isWeakLift_iff, generalLinearHom_comp_apply, generalLinearHom_inverseTranspose_apply,
-    Representation.hasSatakeParameterAt_comp_inverseTranspose_iff]
-  exact eventually_congr <| .of_forall fun v ↦
-    ⟨fun ⟨_, h⟩ ↦ ⟨_, h⟩, fun ⟨t, h⟩ ↦ ⟨GeneralLinearGroup.inverseTranspose t, by simpa using h⟩⟩
+  simp only [isWeakLift_iff]
+  refine eventually_congr <| .of_forall fun v ↦ ?_
+  rw [GeneralLinearGroup.inverseTranspose.surjective.exists]
+  simp
 
 /-- **Dualizing the source of a weak lift, for the smooth dual**: `P` is a weak lift of the smooth
 dual of `π` along `(t, w) ↦ φ(ᵗt⁻¹, w)` exactly if it is a weak lift of `π` along `φ`. -/
@@ -87,10 +87,10 @@ dual of `π` along `(t, w) ↦ φ(ᵗt⁻¹, w)` exactly if it is a weak lift of
 theorem isWeakLift_comp_inverseTranspose_smoothDual_iff [π.IsSmooth] :
     (φ.comp (inverseTranspose ℂ W n)).IsWeakLift (V := π.dual.smoothVectors.toSubmodule) Φ
         π.smoothDual P ↔ φ.IsWeakLift Φ π P := by
-  simp only [isWeakLift_iff, generalLinearHom_comp_apply, generalLinearHom_inverseTranspose_apply,
-    Representation.hasSatakeParameterAt_smoothDual_iff]
-  exact eventually_congr <| .of_forall fun v ↦
-    ⟨fun ⟨_, h⟩ ↦ ⟨_, h⟩, fun ⟨t, h⟩ ↦ ⟨GeneralLinearGroup.inverseTranspose t, by simpa using h⟩⟩
+  simp only [isWeakLift_iff]
+  refine eventually_congr <| .of_forall fun v ↦ ?_
+  rw [GeneralLinearGroup.inverseTranspose.surjective.exists]
+  simp
 
 /-- **The twist by the inverse transpose is a weak lift**: `g ↦ π(ᵗg⁻¹)` is a weak lift of `π` along
 `(t, w) ↦ (ᵗt⁻¹, w)` exactly if `π` has Satake parameters at almost all places. -/

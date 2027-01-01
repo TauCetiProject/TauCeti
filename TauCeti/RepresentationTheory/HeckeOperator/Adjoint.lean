@@ -17,20 +17,20 @@ are the bilinear pairing of a representation with its dual and, for an involutio
 `ρ`-invariant sesquilinear form on `W` (`Representation.IsInvariantSesqForm`). On the
 `K`-invariant vectors `x`, `y`, pairing the double coset operator `[K g K]` with `B` in either
 variable gives `[K : K ∩ g K g⁻¹]` times the pairing with the translate by `g`
-(`Representation.sesqForm_doubleCosetOperator_left`,
-`Representation.sesqForm_doubleCosetOperator_right`), as pairing with a `K`-invariant vector is a
+(`Representation.pairing_doubleCosetOperator_left`,
+`Representation.pairing_doubleCosetOperator_right`), as pairing with a `K`-invariant vector is a
 `K`-invariant additive map (`Representation.map_doubleCosetOperator_apply`). Hence `[K g K]` and
 `[K g⁻¹ K]` are adjoint on the `K`-invariant vectors when `[K : K ∩ g K g⁻¹]` and
 `[K : K ∩ g⁻¹ K g]` are equal: when `K g K` and `K g⁻¹ K` are unions of the same finite number of
 left cosets of `K`, or both of infinitely many
-(`Representation.sesqForm_doubleCosetOperator_left_eq_right_inv`). For a unitary representation `B`
+(`Representation.pairing_doubleCosetOperator_left_eq_right_inv`). For a unitary representation `B`
 is the inner product.
 
 ## Main results
 
-* `Representation.sesqForm_doubleCosetOperator_left`,
-  `Representation.sesqForm_doubleCosetOperator_right`: `B ([K g K] x) y` and `B x ([K g K] y)`.
-* `Representation.sesqForm_doubleCosetOperator_left_eq_right_inv`: adjointness of `[K g K]` and
+* `Representation.pairing_doubleCosetOperator_left`,
+  `Representation.pairing_doubleCosetOperator_right`: `B ([K g K] x) y` and `B x ([K g K] y)`.
+* `Representation.pairing_doubleCosetOperator_left_eq_right_inv`: adjointness of `[K g K]` and
   `[K g⁻¹ K]`.
 
 ## References
@@ -56,7 +56,7 @@ variable {A G W W' Z : Type*} [CommSemiring A] [Group G] [AddCommMonoid W] [Modu
 /-- For an invariant sesquilinear pairing `B` of `ρ` and `ρ'` and `K`-invariant vectors `x`, `y`,
 pairing the double coset operator `[K g K]` in the first variable:
 `B ([K g K] x) y = [K : K ∩ g K g⁻¹] • B (g x) y`. -/
-theorem sesqForm_doubleCosetOperator_left (hB : ∀ g x y, B (ρ g x) (ρ' g y) = B x y) {x : W}
+theorem pairing_doubleCosetOperator_left (hB : ∀ g x y, B (ρ g x) (ρ' g y) = B x y) {x : W}
     {y : W'} (hx : x ∈ weightSpace (ρ.comp K.subtype) 1)
     (hy : y ∈ weightSpace (ρ'.comp K.subtype) 1) :
     B (ρ.doubleCosetOperator K g x) y = (ConjAct.toConjAct g • K).relIndex K • B (ρ g x) y := by
@@ -67,7 +67,7 @@ theorem sesqForm_doubleCosetOperator_left (hB : ∀ g x y, B (ρ g x) (ρ' g y) 
 /-- For an invariant sesquilinear pairing `B` of `ρ` and `ρ'` and `K`-invariant vectors `x`, `y`,
 pairing the double coset operator `[K g K]` in the second variable:
 `B x ([K g K] y) = [K : K ∩ g K g⁻¹] • B x (g y)`. -/
-theorem sesqForm_doubleCosetOperator_right (hB : ∀ g x y, B (ρ g x) (ρ' g y) = B x y) {x : W}
+theorem pairing_doubleCosetOperator_right (hB : ∀ g x y, B (ρ g x) (ρ' g y) = B x y) {x : W}
     {y : W'} (hx : x ∈ weightSpace (ρ.comp K.subtype) 1)
     (hy : y ∈ weightSpace (ρ'.comp K.subtype) 1) :
     B x (ρ'.doubleCosetOperator K g y) = (ConjAct.toConjAct g • K).relIndex K • B x (ρ' g y) := by
@@ -81,13 +81,13 @@ both of infinitely many (the index of infinite index being `0`), then for every 
 sesquilinear pairing `B` of `ρ` and `ρ'` the double coset operators `[K g K]` and `[K g⁻¹ K]` are
 adjoint on the `K`-invariant vectors: `B ([K g K] x) y = B x ([K g⁻¹ K] y)`. For a unitary
 representation `ρ = ρ'` the pairing `B` is the inner product. -/
-theorem sesqForm_doubleCosetOperator_left_eq_right_inv
+theorem pairing_doubleCosetOperator_left_eq_right_inv
     (hB : ∀ g x y, B (ρ g x) (ρ' g y) = B x y)
     (hdeg : (ConjAct.toConjAct g⁻¹ • K).relIndex K = (ConjAct.toConjAct g • K).relIndex K)
     {x : W} {y : W'} (hx : x ∈ weightSpace (ρ.comp K.subtype) 1)
     (hy : y ∈ weightSpace (ρ'.comp K.subtype) 1) :
     B (ρ.doubleCosetOperator K g x) y = B x (ρ'.doubleCosetOperator K g⁻¹ y) := by
-  rw [sesqForm_doubleCosetOperator_left hB hx hy, sesqForm_doubleCosetOperator_right hB hx hy,
+  rw [pairing_doubleCosetOperator_left hB hx hy, pairing_doubleCosetOperator_right hB hx hy,
     hdeg, ← hB g x, self_inv_apply]
 
 end Representation
