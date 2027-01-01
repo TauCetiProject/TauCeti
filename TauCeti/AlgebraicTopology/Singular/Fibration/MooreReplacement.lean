@@ -87,7 +87,8 @@ theorem isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (hp : serreFibra
     IsIso (serreSpectralSequenceMapOver C
         (ModuleCat.of R R) (p' := _root_.TopCat.ofHom (endpoint p.hom))
       (f := _root_.TopCat.ofHom (incl p.hom)) (_root_.TopCat.hom_ext (endpoint_comp_incl p.hom))) :=
-  isIso_serreSpectralSequenceMapOver hp (mem_serreFibrations_endpoint p.hom) R _ fun k j q ↦
+  isIso_serreSpectralSequenceMapOver hp (mem_serreFibrations_endpoint p.hom)
+    (ModuleCat.of R R) _ fun k j q ↦
     (isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl hp
       (RelCWComplex.map k j 0)).isIso_singularHomologyMap (ModuleCat.of R R) q
 
@@ -98,7 +99,7 @@ namespace TauCeti.TopCat
 open MooreReplacement
 
 variable {E E'' B : Type u} [TopologicalSpace E] [TopologicalSpace E''] [TopologicalSpace B]
-  [T2Space B] {C D : Set B} [RelCWComplex C D] (R : Type u) [Ring R]
+  [T2Space B] {C D : Set B} [RelCWComplex C D] {R : Type*} [Ring R] (M : ModuleCat.{u} R)
 
 /-- **The inclusions into the Moore-path replacements commute with a map over `B` on Serre spectral
 sequences.** For a map `h : E → E''` over `B`, from `p` to `p''`, the morphism of Serre spectral
@@ -108,15 +109,15 @@ replacement is the morphism induced by the inclusion of `p` followed by the one 
 @[reassoc]
 theorem serreSpectralSequenceMapOver_comp_serreSpectralSequenceMapOver_incl
     {p : C(E, B)} {p'' : C(E'', B)} (h : C(E, E'')) (hh : p''.comp h = p) :
-    serreSpectralSequenceMapOver C (ModuleCat.of R R) (p := _root_.TopCat.ofHom p)
+    serreSpectralSequenceMapOver C M (p := _root_.TopCat.ofHom p)
         (p' := _root_.TopCat.ofHom p'') (f := _root_.TopCat.ofHom h) (_root_.TopCat.hom_ext hh) ≫
-      serreSpectralSequenceMapOver C (ModuleCat.of R R) (p := _root_.TopCat.ofHom p'')
+      serreSpectralSequenceMapOver C M (p := _root_.TopCat.ofHom p'')
         (p' := _root_.TopCat.ofHom (endpoint p'')) (f := _root_.TopCat.ofHom (incl p''))
         (_root_.TopCat.hom_ext (endpoint_comp_incl p'')) =
-      serreSpectralSequenceMapOver C (ModuleCat.of R R) (p := _root_.TopCat.ofHom p)
+      serreSpectralSequenceMapOver C M (p := _root_.TopCat.ofHom p)
           (p' := _root_.TopCat.ofHom (endpoint p)) (f := _root_.TopCat.ofHom (incl p))
           (_root_.TopCat.hom_ext (endpoint_comp_incl p)) ≫
-        serreSpectralSequenceMapOver C (ModuleCat.of R R) (p := _root_.TopCat.ofHom (endpoint p))
+        serreSpectralSequenceMapOver C M (p := _root_.TopCat.ofHom (endpoint p))
           (p' := _root_.TopCat.ofHom (endpoint p'')) (f := _root_.TopCat.ofHom (mapOver h hh))
           (_root_.TopCat.hom_ext (endpoint_comp_mapOver h hh)) := by
   rw [← filteredSpaceSpectralSequenceMap_comp, ← filteredSpaceSpectralSequenceMap_comp]

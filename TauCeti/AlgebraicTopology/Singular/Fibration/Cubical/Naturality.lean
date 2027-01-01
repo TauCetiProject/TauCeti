@@ -50,7 +50,7 @@ theorem isIso_cubicalSerreSpectralSequenceMapOver (hf : f ≫ p' = p)
       (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map (f.preimageMap hf {map k j 0}))) :
     IsIso (cubicalSerreSpectralSequenceMapOver C R hf) :=
   (isIso_cubicalFilteredSpaceSpectralSequenceMap_iff _ _ _ _ _).2
-    (isIso_serreSpectralSequenceMapOver hp hp' R hf hfib)
+    (isIso_serreSpectralSequenceMapOver hp hp' (ModuleCat.of R R) hf hfib)
 
 include hp hp' in
 /-- On `E¹_{k,q}` a map over the base acts by the maps on `Hq` of the fibres over the centres
@@ -66,7 +66,8 @@ theorem cubicalSerreSpectralSequenceFirstPageXIsoSigma_hom_naturality (hf : f �
   simp only [cubicalSerreSpectralSequenceFirstPageXIsoSigma_hom, Category.assoc,
     cubicalSerreSpectralSequenceMapOver, cubicalSerreSpectralSequenceMap,
     singularCubicalSpectralSequencePageXIso_inv_naturality_assoc]
-  exact congrArg (_ ≫ ·) (serreSpectralSequenceFirstPageXIsoSigma_hom_naturality hp hp' R hf
+  exact congrArg (_ ≫ ·) (serreSpectralSequenceFirstPageXIsoSigma_hom_naturality hp hp'
+    (ModuleCat.of R R) hf
     k q pq hb ha)
 
 end TauCeti.TopCat

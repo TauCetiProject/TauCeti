@@ -242,7 +242,8 @@ private lemma isZero_singularHomology_preimageSkeleton_id (a b : ℤ) (hab : b =
     IsZero ((TopPair.ofInclusion (monotone_preimageSkeleton (C := C) (𝟙 B)
       (by lia : a ≤ b))).singularHomology (ModuleCat.of K K) n) := by
   subst hab
-  exact (isZero_serreSpectralSequence_id_page_two_X K (-(n : ℤ) - a, a) (by dsimp; lia)).of_iso
+  exact (isZero_serreSpectralSequence_id_page_two_X
+      (ModuleCat.of K K) (-(n : ℤ) - a, a) (by dsimp; lia)).of_iso
     (filteredSpaceSpectralSequenceFirstPageXIso _ _ (-(n : ℤ) - a, a) a (a + 1) rfl rfl _ rfl n
       (by dsimp; lia)).symm
 

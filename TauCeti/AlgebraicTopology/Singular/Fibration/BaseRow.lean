@@ -89,10 +89,11 @@ namespace TauCeti
 
 namespace TopCat
 
-variable {E B : _root_.TopCat.{u}} (p : E ⟶ B) [T2Space B] (R : Type u) [Ring R]
+variable {E B : _root_.TopCat.{u}} (p : E ⟶ B) [T2Space B]
 
 section Proj
 
+variable {R : Type*} [Ring R] (M : ModuleCat.{u} R)
 variable (C : Set B) {D : Set B} [RelCWComplex C D]
 
 /-- **The projection of the Serre spectral sequence onto the base.** The morphism from the Serre
@@ -100,13 +101,13 @@ spectral sequence of `p` over a relative CW complex `C` to that of the identity 
 spectral sequence of the skeletal filtration of `C`, induced by `p`: the morphism
 `TauCeti.TopCat.serreSpectralSequenceMapOver` of the map `p` over `B` into the identity of `B`. -/
 def serreSpectralSequenceProj : serreSpectralSequence C p
-    (ModuleCat.of R R) ⟶ serreSpectralSequence C (𝟙 B) (ModuleCat.of R R) :=
-  serreSpectralSequenceMapOver C (ModuleCat.of R R) (Category.comp_id p)
+    M ⟶ serreSpectralSequence C (𝟙 B) M :=
+  serreSpectralSequenceMapOver C M (Category.comp_id p)
 
 /-- The projection of the Serre spectral sequence onto the base is the morphism of spectral
 sequences of filtered spaces induced by `p`. -/
 lemma serreSpectralSequenceProj_def :
-    serreSpectralSequenceProj p R C = filteredSpaceSpectralSequenceMap (ModuleCat.of R R)
+    serreSpectralSequenceProj p M C = filteredSpaceSpectralSequenceMap M
       (monotone_preimageSkeleton p) (monotone_preimageSkeleton (𝟙 B)) p
       (mapsTo_preimageSkeleton (C := C) p fun _ ↦ rfl) :=
   (rfl)
@@ -117,8 +118,8 @@ the base is the projection of the Serre spectral sequence of the source: `p' ∘
 @[reassoc (attr := simp)]
 lemma serreSpectralSequenceMapOver_comp_serreSpectralSequenceProj {E' : _root_.TopCat.{u}}
     {p' : E' ⟶ B} {f : E ⟶ E'} (hf : f ≫ p' = p) :
-    serreSpectralSequenceMapOver C (ModuleCat.of R R) hf ≫ serreSpectralSequenceProj p' R C =
-      serreSpectralSequenceProj p R C := by
+    serreSpectralSequenceMapOver C M hf ≫ serreSpectralSequenceProj p' M C =
+      serreSpectralSequenceProj p M C := by
   subst hf
   rw [serreSpectralSequenceProj_def, serreSpectralSequenceProj_def,
     ← filteredSpaceSpectralSequenceMap_comp]
@@ -126,6 +127,8 @@ lemma serreSpectralSequenceMapOver_comp_serreSpectralSequenceProj {E' : _root_.T
 end Proj
 
 /-! ### The row `q = 0` of the first and second pages -/
+
+variable (R : Type u) [Ring R]
 
 section Row
 
@@ -139,7 +142,7 @@ fibration with path-connected fibres onto the base is an isomorphism: the map
 fibres over the centres of the `k`-cells. -/
 theorem isIso_serreSpectralSequenceProj_hom_two_f (hp : serreFibrations p)
     (hconn : ∀ b ∈ C, PathConnectedSpace (p.fiber b)) (pq : ℤ × ℤ) (hpq : pq.1 + 2 * pq.2 = -1) :
-    IsIso (((serreSpectralSequenceProj p R C).hom 2 le_rfl).f pq) := by
+    IsIso (((serreSpectralSequenceProj p (ModuleCat.of R R) C).hom 2 le_rfl).f pq) := by
   rcases lt_or_ge 0 (pq.1 + pq.2) with hpos | hle
   · exact (isZero_filteredSpaceSpectralSequence_page_two_X _ _ pq hpos).isIso
       (isZero_filteredSpaceSpectralSequence_page_two_X _ _ pq hpos) _
@@ -157,7 +160,8 @@ theorem isIso_serreSpectralSequenceProj_hom_two_f (hp : serreFibrations p)
   let sq : CommSq p p (𝟙 B) (𝟙 B) := ⟨rfl⟩
   -- This is the case of the Serre class of zero modules.
   have key := (ObjectProperty.isoModSerre_isZero_iff _).1 <|
-    isoModSerre_singularHomologyMap_preimagePairMap hp (MorphismProperty.id_mem _ B) R IsZero IsZero
+    isoModSerre_singularHomologyMap_preimagePairMap hp (MorphismProperty.id_mem _ B)
+      (ModuleCat.of R R) IsZero IsZero
       le_rfl sq n n fun j q hq ↦ by
       obtain rfl : q = 0 := by lia
       have := hconn _ (closedCell_subset_complex n j ⟨0, Metric.mem_closedBall_self zero_le_one,
@@ -180,8 +184,8 @@ identity of the base is an isomorphism on `E²_{k,0}`: on the first page it is o
 `q = 0`, which the differentials of that page preserve. -/
 theorem isIso_serreSpectralSequenceProj_hom_three_f (hp : serreFibrations p)
     (hconn : ∀ b ∈ C, PathConnectedSpace (p.fiber b)) (pq : ℤ × ℤ) (hpq : pq.1 + 2 * pq.2 = -1) :
-    IsIso (((serreSpectralSequenceProj p R C).hom 3).f pq) :=
-  (serreSpectralSequenceProj p R C).isIso_hom_f_add_one 2 le_rfl pq fun pq' hpq' ↦
+    IsIso (((serreSpectralSequenceProj p (ModuleCat.of R R) C).hom 3).f pq) :=
+  (serreSpectralSequenceProj p (ModuleCat.of R R) C).isIso_hom_f_add_one 2 le_rfl pq fun pq' hpq' ↦
     isIso_serreSpectralSequenceProj_hom_two_f R hp hconn pq' (by
       rcases hpq' with rfl | hpq'
       · exact hpq
@@ -193,27 +197,31 @@ end Row
 
 section Base
 
+section Vanishing
+
+variable {R : Type*} [Ring R] (M : ModuleCat.{u} R)
+
 /-- **The first page of the spectral sequence of the skeletal filtration is concentrated on the
 row `q = 0`.** For a relative CW complex `C ⊆ B`, the object at `pq = (a, b)` of the first page of
 the Serre spectral sequence of the identity of `B` vanishes unless `a + 2b = -1`: it is
 `H_n(Xᵏ, Xᵏ⁻¹; R)` with `k = b + 1` and `n = -(a + b)`, which vanishes for `n ≠ k`. -/
 theorem isZero_serreSpectralSequence_id_page_two_X {C D : Set B} [RelCWComplex C D]
     (pq : ℤ × ℤ) (hpq : pq.1 + 2 * pq.2 ≠ -1) :
-    IsZero (((serreSpectralSequence C (𝟙 B) (ModuleCat.of R R)).page 2).X pq) := by
+    IsZero (((serreSpectralSequence C (𝟙 B) M).page 2).X pq) := by
   rcases le_or_gt pq.2 (-2) with hb | hb
-  · exact isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two (ModuleCat.of R R) C pq hb
+  · exact isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two M C pq hb
   rcases le_or_gt 0 (pq.1 + 2 * pq.2) with hq | hq
   · exact isZero_serreSpectralSequence_page_two_X (MorphismProperty.id_mem _ B)
-      (ModuleCat.of R R) C pq hq
+      M C pq hq
   rcases lt_or_ge 0 (pq.1 + pq.2) with hpos | hle
   · exact isZero_filteredSpaceSpectralSequence_page_two_X _ _ pq hpos
   obtain ⟨n, hn⟩ := Int.exists_eq_neg_ofNat hle
-  refine IsZero.of_iso ?_ (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
+  refine IsZero.of_iso ?_ (filteredSpaceSpectralSequenceFirstPageXIso M
     (monotone_preimageSkeleton (C := C) (𝟙 B)) pq pq.2 (pq.2 + 1) rfl rfl _ rfl n hn)
   -- The remaining stages are the skeleta `Xᵏ⁻¹ ⊆ Xᵏ` with `k = b + 1 ≠ n`.
   obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (by lia : 0 ≤ pq.2 + 1)
   rw [ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (p := 𝟙 B) k pq.2 (by lia)]
-  exact isZero_singularHomology_skeletonPair_of_ne C (ModuleCat.of R R) (by lia)
+  exact isZero_singularHomology_skeletonPair_of_ne C M (by lia)
 
 /-- From the second page on, numbered `3`, the differentials at a position on the row `q = 0` of
 the spectral sequence of the skeletal filtration leave that row, so their other ends vanish
@@ -222,10 +230,12 @@ lemma isZero_serreSpectralSequence_id_page_three_X_of_rel {C D : Set B}
     [RelCWComplex C D] {pq : ℤ × ℤ} (hpq : pq.1 + 2 * pq.2 = -1) (s : ℤ) (hs : 3 ≤ s)
     (pq' : ℤ × ℤ) (hpq' : (ComplexShape.up' ((s, 1 - s) : ℤ × ℤ)).Rel pq pq' ∨
       (ComplexShape.up' ((s, 1 - s) : ℤ × ℤ)).Rel pq' pq) :
-    IsZero (((serreSpectralSequence C (𝟙 B) (ModuleCat.of R R)).page 3).X pq') :=
-  (serreSpectralSequence C (𝟙 B) (ModuleCat.of R R)).isZero_page_X_of_le (r := 2) le_rfl
-    (isZero_serreSpectralSequence_id_page_two_X R pq' (by
+    IsZero (((serreSpectralSequence C (𝟙 B) M).page 3).X pq') :=
+  (serreSpectralSequence C (𝟙 B) M).isZero_page_X_of_le (r := 2) le_rfl
+    (isZero_serreSpectralSequence_id_page_two_X M pq' (by
       rcases ComplexShape.add_two_mul_eq_of_up'_rel hpq' with h | h <;> lia)) 3 (by norm_num)
+
+end Vanishing
 
 variable [CWComplex (univ : Set B)]
 
@@ -251,7 +261,8 @@ private lemma isZero_serreSpectralObject_id_abutmentFiltration (k j : ℕ) (hj :
     dsimp only at e
     rw [sub_add_cancel (-(k : ℤ)) ((j : ℤ) - 1)] at e
     have hcok := ((serreSpectralSequence univ (𝟙 B) (ModuleCat.of R R)).isZero_page_X_of_le le_rfl
-      (isZero_serreSpectralSequence_id_page_two_X R _ (by dsimp; lia)) (k + 3) (by lia)).of_iso
+      (isZero_serreSpectralSequence_id_page_two_X
+        (ModuleCat.of R R) _ (by dsimp; lia)) (k + 3) (by lia)).of_iso
         e.symm
     have := cokernel.π_of_zero (hF.eq_of_src
       ((serreSpectralObject univ (𝟙 B)
@@ -306,7 +317,8 @@ def serreSpectralSequenceIdSecondPageXIsoSingularHomology (k : ℕ) (pq : ℤ ×
   (serreSpectralSequence univ (𝟙 B) (ModuleCat.of R R)).pageXIsoOfStabilises pq 3 (by norm_num)
       ((serreSpectralSequence univ (𝟙 B)
           (ModuleCat.of R R)).stabilisesAt_of_forall_isZero (by norm_num)
-        (isZero_serreSpectralSequence_id_page_three_X_of_rel R (by lia))) (k + 3) (by lia) ≪≫
+        (isZero_serreSpectralSequence_id_page_three_X_of_rel
+          (ModuleCat.of R R) (by lia))) (k + 3) (by lia) ≪≫
     serreSpectralSequencePageXIsoGraded (MorphismProperty.id_mem _ B) (ModuleCat.of R R) (K := univ)
       (subset_univ _) (k + 3) (by lia) pq (by lia) (by lia) ≪≫
     cokernelSerreSpectralObjectIdAbutmentFiltrationMapIso R k _ _ hb ha
@@ -322,7 +334,7 @@ lemma serreSpectralSequenceIdSecondPageXIsoSingularHomology_hom (k : ℕ) (pq : 
       ((serreSpectralSequence univ (𝟙 B) (ModuleCat.of R R)).pageXIsoOfStabilises pq 3 (by norm_num)
         ((serreSpectralSequence univ (𝟙 B)
             (ModuleCat.of R R)).stabilisesAt_of_forall_isZero (by norm_num)
-          (isZero_serreSpectralSequence_id_page_three_X_of_rel R (by lia)))
+          (isZero_serreSpectralSequence_id_page_three_X_of_rel (ModuleCat.of R R) (by lia)))
         (k + 3) (by lia)).hom ≫
       (serreSpectralSequencePageXIsoGraded (MorphismProperty.id_mem _ B)
           (ModuleCat.of R R) (K := univ)
@@ -349,7 +361,7 @@ def serreSpectralSequenceSecondPageXIsoSingularHomology (hp : serreFibrations p)
     ((serreSpectralSequence univ p (ModuleCat.of R R)).page 3).X pq ≅
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) k).obj
         (ModuleCat.of R R)).obj B :=
-  have : IsIso (((serreSpectralSequenceProj p R univ).hom 3).f pq) :=
+  have : IsIso (((serreSpectralSequenceProj p (ModuleCat.of R R) univ).hom 3).f pq) :=
     isIso_serreSpectralSequenceProj_hom_three_f R hp (fun b _ ↦ hconn b) pq (by lia)
   @asIso _ _ _ _ _ this ≪≫ serreSpectralSequenceIdSecondPageXIsoSingularHomology R k pq hb ha
 
@@ -359,7 +371,7 @@ lemma serreSpectralSequenceSecondPageXIsoSingularHomology_hom (hp : serreFibrati
     (hconn : ∀ b, PathConnectedSpace (p.fiber b)) (k : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = k - 1)
     (ha : pq.1 + pq.2 = -k) :
     (serreSpectralSequenceSecondPageXIsoSingularHomology R hp hconn k pq hb ha).hom =
-      ((serreSpectralSequenceProj p R univ).hom 3).f pq ≫
+      ((serreSpectralSequenceProj p (ModuleCat.of R R) univ).hom 3).f pq ≫
         (serreSpectralSequenceIdSecondPageXIsoSingularHomology R k pq hb ha).hom :=
   (rfl)
 

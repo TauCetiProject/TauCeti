@@ -145,7 +145,8 @@ private theorem isIso_singularHomologyMap_preimageMap_skeletonLT_two (hf : f ≫
   -- By the hypothesis on the fibres, `f` is an isomorphism on `Hₘ(Eₙ, Eₙ₋₁)` for `m < n + q`.
   have hrel (n m : ℕ) (hm : m < n + q) : IsIso (TopPair.singularHomologyMap
       (TopCat.Hom.preimagePairMap f hf (hsub n)) M m) :=
-    isIso_singularHomologyMap_preimagePairMap hp hp' R hf n m fun j i hi ↦ hfib _ i (by lia)
+    isIso_singularHomologyMap_preimagePairMap hp hp'
+      (ModuleCat.of R R) hf n m fun j i hi ↦ hfib _ i (by lia)
   let P (n : ℕ) : Prop := IsIso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R)
       q).obj M).map (f.preimageMap hf (skeletonLT (univ : Set B) (n : ℕ∞) : Set B))) ∧
     Epi (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (q + 1)).obj M).map

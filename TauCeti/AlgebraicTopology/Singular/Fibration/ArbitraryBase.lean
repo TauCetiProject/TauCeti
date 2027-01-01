@@ -483,7 +483,7 @@ theorem isIso_arbitraryBaseSerreSpectralSequenceMapOver (hp : serreFibrations p)
       (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map (f.preimageMap hf {b}))) :
     IsIso (arbitraryBaseSerreSpectralSequenceMapOver R hf) := by
   refine isIso_serreSpectralSequenceMapOver (mem_serreFibrations_pullbackFst hp _)
-    (mem_serreFibrations_pullbackFst hp' _) R _ fun k j q ↦ ?_
+    (mem_serreFibrations_pullbackFst hp' _) (ModuleCat.of R R) _ fun k j q ↦ ?_
   -- The fibre map of the pullbacks at a cell centre identifies with the fibre map of `f` at
   -- its image in `B`.
   have := hfib (sigmaCWApproximationMap B (map k j 0)) q
@@ -501,7 +501,7 @@ theorem _root_.TauCeti.FiberHomotopyEquiv.isIso_arbitraryBaseSerreSpectralSequen
       (_root_.TopCat.hom_ext Φ.comp_toFun)) := by
   -- The base change of `Φ` to `ΓB` is a fibre homotopy equivalence between the pullbacks.
   simpa only [Φ.ofHom_pullbackTopCat_toFun] using
-    FiberHomotopyEquiv.isIso_serreSpectralSequenceMapOver (C := univ) R
+    FiberHomotopyEquiv.isIso_serreSpectralSequenceMapOver (C := univ) (ModuleCat.of R R)
       (Φ.pullbackTopCat (sigmaCWApproximationMap B))
 
 open Abelian.SpectralObject

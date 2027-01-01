@@ -143,7 +143,7 @@ def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : IsHurewiczFibration
         (TopCat.serreFiberLocalSystemOn (B := TopCat.of B) C R
           (mem_serreFibrations (p := TopCat.ofHom p) hp) q) n :=
   let Λ : LiftingFunction (TopCat.ofHom p).hom := hp.nonempty_liftingFunction.some
-  haveI := (fiberHomotopyEquiv hp).isIso_serreSpectralSequenceMapOver (C := C) R
+  haveI := (fiberHomotopyEquiv hp).isIso_serreSpectralSequenceMapOver (C := C) (ModuleCat.of R R)
     (p := TopCat.ofHom p) (p' := TopCat.ofHom (endpoint p))
   ((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ pq).mapIso
       (asIso (TopCat.serreSpectralSequenceMapOver C (ModuleCat.of R R) (p := TopCat.ofHom p)
@@ -172,7 +172,8 @@ chosen by `TauCeti.IsHurewiczFibration.nonempty_liftingFunction`. -/
 theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_eq (hp : IsHurewiczFibration.{u} p)
     (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
     hp.serreSpectralSequenceSecondPageXIsoTwistedHomology R τ hC n q pq hb ha =
-      haveI := (fiberHomotopyEquiv hp).isIso_serreSpectralSequenceMapOver (C := C) R
+      haveI := (fiberHomotopyEquiv hp).isIso_serreSpectralSequenceMapOver (C := C)
+        (ModuleCat.of R R)
         (p := TopCat.ofHom p) (p' := TopCat.ofHom (endpoint p))
       ((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ pq).mapIso
           (asIso (TopCat.serreSpectralSequenceMapOver C (ModuleCat.of R R) (p := TopCat.ofHom p)
@@ -358,7 +359,8 @@ private theorem serreSpectralSequenceMapOver_comp_comp_inv_eq {D : Set B} [RelCW
         TopCat.cubicalSerreSpectralSequenceMapOver C R (p := TopCat.ofHom (endpoint p))
           (p' := TopCat.ofHom (endpoint p'')) (f := TopCat.ofHom (mapOver h hh))
           (TopCat.hom_ext (endpoint_comp_mapOver h hh)) := by
-  rw [TopCat.serreSpectralSequenceMapOver_comp_serreSpectralSequenceMapOver_incl_assoc (D := D) R
+  rw [TopCat.serreSpectralSequenceMapOver_comp_serreSpectralSequenceMapOver_incl_assoc (D := D)
+      (ModuleCat.of R R)
     h hh]
   congr 1
   rw [Iso.comp_inv_eq, Category.assoc, filteredSpaceCubicalSpectralSequenceIso_hom_naturality,
@@ -457,7 +459,8 @@ theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality
   -- Move `h` across the inclusions into the Moore-path replacements, where it acts by the map
   -- `mapOver h hh` between Hurewicz fibrations.
   have hSS := congrArg (fun φ ↦ (φ.hom 3).f pq)
-    (serreSpectralSequenceMapOver_comp_serreSpectralSequenceMapOver_incl (C := C) (D := ∅) R h hh)
+    (serreSpectralSequenceMapOver_comp_serreSpectralSequenceMapOver_incl (C := C) (D := ∅)
+      (ModuleCat.of R R) h hh)
   simp only [SpectralSequence.comp_hom, HomologicalComplex.comp_f] at hSS
   -- On the coefficients, the inclusions commute with `h` and `mapOver h hh`.
   have hcoef : serreFiberLocalSystemOnMap (B := TopCat.of B) C R hp

@@ -177,7 +177,7 @@ theorem serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_hom_naturality {
   have hSS := congrArg (fun φ ↦ (φ.hom 3).f pq)
     (serreSpectralSequenceSubcomplexMap_comp_serreSpectralSequenceMapOver
       (C := univ) (p := _root_.TopCat.ofHom p) (p' := _root_.TopCat.ofHom p'')
-      (f := _root_.TopCat.ofHom h) R (_root_.TopCat.hom_ext hh)
+      (f := _root_.TopCat.ofHom h) (ModuleCat.of R R) (_root_.TopCat.hom_ext hh)
       (CWComplex.pathComponentInSubcomplex univ (β.point c)))
   simp only [SpectralSequence.comp_hom, HomologicalComplex.comp_f] at hSS
   rw [hSS, ← Category.assoc, ← Category.assoc]

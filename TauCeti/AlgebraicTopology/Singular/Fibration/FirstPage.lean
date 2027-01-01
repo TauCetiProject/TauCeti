@@ -11,10 +11,10 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.Convergence
 /-!
 # The first page of the Serre spectral sequence
 
-Let `p : E ⟶ B` be a Serre fibration and `C ⊆ B` a relative CW complex. The first page of the
-Serre spectral sequence `TauCeti.TopCat.serreSpectralSequence C p M`, the spectral sequence of the
-filtration of `E` by the preimages of the skeleta of `C`, is the direct sum, over the cells of `C`,
-of the homology of the fibres over their centres. In the classical homological indexing,
+Let `p : E ⟶ B` be a Serre fibration, `C ⊆ B` a relative CW complex and `M` a module over a ring
+`R`. The Serre spectral sequence `TauCeti.TopCat.serreSpectralSequence C p M` comes from filtering
+`E` by the preimages of the skeleta of `C`. Its first page is the direct sum, over the cells of
+`C`, of the homology of the fibres over their centres. In the classical homological indexing,
 
 `E¹_{k,q} ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); M)`,
 
@@ -24,10 +24,7 @@ induced by the pullback of `p` along the characteristic map of `j`
 (`TauCeti.TopCat.ι_serreSpectralSequenceFirstPageXIsoSigma_inv`). For the identity fibration these
 are the cellular chain groups.
 
-The same holds with coefficients in a module `M` over `R`, for the spectral sequence
-`TauCeti.TopCat.serreSpectralSequence C p M`
-(`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoSigma`), and the statements for
-the ring `R` are the case `M = R`.
+For ring coefficients take `M = ModuleCat.of R R`.
 
 The spectral sequence of a filtered space lives in cohomological indexing: the object at
 `(a, b)` of its first page (numbered `2`) is `Hₙ(E_{b+1}, E_b; M)` with `a + b = -n`

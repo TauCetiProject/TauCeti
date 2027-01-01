@@ -120,7 +120,8 @@ theorem isIso_serreSpectralSequenceMap_hom_of_isWeakHomotopyEquivalence (hp : se
   have hl := sq.pullbackLift_comp_pullbackFst
   have hlf := sq.pullbackLift_comp_pullbackSnd
   have h₁ : IsIso (serreSpectralSequenceMapOver (univ : Set B) (ModuleCat.of R R) hl) := by
-    refine isIso_serreSpectralSequenceMapOver hp (mem_serreFibrations_pullbackFst hp' g) R hl
+    refine isIso_serreSpectralSequenceMapOver hp (mem_serreFibrations_pullbackFst hp' g)
+        (ModuleCat.of R R) hl
       fun k j q ↦ ?_
     have e : l.preimageMap hl {map k j 0} =
         sq.fiberMap (map k j 0) ≫ (p'.fiberPullbackFstIso g (map k j 0)).inv := by

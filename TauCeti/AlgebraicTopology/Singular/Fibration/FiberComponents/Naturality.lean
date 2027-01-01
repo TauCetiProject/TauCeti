@@ -158,7 +158,8 @@ theorem serreFiberClassFirstPageXIso_hom_naturality (n : ℕ) (pq : ℤ × ℤ) 
   -- Read the morphism as the map of the pairs of preimages of skeleta, then use the naturality of
   -- the fibre-class maps.
   rw [serreFiberClassFirstPageXIso_hom, serreFiberClassFirstPageXIso_hom,
-    serreSpectralSequenceMapOver_f_comp_firstPageXIso_hom_comp_eqToHom_assoc C R hf n n pq hb ha,
+    serreSpectralSequenceMapOver_f_comp_firstPageXIso_hom_comp_eqToHom_assoc C
+      (ModuleCat.of R R) hf n n pq hb ha,
     serreFiberClassMap_naturality C hp hp' R hf n, Category.assoc, Category.assoc]
 
 include hp hp' in

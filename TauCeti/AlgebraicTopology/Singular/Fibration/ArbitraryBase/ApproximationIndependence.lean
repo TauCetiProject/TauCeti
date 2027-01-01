@@ -211,7 +211,7 @@ theorem isIso_spectralSequenceMap_serreSpectralObjectMapOfHomotopy_hom
   -- The map over `X` is an isomorphism on fibres, hence on spectral sequences.
   have h₁ : IsIso (serreSpectralSequenceMapOver (univ : Set X) (ModuleCat.of R R) hl) := by
     refine isIso_serreSpectralSequenceMapOver (mem_serreFibrations_pullbackFst hp _)
-      (mem_serreFibrations_pullbackFst hp' _) R hl fun k j q ↦ ?_
+      (mem_serreFibrations_pullbackFst hp' _) (ModuleCat.of R R) hl fun k j q ↦ ?_
     have := hfib k j q
     rw [CommSq.preimageMap_pullbackMapOfCompEq_id, Functor.map_comp, Functor.map_comp]
     infer_instance

@@ -69,9 +69,10 @@ degree `0`.** For every relative CW complex `C` in the circle, the spectral sequ
 filtration of `{1}` by the preimages of the skeleta of `C` under `{1} → S¹` is zero at every
 position `(a, b)` with `a + b ≠ 0` of every page, since `{1}` is totally disconnected. -/
 theorem isZero_serreSpectralSequence_inclusionOne_page_X {C D : Set Circle} [RelCWComplex C D]
-    (R : Type) [Ring R] (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hpq : pq.1 + pq.2 ≠ 0) :
+    {R : Type*} [Ring R] (M : ModuleCat.{0} R) (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+      (hpq : pq.1 + pq.2 ≠ 0) :
     IsZero (((TauCeti.TopCat.serreSpectralSequence C inclusionOne
-      (ModuleCat.of R R)).page r).X pq) :=
+      M).page r).X pq) :=
   TauCeti.isZero_filteredSpaceSpectralSequence_page_X_of_totallyDisconnectedSpace _ _ r hr pq hpq
 
 section Coefficients
@@ -112,7 +113,8 @@ theorem isEmpty_serreSpectralSequence_inclusionOne_page_three_X_iso
         (((singularHomologyFunctor (ModuleCat.{0} R) 0).obj (ModuleCat.of R R)).obj
           (inclusionOne.fiber 1))).obj (TopCat.of Circle)) := by
   refine ⟨fun e ↦ not_subsingleton R (ModuleCat.subsingleton_of_isZero (M := ModuleCat.of R R) ?_)⟩
-  exact (isZero_serreSpectralSequence_inclusionOne_page_X (C := C) R 3 (by norm_num) (-1, 0)
+  exact (isZero_serreSpectralSequence_inclusionOne_page_X (C := C)
+      (ModuleCat.of R R) 3 (by norm_num) (-1, 0)
     (by norm_num)).of_iso
       (e ≪≫ singularHomologyOneSingularHomologyZeroFiberInclusionOneIso
         (ModuleCat.of R R)).symm
