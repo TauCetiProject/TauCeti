@@ -169,10 +169,14 @@ theorem indFDRepLinearCharacterStabilizerEquiv_apply_mk (σ : Equiv.Perm α) (r 
         ((indFDRepForgetEquiv A).symm
           (Representation.IndV.mk (H).subtype ((forget₂ (FDRep k H) (Rep k H)).obj A).ρ σ r)) =
       MonoidAlgebra.single (σ⁻¹ a) ((ε σ⁻¹ : k) * r) := by
-  simp only [indFDRepLinearCharacterStabilizerEquiv, Representation.Equiv.trans_apply,
-    Representation.Equiv.ofEq_apply, Representation.Equiv.apply_symm_apply,
-    Representation.Equiv.ind_mk, indCharTwistEquiv_mk, Representation.Equiv.charTwist_apply,
-    map_smul, indTrivialStabilizerEquiv_apply_mk, MonoidAlgebra.smul_single']
+  dsimp only [indFDRepLinearCharacterStabilizerEquiv]
+  -- `FDRep` and its image in `Rep` present the same scalar and module instances through
+  -- different projections. Use `erw` across this boundary, then compute on the ordinary line.
+  repeat erw [Representation.Equiv.trans_apply]
+  erw [Representation.Equiv.ofEq_apply, Representation.Equiv.apply_symm_apply]
+  erw [Representation.Equiv.ind_mk, Representation.Equiv.ofEq_apply,
+    Representation.Equiv.charTwist_apply, indCharTwistEquiv_mk]
+  rw [map_smul, indTrivialStabilizerEquiv_apply_mk, MonoidAlgebra.smul_single']
 
 end TwistedPoints
 
