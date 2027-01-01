@@ -96,15 +96,15 @@ theorem isBigO_integral_uniformSphereMeasure_cexp_sub_cos (hd : 2 ≤ Module.fin
         Real.Gamma (((Module.finrank ℝ E : ℝ) - 1) / 2) *
         (2 * π * ‖ξ‖) ^ (-(((Module.finrank ℝ E : ℝ) - 1) / 2)) *
         Real.cos (2 * π * ‖ξ‖ - ((Module.finrank ℝ E : ℝ) - 1) * π / 4) : ℝ) : ℂ))
-      =O[comap (fun ξ : E ↦ ‖ξ‖) atTop]
+      =O[Bornology.cobounded E]
         fun ξ : E ↦ ‖ξ‖ ^ (-(((Module.finrank ℝ E : ℝ) + 1) / 2)) := by
   obtain ⟨C, hC⟩ := isBigO_iff.1 (isBigO_besselZonal_sub_cos hd)
   set e : ℝ := -(((Module.finrank ℝ E : ℝ) + 1) / 2)
   refine isBigO_iff.2 ⟨|C| * (2 * π) ^ e, ?_⟩
-  have hT : Tendsto (fun ξ : E ↦ ‖ξ‖) (comap (fun ξ : E ↦ ‖ξ‖) atTop) atTop :=
-    tendsto_comap
+  have hT : Tendsto (fun ξ : E ↦ ‖ξ‖) (Bornology.cobounded E) atTop :=
+    tendsto_norm_cobounded_atTop
   have hT' : Tendsto (fun ξ : E ↦ 2 * π * ‖ξ‖)
-      (comap (fun ξ : E ↦ ‖ξ‖) atTop) atTop :=
+      (Bornology.cobounded E) atTop :=
     hT.const_mul_atTop (by positivity)
   filter_upwards [hT'.eventually hC, hT.eventually_gt_atTop 0] with ξ hξ hpos
   rw [integral_uniformSphereMeasure_cexp_eq_besselZonal]
