@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+public import TauCeti.Algebra.Homology.DerivedCategory.Equivalence
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.OverBase
 public import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Sheaves
-import TauCeti.Algebra.Homology.DerivedCategory.Equivalence
 import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 import TauCeti.Algebra.Homology.Ext.Map.Adjunction
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
@@ -34,8 +34,8 @@ cohomology:
   image is the constant sheaf `Λ`, this is
   `AlgebraicGeometry.Scheme.Hom.mapExtLinearMap_smallEtalePullback_constantSheaf_bijective`,
   `Extⁿ(Λ, N) ≃ Extⁿ(Λ, f⁻¹ N)`;
-* `AlgebraicGeometry.Scheme.Hom.isEquivalence_mapDerivedCategory_smallEtalePullback`: for every ring
-  `Λ`, the inverse image `D(Y, Λ) ⥤ D(X, Λ)` of unbounded derived categories is an equivalence.
+* for every ring `Λ`, the inverse image `D(Y, Λ) ⥤ D(X, Λ)` of unbounded derived categories is an
+  equivalence by `CategoryTheory.Functor.isEquivalence_mapDerivedCategory`.
 
 ## References
 
@@ -139,24 +139,6 @@ theorem mapExtLinearMap_smallEtalePullback_constantSheaf_bijective
     (f.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (.of Λ Λ)).inv).bijective n
 
 end Linear
-
-variable (Λ : Type u) [Ring Λ]
-  [HasDerivedCategory.{w} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
-  [HasDerivedCategory.{w'} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
-
-/-- **Topological invariance of the derived category.** Let `f : X ⟶ Y` be a surjective morphism
-along which base change is an equivalence of étale schemes. Then inverse image is an equivalence
-`D(Y, Λ) ⥤ D(X, Λ)` of the unbounded derived categories of étale sheaves of `Λ`-modules. -/
-instance isEquivalence_mapDerivedCategory_smallEtalePullback [Surjective f]
-    [f.smallEtaleBaseChange.IsEquivalence] :
-    (f.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory.IsEquivalence :=
-  have : (f.smallEtalePullback (ModuleCat.{u} Λ)).asEquivalence.functor.Additive := by
-    rw [Functor.asEquivalence_functor]
-    infer_instance
-  -- The functor of `asEquivalence.mapDerivedCategory` is `asEquivalence.functor.mapDerivedCategory`
-  -- by `Equivalence.mapDerivedCategory_functor`, and `asEquivalence.functor` is the inverse image
-  -- functor by `Functor.asEquivalence_functor`. Both identifications hold by definition.
-  (f.smallEtalePullback (ModuleCat.{u} Λ)).asEquivalence.mapDerivedCategory.isEquivalence_functor
 
 end Module
 

@@ -223,6 +223,46 @@ theorem interior_map {f : G →g H} (hf : Function.Injective f) (p : G.Walk s t)
   · rintro ⟨z, ⟨hz, hzs, hzt⟩, rfl⟩
     exact ⟨⟨z, hz, rfl⟩, hf.ne hzs, hf.ne hzt⟩
 
+/-- Extending a walk at both ends by fresh vertices makes its support the interior. -/
+theorem interior_cons_concat {a b : V} (ha : G.Adj a s) (hb : G.Adj t b)
+    (ha' : a ∉ p.support) (hb' : b ∉ p.support) :
+    ((p.cons ha).concat hb).interior = {w | w ∈ p.support} := by
+  ext w
+  simp only [mem_interior, support_concat, support_cons, List.mem_append, List.mem_cons,
+    List.not_mem_nil, Set.mem_ofPred_eq]
+  grind
+
+/-- The vertex at a path index is internal exactly when the index is strictly
+between zero and the path length. -/
+@[simp high]
+theorem IsPath.getVert_mem_interior_iff (hp : p.IsPath) {i : ℕ} :
+    p.getVert i ∈ p.interior ↔ 0 < i ∧ i < p.length := by
+  by_cases hi : i ≤ p.length
+  · rw [mem_interior, and_iff_right (p.getVert_mem_support _), Ne, Ne,
+      hp.getVert_eq_start_iff hi, hp.getVert_eq_end_iff hi]
+    omega
+  simp [mem_interior, p.getVert_of_length_le (le_of_not_ge hi), not_lt_of_ge (le_of_not_ge hi)]
+
+/-- The interior of a path of length at least two is the support of the subpath
+from its second vertex to its penultimate vertex. -/
+theorem IsPath.exists_isSubwalk_interior (hp : p.IsPath)
+    (hl : 2 ≤ p.length) :
+    ∃ q : G.Walk p.snd p.penultimate, q.IsSubwalk p ∧ p.length = q.length + 2 ∧
+      p.interior = {w | w ∈ q.support} := by
+  rw [← snd_dropLast_eq_snd (p := p) (by omega)]
+  refine ⟨p.dropLast.tail, p.isSubwalk_rfl.dropLast.tail,
+    by rw [length_tail, length_dropLast]; omega, ?_⟩
+  have hn : ¬p.Nil := not_nil_iff_lt_length.mpr (by omega)
+  have hd : ¬p.dropLast.Nil := not_nil_iff_lt_length.mpr (by rw [length_dropLast]; omega)
+  have h := hp.support_nodup
+  ext w
+  rw [mem_interior, Set.mem_ofPred_eq]
+  rw [← support_dropLast_concat hn, ← cons_support_tail hd] at h ⊢
+  simp only [List.cons_append, List.nodup_cons, List.nodup_append', List.disjoint_singleton,
+    List.mem_append, List.mem_singleton] at h
+  simp only [List.mem_append, List.mem_cons]
+  grind
+
 end Interior
 
 end InternallyDisjoint

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.WithConv
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.FinitePresentation
+public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.Away.AdjoinRoot
@@ -19,18 +20,18 @@ import TauCeti.RingTheory.Localization.GenericFinitePresentation
 /-!
 # Generic lifting of algebraically closed points
 
-Let `f : A →ₐ[k] B` be an algebra homomorphism of finite presentation into a domain `B`, and let
-`K` be an algebraically closed field over `k`. The kernel of `f` is a prime ideal, whose zero locus
-is the closure of the image of `Spec B` in `Spec A`. A *generic* `K`-point of this closure lifts to
-`B`: there is an element `a` outside the kernel of `f`, independent of `K`, such that every
-`K`-point of `A` that vanishes on the kernel of `f` and does not vanish at `a` is the restriction of
-a `K`-point of `B`.
-Moreover the lift can be chosen away from the zero locus of any prescribed nonzero element of `B`.
+Let `f : A →ₐ[k] B` be an algebra homomorphism of finite presentation whose kernel is a prime
+ideal, for instance because `B` is a domain, and let `K` be an algebraically closed field over `k`.
+The zero locus of the kernel of `f` is the closure of the image of `Spec B` in `Spec A`. A *generic*
+`K`-point of this closure lifts to `B`: there is an element `a` outside the kernel of `f`,
+independent of `K`, such that every `K`-point of `A` that vanishes on the kernel of `f` and does not
+vanish at `a` is the restriction of a `K`-point of `B`. If `B` is a domain, the lift can moreover be
+chosen away from the zero locus of any prescribed nonzero element of `B`.
 
 By Chevalley's theorem the image of `Spec B` in `Spec A` is constructible, hence a finite union of
-sets `V(g₁, …, gₙ) \ V(a)`. One of them contains the image of the generic point of `Spec B`, which
-is the kernel of `f`, and therefore contains every prime in `V(ker f) \ V(a)`. A point whose kernel
-lies in the image lifts by the Nullstellensatz.
+sets `V(g₁, …, gₙ) \ V(a)`. The kernel of `f` lies in the image, because some prime of `B` contracts
+to it. So one of these sets contains the kernel of `f`, and therefore contains every prime in
+`V(ker f) \ V(a)`. A point whose kernel lies in the image lifts by the Nullstellensatz.
 
 For rational points over an algebraically closed field `k` this is recorded through the predicate
 `Set.ContainsBasicOpenPoints S J` on a set `S` of rational points of `A` and an ideal `J` of
@@ -40,6 +41,8 @@ for the kernel of `f`.
 
 ## Main declarations
 
+* `RingHom.exists_notMem_ker_forall_mem_range_comap`: generic primes of the closure of the image
+  of `Spec B` are preimages of primes of `B`.
 * `AlgHom.exists_notMem_ker_forall_exists_comp_eq`: generic points of the closure of the image
   lift.
 * `AlgHom.exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero`: the lift can be chosen with
@@ -95,39 +98,47 @@ theorem ContainsBasicOpenPoints.mono {S T : Set (WithConv (A →ₐ[k] k))} {J :
 
 end Set
 
+/-- **Generic lifting of primes.** Let `f : A → B` be a ring homomorphism of finite presentation
+whose kernel is prime, for instance because `B` is a domain. There is an element `a` outside the
+kernel of `f` such that every prime of `A` that contains the kernel of `f` and does not contain `a`
+is the preimage of a prime of `B`. -/
+theorem RingHom.exists_notMem_ker_forall_mem_range_comap {A : Type v} {B : Type w} [CommRing A]
+    [CommRing B] (f : A →+* B) [(RingHom.ker f).IsPrime] (hf : f.FinitePresentation) :
+    ∃ a ∉ RingHom.ker f, ∀ p : PrimeSpectrum A, RingHom.ker f ≤ p.asIdeal → a ∉ p.asIdeal →
+      p ∈ Set.range (PrimeSpectrum.comap f) := by
+  obtain ⟨S, hS⟩ := PrimeSpectrum.exists_constructibleSetData_iff.mpr
+    (PrimeSpectrum.isConstructible_range_comap hf)
+  -- The kernel of `f` is the preimage of a prime of `B`, so it lies in one of the basic
+  -- constructible pieces.
+  obtain ⟨Q, -, hQ, hQf⟩ := Ideal.exists_ideal_comap_le_prime (RingHom.ker f) (⊥ : Ideal B)
+    (f := f) (RingHom.ker_eq_comap_bot f).ge
+  have hgen : (⟨RingHom.ker f, ‹_›⟩ : PrimeSpectrum A) ∈ S.toSet :=
+    hS ▸ ⟨⟨Q, hQ⟩, PrimeSpectrum.ext (hQf.antisymm (Ideal.ker_le_comap f))⟩
+  obtain ⟨C, hC, hg, ha⟩ := Set.mem_iUnion₂.mp hgen
+  rw [PrimeSpectrum.mem_zeroLocus] at hg
+  rw [PrimeSpectrum.mem_zeroLocus, Set.singleton_subset_iff] at ha
+  refine ⟨C.f, ha, fun p hp hpa ↦ ?_⟩
+  rw [← hS]
+  exact Set.mem_biUnion hC
+    ⟨(PrimeSpectrum.mem_zeroLocus _ _).mpr (hg.trans hp), fun h ↦ hpa (h (Set.mem_singleton _))⟩
+
 namespace AlgHom
 
 variable {k : Type u} {A : Type v} {B : Type w}
 variable [CommRing k] [CommRing A] [Algebra k A] [CommRing B] [Algebra k B]
 
-variable [IsDomain B]
-
-/-- **Generic lifting of points.** Let `f : A →ₐ[k] B` be of finite presentation with `B` a
-domain. There is an element `a` outside the kernel of `f` such that, for every algebraically
-closed field `K` over `k`, every `K`-valued point of `A` that vanishes on the kernel of `f` and not
-at `a` lifts to a point of `B`. The element `a` does not depend on `K`. -/
-theorem exists_notMem_ker_forall_exists_comp_eq (f : A →ₐ[k] B) (hf : f.FinitePresentation) :
+/-- **Generic lifting of points.** Let `f : A →ₐ[k] B` be of finite presentation with prime kernel,
+for instance with `B` a domain. There is an element `a` outside the kernel of `f` such that, for
+every algebraically closed field `K` over `k`, every `K`-valued point of `A` that vanishes on the
+kernel of `f` and not at `a` lifts to a point of `B`. The element `a` does not depend on `K`. -/
+theorem exists_notMem_ker_forall_exists_comp_eq (f : A →ₐ[k] B)
+    [(RingHom.ker (f : A →+* B)).IsPrime] (hf : f.FinitePresentation) :
     ∃ a ∉ RingHom.ker (f : A →+* B), ∀ {K : Type x} [Field K] [Algebra k K] [IsAlgClosed K]
       (p : A →ₐ[k] K), RingHom.ker (f : A →+* B) ≤ RingHom.ker (p : A →+* K) → p a ≠ 0 →
         ∃ q : B →ₐ[k] K, q.comp f = p := by
-  obtain ⟨S, hS⟩ := PrimeSpectrum.exists_constructibleSetData_iff.mpr
-    (PrimeSpectrum.isConstructible_range_comap hf)
-  -- The image of the generic point of `Spec B` lies in one of the basic constructible pieces.
-  have hgen : PrimeSpectrum.comap f.toRingHom ⟨⊥, Ideal.isPrime_bot⟩ ∈ S.toSet :=
-    hS ▸ Set.mem_range_self _
-  obtain ⟨C, hC, hg, ha⟩ := Set.mem_iUnion₂.mp hgen
-  -- The image of the generic point is the preimage of the zero ideal, which is the kernel of `f`
-  -- by the definition of `RingHom.ker`.
-  have hker : (PrimeSpectrum.comap f.toRingHom ⟨⊥, Ideal.isPrime_bot⟩).asIdeal =
-      RingHom.ker (f : A →+* B) := rfl
-  rw [PrimeSpectrum.mem_zeroLocus, hker] at hg
-  rw [PrimeSpectrum.mem_zeroLocus, hker, Set.singleton_subset_iff] at ha
-  refine ⟨C.f, ha, fun {K} _ _ _ p hp hpa ↦ ?_⟩
-  have hmem : (⟨RingHom.ker p.toRingHom, RingHom.ker_isPrime p.toRingHom⟩ : PrimeSpectrum A) ∈
-      Set.range (PrimeSpectrum.comap f.toRingHom) :=
-    hS ▸ Set.mem_biUnion hC ⟨(PrimeSpectrum.mem_zeroLocus _ _).mpr (hg.trans hp),
-      fun h ↦ hpa (h (Set.mem_singleton _))⟩
-  obtain ⟨P, hP⟩ := hmem
+  obtain ⟨a, ha, h⟩ := RingHom.exists_notMem_ker_forall_mem_range_comap (f : A →+* B) hf
+  refine ⟨a, ha, fun {K} _ _ _ p hp hpa ↦ ?_⟩
+  obtain ⟨P, hP⟩ := h ⟨RingHom.ker p.toRingHom, RingHom.ker_isPrime p.toRingHom⟩ hp hpa
   exact exists_comp_eq_of_comap_eq_ker f (RingHom.FiniteType.of_finitePresentation hf) p P hP
 
 /-- **Generic lifting of points away from a hypersurface.** Let `f : A →ₐ[k] B` be of finite
@@ -135,8 +146,8 @@ presentation with `B` a domain, and let `t` be a nonzero element of `B`. There i
 outside the kernel of `f` such that, for every algebraically closed field `K` over `k`, every
 `K`-valued point of `A` that vanishes on the kernel of `f` and not at `a` lifts to a point of `B`
 that does not vanish at `t`. The element `a` does not depend on `K`. -/
-theorem exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero (f : A →ₐ[k] B)
-    (hf : f.FinitePresentation) {t : B} (ht : t ≠ 0) :
+theorem exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero [IsDomain B]
+    (f : A →ₐ[k] B) (hf : f.FinitePresentation) {t : B} (ht : t ≠ 0) :
     ∃ a ∉ RingHom.ker (f : A →+* B), ∀ {K : Type x} [Field K] [Algebra k K] [IsAlgClosed K]
       (p : A →ₐ[k] K), RingHom.ker (f : A →+* B) ≤ RingHom.ker (p : A →+* K) → p a ≠ 0 →
         ∃ q : B →ₐ[k] K, q.comp f = p ∧ q t ≠ 0 := by
@@ -151,6 +162,7 @@ theorem exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero (f : A →ₐ[
       (IsLocalization.Away.finitePresentation t)) hf
   have hker : RingHom.ker (ι.comp f : A →+* Localization.Away t) = RingHom.ker (f : A →+* B) :=
     RingHom.ker_comp_of_injective f.toRingHom (f := ι.toRingHom) hι
+  have := RingHom.ker_isPrime (ι.comp f : A →+* Localization.Away t)
   obtain ⟨a, ha, h⟩ := exists_notMem_ker_forall_exists_comp_eq (ι.comp f) hfp
   refine ⟨a, hker ▸ ha, fun {K} _ _ _ p hp hpa ↦ ?_⟩
   obtain ⟨q, hq⟩ := h p (hker ▸ hp) hpa
@@ -161,12 +173,14 @@ theorem exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero (f : A →ₐ[
     exact IsLocalization.Away.algebraMap_isUnit t
   exact ⟨q.comp ι, (comp_assoc q ι f).trans hq, (hunit.map q).ne_zero⟩
 
-/-- Let `φ : A →ₐ[k] B` be of finite presentation over an algebraically closed field `k`, with `B`
-a domain. If every rational point in the image of `Spec B ⟶ Spec A` lies in `S`, then `S` contains
-basic open points of the kernel of `φ`, which cuts out the closure of the image. -/
+/-- Let `φ : A →ₐ[k] B` be of finite presentation over an algebraically closed field `k`, with
+prime kernel, for instance with `B` a domain. If every rational point in the image of
+`Spec B ⟶ Spec A` lies in `S`, then `S` contains basic open points of the kernel of `φ`, which cuts
+out the closure of the image. -/
 theorem containsBasicOpenPoints_ker {k : Type u} {A : Type v} {B : Type w} [Field k]
-    [IsAlgClosed k] [CommRing A] [Algebra k A] [CommRing B] [IsDomain B] [Algebra k B]
-    (φ : A →ₐ[k] B) (hφ : φ.FinitePresentation) {S : Set (WithConv (A →ₐ[k] k))}
+    [IsAlgClosed k] [CommRing A] [Algebra k A] [CommRing B] [Algebra k B] (φ : A →ₐ[k] B)
+    [(RingHom.ker (φ : A →+* B)).IsPrime] (hφ : φ.FinitePresentation)
+    {S : Set (WithConv (A →ₐ[k] k))}
     (hS : ∀ b : B →ₐ[k] k, toConv (b.comp φ) ∈ S) :
     S.ContainsBasicOpenPoints (RingHom.ker (φ : A →+* B)) := by
   obtain ⟨a, ha, h⟩ := φ.exists_notMem_ker_forall_exists_comp_eq hφ

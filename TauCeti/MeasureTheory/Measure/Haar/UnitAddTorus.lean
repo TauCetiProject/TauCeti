@@ -34,6 +34,12 @@ those results can be read for `volume`.
   measure on it, pushed forward, is `n`, or `nᵈ`, times the Haar probability measure.
 * `TauCeti.UnitAddTorus.measurePreserving_coe_pi_Ioc`: the covering map of the torus carries
   Lebesgue measure on any half-open unit cube to the volume.
+* `TauCeti.UnitAddTorus.measurableEmbedding_coe_measurableEquivPiIoc` gives a measurable
+  embedding of the torus into the covering space by choosing half-open unit cube representatives.
+* `TauCeti.UnitAddTorus.measurePreserving_coe_measurableEquivPiIoc` transports Haar probability
+  to Lebesgue measure restricted to the corresponding closed cube.
+* `TauCeti.UnitAddTorus.eLpNorm_comp_coe_pi_restrict` identifies the `Lᵖ` seminorm of a periodic
+  lift on any closed unit cube with the seminorm on the torus.
 * `TauCeti.UnitAddCircle.measurePreserving_coe_Icc` and
   `TauCeti.UnitAddCircle.measurePreserving_equivIoc`: the covering map restricted to the
   fundamental domain `[0, 1]`, and its inverse reading a point of the circle in `(0, 1]`,
@@ -144,6 +150,47 @@ theorem volume_eq_pi_haarAddCircle :
   congr 1
   funext
   simp [AddCircle.volume_eq_smul_haarAddCircle]
+
+omit [Fintype d] in
+private theorem measurableSet_setOf_forall_mem_Ioc [Countable d] (a : d → ℝ) :
+    MeasurableSet {x : d → ℝ | ∀ i, x i ∈ Ioc (a i) (a i + 1)} := by
+  rw [ofPred_forall]
+  exact MeasurableSet.iInter fun i ↦ (measurable_pi_apply i) measurableSet_Ioc
+
+omit [Fintype d] in
+/-- Choosing the representative in `∏ᵢ (aᵢ, aᵢ + 1]` is a measurable embedding. -/
+theorem measurableEmbedding_coe_measurableEquivPiIoc [Countable d] (a : d → ℝ) :
+    MeasurableEmbedding fun x : UnitAddTorus d ↦ ((measurableEquivPiIoc a x : _) : d → ℝ) :=
+  (MeasurableEmbedding.subtypeVal (measurableSet_setOf_forall_mem_Ioc a)).comp
+    (measurableEquivPiIoc a).measurableEmbedding
+
+/-- Choosing representatives in `∏ᵢ (aᵢ, aᵢ + 1]` carries the product of Haar probabilities
+to Lebesgue measure on the corresponding closed unit cube. -/
+theorem measurePreserving_coe_measurableEquivPiIoc (a : d → ℝ) :
+    MeasurePreserving (fun x : UnitAddTorus d ↦ ((measurableEquivPiIoc a x : _) : d → ℝ))
+      (Measure.pi fun _ ↦ AddCircle.haarAddCircle)
+      (volume.restrict (univ.pi fun i ↦ Icc (a i) (a i + 1))) := by
+  have heq : {x : d → ℝ | ∀ i, x i ∈ Ioc (a i) (a i + 1)} =
+      univ.pi fun i ↦ Ioc (a i) (a i + 1) := by ext; simp
+  have hae : (univ.pi fun i ↦ Ioc (a i) (a i + 1)) =ᵐ[volume]
+      univ.pi fun i ↦ Icc (a i) (a i + 1) := Measure.pi_Ioc_ae_eq_pi_Icc
+  rw [← Measure.restrict_congr_set hae, ← heq]
+  -- In Mathlib's `measurePreserving_equivPiIoc`, the file-local volume on each
+  -- `UnitAddCircle` is `haarAddCircle`, so the product is definitionally the measure above.
+  exact (measurePreserving_subtypeVal (measurableSet_setOf_forall_mem_Ioc a)).comp
+    (measurePreserving_equivPiIoc a)
+
+-- Simplify before the product of intervals is rewritten as a single interval.
+/-- The periodic lift has the same `Lᵖ` seminorm on any closed unit cube as the function
+on the torus with Haar probability, even without a.e. strong measurability. -/
+@[simp↓]
+theorem eLpNorm_comp_coe_pi_restrict {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    (f : UnitAddTorus d → E) (p : ENNReal) (a : d → ℝ) :
+    eLpNorm (fun x : d → ℝ ↦ f fun i ↦ (x i : UnitAddCircle)) p
+      (volume.restrict (univ.pi fun i ↦ Icc (a i) (a i + 1))) = eLpNorm f p volume := by
+  rw [volume_eq_pi_haarAddCircle, ← (measurePreserving_coe_measurableEquivPiIoc a).map_eq,
+    (measurableEmbedding_coe_measurableEquivPiIoc a).eLpNorm_map_measure]
+  simp [Function.comp_def]
 
 /-- The Fourier coefficients of `f` are integrals for the volume of the torus. Mathlib defines
 `mFourierCoeff` using the Haar probability measure on each circle factor; this is the volume. -/

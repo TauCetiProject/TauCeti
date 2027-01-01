@@ -9,6 +9,7 @@ public import TauCeti.Analysis.NonlinearEquations.Kantorovich
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Real.Sqrt.DecimalBounds
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -22,8 +23,19 @@ The first is the scalar majorant `p(t) = L t² / 2 - t + b` (`majorant`), with `
 For `L ≠ 0` this includes the critical point `1 / L`, which it fixes.
 
 * For `0 < L`, `0 < b` and `2 b L ≤ 1` the majorant satisfies the hypotheses of the theorem with
-  these `L` and `b`, and its Newton iterates converge to its smaller root `kantorovichRadius L b`
-  (`newtonSeq_majorant_kantorovich`).
+  these `L` and `b`, and its Newton iterates converge to its smaller root `kantorovichRadius L b`,
+  their error at least halving at every step (`newtonSeq_majorant_kantorovich`).
+* For `2 b L < 1` they also satisfy the quadratic bound of `TauCeti.newtonSeq_kantorovich_quadratic`
+  (`newtonSeq_majorant_kantorovich_quadratic`). One Newton step from a point `t` with
+  `L t ≠ 1` maps the error `r - t` to exactly `L (r - t)² / (2 (1 - L t))`
+  (`kantorovichRadius_sub_newtonMap_majorant`), so the quotient of
+  each error by the square of the previous one tends to `L / (2 √(1 - 2 b L))`, and the constant
+  of the quadratic theorem cannot be lowered
+  (`tendsto_kantorovichRadius_sub_newtonSeq_majorant_div_sq`). For `L = 1` and `b = 2 / 5` the
+  radii are `1 ∓ √5 / 5 ≈ 0.55279, 1.44721` and the constant is `√5 / 2 ≈ 1.11803`
+  (`kantorovich_constants_bounds_one_two_fifths`); from `0` the iterates begin
+  `2 / 5, 8 / 15, 58 / 105, 2728 / 4935` (`newtonSeq_majorant_two_fifths`) and satisfy both
+  bounds (`newtonSeq_majorant_two_fifths_le`).
 * At `2 b L = 1` the Newton map is `t ↦ (t + 1 / L) / 2`, so the error halves exactly at every
   step (`kantorovichRadius_sub_newtonSeq_majorant`). The factor `1 / 2` of
   `TauCeti.newtonSeq_kantorovich` is attained, and no quadratic bound holds
@@ -87,35 +99,176 @@ theorem newtonMap_majorant (L b t : ℝ) :
   rw [newtonMap_def, (hasFDerivAt_majorant L b t).fderiv, inverse_smul, inverse_id]
   simp [div_eq_inv_mul]
 
+/-- The derivative of the majorant at `0` is the continuous linear equivalence `-1`. -/
+private theorem majorant_deriv_zero :
+    (L * 0 - 1) • ContinuousLinearMap.id ℝ ℝ =
+      ((ContinuousLinearEquiv.neg ℝ : ℝ ≃L[ℝ] ℝ) : ℝ →L[ℝ] ℝ) := by
+  ext; simp
+
+/-- The Lipschitz hypothesis of the Newton–Kantorovich theorems for the majorant, with
+`A = -1`. -/
+private theorem norm_neg_symm_comp_majorant_deriv_sub_le (hL : 0 < L) (x y : ℝ) :
+    ‖((ContinuousLinearEquiv.neg ℝ : ℝ ≃L[ℝ] ℝ).symm : ℝ →L[ℝ] ℝ) ∘L
+      ((L * y - 1) • ContinuousLinearMap.id ℝ ℝ - (L * x - 1) • ContinuousLinearMap.id ℝ ℝ)‖ ≤
+      L * ‖x - y‖ := by
+  refine opNorm_le_bound _ (by positivity) fun v ↦ le_of_eq ?_
+  have hfac : -((L * y - 1) * v) + (L * x - 1) * v = L * (x - y) * v := by ring
+  simp [hfac, Real.norm_eq_abs, abs_of_pos hL]
+
+/-- The residual hypothesis of the Newton–Kantorovich theorems for the majorant at `0`, with
+`A = -1`. -/
+private theorem norm_neg_symm_majorant_zero_le (hb : 0 ≤ b) :
+    ‖(ContinuousLinearEquiv.neg ℝ : ℝ ≃L[ℝ] ℝ).symm (majorant L b 0)‖ ≤ b := by
+  simp [majorant_def, abs_of_nonneg hb]
+
+/-- The Kantorovich radius lies in the closed ball about `0` of that radius, and is a zero of the
+majorant. So any zero found by the Newton–Kantorovich theorems that is unique in that ball is the
+Kantorovich radius. -/
+private theorem eq_kantorovichRadius_of_forall (hL : 0 < L) (hb : 0 ≤ b) (hbL : 2 * b * L ≤ 1)
+    {xStar : ℝ} (huniq : ∀ z ∈ closedBall (0 : ℝ) (kantorovichRadius L b),
+      majorant L b z = 0 → z = xStar) :
+    xStar = kantorovichRadius L b := by
+  have hr := kantorovichRadius_nonneg (L := L) hb
+  exact (huniq (kantorovichRadius L b)
+    (by rw [mem_closedBall, Real.dist_eq, sub_zero, abs_of_nonneg hr])
+    ((majorant_def L b _).trans (majorant_kantorovichRadius_eq_zero hL.ne' hbL))).symm
+
 /-- The majorant satisfies the hypotheses of `TauCeti.newtonSeq_kantorovich` on `C = univ` with
 `x₀ = 0` and `A = -1`, so for `0 < L`, `0 < b` and `2 b L ≤ 1` its Newton iterates from `0` stay
-in the open ball of radius `kantorovichRadius L b` and converge to `kantorovichRadius L b`. -/
+in the open ball of radius `r = kantorovichRadius L b`, converge to `r`, and their distance to `r`
+at least halves at every step. -/
 theorem newtonSeq_majorant_kantorovich (hL : 0 < L) (hb : 0 < b) (hbL : 2 * b * L ≤ 1) :
     (∀ k, newtonSeq (majorant L b) 0 k ∈ ball 0 (kantorovichRadius L b)) ∧
-      Tendsto (newtonSeq (majorant L b) 0) atTop
-        (𝓝 (kantorovichRadius L b)) := by
-  have hA : (L * 0 - 1) • ContinuousLinearMap.id ℝ ℝ =
-      ((ContinuousLinearEquiv.neg ℝ : ℝ ≃L[ℝ] ℝ) : ℝ →L[ℝ] ℝ) := by
-    ext; simp
-  have hLip : ∀ x ∈ interior (univ : Set ℝ), ∀ y ∈ interior (univ : Set ℝ),
-      ‖((ContinuousLinearEquiv.neg ℝ : ℝ ≃L[ℝ] ℝ).symm : ℝ →L[ℝ] ℝ) ∘L
-        ((L * y - 1) • ContinuousLinearMap.id ℝ ℝ - (L * x - 1) • ContinuousLinearMap.id ℝ ℝ)‖ ≤
-        L * ‖x - y‖ := by
-    intro x _ y _
-    refine opNorm_le_bound _ (by positivity) fun v ↦ le_of_eq ?_
-    have hfac : -((L * y - 1) * v) + (L * x - 1) * v = L * (x - y) * v := by ring
-    simp [hfac, Real.norm_eq_abs, abs_of_pos hL]
-  have hb' : ‖(ContinuousLinearEquiv.neg ℝ : ℝ ≃L[ℝ] ℝ).symm (majorant L b 0)‖ ≤ b := by
-    simp [majorant_def, abs_of_pos hb]
-  obtain ⟨hmem, xStar, -, -, ht, huniq, -⟩ := newtonSeq_kantorovich
+      Tendsto (newtonSeq (majorant L b) 0) atTop (𝓝 (kantorovichRadius L b)) ∧
+      ∀ k, |kantorovichRadius L b - newtonSeq (majorant L b) 0 (k + 1)| ≤
+        |kantorovichRadius L b - newtonSeq (majorant L b) 0 k| / 2 := by
+  obtain ⟨hmem, xStar, -, -, ht, huniq, hhalf⟩ := newtonSeq_kantorovich
     (fun t _ ↦ hasFDerivAt_majorant L b t)
-    (fun t _ ↦ (hasFDerivAt_majorant L b t).continuousAt.continuousWithinAt) hA
-    hLip hL.ne' hb' (subset_univ _) hb.ne' hbL
-  refine ⟨hmem, ?_⟩
-  have hr := kantorovichRadius_nonneg (L := L) hb.le
-  rwa [huniq (kantorovichRadius L b)
-    (by rw [mem_closedBall, Real.dist_eq, sub_zero, abs_of_nonneg hr])
-    ((majorant_def L b _).trans (majorant_kantorovichRadius_eq_zero hL.ne' hbL))]
+    (fun t _ ↦ (hasFDerivAt_majorant L b t).continuousAt.continuousWithinAt) majorant_deriv_zero
+    (fun x _ y _ ↦ norm_neg_symm_comp_majorant_deriv_sub_le hL x y) hL.ne'
+    (norm_neg_symm_majorant_zero_le hb.le) (subset_univ _) hb.ne' hbL
+  obtain rfl := eq_kantorovichRadius_of_forall hL hb.le hbL huniq
+  exact ⟨hmem, ht, fun k ↦ by simpa only [Real.norm_eq_abs] using hhalf k⟩
+
+/-! ### A simple root: `2 b L < 1` -/
+
+/-- The error of one Newton step on the majorant, exactly: for `L ≠ 0`, `2 b L ≤ 1`,
+`r = kantorovichRadius L b` and `L t ≠ 1`, `r - N(t) = L (r - t)² / (2 (1 - L t))`. -/
+theorem kantorovichRadius_sub_newtonMap_majorant (hL : L ≠ 0) (hbL : 2 * b * L ≤ 1) {t : ℝ}
+    (ht : L * t ≠ 1) :
+    kantorovichRadius L b - newtonMap (majorant L b) t =
+      L * (kantorovichRadius L b - t) ^ 2 / (2 * (1 - L * t)) := by
+  have h0 := majorant_kantorovichRadius_eq_zero hL hbL
+  have hq := div_mul_cancel₀ (majorant L b t) (sub_ne_zero.mpr ht)
+  rw [newtonMap_majorant, eq_div_iff (mul_ne_zero two_ne_zero (sub_ne_zero.mpr ht.symm))]
+  rw [majorant_def] at hq ⊢
+  linear_combination (-2) * hq - 2 * h0
+
+/-- For `0 < L`, `0 ≤ b` and `2 b L < 1` the majorant satisfies the hypotheses of
+`TauCeti.newtonSeq_kantorovich_quadratic` with `x₀ = 0` and `A = -1`, so the distance of its
+Newton iterates from `0` to `r = kantorovichRadius L b` satisfies
+`|r - t_(k+1)| ≤ L / (2 √(1 - 2 b L)) |r - t_k|²`. -/
+theorem newtonSeq_majorant_kantorovich_quadratic (hL : 0 < L) (hb : 0 ≤ b)
+    (hbL : 2 * b * L < 1) (k : ℕ) :
+    |kantorovichRadius L b - newtonSeq (majorant L b) 0 (k + 1)| ≤
+      L / (2 * √(1 - 2 * b * L)) * |kantorovichRadius L b - newtonSeq (majorant L b) 0 k| ^ 2 := by
+  obtain ⟨xStar, -, -, -, hrate, huniq⟩ := newtonSeq_kantorovich_quadratic
+    (fun t _ ↦ hasFDerivAt_majorant L b t)
+    (fun t _ ↦ (hasFDerivAt_majorant L b t).continuousAt.continuousWithinAt) majorant_deriv_zero
+    (fun x _ y _ ↦ norm_neg_symm_comp_majorant_deriv_sub_le hL x y) hL.ne'
+    (norm_neg_symm_majorant_zero_le hb) (subset_univ _) hbL
+  obtain rfl := eq_kantorovichRadius_of_forall hL hb hbL.le fun z hz hfz ↦
+    huniq _ (kantorovichRadius_lt_kantorovichOuterRadius hL hbL) (subset_univ _) z hz hfz
+  simpa only [Real.norm_eq_abs] using hrate k
+
+/-- For `0 < L`, `0 < b` and `2 b L < 1` the constant `L / (2 √(1 - 2 b L))` of
+`TauCeti.newtonSeq_kantorovich_quadratic` cannot be lowered: for the Newton iterates `t_k` of the
+majorant from `0` and `r = kantorovichRadius L b`, the quotient `(r - t_(k+1)) / (r - t_k)²`
+tends to it. -/
+theorem tendsto_kantorovichRadius_sub_newtonSeq_majorant_div_sq (hL : 0 < L) (hb : 0 < b)
+    (hbL : 2 * b * L < 1) :
+    Tendsto (fun k ↦ (kantorovichRadius L b - newtonSeq (majorant L b) 0 (k + 1)) /
+        (kantorovichRadius L b - newtonSeq (majorant L b) 0 k) ^ 2) atTop
+      (𝓝 (L / (2 * √(1 - 2 * b * L)))) := by
+  obtain ⟨hmem, ht, -⟩ := newtonSeq_majorant_kantorovich hL hb hbL.le
+  have hlt (k : ℕ) : newtonSeq (majorant L b) 0 k < kantorovichRadius L b := by
+    have := hmem k
+    rw [mem_ball, Real.dist_eq, sub_zero] at this
+    exact (le_abs_self _).trans_lt this
+  have hLt (k : ℕ) : L * newtonSeq (majorant L b) 0 k < 1 :=
+    (mul_lt_mul_of_pos_left (hlt k) hL).trans_le (mul_kantorovichRadius_le_one L b)
+  have heq : (fun k ↦ (kantorovichRadius L b - newtonSeq (majorant L b) 0 (k + 1)) /
+      (kantorovichRadius L b - newtonSeq (majorant L b) 0 k) ^ 2) =
+      fun k ↦ L / (2 * (1 - L * newtonSeq (majorant L b) 0 k)) := by
+    funext k
+    rw [newtonSeq_succ, kantorovichRadius_sub_newtonMap_majorant hL.ne' hbL.le (hLt k).ne]
+    field_simp [(sub_pos.mpr (hlt k)).ne', (sub_pos.mpr (hLt k)).ne']
+  rw [heq, ← one_sub_mul_kantorovichRadius]
+  refine tendsto_const_nhds.div (tendsto_const_nhds.mul (tendsto_const_nhds.sub
+    (tendsto_const_nhds.mul ht))) ?_
+  rw [one_sub_mul_kantorovichRadius]
+  positivity
+
+/-- The discriminant term for `L = 1` and `b = 2 / 5`: `√(1 - 2 b L) = √(1 / 5) = √5 / 5`. -/
+private theorem sqrt_one_sub_four_fifths : √(1 - 2 * (2 / 5 : ℝ) * 1) = √5 / 5 := by
+  rw [show 1 - 2 * (2 / 5 : ℝ) * 1 = 5⁻¹ by norm_num, Real.sqrt_inv, ← Real.sqrt_div_self]
+
+/-- With `L = 1` and `b = 2 / 5`, so that `2 b L = 4 / 5`, the Kantorovich radius is
+`1 - √5 / 5 ≈ 0.55279`. -/
+theorem kantorovichRadius_one_two_fifths : kantorovichRadius 1 (2 / 5) = 1 - √5 / 5 := by
+  rw [kantorovichRadius_def, sqrt_one_sub_four_fifths]
+  ring
+
+/-- With `L = 1` and `b = 2 / 5` the outer Kantorovich radius is `1 + √5 / 5 ≈ 1.44721`. -/
+theorem kantorovichOuterRadius_one_two_fifths :
+    kantorovichOuterRadius 1 (2 / 5) = 1 + √5 / 5 := by
+  rw [kantorovichOuterRadius_def, sqrt_one_sub_four_fifths]
+  ring
+
+/-- With `L = 1` and `b = 2 / 5` the constant of `TauCeti.newtonSeq_kantorovich_quadratic` is
+`1 / (2 √(1 / 5)) = √5 / 2 ≈ 1.11803`. -/
+theorem div_two_mul_sqrt_one_two_fifths :
+    (1 : ℝ) / (2 * √(1 - 2 * (2 / 5) * 1)) = √5 / 2 := by
+  rw [sqrt_one_sub_four_fifths, div_mul_eq_div_div_swap, one_div_div, Real.div_sqrt]
+
+/-- Decimal bounds for the constants with `L = 1` and `b = 2 / 5`: the radii are
+`≈ 0.552786` and `≈ 1.447214` and the quadratic constant is `≈ 1.118034`. -/
+theorem kantorovich_constants_bounds_one_two_fifths :
+    0.552786 < kantorovichRadius 1 (2 / 5) ∧ kantorovichRadius 1 (2 / 5) < 0.552787 ∧
+      1.447213 < kantorovichOuterRadius 1 (2 / 5) ∧
+      kantorovichOuterRadius 1 (2 / 5) < 1.447214 ∧
+      1.118033 < (1 : ℝ) / (2 * √(1 - 2 * (2 / 5) * 1)) ∧
+      (1 : ℝ) / (2 * √(1 - 2 * (2 / 5) * 1)) < 1.118034 := by
+  rw [kantorovichRadius_one_two_fifths, kantorovichOuterRadius_one_two_fifths,
+    div_two_mul_sqrt_one_two_fifths]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> linarith [sqrt_five_gt_d7, sqrt_five_lt_d6]
+
+/-- With `L = 1` and `b = 2 / 5` the Newton iterates of the majorant from `0` begin
+`2 / 5, 8 / 15, 58 / 105, 2728 / 4935`, that is `0.4, 0.53333…, 0.55238…, 0.552786…`. -/
+theorem newtonSeq_majorant_two_fifths :
+    newtonSeq (majorant 1 (2 / 5)) 0 1 = 2 / 5 ∧
+      newtonSeq (majorant 1 (2 / 5)) 0 2 = 8 / 15 ∧
+      newtonSeq (majorant 1 (2 / 5)) 0 3 = 58 / 105 ∧
+      newtonSeq (majorant 1 (2 / 5)) 0 4 = 2728 / 4935 := by
+  simp only [newtonSeq_succ, newtonSeq_zero, newtonMap_majorant, majorant_def]
+  norm_num
+
+/-- With `L = 1` and `b = 2 / 5` the Newton iterates `t_k` of the majorant from `0` satisfy both
+the quadratic bound `|r - t_(k+1)| ≤ (√5 / 2) |r - t_k|²` of
+`TauCeti.newtonSeq_kantorovich_quadratic` and the halving `|r - t_(k+1)| ≤ |r - t_k| / 2` of
+`TauCeti.newtonSeq_kantorovich`, for the Kantorovich radius `r = 1 - √5 / 5`. -/
+theorem newtonSeq_majorant_two_fifths_le (k : ℕ) :
+    |1 - √5 / 5 - newtonSeq (majorant 1 (2 / 5)) 0 (k + 1)| ≤
+        √5 / 2 * |1 - √5 / 5 - newtonSeq (majorant 1 (2 / 5)) 0 k| ^ 2 ∧
+      |1 - √5 / 5 - newtonSeq (majorant 1 (2 / 5)) 0 (k + 1)| ≤
+        |1 - √5 / 5 - newtonSeq (majorant 1 (2 / 5)) 0 k| / 2 := by
+  have hq := newtonSeq_majorant_kantorovich_quadratic (L := 1) (b := 2 / 5) one_pos
+    (by norm_num) (by norm_num) k
+  rw [div_two_mul_sqrt_one_two_fifths, kantorovichRadius_one_two_fifths] at hq
+  have hh := (newtonSeq_majorant_kantorovich (L := 1) (b := 2 / 5) one_pos (by norm_num)
+    (by norm_num)).2.2 k
+  rw [kantorovichRadius_one_two_fifths] at hh
+  exact ⟨hq, hh⟩
 
 /-! ### The double root `2 b L = 1` -/
 

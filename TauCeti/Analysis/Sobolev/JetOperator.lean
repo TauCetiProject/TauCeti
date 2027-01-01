@@ -350,15 +350,21 @@ theorem coeFn_jetOperator_smul {μ : Measure (ℝ × ℝ)} {b : ℝ × ℝ → �
     coeFn_jetOperator hM f] with z h₁ h₂
   rw [h₁, h₂, smul_apply]
 
-/-- An almost everywhere bound `‖M z‖ ≤ C` on the coefficient field bounds the first-order
-operator by `C`. -/
+/-- An almost everywhere bound `‖M z‖ ≤ C` on the coefficient field gives the bound
+`‖jetOperator p μ M f‖ ≤ C * ‖f‖` for every `f`. The field need not be measurable: if it fails to
+be almost everywhere strongly measurable, the operator is `0`. -/
 theorem norm_jetOperator_apply_le {μ : Measure (ℝ × ℝ)} {M : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hM : MemLp M ∞ μ) {C : ℝ} (hC : ∀ᵐ z ∂μ, ‖M z‖ ≤ C) (f : Lp (V × V × V) p μ) :
-    ‖jetOperator p μ M f‖ ≤ C * ‖f‖ :=
-  Lp.norm_le_mul_norm_of_ae_le_mul (by
-    filter_upwards [coeFn_jetOperator hM f, hC] with z h₁ h₂
+    {C : ℝ} (hC : ∀ᵐ z ∂μ, ‖M z‖ ≤ C) (f : Lp (V × V × V) p μ) :
+    ‖jetOperator p μ M f‖ ≤ C * ‖f‖ := by
+  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+  by_cases hM : MemLp M ∞ μ
+  · filter_upwards [coeFn_jetOperator hM f, hC] with z h₁ h₂
     rw [h₁]
-    exact ((M z).le_opNorm _).trans (mul_le_mul_of_nonneg_right h₂ (norm_nonneg _)))
+    exact ((M z).le_opNorm _).trans (mul_le_mul_of_nonneg_right h₂ (norm_nonneg _))
+  · rw [jetOperator_of_not_memLp hM, zero_apply]
+    filter_upwards [Lp.coeFn_zero W p μ, hC] with z h₁ h₂
+    rw [h₁, Pi.zero_apply, norm_zero]
+    exact mul_nonneg ((norm_nonneg _).trans h₂) (norm_nonneg _)
 
 /-- A coefficient field bounded by `C`, acting on values only, `M z (0, a, b) = 0`, and vanishing
 off a measurable set `s` gives a first-order operator controlled by `C` times the `Lᵖ` norm of the
@@ -558,7 +564,7 @@ theorem isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le {μ : Mea
       add_sub_cancel_left ((jetOperator p μ G₀).comp S.subtypeL)]
     refine ContinuousLinearMap.opNorm_le_bound _ hε fun x ↦ ?_
     rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe x]
-    exact norm_jetOperator_apply_le hP hPb _
+    exact norm_jetOperator_apply_le hPb _
   set D := (jetOperator p μ G₀).comp S.subtypeL
   set M := ‖D.inverse‖
   have hM : 0 ≤ M := ContinuousLinearMap.opNorm_nonneg _
@@ -758,11 +764,11 @@ theorem norm_firstOrderJetCoeff_flip_add_le {J G : V →L[ℝ] V} {J' : V →L[�
   rw [ContinuousLinearMap.opNorm_flip]
   exact mul_le_mul hJ' hb (norm_nonneg _) ((norm_nonneg J').trans hJ')
 
-/-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `U` carry
-almost all of `μ`, let `J` be bounded, and `J'`, `G'` bounded, all three continuous in `(z, y)` on
-`U × V`, along an almost everywhere strongly measurable map `u`. For an essentially bounded, almost
-everywhere strongly measurable `b`, the coefficient field
-`z ↦ (J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞`. -/
+/-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `U` carry almost
+all of `μ`, let `J`, `J'`, `G'` be continuous in `(z, y)` on `U × V`, and let `u` be an almost
+everywhere strongly measurable map along which all three are essentially bounded. For an essentially
+bounded, almost everywhere strongly measurable `b`, the coefficient field `z ↦ (J(z, u z), J'(z, u
+z)(·) b(z) + G'(z, u z))` is in `L^∞`. -/
 theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)} {U : Set (ℝ × ℝ)}
     (hU : ∀ᵐ z ∂μ, z ∈ U) {J : ℝ × ℝ → V → V →L[ℝ] V} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
     {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJc : ContinuousOn (Function.uncurry J) (U ×ˢ Set.univ))
@@ -770,8 +776,8 @@ theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)} {U : S
     (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ Set.univ))
     {u b : ℝ × ℝ → V} (hu : AEStronglyMeasurable u μ)
     (hb : AEStronglyMeasurable b μ) {B C : ℝ} {K L : ℝ≥0}
-    (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hbB : ∀ᵐ z ∂μ, ‖b z‖ ≤ B) :
+    (hJC : ∀ᵐ z ∂μ, ‖J z (u z)‖ ≤ C) (hJ'K : ∀ᵐ z ∂μ, ‖J' z (u z)‖ ≤ K)
+    (hG'K : ∀ᵐ z ∂μ, ‖G' z (u z)‖ ≤ L) (hbB : ∀ᵐ z ∂μ, ‖b z‖ ≤ B) :
     MemLp (fun z ↦ firstOrderJetCoeff (J z (u z)) ((J' z (u z)).flip (b z) + G' z (u z))) ∞ μ := by
   refine memLp_top_of_bound ?_ (1 + C + (K * B + L)) ?_
   · have hΦ : Continuous fun q : (V →L[ℝ] V) × ((V →L[ℝ] V →L[ℝ] V) × V) × (V →L[ℝ] V) ↦
@@ -790,7 +796,7 @@ theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)} {U : S
     exact (hΦ.comp_aestronglyMeasurable ((hy J hJc).prodMk
       ((hJ'c.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu) hUu).prodMk hb
         |>.prodMk (hy G' hG'c))) :)
-  · filter_upwards [hbB] with z hz
-    exact norm_firstOrderJetCoeff_flip_add_le (hJC _ _) (hJ'K _ _) (hG'K _ _) hz
+  · filter_upwards [hJC, hJ'K, hG'K, hbB] with z h₁ h₂ h₃ h₄
+    exact norm_firstOrderJetCoeff_flip_add_le h₁ h₂ h₃ h₄
 
 end TauCeti

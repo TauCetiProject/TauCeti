@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.Invariant.Basic
 import Mathlib.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.AdicCompletion.CofinalLimit
 import TauCeti.RingTheory.AdicCompletion.Coprime
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.LocalRing

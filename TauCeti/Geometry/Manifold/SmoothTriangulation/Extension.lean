@@ -196,29 +196,6 @@ private theorem exists_image_eq_of_mem_faces
 
 variable {P P' N : Geometry.SimplicialComplex ℝ E}
 
-omit [Fintype ι] in
-include hM in
-/-- If a point of a closed simplex `ρ` of the subdivision is sent into `|P|`, the whole closed
-simplex lies over `L`, when `L` contains every face of `K` whose closed simplex meets `|P|` under
-`g`. -/
-private theorem support_mem_of_support_subset
-    (hmeet : ∀ σ : Face K, (∃ x : StandardSimplex σ.val, g (faceInclusion K σ x) ∈ P.space) →
-      σ.val ∈ L)
-    {ρ : Finset M.vertices} (hρ : ρ ∈ M.vertexScheme) {x : Realization M.vertexScheme}
-    (hxρ : x.val.support ⊆ ρ) (hxP : g (hM.coordinateRealizationHomeomorph hMf x) ∈ P.space)
-    {y : Realization M.vertexScheme} (hyρ : y.val.support ⊆ ρ) :
-    (hM.coordinateRealizationHomeomorph hMf y).val.support ∈ L := by
-  set e := hM.coordinateRealizationHomeomorph hMf
-  obtain ⟨σ, hσ⟩ := hM.exists_face_support_subset_coordinateRealizationHomeomorph hMf ⟨ρ, hρ⟩
-  -- The closed simplex of `ρ` is carried into the closed simplex of `σ`, which meets `|P|`.
-  have hin (z : Realization M.vertexScheme) (hz : z.val.support ⊆ ρ) : (e z).val.support ⊆ σ := by
-    simpa only [faceInclusion_mk_val] using
-      hσ ⟨z.val, Realization.mem_convexHull_of_support_subset _ z hz⟩
-  have hσL : σ.val ∈ L := hmeet σ
-    ⟨⟨(e x).val, Realization.mem_convexHull_of_support_subset K _ (hin x hxρ)⟩, by
-      rwa [faceInclusion_mk_val]⟩
-  exact (L.isRelLowerSet_faces hσL).2 (hin y hyρ) (support_nonempty K _)
-
 include hcomp hMJ in
 /-- The map read on the subdivision is linear at every point whose carrier is sent onto a face of
 the fitted complex `N`, whose faces are those of `J` and of a subdivision `P'` of `P`. -/
@@ -247,8 +224,9 @@ private theorem apply_eq_linearExtension_of_image_mem_faces (hgi : Injective g)
       ⟨_, support_mem _ x⟩ x).2 subset_rfl)
   · -- A vertex of the carrier of `x` is sent into `|P|`.
     obtain ⟨v, hv⟩ := support_nonempty _ x
-    refine support_mem_of_support_subset hM hMf hmeet (support_mem _ x)
-      (x := vertex _ v) (by rwa [support_vertex, Finset.singleton_subset_iff]) ?_ subset_rfl
+    refine hM.support_mem_of_support_subset hMf (S := L.toPreAbstractSimplicialComplex)
+      (P := fun y => g y ∈ P.space) hmeet (support_mem _ x) (x := vertex _ v)
+      (by rwa [support_vertex, Finset.singleton_subset_iff]) ?_ subset_rfl
     exact hP'.space_eq ▸ Geometry.SimplicialComplex.convexHull_subset_space hx
       (subset_convexHull ℝ _ (Finset.mem_coe.2 (Finset.mem_image_of_mem _ hv)))
 
@@ -342,7 +320,8 @@ theorem IsStarImmersion.exists_isStarImmersion_comp_eq_and_range_eq_union [Finit
     · obtain ⟨ρ', hρ', -, hρ'τ⟩ := exists_image_eq_of_mem_faces hL hM hMf hcomp hMJ hMsub hτ
       exact absurd hρ'τ (hnot ρ' hρ')
     · exact hJN <| image_mem_faces hL hM hMf hcomp hMJ hρ fun v hv =>
-        support_mem_of_support_subset hM hMf hmeet hρ hxρ (hP'P hτ hxτ)
+        hM.support_mem_of_support_subset hMf (S := L.toPreAbstractSimplicialComplex)
+          (P := fun y => g y ∈ P.space) hmeet hρ hxρ (hP'P hτ hxτ)
           (by rwa [support_vertex, Finset.singleton_subset_iff])
   obtain ⟨K'', fM, fN, H, hfM, hfN, hcov, hH, hHi, hHM, hHN, hHr⟩ :=
     exists_isStarImmersion_injective_range_eq_union

@@ -139,6 +139,13 @@ theorem isIndexWord_cons {b : Bool} {w : List Bool} (hw : w ≠ []) :
   | nil => contradiction
   | cons a w => simp [IsIndexWord]
 
+/-- The tail of an index word is an index word, and a one-letter index word is `1`. -/
+theorem IsIndexWord.of_cons {c : Bool} {u : List Bool} (hw : IsIndexWord (c :: u)) :
+    IsIndexWord u ∧ (c = true ∨ u ≠ []) := by
+  rcases eq_or_ne u [] with rfl | hu
+  · exact ⟨isIndexWord_nil, .inl ((isIndexWord_singleton c).mp hw)⟩
+  · exact ⟨(isIndexWord_cons hu).mp hw, .inr hu⟩
+
 /-- Concatenation preserves the index-word carrier. -/
 theorem IsIndexWord.append {w v : List Bool} (hw : IsIndexWord w) (hv : IsIndexWord v) :
     IsIndexWord (w ++ v) := by
