@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Quotient.WeakClosure
-public import TauCeti.Analysis.CStarAlgebra.GNS.Endomorphism
+public import TauCeti.Analysis.CStarAlgebra.GNS.Homomorphism
 public import TauCeti.Analysis.VonNeumannAlgebra.Factor
 import TauCeti.Algebra.TemperleyLieb.Quotient.Factor
 
@@ -15,7 +15,7 @@ import TauCeti.Algebra.TemperleyLieb.Quotient.Factor
 
 The first-strand shift preserves the Jones trace and induces an isometry of its GNS space.
 Compression to the range of this isometry identifies the shifted weak closure with the full
-weak closure via `PositiveContinuousLinearMap.gnsEndomorphismClosureEquiv`. The general
+weak closure via `PositiveContinuousLinearMap.gnsHomClosureEquiv`. The general
 equivalence preserves the vector trace, and its Jones specialization transfers factoriality
 at the discrete Jones parameters.
 
@@ -39,15 +39,16 @@ variable {δ : ℝ}
 local notation "H" => htr.jonesTrace.GNS
 local notation "Ω" => htr.jonesTrace.toPositiveLinearMap.gnsVector
 local notation "V" =>
-  (htr.jonesTrace.gnsEndomorphismIsometry htr.jonesShift htr.jonesTrace_jonesShift)
+  (htr.jonesTrace.gnsHomIsometry htr.jonesTrace htr.jonesShift htr.jonesTrace_jonesShift)
 
 /-- The first-strand shift extends to an isomorphism from the full Jones von Neumann algebra
 onto the shifted weak closure. Its inverse is compression along the shift isometry. -/
 def jonesShiftClosureEquiv :
     htr.jonesTrace.gnsVonNeumannAlgebra.toStarSubalgebra ≃⋆ₐ[ℂ]
       htr.jonesShiftClosure.toStarSubalgebra :=
-  (htr.jonesTrace.gnsEndomorphismClosureEquiv htr.jonesShift htr.jonesTrace_jonesShift
-    htr.jonesTrace_mul_comm).trans (VonNeumannAlgebra.equivOfEq htr.jonesShiftClosure_def.symm)
+  (htr.jonesTrace.gnsHomClosureEquiv htr.jonesTrace htr.jonesShift
+    htr.jonesTrace_jonesShift htr.jonesTrace_mul_comm).trans
+      (VonNeumannAlgebra.equivOfEq htr.jonesShiftClosure_def.symm)
 
 /-- The extended shift intertwines the operator actions along the GNS shift isometry. -/
 theorem jonesShiftClosureEquiv_apply_apply
@@ -56,7 +57,7 @@ theorem jonesShiftClosureEquiv_apply_apply
   unfold jonesShiftClosureEquiv
   rw [StarAlgEquiv.trans_apply,
     VonNeumannAlgebra.coe_equivOfEq_apply htr.jonesShiftClosure_def.symm]
-  exact htr.jonesTrace.gnsEndomorphismClosureEquiv_apply_apply htr.jonesShift
+  exact htr.jonesTrace.gnsHomClosureEquiv_apply_apply htr.jonesTrace htr.jonesShift
     htr.jonesTrace_jonesShift htr.jonesTrace_mul_comm x ξ
 
 /-- The inverse of the extended shift compresses an operator along the GNS shift isometry. -/
@@ -66,7 +67,7 @@ theorem jonesShiftClosureEquiv_symm_apply_apply
       (V).toContinuousLinearMap.adjoint ((x : H →L[ℂ] H) (V ξ)) := by
   unfold jonesShiftClosureEquiv
   rw [StarAlgEquiv.symm_trans_apply, VonNeumannAlgebra.equivOfEq_symm]
-  have h := htr.jonesTrace.gnsEndomorphismClosureEquiv_symm_apply_apply htr.jonesShift
+  have h := htr.jonesTrace.gnsHomClosureEquiv_symm_apply_apply htr.jonesTrace htr.jonesShift
     htr.jonesTrace_jonesShift htr.jonesTrace_mul_comm
     (VonNeumannAlgebra.equivOfEq htr.jonesShiftClosure_def x) ξ
   rw [VonNeumannAlgebra.coe_equivOfEq_apply htr.jonesShiftClosure_def x] at h
@@ -80,7 +81,7 @@ theorem inner_gnsVector_jonesShiftClosureEquiv
   unfold jonesShiftClosureEquiv
   rw [StarAlgEquiv.trans_apply,
     VonNeumannAlgebra.coe_equivOfEq_apply htr.jonesShiftClosure_def.symm]
-  exact htr.jonesTrace.inner_gnsVector_gnsEndomorphismClosureEquiv htr.jonesShift
+  exact htr.jonesTrace.inner_gnsVector_gnsHomClosureEquiv htr.jonesTrace htr.jonesShift
     htr.jonesTrace_jonesShift htr.jonesTrace_mul_comm x
 
 /-- On represented elements, the extension agrees with the first-strand shift. -/
@@ -97,7 +98,7 @@ theorem jonesShiftClosureEquiv_gnsStarAlgHom (a : htr.JonesAlgebra) :
   rw [StarAlgEquiv.trans_apply,
     VonNeumannAlgebra.coe_equivOfEq_apply htr.jonesShiftClosure_def.symm]
   exact congrArg Subtype.val
-    (htr.jonesTrace.gnsEndomorphismClosureEquiv_gnsStarAlgHom htr.jonesShift
+    (htr.jonesTrace.gnsHomClosureEquiv_gnsStarAlgHom htr.jonesTrace htr.jonesShift
       htr.jonesTrace_jonesShift htr.jonesTrace_mul_comm a)
 
 /-- On represented elements in the shifted row, the inverse recovers the original
