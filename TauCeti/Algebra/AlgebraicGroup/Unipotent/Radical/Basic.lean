@@ -110,14 +110,6 @@ theorem smoothUnipotent (hI : IsUnipotentRadicalCandidate H I) :
 
 end IsUnipotentRadicalCandidate
 
-/-- The trivial finite-type affine group is geometrically connected. -/
-private theorem geometricallyConnected_trivial :
-    geometricallyConnectedCommHopfAlgProperty k (_root_.CommHopfAlgCat.of k k) := by
-  rw [geometricallyConnectedCommHopfAlgProperty_iff]
-  intro K _ _
-  exact (PrimeSpectrum.homeomorphOfRingEquiv
-    (Algebra.TensorProduct.lid k K).toRingEquiv).connectedSpace_iff.mpr inferInstance
-
 /-- The trivial finite-type affine group is smooth unipotent. -/
 private theorem smoothUnipotent_trivial :
     smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k k) := by
@@ -137,7 +129,7 @@ theorem isUnipotentRadicalCandidate_augmentation
   · exact (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
       ((forget₂ (FiniteTypeCommHopfAlgCat.{u, u} k)
         (_root_.CommHopfAlgCat.{u} k)).mapIso (quotientAugmentationIso H).symm)
-      geometricallyConnected_trivial
+      (.of_algEquiv_base .refl)
   · exact (smoothUnipotentCommHopfAlgProperty k).prop_of_iso
       (quotientAugmentationIso H).symm smoothUnipotent_trivial
 
