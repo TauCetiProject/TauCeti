@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 
 /-!
@@ -37,6 +38,8 @@ flat level.
   `B ⇉ B ⊗[A] B` agree on `A`, as homomorphisms of `R`-algebras.
 * `TauCeti.AlgHom.faithfullyFlatDescentMulEquiv`: `A`-points are equivalent to that descent
   subgroup.
+* `TauCeti.AlgHom.exists_mapValue_eq_of_forall_comp_eq`: the existence part, for a faithfully flat
+  homomorphism instead of an algebra.
 
 ## References
 
@@ -171,6 +174,26 @@ theorem mapValue_faithfullyFlatDescentMulEquiv_symm_apply
   rw [← AlgHom.mapValue_apply, ← faithfullyFlatDescentMulEquiv_apply]
   exact congr_arg Subtype.val
     ((faithfullyFlatDescentMulEquiv (R := R) (H := H) A B).apply_symm_apply f)
+
+/-- **Descent of a point along a faithfully flat homomorphism.** Let `i : A → B` be a faithfully
+flat homomorphism of `R`-algebras. A `B`-point `f` comes from an `A`-point if any two homomorphisms
+out of `B` that agree on `A` have the same effect on `f`. The two inclusions of `B` in `B ⊗[A] B`
+suffice, but in this form no structure of `A`-algebra on `B` has to be chosen. -/
+theorem exists_mapValue_eq_of_forall_comp_eq {A : Type w} {B : Type x} [CommRing A] [CommRing B]
+    [Algebra R A] [Algebra R B] {i : A →ₐ[R] B} (hi : i.toRingHom.FaithfullyFlat)
+    {f : WithConv (H →ₐ[R] B)}
+    (hf : ∀ (C : Type x) [CommRing C] [Algebra R C] (l r : B →ₐ[R] C), l.comp i = r.comp i →
+      AlgHom.mapValue l f = AlgHom.mapValue r f) :
+    ∃ g : WithConv (H →ₐ[R] A), AlgHom.mapValue i g = f := by
+  let _ : Algebra A B := i.toRingHom.toAlgebra
+  have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (i.commutes r).symm
+  have : Module.FaithfullyFlat A B := RingHom.faithfullyFlat_algebraMap_iff.mp hi
+  have hfd : f ∈ descentSubgroup (R := R) (H := H) A B :=
+    (mem_descentSubgroup_iff_mapValue_eq A B f).mpr <|
+      hf _ _ _ (includeLeft_comp_toAlgHom_eq_includeRight_comp_toAlgHom A B)
+  refine ⟨(faithfullyFlatDescentMulEquiv A B).symm ⟨f, hfd⟩, ?_⟩
+  exact (AlgHom.mapValue_apply i _).trans
+    (mapValue_faithfullyFlatDescentMulEquiv_symm_apply A B ⟨f, hfd⟩)
 
 end CommRing
 

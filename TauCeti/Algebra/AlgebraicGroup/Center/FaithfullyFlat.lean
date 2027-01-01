@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FaithfullyFlatPoints
 import TauCeti.Algebra.AlgebraicGroup.FaithfullyFlatDescent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Central points and faithfully flat homomorphisms
@@ -51,7 +52,7 @@ statement measures the points of `Q` that do not lift.
 public section
 
 open CategoryTheory WithConv
-open scoped TensorProduct commutatorElement
+open scoped commutatorElement
 
 namespace TauCeti.CommHopfAlgCat
 
@@ -139,40 +140,24 @@ theorem commutator_le_range_mapDomain :
   have ha : BialgHom.mapDomain f.hom a = AlgHom.mapValue i x := by
     rw [BialgHom.mapDomain_mapValue_apply, ha₁, AlgHom.mapValue_mapValue]
   rw [AlgHom.mapValue_mapValue] at hb
-  let _ : Algebra B C₁ := i₁.toRingHom.toAlgebra
-  let _ : Algebra C₁ C := i₂.toRingHom.toAlgebra
-  let _ : Algebra B C := i.toRingHom.toAlgebra
-  have : IsScalarTower B C₁ C := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower R B C := .of_algebraMap_eq fun r ↦ (i.commutes r).symm
-  -- By definition of these instances, the structure map of `C` over `B` is `i = i₂ ∘ i₁`.
-  have hi : IsScalarTower.toAlgHom R B C = i := AlgHom.ext fun _ ↦ rfl
-  have : Module.FaithfullyFlat B C₁ := RingHom.faithfullyFlat_algebraMap_iff.mp hi₁
-  have : Module.FaithfullyFlat C₁ C := RingHom.faithfullyFlat_algebraMap_iff.mp hi₂
-  have : Module.FaithfullyFlat B C := .trans B C₁ C
-  let l : C →ₐ[R] C ⊗[B] C := (Algebra.TensorProduct.includeLeft (S := B)).restrictScalars R
-  let r : C →ₐ[R] C ⊗[B] C := (Algebra.TensorProduct.includeRight (R := B)).restrictScalars R
-  have hlr : l.comp i = r.comp i := AlgHom.ext fun _ ↦ by simp [l, r, ← hi]
-  -- The two base changes to `C ⊗[B] C` of a lift differ by a point of the central kernel.
-  have hcenter : (BialgHom.mapDomain (A := C ⊗[B] C) f.hom).ker ≤ Subgroup.center _ :=
+  have hi : i.toRingHom.FaithfullyFlat := RingHom.FaithfullyFlat.comp hi₁ hi₂
+  have hcenter (D : Type _) [CommRing D] [Algebra R D] :
+      (BialgHom.mapDomain (A := D) f.hom).ker ≤ Subgroup.center _ :=
     fun g hg ↦ Subgroup.mem_center_iff.mpr fun h ↦
       ((isCentralPoint_of_mapDomain_eq_one hker hg).commute h).symm
-  have hlift {c : WithConv (K →ₐ[R] C)} {z : WithConv (H →ₐ[R] B)}
-      (hc : BialgHom.mapDomain f.hom c = AlgHom.mapValue i z) :
-      BialgHom.mapDomain f.hom (AlgHom.mapValue l c) =
-        BialgHom.mapDomain f.hom (AlgHom.mapValue r c) := by
-    simp only [BialgHom.mapDomain_mapValue_apply, hc, AlgHom.mapValue_mapValue, hlr]
-  have hdesc : ⁅a, b⁆ ∈ AlgHom.descentSubgroup (R := R) (H := K) B C := by
-    have h : AlgHom.mapValue l ⁅a, b⁆ = AlgHom.mapValue r ⁅a, b⁆ := by
+  -- Two base changes of the commutator that agree on `B` are equal, because the base changes of a
+  -- lift differ by a point of the central kernel.
+  obtain ⟨z, hz⟩ := AlgHom.exists_mapValue_eq_of_forall_comp_eq hi (f := ⁅a, b⁆)
+    fun D _ _ l r hlr ↦ by
+      have hlift {c : WithConv (K →ₐ[R] C)} {z : WithConv (H →ₐ[R] B)}
+          (hc : BialgHom.mapDomain f.hom c = AlgHom.mapValue i z) :
+          BialgHom.mapDomain f.hom (AlgHom.mapValue l c) =
+            BialgHom.mapDomain f.hom (AlgHom.mapValue r c) := by
+        simp only [BialgHom.mapDomain_mapValue_apply, hc, AlgHom.mapValue_mapValue, hlr]
       rw [map_commutatorElement, map_commutatorElement]
-      exact MonoidHom.commutatorElement_eq_of_ker_le_center hcenter (hlift ha) (hlift hb)
-    rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply, toConv_injective.eq_iff] at h
-    exact (AlgHom.mem_descentSubgroup_iff_apply B C _).mpr fun z ↦ by
-      simpa [l, r] using AlgHom.congr_fun h z
-  refine ⟨(AlgHom.faithfullyFlatDescentMulEquiv B C).symm ⟨_, hdesc⟩, ?_⟩
-  apply AlgHom.mapValue_injective (φ := IsScalarTower.toAlgHom R B C)
-    (FaithfulSMul.algebraMap_injective B C)
-  rw [← BialgHom.mapDomain_mapValue_apply, ← AlgHom.faithfullyFlatDescentMulEquiv_apply,
-    MulEquiv.apply_symm_apply, map_commutatorElement, map_commutatorElement, ha, hb, hi]
+      exact MonoidHom.commutatorElement_eq_of_ker_le_center (hcenter D) (hlift ha) (hlift hb)
+  refine ⟨z, AlgHom.mapValue_injective hi.injective ?_⟩
+  rw [← BialgHom.mapDomain_mapValue_apply, hz, map_commutatorElement, map_commutatorElement, ha, hb]
 
 /-- The image of `G(B) → Q(B)` is a normal subgroup when `G → Q` is a faithfully flat homomorphism
 of affine groups with central kernel. By `TauCeti.CommHopfAlgCat.commutator_le_range_mapDomain` and

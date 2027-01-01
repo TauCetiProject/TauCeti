@@ -41,7 +41,7 @@ generic point `H →ₐ[R] H`.
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_inv_self` are the versions for its inverse.
 * `TauCeti.CommHopfAlgCat.hom_ext_of_apply_points`: a morphism is determined by its effect on
   points; `TauCeti.CommHopfAlgCat.algHom_ext_of_apply_points` is the version for homomorphisms of
-  algebras.
+  algebras, and `TauCeti.CommHopfAlgCat.aut_ext_of_mapDomain` the one for automorphisms.
 * `TauCeti.CommHopfAlgCat.isIso_of_bijective_points`: a coordinate morphism which is bijective on
   points is an isomorphism.
 * `CategoryTheory.Iso.hom_app_mapDomain_homOfPointsMap_comp_inv`,
@@ -107,6 +107,14 @@ theorem hom_ext_of_apply_points {H K : _root_.CommHopfAlgCat.{w} R} {f g : K ⟶
         F A (toConv (x.ofConv.comp (g.hom : K →ₐ[R] H)))) : f = g :=
   _root_.CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
     algHom_ext_of_apply_points F hF hfg
+
+/-- **Automorphisms of a commutative Hopf algebra are determined by their effect on points.** -/
+theorem aut_ext_of_mapDomain {σ τ : Aut H}
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A] (x : WithConv (H →ₐ[R] A)),
+      BialgHom.mapDomain σ.asIso.hom.hom x = BialgHom.mapDomain τ.asIso.hom.hom x) : σ = τ :=
+  Aut.ext <| Iso.ext <| hom_ext_of_apply_points (P := fun A ↦ WithConv (H →ₐ[R] A))
+    (fun _ x ↦ x) (fun _ ↦ Function.injective_id) fun A x ↦ by
+      simpa only [BialgHom.mapDomain_apply] using h A x
 
 /-- **A coordinate morphism which is bijective on points is an isomorphism.** It is enough to
 consider points with values in algebras in the universe of `R`. The converse is
