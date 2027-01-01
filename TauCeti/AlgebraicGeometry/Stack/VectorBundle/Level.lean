@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Free
 public import TauCeti.AlgebraicGeometry.Stack.VectorBundle.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.WithLevel
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 public import TauCeti.CategoryTheory.Sites.Descent.Mapping.Framed
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
@@ -64,7 +65,11 @@ Weil restriction, and of the morphism forgetting the level structure, is not tre
   `B`, level structures exist Zariski locally on `T`;
 * `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.isEquivalence_forget_app`: if `T ×_B N` is
   empty, for instance for `N = ∅`, there is nothing to choose, and forgetting the level structure is
-  an equivalence over `T`.
+  an equivalence over `T`;
+* `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.objEquiv`: the fibre over `T` is the groupoid of
+  vector bundles with level structure on `T ×_B X`, and
+  `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.objEquivOfIsIso`: the points over `B` are the
+  vector bundles with level structure on `X`.
 
 ## References
 
@@ -735,6 +740,107 @@ theorem isEquivalence_forget_app (T : LocallyDiscrete (Over B)ᵒᵖ)
     { default := ⟨default, default, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
       uniq _ := Core.hom_ext (Subsingleton.elim _ _) }
   exact ⟨e.fullyFaithfulFunctor.homEquiv.unique⟩
+
+section Fibre
+
+/-- A point `x` over `T` of the stack of vector bundles with level structure, as a vector bundle of
+rank `n` on `T ×_B X` with full level structure along `T ×_B N ⟶ T ×_B X`, in the sense of
+`FiniteLocallyFreeSheaf.FixedRank.WithLevel`. This functor is an equivalence, see `objEquiv`. -/
+-- Exposed, so that the bundle underlying an object of the image is known in statements about its
+-- trivialization.
+@[expose]
+noncomputable def toWithLevel (T : Over B) : (vectorBundleLevelStack n i).obj (.mk (op T)) ⥤
+    FixedRank.WithLevel n (((Over.fiberProduct B).map i).app T) where
+  obj x := CostructuredArrow.coreMk ((vectorBundleStack.objEquiv n X T).functor.obj
+    (((forget n i).app (.mk (op T))).toFunctor.obj x)).of (trivialization x)
+  map g := CostructuredArrow.homMk ((vectorBundleStack.objEquiv n X T).functor.map
+    (((forget n i).app (.mk (op T))).toFunctor.map g))
+      (Core.hom_ext (by
+        rw [coreCategory_comp_iso, Iso.trans_hom]
+        -- `Functor.core.map` is given by the map of the underlying isomorphism, by definition. `rw`
+        -- with `Functor.core_map_iso_hom` fails: the bundles in the type of this morphism are
+        -- written as first components of objects of `FixedRank.WithLevel`.
+        exact (exists_map_eq_iff _).mp ⟨g, rfl⟩))
+  -- The first component of a morphism is the image under a composite of functors, by definition.
+  map_id x := CostructuredArrow.hom_ext _ _
+    ((((forget n i).app (.mk (op T))).toFunctor ⋙
+      (vectorBundleStack.objEquiv n X T).functor).map_id x)
+  map_comp g h := CostructuredArrow.hom_ext _ _
+    ((((forget n i).app (.mk (op T))).toFunctor ⋙
+      (vectorBundleStack.objEquiv n X T).functor).map_comp g h)
+
+variable {n i} {T : Over B}
+
+@[simp]
+lemma toWithLevel_obj (x : (vectorBundleLevelStack n i).obj (.mk (op T))) :
+    (toWithLevel n i T).obj x = CostructuredArrow.coreMk
+      ((vectorBundleStack.objEquiv n X T).functor.obj
+        (((forget n i).app (.mk (op T))).toFunctor.obj x)).of (trivialization x) :=
+  rfl
+
+@[simp]
+lemma toWithLevel_map_left {x y : (vectorBundleLevelStack n i).obj (.mk (op T))} (g : x ⟶ y) :
+    ((toWithLevel n i T).map g).left = (vectorBundleStack.objEquiv n X T).functor.map
+      (((forget n i).app (.mk (op T))).toFunctor.map g) :=
+  rfl
+
+instance isEquivalence_toWithLevel : (toWithLevel n i T).IsEquivalence where
+  faithful := ⟨fun h ↦ ((forget n i).app (.mk (op T))).toFunctor.map_injective
+    ((vectorBundleStack.objEquiv n X T).functor.map_injective congr(($h).left))⟩
+  -- By definition (`toWithLevel_obj`, `toWithLevel_map_left`) the trivialization of the image of
+  -- `x` is `trivialization x`, and the first component of the image of `v` is the image of `v` in
+  -- the stack of bundles.
+  full := ⟨fun {x y} g ↦ by
+    obtain ⟨u, hu⟩ := (vectorBundleStack.objEquiv n X T).functor.map_surjective g.left
+    have hg : (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).map g.left.iso.hom ≫
+        (trivialization y).hom = (trivialization x).hom :=
+      CostructuredArrow.map_left_iso_hom_comp_hom_iso_hom g
+    obtain ⟨v, rfl⟩ := (exists_map_eq_iff (x := x) (y := y) u).mpr (by rw [hu]; exact hg)
+    exact ⟨v, CostructuredArrow.hom_ext _ _ ((toWithLevel_map_left v).trans hu)⟩⟩
+  essSurj := ⟨fun V ↦ by
+    let e := (vectorBundleStack.objEquiv n X T).functor.objObjPreimageIso V.left
+    let φ := (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).mapIso e.hom.iso ≪≫
+      V.trivialization
+    -- The left-hand side is `φ.hom`. The two sides are compared by `trivialization_mk` as a term,
+    -- since `T ×_B X` is written as a pullback there and as `Over.fiberProduct` here.
+    have hφ : (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).map e.hom.iso.hom ≫
+        V.trivialization.hom = (trivialization (mk _ φ)).hom :=
+      (congrArg Iso.hom (trivialization_mk _ φ)).symm
+    -- The bundle underlying `mk _ φ` is the given one, by definition (`forget_app_obj_mk`).
+    exact ⟨mk _ φ, ⟨CostructuredArrow.coreIsoMk e.hom.iso hφ⟩⟩⟩
+
+variable (n i T)
+
+/-- **The fibre over `T` of the stack of vector bundles with level structure** is equivalent to the
+groupoid of vector bundles of rank `n` on `T ×_B X` with full level structure along
+`T ×_B N ⟶ T ×_B X`. -/
+noncomputable def objEquiv : (vectorBundleLevelStack n i).obj (.mk (op T)) ≌
+    FixedRank.WithLevel n (((Over.fiberProduct B).map i).app T) :=
+  (toWithLevel n i T).asEquivalence
+
+@[simp]
+lemma objEquiv_functor : (objEquiv n i T).functor = toWithLevel n i T := (rfl)
+
+/-- **Points over the base.** If `T ≅ B`, in particular for `T = B`, the fibre over `T` of the stack
+of vector bundles with level structure is equivalent to the groupoid of vector bundles of rank `n`
+on `X` with full level structure along `i : N ⟶ X`. -/
+noncomputable def objEquivOfIsIso [IsIso T.hom] : (vectorBundleLevelStack n i).obj (.mk (op T)) ≌
+    FixedRank.WithLevel n i.left :=
+  have (Y : Over B) : IsIso (Over.fiberProductSnd Y T) := by
+    rw [Over.fiberProductSnd_eq]
+    exact pullback_snd_iso_of_left_iso T.hom Y.hom
+  (objEquiv n i T).trans (FixedRank.WithLevel.pullback n
+    ⟨Over.fiberProduct_map_app_comp_fiberProductSnd i T⟩).asEquivalence.symm
+
+/-- The point which corresponds under `objEquivOfIsIso` to a bundle with level structure on `X` is
+given by its pullback to `T ×_B X`. -/
+@[simp]
+lemma objEquivOfIsIso_inverse [IsIso T.hom] : (objEquivOfIsIso n i T).inverse =
+    FixedRank.WithLevel.pullback n ⟨Over.fiberProduct_map_app_comp_fiberProductSnd i T⟩ ⋙
+      (objEquiv n i T).inverse :=
+  (rfl)
+
+end Fibre
 
 end vectorBundleLevelStack
 

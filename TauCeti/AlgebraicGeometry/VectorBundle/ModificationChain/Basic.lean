@@ -43,7 +43,9 @@ For lattices in a vector space, chains of modifications along ideals are the sub
 * `TauCeti.AlgebraicGeometry.ModificationChain.isEquivalence_bundleFunctor_of_eq_top`: if the
   modifications are defined on all of `X`, a chain is determined by any one of its bundles;
 * `TauCeti.AlgebraicGeometry.ModificationChain.restrict`: restriction to smaller opens;
-* `TauCeti.AlgebraicGeometry.ModificationChain.pullback`: pullback along a morphism of schemes;
+* `TauCeti.AlgebraicGeometry.ModificationChain.pullback`: pullback along a morphism of schemes,
+  which takes constant chains to constant chains
+  (`TauCeti.AlgebraicGeometry.ModificationChain.constPullbackOfCommSq`);
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullbackId`,
   `TauCeti.AlgebraicGeometry.ModificationChain.pullbackComp`,
   `TauCeti.AlgebraicGeometry.ModificationChain.pullbackCongr`: compatibility with identities,
@@ -492,13 +494,49 @@ def pullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) : ModificationChain n U ⥤ Mod
   -- The modification is built from its morphism by `asIso`, by definition.
   rfl
 
+/-- The modifications of the pullback of a constant chain are identities. -/
+lemma pullback_obj_const_modification_hom (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (E : FixedRank X n)
+    (j : Fin k) : (((pullback g h).obj ((const n U).obj E)).modification j).hom =
+      𝟙 ((FiniteLocallyFreeSheaf.pullback (ι (W j))).obj
+        ((FiniteLocallyFreeSheaf.pullback g).obj E.obj)) := by
+  rw [pullback_obj_modification_hom, const_obj_modification, Iso.refl_hom]
+  exact pullbackOpenHom_id g (h j) _
+
+/-- In a commutative square with sides `g ≫ q = q' ≫ g'`, the pullback along `g` of the constant
+chain of `q^* E` is the constant chain of `q'^* g'^* E`. On every bundle this is the comparison
+`FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq`. -/
+def constPullbackOfCommSq {X' Y' : Scheme.{u}} {q : X ⟶ X'} {q' : Y ⟶ Y'} {g' : Y' ⟶ X'}
+    (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (sq : CommSq g q' q g') :
+    (FixedRank.pullback q ⋙ const n U) ⋙ pullback g h ≅
+      FixedRank.pullback g' ⋙ FixedRank.pullback q' ⋙ const n W :=
+  NatIso.ofComponents (fun E ↦ isoMk (fun _ ↦ (pullbackCompIsoOfCommSq sq).app E.obj) fun j ↦ by
+      dsimp only [Functor.comp_obj]
+      rw [pullback_obj_const_modification_hom, const_obj_modification, Iso.refl_hom]
+      -- The bundles of a constant chain are all equal to the given one, by definition.
+      exact (Category.id_comp _).trans (Category.comp_id _).symm)
+    fun φ ↦ hom_ext fun j ↦ by
+      rw [comp_app, comp_app]
+      -- All components of the image of `φ` are the pullback of `φ`, by definition, so the square is
+      -- this naturality.
+      exact (pullbackCompIsoOfCommSq sq).hom.naturality φ.hom
+
+@[simp] lemma constPullbackOfCommSq_hom_app_app {X' Y' : Scheme.{u}} {q : X ⟶ X'} {q' : Y ⟶ Y'}
+    {g' : Y' ⟶ X'} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (sq : CommSq g q' q g') (E : FixedRank X' n)
+    (j : Fin (k + 1)) : ((constPullbackOfCommSq g h sq).hom.app E).app j =
+      (pullbackCompIsoOfCommSq sq).hom.app E.obj := (rfl)
+
+@[simp] lemma constPullbackOfCommSq_inv_app_app {X' Y' : Scheme.{u}} {q : X ⟶ X'} {q' : Y ⟶ Y'}
+    {g' : Y' ⟶ X'} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (sq : CommSq g q' q g') (E : FixedRank X' n)
+    (j : Fin (k + 1)) : ((constPullbackOfCommSq g h sq).inv.app E).app j =
+      (pullbackCompIsoOfCommSq sq).inv.app E.obj := (rfl)
+
 /-- The modifications of the pullback of the trivial chain are identities. -/
 lemma pullback_obj_trivial_modification_hom (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (j : Fin k) :
     (((pullback g h).obj (trivial n U)).modification j).hom =
       𝟙 ((FiniteLocallyFreeSheaf.pullback (ι (W j))).obj
-        ((FiniteLocallyFreeSheaf.pullback g).obj (FixedRank.free X n).obj)) := by
-  rw [pullback_obj_modification_hom, trivial_modification_hom]
-  exact pullbackOpenHom_id g (h j) _
+        ((FiniteLocallyFreeSheaf.pullback g).obj (FixedRank.free X n).obj)) :=
+  -- The trivial chain is the constant chain of `𝒪_X^n`, by definition.
+  pullback_obj_const_modification_hom g h (FixedRank.free X n) j
 
 /-- The pullback of the trivial chain is the trivial chain. On bundles this is the identification
 `FiniteLocallyFreeSheaf.pullbackFreeIso` of `g^* 𝒪_X^n` with `𝒪_Y^n`. -/

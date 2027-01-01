@@ -34,7 +34,8 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
 * `FiniteLocallyFreeSheaf.toFixedRank`: on a preconnected scheme, a finite locally free sheaf of
   rank `r` at one point, as a sheaf of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.pullback`: pullback of fixed-rank sheaves, with its identity
-  and composition comparisons `FixedRank.pullbackId` and `FixedRank.pullbackComp`, and
+  and composition comparisons `FixedRank.pullbackId` and `FixedRank.pullbackComp`, the comparison
+  `FixedRank.pullbackCompIsoOfCommSq` around a commutative square, and
   `FixedRank.pullbackFreeIso` identifying the pullback of a free sheaf. It is an equivalence along
   an isomorphism of schemes (`FixedRank.pullbackEquivOfIso`), and commutative squares in the
   groupoids of fixed-rank sheaves are those of the underlying sheaves
@@ -275,6 +276,64 @@ theorem eqToHom_comp_pullbackComp_inv_app_hom {Y Z : Scheme.{u}} {f : X ⟶ Y} {
   -- The `eqToHom`s of `pullbackComp_inv_app_hom` are identities by definition.
   exact (pullbackComp_inv_app_hom f g E).trans ((Category.id_comp _).trans (Category.comp_id _))
 
+/-- The comparison `t^* s^* ≅ l^* b^*` of pullbacks of fixed-rank sheaves around a commutative
+square of schemes. On underlying finite locally free sheaves it is
+`FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq`. -/
+def pullbackCompIsoOfCommSq {Y Z W : Scheme.{u}} {t : X ⟶ Y} {l : X ⟶ W} {s : Y ⟶ Z} {b : W ⟶ Z}
+    (sq : CommSq t l s b) : pullback (r := r) s ⋙ pullback t ≅ pullback b ⋙ pullback l :=
+  NatIso.ofComponents
+    (fun E ↦ ObjectProperty.isoMk _
+      ((FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq).app E.obj))
+    -- Morphisms of fixed-rank sheaves are those of the underlying finite locally free sheaves.
+    fun φ ↦ ObjectProperty.hom_ext _
+      ((FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq).hom.naturality φ.hom)
+
+/-- On underlying finite locally free sheaves, the comparison of fixed-rank pullbacks around a
+commutative square is `FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq`. -/
+@[simp]
+theorem pullbackCompIsoOfCommSq_hom_app_hom {Y Z W : Scheme.{u}} {t : X ⟶ Y} {l : X ⟶ W}
+    {s : Y ⟶ Z} {b : W ⟶ Z} (sq : CommSq t l s b) (E : FixedRank Z r) :
+    ((pullbackCompIsoOfCommSq sq).hom.app E).hom =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq).hom.app E.obj :=
+  (rfl)
+
+/-- On underlying finite locally free sheaves, the inverse comparison of fixed-rank pullbacks around
+a commutative square is the inverse of `FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq`. -/
+@[simp]
+theorem pullbackCompIsoOfCommSq_inv_app_hom {Y Z W : Scheme.{u}} {t : X ⟶ Y} {l : X ⟶ W}
+    {s : Y ⟶ Z} {b : W ⟶ Z} (sq : CommSq t l s b) (E : FixedRank Z r) :
+    ((pullbackCompIsoOfCommSq sq).inv.app E).hom =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq).inv.app E.obj :=
+  (rfl)
+
+/-- Around the square formed by `f`, `f` and two identities, the comparison of fixed-rank pullbacks
+is given by the identity comparisons. -/
+@[reassoc]
+theorem pullbackCompIsoOfCommSq_hom_app_comp_pullbackId_hom_app {Y : Scheme.{u}} {f : X ⟶ Y}
+    (sq : CommSq f (𝟙 X) (𝟙 Y) f) (E : FixedRank Y r) :
+    (pullbackCompIsoOfCommSq sq).hom.app E ≫ (pullbackId X r).hom.app ((pullback f).obj E) =
+      (pullback f).map ((pullbackId Y r).hom.app E) := by
+  have h := pullbackCompIsoOfCommSq_hom_app_of_eq_id rfl rfl sq E.obj
+  rw [pullbackIsoIdOfEq_rfl, pullbackIsoIdOfEq_rfl] at h
+  -- Morphisms of fixed-rank sheaves are those of the underlying finite locally free sheaves.
+  exact ObjectProperty.hom_ext _ h
+
+/-- The comparison of fixed-rank pullbacks around a pasted square is given by the comparisons around
+the two squares. -/
+@[reassoc]
+theorem pullback_map_pullbackComp_hom_app_comp_pullbackCompIsoOfCommSq_hom_app
+    {Y Z W W' Z' : Scheme.{u}} {t : X ⟶ Y} {l : X ⟶ W} {s : Y ⟶ Z} {b : W ⟶ Z} {l' : W ⟶ W'}
+    {s' : Z ⟶ Z'} {b' : W' ⟶ Z'} (sq : CommSq t l s b) (sq' : CommSq b l' s' b')
+    (sq'' : CommSq t (l ≫ l') (s ≫ s') b') (E : FixedRank Z' r) :
+    (pullback t).map ((pullbackComp s s').hom.app E) ≫ (pullbackCompIsoOfCommSq sq'').hom.app E =
+      (pullbackCompIsoOfCommSq sq).hom.app ((pullback s').obj E) ≫
+        (pullback l).map ((pullbackCompIsoOfCommSq sq').hom.app E) ≫
+          (pullbackComp l l').hom.app ((pullback b').obj E) := by
+  have h := pullbackCompIsoOfCommSq_hom_app_of_comp_eq rfl rfl sq sq' sq'' E.obj
+  rw [pullbackCompIsoOfEq_rfl, pullbackCompIsoOfEq_rfl] at h
+  -- Morphisms of fixed-rank sheaves are those of the underlying finite locally free sheaves.
+  exact ObjectProperty.hom_ext _ h
+
 variable (r) in
 -- The body is exposed because the statements of the lemmas below about the unit and the counit
 -- typecheck only by unfolding the two functors.
@@ -384,6 +443,47 @@ theorem pullbackFreeIso_inv_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
       (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom (ULift.{u} (Fin r))).inv ≫
         eqToHom (by rw [pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj]; rfl) :=
   FiniteLocallyFreeSheaf.pullbackFreeIso_inv_hom f _
+
+-- The next two lemmas are not `simp` lemmas, because `simp` computes the underlying morphisms of
+-- modules by the two lemmas above.
+variable (r) in
+/-- On underlying finite locally free sheaves, `pullbackFreeIso r f` is
+`FiniteLocallyFreeSheaf.pullbackFreeIso`. -/
+theorem pullbackFreeIso_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
+    (pullbackFreeIso r f).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackFreeIso f (ULift.{u} (Fin r))).hom :=
+  (rfl)
+
+variable (r) in
+/-- On underlying finite locally free sheaves, the inverse of `pullbackFreeIso r f` is the inverse
+of `FiniteLocallyFreeSheaf.pullbackFreeIso`. -/
+theorem pullbackFreeIso_inv_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
+    (pullbackFreeIso r f).inv.hom =
+      (FiniteLocallyFreeSheaf.pullbackFreeIso f (ULift.{u} (Fin r))).inv :=
+  (rfl)
+
+variable (X r) in
+/-- On the free sheaf, the identity comparison of fixed-rank pullback is `pullbackFreeIso`. -/
+theorem pullbackId_hom_app_free :
+    (pullbackId X r).hom.app (free X r) = (pullbackFreeIso r (𝟙 X)).hom := by
+  have h := pullbackIsoIdOfEq_hom_app_free (X := X) rfl (ULift.{u} (Fin r))
+  rw [pullbackIsoIdOfEq_rfl] at h
+  -- Morphisms of fixed-rank sheaves are those of the underlying finite locally free sheaves.
+  exact ObjectProperty.hom_ext _ h
+
+variable (r) in
+/-- The identifications `pullbackFreeIso` of the pullbacks of a free sheaf with free sheaves are
+compatible with composition of pullbacks. -/
+@[reassoc]
+theorem pullbackComp_hom_app_free_comp_pullbackFreeIso_hom {Y Z : Scheme.{u}} (f : X ⟶ Y)
+    (g : Y ⟶ Z) :
+    (pullbackComp f g).hom.app (free Z r) ≫ (pullbackFreeIso r (f ≫ g)).hom =
+      (pullback f).map (pullbackFreeIso r g).hom ≫ (pullbackFreeIso r f).hom := by
+  have h := pullbackCompIsoOfEq_hom_app_free_comp_pullbackFreeIso_hom (rfl : f ≫ g = _)
+    (ULift.{u} (Fin r))
+  rw [pullbackCompIsoOfEq_rfl] at h
+  -- Morphisms of fixed-rank sheaves are those of the underlying finite locally free sheaves.
+  exact ObjectProperty.hom_ext _ h
 
 /-- If the pullback of `E` along `g` is trivial, then so is its pullback along any `f ≫ g`. -/
 theorem nonempty_pullback_comp_iso_free {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
