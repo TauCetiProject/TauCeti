@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.RelativeNorm
 public import TauCeti.RepresentationTheory.Smooth.Basic
@@ -98,7 +99,8 @@ Bernstein's notes onto `V^U`.
   `Representation.smoothAverage_apply_comm_of_normal`: `e_C` commutes with `ρ g` whenever `g`
   normalizes `C` (in particular when `C` is normal).
 * `Convex.smoothAverage_mem`: over a linearly ordered field, the average of a vector lies in every
-  convex set containing its orbit.
+  convex set containing its orbit. `PointedCone.smoothAverage_mem` is the version for cones over a
+  linearly ordered commutative ring.
 * `Representation.apply_eq_zero_of_apply_smoothAverage_eq_zero`: over a linearly ordered field, a
   linear form which is nonnegative on the orbit of `v` and vanishes on the average of `v` vanishes
   on `v`.
@@ -640,6 +642,25 @@ theorem smoothAverage_eq_averageMap [Fintype K] [TopologicalSpace K] [Separately
   exact σ.apply_eq_apply_of_quotientGroup_mk_eq hbot (QuotientGroup.out_eq' _).symm
 
 end Representation
+
+/-- **The average lies in every cone containing the orbit.** If a smooth representation of a compact
+group over a linearly ordered commutative ring carries `v` into a cone `C`, then `C` contains the
+average of `v`. -/
+theorem PointedCone.smoothAverage_mem {R K V : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] [Group K] [TopologicalSpace K] [SeparatelyContinuousMul K] [CompactSpace K]
+    [AddCommGroup V] [Module R V] {σ : Representation R K V}
+    [Representation.IsSmooth σ] (hK : TauCeti.HasUnitProOrder R K) {C : PointedCone R V} {v : V}
+    (hv : ∀ k, σ k v ∈ C) : σ.smoothAverage hK v ∈ C := by
+  have hH := Representation.IsSmooth.isOpen_stabilizer (ρ := σ) v
+  have := (σ.stabilizer v).quotient_finite_of_isOpen hH
+  have := Fintype.ofFinite (K ⧸ σ.stabilizer v)
+  have hinv : 0 ≤ Ring.inverse ((σ.stabilizer v).index : R) := by
+    by_contra! h
+    have h₁ := mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg (σ.stabilizer v).index) h.le
+    rw [Ring.mul_inverse_cancel _ (hK.isUnit_index hH)] at h₁
+    exact h.ne (eq_zero_of_zero_eq_one (h₁.antisymm zero_le_one).symm _)
+  rw [σ.smoothAverage_apply_of_le hK hH le_rfl, finsum_eq_sum_of_fintype]
+  exact C.smul_mem hinv (sum_mem fun q _ ↦ hv q.out)
 
 /-- **The average lies in the convex hull of the orbit.** If a smooth representation of a compact
 group over a linearly ordered field carries `v` into a convex set `s`, then `s` contains the average

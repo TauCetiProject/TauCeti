@@ -89,6 +89,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   preserves the pairing with a coweight killed by every root.
 * `RootPairing.weylGroup.smul_mem_iff_of_forall_mapsTo` says a set of weights mapped into itself
   by every reflection is stable under the Weyl group.
+* `RootPairing.orbit_weylGroup_subset_of_range_reflection_subset` says fewer reflections give
+  smaller Weyl orbits.
 * `RootPairing.weylGroup.eq_one_of_smul_eq_self` says a Weyl-group element acting trivially
   on the weight space is the identity.
 * `RootPairing.weylGroup.ext` says two Weyl-group elements agreeing on the weight space are
@@ -580,6 +582,19 @@ theorem weylGroup.smul_mem_iff_of_forall_mapsTo {S : Set M}
       rw [← Submonoid.mk_mul_mk _ _ _ ha hb, mul_smul]
       exact iha (ihb hx)
   exact ⟨fun h ↦ by simpa using hmaps w⁻¹ h, hmaps w⟩
+
+variable {P} in
+/-- If every reflection of the root pairing `Q` is a reflection of `P`, the Weyl orbits for `Q` lie
+in the Weyl orbits for `P`. -/
+theorem orbit_weylGroup_subset_of_range_reflection_subset {κ : Type*} {Q : RootPairing κ R M N}
+    (h : range Q.reflection ⊆ range P.reflection) (x : M) :
+    MulAction.orbit Q.weylGroup x ⊆ MulAction.orbit P.weylGroup x := by
+  rintro _ ⟨w, rfl⟩
+  refine (weylGroup.smul_mem_iff_of_forall_mapsTo (fun i y hy ↦ ?_) w).mpr
+    (MulAction.mem_orbit_self x)
+  obtain ⟨j, hj⟩ := h ⟨i, rfl⟩
+  simpa only [weylGroup.ofIdx_smul, Equiv.reflection_smul, hj] using
+    MulAction.mem_orbit_of_mem_orbit (weylGroup.ofIdx P j) hy
 
 variable {P} in
 /-- A Weyl-group element acting trivially on the weight space is the identity: the weight-space
