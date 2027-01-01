@@ -191,7 +191,7 @@ open Set
 
 /-- A coordinate wedge containing `dxⁱ` vanishes on tuples tangent to the hyperplane
 where the `i`-th coordinate is constant. -/
-theorem coordinateWedge_apply_eq_zero_of_tangent {k : ℕ} {I : powersetCard ι k}
+theorem alternatingFormEquiv_ιMulti_basisFun_apply_eq_zero_of_mem {k : ℕ} {I : powersetCard ι k}
     {i : ι} (hi : i ∈ I.val) {v : Fin k → EuclideanSpace ℝ ι} (hv : ∀ j, v j i = 0) :
     alternatingFormEquiv (EuclideanSpace ℝ ι) k
       (ιMulti ℝ k (EuclideanSpace.basisFun ι ℝ ∘ powersetCard.ofFinEmbEquiv.symm I)) v = 0 := by

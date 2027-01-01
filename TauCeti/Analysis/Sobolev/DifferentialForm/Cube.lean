@@ -110,7 +110,7 @@ theorem cubeFormMode_apply_eq_zero_of_face (I : powersetCard ι k) (m : ι → �
     cubeFormMode I m x v = 0 := by
   rw [cubeFormMode_def, smul_apply, smul_eq_mul]
   by_cases hi : i ∈ I.val
-  · rw [coordinateWedge_apply_eq_zero_of_tangent hi hv, mul_zero]
+  · rw [alternatingFormEquiv_ιMulti_basisFun_apply_eq_zero_of_mem hi hv, mul_zero]
   · rw [cubeMixedMode_eq_zero_of_face m hi hx, zero_mul]
 
 variable {n l : ℕ} [Fact (finrank ℝ (EuclideanSpace ℝ ι) = n)]
@@ -130,7 +130,7 @@ theorem _root_.Orientation.codifferential_cubeFormMode_apply_eq_zero_of_face
   · right
     rcases Finset.mem_symmDiff.mp hj with ⟨hi, hij⟩ | ⟨hij, hi⟩
     · -- The contraction direction and all the arguments are tangent.
-      refine coordinateWedge_apply_eq_zero_of_tangent hi fun r ↦ ?_
+      refine alternatingFormEquiv_ιMulti_basisFun_apply_eq_zero_of_mem hi fun r ↦ ?_
       cases r using Fin.cases with
       | zero => simpa [EuclideanSpace.basisFun_apply, PiLp.single_apply] using hij
       | succ r => simp [hv]

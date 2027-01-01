@@ -77,7 +77,7 @@ theorem deriv_sineCosineMode (m : ℕ) (t : ℝ) :
 local notation "ν" => volume.restrict (Ioo (0 : ℝ) 1)
 
 /-- Every interval mode is square integrable, including the zero-frequency sine. -/
-theorem sineCosineMode_memLp (m : ℕ) : MemLp (sineCosineMode c m) 2 ν :=
+theorem memLp_sineCosineMode (m : ℕ) : MemLp (sineCosineMode c m) 2 ν :=
   ((contDiff_sineCosineMode c m (r := 1)).continuous.continuousOn
     |>.memLp_top_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioo
       Ioo_subset_Icc_self).mono_exponent le_top
@@ -120,7 +120,7 @@ theorem setIntegral_sineCosineMode_mul_sineCosineMode (m n : ℕ) (hm : ¬ c →
   · simp [hmn]
 
 private def cosineVector (m : ℕ) : Lp ℝ 2 ν :=
-  (sineCosineMode_memLp True m).toLp _
+  (memLp_sineCosineMode True m).toLp _
 
 private theorem coeFn_cosineVector (m : ℕ) :
     ⇑(cosineVector m) =ᵐ[ν] sineCosineMode True m :=
