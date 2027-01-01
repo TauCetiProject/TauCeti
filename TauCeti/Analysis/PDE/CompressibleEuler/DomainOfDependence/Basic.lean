@@ -37,6 +37,9 @@ The main results are:
   curve at the initial time preserves past-inextendibility in the truncated domain
   (`IsPastInextendible.inter_Ici`). Thus extending the field to earlier times and enlarging
   the data preserves dependence (`futureDomainOfDependence_subset_of_inter_Ici_prod`).
+* `TauCeti.CompressibleEuler.inter_subset_futureDomainOfDependence` and
+  `TauCeti.CompressibleEuler.futureDomainOfDependence_mono_right`: the points of `S` in `D` depend
+  on `S`, and domains of dependence grow with the data;
 * `TauCeti.CompressibleEuler.IsCausalCurve.monotoneOn`: an acoustical function is nondecreasing
   along every causal curve;
 * `TauCeti.CompressibleEuler.isPastCausalCurve_segment` and
@@ -45,8 +48,8 @@ The main results are:
 * `TauCeti.CompressibleEuler.IsPastCausalCurve.exists_isPastInextendible`: every past causal curve
   has a past-inextendible extension, so that no point depends on the empty set;
 * `TauCeti.CompressibleEuler.IsPastCausalCurve.insert_left`: a past causal curve can be continued to
-  the left end of its interval if it has a locally Lipschitz extension
-  whose point at this time lies in `D`;
+  the left end of its interval if it has a locally Lipschitz extension whose point at this time lies
+  in `D`;
 * `TauCeti.CompressibleEuler.IsPastInextendible.sInf_mem_of_isComplete`: a past-inextendible causal
   curve which stays in a complete subset of `D` on which `‖v‖ + c` is bounded contains its left end;
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_comp_smul_add`: domains of dependence are
@@ -134,6 +137,19 @@ theorem mem_futureDomainOfDependence : p ∈ futureDomainOfDependence κ D S ↔
 
 /-- A domain of dependence in `D` is contained in `D`. -/
 theorem futureDomainOfDependence_subset : futureDomainOfDependence κ D S ⊆ D := fun _ h ↦ h.1
+
+/-- The points of `S` in `D` depend on `S`, since a causal curve contains its end point. -/
+theorem inter_subset_futureDomainOfDependence : D ∩ S ⊆ futureDomainOfDependence κ D S :=
+  fun p hp ↦ mem_futureDomainOfDependence.2 ⟨hp.1, fun J x hx _ ↦
+    ⟨p.1, hx.isGreatest.1, by simpa only [hx.apply_fst] using hp.2⟩⟩
+
+/-- **Domains of dependence are monotone in the data.** If `S` contains the points of `T` in `D`,
+then every point which depends in `D` on `T` depends on `S`. -/
+theorem futureDomainOfDependence_mono_right {T : Set (ℝ × E)} (h : D ∩ T ⊆ S) :
+    futureDomainOfDependence κ D T ⊆ futureDomainOfDependence κ D S := fun _ hp ↦
+  mem_futureDomainOfDependence.2 ⟨futureDomainOfDependence_subset hp, fun J x hx hinext ↦
+    ((mem_futureDomainOfDependence.1 hp).2 J x hx hinext).imp fun t ht ↦
+      ⟨ht.1, h ⟨hx.mem t ht.1, ht.2⟩⟩⟩
 
 /-- Causal curves in `D` only depend on the values of the cone field on `D`. -/
 theorem isCausalCurve_congr {κ' : ℝ × E → ℝ × E} (h : EqOn κ κ' D) :
@@ -652,9 +668,10 @@ private theorem IsCausalCurve.exists_lipschitzWith (hx : IsCausalCurve κ D J x)
   · obtain ⟨y, hy, hyC⟩ := hlim a ha
     simpa only [projIcc_left, extendFrom_eq ha hy] using hyC
 
-/-- **Adding the left end.** A past causal curve on an interval `J`, all of whose times are later
-than `a`, can be continued to the time `a` if some locally Lipschitz curve on a longer interval `J'`
-agrees with it on `J` and passes through a point of `D` at the time `a`. -/
+/-- **Adding the left end.** Let `x` be a past causal curve in `D` on `J` which ends at `p`, and let
+`a ≤ p.1`. Let `y` be locally Lipschitz on an interval `J' ⊇ J`, agree with `x` on `J`, and satisfy
+`(a, y a) ∈ D`. If all times of `J'` after `a` lie in `J`, then `y` is a past causal curve in `D` on
+`J' ∩ [a, ∞)` which ends at `p`. -/
 theorem IsPastCausalCurve.insert_left {J' : Set ℝ} {y : ℝ → E} {a : ℝ}
     (hx : IsPastCausalCurve κ D p J x) (hJ' : J'.OrdConnected) (hy : LocallyLipschitzOn J' y)
     (hJ : J ⊆ J') (hyx : EqOn y x J) (ha : a ≤ p.1) (hya : (a, y a) ∈ D)

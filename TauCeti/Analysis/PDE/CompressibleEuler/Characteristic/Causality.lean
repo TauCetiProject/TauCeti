@@ -23,7 +23,9 @@ with these data on a relatively open subset `D` of the wedge `{t₀ ≤ t} \ {φ
 half-space at the points of `C`, so the causal theory of half-space domains does not apply.
 
 If `φ` is `C²`, then the past-inextendible causal curves which end on `C` are its null generators,
-and these reach the initial slice. Hence causal pasts of points which depend on the data set
+the integral curves of the null velocity
+(`TauCeti.CompressibleEuler.IsCausalCurve.hasDerivWithinAt_of_characteristicHypersurface`), and
+these reach the initial slice. Hence causal pasts of points which depend on the data set
 `({t₀} × S₀) ∪ C` are compact. Suppose moreover that the initial slice of `D` lies over `S₀` and the
 edge. Then the data set has the same domain of dependence in `D` as the initial slice, and this
 domain of dependence is its own domain of dependence. It is relatively open in the wedge if also the
@@ -138,9 +140,7 @@ private theorem inter_dataSet_subset (h : e.IsCharacteristicData t₀ Λ W φ S�
     D ∩ ({t₀} ×ˢ S₀ ∪ characteristicHypersurface t₀ W φ) ⊆
       futureDomainOfDependence (e.acousticalCone U) D ({t₀} ×ˢ univ) := by
   rintro q ⟨hqD, hq | hq⟩
-  · obtain rfl : q.1 = t₀ := hq.1
-    exact mem_futureDomainOfDependence.2
-      ⟨hqD, fun J x hx _ ↦ ⟨q.1, hx.isGreatest.1, rfl, mem_univ _⟩⟩
+  · exact inter_subset_futureDomainOfDependence ⟨hqD, hq.1, mem_univ _⟩
   · exact h.hypersurface_subset_futureDomainOfDependence hφ hU hUC hD hDC hq
 
 /-- **The data set has the domain of dependence of the initial slice.** In the setting of

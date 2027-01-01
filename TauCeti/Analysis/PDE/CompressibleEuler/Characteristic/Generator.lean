@@ -13,6 +13,8 @@ import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.ContDiff.LipschitzOneSided
+import TauCeti.Analysis.Calculus.FDeriv.Basic
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Material
 
 /-!
@@ -40,6 +42,10 @@ branch.
 
 ## Main results
 
+* `TauCeti.CompressibleEuler.IsCausalCurve.hasDerivWithinAt_of_characteristicHypersurface`: causal
+  curves in `C` satisfy `x' = v - c N`, for `φ` of class `C¹` and continuous `κ`.
+* `TauCeti.CompressibleEuler.IsCausalCurve.hasDerivWithinAt_of_isFutureNullCovector`: the same for
+  causal curves in any set on which `φ` is constant and `dφ` is future null.
 * `TauCeti.CompressibleEuler.IsPastCausalCurve.exists_eqOn_of_mem_characteristicHypersurface`: two
   past causal curves in `D` with the same end point on `C` agree near the end point.
 * `TauCeti.CompressibleEuler.IsPastCausalCurve.eqOn_of_characteristicHypersurface`: a past causal
@@ -73,21 +79,69 @@ the wave normal of `dφ`. -/
 private noncomputable def nullVelocity (κ : ℝ × E → ℝ × E) (φ : ℝ × E → ℝ) (q : ℝ × E) : E :=
   (κ q).2 - (κ q).1 • waveNormal (fderiv ℝ φ q)
 
+/-! ### The velocity of the null generators -/
+
+/-- **Causal curves in a sound-null level set are integral curves of the null velocity.** Let `φ` be
+constant on a set `S`, for example a level set of `φ`, and let `dφ` be future null on `S` for the
+cone field `κ = (c, v)`. If `κ` and `dφ` are continuous on `S`, then every causal curve `x` in `S`
+satisfies `x' = v - c N` at every time of its interval, where `N` is the wave normal of `dφ`. -/
+theorem IsCausalCurve.hasDerivWithinAt_of_isFutureNullCovector {S : Set (ℝ × E)} {J : Set ℝ}
+    {x : ℝ → E} {a : ℝ} (hx : IsCausalCurve κ S J x) (hφ : ∀ y ∈ S, φ y = a)
+    (hnull : ∀ y ∈ S, IsFutureNullCovector (κ y) (fderiv ℝ φ y)) (hκ : ContinuousOn κ S)
+    (hdφ : ContinuousOn (fderiv ℝ φ) S) {t : ℝ} (ht : t ∈ J) :
+    HasDerivWithinAt x ((κ (t, x t)).2 - (κ (t, x t)).1 • waveNormal (fderiv ℝ φ (t, x t)))
+      J t := by
+  have hV : ContinuousOn (nullVelocity κ φ) S := hκ.snd.sub (hκ.fst.smul fun y hy ↦
+    (contDiffAt_waveNormal (n := 0) (hnull y hy).comp_inr_ne_zero).continuousAt
+      |>.comp_continuousWithinAt (hdφ y hy))
+  have hcausal : IsCausalCurve (fun y ↦ (0, nullVelocity κ φ y)) S J x := by
+    refine ⟨hx.ordConnected, hx.mem, hx.locallyLipschitzOn, ?_⟩
+    filter_upwards [hx.ae_norm_sub_le, hx.ordConnected.convex.ae_mem_interior] with s hs hsi hsJ
+    obtain ⟨hd, hw⟩ := hs hsJ
+    have hJ : J ∈ 𝓝 s := mem_interior_iff_mem_nhds.1 (hsi hsJ)
+    have hy := hnull _ (hx.mem s hsJ)
+    -- The function `φ` is constant along the curve, so `dφ (1, x') = 0`.
+    have hφd : HasDerivAt (fun r ↦ φ (r, x r)) (fderiv ℝ φ (s, x s) (1, derivWithin x J s)) s :=
+      (differentiableAt_of_fderiv_ne_zero hy.ne_zero).hasFDerivAt.comp_hasDerivAt s
+        ((hasDerivAt_id s).prodMk (hd.hasDerivWithinAt.hasDerivAt hJ))
+    have hφd₀ : HasDerivAt (fun r ↦ φ (r, x r)) 0 s := (hasDerivAt_const s a).congr_of_eventuallyEq
+      (mem_of_superset hJ fun r hr ↦ hφ _ (hx.mem r hr))
+    have hwV : derivWithin x J s = nullVelocity κ φ (s, x s) :=
+      eq_sub_smul_waveNormal_of_apply_le hy.comp_inr_ne_zero hw
+        ((hφd.unique hφd₀).trans hy.apply_nullGenerator_eq_zero.symm).le
+    exact ⟨hd, by rw [hwV, sub_self, norm_zero]⟩
+  exact hcausal.hasDerivWithinAt_of_zero hV ht
+
+/-- **The equation of the null generators.** Let the hypersurface `C = {φ = 0}`, with `φ` of class
+`C¹`, have a future null conormal for the cone field `κ = (c, v)`, which is continuous on `C`. Then
+every causal curve `x` in `C` satisfies `x' = v - c N` at every time of its interval, where `N` is
+the wave normal of `dφ`. -/
+theorem IsCausalCurve.hasDerivWithinAt_of_characteristicHypersurface (hW : IsOpen W)
+    (hφ : ContDiffOn ℝ 1 φ W)
+    (hnull : ∀ p ∈ characteristicHypersurface t₀ W φ, IsFutureNullCovector (κ p) (fderiv ℝ φ p))
+    (hκ : ContinuousOn κ (characteristicHypersurface t₀ W φ)) {J : Set ℝ} {x : ℝ → E}
+    (hx : IsCausalCurve κ (characteristicHypersurface t₀ W φ) J x) {t : ℝ} (ht : t ∈ J) :
+    HasDerivWithinAt x ((κ (t, x t)).2 - (κ (t, x t)).1 • waveNormal (fderiv ℝ φ (t, x t))) J t :=
+  hx.hasDerivWithinAt_of_isFutureNullCovector
+    (fun _ hy ↦ (mem_characteristicHypersurface.1 hy).2.2) hnull hκ
+    ((hφ.continuousOn_fderiv_of_isOpen hW le_rfl).mono fun _ hy ↦
+      (mem_characteristicHypersurface.1 hy).1) ht
+
+/-! ### Causal curves do not branch on the hypersurface -/
+
 /-- What is used of the hypersurface `{φ = 0}` near one of its points: the set `N` is open, `φ` is
-`C¹` on `N`, and on `D ∩ N` one has `0 ≤ φ`, the null velocity `V` is `K`-Lipschitz,
-`dφ (1, V) ≥ -K φ`, with `dφ (1, V) = 0` where `φ = 0`, and the spatial part of `dφ` is nonzero. The
-velocities `w` in the cones then satisfy `dφ (1, w) ≥ -K φ` as well, by
-`apply_sub_smul_waveNormal_le`, and where `φ = 0` only `w = V` has `dφ (1, w) ≤ 0`, by
-`eq_sub_smul_waveNormal_of_apply_le`. -/
+`C¹` on `N`, and on `D ∩ N` one has `0 ≤ φ`, the cone field `κ` is continuous, the null velocity `V`
+is `K`-Lipschitz, `dφ (1, V) ≥ -K φ`, and `dφ` is future null where `φ = 0`. The velocities `w` in
+the cones then satisfy `dφ (1, w) ≥ -K φ` as well, by `apply_sub_smul_waveNormal_le`. -/
 private structure IsNullNeighborhood (κ : ℝ × E → ℝ × E) (D : Set (ℝ × E)) (φ : ℝ × E → ℝ)
     (K : ℝ≥0) (N : Set (ℝ × E)) : Prop where
   isOpen : IsOpen N
   contDiffOn : ContDiffOn ℝ 1 φ N
   nonneg : ∀ y ∈ D ∩ N, 0 ≤ φ y
+  continuousOn : ContinuousOn κ (D ∩ N)
   lipschitzOnWith : LipschitzOnWith K (nullVelocity κ φ) (D ∩ N)
   neg_mul_le : ∀ y ∈ D ∩ N, -(K * φ y) ≤ fderiv ℝ φ y (1, nullVelocity κ φ y)
-  eq_zero : ∀ y ∈ D ∩ N, φ y = 0 → fderiv ℝ φ y (1, nullVelocity κ φ y) = 0
-  comp_inr_ne_zero : ∀ y ∈ D ∩ N, (fderiv ℝ φ y).comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0
+  isFutureNullCovector : ∀ y ∈ D ∩ N, φ y = 0 → IsFutureNullCovector (κ y) (fderiv ℝ φ y)
 
 /-- The points of a sound-null hypersurface after the time `t₀` have neighbourhoods `N` as in
 `IsNullNeighborhood`. -/
@@ -108,25 +162,28 @@ private theorem exists_isNullNeighborhood (hW : IsOpen W) (hφ : ContDiffOn ℝ 
       eventually_nhdsWithin_iff.1 (eventually_mem_set.2 hDq)] with y hyW hyt hy
     exact ⟨fun h ↦ (mem_characteristicWedge.1 (hD h)).2 hyW,
       fun h ↦ hy (mem_characteristicWedge.2 ⟨le_of_lt hyt, fun _ ↦ h⟩)⟩
-  have hzero : ∀ᶠ y in 𝓝 q, φ y = 0 → fderiv ℝ φ y (1, nullVelocity κ φ y) = 0 := by
+  have hzero : ∀ᶠ y in 𝓝 q, φ y = 0 → IsFutureNullCovector (κ y) (fderiv ℝ φ y) := by
     filter_upwards [hW.mem_nhds hqW, continuous_fst.continuousAt.eventually_const_lt hqt]
       with y hyW hyt hy
-    exact (hnull y (mem_characteristicHypersurface.2
-      ⟨hyW, le_of_lt hyt, hy⟩)).apply_nullGenerator_eq_zero
+    exact hnull y (mem_characteristicHypersurface.2 ⟨hyW, le_of_lt hyt, hy⟩)
   obtain ⟨K₁, U, hU, hK₁⟩ :=
     hV.exists_lipschitzOnWith_of_nonneg hstrict (hnull q hq).ne_zero hside
   obtain ⟨K₂, hK₂⟩ := (hdφ.contDiffWithinAt.clm_apply
     (contDiffWithinAt_const.prodMk hV)).exists_eventually_neg_mul_le hstrict (hnull q hq).ne_zero
-      hq₀ hside (hzero.mono fun y hy hy₀ ↦ (hy hy₀).ge)
-  have hne' : ∀ᶠ y in 𝓝 q, (fderiv ℝ φ y).comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0 :=
-    (hdφ.continuousAt.clm_comp continuousAt_const).eventually_ne hne
+      hq₀ hside (hzero.mono fun y hy hy₀ ↦ (hy hy₀).apply_nullGenerator_eq_zero.ge)
+  have hκ' : ∀ᶠ y in 𝓝 q, y ∈ D → ContDiffWithinAt ℝ 1 κ D y := by
+    have h := hκ.eventually (by simp)
+    rw [insert_eq_of_mem (mem_of_mem_nhdsWithin
+      (characteristicHypersurface_subset_characteristicWedge hq) hDq)] at h
+    exact eventually_nhdsWithin_iff.1 h
   obtain ⟨N, hN, hNo, hqN⟩ := eventually_nhds_iff.1 ((eventually_mem_set.2 hU).and
     (hside.and (hzero.and ((eventually_nhdsWithin_iff.1 hK₂).and
-      (hne'.and (eventually_mem_set.2 (hW.mem_nhds hqW)))))))
+      (hκ'.and (eventually_mem_set.2 (hW.mem_nhds hqW)))))))
   refine ⟨max K₁ K₂, N, hqN, hNo, (hφ.of_le one_le_two).mono fun y hy ↦ (hN y hy).2.2.2.2.2,
     fun y hy ↦ (hN y hy.2).2.1.1 hy.1,
+    fun y hy ↦ ((hN y hy.2).2.2.2.2.1 hy.1).continuousWithinAt.mono inter_subset_left,
     (hK₁.weaken (le_max_left _ _)).mono fun y hy ↦ ⟨hy.1, (hN y hy.2).1⟩,
-    fun y hy ↦ ?_, fun y hy ↦ (hN y hy.2).2.2.1, fun y hy ↦ (hN y hy.2).2.2.2.2.1⟩
+    fun y hy ↦ ?_, fun y hy ↦ (hN y hy.2).2.2.1⟩
   refine le_trans (neg_le_neg ?_) ((hN y hy.2).2.2.2.1 hy.1)
   have h₀ : 0 ≤ φ y := (hN y hy.2).2.1.1 hy.1
   gcongr
@@ -163,28 +220,12 @@ private theorem apply_eq_zero (h : IsNullNeighborhood κ D φ K N)
 private theorem hasDerivWithinAt (h : IsNullNeighborhood κ D φ K N)
     (hx : IsCausalCurve κ (D ∩ N) (Icc a b) x) (hb : φ (b, x b) = 0) {t : ℝ} (ht : t ∈ Icc a b) :
     HasDerivWithinAt x (nullVelocity κ φ (t, x t)) (Icc a b) t := by
-  have hcausal : IsCausalCurve (fun y ↦ (0, nullVelocity κ φ y)) (D ∩ N) (Icc a b) x := by
-    refine ⟨hx.ordConnected, hx.mem, hx.locallyLipschitzOn, ?_⟩
-    filter_upwards [hx.ae_norm_sub_le, hx.ae_hasDerivAt Subset.rfl,
-      MeasureTheory.Measure.ae_ne MeasureTheory.volume a,
-      MeasureTheory.Measure.ae_ne MeasureTheory.volume b] with s hs hs' hsa hsb hsI
-    obtain ⟨w, hw, hwκ⟩ := hs' hsI
-    have hI : Icc a b ∈ 𝓝 s :=
-      Icc_mem_nhds (lt_of_le_of_ne hsI.1 hsa.symm) (lt_of_le_of_ne hsI.2 hsb)
-    have hy := hx.mem s hsI
-    -- The function `φ` vanishes along the curve, so `dφ (1, x') = 0`.
-    have hd : HasDerivAt (fun r ↦ φ (r, x r)) (fderiv ℝ φ (s, x s) (1, w)) s :=
-      ((h.contDiffOn.contDiffAt (h.isOpen.mem_nhds hy.2)).differentiableAt
-        one_ne_zero).hasFDerivAt.comp_hasDerivAt s ((hasDerivAt_id s).prodMk hw)
-    have hd₀ : HasDerivAt (fun r ↦ φ (r, x r)) 0 s :=
-      (hasDerivAt_const s (0 : ℝ)).congr_of_eventuallyEq
-        (mem_of_superset hI fun r hr ↦ h.apply_eq_zero hx hb hr)
-    have hwV : w = nullVelocity κ φ (s, x s) :=
-      eq_sub_smul_waveNormal_of_apply_le (h.comp_inr_ne_zero _ hy) hwκ
-        ((hd.unique hd₀).trans (h.eq_zero _ hy (h.apply_eq_zero hx hb hsI)).symm).le
-    refine ⟨(hs hsI).1, ?_⟩
-    rw [derivWithin_of_mem_nhds hI, hw.deriv, hwV, sub_self, norm_zero]
-  exact hcausal.hasDerivWithinAt_of_zero h.lipschitzOnWith.continuousOn ht
+  have hx' : IsCausalCurve κ (D ∩ N ∩ {y | φ y = 0}) (Icc a b) x :=
+    hx.restrict hx.ordConnected Subset.rfl
+      (fun s hs ↦ ⟨hx.mem s hs, h.apply_eq_zero hx hb hs⟩) fun _ _ ↦ rfl
+  exact hx'.hasDerivWithinAt_of_isFutureNullCovector (fun _ hy ↦ hy.2)
+    (fun y hy ↦ h.isFutureNullCovector y hy.1 hy.2) (h.continuousOn.mono inter_subset_left)
+    ((h.contDiffOn.continuousOn_fderiv_of_isOpen h.isOpen le_rfl).mono fun _ hy ↦ hy.1.2) ht
 
 /-- Two causal curves with the same end point on the hypersurface agree. -/
 private theorem eqOn (h : IsNullNeighborhood κ D φ K N) (hx : IsCausalCurve κ (D ∩ N) (Icc a b) x)
@@ -242,7 +283,9 @@ theorem IsPastCausalCurve.exists_eqOn_of_mem_characteristicHypersurface (hW : Is
 /-- **Causal curves ending on a sound-null hypersurface are its null generators.** Let the
 hypersurface `C = {φ = 0}`, with `φ` of class `C²`, have a future null conormal for the `C¹` cone
 field `κ` on a subset `D` of the wedge which is relatively open in it at the points of `C`. A past
-causal curve in `D` and one in `C` with the same end point agree at their common times. -/
+causal curve in `D` and one in `C` with the same end point agree at their common times. The curves
+in `C` are integral curves of the null velocity, by
+`IsCausalCurve.hasDerivWithinAt_of_characteristicHypersurface`. -/
 theorem IsPastCausalCurve.eqOn_of_characteristicHypersurface (hW : IsOpen W)
     (hφ : ContDiffOn ℝ 2 φ W)
     (hnull : ∀ p ∈ characteristicHypersurface t₀ W φ, IsFutureNullCovector (κ p) (fderiv ℝ φ p))

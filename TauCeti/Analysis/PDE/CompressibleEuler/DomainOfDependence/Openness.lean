@@ -195,11 +195,9 @@ theorem futureDomainOfDependence_subset_of_inter_subset
 time, and `S` consists of the initial slice of `D` and a hypersurface whose points depend on it. -/
 theorem futureDomainOfDependence_eq_of_subset (hTS : D ∩ T ⊆ S)
     (hST : D ∩ S ⊆ futureDomainOfDependence κ D T) :
-    futureDomainOfDependence κ D S = futureDomainOfDependence κ D T := by
-  refine (futureDomainOfDependence_subset_of_inter_subset hST).antisymm fun p hp ↦
-    mem_futureDomainOfDependence.2 ⟨futureDomainOfDependence_subset hp, fun J x hx hinext ↦ ?_⟩
-  obtain ⟨t, ht, htT⟩ := (mem_futureDomainOfDependence.1 hp).2 J x hx hinext
-  exact ⟨t, ht, hTS ⟨hx.mem t ht, htT⟩⟩
+    futureDomainOfDependence κ D S = futureDomainOfDependence κ D T :=
+  (futureDomainOfDependence_subset_of_inter_subset hST).antisymm
+    (futureDomainOfDependence_mono_right hTS)
 
 /-- **Idempotence for data which depend on a part of the slice.** Let `T` lie in the slice at the
 time `t₀`, let `S` contain the points of `T` in `D`, and let the points of `S` in `D` depend on `T`.
