@@ -53,8 +53,9 @@ are `δ`, `r > 0`, depending only on `K`, `M`, `N`, such that for almost complex
 almost every `z` and `G(·, x)` has `Lᵖ` norm at most `δ` on the strip, there is exactly one Floer
 strip `x + ξ` with `‖ξ‖ ≤ r`
 (`TauCeti.SymplecticForm.exists_pos_forall_exists_forall_ae_floer_const_iff_eq`). Without a
-Hamiltonian perturbation, and with `J(·, x) = J₀`, it is the constant strip: no other
-pseudoholomorphic strip with the same boundary conditions is close to `x` in `W^{1,p}`
+Hamiltonian perturbation it is the constant strip, also when `J(z, x)` varies with `z` within `δ` of
+`J₀`: no other pseudoholomorphic strip with the same boundary conditions is close to `x` in
+`W^{1,p}`
 (`TauCeti.SymplecticForm.exists_pos_forall_ae_cauchyRiemann_const_iff_eq_zero`).
 
 The solutions have boundary values in `w(s, 0) + F₀` and `w(s, 1) + F₁`
@@ -203,34 +204,33 @@ theorem exists_pos_forall_exists_forall_ae_floer_const_iff_eq (hg : ∀ v w, ω 
 
 /-- **Pseudoholomorphic strips near a transverse intersection point are constant.** Let
 `2 < p < ∞`, let `L₀` and `L₁` be transverse Lagrangian subspaces, and let `J₀` be the almost
-complex structure with `ω(v, J₀ w) = ⟪v, w⟫`. Given bounds `K` and `M`, there is `r > 0` such that
-for all bounded `C¹` families `J` whose derivative in the target point is bounded by `K` and
-`M`-Lipschitz, and all points `x` with `J(z, x) = J₀` for almost every `z` in the strip, the
-constant strip is the only weak solution `x + η` of `∂s u + J(z, u) ∂t u = 0` with
+complex structure with `ω(v, J₀ w) = ⟪v, w⟫`. Given bounds `K` and `M`, there are `δ`, `r > 0` such
+that for all bounded `C¹` families `J` whose derivative in the target point is bounded by `K` and
+`M`-Lipschitz, and all points `x` with `J(z, x)` within `δ` of `J₀` for almost every `z` in the
+strip, the constant strip is the only weak solution `x + η` of `∂s u + J(z, u) ∂t u = 0` with
 `η ∈ W^{1,p}_L(ℝ × [0, 1], V)` and `‖η‖ ≤ r`. -/
 theorem exists_pos_forall_ae_cauchyRiemann_const_iff_eq_zero (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫)
     (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) (hL : Disjoint L₀ L₁) (hp : 2 < p)
     (hpt : p ≠ ∞) (K M : ℝ≥0) :
-    ∃ r > 0, ∀ {J : ℝ × ℝ → V → V →L[ℝ] V} {x : V} {C : ℝ},
+    ∃ δ > 0, ∃ r > 0, ∀ {J : ℝ × ℝ → V → V →L[ℝ] V} {x : V} {C : ℝ},
       ContDiff ℝ 1 (Function.uncurry J) → (∀ z y, ‖J z y‖ ≤ C) →
       (∀ z y, ‖fderiv ℝ (J z) y‖ ≤ K) → (∀ z, LipschitzWith M (fderiv ℝ (J z))) →
-      (∀ᵐ z ∂stripMeasure, J z x = J₀.toLinearMap.toContinuousLinearMap) →
+      (∀ᵐ z ∂stripMeasure, ‖J z x - J₀.toLinearMap.toContinuousLinearMap‖ ≤ δ) →
       ∀ η : W1p L₀ L₁ p, ‖η‖ ≤ r →
         ((∀ᵐ z ∂stripMeasure, ((η : Lp (V × V × V) p stripMeasure) z).2.1 +
           J z (x + continuousValueIccExtend L₀ L₁ p η z)
             ((η : Lp (V × V × V) p stripMeasure) z).2.2 = 0) ↔ η = 0) := by
   obtain ⟨A, -, δ, hδ, r, hr, h⟩ :=
     exists_pos_forall_exists_forall_ae_floer_const_iff_eq hg hL₀ hL₁ hL hp hpt K M 0
-  refine ⟨r, hr, fun {J x C} hJ hJC hJ'K hJ'M hJx η hη ↦ ?_⟩
+  refine ⟨δ, hδ, r, hr, fun {J x C} hJ hJC hJ'K hJ'M hJx η hη ↦ ?_⟩
   have hX : ω.hamiltonianVectorField (fun _ ↦ (0 : ℝ)) = 0 := ω.hamiltonianVectorField_const 0
   have hG (z : ℝ × ℝ) : ω.floerZerothOrder J (fun _ _ ↦ 0) (fun _ _ ↦ 0) z = fun _ ↦ 0 := by
     ext1 y
     simp [floerZerothOrder_def, hX]
   obtain ⟨ξ, hξ, -, hξη⟩ := h (x := x) (L := 0) (Ks := fun _ _ ↦ 0) (Kt := fun _ _ ↦ 0) hJ
     contDiff_const contDiff_const hJC hJ'K hJ'M (fun z y ↦ by simp [hG]) (fun z ↦ by simp [hG])
-    (hJx.mono fun z hz ↦ by rw [hz, sub_self, norm_zero]; exact hδ.le)
-    (.of_forall fun z ↦ by simpa [hG] using hδ.le) (by simp only [hG]; exact MemLp.zero')
-    (by simpa [hG] using hδ.le)
+    hJx (.of_forall fun z ↦ by simpa [hG] using hδ.le)
+    (by simp only [hG]; exact MemLp.zero') (by simpa [hG] using hδ.le)
   -- The defect of the constant strip vanishes, so the solution is `0`.
   have hξ0 : ξ = 0 := by simpa [hG] using hξ
   simpa only [hX, Pi.zero_apply, sub_zero, hξ0] using hξη η hη
