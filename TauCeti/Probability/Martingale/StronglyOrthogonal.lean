@@ -482,8 +482,8 @@ theorem IsStronglyOrthogonal.stoppedProcess_of_countable_range [LinearOrder ι]
 
 /-- Strong orthogonality is preserved by stopping both processes at the same stopping time, if the
 stopped processes are strongly adapted, the processes have almost surely right-continuous paths and
-the measure is finite. The adaptedness holds if the processes are strongly progressive. The processes
-need not be martingales or satisfy moment bounds. -/
+the measure is finite. The adaptedness holds if the processes are strongly progressive. The
+processes need not be martingales or satisfy moment bounds. -/
 protected theorem IsStronglyOrthogonal.stoppedProcess [LinearOrder ι] [TopologicalSpace ι]
     [OrderTopology ι] [SecondCountableTopology ι] [IsFiniteMeasure P] {ℱ : Filtration ι m}
     (h : IsStronglyOrthogonal M N ℱ P) (hMτ : StronglyAdapted ℱ (stoppedProcess M τ))
