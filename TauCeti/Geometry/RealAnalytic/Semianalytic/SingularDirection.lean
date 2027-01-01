@@ -34,7 +34,7 @@ parametrize. Along such a parametrization `y ↦ (a y, b y)` the function `f` va
 set `{a y + t • b y}` for small `t`, so the swept map has rank less than `dim E`. By the pencil
 rank estimate behind Łojasiewicz's Lemma 2 (`HasFDerivAt.finrank_range_le_of_infinite`), so does
 the direction map `b`
-(`AnalyticOnNhd.finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero`), whose image is
+(`AnalyticOnNhd.finrank_range_lt_of_eventually_apply_add_smul_eq_zero`), whose image is
 meagre by Sard's theorem (Łojasiewicz's Lemma 1, `TauCeti.isMeagre_image_of_not_isRegularPoint`).
 Lemma 4 follows by countable union: for countably many such functions the singular directions
 still form a meagre set, and the directions nonsingular for all of them are dense
@@ -141,33 +141,30 @@ private theorem isMeagre_image_snd_of_isAnalyticSubmanifold
     fun x hx ↦ ?_
   obtain ⟨e, hxe, he⟩ := hC.exists_isAnalyticChart x hx
   refine ⟨e.source, e.open_source.mem_nhds hxe, ?_⟩
-  -- The chart parametrizes `e.source ∩ C` by `φ u = e.symm (u, 0)` on the open set `V`.
-  set V : Set (Fin d → ℝ) := firstCoords ℝ d N ⁻¹' e.target with hV
+  -- The chart parametrizes `e.source ∩ C` by `φ u = e.symm (u, 0)` on the set `V` of
+  -- coordinates of its points.
+  set V : Set (Fin d → ℝ) := (fun z ↦ firstCoords ℝ N d (e z)) '' (e.source ∩ C)
   set φ : (Fin d → ℝ) → Fin N → ℝ := fun u ↦ e.symm (firstCoords ℝ d N u) with hφ
-  have hVo : IsOpen V := e.open_target.preimage (firstCoords ℝ d N).continuous
-  have hφC (u : Fin d → ℝ) (hu : u ∈ V) : φ u ∈ C :=
-    (he.mem_iff (e.map_target hu)).2 fun i hi ↦ by
-      rw [e.right_inv hu]
-      exact firstCoords_apply_of_le u hi
+  have hφV (u : Fin d → ℝ) (hu : u ∈ V) : AnalyticAt ℝ φ u ∧ ∀ᶠ y in 𝓝 u, φ y ∈ C := by
+    obtain ⟨z, hz, rfl⟩ := hu
+    exact ⟨he.analyticAt_symm_firstCoords hz.1 hz.2,
+      (he.eventually_symm_firstCoords_mem hz.1 hz.2).mono fun _ h ↦ h.2⟩
   have hφa (u : Fin d → ℝ) (hu : u ∈ V) : AnalyticAt ℝ (fun u ↦ L (φ u)) u :=
-    (L.analyticAt _).comp ((he.analyticOnNhd_symm _ hu).comp ((firstCoords ℝ d N).analyticAt u))
+    (L.analyticAt _).comp (hφV u hu).1
   have hsub : (fun z ↦ (L z).2) '' (e.source ∩ C) ⊆ (fun u ↦ (L (φ u)).2) '' V := by
     rintro _ ⟨z, hz, rfl⟩
-    refine ⟨firstCoords ℝ N d (e z), ?_, ?_⟩
-    · rw [hV, mem_preimage, he.firstCoords_firstCoords_apply hz.1 hz.2]
-      exact e.map_source hz.1
-    · simp only [hφ, he.symm_firstCoords_firstCoords_apply hz.1 hz.2]
+    exact ⟨_, ⟨z, hz, rfl⟩, by simp only [hφ, he.symm_firstCoords_firstCoords_apply hz.1 hz.2]⟩
   refine IsMeagre.mono hsub ?_
   have : LindelofSpace V := isLindelof_iff_lindelofSpace.1 (HereditarilyLindelofSpace.isLindelof V)
   refine isMeagre_image_of_not_isRegularPoint (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, E))
     (fun u hu ↦ (analyticAt_snd.comp (hφa u hu)).contDiffAt.contMDiffAt) fun u hu hreg ↦ ?_
   rw [isRegularPoint_iff_surjective_fderiv] at hreg
-  have hlt := hf.finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero hGo hG hne
+  have hlt := hf.finrank_range_lt_of_eventually_apply_add_smul_eq_zero hGo hG hne
     (a := fun u ↦ (L (φ u)).1) (b := fun u ↦ (L (φ u)).2)
     (b' := fderiv ℝ (fun u ↦ (L (φ u)).2) u)
     (analyticAt_fst.comp (hφa u hu)).hasStrictFDerivAt
-    (analyticAt_snd.comp (hφa u hu)).hasStrictFDerivAt (hCZ _ (hφC u hu)).1
-    (Filter.mem_of_superset (hVo.mem_nhds hu) fun y hy ↦ (hCZ _ (hφC y hy)).2)
+    (analyticAt_snd.comp (hφa u hu)).hasStrictFDerivAt (hCZ _ (hφV u hu).2.self_of_nhds).1
+    ((hφV u hu).2.mono fun y hy ↦ (hCZ _ hy).2)
   rw [LinearMap.range_eq_top.2 hreg, finrank_top] at hlt
   exact lt_irrefl _ hlt
 

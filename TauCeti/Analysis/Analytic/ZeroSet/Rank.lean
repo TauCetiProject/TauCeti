@@ -9,9 +9,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Linear
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 
 /-!
 # Rank of parametrizations of analytic zero sets
@@ -44,17 +42,10 @@ theorem AnalyticOnNhd.finrank_range_lt_of_comp_eventuallyEq_zero (hf : AnalyticO
   -- Otherwise `Ψ` would be open at `q`, and `f` would vanish on a neighbourhood of a point of `G`.
   refine lt_of_le_of_ne (Submodule.finrank_le _) fun heq ↦ ?_
   have hsurj : Ψ'.range = ⊤ := by simpa using Submodule.eq_top_of_finrank_eq heq
-  -- Restrict `Ψ` to the copy `e ↦ q + g e` of `E`, for a right inverse `g` of `Ψ'`.
-  obtain ⟨g, hg⟩ := Ψ'.exists_rightInverse_of_surjective hsurj
-  have hφ : HasStrictFDerivAt (fun e ↦ q + g e) g 0 := g.hasStrictFDerivAt.const_add q
-  have hΨφ : HasStrictFDerivAt (Ψ ∘ fun e ↦ q + g e) (ContinuousLinearMap.id 𝕜 E) 0 := by
-    have hΨ₀ : HasStrictFDerivAt Ψ Ψ' (q + g 0) := by simpa using hΨ
-    rw [← hg]
-    exact hΨ₀.comp 0 hφ
-  have hmap := hΨφ.map_nhds_eq_of_surj (by simp)
+  have hmap := hΨ.map_nhds_eq_of_hasRightInverse
+    (.of_surjective_of_finiteDimensional (LinearMap.range_eq_top.1 hsurj))
   have hf0 : f =ᶠ[𝓝 (Ψ q)] 0 := by
-    rw [show Ψ q = (Ψ ∘ fun e ↦ q + g e) 0 by simp, ← hmap]
-    exact Filter.eventually_map.2 ((by simpa using hφ.continuousAt.tendsto :
-      Tendsto (fun e ↦ q + g e) (𝓝 0) (𝓝 q)).eventually h0)
+    rw [← hmap]
+    exact Filter.eventually_map.2 h0
   obtain ⟨x, hx, hfx⟩ := hne
   exact hfx (hf.eqOn_zero_of_preconnected_of_eventuallyEq_zero hG hq hf0 hx)

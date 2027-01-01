@@ -67,7 +67,7 @@ vanishes along the swept map `(y, t) ↦ a y + t • b y` near `(y₀, 0)`, so t
 of full rank there
 (`AnalyticOnNhd.finrank_range_lt_of_comp_eventuallyEq_zero`), and by the Lefschetz–Whitehead
 estimate neither is `b` at `y₀`
-(`AnalyticOnNhd.finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero`).
+(`AnalyticOnNhd.finrank_range_lt_of_eventually_apply_add_smul_eq_zero`).
 
 Finally, singular directions of a function of real variables can be detected after
 complexification. If `F` is complex analytic at the real point `x` of `ι → ℂ` and agrees with
@@ -96,7 +96,7 @@ directional derivatives `Dⁿ F (x) (v, …, v)` all vanish
 * `AnalyticOnNhd.iteratedFDeriv_apply_diag`: the directional derivatives are analytic in `(x, v)`.
 * `AnalyticOnNhd.setOf_eventually_apply_add_smul_eq_zero`: the incidence set of points and
   singular directions is the common zero set of the directional derivatives.
-* `AnalyticOnNhd.finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero`: a strictly
+* `AnalyticOnNhd.finrank_range_lt_of_eventually_apply_add_smul_eq_zero`: a strictly
   differentiable family of singular directions has derivative of rank less than the dimension.
 * `AnalyticAt.eventually_real_apply_add_smul_eq_zero_iff_iteratedFDeriv`: a real direction is
   singular for a function of real variables if and only if all the directional derivatives of its
@@ -433,7 +433,7 @@ variable {𝕜 E F P : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 
 preconnected set `G` and not identically zero there, and let `a` and `b` have strict derivatives
 `a'` and `b'` at `y₀`, with `a y₀ ∈ G`. If for every `y` near `y₀` the direction `b y` is singular
 for `f` at `a y`, then `b'` has rank less than `finrank 𝕜 E`. -/
-theorem AnalyticOnNhd.finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero
+theorem AnalyticOnNhd.finrank_range_lt_of_eventually_apply_add_smul_eq_zero
     (hf : AnalyticOnNhd 𝕜 f G) (hGo : IsOpen G) (hG : IsPreconnected G)
     (hne : ∃ x ∈ G, f x ≠ 0) {a b : P → E} {a' b' : P →L[𝕜] E} {y₀ : P}
     (ha : HasStrictFDerivAt a a' y₀) (hb : HasStrictFDerivAt b b' y₀) (hy₀ : a y₀ ∈ G)
