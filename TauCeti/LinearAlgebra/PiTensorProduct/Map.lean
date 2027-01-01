@@ -44,6 +44,13 @@ from a tensor product of finitely generated submodules of the factors.
   every `i` scales the tensor map by `∏ i, c i`.
 * `PiTensorProduct.exists_fg_mem_range_map_subtype`: every tensor lies in the image of the tensor
   product of some finitely generated submodules of the factors.
+
+## References
+
+* `TauCeti.PiTensorProduct.range_map_mono` and `PiTensorProduct.exists_fg_mem_range_map_subtype` are
+  the versions for families of Mathlib's `TensorProduct.range_map_mono` and
+  `TensorProduct.exists_finite_submodule_of_setFinite`; the latter is by Jz Pan, and its proof is
+  followed here.
 -/
 
 public section

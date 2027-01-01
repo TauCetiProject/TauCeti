@@ -35,6 +35,12 @@ dimensions of the `M i`.
 * `PiTensorProduct.sesqForm_map_map`: the product form is natural in the modules.
 * `PiTensorProduct.isSymm_sesqForm`: a product of Hermitian forms is Hermitian.
 * `PiTensorProduct.isPosDef_sesqForm`: a product of positive definite forms is positive definite.
+
+## References
+
+* The definition, its API and the proof of positivity follow the inner product on a binary tensor
+  product in Mathlib's `Mathlib/Analysis/InnerProductSpace/TensorProduct.lean`, by Monica Omar. Here
+  the family is finite, and the forms are on spaces without a chosen norm.
 -/
 
 public section
