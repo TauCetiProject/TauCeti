@@ -118,6 +118,11 @@ def schemeEquivPointSet (U : Scheme.{u}) : U ≃ (ofScheme U).toSchPseudofunctor
   (Equiv.ofBijective _ (Spaces.pointSet.ofHom_id_bijective U)).trans
     (Spaces.pointSet.ofStackEquiv (Scheme.fppfTopology.yoneda.obj U)).symm
 
+/-- The stack of a nonempty scheme has a point. -/
+instance nonempty_pointSet_ofScheme [Nonempty U] :
+    Nonempty (ofScheme U).toSchPseudofunctor.pointSet :=
+  (schemeEquivPointSet U).symm.nonempty
+
 theorem ofStackEquiv_schemeEquivPointSet (u : U) :
     Spaces.pointSet.ofStackEquiv (Scheme.fppfTopology.yoneda.obj U) (schemeEquivPointSet U u) =
       Spaces.pointSet.ofHom (𝟙 (yoneda.obj U)) u :=

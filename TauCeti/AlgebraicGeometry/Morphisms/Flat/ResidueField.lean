@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.ResidueField
 import Mathlib.AlgebraicGeometry.Properties
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Field
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Mono
 
 /-!
@@ -45,23 +46,12 @@ theorem flat_fromSpecResidueField_iff {x : X} :
     obtain ⟨s⟩ : Nonempty (Spec (X.residueField x)) := inferInstance
     let f := X.fromSpecResidueField x
     have hf : f s = x := X.fromSpecResidueField_apply x s
-    have hs : IsField ((Spec (X.residueField x)).presheaf.stalk s) :=
-      isField_stalk_of_closure_mem_irreducibleComponents _ s (by
-        rw [Set.eq_univ_of_forall (s := closure {s}) fun t ↦
-          Subsingleton.elim s t ▸ subset_closure rfl, irreducibleComponents_eq_singleton]
-        rfl)
     have hinj := (f.faithfullyFlat_stalkMap s (Flat.stalkMap f s)).injective
-    suffices h : IsField (X.presheaf.stalk (f s)) from hf ▸ h
-    rw [isField_iff_maximalIdeal_eq, eq_bot_iff]
-    intro a ha
-    refine hinj ?_
-    rw [map_zero]
-    have hu := (map_mem_nonunits_iff (f.stalkMap s).hom a).2 ha
-    by_contra h
-    let _ := hs.toField
-    exact hu (IsUnit.mk0 _ h)
+    exact hf ▸ IsLocalHom.isField (f := (f.stalkMap s).hom) hinj
+      (Spec.isField_stalk (K := X.residueField x) s)
   · have := isIso_residue_of_isField hx
-    exact inferInstanceAs (Flat (Spec.map (X.residue x) ≫ X.fromSpecStalk x))
+    rw [fromSpecResidueField]
+    infer_instance
 
 variable (X) in
 /-- A nonempty reduced scheme has a point `x` such that `Spec κ(x) ⟶ X` is flat, for instance the

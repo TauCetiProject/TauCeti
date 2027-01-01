@@ -53,6 +53,9 @@ quotient maps `V → |X|`, `U → |Y|` transfers the topological properties of `
 
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.pointSetMap_surjective_iff`: a morphism representable
   by algebraic spaces is surjective exactly when it is surjective on points.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.subsingleton_pointSet`,
+  `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.surjectiveOnPoints_of_subsingleton`: surjective
+  morphisms and stacks with at most one point.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.isOpenMap_pointSetMap`: étale locally universally open
   morphisms are open on points.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.isOpenQuotientMap`: a smooth atlas induces an open
@@ -255,6 +258,21 @@ theorem pointSetMap_surjective_iff {f : X ⟶ Y} (hf : IsRepresentableBySpaces f
         ((congrArg (fun g ↦ pointSetMap g r) hα).trans hr)
     refine ⟨_, (pointSetMap_fst_eq_pointSetMap_snd y f (pointSetMap φ r)).symm.trans ?_⟩
     rw [hr', pointSetMap_schemeEquivPointSet]
+
+/-- If there is a surjective morphism to `Y` from a scheme with at most one point, for instance from
+the spectrum of a field, then `|Y|` has at most one point. -/
+theorem _root_.TauCeti.AlgebraicGeometry.RepresentableProperty.subsingleton_pointSet
+    [Subsingleton U] {p : (ofScheme U).toSchPseudofunctor ⟶ Y}
+    (hp : RepresentableProperty Spaces.SurjectiveOnPoints p) : Subsingleton Y.pointSet :=
+  (pointSetOfHom_surjective_iff.2
+    ((pointSetMap_surjective_iff hp.isRepresentableBySpaces).2 hp)).subsingleton
+
+/-- If `|Y|` has at most one point, every morphism `f : X ⟶ Y` representable by algebraic spaces
+from a stack with a point is surjective. -/
+theorem _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.surjectiveOnPoints_of_subsingleton
+    [Subsingleton Y.pointSet] [Nonempty X.pointSet] {f : X ⟶ Y} (hf : IsRepresentableBySpaces f) :
+    RepresentableProperty Spaces.SurjectiveOnPoints f :=
+  (pointSetMap_surjective_iff hf).1 (Function.surjective_to_subsingleton _)
 
 /-- **Images on points through a cover of a base change.** Let `f : X ⟶ Y` be a morphism,
 `y : h_T ⟶ Y` a morphism from a scheme, and `W` a scheme over `T ×_Y X` which is surjective on

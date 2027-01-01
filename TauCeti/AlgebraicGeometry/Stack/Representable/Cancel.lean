@@ -195,39 +195,9 @@ private theorem RepresentableProperty.of_precomp_of_ofScheme {T : Scheme.{u}} {a
     {b : Y ⟶ (StackInGroupoids.ofScheme T).toSchPseudofunctor} (ha : RepresentableProperty Q a)
     (hb : IsRepresentableBySpaces b) (hab : RepresentableProperty P (a ≫ b)) :
     RepresentableProperty P b := by
-  have hY := hb.isRepresentableBySpace (isRepresentableBySpace_ofScheme T)
-  have hX := ha.isRepresentableBySpaces.isRepresentableBySpace hY
-  obtain ⟨G, γ, hG, hγ⟩ := (isRepresentableBySpace_iff _).1 hY
-  obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff _).1 hX
-  let E := γ.equivalenceOfIsEquivalence
-  have hE := E.isEquivalence_inv_app
-  -- Presentations `F` of `X` and `G` of `Y`, in which `a` and `b` are morphisms of sheaves.
-  obtain ⟨η, hη⟩ := StackInGroupoids.exists_ofSheafMap_eq (φ ≫ a ≫ E.inv)
-  obtain ⟨ζ, hζ⟩ := StackInGroupoids.exists_ofSheafMap_eq
-    (G := Scheme.fppfTopology.yoneda.obj T) (γ ≫ b)
-  have hQη : Q η.hom :=
-    (StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hF hG η).1
-      (hη ▸ (representableProperty_iff_of_sourceEquiv φ (Iso.refl _)).2
-        (ha.comp_of_isEquivalence E.inv))
-  have hPηζ : P (η ≫ ζ).hom := by
-    refine (StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hF
-      (.yoneda_obj T) (η ≫ ζ)).1 ((representableProperty_iff_of_sourceEquiv φ ?_).2 hab)
-    -- `rfl` identifies `vcomp` with the composition `≫` of strong transformations, and `E.hom`
-    -- with `γ`.
-    exact StackInGroupoids.ofSheafMapComp η ζ ≪≫ eqToIso (by rw [← hη, ← hζ]; rfl) ≪≫
-      α_ _ _ _ ≪≫ whiskerLeftIso φ (α_ _ _ _ ≪≫
-        whiskerLeftIso a ((α_ _ _ _).symm ≪≫ whiskerRightIso E.counit b ≪≫ λ_ b))
-  refine (representableProperty_iff_of_sourceEquiv γ (eqToIso hζ.symm)).1
-    ((StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hG (.yoneda_obj T)
-      ζ).2 ?_)
-  -- `P.inverseImage AlgSpace.toPresheaf` holds for a morphism of `AlgSpace` when `P` holds for the
-  -- underlying morphism of presheaves, by definition; similarly for `Q`.
-  let F' : Spaces.AlgSpace.{u} := ⟨F.obj, hF⟩
-  let G' : Spaces.AlgSpace.{u} := ⟨G.obj, hG⟩
-  let T' : Spaces.AlgSpace.{u} := ⟨_, .yoneda_obj T⟩
-  exact MorphismProperty.of_precomp (P.inverseImage Spaces.AlgSpace.toPresheaf)
-    (W' := Q.inverseImage Spaces.AlgSpace.toPresheaf) (ObjectProperty.homMk η.hom : F' ⟶ G')
-    (ObjectProperty.homMk ζ.hom : G' ⟶ T') hQη hPηζ
+  obtain ⟨_, _, η, ζ, h⟩ :=
+    ha.isRepresentableBySpaces.exists_algSpace_representableProperty_iff hb
+  exact (h P).2.1.2 (MorphismProperty.of_precomp _ η ζ ((h Q).1.1 ha) ((h P).2.2.1 hab))
 
 /-- **Cancellation of the first morphism of a composite.** Let `P` and `Q` respect isomorphisms, be
 tested on schemes over the target and have the property that, for morphisms of algebraic spaces, `g`

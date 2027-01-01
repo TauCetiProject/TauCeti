@@ -42,11 +42,6 @@ theorem subsingleton_pointSet_ofScheme_dualNumber :
     Ring.KrullDimLE.subsingleton_primeSpectrum (DualNumber K)
   (schemeEquivPointSet _).symm.subsingleton
 
-/-- The stack of `Spec K[ε]` has a point. -/
-theorem nonempty_pointSet_ofScheme_dualNumber :
-    Nonempty (ofScheme (Spec (.of (DualNumber K)))).toSchPseudofunctor.pointSet :=
-  (schemeEquivPointSet _).symm.nonempty
-
 /-- The stack of `Spec K[ε]` is not a reduced singleton, as it is not reduced. -/
 theorem not_isReducedSingleton_ofScheme_dualNumber :
     ¬ IsReducedSingleton (ofScheme (Spec (.of (DualNumber K)))).toSchPseudofunctor :=
@@ -58,7 +53,8 @@ theorem surjectiveOnPoints_ofSheafMap_residuePoint :
       (ofSheafMap (Scheme.fppfTopology.yoneda.map (RegularImmersionExample.residuePoint K))) :=
   have := subsingleton_pointSet_ofScheme_dualNumber K
   IsRepresentableBySpaces.surjectiveOnPoints_of_subsingleton
-    (Z := (ofScheme (Spec (.of (DualNumber K)))).toSchPseudofunctor)
+    (X := (ofScheme (Spec (.of K))).toSchPseudofunctor)
+    (Y := (ofScheme (Spec (.of (DualNumber K)))).toSchPseudofunctor)
     (.ofSheafMap (.yoneda_obj _) (.yoneda_obj _) _)
 
 /-- The residue point `Spec K ⟶ Spec K[ε]` is not flat: otherwise `Spec K[ε]` would be reduced. -/

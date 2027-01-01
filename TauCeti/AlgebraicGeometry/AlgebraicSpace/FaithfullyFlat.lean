@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SchemeLocal
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Flat
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Surjective
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 
 /-!
@@ -15,17 +16,12 @@ If `f : F ⟶ G` is a flat morphism of algebraic spaces which is surjective on p
 composite `f ≫ g : F ⟶ H` is flat, then `g : G ⟶ H` is flat. For schemes this is
 `AlgebraicGeometry.Flat.of_comp_surjective`.
 
-Every morphism from an algebraic space to a reduced scheme with at most one point, for instance to
-the spectrum of a field, is flat.
-
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.Spaces.FlatSpace.of_comp_of_surjectiveOnPoints`: flatness descends
   along flat surjective morphisms.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.flatSpace_hasOfPrecompProperty`: the same statement as
   a cancellation property of morphisms of algebraic spaces.
-* `TauCeti.AlgebraicGeometry.Spaces.FlatSpace.of_isReduced_of_subsingleton`: flatness over a
-  reduced scheme with at most one point.
 
 ## References
 
@@ -79,20 +75,6 @@ theorem of_comp_of_surjectiveOnPoints
     rw [Functor.map_comp, Category.assoc (yoneda.map h), ← w, hh]
     simp only [Category.assoc, pullback.condition_assoc])
   exact (iff_of_etaleAtlas hb hc.etale w).2 (.of_comp_surjective h k)
-
-/-- Every morphism from an algebraic space to a reduced scheme with at most one point, for instance
-to the spectrum of a field, is flat. -/
-theorem of_isReduced_of_subsingleton (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a)
-    {S : Scheme.{u}} [IsReduced S] [Subsingleton S] (f : F ⟶ yoneda.obj S) : FlatSpace f := by
-  obtain ⟨U, a, ha⟩ := hF
-  obtain ⟨h, hh⟩ := yoneda.map_surjective (a ≫ f)
-  refine (iff_of_etaleAtlas (h := h) ha (EtaleAtlas.of_isIso (𝟙 _)).etale (by simp [hh])).2 ?_
-  cases isEmpty_or_nonempty S
-  · have := Function.isEmpty h
-    infer_instance
-  · have : IrreducibleSpace S := { toNonempty := ‹_› }
-    have : IsIntegral S := isIntegral_of_irreducibleSpace_of_isReduced S
-    infer_instance
 
 end FlatSpace
 
