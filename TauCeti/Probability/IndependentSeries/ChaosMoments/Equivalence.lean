@@ -85,7 +85,7 @@ theorem memLp_and_tendsto_eLpNorm_of_isUnitLaw_or_isStandardGaussianLaw_of_tends
       (ENNReal.le_ofReal_iff_toReal_le hp' (zero_le_one.trans hr.le)).2
         (le_add_of_nonneg_right zero_le_one)
     obtain ⟨hS, ht⟩ :=
-      hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_of_momentBound ha
+      hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure ha
         (hν.memLp_id _) (hν.momentBound_mul_div le_rfl hr.le)
         (ENNReal.ofReal_pos.2 one_pos).ne'
         ((ENNReal.ofReal_lt_ofReal_iff (one_pos.trans hr)).2 hr) h
