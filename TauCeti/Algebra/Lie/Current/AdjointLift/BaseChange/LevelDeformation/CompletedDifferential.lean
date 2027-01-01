@@ -22,7 +22,10 @@ chart of the center of `Û`: a continuous homomorphism from the coordinate algeb
 of Laurent series. Lifts `x (i,j)` of `χ q_(i,j)` to `A_ℏ` which tend to zero as `j → -∞`, uniformly
 in `i`, attach to a continuous differential `ξ = ∑ f_(i,j) dq_(i,j)` the derivation
 `D_ξ = ∑ χ (f_(i,j)) * [x (i,j), -] / ℏ mod ℏ` of `Û`
-(`TauCeti.CurrentAlgebra.completedLevelDividedDerivation`).
+(`TauCeti.CurrentAlgebra.completedLevelDividedDerivation`). If `χ` carries a jointly continuous
+Poisson bracket on the coordinate algebra to the bracket of the center defined by the deformation,
+then the class of `D_ξ` is the outer derivation `θ ξ`, for the morphism `θ` of
+`TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation`.
 
 Let `S` be a commutative `R`-algebra which is a finite projective `R`-module, such as an algebra of
 dual numbers, and let `g ∈ G(S((t)))` be a loop which preserves the form of the extension and fixes
@@ -40,8 +43,9 @@ the ordered substitution of the `x (i,j)` in `z`. For loops over `R` the element
 extensions `1 ⊗ b (g, ξ)` of those of
 `TauCeti.CurrentAlgebra.MaurerCartanAction.completedCorrection`.
 
-Lifts `x (i,j)` exist for every chart, so that every continuous derivation in the outer class `θ ξ`
-has an inner correction over `S`. The loops of `SLₙ` in characteristic zero fix
+Lifts `x (i,j)` exist for every chart. Hence, if `χ` is compatible with Poisson brackets as above,
+every continuous derivation in the outer class `θ ξ` has an inner correction over `S`, for the loops
+which fix `1 ⊗ χ y` for all functions `y`. The loops of `SLₙ` in characteristic zero fix
 `1 ⊗ χ y` for every chart.
 
 ## Main definitions
@@ -57,6 +61,7 @@ has an inner correction over `S`. The loops of `SLₙ` in characteristic zero fi
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection_d`: the value at `dz`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection_adjointFormStabilizerMap`: the value at
   a loop over `R`.
+* `TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection_mul`: the product law for two loops.
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection_eq_add`: the change of the lifts.
 * `TauCeti.CurrentAlgebra.isInnerCorrection_baseChange_completedLevelDividedDerivation`: the
   conjugation formula and the product law. The version for all loops of `SLₙ` has the suffix
@@ -138,9 +143,7 @@ all functions `y` in the chart `χ` of the center, and let `x (i,j)` be lifts of
 which tend to zero as `j → -∞`, uniformly in `i`. Then `b (g, ·)` sends `∑ f_(i,j) dq_(i,j)` to
 `∑ (1 ⊗ χ (f_(i,j))) * ((g x (i,j) - x (i,j)) / ℏ mod ℏ)`. The series converges in the completed
 enveloping algebra over `S`, by
-`TauCeti.CurrentAlgebra.hasSum_baseChangeLoopCompletedCorrection`. The unit and product laws in `g`
-are part of
-`TauCeti.CurrentAlgebra.isInnerCorrection_baseChange_completedLevelDividedDerivation`. -/
+`TauCeti.CurrentAlgebra.hasSum_baseChangeLoopCompletedCorrection`. -/
 def baseChangeLoopCompletedCorrection
     (hg : ∀ y, baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g (1 ⊗ₜ (χ y : Û)) =
       1 ⊗ₜ (χ y : Û)) :
@@ -241,6 +244,36 @@ theorem baseChangeLoopCompletedCorrection_d [LinearOrder ι] (z : LaurentCoordin
         (Algebra.TensorProduct.tmul_mem_center (one_mem _) (χ f).property)]
     simp only [hxχ]
 
+/-- The correction under the identity loop vanishes. -/
+@[simp]
+theorem baseChangeLoopCompletedCorrection_one
+    (hg : ∀ y, baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a 1 (1 ⊗ₜ (χ y : Û)) =
+      1 ⊗ₜ (χ y : Û)) (ξ : CompletedDifferential ι R) :
+    baseChangeLoopCompletedCorrection S hχ hx hxχ hg ξ = 0 :=
+  baseChangeLoopCompletedCorrection_eq_of_hasSum hχ hx hxχ hg (by simp)
+
+/-- **The product law**: `b (g g', ξ) = b (g, ξ) + g · b (g', ξ)` for loops `g` and `g'` which fix
+`1 ⊗ χ y` for all functions `y`. -/
+theorem baseChangeLoopCompletedCorrection_mul {g' : Derivation.adjointFormStabilizer S⸨X⸩ Φ}
+    (hg' : ∀ y, baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g' (1 ⊗ₜ (χ y : Û)) =
+      1 ⊗ₜ (χ y : Û)) (ξ : CompletedDifferential ι R) :
+    baseChangeLoopCompletedCorrection S hχ hx hxχ (g := g * g')
+        (fun y ↦ by rw [map_mul, AlgEquiv.mul_apply, hg', hg]) ξ =
+      baseChangeLoopCompletedCorrection S hχ hx hxχ hg ξ +
+        baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g
+          (baseChangeLoopCompletedCorrection S hχ hx hxχ hg' ξ) := by
+  refine baseChangeLoopCompletedCorrection_eq_of_hasSum hχ hx hxχ _ ?_
+  rw [map_add, completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut]
+  refine ((hasSum_baseChangeLoopCompletedCorrection hχ hx hxχ hg ξ).add
+    ((hasSum_baseChangeLoopCompletedCorrection hχ hx hxχ hg' ξ).map
+      ((baseChangeLoopMaurerCartanAction S Φ).completedEnvelopingAut _ _ _ g)
+      (MaurerCartanAction.continuous_completedEnvelopingAut _ _ _ _ g))).congr_fun fun p ↦ ?_
+  rw [Function.comp_apply, ← completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut,
+    map_mul (baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g), hg, ← map_add, ← mul_add,
+    baseChangeLoopDividedDifference_mul
+      (mem_baseChangeLoopFixedLift_of_map_eq_coord hxχ hg p)
+      (mem_baseChangeLoopFixedLift_of_map_eq_coord hxχ hg' p)]
+
 /-- **Change of the lifts.** If `y (i,j) = x (i,j) + ℏ e (i,j)`, then the corrections of
 `ξ = ∑ f_(i,j) dq_(i,j)` for the two choices of lifts differ by `g · (1 ⊗ β) - 1 ⊗ β`, for the sum
 `β = ∑ χ (f_(i,j)) * π (e (i,j))` in `Û`. -/
@@ -312,9 +345,12 @@ variable {P : PoissonBracket R (LaurentCoordinateAlgebra ι R)}
   (hχP : PoissonBracket.IsPoissonHom P (completedCenterPoissonBracket Φ hΦ hΦs a) χ)
 
 /-- **The outer derivations of continuous differentials have inner corrections over `S`.** Let a
-monoid `M` act through loops with coefficients in `S` which fix `1 ⊗ χ y` for all functions `y` in
-the chart `χ` of the center, and let `D` be a continuous derivation of `Û` in the class `θ ξ` of a
-continuous differential `ξ`. Then there are elements `b g` of `S ⊗[R] Û` with
+chart `χ` of the center carry a jointly continuous Poisson bracket `P` on the coordinate algebra to
+the bracket defined by the deformation, and let a monoid `M` act through loops with coefficients in
+`S` which fix `1 ⊗ χ y` for all functions `y`. Let `D` be a continuous derivation of `Û` in the
+class `θ ξ` of a continuous differential `ξ`, for the morphism `θ` of
+`TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation`. Then there are elements `b g` of
+`S ⊗[R] Û` with
 `g ∘ (S ⊗ D) ∘ g⁻¹ = S ⊗ D + ad (b g)` and `b (g g') = b g + g · b g'`. -/
 theorem exists_isInnerCorrection_baseChange_of_mkQ_eq_completedCotangentToOuterDerivation
     {M : Type*} [Monoid M] (f : M →* Derivation.adjointFormStabilizer S⸨X⸩ Φ)
@@ -331,10 +367,13 @@ theorem exists_isInnerCorrection_baseChange_of_mkQ_eq_completedCotangentToOuterD
       ((completedCotangentToOuterDerivation_eq_mkQ hχ hP hχP hx hxχ ξ).symm.trans hD.symm)
   exact ⟨_, hc⟩
 
-/-- **For a perfect group the inner correction over `S` is unique.** Let a perfect group `M` act
-through loops with coefficients in `S` which fix the center of `S ⊗[R] Û` pointwise. Then the
-extension to `S ⊗[R] Û` of every continuous derivation of `Û` in the class `θ ξ` of a continuous
-differential `ξ` has exactly one inner correction. -/
+/-- **For a perfect group the inner correction over `S` is unique.** Let the chart `χ` of the
+center carry a jointly continuous Poisson bracket `P` on the coordinate algebra to the bracket
+defined by the deformation, and let a perfect group `M` act through loops with coefficients in `S`
+which fix the center of `S ⊗[R] Û` pointwise. Then the extension to `S ⊗[R] Û` of every continuous
+derivation of `Û` in the class `θ ξ` of a continuous differential `ξ` has exactly one inner
+correction, for the morphism `θ` of
+`TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation`. -/
 theorem existsUnique_isInnerCorrection_baseChange_of_mkQ_eq_completedCotangentToOuterDerivation
     {M : Type*} [Group M] [Group.IsPerfect M]
     (f : M →* Derivation.adjointFormStabilizer S⸨X⸩ Φ)
@@ -384,8 +423,12 @@ theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_specialLine
       fun g ↦ baseChangeLoopCompletedCorrection S hχ hx hxχ (g := g)
         (fun y ↦ (baseChangeLoopCompletedEnvelopingRingAut_apply ..).symm.trans
           (baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
-            hΦ hΦs a g 1 (χ y).property)) ξ :=
-  isInnerCorrection_baseChange_completedLevelDividedDerivation hχ hx hxχ (.id _) _ ξ
+            hΦ hΦs a g 1 (χ y).property)) ξ := by
+  simpa only [MonoidHom.comp_id, MonoidHom.id_apply] using
+    isInnerCorrection_baseChange_completedLevelDividedDerivation hχ hx hxχ (.id _)
+      (fun g y ↦ (baseChangeLoopCompletedEnvelopingRingAut_apply ..).symm.trans
+        (baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
+          hΦ hΦs a g 1 (χ y).property)) ξ
 
 end SpecialLinear
 

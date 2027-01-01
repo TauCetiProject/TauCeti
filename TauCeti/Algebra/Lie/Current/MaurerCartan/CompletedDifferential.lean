@@ -21,7 +21,10 @@ homomorphism from the coordinate algebra of the `ι`-tuples of Laurent series. L
 `χ q_(i,j)` to `A_ℏ` which tend to zero as `j → -∞`, uniformly in `i`, attach to a continuous
 differential `ξ = ∑ f_(i,j) dq_(i,j)` the derivation
 `D_ξ = ∑ χ (f_(i,j)) * [x (i,j), -] / ℏ mod ℏ` of `Û`
-(`TauCeti.CurrentAlgebra.completedLevelDividedDerivation`). Its class is the outer derivation `θ ξ`.
+(`TauCeti.CurrentAlgebra.completedLevelDividedDerivation`). If `χ` carries a jointly continuous
+Poisson bracket on the coordinate algebra to the bracket of the center defined by the deformation,
+then the class of `D_ξ` is the outer derivation `θ ξ`, for the morphism `θ` of
+`TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation`.
 
 Let a monoid `M` act on `Û` through a Maurer–Cartan action, for instance by loops, and suppose that
 it fixes the image of `χ` pointwise. This file shows that the elements
@@ -29,11 +32,11 @@ it fixes the image of `χ` pointwise. This file shows that the elements
 `b (g, ξ) = ∑ χ (f_(i,j)) * ((g x (i,j) - x (i,j)) / ℏ mod ℏ)`
 
 of `Û` satisfy `g ∘ D_ξ ∘ g⁻¹ = D_ξ + ad (b (g, ξ))` and
-`b (g g', ξ) = b (g, ξ) + g (b (g', ξ))`. Hence every continuous derivation in the class `θ ξ` has
-an inner correction, and only one if `M` is a perfect group which fixes the whole center. For
-algebraic differentials of the center this is proved in
-`TauCeti.Algebra.Lie.Current.MaurerCartan.OuterDerivation`; here the differentials are infinite
-sums.
+`b (g g', ξ) = b (g, ξ) + g (b (g', ξ))`. Hence, for a chart compatible with Poisson brackets as
+above, every continuous derivation in the class `θ ξ` has an inner correction, and only one if `M`
+is a perfect group which fixes the whole center. For algebraic differentials of the center this is
+proved in `TauCeti.Algebra.Lie.Current.MaurerCartan.OuterDerivation`; here the differentials are
+infinite sums.
 
 At an exact differential `dz` the element `b (g, dz)` is the divided change `(g w - w) / ℏ mod ℏ` of
 a single lift `w` of `χ z`, the ordered substitution of the `x (i,j)` in `z`, and `D_(dz)` is the
@@ -154,9 +157,12 @@ variable {P : PoissonBracket R (LaurentCoordinateAlgebra ι R)}
     P y.1 y.2)
   (hχP : PoissonBracket.IsPoissonHom P (completedCenterPoissonBracket Φ hΦ hΦs a) χ)
 
-/-- **The outer derivations of continuous differentials have inner corrections.** Let the monoid `M`
-fix the image of the chart `χ` of the center pointwise, and let `D` be a continuous derivation of
-`Û` in the class `θ ξ` of a continuous differential `ξ`. Then there are elements `b g` of `Û` with
+/-- **The outer derivations of continuous differentials have inner corrections.** Let the chart
+`χ` of the center carry a jointly continuous Poisson bracket `P` on the coordinate algebra to the
+bracket defined by the deformation, and let the monoid `M` fix the image of `χ` pointwise. Let `D`
+be a continuous derivation of `Û` in the class `θ ξ` of a continuous differential `ξ`, for the
+morphism `θ` of `TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation`. Then there are
+elements `b g` of `Û` with
 `g ∘ D ∘ g⁻¹ = D + ad (b g)` and `b (g h) = b g + g (b h)`. -/
 theorem exists_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation {M : Type*}
     [Monoid M] (f : M →* Γ)
@@ -172,9 +178,12 @@ theorem exists_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation {
       ((completedCotangentToOuterDerivation_eq_mkQ hχ hP hχP hx hxχ ξ).symm.trans hD.symm)
   exact ⟨_, hc⟩
 
-/-- **For a perfect group the inner correction is unique.** Let the perfect group `M` fix the center
-of `Û` pointwise. Then every continuous derivation of `Û` in the class `θ ξ` of a continuous
-differential `ξ` has exactly one inner correction. -/
+/-- **For a perfect group the inner correction is unique.** Let the chart `χ` of the center
+carry a jointly continuous Poisson bracket `P` on the coordinate algebra to the bracket defined by
+the deformation, and let the perfect group `M` fix the center of `Û` pointwise. Then every
+continuous derivation of `Û` in the class `θ ξ` of a continuous differential `ξ` has exactly one
+inner correction, for the morphism `θ` of
+`TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation`. -/
 theorem existsUnique_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation {M : Type*}
     [Group M] [Group.IsPerfect M] (f : M →* Γ)
     (hfix : ∀ g, ∀ z ∈ Subalgebra.center R Û, ρ.completedEnvelopingAut hΦ hΦs a (f g) z = z)

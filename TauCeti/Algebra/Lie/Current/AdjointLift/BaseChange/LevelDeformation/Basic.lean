@@ -48,8 +48,9 @@ For loops over `R` it is `1 ⊗ b(g)`, for the divided difference `b(g)` in `Û`
   comparison `S ⊗[R] A_ℏ → A_ℏ(S)` commutes with the loops over `R`.
 * `TauCeti.CurrentAlgebra.exists_levelParameter_mul_eq_levelDeformationAut_sub`: the equation
   `ℏ q = g x - x` has a solution `q` in `A_ℏ(S)`.
-* `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference`: the
-  divided difference is computed by every solution `q` of `ℏ q = g x - x`.
+* `completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_of_mul_eq`, in the
+  namespace `TauCeti.CurrentAlgebra`: the divided difference is computed by every solution `q` of
+  `ℏ q = g x - x`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopDividedDifference_apply_mul`: the Leibniz rule.
 * `TauCeti.CurrentAlgebra.baseChangeLoopDividedDifference_eq_add_of_eq_add_mul`: the change of lift.
 * `TauCeti.CurrentAlgebra.baseChangeLoopDividedDifference_mul`: the cocycle law for two loops.
@@ -211,7 +212,7 @@ theorem completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_leve
 
 /-- **The divided difference is computed by any solution** `q` of `ℏ q = g x - x` in the deformation
 over `S`: its image in the completed enveloping algebra over `S` is the specialization of `q`. -/
-theorem completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference
+theorem completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_of_mul_eq
     {x : baseChangeLoopFixedLift S hΦ hΦs a g} {q : LevelDeformation ΦS hΦS hΦsS aS}
     (hq : ℏS * q = ρS g (Eℏ (1 ⊗ₜ (x : A))) - Eℏ (1 ⊗ₜ (x : A))) :
     E (baseChangeLoopDividedDifference S hΦ hΦs a g x) = πS q :=
@@ -343,7 +344,8 @@ theorem baseChangeLoopDividedDifference_adjointFormStabilizerMap
     (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
     (MaurerCartanAction.mem_equalizer_levelDeformationAut_iff.2 hx)
   apply (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1
-  rw [completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference (q := Eℏ (1 ⊗ₜ q)),
+  rw [completedEnvelopingBaseChangeHom_baseChangeLoopDividedDifference_eq_of_mul_eq
+      (q := Eℏ (1 ⊗ₜ q)),
     AlgHom.dividedDifference_eq_of_mul_eq _ _ _ _ hq,
     levelSpecialization_levelDeformationBaseChangeHom_tmul]
   rw [← levelDeformationBaseChangeHom_tmul_loopMaurerCartanAction,

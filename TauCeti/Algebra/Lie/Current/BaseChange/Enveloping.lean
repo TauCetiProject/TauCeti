@@ -390,6 +390,7 @@ theorem extensionBaseChange_centralElement :
   simp [extensionBaseChange_apply]
 
 /-- Coefficient extension of the residue central extension preserves brackets. -/
+@[simp]
 theorem extensionBaseChange_lie (x y : ofTwoCocycle cR) :
     extensionBaseChange S Φ hΦ hΦs ⁅x, y⁆ =
       ⁅extensionBaseChange S Φ hΦ hΦs x, extensionBaseChange S Φ hΦ hΦs y⁆ := by
@@ -425,6 +426,8 @@ theorem extensionEnvelopingBaseChangeHom_tmul_ι (s : S) (x : ofTwoCocycle cR) :
   exact UniversalEnvelopingAlgebra.mapSemilinear_ι _ (extensionBaseChange_lie S Φ hΦ hΦs) x
 
 /-- The comparison sends the parameter `ι K - a` to the parameter `ι K - a`. -/
+-- A pre-simplification rule for the same reason.
+@[simp↓]
 theorem extensionEnvelopingBaseChangeHom_one_tmul_ι_centralElement_sub_algebraMap :
     extensionEnvelopingBaseChangeHom S Φ hΦ hΦs (1 ⊗ₜ (ℏR)) = ℏS := by
   have h : (1 : S) ⊗ₜ[R] algebraMap R UER a = algebraMap S (S ⊗[R] UER) aS :=
