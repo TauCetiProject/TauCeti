@@ -115,6 +115,7 @@ public theorem unitMonomial_mul_unitMonomial_neg_inv {K : Type*} [GroupWithZero 
 end Monomial
 
 /-- The value of a monomial `uⁱ τ(a)` for an absolute value `v` is `v(u)ⁱ v(τ(a))`. -/
+@[simp]
 public theorem _root_.AbsoluteValue.apply_unitMonomial {R K S : Type*} [CommSemiring R]
     [MonoidWithZero K] [DivisionRing S] [PartialOrder S] {u : Rˣ} {τ : K →*₀ R}
     (v : AbsoluteValue R S) (i : ℤ) (a : K) : v (u.unitMonomial τ i a) = v u ^ i * v (τ a) := by

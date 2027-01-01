@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMonomial
 
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.Normed.Ring.Quotient.Principal
 import TauCeti.RingTheory.Localization.Away.Basic
@@ -49,6 +50,7 @@ increase with `ρ` if `i ≥ 0` and decrease with `ρ` if `i ≤ 0`, independent
   Frobenius and isometric maps of coefficient algebras;
   `TauCeti.RamifiedWittVector.circleAbs_intervalRingMap_le`: the inequality for contractive maps.
 * `TauCeti.RamifiedWittVector.isNonarchimedean_circleAbs`: the absolute values are nonarchimedean.
+* `TauCeti.RamifiedWittVector.continuous_circleAbs`: the absolute values are continuous.
 * `TauCeti.RamifiedWittVector.norm_eq_max_circleAbs_rpow`: the norm of `B_[r,s]` is the maximum of
   the absolute values at the endpoints, raised to the powers `r` and `s`.
 * `TauCeti.RamifiedWittVector.exists_mul_norm_le_norm_mul_intervalRing`: multiplication by a nonzero
@@ -149,6 +151,12 @@ theorem isNonarchimedean_circleAbs (ρ : Icc r s) :
     IsNonarchimedean (circleAbs ρ : AbsoluteValue B ℝ) :=
   AbsoluteValue.isNonarchimedean_comp (AbsoluteValue.isNonarchimedean_nonarchRpow _ _ _)
     (injective_coe_intervalRingRestrict ρ)
+
+/-- The absolute values are continuous on `B_[r,s]`. -/
+@[fun_prop]
+theorem continuous_circleAbs (ρ : Icc r s) : Continuous (circleAbs ρ : AbsoluteValue B ℝ) :=
+  (Continuous.rpow_const (by fun_prop)
+    fun _ ↦ .inr (inv_pos.2 (hr.trans_le ρ.property.1)).le).congr fun x ↦ (circleAbs_def ρ x).symm
 
 /-- On bounded vectors, the absolute value is the Gauss norm with exponent `ρ`, raised to the power
 `1 / ρ`. -/
