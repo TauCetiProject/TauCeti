@@ -96,10 +96,15 @@ theorem cocharacter_weightMap_eq_conjCocharacter_of_conjugatesBy (N : T.RootMode
       LinearMap.flip_apply] using
       congrArg Multiplicative.ofAdd (N.pairing_characterEquiv_cocharacterEquiv y x)
   rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
-  refine Eq.trans ?_ (congrArg (N.cocharacterEquiv x).toAddMonoidHom.toMultiplicative
-    (N.weylGroupEquiv_symm_apply (P.weylGroupFlipEquiv w⁻¹) y)).symm
-  exact (evalPair (w.val.weightMap x) y).trans
-    ((congrArg Multiplicative.ofAdd hp).trans (evalPair x _).symm)
+  -- Write the split torus character group as its lattice for the two evaluation formulas.
+  change (N.cocharacterEquiv (w.val.weightMap x)).toAddMonoidHom.toMultiplicative
+      (.ofAdd (N.characterEquiv y)) =
+    (N.cocharacterEquiv x).toAddMonoidHom.toMultiplicative
+      ((N.weylGroupEquiv.symm (P.weylGroupFlipEquiv w⁻¹)).val (.ofAdd (N.characterEquiv y)))
+  rw [N.weylGroupEquiv_symm_apply, evalPair, hp]
+  -- The Weyl formula returns the carrier of `SplitTorus.characterGroup`. It is definitionally
+  -- the same lattice, so `exact` can apply the second evaluation where `rw` cannot match it.
+  exact (evalPair x (P.weylGroupFlipEquiv w⁻¹ • y)).symm
 
 /-- A Weyl element `w` gives a single point of the dual group conjugating the cocharacter
 of each `x` to that of `w.val.weightMap x`. On points of the dual torus, conjugation
