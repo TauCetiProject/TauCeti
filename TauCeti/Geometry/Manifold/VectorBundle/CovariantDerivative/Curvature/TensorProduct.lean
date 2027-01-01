@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.TensorProduct
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # Curvature of the induced tensor product connection

@@ -137,12 +137,18 @@ theorem curvatureTensor_chernConnection_dual_apply [IsContMDiffRiemannianBundle 
     (chernConnection E (F →L[ℂ] ℂ) (fun x ↦ V x →L[ℂ] Trivial M ℂ x) _) (chernConnection E F V _)
     (CovariantDerivative.trivial (I := 𝓘(ℝ, E)) (M := M) ℂ)
     (m := fun x ↦ (ContinuousLinearMap.id ℂ (V x →L[ℂ] Trivial M ℂ x)).bilinearRestrictScalars ℝ ℝ)
-    (fun φ s hφ hs x ↦
-      ContMDiffAt.clm_bundle_apply (ContMDiffWithinAt.clm_bundle_restrictScalars (hφ x)) (hs x))
+    (fun φ s hφ hs x ↦ by
+      simpa only [ContinuousLinearMap.bilinearRestrictScalars_apply,
+        ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.id_apply] using
+        ContMDiffAt.clm_bundle_apply (ContMDiffWithinAt.clm_bundle_restrictScalars (hφ x)) (hs x))
     (fun φ s x hφ hs v ↦ by
+      simp only [ContinuousLinearMap.bilinearRestrictScalars_apply,
+        ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.id_apply]
       rw [CovariantDerivative.trivial_apply]
       -- The fibre of `Trivial M ℂ` is `ℂ` by definition, with the same addition.
       exact (eq_sub_iff_add_eq.1 (chernConnection_dual_apply hφ hs v)).symm) x u v φ a
+  simp only [ContinuousLinearMap.bilinearRestrictScalars_apply,
+    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.id_apply] at h
   rw [CovariantDerivative.curvatureTensor_trivial] at h
   exact eq_neg_of_add_eq_zero_left h.symm
 

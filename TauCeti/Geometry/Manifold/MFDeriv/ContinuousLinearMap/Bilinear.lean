@@ -14,8 +14,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 For a continuous bilinear map `B` and vector-valued maps `f` and `g` on a manifold which are
 differentiable at a point, `d (B(f, g)) = B(df, g) + B(f, dg)` there
-(`ContinuousLinearMap.mvfderiv_of_bilinear`). It is the case of a constant family of the product rule
-`TauCeti.mvfderiv_clm_apply`.
+(`ContinuousLinearMap.mvfderiv_of_bilinear`). It is the case of a constant family of the product
+rule `TauCeti.mvfderiv_clm_apply`.
 -/
 
 public section

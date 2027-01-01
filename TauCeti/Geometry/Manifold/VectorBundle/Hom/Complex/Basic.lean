@@ -35,6 +35,8 @@ smooth complex bundle a smooth vector bundle over the real base.
 * `ContMDiff.clm_bundle_coe_restrictScalars` and `ContMDiff.clm_bundle_coe_symm_restrictScalars`:
   if a `C^n` bundle isomorphism is complex linear in every fibre, then it and its inverse, as
   families of complex linear maps with scalars restricted to `ℝ`, are `C^n`.
+* `TauCeti.contMDiff_clm_bundle_restrictScalars`: restricting scalars is a `C^n` map from the
+  complex Hom bundle to the real Hom bundle.
 * `ContMDiffWithinAt.clm_bundle_restrictScalars` and
   `MDifferentiableAt.clm_bundle_restrictScalars`: a regular section of the complex Hom bundle is a
   regular section of the real Hom bundle.
@@ -47,7 +49,7 @@ restriction of its argument.
 public noncomputable section
 
 open Bundle Set
-open scoped Manifold ContDiff Topology
+open scoped Manifold ContDiff
 
 namespace ContMDiffVectorBundle
 
@@ -178,22 +180,21 @@ theorem ContMDiff.clm_bundle_complexLinearPart [NormedSpace ℂ F] [IsScalarTowe
   refine congrArg (TotalSpace.mk x) (ContinuousLinearMap.ext fun v ↦ ?_)
   simp
 
-omit [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] in
-/-- Near `x`, the coordinates of the real linear map underlying a complex linear map are those of
-the complex linear map, with scalars restricted. -/
-private theorem eventually_inCoordinates_restrictScalars [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+/-- Restricting scalars, as a map from the complex Hom bundle of two complex vector bundles over a
+real base to their real Hom bundle, is `C^n`. -/
+theorem TauCeti.contMDiff_clm_bundle_restrictScalars [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
     [VectorBundle ℂ F V] [NormedSpace ℂ G] [IsScalarTower ℝ ℂ G] [VectorBundle ℂ G W]
-    (x : B) :
-    ∀ᶠ y in 𝓝 x, ∀ φ : V y →L[ℂ] W y,
-      ContinuousLinearMap.inCoordinates F V G W x y x y (φ.restrictScalars ℝ) =
-        ContinuousLinearMap.restrictScalarsL ℂ F G ℝ ℝ
-          (ContinuousLinearMap.inCoordinates F V G W x y x y φ) := by
-  filter_upwards [(trivializationAt F V x).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt' x),
-    (trivializationAt G W x).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt' x)] with y hy₁ hy₂ φ
-  ext v
-  simp [ContinuousLinearMap.inCoordinates_eq hy₁ hy₂]
+    [∀ x, ContinuousSMul ℂ (W x)] :
+    ContMDiff (I.prod 𝓘(ℝ, F →L[ℂ] G)) (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
+      (fun p : TotalSpace (F →L[ℂ] G) (fun x ↦ V x →L[ℂ] W x) ↦
+        TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) p.proj
+          (p.snd.restrictScalars ℝ)) :=
+  contMDiff_bundleMap_of_constant_coordinates (E₁ := fun x ↦ V x →L[ℂ] W x)
+    (E₂ := fun x ↦ V x →L[ℝ] W x) (fun _ φ ↦ φ.restrictScalars ℝ)
+    (ContinuousLinearMap.restrictScalarsL ℂ F G ℝ ℝ) fun a x hx φ ↦ by
+      rw [hom_trivializationAt_baseSet, hom_trivializationAt_baseSet] at hx
+      ext v
+      simp [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates_eq hx.1.1 hx.1.2]
 
 variable {EM HM M : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
   {IM : ModelWithCorners ℝ EM HM} [TopologicalSpace M] [ChartedSpace HM M] {b : M → B}
@@ -208,12 +209,8 @@ theorem ContMDiffWithinAt.clm_bundle_restrictScalars [NormedSpace ℂ F] [IsScal
       (fun m ↦ TotalSpace.mk' (F →L[ℂ] G) (E := fun x ↦ V x →L[ℂ] W x) (b m) (φ m)) s x) :
     ContMDiffWithinAt IM (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
       (fun m ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b m)
-        ((φ m).restrictScalars ℝ)) s x := by
-  rw [contMDiffWithinAt_totalSpace_iff] at hφ ⊢
-  have h := eventually_inCoordinates_restrictScalars (F := F) (G := G) (V := V) (W := W) (b x)
-  let R := ContinuousLinearMap.restrictScalarsL ℂ F G ℝ ℝ
-  exact ⟨hφ.1, (R.contMDiff.contMDiffAt.comp_contMDiffWithinAt x hφ.2).congr_of_eventuallyEq
-    ((hφ.1.continuousWithinAt.eventually h).mono fun m hm ↦ hm (φ m)) (h.self_of_nhds (φ x))⟩
+        ((φ m).restrictScalars ℝ)) s x :=
+  (TauCeti.contMDiff_clm_bundle_restrictScalars _).comp_contMDiffWithinAt x hφ
 
 /-- A family along `b` of complex linear maps between complex vector bundles over a real base which
 is differentiable at a point is differentiable there as a family of real linear maps. -/
@@ -224,11 +221,8 @@ theorem MDifferentiableAt.clm_bundle_restrictScalars [NormedSpace ℂ F] [IsScal
       (fun m ↦ TotalSpace.mk' (F →L[ℂ] G) (E := fun x ↦ V x →L[ℂ] W x) (b m) (φ m)) x) :
     MDifferentiableAt IM (I.prod 𝓘(ℝ, F →L[ℝ] G))
       (fun m ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b m)
-        ((φ m).restrictScalars ℝ)) x := by
-  rw [mdifferentiableAt_totalSpace_iff] at hφ ⊢
-  have h := eventually_inCoordinates_restrictScalars (F := F) (G := G) (V := V) (W := W) (b x)
-  exact ⟨hφ.1, ((ContinuousLinearMap.restrictScalarsL ℂ F G ℝ ℝ).mdifferentiableAt.comp x
-    hφ.2).congr_of_eventuallyEq
-      ((hφ.1.continuousAt.eventually h).mono fun m hm ↦ hm (φ m))⟩
+        ((φ m).restrictScalars ℝ)) x :=
+  ((TauCeti.contMDiff_clm_bundle_restrictScalars (n := 1) _).mdifferentiableAt
+    one_ne_zero).comp x hφ
 
 end FibrewiseComplex

@@ -96,7 +96,6 @@ theorem IsChernConnection.map_riesz (hU : IsChernConnection j DU covU)
   simp only [← hinner] at h₁
   rw [map_add, inner_conj_symm, inner_conj_symm] at h₅
   rw [add_apply] at h₆
-  rw [hinner, ← hinner]
   linear_combination h₁ + h₂ + h₃ - h₄ + h₅ + h₆ + hconj
 
 /-- **The product rule for the pairing of a Hermitian bundle with its dual.** Under the hypotheses

@@ -74,22 +74,15 @@ theorem MDifferentiableAt.toDual_symm_bundle [IsContMDiffRiemannianBundle I 1 F 
       (fun q ↦ TotalSpace.mk' (F →L[ℂ] ℂ) (E := fun y ↦ V y →L[ℂ] Trivial M ℂ y) (b q) (φ q)) p) :
     MDifferentiableAt IP (I.prod 𝓘(ℝ, F))
       (fun q ↦ TotalSpace.mk' F (b q) ((InnerProductSpace.toDual ℂ (V (b q))).symm (φ q))) p := by
-  have : FiniteDimensional ℝ F := FiniteDimensional.trans ℝ ℂ F
-  have hb : MDifferentiableAt IP I b p := ((mdifferentiableAt_totalSpace_iff _ _).1 hφ).1
-  have hL : MDifferentiableAt IP (I.prod 𝓘(ℝ, ℂ →L[ℝ] ℝ))
-      (fun q ↦ TotalSpace.mk' (ℂ →L[ℝ] ℝ) (E := fun y ↦ Trivial M ℂ y →L[ℝ] Trivial M ℝ y) (b q)
-        Complex.reCLM) p :=
-    ((TauCeti.contMDiff_const_trivialHom (n := 1) Complex.reCLM).mdifferentiableAt
-      one_ne_zero).comp p hb
-  have hre : MDifferentiableAt IP (I.prod 𝓘(ℝ, F →L[ℝ] ℝ))
-      (fun q ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial M ℝ y) (b q)
-        (Complex.reCLM.comp ((φ q).restrictScalars ℝ))) p :=
-    hL.clm_bundle_comp (V₂ := Trivial M ℂ) (V₃ := Trivial M ℝ)
-      (hφ.clm_bundle_restrictScalars (W := Trivial M ℂ))
-  simpa only [Function.comp_apply,
-    InnerProductSpace.inverse_innerSL_reCLM_comp_restrictScalars] using
-    (((IsContMDiffRiemannianBundle.contMDiff_innerSL_inverse (I := I) (n := 1) (F := F) (V := V)
-      (b p)).mdifferentiableAt one_ne_zero).comp p hb).clm_bundle_apply hre
+  -- The Riesz map is `C¹` on the total space of the dual bundle.
+  have h : ContMDiffWithinAt (I.prod 𝓘(ℝ, F →L[ℂ] ℂ)) (I.prod 𝓘(ℝ, F)) 1
+      (fun q : TotalSpace (F →L[ℂ] ℂ) (fun y ↦ V y →L[ℂ] Trivial M ℂ y) ↦
+        TotalSpace.mk' F q.proj ((InnerProductSpace.toDual ℂ (V q.proj)).symm q.snd))
+      univ ⟨b p, φ p⟩ :=
+    ContMDiffWithinAt.toDual_symm_bundle (V := V)
+      (P := TotalSpace (F →L[ℂ] ℂ) fun y ↦ V y →L[ℂ] Trivial M ℂ y) (b := fun q ↦ q.proj)
+      (φ := fun q ↦ q.snd) contMDiffWithinAt_id
+  exact ((contMDiffWithinAt_univ.1 h).mdifferentiableAt one_ne_zero).comp p hφ
 
 namespace TauCeti
 

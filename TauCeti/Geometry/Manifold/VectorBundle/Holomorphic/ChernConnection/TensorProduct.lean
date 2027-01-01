@@ -93,10 +93,20 @@ theorem curvatureTensor_chernConnection_tmul [FiniteDimensional ℂ E] [T2Space 
             x u v a ⊗ₜ[ℂ] b +
         a ⊗ₜ[ℂ] (chernConnection E G W
           (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I)).curvatureTensor
-            x u v b :=
-  CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz_of_contMDiff _ _ _
+            x u v b := by
+  have h := CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz_of_contMDiff
+    (chernConnection E F V _) (chernConnection E G W _)
+    (chernConnection E (ProjectiveTensor ℂ F G) (fun x ↦ V x ⊗[ℂ] W x) _)
     (m := fun x ↦ (TensorProduct.mkL ℂ (V x) (W x)).bilinearRestrictScalars ℝ ℝ)
-    (fun _ _ hs ht ↦ ContMDiff.tmul_section_complex hs ht)
-    (fun _ _ _ hs ht v ↦ chernConnection_tmul hs ht v) x u v a b
+    (fun _ _ hs ht ↦ by
+      simpa only [ContinuousLinearMap.bilinearRestrictScalars_apply,
+        ContinuousLinearMap.coe_restrictScalars', TensorProduct.mkL_apply_apply] using
+        ContMDiff.tmul_section_complex hs ht)
+    (fun _ _ _ hs ht v ↦ by
+      simpa only [ContinuousLinearMap.bilinearRestrictScalars_apply,
+        ContinuousLinearMap.coe_restrictScalars', TensorProduct.mkL_apply_apply] using
+        chernConnection_tmul hs ht v) x u v a b
+  simpa only [ContinuousLinearMap.bilinearRestrictScalars_apply,
+    ContinuousLinearMap.coe_restrictScalars', TensorProduct.mkL_apply_apply] using h
 
 end TauCeti

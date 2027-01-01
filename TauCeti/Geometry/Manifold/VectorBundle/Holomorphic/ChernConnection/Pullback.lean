@@ -75,7 +75,9 @@ theorem isChernConnection_pullback_chernConnection (hf : MDifferentiable 𝓘(�
   set covf := cov.pullback (J := 𝓘(ℝ, E')) f
   refine ⟨fun σ x hσ ↦ ?_, hc.isMetricCompatible.pullback hfℝ, fun σ x hσ ↦ ?_⟩
   · -- The endomorphism `i` of `V` is parallel, so its pullback, the endomorphism `i` of `f *ᵖ V`,
-    -- is parallel.
+    -- is parallel. The fibre of `f *ᵖ V` at `y` is `V (f y)` by definition, with the same complex
+    -- structure, so `A y` below is definitionally `Complex.smulIEquiv (V (f y))`, the field which
+    -- `hom_pullback_eq_zero` shows to be parallel.
     let A (y : N) := (Complex.smulIEquiv (((f : N → M) *ᵖ V) y)).toContinuousLinearMap
     have hA : MDifferentiableAt 𝓘(ℝ, E') (𝓘(ℝ, E').prod 𝓘(ℝ, F →L[ℝ] F))
         (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
