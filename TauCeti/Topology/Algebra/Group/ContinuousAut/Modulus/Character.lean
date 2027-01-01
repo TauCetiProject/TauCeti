@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.Order.Ring.NNRat
 public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Data.Rat.Cast.Lemmas
-public import TauCeti.Data.NNRat.UnitsZPow
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.Data.Nat.Cast.Field
 
 /-!
 # The modulus character with values in a ring of coefficients, and its square root
@@ -192,14 +191,11 @@ theorem modulusChar_mul_natCast_eq_one {A : Type*} [Semiring A] {u : Aˣ} (hu : 
     {n : ℕ} (hn : N.conjModulus (inclusion hP p) * n = 1) :
     (N.modulusChar hP hq h u p : A) * n = 1 := by
   obtain ⟨k, hk⟩ := h p
-  have hn₀ : n ≠ 0 := by
-    rintro rfl
-    simp at hn
-  have hdiv : ((1 : ℕ) : ℚ≥0) / n = (q : ℚ≥0) ^ k := by
+  have hd : ((1 : ℕ) / n : ℚ≥0) = (q : ℚ≥0) ^ k := by
     rw [Nat.cast_one, one_div, ← hk]
     exact (eq_inv_of_mul_eq_one_left hn).symm
-  rw [modulusChar_apply_of_conjModulus_eq hP hq h u hk]
-  exact_mod_cast (natCast_eq_val_zpow_mul_of_div_eq_zpow hn₀ hu hdiv).symm
+  rw [modulusChar_apply_of_conjModulus_eq hP hq h u hk, ← Nat.cast_eq_zpow_mul_of_div_eq_zpow hd hu,
+    Nat.cast_one]
 
 end SeparatelyContinuousMul
 

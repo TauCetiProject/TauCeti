@@ -68,12 +68,7 @@ theorem CommutingAction.IsIrreducible.of_externalTensor_left
   suffices LieSubmodule.Quotient.mk (N := P.toLieSubmodule) x ⊗ₜ[k] u = 0 ↔ x ∈ P by
     simpa [Hom.id_apply] using this
   rw [← GKSubmodule.mem_toLieSubmodule, ← LieSubmodule.Quotient.mk_eq_zero']
-  constructor
-  · intro hx
-    by_contra hn
-    exact tmul_ne_zero (R := k) hn hu hx
-  · intro hx
-    rw [hx, TensorProduct.zero_tmul]
+  simp only [tmul_eq_zero_iff, hu, or_false]
 
 /-- The other factor of an irreducible external tensor is irreducible as well. -/
 theorem CommutingAction.IsIrreducible.of_externalTensor_right
@@ -98,13 +93,6 @@ theorem CommutingAction.IsIrreducible.of_externalTensor_right
     simpa [Hom.id_apply] using this
   have hq : Submodule.Quotient.mk (p := P.toSubmodule) x = 0 ↔ x ∈ P :=
     Submodule.Quotient.mk_eq_zero P.toSubmodule
-  rw [← hq]
-  constructor
-  · intro hx
-    by_contra hn
-    exact tmul_ne_zero (R := k) hv
-      ((TrivialLieModule.equiv k L (U ⧸ P.toSubmodule)).symm.map_ne_zero_iff.mpr hn) hx
-  · intro hx
-    rw [hx, map_zero, TensorProduct.tmul_zero]
+  rw [tmul_eq_zero_iff, or_iff_right hv, LinearEquiv.map_eq_zero_iff, hq]
 
 end TauCeti.GKModule

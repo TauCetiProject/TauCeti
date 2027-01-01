@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.ExternalTensor.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.Admissible
-import TauCeti.LinearAlgebra.TensorProduct.Separation
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RepresentationTheory.GKModule.Tensor.Trivial
 import TauCeti.RepresentationTheory.Isotypic.Decomposition
 
@@ -26,18 +26,21 @@ noncomputable section
 
 open scoped TensorProduct
 
-/-- Smoothness descends along tensoring with a nonzero trivial representation. -/
-theorem Representation.IsSmooth.of_trivial_tprod {k D V U : Type*} [Field k] [Group D]
-    [TopologicalSpace D] [AddCommGroup V] [Module k V] [Nontrivial V]
-    [AddCommGroup U] [Module k U] {σ : Representation k D U}
+/-- Smoothness descends along tensoring on the left with the trivial representation on a
+nonzero free module. Projecting onto one basis coordinate recovers the original vector. -/
+theorem Representation.IsSmooth.of_trivial_tprod {k D V U : Type*} [CommSemiring k] [Group D]
+    [TopologicalSpace D] [AddCommMonoid V] [Module k V] [Module.Free k V] [Nontrivial V]
+    [AddCommMonoid U] [Module k U] {σ : Representation k D U}
     [((Representation.trivial k D V).tprod σ).IsSmooth] : σ.IsSmooth := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  apply Representation.IsSmooth.of_injective (σ.tmulIntertwiningMap V v)
-  apply (injective_iff_map_eq_zero (σ.tmulIntertwiningMap V v).toLinearMap).mpr
-  intro u hu
-  rw [Representation.IntertwiningMap.coe_toLinearMap,
-    Representation.tmulIntertwiningMap_apply_apply] at hu
-  exact by_contra fun hn ↦ TauCeti.tmul_ne_zero hv hn hu
+  let b := Module.Free.chooseBasis k V
+  obtain ⟨i⟩ := b.index_nonempty
+  apply Representation.IsSmooth.of_injective (σ.tmulIntertwiningMap V (b i))
+  intro u u' h
+  rw [Representation.tmulIntertwiningMap_apply_apply,
+    Representation.tmulIntertwiningMap_apply_apply] at h
+  simpa only [TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply, b.repr_self,
+    Finsupp.single_eq_same, one_smul] using
+      congrArg (fun x ↦ TensorProduct.equivFinsuppOfBasisLeft b (N := U) x i) h
 
 namespace TauCeti.GKModule
 
@@ -78,8 +81,7 @@ def tensorFixed (J : Subgroup D) :
       rw [RingHom.id_apply, Representation.IntertwiningMap.smul_apply]
       apply Subtype.ext
       rw [LieSubmodule.coe_smul]
-      simp only [hf, Submodule.coe_smul, map_smul]
-      exact map_smul (TensorProduct.mk k V T v) c _ }
+      simp only [hf, Submodule.coe_smul, map_smul, TensorProduct.tmul_smul] }
 
 @[simp]
 theorem tensorFixed_apply_apply_coe {J : Subgroup D}

@@ -53,7 +53,10 @@ supplies: it serves the underlying complex of a DG algebra and of a DG module on
   with `f = dN ∘ k + k ∘ dM + g` on homogeneous elements.
 * `TauCeti.gradedCochainComplexLift`: the same complex with its terms lifted to a larger
   module universe.
-* `TauCeti.gradedCochainComplexMap`: the induced map in a common module universe.
+* `TauCeti.gradedCochainComplexLiftHom`: the lift of `TauCeti.gradedCochainComplexHom` for carriers
+  in the same universe.
+* `TauCeti.gradedCochainComplexMap`: the induced map in a common module universe for carriers
+  that may lie in different universes.
 
 ## Implementation notes
 
@@ -631,6 +634,67 @@ theorem gradedCochainComplexLift_d_apply (p : ℤ) (x : ℳ p) :
   rw [gradedCochainComplexLift_X_proof_eq_rfl,
     gradedCochainComplexLift_X_proof_eq_rfl]
   rfl
+
+section LiftHom
+
+variable {N : Type uM} [AddCommGroup N] [Module R N]
+  {𝒩 : ℤ → Submodule R N} {dN : N →ₗ[R] N}
+  {hdegN : LinearMap.IsHomogeneous dN 𝒩 𝒩 1}
+  {hsqN : ∀ p (x : 𝒩 p), dN (dN x) = 0}
+
+/-- The cochain map `gradedCochainComplexLift ℳ dM ⟶ gradedCochainComplexLift 𝒩 dN` induced by
+a degree-preserving linear map `f` commuting with the differentials. For carriers in the same
+universe, this is the image of `gradedCochainComplexHom f` under the `ULift` functor. -/
+noncomputable def gradedCochainComplexLiftHom (f : M →ₗ[R] N)
+    (hf : LinearMap.IsHomogeneous f ℳ 𝒩 0) (hcomm : ∀ p (x : ℳ p), dN (f x) = f (dM x)) :
+    gradedCochainComplexLift.{uR, uM, uExtra} ℳ dM hdeg hsq ⟶
+      gradedCochainComplexLift.{uR, uM, uExtra} 𝒩 dN hdegN hsqN :=
+  ((ModuleCat.uliftFunctor.{uExtra, uM} R).mapHomologicalComplex (ComplexShape.up ℤ)).map
+    (gradedCochainComplexHom (hdeg := hdeg) (hsq := hsq) (hdegN := hdegN) (hsqN := hsqN)
+      f hf hcomm)
+
+/-- Lifting the map induced by the identity gives the identity. -/
+@[simp]
+theorem gradedCochainComplexLiftHom_id :
+    gradedCochainComplexLiftHom.{uR, uM, uExtra} (hdeg := hdeg) (hsq := hsq)
+      (hdegN := hdeg) (hsqN := hsq)
+      (LinearMap.id : M →ₗ[R] M) (LinearMap.isHomogeneous_id ℳ) (fun _ _ ↦ rfl) = 𝟙 _ := by
+  unfold gradedCochainComplexLiftHom
+  rw [gradedCochainComplexHom_id]
+  exact CategoryTheory.Functor.map_id _ _
+
+/-- Lifted cochain maps preserve composition. -/
+theorem gradedCochainComplexLiftHom_comp {P : Type uM} [AddCommGroup P] [Module R P]
+    {𝒦 : ℤ → Submodule R P} {dP : P →ₗ[R] P} {hdegP : LinearMap.IsHomogeneous dP 𝒦 𝒦 1}
+    {hsqP : ∀ p (x : 𝒦 p), dP (dP x) = 0} (f : M →ₗ[R] N) (g : N →ₗ[R] P)
+    (hf : LinearMap.IsHomogeneous f ℳ 𝒩 0) (hg : LinearMap.IsHomogeneous g 𝒩 𝒦 0)
+    (hcommf : ∀ p (x : ℳ p), dN (f x) = f (dM x)) (hcommg : ∀ p (x : 𝒩 p), dP (g x) = g (dN x)) :
+    gradedCochainComplexLiftHom.{uR, uM, uExtra} (hdeg := hdeg) (hsq := hsq)
+      (hdegN := hdegP) (hsqN := hsqP)
+      (g ∘ₗ f) (by simpa only [add_zero] using hg.comp hf)
+      (fun p x ↦ by
+        rw [LinearMap.comp_apply, LinearMap.comp_apply,
+          hcommg p ⟨f x, by simpa only [add_zero] using hf.map_mem x.property⟩, hcommf p x]) =
+      gradedCochainComplexLiftHom (hdegN := hdegN) (hsqN := hsqN) f hf hcommf ≫
+        gradedCochainComplexLiftHom g hg hcommg := by
+  unfold gradedCochainComplexLiftHom
+  rw [gradedCochainComplexHom_comp (hdegN := hdegN) (hsqN := hsqN) f g hf hg hcommf hcommg]
+  exact CategoryTheory.Functor.map_comp _ _ _
+
+/-- On underlying elements the lifted cochain map acts by the original linear map. -/
+@[simp]
+theorem gradedCochainComplexLiftHom_f_apply (f : M →ₗ[R] N)
+    (hf : LinearMap.IsHomogeneous f ℳ 𝒩 0) (hcomm : ∀ p (x : ℳ p), dN (f x) = f (dM x))
+    (n : ℤ) (x : (gradedCochainComplexLift.{uR, uM, uExtra} ℳ dM hdeg hsq).X n) :
+    (eqToHom (gradedCochainComplexLift_X.{uR, uM, uExtra} (hdeg := hdegN) (hsq := hsqN) n)
+      ((gradedCochainComplexLiftHom.{uR, uM, uExtra} (hdeg := hdeg) (hsq := hsq)
+        (hdegN := hdegN) (hsqN := hsqN) f hf hcomm).f n x)).down.val =
+    f (eqToHom (gradedCochainComplexLift_X (hdeg := hdeg) (hsq := hsq) n) x).down.val := by
+  rw [gradedCochainComplexLift_X_proof_eq_rfl, gradedCochainComplexLift_X_proof_eq_rfl]
+  -- The lifted restriction sends the underlying element to its image under f.
+  rfl
+
+end LiftHom
 
 universe uN uP
 
