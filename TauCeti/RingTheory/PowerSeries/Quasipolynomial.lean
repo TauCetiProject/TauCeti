@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.RingTheory.PowerSeries.Reciprocity
 import Mathlib.Data.Nat.Factorial.NatCast
+import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Polynomial.Quasipolynomial.ForwardDiff
+import TauCeti.Algebra.Polynomial.Quasipolynomial.RootsOfUnity
 import TauCeti.RingTheory.PowerSeries.PolynomialSequence
+import TauCeti.RingTheory.PowerSeries.Rational.ClosedForm
 
 /-!
 # Generating functions of quasipolynomials
@@ -31,6 +35,13 @@ The values of a quasipolynomial `q` at the negative integers have the generating
 `∑_{n ≥ 1} q(-n) Xⁿ`, which is `-F(1/x)` for the rational function `F = ∑_{n ≥ 0} q(n) Xⁿ`. This is
 proved with denominators cleared, over every ring.
 
+Let `K` be a field of characteristic zero in which `X ^ N - 1` splits, with `N ≠ 0`. The
+constituents of a quasipolynomial of quasiperiod `N` over `K` have degree less than `k` if and only
+if every pole of its generating function has order at most `k`. So the degree of a nonzero
+quasipolynomial, which is the largest degree of a constituent, is one less than the largest order of
+a pole. The splitting is needed: over `ℚ`, the generating function of `n * (1, -1, 0, 1, -1, 0, …)`
+has the denominator `(1 + X + X ^ 2) ^ 2` in lowest terms, which has no root in `ℚ`.
+
 ## Main results
 
 * `TauCeti.exists_quasipolynomial_iff`: the sequences with denominator `(1 - X ^ N) ^ (d + 1)`.
@@ -39,11 +50,12 @@ proved with denominators cleared, over every ring.
   `TauCeti.exists_quasipolynomial_of_prod_mul_mk_eq_of_isUnit` is the version over every commutative
   ring in which the least common multiple of the `N j` and `(#J - 1)!` are units.
 * `TauCeti.negSeries_quasipolynomial`: reciprocity for quasipolynomials.
+* `IsCoprime.forall_degree_constituent_lt_iff`: the degree from the orders of the poles.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 1, second edition (2012), Section 4.4 and
-  Proposition 4.2.3.
+  Propositions 4.2.3 and 4.4.1.
 * M. Beck and R. Sanyal, *Combinatorial Reciprocity Theorems* (2018), Proposition 4.5.1, p. 120, and
   Theorem 4.1.6, p. 111.
 * C. Defant / Axiom Math, *Enumerative Combinatorics in Lean 4*,
@@ -58,7 +70,7 @@ proved with denominators cleared, over every ring.
 
 public section
 
-open Finset fwdDiff
+open Filter Finset fwdDiff
 open scoped Polynomial
 
 namespace TauCeti
@@ -145,5 +157,35 @@ theorem exists_quasipolynomial_of_prod_mul_mk_eq [Algebra ℚ R]
       (IsUnit.natCast_factorial_of_algebra ℚ _)
 
 end CommRing
+
+/-- **The degree of a quasipolynomial from the poles**: over a field of characteristic zero in which
+`X ^ N - 1` splits, let `∑ f(n) Xⁿ` be the fraction of `P` by `Q` in lowest terms, and let `f` agree
+at all large `n` with the quasipolynomial of quasiperiod `N` with constituents `c`. Then the
+constituents have degree less than `k` if and only if every root of `Q` has multiplicity at most
+`k`. So the largest multiplicity of a root of `Q` is one more than the degree of the
+quasipolynomial, and `Q` has no roots if the quasipolynomial is zero. -/
+theorem _root_.IsCoprime.forall_degree_constituent_lt_iff {K : Type*} [Field K] [CharZero K]
+    {N : ℕ} [NeZero N] {f : ℕ → K} {P Q : K[X]} {c : ZMod N → K[X]} (hPQ : IsCoprime P Q)
+    (hK : (Polynomial.X ^ N - 1 : K[X]).Splits) (hf : mk f * (Q : K⟦X⟧) = P)
+    (hc : ∀ᶠ n : ℕ in atTop, f n = (c n).eval (n : K)) (k : ℕ) :
+    (∀ a, (c a).degree < k) ↔ ∀ x, Q.rootMultiplicity x ≤ k := by
+  let g (n : ℤ) : K := (c n).eval (n : K)
+  have hpoles {p : K → K[X]}
+      (hp : ∀ n : ℤ, g n = ∑ γ ∈ Polynomial.nthRootsFinset N (1 : K), (p γ).eval (n : K) * γ ^ n) :=
+    hPQ.forall_rootMultiplicity_le_iff_of_eventually_eq_sum_eval_mul_pow hf
+      (hc.mono fun n hn ↦ by simpa [g, hn] using hp n)
+      (fun _ ↦ Polynomial.ne_zero_of_mem_nthRootsFinset one_ne_zero) k
+  have hsum := exists_constituent_mem_iff_exists_eq_sum_eval_mul_zpow (NeZero.ne _) hK g
+    (Polynomial.degreeLT K k)
+  simp only [Polynomial.mem_degreeLT] at hsum
+  constructor
+  · intro h
+    obtain ⟨p, hp, hg⟩ := hsum.1 ⟨c, h, fun _ ↦ rfl⟩
+    exact (hpoles hg).2 hp
+  · intro h
+    obtain ⟨p, hg⟩ := (mem_quasipolynomials_iff_exists_eq_sum_eval_mul_zpow (NeZero.ne _) hK).1
+      (mem_quasipolynomials_iff.2 ⟨c, fun _ ↦ rfl⟩ : g ∈ quasipolynomials K N)
+    obtain ⟨c', hc', hg'⟩ := hsum.2 ⟨p, (hpoles hg).1 h, hg⟩
+    exact quasipolynomials.constituent_unique hg' ▸ hc'
 
 end TauCeti

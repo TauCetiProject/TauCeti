@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Data.ZMod.Pow
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -79,7 +80,7 @@ theorem sum_units_zpow_pow_eq {ζ : Rˣ} {m : ℕ} (hζ : IsPrimitiveRoot (ζ : 
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · simp
   have : NeZero m := ⟨hm.ne'⟩
-  rw [zpow_eq_zpow_emod' e (coe_units_iff.mp hζ).pow_eq_one, ← ZMod.val_intCast, zpow_natCast,
+  rw [← TauCeti.pow_val_intCast (coe_units_iff.mp hζ).pow_eq_one,
     Units.val_pow_eq_pow_val, hζ.sum_pow_pow_eq]
   simp only [← ZMod.natCast_eq_zero_iff, ZMod.natCast_zmod_val, ZMod.intCast_zmod_eq_zero_iff_dvd]
 
