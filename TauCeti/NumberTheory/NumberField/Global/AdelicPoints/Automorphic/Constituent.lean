@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.CuspForm
 public import TauCeti.RepresentationTheory.Automorphic.Induced.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Form
 import TauCeti.RepresentationTheory.Automorphic.Induced.Constituent
 
 /-!
@@ -49,6 +50,8 @@ means that the subgroup `Q` is properly contained in `P`, and `⊥` is the whole
 * `TauCeti.AdelicPoints.AutomorphicData.constantTerm_mem_cuspFormsAlong_iff`: the constant term
   along `P` of an automorphic form `f` is a cusp form along `P` exactly when `f_Q = 0` for all
   parabolic `Q ⊊ P`.
+* `TauCeti.AdelicPoints.AutomorphicData.rightTranslate_mem_cuspFormsAlong`: right translation by the
+  normaliser of `K_∞` and by `G(𝔸_{K,f})` preserves the cusp forms along `P`.
 * `AutomorphicData.exists_isSubquotientOf_cuspFormsAlongModule` and
   `AutomorphicData.exists_isIrreducibleAdmissibleSubquotientOf_cuspFormsAlongModule`: irreducible
   subquotients of spaces of automorphic forms occur in the cusp forms along some `P`.
@@ -174,6 +177,21 @@ theorem constantTerm_mem_cuspFormsAlong_iff {f : leftInvariant I Γ}
   rw [Function.comp_def] at h
   rw [h]
 
+/-- **Right translation preserves the cusp forms along `P`**, for an infinite component which
+normalises `K_∞ = ∏_w K_w`, for instance an element of `K_∞`, and an arbitrary finite component. -/
+theorem rightTranslate_mem_cuspFormsAlong (hf : f ∈ d.cuspFormsAlong P)
+    {a : ∀ w, InfiniteLocalPoints K G w} (ha : a ∈ Subgroup.normalizer K∞[d]) (t : 𝔾f) :
+    adelicSmoothFunctions.rightTranslate I (∀ w, InfiniteLocalPoints K G w) 𝔾f (a, t) f ∈
+      d.cuspFormsAlong P := by
+  rw [mem_cuspFormsAlong] at hf ⊢
+  refine ⟨hf.1.rightTranslate_mk_of_mem_normalizer (fun x ↦ zero_le_one.trans (d.one_le_height x))
+    a ha t (by simpa only [coe_groupHeight] using
+      d.groupHeight.hasModerateGrowth_self_comp_mul_right (a, t)), fun Q hQ hPQ ↦ ?_⟩
+  obtain ⟨y, hy⟩ := EquivLike.surjective Φ (a, t)
+  simp only [← hy, rightTranslate_infinitePlacesFiniteContinuousMulEquiv_apply]
+  rw [constantTerm_comp_mul_right Q (fun x ↦ f.val (Φ x)) y, hf.2 Q hQ hPQ]
+  exact funext fun x ↦ Pi.zero_apply _
+
 /-! ### The joint module -/
 
 variable {V : GKSubmodule (kFiniteModule (infinitePointsModel K G) (FiniteAdelicPoints (𝓞 K) K G)
@@ -208,29 +226,30 @@ theorem isStable_cuspFormsAlongModule :
     (kFiniteAction I 𝔾f (Subgroup.subtype K∞[d])).IsStable (d.cuspFormsAlongModule P) :=
   adelicSmoothFunctions.isStable_induced _ _ _ _
 
-/-- A jointly stable space of functions lies in the module of cusp forms along `P` exactly when its
-members are cusp forms along `P`. -/
-theorem le_cuspFormsAlongModule_iff {U : GKSubmodule (kFiniteModule I 𝔾f (Subgroup.subtype K∞[d]))}
-    (hU : (kFiniteAction I 𝔾f (Subgroup.subtype K∞[d])).IsStable U) :
+/-- A space of functions stable under the Lie algebra and `K_∞` lies in the module of cusp forms
+along `P` exactly when its members are cusp forms along `P`. Stability under `G(𝔸_{K,f})` is not
+needed, because right translation preserves the cusp forms along `P`. -/
+theorem le_cuspFormsAlongModule_iff
+    {U : GKSubmodule (kFiniteModule I 𝔾f (Subgroup.subtype K∞[d]))} :
     U ≤ d.cuspFormsAlongModule P ↔ ∀ f ∈ U, f.val ∈ d.cuspFormsAlong P := by
-  rw [cuspFormsAlongModule, adelicSmoothFunctions.le_induced_iff hU]
-  simp only [adelicSmoothFunctions.comap_id, AlgHom.id_apply]
+  rw [cuspFormsAlongModule_def, adelicSmoothFunctions.le_induced_iff_of_forall_rightTranslate_mem]
+  · simp only [adelicSmoothFunctions.comap_id, AlgHom.id_apply]
+  · simp only [adelicSmoothFunctions.comap_id, AlgHom.id_apply]
+    exact fun t f hf ↦ rightTranslate_mem_cuspFormsAlong hf (one_mem _) t
 
-/-- A joint intertwiner takes values in the module of cusp forms along `P` exactly when its values
-are cusp forms along `P`. -/
+/-- A morphism of `(𝔤, K_∞)`-modules takes values in the module of cusp forms along `P` exactly when
+its values are cusp forms along `P`. -/
 theorem range_le_cuspFormsAlongModule_iff
-    {F : M.Hom (kFiniteModule I 𝔾f (Subgroup.subtype K∞[d]))}
-    (hF : B.ρ.IsIntertwiningMap (kFiniteAction I 𝔾f (Subgroup.subtype K∞[d])).ρ
-      F.toLieModuleHom.toLinearMap) :
+    {F : M.Hom (kFiniteModule I 𝔾f (Subgroup.subtype K∞[d]))} :
     F.range ≤ d.cuspFormsAlongModule P ↔ ∀ w, (F w).val ∈ d.cuspFormsAlong P := by
-  rw [cuspFormsAlongModule_def, adelicSmoothFunctions.range_le_induced_iff hF]
-  simp only [adelicSmoothFunctions.comap_id, AlgHom.id_apply]
+  simp only [le_cuspFormsAlongModule_iff, GKModule.Hom.mem_range, forall_exists_index,
+    forall_apply_eq_imp_iff]
 
 /-- The members of the joint module are cusp forms along `P`. -/
 theorem mem_cuspFormsAlong_of_mem_cuspFormsAlongModule
     {f : kFiniteFunctions I 𝔾f (Subgroup.subtype K∞[d])} (hf : f ∈ d.cuspFormsAlongModule P) :
     f.val ∈ d.cuspFormsAlong P :=
-  (le_cuspFormsAlongModule_iff (d.isStable_cuspFormsAlongModule P)).mp le_rfl f hf
+  (le_cuspFormsAlongModule_iff (U := d.cuspFormsAlongModule P)).mp le_rfl f hf
 
 /-! ### Constituents -/
 

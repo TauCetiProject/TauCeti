@@ -39,6 +39,7 @@ whole group is `⊥`.
 * `TauCeti.AdelicPoints.constantTerm_zero`, `TauCeti.AdelicPoints.constantTerm_smul` and
   `TauCeti.AdelicPoints.constantTerm_add`: it is linear on continuous functions left invariant under
   the rational points of `N`.
+* `TauCeti.AdelicPoints.constantTerm_comp_mul_right`: it commutes with right translation.
 * `TauCeti.AdelicPoints.constantTerm_bot`: `f_G = f` if the unipotent radical of `G` is trivial.
 * `TauCeti.AdelicPoints.constantTerm_conjugate`: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`.
 * `TauCeti.AdelicPoints.constantTerm_conjugate_eq_zero_iff`: `f_{γPγ⁻¹} = 0` exactly when `f_P = 0`.
@@ -105,6 +106,12 @@ theorem constantTerm_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V]
     (P : HopfIdeal K G) (c : 𝕜) (f : AdelicPoints (𝓞 K) K G → V) :
     constantTerm P (c • f) = c • constantTerm P f :=
   Subgroup.constantTerm_smul _ _ c f
+
+/-- The constant term commutes with right translation. -/
+theorem constantTerm_comp_mul_right (P : HopfIdeal K G) (f : AdelicPoints (𝓞 K) K G → V)
+    (y : AdelicPoints (𝓞 K) K G) :
+    constantTerm P (fun x ↦ f (x * y)) = fun x ↦ constantTerm P f (x * y) := by
+  simp only [constantTerm_def, Subgroup.constantTerm_comp_mul_right]
 
 variable {f : AdelicPoints (𝓞 K) K G → V}
 

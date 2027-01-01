@@ -26,7 +26,9 @@ automorphic forms on `M(𝔸)`, this is the space of functions that Langlands in
 The definition gives the universal property at once: a jointly stable space of functions lies in
 the induced module exactly when its members restrict to elements of `W`
 (`le_induced_iff`), and a joint intertwiner `F` takes values in the induced module exactly when the
-restrictions of the `F v` lie in `W` (`range_le_induced_iff`).
+restrictions of the `F v` lie in `W` (`range_le_induced_iff`). The stability under `D` need not be
+assumed if right translation by `D` preserves the functions which restrict to elements of `W`
+(`le_induced_iff_of_forall_rightTranslate_mem`).
 
 The classical description is by restrictions of translates. If `W` is stable under the Lie algebra
 of `P`, and the Lie algebra of `G` is spanned by the image of that of `P` and by the directions
@@ -91,17 +93,25 @@ variable (κ φ ψ W) in
 theorem isStable_induced : (kFiniteAction I D κ).IsStable (induced κ φ ψ W) :=
   GKModule.CommutingAction.isStable_sSup fun _ hU ↦ hU.1
 
-/-- The members of the induced module restrict to elements of `W`. -/
-theorem comap_mem_of_mem_induced {f : kFiniteFunctions I D κ} (hf : f ∈ induced κ φ ψ W) :
+/-- If all members of the submodules in `S` restrict to elements of `W`, so do those of `sSup S`. -/
+private theorem comap_mem_of_mem_sSup {S : Set (GKSubmodule (kFiniteModule I D κ))}
+    (hS : ∀ U ∈ S, ∀ f ∈ U, comap φ ψ f.val ∈ W) {f : kFiniteFunctions I D κ} (hf : f ∈ sSup S) :
     comap φ ψ f.val ∈ W := by
   let L := W.comap ((comap φ ψ).toLinearMap ∘ₗ (kFiniteFunctions I D κ).incl.toLinearMap)
   have hL (f) : f ∈ L ↔ comap φ ψ f.val ∈ W := by
     rw [Submodule.mem_comap, LinearMap.comp_apply, LieModuleHom.coe_toLinearMap,
       LieSubmodule.incl_apply, AlgHom.toLinearMap_apply]
-  have h : (induced κ φ ψ W).toLieSubmodule.toSubmodule ≤ L := by
-    simp only [induced, GKSubmodule.toLieSubmodule_sSup, LieSubmodule.iSup_toSubmodule]
-    exact iSup₂_le fun U hU f hf ↦ (hL f).2 (hU.2 f (by simpa using hf))
-  exact (hL f).1 (h (by simpa using hf))
+  have h : (sSup S).toLieSubmodule.toSubmodule ≤ L := by
+    simp only [GKSubmodule.toLieSubmodule_sSup, LieSubmodule.iSup_toSubmodule]
+    exact iSup₂_le fun U hU f hf ↦ (hL f).2 (hS U hU f (by simpa using hf))
+  exact (hL f).1 (h (by rwa [LieSubmodule.mem_toSubmodule, GKSubmodule.mem_toLieSubmodule]))
+
+/-- The members of the induced module restrict to elements of `W`. -/
+theorem comap_mem_of_mem_induced {f : kFiniteFunctions I D κ} (hf : f ∈ induced κ φ ψ W) :
+    comap φ ψ f.val ∈ W := by
+  rw [induced] at hf
+  refine comap_mem_of_mem_sSup (fun U hU ↦ ?_) hf
+  exact hU.2
 
 /-- **The universal property of the induced module**: a jointly stable space of functions lies in it
 exactly when the members restrict to elements of `W`. -/
@@ -109,6 +119,29 @@ theorem le_induced_iff {U : GKSubmodule (kFiniteModule I D κ)}
     (hU : (kFiniteAction I D κ).IsStable U) :
     U ≤ induced κ φ ψ W ↔ ∀ f ∈ U, comap φ ψ f.val ∈ W :=
   ⟨fun h _ hf ↦ comap_mem_of_mem_induced (h hf), fun h ↦ le_sSup ⟨hU, h⟩⟩
+
+/-- **The universal property for submodules not assumed to be stable under `D`.** Suppose that right
+translation by `D` preserves the `K`-finite functions which restrict to elements of `W`. Then every
+`(𝔤, K)`-submodule whose members restrict to elements of `W` lies in the induced module. -/
+theorem le_induced_iff_of_forall_rightTranslate_mem {U : GKSubmodule (kFiniteModule I D κ)}
+    (hW : ∀ (t : D) (f : kFiniteFunctions I D κ), comap φ ψ f.val ∈ W →
+      comap φ ψ (rightTranslate I G D (1, t) f.val) ∈ W) :
+    U ≤ induced κ φ ψ W ↔ ∀ f ∈ U, comap φ ψ f.val ∈ W := by
+  refine ⟨fun h _ hf ↦ comap_mem_of_mem_induced (h hf), fun h ↦ ?_⟩
+  -- The sum of all such submodules is stable, since `D` permutes them.
+  let S : Set (GKSubmodule (kFiniteModule I D κ)) := {U | ∀ f ∈ U, comap φ ψ f.val ∈ W}
+  refine (le_sSup (show U ∈ S from h)).trans
+    ((le_induced_iff ?_).2 fun f hf ↦ comap_mem_of_mem_sSup (fun _ hU ↦ hU) hf)
+  refine (GKModule.CommutingAction.isStable_iff _).2 fun t f hf ↦ ?_
+  have hle : sSup S ≤ (sSup S).comap ((kFiniteAction I D κ).toHom t) := by
+    refine sSup_le fun U' hU' f hf ↦ GKSubmodule.mem_comap.2 ?_
+    refine le_sSup (a := (((kFiniteAction I D κ).toHom t).comp U'.incl).range) ?_
+      (GKModule.Hom.mem_range.2 ⟨⟨f, hf⟩, by simp⟩)
+    intro g hg
+    obtain ⟨u, rfl⟩ := GKModule.Hom.mem_range.1 hg
+    have hu := hW t u.val (hU' u.val u.property)
+    simpa [rightTranslate_one_mk] using hu
+  simpa using GKSubmodule.mem_comap.1 (hle hf)
 
 /-- **Intertwiners into the induced module**: a joint intertwiner takes values in the induced module
 exactly when the restrictions of its values lie in `W`. -/

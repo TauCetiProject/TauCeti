@@ -252,11 +252,12 @@ theorem conjugate_le_iff_le_conjugate_inv (I J : HopfIdeal R H)
     conjugate_le_conjugate_iff I (J.conjugate g⁻¹) g
 
 /-- **A rational point that conjugates a closed subgroup into itself normalizes it**, if the
-coordinate ring is Noetherian: otherwise the iterated conjugates of the defining ideal would form
-an infinite strictly ascending chain. -/
+coordinate ring is Noetherian. In terms of defining Hopf ideals, `I ≤ I.conjugate g` says that `g`
+conjugates the subgroup cut out by `I` into itself. -/
 theorem le_conjugate_self_iff [IsNoetherianRing H] {I : HopfIdeal R H}
     {g : WithConv (H →ₐ[R] R)} : I ≤ I.conjugate g ↔ I.conjugate g = I := by
   refine ⟨fun h ↦ (h.eq_of_not_lt fun hlt ↦ ?_).symm, fun h ↦ h.ge⟩
+  -- If `I < I.conjugate g`, the iterated conjugates of `I` form a strictly ascending chain.
   have hmono : StrictMono fun J : HopfIdeal R H ↦ J.conjugate g :=
     strictMono_of_le_iff_le fun J J' ↦ (conjugate_le_conjugate_iff J J' g).symm
   exact not_strictMono_of_wellFoundedGT _ (hmono.strictMono_iterate_of_lt_map hlt)
