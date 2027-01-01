@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Character
+public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ClosedOrbit
 public import TauCeti.AlgebraicGeometry.Quotient.Character
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 
@@ -26,7 +27,13 @@ crossed cocycle `Γ → G(k)` from `χ`.
 
 ## Main results
 
-Let `G` be geometrically reductive over a field `k`. The results below assume that
+* `TauCeti.InvariantWordAlgebra.isClosedRepresentative_iff_hasClosedGaugeOrbit`: the condition on
+  the orbit in terms of the crossed cocycle of a free group.
+* `TauCeti.InvariantWordAlgebra.isClosedRepresentative_evalCocycle_iff`: the values of a crossed
+  cocycle `c` at a tuple are a closed representative of the evaluation at `c` if and only if they
+  have a closed orbit.
+
+Let `G` be geometrically reductive over a field `k`. The other results assume that
 `k` is algebraically closed and that `G` is of finite type.
 
 * `AlgHom.exists_isClosedRepresentative`: each tuple `δ` in `Γ` has a closed
@@ -48,6 +55,7 @@ Let `G` be geometrically reductive over a field `k`. The results below assume th
 public section
 
 open CategoryTheory TauCeti.HopfAlgebra TauCeti.ComoduleAlgebra WithConv
+open TauCeti.crossedCocycleFunctor
 open scoped TensorProduct
 
 universe u v w
@@ -85,6 +93,36 @@ theorem isClosedRepresentative_iff {n : ℕ} {δ : Fin n → Γ} {x : Fin n → 
       ∀ f : invariants 𝐏[k, H] φ hφ n,
         f.val (.of k k) (fun i ↦ ⟨x i, η (δ i)⟩) = χ (ι 𝐏[k, H] φ hφ η δ f) :=
   Iff.rfl
+
+/-- A tuple `x` is a closed representative at `δ` exactly when the crossed cocycle of the free group
+with the values `x` has a closed gauge orbit, and the invariant functions have the values of `χ` at
+`x`. The homomorphism `θ` with the values `η (δ i)` is a variable, so that the criterion applies to
+each form of this homomorphism. -/
+theorem isClosedRepresentative_iff_hasClosedGaugeOrbit {n : ℕ} {δ : Fin n → Γ}
+    {x : Fin n → 𝐏[k, H].obj (.of k k)} {θ : FreeGroup (Fin n) →* Q}
+    (hθ : η.comp (FreeGroup.lift δ) = θ) :
+    IsClosedRepresentative φ hφ χ δ x ↔
+      HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _) (θ := θ) (CrossedCocycle.ofFreeGroup x) ∧
+        ∀ f : invariants 𝐏[k, H] φ hφ n,
+          f.val (.of k k) (fun i ↦ ⟨x i, η (δ i)⟩) = χ (ι 𝐏[k, H] φ hφ η δ f) := by
+  subst hθ
+  exact isClosedRepresentative_iff.trans
+    (and_congr_left' (hasClosedOrbit_tupleEval_iff φ hφ _ x))
+
+/-- The values of a crossed cocycle `c` at a tuple `δ` are a closed representative of the evaluation
+at `c` exactly when they have a closed orbit. -/
+theorem isClosedRepresentative_evalCocycle_iff {c : CrossedCocycle ((φ (.of k k)).comp η)} {n : ℕ}
+    {δ : Fin n → Γ} :
+    IsClosedRepresentative φ hφ (evalCocycle c) δ (fun i ↦ c (δ i)) ↔
+      HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _) (θ := η.comp (FreeGroup.lift δ))
+        (c.comap (FreeGroup.lift δ)) := by
+  have hc : c.comap (FreeGroup.lift δ) = CrossedCocycle.ofFreeGroup fun i ↦ c (δ i) :=
+    (c.comap_eq_ofFreeGroup _).trans <| by simp only [FreeGroup.lift_apply_of]
+  rw [isClosedRepresentative_iff_hasClosedGaugeOrbit rfl, hc]
+  refine and_iff_left fun f ↦ ?_
+  rw [evalCocycle_ι]
+  exact congrArg (f.val (.of k k)) (funext fun i ↦ SemidirectProduct.ext
+    (c.left_toSemidirectHom (δ i)).symm (c.right_toSemidirectHom (δ i)).symm)
 
 /-- The condition on the invariant functions as an equality of characters of the coinvariants. -/
 private theorem isClosedRepresentative_iff_comp_val_eq {n : ℕ} {δ : Fin n → Γ}

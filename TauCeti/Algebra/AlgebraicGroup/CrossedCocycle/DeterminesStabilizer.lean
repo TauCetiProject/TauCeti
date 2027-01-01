@@ -43,6 +43,8 @@ subset larger until the tuple of the values of `c` has a closed orbit.
 * `TauCeti.crossedCocycleFunctor.exists_finset_determinesStabilizer`: the existence of a finite
   subset that determines the stabilizer, for the points of an affine group `Spec H` with `H`
   Noetherian.
+* `TauCeti.crossedCocycleFunctor.exists_smul_eq_iff_forall_exists_smul_apply_eq`: two crossed
+  cocycles are gauge equivalent if their values at each tuple are, for `H` Noetherian.
 
 ## References
 
@@ -229,6 +231,32 @@ theorem exists_finset_determinesStabilizer [IsNoetherianRing H]
     refine (hp x).2 (congrArg (fun y ↦ WithConv.ofConv (A := H →ₐ[k] T) y x.2) (hg x.1 ?_))
     exact Finset.mem_coe.2 (Finset.mem_image_of_mem _ (Finset.mem_coe.1 hx))
   exact WithConv.ext (AlgHom.ext fun h ↦ (hp (γ, h)).1 (hker (Ideal.subset_span ⟨_, rfl⟩)))
+
+include hφ in
+/-- **Gauge equivalence is a condition on tuples.** Let `H` be Noetherian, for example of finite
+type over a field. Two crossed cocycles of `Γ` with values in the rational points of `Spec H` are
+gauge equivalent if and only if, for each tuple `δ` of elements of `Γ`, a gauge transformation moves
+the values of the first at `δ` to those of the second. -/
+theorem exists_smul_eq_iff_forall_exists_smul_apply_eq [IsNoetherianRing H]
+    {c c' : CrossedCocycle (φ (.of k k))} :
+    (∃ g : 𝐏[k, H].obj (.of k k), g • c = c') ↔
+      ∀ (n : ℕ) (δ : Fin n → Γ), ∃ g : 𝐏[k, H].obj (.of k k), ∀ i, (g • c) (δ i) = c' (δ i) := by
+  refine ⟨fun ⟨g, hg⟩ _ _ ↦ ⟨g, fun _ ↦ by rw [hg]⟩, fun h ↦ ?_⟩
+  obtain ⟨S, hS⟩ := exists_finset_determinesStabilizer (hφ := hφ) c
+  let δ (i : Fin S.card) : Γ := S.equivFin.symm i
+  obtain ⟨g, hg⟩ := h S.card δ
+  refine ⟨g, CrossedCocycle.ext fun γ ↦ ?_⟩
+  obtain ⟨g', hg'⟩ := h (S.card + 1) (Fin.snoc δ γ)
+  have hγ : (g' • c) γ = c' γ := by simpa using hg' (Fin.last _)
+  have hδ (i : Fin S.card) : (g' • c) (δ i) = (g • c) (δ i) :=
+    (by simpa using hg' i.castSucc : (g' • c) (δ i) = c' (δ i)).trans (hg i).symm
+  -- The transformation `g⁻¹ * g'` fixes the values of `c` on `S`, so it fixes `c`.
+  have hgg' : (g⁻¹ * g') • c = c := hS.smul_eq fun s hs ↦ by
+    have h := hδ (S.equivFin ⟨s, hs⟩)
+    simp only [δ, Equiv.symm_apply_apply] at h
+    rw [mul_smul, CrossedCocycle.smul_apply, h, ← CrossedCocycle.smul_apply, inv_smul_smul]
+  rw [mul_smul, inv_smul_eq_iff] at hgg'
+  rw [← hγ, hgg']
 
 end Points
 
