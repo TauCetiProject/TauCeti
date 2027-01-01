@@ -63,13 +63,6 @@ For the trivial label, uniqueness up to gauge is
   `exists_forall_ge_not_exists_solution_twist_of_isOfFinAddOrder`: there is no solution if
   `c₁(E)` is a nonzero torsion class.
 
-## Smoothness assumptions
-
-As in `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution`, the principal bundle of `s_ω`
-and its frame map `hs` are assumed smooth. Taubes's 1994 paper does not make these assumptions, and
-the library does not yet prove them, although `j` is smooth here. The module docstring of
-`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac` explains why.
-
 ## References
 
 * C. H. Taubes, *The Seiberg–Witten invariants and symplectic forms*, Math. Res. Lett. 1 (1994),
@@ -86,20 +79,11 @@ noncomputable section
 
 open Bundle Manifold Module CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti
   TauCeti.CliffordAlgebra TauCeti.PrincipalBundle TauCeti.OrthonormalFrameBundle
-open TauCeti.ManifoldTotalSpace (fiberwiseMap)
 open CovariantDerivative (leviCivitaConnection isMetricCompatible_leviCivitaConnection)
 open scoped ContDiff Manifold InnerProductSpace RealInnerProductSpace TensorProduct
   TauCeti.ModuleTopology Real
 
 local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
-local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
-
-local notation "EuclideanOrthogonal" =>
-  unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-
-local notation "IO" => Unitary.model (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-
-local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
 
 /-- The real inner product `Re ⟪·, ·⟫` of the model half-spinors, through which the half-spinor
 fibres carry their real inner products. -/
@@ -170,6 +154,11 @@ local notation "𝔰" => (canonicalSpinCStructure (F := EB) (E := fun x : B ↦ 
   (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF e h₀ h₂ :
     SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4)
 
+/-- The frame map of the canonical `Spinᶜ` structure is smooth. -/
+local notation "h𝔰" =>
+  SmoothAlmostComplexStructure.contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure _ hj hJ₀
+    hF e h₀ h₂
+
 /-- The canonical spinor field `u₀`, abbreviated in this file. -/
 local notation "𝔲[" u "]" => canonicalSpinor
   (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj)
@@ -189,20 +178,13 @@ variable {u : o.HalfSpinModel hQ b ρ hρ 1}
   (he : (e.map b.repr.symm).toBasis.orientation = o)
 
 variable [T2Space B] [CompactSpace B] [IB.Boundaryless]
-  [ContMDiffFiberBundle ∞ SpinC
-    (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P IB IC]
-  {hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
-    (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal)
-      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).frameFiber)}
   {A₀ : SmoothForm (IB.prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos
       (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
       (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P))
     (EuclideanSpace ℝ (Fin 1)) 1}
   [ContMDiffFiberBundle ∞ Circle L IB (𝓡 1)]
-  (hA₀ : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs A₀)
+  (hA₀ : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u A₀)
 
 /-- The Levi-Civita connection form on the orthonormal frames, abbreviated in this file. -/
 local notation "fr" => CovariantDerivative.orthonormalFrameConnectionForm
@@ -212,17 +194,17 @@ local notation "fr" => CovariantDerivative.orthonormalFrameConnectionForm
 /-- The determinant connection `A + 2 a` of the twist, abbreviated in this file. -/
 local notation "tw(" A ", " a ")" => SpinCStructure.detConnectionForm
   (SpinCStructure.twist _ _)
-  (SpinCStructure.twistConnectionForm _ (SpinCStructure.connectionForm _ hs fr A) a)
+  (SpinCStructure.twistConnectionForm _ (SpinCStructure.connectionForm _ h𝔰 fr A) a)
 
 /-- The `Spinᶜ` connection on `W⁺` of the twist by `L` and a connection form is smooth. -/
 local notation "smooth∇ᴸ[" L ", " hA "]" =>
   SpinCStructure.contMDiffCovariantDerivative_connectionForm o hQ b ρ hρ 1
-    (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L hs) _ _
+    (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L h𝔰) _ _
     (isMetricCompatible_leviCivitaConnection IB) hA
 
 /-- The chiral Dirac operator `D_A⁺` of the twist by `L`, over the Levi-Civita connection. -/
 local notation "Dᴸ[" L ", " A "]" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ
-  (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L hs) A
+  (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L h𝔰) A
   (leviCivitaConnection IB B) rfl (isMetricCompatible_leviCivitaConnection IB)
 
 /-- The `Spinᶜ` connection `∇_A` on the positive half-spinors of the twist, over the Levi-Civita
@@ -230,7 +212,7 @@ connection. -/
 local notation "∇ᴸ[" L ", " A "]" => AssociatedBundle.covariantDerivative
   (F := Orientation.HalfSpinModel o hQ b ρ hρ 1)
   (SpinCStructure.connectionForm (SpinCStructure.twist L 𝔰)
-    (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L hs) fr A)
+    (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L h𝔰) fr A)
 
 /-- The Hodge star of two-vectors of the tangent space at `x`, for the orientation induced by the
 canonical `Spinᶜ` structure. -/
@@ -258,10 +240,7 @@ and every Hermitian line `E = L ×_{U(1)} ℂ` with `∫_{PD(c₁(E))} ω ≤ 0`
 
 on `s_ω ⊗ E` is `A = A₀ + 2 a`, `ψ = √r (u₀ ⊗ α)` for a connection `a` on `L` and a smooth section
 `α` of `E` with `|α| = 1` and `∇_a α = 0`. In particular the integral class `c₁(E)` vanishes. The
-threshold `r₀` does not depend on `E`.
-
-The principal bundle of `s_ω` and its frame map are assumed smooth, which the library does not yet
-prove; see the module docstring. -/
+threshold `r₀` does not depend on `E`. -/
 theorem IsCanonicalConnection.exists_forall_ge_eq_vacuum_twist_of_areaHom_nonpos
     (hω : (j.kahlerTwoForm hj).IsClosed) :
     ∃ r₀ > 0, ∀ r ≥ r₀, ∀ (oX : Manifold.Orientation IB B (Fin (2 + 2))),
@@ -314,10 +293,7 @@ include hJV hu hu₁ hA₀ hW he in
 /-- **No large-parameter solutions on a nontrivial label of nonpositive area.** In the setting of
 `exists_forall_ge_eq_vacuum_twist_of_areaHom_nonpos`, there is `r₀ > 0`, independent of the label,
 such that for `r ≥ r₀` the Seiberg–Witten equations on `s_ω ⊗ E` with Taubes's perturbation `η_r`
-have no smooth solution if `∫_{PD(c₁(E))} ω ≤ 0` and `c₁(E) ≠ 0`.
-
-The principal bundle of `s_ω` and its frame map are assumed smooth, which the library does not yet
-prove; see the module docstring. -/
+have no smooth solution if `∫_{PD(c₁(E))} ω ≤ 0` and `c₁(E) ≠ 0`. -/
 theorem IsCanonicalConnection.exists_forall_ge_not_exists_solution_twist_of_areaHom_nonpos
     (hω : (j.kahlerTwoForm hj).IsClosed) :
     ∃ r₀ > 0, ∀ r ≥ r₀, ∀ (oX : Manifold.Orientation IB B (Fin (2 + 2))),
@@ -346,10 +322,7 @@ include hJV hu hu₁ hA₀ hW he in
 `exists_forall_ge_eq_vacuum_twist_of_areaHom_nonpos`, there is `r₀ > 0`, independent of the label,
 such that for `r ≥ r₀` the Seiberg–Witten equations on `s_ω ⊗ E` with Taubes's perturbation `η_r`
 have no smooth solution if `c₁(E)` is a nonzero torsion class of `H²(X; ℤ)`. Every real pairing of
-such a class vanishes, as for the trivial label, which does have solutions.
-
-The principal bundle of `s_ω` and its frame map are assumed smooth, which the library does not yet
-prove; see the module docstring. -/
+such a class vanishes, as for the trivial label, which does have solutions. -/
 theorem IsCanonicalConnection.exists_forall_ge_not_exists_solution_twist_of_isOfFinAddOrder
     (hω : (j.kahlerTwoForm hj).IsClosed) :
     ∃ r₀ > 0, ∀ r ≥ r₀, ∀ (oX : Manifold.Orientation IB B (Fin (2 + 2))),

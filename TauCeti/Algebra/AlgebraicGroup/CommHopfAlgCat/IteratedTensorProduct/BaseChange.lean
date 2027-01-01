@@ -59,8 +59,7 @@ private theorem isIso_iteratedTensorProductDesc_baseChangeMap :
       simp only [Function.comp, Pi.map_apply, r, e, e', f]
       rw [CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc,
         baseChangePointsMulEquiv_mapDomain,
-        CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_apply,
-        mapDomain_eq_pointsFunctor_map]
+        CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain]
     rw [eq]
     exact e'.bijective.comp (baseChangePointsMulEquiv A (iteratedTensorProduct k H)).bijective
   exact isIso_of_isIso_mapPointsFunctor f

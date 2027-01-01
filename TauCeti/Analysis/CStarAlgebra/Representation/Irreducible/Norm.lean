@@ -27,9 +27,10 @@ For unital `A` the representation is the GNS representation of a pure state
 choose a pure state `φ` with `φ (a⋆ a) = ‖a‖²`
 (`TauCeti.exists_mem_extremePoints_stateSpace_apply_star_mul_self_eq_norm_sq`). Its
 GNS representation is irreducible, and its cyclic unit vector `Ω` satisfies
-`‖π_φ(a) Ω‖² = φ (a⋆ a) = ‖a‖²`. For nonunital `A`, apply this to `a` in the unitization and
-restrict the representation to `A`. The restriction is still irreducible because it does not
-vanish at `a` (`NonUnitalStarAlgHom.IsIrreducible.comp_inrNonUnitalStarAlgHom`).
+`‖π_φ(a) Ω‖² = φ (a⋆ a) = ‖a‖²`. For nonunital `A` and `a ≠ 0`, apply this to `a` in the unitization
+and restrict the representation to `A`. The restriction is still irreducible because it does not
+vanish at `a` (`NonUnitalStarAlgHom.IsIrreducible.comp_inrNonUnitalStarAlgHom`). For `a = 0`, take
+the irreducible representation obtained from any nonzero element of `A`.
 
 ## References
 

@@ -11,7 +11,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Functoriality
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.ToMultiplicative
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Rational
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The dual group of a torus with its Galois action
@@ -32,7 +34,9 @@ is split.
 
 * `TauCeti.TorusCommHopfAlgCat.dualAction_eq_one_iff`: over a nontrivial ring, the action is trivial
   if and only if the torus is split.
-* `TauCeti.TorusCommHopfAlgCat.isOpen_ker_dualAction`: the action has open kernel.
+* `TauCeti.TorusCommHopfAlgCat.isOpen_ker_dualAction`,
+  `TauCeti.TorusCommHopfAlgCat.finite_range_dualAction`: the action has open kernel and finite
+  image.
 * `TauCeti.TorusCommHopfAlgCat.dualSign_eq_one_iff`: the sign character of a torus of rank at most
   one is trivial if and only if the torus is split.
 * `TauCeti.TorusCommHopfAlgCat.dualAction_hom_comp_mapDomain`: a homomorphism of tori induces an
@@ -93,6 +97,10 @@ theorem isOpen_ker_dualAction :
   refine Subgroup.isOpen_mono (fun σ hσ ↦ ?_) ((galoisLatticeProperty_iff_isOpen_ker k _).1 h).2
   rw [Rep.of_ρ, MonoidHom.mem_ker] at hσ
   exact MonoidHom.ker_le_ker_diagonalizableAction _ R (MulEquiv.ext fun y ↦ by simp [hσ])
+
+/-- The absolute Galois group acts on the dual group of a torus through a finite quotient. -/
+instance finite_range_dualAction : Finite (T.dualAction R).range :=
+  ((T.dualAction R).finite_range_of_isOpen_ker (T.isOpen_ker_dualAction R)).to_subtype
 
 section Sign
 

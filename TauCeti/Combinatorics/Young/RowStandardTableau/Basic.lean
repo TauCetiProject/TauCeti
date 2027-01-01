@@ -254,10 +254,8 @@ theorem RowStandardTableau.sigma_rowCount_injective :
     | zero => simp
     | succ i => rw [← hsum T.toTableau (le_max_left _ ν.card),
         ← hsum U.toTableau (le_max_right μ.card _), h]
-  obtain rfl : μ = ν := YoungDiagram.rowLen_injective <| funext fun i => by
-    have := htake (i + 1)
-    rwa [YoungDiagram.sum_take_succ_rowLens, YoungDiagram.sum_take_succ_rowLens, htake i,
-      Nat.add_left_cancel_iff] at this
+  obtain rfl : μ = ν := YoungDiagram.eq_iff_forall_sum_range_rowLen_eq.mpr fun i => by
+    simpa only [YoungDiagram.sum_take_rowLens] using htake i
   obtain rfl : T = U :=
     rowIndex_injective (rowIndex_eq_of_rowCount_eq fun m _ i _ => h m i)
   rfl
