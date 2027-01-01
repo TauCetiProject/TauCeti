@@ -20,8 +20,9 @@ its Paley digraph has an arc `x → y` exactly when the quadratic character of `
 It is a tournament exactly when `q ≡ 3 (mod 4)`.
 
 If `quadraticPatternError q n < q`, a new vertex can be assigned outgoing and incoming
-arcs to two disjoint sets of total size at most `n`. In particular
-`n ^ 2 * 4 ^ (n - 1) < q` suffices. Outside the tournament case the reverse arcs may also occur.
+arcs to two disjoint sets of total size at most `n`. This means `q > 5` for `n = 2` and `q > 25`
+for `n = 3`, and `n ^ 2 * 4 ^ (n - 1) < q` suffices for every `n`. Outside the tournament case the
+reverse arcs may also occur.
 
 ## References
 

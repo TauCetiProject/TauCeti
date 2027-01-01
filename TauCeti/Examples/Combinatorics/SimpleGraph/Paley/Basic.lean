@@ -60,6 +60,17 @@ abbrev F9 : Type := QuadraticAlgebra (ZMod 3) (-1) 0
 theorem card_F9 : Fintype.card F9 = 9 :=
   rfl
 
+/-- `2` is not a square in `𝔽₅`, so adjoining a square root of `2` gives a field. -/
+instance : Fact (¬IsSquare (2 : ZMod 5)) := ⟨by decide⟩
+
+/-- The field `𝔽₂₅ = 𝔽₅[√2]`, as Mathlib's quadratic algebra over `ZMod 5`. Its elements are pairs
+`a + b √2` of elements of `ZMod 5`, so equalities in it can be decided by evaluation. -/
+abbrev F25 : Type := QuadraticAlgebra (ZMod 5) 2 0
+
+/-- `𝔽₂₅` has `25` elements. -/
+theorem card_F25 : Fintype.card F25 = 25 :=
+  rfl
+
 /-! ### The graph -/
 
 -- Over `𝔽₅` the nonzero squares are `1` and `4`, and the Paley graph is the pentagon.
