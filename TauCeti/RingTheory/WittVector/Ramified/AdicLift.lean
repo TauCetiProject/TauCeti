@@ -56,6 +56,8 @@ For `O = ℤ_p` and `π = p` this is the statement for `p`-typical Witt vectors 
 * `TauCeti.RamifiedWittVector.ringHom_ext_coeff_zero`: ring maps `W_π(B) → W_π'(A)` are
   determined by the image of `π` and by the zeroth Witt coordinate, if that of the image of `π` is
   zero.
+* `TauCeti.RamifiedWittVector.algHom_ext_teichmuller`: `O`-algebra maps `W_π(A) → R` into a
+  `π`-adically separated `R` are determined by their values on Teichmüller representatives.
 * `TauCeti.RamifiedWittVector.eq_adicLift`: uniqueness of the lift.
 * `TauCeti.RamifiedWittVector.pow_dvd_adicLift_sub_sum`: the lift in Teichmüller expansions.
 * `TauCeti.RamifiedWittVector.pow_dvd_adicLift_iff`: the lift is strict for the filtrations.
@@ -119,6 +121,20 @@ theorem ringHom_ext_coeff_zero {O' : Type*} [CommRing O'] [IsLocalRing O']
       (algebraMap_dvd_natCard_residueField (A := W B) (Fact.out : maximalIdeal O = _).le)
   · rw [RingHom.comp_apply, RingHom.comp_apply, Ideal.Quotient.eq, mem_verschiebungIdeal_iff,
       sub_coeff_zero, H, sub_self]
+
+/-- **Maps out of `W_π(A)` are determined on Teichmüller representatives.** If `π` vanishes in `A`
+and every element of `A` is a `q`-th power, two `O`-algebra maps from `W_π(A)` to a `π`-adically
+separated `O`-algebra are equal as soon as they agree on Teichmüller representatives. -/
+theorem algHom_ext_teichmuller [IsHausdorff (Ideal.span {algebraMap O R π}) R]
+    (hπ : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q) {g h : W A →ₐ[O] R}
+    (H : ∀ a, g (teichmuller a) = h (teichmuller a)) : g = h :=
+  algHom_ext_of_mk_eq hπ hA fun x ↦ by
+    -- modulo `π`, the value at `x` is the value at the Teichmüller representative of `x.coeff 0`
+    have hmk (f : W A →ₐ[O] R) :
+        Ideal.Quotient.mk 𝔭 (f (teichmuller (x.coeff 0))) = Ideal.Quotient.mk 𝔭 (f x) := by
+      rw [Ideal.Quotient.eq, ← map_sub, Ideal.mem_span_singleton, ← f.commutes]
+      exact map_dvd f ((algebraMap_dvd_iff_coeff_zero_eq_zero hπ hA).2 (by simp))
+    rw [← hmk g, H, hmk h]
 
 section Existence
 
