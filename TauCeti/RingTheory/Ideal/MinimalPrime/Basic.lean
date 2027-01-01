@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
+public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.Algebra.Algebra.Pi
+import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 
 /-!
 # Minimal primes, radicals and domains
@@ -42,6 +44,8 @@ associated).
   minimal prime is zero.
 * `Ideal.comap_mem_minimalPrimes_of_ringEquiv`, `minimalPrimes.equivOfRingEquiv`: a ring
   isomorphism `A ≃+* B` identifies the minimal primes of `A` with those of `B`.
+* `Ideal.exists_mem_minimalPrimes_liesOver`: an ideal lying over a prime `p` has a minimal prime
+  lying over `p`.
 * `Ideal.minimalPrimes_span_singleton_mul`: in a domain, the minimal primes over the ideal of a
   product `p * q` of two primes are `(p)` and `(q)`.
 * `TauCeti.isTorsionFree_of_algebraMap_quotient_minimalPrimes_ne_zero`: a reduced algebra in whose
@@ -96,6 +100,17 @@ theorem comap_mem_minimalPrimes_of_ringEquiv {A B : Type*} [CommSemiring A] [Com
       hq (Ideal.mem_comap.mp hy)
   simpa only [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply] using
     hp.2 ⟨Ideal.comap_isPrime q _, bot_le⟩ hle (Ideal.mem_comap.mp hx)
+
+/-- An ideal `P` lying over a prime `p` has a minimal prime lying over `p`. -/
+theorem exists_mem_minimalPrimes_liesOver {R S : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] (p : Ideal R) [p.IsPrime] (P : Ideal S) [P.LiesOver p] :
+    ∃ Q ∈ P.minimalPrimes, Q.LiesOver p := by
+  -- `p` is the only minimal prime over `P ∩ R = p`, so it is the contraction of one over `P`.
+  have hp : p ∈ (P.under R).minimalPrimes := by
+    rw [← over_def P p, minimalPrimes_eq_subsingleton_self]
+    exact Set.mem_singleton p
+  obtain ⟨Q, hQ, hQp⟩ := exists_minimalPrimes_comap_eq (algebraMap R S) p hp
+  exact ⟨Q, hQ, ⟨hQp.symm⟩⟩
 
 /-- In a domain, the minimal primes over the ideal of a product `p * q` of two prime elements are
 exactly the ideals of `p` and of `q`. If `p` and `q` are associated, these two ideals coincide. -/

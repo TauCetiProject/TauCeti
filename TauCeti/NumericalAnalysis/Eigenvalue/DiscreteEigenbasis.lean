@@ -196,11 +196,12 @@ theorem eq_rayleighMinMax (h : P.IsDiscreteEigenbasis L w μ) {k : ℕ} (hk : k 
   · -- The `wᵢ` satisfy the eigenvalue equations tested with `v ∈ M ≤ L`.
     simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, ContinuousLinearMap.coe_coe,
       energy_def] using re_apply_self_le_mul_norm_sq_of_mem_span (B := P.form.toLinearMap₁₂)
-        (J := (P.inclusion : V →ₗ[𝕜] H)) (fun i hi ↦ h.monotoneOn (hi.trans_lt hk) hk hi)
+        (J := (P.inclusion : V →ₗ[𝕜] H))
+        (fun i : Fin (k + 1) ↦ h.monotoneOn (i.is_le.trans_lt hk) hk i.is_le)
         (by simpa only [ContinuousLinearMap.coe_coe] using h.orthonormal_of_le hk)
-        (fun i hi ↦ by
+        (fun i ↦ by
           simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
-            ContinuousLinearMap.coe_coe] using h.form_apply i (hi.trans_lt hk) v (hML hv)) hv
+            ContinuousLinearMap.coe_coe] using h.form_apply i (i.is_le.trans_lt hk) v (hML hv)) hv
 
 /-- **Discrete eigenvalues are upper bounds.** Let `j u₀, j u₁, …` be a Hilbert basis of `H` formed
 by variational eigenvectors with nondecreasing eigenvalues `λₖ`. Then `λₖ ≤ μₖ` for

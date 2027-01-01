@@ -350,6 +350,14 @@ theorem extendScalarsAlgebraMapIso_hom_naturality {M N : ModuleCat.{w} R} (φ : 
   rw [← Iso.inv_comp_eq, ← extendScalarsAlgebraMapIso_inv_naturality_assoc, Iso.inv_hom_id,
     Category.comp_id]
 
+/-- Naturality of the scalar extension identification, evaluated on an element: the base change of
+`φ` corresponds to the extension of scalars of `φ`. -/
+theorem baseChange_extendScalarsAlgebraMapIso_hom_apply {M N : ModuleCat.{w} R} (φ : M ⟶ N)
+    (z : (extendScalars (algebraMap R S)).obj M) :
+    φ.hom.baseChange S ((extendScalarsAlgebraMapIso M).hom z) =
+      (extendScalarsAlgebraMapIso N).hom ((extendScalars (algebraMap R S)).map φ z) :=
+  (ConcreteCategory.congr_hom (extendScalarsAlgebraMapIso_hom_naturality φ) z).symm
+
 end AlgebraMap
 
 /-- Morphisms between extensions of scalars along a surjective ring map lift if the
@@ -721,12 +729,14 @@ theorem ExtendScalars.map_basis {M N : ModuleCat.{w} R} {α β : Type*} [Fintype
   simp only [ExtendScalars.basis_apply, ExtendScalars.map_oneTmul, hg, map_sum, map_smulₛₗ]
 
 /-- With `S` an `R`-algebra through `f`, the span of `1 ⊗ P` is the base change of `P`. -/
-private theorem ExtendScalars.span_image_oneTmul_eq_baseChange {M : ModuleCat.{w} R}
+theorem ExtendScalars.span_image_oneTmul_eq_baseChange {M : ModuleCat.{w} R}
     (P : Submodule R M) :
     letI := f.toAlgebra
     Submodule.span S (ExtendScalars.oneTmul f M '' P) = P.baseChange S := by
   let := f.toAlgebra
   rw [Submodule.baseChange_eq_span, Submodule.map_coe]
+  -- For `f.toAlgebra`, `(extendScalars f).obj M` is by definition `S ⊗[R] M`, and
+  -- `1 ⊗ₜ[R,f] m` is `1 ⊗ₜ[R] m`.
   exact congrArg _ (Set.image_congr fun m _ ↦ ExtendScalars.oneTmul_apply f M m)
 
 /-- For a direct sum decomposition `M = P ⊕ Q`, the extension of scalars along `f` is the direct

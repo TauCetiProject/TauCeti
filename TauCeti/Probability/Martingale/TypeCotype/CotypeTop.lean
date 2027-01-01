@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Martingale.TypeCotype
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.Probability.Martingale.MaximalInequality.Family
 
 /-!

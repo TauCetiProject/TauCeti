@@ -25,6 +25,8 @@ hypersurface, so it is a bilinear form at each point and not a nondegenerate met
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isSymm_inducedForm`: it is symmetric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.mem_ker_inducedForm_iff`: its radical consists of
   the tangent vectors whose image is orthogonal to the tangent image.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.injective_mfderiv_of_nondegenerate_inducedForm`:
+  where the induced form is nondegenerate, the differential is injective.
 -/
 
 public section
@@ -64,5 +66,12 @@ theorem mem_ker_inducedForm_iff {v : TangentSpace J y} :
     v ∈ LinearMap.ker (g.inducedForm J F y) ↔
       ∀ w : TangentSpace J y, g (F y) (mfderiv J I F y v) (mfderiv J I F y w) = 0 := by
   simp [LinearMap.ext_iff]
+
+variable {g F y} in
+/-- Where the induced form is nondegenerate, the differential is injective. -/
+theorem injective_mfderiv_of_nondegenerate_inducedForm (h : (g.inducedForm J F y).Nondegenerate) :
+    Function.Injective (mfderiv J I F y) :=
+  (injective_iff_map_eq_zero _).2 fun v hv ↦ h.1 v fun w ↦ by
+    rw [inducedForm_apply, hv, map_zero, zero_apply]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

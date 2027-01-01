@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.ButcherTree.Labelling
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
 public import TauCeti.RingTheory.PowerSeries.TreeFunction
 import TauCeti.Combinatorics.ButcherTree.Finite
-import TauCeti.RingTheory.PowerSeries.DifferentialEquation
+import TauCeti.RingTheory.PowerSeries.DifferentialEquation.Basic
 import TauCeti.RingTheory.PowerSeries.Expand
 
 /-!

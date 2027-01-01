@@ -320,13 +320,17 @@ theorem baseChangePointMulEquiv_comp_abelJacobi_jacobianBaseChangeIso_hom
             (jacobianRepresentableBy (pullback.fst _ f)) ≫
           AbelianVariety.Hom.toOverHom (jacobianBaseChangeIso f K).hom) =
       baseChangePointToBase f _ x ≫ abelJacobi f hx₀ (jacobianRepresentableBy f) := by
-  rw [AbelianVariety.baseChangePointMulEquiv_apply, Category.assoc, Category.assoc,
-    ← AbelianVariety.isoToOver_hom, isoToOver_jacobianBaseChangeIso]
+  apply Over.OverMorphism.ext
+  rw [Over.homMulEquivOfIsPullback_apply_left, AbelianVariety.baseChangeπ_def,
+    ← Over.eqToHom_left ((jacobian f).baseChange_toOver K), ← Category.assoc, ← Over.comp_left]
+  rw [← AbelianVariety.isoToOver_hom, isoToOver_jacobianBaseChangeIso]
   simp only [Iso.trans_hom, eqToIso.hom, Functor.mapIso_hom, eqToHom_map, Category.assoc,
     eqToHom_trans]
-  -- The remaining `eqToHom`s are transports along `jacobian_toOver`, which holds by `rfl`, so the
-  -- goal is the statement for `picardComponentBaseChangeIso`.
-  exact homEquiv_symm_comp_abelJacobi_baseChange f hx₀ _ x
+  have h := Over.OverMorphism.ext_iff.mp (homEquiv_symm_comp_abelJacobi_baseChange f hx₀ _ x)
+  rw [Over.mapPullbackAdj_homEquiv_symm_left] at h
+  -- The two transports along `jacobian_toOver` reduce to identities by reflexivity,
+  -- and `jacobianRepresentableBy` is `picardComponentZeroRepresentableBy` by definition.
+  exact h
 
 end BaseChange
 

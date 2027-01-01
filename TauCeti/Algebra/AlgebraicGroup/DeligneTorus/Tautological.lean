@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
-public import TauCeti.Algebra.AlgebraicGroup.Representation.WeilRestriction
-public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Regular
 import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
@@ -19,10 +18,10 @@ points over a commutative `ℝ`-algebra `R` are the units of `ℂ ⊗[ℝ] R`
 multiplication. On real points `z ∈ S(ℝ) = ℂˣ` this is `v ↦ z * v`. This is the representation
 `H₁(E, ℝ)` of an elliptic curve `E = ℂ / Λ`, with `Λ ⊗ ℝ = ℂ`.
 
-As a comodule, the representation is the Weil restriction
-(`TauCeti.Algebra.WeilRestriction.comodule`) of the character of `𝔾ₘ` over `ℂ` on `ℂ`, with
-coaction `v ↦ v ⊗ T`. Its coaction is `v ↦ v ⊗ u` for the universal point `u` of `S`, a unit of
-`ℂ ⊗[ℝ] S` that is group-like over `ℂ`
+As a comodule, the representation is the regular representation of `Res_{ℂ/ℝ} 𝔾ₘ`
+(`TauCeti.Algebra.WeilRestriction.multiplicativeGroupComodule`), that is, the Weil restriction of
+the character of `𝔾ₘ` over `ℂ` on `ℂ`, with coaction `v ↦ v ⊗ T`. Its coaction is `v ↦ v ⊗ u` for
+the universal point `u` of `S`, a unit of `ℂ ⊗[ℝ] S` that is group-like over `ℂ`
 (`TauCeti.Algebra.WeilRestriction.isGroupLikeElem_multiplicativeGroupPoints_toConv`).
 
 Its complexification `ℂ ⊗[ℝ] ℂ ≃ ℂ × ℂ`, `a ⊗ v ↦ (a * v, a * conj v)`
@@ -106,14 +105,19 @@ theorem lTensor_universalGroupLike {R : Type*} [CommRing R] [Algebra ℝ R]
   rw [h, Units.coe_map, MonoidHom.coe_ofClass, val_universalGroupLike]
 
 /-- **The tautological representation of the Deligne torus** on `ℂ`, as an `S`-comodule: the
-Weil restriction (`WeilRestriction.comodule`) of the character `v ↦ v ⊗ T` of `𝔾ₘ` over `ℂ`. Its
+regular representation of `Res_{ℂ/ℝ} 𝔾ₘ` (`WeilRestriction.multiplicativeGroupComodule`). Its
 coaction is `v ↦ v ⊗ u` for the universal point `u` of `S`
 (`tautologicalComodule_coact_apply`), and a point of `S` acts by multiplication by its unit
 (`comm_endOfPoint_tautologicalComodule`). -/
 @[instance_reducible]
 noncomputable def tautologicalComodule : Comodule ℝ S ℂ :=
-  letI := Comodule.groupLike (R := ℂ) (C := ℂ[T;T⁻¹]) (M := ℂ) (MultiplicativeGroup.groupLikeT ℂ)
-  WeilRestriction.comodule ℝ ℂ ℂ[T;T⁻¹] ℂ
+  WeilRestriction.multiplicativeGroupComodule ℝ ℂ
+
+/-- The tautological representation of the Deligne torus is the regular representation of
+`Res_{ℂ/ℝ} 𝔾ₘ`. -/
+theorem tautologicalComodule_def :
+    tautologicalComodule = WeilRestriction.multiplicativeGroupComodule ℝ ℂ :=
+  (rfl)
 
 /-- The coaction of the tautological comodule is `v ↦ v ⊗ u`, read in `ℂ ⊗[ℝ] S` through
 `ℂ ⊗[ℂ] (ℂ ⊗[ℝ] S) ≃ ℂ ⊗[ℝ] S`. -/
@@ -121,36 +125,18 @@ theorem tautologicalComodule_coact_apply (v : ℂ) :
     tautologicalComodule.coact v =
       TensorProduct.AlgebraTensorModule.cancelBaseChange ℝ ℂ ℂ ℂ S
         (v ⊗ₜ[ℂ] (universalGroupLike : ℂ ⊗[ℝ] S)) := by
-  let _ := Comodule.groupLike (R := ℂ) (C := ℂ[T;T⁻¹]) (M := ℂ) (MultiplicativeGroup.groupLikeT ℂ)
-  rw [tautologicalComodule, WeilRestriction.comodule_coact_apply, Comodule.groupLike_coact_apply]
-  simp [MultiplicativeGroup.groupLikeT_val, val_universalGroupLike, WeilRestriction.homEquiv_apply]
+  rw [tautologicalComodule_def, val_universalGroupLike, coe_pointsMulEquiv,
+    ← WeilRestriction.multiplicativeGroupPoints_apply]
+  exact WeilRestriction.multiplicativeGroupComodule_coact_apply v
 
 /-- **Multiplication by a complex number is an endomorphism of the tautological representation**:
 `v ↦ z * v` commutes with the coaction of `tautologicalComodule`. -/
 theorem map_mulLeft_comp_tautologicalComodule_coact (z : ℂ) :
     TensorProduct.map (LinearMap.mulLeft ℝ z) LinearMap.id ∘ₗ tautologicalComodule.coact =
       tautologicalComodule.coact ∘ₗ LinearMap.mulLeft ℝ z := by
-  have hsmul (y : ℂ ⊗[ℝ] S) :
-      TensorProduct.map (LinearMap.mulLeft ℝ z) LinearMap.id y = z • y := by
-    induction y using TensorProduct.inductionOn with
-    | tmul a s => simp [TensorProduct.smul_tmul']
-    | add y y' hy hy' => simp only [map_add, smul_add, hy, hy']
-  ext v
-  simp only [LinearMap.comp_apply, hsmul, LinearMap.mulLeft_apply,
-    tautologicalComodule_coact_apply, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul]
-
-/-- The point action of the tautological comodule at a point `g`, on a pure tensor, as a
-computation with an arbitrary element `t` in place of the universal point. -/
-private theorem comm_smul_comm_lTensor_cancelBaseChange {R : Type*} [CommRing R] [Algebra ℝ R]
-    (g : S →ₐ[ℝ] R) (a : R) (v : ℂ) (t : ℂ ⊗[ℝ] S) :
-    Algebra.TensorProduct.comm ℝ R ℂ (a • TensorProduct.comm ℝ ℂ R
-        (LinearMap.lTensor ℂ g.toLinearMap
-          (TensorProduct.AlgebraTensorModule.cancelBaseChange ℝ ℂ ℂ ℂ S (v ⊗ₜ[ℂ] t)))) =
-      Algebra.TensorProduct.lTensor (S := ℂ) ℂ g t * (v ⊗ₜ[ℝ] a) := by
-  induction t using TensorProduct.inductionOn with
-  | add t t' ht ht' => simp only [TensorProduct.tmul_add, map_add, smul_add, add_mul, ht, ht']
-  | tmul c s =>
-    simp [TensorProduct.smul_tmul', Algebra.TensorProduct.tmul_mul_tmul, mul_comm]
+  rw [tautologicalComodule_def, ← WeilRestriction.multiplicativeGroupMulLeft_toLinearMap]
+  let _ := WeilRestriction.multiplicativeGroupComodule ℝ ℂ
+  exact (WeilRestriction.multiplicativeGroupMulLeft ℝ z).map_coact
 
 /-- **A point of `S` acts on the tautological representation by multiplication**: a point `g`
 with values in `R` acts on `R ⊗[ℝ] ℂ ≃ ℂ ⊗[ℝ] R` by multiplication by its unit
@@ -160,13 +146,9 @@ theorem comm_endOfPoint_tautologicalComodule {R : Type*} [CommRing R] [Algebra �
     letI := tautologicalComodule
     Algebra.TensorProduct.comm ℝ R ℂ (Comodule.endOfPoint ℂ g.ofConv y) =
       pointsMulEquiv R g * Algebra.TensorProduct.comm ℝ R ℂ y := by
-  let _ := tautologicalComodule
-  induction y using TensorProduct.inductionOn with
-  | add y y' hy hy' => simp only [map_add, mul_add, hy, hy']
-  | tmul a v =>
-    rw [Comodule.endOfPoint_tmul, tautologicalComodule_coact_apply,
-      comm_smul_comm_lTensor_cancelBaseChange, lTensor_universalGroupLike,
-      Algebra.TensorProduct.comm_tmul]
+  rw [tautologicalComodule_def, coe_pointsMulEquiv,
+    ← WeilRestriction.multiplicativeGroupPoints_apply]
+  exact WeilRestriction.comm_endOfPoint_multiplicativeGroupComodule g y
 
 /-- **A real point `z ∈ S(ℝ) = ℂˣ` acts on `ℂ` by multiplication by `z`.** -/
 theorem endOfPoint_real_tautologicalComodule (f : WithConv (S →ₐ[ℝ] ℝ)) (v : ℂ) :
