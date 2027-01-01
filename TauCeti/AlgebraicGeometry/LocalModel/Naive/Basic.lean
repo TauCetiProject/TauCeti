@@ -28,12 +28,14 @@ This file constructs this scheme over an arbitrary commutative ring `R` from the
 `TauCeti.AlgebraicGeometry.NaiveModelDatum`, which one obtains from an EL or PEL datum by choosing
 bases. By periodicity the family is determined by the quotients of the finitely many lattices of a
 determining segment of the chain, and bases of these lattices identify all of them with one module
-`M`. The inclusions of the segment and its periodicity isomorphisms become endomorphisms
-`trans a` of `M`, the action on the `i`th lattice of a finite family of generators of the
-`ℤ_p`-module `O` becomes a family `act i k` of endomorphisms, and the pairings of the lattices with
-their duals become bilinear forms `form b`. An EL datum is the case without forms. The
-coordinate-free lattice chains are not treated here. For the comparison of the generic fibre with a
-product of Grassmannians see `TauCeti.AlgebraicGeometry.LocalModel.Naive.GenericFiber`, and
+`M`. The inclusions of the segment and its periodicity isomorphisms become endomorphisms `trans a`
+of `M`, the action on the `i`th lattice of a finite family of generators of the `ℤ_p`-module `O`
+becomes a family `act i k` of endomorphisms, and the pairings of the lattices with their duals
+become bilinear forms `form b`. An EL datum is the case without forms; the data of a periodic
+system of modules for an EL datum, and the points in terms of its modules, are in
+`TauCeti.AlgebraicGeometry.LocalModel.Naive.PeriodicSystem`. For the comparison of the generic
+fibre with a product of Grassmannians see
+`TauCeti.AlgebraicGeometry.LocalModel.Naive.GenericFiber`, and
 `TauCeti.AlgebraicGeometry.LocalModel.Naive.Polarized` for data with forms.
 
 The quotients are represented by their kernels `N i`, points of the Grassmannian of `M`. All

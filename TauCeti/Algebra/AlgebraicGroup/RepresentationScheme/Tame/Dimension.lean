@@ -10,10 +10,10 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Basic
 public import TauCeti.GroupTheory.SpecificGroups.TameGroup
 import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Tame.TwistedInertia
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.Points
 import TauCeti.AlgebraicGeometry.GroupAction.TwistedInertia
 import TauCeti.AlgebraicGeometry.Over
 import TauCeti.AlgebraicGeometry.ResidueField
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
 # The dimension of the scheme of representations of the tame group
@@ -55,7 +55,7 @@ variable {k : Type u} [Field k] {A : Type u} [CommRing A] [_root_.HopfAlgebra k 
 /-- A rational point of `G`, as a global point of the space of the conjugation action. -/
 private noncomputable def rationalPoint (v : WithConv (A →ₐ[k] k)) :
     𝟙_ (Over (Spec (.of k))) ⟶ ConjSpace ((Spec (.of A)).asOver (Spec (.of k))) :=
-  (specSectionsMulEquiv k _).symm (Spec.mapMulEquiv v) ≫ (ConjSpace.iso _).inv
+  v.toGroupSection ≫ (ConjSpace.iso _).inv
 
 /-- The base change of a rational point to an algebra `E`. -/
 private theorem toUnit_comp_rationalPoint (E : Type u) [CommRing E] [Algebra k E]
@@ -64,7 +64,7 @@ private theorem toUnit_comp_rationalPoint (E : Type u) [CommRing E] [Algebra k E
       Spec.mapMulEquiv (AlgHom.mapValue (Algebra.ofId k E) v) ≫ (ConjSpace.iso _).inv := by
   rw [rationalPoint, ← CommHopfAlgCat.specMap_comp_mapMulEquiv, Category.assoc, ← comp_toUnit_assoc
       ((Spec.map (CommRingCat.ofHom (Algebra.ofId k E).toRingHom)).asOver (Spec (.of k))),
-    reassoc_of% toUnit_comp_specSectionsMulEquiv_symm]
+    WithConv.toUnit_comp_toGroupSection_eq_mapMulEquiv_assoc]
 
 /-- If the value at `τ` of the representation attached to `φ` is `g * v * g⁻¹` for a rational point
 `v`, then the orbit morphism of `v` carries `g` to the image of this representation in the space of
