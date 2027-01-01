@@ -14,6 +14,7 @@ import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.Fintype.Pi
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.Probability.Independence.IdenticallyDistributed
 
 /-!
 # Pairing finite random sums
@@ -303,6 +304,14 @@ theorem IsUnitLaw.biorthogonalAt_self [IsProbabilityMeasure ν] (hν : IsUnitLaw
     TauCeti.BiorthogonalAt ξ ξ p μ :=
   hi.biorthogonalAt_self_of_hasLaw hξ (hν.memLp_id p) (hν.memLp_id _) hν.integral_id
     hν.integral_norm_sq
+
+/-- The coordinates of a finite product of a unit probability law are their own biorthogonal
+tests at every exponent, including both endpoints. -/
+theorem IsUnitLaw.biorthogonalAt_eval [Fintype ι] [IsProbabilityMeasure ν] (hν : IsUnitLaw ν)
+    (p : ℝ≥0∞) : TauCeti.BiorthogonalAt (fun (i : ι) (z : ι → 𝕜) ↦ z i) (fun i z ↦ z i) p
+      (Measure.pi fun _ ↦ ν) := by
+  have hi := ν.isIndependentIdenticallyDistributed_eval_pi (ι := ι)
+  exact hν.biorthogonalAt_self (fun _ _ hij ↦ hi.indepFun hij) hi.hasLaw p
 
 /-- Pairwise independent coordinates with a common standard Gaussian law are their own
 biorthogonal tests at every exponent strictly between one and infinity. At either endpoint one

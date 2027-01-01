@@ -108,4 +108,20 @@ theorem exists_lawNorm_le_mul_of_cot_lt_top (hν : SymmetricLaw 𝕜 id ν) (hu 
     hu.lawNorm_le_LpAddConst_mul_johnNirenbergFactor_mul (zero_lt_one.trans_le ha)
       (ENNReal.toReal_pos hp hp') x
 
+/-- At finite cotype, random sums with a symmetric law with all moments are dominated by unit sums,
+at exponents `p ≠ ∞` for the symmetric law and `s ≠ 0` for the unit law. -/
+theorem exists_lawNorm_le_mul_lawNorm (hν : SymmetricLaw 𝕜 id ν)
+    (hm : ∀ r : ℝ≥0∞, r ≠ ∞ → MemLp id r ν) (hu : IsUnitLaw u)
+    (hE : ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E u q q < ∞) {p s : ℝ≥0∞} (hp : p ≠ ∞) (hs : s ≠ 0) :
+    ∃ A : ℝ≥0, ∀ {ι : Type*} [Fintype ι] (x : ι → E), lawNorm ν p x ≤ A * lawNorm u s x := by
+  obtain ⟨q, hq₂, hq, hC⟩ := hE
+  obtain ⟨r, -, hr, -⟩ := ENNReal.lt_iff_exists_real_btwn.1 (max_lt hq hp.lt_top)
+  obtain ⟨A, hA⟩ := exists_lawNorm_le_mul_of_cot_lt_top hν hu (one_le_two.trans hq₂) hC
+    ((le_max_left q p).trans_lt hr) (hm _ ENNReal.ofReal_ne_top) ((le_max_right q p).trans hr.le)
+  obtain ⟨K, hK⟩ := hu.exists_momentBound (E := E) hp hs
+  refine ⟨A * K, fun {_} _ x ↦ (hA x).trans ?_⟩
+  rw [ENNReal.coe_mul, mul_assoc]
+  gcongr
+  simpa only [lawNorm_def] using hK.eLpNorm_sum_smul_le x
+
 end TauCeti.TypeCotype
