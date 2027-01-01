@@ -266,7 +266,7 @@ theorem coroot_eq_sum_componentIndexEquiv (b : P.Base) (C : P.Component) (j : C.
     simp only [Q, DynkinType.coroot_simpleIndex]
     exact pi_eq_sum_univ' _
   -- The expansion of the coroot holds in `Q`, so it holds in `P`.
-  have h := (root_eq_sum_zsmul_iff_of_pairingIn (P := (P.ambientComponentPairing C).flip)
+  have h := ((P.ambientComponentPairing C).flip.root_eq_sum_zsmul_iff_of_pairingIn
     (P₂ := Q.flip) e (fun i k ↦ by
       rw [pairingIn_eq_pairing, pairingIn_eq_pairing, pairing_flip, pairing_flip,
         ambientComponentPairing_pairing, he, b.pairing_componentIndexEquiv])

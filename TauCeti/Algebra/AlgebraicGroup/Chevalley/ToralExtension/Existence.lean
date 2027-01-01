@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Basic
+public import TauCeti.Algebra.Lie.Chevalley.Serre
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Cover
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Chevalley.Pullback
 import TauCeti.Algebra.Lie.Chevalley.Existence
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.AdmissibleLattice
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
@@ -14,7 +16,6 @@ import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Hom
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.ChevalleyPullback
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootLattice
 
 /-!
@@ -45,6 +46,13 @@ If `X` is a sublattice of the weight lattice of `t` that contains the roots, the
 torus, and the result is that every such lattice is the weight lattice of a Chevalley datum
 (`ChevalleyDatum.exists_weightLattice_eq_iff`).
 
+## Main definitions
+
+* `RootPairing.Hom.chevalleyDatum`: the Chevalley datum defined by a representation of the Chevalley
+  Lie algebra of `P`, a lattice stable under the Kostant form, and a weight basis of it.
+* `RootPairing.Hom.toralExtension`: its toral extension by the torus with characters `X`, if the
+  weights generate `X`.
+
 ## Main results
 
 * `RootPairing.Hom.exists_toralExtension`: a root datum with a morphism to the simply connected root
@@ -68,76 +76,170 @@ public section
 
 namespace RootPairing
 
-/-- The toral extension defined by a representation `ρ` of the rational Chevalley Lie algebra of
-`P`, a lattice `M` stable under the Kostant form, and a basis of `M` by weight vectors whose
-weights `μ j` generate `X`. -/
-private theorem Hom.exists_toralExtension_of_weightBasis {t : DynkinType} {ht : t.Valid}
-    {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y]
-    {P : RootPairing ι ℤ X Y} (f : P.Hom (t.simplyConnectedRootDatum ht))
-    (c : P.ChevalleyConstants) {J : Type*} (bY : Basis J ℤ Y)
-    {κ : Type} [Finite κ] (bX : Basis κ ℤ X)
-    {V : Type} [AddCommGroup V] [Module ℚ V]
-    (ρ : _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c) →ₐ[ℚ]
-      Module.End ℚ V) (M : AddSubgroup V)
-    (hM : ∀ u ∈ UniversalEnvelopingAlgebra.kostantForm
-      (fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i)
-      (fun j ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c (bY j)), ∀ v ∈ M, ρ u v ∈ M)
-    (hspan : Submodule.span ℚ (M : Set V) = ⊤) {n : ℕ} (B : Basis (Fin n) ℤ M) (μ : Fin n → X)
-    (hB : ∀ j, IsCartanWeightVector (fun y : Y ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c y) ρ
-      (P.toLinearMap (μ j)) (B j : V))
-    (hμ : Submodule.span ℤ (range μ) = ⊤) :
-    ∃ (D : ChevalleyDatum t ht) (E : D.ToralExtension κ),
-      (∀ i, E.root (f.indexEquiv i) = bX.equivFun (P.root i)) ∧
-      ∀ x, D.weightLatticeEmbedding (E.restrict (bX.equivFun x)) = f.weightMap x := by
-  have hσ := f.isSerreSystem_tmul_root c ℚ
-  have hwt (j) : IsCartanWeightVector (t.lieBasis ht).h (chevalleyPullback ht hσ ρ)
-      (f.weightMap (μ j)) (B j : V) := by
-    convert isCartanWeightVector_chevalleyPullback ht hσ ρ (hB j) using 1
-    ext k
-    exact f.weightMap_apply_eq_coroot' _ k
-  have hrange : Submodule.span ℤ (range fun j ↦ f.weightMap (μ j)) =
-      LinearMap.range f.weightMap := by
-    rw [range_comp' f.weightMap μ, ← Submodule.map_span, hμ, Submodule.map_top]
-  have hroot : (t.simplyConnectedRootDatum ht).rootSpan ℤ ≤
-      Submodule.span ℤ (range fun j ↦ f.weightMap (μ j)) :=
-    hrange ▸ f.rootSpan_le_range_weightMap
-  let D : ChevalleyDatum t ht :=
-    { carrier := V
-      representation := chevalleyPullback ht hσ ρ
-      injective_representation_ι := representation_ι_injective_of_rootSpan_le ht _ hwt
-        (fun j ↦ by simpa using B.ne_zero j) hroot
-      lattice := M
-      representation_mem_lattice := chevalleyPullback_kostantForm_mem ht hσ ρ bY M hM
-      span_lattice_eq_top := hspan
-      dim := n
-      basis := B
-      weight := fun j ↦ f.weightMap (μ j)
-      isCartanWeightVector_basis := hwt
-      weightLatticeBasis := finBasisOfFinrankEq ℤ _ (finrank_eq_rank_of_rootSpan_le hroot) }
-  let r : X →ₗ[ℤ] D.weightLattice := f.weightMap.codRestrict _ fun x ↦
-    hrange.ge (LinearMap.mem_range_self _ x)
-  let g : (κ → ℤ) →ₗ[ℤ] Fin t.rank → ℤ :=
-    D.weightLatticeBasis.equivFun.toLinearMap ∘ₗ r ∘ₗ bX.equivFun.symm.toLinearMap
-  have hg (x : X) : D.weightLatticeEmbedding (g (bX.equivFun x)) = f.weightMap x := by
-    simp only [g, r, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.symm_apply_apply, D.weightLatticeBasis.equivFun_apply,
-      D.weightLatticeEmbedding_repr, LinearMap.codRestrict_apply]
-  let E : D.ToralExtension κ :=
-    { weight := fun j ↦ bX.equivFun (μ j)
-      simpleRoot := fun i ↦ bX.equivFun (P.root (f.indexEquiv.symm (t.simpleIndex ht i)))
-      weight_eq_add_of_repr_ne_zero := fun i j k h ↦ by
-        rw [weight_eq_add_of_repr_kostantRootOperator_chevalleyPullback_ne_zero ht hσ ρ M _ B μ hB
-          i j k h, map_add]
-        cases i <;> simp
-      restrict := g
-      restrict_weight := fun j ↦ D.weightLatticeEmbedding_injective <|
-        (hg (μ j)).trans (D.weightLatticeEmbedding_coordinateWeight j).symm
-      span_range_weight_eq_top := by
-        rw [range_comp' bX.equivFun μ, ← LinearEquiv.coe_toLinearMap, ← Submodule.map_span, hμ,
-          Submodule.map_top, LinearEquiv.range] }
-  refine ⟨D, E, fun i ↦ ?_, hg⟩
-  rw [E.root_def, f.root_eq_sum_simpleRootCoefficients i, map_sum]
-  simp only [map_zsmul, E]
+namespace Hom
+
+section WeightBasis
+
+variable {t : DynkinType} {ht : t.Valid} {ι X Y : Type*} [Finite ι] [AddCommGroup X]
+  [AddCommGroup Y] {P : RootPairing ι ℤ X Y} (f : P.Hom (t.simplyConnectedRootDatum ht))
+  {c : P.ChevalleyConstants} {J : Type*} {bY : Basis J ℤ Y}
+  {V : Type} [AddCommGroup V] [Module ℚ V]
+  {ρ : _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c) →ₐ[ℚ] Module.End ℚ V}
+  {M : AddSubgroup V}
+  (hM : ∀ u ∈ UniversalEnvelopingAlgebra.kostantForm
+    (fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i)
+    (fun j ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c (bY j)), ∀ v ∈ M, ρ u v ∈ M)
+  (hspan : Submodule.span ℚ (M : Set V) = ⊤) {n : ℕ} {B : Basis (Fin n) ℤ M} {μ : Fin n → X}
+  (hB : ∀ j, IsCartanWeightVector (fun y : Y ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c y) ρ
+    (P.toLinearMap (μ j)) (B j : V))
+
+include hB in
+private theorem isCartanWeightVector_weightMap (j : Fin n) :
+    IsCartanWeightVector (t.lieBasis ht).h
+      (chevalleyPullback ht (f.isSerreSystem_tmul_root c ℚ) ρ) (f.weightMap (μ j)) (B j : V) := by
+  convert isCartanWeightVector_chevalleyPullback ht (f.isSerreSystem_tmul_root c ℚ) ρ (hB j) using 1
+  ext k
+  exact f.weightMap_apply_eq_coroot' _ k
+
+omit [Finite ι] in
+private theorem rootSpan_le_span_weightMap (hμ : P.rootSpan ℤ ≤ Submodule.span ℤ (range μ)) :
+    (t.simplyConnectedRootDatum ht).rootSpan ℤ ≤
+      Submodule.span ℤ (range fun j ↦ f.weightMap (μ j)) := by
+  rw [range_comp' f.weightMap μ, ← Submodule.map_span]
+  refine Submodule.span_le.mpr ?_
+  rintro _ ⟨i, rfl⟩
+  exact ⟨P.root (f.indexEquiv.symm i), hμ (Submodule.subset_span (mem_range_self _)),
+    by simp [root_weightMap_apply]⟩
+
+/-- **The Chevalley datum of an admissible lattice.** Let `V` be a representation of the rational
+Chevalley Lie algebra of `P`, with a lattice `M` stable under the Kostant form and a basis of `M` by
+weight vectors, whose weights `μ j` generate a lattice containing the roots of `P`. A morphism `f`
+from `P` to the pinned simply connected root datum of type `t` makes `V` a representation of the
+pinned Lie algebra, and the same lattice and basis form a Chevalley datum of type `t`, with weights
+`f.weightMap (μ j)`. The basis of its weight lattice is an arbitrary choice. -/
+-- The carrier, dimension and lattice must compute in the types of the projection equations.
+@[expose] noncomputable def chevalleyDatum
+    (hμ : P.rootSpan ℤ ≤ Submodule.span ℤ (range μ)) : ChevalleyDatum t ht where
+  carrier := V
+  representation := chevalleyPullback ht (f.isSerreSystem_tmul_root c ℚ) ρ
+  injective_representation_ι := by
+    exact representation_ι_injective_of_rootSpan_le ht _ (f.isCartanWeightVector_weightMap hB)
+      (fun j ↦ by simpa using B.ne_zero j) (f.rootSpan_le_span_weightMap hμ)
+  lattice := M
+  representation_mem_lattice := chevalleyPullback_kostantForm_mem ht _ ρ bY M hM
+  span_lattice_eq_top := hspan
+  dim := n
+  basis := B
+  weight j := f.weightMap (μ j)
+  isCartanWeightVector_basis := by exact f.isCartanWeightVector_weightMap hB
+  weightLatticeBasis := finBasisOfFinrankEq ℤ _
+    (by exact finrank_eq_rank_of_rootSpan_le (f.rootSpan_le_span_weightMap hμ))
+
+section ChevalleyDatum
+
+variable (hμ : P.rootSpan ℤ ≤ Submodule.span ℤ (range μ))
+
+/-- The dimension of the datum is the number of vectors in the given weight basis. -/
+theorem chevalleyDatum_dim : (f.chevalleyDatum hM hspan hB hμ).dim = n :=
+  (rfl)
+
+/-- The representation of the datum is the pullback of the given one to the pinned Lie algebra. -/
+@[simp]
+theorem chevalleyDatum_representation : (f.chevalleyDatum hM hspan hB hμ).representation =
+    chevalleyPullback ht (f.isSerreSystem_tmul_root c ℚ) ρ :=
+  (rfl)
+
+/-- The lattice of the datum is the given one. -/
+@[simp]
+theorem chevalleyDatum_lattice : (f.chevalleyDatum hM hspan hB hμ).lattice = M :=
+  (rfl)
+
+/-- The weight basis of the datum is the given one. -/
+@[simp]
+theorem chevalleyDatum_basis : (f.chevalleyDatum hM hspan hB hμ).basis = B :=
+  (rfl)
+
+/-- The weights of the datum are the images of the given weights under `f`. -/
+@[simp]
+theorem chevalleyDatum_weight :
+    (f.chevalleyDatum hM hspan hB hμ).weight = fun j ↦ f.weightMap (μ j) :=
+  (rfl)
+
+/-- The weight lattice of the datum is the image under `f` of the lattice generated by the given
+weights. -/
+@[simp]
+theorem chevalleyDatum_weightLattice : (f.chevalleyDatum hM hspan hB hμ).weightLattice =
+    (Submodule.span ℤ (range μ)).map f.weightMap := by
+  rw [Submodule.map_span, ← range_comp]
+  exact ChevalleyDatum.weightLattice_def _
+
+end ChevalleyDatum
+
+section ToralExtension
+
+variable {κ : Type} [Finite κ] (bX : Basis κ ℤ X) (hμ : Submodule.span ℤ (range μ) = ⊤)
+
+/-- **The toral extension of an admissible lattice.** If the weights `μ j` of the given basis of `M`
+generate the character lattice `X` of `P`, then the torus with characters `X` acts on the basis
+vectors through them, and this is a toral extension of `RootPairing.Hom.chevalleyDatum`. Its
+characters are written in the coordinates of a basis `bX` of `X`. -/
+noncomputable def toralExtension :
+    (f.chevalleyDatum hM hspan hB (le_top.trans_eq hμ.symm)).ToralExtension κ where
+  weight j := bX.equivFun (μ j)
+  simpleRoot i := bX.equivFun (P.root (f.indexEquiv.symm (t.simpleIndex ht i)))
+  weight_eq_add_of_repr_ne_zero i j k h := by
+    rw [weight_eq_add_of_repr_kostantRootOperator_chevalleyPullback_ne_zero ht
+      (f.isSerreSystem_tmul_root c ℚ) ρ M _ B μ hB i j k h, map_add]
+    cases i <;> simp
+  restrict := LinearMap.codRestrictOfInjective (f.weightMap ∘ₗ bX.equivFun.symm.toLinearMap)
+    (f.chevalleyDatum hM hspan hB (le_top.trans_eq hμ.symm)).weightLatticeEmbedding
+    (ChevalleyDatum.weightLatticeEmbedding_injective _) fun x ↦ by
+      rw [ChevalleyDatum.range_weightLatticeEmbedding, chevalleyDatum_weightLattice, hμ,
+        Submodule.map_top]
+      exact LinearMap.mem_range_self _ _
+  restrict_weight j := ChevalleyDatum.weightLatticeEmbedding_injective _ <| by
+    rw [LinearMap.codRestrictOfInjective_comp_apply,
+      ChevalleyDatum.weightLatticeEmbedding_coordinateWeight, chevalleyDatum_weight,
+      LinearMap.comp_apply]
+    exact congrArg f.weightMap (bX.equivFun.symm_apply_apply (μ j))
+  span_range_weight_eq_top := by
+    have h : Submodule.span ℤ (range fun j ↦ bX.equivFun (μ j)) = ⊤ := by
+      rw [range_comp' bX.equivFun μ, ← LinearEquiv.coe_toLinearMap, ← Submodule.map_span, hμ,
+        Submodule.map_top, LinearEquiv.range]
+    exact h
+
+/-- The weights of the extension are the given weights, in the coordinates of `bX`. -/
+@[simp]
+theorem toralExtension_weight :
+    (f.toralExtension hM hspan hB bX hμ).weight = fun j ↦ bX.equivFun (μ j) :=
+  (rfl)
+
+/-- The simple roots of the extension are the roots of `P` that correspond to the simple roots of
+type `t`, in the coordinates of `bX`. -/
+@[simp]
+theorem toralExtension_simpleRoot : (f.toralExtension hM hspan hB bX hμ).simpleRoot =
+    fun i ↦ bX.equivFun (P.root (f.indexEquiv.symm (t.simpleIndex ht i))) :=
+  (rfl)
+
+/-- The roots of the extension are the roots of `P`, in the coordinates of `bX`. -/
+@[simp]
+theorem toralExtension_root (i : Fin t.numRoots) : (f.toralExtension hM hspan hB bX hμ).root i =
+    bX.equivFun (P.root (f.indexEquiv.symm i)) := by
+  rw [ChevalleyDatum.ToralExtension.root_def, f.root_eq_sum_simpleRootCoefficients, map_sum]
+  simp only [map_zsmul, toralExtension_simpleRoot, Equiv.apply_symm_apply]
+
+/-- Restriction of characters to the torus of the datum, viewed in the weight lattice of type `t`,
+is the map of `f` on weights. -/
+@[simp]
+theorem weightLatticeEmbedding_toralExtension_restrict (x : κ → ℤ) :
+    (f.chevalleyDatum hM hspan hB (le_top.trans_eq hμ.symm)).weightLatticeEmbedding
+      ((f.toralExtension hM hspan hB bX hμ).restrict x) = f.weightMap (bX.equivFun.symm x) :=
+  LinearMap.codRestrictOfInjective_comp_apply (f.weightMap ∘ₗ bX.equivFun.symm.toLinearMap)
+    (f.chevalleyDatum hM hspan hB (le_top.trans_eq hμ.symm)).weightLatticeEmbedding _ _ x
+
+end ToralExtension
+
+end WeightBasis
 
 /-- **Existence of toral extensions.** Let `P` be a root datum with finitely many roots and `f` a
 morphism from `P` to the simply connected root datum of a Dynkin type `t`, and let `bX` be a basis
@@ -147,7 +249,7 @@ the roots of `E` are the roots of `P`, and the restriction of characters to the 
 by `D.weightLatticeEmbedding` in the weight lattice of type `t`, is the map `f.weightMap`. The last
 condition determines the coroots of `P`, because the coordinates of `f.weightMap x` are the values
 of `x` on the simple coroots. -/
-theorem Hom.exists_toralExtension {t : DynkinType} {ht : t.Valid} {ι X Y : Type*}
+theorem exists_toralExtension {t : DynkinType} {ht : t.Valid} {ι X Y : Type*}
     [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
     (f : P.Hom (t.simplyConnectedRootDatum ht))
     {κ : Type} [Finite κ] (bX : Basis κ ℤ X) :
@@ -166,16 +268,16 @@ theorem Hom.exists_toralExtension {t : DynkinType} {ht : t.Valid} {ι X Y : Type
   let bY := Free.chooseBasis ℤ (Dual ℤ (κ → ℤ))
   -- The characters `μ` of this weight basis generate the character lattice.
   obtain ⟨s, -, -, n, B, μ, hB, hμ⟩ := b.exists_highestWeightLattice_span_weights_eq_top c bY
-  obtain ⟨D, E, h1, h2⟩ := f'.exists_toralExtension_of_weightBasis c bY (Pi.basisFun ℤ κ) _
-    (b.highestWeightLattice c bY s).toAddSubgroup
+  let E := f'.toralExtension (bY := bY) (M := (b.highestWeightLattice c bY s).toAddSubgroup)
     (fun u hu v hv ↦ b.representation_mem_highestWeightLattice c bY s hu hv)
-    (b.span_highestWeightLattice_eq_top c bY s) B μ hB hμ
-  refine ⟨D, E, fun i ↦ ?_, fun x ↦ ?_⟩
-  · simpa [f', e] using h1 (f.indexEquiv i)
-  · have h := h2 (bX.equivFun x)
-    have he : e.symm.weightMap (bX.equivFun x) = x := by
+    (b.span_highestWeightLattice_eq_top c bY s) hB (Pi.basisFun ℤ κ) hμ
+  refine ⟨_, E, fun i ↦ ?_, fun x ↦ ?_⟩
+  · simp [E, f', e]
+  · have he : e.weightEquiv.symm (bX.repr x) = x := by
       simpa [e] using e.weightEquiv_symm_weightMap x
-    rwa [Pi.basisFun_equivFun, LinearEquiv.refl_apply, Hom.comp_weightMap_apply, he] at h
+    simp [E, f', he, Pi.basisFun_equivFun]
+
+end Hom
 
 /-- **Every irreducible based root datum is realized by a toral extension.** Let `P` be a root datum
 with finitely many roots, a base `b`, and connected non-orthogonality graph, which says that the

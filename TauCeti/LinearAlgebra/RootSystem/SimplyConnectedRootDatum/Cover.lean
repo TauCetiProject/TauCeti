@@ -343,6 +343,12 @@ noncomputable def simplyConnectedCoverUniqueHom :
       (b.valid_componentDynkinType default)) :=
   b.simplyConnectedCoverUniqueEquiv.toHom.comp b.simplyConnectedCoverHom
 
+/-- The morphism is the one to the simply connected cover, followed by the identification of the
+cover with the pinned datum of the only component. -/
+theorem simplyConnectedCoverUniqueHom_def : b.simplyConnectedCoverUniqueHom =
+    b.simplyConnectedCoverUniqueEquiv.toHom.comp b.simplyConnectedCoverHom :=
+  (rfl)
+
 @[simp]
 theorem simplyConnectedCoverUniqueHom_weightMap_apply (x : X)
     (k : Fin (b.componentDynkinType (default : P.Component)).rank) :
@@ -372,6 +378,7 @@ theorem simplyConnectedCoverUniqueHom_indexEquiv :
     Equiv.trans_apply]
 
 /-- The bijection on roots matches the simple roots with their numbers in the pinned datum. -/
+@[simp↓]
 theorem simplyConnectedCoverUniqueHom_indexEquiv_componentSupportEquiv_symm
     (k : Fin (b.componentDynkinType (default : P.Component)).rank) :
     b.simplyConnectedCoverUniqueHom.indexEquiv ((b.componentSupportEquiv default).symm k) =

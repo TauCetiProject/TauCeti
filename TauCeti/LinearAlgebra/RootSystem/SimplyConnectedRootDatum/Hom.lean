@@ -45,7 +45,7 @@ theorem root_eq_sum_simpleRootCoefficients (i : ι) :
     P.root i = ∑ k, t.simpleRootCoefficients ht (f.indexEquiv i) k •
       P.root (f.indexEquiv.symm (t.simpleIndex ht k)) := by
   have : Finite ι := .of_equiv _ f.indexEquiv.symm
-  refine (root_eq_sum_zsmul_iff_of_pairingIn (P₂ := t.simplyConnectedRootDatum ht) f.indexEquiv
+  refine (P.root_eq_sum_zsmul_iff_of_pairingIn (P₂ := t.simplyConnectedRootDatum ht) f.indexEquiv
     (pairingIn_eq_of_pairing_eq fun _ _ ↦ f.pairing) _ _ i).mp ?_
   simp only [Equiv.apply_symm_apply, t.sum_smul_root_simpleIndex ht,
     t.vecMul_simpleRootCoefficients ht]

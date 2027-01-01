@@ -8,9 +8,6 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Torus.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Representation
-import TauCeti.Algebra.Lie.Chevalley.Serre
-import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
-import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
 /-!
 # Pulling representations of a Chevalley Lie algebra back to the pinned Lie algebra
@@ -32,8 +29,6 @@ so its weights carry more information than those of the pinned Lie algebra.
 
 ## Main results
 
-* `RootPairing.Hom.isSerreSystem_tmul_root`: the Serre relations for the roots of `P` that
-  correspond to the simple roots of type `t`.
 * `TauCeti.DynkinType.isCartanWeightVector_chevalleyPullback`: a vector of weight `x` has in the
   pulled back representation the weight given by the values of `x` on the coroots `σ i`.
 * `TauCeti.DynkinType.chevalleyPullback_kostantForm_mem`: a lattice stable under the Kostant form
@@ -52,31 +47,6 @@ public section
 
 open Module RootPairing TauCeti TauCeti.UniversalEnvelopingAlgebra
 open scoped TensorProduct Matrix
-
-/-- The root vectors of the roots of `P` that correspond to the simple roots of type `t` under a
-morphism to the pinned simply connected root datum satisfy the Serre relations of type `t`. -/
-theorem RootPairing.Hom.isSerreSystem_tmul_root {ι X Y : Type*} [Finite ι] [AddCommGroup X]
-    [AddCommGroup Y] {P : RootPairing ι ℤ X Y} {t : DynkinType} {ht : t.Valid}
-    (f : P.Hom (t.simplyConnectedRootDatum ht)) (c : P.ChevalleyConstants) (A : Type*)
-    [CommRing A] :
-    IsSerreSystem A t.cartanMatrixᵀ
-      (fun i ↦ (1 : A) ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c
-        (P.coroot (f.indexEquiv.symm (t.simpleIndex ht i))))
-      (fun i ↦ (1 : A) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c (f.indexEquiv.symm (t.simpleIndex ht i)))
-      (fun i ↦ (1 : A) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c
-        (P.reflectionPerm (f.indexEquiv.symm (t.simpleIndex ht i))
-          (f.indexEquiv.symm (t.simpleIndex ht i)))) := by
-  have he (i j) : P.pairing (f.indexEquiv.symm i) (f.indexEquiv.symm j) =
-      (t.simplyConnectedRootDatum ht).pairing i j := by
-    simpa using (f.pairing (i := f.indexEquiv.symm i) (j := f.indexEquiv.symm j)).symm
-  let b : P.Base := (t.simplyConnectedBase ht).mapOfPairingIn f.indexEquiv.symm
-    (pairingIn_eq_of_pairing_eq he)
-  let s (i : Fin t.rank) : b.support := ⟨f.indexEquiv.symm (t.simpleIndex ht i), by simp [b]⟩
-  have hs : Function.Injective s := fun i j h ↦ by simpa [s] using h
-  have hA : b.cartanMatrixᵀ.submatrix s s = t.cartanMatrixᵀ := by
-    ext i j
-    simp [Base.cartanMatrix, Base.cartanMatrixIn_def, s, he]
-  simpa [hA, Function.comp_def, s] using (b.isSerreSystem_tmul_root c A).submatrix hs
 
 namespace TauCeti.DynkinType
 
