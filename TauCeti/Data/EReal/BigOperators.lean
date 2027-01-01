@@ -18,6 +18,8 @@ import Mathlib.Data.EReal.BigOperators
 `EReal.coe_ennreal_finsetSum_ofReal_mul`: a finite combination of elements of `ℝ≥0∞` with
 nonnegative real coefficients has the same value in `ℝ≥0∞` and in `EReal`.
 
+`EReal.coe_ennreal_finsetSum`: the coercion `ℝ≥0∞ → EReal` commutes with finite sums.
+
 `EReal.coe_div_le_sum` transfers a real lower bound `c ≤ ∑ i, w i * v i`, valid for every real
 vector `v` representing a family `a` of extended reals that are never `⊥`, to the normalized
 weighted sum `∑ i, (w i / ∑ j, w j) * a i` in `EReal`, where some `a i` may be `⊤`.
@@ -49,6 +51,12 @@ theorem coe_ennreal_finsetSum_ofReal_mul {ι : Type*} {s : Finset ι} {c : ι �
 theorem sum_ne_bot {ι : Type*} {s : Finset ι} {f : ι → EReal} (h : ∀ i ∈ s, f i ≠ ⊥) :
     ∑ i ∈ s, f i ≠ ⊥ :=
   Finset.sum_induction f (· ≠ ⊥) (fun _ _ ha hb ↦ add_ne_bot_iff.2 ⟨ha, hb⟩) zero_ne_bot h
+
+/-- The coercion `ℝ≥0∞ → EReal` commutes with finite sums. -/
+@[simp, norm_cast]
+theorem coe_ennreal_finsetSum {ι : Type*} (s : Finset ι) (f : ι → ℝ≥0∞) :
+    ((∑ i ∈ s, f i : ℝ≥0∞) : EReal) = ∑ i ∈ s, (f i : EReal) :=
+  map_sum (⟨⟨(↑), coe_ennreal_zero⟩, coe_ennreal_add⟩ : ℝ≥0∞ →+ EReal) f s
 
 /-- A lower bound `c ≤ ∑ i, w i * a i` for finite values `a i` gives the lower bound
 `c / ∑ i, w i` for the normalized weighted sum in `EReal`, where some `a i` may be `⊤`. -/

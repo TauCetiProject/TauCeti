@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Complex.RealDeriv
@@ -27,6 +28,9 @@ On the cut plane `1 - z ∈ slitPlane`, the principal branches `𝐅(a, b; c; z)
 z (1 − z) w'' + (c − (a + b + 1) z) w' − a b w = 0    for w = 𝐅(a, b; c; ·), F(a, b; c; ·).
                                                                                    (DLMF 15.10.1)
 ```
+
+The derivative formulas also hold on the ray `[1, ∞)`, where both sides vanish because
+the functions are zero along the ray and it has no isolated points.
 
 The formulas for `F` need no hypothesis on `c`: at `c ∈ {0, -1, -2, …}` both sides are `0`,
 through Mathlib's value `Γ(-k) = 0` and the convention `x / 0 = 0`. The equation makes
@@ -64,11 +68,16 @@ open Filter Topology
 
 namespace Complex
 
-/-- **DLMF 15.5.1**, regularized: on the cut plane, the derivative of `𝐅(a, b; c; ·)` is
+/-- **DLMF 15.5.1**, regularized: at every `z`, the derivative of `𝐅(a, b; c; ·)` is
 `a b 𝐅(a + 1, b + 1; c + 1; ·)`, for all complex parameters. -/
-theorem deriv_regularizedGaussHypergeometric (a b c : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+theorem deriv_regularizedGaussHypergeometric (a b c : ℂ) (z : ℂ) :
     deriv (regularizedGaussHypergeometric a b c) z =
       a * b * regularizedGaussHypergeometric (a + 1) (b + 1) (c + 1) z := by
+  by_cases hz : 1 - z ∈ slitPlane
+  swap
+  · rw [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz, mul_zero]
+    exact deriv_zero_of_frequently_const <| (frequently_one_sub_notMem_slitPlane hz).mono
+      fun _ hw => regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hw
   refine eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
     (g := fun w => a * b * regularizedGaussHypergeometric (a + 1) (b + 1) (c + 1) w)
     ((analyticOnNhd_regularizedGaussHypergeometric a b c).deriv)
@@ -85,57 +94,49 @@ derivative `a b 𝐅(a + 1, b + 1; c + 1; z)` at `z`, for all complex parameters
 theorem hasDerivAt_regularizedGaussHypergeometric (a b c : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
     HasDerivAt (regularizedGaussHypergeometric a b c)
       (a * b * regularizedGaussHypergeometric (a + 1) (b + 1) (c + 1) z) z := by
-  rw [← deriv_regularizedGaussHypergeometric a b c hz]
+  rw [← deriv_regularizedGaussHypergeometric a b c z]
   exact (analyticOnNhd_regularizedGaussHypergeometric a b c z hz).differentiableAt.hasDerivAt
 
-/-- **DLMF 15.5.2**, regularized: on the cut plane, the `n`-th derivative of `𝐅(a, b; c; ·)` is
+/-- **DLMF 15.5.2**, regularized: at every `z`, the `n`-th derivative of `𝐅(a, b; c; ·)` is
 `(a)ₙ (b)ₙ 𝐅(a + n, b + n; c + n; ·)`, for all complex parameters. -/
-theorem iteratedDeriv_regularizedGaussHypergeometric (a b c : ℂ) (n : ℕ) {z : ℂ}
-    (hz : 1 - z ∈ slitPlane) :
+theorem iteratedDeriv_regularizedGaussHypergeometric (a b c : ℂ) (n : ℕ) (z : ℂ) :
     iteratedDeriv n (regularizedGaussHypergeometric a b c) z =
       (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval b *
         regularizedGaussHypergeometric (a + n) (b + n) (c + n) z := by
   induction n generalizing z with
   | zero => simp
   | succ n ih =>
-    have hev : iteratedDeriv n (regularizedGaussHypergeometric a b c) =ᶠ[𝓝 z]
-        fun w => (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval b *
-          regularizedGaussHypergeometric (a + n) (b + n) (c + n) w := by
-      filter_upwards [isOpen_setOf_one_sub_mem_slitPlane.mem_nhds hz] with w hw
-      exact ih hw
-    rw [iteratedDeriv_succ, hev.deriv_eq, deriv_const_mul _
-        (hasDerivAt_regularizedGaussHypergeometric _ _ _ hz).differentiableAt,
-      deriv_regularizedGaussHypergeometric _ _ _ hz, ascPochhammer_succ_eval,
-      ascPochhammer_succ_eval]
+    rw [iteratedDeriv_succ, funext ih, deriv_const_mul_field,
+      deriv_regularizedGaussHypergeometric, ascPochhammer_succ_eval, ascPochhammer_succ_eval]
     rw [Nat.cast_succ, ← add_assoc, ← add_assoc, ← add_assoc]
     ring
 
-/-- **DLMF 15.5.2**: on the cut plane, the `n`-th derivative of `F(a, b; c; ·)` is
+/-- **DLMF 15.5.2**: at every `z`, the `n`-th derivative of `F(a, b; c; ·)` is
 `((a)ₙ (b)ₙ / (c)ₙ) F(a + n, b + n; c + n; ·)`. This holds for all complex parameters: at
 `c ∈ {0, -1, -2, …}` both sides are `0`. -/
-theorem iteratedDeriv_gaussHypergeometric (a b c : ℂ) (n : ℕ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+theorem iteratedDeriv_gaussHypergeometric (a b c : ℂ) (n : ℕ) (z : ℂ) :
     iteratedDeriv n (gaussHypergeometric a b c) z =
       (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval b / (ascPochhammer ℂ n).eval c *
         gaussHypergeometric (a + n) (b + n) (c + n) z := by
   simp only [funext (gaussHypergeometric_def a b c), iteratedDeriv_const_mul_field,
-    iteratedDeriv_regularizedGaussHypergeometric a b c n hz, gaussHypergeometric_def,
+    iteratedDeriv_regularizedGaussHypergeometric a b c n z, gaussHypergeometric_def,
     Gamma_eq_Gamma_add_div_ascPochhammer n c]
   ring
 
-/-- **DLMF 15.5.1**: on the cut plane, the derivative of `F(a, b; c; ·)` is
+/-- **DLMF 15.5.1**: at every `z`, the derivative of `F(a, b; c; ·)` is
 `(a b / c) F(a + 1, b + 1; c + 1; ·)`. This holds for all complex parameters: at
 `c ∈ {0, -1, -2, …}` both sides are `0`. -/
-theorem deriv_gaussHypergeometric (a b c : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+theorem deriv_gaussHypergeometric (a b c : ℂ) (z : ℂ) :
     deriv (gaussHypergeometric a b c) z =
       a * b / c * gaussHypergeometric (a + 1) (b + 1) (c + 1) z := by
-  simpa using iteratedDeriv_gaussHypergeometric a b c 1 hz
+  simpa using iteratedDeriv_gaussHypergeometric a b c 1 z
 
 /-- **DLMF 15.5.1** in `HasDerivAt` form: on the cut plane, `F(a, b; c; ·)` has derivative
 `(a b / c) F(a + 1, b + 1; c + 1; z)` at `z`, for all complex parameters. -/
 theorem hasDerivAt_gaussHypergeometric (a b c : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
     HasDerivAt (gaussHypergeometric a b c)
       (a * b / c * gaussHypergeometric (a + 1) (b + 1) (c + 1) z) z := by
-  rw [← deriv_gaussHypergeometric a b c hz]
+  rw [← deriv_gaussHypergeometric a b c z]
   exact (analyticOnNhd_gaussHypergeometric a b c z hz).differentiableAt.hasDerivAt
 
 /-- Where `1 - z` is off the slit plane, a function that vanishes at all such points satisfies the
