@@ -36,10 +36,6 @@ variable {δ : ℝ}
   {tr : ∀ n : ℕ, TemperleyLieb ℂ (δ : ℂ) n →ₗ[ℂ] ℂ}
   (htr : IsMarkovTrace ℂ (δ : ℂ) tr) [Fact (δ ∈ jonesLoopParameters)]
 
-/-- The isometry of the Jones trace Hilbert space induced by the first-strand shift. -/
-abbrev jonesShiftIsometry : htr.jonesTrace.GNS →ₗᵢ[ℂ] htr.jonesTrace.GNS :=
-  htr.jonesTrace.gnsEndomorphismIsometry htr.jonesShift htr.jonesTrace_jonesShift
-
 /-- The first-strand shift extends to an isomorphism from the full Jones von Neumann algebra
 onto the shifted weak closure. Its inverse is compression along the shift isometry. -/
 abbrev jonesShiftClosureEquiv :
