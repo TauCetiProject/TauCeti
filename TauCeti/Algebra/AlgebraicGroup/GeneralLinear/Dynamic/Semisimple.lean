@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Torus
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Conjugacy
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Parabolic.Subrepresentation
+import TauCeti.LinearAlgebra.Basis.Submodule
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -103,7 +103,9 @@ theorem _root_.MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi (ρ : G
   · intro h
     exact exists_levi_of_isSemisimpleRepresentation ρ
   · refine fun h ↦ ⟨fun W ↦ ?_⟩
-    obtain ⟨P, s, hs, hmem⟩ := ρ.exists_basis_and_forall_mem_parabolic W
+    obtain ⟨b, s, hs, -⟩ :=
+      W.toSubmodule.exists_basis_mem_iff_forall_repr_eq_zero (ι := Fin n) (by simp)
+    obtain ⟨P, rfl⟩ := smul_basisFun_surjective b
     have hW : W.toSubmodule = span k ((P • Pi.basisFun k (Fin n)) '' s) := Submodule.ext fun v ↦
       (hs v).trans (P • Pi.basisFun k (Fin n)).mem_span_image_iff_repr_eq_zero.symm
     -- The basis vectors in `W` have weight `1`, and the other ones have weight `0`.
@@ -111,7 +113,11 @@ theorem _root_.MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi (ρ : G
     have hw (i j : Fin n) : w i < w j ↔ j ∈ s ∧ i ∉ s := by
       by_cases hi : i ∈ s <;> by_cases hj : j ∈ s <;> simp [w, hi, hj]
     obtain ⟨p, hp, hlevi⟩ := h ((weightCocharacter (R := k) w).conjCocharacter
-      ((pointsMulEquiv n).symm P)) hmem
+      ((pointsMulEquiv n).symm P)) fun g ↦
+      (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr w P _).2 fun i j hij ↦ by
+        obtain ⟨hj, hi⟩ := (hw i j).1 hij
+        have hmem : (P • Pi.basisFun k (Fin n)) j ∈ W.toSubmodule := hW ▸ subset_span ⟨j, hj, rfl⟩
+        exact hσ g _ ▸ (hs _).1 (W.apply_mem_toSubmodule g hmem) i hi
     obtain ⟨Q, rfl⟩ := (pointsMulEquiv (R := k) (A := k) n).symm.surjective p
     have hQ := (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr w P _).1 hp
     have hQ' := (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr w P Q⁻¹).1

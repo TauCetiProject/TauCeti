@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation
+import Mathlib.RingTheory.Jacobson.Semiprimary
+import Mathlib.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.RepresentationTheory.AsModule
@@ -66,12 +69,18 @@ modules over the group algebra, carried across the supremum by
   map out of a semisimple representation is semisimple.
 * `Representation.Equiv.isSemisimpleRepresentation_iff`: an equivalence of representations
   preserves and reflects semisimplicity.
+* `Representation.isSemisimpleModule_asModule`: the module over the monoid algebra attached to a
+  semisimple representation is semisimple.
 * `Representation.isSemisimpleRepresentation_trivial`: a trivial representation is semisimple, in
   every characteristic.
+* `Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow`: a representation in
+  which every element acts as a power of one semisimple operator is semisimple.
 * `Representation.isSemisimpleRepresentation_dual`: the dual of a finite-dimensional semisimple
   representation is semisimple.
 * `Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top`: a representation is
   semisimple exactly when it is the sum of its irreducible subrepresentations.
+* `Subrepresentation.exists_isCoatom_notMem`: a nonzero vector of a semisimple representation lies
+  outside some maximal subrepresentation.
 * `Representation.ker_eq_iInf_ker_of_isSemisimpleRepresentation`: the kernel of a semisimple
   representation is the intersection of the kernels of its irreducible subrepresentations.
 * `Subrepresentation.exists_equivariant_projection`: a subrepresentation of a semisimple
@@ -94,6 +103,11 @@ open scoped MonoidAlgebra
 
 variable {k G V W : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [AddCommGroup W]
   [Module k W] {ρ : Representation k G W}
+
+/-- The module over the monoid algebra attached to a semisimple representation is semisimple. -/
+instance Representation.isSemisimpleModule_asModule [ρ.IsSemisimpleRepresentation] :
+    IsSemisimpleModule k[G] ρ.asModule :=
+  (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).1 ‹_›
 
 /-- **A representation embedding into a semisimple one is semisimple.** If `f : σ → ρ` is an
 injective intertwining map and `ρ` is semisimple, then `σ` is semisimple. -/
@@ -150,6 +164,34 @@ instance Representation.isSemisimpleRepresentation_trivial :
     obtain ⟨C, hC⟩ := Submodule.exists_isCompl U.toSubmodule
     exact ⟨⟨C, fun _ _ hv ↦ by simpa using hv⟩, Subrepresentation.isCompl_toSubmodule.1 hC⟩
 
+/-- A representation in which every element acts as a power of a fixed semisimple operator `ρ g₀` is
+semisimple. -/
+theorem Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow {G : Type*} [Group G]
+    {ρ : Representation k G V} {g₀ : G}
+    (hs : Module.End.IsSemisimple (ρ g₀)) (h : ∀ g, ∃ n : ℤ, ρ g = ρ (g₀ ^ n)) :
+    ρ.IsSemisimpleRepresentation := by
+  refine ⟨fun S ↦ ?_⟩
+  obtain ⟨T, hT, hST⟩ := Module.End.isSemisimple_iff.1 hs S.toSubmodule
+    fun v hv ↦ S.apply_mem_toSubmodule g₀ hv
+  -- Since `ρ g₀` is surjective and preserves both `S` and its complement `T`, it maps `T` onto `T`.
+  have hS : S.toSubmodule.map (ρ g₀) ≤ S.toSubmodule :=
+    Submodule.map_le_iff_le_comap.2 fun _ hv ↦ S.apply_mem_toSubmodule g₀ hv
+  have hmap : T ≤ T.map (ρ g₀) :=
+    ((le_iff_eq_of_codisjoint_of_disjoint
+      (Submodule.codisjoint_map (ρ.apply_bijective g₀).surjective hST.symm.codisjoint)
+      (hST.disjoint.mono_left hS)).1 (Submodule.map_le_iff_le_comap.2 hT)).ge
+  -- Hence so do all integer powers of `ρ g₀`, as permutations of `V`.
+  let π := (MulAction.toPermHom (Module.End k V)ˣ V).comp ρ.toHomUnits
+  have hπ (g : G) : ⇑(π g) = ρ g := rfl
+  have hbij : Set.BijOn (π g₀) T T := by
+    rw [hπ]
+    exact ⟨hT, (ρ.apply_bijective g₀).injective.injOn, hmap⟩
+  have hz (n : ℤ) : Set.MapsTo (ρ (g₀ ^ n)) T T := by
+    rw [← hπ, map_zpow]
+    exact (hbij.perm_zpow n).mapsTo
+  exact ⟨⟨T, fun g v hv ↦ by obtain ⟨n, hn⟩ := h g; exact hn ▸ hz n hv⟩,
+    Subrepresentation.isCompl_toSubmodule.1 hST⟩
+
 /-- **The dual of a finite-dimensional semisimple representation is semisimple.** A
 subrepresentation `S` of `σ.dual` is the annihilator of its coannihilator `S°`, a subrepresentation
 of `σ`; the annihilator of an invariant complement of `S°` is an invariant complement of `S`. -/
@@ -200,6 +242,23 @@ theorem Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top :
   · have h' := (hle (e.symm _)).2 (e.apply_symm_apply _).ge
     rw [h, top_le_iff] at h'
     rw [← e.apply_symm_apply (sSup _), h', map_top]
+
+/-- **Maximal subrepresentations separate vectors from zero.** A nonzero vector of a semisimple
+representation lies outside some maximal subrepresentation. -/
+theorem Subrepresentation.exists_isCoatom_notMem [ρ.IsSemisimpleRepresentation] {w : W}
+    (hw : w ≠ 0) : ∃ C : Subrepresentation ρ, IsCoatom C ∧ w ∉ C := by
+  have := (Representation.isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+  -- The intersection of the maximal submodules of a semisimple module is zero.
+  have hw' : ρ.asModuleEquiv.symm w ∉ Module.jacobson k[G] ρ.asModule := by
+    rwa [IsSemisimpleModule.jacobson_eq_bot, Submodule.mem_bot, LinearEquiv.map_eq_zero_iff]
+  rw [Module.jacobson, Submodule.mem_sInf] at hw'
+  push Not at hw'
+  obtain ⟨m, hm, hwm⟩ := hw'
+  obtain ⟨C, rfl⟩ := Subrepresentation.subrepresentationSubmoduleOrderIso.surjective m
+  refine ⟨C, (OrderIso.isCoatom_iff _ C).1 hm, fun h ↦ hwm ?_⟩
+  rw [Subrepresentation.subrepresentationSubmoduleOrderIso_apply,
+    Representation.asModuleEquiv_symm_apply]
+  exact (Subrepresentation.mem_asSubmodule_iff (σ := C) (v := w)).2 h
 
 /-- An element acts trivially on a semisimple representation exactly when it acts trivially
 on every irreducible subrepresentation. -/
@@ -274,16 +333,18 @@ variable {k G V ι : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
 /-- A semisimple representation that preserves the weight filtration of a basis is graded for a
 second basis inducing the same weight filtration. -/
 theorem _root_.Module.Basis.exists_graded_basis_of_isSemisimpleRepresentation
-    {α : Type*} [LinearOrder α] [Finite ι] (b : Module.Basis ι k V) (w : ι → α)
-    (ρ : Representation k G V) [ρ.IsSemisimpleRepresentation]
+    {α : Type*} [LinearOrder α] [Finite ι]
+    (b : Module.Basis ι k V) (w : ι → α) (ρ : Representation k G V)
+    [ρ.IsSemisimpleRepresentation]
     (h : ∀ g i j, w i < w j → b.repr (ρ g (b j)) i = 0) :
     ∃ b' : Module.Basis ι k V, (∀ i j, w i < w j → b.repr (b' j) i = 0) ∧
       ∀ g i j, w i ≠ w j → b'.repr (ρ g (b' j)) i = 0 := by
   classical
   have := Fintype.ofFinite ι
-  let F (m : α) : Subrepresentation ρ := b.subrepresentation {i | m < w i}
-    fun g j hj i hi ↦ h g i j ((not_lt.1 hi).trans_lt hj)
-  have hF (m) : (F m).toSubmodule = span k (b '' {i | m < w i}) := by simp [F]
+  -- `F m` is the span of the basis vectors of weight above `m`.
+  let F (m : α) : Subrepresentation ρ := ⟨span k (b '' {i | m < w i}), fun g _ hv ↦
+    (b.map_span_image_le_iff (ρ g)).2
+      (fun j hj i hi ↦ h g i j ((not_lt.1 hi).trans_lt hj)) (mem_map_of_mem hv)⟩
   choose C hC using fun m ↦ exists_isCompl (F m)
   -- Project onto the complement of the higher-weight space along that space.
   let q (m : α) : V →ₗ[k] V := (C m).toSubmodule.projection (F m).toSubmodule
@@ -293,9 +354,9 @@ theorem _root_.Module.Basis.exists_graded_basis_of_isSemisimpleRepresentation
     simpa [q, ← Submodule.coe_projectionOnto_apply, toRepresentation_apply] using
       congrArg (fun x : (C m).toSubmodule ↦ (x : V)) he
   have hq0 (m : α) (v : V) (hv : v ∈ span k (b '' {i | m < w i})) : q m v = 0 :=
-    (Submodule.projection_apply_eq_zero_iff (isCompl_toSubmodule.2 (hC m).symm)).2 (hF m ▸ hv)
+    (Submodule.projection_apply_eq_zero_iff (isCompl_toSubmodule.2 (hC m).symm)).2 hv
   have hqs (m : α) (v : V) : v - q m v ∈ span k (b '' {i | m < w i}) :=
-    hF m ▸ Submodule.sub_projection_mem (isCompl_toSubmodule.2 (hC m).symm) v
+    Submodule.sub_projection_mem (isCompl_toSubmodule.2 (hC m).symm) v
   have hdet : b.det (fun j ↦ q (w j) (b j)) = 1 := by
     rw [b.det_eq_prod_of_sub_smul_mem_span_image_apply_lt
       (OrderDual.toDual ∘ w) (c := 1) fun j ↦ ?_]

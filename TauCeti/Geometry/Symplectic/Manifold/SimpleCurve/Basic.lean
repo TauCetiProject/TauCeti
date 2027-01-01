@@ -158,6 +158,12 @@ theorem EmbeddedPseudoholomorphicCurve.homologyClass_toSimple
   exact congrArg _ (ContinuousMap.ext fun x ↦
     (congrFun C.toSimple.coe_toContinuousMap x).trans (congrFun C.coe_toContinuousMap x).symm)
 
+/-- Regarding an embedded curve as a simple one does not change the genus of its domain. -/
+@[simp]
+theorem EmbeddedPseudoholomorphicCurve.genus_toSimple (C : EmbeddedPseudoholomorphicCurve J) :
+    RiemannSurface.genus C.toSimple.carrier = RiemannSurface.genus C.carrier :=
+  (rfl)
+
 /-! ### Simple images -/
 
 variable (J) in

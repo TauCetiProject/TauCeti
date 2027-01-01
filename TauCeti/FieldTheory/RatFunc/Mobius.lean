@@ -76,6 +76,8 @@ invertible `2 × 2` matrix over `k` has nonzero determinant, so the construction
   `TauCeti.RatFunc.branchPointAut_swap_zero_two_algebraMap_div_algebraMap`: the substitution
   `X ↦ 1 / X` carries a polynomial of degree at most `d` to the quotient of its reflection by
   `X ^ d`, and a quotient of two such polynomials to the quotient of their reflections.
+* `TauCeti.RatFunc.mul_self_eq_one_of_eq_C_mul_X_zpow_mul_branchPointAut`: a nonzero `f` with
+  `f(X) = c X ^ m f(1 / X)` has `c * c = 1`.
 * `TauCeti.RatFunc.mobiusAutHom_surjective` and `TauCeti.RatFunc.ker_mobiusAutHom`: every
   automorphism of `k(X)` over `k` is a linear fractional transformation, and the kernel of
   `mobiusAutHom` is the centre of `GL₂(k)`.
@@ -845,6 +847,21 @@ theorem branchPointAut_swap_zero_two_symm :
 theorem branchPointAut_swap_zero_two_apply_apply {f : RatFunc K} :
     branchPointAut K (swap 0 2) (branchPointAut K (swap 0 2) f) = f := by
   rw [← AlgEquiv.mul_apply, ← map_mul, swap_mul_self, map_one, AlgEquiv.one_apply]
+
+/-- If a nonzero rational function `f` satisfies `f(t) = c t ^ m f(1 / t)` for a constant `c` and an
+integer `m`, then `c * c = 1`. -/
+theorem mul_self_eq_one_of_eq_C_mul_X_zpow_mul_branchPointAut {f : RatFunc K} (hf : f ≠ 0)
+    {c : K} {m : ℤ} (h : f = C c * X ^ m * branchPointAut K (swap 0 2) f) : c * c = 1 := by
+  have hX : (X : RatFunc K) ^ m ≠ 0 := zpow_ne_zero m X_ne_zero
+  have h' := congrArg (branchPointAut K (swap 0 2)) h
+  simp only [map_mul, map_zpow₀, branchPointAut_swap_zero_two_X,
+    branchPointAut_swap_zero_two_apply_apply, ← algebraMap_eq_C, AlgEquiv.commutes,
+    inv_zpow] at h'
+  rw [h', ← algebraMap_eq_C] at h
+  refine (algebraMap K (RatFunc K)).injective (mul_right_cancel₀ hf ?_)
+  rw [map_mul, map_one, one_mul]
+  conv_rhs => rw [h]
+  field_simp
 
 /-- The substitution `t ↦ 1 / t` is the one given by the Weyl element `!![0, 1; 1, 0]`. -/
 private theorem branchPointAut_swap_zero_two_eq_mobiusAut :

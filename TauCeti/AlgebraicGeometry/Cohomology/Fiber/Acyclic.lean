@@ -32,7 +32,9 @@ of the base:
   cohomology of `M` in degree `n` vanishes on the fibres over an affine open `U`, then
   `Hⁿ(f⁻¹ U, M) = 0`;
 * `AlgebraicGeometry.Scheme.Hom.subsingleton_cohomologyOn_preimage`: if `M` is acyclic on the
-  fibres over a quasi-compact open `W`, then `H^*(f⁻¹ W, M) = 0`;
+  fibres over a quasi-compact open `W`, then `H^*(f⁻¹ W, M) = 0`; over a quasi-compact
+  base, `H^*(X, M) = 0` as soon as `M` is acyclic on the fibres over the closed points
+  (`AlgebraicGeometry.Scheme.Hom.subsingleton_cohomology_of_forall_closedPoints`);
 * `AlgebraicGeometry.Scheme.Hom.subsingleton_cohomology_fiber_of_isAffineOpen`: conversely, if
   `Hᵐ(f⁻¹ U, M) = 0` for an affine open `U` and all `m ≥ n`, then the cohomology of `M` in degree
   `n` vanishes on the fibres over `U`. This holds for every quasi-compact morphism `f` with affine
@@ -213,6 +215,26 @@ theorem subsingleton_cohomology_fiber_of_notMem [JacobsonSpace S] {F : Set S} (h
   exact hs (closure_minimal hle
     ((hF.inter_of_left _).isClosed_of_subset_closedPoints Set.inter_subset_right)
     ((JacobsonSpace.closure_inter_closedPoints hcl).symm.le hsn)).1
+
+include hM in
+/-- **Acyclicity from the closed fibres.** Let `f` be proper to a quasi-compact locally Noetherian
+scheme and `M` a coherent sheaf flat over the base. If all the cohomology of `M` vanishes on the
+fibres over the closed points, then `H^*(X, M) = 0`. -/
+theorem subsingleton_cohomology_of_forall_closedPoints [CompactSpace S]
+    (h : ∀ s ∈ closedPoints S, ∀ n,
+      Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n)) (n : ℕ) :
+    Subsingleton (Cohomology M n) := by
+  -- Every point specializes to a closed point, and vanishing on the fibres is an open condition.
+  have hfib (s : S) (m : ℕ) :
+      Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) m) := by
+    obtain ⟨t, ht, htc⟩ := isClosed_closure.exists_closed_singleton (closure_nonempty_iff.mpr
+      (Set.singleton_nonempty s))
+    exact (specializes_iff_mem_closure.mpr ht).mem_open
+      (f.isOpen_setOf_subsingleton_cohomology_fiber M hM m) (h t htc m)
+  have : Subsingleton (cohomologyOn M n ⊤) :=
+    f.subsingleton_cohomologyOn_preimage M (W := ⊤) isCompact_univ (fun x _ ↦ hM x)
+      (fun s _ ↦ hfib s) n
+  exact (cohomologyOnTopIso M n).addCommGroupIsoToAddEquiv.symm.toEquiv.subsingleton
 
 include hM in
 /-- **Acyclicity away from finitely many closed fibres.** Let `f` be proper to a locally

@@ -8,12 +8,13 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
+import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
 # Weight spaces of a system of root groups
@@ -42,10 +43,14 @@ central subgroup of `G` is contained in `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_one`: the weight space of weight `1` is
   `Lie T`. `TauCeti.SplitMaximalTorus.RootGroups.mem_adjointWeightSpace_one_iff` states this for the
   Lie algebra of the closed subgroup `T`.
+* `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_root_eq_span`: the weight space of `α_i`
+  is spanned by one vector.
 * `TauCeti.SplitMaximalTorus.RootGroups.tangentScalarExtensionEquiv_tmul_rootSpaceEquiv`: the
   tangent vectors with values in the weight space of `α_i`, over an `R`-algebra.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
   nontrivial weight of `T` on `Lie G` is a root of `P`.
+* `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_baseChange_subset_range_root`: the
+  same after every base change.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
   the nontrivial weights are exactly the roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_ofAdd_root_pow_eq_bot`: if `P` is
@@ -64,6 +69,7 @@ central subgroup of `G` is contained in `T`.
 public section
 
 open TauCeti.AdditiveGroup
+open scoped TensorProduct
 
 universe u v w
 
@@ -83,20 +89,12 @@ private theorem adjointWeightSpace_option_elim (k : Option ι) :
         fun i ↦ LinearMap.range (Derivation.dualCotangentMap (D.rootHom i).hom) := by
   -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
   let := Classical.decEq (SplitTorus.characterGroup (ULift.{u} (Fin r)))
-  have hinj : Function.Injective fun k : Option ι ↦
-      k.elim (1 : SplitTorus.characterGroup (ULift.{u} (Fin r))) fun i ↦ .ofAdd (P.root i) :=
-    Option.injective_iff.mpr ⟨Multiplicative.ofAdd.injective.comp P.root.injective, by
-      rintro ⟨i, hi⟩
-      exact P.ne_zero i (Multiplicative.ofAdd.injective hi)⟩
   have hind := (Derivation.isInternal_adjointWeightSpace T.coordinateMap.hom).submodule_iSupIndep
-  have hone : LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom) ≤
-      Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
-    simpa only [BialgHom.id_comp] using
-      T.coordinateMap.hom.range_dualCotangentMap_le_adjointWeightSpace_one (.id R _)
   have htop := (iSup_option_elim _ _).trans D.range_sup_iSup_range_eq_top
-  refine (congrFun (((hind.comp hinj).le_iff_eq_of_iSup_eq_top htop).mp ?_) k).symm
+  refine (congrFun (((hind.comp P.option_elim_ofAdd_root_injective).le_iff_eq_of_iSup_eq_top
+    htop).mp ?_) k).symm
   rintro (_ | i)
-  · exact hone
+  · exact T.coordinateMap.hom.range_dualCotangentMap_self_le_adjointWeightSpace_one
   · exact (D.hasConjugationWeight i).range_dualCotangentMap_le
 
 /-- **The root space of `α_i` is the image of the differential of the root group `x_i`.** -/
@@ -166,6 +164,16 @@ theorem rootSpaceEquiv_apply_cotangentMap (i : ι) (c : R) (a : H) :
   rw [coe_rootSpaceEquiv_apply_eq_dualCotangentMap, Derivation.dualCotangentMap_apply_cotangentMap,
     cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap]
 
+/-- The root space of `α_i` is spanned by the image of `1` under `rootSpaceEquiv`. -/
+theorem adjointWeightSpace_root_eq_span (i : ι) :
+    Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i)) =
+      Submodule.span R {(D.rootSpaceEquiv i 1 : Module.Dual R (Bialgebra.CotangentSpace R H))} := by
+  refine le_antisymm (fun ξ hξ ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
+    (D.rootSpaceEquiv i 1).property)
+  obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨ξ, hξ⟩
+  refine Submodule.mem_span_singleton.mpr ⟨c, ?_⟩
+  rw [← Submodule.coe_smul, ← map_smul, smul_eq_mul, mul_one, hc]
+
 /-- **Tangent vectors with values in the root space.** For `b` in an `R`-algebra `B`, the scalar
 extension `b ⊗ c X_i` is the multiple `c b` of the image of the unit tangent vector of `𝔾ₐ` under
 the differential of `x_i` over `B`. -/
@@ -204,17 +212,25 @@ theorem nontrivialAdjointWeights_subset_range_root :
     fun h' ↦ h (h'.resolve_left hα1))
 
 include D in
+/-- **After every base change, the nontrivial weights of `T` on `Lie G` are roots of `P`**, if `T`
+has a system of root groups. -/
+theorem nontrivialAdjointWeights_baseChange_subset_range_root (S : Type u) [CommRing S]
+    [Algebra R S] :
+    Derivation.nontrivialAdjointWeights (T.baseChange S).coordinateMap.hom ⊆
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i) :=
+  (Derivation.nontrivialAdjointWeights_baseChange_subset _ _
+    (baseChange_coordinateMap_hom_one_tmul S T)).trans D.nontrivialAdjointWeights_subset_range_root
+
+include D in
 /-- **Over a nonzero ring the nontrivial weights of `T` on `Lie G` are the roots**, if `T` has a
 system of root groups. Over the zero ring every weight space vanishes, but `P` can have roots. -/
 theorem nontrivialAdjointWeights_eq_range_root [Nontrivial R] :
     Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
       Set.range fun i ↦ Multiplicative.ofAdd (P.root i) := by
-  refine D.nontrivialAdjointWeights_subset_range_root.antisymm ?_
-  rintro _ ⟨i, rfl⟩
-  refine Derivation.mem_nontrivialAdjointWeights.mpr
-    ⟨fun h ↦ P.ne_zero i (Multiplicative.ofAdd.injective h), fun h ↦ ?_⟩
-  have := (D.rootSpaceEquiv i).toEquiv.nontrivial_congr.mp inferInstance
-  exact Submodule.nontrivial_iff_ne_bot.mp this h
+  refine D.nontrivialAdjointWeights_subset_range_root.antisymm
+    (Derivation.range_subset_nontrivialAdjointWeights
+      (fun i ↦ (ofAdd_eq_one (x := P.root i)).not.mpr (P.ne_zero i)) fun i ↦ ?_)
+  exact (D.rootSpaceEquiv i).toEquiv.symm.nontrivial
 
 include D in
 /-- **Proper multiples of a root are not weights.** If the root datum `P` of a system of root groups

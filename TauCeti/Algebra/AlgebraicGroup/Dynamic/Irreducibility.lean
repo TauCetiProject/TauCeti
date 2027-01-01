@@ -112,8 +112,8 @@ theorem isGIrreducible_iff_forall_parabolic_eq_top_of_vanishingIdeal_eq_bot
       parabolic k l = ⊤ := by
   refine forall₂_congr fun l _ ↦
     ⟨fun h ↦ l.parabolic_eq_top_of_parabolicDefiningHopfIdeal_eq_bot h k, fun h ↦ ?_⟩
-  rw [eq_bot_iff, ← hdense, HopfIdeal.le_vanishingIdeal_iff,
-    quotientPointsSubgroup_parabolicDefiningHopfIdeal, h]
+  apply HopfIdeal.eq_bot_of_le_quotientPointsSubgroup hdense
+  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal, h]
 
 /-- The group of all rational points is irreducible if these points are schematically dense. -/
 theorem isGIrreducible_top_of_vanishingIdeal_eq_bot
