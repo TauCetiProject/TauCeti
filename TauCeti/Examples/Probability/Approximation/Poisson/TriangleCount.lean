@@ -37,8 +37,8 @@ At the edge probability `1 / (n + 1)`, where `n p → 1`, the number of triangle
 asymptotically Poisson with mean `1 / 6`: the probabilities of no triangle and of exactly one
 triangle tend to `e^(-1/6)` and `e^(-1/6) / 6`.
 
-At the edge probability `TauCeti.RandomGraph.edgeProb c n`, which is `c / n` clipped to `[0, 1]`,
-the bound is asymptotically `6 c² (1 - e^(-c³ / 6)) / n`.
+For `c ≥ 0`, at the edge probability `TauCeti.RandomGraph.edgeProb c n`, which is `c / n` clipped to
+`[0, 1]`, `n` times the bound tends to `6 c² (1 - e^(-c³ / 6))`.
 
 The law of the triangle count of `G(6, 1/10)` is a sum over the `2 ^ 15` graphs on six vertices. The
 sum is evaluated by a recursion that decides the `15` pairs of vertices one after the other. It
@@ -479,8 +479,8 @@ theorem tendsto_triangleCount_eq_one_edgeProbability :
   simpa [div_eq_mul_inv] using tendsto_binomialRandom_real_setOf_triangleCount_eq
     (tendsto_id.congr (by simp)) tendsto_card_mul_edgeProbability 1
 
-/-- The Poisson approximation bound for the number of triangles of `G(n, c / n)`, multiplied by `n`,
-tends to `6 c² (1 - e^(-c³ / 6))`. -/
+/-- For `c ≥ 0`, the Poisson approximation bound for the number of triangles of `G(n, p)`, where `p`
+is `c / n` clipped to `[0, 1]`, multiplied by `n`, tends to `6 c² (1 - e^(-c³ / 6))`. -/
 example {c : ℝ} (hc : 0 ≤ c) :
     Tendsto (fun n : ℕ ↦ (n : ℝ) *
       (2 * (1 - Real.exp (-(n.choose 3 * (RandomGraph.edgeProb c n : ℝ) ^ 3))) *
