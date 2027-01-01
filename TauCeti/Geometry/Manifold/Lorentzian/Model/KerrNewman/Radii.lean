@@ -194,32 +194,37 @@ theorem knadsDeltaR_pos_of_lt (h : M ^ 2 < a ^ 2 + e ^ 2) (r : ℝ) : 0 < knadsD
 
 /-! ### The exterior and the interior as blocks -/
 
-/-- **The exterior is a block**: for `M > 0` and `a² + e² ≤ M²`, the component of a radius `r > r_+`
+/-- **The exterior is a block**: for `M ≥ 0` and `a² + e² ≤ M²`, the component of a radius `r > r_+`
 is `(r_+, ∞)`. -/
-theorem connectedComponentIn_knadsBlockRadii_of_outerRadius_lt (hM : 0 < M)
+theorem connectedComponentIn_knadsBlockRadii_of_outerRadius_lt (hM : 0 ≤ M)
     (h : a ^ 2 + e ^ 2 ≤ M ^ 2) (hr : kerrNewmanOuterRadius M a e < r) :
     connectedComponentIn (knadsBlockRadii M a e 0) r = Ioi (kerrNewmanOuterRadius M a e) := by
   refine isPreconnected_Ioi.connectedComponentIn_eq_of_closure_inter_subset hr isOpen_Ioi
-    (inter_eq_left.mpr fun s hs ↦ ⟨((knadsDeltaR_pos_iff_of_le h).mpr (.inr hs)).ne',
-      .inr ((kerrNewmanOuterRadius_pos hM a e).trans hs).ne'⟩) ?_
+    (inter_eq_left.mpr fun s hs ↦ mem_knadsBlockRadii.mpr
+      ⟨((knadsDeltaR_pos_iff_of_le h).mpr (.inr hs)).ne',
+        .inr ((hM.trans (le_kerrNewmanOuterRadius M a e)).trans_lt hs).ne'⟩) ?_
   rw [closure_Ioi]
-  exact fun s hs ↦ hs.1.lt_of_ne fun h0 ↦ hs.2.1
+  exact fun s hs ↦ hs.1.lt_of_ne fun h0 ↦ (mem_knadsBlockRadii.mp hs.2).1
     ((knadsDeltaR_eq_zero_iff_of_le h).mpr (.inr h0.symm))
 
-/-- **The interior is a block**: for `M ≥ 0`, the component of a radius `r` with `r_- < r < r_+` is
+/-- **The interior is a block**: the component of a radius `r` with `r_- < r < r_+` is
 `(r_-, r_+)`. -/
-theorem connectedComponentIn_knadsBlockRadii_of_mem_Ioo (hM : 0 ≤ M)
+theorem connectedComponentIn_knadsBlockRadii_of_mem_Ioo
     (hr : r ∈ Ioo (kerrNewmanInnerRadius M a e) (kerrNewmanOuterRadius M a e)) :
     connectedComponentIn (knadsBlockRadii M a e 0) r =
       Ioo (kerrNewmanInnerRadius M a e) (kerrNewmanOuterRadius M a e) := by
   have h := (kerrNewmanInnerRadius_lt_kerrNewmanOuterRadius_iff.mp (hr.1.trans hr.2)).le
+  have h0 : 0 ∉ Ioo (kerrNewmanInnerRadius M a e) (kerrNewmanOuterRadius M a e) := by
+    rw [← knadsDeltaR_neg_iff, knadsDeltaR_zero_cosmological, not_lt]
+    nlinarith [sq_nonneg a, sq_nonneg e]
   refine isPreconnected_Ioo.connectedComponentIn_eq_of_closure_inter_subset hr isOpen_Ioo
-    (inter_eq_left.mpr fun s hs ↦ ⟨(knadsDeltaR_neg_iff.mpr hs).ne,
-      .inr ((kerrNewmanInnerRadius_nonneg hM a e).trans_lt hs.1).ne'⟩) ?_
+    (inter_eq_left.mpr fun s hs ↦ mem_knadsBlockRadii.mpr
+      ⟨(knadsDeltaR_neg_iff.mpr hs).ne, .inr (ne_of_mem_of_not_mem hs h0)⟩) ?_
   rw [closure_Ioo (hr.1.trans hr.2).ne]
-  exact fun s hs ↦ ⟨hs.1.1.lt_of_ne fun h0 ↦ hs.2.1
+  exact fun s hs ↦ ⟨hs.1.1.lt_of_ne fun h0 ↦ (mem_knadsBlockRadii.mp hs.2).1
       ((knadsDeltaR_eq_zero_iff_of_le h).mpr (.inl h0.symm)),
-    hs.1.2.lt_of_ne fun h0 ↦ hs.2.1 ((knadsDeltaR_eq_zero_iff_of_le h).mpr (.inr h0))⟩
+    hs.1.2.lt_of_ne fun h0 ↦ (mem_knadsBlockRadii.mp hs.2).1
+      ((knadsDeltaR_eq_zero_iff_of_le h).mpr (.inr h0))⟩
 
 /-! ### The change of coordinates -/
 

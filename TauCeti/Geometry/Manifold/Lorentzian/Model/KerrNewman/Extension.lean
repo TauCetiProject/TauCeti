@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIs
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PrimitiveOnOpen
 
 /-!
 # The Kerr-star extension of the Kerr–Newman–(anti-)de Sitter metric
@@ -40,9 +40,9 @@ avoid the axis `sin θ = 0`.
 
 ## Main results
 
-* `TauCeti.Manifold.exists_isKerrStarPrimitive`: `T` and `P` exist on every open interval without
-  zeros of `Δ_r`, and `TauCeti.Manifold.IsKerrStarPrimitive.exists_eqOn_add_const`: they are unique
-  up to constants.
+* `TauCeti.Manifold.exists_isKerrStarPrimitive`: `T` and `P` exist on every open set without
+  zeros of `Δ_r`, and `TauCeti.Manifold.IsKerrStarPrimitive.exists_eqOn_add_const`: on an interval
+  they are unique up to constants.
 * `TauCeti.Manifold.IsKerrStarPrimitive.isLocalIsometry`: the change of coordinates is a local
   isometry. Its image is the region over `I` (`TauCeti.Manifold.range_kerrStarRegionMap`), whose
   boundary is `{r ∈ ∂I}` (`TauCeti.Manifold.frontier_range_kerrStarRegionMap`).
@@ -85,25 +85,15 @@ structure IsKerrStarPrimitive (M a e Λ : ℝ) (s : Set ℝ) (T P : ℝ → ℝ)
   /-- The shift of the angle has derivative `Ξa/Δ_r`. -/
   hasDerivAt_angle : ∀ r ∈ s, HasDerivAt P (knadsXi a Λ * a / knadsDeltaR M a e Λ r) r
 
-/-- A continuous function on an open interval has a primitive there. -/
-private theorem exists_hasDerivAt_of_continuousOn {s : Set ℝ} (hs : IsOpen s)
-    (hs' : s.OrdConnected) {f : ℝ → ℝ} (hf : ContinuousOn f s) :
-    ∃ F : ℝ → ℝ, ∀ r ∈ s, HasDerivAt F (f r) r := by
-  rcases s.eq_empty_or_nonempty with rfl | ⟨r₀, hr₀⟩
-  · exact ⟨0, by simp⟩
-  · exact ⟨fun r ↦ ∫ t in r₀..r, f t, fun r hr ↦
-      (hf.hasDerivWithinAt_integral hr₀ hr).hasDerivAt (hs.mem_nhds hr)⟩
-
-/-- **Kerr-star primitives exist** on every open interval on which `Δ_r` has no zero. -/
-theorem exists_isKerrStarPrimitive {s : Set ℝ} (hs : IsOpen s) (hs' : s.OrdConnected)
+/-- **Kerr-star primitives exist** on every open set of radii on which `Δ_r` has no zero. -/
+theorem exists_isKerrStarPrimitive {s : Set ℝ} (hs : IsOpen s)
     (hΔ : ∀ r ∈ s, knadsDeltaR M a e Λ r ≠ 0) : ∃ T P, IsKerrStarPrimitive M a e Λ s T P := by
   have hc : ContinuousOn (knadsDeltaR M a e Λ) s :=
     (contDiff_knadsDeltaR (k := 0) M e Λ).continuous.continuousOn
-  obtain ⟨T, hT⟩ := exists_hasDerivAt_of_continuousOn hs hs'
-    (f := fun r ↦ knadsXi a Λ * (r ^ 2 + a ^ 2) / knadsDeltaR M a e Λ r)
-    (ContinuousOn.div (by fun_prop) hc hΔ)
-  obtain ⟨P, hP⟩ := exists_hasDerivAt_of_continuousOn hs hs'
-    (f := fun r ↦ knadsXi a Λ * a / knadsDeltaR M a e Λ r) (continuousOn_const.div hc hΔ)
+  have hn : ContinuousOn (fun r ↦ knadsXi a Λ * (r ^ 2 + a ^ 2)) s := by fun_prop
+  obtain ⟨T, hT⟩ := (hn.div hc hΔ).exists_hasDerivAt_of_isOpen hs
+  obtain ⟨P, hP⟩ := ((continuousOn_const (c := knadsXi a Λ * a)).div hc
+    hΔ).exists_hasDerivAt_of_isOpen hs
   exact ⟨T, P, hΔ, hT, hP⟩
 
 namespace IsKerrStarPrimitive
@@ -167,7 +157,6 @@ end IsKerrStarPrimitive
 variable {I J : Opens ℝ}
 
 /-- The change of coordinates preserves the region over a set of radii. -/
-@[simp]
 theorem kerrStarChart_mem_knadsRegion_iff {x : EuclideanSpace ℝ (Fin 4)} :
     kerrStarChart T P x ∈ knadsRegion a I ↔ x ∈ knadsRegion a I := by
   simp only [mem_knadsRegion, kerrStarChart_one, kerrStarChart_two]
@@ -263,9 +252,11 @@ theorem mfderiv_kerrStarRegionMap_apply (x : knadsRegion a I) (v : EuclideanSpac
       (kerrStarRegionMap a T P hIJ) x v = v + v 1 • (knadsXi a Λ /
         knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1)) • knadsCarterVector a x := by
   have hx := (mem_knadsRegion.mp x.property).1
-  rw [← fderiv_kerrStarChart_apply (h.hasDerivAt_time _ hx) (h.hasDerivAt_angle _ hx) v,
-    ← mfderiv_eq_fderiv]
-  exact mfderiv_apply_of_subtype_val_comp_eq rfl v
+  -- The tangent space at a point of the region is the model space by definition.
+  exact (mfderiv_apply_of_subtype_val_comp_eq (A := kerrStarChart T P)
+    (funext fun y ↦ coe_kerrStarRegionMap hIJ y) v).trans <|
+    (DFunLike.congr_fun mfderiv_eq_fderiv v).trans <|
+      fderiv_kerrStarChart_apply (h.hasDerivAt_time _ hx) (h.hasDerivAt_angle _ hx) v
 
 variable (hΞ : 0 < knadsXi a Λ) {k l : ℕ∞ω}
 

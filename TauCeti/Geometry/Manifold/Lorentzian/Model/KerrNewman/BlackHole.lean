@@ -52,7 +52,7 @@ public section
 
 noncomputable section
 
-open Set TopologicalSpace
+open Real Set TopologicalSpace
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold
@@ -76,6 +76,16 @@ theorem mem_kerrNewmanInteriorRadii {r : ℝ} : r ∈ kerrNewmanInteriorRadii M 
     kerrNewmanInnerRadius M a e < r ∧ r < kerrNewmanOuterRadius M a e :=
   Iff.rfl
 
+/-- For `M > 0` the radii of the exterior are positive. -/
+theorem kerrNewmanExteriorRadii_le (hM : 0 < M) (a e : ℝ) :
+    kerrNewmanExteriorRadii M a e ≤ ⟨Ioi 0, isOpen_Ioi⟩ :=
+  fun _ hr ↦ (kerrNewmanOuterRadius_pos hM a e).trans hr
+
+/-- For `M ≥ 0` the radii of the interior lie between `0` and `r_+`. -/
+theorem kerrNewmanInteriorRadii_le (hM : 0 ≤ M) (a e : ℝ) :
+    kerrNewmanInteriorRadii M a e ≤ ⟨Ioo 0 (kerrNewmanOuterRadius M a e), isOpen_Ioo⟩ :=
+  fun _ hr ↦ ⟨(kerrNewmanInnerRadius_nonneg hM a e).trans_lt hr.1, hr.2⟩
+
 /-- The function `Δ_r` is positive in the exterior. -/
 theorem knadsDeltaR_pos_of_mem_kerrNewmanExteriorRadii (h : a ^ 2 + e ^ 2 ≤ M ^ 2) {r : ℝ}
     (hr : r ∈ kerrNewmanExteriorRadii M a e) : 0 < knadsDeltaR M a e 0 r :=
@@ -89,13 +99,13 @@ theorem knadsDeltaR_neg_of_mem_kerrNewmanInteriorRadii {r : ℝ}
 /-- Kerr-star primitives exist on the exterior. -/
 theorem exists_isKerrStarPrimitive_kerrNewmanExteriorRadii (h : a ^ 2 + e ^ 2 ≤ M ^ 2) :
     ∃ T P, IsKerrStarPrimitive M a e 0 (kerrNewmanExteriorRadii M a e) T P :=
-  exists_isKerrStarPrimitive (kerrNewmanExteriorRadii M a e).isOpen ordConnected_Ioi
+  exists_isKerrStarPrimitive (kerrNewmanExteriorRadii M a e).isOpen
     fun _ hr ↦ (knadsDeltaR_pos_of_mem_kerrNewmanExteriorRadii h hr).ne'
 
 /-- Kerr-star primitives exist on the interior. -/
 theorem exists_isKerrStarPrimitive_kerrNewmanInteriorRadii (M a e : ℝ) :
     ∃ T P, IsKerrStarPrimitive M a e 0 (kerrNewmanInteriorRadii M a e) T P :=
-  exists_isKerrStarPrimitive (kerrNewmanInteriorRadii M a e).isOpen ordConnected_Ioo
+  exists_isKerrStarPrimitive (kerrNewmanInteriorRadii M a e).isOpen
     fun _ hr ↦ (knadsDeltaR_neg_of_mem_kerrNewmanInteriorRadii hr).ne
 
 /-! ### The extensions across the horizons -/
@@ -111,8 +121,7 @@ theorem isExtension_kerrNewmanExterior (hM : 0 < M)
       h.ne_zero_of_mem_knadsRegion k).val.IsExtension
         (kerrStarLorentzianMetric (knadsRegion a ⟨Ioi 0, isOpen_Ioi⟩) M a e 0 (by simp)
           (fun _ ↦ knadsRhoSq_ne_zero_and_sin_ne_zero_of_mem_knadsRegion) l).val
-        (kerrStarRegionMap a T P (J := ⟨Ioi 0, isOpen_Ioi⟩)
-          fun _ hr ↦ (kerrNewmanOuterRadius_pos hM a e).trans hr) :=
+        (kerrStarRegionMap a T P (kerrNewmanExteriorRadii_le hM a e)) :=
   h.isExtension _ (by simp) (kerrNewmanOuterRadius_pos hM a e)
     (fun hr ↦ lt_irrefl _ (mem_kerrNewmanExteriorRadii.mp hr))
     (.inr (kerrNewmanOuterRadius_pos hM a e).ne')
@@ -129,8 +138,7 @@ theorem isExtension_kerrNewmanInterior (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 0)
         (kerrStarLorentzianMetric
           (knadsRegion a ⟨Ioo 0 (kerrNewmanOuterRadius M a e), isOpen_Ioo⟩) M a e 0 (by simp)
           (fun _ ↦ knadsRhoSq_ne_zero_and_sin_ne_zero_of_mem_knadsRegion) l).val
-        (kerrStarRegionMap a T P (J := ⟨Ioo 0 (kerrNewmanOuterRadius M a e), isOpen_Ioo⟩)
-          fun _ hr ↦ ⟨(kerrNewmanInnerRadius_nonneg hM.le a e).trans_lt hr.1, hr.2⟩) :=
+        (kerrStarRegionMap a T P (kerrNewmanInteriorRadii_le hM.le a e)) :=
   have hpos := (kerrNewmanInnerRadius_pos_iff hM).mpr hae
   h.isExtension (r := kerrNewmanInnerRadius M a e / 2) _ (by simp)
     ⟨half_pos hpos,
@@ -140,8 +148,7 @@ theorem isExtension_kerrNewmanInterior (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 0)
 
 /-- **The event horizon is the boundary of the exterior** in the extension to `r > 0`. -/
 theorem frontier_range_kerrNewmanExterior (hM : 0 < M) :
-    frontier (range (kerrStarRegionMap a T P (I := kerrNewmanExteriorRadii M a e)
-      (J := ⟨Ioi 0, isOpen_Ioi⟩) fun _ hr ↦ (kerrNewmanOuterRadius_pos hM a e).trans hr)) =
+    frontier (range (kerrStarRegionMap a T P (kerrNewmanExteriorRadii_le hM a e))) =
         range (knadsLevelMap a (J := ⟨Ioi 0, isOpen_Ioi⟩) (kerrNewmanOuterRadius_pos hM a e)) := by
   have hI : frontier (kerrNewmanExteriorRadii M a e : Set ℝ) = {kerrNewmanOuterRadius M a e} :=
     frontier_Ioi
@@ -152,9 +159,7 @@ theorem frontier_range_kerrNewmanExterior (hM : 0 < M) :
 `a² + e² < M²` and `a`, `e` not both `0`. -/
 theorem frontier_range_kerrNewmanInterior (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 0)
     (hsub : a ^ 2 + e ^ 2 < M ^ 2) :
-    frontier (range (kerrStarRegionMap a T P (I := kerrNewmanInteriorRadii M a e)
-      (J := ⟨Ioo 0 (kerrNewmanOuterRadius M a e), isOpen_Ioo⟩)
-        fun _ hr ↦ ⟨(kerrNewmanInnerRadius_nonneg hM.le a e).trans_lt hr.1, hr.2⟩)) =
+    frontier (range (kerrStarRegionMap a T P (kerrNewmanInteriorRadii_le hM.le a e))) =
       range (knadsLevelMap a (r₀ := kerrNewmanInnerRadius M a e)
         (J := ⟨Ioo 0 (kerrNewmanOuterRadius M a e), isOpen_Ioo⟩)
           ⟨(kerrNewmanInnerRadius_pos_iff hM).mpr hae,
@@ -175,22 +180,37 @@ theorem not_isInextendible_kerrNewmanExterior (hM : 0 < M) (h : a ^ 2 + e ^ 2 �
       k).val.IsInextendible l := by
   obtain ⟨T, P, hTP⟩ := exists_isKerrStarPrimitive_kerrNewmanExteriorRadii h
   have hpos := kerrNewmanOuterRadius_pos hM a e
-  exact hTP.not_isInextendible (J := ⟨Ioi 0, isOpen_Ioi⟩) (fun _ hr ↦ hpos.trans hr) (by simp)
+  exact hTP.not_isInextendible (kerrNewmanExteriorRadii_le hM a e) (by simp)
     isPreconnected_Ioi (.inr (lt_irrefl 0)) hpos
     fun hr ↦ lt_irrefl _ (mem_kerrNewmanExteriorRadii.mp hr)
 
-/-- **The interior is not inextendible**, in any class `C^l` including the analytic one, for `M > 0`
-and `a² + e² < M²`. For `a = e = 0` the extension used here is across `{r = r_+}` only. -/
-theorem not_isInextendible_kerrNewmanInterior (hM : 0 < M) (hsub : a ^ 2 + e ^ 2 < M ^ 2) :
+/-- **The interior is not inextendible**, in any class `C^l` including the analytic one, for
+`a² + e² < M²`. For `a = e = 0` the extension used here is across `{r = r_+}` only. -/
+theorem not_isInextendible_kerrNewmanInterior (hsub : a ^ 2 + e ^ 2 < M ^ 2) :
     ¬ (knadsLorentzianMetric (knadsRegion a (kerrNewmanInteriorRadii M a e)) M a e 0 (by simp)
       (ne_zero_of_mem_knadsRegion
         fun _ hr ↦ (knadsDeltaR_neg_of_mem_kerrNewmanInteriorRadii hr).ne)
       k).val.IsInextendible l := by
   obtain ⟨T, P, hTP⟩ := exists_isKerrStarPrimitive_kerrNewmanInteriorRadii M a e
-  exact hTP.not_isInextendible (J := ⟨Ioi 0, isOpen_Ioi⟩)
-    (fun _ hr ↦ (kerrNewmanInnerRadius_nonneg hM.le a e).trans_lt hr.1) (by simp)
-    isPreconnected_Ioi (.inr (lt_irrefl 0)) (kerrNewmanOuterRadius_pos hM a e)
-    fun hr ↦ lt_irrefl _ (mem_kerrNewmanInteriorRadii.mp hr).2
+  have hM : M ≠ 0 := by
+    rintro rfl
+    nlinarith [sq_nonneg a, sq_nonneg e]
+  rcases hM.lt_or_gt with hM | hM
+  · -- For `M < 0` both radii are at most `0`, and the extension is across `{r = r_-}`.
+    have hout : kerrNewmanOuterRadius M a e ≤ 0 := by
+      have h := (sqrt_le_left (neg_nonneg.mpr hM.le)).mpr
+        (by nlinarith [sq_nonneg a, sq_nonneg e] : M ^ 2 - a ^ 2 - e ^ 2 ≤ (-M) ^ 2)
+      rw [kerrNewmanOuterRadius_def]
+      linarith
+    exact hTP.not_isInextendible (J := ⟨Iio 0, isOpen_Iio⟩)
+      (fun _ hr ↦ (mem_kerrNewmanInteriorRadii.mp hr).2.trans_le hout)
+      (by simp) isPreconnected_Iio (.inr (lt_irrefl 0))
+      ((kerrNewmanInnerRadius_lt_kerrNewmanOuterRadius_iff.mpr hsub).trans_le hout)
+      fun hr ↦ lt_irrefl _ (mem_kerrNewmanInteriorRadii.mp hr).1
+  · exact hTP.not_isInextendible (J := ⟨Ioi 0, isOpen_Ioi⟩)
+      (fun _ hr ↦ (kerrNewmanInteriorRadii_le hM.le a e hr).1) (by simp)
+      isPreconnected_Ioi (.inr (lt_irrefl 0)) (kerrNewmanOuterRadius_pos hM a e)
+      fun hr ↦ lt_irrefl _ (mem_kerrNewmanInteriorRadii.mp hr).2
 
 /-! ### The horizons -/
 
