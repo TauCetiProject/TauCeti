@@ -226,6 +226,13 @@ theorem mpPattern_map_add [Add R] (A : Matrix n n (WithBot R)) (a : R) :
   ext i j
   simp [mpPattern_apply]
 
+/-- The pattern of finite entries of the max-plus identity matrix is the identity matrix. -/
+@[simp]
+theorem mpPattern_mpOne [DecidableEq n] [Zero R] :
+    mpPattern (mpOne : Matrix n n (WithBot R)) = 1 := by
+  ext i j
+  simp [mpPattern_apply, mpOne_apply, Matrix.one_apply]
+
 variable [Fintype n] [DecidableEq n] [Add R] [Zero R]
 
 /-- The entry `(i, j)` of the `k`-th max-plus power is finite if and only if the entry `(i, j)` of
