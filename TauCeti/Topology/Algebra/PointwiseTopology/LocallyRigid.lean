@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Baire.LocallyCompactRegular
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
-import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
+import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!
 # Locally rigid homomorphisms
@@ -28,7 +28,7 @@ Hausdorff Baire space, for instance when `Γ` is finitely generated and `G` is a
 countably many connected components, since `Γ →* G` is then locally compact
 (`TauCeti.PointwiseTopology.instLocallyCompactSpace`). Then an open orbit is a Baire space, and the
 open mapping theorem for σ-compact groups
-(`TauCeti.smul_singleton_mem_nhds_of_isOpen_orbit`) makes the conjugates by a neighbourhood of `1`
+(`MulAction.smul_singleton_mem_nhds_of_isOpen_orbit`) makes the conjugates by a neighbourhood of `1`
 a neighbourhood of `ρ`. The σ-compactness cannot be dropped: in the group `ℝ ⋊ ℝ_δ`, with `ℝ_δ`
 the real line with the discrete topology acting on `ℝ` by `s ↦ eᵗ s`, the homomorphism
 `ρ : ℤ → ℝ ⋊ ℝ_δ` with `ρ(1) = (1, 0)` has open orbit `{(x, 0) : x > 0}` but its conjugates by
@@ -143,7 +143,7 @@ theorem isLocallyRigid_of_isOpen_orbit [IsTopologicalGroup G] [SigmaCompactSpace
   intro U hU
   have hU' : ConjAct.ofConjAct ⁻¹' U ∈ 𝓝 (1 : ConjAct G) :=
     TauCeti.continuous_ofConjAct.continuousAt.preimage_mem_nhds (by rwa [ConjAct.ofConjAct_one])
-  have := TauCeti.smul_singleton_mem_nhds_of_isOpen_orbit h hU'
+  have := MulAction.smul_singleton_mem_nhds_of_isOpen_orbit h hU'
   rw [smul_singleton] at this
   convert this using 1
   ext σ

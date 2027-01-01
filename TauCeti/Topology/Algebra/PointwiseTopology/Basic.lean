@@ -245,9 +245,11 @@ theorem isClosedEmbedding_precomp_of_surjective_of_t2Space [T2Space N] {α : M' 
       simp only [comp_apply, hvw]
     -- The homomorphism `ρ'` factors through the quotient of `M'` by the kernel of `α`.
     · let e := Con.quotientKerEquivOfSurjective α hα
-      have hker : Con.ker α ≤ Con.ker ρ' := h
+      have hker : Con.ker α ≤ Con.ker ρ' :=
+        Con.le_def.2 fun hvw ↦ (Con.ker_rel _).2 (h _ _ ((Con.ker_rel _).1 hvw))
       refine ⟨(Con.lift _ _ hker).comp e.symm.toMonoidHom, ext fun w ↦ ?_⟩
-      have hw : e.symm (α w) = (w : (Con.ker α).Quotient) := e.symm_apply_eq.2 rfl
+      have hw : e.symm (α w) = (w : (Con.ker α).Quotient) :=
+        e.symm_apply_eq.2 (by simp [e, Con.quotientKerEquivOfSurjective])
       simp [hw]
   rw [hrange]
   exact isClosed_iInter fun v ↦ isClosed_iInter fun w ↦ isClosed_iInter fun _ ↦

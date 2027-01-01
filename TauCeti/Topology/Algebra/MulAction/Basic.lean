@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Algebra.Group.Subgroup
+import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Perfect
 import Mathlib.GroupTheory.GroupAction.Basic
@@ -17,7 +18,8 @@ import Mathlib.GroupTheory.GroupAction.Basic
 
 A continuous action restricts to a continuous action on each orbit. For a σ-compact
 group with Baire orbit, the orbit map sends identity neighborhoods
-to neighborhoods in the orbit (`MulAction.smul_singleton_mem_nhdsWithin_orbit`, and
+to neighborhoods in the orbit (`MulAction.smul_singleton_mem_nhdsWithin_orbit`,
+`MulAction.smul_singleton_mem_nhds_of_isOpen_orbit` for an open orbit, and
 `MulAction.image_smul_mem_nhdsWithin_orbit` for a subgroup).
 
 If an orbit in a T1 space accumulates at `x`, infinitely many elements of the acting type move the
@@ -55,6 +57,19 @@ theorem smul_singleton_mem_nhdsWithin_orbit [SigmaCompactSpace G] [BaireSpace (o
   apply mem_of_superset hi
   rintro _ ⟨g, hg, rfl⟩
   exact ⟨g, hg, rfl⟩
+
+open scoped Pointwise in
+/-- **Small translates of a point with open orbit form a neighbourhood.** For a σ-compact
+topological group `G` acting continuously on a Hausdorff Baire space, for instance a locally
+compact Hausdorff space, if the orbit of `x` is open then `U • {x}` is a neighbourhood of `x` for
+every neighbourhood `U` of `1`. Without σ-compactness this fails: the real line with the discrete
+topology acting on `ℝ` by translation has the open orbit `ℝ`, but `{0} • {x} = {x}` is not a
+neighbourhood of `x`. -/
+theorem smul_singleton_mem_nhds_of_isOpen_orbit [SigmaCompactSpace G] [BaireSpace X]
+    (h : IsOpen (orbit G x)) {U : Set G} (hU : U ∈ 𝓝 (1 : G)) : U • ({x} : Set X) ∈ 𝓝 x := by
+  have : BaireSpace (orbit G x) := h.baireSpace
+  simpa only [h.nhdsWithin_eq (mem_orbit_self x)] using
+    smul_singleton_mem_nhdsWithin_orbit (x := x) hU
 
 /-- Inside a Baire orbit of a σ-compact subgroup, elements of the subgroup near the identity move
 the base point over a neighborhood in the orbit. -/
