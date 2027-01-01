@@ -588,6 +588,7 @@ theorem root'_dominantRepresentative_eq_zero_of_root'_hodgeDiamond_eq_zero {x : 
     rw [dualGaloisRepresentation_apply,
       ← dominantRepresentative_smul_of_mem_basedAut _ _ (dualGaloisAction_preserves_dualBase hμ γ)]
     exact dominantRepresentative_mem_dominantChamber _ _ _
+  rw [hodgeDiamond] at h
   have hy := apply_eq_zero_of_apply_smoothAverage_eq_zero (v := 1 ⊗ₜ y) _
     (fun γ ↦ by simpa [-dualGaloisRepresentation_apply] using hpos γ) h
   simpa using hy

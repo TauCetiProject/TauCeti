@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.Data.Rat.NumDenDvd
+import TauCeti.Geometry.Convex.Cone.Saturation
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -212,20 +213,8 @@ combination of simple roots has a positive multiple with natural coefficients. -
 theorem rootConeLE_iff_ratLE {M N : Type*} [AddCommGroup M] [Module ℚ M] [AddCommGroup N]
     [Module ℚ N] {P : RootPairing ι ℚ M N} (b : P.Base) {x y : M} :
     P.rootConeLE b x y ↔ b.RatLE x y := by
-  rw [ratLE_iff]
-  constructor
-  · intro h
-    obtain ⟨c, hc, h⟩ := (P.rootConeLE_iff_exists_nonneg b).mp h
-    obtain ⟨n, d, hn, hd⟩ := b.support.exists_nat_mul_eq_natCast hc
-    refine ⟨n, hn, (mem_posRootCone P b).mpr ⟨d, ?_⟩⟩
-    rw [h, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [← Nat.cast_smul_eq_nsmul ℚ, smul_smul, hd i hi]
-    simp [Nat.cast_smul_eq_nsmul]
-  · rintro ⟨n, hn, h⟩
-    have h := P.rootConeLE_of_rootLE b ((P.rootLE_zero_left_iff b _).mpr h)
-    rwa [← Nat.cast_smul_eq_nsmul ℚ, rootConeLE_iff_sub_mem_hull, sub_zero,
-      PointedCone.smul_mem_iff _ (Nat.cast_pos.mpr hn), ← rootConeLE_iff_sub_mem_hull] at h
+  rw [rootConeLE_iff_sub_mem_hull, ratLE_iff_sub_mem_nsmulSaturation, posRootCone_def]
+  exact PointedCone.mem_hull_rat_iff_mem_nsmulSaturation_closure _
 
 /-- **Rational dominance is cone dominance over `ℚ`**: for a root datum, `x ≤_ℚ y` exactly when
 `1 ⊗ y - 1 ⊗ x` lies in the rational cone spanned by the simple roots of the base change. -/

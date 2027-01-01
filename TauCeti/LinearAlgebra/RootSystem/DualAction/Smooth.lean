@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.FundamentalGroup
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Smoothness of the dual action
@@ -53,15 +54,13 @@ theorem isSmooth_dualGaloisRepresentation_of_isOpen_ker [SeparatelyContinuousMul
 /-- An action which is smooth on a finitely generated coweight space has open kernel. -/
 theorem isOpen_ker_of_isSmooth [Module.Finite R N] [IsSmooth (P.dualGaloisRepresentation μ)] :
     IsOpen (μ.ker : Set Γ) := by
-  suffices h : μ.ker = (P.dualGaloisRepresentation μ).ker from h ▸ IsSmooth.isOpen_ker
-  ext σ
-  rw [MonoidHom.mem_ker, MonoidHom.mem_ker]
-  refine ⟨fun h ↦ LinearMap.ext fun x ↦ by simp [h], fun h ↦ ?_⟩
-  rw [← inv_eq_one, ← (Equiv.coweightHom_injective P).eq_iff, map_one]
-  refine MulOpposite.unop_injective (LinearEquiv.ext fun x ↦ ?_)
-  have := LinearMap.congr_fun h x
-  rw [dualGaloisRepresentation_apply_eq_coweightEquiv_symm] at this
-  simpa using this
+  have hinj : Function.Injective (Representation.ofDistribMulAction R P.flip.Aut N) := fun _ _ h ↦
+    FaithfulSMul.eq_of_smul_eq_smul (LinearMap.congr_fun h)
+  have h : P.dualGaloisRepresentation μ =
+      (Representation.ofDistribMulAction R P.flip.Aut N).comp (dualGaloisAction μ) :=
+    MonoidHom.ext fun γ ↦ LinearMap.ext (P.dualGaloisRepresentation_apply μ γ)
+  rw [← ker_dualGaloisAction, ← MonoidHom.ker_comp_of_injective_of_monoid _ _ hinj, ← h]
+  exact IsSmooth.isOpen_ker
 
 /-- A compact group whose action is smooth on a finitely generated coweight space acts by
 automorphisms of finite order. -/

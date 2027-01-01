@@ -230,7 +230,7 @@ section Flip
 
 variable [Free R M] [Module.Finite R M]
 
--- The three lemmas are not `@[simp]`: `simp` already rewrites the pairings of both extensions with
+-- Not `@[simp]`: `simp` already rewrites the pairings of both extensions with
 -- `baseChange_toLinearMap`.
 /-- The pairing of the extension of `P.flip` is that of the extension of `P`, with the arguments
 exchanged. -/
@@ -240,6 +240,7 @@ theorem toLinearMap_flip_baseChange_apply (m : S ⊗[R] M) (n : S ⊗[R] N) :
 
 /-- The roots of the extension of `P.flip` are the coroots of the extension of `P`, as linear
 forms. -/
+@[simp]
 theorem root'_flip_baseChange (i : ι) :
     (P.flip.baseChange S).root' i = (P.baseChange S).coroot' i := by
   ext
@@ -247,6 +248,7 @@ theorem root'_flip_baseChange (i : ι) :
 
 /-- The coroots of the extension of `P.flip` are the roots of the extension of `P`, as linear
 forms. -/
+@[simp]
 theorem coroot'_flip_baseChange (i : ι) :
     (P.flip.baseChange S).coroot' i = (P.baseChange S).root' i := by
   ext

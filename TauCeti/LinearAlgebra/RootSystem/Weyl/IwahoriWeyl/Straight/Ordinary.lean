@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Admissible
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # Straight translations and ordinary elements of the admissible set
@@ -25,8 +24,9 @@ The dominant Newton point `ν⁺` of an element `w` of the admissible set `Adm(x
 exactly the `σ`-straight translations by elements of the Weyl orbit of `x`, and that they all lie in
 the `σ`-conjugacy class of the translation by `x⁺`.
 
-The translation by `x` itself has a dominant Newton point `ν⁺ ≤ x^◇`, because `ν⁺` is an average of
-Weyl conjugates of the `φⁱ x`, each of which has `Γ`-average at most `x^◇`. Equality holds exactly
+The translation by `x` itself has a dominant Newton point `ν⁺ ≤ x^◇`
+(`RootPairing.Base.rootConeLE_dominantNewtonPoint_hodgeDiamond`), because `ν⁺` is an average of Weyl
+conjugates of the `φⁱ x`, each of which has `Γ`-average at most `x^◇`. Equality holds exactly
 if `tₓ` is straight. In this case every root which vanishes on the Newton point of `tₓ` vanishes on
 `x` (`RootPairing.Base.root'_eq_zero_of_isStraight_of_root'_newtonPoint_eq_zero`). In terms of
 the group, `x` is central in the centralizer of the Newton point, which is a Levi subgroup. The
@@ -39,8 +39,6 @@ Not every translation is straight: if `φ` exchanges the two factors of a produc
 
 ## Main results
 
-* `RootPairing.Base.rootConeLE_dominantNewtonPoint_cocharacterTranslation_hodgeDiamond`: the
-  dominant Newton point of `tₓ` is at most `x^◇`.
 * `RootPairing.Base.dominantNewtonPoint_cocharacterTranslation_eq_hodgeDiamond_iff`: **the
   translation `tₓ` has dominant Newton point `x^◇` exactly when it is straight.**
 * `RootPairing.Base.dominantNewtonPoint_eq_hodgeDiamond_iff_of_mem_admissibleSet`: **the ordinary
@@ -72,70 +70,9 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι 
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul Γ] [CompactSpace Γ]
   {μ : Γ →* P.Aut} {φ : Γ} [IsSmooth (P.dualGaloisRepresentation μ)] [P.flip.IsReduced]
-
-/-- **The dominant Newton point of the translation by `x` is at most `x^◇`.** Here `σ` is the action
-of `φ`, which preserves the base, and `Γ` acts through the powers of `φ`. -/
-theorem rootConeLE_dominantNewtonPoint_cocharacterTranslation_hodgeDiamond
-    [Module.Free ℤ M] [Module.Finite ℤ M]
-    (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) (hb : μ φ ∈ b.basedAut)
-    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f) (x : N) :
-    (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ)
-      (b.dominantNewtonPoint σ (P.cocharacterTranslation (.ofAdd x))) (b.hodgeDiamond μ x) := by
-  have hμ (γ : Γ) : μ γ ∈ b.basedAut := Subgroup.zpowers_le.mpr hb (hφ γ)
-  have := b.isReduced
-  have := P.finite_weylGroup_of_base b
-  have : Module.Finite ℤ N := .equiv P.flip.toLinearMap.toPerfPair.symm
-  obtain ⟨n, y, h⟩ := exists_isNormTranslation (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
-    (P.isOfFinOrder_of_isSmooth μ φ) hσ (P.cocharacterTranslation (.ofAdd x)))
-  have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h.ne_zero
-  -- The twisted norm of the translation by `x` is the translation by `y = ∑ φⁱ x`.
-  set T := (μ φ).coweightEquiv.symm.toLinearMap
-  obtain rfl : ∑ i ∈ Finset.range n, (T ^ i) x = y := by
-    have := twistedNorm_eq_cocharacterTranslation h
-    rw [twistedNorm_cocharacterTranslation hσ] at this
-    exact Multiplicative.ofAdd.injective (P.cocharacterTranslation_injective this)
-  -- The element `u` carries this sum to the dominant chamber.
-  obtain ⟨u, hu : u • _ = _⟩ := P.flip.dominantRepresentative_mem_orbit b.flip
-    (∑ i ∈ Finset.range n, (T ^ i) x)
-  have hdiam (i : ℕ) : b.hodgeDiamond μ (u • (T ^ i) x) = b.hodgeDiamond μ x := by
-    rw [hodgeDiamond_weylGroup_smul]
-    induction i with
-    | zero => rfl
-    | succ i ih =>
-      rw [pow_succ', mul_apply_eq_comp, ← ih, LinearEquiv.coe_toLinearMap,
-        ← dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
-        b.hodgeDiamond_dualGaloisRepresentation hb]
-  have hν : b.dominantNewtonPoint σ (P.cocharacterTranslation (.ofAdd x)) =
-      (n : ℚ)⁻¹ • ∑ i ∈ Finset.range n, (1 : ℚ) ⊗ₜ[ℤ] (u • (T ^ i) x) := by
-    rw [b.dominantNewtonPoint_eq_tmul h, ← hu, Finset.smul_sum, ← tmul_sum, smul_tmul',
-      smul_eq_mul, mul_one]
-  have hx : b.hodgeDiamond μ x =
-      (n : ℚ)⁻¹ • ∑ i ∈ Finset.range n, b.hodgeDiamond μ (u • (T ^ i) x) := by
-    simp [hdiam, ← Nat.cast_smul_eq_nsmul ℚ, hn]
-  -- The Newton point is its own `Γ`-average. Compare the averages of the terms with `x^◇`.
-  rw [← smoothAverage_apply_of_mem_invariants _ (hasUnitProOrder_of_algebra ℚ)
-    (dominantNewtonPoint_mem_invariants hφ hb hσ _), hν, hx, map_smul, map_sum]
-  refine rootConeLE_smul _ _ (by positivity) ?_
-  rw [rootConeLE_iff_sub_mem_hull, ← Finset.sum_sub_distrib]
-  exact sum_mem fun i _ ↦ (rootConeLE_iff_sub_mem_hull _ _).mp
-    (b.rootConeLE_smoothAverage_one_tmul_hodgeDiamond hμ _)
-
-variable [Module.Free ℤ N] [Module.Finite ℤ N] [P.IsReduced] [DecidableEq ι]
-  [Fintype P.rationalRootSystem.Component] [DecidableEq P.rationalRootSystem.Component]
-  {x : N} {w : P.extendedAffineWeylGroup}
-
-/-- **The length of a translation through the rational Hodge invariant**: `ℓ(tₓ) = ⟨2ρ, x^◇⟩`, for
-the sum `2ρ` of the positive roots and an action preserving the base. -/
-theorem iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_hodgeDiamond
-    (hμ : ∀ γ, μ γ ∈ b.basedAut) (x : N) :
-    (b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) : ℚ) =
-      (P.baseChange ℚ).toLinearMap (twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
-        (b.hodgeDiamond μ x) := by
-  rw [b.toLinearMap_twoWeylVector_hodgeDiamond hμ,
-    ← b.iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_dominantRepresentative,
-    Int.cast_natCast]
-
-variable [Module.Free ℤ M] [Module.Finite ℤ M]
+  [P.IsReduced] [Module.Free ℤ M] [Module.Finite ℤ M] [Module.Free ℤ N] [Module.Finite ℤ N]
+  [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
+  [DecidableEq P.rationalRootSystem.Component] {x : N} {w : P.extendedAffineWeylGroup}
 
 /-- **The translation by `x` has dominant Newton point `x^◇` exactly when it is straight.** Here `σ`
 is the action of `φ`, which preserves the base, and `Γ` acts through the powers of `φ`. -/
@@ -152,7 +89,9 @@ theorem dominantNewtonPoint_cocharacterTranslation_eq_hodgeDiamond_iff
   -- The sum of the positive roots is strictly monotone for the dominance order.
   by_contra hne
   have hle := (rootConeLE_iff_ratLE _).mp
-    (rootConeLE_dominantNewtonPoint_cocharacterTranslation_hodgeDiamond hφ hb hσ x)
+    (rootConeLE_dominantNewtonPoint_hodgeDiamond hφ hb hσ (P.cocharacterTranslation (.ofAdd x)))
+  rw [coe_cocharacterTranslation, AffineEquiv.constVAdd_apply, vadd_eq_add, toAdd_ofAdd,
+    add_zero] at hle
   refine (hle.toLinearMap_apply_lt hne (c := twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
     fun i hi ↦ ?_).ne ?_
   · rw [root'_flip_baseChange, coroot'_twoWeylVector _ _ (by simpa using hi)]

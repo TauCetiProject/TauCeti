@@ -81,6 +81,10 @@ fixed by that element.
 * `RootPairing.Base.baseChange_dualGaloisRepresentation_dominantNewtonPoint`: the dominant Newton
   point is fixed by Frobenius. If `Γ` acts through the powers of Frobenius, the dominant Newton
   point is fixed by `Γ` (`RootPairing.Base.dominantNewtonPoint_mem_invariants`).
+* `RootPairing.Base.rootConeLE_dominantNewtonPoint_hodgeDiamond`: if `σ` is the action of an element
+  `φ` of `Γ` which preserves the base, and the compact group `Γ` acts smoothly through the powers of
+  `φ`, **the dominant Newton point of `w` is at most the rational Hodge invariant of its translation
+  part `w 0`.**
 
 ## References
 
@@ -561,6 +565,62 @@ theorem Base.dominantNewtonPoint_mem_invariants {Γ : Type*} [Group Γ] {μ : Γ
   obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (hφ γ)
   rw [← hk, map_zpow, map_zpow]
   exact MulAction.mem_stabilizer_iff.mp (zpow_mem (MulAction.mem_stabilizer_iff.mpr h) k)
+
+/-- **The dominant Newton point of `w` is at most the rational Hodge invariant `x^◇`** of its
+translation part `x = w 0`. Here `σ` is the action on `N ⋊ W` of `φ`, which preserves the base, and
+the compact group `Γ` acts smoothly through the powers of `φ`. -/
+theorem Base.rootConeLE_dominantNewtonPoint_hodgeDiamond {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
+    [SeparatelyContinuousMul Γ] [CompactSpace Γ] {μ : Γ →* P.Aut} {φ : Γ}
+    [IsSmooth (P.dualGaloisRepresentation μ)] [Finite ι] [P.flip.IsReduced] [Module.Free ℤ M]
+    [Module.Finite ℤ M] {b : P.Base} (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
+    (hb : μ φ ∈ b.basedAut) (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f)
+    (w : P.extendedAffineWeylGroup) :
+    (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ) (b.dominantNewtonPoint σ w)
+      (b.hodgeDiamond μ (w.val 0)) := by
+  have hμ (γ : Γ) : μ γ ∈ b.basedAut := Subgroup.zpowers_le.mpr hb (hφ γ)
+  have := b.isReduced
+  have := P.finite_weylGroup_of_base b
+  have : Module.Finite ℤ N := .equiv P.flip.toLinearMap.toPerfPair.symm
+  obtain ⟨n, y, h⟩ := exists_isNormTranslation (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
+    (P.isOfFinOrder_of_isSmooth μ φ) hσ w)
+  have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h.ne_zero
+  -- The twisted norm of `w` is the translation by `y = ∑ Tⁱ (w 0)`, where `T` is `φ` followed by
+  -- the linear part of `w`.
+  set T := w.val.linear.toLinearMap ∘ₗ (μ φ).coweightEquiv.symm.toLinearMap
+  obtain rfl : ∑ i ∈ Finset.range n, (T ^ i) (w.val 0) = y := by
+    rw [← twistedNorm_apply_zero (fun f ↦ by
+      rw [hσ, conjExtendedAffineWeylGroup_apply_zero, LinearEquiv.coe_toLinearMap]) w n]
+    simpa using congr($(h.map_twistedNorm_eq) 0)
+  -- The element `u` carries this sum to the dominant chamber.
+  obtain ⟨u, hu : u • _ = _⟩ := P.flip.dominantRepresentative_mem_orbit b.flip
+    (∑ i ∈ Finset.range n, (T ^ i) (w.val 0))
+  obtain ⟨v, hv⟩ := P.exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection
+    (P.mem_extendedAffineWeylGroup_iff.mp w.property).1
+  -- The rational Hodge invariant is invariant under `φ` and under the Weyl group, so under `T`.
+  have hT (z : N) : b.hodgeDiamond μ (T z) = b.hodgeDiamond μ z := by
+    have hz : T z = v • P.dualGaloisRepresentation μ φ z := by
+      simp only [T, hv, dualGaloisRepresentation_apply_eq_coweightEquiv_symm, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap]
+    rw [hz, hodgeDiamond_weylGroup_smul, b.hodgeDiamond_dualGaloisRepresentation hb]
+  have hdiam (i : ℕ) : b.hodgeDiamond μ (u • (T ^ i) (w.val 0)) = b.hodgeDiamond μ (w.val 0) := by
+    rw [hodgeDiamond_weylGroup_smul]
+    induction i with
+    | zero => rfl
+    | succ i ih => rw [pow_succ', mul_apply_eq_comp, hT, ih]
+  have hν : b.dominantNewtonPoint σ w =
+      (n : ℚ)⁻¹ • ∑ i ∈ Finset.range n, (1 : ℚ) ⊗ₜ[ℤ] (u • (T ^ i) (w.val 0)) := by
+    rw [b.dominantNewtonPoint_eq_tmul h, ← hu, Finset.smul_sum, ← tmul_sum, smul_tmul',
+      smul_eq_mul, mul_one]
+  have hx : b.hodgeDiamond μ (w.val 0) =
+      (n : ℚ)⁻¹ • ∑ i ∈ Finset.range n, b.hodgeDiamond μ (u • (T ^ i) (w.val 0)) := by
+    simp [hdiam, ← Nat.cast_smul_eq_nsmul ℚ, hn]
+  -- The Newton point is its own `Γ`-average. Compare the averages of the terms with `(w 0)^◇`.
+  rw [← smoothAverage_apply_of_mem_invariants _ (TauCeti.hasUnitProOrder_of_algebra ℚ)
+    (dominantNewtonPoint_mem_invariants hφ hb hσ _), hν, hx, map_smul, map_sum]
+  refine rootConeLE_smul _ _ (by positivity) ?_
+  rw [rootConeLE_iff_sub_mem_hull, ← Finset.sum_sub_distrib]
+  exact sum_mem fun i _ ↦ (rootConeLE_iff_sub_mem_hull _ _).mp
+    (b.rootConeLE_smoothAverage_one_tmul_hodgeDiamond hμ _)
 
 end Frobenius
 
