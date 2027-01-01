@@ -14,12 +14,19 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.
 Let a monoid `H` act on categories `C p`, for `p` in a category `Γ`, let `L` be an equivariant lift
 for these actions and `ψ : Λ ⥤ Γ` a functor. The transport functors
 `C (ψ l) ⥤ C (ψ l')` of the pullback of `L` along `ψ` are those of `L` along the images of the
-arrows of `Λ`. This file shows that this identification is equivariant for `H`.
+arrows of `Λ`. This file shows that this identification is equivariant for `H` and compatible with
+identities and composition.
 
 ## Main definitions
 
 * `TauCeti.EquivariantGroupoidLift.pullbackActionTransportIso`: the identification of the two
   equivariant transport functors, which is the identity on every object.
+
+## Main results
+
+* `TauCeti.EquivariantGroupoidLift.pullbackActionTransportIso_hom_app_comp_actionTransportId` and
+  `TauCeti.EquivariantGroupoidLift.pullbackActionTransportIso_actionTransportComp_hom_app`: it is
+  compatible with identities and with composition.
 -/
 
 public section
@@ -60,5 +67,35 @@ instance isLeftLinear_pullbackActionTransportIso_hom :
     -- unfolding.
     exact ((Category.id_comp _).trans (Category.comp_id _).symm).trans
       (congrArg (_ ≫ ·) (actionHomRight_id _ _).symm)
+
+/-- The identification of transport in the pullback is compatible with identities, after identifying
+`ψ.map (𝟙 l)` with `𝟙 (ψ l)`. -/
+@[reassoc]
+lemma pullbackActionTransportIso_hom_app_comp_actionTransportId (l : Λ) (X : C (ψ.obj l)) :
+    (L.pullbackActionTransportIso ψ (𝟙 l)).hom.app X ≫
+        eqToHom (by rw [ψ.map_id] : (L.actionTransport (ψ.map (𝟙 l))).obj X =
+          (L.actionTransport (𝟙 (ψ.obj l))).obj X) ≫ (L.actionTransportId (ψ.obj l)).hom.app X =
+      ((L.pullback ψ).actionTransportId l).hom.app X := by
+  rw [pullbackActionTransportIso_hom_app, actionTransportId_eq_transportId,
+    actionTransportId_eq_transportId]
+  -- The identity is cancelled by a term, as in `isLeftLinear_pullbackActionTransportIso_hom`.
+  exact (Category.id_comp _).trans (L.pullback_transportId_hom_app ψ l X).symm
+
+/-- The identification of transport in the pullback is compatible with composition. -/
+@[reassoc]
+lemma pullbackActionTransportIso_actionTransportComp_hom_app {l l' l'' : Λ} (g : l ⟶ l')
+    (h : l' ⟶ l'') (gh : l ⟶ l'') (hgh : g ≫ h = gh) (X : C (ψ.obj l)) :
+    ((L.pullback ψ).actionTransportComp g h gh hgh).hom.app X ≫
+        (L.pullbackActionTransportIso ψ gh).hom.app X =
+      (L.pullbackActionTransportIso ψ h).hom.app (((L.pullback ψ).actionTransport g).obj X) ≫
+        (L.actionTransport (ψ.map h)).map ((L.pullbackActionTransportIso ψ g).hom.app X) ≫
+          (L.actionTransportComp (ψ.map g) (ψ.map h) (ψ.map gh)
+            (by rw [← hgh, ψ.map_comp])).hom.app X := by
+  rw [pullbackActionTransportIso_hom_app, pullbackActionTransportIso_hom_app,
+    pullbackActionTransportIso_hom_app, actionTransportComp_eq_transportComp,
+    actionTransportComp_eq_transportComp, pullback_transportComp]
+  -- The identities are cancelled by terms, as in `isLeftLinear_pullbackActionTransportIso_hom`.
+  exact (Category.comp_id _).trans ((Category.id_comp _).trans
+    ((congrArg (· ≫ _) ((L.actionTransport (ψ.map h)).map_id _)).trans (Category.id_comp _))).symm
 
 end TauCeti.EquivariantGroupoidLift

@@ -39,7 +39,8 @@ compared with data on gauge transformations by pulling the latter back.
 
 ## Main results
 
-* `TauCeti.ProjectiveGeneralLinear.operFlowArrow_comp`,
+* `TauCeti.ProjectiveGeneralLinear.operFlowArrow_zero`,
+  `TauCeti.ProjectiveGeneralLinear.operFlowArrow_comp`,
   `TauCeti.ProjectiveGeneralLinear.inv_operFlowArrow`: the arrow is additive in `ξ`.
 * `TauCeti.ProjectiveGeneralLinear.operFlowArrow_completedKoszulBracket`: the arrow of the bracket
   `[ξ, η]` for the scalar `e f` is the commutator path of the arrows of `ξ` and `η`.
@@ -107,6 +108,11 @@ theorem gauge_operFlowArrow (ξ : CompletedDifferential Unit k) {x y : S⸨X⸩}
 theorem operFlowArrow_rfl (ξ : CompletedDifferential Unit k) (x : S⸨X⸩) :
     operFlowArrow he ξ (rfl : operFlow r e ξ x = _) = cotangentOperArrow r ξ x he :=
   IsomonodromyGroupoid.hom_ext (gauge_operFlowArrow he ξ rfl)
+
+/-- The arrow of the differential `0` is the identity. -/
+@[simp]
+theorem operFlowArrow_zero (x : S⸨X⸩) : operFlowArrow he 0 (operFlow_zero r e x) = 𝟙 _ :=
+  IsomonodromyGroupoid.hom_ext <| by simp
 
 variable {r} in
 /-- The arrow of `ξ + η` is the composite of the arrows of `ξ` and `η`. -/
@@ -203,6 +209,13 @@ theorem differential_homMk (ξ : CompletedDifferential Unit k) {x y : S⸨X⸩}
 theorem hom_ext {f g : p ⟶ q} (h : differential f = differential g) : f = g :=
   Functor.Elements.Hom.ext h
 
+/-- Every arrow is the one given by its differential. -/
+@[simp]
+theorem homMk_differential {x y : S⸨X⸩} (f : objEquiv r he x ⟶ objEquiv r he y) :
+    homMk (differential f) (by simpa only [Equiv.symm_apply_apply] using operFlow_differential f) =
+      f :=
+  hom_ext (differential_homMk _ _)
+
 @[simp]
 theorem differential_id (p : OperFlowGroupoid r he) : differential (𝟙 p) = 0 :=
   letI := operFlowMulAction r he
@@ -233,7 +246,7 @@ to the gauge transformation `1 - e x_v`, for the label `v = r ξ(p)`. -/
     IsomonodromyGroupoid (relativeLaurentSeriesDerivation k S) (operTangent k) where
   obj p := IsomonodromyGroupoid.objEquiv _ _ ((objEquiv r he).symm p)
   map f := operFlowArrow he (differential f) (operFlow_differential f)
-  map_id p := IsomonodromyGroupoid.hom_ext <| by simp
+  map_id p := by simp only [differential_id, operFlowArrow_zero]
   map_comp f g := by
     rw [operFlowArrow_comp]
     exact IsomonodromyGroupoid.hom_ext <| by
