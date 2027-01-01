@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Approximation.Poisson.EmptyBoxes
-import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Division
-import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Exp
-import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Tactic
+import TauCeti.Analysis.SpecialFunctions.Exp.DecimalBounds
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Approximation.Poisson.LeCam
@@ -152,12 +150,6 @@ example :
 
 /-! ### Three balls in three boxes -/
 
-/-- `e^(-8/9)` to six decimal places. -/
-private theorem abs_exp_neg_eight_div_nine_sub_lt :
-    |Real.exp (-(8 / 9)) - 0.411112| < 0.000001 := by
-  rw [abs_lt]
-  constructor <;> dyadic_interval +kernel [prec := 30]
-
 /-- For three balls in three boxes, the number of empty boxes is `0` with probability `2/9`, `1`
 with probability `2/3` and `2` with probability `1/9`. -/
 theorem measureReal_map_card_emptyBoxes_fin_three_fin_three_singleton (k : ℕ) :
@@ -202,7 +194,7 @@ theorem tvDist_emptyBoxes_fin_three_fin_three :
     rw [poissonMeasure_real_singleton]
     norm_num
   have hM := measureReal_map_card_emptyBoxes_fin_three_fin_three_singleton
-  obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_eight_div_nine_sub_lt
+  obtain ⟨hlo, hhi⟩ := abs_lt.1 Real.abs_exp_neg_eight_div_nine_sub_lt
   -- the count has the larger mass exactly at `1`
   rw [tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le (by simp) (s := {1}) ?_ ?_]
   · rw [hM, hP]
@@ -233,7 +225,7 @@ theorem abs_tvDist_emptyBoxes_fin_three_fin_three_sub_lt :
     |tvDist ((uniformOn (Set.univ : Set (Fin 3 → Fin 3))).map fun b ↦ #{c | ∀ a, b a ≠ c})
       (poissonMeasure (8 / 9)) - 0.6025| < 1e-4 := by
   rw [tvDist_emptyBoxes_fin_three_fin_three]
-  obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_eight_div_nine_sub_lt
+  obtain ⟨hlo, hhi⟩ := abs_lt.1 Real.abs_exp_neg_eight_div_nine_sub_lt
   rw [abs_lt]
   constructor <;> linarith
 
@@ -254,7 +246,7 @@ example :
     rw [Fintype.card_fin, Nat.cast_ofNat]
     push_cast [NNReal.coe_sub (show (1 / 3 : ℝ≥0) ≤ 1 by rw [← NNReal.coe_le_coe]; norm_num)]
     norm_num
-  obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_eight_div_nine_sub_lt
+  obtain ⟨hlo, hhi⟩ := abs_lt.1 Real.abs_exp_neg_eight_div_nine_sub_lt
   rw [hlam, Fintype.card_fin, abs_lt]
   norm_num
   constructor <;> linarith

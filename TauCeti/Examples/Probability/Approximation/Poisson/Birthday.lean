@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Approximation.Poisson.Birthday
-import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Division
-import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Exp
-import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Tactic
+import TauCeti.Analysis.SpecialFunctions.Exp.DecimalBounds
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Approximation.Poisson.LeCam
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -116,12 +114,6 @@ end TwoPeople
 
 /-! ### Three people and two days -/
 
-/-- `e^(-3/2)` to six decimal places. -/
-private theorem abs_exp_neg_three_div_two_sub_lt :
-    |Real.exp (-(3 / 2)) - 0.223130| < 0.000001 := by
-  rw [abs_lt]
-  constructor <;> dyadic_interval +kernel [prec := 30]
-
 /-- For three people and two days, the number of pairs sharing a birthday takes the value `1` with
 probability `3/4` and the value `3` with probability `1/4`. -/
 theorem measureReal_map_card_birthday_fin_three_fin_two_singleton (k : ℕ) :
@@ -162,7 +154,7 @@ theorem tvDist_birthday_fin_three_fin_two :
       Real.exp (-(3 / 2)) * (3 / 2) ^ k / k.factorial := by
     rw [poissonMeasure_real_singleton]
     norm_num
-  obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_three_div_two_sub_lt
+  obtain ⟨hlo, hhi⟩ := abs_lt.1 Real.abs_exp_neg_three_div_two_sub_lt
   -- the count has the larger mass exactly at `1` and `3`
   rw [tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le (by simp) (s := {1, 3}) ?_ ?_]
   · simp only [measureReal_map_card_birthday_fin_three_fin_two_singleton, hP]
@@ -185,7 +177,7 @@ theorem abs_tvDist_birthday_fin_three_fin_two_sub_lt :
         fun f ↦ #{q : Fin 3 × Fin 3 | q.1 < q.2 ∧ f q.1 = f q.2}) (poissonMeasure (3 / 2)) -
       1.0796| < 1e-4 := by
   rw [tvDist_birthday_fin_three_fin_two]
-  obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_three_div_two_sub_lt
+  obtain ⟨hlo, hhi⟩ := abs_lt.1 Real.abs_exp_neg_three_div_two_sub_lt
   rw [abs_lt]
   constructor <;> linarith
 
@@ -196,7 +188,7 @@ example :
         (4 * Fintype.card (Fin 3) - 7) / Fintype.card (Fin 2) - 3.8843| < 1e-4 := by
   have hlam : (((Fintype.card (Fin 3)).choose 2 / Fintype.card (Fin 2) : ℝ≥0) : ℝ) = 3 / 2 := by
     simp
-  obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_three_div_two_sub_lt
+  obtain ⟨hlo, hhi⟩ := abs_lt.1 Real.abs_exp_neg_three_div_two_sub_lt
   rw [hlam, abs_lt]
   simp only [Fintype.card_fin]
   norm_num
