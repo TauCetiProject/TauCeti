@@ -206,6 +206,13 @@ theorem coe_restrictAlgEquiv_symm_apply (f : UnitaryHeckeRing W m q R) :
       HeckeCosetModule.inlAlgHom (unitFiltration ℚ_[q] 0) R f :=
   HeckeCosetModule.coe_leftFactorAlgEquiv_symm_apply R f
 
+/-- `HeckeCosetModule.inlAlgHom` recovers a function supported on unit similitudes from its
+restriction to `G⁰(ℚ_q)`. -/
+@[simp]
+theorem inlAlgHom_restrictAlgEquiv (F : unitSimilitudeSubalgebra W m q R) :
+    HeckeCosetModule.inlAlgHom (unitFiltration ℚ_[q] 0) R (restrictAlgEquiv W m q R F) = F := by
+  rw [← coe_restrictAlgEquiv_symm_apply, AlgEquiv.symm_apply_apply]
+
 /-- **Restriction to `G⁰(ℚ_q)` commutes with the involutions induced by inversion.** -/
 theorem restrictAlgEquiv_heckeLinearEquiv_inv (F : unitSimilitudeSubalgebra W m q R) :
     restrictAlgEquiv W m q R
