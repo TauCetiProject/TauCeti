@@ -65,8 +65,9 @@ theorem valuation_algebraMap_lt_one_of_one_lt (hC : ∀ r, w (algebraMap R[T;T�
   -- `T⁻ᵏ⁻¹` is inverse to `Tᵏ⁺¹`, which has value greater than `1`.
   have hinv : w (algebraMap R[T;T⁻¹] K (T (-((k + 1 : ℕ) : ℤ)))) *
       w (algebraMap R[T;T⁻¹] K (T 1)) ^ (k + 1) = 1 := by
-    rw [← map_pow, ← map_pow, T_pow, mul_one, ← map_mul, ← map_mul, ← T_add, neg_add_cancel,
-      T_zero, map_one, map_one]
+    rw [← map_pow, ← map_pow]
+    exact map_mul_eq_one w (map_mul_eq_one _ <| by
+      rw [T_pow, mul_one, ← T_add, neg_add_cancel, T_zero])
   exact ((one_lt_pow₀ hT k.succ_ne_zero).trans_le (le_mul_of_one_le_left' h)).ne' hinv
 
 /-- If `K` is nontrivial and the Laurent polynomials of value at most `1` are those with no positive

@@ -13,14 +13,16 @@ import TauCeti.LinearAlgebra.BilinearForm.BarInvariant
 import TauCeti.QuantumGroups.HalfAlgebra.PowerNorm
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.LaurentPolynomial
+import TauCeti.RingTheory.Valuation.OneUnitProd
 
 /-!
 # Almost orthonormal bases of the string ideals
 
 Let `f` be Lusztig's half algebra over a field `K`, with Lusztig's form, and let `f_A` be its
-integral form over `A = ℤ[v, v⁻¹]`. Let `w` be a valuation of `K` with `w v > 1`, for instance the
-valuation at `v = ∞` of `K = ℚ(v)`. Call a subset of `f_A` almost orthonormal if its elements have
-norm congruent to `1` and are pairwise orthogonal, modulo elements of value less than `1`.
+integral form over `A = ℤ[v, v⁻¹]`. Suppose that `A` embeds in `K`, and let `w` be a valuation of
+`K` with `w v > 1`, for instance the valuation at `v = ∞` of `K = ℚ(v)`. Call a subset of `f_A`
+almost orthonormal if its elements have norm congruent to `1` and are pairwise orthogonal, modulo
+elements of value less than `1`.
 
 Fix a simple root `i`, and let `Rᵢ` be the right skew derivative at `θᵢ`. This file constructs
 almost orthonormal bases, fixed by the bar map, of the homogeneous parts of the string ideals
@@ -42,12 +44,12 @@ them is made here.
 
 ## Main results
 
-* `TauCeti.linearIndependent_of_valuation_lusztigHalfPairing`: almost orthonormal families in `f_A`
-  are linearly independent over `A`.
-* `TauCeti.exists_span_range_eq_of_halfDividedBar_sub_mem`: if the bar map is unitriangular in an
-  almost orthonormal family, then the span of the family has an almost orthonormal basis of elements
-  fixed by the bar map.
-* `TauCeti.exists_span_eq_halfStringIdeal`: the construction.
+* `TauCeti.linearIndependent_of_valuation_lusztigHalfPairing_sub_lt_one`: almost orthonormal
+  families in `f_A` are linearly independent over `A`.
+* `TauCeti.exists_span_range_eq_halfDividedBar_eq_self_valuation_sub_lt_one`:
+  if the bar map is unitriangular in an almost orthonormal family, then the span of the family has
+  an almost orthonormal basis of elements fixed by the bar map.
+* `TauCeti.exists_span_eq_halfStringIdeal_inf_halfDividedPiece`: the construction.
 
 ## References
 
@@ -72,8 +74,8 @@ local notation "form" => CartanDatum.lusztigHalfPairing D (laurentParameter K)
 
 /-- If `ℤ[v, v⁻¹]` embeds in `K`, then a family in the integral half that is almost orthonormal for
 Lusztig's form is linearly independent over `ℤ[v, v⁻¹]`. -/
-theorem linearIndependent_of_valuation_lusztigHalfPairing [FaithfulSMul ℤ[T;T⁻¹] K] {κ : Type*}
-    [DecidableEq κ] {b : κ → halfDividedForm D K}
+theorem linearIndependent_of_valuation_lusztigHalfPairing_sub_lt_one [FaithfulSMul ℤ[T;T⁻¹] K]
+    {κ : Type*} [DecidableEq κ] {b : κ → halfDividedForm D K}
     (hb : ∀ k l, w (D.lusztigHalfPairing (laurentParameter K) (b k) (b l) -
       if k = l then 1 else 0) < 1) : LinearIndependent ℤ[T;T⁻¹] b :=
   .of_comp (halfDividedForm D K).val.toLinearMap <|
@@ -101,14 +103,6 @@ structure IsHalfStringLayer (i : ι) (ν : ι →₀ ℕ) (S : Set (halfDividedF
 
 variable {w hτ}
 
-/-- The norms of the divided powers of the generators are congruent to `1`. -/
-private theorem valuation_prod_sub_one_lt_one (hv : 1 < w v) {d : ℕ} (hd : d ≠ 0) (n : ℕ) :
-    w ((∏ t ∈ range n, (1 - ((v ^ d) ^ (2 * (t + 1)))⁻¹)⁻¹) - 1) < 1 := by
-  refine prod_induction _ (fun x ↦ w (x - 1) < 1) (fun _ _ ↦ w.map_mul_sub_one_lt_one) (by simp)
-    fun t _ ↦ w.map_inv_sub_one_lt_one ?_
-  rw [sub_sub_cancel_left, Valuation.map_neg, map_inv₀, ← pow_mul, map_pow]
-  exact inv_lt_one_of_one_lt₀ (one_lt_pow₀ hv (by positivity))
-
 /-- The part of degree `ν` of `∑_{m ≥ n} f_A θᵢ^(m)` is spanned by the products `s θᵢ^(m)` with
 `s ∈ S m` and `n ≤ m ≤ νᵢ`. -/
 private theorem mem_span_mul_halfDividedGenerator {i : ι} {ν : ι →₀ ℕ} {n : ℕ}
@@ -121,10 +115,9 @@ private theorem mem_span_mul_halfDividedGenerator {i : ι} {ν : ι →₀ ℕ} 
     exists_sum_mul_halfDividedGenerator_eq_of_mem_halfDividedPiece hx hν
   refine sum_mem fun m hm ↦ ?_
   obtain ⟨hnm, hmν⟩ := hsupp m hm
-  have h := mem_map_of_mem (f := LinearMap.mulRight ℤ[T;T⁻¹] (halfDividedGenerator D K i m))
-    ((hS m hnm hmν).mem_span _ (hsν m) (hs m))
-  rw [map_span, LinearMap.mulRight_apply] at h
-  refine span_mono ?_ h
+  refine span_mono ?_ (apply_mem_span_image_of_mem_span
+    (LinearMap.mulRight ℤ[T;T⁻¹] (halfDividedGenerator D K i m))
+    ((hS m hnm hmν).mem_span _ (hsν m) (hs m)))
   rintro _ ⟨y, hy, rfl⟩
   exact ⟨m, hnm, hmν, y, hy, (LinearMap.mulRight_apply ..).symm⟩
 
@@ -140,7 +133,9 @@ private theorem valuation_lusztigHalfPairing_mul_sub_lt_one [DecidableEq (halfDi
   rw [D.lusztigHalfPairing_mul_quantumDividedPower (laurentParameter_ne_zero K)
     (mem_halfRemoveRightKer.2 (hm.halfRemoveRight_eq_zero s hs))
     (mem_halfRemoveRightKer.2 (hk.halfRemoveRight_eq_zero t ht))]
-  have hnorm := valuation_prod_sub_one_lt_one hv (D.symmetrizer_pos i).ne' k
+  have hnorm := w.map_prod_inv_one_sub_inv_pow_sub_one_lt_one (s := range k)
+    (x := v ^ D.symmetrizer i) (m := fun t ↦ 2 * (t + 1))
+    (by rw [map_pow]; exact one_lt_pow₀ hv (D.symmetrizer_pos i).ne') fun t _ ↦ by positivity
   by_cases hmk : m = k
   · subst hmk
     by_cases hst : s = t
@@ -155,10 +150,10 @@ variable (hτ) in
 /-- Let `ℤ[v, v⁻¹]` embed in `K`, and let `w v > 1`. If the bar map is unitriangular in an almost
 orthonormal family `b` of the integral half, then the span of `b` over `ℤ[v, v⁻¹]` is also the span
 of an almost orthonormal family of elements fixed by the bar map. -/
-theorem exists_span_range_eq_of_halfDividedBar_sub_mem [FaithfulSMul ℤ[T;T⁻¹] K]
+theorem exists_span_range_eq_halfDividedBar_eq_self_valuation_sub_lt_one [FaithfulSMul ℤ[T;T⁻¹] K]
     (hv : 1 < w (laurentParameter K)) {κ : Type*} [DecidableEq κ] {b : κ → halfDividedForm D K}
     (hb : ∀ k l, w (D.lusztigHalfPairing (laurentParameter K) (b k) (b l) -
-      if k = l then 1 else 0) < 1) (r : κ → ℕ)
+      if k = l then 1 else 0) < 1) {α : Type*} [Preorder α] [WellFoundedLT α] (r : κ → α)
     (htri : ∀ k, halfDividedBar D hτ (b k) - b k ∈ span ℤ[T;T⁻¹] (b '' {l | r l < r k})) :
     ∃ c : κ → halfDividedForm D K,
       span ℤ[T;T⁻¹] (Set.range c) = span ℤ[T;T⁻¹] (Set.range b) ∧
@@ -171,8 +166,8 @@ theorem exists_span_range_eq_of_halfDividedBar_sub_mem [FaithfulSMul ℤ[T;T⁻�
     valuation_algebraMap_lt_one_of_one_lt
       (fun a ↦ by rw [eq_intCast, map_intCast]; exact w.map_intCast_le_one a)
       (by rwa [← laurentParameter_def]) (mem_negativePart.1 hp)
-  obtain ⟨c, hcb, hc, hcc⟩ := (linearIndependent_of_valuation_lusztigHalfPairing hb)
-    |>.exists_map_eq_self_and_valuation_apply_sub_lt_one (β := halfDividedBarₛₗ D hτ)
+  obtain ⟨c, hcb, hc, hcc⟩ := (linearIndependent_of_valuation_lusztigHalfPairing_sub_lt_one hb)
+    |>.exists_span_range_eq_map_eq_self_valuation_apply_sub_lt_one (β := halfDividedBarₛₗ D hτ)
       (halfDividedForm D K).val.toLinearMap r
       (fun k ↦ by rw [halfDividedBarₛₗ_apply]; exact htri k)
       (fun k ↦ by simp only [halfDividedBarₛₗ_apply, halfDividedBar_halfDividedBar])
@@ -184,8 +179,9 @@ for every `m` with `n ≤ m ≤ νᵢ` the set `S m` spans the kernel of `Rᵢ` 
 integral half, is almost orthonormal, and is fixed by the bar map modulo `∑_{k ≥ 1} f_A θᵢ^(k)`.
 Then the part of degree `ν` of the ideal `∑_{m ≥ n} f_A θᵢ^(m)` is spanned over `ℤ[v, v⁻¹]` by an
 almost orthonormal set of elements fixed by the bar map. By
-`TauCeti.linearIndependent_of_valuation_lusztigHalfPairing` this set is a basis. -/
-theorem exists_span_eq_halfStringIdeal [FaithfulSMul ℤ[T;T⁻¹] K] (hv : 1 < w (laurentParameter K))
+`TauCeti.linearIndependent_of_valuation_lusztigHalfPairing_sub_lt_one` this set is a basis. -/
+theorem exists_span_eq_halfStringIdeal_inf_halfDividedPiece [FaithfulSMul ℤ[T;T⁻¹] K]
+    (hv : 1 < w (laurentParameter K))
     {i : ι} {ν : ι →₀ ℕ} {n : ℕ} {S : ℕ → Set (halfDividedForm D K)}
     (hS : ∀ m, n ≤ m → m ≤ ν i → IsHalfStringLayer w hτ i (ν - Finsupp.single i m) (S m)) :
     ∃ C : Set (halfDividedForm D K),
@@ -201,8 +197,8 @@ theorem exists_span_eq_halfStringIdeal [FaithfulSMul ℤ[T;T⁻¹] K] (hv : 1 < 
   let b (p : J) : halfDividedForm D K := p.val.2 * halfDividedGenerator D K i p.val.1
   have hgram (p q : J) : w (form (b p) (b q) - if p = q then 1 else 0) < 1 := by
     have h : p = q ↔ p.val.1 = q.val.1 ∧ p.val.2 = q.val.2 := by rw [Subtype.ext_iff, Prod.ext_iff]
-    simp only [h]
-    convert valuation_lusztigHalfPairing_mul_sub_lt_one hv (hJ p) (hJ q) p.property.2.2
+    rw [if_congr h rfl rfl]
+    exact valuation_lusztigHalfPairing_mul_sub_lt_one hv (hJ p) (hJ q) p.property.2.2
       q.property.2.2
   -- The products with `m ≥ k` span the elements of degree `ν` in the ideal for `k`.
   have hspan (k : ℕ) (hk : n ≤ k) (x : halfDividedForm D K) (hx : x ∈ halfStringIdeal D K i k)
@@ -229,7 +225,8 @@ theorem exists_span_eq_halfStringIdeal [FaithfulSMul ℤ[T;T⁻¹] K] (hv : 1 < 
         ((hJ p).halfDividedBar_sub_mem _ p.property.2.2) p.val.1
       rw [sub_mul, add_comm 1] at h
       simpa only [b, map_mul, halfDividedBar_halfDividedGenerator] using h
-  obtain ⟨c, hcb, hc, hcc⟩ := exists_span_range_eq_of_halfDividedBar_sub_mem hτ hv hgram _ htri
+  obtain ⟨c, hcb, hc, hcc⟩ :=
+    exists_span_range_eq_halfDividedBar_eq_self_valuation_sub_lt_one hτ hv hgram _ htri
   refine ⟨Set.range c, hcb.trans (le_antisymm (span_le.2 ?_) fun x hx ↦ ?_), ?_, ?_, ?_⟩
   · rintro _ ⟨p, rfl⟩
     exact ⟨Ideal.mul_mem_left _ _

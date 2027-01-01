@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.BarInvariant
 public import TauCeti.LinearAlgebra.BilinearForm.AlmostOrthonormal
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 
@@ -39,8 +40,8 @@ For Lusztig's canonical bases of quantum groups, `A = ℤ[q, q⁻¹]`, `σ` is `
 
 * `Module.Basis.valuation_apply_barInvariant_sub_lt_one`: the basis `b.barInvariant` is almost
   orthonormal, under the hypotheses above.
-* `LinearIndependent.exists_map_eq_self_and_valuation_apply_sub_lt_one`: the same for a linearly
-  independent family, in place of a basis.
+* `LinearIndependent.exists_span_range_eq_map_eq_self_valuation_apply_sub_lt_one`:
+  the same for a linearly independent family, in place of a basis.
 * `Module.Basis.exists_eq_or_eq_neg_of_map_eq_self`: uniqueness up to signs.
 * `Module.Basis.span_image_eq_span_range_of_map_eq_self`: the span of a family of vectors `x` as
   above is spanned by the vectors of `b` that it contains.
@@ -83,11 +84,11 @@ theorem valuation_apply_barInvariant_sub_lt_one {K V : Type*} [CommRing K] [Alge
       b.linearCombination_repr, id, Function.comp_apply, ← map_add, add_sub_cancel]
 
 /-- Let `b` be a linearly independent family whose image under `j : E → V` is almost orthonormal,
-and suppose that `β` is unitriangular in `b`. Under the hypotheses on `N` of
-`Module.Basis.valuation_apply_barInvariant_sub_lt_one`, the span of `b` is also the span of a family
-of vectors fixed by `β` whose image is almost orthonormal. -/
-theorem _root_.LinearIndependent.exists_map_eq_self_and_valuation_apply_sub_lt_one {b : ι → E}
-    (hli : LinearIndependent A b) {K V : Type*} [CommRing K] [Algebra A K]
+suppose that `β` is unitriangular in `b`, and that `β (β (b i)) = b i` for all `i`. Under the
+hypotheses on `N` of `Module.Basis.valuation_apply_barInvariant_sub_lt_one`, the span of
+`b` is also the span of a family of vectors fixed by `β` whose image is almost orthonormal. -/
+theorem _root_.LinearIndependent.exists_span_range_eq_map_eq_self_valuation_apply_sub_lt_one
+    {b : ι → E} (hli : LinearIndependent A b) {K V : Type*} [CommRing K] [Algebra A K]
     [LinearOrderedCommMonoidWithZero Γ₀] {v : Valuation K Γ₀} [AddCommMonoid V] [Module A V]
     [Module K V] [IsScalarTower A K V] {B : LinearMap.BilinForm K V} (j : E →ₗ[A] V)
     [DecidableEq ι] {α : Type*} [Preorder α] [WellFoundedLT α] (f : ι → α) {N : NonUnitalSubring A}
@@ -99,7 +100,7 @@ theorem _root_.LinearIndependent.exists_map_eq_self_and_valuation_apply_sub_lt_o
   -- Apply the construction to the restriction of `β` to the span of `b`.
   let F := span A (Set.range b)
   let b' : Basis ι A F := .span hli
-  have hb' (i : ι) : (b' i : E) = b i := congrArg Subtype.val (Basis.span_apply hli i)
+  have hb' (i : ι) : (b' i : E) = b i := Basis.coe_span_apply hli i
   have hF : F ≤ F.comap β := span_le.2 <| by
     rintro _ ⟨i, rfl⟩
     rw [SetLike.mem_coe, mem_comap, ← sub_add_cancel (β (b i)) (b i)]
@@ -112,10 +113,8 @@ theorem _root_.LinearIndependent.exists_map_eq_self_and_valuation_apply_sub_lt_o
     simpa only [Function.comp_def, subtype_apply, AddSubgroupClass.coe_sub, hβ', hb'] using hb i
   have hinv (i : ι) : β' (β' (b' i)) = b' i := Subtype.ext <| by rw [hβ', hβ', hb', hβ]
   let c := b'.barInvariant f hsub hinv hN
-  refine ⟨fun i ↦ c i, ?_, fun i ↦ ?_, b'.valuation_apply_barInvariant_sub_lt_one
+  refine ⟨fun i ↦ c i, c.span_range_coe, fun i ↦ ?_, b'.valuation_apply_barInvariant_sub_lt_one
     (j ∘ₗ F.subtype) f hsub hinv hN hNv fun i k ↦ ?_⟩
-  · have h := congrArg (Submodule.map F.subtype) c.span_eq
-    rwa [map_span, ← Set.range_comp, Submodule.map_subtype_top] at h
   · rw [← hβ', b'.map_barInvariant f hsub hinv hN i]
   · simpa only [LinearMap.comp_apply, subtype_apply, hb'] using hB i k
 
