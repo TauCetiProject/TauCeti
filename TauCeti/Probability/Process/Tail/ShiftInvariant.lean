@@ -12,6 +12,7 @@ public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import TauCeti.Dynamics.BirkhoffSum.Limsup
+import TauCeti.MeasureTheory.MeasurableSpace.Finset
 
 /-!
 # The shift-invariant σ-algebra: its place below the path tail, and its stability under reindexing
@@ -63,8 +64,10 @@ it the law restricted to an invariant event is preserved as well.
   reindexing, if it preserves a law, preserves the law restricted to an invariant event;
 * `measurable_invariants_shift_limsup` — the upper limit of a measurable function along the path,
   valued in a conditionally complete linear order, is invariants-measurable;
-* `measurable_invariants_shift_limsup_card_filter_div` — the upper limit of the frequencies with
-  which the path visits a measurable set is invariants-measurable;
+* `MeasurableSet.measurable_invariants_shift_limsup_card_filter_div` — the upper limit of the
+  frequencies with which the path visits a measurable set is invariants-measurable;
+* `MeasurableSet.measurableSet_invariants_shift_setOf_limsup_card_filter_div_le` — the event that
+  this upper limit is at most a given threshold is shift-invariant;
 * `MeasurableSet.measurableSet_invariants_shift_setOf_eventually_mem` — the event that a path is
   eventually in a given measurable set is shift-invariant.
 -/
@@ -285,8 +288,8 @@ open Finset in
 /-- **The upper limiting frequency of a set is shift-invariant.** For a measurable set `s`, the
 upper limit of the frequencies `#{i < n | x i ∈ s} / n` is unchanged when the path `x` is shifted,
 so it is measurable for the shift-invariant σ-algebra. -/
-theorem measurable_invariants_shift_limsup_card_filter_div {s : Set α} [DecidablePred (· ∈ s)]
-    (hs : MeasurableSet s) :
+theorem _root_.MeasurableSet.measurable_invariants_shift_limsup_card_filter_div {s : Set α}
+    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
     Measurable[MeasurableSpace.invariants (shift α)] fun x : ℕ → α =>
       Filter.limsup (fun n : ℕ => (#{i ∈ range n | x i ∈ s} : ℝ) / n) Filter.atTop := by
   -- The frequencies are the Birkhoff averages of the indicator of `{x | x 0 ∈ s}`.
@@ -306,14 +309,23 @@ theorem measurable_invariants_shift_limsup_card_filter_div {s : Set α} [Decidab
       (Filter.isBoundedUnder_of ⟨1, hle⟩)
       (Filter.isBoundedUnder_of ⟨0, fun n => by positivity⟩).isCoboundedUnder_le
   refine MeasurableSpace.measurable_invariants_dom.2 ⟨Measurable.limsup fun n => ?_, fun t _ => ?_⟩
-  · simp only [card_filter, Nat.cast_sum]
-    exact (Finset.measurable_sum _ fun i _ => measurable_from_top.comp <|
-      Measurable.ite (measurable_pi_apply i hs) measurable_const measurable_const).div_const _
+  · exact (measurable_from_top.comp ((range n).measurable_card_filter fun i _ =>
+      measurable_pi_apply i hs)).div_const _
   · congr 1
     funext x
     refine EReal.coe_injective ?_
     rw [Function.comp_apply, hcoe, hcoe]
     simp only [havg, TauCeti.limsup_birkhoffAverage_apply_eq_limsup_birkhoffAverage]
+
+open Finset in
+/-- **A threshold for the upper limiting frequency is a shift-invariant event.** For a measurable
+set `s` and a real number `t`, the event that the upper limit of the frequencies
+`#{i < n | x i ∈ s} / n` is at most `t` belongs to the shift-invariant σ-algebra. -/
+theorem _root_.MeasurableSet.measurableSet_invariants_shift_setOf_limsup_card_filter_div_le
+    {s : Set α} [DecidablePred (· ∈ s)] (hs : MeasurableSet s) (t : ℝ) :
+    MeasurableSet[MeasurableSpace.invariants (shift α)] {x : ℕ → α |
+      Filter.limsup (fun n : ℕ => (#{i ∈ range n | x i ∈ s} : ℝ) / n) Filter.atTop ≤ t} :=
+  hs.measurable_invariants_shift_limsup_card_filter_div measurableSet_Iic
 
 /-- **Eventual membership is shift-invariant.** For a measurable set `s`, the event that a path is
 eventually in `s` belongs to the shift-invariant σ-algebra, and so it is a tail event

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Exchangeability.PathSpace.Exchangeable.Sigma
 public import TauCeti.Probability.PolyaUrn.TwoColours
-import TauCeti.Probability.Distributions.Beta.Cdf
 import TauCeti.Probability.Distributions.Beta.Uniform
 import TauCeti.Probability.Exchangeability.Contractability
 import TauCeti.Probability.PolyaUrn.Frequency
@@ -118,22 +117,14 @@ example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → 
     let E := {x : ℕ → Bool |
       limsup (fun n : ℕ => (#{i ∈ range n | x i = true} : ℝ) / n) atTop ≤ 1 / 2}
     MeasurableSet[exchangeableSigma Bool] E ∧ (pathLaw μ X).real E = 1 / 2 := by
-  intro E
-  have hE : MeasurableSet[exchangeableSigma Bool] E := by
-    have hlim := measurable_invariants_shift_limsup_card_filter_div
-      (measurableSet_singleton true) (measurableSet_Iic (a := (1 / 2 : ℝ)))
-    refine invariants_shift_le_exchangeableSigma _ ?_
-    simpa only [E, Set.preimage, Set.mem_Iic, Set.mem_singleton_iff] using hlim
-  refine ⟨hE, ?_⟩
-  have hX : AEMeasurable (fun ω i => X i ω) μ := (measurable_pi_iff.2 h.measurable).aemeasurable
-  have hlaw := h.hasLaw_limsup_card_filter_mem_div (s := {true}) (singleton_nonempty _)
-    ⟨false, by decide⟩
-  have hcompl : ({true} : Finset Bool)ᶜ = {false} := by decide
-  rw [hcompl, sum_singleton, sum_singleton] at hlaw
-  have hhalf := measureReal_le_of_hasLaw_betaMeasure one_pos one_pos hlaw (1 / 2)
-  rw [regularizedIncompleteBeta_one_right one_pos (by norm_num) (by norm_num),
-    Real.rpow_one] at hhalf
-  rw [pathLaw_def, map_measureReal_apply_of_aemeasurable hX (exchangeableSigma_le _ hE), ← hhalf]
-  simp only [E, Set.preimage, Set.mem_ofPred_eq, mem_singleton]
+  refine ⟨invariants_shift_le_exchangeableSigma _ ?_, ?_⟩
+  · simpa only [Set.mem_singleton_iff] using (measurableSet_singleton true
+      ).measurableSet_invariants_shift_setOf_limsup_card_filter_div_le (1 / 2)
+  · have hhalf := h.measureReal_pathLaw_limsup_card_filter_mem_div_le (s := {true})
+      ⟨false, by decide⟩ (1 / 2)
+    rw [show ({true} : Finset Bool)ᶜ = {false} by decide, sum_singleton, sum_singleton,
+      regularizedIncompleteBeta_one_right one_pos (by norm_num) (by norm_num),
+      Real.rpow_one] at hhalf
+    simpa only [mem_singleton] using hhalf
 
 end TauCeti.Examples.PolyaUrn

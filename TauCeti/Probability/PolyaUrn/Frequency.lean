@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Probability.Distributions.Beta
 public import Mathlib.Probability.HasLaw
+public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Basic
 public import TauCeti.Probability.PolyaUrn.Basic
 public import TauCeti.Probability.Process.Tail.ShiftInvariant
-import TauCeti.Probability.DeFinetti.Theorem
 import TauCeti.Probability.Distributions.Beta.Cdf
-import TauCeti.Probability.Exchangeability.ConditionallyIID.StrongLaw
 import TauCeti.Probability.Exchangeability.Contractability
+import TauCeti.Probability.Exchangeability.Frequency
 import TauCeti.Probability.Exchangeability.PathSpace.HewittSavage
 import TauCeti.Probability.PolyaUrn.TwoColours
 
@@ -35,6 +35,8 @@ and hence identically distributed. In particular the draws are not independent.
 * `TauCeti.Probability.IsPolyaUrn.ae_tendsto_card_filter_mem_div`: the frequency of the draws with
   colour in `s` converges almost surely to its upper limit.
 * `TauCeti.Probability.IsPolyaUrn.hasLaw_limsup_card_filter_mem_div`: the limit has a Beta law.
+* `TauCeti.Probability.IsPolyaUrn.measureReal_pathLaw_limsup_card_filter_mem_div_le`: the
+  distribution function of the limit, as the probability of a shift-invariant set of paths.
 * `TauCeti.Probability.IsPolyaUrn.exists_measurableSet_invariants_shift_measureReal_eq`: for an urn
   with at least two colours, every `p ∈ [0, 1]` is the probability of a shift-invariant event.
 * `TauCeti.Probability.IsPolyaUrn.not_iIndepFun`: the draws of an urn with at least two colours are
@@ -70,11 +72,8 @@ theorem IsPolyaUrn.ae_tendsto_card_filter_mem_div (h : IsPolyaUrn μ X a) (s : F
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ => (#{i ∈ range n | X i ω ∈ s} : ℝ) / n) atTop
       (𝓝 (limsup (fun n : ℕ => (#{i ∈ range n | X i ω ∈ s} : ℝ) / n) atTop)) := by
   have := h.isProbabilityMeasure
-  obtain ⟨ν, hν⟩ := (conditionallyIID_of_exchangeable h.exchangeable fun i =>
-    (h.measurable i).aemeasurable).exists_directing
-  filter_upwards [hν.tendsto_card_filter_div_ae (s : Set ι).toFinite.measurableSet] with ω hω
-  simp only [mem_coe] at hω
-  rwa [hω.limsup_eq]
+  exact h.exchangeable.ae_tendsto_card_filter_mem_div (fun i => (h.measurable i).aemeasurable)
+    (s := (s : Set ι)) s.measurableSet
 
 /-- **The Beta law of the limiting frequency of a set of colours.** For a Pólya urn with initial
 weights `a` and a nonempty set `s` of colours with nonempty complement, the limit of the frequency
@@ -97,6 +96,35 @@ theorem IsPolyaUrn.hasLaw_limsup_card_filter_mem_div (h : IsPolyaUrn μ X a) {s 
   simp only [decide_eq_true_eq] at hfreq
   exact hθ.congr (hfreq.mono fun ω hω => hω.limsup_eq)
 
+/-- **The distribution function of the limiting frequency, on path space.** For a Pólya urn with
+initial weights `a`, a set `s` of colours with nonempty complement, and a real number `t`, the path
+of the draws has upper limiting frequency of `s` at most `t` with probability
+`I_t(∑ c ∈ s, a c, ∑ c ∈ sᶜ, a c)`, the regularized incomplete beta function. This event is
+shift-invariant, by `MeasurableSet.measurableSet_invariants_shift_setOf_limsup_card_filter_div_le`.
+For `s = ∅` the limit is `0`, in accordance with the convention `I_t(0, b) = 1` for `t ≥ 0`. -/
+theorem IsPolyaUrn.measureReal_pathLaw_limsup_card_filter_mem_div_le (h : IsPolyaUrn μ X a)
+    {s : Finset ι} (hsc : sᶜ.Nonempty) (t : ℝ) :
+    (pathLaw μ X).real
+        {x | limsup (fun n : ℕ => (#{i ∈ range n | x i ∈ s} : ℝ) / n) atTop ≤ t} =
+      regularizedIncompleteBeta (∑ c ∈ s, a c) (∑ c ∈ sᶜ, a c) t := by
+  have hX := AEMeasurable.of_eval fun i => (h.measurable i).aemeasurable (μ := μ)
+  have hβ := sum_pos (fun c _ => h.pos c) hsc
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · have := h.isProbabilityMeasure
+    have : IsProbabilityMeasure (pathLaw μ X) := by
+      rw [pathLaw_def]
+      infer_instance
+    rcases lt_or_ge t 0 with ht | ht
+    · simp [regularizedIncompleteBeta_eq_zero_of_neg _ _ ht, ht.not_ge]
+    · rw [sum_empty, regularizedIncompleteBeta_zero_left hβ ht]
+      simp [ht]
+  have hE := MeasurableSpace.invariants_le _ _ <|
+    s.measurableSet.measurableSet_invariants_shift_setOf_limsup_card_filter_div_le t
+  simp only [mem_coe] at hE
+  rw [pathLaw_def, map_measureReal_apply_of_aemeasurable hX hE]
+  exact measureReal_le_of_hasLaw_betaMeasure (sum_pos (fun c _ => h.pos c) hs) hβ
+    (h.hasLaw_limsup_card_filter_mem_div hs hsc) t
+
 /-! ### The zero-one law fails -/
 
 /-- **A Pólya urn has shift-invariant events of every probability.** For a Pólya urn with at least
@@ -109,8 +137,6 @@ theorem IsPolyaUrn.exists_measurableSet_invariants_shift_measureReal_eq [Nontriv
     (h : IsPolyaUrn μ X a) {p : ℝ} (hp : p ∈ Set.Icc 0 1) :
     ∃ E : Set (ℕ → ι), MeasurableSet[MeasurableSpace.invariants (shift ι)] E ∧
       (pathLaw μ X).real E = p := by
-  have := h.isProbabilityMeasure
-  have hX (i : ℕ) : AEMeasurable (X i) μ := (h.measurable i).aemeasurable
   obtain ⟨c, d, hcd⟩ := exists_pair_ne ι
   have hs : ({c} : Finset ι).Nonempty := singleton_nonempty c
   have hsc : ({c} : Finset ι)ᶜ.Nonempty := ⟨d, by simpa using hcd.symm⟩
@@ -123,13 +149,9 @@ theorem IsPolyaUrn.exists_measurableSet_invariants_shift_measureReal_eq [Nontriv
       (continuous_regularizedIncompleteBeta hα.ne' _).continuousOn ?_
     rwa [regularizedIncompleteBeta_eq_zero_of_nonpos hα.ne' _ le_rfl,
       regularizedIncompleteBeta_eq_one_of_one_le hα.le hβ le_rfl]
-  have hE := measurable_invariants_shift_limsup_card_filter_div (α := ι)
-    (s := (({c} : Finset ι) : Set ι)) (Finset.measurableSet _) (measurableSet_Iic (a := t))
-  refine ⟨_, hE, ?_⟩
-  rw [pathLaw_def, map_measureReal_apply_of_aemeasurable (AEMeasurable.of_eval hX)
-    (MeasurableSpace.invariants_le _ _ hE), ← ht,
-    ← measureReal_le_of_hasLaw_betaMeasure hα hβ (h.hasLaw_limsup_card_filter_mem_div hs hsc) t]
-  simp only [Set.preimage, Set.mem_Iic, mem_coe, Set.mem_ofPred_eq]
+  refine ⟨_, ?_, (h.measureReal_pathLaw_limsup_card_filter_mem_div_le hsc t).trans ht⟩
+  simpa only [mem_coe] using
+    ({c} : Finset ι).measurableSet.measurableSet_invariants_shift_setOf_limsup_card_filter_div_le t
 
 /-- **The draws of a Pólya urn with at least two colours are not independent**, although they are
 identically distributed: by the Hewitt–Savage zero-one law, independence would force every
