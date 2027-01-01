@@ -21,6 +21,8 @@ points `W` acts on every coordinate through the given action.
 ## Main definitions
 
 * `CommHopfAlgCat.piAction σ`: the action on the coordinate ring `⨂ i, H i` of the product.
+* `TauCeti.CommHopfAlgCat.piPointsEquivOfIso`: the points of a group that is isomorphic to the
+  product, as the product of the groups of points.
 
 ## Main results
 
@@ -31,6 +33,8 @@ points `W` acts on every coordinate through the given action.
   trivially on every factor.
 * `TauCeti.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_pointsAction_piAction`: the action on
   points.
+* `TauCeti.CommHopfAlgCat.piPointsEquivOfIso_pointsAction`: the action on the points of a group that
+  is equivariantly isomorphic to the product.
 -/
 
 public section
@@ -167,5 +171,43 @@ theorem iteratedTensorProductPointsMulEquiv_pointsAction_piAction (w : W)
   rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain,
     iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain]
   exact mapDomain_includeFactor_pointsAction_piAction σ w p i
+
+section OfIso
+
+variable (A) {G : _root_.CommHopfAlgCat.{max u w} R} (e : iteratedTensorProduct R H ≅ G)
+
+/-- **The points of a group that is isomorphic to a product**: an isomorphism `e` of the coordinate
+rings, so an isomorphism `G ≅ ∏ i, G i` of affine groups, identifies `G(A)` with the product of the
+groups `G i (A)`. -/
+noncomputable def piPointsEquivOfIso : WithConv (G →ₐ[R] A) ≃* ∀ i, WithConv (H i →ₐ[R] A) :=
+  (ofIso e).mapDomainMulEquiv.trans (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) H)
+
+@[simp]
+theorem piPointsEquivOfIso_apply (x : WithConv (G →ₐ[R] A)) (i : ι) :
+    piPointsEquivOfIso A e x i =
+      BialgHom.mapDomain (includeFactor R H i).hom (BialgHom.mapDomain e.hom.hom x) :=
+  (iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain R (CommAlgCat.of R A) H _ i).trans
+    (congrArg _ (BialgEquiv.mapDomainMulEquiv_apply _ x))
+
+/-- The point of `G` with the components `y i` is the image of the point of the product with these
+components. This is not a simp lemma: it would rewrite the inverse before
+`MulEquiv.apply_symm_apply` applies. -/
+theorem piPointsEquivOfIso_symm_apply (y : ∀ i, WithConv (H i →ₐ[R] A)) :
+    (piPointsEquivOfIso A e).symm y = BialgHom.mapDomain e.inv.hom
+      ((iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) H).symm y) :=
+  BialgEquiv.mapDomainMulEquiv_symm_apply _ _
+
+variable {σ} in
+/-- If the isomorphism `G ≅ ∏ i, G i` intertwines the actions of `w`, then `w` acts on the points of
+`G` factor by factor. -/
+theorem piPointsEquivOfIso_pointsAction {τ : W →* Aut G} {w : W}
+    (h : (piAction σ w).asIso.hom ≫ e.hom = e.hom ≫ (τ w).asIso.hom) (x : WithConv (G →ₐ[R] A))
+    (i : ι) :
+    piPointsEquivOfIso A e (pointsAction τ A w x) i =
+      pointsAction (σ i) A w (piPointsEquivOfIso A e x i) := by
+  rw [piPointsEquivOfIso_apply, piPointsEquivOfIso_apply, mapDomain_pointsAction e.hom h,
+    mapDomain_includeFactor_pointsAction_piAction]
+
+end OfIso
 
 end TauCeti.CommHopfAlgCat

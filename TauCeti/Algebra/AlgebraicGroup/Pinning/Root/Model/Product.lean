@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Action
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Product
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
-public import TauCeti.LinearAlgebra.RootSystem.Pi.Dual
+public import TauCeti.LinearAlgebra.RootSystem.Pi.Automorphism
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylProduct
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
@@ -46,8 +46,9 @@ lattice, as in `TauCeti.SplitMaximalTorus.pi`.
   components of a point of the product torus.
 * `TauCeti.SplitMaximalTorus.RootModel.pinningPi_simpleRootVector`: the simple root vectors of a
   product are those of the factors.
-* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.iteratedTensorProductPointsMulEquiv_mapDomain_torusPoints`:
-  a pinned isomorphism with a product, on the points of the tori.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.piPointsEquivOfIso_torusPoints` and
+  `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.mem_quotientPointsSubgroup_borel_iff_forall`: a
+  pinned isomorphism with a product, on the points of the tori and of the Borel subgroups.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.pi`: products of pinned isomorphisms are pinned.
 
 ## References
@@ -61,6 +62,7 @@ public section
 noncomputable section
 
 open CategoryTheory CommHopfAlgCat
+open TauCeti.CommHopfAlgCat (piPointsEquivOfIso piPointsEquivOfIso_apply quotientPointsSubgroup)
 
 namespace TauCeti.SplitMaximalTorus.RootModel
 
@@ -84,8 +86,9 @@ private def piCharacterEquiv : (∀ k, X k) ≃ₗ[ℤ] (ULift.{u} (Fin n) →�
 
 omit [Fintype κ] in
 private theorem piCharacterEquiv_single (k : κ) (x : X k) :
-    piCharacterEquiv M φ (Pi.single k x) = φ (Pi.single k ((M k).characterEquiv x)) :=
-  congrArg φ (funext
+    piCharacterEquiv M φ (Pi.single k x) = φ (Pi.single k ((M k).characterEquiv x)) := by
+  rw [piCharacterEquiv, LinearEquiv.trans_apply, AddEquiv.coe_toIntLinearEquiv]
+  exact congrArg φ (funext
     (Pi.apply_single (fun k ↦ (M k).characterEquiv) (fun _ ↦ map_zero _) k x))
 
 /-- An automorphism `w` of the characters which acts on every factor as `u k` acts on the whole
@@ -111,10 +114,28 @@ private theorem forall_single_iff (u : ∀ k, (P k).weylGroup)
     | add x y hx hy => rw [map_add, ofAdd_add, map_mul, hx, hy, smul_add, map_add, ofAdd_add]
     | single k x =>
       rw [hs, piCharacterEquiv_single, piCharacterEquiv_single, h, weylGroupEquiv_symm_apply]
+      -- The weights are typed by the carrier of the bundled character group here, so `rw` does not
+      -- find `toAdd_ofAdd`.
       exact congrArg (fun χ ↦ Multiplicative.ofAdd (φ (Pi.single k χ))) (toAdd_ofAdd _)
   · obtain ⟨x, rfl⟩ := (M k).characterEquiv.surjective χ
     rw [← piCharacterEquiv_single, h, hs, piCharacterEquiv_single, weylGroupEquiv_symm_apply]
     exact congrArg (fun χ ↦ Multiplicative.ofAdd (φ (Pi.single k χ))) (toAdd_ofAdd _).symm
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- An automorphism `v` of a root datum `S`, transported along an isomorphism `f` of its weights with
+a lattice `V`, acts on the characters as `w` exactly when `w` is given by `v` on the images of the
+weights. -/
+private theorem toMulAut_autCongr_eq_iff {ι' X' Y' V : Type*} [AddCommGroup X'] [AddCommGroup Y']
+    [AddCommGroup V] (S : RootDatum ι' X' Y') (f : X' ≃ₗ[ℤ] V) (v : S.Aut)
+    (w : MulAut (Multiplicative V)) :
+    MulDistribMulAction.toMulAut _ _ ((S.equivMapDual (.refl _) f).autCongr v) = w ↔
+      ∀ x, w (.ofAdd (f x)) = .ofAdd (f (v • x)) := by
+  have hx (x : X') : (S.equivMapDual (.refl _) f).autCongr v • f x = f (v • x) := by
+    simpa using (S.equivMapDual (.refl _) f).autCongr_smul v x
+  rw [DFunLike.ext_iff, Multiplicative.ofAdd.surjective.forall, f.surjective.forall]
+  refine forall_congr' fun x ↦ ?_
+  rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+    ← Multiplicative.ofAdd_smul, hx, eq_comm]
 
 /-- The Weyl group of the product torus is that of the orthogonal sum, transported to the character
 lattice. -/
@@ -123,19 +144,7 @@ private theorem weylGroup_pi_eq :
       ((RootPairing.pi P).mapDual (.refl _) (piCharacterEquiv M φ)).weylGroup.map
         (MulDistribMulAction.toMulAut _ (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))) := by
   let e := (RootPairing.pi P).equivMapDual (.refl _) (piCharacterEquiv M φ)
-  have he (v : (RootPairing.pi P).Aut) (w : MulAut (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))) :
-      MulDistribMulAction.toMulAut _ _ (e.autCongr v) = w ↔
-        ∀ x, w (.ofAdd (piCharacterEquiv M φ x)) = .ofAdd (piCharacterEquiv M φ (v • x)) := by
-    have hx (x : ∀ k, X k) : e.autCongr v • piCharacterEquiv M φ x =
-        piCharacterEquiv M φ (v • x) := by
-      simpa [e] using e.autCongr_smul v x
-    refine ⟨?_, fun h ↦ MulEquiv.ext fun χ ↦ ?_⟩
-    · rintro rfl x
-      exact congrArg Multiplicative.ofAdd (hx x)
-    · obtain ⟨x, hxχ⟩ := (piCharacterEquiv M φ).surjective χ.toAdd
-      obtain rfl : Multiplicative.ofAdd (piCharacterEquiv M φ x) = χ :=
-        congrArg Multiplicative.ofAdd hxχ
-      exact (congrArg Multiplicative.ofAdd (hx x)).trans (h x).symm
+  have he := toMulAut_autCongr_eq_iff (RootPairing.pi P) (piCharacterEquiv M φ)
   refine le_antisymm (fun w hw ↦ ?_) (BialgHom.map_weylGroup_le_weylGroup fun i ↦ ?_)
   · obtain ⟨v, hv⟩ := (mem_weylGroup_pi_iff T φ).1 hw
     have hv' := (forall_single_iff M φ (fun k ↦ (M k).weylGroupEquiv (v k)) w).1 (by simpa using hv)
@@ -200,6 +209,11 @@ theorem pi_characterEquiv : (RootModel.pi M φ).characterEquiv =
     (LinearEquiv.piCongrRight fun k ↦ (M k).characterEquiv).trans φ.toIntLinearEquiv :=
   (rfl)
 
+/-- The identification of the characters in the root model of a product is `piCharacterEquiv`. -/
+private theorem pi_characterEquiv_eq :
+    (RootModel.pi M φ).characterEquiv = piCharacterEquiv M φ :=
+  (rfl)
+
 /-- **The torus embedding of a product.** The component at `k` of the point of a homomorphism `t` on
 the weights of the orthogonal sum is the point of the restriction of `t` to the weights of `P k`.
 The rule fires before the evaluation of the tuple at `k`. -/
@@ -224,9 +238,8 @@ theorem iteratedTensorProductPointsMulEquiv_torusPoints_pi {A : Type*} [CommRing
     ((MonoidAlgebra.mapDomainBialgHom_single _ _ _).trans
       (congrArg (MonoidAlgebra.single · 1) hx))).trans ?_
   refine (torusPointsMulEquiv_apply_single _ _ _).trans ?_
-  rw [MonoidHom.comp_apply]
-  exact congrArg (fun y ↦ ((t (.ofAdd y) : Aˣ) : A))
-    ((piCharacterEquiv M φ).symm_apply_apply (Pi.single k x))
+  rw [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
+    AddMonoidHom.single_apply, pi_characterEquiv_eq, LinearEquiv.symm_apply_apply]
 
 end Torus
 
@@ -273,22 +286,39 @@ theorem iteratedTensorProductPointsMulEquiv_torusPoints_pinningPi {A : Type*} [C
         (t.comp (AddMonoidHom.toMultiplicative (AddMonoidHom.single X k))) := by
   rw [pinningPi, copy_torusPoints, iteratedTensorProductPointsMulEquiv_torusPoints_pi]
 
-variable {φ M} in
+section OfIso
+
+variable {φ M} {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {Q : RootDatum ι' X' Y'}
+  {c : Q.Base} {G : CommHopfAlgCat.{u} R} [Algebra.FiniteType R G] [Algebra.Smooth R G]
+  {q : Pinning R G n} {N : q.torus.RootModel q.borel c} {g : (RootPairing.pi P).Equiv Q}
+  {e : iteratedTensorProduct.{u, u} R H ≅ G} (he : (pinningPi M φ).IsPinnedIso N g e)
+  {A : Type*} [CommRing A] [Algebra R A]
+
+include he
+
 /-- **The tori under a pinned isomorphism with a product.** Let `e` be a pinned isomorphism
 between a product and a pinned group with root datum `Q`, over an equivalence `g` of the
-orthogonal sum with `Q`. The component at `k` of the image of the point of a homomorphism `t` on
-the weights of `Q` is the point of the restriction of `t`, along `g`, to the weights of `P k`. -/
-theorem IsPinnedIso.iteratedTensorProductPointsMulEquiv_mapDomain_torusPoints {ι' X' Y' : Type*}
-    [AddCommGroup X'] [AddCommGroup Y'] {Q : RootDatum ι' X' Y'} {c : Q.Base}
-    {G : CommHopfAlgCat.{u} R} [Algebra.FiniteType R G] [Algebra.Smooth R G] {q : Pinning R G n}
-    {N : q.torus.RootModel q.borel c} {g : (RootPairing.pi P).Equiv Q}
-    {e : iteratedTensorProduct.{u, u} R H ≅ G} (he : (pinningPi M φ).IsPinnedIso N g e)
-    {A : Type*} [CommRing A] [Algebra R A] (t : Multiplicative X' →* Aˣ) (k : κ) :
-    iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) H
-        (BialgHom.mapDomain e.hom.hom (N.torusPoints t)) k =
+orthogonal sum with `Q`. The component at `k` of the point of a homomorphism `t` on the weights of
+`Q` is the point of the restriction of `t`, along `g`, to the weights of `P k`. -/
+theorem IsPinnedIso.piPointsEquivOfIso_torusPoints (t : Multiplicative X' →* Aˣ) (k : κ) :
+    piPointsEquivOfIso A e (N.torusPoints t) k =
       (M k).torusPoints ((t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative).comp
         (AddMonoidHom.toMultiplicative (AddMonoidHom.single X k))) := by
-  rw [he.mapDomain_torusPoints, iteratedTensorProductPointsMulEquiv_torusPoints_pinningPi]
+  rw [piPointsEquivOfIso_apply, he.mapDomain_torusPoints,
+    ← iteratedTensorProductPointsMulEquiv_torusPoints_pinningPi,
+    iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain]
+
+/-- **The Borel subgroups under a pinned isomorphism with a product.** A point lies in the Borel
+subgroup exactly when its components lie in the Borel subgroups of the factors. -/
+theorem IsPinnedIso.mem_quotientPointsSubgroup_borel_iff_forall {x : WithConv (G →ₐ[R] A)} :
+    x ∈ quotientPointsSubgroup G q.borel (.of R A) ↔
+      ∀ k, piPointsEquivOfIso A e x k ∈ quotientPointsSubgroup (H k) (p k).borel (.of R A) := by
+  rw [← he.mapDomain_mem_quotientPointsSubgroup_borel_iff, Pinning.pi_borel,
+    HopfIdeal.mem_quotientPointsSubgroup_pi_iff]
+  refine forall_congr' fun k ↦ ?_
+  rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain, piPointsEquivOfIso_apply]
+
+end OfIso
 
 variable {φ} {ι' X' Y' : κ → Type*} [∀ k, AddCommGroup (X' k)] [∀ k, AddCommGroup (Y' k)]
   {P' : ∀ k, RootDatum (ι' k) (X' k) (Y' k)} {b' : ∀ k, (P' k).Base}
@@ -310,10 +340,12 @@ theorem IsPinnedIso.pi (he : ∀ k, (M k).IsPinnedIso (M' k) (g k) (e k)) :
       iteratedTensorProductPointsMulEquiv_torusPoints_pinningPi, (he k).mapDomain_torusPoints]
     refine congrArg _ (MonoidHom.ext fun x ↦ ?_)
     obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-    refine congrArg (fun y ↦ (MonoidAlgebra.of R (Multiplicative (∀ k, X' k))).toHomUnits
-      (.ofAdd y)) (funext fun l ↦ ?_)
-    rw [RootPairing.Equiv.weightEquiv_pi]
-    exact (Pi.apply_single (fun k ↦ (g k).weightEquiv) (fun _ ↦ map_zero _) k x l).symm
+    have hx : (RootPairing.Equiv.pi g).weightEquiv (Pi.single k x) =
+        Pi.single k ((g k).weightEquiv x) := by
+      rw [RootPairing.Equiv.weightEquiv_pi]
+      exact funext (Pi.apply_single (fun k ↦ (g k).weightEquiv) (fun _ ↦ map_zero _) k x)
+    simp only [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
+      AddMonoidHom.single_apply, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap, hx]
   · rw [Pinning.pi_borel, Pinning.pi_borel, iteratedTensorProductMapIso_hom]
     refine ⟨fun h ↦ ?_, HopfIdeal.iteratedTensorProductMap_mem_pi fun k x ↦
       ((he k).hom_mem_borel_iff x).2⟩
@@ -334,6 +366,7 @@ theorem IsPinnedIso.pi (he : ∀ k, (M k).IsPinnedIso (M' k) (g k) (e k)) :
       ← _root_.CommHopfAlgCat.hom_comp, iteratedTensorProductMapIso_hom,
       iteratedTensorProductMap_projectFactor]
 
+variable (φ) in
 /-- **The product of pinned actions.** Lifts `L k` of the based actions `a k` to the pinned groups
 `G k` give a lift of the action on the orthogonal sum: the action on `∏ k, G k`, factor by
 factor. -/
@@ -345,11 +378,12 @@ def PinnedAction.pi {Q : Type*} [Monoid Q] {a : ∀ k, Q →* (b k).basedAut}
       RootPairing.Equiv.piAut_apply]
     exact .pi fun k ↦ (L k).isPinnedIso_coordinate q
 
+variable (φ) in
 /-- The product of pinned actions acts on the coordinate ring of the product factor by factor. -/
 @[simp]
 theorem PinnedAction.pi_coordinate {Q : Type*} [Monoid Q] {a : ∀ k, Q →* (b k).basedAut}
     (L : ∀ k, (M k).PinnedAction (a k)) :
-    (PinnedAction.pi (φ := φ) L).coordinate = piAction fun k ↦ (L k).coordinate :=
+    (PinnedAction.pi φ L).coordinate = piAction fun k ↦ (L k).coordinate :=
   PinnedAction.ofIsPinnedIso_coordinate _ _
 
 end Pinning

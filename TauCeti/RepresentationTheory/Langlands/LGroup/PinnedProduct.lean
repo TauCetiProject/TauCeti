@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Product
+public import TauCeti.LinearAlgebra.RootSystem.Pi.Dual
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsomorphismTheorem
 
@@ -26,8 +27,11 @@ of pinned isomorphisms it is equivariant. Hence `D'(K)` is the product of the `D
 acting on every factor, and the L-group `D'(K) ⋊ Γ` is the fibre product over `Γ` of the L-groups
 `D k (K) ⋊ Γ`.
 
-Over a domain of characteristic zero, such as `ℤ`, the results hold for every pinned isomorphism
-`D' ≅ ∏ k, D k`, and the existence is a hypothesis.
+Over a domain of characteristic zero, such as `ℤ`, every pinned isomorphism `D' ≅ ∏ k, D k` over an
+equivariant equivalence of root data is equivariant (`TauCeti.Langlands.piAction_hom_comp`). So
+`TauCeti.CommHopfAlgCat.piPointsEquivOfIso` is equivariant on points, and
+`TauCeti.Langlands.LGroup.piContinuousMulEquivOfIso` describes the L-group. Its existence is not
+proved here.
 
 ## Main results
 
@@ -47,9 +51,9 @@ Over a domain of characteristic zero, such as `ℤ`, the results hold for every 
 public section
 
 open CategoryTheory SemidirectProduct TauCeti.SplitMaximalTorus TauCeti.SplitMaximalTorus.RootModel
-open CommHopfAlgCat (iteratedTensorProduct piAction
-  iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain)
-open TauCeti.CommHopfAlgCat (pointsAction quotientPointsSubgroup)
+open CommHopfAlgCat (iteratedTensorProduct piAction)
+open TauCeti.CommHopfAlgCat (piPointsEquivOfIso piPointsEquivOfIso_pointsAction pointsAction
+  quotientPointsSubgroup)
 
 namespace TauCeti.Langlands
 
@@ -82,7 +86,7 @@ theorem piAction_hom_comp {a : ∀ k, Γ →* (b k).basedAut} {a' : Γ →* c.ba
       g.autCongr ((RootPairing.Base.piBasedAut b).comp (MonoidHom.pi a) γ)) :
     (piAction.{u, u} (fun k ↦ (L k).coordinate) γ).asIso.hom ≫ e.hom =
       e.hom ≫ (L'.coordinate γ).asIso.hom := by
-  rw [← PinnedAction.pi_coordinate (φ := φ) L]
+  rw [← PinnedAction.pi_coordinate φ L]
   exact he.coordinate_hom_comp _ L' ha
 
 end Domain
@@ -150,16 +154,11 @@ theorem dualGroup_prod :
     g.dualPi.weightEquiv).trans N.characterEquiv).toAddEquiv
   obtain ⟨e, he, -⟩ := existsUnique_isPinnedIso_dualPi M N g hg φ
   have h (γ : Γ) := piAction_hom_comp he L L'
-    (g.coe_dualGaloisAction_of_dualPi (ha γ))
-  refine ⟨LGroup.piPointsEquivOfIso K e, fun γ ↦ LGroup.piPointsEquivOfIso_pointsAction K e (h γ),
-    fun t k ↦ ?_, fun x ↦ ?_, LGroup.piContinuousMulEquivOfIso K e h, fun x ↦ ?_⟩
-  · rw [LGroup.piPointsEquivOfIso_apply, ← RootPairing.Equiv.weightEquiv_dualPi]
-    exact (iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain _ _ _ _ k).symm.trans
-      (he.iteratedTensorProductPointsMulEquiv_mapDomain_torusPoints t k)
-  · rw [← he.mapDomain_mem_quotientPointsSubgroup_borel_iff, Pinning.pi_borel,
-      HopfIdeal.mem_quotientPointsSubgroup_pi_iff]
-    refine forall_congr' fun k ↦ ?_
-    rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain, LGroup.piPointsEquivOfIso_apply]
+    (g.coe_dualGaloisAction_of_autCongr_pi (ha γ))
+  refine ⟨piPointsEquivOfIso K e, fun γ ↦ piPointsEquivOfIso_pointsAction K e (h γ), fun t k ↦ ?_,
+    fun x ↦ he.mem_quotientPointsSubgroup_borel_iff_forall,
+    LGroup.piContinuousMulEquivOfIso K e h, fun x ↦ ?_⟩
+  · rw [← RootPairing.Equiv.weightEquiv_dualPi, he.piPointsEquivOfIso_torusPoints]
   · rw [LGroup.coe_piContinuousMulEquivOfIso, LGroup.coe_piEquivOfIso_apply]
 
 end Field

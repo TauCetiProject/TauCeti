@@ -18,9 +18,10 @@ Let `G i = Spec (H i)`, for `i` in a finite type, be affine groups over `k` on w
 acts through `σ i`. The L-group of the product `∏ i, G i`, with the factorwise action of `W`, is
 the fibre product over `W` of the L-groups `G i (K) ⋊ W`. If `G i` is the dual group of a
 reductive group `G' i` with its Galois action, then `∏ i, G i` is the dual group of `∏ i, G' i`,
-and this is the usual description of the L-group of a product of reductive groups. For the proof
-that `∏ i, G i` is the dual group, in terms of root data, see `TauCeti.Langlands.dualGroup_prod`.
-For two groups take `ι` to be `Fin 2`.
+and this is the usual description of the L-group of a product of reductive groups. That `∏ i, G i`
+is the dual group is proved, in terms of root data and over a field of characteristic zero, in
+`TauCeti.Langlands.existsUnique_isPinnedIso_dualPi`; for the points and the L-groups see
+`TauCeti.Langlands.dualGroup_prod`. For two groups take `ι` to be `Fin 2`.
 
 The fibre product has the usual consequences: a homomorphism to the L-group of the product is a
 family of homomorphisms to the L-groups of the factors over the same homomorphism to `W`. If `K` is
@@ -362,43 +363,8 @@ end Topology
 section OfIso
 
 variable (K) {G : _root_.CommHopfAlgCat.{u} k} (e : iteratedTensorProduct.{u, u} k H ≅ G)
-
-/-- **The points of a group that is isomorphic to a product**: an isomorphism `e` of the coordinate
-rings, so an isomorphism `G ≅ ∏ i, G i` of affine groups, identifies `G(K)` with the product of the
-groups `G i (K)`. -/
-def piPointsEquivOfIso : WithConv (G →ₐ[k] K) ≃* ∀ i, WithConv (H i →ₐ[k] K) :=
-  (_root_.CommHopfAlgCat.ofIso e).mapDomainMulEquiv.trans
-    (iteratedTensorProductPointsMulEquiv.{u, v, u} k (CommAlgCat.of k K) H)
-
-@[simp]
-theorem piPointsEquivOfIso_apply (x : WithConv (G →ₐ[k] K)) (i : ι) :
-    piPointsEquivOfIso K e x i =
-      BialgHom.mapDomain (includeFactor.{u, u} k H i).hom (BialgHom.mapDomain e.hom.hom x) :=
-  (iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain.{u, v, u} k (CommAlgCat.of k K) H _
-    i).trans (congrArg _ (BialgEquiv.mapDomainMulEquiv_apply _ x))
-
-/-- The point of `G` with the components `y i` is the image of the point of the product with these
-components. This is not a simp lemma: it would rewrite the inverse before
-`MulEquiv.apply_symm_apply` applies. -/
-theorem piPointsEquivOfIso_symm_apply (y : ∀ i, WithConv (H i →ₐ[k] K)) :
-    (piPointsEquivOfIso K e).symm y = BialgHom.mapDomain e.inv.hom
-      ((iteratedTensorProductPointsMulEquiv.{u, v, u} k (CommAlgCat.of k K) H).symm y) :=
-  BialgEquiv.mapDomainMulEquiv_symm_apply _ _
-
-variable {τ : W →* Aut G}
-
-/-- If the isomorphism `G ≅ ∏ i, G i` intertwines the actions of `w`, then `w` acts on the points of
-`G` factor by factor. -/
-theorem piPointsEquivOfIso_pointsAction {w : W}
-    (h : (piAction.{u, u} σ w).asIso.hom ≫ e.hom = e.hom ≫ (τ w).asIso.hom)
-    (x : WithConv (G →ₐ[k] K)) (i : ι) :
-    piPointsEquivOfIso K e (pointsAction τ K w x) i =
-      pointsAction (σ i) K w (piPointsEquivOfIso K e x i) := by
-  rw [piPointsEquivOfIso_apply, piPointsEquivOfIso_apply, mapDomain_pointsAction e.hom h]
-  exact mapDomain_includeFactor_pointsAction_piAction.{u, v, u} σ w
-    (BialgHom.mapDomain e.hom.hom x) i
-
-variable (h : ∀ w, (piAction.{u, u} σ w).asIso.hom ≫ e.hom = e.hom ≫ (τ w).asIso.hom)
+  {τ : W →* Aut G}
+  (h : ∀ w, (piAction.{u, u} σ w).asIso.hom ≫ e.hom = e.hom ≫ (τ w).asIso.hom)
 
 /-- The L-group of a product is that of every group that is equivariantly isomorphic to it. -/
 private def congrOfIso : LGroup (piAction.{u, u} σ) K ≃* LGroup τ K :=
@@ -417,8 +383,8 @@ over `W` of the L-groups of the factors. -/
 def piEquivOfIso : LGroup τ K ≃* piFiberProduct fun i ↦ pointsAction (σ i) K :=
   (congrOfIso K e h).symm.trans (piEquiv σ K)
 
-/-- The isomorphism with the fibre product is `LGroup.piPointsEquivOfIso` on the points and the
-identity on `W`. -/
+/-- The isomorphism with the fibre product is `TauCeti.CommHopfAlgCat.piPointsEquivOfIso` on the
+points and the identity on `W`. -/
 @[simp]
 theorem coe_piEquivOfIso_apply (x : LGroup τ K) :
     (piEquivOfIso K e h x : (∀ i, LGroup (σ i) K) × W) =

@@ -16,8 +16,8 @@ The dual of an orthogonal sum `⨁ k, P k` of root pairings is the orthogonal su
 two are equal (`RootPairing.flip_pi`), but not by definition, so a base or an automorphism of one
 is not one of the other. This file records the comparison as an equivalence of root pairings,
 `RootPairing.Equiv.piFlip`, which is the identity on weights, on coweights and on indices. It
-matches the bases, and it carries the dual of an action through based automorphisms of the factors
-to the action given by the duals.
+matches the bases, and it carries the action given by the duals of actions on the factors through
+based automorphisms to the dual of the action on the orthogonal sum.
 
 For based root data of reductive groups, this is the compatibility of the dual based root datum,
 with its Galois action, with finite products of groups.
@@ -150,7 +150,7 @@ theorem Equiv.map_dualPi {b : ∀ k, (P k).Base} {c : Q.Base} (h : (Base.pi b).m
 
 /-- If `g` carries the action given by the actions `a k` on the factors to the action `a'`, then
 `g.dualPi` carries the action given by the duals of the `a k` to the dual of `a'`. -/
-theorem Equiv.coe_dualGaloisAction_of_dualPi {b : ∀ k, (P k).Base} {c : Q.Base} {Γ : Type*}
+theorem Equiv.coe_dualGaloisAction_of_autCongr_pi {b : ∀ k, (P k).Base} {c : Q.Base} {Γ : Type*}
     [Monoid Γ] {a : ∀ k, Γ →* (b k).basedAut} {a' : Γ →* c.basedAut} {γ : Γ}
     (h : (a' γ : Q.Aut) = g.autCongr ((Base.piBasedAut b).comp (MonoidHom.pi a) γ)) :
     (c.dualGaloisAction a' γ : Q.flip.Aut) =
