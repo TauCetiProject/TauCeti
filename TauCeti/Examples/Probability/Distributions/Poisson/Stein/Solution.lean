@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Probability.Distributions.Poisson.Stein.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Exp
+import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Tactic
+import TauCeti.Analysis.SpecialFunctions.Exp.OneSubExpNegDiv
 import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
@@ -90,20 +93,15 @@ example :
   have hv : poissonSteinSolution 1 (Iio 1) 1 = 1 - Real.exp (-1) := by
     simpa using poissonSteinSolution_Iio_add_one_self 1 0
   rw [← hv]
-  refine isGreatest_abs_poissonSteinSolution fun k ↦ ?_
+  refine isGreatest_abs_poissonSteinSolution_of_forall_lt (N := 3) (by norm_num)
+    (by rw [hv]; norm_num; linarith) fun k hk ↦ ?_
   rw [hv]
-  rcases lt_or_ge k 3 with hk | hk
-  · interval_cases k
-    · simp
-    · exact hv.le
-    · rw [poissonSteinSolution_Iio_add_one_self 1 1]
-      norm_num [Finset.sum_range_succ]
-      linarith
-  · have hk' : (3 : ℝ) ≤ k := by exact_mod_cast hk
-    refine (le_abs_self _).trans
-      ((abs_poissonSteinSolution_le_inv_sub 1 _ (by push_cast; linarith)).trans ?_)
-    calc ((k : ℝ) - (1 : ℝ≥0))⁻¹ ≤ 2⁻¹ := inv_anti₀ two_pos (by push_cast; linarith)
-      _ ≤ 1 - Real.exp (-1) := by linarith
+  interval_cases k
+  · simp
+  · exact hv.le
+  · rw [poissonSteinSolution_Iio_add_one_self 1 1]
+    norm_num [Finset.sum_range_succ]
+    linarith
 
 /-- For `r = 2` the largest `|f_A(k)|` is `3/4 (1 - 3 e⁻²) ≈ 0.4455`, the value at `k = 2` for
 `A = {0, 1}`. -/
@@ -111,15 +109,8 @@ example :
     IsGreatest (range fun p : Set ℕ × ℕ ↦ |poissonSteinSolution 2 p.1 p.2|)
         (3 / 4 * (1 - 3 * Real.exp (-2))) ∧
       |3 / 4 * (1 - 3 * Real.exp (-2)) - 0.4455| < 1e-4 := by
-  have he : Real.exp (-2) = Real.exp (-1) ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
-  have hl : 0.1353352 < Real.exp (-2) := by
-    rw [he]
-    exact lt_of_lt_of_le (by norm_num)
-      (pow_le_pow_left₀ (by norm_num) Real.exp_neg_one_gt_d9.le 2)
-  have hu : Real.exp (-2) < 0.1353353 := by
-    rw [he]
-    exact (pow_le_pow_left₀ (Real.exp_pos _).le Real.exp_neg_one_lt_d9.le 2).trans_lt
-      (by norm_num)
+  have hl : 0.1353352 < Real.exp (-2) := by dyadic_interval +kernel [prec := 50]
+  have hu : Real.exp (-2) < 0.1353353 := by dyadic_interval +kernel [prec := 50]
   norm_num at hl hu
   have hv : poissonSteinSolution 2 (Iio 2) 2 = 3 / 4 * (1 - 3 * Real.exp (-2)) := by
     rw [poissonSteinSolution_Iio_add_one_self 2 1]
@@ -127,20 +118,15 @@ example :
     ring
   refine ⟨?_, by rw [abs_lt]; constructor <;> norm_num <;> linarith⟩
   rw [← hv]
-  refine isGreatest_abs_poissonSteinSolution fun k ↦ ?_
+  refine isGreatest_abs_poissonSteinSolution_of_forall_lt (N := 5) (by norm_num)
+    (by rw [hv]; norm_num; linarith) fun k hk ↦ ?_
   rw [hv]
-  rcases lt_or_ge k 5 with hk | hk
-  · rcases k with _ | m
-    · rw [poissonSteinSolution_zero_right]
-      linarith
-    · have hm : m < 4 := by omega
-      rw [poissonSteinSolution_Iio_add_one_self]
-      interval_cases m <;> norm_num [Finset.sum_range_succ, Nat.factorial] <;> linarith
-  · have hk' : (5 : ℝ) ≤ k := by exact_mod_cast hk
-    refine (le_abs_self _).trans
-      ((abs_poissonSteinSolution_le_inv_sub 2 _ (by push_cast; linarith)).trans ?_)
-    calc ((k : ℝ) - (2 : ℝ≥0))⁻¹ ≤ 3⁻¹ := inv_anti₀ three_pos (by push_cast; linarith)
-      _ ≤ 3 / 4 * (1 - 3 * Real.exp (-2)) := by linarith
+  rcases k with _ | m
+  · rw [poissonSteinSolution_zero_right]
+    linarith
+  · have hm : m < 4 := by omega
+    rw [poissonSteinSolution_Iio_add_one_self]
+    interval_cases m <;> norm_num [Finset.sum_range_succ, Nat.factorial] <;> linarith
 
 /-- For `r = 10` the largest `|f_A(k)|` is the value at `k = 10` for `A = {0, …, 9}`, which is
 approximately `0.1984`. -/
@@ -148,41 +134,26 @@ example :
     IsGreatest (range fun p : Set ℕ × ℕ ↦ |poissonSteinSolution 10 p.1 p.2|)
         (poissonSteinSolution 10 (Iio 10) 10) ∧
       |poissonSteinSolution 10 (Iio 10) 10 - 0.1984| < 1e-4 := by
-  have he : Real.exp (-10) = Real.exp (-1) ^ 10 := by rw [← Real.exp_natCast_mul]; norm_num
-  have hl : 0.00004539992 < Real.exp (-10) := by
-    rw [he]
-    exact lt_of_lt_of_le (by norm_num)
-      (pow_le_pow_left₀ (by norm_num) Real.exp_neg_one_gt_d9.le 10)
-  have hu : Real.exp (-10) < 0.00004539994 := by
-    rw [he]
-    exact (pow_le_pow_left₀ (Real.exp_pos _).le Real.exp_neg_one_lt_d9.le 10).trans_lt
-      (by norm_num)
+  have hl : 0.00004539992 < Real.exp (-10) := by dyadic_interval +kernel [prec := 50]
+  have hu : Real.exp (-10) < 0.00004539994 := by dyadic_interval +kernel [prec := 50]
   norm_num at hl hu
   have hv := poissonSteinSolution_Iio_add_one_self 10 9
   norm_num [Finset.sum_range_succ, Nat.factorial] at hv
-  refine ⟨isGreatest_abs_poissonSteinSolution fun k ↦ ?_,
+  refine ⟨isGreatest_abs_poissonSteinSolution_of_forall_lt (N := 16) (by norm_num)
+      (by rw [hv]; norm_num; linarith) fun k hk ↦ ?_,
     by rw [hv, abs_lt]; constructor <;> norm_num <;> linarith⟩
-  rcases lt_or_ge k 16 with hk | hk
-  · rcases k with _ | m
-    · rw [poissonSteinSolution_zero_right, hv]
-      linarith
-    · have hm : m < 15 := by omega
-      rw [poissonSteinSolution_Iio_add_one_self, hv]
-      interval_cases m <;> norm_num [Finset.sum_range_succ, Nat.factorial] <;> linarith
-  · have hk' : (16 : ℝ) ≤ k := by exact_mod_cast hk
-    refine (le_abs_self _).trans
-      ((abs_poissonSteinSolution_le_inv_sub 10 _ (by push_cast; linarith)).trans ?_)
-    calc ((k : ℝ) - (10 : ℝ≥0))⁻¹ ≤ 6⁻¹ := inv_anti₀ (by norm_num) (by push_cast; linarith)
-      _ ≤ poissonSteinSolution 10 (Iio 10) 10 := by rw [hv]; linarith
+  rcases k with _ | m
+  · rw [poissonSteinSolution_zero_right, hv]
+    linarith
+  · have hm : m < 15 := by omega
+    rw [poissonSteinSolution_Iio_add_one_self, hv]
+    interval_cases m <;> norm_num [Finset.sum_range_succ, Nat.factorial] <;> linarith
 
 /-! ### The Stein factor -/
 
 /-- The Stein factor `(1 - e^(-r)) / r` is strictly smaller than `min(1, 1/r)` at every positive
 rate. At `r = 1` the two are `1 - e⁻¹ ≈ 0.6321` and `1`. -/
-example {r : ℝ} (hr : 0 < r) : (1 - Real.exp (-r)) / r < min 1 (1 / r) := by
-  rw [lt_min_iff, div_lt_one hr, div_lt_div_iff_of_pos_right hr]
-  constructor
-  · linarith [Real.add_one_lt_exp (neg_ne_zero.2 hr.ne')]
-  · linarith [Real.exp_pos (-r)]
+example {r : ℝ} (hr : 0 < r) : (1 - Real.exp (-r)) / r < min 1 (1 / r) :=
+  Real.one_sub_exp_neg_div_lt_min hr
 
 end TauCeti.Examples.PoissonStein
