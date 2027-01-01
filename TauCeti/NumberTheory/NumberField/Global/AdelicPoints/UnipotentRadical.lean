@@ -32,6 +32,8 @@ conjugating `P` by a rational point `γ ∈ G(K)` conjugates `N(𝔸_K)` by `γ`
 * `TauCeti.AdelicPoints.isClosed_unipotentRadicalPoints`: they are closed in `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.map_conj_unipotentRadicalPoints`: the conjugate of `N(𝔸_K)` by
   `γ ∈ G(K)` is the group of adelic points of the unipotent radical of `γ P γ⁻¹`.
+* `TauCeti.AdelicPoints.unipotentRadicalPoints_bot`: they are trivial for `P = G` if the unipotent
+  radical of `G` is trivial.
 * `TauCeti.AdelicPoints.unipotentRadicalPoints_le_of_le`: if `R_u(Q) ⊆ P ⊆ Q`, the adelic points of
   the unipotent radical `R_u(Q)` lie in those of `R_u(P)`. The inclusion `R_u(Q) ⊆ P` is automatic
   if `P` is parabolic (`TauCeti.HopfIdeal.IsParabolic.le_unipotentRadical_of_le`).
@@ -92,6 +94,14 @@ theorem map_conj_unipotentRadicalPoints (P : HopfIdeal K G) (γ : WithConv (G �
   rw [unipotentRadicalPoints_def, unipotentRadicalPoints_def, HopfIdeal.unipotentRadical_conjugate,
     quotientPointsSubgroup_conjugate, diagonal_eq_mapValue]
   exact map_conj_eq_conj_smul _ _
+
+/-- If the unipotent radical of `G` is trivial, for instance if `G` is reductive, its group of
+adelic points is trivial. The whole group `G` is cut out by the zero ideal. -/
+theorem unipotentRadicalPoints_bot
+    (hG : FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal G = HopfIdeal.augmentation K G) :
+    unipotentRadicalPoints (⊥ : HopfIdeal K G) = ⊥ := by
+  rw [unipotentRadicalPoints_def, HopfIdeal.unipotentRadical_bot, hG, eq_bot_iff]
+  exact fun _ hx ↦ eq_one_of_mem_quotientPointsSubgroup_augmentation G.obj _ hx
 
 /-- For closed subgroups `R_u(Q) ⊆ P ⊆ Q` of `G`, the adelic points of the unipotent radical of `Q`
 are contained in those of the unipotent radical of `P`. The inclusions of subgroups are reversed on

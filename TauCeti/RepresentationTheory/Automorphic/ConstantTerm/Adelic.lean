@@ -36,7 +36,9 @@ whole group is `⊥`.
 ## Main declarations
 
 * `TauCeti.AdelicPoints.constantTerm`: the constant term along `P`.
+* `TauCeti.AdelicPoints.constantTerm_bot`: `f_G = f` if the unipotent radical of `G` is trivial.
 * `TauCeti.AdelicPoints.constantTerm_conjugate`: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`.
+* `TauCeti.AdelicPoints.constantTerm_conjugate_eq_zero_iff`: `f_{γPγ⁻¹} = 0` exactly when `f_P = 0`.
 * `TauCeti.AdelicPoints.constantTerm_diagonal_mul`: `f_P` is left invariant under `P(K)`.
 * `TauCeti.AdelicPoints.constantTerm_mul_left_of_mem_unipotentRadicalPoints`: `f_P` is left
   invariant under `N(𝔸_K)`.
@@ -88,6 +90,15 @@ theorem constantTerm_def (P : HopfIdeal K G) (f : AdelicPoints (𝓞 K) K G → 
 
 variable {f : AdelicPoints (𝓞 K) K G → V}
 
+/-- **The constant term along the whole group**: `f_G = f` if the unipotent radical of `G` is
+trivial, for instance if `G` is reductive. The whole group is cut out by the zero ideal. -/
+theorem constantTerm_bot [CompleteSpace V]
+    (hG : FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal G = HopfIdeal.augmentation K G)
+    (f : AdelicPoints (𝓞 K) K G → V) : constantTerm ⊥ f = f := by
+  refine Subgroup.constantTerm_eq_self fun n hn x ↦ ?_
+  rw [unipotentRadicalPoints_bot hG, Subgroup.mem_bot] at hn
+  rw [hn, one_mul]
+
 omit [NormedAddCommGroup V] [NormedSpace ℝ V] in
 /-- A function left invariant under the rational points of the unipotent radical of `P` is left
 invariant under the rational points of `G` in its adelic points. -/
@@ -111,6 +122,15 @@ theorem constantTerm_conjugate (P : HopfIdeal K G)
   Subgroup.constantTerm_mul_left_of_map_conj_eq _ _ (MonoidHom.mem_range.mpr ⟨γ, rfl⟩)
     (map_conj_unipotentRadicalPoints P γ) hf hγf
     (apply_mul_of_mem_range_diagonal_inf hinv) g
+
+/-- For a left `G(K)`-invariant function, the constant terms along `P` and along a conjugate of `P`
+by a rational point vanish together. -/
+theorem constantTerm_conjugate_eq_zero_iff (P : HopfIdeal K G)
+    (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
+    (hinv : ∀ γ x, f (diagonal (𝓞 K) K G γ * x) = f x) (γ : WithConv (G →ₐ[K] K)) :
+    constantTerm (P.conjugate γ) f = 0 ↔ constantTerm P f = 0 := by
+  rw [funext_iff, (Group.mulLeft_bijective (diagonal (𝓞 K) K G γ)).surjective.forall, funext_iff]
+  simp only [constantTerm_conjugate P hf γ (hinv γ) fun δ _ ↦ hinv δ, Pi.zero_apply]
 
 /-- The constant term along `P` is left invariant under each `p ∈ P(K)` under which `f` is, if `f`
 is left invariant under `N(K)`. In particular it is left invariant under `P(K)` if `f` is. -/

@@ -32,6 +32,7 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
 
 * `TauCeti.HopfIdeal.unipotentRadical`: the unipotent radical of a closed subgroup, as a closed
   subgroup of the ambient group.
+* `TauCeti.HopfIdeal.unipotentRadical_bot`: for the whole group it is the unipotent radical of `G`.
 * `TauCeti.HopfIdeal.unipotentRadicalQuotientIso`: its coordinate algebra is that of the unipotent
   radical of the subgroup.
 * `TauCeti.HopfIdeal.normalizer_unipotentRadical_le`: `B` normalises `R_u(B)`.
@@ -96,6 +97,22 @@ ideals. -/
 theorem le_unipotentRadical (B : HopfIdeal k G) : B ≤ B.unipotentRadical := by
   rw [unipotentRadical]
   exact CommHopfAlgCat.le_comapOfSurjective_mkQuotient _
+
+/-- The unipotent radical of the whole group, which is cut out by the zero ideal, is the unipotent
+radical of `G`. -/
+@[simp]
+theorem unipotentRadical_bot :
+    (⊥ : HopfIdeal k G).unipotentRadical =
+      FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal G := by
+  let e : G ≅ FiniteTypeCommHopfAlgCat.quotient G ⊥ :=
+    ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBotIso G.obj).symm
+  have he : FiniteTypeCommHopfAlgCat.toBialgHom e.hom =
+      (CommHopfAlgCat.mkQuotient G.obj ⊥).hom :=
+    congrArg CommHopfAlgCat.Hom.hom (CommHopfAlgCat.quotientBotIso_inv G.obj)
+  ext x
+  rw [mem_unipotentRadical, ← he,
+    ← FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal e,
+    mem_comapOfSurjective]
 
 /-- The coordinate algebra of `R_u(B)` computed inside `G` is that of the unipotent radical of the
 coordinate algebra of `B`. -/

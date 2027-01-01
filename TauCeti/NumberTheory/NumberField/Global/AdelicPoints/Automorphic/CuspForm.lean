@@ -44,6 +44,8 @@ constant term along `G°` is `f` itself, and the space is zero.
 
 ## Main results
 
+* `AutomorphicData.constantTerm_apply_infinitePlacesFiniteContinuousMulEquiv`: the constant term in
+  the coordinates `∏_w G(K_w) × G(𝔸_{K,f})` is the constant term on `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.AutomorphicData.isAutomorphicForm_constantTerm`: the constant term of an
   automorphic form along `P` is an automorphic form for the subgroup `N(𝔸_K) P(K)`.
 * `AutomorphicData.mem_cuspForms_iff_forall_isParabolic_constantTerm_eq_zero`,
@@ -160,6 +162,17 @@ theorem one_mem_cuspForms_iff :
   simp only [ne_eq, not_and, not_not]
 
 /-! ### The constant term of an automorphic form -/
+
+/-- The constant term along `P` of a left `G(K)`-invariant smooth function of finite level, as a
+function on `G(𝔸_K)`, is the constant term along `P` of that function on `G(𝔸_K)`. -/
+theorem constantTerm_apply_infinitePlacesFiniteContinuousMulEquiv (P : HopfIdeal K G)
+    (f : adelicSmoothFunctions.leftInvariant I Γ) (x : AdelicPoints (𝓞 K) K G) :
+    (adelicSmoothFunctions.constantTerm I Γ (unipotentRadicalPointsOfInfinitePlacesFinite P)
+      f).val (φ x) = constantTerm P (fun y ↦ f.val.val (φ y)) x := by
+  rw [adelicSmoothFunctions.coe_constantTerm]
+  exact constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
+    (adelicSmoothFunctions.continuous f.val).borel_measurable
+    (fun γ hγ ↦ adelicSmoothFunctions.mem_leftInvariant_iff.mp f.property γ hγ.1) x
 
 /-- **The constant term along `P` of an automorphic form is an automorphic form** for the subgroup
 `N(𝔸_K) P(K)` of `G(𝔸_K)`, where `N` is the unipotent radical of `P`. -/

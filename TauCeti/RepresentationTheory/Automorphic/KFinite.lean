@@ -68,6 +68,18 @@ def kFiniteFunctions (κ : K →* G) :
 
 variable {κ : K →* G} {f : adelicSmoothFunctions I G D}
 
+/-! These instances are shortcuts for the general ones on Lie submodules. Without them the search
+first explores the ring structure of `adelicSmoothFunctions I G D`, and it can time out. -/
+
+instance instAddCommGroupKFiniteFunctions : AddCommGroup (kFiniteFunctions I D κ) :=
+  AddSubgroupClass.toAddCommGroup _
+
+instance instAddCommMonoidKFiniteFunctions : AddCommMonoid (kFiniteFunctions I D κ) :=
+  AddCommGroup.toAddCommMonoid
+
+instance instModuleKFiniteFunctions : Module ℂ (kFiniteFunctions I D κ) :=
+  SubmoduleClass.module _
+
 @[simp]
 theorem mem_kFiniteFunctions : f ∈ kFiniteFunctions I D κ ↔
     Representation.IsGFinite ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp κ)) f :=
@@ -100,6 +112,23 @@ def kFiniteModule (κ : K →* G) :
     ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp κ))).toRepresentation
   map_lie k X f := Subtype.ext (rightTranslate_lie (κ k, 1) X f.val)
   isGFinite := Representation.isGFinite_gFiniteSubrepresentation _
+
+/-! As for `kFiniteFunctions`, the next instances are shortcuts for the general ones. -/
+
+section Submodule
+
+variable (U : GKSubmodule (kFiniteModule I D κ))
+
+instance instAddCommGroupGKSubmodule : AddCommGroup U.toLieSubmodule :=
+  AddSubgroupClass.toAddCommGroup _
+
+instance instAddCommMonoidGKSubmodule : AddCommMonoid U.toLieSubmodule :=
+  AddCommGroup.toAddCommMonoid
+
+instance instModuleGKSubmodule : Module ℂ U.toLieSubmodule :=
+  SubmoduleClass.module _
+
+end Submodule
 
 @[simp]
 theorem coe_kFiniteModule_ρ_apply (k : K) (f : kFiniteFunctions I D κ) :
