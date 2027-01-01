@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
 import TauCeti.LinearAlgebra.Dual.LinearIndependent
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
@@ -40,6 +42,8 @@ integral values at a coweight.
 * `RootPairing.Base.IsStandardCoweight.root'_eq_zero_iff`,
   `RootPairing.Base.IsStandardCoweight.root'_neg_iff` and
   `RootPairing.Base.IsStandardCoweight.root'_nonneg_iff`: the signs at all roots.
+* `RootPairing.Base.isStandardCoweight_coweightEquiv_iff`: based automorphisms carry standard
+  coweights to standard coweights.
 * `RootPairing.Base.exists_isStandardCoweight`: standard coweights exist.
 
 ## References
@@ -74,6 +78,19 @@ variable {b : P.Base} {J : Set b.support} {y : N}
 theorem isStandardCoweight_iff :
     b.IsStandardCoweight J y ↔ (∀ i ∈ J, P.root' i y = 0) ∧ ∀ i ∉ J, P.root' i y < 0 :=
   Iff.rfl
+
+/-- **Based automorphisms move standard coweights.** A based automorphism `δ` acts on the simple
+roots by a permutation and on coweights by the transpose of its action on weights. The image of `y`
+under this transpose is standard for `J` exactly when `y` is standard for `δ J`. -/
+theorem isStandardCoweight_coweightEquiv_iff (δ : b.basedAut) :
+    b.IsStandardCoweight J ((δ : P.Aut).coweightEquiv y) ↔
+      b.IsStandardCoweight (b.basedAutSupportPerm δ '' J) y := by
+  have h (i : b.support) : P.root' i ((δ : P.Aut).coweightEquiv y) =
+      P.root' (b.basedAutSupportPerm δ i) y := by
+    rw [coe_basedAutSupportPerm_apply, Equiv.root'_coweightEquiv_apply]
+  simp_rw [isStandardCoweight_iff, h, Set.forall_mem_image]
+  exact and_congr_right' <| (b.basedAutSupportPerm δ).forall_congr fun i ↦ by
+    rw [(b.basedAutSupportPerm δ).injective.mem_set_image]
 
 end LT
 

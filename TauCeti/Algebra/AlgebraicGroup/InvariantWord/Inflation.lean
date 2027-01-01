@@ -33,7 +33,7 @@ public section
 
 open CategoryTheory
 
-universe u v w a
+universe u v w w' a
 
 namespace TauCeti.InvariantWordAlgebra
 
@@ -46,7 +46,7 @@ variable {k : Type u} [CommRing k] {H : Type a} [CommRing H] [_root_.HopfAlgebra
     N.map f (φ R q n) = φ T q (N.map f n))
   (ν : HopfAlgebra.pointsFunctor (R := k) (H := H) ⟶ N)
   (hν : ∀ S, Function.Surjective (ν.app S).hom)
-  {Δ Δ' : Type w} [Monoid Δ] [Monoid Δ'] {η : Δ →* Q} {η' : Δ' →* Q}
+  {Δ : Type w} {Δ' : Type w'} [Monoid Δ] [Monoid Δ'] {η : Δ →* Q} {η' : Δ' →* Q}
   {A A' : CommAlgCat.{a} k}
   (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
     fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A)
@@ -63,8 +63,6 @@ theorem cocycleInvariantsEquiv_map (f : Δ →* Δ') (h : η'.comp f = η)
       (comapHom e e' f fun _ ↦ by rw [MonoidHom.comp_assoc, h]).hom
         (cocycleInvariantsEquiv N φ hφ ν hν η e F : A) := by
   rw [coe_cocycleInvariantsEquiv_apply, coe_cocycleInvariantsEquiv_apply]
-  rw [← val_homEquiv N φ hφ η e F (comapHom e e' f fun _ ↦ by rw [MonoidHom.comp_assoc, h])]
-  exact cocycleInvariantsMap_apply_eq N φ hφ f h F _ _
-    (homEquiv_comapHom_apply e e' f _)
+  simpa only [evalUniversal_apply] using evalUniversal_cocycleInvariantsMap N φ hφ e e' f h F
 
 end TauCeti.InvariantWordAlgebra

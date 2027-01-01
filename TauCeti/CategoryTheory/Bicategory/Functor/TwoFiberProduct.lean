@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
+public import TauCeti.CategoryTheory.Bicategory.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
@@ -85,7 +86,9 @@ values in `Cat.{v', max u' v'}`. For pseudofunctors with values in `Cat.{u, u + 
 * `TauCeti.Stack.twoFiberProduct.swap`: the symmetry comparison with the factors interchanged.
 * `TauCeti.Stack.twoFiberProduct.pullbackRightPullbackFst`,
   `TauCeti.Stack.twoFiberProduct.isEquivalence_pullbackRightPullbackFst_app`: the pasting law
-  `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β`, whose components are equivalences.
+  `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β`, whose components are equivalences,
+  with `pullbackRightPullbackFstCompFst` and `pullbackRightPullbackFstCompSnd` for the projections
+  and `whiskerLeft_pullbackRightPullbackFst_iso_hom` for the structure `2`-cell.
 
 ## References
 
@@ -615,6 +618,21 @@ def liftIso (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
   hom_inv_id := congrArg (fun m ↦ (m.as.app X).toNatTrans.app k) e.hom_inv_id
   inv_hom_id := congrArg (fun m ↦ (m.as.app X).toNatTrans.app k) e.inv_hom_id
 
+/-- The components `liftIso` of `e` over `X`, as a natural isomorphism of functors on `K X`. -/
+def liftNatIso (X : LocallyDiscrete Cᵒᵖ) :
+    (a.app X).toFunctor ⋙ (α.app X).toFunctor ≅ (b.app X).toFunctor ⋙ (β.app X).toFunctor :=
+  NatIso.ofComponents (liftIso α β a b e X) fun φ ↦ (e.hom.as.app X).toNatTrans.naturality φ
+
+@[simp]
+lemma liftNatIso_hom_app (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
+    (liftNatIso α β a b e X).hom.app k = (e.hom.as.app X).toNatTrans.app k :=
+  (rfl)
+
+@[simp]
+lemma liftNatIso_inv_app (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
+    (liftNatIso α β a b e X).inv.app k = (e.inv.as.app X).toNatTrans.app k :=
+  (rfl)
+
 /-- The naturality of `e` along `f`, on the components `liftIso`. -/
 private lemma liftIso_hom_naturality {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (k : K.obj X) :
     (α.app Y).toFunctor.map ((a.naturality f).hom.toNatTrans.app k) ≫
@@ -706,6 +724,21 @@ lemma lift_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
     ((lift α β a b e).app X).toFunctor = liftApp α β a b e X :=
   (rfl)
 
+/-- The component of `lift a b e` over `X` is the functor to the categorical pullback given by the
+square `liftNatIso` of the components of `e`. The components of the isomorphism are identities.
+
+Together with `CategoricalPullback.isoPatchingFunctor` it identifies the components of a comparison
+defined by `lift` with a functor between categorical pullbacks. -/
+-- The fibre of `twoFiberProduct α β` over `X` is the categorical pullback of the components of `α`
+-- and `β` by definition, and both functors send `k` to `(a k, b k, e k)` and `φ` to `(a φ, b φ)`.
+-- If `α` is a composite `γ ≫ δ`, then `(α.app X).toFunctor` is `(γ.app X).toFunctor ⋙
+-- (δ.app X).toFunctor` only by definition. A functor to the categorical pullback of such a
+-- composite is therefore passed to `isoPatchingFunctor` with the legs `F := (α.app X).toFunctor`
+-- and `G := (β.app X).toFunctor` given explicitly, so that they are those of the fibre.
+def patchingFunctorIsoLiftApp (X : LocallyDiscrete Cᵒᵖ) :
+    patchingFunctor (liftNatIso α β a b e X) ≅ ((lift α β a b e).app X).toFunctor :=
+  Iso.refl _
+
 /-- The first projection of `lift a b e` is `a`. -/
 def liftCompFst : lift α β a b e ≫ fst α β ≅ a :=
   Pseudofunctor.StrongTrans.isoMk (fun X ↦ Iso.refl (a.app X)) (fun f ↦ by
@@ -738,16 +771,12 @@ lemma whiskerLeft_lift_iso_hom :
     lift α β a b e ◁ (iso α β).hom =
       (α_ _ _ _).inv ≫ (liftCompFst α β a b e).hom ▷ α ≫ e.hom ≫
         (liftCompSnd α β a b e).inv ▷ β ≫ (α_ _ _ _).hom := by
-  ext X k
-  -- As in `liftCompFst`, the components of `liftCompFst` and `liftCompSnd` are identities between
-  -- `1`-morphisms that agree only definitionally. `simp only` with `whiskerLeft_as_app`,
-  -- `homCategory_comp_as_app`, `whiskerRight_as_app`, `associator_hom_as_app`, `Cat.Hom₂.comp_app`
-  -- and `iso_hom_as_app_toNatTrans_app` stops at `(isoMk _ _).hom.as.app X ▷ α.app X`, which
-  -- `isoMk_hom_as_app` does not rewrite. So `change` states the goal with the components
-  -- evaluated. The left side is the structure isomorphism `liftIso` of `lift a b e` at `k`. The
-  -- right side is `e` at `k` between the images of identities and the associators of `Cat`.
-  change (liftIso α β a b e X k).hom = 𝟙 _ ≫ (α.app X).toFunctor.map (𝟙 _) ≫
-    (liftIso α β a b e X k).hom ≫ (β.app X).toFunctor.map (𝟙 _) ≫ 𝟙 _
+  refine (Pseudofunctor.StrongTrans.whiskerLeft_eq_iff _ _ _ _ _).mpr fun X k ↦ ?_
+  -- The components of `liftCompFst` and `liftCompSnd` are identities between `1`-morphisms that
+  -- agree only definitionally. The left side is the structure isomorphism `liftIso` of
+  -- `lift a b e` at `k`, and the right side is `e` at `k` between the images of identities.
+  change (liftIso α β a b e X k).hom = (α.app X).toFunctor.map (𝟙 _) ≫
+    (liftIso α β a b e X k).hom ≫ (β.app X).toFunctor.map (𝟙 _)
   simp
 
 end lift
@@ -810,21 +839,8 @@ private lemma homMk_w (m₁ : φ ≫ fst α β ⟶ ψ ≫ fst α β) (m₂ : φ 
         ((ψ.app X).toFunctor.obj k).iso.hom =
       ((φ.app X).toFunctor.obj k).iso.hom ≫
         (β.app X).toFunctor.map ((m₂.as.app X).toNatTrans.app k) := by
-  have h := congrArg (fun m ↦ (m.as.app X).toNatTrans.app k) w
-  simp only [Pseudofunctor.StrongTrans.homCategory_comp_as_app,
-    Pseudofunctor.StrongTrans.whiskerLeft_as_app, Pseudofunctor.StrongTrans.whiskerRight_as_app,
-    Pseudofunctor.StrongTrans.associator_hom_as_app,
-    Pseudofunctor.StrongTrans.associator_inv_as_app] at h
-  -- The associators of `Cat` have identity components.
-  have h' : (α.app X).toFunctor.map ((m₁.as.app X).toNatTrans.app k) ≫ 𝟙 _ ≫
-      ((ψ.app X).toFunctor.obj k).iso.hom ≫ 𝟙 _ =
-        𝟙 _ ≫ ((φ.app X).toFunctor.obj k).iso.hom ≫ 𝟙 _ ≫
-          (β.app X).toFunctor.map ((m₂.as.app X).toNatTrans.app k) := h
-  simp only [Category.id_comp] at h'
-  -- The remaining identity lives over `(β.app X).obj (ψ k).snd`, whose fiber is only
-  -- definitionally that of the structure isomorphism.
-  erw [Category.comp_id] at h'
-  exact h'
+  have h := (Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff _ _ _).mp w X k
+  rwa [iso_hom_as_app_toNatTrans_app, iso_hom_as_app_toNatTrans_app] at h
 
 /-- A modification `φ ⟶ ψ` between strong transformations into the 2-fiber product, from
 modifications `m₁ : φ ≫ fst ⟶ ψ ≫ fst` and `m₂ : φ ≫ snd ⟶ ψ ≫ snd` compatible with `iso`. -/
@@ -888,11 +904,8 @@ def isoMk (e₁ : φ ≫ fst α β ≅ ψ ≫ fst α β) (e₂ : φ ≫ snd α �
     (w : e₁.hom ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ (iso α β).hom ≫ (α_ _ _ _).inv =
       (α_ _ _ _).hom ≫ φ ◁ (iso α β).hom ≫ (α_ _ _ _).inv ≫ e₂.hom ▷ β) : φ ≅ ψ where
   hom := homMk α β e₁.hom e₂.hom w
-  inv := homMk α β e₁.inv e₂.inv (by
-    rw [← cancel_epi (e₁.hom ▷ α), ← cancel_mono (e₂.hom ▷ β)]
-    simp only [Category.assoc, hom_inv_whiskerRight_assoc, inv_hom_whiskerRight,
-      Category.comp_id]
-    exact w.symm)
+  inv := homMk α β e₁.inv e₂.inv
+    (whiskerRight_inv_comp_eq_of_whiskerRight_hom_comp_eq _ _ _ w)
   hom_inv_id := hom_ext α β (by simp) (by simp)
   inv_hom_id := hom_ext α β (by simp) (by simp)
 
@@ -925,6 +938,18 @@ instance full_snd_app (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.Full] 
 instance faithful_snd_app (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.Faithful] :
     ((snd α β).app X).toFunctor.Faithful :=
   inferInstanceAs (π₂ (α.app X).toFunctor (β.app X).toFunctor).Faithful
+
+/-- A faithful component of `β` makes the fiber of the 2-fiber product thin whenever
+the corresponding fiber of `F` is thin. -/
+instance isThin_obj (X : LocallyDiscrete Cᵒᵖ) [(β.app X).toFunctor.Faithful]
+    [Quiver.IsThin (F.obj X)] : Quiver.IsThin ((twoFiberProduct α β).obj X) :=
+  fun _ _ ↦ ⟨fun _ _ ↦ ((fst α β).app X).toFunctor.map_injective (Subsingleton.elim _ _)⟩
+
+/-- A faithful component of `α` makes the fiber of the 2-fiber product thin whenever
+the corresponding fiber of `G` is thin. -/
+instance isThin_obj_of_isThin_right (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.Faithful]
+    [Quiver.IsThin (G.obj X)] : Quiver.IsThin ((twoFiberProduct α β).obj X) :=
+  fun _ _ ↦ ⟨fun _ _ ↦ ((snd α β).app X).toFunctor.map_injective (Subsingleton.elim _ _)⟩
 
 /-! ### Pasting
 
@@ -967,29 +992,47 @@ components are equivalences (`isEquivalence_pullbackRightPullbackFst_app`). -/
 def pullbackRightPullbackFst : twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β :=
   lift (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
 
+/-- The component of `pullbackRightPullbackFst` over `X` sends `k = (t, (x, y, e), e')` to
+`(t, y, α e' ≫ e)`. -/
+@[simp]
+lemma pullbackRightPullbackFst_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
+    ((pullbackRightPullbackFst α β γ).app X).toFunctor =
+      liftApp (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ) X :=
+  (rfl)
+
+/-- The first projection after the pasting comparison `pullbackRightPullbackFst` is the first
+projection `twoFiberProduct γ (fst α β) ⟶ K`. -/
+def pullbackRightPullbackFstCompFst :
+    pullbackRightPullbackFst α β γ ≫ fst (γ ≫ α) β ≅ fst γ (fst α β) :=
+  liftCompFst (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
+
 /-- The second projection after the pasting comparison `pullbackRightPullbackFst` is the composite
 of the second projections `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct α β ⟶ G`. -/
 def pullbackRightPullbackFstCompSnd :
     pullbackRightPullbackFst α β γ ≫ snd (γ ≫ α) β ≅ snd γ (fst α β) ≫ snd α β :=
   liftCompSnd (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
 
+/-- The structure `2`-cell restricted along `pullbackRightPullbackFst` is the pasted `2`-cell
+`pullbackRightPullbackFstSquareIso`, up to the identifications of the projections. -/
+lemma whiskerLeft_pullbackRightPullbackFst_iso_hom :
+    pullbackRightPullbackFst α β γ ◁ (iso (γ ≫ α) β).hom =
+      (α_ _ _ _).inv ≫ (pullbackRightPullbackFstCompFst α β γ).hom ▷ (γ ≫ α) ≫
+        (pullbackRightPullbackFstSquareIso α β γ).hom ≫
+          (pullbackRightPullbackFstCompSnd α β γ).inv ▷ β ≫ (α_ _ _ _).hom :=
+  whiskerLeft_lift_iso_hom _ _ _ _ _
+
 /-- The component of `pullbackRightPullbackFst` over `X` is the functor of the pasting
 equivalence of categorical pullbacks. -/
 def pullbackRightPullbackFstAppIso (X : LocallyDiscrete Cᵒᵖ) :
     (CategoricalPullback.pullbackRightPullbackFstEquiv (α.app X).toFunctor (β.app X).toFunctor
       (γ.app X).toFunctor).functor ≅ ((pullbackRightPullbackFst α β γ).app X).toFunctor :=
-  -- Both functors send `k` to `(k.fst, k.snd.snd, -)`, and both structure isomorphisms are
-  -- `α k.iso ≫ k.snd.iso` (`pullbackRightPullbackFstSquareIso_hom_as_app_toNatTrans_app`). The
-  -- fibers of the 2-fiber products are categorical pullbacks only definitionally, so neither
-  -- `simp` nor `rw` can rewrite with the categorical pullback lemmas (even `Functor.map_id` fails
-  -- to fire); the identity cancellations are glued by unification instead.
-  NatIso.ofComponents
-    (fun k ↦ CategoricalPullback.mkIso (Iso.refl _) (Iso.refl _)
-      ((((congrArg (· ≫ _) (Functor.map_id _ _)).trans (Category.id_comp _)).trans
-        (pullbackRightPullbackFstSquareIso_hom_as_app_toNatTrans_app α β γ X k)).trans
-          ((Category.comp_id _).symm.trans (congrArg (_ ≫ ·) (Functor.map_id _ _).symm))))
-    (fun _ ↦ CategoricalPullback.hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
-      ((Category.comp_id _).trans (Category.id_comp _).symm))
+  -- For the explicit leg `F`, see `patchingFunctorIsoLiftApp`.
+  CategoricalPullback.isoPatchingFunctor (F := ((γ ≫ α).app X).toFunctor)
+    (CategoricalPullback.pullbackRightPullbackFstEquiv (α.app X).toFunctor (β.app X).toFunctor
+      (γ.app X).toFunctor).functor
+    (liftNatIso (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ) X)
+    (pullbackRightPullbackFstSquareIso_hom_as_app_toNatTrans_app α β γ X) ≪≫
+    patchingFunctorIsoLiftApp _ _ _ _ _ X
 
 instance isEquivalence_pullbackRightPullbackFst_app (X : LocallyDiscrete Cᵒᵖ) :
     ((pullbackRightPullbackFst α β γ).app X).toFunctor.IsEquivalence :=

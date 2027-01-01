@@ -81,16 +81,12 @@ theorem mconvolution_indicator_count [Group G] [MeasurableSingletonClass G] [Dec
     (A B : Finset G) (x : G) :
     ((A : Set G).indicator (1 : G → 𝕜) ⋆ₘ[count] (B : Set G).indicator 1) x =
       (A.convolution B x : 𝕜) := by
-  have h : (fun y ↦ (A : Set G).indicator (1 : G → 𝕜) y * (B : Set G).indicator 1 (y⁻¹ * x)) =
-      ((A ∩ x • B⁻¹ : Finset G) : Set G).indicator 1 := by
-    rw [Set.indicator_one_mul_indicator_one_inv_mul, Finset.coe_inter, Finset.coe_smul_finset,
-      Finset.coe_inv]
-  calc ((A : Set G).indicator (1 : G → 𝕜) ⋆ₘ[count] (B : Set G).indicator 1) x
-      = ((A ∩ x • B⁻¹).card : 𝕜) := by
-        rw [mconvolution_def, h, Pi.one_def, integral_indicator_const _ (Finset.measurableSet _),
-          measureReal_def, count_apply_finset]
-        simp [Algebra.smul_def]
-    _ = (A.convolution B x : 𝕜) := by rw [Finset.card_inter_smul_inv]
+  have hcoe : (A : Set G) ∩ x • (B : Set G)⁻¹ = ((A ∩ x • B⁻¹ : Finset G) : Set G) := by
+    rw [Finset.coe_inter, Finset.coe_smul_finset, Finset.coe_inv]
+  rw [indicator_one_mconvolution_indicator_one_apply
+    (hcoe ▸ (Finset.measurableSet _).nullMeasurableSet), hcoe, measureReal_def,
+    count_apply_finset, Finset.card_inter_smul_inv]
+  simp
 
 /-- For the counting measure, the multiplicative energy of finite sets is `Finset.mulEnergy`. -/
 @[simp]

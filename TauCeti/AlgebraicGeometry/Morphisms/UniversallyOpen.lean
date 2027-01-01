@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 
 /-!
@@ -16,8 +17,11 @@ topological spaces is an open quotient map (`AlgebraicGeometry.Scheme.Hom.isOpen
 Since both surjectivity and universal openness are stable under base change, this applies in
 particular to any pullback projection along a surjective universally open morphism, such as base
 change along an extension of ground fields. Without surjectivity, such a projection still pulls
-dense opens back to dense opens
-(`AlgebraicGeometry.Scheme.dense_preimage_of_isPullback_of_universallyOpen`).
+dense subsets back to dense subsets
+(`CategoryTheory.IsPullback.dense_preimage_of_universallyOpen`).
+
+A universally open and universally closed morphism from a nonempty scheme to a connected one is
+surjective (`AlgebraicGeometry.Scheme.Hom.surjective_of_universallyOpen_of_universallyClosed`).
 -/
 
 public section
@@ -34,16 +38,24 @@ theorem isOpenQuotientMap {X Y : Scheme.{u}} (f : X ⟶ Y) [Surjective f] [Unive
     IsOpenQuotientMap f :=
   ⟨f.surjective, f.continuous, f.isOpenMap⟩
 
+/-- A universally open and universally closed morphism of schemes with nonempty source and
+preconnected target is surjective: its image is open, closed and nonempty. -/
+theorem surjective_of_universallyOpen_of_universallyClosed {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [UniversallyOpen f] [UniversallyClosed f] [Nonempty X] [PreconnectedSpace Y] : Surjective f :=
+  ⟨Set.range_eq_univ.mp <| IsClopen.eq_univ
+    ⟨f.isClosedMap.isClosed_range, f.isOpenMap.isOpen_range⟩ (Set.range_nonempty f)⟩
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme
 
 universe u
 
-/-- The preimage of a dense open under the base change of a universally open morphism is dense. -/
-theorem dense_preimage_of_isPullback_of_universallyOpen {X X' S S' : Scheme.{u}} {πX : X' ⟶ X}
+/-- The preimage of a dense set under the base change of a universally open morphism is dense. -/
+theorem _root_.CategoryTheory.IsPullback.dense_preimage_of_universallyOpen
+    {X X' S S' : Scheme.{u}} {πX : X' ⟶ X}
     {sX' : X' ⟶ S'} {sX : X ⟶ S} {p : S' ⟶ S} (hX : IsPullback πX sX' sX p) [UniversallyOpen p]
-    {U : X.Opens} (hU : Dense (U : Set X)) : Dense (πX ⁻¹ᵁ U : Set X') := by
+    {U : Set X} (hU : Dense U) : Dense (πX ⁻¹' U) := by
   have : UniversallyOpen πX := MorphismProperty.of_isPullback hX.flip inferInstance
   exact hU.preimage πX.isOpenMap
 

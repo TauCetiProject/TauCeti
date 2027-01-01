@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Topology.Algebra.Support
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 
@@ -92,10 +93,12 @@ theorem lineDeriv_translateTestFunction (hVO : MapsTo (· + h) V Omega)
   abel
 
 /-- For `g ∈ 𝓓(V, F)`, the function `Φ y = ∫₀¹ g (y - t h) dt` is a test function on
-`Omega`, as soon as the segments `x + [0, 1] h` starting in `V` lie in `Omega`. -/
+`Omega`, as soon as the segments `x + [0, 1] h` starting in `V` lie in `Omega`.
+For complete `F` its derivative along `h` is the difference of the endpoint values. -/
 theorem exists_testFunction_eq_intervalIntegral
     (hVO : ∀ t ∈ Icc (0 : ℝ) 1, MapsTo (· + t • h) V Omega) (g : 𝓓(V, F)) :
-    ∃ Φ : 𝓓(Omega, F), ∀ y, Φ y = ∫ t in (0 : ℝ)..1, g (y - t • h) := by
+    ∃ Φ : 𝓓(Omega, F), (∀ y, Φ y = ∫ t in (0 : ℝ)..1, g (y - t • h)) ∧
+      ∀ [CompleteSpace F] (y : E), lineDeriv ℝ (Φ : E → F) y h = g y - g (y - h) := by
   set Φ : E → F := fun y => ∫ t in (0 : ℝ)..1, g (y - t • h) with hΦ_def
   have hΦs : ContDiff ℝ ∞ Φ := by
     rw [← contDiffOn_univ]
@@ -121,8 +124,11 @@ theorem exists_testFunction_eq_intervalIntegral
   have hsupp : support Φ ⊆ C := fun y hy => by
     by_contra hyC
     exact hy (hΦC y hyC)
+  have hline [CompleteSpace F] (y : E) : lineDeriv ℝ Φ y h = g y - g (y - h) := by
+    rw [hΦ_def]
+    simpa using (g.continuous.hasLineDerivAt_intervalIntegral_comp_sub 0 1 y (h := h)).lineDeriv
   exact ⟨⟨Φ, hΦs, HasCompactSupport.intro hCc hΦC,
-    (closure_minimal hsupp hCc.isClosed).trans hCO⟩, fun _ => rfl⟩
+    (closure_minimal hsupp hCc.isClosed).trans hCO⟩, fun _ => rfl, @hline⟩
 
 /-- The reflected translate `t ↦ ρ (y - t)` of a smooth compactly supported function `ρ`, as a
 test function on `Omega`; this needs `y - t ∈ Omega` for every `t` in the support of `ρ`. Its

@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.LinearAlgebra.Matrix.Hankel.PosSemidef
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Markov
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Measure.Dirac
@@ -53,6 +54,10 @@ The finite-support moment determinacy theorem
 
 ## Main results
 
+* `TauCeti.Represents.isProbabilityMeasure`: a measure representing `m` with `m 0 = 1` is a
+  probability measure.
+* `TauCeti.Represents.ae_abs_le`: a measure representing `m` is carried by `[-R, R]` when
+  `m (2 * n) ≤ C * R ^ (2 * n)` for all `n`.
 * `TauCeti.RepresentsUpTo.integral_eval`: integration against a representing measure is the
   Riesz functional on the polynomials of degree at most `d`.
 * `TauCeti.RepresentsUpTo.dotProduct_hankelMatrix_mulVec`: the Hankel form of the section of
@@ -69,6 +74,8 @@ The finite-support moment determinacy theorem
 * `TauCeti.RepresentsUpTo.posDef_hankelMatrix_iff_le_encard`,
   `TauCeti.posDef_hankelMatrix_sum_mul_pow_iff`: the section of size `n + 1` is positive definite
   exactly when the support has at least `n + 1` points.
+* `TauCeti.represents_rademacherMeasure`, `TauCeti.represents_volume_restrict_Icc_zero_one`:
+  the alternating moments of the fair sign law and the Hilbert moments of the unit interval.
 * `TauCeti.represents_dirac`, `TauCeti.represents_zero`, `TauCeti.RepresentsUpTo.add`,
   `TauCeti.RepresentsUpTo.smul`, `TauCeti.RepresentsUpTo.sum`: Dirac masses represent the
   sequences of powers, and representing measures add, scale and sum.
@@ -169,6 +176,22 @@ theorem Represents.integrable_pow (h : Represents μ m) (k : ℕ) :
 theorem Represents.integral_pow (h : Represents μ m) (k : ℕ) : ∫ x, x ^ k ∂μ = m k :=
   (h k).2
 
+/-- A measure representing a sequence `m` with `m 0 = 1` is a probability measure. -/
+theorem Represents.isProbabilityMeasure (h : Represents μ m) (h0 : m 0 = 1) :
+    IsProbabilityMeasure μ := by
+  have := (h.representsUpTo 0).isFiniteMeasure
+  have h1 : μ.real Set.univ = 1 := by simpa [h0] using h.integral_pow 0
+  exact ⟨by rw [← ofReal_measureReal, h1, ENNReal.ofReal_one]⟩
+
+/-- **Supports from moment growth.** If `μ` represents `m` and the even moments grow at most like
+`m (2 * n) ≤ C * R ^ (2 * n)` for some `R ≥ 0`, then `μ` is carried by `[-R, R]`. -/
+theorem Represents.ae_abs_le (h : Represents μ m) {C R : ℝ} (hR : 0 ≤ R)
+    (hm : ∀ n, m (2 * n) ≤ C * R ^ (2 * n)) : ∀ᵐ x ∂μ, |x| ≤ R := by
+  have := measure_lt_abs_eq_zero_of_integral_pow_le (f := fun x : ℝ => x) hR
+    (fun n => h.integrable_pow (2 * n)) fun n => (h.integral_pow (2 * n)).trans_le (hm n)
+  rw [ae_iff]
+  simpa only [not_le] using this
+
 end Defs
 
 section Constructions
@@ -176,6 +199,19 @@ section Constructions
 /-- The Dirac mass at `a` represents the sequence of powers of `a`. -/
 theorem represents_dirac (a : ℝ) : Represents (Measure.dirac a) (fun k => a ^ k) :=
   fun _ => ⟨integrable_dirac eNorm_lt_top, integral_dirac _ a⟩
+
+/-- The fair sign law represents the sequence of alternating ones and zeros. -/
+theorem represents_rademacherMeasure :
+    Represents Probability.rademacherMeasure (fun k => if Even k then 1 else 0) :=
+  represents_iff.mpr fun k =>
+    ⟨Probability.integrable_pow_rademacherMeasure k, Probability.integral_pow_rademacherMeasure k⟩
+
+/-- Lebesgue measure on the unit interval represents the Hilbert moments. -/
+theorem represents_volume_restrict_Icc_zero_one :
+    Represents (volume.restrict (Set.Icc 0 1)) (fun k => 1 / ((k : ℝ) + 1)) := by
+  refine represents_iff.mpr fun k => ⟨(continuous_pow k).integrableOn_Icc.integrable, ?_⟩
+  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one, integral_pow]
+  simp
 
 /-- The zero measure represents the zero sequence up to every degree. -/
 theorem representsUpTo_zero (d : ℕ) : RepresentsUpTo 0 0 d :=

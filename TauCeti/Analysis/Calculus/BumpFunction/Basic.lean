@@ -43,7 +43,9 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
 * `ContDiffBump.continuousWithinAt_of_mul`: recover continuity at the centre of a bump
   from continuity of its product with a function.
 * `TauCeti.exists_contDiff_eventuallyEq_id_forall_mem_ball`: a smooth map into the ball of radius
-  `r` about `0` which is the identity near `0`.
+  `r` about `0` which is the identity near `0` and is supported in the closed ball.
+* `TauCeti.exists_contDiff_forall_mem_eventuallyEq_id`: a smooth map into a neighbourhood of `x₀`
+  which is the identity near `x₀`.
 * `ContDiff.exists_contDiff_bdd_deriv_eventuallyEq`: a `C¹` function on `ℝ` agrees near `[-M, M]`
   with a `C¹` function of bounded derivative.
 * `ContDiffBump.apply_inv_smul_eq_zero_of_le_norm`, `ContDiffBump.ofReal_apply_inv_smul_eq_zero`:
@@ -91,12 +93,15 @@ theorem exists_contDiffBump_tsupport_subset_ball {E : Type*} [NormedAddCommGroup
 
 /-- A smooth self-map of a real normed space with smooth bump functions which is the identity near
 `0` and takes values in the ball of radius `r > 0` about `0`. It is `x ↦ b(x) • x` for a bump `b`
-equal to `1` near `0` and supported in that ball. -/
+equal to `1` near `0`, and its topological support lies in the closed ball of radius `r`; in
+finite dimension it is therefore compactly supported. -/
 theorem exists_contDiff_eventuallyEq_id_forall_mem_ball {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [HasContDiffBump E] {r : ℝ} (hr : 0 < r) :
-    ∃ ρ : E → E, ContDiff ℝ ∞ ρ ∧ ρ =ᶠ[𝓝 0] id ∧ ∀ x, ρ x ∈ ball (0 : E) r := by
+    ∃ ρ : E → E, ContDiff ℝ ∞ ρ ∧ ρ =ᶠ[𝓝 0] id ∧ (∀ x, ρ x ∈ ball (0 : E) r) ∧
+      tsupport ρ ⊆ closedBall 0 r := by
   let b : ContDiffBump (0 : E) := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
-  refine ⟨fun x ↦ b x • x, b.contDiff.smul contDiff_id, ?_, fun x ↦ ?_⟩
+  refine ⟨fun x ↦ b x • x, b.contDiff.smul contDiff_id, ?_, fun x ↦ ?_,
+    (tsupport_smul_subset_left _ _).trans b.tsupport_eq.subset⟩
   · filter_upwards [b.eventuallyEq_one] with x hx
     simp [hx]
   · dsimp only
@@ -105,6 +110,21 @@ theorem exists_contDiff_eventuallyEq_id_forall_mem_ball {E : Type*} [NormedAddCo
       exact (mul_le_of_le_one_left (norm_nonneg x) b.le_one).trans_lt hx
     · rw [b.zero_of_le_dist (by simpa using hx), zero_smul]
       exact mem_ball_self hr
+
+/-- For a neighbourhood `W` of a point `x₀` of a real normed space with smooth bump functions,
+there is a smooth self-map of the space with values in `W` which is the identity near `x₀`.
+Composing with it turns a map `C^n` on `W` into a globally `C^n` map with the same germ at `x₀`,
+all of whose values are values on `W`. -/
+theorem exists_contDiff_forall_mem_eventuallyEq_id {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [HasContDiffBump E] {W : Set E} {x₀ : E} (hW : W ∈ 𝓝 x₀) :
+    ∃ r : E → E, ContDiff ℝ ∞ r ∧ (∀ x, r x ∈ W) ∧ r =ᶠ[𝓝 x₀] id := by
+  obtain ⟨R, hR, hRW⟩ := Metric.mem_nhds_iff.1 hW
+  obtain ⟨ρ, hρ, hid, hρR, -⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := E) hR
+  refine ⟨fun x ↦ x₀ + ρ (x - x₀), contDiff_const.add (hρ.comp (contDiff_id.sub contDiff_const)),
+    fun x ↦ hRW (by simpa using hρR (x - x₀)), ?_⟩
+  have hsub : Tendsto (fun x ↦ x - x₀) (𝓝 x₀) (𝓝 0) := tendsto_sub_nhds_zero_iff.2 tendsto_id
+  filter_upwards [hsub.eventually hid] with x hx
+  simp [hx]
 
 /-- Given a bounded set `Ω` in a proper normed group whose closure lies in an open set `W`, and
 `r₀ > 0`, there are a bump centred at `0` of outer radius at most `r₀` with `rOut ≤ 2 rIn` and an

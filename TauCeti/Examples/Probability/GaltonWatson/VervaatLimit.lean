@@ -49,7 +49,7 @@ then the interpolated path of the size-conditioned tree divided by `σ √n` con
 to the Vervaat transform of the bridge. For a law of mean `1` and span `1` the hypothesis `h` holds
 (`MeasureTheory.Measure.tendsto_integral_interpolate_lukasiewiczPath_cond`). (The variance is `0` in
 Lean when it is infinite, so `hσ` implies that it is finite.) -/
-theorem tendsto_integral_sizeConditionedLaw_of_isBrownianBridge {ν : Measure ℕ}
+example {ν : Measure ℕ}
     [IsProbabilityMeasure ν] (hσ : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) (hb : IsBrownianBridge b P)
     (h : ∀ F : C(I, ℝ) →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F (interpolate n fun k ↦
         ((List.ofFn x).lukasiewiczPath k : ℝ) / (√Var[fun k : ℕ ↦ (k : ℝ); ν] * √n))

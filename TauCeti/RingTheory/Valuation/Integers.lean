@@ -5,27 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Ring.Hom.InjSurj
-public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.Integers
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.GroupTheory.ArchimedeanDensely
+import Mathlib.Order.Filter.Finite
 
 /-!
-# Rings of integers: domains and perfection
+# Rings of integers of a valuation
 
 A ring of integers `O` for a valuation `v` on a domain `R` (in the sense of `Valuation.Integers`)
-embeds into `R`, so it is a domain.
-
-If `O` is a ring of integers for a valuation `v` on a ring `R` (in the sense of
-`Valuation.Integers`) and `R` is perfect, then so is `O`: a `p`-th root of an integral element is
-integral, since `v y ^ p ≤ 1` forces `v y ≤ 1`. For instance the ring of integers `𝒪_F` of a
-perfect valued field `F` of characteristic `p` is perfect, as is needed to form the Witt vectors
-`W(𝒪_F)` with their Teichmüller expansions.
+embeds into `R`, so it is a domain, and its nonzero elements are regular on every
+torsion-free module.
 
 A ring is its own ring of integers for any valuation that is at most `1` everywhere, for instance
 a domain for its trivial valuation. So constructions taking a ring of integers, such as the Gauss
@@ -48,10 +44,13 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
 ## Main results
 
 * `Valuation.Integers.isDomain`: the ring of integers of a domain is a domain.
+* `Valuation.Integers.isSMulRegular_of_ne_zero`: over the ring of integers of a domain, a
+  nonzero scalar is regular on a torsion-free module.
 * `Valuation.Integers.equivInteger`: a ring of integers is isomorphic to the integer subring.
-* `Valuation.Integers.perfectRing`: the ring of integers of a perfect ring is perfect.
 * `Valuation.Integers.isNontrivial_of_ne_zero_of_not_isUnit`: if the ring of integers of a
   valuation on a field contains a nonzero nonunit, the valuation is nontrivial.
+* `Valuation.Integers.exists_eq_mul_of_le`: over a field, `v x ≤ v u` implies that `x` is an
+  integral multiple of `u`.
 * `Valuation.integers_self_iff`: a ring is the ring of integers of a valuation on it iff the
   valuation is at most `1` everywhere.
 * `Valuation.units_smul_integer`: a unit of valuation one maps the ring of integers onto itself.
@@ -99,6 +98,13 @@ variable {R Γ₀ O : Type*} [CommRing R] [LinearOrderedCommGroupWithZero Γ₀]
 theorem isDomain [IsDomain R] (hv : v.Integers O) : IsDomain O :=
   Function.Injective.isDomain _ hv.hom_inj
 
+/-- Over the ring of integers of a domain, a nonzero scalar is regular on every torsion-free
+module, for instance on every free module. -/
+theorem isSMulRegular_of_ne_zero [IsDomain R] (hv : v.Integers O) {M : Type*} [AddCommMonoid M]
+    [Module O M] [Module.IsTorsionFree O M] {a : O} (ha : a ≠ 0) : IsSMulRegular M a :=
+  have := hv.isDomain
+  IsSMulRegular.of_ne_zero ha
+
 /-- A ring of integers for a valuation is isomorphic to its integer subring. -/
 noncomputable def equivInteger (hv : v.Integers O) : O ≃+* v.integer := by
   let j := (algebraMap O R).codRestrict v.integer fun x ↦
@@ -122,22 +128,6 @@ theorem algebraMap_equivInteger_symm_apply (hv : v.Integers O) (y : v.integer) :
     algebraMap O R (hv.equivInteger.symm y) = (y : R) := by
   rw [← hv.coe_equivInteger_apply, RingEquiv.apply_symm_apply]
 
-/-- **The ring of integers of a perfect ring is perfect.** If `O` is a ring of integers for a
-valuation on a ring `R` that is perfect for the exponent `p`, then `O` is perfect for `p`. -/
-theorem perfectRing (hv : v.Integers O) (p : ℕ) [PerfectRing R p] : PerfectRing O p := by
-  have hR := PerfectRing.bijective_frobenius (R := R) (p := p)
-  refine ⟨⟨fun x y hxy ↦ hv.hom_inj <| hR.1 ?_, fun x ↦ ?_⟩⟩
-  · simpa only [map_pow] using congrArg (algebraMap O R) hxy
-  obtain ⟨y, hy⟩ : ∃ y, y ^ p = algebraMap O R x := hR.2 _
-  have hyv : v y ≤ 1 := by
-    rcases eq_or_ne p 0 with rfl | hp
-    · -- For `p = 0` the injectivity of `x ↦ x ^ 0` forces `y = 1`.
-      rw [hR.1 (show y ^ 0 = 1 ^ 0 by simp only [pow_zero]), map_one]
-    · rw [← pow_le_one_iff hp, ← map_pow, hy]
-      exact hv.map_le_one x
-  obtain ⟨z, rfl⟩ := hv.exists_of_le_one hyv
-  exact ⟨z, hv.hom_inj (by simpa only [map_pow] using hy)⟩
-
 /-- **A ring of integers of a field with a nonzero nonunit witnesses a nontrivial valuation.**
 If `O` is a ring of integers for a valuation `v` on a field `F`, any nonzero nonunit `ϖ : O` maps
 to an element of `F` with `0 < v (algebraMap O F ϖ) < 1`. That `F` is a field is needed: by
@@ -150,6 +140,19 @@ theorem isNontrivial_of_ne_zero_of_not_isUnit {F Γ₀ O : Type*} [Field F]
     have hϖF : algebraMap O F ϖ ≠ 0 := (map_ne_zero_iff _ hv.hom_inj).mpr hϖ0
     exact ⟨algebraMap O F ϖ, (Valuation.ne_zero_iff _).mpr hϖF,
       fun h1 ↦ hϖu (hv.isUnit_of_one (isUnit_iff_ne_zero.mpr hϖF) h1)⟩
+
+/-- If `v x ≤ v u` in a valued field, then `x` is a multiple of `u` by an element of the ring of
+integers. For `x` and `u` in the ring of integers this is `Valuation.Integers.dvd_of_le`. -/
+theorem exists_eq_mul_of_le {K Γ₀ O : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation K Γ₀} [CommRing O] [Algebra O K] (hv : v.Integers O) {x u : K}
+    (h : v x ≤ v u) : ∃ z : O, x = u * algebraMap O K z := by
+  obtain ⟨z, hz⟩ := hv.exists_of_le_one (r := x / u) (by
+    rw [map_div₀]
+    exact div_le_one_of_le₀ h zero_le)
+  refine ⟨z, ?_⟩
+  rw [hz, mul_div_cancel_of_imp']
+  rintro rfl
+  simpa using h
 
 end Valuation.Integers
 

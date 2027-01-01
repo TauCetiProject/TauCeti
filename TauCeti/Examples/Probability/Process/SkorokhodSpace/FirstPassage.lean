@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Continuous
-public import TauCeti.Probability.Process.SkorokhodSpace.FirstPassage
+public import TauCeti.Probability.Process.SkorokhodSpace.SequenceStepPath
 
 /-!
 # Examples: first-passage times of càdlàg paths
@@ -21,6 +21,9 @@ first-passage time above a level, the level `1` unless stated otherwise.
 * The constant path at a level `a` never exceeds `a`, while the constant paths at `a + 1 / (n + 1)`
   converge to it and are above `a` from the start. So the first-passage time above `a` is not
   continuous at the constant path `a`, for any level `a`.
+* At the path `t ↦ ⌊t⌋`, the first-passage time above `u` is continuous exactly when `u` is not a
+  natural number. So the countable set of exceptional levels in
+  `AEMeasurable.countable_setOf_not_ae_continuousAt_firstPassage` can be infinite.
 * The first time at which a path is at least `1`, rather than strictly above `1`, is not upper
   semicontinuous: it is `1` for `t ↦ min t 1` and `∞` for `t ↦ min t 1 - ε` with `ε > 0`.
 -/
@@ -125,6 +128,29 @@ example (a : ℝ) : ¬ContinuousAt (firstPassage a) (const a) := by
   rw [continuousAt_firstPassage_iff]
   intro h
   simpa using h 0 (by simp)
+
+/-! ### A path with infinitely many exceptional levels -/
+
+/-- The path `t ↦ ⌊t⌋` stays at every natural number `k` for a unit of time before it passes `k`,
+and at no other level. So the first-passage time above `u` is not continuous there exactly when `u`
+is a natural number. -/
+example : {u : ℝ | ¬ContinuousAt (firstPassage u) (stepPath 1 fun j ↦ (j : ℝ))} =
+    range ((↑) : ℕ → ℝ) := by
+  have hmono : Monotone (stepPath 1 fun j ↦ (j : ℝ)) := fun s t hst ↦ by
+    simpa using Nat.floor_mono hst
+  ext u
+  simp only [mem_ofPred_eq, continuousAt_firstPassage_iff, (runningSup_eq_self_iff _).2 hmono,
+    not_forall, not_lt, mem_range]
+  constructor
+  · rintro ⟨s, hs, hu⟩
+    exact ⟨⌊s⌋₊, by simpa using (apply_le_of_lt_firstPassage hs).antisymm hu⟩
+  · rintro ⟨k, rfl⟩
+    refine ⟨k, ?_, by simp⟩
+    have hpass : firstPassage k (stepPath 1 fun j ↦ (j : ℝ)) = ((k + 1 : ℕ) : ℝ≥0∞) := by
+      simpa using firstPassage_stepPath_eq_div (c := 1) (s := fun j ↦ (j : ℝ)) (a := k)
+        (j := k + 1) (by simp) fun i hi ↦ Nat.cast_le.2 (Nat.lt_succ_iff.1 hi)
+    rw [hpass]
+    exact_mod_cast k.lt_succ_self
 
 /-! ### The first time at which a path is at least the level -/
 

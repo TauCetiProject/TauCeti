@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Order.Northcott
 public import TauCeti.Dynamics.PeriodicPts.Preperiodic
+public import TauCeti.NumberTheory.Height.Class
 import TauCeti.Algebra.Group.Basic
 import TauCeti.Analysis.SpecificLimits.Normed
 
@@ -32,6 +34,7 @@ and `f` an arbitrary real function.
 ## Main definitions
 
 * `TauCeti.tateLimit φ d f`: the series above.
+* `TauCeti.HeightClass.tateLimit φ d η`: the Tate limit of any function of height class `η`.
 
 ## Main results
 
@@ -61,6 +64,21 @@ and `f` an arbitrary real function.
   and `TauCeti.tateLimit_eq_zero_of_isPreperiodicPt`: for `d > 1`, a bounded function has Tate
   limit zero, the Tate limit vanishes at every point along whose forward orbit `f` is bounded, and
   so every Tate limit vanishes at the preperiodic points of `φ`, with no hypothesis on `f`.
+* `TauCeti.le_div_sub_one_of_isPreperiodicPt`: `f` is at most `C / (d - 1)` at every preperiodic
+  point of `φ`.
+* `TauCeti.isPreperiodicPt_of_tateLimit_eq_zero` and
+  `TauCeti.tateLimit_eq_zero_iff_isPreperiodicPt`: the converse, on a forward-invariant set where
+  `f` has the Northcott property, that is, takes values `≤ B` at only finitely many points for
+  every `B`.
+* `TauCeti.tateLimit_comp_of_semiconj` and `TauCeti.tateLimit_eq_of_semiconj`: Tate limits are
+  transported along semiconjugacies.
+
+* `TauCeti.eq_zero_and_eq_zero_of_abs_add_le`: two functions that scale by different factors
+  `d, e > 1` along `φ` vanish if their sum is bounded.
+* `TauCeti.HeightClass.tateLimit`: the Tate limit of a height class, that is, of a function modulo
+  bounded functions. If `η ∘ φ = d • η`, it is the only function of class `η` that scales by `d`
+  along `φ` (`TauCeti.HeightClass.mk_tateLimit`, `TauCeti.HeightClass.tateLimit_comp`,
+  `TauCeti.HeightClass.tateLimit_unique`).
 
 ## Implementation notes
 
@@ -201,6 +219,21 @@ theorem eq_zero_of_comp_eq_mul_of_abs_le {h : S → ℝ} {B : ℝ} (hd : 1 < d)
   rw [apply_iterate_eq_pow_mul hh, abs_mul, abs_of_pos (pow_pos (by linarith) n)] at this
   linarith
 
+/-- **Rigidity for two scaling factors**: let `q` scale by `d > 1` and `l` by `e > 1` along `φ`,
+with `d ≠ e`. If `q + l` is bounded, then `q` and `l` vanish. -/
+theorem eq_zero_and_eq_zero_of_abs_add_le {q l : S → ℝ} {e B : ℝ} (hd : 1 < d) (he : 1 < e)
+    (hde : d ≠ e) (hq : ∀ s, q (φ s) = d * q s) (hl : ∀ s, l (φ s) = e * l s)
+    (hB : ∀ s, |q s + l s| ≤ B) : q = 0 ∧ l = 0 := by
+  have hq₀ : q = 0 := by
+    -- The scaling error of `q + l` for the factor `e` is `(d - e) q`, so `q` is bounded.
+    refine funext <| eq_zero_of_comp_eq_mul_of_abs_le hd hq (B := (B + e * B) / |d - e|) fun s ↦ ?_
+    rw [le_div_iff₀ (abs_pos.mpr (sub_ne_zero.mpr hde)), ← abs_mul,
+      show q s * (d - e) = (q (φ s) + l (φ s)) - e * (q s + l s) by rw [hq, hl]; ring]
+    refine (abs_sub _ _).trans (add_le_add (hB _) ?_)
+    rw [abs_mul, abs_of_pos (by linarith)]
+    exact mul_le_mul_of_nonneg_left (hB s) (by linarith)
+  exact ⟨hq₀, funext <| eq_zero_of_comp_eq_mul_of_abs_le he hl fun s ↦ by simpa [hq₀] using hB s⟩
+
 /-- A function at distance at most `C'` from `f` is at distance at most `C / (d - 1) + C'` from
 `tateLimit φ d f`. -/
 theorem abs_tateLimit_sub_le_of_abs_sub_le (hd : 1 < d) (hf : ∀ s, |f (φ s) - d * f s| ≤ C)
@@ -336,5 +369,122 @@ theorem tateLimit_eq_zero_of_isPreperiodicPt (hd : 1 < d) {s : S}
   obtain ⟨M, hM⟩ := (hs.finite_forwardOrbit.image fun t ↦ |f t|).bddAbove
   exact tateLimit_eq_zero_of_abs_le_of_mem_forwardOrbit hd fun t ht ↦
     hM (Set.mem_image_of_mem _ ht)
+
+/-- **Preperiodic points have bounded height**: if `f` scales by `d > 1` along `φ` with error at
+most `C`, then `f s ≤ C / (d - 1)` at every preperiodic point `s` of `φ`. -/
+theorem le_div_sub_one_of_isPreperiodicPt (hd : 1 < d) (hf : ∀ s, |f (φ s) - d * f s| ≤ C) {s : S}
+    (hs : Function.IsPreperiodicPt φ s) : f s ≤ C / (d - 1) := by
+  have h := abs_tateLimit_sub_le hd hf s
+  rw [tateLimit_eq_zero_of_isPreperiodicPt hd hs, zero_sub, abs_neg] at h
+  exact (le_abs_self _).trans h
+
+/-- **Zero Tate limit and the Northcott property give preperiodicity.** Let `f` scale by `d > 1`
+along `φ` up to a bounded error, and let `A` be a forward-invariant set on which `f` takes values
+`≤ B` at only finitely many points, for every `B`. Then every point of `A` with Tate limit zero is
+preperiodic for `φ`.
+
+The finiteness hypothesis cannot be dropped: along the successor map of `ℤ` the zero function has
+Tate limit zero, and no point is preperiodic. -/
+theorem isPreperiodicPt_of_tateLimit_eq_zero (hd : 1 < d) (hf : ∀ s, |f (φ s) - d * f s| ≤ C)
+    {A : Set S} (hA : Set.MapsTo φ A A) (hfin : ∀ B : ℝ, {t ∈ A | f t ≤ B}.Finite) {s : S}
+    (hs : s ∈ A) (h0 : tateLimit φ d f s = 0) : Function.IsPreperiodicPt φ s := by
+  -- Along the orbit of `s` the Tate limit is zero, so `f` stays below `C / (d - 1)`.
+  refine Function.isPreperiodicPt_iff_finite_forwardOrbit.mpr
+    ((hfin (C / (d - 1))).subset fun t ht ↦ ?_)
+  obtain ⟨n, rfl⟩ := Function.mem_forwardOrbit.mp ht
+  refine ⟨hA.iterate n hs, ?_⟩
+  have h := abs_tateLimit_sub_le hd hf (φ^[n] s)
+  rw [tateLimit_iterate hd hf, h0, mul_zero, zero_sub, abs_neg] at h
+  exact (le_abs_self _).trans h
+
+/-- **The points of Tate limit zero are the preperiodic points**, for a function `f` with the
+Northcott property that scales by `d > 1` along `φ` up to a bounded error. -/
+theorem tateLimit_eq_zero_iff_isPreperiodicPt [Northcott f] (hd : 1 < d)
+    (hf : ∀ s, |f (φ s) - d * f s| ≤ C) {s : S} :
+    tateLimit φ d f s = 0 ↔ Function.IsPreperiodicPt φ s :=
+  ⟨isPreperiodicPt_of_tateLimit_eq_zero hd hf (Set.mapsTo_univ φ _)
+    (fun B ↦ by simpa using Northcott.finite_le (h := f) B) (Set.mem_univ s),
+    tateLimit_eq_zero_of_isPreperiodicPt hd⟩
+
+section Semiconj
+
+variable {T : Type*} {ψ : T → T} {π : S → T}
+
+/-- Pulling a function `g` back along a semiconjugacy `π` from `φ` to `ψ` pulls its Tate limit
+back, with no hypothesis on `g` or `d`. -/
+theorem tateLimit_comp_of_semiconj (hπ : Function.Semiconj π φ ψ) (d : ℝ) (g : T → ℝ) (s : S) :
+    tateLimit φ d (g ∘ π) s = tateLimit ψ d g (π s) := by
+  simp only [tateLimit_def, Function.comp_apply, (hπ.iterate_right _).eq]
+
+/-- **Tate's limit is transported along semiconjugacies**: let `π` be a semiconjugacy from `φ` to
+`ψ`, let `g` scale by `d > 1` along `ψ` up to a bounded error, and let `f` be at bounded distance
+from `g ∘ π`. Then the Tate limit of `f` along `φ` is that of `g` along `ψ`, composed with `π`. -/
+theorem tateLimit_eq_of_semiconj (hπ : Function.Semiconj π φ ψ) (hd : 1 < d) {g : T → ℝ}
+    (hg : ∀ t, |g (ψ t) - d * g t| ≤ C) {C' : ℝ} (hfg : ∀ s, |f s - g (π s)| ≤ C') :
+    tateLimit φ d f = tateLimit ψ d g ∘ π :=
+  (tateLimit_eq_of_abs_sub_le hd (f := g ∘ π) (fun s ↦ by simpa [hπ.eq] using hg (π s)) hfg).trans
+    (funext fun s ↦ tateLimit_comp_of_semiconj hπ d g s)
+
+end Semiconj
+
+/-! ### Tate's limit of a height class -/
+
+namespace HeightClass
+
+/-- The height class of `f` is multiplied by `d` under pullback along `φ` exactly when `f` scales by
+`d` along `φ` up to a bounded error. -/
+theorem pullback_mk_eq_smul_mk_iff :
+    pullback φ (mk f) = d • mk f ↔ ∃ C, ∀ s, |f (φ s) - d * f s| ≤ C := by
+  rw [pullback_mk, ← Submodule.Quotient.mk_smul, mk_eq_mk_iff]
+  simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul]
+
+/-- **Tate's limit of a height class** `η` along `φ : S → S` with scaling factor `d`: the Tate limit
+of any function of class `η`. It does not depend on the function if `1 < d` and the pullback of `η`
+along `φ` is `d • η` (`TauCeti.HeightClass.tateLimit_mk`), and then it is the only function of class
+`η` that scales by `d` along `φ` (`TauCeti.HeightClass.tateLimit_unique`). -/
+noncomputable def tateLimit (φ : S → S) (d : ℝ) (η : HeightClass S) : S → ℝ :=
+  TauCeti.tateLimit φ d (Function.surjInv (Submodule.Quotient.mk_surjective _) η)
+
+/-- The Tate limit of the height class of `f` is the Tate limit of `f`. -/
+theorem tateLimit_mk (hd : 1 < d) (hf : pullback φ (mk f) = d • mk f) :
+    tateLimit φ d (mk f) = TauCeti.tateLimit φ d f := by
+  obtain ⟨C, hC⟩ := pullback_mk_eq_smul_mk_iff.mp hf
+  obtain ⟨C', hC'⟩ := mk_eq_mk_iff.mp
+    (Function.surjInv_eq (Submodule.Quotient.mk_surjective _) (mk f))
+  exact tateLimit_eq_of_abs_sub_le hd hC hC'
+
+variable {η θ : HeightClass S}
+
+/-- The Tate limit of a height class is a function of this class. -/
+theorem mk_tateLimit (hd : 1 < d) (hη : pullback φ η = d • η) : mk (tateLimit φ d η) = η := by
+  induction η using Submodule.Quotient.induction_on with | H f => ?_
+  obtain ⟨C, hC⟩ := pullback_mk_eq_smul_mk_iff.mp hη
+  rw [tateLimit_mk hd hη]
+  exact mk_eq_mk_iff.mpr ⟨_, abs_tateLimit_sub_le hd hC⟩
+
+/-- The Tate limit of a height class scales by `d` along `φ`. -/
+theorem tateLimit_comp (hd : 1 < d) (hη : pullback φ η = d • η) (s : S) :
+    tateLimit φ d η (φ s) = d * tateLimit φ d η s := by
+  induction η using Submodule.Quotient.induction_on with | H f => ?_
+  obtain ⟨C, hC⟩ := pullback_mk_eq_smul_mk_iff.mp hη
+  rw [tateLimit_mk hd hη]
+  exact TauCeti.tateLimit_comp hd hC s
+
+/-- **Uniqueness of the Tate limit of a height class**: it is the only function of this class that
+scales by `d > 1` along `φ`. -/
+theorem tateLimit_unique (hd : 1 < d) {g : S → ℝ} (hg : ∀ s, g (φ s) = d * g s) (hgη : mk g = η) :
+    tateLimit φ d η = g := by
+  subst hgη
+  rw [tateLimit_mk hd (pullback_mk_eq_smul_mk_iff.mpr ⟨0, fun s ↦ by simp [hg]⟩),
+    tateLimit_eq_self hg]
+
+/-- The Tate limit is additive in height classes that `φ` multiplies by `d`. -/
+theorem tateLimit_add (hd : 1 < d) (hη : pullback φ η = d • η) (hθ : pullback φ θ = d • θ) :
+    tateLimit φ d (η + θ) = tateLimit φ d η + tateLimit φ d θ :=
+  tateLimit_unique hd
+    (fun s ↦ by simp only [Pi.add_apply, tateLimit_comp hd hη, tateLimit_comp hd hθ, mul_add])
+    (by simp only [Submodule.Quotient.mk_add, mk_tateLimit hd hη, mk_tateLimit hd hθ])
+
+end HeightClass
 
 end TauCeti

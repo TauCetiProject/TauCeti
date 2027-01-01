@@ -48,6 +48,8 @@ from this assignment.
 
 ## Main results
 
+* `FirstOrder.Language.EMTemplate.exists_realizesOn_of_approximated`: approximation at `ℵ₀`
+  yields an infinite injective sequence realizing the template on the given set of formulas.
 * `FirstOrder.Language.isCofinallyApproximated_iff_forall_exists_le`: cofinal approximation is
   approximation at unboundedly many levels below `ω₁`.
 * `FirstOrder.Language.isCofinallyApproximated_start`: if `σ ∧ ψ` has models of cardinality at
@@ -174,6 +176,22 @@ theorem isApproximatedAt_empty_empty_iff :
   rintro ⟨N, _, hσ, hN⟩
   obtain ⟨_, -⟩ := exists_wellFoundedLT N
   exact ⟨N, _, inferInstance, Set.univ, hσ, by rwa [mk_univ], fun _ _ _ ↦ ⟨False.elim, False.elim⟩⟩
+
+/-- An infinite approximation of the two parts of a template on `Δ` gives an injective
+sequence realizing the template there, in a model of the ambient sentence. -/
+theorem EMTemplate.exists_realizesOn_of_approximated
+    {Φ : L.EMTemplate} {Δ : Set (Σ n, L.BoundedFormulaω Empty n)}
+    (h : IsApproximatedAt σ {p ∈ Δ | p.2 ∈ Φ.formulas p.1}
+      {p ∈ Δ | p.2 ∉ Φ.formulas p.1} (ℵ₀ : Cardinal.{w})) :
+    ∃ (N : Type w) (_ : L.Structure N) (I : Type w) (_ : LinearOrder I) (_ : Infinite I)
+      (a : I → N), SentenceInf.Realize σ N ∧ Function.Injective a ∧ Φ.RealizesOn a Δ := by
+  obtain ⟨N, _, _, H, hσ, hH, ha⟩ := isApproximatedAt_iff.mp h
+  refine ⟨N, _, H, inferInstance, infinite_iff.2 hH, Subtype.val, hσ, Subtype.val_injective, ?_⟩
+  apply realizesOn_def.mpr
+  intro p hp t
+  obtain ⟨ht, hf⟩ := isApproximatedOn_iff.mp ha p
+    (t.trans (OrderEmbedding.subtype (· ∈ H))) fun i ↦ (t i).property
+  exact ⟨fun hr ↦ Classical.byContradiction fun hn ↦ hf ⟨hp, hn⟩ hr, fun hm ↦ ht ⟨hp, hm⟩⟩
 
 variable (σ pos neg) in
 /-- A condition `(pos, neg)` is *cofinally approximated* in models of `σ` when it is approximated

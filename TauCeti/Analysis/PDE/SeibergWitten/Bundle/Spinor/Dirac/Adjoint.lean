@@ -172,7 +172,7 @@ theorem integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_isCompact_lef
       Complex.neg_re]
   · -- The `Spinᶜ` connection is compatible with Clifford multiplication.
     simp only [cliffordMulL_apply_apply]
-    exact covariantDerivative_cliffordMul_connectionForm s hs A' LC hLC hA' hε'
+    exact covariantDerivative_cliffordMul_connectionForm s hs A' LC hLC hε'
       (hY.mdifferentiableAt (by simp)) (hτ.mdifferentiableAt (by simp)) X
 
 /-- **The chiral `Spinᶜ` Dirac operators are formal adjoints of each other**, when the second

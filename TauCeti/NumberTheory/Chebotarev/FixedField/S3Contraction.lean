@@ -87,7 +87,6 @@ private theorem ramificationIdx_eq_three_of_minpoly_eq_X_pow_three_sub_two
   have hinj : Function.Injective phi := by
     intro i j _
     exact Subsingleton.elim i j
-  have he : ∀ i, 0 < e i := by simp [e]
   have hPhi : ∀ i, (Phi i).map (Int.castRingHom (ZMod 2)) = phi i := by
     simp [Phi, phi]
   have hH : C (2 : ℤ) * H = minpoly ℤ theta.val - ∏ i, Phi i ^ e i := by
@@ -102,7 +101,7 @@ private theorem ramificationIdx_eq_three_of_minpoly_eq_X_pow_three_sub_two
     simp [phi, H] at hdegree
   have hindex : ¬ 2 ∣ theta.index :=
     theta.not_dvd_index_of_forall_eq_one_or_not_dvd_map
-      hphi hphim hinj he hPhi hH hcrit
+      hphi hphim hinj hPhi hH fun i _ ↦ hcrit i
   have hexp : ¬ 2 ∣ NumberField.RingOfIntegers.exponent theta.val := fun h ↦
     hindex (h.trans theta.exponent_dvd_index)
   obtain ⟨⟨q, hq⟩, hqP⟩ :=

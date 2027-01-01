@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Hom
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 
 /-!
@@ -34,9 +35,17 @@ of the operations of `P` from some arity on does not make `P` left bounded.
 
 ## Main results
 
+* `TauCeti.TypeDAStructure.coeff_mem_morphisms`: the coefficient matrices of `P` are morphisms of
+  the underlying type `D` structure.
 * `TauCeti.TypeDAStructure.isLeftBounded_of_lt`: a bimodule whose operation `δ¹₁` strictly
   increases a height is left bounded.
+* `TauCeti.TypeDAStructure.toTypeD_restrict`: the type `D` structure underlying a restriction.
+* `TauCeti.TypeDAStructure.IsLeftBounded.restrict`: restrictions to generators closed under the
+  operations are left bounded.
 * `TauCeti.TypeDAStructure.isLeftBounded_identity`: the identity bimodule is left bounded.
+* `TauCeti.TypeDAHom.isLeftBounded_cone_iff`: the mapping cone of a homomorphism is left bounded
+  exactly when its source and target are; `TauCeti.TypeDAHom.isLeftBounded_cone_or` is the form for
+  one-sided boundedness conditions.
 
 ## References
 
@@ -47,7 +56,9 @@ of the operations of `P` from some arity on does not make `P` left bounded.
 
 public section
 
-namespace TauCeti.TypeDAStructure
+namespace TauCeti
+
+namespace TypeDAStructure
 
 variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
   {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {S : Type*} {ιB : S → B} {Y : Type*} [Fintype Y]
@@ -75,6 +86,26 @@ theorem toTypeD_idem : P.toTypeD.idem = P.idem :=
 theorem toTypeD_coeff : P.toTypeD.coeff = P.coeff 0 Fin.elim0 :=
   (rfl)
 
+/-- The coefficient matrices of a type `DA` bimodule are morphisms of its underlying type `D`
+structure. -/
+theorem coeff_mem_morphisms (n : ℕ) (a : Fin n → A) :
+    P.coeff n a ∈ TypeDStructure.morphisms P.toTypeD P.toTypeD :=
+  TypeDStructure.mem_morphisms_iff.mpr fun y y' => by
+    rw [toTypeD_idem]
+    exact ⟨P.idem_mul_coeff n a y y', P.coeff_mul_idem n a y y'⟩
+
+/-- The type `D` structure underlying the restriction of `P` to generators closed under its
+operations is the restriction of the one underlying `P`. -/
+@[simp]
+theorem toTypeD_restrict {p : Y → Prop} [DecidablePred p]
+    (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) :
+    (P.restrict p hp).toTypeD = P.toTypeD.restrict p fun y y' hy hy' => by
+      rw [toTypeD_coeff]
+      exact hp 0 _ y y' hy hy' := by
+  refine TypeDStructure.ext (funext fun y => ?_) (Matrix.ext fun y y' => ?_)
+  · rw [toTypeD_idem, restrict_idem, TypeDStructure.restrict_idem, toTypeD_idem]
+  · rw [toTypeD_coeff, restrict_coeff, TypeDStructure.restrict_coeff, toTypeD_coeff]
+
 variable [DecidableEq Y]
 
 /-- A type `DA` bimodule is **left bounded** when its underlying type `D` structure is bounded:
@@ -91,6 +122,14 @@ theorem isLeftBounded_of_lt (g : Y → ℕ) (hg : ∀ a y y', P.coeff 0 a y y' �
     P.IsLeftBounded :=
   P.toTypeD.isBounded_of_lt g fun y y' => hg _ y y'
 
+variable {P} in
+/-- The restriction of a left bounded type `DA` bimodule to generators closed under its operations
+is left bounded. -/
+theorem IsLeftBounded.restrict (hP : P.IsLeftBounded) {p : Y → Prop} [DecidablePred p]
+    (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) : (P.restrict p hp).IsLeftBounded := by
+  rw [isLeftBounded_iff, toTypeD_restrict]
+  exact TypeDStructure.IsBounded.restrict hP _
+
 /-- A type `DA` bimodule with `δ¹₁ = 0` is left bounded. -/
 theorem isLeftBounded_of_coeff_zero_eq_zero (h : P.coeff 0 = 0) : P.IsLeftBounded :=
   P.isLeftBounded_of_lt 0 fun _ _ _ hne => absurd (by rw [h]; rfl) hne
@@ -101,4 +140,44 @@ theorem isLeftBounded_identity {d : A →ₗ[R] A} {ι : S → A} [Fintype S] [D
     (hsum : ∑ s, ι s = 1) : (identity ι hd hι hιι hsum).IsLeftBounded :=
   isLeftBounded_of_coeff_zero_eq_zero _ (identity_coeff_eq_zero hd hι hιι hsum zero_ne_one)
 
-end TauCeti.TypeDAStructure
+end TypeDAStructure
+
+namespace TypeDAHom
+
+variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
+  {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {S : Type*} {ιB : S → B} {Y Y' : Type*} [Fintype Y]
+  [DecidableEq Y] [Fintype Y'] [DecidableEq Y'] {P : TypeDAStructure dA dB ιB Y}
+  {P' : TypeDAStructure dA dB ιB Y'}
+
+/-- **The mapping cone of a homomorphism of type `DA` bimodules is left bounded exactly when the
+source and the target are.** Its operation `δ¹₁` is block triangular, with the operations `δ¹₁` of
+the source and the target on the diagonal, whatever the coefficients of the homomorphism. -/
+@[simp]
+theorem isLeftBounded_cone_iff (f : TypeDAHom P P') :
+    f.cone.IsLeftBounded ↔ P.IsLeftBounded ∧ P'.IsLeftBounded := by
+  -- The structure equation of `δ¹₁` of the mapping cone says that `f₀` is a cycle.
+  have hf : TypeDStructure.morphismDifferential P.toTypeD P'.toTypeD (f.coeff 0 Fin.elim0) = 0 := by
+    have h := f.cone.toTypeD.map_coeff_add_coeff_mul_coeff
+    rw [TypeDAStructure.toTypeD_coeff, cone_coeff_apply, ← P.toTypeD_coeff, ← P'.toTypeD_coeff,
+      TypeDStructure.map_fromBlocks_add_fromBlocks_mul_fromBlocks, ← Matrix.fromBlocks_zero,
+      Matrix.fromBlocks_inj] at h
+    exact h.2.1
+  have h : f.cone.toTypeD = TypeDStructure.cone P.toTypeD P'.toTypeD (f.coeff 0 Fin.elim0)
+      (TypeDStructure.mem_morphisms_iff.2 fun y y' =>
+        ⟨f.idem_mul_coeff 0 _ y y', f.coeff_mul_idem 0 _ y y'⟩) hf :=
+    TypeDStructure.ext (by simp) (by simp)
+  rw [TypeDAStructure.isLeftBounded_iff, h, TypeDStructure.isBounded_cone_iff,
+    TypeDAStructure.isLeftBounded_iff, TypeDAStructure.isLeftBounded_iff]
+
+/-- **One-sided boundedness passes to mapping cones.** If each of the source and the target of a
+homomorphism `f` is left bounded unless a condition `p` holds, then so is the mapping cone of `f`.
+In a box tensor product with these bimodules as second factor, `p` says that the operations of the
+first factor vanish from some arity on. -/
+theorem isLeftBounded_cone_or {p : Prop} (f : TypeDAHom P P') (h : P.IsLeftBounded ∨ p)
+    (h' : P'.IsLeftBounded ∨ p) : f.cone.IsLeftBounded ∨ p := by
+  rw [isLeftBounded_cone_iff, and_or_right]
+  exact ⟨h, h'⟩
+
+end TypeDAHom
+
+end TauCeti

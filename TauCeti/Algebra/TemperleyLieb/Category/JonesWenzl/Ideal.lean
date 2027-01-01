@@ -189,7 +189,8 @@ private theorem jonesWenzlHom_comp_mem {I J : MonoidalIdeal (TLCat K δ)}
     obtain hlt | rfl | hlt := lt_trichotomy c d
     · rw [comp_jonesWenzlHom_eq_zero hd hlt, Limits.comp_zero]
       exact zero_mem _
-    · rw [comp_jonesWenzlHom hcu, Linear.comp_smul, jonesWenzlHom_comp_self hcu]
+    · rw [comp_jonesWenzlHom hcu, Linear.comp_smul,
+        jonesWenzlHom_comp_self (isUnit_qInt_of_le (Nat.sub_le _ _) hcu)]
       -- `f_c ≫ x` is the multiple `r • f_c`; if `r ≠ 0` then `f_c` is in `J`, so in `I`.
       obtain hr | hr := eq_or_ne (aug ((presentedTLEquiv K δ c).symm (End.of x))) 0
       · simp [hr]
@@ -237,17 +238,14 @@ theorem monoidalIdeal_le_or_eq_top {I : MonoidalIdeal (TLCat K δ)}
     (hI : ∀ n : ℕ, quantumOrder δ = (n + 1 : ℕ) → jonesWenzlHom δ n ∈ I.hom (of n) (of n))
     (J : MonoidalIdeal (TLCat K δ)) : J ≤ I ∨ J = ⊤ := by
   refine or_iff_not_imp_left.2 fun hJ ↦ ?_
-  have hunit {n : ℕ} (hn : (n : ℕ∞) < quantumOrder δ) (k : ℕ) (hk : k ∈ Finset.Icc 1 n) :
-      IsUnit (qInt K δ k) :=
-    ((lt_quantumOrder_iff δ n).1 hn k (Finset.mem_Icc.1 hk).1 (Finset.mem_Icc.1 hk).2).isUnit
   obtain ⟨c, hcu, hcJ, hcI⟩ := exists_jonesWenzlHom_mem_notMem (I := I) (fun n ↦ by
     obtain hn | hn := lt_or_ge (n : ℕ∞) (quantumOrder δ)
-    · exact .inl (hunit hn)
+    · exact .inl (isUnit_qInt_of_lt_quantumOrder hn)
     · obtain ⟨l, hl⟩ := ENat.ne_top_iff_exists.1 (hn.trans_lt (ENat.natCast_lt_top n)).ne
       have hl0 : 0 < l := ((quantumOrder_eq_natCast_iff δ l).1 hl.symm).1
       have hln : l ≤ n := by rw [← hl] at hn; exact_mod_cast hn
       exact .inr ⟨l - 1, by lia, hI _ (by rw [← hl, Nat.sub_add_cancel hl0])⟩) hJ
-  refine eq_top_of_jonesWenzlHom_mem (hunit ?_) hcJ
+  refine eq_top_of_jonesWenzlHom_mem (isUnit_qInt_of_lt_quantumOrder ?_) hcJ
   refine (lt_quantumOrder_iff δ _).2 fun k hk hkc h0 ↦ hcI (hI c ?_)
   have hne (j : ℕ) (hj : 0 < j) (hjc : j < c + 1) : qInt K δ j ≠ 0 :=
     (hcu j (Finset.mem_Icc.2 ⟨hj, by lia⟩)).ne_zero

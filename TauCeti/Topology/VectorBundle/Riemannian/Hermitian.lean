@@ -69,6 +69,9 @@ vector bundle.
 * `Bundle.Trivialization.norm_symmL_comp_continuousLinearMapAt_le`: the identification of two
   fibres with the same coordinates has operator norm at most `r` if it stretches norms by at most
   the factor `r`.
+* `TauCeti.IsContinuousFiberNorm.eventually_norm_symmL_comp_continuousLinearMapAt_le`: for a
+  continuous fibre norm, the identifications of the fibres over `x₀` and over a nearby point with
+  the same coordinates have operator norm at most `r`, for any prescribed `r > 1`.
 * `Bundle.Trivialization.exists_norm_mul_norm_continuousLinearMapAt_le`: over a linear
   trivialization, a continuous linear map of the coordinates, cut off by a continuous compactly
   supported function, is bounded by a constant times the fibre norm.
@@ -303,38 +306,6 @@ theorem exists_norm_mul_norm_continuousLinearMapAt_le (e : Trivialization F (π 
     positivity
 
 variable (𝕜) in
-/-- Near a point `x₀` of the base set of a linear trivialization `e` with finite-dimensional model
-fibre, the fibre norm `‖e.symm x v‖` differs from `‖e.symm x₀ v‖` by at most `ε ‖v‖`, uniformly
-in `v`: by compactness of the unit sphere of the model fibre and homogeneity in `v`. -/
-private theorem eventually_abs_norm_symm_sub_le (e : Trivialization F (π F E)) [e.IsLinear 𝕜]
-    {x₀ : B} (hx₀ : x₀ ∈ e.baseSet) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ x in 𝓝 x₀, ∀ v : F, |‖e.symm x v‖ - ‖e.symm x₀ v‖| ≤ ε * ‖v‖ := by
-  have := FiniteDimensional.proper_rclike 𝕜 F
-  -- The bound holds near `x₀` uniformly on the compact unit sphere.
-  have hsphere : ∀ᶠ x in 𝓝 x₀, ∀ u ∈ Metric.sphere (0 : F) 1,
-      |‖e.symm x u‖ - ‖e.symm x₀ u‖| < ε := by
-    refine (isCompact_sphere (0 : F) 1).eventually_forall_of_forall_eventually fun u _ ↦ ?_
-    have hφ : ContinuousAt (fun z : B × F ↦ ‖e.symm z.1 z.2‖) (x₀, u) :=
-      e.continuousOn_symm.norm_bundle_of_continuousFiberNorm.continuousAt
-        (prod_mem_nhds (e.open_baseSet.mem_nhds hx₀) univ_mem)
-    have hφ₀ : ContinuousAt (fun z : B × F ↦ ‖e.symm x₀ z.2‖) (x₀, u) :=
-      ContinuousAt.comp (x := (x₀, u)) (f := fun z : B × F ↦ (x₀, z.2)) hφ
-        (continuousAt_const.prodMk continuousAt_snd)
-    exact (hφ.sub hφ₀).abs.eventually (gt_mem_nhds (by simpa using hε))
-  filter_upwards [hsphere, e.open_baseSet.mem_nhds hx₀] with x hx hxe v
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp [← e.symmL_apply (R := 𝕜) hxe, ← e.symmL_apply (R := 𝕜) hx₀]
-  -- Writing `v = ‖v‖ • u` with `‖u‖ = 1`, linearity of `e.symm` reduces the bound to `u`.
-  have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
-  have h := (hx (((‖v‖⁻¹ : ℝ) : 𝕜) • v) (by simp [norm_smul, hv'])).le
-  have hhom : |‖e.symm x (((‖v‖⁻¹ : ℝ) : 𝕜) • v)‖ - ‖e.symm x₀ (((‖v‖⁻¹ : ℝ) : 𝕜) • v)‖| =
-      ‖v‖⁻¹ * |‖e.symm x v‖ - ‖e.symm x₀ v‖| := by
-    simp [← e.symmL_apply (R := 𝕜) hxe, ← e.symmL_apply (R := 𝕜) hx₀, norm_smul, ← mul_sub,
-      abs_mul]
-  rw [hhom, inv_mul_le_iff₀ (norm_pos_iff.2 hv)] at h
-  rwa [mul_comm]
-
-variable (𝕜) in
 /-- **Local lower bound of the fibre norms.** For a linear trivialization `e` of a vector bundle
 with finite-dimensional model fibre `F` and continuous fibre norm, near each point `x₀` of the base
 set the norm of `F` is bounded by a fixed multiple of the fibre norm: `‖v‖ ≤ C ‖e.symm x v‖` for
@@ -343,21 +314,21 @@ all `v : F` and all `x` near `x₀`. Compactness of the base is not needed, unli
 theorem exists_eventually_norm_le_mul_norm_symm (e : Trivialization F (π F E)) [e.IsLinear 𝕜]
     {x₀ : B} (hx₀ : x₀ ∈ e.baseSet) :
     ∃ C : ℝ, ∀ᶠ x in 𝓝 x₀, ∀ v : F, ‖v‖ ≤ C * ‖e.symm x v‖ := by
-  -- At `x₀` itself, the comparison on the compact set `{x₀}` gives `‖v‖ ≤ C' ‖e.symm x₀ v‖`;
-  -- near `x₀`, the fibre norm moves by at most `‖v‖ / (2 (C' + 1))`.
-  obtain ⟨_, C', hC'⟩ := e.exists_norm_symm_le_and_norm_le_of_isCompact 𝕜 isCompact_singleton
-    (singleton_subset_iff.2 hx₀)
-  have hC'₀ : (0 : ℝ) < C' + 1 := by positivity
-  refine ⟨2 * ((C' : ℝ) + 1), ?_⟩
-  filter_upwards [e.eventually_abs_norm_symm_sub_le 𝕜 hx₀ (inv_pos.2 (mul_pos two_pos hC'₀))]
-    with x hx v
-  have h := calc ‖v‖ ≤ C' * ‖e.symm x₀ v‖ := (hC' x₀ rfl v).2
-    _ ≤ (C' + 1) * (‖e.symm x v‖ + (2 * ((C' : ℝ) + 1))⁻¹ * ‖v‖) := by
-      gcongr
-      · linarith
-      · linarith [(abs_le.1 (hx v)).1]
-    _ = (C' + 1) * ‖e.symm x v‖ + ‖v‖ / 2 := by field_simp
-  linarith
+  have := FiniteDimensional.proper_rclike 𝕜 F
+  -- The fibre norms read in `e` are a continuous family of seminorms on `F`, definite at `x₀`.
+  let N (x : B) : Seminorm 𝕜 F := (normSeminorm 𝕜 (E x)).comp (e.symmL 𝕜 x).toLinearMap
+  have hN {x : B} (hx : x ∈ e.baseSet) (v : F) : N x v = ‖e.symm x v‖ :=
+    congrArg norm (e.symmL_apply (R := 𝕜) hx v)
+  have hcont (v : F) : ContinuousAt (fun w : B × F ↦ N w.1 w.2) (x₀, v) := by
+    have hmem := prod_mem_nhds (e.open_baseSet.mem_nhds hx₀) (univ_mem (f := 𝓝 v))
+    refine (e.continuousOn_symm.norm_bundle_of_continuousFiberNorm.continuousAt hmem).congr ?_
+    filter_upwards [hmem] with w hw using (hN hw.1 w.2).symm
+  obtain ⟨C, -, hC⟩ := exists_eventually_forall_norm_le_mul_seminorm hcont fun v hv ↦ by
+    rw [hN hx₀, norm_eq_zero, ← e.symmL_apply (R := 𝕜) hx₀] at hv
+    rw [← e.continuousLinearMapAt_symmL (R := 𝕜) hx₀ v, hv, map_zero, norm_zero]
+  refine ⟨C, ?_⟩
+  filter_upwards [hC, e.open_baseSet.mem_nhds hx₀] with x hx hxe v
+  exact (hx v).trans_eq (by rw [hN hxe])
 
 end Bundle.Trivialization
 
@@ -380,30 +351,31 @@ theorem norm_symmL_comp_continuousLinearMapAt_le [NormedSpace ℝ F] [∀ x, Nor
 
 end Bundle.Trivialization
 
+/-- Near a point `x₀` of the base set of a trivialization `e` of the atlas, the identifications of
+the fibres over `x` and over `x₀` with the same coordinates in `e` have operator norm at most `r`,
+in both directions, for any prescribed `r > 1`. -/
+theorem TauCeti.IsContinuousFiberNorm.eventually_norm_symmL_comp_continuousLinearMapAt_le
+    [NormedSpace ℝ F] [∀ x, NormedSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+    (h : IsContinuousFiberNorm F E fun b ↦ normSeminorm ℝ (E b)) (e : Trivialization F (π F E))
+    [MemTrivializationAtlas e] {x₀ : B} (hx₀ : x₀ ∈ e.baseSet) {r : ℝ} (hr : 1 < r) :
+    ∀ᶠ x in 𝓝 x₀, x ∈ e.baseSet ∧ ‖e.symmL ℝ x ∘L e.continuousLinearMapAt ℝ x₀‖ ≤ r ∧
+      ‖e.symmL ℝ x₀ ∘L e.continuousLinearMapAt ℝ x‖ ≤ r := by
+  have hr0 : 0 ≤ r := zero_le_one.trans hr.le
+  filter_upwards [e.open_baseSet.mem_nhds hx₀, h.eventually_le_mul_of_mem e hx₀ hr] with x hx hle
+  exact ⟨hx, e.norm_symmL_comp_continuousLinearMapAt_le hr0 fun v ↦ (hle v).1,
+    e.norm_symmL_comp_continuousLinearMapAt_le hr0 fun v ↦ (hle v).2⟩
+
 section FiniteDimensional
 
 variable [NormedSpace ℝ F] [∀ x, NormedSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
 
 variable (F E) in
 /-- With a finite-dimensional model fibre, fibre norms that are continuous on the total space form a
-continuous fibre norm: by compactness of the unit sphere of the model fibre, they vary continuously
-uniformly on its unit ball. -/
+continuous fibre norm. This is the case of the fibre norms in
+`TauCeti.IsContinuousFiberNorm.of_continuous_totalSpace`. -/
 theorem TauCeti.ContinuousFiberNorm.isContinuousFiberNorm_norm [FiniteDimensional ℝ F]
-    [ContinuousFiberNorm F E] : IsContinuousFiberNorm F E fun b ↦ normSeminorm ℝ (E b) where
-  exists_bounds b := by
-    set e := trivializationAt F E b
-    have hb : b ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b
-    obtain ⟨C, C', h⟩ := e.exists_norm_symm_le_and_norm_le_of_isCompact ℝ isCompact_singleton
-      (singleton_subset_iff.2 hb)
-    refine ⟨(C' + 1 : ℝ)⁻¹, by positivity, C, fun v ↦ ?_⟩
-    rw [coe_normSeminorm, e.symmL_apply hb, inv_mul_le_iff₀ (by positivity)]
-    exact ⟨(h b rfl v).2.trans (by gcongr; exact le_add_of_nonneg_right zero_le_one), (h b rfl v).1⟩
-  eventually_abs_sub_le b₀ ε hε := by
-    have hb₀ := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := E) b₀
-    filter_upwards [(trivializationAt F E b₀).eventually_abs_norm_symm_sub_le ℝ hb₀ hε,
-      (trivializationAt F E b₀).open_baseSet.mem_nhds hb₀] with b hb hbe v
-    simpa only [coe_normSeminorm, Trivialization.symmL_apply _ hbe,
-      Trivialization.symmL_apply _ hb₀] using hb v
+    [ContinuousFiberNorm F E] : IsContinuousFiberNorm F E fun b ↦ normSeminorm ℝ (E b) :=
+  .of_continuous_totalSpace ContinuousFiberNorm.continuous_norm fun _ _ h ↦ norm_eq_zero.1 h
 
 end FiniteDimensional
 

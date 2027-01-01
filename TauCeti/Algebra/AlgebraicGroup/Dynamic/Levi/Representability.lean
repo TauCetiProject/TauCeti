@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # Representability of dynamic Levi subgroups
@@ -80,23 +79,44 @@ theorem quotientPointsSubgroup_leviDefiningHopfIdeal (l : H →ₐc[R] LaurentPo
     quotientPointsSubgroup_parabolicDefiningHopfIdeal,
     quotientPointsSubgroup_parabolicDefiningHopfIdeal, parabolic_inf_oppositeCocharacter]
 
+/-- A point lies in the dynamic Levi if and only if its kernel contains the defining ideal. -/
+theorem _root_.BialgHom.mem_levi_iff_toIdeal_le_ker {A : Type w} [CommRing A] [Algebra R A]
+    (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] A)) :
+    g ∈ levi A l ↔ (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker g.ofConv.toRingHom := by
+  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R A)]
+  exact CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _ _ _
+
 /-- A cocharacter factors through its own dynamic Levi, so it kills every function vanishing
 there. -/
 theorem _root_.BialgHom.leviDefiningHopfIdeal_le_ker (l : H →ₐc[R] LaurentPolynomial R) :
     (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
   have h : genericPoint R l ∈ levi (LaurentPolynomial R) l := genericPoint_mem_levi l
-  rwa [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R (LaurentPolynomial R)),
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, l.genericPoint_self,
-    ofConv_toConv] at h
+  rwa [BialgHom.mem_levi_iff_toIdeal_le_ker, l.genericPoint_self, ofConv_toConv] at h
+
+/-- If one cocharacter factors through the Levi of another, the converse holds too. -/
+theorem leviDefiningHopfIdeal_le_ker_symm {l m : H →ₐc[R] LaurentPolynomial R}
+    (h : (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom) :
+    (leviDefiningHopfIdeal m).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
+  have hm₀ : genericPoint R m ∈ levi (LaurentPolynomial R) l := by
+    rwa [BialgHom.mem_levi_iff_toIdeal_le_ker, m.genericPoint_self, ofConv_toConv]
+  have hm := levi_le_comap
+    (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R (LaurentPolynomial R))) hm₀
+  rw [Subgroup.mem_comap, mapValue_genericPoint] at hm
+  apply (m.mem_levi_iff_toIdeal_le_ker (toConv l.toAlgHom)).mp
+  rw [← l.genericPoint_self, mem_levi_iff, conjugate_apply, mul_inv_eq_iff_eq_mul]
+  have hc : constPoint (LaurentPolynomial R) (genericPoint R l) =
+      AlgHom.mapValue (IsScalarTower.toAlgHom R (LaurentPolynomial R)
+        (LaurentPolynomial (LaurentPolynomial R))) (genericPoint R l) := by
+    rw [constPoint_apply, AlgHom.mapValue_apply]
+  rw [hc, genericPoint_eq_pointsHom l, mapValue_pointsHom]
+  exact (l.commute_pointsHom_of_mem_levi hm _).eq
 
 /-- The universal point of the closed subgroup defined by the Levi ideal lies in the dynamic
 Levi. -/
 theorem toConv_mkQuotient_mem_levi (l : H →ₐc[R] LaurentPolynomial R) :
     toConv (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom.toAlgHom ∈
       levi (CommHopfAlgCat.quotient (.of R H) (leviDefiningHopfIdeal l)) l := by
-  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R _),
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  exact fun h ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff (.of R H) _ h).mpr
+  rw [l.mem_levi_iff_toIdeal_le_ker, ofConv_toConv, CommHopfAlgCat.mkQuotient_ker]
 
 /-- Restriction to the dynamic Levi sends the constant Laurent coefficient of a function's
 conjugation family to the restriction of the function itself. -/

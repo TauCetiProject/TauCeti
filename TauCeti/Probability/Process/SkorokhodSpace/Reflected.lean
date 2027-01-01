@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.FirstPassage
-public import TauCeti.Probability.Process.SkorokhodSpace.PathInf
+public import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
+public import TauCeti.Probability.Process.SkorokhodSpace.Path.Inf
 
+import TauCeti.Probability.Independence.Filtration
+import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
-import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -32,12 +34,21 @@ process without negative jumps:
   negated running supremum of the negated path, again a càdlàg path: its value at `t` is
   `TauCeti.Cadlag.runningInf_apply` and equals the infimum `TauCeti.Cadlag.pathInf x 0 t` over
   `[0, t]`. The map `runningInf` is J1-continuous (`TauCeti.Cadlag.continuous_runningInf`) and
-  Borel measurable (`TauCeti.Cadlag.measurable_runningInf`).
+  Borel measurable (`TauCeti.Cadlag.measurable_runningInf`). As a function of time, `runningInf x`
+  is continuous at `t` exactly when `x t` is at least the left limit of `runningInf x` at `t`
+  (`TauCeti.Cadlag.continuousAt_runningInf_iff`), hence at every `t` when `x` has no negative jumps
+  (`TauCeti.Cadlag.continuous_runningInf_of_forall_leftLim_le`).
+  The value of `runningInf x` at `τ + t` is the smaller of its value at `τ` and of `x τ` plus the
+  running infimum at `t` of the path restarted at `τ` (`TauCeti.Cadlag.runningInf_add`).
 * `TauCeti.Cadlag.reflected x` is the path reflected at its running infimum,
   `t ↦ x t - runningInf x t`, the distance of `x` above its running minimum; it is càdlàg,
   nonnegative, vanishes at time `0` and at every first-passage time below a level
   (`TauCeti.Cadlag.reflected_firstPassageBelow`), and is Borel measurable in the path
-  (`TauCeti.Cadlag.measurable_reflected`).
+  (`TauCeti.Cadlag.measurable_reflected`). After a zero of the reflected path, this path and
+  the decrease of the running infimum are those of the restarted path
+  (`TauCeti.Cadlag.reflected_add_of_reflected_eq_zero`,
+  `TauCeti.Cadlag.runningInf_add_of_reflected_eq_zero`). For the negated path it is the drawdown
+  `t ↦ x.runningSup t - x t` of `x` (`TauCeti.Cadlag.reflected_negPath_apply`).
 
 The order characterizations `TauCeti.Cadlag.le_firstPassageBelow_iff`,
 `TauCeti.Cadlag.firstPassageBelow_lt_iff`, `TauCeti.Cadlag.le_runningInf_iff`,
@@ -46,7 +57,16 @@ through the values of the path. They are jointly Borel measurable in the path an
 (`TauCeti.Cadlag.measurable_firstPassageBelow₂`, `TauCeti.Cadlag.measurable_runningInf₂`,
 `TauCeti.Cadlag.measurable_reflected₂`), as well as at each fixed level or time
 (`TauCeti.Cadlag.measurable_firstPassageBelow`, `TauCeti.Cadlag.measurable_runningInf_apply`,
-`TauCeti.Cadlag.measurable_reflected_apply`).
+`TauCeti.Cadlag.measurable_reflected_apply`). For a random path adapted to a filtration, the running
+infimum and the reflected path are adapted (`MeasureTheory.Adapted.cadlag_runningInf`,
+`MeasureTheory.Adapted.cadlag_reflected`).
+
+The first-passage time below a level is a stopping time for the right-continuous hull
+`ℱ.rightCont` of every filtration `ℱ` to which the random path is adapted
+(`MeasureTheory.Adapted.isStoppingTime_firstPassageBelow`). It need not be one for `ℱ` itself.
+If moreover every increment `x t - x s`, `s ≤ t`, is independent of `ℱ s`, the hull inherits these
+properties of `ℱ`, so results on processes with increments independent of the past apply to the
+hull and its stopping times (`MeasureTheory.Filtration.isStoppingTime_firstPassageBelow`).
 
 ## References
 
@@ -58,7 +78,7 @@ through the values of the path. They are jointly Borel measurable in the path an
 
 public section
 
-open Filter Function Set
+open Filter Function MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal Pointwise Topology
 
 namespace TauCeti.Cadlag
@@ -114,6 +134,16 @@ theorem measurable_negPath : Measurable negPath :=
     leftLim (negPath x) t = -leftLim x t := by
   rw [coe_negPath x, ← Homeomorph.coe_neg]
   exact Homeomorph.leftLim_comp (Homeomorph.neg ℝ) (⇑x) t
+
+/-- The negated path is continuous at a time exactly when the path is. -/
+@[simp] theorem continuousAt_negPath_iff {x : Cadlag ℝ} {t : ℝ≥0} :
+    ContinuousAt (negPath x) t ↔ ContinuousAt x t := by
+  simp only [coe_negPath, Function.comp_def, continuousAt_fun_neg_iff]
+
+/-- Restarting the negated path is negating the restarted path. -/
+@[simp] theorem restart_negPath (τ : ℝ≥0) (x : Cadlag ℝ) :
+    restart τ (negPath x) = negPath (restart τ x) :=
+  Cadlag.ext fun t ↦ by simp only [restart_apply, negPath_apply, neg_sub_neg, neg_sub]
 
 end NegPath
 
@@ -222,6 +252,14 @@ variable (x : Cadlag ℝ) {s t : ℝ≥0} {a : ℝ}
 theorem runningInf_apply (t : ℝ≥0) : runningInf x t = -(negPath x).runningSup t := by
   simp only [runningInf, negPath_apply]
 
+/-- The running supremum of the negated path is the negated running infimum of the path. -/
+@[simp] theorem runningSup_negPath : (negPath x).runningSup = negPath (runningInf x) := by
+  rw [runningInf, negPath_negPath]
+
+/-- The running infimum of the negated path is the negated running supremum of the path. -/
+@[simp] theorem runningInf_negPath : runningInf (negPath x) = negPath x.runningSup := by
+  rw [runningInf, negPath_negPath]
+
 /-- The running infimum of a path is the infimum of the path over `[0, t]`. -/
 theorem runningInf_eq_pathInf : runningInf x t = x.pathInf 0 t := by
   refine eq_of_forall_le_iff fun a ↦ ?_
@@ -260,6 +298,26 @@ theorem continuous_runningInf : Continuous (runningInf : Cadlag ℝ → Cadlag �
 theorem measurable_runningInf : Measurable (runningInf : Cadlag ℝ → Cadlag ℝ) :=
   continuous_runningInf.measurable
 
+/-- The path `runningInf x`, considered in its time variable, is continuous at `t` exactly when
+the left limit of `runningInf x` at `t` is at most `x t`: the running infimum is right-continuous,
+and it jumps only when `x` jumps below its earlier infimum. -/
+theorem continuousAt_runningInf_iff {x : Cadlag ℝ} {t : ℝ≥0} :
+    ContinuousAt (runningInf x) t ↔ leftLim (runningInf x) t ≤ x t := by
+  rw [← continuousAt_negPath_iff, ← runningSup_negPath, continuousAt_runningSup_iff]
+  simp
+
+/-- The path `runningInf x`, considered in its time variable, is continuous at every time at which
+`x` has no negative jump. -/
+theorem continuousAt_runningInf_of_leftLim_le {x : Cadlag ℝ} {t : ℝ≥0} (h : leftLim x t ≤ x t) :
+    ContinuousAt (runningInf x) t := by
+  rw [← continuousAt_negPath_iff, ← runningSup_negPath]
+  exact continuousAt_runningSup_of_le_leftLim (by simpa using h)
+
+/-- On a path without negative jumps, the running infimum is a continuous function of time. -/
+theorem continuous_runningInf_of_forall_leftLim_le {x : Cadlag ℝ} (hx : ∀ t, leftLim x t ≤ x t) :
+    Continuous (runningInf x) :=
+  continuous_iff_continuousAt.2 fun t ↦ continuousAt_runningInf_of_leftLim_le (hx t)
+
 /-- Before its first-passage time below `-a`, a path's running infimum stays at least `-a`. -/
 theorem le_runningInf_of_lt_firstPassageBelow (h : (t : ℝ≥0∞) < firstPassageBelow a x) :
     -a ≤ runningInf x t := by
@@ -279,33 +337,60 @@ time is infinite, this is the equality of the two at time `0`, the junk value of
 theorem firstPassageBelow_le_of_runningInf_lt (h : runningInf x t < -a) :
     firstPassageBelow a x ≤ t := by
   rw [firstPassageBelow_def]
-  exact firstPassage_le_of_lt_runningSup (x := negPath x) (by
-    rw [runningInf_apply] at h
-    simpa using h)
+  exact firstPassage_le_of_lt_runningSup (by rwa [runningSup_negPath, negPath_apply, lt_neg])
 
 /-- A time is at most the first-passage time below `-a` when the running infimum at that time is
 at least `-a`. -/
 theorem le_firstPassageBelow_of_le_runningInf (h : -a ≤ runningInf x t) :
     (t : ℝ≥0∞) ≤ firstPassageBelow a x := by
   rw [firstPassageBelow_def]
-  exact le_firstPassage_of_runningSup_le (x := negPath x) (by
-    rw [runningInf_apply] at h
-    simpa using h)
+  exact le_firstPassage_of_runningSup_le (by rwa [runningSup_negPath, negPath_apply, neg_le])
 
 /-- A path and its running infimum have the same first-passage times below each level. -/
 @[simp] theorem firstPassageBelow_runningInf (a : ℝ) (x : Cadlag ℝ) :
     firstPassageBelow a (runningInf x) = firstPassageBelow a x := by
-  have h : negPath (runningInf x) = (negPath x).runningSup :=
-    Cadlag.ext fun t ↦ by simp only [negPath_apply, runningInf_apply, neg_neg]
-  rw [firstPassageBelow_def, firstPassageBelow_def, h, firstPassage_runningSup]
+  rw [firstPassageBelow_def, firstPassageBelow_def, ← runningSup_negPath, firstPassage_runningSup]
 
 /-- The running infimum starts at the initial value of the path. -/
 @[simp] theorem runningInf_zero : runningInf x 0 = x 0 := by
   rw [runningInf_eq_pathInf]
   exact x.pathInf_self 0
 
+/-- The running infimum of a constant path is the same constant path. -/
+@[simp] theorem runningInf_const {a : ℝ} : runningInf (const a) = const a := by
+  simp [runningInf, negPath]
+
+/-- Adding a constant to a path adds it to the running infimum. -/
+theorem runningInf_map_const_add (z : ℝ) (t : ℝ≥0) :
+    runningInf (map (z + ·) x) t = z + runningInf x t :=
+  eq_of_forall_le_iff fun a ↦ by
+    simp only [le_runningInf_iff, map_apply x (continuous_const_add z), ← sub_le_iff_le_add']
+
+/-- The running infimum of the path restarted at `τ` is the infimum of the path over `[τ, τ + t]`,
+seen from its value at `τ`. -/
+theorem runningInf_restart (τ t : ℝ≥0) :
+    runningInf (restart τ x) t = x.pathInf τ (τ + t) - x τ := by
+  rw [runningInf_eq_pathInf, x.pathInf_restart τ zero_le, add_zero]
+
+/-- The running infimum at `τ + t` is the smaller of the running infimum at `τ` and of the infimum
+over `[τ, τ + t]`, which is `x τ` plus the running infimum at `t` of the restarted path. -/
+theorem runningInf_add (τ t : ℝ≥0) :
+    runningInf x (τ + t) = min (runningInf x τ) (x τ + runningInf (restart τ x) t) := by
+  rw [runningInf_restart, add_sub_cancel, runningInf_eq_pathInf, runningInf_eq_pathInf,
+    x.min_pathInf_eq_pathInf zero_le le_self_add]
+
 /-- The reflected path at time `t` is the value of the path minus its running infimum. -/
 theorem reflected_apply (t : ℝ≥0) : reflected x t = x t - runningInf x t := (rfl)
+
+/-- The negated path reflected at its running infimum is the drawdown of the path: its value at `t`
+is the running supremum of the path minus its current value. -/
+@[simp] theorem reflected_negPath_apply (t : ℝ≥0) :
+    reflected (negPath x) t = x.runningSup t - x t := by
+  rw [reflected_apply, runningInf_negPath, negPath_apply, negPath_apply, neg_sub_neg]
+
+/-- The reflected path of a constant path is the zero path. -/
+@[simp] theorem reflected_const {a : ℝ} : reflected (const a) = const 0 :=
+  Cadlag.ext fun t ↦ by simp [reflected_apply]
 
 /-- The reflected path is nonnegative. -/
 theorem reflected_nonneg (t : ℝ≥0) : 0 ≤ reflected x t := by
@@ -328,6 +413,32 @@ equals its running infimum. -/
 @[simp] theorem reflected_firstPassageBelow (a : ℝ) (x : Cadlag ℝ) :
     reflected x (firstPassageBelow a x).toNNReal = 0 := by
   rw [reflected_apply, runningInf_firstPassageBelow, sub_self]
+
+/-- The first-passage time below `-a` is the infimum of the times at which minus the running infimum
+exceeds `a`: the function `a ↦ firstPassageBelow a x` is the right-continuous inverse of
+`-runningInf x`. -/
+theorem firstPassageBelow_eq_iInf_runningInf (a : ℝ) (x : Cadlag ℝ) :
+    firstPassageBelow a x = ⨅ (t : ℝ≥0) (_ : a < -runningInf x t), (t : ℝ≥0∞) := by
+  rw [← firstPassageBelow_runningInf, firstPassageBelow_eq_iInf]
+  simp only [lt_neg]
+
+/-- After a time `τ` at which the path equals its running infimum, the running infimum decreases as
+that of the restarted path. -/
+theorem runningInf_add_of_reflected_eq_zero {x : Cadlag ℝ} {τ : ℝ≥0} (h : reflected x τ = 0)
+    (t : ℝ≥0) : runningInf x (τ + t) = runningInf x τ + runningInf (restart τ x) t := by
+  have h0 : runningInf (restart τ x) t ≤ 0 := by
+    simpa using (restart τ x).runningInf_le (zero_le (a := t))
+  have heq : x τ = runningInf x τ := by simpa only [reflected_apply, sub_eq_zero] using h
+  rw [runningInf_add, heq]
+  exact min_eq_right (add_le_of_nonpos_right h0)
+
+/-- After a time `τ` at which the path equals its running infimum, the reflected path is that of the
+restarted path. -/
+theorem reflected_add_of_reflected_eq_zero {x : Cadlag ℝ} {τ : ℝ≥0} (h : reflected x τ = 0)
+    (t : ℝ≥0) : reflected x (τ + t) = reflected (restart τ x) t := by
+  have heq : x τ = runningInf x τ := by simpa only [reflected_apply, sub_eq_zero] using h
+  rw [reflected_apply, reflected_apply, runningInf_add_of_reflected_eq_zero h, restart_apply, heq]
+  ring
 
 end RunningInf
 
@@ -366,5 +477,64 @@ theorem measurable_reflected_apply (t : ℝ≥0) :
   (measurable_eval t).comp measurable_reflected
 
 end Measurability
+
+section Adapted
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {Y : Ω → Cadlag ℝ}
+
+/-- The running infimum of an adapted random càdlàg path is adapted: its value at time `t` depends
+only on the path up to time `t`. -/
+theorem _root_.MeasureTheory.Adapted.cadlag_runningInf (hY : Adapted ℱ fun t ω ↦ Y ω t) :
+    Adapted ℱ fun t ω ↦ runningInf (Y ω) t := fun t ↦ by
+  simpa only [Function.comp_def, runningInf_eq_pathInf, pathInf_stop] using
+    (measurable_runningInf_apply t).comp (hY.measurable_cadlag_stop t)
+
+/-- The reflected path of an adapted random càdlàg path is adapted. -/
+theorem _root_.MeasureTheory.Adapted.cadlag_reflected (hY : Adapted ℱ fun t ω ↦ Y ω t) :
+    Adapted ℱ fun t ω ↦ reflected (Y ω) t :=
+  hY.sub hY.cadlag_runningInf
+
+end Adapted
+
+section StoppingTime
+
+/-- The first-passage time of a random càdlàg path `Y` below `-a` is a stopping time for the
+right-continuous hull `ℱ.rightCont` of every filtration `ℱ` to which `Y` is adapted, for instance
+when `Y` is the identity of the Skorokhod space, that is, for the coordinate process. It need not be
+a stopping time for `ℱ` itself: `t ↦ -t` and `t ↦ -min t 1` agree on `[0, 1]`, but their
+first-passage times below `-1` are `1` and `∞`. -/
+theorem _root_.MeasureTheory.Adapted.isStoppingTime_firstPassageBelow {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {Y : Ω → Cadlag ℝ}
+    (hY : Adapted ℱ fun t ω ↦ Y ω t) (a : ℝ) :
+    IsStoppingTime ℱ.rightCont fun ω ↦ firstPassageBelow a (Y ω) := by
+  simp_rw [firstPassageBelow_eq_hittingAfter]
+  exact Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
+    (fun t ↦ (hY t).mono (ℱ.le_rightCont t) le_rfl) (fun ω ↦ (Y ω).isCadlag.isRightContinuous)
+    isOpen_Iio 0
+
+/-- **First passage below a level and the right-continuous hull.** Let the coordinate process be
+adapted to a filtration `ℱ`, and let every increment `x t - x s`, `s ≤ t`, be independent of `ℱ s`
+under a probability measure `Q`. Then both properties hold for the right-continuous hull
+`ℱ.rightCont`, and for every real `a` the first-passage time below `-a` is a stopping time for
+`ℱ.rightCont`. The zero measure is allowed as well. -/
+theorem _root_.MeasureTheory.Filtration.isStoppingTime_firstPassageBelow
+    {Q : Measure (Cadlag ℝ)} [IsZeroOrProbabilityMeasure Q]
+    (ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Cadlag ℝ)))
+    (hℱ : StronglyAdapted ℱ fun t (x : Cadlag ℝ) ↦ x t)
+    (hind : ∀ ⦃s t : ℝ≥0⦄, s ≤ t →
+      Indep (.comap (fun x : Cadlag ℝ ↦ x t - x s) inferInstance) (ℱ s) Q) :
+    StronglyAdapted ℱ.rightCont (fun t (x : Cadlag ℝ) ↦ x t) ∧
+      (∀ ⦃s t : ℝ≥0⦄, s ≤ t →
+        Indep (.comap (fun x : Cadlag ℝ ↦ x t - x s) inferInstance) (ℱ.rightCont s) Q) ∧
+      ∀ a : ℝ, IsStoppingTime ℱ.rightCont (firstPassageBelow a) := by
+  refine ⟨fun t ↦ (hℱ t).mono (ℱ.le_rightCont t), fun s t hst ↦ ?_,
+    hℱ.adapted.isStoppingTime_firstPassageBelow⟩
+  -- The increment over `[s, t]` is one coordinate of the process of all increments after `s`.
+  exact indep_of_indep_of_le_left
+    (hℱ.adapted.indep_comap_sub_Ici_rightCont hind
+      (ae_of_all _ fun x ↦ x.isCadlag.isRightContinuous s))
+    (MeasurableSpace.comap_le_comap_pi (g := fun (u : Ici s) (x : Cadlag ℝ) ↦ x u - x s) ⟨t, hst⟩)
+
+end StoppingTime
 
 end TauCeti.Cadlag

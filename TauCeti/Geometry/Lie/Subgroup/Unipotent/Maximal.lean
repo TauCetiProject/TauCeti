@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.Units
-public import Mathlib.Order.Minimal
+public import TauCeti.Geometry.Lie.Subgroup.Maximal
 import TauCeti.Topology.Connected.Basic
 
 /-!
@@ -26,8 +25,6 @@ to a maximal one inside `L`, even if `L` is not closed.
 public section
 
 open Topology Set
-
-attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace Subgroup
 
@@ -56,18 +53,9 @@ theorem exists_maximalUnipotent {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
     (hρ : IsClosedEmbedding ρ) (hUL : U ≤ L)
     (hU : IsClosed (U : Set G)) (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) :
     ∃ V : Subgroup G, U ≤ V ∧ V.MaximalUnipotent ρ L := by
-  let S := {W : Subgroup G | U ≤ W ∧ W.IsClosedConnectedUnipotent ρ L}
-  have hu : U ∈ S := ⟨le_rfl, hUL, hU, inferInstance, hn⟩
-  obtain ⟨V, ⟨huv, hv⟩, hmax⟩ := exists_maximalFor_of_wellFoundedGT
-    (· ∈ S) (fun W ↦ (W.map ρ).linearLieSubalgebra) ⟨U, hu⟩
-  refine ⟨V, huv, hv, ?_⟩
-  intro W hw hvw
-  have he := hmax (j := W) ⟨huv.trans hvw, hw⟩
-    (Subgroup.linearLieSubalgebra_mono (Subgroup.map_mono hvw))
-  have hconn : IsConnected (W : Set G) := isConnected_iff_connectedSpace.mpr hw.connected
-  apply (Subgroup.map_le_map_iff_of_injective hρ.injective).mp
-  exact Subgroup.le_of_linearLieSubalgebra_le (hρ.isClosedMap _ hw.closed)
-    (hconn.image ρ hρ.continuous.continuousOn).isPreconnected he
+  exact hρ.exists_le_maximal_of_isClosed_connected
+    (fun W ↦ W.IsClosedConnectedUnipotent ρ L) (H := U) ⟨hUL, hU, inferInstance, hn⟩
+    fun _ hw ↦ ⟨hw.closed, hw.connected⟩
 
 /-- A continuous closed homomorphism sends a closed connected unipotent subgroup
 of `L` to one of `L.map ρ`. -/

@@ -18,7 +18,9 @@ at `p₀`, then the family is continuous wherever the values `ℓ p (ξ p)` are
 absorbed by the bound.
 
 When `(D p₀, ℓ p₀)` has a left inverse, a bound of this form comes from
-`ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id`.
+`ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id`. For nonlinear equations the bound
+holds with a factor close to `1` on the left and after a small translation of the difference;
+`TauCeti.norm_le_of_one_sub_mul_norm_add_le` removes both.
 -/
 
 public section
@@ -26,6 +28,25 @@ public section
 open Filter Topology
 
 namespace TauCeti
+
+/-- **Absorbing a small factor and a translation.** Let `x + δ` be controlled by its value under a
+continuous linear map `ℓ`, in the form `(1 - s c) ‖x + δ‖ ≤ s ‖ℓ (x + δ)‖`. If `s ≤ A` and
+`2 A c ≤ 1`, then `x` is controlled by `ℓ x` up to a multiple of `‖δ‖`, with constants depending
+only on `A` and `‖ℓ‖`. -/
+theorem norm_le_of_one_sub_mul_norm_add_le {𝕜 X F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {ℓ : X →L[𝕜] F} {x δ : X} {s A c : ℝ} (hA : 0 ≤ A) (hc : 0 ≤ c) (hsA : s ≤ A)
+    (hAc : 2 * (A * c) ≤ 1) (h : (1 - s * c) * ‖x + δ‖ ≤ s * ‖ℓ (x + δ)‖) :
+    ‖x‖ ≤ 2 * (A * ‖ℓ x‖) + (1 + 2 * A * ‖ℓ‖) * ‖δ‖ := by
+  have hsc : s * c ≤ 1 / 2 := (mul_le_mul_of_nonneg_right hsA hc).trans (by linarith)
+  have h₁ : 1 / 2 * ‖x + δ‖ ≤ A * ‖ℓ (x + δ)‖ :=
+    (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)).trans
+      (h.trans (mul_le_mul_of_nonneg_right hsA (norm_nonneg _)))
+  have h₂ : ‖ℓ (x + δ)‖ ≤ ‖ℓ x‖ + ‖ℓ‖ * ‖δ‖ := by
+    rw [map_add]
+    exact norm_add_le_of_le le_rfl (ℓ.le_opNorm δ)
+  have h₃ : ‖x‖ ≤ ‖x + δ‖ + ‖δ‖ := by simpa using norm_sub_le (x + δ) δ
+  linarith [mul_le_mul_of_nonneg_left h₂ hA]
 
 /-- **Continuity of a family selected by continuous conditions.** Let `ℓ p` be continuous linear
 maps depending continuously on `p ∈ I` in the operator norm, and let `ξ p`, `p ∈ I`, be a family

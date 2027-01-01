@@ -30,6 +30,8 @@ The file also defines `q` as a unit of an algebra over a field of characteristic
   semiring or `ℝ≥0∞`.
 * `TauCeti.one_sub_inv_natCard_residueField_ne_zero`,
   `TauCeti.one_sub_one_div_natCard_residueField_ne_zero`: `1 - q⁻¹ ≠ 0` and `1 - 1 / q ≠ 0`.
+* `TauCeti.one_sub_inv_natCard_residueField_eq_ofReal`: `1 - q⁻¹` in `ℝ≥0∞` is the image of the
+  real number `1 - q⁻¹`.
 * `TauCeti.natCard_residueField_pow_mul_one_div_eq_one`: `q ^ k * (1 / q ^ k) = 1` in `ℝ≥0∞`.
 * `TauCeti.one_div_natCard_residueField_pow_mul_one_sub_ne_zero`: `q ^ (-n) · (1 - q⁻¹) ≠ 0`.
 * `TauCeti.one_div_natCard_residueField_pow_mul_one_sub_ne_top`: `q ^ (-n) · (1 - q⁻¹) ≠ ∞`.
@@ -57,6 +59,14 @@ residue field has `q > 1` elements. -/
 theorem one_sub_inv_natCard_residueField_ne_zero (K : Type*) [Field K] [ValuativeRel K]
     [Finite 𝓀[K]] : 1 - (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹ ≠ 0 :=
   (tsub_pos_iff_lt.2 (ENNReal.inv_lt_one.2 (by exact_mod_cast Finite.one_lt_card))).ne'
+
+/-- The factor `1 - q⁻¹` in `ℝ≥0∞` is the extended nonnegative real of the real number
+`1 - q⁻¹`. -/
+theorem one_sub_inv_natCard_residueField_eq_ofReal {K : Type*} [Field K] [ValuativeRel K]
+    [Finite 𝓀[K]] :
+    1 - (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹ = ENNReal.ofReal (1 - (Nat.card 𝓀[K] : ℝ)⁻¹) := by
+  rw [ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_one,
+    ENNReal.ofReal_inv_of_pos (by exact_mod_cast Nat.card_pos), ENNReal.ofReal_natCast]
 
 /-- The local convergence factor `1 - 1 / q` is nonzero in `ℝ≥0∞` when the residue field is
 finite. -/
