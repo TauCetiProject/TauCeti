@@ -111,7 +111,7 @@ variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
   {h : (2 * a) • Φ =
     killingForm K (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2)))}
 
-attribute [local instance] infinitesimalOperLoopAction leftLinearInfinitesimalOperCocycleTransport
+attribute [local instance] specialLinearLoopAction
 
 /- **Coefficients.** The algebra underlying `ArtinLocalAlg.dualNumbers K K` is `K[ε]`, and that
 underlying `ArtinLocalAlg.residue K K` is `K`, by definition only. The relative lift is evaluated at
@@ -475,7 +475,8 @@ compatibility of the lift with base change, and the reduction of the restriction
 along `1 + ε D_f` is identified with that of `M` by `s ⊗ m ↦ s ⊗ m`. The condition is that the
 comparison at `f` intertwines the two identifications. -/
 def IsCompatibleWithReductionAt (f : p ⟶ q) : Prop :=
-  Functor.isoWhiskerRight (firstOrderTransportIso φ f) (infinitesimalOperReduction hΦ hΦs h q) ≪≫
+  Functor.isoWhiskerRight ((infinitesimalOperCocycle hΦ hΦs h).homTransportIso φ f)
+        (infinitesimalOperReduction hΦ hΦs h q) ≪≫
       infinitesimalOperCocycleReductionIso hΦ hΦs h f =
     L.infinitesimalTransportReductionIso f
 
@@ -483,7 +484,8 @@ def IsCompatibleWithReductionAt (f : p ⟶ q) : Prop :=
 theorem isCompatibleWithReductionAt_iff {f : p ⟶ q} : φ.IsCompatibleWithReductionAt f ↔
     ∀ M : (relativeDiscreteCentralCharacterModules.{u}
         (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory,
-      (infinitesimalOperReduction hΦ hΦs h q).map ((firstOrderTransportIso φ f).hom.app M) ≫
+      (infinitesimalOperReduction hΦ hΦs h q).map
+            (((infinitesimalOperCocycle hΦ hΦs h).homTransportIso φ f).hom.app M) ≫
           (infinitesimalOperCocycleReductionIso hΦ hΦs h f).hom.app M =
         (L.infinitesimalTransportReductionIso f).hom.app M := by
   rw [IsCompatibleWithReductionAt, Iso.ext_iff, NatTrans.ext_iff, funext_iff]
@@ -506,8 +508,10 @@ theorem isCompatibleWithReductionAt_id (p : InfinitesimalOperGroupoid K K) :
       (infinitesimalOperCocycle hΦ hΦs h)
       (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K).map_eq_zero p M
   rw [L.infinitesimalTransportReductionIso_id_hom_app p M,
-    ← firstOrderTransportIso_hom_app_comp_transportId φ p M, Functor.map_comp]
-  exact congrArg (P.map ((firstOrderTransportIso φ (𝟙 p)).hom.app M) ≫ ·) h₁
+    ← (infinitesimalOperCocycle hΦ hΦs h).homTransportIso_hom_app_comp_transportId φ p M,
+    Functor.map_comp]
+  exact congrArg
+    (P.map (((infinitesimalOperCocycle hΦ hΦs h).homTransportIso φ (𝟙 p)).hom.app M) ≫ ·) h₁
 
 /-- **A comparison is compatible with reduction modulo `ε`** if it is so at every infinitesimal
 arrow: on the reductions, the identification of the transport of the lift along `f` with restriction
@@ -544,14 +548,17 @@ theorem comp {f : p ⟶ q} {g : q ⟶ r}
         (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)))
       (infinitesimalOperCocycle hΦ hΦs h)
       (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K).map_eq_zero f g (f ≫ g) rfl M
-  have key := NatTrans.map_app_comp_map_app_comp_app (firstOrderTransportIso φ f).hom
-    (firstOrderTransportIso φ g).hom (firstOrderTransportIso φ (f ≫ g)).hom
+  have key := NatTrans.map_app_comp_map_app_comp_app
+    ((infinitesimalOperCocycle hΦ hΦs h).homTransportIso φ f).hom
+    ((infinitesimalOperCocycle hΦ hΦs h).homTransportIso φ g).hom
+    ((infinitesimalOperCocycle hΦ hΦs h).homTransportIso φ (f ≫ g)).hom
     (L.infinitesimalRestriction.actionTransportComp f g (f ≫ g) rfl).hom
     ((infinitesimalOperCocycle hΦ hΦs h).transportComp f g (f ≫ g) rfl).hom
     (infinitesimalOperCocycleReductionIso hΦ hΦs h f).hom
     (infinitesimalOperCocycleReductionIso hΦ hΦs h g).hom
     (infinitesimalOperCocycleReductionIso hΦ hΦs h (f ≫ g)).hom M
-    (firstOrderTransportIso_transportComp_hom_app φ f g (f ≫ g) rfl M) hc
+    ((infinitesimalOperCocycle hΦ hΦs h).homTransportIso_transportComp_hom_app φ f g (f ≫ g) rfl M)
+    hc
   rw [φ.isCompatibleWithReductionAt_iff.1 hf M, φ.isCompatibleWithReductionAt_iff.1 hg _] at key
   refine (cancel_epi (P.map
     ((L.infinitesimalRestriction.actionTransportComp f g (f ≫ g) rfl).hom.app M))).1 ?_
@@ -591,14 +598,15 @@ theorem infinitesimalTransportExtClass_eq_add_extClass_of_isInfinitesimalArrowLi
     DualNumber.eps_mul_eps hε (i.hom.app M)
       (Algebra.TensorProduct.map_one_add_tmul_of_map_eq_zero hε _ b) (hi M)
   -- The compatibility of `φ` with reduction, for the inverse of the comparison at `f`.
-  have h₂ : P.map ((firstOrderTransportIso φ f).inv.app M) ≫
+  have h₂ : P.map (((infinitesimalOperCocycle hΦ hΦs h).homTransportIso φ f).inv.app M) ≫
       (L.infinitesimalTransportReductionIso f).hom.app M =
         (infinitesimalOperCocycleReductionIso hΦ hΦs h f).hom.app M :=
     (congrArg (_ ≫ ·) (φ.isCompatibleWithReductionAt_iff.1 hf M)).symm.trans
-      ((P.mapIso ((firstOrderTransportIso φ f).app M)).inv_hom_id_assoc _)
+      ((P.mapIso
+        (((infinitesimalOperCocycle hΦ hΦs h).homTransportIso φ f).app M)).inv_hom_id_assoc _)
   refine L.infinitesimalTransportExtClass_eq_add_extClass_of_firstOrderTransport f hM θ _
     (hD.firstOrderCharacter_objEquiv_symm h _)
-    (i.inv.app M ≫ (firstOrderTransportIso φ f).inv.app M) ?_
+    (i.inv.app M ≫ ((infinitesimalOperCocycle hΦ hΦs h).homTransportIso φ f).inv.app M) ?_
   -- The composite of the inverses of `i` and of the comparison respects the reductions, by `h₂` and
   -- then `h₁`. By the identification of the coefficients, the equations are composed as terms.
   refine (congrArg (· ≫ _) (P.map_comp _ _)).trans ((Category.assoc _ _ _).trans ?_)
