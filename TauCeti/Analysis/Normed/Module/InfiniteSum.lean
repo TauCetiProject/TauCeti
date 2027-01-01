@@ -16,6 +16,7 @@ import Mathlib.Analysis.Normed.Ring.InfiniteSum
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
@@ -89,7 +90,9 @@ For a sequence `g` in a real Banach space, convergence of `∑_d ‖g(d)‖ / �
 `∑_d g(d) / d` (`TauCeti.summable_inv_smul_of_summable_norm_div_sqrt`), by comparison of the
 weights `1 / d ≤ 1 / √d`. For real weights `w` and a family `h` in a real Banach space,
 convergence of `∑ w` and of `∑ ‖h‖² w` gives convergence of `∑ w • h`
-(`Summable.smul_of_summable_norm_sq_mul`).
+(`Summable.smul_of_summable_norm_sq_mul`). For real weights `c` and a family `v` in a real or
+complex seminormed space, `∑ c • v` converges in norm if and only if `∑ c ‖v‖` converges
+(`summable_norm_ofReal_smul_iff`).
 -/
 
 public section
@@ -104,6 +107,15 @@ theorem Summable.exists_hasSum_smul {𝕜 ι E F : Type*} [NontriviallyNormedFie
   have hsum : Summable fun i ↦ (f i).smulRight (y i) :=
     h.of_norm_bounded fun i ↦ (ContinuousLinearMap.norm_smulRight_apply (f i) (y i)).le
   exact ⟨_, fun x ↦ hasSum_apply hsum.hasSum x⟩
+
+/-- For real weights `c`, of any sign, the series `∑ᵢ cᵢ vᵢ` converges in norm if and only if
+`∑ᵢ cᵢ ‖vᵢ‖` converges. In a complete space `Summable.of_norm` then gives summability of
+`∑ᵢ cᵢ vᵢ`. -/
+theorem summable_norm_ofReal_smul_iff {𝕜 ι E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {c : ι → ℝ} {v : ι → E} :
+    (Summable fun i ↦ ‖(c i : 𝕜) • v i‖) ↔ Summable fun i ↦ c i * ‖v i‖ := by
+  rw [← summable_abs_iff (f := fun i ↦ c i * ‖v i‖)]
+  simp only [norm_smul, RCLike.norm_ofReal, abs_mul, abs_norm]
 
 namespace TauCeti
 

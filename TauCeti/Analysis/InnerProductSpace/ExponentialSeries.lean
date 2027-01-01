@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Data.Nat.Factorial.Basic
 import TauCeti.Analysis.InnerProductSpace.InfiniteSum
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.Normed.Module.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.ExponentialSeries
 
@@ -18,14 +19,17 @@ Let `u v : ℕ → F` be sequences in an inner product space with `⟪u m, v (n 
 for all `m` and `n`. The orbits `u n = Tⁿ x` and `v n = Tⁿ y` of a skew-symmetric, possibly
 unbounded and only partially defined operator `T` satisfy this relation, and
 `∑ tⁿ / n! u (n + k)` is then the exponential series of `exp (t T) Tᵏ x`. The relation passes to
-such series, and where the exponential series converge absolutely they preserve inner products and
-norms.
+such series, and where the exponential series of both sequences converge absolutely, the inner
+product of their sums is `⟪u j, v k⟫`. This says nothing about the norms of the two sums separately.
+If the relation holds for a sequence `v` paired with itself, the case `u = v`, then the sum
+`∑ tⁿ / n! v (n + k)` has the norm of `v k`.
 
 ## Main results
 
-* `Summable.inner_tsum_pow_div_factorial_smul_comp_add`: the exponential series preserve inner
-  products.
-* `Summable.norm_tsum_pow_div_factorial_smul_comp_add`: the exponential series preserve norms.
+* `Summable.inner_tsum_pow_div_factorial_smul_comp_add`: for a pair of sequences with the relation
+  above, the exponential series preserve inner products.
+* `Summable.norm_tsum_pow_div_factorial_smul_comp_add`: for a single sequence that satisfies the
+  relation with itself, the exponential series preserves norms.
 * `Summable.inner_tsum_smul_comp_add_succ`: series with arbitrary coefficients in the shifted
   sequences satisfy the skew-symmetry relation again.
 -/
@@ -38,16 +42,6 @@ open scoped InnerProductSpace Nat
 variable {𝕜 F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
   {u v : ℕ → F}
 
-/-- Moving all applications of a skew-symmetric operator to the right entry. -/
-private theorem inner_eq_neg_one_pow_mul
-    (huv : ∀ m n, ⟪u m, v (n + 1)⟫_𝕜 = -⟪u (m + 1), v n⟫_𝕜) (m n : ℕ) :
-    ⟪u m, v n⟫_𝕜 = (-1) ^ m * ⟪u 0, v (m + n)⟫_𝕜 := by
-  induction m generalizing n with
-  | zero => rw [pow_zero, one_mul, Nat.zero_add]
-  | succ m ih =>
-    rw [← neg_eq_iff_eq_neg.2 (huv m n), ih (n + 1), show m + (n + 1) = m + 1 + n by lia, pow_succ]
-    ring
-
 /-- The terms of degree `N` in the Cauchy product of two exponential series cancel for `N ≠ 0`. -/
 private theorem sum_antidiagonal_inner_pow_div_factorial_smul
     (huv : ∀ m n, ⟪u m, v (n + 1)⟫_𝕜 = -⟪u (m + 1), v n⟫_𝕜) (t : ℝ) (N : ℕ) :
@@ -58,7 +52,8 @@ private theorem sum_antidiagonal_inner_pow_div_factorial_smul
       (((-1) ^ p.1 * (t ^ p.1 / p.1 !) * (t ^ p.2 / p.2 !) : ℝ) : 𝕜) * ⟪u 0, v N⟫_𝕜 := by
     intro p hp
     rw [inner_smul_left, inner_smul_right, RCLike.conj_ofReal,
-      inner_eq_neg_one_pow_mul huv p.1 p.2, mem_antidiagonal.1 hp]
+      ← Nat.zero_add p.1, TauCeti.inner_eq_neg_one_pow_mul_of_skew huv, Nat.zero_add,
+      Nat.add_comm p.2, mem_antidiagonal.1 hp]
     push_cast
     ring
   rw [sum_congr rfl hterm, ← sum_mul, ← RCLike.ofReal_sum,
@@ -77,10 +72,10 @@ theorem Summable.inner_tsum_pow_div_factorial_smul_comp_add [CompleteSpace F] {t
     (huv : ∀ m n, ⟪u m, v (n + 1)⟫_𝕜 = -⟪u (m + 1), v n⟫_𝕜) :
     ⟪∑' n, ((t ^ n / n ! : ℝ) : 𝕜) • u (n + j), ∑' n, ((t ^ n / n ! : ℝ) : 𝕜) • v (n + k)⟫_𝕜 =
       ⟪u j, v k⟫_𝕜 := by
-  have hu' : Summable fun n ↦ ‖((t ^ n / n ! : ℝ) : 𝕜) • u (n + j)‖ := by
-    simpa only [norm_smul, RCLike.norm_ofReal, abs_mul, abs_norm] using hu.abs
-  have hv' : Summable fun n ↦ ‖((t ^ n / n ! : ℝ) : 𝕜) • v (n + k)‖ := by
-    simpa only [norm_smul, RCLike.norm_ofReal, abs_mul, abs_norm] using hv.abs
+  have hu' : Summable fun n ↦ ‖((t ^ n / n ! : ℝ) : 𝕜) • u (n + j)‖ :=
+    summable_norm_ofReal_smul_iff.2 hu
+  have hv' : Summable fun n ↦ ‖((t ^ n / n ! : ℝ) : 𝕜) • v (n + k)‖ :=
+    summable_norm_ofReal_smul_iff.2 hv
   have huv' (m n : ℕ) : ⟪u (m + j), v (n + 1 + k)⟫_𝕜 = -⟪u (m + 1 + j), v (n + k)⟫_𝕜 := by
     rw [Nat.add_right_comm n, Nat.add_right_comm m, huv]
   -- In the Cauchy product only the term `⟪u j, v k⟫` of degree zero survives.

@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Complex.IPow
 import TauCeti.Analysis.InnerProductSpace.ExponentialSeries
+import TauCeti.Analysis.Normed.Module.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.ExponentialSeries
 
 /-!
@@ -71,12 +72,6 @@ private def expStep (t : ℝ) (v : ℕ → F) (k : ℕ) : F :=
 
 variable {t : ℝ} {v : ℕ → F}
 
-private theorem summable_smul_comp_add [CompleteSpace F]
-    (hs : ∀ k, Summable fun n ↦ t ^ n / n ! * ‖v (n + k)‖) (k : ℕ) :
-    Summable fun n ↦ ((t ^ n / n ! : ℝ) : 𝕜) • v (n + k) :=
-  Summable.of_norm <| by
-    simpa only [norm_smul, RCLike.norm_ofReal, abs_mul, abs_norm] using (hs k).abs
-
 /-- One exponential step preserves all the norms of the sequence. -/
 private theorem norm_expStep [CompleteSpace F]
     (hv : ∀ m n, ⟪v m, v (n + 1)⟫_𝕜 = -⟪v (m + 1), v n⟫_𝕜)
@@ -90,8 +85,9 @@ private theorem inner_expStep_succ [CompleteSpace F]
     (hs : ∀ k, Summable fun n ↦ t ^ n / n ! * ‖v (n + k)‖) (m n : ℕ) :
     ⟪expStep 𝕜 t v m, expStep 𝕜 t v (n + 1)⟫_𝕜 =
       -⟪expStep 𝕜 t v (m + 1), expStep 𝕜 t v n⟫_𝕜 :=
-  (summable_smul_comp_add hs m).inner_tsum_smul_comp_add_succ (summable_smul_comp_add hs (m + 1))
-    (summable_smul_comp_add hs n) (summable_smul_comp_add hs (n + 1)) hv
+  have hsum (k : ℕ) : Summable fun n ↦ ((t ^ n / n ! : ℝ) : 𝕜) • v (n + k) :=
+    (summable_norm_ofReal_smul_iff.2 (hs k)).of_norm
+  (hsum m).inner_tsum_smul_comp_add_succ (hsum (m + 1)) (hsum n) (hsum (n + 1)) hv
 
 /-- One exponential step multiplies a functional that is constant on the sequence by `exp t`. -/
 private theorem apply_expStep [CompleteSpace F]
@@ -103,7 +99,7 @@ private theorem apply_expStep [CompleteSpace F]
     | zero => rw [Nat.zero_add]
     | succ n ih => rw [Nat.add_right_comm, hL, ih]
   have h₁ : HasSum (fun n ↦ L (((t ^ n / n ! : ℝ) : 𝕜) • v (n + k))) (L (expStep 𝕜 t v k)) :=
-    (summable_smul_comp_add hs k).hasSum.mapL L
+    (summable_norm_ofReal_smul_iff.2 (hs k)).of_norm.hasSum.mapL L
   have hexp : HasSum (fun n : ℕ ↦ t ^ n / n !) (Real.exp t) := by
     rw [Real.exp_eq_exp_ℝ]
     exact NormedSpace.expSeries_div_hasSum_exp t
