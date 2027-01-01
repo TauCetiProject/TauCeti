@@ -1,0 +1,141 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.BrownianMotion.Filtered
+public import TauCeti.Probability.BrownianMotion.WienerMeasure
+public import TauCeti.Probability.Process.Filtration.Measurable
+import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
+import TauCeti.Probability.BrownianMotion.Enlargement
+import TauCeti.Probability.BrownianMotion.Map
+import TauCeti.Probability.Process.PathLaw.ConsistentExtension
+
+/-!
+# The path law of a Brownian motion started at an independent random point
+
+Let `ν` be a probability measure on `ℝ`. The image of `ν.prod wienerMeasure` under
+`(x, γ) ↦ x + γ` is the law of the paths of a Brownian motion started at an independent random
+point with law `ν`. Under this law the path minus its initial value is a pre-Brownian motion
+relative to the natural filtration of the path, which also contains the initial value. Conversely,
+let `W` be a pre-Brownian motion relative to a filtration for which `ξ` is measurable at time `0`.
+Then the law of the path `ξ + W` is the law above, where `ν` is the law of `ξ`.
+
+## Main results
+
+* `TauCeti.Probability.hasLaw_eval_zero_map_const_add`: the initial law.
+* `TauCeti.Probability.isFilteredPreBrownianReal_eval_sub_eval_zero`: the increments from the
+  initial value.
+* `TauCeti.Probability.IsFilteredPreBrownianReal.map_eq_map_const_add`: the law of `ξ + W`.
+-/
+
+public section
+
+open Filter MeasureTheory ProbabilityTheory
+open scoped NNReal
+
+namespace TauCeti.Probability
+
+private theorem measurable_const_add :
+    Measurable fun p : ℝ × C(ℝ≥0, ℝ) ↦ ContinuousMap.const ℝ≥0 p.1 + p.2 :=
+  ContinuousMap.measurable_iff_eval.2 fun t ↦
+    measurable_fst.add ((ContinuousMap.measurable_eval t).comp measurable_snd)
+
+/-- A Brownian path started at an independent point with law `ν` has initial law `ν`. -/
+theorem hasLaw_eval_zero_map_const_add (ν : Measure ℝ) :
+    HasLaw (fun γ : C(ℝ≥0, ℝ) ↦ γ 0) ν
+      ((ν.prod wienerMeasure).map fun p ↦ .const ℝ≥0 p.1 + p.2) := by
+  refine ⟨(ContinuousMap.measurable_eval 0).aemeasurable, ?_⟩
+  rw [Measure.map_map (ContinuousMap.measurable_eval 0) measurable_const_add]
+  have h : (fun p : ℝ × C(ℝ≥0, ℝ) ↦ (ContinuousMap.const ℝ≥0 p.1 + p.2) 0)
+      =ᵐ[ν.prod wienerMeasure] Prod.fst := by
+    filter_upwards [Measure.quasiMeasurePreserving_snd.ae ae_eval_zero_wienerMeasure] with p hp
+    simp [hp]
+  exact (Measure.map_congr h).trans (by rw [Measure.map_fst_prod, measure_univ, one_smul])
+
+/-- **Brownian motion from an independent random starting point.** Under the law of a Brownian path
+started at an independent random point, the path minus its initial value is a pre-Brownian motion
+relative to the natural filtration of the path. In particular it is independent of the initial
+value. -/
+theorem isFilteredPreBrownianReal_eval_sub_eval_zero (ν : Measure ℝ) [IsProbabilityMeasure ν] :
+    IsFilteredPreBrownianReal
+      (Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, ℝ)) ↦ γ t) ContinuousMap.measurable_eval)
+      (fun t γ ↦ γ t - γ 0) ((ν.prod wienerMeasure).map fun p ↦ .const ℝ≥0 p.1 + p.2) := by
+  set 𝒢 : Filtration ℝ≥0 (inferInstance : MeasurableSpace C(ℝ≥0, ℝ)) :=
+    Filtration.naturalOfMeasurable (fun t γ ↦ γ t) ContinuousMap.measurable_eval
+  have h𝒢a : Adapted 𝒢 fun t (γ : C(ℝ≥0, ℝ)) ↦ γ t :=
+    (Filtration.naturalOfMeasurable_le_iff _ _ _).1 le_rfl
+  have hY : Adapted 𝒢 fun t (γ : C(ℝ≥0, ℝ)) ↦ γ t - γ 0 := fun t ↦
+    (h𝒢a t).sub ((h𝒢a 0).mono (𝒢.mono zero_le) le_rfl)
+  -- on the product space, the path stays Brownian if the starting point is known from time `0`
+  have hsnd : MeasurePreserving (Prod.snd : ℝ × C(ℝ≥0, ℝ) → _) (ν.prod wienerMeasure)
+    wienerMeasure := measurePreserving_snd
+  have hm (t : ℝ≥0) : Measurable fun p : ℝ × C(ℝ≥0, ℝ) ↦ p.2 t :=
+    (ContinuousMap.measurable_eval t).comp measurable_snd
+  have hB : IsPreBrownianReal (fun t (p : ℝ × C(ℝ≥0, ℝ)) ↦ p.2 t) (ν.prod wienerMeasure) :=
+    hasLaw_wienerMeasure_iff.1 hsnd.hasLaw
+  have hind : IndepFun (fun (p : ℝ × C(ℝ≥0, ℝ)) t ↦ p.2 t) Prod.fst (ν.prod wienerMeasure) :=
+    (indepFun_prod measurable_id ContinuousMap.measurable_coeFun).symm
+  have hF := hB.isFilteredPreBrownianReal_natural_sup_const
+    (fun t ↦ (hm t).stronglyMeasurable) measurable_fst hind
+  set ℱ := Filtration.natural (fun t (p : ℝ × C(ℝ≥0, ℝ)) ↦ p.2 t)
+    (fun t ↦ (hm t).stronglyMeasurable) ⊔ Filtration.const ℝ≥0
+      (MeasurableSpace.comap Prod.fst inferInstance) measurable_fst.comap_le
+  have hfst (t : ℝ≥0) : Measurable[ℱ t] (Prod.fst : ℝ × C(ℝ≥0, ℝ) → ℝ) :=
+    Measurable.of_comap_le (le_sup_right (a := Filtration.natural _ _ t))
+  have hstart (t : ℝ≥0) : Measurable[ℱ t, 𝒢 t]
+      fun p : ℝ × C(ℝ≥0, ℝ) ↦ ContinuousMap.const ℝ≥0 p.1 + p.2 :=
+    measurable_naturalOfMeasurable_eval_iff.2 fun s hs ↦
+      (hfst t).add ((hF.adapted s).mono (ℱ.mono hs) le_rfl)
+  have hFY : IsFilteredPreBrownianReal ℱ (fun t (p : ℝ × C(ℝ≥0, ℝ)) ↦
+      (ContinuousMap.const ℝ≥0 p.1 + p.2) t - (ContinuousMap.const ℝ≥0 p.1 + p.2) 0)
+      (ν.prod wienerMeasure) := by
+    refine hF.congr (fun t ↦ (hY t).comp (hstart t)) fun t ↦ ?_
+    filter_upwards [hsnd.quasiMeasurePreserving.ae ae_eval_zero_wienerMeasure] with p hp
+    simp [hp]
+  exact hFY.of_comp_measurePreserving (W := fun t γ ↦ γ t - γ 0)
+    (measurable_const_add.measurePreserving _) hstart hY
+
+/-- **The law of a Brownian path started at a known random point.** Let `W` be a pre-Brownian motion
+relative to `ℱ`, and let `ξ` be measurable at time `0`. If `f` is the random continuous path
+`ξ + W`, then the law of `f` is the law of a Brownian path started at an independent point whose law
+is that of `ξ`. -/
+theorem IsFilteredPreBrownianReal.map_eq_map_const_add {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ}
+    (hW : IsFilteredPreBrownianReal ℱ W P) {ξ : Ω → ℝ} (hξ : Measurable[ℱ 0] ξ)
+    {f : Ω → C(ℝ≥0, ℝ)} (hfW : ∀ᵐ ω ∂P, ∀ t, f ω t = ξ ω + W t ω) :
+    P.map f = ((P.map ξ).prod wienerMeasure).map fun p ↦ .const ℝ≥0 p.1 + p.2 := by
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hξm : Measurable ξ := hξ.mono (ℱ.le 0) le_rfl
+  have hf : AEMeasurable f P := ContinuousMap.aemeasurable_iff_eval.2 fun t ↦
+    (hξm.add hW.adapted.measurable).aemeasurable.congr (hfW.mono fun ω hω ↦ (hω t).symm)
+  -- the path of `W`
+  let g (ω : Ω) : C(ℝ≥0, ℝ) := f ω - .const ℝ≥0 (ξ ω)
+  have hg : AEMeasurable g P := ContinuousMap.aemeasurable_iff_eval.2 fun t ↦
+    ((ContinuousMap.measurable_eval t).comp_aemeasurable hf).sub hξm.aemeasurable
+  have hgW : ∀ᵐ ω ∂P, ∀ t, g ω t = W t ω := by
+    filter_upwards [hfW] with ω hω t
+    simp [g, hω]
+  have hglaw : P.map g = wienerMeasure := IsPreBrownianReal.map_eq_wienerMeasure
+    (hW.toIsPreBrownianReal.congr fun t ↦ hgW.mono fun ω hω ↦ (hω t).symm)
+  have hind : IndepFun ξ g P := by
+    have h : IndepFun (fun ω t ↦ W (0 + t) ω - W 0 ω) ξ P :=
+      indep_of_indep_of_le_right (hW.indep_shift 0) hξ.comap_le
+    have h' : IndepFun (fun ω ↦ (g ω : ℝ≥0 → ℝ)) ξ P := by
+      refine h.congr ?_ .rfl
+      filter_upwards [hgW, hW.eval_zero_ae_eq_zero] with ω hω h0
+      ext t
+      simp [hω, h0]
+    rw [IndepFun_iff_Indep] at h' ⊢
+    rw [ContinuousMap.measurableSpace_eq_comap_coe, MeasurableSpace.comap_comp]
+    exact h'.symm
+  rw [← hglaw, ← hind.map_prod_eq_prod_map_map hξm.aemeasurable hg,
+    AEMeasurable.map_map_of_aemeasurable measurable_const_add.aemeasurable
+      (hξm.aemeasurable.prodMk hg)]
+  congr 1
+  ext ω t
+  simp [g]
+
+end TauCeti.Probability
