@@ -43,6 +43,9 @@ therefore finite.
   `AddSubgroup.finiteIndex_sup_right`.
 * `Subgroup.relIndex_mul_index_sup` and `AddSubgroup.relIndex_mul_index_sup` give the tower
   formula after adjoining a normal subgroup.
+* `Subgroup.finiteIndex_sup_prod`: a subgroup `N` of `A × B` and a product `U × V` together have
+  finite index if `U` has, and the projection of `N` to `B` together with `V` has; with
+  additive form `AddSubgroup.finiteIndex_sup_prod`.
 * `Subgroup.relIndex_dvd_of_le_sup_zpowers`: if `T` is normal and `g ^ n ∈ T`, the relative index
   of `T` in any subgroup of `T ⊔ ⟨g⟩` divides `n`, with additive form
   `AddSubgroup.relIndex_dvd_of_le_sup_zmultiples`. In particular, adjoining `g` to `T` divides the
@@ -95,6 +98,31 @@ theorem finiteIndex_sup_of_relIndex_ne_zero (N : Subgroup G) [N.Normal] {A B : S
   refine relIndex_ne_zero_trans (K := N ⊔ B) ?_ (by rw [relIndex_top_right]; exact index_ne_zero)
   rw [relIndex_sup_left_of_le le_sup_left]
   exact mt (relIndex_eq_zero_of_le_left le_sup_right) hAB
+
+/-- Let `N` be a subgroup of `A × B`, let `U` have finite index in `A`, and suppose that the
+projection of `N` to `B` and `V` together have finite index in `B`. Then `N` and `U × V` together
+have finite index in `A × B`. -/
+@[to_additive /-- Let `N` be a subgroup of `A × B`, let `U` have finite index in `A`, and suppose
+that the projection of `N` to `B` and `V` together have finite index in `B`. Then `N` and `U × V`
+together have finite index in `A × B`. -/]
+theorem finiteIndex_sup_prod {A B : Type*} [Group A] [Group B] (N : Subgroup (A × B))
+    (U : Subgroup A) [U.FiniteIndex] (V : Subgroup B)
+    [(N.map (MonoidHom.snd A B) ⊔ V).FiniteIndex] : (N ⊔ U.prod V).FiniteIndex := by
+  have h : N ⊔ U.prod V ⊔ (MonoidHom.snd A B).ker =
+      (N.map (.snd A B) ⊔ V).comap (.snd A B) := by
+    rw [← comap_map_eq, map_sup]
+    congr 2
+    ext b
+    exact ⟨fun ⟨p, hp, h⟩ ↦ h ▸ hp.2, fun hb ↦ ⟨(1, b), ⟨U.one_mem, hb⟩, rfl⟩⟩
+  have hU : (U.comap (.fst A B)).relIndex (MonoidHom.snd A B).ker ≠ 0 :=
+    mt index_eq_zero_of_relIndex_eq_zero index_ne_zero
+  rw [finiteIndex_iff, ← relIndex_top_right]
+  refine relIndex_ne_zero_trans (K := N ⊔ U.prod V ⊔ (MonoidHom.snd A B).ker) ?_
+    (by rw [relIndex_top_right, h]; exact index_ne_zero)
+  rw [relIndex_sup_of_le_normalizer le_normalizer_of_normal, ← inf_relIndex_right]
+  refine mt (relIndex_eq_zero_of_le_left (fun p hp ↦ ?_)) ((inf_relIndex_right _ _).trans_ne hU)
+  have hp₂ : p.2 = 1 := hp.2
+  exact ⟨mem_sup_right ⟨hp.1, by simp [hp₂]⟩, hp₂⟩
 
 /-- If `T` is normal and `g ^ n ∈ T`, then the relative index of `T` in any subgroup `L` of
 `T ⊔ ⟨g⟩` divides `n`. For `L = T ⊔ ⟨g⟩` this says that adjoining `g` to `T` divides the index of

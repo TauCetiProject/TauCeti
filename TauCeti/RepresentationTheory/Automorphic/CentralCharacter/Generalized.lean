@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Field
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
 public import TauCeti.RepresentationTheory.GFinite
+import Mathlib.Algebra.Ring.Semiconj
+import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Kolchin
+import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.LinearAlgebra.Eigenspace.JointGenEigenspace
 
 /-!
@@ -26,8 +31,9 @@ the ideles is invariant under the rational points, and its translate by `z` is
 generalized characters the decomposition does hold over an algebraically closed field `k`: if the
 translates of `f` by a central subgroup `Z` span a finite-dimensional space, then `f` is a finite
 sum of functions with generalized central characters, and left invariance under a subgroup `Γ`
-passes to the summands. For automorphic forms the finite-dimensionality follows from the finiteness
-theorem of Harish-Chandra by `TauCeti.GKModule.CommutingAction.isGFinite_of_isCenterFinite`.
+passes to the summands. The finite-dimensionality holds for automorphic forms on a reductive group,
+by `AutomorphicData.isGFinite_centerPointsRightTranslate_of_mem_automorphicForms` in
+`TauCeti/NumberTheory/NumberField/Global/AdelicPoints/Automorphic/CentralTranslation.lean`.
 
 ## Main definitions
 
@@ -42,6 +48,11 @@ theorem of Harish-Chandra by `TauCeti.GKModule.CommutingAction.isGFinite_of_isCe
   generalized central character, and the spaces for distinct characters are independent.
 * `TauCeti.HasGeneralizedCentralCharacter.eq_one_of_leftInvariant`: the character of a nonzero left
   `Γ`-invariant function is trivial on `Γ ∩ Z`, for central `Z`.
+* `TauCeti.HasGeneralizedCentralCharacter.exists_hasCentralCharacter`: if the
+  translates of a nonzero function with generalized central character `χ` span a finite-dimensional
+  space, then this space contains a nonzero function with central character `χ`.
+* `TauCeti.HasGeneralizedCentralCharacter.continuous`: so if the function is continuous, then `χ` is
+  continuous.
 * `TauCeti.exists_finsupp_hasGeneralizedCentralCharacter`,
   `TauCeti.exists_finsupp_leftInvariant_hasGeneralizedCentralCharacter`: over an algebraically
   closed field, the decomposition of a function whose translates by `Z` span a finite-dimensional
@@ -165,6 +176,22 @@ theorem rightTranslate_of_mem_centralizer (hf : HasGeneralizedCentralCharacter Z
   rwa [show Representation.rightRegular k G k y f = fun g ↦ f (g * y) from
     funext (Representation.rightRegular_apply y f)] at this
 
+/-- Right translation by an element of `Z` keeps the generalized central character, for any subgroup
+`Z`. -/
+theorem rightRegular (hf : HasGeneralizedCentralCharacter Z χ f) (z : Z) :
+    HasGeneralizedCentralCharacter Z χ (Representation.rightRegular k G k z f) := fun w ↦ by
+  obtain ⟨n, hn⟩ := hf (z⁻¹ * w * z)
+  have hχ : χ (z⁻¹ * w * z) = χ w := by
+    rw [map_mul, map_mul, mul_right_comm, map_inv, inv_mul_cancel, one_mul]
+  have h : SemiconjBy (Representation.rightRegular k G k z)
+      (Representation.rightRegular k G k (z⁻¹ * w * z : Z) - (χ w : k) • 1)
+      (Representation.rightRegular k G k w - (χ w : k) • 1) := by
+    refine .sub_right ?_ (.smul_right (.one_right _) _)
+    rw [SemiconjBy, ← map_mul, ← map_mul]
+    simp [mul_assoc]
+  refine ⟨n, ?_⟩
+  rw [← mul_apply_eq_comp, ← (h.pow_right n).eq, mul_apply_eq_comp, ← hχ, hn, map_zero]
+
 /-- If `Z` is central, then right translation by every element keeps the generalized central
 character. -/
 theorem rightTranslate (hf : HasGeneralizedCentralCharacter Z χ f) (hZ : Z ≤ Subgroup.center G)
@@ -270,6 +297,72 @@ theorem exists_finsupp_hasGeneralizedCentralCharacter [IsAlgClosed k] [IsMulComm
   obtain ⟨F, hF, hs⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ f).1
     (h.ge (ρ.mem_cyclicSubrepresentation_self f))
   exact ⟨F, fun χ ↦ ⟨mem_generalizedCentralCharacterSubmodule.1 (hF χ).2, hW ▸ (hF χ).1⟩, hs⟩
+
+/-- **Joint eigenvectors.** Let `f` be a nonzero function with generalized central character `χ`
+whose translates by `Z` span a finite-dimensional space. Then this space contains a nonzero function
+with central character `χ`. The group `Z` need not be commutative: the proof applies Kolchin's
+theorem to the twist by `χ⁻¹`. -/
+theorem HasGeneralizedCentralCharacter.exists_hasCentralCharacter
+    {χ : Z →* kˣ} (hf : HasGeneralizedCentralCharacter Z χ f) (h0 : f ≠ 0)
+    (hfin : Representation.IsGFinite ((Representation.rightRegular k G k).comp Z.subtype) f) :
+    ∃ φ ∈ Submodule.span k (Set.range fun z : Z ↦ Representation.rightRegular k G k z f),
+      φ ≠ 0 ∧ HasCentralCharacter Z χ φ := by
+  let ρ : Representation k Z (G → k) := (Representation.rightRegular k G k).comp Z.subtype
+  let W := ρ.cyclicSubrepresentation f
+  have hW : W.toSubmodule = Submodule.span k (Set.range fun z : Z ↦
+    Representation.rightRegular k G k z f) := ρ.toSubmodule_cyclicSubrepresentation f
+  have : FiniteDimensional k W.toSubmodule := hW ▸ (ρ.isGFinite_iff f).1 hfin
+  have : Nontrivial W.toSubmodule :=
+    ⟨⟨f, ρ.mem_cyclicSubrepresentation_self f⟩, 0, fun h ↦ h0 (congrArg Subtype.val h)⟩
+  -- Every function in `W` has generalized central character `χ`.
+  have hle : W.toSubmodule ≤ generalizedCentralCharacterSubmodule Z χ := by
+    rw [hW, Submodule.span_le]
+    rintro _ ⟨z, rfl⟩
+    exact mem_generalizedCentralCharacterSubmodule.2 (hf.rightRegular z)
+  -- Twisting `W` by `χ⁻¹` gives a unipotent representation, which has a fixed vector.
+  obtain ⟨v, hv, hσv⟩ := (Representation.charTwist χ⁻¹ W.toRepresentation
+    ).exists_common_fixed_vector_of_isUnipotent fun z ↦ by
+      refine Module.End.isNilpotent_iff_of_finite.2 fun v ↦ ?_
+      obtain ⟨n, hn⟩ := mem_generalizedCentralCharacterSubmodule.1 (hle v.property) z
+      let S := ρ z - (χ z : k) • 1
+      have hS : ∀ w ∈ W.toSubmodule, S w ∈ W.toSubmodule := fun w hw ↦
+        sub_mem (W.apply_mem_toSubmodule z hw) (W.toSubmodule.smul_mem _ hw)
+      have h : Representation.charTwist χ⁻¹ W.toRepresentation z - 1 =
+          ((χ z)⁻¹ : kˣ) • S.restrict hS := by
+        ext w g
+        simp [S, Units.smul_def, mul_sub]
+      refine ⟨n, ?_⟩
+      rw [h, smul_pow, Module.End.pow_restrict, LinearMap.smul_apply]
+      exact (congrArg _ (Subtype.ext hn)).trans (smul_zero _)
+  refine ⟨v, hW ▸ v.property, by simpa using hv, hasCentralCharacter_iff.2 fun z g ↦ ?_⟩
+  have h := congrArg (fun w : W.toSubmodule ↦ (χ z : k) * w.val g) (hσv z)
+  simpa [ρ, Units.smul_def] using h
+
+/-- **Continuity of a generalized central character.** Let `f` be a nonzero continuous function with
+generalized central character `χ` whose translates by `Z` span a finite-dimensional space. Then `χ`
+is continuous. -/
+theorem HasGeneralizedCentralCharacter.continuous [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [TopologicalSpace k] [IsTopologicalDivisionRing k]
+    {χ : Z →* kˣ} (hf : HasGeneralizedCentralCharacter Z χ f) (h0 : f ≠ 0)
+    (hfin : Representation.IsGFinite ((Representation.rightRegular k G k).comp Z.subtype) f)
+    (hcont : Continuous f) : Continuous χ := by
+  obtain ⟨φ, hφ, hφ0, hφχ⟩ := hf.exists_hasCentralCharacter h0 hfin
+  have hφc : Continuous φ := by
+    clear hφ0 hφχ
+    induction hφ using Submodule.span_induction with
+    | mem _ h =>
+      obtain ⟨z, rfl⟩ := h
+      exact (hcont.comp (continuous_mul_const (z : G))).congr fun g ↦
+        (Representation.rightRegular_apply (z : G) f g).symm
+    | zero => exact continuous_zero
+    | add _ _ _ _ h h' => exact h.add h'
+    | smul c _ _ h => exact h.const_smul c
+  obtain ⟨g, hg⟩ := Function.ne_iff.1 hφ0
+  refine Units.isEmbedding_val₀.continuous_iff.2 ?_
+  have h : Continuous fun z : Z ↦ φ (g * z) * (φ g)⁻¹ :=
+    (hφc.comp ((continuous_const_mul g).comp continuous_subtypeVal)).mul_const _
+  convert h using 2 with z
+  rw [hφχ.apply_mul z g, mul_inv_cancel_right₀ hg, Function.comp_apply]
 
 /-- **Decomposition of a left invariant function by generalized central characters.** Let `Z` be
 central, `k` algebraically closed and `f` invariant under left translation by `Γ`. If the right
