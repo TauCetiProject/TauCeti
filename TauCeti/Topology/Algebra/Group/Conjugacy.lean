@@ -25,7 +25,8 @@ Conjugation by an element of the normalizer of a subgroup `H` is a continuous au
 (`Subgroup.normalizerConj`), for any group whose multiplication is separately continuous.
 In such a group a conjugate `g H g⁻¹` of a closed, respectively preconnected, subgroup is again
 closed, respectively preconnected (`Subgroup.isClosed_map_conj`,
-`Subgroup.isPreconnected_map_conj`).
+`Subgroup.isPreconnected_map_conj`). In a topological group the action of the normalizer of `H` on
+`H` by conjugation is jointly continuous (`Subgroup.instContinuousSMulNormalizer`).
 -/
 
 public section
@@ -133,6 +134,22 @@ theorem normalizerConj_mul (H : Subgroup G) (a b : normalizer (H : Set G)) :
     H.normalizerConj (a * b) = (H.normalizerConj b).trans (H.normalizerConj a) :=
   ContinuousMulEquiv.ext fun h ↦ by
     simp [normalizerConj, map_mul H.normalizerMonoidHom]
+
+/-- The conjugation action of the normalizer of `H` on `H` is given by `Subgroup.normalizerConj`. -/
+theorem smul_eq_normalizerConj (H : Subgroup G) (g : normalizer (H : Set G)) (h : H) :
+    g • h = H.normalizerConj g h :=
+  -- by definition of Mathlib's action, `g • h` is `g * h * g⁻¹`
+  Subtype.ext (H.coe_normalizerConj_apply g h).symm
+
+omit [SeparatelyContinuousMul G] in
+/-- In a topological group, the conjugation action of the normalizer of `H` on `H` is jointly
+continuous. -/
+instance instContinuousSMulNormalizer [IsTopologicalGroup G] (H : Subgroup G) :
+    ContinuousSMul (normalizer (H : Set G)) H where
+  continuous_smul := by
+    refine continuous_induced_rng.2 ?_
+    simp only [Function.comp_def, smul_eq_normalizerConj, coe_normalizerConj_apply, coe_inv]
+    fun_prop
 
 /-- A conjugate `g H g⁻¹` of a closed subgroup is closed. -/
 theorem isClosed_map_conj {H : Subgroup G} (hH : IsClosed (H : Set G)) (g : G) :
