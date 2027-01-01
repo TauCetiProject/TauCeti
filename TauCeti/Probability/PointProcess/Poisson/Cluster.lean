@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.RandomMeasure.LaplaceFunctional
 import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 import TauCeti.Probability.PointProcess.Poisson.Superposition.Countable
 import TauCeti.Probability.RandomMeasure.AeEq
@@ -27,10 +28,11 @@ For s-finite `Λ` and `K` and a measurable test `f ≥ 0`, the Laplace functiona
 `L_K(c, f) = ∫ exp(-∫ f dξ) K(c, dξ)`. Both follow from the Laplace functional of `M` applied to
 the test `(c, ξ) ↦ ∫ f dξ`.
 
-Let `S` be a locally compact second-countable R₁ space with its Borel σ-algebra. The superposition
-of the clusters of `M` is almost surely a point measure if the centres whose clusters charge a
-window have finite intensity, that is `∫ K(c, {ξ | ξ(A) ≠ 0}) Λ(dc) < ∞` for every measurable set
-`A` with compact closure: almost surely only finitely many clusters then charge a compact set. Under
+Let `S` be a weakly locally compact σ-compact R₁ space with a countably generated σ-algebra
+containing the open sets. The superposition of the clusters of `M` is almost surely a point
+measure if the centres whose clusters charge a window have finite intensity, that is `∫ K(c, {ξ
+| ξ(A) ≠ 0}) Λ(dc) < ∞` for every measurable set `A` with compact closure: almost surely only
+finitely many clusters then charge a compact set. Under
 this condition a Poisson cluster process with centre measure `Λ` and cluster kernel `K` exists.
 
 ## Main definitions
@@ -154,14 +156,16 @@ private theorem compProd_charges_ne_top {A : Set S} (hA : MeasurableSet A)
   rw [Measure.compProd_apply hm]
   exact hK.ne
 
-variable [R1Space S] [WeaklyLocallyCompactSpace S] [SecondCountableTopology S] [BorelSpace S]
+variable [R1Space S] [WeaklyLocallyCompactSpace S] [SigmaCompactSpace S]
+  [OpensMeasurableSpace S] [MeasurableSpace.CountablyGenerated S]
 
 /-- **Superposition of the clusters of a Poisson random measure.** Let `M` be a Poisson random
-measure of pairs (centre, cluster) with intensity `Λ ⊗ₘ K` on a locally compact second-countable R₁
-space `S` with its Borel σ-algebra. If `∫ K(c, {ξ | ξ(A) ≠ 0}) Λ(dc) < ∞` for every measurable `A`
-with compact closure, then the superposition `∑_{(c, ξ) ∈ M} ξ` is almost surely equal to a Poisson
-cluster process with centre measure `Λ` and cluster kernel `K`. If `Λ` or `K` is not s-finite, then
-`Λ ⊗ₘ K` is `0` by convention and the process is almost surely empty. -/
+measure of pairs (centre, cluster) with intensity `Λ ⊗ₘ K` on a weakly locally compact σ-compact
+R₁ space `S` with a countably generated σ-algebra containing the open sets. If `∫ K(c, {ξ | ξ(A)
+≠ 0}) Λ(dc) < ∞` for every measurable `A` with compact closure, then the superposition `∑_{(c,
+ξ) ∈ M} ξ` is almost surely equal to a Poisson cluster process with centre measure `Λ` and
+cluster kernel `K`. If `Λ` or `K` is not s-finite, then `Λ ⊗ₘ K` is `0` by convention and the
+process is almost surely empty. -/
 theorem IsPoissonRandomMeasure.exists_isPoissonClusterProcess
     {M : Ω → Measure (T × PointMeasure S)} (hM : IsPoissonRandomMeasure P M (Λ ⊗ₘ K))
     (hK : ∀ A : Set S, MeasurableSet A → IsCompact (closure A) →
@@ -211,9 +215,10 @@ theorem IsPoissonRandomMeasure.exists_isPoissonClusterProcess
     · simpa [hω] using not_not.1 fun h ↦ hω (hGN h)
   · filter_upwards [hGae, hNM] with ω hω hNω using by simpa [hω] using hNω
 
-/-- **Existence of Poisson cluster processes.** Let `S` be a locally compact second-countable R₁
-space with its Borel σ-algebra. If the clusters charge every measurable set `A` with compact closure
-from centres of finite measure, `∫ K(c, {ξ | ξ(A) ≠ 0}) Λ(dc) < ∞`, then there is a probability
+/-- **Existence of Poisson cluster processes.** Let `S` be a weakly locally compact σ-compact R₁
+space with a countably generated σ-algebra containing the open sets. If the clusters charge
+every measurable set `A` with compact closure from centres of finite measure, `∫ K(c, {ξ | ξ(A)
+≠ 0}) Λ(dc) < ∞`, then there is a probability
 measure on the pairs (configuration of centres and clusters, point measure on `S`) under which the
 first component is a Poisson random measure with intensity `Λ ⊗ₘ K`, the second is almost surely the
 superposition of its clusters, and the second is a Poisson cluster process with centre measure `Λ`

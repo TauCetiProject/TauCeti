@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
-public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Probability.RandomMeasure.AeEq
 
@@ -99,7 +98,7 @@ theorem IsPoissonRandomMeasure.ae_exists_lintegral_eq_natCast (h : IsPoissonRand
     (h.map hk).ae_isIntegerValued_restrict (measurableSet_singleton 0).compl hA] with ω hω hlt hint
   have : IsFiniteMeasure (((N ω).map k).restrict {0}ᶜ) := isFiniteMeasure_restrict.2 hlt.ne
   obtain ⟨n, hn⟩ := hint.exists_lintegral_eq_natCast (g := fun n : ℕ ↦ (n : ℝ≥0∞))
-    (ae_of_all _ fun n ↦ ⟨n, rfl⟩)
+    (ae_of_all _ fun n ↦ ⟨n, rfl⟩) (measure_ne_top _ _)
   refine ⟨n, ?_⟩
   rw [lintegral_congr_ae hω, ← hn, setLIntegral_eq_of_support_subset (by simp),
     lintegral_map (by fun_prop) hk]
