@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Continuous
+public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Integral.Indicator
 
 /-!
-# Continuity of the measure of a moving half-space
+# Measures of half-spaces
+
+## Continuity in the half-space
 
 We give a continuity criterion for the measure of sets defined by a varying strict inequality.
 For a finite measure on a real inner product space with measurable open sets, it shows that the
@@ -19,6 +24,20 @@ mass of an open half-space varies continuously with its normal and offset wherev
 set is null.
 This lets one apply topological existence theorems to families of cuts, even when the normal
 vanishes and the offset is nonzero.
+
+## Centrally symmetric measures
+
+Let `μ` be a measure invariant under the point reflection in `c`. The reflection exchanges the
+half-spaces `{x | b < ⟪a, x⟫}` and `{x | ⟪a, x⟫ < 2 ⟪a, c⟫ - b}`, so they have equal mass
+(`MeasureTheory.MeasurePreserving.measure_setOf_lt_inner_eq_of_pointReflection`). In particular
+every hyperplane through `c` has equal mass on its two open sides. If `μ` is finite and `c` lies in
+its support, no other hyperplane does
+(`MeasureTheory.MeasurePreserving.measure_setOf_inner_lt_eq_iff_of_pointReflection`).
+
+A measure invariant under translations and negation, such as an additive Haar measure, is invariant
+under every point reflection (`MeasureTheory.measurePreserving_pointReflection`). Its restriction to
+a set symmetric about an interior point `c`, such as a ball, is bisected exactly by the hyperplanes
+through `c` (`MeasureTheory.MeasurePreserving.restrict_setOf_inner_lt_eq_iff_of_pointReflection`).
 -/
 
 public section
@@ -63,3 +82,98 @@ theorem continuousAt_measure_setOf_lt_inner {E : Type*} [SeminormedAddCommGroup 
   · simpa only [eq_comm] using hp
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory
+
+/-- A measure on a commutative group which is invariant under translations and negation is invariant
+under every point reflection. -/
+theorem measurePreserving_pointReflection {G : Type*} [AddCommGroup G] [MeasurableSpace G]
+    [MeasurableAdd G] [MeasurableNeg G] (μ : Measure G) [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
+    (c : G) : MeasurePreserving (Equiv.pointReflection c) μ μ := by
+  convert μ.measurePreserving_sub_left (c + c) using 1
+  ext x
+  rw [Equiv.pointReflection_apply, vsub_eq_sub, vadd_eq_add, sub_add_eq_add_sub]
+
+namespace MeasurePreserving
+
+open Measure Topology
+
+/-- A measurable point reflection is a measurable embedding, as it is its own inverse. -/
+private lemma measurableEmbedding_pointReflection {G : Type*} [AddCommGroup G] [MeasurableSpace G]
+    {c : G} (h : Measurable (Equiv.pointReflection c)) :
+    MeasurableEmbedding (Equiv.pointReflection c) :=
+  MeasurableEquiv.measurableEmbedding
+    ⟨Equiv.pointReflection c, h, by rwa [Equiv.pointReflection_symm]⟩
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  {μ : Measure E} {c : E}
+
+/-- For a measure invariant under the point reflection in `c`, the open half-spaces
+`{x | b < ⟪a, x⟫}` and `{x | ⟪a, x⟫ < 2 ⟪a, c⟫ - b}`, mirror images of each other in `c`, have
+equal measure. -/
+theorem measure_setOf_lt_inner_eq_of_pointReflection
+    (hμ : MeasurePreserving (Equiv.pointReflection c) μ μ) (a : E) (b : ℝ) :
+    μ {x | b < inner ℝ a x} = μ {x | inner ℝ a x < 2 * inner ℝ a c - b} := by
+  rw [← hμ.measure_preimage_emb (measurableEmbedding_pointReflection hμ.measurable)]
+  congr 1
+  ext x
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, Equiv.pointReflection_apply, vsub_eq_sub,
+    vadd_eq_add, inner_add_right, inner_sub_right]
+  constructor <;> intro h <;> linarith
+
+/-- Let `μ` be a finite measure invariant under the point reflection in a point `c` of its
+support. The two open sides of `{x | ⟪a, x⟫ = b}` have equal measure exactly when this set contains
+`c`. For `a ≠ 0` it is a hyperplane; for `a = 0` the two sides are the empty set and the whole
+space when `b ≠ 0`, and both empty when `b = 0`. -/
+theorem measure_setOf_inner_lt_eq_iff_of_pointReflection [OpensMeasurableSpace E]
+    [IsFiniteMeasure μ] (hμ : MeasurePreserving (Equiv.pointReflection c) μ μ)
+    (hc : c ∈ μ.support) {a : E} {b : ℝ} :
+    μ {x | inner ℝ a x < b} = μ {x | b < inner ℝ a x} ↔ inner ℝ a c = b := by
+  -- If `c` lies strictly on the lower side, that side contains the mirror image of the upper one
+  -- and, disjoint from it, an open slab around `c`.
+  have key (a : E) (b : ℝ) (h : inner ℝ a c < b) :
+      μ {x | b < inner ℝ a x} < μ {x | inner ℝ a x < b} := by
+    have hcont : Continuous fun x : E ↦ inner ℝ a x := continuous_const.inner continuous_id
+    let U : Set E := {x | 2 * inner ℝ a c - b < inner ℝ a x} ∩ {x | inner ℝ a x < b}
+    have hU : IsOpen U :=
+      (isOpen_lt continuous_const hcont).inter (isOpen_lt hcont continuous_const)
+    have hcU : c ∈ U := ⟨by simp only [Set.mem_ofPred_eq]; linarith, h⟩
+    have hpos : 0 < μ U := (mem_support_iff_forall c).1 hc U (hU.mem_nhds hcU)
+    rw [hμ.measure_setOf_lt_inner_eq_of_pointReflection]
+    calc μ {x | inner ℝ a x < 2 * inner ℝ a c - b}
+        < μ {x | inner ℝ a x < 2 * inner ℝ a c - b} + μ U :=
+          ENNReal.lt_add_right (measure_ne_top _ _) hpos.ne'
+      _ = μ ({x | inner ℝ a x < 2 * inner ℝ a c - b} ∪ U) :=
+          (measure_union (Set.disjoint_left.2 fun x (hx : inner ℝ a x < _)
+            (hxU : x ∈ U) ↦ lt_asymm hx hxU.1) hU.measurableSet).symm
+      _ ≤ μ {x | inner ℝ a x < b} := measure_mono <| Set.union_subset
+          (fun x hx ↦ by simp only [Set.mem_ofPred_eq] at hx ⊢; linarith) Set.inter_subset_right
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rcases lt_trichotomy (inner ℝ a c) b with hlt | heq | hgt
+    · exact absurd h (key a b hlt).ne'
+    · exact heq
+    · have := key (-a) (-b) (by simpa using hgt)
+      simp only [inner_neg_left, neg_lt_neg_iff] at this
+      exact absurd h this.ne
+  · rw [hμ.measure_setOf_lt_inner_eq_of_pointReflection, h, two_mul, add_sub_cancel_right]
+
+/-- Let `μ` be a measure invariant under the point reflection in a point `c` of its support, and let
+`s` be a neighbourhood of `c` of finite measure which is its own mirror image in `c`, such as a ball
+with centre `c`. The two open sides of `{x | ⟪a, x⟫ = b}` cut off equal parts of `s` exactly when
+this set contains `c`. -/
+theorem restrict_setOf_inner_lt_eq_iff_of_pointReflection [OpensMeasurableSpace E]
+    (hμ : MeasurePreserving (Equiv.pointReflection c) μ μ) (hc : c ∈ μ.support) {s : Set E}
+    (hμs : μ s ≠ ⊤) (hs : Equiv.pointReflection c ⁻¹' s = s) (hcs : s ∈ 𝓝 c) {a : E} {b : ℝ} :
+    μ.restrict s {x | inner ℝ a x < b} = μ.restrict s {x | b < inner ℝ a x} ↔
+      inner ℝ a c = b := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
+  refine measure_setOf_inner_lt_eq_iff_of_pointReflection (c := c) ?_ ?_
+  · simpa only [hs] using
+      hμ.restrict_preimage_emb (measurableEmbedding_pointReflection hμ.measurable) s
+  · exact (mem_support_iff_forall c).2 fun U hU ↦
+      ((mem_support_iff_forall c).1 hc _ (Filter.inter_mem hU hcs)).trans_le
+        (le_restrict_apply s U)
+
+end MeasurePreserving
+
+end MeasureTheory
