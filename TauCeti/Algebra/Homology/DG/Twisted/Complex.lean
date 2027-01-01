@@ -44,6 +44,11 @@ Right modules are represented as left modules over `Aᵐᵒᵖ`, so `α · a` is
 * `TauCeti.twistedDifferential`: the differential `D` of the twisted complex of a matrix.
 * `TauCeti.twistedCochainComplex`: the twisted complex as a cochain complex of `R`-modules.
 * `TauCeti.TwistingCocycle.twistedCochainComplex`: the same for a twisting cocycle.
+* `TauCeti.twistedCochainComplexIsoOfEquiv`: a linear equivalence `(P → M) ≃ N` carrying the
+  twisted differential to an endomorphism `D` of `N`, and the total degrees to a grading of `N`,
+  identifies the twisted complex with the complex of `D`; `D` then squares to zero
+  (`TauCeti.apply_apply_eq_zero_of_equiv_twistedDifferential`), and the identification is natural
+  (`TauCeti.twistedCochainComplexIsoOfEquiv_hom_naturality`).
 * `TauCeti.TwistingCocycle.twistedCochainComplexCoeff`: the coefficient of a generator in a chain
   of the twisted complex of a twisting cocycle.
 * `TauCeti.TwistingCocycle.twistedCochainComplexGenerator`: the generator `x` of the twisted
@@ -559,6 +564,93 @@ theorem mem_range_twistedCochainComplex_d_of_twistedDifferential_eq {n n' : ℤ}
     (hv : twistedDifferential m ℳ dM v = twistedCochainComplexXEquiv hm htw hM n' f) :
     f ∈ LinearMap.range ((twistedCochainComplex hm htw hM).d n n').hom :=
   mem_range_gradedCochainComplex_d_of_eq hn f hv
+
+section IsoOfEquiv
+
+variable {N : Type (max uP uM)} [AddCommGroup N] [Module R N] {G : ℤ → Submodule R N}
+  {D : N →ₗ[R] N} {hdeg : LinearMap.IsHomogeneous D G G 1} {hsq : ∀ n (c : G n), D (D c) = 0}
+  (Φ : (P → M) ≃ₗ[R] N) (he : ∀ g, Φ (twistedDifferential m ℳ dM g) = D (Φ g))
+  (hG : ∀ n, (twistedTotalGrading ℳ ind n).map (Φ : (P → M) →ₗ[R] N) = G n)
+
+include hm htw hM he in
+/-- An endomorphism `D` identified with the twisted differential by a linear equivalence squares to
+zero. -/
+theorem apply_apply_eq_zero_of_equiv_twistedDifferential (c : N) : D (D c) = 0 := by
+  obtain ⟨g, rfl⟩ := Φ.surjective c
+  rw [← he, ← he, twistedDifferential_sq_zero m dM hm htw hM, map_zero]
+
+/-- **Twisted complexes along linear equivalences.** If a linear equivalence `Φ : (P → M) ≃ N`
+carries the twisted differential to the endomorphism `D` of `N`, and the functions of each total
+degree `n` onto the submodule `G n`, then it gives an isomorphism from the twisted complex to the
+complex of `D` graded by `G`. -/
+noncomputable def twistedCochainComplexIsoOfEquiv :
+    twistedCochainComplex hm htw hM ≅ gradedCochainComplex G D hdeg hsq :=
+  -- The twisted complex is by definition the graded complex of the twisted differential.
+  gradedCochainComplexIsoOfEquiv Φ
+    (LinearMap.isHomogeneous_def.2 fun n _ hg ↦ by
+      rw [add_zero, ← hG]
+      exact Submodule.mem_map_of_mem hg)
+    (LinearMap.isHomogeneous_def.2 fun n _ hc ↦ by
+      rw [add_zero, LinearEquiv.coe_toLinearMap, ← Submodule.mem_map_equiv, hG]
+      exact hc)
+    fun _ g ↦ (he g).symm
+
+/-- On the chains of degree `n`, the isomorphism `twistedCochainComplexIsoOfEquiv` is `Φ`. -/
+@[simp]
+theorem gradedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f (n : ℤ)
+    (g : (twistedCochainComplex hm htw hM).X n) :
+    (gradedCochainComplexXEquiv n
+        (((twistedCochainComplexIsoOfEquiv (hdeg := hdeg) (hsq := hsq) hm htw hM Φ he hG).hom.f
+          n).hom g) : N) =
+      Φ (twistedCochainComplexXEquiv hm htw hM n g) :=
+  -- `twistedCochainComplexXEquiv` is by definition the identification of the terms of the graded
+  -- complex of the twisted differential.
+  gradedCochainComplexXEquiv_gradedCochainComplexIsoOfEquiv_hom_f_apply _ _ _ _ n g
+
+/-- On the chains of degree `n`, the inverse of the isomorphism `twistedCochainComplexIsoOfEquiv`
+is the inverse of `Φ`. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_inv_f (n : ℤ)
+    (c : (gradedCochainComplex G D hdeg hsq).X n) :
+    (twistedCochainComplexXEquiv hm htw hM n
+        (((twistedCochainComplexIsoOfEquiv hm htw hM Φ he hG).inv.f n).hom c) : P → M) =
+      Φ.symm (gradedCochainComplexXEquiv n c : N) :=
+  -- `twistedCochainComplexXEquiv` is by definition the identification of the terms of the graded
+  -- complex of the twisted differential.
+  gradedCochainComplexXEquiv_gradedCochainComplexIsoOfEquiv_inv_f_apply _ _ _ _ n c
+
+/-- **Naturality of `twistedCochainComplexIsoOfEquiv`.** Let `α` be a morphism of twisted complexes
+of `m`, with coefficients in `M` and in `M'`, acting on the functions `P → M` as the linear map
+`a`, and `β` a morphism of graded complexes acting as the linear map `b`. If `b ∘ Φ = Φ' ∘ a`,
+then the isomorphisms `twistedCochainComplexIsoOfEquiv` of `Φ` and `Φ'` carry `α` to `β`. -/
+theorem twistedCochainComplexIsoOfEquiv_hom_naturality {M' : Type uM} [AddCommGroup M']
+    [Module R M'] [Module Aᵐᵒᵖ M'] [IsScalarTower R Aᵐᵒᵖ M'] [SMulCommClass R Aᵐᵒᵖ M']
+    {ℳ' : ℤ → Submodule R M'} [DirectSum.Decomposition ℳ'] {dM' : M' →ₗ[R] M'}
+    [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ']
+    (hM' : IsDGRightModule h ℳ' dM') {N' : Type (max uP uM)} [AddCommGroup N'] [Module R N']
+    {G' : ℤ → Submodule R N'} {D' : N' →ₗ[R] N'} {hdeg' : LinearMap.IsHomogeneous D' G' G' 1}
+    {hsq' : ∀ n (c : G' n), D' (D' c) = 0} (Φ' : (P → M') ≃ₗ[R] N')
+    (he' : ∀ g, Φ' (twistedDifferential m ℳ' dM' g) = D' (Φ' g))
+    (hG' : ∀ n, (twistedTotalGrading ℳ' ind n).map (Φ' : (P → M') →ₗ[R] N') = G' n)
+    {α : twistedCochainComplex hm htw hM ⟶ twistedCochainComplex hm htw hM'}
+    {β : gradedCochainComplex G D hdeg hsq ⟶ gradedCochainComplex G' D' hdeg' hsq'}
+    (a : (P → M) →ₗ[R] P → M') (b : N →ₗ[R] N')
+    (hα : ∀ n g, (twistedCochainComplexXEquiv hm htw hM' n ((α.f n).hom g) : P → M') =
+      a (twistedCochainComplexXEquiv hm htw hM n g))
+    (hβ : ∀ n c, (gradedCochainComplexXEquiv n ((β.f n).hom c) : N') =
+      b (gradedCochainComplexXEquiv n c))
+    (hab : ∀ g, b (Φ g) = Φ' (a g)) :
+    α ≫ (twistedCochainComplexIsoOfEquiv hm htw hM' Φ' he' hG').hom =
+      (twistedCochainComplexIsoOfEquiv hm htw hM Φ he hG).hom ≫ β :=
+  by
+    ext n g
+    refine (gradedCochainComplexXEquiv n).injective (Subtype.ext ?_)
+    simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
+    -- Both composites send `g` to `Φ' (a g) = b (Φ g)`.
+    rw [gradedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f, hα, hβ,
+      gradedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f, hab]
+
+end IsoOfEquiv
 
 end SqZero
 

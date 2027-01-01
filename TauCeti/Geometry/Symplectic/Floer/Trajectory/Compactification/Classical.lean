@@ -241,18 +241,12 @@ theorem pullbackFiberEquiv_classicalAction_floerBarraudCorneaCocycle_m
         fun h0 ↦ hq (by rw [← hε x y hne hxy, h0, MonoidAlgebra.single_zero])]
     simp only [map_sum, Finset.unop_sum, LinearMap.sum_apply]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
-    -- A loop class acts on the fibre by the transport along the inverse class.
-    rw [MonoidAlgebra.lift_single, unop_smul, LocalCoefficientSystem.fiberRightAction_apply,
-      unop_op, MooreLoopSpace.fundamentalGroupHom_apply, inv_inv, LinearMap.smul_apply, map_smul,
-      LocalCoefficientSystem.monodromyRepresentation_apply, ← hε x y hne hxy,
-      mk_toPath_floerLoopEvaluation_floerModuliSpaceRecord]
-    have key := LocalCoefficientSystem.pullbackFiberEquiv_transport_cast
-      (X := TopCat.of C(AddCircle (1 : ℝ), M)) θ (hθ x) (hθ y) L q.pathClass v
-    rw [LocalCoefficientSystem.transport_apply] at key
-    rw [Path.Homotopic.Quotient.asHom_fromPath]
-    -- `FundamentalGroupoid.fromPath` reads a path class as a morphism of the fundamental groupoid,
-    -- which is the same term, so the goal is `key` multiplied by the weight.
-    exact congrArg _ key
+    -- A loop class acts on the fibre by the transport along the inverse class, and the loop of `q`
+    -- is the image of its path class.
+    rw [MooreLoopSpace.fundamentalGroupHom_apply, unop_lift_fiberRightAction_single_inv_fromPath,
+      mk_toPath_floerLoopEvaluation_floerModuliSpaceRecord, ← hε x y hne hxy, LinearMap.smul_apply,
+      map_smul, LinearEquiv.coe_toLinearMap,
+      LocalCoefficientSystem.pullbackFiberEquiv_transport_cast]
   · rw [LocalCoefficientSystem.twistedBoundaryMap_of_ne_add_one _ _ _ hxy, LinearMap.zero_apply,
       classicalAction_eq_zero L (loopChainToGroupAlgebra_eq_zero_of_mem (i := ind y - ind x + 1)
         (by omega) ((floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
@@ -298,8 +292,10 @@ theorem twistedBoundary_twistedBoundary_pullback
           ((LocalCoefficientSystem.pullback (X := TopCat.of C(AddCircle (1 : ℝ), M)) θ).obj L) ind
           (fun _ _ ↦ FloerModuliSpace.pathClass) ε a) =
       0 :=
-  TwistingCocycle.apply_apply_eq_zero_of_piCongrRight_twistedDifferential _
-    (isDGRightModule_fiber L)
+  apply_apply_eq_zero_of_equiv_twistedDifferential
+    (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S).mem_graded
+    (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S).twisting
+    (isDGRightModule_fiber L) _
     (piCongrRight_pullbackFiberEquiv_twistedDifferential_eq_twistedBoundary hω hωe hH hHper hJ
       hJper hJt hJ₀ hc hnd hdense hθ hind S hε L) a
 
@@ -320,7 +316,12 @@ noncomputable def dgFloerComplexClassicalIso :
         (fun _ _ ↦ FloerModuliSpace.pathClass) ε
         (twistedBoundary_twistedBoundary_pullback hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
           hind S hε L) :=
-  TwistingCocycle.twistedCochainComplexIsoOfPiCongrRight _ (isDGRightModule_fiber L)
+  -- The DG Floer complex is by definition the twisted complex of the Barraud–Cornea cocycle, and
+  -- `twistedComplex` the graded complex of the boundary with local coefficients.
+  twistedCochainComplexIsoOfEquiv
+    (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S).mem_graded
+    (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S).twisting
+    (isDGRightModule_fiber L) _
     (piCongrRight_pullbackFiberEquiv_twistedDifferential_eq_twistedBoundary hω hωe hH hHper hJ
       hJper hJt hJ₀ hc hnd hdense hθ hind S hε L)
     (map_piCongrRight_twistedTotalGrading_trivialGrading _)
@@ -341,11 +342,8 @@ theorem twistedComplexXEquiv_dgFloerComplexClassicalIso_hom_f (n : ℤ)
           (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S).mem_graded
           (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S).twisting
           (isDGRightModule_fiber L) n g).val x) :=
-  congrFun (TwistingCocycle.gradedCochainComplexXEquiv_twistedCochainComplexIsoOfPiCongrRight_hom_f
-    _ (isDGRightModule_fiber L)
-    (piCongrRight_pullbackFiberEquiv_twistedDifferential_eq_twistedBoundary hω hωe hH hHper hJ
-      hJper hJt hJ₀ hc hnd hdense hθ hind S hε L)
-    (map_piCongrRight_twistedTotalGrading_trivialGrading _) n g) x
+  -- `twistedComplexXEquiv` is by definition `gradedCochainComplexXEquiv` of `twistedComplex`.
+  congrFun (gradedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f _ _ _ _ _ _ n g) x
 
 /-- On the chains of degree `n`, the inverse of the isomorphism
 `TauCeti.SmoothTwoForm.dgFloerComplexClassicalIso` is at each orbit `x` the inverse of the
@@ -366,11 +364,8 @@ theorem twistedCochainComplexXEquiv_dgFloerComplexClassicalIso_inv_f (n : ℤ)
           L).inv.f n).hom b)).val x =
       (LocalCoefficientSystem.pullbackFiberEquiv (X := TopCat.of C(AddCircle (1 : ℝ), M)) θ (hθ x)
         L).symm ((LocalCoefficientSystem.twistedComplexXEquiv _ n b).val x) :=
-  congrFun (TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfPiCongrRight_inv_f
-    _ (isDGRightModule_fiber L)
-    (piCongrRight_pullbackFiberEquiv_twistedDifferential_eq_twistedBoundary hω hωe hH hHper hJ
-      hJper hJt hJ₀ hc hnd hdense hθ hind S hε L)
-    (map_piCongrRight_twistedTotalGrading_trivialGrading _) n b) x
+  -- `twistedComplexXEquiv` is by definition `gradedCochainComplexXEquiv` of `twistedComplex`.
+  congrFun (twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_inv_f _ _ _ _ _ _ n b) x
 
 /-- **The comparison is natural in the local system.** For a morphism `η : L ⟶ L'` of local systems
 on `Y`, the isomorphisms `TauCeti.SmoothTwoForm.dgFloerComplexClassicalIso` carry the map of DG
@@ -386,32 +381,23 @@ theorem dgFloerComplexClassicalIso_hom_naturality {L' : LocalCoefficientSystem.{
     (dgFloerComplexClassicalIso hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ hind S hε L).hom ≫
       LocalCoefficientSystem.twistedComplexMap _ _
         ((LocalCoefficientSystem.pullback (X := TopCat.of C(AddCircle (1 : ℝ), M)) θ).map η) :=
-  LocalCoefficientSystem.twistedComplex_hom_ext fun n g ↦ funext fun x ↦ by
-    -- The source of the functor's map is the DG Floer complex of `L` only up to unfolding the two
-    -- functors, so the equation is assembled from the component formulas by `Eq.trans`. On the
-    -- left, the functor's map applies `classicalDGLocalSystemMap η` to the coefficients.
-    refine (twistedComplexXEquiv_dgFloerComplexClassicalIso_hom_f hω hωe hH hHper hJ hJper hJt
-      hJ₀ hc hnd hdense hθ hind S hε L' n ((((dgFloerComplexFunctor hω hωe hH hHper hJ hJper hJt hJ₀
-        hc hnd hdense hθ S).map ((classicalDGLocalSystemFunctor R y₀).map η)).f n).hom g)
-          x).trans <|
-      (congrArg (fun g' : contractiblePeriodicSolutions
-            (fun t ↦ ω.hamiltonianVectorField (H t)) 1 → L'.obj (FundamentalGroupoid.mk y₀) ↦
-          LocalCoefficientSystem.pullbackFiberEquiv (X := TopCat.of C(AddCircle (1 : ℝ), M)) θ
-            (hθ x) L' (g' x))
-        (TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply
-          (m := floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S)
-          (isDGRightModule_fiber L) (isDGRightModule_fiber L') (classicalDGLocalSystemMap η) n
-          g)).trans ?_
-    -- On the right, the map of Floer complexes applies `θ^* η` after the identification for `L`.
-    refine Eq.trans ?_
-      (LocalCoefficientSystem.twistedComplexXEquiv_twistedComplexMap_f _ _ _ n _ x).symm
-    exact (congrArg _ (classicalDGLocalSystemMap_apply η _)).trans <|
-      (LocalCoefficientSystem.pullbackFiberEquiv_naturality
-        (X := TopCat.of C(AddCircle (1 : ℝ), M)) θ (hθ x) η _).symm.trans <|
-      congrArg (((LocalCoefficientSystem.pullback (X := TopCat.of C(AddCircle (1 : ℝ), M)) θ).map
-          η).app (FundamentalGroupoid.mk (orbitCircleLoop x)))
-        (twistedComplexXEquiv_dgFloerComplexClassicalIso_hom_f hω hωe hH hHper hJ hJper hJt hJ₀
-          hc hnd hdense hθ hind S hε L n g x).symm
+  -- The functor's map is by definition `twistedCochainComplexMap` of `classicalDGLocalSystemMap η`,
+  -- which applies `η` at `y₀` to every coefficient, and the map of Floer complexes applies `θ^* η`
+  -- at every orbit. The identification of the fibres commutes with `η`.
+  twistedCochainComplexIsoOfEquiv_hom_naturality _ _ _ _ _ _ _ _ _ _
+    (LinearMap.compLeft ((classicalDGLocalSystemMap η).toLinearMap.restrictScalars R) _)
+    (LinearMap.piMap fun x : contractiblePeriodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ↦
+      (((LocalCoefficientSystem.pullback (X := TopCat.of C(AddCircle (1 : ℝ), M)) θ).map η).app
+        (FundamentalGroupoid.mk (orbitCircleLoop x))).hom)
+    (fun n g ↦ TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply
+      (m := floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S)
+      (isDGRightModule_fiber L) (isDGRightModule_fiber L') (classicalDGLocalSystemMap η) n g)
+    (fun n c ↦ funext fun x ↦
+      LocalCoefficientSystem.twistedComplexXEquiv_twistedComplexMap_f _ _ _ n c x)
+    fun g ↦ funext fun x ↦ (LocalCoefficientSystem.pullbackFiberEquiv_naturality
+      (X := TopCat.of C(AddCircle (1 : ℝ), M)) θ (hθ x) η (g x)).trans
+        (congrArg _ (classicalDGLocalSystemMap_apply η (g x)).symm)
 
 end Action
 

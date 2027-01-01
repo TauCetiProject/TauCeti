@@ -35,6 +35,8 @@ source's Definition 1.8 in degree zero).
 
 * `TauCeti.isDGRightModule_fiber`: the fiber is a DG right module, with the trivial grading and
   zero differential.
+* `TauCeti.unop_lift_fiberRightAction_single_inv_fromPath`: the inverse of a loop class acts on the
+  fiber by the transport along the loop.
 * `TauCeti.classicalDGLocalSystemMap_injective`: on a path-connected space, a morphism of local
   systems is determined by the induced morphism of DG local systems.
 
@@ -52,7 +54,29 @@ open MulOpposite DirectSum
 
 namespace TauCeti
 
-universe u w
+universe u v w
+
+section LoopAction
+
+open CategoryTheory
+
+variable {R : Type u} [CommRing R] {X : TopCat.{v}} {x : X}
+
+/-- **A loop class acts by transport.** In the group ring, the monomial `r · [p]⁻¹` of the inverse
+of the class of a loop `p` at `x` acts on the fibre at `x` as `r` times the transport along `p`. -/
+theorem unop_lift_fiberRightAction_single_inv_fromPath (L : LocalCoefficientSystem.{u, v, w} R X)
+    (p : Path.Homotopic.Quotient x x) (r : R) :
+    (MonoidAlgebra.lift R (Module.End R (L.obj (FundamentalGroupoid.mk x)))ᵐᵒᵖ
+        (FundamentalGroup X x) (LocalCoefficientSystem.fiberRightAction L)
+        (MonoidAlgebra.single (FundamentalGroup.fromPath p)⁻¹ r)).unop =
+      r • (LocalCoefficientSystem.transport L p).toLinearMap := by
+  ext a
+  rw [MonoidAlgebra.lift_single, unop_smul, LocalCoefficientSystem.fiberRightAction_apply, unop_op,
+    inv_inv, LinearMap.smul_apply, LinearMap.smul_apply,
+    LocalCoefficientSystem.monodromyRepresentation_apply, LinearEquiv.coe_toLinearMap,
+    LocalCoefficientSystem.transport_apply, Path.Homotopic.Quotient.asHom_fromPath]
+
+end LoopAction
 
 section Action
 

@@ -57,6 +57,9 @@ theorem pullbackFiberEquiv_symm_apply (hx : f x = y) (L : LocalCoefficientSystem
 /-- When `f x = y` holds by definition, the identification of the fibres is the identity. -/
 theorem pullbackFiberEquiv_rfl (L : LocalCoefficientSystem.{u, v₂, w} R Y)
     (a : L.obj (FundamentalGroupoid.mk (f x))) : pullbackFiberEquiv f rfl L a = a :=
+  -- `pullbackFiberEquiv f rfl L` unfolds to the transport along `(refl (f x)).cast rfl rfl`, which
+  -- reduces to `refl (f x)` through the quotient map (`Path.Homotopic.Quotient.cast_rfl_rfl`); the
+  -- fibre of `f^* L` at `x` is by definition that of `L` at `f x`, so `transport_refl` applies.
   congrArg (fun e : _ ≃ₗ[R] _ ↦ e a) (transport_refl L (f x))
 
 /-- When `f x = y` holds by definition, the inverse identification of the fibres is the
