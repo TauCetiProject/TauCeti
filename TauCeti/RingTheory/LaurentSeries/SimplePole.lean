@@ -32,6 +32,9 @@ instance by `(ζ + X) ^ a - 1` for an `a`-th root of unity `ζ`, where `a` is a 
   `TauCeti.LaurentSeries.isUnit_ofPowerSeries_C_add_X_pow_sub_one_of_isRoot_cyclotomic`: if `m` is a
   unit and `ζ` is a root of the cyclotomic polynomial `Φ_m`, then `(ζ + X) ^ a - 1` is a unit power
   series for `m ∤ a`, and a unit of the ring of Laurent series for every unit `a`.
+* `TauCeti.LaurentSeries.constantCoeff_eq_and_coeff_one_eq_of_X_mul_mul_eq`,
+  `TauCeti.LaurentSeries.two_mul_natCast_mul_constantCoeff_eq`: the constant term that follows the
+  simple pole in these quotients.
 -/
 
 public section
@@ -62,6 +65,27 @@ theorem exists_eq_single_add_of_X_mul_mul_eq {R : Type*} [Semiring R] {f : R⸨X
   nth_rw 1 [hf, eq_X_mul_shift_add_const p]
   rw [map_add, map_mul, ofPowerSeries_X, ofPowerSeries_C, mul_add, ← mul_assoc, hs, one_mul, hpr,
     HahnSeries.C_apply, single_mul_single, add_zero, one_mul, add_comm]
+
+/-- **The first two terms after multiplication by a power series with a simple zero.** If
+`X v (r X⁻¹ + g)` is the power series `c`, then `c(0) = v(0) r` and the linear coefficient of `c` is
+`v₁ r + v(0) g(0)`, where `v₁` is the linear coefficient of `v`. -/
+theorem constantCoeff_eq_and_coeff_one_eq_of_X_mul_mul_eq {R : Type*} [CommSemiring R]
+    {v g c : R⟦X⟧} {r : R}
+    (h : ofPowerSeries ℤ R (X * v) * (single (-1) r + ofPowerSeries ℤ R g) = ofPowerSeries ℤ R c) :
+    constantCoeff c = constantCoeff v * r ∧
+      PowerSeries.coeff 1 c = PowerSeries.coeff 1 v * r + constantCoeff v * constantCoeff g := by
+  have hc : c = v * PowerSeries.C r + X * (v * g) := by
+    apply HahnSeries.ofPowerSeries_injective (Γ := ℤ)
+    have hX : ofPowerSeries ℤ R X * single (-1) r = ofPowerSeries ℤ R (PowerSeries.C r) := by
+      rw [ofPowerSeries_X, ofPowerSeries_C, single_mul_single, one_mul, add_neg_cancel,
+        HahnSeries.C_apply]
+    rw [← h, map_add, map_mul, map_mul, mul_add, mul_right_comm, hX, map_mul, map_mul]
+    ring
+  rw [hc]
+  constructor
+  · simp
+  · rw [map_add, PowerSeries.coeff_mul_C, ← zero_add 1, coeff_succ_X_mul]
+    simp
 
 /-- A Laurent series is `r X⁻¹` plus a power series exactly when it has no coefficients below `X⁻¹`
 and its residue is `r`. -/
@@ -124,5 +148,46 @@ theorem exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq {R : Type*} [CommRing
     · rw [mul_pow_sub_one ha0, hζ]
   rw [hvc]
   linear_combination -constantCoeff c * hpow - ζ ^ (a - 1) * hr
+
+/-- **The constant term after division by `(ζ + X) ^ a - 1`** for `ζ ^ a = 1`. If
+`((ζ + X) ^ a - 1) (r X⁻¹ + g)` is a power series `c` with linear coefficient `c₁`, then
+`a g(0) = ζ c₁ - (a - 1) c(0) / 2`, written here without denominators. -/
+theorem two_mul_natCast_mul_constantCoeff_eq {R : Type*} [CommRing R] {ζ : R} {a : ℕ}
+    (hζ : ζ ^ a = 1) {r : R} {g c : R⟦X⟧}
+    (h : ofPowerSeries ℤ R ((PowerSeries.C ζ + X) ^ a - 1) *
+      (single (-1) r + ofPowerSeries ℤ R g) = ofPowerSeries ℤ R c) :
+    2 * (a * constantCoeff g) =
+      2 * (ζ * PowerSeries.coeff 1 c) - (a - 1) * constantCoeff c := by
+  have hco (k : ℕ) : PowerSeries.coeff k ((PowerSeries.C ζ + X) ^ a) =
+      ζ ^ (a - k) * (a.choose k : R) := by
+    have h := Polynomial.coeff_X_add_C_pow ζ a k
+    rw [← Polynomial.coeff_coe] at h
+    simpa [add_comm] using h
+  obtain ⟨v, hv⟩ : X ∣ (PowerSeries.C ζ + X) ^ a - 1 := X_dvd_iff.2 (by simp [hζ])
+  have hv0 : constantCoeff v = ζ ^ (a - 1) * a := by
+    have := congrArg (PowerSeries.coeff 1) hv
+    rw [map_sub, hco, ← zero_add 1, coeff_succ_X_mul] at this
+    simpa [PowerSeries.coeff_one] using this.symm
+  have hv1 : PowerSeries.coeff 1 v = ζ ^ (a - 2) * (a.choose 2 : R) := by
+    have := congrArg (PowerSeries.coeff 2) hv
+    rw [map_sub, hco, ← one_add_one_eq_two, coeff_succ_X_mul] at this
+    simpa [PowerSeries.coeff_one] using this.symm
+  rw [hv] at h
+  obtain ⟨h0, h1⟩ := constantCoeff_eq_and_coeff_one_eq_of_X_mul_mul_eq h
+  rw [h0, h1, hv0, hv1]
+  have hch : (a.choose 2 : R) * 2 = a * (a - 1) := by
+    rcases a with _ | a
+    · simp
+    · have h := Nat.add_one_mul_choose_eq a 1
+      rw [Nat.choose_one_right] at h
+      have h' := congrArg (Nat.cast (R := R)) h
+      push_cast at h' ⊢
+      linear_combination -h'
+  rcases a with _ | _ | a
+  · simp
+  · rw [zero_add, pow_one] at hζ
+    simp [hζ]
+  · simp only [show a + 1 + 1 - 2 = a by omega, show a + 1 + 1 - 1 = a + 1 by omega]
+    linear_combination (-2 * ((a + 1 + 1 : ℕ) : R) * constantCoeff g) * hζ - ζ ^ (a + 1) * r * hch
 
 end TauCeti.LaurentSeries
