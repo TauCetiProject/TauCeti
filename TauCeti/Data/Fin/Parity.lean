@@ -8,13 +8,12 @@ module
 public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fintype.Card
-public import Mathlib.Logic.Equiv.Basic
 
 /-!
 # Parity on initial segments
 
 The odd indices of `Fin n` are in bijection with the indices of `Fin (n / 2)`. In particular
-`Fin.oddFinEquiv` numbers the odd elements of `Fin n` by `(i - 1) / 2`. A Boolean sequence
+`Fin.oddFinEquiv` numbers the odd elements of `Fin n` by `i / 2`. A Boolean sequence
 on `Fin (k + 1)` whose consecutive values differ takes its initial value exactly at the even
 indices (`Fin.apply_eq_apply_zero_iff_even`).
 -/

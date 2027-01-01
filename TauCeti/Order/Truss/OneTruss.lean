@@ -925,6 +925,7 @@ def IsOpen [Fintype T] [Nonempty T] (t : OneTruss T) : Prop :=
 /-- A 1-truss is open if and only if both of its frame-endpoints are regular. -/
 lemma isOpen_iff [Fintype T] [Nonempty T] :
     t.IsOpen ↔ t.endMin ∈ t.reg ∧ t.endMax ∈ t.reg :=
+  -- Unfold the definition of openness.
   Iff.rfl
 
 /-- An open 1-truss has no singular frame-minimum. -/
@@ -969,6 +970,7 @@ lemma isOpen_iff_dim_eq_one_and_odd_card [Fintype T] [Nonempty T] :
     omega
 
 /-- An open coordinate 1-truss is `𝕋(n, 1)` with `n` odd. -/
+@[simp]
 lemma isOpen_coord_iff {n : ℕ} {d : Fin 2} [NeZero n] :
     (coord n d).IsOpen ↔ d = 1 ∧ Odd n := by
   rw [isOpen_iff_dim_eq_one_and_odd_card, coord_dim_endMin, Coord.card]
@@ -1019,7 +1021,7 @@ lemma card_eq_two_mul_card_sing_add_one [Fintype T] [Nonempty T] (h : t.IsOpen) 
 
 /-- The numbering of a singular element of an open 1-truss is half its frame position. -/
 @[simp]
-lemma openSingEquivFin_val [Fintype T] [Nonempty T] (h : t.IsOpen) {k : ℕ}
+lemma val_openSingEquivFin [Fintype T] [Nonempty T] (h : t.IsOpen) {k : ℕ}
     (hk : Fintype.card T = 2 * k + 1) (a : t.sing) :
     (t.openSingEquivFin h hk a : ℕ) = (t.framePos (t.toFrame a.val) : ℕ) / 2 := by
   simp only [openSingEquivFin, Equiv.trans_apply, finCongr_apply, Fin.val_cast,
@@ -1033,7 +1035,7 @@ lemma framePos_openSingEquivFin_symm [Fintype T] [Nonempty T] (h : t.IsOpen) {k 
     (hk : Fintype.card T = 2 * k + 1) (i : Fin k) :
     (t.framePos (t.toFrame ((t.openSingEquivFin h hk).symm i).val) : ℕ) = 2 * i + 1 := by
   have hodd := (t.mem_sing_iff_odd_framePos h.1).1 ((t.openSingEquivFin h hk).symm i).property
-  have hval := t.openSingEquivFin_val h hk ((t.openSingEquivFin h hk).symm i)
+  have hval := t.val_openSingEquivFin h hk ((t.openSingEquivFin h hk).symm i)
   rw [Equiv.apply_symm_apply] at hval
   rw [Nat.odd_iff] at hodd
   omega
@@ -1045,7 +1047,7 @@ lemma openSingEquivFin_le_iff [Fintype T] [Nonempty T] (h : t.IsOpen) {k : ℕ}
       t.toFrame a.val ≤ t.toFrame b.val := by
   have ha := (t.mem_sing_iff_odd_framePos h.1).1 a.property
   have hb := (t.mem_sing_iff_odd_framePos h.1).1 b.property
-  rw [Fin.le_iff_val_le_val, openSingEquivFin_val, openSingEquivFin_val, ← t.framePos.le_iff_le,
+  rw [Fin.le_iff_val_le_val, val_openSingEquivFin, val_openSingEquivFin, ← t.framePos.le_iff_le,
     Fin.le_iff_val_le_val]
   rw [Nat.odd_iff] at ha hb
   omega

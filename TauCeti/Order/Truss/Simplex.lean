@@ -55,9 +55,11 @@ open OneTruss
 namespace Open
 
 /-- Numbering of the singular elements of an open object of `TBord`. -/
-noncomputable def singEquivFin (X : Open) : X.obj.truss.sing ≃ Fin (length X.obj) :=
+noncomputable def singEquivFin (X : Open) : X.obj.truss.sing ≃ Fin (X.length) :=
   X.obj.truss.openSingEquivFin (isOpen_truss X)
-    (card_carrier_eq_two_mul_length_add_one X.property)
+    (by
+      rw [length_eq_singCard]
+      exact card_carrier_eq_two_mul_singCard_add_one X.property)
 
 /-- The numbering of the singular elements of an open object of `TBord` reflects and preserves the
 frame order. -/
@@ -69,19 +71,19 @@ lemma singEquivFin_le_iff (X : Open) {a b : X.obj.truss.sing} :
 /-- The numbering of a singular element of an open object of `TBord` is half its frame
 position. -/
 @[simp]
-lemma singEquivFin_val (X : Open) (a : X.obj.truss.sing) :
+lemma val_singEquivFin (X : Open) (a : X.obj.truss.sing) :
     (singEquivFin X a : ℕ) = (X.obj.truss.framePos (X.obj.truss.toFrame a.val) : ℕ) / 2 :=
-  X.obj.truss.openSingEquivFin_val (isOpen_truss X) _ a
+  X.obj.truss.val_openSingEquivFin (isOpen_truss X) _ a
 
 /-- The `i`-th singular element of an open object of `TBord` has frame position `2i + 1`. -/
-lemma framePos_singEquivFin_symm (X : Open) (i : Fin (length X.obj)) :
+lemma framePos_singEquivFin_symm (X : Open) (i : Fin (X.length)) :
     (X.obj.truss.framePos
       (X.obj.truss.toFrame ((singEquivFin X).symm i).val) : ℕ) = 2 * i + 1 :=
   X.obj.truss.framePos_openSingEquivFin_symm (isOpen_truss X) _ i
 
 /-- The monotone map of finite ordinals underlying a bordism of open 1-trusses. -/
 noncomputable def singOrderHom {X Y : Open} (f : X ⟶ Y) :
-    Fin (length X.obj) →o Fin (length Y.obj) where
+    Fin (X.length) →o Fin (Y.length) where
   toFun i :=
     singEquivFin Y (f.hom.isBordism.singFun ((singEquivFin X).symm i))
   monotone' i j hij := by
@@ -97,7 +99,7 @@ lemma singOrderHom_singEquivFin {X Y : Open} (f : X ⟶ Y) (a : X.obj.truss.sing
     ((singEquivFin X).symm_apply_apply a))
 
 /-- The monotone map underlying a bordism of open 1-trusses, evaluated at an arbitrary index. -/
-lemma singOrderHom_apply {X Y : Open} (f : X ⟶ Y) (i : Fin (length X.obj)) :
+lemma singOrderHom_apply {X Y : Open} (f : X ⟶ Y) (i : Fin (X.length)) :
     singOrderHom f i =
       singEquivFin Y (f.hom.isBordism.singFun ((singEquivFin X).symm i)) :=
   -- This is the defining function of `singOrderHom`.
@@ -112,13 +114,13 @@ lemma singFun_eq_singEquivFin_symm_singOrderHom {X Y : Open} (f : X ⟶ Y) (a : 
 
 /-- The singular function of an open 1-truss determined by a monotone map of finite ordinals. -/
 private noncomputable def singFunOfSingOrderHom {X Y : Open}
-    (g : Fin (length X.obj) →o Fin (length Y.obj)) : X.obj.truss.sing → Y.obj.truss.sing :=
+    (g : Fin (X.length) →o Fin (Y.length)) : X.obj.truss.sing → Y.obj.truss.sing :=
   fun a => (singEquivFin Y).symm (g (singEquivFin X a))
 
 /-- The map of singular elements induced by a monotone map of finite ordinals is a singular function
 when the source is open. -/
 private lemma isSingFun_singFunOfSingOrderHom {X Y : Open}
-    (g : Fin (length X.obj) →o Fin (length Y.obj)) :
+    (g : Fin (X.length) →o Fin (Y.length)) :
     X.obj.truss.IsSingFun Y.obj.truss (singFunOfSingOrderHom g) :=
   IsSingFun.of_monotone_of_isOpen (isOpen_truss X) fun {_ _} hab =>
     (singEquivFin_le_iff Y).1 <| by
@@ -127,14 +129,14 @@ private lemma isSingFun_singFunOfSingOrderHom {X Y : Open}
 /-- A monotone map of finite ordinals determines a bordism of the corresponding open
 1-trusses. -/
 noncomputable def homOfSingOrderHom {X Y : Open}
-    (g : Fin (length X.obj) →o Fin (length Y.obj)) : X ⟶ Y :=
+    (g : Fin (X.length) →o Fin (Y.length)) : X ⟶ Y :=
   ObjectProperty.homMk ⟨_, (isSingFun_singFunOfSingOrderHom g).isBordism⟩
 
 /-- The bordism induced by a monotone map of finite ordinals has the corresponding singular
 function. -/
 @[simp]
 lemma singFun_homOfSingOrderHom {X Y : Open}
-    (g : Fin (length X.obj) →o Fin (length Y.obj)) (a : X.obj.truss.sing) :
+    (g : Fin (X.length) →o Fin (Y.length)) (a : X.obj.truss.sing) :
     (homOfSingOrderHom g).hom.isBordism.singFun a =
       (singEquivFin Y).symm (g (singEquivFin X a)) :=
   congrFun (isSingFun_singFunOfSingOrderHom g).singFun_isBordism a
@@ -142,7 +144,7 @@ lemma singFun_homOfSingOrderHom {X Y : Open}
 /-- Every monotone map of finite ordinals is the map underlying the bordism it induces. -/
 @[simp]
 lemma singOrderHom_homOfSingOrderHom {X Y : Open}
-    (g : Fin (length X.obj) →o Fin (length Y.obj)) :
+    (g : Fin (X.length) →o Fin (Y.length)) :
     singOrderHom (homOfSingOrderHom g) = g := by
   ext i
   simp [singOrderHom]
@@ -172,7 +174,7 @@ lemma singOrderHom_comp {X Y Z : Open} (f : X ⟶ Y) (g : Y ⟶ Z) :
 category with `k` elements, and a bordism to its singular function. -/
 @[expose]
 noncomputable def toAugmentedSimplexCategory : Open ⥤ _root_.AugmentedSimplexCategory where
-  obj X := TauCeti.AugmentedSimplexCategory.ofCard (length X.obj)
+  obj X := TauCeti.AugmentedSimplexCategory.ofCard (X.length)
   map f := TauCeti.AugmentedSimplexCategory.homOfOrderHom (singOrderHom f)
   map_id X := by
     rw [singOrderHom_id]
@@ -183,7 +185,7 @@ noncomputable def toAugmentedSimplexCategory : Open ⥤ _root_.AugmentedSimplexC
 
 @[simp]
 lemma toAugmentedSimplexCategory_obj (X : Open) :
-    toAugmentedSimplexCategory.obj X = TauCeti.AugmentedSimplexCategory.ofCard (length X.obj) :=
+    toAugmentedSimplexCategory.obj X = TauCeti.AugmentedSimplexCategory.ofCard (X.length) :=
   (rfl)
 
 /-- The functor to the augmented simplex category sends a bordism to the morphism given by its
@@ -206,12 +208,12 @@ instance : toAugmentedSimplexCategory.Faithful where
       simpa only [toAugmentedSimplexCategory_map,
         TauCeti.AugmentedSimplexCategory.homEquivOrderHom_homOfOrderHom] using
         congrArg (TauCeti.AugmentedSimplexCategory.homEquivOrderHom
-          (length X.obj) (length Y.obj)) h
+          (X.length) (Y.length)) h
     rw [← homOfSingOrderHom_singOrderHom f, ← homOfSingOrderHom_singOrderHom g, hfg]
 
 instance : toAugmentedSimplexCategory.Full where
   map_surjective {X Y} φ := by
-    let e := TauCeti.AugmentedSimplexCategory.homEquivOrderHom (length X.obj) (length Y.obj)
+    let e := TauCeti.AugmentedSimplexCategory.homEquivOrderHom (X.length) (Y.length)
     refine ⟨homOfSingOrderHom (e φ), ?_⟩
     have hφ : TauCeti.AugmentedSimplexCategory.homOfOrderHom (e φ) = φ := by
       simpa only [e, TauCeti.AugmentedSimplexCategory.homEquivOrderHom_symm_apply] using
@@ -251,13 +253,13 @@ lemma equivAugmentedSimplexCategory_inverse_obj (Y : _root_.AugmentedSimplexCate
     rw [← equivAugmentedSimplexCategory_functor]
     exact ⟨equivAugmentedSimplexCategory.counitIso.app Y⟩
   have hY := _root_.AugmentedSimplexCategory.skeletal he
-  have hl : length (equivAugmentedSimplexCategory.inverse.obj Y).obj =
+  have hl : (equivAugmentedSimplexCategory.inverse.obj Y).length =
       _root_.AugmentedSimplexCategory.card Y := by
     have := congrArg _root_.AugmentedSimplexCategory.card hY
     rwa [toAugmentedSimplexCategory_obj, TauCeti.AugmentedSimplexCategory.card_ofCard] at this
   apply ObjectProperty.FullSubcategory.ext
-  rw [ofLength_obj, ← hl]
-  exact eq_openOfLength_length (equivAugmentedSimplexCategory.inverse.obj Y).property
+  rw [ofLength_obj, ← hl, length_eq_singCard]
+  exact eq_openOfLength_singCard (equivAugmentedSimplexCategory.inverse.obj Y).property
 
 /-! ### The regular function -/
 
@@ -284,7 +286,8 @@ theorem framePos_regFun_div_two {X Y : Open} (f : X ⟶ Y) (b : Y.obj.truss.reg)
         (X.obj.truss.toFrame (f.hom.isBordism.regFun b : X.obj.Carrier)) : ℕ) / 2 =
       (TauCeti.SimplexCategory.cutOrderHom (singOrderHom f)
         ⟨(Y.obj.truss.framePos (Y.obj.truss.toFrame (b : Y.obj.Carrier)) : ℕ) / 2,
-          Nat.lt_succ_of_le (Y.obj.framePos_div_two_le_length b)⟩ : ℕ) := by
+          Nat.lt_succ_of_le (by
+            simpa only [length_eq_singCard] using Y.obj.framePos_div_two_le_singCard b)⟩ : ℕ) := by
   have hrel : X.obj.truss.singRel Y.obj.truss f.hom.isBordism.singFun
       (f.hom.isBordism.regFun b) b :=
     f.hom.isBordism.rel_iff_singRel.1 (f.hom.isBordism.rel_regFun b)
@@ -293,11 +296,14 @@ theorem framePos_regFun_div_two {X Y : Open} (f : X ⟶ Y) (b : Y.obj.truss.reg)
   refine congrArg Fin.val
     ((TauCeti.SimplexCategory.eq_cutOrderHom_apply_iff (singOrderHom f) _
       ⟨_, Nat.lt_succ_of_le
-        (X.obj.framePos_div_two_le_length (f.hom.isBordism.regFun b : X.obj.Carrier))⟩).2 ?_)
+        (by
+          rw [length_eq_singCard]
+          exact X.obj.framePos_div_two_le_singCard
+            (f.hom.isBordism.regFun b : X.obj.Carrier))⟩).2 ?_)
   intro i
   obtain ⟨c, rfl⟩ := (singEquivFin X).surjective i
   rw [singOrderHom_singEquivFin]
-  simp only [Fin.lt_def, Fin.val_castSucc, singEquivFin_val]
+  simp only [Fin.lt_def, Fin.val_castSucc, val_singEquivFin]
   have hco := framePos_mod_two_eq_one_of_mem_sing X c
   have hfco := framePos_mod_two_eq_one_of_mem_sing Y (f.hom.isBordism.singFun c)
   have h := singRel_iff.1 hrel c

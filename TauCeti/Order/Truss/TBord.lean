@@ -207,6 +207,43 @@ noncomputable def isInitialTrivialOpen : IsInitial trivialOpen :=
       trivialOpen.truss.IsSingFun Y.truss isEmptyElim).isBordism⟩)
     fun _ _ => Hom.ext_singFun <| funext isEmptyElim
 
+/-- The number of singular elements of an object of `TBord`. -/
+noncomputable def singCard (X : TBord) : ℕ :=
+  Nat.card X.truss.sing
+
+lemma singCard_def (X : TBord) : singCard X = Nat.card X.truss.sing :=
+  (rfl)
+
+/-- Half the frame position of an element is at most the number of singular elements
+of its object. -/
+lemma framePos_div_two_le_singCard (X : TBord) (a : X.Carrier) :
+    (X.truss.framePos (X.truss.toFrame a) : ℕ) / 2 ≤ singCard X := by
+  let e := X.truss.toFrame.trans X.truss.framePos.toEquiv
+  let d := (X.truss.dim X.truss.endMin : ℕ)
+  let pos (i : Fin ((e a : ℕ) / 2)) : Fin (Fintype.card X.Carrier) :=
+    ⟨2 * i + d, by
+      have hi := i.isLt
+      have hd : d < 2 := (X.truss.dim X.truss.endMin).isLt
+      omega⟩
+  let sing (i : Fin ((e a : ℕ) / 2)) : X.truss.sing :=
+    ⟨e.symm (pos i), by
+      have hp : X.truss.framePos (X.truss.toFrame (e.symm (pos i))) = pos i :=
+        e.apply_symm_apply (pos i)
+      rw [OneTruss.mem_sing_iff, ← Fin.val_eq_zero_iff,
+        X.truss.val_dim_eq_add_framePos_mod_two, hp]
+      -- The offset makes the sum with the initial dimension even.
+      change (d + (2 * (i : ℕ) + d)) % 2 = 0
+      omega⟩
+  have hinj : Function.Injective sing := by
+    intro i j h
+    have hpos : pos i = pos j :=
+      e.symm.injective (congrArg Subtype.val h)
+    have hval : 2 * (i : ℕ) + d = 2 * (j : ℕ) + d := congrArg Fin.val hpos
+    exact Fin.ext (by omega)
+  -- Express the bound using the frame equivalence used to define `sing`.
+  change (e a : ℕ) / 2 ≤ singCard X
+  simpa only [Nat.card_fin, singCard_def] using Nat.card_le_card_of_injective sing hinj
+
 end TBord
 
 /-! ### The open subcategory of `TBord` -/
@@ -220,6 +257,7 @@ def IsOpen : ObjectProperty TBord := fun X => X.truss.IsOpen
 
 /-- An object of `TBord` is open if and only if its underlying 1-truss is open. -/
 lemma isOpen_iff_isOpen_truss (X : TBord) : X.IsOpen ↔ X.truss.IsOpen :=
+  -- Unfold openness of the bordism object.
   Iff.rfl
 
 /-- An object of `TBord` is open if and only if its first element is regular and it has an
@@ -250,72 +288,43 @@ lemma openOfLength_zero : openOfLength 0 = trivialOpen :=
   TBord.ext ((openOfLength_card 0).trans trivialOpen_card.symm)
     ((openOfLength_dim 0).trans trivialOpen_dim.symm)
 
-/-- The length of an object of `TBord`: the number of its singular elements. For an open
-object this is the length of the corresponding open 1-truss. -/
-noncomputable def length (X : TBord) : ℕ :=
-  Nat.card X.truss.sing
-
-lemma length_def (X : TBord) : length X = Nat.card X.truss.sing :=
-  (rfl)
-
-/-- Half the frame position of an element of `TBord` is at most the object's length. -/
-lemma framePos_div_two_le_length (X : TBord) (a : X.Carrier) :
-    (X.truss.framePos (X.truss.toFrame a) : ℕ) / 2 ≤ length X := by
-  let e := X.truss.toFrame.trans X.truss.framePos.toEquiv
-  let d := (X.truss.dim X.truss.endMin : ℕ)
-  let pos (i : Fin ((e a : ℕ) / 2)) : Fin (Fintype.card X.Carrier) :=
-    ⟨2 * i + d, by
-      have hi := i.isLt
-      have hd : d < 2 := (X.truss.dim X.truss.endMin).isLt
-      omega⟩
-  let sing (i : Fin ((e a : ℕ) / 2)) : X.truss.sing :=
-    ⟨e.symm (pos i), by
-      have hp : X.truss.framePos (X.truss.toFrame (e.symm (pos i))) = pos i :=
-        e.apply_symm_apply (pos i)
-      rw [OneTruss.mem_sing_iff, ← Fin.val_eq_zero_iff,
-        X.truss.val_dim_eq_add_framePos_mod_two, hp]
-      -- The offset makes the sum with the initial dimension even.
-      change (d + (2 * (i : ℕ) + d)) % 2 = 0
-      omega⟩
-  have hinj : Function.Injective sing := by
-    intro i j h
-    have hpos : pos i = pos j :=
-      e.symm.injective (congrArg Subtype.val h)
-    have hval : 2 * (i : ℕ) + d = 2 * (j : ℕ) + d := congrArg Fin.val hpos
-    exact Fin.ext (by omega)
-  -- Express the bound using the frame equivalence used to define `sing`.
-  change (e a : ℕ) / 2 ≤ length X
-  simpa only [Nat.card_fin, length_def] using Nat.card_le_card_of_injective sing hinj
-
 /-- The open 1-truss `𝕋(2k + 1, 1)` has length `k`. -/
 @[simp]
-lemma length_openOfLength (k : ℕ) : length (openOfLength k) = k := by
+lemma singCard_openOfLength (k : ℕ) : singCard (openOfLength k) = k := by
   have h : Fintype.card (openOfLength k).Carrier = 2 * k + 1 := Coord.card
-  simpa [length] using (openOfLength k).truss.card_sing_of_card_eq (isOpen_openOfLength k) h
+  simpa [singCard] using (openOfLength k).truss.card_sing_of_card_eq (isOpen_openOfLength k) h
 
 /-- An open object of `TBord` of length `k` has `2k + 1` elements. -/
-lemma card_eq_two_mul_length_add_one {X : TBord} (h : X.IsOpen) :
-    X.card = 2 * length X + 1 := by
-  simpa [length, Coord.card] using X.truss.card_eq_two_mul_card_sing_add_one h
+lemma card_eq_two_mul_singCard_add_one {X : TBord} (h : X.IsOpen) :
+    X.card = 2 * singCard X + 1 := by
+  simpa only [singCard_def, Coord.card] using
+    X.truss.card_eq_two_mul_card_sing_add_one ((isOpen_iff_isOpen_truss X).1 h)
 
 /-- The first element of an open object of `TBord` is regular. -/
 lemma dim_eq_one_of_isOpen {X : TBord} (h : X.IsOpen) : X.dim = 1 :=
   ((isOpen_iff X).1 h).1
 
 /-- An open object of `TBord` is the open 1-truss of its length. -/
-lemma eq_openOfLength_length {X : TBord} (h : X.IsOpen) : X = openOfLength (length X) :=
-  TBord.ext (card_eq_two_mul_length_add_one h) (dim_eq_one_of_isOpen h)
+lemma eq_openOfLength_singCard {X : TBord} (h : X.IsOpen) : X = openOfLength (singCard X) :=
+  TBord.ext (card_eq_two_mul_singCard_add_one h) (dim_eq_one_of_isOpen h)
 
 /-- The carrier of an open object of `TBord` of length `k` has `2k + 1` elements. -/
-lemma card_carrier_eq_two_mul_length_add_one {X : TBord} (h : X.IsOpen) :
-    Fintype.card X.Carrier = 2 * length X + 1 := by
-  rw [Coord.card, card_eq_two_mul_length_add_one h]
+lemma card_carrier_eq_two_mul_singCard_add_one {X : TBord} (h : X.IsOpen) :
+    Fintype.card X.Carrier = 2 * singCard X + 1 := by
+  rw [Coord.card, card_eq_two_mul_singCard_add_one h]
 
 /-- The full subcategory of open 1-trusses in `TBord`. -/
 abbrev Open : Type :=
   IsOpen.FullSubcategory
 
 namespace Open
+
+/-- The length of an open 1-truss, given by its number of singular elements. -/
+noncomputable def length (X : Open) : ℕ :=
+  X.obj.singCard
+
+lemma length_eq_singCard (X : Open) : X.length = X.obj.singCard :=
+  (rfl)
 
 /-- The open 1-truss of length `k`, as an object of the open subcategory. -/
 def ofLength (k : ℕ) : Open :=
@@ -325,8 +334,9 @@ def ofLength (k : ℕ) : Open :=
 lemma ofLength_obj (k : ℕ) : (ofLength k).obj = openOfLength k :=
   (rfl)
 
-lemma length_ofLength (k : ℕ) : length (ofLength k).obj = k :=
-  length_openOfLength k
+@[simp]
+lemma length_ofLength (k : ℕ) : (ofLength k).length = k := by
+  rw [length_eq_singCard, ofLength_obj, singCard_openOfLength]
 
 /-- The underlying 1-truss of an object of the open subcategory is open. -/
 lemma isOpen_truss (X : Open) : X.obj.truss.IsOpen :=
@@ -337,7 +347,7 @@ lemma isOpen_truss (X : Open) : X.obj.truss.IsOpen :=
 lemma isEmpty_hom_ofLength_one_zero : IsEmpty (ofLength 1 ⟶ ofLength 0) := by
   refine ⟨fun f => ?_⟩
   have hcard (k : ℕ) : Nat.card (ofLength k).obj.truss.sing = k :=
-    (length_def _).symm.trans (length_ofLength k)
+    (singCard_def _).symm.trans ((length_eq_singCard _).symm.trans (length_ofLength k))
   have hpos : 0 < Nat.card (ofLength 1).obj.truss.sing := by
     rw [hcard]
     exact Nat.one_pos
