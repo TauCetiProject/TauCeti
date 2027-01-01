@@ -52,7 +52,7 @@ components in `Q'` converge `h'`-adically
 
 * `TauCeti.QHodge.IsRationalComparison.isRationalComparison_glue`: the glued ring is a comparison
   datum for `D`, if `Q'` is precomplete.
-* `TauCeti.QHodge.IsRationalComparison.bijective_quotientMap_pullbackFst`: if `Q'` is
+* `TauCeti.QHodge.IsRationalComparison.quotientMap_pullbackFst_bijective`: if `Q'` is
   precomplete and `K' = D' + K`, the glued ring agrees with `Q'` modulo every element that becomes
   invertible in `K⟦X⟧`.
 * `TauCeti.QHodge.naiveFiltration_glue_ideal`: the naive filtration of the glued ring is a pullback,
@@ -307,7 +307,7 @@ omit [Algebra D D'] [Algebra D K] H' E in
 Let `Q'` be `h'`-adically precomplete, and suppose that `K'` is the sum of the images of `D'` and
 `K`. Then the projection to `Q'` is an isomorphism modulo `s`. For the arithmetic square `s` can be
 any nonzero integer. -/
-theorem bijective_quotientMap_pullbackFst (H' : IsRationalComparison h' π' c')
+theorem quotientMap_pullbackFst_bijective (H' : IsRationalComparison h' π' c')
     [IsPrecomplete (Ideal.span {h'}) Q']
     (hK : ∀ z, ∃ a b, algebraMap D' K' a + algebraMap K K' b = z) {s : Glue K c'}
     (hs : IsUnit (s : Q' × K⟦X⟧).2) :
@@ -326,7 +326,7 @@ theorem bijective_quotientMap_pullbackFst (H' : IsRationalComparison h' π' c')
       (by simp [Ideal.map_top]) (by simpa [Ideal.map_top] using hK) (by simp)
     exact ⟨(y, -u), by simpa using hyu⟩
   rw [← hfst]
-  exact S.bijective_quotientMap (by simpa [hsnd] using hs)
+  exact S.quotientMap_bijective (by simpa [hsnd] using hs)
 
 /-- **The glued filtration is a `q`-deformation of `F` if the filtration of `Q'` is one of `F'`.**
 Let `Q'` be `h'`-adically precomplete. Suppose that `F` is saturated, that it maps into `F'`, and

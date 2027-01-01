@@ -49,7 +49,7 @@ coefficients `map f` acts on the constant coefficient.
   `R →+* S` is mapping it to `S`.
 * `PowerSeries.constantCoeff_map`: a change of coefficients `map f` acts on the constant
   coefficient by `f`, as `MvPowerSeries.constantCoeff_map` does for multivariate power series.
-* `PowerSeries.injective_pi_map`: a family of coefficient maps that is jointly injective on `R` is
+* `PowerSeries.pi_map_injective`: a family of coefficient maps that is jointly injective on `R` is
   jointly injective on `R⟦X⟧`.
 * `PowerSeries.map_symm_map` and `PowerSeries.map_map_symm` cancel inverse coefficient changes.
 * `PowerSeries.mapAlgHom_id`, `PowerSeries.mapAlgHom_comp`: the change of coefficients along
@@ -266,7 +266,7 @@ theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
 
 /-- A power series is determined by its images under a family of coefficient maps if the
 coefficients are determined by theirs. For one map this is `PowerSeries.map_injective`. -/
-theorem injective_pi_map {ι : Type*} {S : ι → Type*} [∀ i, Semiring (S i)] {f : ∀ i, R →+* S i}
+theorem pi_map_injective {ι : Type*} {S : ι → Type*} [∀ i, Semiring (S i)] {f : ∀ i, R →+* S i}
     (hf : Function.Injective (RingHom.pi f)) :
     Function.Injective (RingHom.pi fun i ↦ map (f i)) := fun φ ψ h ↦ by
   ext n

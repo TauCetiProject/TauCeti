@@ -49,11 +49,11 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 * `TauCeti.exactSquare_self`: the identity square of a ring is exact.
 * `TauCeti.ExactSquare.symm`: the two sides of an exact square can be exchanged.
 * `TauCeti.ExactSquare.lift`, `TauCeti.ExactSquare.ringHom_ext`: an exact square is cartesian. Its
-  corner `R` is the ring `RingHom.pullback` (`TauCeti.ExactSquare.bijective_pullbackLift`,
+  corner `R` is the ring `RingHom.pullback` (`TauCeti.ExactSquare.pullbackLift_bijective`,
   `TauCeti.ExactSquare.equivPullback`). Conversely, a cartesian square whose difference map is
-  surjective is exact (`TauCeti.exactSquare_of_bijective_pullbackLift`,
+  surjective is exact (`TauCeti.exactSquare_of_pullbackLift_bijective`,
   `TauCeti.exactSquare_pullback`).
-* `TauCeti.ExactSquare.bijective_quotientMap`: in an exact square `R → R₁`, `R₂ → L`, the map
+* `TauCeti.ExactSquare.quotientMap_bijective`: in an exact square `R → R₁`, `R₂ → L`, the map
   `R → R₁` is an isomorphism modulo every `s ∈ R` that becomes invertible in `R₂`.
 * `TauCeti.ExactSquare.powerSeries`: the square of power series rings of an exact square is exact.
 * `TauCeti.exactSquare_of_isCoprime`: for coprime `f g : R`, the Zariski square
@@ -149,7 +149,7 @@ section Lift
 
 /-- An exact square is cartesian: the map from `R` to the pullback of `R₁` and `R₂` over `L` is
 bijective. -/
-theorem ExactSquare.bijective_pullbackLift (h : ExactSquare R R₁ R₂ L) :
+theorem ExactSquare.pullbackLift_bijective (h : ExactSquare R R₁ R₂ L) :
     Function.Bijective ((algebraMap R₁ L).pullbackLift (algebraMap R₂ L)
       (algebraMap R R₁) (algebraMap R R₂) (RingHom.ext h.algebraMap_eq)) := by
   refine ⟨fun _ _ hxy ↦ h.injective (by simpa using congr(($hxy : R₁ × R₂))), fun x ↦ ?_⟩
@@ -158,8 +158,8 @@ theorem ExactSquare.bijective_pullbackLift (h : ExactSquare R R₁ R₂ L) :
 
 /-- A commutative square is exact if the map from `R` to the pullback of `R₁` and `R₂` over `L` is
 bijective and every element of `L` is a difference of images of elements of `R₁` and `R₂`. The
-converse is `ExactSquare.bijective_pullbackLift`. -/
-theorem exactSquare_of_bijective_pullbackLift
+converse is `ExactSquare.pullbackLift_bijective`. -/
+theorem exactSquare_of_pullbackLift_bijective
     {hc : (algebraMap R₁ L).comp (algebraMap R R₁) = (algebraMap R₂ L).comp (algebraMap R R₂)}
     (hb : Function.Bijective ((algebraMap R₁ L).pullbackLift (algebraMap R₂ L) _ _ hc))
     (hs : Function.Surjective fun x : R₁ × R₂ ↦ algebraMap R₁ L x.1 - algebraMap R₂ L x.2) :
@@ -187,7 +187,7 @@ theorem exactSquare_pullback {R₁ R₂ L : Type*} [CommRing R₁] [CommRing R�
   let _ := (f.pullbackSnd g).toAlgebra
   let _ := f.toAlgebra
   let _ := g.toAlgebra
-  refine exactSquare_of_bijective_pullbackLift
+  refine exactSquare_of_pullbackLift_bijective
     (hc := by simpa only [RingHom.algebraMap_toAlgebra] using f.pullback_comm_sq g) ?_
     (by simpa only [RingHom.algebraMap_toAlgebra] using hs)
   simpa only [RingHom.algebraMap_toAlgebra, RingHom.pullbackLift_pullbackFst_pullbackSnd,
@@ -196,7 +196,7 @@ theorem exactSquare_pullback {R₁ R₂ L : Type*} [CommRing R₁] [CommRing R�
 /-- The corner `R` of an exact square is the pullback of `R₁` and `R₂` over `L`. -/
 noncomputable def ExactSquare.equivPullback (h : ExactSquare R R₁ R₂ L) :
     R ≃+* (algebraMap R₁ L).pullback (algebraMap R₂ L) :=
-  .ofBijective _ h.bijective_pullbackLift
+  .ofBijective _ h.pullbackLift_bijective
 
 @[simp]
 theorem ExactSquare.coe_equivPullback_apply (h : ExactSquare R R₁ R₂ L) (r : R) :
@@ -286,7 +286,7 @@ theorem ExactSquare.comap_span_singleton_algebraMap (h : ExactSquare R R₁ R₂
 
 /-- In an exact square `R → R₁`, `R₂ → L`, if `s ∈ R` becomes invertible in `R₂`, then `R → R₁` is
 an isomorphism modulo `s`. -/
-theorem ExactSquare.bijective_quotientMap (h : ExactSquare R R₁ R₂ L) {s : R}
+theorem ExactSquare.quotientMap_bijective (h : ExactSquare R R₁ R₂ L) {s : R}
     (hs : IsUnit (algebraMap R R₂ s)) :
     Function.Bijective (Ideal.quotientMap ((Ideal.span {s}).map (algebraMap R R₁))
       (algebraMap R R₁) Ideal.le_comap_map) :=

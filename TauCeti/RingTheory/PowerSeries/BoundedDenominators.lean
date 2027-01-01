@@ -122,7 +122,7 @@ theorem HasCoeffwiseUniformDenominators.existsUnique_map_comp_eq [∀ i, Semirin
     simp only [map_mul, map_one] at this
     simp only [coeff_map, coeff_mk, map_mul, ← mul_assoc, this]
     simp [hφD, hd]
-  have hinj := PowerSeries.injective_pi_map hφ
+  have hinj := PowerSeries.pi_map_injective hφ
   -- Regard the given ring homomorphisms as `ℕ`-algebra homomorphisms. `RingHom.toNatAlgHom` does
   -- not apply, as its `ℕ`-algebra structure on `K'⟦X⟧` is not the one of a power series ring.
   let f (i : ι) : K'⟦X⟧ →ₐ[ℕ] (K i)⟦X⟧ :=

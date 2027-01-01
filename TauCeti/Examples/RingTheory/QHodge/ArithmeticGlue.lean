@@ -15,7 +15,7 @@ The case `D = ℤ` of the gluing in `TauCeti.RingTheory.QHodge.Glue`, for the fi
 arithmetic square of `ℤ` is exact (`TauCeti.exactSquare_int`). Gluing the trivial deformation
 `(∏ ℤ_p)⟦X⟧` of `∏ ℤ_p` with `ℚ⟦X⟧` along this square gives `ℤ⟦X⟧`, and the naive filtration of the
 glued ring is the `X`-adic one. Without the rational corner one only has a deformation of `∏ ℤ_p`,
-which is not `ℤ` (`TauCeti.not_surjective_algebraMap_pi_padicInt`).
+which is not `ℤ` (`TauCeti.algebraMap_pi_padicInt_not_surjective`).
 
 The product `∏ ℤ_p` is treated as one ring here. The construction of comparison data on a product
 from separate data at each prime, in `TauCeti.RingTheory.QHodge.Arithmetic`, is not used.

@@ -30,7 +30,7 @@ number and an element of `∏ ℤ_p`. This is the case `R = ℤ`, `R_p = ℤ_p` 
 ## Main results
 
 * `TauCeti.exactSquare_int`: the arithmetic square of `ℤ` is exact.
-* `TauCeti.not_surjective_algebraMap_pi_padicInt`: `ℤ → ∏ ℤ_p` is not surjective.
+* `TauCeti.algebraMap_pi_padicInt_not_surjective`: `ℤ → ∏ ℤ_p` is not surjective.
 -/
 
 public section
@@ -56,7 +56,7 @@ theorem exactSquare_int : ExactSquare ℤ (∀ p : Nat.Primes, ℤ_[p]) ℚ L :=
   · simpa using (PadicInt.pow_p_dvd_int_iff 1 x).1 (by simpa using hx)
 
 /-- The product of the `ℤ_p` alone is not `ℤ`: the rational corner is needed. -/
-theorem not_surjective_algebraMap_pi_padicInt :
+theorem algebraMap_pi_padicInt_not_surjective :
     ¬ Function.Surjective (algebraMap ℤ (∀ p : Nat.Primes, ℤ_[p])) := fun h ↦
   let p : Nat.Primes := ⟨2, Nat.prime_two⟩
   PadicInt.intCast_not_surjective (p := p) fun y ↦

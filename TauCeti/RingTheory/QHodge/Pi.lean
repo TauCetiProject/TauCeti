@@ -58,7 +58,7 @@ theorem isRationalComparison_pi (H : ∀ i, IsRationalComparison (h i) (π i) (c
     ext x
     rw [← Ideal.pi_span, Ideal.mem_pi]
     simp [RingHom.mem_ker, funext_iff, ← (H _).ker_eq]
-  map_self := injective_pi_map hφ <| funext fun i ↦ by
+  map_self := pi_map_injective hφ <| funext fun i ↦ by
     simpa [(H i).map_self] using congr($(hc' i) h)
   constantCoeff_apply x := hφ <| funext fun i ↦ by
     have := congr(constantCoeff ($(hc' i) x))
