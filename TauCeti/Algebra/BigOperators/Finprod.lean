@@ -964,8 +964,8 @@ theorem finprod_mem_ringHom_apply_eq_one {K R : Type*} [DivisionRing K] [CommSem
 
 end Set.Infinite
 
-/-- The product over a list without repetitions which contains every index at which the factor is not
-`1`. -/
+/-- The product over a list without repetitions which contains every index at which the factor is
+not `1`. -/
 @[to_additive /-- The sum over a list without repetitions which contains every index at which the
 summand is not `0`. -/]
 theorem List.Nodup.prod_map_eq_finprod {ι M : Type*} [CommMonoid M] {l : List ι} (hl : l.Nodup)

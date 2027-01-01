@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
@@ -110,15 +111,7 @@ namespace TensorProduct
 
 variable {R M M' N N' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module R N']
-
-/-- Exchanging the factors maps the image of `f ⊗ g` onto the image of `g ⊗ f`. -/
-@[simp]
-theorem comm_mem_range_map_iff (f : M →ₗ[R] M') (g : N →ₗ[R] N') {t : M' ⊗[R] N'} :
-    TensorProduct.comm R M' N' t ∈ LinearMap.range (map g f) ↔ t ∈ LinearMap.range (map f g) := by
-  rw [LinearMap.mem_range, LinearMap.mem_range, (TensorProduct.comm R M N).surjective.exists]
-  simp only [map_comm, EmbeddingLike.apply_eq_iff_eq]
-
-variable {ι : Type*} [Finite ι] {P P' : ι → Type*} [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)]
+  {ι : Type*} [Finite ι] {P P' : ι → Type*} [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)]
   [∀ i, AddCommMonoid (P' i)] [∀ i, Module R (P' i)]
 
 /-- **The image of a tensor product of linear maps, componentwise.** Let `e` and `e'` identify `N`

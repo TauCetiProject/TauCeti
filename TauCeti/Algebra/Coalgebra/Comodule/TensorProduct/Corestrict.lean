@@ -113,7 +113,7 @@ def Hom.tensorMapOfCorestrict (π : letI := Corestrict (M := M) f.toCoalgHom; Ho
   @Hom.mk _ _ _ _ _ _ _ _ _ _ (Corestrict (M := M ⊗[R] N) f.toCoalgHom) _ _ _
     (TensorProduct.map π.toLinearMap σ.toLinearMap) <| by
       rw [f.corestrict_tensor]
-      exact (Hom.tensorMap π σ).map_coact
+      simpa only [Hom.tensorMap_toLinearMap] using (Hom.tensorMap π σ).map_coact
 
 /-- The linear map of `TauCeti.Comodule.Hom.tensorMapOfCorestrict` is `π ⊗ σ`. -/
 @[simp]
@@ -148,7 +148,7 @@ def Hom.tensorMapToCorestrict (π : letI := Corestrict (M := M) f.toCoalgHom; Ho
   @Hom.mk _ _ _ _ _ _ _ _ _ _ _ _ _ (Corestrict (M := M ⊗[R] N) f.toCoalgHom)
     (TensorProduct.map π.toLinearMap σ.toLinearMap) <| by
       rw [f.corestrict_tensor]
-      exact (Hom.tensorMap π σ).map_coact
+      simpa only [Hom.tensorMap_toLinearMap] using (Hom.tensorMap π σ).map_coact
 
 /-- The linear map of `TauCeti.Comodule.Hom.tensorMapToCorestrict` is `π ⊗ σ`. -/
 @[simp]

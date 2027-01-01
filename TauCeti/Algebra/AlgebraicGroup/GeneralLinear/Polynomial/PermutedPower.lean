@@ -24,7 +24,8 @@ exterior products of representations of `L`, in which only finitely many weights
 
 ## Main results
 
-* `TauCeti.GeneralLinear.exists_forall_exists_isLeftResolution_permutedPower`: the resolutions.
+* `TauCeti.GeneralLinear.exists_forall_exists_isLeftResolution_sumsOfExternalTensors_permutedPower`:
+  the resolutions.
 
 ## References
 
@@ -57,8 +58,8 @@ modules, such that:
   of the inflations of `U` along the `i`-th projection.
 * For every homomorphism from a diagonalizable group to `(GLₙ^κ ⋊ Γ)^I` over `A`, for instance the
   inclusion of a product of diagonal tori, only finitely many weights occur in the resolution. -/
-theorem exists_forall_exists_isLeftResolution_permutedPower (R : Type u) [CommRing R] (n : ℕ)
-    (κ : Type*) [Finite κ] (Γ : Type u) [Group Γ] [Finite Γ] [MulAction Γ κ] :
+theorem exists_forall_exists_isLeftResolution_sumsOfExternalTensors_permutedPower (R : Type u)
+    [CommRing R] (n : ℕ) (κ : Type*) [Finite κ] (Γ : Type u) [Group Γ] [Finite Γ] [MulAction Γ κ] :
     letI H : CommHopfAlgCat R := .of R (action
       ((wreathTensorPower R (coordinateHopfAlgebra R n) κ).comp
         (SemidirectProduct.inr.comp (MulAction.toPermHom Γ κ)))).coordinateHopfAlgebra

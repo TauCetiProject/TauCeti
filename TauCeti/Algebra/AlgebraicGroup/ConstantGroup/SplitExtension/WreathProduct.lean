@@ -27,7 +27,7 @@ The product of copies of one subcoalgebra `S` of `H` is a subcoalgebra of the co
 `G ^ κ` which is stable under permutations of the factors. So the criterion
 `TauCeti.ConstantGroup.IsSplitExtension.containsEnoughFreeComodules_tensorThickHull` applies.
 
-For example, let `F'/F` be a separable extension of fields with Galois closure `K`, let `Γ` be the
+For example, let `F'/F` be a finite separable extension of fields with Galois closure `K`, let `Γ` be the
 Galois group of `K/F`, and let `κ` be the set of embeddings of `F'` in `K` over `F`. The dual group
 of the Weil restriction from `F'` to `F` of a split reductive group is a power `G ^ κ`, and
 `G ^ κ ⋊ Γ` is its L-group.
@@ -77,7 +77,6 @@ theorem exists_containsEnoughFreeComodules_tensorThickHull_wreathTensorPower
     containsEnoughFreeComodules_iff_exists_containsFreeComodulesOver.mpr fun T hT ↦
       (h T hT).imp fun _ hS ↦ ⟨hS.1, hS.2.2⟩
   have := hsplit.hasSplitFiniteSubcoalgebras
-  have := HasSplitFiniteSubcoalgebras.flat R H
   let φ := (wreathTensorPower R H κ).comp ψ
   let ρ : Representation R Γ (tensorPower R H κ) :=
     (AlgEquiv.toLinearMapHom R _).comp ((autToAlgEquiv (tensorPower R H κ)).comp φ)

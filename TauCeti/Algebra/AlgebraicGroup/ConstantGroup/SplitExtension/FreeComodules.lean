@@ -87,10 +87,12 @@ theorem coact_induced_mem_range_lTensor_cosetSubmodule (hρ : ∀ γ, S ≤ S.co
   rw [← LinearMap.lTensor_def]
   refine (mem_range_lTensor_induced_iff hs _).mpr fun γ ↦ ?_
   obtain ⟨t, ht⟩ := hM (inducedEquivPi M hs (basePointsRepresentation (H := C) _ (s δ) F) γ)
+  have hres : S.subtype ∘ₗ (ρ γ⁻¹).restrict (hρ γ⁻¹) = ρ γ⁻¹ ∘ₗ S.subtype := by
+    ext
+    simp
   refine ⟨((ρ γ⁻¹).restrict (hρ γ⁻¹)).lTensor M t, ?_⟩
   rw [f.lTensor_restrictMulRight_coact, h.rTensor_inducedEquivPi_corestrictCoact, ← ht,
-    ← LinearMap.lTensor_comp_apply, LinearMap.subtype_comp_restrict, LinearMap.domRestrict,
-    LinearMap.lTensor_comp_apply]
+    ← LinearMap.lTensor_comp_apply, hres, LinearMap.lTensor_comp_apply]
 
 end Coefficients
 
@@ -128,7 +130,8 @@ theorem containsFreeComodulesOver_cosetSubmodule {S : Submodule R D}
     (hρ : ∀ γ, S ≤ S.comap (ρ γ)) {𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R D)}
     (hS : 𝒲.ContainsFreeComodulesOver S) {𝒲' : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)}
     [𝒲'.IsStableUnderRetracts]
-    (hInd : 𝒲 ≤ 𝒲'.inverseImage (FGComoduleCat.inducedFunctor.{u, v, v, max u v} h.isRightTransversal)) :
+    (hInd : 𝒲 ≤ 𝒲'.inverseImage
+      (FGComoduleCat.inducedFunctor.{u, v, v, max u v} h.isRightTransversal)) :
     𝒲'.ContainsFreeComodulesOver (f.cosetSubmodule s S) := by
   obtain ⟨E, _, _, _, _, _, i, r, hr, rfl, hE⟩ := containsFreeComodulesOver_iff.mp hS
   obtain ⟨E', _, _, _, _, _, j, r', hr', hj⟩ := h.exists_split_range_eq_cosetSubmodule hr hρ
@@ -167,7 +170,8 @@ theorem containsEnoughFreeComodules {𝒲 : ObjectProperty (FGComoduleCat.{u, v,
     (h𝒲 : ∀ T : Submodule R D, T.FG →
       ∃ S, T ≤ S ∧ (∀ γ, S ≤ S.comap (ρ γ)) ∧ 𝒲.ContainsFreeComodulesOver S)
     {𝒲' : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)} [𝒲'.IsStableUnderRetracts]
-    (hInd : 𝒲 ≤ 𝒲'.inverseImage (FGComoduleCat.inducedFunctor.{u, v, v, max u v} h.isRightTransversal)) :
+    (hInd : 𝒲 ≤ 𝒲'.inverseImage
+      (FGComoduleCat.inducedFunctor.{u, v, v, max u v} h.isRightTransversal)) :
     𝒲'.ContainsEnoughFreeComodules :=
   containsEnoughFreeComodules_iff_exists_containsFreeComodulesOver.mpr fun N hN ↦ by
     obtain ⟨T, hT, hNT⟩ := exists_fg_le_cosetSubmodule f s hN

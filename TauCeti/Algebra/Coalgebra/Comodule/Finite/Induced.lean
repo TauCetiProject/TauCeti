@@ -75,8 +75,9 @@ component. -/
 theorem inducedFunctor_map_toLinearMap {M N : FGComoduleCat.{u, w, x} R D} (φ : M ⟶ N) :
     ((inducedFunctor hs).map φ).hom.toLinearMap =
       (inducedEquivPi N hs).symm.toLinearMap ∘ₗ φ.hom.toLinearMap.compLeft ι ∘ₗ
-        (inducedEquivPi M hs).toLinearMap :=
-  LinearMap.ext fun F ↦ (LinearEquiv.eq_symm_apply _).mpr <| funext fun i ↦
+        (inducedEquivPi M hs).toLinearMap := by
+  rw [inducedFunctor_map_hom, ComoduleCat.inducedFunctor_map]
+  exact LinearMap.ext fun F ↦ (LinearEquiv.eq_symm_apply _).mpr <| funext fun i ↦
     inducedEquivPi_inducedMap hs φ.hom F i
 
 /-- Induction from a subgroup of finite index preserves comodules whose underlying module is

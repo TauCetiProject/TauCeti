@@ -75,7 +75,7 @@ class HasSplitFiniteSubcoalgebras (R : Type u) (B : Type v) [CommSemiring R] [Ad
 
 /-- A coalgebra with split finite subcoalgebras is a flat module, since each finitely generated
 submodule lies in a projective retract. -/
-theorem HasSplitFiniteSubcoalgebras.flat (R : Type u) (B : Type v) [CommSemiring R]
+instance (priority := low) HasSplitFiniteSubcoalgebras.flat (R : Type u) (B : Type v) [CommSemiring R]
     [AddCommMonoid B] [Module R B] [Coalgebra R B] [HasSplitFiniteSubcoalgebras R B] :
     Module.Flat R B := by
   refine Module.Flat.iff_rTensor_injectiveₛ.mpr fun P _ _ N t t' h ↦ ?_

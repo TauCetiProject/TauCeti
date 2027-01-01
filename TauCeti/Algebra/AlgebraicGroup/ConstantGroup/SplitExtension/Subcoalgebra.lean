@@ -58,11 +58,20 @@ theorem comul_mem_range_mapIncl_cosetSubmodule {R C D Γ : Type*} [CommSemiring 
     (hs.mem_range_map_cosetSubmodule_subtype_iff _).mpr fun γ ↦ ?_
   obtain ⟨t, ht⟩ := hS _ (mem_cosetSubmodule.mp hx (γ * δ))
   have hγ : ρ γ⁻¹ ∘ₗ ρ γ = LinearMap.id := LinearMap.ext (ρ.inv_self_apply γ)
+  have hres : S.subtype ∘ₗ (ρ γ⁻¹).restrict (hρ γ⁻¹) = ρ γ⁻¹ ∘ₗ S.subtype := by
+    ext
+    simp
   refine ⟨((ρ γ⁻¹).restrict (hρ γ⁻¹)).lTensor S t, ?_⟩
-  rw [LinearMap.map_lTensor, LinearMap.subtype_comp_restrict, LinearMap.domRestrict,
-    ← LinearMap.lTensor_map, ← mapIncl, ht, ← h.map_restrictMulRight_comul, LinearMap.lTensor_map,
-    ← LinearMap.comp_assoc, hγ, LinearMap.id_comp, ← LinearMap.rTensor_comp_lTensor,
-    LinearMap.comp_apply]
+  calc
+    _ = (ρ γ⁻¹).lTensor D (mapIncl S S t) := by
+      rw [LinearMap.map_lTensor, hres, mapIncl, LinearMap.lTensor_map]
+    _ = (ρ γ⁻¹).lTensor D (map (f.restrictMulRight (s γ)).toLinearMap
+          (ρ γ ∘ₗ (f.restrictMulRight (s δ)).toLinearMap) (comul x)) := by
+      rw [ht, h.map_restrictMulRight_comul]
+    _ = map (f.restrictMulRight (s γ)).toLinearMap (f.restrictMulRight (s δ)).toLinearMap
+          (comul x) := by
+      rw [LinearMap.lTensor_map, ← LinearMap.comp_assoc, hγ, LinearMap.id_comp]
+    _ = _ := by rw [← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply]
 
 /-- **Split finite subcoalgebras of the coordinate ring of a split extension.** Let `i : E → D` be
 a coalgebra map with a linear retraction into the coordinate ring of `N`, where `E` is finite and

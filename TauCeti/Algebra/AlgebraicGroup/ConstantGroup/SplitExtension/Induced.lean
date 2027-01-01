@@ -79,8 +79,8 @@ theorem rTensor_inducedEquivPi_corestrictCoact (F : induced f.toCoalgHom M) (γ 
       (basePointsRepresentation (H := C) _ (s γ) F)) =
         coact (inducedEval f.toCoalgHom (basePointsRepresentation (H := C) _ (s γ) F)) :=
     LinearMap.congr_fun (inducedEval (M := M) f.toCoalgHom).map_coact _
-  rw [hev, inducedEquivPi_eq_inducedEval, ← hN, h.corestrictCoact_basePointsRepresentation, LinearMap.rTensor_map,
-    LinearMap.lTensor_map, hρ, LinearMap.rTensor_def]
+  rw [hev, inducedEquivPi_eq_inducedEval, ← hN, h.corestrictCoact_basePointsRepresentation,
+    LinearMap.rTensor_map, LinearMap.lTensor_map, hρ, LinearMap.rTensor_def]
 
 variable (M) in
 /-- **The inclusion `M → Ind M`.** It maps `m` to the induced function with value `m` at `1` and
@@ -107,16 +107,23 @@ noncomputable def inducedSection :
       · rw [LinearMap.proj_comp_single_ne _ _ _ _ hγ, Pi.single_eq_of_ne hγ, map_zero, map_zero,
           LinearMap.rTensor_zero, LinearMap.zero_apply] }
 
+/-- The function `inducedSection M m` has the value `m` at `1` and the value `0` at the other
+elements of `Γ`. -/
+theorem inducedSection_apply [DecidableEq Γ] (m : M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    h.inducedSection M m = (inducedEquivPi M h.isRightTransversal).symm (Pi.single 1 m) := by
+  -- The definition uses the classical decidable equality of `Γ`, and then the two sides agree by
+  -- definition.
+  obtain rfl : ‹DecidableEq Γ› = Classical.decEq Γ := Subsingleton.elim _ _
+  exact (rfl)
+
 /-- The values of `inducedSection M m` at the elements of `Γ`. -/
-@[simp]
+-- This takes precedence over `inducedEquivPi_apply`, which unfolds the values.
+@[simp high]
 theorem inducedEquivPi_inducedSection [DecidableEq Γ] (m : M) :
     letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
     inducedEquivPi M h.isRightTransversal (h.inducedSection M m) = Pi.single 1 m := by
-  let := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
-  rw [← Hom.coe_toLinearMap, inducedSection]
-  refine (LinearEquiv.apply_symm_apply _ _).trans ?_
-  rw [LinearMap.single_apply]
-  congr!
+  rw [inducedSection_apply, LinearEquiv.apply_symm_apply]
 
 /-- The section `inducedSection` followed by the evaluation at the element `γ` of `Γ`. -/
 theorem inducedEval_basePointsRepresentation_inducedSection [DecidableEq Γ] (γ : Γ) (m : M) :
@@ -272,9 +279,7 @@ variable {M' : Type*} [AddCommMonoid M'] [Module R M'] [Comodule R D M']
 
 include h in
 /-- **Induction and tensor products.** The representation induced from `M ⊗ M'` is a retract of the
-tensor product of the representations induced from `M` and `M'`. In terms of functions on `L`, the
-retraction maps `F ⊗ F'` to `g ↦ F g ⊗ F' g`, and the section is `inducedDesc` of the tensor product
-of the sections `inducedSection`. -/
+tensor product of the representations induced from `M` and `M'`. -/
 theorem exists_leftInverse_induced_tensor :
     ∃ (i : Hom R C (induced f.toCoalgHom (M ⊗[R] M'))
         (induced f.toCoalgHom M ⊗[R] induced f.toCoalgHom M'))
@@ -284,6 +289,8 @@ theorem exists_leftInverse_induced_tensor :
   let := Fintype.ofFinite Γ
   let := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
   let := Corestrict (M := induced f.toCoalgHom M') f.toCoalgHom
+  -- As functions on `L`, the retraction maps `F ⊗ F'` to `g ↦ F g ⊗ F' g`. The section is
+  -- `inducedDesc` of the tensor product of the sections `inducedSection`.
   let ψ := (h.inducedSection M).tensorMapToCorestrict (h.inducedSection M')
   let φ := (inducedEval (M := M) f.toCoalgHom).tensorMapOfCorestrict
     (inducedEval (M := M') f.toCoalgHom)

@@ -21,6 +21,9 @@ import TauCeti.RingTheory.TensorProduct.Maps
 The linear map `TensorProduct.lift f` induced by a bilinear map `f` commutes with scalar
 multiplication in `f` (`TensorProduct.lift_smul`).
 
+Exchanging the factors maps the image of `f ⊗ g` onto the image of `g ⊗ f`
+(`TensorProduct.comm_mem_range_map_iff`).
+
 Tensor products of semilinear maps commute with the associator
 (`TensorProduct.assoc_map_map`, the semilinear version of Mathlib's `TensorProduct.map_map_assoc`).
 For a semilinear map `g : R → S`, the product `g ⊗ f` commutes with the left unitor up to the scalar
@@ -69,6 +72,15 @@ theorem lift_smul {R R₂ S M N P : Type*} [CommSemiring R] [CommSemiring R₂] 
     [Monoid S] [DistribMulAction S P] [SMulCommClass R₂ S P] (s : S) (f : M →ₛₗ[σ] N →ₛₗ[σ] P) :
     lift (s • f) = s • lift f :=
   TensorProduct.ext' fun m n ↦ by simp
+
+/-- Exchanging the factors maps the image of `f ⊗ g` onto the image of `g ⊗ f`. -/
+@[simp]
+theorem comm_mem_range_map_iff {R M M' N N' : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N] [AddCommMonoid N']
+    [Module R N'] (f : M →ₗ[R] M') (g : N →ₗ[R] N') {t : M' ⊗[R] N'} :
+    TensorProduct.comm R M' N' t ∈ LinearMap.range (map g f) ↔ t ∈ LinearMap.range (map f g) := by
+  rw [LinearMap.mem_range, LinearMap.mem_range, (TensorProduct.comm R M N).surjective.exists]
+  simp only [map_comm, EmbeddingLike.apply_eq_iff_eq]
 
 variable {R R' S M M' P P' Q : Type*} [CommSemiring R] [CommSemiring R'] [CommSemiring S]
   {σ : R →+* S} {σ' : R' →+* S} [AddCommMonoid M] [Module R M] [AddCommMonoid M']
