@@ -339,10 +339,8 @@ theorem weightParabolicDefiningHopfIdeal_eq_bot {w : Fin N → α} (h : ∀ i j,
     weightParabolicDefiningHopfIdeal R w = ⊥ := by
   have hempty : weightParabolicRelationSet R w = ∅ :=
     Set.eq_empty_of_forall_notMem fun _ ⟨i, j, hij, _⟩ ↦ hij.ne (h i j)
-  refine le_bot_iff.1 ?_
-  rw [← HopfIdeal.toIdeal_le_toIdeal, weightParabolicDefiningHopfIdeal_toIdeal, hempty,
+  rw [← HopfIdeal.toIdeal_eq_bot_iff, weightParabolicDefiningHopfIdeal_toIdeal, hempty,
     Ideal.span_empty]
-  exact bot_le
 
 /-- Over a nontrivial ring, the weight parabolic of `w` is the whole group `GL_N` exactly when the
 weights are all equal. -/

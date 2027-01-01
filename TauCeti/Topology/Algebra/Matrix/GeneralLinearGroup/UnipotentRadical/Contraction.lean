@@ -62,15 +62,14 @@ theorem tendsto_diagonal_mul_mul_inv_of_mem_unitriangularSubgroup {ι β α R : 
           ((s x i * (s x j)⁻¹ : Rˣ) : R) * (u : Matrix ι ι R) i j := by
       rw [diagGL_mul_mul_inv_apply, Units.val_mul]
       ring
-    obtain ⟨hlow, hdiag⟩ := blockUnitriangular_iff.mp ((mem_unitriangularSubgroup b).mp hu)
     simp only [hentry]
-    rcases lt_trichotomy (b i) (b j) with hij | hij | hji
+    obtain hij | hji := lt_or_ge (b i) (b j)
     · simpa [one_apply_ne (ne_of_apply_ne b hij.ne)] using
         (hs hij).mul_const ((u : Matrix ι ι R) i j)
-    · obtain rfl | hne := eq_or_ne i j
-      · simpa [hdiag hij] using tendsto_const_nhds
-      · simpa [hdiag hij, one_apply_ne hne] using tendsto_const_nhds
-    · simpa [hlow hji, one_apply_ne (ne_of_apply_ne b hji.ne')] using tendsto_const_nhds
+    · rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup b).1 hu) i j hji]
+      obtain rfl | hne := eq_or_ne i j
+      · simpa using tendsto_const_nhds
+      · simpa [one_apply_ne hne] using tendsto_const_nhds
   rw [Units.isInducing_embedProduct.tendsto_nhds_iff]
   -- By definition `Units.embedProduct` sends `x` to `(x, op x⁻¹)`, and `1` to `(1, op 1)`.
   refine (hval hu).prodMk_nhds ((MulOpposite.continuous_op.tendsto 1).comp ?_)
