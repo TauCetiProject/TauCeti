@@ -93,21 +93,26 @@ theorem exists_linearMap_weakL1_isTransformPath
   -- real-linear coefficients apply to them.
   let z' (ω : Ω) : E →L[ℝ] Y := (z ω : E →+ Y).toRealLinearMap (z ω).continuous
   let v' (j : ℤ) (ω : Ω) : E →L[ℝ] Y := (v j ω : E →+ Y).toRealLinearMap (v j ω).continuous
+  have hz'z (ω : Ω) (x : E) : z' ω x = z ω x := by simp [z']
+  have hv'v (j : ℤ) (ω : Ω) (x : E) : v' j ω x = v j ω x := by simp [v']
+  have hz' : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z' ω x := by simpa only [hz'z] using hz
+  have hv' : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v' j ω x := by
+    simpa only [hv'v] using hv
   have hpath {f : ℤ → Ω → E} {g : ℤ → Ω → Y} {t : Ω → Y} :
       IsTransformPath μ z' v' f g t ↔ IsTransformPath μ z v f g t :=
-    isTransformPath_congr_coeff (.of_forall fun _ _ ↦ rfl) fun _ ↦ .of_forall fun _ _ ↦ rfl
+    isTransformPath_congr_coeff (.of_forall hz'z) fun j ↦ .of_forall (hv'v j)
   have hK' : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
       (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) q μ →
       eLorentzNorm (martingaleTransform z' v' a g b) q ∞ μ ≤ K * eLpNorm (runningMax g b) q μ := by
     have htransform (a b : ℤ) (g : ℤ → Ω → E) :
         martingaleTransform z' v' a g b = martingaleTransform z v a g b := by
       ext ω
-      simp [martingaleTransform_apply, z', v']
+      simp only [martingaleTransform_apply, hz'z, hv'v]
     simpa only [htransform] using hK
   obtain ⟨T, hT, -⟩ := existsUnique_linearMap_isTransformPath (μ := μ) (ℱ := ℱ) (z := z) (v := v)
     (p := 1) le_rfl fun u f hf ↦ by
-      obtain ⟨g, t, h⟩ := exists_isTransformPath_of_finiteTest_weak_hardy (z := z') (v := v') hz hv
-        hq hq_top hK' le_rfl ENNReal.one_ne_top (Lp.memLp u) hf
+      obtain ⟨g, t, h⟩ := exists_isTransformPath_of_finiteTest_weak_hardy (z := z') (v := v')
+        hz' hv' hq hq_top hK' le_rfl ENNReal.one_ne_top (Lp.memLp u) hf
       exact ⟨g, t, hpath.1 h⟩
   have hweak (u : Lp E 1 μ) : eLorentzNorm (T u) 1 ∞ μ ≤
       4896 * (ENNReal.ofReal (452 * (1 + 2 / q.toReal)) * K) * eLpNorm u 1 μ := by
@@ -115,7 +120,7 @@ theorem exists_linearMap_weakL1_isTransformPath
       ((Lp.memLp u).sigmaIntegrable (ℱ.le j) le_rfl).exists_isRelativeCondExp (ℱ.le j)
     obtain ⟨g, hg⟩ := hT u f hf
     exact (hg.eLorentzNorm_le_eLorentzNorm_iSup 1 ∞).trans <|
-      (hpath.2 hg).eLorentzNorm_iSup_le_of_finiteTest_weak_hardy hz hv hq hq_top hK'
+      (hpath.2 hg).eLorentzNorm_iSup_le_of_finiteTest_weak_hardy hz' hv' hq hq_top hK'
         (memLp_one_iff_integrable.1 (Lp.memLp u)) hf
   have hfin (u : Lp E 1 μ) :
       4896 * (ENNReal.ofReal (452 * (1 + 2 / q.toReal)) * K) * eLpNorm u 1 μ < ∞ :=
@@ -130,7 +135,7 @@ theorem exists_linearMap_weakL1_isTransformPath
   · obtain ⟨g, hg⟩ := hT u f hf
     refine (hg.eLpNorm_le_eLpNorm_iSup 1).trans ?_
     simpa only [ENNReal.toReal_one, mul_one] using
-      (hpath.2 hg).eLpNorm_iSup_le_of_finiteTest_weak_hardy hz hv hq hq_top hK' le_rfl
+      (hpath.2 hg).eLpNorm_iSup_le_of_finiteTest_weak_hardy hz' hv' hq hq_top hK' le_rfl
         ENNReal.one_ne_top (Lp.memLp u) hf
 
 end TauCeti

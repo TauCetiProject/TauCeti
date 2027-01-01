@@ -335,7 +335,7 @@ theorem isTransformPath_restrictScalars (𝕜' : Type*) [NormedField 𝕜'] [Nor
     [NormedSpace 𝕜' Y] [LinearMap.CompatibleSMul E Y 𝕜' 𝕜] :
     IsTransformPath μ (fun ω ↦ (z ω).restrictScalars 𝕜') (fun j ω ↦ (v j ω).restrictScalars 𝕜')
       f g t ↔ IsTransformPath μ z v f g t :=
-  isTransformPath_congr_coeff (.of_forall fun _ _ ↦ rfl) fun _ ↦ .of_forall fun _ _ ↦ rfl
+  isTransformPath_congr_coeff (.of_forall fun _ _ ↦ by simp) fun _ ↦ .of_forall fun _ _ ↦ by simp
 
 /-- At a point where the input is constant up to time `a` and from time `b` on, its limit at `-∞`
 is its value at `a`, the lower truncations are eventually the martingale transform started at `a`,

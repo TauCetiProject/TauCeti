@@ -28,8 +28,8 @@ window `[a, b]`, and let `K` be the weak Hardy bound at an exponent `1 ≤ q < �
   `Lʳ`, `1 ≤ r < ∞`.
 * `TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy`: without a
   majorant, `‖T★f‖_p ≤ 113 p (1 + p / q) K ‖f★‖_p` for `1 ≤ p < ∞`, including the strong Hardy
-  endpoint `p = 1`. The martingale on a cover `f` is almost everywhere constant outside the window
-  and its terminal value lies in `Lᵖ`.
+  endpoint `p = 1`. The martingale on a cover `f` is almost everywhere constant up to time `a` and
+  `f b` lies in `Lᵖ`.
 
 ## References
 
@@ -122,8 +122,10 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hard
 
 /-- A weak `H^q → L^{q,∞}` bound on all finite tests gives the strong maximal
 `Hᵖ → Lᵖ` bound `113 p (1 + p / q) K`, for every `1 ≤ p < ∞`. This includes the
-strong `H¹ → L¹` endpoint. Only predictability of the evaluations of the original coefficients
-is assumed: the weak bound supplies the effective coefficient bounds by normalization. -/
+strong `H¹ → L¹` endpoint. The martingale is almost everywhere constant up to the start `a` of the
+window and its value at the end `b` lies in `Lᵖ`; it need not be constant from time `b` on. Only
+predictability of the evaluations of the original coefficients is assumed: the weak bound supplies
+the effective coefficient bounds by normalization. -/
 theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy
     {q p : ℝ≥0∞} (hq : 1 ≤ q) (hq_top : q ≠ ∞) (hp : 1 ≤ p) (hp_top : p ≠ ∞)
     {K : ℝ≥0}
@@ -134,8 +136,7 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hard
       eLorentzNorm (martingaleTransform z v a g b) q ∞ μ ≤
         K * eLpNorm (runningMax g b) q μ)
     {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {a b : ℤ} (hab : a ≤ b)
-    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b)
-    (hfp : MemLp (f b) p μ) :
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (hfp : MemLp (f b) p μ) :
     eLpNorm (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ) p μ ≤
       ENNReal.ofReal (113 * p.toReal * (1 + p.toReal / q.toReal)) * K *
         eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) p μ := by
@@ -163,13 +164,20 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hard
     (q := q) (K := K) fun c d hcd g hg hgc hgd hgq ↦
       (eLorentzNorm_congr_ae (heq g hg q d hq hq_top hgq c
         (fun j hj ↦ .of_eq (hgc j hj)) d)).trans_le (hK hcd hg hgc hgd hgq)
-  have hmax := hf.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le hq hq_top hp hp_top hK'
-    (L := L) hL.le (fun x ↦ ((hz' x).mono ((iInf_le _ a).trans (ℱ.le a))).aestronglyMeasurable)
-    hzL (fun j _ x ↦ (hv' j x).mono (ℱ.mono (by omega))) (fun j _ x ↦ hvL j x) hab ha hb
-  have hmaxeq : (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z' v' a f n ω‖ₑ) =ᵐ[μ]
-      fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ := by
+  -- Stopping `f` at time `b` changes neither `f` nor its transform on the window.
+  have hmax := (hf.min_const b).eLpNorm_iSup_eNorm_martingaleTransform_le_of_le hq hq_top hp hp_top
+    hK' (L := L) hL.le
+    (fun x ↦ ((hz' x).mono ((iInf_le _ a).trans (ℱ.le a))).aestronglyMeasurable) hzL
+    (fun j _ x ↦ (hv' j x).mono (ℱ.mono (by omega))) (fun j _ x ↦ hvL j x) hab
+    (fun j hj ↦ by simpa only [min_eq_left (hj.trans hab), min_eq_left hab] using ha j hj)
+    (fun j hj ↦ .of_eq (by simp only [min_eq_right hj, min_self]))
+  have hinput : (fun ω ↦ ⨆ j ∈ Icc a b, ‖f (min j b) ω‖ₑ) = fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ :=
+    funext fun ω ↦ biSup_congr fun j hj ↦ by rw [min_eq_left (mem_Icc.1 hj).2]
+  have hmaxeq : (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z' v' a (fun k ↦ f (min k b)) n ω‖ₑ)
+      =ᵐ[μ] fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ := by
     filter_upwards [ae_all_iff.2 (fun n ↦ heq f hf p b hp hp_top hfp a ha n)] with ω hω
-    simp only [hω]
-  rwa [eLpNorm_congr_ae hmaxeq] at hmax
+    exact biSup_congr fun n hn ↦ by
+      rw [martingaleTransform_min_const z' v' hab (mem_Icc.1 hn).2, hω]
+  rwa [eLpNorm_congr_ae hmaxeq, hinput] at hmax
 
 end TauCeti

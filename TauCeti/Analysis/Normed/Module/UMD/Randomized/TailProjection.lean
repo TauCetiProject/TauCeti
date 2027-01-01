@@ -133,7 +133,7 @@ theorem RandomBound.eLpNorm_iSup_rademacherTailProjection_le_iSup
       (fun k _ ↦ rademacherTailProjection q E τ k) a f j ω‖ₑ) p μ ≤
       ENNReal.ofReal (113 * p.toReal * (1 + p.toReal / q.toReal)) * C *
         eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) p μ := by
-  obtain ⟨G, g, hG, hg, ha, hb, hgb, hmax, hT⟩ :=
+  obtain ⟨G, g, hG, hg, ha, -, hgb, hmax, hT⟩ :=
     hf.exists_martingaleTransform_window hab (fun _ ↦ ContinuousLinearMap.id ℝ _)
       (fun j _ ↦ rademacherTailProjection q E τ j)
   rw [← hT, ← hmax]
@@ -142,7 +142,7 @@ theorem RandomBound.eLpNorm_iSup_rademacherTailProjection_le_iSup
     (v := fun j _ ↦ rademacherTailProjection q E τ j) Fact.out hq hp hp_top
     (fun _ ↦ stronglyMeasurable_const) (fun _ _ ↦ stronglyMeasurable_const)
     (fun _ _ h _ hg _ _ hgq ↦ hC.tailProjection_weak_hardy hq τ hg h hgq)
-    hab ha hb (hgb.symm ▸ hfb)
+    hab ha (hgb.symm ▸ hfb)
 
 /-- The maximal tail transform on the Lᵠ Rademacher span is bounded at every interior
 outer exponent, uniformly in the number of signs and the choice of times. -/
@@ -154,7 +154,7 @@ theorem RandomBound.eLpNorm_iSup_rademacherTailProjection_le
       (fun k _ ↦ rademacherTailProjection q E τ k) a f j ω‖ₑ) (.ofReal p) μ ≤
       ENNReal.ofReal (113 * p * (1 + p / q.toReal) * (p / (p - 1))) * C *
         eLpNorm (f b) (.ofReal p) μ := by
-  obtain ⟨G, g, hG, hg, ha, hb, hgb, -, hT⟩ :=
+  obtain ⟨G, g, hG, hg, ha, -, hgb, -, hT⟩ :=
     hf.exists_martingaleTransform_window hab (fun _ ↦ ContinuousLinearMap.id ℝ _)
       (fun j _ ↦ rademacherTailProjection q E τ j)
   rw [← hT, ← hgb]
@@ -163,7 +163,7 @@ theorem RandomBound.eLpNorm_iSup_rademacherTailProjection_le
     (v := fun j _ ↦ rademacherTailProjection q E τ j)
     Fact.out hq hp (fun _ ↦ stronglyMeasurable_const) (fun _ _ ↦ stronglyMeasurable_const)
     (fun _ _ h _ hg _ _ hgq ↦ hC.tailProjection_weak_hardy hq τ hg h hgq)
-    hab ha hb (hgb.symm ▸ hfb)
+    hab ha (hgb.symm ▸ hfb)
 
 /-- The maximal tail transform on the Lᵠ Rademacher span is of weak type `(1, 1)`
 for integrable terminal values. -/

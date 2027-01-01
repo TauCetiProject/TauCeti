@@ -205,10 +205,10 @@ private theorem IsTransformPath.eLpNorm_iSup_eq_zero_of_finiteTest_weak_hardy_ze
   · have hp' : 1 < p.toReal := by
       simpa only [ENNReal.toReal_one] using ENNReal.toReal_strict_mono hp_top hp1
     refine nonpos_iff_eq_zero.1 ((h.eLpNorm_iSup_le_of_finiteTest_bound hu hp1 hp_top hfu (K := 0)
-      fun a b hab F hF ha hb hFp ↦ ?_).trans_eq (by simp))
+      fun a b hab F hF ha _ hFp ↦ ?_).trans_eq (by simp))
     rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc hab]
     have hmax := hF.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy
-      hq hq_top hp' hz hv hK hab (fun j hj ↦ .of_eq (ha j hj)) (fun j hj ↦ .of_eq (hb j hj))
+      hq hq_top hp' hz hv hK hab (fun j hj ↦ .of_eq (ha j hj))
       (by rwa [ENNReal.ofReal_toReal hp_top])
     rw [ENNReal.ofReal_toReal hp_top] at hmax
     simpa only [ENNReal.coe_zero, mul_zero, zero_mul] using hmax

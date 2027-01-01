@@ -53,7 +53,8 @@ variable {Ω E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y}
 
 /-- A weak Hardy bound at exponent `q` gives a strong maximal bound relative to the terminal
-`Lᵖ` norm for every `1 < p < ∞`, with factor `113 p (1 + p / q) p′`. -/
+`Lᵖ` norm for every `1 < p < ∞`, with factor `113 p (1 + p / q) p′`. The martingale is almost
+everywhere constant up to the starting time `a`; it need not be constant from time `b` on. -/
 theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy
     {q : ℝ≥0∞} (hq : 1 ≤ q) (hq_top : q ≠ ∞) {p : ℝ} (hp : 1 < p) {K : ℝ≥0}
     (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
@@ -63,13 +64,12 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_term
       eLorentzNorm (martingaleTransform z v a g b) q ∞ μ ≤
         K * eLpNorm (runningMax g b) q μ)
     {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {a b : ℤ} (hab : a ≤ b)
-    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b)
-    (hfp : MemLp (f b) (.ofReal p) μ) :
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (hfp : MemLp (f b) (.ofReal p) μ) :
     eLpNorm (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ) (.ofReal p) μ ≤
       ENNReal.ofReal (113 * p * (1 + p / q.toReal) * (p / (p - 1))) * K *
         eLpNorm (f b) (.ofReal p) μ := by
   have hmax := hf.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy hq hq_top
-    (ENNReal.one_le_ofReal.2 hp.le) ENNReal.ofReal_ne_top hz hv hK hab ha hb hfp
+    (ENNReal.one_le_ofReal.2 hp.le) ENNReal.ofReal_ne_top hz hv hK hab ha hfp
   rw [ENNReal.toReal_ofReal (by linarith)] at hmax
   have hinput : eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) (.ofReal p) μ ≤
       ENNReal.ofReal (p / (p - 1)) * eLpNorm (f b) (.ofReal p) μ := by
@@ -138,18 +138,9 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_le_of_finiteTest_bound
     eLorentzNorm_top_le_eLpNorm.trans ((hK hab hg hga hgb hgq).trans (by
       gcongr
       exact eLpNorm_le_eLpNorm_runningMax le_rfl hgq.aestronglyMeasurable))
-  -- Stop `f` at time `b`, which does not change its transform up to time `b`.
-  have hf' := hf.min_const b
-  have h := (hf'.eLpNorm_martingaleTransform_le_eLpNorm_iSup hz hv hab _).trans
-    (hf'.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy hq hq_top hp hz
-      hv hweak hab
-      (fun j hj ↦ by simpa [min_eq_left (hj.trans hab), min_eq_left hab] using hfa' j hj)
-      (fun j hj ↦ .of_eq (by simp [min_eq_right hj])) (by simpa using hfp))
-  have heq : martingaleTransform z v (min a b) (fun n ↦ f (min n b)) b =ᵐ[μ]
-      martingaleTransform z v (min a b) f b :=
-    martingaleTransform_congr_ae (.of_eq (by simp))
-      fun j hj ↦ .of_eq (by simp [min_eq_left (mem_Ioc.1 hj).2])
-  simpa [eLpNorm_congr_ae heq] using h
+  exact (hf.eLpNorm_martingaleTransform_le_eLpNorm_iSup hz hv hab _).trans
+    (hf.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy hq hq_top hp hz
+      hv hweak hab hfa' hfp)
 
 omit [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] in
 /-- The terminal weak norm is controlled by the strong finite-window maximum. -/
@@ -184,10 +175,10 @@ theorem MartingaleOnCover.eLorentzNorm_iSup_transform_le_of_weak_hardy
       (∀ j ≤ c, g j = g c) → (∀ j, d ≤ j → g j = g d) → MemLp (g d) (.ofReal 2) μ →
       eLorentzNorm (martingaleTransform z v c g d) (.ofReal 2) ∞ μ ≤
         L * eLpNorm (g d) (.ofReal 2) μ := by
-    intro c d hcd g hg hgc hgd hgp
+    intro c d hcd g hg hgc _ hgp
     have h := hg.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy
       hq hq_top (by norm_num : (1 : ℝ) < 2) hz hv hK hcd
-      (fun j hj ↦ .of_eq (hgc j hj)) (fun j hj ↦ .of_eq (hgd j hj)) hgp
+      (fun j hj ↦ .of_eq (hgc j hj)) hgp
     have hfactor : (113 : ℝ) * 2 * (1 + 2 / q.toReal) * (2 / (2 - 1)) =
         452 * (1 + 2 / q.toReal) := by ring
     exact (eLorentzNorm_transform_le_eLpNorm_iSup hz hv hg hcd _).trans
@@ -203,8 +194,9 @@ theorem MartingaleOnCover.eLorentzNorm_iSup_transform_le_of_weak_hardy
 /-- A terminal weak Hardy bound at one finite exponent gives the strong maximal bound
 `113 p (1 + p / q) K` relative to the `Lᵖ` norm of the running maximum up to the terminal time `b`,
 for every `1 ≤ p < ∞` and every martingale on a cover that is almost everywhere constant up to its
-starting time and whose value at time `b` is in `Lᵖ`. The martingale need not be constant from time
-`b` on. This includes the Hardy endpoint `p = 1`. -/
+starting time and whose value at time `b` is in `Lᵖ`. This includes the Hardy endpoint `p = 1`. It
+is `TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy` with the
+maximum of the input over the window replaced by the larger running maximum. -/
 theorem MartingaleOnCover.eLpNorm_iSup_transform_le_eLpNorm_runningMax_of_weak_hardy
     {q p : ℝ≥0∞} (hq : 1 ≤ q) (hq_top : q ≠ ∞) (hp : 1 ≤ p) (hp_top : p ≠ ∞) {K : ℝ≥0}
     (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
@@ -218,26 +210,11 @@ theorem MartingaleOnCover.eLpNorm_iSup_transform_le_eLpNorm_runningMax_of_weak_h
     eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a f j ω‖ₑ) p μ ≤
       ENNReal.ofReal (113 * p.toReal * (1 + p.toReal / q.toReal)) * K *
         eLpNorm (runningMax f b) p μ := by
-  -- Stop `f` at time `b`, which changes neither `f` nor its transform on the window.
-  have h := (hf.min_const b).eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy hq hq_top hp
-    hp_top hz hv hK hab
-    (fun j hj ↦ by simpa [min_eq_left (hj.trans hab), min_eq_left hab] using ha j hj)
-    (fun j hj ↦ .of_eq (by simp [min_eq_right hj])) (by simpa using hfp)
-  have heq : (fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a (fun n ↦ f (min n b)) j ω‖ₑ) =
-      fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a f j ω‖ₑ := by
-    refine funext fun ω ↦ biSup_congr fun j hj ↦ ?_
-    rw [martingaleTransform_apply, martingaleTransform_apply, min_eq_left hab]
-    refine congrArg (‖z ω (f a ω) + ·‖ₑ) (sum_congr rfl fun k hk ↦ ?_)
-    have hkb : k ≤ b := (mem_Ioc.1 hk).2.trans (mem_Icc.1 hj).2
-    rw [min_eq_left hkb, min_eq_left ((sub_le_self k zero_le_one).trans hkb)]
-  rw [heq] at h
-  refine h.trans (mul_le_mul_right ?_ _)
-  refine eLpNorm_mono_eNorm (measurable_iSup_enorm
-    (fun j _ ↦ (hf.min_const b).stronglyAdapted j)).aestronglyMeasurable fun ω ↦ ?_
+  refine (hf.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy hq hq_top hp hp_top hz hv hK
+    hab ha hfp).trans (mul_le_mul_right (eLpNorm_mono_eNorm (measurable_iSup_enorm
+      (fun j _ ↦ hf.stronglyAdapted j)).aestronglyMeasurable fun ω ↦ ?_) _)
   rw [eNorm_eq_self]
-  refine iSup₂_le fun j hj ↦ ?_
-  rw [min_eq_left (mem_Icc.1 hj).2]
-  exact eNorm_le_runningMax (mem_Icc.1 hj).2
+  exact iSup₂_le fun j hj ↦ eNorm_le_runningMax (mem_Icc.1 hj).2
 
 /-- On finite martingale tests, a terminal weak Hardy bound at one finite exponent is
 equivalent to each of: strong maximal `Lᵖ` bounds for every `1 < p < ∞`, the strong maximal
@@ -267,11 +244,11 @@ theorem transform_boundedness_finite_tests_iff
   refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
   · rintro ⟨q, hq, hqt, K, hK⟩ p hp
     refine ⟨NNReal.mk (113 * p * (1 + p / q.toReal) * (p / (p - 1))) (by positivity) * K, ?_⟩
-    intro a b hab f hf ha hb hfp
+    intro a b hab f hf ha _ hfp
     rw [ENNReal.coe_mul, ENNReal.coe_nnreal_eq (NNReal.mk _ _)]
     exact hf.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy
       hq hqt hp hz hv hK hab
-      (fun j hj ↦ .of_eq (ha j hj)) (fun j hj ↦ .of_eq (hb j hj)) hfp
+      (fun j hj ↦ .of_eq (ha j hj)) hfp
   · intro H
     obtain ⟨K, hK⟩ := H 2 (by norm_num)
     refine ⟨.ofReal 2, by norm_num, ENNReal.ofReal_ne_top, K, ?_⟩
