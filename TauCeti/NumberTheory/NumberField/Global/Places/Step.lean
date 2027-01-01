@@ -152,6 +152,17 @@ theorem placeOrd_mul (w : Place K) {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
       ((v.valuation K).ne_zero_iff.mpr hy)
   | inr w => simp
 
+/-- The order of a quotient of nonzero elements is the difference of the orders. -/
+theorem placeOrd_div (w : Place K) {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
+    placeOrd w (x / y) = placeOrd w x - placeOrd w y := by
+  cases w with
+  | inl v => simp only [placeOrd_inl]; exact Valuation.ord_div _ hx hy
+  | inr w => simp
+
+@[simp]
+theorem placeOrd_neg (w : Place K) (x : K) : placeOrd w (-x) = placeOrd w x := by
+  cases w <;> simp [placeOrd_inl]
+
 @[simp]
 theorem placeOrd_inv (w : Place K) (x : K) : placeOrd w x⁻¹ = -placeOrd w x := by
   cases w <;> simp [placeOrd_inl]
