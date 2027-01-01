@@ -41,7 +41,9 @@ It also bounds the integral over a measurable set `S` by integrals over unions w
 that an integrable function `σ` satisfying `m ≤ K σ` on `[a, a + K]` (`K ≥ 0`) gives
 `m ≤ ∫_a^{a+K} σ`, that a pointwise bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` with `g₁` and `g₂` integrable on
 `s` integrates to the same bound for the integrals, and turns a bound on the Lebesgue integral of a
-nonnegative function into integrability and a bound on its Bochner integral. Finally, the set
+nonnegative function into integrability and a bound on its Bochner integral. If the integral of a
+nonnegative integrable function over a part of `s` is within `δ` of its integral over `s`, then its
+integral over any measurable part of `s` disjoint from the first is less than `δ`. Finally, the set
 integrals of any two functions over any set differ by at most their `L¹` distance.
 
 ## Main statements
@@ -109,6 +111,9 @@ integrals of any two functions over any set differ by at most their `L¹` distan
   with Bochner integral at most `E`.
 * `MeasureTheory.integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le`: the
   same with pointwise nonnegativity on an arbitrary `Ω ⊆ S`.
+* `MeasureTheory.IntegrableOn.setLIntegral_ofReal_lt_of_setIntegral_lt_add`: if the integral of a
+  nonnegative `f` over `t ⊆ s` is within `δ` of its integral over `s`, then the Lebesgue integral of
+  `f` over every measurable part of `s` disjoint from `t` is less than `δ`.
 * `MeasureTheory.integral_conj_mul_self`: the integral of `conj (f x) * f x` is the real integral
   of `‖f x‖²`.
 * `Continuous.eq_zero_of_integral_conj_mul_self_eq_zero`: a continuous square-integrable function
@@ -600,6 +605,21 @@ theorem integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le {α 
   integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le hf
     ((ae_restrict_iff₀ (aestronglyMeasurable_const.nullMeasurableSet_le hf)).2
       (ae_of_all _ hf0)) hΩS hE0 hE
+
+/-- Let `f` be integrable and almost everywhere nonnegative on `s`, and let `t` and `t'` be disjoint
+parts of `s`, with `t'` measurable. If the integral of `f` over `s` exceeds that over `t` by less
+than `δ`, then the Lebesgue integral of `f` over `t'` is less than `δ`. -/
+theorem IntegrableOn.setLIntegral_ofReal_lt_of_setIntegral_lt_add {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} {s t t' : Set α} {δ : ℝ} (hf : IntegrableOn f s μ)
+    (hf₀ : 0 ≤ᵐ[μ.restrict s] f) (ht : t ⊆ s) (ht' : t' ⊆ s) (htm : MeasurableSet t')
+    (hd : Disjoint t t') (h : ∫ x in s, f x ∂μ < ∫ x in t, f x ∂μ + δ) :
+    ∫⁻ x in t', ENNReal.ofReal (f x) ∂μ < ENNReal.ofReal δ := by
+  have hf₀' : 0 ≤ᵐ[μ.restrict t'] f := ae_restrict_of_ae_restrict_of_subset ht' hf₀
+  have hle := setIntegral_mono_set hf hf₀ (union_subset ht ht').eventuallySubset
+  rw [setIntegral_union hd htm (hf.mono_set ht) (hf.mono_set ht')] at hle
+  rw [← ofReal_integral_eq_lintegral_ofReal (hf.mono_set ht') hf₀',
+    ENNReal.ofReal_lt_ofReal_iff_of_nonneg (integral_nonneg_of_ae hf₀')]
+  linarith
 
 /-- The integral over `S × B` of a function `f` of the second coordinate is the integral over
 `S × β` of `f` times the indicator of `B`. -/

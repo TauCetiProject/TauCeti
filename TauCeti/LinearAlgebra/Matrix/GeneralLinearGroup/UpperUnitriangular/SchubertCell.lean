@@ -35,6 +35,8 @@ The cells are treated as sets of flags; no variety structure is constructed.
 * `TauCeti.flagOf_mem_schubertCell_iff`: `g E ∈ Ω_w` exactly when `g ∈ B P_w B`.
 * `TauCeti.toFlag_mem_schubertCell_iff`: the flag of a basis lies in `Ω_w` exactly when its relative
   position to `E` is `w`.
+* `Matrix.GeneralLinearGroup.bruhatPerm_eq_flagRelativePosition`: the permutation in the Bruhat
+  decomposition of `g` is the relative position of `g E` to `E`.
 * `TauCeti.eq_of_mem_schubertCell`, `TauCeti.iUnion_schubertCell` and
   `Flag.existsUnique_mem_schubertCell`: the Schubert cells are pairwise disjoint, and their union is
   the set of all complete flags.
@@ -112,6 +114,13 @@ theorem toFlag_mem_schubertCell_iff {w : Equiv.Perm (Fin n)} {b : Basis (Fin n) 
     Basis.flagRelativePosition_eq_iff_finrank, forall_comm]
   refine forall₂_congr fun j i ↦ ?_
   rw [flag_eq_map_of_flagOf_eq_toFlag hg]
+
+/-- **The Bruhat permutation as a relative position**: if the columns of `g` span the flag of a
+basis `b` of `Kⁿ`, then `bruhatPerm g` is the relative position of that flag to the standard one. -/
+theorem _root_.Matrix.GeneralLinearGroup.bruhatPerm_eq_flagRelativePosition {g : GL (Fin n) K}
+    {b : Basis (Fin n) K (Fin n → K)} (h : flagOf g = b.toFlag) :
+    bruhatPerm g = (Pi.basisFun K (Fin n)).flagRelativePosition b :=
+  bruhatPerm_eq_iff.2 (flagOf_mem_schubertCell_iff.1 (h ▸ toFlag_mem_schubertCell_iff.2 rfl))
 
 /-- The Schubert cells of distinct permutations are disjoint. -/
 theorem eq_of_mem_schubertCell {v w : Equiv.Perm (Fin n)} {Φ : Flag (Submodule K (Fin n → K))}

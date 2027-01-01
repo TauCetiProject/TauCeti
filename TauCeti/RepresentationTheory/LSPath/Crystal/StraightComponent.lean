@@ -96,10 +96,10 @@ def toPathComponentIso :
     KashiwaraCrystal.StrictIso ((crystal hlam).toKashiwaraCrystal σ)
       ((KashiwaraCrystal.path hr hF).component
         ((KashiwaraCrystal.path hr hF).graph.connectedComponentMk
-          ⟨PLPath.straight 𝕜 (r lam), PLPath.mem_integralEndpointPaths.2 ⟨lam, by simp⟩⟩)) :=
+          (PLPath.latticeStraight 𝕜 r lam))) :=
   (isStrict_toPathHom σ hlam hr hF).componentIso (x := straight lam)
     (KashiwaraCrystal.Hom.isEmbedding_iff.1 (isEmbedding_toPathHom σ hlam hr hF)).2
-    (by simpa using connected_crystal_graph hlam) (by simp)
+    (by simpa using connected_crystal_graph hlam) (by simp [Subtype.ext_iff])
 
 /-- The isomorphism, followed by the inclusion of the component, is `toPathHom`. -/
 @[simp]
@@ -117,7 +117,7 @@ theorem val_val_toPathComponentIso_apply (π : LSPath P b lam) :
 /-- `toPathHom` sends the image of `z` under the inverse isomorphism to `z`. -/
 theorem toPathHom_toPathComponentIso_symm
     (z : (KashiwaraCrystal.path hr hF).graph.connectedComponentMk
-      ⟨PLPath.straight 𝕜 (r lam), PLPath.mem_integralEndpointPaths.2 ⟨lam, by simp⟩⟩) :
+      (PLPath.latticeStraight 𝕜 r lam)) :
     toPathHom σ hlam hr hF ((toPathComponentIso σ hlam hr hF).symm z) = some z.val := by
   rw [← some_toPathComponentIso_apply, KashiwaraCrystal.StrictIso.apply_symm_apply]
 
@@ -126,7 +126,7 @@ describes it. -/
 @[simp]
 theorem toPLPath_toPathComponentIso_symm
     (z : (KashiwaraCrystal.path hr hF).graph.connectedComponentMk
-      ⟨PLPath.straight 𝕜 (r lam), PLPath.mem_integralEndpointPaths.2 ⟨lam, by simp⟩⟩) :
+      (PLPath.latticeStraight 𝕜 r lam)) :
     ((toPathComponentIso σ hlam hr hF).symm z).toPLPath 𝕜 r = z.val.val := by
   rw [← val_val_toPathComponentIso_apply σ hlam hr hF, KashiwaraCrystal.StrictIso.apply_symm_apply]
 

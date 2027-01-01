@@ -68,8 +68,10 @@ objects: base change of group objects along `f ≫ g` is base change along `g` f
 along `f`. `CategoryTheory.Over.mapGrpPullbackCompOfEq` restates it for any `b` with `f ≫ g = b`.
 Consequently, by `CategoryTheory.Over.mapGrp_map_pullback_comp_eq`, homomorphisms of group objects
 that agree after base change along `g` and then along `f` agree after base change along `f ≫ g`.
-For monoid objects the comparison `Over.pullbackCompIsoOfEq` is a homomorphism
-(`CategoryTheory.Over.isMonHom_pullbackCompIsoOfEq_app_hom`).
+For monoid objects the comparisons `Over.pullbackCompIsoOfEq` and
+`Over.pullbackPullbackIsoOfComm` are homomorphisms
+(`CategoryTheory.Over.isMonHom_pullbackCompIsoOfEq_app_hom` and
+`CategoryTheory.Over.isMonHom_pullbackPullbackIsoOfComm_app_hom`).
 -/
 
 public section
@@ -446,6 +448,29 @@ instance (priority := low) isMonHom_pullbackCompIsoOfEq_app_hom {X Y Z : C} {a :
   NatTrans.isMonHom_app (F := Over.pullback b ⋙ Over.pullback a) (G := Over.pullback d) (X := M)
     (hF := Functor.monObjObj (F := Over.pullback a) ((Over.pullback b).obj M))
     (one := η[M]) (mul := μ[M]) _ (by simp) (by simp) (by simp) (by simp)
+
+/-- The comparison `Over.pullbackPullbackIsoOfComm` of an iterated base change of a monoid
+object along a commuting square with its base change in the other order is a homomorphism for the
+stepwise monoid structures. -/
+lemma isMonHom_pullbackPullbackIsoOfComm_app_hom
+    {T S T' S' : C} {j : T ⟶ S} {j' : T' ⟶ S'} {g : S' ⟶ S} {g' : T' ⟶ T}
+    (w : j' ≫ g = g' ≫ j) (X : Over S) [MonObj X] :
+    letI : MonObj ((Over.pullback g).obj X) := Functor.monObjObj (F := Over.pullback g) X
+    letI : MonObj ((Over.pullback j).obj X) := Functor.monObjObj (F := Over.pullback j) X
+    @IsMonHom (Over T') _ _ ((Over.pullback j').obj ((Over.pullback g).obj X))
+      ((Over.pullback g').obj ((Over.pullback j).obj X))
+      (Functor.monObjObj (F := Over.pullback j') ((Over.pullback g).obj X))
+      (Functor.monObjObj (F := Over.pullback g') ((Over.pullback j).obj X))
+      ((Over.pullbackPullbackIsoOfComm w).hom.app X) :=
+  let hsrc : MonObj ((Over.pullback j').obj ((Over.pullback g).obj X)) :=
+    Functor.monObjObj (F := Over.pullback j') ((Over.pullback g).obj X)
+  let hmid : MonObj ((Over.pullback g').obj ((Over.pullback j).obj X)) :=
+    Functor.monObjObj (F := Over.pullback g') ((Over.pullback j).obj X)
+  NatTrans.isMonHom_app
+    (F := Over.pullback g ⋙ Over.pullback j')
+    (G := Over.pullback j ⋙ Over.pullback g') (X := X)
+    (hF := hsrc) (hG := hmid) (one := η[X]) (mul := μ[X])
+    (Over.pullbackPullbackIsoOfComm w).hom (by simp) (by simp) (by simp) (by simp)
 
 namespace Hom
 

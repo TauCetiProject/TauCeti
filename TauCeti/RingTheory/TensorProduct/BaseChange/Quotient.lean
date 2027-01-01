@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeRightExact
 import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.TensorProduct.Quotient.BaseChange
 
 /-!
 # Quotients by the image of a module under scalar extension
@@ -22,6 +23,11 @@ field case, import `Mathlib.RingTheory.Algebraic.Integral` for the pushout insta
 faithful algebraic extension of domains. The module need not be free, since the quotient uses
 the image of the canonical map to the tensor product.
 
+For an arbitrary submodule `K` of `M` and a base change `j : M → M'`, given by the predicate
+`IsBaseChange`, the quotient of `M'` by the span of the image of `K` is a base change of `M ⧸ K`.
+This applies to explicit models of the base change, such as `(ι → R) → (ι → S)`.
+
+* `IsBaseChange.quotient`: the quotient by the span of the image of `K` is a base change of `M ⧸ K`.
 * `TauCeti.baseChangeQuotient.isBaseChange_map` gives coefficient extension of the quotient
   by right exactness (`IsBaseChange.of_right_exact` and `IsBaseChange.tensorProduct`).
 * `TauCeti.baseChangeQuotient.tensorEquiv` identifies `N ⊗[R] (A/R)` with `(B ⊗[S] N) / N`
@@ -35,6 +41,23 @@ public section
 noncomputable section
 
 open TensorProduct LinearMap
+
+/-- **Quotients commute with base change.** Let `j : M → M'` be a base change along `R → S`, let `K`
+be a submodule of `M` and `K'` the `S`-span of its image. Then the map `M ⧸ K → M' ⧸ K'` induced
+by `j` is a base change. No flatness is needed. -/
+theorem IsBaseChange.quotient {R S M M' : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] [Module S M']
+    [IsScalarTower R S M']
+    {j : M →ₗ[R] M'} (hj : IsBaseChange S j) {K : Submodule R M} {K' : Submodule S M'}
+    (hK : K' = Submodule.span S (j '' K)) {g : M ⧸ K →ₗ[R] M' ⧸ K'}
+    (hg : ∀ m, g (Submodule.Quotient.mk m) = Submodule.Quotient.mk (j m)) : IsBaseChange S g := by
+  have h : ((K.restrictScalars R).baseChange S).map hj.equiv.toLinearMap =
+      K'.restrictScalars S := by
+    rw [Submodule.restrictScalars_self, Submodule.restrictScalars_self, hK,
+      hj.span_image_eq_map_baseChange]
+  refine .of_equiv (K.baseChangeQuotientEquiv hj.equiv h) fun x ↦ ?_
+  obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [Submodule.baseChangeQuotientEquiv_tmul_mk, hj.equiv_tmul, one_smul, hg]
 
 namespace TauCeti
 

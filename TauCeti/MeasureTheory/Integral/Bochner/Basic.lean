@@ -209,11 +209,6 @@ measure cannot be integrable there.
 * `not_memLp_of_tendsto_norm_atTop` and `not_memLp_of_tendsto_norm_atBot`: a function whose norm
   tends to infinity at one end of the line lies in no `Lᵖ` with `0 < p ≤ ∞`.
 
-## Reflection across the origin
-
-* `integrable_comp_abs` extends integrability on the positive half-line to an even function on the
-  whole real line by reflection.
-
 ## Kernel averages on the real line
 
 * `integral_kernel_mem_Icc_of_antitoneOn` squeezes the average of a function against a probability
@@ -704,24 +699,6 @@ theorem eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero {α E : Type*} [Measur
       top_le_iff] at hfg
     rw [hfg]
     exact le_top
-
-/-- An even function obtained by composing with absolute value is integrable on the whole real
-line whenever the original function is integrable on the positive half-line, for any
-reflection-invariant measure that is finite on compact sets, such as Lebesgue measure. -/
-theorem integrable_comp_abs {E : Type*} [NormedAddCommGroup E] {μ : Measure ℝ}
-    [μ.IsNegInvariant] [IsFiniteMeasureOnCompacts μ] {f : ℝ → E}
-    (hf : IntegrableOn f (Set.Ioi 0) μ) : Integrable (fun x : ℝ => f |x|) μ := by
-  have hIoi : IntegrableOn (fun x : ℝ => f |x|) (Set.Ioi 0) μ :=
-    hf.congr_fun (fun x hx => by rw [abs_of_pos hx]) measurableSet_Ioi
-  have hIic : IntegrableOn (fun x : ℝ => f |x|) (Set.Iic 0) μ := by
-    have hIoi' : IntegrableOn (fun x : ℝ => f |x|) (Set.Ioi (-(0 : ℝ))) μ := by
-      simpa only [neg_zero] using hIoi
-    have hIio : IntegrableOn (fun x : ℝ => f |-x|) (Set.Iio 0) μ := hIoi'.comp_neg_Iio (c := 0)
-    rw [integrableOn_Iic_iff_integrableOn_Iio'
-      (hb := isCompact_singleton.measure_lt_top.ne)]
-    simpa only [abs_neg] using hIio
-  rw [← integrableOn_univ, ← Set.Iic_union_Ioi (a := (0 : ℝ))]
-  exact hIic.union hIoi
 
 /-- A function whose norm is eventually at least a positive constant at `atTop` is not integrable
 on any right half-line: it is bounded below in norm on a set of infinite measure. -/
