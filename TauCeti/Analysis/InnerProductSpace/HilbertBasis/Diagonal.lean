@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 public import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
 import Mathlib.Analysis.Normed.Group.Tannery
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 
 /-!
 # Diagonal operators in a Hilbert basis
@@ -43,6 +44,8 @@ which tend to zero for a compact operator.
 * `HilbertBasis.diagonal_injective`: the entries are determined by the operator.
 * `HilbertBasis.adjoint_diagonal`, `HilbertBasis.isSelfAdjoint_diagonal`: the adjoint of
   `b.diagonal m` is `b.diagonal (star m)`.
+* `HilbertBasis.adjoint_apply_self_of_apply_self_eq_smul`: an operator with `T (b j) = t j • b j`
+  for every `j` has `T† (b i) = conj (t i) • b i`.
 * `HilbertBasis.diagonal_nonneg_iff`: `b.diagonal m` is positive exactly when every `m i` is
   nonnegative.
 * `HilbertBasis.tendsto_diagonal_apply`: strong continuity in the entries.
@@ -159,6 +162,19 @@ theorem adjoint_diagonal [CompleteSpace E] (m : ℓ^∞(ι, 𝕜)) :
 theorem isSelfAdjoint_diagonal [CompleteSpace E] {m : ℓ^∞(ι, 𝕜)} (hm : IsSelfAdjoint m) :
     IsSelfAdjoint (b.diagonal m) := by
   rw [ContinuousLinearMap.isSelfAdjoint_iff', adjoint_diagonal, hm.star_eq]
+
+/-- An operator that multiplies every basis vector `b j` by a scalar `t j` has an adjoint that
+multiplies `b i` by the conjugate of `t i`. No boundedness of `t` is assumed beyond that of the
+operator, so this applies before the operator is identified with a diagonal operator. -/
+theorem adjoint_apply_self_of_apply_self_eq_smul [CompleteSpace E] {T : E →L[𝕜] E} {t : ι → 𝕜}
+    (hT : ∀ j, T (b j) = t j • b j) (i : ι) :
+    ContinuousLinearMap.adjoint T (b i) = starRingEnd 𝕜 (t i) • b i := by
+  refine sub_eq_zero.1 (b.eq_zero_of_forall_inner_eq_zero fun j ↦ ?_)
+  rw [inner_sub_left, ContinuousLinearMap.adjoint_inner_left, hT, inner_smul_right,
+    inner_smul_left, RCLike.conj_conj, ← sub_mul]
+  rcases eq_or_ne i j with rfl | hij
+  · rw [sub_self, zero_mul]
+  · rw [b.orthonormal.inner_eq_zero hij, mul_zero]
 
 /-- **Strong continuity of diagonal operators in the entries.** If the entries `m a` are bounded
 uniformly by `C` and converge pointwise on `ι` to `m₀`, then `b.diagonal (m a) x → b.diagonal m₀ x`
