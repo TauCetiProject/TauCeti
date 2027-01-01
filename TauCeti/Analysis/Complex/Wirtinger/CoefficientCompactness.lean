@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Polynomial.SymmetricPower
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import TauCeti.Analysis.Complex.Wirtinger.NewtonIdentities
 import TauCeti.Analysis.Complex.Wirtinger.Precompact
-import TauCeti.Analysis.Polynomial.Monic.RootBound
+import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp

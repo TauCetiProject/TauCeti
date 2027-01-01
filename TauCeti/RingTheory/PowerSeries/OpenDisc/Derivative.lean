@@ -273,9 +273,8 @@ theorem derivative_ext [HasUniqueDiv R] {f g : OnOpenDisc.subring R R₀}
 /-- Over `[HasUniqueDiv R]`, an open-disc series has zero derivative if and only if it is a
 scalar constant. -/
 theorem derivative_eq_zero_iff [HasUniqueDiv R] {f : OnOpenDisc.subring R R₀} :
-    derivative f = 0 ↔ f = algebraMap R _ (constantCoeff (f : R⟦X⟧)) :=
-  ⟨fun h ↦ derivative_ext (by simp [h]) (by simp),
-    fun h ↦ by rw [h]; exact Derivation.map_algebraMap derivative _⟩
+    derivative f = 0 ↔ f = algebraMap R _ (constantCoeff (f : R⟦X⟧)) := by
+  simpa [Subtype.ext_iff] using PowerSeries.derivative_eq_zero_iff_eq_C (f := (f : R⟦X⟧))
 
 /-- Bounded coefficient maps commute with `derivative` on open discs. -/
 @[simp]

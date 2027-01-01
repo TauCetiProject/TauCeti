@@ -12,8 +12,10 @@ public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Completion
+import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
 # The ring of functions on a relative period annulus
@@ -52,6 +54,7 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.IntervalRing`: the interval ring `B_[r,s]`, its completion.
 * `TauCeti.RamifiedWittVector.toIntervalRing`: the map `W(A⁺) → B_[r,s]` for a subalgebra `A⁺` of
   `{f ≤ 1}`. It factors through `TauCeti.RamifiedWittVector.toIntervalLocalization`.
+* `TauCeti.RamifiedWittVector.awayToIntervalRing`: its extension `W(A⁺)[1 / π] → B_[r,s]`.
 * `TauCeti.RamifiedWittVector.intervalRingUniformizer`: the uniformizer `π` as a unit of `B_[r,s]`.
 
 ## Main results
@@ -67,6 +70,9 @@ uniform and its power-bounded elements form the unit ball.
   `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_mul`: `‖π ^ n x‖ = c ^ n ‖x‖` for
   integers `n`; `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_smul`: the same for
   bounded actions of `B_[r,s]` on seminormed groups, for instance on vectors.
+* `TauCeti.RamifiedWittVector.norm_self_smul_pi_intervalRing`: `‖π v‖ = c ‖v‖`, and
+  `TauCeti.RamifiedWittVector.norm_smul_pi_intervalRing_le`: `‖a v‖ ≤ ‖v‖` for `a : O`, for the
+  maximum norm of a vector `v` over `B_[r,s]`.
 * `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
   `V ^ n [a]`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
@@ -101,6 +107,7 @@ public section
 namespace TauCeti.RamifiedWittVector
 
 open _root_.IsLocalRing UniformSpace TauCeti.Huber
+open scoped NNReal
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -280,6 +287,13 @@ theorem norm_algebraMap_intervalRing_le_one (a : O) : ‖algebraMap O B a‖ ≤
   rw [IsScalarTower.algebraMap_apply O Wᵇ B, norm_algebraMap_intervalRing]
   exact max_le (key hr) (key hs)
 
+/-- The topology of `B_[r,s]` is linear over `O`: the open balls about zero are `O`-submodules. -/
+instance : IsLinearTopology O B :=
+  isLinearTopology_of_norm_smul_le fun a x ↦ by
+    rw [Algebra.smul_def]
+    exact (norm_mul_le _ _).trans
+      (mul_le_of_le_one_left (norm_nonneg _) (norm_algebraMap_intervalRing_le_one a))
+
 /-- Multiplication by `π` multiplies the norm of `B_[r,s]` by `c`. -/
 @[simp]
 theorem norm_algebraMap_self_mul_intervalRing (x : B) : ‖algebraMap O B π * x‖ = c * ‖x‖ := by
@@ -298,6 +312,27 @@ theorem norm_algebraMap_self_pow_mul_intervalRing (n : ℕ) (x : B) :
 /-- **The norm of `B_[r,s]` is power-multiplicative.** -/
 theorem isPowMul_norm_intervalRing : IsPowMul (‖·‖ : B → ℝ) :=
   (IntervalLocalization.isPowMul_norm hpow hπ hc hr hs).completion
+
+variable {hpow hπ hc hr hs} in
+/-- Multiplication by `π` multiplies the maximum norm of a vector over `B_[r,s]` by `c`. -/
+@[simp]
+theorem norm_self_smul_pi_intervalRing {κ : Type*} [Fintype κ] (v : κ → B) :
+    ‖π • v‖ = c * ‖v‖ := by
+  lift c to ℝ≥0 using hc.1.le
+  have h (k : κ) : ‖(π • v) k‖₊ = c * ‖v k‖₊ := NNReal.eq <| by
+    simp [Algebra.smul_def, norm_algebraMap_self_mul_intervalRing]
+  rw [← coe_nnNorm, ← coe_nnNorm, Pi.nnNorm_def, Pi.nnNorm_def, ← NNReal.coe_mul,
+    NNReal.mul_finset_sup]
+  simp only [h]
+
+variable {hpow hπ hc hr hs} in
+/-- Scalars in `O` do not increase the maximum norm of a vector over `B_[r,s]`. -/
+theorem norm_smul_pi_intervalRing_le {κ : Type*} [Fintype κ] (a : O) (v : κ → B) :
+    ‖a • v‖ ≤ ‖v‖ :=
+  (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k ↦ by
+    rw [Pi.smul_apply, Algebra.smul_def]
+    exact (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _)
+      (norm_algebraMap_intervalRing_le_one a)).trans (norm_le_pi_norm _ k))
 
 /-- Continuous ring homomorphisms out of `B_[r,s]` are determined by their values on bounded
 vectors. -/
@@ -529,6 +564,20 @@ theorem toIntervalRing_map_inclusion {A₁ : Subalgebra O A} (hle : A₁ ≤ A')
   congr 1
   ext n
   simp
+
+/-- **The map `W(A⁺)[1 / π] → B_[r,s]`** that extends `toIntervalRing`. -/
+noncomputable def awayToIntervalRing : Localization.Away (algebraMap O (W A') π) →ₐ[O] B :=
+  IsLocalization.Away.liftAlgHom (algebraMap O (W A') π)
+    (f := toIntervalRing hpow hπ hc hr hs hA') <| by
+      rw [AlgHom.commutes]
+      exact (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit
+
+/-- The map `W(A⁺)[1 / π] → B_[r,s]` extends the map `W(A⁺) → B_[r,s]`. -/
+@[simp]
+theorem awayToIntervalRing_algebraMap (x : W A') :
+    awayToIntervalRing hpow hπ hc hr hs hA' (algebraMap (W A') _ x) =
+      toIntervalRing hpow hπ hc hr hs hA' x := by
+  simp [awayToIntervalRing]
 
 /-- The map from `W(A⁺)` to the bounded vectors with `π` inverted, whose completion is `B_[r,s]`. -/
 noncomputable def toIntervalLocalization : W A' →ₐ[O] L :=
