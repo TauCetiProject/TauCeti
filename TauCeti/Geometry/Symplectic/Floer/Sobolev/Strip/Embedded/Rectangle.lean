@@ -12,16 +12,13 @@ public import TauCeti.Topology.Sym.Basic
 import TauCeti.Analysis.Complex.Conformal.Strip.Basic
 import TauCeti.Analysis.Complex.Conformal.Strip.CornerAsymptotics
 import TauCeti.Analysis.Complex.Conformal.Strip.Extension
-import TauCeti.Analysis.Complex.StripEnd
 import TauCeti.Analysis.Polynomial.SimpleRoots.Sheets
+import TauCeti.Analysis.Polynomial.SymmetricPower.Pair
 import TauCeti.Data.Sym.Pair
-import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Plane
+import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Polynomial
 import TauCeti.Geometry.Manifold.SymmetricPower.ElementarySymmetric
-import TauCeti.Geometry.Manifold.SymmetricPower.Incidence
 import TauCeti.Geometry.Manifold.SymmetricPower.Rectangle
-import TauCeti.RingTheory.Polynomial.SymmetricPower.Pair
 import TauCeti.Topology.JordanCurve.Separation
-import TauCeti.Topology.Sym.Configuration
 
 /-!
 # Embedded rectangles are regular
@@ -55,8 +52,10 @@ The sheets are not functions on the strip, as they are exchanged around the bran
 the coordinates of `v` are, and the extensions of the coordinates agree with one another
 (`TauCeti.exists_eqOn_closedStrip_differentiableOn_of_forall_ball`). Outside the open strip the
 extension consists of two distinct sheets with nowhere vanishing derivatives, so it stays off the
-diagonal and is transverse to the divisors `V_w` of the pairs containing a point `w`. On the open
-strip the transversality holds because `v` meets `V_w` with total multiplicity one.
+diagonal and is transverse to the divisors `V_w` of the pairs containing a point `w`
+(`Sym.deriv_eval_toMonic_pair_ne_zero`). On the open strip the transversality holds because `v`
+meets `V_w` with total multiplicity one
+(`TauCeti.deriv_eval_toMonic_ne_zero_of_basepointIntersectionNumber_eq_one`).
 
 The curves are assumed to be straight in a holomorphic coordinate near the corners. For a Heegaard
 diagram this is a condition on the complex structure near the intersection points of the curves.
@@ -128,26 +127,6 @@ private theorem exists_sheets {v : ℂ → Sym ℂ 2} (hvc : ContinuousOn v {z |
   · have h := hΨ.differentiableOn.comp (hvd.mono inter_subset_right)
       fun z (hz : z ∈ W ∩ {z | z.im ∈ Ioo 0 1}) ↦ hWU z hz.1 (hsub hz.2)
     exact differentiableOn_pi.1 h i
-
-/-- Where a pair consists of two distinct sheets with nowhere vanishing derivatives, it is
-transverse to the divisors `V_w` of the pairs containing a given point `w`. -/
-private theorem deriv_eval_toMonic_pair_ne_zero {q : Fin 2 → ℂ → ℂ} {z w : ℂ}
-    (hne : q 0 z ≠ q 1 z) (hq : ∀ i, DifferentiableAt ℂ (q i) z ∧ deriv (q i) z ≠ 0)
-    (hw : w ∈ q 0 z ::ₛ q 1 z ::ₛ (.nil : Sym ℂ 0)) :
-    deriv (fun t ↦ (Sym.toMonic (q 0 t ::ₛ q 1 t ::ₛ .nil) : ℂ[X]).eval w) z ≠ 0 := by
-  have heval (t : ℂ) : (Sym.toMonic (q 0 t ::ₛ q 1 t ::ₛ .nil) : ℂ[X]).eval w =
-      (w - q 0 t) * (w - q 1 t) := by
-    rw [Sym.eval_toMonic_two, Sym.coeffEquiv_pair]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-    ring
-  have hd := ((hq 0).1.hasDerivAt.const_sub w).mul ((hq 1).1.hasDerivAt.const_sub w)
-  simp only [heval]
-  rw [show (fun t ↦ (w - q 0 t) * (w - q 1 t)) = (fun t ↦ w - q 0 t) * fun t ↦ w - q 1 t from rfl,
-    hd.deriv]
-  simp only [Sym.mem_cons, Sym.notMem_nil, or_false] at hw
-  rcases hw with rfl | rfl
-  · simpa [sub_eq_zero] using ⟨(hq 0).2, hne⟩
-  · simpa [sub_eq_zero] using ⟨hne.symm, (hq 1).2⟩
 
 /-! ### Strips of pairs in an embedded domain -/
 
@@ -458,7 +437,7 @@ private theorem exists_isHolomorphicRectangle (h : IsCornerPairStrip Ω θ φ x 
         fun t ↦ (Sym.toMonic (q 0 t ::ₛ q 1 t ::ₛ .nil) : ℂ[X]).eval w :=
       hVq.mono fun t ht ↦ by simp only [ht]
     rw [heq.deriv_eq]
-    exact deriv_eval_toMonic_pair_ne_zero hne hd (hVq.eq_of_nhds ▸ hw)
+    exact Sym.deriv_eval_toMonic_pair_ne_zero hne hd (hVq.eq_of_nhds ▸ hw)
 
 end IsCornerPairStrip
 
@@ -501,39 +480,17 @@ theorem exists_eqOn_isHolomorphicRectangle {Ω : Set ℂ} {θ φ : Fin 2 → ℝ
   IsCornerPairStrip.exists_isHolomorphicRectangle
     ⟨hθ, hφ, hx, hy, hx₀₁, hy₀₁, hvc, hvd, hvΩ, hΩ, hinj, hvxy, hζ, hnd, hvx, hvy⟩ htrans
 
-/-- A holomorphic map `v` from the open strip to `Sym² ℂ` which meets the divisor `V_w` with total
-multiplicity one is transverse to it. -/
-private theorem deriv_eval_toMonic_ne_zero {v : ℂ → Sym ℂ 2} {z w : ℂ} (hz : z.im ∈ Ioo 0 1)
-    (hv : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := 2)
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin 2 → ℂ) v {z | z.im ∈ Ioo 0 1})
-    (hw : w ∈ v z) (h : basepointIntersectionNumber w v {z | z.im ∈ Ioo 0 1} = 1) :
-    deriv (fun t ↦ (Sym.toMonic (v t) : ℂ[X]).eval w) z ≠ 0 := by
-  have hO : IsOpen {z : ℂ | z.im ∈ Ioo 0 1} := isOpen_Ioo.preimage Complex.continuous_im
-  have ha (t : ℂ) (ht : t.im ∈ Ioo 0 1) := analyticAt_symChartAt_of_mdifferentiableOn hO hv ht
-  -- the only parameter at which `v` meets `V_w` is `z`, with intersection order one
-  obtain ⟨t, ht, hord⟩ :=
-    exists_inter_preimage_eq_singleton_of_basepointIntersectionNumber_eq_one
-      (fun t ht _ ↦ ha t ht) h
-  have hzt : z ∈ ({t} : Set ℂ) := ht ▸ ⟨hz, Sym.mem_basepointDivisor.2 hw⟩
-  obtain rfl := mem_singleton_iff.1 hzt
-  have hcont : ContinuousAt v z := by
-    let := symChartedSpace (K := ℂ) (α := ℂ) (n := 2)
-    exact (hv z hz).continuousWithinAt.continuousAt (hO.mem_nhds hz)
-  rw [basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic hcont (ha z hz)] at hord
-  have hf : AnalyticAt ℂ (fun t ↦ (Sym.toMonic (v t) : ℂ[X]).eval w) z :=
-    (Sym.differentiableOn_eval_toMonic hv w).analyticAt (hO.mem_nhds hz)
-  exact hf.deriv.analyticOrderAt_eq_zero.1
-    (analyticOrderAt_deriv_of_pos (n := 0) hf (by simpa using hord))
-
 /-- **Embedded rectangles are regular.** Let `Ω` be a bounded domain whose frontier is a Jordan
 curve, with corners `x 0`, `y 0`, `x 1`, `y 1` in cyclic order: `x 0` and `x 1` separate `y 0` from
 `y 1` on the frontier. Suppose that `Ω` has analytic corners of openings in `(0, π)` at these four
 points, and that `frontier Ω` is an analytic arc near each of its other points.
 
-Then there are a holomorphic double cover `u` of the strip `0 < Im z < 1` by `Ω` and a holomorphic
-rectangle `v` in `Sym² ℂ`, whose value at each `z` of the closed strip is the fibre of `u` over `z`
-in the closure of `Ω` away from the corners, and which tends to `{x 0, x 1}` and `{y 0, y 1}` at the
-negative and the positive end. By
+Then there are a holomorphic double cover `u` of the strip `0 < Im z < 1` by `Ω`, which maps the
+frontier of `Ω` away from the corners to the boundary lines, and a holomorphic rectangle `v` in
+`Sym² ℂ`, whose value at each `z` of the closed strip is the fibre of `u` over `z` in the closure of
+`Ω` away from the corners, and which tends to `{x 0, x 1}` and `{y 0, y 1}` at the negative and the
+positive end. So `u` is two-to-one over the strip, with a single branch point over the branch
+parameter `ζ` of `v`. By
 `TauCeti.StripSobolev.IsHolomorphicRectangle.exists_hasIndexOneFrame` the strip `v` is regular: the
 linearization of the Cauchy–Riemann equation at `v` is onto, with kernel the line spanned by the
 derivative of `v`. -/
@@ -545,6 +502,8 @@ theorem exists_isHolomorphicRectangle_of_isJordanCurve_frontier {Ω : Set ℂ} (
     (hsep : y 1 ∉ connectedComponentIn (frontier Ω \ {x 0, x 1}) (y 0))
     (hΩ : ∀ w ∈ frontier Ω \ {x 0, y 0, x 1, y 1}, HasAnalyticCornerAt Ω π w) :
     ∃ (u : ℂ → ℂ) (v : ℂ → Sym ℂ 2) (ε : ℝ) (ζ : ℂ), DifferentiableOn ℂ u Ω ∧
+      MapsTo u Ω {z | z.im ∈ Ioo 0 1} ∧
+      MapsTo u (frontier Ω \ {x 0, y 0, x 1, y 1}) {z | z.im = 0 ∨ z.im = 1} ∧
       IsHolomorphicRectangle v ε ζ ∧
       (∀ z : ℂ, z.im ∈ Icc 0 1 → ∀ w,
         w ∈ v z ↔ w ∈ closure Ω \ {x 0, y 0, x 1, y 1} ∧ u w = z) ∧
@@ -586,10 +545,12 @@ theorem exists_isHolomorphicRectangle_of_isJordanCurve_frontier {Ω : Set ℂ} (
     (fun z hz ↦ ⟨fun h hzb ↦ by
       have := Multiset.nodup_iff_count_le_one.1 h b
       simp [hzb, hvb, Sym.coe_replicate] at this, hnd z hz⟩)
-    (fun z hz w hw ↦ deriv_eval_toMonic_ne_zero hz hvm hw
-      (by rw [hvn, indicator_of_mem (hvΩ z hz w hw), Pi.one_apply])) hvx hvy
+    (fun z hz w hw ↦ deriv_eval_toMonic_ne_zero_of_basepointIntersectionNumber_eq_one
+      (U := {z | z.im ∈ Ioo 0 1}) (isOpen_Ioo.preimage Complex.continuous_im) hvm
+      (by rw [hvn, indicator_of_mem (hvΩ z hz w hw), Pi.one_apply]) hz hw) hvx hvy
   have hlim {l : Filter ℂ} : v =ᶠ[l ⊓ 𝓟 {z | z.im ∈ Icc 0 1}] V :=
     hVv.symm.eventuallyEq_of_mem (mem_inf_of_right (mem_principal_self _))
-  exact ⟨u, V, ε, u b, hud, hV, fun z hz w ↦ hVv hz ▸ hvu z hz w, hvx.congr' hlim, hvy.congr' hlim⟩
+  exact ⟨u, V, ε, u b, hud, huΩ, hufr, hV, fun z hz w ↦ hVv hz ▸ hvu z hz w, hvx.congr' hlim,
+    hvy.congr' hlim⟩
 
 end TauCeti.StripSobolev
