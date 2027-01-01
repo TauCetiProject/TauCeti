@@ -49,6 +49,8 @@ permutations of products and powers of automorphisms is recorded.
 * `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
 * `RootPairing.Equiv.symm_comp`: the inverse of a composite is the composite of the inverses in
   the reverse order.
+* `RootPairing.Equiv.weightEquiv_id` and `RootPairing.Equiv.coweightEquiv_id`: the weight- and
+  coweight-space equivalences of the identity.
 * `RootPairing.Equiv.weightEquiv_comp`, `RootPairing.Equiv.coweightEquiv_comp`,
   `RootPairing.Equiv.weightEquiv_symm` and `RootPairing.Equiv.coweightEquiv_symm`: the weight- and
   coweight-space equivalences of a composite and of an inverse.
@@ -132,6 +134,16 @@ source. -/
 theorem symm_comp_self (e : P.Equiv Q) :
     RootPairing.Equiv.comp (RootPairing.Equiv.symm P Q e) e = RootPairing.Equiv.id P := by
   ext x <;> simp
+
+/-- The weight-space equivalence of the identity is the identity. -/
+@[simp]
+theorem weightEquiv_id : (RootPairing.Equiv.id P).weightEquiv = .refl R M :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+/-- The coweight-space equivalence of the identity is the identity. -/
+@[simp]
+theorem coweightEquiv_id : RootPairing.Equiv.coweightEquiv (RootPairing.Equiv.id P) = .refl R N :=
+  LinearEquiv.ext fun _ ↦ rfl
 
 /-- The weight-space equivalence of a composite is the composite of the weight-space
 equivalences. -/
