@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 public import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.PeriodicOrbit
+import TauCeti.Analysis.Calculus.FDeriv.AffineNormSq
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Chart
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
@@ -286,22 +287,8 @@ private theorem exists_differentiable_eq_mul_norm_sq_add (hH₁ : Differentiable
     ∃ a' b' : ℝ → ℝ, Differentiable ℝ a' ∧ ∀ t x, R < ‖x‖ → H t x = a' t * ‖x‖ ^ 2 + b' t := by
   rcases subsingleton_or_nontrivial V with hV | hV
   · exact ⟨0, fun t ↦ H t 0, differentiable_const _, fun t x _ ↦ by simp [Subsingleton.elim x 0]⟩
-  obtain ⟨x₁, hx₁⟩ := exists_norm_eq V (show 0 ≤ |R| + 1 by positivity)
-  obtain ⟨x₂, hx₂⟩ := exists_norm_eq V (show 0 ≤ |R| + 2 by positivity)
-  have hR₁ : R < ‖x₁‖ := by rw [hx₁]; linarith [le_abs_self R]
-  have hR₂ : R < ‖x₂‖ := by rw [hx₂]; linarith [le_abs_self R]
-  have hne : ‖x₂‖ ^ 2 - ‖x₁‖ ^ 2 ≠ 0 := by
-    rw [hx₁, hx₂]
-    nlinarith [abs_nonneg R]
-  have hd (x : V) : Differentiable ℝ fun t ↦ H t x :=
-    hH₁.comp (differentiable_id.prodMk (differentiable_const x))
-  refine ⟨a, b, ?_, hH⟩
-  have ha : a = fun t ↦ (H t x₂ - H t x₁) / (‖x₂‖ ^ 2 - ‖x₁‖ ^ 2) := by
-    funext t
-    rw [hH t x₂ hR₂, hH t x₁ hR₁, eq_div_iff hne]
-    ring
-  rw [ha]
-  exact ((hd x₂).sub (hd x₁)).div_const _
+  exact ⟨a, b, differentiable_of_eq_mul_norm_sq_add
+    (fun x _ ↦ hH₁.comp (differentiable_id.prodMk (differentiable_const x))) hH, hH⟩
 
 /-- **The Floer matrix does not depend on the set containing the ball.** Under the assumptions of
 `TauCeti.SymplecticForm.IsConnectingTrajectory.norm_le`, the matrix of the Floer differential for

@@ -469,6 +469,25 @@ theorem layerCoefficientHom_apply (ι : L →ₐ[K] SeparableClosure K)
     (layerCoefficientHom ι).hom x = layerCoefficientEquiv ι x :=
   (rfl)
 
+/-- The morphism of representations underlying the inverse of `layerCohomologyEquiv`. -/
+noncomputable def layerCoefficientInvHom (ι : L →ₐ[K] SeparableClosure K) :
+    Rep.res (layerGalEquiv ι).toMonoidHom (Rep.ofMulDistribMulAction Gal(L/K) Lˣ) ⟶
+      (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).rep (unitsFormation K) :=
+  Rep.ofHom ⟨(layerCoefficientEquiv ι).symm.toLinearMap, fun γ => LinearMap.ext fun y => by
+    refine (LinearEquiv.symm_apply_eq _).2 (Eq.trans ?_ (layerCoefficientEquiv_ρ ι γ _).symm)
+    -- By definition the action of `Rep.res` at `γ` is the action at `layerGalEquiv ι γ`. As in
+    -- `layerCoefficientHom`, the module instances differ syntactically, so `rw` and `simp` cannot
+    -- unfold it.
+    exact congrArg _ ((layerCoefficientEquiv ι).apply_symm_apply y).symm⟩
+
+/-- The representation morphism underlying the inverse layer comparison is the inverse of the
+coefficient identification. -/
+@[simp]
+theorem layerCoefficientInvHom_apply (ι : L →ₐ[K] SeparableClosure K)
+    (y : Rep.ofMulDistribMulAction Gal(L/K) Lˣ) :
+    (layerCoefficientInvHom ι).hom y = (layerCoefficientEquiv ι).symm y :=
+  (rfl)
+
 /-- **The cohomology of the layer of `L` is the ordinary Galois cohomology of `L/K`**:
 restriction along `ι` identifies the layer Galois group with `Gal(L/K)`, while
 `unitsLevelEquiv` identifies the layer coefficients with `Lˣ`. -/
@@ -488,6 +507,13 @@ theorem layerCohomologyEquiv_apply (ι : L →ₐ[K] SeparableClosure K) (n : �
     (x : (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).H (unitsFormation K) n) :
     layerCohomologyEquiv ι n x =
       groupCohomology.map (layerGalEquiv ι).symm (layerCoefficientHom ι) n x := by
+  rfl
+
+/-- The inverse of `layerCohomologyEquiv` is induced by the inverse identifications. -/
+theorem layerCohomologyEquiv_symm_apply (ι : L →ₐ[K] SeparableClosure K) (n : ℕ)
+    (x : groupCohomology (Rep.ofMulDistribMulAction Gal(L/K) Lˣ) n) :
+    (layerCohomologyEquiv ι n).symm x =
+      groupCohomology.map (layerGalEquiv ι).toMonoidHom (layerCoefficientInvHom ι) n x := by
   rfl
 
 /-- A ground-field unit, viewed in the layer and then in `Lˣ`, is its image under the algebra

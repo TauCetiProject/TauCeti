@@ -12,6 +12,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Order.Interval.Set.Prod
 public import TauCeti.Order.LeftStep
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Algebra.Notation.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
@@ -21,13 +22,14 @@ import TauCeti.Topology.Order.LeftStep.Basic
 # Elementary predictable sets and predictability of strongly adapted processes
 
 Strongly predictable processes are stable under the pointwise algebraic operations, under
-continuous maps, and under multiplication by the indicator of a predictable set, in particular of an
-event known at the initial time. A continuous function vanishing at `0`, applied to the increments
-of a strongly predictable process from a time `a` on and restricted to `(a, b]`, gives a strongly
-predictable process (`MeasureTheory.IsStronglyPredictable.indicator_Ioc_comp_sub`). Moreover,
-processes constant in time with a value known at the initial time are strongly predictable, and the
-value of a strongly predictable process at a time `t` is known at time `t`. On a
-complete filtration, a strongly predictable process whose paths almost surely have a property is
+continuous maps, under pointwise upper limits of sequences, and under multiplication by the
+indicator of a predictable set, in particular of an event known at the initial time. A continuous
+function vanishing at `0`, applied to the increments of a strongly predictable process from a time
+`a` on and restricted to `(a, b]`, gives a strongly predictable process
+(`MeasureTheory.IsStronglyPredictable.indicator_Ioc_comp_sub`). Moreover, processes constant in time
+with a value known at the initial time are strongly predictable, and the value of a strongly
+predictable process at a time `t` is known at time `t`. On a complete filtration, a strongly
+predictable process whose paths almost surely have a property is
 indistinguishable from a strongly predictable process all of whose paths have it, provided that some
 path with the property is predictable as a deterministic process
 (`MeasureTheory.IsStronglyPredictable.exists_indist_forall_of_ae`). The
@@ -182,6 +184,15 @@ theorem MeasureTheory.IsStronglyPredictable.const_mul [Mul E] [ContinuousMul E]
   -- Uncurrying respects pointwise multiplication; predictability is strong measurability.
   unfold IsStronglyPredictable at *
   exact h.const_mul c
+
+/-- The pointwise upper limit of a sequence of strongly predictable processes is strongly
+predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.limsup [ConditionallyCompleteLinearOrder E]
+    [OrderTopology E] [SecondCountableTopology E] {H : ℕ → ι → Ω → E}
+    (hH : ∀ n, IsStronglyPredictable ℱ (H n)) :
+    IsStronglyPredictable ℱ (fun t ω ↦ Filter.limsup (fun n ↦ H n t ω) Filter.atTop) := by
+  borelize E
+  exact (Measurable.limsup fun n ↦ (hH n).measurable).stronglyMeasurable
 
 /-- A process constant in time and in the sample point is strongly predictable. -/
 theorem MeasureTheory.isStronglyPredictable_const (ℱ : Filtration ι m) (c : E) :

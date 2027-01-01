@@ -140,7 +140,8 @@ theorem norm_average_unitary_conj_le {𝕜 ι : Type*} [RCLike 𝕜] [NormedAlge
     _ = s.card * ‖x‖ := by simp only [norm_unitary_conj, Finset.sum_const, nsmul_eq_mul]
 
 /-- Normalizing `x⋆ x` by `‖x‖ ^ 2` gives an element of norm `1`. -/
-theorem norm_inv_norm_sq_smul_star_mul_self [NormedSpace ℝ E] {x : E} (hx : x ≠ 0) :
+theorem norm_inv_norm_sq_smul_star_mul_self {R : Type*} [NonUnitalNormedRing R] [StarRing R]
+    [CStarRing R] [NormedSpace ℝ R] {x : R} (hx : x ≠ 0) :
     ‖(‖x‖ ^ 2)⁻¹ • (star x * x)‖ = 1 := by
   simp [norm_smul, norm_star_mul_self, ← sq, hx]
 

@@ -892,6 +892,12 @@ theorem mem_cyclicSubrepresentation_iff_exists_asAlgebraHom {v w : W} :
   rw [← Subrepresentation.mem_asSubmodule_iff, asSubmodule_cyclicSubrepresentation]
   exact Submodule.mem_span_singleton (M := ρ.asModule)
 
+/-- Every vector of `A[G] · v` is the image of `v` under an operator in the image of the monoid
+algebra. -/
+theorem exists_mem_range_asAlgebraHom_apply_eq {v w : W} (hw : w ∈ cyclicSubrepresentation ρ v) :
+    ∃ a ∈ ρ.asAlgebraHom.range, a v = w := by
+  simpa using mem_cyclicSubrepresentation_iff_exists_asAlgebraHom.1 hw
+
 end CommSemiring
 
 end Cyclic
