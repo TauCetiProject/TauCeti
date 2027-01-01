@@ -134,8 +134,12 @@ theorem pow_mem_center_iff_lucasU_eq_zero (hV : finrank R V = 2) {g : GeneralLin
       fun hU ↦ ⟨-(LinearMap.det g.val * lucasU (trace R V g.val) (LinearMap.det g.val) n), ?_⟩⟩
     · rw [sub_eq_iff_eq_add, ← add_smul] at ha
       refine Subgroup.mem_center_iff.mpr fun h ↦ Units.ext (smul_right_injective _ hU ?_)
-      simp only [Units.val_mul]
-      rw [← mul_smul_comm, ← smul_mul_assoc, ha, mul_smul_comm, smul_mul_assoc, mul_one, one_mul]
+      -- a multiple of `g` is scalar, so it commutes with `h`
+      have hc : Commute h.val
+          (lucasU (trace R V g.val) (LinearMap.det g.val) (n + 1) • g.val) := by
+        rw [ha]
+        exact (Commute.one_right _).smul_right _
+      simpa only [Units.val_mul, mul_smul_comm, smul_mul_assoc] using hc.eq
     · rw [hU, zero_smul, zero_sub, ← neg_smul]
 
 /-- **A lower bound for the projective order in rank two.** Let `V` be free of rank two over a

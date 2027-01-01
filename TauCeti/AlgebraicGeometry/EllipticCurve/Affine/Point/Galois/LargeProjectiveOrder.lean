@@ -49,8 +49,8 @@ nonzero for `n ≥ 1`. So for `p` large the order of `ρ_p(σ)` in `PGL(E[p])` e
 * `WeierstrassCurve.exists_isCoprime_forall_trace_det_torsionGaloisRepresentation_eq`: some
   `σ ∈ Gal(K^alg/K)` acts on `E[n]` with trace `a` and determinant `q` for all `n` prime to `q`,
   with `q` prime and `a` an integer prime to `q`.
-* `WeierstrassCurve.exists_forall_lt_exists_lt_orderOf_mk_torsionGaloisRepresentation`: for every
-  `N`, the mod `p` image has an element of projective order greater than `N` for `p` large.
+* `WeierstrassCurve.exists_forall_exists_lt_orderOf_mk_torsionGaloisRepresentation`: the
+  projective order of one fixed `σ ∈ Gal(K^alg/K)` on `E[p]` exceeds every bound for `p` large.
 * `WeierstrassCurve.exists_forall_lt_range_toGeneralLinearGroup_le_or_exists_pair_or_le_normalizer`:
   for `E` without complex multiplication over `K^alg` and `p` large, the mod `p` image contains
   `SL(E[p])` or lies in the normalizer of a split or a nonsplit Cartan subgroup.
@@ -76,8 +76,7 @@ variable {K : Type*} [Field K] [NumberField K] [DecidableEq (AlgebraicClosure K)
 /-- **A Galois element with the same trace and determinant on all `E[n]`.** For an elliptic curve
 `E` over a number field `K` there are a prime `q`, an integer `a` prime to `q` and an automorphism
 `σ` of `K^alg` over `K` that acts on `E[n]` with trace `a` and determinant `q`, modulo `n`, for
-every `n` prime to `q`. The proof takes for `σ` a Frobenius element above a place of norm `q` at
-which `E` has good ordinary reduction. -/
+every `n` prime to `q`. -/
 theorem exists_isCoprime_forall_trace_det_torsionGaloisRepresentation_eq :
     ∃ (a : ℤ) (q : ℕ) (σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K), q.Prime ∧
       IsCoprime a q ∧ ∀ n : ℕ, n.Coprime q →
@@ -88,23 +87,27 @@ theorem exists_isCoprime_forall_trace_det_torsionGaloisRepresentation_eq :
   obtain ⟨σ, hσ⟩ := exists_mem_frobeniusSet_singleton v
   refine ⟨(E.reduction (Localization.AtPrime v.asIdeal)).frobeniusTrace, Ideal.absNorm v.asIdeal, σ,
     hq, ?_, fun n hn ↦ ?_⟩
-  · exact ((Nat.prime_iff_prime_int.mp hq).coprime_iff_not_dvd.mpr
-      ((hasGoodOrdinaryReduction_absNorm_iff_not_dvd_frobeniusTrace hq).mp hv)).symm
+  · have := Ideal.charP_residueField_of_prime_absNorm hq
+    have : ExpChar (IsLocalRing.ResidueField (Localization.AtPrime v.asIdeal))
+      (Ideal.absNorm v.asIdeal) := .prime hq
+    exact ((Nat.prime_iff_prime_int.mp hq).coprime_iff_not_dvd.mpr
+      (hasGoodOrdinaryReduction_iff_not_dvd_frobeniusTrace.mp hv)).symm
   · have hnv := Ideal.natCast_notMem_of_coprime_absNorm v.isPrime.ne_top hn
     exact ⟨trace_torsionGaloisRepresentation_of_mem_frobeniusSet hσ hnv,
       det_torsionGaloisRepresentation_of_mem_frobeniusSet hσ hnv⟩
 
 /-- **The mod `p` image has elements of large projective order.** For an elliptic curve `E` over a
-number field `K` and every `N`, if `p` is a large enough prime, then some `σ ∈ Gal(K^alg/K)` acts on
-`E[p]` by an automorphism whose image in `PGL(E[p])` has order greater than `N`. For `N = 5` this
-excludes the exceptional projective images `A₄`, `S₄` and `A₅`. -/
-theorem exists_forall_lt_exists_lt_orderOf_mk_torsionGaloisRepresentation (N : ℕ) :
-    ∃ B : ℕ, ∀ p : ℕ, p.Prime → B < p → ∃ σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K,
+number field `K` there is one `σ ∈ Gal(K^alg/K)` such that, for every `N` and every large enough
+prime `p`, the image in `PGL(E[p])` of the action of `σ` on `E[p]` has order greater than `N`. For
+`N = 5` this excludes the exceptional projective images `A₄`, `S₄` and `A₅`. -/
+theorem exists_forall_exists_lt_orderOf_mk_torsionGaloisRepresentation :
+    ∃ σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K, ∀ N : ℕ, ∃ B : ℕ, ∀ p : ℕ, p.Prime → B < p →
       N < orderOf (QuotientGroup.mk' (Subgroup.center (GeneralLinearGroup (ZMod p)
         (AddSubgroup.torsionBy (E⁄(AlgebraicClosure K)).toAffine.Point (p : ℤ))))
           ((E.torsionGaloisRepresentation (AlgebraicClosure K) p).asGroupHom σ)) := by
   obtain ⟨a, q, σ, hq, haq, hσ⟩ :=
     E.exists_isCoprime_forall_trace_det_torsionGaloisRepresentation_eq
+  refine ⟨σ, fun N ↦ ?_⟩
   have hqu : ¬IsUnit (q : ℤ) := (Nat.prime_iff_prime_int.mp hq).not_isUnit
   have hdisc : a ^ 2 - 4 * q ≠ 0 := fun h ↦ hqu <|
     (haq.pow_left (m := 2)).isUnit_of_dvd' ⟨4, by linear_combination h⟩ dvd_rfl
@@ -113,7 +116,7 @@ theorem exists_forall_lt_exists_lt_orderOf_mk_torsionGaloisRepresentation (N : �
   have hM : M ≠ 0 := mul_ne_zero (mul_ne_zero (mod_cast hq.ne_zero) hdisc) <|
     Finset.prod_ne_zero_iff.mpr fun n hn ↦
       lucasU_ne_zero_of_isCoprime haq hqu (Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hn).1)
-  refine ⟨M.natAbs, fun p hp hpM ↦ ⟨σ, ?_⟩⟩
+  refine ⟨M.natAbs, fun p hp hpM ↦ ?_⟩
   have hdvd {m : ℤ} (hm : m ∣ M) : (m : ZMod p) ≠ 0 := by
     rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
     exact fun h ↦ hM (Int.eq_zero_of_dvd_of_natAbs_lt_natAbs (h.trans hm) (by simpa using hpM))
@@ -186,15 +189,16 @@ theorem exists_forall_lt_range_toGeneralLinearGroup_le_or_exists_pair_or_le_norm
         C.IsNonsplitCartan ∧
         (E.torsionGaloisRepresentation (AlgebraicClosure K) p).asGroupHom.range ≤
           Subgroup.normalizer (C.toSubmonoid.units : Set (End (ZMod p) _)ˣ)) := by
-  obtain ⟨B, hB⟩ := E.exists_forall_lt_exists_lt_orderOf_mk_torsionGaloisRepresentation 5
+  obtain ⟨σ, hσ⟩ := E.exists_forall_exists_lt_orderOf_mk_torsionGaloisRepresentation
+  obtain ⟨B, hB⟩ := hσ 5
   obtain ⟨B', hB'⟩ := (E.finite_setOf_prime_exists_addSubgroup hE).bddAbove
   refine ⟨max B B', fun p hp hlt ↦ ?_⟩
-  obtain ⟨σ, hσ⟩ := hB p hp.out ((le_max_left _ _).trans_lt hlt)
+  have hσp := hB p hp.out ((le_max_left _ _).trans_lt hlt)
   obtain h | ⟨L, hL, hstab⟩ | h :=
     range_toGeneralLinearGroup_le_or_exists_stable_line_or_pair_or_le_normalizer_of_five_lt_orderOf
       (E.torsionGaloisRepresentation (AlgebraicClosure K) p).asGroupHom.range
       (finrank_torsionBy (E⁄(AlgebraicClosure K)) hp.out.ne_one
-        (Nat.cast_ne_zero.mpr hp.out.ne_zero)) ⟨σ, rfl⟩ hσ
+        (Nat.cast_ne_zero.mpr hp.out.ne_zero)) ⟨σ, rfl⟩ hσp
   · exact .inl h
   · refine absurd (hB' ⟨hp.out, exists_addSubgroup_of_stable_line hL fun τ ↦ ?_⟩)
       ((le_max_right _ _).trans_lt hlt).not_ge

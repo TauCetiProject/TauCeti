@@ -220,15 +220,8 @@ private theorem exists_valuationSubring_of_mem_frobeniusSet
   refine ⟨A, inferInstance, h₁, h₂, h₃, fun x hx ↦ ?_⟩
   have := (hA.isArithFrobAt_iff_forall_smul_sub_pow_mem (R := 𝓞 K)
     (G := AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K)).mp hσ x ((A.valuation_le_one_iff x).mp hx)
-  rw [hQv, ← Ideal.absNorm_eq_natCard, v.absNorm_eq_natCard_residueField] at this
+  rw [AlgEquiv.smul_def, hQv, ← Ideal.absNorm_eq_natCard, v.absNorm_eq_natCard_residueField] at this
   exact A.mem_nonunits_iff.mp this
-
-omit [NumberField K] in
-/-- A natural number outside `v` is invertible in the residue field at `v`. -/
-private theorem natCast_residueField_ne_zero {n : ℕ} (hn : (n : 𝓞 K) ∉ v.asIdeal) :
-    (n : ResidueField (Localization.AtPrime v.asIdeal)) ≠ 0 := by
-  rw [← map_natCast (algebraMap (𝓞 K) _)]
-  exact mt Ideal.algebraMap_residueField_eq_zero.mp hn
 
 variable [W.HasGoodReduction (Localization.AtPrime v.asIdeal)]
   {σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K} [DecidableEq (AlgebraicClosure K)] {n : ℕ}
@@ -244,7 +237,7 @@ theorem trace_torsionGaloisRepresentation_of_mem_frobeniusSet
   have := v.finite_residueField
   obtain ⟨A, _, _, _, hC, hg⟩ := exists_valuationSubring_of_mem_frobeniusSet (W := W) hσ
   exact trace_torsionGaloisRepresentation_of_forall_sub_pow_lt_one A.valuation hC hg
-    (natCast_residueField_ne_zero hn)
+    (by rwa [← map_natCast (algebraMap (𝓞 K) _), Ne, Ideal.algebraMap_residueField_eq_zero])
 
 /-- **The determinant of `Frob_v` on `E[n]` is `N(v)`.** Let `W` be an elliptic curve over a number
 field `K` with good reduction at a finite place `v`, and let `n ∉ v`. Every arithmetic Frobenius
@@ -258,7 +251,7 @@ theorem det_torsionGaloisRepresentation_of_mem_frobeniusSet
   obtain ⟨A, _, _, _, hC, hg⟩ := exists_valuationSubring_of_mem_frobeniusSet (W := W) hσ
   rw [v.absNorm_eq_natCard_residueField]
   exact det_torsionGaloisRepresentation_of_forall_sub_pow_lt_one A.valuation hC hg
-    (natCast_residueField_ne_zero hn)
+    (by rwa [← map_natCast (algebraMap (𝓞 K) _), Ne, Ideal.algebraMap_residueField_eq_zero])
 
 end NumberField
 
