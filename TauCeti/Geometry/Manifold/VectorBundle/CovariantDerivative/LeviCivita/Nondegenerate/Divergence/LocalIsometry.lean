@@ -111,6 +111,10 @@ theorem divergenceBilinearTensor_mfderiv (hf : g.IsLocalIsometry g' f)
     g'.divergenceBilinearTensor cov' b' (f x) (mfderiv I J f x w) =
       g.divergenceBilinearTensor cov b x w := by
   rw [divergenceBilinearTensor_apply, divergenceBilinearTensor_apply]
-  exact hf.traceOf_map x fun u v ↦ hf.derivBilinearTensor_mfderiv h h' hbb' hb' u w v
+  exact hf.traceOf_map x fun u v ↦ by
+    simpa only [LinearMap.comp_apply, LinearMap.flip_apply,
+      ContinuousLinearMap.coeLM_apply, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using
+      hf.derivBilinearTensor_mfderiv h h' hbb' hb' u w v
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLocalIsometry

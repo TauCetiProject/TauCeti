@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.InitialData.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Conformal
 import TauCeti.Geometry.Manifold.Riemannian.Scaling
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Divergence.Conformal
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Cotangent
 import TauCeti.LinearAlgebra.BilinearForm.Trace.Scaling
 
 /-!
@@ -175,20 +177,13 @@ of `(g, k)`. -/
 @[simp]
 theorem momentumDensityNorm_rescale (x : M) :
     (D.rescale c hc).momentumDensityNorm x = (c ^ 2)⁻¹ * D.momentumDensityNorm x := by
-  have hc2 : 0 < c ^ 2 := sq_pos_of_ne_zero hc
-  -- Both sides have the same upper bounds `r ≥ 0`.
-  have key {r : ℝ} (hr : 0 ≤ r) :
-      (D.rescale c hc).momentumDensityNorm x ≤ r ↔ (c ^ 2)⁻¹ * D.momentumDensityNorm x ≤ r := by
-    rw [inv_mul_le_iff₀ hc2, momentumDensityNorm_le_iff _ hr,
-      momentumDensityNorm_le_iff _ (by positivity)]
-    refine forall_congr' fun v ↦ ?_
-    have hsqrt : √((D.rescale c hc).metric.inner x v v) = |c| * √(D.metric.inner x v v) := by
-      simp [Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq_eq_abs]
-    rw [hsqrt, momentumDensity_rescale, smul_apply, smul_eq_mul, abs_mul, abs_inv,
-      inv_mul_le_iff₀ (abs_pos.2 hc), ← sq_abs c]
-    ring_nf
-  exact le_antisymm ((key (mul_nonneg (by positivity) (D.momentumDensityNorm_nonneg x))).2 le_rfl)
-    ((key (momentumDensityNorm_nonneg _ x)).1 le_rfl)
+  have hnorm := D.metric.norm_covector_rescale (f := fun _ ↦ c ^ 2) contMDiff_const
+    (fun _ ↦ sq_pos_of_ne_zero hc) x (c⁻¹ • D.momentumDensity x)
+  rw [momentumDensityNorm_def, momentumDensityNorm_def, metric_rescale, momentumDensity_rescale,
+    hnorm]
+  let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨D.metric.toRiemannianMetric⟩
+  rw [CotangentBundle.norm_smul_snd c⁻¹ ⟨x, D.momentumDensity x⟩, Real.sqrt_sq_eq_abs, norm_inv,
+    Real.norm_eq_abs, ← mul_assoc, ← mul_inv, abs_mul_abs_self, sq]
 
 /-- The data `(c² g, c k)` solve the vacuum constraint equations with cosmological constant `Λ`
 exactly when `(g, k)` solve those with cosmological constant `c² Λ`. -/

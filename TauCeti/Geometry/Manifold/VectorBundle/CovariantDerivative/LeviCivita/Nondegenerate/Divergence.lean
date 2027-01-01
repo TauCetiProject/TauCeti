@@ -212,7 +212,10 @@ theorem contMDiff_divergenceBilinearTensor [T2Space M] (hk : ∞ ≤ k)
         (C x).toContinuousBilinearMap) := by
     refine (contMDiff_hom_iff _).2 fun U hU ↦ (contMDiff_hom_iff (W := Bundle.Trivial M ℝ) _).2
       fun X hX ↦ Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
-    exact cov.contMDiff_derivBilinearTensor_apply (n := ∞) hb hU hW hX
+    simpa only [C, LinearMap.toContinuousBilinearMap_apply, LinearMap.comp_apply,
+      LinearMap.flip_apply, ContinuousLinearMap.coeLM_apply, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using
+      cov.contMDiff_derivBilinearTensor_apply (n := ∞) hb hU hW hX
   simpa only [LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap] using
     g.contMDiff_traceOf hk hC
 

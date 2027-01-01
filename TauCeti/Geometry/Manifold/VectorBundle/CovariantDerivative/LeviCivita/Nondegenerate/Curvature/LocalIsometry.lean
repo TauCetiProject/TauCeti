@@ -163,7 +163,8 @@ theorem scalarCurvature_map (hf : g.IsLocalIsometry g' f)
     (h : g.IsLeviCivitaConnection cov) (h' : g'.IsLeviCivitaConnection cov') (x : M) :
     g'.scalarCurvature cov' (f x) = g.scalarCurvature cov x := by
   rw [scalarCurvature_def, scalarCurvature_def]
-  exact hf.traceOf_map x (hf.ricciTensor_mfderiv h h' x)
+  exact hf.traceOf_map x fun v w ↦ by
+    simpa only [ContinuousLinearMap.toBilinForm_apply] using hf.ricciTensor_mfderiv h h' x v w
 
 /-- **Naturality of the Einstein tensor under local isometries** of nondegenerate metrics:
 `G'(df_x u, df_x v) = G(u, v)`. -/

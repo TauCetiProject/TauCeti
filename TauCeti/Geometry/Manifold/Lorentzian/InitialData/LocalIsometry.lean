@@ -98,7 +98,8 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 theorem meanCurvature_map (hf : D.IsLocalIsometry D' f) (x : M) :
     D'.meanCurvature (f x) = D.meanCurvature x := by
   rw [meanCurvature_def, meanCurvature_def]
-  exact hf.traceOf_map x (hf.secondFundamentalForm_mfderiv x)
+  exact hf.traceOf_map x fun v w ↦ by
+    simpa only [ContinuousLinearMap.toBilinForm_apply] using hf.secondFundamentalForm_mfderiv x v w
 
 /-- A local isometry of initial data sets preserves the squared norm `|k|²`. -/
 theorem normSqSecondFundamentalForm_map (hf : D.IsLocalIsometry D' f) (x : M) :
