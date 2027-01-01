@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Algebra.Subalgebra.WeylDiscriminant
 public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Integral.LocalHomeomorph
 import TauCeti.NumberTheory.LocalField.WeylIntegration.Local
@@ -72,23 +73,10 @@ private theorem isUnit_map_one {P : A →ₗ[K] E} (hP : ∀ e : E, P e = e) : I
   rw [← OneMemClass.coe_one E, hP]
   exact isUnit_one
 
-private theorem coe_projection_smul_mul {P : A →ₗ[K] E}
+private theorem projection_smul_mul {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (s : E.toSubmonoid.units) (x : Aˣ) (g : A) :
     P ((s • x : Aˣ) * g) = E.unitsHom s * P (x * g) := by
   rw [Subgroup.smul_def, smul_eq_mul, Units.val_mul, mul_assoc, ← hPl, E.coe_unitsHom]
-
-/-- A coset `c` of `T` in `N(T)` is determined by the orbit of `c⁻¹ x` under `T`. -/
-private theorem eq_of_smul_out_inv_mul_eq {c c' : E.toSubmonoid.units.normalizerQuotient}
-    {s s' : E.toSubmonoid.units} {x : Aˣ}
-    (h : s • ((c.out : Aˣ)⁻¹ * x) = s' • ((c'.out : Aˣ)⁻¹ * x)) : c = c' := by
-  rw [← QuotientGroup.out_eq' c, ← QuotientGroup.out_eq' c', QuotientGroup.eq,
-    Subgroup.mem_subgroupOf]
-  convert (s⁻¹ * s').property using 1
-  simp only [Subgroup.smul_def, smul_eq_mul, ← mul_assoc] at h
-  have h2 := mul_right_cancel h
-  simp only [Subgroup.coe_mul, Subgroup.coe_inv]
-  rw [← mul_inv_eq_iff_eq_mul.2 h2.symm]
-  group
 
 variable [FiniteDimensional K A] [IsMulCommutative E]
 
@@ -116,9 +104,9 @@ private theorem tsum_fiber_eq {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) {g : A}
     {Θ : {p : Aˣ × E.toSubmonoid.units | IsUnit (P (p.1 * g)) ∧ E.weylDiscriminant p.2 ≠ 0} →
       Aˣ × E.toSubmonoid.units}
-    (hΘ : ∀ p, (Θ p).1 = p.val.1⁻¹ * p.val.2 * p.val.1 ∧ ((Θ p).2 : Aˣ).val = P (p.val.1 * g))
+    (hΘ : ∀ p, (Θ p).1 = p.val.1⁻¹ * p.val.2 * p.val.1 ∧ E.unitsHom (Θ p).2 = P (p.val.1 * g))
     {C : Set Aˣ} (hC : ∀ (s : E.toSubmonoid.units) (x : Aˣ), s • x ∈ C ↔ x ∈ C)
-    {u : Aˣ → E.toSubmonoid.units} (hu : ∀ x ∈ C, (u x : Aˣ).val = P (x * g)) (β : Aˣ → ℝ≥0∞)
+    {u : Aˣ → E.toSubmonoid.units} (hu : ∀ x ∈ C, E.unitsHom (u x) = P (x * g)) (β : Aˣ → ℝ≥0∞)
     {t₁ : E.toSubmonoid.units} (ht₁ : E.weylDiscriminant t₁ ≠ 0) (x₁ : Aˣ)
     (p : E.toSubmonoid.units) :
     ∑' z : Θ ⁻¹' {(x₁⁻¹ * t₁ * x₁, p)}, C.indicator β z.val.val.1 =
@@ -132,11 +120,8 @@ private theorem tsum_fiber_eq {P : A →ₗ[K] E}
   let t (c : E.toSubmonoid.units.normalizerQuotient) : E.toSubmonoid.units :=
     ⟨((τ c : Aˣ) * (c.out : Aˣ)⁻¹) * t₁ * ((τ c : Aˣ) * (c.out : Aˣ)⁻¹)⁻¹,
       (Subgroup.mem_normalizer_iff.1 (hmem c) t₁).1 t₁.property⟩
-  have hP (s : E.toSubmonoid.units) (x : Aˣ) :
-      (P ((s • x : Aˣ) * g) : A) = (s : Aˣ).val * P (x * g) := by
-    rw [coe_projection_smul_mul hPl, MulMemClass.coe_mul, E.coe_unitsHom]
-  have hmu (c) (hc : m c ∈ C) : (P ((τ c • m c : Aˣ) * g) : A) = (p : Aˣ) := by
-    rw [hP, ← hu _ hc, ← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel_right]
+  have hmu (c) (hc : m c ∈ C) : P ((τ c • m c : Aˣ) * g) = E.unitsHom p := by
+    rw [projection_smul_mul hPl, ← hu _ hc, ← map_mul, inv_mul_cancel_right]
   -- A point `(x, t)` of the fibre is determined by `x`.
   have hext {z z' : Θ ⁻¹' {(x₁⁻¹ * t₁ * x₁, p)}} (h : z.val.val.1 = z'.val.val.1) : z = z' := by
     have h1 := (hΘ z.val).1.symm.trans
@@ -147,24 +132,27 @@ private theorem tsum_fiber_eq {P : A →ₗ[K] E}
   let j (c : m ⁻¹' C) : Θ ⁻¹' {(x₁⁻¹ * t₁ * x₁, p)} :=
     ⟨⟨(τ c • m c, t c), by
       refine ⟨?_, (weylDiscriminant_conj (n := (τ c : Aˣ) * (c.val.out : Aˣ)⁻¹) rfl).trans_ne ht₁⟩
-      rw [show P ((τ c • m c : Aˣ) * g) = E.unitsHom p from
-        Subtype.ext ((hmu c c.property).trans (E.coe_unitsHom p).symm)]
-      exact (Group.isUnit p).map E.unitsHom⟩, by
+      exact hmu c c.property ▸ E.isUnit_unitsHom p⟩, by
       refine Prod.ext ((hΘ _).1.trans ?_)
-        (Subtype.ext (Units.ext ((hΘ _).2.trans (hmu c c.property))))
+        (E.unitsHom_injective ((hΘ _).2.trans (hmu c c.property)))
       simp only [m, Subgroup.smul_def, smul_eq_mul, t]
       group⟩
-  have hj : Function.Injective j := fun c c' h ↦
-    Subtype.ext (eq_of_smul_out_inv_mul_eq (congrArg (fun z ↦ z.val.val.1) h))
+  -- A coset `c` is determined by the orbit of `c⁻¹ x₁` under `T`.
+  have hj : Function.Injective j := fun c c' h ↦ by
+    have h1 : τ c • m c = τ c' • m c' := congrArg (fun z ↦ z.val.val.1) h
+    have h2 := (TauCeti.MulAction.orbitRelQuotient_smul_eq_smul_iff_normalizerQuotientMk_inv_eq
+      E.toSubmonoid.units x₁ c.val.out⁻¹ c'.val.out⁻¹).1
+        (Quotient.sound' ⟨(τ c)⁻¹ * τ c', by
+          simpa [m, mul_smul, Subgroup.smul_def, mul_assoc] using inv_smul_eq_iff.2 h1.symm⟩)
+    simpa [Subtype.ext_iff] using h2
   have hsupp : Function.support (fun z : Θ ⁻¹' {(x₁⁻¹ * t₁ * x₁, p)} ↦
-      C.indicator β z.val.val.1) ⊆ range j := by
-    intro z hz
+      C.indicator β z.val.val.1) ⊆ range j := fun z hz ↦ by
     obtain ⟨c, s, hc⟩ := exists_out_inv_mul_eq_smul ht₁
       ((hΘ z.val).1.symm.trans (congrArg Prod.fst z.property))
     have hmC : m c ∈ C := (congrArg (· ∈ C) hc).mpr ((hC _ _).2 (mem_of_indicator_ne_zero hz))
-    have hus : u (m c) = s * p := Subtype.ext (Units.ext <| (hu _ hmC).trans <| by
-      rw [show m c = s • z.val.val.1 from hc, hP, ← (hΘ z.val).2, z.property, Subgroup.coe_mul,
-        Units.val_mul])
+    have hus : u (m c) = s * p := E.unitsHom_injective <| (hu _ hmC).trans <| by
+      rw [show m c = s • z.val.val.1 from hc, projection_smul_mul hPl, ← (hΘ z.val).2, z.property,
+        map_mul]
     refine ⟨⟨c, hmC⟩, hext ?_⟩
     calc (p * (u (m c))⁻¹) • m c = (p * (s * p)⁻¹) • s • z.val.val.1 := by rw [hus, ← hc]
       _ = z.val.val.1 := by rw [smul_smul]; simp
@@ -224,8 +212,8 @@ private theorem exists_partition [MeasurableSpace Aˣ] [BorelSpace Aˣ] {P : A �
       rw [mem_ofPred_eq, Units.mul_inv]
       exact isUnit_map_one hP⟩
   have hVs (g : Aˣ) (s : E.toSubmonoid.units) (x : Aˣ) : s • x ∈ V g ↔ x ∈ V g := by
-    rw [mem_ofPred_eq, coe_projection_smul_mul hPl]
-    exact ((Group.isUnit s).map E.unitsHom).unit.isUnit_units_mul _
+    rw [mem_ofPred_eq, projection_smul_mul hPl]
+    exact (E.isUnit_unitsHom s).unit.isUnit_units_mul _
   refine ⟨disjointed fun n ↦ V (g n), fun n ↦ g n,
     MeasurableSet.disjointed fun n ↦ (hV _).measurableSet, fun n s x ↦ ?_,
     fun n x hx ↦ disjointed_subset _ n hx, fun F x ↦ ?_⟩
@@ -303,10 +291,7 @@ private theorem exists_lintegral_eq_of_isUnit {P : A →ₗ[K] E}
       ⟨z.val.val.2, z.val.property.2, z.val.val.1,
         (hΘ z.val).1.symm.trans (congrArg Prod.fst z.property)⟩)⟩
     simp
-  · have hex (x) (hx : x ∈ C) : ∃ u : E.toSubmonoid.units, (u : Aˣ).val = P (x * g) :=
-      ⟨E.unitsEquivUnitsType.symm (hCg x hx).unit, by
-        rw [Submonoid.val_unitsEquivUnitsType_symm_apply_coe, IsUnit.unit_spec]⟩
-    choose! u hu using hex
+  · choose! u hu using fun x hx ↦ E.isUnit_iff_exists_unitsHom_eq.1 (hCg x hx)
     have hG' (p) (z : Θ ⁻¹' {(x⁻¹ * t * x, p)}) :
         G z.val = f (x⁻¹ * t * x) * C.indicator β z.val.val.1 :=
       congrArg (fun v ↦ f v * C.indicator β z.val.val.1)

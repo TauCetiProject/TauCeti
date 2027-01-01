@@ -27,6 +27,8 @@ commutative, so is its group of units.
 
 * `Subalgebra.mem_units_iff_val_mem`: in an integral algebra over an Artinian ring, a unit belongs
   to the group of units of `E` exactly when it lies in `E`.
+* `Subalgebra.unitsHom_injective`, `Subalgebra.isUnit_iff_exists_unitsHom_eq`: the homomorphism
+  `Subalgebra.unitsHom` is injective, and its image consists of the units of `E`.
 * `Subalgebra.isMulCommutative_units`: the units of a commutative subalgebra commute.
 -/
 
@@ -57,6 +59,24 @@ theorem coe_unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (E : Subalgebra R A) (t : E.toSubmonoid.units) :
     (E.unitsHom t : A) = (t : Aˣ) :=
   (rfl)
+
+theorem unitsHom_injective {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (E : Subalgebra R A) : Function.Injective E.unitsHom := fun t t' h ↦
+  Subtype.ext <| Units.ext <| by rw [← E.coe_unitsHom, h, E.coe_unitsHom]
+
+@[simp]
+theorem isUnit_unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (E : Subalgebra R A) (t : E.toSubmonoid.units) : IsUnit (E.unitsHom t) :=
+  (Group.isUnit t).map E.unitsHom
+
+/-- The units of a subalgebra `E` are the images of the units of the algebra that lie in `E`
+together with their inverse. -/
+theorem isUnit_iff_exists_unitsHom_eq {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (E : Subalgebra R A) {e : E} : IsUnit e ↔ ∃ t, E.unitsHom t = e := by
+  refine ⟨fun he ↦ ⟨E.unitsEquivUnitsType.symm he.unit, Subtype.ext ?_⟩, ?_⟩
+  · rw [E.coe_unitsHom, Submonoid.val_unitsEquivUnitsType_symm_apply_coe, he.unit_spec]
+  · rintro ⟨t, rfl⟩
+    exact E.isUnit_unitsHom t
 
 /-- The units of a commutative subalgebra form a commutative group. -/
 instance isMulCommutative_units {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]

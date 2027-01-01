@@ -185,7 +185,7 @@ private def ConjProdFormula {K A : Type*} [Field K] [ValuativeRel K] [Topologica
   ∃ Θ : {p : Aˣ × E.toSubmonoid.units | IsUnit (P (p.1 * g)) ∧ E.weylDiscriminant p.2 ≠ 0} →
       Aˣ × E.toSubmonoid.units,
     (∀ p, (Θ p).1 = p.val.1⁻¹ * p.val.2 * p.val.1 ∧
-      ((Θ p).2 : Aˣ).val = P (p.val.1 * g)) ∧ IsLocalHomeomorph Θ ∧
+      E.unitsHom (Θ p).2 = P (p.val.1 * g)) ∧ IsLocalHomeomorph Θ ∧
     ∀ [MeasurableSpace Aˣ] [BorelSpace Aˣ] (μ : Measure (Aˣ × E.toSubmonoid.units))
       [μ.IsHaarMeasure] (G : Aˣ × E.toSubmonoid.units → ℝ≥0∞), Measurable G →
       ∫⁻ p in {p : Aˣ × E.toSubmonoid.units |
@@ -286,16 +286,13 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
     refine (Units.isOpen.preimage (f := fun p : Aˣ × E.toSubmonoid.units ↦ P (p.1 * g))
       (by fun_prop)).inter (isOpen_ne.preimage (by fun_prop))
   -- The map `Θ`, and the function `θ` that gives it in the coordinates of `A × E`.
-  let τ (p : U) : E.toSubmonoid.units := E.unitsEquivUnitsType.symm p.property.1.unit
-  have hτ (p : U) : (τ p : Aˣ).val = P (p.val.1 * g) := by
-    rw [Submonoid.val_unitsEquivUnitsType_symm_apply_coe, IsUnit.unit_spec]
+  choose τ hτ using fun p : U ↦ E.isUnit_iff_exists_unitsHom_eq.1 p.property.1
   let Θ (p : U) : Aˣ × E.toSubmonoid.units := (p.val.1⁻¹ * p.val.2 * p.val.1, τ p)
   let θ (p : A × E) : A × E := (Ring.inverse p.1 * p.2 * p.1, P (p.1 * g))
   have hΘ (p : U) : unitsProdHom E (Θ p) =
       (p.val.1⁻¹.val * (p.val.2 : Aˣ) * p.val.1, P (p.val.1 * g)) := by
     rw [unitsProdHom_apply]
-    exact Prod.ext (by simp only [Θ, Units.val_mul])
-      (Subtype.ext ((E.coe_unitsHom _).trans (hτ p)))
+    exact Prod.ext (by simp only [Θ, Units.val_mul]) (hτ p)
   -- On `U`, the derivative of `θ` is invertible.
   obtain ⟨θ', hθ'⟩ := exists_continuousLinearEquiv_eq_conjProjDeriv hPl g
   have hθ (p) (hp : p ∈ U) :
@@ -368,7 +365,7 @@ theorem exists_isLocalHomeomorph_conj_prod {P : A →ₗ[K] E}
     ∃ Θ : {p : Aˣ × E.toSubmonoid.units | IsUnit (P (p.1 * g)) ∧ E.weylDiscriminant p.2 ≠ 0} →
         Aˣ × E.toSubmonoid.units,
       (∀ p, (Θ p).1 = p.val.1⁻¹ * p.val.2 * p.val.1 ∧
-        ((Θ p).2 : Aˣ).val = P (p.val.1 * g)) ∧ IsLocalHomeomorph Θ ∧
+        E.unitsHom (Θ p).2 = P (p.val.1 * g)) ∧ IsLocalHomeomorph Θ ∧
       ∀ [MeasurableSpace Aˣ] [BorelSpace Aˣ] (μ : Measure (Aˣ × E.toSubmonoid.units))
         [μ.IsHaarMeasure] (G : Aˣ × E.toSubmonoid.units → ℝ≥0∞), Measurable G →
         ∫⁻ p in {p : Aˣ × E.toSubmonoid.units |
