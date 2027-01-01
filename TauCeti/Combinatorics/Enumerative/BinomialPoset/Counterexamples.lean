@@ -56,125 +56,68 @@ abbrev DisjointChainsPoset : Type := WithBot (Σ n : ℕ, Fin (n + 1))
 namespace DisjointChainsPoset
 
 /-- `⊥` has grade `0`, and the element `(n, i)` has grade `i + 1`. -/
-instance : GradeMinOrder ℕ DisjointChainsPoset where
-  grade
-    | none => 0
-    | some a => a.2.val + 1
-  grade_strictMono x y h := by
-    cases x using WithBot.recBotCoe with
-    | bot =>
-      cases y using WithBot.recBotCoe with
-      | bot => exact (lt_irrefl _ h).elim
-      | coe b => simp
-    | coe a =>
-      cases y using WithBot.recBotCoe with
-      | bot => exact (WithBot.not_coe_le_bot a h.le).elim
-      | coe b =>
-        rcases a with ⟨n, i⟩
-        rcases b with ⟨m, j⟩
-        rw [WithBot.coe_lt_coe, Sigma.lt_def] at h
-        simp only at h
-        obtain ⟨rfl, hij⟩ := h
-        simp only [Fin.lt_def] at hij ⊢
-        omega
-  covBy_grade x y h := by
-    rw [Nat.covBy_iff_add_one_eq]
-    have hlt := h.lt
-    cases x using WithBot.recBotCoe with
-    | bot =>
-      cases y using WithBot.recBotCoe with
-      | bot => exact (lt_irrefl _ hlt).elim
-      | coe b =>
-        rcases b with ⟨n, j⟩
-        dsimp only
-        have hj : j.val = 0 := by
-          by_contra hj0
-          let k : Fin (n + 1) := ⟨0, Nat.succ_pos n⟩
-          refine h.2 (c := ((⟨n, k⟩ : Σ n : ℕ, Fin (n + 1)) : DisjointChainsPoset))
-            (WithBot.bot_lt_coe _) ?_
-          rw [WithBot.coe_lt_coe, Sigma.mk_lt_mk_iff, Fin.lt_def]
-          exact Nat.pos_of_ne_zero hj0
-        simp [hj]
-    | coe a =>
-      cases y using WithBot.recBotCoe with
-      | bot => exact (WithBot.not_coe_le_bot a hlt.le).elim
-      | coe b =>
-        rcases a with ⟨n, i⟩
-        rcases b with ⟨m, j⟩
-        have hle := hlt.le
-        rw [WithBot.coe_le_coe, Sigma.le_def] at hle
-        simp only at hle
-        obtain ⟨rfl, hij⟩ := hle
-        have hne : i ≠ j := fun he => hlt.ne (by
-          rw [WithBot.coe_inj]
-          exact congrArg (Sigma.mk n) he)
-        have hltval : i.val < j.val := by
-          rw [Fin.le_iff_val_le_val] at hij
-          exact lt_of_le_of_ne hij fun hv => hne (Fin.ext hv)
-        dsimp only
-        by_contra hne1
-        have hgt : i.val + 1 < j.val := by omega
-        let k : Fin (n + 1) := ⟨i.val + 1, hgt.trans j.isLt⟩
-        have hik : ((⟨n, i⟩ : Σ n : ℕ, Fin (n + 1)) : DisjointChainsPoset) <
-            ((⟨n, k⟩ : Σ n : ℕ, Fin (n + 1)) : DisjointChainsPoset) := by
-          rw [WithBot.coe_lt_coe, Sigma.mk_lt_mk_iff, Fin.lt_def]
-          simp [k]
-        have hkj : ((⟨n, k⟩ : Σ n : ℕ, Fin (n + 1)) : DisjointChainsPoset) <
-            ((⟨n, j⟩ : Σ n : ℕ, Fin (n + 1)) : DisjointChainsPoset) := by
-          rw [WithBot.coe_lt_coe, Sigma.mk_lt_mk_iff, Fin.lt_def]
-          simp [k]
+instance : GradeMinOrder ℕ DisjointChainsPoset :=
+  GradeMinOrder.ofCovBy
+    (fun x => match x with | none => 0 | some a => a.2.val + 1)
+    (fun a ha => by rw [isMin_iff_eq_bot.1 ha])
+    fun a b h => by
+      let fiberEmb (n : ℕ) : Fin (n + 1) ↪o (Σ n : ℕ, Fin (n + 1)) :=
+        OrderEmbedding.ofMapLEIff (fun i => (⟨n, i⟩ : Σ n : ℕ, Fin (n + 1))) (by
+          intro i j
+          rw [Sigma.mk_le_mk_iff])
+      cases a using WithBot.recBotCoe with
+      | bot =>
+        cases b using WithBot.recBotCoe with
+        | bot => exact (lt_irrefl _ h.lt).elim
+        | coe c =>
+          have hmin : IsMin c := WithBot.bot_covBy_coe.1 h
+          rcases c with ⟨n, j⟩
+          have hj : IsMin j :=
+            (fiberEmb n).strictMono.isMin_of_apply (by simpa [fiberEmb] using hmin)
+          have hj0 : j = 0 := by simpa [bot_eq_zero] using hj
+          simp [hj0]
+      | coe a =>
+        cases b using WithBot.recBotCoe with
+        | bot => exact (WithBot.not_coe_le_bot a h.lt.le).elim
+        | coe b =>
+          have hab : a ⋖ b := WithBot.coe_covBy_coe.1 h
+          rcases a with ⟨n, i⟩
+          rcases b with ⟨m, j⟩
+          have hlt := hab.lt
+          rw [Sigma.lt_def] at hlt
+          simp only at hlt
+          obtain ⟨rfl, -⟩ := hlt
+          have hcov : i ⋖ j := CovBy.of_image (fiberEmb n) (by simpa [fiberEmb] using hab)
+          have hnat : (i : ℕ) ⋖ (j : ℕ) := Fin.covBy_iff.1 hcov
+          have hsucc : (i : ℕ) + 1 = (j : ℕ) := Nat.covBy_iff_add_one_eq.1 hnat
+          simp only [Nat.add_assoc]
           omega
-        exact h.2 hik hkj
-  isMin_grade x hx := by
-    rw [isMin_iff_eq_bot.1 hx]
-    simp
-
-/-- The grade of `⊥` is `0`. -/
-@[simp]
-theorem grade_bot : grade ℕ (⊥ : DisjointChainsPoset) = 0 := rfl
 
 /-! ### The locally finite order -/
 
-/-- The elements below `(n, j)` are `⊥` and the `(n, i)` with `i ≤ j`; the interval `[x, y]` is
-cut out of this finite set. -/
+/-- A principal ideal is finite: the principal ideal of `⊥` is a singleton, and the principal
+ideal of `(n, j)` is the image of the finite principal ideal of `(n, j)` in its chain, together
+with `⊥`. -/
 noncomputable instance : LocallyFiniteOrder DisjointChainsPoset := by
-  classical
-  exact LocallyFiniteOrder.ofIcc DisjointChainsPoset
-    (fun x y => (match y with
-      | none => {⊥}
-      | some b =>
-          insert (⊥ : DisjointChainsPoset)
-            ((Finset.univ.filter fun i : Fin (b.1 + 1) => i ≤ b.2).image fun i =>
-              ((⟨b.1, i⟩ : Σ n : ℕ, Fin (n + 1)) : DisjointChainsPoset))).filter
-      fun z => x ≤ z ∧ z ≤ y)
-    fun x y z => by
-      rw [Finset.mem_filter, and_iff_right_iff_imp]
-      rintro ⟨-, hzy⟩
-      cases y using WithBot.recBotCoe with
-      | bot =>
-        cases z using WithBot.recBotCoe with
-        | bot => simp
-        | coe a => exact (WithBot.not_coe_le_bot a hzy).elim
-      | coe b =>
-        rcases b with ⟨n, j⟩
-        dsimp only
-        cases z using WithBot.recBotCoe with
-        | bot => simp
-        | coe a =>
-          rcases a with ⟨m, i⟩
-          rw [WithBot.coe_le_coe, Sigma.le_def] at hzy
-          simp only at hzy
-          obtain ⟨rfl, hij⟩ := hzy
-          rw [mem_insert, mem_image]
-          refine Or.inr ⟨i, Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩, rfl⟩
-          exact hij
+  refine LocallyFiniteOrder.ofFiniteIcc fun _ b => ?_
+  have hb : (Set.Iic b).Finite := by
+    cases b using WithBot.recBotCoe with
+    | bot =>
+      refine (Set.finite_singleton (⊥ : DisjointChainsPoset)).subset ?_
+      intro x hx
+      rw [Set.mem_singleton_iff]
+      exact le_antisymm hx bot_le
+    | coe c =>
+      rw [WithBot.Iic_coe]
+      exact ((Set.finite_Iic c).image _).union (Set.finite_singleton _)
+  exact hb.subset Set.Icc_subset_Iic_self
 
 /-- There are elements of `ℕ`-grade `k` for every `k`. -/
 theorem exists_grade_eq (k : ℕ) : ∃ x : DisjointChainsPoset, grade ℕ x = k := by
   cases k with
-  | zero => exact ⟨⊥, rfl⟩
+  | zero => exact ⟨⊥, by simp⟩
   | succ k =>
-    exact ⟨((⟨k, Fin.last k⟩ : Σ n : ℕ, Fin (n + 1)) : DisjointChainsPoset), rfl⟩
+    exact ⟨((⟨k, Fin.last k⟩ : Σ n : ℕ, Fin (n + 1)) : DisjointChainsPoset), by simp⟩
 
 /-- Every interval of `DisjointChainsPoset` is a chain. -/
 theorem isChain_Icc (a b : DisjointChainsPoset) :
@@ -207,39 +150,8 @@ theorem isChain_Icc (a b : DisjointChainsPoset) :
         exact le_total i k
 
 /-- There is no order embedding of `ℕ` into `DisjointChainsPoset`: there is no infinite chain. -/
-theorem not_nonempty_nat_orderEmbedding : ¬ Nonempty (ℕ ↪o DisjointChainsPoset) := by
-  rintro ⟨f⟩
-  cases h1 : f 1 using WithBot.recBotCoe with
-  | bot =>
-    have h01 : f 0 < f 1 := f.strictMono (Nat.zero_lt_one)
-    rw [h1] at h01
-    exact WithBot.not_lt_bot _ h01
-  | coe b =>
-    rcases b with ⟨n, j⟩
-    have key (k : ℕ) : ∃ i : Fin (n + 1),
-        f (k + 1) = ((⟨n, i⟩ : Σ n : ℕ, Fin (n + 1)) : DisjointChainsPoset) := by
-      have hle : ((⟨n, j⟩ : Σ n : ℕ, Fin (n + 1)) : DisjointChainsPoset) ≤ f (k + 1) := by
-        rw [← h1]
-        exact f.monotone (show 1 ≤ k + 1 by omega)
-      cases hk : f (k + 1) using WithBot.recBotCoe with
-      | bot =>
-        rw [hk] at hle
-        exact (WithBot.not_coe_le_bot _ hle).elim
-      | coe c =>
-        rw [hk] at hle
-        rcases c with ⟨m, i⟩
-        rw [WithBot.coe_le_coe, Sigma.le_def] at hle
-        simp only at hle
-        obtain ⟨rfl, -⟩ := hle
-        exact ⟨i, rfl⟩
-    choose g hg using key
-    have hg_inj : Function.Injective g := by
-      intro a b hab
-      have h : f (a + 1) = f (b + 1) := by rw [hg a, hg b, hab]
-      exact Nat.succ.inj (f.injective h)
-    have hinf : Set.Infinite (Set.range g) := Set.infinite_range_of_injective hg_inj
-    exact hinf ((Set.finite_univ : (Set.univ : Set (Fin (n + 1))).Finite).subset
-      (Set.subset_univ _))
+theorem not_nonempty_nat_orderEmbedding : ¬ Nonempty (ℕ ↪o DisjointChainsPoset) :=
+  fun ⟨f⟩ => not_strictMono_of_wellFoundedGT f f.strictMono
 
 /-- `DisjointChainsPoset` is not a binomial poset with any factorial function: it has elements of
 every grade and every interval is a chain, but it has no infinite chain. -/
@@ -338,12 +250,9 @@ theorem not_isBinomialPoset_prod_finset_sq (α : Type*) [DecidableEq α] :
     have h2 := congrFun hfun 2
     norm_num at h2
   · have hfin : Finite α := not_infinite_iff_finite.1 hα
-    have hfinSet : Finite (Finset α) :=
-      Finite.of_injective (fun s : Finset α => (s : Set α)) Finset.coe_injective
+    let _ : Fintype α := Fintype.ofFinite α
     obtain ⟨f⟩ := hs.infinite_chain
-    have hinf : Infinite (Finset α × Finset α) := Infinite.of_injective f f.injective
-    have hfinT : Finite (Finset α × Finset α) := inferInstance
-    exact hfinT.not_infinite hinf
+    exact not_injective_infinite_finite f f.injective
 
 /-- The product-order interval `[(∅, ∅), ({0}, {1})]` of `Finset ℕ × Finset ℕ` has two
 maximal chains, through `({0}, ∅)` and through `(∅, {1})`. -/
@@ -374,26 +283,14 @@ theorem natCard_flag_Icc_segreProduct_finset_example :
   norm_num
 
 /-- The Segre product `ℕ ∗ ℕ` of two copies of `ℕ` is isomorphic to `ℕ`. -/
-def segreProductNatOrderIso : TauCeti.SegreProduct ℕ ℕ ≃o ℕ where
-  toFun x := x.val.1
-  invFun n := ⟨(n, n), by simp⟩
-  left_inv x := by
-    rcases x with ⟨⟨a, b⟩, hab⟩
-    simp only [grade_self] at hab
-    subst hab
-    rfl
-  right_inv _ := rfl
-  map_rel_iff' := by
-    intro x y
-    rw [TauCeti.SegreProduct.le_iff]
-    constructor
-    · intro h
-      refine ⟨h, ?_⟩
-      have hx : x.val.1 = x.val.2 := by simpa only [grade_self] using x.property
-      have hy : y.val.1 = y.val.2 := by simpa only [grade_self] using y.property
-      rw [← hx, ← hy]
-      exact h
-    · intro h
-      exact h.1
+def segreProductNatOrderIso : TauCeti.SegreProduct ℕ ℕ ≃o ℕ :=
+  (StrictMono.orderIsoOfRightInverse
+    (fun n : ℕ => (⟨(n, n), by simp⟩ : TauCeti.SegreProduct ℕ ℕ))
+    (fun _ _ h => TauCeti.SegreProduct.lt_iff.2 ⟨h, h⟩)
+    (fun x => x.val.1) fun x => by
+      rcases x with ⟨⟨a, b⟩, hab⟩
+      simp only [grade_self] at hab
+      subst hab
+      rfl).symm
 
 end TauCeti
