@@ -17,10 +17,12 @@ Let `P` be a normal subgroup of a group `W` such that `W ⧸ P` is the tame grou
 group of a local field modulo an open subgroup of the wild inertia. There `P` is the finite image of
 the wild inertia.
 
-Let `A` be a representation of `W` over a commutative ring `k` in which the order of `P` is
-invertible. Then inflation is an isomorphism `RΓ(W ⧸ P, A^P) ≅ RΓ(W, A)`, and `A^P` is a direct
-summand of `A`. So the results for the tame group give the same results for `W`. The derived
-cohomology `RΓ(W, A)`
+Let `A` be a representation of `W` over a commutative ring `k`. If `Hⁱ(P, A) = 0` for all `i > 0`,
+inflation is an isomorphism `RΓ(W ⧸ P, A^P) ≅ RΓ(W, A)`. Thus for perfectness and Tor amplitude it
+suffices to impose the module hypotheses on `A^P`.
+
+If the order of `P` is invertible in `k`, this vanishing holds and `A^P` is a direct summand of
+`A`. In this case the derived cohomology `RΓ(W, A)`
 
 * is perfect if `A` is finite projective,
 * has Tor amplitude in `[0, 2]` if `A` is flat,
@@ -92,26 +94,33 @@ theorem isZero_groupCohomology_add_three_of_quotient_of_bijective_nsmul (A : Rep
     have := subsingleton_of_bijective_nsmul (Rep.res P.subtype A) hA i
     ModuleCat.isZero_of_subsingleton _
 
-variable (hP : IsUnit (Nat.card P : k)) (A : Rep.{u} k W) [HasDerivedCategory.{w} (ModuleCat.{u} k)]
+section Acyclic
 
-include e hP in
-/-- **The derived cohomology of an extension of the tame group is perfect** for representations on
-finite projective modules, if the order of the kernel `P` is invertible in `k`. -/
-theorem isPerfect_derivedCochains_of_quotient [Module.Finite k A] [Module.Projective k A] :
+variable (A : Rep.{u} k W) [HasDerivedCategory.{w} (ModuleCat.{u} k)]
+  (hA : ∀ i, Limits.IsZero (groupCohomology (Rep.res P.subtype A) (i + 1)))
+
+include e hA
+
+/-- **The derived cohomology of an extension of the tame group is perfect** if `Hⁱ(P, A) = 0` for
+all `i > 0` and the invariants `A^P` are finite projective over `k`. -/
+theorem isPerfect_derivedCochains_of_quotient
+    [Module.Finite k (A.quotientToInvariants P)] [Module.Projective k (A.quotientToInvariants P)] :
     IsPerfect k ((derivedCochainsFunctor k W).obj A) :=
-  have := Representation.finite_invariants_of_isUnit hP (A.ρ.comp P.subtype)
-  have := Representation.projective_invariants_of_isUnit hP (A.ρ.comp P.subtype)
+  have := isIso_derivedInflation_app.{u, w} A hA
   (isPerfect_derivedCochains e (A.quotientToInvariants P)).of_iso
-    ((derivedInflationIso hP).app A)
+    (asIso ((derivedInflation k P).app A))
 
-include e hP in
-/-- **The derived cohomology of an extension of the tame group has Tor amplitude in `[0, 2]`** for
-representations on flat modules, if the order of the kernel `P` is invertible in `k`. -/
-theorem torAmplitude_derivedCochains_of_quotient [Module.Flat k A] :
+/-- **The derived cohomology of an extension of the tame group has Tor amplitude in `[0, 2]`** if
+`Hⁱ(P, A) = 0` for all `i > 0` and the invariants `A^P` are flat over `k`. -/
+theorem torAmplitude_derivedCochains_of_quotient [Module.Flat k (A.quotientToInvariants P)] :
     torAmplitude (ModuleCat.{u} k) 0 2 ((derivedCochainsFunctor k W).obj A) :=
-  have := Representation.flat_invariants_of_isUnit hP (A.ρ.comp P.subtype)
-  (torAmplitude _ 0 2).prop_of_iso ((derivedInflationIso hP).app A)
+  have := isIso_derivedInflation_app.{u, w} A hA
+  (torAmplitude _ 0 2).prop_of_iso (asIso ((derivedInflation k P).app A))
     (torAmplitude_derivedCochains e (A.quotientToInvariants P))
+
+end Acyclic
+
+variable (hP : IsUnit (Nat.card P : k)) (A : Rep.{u} k W) [HasDerivedCategory.{w} (ModuleCat.{u} k)]
 
 variable {χ : W ⧸ P →* kˣ} (hF : (χ (e (.of true)) : k) = q) (hτ : χ (e (.of false)) = 1)
 
