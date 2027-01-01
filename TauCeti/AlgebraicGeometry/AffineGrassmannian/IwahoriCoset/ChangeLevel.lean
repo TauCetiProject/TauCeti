@@ -73,13 +73,18 @@ theorem iwahoriCosetMap_comp {K : HopfIdeal k H} (h' : J ≤ K) :
   induction q using QuotientGroup.induction_on with | H g =>
     simp only [TypeCat.Fun.toFun_apply, NatTrans.comp_app, types_comp_apply, iwahoriCosetMap_app_mk]
 
+/-- For `I ≤ J`, forgetting the reduction from level `J` to level `I` commutes with every
+action descending to both levels, including formal coordinate changes. -/
 @[simp]
-theorem iwahoriCosetMap_app_smul (R : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
-    (g : (loopGroup k H).obj R.unop.unop) (q : IwahoriCoset H J R.unop.unop) :
-    (iwahoriCosetMap H h).app R (g • q) =
-      HSMul.hSMul (β := IwahoriCoset H I R.unop.unop)
-        g ((iwahoriCosetMap H h).app R q) :=
-  Subgroup.quotientMapOfLE_smul (iwahoriLoopSubgroup_antitone H R.unop.unop h) g q
+theorem iwahoriCosetMap_app_smul (R : CommAlgCat.{u} k)
+    {M : Type*} [Monoid M] [MulAction M ((loopGroup k H).obj R)]
+    [MulAction.QuotientAction M (iwahoriLoopSubgroup H J R)]
+    [MulAction.QuotientAction M (iwahoriLoopSubgroup H I R)]
+    (g : M) (q : IwahoriCoset H J R) :
+    (iwahoriCosetMap H h).app (op (op R)) (g • q) =
+      HSMul.hSMul (β := IwahoriCoset H I R)
+        g ((iwahoriCosetMap H h).app (op (op R)) q) :=
+  Subgroup.quotientMapOfLE_smul (iwahoriLoopSubgroup_antitone H R h) g q
 
 @[simp]
 theorem iwahoriCosetProjection_iwahoriCosetMap (R : CommAlgCat.{u} k)

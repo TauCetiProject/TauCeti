@@ -9,9 +9,12 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -85,6 +88,8 @@ where this derivative always exists, for the canonical one.
   `IntervalIntegrable.ae_hasDerivAt_intervalIntegral_left` treat a variable lower limit, and
   `IntervalIntegrable.comp_intervalIntegral_left_eq_add_integral` is the resulting chain rule for
   `φ (∫ r in s..c, k r)`.
+* `MeasureTheory.LocallyIntegrableOn.locallyAbsolutelyContinuousOn_intervalIntegral`: primitives of
+  functions that are locally integrable on an interval are locally absolutely continuous there.
 * `AbsolutelyContinuousOnInterval.clm_apply_eq_add_intervalIntegral`: the fundamental theorem
   of calculus for `Φ v`, with `v` absolutely continuous and `Φ` a `C¹` path of operators from a
   real normed space to a real Banach space: `Φ t (v t) = Φ a (v a) + ∫ s in a..t, Φ' v + Φ v'`.
@@ -555,6 +560,25 @@ theorem IntervalIntegrable.absolutelyContinuousOnInterval_intervalIntegral'
     Real.dist_eq, intervalIntegral.integral_interval_sub_left hx.norm hy.norm]
   exact intervalIntegral.norm_integral_le_abs_integral_norm
 
+/-- The primitive, based at a point of an interval `s`, of a function that is locally integrable on
+`s` is locally absolutely continuous on `s`. -/
+theorem MeasureTheory.LocallyIntegrableOn.locallyAbsolutelyContinuousOn_intervalIntegral
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F} {s : Set ℝ} {t₀ : ℝ}
+    (hf : LocallyIntegrableOn f s) (hs : s.OrdConnected) (ht₀ : t₀ ∈ s) :
+    TauCeti.LocallyAbsolutelyContinuousOn (fun x ↦ ∫ r in t₀..x, f r) s := by
+  refine hs.locallyAbsolutelyContinuousOn_iff.2 fun a ha b hb hab ↦ ?_
+  -- The primitive is absolutely continuous on the hull of `a`, `b` and `t₀`.
+  have hmin : min a t₀ ∈ s := min_rec' (· ∈ s) ha ht₀
+  have hmax : max b t₀ ∈ s := max_rec' (· ∈ s) hb ht₀
+  have hle : min a t₀ ≤ max b t₀ := (min_le_right _ _).trans (le_max_right _ _)
+  refine ((hf.intervalIntegrable
+    (hs.uIcc_subset hmin hmax)).absolutelyContinuousOnInterval_intervalIntegral' (c := t₀) ?_).mono
+    ?_
+  · rw [uIcc_of_le hle]
+    exact ⟨min_le_right _ _, le_max_right _ _⟩
+  · rw [uIcc_of_le hle, uIcc_of_le hab]
+    exact Icc_subset_Icc (min_le_left _ _) (le_max_left _ _)
+
 namespace TauCeti
 
 open Real
@@ -691,6 +715,33 @@ theorem IntervalIntegrable.integral_mul_pow_integral {g : ℝ → ℝ} {c d : �
   simp only [Real.rpow_natCast] at h
   rwa [Nat.cast_add, Nat.cast_one] at h
 
+/-- Integrating the primitive of `‖f‖` against `‖f‖` gives half the square of the integral
+of `‖f‖`, expressed using lower integrals on `(a, b]`. -/
+theorem IntervalIntegrable.lintegral_ofReal_integral_norm_mul_eNorm
+    {G : Type*} [SeminormedAddGroup G] {f : ℝ → G} {a b : ℝ}
+    (hf : IntervalIntegrable (fun t ↦ ‖f t‖) volume a b) :
+    ∫⁻ x in Ioc a b, ENNReal.ofReal (∫ t in a..x, ‖f t‖) * ‖f x‖ₑ =
+      (∫⁻ x in Ioc a b, ‖f x‖ₑ) ^ 2 / 2 := by
+  rcases lt_or_ge b a with hab | hab
+  · simp [Ioc_eq_empty (not_lt.2 hab.le)]
+  have hHi : IntervalIntegrable (fun x ↦ ‖f x‖ * ∫ t in a..x, ‖f t‖) volume a b :=
+    hf.mul_continuousOn (hf.absolutelyContinuousOnInterval_intervalIntegral
+      left_mem_uIcc).continuousOn
+  have hH0 (x : ℝ) (hx : a ≤ x) : 0 ≤ ∫ t in a..x, ‖f t‖ :=
+    intervalIntegral.integral_nonneg hx fun t _ ↦ norm_nonneg _
+  have hD : ∫⁻ x in Ioc a b, ‖f x‖ₑ = ENNReal.ofReal (∫ t in a..b, ‖f t‖) := by
+    rw [intervalIntegral.integral_of_le hab]
+    rw [ofReal_integral_eq_lintegral_ofReal hf.1 (ae_of_all _ fun _ ↦ norm_nonneg _)]
+    simp only [ofReal_norm]
+  have hHH := hf.integral_mul_pow_integral 1
+  norm_num only [pow_one] at hHH
+  rw [hD, ← ENNReal.ofReal_pow (hH0 b hab), ← ENNReal.ofReal_ofNat 2,
+    ← ENNReal.ofReal_div_of_pos two_pos, ← hHH, intervalIntegral.integral_of_le hab]
+  simpa only [mul_comm] using
+    (TauCeti.MeasureTheory.ofReal_integral_norm_mul_eq_lintegral_eNorm_mul
+      (f := f) (g := fun x ↦ ∫ t in a..x, ‖f t‖) hHi.1
+      ((ae_restrict_mem measurableSet_Ioc).mono fun x hx ↦ hH0 x hx.1.le)).symm
+
 /-- For `g` interval integrable and almost everywhere nonnegative between `c` and `d`, with
 primitive `G s = ∫ u in c..s, g u`, the integral of `g * |G| ^ k` over `c..d` has absolute value
 `|G d| ^ (k + 1) / (k + 1)`, whatever the order of `c` and `d`. -/
@@ -725,7 +776,7 @@ theorem IntervalIntegrable.abs_integral_mul_abs_pow_integral {g : ℝ → ℝ} {
 
 namespace TauCeti
 
-open intervalIntegral
+open _root_.intervalIntegral
 open scoped Nat
 
 /-- With `Λ s = ∫ r in t₀..s, ‖M r‖` for a function `M` into a normed group, the integral of
