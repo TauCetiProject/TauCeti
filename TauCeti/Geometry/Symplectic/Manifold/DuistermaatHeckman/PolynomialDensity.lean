@@ -18,7 +18,6 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure.Integral
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.VerticalDegree
 
 /-!
@@ -384,26 +383,6 @@ theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity
     h.integral_iteratedFDeriv_duistermaatHeckmanMeasure_eq_zero hσ hμp hC hreg hφ hφc hφC v
       (by omega)
 
-/-- Lebesgue measure in the coordinates of a basis `B`, with a density read in these coordinates, is
-a positive multiple of any additive Haar measure `ν` with the same density. -/
-private theorem exists_pos_map_withDensity_eq_smul {ι V : Type*} [Fintype ι]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V] [BorelSpace V]
-    (B : Basis ι ℝ V) (ν : Measure V) [ν.IsAddHaarMeasure] (f : V → ENNReal) :
-    ∃ k : NNReal, 0 < k ∧
-      (volume.withDensity fun a : ι → ℝ ↦ f (∑ j, a j • B j)).map (fun a ↦ ∑ j, a j • B j) =
-        k • ν.withDensity f := by
-  have := B.finiteDimensional_of_finite
-  have hL : (fun a : ι → ℝ ↦ ∑ j, a j • B j) = B.equivFunL.symm :=
-    funext fun a ↦ (B.equivFun_symm_apply a).symm
-  refine ⟨B.addHaar.addHaarScalarFactor ν,
-    Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _, ?_⟩
-  have hmap := (B.measurePreserving_equivFunL_symm.withDensity_comp_of_measurableEmbedding
-    B.equivFunL.symm.toHomeomorph.measurableEmbedding f).map_eq
-  rw [← hL] at hmap
-  refine hmap.trans ?_
-  conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul B.addHaar ν]
-  exact withDensity_smul_measure _ _
-
 /-- **The polynomial Duistermaat–Heckman density for any Haar measure.** In the setting of
 `exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity`, with `μ` proper, `B` a
 basis of `𝔤*` with `n = dim G` elements and `C` a connected open set of regular values, let `ν` be
@@ -431,24 +410,26 @@ theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity_
   obtain ⟨Q, hQ, hQ0, hDH⟩ :=
     h.exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity hσ B hN hμp hC hCc
       hreg
-  obtain ⟨k, -, hk⟩ := exists_pos_map_withDensity_eq_smul B ν
-    (C.indicator fun c ↦ ENNReal.ofReal (MvPolynomial.eval (B.equivFun c) Q))
+  have hB : (fun a : Fin n → ℝ ↦ ∑ j, a j • B j) = B.equivFunL.symm :=
+    funext fun a ↦ (B.equivFun_symm_apply a).symm
+  set k := B.addHaar.addHaarScalarFactor ν
   refine ⟨MvPolynomial.C (k : ℝ) * Q,
     (MvPolynomial.totalDegree_mul _ _).trans (by rwa [MvPolynomial.totalDegree_C, zero_add]),
     fun c hc ↦ ?_, ?_⟩
   · rw [map_mul, MvPolynomial.eval_C]
     exact mul_nonneg k.coe_nonneg (hQ0 _ (by rwa [B.sum_equivFun]))
-  -- The density of `hDH` is that of `hk`, read in the coordinates of `B`.
-  have hcomp (a : Fin n → ℝ) : {a : Fin n → ℝ | ∑ j, a j • B j ∈ C}.indicator
-      (fun a ↦ ENNReal.ofReal (MvPolynomial.eval a Q)) a =
-      C.indicator (fun c ↦ ENNReal.ofReal (MvPolynomial.eval (B.equivFun c) Q))
-        (∑ j, a j • B j) := by
+  -- The density of `hDH` is the density on `𝔤*`, read in the coordinates of `B`.
+  have hcomp : (fun a ↦ {a : Fin n → ℝ | ∑ j, a j • B j ∈ C}.indicator
+      (fun a ↦ ENNReal.ofReal (MvPolynomial.eval a Q)) a) =
+      (C.indicator fun c ↦ ENNReal.ofReal (MvPolynomial.eval (B.equivFun c) Q)) ∘
+        B.equivFunL.symm := by
+    funext a
     have ha : B.equivFun (∑ j, a j • B j) = a := by
       rw [← B.equivFun_symm_apply, B.equivFun.apply_symm_apply]
+    rw [← hB, Function.comp_apply]
     by_cases hc : a ∈ {a : Fin n → ℝ | ∑ j, a j • B j ∈ C}
     · rw [indicator_of_mem hc, indicator_of_mem (mem_ofPred.1 hc), ha]
     · rw [indicator_of_notMem hc, indicator_of_notMem (mem_ofPred.not.1 hc)]
-  simp only [hcomp] at hDH
   -- The factor `k` is absorbed into the density.
   have hfac : (C.indicator fun c ↦ ENNReal.ofReal (MvPolynomial.eval (B.equivFun c)
       (MvPolynomial.C (k : ℝ) * Q))) =
@@ -457,7 +438,8 @@ theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity_
       ENNReal.ofReal_coe_nnreal]
     exact indicator_const_smul C (k : ENNReal) fun c ↦
       ENNReal.ofReal (MvPolynomial.eval (B.equivFun c) Q)
-  rw [hDH, hk, hfac, withDensity_smul' _ _ ENNReal.coe_ne_top]
+  rw [hDH, hcomp, hB, B.map_equivFunL_symm_withDensity_comp ν, hfac,
+    withDensity_smul' _ _ ENNReal.coe_ne_top]
   exact (Measure.coe_nnreal_smul k _).symm
 
 /-- **The polynomial Duistermaat–Heckman density in the lattice normalization.** In the setting of
