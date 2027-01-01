@@ -257,7 +257,7 @@ theorem forall_differential_surjective_prod_neg_coadjointOrbitForm
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   have hreg₀ := isRegularValue_iff.1 (h.isRegularValue_sub_orbitMap hreg b) p
     (funext fun i ↦ by simp [← LinearMap.sub_apply, hp])
-  rw [← (h.prod_neg_coadjointOrbitForm c).isRegularPoint_components_iff b]
+  rw [← (h.prod_neg_coadjointOrbitForm c).isRegularPoint_components_iff b, Basis.momentumMap_def]
   simpa only [LinearMap.sub_apply] using hreg₀
 
 include h in

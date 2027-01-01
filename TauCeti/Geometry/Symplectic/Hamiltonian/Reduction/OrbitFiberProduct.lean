@@ -203,7 +203,7 @@ theorem range_mfderiv_components_sup_eq_top (h : σ.IsEquivariantMomentMap μ)
     exact (components_eq_orbitMap_iff_apply_eq b).1 hp
   have hs := isRegularPoint_iff.1 ((h.toIsMomentMap.isRegularPoint_components_iff b).2
     (h.differential_surjective_of_apply_eq hreg hx))
-  rw [LinearMap.range_eq_top.2 hs, top_sup_eq]
+  exact top_unique ((LinearMap.range_eq_top.2 hs).ge.trans le_sup_left)
 
 variable [I'.Boundaryless]
 

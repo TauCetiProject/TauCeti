@@ -114,9 +114,9 @@ manifold (`TauCeti.SmoothTwoForm.IsMomentMap.momentCocycle_eq`), and it is a Lie
 vanishes at `x` exactly when `σ(Z_M x, Z'_M x) = μ(x)(⁅Z, Z'⁆)` for all `Z, Z'`
 (`TauCeti.SmoothTwoForm.momentCocycle_eq_zero_iff`). Then the isotropy algebra `𝔤_x` lies in the
 coadjoint stabilizer of `μ(x)`, whether or not `μ` is a moment map
-(`TauCeti.SmoothTwoForm.isotropy_le_lieAnnihilator_of_momentCocycle_eq_zero`), and for a moment
-map `dμ_x(Z_M x) = ⁅Z, μ(x)⁆`. For a nondegenerate form, if moreover `μ(x)` is coadjoint-fixed,
-the components of `μ` pairwise Poisson-commute at `x`
+(`TauCeti.SmoothTwoForm.isotropy_le_lieAnnihilator_of_momentCocycle_eq_zero`), and for a momentum
+map `dμ_x(Z_M x) = ⁅Z, μ(x)⁆`. If moreover `μ(x)` is coadjoint-fixed, the components of `μ`
+pairwise Poisson-commute at `x`
 (`TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_zero`). More generally, where the cocycle
 vanishes the moment map is a Poisson map to `𝔤*` with its positive Lie–Poisson structure: functions
 `f` and `g` whose differentials at `x` are `⟨dμ_x(·), Z⟩` and `⟨dμ_x(·), Z'⟩` have Hamiltonian
@@ -188,7 +188,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- `μ : M → 𝔤*` is a **moment map** of the infinitesimal action `a : Z ↦ Z_M` for the two-form
 `σ` when every component `μ_Z = fun x ↦ μ x Z` is smooth and has Hamiltonian vector field `Z_M`:
-`ι_{Z_M} σ = d μ_Z`. -/
+`ι_{Z_M} σ = d μ_Z`. For abelian `𝔤` and vanishing cocycle, the components of `μ` in a finite basis
+form a tuple of Poisson-commuting functions, a `TauCeti.SmoothTwoForm.IsMomentumMap`
+(`TauCeti.SmoothTwoForm.IsMomentMap.isMomentumMap_momentumMap`). -/
 structure IsMomentMap (σ : SmoothTwoForm I M) (a : InfinitesimalAction 𝔤 I M)
     (μ : M → Module.Dual ℝ 𝔤) : Prop where
   /-- Each component of a moment map is smooth. -/
@@ -843,15 +845,18 @@ theorem momentCocycle_apply_eq_poissonBracket [FiniteDimensional ℝ E] (h : σ.
       (σ.poissonBracket (fun y ↦ μ y Z) (fun y ↦ μ y Z') x - μ x ⁅Z, Z'⁆) := by
   rw [momentCocycle_apply, h.poissonBracket_eq_eval₂ hσ]
 
-/-- **Components of a moment map Poisson-commute** at a point where the cocycle of the moment map
-vanishes and `μ(x)` is coadjoint-fixed, for instance everywhere for an infinitesimally
-equivariant moment map of an abelian Lie algebra. -/
-theorem poissonBracket_eq_zero [FiniteDimensional ℝ E] (h : σ.IsMomentMap a μ)
-    (hσ : σ.IsNondegenerate) {x : M} (hc : σ.momentCocycle a μ x = 0)
-    (hμ : lieAnnihilator ℝ 𝔤 (μ x) = ⊤) (Z Z' : 𝔤) :
+/-- **Components of a momentum map Poisson-commute** at a point where the cocycle of the momentum
+map vanishes and `μ(x)` is coadjoint-fixed, for instance everywhere for an infinitesimally
+equivariant momentum map of an abelian Lie algebra. The form may be degenerate. -/
+theorem poissonBracket_eq_zero (h : σ.IsMomentMap a μ) {x : M}
+    (hc : σ.momentCocycle a μ x = 0) (hμ : lieAnnihilator ℝ 𝔤 (μ x) = ⊤) (Z Z' : 𝔤) :
     σ.poissonBracket (fun y ↦ μ y Z) (fun y ↦ μ y Z') x = 0 := by
-  rw [h.poissonBracket_eq_eval₂ hσ, momentCocycle_eq_zero_iff.1 hc,
-    apply_lie_eq_zero_of_lieAnnihilator_eq_top hμ]
+  by_cases hx : (σ.flat x).IsInvertible
+  · have hX (Z : 𝔤) : σ.hamiltonianVectorField (fun y ↦ μ y Z) x = a Z x :=
+      (hamiltonianVectorField_eq_iff_of_isInvertible_flat hx).2 (h.eval₂_apply Z x)
+    rw [poissonBracket_def, hX, hX, momentCocycle_eq_zero_iff.1 hc,
+      apply_lie_eq_zero_of_lieAnnihilator_eq_top hμ]
+  · exact poissonBracket_eq_zero_of_not_isInvertible_flat hx _ _
 
 /-- If the cocycle of a moment map vanishes at `x`, its differential carries the generated vector
 `Z_M x` to the coadjoint action of `Z` on `μ(x)`: `dμ_x(Z_M x) = ⁅Z, μ(x)⁆`. -/
