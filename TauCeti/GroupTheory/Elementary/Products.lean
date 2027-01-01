@@ -50,7 +50,7 @@ theorem hyperelementaryPrimeProduct_def :
   (rfl)
 
 /-- The prime divisors of the elementary prime product are exactly its indexing primes. -/
-@[simp high] theorem mem_primeFactors_elementaryPrimeProduct {p : ℕ} :
+@[simp high, grind =] theorem mem_primeFactors_elementaryPrimeProduct {p : ℕ} :
     p ∈ (elementaryPrimeProduct G).primeFactors ↔
       p ∈ (Nat.card G).primeFactors ∧ IsPElementary p G := by
   classical
@@ -59,7 +59,7 @@ theorem hyperelementaryPrimeProduct_def :
   · exact fun _ hp ↦ Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1
 
 /-- The prime divisors of the hyperelementary prime product are exactly its indexing primes. -/
-@[simp high] theorem mem_primeFactors_hyperelementaryPrimeProduct {p : ℕ} :
+@[simp high, grind =] theorem mem_primeFactors_hyperelementaryPrimeProduct {p : ℕ} :
     p ∈ (hyperelementaryPrimeProduct G).primeFactors ↔
       p ∈ (Nat.card G).primeFactors ∧ IsPHyperelementary p G := by
   classical
