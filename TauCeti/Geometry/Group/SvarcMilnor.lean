@@ -208,7 +208,7 @@ private theorem exists_quasiIsometricEmbeddingWith_smul_ofSet [IsIsometricSMul G
     ∃ L₀ C₀ : ℝ, Metric.QuasiIsometricEmbeddingWith L₀ C₀
       (fun w : (Group.Generators.ofSet hS).WithWordMetric ↦
         (Group.Generators.ofSet hS).toWithWordMetric.symm w • x) := by
-  set Q := Group.Generators.ofSet hS
+  set Q := Group.Generators.ofSet hS with hQ
   have hC : 0 ≤ C := by
     obtain ⟨n, c, hn, -⟩ := hX x
     rw [dist_self, mul_zero, zero_add] at hn
@@ -221,7 +221,8 @@ private theorem exists_quasiIsometricEmbeddingWith_smul_ofSet [IsIsometricSMul G
   have hKL₀ : 2 * R + max r 0 ≤ L₀ := hL₀ ▸ le_max_right _ _
   -- upper bound: the displacement is at most `2 * R + max r 0` times the word length
   have hup : ∀ k : G, dist (k • x) x ≤ L₀ * Q.wordLength k + (C + 1) := fun k ↦ by
-    have h1 := Q.dist_smul_le_mul_wordLength (fun s ↦ s.property) k
+    have h1 := Q.dist_smul_le_mul_wordLength
+      (fun s ↦ by simpa only [hQ, Group.Generators.ofSet_val, Set.mem_ofPred_eq] using s.property) k
     have h2 := mul_le_mul_of_nonneg_right hKL₀ (Nat.cast_nonneg (α := ℝ) (Q.wordLength k))
     linarith
   -- lower bound: a chain from `x` to `k • x` bounds the word length of `k`
@@ -230,7 +231,9 @@ private theorem exists_quasiIsometricEmbeddingWith_smul_ofSet [IsIsometricSMul G
     have h1 : (Q.wordLength k : ℝ) ≤ n + 1 := by
       exact_mod_cast (Q.wordLength_le_mul_add_one_of_chain (M := 1) hR hr hc0
         (fun i hi ↦ (hc i hi).trans (le_max_left r 0)) hcn
-        fun s hs ↦ Q.wordLength_val_le_one ⟨s, hs⟩).trans_eq (one_mul _)
+        fun s hs ↦ by
+          simpa only [hQ, Group.Generators.ofSet_val] using
+            Q.wordLength_val_le_one ⟨s, hs⟩).trans_eq (one_mul _)
     rw [dist_comm] at hn
     have h2 := mul_le_mul_of_nonneg_right hLL₀ (dist_nonneg (x := k • x) (y := x))
     have h3 : C + 1 ≤ L₀ * (C + 1) := le_mul_of_one_le_left (by linarith) hL₀1
