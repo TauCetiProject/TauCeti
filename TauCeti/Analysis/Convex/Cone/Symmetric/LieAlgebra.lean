@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.InnerProductSpace.Projection.FixedPoint
 import TauCeti.Geometry.Lie.Subgroup.Units.Orbit
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Module.Equiv.AutomorphismGroup
 
 /-!
 # Infinitesimal automorphisms of a symmetric cone
@@ -150,12 +151,9 @@ theorem IsSelfDualCone.exists_mem_interior_forall_mem_skewAdjointSubalgebra_iff_
   obtain ⟨x, hx, hf⟩ := hC.convex.exists_mem_interior_forall_apply_eq_self_of_isometry hn
   refine ⟨x, hx, fun _ hX ↦
     hC.mem_skewAdjointSubalgebra_iff_apply_eq_zero hx (fun g hg hi ↦ ?_) hX⟩
-  have hg' : ⇑(ContinuousLinearEquiv.unitsEquiv ℝ V g).toLinearEquiv = (g : V →L[ℝ] V) := by
-    ext v
-    rw [ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.unitsEquiv_apply]
   have h := hf _ (mapsTo_iff_image_subset.mpr
     (mem_stabilizer_iff_unitsEquiv_image_eq.mp hg).subset)
-  rw [hg'] at h
+  rw [ContinuousLinearEquiv.coe_toLinearEquiv_unitsEquiv] at h
   exact h hi
 
 /-! ### Evaluation for symmetric cones -/

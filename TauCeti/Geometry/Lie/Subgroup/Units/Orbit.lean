@@ -6,8 +6,8 @@ Authors: Bryan Ehrlich
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Units
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Sard.Meagre
+import TauCeti.Topology.Algebra.Module.Equiv.AutomorphismGroup
 
 /-!
 # Orbit maps of linear groups
@@ -89,9 +89,9 @@ theorem surjective_eval_linearLieSubalgebra_of_not_isMeagre_orbit
     exact (fromTangentSpace (f g)).toLinearEquiv.finrank_map_eq _
   have hg : ((g : (V →L[ℝ] V)ˣ) : V →L[ℝ] V).toLinearMap =
       (ContinuousLinearEquiv.unitsEquiv ℝ V g.val).toLinearEquiv.toLinearMap := by
-    ext v
+    apply LinearMap.coe_injective
     rw [ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
-      ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.unitsEquiv_apply]
+      ContinuousLinearEquiv.coe_toLinearEquiv_unitsEquiv]
   rwa [← hr, d.range_mvfderiv_orbitMap_units x g, hg, LinearEquiv.finrank_map_eq]
 
 end Subgroup

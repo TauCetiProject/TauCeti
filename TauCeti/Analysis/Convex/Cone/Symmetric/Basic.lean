@@ -6,9 +6,8 @@ Authors: Bryan Ehrlich
 module
 
 public import Mathlib.Analysis.Convex.Cone.InnerDual
-public import Mathlib.Algebra.Pointwise.Stabilizer
-import Mathlib.Tactic.Linarith
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.Topology.Algebra.Module.Equiv.AutomorphismGroup
 
 /-!
 # Self-dual and symmetric cones
@@ -29,18 +28,6 @@ open scoped Pointwise
 open MulAction
 
 namespace Set
-
-/-- An invertible operator lies in the stabilizer of a set exactly when the corresponding linear
-equivalence maps the set onto itself. -/
-theorem mem_stabilizer_iff_unitsEquiv_image_eq {R M : Type*} [Semiring R] [TopologicalSpace M]
-    [AddCommMonoid M] [Module R M] [ContinuousAdd M] {C : Set M} {g : (M →L[R] M)ˣ} :
-    g ∈ stabilizer (M →L[R] M)ˣ C ↔
-      (ContinuousLinearEquiv.unitsEquiv R M g).toLinearEquiv '' C = C := by
-  have h : ⇑(ContinuousLinearEquiv.unitsEquiv R M g).toLinearEquiv = (g • ·) := by
-    ext v
-    rw [ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.unitsEquiv_apply,
-      Units.smul_def, ContinuousLinearMap.smul_def]
-  rw [mem_stabilizer_iff, ← image_smul, h]
 
 variable {V : Type*} [NormedAddCommGroup V]
 
@@ -115,7 +102,7 @@ theorem isSymmetricCone_iff_linearEquiv [FiniteDimensional ℝ V] :
     refine ⟨h.selfDual, h.nonempty_interior, fun x hx y hy ↦ ?_⟩
     obtain ⟨g, hg, hxy⟩ := h.transitive x hx y hy
     refine ⟨(e g).toLinearEquiv, mem_stabilizer_iff_unitsEquiv_image_eq.mp hg, ?_⟩
-    rwa [ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.unitsEquiv_apply]
+    rwa [ContinuousLinearEquiv.coe_toLinearEquiv_unitsEquiv]
   · rintro ⟨hs, hn, ht⟩
     refine ⟨hs, hn, fun x hx y hy ↦ ?_⟩
     obtain ⟨g, hg, hxy⟩ := ht x hx y hy
@@ -123,7 +110,7 @@ theorem isSymmetricCone_iff_linearEquiv [FiniteDimensional ℝ V] :
       rw [MulEquiv.apply_symm_apply, LinearEquiv.toLinearEquiv_toContinuousLinearEquiv]
     refine ⟨e.symm g.toContinuousLinearEquiv,
       mem_stabilizer_iff_unitsEquiv_image_eq.mpr (by rwa [he]), ?_⟩
-    rwa [← ContinuousLinearEquiv.unitsEquiv_apply, ← ContinuousLinearEquiv.coe_toLinearEquiv, he]
+    rwa [← ContinuousLinearEquiv.coe_toLinearEquiv_unitsEquiv, he]
 
 /-- Taking the Hilbert adjoint preserves the automorphism group of a self-dual cone. -/
 theorem IsSelfDualCone.star_mem_stabilizer [CompleteSpace V] (hC : IsSelfDualCone C)
