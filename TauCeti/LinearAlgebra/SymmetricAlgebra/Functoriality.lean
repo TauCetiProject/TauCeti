@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient.Basic
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.LinearAlgebra.Dual.Basic
@@ -42,8 +43,8 @@ Tau Ceti formalization in `TauCeti/Algebra/Lie/UniversalEnveloping/Functoriality
   induced map is lifting the composite.
 * `SymmetricAlgebra.lift_eval_map_dualMap`: evaluating a pulled-back polynomial function at `m`
   is evaluating it at `f m`.
-* `SymmetricAlgebra.algebraMapInv_map` and `SymmetricAlgebra.ιInv_map`: the induced maps preserve
-  the augmentation and act on degree-one parts by the original linear map.
+* `SymmetricAlgebra.algebraMapInv_map`: the induced maps preserve the augmentation.
+* `SymmetricAlgebra.gradient_map`: naturality of gradients along linear maps.
 * `SymmetricAlgebra.leftInverse_map_iff`, `SymmetricAlgebra.rightInverse_map_iff`, and
   `SymmetricAlgebra.map_surjective_iff`: one-sided inverses and surjectivity are both preserved and
   reflected by `SymmetricAlgebra.map`.
@@ -137,21 +138,15 @@ theorem algebraMapInv_map (f : M →ₗ[R] N) (a : SymmetricAlgebra R M) :
     algebraMapInv (map R f a) = algebraMapInv a := by
   simp [algebraMapInv]
 
-/-- The degree-one part of the image under an induced map is the image of the degree-one part. -/
-@[simp]
-theorem ιInv_map (f : M →ₗ[R] N) (a : SymmetricAlgebra R M) :
-    ιInv (map R f a) = f (ιInv a) := by
-  induction a using SymmetricAlgebra.induction with
+variable {R} in
+/-- **Naturality (chain rule) of `gradient` along a linear map.** -/
+theorem gradient_map (g : M →ₗ[R] N) (p : SymmetricAlgebra R M) (ξ : Module.Dual R N) :
+    gradient ξ (map R g p) = g (gradient (ξ ∘ₗ g) p) := by
+  induction p using SymmetricAlgebra.induction with
   | algebraMap r => simp
-  | ι m => simp
+  | ι x => simp
   | mul a b ha hb => simp [ha, hb]
   | add a b ha hb => simp [ha, hb]
-
-/-- Taking degree-one parts is natural in the module. -/
-@[simp]
-theorem ιInv_comp_map (f : M →ₗ[R] N) :
-    ιInv ∘ₗ (map R f).toLinearMap = f ∘ₗ ιInv :=
-  LinearMap.ext (ιInv_map R f)
 
 /-- A linear map `g` is a left inverse of `f` if and only if `SymmetricAlgebra.map R g` is a
 left inverse of `SymmetricAlgebra.map R f`. -/
@@ -188,7 +183,7 @@ theorem map_surjective_iff (f : M →ₗ[R] N) :
     Function.Surjective (map R f) ↔ Function.Surjective f := by
   refine ⟨fun h y ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨x, hx⟩ := h (ι R N y)
-    exact ⟨ιInv x, by rw [← ιInv_map, hx, ιInv_ι]⟩
+    exact ⟨gradient 0 x, by simpa [gradient_map] using congrArg (gradient 0) hx⟩
   · rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_ι R N, Algebra.adjoin_le_iff]
     rintro _ ⟨y, rfl⟩
     obtain ⟨x, rfl⟩ := h y

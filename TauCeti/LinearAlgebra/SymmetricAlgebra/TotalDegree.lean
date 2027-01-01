@@ -9,7 +9,7 @@ public import TauCeti.Algebra.DirectSum.Internal
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
-import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient.Basic
 
 /-!
 # Total-degree grading of the symmetric algebra of a graded module
@@ -83,7 +83,7 @@ original module, even when the pieces do not form a decomposition. -/
 theorem ι_mem_totalDegreeSubmodule_iff {n : Γ} {x : M} :
     ι R M x ∈ totalDegreeSubmodule ℳ n ↔ x ∈ ℳ n := by
   -- The degree-one part retains singleton words and kills all other lengths.
-  have hle : totalDegreeSubmodule ℳ n ≤ (ℳ n).comap ιInv := by
+  have hle : totalDegreeSubmodule ℳ n ≤ (ℳ n).comap (gradient 0) := by
     rw [totalDegreeSubmodule_le_iff]
     intro l hl
     cases l with
@@ -93,7 +93,7 @@ theorem ι_mem_totalDegreeSubmodule_iff {n : Γ} {x : M} :
       | nil =>
         have ha : a.1 = n := by simpa using hl
         simp [← ha]
-      | cons b l => simp [algebraMapInv_ι]
+      | cons b l => simp
   constructor
   · intro hx
     simpa using hle hx
