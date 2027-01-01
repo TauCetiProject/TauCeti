@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
+import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Comparison
 
 /-!
 # The map of Iwahori–Weyl groups induced by a morphism of root data
@@ -58,54 +60,6 @@ variable {ι ι₂ ι₃ M N M₂ N₂ M₃ N₃ : Type*} [AddCommGroup M] [AddC
   [AddCommGroup N₂] [AddCommGroup M₃] [AddCommGroup N₃] {P : RootPairing ι ℤ M N}
   {Q : RootPairing ι₂ ℤ M₂ N₂} {S : RootPairing ι₃ ℤ M₃ N₃} [Finite ι] (f : P.Hom Q)
 
-/-! ### Comparison of the Weyl groups -/
-
-omit [Finite ι] in
-/-- For every element `w` of the Weyl group of `Q`, acting on cocharacters, there is an element `v`
-of the Weyl group of `P` such that the coweight map intertwines `w` and `v`. -/
-theorem exists_mem_closure_range_coreflection_apply_coweightMap {w : N₂ ≃ₗ[ℤ] N₂}
-    (hw : w ∈ Subgroup.closure (range Q.coreflection)) :
-    ∃ v ∈ Subgroup.closure (range P.coreflection),
-      ∀ y, v (f.coweightMap y) = f.coweightMap (w y) := by
-  induction hw using Subgroup.closure_induction'' with
-  | mem w hw =>
-    obtain ⟨i, rfl⟩ := hw
-    refine ⟨P.coreflection (f.indexEquiv.symm i), Subgroup.subset_closure ⟨_, rfl⟩, fun y ↦ ?_⟩
-    simpa [coreflection_eq_flip_reflection] using (f.flip.weightMap_reflection i y).symm
-  | inv_mem w hw =>
-    obtain ⟨i, rfl⟩ := hw
-    refine ⟨P.coreflection (f.indexEquiv.symm i), Subgroup.subset_closure ⟨_, rfl⟩, fun y ↦ ?_⟩
-    simpa [coreflection_eq_flip_reflection] using (f.flip.weightMap_reflection i y).symm
-  | one => exact ⟨1, one_mem _, fun y ↦ rfl⟩
-  | mul w₁ w₂ _ _ h₁ h₂ =>
-    obtain ⟨v₁, hv₁, h₁⟩ := h₁
-    obtain ⟨v₂, hv₂, h₂⟩ := h₂
-    exact ⟨v₁ * v₂, mul_mem hv₁ hv₂, fun y ↦ by simp [h₁, h₂]⟩
-
-omit [Finite ι] in
-/-- For every element `v` of the Weyl group of `P`, acting on cocharacters, there is an element `w`
-of the Weyl group of `Q` such that the coweight map intertwines `w` and `v`. -/
-theorem exists_mem_closure_range_coreflection_coweightMap_apply {v : N ≃ₗ[ℤ] N}
-    (hv : v ∈ Subgroup.closure (range P.coreflection)) :
-    ∃ w ∈ Subgroup.closure (range Q.coreflection),
-      ∀ y, v (f.coweightMap y) = f.coweightMap (w y) := by
-  induction hv using Subgroup.closure_induction'' with
-  | mem v hv =>
-    obtain ⟨i, rfl⟩ := hv
-    refine ⟨Q.coreflection (f.indexEquiv i), Subgroup.subset_closure ⟨_, rfl⟩, fun y ↦ ?_⟩
-    simpa [coreflection_eq_flip_reflection] using
-      (f.flip.weightMap_reflection (f.indexEquiv i) y).symm
-  | inv_mem v hv =>
-    obtain ⟨i, rfl⟩ := hv
-    refine ⟨Q.coreflection (f.indexEquiv i), Subgroup.subset_closure ⟨_, rfl⟩, fun y ↦ ?_⟩
-    simpa [coreflection_eq_flip_reflection] using
-      (f.flip.weightMap_reflection (f.indexEquiv i) y).symm
-  | one => exact ⟨1, one_mem _, fun y ↦ rfl⟩
-  | mul v₁ v₂ _ _ h₁ h₂ =>
-    obtain ⟨w₁, hw₁, h₁⟩ := h₁
-    obtain ⟨w₂, hw₂, h₂⟩ := h₂
-    exact ⟨w₁ * w₂, mul_mem hw₁ hw₂, fun y ↦ by simp [h₁, h₂]⟩
-
 /-! ### The map of Iwahori–Weyl groups -/
 
 /-- An element of `N ⋊ W(P)` is determined by its values on the cocharacters which come from `Q`,
@@ -132,11 +86,14 @@ omit [Finite ι] in
 map intertwines both. -/
 theorem exists_extendedAffineWeylGroup_forall_apply_coweightMap (w : Q.extendedAffineWeylGroup) :
     ∃ g : P.extendedAffineWeylGroup, ∀ y, g.val (f.coweightMap y) = f.coweightMap (w.val y) := by
-  obtain ⟨v, hv, h⟩ := f.exists_mem_closure_range_coreflection_apply_coweightMap
-    (Q.mem_extendedAffineWeylGroup_iff.mp w.property).1
+  obtain ⟨v, hv⟩ := f.flip.exists_weylGroup_smul_weightMap
+    (weylGroupFlipEquiv Q (Q.extendedAffineWeylGroupToWeylGroup w))
+  obtain ⟨v, rfl⟩ := (weylGroupFlipEquiv P).surjective v
+  simp only [weylGroupFlipEquiv_smul, flip_weightMap,
+    coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup] at hv
   refine ⟨P.cocharacterTranslation (.ofAdd (f.coweightMap (w.val 0))) *
-    ⟨v.toAffineEquiv, P.toAffineEquiv_mem_extendedAffineWeylGroup hv⟩, fun y ↦ ?_⟩
-  simp [h, w.val.apply_eq_linear_add y, add_comm]
+    P.weylGroupToExtendedAffine v, fun y ↦ ?_⟩
+  simp [hv, w.val.apply_eq_linear_add y, add_comm]
 
 /-- **The homomorphism `N₂ ⋊ W(Q) → N ⋊ W(P)` of Iwahori–Weyl groups** induced by a morphism
 `f : P.Hom Q` of root data. The image of `w` is the element `g` with `g (f y) = f (w y)` for all
@@ -146,8 +103,8 @@ noncomputable def extendedAffineWeylGroupMap :
   MonoidHom.mk' (fun w ↦ (f.exists_extendedAffineWeylGroup_forall_apply_coweightMap w).choose)
     fun v w ↦ f.eq_of_forall_apply_coweightMap_eq fun y ↦ by
       have h (w) := (f.exists_extendedAffineWeylGroup_forall_apply_coweightMap w).choose_spec
-      rw [h, Subgroup.coe_mul, Subgroup.coe_mul, AffineEquiv.coe_mul, AffineEquiv.coe_mul,
-        comp_apply, comp_apply, h, h]
+      rw [h]
+      simp only [Subgroup.coe_mul, AffineEquiv.coe_mul, comp_apply, h]
 
 /-- The map of cocharacters is equivariant for the map of Iwahori–Weyl groups. -/
 @[simp]
@@ -193,6 +150,7 @@ theorem extendedAffineWeylGroupMap_id :
 
 /-- **Functoriality**: a composite of morphisms induces the composite of the maps of Iwahori–Weyl
 groups, in the opposite order. -/
+@[simp]
 theorem extendedAffineWeylGroupMap_comp [Finite ι₂] (g : Q.Hom S) :
     (g.comp f).extendedAffineWeylGroupMap =
       f.extendedAffineWeylGroupMap.comp g.extendedAffineWeylGroupMap :=
@@ -218,17 +176,9 @@ theorem indexEquiv_weylGroupToPerm_extendedAffineWeylGroupMap (w : Q.extendedAff
     f.indexEquiv (P.weylGroupToPerm
         (P.extendedAffineWeylGroupToWeylGroup (f.extendedAffineWeylGroupMap w)) i) =
       Q.weylGroupToPerm (Q.extendedAffineWeylGroupToWeylGroup w) (f.indexEquiv i) := by
-  obtain ⟨j, rfl⟩ := (P.weylGroupToPerm
-    (P.extendedAffineWeylGroupToWeylGroup (f.extendedAffineWeylGroupMap w))).symm.surjective i
-  rw [Equiv.apply_symm_apply, ← Equiv.symm_apply_eq]
-  refine Q.root.injective (Q.toPerfPair.injective <| LinearMap.ext fun y ↦ ?_)
-  -- Compare the values of `α_j` at `w y` and at its image.
-  have hf (i : ι) (y : N₂) : P.root' i (f.coweightMap y) = Q.root' (f.indexEquiv i) y := by
-    simpa using f.flip.coroot'_weightMap (f.indexEquiv i) y
-  have h := Q.root'_linear_extendedAffineWeylGroup w (f.indexEquiv j) y
-  rw [← hf, ← f.linear_extendedAffineWeylGroupMap_apply_coweightMap,
-    root'_linear_extendedAffineWeylGroup, hf] at h
-  exact h.symm
+  simpa using f.indexEquiv_indexEquiv
+    (g := P.extendedAffineWeylGroupToWeylGroup (f.extendedAffineWeylGroupMap w))
+    (g' := Q.extendedAffineWeylGroupToWeylGroup w) (fun y ↦ by simp) i
 
 /-! ### Kernel and lifting -/
 
@@ -258,12 +208,15 @@ the translation part of `g`, there is exactly one lift of `g` with translation p
 theorem existsUnique_extendedAffineWeylGroupMap_eq {g : P.extendedAffineWeylGroup} {y : N₂}
     (hy : f.coweightMap y = g.val 0) :
     ∃! w, f.extendedAffineWeylGroupMap w = g ∧ w.val 0 = y := by
-  obtain ⟨w, hw, h⟩ := f.exists_mem_closure_range_coreflection_coweightMap_apply
-    (P.mem_extendedAffineWeylGroup_iff.mp g.property).1
+  obtain ⟨w, h⟩ := f.flip.exists_weylGroup_weightMap_smul
+    (weylGroupFlipEquiv P (P.extendedAffineWeylGroupToWeylGroup g))
+  obtain ⟨w, rfl⟩ := (weylGroupFlipEquiv Q).surjective w
+  simp only [weylGroupFlipEquiv_smul, flip_weightMap,
+    coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup] at h
   refine existsUnique_of_exists_of_unique ⟨Q.cocharacterTranslation (.ofAdd y) *
-    ⟨w.toAffineEquiv, Q.toAffineEquiv_mem_extendedAffineWeylGroup hw⟩,
+    Q.weylGroupToExtendedAffine w,
     f.extendedAffineWeylGroupMap_eq_iff.mpr fun z ↦ ?_, by simp⟩ fun u v hu hv ↦ ?_
-  · rw [g.val.apply_eq_linear_add, ← hy, h]
+  · rw [g.val.apply_eq_linear_add, ← hy, ← h]
     simp [add_comm]
   · obtain ⟨z, -, hz⟩ := f.extendedAffineWeylGroupMap_eq_one_iff (w := u * v⁻¹) |>.mp <| by
       rw [map_mul, map_inv, hu.1, hv.1, mul_inv_cancel]

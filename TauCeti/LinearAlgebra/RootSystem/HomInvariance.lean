@@ -74,6 +74,7 @@ weight-space vectors.
   preserves coroot values and intertwines the reflection at a root with the reflection at its
   image. These generalise Mathlib's `RootPairing.Equiv.coroot'_weightEquiv` and
   `RootPairing.Equiv.weightEquiv_reflection` from equivalences to morphisms.
+* `RootPairing.Hom.root'_coweightMap`: the coweight map preserves root values.
 * `RootPairing.smul_eq_self_of_mem_ker_indexHom`: an automorphism fixing every root index fixes
   the root span pointwise.
 
@@ -162,6 +163,12 @@ theorem coroot'_weightMap (f : P.Hom P₂) (i : ι) (x : M) :
   simpa [coroot', Hom.coroot_coweightMap_apply] using
     congrArg (fun g : Module.Dual R M ↦ g x)
       (f.weight_coweight_transpose_apply P P₂ (P₂.coroot (f.indexEquiv i)))
+
+/-- The coweight map of a homomorphism of root pairings preserves root values: pulling the root
+functional at `i` back along `f.coweightMap` gives the root functional at `f.indexEquiv i`. -/
+theorem root'_coweightMap (f : P.Hom P₂) (i : ι) (y : N₂) :
+    P.root' i (f.coweightMap y) = P₂.root' (f.indexEquiv i) y := by
+  simpa using f.flip.coroot'_weightMap (f.indexEquiv i) y
 
 /-- The weight map of a homomorphism of root pairings preserves and reflects membership in the
 central kernel. -/

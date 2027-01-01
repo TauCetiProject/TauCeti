@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.NewtonPoint
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
@@ -77,6 +78,9 @@ fixed by that element.
   invariants** of an element, if the Kottwitz homomorphism is `σ`-invariant;
   `RootPairing.Base.baseChange_hodgeSharp_twistedConjClassesNewtonPoint` is the version for
   `σ`-conjugacy classes, if moreover every element is periodic.
+* `RootPairing.Base.baseChange_mkQ_dominantNewtonPoint_mem_invariants`: the image of the dominant
+  Newton point in `ℚ ⊗ (N ⧸ ℤΦ^∨)` is `Γ`-invariant, if `Γ` acts through the powers of `φ` and `σ`
+  acts on translation parts modulo the coroot lattice as `φ`.
 * `RootPairing.fundamentalGroupCoinvariantsRepresentation_extendedAffineWeylGroupToCoinvariants`:
   for a normal subgroup `I` of `Γ`, the Kottwitz homomorphism with values in `(N ⧸ ℤΦ^∨)_I` is
   equivariant for `Γ`.
@@ -541,6 +545,49 @@ theorem fundamentalGroupCoinvariantsRepresentation_extendedAffineWeylGroupToCoin
 end KottwitzNormal
 
 /-! ### The action of Frobenius -/
+
+/-- **The dominant Newton point is invariant modulo coroots.** Let `Γ` act through the powers of
+`φ`, and let `σ` act on translation parts modulo the coroot lattice as `φ`. If some twisted norm of
+`w` with an admissible exponent is a translation, the image of the dominant Newton point of `w` in
+`ℚ ⊗ (N ⧸ ℤΦ^∨)` is fixed by `Γ`. The automorphism `φ` need not preserve the base. -/
+theorem Base.baseChange_mkQ_dominantNewtonPoint_mem_invariants [Finite ι] [P.flip.IsReduced]
+    [Module.Free ℤ M] [Module.Finite ℤ M] (b : P.Base) {Γ : Type*} [Group Γ] {μ : Γ →* P.Aut}
+    {φ : Γ} {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
+    (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
+    (hσ : ∀ f, (σ f).val 0 - (μ φ).coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ)
+    {w : P.extendedAffineWeylGroup}
+    (hw : ∃ n x, P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) :
+    (P.corootSpan ℤ).mkQ.baseChange ℚ (b.dominantNewtonPoint σ w) ∈
+      ((P.fundamentalGroupRepresentation μ).baseChange ℚ).invariants := by
+  obtain ⟨n, x, h⟩ := hw
+  -- The linear part of `w` carries the translation part of `σ (t_x)` to `x`.
+  have hlin : w.val.linear ((σ (P.cocharacterTranslation (.ofAdd x))).val 0) = x := by
+    have hs := σ.semiconjBy_twistedNorm h.isPeriodicPt.eq
+    rw [twistedNorm_eq_cocharacterTranslation h] at hs
+    simpa [w.val.apply_eq_linear_add ((σ _).val 0)] using congr(($hs.eq).val 0)
+  obtain ⟨v, hv⟩ := P.exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection
+    (P.mem_extendedAffineWeylGroup_iff.mp w.property).1
+  have hx : (μ φ).coweightEquiv.symm x - x ∈ P.corootSpan ℤ := by
+    have h₁ := weylGroup.smul_sub_mem_rootSpan v ((σ (P.cocharacterTranslation (.ofAdd x))).val 0)
+    have h₂ := hσ (P.cocharacterTranslation (.ofAdd x))
+    rw [hv, hlin, rootSpan_flip] at h₁
+    convert neg_mem (add_mem h₁ h₂) using 1
+    simp
+  have hinv : Submodule.Quotient.mk x ∈
+      (P.fundamentalGroupRepresentation (Subgroup.zpowers (μ φ)).subtype).invariants := by
+    refine (mem_invariants_iff_of_forall_mem_zpowers _ ⟨μ φ, Subgroup.mem_zpowers _⟩
+      (fun ⟨_, k, hk⟩ ↦ ⟨k, Subtype.ext hk⟩) _).mpr ?_
+    rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply_eq_coweightEquiv_symm]
+    exact (Submodule.Quotient.eq _).mpr hx
+  refine (mem_invariants _ _).mpr fun γ ↦ ?_
+  have hγ := (mem_invariants _ _).mp hinv ⟨μ γ, hφ γ⟩
+  have hmk := mk_rootSpan_dominantRepresentative (P := P.flip) (b := b.flip) x
+  rw [rootSpan_flip] at hmk
+  rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply_eq_coweightEquiv_symm] at hγ
+  rw [b.dominantNewtonPoint_eq_tmul h, LinearMap.baseChange_tmul, Submodule.mkQ_apply, hmk,
+    baseChange_apply, LinearMap.baseChange_tmul, fundamentalGroupRepresentation_mk,
+    dualGaloisRepresentation_apply_eq_coweightEquiv_symm]
+  exact congrArg _ hγ
 
 section Frobenius
 

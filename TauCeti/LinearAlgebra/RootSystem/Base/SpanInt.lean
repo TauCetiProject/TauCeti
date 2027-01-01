@@ -61,7 +61,7 @@ theorem Hom.indexEquiv_mem_support_iff {ι ι₂ R M N M₂ N₂ : Type*} [CommR
     {b : P.Base} {c : Q.Base} (f : P.Hom Q) (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support)
     (i : ι) : f.indexEquiv i ∈ c.support ↔ i ∈ b.support := by
   refine ⟨fun hi ↦ by_contra fun hib ↦ c.linearIndepOn_root.notMem_span hi ?_, hbase i⟩
-  obtain ⟨d, hd⟩ := (b.mem_rootSpan_iff_exists_sum_smul_root (S := R)).mp 
+  obtain ⟨d, hd⟩ := (b.mem_rootSpan_iff_exists_sum_smul_root (S := R)).mp
     (Submodule.subset_span (Set.mem_range_self i))
   rw [← f.root_weightMap_apply, hd, map_sum]
   refine sum_mem fun j hj ↦ ?_

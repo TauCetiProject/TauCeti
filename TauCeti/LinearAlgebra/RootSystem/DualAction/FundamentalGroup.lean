@@ -28,6 +28,8 @@ fundamental group with Galois action.
 
 * `RootPairing.fundamentalGroupRepresentation P μ`: the action of `Γ` on `N ⧸ RΦ^∨`.
 * `RootPairing.fundamentalGroupMk P μ`: the projection `N → N ⧸ RΦ^∨` as an intertwining map.
+* `RootPairing.Hom.fundamentalGroupIntertwiningMap`: the equivariant map of algebraic fundamental
+  groups induced by a morphism of root pairings with equivariant coweight map.
 * `RootPairing.Equiv.fundamentalGroupEquiv e`: the isomorphism of algebraic fundamental groups
   induced by an equivalence `e` of root data.
 
@@ -116,6 +118,30 @@ theorem fundamentalGroupMk_apply (x : N) :
 theorem fundamentalGroupMk_surjective : Function.Surjective (P.fundamentalGroupMk μ) := by
   rw [fundamentalGroupMk]
   exact Subrepresentation.mkQ_surjective _
+
+variable {P μ}
+
+/-- **The map of algebraic fundamental groups** `N₂ ⧸ RΦ₂^∨ → N ⧸ RΦ^∨` induced by a morphism of
+root pairings whose coweight map is equivariant. -/
+noncomputable def Hom.fundamentalGroupIntertwiningMap {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} {μ' : Γ →* Q.Aut}
+    (f : P.Hom Q) (hf : ∀ γ, f.coweightMap ∘ₗ Q.dualGaloisRepresentation μ' γ =
+      P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap) :
+    (Q.fundamentalGroupRepresentation μ').IntertwiningMap (P.fundamentalGroupRepresentation μ) where
+  toLinearMap := Submodule.mapQ _ _ f.coweightMap fun _ ↦ f.coweightMap_mem_corootSpan
+  isIntertwining' γ := Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by
+    simpa using congrArg Submodule.Quotient.mk (LinearMap.congr_fun (hf γ) x)
+
+/-- The map of algebraic fundamental groups sends the class of `y` to the class of its image under
+the coweight map. -/
+@[simp]
+theorem Hom.fundamentalGroupIntertwiningMap_mk {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} {μ' : Γ →* Q.Aut} (f : P.Hom Q)
+    (hf : ∀ γ, f.coweightMap ∘ₗ Q.dualGaloisRepresentation μ' γ =
+      P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap) (y : N₂) :
+    f.fundamentalGroupIntertwiningMap hf (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (f.coweightMap y) :=
+  (rfl)
 
 end
 

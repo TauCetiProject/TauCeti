@@ -39,20 +39,22 @@ difference has integral simple-root coordinates.
 
 Over an ordered coefficient ring `R`, `RootPairing.rootConeLE P b x y` is the saturated relation:
 `y - x` lies in the cone of nonnegative `R`-combinations of the simple roots. Over `ℝ` it is the
-order on real weights, such as valuations of torus characters, in which slopes are compared. It is
-also translation invariant, it is preserved by nonnegative scalars (and, over a field, positive
-scalars cancel), and it is antisymmetric because the simple roots are linearly independent; integral
-comparison implies it; in particular every positive root lies in the cone
+order on real weights, such as valuations of torus characters, in which slopes are compared. It
+is also translation invariant, it is preserved by nonnegative scalars (and, over a field, positive
+scalars cancel), and it is antisymmetric because the simple roots are linearly independent;
+integral comparison implies it; in particular every positive root lies in the cone
 (`RootPairing.root_mem_hull_of_mem_posRoots`). The weights below a given weight form a convex set
 (`RootPairing.convex_setOf_rootConeLE`), and a coweight nonnegative on the simple roots is
 increasing along it (`RootPairing.toLinearMap_apply_le_of_rootConeLE`). A coweight vanishing on the
 simple roots is then constant along it, so comparable weights have the same central component
 (`RootPairing.toLinearMap_apply_eq_of_rootConeLE`). In simple-root coordinates it compares the
 coefficients: `∑ᵢ dᵢ αᵢ ≥ 0` exactly when every `dᵢ ≥ 0`
-(`RootPairing.rootConeLE_zero_sum_smul_root_iff`), so a negative coefficient is not made up for by
-another one (`RootPairing.not_rootConeLE_zero_smul_root_add_smul_root`). A morphism of root pairings
-which carries simple roots to simple roots preserves and reflects the comparison of two weights in
-the same coset of the span of the roots (`RootPairing.Hom.rootConeLE_weightMap_iff`).
+(`RootPairing.rootConeLE_zero_sum_smul_root_iff`), so a negative coefficient is not made up for
+by another one (`RootPairing.not_rootConeLE_zero_smul_root_add_smul_root`).
+
+A morphism of root pairings which carries simple roots to simple roots preserves and reflects the
+comparison of two weights in the same coset of the span of the roots
+(`RootPairing.Hom.rootConeLE_weightMap_iff`).
 
 ## References
 
@@ -592,12 +594,9 @@ theorem Hom.rootConeLE_weightMap_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M�
     rw [← map_sub, hd, map_sum]
     refine Finset.sum_equiv f.indexEquiv (fun i ↦ (hsupp i).symm) fun i _ ↦ ?_
     rw [map_smul, f.root_weightMap_apply, f.indexEquiv.symm_apply_apply]
-  have h {x y : M₂} : Q.rootConeLE c x y ↔ Q.rootConeLE c 0 (y - x) := by
-    rw [rootConeLE_iff_sub_mem_hull, rootConeLE_zero_left_iff]
-  have h' : P.rootConeLE b x y ↔ P.rootConeLE b 0 (y - x) := by
-    rw [rootConeLE_iff_sub_mem_hull, rootConeLE_zero_left_iff]
-  rw [h, h', hfd, hd, rootConeLE_zero_sum_smul_root_iff, rootConeLE_zero_sum_smul_root_iff,
-    f.indexEquiv.forall_congr_left]
+  rw [rootConeLE_iff_sub_mem_hull, rootConeLE_iff_sub_mem_hull, ← rootConeLE_zero_left_iff,
+    ← rootConeLE_zero_left_iff, hfd, hd, rootConeLE_zero_sum_smul_root_iff,
+    rootConeLE_zero_sum_smul_root_iff, f.indexEquiv.forall_congr_left]
   simp [← hsupp]
 
 /-- **A negative simple-root coordinate is not made up for by another one**: for distinct simple

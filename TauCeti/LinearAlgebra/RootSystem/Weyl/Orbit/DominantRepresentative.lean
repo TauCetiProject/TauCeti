@@ -12,10 +12,10 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Flip
-import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Comparison
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
@@ -181,19 +181,9 @@ theorem Hom.weightMap_dominantRepresentative {ι₂ M₂ N₂ : Type*} [Finite �
     (hbase : ∀ i ∈ c.support, f.indexEquiv.symm i ∈ b.support) (x : M) :
     f.weightMap (P.dominantRepresentative b x) = Q.dominantRepresentative c (f.weightMap x) := by
   refine eq_dominantRepresentative_iff.mpr ⟨?_, (mem_dominantChamber _ _ _).mpr fun i hi ↦ ?_⟩
-  · obtain ⟨⟨w, hw⟩, h⟩ := mem_orbit_iff.mp (P.dominantRepresentative_mem_orbit b x)
-    rw [← h]
-    clear h
-    induction hw using weylGroup.induction generalizing x with
-    | mem i =>
-      refine ⟨weylGroup.ofIdx Q (f.indexEquiv i), ?_⟩
-      simpa [Subgroup.smul_def] using (f.weightMap_reflection i x).symm
-    | one =>
-      rw [← Submonoid.one_def, one_smul]
-      exact mem_orbit_self _
-    | mul w₁ w₂ hw₁ hw₂ ih₁ ih₂ =>
-      rw [← Submonoid.mk_mul_mk _ _ _ hw₁ hw₂, mul_smul, ← orbit_eq_iff.mpr (ih₂ x)]
-      exact ih₁ _
+  · obtain ⟨w, hw⟩ := mem_orbit_iff.mp (P.dominantRepresentative_mem_orbit b x)
+    obtain ⟨v, hv⟩ := f.exists_weylGroup_smul_weightMap w
+    exact ⟨v, (hv x).trans (congrArg _ hw)⟩
   · rw [← f.indexEquiv.apply_symm_apply i, f.coroot'_weightMap]
     exact (mem_dominantChamber _ _ _).mp (P.dominantRepresentative_mem_dominantChamber b x) _
       (hbase i hi)

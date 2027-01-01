@@ -17,24 +17,32 @@ Let `f : P.Hom Q` be a morphism of root data which carries the simple roots of a
 of a base `c`. For example, `Q` is the root datum of `G'` and `P` that of `G`, for a central
 extension `G' → G` of unramified reductive groups; or `Q` is the root datum of `G` and `P` that of
 its adjoint group. The map `N₂ ⋊ W(Q) → N ⋊ W(P)` of Iwahori–Weyl groups
-(`RootPairing.Hom.extendedAffineWeylGroupMap`) preserves lengths, so it preserves and reflects
-straightness. The extension to `ℚ` of the map of cocharacters is compatible with the dominant Newton
-points.
+(`RootPairing.Hom.extendedAffineWeylGroupMap`) preserves lengths. Let `τ` and `σ` be endomorphisms
+of `N₂ ⋊ W(Q)` and `N ⋊ W(P)` which this map intertwines. Then it also preserves and reflects
+straightness, for `τ` and `σ`. The extension to `ℚ` of the map of cocharacters sends the dominant
+Newton point of `w` to that of its image, if some twisted norm of `w` with an admissible exponent is
+a translation.
 
-Let `y` be a cocharacter of `Q`, with image `f(y)` in `P`. The main result says that the acceptable
-Newton points for `y` and for `f(y)` correspond bijectively. So they can be computed after the
-passage to the adjoint group, or to an extension with simply connected derived group. The map of
-cocharacters need be neither injective nor surjective. For the surjectivity one lifts an element `g`
-of `N ⋊ W(P)` whose Kottwitz class is that of `f(y)`. The translation part of `g` itself need not
-come from `Q`, but that of a suitable `σ`-conjugate of `g` does.
+Let moreover a compact group `Γ` act smoothly on `P` and `Q` through the powers of an element `φ`,
+let the map of cocharacters be equivariant, and let `τ` and `σ` act on translation parts modulo the
+coroot lattices as `φ`, with all elements periodic. This holds for the actions of Frobenius for
+inner forms. Let `y` be a cocharacter of `Q`, with image `f(y)` in `P`. The main result says that
+the acceptable Newton points for `y` and for `f(y)` then correspond bijectively. So they can be
+computed after the passage to the adjoint group, or to an extension with simply connected derived
+group. The map of cocharacters need be neither injective nor surjective. For the surjectivity one
+lifts an element `g` of `N ⋊ W(P)` whose Kottwitz class is that of `f(y)`. The translation part of
+`g` itself need not come from `Q`, but that of a suitable `σ`-conjugate of `g` does.
 
 ## Main results
 
+* `RootPairing.Hom.extendedAffineWeylGroupMap_comp_eq`: the map of Iwahori–Weyl groups intertwines
+  the conjugations by automorphisms of `Q` and `P` which are compatible with `f`.
 * `RootPairing.Hom.iwahoriWeylLength_extendedAffineWeylGroupMap`: lengths are preserved.
 * `RootPairing.Hom.isStraight_extendedAffineWeylGroupMap_iff`: straightness is preserved and
   reflected.
-* `RootPairing.Hom.baseChange_coweightMap_dominantNewtonPoint`: functoriality of the dominant Newton
-  point.
+* `RootPairing.Hom.baseChange_coweightMap_dominantNewtonPoint` and
+  `RootPairing.Hom.baseChange_coweightMap_twistedConjClassesNewtonPoint`: functoriality of the
+  dominant Newton point of an element and of a twisted conjugacy class.
 * `RootPairing.Hom.exists_forall_exists_extendedAffineWeylGroupMap_eq`: an element whose Kottwitz
   class is that of `f(y)` is `σ`-conjugate to the image of an element with Kottwitz class `y^♯`.
 * `RootPairing.Hom.rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff` and
@@ -65,6 +73,18 @@ variable {ι ι₂ M N M₂ N₂ : Type*} [AddCommGroup M] [AddCommGroup N] [Add
   {b : P.Base} {c : Q.Base} {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
   {τ : Q.extendedAffineWeylGroup →* Q.extendedAffineWeylGroup}
 
+/-- **The map of Iwahori–Weyl groups intertwines the conjugations by compatible automorphisms**: if
+the coweight map intertwines the automorphisms `g'` of `Q` and `g` of `P`, and `τ` and `σ` are the
+conjugations by `g'` and `g`, then the map intertwines `τ` and `σ`. -/
+theorem extendedAffineWeylGroupMap_comp_eq {g : P.Aut} {g' : Q.Aut}
+    (hg : ∀ y, f.coweightMap (g'.coweightEquiv.symm y) = g.coweightEquiv.symm (f.coweightMap y))
+    (hσ : ∀ u, σ u = P.conjExtendedAffineWeylGroup g u)
+    (hτ : ∀ u, τ u = Q.conjExtendedAffineWeylGroup g' u) :
+    f.extendedAffineWeylGroupMap.comp τ = σ.comp f.extendedAffineWeylGroupMap :=
+  MonoidHom.ext fun w ↦ by
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hσ, hτ,
+      f.extendedAffineWeylGroupMap_conjExtendedAffineWeylGroup hg]
+
 /-! ### Lengths and straight elements -/
 
 section Length
@@ -92,16 +112,15 @@ theorem iwahoriWeylLength_extendedAffineWeylGroupMap
     have hneg := hpos ((Base.IsPos.neg_iff_not b i).mpr hi')
     rw [indexNeg_neg, indexEquiv_reflectionPerm, ← indexNeg_neg, Base.IsPos.neg_iff_not] at hneg
     exact hneg hi
-  have hroot (i : ι) (y : N₂) : P.root' i (f.coweightMap y) = Q.root' (f.indexEquiv i) y := by
-    simpa using f.flip.coroot'_weightMap (f.indexEquiv i) y
   rw [b.iwahoriWeylLength_eq_sum_toNat _
       (P.root'_linear_extendedAffineWeylGroup (f.extendedAffineWeylGroupMap w)),
     c.iwahoriWeylLength_eq_sum_toNat _ (Q.root'_linear_extendedAffineWeylGroup w)]
   refine Fintype.sum_equiv f.indexEquiv _ _ fun i ↦ ?_
   obtain ⟨j, rfl⟩ := (P.weylGroupToPerm
     (P.extendedAffineWeylGroupToWeylGroup (f.extendedAffineWeylGroupMap w))).surjective i
-  rw [extendedAffineWeylGroupMap_apply_zero, hroot, _root_.Equiv.symm_apply_apply, ← hpos' j,
-    ← hpos', f.indexEquiv_weylGroupToPerm_extendedAffineWeylGroupMap, _root_.Equiv.symm_apply_apply]
+  rw [extendedAffineWeylGroupMap_apply_zero, root'_coweightMap, _root_.Equiv.symm_apply_apply,
+    ← hpos' j, ← hpos', f.indexEquiv_weylGroupToPerm_extendedAffineWeylGroupMap,
+    _root_.Equiv.symm_apply_apply]
 
 /-- **Straightness is preserved and reflected.** Let `f` carry simple roots to simple roots, and let
 the map of Iwahori–Weyl groups intertwine `τ` and `σ`. Then `w` is straight for `τ` exactly when its
@@ -154,6 +173,24 @@ theorem baseChange_coweightMap_dominantNewtonPoint
   rw [c.dominantNewtonPoint_eq_tmul h, LinearMap.baseChange_tmul, hdom,
     b.dominantNewtonPoint_eq_tmul (f.isNormTranslation_extendedAffineWeylGroupMap hστ h)]
 
+/-- **Functoriality of the dominant Newton point of a twisted conjugacy class.** Let `f` carry
+simple roots to simple roots, and let the map of Iwahori–Weyl groups intertwine `τ` and `σ`. If all
+elements are periodic under `τ` and `σ`, the extension to `ℚ` of the coweight map sends the dominant
+Newton point of a `τ`-conjugacy class to that of its image. -/
+theorem baseChange_coweightMap_twistedConjClassesNewtonPoint
+    (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support)
+    (hστ : f.extendedAffineWeylGroupMap.comp τ = σ.comp f.extendedAffineWeylGroupMap)
+    (hσ : ∀ g, g ∈ periodicPts σ) (hτ : ∀ w, w ∈ periodicPts τ) (C : τ.TwistedConjClasses) :
+    f.coweightMap.baseChange ℚ (c.twistedConjClassesNewtonPoint hτ C) =
+      b.twistedConjClassesNewtonPoint hσ (TwistedConjClasses.map _ hστ C) := by
+  cases nonempty_fintype ι₂
+  have := Q.finite_weylGroup_of_isAnisotropic
+  obtain ⟨w, rfl⟩ := TwistedConjClasses.mk_surjective τ C
+  rw [TwistedConjClasses.map_mk, Base.twistedConjClassesNewtonPoint_mk,
+    Base.twistedConjClassesNewtonPoint_mk,
+    f.baseChange_coweightMap_dominantNewtonPoint hbase (DFunLike.congr_fun hστ)
+      (exists_isNormTranslation (hτ w))]
+
 /-! ### Lifting an element with a given Kottwitz class -/
 
 omit [Finite ι₂] [P.flip.IsReduced] [Q.flip.IsReduced] [Module.Free ℤ M] [Module.Finite ℤ M]
@@ -205,90 +242,92 @@ section Acceptable
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul Γ] [CompactSpace Γ]
   {μ : Γ →* P.Aut} {μ' : Γ →* Q.Aut} [IsSmooth (P.dualGaloisRepresentation μ)]
-  [IsSmooth (Q.dualGaloisRepresentation μ')] {φ : Γ} {F : ℚ ⊗[ℤ] N →ᵃ[ℚ] ℚ ⊗[ℤ] N}
-  {F' : ℚ ⊗[ℤ] N₂ →ᵃ[ℚ] ℚ ⊗[ℤ] N₂}
+  [IsSmooth (Q.dualGaloisRepresentation μ')] {φ : Γ}
   (hf : ∀ γ, f.coweightMap ∘ₗ Q.dualGaloisRepresentation μ' γ =
     P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap)
   (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support)
-  (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) (hφ' : ∀ γ, μ' γ ∈ Subgroup.zpowers (μ' φ))
-  (hb' : μ' φ ∈ c.basedAut) (h : P.IsInnerFrobenius (μ φ) σ F)
-  (h' : Q.IsInnerFrobenius (μ' φ) τ F')
+  (hφ' : ∀ γ, μ' γ ∈ Subgroup.zpowers (μ' φ))
+  (hτ : ∀ w, (τ w).val 0 - (μ' φ).coweightEquiv.symm (w.val 0) ∈ Q.corootSpan ℤ)
   (hστ : ∀ w, f.extendedAffineWeylGroupMap (τ w) = σ (f.extendedAffineWeylGroupMap w))
 
-include hf hbase hφ' hb' h' hστ in
+include hf hbase hφ' hτ hστ in
 /-- **The bound on the Newton point is preserved and reflected.** Suppose that `w` has the Kottwitz
-class `y^♯`. Its dominant Newton point is at most `y^◇` exactly when the dominant Newton point of
-its image is at most `f(y)^◇`. Here `f` carries simple roots to simple roots and the coweight map is
-equivariant for the actions of `Γ`, which acts on `Q` through the powers of the based automorphism
-`φ`. Moreover `τ` is the action of an inner form of `φ`, and `σ` is compatible with `τ`. -/
+class `y^♯`, and that some twisted norm of `w` with an admissible exponent is a translation. The
+dominant Newton point of `w` is at most `y^◇` exactly when that of its image is at most `f(y)^◇`.
+Here `f` carries simple roots to simple roots and the coweight map is equivariant for the actions of
+`Γ`, which acts on `Q` through the powers of `φ`. The endomorphism `τ` acts on translation parts
+modulo the coroot lattice as `φ`, for example as the Frobenius of an inner form, and `σ` is
+compatible with `τ`. -/
 theorem rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff
     {w : Q.extendedAffineWeylGroup} {y : N₂}
-    (hw : Q.hodgeSharp μ' (w.val 0) = Q.hodgeSharp μ' y) :
+    (hw : ∃ n z, Q.extendedAffineWeylGroup.subtype.IsNormTranslation τ w n z)
+    (hκ : Q.hodgeSharp μ' (w.val 0) = Q.hodgeSharp μ' y) :
     (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ)
         (b.dominantNewtonPoint σ (f.extendedAffineWeylGroupMap w))
         (b.hodgeDiamond μ (f.coweightMap y)) ↔
       (Q.flip.baseChange ℚ).rootConeLE (c.flip.baseChange ℚ) (c.dominantNewtonPoint τ w)
         (c.hodgeDiamond μ' y) := by
-  rw [← f.baseChange_coweightMap_dominantNewtonPoint hbase hστ (h'.exists_isNormTranslation w),
+  rw [← f.baseChange_coweightMap_dominantNewtonPoint hbase hστ hw,
     ← f.baseChange_coweightMap_hodgeDiamond hf hbase]
   refine f.rootConeLE_baseChange_coweightMap_iff hbase ?_
-  -- The Newton point is fixed by `Γ`.
-  have hν : c.dominantNewtonPoint τ w ∈
-      ((Q.dualGaloisRepresentation μ').baseChange ℚ).invariants := by
-    refine (mem_invariants _ _).mpr fun γ ↦ ?_
-    have hle : Subgroup.zpowers (μ' φ) ≤ (MulAction.stabilizer _ (c.dominantNewtonPoint τ w)).comap
-        ((Equiv.baseChangeHom Q.flip ℚ).comp (Equiv.autFlip Q).toMonoidHom) :=
-      Subgroup.zpowers_le.mpr
-        (h'.tmul_add_sub_dominantNewtonPoint_mem_displacementSubgroup hb' w).1
-    rw [← baseChangeHom_dualGaloisAction_smul, dualGaloisAction_apply]
-    exact hle (hφ' γ)
-  refine (Q.baseChange_hodgeSharp_eq_zero_iff_mem_rootSpan μ'
-    (sub_mem (c.hodgeDiamond_mem_invariants μ' y) hν)).mp ?_
-  rw [map_sub, c.baseChange_hodgeSharp_dominantNewtonPoint
-    h'.extendedAffineWeylGroupToCoinvariants_map (h'.exists_isNormTranslation w), hw,
-    c.baseChange_hodgeSharp_hodgeDiamond, sub_self]
+  -- The images of both vectors in `ℚ ⊗ π₁(Q)` are fixed by `Γ`.
+  refine (Q.baseChange_hodgeSharp_eq_zero_iff_mem_rootSpan μ' ?_).mp ?_
+  · rw [map_sub, c.baseChange_mkQ_hodgeDiamond]
+    exact sub_mem (coinvariantsAverage_mem_invariants _ _ _)
+      (c.baseChange_mkQ_dominantNewtonPoint_mem_invariants hφ' hτ hw)
+  · rw [map_sub, c.baseChange_hodgeSharp_dominantNewtonPoint
+      (fun u ↦ extendedAffineWeylGroupToCoinvariants_map_of_sub_mem (hτ u)) hw, hκ,
+      c.baseChange_hodgeSharp_hodgeDiamond, sub_self]
 
-include hf hbase hφ' hb' h' hστ in
+include hf hbase hφ' hτ hστ in
 /-- **Equality in the bound is preserved and reflected.** Suppose that `w` has the Kottwitz class
 `y^♯`. Its dominant Newton point is `y^◇` exactly when the dominant Newton point of its image is
 `f(y)^◇`. The assumptions are those of
 `RootPairing.Hom.rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff`. -/
 theorem dominantNewtonPoint_extendedAffineWeylGroupMap_eq_hodgeDiamond_iff
     {w : Q.extendedAffineWeylGroup} {y : N₂}
-    (hw : Q.hodgeSharp μ' (w.val 0) = Q.hodgeSharp μ' y) :
+    (hw : ∃ n z, Q.extendedAffineWeylGroup.subtype.IsNormTranslation τ w n z)
+    (hκ : Q.hodgeSharp μ' (w.val 0) = Q.hodgeSharp μ' y) :
     b.dominantNewtonPoint σ (f.extendedAffineWeylGroupMap w) =
         b.hodgeDiamond μ (f.coweightMap y) ↔
       c.dominantNewtonPoint τ w = c.hodgeDiamond μ' y := by
-  have hν := f.baseChange_coweightMap_dominantNewtonPoint hbase hστ (h'.exists_isNormTranslation w)
+  have hν := f.baseChange_coweightMap_dominantNewtonPoint hbase hστ hw
   have hy := f.baseChange_coweightMap_hodgeDiamond hf hbase y
   refine ⟨fun heq ↦ ?_, fun heq ↦ by rw [← hν, heq, hy]⟩
-  have hle := (f.rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff hf hbase hφ' hb' h'
-    hστ hw).mp (heq ▸ rootConeLE_refl _ _ _)
+  have hle := (f.rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff hf hbase hφ' hτ hστ
+    hw hκ).mp (heq ▸ rootConeLE_refl _ _ _)
   refine (Q.flip.baseChange ℚ).rootConeLE_antisymm _ hle
     ((f.rootConeLE_baseChange_coweightMap_iff hbase
       (sub_mem_comm_iff.mp (sub_mem_rootSpan_of_rootConeLE _ _ hle))).mp ?_)
   rw [hν, heq, hy]
   exact rootConeLE_refl _ _ _
 
-include hf hbase hφ hφ' hb' h h' hστ in
+include hf hbase hφ' hτ hστ in
 /-- **Acceptable Newton points do not change along a morphism of root data.** The extension to `ℚ`
 of the coweight map is a bijection from the acceptable Newton points for a cocharacter `y` of `Q` to
 those for its image in `P`. Here `f` carries simple roots to simple roots and the coweight map is
-equivariant for the actions of `Γ`, which acts on `P` and `Q` through the powers of `φ` and
-preserves the base of `Q`. Moreover `σ` and `τ` are the actions of inner forms of `φ`, which are
-compatible. The coweight map need be neither injective nor surjective. -/
-theorem bijOn_acceptableNewtonPoints (y : N₂) :
+equivariant for the actions of `Γ`, which acts on `P` and `Q` through the powers of `φ`. Moreover
+`σ` and `τ` are compatible, they act on translation parts modulo the coroot lattices as `φ`, and all
+elements are periodic under them, as for the actions of Frobenius for inner forms. The coweight map
+need be neither injective nor surjective. -/
+theorem bijOn_acceptableNewtonPoints (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
+    (hσ : ∀ g, (σ g).val 0 - (μ φ).coweightEquiv.symm (g.val 0) ∈ P.corootSpan ℤ)
+    (hσp : ∀ g, g ∈ periodicPts σ) (hτp : ∀ w, w ∈ periodicPts τ) (y : N₂) :
     BijOn (f.coweightMap.baseChange ℚ) (c.acceptableNewtonPoints μ' τ y)
       (b.acceptableNewtonPoints μ σ (f.coweightMap y)) := by
+  cases nonempty_fintype ι₂
+  have := Q.finite_weylGroup_of_isAnisotropic
+  have hnorm (w) := exists_isNormTranslation (hτp w)
+  have hle (w : Q.extendedAffineWeylGroup) (hκ : Q.hodgeSharp μ' (w.val 0) = Q.hodgeSharp μ' y) :=
+    f.rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff hf hbase hφ' hτ hστ (hnorm w) hκ
   refine ⟨?_, ?_, ?_⟩
   · intro ν hν
-    obtain ⟨hle, w, hw, rfl⟩ := Base.mem_acceptableNewtonPoints.mp hν
-    rw [f.baseChange_coweightMap_dominantNewtonPoint hbase hστ (h'.exists_isNormTranslation w)]
-    refine Base.mem_acceptableNewtonPoints.mpr ⟨?_, f.extendedAffineWeylGroupMap w, ?_, rfl⟩
-    · exact (f.rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff hf hbase hφ' hb' h' hστ
-        hw).mpr hle
-    · rw [extendedAffineWeylGroupMap_apply_zero]
-      exact f.hodgeSharp_coweightMap_eq_of_hodgeSharp_eq hf hw
+    obtain ⟨hν, w, hw, rfl⟩ := Base.mem_acceptableNewtonPoints.mp hν
+    rw [f.baseChange_coweightMap_dominantNewtonPoint hbase hστ (hnorm w)]
+    refine Base.mem_acceptableNewtonPoints.mpr
+      ⟨(hle w hw).mpr hν, f.extendedAffineWeylGroupMap w, ?_, rfl⟩
+    rw [extendedAffineWeylGroupMap_apply_zero]
+    exact f.hodgeSharp_coweightMap_eq_of_hodgeSharp_eq hf hw
   · intro ν hν ν' hν' heq
     replace hν := (Base.mem_acceptableNewtonPoints.mp hν).1
     replace hν' := (Base.mem_acceptableNewtonPoints.mp hν').1
@@ -301,19 +340,17 @@ theorem bijOn_acceptableNewtonPoints (y : N₂) :
       ((f.rootConeLE_baseChange_coweightMap_iff hbase (sub_mem_comm_iff.mp hspan)).mp
         (heq ▸ rootConeLE_refl _ _ _))
   · intro ν hν
-    obtain ⟨hle, g, hg, rfl⟩ := Base.mem_acceptableNewtonPoints.mp hν
-    obtain ⟨z, hz⟩ := f.exists_forall_exists_extendedAffineWeylGroupMap_eq hφ
-      h.map_apply_zero_sub_mem_corootSpan hg
+    obtain ⟨hν, g, hg, rfl⟩ := Base.mem_acceptableNewtonPoints.mp hν
+    obtain ⟨z, hz⟩ := f.exists_forall_exists_extendedAffineWeylGroupMap_eq hφ hσ hg
     obtain ⟨w, hw, hwy⟩ := hz (P.cocharacterTranslation (.ofAdd z)) (by simp)
     have hκ := Q.hodgeSharp_eq_of_sub_mem_corootSpan μ' hwy
-    have hν : b.dominantNewtonPoint σ (f.extendedAffineWeylGroupMap w) =
+    have hwg : b.dominantNewtonPoint σ (f.extendedAffineWeylGroupMap w) =
         b.dominantNewtonPoint σ g := by
-      rw [hw, b.dominantNewtonPoint_mul_mul_inv _ (h.mem_periodicPts _)]
-    rw [← hν] at hle ⊢
-    exact ⟨c.dominantNewtonPoint τ w, Base.mem_acceptableNewtonPoints.mpr
-      ⟨(f.rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff hf hbase hφ' hb' h' hστ
-        hκ).mp hle, w, hκ, rfl⟩,
-      f.baseChange_coweightMap_dominantNewtonPoint hbase hστ (h'.exists_isNormTranslation w)⟩
+      rw [hw, b.dominantNewtonPoint_mul_mul_inv _ (hσp _)]
+    rw [← hwg] at hν ⊢
+    exact ⟨c.dominantNewtonPoint τ w,
+      Base.mem_acceptableNewtonPoints.mpr ⟨(hle w hκ).mp hν, w, hκ, rfl⟩,
+      f.baseChange_coweightMap_dominantNewtonPoint hbase hστ (hnorm w)⟩
 
 end Acceptable
 

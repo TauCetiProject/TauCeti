@@ -24,6 +24,9 @@ injectivity does the same for `P`. The examples are the extensions of scalars, w
 `RootPairing.weylGroupEquivOfReflectionPermEq` is another comparison, for Weyl groups that act
 faithfully on the indices of the roots.
 
+Along a morphism of root pairings, whose weight map need be neither injective nor surjective, each
+element of one Weyl group still has a counterpart in the other Weyl group that acts compatibly.
+
 ## Main definitions
 
 * `RootPairing.weylGroupEquivOfInjective`: the isomorphism `P.weylGroup ≃* Q.weylGroup`.
@@ -34,6 +37,11 @@ faithfully on the indices of the roots.
 * `RootPairing.weylGroupToPerm_weylGroupEquivOfInjective`: if `f` sends each root of `P` to the
   root of `Q` with the same index, the isomorphism preserves the permutation of the indices of the
   roots.
+* `RootPairing.exists_weylGroup_forall_rel_smul`: a relation between weights which is preserved by
+  corresponding reflections is preserved by corresponding elements of the Weyl groups.
+* `RootPairing.Hom.exists_weylGroup_smul_weightMap` and
+  `RootPairing.Hom.exists_weylGroup_weightMap_smul`: for a morphism of root pairings, each element
+  of the Weyl group of the source, respectively of the target, has such a counterpart.
 
 ## References
 
@@ -50,6 +58,55 @@ variable {ι R S M N M' N' : Type*} [CommRing R] [CommRing S]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
 
+/-- **Transport of a relation along corresponding reflections.** Let `r` be a relation between the
+weights of `P` and those of `Q`. Suppose that for every root of `P` there is a root of `Q` such that
+the two reflections preserve `r`. Then for every element `w` of the Weyl group of `P` there is an
+element `v` of the Weyl group of `Q` such that `w` and `v` preserve `r`. -/
+theorem exists_weylGroup_forall_rel_smul {ι' : Type*} {P : RootPairing ι R M N}
+    {Q : RootPairing ι' S M' N'} {r : M → M' → Prop}
+    (hr : ∀ i, ∃ j, ∀ x y, r x y → r (P.reflection i x) (Q.reflection j y)) (w : P.weylGroup) :
+    ∃ v : Q.weylGroup, ∀ x y, r x y → r (w • x) (v • y) := by
+  obtain ⟨w, hw⟩ := w
+  induction hw using weylGroup.induction with
+  | mem i =>
+    obtain ⟨j, hj⟩ := hr i
+    refine ⟨weylGroup.ofIdx Q j, fun x y hxy ↦ ?_⟩
+    simpa only [weylGroup.mk_reflection_eq_ofIdx, weylGroup.ofIdx_smul, Equiv.reflection_smul] using
+      hj x y hxy
+  | one => exact ⟨1, fun x y hxy ↦ by simpa using hxy⟩
+  | mul w₁ w₂ hw₁ hw₂ ih₁ ih₂ =>
+    obtain ⟨v₁, hv₁⟩ := ih₁
+    obtain ⟨v₂, hv₂⟩ := ih₂
+    refine ⟨v₁ * v₂, fun x y hxy ↦ ?_⟩
+    rw [← Submonoid.mk_mul_mk _ _ _ hw₁ hw₂, mul_smul, mul_smul]
+    exact hv₁ _ _ (hv₂ _ _ hxy)
+
+namespace Hom
+
+variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} (f : P.Hom Q)
+
+/-- For every element `w` of the Weyl group of the source of a morphism of root pairings there is an
+element `v` of the Weyl group of the target such that the weight map intertwines `w` and `v`. For
+the actions on coweights, apply `RootPairing.Hom.exists_weylGroup_weightMap_smul` to `f.flip`. -/
+theorem exists_weylGroup_smul_weightMap (w : P.weylGroup) :
+    ∃ v : Q.weylGroup, ∀ x, v • f.weightMap x = f.weightMap (w • x) :=
+  (exists_weylGroup_forall_rel_smul (Q := Q) (r := fun x y ↦ f.weightMap x = y) (fun i ↦
+    ⟨f.indexEquiv i, by rintro x _ rfl; exact f.weightMap_reflection i x⟩) w).imp
+      fun _ h x ↦ (h x _ rfl).symm
+
+/-- For every element `v` of the Weyl group of the target of a morphism of root pairings there is an
+element `w` of the Weyl group of the source such that the weight map intertwines `w` and `v`. For
+the actions on coweights, apply `RootPairing.Hom.exists_weylGroup_smul_weightMap` to `f.flip`. -/
+theorem exists_weylGroup_weightMap_smul (v : Q.weylGroup) :
+    ∃ w : P.weylGroup, ∀ x, f.weightMap (w • x) = v • f.weightMap x :=
+  (exists_weylGroup_forall_rel_smul (Q := P) (r := fun y x ↦ f.weightMap x = y) (fun j ↦
+    ⟨f.indexEquiv.symm j, by
+      rintro _ x rfl
+      rw [f.weightMap_reflection, _root_.Equiv.apply_symm_apply]⟩) v).imp fun _ h x ↦ h _ x rfl
+
+end Hom
+
 variable (P : RootPairing ι R M N) (Q : RootPairing ι S M' N') (f : M → M')
   (hinj : Function.Injective f) (hspan : Submodule.span S (range f) = ⊤)
   (hf : ∀ i x, f (P.reflection i x) = Q.reflection i (f x))
@@ -57,17 +114,8 @@ variable (P : RootPairing ι R M N) (Q : RootPairing ι S M' N') (f : M → M')
 include hf in
 private theorem exists_weylGroup_smul_apply (w : P.weylGroup) :
     ∃ v : Q.weylGroup, ∀ x, v • f x = f (w • x) := by
-  obtain ⟨w, hw⟩ := w
-  induction hw using weylGroup.induction with
-  | mem i =>
-    refine ⟨weylGroup.ofIdx Q i, fun x ↦ ?_⟩
-    simp only [weylGroup.mk_reflection_eq_ofIdx, weylGroup.ofIdx_smul, Equiv.reflection_smul, hf]
-  | one => exact ⟨1, by simp⟩
-  | mul w₁ w₂ hw₁ hw₂ ih₁ ih₂ =>
-    obtain ⟨v₁, hv₁⟩ := ih₁
-    obtain ⟨v₂, hv₂⟩ := ih₂
-    refine ⟨v₁ * v₂, fun x ↦ ?_⟩
-    rw [← Submonoid.mk_mul_mk _ _ _ hw₁ hw₂, mul_smul, hv₂, hv₁, mul_smul]
+  exact (exists_weylGroup_forall_rel_smul (Q := Q) (r := fun x y ↦ f x = y)
+    (fun i ↦ ⟨i, by rintro x _ rfl; exact hf i x⟩) w).imp fun _ h x ↦ (h x _ rfl).symm
 
 private noncomputable def weylGroupHomOfSpan : P.weylGroup →* Q.weylGroup :=
   MonoidHom.mk' (fun w ↦ (exists_weylGroup_smul_apply P Q f hf w).choose) fun w₁ w₂ ↦
