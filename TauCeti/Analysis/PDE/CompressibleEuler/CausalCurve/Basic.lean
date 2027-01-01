@@ -26,6 +26,9 @@ on them, and the existence of straight causal curves near a point.
   `TauCeti.CompressibleEuler.IsPastCausalCurve.exists_union_eqOn`: concatenation of causal curves.
 * `TauCeti.CompressibleEuler.IsPastInextendible.inter_Iic`: the part of a past-inextendible curve
   before one of its times is past-inextendible.
+* `TauCeti.CompressibleEuler.IsPastInextendible.left_mem_of_forall_exists`: past-inextendible causal
+  curves with relatively compact graph reach the initial time, if causal curves can be continued
+  into the past from every later point of `D`.
 * `TauCeti.CompressibleEuler.isCausalCurve_of_forall_Icc`: a curve which is causal on every compact
   subinterval is causal.
 * `TauCeti.CompressibleEuler.IsCausalCurve.mono_cone` and
@@ -177,6 +180,27 @@ theorem IsPastInextendible.inter_Iic (hx : IsPastCausalCurve κ D p J x)
     fun t ht ↦ (le_total t τ).elim (fun h ↦ (hzy (hsub ⟨ht, h⟩)).trans (hyx ⟨ht, h⟩))
       fun h ↦ hzx ⟨ht, h⟩
   exact Subset.antisymm (fun t ht ↦ ⟨hJ ▸ Or.inl ht, hy.isGreatest.2 ht⟩) hsub
+
+/-- **Past-inextendible causal curves reach the initial time.** Let `D` lie in `[t₀, ∞) × E`, and
+let every point of `D` after the time `t₀` be the end of a past causal curve in `D` which starts
+earlier. A past-inextendible past causal curve in `D` which stays in a complete subset of `D`, for
+example a compact one, and along which `‖v‖ + c` is bounded is defined at the time `t₀`. -/
+theorem IsPastInextendible.left_mem_of_forall_exists {t₀ : ℝ} (hD : D ⊆ Ici t₀ ×ˢ univ)
+    (hext : ∀ q ∈ D, t₀ < q.1 → ∃ a < q.1, ∃ y, IsPastCausalCurve κ D q (Icc a q.1) y)
+    (hx : IsPastCausalCurve κ D p J x) (hinext : IsPastInextendible κ D p J x) {C : Set (ℝ × E)}
+    (hC : IsComplete C) (hCD : C ⊆ D) (hxC : ∀ t ∈ J, (t, x t) ∈ C) {M : ℝ}
+    (hM : ∀ t ∈ J, ‖(κ (t, x t)).2‖ + (κ (t, x t)).1 ≤ M) : t₀ ∈ J := by
+  have hJ₀ : ∀ t ∈ J, t₀ ≤ t := fun t ht ↦ (hD (hx.mem t ht)).1
+  have hbelow : BddBelow J := ⟨t₀, hJ₀⟩
+  have haJ := hinext.sInf_mem_of_isComplete hx hbelow hC hCD hxC hM
+  rcases (hJ₀ _ haJ).eq_or_lt with haeq | halt
+  · exact haeq ▸ haJ
+  -- After the time `t₀` a causal curve ending at the left end contradicts inextendibility.
+  obtain ⟨b, hb, y, hy⟩ := hext _ (hx.mem _ haJ) halt
+  obtain ⟨z, hz, -, hzx⟩ := hy.exists_union_eqOn hx ⟨haJ, fun t ht ↦ csInf_le hbelow ht⟩ rfl
+  have hbJ := (isPastInextendible_iff.1 hinext _ z hz subset_union_right hzx).subset
+    (.inl (left_mem_Icc.2 hb.le))
+  exact absurd hb (csInf_le hbelow hbJ).not_gt
 
 /-! ### Straight causal curves -/
 

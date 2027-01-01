@@ -574,16 +574,20 @@ section Acoustical
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {J : Set ℝ} {x : ℝ → E} {u : ℝ × E → ℝ}
 
-/-- **Acoustical functions are nondecreasing along causal curves.** If `u` is an acoustical
-function of the field `κ` on a set `W` of unique differentiability and `t ↦ (t, x t)`, `t ∈ J`, is
-a causal curve in `W`, then `t ↦ u (t, x t)` is nondecreasing on `J`. -/
-theorem IsCausalCurve.monotoneOn (hx : IsCausalCurve κ W J x) (hu : IsAcousticalFunction κ W u)
-    (hW : UniqueDiffOn ℝ W) : MonotoneOn (fun t ↦ u (t, x t)) J := by
+/-- **Functions nondecreasing along causal curves.** Let `u` be a `C¹` function on a set `W` of
+unique differentiability and `t ↦ (t, x t)`, `t ∈ J`, a causal curve in `W`. If `du (1, w) ≥ 0` at
+the points of the curve for all velocities `w` in the cone, then `t ↦ u (t, x t)` is nondecreasing
+on `J`. -/
+theorem IsCausalCurve.monotoneOn_of_fderivWithin_nonneg {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {J : Set ℝ} {x : ℝ → E}
+    {u : ℝ × E → ℝ} (hx : IsCausalCurve κ W J x) (hu : ContDiffOn ℝ 1 u W) (hW : UniqueDiffOn ℝ W)
+    (h : ∀ t ∈ J, ∀ w, ‖w - (κ (t, x t)).2‖ ≤ (κ (t, x t)).1 →
+      0 ≤ fderivWithin ℝ u W (t, x t) (1, w)) : MonotoneOn (fun t ↦ u (t, x t)) J := by
   intro a ha b hb hab
   have hsub : Icc a b ⊆ J := hx.ordConnected.out ha hb
   obtain ⟨K, hK⟩ := (hx.locallyLipschitzOn.mono hsub).exists_lipschitzOnWith_of_compact
     isCompact_Icc
-  obtain ⟨C, hC⟩ := hu.contDiffOn.exists_lipschitzOnWith_comp hW (convex_Icc a b) isCompact_Icc
+  obtain ⟨C, hC⟩ := hu.exists_lipschitzOnWith_comp hW (convex_Icc a b) isCompact_Icc
     (LipschitzWith.id.lipschitzOnWith.prodMk hK) fun t ht ↦ hx.mem t (hsub ht)
   have hac : AbsolutelyContinuousOnInterval (fun t ↦ u (t, x t)) a b :=
     LipschitzOnWith.absolutelyContinuousOnInterval (uIcc_of_le hab ▸ hC)
@@ -596,10 +600,17 @@ theorem IsCausalCurve.monotoneOn (hx : IsCausalCurve κ W J x) (hu : IsAcoustica
   have hJ : J ∈ 𝓝 t := mem_of_superset
     (Icc_mem_nhds (lt_of_le_of_ne htI.1 hta.symm) (lt_of_le_of_ne htI.2 htb)) hsub
   have hdu : HasDerivWithinAt (fun s ↦ u (s, x s)) (fderivWithin ℝ u W (t, x t) (1, w)) J t :=
-    (hu.contDiffOn.differentiableOn one_ne_zero _ (hx.mem t (hsub htI))).hasFDerivWithinAt
+    (hu.differentiableOn one_ne_zero _ (hx.mem t (hsub htI))).hasFDerivWithinAt
       |>.comp_hasDerivWithinAt t ((hasDerivWithinAt_id t J).prodMk hw.hasDerivWithinAt) hx.mem
-  simpa only [Pi.zero_apply, (hdu.hasDerivAt hJ).deriv] using
-    hu.fderivWithin_apply_nonneg (hx.mem t (hsub htI)) hwκ
+  simpa only [Pi.zero_apply, (hdu.hasDerivAt hJ).deriv] using h t (hsub htI) w hwκ
+
+/-- **Acoustical functions are nondecreasing along causal curves.** If `u` is an acoustical
+function of the field `κ` on a set `W` of unique differentiability and `t ↦ (t, x t)`, `t ∈ J`, is
+a causal curve in `W`, then `t ↦ u (t, x t)` is nondecreasing on `J`. -/
+theorem IsCausalCurve.monotoneOn (hx : IsCausalCurve κ W J x) (hu : IsAcousticalFunction κ W u)
+    (hW : UniqueDiffOn ℝ W) : MonotoneOn (fun t ↦ u (t, x t)) J :=
+  hx.monotoneOn_of_fderivWithin_nonneg hu.contDiffOn hW fun t ht _ hw ↦
+    hu.fderivWithin_apply_nonneg (hx.mem t ht) hw
 
 end Acoustical
 
@@ -734,6 +745,38 @@ private theorem IsCausalCurve.exists_lipschitzWith (hx : IsCausalCurve κ D J x)
   · obtain ⟨y, hy, hyC⟩ := hlim a ha
     simpa only [projIcc_left, extendFrom_eq ha hy] using hyC
 
+/-- A past causal curve over an interval `J` which is bounded below, whose graph stays in a complete
+set `C` with `‖v‖ + c ≤ M` along it, extends to a Lipschitz map on `ℝ` whose value at the left end
+`inf J` gives a point of `C`. The interval `J` is `[inf J, p.1]` with or without its left end. -/
+private theorem IsPastCausalCurve.exists_lipschitzWith_sInf (hx : IsPastCausalCurve κ D p J x)
+    (hbelow : BddBelow J) {C : Set (ℝ × E)} (hC : IsComplete C) (hxC : ∀ t ∈ J, (t, x t) ∈ C)
+    {M : ℝ} (hM : ∀ t ∈ J, ‖(κ (t, x t)).2‖ + (κ (t, x t)).1 ≤ M) :
+    sInf J ≤ p.1 ∧ J ⊆ Icc (sInf J) p.1 ∧ Ioc (sInf J) p.1 ⊆ J ∧
+      ∃ g : ℝ → E, LipschitzWith M.toNNReal g ∧ EqOn x g J ∧ (sInf J, g (sInf J)) ∈ C := by
+  have hp : p.1 ∈ J := hx.isGreatest.1
+  have hap : sInf J ≤ p.1 := csInf_le hbelow hp
+  have hJ : J ⊆ Icc (sInf J) p.1 := fun t ht ↦ ⟨csInf_le hbelow ht, hx.isGreatest.2 ht⟩
+  have hJ' : Ioc (sInf J) p.1 ⊆ J := fun t ht ↦ by
+    obtain ⟨s, hs, hst⟩ := exists_lt_of_csInf_lt ⟨_, hp⟩ ht.1
+    exact hx.ordConnected.out hs hp ⟨hst.le, ht.2⟩
+  exact ⟨hap, hJ, hJ', hx.exists_lipschitzWith hC hxC hM hap hJ
+    (csInf_mem_closure ⟨_, hp⟩ hbelow) hJ'⟩
+
+/-- **Past-inextendible causal curves contain their left end.** A past-inextendible past causal
+curve in `D` over an interval `J` which is bounded below, which stays in a complete subset of `D`
+and along which `‖v‖ + c` is bounded, is defined at the time `inf J`. Nothing is assumed on `D` or
+on the cone field `κ = (c, v)`. -/
+theorem IsPastInextendible.sInf_mem_of_isComplete (hx : IsPastCausalCurve κ D p J x)
+    (hinext : IsPastInextendible κ D p J x) (hbelow : BddBelow J) {C : Set (ℝ × E)}
+    (hC : IsComplete C) (hCD : C ⊆ D) (hxC : ∀ t ∈ J, (t, x t) ∈ C) {M : ℝ}
+    (hM : ∀ t ∈ J, ‖(κ (t, x t)).2‖ + (κ (t, x t)).1 ≤ M) : sInf J ∈ J := by
+  obtain ⟨hap, hJ, hJ', g, hg, hgx, hgC⟩ := hx.exists_lipschitzWith_sInf hbelow hC hxC hM
+  -- Adding the limit point `(a, g a)` at the left end `a` extends the curve to `[a, p.1]`.
+  obtain ⟨hy, hyx⟩ := hx.extend hJ hJ' hap hg hgx le_rfl (v₀ := 0)
+    (by simpa using hCD hgC) (by simp)
+  rw [sub_zero] at hy
+  exact (hinext hy hJ hyx).subset (left_mem_Icc.2 hap)
+
 /-- **Past-inextendible causal curves reach the initial time.** Let `κ = (c, v)` be a continuous
 cone field with `c > 0` on a half-space domain `D ⊆ [t₀, ∞) × E`. A past-inextendible past causal
 curve in `D` which stays in a complete subset of `D`, for example a compact one, and along which
@@ -743,36 +786,19 @@ theorem IsPastInextendible.left_mem_of_isComplete (hD : IsHalfSpaceDomain t₀ D
     (hinext : IsPastInextendible κ D p J x) {C : Set (ℝ × E)} (hC : IsComplete C) (hCD : C ⊆ D)
     (hxC : ∀ t ∈ J, (t, x t) ∈ C) {M : ℝ}
     (hM : ∀ t ∈ J, ‖(κ (t, x t)).2‖ + (κ (t, x t)).1 ≤ M) : t₀ ∈ J := by
-  by_contra ht₀
-  have hp : p.1 ∈ J := hx.isGreatest.1
   have hJ₀ : ∀ t ∈ J, t₀ ≤ t := fun t ht ↦ hD.le_fst (hx.mem t ht)
   have hbelow : BddBelow J := ⟨t₀, hJ₀⟩
-  -- The left end `a` of the interval.
-  set a := sInf J
-  have ha₀ : t₀ ≤ a := le_csInf ⟨_, hp⟩ hJ₀
-  have hap : a ≤ p.1 := csInf_le hbelow hp
-  have hJ : J ⊆ Icc a p.1 := fun t ht ↦ ⟨csInf_le hbelow ht, hx.isGreatest.2 ht⟩
-  have hJ' : Ioc a p.1 ⊆ J := fun t ht ↦ by
-    obtain ⟨s, hs, hst⟩ := exists_lt_of_csInf_lt ⟨_, hp⟩ ht.1
-    exact hx.ordConnected.out hs hp ⟨hst.le, ht.2⟩
-  -- The curve extends to a Lipschitz map `g` on `ℝ`, with `(a, g a)` in `D`.
-  obtain ⟨g, hg, hgx, hgC⟩ := hx.exists_lipschitzWith hC hxC hM hap hJ
-    (csInf_mem_closure ⟨_, hp⟩ hbelow) hJ'
-  have haD : (a, g a) ∈ D := hCD hgC
-  -- An extension of the curve to `[a - δ, p.1]` contradicts inextendibility.
-  suffices h : ∃ δ, 0 ≤ δ ∧ a - δ ∉ J ∧ ∃ v₀ : E,
-      (∀ t ∈ Icc (a - δ) a, (t, g a + (t - a) • v₀) ∈ D) ∧
-        ∀ t ∈ Ico (a - δ) a, ‖v₀ - (κ (t, g a + (t - a) • v₀)).2‖ ≤
-          (κ (t, g a + (t - a) • v₀)).1 by
-    obtain ⟨δ, hδ, hδJ, v₀, hv₀D, hv₀⟩ := h
-    obtain ⟨hy, hyx⟩ := hx.extend hJ hJ' hap hg hgx hδ hv₀D hv₀
-    have := hinext hy (hJ.trans (Icc_subset_Icc_left (by linarith))) hyx
-    exact hδJ (this ▸ ⟨le_rfl, by linarith⟩)
-  rcases ha₀.eq_or_lt with haeq | halt
-  · exact ⟨0, le_rfl, by simpa [← haeq] using ht₀, 0, by simpa using haD, by simp⟩
-  obtain ⟨δ, hδ, h⟩ := exists_causal_segment hD hκ hc haD halt
-  exact ⟨δ, hδ.le, fun h ↦ by linarith [(hJ h).1], _, fun t ht ↦ (h t ht).1,
-    fun t ht ↦ (h t (Ico_subset_Icc_self ht)).2⟩
+  have haJ := hinext.sInf_mem_of_isComplete hx hbelow hC hCD hxC hM
+  rcases (hJ₀ _ haJ).eq_or_lt with haeq | halt
+  · exact haeq ▸ haJ
+  -- After the time `t₀` a causal segment before the left end contradicts inextendibility.
+  obtain ⟨hap, hJ, hJ', g, hg, hgx, hgC⟩ := hx.exists_lipschitzWith_sInf hbelow hC hxC hM
+  obtain ⟨δ, hδ, h⟩ := exists_causal_segment hD hκ hc (hCD hgC) halt
+  obtain ⟨hy, hyx⟩ := hx.extend hJ hJ' hap hg hgx hδ.le (fun t ht ↦ (h t ht).1)
+    fun t ht ↦ (h t (Ico_subset_Icc_self ht)).2
+  have hJeq := hinext hy (hJ.trans (Icc_subset_Icc_left (by linarith))) hyx
+  have hmem := (hJ (hJeq.subset ⟨le_rfl, by linarith⟩)).1
+  linarith
 
 /-- **A criterion for dependence on the initial slice.** Let `κ = (c, v)` be a continuous cone field
 with `c > 0` on a half-space domain `D ⊆ [t₀, ∞) × E`. If all past causal curves in `D` ending at
