@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.Antipode
+public import TauCeti.Algebra.Group.Pointwise.Set.Inv
+public import TauCeti.Algebra.MonoidAlgebra.CharEval.Antipode
 public import TauCeti.Algebra.MonoidAlgebra.CharGroupRing.Basic
 
 /-!
@@ -18,19 +19,20 @@ involutive by `MonoidAlgebra.antipode_antipode`.
 
 This file records how it interacts with evaluation at characters and with the character group
 rings `R_Ψ` of `TauCeti.Algebra.MonoidAlgebra.CharGroupRing.Basic`. Evaluating `x^#` at a
-character `ψ` is evaluating `x` at the inverse character: `ψ(x^#) = ψ⁻¹(x)`. Consequently the
-sharp involution maps the kernel of `α_Ψ : O[G] → R_Ψ` onto the kernel of `α_{Ψ⁻¹}`, where
-`Ψ⁻¹ = {ψ⁻¹ : ψ ∈ Ψ}` is the pointwise inverse, and induces an isomorphism of `O`-algebras
-`R_Ψ ≃ R_{Ψ⁻¹}`, written `R ↦ R^#` by Dasgupta and Kakde. It reads the coordinate of `y ∈ R_Ψ`
-at `ψ⁻¹`, and it is an automorphism of `R_Ψ` only when `Ψ⁻¹ = Ψ`: for a single character of
-order three it does not preserve the kernel of `α_Ψ` (see the examples at the end of the file).
+character `ψ` is evaluating `x` at the inverse character, `ψ(x^#) = ψ⁻¹(x)`
+(`MonoidHom.charEval_antipode`, in `TauCeti.Algebra.MonoidAlgebra.CharEval.Antipode`).
+Consequently the sharp involution maps the kernel of `α_Ψ : O[G] → R_Ψ` onto the kernel of
+`α_{Ψ⁻¹}`, where `Ψ⁻¹ = {ψ⁻¹ : ψ ∈ Ψ}` is the pointwise inverse, and induces an isomorphism of
+`O`-algebras `R_Ψ ≃ R_{Ψ⁻¹}`, written `R ↦ R^#` by Dasgupta and Kakde. It reads the coordinate
+of `y ∈ R_Ψ` at `ψ⁻¹`. The sharp involution need not descend to an endomorphism of `R_Ψ`: for a
+single character of order three it does not preserve the kernel of `α_Ψ` (see the examples at
+the end of the file).
 
 The rings `R^#` and the transport of ideals `I ↦ I^#` along the sharp isomorphism are used in
 Dasgupta and Kakde's Fitting-ideal formulation of the Brumer–Stark conjecture.
 
 ## Main results
 
-* `MonoidHom.charEval_antipode`: `ψ(x^#) = ψ⁻¹(x)` for every character `ψ`.
 * `Set.charGroupRing.map_antipode_ker_proj`: the sharp involution maps `ker α_Ψ` onto
   `ker α_{Ψ⁻¹}`.
 * `Set.charGroupRing.sharpAlgEquiv`: the induced isomorphism `R_Ψ ≃ₐ[O] R_{Ψ⁻¹}`, with
@@ -49,25 +51,6 @@ public section
 open scoped Pointwise
 
 variable {O G : Type*} [CommSemiring O] [CommGroup G]
-
-namespace MonoidHom
-
-/-- **The sharp involution inverts characters**: evaluating the antipode `x^#` of `x ∈ O[G]` at a
-character `ψ` is evaluating `x` at the inverse character, `ψ(x^#) = ψ⁻¹(x)`. -/
-@[simp]
-theorem charEval_antipode (ψ : G →* Oˣ) (x : MonoidAlgebra O G) :
-    ψ.charEval (HopfAlgebra.antipode O x) = ψ⁻¹.charEval x := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | single g a => simp
-
-/-- Evaluation at `ψ` after the antipode is evaluation at `ψ⁻¹`, as `O`-algebra homomorphisms. -/
-theorem charEval_comp_antipodeAlgHom (ψ : G →* Oˣ) :
-    ψ.charEval.comp (HopfAlgebra.antipodeAlgHom O (MonoidAlgebra O G)) = ψ⁻¹.charEval :=
-  AlgHom.ext fun x ↦ by simp
-
-end MonoidHom
 
 namespace Set.charGroupRing
 
@@ -93,14 +76,10 @@ theorem map_antipode_ker_proj :
   · have e : ψ⁻¹⁻¹ = ψ := inv_inv ψ
     simpa [S] using h ψ⁻¹ (by rwa [Set.mem_inv, e])
 
-/-- Inversion of characters identifies `Ψ⁻¹` with `Ψ`. -/
-private def invEquiv (Ψ : Set (G →* Oˣ)) : (Ψ⁻¹ : Set (G →* Oˣ)) ≃ Ψ :=
-  (Equiv.inv (G →* Oˣ)).subtypeEquiv fun _ ↦ Set.mem_inv
-
 /-- Reading functions on `Ψ` at inverse characters, as an `O`-algebra isomorphism of the ambient
 products `(Ψ → O) ≃ (↥(Ψ⁻¹) → O)`. -/
 private def piInv (Ψ : Set (G →* Oˣ)) : (Ψ → O) ≃ₐ[O] (↥(Ψ⁻¹) → O) :=
-  (AlgEquiv.piCongrLeft O (fun _ ↦ O) (invEquiv Ψ)).symm
+  (AlgEquiv.piCongrLeft O (fun _ ↦ O) Ψ.invEquiv).symm
 
 private theorem piInv_apply (y : Ψ → O) (ψ : (Ψ⁻¹ : Set (G →* Oˣ))) :
     piInv Ψ y ψ = y ⟨ψ.val⁻¹, ψ.property⟩ :=
@@ -141,6 +120,7 @@ theorem sharpAlgEquiv_proj (x : MonoidAlgebra O G) :
 
 /-- The sharp isomorphism after `α_Ψ` is `α_{Ψ⁻¹}` after the sharp involution, as `O`-algebra
 homomorphisms. -/
+@[simp]
 theorem sharpAlgEquiv_comp_proj :
     (sharpAlgEquiv Ψ : Ψ.charGroupRing →ₐ[O] Ψ⁻¹.charGroupRing).comp (proj Ψ) =
       (proj Ψ⁻¹).comp (HopfAlgebra.antipodeAlgHom O (MonoidAlgebra O G)) :=
