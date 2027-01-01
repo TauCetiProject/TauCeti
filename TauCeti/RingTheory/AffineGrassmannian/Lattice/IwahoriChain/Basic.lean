@@ -65,7 +65,7 @@ the entries of `chainPosition w i j` and of their successors determine `w`.
 * `TauCeti.ProjectiveLattice.HasChainPosition.mul_of_length_mul_eq`: relative positions compose if
   their lengths add up.
 * `TauCeti.ProjectiveLattice.HasChainPosition.abs_toAdd_left_le_of_isBoundedBy`: a bound for the
-  relative position of two bounded chains.
+  relative position of two bounded chains, if `ξ` is not a unit in `B`.
 * `TauCeti.ProjectiveLattice.IsStandardChain.exists_hasChainPosition` and
   `TauCeti.ProjectiveLattice.HasChainPosition.unique`: existence and uniqueness of the relative
   position over a discrete valuation ring.
@@ -345,9 +345,10 @@ theorem HasChainPosition.hasRelativePosition (h : HasChainPosition hξ w Λ Λ')
     iwahoriWeylLift_smul_diagonal]
   exact hasRelativePosition_diagonal_diagonal _ _
 
-/-- **Relative positions of bounded chains are bounded.** Let `w = (a, σ)` be the relative position
-of the chains `Λ` and `Λ'`. If the last member of `Λ` is bounded by `ξ ^ N` and the last member of
-`Λ'` by `ξ ^ N'`, then the entries of `a` have absolute value at most `N + N'`. -/
+/-- **Relative positions of bounded chains are bounded.** Suppose that `ξ` is not a unit in `B`, and
+let `w = (a, σ)` be the relative position of the chains `Λ` and `Λ'`. If the last member of `Λ` is
+bounded by `ξ ^ N` and the last member of `Λ'` by `ξ ^ N'`, then the entries of `a` have absolute
+value at most `N + N'`. -/
 theorem HasChainPosition.abs_toAdd_left_le_of_isBoundedBy (h : HasChainPosition hξ w Λ Λ')
     (hξB : ¬IsUnit ξ) {i : ι} (hi : IsMax i) {N N' : ℕ} (hN : (Λ i).IsBoundedBy (ξ ^ N))
     (hN' : (Λ' i).IsBoundedBy (ξ ^ N')) (k : ι) : |(w.left k).toAdd| ≤ N + N' := by

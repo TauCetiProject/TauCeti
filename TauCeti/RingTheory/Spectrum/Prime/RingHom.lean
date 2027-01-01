@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
-public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import Mathlib.Topology.Spectral.Hom
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.Topology.Spectral.SpectralMap
 
 /-!
 # Contraction along surjections on prime spectra
@@ -28,7 +25,6 @@ zero locus of an ideal to be closed.
 of the map.
 `PrimeSpectrum.comap_bot_mem_zeroLocus_iff` says that the point defined by a map to a domain lies in
 the zero locus of an ideal exactly when the map kills the ideal.
-`PrimeSpectrum.isSpectralMap_comap` says that the map of spectra induced by a ring map is spectral.
 -/
 
 public section
@@ -107,11 +103,3 @@ theorem PrimeSpectrum.image_comap_zeroLocus_eq_of_comap_map_sup_le {R S : Type*}
   · obtain ⟨q, hq, hIq, hqp⟩ :=
       Ideal.exists_isPrime_le_comap_eq_of_comap_map_sup_le (h p.asIdeal p.isPrime hp)
     exact ⟨⟨q, hq⟩, hIq, PrimeSpectrum.ext ((PrimeSpectrum.comap_asIdeal f _).trans hqp)⟩
-
-/-- The map of prime spectra induced by a ring map is spectral. -/
-theorem PrimeSpectrum.isSpectralMap_comap {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (f : R →+* S) : IsSpectralMap (comap f) := by
-  refine TauCeti.isSpectralMap_of_isTopologicalBasis isTopologicalBasis_basic_opens
-    (continuous_comap f) ?_
-  rintro _ ⟨r, rfl⟩
-  exact isCompact_basicOpen (f r)

@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.SimpleReflection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 
@@ -39,6 +40,8 @@ position `s`. If `ℓ(w s) > ℓ(w)`, then `Φ` and `Λ'` are in relative positi
 * `TauCeti.ProjectiveLattice.hasChainPosition_swap_smul_standardChain_iff` and
   `TauCeti.ProjectiveLattice.smul_standardChain_swap_eq_iff`: the chains in relative position `s` to
   `g L`, and when two of them are equal.
+* `TauCeti.ProjectiveLattice.smul_standardChain_swap_eq_of_mul_eq_one`: for `x y = 1` and `a < b`,
+  the chain `g (1 + x E_ab) s L` is `g (1 + y E_ba) L`.
 * `TauCeti.ProjectiveLattice.HasChainPosition.eq_or_swap`: two chains in relative position `s` to
   the same chain are equal or in relative position `s`.
 * `TauCeti.ProjectiveLattice.HasChainPosition.mul_swap_of_lt`,
@@ -102,6 +105,30 @@ theorem smul_standardChain_swap_eq_iff {a b : ι} (hab : a < b) {g : GL ι K} {c
   rw [coe_transvectionUnit_apply_of_ne _ hlk.ne']
   split_ifs
   exacts [h, dvd_zero ξ]
+
+/-- If `x y = 1`, then the chains `g (1 + x E_ab) s L` and `g (1 + y E_ba) L` are equal, for the
+transposition `s` of two indices `a < b`. -/
+theorem smul_standardChain_swap_eq_of_mul_eq_one {a b : ι} (hab : a < b) (g : GL ι K) {x y : B}
+    (h : x * y = 1) (i : ι) :
+    (g * transvectionUnit hab.ne (algebraMap B K x) * permutationGL (swap a b)) •
+        standardChain hξ i =
+      (g * transvectionUnit hab.ne' (algebraMap B K y)) • standardChain hξ i := by
+  -- By the rank one Bruhat factorization, the matrices differ by an upper triangular matrix.
+  have hu : transvectionUnit hab.ne' (-y) * transvectionUnit hab.ne x *
+      permutationGL (swap a b) ∈ upperTriangularGroup ι B := by
+    obtain ⟨u, rfl⟩ : IsUnit x := .of_mul_eq_one y h
+    obtain rfl : y = ↑u⁻¹ := (Units.inv_eq_of_mul_eq_one_right h).symm
+    simpa only [inv_neg, inv_inv, Units.val_neg, neg_neg] using
+      transvectionUnit_mul_transvectionUnit_mul_permutationGL_mem hab (-u⁻¹)
+  have hg : g * transvectionUnit hab.ne (algebraMap B K x) * permutationGL (swap a b) =
+      g * transvectionUnit hab.ne' (algebraMap B K y) * GeneralLinearGroup.map (algebraMap B K)
+        (transvectionUnit hab.ne' (-y) * transvectionUnit hab.ne x *
+          permutationGL (swap a b)) := by
+    simp only [map_mul, map_transvectionUnit, map_permutationGL, ← transvectionUnit_inv, map_inv,
+      mul_assoc, mul_inv_cancel_left]
+  rw [hg, mul_smul, forall_map_smul_standardChain_eq_iff.2 fun k l hkl ↦ ?_]
+  rw [UpperTriangularGroup.mem_iff.1 hu hkl]
+  exact dvd_zero ξ
 
 /-- **The chains in relative position `s` to `g L`**, for the transposition `s` of two adjacent
 indices `a ⋖ b`, are the chains `g (1 + c E_ab) s L` for `c ∈ B`. -/

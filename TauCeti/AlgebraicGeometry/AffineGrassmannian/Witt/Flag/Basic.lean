@@ -173,12 +173,13 @@ theorem isFieldwiseEmbedding_wittFlags_ι : IsFieldwiseEmbedding (wittFlags.{w} 
 /-! ### Loci of flags in a given relative position -/
 
 /-- Let `ψ : K → L` be a map of perfect fields of characteristic `p`. Two tuples of lattices in
-`W(K)[1/p]ⁿ` are flags in relative position `w` if and only if their base changes along `ψ` are. -/
-theorem hasChainPosition_awayNatCastBaseChange_map_iff {K L : Type*} [Field K] [CharP K p]
-    [PerfectRing K p] [Field L] [PerfectRing L p] (ψ : K →+* L)
-    {w : PermutationWreathProduct (Multiplicative ℤ) (Equiv.Perm (Fin n)) (Fin n)}
-    {Λ Λ' : Fin n → ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
-      (Fin n → Localization.Away (p : 𝕎 K))} :
+`W(K)[1/p]^ι`, for a finite linear order `ι`, are flags in relative position `w` if and only if
+their base changes along `ψ` are. -/
+theorem hasChainPosition_awayNatCastBaseChange_map_iff {ι : Type*} [Fintype ι] [LinearOrder ι]
+    {K L : Type*} [Field K] [CharP K p] [PerfectRing K p] [Field L] [PerfectRing L p] (ψ : K →+* L)
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Equiv.Perm ι) ι}
+    {Λ Λ' : ι → ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (ι → Localization.Away (p : 𝕎 K))} :
     HasChainPosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 L)) w
         (fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map ψ))
         (fun i ↦ (Λ' i).awayNatCastBaseChange (WittVector.map ψ)) ↔
@@ -286,6 +287,7 @@ theorem wittChainPositionLocus_inv :
 
 /-- The locus of the relative position `1` consists of the points where `α` and `β` are equal flags.
 -/
+@[simp↓ high]
 theorem mem_wittChainPositionLocus_one {x : F.obj S} :
     x ∈ (wittChainPositionLocus 1 α β).obj S ↔
       α.app S x ∈ (wittFlags p k n).obj S ∧ α.app S x = β.app S x := by

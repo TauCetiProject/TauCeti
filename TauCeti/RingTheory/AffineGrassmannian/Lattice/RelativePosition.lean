@@ -66,8 +66,9 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
   position to the standard lattice form one orbit of `GLₙ(B)`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.eq_scalar_smul`: lattices in a constant relative
   position `(m, …, m)` differ by the scalar `ξ ^ m`.
-* `TauCeti.ProjectiveLattice.HasRelativePosition.abs_apply_le_of_isBoundedBy`: lattices bounded by
-  `ξ ^ N` and `ξ ^ N'` are in relative positions with entries between `-(N + N')` and `N + N'`.
+* `TauCeti.ProjectiveLattice.HasRelativePosition.abs_apply_le_of_isBoundedBy`: if `ξ` is not a
+  unit in `B`, then lattices bounded by `ξ ^ N` and `ξ ^ N'` are in relative positions with entries
+  between `-(N + N')` and `N + N'`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.exists_det_eq`: the determinants of the two
   frames differ by a unit times `ξ ^ ∑ᵢ aᵢ`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.baseChange`,
@@ -375,8 +376,9 @@ theorem HasRelativePosition.ge_iff_nonneg (ha : HasRelativePosition hξ a Λ Λ'
   obtain ⟨g, rfl, rfl⟩ := ha
   rw [ProjectiveLattice.smul_le_smul_iff, ← diagonal_zero hξ, diagonal_le_diagonal_iff hξB]
 
-/-- **Relative positions of bounded lattices are bounded.** If `Λ` is bounded by `ξ ^ N` and `Λ'` by
-`ξ ^ N'`, then the entries of their relative position have absolute value at most `N + N'`. -/
+/-- **Relative positions of bounded lattices are bounded.** Suppose that `ξ` is not a unit in `B`.
+If `Λ` is bounded by `ξ ^ N` and `Λ'` by `ξ ^ N'`, then the entries of their relative position have
+absolute value at most `N + N'`. -/
 theorem HasRelativePosition.abs_apply_le_of_isBoundedBy (h : HasRelativePosition hξ a Λ Λ')
     (hξB : ¬IsUnit ξ) {N N' : ℕ} (hN : Λ.IsBoundedBy (ξ ^ N)) (hN' : Λ'.IsBoundedBy (ξ ^ N'))
     (i : n) : |a i| ≤ N + N' := by

@@ -51,6 +51,8 @@ the perfection of a regular ring of characteristic `p` is flat over it, by Kunz'
 * `TauCeti.exists_surjective_perfectClosure_mvPolynomial`: every map of perfect rings
   `A → B` factors through a perfect polynomial algebra over `A`, followed by a surjection with
   radical kernel.
+* `TauCeti.exists_ringHom_perfectClosure_polynomial`: evaluation on the perfection of a polynomial
+  ring `S[X]`, with values in a perfect ring.
 * `Ideal.exists_ringHom_perfectField_ker_eq`: every prime ideal of a ring with `p = 0` is the
   kernel of a map to a perfect field of characteristic `p`.
 * `PrimeSpectrum.exists_ringHom_perfectField_comap_bot_eq`: every point of the spectrum of such a
@@ -248,6 +250,20 @@ theorem exists_surjective_perfectClosure_mvPolynomial {A B : Type*} [CommRing A]
   have := isReduced_of_perfectRing B p
   exact ⟨g, hsurj, RingHom.ext fun a ↦ by simp [hg],
     (RingHom.ker_isRadical_iff_reduced_of_surjective hsurj).2 this⟩
+
+/-- **Evaluation on the perfection of `S[X]`.** Let `φ : S →+* K` be a map to a perfect ring, where
+`S` and `K` have characteristic `p`. For every `c : K` there is a map from the perfection of
+`S[X]` to `K` which restricts to `φ` on `S` and sends `X` to `c`. -/
+theorem exists_ringHom_perfectClosure_polynomial {S K : Type*} [CommRing S] [CommRing K] (p : ℕ)
+    [Fact p.Prime] [CharP S p] [CharP K p] [PerfectRing K p] (φ : S →+* K) (c : K) :
+    ∃ ψ : PerfectClosure (Polynomial S) p →+* K,
+      ψ.comp ((PerfectClosure.of (Polynomial S) p).comp Polynomial.C) = φ ∧
+        ψ (PerfectClosure.of (Polynomial S) p Polynomial.X) = c := by
+  let ψ : PerfectClosure (Polynomial S) p →+* K :=
+    PerfectRing.lift (PerfectClosure.of (Polynomial S) p) (Polynomial.eval₂RingHom φ c) p
+  have h (q : Polynomial S) : ψ (PerfectClosure.of _ p q) = q.eval₂ φ c :=
+    PerfectRing.lift_comp_apply _ _ p q
+  exact ⟨ψ, RingHom.ext fun s ↦ by simp [h], by simp [h]⟩
 
 /-- Every prime ideal `P` of a ring `A` with `p = 0` is the kernel of a ring map from `A` to a
 perfect field of characteristic `p` in the universe of `A`, namely the perfection of the residue

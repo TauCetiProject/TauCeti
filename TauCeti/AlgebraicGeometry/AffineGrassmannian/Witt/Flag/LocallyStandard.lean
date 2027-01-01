@@ -62,13 +62,6 @@ variable {p : ℕ} [Fact p.Prime] {S : Type u} [CommRing S] [CharP S p] [Perfect
 
 local notation "𝕎" => WittVector p
 
-omit [CharP S p] [PerfectRing S p] in
-/-- Base change of matrices over `W(S)` is compatible with the zeroth Witt coordinate of the
-determinant. -/
-private theorem coeff_zero_det_map {T : Type*} [CommRing T] (Y : Matrix ι ι (𝕎 S)) (ψ : S →+* T) :
-    (Y.map (WittVector.map ψ)).det.coeff 0 = ψ (Y.det.coeff 0) := by
-  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, WittVector.map_coeff]
-
 omit [CharP S p] in
 /-- Let `Λ` be a flag over `S` whose last member is the standard lattice, and let `Y` be a matrix
 over `W(S)` whose `j`-th column lies in `Λ j`. Over every perfect `S`-algebra in which the zeroth
@@ -85,7 +78,8 @@ private theorem isStandardChain_of_isUnit_coeff_zero_det
       fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map ψ) := by
   have hunit {T : Type u} [CommRing T] [CharP T p] (ψ : S →+* T)
       (hψ : IsUnit (ψ (Y.det.coeff 0))) : IsUnit (Y.map (WittVector.map ψ)).det :=
-    WittVector.isUnit_iff_isUnit_coeff_zero.2 (coeff_zero_det_map Y ψ ▸ hψ)
+    WittVector.isUnit_iff_isUnit_coeff_zero.2 <| by
+      rwa [← RingHom.mapMatrix_apply, ← RingHom.map_det, WittVector.map_coeff]
   -- Over a field this is the criterion for a matrix to carry the standard chain to a flag.
   have hK {K : Type u} [Field K] [CharP K p] [PerfectRing K p] (φ : S →+* K)
       (hφ : IsUnit (φ (Y.det.coeff 0))) (i : ι) :
@@ -150,7 +144,7 @@ private theorem exists_forall_col_mem_and_map_coeff_zero_det_ne_zero
     ext i j
     simp
   rw [hmap, ← map_mul, GeneralLinearGroup.val_map_apply] at hX
-  rw [← coeff_zero_det_map, Matrix.map_injective
+  rw [← WittVector.map_coeff, RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_injective
     (FaithfulSMul.algebraMap_injective (𝕎 K) (Localization.Away (p : 𝕎 K))) hX]
   exact (WittVector.isUnit_iff_isUnit_coeff_zero.1 (isUnits_det_units _)).ne_zero
 

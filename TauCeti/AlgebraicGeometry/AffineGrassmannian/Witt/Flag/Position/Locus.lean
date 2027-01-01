@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag.Basic
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag.PositionSet
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag.Position.Set
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Admissible
+import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.FieldTheory.Perfect
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Admissible loci in the Witt vector affine flag variety
@@ -17,7 +20,10 @@ characteristic `p` with two natural maps `α` and `β` to tuples of Witt vector 
 `A` of elements of the Iwahori–Weyl group of `GL_n`, this file defines the subfunctor of `F` of the
 points `x` such that `α x` and `β x` are flags with relative position in `A` at every perfect field
 point. If `F` is the affine flag variety, `α` is the constant map to the standard chain, and `β` is
-the inclusion, then this is the union of the Schubert strata labelled by `A`.
+the inclusion, then the points of this locus over a perfect field are those of the union of the
+Schubert strata labelled by `A`. Over a ring, the label in `A` may depend on the field point, so the
+locus can be larger than the pointwise union of the strata as subfunctors. Its points are those at
+which the strata labelled by `A` cover the spectrum of the ring.
 
 If `A` contains every element below one of its members in the Bruhat order, and `α` takes values in
 the affine flag variety, then the locus is closed in `F`. This applies to the `μ`-admissible set of
@@ -38,14 +44,20 @@ without a point, which is not closed.
 
 * `TauCeti.AffineGrassmannian.mem_wittChainPositionInLocus_iff_of_isField`: over a perfect field,
   the locus is the union of the loci `wittChainPositionLocus w α β` for `w ∈ A`.
+* `TauCeti.AffineGrassmannian.mem_wittChainPositionInLocus_iff_wittChainPositionSet_eq_univ`: over
+  a ring `S` of characteristic `p`, the points of the locus are those where the set of primes
+  `wittChainPositionSet` is all of `Spec S`.
 * `TauCeti.AffineGrassmannian.isFieldwiseEmbedding_wittChainPositionInLocus_ι`: whether a point over
   a perfect field lies in the locus can be tested over an extension field.
 * `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittChainPositionInLocus_iff` and
   `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittAdmissibleLocus_iff`: for a lower set `A`,
   and in particular for the admissible set, the locus is closed.
+* `TauCeti.AffineGrassmannian.mem_wittAdmissibleLocus_iff_of_isField`: the points of the admissible
+  locus over a perfect field.
 * `TauCeti.AffineGrassmannian.wittAdmissibleLocus_eq_wittChainPositionLocus` and
   `TauCeti.AffineGrassmannian.mem_wittAdmissibleLocus_zero`: the admissible locus of a central
-  cocharacter is a single stratum, and for `μ = 0` it is the locus where `α` and `β` agree.
+  cocharacter is a single stratum, and for `μ = 0` it is the locus where `α` and `β` agree and are
+  flags.
 
 ## References
 
@@ -124,6 +136,28 @@ theorem mem_wittChainPositionInLocus_iff_of_isField (hS : IsField S.obj) {x : F.
   refine ⟨w, hw, ?_⟩
   simpa only [WittVector.map_id, awayNatCastBaseChange_id] using h
 
+/-- **The locus in terms of primes.** Over a ring `S` of characteristic `p`, a point `x` lies in the
+locus exactly when every prime of `S` lies in the set of the primes at which `α x` and `β x` are
+flags with relative position in `A`. -/
+theorem mem_wittChainPositionInLocus_iff_wittChainPositionSet_eq_univ [CharP S.obj p]
+    {x : F.obj S} : x ∈ (wittChainPositionInLocus A α β).obj S ↔
+      wittChainPositionSet (S := S.obj) A (α.app S x) (β.app S x) = Set.univ := by
+  rw [mem_wittChainPositionInLocus, Set.eq_univ_iff_forall]
+  refine ⟨fun h y ↦ ?_, fun h K _ _ _ φ ↦
+    (mem_wittChainPositionSet_iff φ rfl).1 (h ⟨RingHom.ker φ, RingHom.ker_isPrime φ⟩)⟩
+  have : CharP y.asIdeal.ResidueField p := charP_of_ringHom_of_prime (algebraMap S.obj _) p
+  exact (mem_wittChainPositionSet_iff (algebraMap S.obj y.asIdeal.ResidueField) (by simp)).2 (h _)
+
+/-- Over a ring `S` of characteristic `p`, a point lies in the locus for `A ∪ B` exactly when the
+sets of primes for `A` and for `B` cover the spectrum of `S`. It need not lie in the locus for `A`
+or in the locus for `B`, because the relative positions at two primes can be different. -/
+theorem mem_wittChainPositionInLocus_union_iff [CharP S.obj p] {x : F.obj S} :
+    x ∈ (wittChainPositionInLocus (A ∪ B) α β).obj S ↔
+      wittChainPositionSet (S := S.obj) A (α.app S x) (β.app S x) ∪
+        wittChainPositionSet (S := S.obj) B (α.app S x) (β.app S x) = Set.univ :=
+  mem_wittChainPositionInLocus_iff_wittChainPositionSet_eq_univ.trans
+    (Eq.congr_left (wittChainPositionSet_union (S := S.obj)))
+
 /-- Larger sets of labels give larger loci. -/
 theorem wittChainPositionInLocus_mono (h : A ⊆ B) :
     wittChainPositionInLocus A α β ≤ wittChainPositionInLocus B α β :=
@@ -151,6 +185,7 @@ theorem wittChainPositionLocus_le_wittChainPositionInLocus
 theorem wittChainPositionInLocus_inv :
     wittChainPositionInLocus A⁻¹ β α = wittChainPositionInLocus A α β := by
   ext S x
+  rw [mem_wittChainPositionInLocus, mem_wittChainPositionInLocus]
   exact forall₅_congr fun _ _ _ _ _ ↦ hasWittChainPositionIn_inv_iff (S := S.obj)
 
 /-- At a point of the locus, `α` takes values in the affine flag variety. -/
@@ -213,6 +248,7 @@ theorem exists_ideal_map_mem_wittChainPositionInLocus_iff
   obtain ⟨J, hJ⟩ := exists_ideal_hasWittChainPositionIn_iff (S := S.obj)
     S.property.natCast_eq_zero hA (mem_wittFlags.1 hx) (β.app S x)
   refine ⟨J, fun {T} f ↦ ?_⟩
+  have := isReduced_of_perfectRing_of_natCast_eq_zero T.property.natCast_eq_zero
   rw [← hJ, mem_wittChainPositionInLocus]
   exact forall₅_congr fun _ _ _ _ φ ↦ hasWittChainPositionIn_map_iff f x φ
 
@@ -232,6 +268,16 @@ theorem wittAdmissibleLocus_def (μ : Fin (n + 1) → ℤ) : wittAdmissibleLocus
     wittChainPositionInLocus (diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1) ⁻¹'
       (diagonalRootBase.{v} n).admissibleSet fun i ↦ μ i.down) α β :=
   (rfl)
+
+/-- Over a perfect field, a point `x` lies in the admissible locus of `μ` exactly when `α x` and
+`β x` are in relative position `w` for some `w` in the `μ`-admissible set. -/
+theorem mem_wittAdmissibleLocus_iff_of_isField (hS : IsField S.obj) {μ : Fin (n + 1) → ℤ}
+    {x : F.obj S} : x ∈ (wittAdmissibleLocus.{w, u, v} α β μ).obj S ↔
+      ∃ w, diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1) w ∈
+          (diagonalRootBase.{v} n).admissibleSet (fun i ↦ μ i.down) ∧
+        x ∈ (wittChainPositionLocus w α β).obj S := by
+  simp only [wittAdmissibleLocus_def, mem_wittChainPositionInLocus_iff_of_isField hS,
+    Set.mem_preimage]
 
 /-- **The admissible locus is closed.** If `x` is a point of `F` over `S` such that `α x` is a point
 of the affine flag variety, then there is an ideal `J` of `S` such that the image of `x` along
@@ -263,15 +309,16 @@ theorem wittAdmissibleLocus_eq_wittChainPositionLocus {μ : Fin (n + 1) → ℤ}
   rw [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_singleton_iff, EmbeddingLike.apply_eq_iff_eq]
 
 /-- The admissible locus of the trivial cocharacter consists of the points where `α` and `β` are
-equal flags. In particular, if `α` is a constant flag and `β` the identity of the affine flag
-variety, then this locus is the base point. -/
+equal flags. In particular, if `α` is the constant map to the standard chain and `β` the inclusion
+of the affine flag variety, then this locus is the base point. -/
+@[simp]
 theorem mem_wittAdmissibleLocus_zero {x : F.obj S} :
     x ∈ (wittAdmissibleLocus.{w, u, v} α β 0).obj S ↔
       α.app S x ∈ (wittFlags p k (n + 1)).obj S ∧ α.app S x = β.app S x := by
   rw [wittAdmissibleLocus_eq_wittChainPositionLocus fun _ _ ↦ rfl]
   have h1 : (SemidirectProduct.inl fun _ ↦ .ofAdd 0 :
       PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) = 1 := by
-    exact map_one SemidirectProduct.inl
+    rw [ofAdd_zero, ← Pi.one_def, map_one]
   simp only [Pi.zero_apply, h1, mem_wittChainPositionLocus_one]
 
 end Closed

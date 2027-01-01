@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag.LocallyStandard
+import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 import TauCeti.Algebra.CharP.Lemmas
@@ -20,14 +21,13 @@ import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
-import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.Valuation.Center
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.Topology.Spectral.ProConstructible
 
 /-!
-# Unions of Schubert strata are closed
+# Closedness of Bruhat-lower unions of Schubert strata
 
 Let `S` be a perfect ring of characteristic `p`, and let `Λ` and `Λ'` be tuples of `W(S)`-lattices
 in `W(S)[1/p]ⁿ`. For a set `A` of elements of the Iwahori–Weyl group of `GL_n`, this file studies
@@ -71,10 +71,12 @@ A pro-constructible set which is stable under specialization is closed.
 * `TauCeti.AffineGrassmannian.mem_wittChainPositionSet_iff`: membership in this set can be tested at
   any perfect field point with the given kernel.
 * `TauCeti.AffineGrassmannian.preimage_wittChainPositionSet`: compatibility with base change.
+* `TauCeti.AffineGrassmannian.finite_setOf_nonempty_wittChainPositionSet_singleton`: only finitely
+  many relative positions occur over a given ring.
 * `TauCeti.AffineGrassmannian.isClosed_wittChainPositionSet`: for a flag `Λ` and a lower set `A`, it
   is closed.
 * `TauCeti.AffineGrassmannian.exists_ideal_hasWittChainPositionIn_iff`: the same statement in terms
-  of an ideal of `S`, for the base changes to perfect rings.
+  of an ideal of `S`, for the base changes to reduced rings.
 
 ## References
 
@@ -105,18 +107,19 @@ local notation "𝕎" => WittVector p
 
 section FieldPoint
 
-variable {S K : Type*} [CommRing S] [Field K] [PerfectRing K p]
-  {A B : Set (PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n))}
-  {Λ Λ' : Fin n → ProjectiveLattice (WittVector p S) (Localization.Away (p : WittVector p S))
-    (Fin n → Localization.Away (p : WittVector p S))} {φ : S →+* K}
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {S K : Type*} [CommRing S] [Field K]
+  [PerfectRing K p]
+  {A B : Set (PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι)}
+  {Λ Λ' : ι → ProjectiveLattice (WittVector p S) (Localization.Away (p : WittVector p S))
+    (ι → Localization.Away (p : WittVector p S))} {φ : S →+* K}
 
 /-- Let `Λ` and `Λ'` be tuples of Witt vector lattices over `S`, let `φ` be a perfect field point of
 `S`, and let `A` be a subset of the Iwahori–Weyl group. This says that the base changes of `Λ` and
 `Λ'` along `φ` are flags whose relative position lies in `A`. -/
 def HasWittChainPositionIn
-    (A : Set (PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)))
-    (Λ Λ' : Fin n → ProjectiveLattice (𝕎 S) (Localization.Away (p : 𝕎 S))
-      (Fin n → Localization.Away (p : 𝕎 S))) (φ : S →+* K) : Prop :=
+    (A : Set (PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι))
+    (Λ Λ' : ι → ProjectiveLattice (𝕎 S) (Localization.Away (p : 𝕎 S))
+      (ι → Localization.Away (p : 𝕎 S))) (φ : S →+* K) : Prop :=
   ∃ w ∈ A, HasChainPosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) w
     (fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map φ))
     fun i ↦ (Λ' i).awayNatCastBaseChange (WittVector.map φ)
@@ -141,8 +144,8 @@ theorem hasWittChainPositionIn_inv_iff :
 
 /-- The condition for the base changes of `Λ` and `Λ'` along `f : S → T` at the field point `φ` of
 `T` is the condition for `Λ` and `Λ'` at the field point `φ ∘ f` of `S`. -/
-theorem hasWittChainPositionIn_awayNatCastBaseChange_iff {T : Type*} [CommRing T] [PerfectRing T p]
-    (f : S →+* T) (φ : T →+* K) :
+theorem hasWittChainPositionIn_awayNatCastBaseChange_iff {T : Type*} [CommRing T]
+    [FaithfulSMul (𝕎 T) (Localization.Away (p : 𝕎 T))] (f : S →+* T) (φ : T →+* K) :
     HasWittChainPositionIn A (fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map f))
         (fun i ↦ (Λ' i).awayNatCastBaseChange (WittVector.map f)) φ ↔
       HasWittChainPositionIn A Λ Λ' (φ.comp f) := by
@@ -161,18 +164,18 @@ end FieldPoint
 
 section PrimeSet
 
-variable {S T K : Type*} [CommRing S] [CharP S p] [PerfectRing S p] [CommRing T] [CharP T p]
-  [PerfectRing T p] [Field K] [PerfectRing K p]
-  {A B : Set (PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n))}
-  {Λ Λ' : Fin n → ProjectiveLattice (WittVector p S) (Localization.Away (p : WittVector p S))
-    (Fin n → Localization.Away (p : WittVector p S))}
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {S T K : Type*} [CommRing S] [CharP S p]
+  [PerfectRing S p] [CommRing T] [CharP T p] [PerfectRing T p] [Field K] [PerfectRing K p]
+  {A B : Set (PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι)}
+  {Λ Λ' : ι → ProjectiveLattice (WittVector p S) (Localization.Away (p : WittVector p S))
+    (ι → Localization.Away (p : WittVector p S))}
 
 /-- The set of the primes of `S` at whose residue field the tuples `Λ` and `Λ'` become flags with
 relative position in `A`. -/
 def wittChainPositionSet
-    (A : Set (PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)))
-    (Λ Λ' : Fin n → ProjectiveLattice (𝕎 S) (Localization.Away (p : 𝕎 S))
-      (Fin n → Localization.Away (p : 𝕎 S))) : Set (PrimeSpectrum S) :=
+    (A : Set (PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι))
+    (Λ Λ' : ι → ProjectiveLattice (𝕎 S) (Localization.Away (p : 𝕎 S))
+      (ι → Localization.Away (p : 𝕎 S))) : Set (PrimeSpectrum S) :=
   {x | HasWittChainPositionIn A Λ Λ' (algebraMap S x.asIdeal.ResidueField)}
 
 /-- **The set is determined by perfect field points.** If `φ` is a perfect field point of `S` with
@@ -200,7 +203,7 @@ theorem wittChainPositionSet_empty : wittChainPositionSet ∅ Λ Λ' = ∅ :=
 
 /-- The set for a union is the union of the sets. -/
 theorem wittChainPositionSet_iUnion {I : Sort*}
-    (A : I → Set (PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n))) :
+    (A : I → Set (PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι)) :
     wittChainPositionSet (⋃ i, A i) Λ Λ' = ⋃ i, wittChainPositionSet (A i) Λ Λ' := by
   ext x
   simp only [wittChainPositionSet, hasWittChainPositionIn_iff, Set.mem_iUnion, Set.mem_ofPred_eq]
@@ -216,8 +219,8 @@ theorem wittChainPositionSet_union :
 /-- **Base change.** The preimage of the set under the map of spectra given by `f : S → T` is the
 set for the base changes of `Λ` and `Λ'` along `f`. -/
 theorem preimage_wittChainPositionSet (f : S →+* T)
-    (Λ Λ' : Fin n → ProjectiveLattice (𝕎 S) (Localization.Away (p : 𝕎 S))
-      (Fin n → Localization.Away (p : 𝕎 S))) :
+    (Λ Λ' : ι → ProjectiveLattice (𝕎 S) (Localization.Away (p : 𝕎 S))
+      (ι → Localization.Away (p : 𝕎 S))) :
     PrimeSpectrum.comap f ⁻¹' wittChainPositionSet A Λ Λ' = wittChainPositionSet A
       (fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map f))
       fun i ↦ (Λ' i).awayNatCastBaseChange (WittVector.map f) := by
@@ -228,27 +231,33 @@ theorem preimage_wittChainPositionSet (f : S →+* T)
     hasWittChainPositionIn_awayNatCastBaseChange_iff]
   rw [← RingHom.comap_ker, Ideal.ker_algebraMap_residueField, PrimeSpectrum.comap_asIdeal]
 
-end PrimeSet
-
-/-- Only finitely many relative positions of `Λ` and `Λ'` occur at the primes of `S`, because
-lattices are bounded. -/
-private theorem finite_setOf_exists_hasWittChainPositionIn {S : Type*} [CommRing S] [CharP S p]
-    [PerfectRing S p] (Λ Λ' : Fin (n + 1) → ProjectiveLattice (𝕎 S) (Localization.Away (p : 𝕎 S))
-      (Fin (n + 1) → Localization.Away (p : 𝕎 S))) :
-    {w | ∃ x : PrimeSpectrum S,
-      HasWittChainPositionIn {w} Λ Λ' (algebraMap S x.asIdeal.ResidueField)}.Finite := by
-  obtain ⟨_, ⟨N, rfl⟩, hN⟩ := (Λ (Fin.last n)).exists_isBoundedBy (Submonoid.powers (p : 𝕎 S))
-  obtain ⟨_, ⟨N', rfl⟩, hN'⟩ := (Λ' (Fin.last n)).exists_isBoundedBy (Submonoid.powers (p : 𝕎 S))
+/-- **Only finitely many relative positions occur** at the primes of `S`, because lattices are
+bounded. -/
+theorem finite_setOf_nonempty_wittChainPositionSet_singleton
+    (Λ Λ' : ι → ProjectiveLattice (𝕎 S) (Localization.Away (p : 𝕎 S))
+      (ι → Localization.Away (p : 𝕎 S))) :
+    {w | (wittChainPositionSet {w} Λ Λ').Nonempty}.Finite := by
+  cases isEmpty_or_nonempty ι
+  · exact Set.Subsingleton.finite fun _ _ _ _ ↦
+      SemidirectProduct.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+  obtain ⟨m, hm⟩ : ∃ m : ι, ∀ l, l ≤ m := Finite.exists_max id
+  obtain ⟨_, ⟨N, rfl⟩, hN⟩ := (Λ m).exists_isBoundedBy (Submonoid.powers (p : 𝕎 S))
+  obtain ⟨_, ⟨N', rfl⟩, hN'⟩ := (Λ' m).exists_isBoundedBy (Submonoid.powers (p : 𝕎 S))
   refine (((Set.Finite.pi' fun _ ↦ Set.finite_Icc (-(N + N') : ℤ) (N + N')).prod
     Set.finite_univ).preimage (f := fun w ↦ (fun k ↦ (w.left k).toAdd, w.right))
-    (Function.Injective.injOn fun w w' h ↦ SemidirectProduct.ext (congrArg Prod.fst h)
+    (Function.Injective.injOn fun w w' h ↦ SemidirectProduct.ext
+      (funext fun k ↦ Multiplicative.ext (congrFun (congrArg Prod.fst h) k))
       (congrArg Prod.snd h))).subset ?_
-  rintro w ⟨x, _, rfl, h⟩
+  rintro w ⟨x, hx⟩
   have : CharP x.asIdeal.ResidueField p := charP_of_ringHom_of_prime (algebraMap S _) p
+  obtain ⟨_, rfl, h⟩ := hasWittChainPositionIn_iff.1
+    ((mem_wittChainPositionSet_iff (algebraMap S x.asIdeal.ResidueField) (by simp)).1 hx)
   refine ⟨fun k ↦ abs_le.1 (h.abs_toAdd_left_le_of_isBoundedBy
-    (WittVector.irreducible p).not_isUnit (fun _ _ ↦ Fin.le_last _) ?_ ?_ k), Set.mem_univ _⟩
+    (WittVector.irreducible p).not_isUnit (fun _ _ ↦ hm _) ?_ ?_ k), Set.mem_univ _⟩
   · simpa using hN.awayNatCastBaseChange (WittVector.map (algebraMap S x.asIdeal.ResidueField))
   · simpa using hN'.awayNatCastBaseChange (WittVector.map (algebraMap S x.asIdeal.ResidueField))
+
+end PrimeSet
 
 /-! ### Translates of the standard chain -/
 
@@ -268,7 +277,8 @@ private theorem awayNatCastBaseChange_translate (g : GL (Fin n) (Localization.Aw
   rw [translate, translate, awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standardChain _ _
     (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))]
 
-/-- The first chart of a panel after base change. -/
+/-- The base change of the chain `g (1 + [c] E_ab) s L`, for the transposition `s` of `a ≠ b`. If
+`b` covers `a`, this chain is a member of the panel of type `s` through `g L`. -/
 private theorem awayNatCastBaseChange_translate_mul_mul {a b : Fin n} (hab : a ≠ b)
     (g : GL (Fin n) (Localization.Away (p : 𝕎 S))) (c : S) (φ : S →+* K) (i : Fin n) :
     (translate (g * transvectionUnit hab (algebraMap (𝕎 S) _ (WittVector.teichmuller p c)) *
@@ -277,7 +287,8 @@ private theorem awayNatCastBaseChange_translate_mul_mul {a b : Fin n} (hab : a �
         (φ c) i := by
   rw [translate, ← panelChain_apply, awayNatCastBaseChange_panelChain]
 
-/-- The chart of a panel at infinity after base change. -/
+/-- The base change of the chain `g (1 + [c] E_ab) L`, for `a ≠ b`. If `a` covers `b`, this chain is
+a member of the panel through `g L` whose type is the transposition of `a` and `b`. -/
 private theorem awayNatCastBaseChange_translate_mul {a b : Fin n} (hab : a ≠ b)
     (g : GL (Fin n) (Localization.Away (p : 𝕎 S))) (c : S) (φ : S →+* K) (i : Fin n) :
     (translate (g * transvectionUnit hab (algebraMap (𝕎 S) _ (WittVector.teichmuller p c)))
@@ -307,20 +318,20 @@ private theorem hasChainPosition_translate_mul_monomial
 
 end Translate
 
-/-! ### The universal member of a panel -/
+/-! ### The universal chain on a root curve -/
 
 section Line
 
 variable {S K : Type*} [CommRing S] [CharP S p] [Field K] [PerfectRing K p]
 
 variable (p S) in
-/-- The inclusion of `S` into the perfection of `S[t]`. -/
+/-- The canonical map from `S` to the perfection of `S[t]`. -/
 private noncomputable def lineMap : S →+* PerfectClosure (Polynomial S) p :=
   (PerfectClosure.of (Polynomial S) p).comp Polynomial.C
 
 /-- Let `t` be the variable in the perfection of `S[t]`, and let `s` be the transposition of `a` and
-`b`. This is the matrix `g (1 + [t] E_ab) s`, which carries the standard chain to the member with
-coordinate `t` of the panel through `g L`. -/
+`b`. This is the matrix `g (1 + [t] E_ab) s`. If `b` covers `a`, it carries the standard chain to
+the member with coordinate `t` of the panel of type `s` through `g L`. -/
 private noncomputable def linePanel {a b : Fin n} (hab : a ≠ b)
     (g : GL (Fin n) (Localization.Away (p : 𝕎 S))) :
     GL (Fin n) (Localization.Away (p : 𝕎 (PerfectClosure (Polynomial S) p))) :=
@@ -329,19 +340,8 @@ private noncomputable def linePanel {a b : Fin n} (hab : a ≠ b)
       (WittVector.teichmuller p (PerfectClosure.of (Polynomial S) p Polynomial.X))) *
     permutationGL (swap a b)
 
-/-- Every perfect field point of `S` and every value of `t` come from a field point of the
-perfection of `S[t]`. -/
-private theorem exists_comp_lineMap_eq [CharP K p] (φ : S →+* K) (c : K) :
-    ∃ ψ : PerfectClosure (Polynomial S) p →+* K,
-      ψ.comp (lineMap p S) = φ ∧ ψ (PerfectClosure.of (Polynomial S) p Polynomial.X) = c := by
-  let ψ : PerfectClosure (Polynomial S) p →+* K :=
-    PerfectRing.lift (PerfectClosure.of (Polynomial S) p) (Polynomial.eval₂RingHom φ c) p
-  have h (q : Polynomial S) : ψ (PerfectClosure.of _ p q) = q.eval₂ φ c :=
-    PerfectRing.lift_comp_apply _ _ p q
-  exact ⟨ψ, RingHom.ext fun s ↦ by simp [lineMap, h], by simp [h]⟩
-
-/-- At a field point `φ` of the perfection of `S[t]`, the chain of `linePanel` is the member of the
-panel with coordinate `φ t`. -/
+/-- At a field point `φ` of the perfection of `S[t]`, the matrix `linePanel hab g` carries the
+standard chain `L` to the chain `g (1 + [φ t] E_ab) s L`, where `g` is mapped along `φ`. -/
 private theorem hasWittChainPositionIn_linePanel_iff
     {A : Set (PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n))}
     {a b : Fin n} (hab : a ≠ b) (g : GL (Fin n) (Localization.Away (p : 𝕎 S)))
@@ -590,7 +590,9 @@ private theorem wittChainPositionSet_mul_eq {k : Fin n}
     rw [mem_wittChainPositionSet_iff (algebraMap S y.asIdeal.ResidueField) (by simp),
       hasWittChainPositionIn_mul_iff hτ hx] at hy
     refine hy.imp (mem_wittChainPositionSet_iff _ (by simp)).2 fun ⟨c, hc⟩ ↦ ?_
-    obtain ⟨φ, hφ, rfl⟩ := exists_comp_lineMap_eq (algebraMap S y.asIdeal.ResidueField) c
+    obtain ⟨φ, hφ, rfl⟩ := exists_ringHom_perfectClosure_polynomial p
+      (algebraMap S y.asIdeal.ResidueField) c
+    rw [← lineMap] at hφ
     refine ⟨⟨RingHom.ker φ, RingHom.ker_isPrime φ⟩, ?_, PrimeSpectrum.ext ?_⟩
     · refine (mem_wittChainPositionSet_iff φ rfl).2
         ((hasWittChainPositionIn_linePanel_iff _ _ _ _).2 ?_)
@@ -623,7 +625,12 @@ private theorem isProConstructible
     (fun τ k x hτ hx ih S _ _ _ g Λ ↦ ?_) w
   rw [affineSimpleReflection_some] at hx ⊢
   rw [wittChainPositionSet_mul_eq hτ hx]
-  exact (ih _ _ _).union ((ih _ _ _).image (PrimeSpectrum.isSpectralMap_comap _))
+  -- The projection of the perfect affine line to `Spec S` is a morphism of affine schemes.
+  have h : ⇑(AlgebraicGeometry.Spec.map (CommRingCat.ofHom (lineMap p S))) =
+      PrimeSpectrum.comap (lineMap p S) :=
+    funext (AlgebraicGeometry.Spec.map_apply (CommRingCat.ofHom (lineMap p S)))
+  exact (ih _ _ _).union ((ih _ _ _).image
+    (h ▸ (AlgebraicGeometry.Spec.map (CommRingCat.ofHom (lineMap p S))).isSpectralMap))
 
 variable {Λ Λ' : Fin (n + 1) → ProjectiveLattice (WittVector p S)
   (Localization.Away (p : WittVector p S)) (Fin (n + 1) → Localization.Away (p : WittVector p S))}
@@ -659,22 +666,25 @@ theorem isClosed_wittChainPositionSet
       IsStandardChain (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))
         fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map φ)) :
     IsClosed (wittChainPositionSet A Λ Λ') := by
-  have h : wittChainPositionSet A Λ Λ' = ⋃ w ∈ A ∩ {w | ∃ x : PrimeSpectrum S,
-      HasWittChainPositionIn {w} Λ Λ' (algebraMap S x.asIdeal.ResidueField)},
-        wittChainPositionSet (bruhatIic.{v} w) Λ Λ' := by
+  have h : wittChainPositionSet A Λ Λ' = ⋃ w ∈ A ∩ {w | (wittChainPositionSet {w} Λ Λ').Nonempty},
+      wittChainPositionSet (bruhatIic.{v} w) Λ Λ' := by
     refine Set.Subset.antisymm (fun x hx ↦ ?_)
       (Set.iUnion₂_subset fun w hw ↦ wittChainPositionSet_mono (hA w hw.1))
-    obtain ⟨w, hw, h⟩ := hx
-    exact Set.mem_biUnion ⟨hw, x, w, rfl, h⟩
-      ⟨w, RootPairing.Base.iwahoriWeylBruhatLE_refl _ _, h⟩
+    have : CharP x.asIdeal.ResidueField p := charP_of_ringHom_of_prime (algebraMap S _) p
+    have hmem {B} := mem_wittChainPositionSet_iff (A := B) (Λ := Λ) (Λ' := Λ') (x := x)
+      (algebraMap S x.asIdeal.ResidueField) (by simp)
+    obtain ⟨w, hw, h⟩ := hasWittChainPositionIn_iff.1 (hmem.1 hx)
+    exact Set.mem_biUnion ⟨hw, x, hmem.2 (hasWittChainPositionIn_iff.2 ⟨w, rfl, h⟩)⟩
+      (hmem.2 (hasWittChainPositionIn_iff.2
+        ⟨w, mem_bruhatIic.2 (RootPairing.Base.iwahoriWeylBruhatLE_refl _ _), h⟩))
   rw [h]
-  exact ((finite_setOf_exists_hasWittChainPositionIn Λ Λ').inter_of_right A).isClosed_biUnion
-    fun w _ ↦ isClosed_wittChainPositionSet_bruhatIic hΛ w
+  exact ((finite_setOf_nonempty_wittChainPositionSet_singleton Λ Λ').inter_of_right A)
+    |>.isClosed_biUnion fun w _ ↦ isClosed_wittChainPositionSet_bruhatIic hΛ w
 
 /-- **Having relative position in a lower set is a closed condition.** Let `A` be a set of elements
 of the Iwahori–Weyl group which contains all elements below its members in the Bruhat order, and let
 `Λ` be a point of the affine flag variety over a perfect ring `S` in which `p = 0`. For every tuple
-of lattices `Λ'` there is an ideal `J` of `S` such that a ring map `f : S → T` to a perfect ring
+of lattices `Λ'` there is an ideal `J` of `S` such that a ring map `f : S → T` to a reduced ring
 kills `J` if and only if `Λ` and `Λ'` are flags with relative position in `A` at all perfect field
 points of `T`. -/
 theorem exists_ideal_hasWittChainPositionIn_iff {S : Type u} [CommRing S] [PerfectRing S p]
@@ -690,7 +700,7 @@ theorem exists_ideal_hasWittChainPositionIn_iff {S : Type u} [CommRing S] [Perfe
         fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map φ))
     (Λ' : Fin (n + 1) → ProjectiveLattice (𝕎 S) (Localization.Away (p : 𝕎 S))
       (Fin (n + 1) → Localization.Away (p : 𝕎 S))) :
-    ∃ J : Ideal S, ∀ {T : Type u} [CommRing T] [PerfectRing T p] (f : S →+* T),
+    ∃ J : Ideal S, ∀ {T : Type u} [CommRing T] [IsReduced T] (f : S →+* T),
       (∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : T →+* K),
         HasWittChainPositionIn A Λ Λ' (φ.comp f)) ↔ J ≤ RingHom.ker f := by
   obtain _ | _ := subsingleton_or_charP_of_natCast_eq_zero Fact.out hp
@@ -704,7 +714,6 @@ theorem exists_ideal_hasWittChainPositionIn_iff {S : Type u} [CommRing S] [Perfe
       PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe]
   refine ⟨J, fun {T} _ _ f ↦ ⟨fun h a ha ↦ ?_, fun h _ _ _ _ φ ↦ (hφ _).2 fun a ha ↦ ?_⟩⟩
   · have hT : (p : T) = 0 := by rw [← map_natCast f, hp, map_zero]
-    have := isReduced_of_perfectRing T p
     exact eq_zero_of_forall_map_perfectField_eq_zero p hT fun _ _ _ _ φ ↦ (hφ _).1 (h φ) ha
   · rw [RingHom.mem_ker, RingHom.comp_apply, h ha, map_zero]
 
