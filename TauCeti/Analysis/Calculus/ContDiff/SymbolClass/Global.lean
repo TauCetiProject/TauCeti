@@ -56,7 +56,7 @@ point and are measured by seminorms, so that the operations below are continuous
 * examples: constants (`TauCeti.isGlobalSymbol_const`) have order `0` and, in positive dimension,
   no negative order (`TauCeti.not_isGlobalSymbol_const`); continuous linear maps have order `1`
   (`ContinuousLinearMap.isGlobalSymbol`) and continuous homogeneous polynomials of degree `k`
-  have order `k` (`ContinuousMultilinearMap.isGlobalSymbol_apply_const`);
+  have order `k` (`ContinuousMultilinearMap.isGlobalSymbol_comp_diagonal`);
   `(1 + ‖ξ‖ ^ 2) ^ (s / 2)` has order `s`
   (`TauCeti.isGlobalSymbol_one_add_norm_sq_rpow`).
 
@@ -425,7 +425,7 @@ end IsGlobalSymbol
 /-- A continuous homogeneous polynomial of degree `k`, `ξ ↦ μ (ξ, …, ξ)` for a continuous
 `k`-multilinear map `μ`, is a symbol of order `k`: its `r`-th derivative is bounded by
 `k! / (k - r)! ‖μ‖ ‖ξ‖ ^ (k - r)` and vanishes for `r > k`. -/
-theorem _root_.ContinuousMultilinearMap.isGlobalSymbol_apply_const {k : ℕ}
+theorem _root_.ContinuousMultilinearMap.isGlobalSymbol_comp_diagonal {k : ℕ}
     (μ : ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ E) F) :
     IsGlobalSymbol k fun ξ ↦ μ fun _ ↦ ξ := by
   refine isGlobalSymbol_iff.2 ⟨μ.contDiff.comp (contDiff_pi.2 fun _ ↦ contDiff_id),

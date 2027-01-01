@@ -150,7 +150,7 @@ theorem isGlobalSymbol_bchTaylorCoeff (P Q k : ℕ) (u : Fin P → E) (v : Fin Q
     IsGlobalSymbol k (bchTaylorCoeff G P Q k u v) := by
   rw [funext (bchTaylorCoeff_def G P Q k u v)]
   simpa only [zero_add] using (isGlobalSymbol_const ((P ! * Q ! * k ! : ℕ) : ℂ)⁻¹).mul
-    (ContinuousMultilinearMap.isGlobalSymbol_apply_const (iteratedFDeriv ℝ k
+    (ContinuousMultilinearMap.isGlobalSymbol_comp_diagonal (iteratedFDeriv ℝ k
       (fun ζ ↦ iteratedFDeriv ℝ (P + Q) (fun xy ↦ bchExp G xy ζ) 0
         (Fin.append (fun i ↦ (u i, 0)) (fun i ↦ (0, v i)))) 0))
 
