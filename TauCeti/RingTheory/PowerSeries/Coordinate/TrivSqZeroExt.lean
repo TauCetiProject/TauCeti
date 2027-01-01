@@ -9,6 +9,7 @@ public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.RingTheory.MvPowerSeries.BaseChange
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.TrivSqZeroExt
 
 /-!
 # First-order changes of coordinate over a trivial square-zero extension
@@ -20,8 +21,9 @@ over `R` (`TauCeti.FormalCoordinate.firstOrder`). Every formal coordinate over `
 to the identity is of this form, for a unique `ψ`. Since products of two series with coefficients
 in `M` vanish in `R ⊕ M`, first-order changes of coordinate compose by adding corrections:
 `ψ ↦ X (1 + ψ)` is an injective homomorphism from the additive group of series with coefficients in
-`M` to the group of formal coordinates. The linear coefficient of `ψ` is arbitrary, so these
-include the homotheties `(1 + m) X` with `m ∈ M`.
+`M` to the group of formal coordinates. The constant coefficient of `ψ`, which is the linear
+coefficient of the correction `X ψ`, is arbitrary, so these include the homotheties `(1 + m) X`
+with `m ∈ M`.
 
 ## Main definitions
 
@@ -133,16 +135,6 @@ theorem eq_firstOrder_of_map_fstHom_eq_one [Module O M] [IsScalarTower O R M]
     · split_ifs at hn ⊢ <;> simpa using hn
     · split_ifs <;> simp
 
-/-- The products of two series over `R ⊕ M` whose coefficients have zero `R`-component vanish,
-since `M * M = 0` in `R ⊕ M`. -/
-private theorem mul_eq_zero_of_fst_coeff_eq_zero {p q : PowerSeries (TrivSqZeroExt R M)}
-    (hp : ∀ n, (PowerSeries.coeff n p).fst = 0) (hq : ∀ n, (PowerSeries.coeff n q).fst = 0) :
-    p * q = 0 := by
-  refine PowerSeries.ext fun n ↦ ?_
-  rw [PowerSeries.coeff_mul, map_zero]
-  refine Finset.sum_eq_zero fun x _ ↦ ?_
-  ext <;> simp [hp, hq]
-
 /-- The correction `X ψ` of a first-order change of coordinate has coefficients in `M`. -/
 private theorem fst_coeff_X_mul_mapLinearMap (ψ : PowerSeries M) (n : ℕ) :
     (PowerSeries.coeff n
@@ -151,12 +143,6 @@ private theorem fst_coeff_X_mul_mapLinearMap (ψ : PowerSeries M) (n : ℕ) :
   · simp
   · rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_eq_apply_single,
       MvPowerSeries.mapLinearMap_apply, inrHom_apply, fst_inr]
-
-/-- The derivative of a series over `R ⊕ M` with coefficients in `M` has coefficients in `M`. -/
-private theorem fst_coeff_derivative {p : PowerSeries (TrivSqZeroExt R M)}
-    (hp : ∀ n, (PowerSeries.coeff n p).fst = 0) (n : ℕ) :
-    (PowerSeries.coeff n (PowerSeries.derivative p)).fst = 0 := by
-  rw [PowerSeries.coeff_derivative, fst_mul, hp, zero_mul]
 
 /-- **First-order changes of coordinate compose by adding corrections**:
 `X (1 + ψ₁) ∘ X (1 + ψ₂) = X (1 + ψ₁ + ψ₂)`, since products of corrections vanish. -/
@@ -169,10 +155,11 @@ theorem firstOrder_add (ψ₁ ψ₂ : PowerSeries M) :
       PowerSeries.derivative (firstOrder R ψ₁).toPowerSeries =
         PowerSeries.X * MvPowerSeries.mapLinearMap Unit (inrHom R M) ψ₂ := by
     rw [toPowerSeries_firstOrder, map_add, PowerSeries.derivative_X, mul_add, mul_one,
-      mul_eq_zero_of_fst_coeff_eq_zero h₂ (fst_coeff_derivative h₁), add_zero]
+      PowerSeries.mul_eq_zero_of_fst_coeff_eq_zero h₂ (PowerSeries.fst_coeff_derivative h₁),
+      add_zero]
   have hsq : (PowerSeries.X * MvPowerSeries.mapLinearMap Unit (inrHom R M) ψ₂) ^ 2 = 0 := by
     rw [sq]
-    exact mul_eq_zero_of_fst_coeff_eq_zero h₂ h₂
+    exact PowerSeries.mul_eq_zero_of_fst_coeff_eq_zero h₂ h₂
   rw [toPowerSeries_mul, toPowerSeries_firstOrder ψ₂, PowerSeries.subst_X_add_of_sq_eq_zero hsq, hd,
     toPowerSeries_firstOrder, toPowerSeries_firstOrder, map_add, mul_add, add_assoc]
 

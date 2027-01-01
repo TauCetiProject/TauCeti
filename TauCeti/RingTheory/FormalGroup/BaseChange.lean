@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FormalGroup.Basic
+import TauCeti.RingTheory.MvPowerSeries.BaseChange
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
@@ -27,8 +28,6 @@ case of a one-element family.
 * `FormalGroup.map_injective`: base change along an injective homomorphism is injective.
 * `FormalGroup.isComm_map` and `FormalGroup.isComm_of_map`: preservation and reflection of
   commutativity.
-* `MvPowerSeries.eq_of_forall_map_eq` and `PowerSeries.eq_of_forall_map_eq`: series are
-  determined by their coefficient extensions along a jointly injective family of maps.
 * `FormalGroup.ofJointlyInjective`: descend a series whose coefficient extensions along a jointly
   injective family of maps are formal group laws.
 * `FormalGroup.ofMap`: descend a law whose coefficients lift along an injective map.
@@ -89,22 +88,6 @@ theorem isComm_of_map {F : FormalGroup R} {f : R →+* S} (hf : Function.Injecti
 section JointlyInjective
 
 variable {ι : Type*} {S' : ι → Type*} [∀ i, CommRing (S' i)]
-
-/-- Series over `R` are determined by their coefficient extensions along a jointly injective
-family of maps. -/
-theorem _root_.MvPowerSeries.eq_of_forall_map_eq {σ A : Type*} [Semiring A] {B : ι → Type*}
-    [∀ i, Semiring (B i)] {f : ∀ i, A →+* B i} (hf : Function.Injective (RingHom.pi f))
-    {P Q : MvPowerSeries σ A} (h : ∀ i, P.map (f i) = Q.map (f i)) : P = Q := by
-  ext d
-  exact hf (funext fun i ↦ by simpa using congrArg (coeff d) (h i))
-
-/-- One-variable series over `R` are determined by their coefficient extensions along a jointly
-injective family of maps. -/
-theorem _root_.PowerSeries.eq_of_forall_map_eq {A : Type*} [Semiring A] {B : ι → Type*}
-    [∀ i, Semiring (B i)] {f : ∀ i, A →+* B i} (hf : Function.Injective (RingHom.pi f))
-    {P Q : PowerSeries A} (h : ∀ i, P.map (f i) = Q.map (f i)) : P = Q := by
-  ext n
-  exact hf (funext fun i ↦ by simpa using congrArg (PowerSeries.coeff n) (h i))
 
 /-- **Descent of formal group laws along a jointly injective family of maps** `f i : R →+* S' i`:
 a series `g` over `R` whose coefficient extension along every `f i` is a formal group law `F i`

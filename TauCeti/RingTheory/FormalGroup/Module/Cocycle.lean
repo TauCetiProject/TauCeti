@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.TrivSqZeroExt.Basic
+public import TauCeti.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.RingTheory.FormalGroup.Module.Deformation
 public import TauCeti.RingTheory.MvPowerSeries.BaseChange
 public import TauCeti.RingTheory.PowerSeries.Coordinate.TrivSqZeroExt
@@ -193,9 +193,7 @@ theorem sndPart_map (L : FormalModuleLaw O (TrivSqZeroExt R M)) (f : M →ₗ[R]
 theorem map_fstHom_map (L : FormalModuleLaw O (TrivSqZeroExt R M)) (f : M →ₗ[R] N) :
     (L.map ((TrivSqZeroExt.map f).restrictScalars O)).map (fstHom O R N) =
       L.map (fstHom O R M) := by
-  rw [map_map]
-  congr 1
-  exact AlgHom.ext fun x ↦ by simp
+  rw [map_map, fstHom_comp_map_restrictScalars]
 
 /-- The law `L` over `R`, viewed over `R ⊕ M`, has first-order part zero. -/
 @[simp]
@@ -573,16 +571,17 @@ def coboundary (L : FormalModuleLaw O R) : PowerSeries M →ₗ[R] L.cocycles M 
     by rw [map_fstHom_firstOrder_smul, map_fstHom_map_inlAlgHom], rfl⟩
   map_add' ψ₁ ψ₂ := Subtype.ext <| by
     -- `X (1 + ψ₁ + ψ₂)` is `X (1 + ψ₁) ∘ X (1 + ψ₂)`, and each factor adds its coboundary.
-    change (firstOrder R (ψ₁ + ψ₂) • L.map (inlAlgHom O R M)).sndPart =
-      (firstOrder R ψ₁ • L.map (inlAlgHom O R M)).sndPart +
-        (firstOrder R ψ₂ • L.map (inlAlgHom O R M)).sndPart
+    rw [Submodule.coe_add]
+    dsimp only
     rw [firstOrder_add, mul_smul, sndPart_firstOrder_smul, map_fstHom_firstOrder_smul,
       map_fstHom_map_inlAlgHom, add_comm]
   map_smul' r ψ := Subtype.ext <| by
     have h := congrArg sndPart
       (map_firstOrder_smul (L.map (inlAlgHom O R M)) (r • LinearMap.id) ψ)
     rw [sndPart_map, map_map_inlAlgHom, cochainMap_smul, cochainMap_id,
-      MvPowerSeries.mapLinearMap_smul, MvPowerSeries.mapLinearMap_id] at h
+      MvPowerSeries.mapLinearMap_smul, MvPowerSeries.mapLinearMap_id, LinearMap.smul_apply,
+      LinearMap.id_apply, LinearMap.id_apply] at h
+    rw [RingHom.id_apply, Submodule.coe_smul]
     exact h.symm
 
 @[simp]
@@ -811,11 +810,10 @@ theorem deformationEquivH2_symm_mk (L : FormalModuleLaw O R) (c : L.cocycles M) 
 `R ⊕ M → R ⊕ N` induced by an `R`-linear map `f` corresponds to the induced map on `H²`. -/
 theorem deformationEquivH2_map {N : Type*} [AddCommGroup N] [Module R N] [Module Rᵐᵒᵖ N]
     [IsCentralScalar R N] [Module O N] [IsScalarTower O R N] (L : FormalModuleLaw O R)
-    (f : M →ₗ[R] N)
-    (hf : (fstHom O R N).comp ((TrivSqZeroExt.map f).restrictScalars O) = fstHom O R M)
-    (x : MarkedFormalModuleDeformation (fstHom O R M) L) :
+    (f : M →ₗ[R] N) (x : MarkedFormalModuleDeformation (fstHom O R M) L) :
     L.deformationEquivH2 N
-        (MarkedFormalModuleDeformation.map ((TrivSqZeroExt.map f).restrictScalars O) hf x) =
+        (MarkedFormalModuleDeformation.map ((TrivSqZeroExt.map f).restrictScalars O)
+          (fstHom_comp_map_restrictScalars O f) x) =
       L.H2Map M f (L.deformationEquivH2 M x) :=
   Quotient.inductionOn x fun E ↦ by
     have hinl : ((TrivSqZeroExt.map f).restrictScalars O :

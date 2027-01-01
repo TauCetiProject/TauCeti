@@ -67,6 +67,8 @@ ring of integers of a finite extension of `ℚ_p`, which is finite and free over
   `PowerSeries.map_apply`, `PowerSeries.coeff_eq_apply_single` and `PowerSeries.mk_apply_single`:
   coefficients, and their images under a ring homomorphism, written as function values, the form
   shared with series whose coefficients lie in a module.
+* `MvPowerSeries.eq_of_forall_map_eq` and `PowerSeries.eq_of_forall_map_eq`: series are
+  determined by their coefficient extensions along a jointly injective family of maps.
 * `MvPowerSeries.instModuleFinite` and `PowerSeries.instModuleFinite`: if `S` is finite over `R`,
   then `S⟦σ⟧` is finite over `R⟦σ⟧` and `S⟦X⟧` is finite over `R⟦X⟧`.
 * `MvPowerSeries.toLinearMap_baseChange`: `baseChange σ R S` is `TensorProduct.piScalarRightHom`.
@@ -204,6 +206,14 @@ with series whose coefficients lie in a module, as in `MvPowerSeries.mapLinearMa
 theorem map_apply {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B) (P : MvPowerSeries σ A)
     (n : σ →₀ ℕ) : map f P n = f (P n) :=
   coeff_map f n P
+
+/-- Series over `A` are determined by their coefficient extensions along a jointly injective
+family of maps. -/
+theorem eq_of_forall_map_eq {ι A : Type*} [Semiring A] {B : ι → Type*} [∀ i, Semiring (B i)]
+    {f : ∀ i, A →+* B i} (hf : Function.Injective (RingHom.pi f)) {P Q : MvPowerSeries σ A}
+    (h : ∀ i, P.map (f i) = Q.map (f i)) : P = Q := by
+  ext d
+  exact hf (funext fun i ↦ by simpa using congrArg (coeff d) (h i))
 
 /-- If `S` is finite over `R`, then `S⟦σ⟧` is finite over `R⟦σ⟧`. -/
 instance instModuleFinite [Module.Finite R S] :
@@ -573,6 +583,13 @@ coefficients lie in a module. -/
 theorem map_apply {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B) (P : PowerSeries A)
     (n : Unit →₀ ℕ) : map f P n = f (P n) :=
   MvPowerSeries.coeff_map f n P
+
+/-- One-variable series over `A` are determined by their coefficient extensions along a jointly
+injective family of maps. -/
+theorem eq_of_forall_map_eq {ι A : Type*} [Semiring A] {B : ι → Type*} [∀ i, Semiring (B i)]
+    {f : ∀ i, A →+* B i} (hf : Function.Injective (RingHom.pi f)) {P Q : PowerSeries A}
+    (h : ∀ i, P.map (f i) = Q.map (f i)) : P = Q :=
+  MvPowerSeries.eq_of_forall_map_eq hf h
 
 /-- The value of `PowerSeries.mk f` at the exponent `n` is `f n`, for coefficients in any type. -/
 theorem mk_apply_single {A : Type*} (f : ℕ → A) (n : ℕ) : mk f (Finsupp.single () n) = f n :=
