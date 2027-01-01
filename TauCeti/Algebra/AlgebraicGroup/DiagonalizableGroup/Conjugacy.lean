@@ -28,7 +28,9 @@ public section
 
 open WithConv
 
-namespace TauCeti.DiagonalizableGroup
+namespace BialgHom
+
+open TauCeti TauCeti.DiagonalizableGroup
 
 variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommGroup X] [CommGroup Y]
@@ -122,8 +124,8 @@ theorem characterEquivOfConjugate_symm :
 /-- For a base with connected prime spectrum, conjugation by the image of `g` carries the
 point of `D(X)` given by `t` to the point of `D(Y)` obtained by precomposing `t` with
 the character isomorphism. This holds over every commutative algebra over the base. -/
-theorem characterEquivOfConjugate_points (A : Type*) [CommSemiring A] [Algebra R A]
-    (t : X →* Aˣ) :
+theorem mapDomain_pointsMulEquiv_symm_comp_characterEquivOfConjugate
+    (A : Type*) [CommSemiring A] [Algebra R A] (t : X →* Aˣ) :
     ι.mapDomain
         (pointsMulEquiv.symm (t.comp (characterEquivOfConjugate π ι hπ hι g h).toMonoidHom)) =
       AlgHom.mapValue (Algebra.ofId R A) g * π.mapDomain (pointsMulEquiv.symm t) *
@@ -142,4 +144,4 @@ theorem characterEquivOfConjugate_points (A : Type*) [CommSemiring A] [Algebra R
     BialgHom.coe_toAlgHom] at hx
   rw [hx]
 
-end TauCeti.DiagonalizableGroup
+end BialgHom

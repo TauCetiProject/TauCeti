@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.Topology.Algebra.Field
+import Mathlib.FieldTheory.Galois.Infinite
 
 /-!
 # Intermediate fields of a topological field
@@ -20,6 +22,8 @@ intermediate-field version of Mathlib's `Subfield.topologicalClosure`. Closures 
 generated intermediate fields such as `K(t)` inside a complete valued field are the completed
 fields on which perturbation results for valued field extensions act.
 
+If `L / K` is Galois and its automorphisms are continuous, then every intermediate field is closed.
+
 ## Main declarations
 
 * `IntermediateField.instIsTopologicalRing`: an intermediate field is a topological ring.
@@ -29,6 +33,8 @@ fields on which perturbation results for valued field extensions act.
 * `IntermediateField.denseRange_inclusion_topologicalClosure`: `F` is dense in its closure.
 * `IntermediateField.continuous_equivOfEq`: the isomorphism between equal intermediate fields is
   continuous.
+* `IntermediateField.isClosed_of_forall_continuous`: in a Hausdorff Galois extension with continuous
+  automorphisms, every intermediate field is closed.
 * `AlgHom.ext_topologicalClosure`: continuous `K`-algebra maps out of the closure are determined
   by their restrictions to `F`.
 -/
@@ -88,6 +94,18 @@ omit [IsTopologicalDivisionRing L] in
 theorem continuous_equivOfEq (h : F = E) : Continuous (equivOfEq h) := by
   subst h
   exact continuous_id
+
+/-- If `L / K` is a Galois extension with a Hausdorff topology on `L` for which all automorphisms
+over `K` are continuous, then every intermediate field is closed, since it is the fixed field of a
+group of automorphisms. -/
+theorem isClosed_of_forall_continuous {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [IsGalois K L] [TopologicalSpace L] [T2Space L] (h : ∀ g : L ≃ₐ[K] L, Continuous g)
+    (E : IntermediateField K L) : IsClosed (E : Set L) := by
+  have hE : (E : Set L) = ⋂ g : E.fixingSubgroup, {x | g.val x = x} := by
+    conv_lhs => rw [← InfiniteGalois.fixedField_fixingSubgroup E]
+    ext x
+    simp [mem_fixedField_iff]
+  exact hE ▸ isClosed_iInter fun g ↦ isClosed_eq (h g) continuous_id
 
 end IntermediateField
 

@@ -9,7 +9,10 @@ public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Analysis.Calculus.ContDiff.Star
+import TauCeti.Analysis.Matrix.Exponential.Log
+import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # The global Cartan decomposition of a real reductive group
@@ -24,6 +27,12 @@ the **global Cartan decomposition**: `(k, X) ↦ k * exp X` is
 * a diffeomorphism (`TauCeti.Lie.CartanInvolution.cartanDiffeomorph`), for any smooth structure on
   `K` for which the inclusion `K → G` is a smooth embedding, such as the one of the
   closed-subgroup theorem (`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`).
+
+It follows that elements of `𝔭` with commuting exponentials commute
+(`TauCeti.Lie.CartanInvolution.lie_eq_zero_of_commute_lieExp`).
+
+As `K` is compact, `G` has finitely many connected components
+(`TauCeti.Lie.CartanInvolution.finite_quotient_connectedComponentOfOne`).
 
 The homeomorphism is the Cartan decomposition `K × 𝔭_H ≃ₜ G` of the matrix-cover model, read through
 the identification of `𝔭` with `𝔭_H` by the differential of the covering homomorphism
@@ -80,9 +89,27 @@ include D in
 /-- A Lie group with a Cartan involution is σ-compact, since it is homeomorphic to `K × 𝔭`. -/
 theorem sigmaCompactSpace : SigmaCompactSpace G := by
   have := I.t2Space_of_lieGroup (G := G) ∞
-  have := isCompact_iff_compactSpace.1 D.isCompact_fixedSubgroup
   rw [← isSigmaCompact_univ_iff, ← D.cartanHomeomorph.surjective.range_eq]
   exact isSigmaCompact_range D.cartanHomeomorph.continuous
+
+omit [T2Space G] in
+include D in
+/-- **A real reductive group has finitely many connected components**: the quotient of `G` by its
+identity component is finite. -/
+theorem finite_quotient_connectedComponentOfOne [IsTopologicalGroup G] :
+    Finite (G ⧸ Subgroup.connectedComponentOfOne G) := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  have := I.locallyPathConnectedSpace_of_chartedSpace G
+  -- By the Cartan decomposition `G = K exp 𝔭`, every component meets the compact subgroup `K`.
+  have hsurj : Function.Surjective fun k : D.fixedSubgroup ↦
+      (k : G ⧸ Subgroup.connectedComponentOfOne G) := fun x ↦ by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+    obtain ⟨⟨k, X⟩, rfl⟩ := D.cartanHomeomorph.surjective g
+    refine ⟨k, QuotientGroup.eq.2 ?_⟩
+    rw [cartanHomeomorph_apply, inv_mul_cancel_left]
+    exact lieExp_mem_connectedComponent_one _
+  have := hsurj.compactSpace (QuotientGroup.continuous_mk.comp continuous_subtypeVal)
+  exact finite_of_compact_of_discrete
 
 /-- The Cartan involution sends `k * exp X` to `k * (exp X)⁻¹`, for `k ∈ K` and `X ∈ 𝔭`. -/
 theorem θ_cartanHomeomorph (p : D.fixedSubgroup × D.differential.cartanP) :
@@ -194,6 +221,29 @@ theorem coe_cartanDiffeomorph_symm
   (rfl)
 
 end Smooth
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- If `exp X` and `exp Y` commute, for `X` and `Y` in the `-1`-eigenspace `𝔭` of a Cartan
+involution, then `X` and `Y` commute. -/
+theorem lie_eq_zero_of_commute_lieExp
+    {X Y : LeftInvariantDerivation I G} (hX : X ∈ D.differential.cartanP)
+    (hY : Y ∈ D.differential.cartanP) (h : Commute (lieExp (I := I) X) (lieExp (I := I) Y)) :
+    ⁅X, Y⁆ = 0 := by
+  -- In the matrix model `X` and `Y` are symmetric, and a symmetric matrix commutes with
+  -- everything that commutes with its exponential.
+  have hXs := Matrix.isHermitian_iff_isSelfAdjoint.2
+    (D.mem_cartanP_differential_iff_isSelfAdjoint.1 hX)
+  have hYs := Matrix.isHermitian_iff_isSelfAdjoint.2
+    (D.mem_cartanP_differential_iff_isSelfAdjoint.1 hY)
+  have hexp : Commute (NormedSpace.exp (D.model.lieHom I X))
+      (NormedSpace.exp (D.model.lieHom I Y)) := by
+    rw [commute_iff_eq, FiniteCartanMatrixModel.exp_lieHom, FiniteCartanMatrixModel.exp_lieHom,
+      ← Units.val_mul, ← Units.val_mul, ← Subgroup.coe_mul, ← Subgroup.coe_mul, ← map_mul,
+      ← map_mul, h.eq]
+  have hc : Commute (D.model.lieHom I X) (D.model.lieHom I Y) :=
+    (hXs.commute_exp_iff.1 (hYs.commute_exp_iff.1 hexp).symm).symm
+  apply D.model.lieHom_injective (I := I)
+  rw [LieHom.map_lie, map_zero, LieRing.of_associative_ring_bracket, hc.eq, sub_self]
 
 end CartanInvolution
 

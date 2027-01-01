@@ -16,6 +16,7 @@ import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Topology.Connected.Clopen
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Connected.TotallyDisconnected
 
 /-!
 # Connectedness of topological groups
@@ -23,12 +24,13 @@ import TauCeti.Topology.Compactness.Compact
 This file derives connectedness of a group from preconnectedness of a subgroup and its coset
 quotient, and develops the identity component `Subgroup.connectedComponentOfOne G` of a topological
 group `G`: it is a closed, connected, normal subgroup, equal to `G` exactly when `G` is connected,
-it lies in every open subgroup, continuous homomorphisms preserve it, a continuous homomorphism from
-a connected group with open range is onto it, and the quotient of `G` by it is totally disconnected.
+it lies in every open subgroup, continuous homomorphisms preserve it, a continuous homomorphism with
+totally disconnected range is trivial on it, a continuous homomorphism from a connected group with
+open range is onto it, and the quotient of `G` by it is totally disconnected.
 Thus a group whose quotient by its identity component is compact is an extension of a profinite
 group by a connected one, and a compact, locally connected group has finitely many components.
 A group with a totally disconnected open subgroup is totally disconnected.
-Fifteen of these results also have additive versions, for the identity component
+Twenty-one of these results also have additive versions, for the identity component
 `AddSubgroup.connectedComponentOfZero` of an additive topological group:
 `Subgroup.coe_connectedComponentOfOne`, `Subgroup.mem_connectedComponentOfOne_iff`,
 `Subgroup.connectedComponentOfOne_le_of_isOpen`, `Subgroup.totallyDisconnectedSpace_of_isOpen`,
@@ -37,8 +39,12 @@ Fifteen of these results also have additive versions, for the identity component
 `Subgroup.smul_connectedComponentOfOne`, `Subgroup.connectedComponentOfOne_eq_bot`,
 `Subgroup.connectedSpace_connectedComponentOfOne`, `Subgroup.compactSpace_connectedComponentOfOne`,
 `Subgroup.locallyCompactSpace_connectedComponentOfOne`,
-`Subgroup.finite_quotient_connectedComponentOfOne`, `Subgroup.map_connectedComponentOfOne_le` and
-`MonoidHom.range_eq_connectedComponentOfOne`.
+`Subgroup.finite_quotient_connectedComponentOfOne`, `Subgroup.map_connectedComponentOfOne_le`,
+`Subgroup.map_connectedComponentOfOne_eq_of_isOpenMap`,
+`MonoidHom.range_eq_connectedComponentOfOne`, `Subgroup.isClosed_connectedComponentOfOne`,
+`Subgroup.normal_connectedComponentOfOne`, `ContinuousMonoidHom.connectedComponentOfOne_le_ker`,
+`ContinuousMonoidHom.connectedComponentOfOne_le_ker_of_finite_range` and
+`QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne`.
 Finally, the image of a path connected subgroup under a continuous homomorphism is path connected.
 
 ## Main results
@@ -91,8 +97,14 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
   identity component consists of the elements joined to `1` by a path.
 * `Subgroup.map_connectedComponentOfOne_le`: a continuous homomorphism maps the identity
   component into the identity component.
+* `Subgroup.map_connectedComponentOfOne_eq_of_isOpenMap`: a continuous open homomorphism from a
+  locally connected group maps the identity component onto the identity component.
 * `ContinuousMonoidHom.mem_connectedComponentOfOne`: a continuous homomorphism from a
   preconnected monoid takes values in the identity component.
+* `ContinuousMonoidHom.connectedComponentOfOne_le_ker`: a continuous homomorphism with totally
+  disconnected range is trivial on the identity component. By
+  `ContinuousMonoidHom.connectedComponentOfOne_le_ker_of_finite_range` this applies to continuous
+  homomorphisms with finite range to a `T₁` monoid.
 * `MonoidHom.range_eq_connectedComponentOfOne` and
   `AddMonoidHom.range_eq_connectedComponentOfZero`: a continuous homomorphism with open range,
   whose kernel and the identity component of its source generate the source, is onto the identity
@@ -174,11 +186,13 @@ theorem _root_.Subgroup.mem_connectedComponentOfOne_iff {g : G} :
   Iff.rfl
 
 /-- The identity component of a topological group is closed. -/
+@[to_additive /-- The identity component of an additive topological group is closed. -/]
 instance _root_.Subgroup.isClosed_connectedComponentOfOne :
     IsClosed (Subgroup.connectedComponentOfOne G : Set G) :=
   isClosed_connectedComponent
 
 /-- The identity component of a topological group is normal. -/
+@[to_additive /-- The identity component of an additive topological group is normal. -/]
 instance _root_.Subgroup.normal_connectedComponentOfOne :
     (Subgroup.connectedComponentOfOne G).Normal where
   conj_mem n hn g := by
@@ -572,6 +586,19 @@ theorem _root_.Subgroup.map_connectedComponentOfOne_le {G' : Type*} [Group G']
   have h := hf.mapsTo_connectedComponent 1 hg
   rwa [map_one] at h
 
+/-- A continuous open homomorphism from a locally connected group maps the identity component onto
+the identity component. -/
+@[to_additive /-- A continuous open homomorphism from a locally connected additive group maps the
+identity component onto the identity component. -/]
+theorem _root_.Subgroup.map_connectedComponentOfOne_eq_of_isOpenMap [LocallyConnectedSpace G]
+    {G' : Type*} [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G'] {f : G →* G'}
+    (hf : Continuous f) (ho : IsOpenMap f) :
+    (Subgroup.connectedComponentOfOne G).map f = Subgroup.connectedComponentOfOne G' :=
+  le_antisymm (Subgroup.map_connectedComponentOfOne_le hf) <|
+    Subgroup.connectedComponentOfOne_le_of_isOpen <| by
+      rw [Subgroup.coe_map]
+      exact ho _ isOpen_connectedComponent
+
 /-- A continuous monoid homomorphism from a preconnected monoid to a topological group takes
 values in the identity component `Subgroup.connectedComponentOfOne`. -/
 theorem _root_.ContinuousMonoidHom.mem_connectedComponentOfOne {M : Type*} [Monoid M]
@@ -588,6 +615,27 @@ theorem _root_.ContinuousMonoidHom.mk_mem_connectedComponentOfOne {M : Type*} [M
     (h : ∀ x, f x ∈ H) (x : M) : (⟨f x, h x⟩ : H) ∈ Subgroup.connectedComponentOfOne H := by
   let φ : M →ₜ* H := ⟨f.toMonoidHom.codRestrict H h, f.continuous.subtype_mk h⟩
   exact φ.mem_connectedComponentOfOne x
+
+/-- A continuous homomorphism from a topological group to a monoid is trivial on the identity
+component if its range is totally disconnected, for instance if the target is. -/
+@[to_additive /-- A continuous homomorphism from an additive topological group to an additive monoid
+is trivial on the identity component if its range is totally disconnected, for instance if the
+target is. -/]
+theorem _root_.ContinuousMonoidHom.connectedComponentOfOne_le_ker {M : Type*} [Monoid M]
+    [TopologicalSpace M] (f : G →ₜ* M) (hf : IsTotallyDisconnected (Set.range f)) :
+    Subgroup.connectedComponentOfOne G ≤ (f : G →* M).ker := fun _ hg ↦
+  hf _ (Set.image_subset_range _ _)
+    (isPreconnected_connectedComponent.image _ (map_continuous f).continuousOn)
+    (Set.mem_image_of_mem f hg) ⟨1, mem_connectedComponent, map_one f⟩
+
+/-- A continuous homomorphism with finite range from a topological group to a `T₁` monoid is trivial
+on the identity component. -/
+@[to_additive /-- A continuous homomorphism with finite range from an additive topological group to
+a `T₁` additive monoid is trivial on the identity component. -/]
+theorem _root_.ContinuousMonoidHom.connectedComponentOfOne_le_ker_of_finite_range {M : Type*}
+    [Monoid M] [TopologicalSpace M] [T1Space M] (f : G →ₜ* M) (hf : (Set.range f).Finite) :
+    Subgroup.connectedComponentOfOne G ≤ (f : G →* M).ker :=
+  f.connectedComponentOfOne_le_ker hf.isDiscrete.isTotallyDisconnected
 
 /-- A continuous homomorphism with open range is onto the identity component of its target,
 provided its kernel and the identity component of its source generate the source. The latter
@@ -648,6 +696,8 @@ theorem _root_.ContinuousMulEquiv.map_connectedComponentOfOneCongr_subgroupOf {G
 
 open scoped Pointwise in
 /-- The quotient of a topological group by its identity component is totally disconnected. -/
+@[to_additive /-- The quotient of an additive topological group by its identity component is
+totally disconnected. -/]
 instance _root_.QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne :
     TotallyDisconnectedSpace (G ⧸ Subgroup.connectedComponentOfOne G) := by
   set N := Subgroup.connectedComponentOfOne G

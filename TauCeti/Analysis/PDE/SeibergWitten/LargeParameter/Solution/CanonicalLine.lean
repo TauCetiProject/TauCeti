@@ -51,6 +51,11 @@ solution for which `α` has no zero satisfies `|α| > δ` everywhere.
 
 ## Main results
 
+* `TauCeti.SeibergWitten.exists_forall_projected_estimates`: the bounds on `P χ`, `χ - P χ` and
+  their derivatives, and the Weitzenböck inequality for `|P χ|²`, for the projection `P` to the
+  canonical line.
+* `TauCeti.SeibergWitten.exists_forall_isCoarselyBounded_neg_lineCurvatureForm_addOneForm`: the
+  coarse estimates pass from `-dθ` to the curvature of a twisted Hermitian line.
 * `TauCeti.SeibergWitten.exists_forall_isCoarselyBounded_canonicalLine`: Taubes's coarse estimates
   for the curvature of the canonical line, and the bound on the total defect energy.
 * `TauCeti.SeibergWitten.exists_forall_canonicalLine_estimates`: the bounds on `β`, `∇α`, `∇β` and
@@ -130,6 +135,34 @@ private theorem norm_le_mul_sqrt_of_innerCovariantDerivative_add_le
   nlinarith [mul_nonneg hr0.le (sq_nonneg t), mul_nonneg hK (by linarith : 0 ≤ r - 1),
     mul_nonneg (mul_nonneg hK hK) hr0.le, mul_nonneg hK hr0.le]
 
+/-! ### The curvature of a twisted Hermitian line -/
+
+/-- **The coarse estimates pass from `-dθ` to the curvature of a twisted Hermitian line.** On a
+closed four-manifold with a compatible metric, let `(L, J_L, ∇^L)` be a Hermitian line. There is a
+constant `B` such that whenever `-dθ` satisfies Taubes's coarse estimates with constant `K`, so does
+the form `-f` of the connection `∇^L + θ ⊗ J_L`, with constant `K + B`. Indeed `f = f₀ + dθ` for the
+fixed closed curvature form `f₀` of `∇^L`. -/
+theorem exists_forall_isCoarselyBounded_neg_lineCurvatureForm_addOneForm [CompactSpace M]
+    {covL : _root_.CovariantDerivative I FL L} [ContMDiffCovariantDerivative covL ∞]
+    {JL : Π x : M, L x →L[ℝ] L x} (hL : covL.IsHermitianLine JL)
+    (hjo : j.IsCompatibleOrientation oM) :
+    ∃ B ≥ 0, ∀ {θ : SmoothForm I M ℝ 1} {α β : M → ℝ} {r K : ℝ}, 0 ≤ r →
+      IsCoarselyBounded hjo (-mextDerivₗ I 1 θ) α β r K →
+      haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+        (inferInstance : ContMDiffCovariantDerivative covL ∞) θ hL.contMDiff
+      ∃ Φ : SmoothForm I M ℝ 2,
+        (∀ y, Φ.val y = -(covL.addOneForm (smulRightOneForm θ JL)).lineCurvatureForm JL y) ∧
+        IsCoarselyBounded hjo Φ α β r (K + B) := by
+  let Φ₀ : SmoothForm I M ℝ 2 := ⟨_, hL.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
+  have hΦ₀ : (-Φ₀).IsClosed := by
+    rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, map_neg, neg_eq_zero]
+    exact Subtype.ext ((mextDerivₗ_apply _ _ _).trans hL.mextDeriv_lineCurvatureForm)
+  obtain ⟨B, hB, hadd⟩ := exists_forall_isCoarselyBounded_add (G := ℝ) (G' := ℝ) hjo hΦ₀
+  refine ⟨B, hB, fun {θ α β r K} hr h ↦ ⟨-mextDerivₗ I 1 θ + -Φ₀, fun y ↦ ?_, hadd hr h⟩⟩
+  simp only [hL.lineCurvatureForm_addOneForm_smulRightOneForm θ, Submodule.coe_add,
+    Submodule.coe_neg, mextDerivₗ_apply, Pi.add_apply, Pi.neg_apply, Φ₀]
+  abel
+
 section Closed
 
 variable [CompactSpace M] [I.Boundaryless] [IsRiemannianManifold I M]
@@ -168,7 +201,7 @@ include hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hω hΩω
 `TauCeti.SeibergWitten.IsCoarselyBounded`**, with one constant for all solutions with
 `r ≥ r₀`: bounds on `∇'P`, `χ` and `∇ᴾ(χ - P χ)`, the refined bound on `|χ - P χ|²`, Taubes's
 gradient bound, and the Weitzenböck inequality for `|P χ|²`. -/
-private theorem exists_forall_projected_estimates {P : Π x : M, V x →L[ℝ] V x}
+theorem exists_forall_projected_estimates {P : Π x : M, V x →L[ℝ] V x}
     (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x)))
     (hPadj : ∀ x u v, ⟪P x u, v⟫_ℝ = ⟪u, P x v⟫_ℝ) (hPP : ∀ x s, P x (P x s) = P x s)
@@ -338,11 +371,7 @@ theorem exists_forall_isCoarselyBounded_canonicalLine [MeasurableSpace M] [Borel
   -- The fixed part of the curvature of the canonical line.
   have hL₀ := isHermitianLine_canonicalLine o hQ (hcov.summand hid hqi hadj) h₂ hJs hτo hκJ hjo
     hΩω hi hq hqi hadj hiκ hPκ
-  let Φ₀ : SmoothForm I M ℝ 2 := ⟨_, hL₀.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
-  have hΦ₀ : (-Φ₀).IsClosed := by
-    rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, map_neg, neg_eq_zero]
-    exact Subtype.ext ((mextDerivₗ_apply _ _ _).trans hL₀.mextDeriv_lineCurvatureForm)
-  obtain ⟨B, hB, hadd⟩ := exists_forall_isCoarselyBounded_add (G := ℝ) (G' := ℝ) hjo hΦ₀
+  obtain ⟨B, hB, htw⟩ := exists_forall_isCoarselyBounded_neg_lineCurvatureForm_addOneForm hL₀ hjo
   obtain ⟨K, hK, r₀, hr₀, hsol⟩ := exists_forall_isCoarselyBounded_of_isLargeParameterSolution o
     hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ (hi.clm_bundle_comp hq)
     (fun x ↦ ContinuousLinearMap.inner_apply_apply_eq_of_adjoint (hadj x))
@@ -354,22 +383,13 @@ theorem exists_forall_isCoarselyBounded_canonicalLine [MeasurableSpace M] [Borel
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
   have := ContMDiffCovariantDerivative.summand (cov := cov.addOneForm (smulRightOneForm θ J))
     (n := ∞) (by simpa using hi) hq hqi
-  refine ⟨-mextDerivₗ I 1 θ + -Φ₀, fun y ↦ ?_, ?_, ?_⟩
-  · have hcurv : ((cov.addOneForm (smulRightOneForm θ J)).summand i q hid hqi).lineCurvatureForm
-          (fun x ↦ (q x).comp ((J x).comp (i x))) =
-        (cov.summand i q hid hqi).lineCurvatureForm (fun x ↦ (q x).comp ((J x).comp (i x))) +
-          mextDeriv θ.val := by
-      rw [← hL₀.lineCurvatureForm_addOneForm_smulRightOneForm θ]
-      congr 1
-      exact cov.summand_addOneForm_smulRightOneForm θ J hid hqi
-    rw [hcurv, Pi.add_apply, neg_add, add_comm, Submodule.coe_add, Submodule.coe_neg,
-      Submodule.coe_neg, mextDerivₗ_apply]
-    simp only [Φ₀, Pi.add_apply, Pi.neg_apply]
-  · have h₁ := hadd (by linarith) (hsol r hr h).1
-    simpa only [ContinuousLinearMap.comp_apply, hn] using h₁
-  · have h₁ := (hsol r hr h).2.2
-    simp only [ContinuousLinearMap.comp_apply, hn] at h₁
-    exact h₁.trans (ENNReal.ofReal_le_ofReal (by linarith))
+  obtain ⟨hcb, -, hdef⟩ := hsol r hr h
+  simp only [ContinuousLinearMap.comp_apply, hn] at hcb hdef
+  obtain ⟨Φ, hΦ, hcbΦ⟩ := htw (by linarith) hcb
+  refine ⟨Φ, fun y ↦ ?_, hcbΦ, hdef.trans (ENNReal.ofReal_le_ofReal (by linarith))⟩
+  rw [hΦ y]
+  congr 2
+  exact (cov.summand_addOneForm_smulRightOneForm θ J hid hqi).symm
 
 /-- **Taubes's zero localization for solutions.** On a closed symplectic four-manifold with a
 compatible metric, let `L` be the canonical line, with isometric inclusion `i` into the Clifford

@@ -27,7 +27,7 @@ The coordinate map is assumed surjective, expressing that `D(X) → G` is a clos
 The base has connected prime spectrum, as required to recover characters from group-like
 elements. Neither smoothness nor finite generation is required.
 
-The construction specializes `TauCeti.DiagonalizableGroup.characterEquivOfConjugate`
+The construction specializes `BialgHom.characterEquivOfConjugate`
 to two copies of the same closed subgroup and the inverse of the normalizing element.
 
 For points with values in any algebra, the predicate `BialgHom.ConjugatesBy` says through which
@@ -103,7 +103,7 @@ variable [ConnectedSpace (PrimeSpectrum R)]
 
 /-- Pull characters back along conjugation by the inverse of a normalizing point. -/
 private noncomputable def normalizerCharacterEquiv (g : normalizerPoints π hπ) : X ≃* X :=
-  DiagonalizableGroup.characterEquivOfConjugate π π hπ hπ (g : WithConv (H →ₐ[R] R))⁻¹
+  characterEquivOfConjugate π π hπ hπ (g : WithConv (H →ₐ[R] R))⁻¹
     ((mem_normalizerPoints π hπ _).mp (g⁻¹).property).symm
 
 /-- Inverse conjugation defines the normalizer's action on the character group. -/
@@ -111,10 +111,10 @@ noncomputable def normalizerCharacterHom : normalizerPoints π hπ →* MulAut X
   toFun := normalizerCharacterEquiv π hπ
   map_one' := by
     simp only [normalizerCharacterEquiv, Subgroup.coe_one, inv_one,
-      DiagonalizableGroup.characterEquivOfConjugate_one, MulAut.one_def]
+      characterEquivOfConjugate_one, MulAut.one_def]
   map_mul' g h := by
     simp only [normalizerCharacterEquiv, Subgroup.coe_mul, mul_inv_rev, MulAut.mul_def]
-    exact DiagonalizableGroup.characterEquivOfConjugate_mul π π hπ hπ _
+    exact characterEquivOfConjugate_mul π π hπ hπ _
       ((mem_normalizerPoints π hπ _).mp (g⁻¹).property).symm π hπ _
       ((mem_normalizerPoints π hπ _).mp (h⁻¹).property).symm
 
@@ -126,7 +126,7 @@ theorem normalizerCharacterHom_comp (g : normalizerPoints π hπ) :
       (MonoidAlgebra.domCongr R R (normalizerCharacterHom π hπ g)).toAlgHom.comp π.toAlgHom := by
   -- A normalizing element acts on characters by pulling back along its inverse.
   dsimp only [normalizerCharacterHom, MonoidHom.coe_mk, OneHom.coe_mk, normalizerCharacterEquiv]
-  exact DiagonalizableGroup.characterEquivOfConjugate_comp π π hπ hπ _
+  exact characterEquivOfConjugate_comp π π hπ hπ _
     ((mem_normalizerPoints π hπ _).mp (g⁻¹).property).symm
 
 variable {π} in

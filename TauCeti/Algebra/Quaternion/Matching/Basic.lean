@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.CentralSimple.Centralizer.Basic
 import TauCeti.Algebra.CentralSimple.Subfield
+import TauCeti.Algebra.CentralSimple.Wedderburn
 import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Algebra.Quaternion.MatrixSplitting
@@ -65,6 +66,14 @@ the same measure to be put on the two tori.
   when `F[X]/(charpoly M)` embeds in `D`, and, if `D` is central simple, exactly when it splits `D`.
 * `QuaternionAlgebra.exists_isMatching_iff_represents`: outside characteristic two, `M` is matched
   by an element of `ℍ[F,a,b]` exactly when the pure norm form represents `det M - (tr M)² / 4`.
+* `QuaternionAlgebra.exists_reducedTrace_eq_normForm_eq_iff_represents`: the same criterion for an
+  element of `ℍ[F,a,b]` of given reduced trace and reduced norm.
+* `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq_of_notMem_range`: if `D` is a simple ring, two
+  of its elements that are not scalars are conjugate exactly when they have the same reduced
+  characteristic polynomial, whether or not `D` is a division algebra.
+* `QuaternionAlgebra.isConj_of_reducedTrace_eq_of_normForm_eq_of_sq_ne`: in particular, elements
+  with the same reduced trace and reduced norm are conjugate if their reduced characteristic
+  polynomial has nonzero discriminant.
 * `QuaternionAlgebra.bijOn_matchingClass`: if `D` is a central division algebra and every elliptic
   element is matched, matching is a bijection from the noncentral classes of `Dˣ` to the elliptic
   classes of `GL₂(F)`.
@@ -241,6 +250,15 @@ theorem exists_isMatching_iff_represents [NeZero (2 : F)] {a b : F} :
       field_simp
       ring
 
+/-- In characteristic different from two, `ℍ[F,a,b]` contains an element of reduced trace `t` and
+reduced norm `n` exactly when `⟨-a, -b, ab⟩` represents `n - t² / 4`. -/
+theorem exists_reducedTrace_eq_normForm_eq_iff_represents [NeZero (2 : F)] (a b t n : F) :
+    (∃ x : ℍ[F,a,b], reducedTrace a 0 b x = t ∧ normForm a 0 b x = n) ↔
+      (QuadraticMap.weightedSumSquares F ![-a, -b, a * b]).Represents (n - t ^ 2 / 4) := by
+  rw [← (pureNormFormIsometryEquivWeightedSumSquares a b).represents_iff]
+  have := exists_isMatching_iff_represents (a := a) (b := b) (M := companionFinTwo t n)
+  simpa [isMatching_iff, eq_comm] using this
+
 end Existence
 
 /-! ### Centralizers of matching elements -/
@@ -339,6 +357,24 @@ theorem coe_centralizerMulEquiv {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
   exact (congrArg Units.val (coe_centralizerEquivStabilizer_symm_apply g _)).trans <|
     congrArg (fun c ↦ (h.centralizerAlgEquiv hg c : Matrix (Fin 2) (Fin 2) F)) (Subtype.ext hv)
 
+/-- The inverse isomorphism of the centralizers in the unit groups is the one of the centralizers in
+the algebras. -/
+theorem coe_centralizerMulEquiv_symm {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
+    (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
+    (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) (w : Subgroup.centralizer {g})
+    (hw : ((w : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) ∈
+      Subalgebra.centralizer F {(g : Matrix (Fin 2) (Fin 2) F)}) :
+    (((h.centralizerMulEquiv hg).symm w : ℍ[F,c₁,c₂,c₃]ˣ) : ℍ[F,c₁,c₂,c₃]) =
+      (h.centralizerAlgEquiv hg).symm ⟨(w : GL (Fin 2) F), hw⟩ := by
+  obtain ⟨v, rfl⟩ := (h.centralizerMulEquiv hg).surjective w
+  have hv : ((v : ℍ[F,c₁,c₂,c₃]ˣ) : ℍ[F,c₁,c₂,c₃]) ∈
+      Subalgebra.centralizer F {(u : ℍ[F,c₁,c₂,c₃])} :=
+    Subalgebra.mem_centralizer_singleton_iff.2
+      (mem_centralizer_singleton_iff_commute_val.1 v.property)
+  have key : ⟨_, hw⟩ = h.centralizerAlgEquiv hg ⟨_, hv⟩ :=
+    Subtype.ext (h.coe_centralizerMulEquiv hg v hv)
+  rw [MulEquiv.symm_apply_apply, key, AlgEquiv.symm_apply_apply]
+
 /-- The isomorphism of the centralizers in the unit groups takes `u` to `g`. -/
 @[simp]
 theorem coe_centralizerMulEquiv_self {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
@@ -377,6 +413,47 @@ end Centralizer
 /-! ### The map on conjugacy classes -/
 
 section Class
+
+/-- **Conjugacy in a simple quaternion algebra.** Two elements that are not scalars are
+conjugate exactly when they have the same reduced characteristic polynomial. For a division algebra
+this is `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq`, where scalars are allowed; in the split
+algebra a unipotent and the identity show that they must be excluded. -/
+theorem isConj_iff_reducedCharpoly_eq_of_notMem_range [IsSimpleRing ℍ[F,c₁,c₂,c₃]]
+    {x y : ℍ[F,c₁,c₂,c₃]}
+    (hx : x ∉ (algebraMap F ℍ[F,c₁,c₂,c₃]).range) (hy : y ∉ (algebraMap F ℍ[F,c₁,c₂,c₃]).range) :
+    IsConj x y ↔ reducedCharpoly c₁ c₂ c₃ x = reducedCharpoly c₁ c₂ c₃ y := by
+  refine ⟨reducedCharpoly_eq_of_isConj, fun h ↦ ?_⟩
+  rcases IsSimpleRing.isDomain_or_nonempty_algEquiv_matrix (K := F) (A := ℍ[F,c₁,c₂,c₃])
+    Nat.prime_two (finrank_eq_four c₁ c₂ c₃) with hD | ⟨⟨e⟩⟩
+  · exact isConj_iff_reducedCharpoly_eq.2 h
+  · -- both images are conjugate to the companion matrix of the reduced characteristic polynomial
+    have key {z : ℍ[F,c₁,c₂,c₃]} (hz : z ∉ (algebraMap F ℍ[F,c₁,c₂,c₃]).range) :
+        IsConj (e z) (companionFinTwo (reducedTrace c₁ c₂ c₃ z) (normForm c₁ c₂ c₃ z)) := by
+      have h := isMatching_algEquiv_matrix e z
+      rw [← h.trace_eq, ← h.det_eq]
+      refine isConj_companionFinTwo ?_
+      rintro ⟨r, hr⟩
+      exact hz ⟨r, e.injective (by rw [e.commutes, ← hr, algebraMap_eq_diagonal]; simp)⟩
+    obtain ⟨ht, hn⟩ := reducedCharpoly_eq_iff.1 h
+    have hxy := key hx
+    rw [ht, hn] at hxy
+    simpa using (e.symm : _ →* ℍ[F,c₁,c₂,c₃]).map_isConj (hxy.trans (key hy).symm)
+
+/-- Two elements of a simple quaternion algebra with the same reduced trace `t` and the same
+reduced norm `n` are conjugate if the discriminant `t² - 4 n` of their reduced characteristic
+polynomial is not zero. -/
+theorem isConj_of_reducedTrace_eq_of_normForm_eq_of_sq_ne [IsSimpleRing ℍ[F,c₁,c₂,c₃]]
+    {x y : ℍ[F,c₁,c₂,c₃]}
+    (ht : reducedTrace c₁ c₂ c₃ x = reducedTrace c₁ c₂ c₃ y)
+    (hn : normForm c₁ c₂ c₃ x = normForm c₁ c₂ c₃ y)
+    (h4 : reducedTrace c₁ c₂ c₃ x ^ 2 ≠ 4 * normForm c₁ c₂ c₃ x) : IsConj x y := by
+  have key {z : ℍ[F,c₁,c₂,c₃]} (hz : reducedTrace c₁ c₂ c₃ z ^ 2 ≠ 4 * normForm c₁ c₂ c₃ z) :
+      z ∉ (algebraMap F ℍ[F,c₁,c₂,c₃]).range := by
+    rintro ⟨r, rfl⟩
+    rw [coe_algebraMap, normForm_coe, reducedTrace_coe] at hz
+    exact hz (by ring)
+  exact (isConj_iff_reducedCharpoly_eq_of_notMem_range (key h4) (key (ht ▸ hn ▸ h4))).2
+    (reducedCharpoly_eq_iff.2 ⟨ht, hn⟩)
 
 /-- An invertible quaternion matches the companion element of `GL₂(F)` which has its reduced trace
 as trace and its reduced norm as determinant. -/
