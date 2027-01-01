@@ -35,8 +35,8 @@ integral model of `G` is needed.
   coordinate ring of `U(λ)` are.
 * `BialgHom.continuous_aeval_comp_extend`: the family `λ(s) g λ(s)⁻¹` for `g` in `P(λ)(A)`, extended
   to all `s` in `A`, is continuous in `s` and `g`.
-* `BialgHom.tendsto_pointsHom_conj_nhds_one`: `λ(t) u λ(t)⁻¹ → 1` for `u` in `U(λ)(A)`, as
-  `t → 0`.
+* `TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one`: `λ(t) u λ(t)⁻¹ → 1` for `u` in
+  `U(λ)(A)`, as `t → 0`.
 * `BialgHom.eventually_forall_pointsHom_conj_mem`: the conjugates by `λ(t)`, for `t` in a
   compact set, of a point of `P(λ)(A)` close to `1` are uniformly close to `1`.
 
@@ -113,7 +113,7 @@ variable {l}
 
 /-- **Conjugation by `λ(t)` contracts `U(λ)(A)` to the identity as `t` tends to `0`**, for any
 topological semiring `A`. For example `t i` can be the powers of a topologically nilpotent unit. -/
-theorem tendsto_pointsHom_conj_nhds_one {ι : Type*} {f : Filter ι} {t : ι → Aˣ}
+theorem _root_.TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one {ι : Type*} {f : Filter ι} {t : ι → Aˣ}
     (ht : Tendsto (fun i ↦ (t i : A)) f (𝓝 0)) {u : WithConv (H →ₐ[R] A)}
     (hu : u ∈ unipotent A l) :
     Tendsto (fun i ↦ pointsHom A l (t i) * u * (pointsHom A l (t i))⁻¹) f (𝓝 1) := by

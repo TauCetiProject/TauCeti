@@ -19,9 +19,9 @@ import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 
 Let `G` be a smooth affine group over a ring `R`, `λ` a cocharacter of `G`, and `E` a local
 topological `R`-algebra whose units are open with continuous inversion, for instance a
-nonarchimedean local field. Multiplication `U(λ) × P(-λ) → G` is an open immersion, so it is open on `E`-points. Hence
-the product of `U(λ)(E)` and a neighbourhood of `1` in `P(-λ)(E)` is a neighbourhood of `1` in
-`G(E)`.
+nonarchimedean local field. Multiplication `U(λ) × P(-λ) → G` is an open immersion, so it is open on
+`E`-points. Hence the product of `U(λ)(E)` and a neighbourhood of `1` in `P(-λ)(E)` is a
+neighbourhood of `1` in `G(E)`.
 
 ## Main results
 

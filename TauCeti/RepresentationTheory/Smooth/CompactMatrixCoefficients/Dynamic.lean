@@ -71,7 +71,7 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_unipotent_eq_top
   refine coinvariantsKer_comp_subtype_eq_top hG (a := pointsHom E l t) (u := u)
     (parabolic_le_normalizer_unipotent (levi_le_parabolic (pointsHom_mem_levi t)))
     (fun h ↦ hu1 (Subtype.ext h))
-    (by simpa only [map_pow] using BialgHom.tendsto_pointsHom_conj_nhds_one ht hu)
+    (by simpa only [map_pow] using tendsto_pointsHom_conj_nhds_one ht hu)
     fun W hW ↦ ?_
   -- The powers of `t` lie in the compact set `{t ^ n} ∪ {0}`.
   filter_upwards [l.unipotent_mul_parabolic_oppositeCocharacter_inter_mem_nhds_one
