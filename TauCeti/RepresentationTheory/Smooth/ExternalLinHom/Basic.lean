@@ -35,9 +35,8 @@ field all modules are projective.
 ## Main definitions
 
 * `Representation.smoothDualTensorHom ρ σ`: the intertwining map `V^∨ ⊗ W → Hom(V, W)^∞`.
-* `Representation.smoothDualTensorHomEquiv ρ σ hU₀ hA`: for `ρ` admissible, `W` projective and a
-  compact open subgroup `U₀` of `G` of invertible pro-order, the isomorphism
-  `V^∨ ⊗ W ≅ Hom(V, W)^∞`.
+* `Representation.smoothDualTensorHomEquiv ρ σ hG`: for `ρ` admissible, `W` projective and `G` with
+  a compact open subgroup of invertible pro-order, the isomorphism `V^∨ ⊗ W ≅ Hom(V, W)^∞`.
 
 ## Main results
 
@@ -200,33 +199,36 @@ theorem smoothDualTensorHom_bijective [ρ.IsAdmissible] (hU₀ : IsCompact (U₀
 variable (ρ σ) in
 /-- **`V^∨ ⊗ W ≅ Hom(V, W)^∞`** for an admissible representation `ρ` of `G` on `V` and a smooth
 representation `σ` of `H` on a projective module `W` (for instance over a field), equivariantly
-for `G × H`, when `G` has a compact open subgroup `U₀` of invertible pro-order. -/
-noncomputable def smoothDualTensorHomEquiv [ρ.IsAdmissible] (hU₀ : IsCompact (U₀ : Set G))
-    (hA : HasUnitProOrder k U₀) :
+for `G × H`, when `G` has a compact open subgroup of invertible pro-order. -/
+noncomputable def smoothDualTensorHomEquiv [ρ.IsAdmissible]
+    (hG : ∃ U₀ : OpenSubgroup G, IsCompact (U₀ : Set G) ∧ HasUnitProOrder k U₀) :
     Equiv (ρ.smoothDual.externalTensor σ)
       (externalLinHom ρ σ).smoothVectors.toRepresentation :=
-  (smoothDualTensorHom ρ σ).ofBijective (smoothDualTensorHom_bijective hU₀ hA)
+  (smoothDualTensorHom ρ σ).ofBijective <|
+    have ⟨_, hU₀, hA⟩ := hG
+    smoothDualTensorHom_bijective hU₀ hA
 
-variable [ρ.IsAdmissible] (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder k U₀)
+variable [ρ.IsAdmissible]
+  (hG : ∃ U₀ : OpenSubgroup G, IsCompact (U₀ : Set G) ∧ HasUnitProOrder k U₀)
 
 @[simp]
 theorem smoothDualTensorHomEquiv_apply (t : ρ.dual.smoothVectors.toSubmodule ⊗[k] W) :
-    smoothDualTensorHomEquiv ρ σ hU₀ hA t = smoothDualTensorHom ρ σ t := by
+    smoothDualTensorHomEquiv ρ σ hG t = smoothDualTensorHom ρ σ t := by
   rw [smoothDualTensorHomEquiv, IntertwiningMap.coe_ofBijective]
 
 /-- The inverse equivalence recovers a tensor from its operator. -/
 @[simp]
 theorem smoothDualTensorHomEquiv_symm_smoothDualTensorHom
     (t : ρ.dual.smoothVectors.toSubmodule ⊗[k] W) :
-    (smoothDualTensorHomEquiv ρ σ hU₀ hA).symm (smoothDualTensorHom ρ σ t) = t := by
-  rw [← smoothDualTensorHomEquiv_apply hU₀ hA, Equiv.symm_apply_apply]
+    (smoothDualTensorHomEquiv ρ σ hG).symm (smoothDualTensorHom ρ σ t) = t := by
+  rw [← smoothDualTensorHomEquiv_apply hG, Equiv.symm_apply_apply]
 
 /-- The operator of the tensor attached to `T` is `T`. -/
 @[simp]
 theorem smoothDualTensorHom_smoothDualTensorHomEquiv_symm
     (T : (externalLinHom ρ σ).smoothVectors.toSubmodule) :
-    smoothDualTensorHom ρ σ ((smoothDualTensorHomEquiv ρ σ hU₀ hA).symm T) = T := by
-  rw [← smoothDualTensorHomEquiv_apply hU₀ hA, Equiv.apply_symm_apply]
+    smoothDualTensorHom ρ σ ((smoothDualTensorHomEquiv ρ σ hG).symm T) = T := by
+  rw [← smoothDualTensorHomEquiv_apply hG, Equiv.apply_symm_apply]
 
 end Ring
 

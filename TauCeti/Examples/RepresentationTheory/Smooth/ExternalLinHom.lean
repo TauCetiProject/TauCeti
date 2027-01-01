@@ -121,7 +121,7 @@ example [ρ.HasCompactMatrixCoefficients] {U : OpenSubgroup G} (hU : IsCompact (
     haveI : CompactSpace U := isCompact_iff_compactSpace.1 hU
     have hA : HasUnitProOrder ℂ U := hasUnitProOrder_of_algebra ℂ
     haveI := HasCompactMatrixCoefficients.isAdmissible (ρ := ρ) hU hA
-    (integratedActionTwoSided μ ρ hμr).comp (ρ.formalDegreeSection μ hU hA) =
+    (integratedActionTwoSided μ ρ hμr).comp (ρ.formalDegreeSection μ ⟨U, hU, hA⟩) =
       IntertwiningMap.id _ :=
   have : CompactSpace U := isCompact_iff_compactSpace.1 hU
   have hA : HasUnitProOrder ℂ U := hasUnitProOrder_of_algebra ℂ
@@ -129,7 +129,7 @@ example [ρ.HasCompactMatrixCoefficients] {U : OpenSubgroup G} (hU : IsCompact (
   open scoped ComplexOrder in
   (hasFormalDegree_formalDegree
     (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible ⟨U, hU⟩).surjective
-    hμ hμr).integratedActionTwoSided_comp_formalDegreeSection hU hA hμr
+    hμ hμr).integratedActionTwoSided_comp_formalDegreeSection ⟨U, hU, hA⟩ hμr
 
 end Complex
 

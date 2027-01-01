@@ -43,7 +43,7 @@ on an inner product space.
 
 * `Representation.HasFormalDegree ρ μ d`: Schur orthogonality with the scalar `d`.
 * `Representation.formalDegree ρ μ`: the formal degree, with value `0` if there is none.
-* `Representation.formalDegreeSection ρ μ hU₀ hA`: the map `End(V)^∞ → C_c^∞(G)`.
+* `Representation.formalDegreeSection ρ μ hG`: the map `End(V)^∞ → C_c^∞(G)`.
 
 ## Main results
 
@@ -260,7 +260,7 @@ section Splitting
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [AddCommGroup V] [Module A V] [Module.Projective A V] {ρ : Representation A G V}
   [ρ.HasCompactMatrixCoefficients] [ρ.IsAdmissible] {μ : HaarMeasureWithValues A G} {d : A}
-  {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder A U₀)
+  (hG : ∃ U₀ : OpenSubgroup G, IsCompact (U₀ : Set G) ∧ HasUnitProOrder A U₀)
 
 variable (ρ μ) in
 /-- The equivariant map `End(V)^∞ → C_c^∞(G)` sending the rank-one operator `w ↦ l(w) • v` to the
@@ -269,18 +269,18 @@ noncomputable def formalDegreeSection :
     IntertwiningMap (externalLinHom ρ ρ).smoothVectors.toRepresentation
       (compactlySupportedTwoSidedRep A G A) :=
   ρ.formalDegree μ • ρ.compactMatrixCoefficient.comp
-    (smoothDualTensorHomEquiv ρ ρ hU₀ hA).symm.toIntertwiningMap
+    (smoothDualTensorHomEquiv ρ ρ hG).symm.toIntertwiningMap
 
 /-- The value of the section at `T` is the formal degree times the matrix coefficient of the tensor
 in `V^∨ ⊗ V` that corresponds to `T`. -/
 theorem formalDegreeSection_apply (T : (externalLinHom ρ ρ).smoothVectors.toSubmodule) :
-    ρ.formalDegreeSection μ hU₀ hA T = ρ.formalDegree μ •
-      ρ.compactMatrixCoefficient ((smoothDualTensorHomEquiv ρ ρ hU₀ hA).symm T) := by
+    ρ.formalDegreeSection μ hG T = ρ.formalDegree μ •
+      ρ.compactMatrixCoefficient ((smoothDualTensorHomEquiv ρ ρ hG).symm T) := by
   simp [formalDegreeSection]
 
 @[simp]
 theorem formalDegreeSection_smoothDualTensorHom (t : ρ.dual.smoothVectors.toSubmodule ⊗[A] V) :
-    ρ.formalDegreeSection μ hU₀ hA (smoothDualTensorHom ρ ρ t) =
+    ρ.formalDegreeSection μ hG (smoothDualTensorHom ρ ρ t) =
       ρ.formalDegree μ • ρ.compactMatrixCoefficient t := by
   rw [formalDegreeSection_apply, smoothDualTensorHomEquiv_symm_smoothDualTensorHom]
 
@@ -288,19 +288,19 @@ variable [T2Space G]
 
 /-- **The splitting given by the formal degree**: for an admissible representation with a formal
 degree, on a projective module over `A`, a Haar measure invariant under left and right translation,
-and a compact open subgroup `U₀` of `G` whose pro-order is invertible in `A`,
-`ρ.formalDegreeSection μ hU₀ hA` is a section of `C_c^∞(G) → End(V)^∞`, `f ↦ ρ(f)`. Over a field,
+and `G` with a compact open subgroup whose pro-order is invertible in `A`,
+`ρ.formalDegreeSection μ hG` is a section of `C_c^∞(G) → End(V)^∞`, `f ↦ ρ(f)`. Over a field,
 admissibility follows from `Representation.HasFormalDegree.isAdmissible`. -/
 theorem HasFormalDegree.integratedActionTwoSided_comp_formalDegreeSection
     (h : ρ.HasFormalDegree μ d) (hμr : ∀ g, rightTranslation A A G g μ = μ) :
-    (integratedActionTwoSided μ ρ hμr).comp (ρ.formalDegreeSection μ hU₀ hA) =
+    (integratedActionTwoSided μ ρ hμr).comp (ρ.formalDegreeSection μ hG) =
       IntertwiningMap.id _ := by
   refine IntertwiningMap.ext <| LinearMap.ext fun T ↦ Subtype.ext ?_
-  obtain ⟨t, rfl⟩ := smoothDualTensorHom_surjective (σ := ρ) hU₀ hA T
+  obtain ⟨t, rfl⟩ := (smoothDualTensorHomEquiv ρ ρ hG).surjective T
   have ht := h.hasFormalDegree_formalDegree.smul_integratedAction_compactMatrixCoefficient t
   simpa using ht
 
-include hU₀ hA in
+include hG in
 /-- For an admissible representation with a formal degree, on a projective module over a commutative
 ring `A`, `C_c^∞(G)` is the direct sum of the span of the matrix coefficients and the space of test
 functions acting by zero, if `G` has a compact open subgroup whose pro-order is invertible in `A`.
@@ -311,7 +311,7 @@ theorem HasFormalDegree.isCompl_of_isAdmissible (h : ρ.HasFormalDegree μ d) :
     IsCompl (LinearMap.range ρ.compactMatrixCoefficient.toLinearMap)
       (LinearMap.ker (integratedAction μ ρ)) := by
   -- On smooth endomorphisms, `T ↦ ρ(c_T)` is bijective with inverse `d • -`.
-  let e := (smoothDualTensorHomEquiv ρ ρ hU₀ hA).symm.toLinearEquiv
+  let e := (smoothDualTensorHomEquiv ρ ρ hG).symm.toLinearEquiv
   let P := (integratedAction μ ρ).codRestrict (externalLinHom ρ ρ).smoothVectors.toSubmodule
     (integratedAction_mem_smoothVectors_externalLinHom μ ρ)
   let L := ρ.compactMatrixCoefficient.toLinearMap ∘ₗ e.toLinearMap
@@ -459,7 +459,7 @@ theorem HasFormalDegree.isCompl [T2Space G] (h : ρ.HasFormalDegree μ d) :
     exact isCompl_bot_top
   obtain ⟨U₀, hU₀, hA⟩ := exists_hasUnitProOrder_of_ne_zero hμ
   have := h.isAdmissible hU₀ hA
-  exact h.isCompl_of_isAdmissible hU₀ hA
+  exact h.isCompl_of_isAdmissible ⟨U₀, hU₀, hA⟩
 
 end Degree
 
