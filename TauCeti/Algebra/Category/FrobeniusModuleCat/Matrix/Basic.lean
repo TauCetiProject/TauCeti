@@ -177,6 +177,15 @@ so that the same basis can be used to take its system matrix. -/
     ofSystemMatrix_linearization_inv_hom σ d A]
   exact LinearMap.toMatrix_toLin d dσ A.val
 
+/-- Every invertible matrix, over any finite index type, is the system matrix of a linearized
+Frobenius module in some basis. -/
+theorem exists_systemMatrix_eq (A : GL ι R) :
+    ∃ (M : FrobeniusModuleCat σ) (d : Basis ι R M.carrier), M.systemMatrix d = A := by
+  -- The coordinate module is indexed by `Fin`, so that it lies in the universe of `R`.
+  obtain ⟨d⟩ : Nonempty (Basis ι R (ModuleCat.of R (Fin (Fintype.card ι) → R))) :=
+    ⟨(Pi.basisFun R (Fin (Fintype.card ι))).reindex (Fintype.equivFin ι).symm⟩
+  exact ⟨ofSystemMatrix σ d A, d, systemMatrix_ofSystemMatrix σ d A⟩
+
 end OfSystemMatrix
 
 /-- Reconstructing from coordinates recovers the original linearization on the same carrier. -/
@@ -290,6 +299,16 @@ theorem basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix {ι' : Type*} [Fi
   have h := (map_comp_linearization_hom_iff_toMatrix b b' (𝟙 M.carrier)).mp (by simp)
   rw [ModuleCat.hom_id, LinearMap.toMatrix_id_eq_basis_toMatrix] at h
   rw [h, Matrix.mul_assoc, b'.toMatrix_mul_toMatrix_flip b, Matrix.mul_one]
+
+/-- If the change of basis from `b` to `b'` is the invertible matrix `G`, then the system matrix in
+`b'` is the gauge transform `σ(G) A G⁻¹` of the system matrix `A` in `b`. -/
+theorem systemMatrix_eq_map_mul_mul_inv (b' : Basis ι R M.carrier) {G : GL ι R}
+    (hG : b'.toMatrix b = G.val) :
+    M.systemMatrix b' = Matrix.GeneralLinearGroup.map σ G * M.systemMatrix b * G⁻¹ := by
+  have hinv : b.toMatrix b' = (G⁻¹).val :=
+    (Units.inv_eq_of_mul_eq_one_right (by rw [← hG, b'.toMatrix_mul_toMatrix_flip b])).symm
+  refine Units.ext ((basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix b b').symm.trans ?_)
+  rw [hG, hinv, Units.val_mul, Units.val_mul, Matrix.GeneralLinearGroup.val_map_apply]
 
 /-- The determinant rule for a change of basis `G = b'.toMatrix b` over the same index type:
 `det A' * det G = σ (det G) * det A`. -/
