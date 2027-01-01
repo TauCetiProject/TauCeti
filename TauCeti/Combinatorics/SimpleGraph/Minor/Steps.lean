@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Contract
 public import TauCeti.Combinatorics.SimpleGraph.Minor.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Subgraph
+import TauCeti.Combinatorics.SimpleGraph.DeleteEdges
 
 /-!
 # Minors by deletions and contractions
@@ -21,22 +22,23 @@ Every step minor of `G`, finite or not, is a minor of `G`: deletions give subgra
 sets of a contraction are the fibres of the collapsing map. For the converse, an edge inside a
 branch set is contracted, which carries the minor model to the contraction; when no branch set
 contains an edge, the minor is a subgraph, and is reached by deletions alone. The converse fails
-for infinite graphs, since finitely many steps delete only finitely many edges.
+for infinite graphs. The edgeless spanning subgraph of an infinite complete graph is a minor,
+but after finitely many steps the untouched vertices still form an infinite clique.
 
 ## Main definitions
 
 * `SimpleGraph.IsStepMinor G K`: `K` arises from `G` by finitely many deletions of an edge,
   deletions of an isolated vertex and contractions of an edge.
-* `SimpleGraph.MinorModel.contract`: the minor model induced on the contraction of two vertices
-  of one branch set.
+* `SimpleGraph.MinorModel.contract`: the minor model induced on the contraction of two distinct
+  vertices in one branch set.
 * `SimpleGraph.MinorModel.ofContract`: the minor model of the contraction of an edge of `G` in `G`.
 
 ## Main statements
 
 * `SimpleGraph.IsStepMinor.trans`: being a step minor is transitive.
 * `SimpleGraph.IsStepMinor.isMinor`: a step minor is a minor.
-* `SimpleGraph.isStepMinor_of_le`: a graph on the same vertices with fewer edges is a step minor,
-  if only finitely many edges are missing.
+* `SimpleGraph.isStepMinor_of_le`: a spanning subgraph obtained by removing finitely many edges
+  is a step minor.
 * `SimpleGraph.isStepMinor_induce_compl_singleton`: deleting a vertex with finitely many incident
   edges gives a step minor.
 * `SimpleGraph.IsContained.exists_isStepMinor`: a graph contained in a finite graph `G` is
@@ -103,10 +105,8 @@ theorem isStepMinor_of_le {K : SimpleGraph V} (h : K ≤ G) (hfin : (G.edgeSet \
 theorem isStepMinor_induce_compl_singleton (hv : (G.incidenceSet v).Finite) :
     G.IsStepMinor (G.induce {v}ᶜ) := by
   rw [← induce_deleteIncidenceSet_of_notMem G (Set.notMem_compl_iff.2 rfl)]
-  refine (isStepMinor_of_le (G.deleteIncidenceSet_le v) (hv.subset ?_)).deleteIsolated
-    fun w h ↦ (deleteIncidenceSet_adj.1 h).2.1 rfl
-  rw [edgeSet_deleteIncidenceSet, sdiff_sdiff_right_self]
-  exact inf_le_right
+  exact (isStepMinor_deleteEdges (G := G) hv).deleteIsolated
+    (G.isIsolated_deleteIncidenceSet_self v)
 
 /-! ### A step gives a minor model -/
 
@@ -165,8 +165,8 @@ private theorem MinorModel.eq_of_collapse_eq (M : G.MinorModel H) {w a b : W}
     exacts [(M.eq_of_mem_branch hx hu).trans (M.eq_of_mem_branch hv hy),
       (M.eq_of_mem_branch hx hv).trans (M.eq_of_mem_branch hu hy)]
 
-/-- If `u` and `v` lie in one branch set of a minor model of `H` in `G`, then `H` has a minor model
-in the contraction `G.contract u v`, whose branch sets are the images of those in `G`. -/
+/-- If distinct vertices `u` and `v` lie in one branch set of a minor model of `H` in `G`, then
+`H` has a minor model in `G.contract u v` whose branch sets are the images of those in `G`. -/
 noncomputable def MinorModel.contract (M : G.MinorModel H) {w : W} (hu : u ∈ M.branch w)
     (hv : v ∈ M.branch w) (huv : u ≠ v) : (G.contract u v).MinorModel H where
   branch w' := collapse huv '' M.branch w'
