@@ -6,16 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Sphere.Abundant.FiberedFamily
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 public import TauCeti.Geometry.Manifold.Instances.Stiefel
 import TauCeti.AlgebraicTopology.Singular.Fibration.FiberInclusion
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Noncompact
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Stiefel
 import TauCeti.AlgebraicTopology.Sphere.Puncture
 import TauCeti.AlgebraicTopology.Sphere.Stiefel.EvenSphere
 import TauCeti.AlgebraicTopology.Sphere.Stiefel.SphereFamily
 import TauCeti.Geometry.Manifold.Instances.Stiefel.Projection
-import TauCeti.Geometry.Manifold.Orientation.Stiefel
 
 /-!
 # Even-dimensional spheres are abundant with 2-spheres
@@ -40,9 +38,6 @@ localization is `μ`.
 
 ## Main results
 
-* `TauCeti.exists_isFundamentalClass_stiefel_two`: the Stiefel manifold of orthonormal two-frames
-  of an inner product space of dimension `n + 2` has an integral fundamental class in degree
-  `2n + 1`.
 * `TauCeti.isAbundantWithTwoSpheres_sphere_of_even`: the unit sphere `Sⁿ` of a real inner product
   space of dimension `n + 1` is abundant with 2-spheres at every point, for even `n ≥ 4`.
 
@@ -60,23 +55,6 @@ noncomputable section
 open CategoryTheory Limits AlgebraicTopology Metric Module Set
 
 namespace TauCeti
-
-/-- **Stiefel manifolds of two-frames have integral fundamental classes.** If `W` has dimension
-`n + 2`, the Stiefel manifold `V₂(W)`, of dimension `d = 2n + 1`, has an integral fundamental class,
-that of its normal orientation `Orientation.stiefelTwoOrientation`. -/
-theorem exists_isFundamentalClass_stiefel_two {W : Type} [NormedAddCommGroup W]
-    [InnerProductSpace ℝ W] {n d : ℕ} (hW : finrank ℝ W = n + 2) (hd : d = 2 * n + 1) :
-    ∃ μ : ((TopCat.toSSet.obj (TopCat.of (stiefel W 2))).homology (ModuleCat.of ℤ ℤ) d :
-      ModuleCat.{0} ℤ), IsFundamentalClass μ := by
-  subst hd
-  have : FiniteDimensional ℝ W := Module.finite_of_finrank_eq_succ hW
-  have : Fact (finrank ℝ W = n + 1 + 1) := ⟨hW⟩
-  have h2 : finrank ℝ (Fin 2 → W) = 2 * n + 4 := by
-    rw [finrank_pi_fintype, Fin.sum_univ_two, hW]
-    omega
-  let o := (finBasisOfFinrankEq ℝ (Fin 2 → W) h2).orientation.stiefelTwoOrientation
-  let h := o.toHomologicalOrientation finrank_stiefelTwoModel
-  exact ⟨_, h.isFundamentalClass_intFundamentalClass finrank_stiefelTwoModel⟩
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -140,7 +118,7 @@ private theorem isZero_singularHomology_stiefelThreeProj_compl {m : ℕ}
   have : ContractibleSpace ({x}ᶜ : Set (sphere (0 : E) 1)) :=
     contractibleSpace_sphere_compl_singleton x
   -- Over the contractible punctured sphere, the fiber over `-x` carries the homology.
-  have hiso := TopCat.isIso_singularHomologyMap_preimageInclusion ℤ (n := 6 * m + 3)
+  have := TopCat.isIso_singularHomologyMap_preimageInclusion ℤ (n := 6 * m + 3)
     (p := ⟨stiefelProj E 3 0, continuous_stiefelProj 0⟩)
     (TopCat.mem_serreFibrations_restrictPreimage
       (TopCat.mem_serreFibrations_stiefelProj_zero E 2) _) hx (fun _ _ ↦ inferInstance)
