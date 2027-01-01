@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Comma.Groupoid
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 
 import TauCeti.CategoryTheory.Category.Basic
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Torsors with an equivariant map
@@ -49,11 +50,18 @@ torsors, in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over`.
 * `CategoryTheory.Sheaf.MulActionSheaf.TorsorWithMap X U`: torsors under `G.over U` with an
   equivariant map to `X.over U`, a groupoid. For the trivial action on the terminal sheaf
   `MulActionSheaf.point G`, forgetting the map is an equivalence.
+* `TorsorWithMap.injective_hom_hom_hom_app`: the map on sections is injective wherever the
+  target action is free.
+* `TorsorWithMap.mono_overMapPullback_obj_hom_hom_hom`: restriction preserves monicity of
+  the underlying map of presheaves.
 * `CategoryTheory.Sheaf.MulActionSheaf.TorsorWithMap.trivial X x`: the trivial torsor with the orbit
   map of a section `x` of `X`. The morphisms from it to `A` are the sections of `A` with image `x`
   (`TorsorWithMap.trivialHomEquiv`); for `A = trivial X y` these are the sections `g` of `G` with
   `g • x = y` (`TorsorWithMap.trivialHomTrivialEquiv`). A torsor with a map whose torsor has a
   section is of this form (`TorsorWithMap.nonempty_trivial_iso_of_section`).
+* `CategoryTheory.Sheaf.MulActionSheaf.trivialTorsorHomEquiv X U`: evaluation at the unit
+  identifies equivariant maps from the trivial torsor over `U` to `X.over U` with sections
+  of `X` over `U`, naturally in `X`.
 * `CategoryTheory.Sheaf.MulActionSheaf.torsorWithMapPseudofunctor X`: the pseudofunctor
   `U ↦ TorsorWithMap X U`.
 * `CategoryTheory.Sheaf.MulActionSheaf.torsorWithMapForget X`: the strong transformation to
@@ -93,6 +101,32 @@ variable {X} {U : C}
 is one. -/
 instance : IsGroupoid (TorsorWithMap X U) :=
   inferInstanceAs (IsGroupoid (Comma _ _))
+
+/-- Equivariance on the slice in terms of the original action on `X`. The type ascription
+selects this action on the same section. -/
+lemma map_smul_app {K : Sheaf J GrpCat.{w}} {i : K ⟶ G}
+    (A : TorsorWithMap ((compHomFunctor i).obj X) U)
+    (T : (Over U)ᵒᵖ) (k : (K.over U).obj.obj T)
+    (p : A.left.sheaf.obj.obj T) :
+    A.hom.hom.hom.app T (k • p) = i.hom.app (op T.unop.left) k •
+      (show X.sheaf.obj.obj (op T.unop.left) from A.hom.hom.hom.app T p) := by
+  rw [A.hom.map_smul, over_smul, compHomFunctor_obj_smul]
+
+/-- A torsor map to an action free on sections over the given object is injective there. -/
+lemma injective_hom_hom_hom_app (A : TorsorWithMap X U) (T : (Over U)ᵒᵖ)
+    [IsCancelSMul (G.obj.obj (op T.unop.left)) (X.sheaf.obj.obj (op T.unop.left))] :
+    Function.Injective (A.hom.hom.hom.app T) :=
+  MulAction.injective_of_map_smul
+    (M := (G.over U).obj.obj T) (N := G.obj.obj (op T.unop.left))
+    (X := A.left.sheaf.obj.obj T) (Y := X.sheaf.obj.obj (op T.unop.left))
+    (fun g ↦ g) (A.hom.hom.hom.app T) (fun _ _ h ↦ h) (A.hom.map_smul T)
+
+/-- A torsor map to an action free on sections is monic on underlying presheaves. -/
+lemma mono_hom_hom_hom (A : TorsorWithMap X U)
+    [∀ T, IsCancelSMul (G.obj.obj T) (X.sheaf.obj.obj T)] :
+    Mono A.hom.hom.hom :=
+  (NatTrans.mono_iff_mono_app _).2 fun T ↦
+    (mono_iff_injective _).2 (injective_hom_hom_hom_app A T)
 
 variable {A B : TorsorWithMap X U}
 
@@ -147,6 +181,13 @@ lemma overMapPullback_obj_left (a : V ⟶ U) (A : TorsorWithMap X U) :
 lemma overMapPullback_obj_hom (a : V ⟶ U) (A : TorsorWithMap X U) :
     ((overMapPullback a).obj A).hom = (MulActionSheaf.overMapPullback a).map A.hom :=
   (rfl)
+
+/-- Restriction to a smaller slice preserves monicity of the underlying map of presheaves. -/
+lemma mono_overMapPullback_obj_hom_hom_hom (a : V ⟶ U) (A : TorsorWithMap X U)
+    [hA : Mono A.hom.hom.hom] : Mono ((overMapPullback a).obj A).hom.hom.hom := by
+  rw [overMapPullback_obj_hom, MulActionSheaf.overMapPullback_map_hom]
+  exact (NatTrans.mono_iff_mono_app _).2 fun T ↦
+    (NatTrans.mono_iff_mono_app A.hom.hom.hom).1 hA ((Over.map a).op.obj T)
 
 /-- The underlying morphism of torsors of the restriction of a morphism is the restriction of the
 underlying morphism of torsors. -/
@@ -569,6 +610,71 @@ lemma nonempty_trivial_iso_of_section (A : TorsorWithMap X U)
 end Trivial
 
 end TorsorWithMap
+
+section TrivialTorsorHomEquiv
+
+variable (U : C)
+
+local notation "A" => Torsor.toMulActionSheaf (G.over U)
+
+/-- Evaluation at the unit identifies equivariant maps from the trivial torsor over
+`U` to `X.over U` with sections of `X` over `U`. The inverse takes the orbit map. -/
+def trivialTorsorHomEquiv :
+    ((A).obj (Torsor.trivial (G.over U)) ⟶ X.over U) ≃
+      X.sheaf.obj.obj (op U) where
+  toFun f := f.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U))
+  invFun x := (TorsorWithMap.trivial X x).hom
+  left_inv f := by
+    let B : TorsorWithMap X U := CostructuredArrow.mk (Y := Torsor.trivial (G.over U)) f
+    let x : X.sheaf.obj.obj (op U) :=
+      B.hom.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U))
+    let i : TorsorWithMap.trivial X x ⟶ B :=
+      (TorsorWithMap.trivialHomEquiv x B).symm ⟨(1 : G.obj.obj (op U)), rfl⟩
+    have hi : i.left = 𝟙 (Torsor.trivial (G.over U)) := by
+      apply ((Torsor.trivial (G.over U)).trivialHomEquivOfIsTerminal Over.mkIdTerminal).injective
+      refine (Torsor.trivialHomEquivOfIsTerminal_apply (Torsor.trivial (G.over U))
+        Over.mkIdTerminal i.left).trans (Eq.trans ?_
+          (Torsor.trivialHomEquivOfIsTerminal_apply (Torsor.trivial (G.over U))
+            Over.mkIdTerminal (𝟙 _)).symm)
+      refine (TorsorWithMap.trivialHomEquiv_apply_coe x B i).symm.trans ?_
+      exact congrArg Subtype.val ((TorsorWithMap.trivialHomEquiv x B).apply_symm_apply
+        ⟨(1 : G.obj.obj (op U)), rfl⟩)
+    have h := CostructuredArrow.w i
+    -- The endpoints of i.left reduce to the trivial torsor through CostructuredArrow.mk.
+    erw [hi, CategoryTheory.Functor.map_id, Category.id_comp] at h
+    exact h.symm
+  right_inv x := by
+    exact (TorsorWithMap.trivial_hom_hom_hom_app x (op (Over.mk (𝟙 U))) 1).trans
+      ((one_smul (G.obj.obj (op U)) (X.sheaf.obj.map (𝟙 (op U)) x)).trans
+        (Functor.map_id_apply X.sheaf.obj _ x))
+
+/-- Evaluation uses the unit of the trivial torsor over the identity of `U`. -/
+-- Keep the equivalence intact for naturality and cancellation.
+lemma trivialTorsorHomEquiv_apply
+    (f : (A).obj (Torsor.trivial (G.over U)) ⟶ X.over U) :
+    trivialTorsorHomEquiv X U f =
+      f.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U)) :=
+  (rfl)
+
+/-- A section gives its orbit map on the trivial torsor. -/
+-- Keep the inverse intact so simp can cancel the equivalence.
+lemma trivialTorsorHomEquiv_symm_apply (x : X.sheaf.obj.obj (op U)) :
+    (trivialTorsorHomEquiv X U).symm x = (TorsorWithMap.trivial X x).hom :=
+  (rfl)
+
+variable {X U}
+
+/-- Evaluation on the trivial torsor commutes with postcomposition by an equivariant morphism. -/
+@[simp]
+lemma trivialTorsorHomEquiv_naturality {Y : MulActionSheaf G} (k : X ⟶ Y)
+    (f : (A).obj (Torsor.trivial (G.over U)) ⟶ X.over U) :
+    trivialTorsorHomEquiv Y U (f ≫ (overFunctor U).map k) =
+      k.hom.hom.app (op U) (trivialTorsorHomEquiv X U f) := by
+  rw [trivialTorsorHomEquiv_apply, trivialTorsorHomEquiv_apply]
+  -- Restriction along the forgetful functor evaluates k at the domain of the identity.
+  exact (rfl)
+
+end TrivialTorsorHomEquiv
 
 open TorsorWithMap
 

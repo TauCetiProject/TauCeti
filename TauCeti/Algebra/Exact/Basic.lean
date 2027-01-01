@@ -35,11 +35,15 @@ A short exact sequence `1 → A → G → B → 1` of groups gives a bijection `
 (`Function.MulExact.equivProd`, `Function.Exact.equivProd`). Its first component is the map
 `G → B`, and right multiplication by the image of `a : A` multiplies the second component by `a`.
 Its inverse sends `(b, a)` to an element over `b` and `(b, a * a')` to that element times `i a'`.
+In particular the source of a homomorphism `f` is in bijection with `ker f × range f`, with `f` as
+second projection (`MonoidHom.exists_ker_prod_range_equiv`,
+`AddMonoidHom.exists_ker_prod_range_equiv`).
 
 An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugating each term by a
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
 transports resolutions from one ring to an isomorphic one. Over a single ring, the conjugated pair
 is exact exactly when the original one is (`LinearEquiv.symm_comp_comp_exact_iff_exact`).
+If the first term is a finite set, so is the kernel of the second map (`Function.Exact.finite_ker`).
 
 A short exact sequence of modules with finitely generated middle term is isomorphic to one of the
 form `0 → N → P → P ⧸ N → 0` with `P` in the universe of the ring
@@ -193,6 +197,21 @@ end EquivProd
 
 end Function.MulExact
 
+/-- The source of a group homomorphism `f` is in bijection with `ker f × range f`, in such a way
+that `f` becomes the second projection. The bijection depends on a choice of preimages. -/
+@[to_additive exists_ker_prod_range_equiv
+  /-- The source of a homomorphism `f` of additive groups is in bijection with `ker f × range f`, in
+such a way that `f` becomes the second projection. The bijection depends on a choice of
+preimages. -/]
+theorem MonoidHom.exists_ker_prod_range_equiv {G H : Type*} [Group G] [Group H] (f : G →* H) :
+    ∃ e : f.ker × f.range ≃ G, ∀ p, f (e p) = p.2 := by
+  have h : Function.MulExact f.ker.subtype f.rangeRestrict :=
+    f.mulExact_subtype_ker_map.codRestrict f.range _
+  refine ⟨(Equiv.prodComm _ _).trans
+    (h.equivProd f.ker.subtype_injective f.rangeRestrict_surjective).symm, fun p ↦ ?_⟩
+  exact congrArg Subtype.val
+    (h.apply_equivProd_symm f.ker.subtype_injective f.rangeRestrict_surjective p.swap)
+
 namespace Function.Exact
 
 /-- In an exact sequence `M → N → P` whose second map is multiplicative, the image of the first map
@@ -319,6 +338,12 @@ theorem shortExact_restrict_of_comap_eq (hex : Exact f g) (hf : Injective f)
     (LinearMap.surjective_restrict_iff hb).mpr hm⟩
   rw [LinearMap.exact_restrict_iff, ← hc, Submodule.map_comap_eq, inf_comm f.range,
     ← LinearMap.exact_iff.mp hex]
+
+/-- In an exact sequence `M₁ → M₂ → M₃` whose first term is a finite set, the kernel of
+`M₂ → M₃` is a finite set. -/
+theorem finite_ker [Finite M₁] (hex : Exact f g) : Finite (LinearMap.ker g) :=
+  .of_surjective (fun x ↦ ⟨f x, hex.apply_apply_eq_zero x⟩) fun y ↦
+    ((hex y).1 y.property).imp fun _ ↦ Subtype.ext
 
 end Semiring
 

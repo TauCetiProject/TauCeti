@@ -10,6 +10,9 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Differentia
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.DirectSum
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 
@@ -61,6 +64,8 @@ expression `gaugeFixedLinearization`
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply`: the value of `ℒ` at a point.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization`: the
   comparison with the pointwise expression.
+* `TauCeti.SpinCStructure.gaugeFixedPotentialSection_add`,
+  `TauCeti.SpinCStructure.gaugeFixedPotentialSection_smul`: the zeroth-order part is linear in `ψ`.
 
 ## References
 
@@ -164,6 +169,64 @@ local notation "φₛ[" σ "]" => ContMDiffSection.sndLinearMap ℝ IB (EB [⋀^
 /-- The one-form of a variation. -/
 local notation "θ[" σ "]" => SmoothBundleForm.ofContMDiffSection θₛ[σ]
 
+/-! ### Variations -/
+
+omit [FiniteDimensional ℝ EB] [T2Space B]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
+  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
+/-- A smooth variation is zero exactly when its one-form and its spinor are. -/
+theorem variation_eq_zero_iff {σ : Γ(Λ¹⊕W⁺)} :
+    σ = 0 ↔ θ[σ] = 0 ∧ (fun x ↦ (σ x).2) = 0 := by
+  rw [← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, LinearEquiv.map_eq_zero_iff]
+  refine ⟨fun h ↦ ?_, fun ⟨hθ, hφ⟩ ↦ ContMDiffSection.prod_ext (𝕜' := ℝ) ?_ ?_⟩
+  · subst h
+    exact ⟨map_zero _, rfl⟩
+  · rw [hθ, map_zero]
+  · refine ContMDiffSection.ext fun x ↦ ?_
+    rw [ContMDiffSection.sndLinearMap_apply, map_zero]
+    exact congrFun hφ x
+
+omit [FiniteDimensional ℝ EB] [T2Space B]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
+  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
+/-- Every smooth one-form and smooth positive spinor are the components of a smooth variation. -/
+theorem exists_variation_eq (θ : SmoothForm IB B ℝ 1) (φ : Γ(W⁺)) :
+    ∃ σ : Γ(Λ¹⊕W⁺), θ[σ] = θ ∧ (fun x ↦ (σ x).2) = φ := by
+  obtain ⟨σ, hσ⟩ := (ContMDiffSection.prodLinearEquiv ℝ IB _ _ ∞ _ _).surjective
+    (SmoothBundleForm.toContMDiffSection θ, φ)
+  rw [ContMDiffSection.prodLinearEquiv_apply, Prod.mk.injEq] at hσ
+  refine ⟨σ, ?_, funext fun x ↦ ?_⟩
+  · rw [hσ.1, SmoothBundleForm.ofContMDiffSection_toContMDiffSection]
+  · rw [← hσ.2, ContMDiffSection.sndLinearMap_apply]
+
+/-! ### A metric on the target bundle -/
+
+omit [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] in
+/-- **A smooth metric on `(ℝ ⊕ Λ⁺_s) ⊕ W⁻`**: the pairing of `u` with `w` is
+`w₁ u₁ + ⟪w₂, u₂⟫ + Re⟪w₃, u₃⟫`. -/
+theorem exists_contMDiffRiemannianMetric_gaugeFixedTargetBundle :
+    ∃ g : ContMDiffRiemannianMetric IB ∞ ((ℝ × Λ⁺) × S⁻) (s.gaugeFixedTargetBundle o hQ b ρ hρ),
+      ∀ x (u w : s.gaugeFixedTargetBundle o hQ b ρ hρ x),
+        g.inner x u w = w.1.1 * u.1.1 + ⟪w.1.2, u.1.2⟫_ℝ + (⟪w.2, u.2⟫_ℂ).re := by
+  let : InnerProductSpace ℝ S⁻ := InnerProductSpace.complexToReal
+  refine ⟨((Bundle.Trivial.contMDiffRiemannianMetric IB ∞ B ℝ).prod
+    (ContMDiffRiemannianMetric.ofInnerProductSpace IB ∞ Λ⁺ (s.selfDualTwoFormBundle o hQ b))).prod
+      (ContMDiffRiemannianMetric.ofInnerProductSpace IB ∞ S⁻
+        (s.halfSpinorBundle o hQ b ρ hρ (-1))), fun x u w ↦ ?_⟩
+  rw [ContMDiffRiemannianMetric.prod_inner, ContMDiffRiemannianMetric.prod_inner,
+    Bundle.Trivial.contMDiffRiemannianMetric_inner_apply,
+    ContMDiffRiemannianMetric.ofInnerProductSpace_inner,
+    ContMDiffRiemannianMetric.ofInnerProductSpace_inner]
+  exact congrArg₂ (· + ·)
+    (congrArg₂ (· + ·) ((Real.inner_apply _ _).trans (mul_comm _ _)) (real_inner_comm _ _))
+    ((inner_real_eq_re_inner ℂ _ _).trans (inner_re_symm (𝕜 := ℂ) _ _))
+
 /-! ### The zeroth-order part -/
 
 /-- The smooth one-forms, as sections of `Λ¹ T*B`. -/
@@ -227,6 +290,29 @@ theorem gaugeFixedPotentialSection_apply (ψ : Γ(W⁺)) (σ : Γ(Λ¹⊕W⁺)) 
         s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x (σ x).1 (ψ x)) := by
   refine (ContMDiffSection.blockLinearMap_apply ..).trans ?_
   simp [reInnerSection_apply, polarSection, halfCliffordSection]
+
+/-- The zeroth-order part is additive in the spinor. -/
+@[simp]
+theorem gaugeFixedPotentialSection_add (ψ ψ' : Γ(W⁺)) :
+    s.gaugeFixedPotentialSection hs (ψ + ψ') =
+      s.gaugeFixedPotentialSection hs ψ + s.gaugeFixedPotentialSection hs ψ' := by
+  refine LinearMap.ext fun σ ↦ ContMDiffSection.ext fun x ↦ ?_
+  simp only [gaugeFixedPotentialSection_apply, ContMDiffSection.coe_add, LinearMap.add_apply,
+    Pi.add_apply, _root_.map_add, _root_.add_apply, smul_add, inner_add_left, Complex.add_re,
+    neg_add, Prod.mk_add_mk]
+
+/-- The zeroth-order part commutes with real scalar multiplication of the spinor. -/
+@[simp]
+theorem gaugeFixedPotentialSection_smul (c : ℝ) (ψ : Γ(W⁺)) :
+    s.gaugeFixedPotentialSection hs (c • ψ) = c • s.gaugeFixedPotentialSection hs ψ := by
+  refine LinearMap.ext fun σ ↦ ContMDiffSection.ext fun x ↦ ?_
+  have h : (⟪Complex.I • c • ψ x, (σ x).2⟫_ℂ).re = c * (⟪Complex.I • ψ x, (σ x).2⟫_ℂ).re := by
+    rw [smul_comm Complex.I c, inner_smul_left_eq_star_smul, conj_trivial, Complex.smul_re,
+      smul_eq_mul]
+  simp only [gaugeFixedPotentialSection_apply, ContMDiffSection.coe_smul, LinearMap.smul_apply,
+    Pi.smul_apply, _root_.map_smul, _root_.smul_apply, h, Prod.smul_mk, smul_eq_mul]
+  -- `simp` does not find the instances for `smul_neg` on the fibre of `Λ⁺_s`.
+  exact congrArg (fun a ↦ ((_, a), _)) (smul_neg c _).symm
 
 /-- The zeroth-order part is linear over the smooth functions. -/
 theorem gaugeFixedPotentialSection_mem_differentialOperators_zero (ψ : Γ(W⁺)) :

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.CentralPoint
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 import TauCeti.Algebra.HopfAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Adjoin
@@ -30,6 +32,9 @@ It follows that the rank of `X` is at most the number of weights
 (`TauCeti.Comodule.IsFaithful.finrank_additive_le_finrank`). If `H` is of finite type, then `X`
 is finitely generated (`TauCeti.MonoidAlgebra.finite_additive_of_surjective`).
 
+A homomorphism `D(X) → G`, not necessarily injective, which has only one weight on a faithful
+representation is central (`TauCeti.Comodule.IsFaithful.isCentralPoint_of_weightSpace_eq_top`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §12.c.
@@ -37,11 +42,22 @@ is finitely generated (`TauCeti.MonoidAlgebra.finite_additive_of_surjective`).
 
 public section
 
-open Module
+open Module WithConv
 
 namespace TauCeti.Comodule.IsFaithful
 
 universe u w
+
+/-- **A homomorphism `D(X) → G` with only one weight on a faithful representation of `G` is
+central.** -/
+theorem isCentralPoint_of_weightSpace_eq_top {k H V : Type u} [CommRing k] [CommRing H]
+    [HopfAlgebra k H] [AddCommMonoid V] [Module k V] [Comodule k H V]
+    (hV : IsFaithful (k := k) (H := H) (V := V)) {X : Type w} [CommMonoid X]
+    {π : H →ₐc[k] MonoidAlgebra k X} {x : X}
+    (hx : DiagonalizableGroup.weightSpace V π.toCoalgHom x = ⊤) :
+    HopfAlgebra.IsCentralPoint (toConv π.toAlgHom) :=
+  HopfAlgebra.isCentralPoint_of_endOfPoint_one_tmul_eq_tmul hV fun v ↦
+    (DiagonalizableGroup.mem_weightSpace_iff_endOfPoint _ _ _ v).mp (hx ▸ Submodule.mem_top)
 
 variable {k H V : Type u} [CommRing k] [Nontrivial k] [CommRing H] [HopfAlgebra k H]
   [AddCommMonoid V] [Module k V] [Comodule k H V] {X : Type w} [CommGroup X]

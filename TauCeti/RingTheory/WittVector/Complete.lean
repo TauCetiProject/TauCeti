@@ -8,14 +8,20 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Topology
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.TeichmullerSeries
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 public import TauCeti.RingTheory.Valuation.Integers
 public import TauCeti.Topology.Algebra.Valued.NormedValued
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Coordinates
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Sup
 import TauCeti.RingTheory.AdicCompletion.Surjective
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Span.Pair
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.Valuation.Integral.Basic
+import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -33,6 +39,9 @@ with pair of definition `(A_inf, (p, [ϖ]))`.
 If `R` is a perfect field, then `𝕎 R` is a discrete valuation ring with maximal ideal `(p)`, and its
 `p`-adic completeness is recorded as completeness for the maximal ideal, the form in which results
 on complete local rings use it.
+
+For a perfect `𝔽_p`-algebra `R`, possibly zero, `𝕎 R` is derived `p`-complete over every ring `W`
+of which it is an algebra, for instance over `ℤ_p`.
 
 ## Main results
 
@@ -66,6 +75,8 @@ on complete local rings use it.
   hypotheses, the `(p, [ϖ])`-adic topology on `𝕎 R` is complete and Hausdorff.
 * `TauCeti.WittVector.isAdicComplete_maximalIdeal`: the Witt vectors of a perfect field of
   characteristic `p` are complete for their maximal ideal.
+* `WittVector.isDerivedComplete_span_natCast`: the Witt vectors of a perfect `𝔽_p`-algebra are
+  derived `p`-complete over every base ring.
 * `TauCeti.WittVector.surjective_of_surjective_constantCoeff_comp`: if `R` is perfect of
   characteristic `p`, an additive endomorphism of `𝕎 R` that is surjective modulo `p`, that is,
   after composing with the zeroth coordinate, is surjective.
@@ -288,6 +299,17 @@ end PerfectRing
 
 end CharP
 
+/-- The Witt vectors of a perfect `𝔽_p`-algebra `R` are derived `p`-complete, as a module over any
+ring `W` of which they are an algebra. The ring `R` may be zero. -/
+theorem isDerivedComplete_span_natCast [Algebra (ZMod p) R] [PerfectRing R p] (W : Type*)
+    [CommRing W] [Algebra W (𝕎 R)] :
+    TauCeti.IsDerivedComplete (span {(p : W)}) (𝕎 R) := by
+  rw [← TauCeti.isDerivedComplete_map_iff (S := 𝕎 R), map_span_natCast]
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact .of_isAdicComplete
+  · have : CharP R p := TauCeti.charP_of_ringHom_of_prime (algebraMap (ZMod p) R) p
+    exact .of_isAdicComplete
+
 end WittVector
 
 namespace TauCeti.WittVector
@@ -355,7 +377,8 @@ theorem isAdicComplete_span_p_teichmuller (hv : (NormedField.valuation (K := K))
   -- `O` inherits the characteristic of `K` along the injection `O → K`.
   have : CharP O p := ⟨fun n ↦ by
     rw [← CharP.cast_eq_zero_iff K p, ← map_natCast (algebraMap O K), map_eq_zero_iff _ hv.hom_inj]⟩
-  have : PerfectRing O p := hv.perfectRing p
+  have := hv.isIntegrallyClosedIn
+  have : PerfectRing O p := IsIntegrallyClosedIn.perfectRing O K p
   have : IsAdicComplete (Ideal.span {ϖ}) O := hv.isAdicComplete_span_singleton hϖ
   inferInstance
 

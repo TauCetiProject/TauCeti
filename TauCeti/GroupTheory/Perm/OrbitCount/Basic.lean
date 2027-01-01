@@ -73,6 +73,8 @@ permutations of the same type.
 * `Equiv.Perm.sign_eq_neg_one_pow_card_sub_orbitCount`: the sign is determined by the parity of
   the number of points minus the number of orbits, and `Equiv.Perm.neg_one_pow_card_mul_sign`
   restates this as `(-1) ^ |α| * sign σ = (-1) ^ orbitCount σ` in any ring.
+* `Equiv.Perm.orbitCount_add_orbitCount_modEq`: the sign being multiplicative,
+  `orbitCount σ + orbitCount τ ≡ |α| + orbitCount (σ * τ) [MOD 2]`.
 * `Equiv.Perm.mul_orbitCount_of_pow_prime_eq_one`: if `σ ^ p = 1` for a prime `p`, then
   `p` times the number of orbits is the number of points plus `p - 1` times the number of fixed
   points.
@@ -392,6 +394,26 @@ theorem _root_.Equiv.Perm.neg_one_pow_card_mul_sign {R : Type*} [Ring R] (σ : E
   rw [Equiv.Perm.sign_eq_neg_one_pow_card_sub_orbitCount, Units.val_pow_eq_pow_val, Units.val_neg,
     Units.val_one, Int.cast_pow, Int.cast_neg, Int.cast_one, ← pow_add, hadd, pow_add, pow_mul]
   simp
+
+omit [DecidableEq α] in
+/-- **The parity of orbit counts**: since the sign is multiplicative,
+`orbitCount σ + orbitCount τ ≡ |α| + orbitCount (σ * τ) [MOD 2]`. -/
+theorem _root_.Equiv.Perm.orbitCount_add_orbitCount_modEq (σ τ : Equiv.Perm α) :
+    orbitCount σ + orbitCount τ ≡ Fintype.card α + orbitCount (σ * τ) [MOD 2] := by
+  classical
+  -- Multiply `(-1) ^ |α| * sign = (-1) ^ orbitCount` for `σ` and `τ`, using `sign_mul`.
+  have h : (-1 : ℤ) ^ (orbitCount σ + orbitCount τ) =
+      (-1) ^ (Fintype.card α + orbitCount (σ * τ)) := by
+    rw [pow_add, pow_add, ← σ.neg_one_pow_card_mul_sign, ← τ.neg_one_pow_card_mul_sign,
+      ← (σ * τ).neg_one_pow_card_mul_sign, sign_mul, Units.val_mul]
+    push_cast
+    ring
+  have he : Even (orbitCount σ + orbitCount τ + (Fintype.card α + orbitCount (σ * τ))) := by
+    rw [← neg_one_pow_eq_one_iff_even (R := ℤ) (by decide), pow_add, h, ← pow_add, ← two_mul,
+      pow_mul, neg_one_sq, one_pow]
+  rw [Nat.even_iff] at he
+  unfold Nat.ModEq
+  omega
 
 /-- If `σ ^ p = 1` for a prime `p`, every orbit of `σ` is a fixed point or has exactly `p` points,
 so `p` times the number of orbits is the number of points plus `p - 1` times the number of fixed

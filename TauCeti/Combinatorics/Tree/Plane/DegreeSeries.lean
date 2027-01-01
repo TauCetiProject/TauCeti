@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
 import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
 import TauCeti.Combinatorics.Enumerative.StarsAndBars
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
-import TauCeti.Combinatorics.Tree.Plane.LeafCount
+import TauCeti.Combinatorics.Tree.Plane.Leaf.Count
 import TauCeti.Data.List.Finite
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.SetTheory.Cardinal.Finite
@@ -281,11 +281,6 @@ disjoint union. -/
 theorem coeff_subst_degreeSeries {f : R⟦X⟧} (hf : HasSubst f) {F : D → Type*}
     [Finite (Σ j, F j)] (hF : ∀ j : D, coeff n (f ^ (j : ℕ)) = Nat.card (F j)) :
     coeff n ((degreeSeries R D).subst f) = Nat.card (Σ j, F j) := by
-  have hfib (j : D) : Finite (F j) := .of_injective (Sigma.mk j) sigma_mk_injective
-  have hsupp : (Function.support fun j ↦ Nat.card (F j)).Finite :=
-    (Set.finite_range (Sigma.fst : (Σ j, F j) → D)).subset fun j hj ↦
-      have ⟨x⟩ := (Nat.card_ne_zero.1 hj).1
-      ⟨⟨j, x⟩, rfl⟩
   calc coeff n ((degreeSeries R D).subst f)
       = ∑ᶠ j ∈ D, coeff n (f ^ j) := by
         rw [coeff_subst' hf, finsum_mem_def]
@@ -294,9 +289,7 @@ theorem coeff_subst_degreeSeries {f : R⟦X⟧} (hf : HasSubst f) {F : D → Typ
     _ = ∑ᶠ j : D, (Nat.card (F j) : R) := by
         rw [← finsum_set_coe_eq_finsum_mem]
         exact finsum_congr hF
-    _ = Nat.card (Σ j, F j) := by
-        rw [Nat.card_sigma_eq_finsum]
-        exact ((Nat.castAddMonoidHom R).map_finsum hsupp).symm
+    _ = Nat.card (Σ j, F j) := (Nat.cast_card_sigma_eq_finsum _ R).symm
 
 /-- The generating function `T` of plane trees with all numbers of children in `D` satisfies
 `T = X ∑_{j ∈ D} Tʲ`. -/

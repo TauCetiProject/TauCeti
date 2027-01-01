@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.CDF
 public import TauCeti.Probability.Distributions.Gaussian.Basic
 import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Erf.Inequalities
 import TauCeti.Analysis.SpecialFunctions.Erf.Series
@@ -57,6 +58,8 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   a nonzero variance the cdf takes values strictly between `0` and `1`.
 * `TauCeti.Probability.strictMono_cdf_gaussianReal` — for a nonzero variance the cdf is strictly
   increasing.
+* `TauCeti.Probability.two_mul_cdf_gaussianReal_sub_one_mem_Ioo` — for a nonzero variance the
+  mass of an interval centered at the mean lies strictly between `0` and `1`.
 * `TauCeti.Probability.cdf_gaussianReal_sub_eq_intervalIntegral` — for a nonzero variance the
   increment of the cdf over `a..b` is the integral of the Gaussian density.
 * `TauCeti.Probability.hasDerivAt_cdf_gaussianReal` — the cdf has the Gaussian density as its
@@ -102,6 +105,16 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   `TauCeti.Probability.one_add_mul_cdf_div_gaussianPDFReal_nonneg` and
   `TauCeti.Probability.monotone_cdf_div_gaussianPDFReal` — the ratio `Φ/φ` has derivative
   `1 + w Φ(w)/φ(w) ≥ 0`, so it is monotone.
+* `TauCeti.Probability.one_lt_cdf_add_gaussianPDFReal_div`,
+  `TauCeti.Probability.hasDerivAt_cdf_add_gaussianPDFReal_div`,
+  `TauCeti.Probability.strictAntiOn_cdf_add_gaussianPDFReal_div`,
+  `TauCeti.Probability.tendsto_cdf_add_gaussianPDFReal_div_atTop`,
+  `TauCeti.Probability.tendsto_mul_cdf_add_gaussianPDFReal_div_nhdsNE_zero`,
+  `TauCeti.Probability.tendsto_cdf_add_gaussianPDFReal_div_nhdsGT_zero`,
+  `TauCeti.Probability.bijOn_cdf_add_gaussianPDFReal_div` and
+  `TauCeti.Probability.existsUnique_cdf_add_gaussianPDFReal_div_eq` — on `(0, ∞)`,
+  `s ↦ Φ(s) + φ(s)/s` has derivative `-φ(s)/s² < 0` and decreases strictly from `+∞` at `0⁺` to
+  `1` at `+∞`, mapping `(0, ∞)` bijectively onto `(1, ∞)`.
 * `TauCeti.Probability.cdf_gaussianReal_mul_one_sub_cdf_le_exp_div_four` — the bound
   `Φ(z) (1 − Φ(z)) ≤ e^{−z²/2}/4`, with equality at `z = 0`.
 * `TauCeti.Probability.mul_sum_range_two_mul_le_cdf_gaussianReal_sub_half` and
@@ -290,6 +303,15 @@ theorem strictMono_cdf_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     StrictMono (cdf (gaussianReal m v)) :=
   strictMono_cdf_of_eq_withDensity (by rw [gaussianReal_of_var_ne_zero m hv, gaussianPDF_def])
     (measurable_gaussianPDFReal m v).aemeasurable fun t ↦ gaussianPDFReal_pos m v t hv
+
+/-- To the right of the mean, twice a Gaussian cdf of nonzero variance minus one lies strictly
+between `0` and `1`. This is the mass of the interval centered at the mean with right endpoint
+`x`. -/
+theorem two_mul_cdf_gaussianReal_sub_one_mem_Ioo {m : ℝ} {v : ℝ≥0} (hv : v ≠ 0) {x : ℝ}
+    (hx : m < x) : 2 * cdf (gaussianReal m v) x - 1 ∈ Ioo (0 : ℝ) 1 := by
+  have h := strictMono_cdf_gaussianReal m hv hx
+  rw [cdf_gaussianReal_self m hv] at h
+  constructor <;> linarith [cdf_gaussianReal_lt_one m hv x]
 
 /-- The increment of a Gaussian cdf of nonzero variance over `a..b` is the integral of the
 Gaussian density over `a..b`, for endpoints in either order. -/
@@ -661,6 +683,87 @@ theorem monotone_cdf_div_gaussianPDFReal :
     Monotone fun w => cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w :=
   monotone_of_hasDerivAt_nonneg hasDerivAt_cdf_div_gaussianPDFReal
     one_add_mul_cdf_div_gaussianPDFReal_nonneg
+
+/-- For `s > 0`, `1 < Φ(s) + φ(s)/s`: this is Mills' ratio bound `1 − Φ(s) < φ(s)/s` rearranged. -/
+theorem one_lt_cdf_add_gaussianPDFReal_div {s : ℝ} (hs : 0 < s) :
+    1 < cdf (gaussianReal 0 1) s + gaussianPDFReal 0 1 s / s := by
+  linarith [one_sub_cdf_gaussianReal_lt_gaussianPDFReal_div hs]
+
+/-- For `s ≠ 0`, `s ↦ Φ(s) + φ(s)/s` has derivative `-φ(s)/s²`. -/
+theorem hasDerivAt_cdf_add_gaussianPDFReal_div {s : ℝ} (hs : s ≠ 0) :
+    HasDerivAt (fun u => cdf (gaussianReal 0 1) u + gaussianPDFReal 0 1 u / u)
+      (-(gaussianPDFReal 0 1 s / s ^ 2)) s := by
+  refine ((hasDerivAt_cdf_gaussianReal 0 one_ne_zero s).fun_add
+    ((hasDerivAt_gaussianPDFReal 0 1 s).fun_div (hasDerivAt_id' s) hs)).congr_deriv ?_
+  simp only [sub_zero, NNReal.coe_one, div_one]
+  field_simp
+  ring
+
+/-- The function `s ↦ Φ(s) + φ(s)/s` is strictly decreasing on `(0, ∞)`. -/
+theorem strictAntiOn_cdf_add_gaussianPDFReal_div :
+    StrictAntiOn (fun s => cdf (gaussianReal 0 1) s + gaussianPDFReal 0 1 s / s) (Ioi 0) := by
+  refine strictAntiOn_of_deriv_neg (convex_Ioi 0)
+    (fun _ hs => (hasDerivAt_cdf_add_gaussianPDFReal_div hs.ne').continuousAt.continuousWithinAt)
+    fun s hs => ?_
+  rw [interior_Ioi] at hs
+  rw [(hasDerivAt_cdf_add_gaussianPDFReal_div hs.ne').deriv, neg_neg_iff_pos]
+  exact div_pos (gaussianPDFReal_pos 0 1 s one_ne_zero) (pow_pos hs 2)
+
+/-- As `s → +∞`, `Φ(s) + φ(s)/s` tends to `1`. -/
+theorem tendsto_cdf_add_gaussianPDFReal_div_atTop :
+    Tendsto (fun s => cdf (gaussianReal 0 1) s + gaussianPDFReal 0 1 s / s) atTop (𝓝 1) := by
+  have hφ := ((tendsto_gaussianPDFReal_cocompact 0 1).mono_left atTop_le_cocompact).mul
+    tendsto_inv_atTop_zero
+  have h := (tendsto_cdf_atTop (gaussianReal 0 1)).add hφ
+  rw [mul_zero, add_zero] at h
+  exact h.congr fun s => by rw [div_eq_mul_inv]
+
+/-- Near zero, `s (Φ(s) + φ(s)/s) = s Φ(s) + φ(s)` tends to `φ(0) = (√(2π))⁻¹` along `𝓝[≠] 0`. -/
+theorem tendsto_mul_cdf_add_gaussianPDFReal_div_nhdsNE_zero :
+    Tendsto (fun s => s * (cdf (gaussianReal 0 1) s + gaussianPDFReal 0 1 s / s))
+      (𝓝[≠] 0) (𝓝 (√(2 * π))⁻¹) := by
+  have h : Tendsto (fun s => s * cdf (gaussianReal 0 1) s + gaussianPDFReal 0 1 s) (𝓝 0)
+      (𝓝 (0 * cdf (gaussianReal 0 1) 0 + gaussianPDFReal 0 1 0)) :=
+    ((continuousAt_id.mul (hasDerivAt_cdf_gaussianReal 0 one_ne_zero 0).continuousAt).add
+      (hasDerivAt_gaussianPDFReal 0 1 0).continuousAt).tendsto
+  rw [zero_mul, zero_add, gaussianPDFReal_self, NNReal.coe_one, mul_one] at h
+  refine (h.mono_left nhdsWithin_le_nhds).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with s (hs : s ≠ 0)
+  rw [mul_add, mul_div_cancel₀ _ hs]
+
+/-- As `s → 0⁺`, `Φ(s) + φ(s)/s` tends to `+∞`. -/
+theorem tendsto_cdf_add_gaussianPDFReal_div_nhdsGT_zero :
+    Tendsto (fun s => cdf (gaussianReal 0 1) s + gaussianPDFReal 0 1 s / s)
+      (𝓝[>] 0) atTop := by
+  have h := (tendsto_mul_cdf_add_gaussianPDFReal_div_nhdsNE_zero.mono_left
+    (nhdsGT_le_nhdsNE 0)).pos_mul_atTop (by positivity) tendsto_inv_nhdsGT_zero
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
+  rw [mul_comm s, mul_assoc, mul_inv_cancel₀ hs.ne', mul_one]
+
+/-- The function `s ↦ Φ(s) + φ(s)/s` maps `(0, ∞)` bijectively onto `(1, ∞)`. -/
+theorem bijOn_cdf_add_gaussianPDFReal_div :
+    BijOn (fun s => cdf (gaussianReal 0 1) s + gaussianPDFReal 0 1 s / s) (Ioi 0) (Ioi 1) := by
+  refine ⟨fun _ hs => one_lt_cdf_add_gaussianPDFReal_div hs,
+    strictAntiOn_cdf_add_gaussianPDFReal_div.injOn, fun c hc => ?_⟩
+  obtain ⟨a, ha, hac⟩ :=
+    ((tendsto_cdf_add_gaussianPDFReal_div_nhdsGT_zero.eventually_ge_atTop c).and
+      self_mem_nhdsWithin).exists
+  obtain ⟨b, hbc, hab⟩ :=
+    (((tendsto_order.1 tendsto_cdf_add_gaussianPDFReal_div_atTop).2 c hc).and
+      (eventually_ge_atTop a)).exists
+  have hcont : ContinuousOn
+      (fun s => cdf (gaussianReal 0 1) s + gaussianPDFReal 0 1 s / s) (Icc a b) :=
+    fun _ hu => (hasDerivAt_cdf_add_gaussianPDFReal_div
+      (lt_of_lt_of_le hac hu.1).ne').continuousAt.continuousWithinAt
+  obtain ⟨u, hu, rfl⟩ := intermediate_value_Icc' hab hcont ⟨hbc.le, ha⟩
+  exact ⟨u, lt_of_lt_of_le hac hu.1, rfl⟩
+
+/-- Every value `c > 1` is taken by `s ↦ Φ(s) + φ(s)/s` at a unique `s > 0`. -/
+theorem existsUnique_cdf_add_gaussianPDFReal_div_eq {c : ℝ} (hc : 1 < c) :
+    ∃! s, 0 < s ∧ cdf (gaussianReal 0 1) s + gaussianPDFReal 0 1 s / s = c := by
+  obtain ⟨s, hs, rfl⟩ := bijOn_cdf_add_gaussianPDFReal_div.surjOn hc
+  exact ⟨s, ⟨hs, rfl⟩, fun u hu => bijOn_cdf_add_gaussianPDFReal_div.injOn hu.1 hs hu.2⟩
 
 /-- `2Φ(t) - 1 - √(2π) t / 4` has derivative `2φ(t) - √(2π)/4`. -/
 private theorem hasDerivAt_two_mul_cdf_sub_one_sub_mul (t : ℝ) :
