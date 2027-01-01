@@ -127,6 +127,12 @@ def corestrictCompIsoOfEq (f : C →ₗc[R] D) (g : D →ₗc[R] E) {h : C →�
     corestrict.{u, v, w, x} f ⋙ corestrict g ≅ corestrict h :=
   (f.corestrictCompIso g).symm ≪≫ corestrictCongr e
 
+/-- For the composite itself, `corestrictCompIsoOfEq` is the inverse of `corestrictCompIso`. -/
+@[simp]
+theorem corestrictCompIsoOfEq_rfl (f : C →ₗc[R] D) (g : D →ₗc[R] E) :
+    f.corestrictCompIsoOfEq g rfl = (corestrictCompIso.{u, v, w, x} f g).symm := by
+  rw [corestrictCompIsoOfEq, corestrictCongr, eqToIso_refl, Iso.trans_refl]
+
 /-- The components of `CoalgHom.corestrictCompIsoOfEq` are the identity linear map. -/
 @[simp]
 theorem corestrictCompIsoOfEq_hom_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)

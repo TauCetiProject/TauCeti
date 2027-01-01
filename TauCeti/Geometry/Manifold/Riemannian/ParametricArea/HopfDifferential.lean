@@ -25,6 +25,8 @@ At points of nondifferentiability the totalized differential and coefficient are
   holomorphic change of parameter. Target isometries preserve the coefficient.
 * `TauCeti.hopfDifferential_eq_wirtingerDeriv_mul_conj` identifies the coefficient for a
   flat complex target with `f_z` times the conjugate of `f_{\bar z}`.
+* `TauCeti.hopfDifferential_mul_add_mul_conj`: the real-linear map `z ↦ a z + b (conj z)` of the
+  flat plane has Hopf differential `a (conj b)`, which fixes the normalisation.
 * `OrthonormalBasis.riemannianJacobian_eq_sqrt_sub_hopfDifferential` computes the area density as
   `√(e² - 4‖φ‖²)` for the Dirichlet energy density `e`.
 * `IsOpen.ae_hopfDifferential_eq_zero_of_parametricAreaOn_eq` gives the equality case of
@@ -79,6 +81,14 @@ theorem hopfDifferential_def (f : ℂ → N) (z : ℂ) :
     (hopfDifferential J f z).im =
       -⟪mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) J f z Complex.I⟫_ℝ / 2 := by
   rw [hopfDifferential_def]
+
+/-- The squared modulus of the Hopf differential: `16|φ|² = (|f_x|² − |f_y|²)² + 4 h(f_x, f_y)²`. -/
+theorem sixteen_mul_norm_sq_hopfDifferential (f : ℂ → N) (z : ℂ) :
+    16 * ‖hopfDifferential J f z‖ ^ 2 =
+      (‖mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ)‖ ^ 2 - ‖mfderiv 𝓘(ℝ, ℂ) J f z Complex.I‖ ^ 2) ^ 2 +
+        4 * ⟪mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) J f z Complex.I⟫_ℝ ^ 2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply, hopfDifferential_re, hopfDifferential_im]
+  ring
 
 /-- The Hopf differential vanishes exactly when the columns of the totalized
 differential are orthogonal and have equal length, possibly zero. At differentiability
@@ -186,6 +196,18 @@ theorem hopfDifferential_eq_wirtingerDeriv_mul_conj (u : ℂ → ℂ) (z : ℂ) 
       smul_eq_mul, mul_one] <;>
     norm_num [Complex.inv_re, Complex.inv_im, Complex.normSq_apply] <;> ring
 
+/-- **The Hopf differential of a real-linear map of the flat plane.** Every real-linear map of `ℂ`
+is `z ↦ a z + b (conj z)`, with Wirtinger derivatives `a` and `b`, and its Hopf differential is
+`a (conj b)`. For instance `(x, y) ↦ (2x, y)`, which is `z ↦ (3/2) z + (1/2) (conj z)`, has Hopf
+differential `3/4`. -/
+theorem hopfDifferential_mul_add_mul_conj (a b w : ℂ) :
+    hopfDifferential 𝓘(ℝ, ℂ) (fun z ↦ a * z + b * conj z) w = a * conj b := by
+  have h : (fun z ↦ a * z + b * conj z) = wirtingerPartsCLM a b := by
+    funext z
+    simp [mul_comm]
+  rw [h, hopfDifferential_eq_wirtingerDeriv_mul_conj]
+  simp
+
 /-- A holomorphic map of planar domains has vanishing Hopf coefficient. -/
 @[simp] theorem _root_.DifferentiableAt.hopfDifferential_eq_zero {u : ℂ → ℂ}
     (hu : DifferentiableAt ℂ u z) : hopfDifferential 𝓘(ℝ, ℂ) u z = 0 := by
@@ -200,6 +222,13 @@ open TauCeti
 section Area
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The Dirichlet energy density of a map from `ℂ` is `e = ½(|f_x|² + |f_y|²)`. -/
+theorem TauCeti.mapDirichletEnergyDensity_eq_norm_sq_add_norm_sq_div_two (f : ℂ → N) (z : ℂ) :
+    mapDirichletEnergyDensity J f z =
+      (‖mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ)‖ ^ 2 + ‖mfderiv 𝓘(ℝ, ℂ) J f z Complex.I‖ ^ 2) / 2 := by
+  rw [mapDirichletEnergyDensity_eq_sum Complex.orthonormalBasisOneI, Fin.sum_univ_two]
+  simp
 
 /-- The squared area density is the squared energy density minus four times the squared
 norm of the Hopf coefficient. The Jacobian may be read in any orthonormal basis. -/

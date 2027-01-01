@@ -20,8 +20,8 @@ import TauCeti.NumberTheory.SumTwoSquares
 Let `m` and `n` be integers such that the conic `m x² + n y² = 1` has a rational point
 (`TauCeti.conicSymbol ℚ m n = 1`). Then the Hilbert symbol `(m, n)` over `ℚ_p` is `1` for every
 prime `p`, and the explicit formulas for that symbol turn this into congruence conditions at the
-primes that divide `m` exactly once. For `m = n` the conic says that `m` is a sum of two rational
-squares.
+primes that divide `m` exactly once, and at `2` when `m` and `n` are both odd. For `m = n` the conic
+says that `m` is a sum of two rational squares.
 
 In the other direction, the conic has a point over `ℚ_p` at every odd prime `p` that divides neither
 `m` nor `n`, and at `p = 2` if `m` and `n` are `1` modulo `4`. The two conditions are stated
@@ -33,6 +33,8 @@ together with `TauCeti.Multiquadratic.fundamentalDiscriminant`.
   divides `m` exactly once and does not divide `n`.
 * `TauCeti.emod_eight_eq_one_of_conicSymbol_eq_one`: if `m ≡ 2 mod 4` and `n ≡ 1 mod 4`,
   then `n ≡ 1 mod 8`.
+* `TauCeti.emod_four_eq_one_or_emod_four_eq_one_of_conicSymbol_eq_one`: for odd `m` and `n`, one of
+  them is `1` modulo `4`.
 * `TauCeti.mod_four_eq_one_of_odd_padicValRat_of_conicSymbol_self_eq_one`: if `m = n`, the odd
   primes at which `m` has odd valuation are `1` modulo `4`.
 * `TauCeti.emod_four_eq_one_of_conicSymbol_self_eq_one`: if `m = n` is odd, it is `1` modulo `4`.
@@ -94,6 +96,21 @@ theorem emod_eight_eq_one_of_conicSymbol_eq_one {m n : ℤ} (hm : m % 4 = 2) (hn
     exact ⟨t - (k - 1) / 2 * j - j ^ 2, by push_cast at ht; linear_combination ht⟩
   omega
 
+/-- **The local condition at `2` for odd coefficients.** If `m` and `n` are odd and the conic
+`m x² + n y² = 1` has a rational point, then `m ≡ 1 mod 4` or `n ≡ 1 mod 4`. -/
+theorem emod_four_eq_one_or_emod_four_eq_one_of_conicSymbol_eq_one {m n : ℤ} (hm : Odd m)
+    (hn : Odd n) (h : conicSymbol ℚ (m : ℚ) n = 1) : m % 4 = 1 ∨ n % 4 = 1 := by
+  have hm0 : (m : ℚ_[2]) ≠ 0 := Int.cast_ne_zero.mpr (by rintro rfl; simp at hm)
+  have hn0 : (n : ℚ_[2]) ≠ 0 := Int.cast_ne_zero.mpr (by rintro rfl; simp at hn)
+  have key := hilbertSymbol_padicTwo_of_eq_two_zpow_mul_intCast (a := Units.mk0 _ hm0)
+    (b := Units.mk0 _ hn0) (α := 0) (β := 0) hm hn (by simp) (by simp)
+  rw [hilbertSymbol_eq_one_of_conicSymbol_eq_one h rfl rfl, eq_comm, neg_one_uzpow_eq_one_iff,
+    ZMod.intCast_zmod_eq_zero_iff_dvd] at key
+  have hdvd := Int.prime_two.dvd_mul.mp (by simpa using key)
+  have := Int.odd_iff.mp hm
+  have := Int.odd_iff.mp hn
+  omega
+
 /-- **Prime factors in the diagonal case.** If the conic `a x² + a y² = 1` has a rational point,
 that is `a` is a nonzero sum of two rational squares, then every odd prime at which `a` has odd
 valuation is `1` modulo `4`. -/
@@ -112,14 +129,7 @@ theorem mod_four_eq_one_of_odd_padicValRat_of_conicSymbol_self_eq_one {a : ℚ}
 `a ≡ 1 mod 4`. -/
 theorem emod_four_eq_one_of_conicSymbol_self_eq_one {a : ℤ} (ha : Odd a)
     (h : conicSymbol ℚ (a : ℚ) a = 1) : a % 4 = 1 := by
-  have ha0 : 0 < a := by exact_mod_cast (pos_or_pos_of_conicSymbol_eq_one h).elim id id
-  lift a to ℕ using ha0.le
-  obtain ⟨x, y, hxy⟩ := (conicSymbol_eq_one_iff _ _).mp h
-  obtain ⟨u, v, rfl⟩ := Nat.eq_sq_add_sq_iff_rat.mpr
-    ⟨a * x, a * y, by push_cast at hxy; linear_combination -(a : ℚ) * hxy⟩
-  have ha' : (u ^ 2 + v ^ 2) % 2 = 1 := by have := Int.odd_iff.mp ha; exact_mod_cast this
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' u <;> obtain ⟨l, rfl | rfl⟩ := Nat.even_or_odd' v <;>
-    ring_nf at ha' ⊢ <;> push_cast <;> omega
+  simpa using emod_four_eq_one_or_emod_four_eq_one_of_conicSymbol_eq_one ha ha h
 
 /-- **Local solubility.** If the prime `p` divides neither `fundamentalDiscriminant a` nor
 `fundamentalDiscriminant b`, then the conic `a x² + b y² = 1` has a point over `ℚ_p`. For odd `p`

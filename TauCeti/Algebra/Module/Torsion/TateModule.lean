@@ -94,7 +94,7 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.instIsTorsionFreePadicInt`: `T_p A` is torsion-free over `ℤ_p`.
 * `TauCeti.TateModule.subsingleton_of_pow_nsmul_eq_zero`: if `p ^ N` kills the `p`-power torsion
   of `A`, then `T_p A = 0`. In particular the Tate module of a torsion-free group, such as `ℤ`,
-  is zero.
+  is zero, and so is the Tate module of any group at `p = 0`.
 
 ## References
 
@@ -1016,6 +1016,10 @@ instance [IsAddTorsionFree A] : Subsingleton (TateModule p A) :=
   subsingleton_of_pow_nsmul_eq_zero (N := 1) fun n a ha ↦ by
     simp only [nsmul_eq_zero_iff, Nat.pow_eq_zero, ne_eq, pow_one] at ha ⊢
     tauto
+
+/-- The Tate module at `p = 0` is zero, because its transition maps are zero. -/
+instance : Subsingleton (TateModule 0 A) :=
+  subsingleton_of_pow_nsmul_eq_zero (N := 1) fun _ a _ ↦ by rw [pow_one, zero_nsmul]
 
 /-- **Serre's lemma on the Tate module.** An endomorphism `φ` of finite order of `T_p A` such that
 `φ t` and `t` have the same projection to `A[p ^ k]` for every `t`, with `p ^ k ≥ 3`, is the
