@@ -431,17 +431,10 @@ theorem exists_kgCoulombProfile_laguerre_ne_zero (m a : ℝ) (l n : ℕ) :
     have hα : 0 < 2 * kgCoulombNu a l + 1 := by
       have := kgCoulombNu_nonneg a l
       linarith
-    have hpoch : ∀ k : ℕ, 0 < (ascPochhammer ℝ k).eval (2 * kgCoulombNu a l + 1) := by
-      intro k
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        rw [ascPochhammer_succ_eval]
-        exact mul_pos ih (by positivity)
     refine smul_ne_zero ?_ ?_
     · positivity
     · rw [← Polynomial.eval_eq_smeval]
-      exact (hpoch n).ne'
+      exact (ascPochhammer_pos n _ hα).ne'
   · by_contra h
     push Not at h
     exact Polynomial.laguerre_ne_zero (2 * kgCoulombNu a l) n
