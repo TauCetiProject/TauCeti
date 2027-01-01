@@ -14,9 +14,9 @@ import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Sum
 /-!
 # The gap under approximate centering
 
-Let `F` be a `ν`-self-concordant barrier for `U`, let `c` be a continuous linear functional and
-`t > 0`. A minimizer `xt` of `t c + F` over `U` satisfies `c xt - c y ≤ ν / t` for every `y ∈ U`
-(`TauCeti.centralPath_gap`). Path-following methods compute the central points `xt` only
+Let `F` be a `ν`-self-concordant barrier for `U` with `ν ≥ 0`, and let `c` be a continuous linear
+functional. Suppose `t > 0`. A minimizer `xt` of `t c + F` over `U` satisfies `c xt - c y ≤ ν / t`
+for every `y ∈ U` (`TauCeti.centralPath_gap`). Path-following methods compute `xt` only
 approximately, and measure the error by the Newton decrement of `t c + F`. If this decrement is at
 most `β < 1` at a point `x ∈ U` where the second derivative of `F` is invertible, then
 

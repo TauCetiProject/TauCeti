@@ -64,7 +64,17 @@ private theorem hasDerivAt_mul_sub_log (a : ℝ) {s : ℝ} (hs : 1 + s * a ≠ 0
   rw [div_pow]
   ring
 
-/-- **Strong monotonicity of the derivative of a self-concordant function** (Nesterov,
+/-- Lower comparison for the second derivative along a ray in direction `h`. -/
+private theorem SelfConcordantOn.sq_div_le_fderiv_fderiv_add_smul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} {U : Set E} {x h : E} {s : ℝ}
+    (hf : SelfConcordantOn f U) (hx : x ∈ U) (hs : 0 ≤ s) (hxs : x + s • h ∈ U) :
+    (localNorm f x h / (1 + s * localNorm f x h)) ^ 2 ≤
+      fderiv ℝ (fderiv ℝ f) (x + s • h) h h := by
+  rw [← hf.sq_localNorm hxs]
+  have := localNorm_nonneg f x h
+  exact pow_le_pow_left₀ (by positivity) (hf.le_localNorm_add_smul hx hs hxs) 2
+
+/-- **Lower bound on the increase of the directional derivative** (Nesterov,
 Theorem 5.1.8). If `f` is self-concordant on `U`, `x, x + h ∈ U` and `r = |h|ₓ`, then
 `r² / (1 + r) ≤ Df(x + h)[h] - Df(x)[h]`. -/
 theorem SelfConcordantOn.sq_localNorm_div_le_fderiv_add_sub {E : Type*} [NormedAddCommGroup E]
@@ -83,9 +93,7 @@ theorem SelfConcordantOn.sq_localNorm_div_le_fderiv_add_sub {E : Type*} [NormedA
       (by norm_num)).hasDerivAt_comp_add_smul_and_fderiv_apply.2.fun_sub
         (hasDerivAt_mul_sub_log r (hpos hs).ne').2) fun s hs ↦ by
       have hs := interior_subset hs
-      rw [sub_nonneg, ← hf.sq_localNorm (hU hs)]
-      exact pow_le_pow_left₀ (div_nonneg hr0 (hpos hs).le)
-        (hf.le_localNorm_add_smul hx hs.1 (hU hs)) 2
+      exact sub_nonneg.2 (hf.sq_div_le_fderiv_fderiv_add_smul hx hs.1 (hU hs))
   have key := hm (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) zero_le_one
   simp only [zero_smul, one_smul, add_zero, zero_mul, one_mul, div_one, sub_self, sub_zero] at key
   have hsplit : r ^ 2 / (1 + r) = r - r / (1 + r) := by
@@ -122,11 +130,7 @@ theorem SelfConcordantOn.bounds {E : Type*} [NormedAddCommGroup E] [NormedSpace 
       (HasDerivAt.continuousOn fun s hs ↦ (hm s hs).1)
       (HasDerivAt.continuousOn fun s hs ↦ (hm s hs).2) hc hc' (fun s hs ↦ (hm s (hI hs)).1)
       (fun s hs ↦ (hm s (hI hs)).2) (fun s hs ↦ (hd s (hI hs)).1) (fun s hs ↦ (hd s (hI hs)).2)
-      fun s hs ↦ by
-        have hs := hI hs
-        rw [← hf.sq_localNorm (hU hs)]
-        exact pow_le_pow_left₀ (div_nonneg hr0 (hpos hs).le)
-          (hf.le_localNorm_add_smul hx hs.1 (hU hs)) 2
+      fun s hs ↦ hf.sq_div_le_fderiv_fderiv_add_smul hx hs.1.le (hU (hI hs))
     simp only [zero_smul, one_smul, add_zero, zero_mul, one_mul, Real.log_one, div_one, sub_self,
       sub_zero] at key
     linarith

@@ -8,9 +8,10 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Newton.Decrement
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Analysis.Convex.SecondDeriv
 import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Bounds
 import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.DegenerateDirections
-import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Suboptimality
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.Order.BoundaryBlowUp
 
@@ -98,13 +99,9 @@ theorem isCompact_inter_preimage_Iic_of_newtonDecrement_lt_one (hf : SelfConcord
     have hμ : 0 < (1 - newtonDecrement f x) / 2 := by linarith
     refine ⟨((1 - newtonDecrement f x) / 2 - Real.log ((1 - newtonDecrement f x) / 2) - 1 +
       a - f x) / ((1 - newtonDecrement f x) / 2), fun y hy hya ↦ ?_⟩
-    have hr := localNorm_nonneg f x (y - x)
-    have hlow := (hf.bounds (h := y - x) hx (by simpa using hy)).1
-    rw [add_sub_cancel] at hlow
-    have hslope := neg_le_of_abs_le <| abs_fderiv_apply_le_newtonDecrement_mul_localNorm
-      (ContinuousLinearMap.isInvertible_of_pos hpd) (hf.fderiv_fderiv_self_nonneg hx) (y - x)
     rw [le_div_iff₀ hμ]
-    linarith [Real.log_le_mul_sub_log_sub_one (by linarith : 0 < 1 + localNorm f x (y - x)) hμ]
+    linarith [hf.sub_le_affine_localNorm hx
+      (ContinuousLinearMap.isInvertible_of_pos hpd) hy hμ]
   -- In finite dimension the local norm at `x` dominates a multiple of the norm.
   obtain ⟨c, hc, hle⟩ := isCompact_singleton.exists_pos_forall_mul_norm_sq_le
     (b := fun _ : Unit ↦ fderiv ℝ (fderiv ℝ f) x) (K := {()}) continuousOn_const fun _ _ ↦ hpd
@@ -140,14 +137,11 @@ theorem existsUnique_isMinOn_of_newtonDecrement_lt_one (hf : SelfConcordantOn f 
   have hminU : IsMinOn f U z := fun y hy ↦
     (le_total (f y) (f x)).elim (fun h ↦ hmin ⟨hy, h⟩) hz.2.trans
   refine ⟨z, ⟨hz.1, hminU⟩, fun w hw ↦ ?_⟩
-  -- The derivative vanishes at both minimizers, so `w - z` has local norm `0` at `z`.
+  -- The derivative vanishes at both minimizers, and positive definiteness makes it injective.
   have hd {y : E} (hy : y ∈ U) (h : IsMinOn f U y) : fderiv ℝ f y = 0 :=
     (h.isLocalMin (hf.isOpen.mem_nhds hy)).fderiv_eq_zero
-  have hmono := hf.sq_localNorm_div_le_fderiv_add_sub (h := w - z) hz.1 (by simpa using hw.1)
-  rw [add_sub_cancel, hd hw.1 hw.2, hd hz.1 hminU, sub_self,
-    div_le_iff₀ (by linarith [localNorm_nonneg f z (w - z)]), zero_mul,
-    hf.sq_localNorm hz.1] at hmono
-  by_contra hne
-  exact hmono.not_gt ((hf.fderiv_fderiv_self_pos_iff hx hz.1 _).1 (hpd _ (sub_ne_zero.2 hne)))
+  exact injOn_fderiv_of_fderiv_fderiv_pos (η := f) hf.convex
+    (fun y hy v hv ↦ (hf.fderiv_fderiv_self_pos_iff hx hy v).1 (hpd v hv))
+    hw.1 hz.1 ((hd hw.1 hw.2).trans (hd hz.1 hminU).symm)
 
 end TauCeti.SelfConcordantOn
