@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Kernel
-public import TauCeti.RingTheory.DedekindDomain.SInteger.Localization
+public import TauCeti.RingTheory.DedekindDomain.SInteger.Quotient
 import Mathlib.Algebra.Field.Shrink
 import TauCeti.NumberTheory.NumberField.MennickeSymbol.Trivial
 import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Mennicke

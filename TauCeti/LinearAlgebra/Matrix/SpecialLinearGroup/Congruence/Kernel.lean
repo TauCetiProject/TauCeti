@@ -176,7 +176,7 @@ theorem congruenceKernel_le_center_of_forall_exists_commutator_le
     congruenceKernel n A ≤ Subgroup.center _ := by
   refine ProfiniteCompletion.familyKernel_le_center fun M ↦ ?_
   obtain ⟨I, hI, hIM⟩ := h M.toSubgroup inferInstance inferInstance
-  exact ⟨_, ⟨⟨I, hI⟩, rfl⟩, hIM⟩
+  exact ⟨_, ⟨⟨I, hI⟩, rfl⟩, by rwa [toSubgroup_principalCongruenceSubgroup]⟩
 
 /-- Over a finite ring, the congruence kernel of `SL(n, A)` is trivial exactly when `1` is the only
 matrix that lies in every principal congruence subgroup of nonzero level. -/
@@ -184,12 +184,9 @@ theorem congruenceKernel_eq_bot_iff_of_finite [Finite A] :
     congruenceKernel n A = ⊥ ↔ ∀ γ : SpecialLinearGroup n A,
       (∀ I : Ideal A, I ≠ ⊥ → γ ∈ (map (Ideal.Quotient.mk I)).ker) → γ = 1 := by
   have hη := ProfiniteCompletion.etaFn_bijective_of_finite (SpecialLinearGroup n A)
-  have h1 : ProfiniteGrp.ProfiniteCompletion.etaFn
-      (GrpCat.of (SpecialLinearGroup n A)) 1 = 1 := map_one
-    (ProfiniteGrp.ProfiniteCompletion.eta (GrpCat.of (SpecialLinearGroup n A))).hom
   rw [Subgroup.eq_bot_iff_forall, hη.surjective.forall]
   exact forall_congr' fun γ ↦
-    imp_congr etaFn_mem_congruenceKernel_iff (h1 ▸ hη.injective.eq_iff)
+    imp_congr etaFn_mem_congruenceKernel_iff (ProfiniteCompletion.etaFn_one (SpecialLinearGroup n A) ▸ hη.injective.eq_iff)
 
 /-- One direction of `RingEquiv.congruenceKernel_eq_bot_iff`. -/
 private theorem congruenceKernel_eq_bot_of_ringEquiv {B : Type*} [CommRing B]

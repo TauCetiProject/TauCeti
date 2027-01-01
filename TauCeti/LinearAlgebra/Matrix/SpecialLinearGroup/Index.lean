@@ -130,22 +130,26 @@ theorem exists_comap_toGL_relativeElementarySubgroupGL_le (hι : 3 ≤ Fintype.c
       (relativeElementarySubgroupGL ι I.toTwoSided).comap SpecialLinearGroup.toGL ≤ H := by
   let N := H.normalCore
   -- the common parameters of the transvections in `N`, a finite-index subgroup of `A`
-  let P : Subgroup (Multiplicative A) :=
-    ⨅ p : {p : ι × ι // p.1 ≠ p.2}, N.comap (SpecialLinearGroup.transvectionHom p.property)
-  have hP {t : A} : Multiplicative.ofAdd t ∈ P ↔
+  let P : AddSubgroup A := ⨅ p : {p : ι × ι // p.1 ≠ p.2},
+    N.toAddSubgroup.comap (SpecialLinearGroup.transvectionHom p.property).toAdditiveRight
+  have hP {t : A} : t ∈ P ↔
       ∀ (i j : ι) (hij : i ≠ j), SpecialLinearGroup.transvection hij t ∈ N := by
-    simp [P, mem_iInf]
+    simp [P, AddSubgroup.mem_iInf]
   -- they form an ideal, by the commutator formula with a third index
   let I : Ideal A :=
-    { P.toAddSubgroup' with
+    { P with
       smul_mem' b t ht := by
         refine hP.2 fun i j hij ↦ ?_
         obtain ⟨k, hki, hkj⟩ := Cardinal.exists_ne_ne_of_three_le (by simpa using hι) i j
-        rw [← SpecialLinearGroup.commutatorElement_transvection hki.symm hkj hij]
+        rw [smul_eq_mul, ← SpecialLinearGroup.commutatorElement_transvection hki.symm hkj hij]
         exact commutator_le_right ⊤ N (commutator_mem_commutator (mem_top _) (hP.1 ht k j hkj)) }
+  -- by construction, `I` has the elements of `P`
+  have hI : I.toAddSubgroup = P := AddSubgroup.ext fun _ ↦ Iff.rfl
   refine ⟨I, ?_, fun g hg ↦ H.normalCore_le ?_⟩
-  · have : P.FiniteIndex := finiteIndex_iInf fun _ ↦ inferInstance
-    exact finite_quotient_of_finiteIndex (H := P)
+  · have : N.toAddSubgroup.FiniteIndex := finiteIndex_toAddSubgroup_iff.2 inferInstance
+    have : I.toAddSubgroup.FiniteIndex :=
+      hI ▸ AddSubgroup.finiteIndex_iInf fun _ ↦ inferInstance
+    exact I.toAddSubgroup.finite_quotient_of_finiteIndex
   · -- elementary matrices have determinant one, so they normalize the image of `N`
     have h : relativeElementarySubgroupGL ι I.toTwoSided ≤ N.map SpecialLinearGroup.toGL := by
       refine relativeElementarySubgroupGL_le_iff.2 fun e he i j hij x hx ↦ ?_
@@ -154,7 +158,7 @@ theorem exists_comap_toGL_relativeElementarySubgroupGL_le (hι : 3 ≤ Fintype.c
           elementarySubgroup_le_ker_det he
       rw [← toGL_transvection_eq_transvectionUnit, ← map_mul, ← map_inv, ← map_mul]
       exact mem_map_of_mem _ (H.normalCore_normal.conj_mem _
-        (hP.1 (Ideal.mem_toTwoSided.1 hx) i j hij) e)
+        (hP.1 (hI ▸ I.mem_toAddSubgroup.2 (Ideal.mem_toTwoSided.1 hx)) i j hij) e)
     exact (mem_map_iff_mem SpecialLinearGroup.toGL_injective).1 (h hg)
 
 /-- Let `A` be an infinite commutative ring and let `ι` have at least three elements. Every

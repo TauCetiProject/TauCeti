@@ -85,6 +85,12 @@ theorem continuousMonoidHom_ext
   exact (ProfiniteGrp.ProfiniteCompletion.denseRange (G := GrpCat.of G)).equalizer
     f.continuous_toFun g.continuous_toFun (funext h)
 
+/-- The canonical map to the profinite completion sends `1` to `1`. -/
+@[simp]
+theorem etaFn_one : ProfiniteGrp.ProfiniteCompletion.etaFn (GrpCat.of G) 1 = 1 :=
+  -- The canonical morphism `eta` is `etaFn` as a homomorphism, by definition.
+  map_one (ProfiniteGrp.ProfiniteCompletion.eta (GrpCat.of G)).hom
+
 /-- The canonical map from a finite group to its profinite completion is bijective. -/
 theorem etaFn_bijective_of_finite [Finite G] :
     Function.Bijective (ProfiniteGrp.ProfiniteCompletion.etaFn (GrpCat.of G)) := by
@@ -498,13 +504,19 @@ theorem familyKernel_le_center {𝒩 : Set (FiniteIndexNormalSubgroup G)}
   -- the `M`-coordinate of `x` has a representative `a ∈ N`, since the `N`-coordinate is trivial
   obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective (coordinateHom G (M ⊓ N) x)
   obtain ⟨b, hb⟩ := QuotientGroup.mk_surjective (coordinateHom G M y)
-  have haN : a ∈ N := by
-    have := mem_familyKernel_iff.1 hx N hN
-    rw [coordinateHom_eq_map (inf_le_right : M ⊓ N ≤ N), ← ha] at this
-    exact (QuotientGroup.eq_one_iff a).1 this
-  rw [coordinateHom_eq_map (inf_le_left : M ⊓ N ≤ M) x, ← ha, ← hb]
-  exact commutatorElement_eq_one_iff_mul_comm.1 ((QuotientGroup.eq_one_iff _).2
-    (hNM (Subgroup.commutator_mem_commutator (Subgroup.mem_top b) haN)))
+  have hx' {H : FiniteIndexNormalSubgroup G} (hH : M ⊓ N ≤ H) :
+      coordinateHom G H x = QuotientGroup.mk a := by
+    rw [coordinateHom_eq_map hH, ← ha]
+    exact QuotientGroup.map_mk _ _ (MonoidHom.id G) hH a
+  have haN : a ∈ N.toSubgroup := by
+    rw [← QuotientGroup.eq_one_iff, ← hx' inf_le_right]
+    exact mem_familyKernel_iff.1 hx N hN
+  have hab : (↑(b * a) : G ⧸ M.toSubgroup) = ↑(a * b) :=
+    QuotientGroup.eq_iff_div_mem.2 <| by
+      simpa only [commutatorElement_def, div_eq_mul_inv, _root_.mul_inv_rev, mul_assoc] using
+        hNM (Subgroup.commutator_mem_commutator (Subgroup.mem_top b) haN)
+  rw [hx' inf_le_left, ← hb]
+  rwa [QuotientGroup.mk_mul, QuotientGroup.mk_mul] at hab
 
 end FamilyKernel
 

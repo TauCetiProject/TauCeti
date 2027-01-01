@@ -29,7 +29,7 @@ matrices. Its first-row symbol is a Mennicke symbol, and so gives a homomorphism
 `SK₁(A, I) →* C`. The composite with the class map `SLₙ(A, I) →* SK₁(A, I)` agrees with `κ` on the
 upper left copy of `SL₂(A, I)`, hence everywhere. So every such `κ` factors uniquely through
 `SK₁(A, I)`. For the quotient map by a commutator subgroup this says that the kernel of the class
-map is `⁅Eₙ(A), SLₙ(A, I)⁆ = ⁅SLₙ(A), SLₙ(A, I)⁆`.
+map is `⁅Eₙ(A), SLₙ(A, I)⁆`.
 
 ## Main definitions
 
@@ -259,18 +259,6 @@ theorem mkSL_eq_one_iff_mem_commutator
         (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ := by
   rw [← map_ker_mkSL I hn, ← Subgroup.coe_subtype, Subgroup.mem_map_iff_mem
     (Subgroup.subtype_injective _), MonoidHom.mem_ker]
-
-variable (I) in
-include hn in
-/-- Over a Dedekind domain and for `n ≥ 3`, the subgroups `⁅SLₙ(A), SLₙ(A, I)⁆` and
-`⁅Eₙ(A), SLₙ(A, I)⁆` are equal. -/
-theorem commutator_top_ker_map_quotientMk :
-    ⁅(⊤ : Subgroup (SpecialLinearGroup (Fin n) A)),
-      (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ =
-    ⁅(elementarySubgroup (Fin n) A).comap SpecialLinearGroup.toGL,
-      (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ :=
-  le_antisymm ((commutator_le_map_ker_mkSL n I).trans (map_ker_mkSL I hn).le)
-    (Subgroup.commutator_mono le_top le_rfl)
 
 end FiniteRank
 

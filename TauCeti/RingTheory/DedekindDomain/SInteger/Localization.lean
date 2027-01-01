@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
-public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Norm.Basic
@@ -57,10 +56,6 @@ the same holds with `r ^ n * x` integral over `A` (`exists_isIntegral_pow_mul_if
 this describes the elements of a number field that are integral away from a rational prime `l`,
 as `ℤ[1/l]`-multiples of algebraic integers. If `r` is the image of `a ∈ A`, these are the elements
 integral over `A[1/a]` (`isIntegral_away_iff_mem_integer`).
-
-Whether or not `S.integer K` is a localization, `R` maps onto its quotients by nonzero ideals
-(`surjective_algebraMap_integer_quotient`). So if `R` has finite quotients, then so does
-`S.integer K` (`hasFiniteQuotients_integer`).
 
 ## References
 
@@ -297,48 +292,5 @@ theorem isIntegral_away_iff_mem_integer {A : Type*} (B : Type*) [CommRing A] [Co
     have h := (isIntegral_algebraMap (R := B) (A := K) (x := b)).mul (hn.tower_top (A := B))
     rwa [IsScalarTower.algebraMap_apply A B K, ← map_pow, ← mul_assoc, ← map_mul, hb, map_one,
       one_mul] at h
-
-/-- **`R` maps onto the proper quotients of the ring of `S`-integers**: for a nonzero ideal `J` of
-`S.integer K`, every element of `S.integer K ⧸ J` is represented by an element of `R`. -/
-theorem surjective_algebraMap_integer_quotient {J : Ideal (S.integer K)} (hJ : J ≠ ⊥) :
-    Function.Surjective ((Ideal.Quotient.mk J).comp (algebraMap R (S.integer K))) := by
-  set f := algebraMap R (S.integer K)
-  have hI : J.comap f ≠ ⊥ := integer_comap_ne_bot K S hJ
-  -- no prime of `S` contains `J ∩ R`: it could be cancelled, as it generates the unit ideal
-  have hS (v : HeightOneSpectrum R) (hv : v ∈ S) : ¬ J.comap f ≤ v.asIdeal := fun h ↦ by
-    obtain ⟨L, hL⟩ := Ideal.dvd_iff_le.2 h
-    have hLJ : L ≤ J.comap f := by
-      rw [← Ideal.map_le_iff_le_comap, ← integer_map_comap_eq K S J, hL, Ideal.map_mul,
-        integer_map_asIdeal_eq_top K S hv, Ideal.top_mul]
-    have hL0 : L ≠ 0 := right_ne_zero_of_mul (hL ▸ hI)
-    refine v.isPrime.ne_top (Ideal.one_eq_top.symm.trans (mul_right_cancel₀ hL0 ?_)).symm
-    rw [one_mul, ← hL]
-    exact le_antisymm hLJ (hL ▸ Ideal.mul_le_right)
-  intro y
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-  -- so the denominators of `x` are prime to `J ∩ R`, and some denominator is `1` modulo `J`
-  have hcop : Algebra.denIdeal K (x : K) ⊔ J.comap f = ⊤ := by
-    by_contra h
-    obtain ⟨P, hP, hle⟩ := Ideal.exists_le_maximal _ h
-    obtain ⟨v, hv, rfl⟩ := exists_mem_asIdeal_eq_of_denIdeal_le K S x.property
-      (le_sup_left.trans hle)
-    exact hS v hv (le_sup_right.trans hle)
-  obtain ⟨d, hd, i, hi, hdi⟩ := Submodule.mem_sup.1 ((Ideal.eq_top_iff_one _).1 hcop)
-  obtain ⟨r, hr⟩ := (Algebra.mem_denIdeal_iff K).1 hd
-  have hrx : f r = f d * x := Subtype.ext (by simpa [f] using hr.symm)
-  refine ⟨r, Ideal.Quotient.eq.2 ?_⟩
-  have h1 : f d + f i = 1 := by rw [← map_add, hdi, map_one]
-  rw [hrx, show f d * x - x = -(f i * x) by linear_combination x * h1]
-  exact neg_mem (J.mul_mem_right x hi)
-
-/-- If the Dedekind domain `R` has finite quotients, then so does every ring of `S`-integers. -/
-instance hasFiniteQuotients_integer [Ring.HasFiniteQuotients R] :
-    Ring.HasFiniteQuotients (S.integer K) where
-  finiteQuotient {J} hJ := by
-    have := Ring.HasFiniteQuotients.finiteQuotient (integer_comap_ne_bot K S hJ)
-    exact .of_surjective _ (Ideal.Quotient.lift_surjective_of_surjective (J.comap (algebraMap R _))
-      (f := (Ideal.Quotient.mk J).comp (algebraMap R (S.integer K)))
-      (fun _ h ↦ Ideal.Quotient.eq_zero_iff_mem.2 h)
-      (surjective_algebraMap_integer_quotient K S hJ))
 
 end IsDedekindDomain
