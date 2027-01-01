@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.Predictable.StrictPast
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Topology.Order.Announces
 import Mathlib.Topology.Order.AtTopBotIxx
@@ -35,7 +36,8 @@ to `t` in the set of times strictly before `t`, whether `t` has a predecessor or
 
 The left-limit process of a strongly adapted process whose paths have left limits is predictable,
 for every second-countable time index. In particular this holds for càdlàg processes, and for every
-adapted process in discrete time.
+adapted process in discrete time. Its value at a random time `τ`, on `{τ < ∞}`, is then known
+strictly before `τ`.
 
 The jump of `X` at `t` is `X t - X₋ t`, which is `0` at the least time. The jumps of a strongly
 adapted càdlàg process form a strongly progressive process, and up to any time each path has only
@@ -61,6 +63,9 @@ finitely many jumps of norm larger than a given `c > 0`.
   a path converge to the value of `X₋` at `τ`.
 * `MeasureTheory.StronglyAdapted.isStronglyPredictable_leftLimProcess`: the left-limit process of a
   strongly adapted process whose paths have left limits is predictable.
+* `MeasureTheory.StronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess`: the
+  value of the left-limit process at a random time `τ`, on `{τ < ∞}`, is strongly measurable for
+  the strict past of `τ`.
 * `MeasureTheory.stopIndicator_sub_leftLimProcess`: the jumps of `1_{τ > ⊥} X^τ` are the jumps of
   `X` up to `τ`.
 * `MeasureTheory.StronglyAdapted.isStronglyProgressive_jump`: the jumps of a strongly adapted càdlàg
@@ -357,6 +362,18 @@ theorem StronglyAdapted.isStronglyPredictable_leftLimProcess_of_isCadlag
     (hX : StronglyAdapted 𝓕 X) (hc : ∀ ω, IsCadlag (X · ω)) :
     IsStronglyPredictable 𝓕 (leftLimProcess X) :=
   hX.isStronglyPredictable_leftLimProcess fun ω ↦ (hc ω).tendsto_nhdsLT
+
+/-- The left value `X_{τ-}` of a strongly adapted process `X` whose paths have left limits, at a
+random time `τ` and on `{τ < ∞}`, is strongly measurable for the strict past of `τ`. The time `τ`
+need not be a stopping time. -/
+theorem StronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess [Zero E]
+    (hX : StronglyAdapted 𝓕 X) (hlim : ∀ ω t, ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l))
+    (τ : Ω → WithTop ι) :
+    StronglyMeasurable[𝓕.leftMeasurableSpace τ]
+      ({ω | τ ω < ⊤}.indicator (stoppedValue (leftLimProcess X) τ)) := by
+  simp only [lt_top_iff_ne_top]
+  exact (hX.isStronglyPredictable_leftLimProcess hlim)
+    |>.stronglyMeasurable_indicator_stoppedValue_left τ
 
 end Predictable
 
