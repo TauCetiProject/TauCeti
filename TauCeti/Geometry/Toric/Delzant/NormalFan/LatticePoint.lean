@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Toric.Delzant.NormalFan.Divisor
 import TauCeti.Geometry.Convex.Cone.Saturation
 import TauCeti.Geometry.Toric.Algebraic.Lattice.Dual
 import TauCeti.Geometry.Toric.Delzant.Edge
+import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
 # Lattice points of a smooth polytope generate the dual semigroups of its normal cones
@@ -23,10 +24,11 @@ functions `χ^{m' - m}` generate the coordinate ring `R[σ_m^∨ ∩ M]`.
 
 At a vertex `w` the edge characters `ε_j`, dual to the normals of the facets through `w`, generate
 `σ_w^∨ ∩ M`, and `w + ε_j` is a lattice point of `P`, since the edge leaving `w` along `ε_j` ends
-at a vertex `w + ℓ ε_j` with `ℓ` a positive integer. For a general lattice point `m` the dual
-semigroup also contains the opposites of the edge characters along the face of `m`, and these are
-reached because a positive multiple of every element of `σ_m^∨ ∩ M` is a sum of differences `w - m`
-with `w` a vertex.
+at a vertex `w + ℓ ε_j` with `ℓ` a positive integer
+(`TauCeti.Toric.IsDelzant.add_edgeBasis_mem_facetPolyhedron`). For a general lattice point `m`
+the dual semigroup also contains the opposites of the edge characters along the face of `m`, and
+these are reached because a positive multiple of every element of `σ_m^∨ ∩ M` is a sum of
+differences `w - m` with `w` a vertex.
 
 ## References
 
@@ -51,64 +53,24 @@ namespace IsDelzant
 
 variable (hi : IsIntegralLattice i)
 
-/-- The real extension of an integral character, as a covector, on a lattice vector. -/
-private theorem apply_eq_intCast {y : StrongDual ℝ V} (hy : hi.realCharacter m = y) (n : N) :
-    y (i n) = m n := by
-  rw [← ContinuousLinearMap.coe_coe y, ← hy, IsIntegralLattice.realCharacter_apply]
-
-/-- The edge character `ε_j` at a vertex, dual to the normals of the facets through the vertex. -/
-private def edgeCharacter {w : StrongDual ℝ V} (hw : IsSmoothVertex i u (fun j ↦ (k j : ℝ)) w)
-    (j : activeSet (facetPairing i u) (fun j ↦ (k j : ℝ)) w) : N →+ ℤ :=
-  (hw.basis.coord j).toAddMonoidHom
-
-private theorem edgeCharacter_apply {w : StrongDual ℝ V}
-    (hw : IsSmoothVertex i u (fun j ↦ (k j : ℝ)) w)
-    (j : activeSet (facetPairing i u) (fun j ↦ (k j : ℝ)) w) (n : N) :
-    edgeCharacter hw j n = hw.basis.repr n j :=
-  rfl
-
-private theorem sum_apply_zsmul_edgeCharacter {w : StrongDual ℝ V}
-    (hw : IsSmoothVertex i u (fun j ↦ (k j : ℝ)) w)
-    [Fintype (activeSet (facetPairing i u) (fun j ↦ (k j : ℝ)) w)] (s : N →+ ℤ) :
-    ∑ j : activeSet (facetPairing i u) (fun j ↦ (k j : ℝ)) w, s (u j) • edgeCharacter hw j = s := by
-  refine AddMonoidHom.ext fun n ↦ ?_
-  simpa [edgeCharacter] using
-    DFunLike.congr_fun (hw.basis.sum_dual_apply_smul_coord s.toIntLinearMap) n
-
 variable [Finite ι] (hΔ : IsDelzant i u fun j ↦ (k j : ℝ))
 
 include hΔ in
-/-- The first lattice point on the edge leaving a vertex `w` along `ε_j` lies in the polytope. -/
-private theorem le_add_edgeCharacter_apply {w : StrongDual ℝ V} {n : N →+ ℤ}
+/-- The first lattice point on the edge leaving a vertex `w` along `ε_j` lies in the polytope; here
+`ε_j` is the integral character dual to the normals of the facets through `w`. -/
+private theorem le_add_dualBasisInt_apply {w : StrongDual ℝ V} {n : N →+ ℤ}
     (hwP : w ∈ (facetPolyhedron i u fun j ↦ (k j : ℝ)).extremePoints ℝ)
     (hn : hi.realCharacter n = w)
+    [DecidableEq (activeSet (facetPairing i u) (fun j ↦ (k j : ℝ)) w)]
     (j : activeSet (facetPairing i u) (fun j ↦ (k j : ℝ)) w) (l : ι) :
-    k l ≤ (n + edgeCharacter (hΔ.isSmoothVertex w hwP) j) (u l) := by
-  set hw := hΔ.isSmoothVertex w hwP
-  -- The edge ends at the lattice point `n' = n + t ε_j` with `t` a positive integer.
-  set w' := hΔ.edgeEnd hi ⟨w, hwP⟩ j
-  obtain ⟨n', hn'⟩ := (hΔ.isSmoothVertex _ w'.property).exists_realCharacter_eq hi
-  have ht : 0 < n' (u j) - k j := by
-    have := hΔ.lt_apply_edgeEnd hi (v := ⟨w, hwP⟩) (j := j)
-    rw [apply_eq_intCast hi hn'] at this
-    exact sub_pos.2 (by exact_mod_cast this)
-  have hl : n' (u l) = n (u l) + (n' (u j) - k j) * edgeCharacter hw j (u l) := by
-    have h := DFunLike.congr_fun
-      (hΔ.coe_edgeEnd_eq_add_smul hi (v := ⟨w, hwP⟩) (j := j)) (i (u l))
-    rw [add_apply, smul_apply, smul_eq_mul, IsSmoothVertex.edgeBasis_eq_dualBasis,
-      hi.dualBasis_apply_apply_eq_repr, apply_eq_intCast hi hn', apply_eq_intCast hi hn',
-      apply_eq_intCast hi hn] at h
-    rw [edgeCharacter_apply]
-    exact_mod_cast h
-  have hP {n₀ : N →+ ℤ} {y : StrongDual ℝ V} (hy : hi.realCharacter n₀ = y)
-      (hyP : y ∈ (facetPolyhedron i u fun j ↦ (k j : ℝ)).extremePoints ℝ) : k l ≤ n₀ (u l) :=
-    (hΔ.mem_divisorWeights_polytopeDivisor_iff hi).1
-      ((hΔ.mem_divisorWeights_polytopeDivisor_iff_mem_facetPolyhedron hi hy).2
-        (extremePoints_subset hyP)) l
-  have h₁ := hP hn hwP
-  have h₂ := hP hn' w'.property
-  rw [add_apply]
-  rcases le_or_gt 0 (edgeCharacter hw j (u l)) with h | h <;> nlinarith
+    k l ≤ (n + (hΔ.isSmoothVertex w hwP).basis.dualBasisInt j) (u l) := by
+  have h := mem_facetPolyhedron.1 (hΔ.add_edgeBasis_mem_facetPolyhedron hi (v := ⟨w, hwP⟩)
+    (j := j)) l
+  rw [add_apply, IsSmoothVertex.edgeBasis_eq_dualBasis, hi.dualBasis_apply_apply_eq_repr,
+    hi.apply_eq_of_realCharacter_eq hn] at h
+  rw [add_apply, Module.Basis.dualBasisInt_apply, LinearMap.toAddMonoidHom_coe,
+    Module.Basis.coord_apply]
+  exact_mod_cast h
 
 include hΔ in
 /-- A positive multiple of every element of the dual semigroup of the normal cone at a lattice point
@@ -140,7 +102,7 @@ private theorem dualSemigroup_le_nsmulSaturation (hm : hi.realCharacter m = x)
     refine le_trans ?_ (by simpa using hmin hz)
     obtain ⟨m', hm'⟩ := (hΔ.isSmoothVertex v hv).exists_realCharacter_eq hi
     have h := hφ _ (AddSubmonoid.subset_closure ⟨m', ⟨v, hv, hm'⟩, rfl⟩)
-    rw [apply_eq_intCast hi hm, apply_eq_intCast hi hm']
+    rw [hi.apply_eq_of_realCharacter_eq hm, hi.apply_eq_of_realCharacter_eq hm']
     exact_mod_cast sub_nonneg.1 (by simpa using h)
   simpa using (mem_dualSemigroup hi s).1 hs hmem
 
@@ -183,7 +145,7 @@ theorem closure_image_sub_eq_dualSemigroup (hm : hi.realCharacter m = x)
   have hact {n : N →+ ℤ} {y : StrongDual ℝ V} (hn : hi.realCharacter n = y) {j : ι}
       (hj : j ∈ activeSet (facetPairing i u) (fun j ↦ (k j : ℝ)) y) : n (u j) = k j := by
     have := mem_activeSet_facetPairing.1 hj
-    rwa [apply_eq_intCast hi hn, Int.cast_inj] at this
+    rwa [hi.apply_eq_of_realCharacter_eq hn, Int.cast_inj] at this
   refine le_antisymm (AddSubmonoid.closure_le.2 ?_) fun s hs ↦ ?_
   · rintro _ ⟨n, hn, rfl⟩
     refine (mem_dualSemigroup_normalCone_iff hi).2 fun j hj ↦ ?_
@@ -202,21 +164,23 @@ theorem closure_image_sub_eq_dualSemigroup (hm : hi.realCharacter m = x)
         (hΔ.mem_divisorWeights_polytopeDivisor_iff_mem_facetPolyhedron hi hn).2
           (extremePoints_subset hwP), rfl⟩
   -- The edge characters at `w` lie in `S`, and so do the opposites of those along the face of `m`.
-  have hedge (j) : edgeCharacter hw j ∈ S := by
-    have := add_mem (hmem (hΔ.le_add_edgeCharacter_apply hi hwP hn j)) hmn
-    rwa [show n + edgeCharacter hw j - m + (m - n) = edgeCharacter hw j by abel] at this
+  have hedge (j) : hw.basis.dualBasisInt j ∈ S := by
+    have := add_mem (hmem (hΔ.le_add_dualBasisInt_apply hi hwP hn j)) hmn
+    rwa [show n + hw.basis.dualBasisInt j - m + (m - n) = hw.basis.dualBasisInt j by abel] at this
   have := Fintype.ofFinite (activeSet (facetPairing i u) (fun j ↦ (k j : ℝ)) w)
-  rw [← sum_apply_zsmul_edgeCharacter hw s]
+  rw [← hw.basis.dualBasisInt.sum_repr s]
   refine sum_mem fun j _ ↦ ?_
+  rw [Module.Basis.dualBasisInt_repr_apply, hw.basis_apply]
   rcases le_or_gt 0 (s (u j)) with h | h
   · rw [← Int.toNat_of_nonneg h, natCast_zsmul]
     exact nsmul_mem (hedge j) _
-  · have he : -edgeCharacter hw j ∈ S := by
+  · have he : -hw.basis.dualBasisInt j ∈ S := by
       refine hΔ.mem_closure_of_neg_mem hi hm hx
         ((mem_dualSemigroup_normalCone_iff hi).2 fun l hl ↦ ?_) (by rw [neg_neg]; exact hedge j)
       have hlj : j ≠ ⟨l, hsub hl⟩ := fun hj ↦
         h.not_ge ((mem_dualSemigroup_normalCone_iff hi).1 hs j (hj ▸ hl))
-      rw [neg_apply, edgeCharacter_apply, hw.basis_repr_self ⟨l, hsub hl⟩,
+      rw [neg_apply, Module.Basis.dualBasisInt_apply, LinearMap.toAddMonoidHom_coe,
+        Module.Basis.coord_apply, hw.basis_repr_self ⟨l, hsub hl⟩,
         Finsupp.single_eq_of_ne hlj, neg_zero]
     rw [← neg_neg (s (u j)), neg_smul, ← smul_neg, ← Int.toNat_of_nonneg (neg_nonneg.2 h.le),
       natCast_zsmul]

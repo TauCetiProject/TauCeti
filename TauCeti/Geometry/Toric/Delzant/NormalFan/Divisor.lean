@@ -119,7 +119,7 @@ theorem mem_divisorWeights_polytopeDivisor_iff_mem_facetPolyhedron {m : N →+ �
       x ∈ facetPolyhedron i u fun j ↦ (k j : ℝ) := by
   rw [hΔ.mem_divisorWeights_polytopeDivisor_iff, mem_facetPolyhedron]
   refine forall_congr' fun j ↦ ?_
-  rw [← ContinuousLinearMap.coe_coe x, ← hx, IsIntegralLattice.realCharacter_apply, Int.cast_le]
+  rw [hi.apply_eq_of_realCharacter_eq hx, Int.cast_le]
 
 /-! ### Local Cartier characters -/
 
@@ -134,7 +134,7 @@ theorem toCone_le_normalCone_iff_apply_eq_neg_polytopeDivisor {m : N →+ ℤ} {
   obtain ⟨j, rfl⟩ := (hΔ.facetRayEquiv hi).surjective ρ
   rw [facetRayEquiv_apply, hΔ.toCone_facetRay_le_normalCone_iff hi hxP, mem_activeSet_facetPairing,
     polytopeDivisor_facetRay, neg_neg, primitiveGenerator_facetRay, ← Int.cast_inj (α := ℝ),
-    ← IsIntegralLattice.realCharacter_apply hi, hx, ContinuousLinearMap.coe_coe]
+    hi.apply_eq_of_realCharacter_eq hx]
 
 /-- **Every cone of the normal fan has a local Cartier character among the weights.** For each
 cone `σ` of the normal fan there is a lattice point `m` of the polytope, namely a vertex whose

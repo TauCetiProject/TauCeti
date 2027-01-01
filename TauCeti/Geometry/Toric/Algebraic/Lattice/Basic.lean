@@ -692,6 +692,12 @@ theorem mem_weightLattice {x : StrongDual ℝ V} :
 
 namespace IsIntegralLattice
 
+/-- A covector that is the real extension of an integral character `m` takes the integer value
+`m n` at each lattice vector `i n`. -/
+theorem apply_eq_of_realCharacter_eq {m : N →+ ℤ} {y : StrongDual ℝ V}
+    (hy : h.realCharacter m = y) (n : N) : y (i n) = m n := by
+  rw [← ContinuousLinearMap.coe_coe y, ← hy, realCharacter_apply]
+
 /-- The basis of `V* = StrongDual ℝ V` dual to the real basis `i ∘ b` of `V` attached to an
 integral basis `b` of `N`. -/
 noncomputable def dualBasis (b : Basis κ ℤ N) : Basis κ ℝ (StrongDual ℝ V) :=
