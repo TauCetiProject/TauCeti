@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Contractible
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.TheoremA
 import TauCeti.CategoryTheory.Exact.QConstruction.Opposite
+import TauCeti.CategoryTheory.Localization.Subobject
 
 /-!
 # Isomorphisms in the comma categories of a Q-construction
@@ -105,11 +106,13 @@ namespace IsoUnder
 /-- The object of `IsoUnder hF V` given by an isomorphism `V ≅ F X` in `Q(D)`. -/
 @[expose, simps obj]
 noncomputable def mk (X : (abelian A).QConstruction) (e : V ≅ (map hF).obj X) : IsoUnder hF V :=
-  ⟨StructuredArrow.mk e.hom, inferInstanceAs (IsIso e.hom)⟩
+  ⟨StructuredArrow.mk e.hom, (MorphismProperty.structuredArrowObj_iff _ _).2
+    ((MorphismProperty.isomorphisms.iff _).2 e.isIso_hom)⟩
 
 /-- The Q-morphism `V ⟶ F X` of an object of `IsoUnder hF V` is an isomorphism. -/
 instance (Y : IsoUnder hF V) : IsIso Y.obj.hom :=
-  Y.property
+  (MorphismProperty.isomorphisms.iff _).1 ((MorphismProperty.structuredArrowObj_iff _ _).1
+    Y.property)
 
 variable (V) in
 /-- The inclusion of `IsoUnder hF V` in the comma category. -/
@@ -239,7 +242,8 @@ noncomputable def toIsoUnder : (abelian P.FullSubcategory).QConstruction ⥤ Iso
   ObjectProperty.lift _ ((map (isConflationExact_abelian P.ι)).toStructuredArrow V (map hF)
     (fun Y ↦ (ofIso (hV.iso ((hP _).2 Y.obj.property))).hom) fun {_ Z} _ ↦
       (subsingleton_hom_of_isZero _ ((hP _).2 Z.obj.property)).elim _ _)
-    fun _ ↦ inferInstanceAs (IsIso (ofIso _).hom)
+    fun _ ↦ (MorphismProperty.structuredArrowObj_iff _ _).2
+      ((MorphismProperty.isomorphisms.iff _).2 (ofIso _).isIso_hom)
 
 /-- On the underlying objects of `Q(A)`, the functor `toIsoUnder` is the inclusion of `Q(P)`. -/
 @[simp]
@@ -345,8 +349,9 @@ theorem structuredArrowZeroHomotopyEquiv_toFun :
   rw [Functor.classifyingSpaceMap_comp, TopCat.hom_comp,
     ← isoUnderHomotopyEquivOfIsLocalization_toFun.{w, v, u} hL P V,
     structuredArrowZeroHomotopyEquiv]
-  exact ContinuousMap.ext fun x ↦ congrArg (isoUnderHomotopyEquivOfIsLocalization.{w, v, u} hL P V)
-    (Equivalence.classifyingSpaceHomotopyEquiv_apply _ x)
+  ext x
+  rw [ContinuousMap.HomotopyEquiv.trans_apply, Equivalence.classifyingSpaceHomotopyEquiv_apply,
+    Functor.asEquivalence_functor, ContinuousMap.comp_apply]
 
 end IsLocalization
 
