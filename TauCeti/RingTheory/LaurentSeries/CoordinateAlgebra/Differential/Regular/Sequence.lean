@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Derivation.ConormalSequence
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
-import TauCeti.RingTheory.Derivation.Comp
 import TauCeti.Topology.Algebra.Group.FirstCountable
 
 /-!
@@ -258,27 +257,9 @@ theorem hausdorffReduction_regularIdeal_hom_ext [T2Space M]
   have hπ := CompletedDifferential.linearMap_ext_of_continuous
     (φ := φ.toLinearMap.restrictScalars 𝒜 ∘ₗ π.toLinearMap)
     (ψ := ψ.toLinearMap.restrictScalars 𝒜 ∘ₗ π.toLinearMap)
-    (φ.continuous.comp π.continuous) (ψ.continuous.comp π.continuous) (by simpa [π] using h)
+    ((φ.continuous.comp π.continuous).congr fun ξ ↦ by simp)
+    ((ψ.continuous.comp π.continuous).congr fun ξ ↦ by simp) (by simpa [π] using h)
   simpa [π] using congr($hπ ξ)
-
-omit [TopologicalSpace M] in
-private theorem smulCommClass_of_isScalarTower : SMulCommClass k 𝒜 M :=
-  have : IsScalarTower k 𝒜 M := .to₁₂₄ k 𝒜 𝒜₀ M
-  IsScalarTower.to_smulCommClass
-
-omit [TopologicalSpace M] in
-/-- The restriction of a derivation `D` of `A` along the section `A ⧸ I → A`. -/
-private def restrictSection (D : Derivation k 𝒜 M) : Derivation k 𝒜₀ M :=
-  have := smulCommClass_of_isScalarTower (ι := ι) (k := k) (M := M)
-  (regularSection ι k).derivationComp (LinearMap.id (M := M)) (fun f m ↦ by
-    rw [LinearMap.id_apply, LinearMap.id_apply, ← quotient_mk_smul_of_isScalarTower
-      (I := regularIdeal ι k), mk_regularSection]) D
-
-omit [TopologicalSpace M] in
-private theorem restrictSection_apply (D : Derivation k 𝒜 M) (f : 𝒜₀) :
-    restrictSection D f = D (regularSection ι k f) :=
-  have := smulCommClass_of_isScalarTower (ι := ι) (k := k) (M := M)
-  AlgHom.derivationComp_apply ..
 
 variable [ContinuousAdd M] [T1Space M]
 
@@ -290,15 +271,15 @@ by `D` and of a map on the Kähler differentials of `A ⧸ I`. For Hausdorff mod
 `TauCeti.LaurentCoordinateAlgebra.hausdorffReduction_regularIdeal_hom_ext`. -/
 def regularLift (D : Derivation k 𝒜 M) (hD : Continuous D) :
     HausdorffReduction (regularIdeal ι k) Ω →L[𝒜₀] M :=
-  (HausdorffConormal.ofDerivation D hD).comp (regularRetraction ι k) +
-    { toLinearMap := (restrictSection D).liftKaehlerDifferential ∘ₗ regularRestriction ι k
-      cont := continuous_comp_regularRestriction (restrictSection D).liftKaehlerDifferential }
+  HausdorffConormal.liftDifferential (σ := regularSection ι k) mk_regularSection D hD
+    (regularRetraction ι k) (regularRestriction ι k) fun g ↦ continuous_comp_regularRestriction g
 
 /-- The factorization of `D` sends the class of `df` to `D f`. -/
 @[simp]
 theorem regularLift_mk_d (D : Derivation k 𝒜 M) (hD : Continuous D) (f : 𝒜) :
     regularLift D hD (mk _ (d ι k f)) = D f := by
-  simp [regularLift, HausdorffConormal.sectionDerivation_apply, restrictSection_apply]
+  rw [regularLift, HausdorffConormal.liftDifferential_mk (d := d ι k) mk_regularSection D hD
+    regularRestriction_mk_d _ regularRetraction_mk_d]
 
 end Lift
 

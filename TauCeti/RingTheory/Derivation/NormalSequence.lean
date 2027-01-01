@@ -118,8 +118,10 @@ def sectionDerivation : Derivation k A (HausdorffConormal I) :=
 /-- The value of the derivation defined by a section. -/
 theorem sectionDerivation_apply (a : A) :
     sectionDerivation σ hσ a =
-      mk I ⟨a - σ (Ideal.Quotient.mk I a), Ideal.Quotient.eq.1 (hσ _).symm⟩ :=
-  (rfl)
+      mk I ⟨a - σ (Ideal.Quotient.mk I a), Ideal.Quotient.eq.1 (hσ _).symm⟩ := by
+  rw [sectionDerivation, Derivation.coe_mk', LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    ContinuousLinearMap.coe_coe]
+  exact congrArg (mk I) (Subtype.ext (diffToIdealOfQuotientCompEq_apply ..))
 
 /-- The derivation defined by a section is the projection to the conormal module on `I`. -/
 @[simp]
@@ -188,9 +190,10 @@ normal component of a continuous derivation `A → N`. -/
 theorem toNormal_surjective {σ : A ⧸ I →ₐ[k] A} (hσ : ∀ x, Ideal.Quotient.mk I (σ x) = x)
     (hcont : Continuous σ) : Function.Surjective (toNormal k I N) := by
   intro φ
+  have h : Continuous fun a ↦ φ (HausdorffConormal.sectionDerivation σ hσ a) :=
+    φ.continuous.comp (HausdorffConormal.continuous_sectionDerivation σ hσ hcont)
   refine ⟨⟨(φ.toLinearMap.restrictScalars A).compDer (HausdorffConormal.sectionDerivation σ hσ),
-    mem_continuousDerivationSubmodule.2 <|
-      φ.continuous.comp (HausdorffConormal.continuous_sectionDerivation σ hσ hcont)⟩, ?_⟩
+    mem_continuousDerivationSubmodule.2 <| h.congr fun a ↦ by simp⟩, ?_⟩
   refine HausdorffReduction.hom_ext fun x ↦ ?_
   simp
 
@@ -199,17 +202,18 @@ end Normal
 variable [IsScalarTower k (A ⧸ I) N] [ContinuousConstSMul (A ⧸ I) N]
 
 omit [IsTopologicalRing A] in
-/-- The inflation of a continuous derivation of `A ⧸ I` to a continuous derivation of `A`. It is the
-inclusion of the vector fields along the subspace defined by `I`. -/
+/-- The inflation of a continuous derivation of `A ⧸ I` to a continuous derivation of `A`, the
+restriction of Mathlib's `Derivation.compAlgebraMapL`. It is the inclusion of the vector fields on
+the subspace `Y` defined by `I` into the vector fields on `X` along `Y`. -/
 def inflation :
     continuousDerivationSubmodule k (A ⧸ I) N →ₗ[A] continuousDerivationSubmodule k A N where
   toFun D :=
     have h : Continuous fun a ↦ D.val (Ideal.Quotient.mk I a) :=
       (mem_continuousDerivationSubmodule.1 D.property).comp continuous_quot_mk
-    ⟨D.val.compAlgebraMap A, mem_continuousDerivationSubmodule.2 <| h.congr fun a ↦ by
-      rw [Derivation.compAlgebraMap_apply, Ideal.Quotient.algebraMap_eq]⟩
-  map_add' _ _ := Subtype.ext <| Derivation.ext fun _ ↦ by simp
-  map_smul' a D := Subtype.ext <| Derivation.ext fun b ↦ by simp
+    ⟨(Derivation.compAlgebraMapL k A (A ⧸ I) N).restrictScalars A D.val,
+      mem_continuousDerivationSubmodule.2 <| h.congr fun a ↦ by simp⟩
+  map_add' _ _ := Subtype.ext (map_add _ _ _)
+  map_smul' _ _ := Subtype.ext (map_smul _ _ _)
 
 omit [IsTopologicalRing A] in
 /-- The inflation of `D` sends `a` to the value of `D` at the class of `a`. -/

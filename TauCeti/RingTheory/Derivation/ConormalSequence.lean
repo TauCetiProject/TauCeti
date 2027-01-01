@@ -45,6 +45,8 @@ This is the topological form of the split conormal sequence of a quotient with a
 
 * `TauCeti.HausdorffConormal.toDifferential`: the map `[x] ↦ [dx]`.
 * `TauCeti.HausdorffConormal.kaehlerSection`: the map `dx ↦ [d (σ x)]`.
+* `TauCeti.HausdorffConormal.liftDifferential`: the factorization of a continuous derivation through
+  the reduction of `Ω` defined by a splitting.
 
 ## Main results
 
@@ -113,20 +115,35 @@ section Section
 
 variable (σ : A ⧸ I →ₐ[k] A) (hσ : ∀ x, Ideal.Quotient.mk I (σ x) = x)
 
+/-- The map `dx ↦ D (σ x)` from the differentials of `A ⧸ I` defined by a derivation `D` of `A` and
+a section `σ` of the projection `A → A ⧸ I`. -/
+private def kaehlerLift {N : Type*} [AddCommGroup N] [Module k N] [Module A N] [Module (A ⧸ I) N]
+    [IsScalarTower k (A ⧸ I) N] [IsScalarTower A (A ⧸ I) N] (D : Derivation k A N) :
+    Ω[(A ⧸ I)⁄k] →ₗ[A ⧸ I] N :=
+  have : IsScalarTower k A N := .to₁₂₄ k A (A ⧸ I) N
+  have : SMulCommClass k A N := IsScalarTower.to_smulCommClass
+  (σ.derivationComp (LinearMap.id (M := N)) (fun x n ↦ by
+    rw [LinearMap.id_apply, LinearMap.id_apply, ← quotient_mk_smul_of_isScalarTower (I := I), hσ])
+      D).liftKaehlerDifferential
+
+omit [TopologicalSpace A] [IsTopologicalRing A] in
+private theorem kaehlerLift_D {N : Type*} [AddCommGroup N] [Module k N] [Module A N]
+    [Module (A ⧸ I) N] [IsScalarTower k (A ⧸ I) N] [IsScalarTower A (A ⧸ I) N]
+    (D : Derivation k A N) (x : A ⧸ I) :
+    kaehlerLift σ hσ D (KaehlerDifferential.D k (A ⧸ I) x) = D (σ x) := by
+  simp [kaehlerLift]
+
 /-- The map `dx ↦ [d (σ x)]` from the differentials of `A ⧸ I` to the Hausdorff reduction of `Ω`
 modulo `I` defined by a section `σ` of the projection `A → A ⧸ I`. -/
 def kaehlerSection : Ω[(A ⧸ I)⁄k] →ₗ[A ⧸ I] HausdorffReduction I Ω :=
-  (σ.derivationComp .id (fun x ω ↦ by
-    rw [LinearMap.id_apply, LinearMap.id_apply, ← quotient_mk_smul_of_isScalarTower (I := I), hσ])
-      ((mk I : Ω →L[A] _).toLinearMap.compDer d)).liftKaehlerDifferential
+  kaehlerLift σ hσ ((mk I : Ω →L[A] _).toLinearMap.compDer d)
 
 omit [TopologicalSpace A] [IsTopologicalRing A] in
 /-- The map defined by a section `σ` sends `dx` to the class of `d (σ x)`. -/
 @[simp]
 theorem kaehlerSection_D (x : A ⧸ I) :
     kaehlerSection d σ hσ (KaehlerDifferential.D k (A ⧸ I) x) = mk I (d (σ x)) := by
-  rw [kaehlerSection, Derivation.liftKaehlerDifferential_comp_D, AlgHom.derivationComp_apply,
-    LinearMap.id_apply, LinearMap.compDer_apply, ContinuousLinearMap.coe_coe]
+  rw [kaehlerSection, kaehlerLift_D, LinearMap.compDer_apply, ContinuousLinearMap.coe_coe]
 
 variable {d σ}
 
@@ -160,7 +177,8 @@ theorem toDifferential_add_kaehlerSection
     (((toDifferential I d hd).toLinearMap ∘ₗ ρ.toLinearMap +
       kaehlerSection d σ hσ ∘ₗ r).restrictScalars A) ∘ₗ (mk I : Ω →L[A] _).toLinearMap
   have hF : Continuous F :=
-    (((toDifferential I d hd).continuous.comp ρ.continuous).add hrc).comp (mk I).continuous
+    ((((toDifferential I d hd).continuous.comp ρ.continuous).add hrc).comp
+      (mk I).continuous).congr fun ξ ↦ by simp [F]
   have h : Set.EqOn F (mk I : Ω →L[A] _).toLinearMap (Submodule.span A (Set.range d)) := by
     refine LinearMap.eqOn_span ?_
     rintro _ ⟨a, rfl⟩
@@ -177,6 +195,39 @@ theorem exact_toDifferential (hdense : Dense (Submodule.span A (Set.range d) : S
     Function.Exact (toDifferential I d hd) r := fun ω ↦
   ⟨fun h ↦ ⟨ρ ω, by simpa [h] using toDifferential_add_kaehlerSection hd hσ hdense hr hrc hρ ω⟩,
     fun ⟨c, hc⟩ ↦ hc ▸ apply_toDifferential_eq_zero d hd hr c⟩
+
+section Lift
+
+variable {N : Type*} [AddCommGroup N] [Module k N] [Module A N] [Module (A ⧸ I) N]
+  [IsScalarTower k (A ⧸ I) N] [IsScalarTower A (A ⧸ I) N] [TopologicalSpace N] [ContinuousAdd N]
+  [T1Space N]
+
+/-- **The factorization of a continuous derivation through the reduction of `Ω`** defined by a
+splitting of the conormal sequence: the sum of `ρ`, followed by the functional on the conormal
+module defined by `D`, and of `r`, followed by the map `dx ↦ D (σ x)`. If `ρ` sends `[da]` to
+`[a - σ (a mod I)]` and `r` sends `[da]` to the differential of the class of `a`, it sends `[da]` to
+`D a` (`TauCeti.HausdorffConormal.liftDifferential_mk`). The hypothesis on `r` is the continuity for
+the discrete topology on `Ω[(A ⧸ I)⁄k]`, tested on the linear maps to `N`. -/
+def liftDifferential (D : Derivation k A N) (hD : Continuous D)
+    (ρ : HausdorffReduction I Ω →L[A ⧸ I] HausdorffConormal I)
+    (r : HausdorffReduction I Ω →ₗ[A ⧸ I] Ω[(A ⧸ I)⁄k])
+    (hrc : ∀ g : Ω[(A ⧸ I)⁄k] →ₗ[A ⧸ I] N, Continuous fun ω ↦ g (r ω)) :
+    HausdorffReduction I Ω →L[A ⧸ I] N :=
+  (ofDerivation D hD).comp ρ +
+    { toLinearMap := kaehlerLift σ hσ D ∘ₗ r
+      cont := hrc (kaehlerLift σ hσ D) }
+
+omit [IsScalarTower k A Ω] in
+/-- The factorization of `D` sends the class of `da` to `D a`. -/
+theorem liftDifferential_mk (D : Derivation k A N) (hD : Continuous D)
+    {r : HausdorffReduction I Ω →ₗ[A ⧸ I] Ω[(A ⧸ I)⁄k]}
+    (hr : ∀ a, r (mk I (d a)) = KaehlerDifferential.D k (A ⧸ I) (Ideal.Quotient.mk I a))
+    (hrc : ∀ g : Ω[(A ⧸ I)⁄k] →ₗ[A ⧸ I] N, Continuous fun ω ↦ g (r ω))
+    (hρ : ∀ a, ρ (mk I (d a)) = sectionDerivation σ hσ a) (a : A) :
+    liftDifferential hσ D hD ρ r hrc (mk I (d a)) = D a := by
+  simp [liftDifferential, hρ, hr, sectionDerivation_apply, kaehlerLift_D]
+
+end Lift
 
 end Section
 
