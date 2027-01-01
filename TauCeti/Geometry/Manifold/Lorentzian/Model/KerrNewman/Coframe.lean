@@ -38,8 +38,8 @@ The parameter `e` enters `Δ_r` through `Ξ²e²`. Some authors write `Q²` in i
 * `TauCeti.Manifold.knadsPotential`: the potential `A`.
 * `TauCeti.Manifold.knadsCarterVector`: the vector `(r² + a²) ∂_t + a ∂_φ`, on which `α` is `ρ²`
   and `β` vanishes.
-* `TauCeti.Manifold.knadsAxialVector`: the vector `a sin² θ ∂_t + ∂_φ`, on which `α` vanishes and
-  `β` is `-ρ²`.
+* `TauCeti.Manifold.knadsCarterAngularVector`: the vector `a sin² θ ∂_t + ∂_φ`, on which `α`
+  vanishes and `β` is `-ρ²`.
 
 ## Main results
 
@@ -216,27 +216,30 @@ theorem knadsBeta_knadsCarterVector : knadsBeta a x (knadsCarterVector a x) = 0 
 /-- The vector `a sin² θ ∂_t + ∂_φ` at the point `x = (t, r, θ, φ)`, on which `α` vanishes and `β`
 is `-ρ²`. With `(r² + a²) ∂_t + a ∂_φ` it spans the plane of `∂_t` and `∂_φ` where `ρ² ≠ 0`. Read in
 Kerr-star coordinates it is `a sin² θ ∂_v + ∂_{φ_*}`. -/
-def knadsAxialVector : EuclideanSpace ℝ (Fin 4) :=
+def knadsCarterAngularVector : EuclideanSpace ℝ (Fin 4) :=
   !₂[a * sin (x 2) ^ 2, 0, 0, 1]
 
-@[simp] theorem knadsAxialVector_zero : knadsAxialVector a x 0 = a * sin (x 2) ^ 2 := (rfl)
+@[simp] theorem knadsCarterAngularVector_zero :
+    knadsCarterAngularVector a x 0 = a * sin (x 2) ^ 2 := (rfl)
 
-@[simp] theorem knadsAxialVector_one : knadsAxialVector a x 1 = 0 := (rfl)
+@[simp] theorem knadsCarterAngularVector_one : knadsCarterAngularVector a x 1 = 0 := (rfl)
 
-@[simp] theorem knadsAxialVector_two : knadsAxialVector a x 2 = 0 := (rfl)
+@[simp] theorem knadsCarterAngularVector_two : knadsCarterAngularVector a x 2 = 0 := (rfl)
 
-@[simp] theorem knadsAxialVector_three : knadsAxialVector a x 3 = 1 := (rfl)
+@[simp] theorem knadsCarterAngularVector_three : knadsCarterAngularVector a x 3 = 1 := (rfl)
 
 /-- The covector `α` vanishes on `a sin² θ ∂_t + ∂_φ`. -/
 @[simp high] -- before `knadsAlpha_apply`, which expands the pairing into coordinates
-theorem knadsAlpha_knadsAxialVector : knadsAlpha a x (knadsAxialVector a x) = 0 := by
-  rw [knadsAlpha_apply, knadsAxialVector_zero, knadsAxialVector_three, mul_one, sub_self]
+theorem knadsAlpha_knadsCarterAngularVector :
+    knadsAlpha a x (knadsCarterAngularVector a x) = 0 := by
+  rw [knadsAlpha_apply, knadsCarterAngularVector_zero, knadsCarterAngularVector_three, mul_one,
+    sub_self]
 
 /-- The covector `β` takes the value `-ρ²` on `a sin² θ ∂_t + ∂_φ`. -/
 @[simp high] -- before `knadsBeta_apply`, which expands the pairing into coordinates
-theorem knadsBeta_knadsAxialVector :
-    knadsBeta a x (knadsAxialVector a x) = -knadsRhoSq a (x 1) (x 2) := by
-  rw [knadsBeta_apply, knadsAxialVector_zero, knadsAxialVector_three,
+theorem knadsBeta_knadsCarterAngularVector :
+    knadsBeta a x (knadsCarterAngularVector a x) = -knadsRhoSq a (x 1) (x 2) := by
+  rw [knadsBeta_apply, knadsCarterAngularVector_zero, knadsCarterAngularVector_three,
     sq_add_sq_eq_knadsRhoSq_add a (x 1) (x 2)]
   ring
 
@@ -303,7 +306,7 @@ theorem contDiff_knadsCarterVector : ContDiff ℝ k (knadsCarterVector a) := by
   simpa [contDiff_euclidean, Fin.forall_fin_succ, contDiff_const] using h
 
 @[fun_prop]
-theorem contDiff_knadsAxialVector : ContDiff ℝ k (knadsAxialVector a) := by
+theorem contDiff_knadsCarterAngularVector : ContDiff ℝ k (knadsCarterAngularVector a) := by
   have h : ContDiff ℝ k fun x : EuclideanSpace ℝ (Fin 4) ↦ a * sin (x 2) ^ 2 := by fun_prop
   simpa [contDiff_euclidean, Fin.forall_fin_succ, contDiff_const] using h
 

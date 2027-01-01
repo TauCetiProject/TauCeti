@@ -297,7 +297,7 @@ theorem nondegenerate_toBilinForm_knadsMetric_iff :
   · -- A vanishing factor puts `∂_r`, `∂_θ` or `a sin² θ ∂_t + ∂_φ` in the kernel.
     have h1 := mt (h.1 (EuclideanSpace.single 1 1)) (by simp)
     have h2 := mt (h.1 (EuclideanSpace.single 2 1)) (by simp)
-    have h3 := mt (h.1 (knadsAxialVector a x)) fun h0 ↦ by simpa using congr($h0 3)
+    have h3 := mt (h.1 (knadsCarterAngularVector a x)) fun h0 ↦ by simpa using congr($h0 3)
     simp only [ContinuousLinearMap.toBilinForm_apply, knadsMetric_apply] at h1 h2 h3
     refine ⟨fun h0 ↦ h3 ?_, fun h0 ↦ h1 ?_, fun h0 ↦ h1 ?_, fun h0 ↦ h2 ?_, fun h0 ↦ h3 ?_⟩ <;>
       intro w <;> simp [h0]

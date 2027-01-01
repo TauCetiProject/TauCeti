@@ -80,7 +80,7 @@ local notation "E₄" => EuclideanSpace ℝ (Fin 4)
 `e₀ = Ξ((r² + a²) ∂_t + a ∂_φ)`, `e₁ = ∂_r`, `e₂ = ∂_θ`, `e₃ = Ξ(a sin² θ ∂_t + ∂_φ)`. -/
 def knadsFrame (a Λ : ℝ) (i : Fin 4) (x : EuclideanSpace ℝ (Fin 4)) : EuclideanSpace ℝ (Fin 4) :=
   ![knadsXi a Λ • knadsCarterVector a x, EuclideanSpace.single 1 1, EuclideanSpace.single 2 1,
-    knadsXi a Λ • knadsAxialVector a x] i
+    knadsXi a Λ • knadsCarterAngularVector a x] i
 
 /-- The values `g(eᵢ, eᵢ)` of the Kerr–Newman–(anti-)de Sitter metric on the frame `knadsFrame`, as
 functions of `r` and `θ`: `-ρ²Δ_r`, `ρ²/Δ_r`, `ρ²/Δ_θ` and `ρ²Δ_θ sin² θ`. -/
@@ -103,7 +103,7 @@ variable (a Λ) (x : EuclideanSpace ℝ (Fin 4))
 @[simp] theorem knadsFrame_two : knadsFrame a Λ 2 x = EuclideanSpace.single 2 1 := (rfl)
 
 @[simp] theorem knadsFrame_three :
-    knadsFrame a Λ 3 x = knadsXi a Λ • knadsAxialVector a x := (rfl)
+    knadsFrame a Λ 3 x = knadsXi a Λ • knadsCarterAngularVector a x := (rfl)
 
 /-- Only `e₁` has an `r`-component. -/
 theorem knadsFrame_apply_one (i : Fin 4) : knadsFrame a Λ i x 1 = if i = 1 then 1 else 0 := by
@@ -116,10 +116,14 @@ theorem knadsFrame_apply_two (i : Fin 4) : knadsFrame a Λ i x 2 = if i = 2 then
 @[fun_prop]
 theorem contDiff_knadsFrame {k : ℕ∞ω} (i : Fin 4) : ContDiff ℝ k (knadsFrame a Λ i) := by
   fin_cases i
-  · exact contDiff_knadsCarterVector.const_smul _
-  · exact contDiff_const
-  · exact contDiff_const
-  · exact contDiff_knadsAxialVector.const_smul _
+  · simp only [Fin.zero_eta, funext (knadsFrame_zero a Λ)]
+    exact contDiff_knadsCarterVector.const_smul _
+  · simp only [Fin.mk_one, funext (knadsFrame_one a Λ)]
+    exact contDiff_const
+  · simp only [Fin.reduceFinMk, funext (knadsFrame_two a Λ)]
+    exact contDiff_const
+  · simp only [Fin.reduceFinMk, funext (knadsFrame_three a Λ)]
+    exact contDiff_knadsCarterAngularVector.const_smul _
 
 /-- The frame `knadsFrame` is linearly independent where `Ξ` and `ρ²` do not vanish. -/
 theorem linearIndependent_knadsFrame (hΞ : knadsXi a Λ ≠ 0)
@@ -132,8 +136,8 @@ theorem linearIndependent_knadsFrame (hΞ : knadsXi a Λ ≠ 0)
   have h1 := congr($hc 1)
   have h2 := congr($hc 2)
   have h3 := congr(knadsBeta a x $hc)
-  simp only [map_add, map_smul, knadsAlpha_knadsCarterVector, knadsAlpha_knadsAxialVector,
-    knadsBeta_knadsCarterVector, knadsBeta_knadsAxialVector] at h0 h3
+  simp only [map_add, map_smul, knadsAlpha_knadsCarterVector, knadsAlpha_knadsCarterAngularVector,
+    knadsBeta_knadsCarterVector, knadsBeta_knadsCarterAngularVector] at h0 h3
   simp [hΞ, hρ] at h0 h1 h2 h3
   intro i
   fin_cases i <;> simpa
@@ -297,6 +301,18 @@ theorem mvfderiv_comp_apply_knadsFrameField {f : ℝ → ℝ → ℝ} {x : U}
 
 /-! ### The brackets of the frame -/
 
+/-- The derivative of a vector field on `ℝ⁴` whose components are a function `f`, `0`, `0` and a
+constant, as for the vector fields `e₀` and `e₃` of the frame. -/
+private theorem fderiv_apply_of_forall_apply_eq {F : E₄ → E₄} {f : E₄ → ℝ} {f' : E₄ →L[ℝ] ℝ}
+    {c : ℝ} {x : E₄} (h0 : ∀ y, F y 0 = f y) (h1 : ∀ y, F y 1 = 0) (h2 : ∀ y, F y 2 = 0)
+    (h3 : ∀ y, F y 3 = c) (hf : HasFDerivAt f f' x) (v : E₄) :
+    fderiv ℝ F x v = f' v • EuclideanSpace.single 0 1 := by
+  have hF : F = fun y ↦ f y • EuclideanSpace.single (0 : Fin 4) (1 : ℝ) +
+      c • EuclideanSpace.single (3 : Fin 4) (1 : ℝ) := by
+    ext y m
+    fin_cases m <;> simp [h0, h1, h2, h3]
+  rw [hF, ((hf.smul_const _).add_const _).fderiv, ContinuousLinearMap.smulRight_apply]
+
 private theorem fderiv_knadsFrame (i : Fin 4) (x v : E₄) :
     fderiv ℝ (knadsFrame a Λ i) x v =
       ![knadsXi a Λ * (2 * x 1 * v 1), 0, 0,
@@ -306,32 +322,17 @@ private theorem fderiv_knadsFrame (i : Fin 4) (x v : E₄) :
   have h2 : HasFDerivAt (fun y : E₄ ↦ y 2) (EuclideanSpace.proj 2 : E₄ →L[ℝ] ℝ) x :=
     (EuclideanSpace.proj 2 : E₄ →L[ℝ] ℝ).hasFDerivAt
   fin_cases i
-  · have h : knadsFrame a Λ 0 = fun y ↦ (knadsXi a Λ * (y 1 ^ 2 + a ^ 2)) •
-        EuclideanSpace.single (0 : Fin 4) (1 : ℝ) +
-          (knadsXi a Λ * a) • EuclideanSpace.single (3 : Fin 4) (1 : ℝ) := by
-      ext y m
-      fin_cases m <;> simp
-    have hd := (((((hasDerivAt_pow 2 (x 1)).comp_hasFDerivAt x h1).add_const
-      (a ^ 2)).const_mul (knadsXi a Λ)).smul_const
-        (EuclideanSpace.single (0 : Fin 4) (1 : ℝ))).add_const
-          ((knadsXi a Λ * a) • EuclideanSpace.single (3 : Fin 4) (1 : ℝ))
-    simp only [Fin.zero_eta, h]
-    refine (congr($(hd.fderiv) v)).trans ?_
+  · have hd := (((hasDerivAt_pow 2 (x 1)).comp_hasFDerivAt x h1).add_const
+      (a ^ 2)).const_mul (knadsXi a Λ)
+    refine (fderiv_apply_of_forall_apply_eq (c := knadsXi a Λ * a) (by simp) (by simp) (by simp)
+      (by simp) hd v).trans ?_
     simp [mul_assoc]
-  · have h : knadsFrame a Λ 1 = fun _ ↦ EuclideanSpace.single 1 1 := funext (knadsFrame_one a Λ)
-    simp [h]
-  · have h : knadsFrame a Λ 2 = fun _ ↦ EuclideanSpace.single 2 1 := funext (knadsFrame_two a Λ)
-    simp [h]
-  · have h : knadsFrame a Λ 3 = fun y ↦ (knadsXi a Λ * (a * sin (y 2) ^ 2)) •
-        EuclideanSpace.single (0 : Fin 4) (1 : ℝ) +
-          knadsXi a Λ • EuclideanSpace.single (3 : Fin 4) (1 : ℝ) := by
-      ext y m
-      fin_cases m <;> simp
-    have hd := (((((hasDerivAt_sin (x 2)).pow 2).comp_hasFDerivAt x h2).const_mul
-      a).const_mul (knadsXi a Λ)).smul_const (EuclideanSpace.single (0 : Fin 4) (1 : ℝ))
-        |>.add_const (knadsXi a Λ • EuclideanSpace.single (3 : Fin 4) (1 : ℝ))
-    simp only [Fin.reduceFinMk, h]
-    refine (congr($(hd.fderiv) v)).trans ?_
+  · simp [funext (knadsFrame_one a Λ)]
+  · simp [funext (knadsFrame_two a Λ)]
+  · have hd := ((((hasDerivAt_sin (x 2)).pow 2).comp_hasFDerivAt x h2).const_mul
+      a).const_mul (knadsXi a Λ)
+    refine (fderiv_apply_of_forall_apply_eq (c := knadsXi a Λ) (by simp) (by simp) (by simp)
+      (by simp) hd v).trans ?_
     simp [mul_assoc]
 
 /-- The frame has the structure coefficients `Γᵢⱼˡ - Γⱼᵢˡ`. -/
@@ -379,7 +380,9 @@ private theorem hasDerivAt_knadsFrameSq_radius {r θ : ℝ} (hΔ : knadsDeltaR M
         2 * r / knadsDeltaTheta a Λ θ, 2 * r * knadsDeltaTheta a Λ θ * sin θ ^ 2] j) r := by
   have hX := (hasDerivAt_knadsDeltaR M a e Λ r).differentiableAt.hasDerivAt
   have hQ := hasDerivAt_knadsRhoSq_radius a r θ
+  simp only [knadsFrameSq_def]
   fin_cases j
+  all_goals simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.cons_val]
   · exact (hQ.mul hX).neg
   · exact hQ.div hX hΔ
   · exact hQ.div_const _
@@ -400,7 +403,9 @@ private theorem hasDerivAt_knadsFrameSq_angle {r θ : ℝ} (hΔ : knadsDeltaThet
   have hQ := hasDerivAt_knadsRhoSq_angle a r θ
   have hS : HasDerivAt (fun θ ↦ sin θ ^ 2) (2 * sin θ * cos θ) θ := by
     exact ((hasDerivAt_sin θ).pow 2).congr_deriv (by simp)
+  rw [funext (knadsFrameSq_def M a e Λ j r)]
   fin_cases j
+  all_goals simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.cons_val]
   · exact ((hQ.mul_const _).neg).congr_deriv (by simp)
   · exact hQ.div_const _
   · exact hQ.div hY hΔ

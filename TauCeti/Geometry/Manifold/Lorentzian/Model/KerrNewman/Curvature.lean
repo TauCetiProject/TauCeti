@@ -118,6 +118,7 @@ private theorem hasDerivAt_knadsConnectionCoeff_radius (hρ : knadsRhoSq a r θ 
   have hv := (hX.mul hu).const_mul (a * sin θ ^ 2 * knadsDeltaTheta a Λ θ)
   simp only [knadsConnectionCoeff_def]
   fin_cases j <;> fin_cases k
+  all_goals simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.cons_val]
   · refine (((hX.mul hX').div_const 2).sub ((hX.pow 2).mul hu)).congr_deriv ?_
     simp
   · exact hasDerivAt_const r (0 : ℝ)
@@ -168,6 +169,7 @@ private theorem hasDerivAt_knadsConnectionCoeff_angle (hρ : knadsRhoSq a r θ �
   have hv := (hY.mul hw).const_mul (a * knadsDeltaR M a e Λ r)
   rw [funext (knadsConnectionCoeff_def M a e Λ j k 2 r)]
   fin_cases j <;> fin_cases k
+  all_goals simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.cons_val]
   · refine (((hY.const_mul (knadsDeltaR M a e Λ r)).mul hw).const_mul (a ^ 2)).neg.congr_deriv ?_
     simp [-mul_eq_mul_left_iff, -mul_eq_mul_right_iff]
     ring
@@ -198,10 +200,11 @@ private theorem deriv_sum_knadsConnectionCoeff_radius (hρ : knadsRhoSq a r θ �
         2 * a ^ 2 * (sin θ * cos θ * (2 * r) / knadsRhoSq a r θ ^ 2), 0] k := by
   simp only [sum_knadsConnectionCoeff]
   fin_cases k
+  all_goals simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.cons_val]
   · simp
   · exact ((hasDerivAt_radius_div_knadsRhoSq hρ).const_mul 2).deriv
   · exact ((((hasDerivAt_div_knadsRhoSq_radius hρ (sin θ * cos θ)).const_mul
-      (2 * a ^ 2)).const_sub _).congr_deriv (by simp; ring)).deriv
+      (2 * a ^ 2)).const_sub _).congr_deriv (by ring)).deriv
   · simp
 
 /-- The derivatives `∂_θ (∑ᵢ Γᵢₖⁱ)`. -/
@@ -214,6 +217,7 @@ private theorem deriv_sum_knadsConnectionCoeff_angle (hρ : knadsRhoSq a r θ �
             knadsRhoSq a r θ ^ 2), 0] k := by
   simp only [sum_knadsConnectionCoeff]
   fin_cases k
+  all_goals simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.cons_val]
   · simp
   · exact ((hasDerivAt_div_knadsRhoSq_angle hρ).const_mul 2).deriv
   · exact ((((hasDerivAt_cos θ).div (hasDerivAt_sin θ) hθ).congr_deriv (by ring)).sub
