@@ -116,11 +116,9 @@ theorem norm_complexGaussianHeatSolution_le (hz : z.im ≠ 0) (t x : ℝ) :
   have hz0 : 0 < ‖z‖ := norm_pos_iff.2 fun h ↦ hz (by simp [h])
   -- `|Im z| = |Im (conj z · w)| ≤ ‖z‖ ‖w‖`: the line `1 - 4 z ℝ` stays `|Im z| / ‖z‖` from `0`.
   have hwz : |z.im| ≤ ‖z‖ * ‖w‖ := by
-    have h := abs_im_le_norm_mul_norm_one_add_ofReal_mul (-4 * z) t
-    rw [show 1 + (t : ℂ) * (-4 * z) = w by rw [hw]; ring] at h
-    simp only [neg_mul, neg_im, mul_im, re_ofNat, im_ofNat, zero_mul, add_zero, abs_neg, abs_mul,
-      Nat.abs_ofNat, norm_neg, Complex.norm_mul, norm_ofNat] at h
-    linarith
+    have h := abs_im_le_norm_mul_norm_one_add_ofReal_mul (-z) (4 * t)
+    rwa [neg_im, abs_neg, norm_neg,
+      show 1 + ((4 * t : ℝ) : ℂ) * -z = w by rw [hw]; push_cast; ring] at h
   have hw0 : 0 < ‖w‖ := pos_of_mul_pos_right (hq.trans_le hwz) hz0.le
   rw [norm_complexGaussianHeatSolution, ← hw]
   refine mul_le_mul ?_ (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le (by positivity)
