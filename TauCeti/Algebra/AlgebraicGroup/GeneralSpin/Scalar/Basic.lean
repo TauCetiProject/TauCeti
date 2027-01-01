@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Norm
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.VectorAction
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Scalar
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LowRank
 import TauCeti.LinearAlgebra.Span.Pi
 
@@ -41,7 +43,12 @@ Clifford norm of a scalar is its square, so the scalars in `Spin(q)` are the squ
   `TauCeti.GeneralSpin.scalar`.
 * `TauCeti.GeneralSpin.isIso_scalar_of_le_one`: `GSpin(q) = 𝔾_m` in rank at most one.
 * `TauCeti.GeneralSpin.multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq_sq`:
-  the Clifford norm of the scalar `c` is `c²`.
+  the Clifford norm of the scalar `c` is `c²`. In coordinates this is
+  `TauCeti.GeneralSpin.scalarMap_normMap_T`.
+* `TauCeti.GeneralSpin.isCentralPoint_scalarMap`: the scalars are central in `GSpin(q)`.
+* `TauCeti.GeneralSpin.pointsMulEquiv_pointsHom_scalarMap` and
+  `TauCeti.GeneralSpin.mapDomain_vectorActionMap_eq_one_iff`: the values of the scalars as a
+  cocharacter, and the kernel of the vector action in terms of them.
 
 ## References
 
@@ -165,6 +172,64 @@ theorem multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq
     ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
     CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
     CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+
+/-! ### The scalars as a cocharacter -/
+
+/-- The value at `c` of the cocharacter of the scalars is the scalar `c`. -/
+@[simp↓] -- Apply before `Cocharacter.pointsHom_apply` unfolds the left side.
+theorem pointsMulEquiv_pointsHom_scalarMap (c : Aˣ) :
+    pointsMulEquiv b A (Cocharacter.pointsHom A (scalarMap b).hom c) =
+      scalarSpecialCliffordGroup (baseChangeForm q A) c := by
+  rw [Cocharacter.pointsHom_apply, ← MultiplicativeGroup.pointsMulEquiv_symm_apply,
+    BialgHom.mapDomain_apply, pointsMulEquiv_toConv_comp_scalarMap, MulEquiv.apply_symm_apply]
+
+/-- The scalars embed in `GSpin(q)` on points, as values of a cocharacter. -/
+theorem pointsHom_scalarMap_injective :
+    Function.Injective (Cocharacter.pointsHom A (scalarMap b).hom) := by
+  refine (EquivLike.injective_comp (MultiplicativeGroup.pointsMulEquiv (R := R)) _).mp ?_
+  convert toConv_comp_scalarMap_injective (A := A) b using 2 with c
+  rw [Function.comp_apply, Cocharacter.pointsHom_apply,
+    ← MultiplicativeGroup.pointsMulEquiv_symm_apply, MulEquiv.symm_apply_apply,
+    BialgHom.mapDomain_apply]
+
+/-- **The scalars are central in `GSpin(q)`**, for every quadratic form. -/
+theorem isCentralPoint_scalarMap :
+    HopfAlgebra.IsCentralPoint (toConv (scalarMap b).hom.toAlgHom) := by
+  rw [HopfAlgebra.isCentralPoint_def]
+  intro B _ _ φ g
+  refine Commute.of_map (pointsMulEquiv b B).injective ?_
+  have hφ := pointsMulEquiv_toConv_comp_scalarMap b (toConv φ)
+  rw [ofConv_toConv] at hφ
+  rw [AlgHom.mapValue_apply, ofConv_toConv, hφ]
+  refine Subtype.ext (Units.ext ?_)
+  simp only [Subgroup.coe_mul, Units.val_mul, coe_scalarSpecialCliffordGroup]
+  exact Algebra.commutes _ _
+
+/-- **In coordinates, the Clifford norm of a scalar is its square.** -/
+theorem scalarMap_normMap_T (hq : IsDiscrNondegenerate q) :
+    (scalarMap b).hom ((normMap hq b).hom (LaurentPolynomial.T 1)) =
+      (LaurentPolynomial.T (2 : ℕ) : R[T;T⁻¹]) := by
+  -- read off the norm of the universal scalar
+  have h := congrArg Units.val
+    (multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq_sq b hq
+      (toConv (AlgHom.id R R[T;T⁻¹])))
+  rw [Units.val_pow_eq_pow_val, ← MultiplicativeGroup.ofConv_T_one,
+    ← MultiplicativeGroup.ofConv_T_one, ofConv_toConv, ofConv_toConv, AlgHom.id_comp,
+    AlgHom.id_apply, LaurentPolynomial.T_pow] at h
+  simpa using h
+
+/-- A point of `GSpin(q)` acts trivially on the vectors exactly when it is a scalar, for `q`
+nondegenerate. -/
+theorem mapDomain_vectorActionMap_eq_one_iff (hq : IsDiscrNondegenerate q)
+    (y : WithConv (coordinateHopfAlgebra b →ₐ[R] A)) :
+    BialgHom.mapDomain (vectorActionMap b).hom y = 1 ↔
+      ∃ c, Cocharacter.pointsHom A (scalarMap b).hom c = y := by
+  rw [BialgHom.mapDomain_apply]
+  refine (toConv_comp_vectorActionMap_eq_one_iff b hq y).trans ?_
+  rw [(MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).symm.surjective.exists]
+  refine exists_congr fun c ↦ ?_
+  rw [Cocharacter.pointsHom_apply, ← MultiplicativeGroup.pointsMulEquiv_symm_apply,
+    BialgHom.mapDomain_apply]
 
 /-! ### The kernel of the vector action as a group scheme -/
 

@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
-public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
+public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.MultiplierKernel
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.KernelCover
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.Algebra.Group.Prod
 
@@ -58,6 +58,10 @@ free of rank two over the target, on the basis `1, c`. Finiteness, faithful flat
 presentation of the coordinate morphism all follow, with no smoothness or reducedness input, and
 the fppf quotient statement is then the first isomorphism theorem for affine group schemes.
 
+This is the case `n = 2` of `TauCeti.MultiplicativeGroup.kernelCover`, for the character `ν` and the
+central cocharacter `c ↦ (c • 1, c²)` of `GSim(C)`: the kernel of `ν` is `G_C`, and `ν` takes the
+value `c²` at the scalar `c`.
+
 ## Main definitions
 
 * `TauCeti.ConstantFormSimilitude.scalarMulPoints`: the homomorphism `(c, h) ↦ (c • h, c²)` on
@@ -65,6 +69,8 @@ the fppf quotient statement is then the first isomorphism theorem for affine gro
 * `TauCeti.ConstantFormSimilitude.scalarProductHopfAlgebra`: the coordinate Hopf algebra
   `R[T;T⁻¹] ⊗[R] O(G_C)` of `𝔾_m × G_C`, with its points identification
   `scalarProductPointsMulEquiv` and scalar coordinate `scalarCoord`.
+* `TauCeti.ConstantFormSimilitude.scalarMap`: the coordinate morphism of the central cocharacter
+  `𝔾_m → GSim(C)`, `c ↦ (c • 1, c²)`.
 * `TauCeti.ConstantFormSimilitude.scalarMulMap`: the coordinate morphism
   `O(GSim(C)) ⟶ O(𝔾_m × G_C)` of multiplication by scalars.
 * `TauCeti.ConstantFormSimilitude.adjoinSqrtMultiplierEquiv`: the double-cover isomorphism
@@ -88,6 +94,7 @@ the fppf quotient statement is then the first isomorphism theorem for affine gro
   scheme-theoretic kernel is the antidiagonal `μ₂`, and it is central.
 * `TauCeti.ConstantFormSimilitude.isCentralPoint_of_pointsMulEquiv_fst_eq_scalar`: a similitude
   whose matrix is scalar is a central point.
+* `TauCeti.ConstantFormSimilitude.isCentralPoint_scalarMap`: the scalars are central in `GSim(C)`.
 * `TauCeti.ConstantFormSimilitude.isCentralIsogeny_scalarMulMap`: multiplication by scalars is a
   central isogeny.
 * `TauCeti.ConstantFormSimilitude.isIso_kernelFppfQuotientHom_scalarMulMap`: `GSim(C)` is the
@@ -100,11 +107,9 @@ the fppf quotient statement is then the first isomorphism theorem for affine gro
 * J. S. Milne, *Algebraic Groups* (2017), 2.10, for the group-valued functors cut out of `GLₙ`
   by a constant form, and Chapter 5 for the isomorphism theorems.
 
-The coordinate morphism is recovered from its natural action on points through
+The coordinate morphism of the scalars is recovered from its natural action on points through
 `TauCeti.CommHopfAlgCat.homOfPoints`, in the way
-`TauCeti.GeneralLinear.inverseTransposeCoordinateIso` is recovered from its own; the isogeny
-statements follow the pattern of `TauCeti.SpecialLinear.isCentralIsogeny_conjugationMap` for
-`SLₙ → PGLₙ`.
+`TauCeti.GeneralLinear.inverseTransposeCoordinateIso` is recovered from its own.
 -/
 
 public section
@@ -318,33 +323,109 @@ theorem pointsSubgroupMap_scalarMulPoints (phi : A →ₐ[R] B)
 
 end Points
 
+/-! ### The scalars as a central cocharacter -/
+
+section Scalar
+
+/-- The scalars are natural in the value algebra, in the form used by
+`CommHopfAlgCat.homOfPoints`. -/
+private theorem scalarMulPoints_one_mapValue_eq {A : Type w} [CommRing A] [Algebra R A]
+    {B : Type*} [CommRing B] [Algebra R B] (phi : A →ₐ[R] B)
+    (c : HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.of R R[T;T⁻¹])
+      (CommAlgCat.of R A))
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) (CommAlgCat.of R A))
+    (h : scalarMulPoints R n C A (MultiplicativeGroup.pointsMulEquiv c, 1) =
+      pointsMulEquiv R n C (A := A) p) :
+    scalarMulPoints R n C B
+        (MultiplicativeGroup.pointsMulEquiv (AlgHom.mapValue (H := R[T;T⁻¹]) phi c), 1) =
+      pointsMulEquiv R n C (A := B) (AlgHom.mapValue (H := coordinateHopfAlgebra R n C) phi p) := by
+  rw [pointsMulEquiv_mapValue, ← h, MultiplicativeGroup.pointsMulEquiv_mapValue]
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · simp [coe_pointsSubgroupMap, Matrix.GeneralLinearGroup.map_scalar]
+  · simp [coe_pointsSubgroupMap]
+
+/-- **The scalars `𝔾_m → GSim(C)`, in coordinates**: the coordinate morphism of
+`c ↦ (c • 1, c²)`. -/
+noncomputable def scalarMap : coordinateHopfAlgebra R n C ⟶ _root_.CommHopfAlgCat.of R R[T;T⁻¹] :=
+  CommHopfAlgCat.homOfPoints (fun A ↦ pointsSubgroup R n C A)
+    (fun A ↦ ((scalarMulPoints R n C A).comp ((MonoidHom.inl _ _).comp
+      (MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).toMonoidHom)).toMulHom)
+    (fun A ↦ pointsMulEquiv R n C (A := A))
+    fun f ↦ scalarMulPoints_one_mapValue_eq R n C f.hom
+
+variable {A : Type w} [CommRing A] [Algebra R A]
+
+/-- **The scalars on points** with values in an `R`-algebra in any universe: the unit `c` goes to
+the similitude `(c • 1, c²)`. -/
+@[simp↓] -- Apply before `BialgHom.mapDomain_apply` unfolds the left side.
+theorem pointsMulEquiv_mapDomain_scalarMap (c : WithConv (R[T;T⁻¹] →ₐ[R] A)) :
+    pointsMulEquiv R n C (A := A) (BialgHom.mapDomain (scalarMap R n C).hom c) =
+      scalarMulPoints R n C A (MultiplicativeGroup.pointsMulEquiv c, 1) := by
+  rw [BialgHom.mapDomain_apply]
+  unfold scalarMap
+  exact CommHopfAlgCat.apply_comp_homOfPoints (H := _root_.CommHopfAlgCat.of R R[T;T⁻¹])
+    (A := CommAlgCat.of R A) _ _ _ (fun f ↦ scalarMulPoints_one_mapValue_eq R n C f.hom)
+    (fun c ↦ scalarMulPoints R n C A (MultiplicativeGroup.pointsMulEquiv c, 1))
+    (pointsMulEquiv R n C (A := A)) (fun _ φ ↦ scalarMulPoints_one_mapValue_eq R n C φ) c
+
+/-- **The multiplier of the scalar `c` is `c²`**, in coordinates. -/
+@[simp]
+theorem scalarMap_multiplierCoordinateMap_T :
+    (scalarMap R n C).hom ((multiplierCoordinateMap R n C).hom (LaurentPolynomial.T 1)) =
+      (LaurentPolynomial.T (2 : ℕ) : R[T;T⁻¹]) := by
+  -- Read off the multiplier of the universal scalar.
+  have h := multiplierPoints_pointsMulEquiv R n C
+    (BialgHom.mapDomain (scalarMap R n C).hom (toConv (AlgHom.id R R[T;T⁻¹])))
+  rw [pointsMulEquiv_mapDomain_scalarMap, multiplierPoints_scalarMulPoints,
+    Units.val_pow_eq_pow_val, BialgHom.mapDomain_apply_apply, ← MultiplicativeGroup.ofConv_T_one,
+    ofConv_toConv, AlgHom.id_apply, AlgHom.id_apply, LaurentPolynomial.T_pow] at h
+  simpa using h.symm
+
+variable {R n C} in
+/-- A similitude whose matrix is scalar is a central point of `GSim(C)`. -/
+theorem isCentralPoint_of_pointsMulEquiv_fst_eq_scalar {A : Type w} [CommRing A] [Algebra R A]
+    {g : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) (CommAlgCat.of R A)}
+    {c : Aˣ} (hc : (pointsMulEquiv R n C (A := A) g : GL (Fin n) A × Aˣ).1 =
+      Matrix.GeneralLinearGroup.scalar (Fin n) c) :
+    HopfAlgebra.IsCentralPoint g := by
+  rw [HopfAlgebra.isCentralPoint_def]
+  intro B _ _ φ h
+  apply (pointsMulEquiv R n C (A := B)).injective
+  rw [map_mul, map_mul, pointsMulEquiv_mapValue]
+  refine Subtype.ext (Prod.ext ?_ (mul_comm _ _))
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, Prod.fst_mul, Prod.fst_mul, coe_pointsSubgroupMap,
+    Prod.map_fst, hc, Matrix.GeneralLinearGroup.map_scalar]
+  exact Matrix.GeneralLinearGroup.scalar_commute _ _
+
+/-- **The scalars are central in `GSim(C)`.** -/
+theorem isCentralPoint_scalarMap :
+    HopfAlgebra.IsCentralPoint (toConv (scalarMap R n C).hom.toAlgHom) := by
+  have h := congrArg (fun p : pointsSubgroup R n C R[T;T⁻¹] ↦
+      (p : GL (Fin n) R[T;T⁻¹] × R[T;T⁻¹]ˣ).1)
+    (pointsMulEquiv_mapDomain_scalarMap R n C (toConv (AlgHom.id R R[T;T⁻¹])))
+  rw [coe_scalarMulPoints_fst, OneMemClass.coe_one, mul_one, BialgHom.mapDomain_apply,
+    ofConv_toConv, AlgHom.id_comp] at h
+  exact isCentralPoint_of_pointsMulEquiv_fst_eq_scalar h
+
+end Scalar
+
 /-! ### The coordinate morphism of multiplication by scalars -/
 
 section CoordinateMap
-
-/-- Multiplication by scalars is natural in the value algebra, in the form used by
-`CommHopfAlgCat.homOfPoints`. -/
-private theorem scalarMulPoints_mapValue_eq {A : Type w} [CommRing A] [Algebra R A]
-    {B : Type*} [CommRing B] [Algebra R B] (phi : A →ₐ[R] B)
-    (q : HopfAlgebra.points (R := R) (H := scalarProductHopfAlgebra R n C) (CommAlgCat.of R A))
-    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) (CommAlgCat.of R A))
-    (h : scalarMulPoints R n C A (scalarProductPointsMulEquiv R n C A q) =
-      pointsMulEquiv R n C (A := A) p) :
-    scalarMulPoints R n C B (scalarProductPointsMulEquiv R n C B
-        (AlgHom.mapValue (H := scalarProductHopfAlgebra R n C) phi q)) =
-      pointsMulEquiv R n C (A := B) (AlgHom.mapValue (H := coordinateHopfAlgebra R n C) phi p) := by
-  rw [pointsMulEquiv_mapValue, ← h, pointsSubgroupMap_scalarMulPoints]
 
 /-- **Multiplication by scalars, in coordinates.** The morphism of coordinate Hopf algebras
 `O(GSim(C)) ⟶ O(𝔾_m × G_C)` of the homomorphism `𝔾_m × G_C → GSim(C)`, `(c, h) ↦ (c • h, c²)`,
 from the product of the scalars and the group scheme of matrices preserving `C` to the group
 scheme of similitudes of `C`. -/
 noncomputable def scalarMulMap : coordinateHopfAlgebra R n C ⟶ scalarProductHopfAlgebra R n C :=
-  CommHopfAlgCat.homOfPoints (fun A ↦ pointsSubgroup R n C A)
-    (fun A ↦ ((scalarMulPoints R n C A).comp
-      (scalarProductPointsMulEquiv R n C A).toMonoidHom).toMulHom)
-    (fun A ↦ pointsMulEquiv R n C (A := A))
-    fun f ↦ scalarMulPoints_mapValue_eq R n C f.hom
+  CommHopfAlgCat.noncommCoprod (scalarMap R n C) (kernelInclusionCoordinateMap R n C)
+    (isCentralPoint_scalarMap R n C)
+
+/-- Multiplication by scalars is the product of the scalars and the inclusion of `G_C`. -/
+theorem scalarMulMap_def :
+    scalarMulMap R n C = CommHopfAlgCat.noncommCoprod (scalarMap R n C)
+      (kernelInclusionCoordinateMap R n C) (isCentralPoint_scalarMap R n C) :=
+  (rfl)
 
 variable {A : Type w} [CommRing A] [Algebra R A]
 
@@ -357,11 +438,16 @@ theorem pointsMulEquiv_toConv_comp_scalarMulMap
         (toConv (q.ofConv.comp ((scalarMulMap R n C).hom :
           coordinateHopfAlgebra R n C →ₐ[R] scalarProductHopfAlgebra R n C))) =
       scalarMulPoints R n C A (scalarProductPointsMulEquiv R n C A q) := by
-  unfold scalarMulMap
-  exact CommHopfAlgCat.apply_comp_homOfPoints _ _ _
-    (fun f ↦ scalarMulPoints_mapValue_eq R n C f.hom)
-    (fun q ↦ scalarMulPoints R n C A (scalarProductPointsMulEquiv R n C A q))
-    (pointsMulEquiv R n C (A := A)) (fun _ φ ↦ scalarMulPoints_mapValue_eq R n C φ) q
+  rw [← BialgHom.mapDomain_apply, scalarMulMap_def, CommHopfAlgCat.mapDomain_noncommCoprod, map_mul,
+    pointsMulEquiv_mapDomain_scalarMap]
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · rw [Subgroup.coe_mul, Prod.fst_mul, coe_scalarMulPoints_fst, coe_scalarMulPoints_fst,
+      coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap, OneMemClass.coe_one, mul_one,
+      scalarProductPointsMulEquiv_apply_fst, coe_scalarProductPointsMulEquiv_snd,
+      GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
+  · rw [Subgroup.coe_mul, Prod.snd_mul, coe_scalarMulPoints_snd, coe_scalarMulPoints_snd,
+      coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap, mul_one,
+      scalarProductPointsMulEquiv_apply_fst]
 
 end CoordinateMap
 
@@ -408,144 +494,62 @@ end ScalarCoord
 
 section DoubleCover
 
-open Polynomial in
-/-- The polynomial `X² - ν` over the coordinate Hopf algebra of `GSim(C)`, for `ν` the multiplier
-coordinate: the scalar coordinate of `𝔾_m × G_C` is a root of it. -/
-noncomputable def sqrtMultiplierPolynomial : (coordinateHopfAlgebra R n C)[X] :=
-  X ^ 2 - Polynomial.C ((multiplierCoordinateMap R n C).hom (LaurentPolynomial.T 1))
+/-- The isomorphism `O(𝔾_m × ker ν) ≅ O(𝔾_m × G_C)` induced by the identification of `G_C` with
+the kernel of the multiplier. -/
+private noncomputable def kernelProductIso :
+    _root_.CommHopfAlgCat.of R (R[T;T⁻¹] ⊗[R] _root_.CommHopfAlgCat.quotient
+        (coordinateHopfAlgebra R n C)
+        (CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C))) ≅
+      scalarProductHopfAlgebra R n C :=
+  _root_.CommHopfAlgCat.tensorProductCongr (Iso.refl (_root_.CommHopfAlgCat.of R R[T;T⁻¹]))
+    (quotientKernelHopfIdealMultiplierIso R n C)
+
+private theorem bijective_kernelProductIso_hom :
+    Function.Bijective (kernelProductIso R n C).hom.hom.toAlgHom :=
+  ConcreteCategory.bijective_of_isIso (kernelProductIso R n C).hom
+
+/-- Multiplication by scalars is the cover of `GSim(C)` by `𝔾_m × ker ν` attached to the multiplier
+and the scalars. -/
+private theorem kernelCover_comp_kernelProductIso_hom :
+    MultiplicativeGroup.kernelCover (multiplierCoordinateMap R n C) (scalarMap R n C)
+        (isCentralPoint_scalarMap R n C) ≫ (kernelProductIso R n C).hom = scalarMulMap R n C := by
+  rw [MultiplicativeGroup.kernelCover_def, kernelProductIso,
+    CommHopfAlgCat.noncommCoprod_comp_tensorProductCongr_refl_hom,
+    mkQuotient_comp_quotientKernelHopfIdealMultiplierIso_hom, scalarMulMap_def]
 
 open Polynomial in
-/-- The polynomial `sqrtMultiplierPolynomial` is `X² - ν`, for `ν` the multiplier coordinate. -/
-theorem sqrtMultiplierPolynomial_def :
-    sqrtMultiplierPolynomial R n C =
-      X ^ 2 - Polynomial.C ((multiplierCoordinateMap R n C).hom (LaurentPolynomial.T 1)) := by
-  rw [sqrtMultiplierPolynomial]
-
-/-- The polynomial `X² - ν` is monic. -/
-theorem monic_sqrtMultiplierPolynomial : (sqrtMultiplierPolynomial R n C).Monic :=
-  Polynomial.monic_X_pow_sub_C _ two_ne_zero
-
-/-- The polynomial `X² - ν` has degree two. -/
-theorem natDegree_sqrtMultiplierPolynomial [Nontrivial (coordinateHopfAlgebra R n C)] :
-    (sqrtMultiplierPolynomial R n C).natDegree = 2 := by
-  rw [sqrtMultiplierPolynomial_def, Polynomial.natDegree_X_pow_sub_C]
-
-/-- The scalar coordinate is a root of `X² - ν`, through the coordinate morphism. -/
-private theorem eval₂_scalarCoord_sqrtMultiplierPolynomial :
-    (sqrtMultiplierPolynomial R n C).eval₂
-      ((scalarMulMap R n C).hom : coordinateHopfAlgebra R n C →ₐ[R] scalarProductHopfAlgebra R n C)
-      (scalarCoord R n C) = 0 := by
-  rw [sqrtMultiplierPolynomial_def, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow,
-    Polynomial.eval₂_C]
-  exact sub_eq_zero.mpr (scalarMulMap_multiplierCoordinateMap_T R n C).symm
-
-/-- **Adjoining a square root of the multiplier.** The algebra homomorphism
-`O(GSim(C))[X]/(X² - ν) → O(𝔾_m × G_C)` extending the coordinate morphism of multiplication by
-scalars and sending the adjoined root to the scalar coordinate. -/
-noncomputable def adjoinSqrtMultiplierHom :
-    AdjoinRoot (sqrtMultiplierPolynomial R n C) →ₐ[R] scalarProductHopfAlgebra R n C :=
-  AdjoinRoot.liftAlgHom _
-    ((scalarMulMap R n C).hom : coordinateHopfAlgebra R n C →ₐ[R] scalarProductHopfAlgebra R n C)
-    (scalarCoord R n C) (eval₂_scalarCoord_sqrtMultiplierPolynomial R n C)
-
-/-- The homomorphism from the adjoined square root restricts to the coordinate morphism of
-multiplication by scalars. -/
-@[simp]
-theorem adjoinSqrtMultiplierHom_of (x : coordinateHopfAlgebra R n C) :
-    adjoinSqrtMultiplierHom R n C (AdjoinRoot.of _ x) = (scalarMulMap R n C).hom x := by
-  rw [adjoinSqrtMultiplierHom]
-  exact AdjoinRoot.liftAlgHom_of _ _ _ _ x
-
-/-- The homomorphism from the adjoined square root sends the root to the scalar coordinate. -/
-@[simp]
-theorem adjoinSqrtMultiplierHom_root :
-    adjoinSqrtMultiplierHom R n C (AdjoinRoot.root _) = scalarCoord R n C := by
-  rw [adjoinSqrtMultiplierHom]
-  exact AdjoinRoot.liftAlgHom_root _ _ _ _
-
-/-- The coordinate morphism of multiplication by scalars factors through the adjoined square
-root. -/
-theorem adjoinSqrtMultiplierHom_comp_toAlgHom :
-    (adjoinSqrtMultiplierHom R n C).comp
-        (IsScalarTower.toAlgHom R (coordinateHopfAlgebra R n C)
-          (AdjoinRoot (sqrtMultiplierPolynomial R n C))) =
-      ((scalarMulMap R n C).hom :
-        coordinateHopfAlgebra R n C →ₐ[R] scalarProductHopfAlgebra R n C) :=
-  AlgHom.ext fun x ↦ adjoinSqrtMultiplierHom_of R n C x
-
-/-- The universal point of `GSim(C)` lifts to `𝔾_m × G_C` once a square root of its multiplier is
-adjoined: there is a point of `𝔾_m × G_C` over `O(GSim(C))[X]/(X² - ν)` with scalar the adjoined
-root whose image in `GSim(C)` is the universal point. -/
-private theorem exists_lift_adjoinRoot :
-    ∃ z : scalarProductHopfAlgebra R n C →ₐ[R] AdjoinRoot (sqrtMultiplierPolynomial R n C),
-      z.comp ((scalarMulMap R n C).hom :
-          coordinateHopfAlgebra R n C →ₐ[R] scalarProductHopfAlgebra R n C) =
-        IsScalarTower.toAlgHom R (coordinateHopfAlgebra R n C)
-          (AdjoinRoot (sqrtMultiplierPolynomial R n C)) ∧
-      z (scalarCoord R n C) = AdjoinRoot.root (sqrtMultiplierPolynomial R n C) := by
-  let B := AdjoinRoot (sqrtMultiplierPolynomial R n C)
-  let ι : coordinateHopfAlgebra R n C →ₐ[R] B := IsScalarTower.toAlgHom R _ B
-  let σ := pointsMulEquiv R n C (A := B) (toConv ι)
-  -- The adjoined root squares to the multiplier of the universal point, so it is a unit.
-  have hroot : AdjoinRoot.root (sqrtMultiplierPolynomial R n C) ^ 2 =
-      ((multiplierPoints R n C B σ : Bˣ) : B) := by
-    have h := AdjoinRoot.eval₂_root (sqrtMultiplierPolynomial R n C)
-    rw [sqrtMultiplierPolynomial_def, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow,
-      Polynomial.eval₂_C, sub_eq_zero] at h
-    rw [multiplierPoints_pointsMulEquiv, ofConv_toConv]
-    exact h
-  have hunit : IsUnit (AdjoinRoot.root (sqrtMultiplierPolynomial R n C)) :=
-    (isUnit_pow_iff two_ne_zero).1 (hroot ▸ Units.isUnit _)
-  obtain ⟨h₀, hh⟩ := exists_scalarMulPoints_eq R n C σ (r := hunit.unit)
-    (Units.ext (by rw [Units.val_pow_eq_pow_val, IsUnit.unit_spec, hroot]))
-  refine ⟨((scalarProductPointsMulEquiv R n C B).symm (hunit.unit, h₀)).ofConv, ?_, ?_⟩
-  · apply toConv_injective
-    apply (pointsMulEquiv R n C (A := B)).injective
-    rw [pointsMulEquiv_toConv_comp_scalarMulMap, MulEquiv.apply_symm_apply, hh]
-  · rw [← coe_scalarProductPointsMulEquiv_fst, MulEquiv.apply_symm_apply, IsUnit.unit_spec]
-
-/-- **`𝔾_m × G_C` is the double cover of `GSim(C)` adjoining a square root of the multiplier.**
-The homomorphism `O(GSim(C))[X]/(X² - ν) → O(𝔾_m × G_C)` is bijective. -/
-theorem bijective_adjoinSqrtMultiplierHom :
-    Function.Bijective (adjoinSqrtMultiplierHom R n C) := by
-  obtain ⟨z, hz, hzc⟩ := exists_lift_adjoinRoot R n C
-  -- The lift `z` of the universal point is a two-sided inverse.
-  have hzw : z.comp (adjoinSqrtMultiplierHom R n C) = AlgHom.id R _ := by
-    refine AdjoinRoot.algHom_ext' (AlgHom.ext fun x ↦ ?_) ?_
-    · rw [AlgHom.id_comp, AlgHom.comp_apply, AlgHom.comp_apply, AdjoinRoot.coe_ofAlgHom,
-        adjoinSqrtMultiplierHom_of]
-      exact DFunLike.congr_fun hz x
-    · rw [AlgHom.comp_apply, adjoinSqrtMultiplierHom_root, hzc, AlgHom.id_apply]
-  have hwz : (adjoinSqrtMultiplierHom R n C).comp z = AlgHom.id R _ := by
-    -- A point of `𝔾_m × G_C` is determined by its scalar and its image in `GSim(C)`.
-    apply toConv_injective
-    apply (scalarProductPointsMulEquiv R n C (scalarProductHopfAlgebra R n C)).injective
-    refine eq_of_fst_eq_of_scalarMulPoints_eq R n C (Units.ext ?_) ?_
-    · rw [coe_scalarProductPointsMulEquiv_fst, coe_scalarProductPointsMulEquiv_fst]
-      simpa [hzc] using adjoinSqrtMultiplierHom_root R n C
-    · rw [← pointsMulEquiv_toConv_comp_scalarMulMap, ← pointsMulEquiv_toConv_comp_scalarMulMap]
-      simpa [AlgHom.comp_assoc, hz] using adjoinSqrtMultiplierHom_comp_toAlgHom R n C
-  exact Function.bijective_iff_has_inverse.mpr
-    ⟨z, DFunLike.congr_fun hzw, DFunLike.congr_fun hwz⟩
-
-/-- **The double cover, as an algebra isomorphism**:
+/-- **`𝔾_m × G_C` is the double cover of `GSim(C)` adjoining a square root of the multiplier**:
 `O(GSim(C))[X]/(X² - ν) ≃ O(𝔾_m × G_C)`, sending the adjoined root to the scalar coordinate. -/
 noncomputable def adjoinSqrtMultiplierEquiv :
-    AdjoinRoot (sqrtMultiplierPolynomial R n C) ≃ₐ[R] scalarProductHopfAlgebra R n C :=
-  AlgEquiv.ofBijective (adjoinSqrtMultiplierHom R n C) (bijective_adjoinSqrtMultiplierHom R n C)
+    AdjoinRoot (X ^ 2 - Polynomial.C ((multiplierCoordinateMap R n C).hom (LaurentPolynomial.T 1)) :
+      (coordinateHopfAlgebra R n C)[X]) ≃ₐ[R] scalarProductHopfAlgebra R n C :=
+  (MultiplicativeGroup.kernelCoverEquiv (multiplierCoordinateMap R n C) (scalarMap R n C)
+    (scalarMap_multiplierCoordinateMap_T R n C) (isCentralPoint_scalarMap R n C) two_ne_zero).trans
+    (AlgEquiv.ofBijective _ (bijective_kernelProductIso_hom R n C))
 
-/-- The double-cover isomorphism is the homomorphism from the adjoined square root. -/
+/-- On `O(GSim(C))`, the double-cover isomorphism is the coordinate morphism of multiplication by
+scalars. -/
 @[simp]
-theorem adjoinSqrtMultiplierEquiv_apply (x : AdjoinRoot (sqrtMultiplierPolynomial R n C)) :
-    adjoinSqrtMultiplierEquiv R n C x = adjoinSqrtMultiplierHom R n C x := by
-  rw [adjoinSqrtMultiplierEquiv, AlgEquiv.ofBijective_apply]
+theorem adjoinSqrtMultiplierEquiv_of (x : coordinateHopfAlgebra R n C) :
+    adjoinSqrtMultiplierEquiv R n C (AdjoinRoot.of _ x) = (scalarMulMap R n C).hom x := by
+  rw [adjoinSqrtMultiplierEquiv, AlgEquiv.trans_apply, MultiplicativeGroup.kernelCoverEquiv_of,
+    ← kernelCover_comp_kernelProductIso_hom]
+  exact AlgEquiv.ofBijective_apply _ _ _
+
+/-- The double-cover isomorphism sends the adjoined root to the scalar coordinate. -/
+@[simp]
+theorem adjoinSqrtMultiplierEquiv_root :
+    adjoinSqrtMultiplierEquiv R n C (AdjoinRoot.root _) = scalarCoord R n C := by
+  rw [adjoinSqrtMultiplierEquiv, AlgEquiv.trans_apply, MultiplicativeGroup.kernelCoverEquiv_root,
+    AlgEquiv.ofBijective_apply, scalarCoord_def, kernelProductIso]
+  simp
 
 /-- The inverse of the double-cover isomorphism sends the scalar coordinate to the adjoined
 root. -/
 @[simp]
 theorem adjoinSqrtMultiplierEquiv_symm_scalarCoord :
     (adjoinSqrtMultiplierEquiv R n C).symm (scalarCoord R n C) = AdjoinRoot.root _ := by
-  rw [AlgEquiv.symm_apply_eq, adjoinSqrtMultiplierEquiv_apply, adjoinSqrtMultiplierHom_root]
+  rw [AlgEquiv.symm_apply_eq, adjoinSqrtMultiplierEquiv_root]
 
 /-- The inverse of the double-cover isomorphism sends the pullback of a coordinate function of
 `GSim(C)` along multiplication by scalars back to that function. -/
@@ -553,7 +557,7 @@ theorem adjoinSqrtMultiplierEquiv_symm_scalarCoord :
 theorem adjoinSqrtMultiplierEquiv_symm_scalarMulMap (x : coordinateHopfAlgebra R n C) :
     (adjoinSqrtMultiplierEquiv R n C).symm ((scalarMulMap R n C).hom x) =
       AdjoinRoot.of _ x := by
-  rw [AlgEquiv.symm_apply_eq, adjoinSqrtMultiplierEquiv_apply, adjoinSqrtMultiplierHom_of]
+  rw [AlgEquiv.symm_apply_eq, adjoinSqrtMultiplierEquiv_of]
 
 end DoubleCover
 
@@ -561,56 +565,30 @@ end DoubleCover
 
 section Isogeny
 
-/-- The ring homomorphism underlying the coordinate morphism of multiplication by scalars is the
-inclusion of `O(GSim(C))` into `O(GSim(C))[X]/(X² - ν)` followed by the double-cover
-isomorphism. -/
-private theorem toRingHom_scalarMulMap :
-    (scalarMulMap R n C).hom.toAlgHom.toRingHom =
-      (adjoinSqrtMultiplierHom R n C : AdjoinRoot (sqrtMultiplierPolynomial R n C) →+*
-        scalarProductHopfAlgebra R n C).comp
-        (algebraMap (coordinateHopfAlgebra R n C)
-          (AdjoinRoot (sqrtMultiplierPolynomial R n C))) :=
-  RingHom.ext fun x ↦ (adjoinSqrtMultiplierHom_of R n C x).symm
+/-- Multiplication by scalars `𝔾_m × G_C → GSim(C)` is an isogeny. -/
+private theorem isIsogeny_scalarMulMap : CommHopfAlgCat.IsIsogeny (scalarMulMap R n C) := by
+  rw [← kernelCover_comp_kernelProductIso_hom]
+  exact (MultiplicativeGroup.isCentralIsogeny_kernelCover _ _
+    (scalarMap_multiplierCoordinateMap_T R n C) _ two_ne_zero).isIsogeny.comp
+      (CommHopfAlgCat.isIsogeny_of_isIso _)
 
 /-- **Multiplication by scalars `𝔾_m × G_C → GSim(C)` is finite**: its source is free of rank two
 over its target, on the basis `1, c`. -/
-theorem finite_scalarMulMap : (scalarMulMap R n C).hom.toAlgHom.Finite := by
-  have := (monic_sqrtMultiplierPolynomial R n C).finite_adjoinRoot
-  -- Finiteness of an algebra homomorphism is that of its underlying ring homomorphism.
-  change (scalarMulMap R n C).hom.toAlgHom.toRingHom.Finite
-  rw [toRingHom_scalarMulMap]
-  exact (RingHom.Finite.of_surjective _ (bijective_adjoinSqrtMultiplierHom R n C).surjective).comp
-    (RingHom.finite_algebraMap.2 inferInstance)
+theorem finite_scalarMulMap : (scalarMulMap R n C).hom.toAlgHom.Finite :=
+  (isIsogeny_scalarMulMap R n C).finite
 
 /-- **Multiplication by scalars `𝔾_m × G_C → GSim(C)` is faithfully flat.** -/
 theorem faithfullyFlat_scalarMulMap :
-    (scalarMulMap R n C).hom.toAlgHom.toRingHom.FaithfullyFlat := by
-  rw [toRingHom_scalarMulMap]
-  by_cases hP : Subsingleton (coordinateHopfAlgebra R n C)
-  · -- Over the zero ring every algebra is zero, and the composite is bijective.
-    have : Subsingleton (AdjoinRoot (sqrtMultiplierPolynomial R n C)) :=
-      Module.subsingleton (coordinateHopfAlgebra R n C) _
-    have : Subsingleton (scalarProductHopfAlgebra R n C) :=
-      (bijective_adjoinSqrtMultiplierHom R n C).surjective.subsingleton
-    exact .of_bijective ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun y ↦ ⟨0, Subsingleton.elim _ _⟩⟩
-  have : Nontrivial (coordinateHopfAlgebra R n C) := not_subsingleton_iff_nontrivial.mp hP
-  -- A nonzero free module is faithfully flat.
-  have := (monic_sqrtMultiplierPolynomial R n C).free_adjoinRoot
-  have : Nontrivial (AdjoinRoot (sqrtMultiplierPolynomial R n C)) :=
-    (AdjoinRoot.nontrivial_iff_of_monic (monic_sqrtMultiplierPolynomial R n C)).2
-      (Polynomial.natDegree_pos_iff_degree_pos.mp
-        (by rw [natDegree_sqrtMultiplierPolynomial]; exact two_pos))
-  exact RingHom.FaithfullyFlat.stableUnderComposition _ _
-    (RingHom.faithfullyFlat_algebraMap_iff.2 inferInstance)
-    (.of_bijective (bijective_adjoinSqrtMultiplierHom R n C))
+    (scalarMulMap R n C).hom.toAlgHom.toRingHom.FaithfullyFlat :=
+  (isIsogeny_scalarMulMap R n C).faithfullyFlat
 
 /-- **Multiplication by scalars `𝔾_m × G_C → GSim(C)` is of finite presentation.** -/
 theorem finitePresentation_scalarMulMap :
     (scalarMulMap R n C).hom.toAlgHom.toRingHom.FinitePresentation := by
-  rw [toRingHom_scalarMulMap]
-  exact RingHom.FinitePresentation.comp
-    (.of_bijective (bijective_adjoinSqrtMultiplierHom R n C))
-    (RingHom.finitePresentation_algebraMap.2 inferInstance)
+  rw [← kernelCover_comp_kernelProductIso_hom, _root_.CommHopfAlgCat.hom_comp]
+  exact RingHom.FinitePresentation.comp (.of_bijective (bijective_kernelProductIso_hom R n C))
+    (MultiplicativeGroup.finitePresentation_kernelCover _ _
+      (scalarMap_multiplierCoordinateMap_T R n C) _ two_ne_zero)
 
 /-- **`𝔾_m × G_C → GSim(C)` is schematically dominant**: its coordinate morphism is injective. -/
 theorem injective_scalarMulMap : Function.Injective (scalarMulMap R n C).hom :=
@@ -634,33 +612,9 @@ theorem mem_quotientPointsSubgroup_kernelHopfIdeal_scalarMulMap_iff
 are pairs of a scalar and the corresponding scalar matrix, which commute with everything. -/
 theorem isCentral_kernelHopfIdeal_scalarMulMap :
     (CommHopfAlgCat.kernelHopfIdeal (scalarMulMap R n C)).IsCentral := by
-  rw [CommHopfAlgCat.isCentral_iff_forall_isCentralPoint]
-  intro A g hg
-  rw [HopfAlgebra.isCentralPoint_def]
-  intro B _ _ χ h
-  have hχ := CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup _ _ χ hg
-  rw [mem_quotientPointsSubgroup_kernelHopfIdeal_scalarMulMap_iff] at hχ
-  apply (scalarProductPointsMulEquiv R n C B).injective
-  rw [map_mul, map_mul]
-  refine Prod.ext (mul_comm _ _) (Subtype.ext ?_)
-  rw [Prod.snd_mul, Prod.snd_mul, Subgroup.coe_mul, Subgroup.coe_mul, hχ.2]
-  exact Matrix.GeneralLinearGroup.scalar_commute _ _
-
-variable {R n C} in
-/-- A similitude whose matrix is scalar is a central point of `GSim(C)`. -/
-theorem isCentralPoint_of_pointsMulEquiv_fst_eq_scalar {A : Type w} [CommRing A] [Algebra R A]
-    {g : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) (CommAlgCat.of R A)}
-    {c : Aˣ} (hc : (pointsMulEquiv R n C (A := A) g : GL (Fin n) A × Aˣ).1 =
-      Matrix.GeneralLinearGroup.scalar (Fin n) c) :
-    HopfAlgebra.IsCentralPoint g := by
-  rw [HopfAlgebra.isCentralPoint_def]
-  intro B _ _ φ h
-  apply (pointsMulEquiv R n C (A := B)).injective
-  rw [map_mul, map_mul, pointsMulEquiv_mapValue]
-  refine Subtype.ext (Prod.ext ?_ (mul_comm _ _))
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Prod.fst_mul, Prod.fst_mul, coe_pointsSubgroupMap,
-    Prod.map_fst, hc, Matrix.GeneralLinearGroup.map_scalar]
-  exact Matrix.GeneralLinearGroup.scalar_commute _ _
+  rw [scalarMulMap_def]
+  exact CommHopfAlgCat.isCentral_kernelHopfIdeal_noncommCoprod _ _ _
+    (kernelInclusionCoordinateMap_surjective R n C)
 
 /-- **`𝔾_m × G_C → GSim(C)` is a central isogeny**, over every commutative ring and for every
 constant matrix `C`: it is finite and faithfully flat, being the double cover adjoining a square

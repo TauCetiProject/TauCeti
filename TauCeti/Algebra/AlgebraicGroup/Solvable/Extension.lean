@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Basic
 
 /-!

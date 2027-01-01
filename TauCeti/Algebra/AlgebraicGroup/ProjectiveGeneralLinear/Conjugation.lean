@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Center
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight

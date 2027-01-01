@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Dickson
-public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Scalar
+public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Scalar.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.KernelCover
 public import TauCeti.LinearAlgebra.QuadraticForm.FppfNormalForm
 
@@ -26,8 +26,6 @@ determinant on `O(q)`, which is `SO(q)` in odd rank, and the kernel of the Dicks
 
 ## Main declarations
 
-* `TauCeti.GeneralSpin.isCentralPoint_scalarMap`: the scalars are central in `GSpin(q)`.
-* `TauCeti.GeneralSpin.scalarMap_normMap_T`: in coordinates, the norm of a scalar is its square.
 * `TauCeti.GeneralSpin.spinScalarMap`, `TauCeti.GeneralSpin.spinScalar`: the morphism
   `μ₂ ⟶ Spin(q)` of the scalars.
 * `TauCeti.GeneralSpin.spinVectorAction`, `TauCeti.GeneralSpin.spinDetKernelVectorAction`,
@@ -55,67 +53,6 @@ open scoped LaurentPolynomial
 namespace TauCeti.GeneralSpin
 
 universe u w
-
-/-! ### The scalars in `GSpin(q)` -/
-
-section Scalar
-
-variable {R : Type u} [CommRing R] {n N : ℕ} {q : QuadraticForm R (Fin n → R)}
-  (b : Module.Basis (Fin N) R (CliffordAlgebra q))
-
-/-- The value at `c` of the cocharacter of the scalars is the scalar `c`. -/
-theorem pointsMulEquiv_pointsHom_scalarMap {A : Type w} [CommRing A] [Algebra R A] (c : Aˣ) :
-    pointsMulEquiv b A (Cocharacter.pointsHom A (scalarMap b).hom c) =
-      scalarSpecialCliffordGroup (baseChangeForm q A) c := by
-  rw [Cocharacter.pointsHom_apply, ← MultiplicativeGroup.pointsMulEquiv_symm_apply,
-    BialgHom.mapDomain_apply, pointsMulEquiv_toConv_comp_scalarMap, MulEquiv.apply_symm_apply]
-
-/-- The scalars embed in `GSpin(q)` on points. -/
-theorem pointsHom_scalarMap_injective {A : Type w} [CommRing A] [Algebra R A] :
-    Function.Injective (Cocharacter.pointsHom A (scalarMap b).hom) := fun c c' h ↦
-  scalarSpecialCliffordGroup_injective (algebraMap_injective_of_projective (baseChangeForm q A)) <|
-    by rw [← pointsMulEquiv_pointsHom_scalarMap b, h, pointsMulEquiv_pointsHom_scalarMap]
-
-/-- **The scalars are central in `GSpin(q)`**, for every quadratic form. -/
-theorem isCentralPoint_scalarMap :
-    HopfAlgebra.IsCentralPoint (toConv (scalarMap b).hom.toAlgHom) := by
-  rw [HopfAlgebra.isCentralPoint_def]
-  intro B _ _ φ g
-  refine Commute.of_map (pointsMulEquiv b B).injective ?_
-  have hφ := pointsMulEquiv_toConv_comp_scalarMap b (toConv φ)
-  rw [ofConv_toConv] at hφ
-  rw [AlgHom.mapValue_apply, ofConv_toConv, hφ]
-  refine Subtype.ext (Units.ext ?_)
-  simp only [Subgroup.coe_mul, Units.val_mul, coe_scalarSpecialCliffordGroup]
-  exact Algebra.commutes _ _
-
-/-- **In coordinates, the Clifford norm of a scalar is its square.** -/
-theorem scalarMap_normMap_T (hq : IsDiscrNondegenerate q) :
-    (scalarMap b).hom ((normMap hq b).hom (LaurentPolynomial.T 1)) =
-      (LaurentPolynomial.T (2 : ℕ) : R[T;T⁻¹]) := by
-  -- read off the norm of the universal scalar
-  have h := congrArg Units.val
-    (multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq_sq b hq
-      (toConv (AlgHom.id R R[T;T⁻¹])))
-  rw [Units.val_pow_eq_pow_val, ← MultiplicativeGroup.ofConv_T_one,
-    ← MultiplicativeGroup.ofConv_T_one, ofConv_toConv, ofConv_toConv, AlgHom.id_comp,
-    AlgHom.id_apply, LaurentPolynomial.T_pow] at h
-  simpa using h
-
-/-- A point of `GSpin(q)` acts trivially on the vectors exactly when it is a scalar, for `q`
-nondegenerate. -/
-private theorem mapDomain_vectorActionMap_eq_one_iff (hq : IsDiscrNondegenerate q) (A : Type w)
-    [CommRing A] [Algebra R A] (y : WithConv (coordinateHopfAlgebra b →ₐ[R] A)) :
-    BialgHom.mapDomain (vectorActionMap b).hom y = 1 ↔
-      ∃ c, Cocharacter.pointsHom A (scalarMap b).hom c = y := by
-  rw [BialgHom.mapDomain_apply]
-  refine (toConv_comp_vectorActionMap_eq_one_iff b hq y).trans ?_
-  rw [(MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).symm.surjective.exists]
-  refine exists_congr fun c ↦ ?_
-  rw [Cocharacter.pointsHom_apply, ← MultiplicativeGroup.pointsMulEquiv_symm_apply,
-    BialgHom.mapDomain_apply]
-
-end Scalar
 
 /-! ### The scalars `μ₂ ⟶ Spin(q)` -/
 
@@ -152,6 +89,7 @@ theorem spinScalar_def :
 
 /-- **The scalars `μ₂ ⟶ Spin(q)` on points** with values in an `R`-algebra in any universe: a square
 root of unity `ζ` goes to the scalar `ζ` of `C(q_A)`. -/
+@[simp↓] -- Apply before `BialgHom.mapDomain_apply` unfolds the left side.
 theorem coe_spinPointsMulEquiv_mapDomain_spinScalarMap {A : Type w} [CommRing A] [Algebra R A]
     (ζ : rootsOfUnity 2 A) :
     (spinPointsMulEquiv hq b A (BialgHom.mapDomain (spinScalarMap hq b).hom
@@ -217,7 +155,7 @@ noncomputable def rootsOfUnityIsoSpinVectorActionKernel :
       CommHopfAlgCat.kernelSpec (spinVectorActionMap hq b) :=
   MultiplicativeGroup.rootsOfUnityIsoKernelSpec (normMap hq b) (scalarMap b)
     (scalarMap_normMap_T b hq) (vectorActionMap b) (fun _ _ _ ↦ pointsHom_scalarMap_injective b)
-    fun A _ _ ↦ mapDomain_vectorActionMap_eq_one_iff b hq A
+    fun _ _ _ ↦ mapDomain_vectorActionMap_eq_one_iff b hq
 
 /-- The isomorphism of `μ₂` with the kernel of `Spin(q) ⟶ O(q)`, followed by the inclusion of the
 kernel, is the morphism `μ₂ ⟶ Spin(q)` of the scalars. -/
@@ -228,6 +166,17 @@ theorem rootsOfUnityIsoSpinVectorActionKernel_hom_comp_kernelSpecι :
   MultiplicativeGroup.rootsOfUnityIsoKernelSpec_hom_comp_kernelSpecι _ _ _ _ _ _
 
 /-! ### The vector action to the kernel of the determinant -/
+
+/-- A homomorphism which factors through a closed subgroup kills the same points as its
+factorization. -/
+private theorem mapDomain_eq_one_iff_of_mkQuotient_comp_eq {H K : _root_.CommHopfAlgCat.{u} R}
+    {I : HopfIdeal R H} {f : _root_.CommHopfAlgCat.quotient H I ⟶ K} {g : H ⟶ K}
+    (hfg : CommHopfAlgCat.mkQuotient H I ≫ f = g) {A : Type w} [CommRing A] [Algebra R A]
+    (y : WithConv (K →ₐ[R] A)) :
+    BialgHom.mapDomain f.hom y = 1 ↔ BialgHom.mapDomain g.hom y = 1 := by
+  rw [← hfg, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    map_eq_one_iff _ (BialgHom.mapDomain_injective_of_surjective _
+      (CommHopfAlgCat.mkQuotient_surjective H I))]
 
 /-- The coordinate morphism of the vector action of `Spin(q)`, as a morphism to the kernel of the
 determinant on `O(q)`. -/
@@ -265,14 +214,9 @@ theorem spinInclusion_comp_detKernelVectorAction :
 private theorem mapDomain_detKernelVectorActionMap_eq_one_iff {A : Type w} [CommRing A]
     [Algebra R A] (y : WithConv (coordinateHopfAlgebra b →ₐ[R] A)) :
     BialgHom.mapDomain (detKernelVectorActionMap b).hom y = 1 ↔
-      BialgHom.mapDomain (vectorActionMap b).hom y = 1 := by
-  rw [← map_eq_one_iff _ (BialgHom.mapDomain_injective_of_surjective (A := A) _
-      (CommHopfAlgCat.mkQuotient_surjective _ (QuadraticOrthogonal.detKernelHopfIdeal R n q))),
-    ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
-    mkQuotient_comp_detKernelVectorActionMap, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-  exact map_eq_one_iff _ (BialgHom.mapDomain_injective_of_surjective _
-    (CommHopfAlgCat.mkQuotient_surjective _ (QuadraticOrthogonal.definingHopfIdeal R n q)))
+      BialgHom.mapDomain (vectorActionMap b).hom y = 1 :=
+  (mapDomain_eq_one_iff_of_mkQuotient_comp_eq (mkQuotient_comp_detKernelVectorActionMap b) y).trans
+    (mapDomain_eq_one_iff_of_mkQuotient_comp_eq rfl y).symm
 
 /-- **`μ₂` is the kernel of `ρ : Spin(q) ⟶ ker(det)`**, as group schemes over `R`. In odd rank this
 is the kernel of `Spin(q) ⟶ SO(q)`. -/
@@ -282,9 +226,9 @@ noncomputable def rootsOfUnityIsoSpinDetKernelVectorActionKernel :
       CommHopfAlgCat.kernelSpec (spinDetKernelVectorActionMap hq b) :=
   MultiplicativeGroup.rootsOfUnityIsoKernelSpec (normMap hq b) (scalarMap b)
     (scalarMap_normMap_T b hq) (detKernelVectorActionMap b)
-    (fun _ _ _ ↦ pointsHom_scalarMap_injective b) fun A _ _ y ↦
+    (fun _ _ _ ↦ pointsHom_scalarMap_injective b) fun _ _ _ y ↦
       (mapDomain_detKernelVectorActionMap_eq_one_iff b y).trans
-        (mapDomain_vectorActionMap_eq_one_iff b hq A y)
+        (mapDomain_vectorActionMap_eq_one_iff b hq y)
 
 /-- The isomorphism of `μ₂` with the kernel of `Spin(q) ⟶ ker(det)`, followed by the inclusion of
 the kernel, is the morphism `μ₂ ⟶ Spin(q)` of the scalars. -/
@@ -345,12 +289,9 @@ theorem spinInclusion_comp_dicksonKernelVectorAction :
 private theorem mapDomain_dicksonKernelVectorActionMap_eq_one_iff {A : Type w} [CommRing A]
     [Algebra R A] (y : WithConv (coordinateHopfAlgebra b →ₐ[R] A)) :
     BialgHom.mapDomain (dicksonKernelVectorActionMap hq.isFlatLocallySplit b).hom y = 1 ↔
-      BialgHom.mapDomain (vectorActionMap b).hom y = 1 := by
-  rw [← map_eq_one_iff _ (BialgHom.mapDomain_injective_of_surjective (A := A) _
-      (CommHopfAlgCat.mkQuotient_surjective _
-        (QuadraticOrthogonal.dicksonKernelHopfIdeal hq.isFlatLocallySplit))),
-    ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
-    mkQuotient_comp_dicksonKernelVectorActionMap]
+      BialgHom.mapDomain (vectorActionMap b).hom y = 1 :=
+  mapDomain_eq_one_iff_of_mkQuotient_comp_eq
+    (mkQuotient_comp_dicksonKernelVectorActionMap hq.isFlatLocallySplit b) y
 
 /-- **`μ₂` is the kernel of `ρ : Spin(q) ⟶ SO(q)`** in even rank `2n ≥ 2`, as group schemes over
 `R`. -/
@@ -360,9 +301,9 @@ noncomputable def rootsOfUnityIsoSpinDicksonKernelVectorActionKernel :
       CommHopfAlgCat.kernelSpec (spinDicksonKernelVectorActionMap hq b) :=
   MultiplicativeGroup.rootsOfUnityIsoKernelSpec (normMap hq b) (scalarMap b)
     (scalarMap_normMap_T b hq) (dicksonKernelVectorActionMap hq.isFlatLocallySplit b)
-    (fun _ _ _ ↦ pointsHom_scalarMap_injective b) fun A _ _ y ↦
+    (fun _ _ _ ↦ pointsHom_scalarMap_injective b) fun _ _ _ y ↦
       (mapDomain_dicksonKernelVectorActionMap_eq_one_iff hq b y).trans
-        (mapDomain_vectorActionMap_eq_one_iff b hq A y)
+        (mapDomain_vectorActionMap_eq_one_iff b hq y)
 
 /-- The isomorphism of `μ₂` with the kernel of `Spin(q) ⟶ SO(q)` in even rank, followed by the
 inclusion of the kernel, is the morphism `μ₂ ⟶ Spin(q)` of the scalars. -/

@@ -33,7 +33,7 @@ norm is a square.
 * `TauCeti.GeneralSpin.coe_pointsMulEquiv_mapDomain_scalarMulMap`: on points it is `(c, s) ↦ c s`.
 * `TauCeti.GeneralSpin.specialCliffordGroupNorm_mapDomain_scalarMulMap`: the norm of `c s` is `c²`.
 * `TauCeti.GeneralSpin.exists_mapDomain_scalarMulMap_eq_iff`: its image on points.
-* `TauCeti.GeneralSpin.scalarMulEquiv`: the isomorphism
+* `TauCeti.GeneralSpin.adjoinSqrtNormEquiv`: the isomorphism
   `O(GSpin(q))[X]/(X² - ν) ≃ O(𝔾_m × Spin(q))`.
 * `TauCeti.GeneralSpin.isCentralIsogeny_scalarMulMap`: multiplication is a central isogeny.
 * `TauCeti.GeneralSpin.isShortExact_scalarMulMap`: the short exact sequence.
@@ -108,6 +108,7 @@ theorem coe_pointsMulEquiv_mapDomain_scalarMulMap
   exact Units.ext (coe_scalarSpecialCliffordGroup _)
 
 /-- **The Clifford norm of `c s` is `c²`**, for `c` a unit and `s` in `Spin(q)`. -/
+@[simp↓] -- Apply before `BialgHom.mapDomain_apply` unfolds the left side.
 theorem specialCliffordGroupNorm_mapDomain_scalarMulMap
     (x : WithConv (R[T;T⁻¹] ⊗[R] spinCoordinateHopfAlgebra hq b →ₐ[R] A)) :
     (hq.baseChangeForm A).specialCliffordGroupNorm
@@ -141,23 +142,23 @@ end Points
 
 /-- **`𝔾_m × Spin(q)` adjoins a square root of the Clifford norm to `GSpin(q)`**: the isomorphism
 `O(GSpin(q))[X]/(X² - ν) ≃ O(𝔾_m × Spin(q))`, which sends `X` to the coordinate of `𝔾_m`. -/
-noncomputable def scalarMulEquiv :
+noncomputable def adjoinSqrtNormEquiv :
     AdjoinRoot (.X ^ 2 - .C ((normMap hq b).hom (LaurentPolynomial.T 1)) :
       Polynomial (coordinateHopfAlgebra b)) ≃ₐ[R] scalarProductHopfAlgebra hq b :=
   MultiplicativeGroup.kernelCoverEquiv (normMap hq b) (scalarMap b) (scalarMap_normMap_T b hq)
     (isCentralPoint_scalarMap b) two_ne_zero
 
-/-- On `O(GSpin(q))`, the isomorphism `scalarMulEquiv` is the coordinate morphism of
+/-- On `O(GSpin(q))`, the isomorphism `adjoinSqrtNormEquiv` is the coordinate morphism of
 multiplication. -/
 @[simp]
-theorem scalarMulEquiv_of (x : coordinateHopfAlgebra b) :
-    scalarMulEquiv hq b (AdjoinRoot.of _ x) = (scalarMulMap hq b).hom x :=
+theorem adjoinSqrtNormEquiv_of (x : coordinateHopfAlgebra b) :
+    adjoinSqrtNormEquiv hq b (AdjoinRoot.of _ x) = (scalarMulMap hq b).hom x :=
   MultiplicativeGroup.kernelCoverEquiv_of _ _ _ _ _ x
 
-/-- The isomorphism `scalarMulEquiv` sends the adjoined root to the coordinate of `𝔾_m`. -/
+/-- The isomorphism `adjoinSqrtNormEquiv` sends the adjoined root to the coordinate of `𝔾_m`. -/
 @[simp]
-theorem scalarMulEquiv_root :
-    scalarMulEquiv hq b (AdjoinRoot.root _) = (LaurentPolynomial.T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1 :=
+theorem adjoinSqrtNormEquiv_root :
+    adjoinSqrtNormEquiv hq b (AdjoinRoot.root _) = (LaurentPolynomial.T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1 :=
   MultiplicativeGroup.kernelCoverEquiv_root _ _ _ _ _
 
 /-- **Multiplication `𝔾_m × Spin(q) ⟶ GSpin(q)` is a central isogeny**, over every commutative
@@ -190,6 +191,7 @@ theorem antidiagonalMap_def :
 
 /-- **The antidiagonal embedding on points**: the square root of unity `ζ` goes to the pair of `ζ⁻¹`
 and the scalar `ζ` of `Spin(q)`. -/
+@[simp↓] -- Apply before `BialgHom.mapDomain_apply` unfolds the left side.
 theorem pointsMulEquiv_mapDomain_antidiagonalMap {A : Type w} [CommRing A] [Algebra R A]
     (ζ : rootsOfUnity 2 A) :
     AffineGroup.Product.pointsMulEquiv (BialgHom.mapDomain (antidiagonalMap hq b).hom

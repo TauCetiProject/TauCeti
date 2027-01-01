@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 
 /-!
@@ -20,10 +20,6 @@ affine group schemes.
 
 ## Main declarations
 
-* `TauCeti.CommHopfAlgCat.isIso_of_bijective_mapDomain`: a coordinate morphism which is bijective on
-  points is an isomorphism.
-* `TauCeti.CommHopfAlgCat.mapDomain_mapDomain_mkQuotient_kernelHopfIdeal`: the points of the kernel
-  map to the identity.
 * `TauCeti.CommHopfAlgCat.kernelIsoOfPoints`: the isomorphism of `N` with the kernel of `p`, in
   coordinates.
 * `TauCeti.CommHopfAlgCat.mkQuotient_comp_kernelIsoOfPoints_hom`: it is compatible with the maps to
@@ -41,26 +37,9 @@ open CategoryTheory WithConv _root_.CommHopfAlgCat
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u w
+universe u
 
 variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{u} R} (p : Q ⟶ G) (i : G ⟶ N)
-
-/-- A coordinate morphism which is bijective on points is an isomorphism. This is
-`TauCeti.CommHopfAlgCat.isIso_of_bijective_points` with the map on points written as
-`BialgHom.mapDomain`. -/
-theorem isIso_of_bijective_mapDomain
-    (hp : ∀ (A : Type u) [CommRing A] [Algebra R A],
-      Function.Bijective (BialgHom.mapDomain (A := A) p.hom)) : IsIso p :=
-  isIso_of_bijective_points p fun A _ _ ↦
-    (funext fun x ↦ BialgHom.mapDomain_apply p.hom x :
-      ⇑(BialgHom.mapDomain (A := A) p.hom) = _) ▸ hp A
-
-/-- The points of the kernel of `p` map to the identity. -/
-theorem mapDomain_mapDomain_mkQuotient_kernelHopfIdeal {A : Type w} [CommRing A] [Algebra R A]
-    (y : WithConv (quotient G (kernelHopfIdeal p) →ₐ[R] A)) :
-    BialgHom.mapDomain p.hom (BialgHom.mapDomain (mkQuotient G (kernelHopfIdeal p)).hom y) = 1 :=
-  congrFun (coe_quotientPointsHom G (kernelHopfIdeal p) (CommAlgCat.of R A)) y ▸
-    mapDomain_quotientPointsHom_eq_one p le_rfl (CommAlgCat.of R A) y
 
 variable (hex : ∀ (A : Type u) [CommRing A] [Algebra R A] (y : WithConv (G →ₐ[R] A)),
   BialgHom.mapDomain p.hom y = 1 ↔ y ∈ Set.range (BialgHom.mapDomain (A := A) i.hom))
@@ -84,7 +63,8 @@ private theorem isIso_liftQuotient_kernelHopfIdeal_of_points :
       (kernelHopfIdeal_toIdeal_le_ker_of_points p i hex)) := by
   set e := liftQuotient (kernelHopfIdeal p) i (kernelHopfIdeal_toIdeal_le_ker_of_points p i hex)
     with he
-  refine isIso_of_bijective_mapDomain _ fun A _ _ ↦ ?_
+  refine isIso_of_bijective_points _ fun A _ _ ↦ ?_
+  simp only [← BialgHom.mapDomain_apply]
   have hcomp (c : WithConv (N →ₐ[R] A)) :
       BialgHom.mapDomain (mkQuotient G (kernelHopfIdeal p)).hom (BialgHom.mapDomain e.hom c) =
         BialgHom.mapDomain i.hom c := by
@@ -94,7 +74,7 @@ private theorem isIso_liftQuotient_kernelHopfIdeal_of_points :
     (mkQuotient_surjective G (kernelHopfIdeal p))
   refine ⟨fun c c' h ↦ hinj A ?_, fun y ↦ ?_⟩
   · exact (hcomp c).symm.trans ((congrArg _ h).trans (hcomp c'))
-  · obtain ⟨c, hc⟩ := (hex A _).mp (mapDomain_mapDomain_mkQuotient_kernelHopfIdeal p y)
+  · obtain ⟨c, hc⟩ := (hex A _).mp (mapDomain_mapDomain_mkQuotient_kernelHopfIdeal_eq_one p y)
     exact ⟨c, hmk ((hcomp c).trans hc)⟩
 
 /-- **The kernel of a homomorphism, recognized on points**: if `1 → N(A) → G(A) → Q(A)` is exact for

@@ -46,7 +46,8 @@ flat (`TauCeti.ConstantFormSimilitude.isShortExact_multiplierCoordinateMap_iff`)
 * `TauCeti.ConstantFormSimilitude.multiplierKernelPointsIso`: the functor of points of `ker ν` is
   that of `G_C`.
 * `TauCeti.ConstantFormSimilitude.multiplierKernelCoordinateIso`:
-  `O(G_C) ≅ O(GSim(C)) ⧸ I_{ker ν}`.
+  `O(G_C) ≅ O(GSim(C)) ⧸ I_{ker ν}`; its inverse, stated for the kernel Hopf ideal of `ν`, is
+  `TauCeti.ConstantFormSimilitude.quotientKernelHopfIdealMultiplierIso`.
 * `TauCeti.ConstantFormSimilitude.kernelInclusionCoordinateMap`: the coordinate morphism of the
   inclusion `G_C → GSim(C)`, with `isShortExact_multiplierCoordinateMap_iff`; followed by the
   matrix projection `GSim(C) → GLₙ` it is the inclusion of `G_C` into `GLₙ`
@@ -315,6 +316,23 @@ theorem kernelInclusionCoordinateMap_def :
         (multiplierKernelCoordinateIso R n C).inv :=
   (rfl)
 
+/-- **The kernel of the multiplier is `G_C`**, with the kernel cut out by
+`TauCeti.CommHopfAlgCat.kernelHopfIdeal`: the inverse of `multiplierKernelCoordinateIso`. -/
+noncomputable def quotientKernelHopfIdealMultiplierIso :
+    _root_.CommHopfAlgCat.quotient (coordinateHopfAlgebra R n C)
+        (CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C)) ≅
+      ConstantForm.coordinateHopfAlgebra R n C :=
+  (multiplierKernelCoordinateIso R n C).symm
+
+/-- The identification of the kernel of the multiplier with `G_C` is compatible with the inclusions
+into `GSim(C)`. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_quotientKernelHopfIdealMultiplierIso_hom :
+    _root_.CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R n C)
+        (CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C)) ≫
+      (quotientKernelHopfIdealMultiplierIso R n C).hom = kernelInclusionCoordinateMap R n C :=
+  (kernelInclusionCoordinateMap_def R n C).symm
+
 /-- **On points the kernel inclusion is `h ↦ (h, 1)`.** -/
 @[simp]
 theorem coe_pointsMulEquiv_mapPointsFunctor_kernelInclusionCoordinateMap (A : CommAlgCat.{u} R)
@@ -394,10 +412,7 @@ theorem isShortExact_multiplierCoordinateMap_iff :
         (kernelInclusionCoordinateMap R n C) ↔
       (multiplierCoordinateMap R n C).hom.toAlgHom.toRingHom.FaithfullyFlat := by
   rw [CommHopfAlgCat.isShortExact_iff_exists_iso, and_iff_left_iff_imp]
-  -- The type of `multiplierKernelCoordinateIso` names `multiplierKernelHopfIdeal`, which is
-  -- `kernelHopfIdeal ν` (`multiplierKernelHopfIdeal_def`); a rewrite would break that dependency,
-  -- so the required equation is read off `kernelInclusionCoordinateMap_def` up to it.
-  exact fun _ ↦ ⟨(multiplierKernelCoordinateIso R n C).symm,
-    (kernelInclusionCoordinateMap_def R n C).symm⟩
+  exact fun _ ↦ ⟨quotientKernelHopfIdealMultiplierIso R n C,
+    mkQuotient_comp_quotientKernelHopfIdealMultiplierIso_hom R n C⟩
 
 end TauCeti.ConstantFormSimilitude

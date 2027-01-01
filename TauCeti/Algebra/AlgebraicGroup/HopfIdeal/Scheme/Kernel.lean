@@ -25,7 +25,7 @@ scheme-level triangle here is the image of the coordinate-ring triangle under `h
 The quotient--tensor identification presents this kernel as the scheme-theoretic fibre over
 the identity section, and the resulting pullback square lifts from schemes to group objects.
 The points-level kernel property is `TauCeti.CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff` in
-`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel`.
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic`.
 
 ## Main declarations
 

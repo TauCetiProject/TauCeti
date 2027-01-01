@@ -53,6 +53,8 @@ commutative group functor exactly when `H` is cocommutative
   a map which stays injective after tensoring with the bialgebra.
 * `TauCeti.HopfAlgebra.isCentralPoint_bialgEquiv_comp_iff`: centrality of a homomorphism is
   invariant under an isomorphism of its source.
+* `TauCeti.HopfAlgebra.IsCentralPoint.commute_mapDomain`: the values of a central homomorphism
+  commute with all points.
 * `TauCeti.HopfAlgebra.commute_includeLeft_includeRight_iff_isCocomm`: the two tensor-factor
   points of `H` commute exactly when `H` is cocommutative.
 * `TauCeti.HopfAlgebra.convMul_includeRight_includeLeft`: the convolution product of the two
@@ -176,6 +178,13 @@ theorem isCentralPoint_bialgEquiv_comp_iff {A : Type w} {B : Type x} [CommRing A
       h.mapValue e.toBialgHom.toAlgHom⟩
   convert h.mapValue e.symm.toBialgHom.toAlgHom using 1
   exact ofConv_injective (AlgHom.ext fun x ↦ by simp [AlgHom.mapValue_apply])
+
+/-- **The values of a central homomorphism commute with all points.** -/
+theorem IsCentralPoint.commute_mapDomain {K : Type x} [CommRing K] [_root_.Bialgebra R K]
+    {f : H →ₐc[R] K} (hf : IsCentralPoint (toConv f.toAlgHom)) (x : WithConv (K →ₐ[R] A))
+    (y : WithConv (H →ₐ[R] A)) : Commute (BialgHom.mapDomain f x) y := by
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv, ← BialgHom.mapDomain_apply] using
+    hf.commute_mapValue x.ofConv y
 
 section CoordinateEquiv
 

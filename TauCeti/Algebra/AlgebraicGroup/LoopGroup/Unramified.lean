@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.RingHom.Unramified
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 import TauCeti.RingTheory.LaurentSeries.Unramified
 
 /-!
