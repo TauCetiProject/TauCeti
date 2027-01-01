@@ -50,12 +50,12 @@ namespace RingEquiv
 /-- The valuation subring of `Ω` at `Q' = c(Q)` is `c` applied to the valuation subring at `Q`. -/
 theorem valuationSubringAtPrime_eq_smul [Algebra.IsAlgebraic E Ω] (c : Ω ≃+* Ω)
     {Q Q' : Ideal (integralClosure (𝓞 E) Ω)} [Q.IsPrime] [Q'.IsPrime]
-    (hQQ' : Q' = Q.map (c.integralClosureRingEquiv E).toRingHom) :
+    (hQQ' : Q' = Q.map (c.integralClosureRingEquiv (𝓞 E) (𝓞 E))) :
     Q'.valuationSubringAtPrime Ω = c • Q.valuationSubringAtPrime Ω := by
   subst hQQ'
   exact (Ideal.isCenteredAt_valuationSubringAtPrime.ringEquiv_smul (c := c)
-    (τ := c.integralClosureRingEquiv E)
-    (fun x ↦ (c.coe_integralClosureRingEquiv E x).symm)).eq_valuationSubringAtPrime.symm
+    (τ := c.integralClosureRingEquiv (𝓞 E) (𝓞 E))
+    (fun x ↦ (c.coe_integralClosureRingEquiv (𝓞 E) (𝓞 E) x).symm)).eq_valuationSubringAtPrime.symm
 
 end RingEquiv
 

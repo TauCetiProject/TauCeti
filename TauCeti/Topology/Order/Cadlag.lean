@@ -41,7 +41,8 @@ equal to its right limit (`IsRightContinuous.rightLim_eq`), and a function whose
 are bounded by those of a right-continuous real function is right-continuous
 (`IsRightContinuous.of_dist_le_sub`). A function that agrees on every
 lower ray `(-∞, b]` with some càdlàg function is càdlàg
-(`TauCeti.isCadlag_of_forall_exists_eqOn_Iic`). Every monotone right-continuous
+(`TauCeti.isCadlag_of_forall_exists_eqOn_Iic`), and likewise for right continuity
+(`TauCeti.isRightContinuous_of_forall_exists_eqOn_Iic`). Every monotone right-continuous
 function into a conditionally complete linear order with the order topology is càdlàg
 (`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full continuity
 there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
@@ -277,15 +278,23 @@ theorem isRightContinuous_of_forall_lt {X Y : Type*} [TopologicalSpace X] [Preor
   · obtain ⟨T, hT⟩ := not_isMax_iff.1 ht
     exact h hT
 
+/-- A function that agrees on every lower ray `(-∞, b]` with some right-continuous function, which
+may depend on `b`, is right-continuous. -/
+theorem isRightContinuous_of_forall_exists_eqOn_Iic {X Y : Type*} [LinearOrder X]
+    [TopologicalSpace X] [ClosedIciTopology X] [TopologicalSpace Y] {f : X → Y}
+    (h : ∀ b, ∃ g, IsRightContinuous g ∧ EqOn f g (Iic b)) : IsRightContinuous f :=
+  isRightContinuous_of_forall_lt fun a b hab ↦ by
+    obtain ⟨g, hg, hfg⟩ := h b
+    exact (hg a).congr_of_eventuallyEq
+      (mem_nhdsWithin_of_mem_nhds (mem_of_superset (Iic_mem_nhds hab) hfg)) (hfg hab.le)
+
 /-- A function that agrees on every lower ray `(-∞, b]` with some càdlàg function, which may depend
 on `b`, is càdlàg. -/
 theorem isCadlag_of_forall_exists_eqOn_Iic {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
     [ClosedIciTopology X] [TopologicalSpace Y] {f : X → Y}
     (h : ∀ b, ∃ g, IsCadlag g ∧ EqOn f g (Iic b)) : IsCadlag f where
-  isRightContinuous := isRightContinuous_of_forall_lt fun a b hab ↦ by
-    obtain ⟨g, hg, hfg⟩ := h b
-    exact (hg.isRightContinuous a).congr_of_eventuallyEq
-      (mem_nhdsWithin_of_mem_nhds (mem_of_superset (Iic_mem_nhds hab) hfg)) (hfg hab.le)
+  isRightContinuous := isRightContinuous_of_forall_exists_eqOn_Iic fun b ↦
+    (h b).imp fun _ hg ↦ hg.imp_left IsCadlag.isRightContinuous
   tendsto_nhdsLT a := by
     obtain ⟨g, hg, hfg⟩ := h a
     obtain ⟨l, hl⟩ := hg.tendsto_nhdsLT a

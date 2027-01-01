@@ -15,6 +15,7 @@ import Mathlib.Probability.Independence.Integration
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.Distributions.Bernoulli.Cdf
+import TauCeti.Probability.Independence.Randomization
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -347,6 +348,20 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_sq_eq_one_of_rademacherMeasure
     ∀ᵐ ω ∂μ, ε ω ^ 2 = 1 :=
   (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
     rcases hω with hω | hω <;> simp [hω]
+
+/-- The product of two independent fair signs is independent of either factor separately. -/
+theorem _root_.ProbabilityTheory.IndepFun.indepFun_mul_of_hasLaw_rademacherMeasure
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {r s : Ω → ℝ} (h : IndepFun r s P)
+    (hr : HasLaw r rademacherMeasure P) (hs : HasLaw s rademacherMeasure P) :
+    IndepFun (fun ω ↦ r ω * s ω) r P ∧ IndepFun (fun ω ↦ r ω * s ω) s P := by
+  have := hr.isProbabilityMeasure
+  have hrneg : (P.map r).IsNegInvariant := by rw [hr.map_eq]; infer_instance
+  have hsneg : (P.map s).IsNegInvariant := by rw [hs.map_eq]; infer_instance
+  exact ⟨h.indepFun_mul_left_of_ae_eq_one_or_eq_neg_one hr.aemeasurable
+      (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hr.map_eq) hs.aemeasurable,
+    by simpa only [mul_comm] using
+      h.symm.indepFun_mul_left_of_ae_eq_one_or_eq_neg_one hs.aemeasurable
+        (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hs.map_eq) hr.aemeasurable⟩
 
 /-- The coordinates of `ε` have Rademacher law, and every subfamily of at most `m`
 coordinates is mutually independent under `μ`. -/

@@ -85,6 +85,9 @@ When `D` is invariant under the right action, `A_D` is equivariant, because `d(R
   `TauCeti.PrincipalBundle.existsUnique_isConnectionForm_horizontalDistribution_eq`: the
   horizontal distributions of connection forms are exactly the invariant Ehresmann connections,
   each of which comes from exactly one connection form.
+* `IsConnectionForm.rightFundamentalVectorField_apply_eq_sub_horizontalLift` (in the namespace
+  `TauCeti.PrincipalBundle`): the vertical part of a tangent vector `v` along `ker A` is
+  `(A v)♯ = v - h (dπ v)`, for the horizontal lift `h`.
 
 ## References
 
@@ -611,5 +614,17 @@ theorem IsConnectionForm.connectionForm_isEhresmannConnection
   (hA.isEhresmannConnection.isConnectionForm_connectionForm
     hA.isEhresmannConnectionHom_op_smul).eq_of_horizontalDistribution_eq hA
     hA.isEhresmannConnection.horizontalDistribution_connectionForm
+
+/-- **The vertical part of a tangent vector is the fundamental vector of its connection value.** For
+a connection form `A` and the horizontal lift `h` of its Ehresmann connection `ker A`, every
+tangent vector `v` at `x` satisfies `(A v)♯ = v - h (dπ v)`. -/
+theorem IsConnectionForm.rightFundamentalVectorField_apply_eq_sub_horizontalLift
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
+    (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
+    rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG) (A.val x ![v]) x =
+      v - hA.isEhresmannConnection.horizontalLift x
+        (mfderiv (IB.prod IG) IB (proj G P) x v) := by
+  have h := hA.isEhresmannConnection.rightFundamentalVectorField_connectionForm_apply x v
+  rwa [hA.connectionForm_isEhresmannConnection] at h
 
 end TauCeti.PrincipalBundle

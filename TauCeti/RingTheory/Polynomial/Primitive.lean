@@ -44,7 +44,9 @@ divisors, specialization of relative primality, and irreducibility over fraction
   isomorphisms of the coefficient ring (`Polynomial.irreducible_map_map_ringEquiv_iff`), and by
   Gauss's lemma over a GCD monoid `R`, a polynomial is irreducible over a fraction ring `K` iff
   it has positive degree and every factorization over `R` has a degree-zero factor
-  (`Polynomial.irreducible_map_algebraMap_iff_natDegree`).
+  (`Polynomial.irreducible_map_algebraMap_iff_natDegree`). Irreducibility over the fraction field
+  descends from any field containing the domain
+  (`Polynomial.irreducible_map_algebraMap_of_irreducible_map`).
 -/
 
 public section
@@ -188,6 +190,19 @@ theorem IsPrimitive.isRelPrime_of_isRelPrime_map [NoZeroDivisors R] {p q : R[X]}
 end Specialization
 
 section FractionRing
+
+/-- If a polynomial becomes irreducible under an embedding of its coefficient ring into a field,
+it is irreducible over the fraction field of the coefficient ring. -/
+theorem irreducible_map_algebraMap_of_irreducible_map {R K L : Type*} [CommRing R] [Field K]
+    [Algebra R K] [IsFractionRing R K] [Field L] {j : R →+* L} (hj : Function.Injective j)
+    {f : R[X]} (h : Irreducible (f.map j)) : Irreducible (f.map (algebraMap R K)) := by
+  let ψ : K →+* L := IsFractionRing.lift hj
+  have he : ψ.comp (algebraMap R K) = j := RingHom.ext (IsFractionRing.lift_algebraMap hj)
+  have hψ : Irreducible ((f.map (algebraMap R K)).map ψ) := by
+    rwa [Polynomial.map_map, he]
+  have h0 := (Polynomial.map_ne_zero_iff ψ.injective).1 hψ.ne_zero
+  exact ((isPrimitive_iff_ne_zero _).2 h0).irreducible_of_irreducible_map_of_injective
+    ψ.injective hψ
 
 /-- Irreducibility over the fraction ring is invariant under isomorphisms of the ring of
 coefficients. -/

@@ -9,17 +9,19 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Analysis.Normed.Group.Continuity
 public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Sequences
+public import TauCeti.Data.Finset.GridNext
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import Mathlib.Data.Nat.Cast.Order.Field
-import Mathlib.Order.CompleteLatticeIntervals
 import Mathlib.Order.OrderIsoNat
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Set.Finite
+import TauCeti.Order.CompleteLattice.OfIsLUB
 import TauCeti.Topology.EMetricSpace.Truncated
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.Sequences
 
 /-!
@@ -35,6 +37,8 @@ facts that make the Skorokhod space of càdlàg paths workable.
   pseudo-emetric space, with `edist (f s) (f r) < ε` on every cell.
 * `IsCadlag.exists_finset_forall_dist_lt`: on `[a, b]`, a path has increments smaller than `ε` over
   all intervals `(x, y]` which avoid a suitable finite set of times.
+* `IsCadlag.exists_finset_forall_gridNext_dist_le`: on every cell of a suitable finite grid, the
+  path and its left values stay within `ε` of the value at the left endpoint.
 * `IsCadlag.exists_finset_dist_lt`: such a finite set of times of `(a, b]` also contains all the
   times at which the left value and the value of the path are at distance at least `ε`. Here the
   left value is the value at the predecessor if there is one, and the left limit otherwise.
@@ -75,8 +79,13 @@ The partition lemmas and the statements on the jumps `dist (f.leftLim t) (f t)` 
 to be a conditionally complete linear order with a bottom element, such as `ℝ≥0`. The jumps are read
 off from the iterated oscillation exit times `TauCeti.oscillationExit`: a jump of size at least `2ε`
 can only occur at an `ε`-oscillation exit time
-(`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). The statements on finite sets of
-exceptional times in `[a, b]` and on compact sets need no bottom element and also apply to `ℝ`, and
+(`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). This also holds for the jump from
+the limit of the path along the times strictly before `t`, which is the value at the predecessor of
+`t` when there is one (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist`), so that every jump
+of this kind occurs at an exit time of level `1 / (k + 1)` for some `k`
+(`IsCadlag.exists_oscillationExit_eq_of_not_tendsto`). The statements on finite sets of
+exceptional times in `[a, b]` and on finite grids need only a linear order whose closed intervals
+are compact. Those on compact sets need no bottom element and also apply to `ℝ`, and
 `IsCadlag.eventually_edist_lt` needs only a linear order with the order topology. The estimates over
 short cells take the time domain to be a linearly ordered pseudo-metric space with the order
 topology; the uniform estimates `IsCadlag.exists_pos_forall_exists_dist_lt_or_dist_lt`,
@@ -103,18 +112,52 @@ section Jumps
 variable {X E : Type*} [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X]
   [OrderTopology X] [PseudoMetricSpace E] {f : X → E}
 
+/-- A time `t` at which the value of a càdlàg path is at distance at least `2ε` (`ε > 0`) from the
+left value `y` of the path is one of its iterated `ε`-oscillation exit times. The left value is the
+limit along `atTop` on `Iio t`: the left limit, or the value at the predecessor of `t` when there is
+one. -/
+theorem exists_oscillationExit_eq_of_two_mul_le_dist (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
+    {t : X} {y : E} (hy : Tendsto (fun s : Iio t ↦ f s) atTop (𝓝 y))
+    (ht : 2 * ε ≤ dist y (f t)) : ∃ n, TauCeti.oscillationExit f ε n = t := by
+  obtain ⟨n, hle, hlt⟩ := hf.exists_mem_Ico_oscillationExit hε t
+  refine ⟨n, (eq_or_lt_of_le hle).resolve_right fun hlt' ↦ ?_⟩
+  rw [TauCeti.oscillationExit_succ] at hlt
+  -- The path stays within `ε` of its value at the last exit time, from this time until `t`.
+  obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.1 hlt'.ne_top
+  have hut : u < t := WithTop.coe_lt_coe.1 (hu ▸ hlt')
+  have : Nonempty (Iio t) := ⟨u, hut⟩
+  have hleft : dist y (f (TauCeti.oscillationExit f ε n).untopA) ≤ ε := by
+    refine le_of_tendsto (hy.dist tendsto_const_nhds) ?_
+    filter_upwards [eventually_ge_atTop (⟨u, hut⟩ : Iio t)] with s hs
+    exact (TauCeti.dist_lt_of_lt_oscillationExitAfter hε (hu ▸ WithTop.coe_le_coe.2 hs)
+      ((WithTop.coe_lt_coe.2 s.property).trans hlt)).le
+  have hval := TauCeti.dist_lt_of_lt_oscillationExitAfter hε hle hlt
+  have := dist_triangle_right y (f t) (f (TauCeti.oscillationExit f ε n).untopA)
+  linarith
+
 /-- A time at which a càdlàg path jumps by at least `2ε` (`ε > 0`) is one of its iterated
 `ε`-oscillation exit times. -/
 theorem exists_oscillationExit_eq_of_two_mul_le_dist_leftLim (hf : IsCadlag f) {ε : ℝ}
     (hε : 0 < ε) {t : X} (ht : 2 * ε ≤ dist (f.leftLim t) (f t)) :
     ∃ n, TauCeti.oscillationExit f ε n = t := by
-  obtain ⟨n, hle, hlt⟩ := hf.exists_mem_Ico_oscillationExit hε t
-  refine ⟨n, (eq_or_lt_of_le hle).resolve_right fun hlt' ↦ ?_⟩
-  rw [TauCeti.oscillationExit_succ] at hlt
-  have hleft := TauCeti.dist_leftLim_lt_of_lt_oscillationExitAfter hlt' hlt
-  have hval := TauCeti.dist_lt_of_lt_oscillationExitAfter hε hle hlt
-  have := dist_triangle_right (f.leftLim t) (f t) (f (TauCeti.oscillationExit f ε n).untopA)
-  linarith
+  obtain ⟨f', hf', h⟩ := hf.exists_forall_tendsto_coe_Iio_atTop
+  rcases h t with h | h
+  · rw [h, dist_self] at ht
+    linarith
+  · exact hf.exists_oscillationExit_eq_of_two_mul_le_dist hε (hf' t) (h ▸ ht)
+
+/-- A time `t` at which a càdlàg path jumps, that is at which it does not converge to `f t` along
+the times strictly before `t`, is one of its iterated `1 / (k + 1)`-oscillation exit times for some
+`k`. -/
+theorem exists_oscillationExit_eq_of_not_tendsto (hf : IsCadlag f) {t : X}
+    (ht : ¬ Tendsto (fun s : Iio t ↦ f s) atTop (𝓝 (f t))) :
+    ∃ k n : ℕ, TauCeti.oscillationExit f (1 / (k + 1)) n = t := by
+  obtain ⟨f', hf', -⟩ := hf.exists_forall_tendsto_coe_Iio_atTop
+  have hpos : 0 < dist (f' t) (f t) := dist_nonneg.lt_of_ne' fun h ↦
+    ht ((Metric.inseparable_iff.2 h).nhds_eq ▸ hf' t)
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt (half_pos hpos)
+  exact ⟨k, hf.exists_oscillationExit_eq_of_two_mul_le_dist Nat.one_div_pos_of_nat (hf' t)
+    (by linarith)⟩
 
 /-- **Billingsley's partition lemma.** For `ε > 0` and every horizon `T`, a càdlàg path admits a
 partition `⊥ = p 0 < p 1 < ⋯ < p v = T` such that on each half-open interval `[p i, p (i + 1))`
@@ -276,20 +319,23 @@ end JumpSupport
 
 section FiniteExceptions
 
-variable {X E : Type*} [ConditionallyCompleteLinearOrder X] [TopologicalSpace X]
-  [OrderTopology X] [PseudoMetricSpace E] {f f' : X → E} {a b : X}
+variable {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X] [CompactIccSpace X]
+  [PseudoMetricSpace E] {f f' : X → E} {a b : X}
 
 /-- For `ε > 0` and times `a`, `b`, there is a finite set of times such that the increment of a
 càdlàg path over `(x, y]`, with `a ≤ x` and `y ≤ b`, has size less than `ε` as soon as `(x, y]`
-contains none of these times. -/
+contains none of these times. The time set need not have a least element. -/
 theorem exists_finset_forall_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (a b : X) :
     ∃ J : Finset X, ∀ x y, a ≤ x → x ≤ y → y ≤ b → (∀ s ∈ J, s ∉ Ioc x y) →
       dist (f x) (f y) < ε := by
   by_cases hab : a ≤ b
   swap
   · exact ⟨∅, fun x y hax hxy hyb ↦ absurd (hax.trans (hxy.trans hyb)) hab⟩
-  -- Apply the partition lemma to the restriction of the path to `[a, b]`.
-  have : Fact (a ≤ b) := ⟨hab⟩
+  -- Apply the partition lemma to the restriction of the path to `[a, b]`, which is a compact order
+  -- and therefore a complete one, with a least time.
+  have : Nonempty (Icc a b) := ⟨⟨a, left_mem_Icc.2 hab⟩⟩
+  let _ : CompleteLinearOrder (Icc a b) :=
+    TauCeti.completeLinearOrderOfIsLUB _ fun _ ↦ TauCeti.exists_isLUB_of_compactSpace
   obtain ⟨v, p, hp0, hpT, -, hosc⟩ := (hf.comp_monotone (Subtype.val_monotone (· ∈ Icc a b))
     continuous_subtypeVal).exists_partition_dist_lt hε ⊤
   refine ⟨Finset.univ.image fun i ↦ (p i : X), fun x y hax hxy hyb hJ ↦ ?_⟩
@@ -302,6 +348,27 @@ theorem exists_finset_forall_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
     (hpT ▸ hxy'.trans_le le_top)
   have hy : y' < p i.succ := not_le.1 fun h ↦ hJ (p i.succ) (by simp) ⟨hx, h⟩
   exact hosc i x' ⟨hi, hx⟩ y' ⟨hi.trans hxy'.le, hy⟩
+
+/-- For `ε > 0`, there is a finite grid `P` containing `a` and `t` such that, on every cell from a
+point `s ∈ [a, t)` of `P` to its successor `s'` in `P`, a càdlàg path stays within `ε` of its value
+at `s` on `[s, s')`, and its left values stay within `ε` of that value on `(s, s']`. -/
+theorem exists_finset_forall_gridNext_dist_le (hf : IsCadlag f) {t : X}
+    (hf' : ∀ s ∈ Ioc a t, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) {ε : ℝ} (hε : 0 < ε) :
+    ∃ P : Finset X, a ∈ P ∧ t ∈ P ∧ ∀ s ∈ P, s ∈ Ico a t →
+      (∀ x ∈ Ico s (P.gridNext s), dist (f x) (f s) ≤ ε) ∧
+      ∀ x ∈ Ioc s (P.gridNext s), dist (f' x) (f s) ≤ ε := by
+  classical
+  obtain ⟨P, hP⟩ := hf.exists_finset_forall_dist_lt hε a t
+  refine ⟨insert a (insert t P), by simp, by simp, fun s _ hst ↦ ?_⟩
+  set Q := insert a (insert t P) with hQ
+  have ht : Q.gridNext s ≤ t := Finset.gridNext_le (by simp [hQ]) hst.2
+  have hcell (x : X) (hx : x ∈ Ico s (Q.gridNext s)) : dist (f x) (f s) ≤ ε := by
+    rw [dist_comm]
+    refine (hP s x hst.1 hx.1 (hx.2.le.trans ht) fun q hq hqx ↦ ?_).le
+    exact (hx.2.trans_le (Finset.gridNext_le (by simp [hQ, hq]) hqx.1)).not_ge hqx.2
+  refine ⟨hcell, fun x hx ↦ ?_⟩
+  exact Metric.isClosed_closedBall.mem_of_tendsto_coe_Iio_atTop hx.1
+    (hf' x ⟨hst.1.trans_lt hx.1, hx.2.trans ht⟩) fun y hy ↦ hcell y ⟨hy.1, hy.2.trans_le hx.2⟩
 
 /-- Let `f' s` be the left value of a càdlàg path `f` at each time `s` of `(a, b]`, that is its
 value at the predecessor of `s` if there is one and its left limit otherwise. For `ε > 0`, outside a

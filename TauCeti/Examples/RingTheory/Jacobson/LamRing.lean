@@ -49,7 +49,7 @@ in row `i`). The radical `TauCeti.LamRing.radical k` is the `k`-span of these ma
 ## References
 
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Graduate Texts in Mathematics 131,
-  Springer, 2001, Example (23.22), p. 356.
+  Springer, 2001, Example (23.22), pp. 345–346.
 -/
 
 public section
@@ -321,8 +321,8 @@ theorem prod_range_matrixUnit (n : ℕ) :
   | zero => simp
   | succ n ih => simp [List.prod_range_succ, ih]
 
-/-- **The radical is not left T-nilpotent** ([Lam-FC, (23.22)]): the matrix units
-`E i (i + 1)` lie in the Jacobson radical of Lam's ring, and none of the products
+/-- **The radical is not left T-nilpotent** ([Lam-FC, (23.22)]) when `k` is not the zero ring: the
+matrix units `E i (i + 1)` lie in the Jacobson radical of Lam's ring, and none of the products
 `E 0 1 ⋯ E n (n + 1) = E 0 (n + 1)` vanishes. -/
 theorem not_isLeftTNilpotent_jacobson_lamRing [Nontrivial k] :
     ¬ IsLeftTNilpotent (Ring.jacobson (lamRing k) : Set (lamRing k)) := by
@@ -341,7 +341,7 @@ theorem not_isLeftTNilpotent_jacobson_lamRing [Nontrivial k] :
   rw [prod_range_eq_zero_of_le (Nat.le_succ n) hn] at h₀
   simpa using congrFun h₀ 0
 
-/-- **Lam's ring is not left perfect** ([Lam-FC, (23.22)]). -/
+/-- **Lam's ring is not left perfect** ([Lam-FC, (23.22)]) when `k` is not the zero ring. -/
 theorem not_isLeftPerfectRing_lamRing [Nontrivial k] : ¬ IsLeftPerfectRing (lamRing k) :=
   fun h ↦ not_isLeftTNilpotent_jacobson_lamRing h.isLeftTNilpotent
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Orbits
 public import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.Perm.Table.BinaryWord
-import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Table
 import Mathlib.NumberTheory.Divisors
 
 /-!

@@ -18,6 +18,7 @@ import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import Mathlib.Topology.Algebra.Order.Floor
 
 /-!
 # Regularized hypergeometric functions `ₚF_q` and `₀F₁`
@@ -146,7 +147,7 @@ public section
 noncomputable section
 
 open Filter Set
-open scoped Nat Topology ENNReal
+open scoped Nat Topology ENNReal NNReal
 
 namespace Complex
 
@@ -1000,6 +1001,53 @@ theorem exists_natDegree_le_regularizedHGFun_of_neg_natCast_mem {a b : Multiset 
     eval_eq_sum_range' (ofFn_natDegree_lt n.succ_pos _)]
   exact Finset.sum_congr rfl fun k hk => by
     rw [ofFn_coeff_eq_val_of_lt _ (Finset.mem_range.mp hk)]
+
+/-- When there are at least two more upper than lower parameters and no upper parameter is a
+nonpositive integer, the regularized hypergeometric series has radius of convergence `0`. -/
+@[grind =] theorem radius_regularizedHGFunSeries_of_card_add_one_lt {a b : Multiset ℂ}
+    (h : b.card + 1 < a.card) (ha : ∀ j ∈ a, ∀ k : ℕ, j ≠ -k) :
+    (regularizedHGFunSeries a b).radius = 0 := by
+  by_contra h₀
+  obtain ⟨C, r, hC₀, hr₀, hC⟩ :=
+    (regularizedHGFunSeries a b).le_mul_pow_of_radius_pos (pos_iff_ne_zero.2 h₀)
+  -- With `k ≥ 1` further lower parameters `1` there is one more upper than lower parameter, and
+  -- the coefficients are divided by `(n!)ᵏ`.
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt h
+  let b' := b + Multiset.replicate (k + 1) 1
+  have hcoeff (n : ℕ) : regularizedHGFunCoeff a b' n =
+      regularizedHGFunCoeff a b n / (n ! : ℂ) ^ (k + 1) := by
+    simp only [regularizedHGFunCoeff, b', Multiset.map_add, Multiset.prod_add,
+      Multiset.map_replicate, Multiset.prod_replicate, add_comm (1 : ℂ), Gamma_nat_eq_factorial,
+      div_div, mul_assoc]
+  have h₁ : (regularizedHGFunSeries a b').radius = 1 :=
+    radius_regularizedHGFunSeries_eq_one (by simp [b', hk]; ring) ha
+  have h₂ : ((2 : ℝ≥0) : ENNReal) ≤ (regularizedHGFunSeries a b').radius := by
+    refine (regularizedHGFunSeries a b').le_radius_of_tendsto (l := 0) ?_
+    refine squeeze_zero (fun n => by positivity) (fun n => ?_)
+      (by simpa using (FloorSemiring.tendsto_pow_div_factorial_atTop (2 * r : ℝ)).const_mul C)
+    have hn : (1 : ℝ) ≤ n ! := mod_cast n.factorial_pos
+    have hCn := hC n
+    simp only [regularizedHGFunSeries, FormalMultilinearSeries.ofScalars_norm] at hCn ⊢
+    rw [hcoeff, norm_div, norm_pow, norm_natCast]
+    push_cast
+    calc _ ≤ C * r ^ n / n ! * 2 ^ n := by
+          gcongr
+          exact le_self_pow₀ hn k.succ_ne_zero
+      _ = C * ((2 * r) ^ n / n !) := by rw [mul_pow]; ring
+  rw [h₁] at h₂
+  norm_num at h₂
+
+/-- When there are at least two more upper than lower parameters and no upper parameter is a
+nonpositive integer, the regularized hypergeometric series diverges at every `z ≠ 0`, and
+`regularizedHGFun a b z` is the junk value `0` there. -/
+theorem regularizedHGFun_of_card_add_one_lt {a b : Multiset ℂ}
+    (h : b.card + 1 < a.card) (ha : ∀ j ∈ a, ∀ k : ℕ, j ≠ -k) {z : ℂ} (hz : z ≠ 0) :
+    regularizedHGFun a b z = 0 := by
+  rw [regularizedHGFun_eq_tsum]
+  refine tsum_eq_zero_of_not_summable fun hs => ?_
+  refine (regularizedHGFunSeries a b).not_summable_norm_of_radius_lt_nnNorm (x := z) ?_ ?_
+  · simpa [radius_regularizedHGFunSeries_of_card_add_one_lt h ha] using hz
+  · simpa [regularizedHGFunSeries, FormalMultilinearSeries.ofScalars_norm] using hs.norm
 
 end Complex
 
