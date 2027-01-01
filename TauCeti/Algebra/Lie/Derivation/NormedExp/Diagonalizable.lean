@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Lie.Derivation.NormedExp
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import TauCeti.LinearAlgebra.Basis.KernelRange
 import TauCeti.LinearAlgebra.Eigenspace.Split
 
 /-!
@@ -40,23 +41,19 @@ variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L] {D
 theorem normedExp_apply_eq_symm_normedExp_apply_iff
     (hD : ⨆ c : ℝ, End.eigenspace (D : L →ₗ[ℝ] L) c = ⊤) :
     D.normedExp x = D.normedExp.symm x ↔ D x = 0 := by
-  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · -- In a basis of eigenvectors, compare coordinates: `e ^ c = e ^ (-c)` only for `c = 0`.
-    obtain ⟨b, ν, hb⟩ := End.exists_basis_apply_eq_smul hD
-    simp only [LieDerivation.coeFn_coe] at hb
-    have hneg (i) : (-D) (b i) = (-ν i) • b i := by simp [hb]
-    rw [symm_normedExp, ← b.sum_repr x] at hx
-    simp only [map_sum, map_smul, normedExp_apply_of_apply_eq_smul _ (hb _),
-      normedExp_apply_of_apply_eq_smul _ (hneg _), smul_smul] at hx
-    rw [← b.sum_repr x, map_sum]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have hi := congrArg (b.repr · i) hx
-    simp only [b.repr_sum_self, ← Real.exp_eq_exp_ℝ, mul_eq_mul_left_iff, Real.exp_eq_exp] at hi
-    rcases hi with hi | hi
-    · simp [hb, self_eq_neg.mp hi]
-    · simp [hi]
-  · rw [symm_normedExp, normedExp_apply_of_apply_eq_zero _ hx,
-      normedExp_apply_of_apply_eq_zero _ (by simp [hx])]
+  -- In a basis of eigenvectors, `D` has the weights `c` and `exp D - exp (-D)` the weights
+  -- `e ^ c - e ^ (-c)`. These vanish for the same `c`, so the two maps have the same kernel.
+  obtain ⟨b, ν, hb⟩ := End.exists_basis_apply_eq_smul hD
+  let E : L →ₗ[ℝ] L := D.normedExp.toLinearEquiv - D.normedExp.symm.toLinearEquiv
+  have hE (i) : E (b i) = (Real.exp (ν i) - Real.exp (-ν i)) • b i := by
+    have hbi : D (b i) = ν i • b i := by simpa only [LieDerivation.coeFn_coe] using hb i
+    simp [E, symm_normedExp, normedExp_apply_of_apply_eq_smul _ hbi, Real.exp_eq_exp_ℝ, sub_smul,
+      normedExp_apply_of_apply_eq_smul (-D) (x := b i) (μ := -ν i) (by simp [hbi])]
+  have hker : LinearMap.ker E = LinearMap.ker (D : L →ₗ[ℝ] L) := by
+    rw [b.ker_eq_span_image_of_apply_eq_smul b hE fun _ ↦ mem_nonZeroDivisors_of_ne_zero,
+      b.ker_eq_span_image_of_apply_eq_smul b hb fun _ ↦ mem_nonZeroDivisors_of_ne_zero]
+    simp only [sub_eq_zero, Real.exp_eq_exp, self_eq_neg]
+  simpa [E, sub_eq_zero] using SetLike.ext_iff.mp hker x
 
 /-- For a derivation `D` diagonalizable over `ℝ`, the exponential of `D` fixes `x` exactly when
 `D x = 0`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.End.Exp
+import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.RepresentationTheory.Lie.AdNilpotent
 
 /-!
@@ -41,21 +42,6 @@ namespace TauCeti
 variable {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [LieRing L]
   [LieAlgebra K L] [FiniteDimensional K L] [LieAlgebra ℚ L]
 
-omit [FiniteDimensional K L] [LieAlgebra ℚ L] [IsStrictOrderedRing K] in
-/-- An eigenvector of `ad X` of positive eigenvalue raises the eigenvalues of `ad X`. -/
-private theorem lie_mem_iSup_lt_eigenspace [IsOrderedAddMonoid K] {X y z : L} {a c : K}
-    (ha : 0 < a) (hy : y ∈ (ad K L X).eigenspace a)
-    (hz : z ∈ ⨆ (d : K) (_ : c < d), (ad K L X).eigenspace d) :
-    ⁅y, z⁆ ∈ ⨆ (d : K) (_ : c < d), (ad K L X).eigenspace d := by
-  rw [← ad_apply K, ← Submodule.mem_comap]
-  refine (iSup₂_le fun d hd w hw ↦ ?_ : _ ≤ (⨆ (d : K) (_ : c < d),
-    (ad K L X).eigenspace d).comap (ad K L y)) hz
-  rw [Submodule.mem_comap, ad_apply]
-  refine le_iSup₂_of_le (f := fun (d : K) (_ : c < d) ↦ (ad K L X).eigenspace d) (a + d)
-    (hd.trans (lt_add_of_pos_left d ha)) le_rfl ?_
-  rw [ad_eq_toEnd] at hw ⊢
-  exact lie_mem_eigenspace_toEnd_add hy hw
-
 /-- **Removing the lowest eigencomponent.** If `u₀` is an eigenvector of `ad X` of eigenvalue
 `a > 0` and `u₁` is a sum of eigenvectors of eigenvalue greater than `a`, then `exp (ad (a⁻¹ u₀))`
 carries `X + (u₀ + u₁)` to `X + u` for another sum `u` of eigenvectors of eigenvalue greater than
@@ -83,7 +69,11 @@ private theorem exists_mem_intLieAlgebra_smul_add_eq {X u₀ u₁ : L} {a : K} (
   refine ⟨_, ofLinearEquiv_expAd_mem_intLieAlgebra y hnil, e u₁, ?_, ?_⟩
   · rw [expAd_apply y hnil]
     exact End.exp_apply_mem_of_forall_mem _ _
-      (fun z hz ↦ lie_mem_iSup_lt_eigenspace ha hy hz) hu₁
+      (fun z hz ↦ by
+        have h𝔭 := End.eigenspace_le_nonnegEigenspaces _ ha.le hy
+        rw [ad_apply]
+        rw [ad_eq_toEnd] at hz ⊢
+        exact lie_mem_iSup_lt_eigenspace_toEnd h𝔭 hz) hu₁
   · rw [ofLinearEquiv_smul, LieEquiv.coe_toLinearEquiv, map_add, map_add, heX, heu₀]
     abel
 
@@ -97,40 +87,34 @@ theorem exists_mem_intLieAlgebra_smul_eq_add {X u : L}
     WellFoundedGT.finite_ne_bot_of_iSupIndep (ad K L X).eigenspaces_iSupIndep
   -- Induct on the finite set `S c` of eigenvalues above a lower bound `c` for those of `u`.
   let S (c : K) : Finset K := hfin.toFinset.filter (c < ·)
-  suffices h : ∀ (n : ℕ) (c : K) (u : L), 0 ≤ c → (S c).card = n →
-      u ∈ ⨆ (d : K) (_ : c < d), (ad K L X).eigenspace d →
-      ∃ g ∈ intLieAlgebra K L, g • X = X + u from h _ 0 u le_rfl rfl hu
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  intro c u hc hn hu
-  have hS {d : K} (hd : c < d) (hbot : (ad K L X).eigenspace d ≠ ⊥) : d ∈ S c :=
-    Finset.mem_filter.2 ⟨hfin.mem_toFinset.2 hbot, hd⟩
-  rcases (S c).eq_empty_or_nonempty with he | hne
-  · -- No eigenvalue exceeds `c`, so `u = 0`.
-    have h0 : ⨆ (d : K) (_ : c < d), (ad K L X).eigenspace d ≤ ⊥ := iSup₂_le fun d hd ↦ by
-      by_contra h
-      exact Finset.notMem_empty d (he ▸ hS hd (mt Eq.le h))
-    exact ⟨1, one_mem _, by simp [(Submodule.mem_bot K).1 (h0 hu)]⟩
-  -- Split off the component `u₀` of `u` in the eigenspace of the smallest eigenvalue `a > c`.
-  set a := (S c).min' hne
-  have ha : a ∈ S c := (S c).min'_mem hne
-  have hca : c < a := (Finset.mem_filter.1 ha).2
-  have hsplit : ⨆ (d : K) (_ : c < d), (ad K L X).eigenspace d ≤
-      (ad K L X).eigenspace a ⊔ ⨆ (d : K) (_ : a < d), (ad K L X).eigenspace d := by
-    refine iSup₂_le fun d hd ↦ ?_
-    by_cases hbot : (ad K L X).eigenspace d = ⊥
-    · exact hbot.le.trans bot_le
-    rcases ((S c).min'_le d (hS hd hbot)).eq_or_lt with h | h
-    · exact h ▸ le_sup_left
-    · exact le_sup_of_le_right (le_iSup₂_of_le d h le_rfl)
-  obtain ⟨u₀, hu₀, u₁, hu₁, rfl⟩ := Submodule.mem_sup.1 (hsplit hu)
-  obtain ⟨g₁, hg₁, u', hu', h₁⟩ :=
-    exists_mem_intLieAlgebra_smul_add_eq (hc.trans_lt hca) hu₀ hu₁
-  have hcard : (S a).card < n := hn ▸ Finset.card_lt_card
-    ((Finset.ssubset_iff_of_subset (Finset.monotone_filter_right _ fun _ _ h ↦ hca.trans h)).2
-      ⟨a, ha, by simp⟩)
-  obtain ⟨g₂, hg₂, h₂⟩ := ih _ hcard a u' (hc.trans hca.le) rfl hu'
-  exact ⟨g₁⁻¹ * g₂, mul_mem (inv_mem hg₁) hg₂, by rw [mul_smul, h₂, ← h₁, inv_smul_smul]⟩
+  have hS (c : K) : ⨆ (d : K) (_ : c < d), (ad K L X).eigenspace d =
+      ⨆ d ∈ S c, (ad K L X).eigenspace d := by
+    have h := biSup_eq_of_subset_of_forall_eq_bot (s := Set.Ioi c) (t := (S c : Set K))
+      (f := (ad K L X).eigenspace) (fun d hd ↦ (Finset.mem_filter.1 hd).2) fun d hd hdS ↦ by
+        by_contra h
+        exact hdS (Finset.mem_filter.2 ⟨hfin.mem_toFinset.2 h, hd⟩)
+    simpa only [Set.mem_Ioi, Finset.mem_coe] using h
+  suffices h : ∀ (T : Finset K) (c : K) (u : L), 0 ≤ c → S c = T →
+      u ∈ ⨆ d ∈ T, (ad K L X).eigenspace d →
+      ∃ g ∈ intLieAlgebra K L, g • X = X + u from h _ 0 u le_rfl rfl (hS 0 ▸ hu)
+  intro T
+  induction T using Finset.induction_on_min with
+  | empty => exact fun c u _ _ hu ↦ ⟨1, one_mem _, by simpa using hu⟩
+  | insert a T haT ih =>
+    intro c u hc hT hu
+    -- The eigenvalues above the smallest one `a` are those in `T`.
+    have hca : c < a := (Finset.mem_filter.1 (hT ▸ Finset.mem_insert_self a T)).2
+    have hSa : S a = T := by
+      ext d
+      have hd : d ∈ S c ↔ d = a ∨ d ∈ T := by rw [hT, Finset.mem_insert]
+      simp only [S, Finset.mem_filter] at hd ⊢
+      grind
+    -- Split off the component `u₀` of `u` in the eigenspace of `a`, and remove it.
+    rw [Finset.iSup_insert, ← hSa, ← hS] at hu
+    obtain ⟨u₀, hu₀, u₁, hu₁, rfl⟩ := Submodule.mem_sup.1 hu
+    obtain ⟨g₁, hg₁, u', hu', h₁⟩ :=
+      exists_mem_intLieAlgebra_smul_add_eq (hc.trans_lt hca) hu₀ hu₁
+    obtain ⟨g₂, hg₂, h₂⟩ := ih a u' (hc.trans hca.le) hSa (by rwa [← hSa, ← hS])
+    exact ⟨g₁⁻¹ * g₂, mul_mem (inv_mem hg₁) hg₂, by rw [mul_smul, h₂, ← h₁, inv_smul_smul]⟩
 
 end TauCeti

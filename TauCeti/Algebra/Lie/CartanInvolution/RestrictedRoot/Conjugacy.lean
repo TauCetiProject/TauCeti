@@ -84,8 +84,8 @@ theorem exists_mem_adjointFixedSubgroup_apply_eq_self_and_lie_eq_zero (hθ : θ.
   have hcont : Continuous fun k : L ≃ₗ⁅ℝ⁆ L ↦ θ.twistedKillingForm H (k Y) :=
     (IsModuleTopology.continuous_of_linearMap (θ.twistedKillingForm H)).comp (happly Y)
   obtain ⟨u, ⟨hu, (huZ : u Z = Z)⟩, hmax⟩ := (hθ.isCompact_adjointFixedSubgroup.inter_right
-    (isClosed_eq (happly Z) (continuous_const (y := Z)))).exists_isMaxOn ⟨1, one_mem _, rfl⟩
-      hcont.continuousOn
+    (isClosed_eq (happly Z) (continuous_const (y := Z)))).exists_isMaxOn
+      ⟨1, one_mem _, one_apply_eq_self Z⟩ hcont.continuousOn
   have huY := apply_mem_cartanP_of_mem_centralizer (adjointFixedSubgroup_le_centralizer hu) hY
   refine ⟨u, hu, huZ, hθ.lie_eq_zero_of_killingForm_lie_lie_eq_zero huY hH ?_⟩
   -- `X = [u Y, H] ∈ 𝔨` commutes with `Z`, so `exp (s ad X)` fixes `Z`.

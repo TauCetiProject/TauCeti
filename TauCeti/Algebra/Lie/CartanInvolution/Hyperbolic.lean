@@ -15,8 +15,8 @@ import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Algebra.Lie.Derivation.NormedExp.Diagonalizable
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import TauCeti.LinearAlgebra.Eigenspace.Nonneg
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Adjoint
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Hyperbolic elements and the `-1`-eigenspace of a Cartan involution
@@ -51,9 +51,10 @@ Every element of `X + 𝔫` is conjugate to `X` (`TauCeti.exists_mem_intLieAlgeb
 `X' ∈ X + 𝔫` orthogonal to `𝔫` for the inner product `B_θ(x, y) = -B(x, θ y)`. Then `θ X'` is
 orthogonal to `𝔫` for the Killing form `B`, so it is a sum of eigenvectors of nonnegative
 eigenvalue, and `[X', θ X'] ∈ 𝔫 ∩ 𝔭`. As `B` vanishes on `𝔫` and is positive definite on `𝔭`, `X'`
-commutes with `θ X'`. So `ad X'` and `ad θ X'` are simultaneously diagonalizable. The operator
-`ad (X' + θ X')` is then diagonalizable, and it is skew for `B_θ`, so it is zero. As `𝔤₀` has
-trivial centre, `X' + θ X' = 0`.
+commutes with `θ X'`. So `ad X'` commutes with its adjoint `ad (-θ X')` for `B_θ`, and therefore
+every eigenvector of `ad X'` is an eigenvector of `ad (-θ X')` with the same eigenvalue. The
+eigenvectors of `ad X'` span `𝔤₀`, so the two operators are equal. As `𝔤₀` has trivial centre,
+`-θ X' = X'`.
 
 ## References
 
@@ -69,69 +70,38 @@ open LieAlgebra Module
 
 namespace LieEquiv.IsCartanInvolution
 
-variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L}
-
 /-- **A hyperbolic element commuting with its image under `θ` lies in `𝔭`.** For a Cartan involution
-`θ`, if `ad Y` is diagonalizable over `ℝ` and `[Y, θ Y] = 0`, then `θ Y = -Y`. -/
-theorem mem_cartanP_of_lie_apply_eq_zero (hθ : θ.IsCartanInvolution) {Y : L}
-    (hY : ⨆ c : ℝ, (ad ℝ L Y).eigenspace c = ⊤) (h : ⁅Y, θ Y⁆ = 0) : Y ∈ θ.cartanP := by
+`θ` of a Lie algebra over a field with a linear order, if `ad Y` is diagonalizable and
+`[Y, θ Y] = 0`, then `θ Y = -Y`. -/
+theorem mem_cartanP_of_lie_apply_eq_zero {K L : Type*} [Field K] [LinearOrder K]
+    [LieRing L] [LieAlgebra K L] {θ : L ≃ₗ⁅K⁆ L} (hθ : θ.IsCartanInvolution) {Y : L}
+    (hY : ⨆ c : K, (ad K L Y).eigenspace c = ⊤) (h : ⁅Y, θ Y⁆ = 0) : Y ∈ θ.cartanP := by
   have := hθ.finiteDimensional
   have := hθ.isKilling
-  -- `ad Y` and `ad (θ Y)` are commuting and diagonalizable, so they are jointly diagonalizable.
-  let f (b : Bool) : End ℝ L := ad ℝ L (cond b Y (θ Y))
-  have htop := TauCeti.iSup_iInf_eigenspace_eq_top_of_iSup_eigenspace_eq_top f
-    (fun i j hij ↦ TauCeti.LieAlgebra.commute_ad_of_lie_eq_zero <| by
-      match i, j, hij with
-      | true, false, _ => exact h
-      | false, true, _ => exact (lie_skew _ _).symm.trans (neg_eq_zero.mpr h))
-    (fun b ↦ by cases b <;> simpa [f] using hY)
-  -- `Z = Y + θ Y ∈ 𝔨` acts on a joint eigenvector by a scalar, and `ad Z` is skew for `B_θ`.
-  have hZ : Y + θ Y ∈ θ.toLieHom.fixedSubalgebra := θ.add_apply_mem_fixedSubalgebra hθ.involutive Y
-  have hle : ⨆ χ : Bool → ℝ, ⨅ b, (f b).eigenspace (χ b) ≤ LinearMap.ker (ad ℝ L (Y + θ Y)) := by
-    refine iSup_le fun χ x hx ↦ ?_
-    rw [Submodule.mem_iInf] at hx
-    have h₁ : ⁅Y, x⁆ = χ true • x := by simpa [f] using hx true
-    have h₂ : ⁅θ Y, x⁆ = χ false • x := by simpa [f] using hx false
-    have hx' : ⁅Y + θ Y, x⁆ = (χ true + χ false) • x := by rw [add_lie, h₁, h₂, add_smul]
-    have hskew := (LinearMap.mem_skewAdjointSubmodule _).mp
-      (ad_mem_skewAdjointSubmodule_twistedKillingForm hZ) x x
-    rw [LinearMap.mem_ker, ad_apply, hx']
-    simp only [Pi.neg_apply, ad_apply, hx', map_neg, map_smul, LinearMap.smul_apply,
-      smul_eq_mul] at hskew
-    rcases eq_or_ne x 0 with rfl | hx0
-    · rw [smul_zero]
-    · have hpos : 0 < θ.twistedKillingForm x x := hθ.posDef_twistedKillingForm x hx0
-      rw [show χ true + χ false = 0 by nlinarith, zero_smul]
-  have hZ0 : Y + θ Y ∈ center ℝ L := (LieModule.mem_maxTrivSubmodule ℝ L L _).mpr fun x ↦ by
-    rw [← lie_skew, neg_eq_zero, ← ad_apply ℝ, ← LinearMap.mem_ker]
-    exact hle (htop ▸ Submodule.mem_top)
-  rw [center_eq_bot, LieSubmodule.mem_bot] at hZ0
-  exact mem_cartanP.mpr (eq_neg_of_add_eq_zero_right hZ0)
+  -- `B_θ` as a sesquilinear form for the trivial star structure on `K`.
+  let _ : StarRing K := starRingOfComm
+  let B : L →ₗ⋆[K] L →ₗ[K] K := LinearMap.mk₂'ₛₗ _ _ (fun x y ↦ θ.twistedKillingForm x y)
+    (by simp [-twistedKillingForm_apply])
+    (by simp [-twistedKillingForm_apply, starRingEnd_apply, star_id_of_comm])
+    (by simp [-twistedKillingForm_apply]) (by simp [-twistedKillingForm_apply])
+  have hB (x y : L) : B x y = θ.twistedKillingForm x y := LinearMap.mk₂'ₛₗ_apply ..
+  -- `ad (-θ Y)` is the adjoint of `ad Y` and commutes with it, so it has the same eigenvectors.
+  have hcomm : Commute (ad K L (-θ Y)) (ad K L Y) :=
+    TauCeti.LieAlgebra.commute_ad_of_lie_eq_zero (by rw [neg_lie, lie_skew, h])
+  have had : ad K L (-θ Y) = ad K L Y := Submodule.hom_ext_of_iSup_eq_top hY fun c x hx ↦ by
+    rw [End.mem_eigenspace_iff.mp hx]
+    simpa only [star_id_of_comm] using
+      End.apply_eq_star_smul_of_mem_maxGenEigenspace_of_adjoint (B := B)
+        (fun y hy ↦ hθ.posDef_twistedKillingForm.anisotropic y <| by
+          rwa [LinearMap.BilinMap.toQuadraticMap_apply, ← hB])
+        (fun y z ↦ by
+          rw [hB, hB, ad_apply, ad_apply, θ.twistedKillingForm_lie_apply hθ.involutive, map_neg,
+            hθ.involutive, neg_neg])
+        hcomm (End.eigenspace_le_maxGenEigenspace hx)
+  rw [ad_eq_toEnd, LieModule.toEnd_eq_iff] at had
+  exact mem_cartanP.mpr (neg_eq_iff_eq_neg.mp had)
 
-/-- For `u` a sum of eigenvectors of `ad X` of positive eigenvalue and `z` a sum of eigenvectors of
-nonnegative eigenvalue, `[X + u, z]` is a sum of eigenvectors of positive eigenvalue. -/
-private theorem lie_add_mem_iSup_pos_eigenspace_ad {X u z : L}
-    (hu : u ∈ ⨆ (c : ℝ) (_ : 0 < c), (ad ℝ L X).eigenspace c)
-    (hz : z ∈ (ad ℝ L X).nonnegEigenspaces) :
-    ⁅X + u, z⁆ ∈ ⨆ (c : ℝ) (_ : 0 < c), (ad ℝ L X).eigenspace c := by
-  set 𝔫 : Submodule ℝ L := ⨆ (c : ℝ) (_ : 0 < c), (ad ℝ L X).eigenspace c
-  have h𝔫 {c : ℝ} (hc : 0 < c) : (ad ℝ L X).eigenspace c ≤ 𝔫 :=
-    le_iSup₂_of_le (f := fun (c : ℝ) (_ : 0 < c) ↦ (ad ℝ L X).eigenspace c) c hc le_rfl
-  rw [← ad_apply ℝ, ← Submodule.mem_comap]
-  refine (End.nonnegEigenspaces_le_iff.mpr fun c hc z hz ↦ ?_ : _ ≤ 𝔫.comap (ad ℝ L (X + u))) hz
-  rw [Submodule.mem_comap, ad_apply, add_lie]
-  refine add_mem ?_ ?_
-  · rw [← ad_apply ℝ, End.mem_eigenspace_iff.mp hz]
-    rcases hc.eq_or_lt with rfl | hc
-    · simp
-    · exact 𝔫.smul_mem _ (h𝔫 hc hz)
-  · rw [← lie_skew, ← ad_apply ℝ]
-    refine neg_mem ((iSup₂_le fun a ha v hv ↦ ?_ : _ ≤ 𝔫.comap (ad ℝ L z)) hu)
-    rw [Submodule.mem_comap, ad_apply]
-    rw [ad_eq_toEnd] at hv
-    refine h𝔫 (add_pos_of_nonneg_of_pos hc ha) ?_
-    rw [ad_eq_toEnd]
-    exact TauCeti.lie_mem_eigenspace_toEnd_add hz hv
+variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L}
 
 /-- **Every hyperbolic element is conjugate into `𝔭`.** For a Cartan involution `θ` and an element
 `X` with `ad X` diagonalizable over `ℝ`, some element of the adjoint group carries `X` into the
@@ -145,11 +115,12 @@ theorem exists_mem_adjointGroup_apply_mem_cartanP [FiniteDimensional ℝ L]
   have h𝔫 {c : ℝ} (hc : 0 < c) : (ad ℝ L X).eigenspace c ≤ 𝔫 :=
     le_iSup₂_of_le (f := fun (c : ℝ) (_ : 0 < c) ↦ (ad ℝ L X).eigenspace c) c hc le_rfl
   have h𝔫𝔫 {v w : L} (hv : v ∈ 𝔫) (hw : w ∈ 𝔫) : killingForm ℝ L v w = 0 := by
-    refine (iSup₂_le fun d hd w hw ↦ ?_ : _ ≤ LinearMap.ker (killingForm ℝ L v)) hw
+    refine LinearMap.mem_ker.mp
+      ((iSup₂_le fun d hd w hw ↦ ?_ : _ ≤ LinearMap.ker (killingForm ℝ L v)) hw)
     rw [LinearMap.mem_ker, LieModule.traceForm_comm]
-    exact (iSup₂_le fun c hc v hv ↦ LinearMap.mem_ker.mpr
-      (killingForm_eq_zero_of_mem_eigenspace_ad (add_pos hd hc).ne' hw hv) :
-        _ ≤ LinearMap.ker (killingForm ℝ L w)) hv
+    exact LinearMap.mem_ker.mp ((iSup₂_le fun c hc v hv ↦ LinearMap.mem_ker.mpr
+      (killingForm_eq_zero_of_mem_eigenspace_ad (.of_ne_zero (add_pos hd hc).ne') hw hv) :
+        _ ≤ LinearMap.ker (killingForm ℝ L w)) hv)
   -- Write `X = u + X'` with `u ∈ 𝔫` and `X'` orthogonal to `𝔫` for `B_θ`.
   obtain ⟨u, hu, X', hX', huX⟩ := Submodule.mem_sup.mp <|
     (LinearMap.BilinForm.isCompl_orthogonal_of_anisotropic (W := 𝔫)
@@ -163,12 +134,15 @@ theorem exists_mem_adjointGroup_apply_mem_cartanP [FiniteDimensional ℝ L]
   rw [TauCeti.intLieAlgebraLieEquiv_apply, hgX, ← hX'']
   have hθX' : θ X' ∈ (ad ℝ L X).nonnegEigenspaces :=
     mem_nonnegEigenspaces_ad_of_forall_killingForm_eq_zero hX fun c hc v hv ↦ by
-      simpa using hX' v (h𝔫 hc hv)
+      simpa using LinearMap.BilinForm.mem_orthogonal_iff.mp hX' v (h𝔫 hc hv)
   -- `[X', θ X']` lies in `𝔫`, on which the Killing form vanishes, and in `𝔭`, on which it is
   -- positive definite.
   have hmem : ⁅X', θ X'⁆ ∈ 𝔫 := by
     nth_rw 1 [hX'']
-    exact lie_add_mem_iSup_pos_eigenspace_ad (neg_mem hu) hθX'
+    have h := TauCeti.lie_mem_iSup_lt_eigenspace_toEnd (m := u) hθX' (by rwa [← ad_eq_toEnd])
+    rw [← ad_eq_toEnd] at h
+    rw [add_lie, neg_lie, lie_skew, ← ad_apply ℝ]
+    exact add_mem (End.apply_mem_iSup_pos_eigenspace hθX') h
   have h𝔭 : ⁅X', θ X'⁆ ∈ θ.cartanP := by
     rw [mem_cartanP, map_lie, hθ.involutive, lie_skew]
   exact (hθ.killingForm_apply_self_eq_zero_iff_of_mem_cartanP h𝔭).mp (h𝔫𝔫 hmem hmem)
@@ -195,6 +169,7 @@ theorem exists_mem_adjointGroup_map_le_cartanP [FiniteDimensional ℝ L]
     (Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top hab hdiag) hH
   obtain ⟨φ, hφ, hφH⟩ := hθ.exists_mem_adjointGroup_apply_mem_cartanP (hdiag H H.property)
   refine ⟨φ, hφ, Submodule.map_le_iff_le_comap.mpr fun Y hY ↦ ?_⟩
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv]
   refine hθ.mem_cartanP_of_lie_apply_eq_zero
     ((iSup_eigenspace_ad_apply_eq_top_iff φ).mpr (hdiag Y hY)) ?_
   -- `φ⁻¹ θ φ Y` commutes with `H`, so with `Y`.
@@ -232,7 +207,9 @@ theorem exists_mem_adjointFixedSubgroup_apply_eq [FiniteDimensional ℝ L]
       (by simpa only [LieDerivation.coe_ad_apply_eq_ad_apply]
         using hθ.iSup_eigenspace_ad_eq_top hZ)).mp heX
   have heX' : e X = X := LieDerivation.normedExp_apply_of_apply_eq_zero _ (by simpa using hZX)
-  have hφe : (φ * e).conj θ = θ := by rw [mul_conj, hconj]; exact φ.symm.symm_conj_conj θ
+  have hφe : (φ * e).conj θ = θ := by
+    rw [mul_conj, hconj]
+    simpa only [symm_symm] using φ.symm.symm_conj_conj θ
   refine ⟨φ * e, mem_adjointFixedSubgroup.mpr
     ⟨mul_mem hφ (normedExp_ad_mem_adjointGroup Z), ?_⟩, by simp [heX']⟩
   rw [conj_eq_mul_mul_inv, mul_inv_eq_iff_eq_mul] at hφe ⊢
