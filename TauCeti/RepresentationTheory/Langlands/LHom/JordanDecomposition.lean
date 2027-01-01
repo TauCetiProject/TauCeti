@@ -34,8 +34,8 @@ semisimple.
   `TauCeti.Langlands.LHom.unipotentPart_pointHom`: the point homomorphism preserves the Jordan
   decomposition of `x` under the assumptions above.
 * `TauCeti.Langlands.LHom.semisimplePart_mapConjClass`: the same for conjugacy classes.
-* `TauCeti.Langlands.LHom.semisimpleClass_eq_mapConjClass`: so an L-homomorphism maps the semisimple
-  class of a parameter at an element to that of its image.
+* `TauCeti.Langlands.LHom.semisimpleClass_eq_mapConjClass`: under these assumptions for `w = η γ`,
+  the semisimple class of a parameter at `γ` goes to that of its image.
 * `TauCeti.Langlands.LHom.IsAdmissible.semisimplePart_pointHom`,
   `TauCeti.Langlands.LHom.IsAdmissible.unipotentPart_pointHom`,
   `TauCeti.Langlands.LHom.IsAdmissible.semisimplePart_mapConjClass` and

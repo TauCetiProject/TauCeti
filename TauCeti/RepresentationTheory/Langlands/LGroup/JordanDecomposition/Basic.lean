@@ -518,7 +518,7 @@ variable {x : LGroup σ K} (hn : (orderOf (σ x.right) : K) ≠ 0) (n : ℕ)
 
 include hn
 
-/-- The factorization of a power. -/
+/-- The factorization of a power, if the component in `W` acts on `G` with order nonzero in `K`. -/
 private theorem semisimplePart_unipotentPart_pow :
     semisimplePart (x ^ n) = semisimplePart x ^ n ∧
       unipotentPart (x ^ n) = unipotentPart x ^ n := by
@@ -532,11 +532,13 @@ private theorem semisimplePart_unipotentPart_pow :
   rw [← hx]
   exact ⟨semisimplePart_mul_inl hs hu hc, unipotentPart_mul_inl hs hu hc⟩
 
-/-- The semisimple part of a power is the power of the semisimple part. -/
+/-- The semisimple part of a power of `(g, w)` is the power of the semisimple part, if `w` acts on
+`G` with order nonzero in `K`, for example in characteristic zero. -/
 theorem semisimplePart_pow : semisimplePart (x ^ n) = semisimplePart x ^ n :=
   (semisimplePart_unipotentPart_pow hn n).1
 
-/-- The unipotent part of a power is the power of the unipotent part. -/
+/-- The unipotent part of a power of `(g, w)` is the power of the unipotent part, if `w` acts on `G`
+with order nonzero in `K`, for example in characteristic zero. -/
 theorem unipotentPart_pow : unipotentPart (x ^ n) = unipotentPart x ^ n :=
   (semisimplePart_unipotentPart_pow hn n).2
 
