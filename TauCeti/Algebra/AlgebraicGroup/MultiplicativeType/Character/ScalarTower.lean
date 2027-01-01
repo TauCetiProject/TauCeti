@@ -41,8 +41,8 @@ embedding nor on `L`.
   `TauCeti.MultiplicativeType.coinvariantsScalarTowerEquiv_coinvariantsScalarTowerEquiv`:
   transitivity in towers.
 * `TauCeti.MultiplicativeType.coinvariantsScalarTowerEquiv_map`: naturality in the group.
-* `TauCeti.MultiplicativeType.coinvariantsScalarTowerEquiv_mk_cocharacterOfPoint`: the class of the
-  cocharacter of a point does not depend on the splitting field or on its embedding.
+* `TauCeti.MultiplicativeType.coinvariantsMk_cocharacterScalarTowerEquiv_cocharacterOfPoint`: the
+  class of the cocharacter of a point does not depend on the splitting field or on its embedding.
 
 ## References
 
@@ -235,50 +235,57 @@ section Point
 variable {k L L' N H : Type*} (K : Type*) [Field k] [Field L] [Field L'] [Field K] [CommRing N]
   [IsDomain N] [CommRing H] [HopfAlgebra k H] [Algebra k L] [Algebra k L'] [Algebra k K]
   [Algebra k N] [Algebra L K] [IsScalarTower k L K] [Algebra L' K] [IsScalarTower k L' K]
-  [Algebra L N] [IsScalarTower k L N] [Algebra L' N] [IsScalarTower k L' N]
-  [Normal k L] [Normal k L'] [Normal k K]
+  [Algebra L N] [IsScalarTower k L N] [Algebra L' N] [IsScalarTower k L' N] [Normal k K]
   (hsplit : SplitsOver k L H) (hsplit' : SplitsOver k L' H) (o : Nˣ →* Multiplicative ℤ)
   (t : WithConv (H →ₐ[k] N))
 
-omit [IsDomain N] [Algebra L' K] [IsScalarTower k L' K] [Algebra L' N] [IsScalarTower k L' N]
-  [Normal k L'] [Normal k K] in
-/-- Let `K` and `N` map to a field `Ω`. Up to the action of `Gal(L/k)`, the cocharacter over `K`
-attached to the cocharacter of a point `t` with values in `N` is described by the values of the
-characters over `K` at the image of `t` in `T(Ω)`, without reference to `L`. -/
-private theorem exists_cocharacterScalarTowerEquiv_apply {Ω : Type*} [Field Ω] [Algebra k Ω]
-    [Algebra K Ω] [IsScalarTower k K Ω] (i : N →ₐ[k] Ω) (hK : SplitsOver k K H) :
-    ∃ γ : L ≃ₐ[k] L, ∀ χ : CharacterGroup k K H, ∃ u : Nˣ,
+omit [IsDomain N] [Algebra L' K] [IsScalarTower k L' K] [Algebra L' N] [IsScalarTower k L' N] in
+/-- Let `K` and `N` map to an algebraically closed field `Ω`. Up to the action of `Gal(K/k)`, the
+cocharacter over `K` attached to the cocharacter of a point `t` with values in `N` is described by
+the values of the characters over `K` at the image of `t` in `T(Ω)`, without reference to `L`. -/
+private theorem exists_cocharacterScalarTowerEquiv_apply {Ω : Type*} [Field Ω] [IsAlgClosed Ω]
+    [Algebra k Ω] [Algebra K Ω] [IsScalarTower k K Ω] (i : N →ₐ[k] Ω) (hK : SplitsOver k K H) :
+    ∃ γ : K ≃ₐ[k] K, ∀ χ : CharacterGroup k K H, ∃ u : Nˣ,
       Units.map (i : N →* Ω) u = splitPointsMulEquiv Ω hK (AlgHom.mapValue i t) χ ∧
-      cocharacterScalarTowerEquiv K hsplit (cocharacterRepresentation k L H γ
+      cocharacterRepresentation k K H γ (cocharacterScalarTowerEquiv K hsplit
         (cocharacterOfPoint hsplit o t).toAdd) (.ofMul χ) = (o u).toAdd := by
-  let _ : Algebra L Ω := Algebra.compHom Ω (algebraMap L K)
-  have : IsScalarTower L K Ω := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower k L Ω := .of_algebraMap_eq fun x ↦ by
-    rw [IsScalarTower.algebraMap_apply k K Ω, IsScalarTower.algebraMap_apply k L K,
-      ← IsScalarTower.algebraMap_apply L K Ω]
-  -- The two embeddings of the normal extension `L` into `Ω` differ by an automorphism.
-  let γ : L ≃ₐ[k] L := (i.comp (IsScalarTower.toAlgHom k L N)).restrictNormal' L
-  have hγ (a : L) : i (algebraMap L N a) = algebraMap L Ω (γ a) :=
-    ((i.comp (IsScalarTower.toAlgHom k L N)).restrictNormal_commutes L a).symm
+  -- The embedding of `L` into `Ω` through `N` extends to `K`, and this extension differs from the
+  -- given embedding of the normal extension `K` by an automorphism.
+  have : Algebra.IsAlgebraic L K := .tower_top (K := k) L
+  obtain ⟨j, hj⟩ := IsAlgClosed.surjective_domRestrict_of_isAlgebraic (E := K)
+    (i.comp (IsScalarTower.toAlgHom k L N))
+  let γ : K ≃ₐ[k] K := j.restrictNormal' K
+  -- The values of `γ` and of the restriction of `j` to `L` are by definition those of the
+  -- homomorphisms in the two lemmas.
+  have hγ (a : L) : i (algebraMap L N a) =
+      algebraMap K Ω ((γ : K →ₐ[k] K).comp (IsScalarTower.toAlgHom k L K) a) :=
+    (DFunLike.congr_fun hj a).symm.trans (j.restrictNormal_commutes K (algebraMap L K a)).symm
   refine ⟨γ, fun χ ↦ ?_⟩
-  obtain ⟨χ, rfl⟩ := (groupLikeScalarTowerEquiv (K := K) hsplit).surjective χ
-  rw [groupLikeScalarTowerEquiv_apply]
-  refine ⟨splitPointsMulEquiv N hsplit t (γ⁻¹ • χ), ?_, ?_⟩
-  · rw [splitPointsMulEquiv_groupLikeScalarTowerHom Ω hsplit hK,
-      splitPointsMulEquiv_mapValue_apply hsplit i γ hγ]
-  · rw [cocharacterScalarTowerEquiv_apply_ofMul_groupLikeScalarTowerHom,
-      AlgEquiv.cocharacterRepresentation_apply_ofMul, toAdd_cocharacterOfPoint_apply_ofMul]
+  obtain ⟨χ', hχ'⟩ := (groupLikeScalarTowerEquiv (K := K) hsplit).surjective (γ⁻¹ • χ)
+  rw [groupLikeScalarTowerEquiv_apply] at hχ'
+  refine ⟨splitPointsMulEquiv N hsplit t χ', Units.ext ?_, ?_⟩
+  · rw [← smul_inv_smul γ χ, ← hχ', val_splitPointsMulEquiv_apply, ScalarAut.val_smul,
+      val_groupLikeScalarTowerHom, ← ScalarAut.algebraTensorProductMap_eq_smul]
+    have h := AlgHom.liftEquiv_rTensor_apply t.ofConv _ i hγ χ'.val
+    rw [Algebra.TensorProduct.rTensor, ← AlgHom.id_comp (AlgHom.id k H),
+      Algebra.TensorProduct.map_comp, AlgHom.comp_apply] at h
+    simpa only [val_splitPointsMulEquiv_apply, Units.coe_map, MonoidHom.coe_ofClass,
+      AlgHom.mapValue_apply, ofConv_toConv] using h.symm
+  · rw [AlgEquiv.cocharacterRepresentation_apply_ofMul, ← hχ',
+      cocharacterScalarTowerEquiv_apply_ofMul_groupLikeScalarTowerHom,
+      toAdd_cocharacterOfPoint_apply_ofMul]
 
 /-- **The class of the cocharacter of a point does not depend on the splitting field.** Let `T`
-split over the normal extensions `L` and `L'` of `k`, both contained in the normal extension `K`,
-and let `t` be a point of `T` with values in a domain `N` into which `L` and `L'` are embedded. The
-cocharacters `χ ↦ o (χ(t))` over `L` and over `L'` have the same class in the coinvariants of
-`Gal(K/k)`. The case `L = L'` says that this class does not depend on the embedding of `L`. -/
-theorem coinvariantsScalarTowerEquiv_mk_cocharacterOfPoint :
-    coinvariantsScalarTowerEquiv K hsplit
-        (Coinvariants.mk _ (cocharacterOfPoint hsplit o t).toAdd) =
-      coinvariantsScalarTowerEquiv K hsplit'
-        (Coinvariants.mk _ (cocharacterOfPoint hsplit' o t).toAdd) := by
+split over the extensions `L` and `L'` of `k`, both contained in the normal extension `K`, and let
+`t` be a point of `T` with values in a domain `N` into which `L` and `L'` are embedded. The
+cocharacters `χ ↦ o (χ(t))` over `L` and over `L'`, regarded as cocharacters over `K`, have the same
+class in the coinvariants of `Gal(K/k)`. The case `L = L'` says that this class does not depend on
+the embedding of `L` into `N`. -/
+theorem coinvariantsMk_cocharacterScalarTowerEquiv_cocharacterOfPoint :
+    Coinvariants.mk (cocharacterRepresentation k K H)
+        (cocharacterScalarTowerEquiv K hsplit (cocharacterOfPoint hsplit o t).toAdd) =
+      Coinvariants.mk (cocharacterRepresentation k K H)
+        (cocharacterScalarTowerEquiv K hsplit' (cocharacterOfPoint hsplit' o t).toAdd) := by
   let Ω := AlgebraicClosure (FractionRing N)
   let _ : Algebra K Ω := (IsAlgClosed.lift : K →ₐ[k] Ω).toRingHom.toAlgebra
   have : IsScalarTower k K Ω := .of_algHom (IsAlgClosed.lift : K →ₐ[k] Ω)
@@ -290,8 +297,8 @@ theorem coinvariantsScalarTowerEquiv_mk_cocharacterOfPoint :
     exact (algebraMap (FractionRing N) Ω).injective.comp (IsFractionRing.injective N _)
   obtain ⟨γ, hγ⟩ := exists_cocharacterScalarTowerEquiv_apply K hsplit o t i hK
   obtain ⟨γ', hγ'⟩ := exists_cocharacterScalarTowerEquiv_apply K hsplit' o t i hK
-  rw [← Coinvariants.mk_self_apply _ γ, ← Coinvariants.mk_self_apply _ γ',
-    coinvariantsScalarTowerEquiv_mk, coinvariantsScalarTowerEquiv_mk]
+  rw [← Coinvariants.mk_self_apply _ γ (cocharacterScalarTowerEquiv K hsplit _),
+    ← Coinvariants.mk_self_apply _ γ' (cocharacterScalarTowerEquiv K hsplit' _)]
   refine congrArg _ (LinearMap.ext fun x ↦ ?_)
   obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
   obtain ⟨u, hu, h⟩ := hγ χ

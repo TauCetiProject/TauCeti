@@ -60,8 +60,6 @@ degrees `0` and `-1`.
 * `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm`,
   `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_symm_mk`: the values of the
   isomorphism and of its inverse.
-* `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_eq_of_tower`: the
-  isomorphism does not change if `L` is replaced by a larger field.
 * `twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm_of_tower`, in the same namespace: its
   value at the norm of a point over a larger field, to which `σ` need not extend.
 * `coinvariantsScalarTowerEquiv_twistedConjClassesNormMulEquivCoinvariants`, in the same namespace:
@@ -447,25 +445,6 @@ theorem twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm_of_tower {L' : 
     twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm, cocharacterOfPoint_galoisNorm,
     MonoidHom.comp_assoc, Algebra.normUnits_comp_normUnits]
 
-/-- **Independence of the auxiliary extension.** If the finite Galois extension `L` of `K` is
-replaced by a larger one `L'`, such that the embedding of `M` into `L'` is the one into `L` followed
-by the inclusion, the isomorphism does not change. -/
-theorem twistedConjClassesNormMulEquivCoinvariants_eq_of_tower {L' : Type u} [Field L']
-    [Algebra k L'] [Algebra K L'] [IsScalarTower k K L'] [FiniteDimensional K L'] [IsGalois K L']
-    [Algebra M L'] [IsScalarTower k M L'] [Algebra L L'] [IsScalarTower K L L']
-    [IsScalarTower M L L']
-    (hN' : ∀ F : IntermediateField K L', Surjective (Algebra.norm F : L' → F))
-    {φ' : L' ≃ₐ[k] L'} (hφ' : ∀ x, φ' (algebraMap K L' x) = algebraMap K L' (σ x))
-    (hlang' : ∀ n ≠ 0, ((o.comp (Algebra.normUnits K : L'ˣ →* Kˣ)).ker : Set L'ˣ) ⊆
-      Set.range (commutatorMap (Units.map (φ' : L' →* L'))^[n])) :
-    twistedConjClassesNormMulEquivCoinvariants hsplit hN' hφ' hσ ho hsurj hlang' =
-      twistedConjClassesNormMulEquivCoinvariants hsplit hN hφ hσ ho hsurj hlang := by
-  refine MulEquiv.ext fun c ↦ ?_
-  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
-  obtain ⟨t, rfl⟩ := galoisNorm_surjective hsplit hN' b
-  rw [twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm,
-    twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm_of_tower]
-
 /-- **Independence of all choices.** Let `T` split over the finite normal extensions `M` and `M'` of
 `k`, and let `L` and `L'` be finite Galois extensions of `K` that contain `M` and `M'` and to which
 `σ` extends. Suppose that `L` and `L'` lie in a finite Galois extension `N` of `K` such that the
@@ -511,7 +490,8 @@ theorem coinvariantsScalarTowerEquiv_twistedConjClassesNormMulEquivCoinvariants
       ofAdd_toAdd]
   rw [twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm_of_tower,
     twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm_of_tower, toAdd_ofAdd, toAdd_ofAdd,
-    coinvariantsScalarTowerEquiv_mk_cocharacterOfPoint P hsplit hsplit']
+    coinvariantsScalarTowerEquiv_mk, coinvariantsScalarTowerEquiv_mk,
+    coinvariantsMk_cocharacterScalarTowerEquiv_cocharacterOfPoint P hsplit hsplit']
 
 /-- **Naturality in the group.** For a morphism `ψ : H →ₐc[k] H'` of coordinate rings, the
 isomorphisms for `Spec H'` and `Spec H` carry the map on classes induced by `ψ` to the map on

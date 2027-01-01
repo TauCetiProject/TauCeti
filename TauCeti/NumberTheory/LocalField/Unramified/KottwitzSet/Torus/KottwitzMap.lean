@@ -105,7 +105,7 @@ noncomputable def kottwitzMulEquiv (T : TorusCommHopfAlgCat.{u} E) :
 
 section Values
 
-variable {T : TorusCommHopfAlgCat.{u} E} {M L : Type u} [Field M] [Algebra E M] [Normal E M]
+variable {T : TorusCommHopfAlgCat.{u} E} {M L : Type u} [Field M] [Algebra E M]
   [Algebra M (AlgebraicClosure E)] [IsScalarTower E M (AlgebraicClosure E)]
   [Field L] [Algebra E L] [Algebra (Breve E) L] [IsScalarTower E (Breve E) L]
   [FiniteDimensional (Breve E) L] [IsGalois (Breve E) L] [Algebra M L] [IsScalarTower E M L]
@@ -115,7 +115,7 @@ variable {T : TorusCommHopfAlgCat.{u} E} {M L : Type u} [Field M] [Algebra E M] 
 let `L` be a finite Galois extension of `Breve E` that contains `M` and to which Frobenius extends.
 Then `κ_T` is the isomorphism defined by `M` and `L`, for every embedding of `M` into the algebraic
 closure of `E`. -/
-theorem toAdd_kottwitzMulEquiv_apply [FiniteDimensional E M]
+theorem toAdd_kottwitzMulEquiv_apply [Normal E M] [FiniteDimensional E M]
     (hφ : ∃ φ : L ≃ₐ[E] L,
       ∀ x, φ (algebraMap (Breve E) L x) = algebraMap (Breve E) L (frobenius E x))
     (x : KottwitzSet E T.obj) :
@@ -125,7 +125,7 @@ theorem toAdd_kottwitzMulEquiv_apply [FiniteDimensional E M]
 
 /-- The value of `κ_T` at the class of the norm of a point `t` with values in a finite Galois
 extension `L` of `Breve E` is the class of the cocharacter `χ ↦ v(N(χ(t)))`. Here `T` splits over
-the normal extension `M` of `E`, which is contained in `L`. Frobenius need not extend to `L`. -/
+the extension `M` of `E`, which is contained in `L`. Frobenius need not extend to `L`. -/
 theorem kottwitzMulEquiv_mk_galoisNorm (t : WithConv (T.obj →ₐ[E] L)) :
     T.kottwitzMulEquiv (.mk _ (galoisNorm (Breve E) t)) =
       .ofAdd (Coinvariants.mk _ (cocharacterScalarTowerEquiv (AlgebraicClosure E) hsplit
@@ -149,7 +149,7 @@ theorem kottwitzMulEquiv_mk_galoisNorm (t : WithConv (T.obj →ₐ[E] L)) :
   have : IsScalarTower M' L' N := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower E M' N := .to₁₂₄ E M' L' N
   have : FiniteDimensional L N := .right (Breve E) L N
-  obtain ⟨s, rfl⟩ := galoisNorm_surjective (K := L) (L := N) hsplit
+  obtain ⟨s, rfl⟩ := galoisNorm_surjective (K := L) (L := N) hsplit'
     (fun F ↦ have : FiniteDimensional (Breve E) F := .trans (Breve E) L F
       norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) F N) t
   rw [WithConv.galoisNorm_galoisNorm, cocharacterOfPoint_galoisNorm, MonoidHom.comp_assoc,
@@ -157,8 +157,8 @@ theorem kottwitzMulEquiv_mk_galoisNorm (t : WithConv (T.obj →ₐ[E] L)) :
   apply toAdd.injective
   rw [toAdd_kottwitzMulEquiv_apply hsplit' hφ,
     torusNormKottwitzMulEquiv_mk_galoisNorm_of_tower (L := L') hsplit' hφ, toAdd_ofAdd, toAdd_ofAdd,
-    coinvariantsScalarTowerEquiv_mk_cocharacterOfPoint _ hsplit' hsplit,
-    coinvariantsScalarTowerEquiv_mk]
+    coinvariantsScalarTowerEquiv_mk,
+    coinvariantsMk_cocharacterScalarTowerEquiv_cocharacterOfPoint _ hsplit' hsplit]
 
 /-- **Kottwitz's representative.** The class in `B(T)` that corresponds under `κ_T` to the class of
 a cocharacter `λ` is the class of the norm of `λ(u)`, for every `u` in `Lˣ` whose norm to `Breve E`

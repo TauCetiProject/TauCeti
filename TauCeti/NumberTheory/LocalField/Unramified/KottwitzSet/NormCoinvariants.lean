@@ -55,8 +55,6 @@ by the coinvariants of `σ` on the cocharacters over `Breve E`.
   and of its inverse.
 * `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_mk_galoisNorm_of_tower`: its value at
   the norm of a point over a larger field, to which Frobenius need not extend.
-* `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_eq_of_tower`: the isomorphism does not
-  change if `L` is replaced by a larger field, compatibly with the embeddings of `M`.
 * `TauCeti.MaxUnramifiedCompletion.coinvariantsScalarTowerEquiv_torusNormKottwitzMulEquiv`: the
   isomorphism does not depend on `M`, on `L` or on the embedding of `M` into `L`.
 * `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_mapDomain`: naturality in `T`.
@@ -141,17 +139,6 @@ theorem torusNormKottwitzMulEquiv_symm_mk {u : Lˣ}
         (.ofAdd (Coinvariants.mk (cocharacterRepresentation E M H) l)) =
       .mk _ (galoisNorm (Breve E) (pointOfCocharacter hsplit u (.ofAdd l))) :=
   twistedConjClassesNormMulEquivCoinvariants_symm_mk hsplit _ _ _ _ _ _ hu l
-
-/-- **Compatibility with enlarging the auxiliary extension.** If the finite Galois extension `L` of
-`Breve E` is replaced by a larger one `L'`, such that the embedding of `M` into `L'` is the one into
-`L` followed by the inclusion, the isomorphism does not change. -/
-theorem torusNormKottwitzMulEquiv_eq_of_tower {L' : Type u} [Field L'] [Algebra E L']
-    [Algebra (Breve E) L'] [IsScalarTower E (Breve E) L'] [FiniteDimensional (Breve E) L']
-    [IsGalois (Breve E) L'] [Algebra M L'] [IsScalarTower E M L'] [Algebra L L']
-    [IsScalarTower (Breve E) L L'] [IsScalarTower M L L'] (hφ' : ∃ φ : L' ≃ₐ[E] L',
-      ∀ x, φ (algebraMap (Breve E) L' x) = algebraMap (Breve E) L' (frobenius E x)) :
-    torusNormKottwitzMulEquiv hsplit hφ' = torusNormKottwitzMulEquiv hsplit hφ :=
-  twistedConjClassesNormMulEquivCoinvariants_eq_of_tower hsplit _ _ _ _ _ _ _ _ _
 
 /-- **The Kottwitz map does not depend on the choices.** Let `T` split over the finite normal
 extensions `M` and `M'` of `E`, and let `L` and `L'` be finite Galois extensions of `Breve E` that

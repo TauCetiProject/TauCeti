@@ -85,13 +85,8 @@ theorem IsNewtonRepresentative.toAdd_splitCharacterMap {x : KottwitzSet E H}
           ∑ γ : M ≃ₐ[E] M, l (.ofMul (γ • χ)) := by
       rw [GroupLike.characterValue_galoisNorm, ← splitPointsMulEquiv_groupLikeBaseChange L hsplit,
         hx, ← MonoidHom.comp_apply, ← toAdd_cocharacterOfPoint_apply_ofMul, ofMul_prod, map_sum]
-    have h := (galoisNorm (Breve E) t).newtonHom_one_tmul_groupLike x
-    rw [hl, hb, BialgHom.monoidAlgebraBaseChange_tmul, one_smul] at h
-    generalize ∑ γ : M ≃ₐ[E] M, l (.ofMul (γ • χ)) = m at h ⊢
-    -- The coefficients of `ν x` lie in `E`, so its value can be computed over `Breve E`.
-    have hνx : ν x.val = MonoidAlgebra.single (ofAdd (m : ℚ)) 1 :=
-      MonoidAlgebra.mapAlgHom_injective (f := Algebra.ofId E (Breve E))
-        (algebraMap E (Breve E)).injective (h.trans (by simp))
+    have hνx := apply_val_eq_single_of_newtonHom_eq hb x
+    rw [hl] at hνx
     rw [BialgHom.splitCharacterMap_apply_eq_iff, val_groupLikeBaseChange]
     simp [hνx]
   -- All conjugates of `χ` have the same slope, and `x` comes from their product.
