@@ -162,14 +162,6 @@ theorem exists_eq_smul_ιMulti_cotangentMap [StrongRankCondition R] (η : TopFor
   have htb : cotangentMap R A ∘ t = b := funext ht
   exact ⟨t, c, htb ▸ b.linearIndependent, htb ▸ b.span_eq, htb ▸ hc.symm⟩
 
-/-- The equation `η = c • v₁ ∧ ⋯ ∧ v_d` in the top-form line can be checked in the exterior algebra
-of the cotangent space. -/
-theorem coe_eq_smul_ιMulti_iff {η : TopFormLine R A} {c : R}
-    {v : Fin (finrank R (CotangentSpace R A)) → CotangentSpace R A} :
-    (η : ExteriorAlgebra R (CotangentSpace R A)) = c • ExteriorAlgebra.ιMulti R _ v ↔
-      η = c • exteriorPower.ιMulti R _ v := by
-  rw [← exteriorPower.ιMulti_apply_coe, ← Submodule.coe_smul, Subtype.coe_inj]
-
 end Coordinates
 
 end Bialgebra

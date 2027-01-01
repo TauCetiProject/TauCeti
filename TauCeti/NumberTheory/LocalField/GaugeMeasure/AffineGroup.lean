@@ -324,7 +324,7 @@ theorem exists_mem_nhds_gaugeMeasure_apply {η : TopFormLine k H} {n : ℕ} {t :
         (Subtype.coe_ne_coe.2 h0)
     rw [gaugeMeasure, dite_eq_right h0]
     exact (exists_isHaarMeasure_hasDensityNearOne η h0).choose_spec.2 t c ht
-      (Bialgebra.coe_eq_smul_ιMulti_iff.1 hη)
+      (exteriorPower.coe_eq_smul_ιMulti_iff.1 hη)
 
 /-- **The measure of a gauge form is determined near the identity.** Let `η = c • dt₁ ∧ ⋯ ∧ dtₙ` be
 a gauge form. A left-invariant measure, finite on compact sets, that is `|c|_K dt₁ ⋯ dtₙ` near `1`
@@ -364,7 +364,7 @@ theorem gaugeMeasure_smul (c : k) (η : TopFormLine k H) :
   rcases eq_or_ne η 0 with rfl | h0
   · simp
   obtain ⟨t, a, ht, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
-  have hη' := Bialgebra.coe_eq_smul_ιMulti_iff.2 hη
+  have hη' := exteriorPower.coe_eq_smul_ιMulti_iff.2 hη
   have := isHaarMeasure_gaugeMeasure (K := K) h0
   have : IsFiniteMeasureOnCompacts
       (((normalizedAbsoluteValue K (algebraMap k K c) : ℝ≥0) : ℝ≥0∞) • gaugeMeasure K η) :=
@@ -372,7 +372,7 @@ theorem gaugeMeasure_smul (c : k) (η : TopFormLine k H) :
   obtain ⟨U, hU, h⟩ := exists_mem_nhds_gaugeMeasure_apply (K := K) ht hη'
   refine (eq_gaugeMeasure_of_exists_mem_nhds (smul_ne_zero hc h0) (c := c * a) (t := t) ?_
     ⟨U, hU, fun s hs hsm ↦ ?_⟩).symm
-  · rw [hη, smul_smul, Submodule.coe_smul, exteriorPower.ιMulti_apply_coe]
+  · rw [exteriorPower.coe_eq_smul_ιMulti_iff, hη, smul_smul]
   · rw [smul_apply, h s hs hsm, smul_eq_mul, ← mul_assoc, map_mul, map_mul, NNRat.cast_mul,
       ENNReal.coe_mul]
 
@@ -432,7 +432,7 @@ theorem map_baseChangePointsContinuousMulEquiv_gaugeMeasure {k' : Type*} [Field 
       algebraMap k k' c ⊗ₜ exteriorPower.ιMulti k _ (cotangentMap k H ∘ t) := by
     rw [hη, ← TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one]
   refine map_gaugeMeasure_of_ofConv_eq h0 ?_ _ (t' := fun i ↦ 1 ⊗ₜ t i) ht
-    (Bialgebra.coe_eq_smul_ιMulti_iff.2 hη) (c' := algebraMap k k' c) ?_
+    (exteriorPower.coe_eq_smul_ιMulti_iff.2 hη) (c' := algebraMap k k' c) ?_
     (IsScalarTower.algebraMap_apply k k' K c).symm fun x i ↦ ?_
   · rw [Ne, LinearEquiv.map_eq_zero_iff]
     exact fun h ↦ h0 (Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := k') _
@@ -459,7 +459,7 @@ theorem map_mapDomainContinuousMulEquiv_gaugeMeasure {H' : Type*} [CommRing H']
     ext i
     exact (φ.cotangentSpaceEquiv_cotangentMap (t i)).symm
   refine map_gaugeMeasure_of_ofConv_eq (by simpa using h0) h0 _ (t := φ ∘ t) ht' (c := c) ?_
-    (Bialgebra.coe_eq_smul_ιMulti_iff.2 hη) rfl fun x i ↦ ?_
+    (exteriorPower.coe_eq_smul_ιMulti_iff.2 hη) rfl fun x i ↦ ?_
   · rw [hη, map_smul, Submodule.coe_smul,
       LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti _ (exteriorPower.ιMulti_apply_coe _ _ _)]
     congr 2
@@ -513,7 +513,7 @@ theorem gaugeMeasure_image_eq_chartMeasure (η : TopFormLine k H) (hs : Measurab
     hrm.image_of_continuousOn_injOn (hcont.mono hr) (hinj.mono hr)
   have hnear : HasDensityNearOne (gaugeMeasure K η) t
       ((normalizedAbsoluteValue K (algebraMap k K c) : ℝ≥0) : ℝ≥0∞) :=
-    exists_mem_nhds_gaugeMeasure_apply ht (Bialgebra.coe_eq_smul_ιMulti_iff.2 hc)
+    exists_mem_nhds_gaugeMeasure_apply ht (exteriorPower.coe_eq_smul_ιMulti_iff.2 hc)
   rw [chartMeasure_apply]
   simp only [PNat.val_ofNat, Nat.cast_one, div_one, ENNReal.rpow_one]
   refine (lintegral_eq_measure_image_of_forall_exists_mem_nhdsWithin _ _ hs hinj himage
