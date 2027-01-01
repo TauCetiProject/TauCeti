@@ -128,8 +128,11 @@ theorem formallySmooth_of_isUnit_adjugate_detLocusMatrix (L : Type*) [CommRing L
   obtain ⟨l, hl⟩ := Algebra.FormallySmooth.comp_surjective (DetLocusModel p k ι hNh) L I hI f'
   exact ⟨l.restrictScalars k, AlgHom.ext fun x ↦ DFunLike.congr_fun hl x⟩
 
-/-- For `N = 0` the truncated determinant locus, the space of invertible matrices over `W_h`, is
-smooth over any base ring. -/
+/-- For `N = 0` the truncated determinant locus, the space of matrices over `W_h` whose determinant
+has invertible zeroth Witt coordinate, is smooth over any base ring. In characteristic `p` these are
+the invertible matrices over `W_h` (`TruncatedWittVector.isUnit_iff_isUnit_coeff_zero`). Over other
+base rings they need not be invertible if `h ≥ 2`: over `ℚ` the Witt vector `(1, -1/p)` of length
+two has ghost components `1` and `0`. -/
 theorem smooth_detLocusModel_zero (hh : 0 < h) : Algebra.Smooth k (DetLocusModel p k ι hh) where
   formallySmooth := formallySmooth_of_isUnit_adjugate_detLocusMatrix p k ι hh _ (.inl rfl)
 
