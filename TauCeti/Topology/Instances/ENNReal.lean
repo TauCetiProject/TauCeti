@@ -70,6 +70,12 @@ finitely many `ℝ≥0∞`-valued families.
   real projection `fun z ↦ (c z).toReal`.
 * `Continuous.exists_forall_le_coe_of_ne_top`: on a compact space, a continuous `ℝ≥0∞`-valued
   function that avoids `∞` is bounded above by a finite `ℝ≥0` constant.
+* `Filter.Tendsto.ofReal_sub_le_liminf`: if `v → y` and `u` is eventually below each number above
+  `x`, then `(y - x)⁺ ≤ liminf (v - u)⁺`.
+* `Filter.Tendsto.limsup_eq_of_liminf_ofReal_sub_le`: if moreover `x ≤ y` and
+  `liminf (v - u)⁺ ≤ y - x`, then `limsup u = x`.
+* `ContinuousOn.ennreal_ofReal_comp_toReal`: `x ↦ ENNReal.ofReal (φ x.toReal)` is continuous on
+  `(0, ∞)` if `φ` is.
 * `ENNReal.iInf_eventually_le_eq_limsup` and `ENNReal.iInf_frequently_le_eq_liminf`: the infimum
   of `d : ℝ≥0` eventually (respectively frequently) bounding `f : α → ℝ≥0∞` is `limsup f`
   (respectively `liminf f`).
@@ -468,6 +474,46 @@ theorem _root_.Continuous.exists_forall_le_coe_of_ne_top {Z : Type*} [Topologica
   refine ⟨Real.toNNReal M, fun z ↦ ?_⟩
   rw [← ENNReal.ofReal_toReal (hfin z), ← ENNReal.ofReal_coe_nnreal]
   exact ENNReal.ofReal_le_ofReal ((hM (Set.mem_range_self z)).trans (Real.le_coe_toNNReal M))
+
+/-- If `v` converges to `y` and `u` is eventually below each number above `x`, then `(y - x)⁺`
+bounds from below the lower limit of `(v - u)⁺`. -/
+theorem _root_.Filter.Tendsto.ofReal_sub_le_liminf {ι : Type*} {l : Filter ι} {u v : ι → ℝ}
+    {x y : ℝ} (hv : Filter.Tendsto v l (𝓝 y)) (hu : ∀ c > x, ∀ᶠ i in l, u i < c) :
+    ENNReal.ofReal (y - x) ≤ Filter.liminf (fun i ↦ ENNReal.ofReal (v i - u i)) l := by
+  refine (Filter.le_liminf_iff').2 fun c hc ↦ ?_
+  lift c to ℝ≥0 using hc.ne_top
+  rw [ENNReal.lt_ofReal_iff_toReal_lt ENNReal.coe_ne_top, ENNReal.coe_toReal] at hc
+  filter_upwards [hu (x + (y - x - c) / 2) (by linarith),
+    hv.eventually_const_lt (show y - (y - x - c) / 2 < y by linarith)] with i h1 h2
+  rw [← ENNReal.ofReal_coe_nnreal]
+  exact ENNReal.ofReal_le_ofReal (by linarith)
+
+/-- If `v` converges to `y ≥ x`, if `u` is eventually below each number above `x`, and if the
+lower limit of `(v - u)⁺` is at most `y - x`, then the upper limit of `u` is `x`. -/
+theorem _root_.Filter.Tendsto.limsup_eq_of_liminf_ofReal_sub_le {ι : Type*} {l : Filter ι}
+    {u v : ι → ℝ} {x y : ℝ} (hv : Filter.Tendsto v l (𝓝 y)) (hxy : x ≤ y)
+    (hu : ∀ c > x, ∀ᶠ i in l, u i < c)
+    (h : Filter.liminf (fun i ↦ ENNReal.ofReal (v i - u i)) l ≤ ENNReal.ofReal (y - x)) :
+    Filter.limsup u l = x := by
+  have hfreq (c : ℝ) (hc : c < x) : ∃ᶠ i in l, c ≤ u i := by
+    -- Otherwise the lower limit of `(v - u)⁺` is at least `y - c > y - x`.
+    refine fun hlt ↦ (((hv.ofReal_sub_le_liminf fun c' hc' ↦
+      hlt.mono fun i hi ↦ (not_le.1 hi).trans hc').trans h).not_gt ?_)
+    exact (ENNReal.ofReal_lt_ofReal_iff (by linarith)).2 (by linarith)
+  have hbdd : Filter.IsBoundedUnder (· ≤ ·) l u :=
+    ⟨x + 1, (hu _ (lt_add_one _)).mono fun _ ↦ le_of_lt⟩
+  have hcob : Filter.IsCoboundedUnder (· ≤ ·) l u := .of_frequently_ge (hfreq _ (sub_one_lt _))
+  exact le_antisymm ((Filter.limsup_le_iff hcob hbdd).2 hu)
+    ((Filter.le_limsup_iff' hcob hbdd).2 hfreq)
+
+/-- If `φ : ℝ → ℝ` is continuous on `(0, ∞)`, then so is its positive part, as a function on
+`ℝ≥0∞`. -/
+theorem _root_.ContinuousOn.ennreal_ofReal_comp_toReal {φ : ℝ → ℝ}
+    (hφ : ContinuousOn φ (Set.Ioi 0)) :
+    ContinuousOn (fun x : ℝ≥0∞ ↦ ENNReal.ofReal (φ x.toReal)) (Set.Ioo 0 ∞) :=
+  ENNReal.continuous_ofReal.comp_continuousOn (hφ.comp
+    (ENNReal.continuousOn_toReal.mono fun _ hx ↦ hx.2.ne)
+    fun _ hx ↦ ENNReal.toReal_pos hx.1.ne' hx.2.ne)
 
 /-- The infimum of exponents `d : ℝ≥0` that eventually bound `f : α → ℝ≥0∞` along `l` equals
 `limsup f l`. -/

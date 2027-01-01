@@ -96,4 +96,13 @@ theorem coindHeckeCharacter_indicatorDoubleCoset_eq_finsum {g : G}
   exact Finset.sum_congr rfl fun i _ ↦
     coindSphericalEquiv_symm_apply_mul _ _ _ 1 (b i) (k i).property
 
+/-- At an element `b` of `B` that normalizes `K`, the double coset `K b K` is a single left coset,
+and its value under the Hecke character is `σ b 1`. In particular this holds for central `b`. -/
+theorem coindHeckeCharacter_indicatorDoubleCoset_of_mem_normalizer {b : B}
+    (hb : (b : G) ∈ Subgroup.normalizer (K : Set G))
+    [(ConjAct.toConjAct (b : G) • K).IsFiniteRelIndex K] :
+    σ.coindHeckeCharacter hBK hσ (indicatorDoubleCoset K A (b : G)) = σ b 1 := by
+  rw [coindHeckeCharacter_indicatorDoubleCoset_eq_finsum σ hBK hσ (fun _ : Unit ↦ b) (fun _ ↦ 1)
+    (by simpa using (Subgroup.isCosetSystem_one K).mul_left_of_mem_normalizer hb), finsum_unique]
+
 end Representation

@@ -37,6 +37,7 @@ space. The norm bounds for exponentials in a general normed algebra live in
 
 * `ContinuousLinearMap.exp_add_smul`, `ContinuousLinearMap.exp_add_smul_apply`: exponentials of
   scalar multiples of a bounded operator compose additively.
+* `ContinuousLinearMap.exp_neg_apply_exp_apply`: `exp (-A) (exp A x) = x`.
 * `ContinuousLinearMap.hasDerivAt_exp_smul_apply`, `ContinuousLinearMap.apply_exp_smul_apply`: the
   orbit `t ↦ exp (t • A) z` has derivative `exp (t • A) (A z)`, and `A` commutes with `exp (t • A)`.
 * `ContinuousLinearMap.comp_exp_of_comp_eq`: a bounded operator intertwining `A` with `B`
@@ -174,6 +175,16 @@ theorem exp_withLpProdMap {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y
   ext v
   exact WithLp.ofLp_injective p <| Prod.ext (by simpa using congr($h₁ v))
     (by simpa using congr($h₂ v))
+
+/-- The exponential of `-A` undoes the exponential of `A`. -/
+@[simp]
+theorem exp_neg_apply_exp_apply (A : X →L[𝕜] X) (x : X) : exp (-A) (exp A x) = x := by
+  simpa using (A.exp_add_smul_apply (-1) 1 x).symm
+
+/-- The exponential of `A` undoes the exponential of `-A`. -/
+@[simp]
+theorem exp_apply_exp_neg_apply (A : X →L[𝕜] X) (x : X) : exp A (exp (-A) x) = x := by
+  simpa only [neg_neg] using (-A).exp_neg_apply_exp_apply x
 
 /-- The exponential `exp B` of a continuous endomorphism of a Banach space, as a continuous linear
 automorphism with inverse `exp (-B)`. -/

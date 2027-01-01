@@ -242,7 +242,8 @@ theorem permutationGL_mul_diagGL_mulSingle {ι : Type*} [Fintype ι] [DecidableE
 
 /-- Conjugating a diagonal matrix by a permutation matrix relabels its diagonal entries. -/
 @[simp]
-theorem permutationGL_mul_diagGL_mul_inv (σ : Equiv.Perm (Fin n)) (t : Fin n → kˣ) :
+theorem permutationGL_mul_diagGL_mul_inv {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (σ : Equiv.Perm ι) (t : ι → kˣ) :
     permutationGL (k := k) σ * GeneralLinearGroup.diagonal t * (permutationGL (k := k) σ)⁻¹ =
       GeneralLinearGroup.diagonal (fun i ↦ t (σ⁻¹ i)) := by
   rw [permutationGL_mul_diagGL, mul_inv_cancel_right]
@@ -368,8 +369,8 @@ theorem det_diagGL_mul_permutationGL {R : Type*} [CommRing R] {ι : Type*} [Fint
 /-- Conjugating a diagonal matrix by a monomial matrix
 `GeneralLinearGroup.diagonal d * permutationGL σ` relabels its
 diagonal entries along `σ`: the diagonal factor commutes with the diagonal matrix. -/
-theorem diagGL_mul_permutationGL_mul_diagGL_mul_inv [CommSemiring k] (d : Fin n → kˣ)
-    (σ : Equiv.Perm (Fin n)) (t : Fin n → kˣ) :
+theorem diagGL_mul_permutationGL_mul_diagGL_mul_inv [CommSemiring k] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (d : ι → kˣ) (σ : Equiv.Perm ι) (t : ι → kˣ) :
     GeneralLinearGroup.diagonal d * permutationGL (k := k) σ * GeneralLinearGroup.diagonal t *
         (GeneralLinearGroup.diagonal d * permutationGL (k := k) σ)⁻¹ =
       GeneralLinearGroup.diagonal (fun i ↦ t (σ⁻¹ i)) := by
