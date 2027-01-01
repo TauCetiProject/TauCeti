@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
@@ -115,17 +117,8 @@ theorem exponent_units_quotient (P : Ideal R) [P.IsPrime] (hP : P ≠ ⊥) :
   rw [absNorm_of_ne_bot hP, Submodule.cardQuot_apply]
   rcases finite_or_infinite (R ⧸ P) with _ | _
   · rw [IsCyclic.exponent_eq_card, Nat.card_units]
-  · rw [Nat.card_eq_zero_of_infinite]
-    by_contra he
-    have : NeZero (Monoid.exponent (R ⧸ P)ˣ) := ⟨he⟩
-    have hfin_u : Finite (R ⧸ P)ˣ :=
-      Finite.of_injective
-        (fun u : (R ⧸ P)ˣ ↦ (⟨u, (mem_rootsOfUnity _ _).mpr
-          (Monoid.pow_exponent_eq_one u)⟩ : rootsOfUnity (Monoid.exponent (R ⧸ P)ˣ) (R ⧸ P)))
-        fun _ _ h ↦ congrArg Subtype.val h
-    have hpos : 0 < Nat.card (R ⧸ P)ˣ := Nat.card_pos
-    rw [Nat.card_units, Nat.card_eq_zero_of_infinite] at hpos
-    exact Nat.lt_irrefl 0 hpos
+  · rw [Nat.card_eq_zero_of_infinite, Nat.zero_sub, Units.exponent_eq_zero_iff_infinite]
+    infer_instance
 
 /-- Every unit of the quotient `R ⧸ P` by a prime ideal `P` has order dividing `N P - 1`. -/
 theorem pow_absNorm_sub_one_eq_one (P : Ideal R) [P.IsPrime] (u : (R ⧸ P)ˣ) :
@@ -143,9 +136,7 @@ theorem exponent_units_quotient_mul {P Q : Ideal R} [P.IsMaximal] [Q.IsMaximal] 
   -- Distinct maximal ideals in a Dedekind domain are both nonzero (else `R` would be a field).
   have hne_bot {I J : Ideal R} [I.IsMaximal] [J.IsMaximal] (hIJ : I ≠ J) : I ≠ ⊥ := by
     rintro rfl
-    have hF : IsField R := Ring.isField_iff_maximal_bot.mpr ‹_›
-    let _ := hF.toField
-    exact hIJ ((Ideal.eq_bot_or_top J).resolve_right IsPrime.ne_top').symm
+    exact hIJ (IsMaximal.eq_of_le ‹_› IsPrime.ne_top' bot_le)
   -- By the Chinese remainder theorem the units modulo `P Q` are pairs of units modulo `P` and `Q`.
   rw [Monoid.exponent_eq_of_mulEquiv ((Units.mapEquiv (quotientMulEquivQuotientProd P Q
     (isCoprime_of_isMaximal hPQ)).toMulEquiv).trans MulEquiv.prodUnits), Monoid.exponent_prod,

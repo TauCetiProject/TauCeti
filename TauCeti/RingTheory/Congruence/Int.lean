@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import TauCeti.RingTheory.Congruence.Hom
+import TauCeti.Algebra.Ring.OfSemiring
 
 /-!
 # The kernel congruence of `ℕ[y] → ℤ`
@@ -29,13 +30,8 @@ theorem Int.ringConKer_aeval_neg_one :
       rw [← map_one c.mk', ← map_add, ← map_zero c.mk']
       exact c.eq.mpr (RingCon.le_ringConGen _ _ ⟨rfl, rfl⟩)
     -- In the quotient `1` has an additive inverse, so the quotient is a ring.
-    have hu (x : c.Quotient) : IsAddUnit x :=
-      mul_one x ▸ (IsAddUnit.of_add_eq_zero _ h).mul_left x
     let _ : CommRing c.Quotient :=
-      { (inferInstance : CommSemiring c.Quotient) with
-        neg x := ↑(-(hu x).addUnit)
-        zsmul := @zsmulRec _ _ _ ⟨fun x ↦ ↑(-(hu x).addUnit)⟩ nsmulRec
-        neg_add_cancel x := (hu x).val_neg_add }
+      CommSemiring.toCommRingOfAddOneEqZero ((add_comm _ _).trans h)
     refine RingCon.ker_le_of_comp_eq_mk' (Int.castRingHom c.Quotient) ?_
     refine MvPolynomial.ringHom_ext (fun n ↦ ?_) fun _ ↦ ?_
     · simp

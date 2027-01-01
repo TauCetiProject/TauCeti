@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CoordTensor.MatrixMultiplication
+import TauCeti.Algebra.Ring.OfSemiring
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.Logic.Equiv.Fin.Basic
@@ -111,11 +112,7 @@ private theorem le_or_exists_field_of_sum_eq_entry [CommSemiring F] [Nontrivial 
     k * n + m ≤ r ∨ ∃ (K : Type u) (_ : Field K), Nonempty (F →+* K) := by
   by_cases h₁ : IsAddUnit (1 : F)
   · obtain ⟨b, hb⟩ := h₁.exists_neg'
-    let _ : Neg F := ⟨(b * ·)⟩
-    let _ : CommRing F := { ‹CommSemiring F› with
-      neg := (b * ·)
-      neg_add_cancel := fun a => by simpa [add_mul] using congrArg (· * a) hb
-      zsmul := zsmulRec }
+    let _ : CommRing F := CommSemiring.toCommRingOfAddOneEqZero hb
     obtain ⟨I, hI⟩ := Ideal.exists_maximal F
     exact Or.inr ⟨F ⧸ I, Ideal.Quotient.field I, ⟨Ideal.Quotient.mk I⟩⟩
   left

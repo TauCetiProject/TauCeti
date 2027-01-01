@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.Algebra.Group.Hom.Instances
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.OfSemiring
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 
@@ -229,19 +230,6 @@ theorem _root_.RingHom.restrictRootsOfUnity_injective_of_natCast_ne_zero {R S : 
       simpa [restrictRootsOfUnity_coe_apply] using
         congrArg (fun z : rootsOfUnity n S ↦ ((z : Sˣ) : S)) hxy
 
-/-- Promote a commutative semiring admitting an additive inverse of `1` to a commutative ring with
-the same underlying commutative semiring structure. -/
-@[instance_reducible]
-private def commRingOfAddOneEqZero {S : Type*} [CommSemiring S] {a : S} (ha : a + 1 = 0) :
-    CommRing S :=
-  let : Neg S := ⟨(a * ·)⟩
-  { ‹CommSemiring S›, ‹Neg S› with
-    zsmul := zsmulRec
-    neg_add_cancel x := by
-      change a * x + x = 0
-      calc a * x + x = (a + 1) * x := by rw [add_mul, one_mul]
-        _ = 0 := by rw [ha, zero_mul] }
-
 /-- **Reduction of roots of unity along a ring homomorphism.** If `R` is a commutative semiring
 with cancellation by nonzero elements and enough `n`-th roots of unity, and `f : R →+* S` is a
 ring homomorphism into a commutative semiring without zero divisors where `n ≠ 0`, then `f` maps
@@ -261,7 +249,8 @@ theorem _root_.RingHom.restrictRootsOfUnity_bijective_of_natCast_ne_zero {R S : 
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
     have hsum := (geom_sum_eq_zero_iff_pow_eq_one hζ₁ _).2 hζ.pow_eq_one
     rw [Finset.sum_range_succ', pow_zero] at hsum
-    let : CommRing S := commRingOfAddOneEqZero (by simpa using congrArg f hsum)
+    let : CommRing S :=
+      CommSemiring.toCommRingOfAddOneEqZero (by simpa using congrArg f hsum)
     have : Nontrivial S := nontrivial_of_ne _ _ hn
     have : IsDomain S := NoZeroDivisors.to_isDomain S
     refine hinj.bijective_of_nat_card_le ?_

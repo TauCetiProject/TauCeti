@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Basic
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
@@ -333,8 +334,7 @@ theorem powerResidueSymbolIdeal_mk_of_pow_eq_one (h𝔞 : (absNorm 𝔞).Coprime
   | h₃ 𝔞 P h𝔞₀ hP ih =>
     have : P.IsMaximal := (isPrime_of_prime hP).isMaximal hP.ne_zero
     rw [map_mul, Nat.coprime_mul_iff_left] at h𝔞
-    have hn : 0 < n :=
-      Nat.pos_of_ne_zero (h𝔞.1.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top'))
+    have hn : 0 < n := Nat.pos_of_ne_zero (ne_zero_of_coprime_absNorm IsPrime.ne_top' h𝔞.1)
     rw [powerResidueSymbolIdeal_mul_right hP.ne_zero h𝔞₀, ih h𝔞.2,
       powerResidueSymbolIdeal_of_isMaximal, powerResidueSymbol_mk_of_pow_eq_one h𝔞.1 hζ, map_mul]
     -- With `N P = 1 + n u` and `N 𝔞 = 1 + n v`, the exponent at `P 𝔞` is `u + v + n u v`.

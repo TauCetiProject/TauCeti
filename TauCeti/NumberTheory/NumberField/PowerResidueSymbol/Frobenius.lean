@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Frobenius
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Basic
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.RingTheory.Frobenius.PowerResidue
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -44,7 +45,7 @@ theorem apply_eq_powerResidueSymbol_mul {P : Ideal (𝓞 K)} [P.IsMaximal]
     (hβ : β ^ n = algebraMap (𝓞 K) (𝓞 L) a) :
     σ (β : L) =
       algebraMap (𝓞 K) L (powerResidueSymbol P n (Ideal.Quotient.mk P a)) * (β : L) := by
-  have : NeZero n := ⟨hP.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top')⟩
+  have : NeZero n := ⟨ne_zero_of_coprime_absNorm IsPrime.ne_top' hP⟩
   have hβK : (β : L) ^ n = algebraMap K L (a : K) := by
     simpa [RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply] using
       congrArg (algebraMap (𝓞 L) L) hβ

@@ -144,7 +144,7 @@ theorem powerResidueSymbol_eq_iff (hP : (absNorm P).Coprime n) {x : 𝓞 K ⧸ P
   obtain rfl | hx := eq_or_ne x 0
   · -- Both sides are false: `μ` is a unit, so it is neither `0` nor in the proper ideal `P`.
     let _ := Ideal.Quotient.field P
-    have hn : n ≠ 0 := hP.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top')
+    have hn : n ≠ 0 := ne_zero_of_coprime_absNorm IsPrime.ne_top' hP
     have hμu : IsUnit μ := IsUnit.of_pow_eq_one hμ hn
     rw [zero_pow (absNorm_sub_one_div_ne_zero_of_coprime hP)] at h
     exact absurd h ((hμu.map (Ideal.Quotient.mk P)).ne_zero)
@@ -164,7 +164,7 @@ theorem powerResidueSymbol_mk_of_pow_eq_one (hP : (absNorm P).Coprime n) {ζ : �
 theorem powerResidueSymbol_pow_div {d : ℕ} (h : (absNorm P).Coprime (n / d))
     [HasEnoughRootsOfUnity (𝓞 K) d] (hd : d ∣ n) (x : 𝓞 K ⧸ P) :
     powerResidueSymbol P n x ^ (n / d) = powerResidueSymbol P d x := by
-  have hnd : n / d ≠ 0 := h.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top')
+  have hnd : n / d ≠ 0 := ne_zero_of_coprime_absNorm IsPrime.ne_top' h
   by_cases hPd : (absNorm P).Coprime d
   · have hP : (absNorm P).Coprime n := by
       simpa only [Nat.div_mul_cancel hd] using h.mul_right hPd
@@ -209,7 +209,7 @@ theorem orderOf_powerResidueSymbol (hP : (absNorm P).Coprime n) :
 theorem exists_powerResidueSymbol_eq (hP : (absNorm P).Coprime n) {ζ : 𝓞 K} (hζ : ζ ^ n = 1) :
     ∃ x : 𝓞 K ⧸ P, powerResidueSymbol P n x = ζ := by
   let _ := Ideal.Quotient.field P
-  have : NeZero n := ⟨hP.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top')⟩
+  have : NeZero n := ⟨ne_zero_of_coprime_absNorm IsPrime.ne_top' hP⟩
   have hle : (powerResidueSymbol P n).toUnitHom.range ≤ rootsOfUnity n (𝓞 K) := by
     rintro _ ⟨u, rfl⟩
     rw [mem_rootsOfUnity', MulChar.coe_toUnitHom, powerResidueSymbol_pow_eq_one u.ne_zero]
@@ -258,8 +258,7 @@ theorem powerResidueSymbol_intCast_eq_one {q : ℕ} (hq : q.Prime)
     rw [h, zero_pow (Nat.sub_ne_zero_of_lt hq.one_lt)] at hpow
     exact zero_ne_one hpow
   by_cases hP : (absNorm P).Coprime n
-  · have hn : 0 < n :=
-      Nat.pos_of_ne_zero (hP.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top'))
+  · have hn : 0 < n := Nat.pos_of_ne_zero (ne_zero_of_coprime_absNorm IsPrime.ne_top' hP)
     obtain ⟨k, hk⟩ := hdvd
     rw [powerResidueSymbol_eq_iff hP (one_pow n), map_one, hk, mul_assoc,
       Nat.mul_div_cancel_left _ hn, pow_mul, hpow, one_pow]

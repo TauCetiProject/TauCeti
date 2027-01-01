@@ -11,6 +11,7 @@ import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.NumberField.NarrowClassGroup.CoprimeRepresentative
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Embeddings
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Positive smoothing of Gauss sums and Stickelberger annihilation
@@ -73,7 +74,7 @@ open NumberField UniqueFactorizationMonoid
 
 namespace Ideal
 
-variable {K : Type*} [Field K] [NumberField K] {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity (𝓞 K) m]
+variable {K : Type*} [Field K] [NumberField K] {m : ℕ} [HasEnoughRootsOfUnity (𝓞 K) m]
 
 open scoped Classical in
 variable (m) in
@@ -93,7 +94,7 @@ whose norm is prime to `m` it is `Φ(P) ^ (b / m) · ∏_{1 ≤ i < b % m} J(χ_
 `χ_P = (· / P)_m⁻¹`; if `m ∤ b`, this is the quotient `g(χ_P, ψ) ^ b / g(χ_P ^ b, ψ)`
 of Gauss sums (`Ideal.stickelbergerSmoothing_mul_gaussSum`). For an ideal `A = P₁ ⋯ Pᵣ` factored
 into primes, `Ψ_b(A) = ∏ᵢ Ψ_b(Pᵢ)`, the primes whose norm is not prime to `m` contributing `1`. -/
-noncomputable def stickelbergerSmoothing (A : Ideal (𝓞 K)) (m : ℕ) [NeZero m]
+noncomputable def stickelbergerSmoothing (A : Ideal (𝓞 K)) (m : ℕ)
     [HasEnoughRootsOfUnity (𝓞 K) m] (b : ℕ) : 𝓞 K :=
   ((normalizedFactors A).map (stickelbergerSmoothingAt m b)).prod
 
@@ -175,9 +176,10 @@ theorem stickelbergerSmoothing_add_self (A : Ideal (𝓞 K)) (b : ℕ) :
       stickelbergerPhi_mul hP.ne_zero hA₀, ih]
     by_cases hPm : (absNorm P).Coprime m
     · let _ := Fintype.ofFinite (𝓞 K ⧸ P)
+      have hm : 0 < m := Nat.pos_of_ne_zero (ne_zero_of_coprime_absNorm IsPrime.ne_top' hPm)
       rw [stickelbergerSmoothing_eq_mul_prod_jacobiSum P hPm,
         stickelbergerSmoothing_eq_mul_prod_jacobiSum P hPm, Nat.add_mod_right,
-        Nat.add_div_right _ (NeZero.pos m), pow_succ]
+        Nat.add_div_right _ hm, pow_succ]
       ring
     · rw [stickelbergerSmoothing_of_not_coprime P hPm, stickelbergerSmoothing_of_not_coprime P hPm,
         stickelbergerPhi_of_not_coprime P hPm]
@@ -194,6 +196,7 @@ theorem stickelbergerSmoothing_mul_gaussSum (P : Ideal (𝓞 K)) [P.IsMaximal] [
     f (stickelbergerSmoothing P m b) *
         gaussSum (((powerResidueSymbol P m)⁻¹ ^ b).ringHomComp f) ψ =
       gaussSum ((powerResidueSymbol P m)⁻¹.ringHomComp f) ψ ^ b := by
+  have : NeZero m := ⟨ne_zero_of_coprime_absNorm IsPrime.ne_top' hP⟩
   have hm := Nat.two_le_of_not_dvd hb
   let _ := Ideal.Quotient.field P
   set χ := (powerResidueSymbol P m)⁻¹.ringHomComp f with hχdef
@@ -203,7 +206,7 @@ theorem stickelbergerSmoothing_mul_gaussSum (P : Ideal (𝓞 K)) [P.IsMaximal] [
   have hr : 0 < b % m := Nat.pos_of_ne_zero fun h ↦ hb (Nat.dvd_of_mod_eq_zero h)
   have hrm : b % m < orderOf χ := by
     rw [hχ]
-    exact Nat.mod_lt _ (NeZero.pos m)
+    exact Nat.mod_lt _ (by lia)
   have hχb : χ ^ b = χ ^ (b % m) := by rw [← pow_mod_orderOf, hχ]
   have haux := gaussSum_pow_eq_prod_jacobiSum_aux χ ψ hr hrm
   rw [stickelbergerSmoothing_eq_mul_prod_jacobiSum P hP, map_mul, map_pow,
@@ -214,11 +217,10 @@ theorem stickelbergerSmoothing_mul_gaussSum (P : Ideal (𝓞 K)) [P.IsMaximal] [
 /-- `Ψ_b(A)` is nonzero when `m ∤ b` and the norm of `A` is prime to `m`. -/
 theorem stickelbergerSmoothing_ne_zero {A : Ideal (𝓞 K)} (hA : (absNorm A).Coprime m) {b : ℕ}
     (hb : ¬m ∣ b) : stickelbergerSmoothing A m b ≠ 0 := by
-  have hm := Nat.two_le_of_not_dvd hb
   induction A using induction_on_prime with
   | h₁ =>
     rw [zero_eq_bot, absNorm_bot, Nat.coprime_zero_left] at hA
-    lia
+    exact (hb (hA ▸ one_dvd b)).elim
   | h₂ A hA' =>
     rw [isUnit_iff.mp hA', stickelbergerSmoothing_top]
     exact one_ne_zero
@@ -230,6 +232,8 @@ theorem stickelbergerSmoothing_ne_zero {A : Ideal (𝓞 K)} (hA : (absNorm A).Co
     -- Read `Ψ_b(P)` in `ℂ`, where it divides the nonzero `g(χ_P, ψ) ^ b`.
     let _ := Ideal.Quotient.field P
     let _ := Fintype.ofFinite (𝓞 K ⧸ P)
+    have : NeZero m := ⟨ne_zero_of_coprime_absNorm IsPrime.ne_top' hA.1⟩
+    have hm := Nat.two_le_of_not_dvd hb
     obtain ⟨f, hf⟩ := RingOfIntegers.exists_injective_ringHom_complex K
     have hψ := AddChar.FiniteField.primitiveChar_to_Complex_isPrimitive (𝓞 K ⧸ P)
     have hχ : (powerResidueSymbol P m)⁻¹.ringHomComp f ≠ 1 := by
@@ -246,6 +250,7 @@ private theorem stickelbergerSmoothing_pow_mul_apply_of_isMaximal (P : Ideal (�
     [P.IsMaximal] (hP : (absNorm P).Coprime m) {b : ℕ} (hb : ¬m ∣ b) (σ : 𝓞 K ≃+* 𝓞 K)
     (hσ : ∀ ζ : 𝓞 K, ζ ^ m = 1 → σ ζ = ζ ^ b) :
     stickelbergerSmoothing P m b ^ m * σ (stickelbergerPhi P m) = stickelbergerPhi P m ^ b := by
+  have : NeZero m := ⟨ne_zero_of_coprime_absNorm IsPrime.ne_top' hP⟩
   have hm := Nat.two_le_of_not_dvd hb
   let _ := Ideal.Quotient.field P
   let _ := Fintype.ofFinite (𝓞 K ⧸ P)
@@ -264,11 +269,10 @@ cyclotomic field. If `m ∤ b` and the norm of the ideal `A` is prime to `m`, th
 theorem stickelbergerSmoothing_pow_mul_apply {A : Ideal (𝓞 K)} (hA : (absNorm A).Coprime m)
     {b : ℕ} (hb : ¬m ∣ b) (σ : 𝓞 K ≃+* 𝓞 K) (hσ : ∀ ζ : 𝓞 K, ζ ^ m = 1 → σ ζ = ζ ^ b) :
     stickelbergerSmoothing A m b ^ m * σ (stickelbergerPhi A m) = stickelbergerPhi A m ^ b := by
-  have hm := Nat.two_le_of_not_dvd hb
   induction A using induction_on_prime with
   | h₁ =>
     rw [zero_eq_bot, absNorm_bot, Nat.coprime_zero_left] at hA
-    lia
+    exact (hb (hA ▸ one_dvd b)).elim
   | h₂ A hA' =>
     rw [isUnit_iff.mp hA', stickelbergerPhi_top, stickelbergerSmoothing_top]
     simp
@@ -285,7 +289,7 @@ section Cyclotomic
 open IsCyclotomicExtension.Rat
 open scoped Pointwise
 
-variable [IsCyclotomicExtension {m} ℚ K]
+variable [NeZero m] [IsCyclotomicExtension {m} ℚ K]
 
 /-- **The smoothed Gauss descent.** Let `K` be the `m`-th cyclotomic field, `m ≥ 2`, let `b` be
 prime to `m`, and let `A` be an ideal of `𝓞 K` whose norm is prime to `m`. Then the principal
