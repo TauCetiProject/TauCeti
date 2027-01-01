@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.StructureGroupoid
 public import Mathlib.Topology.Germ
 public import Mathlib.Topology.IsLocalHomeomorph
-public import Mathlib.Topology.Bases
+public import Mathlib.Topology.Compactness.Lindelof
 
 /-!
 # The space of germs of a pseudogroup
@@ -21,8 +21,8 @@ the arrows of the germ groupoid, including when these arrows are not Hausdorff.
 On a second-countable base the space of germs is second countable precisely when a countable
 family of members represents every germ. In particular, it suffices to find such a family
 for the holonomy pseudogroup on a transversal. The family must work simultaneously at all
-base points. If `G` is closed under restriction, local agreement with this family
-characterizes membership in `G`.
+base points. A Lindelöf germ space already guarantees such a family. If `G` is closed
+under restriction, local agreement with this family characterizes membership in `G`.
 
 ## References
 
@@ -182,6 +182,21 @@ theorem Germ.isLocalHomeomorph_target : IsLocalHomeomorph (Germ.target : G.Germ 
 theorem Germ.continuous_target : Continuous (Germ.target : G.Germ → X) :=
   isLocalHomeomorph_target.continuous
 
+variable (G) in
+/-- If the germ space is Lindelöf, countably many members represent all germs at once. -/
+theorem exists_countable_germ_representatives [LindelofSpace G.Germ] :
+    ∃ S : Set (OpenPartialHomeomorph X X), S ⊆ G ∧ S.Countable ∧
+      ∀ e ∈ G, ∀ x ∈ e.source, ∃ f ∈ S, x ∈ f.source ∧ ⇑e =ᶠ[𝓝 x] f := by
+  obtain ⟨T, hT, hcov⟩ := isLindelof_univ.elim_countable_subcover
+    (fun e : G ↦ range (G.germSection e.property)) (fun e ↦ isOpen_range_germSection _) (by
+      intro g _
+      obtain ⟨e, he, x, rfl⟩ := g.exists_germSection_eq
+      exact mem_iUnion.2 ⟨⟨e, he⟩, mem_range_self _⟩)
+  refine ⟨Subtype.val '' T, Subtype.coe_image_subset _ _, hT.image _, fun e he x hx ↦ ?_⟩
+  obtain ⟨f, hf, hg⟩ := mem_iUnion₂.1 (hcov (mem_univ (G.germSection he ⟨x, hx⟩)))
+  rw [mem_range_germSection_iff, germSection_apply] at hg
+  exact ⟨f, mem_image_of_mem _ hf, hg.1, Filter.Germ.coe_eq.1 hg.2⟩
+
 /-- **Second countability of the germ space.** It is equivalent to second countability of
 the base together with the existence of countably many members representing all germs. -/
 theorem Germ.secondCountableTopology_iff :
@@ -193,16 +208,7 @@ theorem Germ.secondCountableTopology_iff :
     have hq : IsOpenQuotientMap (Germ.source : G.Germ → X) :=
       ⟨fun x ↦ ⟨G.germSection G.id_mem ⟨x, mem_univ _⟩, source_germSection _ _⟩,
         continuous_source, isLocalHomeomorph_source.isOpenMap⟩
-    obtain ⟨T, hT, hcov⟩ := isOpen_iUnion_countable
-      (fun e : G ↦ range (G.germSection e.property)) fun e ↦ isOpen_range_germSection _
-    refine ⟨hq.secondCountableTopology, Subtype.val '' T, Subtype.coe_image_subset _ _,
-      hT.image _, fun e he x hx ↦ ?_⟩
-    have hmem : G.germSection he ⟨x, hx⟩ ∈ ⋃ f : G, range (G.germSection f.property) :=
-      mem_iUnion.2 ⟨⟨e, he⟩, mem_range_self _⟩
-    rw [← hcov] at hmem
-    obtain ⟨f, hf, hg⟩ := mem_iUnion₂.1 hmem
-    rw [mem_range_germSection_iff, germSection_apply] at hg
-    exact ⟨f, mem_image_of_mem _ hf, hg.1, Filter.Germ.coe_eq.1 hg.2⟩
+    exact ⟨hq.secondCountableTopology, G.exists_countable_germ_representatives⟩
   · rintro ⟨hX, S, hS, hc, hrep⟩
     have := hc.to_subtype
     let U (e : S) := range (G.germSection (hS e.property))
@@ -226,13 +232,12 @@ theorem mem_iff_forall_exists_eventuallyEq [ClosedUnderRestriction G] :
     (fun y hy ↦ (hU y hy.2).2)⟩
 
 variable (G) in
-/-- A restriction-closed pseudogroup with second-countable germ space is locally generated
+/-- A restriction-closed pseudogroup with Lindelöf germ space is locally generated
 by a countable family of its members. -/
-theorem exists_countable_mem_iff [ClosedUnderRestriction G] [SecondCountableTopology G.Germ] :
+theorem exists_countable_mem_iff [ClosedUnderRestriction G] [LindelofSpace G.Germ] :
     ∃ S : Set (OpenPartialHomeomorph X X), S ⊆ G ∧ S.Countable ∧
       ∀ e, e ∈ G ↔ ∀ x ∈ e.source, ∃ f ∈ S, x ∈ f.source ∧ ⇑e =ᶠ[𝓝 x] f := by
-  obtain ⟨-, S, hS, hc, hrep⟩ := Germ.secondCountableTopology_iff.1
-    (inferInstance : SecondCountableTopology G.Germ)
+  obtain ⟨S, hS, hc, hrep⟩ := G.exists_countable_germ_representatives
   refine ⟨S, hS, hc, fun e ↦ ⟨hrep e, fun h ↦ mem_iff_forall_exists_eventuallyEq.2 ?_⟩⟩
   intro x hx
   obtain ⟨f, hf, hxf, hef⟩ := h x hx

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Foliation.Transversal
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
@@ -137,7 +136,7 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 /-- A countable good cover makes any transversal with finite-dimensional model space
 second countable. -/
 theorem secondCountableTopology_of_isTransversal (hc : F.IsGoodFoliationCover φ)
-    (hr : r ≠ 0) (hι : F.IsTransversal J m ι) : SecondCountableTopology N := by
+    (hι : F.IsTransversal J m ι) : SecondCountableTopology N := by
   rcases isEmpty_or_nonempty N with h | h
   · infer_instance
   obtain ⟨z⟩ := h
@@ -146,8 +145,15 @@ theorem secondCountableTopology_of_isTransversal (hc : F.IsGoodFoliationCover φ
   obtain ⟨U, -, hz, X, hX⟩ := isContMDiffDistribution_iff.mp F.isContMDiffDistribution (ι z)
   have := (hX.isSubbundleFrameOn.basis hz).finiteDimensional_of_finite
   have := (Submodule.prodEquivOfIsCompl _ _ (hι.isCompl z)).finiteDimensional
-  obtain ⟨e, -⟩ := (φ i).isInvertible_mfderiv hr hi
-  have : FiniteDimensional ℝ (P × Q) := e.toLinearEquiv.finiteDimensional
+  let L := VectorBundle.continuousLinearEquivAt ℝ E (TangentSpace I) (ι z)
+  have : FiniteDimensional ℝ E := L.toLinearEquiv.finiteDimensional
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  -- Transport a compact neighbourhood through the chart, even if it is only continuous.
+  let e := (φ i).toOpenPartialHomeomorph
+  obtain ⟨K, hK, hsub, hcomp⟩ := local_compact_nhds (e.open_source.mem_nhds hi)
+  have : FiniteDimensional ℝ (P × Q) := .of_totallyBounded_nhds ℝ (e.image_mem_nhds hi hK)
+    (hcomp.image_of_continuousOn (e.continuousOn.mono hsub)).totallyBounded
   have (j : α) : SecondCountableTopology (φ j).source :=
     (φ j).toOpenPartialHomeomorph.secondCountableTopology_source
   have := secondCountableTopology_of_countable_cover (fun j ↦ (φ j).open_source) hc.iUnion_source
