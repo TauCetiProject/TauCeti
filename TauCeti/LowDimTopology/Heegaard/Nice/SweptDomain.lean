@@ -9,7 +9,6 @@ public import TauCeti.LowDimTopology.Heegaard.Nice.QuadGrid
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.LowDimTopology.Heegaard.Bigon
 import TauCeti.LowDimTopology.Heegaard.EmptyBigon
-import TauCeti.InformationTheory.Hamming
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -69,38 +68,6 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {x y : H.Generator} {D : Region → ℤ}
 
 /-! ### The corners of a counted domain -/
-
-/-- The counted domains of a nice diagram attain the index estimate. -/
-private theorem IsNice.maslovIndex_le_of_mem_hatDomains [DecidableEq Point] (hN : H.IsNice χ)
-    (hσ : H.IsConnectedCrossingSign σ) (hD : D ∈ H.hatDomains χ x y) :
-    H.maslovIndex χ x y D ≤ H.eulerMeasure χ D + hammingDist (H.point x) (H.point y) / 2 := by
-  obtain ⟨hDd, hz, hD0, hμ⟩ := HeegaardRegionSystem.mem_hatDomains_iff.mp hD
-  rcases (hN.mem_hatDomains_iff hσ).mp hD with ⟨c, k, l, hB, rfl⟩ | ⟨c, k, l, hR, rfl⟩
-  · refine hN.maslovIndex_le_eulerMeasure_add_half_hammingDist_of_cornerCount_eq_two hD0 hz
-      (fun e => ?_) hμ.le hB.cornerCount_eq_two ?_
-    · have := hB.hammingDist_eq_one
-      simp [e] at this
-    · have := hB.one_le_bigonDomain hσ.isCrossingSign (i := k) (by omega) le_rfl
-      omega
-  · exact hN.maslovIndex_le_eulerMeasure_add_half_hammingDist_of_hammingDist_eq_two hD0 hz
-      hR.hammingDist_eq_two hμ.le
-
-/-- The domains counted in a nice diagram have convex corners. -/
-theorem IsNice.hasConvexCorners_of_mem_hatDomains (hN : H.IsNice χ)
-    (hσ : H.IsConnectedCrossingSign σ) (hD : D ∈ H.hatDomains χ x y) : HasConvexCorners H D := by
-  classical
-  obtain ⟨hDd, -, hD0, -⟩ := HeegaardRegionSystem.mem_hatDomains_iff.mp hD
-  exact hDd.hasConvexCorners hD0 (hN.maslovIndex_le_of_mem_hatDomains hσ hD)
-
-/-- The domains counted in a nice diagram vanish near the points which they do not move. -/
-theorem IsNice.regionAt_eq_zero_of_mem_hatDomains (hN : H.IsNice χ)
-    (hσ : H.IsConnectedCrossingSign σ) (hD : D ∈ H.hatDomains χ x y) {i : Fin n}
-    (hi : H.point x i = H.point y i) (hc : c.point = H.point x i) : D (H.regionAt c) = 0 := by
-  classical
-  obtain ⟨hDd, -, hD0, -⟩ := HeegaardRegionSystem.mem_hatDomains_iff.mp hD
-  exact (H.pointMeasure_eq_zero_iff_regionAt hD0 _).mp
-    (hDd.pointMeasure_point_eq_zero_of_maslovIndex_le χ hD0
-      (hN.maslovIndex_le_of_mem_hatDomains hσ hD) hi) c hc
 
 variable (H) in
 /-- The domains counted by the hat differential between the generators `x` and `y`, in the
@@ -263,6 +230,12 @@ theorem exists_regionAt_eq (h : H.IsSweptDomain σ χ x y D c k l) {r : Region} 
   · exact hr
   · simpa using hr
 
+/-- A swept domain does not move the points of `x` off the two `α`-curves of its grid. -/
+theorem point_eq_of_ne (h : H.IsSweptDomain σ χ x y D c k l) {i : Fin n}
+    (h₁ : i ≠ H.alpha c.point) (h₂ : i ≠ H.alpha (H.gridCorner σ c k l).point) :
+    H.point x i = H.point y i :=
+  not_not.mp (mt (h.point_ne_iff i).mp (not_or.mpr ⟨h₁, h₂⟩))
+
 include hN hσ
 
 /-- The grid of a swept domain consists of squares and bigons. -/
@@ -368,10 +341,7 @@ private theorem IsEmptyRectangle.isSweptDomain (hR : H.IsEmptyRectangle σ x y c
     · rw [hxb, hyb] at e
       have := hR.eq_of_point_eq k le_rfl l le_rfl 0 k.zero_le l le_rfl e
       omega
-  · rw [quadDomain_def, gridDomain_def]
-    refine sum_congr rfl fun i hi => sum_congr rfl fun j hj => ?_
-    have := isSquareGrid_iff.mp hR.isSquareGrid i (mem_range.mp hi) j (mem_range.mp hj)
-    simp [quadCell_def, (isSquareAt_iff.mp this).1]
+  · exact hR.isSquareGrid.quadDomain_eq_gridDomain
 
 namespace IsEmptyBigon
 
@@ -399,6 +369,21 @@ private theorem gridCorner_eq_opposite (hσ : H.IsCrossingSign σ) (hB : H.IsEmp
     alphaStep_pow_opposite_alphaStep_pow, add_zero]
 
 omit [Fintype Region] in
+/-- The top row of the grid covering a bigon twice is the first row, turned by a half turn. -/
+private theorem gridCorner_two_mul_add_one (hσ : H.IsCrossingSign σ)
+    (hB : H.IsEmptyBigon σ x y c k l) {i : ℕ} (hi : i ≤ 2 * k + 1) :
+    H.gridCorner σ c i (2 * l + 1) = (H.gridCorner σ c (2 * k + 1 - i) 0).opposite := by
+  rw [show 2 * l + 1 = l + 1 + l by omega, hB.gridCorner_eq_opposite hσ hi le_rfl, Nat.sub_self]
+
+omit [Fintype Region] in
+/-- **The half turn of the grid covering a bigon twice**: its last corner is opposite its first
+one. -/
+private theorem gridCorner_two_mul_add_one_two_mul_add_one (hσ : H.IsCrossingSign σ)
+    (hB : H.IsEmptyBigon σ x y c k l) :
+    H.gridCorner σ c (2 * k + 1) (2 * l + 1) = c.opposite := by
+  simpa using hB.gridCorner_two_mul_add_one hσ le_rfl
+
+omit [Fintype Region] in
 /-- The grid covering a bigon twice consists of squares and bigons. -/
 private theorem isQuadGrid (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
     (hB : H.IsEmptyBigon σ x y c k l) : H.IsQuadGrid σ c (2 * k + 1) (2 * l + 1) := by
@@ -413,24 +398,13 @@ private theorem isQuadGrid (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign �
       hg.regionAt_opposite_gridCorner_succ hσ.isCrossingSign (by omega) (by omega)]
     exact hB.basepoint_ne _ (by omega) _ (by omega)
 
-/-- A sum with a symmetry fixing the middle term. -/
-private theorem sum_range_eq_two_nsmul_add {M : Type*} [AddCommMonoid M] (f : ℕ → M) (m : ℕ)
-    (hf : ∀ i ≤ m, f (2 * m - i) = f i) :
-    ∑ i ∈ range (2 * m + 1), f i = 2 • ∑ i ∈ range m, f i + f m := by
-  rw [sum_range_two_mul_add_one_eq_sum_add_add, smul_sum]
-  exact congrArg (· + f m) (sum_congr rfl fun i hi => by
-    rw [hf i (mem_range.mp hi).le, two_nsmul])
-
 omit [Fintype Region] in
 /-- The grid with a half turn covers the bigon twice. -/
 private theorem quadDomain_eq (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
     (hB : H.IsEmptyBigon σ x y c k l) :
     H.quadDomain σ c (2 * k + 1) (2 * l + 1) = (2 : ℤ) • H.bigonDomain σ c k l := by
   have hg := hB.isQuadGrid hN hσ
-  have hc : H.gridCorner σ c (2 * k + 1) (2 * l + 1) = c.opposite := by
-    rw [show 2 * l + 1 = l + 1 + l by omega,
-      hB.gridCorner_eq_opposite hσ.isCrossingSign le_rfl le_rfl]
-    simp
+  have hc := hB.gridCorner_two_mul_add_one_two_mul_add_one hσ.isCrossingSign
   have hcell {i j : ℕ} (hi : i ≤ 2 * k) (hj : j ≤ 2 * l) :
       H.quadCell (H.gridCorner σ c (2 * k - i) (2 * l - j)) =
         H.quadCell (H.gridCorner σ c i j) := by
@@ -438,20 +412,17 @@ private theorem quadDomain_eq (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSig
       (by omega) (by omega))
     rw [hc, opposite_opposite] at this
     exact this.symm
-  have hsq {d : Corner Point} (hd : H.IsSquareAt σ d) :
-      H.quadCell d = Pi.single (H.regionAt d) 1 := by
-    simp [quadCell_def, (isSquareAt_iff.mp hd).1]
-  rw [quadDomain_def, sum_comm, sum_range_eq_two_nsmul_add _ l fun j hj => ?_,
-    sum_range_eq_two_nsmul_add _ k fun i hi => ?_, bigonDomain_def, gridDomain_def, gridDomain_def,
-    sum_range_succ (n := k), sum_comm (s := range (2 * k + 1))]
+  rw [quadDomain_def, sum_comm, sum_range_two_mul_add_one_eq_two_nsmul_add _ l fun j hj => ?_,
+    sum_range_two_mul_add_one_eq_two_nsmul_add _ k fun i hi => ?_, bigonDomain_def, gridDomain_def,
+    gridDomain_def, sum_range_succ (n := k), sum_comm (s := range (2 * k + 1))]
   · have h₁ : ∑ j ∈ range l, ∑ i ∈ range (2 * k + 1), H.quadCell (H.gridCorner σ c i j) =
         ∑ j ∈ range l, ∑ i ∈ range (2 * k + 1),
           Pi.single (H.regionAt (H.gridCorner σ c i j)) 1 :=
       sum_congr rfl fun j hj => sum_congr rfl fun i hi =>
-        hsq (isSquareGrid_iff.mp hB.isSquareGrid i (mem_range.mp hi) j (mem_range.mp hj))
+        (isSquareGrid_iff.mp hB.isSquareGrid i (mem_range.mp hi) j (mem_range.mp hj)).quadCell_eq
     have h₂ : ∑ i ∈ range k, H.quadCell (H.gridCorner σ c i l) =
         ∑ i ∈ range k, Pi.single (H.regionAt (H.gridCorner σ c i l)) 1 :=
-      sum_congr rfl fun i hi => hsq (hB.isSquareAt i (mem_range.mp hi))
+      sum_congr rfl fun i hi => (hB.isSquareAt i (mem_range.mp hi)).quadCell_eq
     have h₃ : H.quadCell (H.gridCorner σ c k l) =
         (2 : ℤ) • Pi.single (H.regionAt (H.gridCorner σ c k l)) 1 := by
       rw [quadCell_def, ite_eq_left hB.cornerCount_eq_two, ← Pi.single_smul, smul_eq_mul, mul_one]
@@ -473,14 +444,9 @@ private theorem isSweptDomain (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSig
     H.IsSweptDomain σ χ x y (H.bigonDomain σ c k l) c (2 * k + 1) (2 * l + 1) := by
   obtain ⟨a, hxa, hya, hxy⟩ := hB.exists_corners
   obtain rfl : H.alpha c.point = a := by rw [← hxa]; simp
-  have hc : H.gridCorner σ c (2 * k + 1) (2 * l + 1) = c.opposite := by
-    rw [show 2 * l + 1 = l + 1 + l by omega,
-      hB.gridCorner_eq_opposite hσ.isCrossingSign le_rfl le_rfl]
-    simp
-  have hc' : H.gridCorner σ c 0 (2 * l + 1) = (H.gridCorner σ c (2 * k + 1) 0).opposite := by
-    rw [show 2 * l + 1 = l + 1 + l by omega,
-      hB.gridCorner_eq_opposite hσ.isCrossingSign (Nat.zero_le _) le_rfl]
-    simp
+  have hc := hB.gridCorner_two_mul_add_one_two_mul_add_one hσ.isCrossingSign
+  have hc' := hB.gridCorner_two_mul_add_one hσ.isCrossingSign (Nat.zero_le _)
+  rw [Nat.sub_zero] at hc'
   refine ⟨by rwa [cornerDomains_of_isPositive hB.isPositive], by omega, by omega, hxa, ?_, hya, ?_,
     fun i => ⟨fun h => ?_, ?_⟩, .inr ⟨hc, hB.quadDomain_eq hN hσ⟩⟩
   · rwa [hc, point_opposite]

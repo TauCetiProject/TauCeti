@@ -101,6 +101,9 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
 * `Finset.prod_range_two_mul_add_one_eq_prod_mul_mul`,
   `Finset.sum_range_two_mul_add_one_eq_sum_add_add`: split a product or sum over `range (2 * k + 1)`
   into the pairs of indices `i` and `2 * k - i` with `i < k`, and the middle index `k`.
+* `Finset.prod_range_two_mul_add_one_eq_sq_mul`,
+  `Finset.sum_range_two_mul_add_one_eq_two_nsmul_add`: the same splitting when the factors or terms
+  are symmetric under `i ↦ 2 * k - i`.
 * `Finset.prod_range_ite_lt`, `Finset.sum_range_ite_lt`: a product or sum over `range n` whose
   factors past `x ≤ n` are replaced by `1` or `0` is the product or sum over `range x`.
 * `Finset.prod_range_ite_add_eq`, `Finset.sum_range_ite_add_eq`: a product or sum over `r ≤ n`
@@ -250,6 +253,17 @@ theorem prod_range_two_mul_add_one_eq_prod_mul_mul {M : Type*} [CommMonoid M] (f
   rw [prod_mul_distrib, two_mul, prod_range_add_sub_eq, add_assoc, prod_range_add,
     prod_range_succ']
   simp only [add_zero, add_assoc, mul_assoc]
+
+/-- A product over `range (2 * k + 1)` of factors symmetric under `i ↦ 2 * k - i` is the square of
+the product over `i < k`, times the factor at the middle index `k`. -/
+@[to_additive sum_range_two_mul_add_one_eq_two_nsmul_add /-- A sum over `range (2 * k + 1)` of
+terms symmetric under `i ↦ 2 * k - i` is twice the sum over `i < k`, plus the term at the middle
+index `k`. -/]
+theorem prod_range_two_mul_add_one_eq_sq_mul {M : Type*} [CommMonoid M] (f : ℕ → M) (k : ℕ)
+    (hf : ∀ i < k, f (2 * k - i) = f i) :
+    ∏ i ∈ range (2 * k + 1), f i = (∏ i ∈ range k, f i) ^ 2 * f k := by
+  rw [prod_range_two_mul_add_one_eq_prod_mul_mul, ← prod_pow]
+  exact congrArg (· * f k) (prod_congr rfl fun i hi => by rw [hf i (mem_range.mp hi), sq])
 
 /-- The product of the factors of even index `2k`, `k < (N + 1) / 2`, among the first `N`. -/
 @[to_additive /-- The sum of the terms of even index `2k`, `k < (N + 1) / 2`, among the first

@@ -40,9 +40,11 @@ counting them would identify them.
 definitions assume no niceness. For a nice diagram (`TauCeti.HeegaardRegionSystem.IsNice`) the
 class is the Ozsváth–Stipsicz–Szabó invariant `HF̂_st(D)`; for other diagrams it is only the
 stable class of the homology of the count of index-one domains. They take `∂ ∘ ∂ = 0` as an
-argument. For nice diagrams (Ozsváth–Stipsicz–Szabó, Theorem 6.11) it is proved in
-`TauCeti.LowDimTopology.Heegaard.Nice.DifferentialSquared`. It also holds for the genus-one diagrams
-of lens spaces and of `S¹ × S²` below, whose differentials vanish, and it passes along the two
+argument. It is proved in `TauCeti.LowDimTopology.Heegaard.Nice.DifferentialSquared`
+(Ozsváth–Stipsicz–Szabó, Theorem 6.11) for nice diagrams whose regions without basepoints have
+connected boundary and in which every component of the complement of the `α`-curves and of the
+`β`-curves contains a basepoint. It also holds for the genus-one diagrams of lens spaces and of
+`S¹ × S²` below, whose differentials vanish, and it passes along the two
 stabilizations:
 
 * **Type `g`.** Stabilizing in a region (`TauCeti.HeegaardRegionSystem.stabilize`) does not change

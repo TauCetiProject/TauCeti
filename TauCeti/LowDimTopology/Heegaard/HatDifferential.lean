@@ -43,8 +43,10 @@ realization nor the agreement is formalized here. Otherwise the count of domains
 count of holomorphic disks. In a diagram that is not weakly admissible at `y` the set can be
 infinite, in which case the coefficient is `0` by the convention of `Set.ncard`; the results below
 carry the combinatorial hypotheses under which the count is finite and has the properties listed
-next. That the differential squares to zero on nice diagrams is proved in
-`TauCeti.LowDimTopology.Heegaard.Nice.DifferentialSquared`.
+next. That the differential squares to zero is proved in
+`TauCeti.LowDimTopology.Heegaard.Nice.DifferentialSquared` for nice diagrams whose regions without
+basepoints have connected boundary and in which every component of the complement of the
+`α`-curves and of the `β`-curves contains a basepoint.
 
 The basic properties of the count are the following. In a weakly admissible diagram nothing is
 counted from a generator to itself, since a nonnegative periodic domain vanishes. Without nonzero

@@ -49,6 +49,11 @@ closed walks with two corners each has four corners but is not a square.
 * `TauCeti.HeegaardRegionSystem.IsSquareAt.betaStep_alphaStep`: the steps commute at a square.
 * `TauCeti.HeegaardRegionSystem.IsCrossingSign.isSquareAt`: a region with four corners and connected
   boundary is a square.
+* `TauCeti.HeegaardRegionSystem.betaBoundary_eq_zero_of_forall`: a domain without corners whose
+  multiplicity does not change across the `β`-curve at each point of a generator has no
+  `β`-boundary.
+* `TauCeti.HeegaardRegionSystem.exists_regionAt_swap`: the quadrants of the diagram with the two
+  families of curves exchanged.
 
 ## References
 
@@ -254,6 +259,20 @@ theorem regionAt_mk_false_true (p : Point) :
 @[simp]
 theorem regionAt_mk_false_false (p : Point) :
     H.regionAt ⟨p, false, false⟩ = H.alphaRight (H.alphaNext.symm p) := (rfl)
+
+/-- The quadrants of the exchanged diagram: crossing the `β`-curve there is crossing the `α`-curve
+in the original diagram. -/
+theorem exists_regionAt_swap (c : Corner Point) : ∃ d : Corner Point, d.point = c.point ∧
+    H.swap.regionAt d = H.regionAt c ∧ H.swap.regionAt d.crossBeta = H.regionAt c.crossAlpha := by
+  obtain ⟨p, a, l⟩ := c
+  have hβ (a l : Bool) : (⟨p, a, l⟩ : Corner Point).crossBeta = ⟨p, !a, l⟩ := by ext <;> simp
+  have hα (a l : Bool) : (⟨p, a, l⟩ : Corner Point).crossAlpha = ⟨p, a, !l⟩ := by ext <;> simp
+  rcases isCrossingCompatible_iff.mp (H.crossingCompatible p) with
+    ⟨h₁, h₂, h₃, h₄⟩ | ⟨h₁, h₂, h₃, h₄⟩
+  · exact ⟨⟨p, l, !a⟩, rfl, by cases a <;> cases l <;> simp [h₁, h₂, h₃, h₄],
+      by rw [hα, hβ]; cases a <;> cases l <;> simp [h₁, h₂, h₃, h₄]⟩
+  · exact ⟨⟨p, !l, a⟩, rfl, by cases a <;> cases l <;> simp [h₁, h₂, h₃, h₄],
+      by rw [hα, hβ]; cases a <;> cases l <;> simp [h₁, h₂, h₃, h₄]⟩
 
 /-- The region at a corner, in the numbering of the corners by `Fin 4`. -/
 theorem regionAt_eq_cornerRegion (c : Corner Point) :
@@ -507,6 +526,68 @@ theorem betaStep_ne_opposite : H.betaStep σ c ≠ c.opposite := fun h => by
   have hp : H.betaEnd σ c.point c.left = c.point := congrArg Corner.point h
   simpa [betaStep, opposite, hp] using congrArg Corner.left h
 
+/-- Steps along the `α`-curve, turning back across the `β`-curve. -/
+@[simp]
+theorem alphaStep_pow_crossBeta_alphaStep_pow (i : ℕ) :
+    (H.alphaStep ^ i) ((H.alphaStep ^ i) c).crossBeta = c.crossBeta := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    nth_rw 1 [pow_succ]
+    rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, alphaStep_crossBeta_alphaStep, ih]
+
+/-- Steps along the `α`-curve from the opposite of their end lead back. -/
+@[simp]
+theorem alphaStep_pow_opposite_alphaStep_pow (i : ℕ) :
+    (H.alphaStep ^ i) ((H.alphaStep ^ i) c).opposite = c.opposite := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    nth_rw 1 [pow_succ]
+    rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, alphaStep_opposite_alphaStep, ih]
+
+/-- Steps along the `β`-curve from the opposite of their end lead back. -/
+@[simp]
+theorem betaStep_pow_opposite_betaStep_pow (j : ℕ) :
+    (H.betaStep σ ^ j) ((H.betaStep σ ^ j) c).opposite = c.opposite := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    nth_rw 1 [pow_succ]
+    rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, betaStep_opposite_betaStep, ih]
+
+/-- Steps along the `β`-curve commute with crossing it. -/
+@[simp]
+theorem betaStep_pow_crossBeta (j : ℕ) :
+    (H.betaStep σ ^ j) c.crossBeta = ((H.betaStep σ ^ j) c).crossBeta := by
+  induction j with
+  | zero => simp
+  | succ j ih => rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ih, betaStep_crossBeta]
+
+/-- Steps along the `α`-curve never end in the opposite quadrant: they keep the side of the
+`α`-curve. -/
+theorem alphaStep_pow_ne_opposite (i : ℕ) : (H.alphaStep ^ i) c ≠ c.opposite := by
+  have h : ((H.alphaStep ^ i) c).left = c.left := by
+    induction i with
+    | zero => rfl
+    | succ i ih => rw [pow_succ', Equiv.Perm.mul_apply, left_alphaStep, ih]
+  intro e
+  simp [e] at h
+
+/-- Steps along the `β`-curve never end in the opposite quadrant: they keep the side of the
+`β`-curve. -/
+theorem betaStep_pow_ne_opposite (j : ℕ) : (H.betaStep σ ^ j) c ≠ c.opposite := by
+  have h : (((H.betaStep σ ^ j) c).after ^^ σ ((H.betaStep σ ^ j) c).point) =
+      (c.after ^^ σ c.point) := by
+    induction j with
+    | zero => rfl
+    | succ j ih =>
+      rw [pow_succ', Equiv.Perm.mul_apply, after_betaStep, ← ih]
+      cases ((H.betaStep σ ^ j) c).after <;> cases σ ((H.betaStep σ ^ j) c).point <;>
+        cases σ (H.betaStep σ ((H.betaStep σ ^ j) c)).point <;> rfl
+  intro e
+  simp [e] at h
+
 /-- The quadrant reached before crossing the `β`-curve at the end of an `α`-step is in the same
 region. -/
 @[simp]
@@ -573,6 +654,48 @@ theorem IsCrossingSign.sub_crossBeta_betaStep (hσ : H.IsCrossingSign σ) (D : R
     hσ.regionAt_crossAlpha_betaStep, hσ.regionAt_opposite_betaStep]
   simp only [isPositive_betaStep]
   split_ifs <;> ring
+
+/-- A domain whose multiplicity does not change across the `β`-curves at the points of a generator
+has no `β`-boundary, if its boundary has no corners: each `β`-curve contains a point of the
+generator, and the change of the multiplicity across it is constant along it. -/
+theorem betaBoundary_eq_zero_of_forall {x : H.Generator} {D : Region → ℤ}
+    (hσ : H.IsCrossingSign σ) (hD : H.alphaArcBoundary (H.alphaBoundary D) = 0)
+    (h : ∀ i, ∃ d : Corner Point,
+      d.point = H.point x i ∧ D (H.regionAt d) = D (H.regionAt d.crossBeta)) :
+    H.betaBoundary D = 0 := by
+  let := H.pointFintype
+  have hall (d : Corner Point) : D (H.regionAt d) = D (H.regionAt d.crossBeta) := by
+    obtain ⟨e, he, he'⟩ := h (x.1.symm (H.beta d.point))
+    obtain ⟨m, hm⟩ := H.exists_point_betaStep_pow_eq σ e (p := d.point) (by rw [he]; simp)
+    have hstep : D (H.regionAt ((H.betaStep σ ^ m) e)) =
+        D (H.regionAt ((H.betaStep σ ^ m) e).crossBeta) := by
+      clear hm
+      induction m with
+      | zero => simpa using he'
+      | succ m ih =>
+        have := hσ.sub_crossBeta_betaStep D ((H.betaStep σ ^ m) e)
+        rw [hD, Pi.zero_apply, mul_zero, sub_zero, ih, sub_self] at this
+        rw [pow_succ', Equiv.Perm.mul_apply]
+        exact sub_eq_zero.mp this
+    have hcorner := H.alphaArcBoundary_alphaBoundary_eq_corner D ((H.betaStep σ ^ m) e)
+    rw [hD, Pi.zero_apply, zero_eq_mul, or_iff_right (by split_ifs <;> norm_num)] at hcorner
+    rcases eq_or_eq_of_point_eq hm.symm with hd | hd | hd | hd <;> rw [hd]
+    · exact hstep
+    · rw [crossBeta_crossAlpha]
+      omega
+    · rw [crossBeta_crossBeta, hstep]
+    · rw [crossBeta_opposite]
+      omega
+  ext p
+  rw [betaBoundary_apply, Pi.zero_apply, sub_eq_zero]
+  have h₁ := hall ⟨p, true, true⟩
+  have h₂ := hall ⟨p, true, false⟩
+  have hβ (l : Bool) : crossBeta ⟨p, true, l⟩ = ⟨p, false, l⟩ := by ext <;> simp
+  rw [hβ, regionAt_mk_true_true, regionAt_mk_false_true] at h₁
+  rw [hβ, regionAt_mk_true_false, regionAt_mk_false_false] at h₂
+  rcases isCrossingCompatible_iff.mp (H.crossingCompatible p) with ⟨h₃, -, h₄, -⟩ | ⟨-, h₃, -, h₄⟩
+  · rw [← h₃, ← h₄, h₁]
+  · rw [← h₃, ← h₄, h₂]
 
 /-- The side of an arc along which the boundary walk leaves a corner. -/
 private def nextSide (H : HeegaardRegionSystem n Point Region Basepoint) (σ : Point → Bool)

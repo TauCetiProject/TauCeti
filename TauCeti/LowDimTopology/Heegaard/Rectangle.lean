@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.ConvexCorners
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
+import TauCeti.LowDimTopology.Heegaard.Bigon
 import TauCeti.Algebra.BigOperators.Finset.Range
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.Linarith
@@ -63,6 +64,9 @@ convex corners (`TauCeti.LowDimTopology.Heegaard.ConvexCorners`) and on grids of
 
 * `TauCeti.HeegaardRegionSystem.gridCorner`: the corners of the grid explored from a corner.
 * `TauCeti.HeegaardRegionSystem.IsSquareGrid`: the grid consists of squares.
+* `TauCeti.HeegaardRegionSystem.IsQuadAt`, `TauCeti.HeegaardRegionSystem.IsQuadGrid`: the region at
+  a corner is a square or a bigon, and the grids made of such regions, in which the steps along the
+  two curves still commute.
 * `TauCeti.HeegaardRegionSystem.gridDomain`: the sum of the regions of the grid.
 * `TauCeti.HeegaardRegionSystem.IsEmptyRectangle`: the empty embedded rectangles from `x` to `y`.
 
@@ -241,14 +245,82 @@ theorem isSquareGrid_iff :
     H.IsSquareGrid σ c k l ↔ ∀ i < k, ∀ j < l, H.IsSquareAt σ (H.gridCorner σ c i j) :=
   Iff.rfl
 
-namespace IsSquareGrid
+/-! ### Grids of squares and bigons -/
 
-/-- In a grid of squares the order of the steps does not matter. -/
-theorem gridCorner_succ_right (hσ : H.IsCrossingSign σ) (h : H.IsSquareGrid σ c k l) {i j : ℕ}
+variable (H σ) in
+/-- The region at the corner `c` is a square or a bigon. In both cases the steps along the two
+curves from `c` commute. -/
+def IsQuadAt (c : Corner Point) : Prop :=
+  H.cornerCount (H.regionAt c) = 2 ∨ H.IsSquareAt σ c
+
+/-- Unfolding `TauCeti.HeegaardRegionSystem.IsQuadAt`. -/
+theorem isQuadAt_iff :
+    H.IsQuadAt σ c ↔ H.cornerCount (H.regionAt c) = 2 ∨ H.IsSquareAt σ c :=
+  Iff.rfl
+
+/-- In a nice diagram in which the regions without basepoints have connected boundary, these regions
+are squares and bigons. -/
+theorem IsNice.isQuadAt {χ : Region → ℤ} (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
+    (hz : ∀ z, H.basepoint z ≠ H.regionAt c) : H.IsQuadAt σ c :=
+  or_iff_not_imp_left.mpr (hN.isSquareAt hσ hz)
+
+/-- At a square or a bigon the steps along the two curves commute. -/
+theorem IsQuadAt.betaStep_alphaStep (hσ : H.IsCrossingSign σ) (h : H.IsQuadAt σ c) :
+    H.betaStep σ (H.alphaStep c) = H.alphaStep (H.betaStep σ c) := by
+  rcases h with h | h
+  · have e := hσ.crossBeta_alphaStep_eq_of_cornerCount_eq_two h
+    rw [hσ.alphaStep_betaStep_eq_opposite_of_cornerCount_eq_two h,
+      ← crossBeta_crossBeta (H.alphaStep c), e, betaStep_crossBeta, betaStep_crossAlpha_betaStep,
+      crossBeta_crossAlpha]
+  · exact h.betaStep_alphaStep hσ
+
+variable (H σ) in
+/-- The `k × l` grid of regions explored from the corner `c` consists of squares and bigons. -/
+def IsQuadGrid (c : Corner Point) (k l : ℕ) : Prop :=
+  ∀ i < k, ∀ j < l, H.IsQuadAt σ (H.gridCorner σ c i j)
+
+/-- Unfolding `TauCeti.HeegaardRegionSystem.IsQuadGrid`. -/
+theorem isQuadGrid_iff :
+    H.IsQuadGrid σ c k l ↔ ∀ i < k, ∀ j < l, H.IsQuadAt σ (H.gridCorner σ c i j) :=
+  Iff.rfl
+
+/-- A grid of squares is a grid of squares and bigons. -/
+theorem IsSquareGrid.isQuadGrid (h : H.IsSquareGrid σ c k l) : H.IsQuadGrid σ c k l :=
+  fun i hi j hj => .inr (isSquareGrid_iff.mp h i hi j hj)
+
+namespace IsQuadGrid
+
+/-- In a grid of squares and bigons the order of the steps does not matter. -/
+theorem gridCorner_succ_right (hσ : H.IsCrossingSign σ) (h : H.IsQuadGrid σ c k l) {i j : ℕ}
     (hi : i ≤ k) (hj : j < l) :
     H.gridCorner σ c i (j + 1) = H.betaStep σ (H.gridCorner σ c i j) :=
   H.gridCorner_succ_right_of_forall σ c fun i' hi' =>
     (h i' (by omega) j hj).betaStep_alphaStep hσ
+
+/-- The points of a column of a grid of squares and bigons lie on one `β`-curve. -/
+theorem beta_point_gridCorner (hσ : H.IsCrossingSign σ) (h : H.IsQuadGrid σ c k l) {i j : ℕ}
+    (hi : i ≤ k) (hj : j ≤ l) :
+    H.beta (H.gridCorner σ c i j).point = H.beta (H.gridCorner σ c i 0).point := by
+  induction j with
+  | zero => rfl
+  | succ j ih => rw [h.gridCorner_succ_right hσ hi hj, beta_point_betaStep, ih (by omega)]
+
+/-- The quadrant across the `α`-curve is in the region before the last `β`-step. -/
+theorem regionAt_crossAlpha_gridCorner_succ (hσ : H.IsCrossingSign σ) (h : H.IsQuadGrid σ c k l)
+    {i j : ℕ} (hi : i ≤ k) (hj : j < l) :
+    H.regionAt (H.gridCorner σ c i (j + 1)).crossAlpha = H.regionAt (H.gridCorner σ c i j) := by
+  rw [h.gridCorner_succ_right hσ hi hj, hσ.regionAt_crossAlpha_betaStep]
+
+/-- The opposite quadrant is in the region before the last step along each curve. -/
+theorem regionAt_opposite_gridCorner_succ (hσ : H.IsCrossingSign σ) (h : H.IsQuadGrid σ c k l)
+    {i j : ℕ} (hi : i < k) (hj : j < l) :
+    H.regionAt (H.gridCorner σ c (i + 1) (j + 1)).opposite = H.regionAt (H.gridCorner σ c i j) := by
+  rw [gridCorner_succ_left, regionAt_opposite_alphaStep,
+    h.regionAt_crossAlpha_gridCorner_succ hσ hi.le hj]
+
+end IsQuadGrid
+
+namespace IsSquareGrid
 
 /-- Equal corners of a grid of squares can be moved back along the `β`-curves. -/
 theorem gridCorner_eq_of_add_right (hσ : H.IsCrossingSign σ) (h : H.IsSquareGrid σ c k l)
@@ -259,22 +331,15 @@ theorem gridCorner_eq_of_add_right (hσ : H.IsCrossingSign σ) (h : H.IsSquareGr
   | zero => exact e
   | succ t ih =>
     refine ih (by omega) (by omega) ((H.betaStep σ).injective ?_)
-    rwa [← h.gridCorner_succ_right hσ hi (by omega), ← h.gridCorner_succ_right hσ hi' (by omega)]
-
-/-- The points of a column of a grid of squares lie on one `β`-curve. -/
-theorem beta_point_gridCorner (hσ : H.IsCrossingSign σ) (h : H.IsSquareGrid σ c k l) {i j : ℕ}
-    (hi : i ≤ k) (hj : j ≤ l) :
-    H.beta (H.gridCorner σ c i j).point = H.beta (H.gridCorner σ c i 0).point := by
-  induction j with
-  | zero => rfl
-  | succ j ih => rw [h.gridCorner_succ_right hσ hi hj, beta_point_betaStep, ih (by omega)]
+    rwa [← h.isQuadGrid.gridCorner_succ_right hσ hi (by omega),
+      ← h.isQuadGrid.gridCorner_succ_right hσ hi' (by omega)]
 
 /-- The case of `TauCeti.HeegaardRegionSystem.IsSquareGrid.gridCorner_ne_opposite` where the two
 corners are in the same column or in adjacent ones. -/
 private theorem gridCorner_ne_opposite_of_le_one (hσ : H.IsCrossingSign σ)
     (h : H.IsSquareGrid σ c k l) {i j a j' : ℕ} (hi : i + a ≤ k) (ha : a ≤ 1) (hj : j ≤ l)
     (hj' : j' ≤ l) : H.gridCorner σ c i j ≠ (H.gridCorner σ c (i + a) j').opposite := by
-  have hs {i j : ℕ} (hi : i ≤ k) (hj : j < l) := h.gridCorner_succ_right hσ hi hj
+  have hs {i j : ℕ} (hi : i ≤ k) (hj : j < l) := h.isQuadGrid.gridCorner_succ_right hσ hi hj
   induction hd : (j - j') + (j' - j) using Nat.strong_induction_on generalizing j j' with
   | _ d ih =>
   subst hd
@@ -361,19 +426,6 @@ theorem eq_of_point_eq (hσ : H.IsCrossingSign σ) (h : H.IsSquareGrid σ c k l)
         omega
       · exact absurd e₂ (h₁ a (by omega) b (by omega) ha hb)
 
-/-- The quadrant across the `α`-curve is in the region before the last `β`-step. -/
-theorem regionAt_crossAlpha_gridCorner_succ (hσ : H.IsCrossingSign σ)
-    (h : H.IsSquareGrid σ c k l) {i j : ℕ} (hi : i ≤ k) (hj : j < l) :
-    H.regionAt (H.gridCorner σ c i (j + 1)).crossAlpha = H.regionAt (H.gridCorner σ c i j) := by
-  rw [h.gridCorner_succ_right hσ hi hj, hσ.regionAt_crossAlpha_betaStep]
-
-/-- The opposite quadrant is in the region before the last step along each curve. -/
-theorem regionAt_opposite_gridCorner_succ (hσ : H.IsCrossingSign σ)
-    (h : H.IsSquareGrid σ c k l) {i j : ℕ} (hi : i < k) (hj : j < l) :
-    H.regionAt (H.gridCorner σ c (i + 1) (j + 1)).opposite = H.regionAt (H.gridCorner σ c i j) := by
-  rw [gridCorner_succ_left, regionAt_opposite_alphaStep,
-    h.regionAt_crossAlpha_gridCorner_succ hσ hi.le hj]
-
 end IsSquareGrid
 
 /-! ### Sweeping out a rectangle -/
@@ -428,8 +480,8 @@ theorem HasConvexCorners.regionAt_gridCorner_add_one (hD : HasConvexCorners H D)
       hsq i' hi' j' (by omega) (hpos j' hj' i' hi')
     -- The other three quadrants at the new point belong to regions already reached.
     have e₁ := H.regionAt_crossBeta_gridCorner_succ σ c i (j + 1)
-    have e₂ := hgrid.regionAt_crossAlpha_gridCorner_succ hσ hi j.lt_succ_self
-    have e₃ := hgrid.regionAt_opposite_gridCorner_succ hσ hi j.lt_succ_self
+    have e₂ := hgrid.isQuadGrid.regionAt_crossAlpha_gridCorner_succ hσ hi j.lt_succ_self
+    have e₃ := hgrid.isQuadGrid.regionAt_opposite_gridCorner_succ hσ hi j.lt_succ_self
     have h₀ := ihi (by omega)
     have hz : H.alphaArcBoundary (H.alphaBoundary D) (H.gridCorner σ c (i + 1) (j + 1)).point =
         0 := by
@@ -479,7 +531,7 @@ the grid. -/
 private theorem one_le_crossAlpha (h : IsSwept H σ c k l D) {i j : ℕ} (hi : i < k) (hj₀ : 0 < j)
     (hj : j ≤ l) : 1 ≤ D (H.regionAt (H.gridCorner σ c i j).crossAlpha) := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj₀.ne'
-  rw [h.grid.regionAt_crossAlpha_gridCorner_succ h.sign hi.le hj]
+  rw [h.grid.isQuadGrid.regionAt_crossAlpha_gridCorner_succ h.sign hi.le hj]
   exact h.one_le _ hi _ hj
 
 /-- The quadrant opposite a point of the grid after the first row and column is in a square of the
@@ -488,7 +540,7 @@ private theorem one_le_opposite (h : IsSwept H σ c k l D) {i j : ℕ} (hi₀ : 
     (hj₀ : 0 < j) (hj : j ≤ l) : 1 ≤ D (H.regionAt (H.gridCorner σ c i j).opposite) := by
   obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi₀.ne'
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj₀.ne'
-  rw [h.grid.regionAt_opposite_gridCorner_succ h.sign hi hj]
+  rw [h.grid.isQuadGrid.regionAt_opposite_gridCorner_succ h.sign hi hj]
   exact h.one_le _ hi _ hj
 
 /-- At every point of the closed grid some quadrant has nonzero multiplicity. -/
@@ -627,9 +679,9 @@ theorem IsSquareGrid.alphaArcBoundary_alphaBoundary_gridDomain [DecidableEq Poin
   simp only [map_sum, Finset.sum_apply]
   rw [sum_congr rfl fun i hi => sum_congr rfl fun j hj => (hsq _
     ((H.isPositive_gridCorner σ c i j).mpr hc) (h i (mem_range.mp hi) j (mem_range.mp hj))).trans
-      (by rw [← h.gridCorner_succ_right hσ (mem_range.mp hi).le (mem_range.mp hj),
+      (by rw [← h.isQuadGrid.gridCorner_succ_right hσ (mem_range.mp hi).le (mem_range.mp hj),
         ← gridCorner_succ_left,
-        ← h.gridCorner_succ_right hσ (mem_range.mp hi) (mem_range.mp hj)])]
+        ← h.isQuadGrid.gridCorner_succ_right hσ (mem_range.mp hi) (mem_range.mp hj)])]
   simp only [sum_neg_distrib]
   rw [ht]
   simp only [Pi.single_apply, Pi.add_apply, Pi.sub_apply, gridCorner_zero_zero, eq_comm (a := p)]
@@ -651,8 +703,8 @@ theorem IsSquareGrid.pointMeasure_gridDomain [DecidableEq Point] (hσ : H.IsCros
   have h₁ := sum_quadrants_single hσ (h i hi j hj) (fun _ => 1) p
   rw [sum_ite_point_eq _ q] at h₁
   simp only [one_mul] at h₁
-  rw [H.pointMeasure_eq_sum_regionAt _ q, h₁, ← h.gridCorner_succ_right hσ hi.le hj,
-    ← gridCorner_succ_left, ← h.gridCorner_succ_right hσ hi hj]
+  rw [H.pointMeasure_eq_sum_regionAt _ q, h₁, ← h.isQuadGrid.gridCorner_succ_right hσ hi.le hj,
+    ← gridCorner_succ_left, ← h.isQuadGrid.gridCorner_succ_right hσ hi hj]
 
 /-- The domain of a grid of squares of Euler characteristic one has Euler measure zero. -/
 theorem IsSquareGrid.eulerMeasure_gridDomain [Fintype Region] {χ : Region → ℤ}
@@ -716,7 +768,7 @@ theorem eq_of_regionAt_eq (hσ : H.IsCrossingSign σ) (h : H.IsEmptyRectangle σ
     simp [e, hp i' j'] at this
   · have := hp i j
     simp [e, hp i' j'] at this
-  · rw [← gridCorner_succ_left, ← h.isSquareGrid.gridCorner_succ_right hσ hi' hj'] at e
+  · rw [← gridCorner_succ_left, ← h.isSquareGrid.isQuadGrid.gridCorner_succ_right hσ hi' hj'] at e
     exact absurd e (h.isSquareGrid.gridCorner_ne_opposite hσ hi.le hj.le hi' hj')
 
 /-- The domain of an embedded rectangle has multiplicities zero and one. -/
@@ -884,7 +936,7 @@ private theorem IsSwept.exists_isEmptyRectangle [DecidableEq Point] (h : IsSwept
     rw [← hβ, ← hβ, hyb, hxa, beta_point_gridCorner_zero])
   have hαq : H.alpha (H.gridCorner σ c k l).point = b := H.alpha_point_gridCorner σ c k l
   obtain ⟨x', hx'⟩ := H.exists_point_eq_update x (q := (H.gridCorner σ c k l).point) (by
-    rw [hαq, hβb, h.grid.beta_point_gridCorner h.sign le_rfl le_rfl, ← hya, hβ])
+    rw [hαq, hβb, h.grid.isQuadGrid.beta_point_gridCorner h.sign le_rfl le_rfl, ← hya, hβ])
   rw [hαq] at hx'
   refine ⟨x', hk, h.height_pos, h.isPositive, h.grid, fun i hi j hj z e => ?_,
     fun i hi j hj i' hi' j' hj' => h.eq_of_point_eq hi hj hi' hj',

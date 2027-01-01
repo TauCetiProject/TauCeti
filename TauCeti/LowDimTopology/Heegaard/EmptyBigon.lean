@@ -56,7 +56,8 @@ signs of the crossings (`TauCeti.HeegaardRegionSystem.IsConnectedCrossingSign`).
 
 This description of the counted domains is used in
 `TauCeti.LowDimTopology.Heegaard.Nice.DifferentialSquared` to prove that the hat differential of a
-nice diagram squares to zero.
+nice diagram squares to zero, when the regions without basepoints have connected boundary and every
+component of the complement of the `α`-curves and of the `β`-curves contains a basepoint.
 
 ## Main definitions
 
@@ -75,6 +76,9 @@ nice diagram squares to zero.
   empty embedded bigons and the empty embedded rectangles.
 * `TauCeti.HeegaardRegionSystem.IsNice.le_one_of_mem_hatDomains`: the counted domains have
   multiplicities zero and one.
+* `TauCeti.HeegaardRegionSystem.IsNice.hasConvexCorners_of_mem_hatDomains`,
+  `TauCeti.HeegaardRegionSystem.IsNice.regionAt_eq_zero_of_mem_hatDomains`: the counted domains have
+  convex corners, and vanish near the points which they do not move.
 
 ## References
 
@@ -222,9 +226,9 @@ private theorem of_regionAt_eq (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon �
     · exact .inl e
     · exact .inr (.inr ⟨i + 1, hi, j, hj.le, .inl ⟨i.succ_pos, by rw [e, gridCorner_succ_left]⟩⟩)
     · exact .inr (.inr ⟨i, hi.le, j + 1, hj, .inr (.inl ⟨j.succ_pos, by
-        rw [e, h.isSquareGrid.gridCorner_succ_right hσ hi.le hj]⟩)⟩)
+        rw [e, h.isSquareGrid.isQuadGrid.gridCorner_succ_right hσ hi.le hj]⟩)⟩)
     · exact .inr (.inr ⟨i + 1, hi, j + 1, hj, .inr (.inr ⟨i.succ_pos, j.succ_pos, by
-        rw [e, h.isSquareGrid.gridCorner_succ_right hσ hi hj, gridCorner_succ_left]⟩)⟩)
+        rw [e, h.isSquareGrid.isQuadGrid.gridCorner_succ_right hσ hi hj, gridCorner_succ_left]⟩)⟩)
   · rcases le_or_gt i k with hik | hik
     · rcases hrow hik he with e | e | ⟨i', hi', h₀, e⟩
       · exact .inl e
@@ -356,8 +360,8 @@ theorem isDomainBetween (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x y c
   -- The end of a `β`-arc across the folded row is on this row again.
   have hend {i : ℕ} (hi : i ≤ k) : (H.gridCorner σ (H.gridCorner σ c 0 l) i 1).point =
       (H.gridCorner σ c (2 * k + 1 - i) l).point := by
-    rw [hrow.gridCorner_succ_right hσ hi one_pos, gridCorner_gridCorner_zero_left, zero_add,
-      gridCorner_eq_opposite_betaStep hσ h.isSquareAt h.cornerCount_eq_two (i := i)
+    rw [hrow.isQuadGrid.gridCorner_succ_right hσ hi one_pos, gridCorner_gridCorner_zero_left,
+      zero_add, gridCorner_eq_opposite_betaStep hσ h.isSquareAt h.cornerCount_eq_two (i := i)
         (j := 2 * k + 1 - i) (by omega), point_opposite]
   have hα : H.alphaArcBoundary (H.alphaBoundary (H.bigonDomain σ c k l)) =
       H.generatorChain y - H.generatorChain x := by
@@ -566,7 +570,7 @@ private theorem eq_zero (h : IsSweptRows H σ c D N k l) {i j : ℕ} (hi : i ≤
   · exact h.height _ hj j.succ_pos
   have h₁ := h.one_le i hi j (by omega)
   have h₂ := h.one_le i hi (j + 1) hj
-  rw [← h.grid.regionAt_opposite_gridCorner_succ h.sign hi hj] at h₁
+  rw [← h.grid.isQuadGrid.regionAt_opposite_gridCorner_succ h.sign hi hj] at h₁
   rw [← regionAt_crossBeta_gridCorner_succ] at h₂
   rw [← point_opposite]
   exact h.convex.alphaArcBoundary_alphaBoundary_eq_zero (by simp) (opposite_ne_crossBeta _).symm h₁
@@ -686,8 +690,8 @@ private theorem exists_cornerCount_eq_two (h : HasSides H σ c D N M)
   have h₂ := h₁ (N - 1) (by omega) 0 (Nat.zero_le _)
   have h₃ := h₁ 0 hN (M - 1) le_rfl
   rw [← regionAt_crossBeta_gridCorner_succ, Nat.sub_add_cancel hN] at h₂
-  rw [← hgrid.regionAt_crossAlpha_gridCorner_succ h.sign N.zero_le hl, Nat.sub_add_cancel hM,
-    ← e] at h₃
+  rw [← hgrid.isQuadGrid.regionAt_crossAlpha_gridCorner_succ h.sign N.zero_le hl,
+    Nat.sub_add_cancel hM, ← e] at h₃
   have h₄ := h.convex.alphaArcBoundary_alphaBoundary_eq_zero (by simp) (crossAlpha_ne_crossBeta _)
     h₂ h₃
   have h₅ := h.corner_width
@@ -833,6 +837,38 @@ theorem IsNice.le_one_of_mem_hatDomains (hN : H.IsNice χ) (hσ : H.IsConnectedC
   rcases (hN.mem_hatDomains_iff hσ).mp hD with ⟨c, k, l, hB, rfl⟩ | ⟨c, k, l, hR, rfl⟩
   · exact hB.bigonDomain_le_one hσ.isCrossingSign
   · exact hR.gridDomain_le_one hσ.isCrossingSign
+
+/-- The counted domains of a nice diagram attain the index estimate. -/
+private theorem IsNice.maslovIndex_le_of_mem_hatDomains [DecidableEq Point] (hN : H.IsNice χ)
+    (hσ : H.IsConnectedCrossingSign σ) (hD : D ∈ H.hatDomains χ x y) :
+    H.maslovIndex χ x y D ≤ H.eulerMeasure χ D + hammingDist (H.point x) (H.point y) / 2 := by
+  obtain ⟨hDd, hz, hD0, hμ⟩ := HeegaardRegionSystem.mem_hatDomains_iff.mp hD
+  rcases (hN.mem_hatDomains_iff hσ).mp hD with ⟨c, k, l, hB, rfl⟩ | ⟨c, k, l, hR, rfl⟩
+  · refine hN.maslovIndex_le_eulerMeasure_add_half_hammingDist_of_cornerCount_eq_two hD0 hz
+      (fun e => ?_) hμ.le hB.cornerCount_eq_two ?_
+    · have := hB.hammingDist_eq_one
+      simp [e] at this
+    · have := hB.one_le_bigonDomain hσ.isCrossingSign (i := k) (by omega) le_rfl
+      omega
+  · exact hN.maslovIndex_le_eulerMeasure_add_half_hammingDist_of_hammingDist_eq_two hD0 hz
+      hR.hammingDist_eq_two hμ.le
+
+/-- The domains counted in a nice diagram have convex corners. -/
+theorem IsNice.hasConvexCorners_of_mem_hatDomains (hN : H.IsNice χ)
+    (hσ : H.IsConnectedCrossingSign σ) (hD : D ∈ H.hatDomains χ x y) : HasConvexCorners H D := by
+  classical
+  obtain ⟨hDd, -, hD0, -⟩ := HeegaardRegionSystem.mem_hatDomains_iff.mp hD
+  exact hDd.hasConvexCorners hD0 (hN.maslovIndex_le_of_mem_hatDomains hσ hD)
+
+/-- The domains counted in a nice diagram vanish near the points which they do not move. -/
+theorem IsNice.regionAt_eq_zero_of_mem_hatDomains (hN : H.IsNice χ)
+    (hσ : H.IsConnectedCrossingSign σ) (hD : D ∈ H.hatDomains χ x y) {i : Fin n}
+    (hi : H.point x i = H.point y i) (hc : c.point = H.point x i) : D (H.regionAt c) = 0 := by
+  classical
+  obtain ⟨hDd, -, hD0, -⟩ := HeegaardRegionSystem.mem_hatDomains_iff.mp hD
+  exact (H.pointMeasure_eq_zero_iff_regionAt hD0 _).mp
+    (hDd.pointMeasure_point_eq_zero_of_maslovIndex_le χ hD0
+      (hN.maslovIndex_le_of_mem_hatDomains hσ hD) hi) c hc
 
 end HeegaardRegionSystem
 

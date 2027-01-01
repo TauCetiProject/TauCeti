@@ -410,6 +410,81 @@ theorem generatorEquivBetaPoint_symm_apply (q : {q : Fin n → Point // (∀ j, 
     D.generatorEquivBetaPoint.symm q = D.generatorOfBetaPoint q.val q.property.1 q.property.2 :=
   (rfl)
 
+/-- **Exchanging the `β`-curves of two points of a generator.** Let `p` and `q` be the points of `x`
+on two different `α`-curves, and let `p'` and `q'` be points on the same `α`-curves as `p` and `q`,
+and on the `β`-curves of `q` and `p`. Replacing `p` and `q` by `p'` and `q'` gives a generator. -/
+theorem exists_generatorChain_sub_generatorChain_eq_of_beta_eq [DecidableEq Point]
+    (x : D.Generator) {p q p' q' : Point}
+    (hp : D.point x (D.alpha p) = p) (hq : D.point x (D.alpha q) = q) (hpq : D.alpha p ≠ D.alpha q)
+    (hp' : D.alpha p' = D.alpha p) (hq' : D.alpha q' = D.alpha q) (hpq' : D.beta p' = D.beta q)
+    (hqp' : D.beta q' = D.beta p) : ∃ y : D.Generator, D.generatorChain y - D.generatorChain x =
+      Pi.single p' 1 + Pi.single q' 1 - (Pi.single p 1 + Pi.single q 1) := by
+  have hβ (i : Fin n) : x.1 i = D.beta (D.point x i) := by simp
+  let f : Fin n → Point := Function.update (Function.update (D.point x) (D.alpha p) p')
+    (D.alpha q) q'
+  have hf : ∀ i, i ≠ D.alpha p ∧ i ≠ D.alpha q → f i = D.point x i := fun i hi => by
+    simp [f, hi.1, hi.2]
+  have hfp : f (D.alpha p) = p' := by simp [f, hpq]
+  have hfq : f (D.alpha q) = q' := by simp [f]
+  refine ⟨D.generatorOf ((Equiv.swap (D.alpha p) (D.alpha q)).trans x.1) f (fun i => ?_)
+    fun i => ?_, ?_⟩
+  · by_cases h₁ : i = D.alpha p
+    · rw [h₁, hfp, hp']
+    by_cases h₂ : i = D.alpha q
+    · rw [h₂, hfq, hq']
+    · rw [hf i ⟨h₁, h₂⟩]
+      simp
+  · rw [Equiv.trans_apply]
+    by_cases h₁ : i = D.alpha p
+    · rw [h₁, hfp, Equiv.swap_apply_left, hβ, hq, hpq']
+    by_cases h₂ : i = D.alpha q
+    · rw [h₂, hfq, Equiv.swap_apply_right, hβ, hp, hqp']
+    · rw [hf i ⟨h₁, h₂⟩, Equiv.swap_apply_of_ne_of_ne h₁ h₂, hβ]
+  · rw [generatorChain_eq_sum_single, generatorChain_eq_sum_single, ← Finset.sum_sub_distrib,
+      Fintype.sum_eq_add _ _ hpq fun i hi => by simp [hf i hi]]
+    have hp₁ : (Pi.single (D.point x (D.alpha p)) 1 : Point → ℤ) = Pi.single p 1 := by rw [hp]
+    have hq₁ : (Pi.single (D.point x (D.alpha q)) 1 : Point → ℤ) = Pi.single q 1 := by rw [hq]
+    rw [hp₁, hq₁]
+    simp only [point_apply, generatorOf_val, hfp, hfq]
+    abel
+
+/-- If on every `α`-curve at most one of the two steps from `x` to `y` and from `y` to `z` moves the
+point, then the two steps can be made in the other order, through the generator `w`. -/
+theorem exists_generatorChain_sub_generatorChain_eq_sub_generatorChain {x y z : D.Generator}
+    (h : ∀ i, D.point x i = D.point y i ∨ D.point y i = D.point z i) :
+    ∃ w : D.Generator, D.generatorChain w - D.generatorChain x =
+      D.generatorChain z - D.generatorChain y ∧
+      ∀ i, D.point x i = D.point y i → D.point w i = D.point z i := by
+  classical
+  have hβ (g : D.Generator) (i : Fin n) : D.beta (D.point g i) = g.1 i := by simp
+  let p (i : Fin n) : Point := if D.point x i = D.point y i then D.point z i else D.point x i
+  have hp₁ {i : Fin n} (hi : D.point x i = D.point y i) : p i = D.point z i := ite_eq_left hi
+  have hp₂ {i : Fin n} (hi : D.point x i ≠ D.point y i) : p i = D.point x i := ite_eq_right hi
+  have hα (i : Fin n) : D.alpha (p i) = i := by
+    by_cases hi : D.point x i = D.point y i
+    · rw [hp₁ hi]; simp
+    · rw [hp₂ hi]; simp
+  have hp (i : Fin n) : D.beta (p i) = (z.1.trans (y.1.symm.trans x.1)) i := by
+    simp only [Equiv.trans_apply]
+    by_cases hi : D.point x i = D.point y i
+    · rw [hp₁ hi, hβ]
+      obtain ⟨j, hj⟩ := y.1.surjective (z.1 i)
+      rw [← hj, Equiv.symm_apply_apply, ← hβ, ← hβ]
+      rcases h j with h' | h'
+      · rw [h']
+      · have hji : j = i := z.1.injective (by rw [← hj, ← hβ, ← hβ, h'])
+        rw [hji, hi]
+    · rw [hp₂ hi, hβ, ← hβ z, ← (h i).resolve_left hi, hβ, Equiv.symm_apply_apply]
+  refine ⟨D.generatorOf _ p hα hp, ?_, fun i hi => ?_⟩
+  · rw [sub_eq_sub_iff_add_eq_add]
+    simp only [generatorChain_eq_sum_single, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [point_apply, generatorOf_val]
+    by_cases hi : D.point x i = D.point y i
+    · rw [hp₁ hi, hi]
+    · rw [hp₂ hi, (h i).resolve_left hi, add_comm]
+  · rw [point_apply, generatorOf_val, hp₁ hi]
+
 end HeegaardIntersectionSystem
 
 end TauCeti

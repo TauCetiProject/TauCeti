@@ -16,9 +16,11 @@ import Mathlib.Algebra.CharP.Two
 /-!
 # The hat differential of a nice Heegaard diagram squares to zero
 
-Consider a nice Heegaard diagram in which every component of the complement of the `α`-curves, and
-every component of the complement of the `β`-curves, contains a basepoint, as in a multi-pointed
-Heegaard diagram of a closed three-manifold. This file proves that the hat differential of such a
+Consider a nice Heegaard diagram whose regions without basepoints have connected boundary, for the
+given signs of the crossings (`TauCeti.HeegaardRegionSystem.IsConnectedCrossingSign`), and in which
+every component of the complement of the `α`-curves, and every component of the complement of the
+`β`-curves, contains a basepoint, as in a multi-pointed Heegaard diagram of a closed
+three-manifold. This file proves that the hat differential of such a
 diagram squares to zero (`TauCeti.HeegaardRegionSystem.IsNice.hatDifferential_comp_self`). No
 admissibility is assumed.
 
@@ -39,8 +41,8 @@ to itself.
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.IsNice.hatDifferential_comp_self`: the hat differential of a nice
-  diagram squares to zero.
+* `TauCeti.HeegaardRegionSystem.IsNice.hatDifferential_comp_self`: the hat differential of such a
+  nice diagram squares to zero.
 
 ## References
 
@@ -66,44 +68,6 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 /-! ### Domains moving disjoint sets of curves -/
 
-omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
-/-- If on every `α`-curve at most one of the two steps from `x` to `y` and from `y` to `z` moves the
-point, then the two steps can be made in the other order, through the generator `w`. -/
-private theorem exists_generatorChain_sub_eq
-    (h : ∀ i, H.point x i = H.point y i ∨ H.point y i = H.point z i) :
-    ∃ w : H.Generator, H.generatorChain w - H.generatorChain x =
-      H.generatorChain z - H.generatorChain y ∧
-      ∀ i, H.point x i = H.point y i → H.point w i = H.point z i := by
-  classical
-  have hβ (g : H.Generator) (i : Fin n) : H.beta (H.point g i) = g.1 i := by simp
-  let p (i : Fin n) : Point := if H.point x i = H.point y i then H.point z i else H.point x i
-  have hp₁ {i : Fin n} (hi : H.point x i = H.point y i) : p i = H.point z i := ite_eq_left hi
-  have hp₂ {i : Fin n} (hi : H.point x i ≠ H.point y i) : p i = H.point x i := ite_eq_right hi
-  have hα (i : Fin n) : H.alpha (p i) = i := by
-    by_cases hi : H.point x i = H.point y i
-    · rw [hp₁ hi]; simp
-    · rw [hp₂ hi]; simp
-  have hp (i : Fin n) : H.beta (p i) = (z.1.trans (y.1.symm.trans x.1)) i := by
-    simp only [Equiv.trans_apply]
-    by_cases hi : H.point x i = H.point y i
-    · rw [hp₁ hi, hβ]
-      obtain ⟨j, hj⟩ := y.1.surjective (z.1 i)
-      rw [← hj, Equiv.symm_apply_apply, ← hβ, ← hβ]
-      rcases h j with h' | h'
-      · rw [h']
-      · have hji : j = i := z.1.injective (by rw [← hj, ← hβ, ← hβ, h'])
-        rw [hji, hi]
-    · rw [hp₂ hi, hβ, ← hβ z, ← (h i).resolve_left hi, hβ, Equiv.symm_apply_apply]
-  refine ⟨H.generatorOf _ p hα hp, ?_, fun i hi => ?_⟩
-  · rw [sub_eq_sub_iff_add_eq_add]
-    simp only [HeegaardIntersectionSystem.generatorChain_eq_sum_single, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [HeegaardIntersectionSystem.point_apply, HeegaardIntersectionSystem.generatorOf_val]
-    by_cases hi : H.point x i = H.point y i
-    · rw [hp₁ hi, hi]
-    · rw [hp₂ hi, (h i).resolve_left hi, add_comm]
-  · rw [HeegaardIntersectionSystem.point_apply, HeegaardIntersectionSystem.generatorOf_val, hp₁ hi]
-
 /-- A counted domain is not zero. -/
 private theorem ne_zero_of_mem_hatDomains (hD : D ∈ H.hatDomains χ x y) : D ≠ 0 := by
   rintro rfl
@@ -118,7 +82,7 @@ private theorem exists_mem_hatDomains_of_forall (hN : H.IsNice χ)
     (∃ w, B ∈ H.hatDomains χ x w ∧ A ∈ H.hatDomains χ w z) ∧ B ≠ A := by
   obtain ⟨hA', hAz, hA0, hAμ⟩ := mem_hatDomains_iff.mp hA
   obtain ⟨hB', hBz, hB0, hBμ⟩ := mem_hatDomains_iff.mp hB
-  obtain ⟨w, hw, hw'⟩ := exists_generatorChain_sub_eq h
+  obtain ⟨w, hw, hw'⟩ := H.exists_generatorChain_sub_generatorChain_eq_sub_generatorChain h
   have hBw : H.IsDomainBetween x w B := by
     obtain ⟨h₁, h₂⟩ := isDomainBetween_iff.mp hB'
     exact isDomainBetween_iff.mpr ⟨h₁.trans hw.symm, by rw [h₂, ← neg_sub, ← hw, neg_sub]⟩
