@@ -227,22 +227,8 @@ sections `Y` and `s` differentiable at `x`. -/
 theorem isCliffordCompatibleAt_iff_hom_hom_eq_zero {x : M}
     (hc : MDiffAt (fun y ↦ TotalSpace.mk' (G →L[𝕜] F →L[𝕜] F)
       (E := fun z ↦ W z →L[𝕜] V z →L[𝕜] V z) y (c y)) x) :
-    cov.IsCliffordCompatibleAt covW c x ↔ covW.hom (cov.hom cov) c x = 0 := by
-  constructor
-  · intro h
-    ext v w e
-    have hcY := hom_hom_apply covW cov cov hc (mdifferentiableAt_extend I G w)
-      (mdifferentiableAt_extend I F e) v
-    simp only [extend_apply_self] at hcY
-    rw [hcY, h (mdifferentiableAt_extend I G w) (mdifferentiableAt_extend I F e),
-      extend_apply_self, extend_apply_self]
-    simp
-  · intro h Y s hY hs v
-    have hcY := hom_hom_apply covW cov cov hc hY hs v
-    rw [h] at hcY
-    simp only [zero_apply] at hcY
-    rw [eq_comm, sub_sub, sub_eq_zero] at hcY
-    exact hcY
+    cov.IsCliffordCompatibleAt covW c x ↔ covW.hom (cov.hom cov) c x = 0 :=
+  (hom_hom_eq_zero_iff covW cov cov hc).symm
 
 /-- **Clifford compatibility is parallelism of the multiplication.** For a multiplication `c`
 differentiable as a section of `Hom(W, End V)`, the connection `∇` is Clifford compatible exactly

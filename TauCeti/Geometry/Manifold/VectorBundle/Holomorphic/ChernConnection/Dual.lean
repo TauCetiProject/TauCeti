@@ -22,9 +22,9 @@ representing `φ`, the Chern connection of `V*` is the dual of the Chern connect
 
 `(∇ φ)(s) = d(φ(s)) - φ(∇ s)`
 
-(`TauCeti.chernConnection_dual_apply`). Equivalently, the conjugate linear Riesz isomorphism is
-parallel, `(∇ φ)♯ = ∇ (φ♯)` (`TauCeti.toDual_symm_chernConnection_dual`). The curvature of `V*` is
-the negative of the transpose of the curvature of `V`
+(`MDifferentiableAt.chernConnection_dual_apply`). Equivalently, the conjugate linear Riesz
+isomorphism is parallel, `(∇ φ)♯ = ∇ (φ♯)` (`MDifferentiableAt.toDual_symm_chernConnection_dual`).
+The curvature of `V*` is the negative of the transpose of the curvature of `V`
 (`TauCeti.curvatureTensor_chernConnection_dual_apply`).
 
 ## References
@@ -43,8 +43,6 @@ namespace TauCeti
 -- the one induced by the real structure of `ℂ`.
 attribute [local instance high] InnerProductSpace.realModule InnerProductSpace.realSMul
 
-open SmoothAlmostComplexStructure (ofComplexManifold)
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
@@ -60,26 +58,10 @@ section Connection
 variable [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)] [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 F V]
   {φ : Π x : M, V x →L[ℂ] Trivial M ℂ x} {s : Π x : M, V x} {x : M}
 
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 F V] [∀ x, CompleteSpace (V x)] in
-/-- The product rule for `∂bar` and the pairing of the dual bundle with the bundle. -/
-private theorem dbarFunction_dual_apply
-    (hφ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F →L[ℂ] ℂ))
-      (fun y ↦ TotalSpace.mk' (F →L[ℂ] ℂ) (E := fun y ↦ V y →L[ℂ] Trivial M ℂ y) y (φ y)) x)
-    (hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% s) x)
-    (v : TangentSpace 𝓘(ℝ, E) x) :
-    (ofComplexManifold E M).dbarFunction (fun y ↦ (φ y (s y) : ℂ)) x v =
-      dbarSection E (F →L[ℂ] ℂ) φ x v (s x) + φ x (dbarSection E F s x v) := by
-  have hφs : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, ℂ) (fun y ↦ (φ y (s y) : ℂ)) x :=
-    Trivial.mdifferentiableAt_section_iff.1 (hφ.clm_bundle_restrictScalars.clm_bundle_apply hs)
-  rw [← dbarSection_trivial hφs]
-  -- The values are in the fibre of `Trivial M ℂ`, which is `ℂ` by definition, with the same
-  -- addition.
-  exact dbarSection_hom_apply hφ hs v
-
 /-- **The Riesz isomorphism is parallel for the Chern connections of a Hermitian holomorphic bundle
 and its dual**: `(∇ φ)♯ = ∇ (φ♯)` at the points where the section `φ` of the dual bundle is real
 differentiable. -/
-theorem toDual_symm_chernConnection_dual
+theorem _root_.MDifferentiableAt.toDual_symm_chernConnection_dual
     (hφ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F →L[ℂ] ℂ))
       (fun y ↦ TotalSpace.mk' (F →L[ℂ] ℂ) (E := fun y ↦ V y →L[ℂ] Trivial M ℂ y) y (φ y)) x)
     (v : TangentSpace 𝓘(ℝ, E) x) :
@@ -90,14 +72,14 @@ theorem toDual_symm_chernConnection_dual
         (fun y ↦ (InnerProductSpace.toDual ℂ (V y)).symm (φ y)) x v :=
   (isChernConnection_chernConnection _).map_riesz (isChernConnection_chernConnection _)
     (ρ := fun y φ ↦ (InnerProductSpace.toDual ℂ (V y)).symm φ)
-    (fun _ _ _ ↦ (StrongDual.inner_eq_inner_toDual_symm _ _).symm)
+    (.of_forall fun _ _ _ ↦ (StrongDual.inner_eq_inner_toDual_symm _ _).symm)
     (InnerProductSpace.toDual ℂ (V x)).symm.surjective
     (fun _ h ↦ h.toDual_symm_bundle) (fun φ s hφ hs v ↦ by
-      simpa only [InnerProductSpace.toDual_symm_apply] using dbarFunction_dual_apply hφ hs v) hφ v
+      simpa only [InnerProductSpace.toDual_symm_apply] using hφ.dbarFunction_dual_apply hs v) hφ v
 
 /-- **The Chern connection of the dual bundle is the dual connection**: for sections `φ` of `V*` and
 `s` of `V` real differentiable at `x`, `(∇ φ)(s) = d(φ(s)) - φ(∇ s)` at `x`. -/
-theorem chernConnection_dual_apply
+theorem _root_.MDifferentiableAt.chernConnection_dual_apply
     (hφ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F →L[ℂ] ℂ))
       (fun y ↦ TotalSpace.mk' (F →L[ℂ] ℂ) (E := fun y ↦ V y →L[ℂ] Trivial M ℂ y) y (φ y)) x)
     (hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% s) x)
@@ -110,7 +92,7 @@ theorem chernConnection_dual_apply
   have h := (isChernConnection_chernConnection
     (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I)).mvfderiv_inner_complex
       hφ.toDual_symm_bundle hs v
-  rw [← toDual_symm_chernConnection_dual hφ v] at h
+  rw [← hφ.toDual_symm_chernConnection_dual v] at h
   simp only [InnerProductSpace.toDual_symm_apply] at h
   -- `φ x` has values in the fibre of `Trivial M ℂ`, which is `ℂ` by definition, with the same
   -- addition.
@@ -146,7 +128,7 @@ theorem curvatureTensor_chernConnection_dual_apply [IsContMDiffRiemannianBundle 
         ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.id_apply]
       rw [CovariantDerivative.trivial_apply]
       -- The fibre of `Trivial M ℂ` is `ℂ` by definition, with the same addition.
-      exact (eq_sub_iff_add_eq.1 (chernConnection_dual_apply hφ hs v)).symm) x u v φ a
+      exact (eq_sub_iff_add_eq.1 (hφ.chernConnection_dual_apply hs v)).symm) x u v φ a
   simp only [ContinuousLinearMap.bilinearRestrictScalars_apply,
     ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.id_apply] at h
   rw [CovariantDerivative.curvatureTensor_trivial] at h

@@ -168,14 +168,9 @@ theorem curvatureTensor_clm_apply₂_of_leibniz {G' : Type*} [NormedAddCommGroup
       m x (covV.curvatureTensor x u v a) b + m x a (covW.curvatureTensor x u v b) := by
   have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
   have : ContMDiffVectorBundle 1 G W I := .of_le (n := ∞) (by simp)
-  have hpar (y : M) (hy : y ∈ S) : covV.hom (covW.hom covU) m y = 0 := by
-    ext w a b
-    have hs := mdifferentiableAt_extend I F a
-    have ht := mdifferentiableAt_extend I G b
-    have h := hom_hom_apply covV covW covU
-      ((hm.contMDiffAt (hS.mem_nhds hy)).mdifferentiableAt (by simp)) hs ht w
-    rw [hleib y hy hs ht, add_sub_cancel_left, sub_self] at h
-    simpa using h
+  have hpar (y : M) (hy : y ∈ S) : covV.hom (covW.hom covU) m y = 0 :=
+    (hom_hom_eq_zero_iff covV covW covU
+      ((hm.contMDiffAt (hS.mem_nhds hy)).mdifferentiableAt (by simp))).2 (hleib y hy)
   have h := congrArg (fun L : W x →L[ℝ] U x ↦ L b)
     (curvatureTensor_clm_apply_of_hom_eq_zero covV (covW.hom covU) hS hx hm hpar u v a)
   rwa [curvatureTensor_hom_apply, sub_eq_iff_eq_add] at h

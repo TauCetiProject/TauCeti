@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ChernConnection.Frame
+import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.InnerDerivative
 
 /-!
@@ -64,15 +65,15 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {DU : (Π x : M, U x) → Π x : M, TangentSpace I x →L[ℝ] U x}
 
 /-- **The product rule for Chern connections.** Let `m x : V x × W x → U x` be maps which preserve
-differentiability of sections at `x`, multiply the Hermitian metrics, and whose values span the
-fibre `U x`. If the operators satisfy the product rule `Dᵁ (m(a, b)) = m(Dⱽ a, b) + m(a, Dᵂ b)` at
-`x`, then so do their Chern connections. -/
+differentiability of sections at `x`, multiply the Hermitian metrics near `x`, and whose values at
+`x` span the fibre `U x`. If the operators satisfy the product rule
+`Dᵁ (m(a, b)) = m(Dⱽ a, b) + m(a, Dᵂ b)` at `x`, then so do their Chern connections. -/
 theorem IsChernConnection.apply_bilinear (hU : IsChernConnection j DU covU)
     (hV : IsChernConnection j DV covV) (hW : IsChernConnection j DW covW)
     {m : Π x : M, V x → W x → U x} {x : M}
     (hm : ∀ ⦃a : Π y : M, V y⦄ ⦃b : Π y : M, W y⦄, MDiffAt (T% a) x → MDiffAt (T% b) x →
       MDiffAt (T% fun y ↦ m y (a y) (b y)) x)
-    (hinner : ∀ y (a a' : V y) (b b' : W y),
+    (hinner : ∀ᶠ y in 𝓝 x, ∀ (a a' : V y) (b b' : W y),
       ⟪m y a b, m y a' b'⟫_ℂ = ⟪a, a'⟫_ℂ * ⟪b, b'⟫_ℂ)
     (hspan : Submodule.span ℂ (range fun p : V x × W x ↦ m x p.1 p.2) = ⊤)
     (hD : ∀ ⦃a : Π y : M, V y⦄ ⦃b : Π y : M, W y⦄, MDiffAt (T% a) x → MDiffAt (T% b) x →
@@ -83,13 +84,11 @@ theorem IsChernConnection.apply_bilinear (hU : IsChernConnection j DU covU)
     covU (fun y ↦ m y (s y) (t y)) x v =
       m x (covV s x v) (t x) + m x (s x) (covW t x v) := by
   -- It suffices to compare the products with the values of `m`, which span the fibre.
-  refine ext_inner_left ℂ fun w ↦ ?_
-  induction hspan.ge (Submodule.mem_top (x := w)) using Submodule.span_induction with
-  | zero => simp
-  | add w w' _ _ hw hw' => rw [inner_add_left, inner_add_left, hw, hw']
-  | smul c w _ hw => rw [inner_smul_left, inner_smul_left, hw]
-  | mem w hw =>
-  obtain ⟨⟨a₀, b₀⟩, rfl⟩ := hw
+  have hdense : Dense (Submodule.span ℂ (range fun p : V x × W x ↦ m x p.1 p.2) : Set (U x)) := by
+    rw [hspan]
+    exact dense_univ
+  refine hdense.eq_of_inner_right_of_span ?_
+  rintro _ ⟨⟨a₀, b₀⟩, rfl⟩
   -- Extend the two vectors to sections `a` and `b` differentiable at `x`.
   obtain ⟨a, ha, rfl⟩ : ∃ a : Π y : M, V y, MDiffAt (T% a) x ∧ a x = a₀ :=
     ⟨_, mdifferentiableAt_extend I F a₀, extend_apply_self ..⟩
@@ -98,13 +97,16 @@ theorem IsChernConnection.apply_bilinear (hU : IsChernConnection j DU covU)
   have hdel : j.delFunction (fun y ↦ ⟪m y (a y) (b y), m y (s y) (t y)⟫_ℂ) x v =
       ⟪a x, s x⟫_ℂ * j.delFunction (fun y ↦ ⟪b y, t y⟫_ℂ) x v +
         j.delFunction (fun y ↦ ⟪a y, s y⟫_ℂ) x v * ⟪b x, t x⟫_ℂ := by
-    simp only [hinner]
+    have hev : (fun y ↦ ⟪m y (a y) (b y), m y (s y) (t y)⟫_ℂ) =ᶠ[𝓝 x]
+        (fun y ↦ ⟪a y, s y⟫_ℂ) • fun y ↦ ⟪b y, t y⟫_ℂ :=
+      hinner.mono fun y hy ↦ hy ..
+    rw [hev.delFunction_eq]
     exact DFunLike.congr_fun
       (j.delFunction_smul (MDifferentiableAt.inner_bundle_complex ha hs)
         (MDifferentiableAt.inner_bundle_complex hb ht)) v
   have h := hU.inner_complex_apply (hm ha hb) (hm hs ht) v
   rw [h, hdel, hD ha hb, hD hs ht]
-  simp only [inner_add_left, inner_add_right, hinner, hV.inner_complex_apply ha hs,
+  simp only [inner_add_left, inner_add_right, hinner.self_of_nhds, hV.inner_complex_apply ha hs,
     hW.inner_complex_apply hb ht]
   ring
 

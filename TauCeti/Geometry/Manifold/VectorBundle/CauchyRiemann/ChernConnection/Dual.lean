@@ -59,11 +59,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {ρ : Π x : M, U x → V x} {x : M}
 
 /-- **The Riesz isomorphism is parallel for Chern connections.** Let `ρ x : U x → V x` be surjective
-maps with `⟪ρ φ, ρ ψ⟫ = ⟪ψ, φ⟫` which preserve differentiability of sections at `x`. If the
+maps with `⟪ρ φ, ρ ψ⟫ = ⟪ψ, φ⟫` near `x` which preserve differentiability of sections at `x`. If the
 operators satisfy the product rule `∂bar ⟪ρ φ, s⟫ = ⟪ρ (Dᵁ φ), s⟫ + ⟪ρ φ, Dⱽ s⟫` at `x`, then
 `ρ (∇ᵁ φ) = ∇ⱽ (ρ φ)` at `x`. -/
 theorem IsChernConnection.map_riesz (hU : IsChernConnection j DU covU)
-    (hV : IsChernConnection j DV covV) (hinner : ∀ y (φ ψ : U y), ⟪ρ y φ, ρ y ψ⟫_ℂ = ⟪ψ, φ⟫_ℂ)
+    (hV : IsChernConnection j DV covV)
+    (hinner : ∀ᶠ y in 𝓝 x, ∀ φ ψ : U y, ⟪ρ y φ, ρ y ψ⟫_ℂ = ⟪ψ, φ⟫_ℂ)
     (hsurj : Function.Surjective (ρ x))
     (hρ : ∀ ⦃φ : Π y : M, U y⦄, MDiffAt (T% φ) x → MDiffAt (T% fun y ↦ ρ y (φ y)) x)
     (hD : ∀ ⦃φ : Π y : M, U y⦄ ⦃s : Π y : M, V y⦄, MDiffAt (T% φ) x → MDiffAt (T% s) x →
@@ -82,7 +83,7 @@ theorem IsChernConnection.map_riesz (hU : IsChernConnection j DU covU)
   have hb := hρ hψ
   have hconj : j.delFunction (fun y ↦ ⟪a y, b y⟫_ℂ) x v =
       starRingEnd ℂ (j.dbarFunction (fun y ↦ ⟪b y, a y⟫_ℂ) x v) := by
-    rw [← delFunction_conj j (MDifferentiableAt.inner_bundle_complex hb ha)]
+    rw [← delFunction_conj j (fun y ↦ ⟪b y, a y⟫_ℂ)]
     simp only [inner_conj_symm]
     -- The two functions agree up to unfolding the local definitions of `a` and `b`.
     rfl
@@ -93,7 +94,10 @@ theorem IsChernConnection.map_riesz (hU : IsChernConnection j DU covU)
   have h₄ := hD hφ hb v
   have h₅ := congrArg (starRingEnd ℂ) (hD hψ ha v)
   have h₆ := DFunLike.congr_fun (j.delFunction_add_dbarFunction (fun y ↦ ⟪a y, b y⟫_ℂ) x) v
-  simp only [← hinner] at h₁
+  have hev : (fun y ↦ ⟪ψ y, φ y⟫_ℂ) =ᶠ[𝓝 x] fun y ↦ ⟪a y, b y⟫_ℂ :=
+    hinner.mono fun y hy ↦ (hy ..).symm
+  rw [hev.delFunction_eq] at h₁
+  simp only [← hinner.self_of_nhds] at h₁
   rw [map_add, inner_conj_symm, inner_conj_symm] at h₅
   rw [add_apply] at h₆
   linear_combination h₁ + h₂ + h₃ - h₄ + h₅ + h₆ + hconj
@@ -101,7 +105,8 @@ theorem IsChernConnection.map_riesz (hU : IsChernConnection j DU covU)
 /-- **The product rule for the pairing of a Hermitian bundle with its dual.** Under the hypotheses
 of `TauCeti.IsChernConnection.map_riesz`, `d⟪ρ φ, s⟫ = ⟪ρ (∇ᵁ φ), s⟫ + ⟪ρ φ, ∇ⱽ s⟫` at `x`. -/
 theorem IsChernConnection.mvfderiv_inner_riesz (hU : IsChernConnection j DU covU)
-    (hV : IsChernConnection j DV covV) (hinner : ∀ y (φ ψ : U y), ⟪ρ y φ, ρ y ψ⟫_ℂ = ⟪ψ, φ⟫_ℂ)
+    (hV : IsChernConnection j DV covV)
+    (hinner : ∀ᶠ y in 𝓝 x, ∀ φ ψ : U y, ⟪ρ y φ, ρ y ψ⟫_ℂ = ⟪ψ, φ⟫_ℂ)
     (hsurj : Function.Surjective (ρ x))
     (hρ : ∀ ⦃φ : Π y : M, U y⦄, MDiffAt (T% φ) x → MDiffAt (T% fun y ↦ ρ y (φ y)) x)
     (hD : ∀ ⦃φ : Π y : M, U y⦄ ⦃s : Π y : M, V y⦄, MDiffAt (T% φ) x → MDiffAt (T% s) x →

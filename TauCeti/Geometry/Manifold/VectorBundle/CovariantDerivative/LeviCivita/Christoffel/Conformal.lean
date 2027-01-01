@@ -89,6 +89,6 @@ theorem christoffelSecondKind_smul_innerSL_apply {f : E → ℝ} {x : E}
       ext w
       simp [christoffelFirstKind_apply]
     simp [hfirst]
-  rw [hconst, zero_add, innerSL_apply_apply ℝ, InnerProductSpace.inverse_innerSL_apply, gradient]
+  rw [hconst, zero_add, innerSL_apply_apply ℝ, StrongDual.inverse_innerSL_apply, gradient]
 
 end TauCeti.Manifold

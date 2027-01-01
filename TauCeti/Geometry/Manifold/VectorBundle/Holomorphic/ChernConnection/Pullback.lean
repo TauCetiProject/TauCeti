@@ -24,8 +24,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Pullback
 Let `V` be a holomorphic vector bundle with a Hermitian metric over a complex manifold `M`, and let
 `f : N → M` be a holomorphic map of complex manifolds. The pullback bundle `f *ᵖ V` is a holomorphic
 vector bundle over `N` with the pulled back metric. Since `∂bar` commutes with pulling back
-(`TauCeti.dbarSection_comp`), the Chern connection of `f *ᵖ V` is the pullback of the Chern
-connection of `V` (`TauCeti.isChernConnection_pullback_chernConnection`,
+(`MDifferentiableAt.dbarSection_comp`), the Chern connection of `f *ᵖ V` is the pullback of the
+Chern connection of `V` (`TauCeti.isChernConnection_pullback_chernConnection`,
 `TauCeti.chernConnection_pullback_apply`). On a pulled back section it is `∇ (s ∘ f) = (∇ s) ∘ df`
 (`TauCeti.chernConnection_pullback_comp`), and its curvature is `R(df u, df v)`
 (`TauCeti.curvatureTensor_chernConnection_pullback`).
@@ -101,7 +101,7 @@ theorem isChernConnection_pullback_chernConnection (hf : MDifferentiable 𝓘(�
         (mem_univ x)
     rw [eq_comm, ← sub_eq_zero, hT.pointwise hσ hsf hsx.symm, sub_eq_zero]
     ext v
-    rw [dbarSection_comp (hf x) hs, ← hc.zeroOnePart_apply hs,
+    rw [(hf x).dbarSection_comp hs, ← hc.zeroOnePart_apply hs,
       cov.pullback_apply_comp f (hfℝ x) hs, zeroOnePart_comp_mfderiv_apply_of_isPseudoholomorphicAt
         (isPseudoholomorphicAt_ofComplexManifold_iff.2 (hf x))]
 

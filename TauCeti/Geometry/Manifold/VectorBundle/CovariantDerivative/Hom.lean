@@ -23,7 +23,9 @@ bound `‖∇_v (A s)‖ ≤ ‖∇_v A‖ ‖s‖ + ‖A‖ ‖∇_v s‖`
 Changing the connections on `V` and `W` changes
 it by their difference tensors (`CovariantDerivative.hom_apply_sub_hom_apply`). Iterating this
 construction supplies the connections on covariant tensors needed to differentiate curvature,
-with bilinear evaluation rule `CovariantDerivative.hom_hom_apply`.
+with bilinear evaluation rule `CovariantDerivative.hom_hom_apply`. A field of bilinear maps is
+parallel at a point exactly when the connections satisfy the Leibniz rule for it there
+(`CovariantDerivative.hom_hom_eq_zero_iff`).
 
 The source bundle has finite rank; the target bundle need not. The construction
 uses Mathlib's tensoriality criterion, rather than a choice of bundle frame.
@@ -297,6 +299,32 @@ theorem hom_hom_apply {A : Π x : M, V x →L[𝕜] W x →L[𝕜] U x} {s : Π 
     covV.hom (covW.hom covU) A x v (s x) (r x) =
       covU (fun y ↦ A y (s y) (r y)) x v - A x (covV s x v) (r x) - A x (s x) (covW r x v) := by
   rw [hom_apply _ _ hA hs, sub_apply, hom_apply _ _ (hA.clm_bundle_apply hs) hr, sub_right_comm]
+
+/-- **Parallel bilinear maps are those with a Leibniz rule.** A field `A` of bilinear maps
+`V × W → U` differentiable at `x` is parallel at `x`, for the connection induced on the iterated Hom
+bundle `Hom(V, Hom(W, U))`, exactly when `∇_v (A(s, r)) = A(∇_v s, r) + A(s, ∇_v r)` at `x` for all
+sections `s` and `r` differentiable at `x`. -/
+theorem hom_hom_eq_zero_iff {A : Π x : M, V x →L[𝕜] W x →L[𝕜] U x} {x : M}
+    (hA : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] G →L[𝕜] G')
+      (E := fun z ↦ V z →L[𝕜] W z →L[𝕜] U z) y (A y)) x) :
+    covV.hom (covW.hom covU) A x = 0 ↔
+      ∀ ⦃s : Π x : M, V x⦄ ⦃r : Π x : M, W x⦄, MDiffAt (T% s) x → MDiffAt (T% r) x →
+        ∀ v : TangentSpace I x, covU (fun y ↦ A y (s y) (r y)) x v =
+          A x (covV s x v) (r x) + A x (s x) (covW r x v) := by
+  constructor
+  · intro h s r hs hr v
+    have hsr := hom_hom_apply covV covW covU hA hs hr v
+    rw [h] at hsr
+    simp only [zero_apply] at hsr
+    rw [eq_comm, sub_sub, sub_eq_zero] at hsr
+    exact hsr
+  · intro h
+    ext v a b
+    have hs := mdifferentiableAt_extend I F a
+    have hr := mdifferentiableAt_extend I G b
+    have hab := hom_hom_apply covV covW covU hA hs hr v
+    rw [h hs hr, add_sub_cancel_left, sub_self] at hab
+    simpa using hab
 
 end Iterated
 

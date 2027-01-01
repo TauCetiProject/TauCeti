@@ -63,7 +63,7 @@ theorem ContMDiffWithinAt.toDual_symm_bundle [IsContMDiffRiemannianBundle I n F 
     hL.clm_bundle_comp (V₂ := Trivial M ℂ) (V₃ := Trivial M ℝ)
       (hφ.clm_bundle_restrictScalars (W := Trivial M ℂ))
   simpa only [Function.comp_apply,
-    InnerProductSpace.inverse_innerSL_reCLM_comp_restrictScalars] using
+    ContinuousLinearMap.inverse_innerSL_reCLM_comp_restrictScalars] using
     ((IsContMDiffRiemannianBundle.contMDiff_innerSL_inverse (I := I) (n := n) (F := F) (V := V)
       (b p)).comp_contMDiffWithinAt p hb).clm_bundle_apply hre
 

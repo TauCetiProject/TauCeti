@@ -27,7 +27,7 @@ vector representing it.
 * `InnerProductSpace.toDual_symm_eq_of_forall_apply_eq_inner`: `(toDual 𝕜 E).symm ψ = g`.
 * `InnerProductSpace.comp_inr_eq_innerSL`, `InnerProductSpace.norm_comp_inr_eq`,
   `InnerProductSpace.toDual_symm_comp_inr_eq`: the case `ψ = φ ∘ inr`.
-* `InnerProductSpace.inverse_innerSL_apply`: `(innerSL ℝ).inverse q = (toDual ℝ E).symm q`.
+* `StrongDual.inverse_innerSL_apply`: `(innerSL ℝ).inverse q = (toDual ℝ E).symm q`.
 -/
 
 public section
@@ -86,8 +86,8 @@ end Prod
 /-- On a real Hilbert space the inverse of the Riesz map `innerSL ℝ` is the inverse of
 `InnerProductSpace.toDual`. -/
 @[simp]
-theorem inverse_innerSL_apply {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [CompleteSpace E] (q : StrongDual ℝ E) :
+theorem _root_.StrongDual.inverse_innerSL_apply {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] (q : StrongDual ℝ E) :
     (innerSL ℝ : E →L[ℝ] StrongDual ℝ E).inverse q = (toDual ℝ E).symm q := by
   rw [isInvertible_innerSL.inverse_apply_eq, innerSL_toDual_symm]
 

@@ -16,7 +16,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Bilinear
 Let `φ : V₁ → V₂` be a holomorphic map of holomorphic vector bundles over a complex manifold,
 complex linear on the fibres. Then `∂bar (φ σ) = φ ∘ ∂bar σ` for every section `σ` of `V₁`, at every
 point where `σ` is real differentiable (`TauCeti.dbarSection_clm_apply`): this is the Leibniz rule
-`∂bar (φ σ) = (∂bar φ) σ + φ (∂bar σ)` (`TauCeti.dbarSection_hom_apply`), with `∂bar φ = 0`.
+`∂bar (φ σ) = (∂bar φ) σ + φ (∂bar σ)` (`MDifferentiableAt.dbarSection_hom_apply`), with
+`∂bar φ = 0`.
 
 Over a complex curve this makes `∂bar` on a quotient bundle a quotient of `∂bar` on the bundle: if
 `φ` is onto on every fibre and every smooth `V₁`-valued `(0,1)`-form is `∂bar` of a smooth section,
@@ -84,7 +85,7 @@ theorem dbarSection_clm_apply {φ : Π x : M, V₁ x →L[ℂ] V₂ x} {σ : Π 
   have : VectorBundle ℝ (F₁ →L[ℂ] F₂) (fun x ↦ V₁ x →L[ℂ] V₂ x) :=
     VectorBundle.restrictScalars ℝ ℂ _ _
   ext v
-  rw [dbarSection_hom_apply (hφ.restrictScalars_section_modelWithCornersSelf ℝ) hσ,
+  rw [(hφ.restrictScalars_section_modelWithCornersSelf ℝ).dbarSection_hom_apply hσ,
     hφ.dbarSection_eq_zero, zero_apply, zero_apply, zero_add, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.coe_restrictScalars']
 

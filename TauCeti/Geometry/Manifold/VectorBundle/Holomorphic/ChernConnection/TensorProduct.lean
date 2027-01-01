@@ -20,7 +20,7 @@ product of the Chern connections of `V` and `W`,
 
 `∇ (s ⊗ t) = ∇ s ⊗ t + s ⊗ ∇ t`
 
-(`TauCeti.chernConnection_tmul`), and its curvature is `R ⊗ 1 + 1 ⊗ R`
+(`MDifferentiableAt.chernConnection_tmul`), and its curvature is `R ⊗ 1 + 1 ⊗ R`
 (`TauCeti.curvatureTensor_chernConnection_tmul`).
 
 ## References
@@ -55,7 +55,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- **The Chern connection of a tensor product.** For sections `s` and `t` of Hermitian holomorphic
 vector bundles, real differentiable at `x`, `∇ (s ⊗ t) = ∇ s ⊗ t + s ⊗ ∇ t` at `x`. -/
-theorem chernConnection_tmul [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)]
+theorem _root_.MDifferentiableAt.chernConnection_tmul [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)]
     [ContMDiffVectorBundle 1 G W 𝓘(ℂ, E)] [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 F V]
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 G W] {s : Π x : M, V x} {t : Π x : M, W x} {x : M}
     (hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% s) x)
@@ -70,8 +70,8 @@ theorem chernConnection_tmul [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)]
           (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I) t x v := by
   refine (isChernConnection_chernConnection _).apply_bilinear
     (isChernConnection_chernConnection _) (isChernConnection_chernConnection _)
-    (fun a b ha hb ↦ ha.tmul_section_complex hb) (fun y a a' b b' ↦ ?_) ?_
-    (fun a b ha hb v ↦ dbarSection_tmul ha hb v) hs ht v
+    (fun a b ha hb ↦ ha.tmul_section_complex hb) (.of_forall fun y a a' b b' ↦ ?_) ?_
+    (fun a b ha hb v ↦ ha.dbarSection_tmul hb v) hs ht v
   · exact TensorProduct.inner_tmul ..
   · rw [eq_top_iff, ← TensorProduct.span_tmul_eq_top ℂ (V x) (W x)]
     refine Submodule.span_mono ?_
@@ -105,7 +105,7 @@ theorem curvatureTensor_chernConnection_tmul [FiniteDimensional ℂ E] [T2Space 
     (fun _ _ _ hs ht v ↦ by
       simpa only [ContinuousLinearMap.bilinearRestrictScalars_apply,
         ContinuousLinearMap.coe_restrictScalars', TensorProduct.mkL_apply_apply] using
-        chernConnection_tmul hs ht v) x u v a b
+        hs.chernConnection_tmul ht v) x u v a b
   simpa only [ContinuousLinearMap.bilinearRestrictScalars_apply,
     ContinuousLinearMap.coe_restrictScalars', TensorProduct.mkL_apply_apply] using h
 

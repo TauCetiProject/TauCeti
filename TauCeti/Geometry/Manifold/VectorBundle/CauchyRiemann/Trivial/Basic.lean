@@ -368,6 +368,11 @@ theorem delFunction_eq_sub (σ : M → F) (x : M) :
     j.delFunction σ x = mvfderiv I σ x - j.dbarFunction σ x := by
   rw [delFunction]
 
+/-- `∂ σ` at `x` depends only on the germ of `σ` at `x`. -/
+theorem _root_.Filter.EventuallyEq.delFunction_eq {σ₁ σ : M → F} {x : M} (h : σ₁ =ᶠ[𝓝 x] σ) :
+    j.delFunction σ₁ x = j.delFunction σ x := by
+  rw [delFunction, delFunction, h.mvfderiv_eq, h.dbarFunction_eq]
+
 theorem delFunction_apply (σ : M → F) (x : M) (v : TangentSpace I x) :
     j.delFunction σ x v =
       (2⁻¹ : ℝ) • (mvfderiv I σ x v - Complex.I • mvfderiv I σ x (j x v)) :=
@@ -466,24 +471,22 @@ theorem delFunction_of_bilinear {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [N
   abel
 
 /-- Conjugation exchanges `∂` and `∂bar`: `∂ (conj f) = conj (∂bar f)` for a complex valued function
-`f`, at a point where `f` is differentiable. -/
-theorem delFunction_conj {f : M → ℂ} {x : M} (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x)
-    (v : TangentSpace I x) :
+`f`. -/
+@[simp]
+theorem delFunction_conj (f : M → ℂ) (x : M) (v : TangentSpace I x) :
     j.delFunction (fun z ↦ starRingEnd ℂ (f z)) x v = starRingEnd ℂ (j.dbarFunction f x v) := by
   have hd (w : TangentSpace I x) : mvfderiv I (fun z ↦ starRingEnd ℂ (f z)) x w =
       starRingEnd ℂ (mvfderiv I f x w) :=
-    Complex.conjCLE.toContinuousLinearMap.mvfderiv_comp_apply hf w
+    Complex.conjCLE.mvfderiv_comp_apply f x w
   rw [delFunction_apply, dbarFunction_apply, hd, hd]
   simp [sub_eq_add_neg, Complex.conj_ofNat]
 
 /-- Conjugation exchanges `∂bar` and `∂`: `∂bar (conj f) = conj (∂ f)` for a complex valued function
-`f`, at a point where `f` is differentiable. -/
-theorem dbarFunction_conj {f : M → ℂ} {x : M} (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x)
-    (v : TangentSpace I x) :
+`f`. -/
+@[simp]
+theorem dbarFunction_conj (f : M → ℂ) (x : M) (v : TangentSpace I x) :
     j.dbarFunction (fun z ↦ starRingEnd ℂ (f z)) x v = starRingEnd ℂ (j.delFunction f x v) := by
-  have hf' : MDifferentiableAt I 𝓘(ℝ, ℂ) (fun z ↦ starRingEnd ℂ (f z)) x :=
-    Complex.conjCLE.toContinuousLinearMap.mdifferentiableAt.comp x hf
-  simpa using (congrArg (starRingEnd ℂ) (j.delFunction_conj hf' v)).symm
+  simpa using (congrArg (starRingEnd ℂ) (j.delFunction_conj (fun z ↦ starRingEnd ℂ (f z)) x v)).symm
 
 /-- `∂ σ` is a `(1,0)`-form: it is complex linear, `∂ σ (j v) = i • ∂ σ (v)`. -/
 @[simp]

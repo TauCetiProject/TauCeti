@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 
 Let `V` be a holomorphic vector bundle over a complex manifold `M` and `f : N → M` a holomorphic map
 of complex manifolds. The Cauchy–Riemann operators of `V` and of the pullback bundle `f *ᵖ V`
-commute with pulling back, `∂bar (s ∘ f) = (∂bar s) ∘ df` (`TauCeti.dbarSection_comp`).
+commute with pulling back, `∂bar (s ∘ f) = (∂bar s) ∘ df` (`MDifferentiableAt.dbarSection_comp`).
 
 ## References
 
@@ -41,9 +41,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- **`∂bar` commutes with holomorphic pullback.** For a map `f` complex differentiable at `x` and a
 section `s` real differentiable at `f x`, `∂bar (s ∘ f) = (∂bar s) ∘ df` at `x`. -/
-theorem dbarSection_comp [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [∀ x, AddCommGroup (V x)]
-    [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
-    [∀ x, IsScalarTower ℝ ℂ (V x)] [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)]
+theorem _root_.MDifferentiableAt.dbarSection_comp [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
+    [VectorBundle ℂ F V] [∀ x, IsScalarTower ℝ ℂ (V x)] [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)]
     [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
     {f : C(N, M)} [ContMDiffVectorBundle 1 F ((f : N → M) *ᵖ V) 𝓘(ℂ, E')] {s : Π x : M, V x} {x : N}
     (hf : MDifferentiableAt 𝓘(ℂ, E') 𝓘(ℂ, E) f x)

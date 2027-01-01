@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
 public import TauCeti.Topology.VectorBundle.RestrictScalars
+import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 
 /-!
@@ -233,19 +234,13 @@ theorem MDifferentiableAt.tmul_section_complex
     (hw : MDifferentiableAt IM (IB.prod 𝓘(ℝ, F₂)) (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) x) :
     MDifferentiableAt IM (IB.prod 𝓘(ℝ, PF))
       (fun m ↦ TotalSpace.mk' PF (E := TE) (b m) (v m ⊗ₜ[ℂ] w m)) x := by
-  rw [mdifferentiableAt_totalSpace_iff] at hv hw ⊢
-  refine ⟨hv.1, ?_⟩
-  -- Near `x` the coordinates of `v ⊗ w` are the pure tensors of the coordinates of `v` and `w`.
-  let T : F₁ →L[ℝ] F₂ →L[ℝ] PF :=
-    (TauCeti.ProjectiveTensor.tmulL ℂ F₁ F₂).bilinearRestrictScalars ℝ ℝ
-  have hb := hv.1.continuousAt
-  refine ((T.mdifferentiableAt.comp x hv.2).clm_apply hw.2).congr_of_eventuallyEq ?_
-  filter_upwards [hb ((trivializationAt F₁ E₁ (b x)).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt F₁ E₁ (b x))),
-    hb ((trivializationAt F₂ E₂ (b x)).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt F₂ E₂ (b x)))] with m hm₁ hm₂
-  simp [T, TauCeti.tensorProduct_trivializationAt_apply,
-    TensorProduct.inCoordinates_tmul_of_mem hm₁ hm₂]
+  -- The pure tensor is a smooth map on the total space of the direct sum of the two bundles.
+  have h : ContMDiffAt (IB.prod 𝓘(ℝ, F₁ × F₂)) (IB.prod 𝓘(ℝ, PF)) 1
+      (fun p : TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂) ↦
+        TotalSpace.mk' PF (E := TE) p.proj (p.snd.1 ⊗ₜ[ℂ] p.snd.2)) ⟨b x, (v x, w x)⟩ :=
+    (Bundle.Prod.contMDiff_fst _).tmul_section_complex (Bundle.Prod.contMDiff_snd _)
+  exact (h.mdifferentiableAt one_ne_zero).comp x
+    (Bundle.mdifferentiableAt_totalSpace_prod_iff.2 ⟨hv, hw⟩)
 
 /-- The pointwise pure tensor of two sections along `b` of complex bundles over a real base that
 are `C^n` on `s` is `C^n` on `s`. -/
