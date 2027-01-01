@@ -97,12 +97,12 @@ theorem exists_qPolynomial_of_isCometric (h : IsAssocScheme rel)
   simpa only [aeval_fn_apply, coe_aeval_eq_eval] using congrFun (hq k).2.symm i
 
 /-- If `Q_lm = q_m(z_l)` for all `l`, `m`, then `∑_l P_kl q_m(z_l) = |X| δ_km`, by `P Q = |X| I`. -/
-private theorem sum_eigenmatrix_mul_eval (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
+private theorem sum_eigenmatrix_mul_eval (hE : IsPrimitiveIdempotents rel E)
     {z : Fin (d + 1) → ℝ} {q : Fin (d + 1) → ℝ[X]}
     (hq : ∀ m i, dualEigenmatrix rel E i m = (q m).eval (z i)) (k m : Fin (d + 1)) :
     ∑ l, eigenmatrix rel E k l * (q m).eval (z l) =
       if k = m then (Fintype.card X : ℝ) else 0 := by
-  have hPQ := congrFun (congrFun (eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one h hE) k) m
+  have hPQ := congrFun (congrFun (eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one hE) k) m
   simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one,
     mul_zero, hq m] at hPQ
   exact hPQ
@@ -121,7 +121,7 @@ private theorem isCometric_of_isQPolynomial (h : IsAssocScheme rel)
     simp only [dualEigenmatrix_apply_mul_dualEigenmatrix_apply h hE, mul_sum]
     rw [sum_comm]
     simp_rw [mul_left_comm (eigenmatrix rel E k _) (kreinParam rel E 1 j _), ← mul_sum, (hq _).2,
-      sum_eigenmatrix_mul_eval h hE (fun m => (hq m).2) k]
+      sum_eigenmatrix_mul_eval hE (fun m => (hq m).2) k]
     rw [sum_eq_single_of_mem k (mem_univ k) fun m _ hmk => by simp [Ne.symm hmk]]
     simp only [↓reduceIte]
     exact mul_comm _ _
@@ -136,7 +136,7 @@ private theorem isCometric_of_isQPolynomial (h : IsAssocScheme rel)
     have hL (r : ℝ[X]) : L r = ∑ l, eigenmatrix rel E k l * r.eval (z l) := by
       simp only [L, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, leval_apply]
     have hqL (i) : L (q i) = if k = i then (Fintype.card X : ℝ) else 0 := by
-      rw [hL, sum_eigenmatrix_mul_eval h hE (fun m => (hq m).2)]
+      rw [hL, sum_eigenmatrix_mul_eval hE (fun m => (hq m).2)]
     have hp := (degree_eq_natDegree (mul_ne_zero (hqne 1) (hqne j))).trans
       (congrArg (fun n : ℕ => (n : WithBot ℕ)) (hdeg j hd))
     have hz := L.apply_eq_zero_iff_degree_lt (k := k)
