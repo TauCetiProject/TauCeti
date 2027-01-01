@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
@@ -56,6 +57,8 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.sum_root_negRootsFinset`: the sum of the negative roots is `-2ρ`.
 * `TauCeti.twoWeylVector_flip`: for the dual pairing, `2ρ` is the sum of the positive coroots
   `2ρ^∨ = ∑_{α > 0} α^∨`.
+* `RootPairing.Base.toLinearMap_twoWeylVector_flip_eq_two_mul_heightLinearMap`: in a root system
+  every weight `x` takes the value `2 ht(x)` at `2ρ^∨`, where `ht` is the height functional.
 * `TauCeti.smul_twoWeylVector_sub_twoWeylVector` and `TauCeti.smul_weylVector_sub_weylVector`:
   a Weyl-group element `w` moves `2ρ` and `ρ` by a sum of roots,
   `w (2ρ) - 2ρ = -2 ∑_{α > 0, w⁻¹ α < 0} α` and `w ρ - ρ = -∑_{α > 0, w⁻¹ α < 0} α`.
@@ -254,6 +257,23 @@ theorem twoWeylVector_flip :
     rw [mem_posRootsFinset, mem_posRootsFinset, posRoots_flip]
   rw [twoWeylVector_def, h]
   simp only [RootPairing.flip_root]
+
+omit [P.IsCrystallographic] [P.IsReduced] in
+variable {P} in
+/-- **The value of a weight at the sum `2ρ^∨` of the positive coroots is twice its height.** Both
+sides are linear in the weight, and every simple root has height `1` and takes the value `2` at
+`2ρ^∨`. -/
+theorem _root_.RootPairing.Base.toLinearMap_twoWeylVector_flip_eq_two_mul_heightLinearMap
+    [P.IsRootSystem] (x : M) :
+    P.toLinearMap x (twoWeylVector P.flip b.flip) = 2 * heightLinearMap P b x := by
+  have := b.isCrystallographic
+  have := b.isReduced
+  have := P.flip_isReduced
+  have h : P.flip.toLinearMap (twoWeylVector P.flip b.flip) = (2 : R) • heightLinearMap P b :=
+    b.toWeightBasis.ext fun i ↦ by
+      simpa [b.height_one_of_mem_support i.property] using
+        coroot'_twoWeylVector P.flip b.flip (i := i) (by simp)
+  simpa using LinearMap.congr_fun h x
 
 end Coroots
 
