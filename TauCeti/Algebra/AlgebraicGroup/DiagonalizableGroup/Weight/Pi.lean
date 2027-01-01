@@ -20,6 +20,9 @@ the weights of the direct sum are the weights of the summands.
 
 * `TauCeti.DiagonalizableGroup.weightSpace_pi`: the weight spaces of a finite direct sum.
 * `TauCeti.DiagonalizableGroup.weightSpace_pi_ne_bot_iff`: the weights of a finite direct sum.
+* `TauCeti.DiagonalizableGroup.weightSpace_prod` and
+  `TauCeti.DiagonalizableGroup.weightSpace_prod_ne_bot_iff`: the same for the direct sum of two
+  comodules.
 
 ## References
 
@@ -56,5 +59,31 @@ theorem weightSpace_pi_ne_bot_iff :
   rw [weightSpace_pi, ← not_forall, not_iff_not]
   simp only [SetLike.ext'_iff, Submodule.coe_pi, Submodule.bot_coe]
   exact Set.univ_pi_eq_singleton_iff
+
+section Prod
+
+attribute [local instance] Comodule.Prod
+
+variable {R C X V W : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [AddCommMonoid V] [Module R V] [Comodule R C V] [AddCommMonoid W] [Module R W] [Comodule R C W]
+  (π : C →ₗc[R] MonoidAlgebra R X) (x : X)
+
+/-- A vector of the direct sum of two comodules has weight `x` exactly when both its components have
+weight `x`. -/
+theorem weightSpace_prod :
+    weightSpace (V × W) π x = (weightSpace V π x).prod (weightSpace W π x) := by
+  ext ⟨v, w⟩
+  refine ⟨fun hv ↦ ⟨map_mem_weightSpace π Comodule.prodFst hv,
+    map_mem_weightSpace π Comodule.prodSnd hv⟩, fun hv ↦ ?_⟩
+  rw [← Comodule.prodInl_add_prodInr (R := R) (C := C) v w]
+  exact add_mem (map_mem_weightSpace π Comodule.prodInl hv.1)
+    (map_mem_weightSpace π Comodule.prodInr hv.2)
+
+/-- The weights of the direct sum of two comodules are the weights of the summands. -/
+theorem weightSpace_prod_ne_bot_iff :
+    weightSpace (V × W) π x ≠ ⊥ ↔ weightSpace V π x ≠ ⊥ ∨ weightSpace W π x ≠ ⊥ := by
+  rw [weightSpace_prod, ne_eq, Submodule.prod_eq_bot_iff, not_and_or]
+
+end Prod
 
 end TauCeti.DiagonalizableGroup

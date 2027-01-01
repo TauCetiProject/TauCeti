@@ -29,6 +29,9 @@ gives a morphism `W ⟶ U ×_Z V ⟶ X ×_Z Y` with `P`.
   `TauCeti.AlgebraicGeometry.exists_representableProperty_twoFiberProduct`,
   `TauCeti.AlgebraicGeometry.exists_representableProperty_of_isRepresentableBySpaces`: the
   constructions of atlases.
+* `TauCeti.AlgebraicGeometry.SmoothAtlas.comp`,
+  `TauCeti.AlgebraicGeometry.exists_smoothAtlas_of_isRepresentableBySpaces`: smooth atlases of the
+  target of a smooth surjective morphism, and of the source of a representable one.
 * `TauCeti.AlgebraicGeometry.IsAlgebraicStack.of_equiv`,
   `TauCeti.AlgebraicGeometry.isAlgebraicStack_iff_of_isFiberwiseEquiv`: invariance under
   equivalence.
@@ -116,6 +119,33 @@ theorem exists_representableProperty_of_isRepresentableBySpaces
 
 end Pseudofunctor
 
+/-! ### Smooth atlases -/
+
+section SmoothAtlas
+
+variable {X Y : SchPseudofunctor.{u}} {U : Scheme.{u}}
+
+/-- The composite of a smooth atlas with a smooth surjective morphism is a smooth atlas. -/
+theorem SmoothAtlas.comp {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X}
+    (ha : SmoothAtlas a) {f : X ⟶ Y}
+    (hf : RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) f) :
+    SmoothAtlas (a ≫ f) :=
+  smoothAtlas_iff_representableProperty.2 ((smoothAtlas_iff_representableProperty.1 ha).comp hf)
+
+/-- If `X` has a smooth atlas and `f : Y ⟶ X` is representable by algebraic spaces, then `Y` has a
+smooth atlas. -/
+theorem exists_smoothAtlas_of_isRepresentableBySpaces {f : Y ⟶ X} (hf : IsRepresentableBySpaces f)
+    (hX : ∃ (U : Scheme.{u}) (a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X),
+      SmoothAtlas a) :
+    ∃ (W : Scheme.{u}) (c : (StackInGroupoids.ofScheme W).toSchPseudofunctor ⟶ Y),
+      SmoothAtlas c := by
+  simp only [smoothAtlas_iff_representableProperty] at hX ⊢
+  obtain ⟨U, a, ha⟩ := hX
+  exact exists_representableProperty_of_isRepresentableBySpaces
+    (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints) hf ha
+
+end SmoothAtlas
+
 /-! ### Algebraic stacks -/
 
 variable {X Y Z : StackInGroupoids.{u}}
@@ -129,11 +159,7 @@ theorem of_isRepresentableBySpaces (hY : IsAlgebraicStack Y)
     IsAlgebraicStack X where
   diagonal :=
     StackInGroupoids.isRepresentableBySpaces_diagonal_of_isRepresentableBySpaces hf hY.diagonal
-  atlas := by
-    obtain ⟨V, b, hb⟩ := hY.atlas
-    simp only [smoothAtlas_iff_representableProperty] at hb ⊢
-    exact exists_representableProperty_of_isRepresentableBySpaces
-      (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints) hf hb
+  atlas := exists_smoothAtlas_of_isRepresentableBySpaces hf hY.atlas
 
 /-- **Invariance under equivalence.** A stack in groupoids with a fibrewise equivalence to an
 algebraic stack is algebraic. -/

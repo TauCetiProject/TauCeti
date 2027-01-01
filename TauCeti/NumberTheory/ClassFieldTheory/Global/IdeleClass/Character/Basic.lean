@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteLoca
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.InfiniteLocal
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ComplexConjugation
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.Factorization
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
@@ -16,6 +17,7 @@ public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Kernel
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Tower.Absolute
 import TauCeti.NumberTheory.LocalField.Unramified.Character
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.ArtinMap
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -35,6 +37,8 @@ group with a T₁ topology, in particular the multiplicative group of a p-adic f
   extension composes its idele class character with the norm.
 * `ideleClassCharacter_ofAdicCompletion` and `ideleClassCharacter_ofCompletion` identify every
   local component with the restricted character evaluated on the corresponding local symbol.
+* `exists_ideleClassCharacter_ofAdicCompletion_eq_of_mem_frobeniusSet`: the value of `χ` at an
+  arithmetic Frobenius element of `G_K` is that of the idele class character at some uniformizer.
 * `map_ideleClassCharacter_unitFiltration_zero` identifies the image of local units with the
   image of inertia. In particular unramifiedness passes in both directions. At an unramified
   place, `ideleClassCharacter_ofAdicCompletion_of_isUniformizer` evaluates any uniformizer
@@ -148,6 +152,21 @@ theorem ideleClassCharacter_ofFiniteIdele (a : (FiniteAdeleRing (𝓞 K) K)ˣ) :
     χ.ideleClassCharacter (IdeleGroup.ofFiniteIdele (𝓞 K) K a) =
       (TopologicalAbelianization.lift χ (finiteIdeleArtinMap K a))⁻¹ := by
   rw [ideleClassCharacter_apply, finiteIdeleArtinMap_apply, map_inv, inv_inv]
+
+/-- **The value at a Frobenius element of the absolute Galois group.** If `σ ∈ G_K` is an arithmetic
+Frobenius element at the finite place `v`, then `χ σ` is the value of the idele class character of
+`χ` at the class of some uniformizer of `K_v`. The place may be ramified for `χ`, and the
+uniformizer depends on `σ`. -/
+theorem exists_ideleClassCharacter_ofAdicCompletion_eq_of_mem_frobeniusSet
+    {v : HeightOneSpectrum (𝓞 K)} {σ : Field.absoluteGaloisGroup K} (hσ : σ ∈ frobeniusSet {v}) :
+    ∃ π : (v.adicCompletion K)ˣ, Valued.v (π : v.adicCompletion K) = WithZero.exp (-1) ∧
+      χ.ideleClassCharacter (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v π) = χ σ := by
+  obtain ⟨_, rfl, Q, _, hQ, hfrob⟩ := mem_frobeniusSet.1 hσ
+  obtain ⟨π, hπ, h⟩ := hfrob.exists_finiteIdeleArtinMap_eq hQ
+  refine ⟨π, hπ, ?_⟩
+  have h' := χ.ideleClassCharacter_ofFiniteIdele (FiniteAdeleRing.unitsOfAdicCompletion K _ π)
+  rw [h, TopologicalAbelianization.lift_mk, map_inv, inv_inv] at h'
+  rwa [IdeleClassGroup.ofAdicCompletion_apply, HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele]
 
 /-- The arithmetic character on finite ideles kills totally positive principal elements. -/
 theorem ideleClassCharacter_ofFiniteIdele_unitEmbedding_of_isTotallyPositive {x : Kˣ}
