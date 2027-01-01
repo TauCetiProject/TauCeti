@@ -79,6 +79,11 @@ Along a map `u + d`, the operator is the operator along `u` of the data read at 
 moved by `d`, with `K_t` corrected by `-ω(∂t d, ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right`).
 
+The operator depends on the almost complex structures `J(z, x)` only for `z` in `S`
+(`TauCeti.SymplecticForm.floerConformalSobolevOperator_congr_structure`), so structures compatible
+with `ω` over `S` may be assumed compatible over the whole plane
+(`TauCeti.SymplecticForm.exists_eqOn_forall_compatible`).
+
 The bounds on `u` and on the slice defects on the ends are of the kind provided by the convergence
 of the ends of a Floer pair of pants to its asymptotic orbits. They are derived from that
 convergence, and the semi-Fredholm estimate of `D_u` in this norm with finite-dimensional kernel and
@@ -521,6 +526,41 @@ theorem floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right
       (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
   exact ω.floerConformalSobolevOperator_fun_add_eq_comp_add_right
     isOpen_thricePuncturedSphereReal.measurableSet _ Ks Kt hu hd hKtd
+
+/-! ### The values of the structures at the punctures -/
+
+/-- A structure compatible with `ω` over `S` agrees over `S` with one compatible with `ω` over the
+whole plane: only its values at the punctures have to be changed. -/
+theorem exists_eqOn_forall_compatible {ω : SymplecticForm V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {n : WithTop ℕ∞}
+    (hJ : ContDiffOn ℝ n (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J z x)) :
+    ∃ J' : ℝ × ℝ → V → AlmostComplexStructure V, EqOn J' J thricePuncturedSphereReal ∧
+      ContDiffOn ℝ n (fun p : (ℝ × ℝ) × V ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
+        (thricePuncturedSphereReal ×ˢ univ) ∧ ∀ z x, ω.Compatible (J' z x) := by
+  classical
+  have h₁ : positiveEndChart .inf (1, 0) ∈ thricePuncturedSphereReal :=
+    positiveEndChart_mem_thricePuncturedSphereReal one_pos
+  refine ⟨thricePuncturedSphereReal.piecewise J fun _ ↦ J (positiveEndChart .inf (1, 0)),
+    piecewise_eqOn _ _ _,
+    hJ.congr fun p hp ↦ by rw [piecewise_eq_of_mem _ _ _ hp.1], fun z x ↦ ?_⟩
+  by_cases hz : z ∈ thricePuncturedSphereReal
+  · rw [piecewise_eq_of_mem _ _ _ hz]
+    exact hJc z hz x
+  · rw [piecewise_eq_of_notMem _ _ _ hz]
+    exact hJc _ h₁ x
+
+/-- The linearized operator depends on the almost complex structures only over `S`. -/
+theorem floerConformalSobolevOperator_congr_structure {ω : SymplecticForm V}
+    {J J' : ℝ × ℝ → V → AlmostComplexStructure V} (h : EqOn J' J thricePuncturedSphereReal)
+    {Ks Kt : ℝ × ℝ → V → ℝ} {v : ℝ × ℝ → V} :
+    ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks Kt v =
+      ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt v :=
+  ω.floerConformalSobolevOperator_congr_of_eqOn isOpen_thricePuncturedSphereReal.measurableSet
+    fun z hz ↦ ω.floerConformalJetCoeff_congr_data _ _ (by simp only [h hz]) rfl rfl
 
 end SymplecticForm
 
