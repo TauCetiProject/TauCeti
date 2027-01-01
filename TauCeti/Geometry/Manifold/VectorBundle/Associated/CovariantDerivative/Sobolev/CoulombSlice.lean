@@ -16,7 +16,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative
 import TauCeti.Geometry.Lie.FundamentalVectorField.Adjoint
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Exponential
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Lie.Algebra
 
 /-!
 # The nonlinear Coulomb slice at a principal connection of Sobolev class
