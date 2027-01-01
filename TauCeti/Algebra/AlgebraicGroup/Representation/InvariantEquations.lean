@@ -347,16 +347,12 @@ private theorem HopfIdeal.exists_bialgHom_tensorProduct_forall_mem_span_rightInv
         (I.definingSubspace W).baseChange A := by
       rw [LinearMap.range_baseChange, Subcomodule.range_subtype_toLinearMap,
         I.definingSubcomodule_toSubmodule]
-    rintro _ ⟨y, rfl⟩
-    rw [SetLike.mem_coe, ← hrange]
-    induction y using TensorProduct.inductionOn with
-    | add x y hx hy => simpa only [map_add] using add_mem hx hy
-    | tmul a x =>
-      have hx : (x : W) ∈ U :=
-        (I.mem_definingSubcomodule W x).2 ((I.mem_definingSubspace W x).1 x.property)
-      simpa only [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one,
-        Subcomodule.subtype_toLinearMap, LinearMap.baseChange_tmul, SMulMemClass.subtype_apply,
-        Submodule.subtype_apply] using Submodule.smul_mem _ a (hh ⟨x, hx⟩)
+    have hle : (I.definingSubspace W).baseChange A ≤
+        ((I.definingSubspace W).baseChange A).comap (endOfPoint W h.ofConv) := by
+      refine Submodule.baseChange_le_iff_le_comap.2 fun x hx ↦ ?_
+      have h1 := hh ⟨x, (I.mem_definingSubcomodule W x).2 ((I.mem_definingSubspace W x).1 hx)⟩
+      rwa [hrange, Subcomodule.subtype_toLinearMap, SMulMemClass.subtype_apply] at h1
+    exact fun _ hy ↦ hle hy
   exact ⟨g, (congrFun (CommHopfAlgCat.coe_quotientPointsHom H I _) g).symm.trans hg⟩
 
 variable {H : Type v} [CommRing H] [_root_.HopfAlgebra k H] [Module.Flat k H]
