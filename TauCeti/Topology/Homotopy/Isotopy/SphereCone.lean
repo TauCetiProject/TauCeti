@@ -24,17 +24,20 @@ lie on the unit sphere. The same argument applies to the inverse isotopy.
 * `TauCeti.AmbientIsotopy.sphereConeClosedBall` extends the motion radially. It fixes the origin,
   preserves norms, and has the prescribed boundary value at every time.
 * `TauCeti.AmbientIsotopy.exists_closedBallExtension` gives an extension ending at any compatible
-  ball homeomorphism. At time `t`, it agrees with the radial extension at every point of norm at
+  ball homeomorphism by applying `TauCeti.AmbientIsotopy.exists_closedBall_finalHomeomorph_eq` to
+  the radial extension. At time `t`, it agrees with that extension at every point of norm at
   least `t`.
 
 ## References
 
-* The PaperLib contributors give the single-map circle extension in
-  [PolygonDisk.lean](https://github.com/google-deepmind/formal-papers/blob/e40841e338ca701766205118b02a9f4339ceef94/PaperLib/Topology/SurfaceMappingClass/PolygonDisk.lean#L395-L484).
-  The public adaptation of their
-  [AlexanderSeam.lean](https://github.com/google-deepmind/formal-papers/blob/e40841e338ca701766205118b02a9f4339ceef94/PaperLib/Topology/SurfaceMappingClass/AlexanderSeam.lean#L103-L116)
-  applies Tau Ceti’s `Homeomorph.alexanderIsotopyClosedBall` to the boundary-fixed case. The
-  PaperLib sources are distributed under the [Apache License 2.0](https://github.com/google-deepmind/formal-papers/blob/e40841e338ca701766205118b02a9f4339ceef94/LICENSE).
+* The PaperLib contributors give the single-map circle extension in `PolygonDisk.lean`.
+  The public adaptation in `shuxuezhuyi/lean-low-dimensional-topology` applies Tau Ceti's
+  `Homeomorph.alexanderIsotopyClosedBall` to the boundary-fixed case in `AlexanderSeam.lean`.
+  The PaperLib sources are distributed under the Apache License 2.0.
+  [PaperLib PolygonDisk.lean](https://github.com/google-deepmind/formal-papers/blob/e40841e338ca701766205118b02a9f4339ceef94/PaperLib/Topology/SurfaceMappingClass/PolygonDisk.lean#L395-L484)
+  [PaperLib AlexanderSeam.lean](https://github.com/google-deepmind/formal-papers/blob/e40841e338ca701766205118b02a9f4339ceef94/PaperLib/Topology/SurfaceMappingClass/AlexanderSeam.lean#L103-L116)
+  [Public adaptation of AlexanderSeam.lean](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/PaperLib/Topology/SurfaceMappingClass/AlexanderSeam.lean#L106-L116)
+  [Apache License 2.0](https://github.com/google-deepmind/formal-papers/blob/e40841e338ca701766205118b02a9f4339ceef94/LICENSE)
 -/
 
 public section
@@ -82,6 +85,7 @@ def sphereConeClosedBall : AmbientIsotopy (closedBall (0 : E) 1) :=
       Homeomorph.norm_sphereCone_apply])
 
 /-- Each time slice, read in the ambient space, is the cone over the sphere homeomorphism. -/
+@[simp]
 theorem coe_sphereConeClosedBall_apply (t : I) (x : closedBall (0 : E) 1) :
     (Φ.sphereConeClosedBall.toContinuousMap (t, x) : E) = (Φ.homeomorph t).sphereCone x := by
   rw [sphereConeClosedBall, coe_restrict_apply, ofContinuousFamily_apply]
@@ -97,7 +101,6 @@ theorem coe_sphereConeClosedBall_smul (t : I) (u : sphere (0 : E) 1) {r : ℝ}
     sphereCone_smul_coe hr0, Function.comp_apply, homeomorph_apply]
 
 /-- The radial extension preserves the norm at every time. -/
-@[simp]
 theorem norm_sphereConeClosedBall_apply (t : I) (x : closedBall (0 : E) 1) :
     ‖(Φ.sphereConeClosedBall.toContinuousMap (t, x) : E)‖ = ‖(x : E)‖ := by
   rw [coe_sphereConeClosedBall_apply, Homeomorph.norm_sphereCone_apply]
@@ -125,21 +128,7 @@ theorem exists_closedBallExtension (f : closedBall (0 : E) 1 ≃ₜ closedBall (
       ‖(x : E)‖ = 1 → f x = Φ.sphereConeClosedBall.finalHomeomorph x) :
     ∃ Ψ : AmbientIsotopy (closedBall (0 : E) 1), Ψ.finalHomeomorph = f ∧
       ∀ (t : I) (x : closedBall (0 : E) 1), (t : ℝ) ≤ ‖(x : E)‖ →
-        Ψ.toContinuousMap (t, x) = Φ.sphereConeClosedBall.toContinuousMap (t, x) := by
-  let C := Φ.sphereConeClosedBall
-  let g := f.trans C.finalHomeomorph.symm
-  have hg (x : closedBall (0 : E) 1) (hx : ‖(x : E)‖ = 1) : g x = x := by
-    change C.finalHomeomorph.symm (f x) = x
-    rw [hf x hx, Homeomorph.symm_apply_apply]
-  let A := g.alexanderIsotopyClosedBall hg
-  have hA : A.finalHomeomorph = g := Homeomorph.ext fun x ↦
-    (A.finalHomeomorph_apply x).trans (g.alexanderIsotopyClosedBall_final hg x)
-  refine ⟨A.trans C, ?_, fun t x hx ↦ ?_⟩
-  · rw [finalHomeomorph_trans, hA]
-    ext x
-    simp [g]
-  · have h : A.toContinuousMap (t, x) = x :=
-      g.alexanderIsotopyClosedBall_apply_of_le_norm hg t x hx
-    rw [trans_apply, h]
+        Ψ.toContinuousMap (t, x) = Φ.sphereConeClosedBall.toContinuousMap (t, x) :=
+  Φ.sphereConeClosedBall.exists_closedBall_finalHomeomorph_eq f hf
 
 end TauCeti.AmbientIsotopy
