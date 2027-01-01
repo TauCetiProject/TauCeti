@@ -47,6 +47,9 @@ every point, itself included, by adding an element of `(0, p]`.
 * `AddCircle.exists_eq_comp_prodMap_id_coe`: a map on `Y × 𝕜`, `p`-periodic in the second
   variable, factors through `Y × AddCircle p`.
 * `AddCircle.exists_mem_Ioc_add_coe_eq`: every point is `x + t` for some `t ∈ (0, p]`.
+* `IsOpen.image_sub_coe`: for open `s ⊆ 𝕜`, `{x - t | t ∈ s}` is open in `AddCircle p`.
+* `IsOpen.isClosed_setOf_image_sub_coe_subset`: for open `s ⊆ 𝕜` and any `W ⊆ AddCircle p`,
+  `{x | {x - t | t ∈ s} ⊆ W}` is closed.
 * `Function.Periodic.liftContinuousMap`: a continuous `p`-periodic function on `𝕜`, as a
   continuous map on `AddCircle p`.
 -/
@@ -206,6 +209,31 @@ theorem exists_mem_Ioc_add_coe_eq [LinearOrder 𝕜] [IsOrderedAddMonoid 𝕜] [
     [Fact (0 < p)] (x y : AddCircle p) : ∃ t ∈ Set.Ioc 0 p, x + (t : AddCircle p) = y := by
   obtain ⟨t, ht, hty⟩ := eq_coe_Ioc (y - x)
   exact ⟨t, ht, by rw [hty, add_sub_cancel]⟩
+
+/-- For an open set `s` in a topological additive group `𝕜` and a point `x` of `AddCircle p`,
+the translated-reflected image `{x - t | t ∈ s}` is open in `AddCircle p`. -/
+theorem _root_.IsOpen.image_sub_coe [TopologicalSpace 𝕜] [IsTopologicalAddGroup 𝕜]
+    {s : Set 𝕜} (hs : IsOpen s) (x : AddCircle p) :
+    IsOpen ((fun t : 𝕜 ↦ x - (t : AddCircle p)) '' s) := by
+  simpa only [Set.image_image, Function.comp_def, Homeomorph.subLeft_apply] using
+    (Homeomorph.subLeft x).isOpenMap _ (QuotientAddGroup.isOpenQuotientMap_mk.isOpenMap _ hs)
+
+/-- For an open set `s` in a topological additive group `𝕜` and any set `W` in `AddCircle p`,
+the set of points `x` whose translate `{x - t | t ∈ s}` is contained in `W` is closed. -/
+theorem _root_.IsOpen.isClosed_setOf_image_sub_coe_subset [TopologicalSpace 𝕜]
+    [IsTopologicalAddGroup 𝕜] {s : Set 𝕜} (hs : IsOpen s) (W : Set (AddCircle p)) :
+    IsClosed {x : AddCircle p | (fun t : 𝕜 ↦ x - (t : AddCircle p)) '' s ⊆ W} := by
+  rw [← isOpen_compl_iff]
+  have hcompl :
+      {x : AddCircle p | (fun t : 𝕜 ↦ x - (t : AddCircle p)) '' s ⊆ W}ᶜ =
+        ⋃ w ∈ Wᶜ, (fun t : 𝕜 ↦ w - (t : AddCircle p)) '' (Neg.neg ⁻¹' s) := by
+    ext x
+    simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, Set.not_subset, Set.mem_iUnion,
+      Set.mem_image, Set.mem_preimage]
+    exact ⟨fun ⟨w, ⟨t, ht, hwt⟩, hw⟩ ↦ ⟨w, hw, -t, by simpa using ht, by simp [← hwt]⟩,
+      fun ⟨w, hw, t, ht, hwt⟩ ↦ ⟨w, ⟨-t, ht, by simp [← hwt]⟩, hw⟩⟩
+  rw [hcompl]
+  exact isOpen_biUnion fun w _ ↦ (hs.preimage continuous_neg).image_sub_coe w
 
 end AddCircle
 

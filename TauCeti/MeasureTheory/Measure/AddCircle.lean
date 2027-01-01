@@ -25,7 +25,9 @@ the pushforward of circle volume by applying the lift on any fundamental interva
 to the target circle.
 
 Reading an additive-circle point in the chart `[a, a + T)` is measurable
-(`AddCircle.measurable_coe_equivIco`) and sends circle volume to restricted Lebesgue measure. For a
+(`AddCircle.measurable_coe_equivIco`) and sends circle volume to restricted Lebesgue measure
+(on `[a, a + T)` or the open interval `(a, a + T)`, `AddCircle.measurePreserving_coe_equivIco_Ioo`,
+with inverse `AddCircle.measurePreserving_mk_Ioo`). For a
 law with density relative to normalized Haar measure, the real chart density is the lifted density
 divided by the period `T`. Composing the covering map with the chart `[b, b + T)` shows that
 reduction modulo `T` into `[b, b + T)` sends Lebesgue measure on any interval `(a, a + T]` to
@@ -224,6 +226,22 @@ theorem map_coe_equivIco_volume (a : ℝ) :
   apply Measure.map_congr
   filter_upwards [ae_restrict_mem measurableSet_Ico] with x hx
   exact equivIco_coe_of_mem hx
+
+/-- The covering map `ℝ → AddCircle T` carries Lebesgue measure on the open fundamental interval
+`(a, a + T)` to circle volume. -/
+theorem measurePreserving_mk_Ioo (a : ℝ) :
+    MeasurePreserving ((↑) : ℝ → AddCircle T) (volume.restrict (Ioo a (a + T))) volume := by
+  refine ⟨AddCircle.measurable_mk', ?_⟩
+  rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+  exact (AddCircle.measurePreserving_mk T a).map_eq
+
+/-- Reading a circle point in `[a, a + T)` carries circle volume to Lebesgue measure restricted
+to the open interval `(a, a + T)`. -/
+theorem measurePreserving_coe_equivIco_Ioo (a : ℝ) :
+    MeasurePreserving (fun θ : AddCircle T ↦ (equivIco T a θ : ℝ))
+      volume (volume.restrict (Ioo a (a + T))) :=
+  ⟨measurable_coe_equivIco a,
+    (map_coe_equivIco_volume a).trans (Measure.restrict_congr_set Ioo_ae_eq_Ico.symm)⟩
 
 /-- **Reduction modulo `T` is measure preserving** from any half-open interval `(a, a + T]` of
 length `T`, with Lebesgue measure, onto `[b, b + T)`: it factors through the covering map

@@ -22,8 +22,11 @@ set of `cos` is a union of two cosets of `2πℤ`, so it is countable (`Real.cou
 hence a Lebesgue null set (`Real.volume_setOf_cos_eq`; almost everywhere, `Real.ae_cos_ne`),
 and each level set of `a cos x + b sin x` is countable unless `a = b = 0`
 (`Real.countable_setOf_mul_cos_add_mul_sin_eq`). In particular `sin x ≠ c` for almost every `x`
-(`Real.ae_sin_ne`). Since an interval of positive length is uncountable, the complement of such a
-level set, or of a countable union of them, is dense.
+(`Real.ae_sin_ne`). Likewise the zero set of `cot` (including its poles under totalized division)
+is countable (`Real.countable_setOf_cot_eq_zero`), so `cot x ≠ 0` almost everywhere
+(`Real.ae_cot_ne_zero`) and `cot (a * x) ≠ 0` almost everywhere for `a ≠ 0`
+(`Real.ae_cot_mul_ne_zero`). Since an interval of positive length is uncountable, the complement of
+such a level set, or of a countable union of them, is dense.
 
 This is the form in which a one-parameter family of `2 × 2` matrices such as `θ ↦ R(θ) A`, with
 `R(θ)` a rotation, has trace avoiding a prescribed countable set of values for all but countably
@@ -92,6 +95,21 @@ theorem countable_setOf_mul_cos_add_mul_sin_eq {a b : ℝ} (hab : a ≠ 0 ∨ b 
 theorem ae_sin_ne (c : ℝ) : ∀ᵐ x : ℝ, sin x ≠ c := by
   simpa using (countable_setOf_mul_cos_add_mul_sin_eq (a := 0) (.inr one_ne_zero) c).ae_notMem
     MeasureTheory.volume
+
+/-- The zero set of `Real.cot` (including its poles under totalized division) is countable. -/
+theorem countable_setOf_cot_eq_zero : {x : ℝ | cot x = 0}.Countable := by
+  have hsin : {x : ℝ | sin x = 0}.Countable := by
+    simpa using countable_setOf_mul_cos_add_mul_sin_eq (a := 0) (.inr one_ne_zero) 0
+  refine ((countable_setOf_cos_eq 0).union hsin).mono fun x hx ↦ ?_
+  simpa only [mem_union, mem_ofPred_eq, cot_eq_cos_div_sin, div_eq_zero_iff] using hx
+
+/-- Almost every `x : ℝ` satisfies `cot x ≠ 0`. -/
+theorem ae_cot_ne_zero : ∀ᵐ x : ℝ, cot x ≠ 0 :=
+  countable_setOf_cot_eq_zero.ae_notMem MeasureTheory.volume
+
+/-- For `a ≠ 0`, almost every `x : ℝ` satisfies `cot (a * x) ≠ 0`. -/
+theorem ae_cot_mul_ne_zero {a : ℝ} (ha : a ≠ 0) : ∀ᵐ x : ℝ, cot (a * x) ≠ 0 :=
+  (countable_setOf_cot_eq_zero.preimage (mul_right_injective₀ ha)).ae_notMem MeasureTheory.volume
 
 /-- The function `a cos t + b sin t` vanishes at some point of `[0, π)`. -/
 theorem exists_mem_Ico_mul_cos_add_mul_sin_eq_zero (a b : ℝ) :

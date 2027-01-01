@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The principal value as a limit over two cutoffs
@@ -50,11 +51,11 @@ theorem hilbertTruncated_eq_integral_hilbertKernel_add {ε R : ℝ} (hεR : ε �
       ext t; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_and, not_lt]
       exact le_of_lt
     have hae : {t : ℝ | ε < |t|} =ᵐ[volume] {t : ℝ | ε ≤ |t|} := by
-      rw [ae_eq_set]
-      refine ⟨measure_mono_null (fun _ (ht : ε < |_| ∧ ¬ε ≤ |_|) ↦ ht.2 ht.1.le) measure_empty,
-        measure_mono_null (t := {ε, -ε}) (fun t (ht : ε ≤ |t| ∧ ¬ε < |t|) ↦ ?_)
-          (Set.Finite.measure_zero (by simp) _)⟩
-      exact eq_or_eq_neg_of_abs_eq (le_antisymm (not_lt.1 ht.2) ht.1)
+      have h := (volume.addHaar_closedBall_ae_eq_ball (0 : ℝ) ε).mono fun t ht ↦
+        not_congr (show t ∈ Metric.closedBall (0 : ℝ) ε ↔ t ∈ Metric.ball (0 : ℝ) ε from ht)
+      exact h.mono fun t ht ↦ by
+        simpa only [mem_ofPred_eq, Metric.mem_closedBall, Metric.mem_ball, dist_zero_right,
+          Real.norm_eq_abs, not_le, not_lt] using ht
     rw [hilbertTruncated_eq_integral_hilbertKernel, hempty, setIntegral_empty, zero_add,
       setIntegral_congr_set hae]
   · have hset : {t : ℝ | ε < |t|} = {t : ℝ | ε < |t| ∧ |t| < R} ∪ {t : ℝ | R ≤ |t|} := by

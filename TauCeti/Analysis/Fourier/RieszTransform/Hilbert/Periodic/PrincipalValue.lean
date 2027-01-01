@@ -168,7 +168,7 @@ private theorem setOf_lt_abs_and_abs_le_eq {ε : ℝ} (hε : 0 ≤ ε) :
     · rintro (h | h) <;> first | exact h | constructor <;> linarith [h.1, h.2]
 
 /-- The truncation domain `ε < |t| ≤ 1/2` is measurable. -/
-theorem measurableSet_setOf_lt_abs_and_abs_le (ε : ℝ) :
+private theorem measurableSet_setOf_lt_abs_and_abs_le (ε : ℝ) :
     MeasurableSet {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} :=
   (measurableSet_lt measurable_const continuous_abs.measurable).inter
     (measurableSet_le continuous_abs.measurable measurable_const)

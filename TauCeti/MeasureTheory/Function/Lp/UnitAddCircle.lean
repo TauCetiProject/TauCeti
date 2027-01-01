@@ -35,6 +35,8 @@ of a function on `[0, 1]` are the integrals `∫₀¹ e^{-2πint} g(t) dt`.
   `g` is `∫₀¹ e^{-2πint} g(t) dt`.
 * `MeasureTheory.MemLp.exists_periodic_continuous_eLpNorm_sub_le`: continuous functions of period
   one are dense in `Lᵖ([0, 1), E)` for finite `p`.
+* `MeasureTheory.MemLp.indicator_Ioo_comp_coe`: cutting off the periodic lift of an `Lᵖ` function
+  on the unit circle to any bounded open interval `(a, b)` lies in `Lᵖ(ℝ; E)`.
 -/
 
 public section
@@ -88,6 +90,19 @@ end TauCeti.UnitAddCircle
 namespace MeasureTheory.MemLp
 
 open Function
+
+/-- Pulling back `f ∈ Lᵖ(ℝ / ℤ; E)` along the covering map and cutting off to any bounded open
+interval `(a, b)` gives a function in `Lᵖ(ℝ; E)`. -/
+theorem indicator_Ioo_comp_coe {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
+    {p : ℝ≥0∞} {f : UnitAddCircle → E} (hf : MemLp f p AddCircle.haarAddCircle) (a b : ℝ) :
+    MemLp ((Ioo a b).indicator fun s : ℝ ↦ f (s : UnitAddCircle)) p volume := by
+  rw [memLp_indicator_iff_restrict measurableSet_Ioo.nullMeasurableSet]
+  have hsub : Ioo a b ⊆ Ioc a (a + (Nat.ceil (b - a) : ℕ)) := fun x hx ↦
+    ⟨hx.1, by linarith [Nat.le_ceil (b - a), hx.2]⟩
+  refine (MemLp.comp_of_map ?_ AddCircle.measurable_mk'.aemeasurable).mono_measure
+    (Measure.restrict_mono hsub le_rfl)
+  rw [TauCeti.UnitAddCircle.map_coe_restrict_Ioc a ⌈b - a⌉₊]
+  exact hf.smul_measure_nnreal
 
 /-- **Continuous functions of period one are dense in `Lᵖ([0, 1); E)`** for finite `p`. -/
 theorem exists_periodic_continuous_eLpNorm_sub_le {E : Type*} [NormedAddCommGroup E]
