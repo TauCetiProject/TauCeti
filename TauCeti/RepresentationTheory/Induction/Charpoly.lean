@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.QuotientGroup
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
 public import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.Orbits
 
 /-!
@@ -108,14 +109,20 @@ theorem charpoly_coind_apply_of_equiv {ι : Type*} [Fintype ι] {d : ι → ℕ}
     exact charpoly_rightCosetFactor_of_return ρ _ _ (x i) (h0 i).symm _ (hr i)
 
 /-- The characteristic polynomial of a coinduced action is the product over coset
-orbits of the polynomials of the conjugated return powers, with orbit-length substitution. -/
-theorem charpoly_coind_apply [H.FiniteIndex]
+orbits of the polynomials of the conjugated return powers, with orbit-length substitution.
+The coinduced module is assumed to be finite free, as it is when `H` has finite index
+(`Representation.free_coindV`, `Representation.moduleFinite_coindV`). Conversely this forces
+finite index unless `V = 0` (`Representation.finiteIndex_of_moduleFinite_coindV`). -/
+theorem charpoly_coind_apply
     [Fintype (orbitRel.Quotient (zpowers g) (G ⧸ H))] :
     (coind H.subtype ρ g).charpoly =
       ∏ q : orbitRel.Quotient (zpowers g) (G ⧸ H),
         expand R (Function.minimalPeriod (g • ·) q.out)
           (ρ ⟨q.out.out⁻¹ * g ^ Function.minimalPeriod (g • ·) q.out * q.out.out,
             out_conj_pow_minimalPeriod_mem H g q.out⟩).charpoly := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · simp [LinearMap.charpoly_eq_one_of_subsingleton]
+  have := finiteIndex_of_moduleFinite_coindV H ρ
   refine charpoly_coind_apply_of_equiv ρ g (H.quotientEquivSigmaZMod g).symm
     (fun q ↦ q.out.out) ?_ _ ?_
   · intro q j
