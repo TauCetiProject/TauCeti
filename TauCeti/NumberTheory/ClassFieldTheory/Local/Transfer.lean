@@ -89,10 +89,10 @@ theorem transfer_artinMap (L : Type) [Field L] [Algebra K L] [FiniteDimensional 
       ContinuousMulEquiv.topologicalAbelianizationCongr_mk]
     exact congrArg _ (Subtype.ext ((coe_absoluteGaloisGroupExtendEquiv_apply K L ι rfl τ).trans
       (MonoidHom.ofInjective_apply _).symm))
-  obtain ⟨σ, hσ⟩ := QuotientGroup.mk'_surjective _ (artinMap K x)
-  rw [← hσ, ← transfer_eq_artinMap_unitsMap L ι x σ hσ, QuotientGroup.mk'_apply,
-    TopologicalAbelianization.transfer_mk, ← h, MonoidHom.transfer_comp, MonoidHom.comp_apply,
-    MonoidHom.coe_ofClass]
+  obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (artinMap K x)
+  rw [← hσ, TopologicalAbelianization.transfer_mk, ← h, MonoidHom.transfer_comp]
+  simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+    transfer_eq_artinMap_unitsMap L ι x σ hσ]
 
 /-- **Local reciprocity and the continuous transfer, for an intermediate field.** Let `M` be a
 finite separable intermediate field of `AlgebraicClosure K / K` that is a nonarchimedean local
@@ -106,7 +106,8 @@ theorem transfer_fixingSubgroup_artinMap (M : IntermediateField K (AlgebraicClos
       M.absoluteGaloisGroupEquivFixingSubgroup.topologicalAbelianizationCongr
         (artinMap M (Units.map (algebraMap K M : K →* M) x)) := by
   let ι := IntermediateField.inclusion (le_separableClosure K (AlgebraicClosure K) M)
-  have hU := range_absoluteGaloisGroupExtend_eq_fixingSubgroup M ι fun _ ↦ rfl
+  have hU := range_absoluteGaloisGroupExtend_eq_fixingSubgroup M ι
+    (IntermediateField.coe_inclusion (le_separableClosure K (AlgebraicClosure K) M))
   have he : absoluteGaloisGroupExtendEquiv K M ι hU = M.absoluteGaloisGroupEquivFixingSubgroup :=
     DFunLike.ext _ _ fun g ↦ Subtype.ext <|
       (coe_absoluteGaloisGroupExtendEquiv_apply K M ι hU g).trans
