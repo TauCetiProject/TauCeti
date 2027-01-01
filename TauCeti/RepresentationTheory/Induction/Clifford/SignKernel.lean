@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Character.Twist
+public import TauCeti.RepresentationTheory.Induction.CharTwist
 public import TauCeti.RepresentationTheory.Induction.LiesOver
 
 /-!
@@ -36,36 +36,7 @@ universe u v
 
 namespace FDRep
 
-variable {k : Type u} {G : Type v} [Group G]
-
-section Restriction
-
-variable [CommRing k] (B : FDRep k G) (χ : G →* kˣ) {U : Subgroup G}
-
-/-- On any subgroup of the kernel of a linear character, the identity on carriers identifies
-the restriction of the twist with the original restriction. -/
-noncomputable def resCharTwistIsoOfLeKer (hU : U ≤ χ.ker) :
-    U.resFDRep (FDRep.of (charTwist χ B.ρ)) ≅ U.resFDRep B := by
-  refine Action.mkIso (Iso.refl _) fun g => ?_
-  ext x
-  -- Both restricted actions are precomposed with `U.subtype`, on the same carrier.
-  exact LinearMap.congr_fun (DFunLike.congr_fun (charTwist_comp_subtype_of_le_ker χ B.ρ hU) g) x
-
-/-- The restriction isomorphism for a character twist is the identity on elements. -/
-@[simp]
-theorem resCharTwistIsoOfLeKer_hom_apply (hU : U ≤ χ.ker) (x : B) :
-    ((resCharTwistIsoOfLeKer B χ hU).hom x : B) = x :=
-  (rfl)
-
-/-- The inverse restriction isomorphism for a character twist is the identity on elements. -/
-@[simp]
-theorem resCharTwistIsoOfLeKer_inv_apply (hU : U ≤ χ.ker) (x : B) :
-    ((resCharTwistIsoOfLeKer B χ hU).inv x : B) = x :=
-  (rfl)
-
-end Restriction
-
-variable [Field k]
+variable {k : Type u} {G : Type v} [Group G] [Field k]
 
 /-- A simple representation lies over the restriction of `B` to the kernel of a sign `ε`
 exactly when it is isomorphic to `B` or to its twist by the scalar image `χ` of `ε`.
