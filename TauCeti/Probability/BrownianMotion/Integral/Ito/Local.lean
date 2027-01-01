@@ -10,9 +10,12 @@ public import TauCeti.Probability.BrownianMotion.Integral.Energy.Localization
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Probability.BrownianMotion.Integral.Continuous
 import TauCeti.Probability.BrownianMotion.Integral.Progressive
+import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Martingale.Local.Congruence
 import TauCeti.Probability.Martingale.Local.Plateau
+import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.Patching
 import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.Stopping
@@ -42,7 +45,9 @@ stopping and localization stability (`TauCeti.Probability.IsItoIntegral.stoppedP
   `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStronglyProgressive`:
   existence of a strongly progressive continuous local-martingale Itô integral for
   `LocallyBrownianIntegrable` integrands (and predictable representative for strongly progressive
-  inputs), without path continuity of `W`.
+  inputs), without path continuity of `W`;
+* `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_comp`: existence of the Itô
+  integral of `g (B)` for a locally bounded Borel function `g`, up to a predictable representative.
 
 No completeness or right continuity of the filtration is assumed anywhere; transport of
 `IsItoIntegral` to the completion and usual augmentation is in
@@ -277,5 +282,28 @@ theorem Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStrongly
   obtain ⟨G, hG_loc, hGH⟩ := hH.exists_locallyBrownianIntegrable_ae_prod henergy
   obtain ⟨I, hI, hIprog, hIloc⟩ := hG_loc.exists_isItoIntegral hW
   exact ⟨G, I, hG_loc.isStronglyPredictable, hGH, hI, hIprog, hIloc⟩
+
+/-- **Itô integrals of locally bounded Borel functions of a Brownian motion.** Let `B` be a
+pre-Brownian motion relative to the filtration, with almost surely continuous paths, and let `g` be
+a Borel function that is bounded on bounded sets. The integrand `g (B)` need only be predictable up
+to a null set, so the integral is taken of a predictable process `H` that agrees with `g (B)` almost
+everywhere on every finite horizon. -/
+theorem Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_comp {B : ℝ≥0 → Ω → ℝ}
+    (hB : Probability.IsFilteredPreBrownianReal ℱ B P) (hc : ∀ᵐ ω ∂P, Continuous (B · ω))
+    {g : ℝ → ℝ} (hg : Measurable g) (hgb : ∀ R : ℝ, ∃ C : ℝ, ∀ x, |x| ≤ R → |g x| ≤ C) :
+    ∃ H I, Probability.IsItoIntegral ℱ P B H I ∧
+      ∀ T, Function.uncurry H =ᵐ[(Probability.timeMeasure T).prod P]
+        Function.uncurry fun s ω ↦ g (B s ω) := by
+  have := (hB.hasLaw_eval 0).isProbabilityMeasure
+  obtain ⟨W, hp, hWB, hW, hWeq⟩ := hB.exists_isStronglyPredictable_isBrownianReal_indist hc
+  have hb : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, ∃ R : ℝ, ∀ t ≤ T, ‖W t ω‖ ≤ R := by
+    filter_upwards [hWB.cont] with ω hω T
+    obtain ⟨R, hR⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
+      hω.continuousOn
+    exact ⟨R, fun t ht ↦ hR t ⟨bot_le, ht⟩⟩
+  obtain ⟨I, hI, -⟩ := (hp.locallyBrownianIntegrable_comp hb hg hgb).exists_isItoIntegral hW
+  exact ⟨_, I, hI.congr_integrator hWeq.ae_eq_eval, fun T ↦
+    (ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod hWeq
+      (Probability.timeMeasure T)).fun_comp g⟩
 
 end TauCeti

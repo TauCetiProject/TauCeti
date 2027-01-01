@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.SelbergSieve
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
 /-!
 # The truncated remainder mass of a sieve
@@ -34,6 +35,8 @@ cancellation between remainders plays no role.
 * `BoundingSieve.remainderMass_eq_zero_of_le_one`: it vanishes for `D ≤ 1`.
 * `BoundingSieve.abs_rem_le_remainderMass`: each `|R_d|` with `d ∣ P` and `d < D` is at most the
   remainder mass.
+* `BoundingSieve.remainderMass_le_mul`: remainders bounded by `c` below `D ≥ 0` have remainder
+  mass at most `c · D`.
 * `BoundingSieve.remainderMass_congr`: it depends only on the sifting product and the remainders
   at its divisors.
 * `BoundingSieve.errSum_le_mul_remainderMass`: coefficients `c` with `|c(d)| ≤ L` for `d < D` and
@@ -87,6 +90,25 @@ theorem abs_rem_le_remainderMass {d : ℕ} (hd : d ∣ s.prodPrimes) (hdD : (d :
     |s.rem d| ≤ s.remainderMass D :=
   (remainderMass_def s D).symm ▸ single_le_sum (f := fun d ↦ |s.rem d|) (fun _ _ ↦ abs_nonneg _)
     (mem_filter.2 ⟨Nat.mem_divisors.2 ⟨hd, s.prodPrimes_ne_zero⟩, hdD⟩)
+
+/-- **The remainder mass of uniformly bounded remainders.** If `|R_d| ≤ c` at every divisor `d`
+of the sifting product below a cutoff `D ≥ 0`, then the remainder mass below `D` is at most
+`c · D`: at most `⌊D⌋` positive divisors lie below `D`. -/
+theorem remainderMass_le_mul {c : ℝ} (hc : 0 ≤ c) (hD : 0 ≤ D)
+    (hrem : ∀ d, d ∣ s.prodPrimes → (d : ℝ) < D → |s.rem d| ≤ c) :
+    s.remainderMass D ≤ c * D := by
+  set T := s.prodPrimes.divisors.filter fun d : ℕ ↦ (d : ℝ) < D
+  have hT : T ⊆ Icc 1 ⌊D⌋₊ := fun d hd ↦ by
+    obtain ⟨hd, hdD⟩ := mem_filter.1 hd
+    exact mem_Icc.2 ⟨Nat.pos_of_mem_divisors hd, Nat.le_floor hdD.le⟩
+  have hcard : (#T : ℝ) ≤ D := by
+    refine le_trans ?_ (Nat.floor_le hD)
+    exact_mod_cast (card_le_card hT).trans (by simp)
+  calc s.remainderMass D ≤ ∑ _d ∈ T, c := sum_le_sum fun d hd ↦ by
+        obtain ⟨hd, hdD⟩ := mem_filter.1 hd
+        exact hrem d (Nat.dvd_of_mem_divisors hd) hdD
+    _ = c * #T := by rw [sum_const, nsmul_eq_mul, mul_comm]
+    _ ≤ c * D := mul_le_mul_of_nonneg_left hcard hc
 
 /-- The remainder mass depends only on the sifting product and the remainders at its divisors. -/
 theorem remainderMass_congr {t : BoundingSieve} (hP : s.prodPrimes = t.prodPrimes)
