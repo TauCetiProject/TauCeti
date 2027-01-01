@@ -23,7 +23,8 @@ transported along `B♭⁺ ≃+* PreTilt B⁺ p`. It sends Teichmüller represen
 `θ_B (W(f) [x]) = f(x)♯`, and it is natural in `k` and in `B`.
 
 Fix `ϖ ∈ k`, give `k` its `ϖ`-adic topology and `W(k)` its `(p, [ϖ])`-adic topology. Then `f` is
-continuous exactly when `θ_B ∘ W(f)` is (`continuous_wittVectorHomEquiv_iff`), and the bijection
+continuous exactly when `θ_B ∘ W(f)` is. This comparison holds for every commutative ring `k`
+(`continuous_theta_comp_map_iff`). For a perfect ring `k` of characteristic `p`, the bijection
 restricts to a bijection between the continuous `f : k → B♭⁺` for which `f ϖ` is a unit
 of `B♭` and the continuous `g : W(k) → B⁺` for which `g [ϖ]` is a unit of `B`
 (`continuousWittVectorHomEquiv`). Both conditions say that the image of `ϖ` is a pseudouniformiser,
@@ -54,10 +55,10 @@ domain `D(p) ∩ D([ϖ])`.
 * `TauCeti.Perfectoid.uniformTilt.continuous_iff_isTopologicallyNilpotent_teichmuller`: a ring
   homomorphism `W(k) → B⁺` is continuous exactly when it sends `[ϖ]` to a topologically nilpotent
   element.
-* `TauCeti.Perfectoid.uniformTilt.continuous_iff_isTopologicallyNilpotent`: a ring homomorphism
-  `f : k → B♭⁺` is continuous exactly when `f ϖ` is topologically nilpotent.
-* `TauCeti.Perfectoid.uniformTilt.continuous_wittVectorHomEquiv_iff`: `f` is continuous exactly
-  when `θ_B ∘ W(f)` is.
+* `TauCeti.Perfectoid.uniformTilt.continuous_theta_comp_map_iff`: for every commutative ring `k`,
+  `θ_B ∘ W(f)` is continuous exactly when `f` is.
+* `TauCeti.Perfectoid.uniformTilt.continuous_wittVectorHomEquiv_iff`: its form for
+  `wittVectorHomEquiv`.
 * `TauCeti.Perfectoid.uniformTilt.continuous_wittVectorHomEquiv_and_isUnit_iff`: the two
   continuity and unit conditions correspond under `wittVectorHomEquiv`.
 
@@ -76,6 +77,21 @@ open TauCeti.Huber
 open WittVector (teichmuller)
 
 namespace TauCeti.Perfectoid.uniformTilt
+
+/-- **Continuity on Witt vectors.** Let `B` be a uniform nonarchimedean ring in which `p` is
+topologically nilpotent, `B⁺` a ring of integral elements and `k` a commutative ring. If `W(k)`
+carries its `(p, [ϖ])`-adic topology, a ring homomorphism `g : W(k) →+* B⁺` is continuous exactly
+when `g [ϖ]` is topologically nilpotent in `B`. The condition on `p` is automatic, as `p` is
+topologically nilpotent in `B`. -/
+theorem continuous_iff_isTopologicallyNilpotent_teichmuller {p : ℕ} [Fact p.Prime] {B : Type*}
+    [CommRing B] [TopologicalSpace B] [NonarchimedeanRing B] [IsUniform B]
+    [hpn : Fact (IsTopologicallyNilpotent (p : B))] {Bplus : Subring B}
+    (h : IsRingOfIntegralElements Bplus) {k : Type*} [CommRing k]
+    [TopologicalSpace (WittVector p k)] {ϖ : k}
+    (hW : IsAdic (Ideal.span {(p : WittVector p k), teichmuller p ϖ}))
+    (g : WittVector p k →+* Bplus) :
+    Continuous g ↔ IsTopologicallyNilpotent (g (teichmuller p ϖ) : B) := by
+  simp [h.continuous_iff_forall_isTopologicallyNilpotent (Set.toFinite _) hW, hpn.out]
 
 variable {p : ℕ} {B : Type*} [CommRing B] [Fact p.Prime] [UniformSpace B]
   [IsUniformAddGroup B] [IsTopologicalRing B] [IsTateRing B] [CompleteSpace B] [T2Space B]
@@ -159,47 +175,27 @@ theorem wittVectorHomEquiv_map_comp {C : Type*} [CommRing C] [UniformSpace C]
   WittVector.ringHom_ext_teichmuller fun x ↦ Subtype.ext <| by
     simp [coe_plusSharp, coeff_map]
 
-omit [IsUniformAddGroup B] [CompleteSpace B] [T2Space B] [Nontrivial B] [CharP k p]
-  [PerfectRing k p] in
-include h in
-/-- **Continuity on Witt vectors.** If `W(k)` carries its `(p, [ϖ])`-adic topology, a ring
-homomorphism `g : W(k) →+* B⁺` is continuous exactly when `g [ϖ]` is topologically nilpotent in
-`B`. The condition on `p` is automatic, as `p` is topologically nilpotent in `B`. -/
-theorem continuous_iff_isTopologicallyNilpotent_teichmuller [TopologicalSpace (𝕎 k)] {ϖ : k}
-    (hW : IsAdic (Ideal.span {(p : 𝕎 k), teichmuller p ϖ})) (g : 𝕎 k →+* Bplus) :
-    Continuous g ↔ IsTopologicallyNilpotent (g (teichmuller p ϖ) : B) := by
-  simp [h.continuous_iff_forall_isTopologicallyNilpotent (Set.toFinite _) hW, hpn.out]
-
-omit [Nontrivial B] [CharP k p] [PerfectRing k p] in
-/-- **Continuity on the perfect ring.** If `k` carries its `ϖ`-adic topology, a ring homomorphism
-`f : k →+* B♭⁺` is continuous exactly when `f ϖ` is topologically nilpotent. -/
-theorem continuous_iff_isTopologicallyNilpotent [TopologicalSpace k] {ϖ : k}
-    (hk : IsAdic (Ideal.span {ϖ})) (f : k →+* plusSubring p h) :
-    Continuous f ↔ IsTopologicallyNilpotent (f ϖ : uniformTilt p B) := by
-  refine ⟨fun hf ↦ ((hk.isTopologicallyNilpotent_of_mem (Ideal.mem_span_singleton_self ϖ)).map
-    hf).map (φ := (plusSubring p h).subtype) continuous_subtypeVal, fun hnil ↦ ?_⟩
-  have : NonarchimedeanRing k := hk ▸ (Ideal.span {ϖ}).nonarchimedean
-  refine continuous_of_continuousAt_zero f (tendsto_subtype_rng.2 ?_)
-  rw [map_zero, hk.hasBasis_nhds_zero.tendsto_left_iff]
-  -- `B♭⁺` is bounded, so a power of `f ϖ` multiplies it into a given neighbourhood of zero
-  intro U hU
-  obtain ⟨n, hn⟩ := (isBounded_plusSubring h).exists_pow_mul_subset hnil hU
-  refine ⟨n, trivial, fun x hx ↦ ?_⟩
-  rw [SetLike.mem_coe, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hx
-  obtain ⟨y, rfl⟩ := hx
-  exact hn ⟨_, rfl, f y, (f y).property, by simp⟩
-
 variable [TopologicalSpace k] [TopologicalSpace (WittVector p k)] {ϖ : k}
 
-/-- **The continuity conditions correspond.** With the `ϖ`-adic topology on `k` and the
-`(p, [ϖ])`-adic topology on `W(k)`, a ring homomorphism `f : k →+* B♭⁺` is continuous exactly when
-`θ_B ∘ W(f)` is. -/
+omit [CharP k p] [PerfectRing k p] in
+/-- **Continuity of `θ_B ∘ W(f)`.** For a commutative ring `k` with its `ϖ`-adic topology and the
+`(p, [ϖ])`-adic topology on `W(k)`, the map `θ_B ∘ W(f)` attached to a ring homomorphism
+`f : k →+* B♭⁺` is continuous exactly when `f` is. The ring `k` need not be perfect or of
+characteristic `p`. -/
+theorem continuous_theta_comp_map_iff (hk : IsAdic (Ideal.span {ϖ}))
+    (hW : IsAdic (Ideal.span {(p : 𝕎 k), teichmuller p ϖ})) (f : k →+* plusSubring p h) :
+    Continuous ((theta p h).comp (WittVector.map f)) ↔ Continuous f := by
+  rw [continuous_iff_isTopologicallyNilpotent_teichmuller h hW, RingHom.comp_apply,
+    WittVector.map_teichmuller, theta_teichmuller, coe_plusSharp,
+    ← isTopologicallyNilpotent_iff_coeff_zero, continuous_iff_isTopologicallyNilpotent h hk]
+
+/-- **The continuity conditions correspond.** For a perfect ring `k` of characteristic `p` with its
+`ϖ`-adic topology and the `(p, [ϖ])`-adic topology on `W(k)`, a ring homomorphism
+`f : k →+* B♭⁺` is continuous exactly when the corresponding `W(k) →+* B⁺` is. -/
 theorem continuous_wittVectorHomEquiv_iff (hk : IsAdic (Ideal.span {ϖ}))
     (hW : IsAdic (Ideal.span {(p : 𝕎 k), teichmuller p ϖ})) (f : k →+* plusSubring p h) :
     Continuous (wittVectorHomEquiv p h k f) ↔ Continuous f := by
-  rw [continuous_iff_isTopologicallyNilpotent_teichmuller h hW,
-    wittVectorHomEquiv_apply_teichmuller, coe_plusSharp, ← isTopologicallyNilpotent_iff_coeff_zero,
-    continuous_iff_isTopologicallyNilpotent h hk]
+  rw [wittVectorHomEquiv_apply, continuous_theta_comp_map_iff h hk hW]
 
 /-- **The continuity and unit conditions correspond.** With the `ϖ`-adic topology on `k` and the
 `(p, [ϖ])`-adic topology on `W(k)`, a ring homomorphism `f : k →+* B♭⁺` is continuous with `f ϖ` a
