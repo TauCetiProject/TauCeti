@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.BesselPotential
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 
 /-!
 # The Sobolev embedding of `H^s` sections into continuous sections
@@ -35,6 +36,8 @@ depend jointly continuously on the section and the point
 
 * `TauCeti.SquareChartPartition.continuousSection`: the continuous representative.
 * `TauCeti.SquareChartPartition.evalL`: evaluation at a point, as a continuous linear map.
+* `TauCeti.SquareChartPartition.projKerEvalL`: for functions, the continuous projection
+  `w ↦ w - w x₀` onto the functions which vanish at `x₀`.
 
 ## Main results
 
@@ -200,5 +203,26 @@ theorem continuous_continuousSection_trivial
     (hs : finrank ℝ E < 2 * s) :
     Continuous fun p : C.sobolevSpace s × M ↦ (C.continuousSection hs p.1 p.2 : F) :=
   (Trivial.homeomorphProd M F).continuous.snd.comp (C.continuous_totalSpace_continuousSection hs)
+
+/-- **Normalization at a base point**: for functions, that is, sections of a trivial bundle, the
+continuous linear projection `w ↦ w - w x₀` of `H^s`, `dim M < 2 s`, onto the closed subspace of the
+functions which vanish at `x₀`. -/
+def projKerEvalL
+    (C : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x : M ↦ Trivial M F x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (hs : finrank ℝ E < 2 * s) (x₀ : M) : C.sobolevSpace s →L[ℝ] (C.evalL hs x₀).ker :=
+  (C.evalL hs x₀).projKerOfRightInverse
+    (C.ofContMDiffSection s ∘ₗ ContMDiffSection.trivialConst 𝓘(ℝ, E) M ∞).toContinuousLinearMap
+    fun t ↦ by simp
+
+/-- The values of the normalization of `w` at the base point `x₀` are `w x - w x₀`. -/
+@[simp]
+theorem continuousSection_projKerEvalL_apply
+    (C : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x : M ↦ Trivial M F x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (hs : finrank ℝ E < 2 * s) (x₀ : M) (w : C.sobolevSpace s) (x : M) :
+    (C.continuousSection hs (C.projKerEvalL hs x₀ w : C.sobolevSpace s) x : F) =
+      C.continuousSection hs w x - C.continuousSection hs w x₀ := by
+  simp [projKerEvalL]
 
 end TauCeti.SquareChartPartition

@@ -12,20 +12,22 @@ public import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.DegreeOne
 import TauCeti.Topology.Algebra.Group.Connected
-import TauCeti.Topology.Connected.TypeTags
 
 /-!
 # The components of the Sobolev gauge group and its decomposition
 
 Let `M` be a compact connected manifold of dimension `n`, and let `G` be the gauge group of class
-`H^(s + 1)` of the Seiberg–Witten equations (`TauCeti.SeibergWitten.SobolevGaugeGroup`), the group
-of circle-valued maps `v e^{i f}` with `v` smooth and `f` of class `H^(s + 1)`.
+`H^(s + 1)` of the Seiberg–Witten equations (`TauCeti.SeibergWitten.SobolevGaugeGroup`), the
+quotient of the formal products `v e^{i f}`, with `v` a smooth circle-valued map and `f` of class
+`H^(s + 1)`, by the relations `(v e^{i g}) e^{i f} = v e^{i (g + f)}` for smooth `g`. For
+`n < 2 (s + 1)` its elements are continuous circle-valued maps
+(`TauCeti.SeibergWitten.SobolevGaugeGroup.toContinuousMap_injective`).
 
 **Components.** The periods `(2πi)⁻¹ ∫_c dlog v` of the smooth factor do not depend on the
 presentation `v e^{i f}`, and define a homomorphism from `G` onto `Hom(H₁(M; ℤ), ℤ)`. Its kernel is
-the group of the maps `e^{i f}`, which is open and connected. So the identity component of `G`
-consists of the maps `e^{i f}`, and the component group of `G` is `Hom(H₁(M; ℤ), ℤ) = H¹(M; ℤ)`.
-This holds for every real `s`.
+the range of the exponential map `f ↦ e^{i f}` of `G`, which is the identity component of `G`
+(`TauCeti.SeibergWitten.SobolevGaugeGroup.connectedComponentOfOne_eq_range_exp`). So the component
+group of `G` is `Hom(H₁(M; ℤ), ℤ) = H¹(M; ℤ)`. This holds for every real `s`.
 
 **Decomposition.** Let `n < 2 (s + 1)`, so that functions of class `H^(s + 1)` are continuous, and
 fix a base point `x₀`. Let `E₀` be the closed subspace of the functions `f` of class `H^(s + 1)`
@@ -55,9 +57,8 @@ uses singular homology.
 
 ## Main results
 
-* `TauCeti.SeibergWitten.SobolevGaugeGroup.ker_periodHom`,
-  `TauCeti.SeibergWitten.SobolevGaugeGroup.connectedComponentOfOne_eq_range_exp`: the kernel of the
-  periods and the identity component are the group of the maps `e^{i f}`.
+* `TauCeti.SeibergWitten.SobolevGaugeGroup.ker_periodHom`: the kernel of the periods is the range of
+  the exponential map.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.decomposition_symm_apply_fst`,
   `TauCeti.SeibergWitten.SobolevGaugeGroup.toAdd_decomposition_symm_apply_snd_fst`,
   `TauCeti.SeibergWitten.SobolevGaugeGroup.exp_decomposition_symm_apply_snd_snd`: the components of
@@ -119,7 +120,7 @@ theorem periodHom_exp (f : Multiplicative (A.sobolevSpace (s + 1))) :
 theorem periodHom_const (z : Circle) : periodHom A s (const A s z) = 1 := by
   rw [const_apply, periodHom_ofSmooth, circlePeriodHom_const]
 
-/-- **The gauge transformations with vanishing periods** are the maps `e^{i f}`. -/
+/-- **The gauge transformations with vanishing periods** are the range of the exponential map. -/
 theorem ker_periodHom : (periodHom A s).ker = (exp A s).range := by
   refine le_antisymm (fun g hg ↦ ?_) ?_
   · obtain ⟨v, f, rfl⟩ := exists_eq_ofSmooth_mul_exp g
@@ -137,14 +138,6 @@ theorem ker_periodHom : (periodHom A s).ker = (exp A s).range := by
 theorem periodHom_surjective [PathConnectedSpace M] : Function.Surjective (periodHom A s) :=
   fun p ↦ (circlePeriodHom_surjective (I := I₀) p).elim fun v hv ↦
     ⟨ofSmooth A s v, (periodHom_ofSmooth v).trans hv⟩
-
-/-- **The identity component of the gauge group** consists of the maps `e^{i f}`, for `f` of class
-`H^(s + 1)`. -/
-theorem connectedComponentOfOne_eq_range_exp :
-    Subgroup.connectedComponentOfOne (SobolevGaugeGroup A s) = (exp A s).range :=
-  (MonoidHom.range_eq_connectedComponentOfOne continuous_exp
-    (by rw [MonoidHom.coe_range]; exact isOpenMap_exp.isOpen_range)
-    (by rw [Subgroup.connectedComponentOfOne_eq_top, top_sup_eq])).symm
 
 variable (A s) in
 /-- **The component group of the gauge group is `Hom(H₁(M; ℤ), ℤ)`**: two gauge transformations of
@@ -284,34 +277,6 @@ private theorem decompositionHom_injective (hu₀ : ∀ j, u j x₀ = 1)
     A.continuousSection_injective hs (hf'.trans (map_zero (A.continuousSection hs)).symm)
   exact Prod.ext rfl (Prod.ext rfl (toAdd_eq_zero.1 (Subtype.ext hf₁)))
 
-/-- **The decomposition map is surjective.** -/
-private theorem decompositionHom_surjective (hu₀ : ∀ j, u j x₀ = 1)
-    (hu : ∀ j, circlePeriodHom I₀ M (u j) = .ofAdd (integralPeriodBasis I₀ M j)) :
-    Function.Surjective (decompositionHom (A := A) hs x₀ u) := by
-  intro g
-  obtain ⟨v, f, rfl⟩ := exists_eq_ofSmooth_mul_exp g
-  obtain ⟨⟨c, m, h⟩, rfl⟩ := (circleMapEquiv x₀ u hu₀ hu).surjective v
-  have hh : (h.toAdd : C^∞⟮I₀, M; ℝ⟯) x₀ = 0 := mem_smoothVanishingIdeal_iff.1 h.toAdd.property
-  -- The value `r` of `f` at the base point moves to the constant factor.
-  set r : ℝ := A.continuousSection hs f x₀
-  let k : A.sobolevSpace (s + 1) :=
-    smoothToSobolev A (s + 1) (h.toAdd : C^∞⟮I₀, M; ℝ⟯) + f -
-      smoothToSobolev A (s + 1) (ContMDiffMap.const r)
-  have hk (x : M) : A.continuousSection hs k x = (h.toAdd : C^∞⟮I₀, M; ℝ⟯) x +
-      A.continuousSection hs f x - r := by
-    simp [k]
-  refine ⟨(c * Circle.exp r, m, .ofAdd ⟨k, ?_⟩), toContinuousMap_injective hs ?_⟩
-  · rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, evalL_apply, hk, hh]
-    simp [r]
-  · ext1 x
-    simp only [decompositionHom_apply, map_mul, mul_apply, toContinuousMap_const_apply,
-      toContinuousMap_ofSmooth_apply, toContinuousMap_exp_apply, toAdd_ofAdd, hk,
-      circleMapEquiv_apply, ContMDiffMap.coe_prod, Finset.prod_apply, ContMDiffMap.coe_zpow,
-      Pi.pow_apply, Circle.exp_sub, Circle.exp_add, div_eq_mul_inv]
-    calc _ = c * (∏ j, u j x ^ m.toAdd j) * Circle.exp ((h.toAdd : C^∞⟮I₀, M; ℝ⟯) x) *
-          Circle.exp (A.continuousSection hs f x) * (Circle.exp r * (Circle.exp r)⁻¹) := by ac_rfl
-      _ = _ := by rw [mul_inv_cancel, mul_one]
-
 omit [PathConnectedSpace M] [AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1)] in
 private theorem continuous_decompositionHom :
     Continuous (decompositionHom (A := A) hs x₀ u) :=
@@ -327,35 +292,46 @@ omit [PathConnectedSpace M] [AddGroup.FG (((singularChains ℤ).obj (.of M)).hom
 with `f` small, and `e^{i f}` is the image of `(e^{i f(x₀)}, 0, f - f(x₀))`. -/
 private theorem isOpenMap_decompositionHom : IsOpenMap (decompositionHom (A := A) hs x₀ u) := by
   refine IsTopologicalGroup.isOpenMap_iff_nhds_one.2 ?_
-  let K : ℝ →L[ℝ] A.sobolevSpace (s + 1) :=
-    (A.ofContMDiffSection (s + 1) ∘ₗ ContMDiffSection.trivialConst I₀ M ∞).toContinuousLinearMap
-  have hK (t : ℝ) (x : M) : A.continuousSection hs (K t) x = t := by
-    simp [K]
-  let P : A.sobolevSpace (s + 1) →L[ℝ] (A.evalL hs x₀).ker :=
-    (A.evalL hs x₀).projKerOfRightInverse K fun t ↦ (A.evalL_apply hs x₀ _).trans (hK t x₀)
   let j : Multiplicative (A.sobolevSpace (s + 1)) → Circle ×
       Multiplicative (Fin (finrank ℝ (deRhamCohomology I₀ M 1)) → ℤ) ×
         Multiplicative (A.evalL hs x₀).ker :=
-    fun f ↦ (Circle.exp (A.evalL hs x₀ f.toAdd), 1, .ofAdd (P f.toAdd))
+    fun f ↦ (Circle.exp (A.evalL hs x₀ f.toAdd), 1, .ofAdd (A.projKerEvalL hs x₀ f.toAdd))
   have hj : Continuous j := (Circle.exp.continuous.comp
     ((A.evalL hs x₀).continuous.comp continuous_toAdd)).prodMk
-      (continuous_const.prodMk (continuous_ofAdd.comp (P.continuous.comp continuous_toAdd)))
+      (continuous_const.prodMk (continuous_ofAdd.comp
+        ((A.projKerEvalL hs x₀).continuous.comp continuous_toAdd)))
   have hj₁ : j 1 = 1 := by
     refine Prod.ext ?_ (Prod.ext rfl (toAdd_eq_zero.1 (Subtype.ext ?_)))
     · simp [j]
-    · simp [j, P]
+    · simp [j]
   have hφ : exp A s = decompositionHom hs x₀ u ∘ j := by
     refine funext fun f ↦ toContinuousMap_injective hs (ContinuousMap.ext fun x ↦ ?_)
-    have hx : A.continuousSection hs (P f.toAdd : A.sobolevSpace (s + 1)) x =
-        A.continuousSection hs f.toAdd x - A.evalL hs x₀ f.toAdd := by
-      rw [ContinuousLinearMap.coe_projKerOfRightInverse_apply, map_sub, Pi.sub_apply, hK]
-    simp [j, decompositionHom_apply, hx]
+    simp [j, decompositionHom_apply]
   calc 𝓝 (1 : SobolevGaugeGroup A s) = Filter.map (exp A s) (𝓝 1) := by
         rw [(isOpenMap_exp (A := A) (s := s)).map_nhds_eq continuous_exp.continuousAt, map_one]
     _ = Filter.map (decompositionHom hs x₀ u) (Filter.map j (𝓝 1)) := by
         rw [hφ, Filter.map_map]
     _ ≤ Filter.map (decompositionHom hs x₀ u) (𝓝 1) :=
         Filter.map_mono (hj₁ ▸ hj.tendsto 1)
+
+/-- **The decomposition map is surjective.** Its range is open, so it contains the identity
+component, which is the kernel of the periods; and it contains elements with arbitrary periods. -/
+private theorem decompositionHom_surjective
+    (hu : ∀ j, circlePeriodHom I₀ M (u j) = .ofAdd (integralPeriodBasis I₀ M j)) :
+    Function.Surjective (decompositionHom (A := A) hs x₀ u) := by
+  intro g
+  have hker : (periodHom A s).ker ≤ (decompositionHom (A := A) hs x₀ u).range := by
+    rw [ker_periodHom, ← connectedComponentOfOne_eq_range_exp]
+    refine Subgroup.connectedComponentOfOne_le_of_isOpen ?_
+    rw [MonoidHom.coe_range]
+    exact (isOpenMap_decompositionHom hs).isOpen_range
+  let p : Circle × Multiplicative (Fin (finrank ℝ (deRhamCohomology I₀ M 1)) → ℤ) ×
+      Multiplicative (A.evalL hs x₀).ker :=
+    (1, .ofAdd ((integralPeriodBasis I₀ M).equivFun (periodHom A s g).toAdd), 1)
+  have hp : periodHom A s g = periodHom A s (decompositionHom hs x₀ u p) := by
+    rw [periodHom_decompositionHom hs hu, toAdd_ofAdd, LinearEquiv.symm_apply_apply, ofAdd_toAdd]
+  obtain ⟨q, hq⟩ := hker ((MonoidHom.div_mem_ker_iff _).2 hp)
+  exact ⟨q * p, by rw [map_mul, hq, div_mul_cancel]⟩
 
 end Decomposition
 
@@ -384,7 +360,7 @@ def decomposition (x₀ : M)
   haveI : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
     addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, CoordinateSpace n) 1
   let e := MulEquiv.ofBijective (decompositionHom (A := A) hs x₀ u)
-    ⟨decompositionHom_injective hs hu₀ hu, decompositionHom_surjective hs hu₀ hu⟩
+    ⟨decompositionHom_injective hs hu₀ hu, decompositionHom_surjective hs hu⟩
   { e with
     continuous_toFun := continuous_decompositionHom hs
     continuous_invFun := e.toEquiv.continuous_symm_iff.2 (isOpenMap_decompositionHom hs) }

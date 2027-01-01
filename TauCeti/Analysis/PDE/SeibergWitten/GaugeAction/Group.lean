@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Circle
 import Mathlib.GroupTheory.NoncommCoprod
+import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Topology.Connected.TypeTags
 
 /-!
 # The Sobolev gauge group of the Seiberg–Witten equations
@@ -22,9 +24,9 @@ class `H^(s + 1)` by this presentation,
 with the quotient topology for the discrete topology on the smooth factor
 (`TauCeti.SeibergWitten.SobolevGaugeGroup`). It is a commutative topological group in which the
 smooth maps embed as an abstract group, and the exponential `f ↦ e^{i f}` is continuous and open; so
-its image is an open subgroup, with the topology coming from `H^(s + 1)`. The description of the
-elements of `G` as functions on `M` is not used here; for `n < 2 (s + 1)` it is
-`TauCeti.SeibergWitten.SobolevGaugeGroup.toContinuousMap`.
+its image is an open subgroup, with the topology coming from `H^(s + 1)`. This image is the identity
+component of `G`. The description of the elements of `G` as functions on `M` is not used here; for
+`n < 2 (s + 1)` it is `TauCeti.SeibergWitten.SobolevGaugeGroup.toContinuousMap`.
 
 The group acts continuously on the configurations `(a, ψ)` of class `H^s`, pairs of a one-form and a
 section of a complex vector bundle `W → M`, by
@@ -49,6 +51,8 @@ The change of `a` is governed by the logarithmic derivative
 
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.ofSmooth_injective`: smooth maps embed.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.isOpenMap_exp`: the exponential map is open.
+* `TauCeti.SeibergWitten.SobolevGaugeGroup.connectedComponentOfOne_eq_range_exp`: the identity
+  component is the range of the exponential map.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.hom_ext`: homomorphisms out of the gauge group are
   determined on the smooth maps and on the maps `e^{i f}`.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.smul_fst`: the action on one-forms.
@@ -239,6 +243,7 @@ theorem continuous_exp : Continuous (exp A s) := by
   exact isOpenQuotientMap_mk.continuous.comp (Continuous.prodMk_right 1)
 
 /-- The exponential of a constant function is a constant gauge transformation. -/
+@[simp]
 theorem exp_smoothToSobolev_const (t : ℝ) :
     exp A s (.ofAdd (smoothToSobolev A (s + 1) (ContMDiffMap.const t))) =
       const A s (Circle.exp t) := by
@@ -265,6 +270,13 @@ theorem isOpenMap_exp : IsOpenMap (exp A s) := by
   refine isOpenQuotientMap_mk.isOpenMap.comp fun U hU ↦ ?_
   rw [← Set.singleton_prod]
   exact (isOpen_discrete _).prod hU
+
+/-- **The identity component of the gauge group** is the range of the exponential map. -/
+theorem connectedComponentOfOne_eq_range_exp :
+    Subgroup.connectedComponentOfOne (SobolevGaugeGroup A s) = (exp A s).range :=
+  (MonoidHom.range_eq_connectedComponentOfOne continuous_exp
+    (by rw [MonoidHom.coe_range]; exact isOpenMap_exp.isOpen_range)
+    (by rw [Subgroup.connectedComponentOfOne_eq_top, top_sup_eq])).symm
 
 /-- **Homomorphisms out of the gauge group.** Commuting homomorphisms on the smooth circle-valued
 maps and on `H^(s + 1)` which agree on `e^{i g}` for smooth `g` glue to one on the gauge group. -/
