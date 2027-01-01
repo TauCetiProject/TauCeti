@@ -89,20 +89,14 @@ theorem isGFinite_rightTranslate [Group G] [ContMDiffMul I ∞ G] {K : Subgroup 
     (y : G × D) :
     Representation.IsGFinite
       ((R).comp ((MonoidHom.inl G D).comp (MulAut.conj y.1 • K).subtype)) (R y f) := by
-  obtain ⟨a, t⟩ := y
-  let π : Representation ℂ K V := (R).comp ((MonoidHom.inl G D).comp K.subtype)
-  let e := (Subgroup.equivSMul (MulAut.conj a) K).symm
-  have := (Representation.isGFinite_iff (π.comp e.toMonoidHom) f).mp
-    (hf.comp e.toMonoidHom)
-  refine Representation.IsGFinite.of_apply_eq (R (a, t))
-    (u := fun u ↦ (π.comp e.toMonoidHom) u f) ?_
-  intro u
-  simp only [π, MonoidHom.comp_apply, MonoidHom.inl_apply, Subgroup.subtype_apply,
-    ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
-  have hu : (e u : G) = (MulAut.conj a)⁻¹ • (u : G) :=
-    Subgroup.equivSMul_symm_apply_coe _ _ _
-  rw [MulEquiv.coe_toMonoidHom, hu, MulAut.smul_def, MulAut.conj_inv_apply, ← mul_assoc,
-    mul_inv_cancel_left]
+  -- `R y` intertwines the action of `K`, pulled back to the conjugate, with that of the conjugate.
+  refine (hf.comp (Subgroup.equivSMul (MulAut.conj y.1) K).symm.toMonoidHom).map
+    (LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (R y) fun u f ↦ ?_)
+  have hu : y * (((Subgroup.equivSMul (MulAut.conj y.1) K).symm u : G), 1) = ((u : G), 1) * y := by
+    have h := Subgroup.equivSMul_symm_apply_coe (MulAut.conj y.1) K u
+    rw [MulAut.smul_def, MulAut.conj_inv_apply] at h
+    ext <;> simp [h, mul_assoc]
+  simpa [← mul_apply_eq_comp, ← map_mul] using congr(R $hu f)
 
 variable [CompleteSpace E] [Group G] [LieGroup I ∞ G]
 

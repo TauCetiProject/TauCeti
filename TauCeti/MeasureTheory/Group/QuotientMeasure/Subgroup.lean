@@ -71,8 +71,6 @@ invariance of a measure `ρ` on `H \ G` is
   the pullbacks of classes in `Lᵖ(H \ G)` are strongly measurable and locally integrable.
 * `Subgroup.exists_eLpNorm_comp_mk_mul_le`: the pullbacks of functions on `H \ G` and their
   translates by elements of a compact set are bounded in `Lᵖ` over compact sets.
-* `Subgroup.continuous_integral_smul_comp_mk_mul`: right convolution by a continuous function of
-  compact support takes locally integrable functions on `H \ G` to continuous functions.
 
 For commutative groups the modular characters are trivial, and the integration formulas with an
 invariant measure on `G` are those of `TauCeti/MeasureTheory/Group/QuotientMeasure/Basic.lean`, with
@@ -428,31 +426,6 @@ theorem exists_eLpNorm_comp_mk_mul_le {E : Type*} [NormedAddCommGroup E] (p : �
     (hL.mul hS).measurableSet (fun x hx ↦ mul_mem_mul hy hx)
     (fun x ↦ u (Quotient.mk (orbitRel H G) x)) p).trans
       (eLpNorm_comp_le_of_map_le_smul measurable_quotient_mk''.aemeasurable hc p)
-
-omit [LocallyCompactSpace H] in
-variable {ρ} in
-/-- For `φ` continuous of compact support on `G` and `u` locally integrable on `H \ G`, the function
-`x ↦ ∫ y, φ y • u (H x y) ∂μ` on `G` is continuous. -/
-theorem continuous_integral_smul_comp_mk_mul {E : Type*} [NormedAddCommGroup E] {𝕜 : Type*}
-    [RCLike 𝕜] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
-    {φ : G → 𝕜} (hφ : Continuous φ) (hφc : HasCompactSupport φ)
-    {u : orbitRel.Quotient H G → E} (hu : LocallyIntegrable u ρ) :
-    Continuous fun x ↦ ∫ y, φ y • u (Quotient.mk (orbitRel H G) (x * y)) ∂μ := by
-  have hu' := H.locallyIntegrable_comp_mk μ hu
-  -- After `y ↦ x⁻¹ y` the variable `x` occurs only in the continuous factor.
-  have h (x : G) : ∫ y, φ y • u (Quotient.mk (orbitRel H G) (x * y)) ∂μ =
-      ∫ y, φ (x⁻¹ * y) • u (Quotient.mk (orbitRel H G) y) ∂μ := by
-    simpa only [inv_mul_cancel_left] using integral_mul_left_eq_self (μ := μ)
-      (fun y ↦ φ (x⁻¹ * y) • u (Quotient.mk (orbitRel H G) y)) x
-  simp_rw [h]
-  refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
-  obtain ⟨C, hC, hxC⟩ := exists_compact_mem_nhds x₀
-  have hK : IsCompact (C * tsupport φ) := hC.mul hφc
-  exact (continuousOn_integral_bilinear_of_locally_integrable_of_compact_support
-    ((ContinuousLinearMap.lsmul ℝ 𝕜).flip) hK (f := fun x y ↦ φ (x⁻¹ * y)) (by fun_prop)
-    (fun x y hx hy ↦ image_eq_zero_of_notMem_tsupport fun h' ↦
-      hy ⟨x, hx, _, h', mul_inv_cancel_left x y⟩)
-    (hu'.integrableOn_isCompact hK)).continuousAt hxC
 
 end Pullback
 

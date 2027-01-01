@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Subspace
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
+import TauCeti.LinearAlgebra.Submodule.Independent
 
 /-!
 # Compact operators commuting with orthogonal projections
@@ -88,8 +89,7 @@ theorem OrthogonalFamily.isInternal_submoduleOf [DecidableEq ι]
       IsCompactOperator T ∧ (∀ i, Commute (V i).starProjection T) ∧ T v = v) :
     DirectSum.IsInternal fun i ↦ (V i).submoduleOf A := by
   refine (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).2
-    ⟨OrthogonalFamily.independent (𝕜 := 𝕜) (.of_pairwise fun i j hij ↦
-      Submodule.isOrtho_iff_inner_eq.2 fun x hx y hy ↦ (hV.isOrtho hij).inner_eq hx hy),
+    ⟨by simpa only [Submodule.submoduleOf] using hV.independent.comap_subtype,
     eq_top_iff.2 fun ⟨v, hv⟩ _ ↦ ?_⟩
   obtain ⟨T, hTc, hT, hTv⟩ := hfix v hv
   obtain ⟨s, hs⟩ := hTc.exists_eq_sum_starProjection hT one_ne_zero (by rw [hTv, one_smul]) hV

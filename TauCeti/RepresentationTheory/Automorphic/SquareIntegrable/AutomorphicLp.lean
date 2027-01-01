@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Weighted
+import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.RepresentationTheory.Continuous.Integrated.Adelic
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
@@ -64,6 +65,8 @@ hence elements of the enveloping algebra that annihilate `f` annihilate it too.
   translation preserve `automorphicLp`.
 * `TauCeti.adelicSmoothFunctions.starProjection_mem_automorphicLp`: orthogonal projections to closed
   invariant subspaces of `L²(Γ \ (G × D))` preserve `automorphicLp`.
+* `TauCeti.adelicSmoothFunctions.mem_leftInvariantMemLp_of_compactSpace`: on a compact quotient every
+  left `Γ`-invariant smooth function of finite level has a class in `Lᵖ`.
 * `TauCeti.adelicSmoothFunctions.mem_automorphicLp_iff_of_compactSpace`: on a compact quotient the
   classes in `automorphicLp` are those of the automorphic forms.
 
@@ -108,6 +111,15 @@ theorem apply_out_op_smul (hf : f ∈ leftInvariant I Γ) (y : G × D)
     f.val (MulOpposite.op y • q).out = f.val (q.out * y) := by
   simpa using (TauCeti.MulAction.apply_smul_out_of_smul_invariant (G := Γ) (F := f.val)
     (fun γ x ↦ mem_leftInvariant_iff.1 hf γ γ.property x) (MulOpposite.op y) q).symm
+
+/-- If `Γ \ (G × D)` is compact, then left `Γ`-invariant smooth functions of finite level are
+bounded. -/
+theorem exists_forall_norm_le_of_compactSpace [CompactSpace (orbitRel.Quotient Γ (G × D))]
+    [ContinuousConstSMul D D] (hf : f ∈ leftInvariant I Γ) : ∃ C, ∀ x, ‖f.val x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := (Γ.isCompact_range_of_forall_mul_eq
+    (fun γ x ↦ mem_leftInvariant_iff.1 hf γ γ.property x)
+    (adelicSmoothFunctions.continuous f)).isBounded.exists_norm_le
+  exact ⟨C, fun x ↦ hC _ (mem_range_self x)⟩
 
 variable [MeasurableSpace G] [MeasurableSpace D] {p : ℝ≥0∞}
   {ν : Measure (orbitRel.Quotient Γ (G × D))}
@@ -266,17 +278,16 @@ theorem isGFinite_toLp_iff {K : Type*} [Monoid K] (j : K →* G × D)
     (f : leftInvariantMemLp I Γ p ν) :
     Representation.IsGFinite ((lpRightTranslation (G × D) ℂ ℂ p ν).toRepresentation.comp j)
         (toLp I Γ p ν f) ↔ Representation.IsGFinite ((rightTranslate I G D).comp j) f.val := by
-  let u (k : K) : leftInvariantMemLp I Γ p ν :=
-    ⟨rightTranslate I G D (j k) f, rightTranslate_mem_leftInvariantMemLp f.property (j k)⟩
-  have h1 (k : K) : (lpRightTranslation (G × D) ℂ ℂ p ν).toRepresentation.comp j k
-      (toLp I Γ p ν f) = toLp I Γ p ν (u k) := by
-    rw [MonoidHom.comp_apply, ContRepresentation.toRepresentation_apply, toLp_rightTranslate]
-  have h2 (k : K) : (rightTranslate I G D).comp j k f.val =
-      (leftInvariantMemLp I Γ p ν).subtype (u k) := by
-    simp [u]
-  simp only [Representation.isGFinite_iff, h1, h2, range_comp', Submodule.span_image,
-    ← Submodule.fg_iff_finiteDimensional, Submodule.fg_map_iff _ toLp_injective,
-    Submodule.fg_map_iff _ (Submodule.subtype_injective _)]
+  let S : Subrepresentation ((rightTranslate I G D).comp j) :=
+    ⟨leftInvariantMemLp I Γ p ν, fun k _ hf ↦ rightTranslate_mem_leftInvariantMemLp hf (j k)⟩
+  let T : S.toRepresentation.IntertwiningMap
+      ((lpRightTranslation (G × D) ℂ ℂ p ν).toRepresentation.comp j) :=
+    LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (toLp I Γ p ν) fun k f ↦
+      toLp_rightTranslate (j k) f
+  -- Instance search does not find this within its limits.
+  let _ : AddCommGroup S.toSubmodule := Submodule.addCommGroup _
+  exact ⟨fun h ↦ (S.isGFinite_toRepresentation_iff f).1 (.of_injective T toLp_injective h),
+    fun h ↦ ((S.isGFinite_toRepresentation_iff f).2 h).map T⟩
 
 end Translation
 
@@ -468,12 +479,11 @@ private theorem exists_mem_leftInvariantLevel_of_levelOperator_eq (hp : p ≠ �
   set Φ : AdelicTestFunction I G D := levelTestFunction J hJ α with hΦ
   let F (x : G × D) : ℂ := ∫ y, AdelicTestFunction.toFunction I G D Φ y *
     u (Quotient.mk (orbitRel Γ (G × D)) (x * y)) ∂(haar : Measure G).prod haar
-  have hFc : Continuous F := by
-    have : LocallyCompactSpace (orbitRel.Quotient Γ (G × D)) :=
-      isOpenQuotientMap_quotientMk.locallyCompactSpace
-    exact Γ.continuous_integral_smul_comp_mk_mul _ (AdelicTestFunction.continuous_toFunction Φ)
+  have hFc : Continuous F :=
+    continuous_integral_smul_apply_mul_of_hasCompactSupport
+      (AdelicTestFunction.continuous_toFunction Φ)
       (AdelicTestFunction.hasCompactSupport_toFunction Φ)
-      ((Lp.memLp u).locallyIntegrable Fact.out)
+      (Γ.locallyIntegrable_coeFn_Lp_comp_mk _ u)
   have hFΓ (γ : G × D) (hγ : γ ∈ Γ) (x : G × D) : F (γ * x) = F x := by
     simp only [F, mul_assoc, Γ.orbitRel_mk_mul_of_mem hγ]
   have hFJ (x : G) (t : D) (j : D) (hj : j ∈ J) : F (x, t * j) = F (x, t) := by
@@ -636,39 +646,34 @@ end Intertwining
 
 section CompactSpace
 
-variable [LieGroup I ∞ G] [CompleteSpace E] [IsTopologicalGroup D]
-  [CompactSpace (orbitRel.Quotient Γ (G × D))]
+variable [CompactSpace (orbitRel.Quotient Γ (G × D))]
+
+/-- If `Γ \ (G × D)` is compact, then every left `Γ`-invariant smooth function of finite level, in
+particular every automorphic form, has a class in `Lᵖ`, for a finite measure. -/
+theorem mem_leftInvariantMemLp_of_compactSpace [ContinuousConstSMul D D]
+    [OpensMeasurableSpace G] [OpensMeasurableSpace D] [SecondCountableTopologyEither G D]
+    [IsFiniteMeasure ν] (hf : f ∈ leftInvariant I Γ) : f ∈ leftInvariantMemLp I Γ p ν := by
+  have hm : Measurable fun q : orbitRel.Quotient Γ (G × D) ↦ f.val q.out :=
+    measurable_from_quotient.2 <| by
+      simpa only [Function.comp_def, Quotient.mk''_eq_mk, apply_out_mk hf] using
+        (adelicSmoothFunctions.continuous f).measurable
+  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_compactSpace hf
+  exact mem_leftInvariantMemLp_iff.2
+    ⟨hf, .of_bound hm.aestronglyMeasurable C (.of_forall fun q ↦ hC q.out)⟩
 
 /-- If `Γ \ (G × D)` is compact, then the classes in `automorphicLp` are the classes of the
 automorphic forms. The height is arbitrary, because left `Γ`-invariant continuous functions are
 bounded. -/
-theorem mem_automorphicLp_iff_of_compactSpace {K : Subgroup G} (height : G × D → ℝ)
+theorem mem_automorphicLp_iff_of_compactSpace [LieGroup I ∞ G] [CompleteSpace E]
+    [IsTopologicalGroup D] {K : Subgroup G} (height : G × D → ℝ)
     {u : Lp ℂ p ν} : u ∈ automorphicLp I Γ p ν K ↔
       ∃ f : adelicSmoothFunctions I G D, IsAutomorphicForm Γ K height f ∧
         u =ᵐ[ν] fun q ↦ f.val q.out := by
   rw [mem_automorphicLp_iff]
   refine ⟨fun ⟨f, hf, hK, hZ, hu⟩ ↦ ⟨f, ⟨hf, hK, hZ, ?_⟩, hu⟩,
     fun ⟨f, hf, hu⟩ ↦ ⟨f, hf.left, hf.compactFinite, hf.centerFinite, hu⟩⟩
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (Γ.continuous_apply_out_of_forall_mul_eq (fun γ x ↦ mem_leftInvariant_iff.1 hf γ γ.property x)
-      (adelicSmoothFunctions.continuous f)).continuousOn
-  exact .of_bounded fun x ↦ apply_out_mk hf x ▸ hC (Quotient.mk (orbitRel Γ (G × D)) x) (mem_univ _)
-
-/-- On a compact quotient every automorphic form has a class in `Lᵖ`, for a finite measure. -/
-theorem IsAutomorphicForm.mem_leftInvariantMemLp [OpensMeasurableSpace G] [OpensMeasurableSpace D]
-    [SecondCountableTopologyEither G D] [IsFiniteMeasure ν] {K : Subgroup G} {height : G × D → ℝ}
-    (hf : IsAutomorphicForm Γ K height f) :
-    f ∈ leftInvariantMemLp I Γ p ν := by
-  have hm : Measurable fun q : orbitRel.Quotient Γ (G × D) ↦ f.val q.out :=
-    measurable_from_quotient.2 <| by
-      simpa only [Function.comp_def, Quotient.mk''_eq_mk, apply_out_mk hf.left] using
-        (adelicSmoothFunctions.continuous f).measurable
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (Γ.continuous_apply_out_of_forall_mul_eq
-      (fun γ x ↦ mem_leftInvariant_iff.1 hf.left γ γ.property x)
-      (adelicSmoothFunctions.continuous f)).continuousOn
-  exact mem_leftInvariantMemLp_iff.2 ⟨hf.left,
-    .of_bound hm.aestronglyMeasurable C (.of_forall fun q ↦ hC q (mem_univ _))⟩
+  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_compactSpace hf
+  exact .of_bounded hC
 
 end CompactSpace
 

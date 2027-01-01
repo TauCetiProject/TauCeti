@@ -208,7 +208,6 @@ end Group
 section Compactness
 
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [WeaklyLocallyCompactSpace G]
   [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedSpace ℝ V]
   [CompleteSpace V] (π : ContRepresentation 𝕜 G V) (hπ : ∀ v, Continuous fun g ↦ π g v)
 
@@ -218,6 +217,9 @@ continuous. -/
 theorem continuous_comp_integratedOperatorCc (m : Measure G)
     [IsFiniteMeasureOnCompacts m] [m.IsMulLeftInvariant] (f : C_c(G, 𝕜)) :
     Continuous fun h ↦ (π h : V →L[𝕜] V) ∘L integratedOperatorCc π hπ m f := by
+  obtain hf | _ := f.hasCompactSupport.eq_zero_or_locallyCompactSpace_of_group f.continuous
+  · obtain rfl : f = 0 := DFunLike.coe_injective hf
+    simp [continuous_const]
   let t (h : G) : C_c(G, 𝕜) := ⟨⟨fun g ↦ f (h⁻¹ * g), by fun_prop⟩,
     f.hasCompactSupport.comp_homeomorph (Homeomorph.mulLeft h⁻¹)⟩
   have ht (h g : G) : t h g = f (h⁻¹ * g) := rfl
