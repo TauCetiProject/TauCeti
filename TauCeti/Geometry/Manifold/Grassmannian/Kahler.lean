@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Grassmannian.Plucker
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Kahler
 
-import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
-
 /-!
 # The Kähler form of the complex Grassmannian
 
@@ -49,10 +47,8 @@ theorem _root_.Equiv.isKahler_pluckerKahlerForm (d : Set.powersetCard (Fin N) r 
         (finiteGrassmannian ℂ r N)) := by
   rw [d.pluckerKahlerForm_def]
   have h := (d.isSmoothEmbedding_reindex_pluckerMap (𝕜 := ℂ) ∞).isImmersion
-  have hd := h.contMDiff.mdifferentiable (by simp)
-  refine (ComplexProjectiveSpace.isKahler_projectivizationFubiniStudyForm m)
-    |>.mpullback_ofComplexManifold (d.contMDiff_reindex_pluckerMap_real ∞) hd fun V ↦ ?_
-  have hinj := TauCeti.injective_mfderiv_restrictScalars ℝ (h.mfderiv_injective (by simp) V)
-  rwa [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at hinj
+  exact (ComplexProjectiveSpace.isKahler_projectivizationFubiniStudyForm m)
+    |>.mpullback_ofComplexManifold_of_injective_mfderiv (h.contMDiff.mdifferentiable (by simp))
+      (h.mfderiv_injective (by simp))
 
 end TauCeti.finiteGrassmannian

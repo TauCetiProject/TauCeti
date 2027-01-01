@@ -31,6 +31,8 @@ morphisms of comodules.
 
 ## Main results
 
+* `TauCeti.Subcomodule.exists_hom_forall_mem_iff`: a subcomodule of a product that projects
+  bijectively onto the first factor is the graph of a morphism.
 * `TauCeti.Subcomodule.exists_bijective_forall_mem_iff`: a subcomodule of a product of two simple
   comodules containing `(m, n)` but not `(m, 0)` is the graph of an isomorphism, which takes `m`
   to `n`.
@@ -67,6 +69,25 @@ private theorem bijective_comp_subtype {P Q : Type*} [AddCommGroup P] [Module R 
   · simpa only [Comodule.Hom.comp_apply, subtype_apply, Comodule.Hom.zero_apply]
       using congr($h ⟨w, hw⟩)
 
+/-- **A subcomodule of a product that projects bijectively onto the first factor is the graph of a
+morphism.** For every `m : M` there is exactly one `n : N` with `(m, n) ∈ W`, and `m ↦ n` is a
+morphism of comodules. -/
+theorem exists_hom_forall_mem_iff {W : Subcomodule R C (M × N)}
+    (hW : Function.Bijective ((Comodule.prodFst (R := R) (C := C)).comp W.subtype)) :
+    ∃ g : Comodule.Hom R C M N, ∀ p : M × N, p ∈ W ↔ g p.1 = p.2 := by
+  refine ⟨(Comodule.prodSnd.comp W.subtype).comp ((Comodule.prodFst.comp W.subtype).inverse hW),
+    fun p ↦ ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩⟩
+  · have h := Comodule.Hom.inverse_apply_apply (Comodule.prodFst.comp W.subtype) hW ⟨p, hp⟩
+    rw [Comodule.Hom.comp_apply, subtype_apply, Comodule.prodFst_apply] at h
+    rw [Comodule.Hom.comp_apply, h, Comodule.Hom.comp_apply, subtype_apply,
+      Comodule.prodSnd_apply]
+  · have h := Comodule.Hom.apply_inverse_apply (Comodule.prodFst.comp W.subtype) hW p.1
+    rw [Comodule.Hom.comp_apply, subtype_apply, Comodule.prodFst_apply] at h
+    rw [Comodule.Hom.comp_apply, Comodule.Hom.comp_apply, subtype_apply,
+      Comodule.prodSnd_apply] at hp
+    rw [← Prod.ext h hp]
+    exact Subtype.property _
+
 /-- **Goursat's lemma for simple comodules.** Let `W` be a subcomodule of the product `M × N` of
 two simple comodules. If `W` contains `(m, n)` but not `(m, 0)`, then `W` is the graph of a
 bijective comodule morphism `M → N`, which therefore takes `m` to `n`. -/
@@ -99,17 +120,13 @@ theorem exists_bijective_forall_mem_iff [IsSimpleOrder (Subcomodule R C M)]
   -- Both projections of `W` are injective and nonzero, hence bijective.
   have h₁ := bijective_comp_subtype Comodule.prodFst hfst hW (by rwa [Comodule.prodFst_apply])
   have h₂ := bijective_comp_subtype Comodule.prodSnd hsnd hW (by rwa [Comodule.prodSnd_apply])
-  refine ⟨(Comodule.prodSnd.comp W.subtype).comp ((Comodule.prodFst.comp W.subtype).inverse h₁),
-    h₂.comp (Comodule.Hom.inverse_bijective _ h₁), fun p ↦ ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩⟩
-  · have h := Comodule.Hom.inverse_apply_apply (Comodule.prodFst.comp W.subtype) h₁ ⟨p, hp⟩
-    rw [Comodule.Hom.comp_apply, subtype_apply, Comodule.prodFst_apply] at h
-    rw [Comodule.Hom.comp_apply, h, Comodule.Hom.comp_apply, subtype_apply,
-      Comodule.prodSnd_apply]
-  · have h := Comodule.Hom.apply_inverse_apply (Comodule.prodFst.comp W.subtype) h₁ p.1
-    rw [Comodule.Hom.comp_apply, subtype_apply, Comodule.prodFst_apply] at h
-    rw [Comodule.Hom.comp_apply, Comodule.Hom.comp_apply, subtype_apply,
-      Comodule.prodSnd_apply] at hp
-    rw [← Prod.ext h hp]
-    exact Subtype.property _
+  obtain ⟨g, hg⟩ := exists_hom_forall_mem_iff h₁
+  have hgsnd : g.comp (Comodule.prodFst.comp W.subtype) = Comodule.prodSnd.comp W.subtype :=
+    Comodule.Hom.ext fun w ↦ by
+      simpa only [Comodule.Hom.comp_apply, subtype_apply, Comodule.prodFst_apply,
+        Comodule.prodSnd_apply] using (hg w).mp w.property
+  refine ⟨g, (Function.Bijective.of_comp_iff g h₁).mp ?_, hg⟩
+  rw [← Comodule.Hom.coe_comp, hgsnd]
+  exact h₂
 
 end TauCeti.Subcomodule

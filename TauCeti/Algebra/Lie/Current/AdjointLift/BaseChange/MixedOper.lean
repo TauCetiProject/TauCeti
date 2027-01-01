@@ -30,7 +30,7 @@ corrections satisfy the corresponding identity
 `D_ξ (b (g, η)) - D_η (b (g, ξ)) + [b (g, ξ), b (g, η)] = b (g, ⟦ξ, η⟧) + (g c - c)`
 
 on the nose, and not only up to the center
-(`TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_lie`).
+(`TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_lie_specialLinear`).
 
 Let `e, f : S` have square zero, for instance the two generators of `K[e, f] / (e², f²)`. This file
 deduces from the identity that restricting `S ⊗[K] Û`-modules successively along
@@ -116,7 +116,8 @@ theorem isLeftLinear_mixedRestrictionIsoOfLieEq_operSpecialLinear_hom
       c hc).hom (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) := by
   rw [leftLinearRestrictScalarsOperSpecialLinear_def]
   exact derivationLieAlgebra.isLeftLinear_mixedRestrictionIsoOfLieEq_hom he hf _ _ _ _ _ _
-    fun g ↦ (congrArg _ (Ring.lie_def _ _)).trans (baseChangeLoopOperCorrection_lie h hc g)
+    fun g ↦ (congrArg _ (Ring.lie_def _ _)).trans
+      (baseChangeLoopOperCorrection_lie_specialLinear h hc g)
 
 local notation "𝔤" => Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K n))
 -- The Koszul bracket of continuous differentials on opers, for the Poisson bracket which
