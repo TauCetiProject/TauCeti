@@ -16,11 +16,13 @@ import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.KrullDimension.DimensionInequality
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.RingTheory.Localization.AtPrime.FractionRing
 import TauCeti.RingTheory.Valuation.Abhyankar
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Composite.ResidueField
 import TauCeti.RingTheory.Valuation.Height
 import TauCeti.RingTheory.Valuation.RationalRank
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The Abhyankar inequality for Noetherian local domains
@@ -48,8 +50,9 @@ the composite `W ∘ O` of a proper nontrivial coarsening `W` with a valuation s
 The centre `p` of `W` on `R` is nonzero, `W` dominates `R_p`, and the valuation subring `U` of
 `κ(p)` induced by `O` dominates `R ⧸ p` (`ValuationSubring.Dominates.comap_dominates_quotient`).
 Rational rank is additive along the composite, the Abhyankar inequality for the extension
-`κ_W / κ(p)` (`Valuation.HasExtension.rank_valueGroup_add_trdeg_le_rank_add_trdeg`) bounds
-`rr(Γ_O) + trdeg(κ_O / κ_U)` by `rr(Γ_U) + trdeg(κ_W / κ(p))`, and `ht p + dim (R ⧸ p) ≤ dim R`. If
+`κ_W / κ(p)` (`Valuation.HasExtension.rank_valueGroup_add_trdeg_le_rank_valueGroup_add_trdeg`)
+bounds `rr(Γ_O) + trdeg(κ_O / κ_U)` by `rr(Γ_U) + trdeg(κ_W / κ(p))`, and
+`ht p + dim (R ⧸ p) ≤ dim R`. If
 `p ≠ 𝔪`, both `R_p` and `R ⧸ p` have smaller dimension than `R`. If `p = 𝔪`, then `κ_W` is
 transcendental over `κ(𝔪)`, since `O` contains the image of `κ(𝔪)` and is not all of `κ_W`, so the
 first case applies to `W` on `R_𝔪`.
@@ -226,6 +229,13 @@ namespace ValuationSubring
 
 universe u
 
+/-- A surjective local homomorphism induces a surjective map of residue fields. -/
+private theorem residueField_map_surjective {A B : Type*} [CommRing A] [IsLocalRing A]
+    [CommRing B] [IsLocalRing B] {f : A →+* B} [IsLocalHom f] (hf : Function.Surjective f) :
+    Function.Surjective (ResidueField.map f) := fun y ↦ by
+  obtain ⟨a, rfl⟩ := (residue_surjective.comp hf) y
+  exact ⟨residue A a, ResidueField.map_residue f a⟩
+
 /-- Let `V = W ∘ O` dominate the local ring `R`, where `O` is the valuation subring of a valuation
 `v` of `κ_W`, and let `W` be centred at `p` on `R`. If the valuation subring `U` of `κ(p)` induced
 by `v` dominates `R ⧸ p`, then `trdeg(κ_V / κ_R) = trdeg(κ_U / κ_{R ⧸ p}) + trdeg(κ_O / κ_U)`: the
@@ -265,11 +275,8 @@ private theorem trdeg_residueField_comapResidue_eq {K R : Type u} [Field K]
   have : IsScalarTower (ResidueField R)
       (ResidueField (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring)
       (ResidueField v.valuationSubring) := .of_algebraMap_eq' rfl
-  have : Algebra.IsAlgebraic (ResidueField R) (ResidueField (R ⧸ p)) := ⟨fun y ↦ by
-    obtain ⟨x, rfl⟩ := residue_surjective y
-    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [← ResidueField.map_residue]
-    exact isAlgebraic_algebraMap (R := ResidueField R) (residue R r)⟩
+  have : Algebra.IsIntegral (ResidueField R) (ResidueField (R ⧸ p)) :=
+    Algebra.isIntegral_of_surjective (residueField_map_surjective Ideal.Quotient.mk_surjective)
   -- The isomorphism `κ_V ≅ κ_O` is compatible with the maps from `κ_R`.
   have hcomm (x : ResidueField R) : residueFieldComapResidueEquiv v.valuationSubring
       (algebraMap (ResidueField R) _ x) = algebraMap (ResidueField R) _ x := by
@@ -326,7 +333,7 @@ private theorem rank_valueGroup_add_trdeg_le_of_isCenteredAt {K R : Type u} [Fie
   -- The Abhyankar inequality for the extension `κ_W / κ(p)`, valued by `v` over `U`.
   have : (v.comap (algebraMap p.ResidueField (ResidueField W))).HasExtension v :=
     ⟨Valuation.IsEquiv.refl⟩
-  have hA := Valuation.HasExtension.rank_valueGroup_add_trdeg_le_rank_add_trdeg
+  have hA := Valuation.HasExtension.rank_valueGroup_add_trdeg_le_rank_valueGroup_add_trdeg
     (v.comap (algebraMap p.ResidueField (ResidueField W))) v
   -- Additivity of the rational rank along the composite.
   have hrank := congrArg Cardinal.toENat (rank_valueGroup_comapResidue v.valuationSubring)
@@ -369,26 +376,6 @@ private theorem rank_valueGroup_add_trdeg_le_of_abhyankarBelow_of_trdeg_ne_zero 
   obtain ⟨_, _, _⟩ := ((dominates_iff_le_toLocalSubring S).mpr hSV).exists_isLocalHom_algebraMap
   exact le_trans (WithBot.coe_le_coe.mpr le_self_add) (IH V S.toSubring (hS.trans h))
 
-/-- A valuation subring `V` whose value group is not archimedean is the composite of a proper
-coarsening `W ≠ ⊤` with a proper valuation subring of `κ_W`. -/
-private theorem exists_comapResidue_eq_of_not_mulArchimedean {K : Type u} [Field K]
-    {V : ValuationSubring K} (harch : ¬MulArchimedean V.ValueGroupˣ) :
-    ∃ (W : ValuationSubring K) (Γ : Type u) (_ : LinearOrderedCommGroupWithZero Γ)
-      (v : Valuation (ResidueField W) Γ), W ≠ ⊤ ∧ v.valuationSubring ≠ ⊤ ∧
-        W.comapResidue v.valuationSubring = V := by
-  obtain ⟨W, hVW, hWtop⟩ : ∃ W : ValuationSubring K, V < W ∧ W ≠ ⊤ := by
-    obtain ⟨H, hH⟩ : ∃ H : TauCeti.ConvexSubgroup V.ValueGroupˣ, ¬(H = ⊥ ∨ H = ⊤) := by
-      by_contra! h
-      exact harch (TauCeti.ConvexSubgroup.mulArchimedean_iff_forall_eq_bot_or_eq_top.mpr h)
-    push Not at hH
-    refine ⟨V.ofConvexSubgroup H, ?_,
-      fun h ↦ hH.2 (V.ofConvexSubgroup_injective (h.trans V.ofConvexSubgroup_top.symm))⟩
-    simpa using V.ofConvexSubgroup_strictMono (bot_lt_iff_ne_bot.mpr hH.1)
-  refine ⟨W, _, inferInstance, (W.mapResidue hVW.le).valuation, hWtop, fun h ↦ hVW.ne ?_, ?_⟩
-  · rw [valuationSubring_valuation] at h
-    rw [← comapResidue_mapResidue hVW.le, h, comapResidue_top]
-  · rw [valuationSubring_valuation, comapResidue_mapResidue]
-
 /-- The step at the centre `p` of the coarsening `W`: under the inductive hypothesis, `W` dominates
 `R_p`, the map `κ(p) → κ_W` it induces is the embedding `IsCenteredAt.residueFieldMap`, and
 `rr(Γ_W) + trdeg(κ_W / κ(p)) ≤ ht p`. -/
@@ -407,13 +394,6 @@ private theorem exists_rank_valueGroup_add_trdeg_le_height {K R : Type u} [Field
   have : IsDomain R := IsDomain.of_faithfulSMul R K
   -- The localization `R_p`, with fraction field `K`, dominated by `W`.
   let Rp := Localization.AtPrime p
-  have hunit (y : p.primeCompl) : IsUnit (algebraMap R K y) :=
-    (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-      (mem_nonZeroDivisors_of_ne_zero fun h ↦ y.property (by rw [h]; exact p.zero_mem))).isUnit
-  let : Algebra Rp K := (IsLocalization.lift hunit).toAlgebra
-  have : IsScalarTower R Rp K := .of_algebraMap_eq fun r ↦ (IsLocalization.lift_eq hunit r).symm
-  have : IsFractionRing Rp K :=
-    IsFractionRing.isFractionRing_of_isDomain_of_isLocalization p.primeCompl Rp K
   obtain ⟨_, _, _⟩ := (hp.dominates_of_isLocalization Rp).exists_isLocalHom_algebraMap
   -- The map `κ(p) → κ_W` induced by `R_p → W` is the embedding of the residue field at the centre.
   have hf : algebraMap p.ResidueField (ResidueField W) = hp.residueFieldMap := by
@@ -468,12 +448,7 @@ private theorem rank_valueGroup_add_trdeg_le_of_abhyankarBelow_of_comapResidue {
   have hp : W.IsCenteredAt p := W.isCenteredAt_centerIdeal hRW
   have : p.IsPrime := hp.isPrime
   have hp0 : p ≠ ⊥ := by
-    obtain ⟨x, hx⟩ : ∃ x, x ∉ W := by
-      by_contra! h
-      exact hW (top_unique fun x _ ↦ h x)
-    have : W.valuation.IsNontrivial :=
-      ⟨x, fun h0 ↦ hx ((W.valuation_le_one_iff x).mp (h0 ▸ zero_le_one)),
-        fun h1 ↦ hx ((W.valuation_le_one_iff x).mp h1.le)⟩
+    have : W.valuation.IsNontrivial := not_not.mp (mt W.eq_top_iff.mpr hW)
     exact Valuation.centerIdeal_ne_bot hRW
   -- The inequality for `W` on `R_p`.
   obtain ⟨_, hf, h1⟩ := exists_rank_valueGroup_add_trdeg_le_height IH v hO hV hp
@@ -481,9 +456,7 @@ private theorem rank_valueGroup_add_trdeg_le_of_abhyankarBelow_of_comapResidue {
   have : IsLocalRing (R ⧸ p) := .of_surjective' _ Ideal.Quotient.mk_surjective
   have hU : (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring =
       v.valuationSubring.comap hp.residueFieldMap := by
-    ext x
-    rw [Valuation.mem_valuationSubring_iff, Valuation.comap_apply, mem_comap, hf,
-      Valuation.mem_valuationSubring_iff]
+    rw [Valuation.valuationSubring_comap, hf]
   obtain ⟨_, _, _⟩ := (hU ▸ hV.comap_dominates_quotient hp :
     (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring.Dominates
       (R ⧸ p)).exists_isLocalHom_algebraMap
@@ -514,8 +487,10 @@ private theorem rank_valueGroup_add_trdeg_le_of_abhyankarBelow {K : Type u} [Fie
   by_cases harch : MulArchimedean V.ValueGroupˣ
   · rw [not_not.mp htr, map_zero, add_zero]
     exact (dominates_iff_isLocalHom.mpr inferInstance).rank_valueGroup_le_ringKrullDim
-  obtain ⟨W, Γ, _, v, hW, hO, rfl⟩ := exists_comapResidue_eq_of_not_mulArchimedean harch
-  exact rank_valueGroup_add_trdeg_le_of_abhyankarBelow_of_comapResidue IH v hW hO
+  obtain ⟨W, O, hW, hO, hV⟩ := exists_comapResidue_eq_of_not_mulArchimedean harch
+  rw [← O.valuationSubring_valuation] at hO hV
+  subst hV
+  exact rank_valueGroup_add_trdeg_le_of_abhyankarBelow_of_comapResidue IH O.valuation hW hO
 
 /-- The Abhyankar inequality for local rings, for `R` and `K` in one universe and by strong
 induction on an upper bound `n` for the dimension of `R`. -/
@@ -570,13 +545,8 @@ theorem rank_valueGroup_add_trdeg_le_ringKrullDim {K : Type*} [Field K] (V : Val
       ResidueField.map_residue]
     congr 1
     simp
-  have : Algebra.IsAlgebraic (ResidueField R) (ResidueField R') := ⟨fun y ↦ by
-    obtain ⟨y, rfl⟩ := residue_surjective y
-    obtain ⟨r, rfl⟩ := e.surjective y
-    have : residue R' (e r) = algebraMap (ResidueField R) (ResidueField R') (residue R r) :=
-      (ResidueField.map_residue (e : R →+* R') r).symm
-    rw [this]
-    exact isAlgebraic_algebraMap (residue R r)⟩
+  have : Algebra.IsIntegral (ResidueField R) (ResidueField R') :=
+    Algebra.isIntegral_of_surjective (ResidueField.mapEquiv e).surjective
   rw [← TauCeti.trdeg_eq_of_isAlgebraic_base (R := ResidueField R) (S := ResidueField R'),
     ringKrullDim_eq_of_ringEquiv e]
   -- `R'` has finite dimension `n`, and the inequality holds in the universe of `K`.

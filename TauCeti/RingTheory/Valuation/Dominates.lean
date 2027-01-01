@@ -203,17 +203,13 @@ theorem _root_.Ideal.exists_valuationSubring_algHom_isUnit_iff {H L : Type*} [Co
       (∀ h, (x h : L) = algebraMap H L h) ∧ ∀ h, IsUnit (x h) ↔ h ∉ P := by
   obtain ⟨V, hV⟩ := P.exists_valuationSubring_isCenteredAt hP
   have hVR : V.Dominates R := hV.under.dominates_iff.mpr (P.over_def (maximalIdeal R)).symm
-  let : Algebra R V :=
-    ((algebraMap R L).codRestrict V hVR.isCenteredAt.algebraMap_mem).toAlgebra
-  have hRV (r : R) : ((algebraMap R V r : V) : L) = algebraMap R L r := by
-    rw [RingHom.algebraMap_toAlgebra, RingHom.codRestrict_apply]
-  have : IsScalarTower R V L := .of_algebraMap_eq fun r ↦ (hRV r).symm
+  obtain ⟨_, _, hl⟩ := hVR.exists_isLocalHom_algebraMap
   let x : H →ₐ[R] V :=
     { (algebraMap H L).codRestrict V hV.algebraMap_mem with
       commutes' r := Subtype.ext <| (IsScalarTower.algebraMap_apply R H L r).symm.trans
-        (hRV r).symm }
+        (IsScalarTower.algebraMap_apply R V L r) }
   have hx (h : H) : (x h : L) = algebraMap H L h := RingHom.codRestrict_apply _ _ _ h
-  refine ⟨V, inferInstance, inferInstance, dominates_iff_isLocalHom.mp hVR, x, hx, fun h ↦ ?_⟩
+  refine ⟨V, inferInstance, inferInstance, hl, x, hx, fun h ↦ ?_⟩
   rw [← hV.algebraMap_mem_nonunits_iff, ← hx, coe_mem_nonunits_iff, mem_maximalIdeal,
     _root_.mem_nonunits_iff, not_not]
 
