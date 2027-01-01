@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Density for irreducible representations of arbitrary dimension
@@ -38,10 +39,8 @@ theorem IsIrreducible.exists_forall_mem_asAlgebraHom_apply_eq (hρ : ρ.IsIrredu
     (s : Finset V) : ∃ a : k[G], ∀ v ∈ s, ρ.asAlgebraHom a v = f v := by
   classical
   have : ρ.IsIrreducible := hρ
-  have h : Function.Surjective (algebraMap k (Module.End k[G] ρ.asModule)) := fun g ↦ by
-    obtain ⟨c, hc⟩ := hEnd ((IntertwiningMap.equivAlgEnd (ρ := ρ)).symm g)
-    exact ⟨c, by rw [← AlgEquiv.commutes (IntertwiningMap.equivAlgEnd (ρ := ρ)) c, hc,
-      AlgEquiv.apply_symm_apply]⟩
+  have h : Function.Surjective (algebraMap k (Module.End k[G] ρ.asModule)) :=
+    IntertwiningMap.algebraMap_end_asModule_surjective_iff.2 hEnd
   -- As the endomorphisms are scalars, `f` is linear over them.
   let T := (ρ.asModuleEquiv.symm.conj f).extendScalarsOfSurjective h
   obtain ⟨a, ha⟩ := jacobson_density T (s.image ρ.asModuleEquiv.symm)
