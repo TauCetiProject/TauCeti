@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
+import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 
@@ -24,12 +26,16 @@ has a Stieltjes measure `d|f| = stieltjesMeasureOfMono |f|`. This file computes 
 and `f b`.
 
 For a monotone right-continuous real function `f`, the total mass of the Stieltjes measure
-`stieltjesMeasureOfMono f` is the total variation of `f`.
+`stieltjesMeasureOfMono f` is the total variation of `f`. Consequently, integrating a function
+bounded by `1` against this measure gives a function of `t`, the integral over `(a, t]`, whose total
+variation is at most that of `f`.
 
 ## Main statements
 
 * `Monotone.stieltjesMeasureOfMono_univ_eq_eVariationOn`: the total mass of the Stieltjes measure of
   a monotone right-continuous function is its total variation, finite or not.
+* `Monotone.eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le`: the total variation of
+  `t ↦ ∫ s in Ioc a t, g s ∂df` is at most that of `f`, if `‖g‖ ≤ 1` almost everywhere.
 * `LocallyBoundedVariationOn.stieltjesMeasureOfMono_variationOnFromTo_Ioc`: the mass of `(a, b]`
   is `ENNReal.ofReal (|f| b - |f| a)`, that is `|f| b - |f| a` if `a ≤ b` and `0` otherwise.
 * `LocallyBoundedVariationOn.edist_le_stieltjesMeasureOfMono_variationOnFromTo`: for `a ≤ b`,
@@ -61,6 +67,22 @@ theorem Monotone.stieltjesMeasureOfMono_univ_eq_eVariationOn {R : Type*} [Linear
     exact iSup_le fun n ↦ (h_Ioc _ _).trans_le (eVariationOn.mono f inter_subset_left)
   · rw [eVariationOn.eq_biSup_inter_Icc]
     exact iSup₂_le fun p _ ↦ (h_Ioc _ _).symm.trans_le (measure_mono (subset_univ _))
+
+/-- Integrating a function bounded by `1` against the Stieltjes measure of a monotone
+right-continuous function `f` does not increase the total variation: that of
+`t ↦ ∫ s in Ioc a t, g s ∂df` is at most that of `f`. Both may be infinite. -/
+theorem Monotone.eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le {R E : Type*} [LinearOrder R]
+    [TopologicalSpace R] [OrderTopology R] [MeasurableSpace R] [BorelSpace R]
+    [SecondCountableTopology R] [CompactIccSpace R] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : R → ℝ} (hf : Monotone f) (hf_rc : IsRightContinuous f) {g : R → E}
+    (hg : AEStronglyMeasurable g (stieltjesMeasureOfMono f))
+    (hg_le : ∀ᵐ s ∂stieltjesMeasureOfMono f, ‖g s‖ ≤ 1) (a : R) :
+    eVariationOn (fun t ↦ ∫ s in Ioc a t, g s ∂stieltjesMeasureOfMono f) univ
+      ≤ eVariationOn f univ := by
+  refine (eVariationOn_integral_Ioc_le_lintegral fun _ ↦ hg.restrict).trans ?_
+  rw [← hf.stieltjesMeasureOfMono_univ_eq_eVariationOn hf_rc, ← lintegral_one]
+  refine (setLIntegral_le_lintegral _ _).trans (lintegral_mono_ae (hg_le.mono fun s hs ↦ ?_))
+  rwa [← ofReal_norm, ENNReal.ofReal_le_one]
 
 namespace LocallyBoundedVariationOn
 

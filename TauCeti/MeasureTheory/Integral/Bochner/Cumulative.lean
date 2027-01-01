@@ -95,9 +95,10 @@ theorem IntegrableOn.tendsto_integral_Iic_nhdsLT [OrderClosedTopology ι] {t : �
   filter_upwards [self_mem_nhdsWithin] with u hu
   exact Iic_subset_Iio.2 hu
 
+omit [OrderTopology ι] in
 /-- The total variation of a cumulative Bochner integral is bounded by the integral of the
 norm. Atoms are allowed. -/
-theorem Integrable.eVariationOn_integral_Iic_le (hf : Integrable f μ) :
+theorem Integrable.eVariationOn_integral_Iic_le [ClosedIicTopology ι] (hf : Integrable f μ) :
     eVariationOn (fun t => ∫ s in Iic t, f s ∂μ) univ ≤
       ENNReal.ofReal (∫ s, ‖f s‖ ∂μ) := by
   simp only [eVariationOn, iSup_le_iff]
@@ -176,9 +177,10 @@ theorem IntegrableOn.tendsto_integral_Ioc_nhdsLT [OrderClosedTopology ι] {a t :
   simpa only [Measure.restrict_restrict measurableSet_Iic, Measure.restrict_restrict
     measurableSet_Iio, Iic_inter_Ioi, Iio_inter_Ioi] using h.tendsto_integral_Iic_nhdsLT
 
+omit [OrderTopology ι] in
 /-- The variation of an accumulated integral on a finite horizon is bounded by its pathwise
 integral norm. No atomlessness or integrability outside the horizon is required. -/
-theorem IntegrableOn.eVariationOn_integral_Ioc_le {a b : ι}
+theorem IntegrableOn.eVariationOn_integral_Ioc_le [ClosedIicTopology ι] {a b : ι}
     (hf : IntegrableOn f (Ioc a b) μ) :
     eVariationOn (fun t => ∫ s in Ioc a t, f s ∂μ) (Iic b) ≤
       ENNReal.ofReal (∫ s in Ioc a b, ‖f s‖ ∂μ) := by
@@ -189,9 +191,10 @@ theorem IntegrableOn.eVariationOn_integral_Ioc_le {a b : ι}
   rw [← eVariationOn.congr heq]
   exact (eVariationOn.mono _ (subset_univ _)).trans hf.eVariationOn_integral_Iic_le
 
+omit [OrderTopology ι] in
 /-- The total variation of an accumulated integral is bounded by the integral of the norm. Atoms are
 allowed, and both sides may be infinite. -/
-theorem eVariationOn_integral_Ioc_le_lintegral {a : ι}
+theorem eVariationOn_integral_Ioc_le_lintegral [ClosedIicTopology ι] {a : ι}
     (hf : ∀ b, AEStronglyMeasurable f (μ.restrict (Ioc a b))) :
     eVariationOn (fun t => ∫ s in Ioc a t, f s ∂μ) univ ≤ ∫⁻ s in Ioi a, ‖f s‖ₑ ∂μ := by
   rcases eq_or_ne (∫⁻ s in Ioi a, ‖f s‖ₑ ∂μ) ⊤ with h | h
@@ -206,9 +209,10 @@ theorem eVariationOn_integral_Ioc_le_lintegral {a : ι}
   rw [ofReal_integral_norm_eq_lintegral_eNorm (hint p.2)]
   exact hle p.2
 
+omit [OrderTopology ι] in
 /-- Local integrability on every finite horizon gives a right-continuous accumulated integral. The
 measure may have atoms, and no integrability on the whole space is required. -/
-theorem isRightContinuous_integral_Ioc [FirstCountableTopology ι] {a : ι}
+theorem isRightContinuous_integral_Ioc [OrderClosedTopology ι] [FirstCountableTopology ι] {a : ι}
     (hf : ∀ b, IntegrableOn f (Ioc a b) μ) :
     IsRightContinuous (fun t => ∫ s in Ioc a t, f s ∂μ) :=
   TauCeti.isRightContinuous_of_forall_lt fun _ T htT ↦ (hf T).tendsto_integral_Ioc_nhdsGT htT

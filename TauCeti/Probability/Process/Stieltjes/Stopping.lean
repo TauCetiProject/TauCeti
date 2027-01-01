@@ -207,10 +207,12 @@ theorem HasLocallyIntegrableVariation.of_trim_doleansMeasureOfMono_eq
       (hX_rc : ∀ ω, IsRightContinuous (X · ω)) :
       ∫⁻ ω, eVariationOn (stopIndicator (τ n) X · ω) univ ∂P
         = (P.doleansMeasureOfMono (stopIndicator (τ n) X)).trim 𝓕.predictable_le_prod univ := by
+    have h_mono (ω : Ω) : Monotone (stopIndicator (τ n) X · ω) := (hX_mono ω).stopIndicator
+    have h_rc (ω : Ω) : IsRightContinuous (stopIndicator (τ n) X · ω) := (hX_rc ω).stopIndicator
     rw [trim_measurableSet_eq _ .univ, Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn
-      (fun t ↦ (stronglyMeasurable_stopIndicator (fun s ↦ (hX s).stronglyMeasurable) hX_rc
-        (hτ.isStoppingTime n) t).measurable)
-      (fun ω ↦ (hX_mono ω).stopIndicator) fun ω ↦ (hX_rc ω).stopIndicator]
+      (measurable_stieltjesMeasureOfMono (fun t ↦ (stronglyMeasurable_stopIndicator
+        (fun s ↦ (hX s).stronglyMeasurable) hX_rc (hτ.isStoppingTime n) t).measurable)
+        h_mono h_rc) h_mono h_rc]
   have h_trim := (Measure.trim_doleansMeasureOfMono_eq_iff_stopIndicator hτ hA hA_mono hA_rc hB
     hB_mono hB_rc).1 h n
   have h_lt := (h_int n).lintegral_eVariationOn_lt_top

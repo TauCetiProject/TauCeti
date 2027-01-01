@@ -17,8 +17,9 @@ Let `μ : Ω → VectorMeasure X F` be a random vector measure, dominated by a k
 measures, and let `P` be a measure on `Ω`. Averaging gives the set function
 `S ↦ ∫ ω, μ ω {x | (x, ω) ∈ S} ∂P` on the measurable subsets of `X × Ω`. Let `m` be a
 sub-σ-algebra of the product σ-algebra, and let `ρ` be a finite measure which dominates the average
-of `κ` on the sets of `m`. If `F` has the Radon–Nikodým property, then the average of `μ` has on `m`
-an `m`-measurable density with respect to `ρ`, with values in the closed unit ball.
+of `κ` on the sets of `m`. If `F` has the Radon–Nikodým property with respect to the restriction of
+`ρ` to `m`, then the average of `μ` has on `m` an `m`-measurable density with respect to `ρ`, with
+values in the closed unit ball.
 
 The measure `ρ` need not dominate the average of `κ` on the whole product σ-algebra. This is the
 situation of compensators: `m` is the predictable σ-algebra on `time × Ω`, the `μ ω` are the
@@ -27,7 +28,9 @@ of the compensator of its variation process.
 
 ## Main statement
 
-* `TauCeti.HasRNP.exists_setIntegral_eq_integral_preimage_prodMk_right`: existence of the density.
+* `TauCeti.HasRNPWith.exists_setIntegral_eq_integral_preimage_prodMk_right`: existence of the
+  density. For a space with the Radon–Nikodým property, `TauCeti.HasRNP.hasRNPWith` gives the
+  assumption.
 
 ## References
 
@@ -52,20 +55,21 @@ namespace TauCeti
 variable {X Ω F : Type*} {mX : MeasurableSpace X} {mΩ : MeasurableSpace Ω}
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- **Density of the average of a random vector measure.** Let `F` have the Radon–Nikodým property,
-and let `μ` be a random `F`-valued vector measure dominated, for `P`-almost every `ω`, by an
-s-finite kernel `κ`. Let `m` be a sub-σ-algebra of the product σ-algebra and `ρ` a finite measure
-such that `∫⁻ ω, κ ω {x | (x, ω) ∈ S} ∂P ≤ ρ S` for every `S` in `m`. Then there is an
-`m`-measurable function `g` with `‖g‖ ≤ 1` such that
-`∫ p in S, g p ∂ρ = ∫ ω, μ ω {x | (x, ω) ∈ S} ∂P` for every `S` in `m`. -/
-theorem HasRNP.exists_setIntegral_eq_integral_preimage_prodMk_right (hF : HasRNP F)
-    {P : Measure Ω} {μ : Ω → VectorMeasure X F}
+/-- **Density of the average of a random vector measure.** Let `μ` be a random `F`-valued vector
+measure dominated, for `P`-almost every `ω`, by an s-finite kernel `κ`. Let `m` be a sub-σ-algebra
+of the product σ-algebra and `ρ` a finite measure such that
+`∫⁻ ω, κ ω {x | (x, ω) ∈ S} ∂P ≤ ρ S` for every `S` in `m`. If `F` has the Radon–Nikodým property
+with respect to the restriction of `ρ` to `m`, then there is an `m`-measurable function `g` with
+`‖g‖ ≤ 1` such that `∫ p in S, g p ∂ρ = ∫ ω, μ ω {x | (x, ω) ∈ S} ∂P` for every `S` in `m`. -/
+theorem HasRNPWith.exists_setIntegral_eq_integral_preimage_prodMk_right {P : Measure Ω}
+    {μ : Ω → VectorMeasure X F}
     (hμ : ∀ s, MeasurableSet s → StronglyMeasurable fun ω ↦ μ ω s)
     {κ : Kernel Ω X} [IsSFiniteKernel κ]
     (hμκ : ∀ᵐ ω ∂P, ∀ s, MeasurableSet s → ‖μ ω s‖ₑ ≤ κ ω s)
     {m : MeasurableSpace (X × Ω)} (hm : m ≤ mX.prod mΩ)
     {ρ : @Measure (X × Ω) (mX.prod mΩ)} [IsFiniteMeasure ρ]
-    (hρ : ∀ S, MeasurableSet[m] S → ∫⁻ ω, κ ω ((fun x ↦ (x, ω)) ⁻¹' S) ∂P ≤ ρ S) :
+    (hρ : ∀ S, MeasurableSet[m] S → ∫⁻ ω, κ ω ((fun x ↦ (x, ω)) ⁻¹' S) ∂P ≤ ρ S)
+    (hF : HasRNPWith F (ρ.trim hm)) :
     ∃ g : X × Ω → F, StronglyMeasurable[m] g ∧ (∀ p, ‖g p‖ ≤ 1) ∧
       ∀ S, MeasurableSet[m] S →
         ∫ p in S, g p ∂ρ = ∫ ω, μ ω ((fun x ↦ (x, ω)) ⁻¹' S) ∂P := by
@@ -74,10 +78,14 @@ theorem HasRNP.exists_setIntegral_eq_integral_preimage_prodMk_right (hF : HasRNP
     ((hρ univ (@MeasurableSet.univ _ m)).trans_lt (measure_lt_top ρ _)).ne
   simp only [inter_univ] at hν hν_le
   have : IsFiniteMeasure (ρ.trim hm) := isFiniteMeasure_trim hm
-  obtain ⟨g, hg, hg_le, hgν⟩ := hF.exists_withDensityᵥ_eq_of_forall_eNorm_le (ρ.trim hm)
-    (ν.trim hm) fun S hS ↦ by
-      rw [VectorMeasure.trim_measurableSet_eq hm hS, trim_measurableSet_eq hm hS]
-      exact (hν_le S (hm S hS)).trans (hρ S hS)
+  have hνρ (S : Set (X × Ω)) (hS : MeasurableSet[m] S) : ‖ν.trim hm S‖ₑ ≤ ρ.trim hm S := by
+    rw [VectorMeasure.trim_measurableSet_eq hm hS, trim_measurableSet_eq hm hS]
+    exact (hν_le S (hm S hS)).trans (hρ S hS)
+  have : IsFiniteMeasure (ν.trim hm).variation :=
+    isFiniteMeasure_of_le _ (VectorMeasure.variation_le_of_forall_eNorm_le hνρ)
+  obtain ⟨g, hg, hg_le, hgν⟩ :=
+    hF.exists_withDensityᵥ_eq_of_forall_eNorm_le (ν.trim hm) (C := 1) (by simpa using hνρ)
+  replace hg_le (p : X × Ω) : ‖g p‖ ≤ 1 := by simpa using hg_le p
   refine ⟨g, hg, hg_le, fun S hS ↦ ?_⟩
   have hg_int : Integrable g (ρ.trim hm) :=
     .of_bound hg.aestronglyMeasurable 1 (ae_of_all _ hg_le)

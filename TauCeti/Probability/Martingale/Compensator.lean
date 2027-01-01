@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Random
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Predictable.Stieltjes
 import TauCeti.Probability.Process.Stieltjes.VariationProcess
@@ -118,14 +119,15 @@ theorem _root_.TauCeti.HasIntegrableVariation.exists_setIntegral_doleansMeasureO
   have hA_fin := hA_var.ae_boundedVariationOn fun t ↦ (hA t).aestronglyMeasurable
   -- `g` is the density of the average of a measurable version `ν` of `μ`
   obtain ⟨ν, hν_meas, hν⟩ := exists_randomVectorMeasure_eq_stieltjesMeasure hA hA_rc
-  obtain ⟨g, hg, hg_le, hgν⟩ := hF.exists_setIntegral_eq_integral_preimage_prodMk_right
+  obtain ⟨g, hg, hg_le, hgν⟩ := HasRNPWith.exists_setIntegral_eq_integral_preimage_prodMk_right
     (P := P) (fun s _ ↦ hν_meas s) (κ := stieltjesKernelOfMono (variationProcess A ⊥))
     (hA_fin.mono fun ω h s _ ↦ by
       rw [stieltjesKernelOfMono_apply hV_meas]
       exact (hν ω h).2.2 ⊥ s)
-    𝓕.predictable_le_prod (ρ := P.doleansMeasureOfMono W) fun S hS ↦ by
+    𝓕.predictable_le_prod (ρ := P.doleansMeasureOfMono W) (fun S hS ↦ by
       rw [← hVW S hS, Measure.doleansMeasureOfMono_apply hV_meas (𝓕.predictable_le_prod S hS)]
-      simp only [stieltjesKernelOfMono_apply hV_meas, le_refl]
+      simp only [stieltjesKernelOfMono_apply hV_meas, le_refl])
+    (by let : MeasurableSpace (ι × Ω) := 𝓕.predictable; exact hF.hasRNPWith _)
   refine ⟨fun t ω ↦ g (t, ω), .of_stronglyMeasurable_uncurry hg, fun t ω ↦ hg_le _,
     fun S hS ↦ (hgν S hS).trans (integral_congr_ae ?_)⟩
   filter_upwards [hA_fin, hμ] with ω h hμω
@@ -188,11 +190,8 @@ theorem StronglyAdapted.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono
   have hA_meas (t : ι) : StronglyMeasurable (A t) := (hA t).mono (𝓕.le t)
   have := isFiniteMeasure_doleansMeasureOfMono hA_meas hA_var hVW
   obtain ⟨g, hg, hg_le, hgA⟩ := exists_predictable_density hF hA_meas hA_var hW_meas hVW
-  have hA_int' (t : ι) : Integrable (fun ω ↦ A t ω - A ⊥ ω) P := by
-    refine ⟨((hA_meas t).sub (hA_meas ⊥)).aestronglyMeasurable,
-      (lintegral_mono fun ω ↦ ?_).trans_lt hA_var.lintegral_eVariationOn_lt_top⟩
-    rw [← eDist_eq_eNorm_sub]
-    exact eVariationOn.edist_le (A · ω) (mem_univ t) (mem_univ ⊥)
+  have hA_int' (t : ι) : Integrable (fun ω ↦ A t ω - A ⊥ ω) P :=
+    hA_var.integrable_sub (hA_meas ⊥).aestronglyMeasurable (hA_meas t).aestronglyMeasurable
   have hC_int (t : ι) :
       Integrable (fun ω ↦ ∫ s in Ioc ⊥ t, g s ω ∂stieltjesMeasureOfMono (W · ω)) P := by
     have hW_t (t : ι) : Measurable (W t) := ((hW.stronglyAdapted t).mono (𝓕.le t)).measurable
@@ -245,11 +244,9 @@ theorem StronglyAdapted.exists_isStronglyPredictable_martingale_sub (hF : HasRNP
     TauCeti.measurable_variationProcess (fun s _ ↦ hA_meas s)
       fun ω ↦ (hA_fv.isRightContinuous ω).isRightContinuousOn
   have hV_int (t : ι) : Integrable
-      (fun ω ↦ TauCeti.variationProcess A ⊥ t ω - TauCeti.variationProcess A ⊥ ⊥ ω) P := by
-    refine ⟨((hV_meas t).sub (hV_meas ⊥)).aestronglyMeasurable,
-      (lintegral_mono fun ω ↦ ?_).trans_lt hA_var.lintegral_eVariationOn_lt_top⟩
-    rw [Real.eNorm_of_nonneg (sub_nonneg.2 (hV_mono ω bot_le))]
-    simpa using ofReal_variationProcess_le A ⊥ t ω
+      (fun ω ↦ TauCeti.variationProcess A ⊥ t ω - TauCeti.variationProcess A ⊥ ⊥ ω) P :=
+    (hA_var.variationProcess ⊥).integrable_sub (hV_meas ⊥).aestronglyMeasurable
+      (hV_meas t).aestronglyMeasurable
   have hVW' (S : Set (ι × Ω)) (hS : MeasurableSet[𝓕.predictable] S) :=
     hVW.doleansMeasureOfMono_eq hV_meas hV_mono hV_rc hV_int hW_mono hW_rc hS
   obtain ⟨g, hg, hg_le, h_mart⟩ := hA.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono hF
@@ -264,13 +261,11 @@ theorem StronglyAdapted.exists_isStronglyPredictable_martingale_sub (hF : HasRNP
     rw [← hA_fv.doleansMeasureOfMono_variationProcess_univ hA_meas ⊥,
       hVW' univ (@MeasurableSet.univ _ 𝓕.predictable),
       Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn
-        (fun t ↦ ((hW.stronglyAdapted t).mono (𝓕.le t)).measurable) hW_mono hW_rc]
-    refine lintegral_mono fun ω ↦ (eVariationOn_integral_Ioc_le_lintegral
-      fun t ↦ (hg_int ω t).aestronglyMeasurable).trans ?_
-    -- the density is bounded by `1`, and the mass of the Stieltjes measure is the variation of `W`
-    rw [← (hW_mono ω).stieltjesMeasureOfMono_univ_eq_eVariationOn (hW_rc ω), ← lintegral_one]
-    exact (setLIntegral_le_lintegral _ _).trans
-      (lintegral_mono fun s ↦ by simpa [← ofReal_norm] using hg_le s ω)
+        (measurable_stieltjesMeasureOfMono
+          (fun t ↦ ((hW.stronglyAdapted t).mono (𝓕.le t)).measurable) hW_mono hW_rc)
+        hW_mono hW_rc]
+    exact lintegral_mono fun ω ↦ (hW_mono ω).eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le
+      (hW_rc ω) (hg_path ω).aestronglyMeasurable (ae_of_all _ (hg_le · ω)) ⊥
   refine ⟨_, hg.setIntegral_stieltjesMeasureOfMono hW hW_mono hW_rc ⊥, by ext; simp,
     ⟨⟨fun ω ↦ isRightContinuous_integral_Ioc (hg_int ω), fun ω a b _ _ ↦ ?_⟩,
       hC_var.trans_lt hA_var.lintegral_eVariationOn_lt_top⟩, hC_var, h_mart⟩

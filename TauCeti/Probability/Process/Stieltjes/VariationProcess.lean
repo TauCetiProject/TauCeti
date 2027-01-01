@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Process.FiniteVariation
 public import TauCeti.Probability.Process.Stieltjes.Doleans
-import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 
 /-!
 # The Doléans measure of the variation process
@@ -59,11 +58,11 @@ theorem doleansMeasureOfMono_variationProcess_univ {P : Measure Ω} [SFinite P]
     (hX : HasFiniteVariation X) (hXm : ∀ t, StronglyMeasurable (X t)) (a : ι) :
     P.doleansMeasureOfMono (TauCeti.variationProcess X a) univ
       = ∫⁻ ω, eVariationOn (X · ω) univ ∂P := by
-  rw [Measure.doleansMeasureOfMono_apply
-    (hX.measurable_stieltjesMeasureOfMono_variationProcess hXm a) .univ]
-  refine lintegral_congr fun ω ↦ ?_
-  have hω := hX.locallyBoundedVariationOn ω
-  rw [preimage_univ, (hω.monotone_variationProcess a).stieltjesMeasureOfMono_univ_eq_eVariationOn
-    ((hX.variationProcess a).isRightContinuous ω), hω.eVariationOn_variationProcess a]
+  rw [Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn
+    (hX.measurable_stieltjesMeasureOfMono_variationProcess hXm a)
+    (fun ω ↦ (hX.locallyBoundedVariationOn ω).monotone_variationProcess a)
+    (hX.variationProcess a).isRightContinuous]
+  exact lintegral_congr fun ω ↦
+    (hX.locallyBoundedVariationOn ω).eVariationOn_variationProcess a
 
 end TauCeti.HasFiniteVariation

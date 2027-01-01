@@ -243,6 +243,17 @@ theorem setIntegral_doleansMeasureOfMono_prod {E : Type*} [NormedAddCommGroup E]
   rw [doleansMeasureOfMono] at hf ⊢
   simp only [setIntegral_swapCompProd_prod hs hF hf, stieltjesKernelOfMono_apply hA]
 
+/-- If the closed intervals of `ι` are compact and `P` is s-finite, the total mass of the Doléans
+measure of a process with nondecreasing right-continuous paths, whose Stieltjes measures depend
+measurably on `ω`, is the expected total variation of the paths, which may be infinite. The process
+need not be adapted. -/
+theorem doleansMeasureOfMono_univ_eq_lintegral_eVariationOn [CompactIccSpace ι]
+    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω)) :
+    P.doleansMeasureOfMono A univ = ∫⁻ ω, eVariationOn (A · ω) univ ∂P := by
+  rw [doleansMeasureOfMono_apply hA .univ]
+  exact lintegral_congr fun ω ↦
+    (hA_mono ω).stieltjesMeasureOfMono_univ_eq_eVariationOn (hA_rc ω)
+
 end Apply
 
 /-! ### Monotonicity and homogeneity -/
@@ -524,15 +535,6 @@ theorem doleansMeasureOfMono_univ_eq_iSup [OrderBot ι] :
   rw [doleansMeasureOfMono_prod (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc)
     measurableSet_Iic .univ, setLIntegral_univ]
   simp only [(hA_mono _).stieltjesMeasureOfMono_Iic (hA_rc _)]
-
-/-- If the closed intervals of `ι` are compact and `P` is s-finite, the total mass of the Doléans
-measure of a process with measurable values and nondecreasing right-continuous paths is the expected
-total variation of the paths, which may be infinite. The process need not be adapted. -/
-theorem doleansMeasureOfMono_univ_eq_lintegral_eVariationOn :
-    P.doleansMeasureOfMono A univ = ∫⁻ ω, eVariationOn (A · ω) univ ∂P := by
-  rw [doleansMeasureOfMono_apply (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc) .univ]
-  exact lintegral_congr fun ω ↦
-    (hA_mono ω).stieltjesMeasureOfMono_univ_eq_eVariationOn (hA_rc ω)
 
 /-- If the expectations of the increments `A t - A ⊥` are at most `C`, then so is the total mass of
 the Doléans measure. -/

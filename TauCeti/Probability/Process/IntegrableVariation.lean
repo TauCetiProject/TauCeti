@@ -48,6 +48,10 @@ finite constants, up to random variables with finite integrals
 
 ## Main statements
 
+* `TauCeti.HasIntegrableVariation.integrable_sub`: the increments of a process of integrable
+  variation are integrable.
+* `TauCeti.HasIntegrableVariation.variationProcess`: the variation process of a process of
+  integrable variation has integrable variation.
 * `TauCeti.HasIntegrableVariation.ae_boundedVariationOn`: almost every path of a process of
   integrable variation with a.e. strongly measurable values has finite total variation.
 * `TauCeti.HasIntegrableVariation.stopIndicator`: stopping at any random time preserves integrable
@@ -171,6 +175,15 @@ theorem hasLocallyIntegrableVariation_zero [OrderBot ι] [OrderTopology ι] [Zer
   hasLocallyIntegrableVariation_const_fun 0
 
 end Defs
+
+/-- The variation process, from any starting time, of a process of integrable variation has
+integrable variation. -/
+protected theorem HasIntegrableVariation.variationProcess [OrderTopology ι] [PseudoEMetricSpace E]
+    {X : ι → Ω → E} (hX : HasIntegrableVariation X P) (a : ι) :
+    HasIntegrableVariation (TauCeti.variationProcess X a) P :=
+  ⟨hX.hasFiniteVariation.variationProcess a, (lintegral_congr fun ω ↦
+    (hX.hasFiniteVariation.locallyBoundedVariationOn ω).eVariationOn_variationProcess a).trans_lt
+      hX.lintegral_eVariationOn_lt_top⟩
 
 /-- Almost every path of a process of integrable variation with a.e. strongly measurable values has
 finite total variation. -/
@@ -449,16 +462,20 @@ section Integrable
 
 variable [NormedAddCommGroup E] {X : ι → Ω → E}
 
+/-- The increments of a process of integrable variation are integrable, between times at which its
+values are almost everywhere strongly measurable. The values themselves need not be integrable. -/
+theorem HasIntegrableVariation.integrable_sub (hX : HasIntegrableVariation X P) {s t : ι}
+    (hs : AEStronglyMeasurable (X s) P) (ht : AEStronglyMeasurable (X t) P) :
+    Integrable (X t - X s) P := by
+  refine ⟨ht.sub hs, (lintegral_mono fun ω ↦ ?_).trans_lt hX.lintegral_eVariationOn_lt_top⟩
+  rw [Pi.sub_apply, ← eDist_eq_eNorm_sub]
+  exact eVariationOn.edist_le (X · ω) (mem_univ t) (mem_univ s)
+
 /-- If a process of integrable variation is integrable at some time `s`, then it is integrable at
 every time `t` at which it is almost everywhere strongly measurable. -/
 theorem HasIntegrableVariation.integrable (hX : HasIntegrableVariation X P) {s t : ι}
     (hs : Integrable (X s) P) (ht : AEStronglyMeasurable (X t) P) : Integrable (X t) P := by
-  have h_sub : Integrable (X t - X s) P := by
-    refine ⟨ht.sub hs.aestronglyMeasurable, ?_⟩
-    refine (lintegral_mono fun ω ↦ ?_).trans_lt hX.lintegral_eVariationOn_lt_top
-    rw [Pi.sub_apply, ← eDist_eq_eNorm_sub]
-    exact eVariationOn.edist_le (X · ω) (mem_univ t) (mem_univ s)
-  simpa only [sub_add_cancel] using h_sub.add hs
+  simpa only [sub_add_cancel] using (hX.integrable_sub hs.aestronglyMeasurable ht).add hs
 
 namespace HasLocallyIntegrableVariation
 
