@@ -267,7 +267,7 @@ private theorem unequalRankIntegrand_diagonal_zpow_mul (hπ : IsUniformizer F π
     rw [blockEmbedding_zero]
     obtain ⟨k, rfl⟩ := hk
     refine ⟨stabilizeGL _ h.le k, ?_⟩
-    simp only [GeneralLinearGroup.map]
+    rw [GeneralLinearGroup.map_eq_unitsMap]
     exact (stabilizeGL_map _ _ k).symm
   have hdiag : (fun i : Fin (n + 1) ↦ if hi : (i : ℕ) < m + 1 then π ^ a ⟨i, hi⟩ else 1) =
       fun i ↦ π ^ Function.extend (Fin.castLE h.le) a 0 i := by
