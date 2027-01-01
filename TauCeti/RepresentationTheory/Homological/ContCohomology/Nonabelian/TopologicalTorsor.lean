@@ -67,6 +67,9 @@ group `A`, such as the `ℚ_p`-points of a unipotent fundamental group.
   cocycle.
 * `TauCeti.NonabelianH1.ofTorsor_eq_one_iff`: a torsor has a `G`-fixed point exactly when its
   class is the base point.
+* `TauCeti.NonabelianH1.Cocycle.map_ofPoint`, `TauCeti.NonabelianH1.map_ofTorsor`: an
+  equivariant map of torsors along a change of coefficients `A → B` carries cocycles of points,
+  and the class of the source torsor, to those of the target.
 
 ## References
 
@@ -147,6 +150,20 @@ theorem ofPoint_torsorEquiv_apply (e : TorsorEquiv G A P Q) (p : P) :
     ofPoint G (e p) = ofPoint G p := by
   ext g
   rw [ofPoint_apply_eq_iff, ← e.map_smul, ← op_ofPoint_smul p g, e.map_op_smul]
+
+/-- **Change of coefficients for torsors.** Let `φ : A →ₜ* B` be `G`-equivariant and let
+`F : P → Q` carry a `(G, A)`-torsor to a `(G, B)`-torsor, with `F (p · a) = F p · φ a` and
+`F (g • p) = g • F p`. Then the cocycle of `F p` is the image under `φ` of the cocycle of `p`. -/
+theorem map_ofPoint {B R : Type*} [Group B] [TopologicalSpace B] [MulDistribMulAction G B]
+    [TopologicalSpace R] [Torsor Bᵐᵒᵖ R] [IsTopologicalTorsor R] [MulAction G R]
+    [ContinuousSMul G R] [IsSemilinearTorsor G B R] (φ : A →ₜ* B)
+    (hφ : ∀ (g : G) (a : A), φ (ContinuousMonoidHom.id G g • a) = g • φ a) {F : P → R}
+    (hF : ∀ (a : A) (p : P), F (op a • p) = op (φ a) • F p)
+    (hF' : ∀ (g : G) (p : P), F (g • p) = g • F p) (p : P) :
+    (ofPoint G p).map (ContinuousMonoidHom.id G) φ hφ = ofPoint G (F p) := by
+  ext g
+  rw [map_apply, ContinuousMonoidHom.id_toFun, eq_comm, ofPoint_apply_eq_iff, ← hF', ← hF,
+    op_ofPoint_smul]
 
 end Cocycle
 
@@ -369,6 +386,20 @@ theorem ofTorsor_eq_one_iff : ofTorsor G P = 1 ↔ ∃ p : P, ∀ g : G, g • p
     simp
   · rintro ⟨p, hp⟩
     rw [ofTorsor_eq_mk p, Cocycle.ofPoint_eq_one_iff.mpr hp, mk_one]
+
+/-- **Change of coefficients for torsor classes.** A map `F` from a `(G, A)`-torsor to a
+`(G, B)`-torsor that is `G`-equivariant and semilinear for a `G`-equivariant `φ : A →ₜ* B` carries
+the class of the source to the class of the target: `φ_* [P] = [R]`. -/
+theorem map_ofTorsor {B R : Type*} [Group B] [TopologicalSpace B] [MulDistribMulAction G B]
+    [IsTopologicalGroup B] [ContinuousSMul G B]
+    [TopologicalSpace R] [Torsor Bᵐᵒᵖ R] [IsTopologicalTorsor R] [MulAction G R]
+    [ContinuousSMul G R] [IsSemilinearTorsor G B R] (φ : A →ₜ* B)
+    (hφ : ∀ (g : G) (a : A), φ (ContinuousMonoidHom.id G g • a) = g • φ a) {F : P → R}
+    (hF : ∀ (a : A) (p : P), F (op a • p) = op (φ a) • F p)
+    (hF' : ∀ (g : G) (p : P), F (g • p) = g • F p) :
+    map (ContinuousMonoidHom.id G) φ hφ (ofTorsor G P) = ofTorsor G R := by
+  obtain ⟨p⟩ : Nonempty P := inferInstance
+  rw [ofTorsor_eq_mk p, ofTorsor_eq_mk (F p), map_mk, Cocycle.map_ofPoint φ hφ hF hF']
 
 end Class
 
