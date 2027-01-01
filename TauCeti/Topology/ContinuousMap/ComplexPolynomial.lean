@@ -67,4 +67,17 @@ theorem complexPolyToContinuousMapIccAlgHom_map_conj (p : ℂ[X]) (x : Icc a b) 
   simp only [complexPolyToContinuousMapIccAlgHom_apply]
   simpa using eval_map_apply (f := starRingEnd ℂ) (p := p) ((x : ℝ) : ℂ)
 
+/-- On the real interval `[a, b]`, the complexification of a real polynomial `q` is the
+complexification of the continuous real function induced by `q`. -/
+@[simp]
+theorem complexPolyToContinuousMapIccAlgHom_map_ofReal (q : ℝ[X]) :
+    complexPolyToContinuousMapIccAlgHom a b (q.map Complex.ofRealHom) =
+      (⟨Complex.ofReal, Complex.continuous_ofReal⟩ : C(ℝ, ℂ)).comp
+        (q.toContinuousMapOn (Icc a b)) := by
+  ext x
+  rw [complexPolyToContinuousMapIccAlgHom_apply, ContinuousMap.comp_apply, toContinuousMapOn_apply,
+    toContinuousMap_apply]
+  simpa only [ContinuousMap.coe_mk, Complex.ofRealHom_eq_coe] using
+    eval_map_apply Complex.ofRealHom (x : ℝ)
+
 end TauCeti

@@ -280,19 +280,6 @@ theorem existsUnique_bestApprox_complexPoly (hab : a < b) (n : ℕ) (f : C(Icc a
     not_best_of_card_extreme_le hfu hEpos hfin.toFinset hM hcard hr
   exact (lt_irrefl E hbest).elim
 
-/-- On the real interval `[a, b]`, the complexification of a real polynomial `q` is the
-complexification of the continuous real function induced by `q`. -/
-@[simp]
-theorem complexPolyToContinuousMapIccAlgHom_map_ofReal (q : ℝ[X]) :
-    complexPolyToContinuousMapIccAlgHom a b (q.map Complex.ofRealHom) =
-      (⟨Complex.ofReal, Complex.continuous_ofReal⟩ : C(ℝ, ℂ)).comp
-        (q.toContinuousMapOn (Icc a b)) := by
-  ext x
-  rw [complexPolyToContinuousMapIccAlgHom_apply, ContinuousMap.comp_apply, toContinuousMapOn_apply,
-    toContinuousMap_apply]
-  simpa only [ContinuousMap.coe_mk, Complex.ofRealHom_eq_coe] using
-    eval_map_apply Complex.ofRealHom (x : ℝ)
-
 private theorem norm_real_complex_eq {f : C(Icc a b, ℝ)} {fc : C(Icc a b, ℂ)}
     (hf : ∀ x : Icc a b, fc x = (f x : ℂ)) (q : ℝ[X]) :
     ‖fc - complexPolyToContinuousMapIccAlgHom a b (q.map Complex.ofRealHom)‖ =
