@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Transcendental.Yu.GeneratedField
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 import TauCeti.Analysis.SpecialFunctions.Log.Perspective
+import TauCeti.Data.Nat.Log
 import TauCeti.NumberTheory.Height.NumberField
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.LcmUpto
@@ -28,7 +29,8 @@ inequalities (2.32)–(2.47) bound these terms one at a time. This file puts Pro
 form:
 
 * **The number of stages.** `J₀` is the least integer with `L_n < q ^ J₀`, that is
-  `⌊log_q L_n⌋ + 1` if `L_n ≥ 1` and `0` if `L_n = 0`. Then `q ^ J₀ ≤ max(1, q L_n)`, so that
+  `⌊log_q L_n⌋ + 1` if `L_n ≥ 1` and `0` if `L_n = 0`. Then `q ^ J₀ ≤ max(1, q L_n)`
+  (`Nat.exists_lt_pow_and_pow_le_max`), so that
   `J₀ log q ≤ log max(1, q L_n)`, as in Yu's (2.39).
 * **The normalisation `ρ`.** The hypothesis `w z ^ ρ ≤ ‖σ z‖` forces `ρ > 0`, by
   `NumberField.FinitePlace.pos_of_forall_rpow_le_norm`. So bounds on the exponent multiply
@@ -124,15 +126,6 @@ private theorem log_max_one_le {L₁ L₀ S T q J₀ ℓ : ℕ} (hℓ : 0 < ℓ)
   have hX : (c₀ - 1)⁻¹ * Real.log X₀ = Real.log X₀ / (c₀ - 1) := by rw [inv_mul_eq_div]
   rw [hX]
   linarith only [hfac, hbern, hT']
-
-/-- The least `J₀` with `L < q ^ J₀` satisfies `q ^ J₀ ≤ max(1, q L)`. -/
-private theorem exists_lt_pow_and_pow_le_max {q : ℕ} (hq : 1 < q) (L : ℕ) :
-    ∃ J₀, L < q ^ J₀ ∧ (q : ℝ) ^ J₀ ≤ max 1 ((q : ℝ) * L) := by
-  rcases Nat.eq_zero_or_pos L with rfl | hL
-  · exact ⟨0, by simp, by simp⟩
-  refine ⟨Nat.log q L + 1, Nat.lt_pow_succ_log_self hq _, le_max_of_le_right ?_⟩
-  rw [pow_succ']
-  exact_mod_cast Nat.mul_le_mul_left q (Nat.pow_log_le_self q hL.ne')
 
 /-- The logarithm of the factor `X₀` of Yu's Lemma 2.1 with `Θ = 4 ^ (L₋₁ + 1)` is the sum of
 the logarithms of its factors, and `X₀ ≥ 1`. -/
@@ -319,7 +312,8 @@ theorem rpow_neg_lt_norm_prod_zpow_sub_one_of_parameter_inequalities
   have hq1 : 1 < q := hqp.one_lt
   have hρ := (w.pos_of_forall_rpow_le_norm σ hσ).le
   -- The number of stages, and `Θ = 4 ^ (L₋₁ + 1) ≥ lcm(1, …, L₋₁ + 1)`.
-  obtain ⟨J₀, hLJ₀, hqJ₀⟩ := exists_lt_pow_and_pow_le_max hq1 (L none)
+  obtain ⟨J₀, hLJ₀, hqJ₀⟩ := Nat.exists_lt_pow_and_pow_le_max hq1 (L none)
+  replace hqJ₀ : (q : ℝ) ^ J₀ ≤ max 1 ((q : ℝ) * L none) := by exact_mod_cast hqJ₀
   have hJ₀log : (J₀ : ℝ) * Real.log q ≤ Real.log (max 1 ((q : ℝ) * L none)) := by
     rw [← Real.log_pow]
     exact Real.log_le_log (by positivity) hqJ₀
