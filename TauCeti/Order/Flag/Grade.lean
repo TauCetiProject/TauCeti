@@ -30,6 +30,8 @@ flag containing it gives such a chain in which the grade increases by one at eac
   grades are `m, m + 1, m + 2, …`, for every `m` from the grade of the first element on.
 * `LE.le.natCard_flag_Icc_eq_sum`: the number of flags of `[a, b]` is the sum, over the elements `u`
   of a given intermediate grade, of the number of flags of `[a, u]` times that of `[u, b]`.
+* `LE.le.natCard_flag_Icc_eq_card_filter_grade`: for an interval of length two, the flags are
+  counted by their element of the middle grade.
 
 ## References
 
@@ -127,3 +129,19 @@ theorem LE.le.natCard_flag_Icc_eq_sum [LocallyFiniteOrder α] [GradeOrder ℕ α
       have hu' : a ≤ u ∧ u ≤ b := Finset.mem_Icc.1 (Finset.mem_filter.1 hu).1
       rw [← Flag.natCard_subtype_mem_Icc ⟨u, hu'⟩, Nat.card_eq_fintype_card, Fintype.card_subtype]
       simp [Finset.bipartiteAbove, r, hu']
+
+/-- For an interval `[a, b]` of length two in an order graded by `ℕ`, the flags are determined by
+their unique element of the middle grade, so there are as many flags as elements of that grade. -/
+theorem LE.le.natCard_flag_Icc_eq_card_filter_grade {α : Type*} [PartialOrder α]
+    [LocallyFiniteOrder α] [GradeOrder ℕ α] {a b : α} (hab : a ≤ b)
+    (h : grade ℕ b = grade ℕ a + 2) :
+    Nat.card (Flag (Icc a b)) = #{u ∈ Finset.Icc a b | grade ℕ u = grade ℕ a + 1} := by
+  rw [hab.natCard_flag_Icc_eq_sum (k := grade ℕ a + 1) (by omega) (by omega),
+    Finset.sum_filter, Finset.card_filter]
+  refine Finset.sum_congr rfl fun u hu => ?_
+  split_ifs with hgu
+  · obtain ⟨hau, hub⟩ := Finset.mem_Icc.1 hu
+    have hgb : grade ℕ b = grade ℕ u + 1 := by omega
+    rw [((LE.le.covBy_iff_grade_eq_add_one hau).2 hgu).wcovBy.natCard_flag_Icc,
+      ((LE.le.covBy_iff_grade_eq_add_one hub).2 hgb).wcovBy.natCard_flag_Icc, mul_one]
+  · rfl

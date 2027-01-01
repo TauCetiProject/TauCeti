@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Grade
 public import Mathlib.Data.Finset.Interval
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Order.Flag.Grade
+public import TauCeti.Order.Grade.Height
 public import TauCeti.Order.Grade.Veronese
 import Mathlib.Data.SetLike.Fintype
 
@@ -50,6 +51,8 @@ closed interval `[s, t]` with `s ≤ t` whose length `grade ℕ t - grade ℕ s`
   with factorial function `n!`.
 * `TauCeti.IsBinomialPoset.veroneseSubposet`: for `k ≠ 0`, the elements of a binomial poset whose
   grade is divisible by `k` form a binomial poset with factorial function `B (k * n) / B k ^ n`.
+* `OrderIso.isBinomialPoset`: a binomial poset structure transports along an order isomorphism of
+  `ℕ`-graded posets.
 
 ## References
 
@@ -326,3 +329,35 @@ theorem IsBinomialPoset.veroneseSubposet {P : Type*} [PartialOrder P] [OrderBot 
   exact (Nat.div_eq_of_eq_mul_right (hpos _) (by rw [Nat.pow_succ]; ac_rfl)).symm
 
 end TauCeti
+
+namespace OrderIso
+
+/-- A binomial poset structure transports along an order isomorphism of `ℕ`-graded partial
+orders. -/
+theorem isBinomialPoset {P Q : Type*} [PartialOrder P] [PartialOrder Q] [OrderBot P] [OrderBot Q]
+    [LocallyFiniteOrder P] [LocallyFiniteOrder Q] [GradeMinOrder ℕ P] [GradeMinOrder ℕ Q]
+    (e : P ≃o Q) {B : ℕ → ℕ} (h : TauCeti.IsBinomialPoset P B) :
+    TauCeti.IsBinomialPoset Q B where
+  infinite_chain := by
+    obtain ⟨f⟩ := h.infinite_chain
+    exact ⟨f.trans e.toOrderEmbedding⟩
+  card_flag s t hst := by
+    classical
+    let eI : Set.Icc (e.symm s) (e.symm t) ≃o Set.Icc s t :=
+      { toFun := fun x => ⟨e x, by
+          constructor
+          · simpa using e.monotone x.property.1
+          · simpa using e.monotone x.property.2⟩
+        invFun := fun y => ⟨e.symm y, by
+          constructor
+          · simpa using e.symm.monotone y.property.1
+          · simpa using e.symm.monotone y.property.2⟩
+        left_inv := fun x => Subtype.ext (by simp)
+        right_inv := fun y => Subtype.ext (by simp)
+        map_rel_iff' := fun {x y} => e.le_iff_le }
+    have hst' : e.symm s ≤ e.symm t := e.symm.monotone hst
+    rw [← Nat.card_congr (Flag.map eI), h.card_flag (e.symm s) (e.symm t) hst']
+    congr 1
+    rw [e.symm.grade_apply, e.symm.grade_apply]
+
+end OrderIso
