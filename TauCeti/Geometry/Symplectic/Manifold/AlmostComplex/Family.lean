@@ -333,6 +333,7 @@ theorem freezeSmooth_apply (J : ContMDiffAlmostComplexStructureFamily I M IP P �
 
 /-- The pointwise almost complex structures of a frozen smooth structure are those of the frozen
 `C^∞` structure. -/
+@[simp]
 theorem almostComplexStructureAt_freezeSmooth
     (J : ContMDiffAlmostComplexStructureFamily I M IP P ⊤) (p : P) (x : M) :
     (J.freezeSmooth p).almostComplexStructureAt x = (J.freeze p).almostComplexStructureAt x :=
