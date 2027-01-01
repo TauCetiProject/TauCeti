@@ -10,8 +10,11 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RepresentationTheory.Coinduced
 
+import Mathlib.GroupTheory.GroupAction.Period
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Quotient
+import TauCeti.GroupTheory.Perm.Cycle.Product
+import TauCeti.GroupTheory.TransversalWord
 import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.MonomialBlock
 import TauCeti.RepresentationTheory.Charpoly
@@ -42,9 +45,10 @@ representation.
 The proof uses the coset coordinates `Representation.coindVEquivPi`, in which `g` permutes the
 coordinates along `q ↦ g⁻¹ • q` and acts on them blockwise by right-coset factors
 (`Representation.coindVEquivPi_conj_coind`). Such a block monomial endomorphism has the
-characteristic polynomial computed by `LinearMap.charpoly_piMap_comp_funLeft_inv_smul`, and the
-return map along an orbit telescopes to a single right-coset factor, because right-coset factors
-form a cocycle (`TauCeti.Rep.rightCosetFactor_mul_rightCosetFactor`).
+characteristic polynomial computed by `LinearMap.charpoly_piMap_comp_funLeft_inv_smul`. Each
+block is a transversal word `TauCeti.lWord` for the inverted representatives, so the return map
+along an orbit, a cycle product `Equiv.Perm.cycleProduct`, telescopes to a single transversal word
+by the cocycle law (`TauCeti.prod_ofFn_lWord_eq_lWord_pow`).
 
 ## Main results
 
@@ -69,21 +73,13 @@ open TauCeti.Rep
 variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
 variable (S : Subgroup G) (ρ : Representation k S V)
 
-/-- The return map of `g` along its orbit through a left coset `q`, in the coset coordinates
-`Representation.coindVEquivPi`: the product of the first `m` blocks is the right-coset factor of
-`t * g ^ m`, where `t` is the representative used for `q`. -/
-private lemma prod_rightCosetFactor_inv_pow_smul (g : G) (q : G ⧸ S) (m : ℕ) :
-    ((List.range m).map fun i ↦ ρ (rightCosetFactor
-      (((quotientRightRelEquivQuotientLeftRel S).symm (g⁻¹ ^ i • q)).out * g))).prod =
-      ρ (rightCosetFactor (((quotientRightRelEquivQuotientLeftRel S).symm q).out * g ^ m)) := by
-  induction m with
-  | zero => simp [rightCosetFactor_out]
-  | succ m ih =>
-    have hcoset : (quotientRightRelEquivQuotientLeftRel S).symm (g⁻¹ ^ m • q) =
-        Quotient.mk'' (((quotientRightRelEquivQuotientLeftRel S).symm q).out * g ^ m) := by
-      rw [inv_pow, quotientRightRelEquivQuotientLeftRel_symm_smul]
-    rw [List.prod_range_succ, ih, hcoset, ← map_mul, rightCosetFactor_mul_rightCosetFactor]
-    simp only [pow_succ, mul_assoc]
+/-- The right-coset factor of `t * g`, for `t` the representative of the right coset matching the
+left coset `q`, is the transversal word of `g` at `q` for the inverted representatives. -/
+private lemma coe_rightCosetFactor_eq_lWord (g : G) (q : G ⧸ S) :
+    (rightCosetFactor (S := S) (((quotientRightRelEquivQuotientLeftRel S).symm q).out * g) : G) =
+      TauCeti.lWord S (fun q ↦ ((quotientRightRelEquivQuotientLeftRel S).symm q).out⁻¹) q g := by
+  rw [TauCeti.lWord_def, inv_inv, quotientRightRelEquivQuotientLeftRel_symm_smul]
+  exact eq_mul_inv_of_mul_eq (rightCosetFactor_mul_out _)
 
 /-- **The characteristic polynomial of an induced representation.** Let `ρ` be a representation of
 `S` on a finite free module whose induced module is finite free, as it is when `S` has finite index
@@ -118,18 +114,30 @@ theorem charpoly_coind_apply [Module.Free k V] [Module.Finite k V]
   refine (LinearMap.charpoly_piMap_comp_funLeft_inv_smul g _).trans
     (Finset.prod_congr rfl fun q _ ↦ congrArg (expand k _) ?_)
   set n := minimalPeriod (g • ·) q.out
-  set t := ((quotientRightRelEquivQuotientLeftRel S).symm q.out).out
-  rw [prod_rightCosetFactor_inv_pow_smul]
-  -- `g ^ n` fixes the coset `q.out`, so the right-coset factor of `t * g ^ n` is `t g ^ n t⁻¹`
-  have hfix : g ^ n • q.out = q.out :=
-    (smul_iterate_apply g n q.out).symm.trans iterate_minimalPeriod
-  have hmk : (Quotient.mk'' (t * g ^ n) : Quotient (rightRel S)) =
-      (quotientRightRelEquivQuotientLeftRel S).symm q.out := by
-    rw [← quotientRightRelEquivQuotientLeftRel_symm_smul]
-    exact congrArg _ (inv_smul_eq_iff.2 hfix.symm)
-  rw [rightCosetFactor_eq_of_fixed S (g ^ n) _ hmk]
-  -- `t⁻¹` and `q.out.out` both represent `q.out`, so the two elements are conjugate in `S`
-  simpa only [inv_inv] using apply_conj_pow_minimalPeriod_eq_of_orbitRel
+  set t : G ⧸ S → G := fun q ↦ ((quotientRightRelEquivQuotientLeftRel S).symm q).out⁻¹
+  have hfix : (g ^ n)⁻¹ • q.out = q.out :=
+    inv_smul_eq_iff.2 ((smul_iterate_apply g n q.out).symm.trans iterate_minimalPeriod).symm
+  -- the return map telescopes, by the cocycle law of transversal words, to `t⁻¹ g ^ n t`
+  have hret : (MulAction.toPerm g⁻¹ : Equiv.Perm (G ⧸ S)).cycleProduct
+      (fun q ↦ rightCosetFactor (((quotientRightRelEquivQuotientLeftRel S).symm q).out * g))
+        q.out = ⟨(t q.out)⁻¹ * g ^ n * t q.out, conj_pow_minimalPeriod_mem S g
+          (mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm q.out)⟩ := by
+    have hmp : minimalPeriod (MulAction.toPerm g⁻¹ : Equiv.Perm (G ⧸ S)) q.out =
+        minimalPeriod (g • ·) q.out := by
+      rw [← period_eq_minimalPeriod, ← period_inv, period_eq_minimalPeriod]
+      exact congrArg (minimalPeriod · q.out) (funext fun a ↦ toPerm_apply g⁻¹ a)
+    have hpow (i : ℕ) (a : G ⧸ S) : ((MulAction.toPerm g⁻¹ : Equiv.Perm (G ⧸ S)) ^ i) a =
+        g⁻¹ ^ i • a := by
+      rw [← toPermHom_apply, ← map_pow, toPermHom_apply, toPerm_apply]
+    refine Subtype.ext ?_
+    rw [← S.coe_subtype, ← Equiv.Perm.cycleProduct_comp, Equiv.Perm.cycleProduct_def,
+      List.ofFn_congr hmp]
+    simp only [comp_apply, S.coe_subtype, coe_rightCosetFactor_eq_lWord, hpow, Fin.val_cast]
+    rw [TauCeti.prod_ofFn_lWord_eq_lWord_pow, TauCeti.lWord_def, hfix]
+  refine (congrArg LinearMap.charpoly
+    ((Equiv.Perm.cycleProduct_comp ρ _ _ _).trans (congrArg ρ hret))).trans ?_
+  -- `t q.out` and `q.out.out` both represent `q.out`, so the two elements are conjugate in `S`
+  exact apply_conj_pow_minimalPeriod_eq_of_orbitRel
     (f := fun u : S ↦ (ρ u).charpoly) (fun u v ↦ ρ.charpoly_apply_conj v u) g
     (mem_orbit_self q.out) (out_eq' q.out)
     (mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm q.out)

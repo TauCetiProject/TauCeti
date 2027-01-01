@@ -62,9 +62,7 @@ plan of building an equivariant function from values at the chosen representativ
 from the proof of the `PreservesEpimorphisms` instance for `Rep.coindFunctor` in
 `Mathlib.RepresentationTheory.Coinduced`, where the same factor appears inline as a local
 definition `γ` with auxiliary facts `hmk` and `hγ`. Here it is extracted as standalone API and
-used to build the coset equivalence rather than a surjectivity witness. The factors form a cocycle
-(`TauCeti.Rep.rightCosetFactor_mul_rightCosetFactor`), which telescopes the blocks of an induced
-action along an orbit in `TauCeti.RepresentationTheory.Induction.Charpoly`.
+used to build the coset equivalence rather than a surjectivity witness.
 -/
 
 public section
@@ -128,15 +126,6 @@ theorem rightCosetFactor_out (q : Quotient (QuotientGroup.rightRel S)) :
     rightCosetFactor (S := S) q.out = 1 := by
   ext
   simp [rightCosetFactor]
-
-/-- **The cocycle identity of right-coset factors.** Writing `x = s * t` with `t` the chosen
-representative of the right coset `S x`, the factor of `x * y` is `s` times the factor of
-`t * y`. -/
-theorem rightCosetFactor_mul_rightCosetFactor (x y : G) :
-    rightCosetFactor (S := S) x * rightCosetFactor (S := S)
-        ((Quotient.mk'' x : Quotient (QuotientGroup.rightRel S)).out * y) =
-      rightCosetFactor (S := S) (x * y) := by
-  rw [← rightCosetFactor_mul, ← mul_assoc, rightCosetFactor_mul_out]
 
 /-- Coinduction from a subgroup is linearly equivalent to a product of copies of the original
 representation indexed by the right cosets. The forward map evaluates an equivariant function at
