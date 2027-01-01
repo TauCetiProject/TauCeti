@@ -35,6 +35,8 @@ submodules that need not be Lie submodules also pass to the base change.
   action and adjoint powers of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v`.
 * `LieAlgebra.ExtendScalars.mem_baseChange_ker_toEnd_iff`: over a flat extension of scalars the
   kernel of the action of `1 ⊗ₜ x` is the extension of the kernel of the action of `x`.
+* `LieAlgebra.ExtendScalars.baseChange_flip_toEnd_apply`: the extension of scalars of `x ↦ ⁅x, m⁆`
+  is the bracket with `1 ⊗ₜ m`.
 * `LieAlgebra.ExtendScalars.isLieAbelian_of_lie_mem_smul_top`: if `⁅L, L⁆ ⊆ I L` and `I` dies in
   `A`, then `A ⊗[R] L` is abelian.
 * `LieModule.IsTrivial.baseChange`: extension of scalars preserves trivial Lie modules, and in
@@ -131,6 +133,16 @@ theorem mem_baseChange_ker_toEnd_iff {R A L M : Type*} [CommRing R] [CommRing A]
   rw [← LinearMap.ker_baseChange_of_flat, ← LieModule.toEnd_baseChange, LinearMap.mem_ker,
     LieModule.toEnd_apply_apply]
 
+/-- The extension of scalars of the map `x ↦ ⁅x, m⁆` is the bracket with `1 ⊗ₜ m`. -/
+theorem baseChange_flip_toEnd_apply {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M]
+    [LieModule R L M] (x : A ⊗[R] L) (m : M) :
+    ((LieModule.toEnd R L M : L →ₗ[R] Module.End R M).flip m).baseChange A x =
+      ⁅x, (1 : A) ⊗ₜ[R] m⁆ := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a x => simp
+  | add x y hx hy => rw [map_add, hx, hy, add_lie (M := A ⊗[R] M)]
+
 /-- **A base change that kills the brackets is abelian.** If every bracket `⁅x, y⁆` of `L` lies in
 `I • L` for an ideal `I` of `R` that `algebraMap R A` sends to zero, then `A ⊗[R] L` is abelian.
 For `A = R ⧸ I` this says that `L / I L` is abelian as soon as `⁅L, L⁆ ⊆ I L`. -/
@@ -188,16 +200,13 @@ instance LieModule.IsFaithful.baseChange {R A L M : Type*} [CommRing R] [CommRin
   let f (m : M) : L →ₗ[R] M := (toEnd R L M : L →ₗ[R] Module.End R M).flip m
   have hf : Function.Injective (LinearMap.pi f) := (injective_iff_map_eq_zero _).mpr fun y hy ↦
     (isFaithful_iff' R L M).mp inferInstance y (congrFun hy)
-  have key (x : A ⊗[R] L) (m : M) : (f m).lTensor A x = ⁅x, (1 : A) ⊗ₜ[R] m⁆ := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => rw [map_add, hx, hy, add_lie (M := A ⊗[R] M)]
-    | tmul a x => simp [f]
   refine (isFaithful_iff' ..).mpr fun x hx ↦ ?_
   apply Module.Flat.lTensor_preserves_injective_linearMap (M := A) _ hf
   apply TensorProduct.piRightHom_injective R
   rw [TensorProduct.piRightHom_lTensor_pi, map_zero, map_zero]
   funext m
-  rw [key, hx, Pi.zero_apply]
+  rw [← LinearMap.baseChange_eq_lTensor, LieAlgebra.ExtendScalars.baseChange_flip_toEnd_apply, hx,
+    Pi.zero_apply]
 
 namespace Submodule
 
@@ -259,13 +268,9 @@ theorem eq_zero_of_mem_baseChange_of_lie_mem [Module.Flat R A] {m : M} {r : Subm
     {q : Submodule R L} (h : ∀ x ∈ q, ⁅x, m⁆ ∈ r → x = 0) {x : A ⊗[R] L}
     (hx : x ∈ q.baseChange A) (hxr : ⁅x, (1 : A) ⊗ₜ[R] m⁆ ∈ r.baseChange A) : x = 0 := by
   let g : L →ₗ[R] M := (LieModule.toEnd R L M : L →ₗ[R] Module.End R M).flip m
-  have hg (z : A ⊗[R] L) : g.baseChange A z = ⁅z, (1 : A) ⊗ₜ[R] m⁆ := by
-    induction z with
-    | tmul a z => simp [g]
-    | add y z hy hz => rw [map_add, hy, hz, add_lie (L := A ⊗[R] L) y z ((1 : A) ⊗ₜ[R] m)]
   have hbot : q ⊓ r.comap g = ⊥ := (Submodule.eq_bot_iff _).2 fun z hz ↦ h z hz.1 hz.2
   rw [← mem_bot A, ← baseChange_bot, ← hbot, baseChange_inf_of_flat, baseChange_comap_of_flat,
-    mem_inf, mem_comap, hg]
+    mem_inf, mem_comap, LieAlgebra.ExtendScalars.baseChange_flip_toEnd_apply]
   exact ⟨hx, hxr⟩
 
 end Submodule

@@ -64,9 +64,10 @@ private theorem lie_eq_zero_of_isSemisimple_baseChange {a s y : L}
     (hs : (toEnd K (K ⊗[k] L) (K ⊗[k] V) (1 ⊗ₜ s)).IsSemisimple)
     (hn : IsNilpotent (toEnd k L V (a - s))) (hsa : ⁅s, a⁆ = 0) (hy : ⁅y, a⁆ = 0) :
     ⁅y, s⁆ = 0 := by
-  have h := lie_eq_zero_of_isNilpotent_toEnd_sub (K ⊗[k] V) (x := (1 : K) ⊗ₜ[k] a)
+  obtain ⟨m, hm⟩ := isNilpotent_toEnd_one_tmul (A := K) hn
+  have h := lie_eq_zero_of_locallyNilpotent_toEnd_sub (K ⊗[k] V) (x := (1 : K) ⊗ₜ[k] a)
     (y := (1 : K) ⊗ₜ[k] y) hs
-    (by simpa only [TensorProduct.tmul_sub] using isNilpotent_toEnd_one_tmul (A := K) hn)
+    (fun v ↦ ⟨m, by rw [← TensorProduct.tmul_sub, hm, LinearMap.zero_apply]⟩)
     (by rw [LieAlgebra.ExtendScalars.bracket_tmul, hsa, TensorProduct.tmul_zero])
     (by rw [LieAlgebra.ExtendScalars.bracket_tmul, hy, TensorProduct.tmul_zero])
   rw [LieAlgebra.ExtendScalars.bracket_tmul, mul_one] at h
@@ -149,12 +150,11 @@ theorem mem_baseChange_of_isSemisimple_toEnd [FiniteDimensional k L] {t : LieSub
     have ⟨s, hs, hn⟩ := hc a (mem_centralizer_iff.mp ha)
     ⟨s, fun b hb ↦ mem_centralizer_iff.mp hb s hs, hn⟩
   -- So `x` lies in `K ⊗ z`, for `z` the center of `c`.
-  have hxc : x ∈ c.baseChange K :=
-    (mem_baseChange_centralizer_iff (IsNoetherian.noetherian _)).mpr hx
+  have hxc : x ∈ c.baseChange K := mem_baseChange_centralizer_iff_of_projective.mpr hx
   have hxz : x ∈ (c.toSubmodule ⊓ (centralizer k (c : Set L)).toSubmodule).baseChange K := by
     rw [Submodule.baseChange_inf_of_flat, Submodule.mem_inf, ← mem_baseChange_iff,
       ← mem_baseChange_iff]
-    refine ⟨hxc, (mem_baseChange_centralizer_iff (IsNoetherian.noetherian _)).mpr fun y hy ↦ ?_⟩
+    refine ⟨hxc, mem_baseChange_centralizer_iff_of_projective.mpr fun y hy ↦ ?_⟩
     rw [← lie_skew, neg_eq_zero]
     exact lie_eq_zero_of_isSemisimple_toEnd (K ⊗[k] V) hxc hxs (tmul_mem_baseChange 1 hy)
   rw [mem_baseChange_iff]

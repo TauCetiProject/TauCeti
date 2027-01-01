@@ -42,22 +42,23 @@ The perfectness hypothesis cannot be dropped: if `K` has characteristic `p` and 
 
 Let `V` be a faithful representation of a Lie algebra `L`.
 
-* Over a perfect field, if `x = n + s` in `L`, where `n` acts nilpotently and `s` semisimply on `V`,
-  and `n` and `s` commute, then `s` commutes with everything that `x` commutes with. Here `V` can
-  have any dimension.
+* Over a perfect field, if `x = n + s` in `L`, where `n` acts locally nilpotently and `s` semisimply
+  on `V`, and `n` and `s` commute, then `s` commutes with everything that `x` commutes with. Here
+  `V` can have any dimension.
 * Over a perfect field, an element of a nilpotent Lie subalgebra `c` that acts semisimply on `V`
   commutes with `c`, because an endomorphism killed by a power of `ad s` commutes with `s` if `s` is
-  semisimple. Here, too, `V` can have any dimension.
+  semisimple. Here, too, `V` can have any dimension, and only `c` has to act faithfully.
 
 ## Main statements
 
 * `TauCeti.LieAlgebra.isNilpotent_ad_iff_exists_isNilpotent_sub_algebraMap`: over a perfect field,
   an endomorphism of a finite-dimensional space is ad-nilpotent exactly when it is a scalar plus a
   nilpotent endomorphism.
-* `LieModule.lie_eq_zero_of_isNilpotent_toEnd_sub`: over a perfect field, the semisimple part of an
-  element commutes with everything the element commutes with.
+* `LieModule.lie_eq_zero_of_locallyNilpotent_toEnd_sub`: over a perfect field, the semisimple part
+  of an element commutes with everything the element commutes with.
 * `LieSubalgebra.lie_eq_zero_of_isSemisimple_toEnd`: over a perfect field, an element of a nilpotent
-  Lie subalgebra that acts semisimply on a faithful representation is central in the subalgebra.
+  Lie subalgebra that acts semisimply on a faithful representation of the subalgebra is central in
+  it.
 * `Module.End.IsSemisimple.commute_of_ad_pow_apply_eq_zero`: over a perfect field, an endomorphism
   killed by a power of `ad s`, for `s` semisimple, commutes with `s`.
 
@@ -109,17 +110,15 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 /-- **The semisimple part of an element commutes with everything the element commutes with.** Let
 `V` be a faithful representation, of any dimension, of a Lie algebra over a perfect field, and let
 `s` be an element that commutes with `x`, acts semisimply on `V`, and is such that `x - s` acts
-nilpotently on `V`. If `y` commutes with `x`, then `y` commutes with `s`. -/
-theorem LieModule.lie_eq_zero_of_isNilpotent_toEnd_sub {K L : Type*} (V : Type*) [Field K]
+locally nilpotently on `V`. If `y` commutes with `x`, then `y` commutes with `s`. -/
+theorem LieModule.lie_eq_zero_of_locallyNilpotent_toEnd_sub {K L : Type*} (V : Type*) [Field K]
     [PerfectField K] [LieRing L] [LieAlgebra K L] [AddCommGroup V] [Module K V] [LieRingModule L V]
     [LieModule K L V] [IsFaithful K L V] {x y s : L} (hs : (toEnd K L V s).IsSemisimple)
-    (hn : _root_.IsNilpotent (toEnd K L V (x - s))) (hsx : ⁅s, x⁆ = 0) (hy : ⁅y, x⁆ = 0) :
+    (hn : ∀ v, ∃ m : ℕ, (toEnd K L V (x - s) ^ m) v = 0) (hsx : ⁅s, x⁆ = 0) (hy : ⁅y, x⁆ = 0) :
     ⁅y, s⁆ = 0 := by
   have hcomm {a b : L} : Commute (toEnd K L V a) (toEnd K L V b) ↔ ⁅a, b⁆ = 0 := by
     rw [commute_iff_lie_eq, ← LieHom.map_lie, toEnd_eq_zero_iff]
-  obtain ⟨m, hm⟩ := hn
-  refine hcomm.mp (hs.commute_of_commute_add (fun v ↦ ⟨m, by rw [hm, LinearMap.zero_apply]⟩)
-    (hcomm.mpr ?_) ?_)
+  refine hcomm.mp (hs.commute_of_commute_add hn (hcomm.mpr ?_) ?_)
   · rw [sub_lie, lie_self, sub_zero, ← lie_skew, hsx, neg_zero]
   · rw [← map_add, sub_add_cancel]
     exact hcomm.mpr hy
@@ -153,17 +152,20 @@ theorem Module.End.IsSemisimple.commute_of_ad_pow_apply_eq_zero {K V : Type*} [F
 namespace LieSubalgebra
 
 /-- **A semisimple element of a nilpotent Lie subalgebra is central in it.** Semisimplicity is
-tested in a faithful representation `V`, of any dimension, over a perfect field. -/
+tested in a representation `V` on which the subalgebra acts faithfully, of any dimension, over a
+perfect field. -/
 theorem lie_eq_zero_of_isSemisimple_toEnd {K L : Type*} (V : Type*) [Field K] [PerfectField K]
     [LieRing L] [LieAlgebra K L] [AddCommGroup V] [Module K V] [LieRingModule L V]
-    [LieModule K L V] [IsFaithful K L V] {c : LieSubalgebra K L} [LieRing.IsNilpotent c] {x y : L}
+    [LieModule K L V] {c : LieSubalgebra K L} [IsFaithful K c V] [LieRing.IsNilpotent c] {x y : L}
     (hx : x ∈ c) (hxs : (toEnd K L V x).IsSemisimple) (hy : y ∈ c) : ⁅x, y⁆ = 0 := by
   obtain ⟨n, hn⟩ := isNilpotent_toEnd_of_isNilpotent K c c ⟨x, hx⟩
   have h : (LieAlgebra.ad K (End K V) (toEnd K L V x) ^ n) (toEnd K L V y) = 0 := by
     rw [← toEnd_mk K L V c hx, ← toEnd_mk K L V c hy, ← LieHom.map_ad_pow, LieAlgebra.ad, hn,
       LinearMap.zero_apply, map_zero]
-  rw [← toEnd_eq_zero_iff K L V, LieHom.map_lie, ← commute_iff_lie_eq]
-  exact hxs.commute_of_ad_pow_apply_eq_zero h
+  have h0 : toEnd K c V ⟨⁅x, y⁆, c.lie_mem hx hy⟩ = 0 := by
+    rw [toEnd_mk, LieHom.map_lie, ← commute_iff_lie_eq]
+    exact hxs.commute_of_ad_pow_apply_eq_zero h
+  exact congrArg Subtype.val ((toEnd_eq_zero_iff K c V).mp h0)
 
 end LieSubalgebra
 

@@ -23,8 +23,8 @@ Engel's theorem. So the upper central series of the `𝔫`-module `V` reaches `V
 
 ## A nilpotency criterion
 
-Let `c` be a Lie subalgebra of `L` that is a Noetherian module, and let `V` be a faithful
-representation of `L`. If every element of `c` is the sum of an element that acts nilpotently on `V`
+Let `c` be a Lie subalgebra of `L` that is a Noetherian module, and let `V` be a representation of
+`L` on which `c` acts faithfully. If every element of `c` is the sum of an element that acts nilpotently on `V`
 and one that commutes with `c`, then `c` is nilpotent. Indeed, the adjoint action of the sum on `c`
 is that of the first summand, so it is nilpotent, and Engel's theorem applies.
 
@@ -76,14 +76,15 @@ theorem exists_filtration_of_forall_isNilpotent (𝔫 : LieSubalgebra R (End R V
 end Filtration
 
 variable {R L : Type*} (V : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup V]
-  [Module R V] [LieRingModule L V] [LieModule R L V] [IsFaithful R L V]
+  [Module R V] [LieRingModule L V] [LieModule R L V]
 
 /-- **A nilpotency criterion for a Lie subalgebra.** Let `c` be a Lie subalgebra that is a
 Noetherian module over the base ring, for example a finite-dimensional one over a field. Then `c` is
 nilpotent if each of its elements is the sum of an element that commutes with `c` and an element
-that acts nilpotently in a faithful representation `V`. The two summands need not lie in `c`. -/
+that acts nilpotently in a representation `V` on which `c` acts faithfully. The two summands need
+not lie in `c`. -/
 theorem isNilpotent_of_forall_exists_isNilpotent_toEnd_sub {c : LieSubalgebra R L}
-    [IsNoetherian R c]
+    [IsNoetherian R c] [IsFaithful R c V]
     (h : ∀ a ∈ c, ∃ s, (∀ b ∈ c, ⁅s, b⁆ = 0) ∧ IsNilpotent (toEnd R L V (a - s))) :
     LieRing.IsNilpotent c := by
   refine (LieAlgebra.isNilpotent_iff_forall (R := R)).mpr fun a ↦ ?_

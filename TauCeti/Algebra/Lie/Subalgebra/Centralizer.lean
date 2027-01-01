@@ -31,6 +31,8 @@ For an ideal of `L` the centralizer is again an ideal, namely the kernel of the 
 * `LieSubalgebra.centralizer_singleton`, `LieSubalgebra.centralizer_insert`,
   `LieSubalgebra.centralizer_union`: the centralizer of `{y}` is the annihilator of `y`, and a union
   has the intersection of the centralizers as its centralizer.
+* `LieSubalgebra.toSubmodule_centralizer_eq_iInf_ker_ad`: the centralizer of `s` is the intersection
+  of the kernels of `ad y`, for `y ∈ s`.
 * `LieSubalgebra.centralizer_univ`: the centralizer of `L` is the centre.
 * `LieSubalgebra.subset_centralizer_comm`: `s` centralizes `t` exactly when `t` centralizes `s`.
 * `LieSubalgebra.centralizer_span`, `LieSubalgebra.centralizer_lieSpan`: a subset has the same
@@ -87,6 +89,14 @@ variable (R) in
 theorem centralizer_insert (y : L) (s : Set L) :
     centralizer R (insert y s) = TauCeti.lieAnnihilator R L y ⊓ centralizer R s := by
   rw [Set.insert_eq, centralizer_union, centralizer_singleton]
+
+variable (R) in
+/-- The underlying submodule of the centralizer of `s` is the intersection of the kernels of `ad y`,
+for `y ∈ s`. -/
+theorem toSubmodule_centralizer_eq_iInf_ker_ad (s : Set L) :
+    (centralizer R s).toSubmodule = ⨅ y : s, (LieAlgebra.ad R L (y : L)).ker := by
+  ext
+  simp
 
 variable (R L) in
 /-- The centralizer of the whole Lie algebra is its centre. -/

@@ -127,15 +127,17 @@ private theorem IsMaximalTorus.exists_mem_isNilpotent_differential_sub
   have := hM.isFaithful_differentialLieModule
   have := hM.finite
   obtain ⟨n, s, rfl, hns, h⟩ := x.exists_isNilpotent_isSemisimple_differential
-  have hn : IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) (n + s - s)) := by
+  obtain ⟨m, hm⟩ : IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) (n + s - s)) := by
     rw [add_sub_cancel_right]
     exact (h M).1
   have hsx : ⁅s, n + s⁆ = 0 := by rw [lie_add, lie_self, add_zero, ← lie_skew, hns, neg_zero]
-  refine ⟨s, hI.mem_lieSubalgebra_of_isSemisimple_differential hM (fun y hy ↦ ?_) (h M).2, hn⟩
-  refine LieModule.lie_eq_zero_of_isNilpotent_toEnd_sub (K := k) M ?_ ?_ hsx (hx y hy)
+  refine ⟨s, hI.mem_lieSubalgebra_of_isSemisimple_differential hM (fun y hy ↦ ?_) (h M).2,
+    ⟨m, hm⟩⟩
+  refine LieModule.lie_eq_zero_of_locallyNilpotent_toEnd_sub (K := k) M ?_ (fun v ↦ ⟨m, ?_⟩) hsx
+    (hx y hy)
   · rw [Comodule.toEnd_eq_differential]
     exact (h M).2
-  · rwa [Comodule.toEnd_eq_differential]
+  · rw [Comodule.toEnd_eq_differential, hm, LinearMap.zero_apply]
 
 section BaseChange
 
