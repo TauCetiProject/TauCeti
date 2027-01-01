@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Semilocal
 import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.NumberTheory.NumberField.Units.Basic
 
 /-!
 # Local units of the rationals
@@ -67,11 +68,9 @@ theorem range_diagonal_rat : (diagonal (𝓞 ℚ) ℚ p).range = Subgroup.zpower
   rw [Subgroup.mem_zpowers_iff_of_sq_eq_one neg_one_sq, MonoidHom.mem_range]
   refine ⟨?_, ?_⟩
   · rintro ⟨u, rfl⟩
-    rcases Rat.RingOfIntegers.isUnit_iff.mp u.isUnit with h | h
-    · have hu : u = 1 := Units.ext (NumberField.RingOfIntegers.ext (by simpa using h))
-      exact .inl (by rw [hu, map_one])
-    · have hu : u = -1 := Units.ext (NumberField.RingOfIntegers.ext (by simpa using h))
-      exact .inr (by rw [hu, diagonal_neg_one])
+    obtain rfl | rfl := Rat.RingOfIntegers.units_eq_one_or u
+    · exact .inl (map_one _)
+    · exact .inr diagonal_neg_one
   · rintro (rfl | rfl)
     · exact ⟨1, map_one _⟩
     · exact ⟨-1, diagonal_neg_one⟩

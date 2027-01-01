@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PowerRayTower.UnitKernel
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Ray
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # Local units in the ray class tower
@@ -21,7 +22,9 @@ is injective and its image is the kernel of restriction to `K(𝔣)`. In this ca
 `n` is the Artin symbol of the class of the local residue modulo `pⁿ` under `rayTowerUnitsRayClass`.
 This is the class of `(a)` for any nonzero integral lift `a` of the residue that is one modulo `𝔣`
 and positive at the real places of `𝔣`. For every `𝔣`, the image of the local units contains this
-kernel.
+kernel. So when the ray class group of `𝔣` is trivial the local units give every automorphism of the
+tower, and for `𝔣` prime to `(p)` the quotient is then isomorphic to `Gal(K(p^∞ 𝔣)/K)`
+(`IsCoprime.localUnitsQuotientRayTowerEquiv`).
 
 ## References
 
@@ -122,7 +125,7 @@ theorem ker_restrictNormalHom_le_range_localUnitsToRayTower :
 
 /-- When the ray class group of the base modulus is trivial, every automorphism of the tower is the
 image of a local unit. -/
-theorem surjective_localUnitsToRayTower [Subsingleton (RayClassGroup 𝔣)] :
+theorem localUnitsToRayTower_surjective [Subsingleton (RayClassGroup 𝔣)] :
     Function.Surjective (localUnitsToRayTower p 𝔣) := by
   have : Subsingleton Gal(rayClassField 𝔣/K) := (rayClassArtinEquiv 𝔣).symm.toEquiv.subsingleton
   exact fun σ ↦ ker_restrictNormalHom_le_range_localUnitsToRayTower p 𝔣 (Subsingleton.elim _ _)
@@ -201,6 +204,35 @@ theorem localUnitsQuotientToRayTower_injective :
   rw [← MonoidHom.coe_ofClass (localUnitsQuotientToRayTower p 𝔣), localUnitsQuotientToRayTower,
     ContinuousMonoidHom.coe_quotientLift, QuotientGroup.injective_lift_iff]
   exact h.ker_localUnitsToRayTower.symm
+
+/-- For a base modulus prime to `(p)` with trivial ray class group, the action of the local units
+modulo the closure of the diagonal congruence units on the tower is faithful and gives every
+automorphism. -/
+theorem localUnitsQuotientToRayTower_bijective [Subsingleton (RayClassGroup 𝔣)] :
+    Function.Bijective (localUnitsQuotientToRayTower p 𝔣) :=
+  ⟨h.localUnitsQuotientToRayTower_injective, fun σ ↦
+    have ⟨u, hu⟩ := localUnitsToRayTower_surjective p 𝔣 σ
+    ⟨u, (localUnitsQuotientToRayTower_mk p 𝔣 u).trans hu⟩⟩
+
+/-- For a base modulus prime to `(p)` with trivial ray class group, the action of the local units
+modulo the closure of the diagonal congruence units is an isomorphism onto the Galois group of the
+tower. -/
+def localUnitsQuotientRayTowerEquiv [Subsingleton (RayClassGroup 𝔣)] :
+    (LocalUnitsAt (𝓞 K) K p ⧸
+      ((unitsCongruenceSubgroup 𝔣).map (diagonal (𝓞 K) K p)).topologicalClosure) ≃ₜ*
+        Gal(rayTowerField p 𝔣/K) :=
+  have : T2Space Gal(rayTowerField p 𝔣/K) := krullTopology_t2
+  .ofBijectiveOfCompact (localUnitsQuotientToRayTower p 𝔣) (map_continuous _)
+    h.localUnitsQuotientToRayTower_bijective
+
+/-- The isomorphism `localUnitsQuotientRayTowerEquiv` sends the coset of a local unit to its
+action on the tower. -/
+@[simp] theorem localUnitsQuotientRayTowerEquiv_mk [Subsingleton (RayClassGroup 𝔣)]
+    (u : LocalUnitsAt (𝓞 K) K p) :
+    h.localUnitsQuotientRayTowerEquiv u = localUnitsToRayTower p 𝔣 u := by
+  -- `simp` also removes the local Hausdorff instance in the body of the definition.
+  simp only [localUnitsQuotientRayTowerEquiv, ContinuousMulEquiv.coe_ofBijectiveOfCompact,
+    localUnitsQuotientToRayTower_mk]
 
 /-- For a base modulus prime to `(p)`, the local-unit quotient maps exactly onto the subgroup
 fixing the base ray class field `K(𝔣)`. Restriction to this field is surjective by

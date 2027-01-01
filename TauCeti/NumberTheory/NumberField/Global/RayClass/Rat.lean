@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
 
 import Mathlib.NumberTheory.NumberField.Units.Basic
+import TauCeti.NumberTheory.NumberField.Units.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Data.ZMod.Units
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
@@ -208,12 +209,10 @@ private theorem zmodUnitsToRayClass_injective : Function.Injective (zmodUnitsToR
     (by rw [ratModulus_infinitePart]; exact Finset.mem_singleton_self _)
   -- The only positive integer unit of `ℚ` is `1`.
   have hv1 : v = 1 := by
-    rcases Rat.RingOfIntegers.isUnit_iff.mp v.isUnit with h | h
-    · exact Units.ext (RingOfIntegers.ext h)
-    · -- The real embedding of `ℚ` is the identity on rationals, so `hpos` reads `0 < v`.
-      rw [RingOfIntegers.coe_eq_algebraMap] at h
+    obtain rfl | rfl := Rat.RingOfIntegers.units_eq_one_or v
+    · rfl
+    · -- The real embedding of `ℚ` is the identity on rationals, so `hpos` reads `0 < -1`.
       norm_num at hpos
-      linarith
   rw [hv1, map_one, map_one] at hv
   exact (Units.mapEquiv _).injective (hv.1.symm.trans (map_one _).symm)
 
@@ -427,15 +426,13 @@ unit `-1` would force `n ∣ 2`. -/
 theorem unitsCongruenceSubgroup_spanNat_rat_eq_bot [NeZero n] (h2 : 2 < n) :
     unitsCongruenceSubgroup (Modulus.spanNat ℚ n) = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).mpr fun u hu ↦ ?_
-  rw [mem_unitsCongruenceSubgroup_spanNat_iff] at hu
-  rcases Rat.RingOfIntegers.isUnit_iff.mp u.isUnit with h | h
-  · exact Units.ext (RingOfIntegers.ext h)
-  · -- `u = -1`, so `n ∣ -2`.
-    have hu' : (n : 𝓞 ℚ) ∣ ((2 : ℕ) : 𝓞 ℚ) := by
-      rw [← dvd_neg]
-      convert hu using 1
-      exact RingOfIntegers.ext (by simp [h, map_ofNat]; norm_num)
-    have := Nat.le_of_dvd two_pos (RingOfIntegers.natCast_dvd_natCast.mp hu')
+  obtain rfl | rfl := Rat.RingOfIntegers.units_eq_one_or u
+  · rfl
+  · -- `-1` is congruent to one only if `2 ∈ (n)`, that is `n ∣ 2`.
+    have h := ((neg_one_mem_unitsCongruenceSubgroup_iff _).mp hu).1
+    rw [Modulus.spanNat_finitePart, Ideal.mem_span_singleton, ← Nat.cast_ofNat,
+      RingOfIntegers.natCast_dvd_natCast] at h
+    have := Nat.le_of_dvd two_pos h
     omega
 
 /-- **The ray class group of `ℚ` modulo `(n)` is trivial when `φ(n) ≤ 2`**, that is for
