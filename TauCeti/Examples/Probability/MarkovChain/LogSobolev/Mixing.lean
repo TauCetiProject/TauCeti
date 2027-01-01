@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.NormNum
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Examples.Probability.MarkovChain.Comparison
 import TauCeti.Probability.MarkovChain.LogSobolev.Mixing
 import TauCeti.Probability.MarkovChain.LogSobolev.Redraw
 
@@ -60,11 +61,6 @@ namespace TauCeti.Examples.LogSobolevMixing
 
 /-! ### The two-state chain -/
 
-/-- `e⁻¹` is at least `1/4`. -/
-private theorem one_div_four_le_exp_neg_one : (1 / 4 : ℝ) ≤ Real.exp (-1) := by
-  rw [Real.exp_neg, one_div]
-  exact inv_anti₀ (Real.exp_pos 1) (Real.exp_one_lt_three.le.trans (by norm_num))
-
 /-- The two-state chain with switching probabilities `3/10` and `1/10` has `α = 1 / (5 log 3)`,
 `γ = 2/5` and `π(false) = 1/4`, so started at `false` it is within `e ^ (1 - c) / 2` of its
 stationary law at time `(5 log 3 / 4) log (log 4) + 5 c / 2`. -/
@@ -79,9 +75,9 @@ example {c : ℝ} (hc : 0 ≤ c) :
   · rw [twoStateEquilibrium_threeTenths_oneTenth_real_false]
     norm_num
   · rw [twoStateEquilibrium_threeTenths_oneTenth_real_false]
-    exact one_div_four_le_exp_neg_one
+    linarith [Real.exp_neg_one_gt_d9]
   · rw [logSobolevConstant_twoStateChain_threeTenths_oneTenth,
-      spectralGap_twoStateChain_threeTenths_oneTenth,
+      MarkovChainComparison.spectralGap_threeTenths_oneTenth,
       twoStateEquilibrium_threeTenths_oneTenth_real_false, one_div_one_div]
     field
 
@@ -233,7 +229,7 @@ example :
     have h := one_div_two_mul_log_three_le_logSobolevConstant_walk_unitPath
     rw [one_div, mul_inv, ← one_div (Real.log 3)] at h
     linarith
-  refine ⟨by linarith, by norm_num [hπ], hπ.trans_le one_div_four_le_exp_neg_one, ?_⟩
+  refine ⟨by linarith, by norm_num [hπ], by linarith [Real.exp_neg_one_gt_d9], ?_⟩
   -- The time is less than `-3/2`, since `log (log 4) ≤ log 4 - 1 < 1/2 < 2 α`.
   have ht : t < -3 / 2 := by
     have h4 : Real.log 4 < 3 / 2 := by
@@ -279,17 +275,11 @@ example {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [MeasurableS
     rw [← toReal_eLpNorm, eLpNorm_dirac _ _ hp, toReal_eNorm, Real.norm_eq_abs]
   rcases eq_or_ne p 0 with rfl | hp
   · simp
-  -- The row of `P - 1` at `a` vanishes, so `H_t f = f` at `a`.
-  have hrow : Pi.single a 1 ᵥ* (κ.transitionMatrix - 1) = 0 := by
-    ext y
-    by_cases hy : a = y
-    · subst hy
-      simp [ha]
-    · simp [ha, hy]
+  -- The point mass at `a` is invariant, so `H_t f = f` at `a`.
+  have hinv : κ.Invariant (Measure.dirac a) := by
+    rw [Kernel.Invariant, Measure.dirac_bind κ.measurable, ha]
   have h : (κ.heatSemigroup t *ᵥ f) a = f a := by
-    rw [← single_one_dotProduct a (κ.heatSemigroup t *ᵥ f), Matrix.dotProduct_mulVec,
-      Kernel.heatSemigroup_def, Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero hrow,
-      single_one_dotProduct]
+    simpa only [integral_dirac] using hinv.integral_heatSemigroup_mulVec t f
   rw [hnorm _ hp, hnorm _ two_ne_zero, h]
 
 end TauCeti.Examples.LogSobolevMixing

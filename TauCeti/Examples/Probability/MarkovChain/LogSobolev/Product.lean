@@ -9,6 +9,7 @@ public import TauCeti.Examples.Probability.MarkovChain.LogSobolev.Comparison
 public import TauCeti.Probability.MarkovChain.Product.LogSobolev
 public import TauCeti.Probability.MarkovChain.Product.SpectralGap
 import Mathlib.Tactic.NormNum
+import TauCeti.Examples.Probability.MarkovChain.Comparison
 import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.MarkovChain.LogSobolev.Redraw
@@ -177,7 +178,7 @@ theorem spectralGap_coordinateKernel_factorChain (w : Bool → ℝ≥0) :
   have h₀ : (factorChain false).spectralGap (factorLaw false) = 1 :=
     spectralGap_const_uniformOn_univ
   have h₁ : (factorChain true).spectralGap (factorLaw true) = 2 / 5 :=
-    spectralGap_twoStateChain_threeTenths_oneTenth
+    MarkovChainComparison.spectralGap_threeTenths_oneTenth
   rw [Kernel.spectralGap_coordinateKernel _ _ _ factorLaw_real_lt_one,
     ← Finset.inf'_univ_eq_ciInf]
   simp [h₀, h₁, min_comm]

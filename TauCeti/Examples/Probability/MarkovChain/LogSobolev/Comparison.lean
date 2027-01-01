@@ -15,7 +15,6 @@ import TauCeti.MeasureTheory.Integral.Entropy.Finite.Comparison
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Kernel.OfFunOfCountable
-import TauCeti.Probability.MarkovChain.Examples.TwoState.SpectralGap
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -84,14 +83,6 @@ theorem logSobolevConstant_twoStateChain_threeTenths_oneTenth :
     Real.twoPointConstant_of_ne (by norm_num)]
   norm_num
   ring
-
-/-- The two-state chain with `a = 3/10` and `b = 1/10` and its stationary law `(1/4, 3/4)` has
-spectral gap `a + b = 2/5`. -/
-theorem spectralGap_twoStateChain_threeTenths_oneTenth :
-    (twoStateChain threeTenths oneTenth).spectralGap (twoStateEquilibrium threeTenths oneTenth) =
-      2 / 5 :=
-  (twoStateChain_spectralGap (by simp [← Subtype.coe_ne_coe])
-    (by simp [← Subtype.coe_ne_coe])).trans (by norm_num)
 
 /-- The comparison of logarithmic Sobolev constants for the two-state pair, from
 `E' = (10/3) E`: the bound is `(3/2) (10/3) / (5 log 3) = 1 / log 3`. -/
