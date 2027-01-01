@@ -108,7 +108,7 @@ theorem tmul_cartan_lie_tmul_root_reflectionPerm (y : Y) (i : ι) :
 
 variable (K)
 
-/-- Scalar extended root vectors are nonzero. -/
+/-- Scalar extended root vectors are nonzero over a nontrivial ring. -/
 theorem tmul_root_ne_zero [Nontrivial K] (i : ι) : (1 : K) ⊗ₜ[ℤ] root c i ≠ 0 := fun h ↦ by
   simpa using congrArg (fun z ↦ (baseChangeEquiv c K z).2 i) h
 

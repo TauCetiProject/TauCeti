@@ -33,9 +33,9 @@ Chevalley Lie algebra of `P` over `K` in which every Cartan vector `H_y` acts by
 with entries `⟨x_a, y⟩`, for a family of weights `x_a` in `X`.
 
 A root vector `eᵢ` then has nonzero entries only at positions `(a, a')` with `x_a = x_{a'} + αᵢ`.
-If the weights span `X`, the representation is faithful, including on the centre. Such a
-representation exists: the weights of the highest weight modules of finitely many dominant weights
-spanning `X` span `X`, and these modules are finite-dimensional.
+If the weights span `X`, the representation is faithful, including on the centre. If `Y` is finitely
+generated, such a representation exists: the weights of the highest weight modules of finitely many
+dominant weights spanning `X` span `X`, and these modules are finite-dimensional.
 
 ## Main results
 
@@ -46,8 +46,8 @@ spanning `X` span `X`, and these modules are finite-dimensional.
   the character lattice is faithful.
 * `RootPairing.ChevalleyLieAlgebra.reflection_eq_of_weylUnit_apply_ne_zero`: the Weyl element of a
   root permutes the weights by the reflection in the root.
-* `RootPairing.ChevalleyLieAlgebra.exists_injective_matrix`: a faithful representation of this form
-  exists.
+* `RootPairing.ChevalleyLieAlgebra.exists_injective_matrix`: if the cocharacter lattice is finitely
+  generated, a faithful representation of this form exists.
 
 ## References
 
@@ -232,9 +232,10 @@ variable (c : P.ChevalleyConstants) (K : Type*) [Field K] [CharZero K] [Module.F
 
 local notation "A₀" => K ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c
 
-/-- Over a field of characteristic zero, the Chevalley Lie algebra of a reduced root datum has a
-faithful matrix representation in which every Cartan vector `H_y` acts by the diagonal matrix with
-entries `⟨x_a, y⟩`, for finitely many weights `x_a` spanning the character lattice. -/
+/-- Over a field of characteristic zero, the Chevalley Lie algebra of a finite reduced root datum
+with finitely generated cocharacter lattice has a faithful matrix representation in which every
+Cartan vector `H_y` acts by the diagonal matrix with entries `⟨x_a, y⟩`, for finitely many weights
+`x_a` spanning the character lattice. -/
 theorem exists_injective_matrix :
     ∃ (n : ℕ) (f : A₀ →ₗ⁅K⁆ Matrix (Fin n) (Fin n) K)
       (wt : Fin n → X), Function.Injective f ∧

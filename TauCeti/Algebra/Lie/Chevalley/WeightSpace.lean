@@ -137,8 +137,8 @@ theorem iSup_cartanWeightSpace_eq_top [LieModule.IsIrreducible K A₀ M] {x : X}
 end CommRing
 
 /-- **A basis of weight vectors.** Over a field of characteristic zero, a finite-dimensional module
-which is the sum of its Cartan weight spaces has a basis `B` such that `B a` has weight `wt a`. Every
-weight of the module is one of the weights `wt a`. -/
+which is the sum of its Cartan weight spaces has a basis `B` such that `B a` has weight `wt a`.
+Every weight of the module is one of the weights `wt a`. -/
 theorem exists_basis_mem_cartanWeightSpace {K M : Type*} [Field K] [CharZero K] [AddCommGroup M]
     [Module K M] [LieRingModule (K ⊗[ℤ] ChevalleyLieAlgebra c) M]
     [LieModule K (K ⊗[ℤ] ChevalleyLieAlgebra c) M] [FiniteDimensional K M]

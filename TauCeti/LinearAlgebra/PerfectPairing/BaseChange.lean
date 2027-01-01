@@ -47,8 +47,8 @@ after extension of scalars.
 ## Main definitions
 
 * `LinearMap.baseChangePairing`: the extension of scalars of a pairing along an `R`-algebra `S`.
-* `LinearMap.baseChangeRightEquiv`: for a perfect pairing of `M` with `N`, the identification of
-  `S ⊗[R] N` with the linear maps `M →ₗ[R] S`.
+* `LinearMap.baseChangeRightEquiv`: for a perfect pairing of `M` with a finite projective
+  module `N`, the identification of `S ⊗[R] N` with the linear maps `M →ₗ[R] S`.
 
 ## Main results
 

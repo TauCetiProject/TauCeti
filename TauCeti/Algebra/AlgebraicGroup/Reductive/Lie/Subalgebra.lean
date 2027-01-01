@@ -341,12 +341,12 @@ theorem lieSubalgebra_algebraicHullHopfIdeal_of_hasCentralRadical [Algebra.Finit
   exact (𝔪.toSubmodule.sub_mem_iff_left hmt).mp hyt
 
 /-- **A reductive Lie algebra of tangent vectors that contains a split torus and has toral centre is
-the Lie algebra of a reductive group.** Over a field of characteristic zero, let `j` be an injective
-homomorphism from a reductive Lie algebra `L` to `Lie(Spec H)`, and let `τ` be a homomorphism to
-`Spec H` from a diagonalizable group `D(G)` with torsion-free character group `G`. If the image of
-`j` contains the image of the differential of `τ`, and this image contains the image of the centre
-of `L`, then there is a closed reductive subgroup of `Spec H` through which `τ` factors and whose
-Lie algebra is identified with `L` by `j`. -/
+the Lie algebra of a reductive group.** Over a field of characteristic zero, let `Spec H` be of
+finite type, let `j` be an injective homomorphism from a reductive Lie algebra `L` to `Lie(Spec H)`,
+and let `τ` be a homomorphism to `Spec H` from a diagonalizable group `D(G)` with torsion-free
+character group `G`. If the image of `j` contains the image of the differential of `τ`, and this
+image contains the image of the centre of `L`, then there is a closed reductive subgroup of `Spec H`
+through which `τ` factors and whose Lie algebra is identified with `L` by `j`. -/
 theorem exists_reductive_quotient_lieEquiv [UniqueProds G] [Algebra.FiniteType k H]
     {L : Type*} [LieRing L] [LieAlgebra k L] [LieAlgebra.HasCentralRadical k L]
     {j : L →ₗ⁅k⁆ Derivation k H (Bialgebra.CounitAlgebra k H k)} (hj : Function.Injective j)
