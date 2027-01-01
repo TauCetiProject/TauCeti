@@ -50,7 +50,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 local notation "D" => EuclideanSpace ℝ (Fin k)
 
-omit [MeasurableSpace V] [BorelSpace V] in
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 /-- The integrand of a parametrized patch is bounded by the Jacobian mass density. -/
 private theorem enorm_mul_apply_fderiv_le (ω : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ)) (g : D → V) (c : ℤ)
     (u : D) :

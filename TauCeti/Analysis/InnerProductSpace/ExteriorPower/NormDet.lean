@@ -47,13 +47,29 @@ theorem LinearMap.normDet_eq_norm_ιMulti (L : U →ₗ[ℝ] E) (b : Orthonormal
   rw [← pow_left_inj₀ L.normDet_nonneg (norm_nonneg _) two_ne_zero, exteriorPower.norm_ιMulti_sq]
   simpa [Function.comp_def] using L.normDet_sq_eq_det_gram b
 
-/-- **The linear calibration inequality** in Jacobian form: the value of a `k`-form on the image
-of an orthonormal basis under `L` is at most its norm times the Jacobian of `L`. -/
+omit [FiniteDimensional ℝ E] in
+/-- **The linear calibration inequality** in Jacobian form: the norm of the value of a `k`-form
+on the image of an orthonormal basis under `L` is bounded by the form's norm times the Jacobian.
+Only the source of `L` needs to be finite-dimensional. -/
 theorem ContinuousAlternatingMap.le_opNorm_mul_normDet {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (ω : E [⋀^Fin k]→L[ℝ] F) (L : U →ₗ[ℝ] E)
     (b : OrthonormalBasis (Fin k) ℝ U) : ‖ω (L ∘ b)‖ ≤ ‖ω‖ * L.normDet := by
-  rw [L.normDet_eq_norm_ιMulti b]
-  exact ω.le_opNorm_mul_norm_ιMulti _
+  let restrictedForm := ω.compContinuousLinearMap L.range.subtypeL
+  have hnorm : ‖restrictedForm‖ ≤ ‖ω‖ :=
+    (ω.norm_compContinuousLinearMap_le L.range.subtypeL).trans
+      (mul_le_of_le_one_right (norm_nonneg _)
+        (pow_le_one₀ (norm_nonneg _) L.range.norm_subtypeL_le))
+  calc
+    ‖ω (L ∘ b)‖ = ‖restrictedForm (L.rangeRestrict ∘ b)‖ := by
+      simp only [restrictedForm, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+        Function.comp_def, Submodule.subtypeL_apply, LinearMap.rangeRestrict,
+        LinearMap.codRestrict_apply]
+    _ ≤ ‖restrictedForm‖ * L.rangeRestrict.normDet := by
+      rw [L.rangeRestrict.normDet_eq_norm_ιMulti b]
+      exact restrictedForm.le_opNorm_mul_norm_ιMulti _
+    _ = ‖restrictedForm‖ * L.normDet := by
+      rw [LinearMap.rangeRestrict, LinearMap.normDet_codRestrict]
+    _ ≤ ‖ω‖ * L.normDet := mul_le_mul_of_nonneg_right hnorm L.normDet_nonneg
 
 /-- An alternating form evaluated on a mapped orthonormal basis is the geometric Jacobian
 times its evaluation on the normalized Gram–Schmidt frame. -/
