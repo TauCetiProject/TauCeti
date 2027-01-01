@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.BranchComponents
 public import TauCeti.Combinatorics.SimpleGraph.Sum
+public import TauCeti.Logic.Equiv.Sigma
 import Mathlib.Data.Fintype.Option
 import Mathlib.Basic.Finite.Sum
 import Mathlib.SetTheory.Cardinal.NatCard
@@ -40,14 +41,6 @@ deleting one of its vertices.
 -/
 
 public section
-
-/-- A sigma congruence sends a pair to the reindexed first component, together with the image
-of the second component under the equivalence of its fiber. -/
-@[simp]
-theorem Equiv.sigmaCongr_apply_mk {α₁ α₂ : Type*} {β₁ : α₁ → Type*} {β₂ : α₂ → Type*}
-    (f : α₁ ≃ α₂) (F : ∀ a, β₁ a ≃ β₂ (f a)) (a : α₁) (b : β₁ a) :
-    Equiv.sigmaCongr f F ⟨a, b⟩ = ⟨f a, F a b⟩ :=
-  rfl
 
 namespace SimpleGraph
 
@@ -372,9 +365,9 @@ theorem deleteVertexEquiv_some (H : SimpleGraph U) (x : U)
   refine (Equiv.optionSubtypeNe_some x
     ((H.induce ({x}ᶜ : Set U)).verticesEquivSigmaConnectedComponent.symm ⟨c, v⟩)).trans ?_
   simp only [verticesEquivSigmaConnectedComponent_symm_apply]
-  -- Mathlib states no apply lemma for `Equiv.sigmaFiberEquiv`; by its definition it sends a
-  -- pair to the vertex in its second component.
-  rfl
+  exact congrArg Subtype.val
+    (Equiv.sigmaFiberEquiv_apply (H.induce ({x}ᶜ : Set U)).connectedComponentMk
+      ⟨c, ⟨v.val, (ConnectedComponent.mem_supp_iff c v.val).1 v.property⟩⟩)
 
 /-- Every tree is isomorphic, preserving the root, to the graph obtained by attaching a common
 root to the components left after deleting any one of its vertices. -/

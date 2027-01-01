@@ -113,4 +113,12 @@ theorem exists_equiv_nonempty_equiv_of_fst_eq_iff {ι κ : Type*} {A : ι → Ty
   exact ⟨ofBijective f hf, fun i => ⟨(sigmaSubtype i.val).symm.trans
     ((e.subtypeEquiv fun x => (h x ⟨i, i.property.some⟩).symm).trans (sigmaSubtype (f i).val))⟩⟩
 
+/-- A sigma congruence sends a pair to the reindexed first component, together with the image
+of the second component under the equivalence of its fiber. -/
+@[simp]
+theorem sigmaCongr_apply_mk {α₁ α₂ : Type*} {β₁ : α₁ → Type*} {β₂ : α₂ → Type*}
+    (f : α₁ ≃ α₂) (F : ∀ a, β₁ a ≃ β₂ (f a)) (a : α₁) (b : β₁ a) :
+    Equiv.sigmaCongr f F ⟨a, b⟩ = ⟨f a, F a b⟩ :=
+  rfl
+
 end Equiv
