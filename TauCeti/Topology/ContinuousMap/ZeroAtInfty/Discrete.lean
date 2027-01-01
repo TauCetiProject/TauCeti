@@ -53,8 +53,6 @@ This file develops the coordinate structure of `C₀(I, E)`:
   nontrivial normed space have operator norm `1`;
 * `ZeroAtInftyContinuousMap.cons`: prepend one entry to a null sequence, with norm
   `max ‖b‖ ‖f‖` (`ZeroAtInftyContinuousMap.norm_cons`);
-* `ZeroAtInftyContinuousMap.exists_norm_coe_eq_norm`: the sup norm is attained at some
-  coordinate when `I` is nonempty;
 * `ZeroAtInftyContinuousMap.hasSum_single`: every `f` is the unconditional sum of its coordinate
   vectors `single i (f i)`, every continuous linear map out of `C₀(I, E)` is given by its
   coordinate-map series (`ZeroAtInftyContinuousMap.hasSum_comp_singleCLM`), and for scalar families
@@ -511,12 +509,6 @@ theorem norm_eq_sup_of_forall_eq_zero {s : Finset I} {f : C₀(I, β)}
     (hf : ∀ i ∉ s, f i = 0) :
     ‖f‖ = ((s.sup fun i ↦ ‖f i‖₊ : NNReal) : ℝ) :=
   congrArg NNReal.toReal (nnnorm_eq_sup_of_forall_eq_zero hf)
-
-/-- **The sup norm is attained**: on a nonempty discrete index, some coordinate of `f ∈ C₀(I, β)`
-has norm `‖f‖`. This covers every nonzero `f`, whose index type is necessarily nonempty. -/
-theorem exists_norm_coe_eq_norm [Nonempty I] (f : C₀(I, β)) : ∃ i, ‖f i‖ = ‖f‖ := by
-  obtain ⟨i, hi⟩ := f.tendsto_cofinite.exists_forall_norm_le
-  exact ⟨i, le_antisymm (norm_coe_le_norm f i) ((norm_le (norm_nonneg _)).2 hi)⟩
 
 section
 
