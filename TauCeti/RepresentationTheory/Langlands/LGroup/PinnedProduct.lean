@@ -28,14 +28,14 @@ acting on every factor, and the L-group `D'(K) ⋊ Γ` is the fibre product over
 `D k (K) ⋊ Γ`.
 
 Over a domain of characteristic zero, such as `ℤ`, every pinned isomorphism `D' ≅ ∏ k, D k` over an
-equivariant equivalence of root data is equivariant (`TauCeti.Langlands.piAction_hom_comp`). So
+equivariant equivalence of root data is equivariant
+(`TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.piAction_hom_comp`). So
 `TauCeti.CommHopfAlgCat.piPointsEquivOfIso` is equivariant on points, and
 `TauCeti.Langlands.LGroup.piContinuousMulEquivOfIso` describes the L-group. Its existence is not
 proved here.
 
 ## Main results
 
-* `TauCeti.Langlands.piAction_hom_comp`: a pinned isomorphism with a product is equivariant.
 * `TauCeti.Langlands.existsUnique_isPinnedIso_dualPi`: the dual group of a product is, as a pinned
   group, the product of the dual groups, over a field of characteristic zero.
 * `TauCeti.Langlands.dualGroup_prod`: the points of the dual group and the L-group of a product.
@@ -51,7 +51,7 @@ proved here.
 public section
 
 open CategoryTheory SemidirectProduct TauCeti.SplitMaximalTorus TauCeti.SplitMaximalTorus.RootModel
-open CommHopfAlgCat (iteratedTensorProduct piAction)
+open CommHopfAlgCat (iteratedTensorProduct)
 open TauCeti.CommHopfAlgCat (piPointsEquivOfIso piPointsEquivOfIso_pointsAction pointsAction
   quotientPointsSubgroup)
 
@@ -62,38 +62,7 @@ universe u
 variable {κ : Type*} [Fintype κ] [DecidableEq κ] {ι X Y : κ → Type*} [∀ k, AddCommGroup (X k)]
   [∀ k, AddCommGroup (Y k)] {P : ∀ k, RootDatum (ι k) (X k) (Y k)} {b : ∀ k, (P k).Base}
   {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {Q : RootDatum ι' X' Y'} {c : Q.Base}
-  {r : κ → ℕ} {n : ℕ}
-
-section Domain
-
-variable {Γ : Type*} [Monoid Γ] {R : Type u} [CommRing R] [IsDomain R] [CharZero R]
-  {H : κ → _root_.CommHopfAlgCat.{u} R} [∀ k, Algebra.FiniteType R (H k)]
-  [∀ k, Algebra.Smooth R (H k)] {H' : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H']
-  [Algebra.Smooth R H'] {p : ∀ k, Pinning R (H k) (r k)} {q : Pinning R H' n}
-  {M : ∀ k, (p k).torus.RootModel (p k).borel (b k)} {N : q.torus.RootModel q.borel c}
-  {φ : (∀ k, ULift.{u} (Fin (r k)) →₀ ℤ) ≃+ (ULift.{u} (Fin n) →₀ ℤ)}
-  {g : (RootPairing.pi P).Equiv Q} {e : iteratedTensorProduct.{u, u} R H ≅ H'}
-  (he : (pinningPi M φ).IsPinnedIso N g e)
-
-include he in
-/-- **A pinned isomorphism with a product is equivariant.** Let `e` be pinned over an equivalence
-`g` of root data which carries the action of `Γ` on the orthogonal sum, given by the actions `a k`
-on the factors, to the action `a'`. Then `e` intertwines the product of the lifts of the `a k` with
-the lift of `a'`. -/
-theorem piAction_hom_comp {a : ∀ k, Γ →* (b k).basedAut} {a' : Γ →* c.basedAut}
-    (L : ∀ k, (M k).PinnedAction (a k)) (L' : N.PinnedAction a') {γ : Γ}
-    (ha : (a' γ : Q.Aut) =
-      g.autCongr ((RootPairing.Base.piBasedAut b).comp (MonoidHom.pi a) γ)) :
-    (piAction.{u, u} (fun k ↦ (L k).coordinate) γ).asIso.hom ≫ e.hom =
-      e.hom ≫ (L'.coordinate γ).asIso.hom := by
-  rw [← PinnedAction.pi_coordinate φ L]
-  exact he.coordinate_hom_comp _ L' ha
-
-end Domain
-
-section Field
-
-variable {R : Type u} [Field R] [CharZero R]
+  {r : κ → ℕ} {n : ℕ} {R : Type u} [Field R] [CharZero R]
   {H : κ → _root_.CommHopfAlgCat.{u} R} [∀ k, Algebra.FiniteType R (H k)]
   [∀ k, Algebra.Smooth R (H k)] {H' : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H']
   [Algebra.Smooth R H'] {p : ∀ k, Pinning R (H k) (r k)} {q : Pinning R H' n}
@@ -153,14 +122,12 @@ theorem dualGroup_prod :
   let φ := (((LinearEquiv.piCongrRight fun k ↦ (M k).characterEquiv).symm.trans
     g.dualPi.weightEquiv).trans N.characterEquiv).toAddEquiv
   obtain ⟨e, he, -⟩ := existsUnique_isPinnedIso_dualPi M N g hg φ
-  have h (γ : Γ) := piAction_hom_comp he L L'
+  have h (γ : Γ) := he.piAction_hom_comp L L'
     (g.coe_dualGaloisAction_of_autCongr_pi (ha γ))
   refine ⟨piPointsEquivOfIso K e, fun γ ↦ piPointsEquivOfIso_pointsAction K e (h γ), fun t k ↦ ?_,
     fun x ↦ he.mem_quotientPointsSubgroup_borel_iff_forall,
     LGroup.piContinuousMulEquivOfIso K e h, fun x ↦ ?_⟩
   · rw [← RootPairing.Equiv.weightEquiv_dualPi, he.piPointsEquivOfIso_torusPoints]
   · rw [LGroup.coe_piContinuousMulEquivOfIso, LGroup.coe_piEquivOfIso_apply]
-
-end Field
 
 end TauCeti.Langlands

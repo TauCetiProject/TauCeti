@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.Algebra.Module.Equiv.IntLinear
 public import TauCeti.LinearAlgebra.Reflection
+public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -42,7 +43,9 @@ The inverse of `TauCeti.mulAutMultiplicativeEquivIntLinearEquiv` identifies the 
 automorphisms of the lattice `M` with the automorphisms of the character group `Multiplicative M`
 of a torus. We describe the images of automorphisms and reflections of a root
 pairing (`RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_weightHom`,
-`RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection`).
+`RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection`), and the action on
+characters of an automorphism transported along an equivalence
+(`RootPairing.Equiv.toMulAut_autCongr_eq_iff`).
 
 A group acting on the weight space by such automorphisms acts on the root pairing
 (`RootPairing.autOfWeightAction`). Conversely, an action on the root pairing gives a
@@ -135,6 +138,17 @@ theorem weightEquiv_injective :
       rw [← weightEquiv_apply, ← weightEquiv_apply, h])
   exact Equiv.ext (congrArg Hom.weightMap hhom) (congrArg Hom.coweightMap hhom)
     (congrArg Hom.indexEquiv hhom)
+
+/-- Let `e` be an equivalence of root pairings. The automorphism of the group `Multiplicative M₂` of
+characters given by the transport of `v` along `e` is `w` exactly when `w` acts on the images of the
+weights as `v` acts on the weights. -/
+theorem toMulAut_autCongr_eq_iff (e : P.Equiv Q) {v : P.Aut} {w : MulAut (Multiplicative M₂)} :
+    MulDistribMulAction.toMulAut Q.Aut (Multiplicative M₂) (e.autCongr v) = w ↔
+      ∀ x, w (.ofAdd (e.weightEquiv x)) = .ofAdd (e.weightEquiv (v • x)) := by
+  rw [DFunLike.ext_iff, Multiplicative.ofAdd.surjective.forall, e.weightEquiv.surjective.forall]
+  refine forall_congr' fun x ↦ ?_
+  rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+    ← Multiplicative.ofAdd_smul, autCongr_smul, eq_comm]
 
 end Equiv
 

@@ -107,6 +107,22 @@ private theorem mul_mapDomain_eq_iff
     CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain,
     pointsMap_comp, MonoidHom.comp_apply]
 
+/-- A point which acts on the product torus through `w` has components which act on the factors
+through the restrictions of `w` to the factors. -/
+private theorem conjugatesBy_includeFactor
+    {w : Multiplicative (ULift.{u} (Fin n) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin n) →₀ ℤ)}
+    (hg : (pi T φ).coordinateMap.hom.ConjugatesBy g w) (k : κ) :
+    (T k).coordinateMap.hom.ConjugatesBy
+      ((CommHopfAlgCat.includeFactor.{u, u} R H k).hom.mapDomain g)
+      (((SplitTorus.piProjection φ k).hom.hom.comp w).comp
+        (SplitTorus.piInclusion φ k).hom.hom) := by
+  refine (BialgHom.conjugatesBy_iff _).2 fun t ↦ ?_
+  have ht := (mul_mapDomain_eq_iff T φ w _).1 (hg.mapValue_mul_mapDomain
+    (IsScalarTower.toAlgHom R B _) (pointsMap (SplitTorus.piProjection φ k).hom.hom t)) k
+  rwa [← MonoidHom.comp_apply (pointsMap _), ← MonoidHom.comp_apply (pointsMap _),
+    ← pointsMap_comp, ← pointsMap_comp, SplitTorus.piProjection_comp_piInclusion, pointsMap_id,
+    MonoidHom.id_apply, BialgHom.mapDomain_mapValue_apply, ← MonoidHom.comp_assoc] at ht
+
 /-- **The action of a point on a product of split tori is the action of its components on the
 factors.** -/
 theorem conjugatesBy_pi_iff
@@ -119,13 +135,10 @@ theorem conjugatesBy_pi_iff
       ∀ k, (T k).coordinateMap.hom.ConjugatesBy
         ((CommHopfAlgCat.includeFactor.{u, u} R H k).hom.mapDomain g) (v k) := by
   simp_rw [← comp_piInclusion_eq_iff] at h
-  refine ⟨fun hg k ↦ (BialgHom.conjugatesBy_iff _).2 fun t ↦ ?_,
-    fun hg ↦ (BialgHom.conjugatesBy_iff _).2 fun t ↦ ?_⟩
-  · have ht := (mul_mapDomain_eq_iff T φ w _).1 (hg.mapValue_mul_mapDomain
-      (IsScalarTower.toAlgHom R B _) (pointsMap (SplitTorus.piProjection φ k).hom.hom t)) k
-    rwa [h, pointsMap_comp, MonoidHom.comp_apply, ← MonoidHom.comp_apply (pointsMap _),
-      ← pointsMap_comp, SplitTorus.piProjection_comp_piInclusion, pointsMap_id, MonoidHom.id_apply,
-      BialgHom.mapDomain_mapValue_apply] at ht
+  refine ⟨fun hg k ↦ ?_, fun hg ↦ (BialgHom.conjugatesBy_iff _).2 fun t ↦ ?_⟩
+  · have hk := conjugatesBy_includeFactor T φ hg k
+    rwa [MonoidHom.comp_assoc, h, ← MonoidHom.comp_assoc,
+      SplitTorus.piProjection_comp_piInclusion, MonoidHom.id_comp] at hk
   · refine (mul_mapDomain_eq_iff T φ w t).2 fun k ↦ ?_
     rw [h, pointsMap_comp, MonoidHom.comp_apply, BialgHom.mapDomain_mapValue_apply]
     exact (hg k).mapValue_mul_mapDomain _ _
@@ -137,24 +150,9 @@ private theorem comp_piInclusion_eq [Nontrivial B]
     (hg : (pi T φ).coordinateMap.hom.ConjugatesBy g w) (k : κ) :
     w.comp (SplitTorus.piInclusion φ k).hom.hom = (SplitTorus.piInclusion φ k).hom.hom.comp
       (((SplitTorus.piProjection φ k).hom.hom.comp w).comp
-        (SplitTorus.piInclusion φ k).hom.hom) := by
-  let ι := (SplitTorus.piInclusion φ k).hom.hom
-  let ρ := (SplitTorus.piProjection φ k).hom.hom
-  -- The points `t` and `t'` of the product torus have the same component at `k`.
-  let t := groupLikePoint R B (.id (Multiplicative (ULift.{u} (Fin n) →₀ ℤ)))
-  let t' := pointsMap (ι.comp ρ) t
-  have key := (mul_mapDomain_eq_iff T φ w _).1
-    (hg.mapValue_mul_mapDomain (IsScalarTower.toAlgHom R B _) t) k
-  have key' := (mul_mapDomain_eq_iff T φ w _).1
-    (hg.mapValue_mul_mapDomain (IsScalarTower.toAlgHom R B _) t') k
-  have ht : pointsMap ι t' = pointsMap ι t := by
-    rw [← MonoidHom.comp_apply, ← pointsMap_comp, MonoidHom.comp_assoc,
-      SplitTorus.piProjection_comp_piInclusion, MonoidHom.comp_id]
-  rw [ht, key] at key'
-  have := BialgHom.mapDomain_injective_of_surjective _ (T k).surjective (mul_right_cancel key')
-  rw [← MonoidHom.comp_apply, ← pointsMap_comp, pointsMap_groupLikePoint, pointsMap_groupLikePoint,
-    MonoidHom.id_comp, MonoidHom.id_comp] at this
-  exact groupLikePoint_injective R B this
+        (SplitTorus.piInclusion φ k).hom.hom) :=
+  hg.comp_eq_comp_of_mapDomain (T k).surjective
+    (congrArg (·.hom) (includeFactor_pi_coordinateMap T φ k)) (conjugatesBy_includeFactor T φ hg k)
 
 end Points
 
