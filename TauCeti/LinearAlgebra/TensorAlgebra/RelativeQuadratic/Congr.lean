@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Basic
 A map on the coefficient algebra and a compatible linear map on the generators induce
 a homomorphism of quadratic algebras when they carry relations to relations. If both
 maps are invertible and identify the relation spaces, the induced map is an equivalence.
+The induced homomorphisms preserve identities and composition.
 
 ## Source
 
@@ -75,6 +76,45 @@ theorem mapBase_ι (v : V) : mapBase R Q b f hl hr h (ι R v) = ι Q (f v) := by
   unfold mapBase
   apply lift_ι
 
+/-- The identity on coefficients and generators induces the identity on the quotient. -/
+@[simp]
+theorem mapBase_id :
+    mapBase R R (AlgHom.id k S) LinearMap.id (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+        (fun z hz ↦ by
+          simpa only [AlgHom.coe_id, BalancedTensorProduct.mapAlong_id,
+            BalancedTensorProduct.map_id, LinearMap.id_apply] using hz) =
+      AlgHom.id k (RelativeQuadraticAlgebra R) := by
+  apply hom_ext R <;> intro x
+  · exact mapBase_base ..
+  · exact mapBase_ι ..
+
+-- Substitute both maps before comparing the dependent proofs of relation preservation.
+private theorem mapBase_eq_id_of_eq {b : S →ₐ[k] S} {f : V →ₗ[k] V} {hl hr h}
+    (hb : b = AlgHom.id k S) (hf : f = LinearMap.id) :
+    mapBase R R b f hl hr h = AlgHom.id k (RelativeQuadraticAlgebra R) := by
+  subst b f
+  exact mapBase_id R
+
+/-- Two successive changes of coefficients and generators induce the map of the composites.
+Preservation of relations follows from preservation at each step. -/
+theorem mapBase_comp {T U : Type*} [Ring T] [Algebra k T]
+    [AddCommGroup U] [Module k U] [Module T U] [Module Tᵐᵒᵖ U]
+    [IsScalarTower k T U] [IsScalarTower k Tᵐᵒᵖ U] [SMulCommClass T Tᵐᵒᵖ U]
+    (P : Relations k T U) (c : B →ₐ[k] T) (g : W →ₗ[k] U)
+    (gl : ∀ (t : B) w, g (t • w) = c t • g w)
+    (gr : ∀ (t : B) w, g (op t • w) = op (c t) • g w)
+    (hg : ∀ z ∈ Q, BalancedTensorProduct.mapAlong c g g gr gl z ∈ P) :
+    (mapBase Q P c g gl gr hg).comp (mapBase R Q b f hl hr h) =
+      mapBase R P (c.comp b) (g.comp f)
+        (fun s v ↦ by simp only [LinearMap.comp_apply, hl, gl, AlgHom.comp_apply])
+        (fun s v ↦ by simp only [LinearMap.comp_apply, hr, gr, AlgHom.comp_apply])
+        (fun z hz ↦ by
+          simpa only [AlgHom.coe_comp, BalancedTensorProduct.mapAlong_comp b c f f g g hr hl gr gl,
+            LinearMap.comp_apply] using hg _ (h z hz)) := by
+  apply hom_ext R <;> intro x
+  · simp only [AlgHom.comp_apply, mapBase_base]
+  · simp only [AlgHom.comp_apply, mapBase_ι, LinearMap.comp_apply]
+
 end Map
 
 variable (b : S ≃ₐ[k] B) (e : V ≃ₗ[k] W)
@@ -103,20 +143,11 @@ def congrBase : RelativeQuadraticAlgebra R ≃ₐ[k] RelativeQuadraticAlgebra Q 
     exact (h (c.symm z)).1 ((c.apply_symm_apply z).symm ▸ hz)
   apply AlgEquiv.ofAlgHom (mapBase R Q b.toAlgHom e.toLinearMap hl hr hf)
     (mapBase Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg)
-  · apply hom_ext Q <;> intro x
-    · rw [AlgHom.comp_apply, mapBase_base Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg x,
-        mapBase_base R Q b.toAlgHom e.toLinearMap hl hr hf, AlgHom.id_apply]
-      simp
-    · rw [AlgHom.comp_apply, mapBase_ι Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg x,
-        mapBase_ι R Q b.toAlgHom e.toLinearMap hl hr hf, AlgHom.id_apply]
-      simp
-  · apply hom_ext R <;> intro x
-    · rw [AlgHom.comp_apply, mapBase_base R Q b.toAlgHom e.toLinearMap hl hr hf x,
-        mapBase_base Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg, AlgHom.id_apply]
-      simp
-    · rw [AlgHom.comp_apply, mapBase_ι R Q b.toAlgHom e.toLinearMap hl hr hf x,
-        mapBase_ι Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg, AlgHom.id_apply]
-      simp
+  · exact (mapBase_comp Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg
+      Q b.toAlgHom e.toLinearMap hl hr hf).trans (mapBase_eq_id_of_eq Q b.comp_symm e.comp_symm)
+  · exact (mapBase_comp R Q b.toAlgHom e.toLinearMap hl hr hf
+      R b.symm.toAlgHom e.symm.toLinearMap il ir hg).trans
+        (mapBase_eq_id_of_eq R b.symm_comp e.symm_comp)
 
 /-- The equivalence applies the specified algebra isomorphism to a coefficient. -/
 @[simp]
@@ -184,13 +215,9 @@ variable (e : V ≃ₗ[k] W) (hl : ∀ (s : S) v, e (s • v) = s • e v)
 /-- A change of generators identifying the relation spaces induces an equivalence of
 quadratic algebras under the base. -/
 def congrGenerators : RelativeQuadraticAlgebra R ≃ₐ[k] RelativeQuadraticAlgebra Q := by
-  let idAlg : S ≃ₐ[k] S := AlgEquiv.refl
-  refine congrBase R Q idAlg e hl hr fun z ↦ ?_
-  have he := (BalancedTensorProduct.congrAlong_apply idAlg.toEquiv e e hr hl z).trans
-    ((DFunLike.congr_fun
-      (BalancedTensorProduct.mapAlong_id e.toLinearMap e.toLinearMap hr hl) z).trans
-      (BalancedTensorProduct.congr_apply e e hr hl z).symm)
-  exact he.symm ▸ h z
+  refine congrBase R Q (AlgEquiv.refl : S ≃ₐ[k] S) e hl hr fun z ↦ ?_
+  have hb : (AlgEquiv.refl : S ≃ₐ[k] S).toEquiv = Equiv.refl S := rfl
+  simpa only [hb, BalancedTensorProduct.congrAlong_refl] using h z
 
 /-- The induced equivalence fixes the specified copy of the base. -/
 @[simp]

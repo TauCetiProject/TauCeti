@@ -299,6 +299,22 @@ theorem mapAlong_tmul (e : A → B) (f : M →ₗ[k] M') (g : N →ₗ[k] N')
     mapAlong e f g hf hg (tmul k A m n) = tmul k B (f m) (g n) :=
   (rfl)
 
+/-- Tensoring along a composite scalar function composes the induced tensor maps. -/
+theorem mapAlong_comp {C M'' N'' : Type*} [Semiring C]
+    [AddCommGroup M''] [Module k M''] [Module Cᵐᵒᵖ M'']
+    [AddCommGroup N''] [Module k N''] [Module C N'']
+    (e : A → B) (e' : B → C) (f : M →ₗ[k] M') (g : N →ₗ[k] N')
+    (f' : M' →ₗ[k] M'') (g' : N' →ₗ[k] N'')
+    (hf : ∀ (a : A) m, f (op a • m) = op (e a) • f m)
+    (hg : ∀ (a : A) n, g (a • n) = e a • g n)
+    (hf' : ∀ (b : B) m, f' (op b • m) = op (e' b) • f' m)
+    (hg' : ∀ (b : B) n, g' (b • n) = e' b • g' n) :
+    mapAlong (e' ∘ e) (f'.comp f) (g'.comp g)
+        (fun a m ↦ by simp only [LinearMap.comp_apply, hf, hf', Function.comp_apply])
+        (fun a n ↦ by simp only [LinearMap.comp_apply, hg, hg', Function.comp_apply]) =
+      (mapAlong e' f' g' hf' hg').comp (mapAlong e f g hf hg) :=
+  hom_ext fun _ _ ↦ rfl
+
 variable (e : A ≃ B) (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
   (hf : ∀ (a : A) m, f (op a • m) = op (e a) • f m)
   (hg : ∀ (a : A) n, g (a • n) = e a • g n)
@@ -370,8 +386,9 @@ theorem map_comp (f : M →ₗ[k] M') (g : N →ₗ[k] N')
     (hg' : ∀ (a : A) n, g' (a • n) = a • g' n) :
     map (f'.comp f) (g'.comp g)
         (fun a m ↦ by simp [hf, hf']) (fun a n ↦ by simp [hg, hg']) =
-      (map f' g' hf' hg').comp (map f g hf hg) :=
-  hom_ext fun _ _ ↦ rfl
+      (map f' g' hf' hg').comp (map f g hf hg) := by
+  simpa only [Function.id_comp, mapAlong_id] using
+    mapAlong_comp (id : A → A) (id : A → A) f g f' g' hf hg hf' hg'
 
 variable (k M) in
 /-- Tensoring an `A`-linear map `g` on the left with `M`: the map `1 ⊗ g`. -/
@@ -440,6 +457,13 @@ def congr (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
     (hg : ∀ (a : A) n, g (a • n) = a • g n) :
     BalancedTensorProduct k A M N ≃ₗ[k] BalancedTensorProduct k A M' N' :=
   congrAlong (Equiv.refl A) f g hf hg
+
+/-- Transport along the identity equivalence is the ordinary balanced tensor congruence. -/
+@[simp]
+theorem congrAlong_refl (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
+    (hf : ∀ (a : A) m, f (op a • m) = op a • f m)
+    (hg : ∀ (a : A) n, g (a • n) = a • g n) :
+    congrAlong (Equiv.refl A) f g hf hg = congr f g hf hg := (rfl)
 
 /-- The carrier map of tensor congruence is the balanced tensor of the two factor maps. -/
 theorem congr_apply (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
