@@ -24,6 +24,9 @@ with tensor products, and how composites of restrictions act on sections.
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.pullHomMapObj_eq_pullbackCompIsoOfCommSq` and
+  `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_pullHomMapObj_hom_eq`: changing the base
+  of a local morphism pulls it back between the two square comparisons.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_globalSectionsSmul`: restricting multiplication by
   `r` along `g` gives multiplication by `g^♯ r`.
 * `AlgebraicGeometry.Scheme.Modules.pullHomMapObj_globalSectionsSmul`: the corresponding rule
@@ -82,6 +85,24 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 open Pseudofunctor Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Descent
 
+/-- Given squares `k ≫ f₁ = a ≫ g` and `k ≫ f₂ = b ≫ g`, the restriction of a local
+module morphism `φ : f₁^* M ⟶ f₂^* N` on the objects pulled back along `g` is `k^* φ`
+conjugated by the square comparisons. -/
+lemma pullHomMapObj_eq_pullbackCompIsoOfCommSq {X Y P Q : Scheme.{u}} {g : Y ⟶ X}
+    {k : Q ⟶ P} {f₁ f₂ : P ⟶ X} {a b : Q ⟶ Y} (ha : k ≫ f₁ = a ≫ g) (hb : k ≫ f₂ = b ≫ g)
+    {M N : X.Modules} (φ : (pullback f₁).obj M ⟶ (pullback f₂).obj N) :
+    pullHomMapObj (F := modulesPseudofunctor) (M := M) (N := N) g φ k a b ha hb =
+      (pullbackCompIsoOfCommSq ⟨ha⟩).inv.app M ≫ (pullback k).map φ ≫
+        (pullbackCompIsoOfCommSq ⟨hb⟩).hom.app N := by
+  have h := pullHomMapObj_def (F := modulesPseudofunctor) g φ k a b ha hb
+  rw [modulesPseudofunctor_mapComp'_inv_toNatTrans_app g a _ rfl,
+    modulesPseudofunctor_mapComp'_hom_toNatTrans_app g b _ rfl] at h
+  simp only [pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
+    Category.id_comp, Category.comp_id, ← modulesPullHom_eq_pullHom] at h
+  -- Composition in the fibres of `modulesPseudofunctor` is, by definition, composition of
+  -- morphisms of sheaves of modules, so we apply the formula with `exact`.
+  exact h.trans (pullbackComp_hom_app_comp_modulesPullHom_comp_pullbackComp_inv_app ha hb φ)
+
 /-- Multiplication by a global function commutes with the restriction maps `pullHom` of the
 presheaves of morphisms of the pullback pseudofunctor of modules: restricting multiplication by
 `r` on `f^* M` along `g` gives multiplication by `g^♯ r` on `(g ≫ f)^* M`. -/
@@ -105,16 +126,14 @@ lemma pullHomMapObj_globalSectionsSmul {W X Y Z : Scheme.{u}} (i : X ⟶ Y)
     pullHomMapObj (F := modulesPseudofunctor) i (f₁ := f) (f₂ := f)
         (globalSectionsSmul ((pullback f).obj M) r) s a a h h =
       globalSectionsSmul ((pullback a).obj ((pullback i).obj M)) (s.appTop r) := by
-  -- `pullHomMapObj_def` writes the middle term via the descent pseudofunctor;
-  -- unfold its module-valued objects to match the scalar action on `(pullback f).obj M`.
-  erw [pullHomMapObj_def, pullHom_globalSectionsSmul]
-  rw [modulesPseudofunctor_mapComp'_inv_toNatTrans_app i a _ rfl M,
-    modulesPseudofunctor_mapComp'_hom_toNatTrans_app i a _ rfl M]
-  simp only [pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
-    Category.comp_id, Category.id_comp]
-  let e := (pullbackComp a i).app M
-  exact (globalSectionsSmul_naturality_assoc e.hom (s.appTop r) e.inv).symm.trans
-    (by simp only [e.hom_inv_id, Category.comp_id, Functor.comp_obj])
+  rw [pullHomMapObj_eq_pullbackCompIsoOfCommSq, pullback_map_globalSectionsSmul]
+  -- The scalar acts on `(pullback s).obj ((pullback f).obj M)` in the goal, and on the source
+  -- `(pullback f ⋙ pullback s).obj M` of `e` in the naturality lemma. The two agree by
+  -- `Functor.comp_obj`, but `rw` does not match them. So we move the scalar past `e.inv` with
+  -- `trans`, and then cancel `e`.
+  let e := (pullbackCompIsoOfCommSq (CommSq.mk h)).app M
+  exact (globalSectionsSmul_naturality_assoc e.inv (s.appTop r) e.hom).symm.trans
+    (by simp only [e.inv_hom_id, Category.comp_id, Functor.comp_obj])
 
 /-- Restricting a morphism `φ` composed with multiplication by a global function `r` gives the
 restriction of `φ` composed with multiplication by the pullback of `r`. -/
@@ -393,6 +412,24 @@ open Opposite AlgebraicGeometry Pseudofunctor Pseudofunctor.LocallyDiscreteOpToC
   TauCeti.AlgebraicGeometry.Descent Scheme.Modules
 
 namespace TauCeti.AlgebraicGeometry
+
+/-- For two squares over `g` with common top map `k`, the underlying module map of the
+restriction of a local morphism of quasi-coherent sheaves to the objects pulled back along
+`g` is its pullback along `k` conjugated by the square comparisons. -/
+lemma Descent.qcohPseudofunctor_pullHomMapObj_hom_eq {X Y P Q : Scheme.{u}} {g : Y ⟶ X}
+    {k : Q ⟶ P} {f₁ f₂ : P ⟶ X} {a b : Q ⟶ Y} (ha : k ≫ f₁ = a ≫ g) (hb : k ≫ f₂ = b ≫ g)
+    {M N : qcohPseudofunctor.obj (.mk (op X))}
+    (φ : (qcohPseudofunctor.map f₁.op.toLoc).toFunctor.obj M ⟶
+      (qcohPseudofunctor.map f₂.op.toLoc).toFunctor.obj N) :
+    (pullHomMapObj (F := qcohPseudofunctor) (M := M) (N := N) g φ k a b ha hb).hom =
+      (pullbackCompIsoOfCommSq ⟨ha⟩).inv.app M.obj ≫ (Scheme.Modules.pullback k).map φ.hom ≫
+        (pullbackCompIsoOfCommSq ⟨hb⟩).hom.app N.obj := by
+  rw [pullHomMapObj_def]
+  simp only [op_comp, Quiver.Hom.comp_toLoc, mapComp'_eq_mapComp]
+  -- The last two factors meet at the restriction of `N` along `g.op.toLoc ≫ b.op.toLoc` in the
+  -- goal, after the simplification above, and along `(b ≫ g).op.toLoc` in the formula. The two
+  -- agree by definition, but `rw` does not match them, so we apply the formula with `exact`.
+  exact qcohPseudofunctor_mapComp_inv_comp_pullHom_comp_mapComp_hom_hom ha hb φ
 
 /-! ### Multiplication by functions on quasi-coherent modules -/
 

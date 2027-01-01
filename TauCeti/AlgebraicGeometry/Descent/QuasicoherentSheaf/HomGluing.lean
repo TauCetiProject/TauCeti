@@ -167,15 +167,17 @@ theorem existsUnique_pullback_map_eq_of_locallyDirected [M.IsQuasicoherent] [N.I
       modulesPullHom_modulesPullHom_eq 𝒰 φ hφ' k.2.1 _ _ _ rfl e (pullback.lift_fst _ _ _),
       modulesPullHom_modulesPullHom_eq 𝒰 φ hφ' k.2.2 _ _ _ pullback.condition.symm e
         (pullback.lift_snd _ _ _)]
-  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom,
-    modulesPseudofunctor_pullHom] at key
-  simp only [pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
-    Category.id_comp, Category.comp_id] at key
-  rw [pullbackCompIsoOfCommSq_hom_app, pullbackCompIsoOfCommSq_hom_app,
-    ← cancel_epi ((pullbackComp (pullback.fst (𝒰.f i) (𝒰.f j)) (𝒰.f i)).inv.app M)]
-  simp only [Category.assoc, Iso.inv_hom_id_app_assoc]
-  rw [reassoc_of% key]
-  simp [pullbackCongr]
+  -- Read `key` on the pullbacks of `φ i` and `φ j` along the two projections.
+  have e : (Scheme.Modules.pullback (pullback.fst (𝒰.f i) (𝒰.f j))).map (φ i) =
+      (pullbackCompIsoOfCommSq ⟨pullback.condition.symm⟩).inv.app M ≫
+        (Scheme.Modules.pullback (pullback.snd (𝒰.f i) (𝒰.f j))).map (φ j) ≫
+          (pullbackCompIsoOfCommSq ⟨pullback.condition.symm⟩).hom.app N := by
+    rw [← pullbackComp_hom_app_comp_modulesPullHom_comp_pullbackComp_inv_app
+      pullback.condition.symm pullback.condition.symm (φ j), ← key,
+      pullbackComp_hom_app_comp_modulesPullHom_comp_pullbackComp_inv_app rfl rfl (φ i)]
+    simp [pullbackCompIsoOfCommSq_hom_app, pullbackCompIsoOfCommSq_inv_app]
+  rw [e]
+  simp [pullbackCompIsoOfCommSq_hom_app, pullbackCompIsoOfCommSq_inv_app, pullbackCongr]
 
 end LocallyDirected
 
