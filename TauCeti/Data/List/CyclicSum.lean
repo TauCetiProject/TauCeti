@@ -46,7 +46,7 @@ variable {α β M N G : Type*} [AddCommGroup M] [AddCommGroup N] [FunLike G M N]
 
 /-- The signed sum of `F` over the rotations `p ++ c :: s` of the word `c :: w`, for the
 decompositions `w = s ++ p`. The sign is that of the rotation. -/
-def cyclicSum (c : α) (w : List α) (F : List α → M) : M :=
+noncomputable def cyclicSum (c : α) (w : List α) (F : List α → M) : M :=
   splitSum (fun s p ↦ (-1 : ℤ) ^ (w.length * p.length) • F (p ++ c :: s)) w
 
 /-- The signed sum over the rotations of `c :: w`, as a sum over decompositions of `w`. -/
@@ -114,7 +114,9 @@ theorem barSum_cyclicSum_comm [Mul α] (X : List α) (c : β) (w : List β)
     barSum X (fun X' ↦ cyclicSum c w (K X')) =
       cyclicSum c w (fun Y ↦ barSum X fun X' ↦ K X' Y) := by
   have h : cyclicSum c w (fun Y X' ↦ K X' Y) = fun X' ↦ cyclicSum c w (K X') :=
-    funext fun X' ↦ map_cyclicSum (Pi.evalAddMonoidHom _ X') c w fun Y X' ↦ K X' Y
+    funext fun X' ↦ by
+      simpa only [Pi.evalAddMonoidHom_apply] using
+        map_cyclicSum (Pi.evalAddMonoidHom _ X') c w fun Y X' ↦ K X' Y
   rw [← h]
   simpa only [barSumHom_apply] using map_cyclicSum (barSumHom X) c w fun Y X' ↦ K X' Y
 
@@ -151,7 +153,7 @@ theorem cyclicSum_elimLast (c : α) (w : List α) (K : α → List α → M) :
 
 /-- If a function of the first letter vanishes at the letters of `w`, then only the rotation of
 `c :: w` starting with `c` contributes to its signed sum. -/
-theorem cyclicSum_elimHead_eq {c : α} {w : List α} {K : α → List α → M}
+theorem cyclicSum_elimHead_of_forall_eq_zero {c : α} {w : List α} {K : α → List α → M}
     (h : ∀ d ∈ w, ∀ t, K d t = 0) : cyclicSum c w (elimHead K) = K c w := by
   rcases eq_nil_or_concat' w with rfl | ⟨w, d, rfl⟩
   · simp
@@ -221,8 +223,8 @@ theorem hochschildSum_zero (c : α) (w : List α) : hochschildSum c w (fun _ _ �
 
 /-- The Hochschild boundary of a word commutes with integer multiples of functions. -/
 theorem hochschildSum_zsmul (c : α) (w : List α) (n : ℤ) (K : α → List α → M) :
-    hochschildSum c w (fun d t ↦ n • K d t) = n • hochschildSum c w K :=
-  (map_hochschildSum (zsmulAddGroupHom n) c w K).symm
+    hochschildSum c w (fun d t ↦ n • K d t) = n • hochschildSum c w K := by
+  simpa only [zsmulAddGroupHom_apply] using (map_hochschildSum (zsmulAddGroupHom n) c w K).symm
 
 /-- The Hochschild boundary of a word commutes with subtraction of functions. -/
 theorem hochschildSum_sub (c : α) (w : List α) (K L : α → List α → M) :

@@ -97,7 +97,7 @@ theorem shuffleSum_hochschildSum [Semigroup α] {a b : α} {u v : List α}
     rw [← shuffleSum_zsmul]
     exact shuffleSum_congr fun w hw ↦ by rw [hw.length_eq, length_append]
   simp only [hochschildSum_def, shuffleSum_add, shuffleSum_sub, hsign]
-  rw [shuffleSum_elimHead, shuffleSum_elimLast, shuffleSum_barSum, commutatorSum_eq_zero
+  rw [shuffleSum_elimHead, shuffleSum_elimLast, shuffleSum_barSum, commutatorSum_eq_zero_of_commute
     fun x hx y hy ↦ hu x hx y (by simp [hy]), h₁, h₂]
   simp only [mul_assoc, pow_add]
   rcases neg_one_pow_eq_or ℤ v.length with h | h <;> rw [h] <;> module
@@ -358,8 +358,11 @@ theorem cyclicShuffleSum_add (a : α) (u : List α) (b : α) (v : List α) (F G 
     cyclicShuffleSum a u b v (fun w ↦ F w + G w) =
       cyclicShuffleSum a u b v F + cyclicShuffleSum a u b v G := by
   have h : filterMark LeftFirst (fun w ↦ F w + G w) =
-      fun w ↦ filterMark LeftFirst F w + filterMark LeftFirst G w :=
-    Set.indicator_add _ _ _
+      fun w ↦ filterMark LeftFirst F w + filterMark LeftFirst G w := by
+    ext w
+    by_cases hw : LeftFirst (w.map Prod.snd).prod
+    · rw [filterMark_of_pos _ hw, filterMark_of_pos _ hw, filterMark_of_pos _ hw]
+    · rw [filterMark_of_neg _ hw, filterMark_of_neg _ hw, filterMark_of_neg _ hw, add_zero]
   simp only [cyclicShuffleSum, h, shuffleSum_add, cyclicSum_add]
 
 /-- The signed sum over cyclic shuffles, as an additive map of the function. -/
@@ -477,7 +480,8 @@ private theorem cyclicSum_markHead_sub_cyclicSum_markLast (F : List α → M) (c
   have h₁ : elimHead (fun x X ↦ S X (markHead F x) - S X (markLast F x)) = fun w ↦
       elimHead (fun x X ↦ S X (markHead F x)) w - elimHead (fun x X ↦ S X (markLast F x)) w :=
     funext fun w ↦ elimHead_sub _ _ _
-  rw [← cyclicSum_sub, ← h₁, cyclicSum_elimHead_eq fun d hd t ↦ ?_, markHead_mk, markLast_mk]
+  rw [← cyclicSum_sub, ← h₁, cyclicSum_elimHead_of_forall_eq_zero fun d hd t ↦ ?_,
+    markHead_mk, markLast_mk]
   obtain ⟨d, _, rfl⟩ := mem_map.1 hd
   simp [markHead_mk, markLast_mk]
 
@@ -545,7 +549,7 @@ private theorem commutatorSum_map_unmarked_left [Mul α] {u v₂ v₁ : List α}
     (h : ∀ x ∈ u, ∀ y ∈ v₂ ++ b :: v₁, Commute x y) (m : FreeMonoid Bool)
     (F : List (α × FreeMonoid Bool) → M) :
     commutatorSum (u.map unmarked) (v₂.map unmarked ++ (b, m) :: v₁.map unmarked) F = 0 :=
-  commutatorSum_eq_zero (fun x hx y hy ↦ by
+  commutatorSum_eq_zero_of_commute (fun x hx y hy ↦ by
     obtain ⟨x, hx', rfl⟩ := mem_map.1 hx
     refine Prod.ext (h x hx' y.1 ?_) (by simp)
     simpa only [map_append, map_cons, map_fst_map_unmarked] using mem_map_of_mem (f := Prod.fst) hy)
@@ -556,7 +560,7 @@ private theorem commutatorSum_map_unmarked_right [Mul α] {u₂ u₁ v : List α
     (h : ∀ x ∈ u₂ ++ a :: u₁, ∀ y ∈ v, Commute x y) (m : FreeMonoid Bool)
     (F : List (α × FreeMonoid Bool) → M) :
     commutatorSum (u₂.map unmarked ++ (a, m) :: u₁.map unmarked) (v.map unmarked) F = 0 :=
-  commutatorSum_eq_zero (fun x hx y hy ↦ by
+  commutatorSum_eq_zero_of_commute (fun x hx y hy ↦ by
     obtain ⟨y, hy', rfl⟩ := mem_map.1 hy
     refine Prod.ext (h x.1 ?_ y hy') (by simp)
     simpa only [map_append, map_cons, map_fst_map_unmarked] using mem_map_of_mem (f := Prod.fst) hx)

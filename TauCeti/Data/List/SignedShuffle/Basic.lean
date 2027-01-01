@@ -44,7 +44,7 @@ commutator, so that these terms vanish if the letters of `u` commute with the le
 * `List.shuffleSum_concat_concat`: the recursion for the last letters.
 * `List.shuffleSum_append_cons`: the shuffles in terms of the position of a given letter.
 * `List.shuffleSum_barSum`: the bar boundary of a shuffle product.
-* `List.commutatorSum_eq_zero`: the correction term vanishes for commuting letters.
+* `List.commutatorSum_eq_zero_of_commute`: the correction term vanishes for commuting letters.
 * `List.shuffleSum_splitSum`: the shuffle product is compatible with deconcatenation.
 
 The unsigned shuffles are `List.shuffles`.
@@ -155,7 +155,8 @@ theorem shuffleSum_comm (u v : List α) (u' v' : List β) (K : List α → List 
     shuffleSum u v (fun w ↦ shuffleSum u' v' (K w)) =
       shuffleSum u' v' (fun w' ↦ shuffleSum u v (fun w ↦ K w w')) := by
   have h : shuffleSum u v K = fun w' ↦ shuffleSum u v (fun w ↦ K w w') :=
-    funext fun w' ↦ map_shuffleSum (Pi.evalAddMonoidHom _ w') u v K
+    funext fun w' ↦ by
+      simpa only [Pi.evalAddMonoidHom_apply] using map_shuffleSum (Pi.evalAddMonoidHom _ w') u v K
   rw [← h]
   simpa only [shuffleSumHom_apply] using (map_shuffleSum (shuffleSumHom u' v') u v K).symm
 
@@ -259,7 +260,7 @@ theorem commutatorSum_cons_cons (a b : α) (u v : List α) (F : List α → M) :
   simp [commutatorSum]
 
 /-- If the letters of `u` commute with the letters of `v`, the mixed products cancel. -/
-theorem commutatorSum_eq_zero {u v : List α} (h : ∀ a ∈ u, ∀ b ∈ v, Commute a b)
+theorem commutatorSum_eq_zero_of_commute {u v : List α} (h : ∀ a ∈ u, ∀ b ∈ v, Commute a b)
     (F : List α → M) : commutatorSum u v F = 0 := by
   induction u, v using shuffles_induction generalizing F with
   | nil_left v => simp

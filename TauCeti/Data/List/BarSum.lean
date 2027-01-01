@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Module.NatInt
+public import TauCeti.Algebra.FreeMonoid.Antidiagonal
 public import TauCeti.Data.List.OfFn
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Tactic.Module
@@ -153,31 +154,26 @@ section AddCommMonoid
 
 variable [AddCommMonoid M] [AddCommMonoid N] [FunLike G M N] [AddMonoidHomClass G M N]
 
-/-- The sum of `K s p` over the decompositions `w = s ++ p` of a word into two words. -/
-def splitSum (K : List α → List α → M) (w : List α) : M :=
-  ∑ i ∈ Finset.range (w.length + 1), K (w.take i) (w.drop i)
+/-- The sum of `K s p` over the decompositions `w = s ++ p` of a word into two words. This is the sum
+over the factorizations of `w` in the free monoid. -/
+noncomputable def splitSum (K : List α → List α → M) (w : List α) : M :=
+  ∑ x ∈ Finset.mulAntidiagonal (FreeMonoid.ofList w), K x.1.toList x.2.toList
 
 /-- The sum over the decompositions of `w`, indexed by the length of the first word. -/
 theorem splitSum_eq_sum (K : List α → List α → M) (w : List α) :
-    splitSum K w = ∑ i ∈ Finset.range (w.length + 1), K (w.take i) (w.drop i) := (rfl)
+    splitSum K w = ∑ i ∈ Finset.range (w.length + 1), K (w.take i) (w.drop i) :=
+  FreeMonoid.sum_mulAntidiagonal _ _
 
 /-- The empty word has one decomposition. -/
 @[simp]
 theorem splitSum_nil (K : List α → List α → M) : splitSum K [] = K [] [] := by
-  simp [splitSum]
+  simp [splitSum_eq_sum]
 
 /-- The decompositions of `a :: w`: the first word is empty or starts with `a`. -/
 theorem splitSum_cons (K : List α → List α → M) (a : α) (w : List α) :
     splitSum K (a :: w) = K [] (a :: w) + splitSum (fun s p ↦ K (a :: s) p) w := by
-  rw [splitSum, splitSum, length_cons, Finset.sum_range_succ', add_comm]
-  simp
-
-/-- The decompositions of `w ++ [a]`: the second word is empty or ends with `a`. -/
-theorem splitSum_concat (K : List α → List α → M) (w : List α) (a : α) :
-    splitSum K (w ++ [a]) = splitSum (fun s p ↦ K s (p ++ [a])) w + K (w ++ [a]) [] := by
-  induction w generalizing K with
-  | nil => simp [splitSum_cons]
-  | cons b w ih => simp only [cons_append, splitSum_cons, ih, add_assoc]
+  simpa [splitSum] using FreeMonoid.sum_mulAntidiagonal_of_mul a (FreeMonoid.ofList w)
+    fun x ↦ K x.1.toList x.2.toList
 
 /-- The decompositions of `w ++ a :: w'`: the letter `a` is in the second or in the first word. -/
 theorem splitSum_append_cons (K : List α → List α → M) (w : List α) (a : α) (w' : List α) :
@@ -186,6 +182,11 @@ theorem splitSum_append_cons (K : List α → List α → M) (w : List α) (a : 
   induction w generalizing K with
   | nil => simp [splitSum_cons]
   | cons b w ih => simp only [cons_append, splitSum_cons, ih, add_assoc]
+
+/-- The decompositions of `w ++ [a]`: the second word is empty or ends with `a`. -/
+theorem splitSum_concat (K : List α → List α → M) (w : List α) (a : α) :
+    splitSum K (w ++ [a]) = splitSum (fun s p ↦ K s (p ++ [a])) w + K (w ++ [a]) [] := by
+  simpa using splitSum_append_cons K w a []
 
 /-- A function of the last letter of the first word of a decomposition gives the same sum as the
 function of the first letter of the second word. -/
@@ -216,12 +217,13 @@ theorem splitSum_zero (w : List α) : splitSum (fun _ _ ↦ (0 : M)) w = 0 :=
 /-- The sum over the decompositions of `w` depends only on the values at these decompositions. -/
 theorem splitSum_congr {K L : List α → List α → M} {w : List α}
     (h : ∀ s p, s ++ p = w → K s p = L s p) : splitSum K w = splitSum L w :=
-  Finset.sum_congr rfl fun _ _ ↦ h _ _ (take_append_drop _ _)
+  Finset.sum_congr rfl fun _ hx ↦ h _ _ <| by
+    rw [← FreeMonoid.toList_mul, Finset.mem_mulAntidiagonal.1 hx, FreeMonoid.toList_ofList]
 
 /-- The sum over decompositions is natural in the alphabet. -/
 theorem splitSum_map (f : β → α) (K : List α → List α → M) (w : List β) :
     splitSum K (w.map f) = splitSum (fun s p ↦ K (s.map f) (p.map f)) w := by
-  simp [splitSum]
+  simp [splitSum_eq_sum]
 
 /-- An additive map commutes with the sum over decompositions. -/
 theorem map_splitSum (f : G) (K : List α → List α → M) (w : List α) :

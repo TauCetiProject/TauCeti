@@ -293,7 +293,7 @@ theorem b_shuffle (hfg : ∀ a b, Commute (f a) (g b)) {p q : ℕ} (n : ℕ)
   · simpa only [LinearMap.compr₂_apply, LinearMap.comp_apply, LinearMap.compl₂_apply] using h
   have h₁ := map_bPred_word f ((shuffle f g (p - 1) q n).flip (word k A' q (b :: v)))
     (L := fun d t ↦ shuffleSum t (v.map g) fun w ↦ word k C n (d * g b :: w))
-    (fun d t ht ↦ shuffle_word f g n ht hv d b) a hu
+    (fun d t ht ↦ by rw [LinearMap.flip_apply]; exact shuffle_word f g n ht hv d b) a hu
   have h₂ := map_bPred_word g (shuffle f g p (q - 1) n (word k A p (a :: u)))
     (L := fun d t ↦ shuffleSum (u.map f) t fun w ↦ word k C n (f a * d :: w))
     (fun d t ht ↦ shuffle_word f g n hu ht a d) b hv
@@ -473,10 +473,12 @@ theorem b_cyclicShuffle (hfg : ∀ a b, Commute (f a) (g b)) {p q : ℕ} (n : �
     cases p with
     | zero => simp [length_eq_zero_iff.1 hu]
     | succ p =>
-      rw [← hochschildSum_zsmul, pow_succ, mul_neg_one, neg_neg]
+      rw [← hochschildSum_zsmul, pow_succ, mul_neg_one, neg_neg,
+        ← LinearMap.flip_apply (cyclicShuffle f g (p + 1 - 1) q n)]
       exact map_bPred_word f ((cyclicShuffle f g p q n).flip (word k A' q (b' :: v)))
         (L := fun c t ↦ (-1 : ℤ) ^ p • cyclicShuffleSum c t (g b') (v.map g) fun w ↦
-          word k C (n + 1) (1 :: w)) (fun d t ht ↦ cyclicShuffle_word f g n ht hv d b') a hu
+          word k C (n + 1) (1 :: w))
+        (fun d t ht ↦ by rw [LinearMap.flip_apply]; exact cyclicShuffle_word f g n ht hv d b') a hu
   have h₂ : cyclicShuffle f g p (q - 1) n (word k A p (a :: u))
       (bPred k A' q (word k A' q (b' :: v))) = (-1 : ℤ) ^ p • hochschildSum (g b') (v.map g)
         (fun c t ↦ cyclicShuffleSum (f a) (u.map f) c t fun w ↦ word k C (n + 1) (1 :: w)) := by
@@ -484,8 +486,9 @@ theorem b_cyclicShuffle (hfg : ∀ a b, Commute (f a) (g b)) {p q : ℕ} (n : �
     exact map_bPred_word g _ (fun d t ht ↦ cyclicShuffle_word f g n hu ht a d) b' hv
   have h₃ : shuffle f g (p + 1) q (n + 1) (B k A p (word k A p (a :: u)))
       (word k A' q (b' :: v)) = cyclicSum (f a) (u.map f) (fun t ↦ shuffleSum t (v.map g) fun w ↦
-        word k C (n + 1) (g b' :: w)) :=
-    map_B_word f ((shuffle f g (p + 1) q (n + 1)).flip (word k A' q (b' :: v)))
+        word k C (n + 1) (g b' :: w)) := by
+    rw [← LinearMap.flip_apply (shuffle f g (p + 1) q (n + 1))]
+    exact map_B_word f ((shuffle f g (p + 1) q (n + 1)).flip (word k A' q (b' :: v)))
       (fun t ht ↦ by rw [LinearMap.flip_apply, shuffle_word f g _ ht hv, map_one, one_mul]) a hu
   have h₄ : shuffle f g p (q + 1) (n + 1) (word k A p (a :: u))
       (B k A' q (word k A' q (b' :: v))) = cyclicSum (g b') (v.map g) (fun t ↦
