@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
@@ -36,6 +37,8 @@ orthogonal group, and its twisted real form is the unitary group.
 * `TauCeti.GeneralLinear.inverseTransposeCoordinateIso_hom_comp_self`: it is an involution.
 * `TauCeti.GeneralLinear.toConv_comp_inverseTransposeCoordinateIso_eq_self_iff`: its fixed
   points are the orthogonal matrices.
+* `TauCeti.GeneralLinear.mapGroupLike_inverseTransposeCoordinateIso_determinantGroupLike`: it
+  inverts the determinant character.
 
 ## References
 
@@ -216,5 +219,29 @@ theorem toConv_comp_inverseTransposeCoordinateIso_eq_self_iff (A : Type v)
       pointsMulEquiv n f ∈ GLOrthogonal (Fin n) A := by
   rw [GLOrthogonal.mem_iff_inverseTranspose_eq,
     ← pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso, (pointsMulEquiv n).injective.eq_iff]
+
+/-- **Inverse transpose inverts the determinant**: the pull-back of the determinant character of
+`GLₙ` along inverse transpose is its inverse. -/
+@[simp]
+theorem mapGroupLike_inverseTransposeCoordinateIso_determinantGroupLike :
+    (inverseTransposeCoordinateIso R n).hom.hom.mapGroupLike (determinantGroupLike R n) =
+      (determinantGroupLike R n)⁻¹ := by
+  -- A group-like element is its own value at the universal point.
+  let x : WithConv (coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R n) :=
+    toConv (AlgHom.id R _)
+  have hx : (inverseTransposeCoordinateIso R n).hom.hom.mapDomain x =
+      toConv (x.ofConv.comp ((inverseTransposeCoordinateIso R n).hom.hom :
+        coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R n)) := by
+    simp
+  have h : ((inverseTransposeCoordinateIso R n).hom.hom.mapGroupLike
+      (determinantGroupLike R n)).characterValue _ x =
+        (determinantGroupLike R n)⁻¹.characterValue _ x := by
+    rw [← GroupLike.characterValue_mapDomain, hx, characterValue_determinantGroupLike,
+      pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso,
+      Matrix.GeneralLinearGroup.det_inverseTranspose, GroupLike.characterValue_inv,
+      characterValue_determinantGroupLike]
+  exact GroupLike.val_injective <| by
+    simpa only [GroupLike.val_characterValue, x, ofConv_toConv, AlgHom.id_apply] using
+      congrArg Units.val h
 
 end TauCeti.GeneralLinear
