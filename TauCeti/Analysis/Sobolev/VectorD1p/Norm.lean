@@ -37,6 +37,7 @@ shape of the domain, is used once, on a convex domain: this is
 * `TauCeti.eLpNormD1p`: the norm.
 * `TauCeti.HasWeakFDerivOn.eLpNormD1p_eq`: its value for a given weak derivative, which without
   finite dimension is an upper bound, `TauCeti.HasWeakFDerivOn.eLpNormD1p_le`.
+* `TauCeti.VectorD1p.eLpNormD1p_valueL`: on the normed space `TauCeti.VectorD1p` it is the norm.
 * `TauCeti.eLpNormD1p_eq_zero_iff`: the maps of norm zero.
 * `TauCeti.eLpNormD1p_ne_top_iff_memD1p`: the norm is finite exactly on the class `D^{1,p}`
   (`TauCeti.MemD1p`).
@@ -236,6 +237,15 @@ theorem HasWeakFDerivOn.eLpNormD1p_eq (h : HasWeakFDerivOn μ Ω u D) :
 theorem HasWeakFDerivOn.eLpNorm_deriv_le_eLpNormD1p (h : HasWeakFDerivOn μ Ω u D) :
     eLpNorm D p (μ.restrict Ω) ≤ eLpNormD1p q p Ω u μ :=
   h.eLpNormD1p_eq (q := q) (p := p) ▸ le_add_self
+
+/-- On the normed space `TauCeti.VectorD1p`, the Sobolev norm `TauCeti.eLpNormD1p` of the underlying
+function is the norm. -/
+@[simp]
+theorem VectorD1p.eLpNormD1p_valueL [CompleteSpace F] [IsFiniteMeasureOnCompacts μ] [Fact (1 ≤ q)]
+    [Fact (1 ≤ p)] (w : VectorD1p μ Ω F q p) :
+    eLpNormD1p q p Ω (valueL μ Ω F q p w) μ = ‖w‖ₑ := by
+  rw [(hasWeakFDerivOn w).eLpNormD1p_eq, ← Lp.eNorm_def, ← Lp.eNorm_def, ← ofReal_norm w, norm_eq,
+    ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _), ofReal_norm, ofReal_norm]
 
 /-- The Sobolev norm on the union of two open sets is at most the sum of the norms on them. -/
 theorem eLpNormD1p_sup_le (hq : 1 ≤ q) (hp : 1 ≤ p) :
