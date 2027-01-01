@@ -253,9 +253,8 @@ theorem exists_nonvanishingLocus_eq_iInf_of_mk_eq_pow {X : Scheme.{u}} {ι : Typ
   intro t
   induction t using Finset.induction_on with
   | empty =>
-    obtain ⟨u, hu⟩ : (⊤ : X.Opens) ∈ Set.range ((trivial X).obj.nonvanishingLocus (U := ⊤)) := by
-      rw [range_nonvanishingLocus_eq_range_basicOpen_of_mk_eq_one LineBundleClass.mk_trivial ⊤]
-      exact ⟨1, X.basicOpen_one⟩
+    obtain ⟨u, hu⟩ :=
+      (mk_eq_one_iff_exists_nonvanishingLocus_eq_top (trivial X)).1 LineBundleClass.mk_trivial
     exact ⟨1, Nat.one_pos, trivial X, by simp, u, by simpa using hu⟩
   | insert i t hi ih =>
     obtain ⟨m, hm, K, hK, u, hu⟩ := ih
