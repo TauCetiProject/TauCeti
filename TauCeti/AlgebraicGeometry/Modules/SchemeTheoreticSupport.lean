@@ -58,8 +58,8 @@ not use that `M` is quasi-coherent. Conversely, functions in the ideal sheaf of 
 * `AlgebraicGeometry.Scheme.Modules.isClosed_setOf_nontrivial_stalk`: the support of a
   quasi-coherent module of finite type is closed.
 * `AlgebraicGeometry.Scheme.Modules.exists_closeds_lt_of_subsingleton_stalk`: if the stalk at a
-  point of a closed subset `T` is zero, a module of finite type supported in `T` is supported in a
-  smaller closed subset.
+  point of a closed subset `T` is zero, a quasi-coherent module of finite type supported in `T` is
+  supported in a smaller closed subset.
 * `Scheme.Modules.finite_setOf_nontrivial_stalk_of_subsingleton_stalk_genericPoint`:
   on a Noetherian irreducible scheme of dimension at most one, a quasi-coherent module of finite
   type whose stalk at the generic point vanishes has finite support.

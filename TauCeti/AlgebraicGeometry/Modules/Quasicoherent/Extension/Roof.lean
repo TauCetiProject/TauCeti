@@ -42,9 +42,9 @@ bijective on stalks at every point of `D`.
 * `AlgebraicGeometry.Scheme.Modules.exists_roof_of_restrict_hom`: the roof of a morphism.
 * `AlgebraicGeometry.Scheme.Modules.exists_roof_of_restrict_iso`: the roof of an isomorphism.
 * `AlgebraicGeometry.Scheme.Modules.exists_roof_kernel_cokernel_of_restrict_iso`: the step of a
-  Noetherian induction on the support. Coherent modules supported in `T` that are isomorphic near
-  `ξ` are linked by a roof whose kernels and cokernels have any property that holds for the coherent
-  modules supported in `T` with zero stalk at `ξ`.
+  Noetherian induction on the support. On a Noetherian scheme, coherent modules supported in `T`
+  that are isomorphic near `ξ` are linked by a roof whose kernels and cokernels have any property
+  that holds for the coherent modules supported in `T` with zero stalk at `ξ`.
 * `AlgebraicGeometry.Scheme.Modules.exists_roof_free_of_basis`: a quasi-coherent sheaf with a frame
   of size `m` over an affine open `D` is linked to `𝒪_X^m` by a roof `M ⟵ G ⟶ 𝒪_X^m` with `G`
   finitely presented, both morphisms bijective on stalks over `D`.
