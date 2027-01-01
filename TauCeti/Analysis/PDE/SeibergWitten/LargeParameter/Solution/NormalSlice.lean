@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.SliceMeasure
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.PositiveLimit
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Normal.Embedding
+import TauCeti.Analysis.Calculus.Deriv.EventuallyConst
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.NormalSlice
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Decay
-import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 
 /-!
 # Slices of large-parameter solutions by pseudoholomorphic normal discs
@@ -25,32 +25,31 @@ section `α` of a Hermitian line `(L, J_L, ∇^L)`
 nondecreasing cutoff `ψ` which is `0` near `0` and `1` on `[σ, ∞)`, for some `σ < 1`.
 
 Let `Σ` be a compact embedded surface in `M` with `j`-invariant tangent spaces, and `Ψ` a tube of
-pseudoholomorphic normal discs of radius `R` around it
-(`TauCeti.SmoothEmbedding.IsNormalDiscTube`). This file bounds the slices of `Θ` by the dilated
-discs `w ↦ Ψ(a w s)`, for `s` a unit normal class and `a > 0`. If no zero of `α` lies within
-`A / √r` of the image of an annulus `ρ ≤ |w| < b`, then the normalized slice on `|w| ≤ ρ` is a
-signed measure with mass an integer `m`, negative mass at most `C (a ρ)² / 2` and `k`-th moment at
-most `(m + C (a ρ)²) ρᵏ`. The constants `A` and `C` do not depend on `r`, on the solution, on the
-disc or on the scale `a`. So on discs of small radius the slices are positive measures of integer
-mass, up to an error bounded by the square of the radius. The integer `m` may depend on the disc.
+pseudoholomorphic normal discs of radius `R` around it (`TauCeti.SmoothEmbedding.IsNormalDiscTube`).
+This file bounds the slices of `Θ` by the dilated discs `w ↦ Ψ(a w s)`, for `s` a unit normal class
+and `a > 0`. If no zero of `α` lies within `A / √r` of the image of the circle `|w| = ρ`, then the
+normalized slice on `|w| ≤ ρ` is a signed measure with mass an integer `m`, negative mass at most
+`C (a ρ)² / 2` and `k`-th moment at most `(m + C (a ρ)²) ρᵏ`. The constants `A` and `C` do not
+depend on `r`, on the solution, on the disc or on the scale `a`. So on discs of small radius the
+slices are positive measures of integer mass, up to an error bounded by the square of the radius.
+The integer `m` may depend on the disc.
 
 ## The argument
 
 The general bound `TauCeti.SmoothEmbedding.IsNormalDiscTube.exists_forall_exists_int_sliceMeasure`
-needs an upper bound for `f(v, j v)`, a bound for `∂bar α`, and `ψ = 1` near `|α|²` on the annulus.
+needs an upper bound for `f(v, j v)`, a bound for `∂bar α`, and `ψ = 1` near `|α|²` on the boundary
+circle.
 
 * The curvature form is `f = f₀ + dθ` for the fixed curvature form `f₀` of `∇^L`, which is bounded,
   and Taubes's Hermitian curvature theorem bounds `dθ(v, j v)` by `C |v|²`, although `dθ` is of
-  size `r`.
+  size `r` (`TauCeti.SeibergWitten.`
+  `exists_forall_lineCurvatureForm_apply_vecCons_self_apply_le_of_isLargeParameterSolution`).
 * The Dirac equation gives `|∂bar α|² ≤ C (max (1 - |α|²) 0 + 1 / r) ≤ 2 C`.
 * Where `|α|² ≤ σ` there is a zero of `α` at distance at most `A / √r`. So `|α|² > σ` on the
-  annulus.
+  circle.
 
 ## Main results
 
-* `TauCeti.SeibergWitten.`
-  `exists_forall_lineCurvatureForm_apply_vecCons_self_apply_le_of_isLargeParameterSolution`:
-  the Hermitian curvature theorem for the connection `∇ᵃ` on the line.
 * `TauCeti.SeibergWitten.exists_forall_exists_int_sliceMeasure_of_isLargeParameterSolution`: mass,
   negative mass and moments of the slices by dilated normal discs.
 
@@ -69,20 +68,6 @@ open Bundle CliffordAlgebra Complex Filter Module MeasureTheory Metric TauCeti.M
 open scoped ContDiff InnerProductSpace Manifold RealInnerProductSpace Topology
 
 namespace TauCeti.SeibergWitten
-
-/-- A smooth nondecreasing function which is `1` on `[σ, ∞)` has bounded derivative on `[0, ∞)`. -/
-private theorem exists_forall_deriv_mem_Icc {ψ : ℝ → ℝ} {σ : ℝ} (hψ : ContDiff ℝ ∞ ψ)
-    (hψm : Monotone ψ) (hψ₁ : ∀ s, σ ≤ s → ψ s = 1) :
-    ∃ K ≥ 0, ∀ s, 0 ≤ s → deriv ψ s ∈ Icc 0 K := by
-  obtain ⟨K, hK⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := σ)).exists_bound_of_continuousOn
-    (hψ.continuous_deriv (by simp)).continuousOn
-  refine ⟨max K 0, le_max_right _ _, fun s hs ↦ ⟨hψm.deriv_nonneg, ?_⟩⟩
-  rcases le_or_gt s σ with hsσ | hsσ
-  · exact le_max_of_le_left ((Real.le_norm_self _).trans (hK s ⟨hs, hsσ⟩))
-  · have h : ψ =ᶠ[𝓝 s] fun _ ↦ 1 := by
-      filter_upwards [Ioi_mem_nhds hsσ] with t ht using hψ₁ t (le_of_lt ht)
-    rw [h.deriv_eq, deriv_const]
-    exact le_max_right _ _
 
 attribute [local instance] finiteDimensional_of_finrank_four
 
@@ -148,36 +133,6 @@ include hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hω h
 
 variable [ContMDiffCovariantDerivative covL ∞]
 
-omit hν in
-/-- **Taubes's Hermitian curvature theorem for the line of a solution.** On a closed symplectic
-four-manifold with a compatible metric, for every `Λ ≥ 0` there are constants `C` and `r₀` such that
-for `r ≥ r₀` and every solution `(χ, θ)` with forcing bounded by `Λ`, the curvature form `f` of the
-connection `∇^L + θ ⊗ J_L` satisfies `f(v, j v) ≤ C |v|²` for every tangent vector `v`. Since
-`i F_a = -f`, this bounds the Hermitian part of `i F_a` below. -/
-theorem exists_forall_lineCurvatureForm_apply_vecCons_self_apply_le_of_isLargeParameterSolution
-    {Λ : ℝ} (hΛ : 0 ≤ Λ) :
-    ∃ C > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2}
-      {χ : Π y : M, V y}, IsLargeParameterSolution o ρ oM cov c J κ
-        (j.kahlerTwoForm hjo.inner_apply_apply) r Λ θ η χ →
-      haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-        (inferInstance : ContMDiffCovariantDerivative covL ∞) θ hL.contMDiff
-      ∀ x (v : TangentSpace I x),
-        (covL.addOneForm (smulRightOneForm θ JL)).lineCurvatureForm JL x ![v, j x v] ≤
-          C * ‖v‖ ^ 2 := by
-  obtain ⟨C, hC, r₀, hr₀, hH⟩ :=
-    exists_forall_apply_vecCons_self_apply_le_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp hcd
-      hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hΛ
-  let f₀ : SmoothForm I M ℝ 2 := ⟨_, hL.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
-  obtain ⟨B, hB, hf₀⟩ := SmoothForm.exists_forall_abs_apply_le f₀
-  refine ⟨C + B, by positivity, r₀, hr₀, fun r hr θ η χ h x v ↦ ?_⟩
-  have hv : ‖j x v‖ = ‖v‖ := j.norm_apply hjo.inner_apply_apply x v
-  have h₀ : covL.lineCurvatureForm JL x ![v, j x v] ≤ B * ‖v‖ ^ 2 :=
-    (le_abs_self _).trans ((hf₀ x v (j x v)).trans_eq (by rw [hv]; ring))
-  have h₁ := hH r hr h x v
-  rw [mextDerivₗ_apply] at h₁
-  rw [hL.lineCurvatureForm_addOneForm_smulRightOneForm θ, Pi.add_apply, _root_.add_apply]
-  linarith
-
 /-! ### The slices -/
 
 section Slice
@@ -199,12 +154,12 @@ local notation "JN" => (u.normalComplexStructure hn j hdim hj)
 four-manifold with a compatible metric, let `Ψ` be a tube of pseudoholomorphic normal discs of
 radius `R` around a compact embedded surface with `j`-invariant tangent spaces, let `R' < R`, and
 let `ψ` be a smooth nondecreasing cutoff which is `0` near `0` and `1` on `[σ, ∞)`, for some
-`σ < 1`. For every `Λ ≥ 0` there are constants `C ≥ 0`, `A` and `r₀` with the
-following property. Let `r ≥ r₀`, let `(χ, θ)` be a solution with forcing bounded by `Λ`, and `α`
-the section of the Hermitian line `L` with `ν α = P χ`. Let `s` be a unit normal class at `x`, and
-let `a > 0` and `0 < t < b` satisfy `a t ≤ R'` and `a b ≤ R`. If every zero of `α` has distance more
-than `A / √r` from the points `Ψ(a w s)` with `t ≤ |w| < b`, then the normalized slice of the cutoff
-current of `α` by `w ↦ Ψ(a w s)` on the closed disc of radius `t` has
+`σ < 1`. For every `Λ ≥ 0` there are constants `C ≥ 0`, `A` and `r₀` with the following property.
+Let `r ≥ r₀`, let `(χ, θ)` be a solution with forcing bounded by `Λ`, and `α` the section of the
+Hermitian line `L` with `ν α = P χ`. Let `s` be a unit normal class at `x`, and let `a > 0` and
+`t > 0` satisfy `a t ≤ R'`. If every zero of `α` has distance more than `A / √r` from the points
+`Ψ(a w s)` with `|w| = t`, then the normalized slice of the cutoff current of `α` by `w ↦ Ψ(a w s)`
+on the closed disc of radius `t` has
 
 * mass an integer `m`;
 * negative mass at most `C (a t)² / 2`;
@@ -225,8 +180,8 @@ theorem exists_forall_exists_int_sliceMeasure_of_isLargeParameterSolution
       haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
         (inferInstance : ContMDiffCovariantDerivative covL ∞) θ hL.contMDiff
       ∀ x (s : (JN).Fiber x), ‖u.normalRepresentative x hn ((JN).fiberEquiv x s)‖ = 1 →
-      ∀ {a t b : ℝ}, 0 < a → 0 < t → t < b → a * t ≤ R' → a * b ≤ R →
-      (∀ w ∈ ball (0 : ℂ) b, t ≤ ‖w‖ → ∀ y, α y = 0 → A / √r < dist (Ψ ⟨x, (a • w) • s⟩) y) →
+      ∀ {a t : ℝ}, 0 < a → 0 < t → a * t ≤ R' →
+      (∀ w ∈ sphere (0 : ℂ) t, ∀ y, α y = 0 → A / √r < dist (Ψ ⟨x, (a • w) • s⟩) y) →
       let μ := (covL.addOneForm (smulRightOneForm θ JL)).sliceDensity JL ψ α
         fun w ↦ Ψ ⟨x, (a • w) • s⟩
       ∃ m : ℤ, (posSliceMeasure μ t).real univ - (negSliceMeasure μ t).real univ = m ∧
@@ -237,7 +192,8 @@ theorem exists_forall_exists_int_sliceMeasure_of_isLargeParameterSolution
   borelize M
   have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
     .of_le (n := ∞) (by simp)
-  obtain ⟨K, hK₀, hK⟩ := exists_forall_deriv_mem_Icc hψ hψm hψ₁
+  obtain ⟨K, hK₀, hK⟩ := hψm.exists_forall_deriv_mem_Icc_of_eqOn_Ici (hψ.of_le (by simp))
+    (fun s hs ↦ hψ₁ s hs) 0
   have hψI (s : ℝ) (hs : 0 ≤ s) : ψ s ∈ Icc 0 1 :=
     ⟨hψ₀.eq_of_nhds.symm.trans_le (hψm hs),
       (hψm (le_max_left s σ)).trans_eq (hψ₁ _ (le_max_right s σ))⟩
@@ -254,7 +210,7 @@ theorem exists_forall_exists_int_sliceMeasure_of_isLargeParameterSolution
     (fun x ↦ hjo.inner_apply_apply (u x)) hR'
   refine ⟨(B + 2 * K * √(C * 2) ^ 2) * N ^ 2, by positivity, A, max r₁ (max r₂ r₃),
     le_max_of_le_left hr₁,
-    fun r hr θ η χ h α hα hαχ x s hs a t b ha ht htb htR hbR hzero ↦ ?_⟩
+    fun r hr θ η χ h α hα hαχ x s hs a t ha ht htR hzero ↦ ?_⟩
   obtain ⟨hr₁', hr₂', hr₃'⟩ := by simpa only [max_le_iff] using hr
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative covL ∞) θ hL.contMDiff
@@ -266,13 +222,13 @@ theorem exists_forall_exists_int_sliceMeasure_of_isLargeParameterSolution
     gcongr
     linarith
   refine hN (covL.addOneForm (smulRightOneForm θ JL)) (hL.addOneForm_smulRightOneForm θ) hα hψ hψ₀
-    hψI hK hB.le (fun y _ v ↦ hcurv r hr₁' h y v) (fun y _ ↦ hdbar y) x s hs ha ht
-    htb htR hbR fun w hw htw ↦ ?_
+    hψI hK hB.le x s hs ha ht htR (fun _ _ v ↦ hcurv r hr₁' h _ v) (fun _ _ ↦ hdbar _)
+    fun w hw ↦ ?_
   -- A point with `|α|² ≤ σ` would have a zero of `α` nearby.
   have hlt : σ < ‖α (Ψ ⟨x, (a • w) • s⟩)‖ ^ 2 := by
     by_contra! hle
     obtain ⟨y, hy, hd⟩ := hloc r hr₃' h hα hαχ _ hle
-    exact (hzero w hw htw y hy).not_ge hd
+    exact (hzero w hw y hy).not_ge hd
   filter_upwards [Ioi_mem_nhds hlt] with q hq using hψ₁ q (le_of_lt hq)
 
 end Slice

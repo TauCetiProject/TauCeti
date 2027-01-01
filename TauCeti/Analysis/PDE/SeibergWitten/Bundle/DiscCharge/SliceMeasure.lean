@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Stabilization
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!
 # Slice measures of the cutoff current of a Hermitian line
@@ -23,12 +24,14 @@ smooth cutoff `χ` vanishing near `0`. Along a map `σ : ℂ → M` the pullback
 slice of `Θ` on a closed disc is the signed measure with density `Θ(∂ₛσ, ∂ₜσ) / 2π`; its positive
 and negative parts are `TauCeti.SeibergWitten.posSliceMeasure` and
 `TauCeti.SeibergWitten.negSliceMeasure` of the slice density. This file proves that a
-slice by a disc which maps an annulus at the boundary into the region where `χ = 1` near `|α|²` has
+slice by a disc which maps the boundary circle into the region where `χ = 1` near `|α|²` has
 integer mass, and bounds its negative part and its moments.
 
-**Integer mass.** Suppose that `σ` is smooth on the open disc of radius `b` and maps the annulus
-`r ≤ |w| < b` into the region where `χ = 1` near `|α|²`. There `α` has no zero and `Θ` vanishes, so
-the slice vanishes on the annulus, and its mass on the closed disc of radius `r` is an integer
+**Integer mass.** Suppose that `σ` is smooth near the closed disc of radius `r` and maps the circle
+`|w| = r` into the region where `χ = 1` near `|α|²`. This region is open, so `σ` maps an annulus
+`r ≤ |w| < b` into it. There `α` has no zero and `Θ` vanishes, so the slice vanishes on the annulus
+(`CovariantDerivative.IsHermitianLine.sliceDensity_eq_zero`), and its mass on the closed disc of
+radius `r` is an integer
 (`CovariantDerivative.IsHermitianLine.exists_int_measureReal_posSliceMeasure_sub`).
 
 **Negative mass.** Let `j` be an almost complex structure on `M`, and suppose that along a
@@ -38,9 +41,10 @@ bounds the mass of the negative part by `(B + 2 K D²) / 2π` times the energy `
 (`CovariantDerivative.IsHermitianLine.measureReal_negSliceMeasure_le`).
 
 **Dilated discs.** For a pseudoholomorphic disc `τ` with `|∂ₛτ| ≤ L` and a scale `a > 0`, the disc
-`w ↦ τ(a w)` has `|∂ₛ| ≤ a L`. Its slice on the closed disc of radius `r` therefore has negative
-mass `O(a²)`, total variation `m + O(a²)` for the integer mass `m`, and `k`-th moment at most
-`(m + O(a²)) rᵏ`, with explicit constants
+`w ↦ τ(a w)` has `|∂ₛ| ≤ a L`, and its slice density at `w` is `a²` times that of `τ` at `a w`
+(`CovariantDerivative.sliceDensity_comp_smul`). Its slice on the closed disc of radius `r` therefore
+has negative mass `O(a²)`, total variation `m + O(a²)` for the integer mass `m`, and `k`-th moment
+at most `(m + O(a²)) rᵏ`, with explicit constants
 (`CovariantDerivative.IsHermitianLine.exists_int_sliceMeasure_comp_smul`).
 
 The case of a connection form on a trivial line over a vector space is in
@@ -52,8 +56,11 @@ The case of a connection form on a trivial line over a vector space is in
 
 ## Main results
 
+* `CovariantDerivative.sliceDensity_comp_smul`: the slice density of a dilated disc.
+* `CovariantDerivative.IsHermitianLine.sliceDensity_eq_zero`: the slice density vanishes where
+  `χ = 1` near `|α|²`.
 * `CovariantDerivative.IsHermitianLine.exists_int_measureReal_posSliceMeasure_sub`: a slice by a
-  disc mapping an annulus at the boundary into the region `χ = 1` near `|α|²` has integer mass.
+  disc mapping the boundary circle into the region `χ = 1` near `|α|²` has integer mass.
 * `CovariantDerivative.IsHermitianLine.measureReal_negSliceMeasure_le`,
   `CovariantDerivative.IsHermitianLine.measureReal_negSliceMeasure_le_of_norm_le`: the negative mass
   is bounded by the energy of the disc.
@@ -111,7 +118,28 @@ theorem sliceDensity_congr {σ' : ℂ → M} {w : ℂ} (h : σ =ᶠ[𝓝 w] σ')
   congr! 1
   rw [hw]
 
+omit [IsContMDiffRiemannianBundle I ∞ F V] in
+/-- **The slice density of a dilated disc.** The slice density along `w ↦ τ(a w)` at `w` is `a²`
+times the slice density along `τ` at `a w`. No differentiability of `τ` is needed. -/
+theorem sliceDensity_comp_smul (τ : ℂ → M) (a : ℝ) (w : ℂ) :
+    cov.sliceDensity J χ α (fun w ↦ τ (a • w)) w =
+      a ^ 2 * cov.sliceDensity J χ α τ (a • w) := by
+  have h (c : ℂ) : cov.sliceDensity J χ α (fun w ↦ τ (c + a • w)) w =
+      a ^ 2 * cov.sliceDensity J χ α τ (c + a • w) := by
+    rw [sliceDensity_def, sliceDensity_def, mfderiv_comp_const_add_smul_apply,
+      mfderiv_comp_const_add_smul_apply]
+    refine (congrArg (cov.cutoffCurrent J χ α (τ (c + a • w))) (Matrix.smul_vec2 a _ _).symm).trans
+      ((ContinuousAlternatingMap.map_smul_univ _ (fun _ ↦ a) _).trans ?_)
+    simp
+  simpa only [zero_add] using h 0
+
 namespace IsHermitianLine
+
+/-- **The slice density vanishes in the vacuum region**, where `α ≠ 0` and `χ = 1` near `|α|²`. -/
+theorem sliceDensity_eq_zero (hL : cov.IsHermitianLine J) (hα : CMDiff ∞ (T% α)) {w : ℂ}
+    (hw : α (σ w) ≠ 0) (hχ : χ =ᶠ[𝓝 (‖α (σ w)‖ ^ 2)] 1) : cov.sliceDensity J χ α σ w = 0 := by
+  rw [sliceDensity_def, hL.cutoffCurrent_eq_zero hα hw hχ]
+  rfl
 
 /-- The slice density of the cutoff current is continuous where the disc is `C¹`. -/
 theorem continuousOn_sliceDensity (hL : cov.IsHermitianLine J) (hα : CMDiff ∞ (T% α))
@@ -129,11 +157,9 @@ theorem integrableOn_sliceDensity (hL : cov.IsHermitianLine J) (hα : CMDiff ∞
   ((hL.continuousOn_sliceDensity hα hχ hχ₀ hU hσ).mono hrU).integrableOn_compact
     (isCompact_closedBall 0 r)
 
-/-- **The slice has integer mass.** Let `σ` be a disc in the base of a Hermitian line, smooth on
-the open disc of radius `b`, which maps the annulus `r ≤ |w| < b` into the region where `χ = 1`
-near `|α|²`. Then the total mass `μ⁺(ℂ) - μ⁻(ℂ)` of the normalized slice of the cutoff current on
-the closed disc of radius `r` is an integer. -/
-theorem exists_int_measureReal_posSliceMeasure_sub (hL : cov.IsHermitianLine J)
+/-- The integrality of the mass of a slice by a disc which maps the whole annulus `r ≤ |w| < b` into
+the region where `χ = 1` near `|α|²`. -/
+private theorem exists_int_measureReal_posSliceMeasure_sub_of_annulus (hL : cov.IsHermitianLine J)
     (hα : CMDiff ∞ (T% α)) (hχ : ContDiff ℝ ∞ χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) {b : ℝ} (hr : 0 < r)
     (hrb : r < b) (hσ : ContMDiffOn 𝓘(ℝ, ℂ) I ∞ σ (ball 0 b))
     (hvac : ∀ w ∈ ball (0 : ℂ) b, r ≤ ‖w‖ → χ =ᶠ[𝓝 (‖α (σ w)‖ ^ 2)] 1) :
@@ -169,6 +195,35 @@ theorem exists_int_measureReal_posSliceMeasure_sub (hL : cov.IsHermitianLine J)
     exact sliceDensity_congr (huσ w (closedBall_subset_closedBall hrb₂.le hw)).symm
   rw [hint]
   field_simp
+
+/-- **The slice has integer mass.** Let `σ` be a disc in the base of a Hermitian line, smooth on
+the open disc of radius `b`, which maps the circle `|w| = r`, for `0 < r < b`, into the region where
+`χ = 1` near `|α|²`. Then the total mass `μ⁺(ℂ) - μ⁻(ℂ)` of the normalized slice of the cutoff
+current on the closed disc of radius `r` is an integer. -/
+theorem exists_int_measureReal_posSliceMeasure_sub (hL : cov.IsHermitianLine J)
+    (hα : CMDiff ∞ (T% α)) (hχ : ContDiff ℝ ∞ χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) {b : ℝ} (hr : 0 < r)
+    (hrb : r < b) (hσ : ContMDiffOn 𝓘(ℝ, ℂ) I ∞ σ (ball 0 b))
+    (hvac : ∀ w ∈ sphere (0 : ℂ) r, χ =ᶠ[𝓝 (‖α (σ w)‖ ^ 2)] 1) :
+    ∃ n : ℤ, (posSliceMeasure (cov.sliceDensity J χ α σ) r).real univ -
+      (negSliceMeasure (cov.sliceDensity J χ α σ) r).real univ = n := by
+  -- The region where `χ = 1` near `|α|²` is open, so it contains the image of an annulus.
+  have hc : ContinuousOn (fun w ↦ ‖α (σ w)‖ ^ 2) (ball 0 b) :=
+    ((contMDiff_norm_sq_bundle I ∞ F V).comp hα).continuous.comp_continuousOn hσ.continuousOn
+  obtain ⟨δ, hδ, hsub⟩ := (isCompact_sphere (0 : ℂ) r).exists_thickening_subset_open
+    (hc.isOpen_inter_preimage isOpen_ball (isOpen_setOfPred_eventually_nhds (p := fun t ↦ χ t = 1)))
+    fun w hw ↦ ⟨sphere_subset_ball hrb hw, hvac w hw⟩
+  refine hL.exists_int_measureReal_posSliceMeasure_sub_of_annulus hα hχ hχ₀ hr
+    (lt_min hrb (lt_add_of_pos_right r hδ)) (hσ.mono (ball_subset_ball (min_le_left _ _)))
+    fun w hw hrw ↦ (hsub (mem_thickening_iff.2 ⟨(r / ‖w‖) • w, ?_, ?_⟩)).2
+  · rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (by positivity),
+      div_mul_cancel₀ _ (hr.trans_le hrw).ne']
+  · have hw₀ : ‖w‖ ≠ 0 := (hr.trans_le hrw).ne'
+    have hwδ : ‖w‖ < r + δ := (mem_ball_zero_iff.1 hw).trans_le (min_le_right _ _)
+    have h : w - (r / ‖w‖) • w = (1 - r / ‖w‖) • w := by rw [sub_smul, one_smul]
+    rw [dist_eq_norm, h, norm_smul, Real.norm_of_nonneg
+      (sub_nonneg.2 ((div_le_one (hr.trans_le hrw)).2 hrw)), sub_mul, one_mul,
+      div_mul_cancel₀ _ hw₀]
+    linarith
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {j : SmoothAlmostComplexStructure I M} {B K D : ℝ}
@@ -242,28 +297,27 @@ private theorem lineCurvatureForm_smul_le (a : ℝ) {x : M} {v : TangentSpace I 
   simpa using mul_le_mul_of_nonneg_left hv (sq_nonneg a)
 
 /-- **The slices of the cutoff current by a dilated pseudoholomorphic disc.** Let `τ` be a disc in
-the base of a Hermitian line, smooth and pseudoholomorphic on the open disc of radius `R`, with
-`|∂ₛτ| ≤ L` on the closed disc of radius `R'`, and suppose that along it `0 ≤ χ ≤ 1`,
-`0 ≤ χ' ≤ K`, the curvature `i F_∇ = -f` satisfies `f(∂ₛτ, j ∂ₛτ) ≤ B |∂ₛτ|²` with `B ≥ 0`, and
-`|∂bar_∇ α| ≤ D`. For a scale `a > 0` and radii `0 < r < b` with `a r ≤ R'` and `a b ≤ R`, let the
-dilated disc `w ↦ τ(a w)` map the annulus `r ≤ |w| < b` into the region where `χ = 1` near `|α|²`.
-Then the normalized slice of the cutoff current on the closed disc of radius `r` has integer mass
-`m`, negative mass at most `(B + 2 K D²) L² (a r)² / 2`, and `k`-th moment at most
-`(m + (B + 2 K D²) L² (a r)²) rᵏ`. -/
+the base of a Hermitian line, smooth on the open disc of radius `R`, and let `a > 0` and `r > 0`
+satisfy `a r < R`. Suppose that on the closed disc of radius `a r` the disc `τ` is pseudoholomorphic
+with `|∂ₛτ| ≤ L`, and that along it `0 ≤ χ ≤ 1`, `0 ≤ χ' ≤ K`, the curvature `i F_∇ = -f` satisfies
+`f(∂ₛτ, j ∂ₛτ) ≤ B |∂ₛτ|²` with `B ≥ 0`, and `|∂bar_∇ α| ≤ D`. Let the dilated disc `w ↦ τ(a w)` map
+the circle `|w| = r` into the region where `χ = 1` near `|α|²`. Then the normalized slice of the
+cutoff current on the closed disc of radius `r` has integer mass `m`, negative mass at most
+`(B + 2 K D²) L² (a r)² / 2`, and `k`-th moment at most `(m + (B + 2 K D²) L² (a r)²) rᵏ`. -/
 theorem exists_int_sliceMeasure_comp_smul (hL : cov.IsHermitianLine J) (hα : CMDiff ∞ (T% α))
-    (hχ : ContDiff ℝ ∞ χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) {τ : ℂ → M} {R R' L a b : ℝ}
+    (hχ : ContDiff ℝ ∞ χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) {τ : ℂ → M} {R L a : ℝ}
     (hτ : ContMDiffOn 𝓘(ℝ, ℂ) I ∞ τ (ball 0 R))
-    (hτj : ∀ z ∈ ball (0 : ℂ) R,
+    (hτj : ∀ z ∈ closedBall (0 : ℂ) (a * r),
       IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ) j τ z)
-    (hτL : ∀ z ∈ closedBall (0 : ℂ) R', ‖mfderiv 𝓘(ℝ, ℂ) I τ z (1 : ℂ)‖ ≤ L)
-    (hχ₁ : ∀ z ∈ ball (0 : ℂ) R, χ (‖α (τ z)‖ ^ 2) ∈ Icc 0 1)
-    (hχ' : ∀ z ∈ ball (0 : ℂ) R, deriv χ (‖α (τ z)‖ ^ 2) ∈ Icc 0 K) (hB : 0 ≤ B)
-    (hf : ∀ z ∈ ball (0 : ℂ) R, cov.lineCurvatureForm J (τ z)
+    (hτL : ∀ z ∈ closedBall (0 : ℂ) (a * r), ‖mfderiv 𝓘(ℝ, ℂ) I τ z (1 : ℂ)‖ ≤ L)
+    (hχ₁ : ∀ z ∈ closedBall (0 : ℂ) (a * r), χ (‖α (τ z)‖ ^ 2) ∈ Icc 0 1)
+    (hχ' : ∀ z ∈ closedBall (0 : ℂ) (a * r), deriv χ (‖α (τ z)‖ ^ 2) ∈ Icc 0 K) (hB : 0 ≤ B)
+    (hf : ∀ z ∈ closedBall (0 : ℂ) (a * r), cov.lineCurvatureForm J (τ z)
         ![mfderiv 𝓘(ℝ, ℂ) I τ z (1 : ℂ), j (τ z) (mfderiv 𝓘(ℝ, ℂ) I τ z (1 : ℂ))] ≤
       B * ‖mfderiv 𝓘(ℝ, ℂ) I τ z (1 : ℂ)‖ ^ 2)
-    (hD : ∀ z ∈ ball (0 : ℂ) R, ‖cov.covariantDBar J j α (τ z)‖ ≤ D)
-    (ha : 0 < a) (hr : 0 < r) (hrb : r < b) (hrR : a * r ≤ R') (hbR : a * b ≤ R)
-    (hvac : ∀ w ∈ ball (0 : ℂ) b, r ≤ ‖w‖ → χ =ᶠ[𝓝 (‖α (τ (a • w))‖ ^ 2)] 1) :
+    (hD : ∀ z ∈ closedBall (0 : ℂ) (a * r), ‖cov.covariantDBar J j α (τ z)‖ ≤ D)
+    (ha : 0 < a) (hr : 0 < r) (hrR : a * r < R)
+    (hvac : ∀ w ∈ sphere (0 : ℂ) r, χ =ᶠ[𝓝 (‖α (τ (a • w))‖ ^ 2)] 1) :
     ∃ m : ℤ,
       (posSliceMeasure (cov.sliceDensity J χ α fun w ↦ τ (a • w)) r).real univ -
         (negSliceMeasure (cov.sliceDensity J χ α fun w ↦ τ (a • w)) r).real univ = m ∧
@@ -273,17 +327,19 @@ theorem exists_int_sliceMeasure_comp_smul (hL : cov.IsHermitianLine J) (hα : CM
           ∫ w, w ^ k ∂negSliceMeasure (cov.sliceDensity J χ α fun w ↦ τ (a • w)) r‖ ≤
         (m + (B + 2 * K * D ^ 2) * L ^ 2 * (a * r) ^ 2) * r ^ k := by
   have hnorm (w : ℂ) : ‖a • w‖ = a * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg ha.le]
-  have hmaps : MapsTo (fun w : ℂ ↦ a • w) (ball 0 b) (ball 0 R) := fun w hw ↦ by
+  have hmem {w : ℂ} (hw : w ∈ closedBall (0 : ℂ) r) : a • w ∈ closedBall (0 : ℂ) (a * r) := by
+    rw [mem_closedBall_zero_iff] at hw ⊢
+    exact (hnorm w).trans_le (mul_le_mul_of_nonneg_left hw ha.le)
+  have hrb : r < R / a := (lt_div_iff₀' ha).2 hrR
+  have hmaps : MapsTo (fun w : ℂ ↦ a • w) (ball 0 (R / a)) (ball 0 R) := fun w hw ↦ by
     rw [mem_ball_zero_iff] at hw ⊢
-    exact (hnorm w).trans_lt ((mul_lt_mul_of_pos_left hw ha).trans_le hbR)
-  have hsub : closedBall (0 : ℂ) r ⊆ ball 0 b := closedBall_subset_ball hrb
-  have hσ : ContMDiffOn 𝓘(ℝ, ℂ) I ∞ (fun w : ℂ ↦ τ (a • w)) (ball 0 b) :=
+    exact (hnorm w).trans_lt ((lt_div_iff₀' ha).1 hw)
+  have hσ : ContMDiffOn 𝓘(ℝ, ℂ) I ∞ (fun w : ℂ ↦ τ (a • w)) (ball 0 (R / a)) :=
     hτ.comp (contDiff_const_smul a).contMDiff.contMDiffOn hmaps
-  have hσ₁ : ContMDiffOn 𝓘(ℝ, ℂ) I 1 (fun w : ℂ ↦ τ (a • w)) (ball 0 b) := hσ.of_le (by simp)
   have hσj (w : ℂ) (hw : w ∈ closedBall (0 : ℂ) r) :
       IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ) j
         (fun w : ℂ ↦ τ (a • w)) w :=
-    IsPseudoholomorphicAt.comp (u := fun w : ℂ ↦ a • w) (hτj _ (hmaps (hsub hw)))
+    IsPseudoholomorphicAt.comp (u := fun w : ℂ ↦ a • w) (hτj _ (hmem hw))
       (isPseudoholomorphicAt_ofComplexManifold_iff.2
         (differentiable_id.const_smul a).differentiableAt.mdifferentiableAt)
   have hd (w : ℂ) : mfderiv 𝓘(ℝ, ℂ) I (fun w : ℂ ↦ τ (a • w)) w (1 : ℂ) =
@@ -297,24 +353,22 @@ theorem exists_int_sliceMeasure_comp_smul (hL : cov.IsHermitianLine J) (hα : CM
       ‖mfderiv 𝓘(ℝ, ℂ) I (fun w : ℂ ↦ τ (a • w)) w (1 : ℂ)‖ ≤ a * L := by
     refine (congrArg norm (hd w)).trans_le ((norm_smul_le _ _).trans ?_)
     rw [Real.norm_of_nonneg ha.le]
-    refine mul_le_mul_of_nonneg_left (hτL _ (mem_closedBall_zero_iff.2 ?_)) ha.le
-    exact (hnorm w).trans_le
-      ((mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hw) ha.le).trans hrR)
-  have hσf (w : ℂ) (hw : a • w ∈ ball (0 : ℂ) R) : cov.lineCurvatureForm J (τ (a • w))
+    exact mul_le_mul_of_nonneg_left (hτL _ (hmem hw)) ha.le
+  have hσf (w : ℂ) (hw : w ∈ closedBall (0 : ℂ) r) : cov.lineCurvatureForm J (τ (a • w))
       ![mfderiv 𝓘(ℝ, ℂ) I (fun w : ℂ ↦ τ (a • w)) w (1 : ℂ),
         j (τ (a • w)) (mfderiv 𝓘(ℝ, ℂ) I (fun w : ℂ ↦ τ (a • w)) w (1 : ℂ))] ≤
       B * ‖mfderiv 𝓘(ℝ, ℂ) I (fun w : ℂ ↦ τ (a • w)) w (1 : ℂ)‖ ^ 2 := by
     rw [hd w]
-    exact lineCurvatureForm_smul_le a (hf _ hw)
+    exact lineCurvatureForm_smul_le a (hf _ (hmem hw))
   obtain ⟨m, hm⟩ := hL.exists_int_measureReal_posSliceMeasure_sub hα hχ hχ₀ hr hrb hσ hvac
   have hneg := (hL.measureReal_negSliceMeasure_le_of_norm_le hr.le hα
-    (hχ.differentiable (by simp)) hχ₀ hσj (fun w hw ↦ hχ₁ _ (hmaps (hsub hw)))
-    (fun w hw ↦ hχ' _ (hmaps (hsub hw))) hB (fun w hw ↦ hσf w (hmaps (hsub hw)))
-    (fun w hw ↦ hD _ (hmaps (hsub hw))) hσL).trans_eq
+    (hχ.differentiable (by simp)) hχ₀ hσj (fun w hw ↦ hχ₁ _ (hmem hw))
+    (fun w hw ↦ hχ' _ (hmem hw)) hB hσf (fun w hw ↦ hD _ (hmem hw)) hσL).trans_eq
     (show _ = (B + 2 * K * D ^ 2) * L ^ 2 * (a * r) ^ 2 / 2 by ring)
   refine ⟨m, hm, hneg, fun k ↦ ?_⟩
   have h := norm_integral_pow_posSliceMeasure_sub_integral_pow_negSliceMeasure_le
-    (hL.integrableOn_sliceDensity hα hχ hχ₀ isOpen_ball hσ₁ hsub) hm hneg k
+    (hL.integrableOn_sliceDensity hα hχ hχ₀ isOpen_ball (hσ.of_le (by simp))
+      (closedBall_subset_ball hrb)) hm hneg k
   rwa [max_eq_left hr.le, mul_div_cancel₀ _ two_ne_zero] at h
 
 end IsHermitianLine

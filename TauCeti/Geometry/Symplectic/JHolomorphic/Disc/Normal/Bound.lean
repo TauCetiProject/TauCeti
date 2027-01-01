@@ -20,8 +20,8 @@ bundle. For a metric for which `J` is orthogonal along `f`, this file proves two
 discs `a ↦ Ψ(a s)`, for `s` a unit normal class:
 
 * each disc is `C^∞` on `|a| < R`, by elliptic regularity for pseudoholomorphic curves;
-* if `S` is compact, the first derivatives of all the discs are bounded by one constant on every
-  smaller closed disc `|a| ≤ R'`.
+* if `S` is compact and the metric is continuous, the first derivatives of all the discs are
+  bounded by one constant on every smaller closed disc `|a| ≤ R'`.
 
 The second statement follows from the joint continuity of `d/da Ψ(a s)` in `s` and `a`
 (`ContMDiffOn.continuousOn_mk_mfderiv_smul`) and the compactness of the set of unit normal classes
@@ -99,9 +99,10 @@ theorem contMDiffOn_smul [I'.Boundaryless]
     (h.isLocalDiffeomorphOn.contMDiffOn.comp hline.contMDiffOn
       fun a ha ↦ (mk_smul_mem_normalDiscBundle_iff hJg hs).2 ha)
 
-/-- **The normal discs have uniformly bounded derivative.** For a tube of normal discs of radius
-`R` around an embedded compact manifold and `R' < R`, there is a constant `L ≥ 0` that bounds the
-derivative `∂ₛ` of every disc `a ↦ Ψ(a s)`, `s` a unit normal class, on `|a| ≤ R'`. -/
+/-- **The normal discs have uniformly bounded derivative.** For a continuous Riemannian metric for
+which `J` is orthogonal along `f`, a tube of normal discs of radius `R` around an embedded compact
+manifold and `R' < R`, there is a constant `L ≥ 0` that bounds the derivative `∂ₛ` of every disc
+`a ↦ Ψ(a s)`, `s` a unit normal class, on `|a| ≤ R'`. -/
 theorem exists_forall_norm_mfderiv_smul_le [CompactSpace S]
     [IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y)]
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim

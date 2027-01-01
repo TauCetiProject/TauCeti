@@ -21,12 +21,12 @@ discs of radius `R` around it
 give the dilated normal disc `w ↦ Ψ(a w s)`.
 
 Let `(W, J, ∇)` be a Hermitian line over `X` with curvature `i F_∇ = -φ`, let `α` be a smooth
-section of it, and let `Θ` be its cutoff current. Suppose that on the tube `φ(v, j v) ≤ B |v|²` with
-`B ≥ 0` and `|∂bar_∇ α| ≤ D`, and that the cutoff satisfies `0 ≤ χ ≤ 1` and `0 ≤ χ' ≤ K`. If the
-dilated normal disc `w ↦ Ψ(a w s)` maps an annulus `r ≤ |w| < b` into the region where `χ = 1` near
-`|α|²`, then the slice of `Θ` by it on the closed disc of radius `r` has integer mass `m`, negative
-mass at most `(B + 2 K D²) L² (a r)² / 2`, and `k`-th moment at most
-`(m + (B + 2 K D²) L² (a r)²) rᵏ`, where `L` bounds the derivatives of the normal discs. The
+section of it, and let `Θ` be its cutoff current. Suppose that on the image of the disc `|w| ≤ r`
+under `w ↦ Ψ(a w s)` one has `φ(v, j v) ≤ B |v|²` with `B ≥ 0` and `|∂bar_∇ α| ≤ D`, and that the
+cutoff satisfies `0 ≤ χ ≤ 1` and `0 ≤ χ' ≤ K`. If the dilated normal disc maps the circle `|w| = r`
+into the region where `χ = 1` near `|α|²`, then the slice of `Θ` by it on the closed disc of radius
+`r` has integer mass `m`, negative mass at most `(B + 2 K D²) L² (a r)² / 2`, and `k`-th moment at
+most `(m + (B + 2 K D²) L² (a r)²) rᵏ`, where `L` bounds the derivatives of the normal discs. The
 constant `L` depends only on the tube and on an upper bound smaller than `R` for the radii `a r`: it
 is the same for all points `x`, all directions `s`, all scales `a` and all Hermitian lines and
 sections. The integer `m` may depend on the disc.
@@ -74,15 +74,15 @@ variable {E V P H G S X : Type*}
 local notation "JN" => (f.normalComplexStructure hn j hdim hj)
 
 /-- **Mass, negative mass and moments of the slices by normal discs.** Let `Ψ` be a tube of
-pseudoholomorphic normal discs of radius `R` around a compact embedded submanifold, for a
-continuous metric for which `j` is orthogonal along the submanifold, and let `R' < R`. There is a
-constant `L ≥ 0`, depending only on the tube and `R'`, with the following property. Let `α` be a
-smooth section of a Hermitian line with curvature `i F_∇ = -φ`, with `φ(v, j v) ≤ B |v|²` for some
-`B ≥ 0` and `|∂bar_∇ α| ≤ D` on the tube, and let the cutoff `χ` vanish near `0` with
-`0 ≤ χ ≤ 1` and `0 ≤ χ' ≤ K` on `[0, ∞)`. Let `s` be a unit normal class at `x`, and let `a > 0` and
-`0 < r < b` satisfy `a r ≤ R'` and `a b ≤ R`. If the dilated disc `w ↦ Ψ(a w s)` maps the annulus
-`r ≤ |w| < b` into the region where `χ = 1` near `|α|²`, then the normalized slice of the cutoff
-current on the closed disc of radius `r` has
+pseudoholomorphic normal discs of radius `R` around a compact embedded submanifold, for a continuous
+metric for which `j` is orthogonal along the submanifold, and let `R' < R`. There is a constant
+`L ≥ 0`, depending only on the tube and `R'`, with the following property. Let `α` be a smooth
+section of a Hermitian line with curvature `i F_∇ = -φ`, and let the cutoff `χ` vanish near `0` with
+`0 ≤ χ ≤ 1` and `0 ≤ χ' ≤ K` on `[0, ∞)`. Let `s` be a unit normal class at `x`, let `a > 0` and
+`r > 0` satisfy `a r ≤ R'`, and suppose that `φ(v, j v) ≤ B |v|²`, for some `B ≥ 0`, and
+`|∂bar_∇ α| ≤ D` at the points `Ψ(z s)` with `|z| ≤ a r`. If the dilated disc `w ↦ Ψ(a w s)` maps
+the circle `|w| = r` into the region where `χ = 1` near `|α|²`, then the normalized slice of the
+cutoff current on the closed disc of radius `r` has
 
 * mass an integer `m`;
 * negative mass at most `(B + 2 K D²) L² (a r)² / 2`;
@@ -105,12 +105,12 @@ theorem exists_forall_exists_int_sliceMeasure
       {J : Π y : X, W y →L[ℝ] W y} {α : Π y : X, W y} {χ : ℝ → ℝ} {B K D : ℝ},
       cov.IsHermitianLine J → CMDiff ∞ (T% α) → ContDiff ℝ ∞ χ → χ =ᶠ[𝓝 0] 0 →
       (∀ t, 0 ≤ t → χ t ∈ Icc 0 1) → (∀ t, 0 ≤ t → deriv χ t ∈ Icc 0 K) → 0 ≤ B →
-      (∀ y ∈ Ψ '' f.normalDiscBundle j hn hdim hj R, ∀ v : TangentSpace I' y,
-        cov.lineCurvatureForm J y ![v, j y v] ≤ B * ‖v‖ ^ 2) →
-      (∀ y ∈ Ψ '' f.normalDiscBundle j hn hdim hj R, ‖cov.covariantDBar J j α y‖ ≤ D) →
       ∀ x (s : (JN).Fiber x), ‖f.normalRepresentative x hn ((JN).fiberEquiv x s)‖ = 1 →
-      ∀ {a r b : ℝ}, 0 < a → 0 < r → r < b → a * r ≤ R' → a * b ≤ R →
-      (∀ w ∈ ball (0 : ℂ) b, r ≤ ‖w‖ → χ =ᶠ[𝓝 (‖α (Ψ ⟨x, (a • w) • s⟩)‖ ^ 2)] 1) →
+      ∀ {a r : ℝ}, 0 < a → 0 < r → a * r ≤ R' →
+      (∀ z ∈ closedBall (0 : ℂ) (a * r), ∀ v : TangentSpace I' (Ψ ⟨x, z • s⟩),
+        cov.lineCurvatureForm J (Ψ ⟨x, z • s⟩) ![v, j (Ψ ⟨x, z • s⟩) v] ≤ B * ‖v‖ ^ 2) →
+      (∀ z ∈ closedBall (0 : ℂ) (a * r), ‖cov.covariantDBar J j α (Ψ ⟨x, z • s⟩)‖ ≤ D) →
+      (∀ w ∈ sphere (0 : ℂ) r, χ =ᶠ[𝓝 (‖α (Ψ ⟨x, (a • w) • s⟩)‖ ^ 2)] 1) →
       let ρ := cov.sliceDensity J χ α fun w ↦ Ψ ⟨x, (a • w) • s⟩
       ∃ m : ℤ, (posSliceMeasure ρ r).real univ - (negSliceMeasure ρ r).real univ = m ∧
         (negSliceMeasure ρ r).real univ ≤ (B + 2 * K * D ^ 2) * L ^ 2 * (a * r) ^ 2 / 2 ∧
@@ -120,14 +120,13 @@ theorem exists_forall_exists_int_sliceMeasure
   let := f.normalSpaceVectorBundle hn hdim
   obtain ⟨L, hL₀, hL⟩ := h.exists_forall_norm_mfderiv_smul_le hjg hR'
   refine ⟨L, hL₀, ?_⟩
-  intro F _ _ _ W _ _ _ _ _ _ _ cov _ J α χ B K D hcov hα hχ hχ₀ hχ₁ hχ' hB hf hD x s hs a r b ha
-    hr hrb hrR hbR hvac
-  have hmem (z : ℂ) (hz : z ∈ ball (0 : ℂ) R) :
-      Ψ ⟨x, z • s⟩ ∈ Ψ '' f.normalDiscBundle j hn hdim hj R :=
-    ⟨_, (mk_smul_mem_normalDiscBundle_iff (hjg x) hs).2 hz, rfl⟩
+  intro F _ _ _ W _ _ _ _ _ _ _ cov _ J α χ B K D hcov hα hχ hχ₀ hχ₁ hχ' hB x s hs a r ha hr hrR
+    hf hD hvac
   exact hcov.exists_int_sliceMeasure_comp_smul hα hχ hχ₀ (h.contMDiffOn_smul (hjg x) hs)
-    (h.isPseudoholomorphicAt_smul x s hs) (hL x s hs) (fun _ _ ↦ hχ₁ _ (sq_nonneg _))
+    (fun z hz ↦ h.isPseudoholomorphicAt_smul x s hs z
+      (closedBall_subset_ball (hrR.trans_lt hR') hz))
+    (fun z hz ↦ hL x s hs z (closedBall_subset_closedBall hrR hz)) (fun _ _ ↦ hχ₁ _ (sq_nonneg _))
     (fun _ _ ↦ hχ' _ (sq_nonneg _)) hB
-    (fun z hz ↦ hf _ (hmem z hz) _) (fun z hz ↦ hD _ (hmem z hz)) ha hr hrb hrR hbR hvac
+    (fun z hz ↦ hf z hz _) hD ha hr (hrR.trans_lt hR') hvac
 
 end TauCeti.SmoothEmbedding.IsNormalDiscTube

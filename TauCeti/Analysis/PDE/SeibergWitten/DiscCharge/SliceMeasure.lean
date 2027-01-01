@@ -628,13 +628,15 @@ section AlmostComplex
 
 variable [FiniteDimensional ℝ E] (J : AlmostComplexStructure E)
 
-/-- **Negative mass of the slice.** Let `σ` be a `C²` disc, `J`-holomorphic on the closed disc of
-radius `R`, `dσ(i) = J dσ(1)`, and suppose that along it the cutoff satisfies `0 ≤ χ ≤ 1` and
-`0 ≤ χ' ≤ M`, the curvature `i F_a = -db` satisfies `i F_a(v, J v) ≥ -K |v|²` for `v = dσ(1)`,
-with `K ≥ 0`, and `|∂bar_a α| ≤ D`. Then the negative slice measure has mass at most
-`(K + 2 M D²) / 2π` times the directional energy `∫_{B_R} |dσ(1)|²`. -/
-theorem measureReal_negSliceMeasure_le (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b)
-    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hσ : ContDiff ℝ 2 σ) {K M D : ℝ}
+/-- **Negative mass of the slice.** Let `σ` be a disc, `J`-holomorphic on the closed disc of radius
+`R`, `dσ(i) = J dσ(1)`, with `|dσ(1)|²` integrable there (for instance `C¹`), and suppose that along
+it the cutoff satisfies `0 ≤ χ ≤ 1` and `0 ≤ χ' ≤ M`, the curvature `i F_a = -db` satisfies
+`i F_a(v, J v) ≥ -K |v|²` for `v = dσ(1)`, with `K ≥ 0`, and `|∂bar_a α| ≤ D`. Then the negative
+slice measure has mass at most `(K + 2 M D²) / 2π` times the directional energy `∫_{B_R} |dσ(1)|²`.
+-/
+theorem measureReal_negSliceMeasure_le (hα : ContDiff ℝ 2 α) (hb : Differentiable ℝ b)
+    (hχ : Differentiable ℝ χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
+    (hσ : IntegrableOn (fun w ↦ ‖fderiv ℝ σ w 1‖ ^ 2) (closedBall 0 R)) {K M D : ℝ}
     (hχ₁ : ∀ w ∈ closedBall (0 : ℂ) R, χ (normSq (α (σ w))) ∈ Icc 0 1)
     (hχ' : ∀ w ∈ closedBall (0 : ℂ) R, deriv χ (normSq (α (σ w))) ∈ Icc 0 M) (hK : 0 ≤ K)
     (hJ : ∀ w ∈ closedBall (0 : ℂ) R, fderiv ℝ σ w I = J (fderiv ℝ σ w 1))
@@ -643,17 +645,16 @@ theorem measureReal_negSliceMeasure_le (hα : ContDiff ℝ 2 α) (hb : ContDiff 
     (hD : ∀ w ∈ closedBall (0 : ℂ) R, ‖covariantDBar J b α (σ w)‖ ≤ D) :
     (negSliceMeasure (sliceDensity χ b α σ) R).real univ ≤
       (K + 2 * M * D ^ 2) / (2 * π) * ∫ w in closedBall 0 R, ‖fderiv ℝ σ w 1‖ ^ 2 := by
-  have hσ' : Continuous fun w ↦ ‖fderiv ℝ σ w 1‖ ^ 2 :=
-    ((hσ.continuous_fderiv two_ne_zero).clm_apply continuous_const).norm.pow 2
-  have hneg := integral_negPart_cutoffCurrent_compContinuousLinearMap_le J
-    (s := closedBall 0 R) measurableSet_closedBall (fun _ _ ↦ hα.contDiffAt)
-    (fun _ _ ↦ hb.differentiable one_ne_zero _)
-    (fun _ _ ↦ hχ.differentiable one_ne_zero _) hχ₀ hχ₁ hχ' hK hJ hF hD
-    (hσ'.continuousOn.integrableOn_compact (isCompact_closedBall 0 R))
-  rw [measureReal_negSliceMeasure (continuous_sliceDensity hα hb hχ hχ₀ hσ).aemeasurable,
-    div_eq_inv_mul, mul_assoc]
-  simp only [sliceDensity_def]
-  exact mul_le_mul_of_nonneg_left hneg (by positivity)
+  refine (measureReal_negSliceMeasure_le_of_neg_le (hσ.const_mul (K + 2 * M * D ^ 2))
+    ((ae_restrict_mem measurableSet_closedBall).mono fun w hw ↦ ?_)
+    ((ae_restrict_mem measurableSet_closedBall).mono fun w hw ↦ ?_)).trans_eq ?_
+  · have hM := (hχ' w hw).1.trans (hχ' w hw).2
+    positivity
+  · rw [← neg_mul, sliceDensity_def]
+    exact neg_mul_le_cutoffCurrent_compContinuousLinearMap J (hJ w hw) hα.contDiffAt (hb _) (hχ _)
+      hχ₀ (hχ₁ w hw) (hχ' w hw) hK (hF w hw) (hD w hw)
+  · rw [integral_const_mul]
+    ring
 
 /-- **The negative mass of a slice of bounded derivative.** Under the bounds of
 `TauCeti.SeibergWitten.measureReal_negSliceMeasure_le` along a map `σ` with `dσ(i) = J dσ(1)`, if

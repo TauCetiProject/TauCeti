@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.PositiveLimit
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.CanonicalLine
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ExponentialDecay
+import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Kato
 
 /-!
@@ -57,6 +58,9 @@ values of `ε`: the one above, the value `C / r` for solutions without zeros, an
 
 * `TauCeti.SeibergWitten.exists_forall_isCoarselyBounded_lineCurvatureForm`: Taubes's coarse
   estimates for the curvature of `∇ᵃ`.
+* `TauCeti.SeibergWitten.`
+  `exists_forall_lineCurvatureForm_apply_vecCons_self_apply_le_of_isLargeParameterSolution`:
+  Taubes's Hermitian curvature theorem for `∇ᵃ`.
 * `TauCeti.SeibergWitten.exists_forall_isNearVacuumAt_max_add`: the fields of a solution are
   bounded by the vacuum defect.
 * `TauCeti.SeibergWitten.exists_forall_isNearVacuumAt_of_forall_le_dist`: the exponential decay.
@@ -310,6 +314,36 @@ private theorem exists_forall_decay_hypotheses [MeasurableSpace M] [BorelSpace M
     have hNK : 3 * N ^ 2 ≤ K₁ + (1 + 2 * K₂) + 3 * N ^ 2 := by linarith
     exact le_trans (by gcongr) (weitzenbock_le hN (norm_nonneg _) ((ht y).trans hK₃N) ha
       hb ((neg_le_neg (by gcongr)).trans (hW y)))
+
+omit hν in
+/-- **Taubes's Hermitian curvature theorem for the line of a solution.** On a closed symplectic
+four-manifold with a compatible metric, for every `Λ ≥ 0` there are constants `C` and `r₀` such that
+for `r ≥ r₀` and every solution `(χ, θ)` with forcing bounded by `Λ`, the curvature form `f` of the
+connection `∇^L + θ ⊗ J_L` satisfies `f(v, j v) ≤ C |v|²` for every tangent vector `v`. Since
+`i F_a = -f`, this bounds the Hermitian part of `i F_a` below. -/
+theorem exists_forall_lineCurvatureForm_apply_vecCons_self_apply_le_of_isLargeParameterSolution
+    {Λ : ℝ} (hΛ : 0 ≤ Λ) :
+    ∃ C > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2}
+      {χ : Π y : M, V y}, IsLargeParameterSolution o ρ oM cov c J κ
+        (j.kahlerTwoForm hjo.inner_apply_apply) r Λ θ η χ →
+      haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+        (inferInstance : ContMDiffCovariantDerivative covL ∞) θ hL.contMDiff
+      ∀ x (v : TangentSpace I x),
+        (covL.addOneForm (smulRightOneForm θ JL)).lineCurvatureForm JL x ![v, j x v] ≤
+          C * ‖v‖ ^ 2 := by
+  obtain ⟨C, hC, r₀, hr₀, hH⟩ :=
+    exists_forall_apply_vecCons_self_apply_le_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp hcd
+      hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hΛ
+  let f₀ : SmoothForm I M ℝ 2 := ⟨_, hL.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
+  obtain ⟨B, hB, hf₀⟩ := SmoothForm.exists_forall_abs_apply_le f₀
+  refine ⟨C + B, by positivity, r₀, hr₀, fun r hr θ η χ h x v ↦ ?_⟩
+  have hv : ‖j x v‖ = ‖v‖ := j.norm_apply hjo.inner_apply_apply x v
+  have h₀ : covL.lineCurvatureForm JL x ![v, j x v] ≤ B * ‖v‖ ^ 2 :=
+    (le_abs_self _).trans ((hf₀ x v (j x v)).trans_eq (by rw [hv]; ring))
+  have h₁ := hH r hr h x v
+  rw [mextDerivₗ_apply] at h₁
+  rw [hL.lineCurvatureForm_addOneForm_smulRightOneForm θ, Pi.add_apply, _root_.add_apply]
+  linarith
 
 omit hL hν in
 /-- The bounds for the component `χ - P χ` and its derivative by the vacuum defect. -/
