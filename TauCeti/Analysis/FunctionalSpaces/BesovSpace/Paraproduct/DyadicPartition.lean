@@ -131,7 +131,7 @@ private theorem exists_hasSum_dyadicLowPass_smul_dyadicBlock_of_le (h : IsDyadic
             Lp F r (volume : Measure E)) : 𝓢'(E, F))) y.toDistr ∧ ‖y‖ ≤ C * ‖w‖ := by
   obtain ⟨C, hC, hdecay⟩ :=
     exists_littlewoodPaleyBlock_smul_eq_and_norm_le_of_fourierMultiplierCLM_eq (F := F) φ
-      h.toSchwartz h.support_toSchwartz_subset h.pos hN R (⌊|s|⌋₊ + 1)
+      h.toSchwartzMap h.support_toSchwartzMap_subset h.pos hN R (⌊|s|⌋₊ + 1)
   refine ⟨_, mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity),
     fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ {α β} u v f w hf hw ↦
       exists_hasSum_toDistr_and_norm_le_of_norm_littlewoodPaleyBlock_le_mul hC s _ ?_ w hw⟩
@@ -142,7 +142,7 @@ private theorem exists_hasSum_dyadicLowPass_smul_dyadicBlock_of_le (h : IsDyadic
     (dyadicBlock h.isDyadicPartition.toIsDyadicFamily · v)
     (fun j ↦ ‖f j‖ * ‖dyadicBlock h.isDyadicPartition.toIsDyadicFamily j v‖)
     (fun _ ↦ by positivity) (fun _ ↦ by simp) fun m ↦
-      hdecay m (by simpa only [toSchwartz_apply] using hf m)
+      hdecay m (by simpa only [toSchwartzMap_apply] using hf m)
         (isVanishingOn_fourier_dyadicBlock_succ h (m + N) v)
 
 /-- The paraproduct series `∑ⱼ Pⱼ u · S_{j-N} v` converges in `B^s_{r,q}` as soon as `S_{j-N} v` is
@@ -165,7 +165,7 @@ private theorem exists_hasSum_dyadicBlock_smul_dyadicLowPass_of_le (h : IsDyadic
             Lp F r (volume : Measure E)) : 𝓢'(E, F))) y.toDistr ∧ ‖y‖ ≤ C * ‖w‖ := by
   obtain ⟨C, hC, hdecay⟩ :=
     exists_littlewoodPaleyBlock_smul_eq_and_norm_le_of_fourierMultiplierCLM_eq' (F := F) φ
-      h.toSchwartz h.support_toSchwartz_subset h.pos hN R (⌊|s|⌋₊ + 1)
+      h.toSchwartzMap h.support_toSchwartzMap_subset h.pos hN R (⌊|s|⌋₊ + 1)
   refine ⟨_, mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity),
     fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ {α β} u v f w hf hw ↦
       exists_hasSum_toDistr_and_norm_le_of_norm_littlewoodPaleyBlock_le_mul hC s _ ?_ w hw⟩
@@ -176,7 +176,7 @@ private theorem exists_hasSum_dyadicBlock_smul_dyadicLowPass_of_le (h : IsDyadic
     (dyadicBlock h.isDyadicPartition.toIsDyadicFamily · u)
     (fun j ↦ ‖dyadicBlock h.isDyadicPartition.toIsDyadicFamily j u‖ * ‖f j‖)
     (fun _ ↦ by positivity) (fun _ ↦ by simp) fun m ↦
-      hdecay m (by simpa only [toSchwartz_apply] using hf m)
+      hdecay m (by simpa only [toSchwartzMap_apply] using hf m)
         (isVanishingOn_fourier_dyadicBlock_succ h (m + N) u)
 
 /-- **The paraproduct estimate for a low-frequency factor in `L^{p₁}`, with an arbitrary cutoff**
@@ -247,8 +247,8 @@ private theorem fourierMultiplierCLM_lowPass_eq_dyadicLowPass (h : IsDyadicTeles
         dyadicLowPass h.isDyadicPartition.toIsDyadicFamily (m + 1) u := by
   have hm : ((2 : ℝ) ^ m)⁻¹ ≠ 0 := by positivity
   have hgrowth : (fun ξ ↦ (χ (((2 : ℝ) ^ m)⁻¹ • ξ) : ℂ)).HasTemperateGrowth := by
-    simpa only [SchwartzMap.coe_dilate, toSchwartz_apply] using
-      (h.toSchwartz.dilate hm).hasTemperateGrowth
+    simpa only [SchwartzMap.coe_dilate, toSchwartzMap_apply] using
+      (h.toSchwartzMap.dilate hm).hasTemperateGrowth
   rw [coe_dyadicLowPass_succ h, coe_lowPass_succ]
   refine fourierMultiplierCLM_fourierMultiplierCLM_inv_smul_of_support_subset φ (by positivity)
     hgrowth (fun ξ hξ ↦ mem_closedBall_zero_iff.2 ?_) _
