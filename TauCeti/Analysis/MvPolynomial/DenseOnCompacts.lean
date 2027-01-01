@@ -31,11 +31,10 @@ open TauCeti
 variable {ι : Type*}
 
 /-- **The Stone–Weierstrass theorem for polynomial functions of several variables**: the polynomial
-functions on `EuclideanSpace ℝ ι` are dense on compact sets. -/
-theorem TauCeti.denseOnCompacts_polynomialEvalₗ [Finite ι] :
+functions on `EuclideanSpace ℝ ι` are dense on compact sets. The index type `ι` may be infinite. -/
+theorem TauCeti.denseOnCompacts_polynomialEvalₗ :
     DenseOnCompacts
       (Set.range fun p : MvPolynomial ι ℝ ↦ (polynomialEvalₗ ι p : EuclideanSpace ℝ ι → ℝ)) := by
-  have := Fintype.ofFinite ι
   let A : Subalgebra ℝ C(EuclideanSpace ℝ ι, ℝ) :=
     (MvPolynomial.aeval fun i ↦ (⟨fun x ↦ x i, by fun_prop⟩ : C(EuclideanSpace ℝ ι, ℝ))).range
   have hcoe (p : MvPolynomial ι ℝ) :
