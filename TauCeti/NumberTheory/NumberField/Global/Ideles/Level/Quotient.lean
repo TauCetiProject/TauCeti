@@ -63,12 +63,13 @@ places of `Q` (`TauCeti.AdelicExamples.GL1.finiteLevelQ`). Its quotient is `X_Q`
 * `TauCeti.AdelicExamples.GL1.mem_levelSubgroup_sup_range_positiveRealIdele_iff`: the description of
   `K_∞ U A_∞⁰` above.
 * `TauCeti.AdelicExamples.GL1.t2Space_normalizedLevelQuotient`: `X_U` is Hausdorff.
-* `TauCeti.AdelicExamples.GL1.identityComponentHomeomorph`: the identity component of `X_U` is
-  homeomorphic to `W / Λ_U`, with values `coe_identityComponentHomeomorph_mk` and
-  `identityComponentHomeomorph_symm_mk`.
+* `TauCeti.AdelicExamples.GL1.NormalizedLevelQuotient.identityComponentHomeomorph`: the identity
+  component of `X_U` is homeomorphic to `W / Λ_U`, with values
+  `NormalizedLevelQuotient.coe_identityComponentHomeomorph_mk` and
+  `NormalizedLevelQuotient.identityComponentHomeomorph_symm_mk`.
 * `TauCeti.AdelicExamples.GL1.NormalizedLevelQuotient.nonempty_connectedComponent_homeomorph`:
   every connected component of `X_U` is homeomorphic to `(ℝ / ℤ) ^ (r₁ + r₂ - 1)`.
-* `TauCeti.AdelicExamples.GL1.XQ.nonempty_connectedComponent_homeomorph`: the same for `X_Q`.
+* `TauCeti.AdelicExamples.GL1.nonempty_connectedComponent_homeomorph`: the same for `X_Q`.
 
 ## References
 
@@ -310,7 +311,7 @@ private theorem continuous_torusMap : Continuous (torusMap (K := K) U) :=
 
 /-- An idele with finite component in `U` and positive components at the real places has the same
 class in `X_U` as the section `ideleHyperplaneExp` of its archimedean logarithm. -/
-theorem mk_eq_mk_ideleHyperplaneExp {x : IdeleGroup (𝓞 K) K}
+theorem NormalizedLevelQuotient.mk_eq_mk_ideleHyperplaneExp {x : IdeleGroup (𝓞 K) K}
     (hxf : IdeleGroup.toFiniteIdele (𝓞 K) K x ∈ U)
     (hpos : ∀ (w : InfinitePlace K) (hw : w.IsReal),
       0 < Completion.extensionEmbeddingOfIsReal hw (w.ideleInfiniteCoord x)) :
@@ -352,9 +353,10 @@ private theorem range_torusMap (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K
     refine Filter.mem_of_superset ((QuotientGroup.isOpenMap_coe _ hO).mem_nhds
       ⟨1, ⟨by rw [Set.mem_preimage, map_one]; exact one_mem U, one_mem _⟩, rfl⟩) ?_
     rintro _ ⟨x, ⟨hxf, hx⟩, rfl⟩
-    exact ⟨_, (torusMap_apply _).trans (mk_eq_mk_ideleHyperplaneExp hxf fun w hw ↦
-      ideleCongruenceSubgroup.extensionEmbeddingOfIsReal_pos hx (w := ⟨w, hw⟩)
-        (mem_narrowModulus_infinitePart _)).symm⟩
+    exact ⟨_, (torusMap_apply _).trans
+      (NormalizedLevelQuotient.mk_eq_mk_ideleHyperplaneExp hxf fun w hw ↦
+        ideleCongruenceSubgroup.extensionEmbeddingOfIsReal_pos hx (w := ⟨w, hw⟩)
+          (mem_narrowModulus_infinitePart _)).symm⟩
 
 /-- A totally positive unit at level `U` has logarithm in the kernel of the map from the hyperplane
 to `X_U`. -/
@@ -373,7 +375,7 @@ private theorem torusMap_unitLogEmbedding {ε : (𝓞 K)ˣ}
       RingHom.toMonoidHom_eq_coe, Completion.extensionEmbeddingOfIsReal_algebraMap]
     exact isTotallyPositive_iff.mp (mem_totallyPositiveIntegerUnits.mp hε.2) w hw
   rw [← ideleHyperplaneLog_unitEmbedding, torusMap_apply,
-    ← mk_eq_mk_ideleHyperplaneExp hgf hgpos, hg]
+    ← NormalizedLevelQuotient.mk_eq_mk_ideleHyperplaneExp hgf hgpos, hg]
 
 /-- **The kernel of the map from the hyperplane to `X_U`** is the logarithmic lattice of the totally
 positive units at level `U`. -/
@@ -418,7 +420,7 @@ private theorem torusMap_eq_one_iff (hUint : U ≤ FiniteAdeleRing.integralUnits
 
 /-- **Ideles with finite component in `U` and positive real components lie in the identity
 component of `X_U`.** In particular so does every idele of `(K ⊗ ℝ)^{×,0}`. -/
-theorem mk_mem_connectedComponent_one {x : IdeleGroup (𝓞 K) K}
+theorem NormalizedLevelQuotient.mk_mem_connectedComponent_one {x : IdeleGroup (𝓞 K) K}
     (hxf : IdeleGroup.toFiniteIdele (𝓞 K) K x ∈ U)
     (hpos : ∀ (w : InfinitePlace K) (hw : w.IsReal),
       0 < Completion.extensionEmbeddingOfIsReal hw (w.ideleInfiniteCoord x)) :
@@ -469,7 +471,8 @@ private theorem range_torusQuotientMap (hUint : U ≤ FiniteAdeleRing.integralUn
 everywhere-integral finite ideles, the section of the archimedean logarithm induces a homeomorphism
 from `W / Λ_U` onto the connected component of `1` in `X_U`, where `W` is the sum-zero hyperplane
 and `Λ_U` is the logarithmic lattice of the totally positive units at level `U`. -/
-def identityComponentHomeomorph (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
+def NormalizedLevelQuotient.identityComponentHomeomorph
+    (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
     (hUint : U ≤ FiniteAdeleRing.integralUnits (𝓞 K) K) :
     singleParityCheckCode ℝ (InfinitePlace K) ⧸
         (U.levelUnits ⊓ totallyPositiveIntegerUnits).unitLogLattice.toAddSubgroup ≃ₜ
@@ -484,7 +487,8 @@ def identityComponentHomeomorph (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) 
 /-- The homeomorphism `W / Λ_U ≃ₜ X_U⁰` sends the class of `y` to the class of the section
 `ideleHyperplaneExp y`. -/
 @[simp]
-theorem coe_identityComponentHomeomorph_mk (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
+theorem NormalizedLevelQuotient.coe_identityComponentHomeomorph_mk
+    (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
     (hUint : U ≤ FiniteAdeleRing.integralUnits (𝓞 K) K)
     (y : singleParityCheckCode ℝ (InfinitePlace K)) :
     (identityComponentHomeomorph hU hUint (y : _ ⧸ _) : NormalizedLevelQuotient K U) =
@@ -494,7 +498,8 @@ theorem coe_identityComponentHomeomorph_mk (hU : IsOpen (U : Set (FiniteAdeleRin
 /-- The inverse of the homeomorphism `W / Λ_U ≃ₜ X_U⁰` sends the class of an idele `x` with finite
 component in `U` and positive components at the real places to the class of its archimedean
 logarithm. -/
-theorem identityComponentHomeomorph_symm_mk (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
+theorem NormalizedLevelQuotient.identityComponentHomeomorph_symm_mk
+    (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
     (hUint : U ≤ FiniteAdeleRing.integralUnits (𝓞 K) K) {x : IdeleGroup (𝓞 K) K}
     (hxf : IdeleGroup.toFiniteIdele (𝓞 K) K x ∈ U)
     (hpos : ∀ (w : InfinitePlace K) (hw : w.IsReal),
@@ -578,7 +583,7 @@ abbrev XQ (Q : Finset (HeightOneSpectrum (𝓞 K))) (p n : ℕ) : Type _ :=
 
 /-- **Every connected component of `X_Q` is a compact torus of dimension `r₁ + r₂ - 1`**
 ([CG], §8.2). -/
-theorem XQ.nonempty_connectedComponent_homeomorph {Q : Finset (HeightOneSpectrum (𝓞 K))} {p n : ℕ}
+theorem nonempty_connectedComponent_homeomorph {Q : Finset (HeightOneSpectrum (𝓞 K))} {p n : ℕ}
     (hpn : p ^ n ≠ 0) (x : XQ K Q p n) :
     Nonempty (connectedComponent x ≃ₜ UnitAddTorus (Fin (NumberField.Units.rank K))) :=
   NormalizedLevelQuotient.nonempty_connectedComponent_homeomorph (isOpen_finiteLevelQ Q hpn)

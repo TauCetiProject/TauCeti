@@ -22,7 +22,8 @@ write `‖x_w‖_w` for the normalized absolute value of its component at the in
 `ℓ(x)_w = log ‖x_w‖_w - (m_w / n) ∑_v log ‖x_v‖_v`,
 
 the vector of archimedean logarithms `TauCeti.GlobalNumberFields.ideleInfiniteLog` projected to `W`
-along the vector `(m_w)_w` (`TauCeti.GlobalNumberFields.ideleHyperplaneLog`). It sees only the
+along the vector `(m_w)_w` by `TauCeti.hyperplaneProjection`
+(`TauCeti.GlobalNumberFields.ideleHyperplaneLog`). It sees only the
 infinite components. On the principal idele of a unit `u` of `𝓞 K` it is the logarithmic embedding
 of `u`, so it carries the totally positive units at a level onto their logarithmic lattice. It
 vanishes exactly on the ideles whose infinite components all have the same ordinary absolute value,
@@ -68,23 +69,6 @@ namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
 
-variable (K) in
-/-- The projection of a vector on the infinite places to the sum-zero hyperplane along the vector
-of multiplicities. -/
-private def hyperplaneProjection :
-    (InfinitePlace K → ℝ) →ₗ[ℝ] singleParityCheckCode ℝ (InfinitePlace K) where
-  toFun f := ⟨fun w ↦ f w - (w.mult / finrank ℚ K : ℝ) * ∑ v, f v, by
-    rw [mem_singleParityCheckCode, Finset.sum_sub_distrib, ← Finset.sum_mul,
-      sum_mult_div_finrank K, one_mul, sub_self]⟩
-  map_add' f g := by
-    ext w
-    simp only [Submodule.coe_add, Pi.add_apply, Finset.sum_add_distrib]
-    ring
-  map_smul' c f := by
-    ext w
-    simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, RingHom.id_apply]
-    ring
-
 /-- **The archimedean logarithm in the sum-zero hyperplane.** The coordinate of `ℓ(x)` at an
 infinite place `w` is `log ‖x_w‖_w - (m_w / [K : ℚ]) ∑_v log ‖x_v‖_v`, where `‖·‖_w` is the
 normalized absolute value at `w` and `m_w` the multiplicity of `w`. -/
@@ -99,9 +83,9 @@ theorem coe_ideleHyperplaneLog_apply (x : IdeleGroup (𝓞 K) K) (w : InfinitePl
       Real.log (completionNormalizedAbsValue w (w.ideleInfiniteCoord x)) -
         (w.mult / finrank ℚ K : ℝ) *
           ∑ v, Real.log (completionNormalizedAbsValue v (v.ideleInfiniteCoord x)) := by
-  simp only [← ideleInfiniteLog_apply]
-  -- The left-hand side is the projection of `ideleInfiniteLog` by definition.
-  rfl
+  rw [ideleHyperplaneLog, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
+    coe_hyperplaneProjection_apply]
+  simp only [ideleInfiniteLog_apply]
 
 /-- The archimedean logarithm is continuous. -/
 @[fun_prop]
