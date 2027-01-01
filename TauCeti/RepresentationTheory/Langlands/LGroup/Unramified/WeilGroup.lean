@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Inertia
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Inertia
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.Basic
 import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.Global
 import TauCeti.Topology.Algebra.PointTopology.NoSmallSubgroups
@@ -28,9 +28,8 @@ semisimplicity is assumed, so this applies to L-homomorphisms that are not admis
 * Let `I v` be a family of subgroups of `W_F` such that for every `L` and almost all `v` the image
   of `I v` in `W_{L/F}` lies in the image of the inertia subgroup of `W_{L_w/F_v}` for some `w`.
   Then `ρ` is unramified on `I v` for almost all `v`.
-
-Homomorphisms `W_{F_v} → W_F` are not constructed here, so there is no statement about the images of
-the inertia groups of the groups `W_{F_v}`.
+* For almost all `v` and every embedding `j` of `Fˢ` in `(F_v)ˢ`, `ρ` is unramified on the image of
+  the inertia group of `W_{F_v}` under the local Weil map `j.localWeilMap : W_{F_v} → W_F`.
 
 For homomorphisms over the absolute Galois group of `F`, see
 `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn_inertiaGroup`.
@@ -44,6 +43,8 @@ All in the namespace `TauCeti.Langlands.LGroup`:
   inverse images under `W_F → W_{L/F}`.
 * `eventually_isUnramifiedOn_of_eventually_map_le_relativeLocalWeilInertia`: the statement over
   `W_F` for a family of subgroups `I v`, under the condition on their images.
+* `eventually_isUnramifiedOn_map_range_inertiaToWeil`: the statement over `W_F` for the images of
+  the inertia groups of the local Weil groups `W_{F_v}`.
 
 ## References
 
@@ -147,6 +148,22 @@ theorem eventually_isUnramifiedOn_of_eventually_map_le_relativeLocalWeilInertia
     ∀ᶠ v in cofinite, IsUnramifiedOn ρ (I v) :=
   eventually_isUnramifiedOn hρ hc hσ (PointTopology.hasNoSmallSubgroups (k := k) (H := H₂) (E := K))
     (tendsto_smallSets_of_eventually_map_le_relativeLocalWeilInertia hI)
+
+/-- **Homomorphisms of L-groups over `W_F` are unramified on the inertia groups of almost all local
+Weil groups.** Let `ρ` be as in
+`TauCeti.Langlands.LGroup.exists_eventually_isUnramifiedOn_comap_relativeLocalWeilInertia`. Then for
+all but finitely many finite places `v` of `F` and every embedding `j` of `Fˢ` in `(F_v)ˢ`, the
+homomorphism `ρ` is unramified on the image of the inertia group of `W_{F_v}` under the local Weil
+map of `j`. -/
+theorem eventually_isUnramifiedOn_map_range_inertiaToWeil (hρ : rightHom.comp ρ = rightHom)
+    (hc : ContinuousAt (fun w ↦ ρ (inr w)) 1) (hσ : (σ₂.ker : Set (GlobalWeilGroup F)) ∈ 𝓝 1) :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 F) in cofinite,
+      ∀ j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F), IsUnramifiedOn ρ
+        ((inertiaToWeil (v.adicCompletion F)).range.map
+          (j.localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F)) := by
+  obtain ⟨N, hN, h⟩ := exists_mem_nhds_one_forall_isUnramifiedOn hρ hc hσ
+    (PointTopology.hasNoSmallSubgroups (k := k) (H := H₂) (E := K))
+  exact (eventually_image_localWeilMap_subset hN).mono fun _ hv j ↦ h _ (hv j)
 
 end Global
 
