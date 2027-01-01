@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Frame.Torsor
 import Mathlib.CategoryTheory.Sites.SheafHom
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
 # The invertible sheaf of modules of a torsor under units
@@ -35,6 +36,8 @@ the action of `R`.
 * `CategoryTheory.Sheaf.Torsor.existsUnique_coordEquiv_map_eq`: a section of the module is given by
   its coordinates with respect to the sections of `P`.
 * `CategoryTheory.Sheaf.Torsor.frame`: the frame of the module given by a section of `P`.
+* `CategoryTheory.Sheaf.Torsor.coordEquiv_frame`: the transition functions of the module, given by
+  the units by which the sections of `P` differ.
 * `CategoryTheory.Sheaf.Torsor.toFrameTorsor`: the comparison of `P` with the torsor of frames of
   its module.
 * `CategoryTheory.Sheaf.Torsor.isFrame_iff_exists_frame_eq`: the frames of the module of `P` are the
@@ -303,6 +306,14 @@ lemma coordEquiv_smul (g : (unitsGrpSheaf R).obj.obj U) (p : P.sheaf.obj.obj U)
       (((unitsGrpSheafObjEquiv R U).symm g)⁻¹ : (R.obj.obj U)ˣ) * coordEquiv p m := by
   rw [← mul_coordEquiv_smul g p m, Units.inv_mul_cancel_left]
 
+/-- Coordinates with respect to two sections `p` and `q` of `P` differ by the unit `g` with
+`p = g • q`. -/
+@[simp]
+lemma sdiv_mul_coordEquiv (p q : P.sheaf.obj.obj U) (m : P.toSheafOfModules.val.obj U) :
+    (((unitsGrpSheafObjEquiv R U).symm (P.sdiv p q) : (R.obj.obj U)ˣ) : R.obj.obj U) *
+      coordEquiv p m = coordEquiv q m := by
+  rw [coordEquiv_eq, coordEquiv_eq, ← ratio, ratio_mul_coord]
+
 /-- **Sections of the module of a torsor from coordinates.** Let `c f p ∈ R(V)` be given for every
 `f : U ⟶ V` and every section `p` of `P` over `V`. If `c` commutes with restriction and satisfies
 `g * c f (g • p) = c f p` for every unit `g`, then there is a unique section over `U` whose
@@ -329,16 +340,23 @@ def frame (p : P.sheaf.obj.obj U) : P.toSheafOfModules.val.obj U :=
   (coordEquiv p).symm 1
 
 /-- The coordinate of `frame p` with respect to `p` is `1`. -/
-@[simp]
-lemma coordEquiv_frame (p : P.sheaf.obj.obj U) : coordEquiv p (frame p) = 1 :=
+lemma coordEquiv_frame_self (p : P.sheaf.obj.obj U) : coordEquiv p (frame p) = 1 :=
   (coordEquiv p).apply_symm_apply 1
+
+/-- **The transition functions of the module of a torsor**: the coordinate of `frame q` with respect
+to `p` is the unit `g` with `q = g • p`. -/
+@[simp]
+lemma coordEquiv_frame (p q : P.sheaf.obj.obj U) :
+    coordEquiv p (frame q) =
+      (((unitsGrpSheafObjEquiv R U).symm (P.sdiv q p) : (R.obj.obj U)ˣ) : R.obj.obj U) := by
+  rw [← sdiv_mul_coordEquiv q p, coordEquiv_frame_self, mul_one]
 
 /-- A section is its coordinate with respect to `p` times `frame p`. -/
 @[simp]
 lemma coordEquiv_smul_frame (p : P.sheaf.obj.obj U) (m : P.toSheafOfModules.val.obj U) :
     coordEquiv p m • frame p = m :=
   (coordEquiv p).injective <| by
-    rw [LinearEquiv.map_smul, coordEquiv_frame, smul_eq_mul, mul_one]
+    rw [LinearEquiv.map_smul, coordEquiv_frame_self, smul_eq_mul, mul_one]
 
 /-- The section with coordinate `r` with respect to `p` is `r • frame p`. -/
 @[simp]
@@ -353,7 +371,7 @@ lemma map_frame (f : U ⟶ V) (p : P.sheaf.obj.obj U) :
       Functor.comp_map, CommRingCat.forgetToRingCat_map_hom]
       (P.toSheafOfModules.val.map f (frame p)) = frame (P.sheaf.obj.map f p) :=
   (coordEquiv (P.sheaf.obj.map f p)).injective <| by
-    rw [coordEquiv_map, coordEquiv_frame, coordEquiv_frame]
+    rw [coordEquiv_map, coordEquiv_frame_self, coordEquiv_frame_self]
     exact map_one (R.obj.map f).hom
 
 /-- The map `p ↦ frame p` is equivariant for the action of units. -/
@@ -362,16 +380,15 @@ lemma frame_smul (g : (unitsGrpSheaf R).obj.obj U) (p : P.sheaf.obj.obj U) :
     frame (g • p) = (((unitsGrpSheafObjEquiv R U).symm g : (R.obj.obj U)ˣ) : R.obj.obj U) •
       frame p := by
   refine (coordEquiv (g • p)).injective ?_
-  rw [LinearEquiv.map_smul, coordEquiv_frame, smul_eq_mul, mul_coordEquiv_smul, coordEquiv_frame]
+  rw [LinearEquiv.map_smul, coordEquiv_frame_self, smul_eq_mul, mul_coordEquiv_smul,
+    coordEquiv_frame_self]
 
 /-- The section `frame p` is a frame of the module of `P`. -/
 lemma isFrame_frame (p : P.sheaf.obj.obj U) :
     SheafOfModules.IsFrame.{u, u, u} (R := ringCatSheaf R) (M := P.toSheafOfModules) (frame p) := by
   have h {V : Cᵒᵖ} (q : P.sheaf.obj.obj V) :
-      Function.Bijective fun r : R.obj.obj V ↦ r • frame q := by
-    refine ⟨fun r s hrs ↦ ?_, fun m ↦ ⟨_, coordEquiv_smul_frame q m⟩⟩
-    have h' := congrArg (coordEquiv q) hrs
-    simpa only [LinearEquiv.map_smul, coordEquiv_frame, smul_eq_mul, mul_one] using h'
+      Function.Bijective fun r : R.obj.obj V ↦ r • frame q :=
+    (coordEquiv q).bijective_smul_of_isUnit_apply (coordEquiv_frame_self q ▸ isUnit_one)
   refine SheafOfModules.isFrame_iff.{u, u, u}.2 fun V f ↦ ?_
   rw [map_frame]
   exact h _
@@ -567,7 +584,7 @@ lemma toSheafOfModulesDesc_val_app_frame (p : P.sheaf.obj.obj U) :
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
       ((toSheafOfModulesDesc s hmap hsmul).val.app U (frame p)) = s U p := by
   refine (toSheafOfModulesDesc_val_app s hmap hsmul p _).trans ?_
-  rw [coordEquiv_frame, one_smul]
+  rw [coordEquiv_frame_self, one_smul]
 
 /-- The morphism defined by a family `s` of frames is an isomorphism. -/
 lemma isIso_toSheafOfModulesDesc

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Skeleton
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Dual
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.TensorProduct.Monoidal
 public import TauCeti.CategoryTheory.Skeletal
+import TauCeti.CategoryTheory.Monoidal.Skeleton
 
 /-!
 # The Picard group of a sheaf of commutative rings
@@ -112,13 +113,12 @@ private lemma nonempty_tensorObj_dual_iso_unit [IsInvertible.{u, u, u} M] :
 instance : CommGroup (Pic R) :=
   letI : CommMonoid (Pic R) :=
     inferInstanceAs (CommMonoid (Skeleton (isInvertible (ringCatSheaf R)).FullSubcategory))
-  commGroupOfIsUnit fun x ↦ x.ind fun M _ ↦ .of_mul_eq_one (mk M.dual) <| by
-    -- by definition, the product of `Pic R` is that of `Skeleton`, and the tensor product in the
-    -- full subcategory is that of the underlying modules
-    refine (Skeleton.toSkeleton_tensorObj (C := (isInvertible (ringCatSheaf R)).FullSubcategory)
-      ⟨M, _⟩ ⟨M.dual, _⟩).symm.trans ?_
-    exact ((isInvertible (ringCatSheaf R)).toSkeleton_eq_toSkeleton_iff_nonempty_iso _ _).2
-      nonempty_tensorObj_dual_iso_unit
+  commGroupOfIsUnit fun x ↦ x.ind fun M hM ↦ by
+    -- by definition, the product of `Pic R` is that of `Skeleton`, and the tensor product and the
+    -- unit in the full subcategory are those of the underlying modules
+    exact ⟨_, Skeleton.val_unitOfTensorIso (C := (isInvertible (ringCatSheaf R)).FullSubcategory)
+      (X := ⟨M, hM⟩) (Y := ⟨M.dual, inferInstance⟩)
+      ((isInvertible (ringCatSheaf R)).isoMk nonempty_tensorObj_dual_iso_unit.some)⟩
 
 /-- The class of a tensor product is the product of the classes. -/
 @[simp]

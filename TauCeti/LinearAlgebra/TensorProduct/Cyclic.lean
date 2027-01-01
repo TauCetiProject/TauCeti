@@ -10,6 +10,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.LinearAlgebra.TensorProduct.ScaledInverse
 
 /-!
@@ -69,17 +70,13 @@ multiple of `n₀`, then every element of `M ⊗[R] N` is a unique multiple of `
 theorem bijective_smul_tmul {m₀ : M} {n₀ : N} (hm : Function.Bijective fun r : R ↦ r • m₀)
     (hn : Function.Bijective fun r : R ↦ r • n₀) :
     Function.Bijective fun r : R ↦ r • (m₀ ⊗ₜ[R] n₀) := by
-  have hm' : Function.Bijective (LinearMap.toSpanSingleton R M m₀) := by
-    rwa [show ⇑(LinearMap.toSpanSingleton R M m₀) = fun r ↦ r • m₀ from
-      funext fun r ↦ LinearMap.toSpanSingleton_apply R M m₀ r]
-  have hn' : Function.Bijective (LinearMap.toSpanSingleton R N n₀) := by
-    rwa [show ⇑(LinearMap.toSpanSingleton R N n₀) = fun r ↦ r • n₀ from
-      funext fun r ↦ LinearMap.toSpanSingleton_apply R N n₀ r]
-  let e := (TensorProduct.lid R R).symm.trans <| TensorProduct.congr
-    (LinearEquiv.ofBijective _ hm') (LinearEquiv.ofBijective _ hn')
-  convert e.bijective using 2 with r
-  simp only [e, LinearEquiv.trans_apply, lid_symm_apply, congr_tmul, LinearEquiv.ofBijective_apply,
-    LinearMap.toSpanSingleton_apply, one_smul, tmul_smul]
+  -- `LinearMap.toSpanSingleton R M m₀` is the map `r ↦ r • m₀`, by definition
+  let eM := LinearEquiv.ofBijective (LinearMap.toSpanSingleton R M m₀) hm
+  let eN := LinearEquiv.ofBijective (LinearMap.toSpanSingleton R N n₀) hn
+  have hM : eM.symm m₀ = 1 := eM.symm_apply_eq.2 (one_smul R m₀).symm
+  have hN : eN.symm n₀ = 1 := eN.symm_apply_eq.2 (one_smul R n₀).symm
+  exact ((TensorProduct.congr eM.symm eN.symm).trans
+    (TensorProduct.lid R R)).bijective_smul_of_isUnit_apply (by simp [hM, hN])
 
 /-- **Freeness of a base change of a cyclic module.** Let `v : M` generate `M` after multiplication
 by an element `r : R` that is invertible in an `R`-algebra `S`. If the annihilator of `M` vanishes
