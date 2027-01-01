@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.CoefficientLaw
-import TauCeti.Analysis.Normed.Lp.PiLp.Holder
 import TauCeti.Analysis.Normed.Module.Dual.Helly
 import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.FinitePi
 import TauCeti.Analysis.Normed.Module.TypeCotype.MissingBlocks
@@ -58,27 +57,16 @@ theorem typeAt_pi_le_of_dual_l1 {ι : Type*} [Fintype ι] [Fact (1 ≤ p)] {n : 
   let f := fun i ↦ T (e i)
   refine ENNReal.le_of_forall_one_lt_le_ofReal_pow_mul 1 fun d hd ↦ ?_
   refine typeAt_le_iff.mpr fun y ↦ ?_
-  have lift (c : ι → 𝕜) : ∃ x : E, ‖x‖ ≤ d * ‖c‖ ∧ ∀ i, f i x = (b : 𝕜) * c i := by
-    by_cases hc : c = 0
-    · exact ⟨0, by simp [hc]⟩
-    have h := (exists_norm_lt_and_forall_apply_eq_iff f (fun i ↦ (b : 𝕜) * c i)
-      (norm_nonneg c)).mpr fun a ↦ by
-        have he : ∑ i, a i • f i = T (WithLp.toLp 1 a) := by
-          rw [← e.sum_repr (WithLp.toLp 1 a), _root_.map_sum]
-          simp only [map_smul, f, e, PiLp.basisFun_repr]
-        rw [he]
-        simp_rw [mul_left_comm _ (b : 𝕜), ← Finset.mul_sum, norm_mul, RCLike.norm_ofReal,
-          abs_of_pos hb]
-        have hmul := PiLp.norm_sum_mul_le (WithLp.toLp 1 a) (WithLp.toLp ∞ c)
-        rw [PiLp.norm_toLp] at hmul
-        refine (mul_le_mul_of_nonneg_left hmul hb.le).trans ?_
-        rw [← mul_assoc, mul_comm _ ‖c‖]
-        exact mul_le_mul_of_nonneg_left (hT _).1 (norm_nonneg _)
-    obtain ⟨x, hx, hfx⟩ := h (d * ‖c‖ - ‖c‖)
-      (sub_pos.mpr (lt_mul_of_one_lt_left (norm_pos_iff.mpr hc) hd))
-    exact ⟨x, by linarith, hfx⟩
+  have hf (a : ι → 𝕜) : b * ∑ i, ‖a i‖ ≤ ‖∑ i, a i • f i‖ := by
+    have he : ∑ i, a i • f i = T (WithLp.toLp 1 a) := by
+      rw [← e.sum_repr (WithLp.toLp 1 a), _root_.map_sum]
+      simp only [map_smul, f, e, PiLp.basisFun_repr]
+    simpa only [he, PiLp.norm_eq_of_L1] using (hT (WithLp.toLp 1 a)).1
   -- Lift the vectors separately. The lifts need not depend linearly on the data.
-  choose x hx hfx using fun j ↦ lift (y j)
+  choose x hx hfx using fun j ↦ exists_mul_norm_le_and_forall_apply_eq hb hf hd ((b : 𝕜) • y j)
+  replace hx (j : Fin n) : ‖x j‖ ≤ d * ‖y j‖ := by
+    refine le_of_mul_le_mul_left ((hx j).trans_eq ?_) hb
+    rw [norm_smul, RCLike.norm_ofReal, abs_of_pos hb, mul_left_comm]
   have hsum (a : Fin n → 𝕜) : ‖∑ j, a j • y j‖ ≤ D * ‖∑ j, a j • x j‖ := by
     apply le_of_mul_le_mul_left _ hb
     conv_lhs => rw [← (RCLike.norm_ofReal (K := 𝕜) b).trans (abs_of_pos hb), ← norm_smul]
