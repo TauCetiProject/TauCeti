@@ -94,14 +94,6 @@ theorem mapAutFiber_surjective_of_isSepClosed [ConnectedSpace X] (H : IsPullback
   rw [← ContinuousMonoidHom.coe_comp, ← mapAutFiber_comp q g hz h hzy]
   exact mapAutFiber_surjective_of_geometricallyConnected (q ≫ g) hzy
 
-/-- Isomorphic finite étale schemes have the same image in the base. -/
-private theorem range_hom_eq_of_iso {S : Scheme.{u}} {A B : FiniteEtaleScheme S} (e : A ≅ B) :
-    Set.range A.obj.hom = Set.range B.obj.hom := by
-  have h {A B : FiniteEtaleScheme S} (f : A ⟶ B) : Set.range A.obj.hom ⊆ Set.range B.obj.hom := by
-    rintro _ ⟨a, rfl⟩
-    exact ⟨f.hom.left a, by rw [← Scheme.Hom.comp_apply, Over.w]⟩
-  exact (h e.hom).antisymm (h e.inv)
-
 /-- **Connectedness from descent of finite étale covers.** Let `X'` be a nonempty product of two
 schemes `X` and `T` over a field. If every finite étale `X'`-scheme is the base change of a finite
 étale `X`-scheme, then `T` is connected. -/
