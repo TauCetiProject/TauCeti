@@ -8,11 +8,14 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Divergence
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Conformal
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Leibniz
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.SMul
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
+import TauCeti.LinearAlgebra.BilinearForm.Trace.Scaling
 import TauCeti.Topology.Algebra.Module.BilinearForm.Trace
 
 /-!
@@ -42,6 +45,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `divergenceBilinearTensor_const_smul`, `divergenceBilinearTensor_add`,
   `divergenceBilinearTensor_sub`: compatibility with constant scaling, and with sums and differences
   of differentiable fields.
+* `divergenceBilinearTensor_rescale`: for a fixed connection, the metric `f g` has divergence
+  `f⁻¹ div b`.
+* `contMDiff_divergenceBilinearTensor`: the divergence of a smooth field is a smooth covector field.
 * `divergenceBilinearTensor_eq_of_apply_eq_inner`, `divergenceBilinearTensor_ofRiemannianBundle`:
   agreement with the Riemannian divergence.
 * `IsMetricCompatible.mvfderiv_traceOf`: `d (tr_g b) = tr_g (∇b)`.
@@ -185,6 +191,50 @@ theorem divergenceBilinearTensor_sub
   ext w
   simp [g.divergenceBilinearTensor_apply_eq_sum_dualBasis cov _ (finBasis ℝ (TangentSpace I x)),
     cov.derivBilinearTensor_sub_apply hb hb']
+
+/-- For a fixed connection, multiplying the metric by a nowhere vanishing function `f` divides the
+divergence of a field of bilinear forms by `f`. For constant `f` the two metrics have the same
+Levi-Civita connections. -/
+@[simp]
+theorem divergenceBilinearTensor_rescale (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f)
+    (hf0 : ∀ x, f x ≠ 0) (x : M) :
+    (g.rescale f hf hf0).divergenceBilinearTensor cov b x =
+      (f x)⁻¹ • g.divergenceBilinearTensor cov b x := by
+  ext w
+  have hnd : (f x • (g x).toBilinForm).Nondegenerate := by
+    rw [← g.toBilinForm_rescale f hf hf0]
+    exact (g.rescale f hf hf0).nondegenerate x
+  rw [smul_apply, divergenceBilinearTensor_apply, divergenceBilinearTensor_apply]
+  simp only [toBilinForm_rescale]
+  exact LinearMap.BilinForm.traceOf_smul_left (g.nondegenerate x) hnd _
+
+variable {b} in
+/-- The divergence of a smooth field of bilinear forms, for a smooth connection and a smooth
+metric, is a smooth covector field. -/
+theorem contMDiff_divergenceBilinearTensor [T2Space M] (hk : ∞ ≤ k)
+    [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+    (hb : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) x (b x))) :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x
+        (g.divergenceBilinearTensor cov b x)) := by
+  refine (contMDiff_hom_iff (W := Bundle.Trivial M ℝ) _).2 fun W hW ↦
+    Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
+  simp only [divergenceBilinearTensor_apply]
+  -- The contracted form `(u, v) ↦ (∇_v b)(u, W)` is smooth because its values on smooth fields are.
+  let C (y : M) : LinearMap.BilinForm ℝ (TangentSpace I y) :=
+    ContinuousLinearMap.coeLM ℝ ∘ₗ
+      (ContinuousLinearMap.toLinearMap₁₂ (cov.derivBilinearTensor b y)).flip (W y)
+  have hC : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) x
+        (C x).toContinuousBilinearMap) := by
+    refine (contMDiff_hom_iff _).2 fun U hU ↦ (contMDiff_hom_iff (W := Bundle.Trivial M ℝ) _).2
+      fun X hX ↦ Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
+    exact cov.contMDiff_derivBilinearTensor_apply (n := ∞) hb hU hW hX
+  simpa only [LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap] using
+    g.contMDiff_traceOf hk hC
 
 /-- With respect to the inner product of a Riemannian bundle, the divergence is
 `CovariantDerivative.divergenceBilinearTensor`. -/

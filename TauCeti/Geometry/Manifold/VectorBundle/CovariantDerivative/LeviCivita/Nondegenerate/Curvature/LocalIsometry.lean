@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIs
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry.Trace
 import TauCeti.Geometry.Manifold.VectorField.Pullback
-import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
 
 /-!
 # Naturality of the curvature of nondegenerate metrics under local isometries
@@ -162,16 +162,8 @@ theorem ricciTensor_mfderiv (hf : g.IsLocalIsometry g' f)
 theorem scalarCurvature_map (hf : g.IsLocalIsometry g' f)
     (h : g.IsLeviCivitaConnection cov) (h' : g'.IsLeviCivitaConnection cov') (x : M) :
     g'.scalarCurvature cov' (f x) = g.scalarCurvature cov x := by
-  obtain ⟨e, he⟩ := hf.isInvertible_mfderiv x
-  have he' (z : TangentSpace I x) : mfderiv I J f x z = e z := by
-    rw [← he, ContinuousLinearEquiv.coe_coe]
   rw [scalarCurvature_def, scalarCurvature_def]
-  refine LinearMap.BilinForm.traceOf_eq_of_linearEquiv _ e.toLinearEquiv _ _ (fun v w ↦ ?_)
-    fun v w ↦ ?_
-  · simpa only [he', ContinuousLinearMap.toBilinForm_apply,
-      ContinuousLinearEquiv.coe_toLinearEquiv] using hf.apply_mfderiv x v w
-  · simpa only [he', ContinuousLinearMap.toBilinForm_apply,
-      ContinuousLinearEquiv.coe_toLinearEquiv] using hf.ricciTensor_mfderiv h h' x v w
+  exact hf.traceOf_map x (hf.ricciTensor_mfderiv h h' x)
 
 /-- **Naturality of the Einstein tensor under local isometries** of nondegenerate metrics:
 `G'(df_x u, df_x v) = G(u, v)`. -/
