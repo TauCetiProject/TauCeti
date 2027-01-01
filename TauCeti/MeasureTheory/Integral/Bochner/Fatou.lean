@@ -30,9 +30,9 @@ at most `D`. No dominating function is needed, so integrability of the limit is 
   the functions is assumed.
 * `TauCeti.ae_frequently_lt_of_frequently_integral_lt`: hence, for each `ε > 0`, almost everywhere
   the values are frequently smaller than `ε`.
-* `MeasureTheory.integrable_and_integral_le_of_forall_integral_min_le`: If a measurable nonnegative
-  function `V` has `∫ min (V y) N ∂π ≤ B` for every natural `N`, then `V` is integrable and `∫ V ∂π
-  ≤ B`.
+* `MeasureTheory.integrable_and_integral_le_of_forall_integral_min_le`: For a finite measure
+  `π`, if `V` is a.e. strongly measurable and a.e. nonnegative and `∫ min (V y) N ∂π ≤ B` for
+  every natural `N`, then `V` is integrable and `∫ V ∂π ≤ B`.
 -/
 
 public section
@@ -170,7 +170,7 @@ namespace MeasureTheory
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- If `V` is a.e. strongly measurable and a.e. nonnegative, and
+/-- For a finite measure `π`, if `V` is a.e. strongly measurable and a.e. nonnegative, and
 `∫ min (V y) N ∂π ≤ B` for every natural `N`, then `V` is integrable and `∫ V ∂π ≤ B`. -/
 theorem integrable_and_integral_le_of_forall_integral_min_le {π : Measure E} [IsFiniteMeasure π]
     {V : E → ℝ} (hV : AEStronglyMeasurable V π) (hV0 : ∀ᵐ x ∂π, 0 ≤ V x) {B : ℝ}

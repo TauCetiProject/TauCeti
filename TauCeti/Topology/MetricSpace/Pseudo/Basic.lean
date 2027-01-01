@@ -37,12 +37,6 @@ convergence to a constant (`Filter.Tendsto.eventually_dist_mul_le`).
 A family of maps into a pseudometric space separates points through some entourage exactly when
 it separates them through some positive distance
 (`TauCeti.exists_separating_entourage_iff_exists_pos_dist`).
-
-## Further results
-
-* `TauCeti.tendsto_of_dist_le_of_tendsto_zero`: If the distance between a function and a
-  constant is eventually bounded along a filter by a function tending to zero, then the function
-  tends to that constant.
 -/
 
 public section
@@ -167,23 +161,3 @@ theorem exists_separating_entourage_iff_exists_pos_dist (g : ι → α → β) :
     exact (h i).not_gt hi
 
 end TauCeti
-
-section
-open Filter Topology
-
-public section
-
-namespace TauCeti
-
-/-- If the distance between a function and a constant is eventually bounded along a filter
-by a function tending to zero, then the function tends to that constant. -/
-theorem tendsto_of_dist_le_of_tendsto_zero {ι X : Type*} [PseudoMetricSpace X]
-    {l : Filter ι} {u : ι → X} {ε : ι → ℝ} {a : X}
-    (hε : Tendsto ε l (𝓝 0)) (hu : ∀ᶠ i in l, dist (u i) a ≤ ε i) : Tendsto u l (𝓝 a) :=
-  tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) hu hε)
-
-end TauCeti
-
-end
-
-end

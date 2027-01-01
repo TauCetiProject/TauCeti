@@ -41,9 +41,9 @@ strong ergodicity).
 * `MeasureTheory.isProbabilityMeasure_of_tendsto_tvDist`,
   `MeasureTheory.eq_of_tendsto_tvDist`: a finite limit in total variation of probability measures
   is a probability measure, and limits in total variation are unique.
-* `MeasureTheory.exists_isProbabilityMeasure_forall_abs_measureReal_sub_le`: A sequence of
-  probability measures that is Cauchy uniformly over all measurable sets converges, uniformly over
-  all measurable sets, to a probability measure.
+* `MeasureTheory.exists_isProbabilityMeasure_forall_abs_measureReal_sub_le`: an indexed family
+  of probabilities with uniform measurable-set Cauchy bound `ε i → 0` has a probability limit with
+  the same bound at every index.
 
 ## References
 
@@ -155,8 +155,9 @@ theorem exists_isProbabilityMeasure_tendsto_tvDist_of_summable {μ : ℕ → Mea
 section
 variable {E : Type*} [MeasurableSpace E]
 
-/-- A family of probability measures indexed by a nonempty join-semilattice and Cauchy
-uniformly over measurable sets converges uniformly on those sets to a probability measure. -/
+/-- If probabilities indexed by a nonempty join-semilattice satisfy a uniform measurable-set
+Cauchy bound `ε i` tending to zero along `atTop`, there is a probability limit with the same bound
+`ε i` on measurable sets at every index `i`. -/
 theorem exists_isProbabilityMeasure_forall_abs_measureReal_sub_le {ι : Type*}
     [Nonempty ι] [SemilatticeSup ι] {μ : ι → Measure E}
     (hμ : ∀ n, IsProbabilityMeasure (μ n)) {ε : ι → ℝ} (hε : Tendsto ε atTop (𝓝 0))

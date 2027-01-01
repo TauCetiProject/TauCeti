@@ -174,9 +174,11 @@ namespace TauCeti
 /-- If `|φ x - φ y| ≤ w x + w y` for all `x` and `y`, then there is a constant `a` such that
 `|φ x - a| ≤ w x` for every `x`. -/
 theorem exists_forall_abs_sub_le_of_abs_sub_le_add {X : Type*} {φ w : X → ℝ}
-    (x₀ : X) (hlip : ∀ x y, |φ x - φ y| ≤ w x + w y) :
+    (hlip : ∀ x y, |φ x - φ y| ≤ w x + w y) :
     ∃ a, ∀ x, |φ x - a| ≤ w x := by
-  have : Nonempty X := ⟨x₀⟩
+  rcases isEmpty_or_nonempty X with hX | hX
+  · exact ⟨0, fun x ↦ isEmptyElim x⟩
+  let _ := hX
   obtain ⟨a, ha, ha'⟩ := exists_between_of_forall_le (range_nonempty fun x ↦ φ x - w x)
     (range_nonempty fun x ↦ φ x + w x) (by
       rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩

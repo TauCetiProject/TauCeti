@@ -15,8 +15,6 @@ public import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.MeasureTheory.Measure.TotalVariation.Limit
-import TauCeti.MeasureTheory.Measure.SetwiseLimit
-import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Total variation of kernel mixtures and invariant probabilities
@@ -46,10 +44,6 @@ Doeblin's and Harris's ergodic theorems.
   the iterates of a Markov kernel from one state are Cauchy, uniformly over measurable sets, with
   rate `ε n → 0`, then there is an invariant probability measure `π` such that `|Pⁿ(x, A) - π A| ≤ ε
   n` for every `n` and every measurable set `A`.
-* `ProbabilityTheory.Kernel.eq_of_invariant_of_forall_abs_pow_apply_real_sub_le`: If from every
-  state `x` the iterates of a Markov kernel approach a probability measure `π` on every measurable
-  set, with error at most `ε x n` and `ε x n → 0`, then every invariant probability measure equals
-  `π`.
 
 ## References
 
@@ -220,20 +214,24 @@ theorem Kernel.invariant_of_forall_abs_pow_apply_real_sub_le (P : Kernel E E) [I
     (hπ : ∀ n, ∀ A, MeasurableSet A → |((P ^ n) x).real A - π.real A| ≤ ε n) :
     P.Invariant π := by
   refine P.invariant_of_tendsto_pow_apply
-    (fun A hA ↦ MeasureTheory.tendsto_measure_of_tendsto_measureReal
-      (TauCeti.tendsto_of_dist_le_of_tendsto_zero hε
-        (Filter.Eventually.of_forall fun n ↦ by simpa only [Real.dist_eq] using hπ n A hA)))
+    (fun A hA ↦ by
+      refine (ENNReal.tendsto_toReal_iff (fun _ ↦ measure_ne_top _ _) (measure_ne_top _ _)).1 ?_
+      apply tendsto_iff_dist_tendsto_zero.2
+      exact squeeze_zero' (.of_forall fun _ ↦ dist_nonneg)
+        (.of_forall fun n ↦ by simpa only [Real.dist_eq, measureReal_def] using hπ n A hA) hε)
     (fun A hA ↦ ?_)
   have hreal : Tendsto (fun n ↦ ∫ y, (P y).real A ∂((P ^ n) x)) atTop
       (𝓝 (∫ y, (P y).real A ∂π)) := by
-    refine TauCeti.tendsto_of_dist_le_of_tendsto_zero hε (Filter.Eventually.of_forall fun n ↦ ?_)
+    apply tendsto_iff_dist_tendsto_zero.2
+    refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) (.of_forall fun n ↦ ?_) hε
     rw [Real.dist_eq]
     have hm := (P.measurable_coe hA).ennreal_toReal
-    refine (abs_integral_sub_le_of_forall_abs_measureReal_sub_le (μ := (P ^ n) x)
-      (ν := π) (M := 1) (by simp) zero_le_one (hπ n)
-      hm.aestronglyMeasurable hm.aestronglyMeasurable
-      (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩)
-      (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩)).trans_eq (one_mul _)
+    simpa only [sub_zero, one_mul] using
+      (abs_integral_sub_le_of_forall_abs_measureReal_sub_le (μ := (P ^ n) x)
+        (ν := π) (a := 0) (b := 1) (by simp) zero_le_one (hπ n)
+        (f := fun y ↦ (P y).real A) hm.aestronglyMeasurable hm.aestronglyMeasurable
+        (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩)
+        (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩))
   have hconv (μ : Measure E) :
       (∫⁻ y, P y A ∂μ).toReal = ∫ y, (P y).real A ∂μ := by
     rw [← Measure.bind_apply hA P.aemeasurable, ← measureReal_def]
@@ -261,23 +259,6 @@ theorem Kernel.exists_invariant_probability_of_forall_abs_pow_apply_real_sub_le
       exact hc n k A hA)
   have := hπprob
   exact ⟨π, hπprob, P.invariant_of_forall_abs_pow_apply_real_sub_le hε hπ, hπ⟩
-
-/-- If from every state `x` the iterates of a Markov kernel approach a probability measure `π`
-on every measurable set, with error at most `ε x n` and `ε x n → 0`, then every invariant
-probability measure equals `π`. -/
-theorem Kernel.eq_of_invariant_of_forall_abs_pow_apply_real_sub_le
-    (P : Kernel E E) [IsMarkovKernel P] {π π' : Measure E}
-    [IsProbabilityMeasure π] [IsProbabilityMeasure π'] (hπ' : P.Invariant π')
-    {ε : E → ℕ → ℝ} (hε : ∀ x, Tendsto (ε x) atTop (𝓝 0))
-    (hπ : ∀ x n, ∀ A, MeasurableSet A → |((P ^ n) x).real A - π.real A| ≤ ε x n) :
-    π' = π := by
-  suffices hsuf : π' = π' univ • π by
-    simpa using hsuf
-  refine Kernel.Invariant.eq_smul_of_tendsto_pow_apply hπ' (bound := fun _ ↦ 1)
-    (fun n ↦ ae_of_all _ fun x ↦ by simp) (by simp)
-    (fun A hA ↦ ae_of_all _ fun x ↦ MeasureTheory.tendsto_measure_of_tendsto_measureReal
-      (TauCeti.tendsto_of_dist_le_of_tendsto_zero (hε x)
-        (Filter.Eventually.of_forall fun n ↦ by simpa only [Real.dist_eq] using hπ x n A hA)))
 
 end ProbabilityTheory
 

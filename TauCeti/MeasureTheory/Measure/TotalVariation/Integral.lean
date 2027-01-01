@@ -46,6 +46,9 @@ mass is the excess of the larger one.
   implies weak convergence of finite and probability measures.
 * `MeasureTheory.abs_integral_sub_le_of_forall_abs_measureReal_sub_le`: controls the difference of
   integrals of an a.e. bounded function by the uniform discrepancy on measurable sets.
+
+## References
+
 * A. B. Tsybakov, *Introduction to Nonparametric Estimation*, Springer, 2009, Lemma 2.1.
 * D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
   second edition, American Mathematical Society, 2017, §4.1.
@@ -181,19 +184,18 @@ namespace MeasureTheory
 variable {E : Type*} [MeasurableSpace E]
 
 /-- If two finite measures of equal mass differ by at most `ε` on each measurable set,
-then the integrals of a function taking values in `[0, M]` almost everywhere for both
-measures differ by at most `M * ε`. -/
+then the integrals of a function that is a.e. strongly measurable and takes values in
+`[a, b]` almost everywhere for both measures differ by at most `(b - a) * ε`, provided `a ≤ b`. -/
 theorem abs_integral_sub_le_of_forall_abs_measureReal_sub_le {μ ν : Measure E}
-    [IsFiniteMeasure μ] (hmass : μ univ = ν univ) {ε M : ℝ} (hM : 0 ≤ M)
+    [IsFiniteMeasure μ] (hmass : μ univ = ν univ) {ε a b : ℝ} (hab : a ≤ b)
     (h : ∀ A, MeasurableSet A → |μ.real A - ν.real A| ≤ ε) {f : E → ℝ}
     (hfμ : AEStronglyMeasurable f μ) (hfν : AEStronglyMeasurable f ν)
-    (hfμb : ∀ᵐ x ∂μ, f x ∈ Icc 0 M) (hfνb : ∀ᵐ x ∂ν, f x ∈ Icc 0 M) :
-    |∫ x, f x ∂μ - ∫ x, f x ∂ν| ≤ M * ε := by
+    (hfμb : ∀ᵐ x ∂μ, f x ∈ Icc a b) (hfνb : ∀ᵐ x ∂ν, f x ∈ Icc a b) :
+    |∫ x, f x ∂μ - ∫ x, f x ∂ν| ≤ (b - a) * ε := by
   have htv : tvDist μ ν ≤ 2 * ε :=
     (tvDist_le_two_mul_iff hmass).2 fun A hA ↦ by linarith [(abs_le.1 (h A hA)).2]
   refine (abs_integral_sub_integral_le_mul_tvDist_div_two hmass hfμ hfν hfμb hfνb).trans ?_
-  rw [sub_zero]
-  exact mul_le_mul_of_nonneg_left (by linarith) hM
+  exact mul_le_mul_of_nonneg_left (by linarith) (sub_nonneg.mpr hab)
 
 end MeasureTheory
 

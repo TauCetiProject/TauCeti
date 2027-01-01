@@ -51,40 +51,38 @@ namespace ProbabilityTheory
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- Under Doeblin's minorization, two rows of the kernel are at total variation distance at most
-twice `1 - α`. -/
-theorem Kernel.tvDist_div_two_le_of_forall_smul_le (P : Kernel E E) [IsMarkovKernel P]
-    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 ≤ α)
-    (hmin : ∀ x, ENNReal.ofReal α • ν ≤ P x) (x x' : E) :
+/-- For a Markov kernel with a common minorant `α ν` where `α ≥ 0` and `ν` is a probability
+measure, two rows are at total variation distance at most twice `1 - α`. -/
+theorem Kernel.tvDist_div_two_le_of_forall_smul_le
+    {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    (P : Kernel X Y) [IsMarkovKernel P]
+    {ν : Measure Y} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 ≤ α)
+    (hmin : ∀ x, ENNReal.ofReal α • ν ≤ P x) (x x' : X) :
     tvDist (P x) (P x') / 2 ≤ 1 - α := by
   have h := tvDist_le_of_le_of_le (hmin x) (hmin x')
   simp only [measureReal_ennreal_smul_apply, probReal_univ, ENNReal.toReal_ofReal hα,
     mul_one] at h
   linarith
 
-/-- Under Doeblin's minorization, one step of the kernel contracts the oscillation of a bounded
-measurable function by the factor `1 - α`. -/
-theorem Kernel.abs_integral_sub_integral_le_of_forall_smul_le (P : Kernel E E) [IsMarkovKernel P]
-    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 ≤ α)
-    (hmin : ∀ x, ENNReal.ofReal α • ν ≤ P x) {φ : E → ℝ} (hφ : Measurable φ) {K : ℝ}
-    (hK : ∀ y, |φ y| ≤ K) (x x' : E) :
-    |∫ y, φ y ∂(P x) - ∫ y, φ y ∂(P x')| ≤
-      (1 - α) * (sSup (range φ) - sInf (range φ)) := by
-  have : Nonempty E := ⟨x⟩
-  have hbddA : BddAbove (range φ) := ⟨K, by rintro _ ⟨y, rfl⟩; exact (le_abs_self _).trans (hK y)⟩
-  have hbddB : BddBelow (range φ) :=
-    ⟨-K, by rintro _ ⟨y, rfl⟩; exact (abs_le.1 (hK y)).1⟩
-  have hbound : ∀ y, φ y ∈ Icc (sInf (range φ)) (sSup (range φ)) :=
-    fun y ↦ ⟨csInf_le hbddB (mem_range_self y), le_csSup hbddA (mem_range_self y)⟩
-  have hrow := tvDist_div_two_le_of_forall_smul_le P hα hmin x x'
+/-- For a Markov kernel with a common minorant `α ν` where `α ≥ 0` and `ν` is a probability
+measure, row integrals of a measurable function whose pairwise differences are bounded above
+by `D` differ by at most `(1 - α) * D`. -/
+theorem Kernel.abs_integral_sub_integral_le_of_forall_smul_le
+    {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    (P : Kernel X Y) [IsMarkovKernel P]
+    {ν : Measure Y} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 ≤ α)
+    (hmin : ∀ x, ENNReal.ofReal α • ν ≤ P x) {φ : Y → ℝ} (hφ : Measurable φ)
+    {D : ℝ} (hD : ∀ y y', φ y - φ y' ≤ D) (x x' : X) :
+    |∫ y, φ y ∂(P x) - ∫ y, φ y ∂(P x')| ≤ (1 - α) * D := by
+  obtain ⟨z⟩ : Nonempty Y := nonempty_of_isProbabilityMeasure ν
+  have hD0 : 0 ≤ D := by simpa only [sub_self] using hD z z
   calc |∫ y, φ y ∂(P x) - ∫ y, φ y ∂(P x')|
-      ≤ (sSup (range φ) - sInf (range φ)) * (tvDist (P x) (P x') / 2) :=
-        abs_integral_sub_integral_le_mul_tvDist_div_two (by simp)
-          hφ.aestronglyMeasurable hφ.aestronglyMeasurable
-          (ae_of_all _ hbound) (ae_of_all _ hbound)
-    _ ≤ (sSup (range φ) - sInf (range φ)) * (1 - α) :=
-        mul_le_mul_of_nonneg_left hrow (sub_nonneg.2 ((hbound x).1.trans (hbound x).2))
-    _ = (1 - α) * (sSup (range φ) - sInf (range φ)) := mul_comm _ _
+      ≤ D * (tvDist (P x) (P x') / 2) :=
+        abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le (by simp)
+          hφ.aestronglyMeasurable hφ.aestronglyMeasurable hD
+    _ ≤ D * (1 - α) :=
+        mul_le_mul_of_nonneg_left (P.tvDist_div_two_le_of_forall_smul_le hα hmin x x') hD0
+    _ = (1 - α) * D := mul_comm _ _
 
 /-- Under Doeblin's minorization `α ν ≤ P x` for all `x`, where `0 ≤ α` and `ν` is a probability
 measure, `|Pⁿ(x, A) - Pⁿ(x', A)| ≤ (1 - α)ⁿ` for every measurable set `A`. -/
@@ -104,20 +102,16 @@ theorem Kernel.abs_pow_apply_real_sub_le_of_forall_smul_le (P : Kernel E E) [IsM
   | succ n ih =>
     let φ : E → ℝ := fun y ↦ ((P ^ n) y).real A
     have hφ : Measurable φ := (Kernel.measurable_coe _ hA).ennreal_toReal
-    have hrow := tvDist_div_two_le_of_forall_smul_le P hα hmin x x'
     have hstepreal (z : E) :
         ((P ^ (n + 1)) z).real A = ∫ y, ((P ^ n) y).real A ∂(P z) := by
       rw [pow_succ, Kernel.mul_def, Kernel.comp_apply,
         Measure.bind_apply_real (P ^ n).aemeasurable hA
           (ae_of_all _ fun _ ↦ measure_ne_top _ _)]
-    have hpow : 0 ≤ (1 - α) ^ n := pow_nonneg (sub_nonneg.2 (le_one_of_ofReal_smul_le (hmin x))) n
     rw [hstepreal x, hstepreal x']
-    calc |∫ y, ((P ^ n) y).real A ∂P x - ∫ y, ((P ^ n) y).real A ∂P x'|
-        ≤ (1 - α) ^ n * (tvDist (P x) (P x') / 2) :=
-          abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le (by simp)
-            hφ.aestronglyMeasurable hφ.aestronglyMeasurable
-            (fun y y' ↦ (le_abs_self _).trans (ih y y'))
-      _ ≤ (1 - α) ^ n * (1 - α) := mul_le_mul_of_nonneg_left hrow hpow
+    calc |∫ y, φ y ∂P x - ∫ y, φ y ∂P x'|
+        ≤ (1 - α) * (1 - α) ^ n :=
+          P.abs_integral_sub_integral_le_of_forall_smul_le hα hmin hφ
+            (fun y y' ↦ (le_abs_self _).trans (ih y y')) x x'
       _ = (1 - α) ^ (n + 1) := by ring
 
 /-- Under uniform minorization, the `n`-step laws of any two initial probabilities differ
@@ -136,12 +130,14 @@ theorem Kernel.abs_pow_comp_measureReal_sub_pow_comp_measureReal_le_of_forall_sm
       Integrable (fun y ↦ ((P ^ n) y).real A) m := Kernel.IsMarkovKernel.integrable _ (P ^ n) hA
   have hb (x : E) : |((P ^ n) x).real A - ∫ y, ((P ^ n) y).real A ∂μ'| ≤ (1 - α) ^ n := by
     simpa [Real.norm_eq_abs] using
-      norm_sub_integral_le_integral_of_ae_le (hg μ') (integrable_const ((1 - α) ^ n))
+      norm_sub_integral_le_integral_of_ae_le (hg μ').aestronglyMeasurable
+        (integrable_const ((1 - α) ^ n))
         (a := ((P ^ n) x).real A) (ae_of_all _ fun y ↦ by
           simpa only [Real.norm_eq_abs] using P.abs_pow_apply_real_sub_le_of_forall_smul_le
             hα hmin hA n x y)
   simpa [Real.norm_eq_abs] using
-    norm_sub_integral_le_integral_of_ae_le (hg μ) (integrable_const ((1 - α) ^ n))
+    norm_sub_integral_le_integral_of_ae_le (hg μ).aestronglyMeasurable
+      (integrable_const ((1 - α) ^ n))
       (a := ∫ y, ((P ^ n) y).real A ∂μ') (ae_of_all _ fun x ↦ by
         simpa only [Real.norm_eq_abs, abs_sub_comm] using hb x)
 
@@ -182,7 +178,7 @@ theorem Kernel.existsUnique_invariant_probability_of_forall_smul_le
   obtain ⟨x₀⟩ : Nonempty E := nonempty_of_isProbabilityMeasure ν
   have hgeom : Tendsto (fun n : ℕ ↦ (1 - α) ^ n) atTop (𝓝 0) :=
     tendsto_pow_atTop_nhds_zero_of_lt_one
-      (sub_nonneg.2 (le_one_of_ofReal_smul_le (hmin x₀))) (by linarith)
+      (sub_nonneg.2 (ENNReal.ofReal_le_one.mp (le_one_of_smul_le (hmin x₀)))) (by linarith)
   obtain ⟨π, hπprob, hinv, _⟩ := P.exists_invariant_probability_of_forall_abs_pow_apply_real_sub_le
     (x := x₀) hgeom (fun n k A hA ↦ abs_pow_apply_real_sub_pow_add_le_of_forall_smul_le
       P hα.le hmin hA n k x₀)
@@ -190,9 +186,15 @@ theorem Kernel.existsUnique_invariant_probability_of_forall_smul_le
   refine ⟨π, ⟨hπprob, hinv⟩, ?_⟩
   rintro π' ⟨hπ'prob, hπ'inv⟩
   have := hπ'prob
-  exact P.eq_of_invariant_of_forall_abs_pow_apply_real_sub_le hπ'inv (fun _ ↦ hgeom)
-    (fun x n A hA ↦
-      abs_pow_apply_real_sub_invariant_le_of_forall_smul_le P hα.le hmin hinv hA n x)
+  suffices h : π' = π' univ • π by simpa using h
+  refine Kernel.Invariant.eq_smul_of_tendsto_pow_apply hπ'inv (bound := fun _ ↦ 1)
+    (fun n ↦ ae_of_all _ fun x ↦ by simp) (by simp) (fun A hA ↦ ae_of_all _ fun x ↦ ?_)
+  refine (ENNReal.tendsto_toReal_iff (fun _ ↦ measure_ne_top _ _) (measure_ne_top _ _)).1 ?_
+  apply tendsto_iff_dist_tendsto_zero.2
+  refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) (.of_forall fun n ↦ ?_)
+    hgeom
+  simp only [← measureReal_def, Real.dist_eq]
+  exact abs_pow_apply_real_sub_invariant_le_of_forall_smul_le P hα.le hmin hinv hA n x
 
 /-- **Doeblin's theorem**, geometric convergence: for every invariant probability `π` and every
 probability measure `μ`, every `n`
