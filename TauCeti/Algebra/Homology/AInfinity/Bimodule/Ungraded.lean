@@ -383,7 +383,7 @@ theorem ungradedBimoduleComp_self_zero_left (j : ℕ) (b : Fin 0 → B) (a : Fin
 
 /-- With no left inputs, the bimodule relation is the right-module relation of the operations
 `m_{0,1,j}`: the differential and product terms in the left inputs are empty sums. -/
-private theorem ungradedBimoduleStasheff_zero_left (dB : B →ₗ[R] B) (dA : A →ₗ[R] A) (j : ℕ)
+theorem ungradedBimoduleStasheff_zero_left (dB : B →ₗ[R] B) (dA : A →ₗ[R] A) (j : ℕ)
     (b : Fin 0 → B) (a : Fin j → A) (m : M) :
     ungradedBimoduleComp act act 0 j b a m +
         ungradedStasheffDiff (ungradedBimoduleLeftFamily act j a) dB 0 b m +
@@ -552,6 +552,10 @@ noncomputable def toRightModule : UngradedAInfinityRightModule dA M where
 @[simp]
 theorem toRightModule_act (n : ℕ) (a : Fin n → A) :
     Mm.toRightModule.act n a = Mm.act 0 n Fin.elim0 a :=
+  (rfl)
+
+/-- The operations with no left input, as a family, are those of the underlying right module. -/
+theorem act_zero_left : (fun n => Mm.act 0 n Fin.elim0) = Mm.toRightModule.act :=
   (rfl)
 
 /-- The operation `m_{0,1,0}` squares to zero: the relation with no algebra inputs. -/
