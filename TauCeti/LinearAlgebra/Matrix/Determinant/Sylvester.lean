@@ -66,6 +66,16 @@ theorem borderedMinors_apply (M : Matrix (m ⊕ n) (m ⊕ n) R) (i j : n) :
       (Sum.elim Sum.inl fun _ : Unit => Sum.inr j)).det := by
   rw [borderedMinors, of_apply]
 
+/-- With a singleton leading block, the bordered minors are the two-by-two
+determinants using the first row and column and one further row and column. -/
+theorem borderedMinors_unit_apply (M : Matrix (Unit ⊕ n) (Unit ⊕ n) R) (i j : n) :
+    M.borderedMinors i j =
+      M (.inl ()) (.inl ()) * M (.inr i) (.inr j) -
+        M (.inl ()) (.inr j) * M (.inr i) (.inl ()) := by
+  let e : Fin 2 ≃ Unit ⊕ Unit := finTwoEquiv.trans Equiv.boolEquivPUnitSumPUnit
+  rw [borderedMinors_apply, ← det_submatrix_equiv_self e, det_fin_two]
+  rfl
+
 /-- The bordered minors of the entrywise image of `M` under a ring homomorphism are the images of
 the bordered minors of `M`. -/
 theorem borderedMinors_map {S : Type*} [CommRing S] (f : R →+* S)
