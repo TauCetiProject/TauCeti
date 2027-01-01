@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Action
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedMapValue
 public import TauCeti.Algebra.Bialgebra.Equiv
-public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
@@ -25,12 +24,12 @@ every `L`-algebra `B` this identifies the group `G(B)` with `G'(B)`.
 Let `σ` be an automorphism of `L` over `k`. The isomorphism need not commute with `σ`. Suppose that
 the difference is an automorphism `γ` of `H'` defined over `k`, in the sense that
 `e⁻¹ (1 ⊗ γ h) = σ (e⁻¹ (1 ⊗ h))`; so the value at `σ` of the cocycle of the form `G` of `G'` is
-defined over `k`. `BialgEquiv.symm_one_tmul_eq_smul_iff` states this in terms of the scalar conjugate
-of `e⁻¹`. Let `φ` be an endomorphism of `B` over `k` which acts on `L` by `σ`. Then the
+defined over `k`. `BialgEquiv.symm_one_tmul_eq_smul_iff` states this in terms of the scalar
+conjugate of `e⁻¹`. Let `φ` be an endomorphism of `B` over `k` which acts on `L` by `σ`. Then the
 endomorphism `x ↦ φ ∘ x` of `G(B)` becomes the endomorphism `x ↦ φ ∘ x ∘ γ⁻¹` of `G'(B)`. If `A` is
-the ring of elements of `B` fixed by `φ`, it follows that `G(A)` is the group of fixed points of
-the latter, `G(A) = {x ∈ G'(B) | φ ∘ x = x ∘ γ}`, also as topological groups. The endomorphism
-`x ↦ φ ∘ x ∘ γ⁻¹` is `BialgEquiv.twistedMapValue`.
+the ring of elements of `B` fixed by `φ`, it follows that `G(A)` is the group of fixed points of the
+latter, `G(A) = {x ∈ G'(B) | φ ∘ x = x ∘ γ}`, also as topological groups. The endomorphism `x ↦ φ ∘
+x ∘ γ⁻¹` is `BialgEquiv.twistedMapValue`.
 
 The main case is that of a quasi-split reductive group `G` over a local field `A` which splits over
 an unramified extension. Then `B` is the completion of the maximal unramified extension of `A`, `φ`
