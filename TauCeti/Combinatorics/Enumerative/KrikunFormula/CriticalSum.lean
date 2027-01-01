@@ -7,15 +7,15 @@ module
 
 public import Mathlib.Basic.ENNReal.Real
 public import TauCeti.Combinatorics.Enumerative.KrikunFormula.Basic
+import Mathlib.Data.Nat.Factorial.DoubleFactorial
+import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecificLimits.CentralBinomial
 import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.Data.Nat.Choose.Central
-import TauCeti.Data.Nat.Factorial.DoubleFactorial
 import TauCeti.RingTheory.Binomial.DoubleFactorial
 import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.RingTheory.PowerSeries.Lagrange.Binomial
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # The critical Krikun sum of triangulations of a polygon
@@ -318,7 +318,7 @@ private theorem six_pow_mul_doubleFactorial_div_eq_centralBinom_mul_three_pow_di
     (6 : ℝ) ^ (k + 2) * (2 * (k + 2) - 5)‼ / (8 * √3 * (k + 2)!) =
       (k + 2).centralBinom * 3 ^ (k + 2) / (8 * √3 * ((2 * k + 3) * (2 * k + 1))) := by
   have hdf : ((2 * k + 3)‼ : ℝ) = (2 * k + 3) * ((2 * k + 1) * (2 * k - 1)‼) := by
-    rw [Nat.doubleFactorial_add_three]
+    rw [Nat.doubleFactorial_add_two, Nat.doubleFactorial_add_one]
     push_cast
     ring
   have hidx : 2 * (k + 2) - 1 = 2 * k + 3 := by omega
@@ -340,7 +340,7 @@ theorem hasSum_krikunNumber_mul_pow {p : ℕ} (hp : 2 ≤ p) :
       (6 ^ p * (2 * p - 5)‼ / (8 * √3 * p !)) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hp
   have hdf : ((2 * k + 3)‼ : ℝ) = (2 * k + 3) * ((2 * k + 1) * (2 * k - 1)‼) := by
-    rw [Nat.doubleFactorial_add_three]
+    rw [Nat.doubleFactorial_add_two, Nat.doubleFactorial_add_one]
     push_cast
     ring
   have : (0 : ℝ) < (2 * k - 1)‼ := by exact_mod_cast Nat.doubleFactorial_pos _
@@ -392,11 +392,15 @@ theorem criticalKrikunSum_zero : criticalKrikunSum 0 = 0 := by
 theorem criticalKrikunSum_one :
     criticalKrikunSum 1 = ENNReal.ofReal ((2 - √3) / 4) := by
   rw [criticalKrikunSum_def]
-  refine ENNReal.tsum_ofReal_of_hasSum (fun n => ?_) ?_
-  · have := Nat.krikunNumber_nonneg n 1
-    split_ifs <;> positivity
-  · apply (hasSum_nat_add_iff' 1).mp
+  have h : HasSum (fun n : ℕ =>
+      (if n = 0 ∧ (1 : ℕ) = 1 then 0 else krikunNumber n 1) * (12 * √3)⁻¹ ^ n)
+      ((2 - √3) / 4) := by
+    apply (hasSum_nat_add_iff' 1).mp
     simpa using hasSum_krikunNumber_succ_one_mul_pow
+  rw [← ENNReal.ofReal_tsum_of_nonneg ?_ h.summable, h.tsum_eq]
+  intro n
+  have := Nat.krikunNumber_nonneg n 1
+  split_ifs <;> positivity
 
 /-- The critical Krikun sum of the `p`-gon for `p ≥ 2` is
 `6^p (2p - 5)‼ / (8√3 p!)`. -/
@@ -406,11 +410,12 @@ theorem criticalKrikunSum_of_two_le {p : ℕ} (hp : 2 ≤ p) :
   rw [criticalKrikunSum_def]
   have hp1 : p ≠ 1 := by omega
   simp only [hp1, and_false, ↓reduceIte]
-  exact ENNReal.tsum_ofReal_of_hasSum
-    (fun n => mul_nonneg (Nat.krikunNumber_nonneg n p) (by positivity))
-    (hasSum_krikunNumber_mul_pow hp)
+  have h := hasSum_krikunNumber_mul_pow hp
+  rw [← ENNReal.ofReal_tsum_of_nonneg
+    (fun n => mul_nonneg (Nat.krikunNumber_nonneg n p) (by positivity)) h.summable, h.tsum_eq]
 
 /-- The critical Krikun sum is finite at every perimeter. -/
+@[simp]
 theorem criticalKrikunSum_ne_top (p : ℕ) : criticalKrikunSum p ≠ ∞ := by
   rcases p with _ | _ | p
   · simp
@@ -433,7 +438,7 @@ theorem criticalKrikunSum_add_two (k : ℕ) :
   rw [criticalKrikunSum_of_two_le (by omega),
     six_pow_mul_doubleFactorial_div_eq_centralBinom_mul_three_pow_div]
 
-/-- **The downward steps as second differences**: `Z(k + 2) 12^-(k+1)` is `√3 / 6` times the
+/-- **The critical weights as second differences**: `Z(k + 2) 12^-(k+1)` is `√3 / 6` times the
 second difference at `k` of the normalized central binomial coefficients `C(2n, n) / 4 ^ n`. -/
 theorem toReal_criticalKrikunSum_add_two_mul_inv_twelve_pow (k : ℕ) :
     (criticalKrikunSum (k + 2)).toReal * (12 : ℝ)⁻¹ ^ (k + 1) =
@@ -483,11 +488,16 @@ private lemma zt_nonneg (k : ℕ) : 0 ≤ zt k := by
 
 private lemma sum_zt_succ (N : ℕ) :
     ∑ k ∈ Finset.range N, zt (k + 1) = √3 / 6 * (1 / 2 - (nb N - nb (N + 1))) := by
-  induction N with
-  | zero => norm_num [nb, Nat.centralBinom]
-  | succ N ih =>
-    rw [Finset.sum_range_succ, ih, zt_succ N]
-    ring
+  calc
+    _ = √3 / 6 * ∑ k ∈ Finset.range N,
+        ((nb k - nb (k + 1)) - (nb (k + 1) - nb (k + 1 + 1))) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [zt_succ]
+      ring
+    _ = _ := by
+      rw [Finset.sum_range_sub' (fun k => nb k - nb (k + 1))]
+      norm_num [nb, Nat.centralBinom]
 
 private lemma sum_zt_moment (N : ℕ) :
     ∑ k ∈ Finset.range N, ((k + 1 : ℕ) : ℝ) * zt (k + 1) =
@@ -566,9 +576,9 @@ theorem hasSum_natCast_mul_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow :
 theorem tsum_criticalKrikunSum_succ_mul_inv_twelve_pow :
     ∑' p : ℕ, criticalKrikunSum (p + 1) * (12 : ℝ≥0∞)⁻¹ ^ p =
       ENNReal.ofReal ((3 - √3) / 6) := by
-  rw [← ENNReal.tsum_ofReal_of_hasSum
-    (fun p => mul_nonneg ENNReal.toReal_nonneg (by positivity))
-    hasSum_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow]
+  have h := hasSum_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow
+  rw [← h.tsum_eq, ENNReal.ofReal_tsum_of_nonneg
+    (fun p => mul_nonneg ENNReal.toReal_nonneg (by positivity)) h.summable]
   refine tsum_congr fun p => ?_
   exact criticalKrikunSum_succ_mul_inv_twelve_pow_eq_ofReal p
 
@@ -577,9 +587,10 @@ theorem tsum_criticalKrikunSum_succ_mul_inv_twelve_pow :
 theorem tsum_natCast_mul_criticalKrikunSum_succ_mul_inv_twelve_pow :
     ∑' p : ℕ, (p : ℝ≥0∞) * criticalKrikunSum (p + 1) * (12 : ℝ≥0∞)⁻¹ ^ p =
       ENNReal.ofReal (√3 / 6) := by
-  rw [← ENNReal.tsum_ofReal_of_hasSum
+  have h := hasSum_natCast_mul_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow
+  rw [← h.tsum_eq, ENNReal.ofReal_tsum_of_nonneg
     (fun p => mul_nonneg (Nat.cast_nonneg p) (mul_nonneg ENNReal.toReal_nonneg (by positivity)))
-    hasSum_natCast_mul_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow]
+    h.summable]
   refine tsum_congr fun p => ?_
   rw [ENNReal.ofReal_mul (Nat.cast_nonneg p), ENNReal.ofReal_natCast, mul_assoc,
     criticalKrikunSum_succ_mul_inv_twelve_pow_eq_ofReal]

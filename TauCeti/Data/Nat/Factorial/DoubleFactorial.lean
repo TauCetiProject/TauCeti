@@ -17,7 +17,7 @@ import Mathlib.Tactic.Ring
 # Odd double factorials
 
 The odd double factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)` is the `2n`-th moment of a standard
-Gaussian. This file records elementary facts about double factorials:
+Gaussian. This file records seven elementary facts about it:
 
 * `Nat.factorial_two_mul_eq_mul_doubleFactorial`: `(2n)! = 2 ^ n n! (2n - 1)‼`;
 * `Nat.choose_two_mul_mul_doubleFactorial_le`: `C(2m, 2l) (2(m - l) - 1)‼ ≤ (2m - 1)‼ C(m, l)`;
@@ -28,8 +28,6 @@ Gaussian. This file records elementary facts about double factorials:
 * `Nat.doubleFactorial_two_mul_sub_one_mul_prod` splits off the largest `m` odd factors;
 * `Nat.choose_mul_doubleFactorial_succ` is the recurrence for the numbers `C(n, 2j) (2j - 1)‼` of
   involutions of `n` letters with `j` transpositions.
-* `Nat.doubleFactorial_add_three`: `(n + 3)‼ = (n + 3) (n + 1) (n - 1)‼` for every natural
-  number `n`.
 
 The second compares the binomial expansion of `(x + y) ^ (2m)` with that of
 `(x ^ 2 + y ^ 2) ^ m` when `y` is replaced by a variable with Gaussian even moments; it is the
@@ -144,9 +142,5 @@ theorem choose_mul_doubleFactorial_succ (n j : ℕ) :
   rw [show 2 * (j + 1) - 1 = 2 * j + 1 by omega, show 2 * (j + 1) = 2 * j + 1 + 1 by ring,
     choose_succ_succ' (n + 1), h₂]
   linear_combination (2 * j - 1)‼ * h₁
-
-/-- Splitting off two factors from a double factorial: `(n + 3)‼ = (n + 3) (n + 1) (n - 1)‼`. -/
-theorem doubleFactorial_add_three (n : ℕ) : (n + 3)‼ = (n + 3) * ((n + 1) * (n - 1)‼) := by
-  rw [doubleFactorial_add_two, doubleFactorial_add_one]
 
 end Nat

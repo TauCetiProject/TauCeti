@@ -40,7 +40,8 @@ In a characteristic-zero division semiring, `Nat.cast_choose_add_one_div_cast_ch
 `Nat.cast_choose_add_two_div_cast_choose` give the ratios of binomial coefficients obtained by
 raising both indices by one or by two. `Nat.cast_centralBinom_succ` gives the ratio of
 successive central binomial coefficients. `Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ`
-is the ratio recurrence for the normalized coefficients `C(2n, n) / 4 ^ n` over a field.
+is the ratio recurrence for the normalized coefficients `C(2n, n) / 4 ^ n` in a division semiring
+where `2 ≠ 0`.
 
 In a division ring of characteristic zero,
 `Nat.sum_antidiagonal_inv_factorial_mul_inv_factorial_succ_mul_neg_one_pow` gives the coefficients
@@ -152,7 +153,7 @@ theorem cast_centralBinom_succ {K : Type*} [DivisionSemiring K] [CharZero K] (n 
   rw [div_eq_mul_inv, mul_assoc, hc.eq, ← mul_assoc, ← h,
     mul_inv_cancel_right₀ (Nat.cast_add_one_ne_zero n)]
 
-/-- The ratio recurrence of the normalized central binomial coefficients:
+/-- In a division semiring where `2 ≠ 0`, the normalized central binomial coefficients satisfy
 `2 (n + 1) · C(2n + 2, n + 1) / 4 ^ (n + 1) = (2n + 1) · C(2n, n) / 4 ^ n`. -/
 theorem two_mul_succ_mul_centralBinom_succ_div_four_pow_succ
     {K : Type*} [DivisionSemiring K] [NeZero (2 : K)] (n : ℕ) :

@@ -63,6 +63,14 @@ theorem centralBinom_mul_sqrt_le_four_pow (n : ℕ) :
     pow_right_comm]
   norm_num [hsq]
 
+/-- An elementary squared upper bound for the normalized central binomial coefficient. -/
+theorem centralBinom_div_four_pow_sq_le (n : ℕ) :
+    ((n.centralBinom : ℝ) / 4 ^ n) ^ 2 ≤ 1 / (n + 1) := by
+  have h := pow_le_pow_left₀ (by positivity) (Nat.centralBinom_mul_sqrt_le_four_pow n) 2
+  rw [mul_pow, Real.sq_sqrt (by positivity)] at h
+  rw [div_pow, div_le_div_iff₀ (by positivity) (by positivity)]
+  nlinarith [mul_nonneg (sq_nonneg (n.centralBinom : ℝ)) (Nat.cast_nonneg (α := ℝ) n)]
+
 /-- The central binomial coefficient satisfies the squared lower bound
 `(4^n)^2 ≤ 4 n C(2n,n)^2` for `n ≠ 0`. -/
 theorem four_pow_sq_le_four_mul_self_mul_centralBinom_sq {n : ℕ} (hn : n ≠ 0) :

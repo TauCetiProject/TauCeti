@@ -48,8 +48,8 @@ at `q = p (1 - p)` this is `1 / |2p - 1|`, which gives the return probability of
 
 The random-walk application follows J. R. Norris, *Markov Chains* (1997), §1.6.
 The estimates used here are Mathlib's `Nat.centralBinom_le_four_pow` and
-`Nat.four_pow_le_two_mul_self_mul_centralBinom`; the upper bound uses
-`Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ`.
+`Nat.four_pow_le_two_mul_self_mul_centralBinom`; the squared upper bound follows from
+`Nat.centralBinom_mul_sqrt_le_four_pow`.
 -/
 
 public section
@@ -57,31 +57,6 @@ public section
 open scoped NNReal ENNReal
 
 namespace TauCeti
-
-/-- An elementary squared upper bound for the normalized central binomial coefficient. -/
-theorem _root_.Nat.centralBinom_div_four_pow_sq_le (n : ℕ) :
-    ((n.centralBinom : ℝ) / 4 ^ n) ^ 2 ≤ 1 / (n + 1) := by
-  have hb : ∀ n : ℕ, (n + 1 : ℝ) * ((n.centralBinom : ℝ) / 4 ^ n) ^ 2 ≤ 1 := by
-    intro n
-    induction n with
-    | zero => norm_num
-    | succ n ih =>
-      have hr : ((n + 1).centralBinom : ℝ) / 4 ^ (n + 1) =
-          (2 * n + 1) / (2 * (n + 1)) * ((n.centralBinom : ℝ) / 4 ^ n) := by
-        rw [div_mul_eq_mul_div, eq_div_iff (by positivity), mul_comm]
-        exact Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ (K := ℝ) n
-      rw [hr]
-      push_cast
-      have hn : (0 : ℝ) < n + 1 := by positivity
-      have hfactor : (n + 2 : ℝ) * ((2 * n + 1) / (2 * (n + 1))) ^ 2 ≤ n + 1 := by
-        field_simp
-        nlinarith [Nat.cast_nonneg (α := ℝ) n]
-      calc
-        _ ≤ (n + 1) * ((n.centralBinom : ℝ) / 4 ^ n) ^ 2 := by
-          nlinarith [mul_le_mul_of_nonneg_right hfactor
-            (sq_nonneg ((n.centralBinom : ℝ) / 4 ^ n))]
-        _ ≤ 1 := ih
-  exact (le_div_iff₀ (by positivity)).2 (by nlinarith [hb n])
 
 /-- Central binomial probabilities tend to zero, despite their divergent sum. -/
 theorem tendsto_centralBinom_div_four_pow :
