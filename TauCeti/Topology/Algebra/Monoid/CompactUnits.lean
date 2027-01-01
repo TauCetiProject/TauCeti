@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Algebra.Group.Units.Basic
 public import Mathlib.Topology.Algebra.Monoid.Defs
-public import Mathlib.Topology.Separation.Basic
+public import Mathlib.Topology.Separation.Hausdorff
+import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Maps.Proper.Basic
 import TauCeti.Algebra.Group.Units.Basic
 
 /-!
-# Open units of a compact R₀ monoid are closed
+# Units of compact topological monoids
 
 In a compact topological monoid the units need not form an open set: in the product of countably
 many copies of `ℤ_p` they do not. When they do and the monoid is an R₀ space, as for the integers
@@ -20,10 +21,15 @@ of a finite product of nonarchimedean local fields, they also form a closed set,
 unit is a locally constant condition. Without the R₀ axiom this fails for `{0, 1}` under
 multiplication, with `{1}` open and `{0}` not.
 
+In a compact Hausdorff topological monoid the units always form a closed set. In particular, if they
+are dense then the monoid is a group.
+
 ## Main results
 
 * `IsOpen.isClosed_setOf_isUnit`: in a compact topological monoid that is an R₀ space, the units
   form a closed set if they form an open set.
+* `isClosed_setOf_isUnit`: in a compact Hausdorff topological monoid, the units form a closed set.
+* `Dense.isUnit`: a compact Hausdorff topological monoid with a dense set of units is a group.
 -/
 
 public section
@@ -49,3 +55,18 @@ theorem IsOpen.isClosed_setOf_isUnit {M : Type*} [Monoid M] [TopologicalSpace M]
   rw [h]
   exact isClosedMap_fst_of_compactSpace _ ((isClosed_closure.preimage continuous_mul).inter
     (isClosed_closure.preimage (continuous_snd.mul continuous_fst)))
+
+/-- In a compact Hausdorff topological monoid, the units form a closed set. -/
+@[to_additive /-- In a compact Hausdorff topological additive monoid, the additive units form a
+closed set. -/]
+theorem isClosed_setOf_isUnit {M : Type*} [Monoid M] [TopologicalSpace M] [ContinuousMul M]
+    [CompactSpace M] [T2Space M] : IsClosed {u : M | IsUnit u} :=
+  (isCompact_range (Units.continuous_val (M := M))).isClosed
+
+/-- If the units of a compact Hausdorff topological monoid are dense, then every element is a
+unit. -/
+@[to_additive /-- If the additive units of a compact Hausdorff topological additive monoid are
+dense, then every element is an additive unit. -/]
+theorem Dense.isUnit {M : Type*} [Monoid M] [TopologicalSpace M] [ContinuousMul M] [CompactSpace M]
+    [T2Space M] (h : Dense {u : M | IsUnit u}) (m : M) : IsUnit m :=
+  isClosed_setOf_isUnit.closure_subset (h m)
