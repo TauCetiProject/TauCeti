@@ -22,11 +22,13 @@ homotopes a map of pairs `(C, D) → (Y, B)` into `B`. This file supplies the tw
   (`TauCeti.exists_continuousMap_prod_skeletonLT_succ`) to a homotopy on
   `skeletonLT C (n + 1)`, which the homotopy extension property of that skeleton
   (`TauCeti.hasHomotopyExtensionProperty_skeletonLT`) extends over `C`.
-* **All dimensions.** Let `S n` be sets of `Y`, and suppose that every map sending
-  `skeletonLT C n` into `S n` is homotopic relative to `skeletonLT C n` to a map that also sends
-  `skeletonLT C (n + 1)` into `S (n + 1)`. Then every map sending the base `D` into `S 0` is
-  homotopic relative to `D` to a map sending `skeletonLT C n` into `S n` for every `n`
-  (`TauCeti.exists_homotopicRel_forall_mapsTo_skeletonLT`). The `n`-th of the successive
+* **All dimensions.** Let `S n x` be sets of `Y`, one for every `n` and every point `x` of `C`, and
+  say that a map `g` satisfies the `n`-th condition if `g x ∈ S n x` for every `x` in
+  `skeletonLT C n`. Suppose that every map satisfying the `n`-th condition is homotopic relative to
+  `skeletonLT C n` to a map that satisfies the next one. Then every map that satisfies the
+  condition for `n = 0`, on the base `D`, is homotopic relative to `D` to a map that satisfies all
+  of them (`TauCeti.exists_homotopicRel_forall_mem_of_mem_skeletonLT`). The sets depend on `x` so
+  that a condition can also fix the map on a subcomplex. The `n`-th of the successive
   homotopies is performed during the time interval `[1 - 2⁻ⁿ, 1 - 2⁻ⁿ⁻¹]`. The resulting single
   homotopy is continuous because on `skeletonLT C n` all the later homotopies are stationary, so
   there it is a finite concatenation, and a map out of `I × C` is continuous as soon as it is
@@ -37,8 +39,8 @@ homotopes a map of pairs `(C, D) → (Y, B)` into `B`. This file supplies the tw
 
 * `TauCeti.exists_homotopicRel_cellMap`: homotopies of the closed `n`-cells relative to their
   boundaries extend to a homotopy of the complex relative to `skeletonLT C n`.
-* `TauCeti.exists_homotopicRel_forall_mapsTo_skeletonLT`: the infinite concatenation of homotopies
-  improving a map one skeleton at a time.
+* `TauCeti.exists_homotopicRel_forall_mem_of_mem_skeletonLT`: the infinite concatenation of
+  homotopies improving a map one skeleton at a time.
 
 ## References
 
@@ -103,16 +105,16 @@ end Step
 
 section Induction
 
-variable (S : ℕ → Set Y)
-  (step : ∀ (n : ℕ) (g : C(C, Y)), MapsTo g {x : C | (x : X) ∈ skeletonLT C n} (S n) →
+variable (S : ℕ → C → Set Y)
+  (step : ∀ (n : ℕ) (g : C(C, Y)), (∀ ⦃x : C⦄, (x : X) ∈ skeletonLT C n → g x ∈ S n x) →
     ∃ g' : C(C, Y), g.HomotopicRel g' {x : C | (x : X) ∈ skeletonLT C n} ∧
-      MapsTo g' {x : C | (x : X) ∈ skeletonLT C ((n + 1 : ℕ) : ℕ∞)} (S (n + 1)))
-  (f : C(C, Y)) (hf : MapsTo f {x : C | (x : X) ∈ D} (S 0))
+      ∀ ⦃x : C⦄, (x : X) ∈ skeletonLT C ((n + 1 : ℕ) : ℕ∞) → g' x ∈ S (n + 1) x)
+  (f : C(C, Y)) (hf : ∀ ⦃x : C⦄, (x : X) ∈ D → f x ∈ S 0 x)
 
-/-- The successive improvements of `f`: the `m`-th one sends `skeletonLT C m` into `S m`, and is
-obtained from the previous one by `step`. -/
+/-- The successive improvements of `f`: the `m`-th one sends every `x` in `skeletonLT C m` into
+`S m x`, and is obtained from the previous one by `step`. -/
 private def approx : (m : ℕ) →
-    {g : C(C, Y) // MapsTo g {x : C | (x : X) ∈ skeletonLT C m} (S m)}
+    {g : C(C, Y) // ∀ ⦃x : C⦄, (x : X) ∈ skeletonLT C m → g x ∈ S m x}
   | 0 => ⟨f, by simpa only [Nat.cast_zero, ← SetLike.mem_coe, skeletonLT_zero_eq_base] using hf⟩
   | m + 1 => ⟨(step m _ (approx m).property).choose, (step m _ (approx m).property).choose_spec.2⟩
 
@@ -193,13 +195,14 @@ private lemma approxConcat_succ_of_mem {m : ℕ} (t : I) {x : C}
       (not_le.1 ht).le]
 
 include step hf in
-/-- **Homotoping a map skeleton by skeleton.** Let `S n` be sets of `Y` such that every map
-`C → Y` sending `skeletonLT C n` into `S n` is homotopic, relative to `skeletonLT C n`, to a map
-that also sends `skeletonLT C (n + 1)` into `S (n + 1)`. Then every map `f : C → Y` sending the
-base `D` into `S 0` is homotopic, relative to `D`, to a map sending `skeletonLT C n` into `S n`
-for every `n`. -/
-theorem exists_homotopicRel_forall_mapsTo_skeletonLT :
-    ∃ g : C(C, Y), (∀ n : ℕ, MapsTo g {x : C | (x : X) ∈ skeletonLT C n} (S n)) ∧
+/-- **Homotoping a map skeleton by skeleton.** Let `S n x` be sets of `Y`, for every `n` and every
+`x` in `C`, such that every map `g : C → Y` with `g x ∈ S n x` for all `x` in `skeletonLT C n` is
+homotopic, relative to `skeletonLT C n`, to a map `g'` with `g' x ∈ S (n + 1) x` for all `x` in
+`skeletonLT C (n + 1)`. Then every map `f : C → Y` with `f x ∈ S 0 x` for all `x` in the base `D` is
+homotopic, relative to `D`, to a map `g` with `g x ∈ S n x` for every `n` and every `x` in
+`skeletonLT C n`. -/
+theorem exists_homotopicRel_forall_mem_of_mem_skeletonLT :
+    ∃ g : C(C, Y), (∀ (n : ℕ) ⦃x : C⦄, (x : X) ∈ skeletonLT C n → g x ∈ S n x) ∧
       f.HomotopicRel g {x : C | (x : X) ∈ D} := by
   -- Glue the concatenations of the first `m` homotopies over the skeleta.
   obtain ⟨G, hG⟩ := exists_continuousMap_prod_complex_of_skeletonLT (C := C) (Z := I) (k := 0)

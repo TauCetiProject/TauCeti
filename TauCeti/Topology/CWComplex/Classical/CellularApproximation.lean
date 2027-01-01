@@ -30,7 +30,7 @@ its boundary sphere into `skeletonLT C' n`. Since the ball has dimension `n`,
 into `skeletonLT C' (n + 1)`. These homotopies are the restrictions of a homotopy of `f` relative
 to `skeletonLT C n` (`TauCeti.exists_homotopicRel_cellMap`), which gives the inductive step
 `TauCeti.exists_homotopicRel_mapsTo_skeletonLT_succ`. Performing the successive homotopies one
-after the other (`TauCeti.exists_homotopicRel_forall_mapsTo_skeletonLT`) gives a single homotopy
+after the other (`TauCeti.exists_homotopicRel_forall_mem_of_mem_skeletonLT`) gives a single homotopy
 to a cellular map.
 
 ## Homotopies
@@ -53,6 +53,9 @@ target.
 
 ## Main results
 
+* `TauCeti.exists_homotopicRel_forall_cellMap_mem_skeletonLT`: a map that sends the boundaries of
+  the `n`-cells into `skeletonLT C' (n + 1)` is homotopic relative to `skeletonLT C n` to one that
+  sends the closed `n`-cells there.
 * `TauCeti.exists_homotopicRel_mapsTo_skeletonLT_succ`: the inductive step, a map sending
   `skeletonLT C n` into `skeletonLT C' n` is homotopic relative to `skeletonLT C n` to one that
   also sends `skeletonLT C (n + 1)` into `skeletonLT C' (n + 1)`.
@@ -63,8 +66,8 @@ target.
   homotopy between cellular maps which carries `D` into `E` can be replaced by one that carries
   `skeletonLT C n` into `skeletonLT C' (n + 1)` for every `n`.
 * `ContinuousMap.exists_homotopicRel_mapsTo_skeletonLT_univ`: the cellular approximation of a map
-  `X → Y` of CW complexes relative to a subcomplex of `X` which it carries into the `0`-skeleton of
-  `Y`, for instance relative to a basepoint.
+  `X → Y` of CW complexes relative to a subcomplex of `X` on which it is already cellular, for
+  instance relative to a `0`-cell which it carries to a `0`-cell.
 * `ContinuousMap.exists_homotopic_mapsTo_skeletonLT_univ` and
   `TauCeti.exists_homotopy_mapsTo_skeletonLT_succ_univ`: the cellular approximation of maps and of
   homotopies for spaces `X` and `Y` which are CW complexes, in terms of maps `X → Y`.
@@ -91,6 +94,24 @@ section Step
 variable {X : Type u} [TopologicalSpace X] [T2Space X] {C D : Set X} [RelCWComplex C D]
   {Y : Type v} [TopologicalSpace Y] [T2Space Y] {C' E : Set Y} [RelCWComplex C' E]
 
+/-- **Compressing the cells of one dimension.** Let `f : C → C'` be a map of relative CW complexes
+which carries the boundary sphere of every `n`-cell of `C` into `skeletonLT C' (n + 1)`. Then `f` is
+homotopic, relative to `skeletonLT C n`, to a map that carries every closed `n`-cell of `C` into
+`skeletonLT C' (n + 1)`. -/
+theorem exists_homotopicRel_forall_cellMap_mem_skeletonLT (n : ℕ) (f : C(C, C'))
+    (hf : ∀ (j : cell C n) (y : closedBall (0 : Fin n → ℝ) 1), (y : Fin n → ℝ) ∈ sphere 0 1 →
+      (f (cellMap j y) : Y) ∈ skeletonLT C' ((n + 1 : ℕ) : ℕ∞)) :
+    ∃ g : C(C, C'), f.HomotopicRel g {x : C | (x : X) ∈ skeletonLT C n} ∧
+      ∀ (j : cell C n) y, (g (cellMap j y) : Y) ∈ skeletonLT C' ((n + 1 : ℕ) : ℕ∞) := by
+  -- Compress `f` on each closed `n`-cell into `skeletonLT C' (n + 1)`, relative to the points
+  -- already sent there, which include the boundary sphere.
+  have hcomp (j : cell C n) := exists_homotopicRel_skeletonLT_finrank (C := C')
+    (isCompact_closedBall (0 : Fin n → ℝ) 1) (n := n) (Module.finrank_fin_fun ℝ).le
+    (f.comp (cellMap j))
+  choose ψ hψ hψmem using hcomp
+  obtain ⟨g, hfg, hg⟩ := exists_homotopicRel_cellMap n f ψ fun j ↦ (hψ j).mono fun y hy ↦ hf j y hy
+  exact ⟨g, hfg, fun j y ↦ hg j y ▸ hψmem j y⟩
+
 /-- **The inductive step of cellular approximation.** A map `f : C → C'` sending the skeleton
 `skeletonLT C n` into `skeletonLT C' n` is homotopic, relative to `skeletonLT C n`, to a map that
 also sends `skeletonLT C (n + 1)` into `skeletonLT C' (n + 1)`. -/
@@ -101,15 +122,9 @@ theorem exists_homotopicRel_mapsTo_skeletonLT_succ (n : ℕ) (f : C(C, C'))
         {y : C' | (y : Y) ∈ skeletonLT C' ((n + 1 : ℕ) : ℕ∞)} := by
   have hsucc : (skeletonLT C' n : Set Y) ⊆ skeletonLT C' ((n + 1 : ℕ) : ℕ∞) :=
     skeletonLT_mono (by exact_mod_cast n.le_succ)
-  -- Compress `f` on each closed `n`-cell into `skeletonLT C' (n + 1)`, relative to the points
-  -- already sent there, which include the boundary sphere.
-  have hcomp (j : cell C n) := exists_homotopicRel_skeletonLT_finrank (C := C')
-    (isCompact_closedBall (0 : Fin n → ℝ) 1) (n := n) (Module.finrank_fin_fun ℝ).le
-    (f.comp (cellMap j))
-  choose ψ hψ hψmem using hcomp
-  obtain ⟨g, hfg, hg⟩ := exists_homotopicRel_cellMap n f ψ fun j ↦ (hψ j).mono fun y hy ↦
+  obtain ⟨g, hfg, hg⟩ := exists_homotopicRel_forall_cellMap_mem_skeletonLT n f fun j y hy ↦
     hsucc (hf (by simpa using cellFrontier_subset_skeletonLT n j ⟨y, hy, rfl⟩))
-  refine ⟨g, hfg, mapsTo_skeletonLT_succ_iff.2 ⟨fun x hx ↦ ?_, fun j y ↦ hg j y ▸ hψmem j y⟩⟩
+  refine ⟨g, hfg, mapsTo_skeletonLT_succ_iff.2 ⟨fun x hx ↦ ?_, hg⟩⟩
   rw [mem_ofPred_eq, ← hfg.fst_eq_snd hx]
   exact hsucc (hf hx)
 
@@ -125,10 +140,11 @@ theorem exists_isCellular_homotopicRel (f : TopCat.of C ⟶ TopCat.of C')
     (hf : MapsTo f {x : C | (x : X) ∈ D} {y : C' | (y : Y) ∈ E}) :
     ∃ g : TopCat.of C ⟶ TopCat.of C', IsCellular C C' g ∧
       f.hom.HomotopicRel g.hom {x : C | (x : X) ∈ D} := by
-  obtain ⟨g, hg, hfg⟩ := exists_homotopicRel_forall_mapsTo_skeletonLT
-    (fun n ↦ {y : C' | (y : Y) ∈ skeletonLT C' n})
+  obtain ⟨g, hg, hfg⟩ := exists_homotopicRel_forall_mem_of_mem_skeletonLT
+    (fun n _ ↦ {y : C' | (y : Y) ∈ skeletonLT C' n})
     (fun n g hg ↦ exists_homotopicRel_mapsTo_skeletonLT_succ n g hg) f.hom
-    (by simpa only [Nat.cast_zero, ← SetLike.mem_coe, skeletonLT_zero_eq_base] using hf)
+    fun _ hx ↦ by
+      simpa only [Nat.cast_zero, ← SetLike.mem_coe, skeletonLT_zero_eq_base] using hf hx
   exact ⟨TopCat.ofHom g, fun n _ hx ↦ hg n hx, hfg⟩
 
 /-- **The cellular approximation theorem for CW complexes** (Hatcher, Theorem 4.8). Every map of
@@ -139,38 +155,78 @@ theorem exists_isCellular_homotopic {C : Set X} [CWComplex C] {C' : Set Y} [CWCo
   obtain ⟨g, hg, hfg⟩ := exists_isCellular_homotopicRel f fun _ hx ↦ absurd hx (notMem_empty _)
   exact ⟨g, hg, hfg.homotopic⟩
 
+/-- One step of the cellular approximation relative to a subcomplex `A`. Let `F : X → Y` be cellular
+on `A`, and let `g` agree with `F` on `A` and carry the points of `X` in `skeletonLT univ n` into
+`skeletonLT univ n`. Then `g` is homotopic, relative to the union of `A` and `skeletonLT univ n`, to
+a map with the same properties for `n + 1`. -/
+private theorem exists_homotopicRel_eq_and_mem_skeletonLT_succ {X : Type u} {Y : Type v}
+    [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T2Space Y]
+    [CWComplex (univ : Set X)] [CWComplex (univ : Set Y)]
+    (A : CWComplex.Subcomplex (univ : Set X)) (F : C((univ : Set X), (univ : Set Y)))
+    (hF : ∀ (n : ℕ) (x : (univ : Set X)), x.val ∈ A → x.val ∈ skeletonLT (univ : Set X) n →
+      (F x).val ∈ skeletonLT (univ : Set Y) n)
+    (n : ℕ) (g : C((univ : Set X), (univ : Set Y)))
+    (hg : ∀ ⦃x : (univ : Set X)⦄, x.val ∈ @skeletonLT X _ _ univ A A.relCWComplex n →
+      (x.val ∈ A → g x = F x) ∧
+        (x.val ∈ skeletonLT (univ : Set X) n → (g x).val ∈ skeletonLT (univ : Set Y) n)) :
+    ∃ g' : C((univ : Set X), (univ : Set Y)),
+      g.HomotopicRel g' {x | x.val ∈ @skeletonLT X _ _ univ A A.relCWComplex n} ∧
+      ∀ ⦃x : (univ : Set X)⦄, x.val ∈ @skeletonLT X _ _ univ A A.relCWComplex (n + 1 : ℕ) →
+        (x.val ∈ A → g' x = F x) ∧ (x.val ∈ skeletonLT (univ : Set X) (n + 1 : ℕ) →
+          (g' x).val ∈ skeletonLT (univ : Set Y) (n + 1 : ℕ)) := by
+  -- The skeleta of `X` relative to `A` are the unions of `A` with the skeleta of `X`.
+  have hrel : (@skeletonLT X _ _ univ A A.relCWComplex n : Set X) =
+      (A : Set X) ∪ skeletonLT (univ : Set X) n := A.coe_skeletonLT_relCWComplex n
+  have hn : (n : ℕ∞) ≤ ((n + 1 : ℕ) : ℕ∞) := by exact_mod_cast n.le_succ
+  have hsucc : (skeletonLT (univ : Set Y) n : Set Y) ⊆
+      skeletonLT (univ : Set Y) ((n + 1 : ℕ) : ℕ∞) := skeletonLT_mono hn
+  obtain ⟨g', hgg', hg'⟩ := @exists_homotopicRel_forall_cellMap_mem_skeletonLT X _ _ univ A
+    A.relCWComplex Y _ _ univ ∅ _ n g fun j y hy ↦ by
+      have hx : (@cellMap X _ A univ A.relCWComplex n j y).val ∈ skeletonLT (univ : Set X) n :=
+        cellFrontier_subset_skeletonLT n (A.relCWComplexCellEquiv n j : cell (univ : Set X) n)
+          ((A.cellFrontier_relCWComplex n j).subset
+            ⟨y, hy, (@coe_cellMap_apply X _ A univ A.relCWComplex n j y).symm⟩)
+      exact hsucc ((hg (hrel.superset (.inr hx))).2 hx)
+  refine ⟨g', hgg', fun x hx ↦ ?_⟩
+  by_cases h : x.val ∈ @skeletonLT X _ _ univ A A.relCWComplex n
+  · rw [← hgg'.fst_eq_snd h]
+    refine ⟨(hg h).1, fun hx' ↦ ?_⟩
+    obtain hxA | hxn := hrel.subset h
+    · exact (hg h).1 hxA ▸ hF (n + 1) x hxA hx'
+    · exact hsucc ((hg h).2 hxn)
+  · refine ⟨fun hxA ↦ (h (hrel.superset (.inl hxA))).elim, fun _ ↦ ?_⟩
+    obtain hx | ⟨j, y, hy, hyx⟩ :=
+      (@mem_skeletonLT_succ_iff X _ A univ A.relCWComplex _ n _).1 hx
+    · exact (h hx).elim
+    · have hyx' : @cellMap X _ A univ A.relCWComplex n j
+          ⟨y, mem_closedBall_zero_iff.2 hy.le⟩ = x :=
+        Subtype.ext ((@coe_cellMap_apply X _ A univ A.relCWComplex n j _).trans hyx)
+      exact hyx' ▸ hg' j _
+
 /-- **The cellular approximation theorem for maps between spaces which are CW complexes, relative to
-a subcomplex.** Let `f : X → Y` be a map which carries a subcomplex `A` of `X` into the `0`-skeleton
-of `Y`. Then `f` is homotopic, relative to `A`, to a map carrying each skeleton of `X` into the
-skeleton of `Y` of the same dimension. For `A` a `0`-cell this is the approximation of based
-maps. -/
+a subcomplex** (Hatcher, Theorem 4.8). Let `f : X → Y` be a map which is cellular on a subcomplex
+`A` of `X`: it carries the points of `A` in each skeleton of `X` into the skeleton of `Y` of the
+same dimension. Then `f` is homotopic, relative to `A`, to a map carrying each skeleton of `X` into
+the skeleton of `Y` of the same dimension. -/
 theorem _root_.ContinuousMap.exists_homotopicRel_mapsTo_skeletonLT_univ {X : Type u} {Y : Type v}
     [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T2Space Y]
     [CWComplex (univ : Set X)] [CWComplex (univ : Set Y)] (f : C(X, Y))
-    (A : CWComplex.Subcomplex (univ : Set X)) (hA : MapsTo f A (skeletonLT (univ : Set Y) 1)) :
+    (A : CWComplex.Subcomplex (univ : Set X))
+    (hA : ∀ n : ℕ, MapsTo f (A ∩ skeletonLT (univ : Set X) n) (skeletonLT (univ : Set Y) n)) :
     ∃ g : C(X, Y), (∀ n : ℕ, MapsTo g (skeletonLT (univ : Set X) n) (skeletonLT (univ : Set Y) n)) ∧
       f.HomotopicRel g A := by
   let e : C(X, (univ : Set X)) := ⟨fun x ↦ ⟨x, mem_univ x⟩, by fun_prop⟩
   let e' : C((univ : Set Y), Y) := ContinuousMap.subtypeVal univ
-  -- Approximate `f` as a map from `X` relative to `A` to `Y` relative to its `0`-skeleton.
-  let B : CWComplex.Subcomplex (univ : Set Y) := skeletonLT univ 1
-  obtain ⟨g, hg, hfg⟩ := @exists_homotopicRel_forall_mapsTo_skeletonLT X _ _ univ A A.relCWComplex
-    (univ : Set Y) _
-    (fun n ↦ {y : (univ : Set Y) | (y : Y) ∈ @skeletonLT Y _ _ univ B B.relCWComplex n})
-    (fun n g hg ↦ @exists_homotopicRel_mapsTo_skeletonLT_succ X _ _ univ A A.relCWComplex
-      Y _ _ univ B B.relCWComplex n g hg)
-    (f.restrictPreimage univ) (fun x hx ↦
-      (B.coe_skeletonLT_relCWComplex _).superset (.inl (hA hx)))
-  refine ⟨e'.comp (g.comp e), fun n x hx ↦ ?_, ?_⟩
-  · cases n with
-    | zero => simp [CWComplex.skeletonLT_zero_eq_empty] at hx
-    | succ n =>
-      have hx' : x ∈ (@skeletonLT X _ _ univ A A.relCWComplex (n + 1 : ℕ) : Set X) := by
-        rw [A.coe_skeletonLT_relCWComplex]
-        exact .inr hx
-      have h := (B.coe_skeletonLT_relCWComplex _).subset (@hg (n + 1) ⟨x, mem_univ x⟩ hx')
-      exact h.elim (fun h ↦ skeletonLT_mono (by exact_mod_cast Nat.le_add_left 1 n) h) id
-  · exact (hfg.precomp e).comp_continuousMap e'
+  let F : C((univ : Set X), (univ : Set Y)) := f.restrictPreimage univ
+  -- Improve `f` one skeleton at a time, keeping its values on `A`.
+  obtain ⟨g, hg, hfg⟩ := @exists_homotopicRel_forall_mem_of_mem_skeletonLT X _ _ univ A
+    A.relCWComplex (univ : Set Y) _ (fun n x ↦ {y | (x.val ∈ A → y = F x) ∧
+      (x.val ∈ skeletonLT (univ : Set X) n → y.val ∈ skeletonLT (univ : Set Y) n)})
+    (exists_homotopicRel_eq_and_mem_skeletonLT_succ A F fun n _ hx hx' ↦ hA n ⟨hx, hx'⟩) F
+    fun x hx ↦ ⟨fun _ ↦ rfl, fun hx' ↦ hA 0 ⟨hx, hx'⟩⟩
+  exact ⟨e'.comp (g.comp e), fun n x hx ↦
+    (hg n ((A.coe_skeletonLT_relCWComplex n).superset (.inr hx))).2 hx,
+    (hfg.precomp e).comp_continuousMap e'⟩
 
 /-- **The cellular approximation theorem for maps between spaces which are CW complexes.** Every
 map `f : X → Y` is homotopic to a map carrying each skeleton of `X` into the skeleton of `Y` of the
@@ -181,7 +237,8 @@ theorem _root_.ContinuousMap.exists_homotopic_mapsTo_skeletonLT_univ {X : Type u
     [CWComplex (univ : Set Y)] (f : C(X, Y)) :
     ∃ g : C(X, Y), (∀ n : ℕ, MapsTo g (skeletonLT (univ : Set X) n) (skeletonLT (univ : Set Y) n)) ∧
       f.Homotopic g := by
-  obtain ⟨g, hg, hfg⟩ := f.exists_homotopicRel_mapsTo_skeletonLT_univ ⊥ fun _ hx ↦ by simp at hx
+  obtain ⟨g, hg, hfg⟩ := f.exists_homotopicRel_mapsTo_skeletonLT_univ ⊥
+    fun _ _ hx ↦ by simp at hx
   exact ⟨g, hg, hfg.homotopic⟩
 
 section Homotopies
