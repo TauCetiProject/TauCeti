@@ -31,7 +31,8 @@ Moreover:
   (`ContMDiffAt.density_sqrt`), so a strictly positive density gives a nowhere vanishing reference
   half-density;
 * on a chart overlap the preferred frames of the half-density line change by the square root of the
-  absolute Jacobian (`TauCeti.HalfDensityBundle.coordChangeL_trivializationAt`).
+  absolute Jacobian: this is `TauCeti.CharDensity.coordChangeL_trivializationAt` for the character
+  `TauCeti.sqrtAbsHom`.
 
 ## References
 
@@ -103,18 +104,5 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 half-densities on its tangent space. -/
 abbrev HalfDensityBundle (M : Type*) [TopologicalSpace M] [ChartedSpace H M] (x : M) :=
   HalfDensity (TangentSpace I x) (Module.finrank ℝ E)
-
-variable {I} in
-/-- **Change of preferred frame of the half-density line.** On the overlap of the charts at `α'` and
-at `α`, the change of the preferred frames of the half-density line of `M` from `α'` to `α` is
-multiplication by the square root of the absolute determinant of the tangent coordinate change from
-the chart at `α` to the chart at `α'`. -/
-theorem HalfDensityBundle.coordChangeL_trivializationAt [IsManifold I 1 M] {α α' x : M}
-    (hx : x ∈ (chartAt H α').source ∩ (chartAt H α).source) :
-    ((trivializationAt ℝ (HalfDensityBundle I M) α').coordChangeL ℝ
-        (trivializationAt ℝ (HalfDensityBundle I M) α) x : ℝ →L[ℝ] ℝ) =
-      √|(tangentCoordChange I α α' x).det| • ContinuousLinearMap.id ℝ ℝ := by
-  rw [← sqrtAbsHom_apply]
-  exact CharDensity.coordChangeL_trivializationAt sqrtAbsHom hx
 
 end TauCeti

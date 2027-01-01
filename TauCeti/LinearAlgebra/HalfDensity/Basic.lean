@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Density.Basic
-public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.LinearAlgebra.BilinearMap
+public import TauCeti.Analysis.Real.Sqrt.AbsHom
 
 /-!
 # Half-densities on real vector spaces
@@ -27,7 +26,7 @@ The space of half-densities is the positive square root of the space of densitie
 * the product of two half-densities is a density, bilinearly (`TauCeti.HalfDensity.mul`), and the
   square of a half-density is nonnegative;
 * a nonnegative density `ρ` is the square of the half-density `v ↦ √(ρ v)`
-  (`TauCeti.Density.sqrt`, `TauCeti.Density.mul_sqrt_self`);
+  (`TauCeti.Density.sqrt`, `TauCeti.Density.mul_self_sqrt`);
 * in top degree, half-densities with equal squares agree up to sign
   (`Module.Basis.halfDensity_mul_self_eq_mul_self_iff`).
 
@@ -48,20 +47,6 @@ public section
 
 namespace TauCeti
 
-/-- The multiplicative character `x ↦ √|x|` of the real numbers. -/
-noncomputable def sqrtAbsHom : ℝ →*₀ ℝ where
-  toFun x := √|x|
-  map_zero' := by rw [abs_zero, Real.sqrt_zero]
-  map_one' := by rw [abs_one, Real.sqrt_one]
-  map_mul' x y := by rw [abs_mul, Real.sqrt_mul (abs_nonneg x)]
-
-@[simp]
-theorem sqrtAbsHom_apply (x : ℝ) : sqrtAbsHom x = √|x| := (rfl)
-
-/-- The character `√|·|` is continuous. -/
-instance : Fact (ContinuousOn sqrtAbsHom {0}ᶜ) :=
-  ⟨(continuous_abs.sqrt.congr fun x ↦ (sqrtAbsHom_apply x).symm).continuousOn⟩
-
 /-- A top-dimensional half-density, expressed on `m`-tuples by the transformation law with the
 square root of the absolute determinant. The top-dimensional case has `m = Module.finrank ℝ V`.
 Values may be negative; positivity is not part of the carrier. -/
@@ -76,12 +61,6 @@ namespace HalfDensity
 theorem comp_apply (μ : HalfDensity V m) (T : V →ₗ[ℝ] V) (v : Fin m → V) :
     μ (T ∘ v) = √|LinearMap.det T| * μ v := by
   rw [CharDensity.comp_apply, sqrtAbsHom_apply]
-
-/-- A half-density evaluated on an arbitrary tuple is its value on a basis multiplied by the
-square root of the absolute determinant of that tuple. -/
-theorem apply_eq_sqrt_abs_det_mul (μ : HalfDensity V m) (b : Module.Basis (Fin m) ℝ V)
-    (v : Fin m → V) : μ v = √|b.det v| * μ b := by
-  rw [μ.apply_eq_char_det_mul b v, sqrtAbsHom_apply]
 
 /-! ### Products of half-densities -/
 
@@ -144,7 +123,7 @@ theorem sqrt_zero : (0 : Density V m).sqrt = 0 :=
 
 /-- A nonnegative density is the square of its square root. -/
 @[simp]
-theorem mul_sqrt_self {ρ : Density V m} (hρ : ∀ v, 0 ≤ ρ v) :
+theorem mul_self_sqrt {ρ : Density V m} (hρ : ∀ v, 0 ≤ ρ v) :
     HalfDensity.mul ρ.sqrt ρ.sqrt = ρ :=
   CharDensity.ext fun v ↦ by rw [HalfDensity.mul_apply, sqrt_apply, Real.mul_self_sqrt (hρ v)]
 

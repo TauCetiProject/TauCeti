@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.MeasureTheory.Function.MeasurableLogarithm
 
 /-!

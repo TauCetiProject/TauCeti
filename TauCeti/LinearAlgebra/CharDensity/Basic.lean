@@ -19,8 +19,8 @@ In geometric applications `m` is the dimension of `V`. The character `|·|` give
 
 Evaluation on a basis is a linear equivalence with ℝ. Its inverse sends a scalar `c`
 to `v ↦ χ (b.det v) * c`. The evaluation and change-of-basis formulas include dimension
-zero. In particular, a twisted density vanishes on dependent tuples in positive dimension,
-and it is determined by its value on any one basis.
+zero. In particular, a twisted density of degree `m` on a space with a basis of `m` vectors vanishes
+on linearly dependent `m`-tuples, and it is determined by its value on any one basis.
 
 Twisted densities are transported along linear equivalences by `LinearEquiv.mapCharDensity`, the
 analogue of `Orientation.map`; along an automorphism `f` the transport is scaling by `χ (det f)⁻¹`
@@ -269,6 +269,18 @@ theorem mapCharDensity_symm (e : V ≃ₗ[ℝ] V') :
     e.mapCharDensity.symm = (e.symm.mapCharDensity : CharDensity χ V' m ≃ₗ[ℝ] _) :=
   (rfl)
 
+/-- Transport along `e` and then along `e⁻¹` is the identity. -/
+@[simp]
+theorem mapCharDensity_symm_mapCharDensity (e : V ≃ₗ[ℝ] V') (μ : CharDensity χ V m) :
+    e.symm.mapCharDensity (e.mapCharDensity μ) = μ :=
+  e.mapCharDensity.symm_apply_apply μ
+
+/-- Transport along `e⁻¹` and then along `e` is the identity. -/
+@[simp]
+theorem mapCharDensity_mapCharDensity_symm (e : V ≃ₗ[ℝ] V') (μ : CharDensity χ V' m) :
+    e.mapCharDensity (e.symm.mapCharDensity μ) = μ :=
+  e.mapCharDensity.apply_symm_apply μ
+
 @[simp]
 theorem mapCharDensity_refl :
     (refl ℝ V).mapCharDensity = refl ℝ (CharDensity χ V m) :=
@@ -280,6 +292,7 @@ theorem mapCharDensity_trans (e : V ≃ₗ[ℝ] V') (e' : V' ≃ₗ[ℝ] V'') :
   (rfl)
 
 /-- Transport along a linear equivalence evaluates a twisted density on the transported basis. -/
+@[simp high]
 theorem mapCharDensity_apply_basis_map (e : V ≃ₗ[ℝ] V') (μ : CharDensity χ V m)
     (b : Module.Basis (Fin m) ℝ V) : e.mapCharDensity μ (b.map e) = μ b := by
   rw [mapCharDensity_apply]

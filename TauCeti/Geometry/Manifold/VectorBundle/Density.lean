@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Real.Sqrt.AbsHom
 public import TauCeti.LinearAlgebra.Density.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CharDensity
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CharDensity.Basic
-public import Mathlib.Algebra.Order.Ring.Abs
+public import TauCeti.Algebra.Order.Ring.AbsHom
 
 /-!
 # Densities on real vector spaces
@@ -34,10 +34,6 @@ The construction adapts Li Xuanji’s implementation in Tau Ceti PR #22145.
 public section
 
 namespace TauCeti
-
-@[simp]
-theorem absHom_apply {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (x : R) :
-    absHom x = |x| := rfl
 
 /-- A top-dimensional density, expressed on `m`-tuples by the absolute determinant
 transformation law. The top-dimensional case has `m = Module.finrank ℝ V`. Values may

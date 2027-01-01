@@ -11,16 +11,16 @@ import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 /-!
 # Sections along a bundle projection that are parallel along the fibres
 
-Let `p : V → M` be a vector bundle, `B` another vector bundle over `M` and `cov` a covariant
-derivative on `B`. A section `σ` of `B` along `p` assigns to `z : V` a vector of `B (p z)`; it is a
-section of the pullback bundle `p *ᵖ B`. On a tangent vector annihilated by the differential of the
-base map, covariant differentiation along that map does not depend on `cov`
-(`CovariantDerivative.alongMap_apply_of_mfderiv_eq_zero`): the Christoffel term vanishes. Since the
-fibres of `p` are vector spaces, a differentiable `σ` with vanishing covariant derivative on the
-vertical vectors `ker dp` is constant on each fibre, and conversely:
+Let `p : V → M` be a vector bundle, `B` a `C¹` vector bundle of finite rank over `M` and `cov` a
+covariant derivative on `B`. A section `σ` of `B` along `p` assigns to `z : V` a vector of
+`B (p z)`; it is a section of the pullback bundle `p *ᵖ B`. On a tangent vector annihilated by the
+differential of the base map, covariant differentiation along that map does not depend on `cov`
+(`CovariantDerivative.alongMap_apply_of_mfderiv_eq_zero`): the Christoffel term vanishes. Over `ℝ`
+or `ℂ`, since the fibres of `p` are vector spaces, a differentiable `σ` with vanishing covariant
+derivative on the vertical vectors `ker dp` is constant on each fibre, and conversely:
 
-* over `ℝ` or `ℂ`, a differentiable section `σ` along `p` is parallel on vertical vectors exactly
-  when it is the pullback `z ↦ s (p z)` of a section `s` of `B`
+* a differentiable section `σ` along `p` is parallel on vertical vectors exactly when it is the
+  pullback `z ↦ s (p z)` of a section `s` of `B`
   (`CovariantDerivative.forall_alongMap_proj_eq_zero_iff`);
 * for `n ≠ 0`, a `Cⁿ` section along `p` is parallel on vertical vectors exactly when it is the
   pullback of a `Cⁿ` section of `B`

@@ -33,7 +33,7 @@ density bundle of a product manifold with the external tensor product of the den
 its factors.
 
 The product is natural for the transport of densities along linear equivalences
-(`TauCeti.Density.map_prod_map`).
+(`LinearEquiv.mapCharDensity_prod_mapCharDensity`).
 
 The construction of the product through one choice of factor bases, and the proof that it does
 not depend on this choice, follow `Orientation.prod` in
@@ -170,7 +170,8 @@ private theorem ext_prod (m n : ℕ) {ρ ρ' : Density (V × W) k}
 
 /-- The product of densities is natural for transport along linear equivalences of the two
 factors. -/
-theorem map_prod_map (e : V ≃ₗ[ℝ] V') (f : W ≃ₗ[ℝ] W') (μ : Density V m) (ν : Density W n) :
+theorem _root_.LinearEquiv.mapCharDensity_prod_mapCharDensity (e : V ≃ₗ[ℝ] V') (f : W ≃ₗ[ℝ] W')
+    (μ : Density V m) (ν : Density W n) :
     prod (e.mapCharDensity μ) (f.mapCharDensity ν) =
       ((e.prodCongr f).mapCharDensity (μ.prod ν) : Density (V' × W') k) := by
   refine ext_prod m n (fun h ↦ ?_) fun b c h ↦ ?_
@@ -187,12 +188,12 @@ theorem map_prod_map (e : V ≃ₗ[ℝ] V') (f : W ≃ₗ[ℝ] W') (μ : Density
 
 /-- A product density evaluated on the image of a tuple under a product of linear equivalences is
 the product of the transported densities evaluated on that tuple. -/
-theorem prod_apply_prodCongr_comp (e : V' ≃ₗ[ℝ] V) (f : W' ≃ₗ[ℝ] W) (μ : Density V m)
-    (ν : Density W n) (u : Fin k → V' × W') :
+theorem _root_.LinearEquiv.density_prod_apply_prodCongr_comp (e : V' ≃ₗ[ℝ] V) (f : W' ≃ₗ[ℝ] W)
+    (μ : Density V m) (ν : Density W n) (u : Fin k → V' × W') :
     μ.prod ν (e.prodCongr f ∘ u) =
       prod (e.symm.mapCharDensity μ) (f.symm.mapCharDensity ν) u := by
-  rw [map_prod_map, LinearEquiv.mapCharDensity_apply, LinearEquiv.prodCongr_symm,
-    LinearEquiv.symm_symm, LinearEquiv.symm_symm]
+  rw [e.symm.mapCharDensity_prod_mapCharDensity, LinearEquiv.mapCharDensity_apply,
+    LinearEquiv.prodCongr_symm, LinearEquiv.symm_symm, LinearEquiv.symm_symm]
 
 /-! ### Bilinearity and the tensor product of density lines -/
 

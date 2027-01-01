@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.CharDensity.Topology
 public import Mathlib.Topology.VectorBundle.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Topology.VectorBundle.Trivialization.CoordChange
 
 /-!
 # The line bundle of twisted densities of a real vector bundle
@@ -39,37 +40,6 @@ variable {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace 
   [TopologicalSpace (TotalSpace F V)]
 
 namespace Bundle.Trivialization
-
-section Linear
-
-variable {R B F : Type*} [CommRing R] [TopologicalSpace B] [TopologicalSpace F] [AddCommGroup F]
-  [Module R F] {V : B → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module R (V x)]
-  [TopologicalSpace (TotalSpace F V)]
-
-/-- The frames that two linear trivializations pull back from one basis `b` of the model fibre
-differ by the determinant of the coordinate change: the determinant in the frame of `e` of the frame
-of `e'` is that of the coordinate change from `e'` to `e`. -/
-theorem det_map_linearEquivAt_symm (e e' : Trivialization F (π F V)) [e.IsLinear R] [e'.IsLinear R]
-    {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R F) {x : B}
-    (hx : x ∈ e.baseSet ∩ e'.baseSet) :
-    (b.map (e.linearEquivAt R x hx.1).symm).det (fun i ↦ e'.symm x (b i)) =
-      LinearMap.det ((e'.coordChangeL R e x : F →L[R] F) : F →ₗ[R] F) := by
-  have ht : (e.linearEquivAt R x hx.1 : V x → F) ∘ (fun i ↦ e'.symm x (b i)) =
-      ((e'.coordChangeL R e x : F →L[R] F) : F →ₗ[R] F) ∘ b := by
-    ext i
-    simp [Trivialization.coordChangeL_apply _ _ ⟨hx.2, hx.1⟩, Trivialization.linearEquivAt_apply]
-  rw [Module.Basis.det_map, LinearEquiv.symm_symm, ht, Module.Basis.det_comp, Module.Basis.det_self,
-    mul_one]
-
-/-- Coordinate changes between equal linear trivializations agree. The linearity instances of the
-two sides may differ syntactically, which prevents rewriting inside `coordChangeL`. -/
-theorem coordChangeL_congr {e₁ e₂ e₁' e₂' : Trivialization F (π F V)} [e₁.IsLinear R]
-    [e₂.IsLinear R] [e₁'.IsLinear R] [e₂'.IsLinear R] (h : e₁ = e₂) (h' : e₁' = e₂') (x : B) :
-    e₁.coordChangeL R e₁' x = e₂.coordChangeL R e₂' x := by
-  subst h h'
-  rfl
-
-end Linear
 
 variable (e e' : Trivialization F (π F V)) [e.IsLinear ℝ] [e'.IsLinear ℝ] (χ : ℝ →*₀ ℝ)
 
@@ -171,9 +141,6 @@ theorem continuousOn_charDensityCoordChange (hχ : ContinuousOn χ {0}ᶜ) :
 end Bundle.Trivialization
 
 namespace TauCeti
-
-/-- The character `|·|` of densities is continuous. -/
-instance : Fact (ContinuousOn (absHom : ℝ →*₀ ℝ) {0}ᶜ) := ⟨continuous_abs.continuousOn⟩
 
 namespace CharDensity
 

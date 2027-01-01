@@ -247,7 +247,7 @@ theorem prod_apply_trivializationAt_symm {p₀ p : M × N}
       Trivialization.symmL_apply (R := ℝ) _ h₂]
   -- Pull the inverse trivializations of the factors out of the product, then evaluate the product
   -- through the standard bases of `E` and `E'`.
-  rw [prod_apply, hframe, Density.prod_apply_prodCongr_comp,
+  rw [prod_apply, hframe, LinearEquiv.density_prod_apply_prodCongr_comp,
     Density.prod_apply_eq_abs_det_mul _ _ (finBasis ℝ E) (finBasis ℝ E') finrank_prod.symm, hA, hB]
   simp only [LinearEquiv.mapCharDensity_apply, LinearEquiv.symm_symm,
     ContinuousLinearEquiv.coe_toLinearEquiv, prodFrameConstant_def]
