@@ -63,7 +63,7 @@ attribute [local instance] CommAlgCat.baseScalarTower
 
 namespace PeriodicSystem
 
-open PresheafGroupoid
+open TauCeti.CategoryTheory.PresheafGroupoid
 
 variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
   [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]

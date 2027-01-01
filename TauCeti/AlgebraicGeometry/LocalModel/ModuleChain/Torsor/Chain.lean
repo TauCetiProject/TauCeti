@@ -56,7 +56,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory IsLocalRing Opposite TauCeti.IntegralOrder TensorProduct
+open CategoryTheory TauCeti.CategoryTheory IsLocalRing Opposite TauCeti.IntegralOrder TensorProduct
 
 universe u
 
@@ -151,6 +151,8 @@ variable (hJ : J ≤ CommAlgCat.fpqcTopology R) (hZ : CommAlgCat.zariskiTopology
 of `R`, is the sheaf of automorphisms of the standard chain over `R`. -/
 def autPointsSheafIso : HopfAlgebra.restrictScalarsPointsSheaf (k := O) R D.autHopfAlgebra hJ ≅
     PresheafGroupoid.autSheaf (D.standard R) (isSheaf_isoGroupoid hJ) :=
+  -- the sections of the sheaf of points over `A` are, with their group law, the points in `A` by
+  -- definition
   PresheafGroupoid.isoAutSheaf _ (fun X ↦ (autPointsBaseChangeEquiv hϖ X.unop.unop).toEquiv)
     (fun X g g' ↦ (map_mul (autPointsBaseChangeEquiv hϖ X.unop.unop) g g').trans (Iso.mul_def _ _))
     fun _ Y f x ↦ (congrArg (autPointsBaseChangeEquiv hϖ Y.unop.unop)

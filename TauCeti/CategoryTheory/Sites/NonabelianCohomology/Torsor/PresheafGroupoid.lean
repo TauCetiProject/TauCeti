@@ -13,8 +13,8 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Equivalen
 Let `C` be a category. Families of structures `P` over the objects of `C`, for instance modules over
 a ring `R`, regarded over all commutative `R`-algebras, come with presheaves of isomorphisms
 `X ↦ Isom(P|_X, Q|_X)`, which can be composed and inverted. This file records such data as a
-`CategoryTheory.PresheafGroupoid C ι`: a groupoid with a fixed type of objects `ι`, whose morphisms
-form presheaves of sets on `C`.
+`TauCeti.CategoryTheory.PresheafGroupoid C ι`: a groupoid with a fixed type of objects `ι`, whose
+morphisms form presheaves of sets on `C`.
 
 Suppose that the presheaves of isomorphisms are sheaves for a topology `J`. If `Q` is `J`-locally
 isomorphic to `P`, the sheaf `Isom(P, Q)` is a torsor under the sheaf of groups `Aut(P)`, where `g`
@@ -29,25 +29,25 @@ equivariant, so they glue to a global section which induces `f`.
 
 ## Main definitions
 
-* `CategoryTheory.PresheafGroupoid C ι`: a groupoid with objects `ι` enriched in presheaves of sets
-  on `C`. Its presheaves of isomorphisms are `𝓘.iso P Q`.
-* `CategoryTheory.PresheafGroupoid.IsSheaf 𝓘 J`: the presheaves of isomorphisms are sheaves. The
-  sheaves are then `isoSheaf h𝓘 P Q` and, as a sheaf of groups, `autSheaf h𝓘 P`.
-* `CategoryTheory.PresheafGroupoid.IsLocallyIso 𝓘 J P Q`: the objects `P` and `Q` are locally
-  isomorphic for `J`.
-* `CategoryTheory.PresheafGroupoid.isoAutSheaf`: the isomorphism of a sheaf of groups with `Aut(P)`
-  given by identifications of its sections with automorphisms of `P`.
-* `CategoryTheory.PresheafGroupoid.isoTorsor α h`: the torsor of isomorphisms.
+* `TauCeti.CategoryTheory.PresheafGroupoid C ι`: a groupoid with objects `ι` enriched in presheaves
+  of sets on `C`. Its presheaves of isomorphisms are `𝓘.iso P Q`.
+* `TauCeti.CategoryTheory.PresheafGroupoid.IsSheaf 𝓘 J`: the presheaves of isomorphisms are sheaves.
+  The sheaves are then `isoSheaf P Q h𝓘` and, as a sheaf of groups, `autSheaf P h𝓘`.
+* `TauCeti.CategoryTheory.PresheafGroupoid.IsLocallyIso 𝓘 J P Q`: the objects `P` and `Q` are
+  locally isomorphic for `J`.
+* `TauCeti.CategoryTheory.PresheafGroupoid.isoAutSheaf`: the isomorphism of a sheaf of groups with
+  `Aut(P)` given by identifications of its sections with automorphisms of `P`.
+* `TauCeti.CategoryTheory.PresheafGroupoid.isoTorsor α h`: the torsor of isomorphisms.
 
 ## Main results
 
-* `CategoryTheory.PresheafGroupoid.IsLocallyIso.refl`, `.symm`, `.trans`: being locally isomorphic
-  is an equivalence relation.
-* `CategoryTheory.PresheafGroupoid.isoTorsorHomEquiv`: the morphisms between the torsors of `Q` and
-  `Q'` are the global sections of `Isom(Q, Q')`.
-* `CategoryTheory.PresheafGroupoid.mk_isoTorsor_eq_mk_isoTorsor_iff` and
-  `CategoryTheory.PresheafGroupoid.mk_isoTorsor_eq_one_iff`: the class of the torsor determines `Q`
-  up to isomorphism, and it is trivial exactly when `P` and `Q` are isomorphic.
+* `TauCeti.CategoryTheory.PresheafGroupoid.IsLocallyIso.refl`, `.symm`, `.trans`: being locally
+  isomorphic is an equivalence relation.
+* `TauCeti.CategoryTheory.PresheafGroupoid.isoTorsorHomEquiv`: the morphisms between the torsors of
+  `Q` and `Q'` are the global sections of `Isom(Q, Q')`.
+* `TauCeti.CategoryTheory.PresheafGroupoid.mk_isoTorsor_eq_mk_isoTorsor_iff` and
+  `TauCeti.CategoryTheory.PresheafGroupoid.mk_isoTorsor_eq_one_iff`: the class of the torsor
+  determines `Q` up to isomorphism, and it is trivial exactly when `P` and `Q` are isomorphic.
 
 ## References
 
@@ -63,7 +63,7 @@ open CategoryTheory Opposite
 
 universe w v u t
 
-namespace CategoryTheory
+namespace TauCeti.CategoryTheory
 
 /-- A groupoid with type of objects `ι` enriched in presheaves of sets on `C`. For two objects `P`
 and `Q`, the sections of the presheaf `iso P Q` over `X` are the isomorphisms from `P` to `Q` over
@@ -297,8 +297,10 @@ def isoAutSheaf (e : ∀ X, G.obj.obj X ≃ (𝓘.iso P P).obj X)
     (hmap : ∀ ⦃X Y⦄ (f : X ⟶ Y) g, e Y (G.obj.map f g) = (𝓘.iso P P).map f (e X g)) :
     G ≅ autSheaf P h𝓘 :=
   (fullyFaithfulSheafToPresheaf J _).preimageIso <| NatIso.ofComponents
-    (fun X ↦ MulEquiv.toGrpIso (Y := (𝓘.autPresheaf P).obj X) { e X with map_mul' := hmul X })
-    fun f ↦ ConcreteCategory.hom_ext _ _ fun g ↦ hmap f g
+    (fun X ↦ MulEquiv.toGrpIso (Y := (𝓘.autPresheaf P).obj X)
+      { e X with map_mul' g g' := (hmul X g g').trans (𝓘.autPresheaf_mul _ _).symm })
+    fun f ↦ ConcreteCategory.hom_ext _ _ fun g ↦
+      (hmap f g).trans (𝓘.autPresheaf_map_apply f _).symm
 
 @[simp]
 theorem isoAutSheaf_hom_hom_app (e : ∀ X, G.obj.obj X ≃ (𝓘.iso P P).obj X)
@@ -327,7 +329,8 @@ def isoTorsor (h : 𝓘.IsLocallyIso J P Q) : Sheaf.Torsor G where
   sheaf := isoSheaf P Q h𝓘
   mulAction X :=
     { smul g e := 𝓘.trans (𝓘.symm (α.hom.hom.app X g)) e
-      -- the group operations of `𝓘.autPresheaf P` are `refl` and `trans` by definition
+      -- the group operations of `𝓘.autPresheaf P` are `refl` and `trans` by definition, here and
+      -- in `map_smul`, where the action is the one defined by `smul`
       one_smul e := (congrArg (𝓘.trans · e) <|
         (congrArg 𝓘.symm (map_one (α.hom.hom.app X).hom)).trans (𝓘.symm_refl P X)).trans
           (𝓘.refl_trans e)
@@ -337,14 +340,20 @@ def isoTorsor (h : 𝓘.IsLocallyIso J P Q) : Sheaf.Torsor G where
   map_smul X Y f g e := (𝓘.map_trans f _ e).trans <| congrArg (𝓘.trans · ((𝓘.iso P Q).map f e)) <|
     (𝓘.map_symm f _).trans (congrArg 𝓘.symm (NatTrans.naturality_apply α.hom.hom f g).symm)
   coversTop := 𝓘.isLocallyIso_iff.1 h
-  bijective X :=
-    let β : G.obj.obj X ≃ (𝓘.iso P P).obj X :=
-      (((sheafToPresheaf J _).mapIso α).app X).groupIsoToMulEquiv.toEquiv
-    (Equiv.prodCongrLeft fun e : (𝓘.iso P Q).obj X ↦ β.trans
-      { toFun g := 𝓘.trans (𝓘.symm g) e
-        invFun e' := 𝓘.trans e (𝓘.symm e')
-        left_inv g := by simp
-        right_inv e' := by simp [𝓘.trans_assoc] }).bijective
+  bijective X := by
+    have hinv (g : G.obj.obj X) : α.inv.hom.app X (α.hom.hom.app X g) = g := by
+      simp [← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
+        ← ObjectProperty.FullSubcategory.comp_hom]
+    have hhom (g : (autSheaf P h𝓘).obj.obj X) : α.hom.hom.app X (α.inv.hom.app X g) = g := by
+      simp [← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
+        ← ObjectProperty.FullSubcategory.comp_hom]
+    -- the action is defined above by `g • e = 𝓘.trans (𝓘.symm g) e`, where `g` is regarded as an
+    -- automorphism through `α`; the lemma `isoTorsor_smul` is not yet available
+    change Function.Bijective fun x : G.obj.obj X × (𝓘.iso P Q).obj X ↦
+      (𝓘.trans (𝓘.symm (α.hom.hom.app X x.1)) x.2, x.2)
+    exact Function.bijective_iff_has_inverse.2
+      ⟨fun x ↦ (α.inv.hom.app X (𝓘.trans x.2 (𝓘.symm x.1)), x.2),
+        fun x ↦ by simp [hinv], fun x ↦ by simp [hhom, 𝓘.trans_assoc]⟩
 
 @[simp]
 theorem isoTorsor_sheaf (h : 𝓘.IsLocallyIso J P Q) : (isoTorsor α h).sheaf = isoSheaf P Q h𝓘 :=
@@ -373,7 +382,7 @@ private def isoTorsorMap (h : 𝓘.IsLocallyIso J P Q) (h' : 𝓘.IsLocallyIso J
     app X := ↾fun φ : (𝓘.iso P Q).obj X ↦ 𝓘.trans φ (s.val X)
     naturality X Y f := ConcreteCategory.hom_ext _ _ fun φ ↦ by
       simp }⟩
-  map_smul X g φ := 𝓘.trans_assoc _ _ _
+  map_smul X g φ := by simp [𝓘.trans_assoc]
 
 private theorem isoTorsorMap_bijective (h : 𝓘.IsLocallyIso J P Q) (h' : 𝓘.IsLocallyIso J P Q') :
     Function.Bijective (isoTorsorMap α h h') := by
@@ -454,4 +463,4 @@ theorem mk_isoTorsor_eq_one_iff (h : 𝓘.IsLocallyIso J P Q) :
 
 end PresheafGroupoid
 
-end CategoryTheory
+end TauCeti.CategoryTheory

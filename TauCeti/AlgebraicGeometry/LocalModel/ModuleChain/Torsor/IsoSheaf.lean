@@ -33,8 +33,8 @@ An algebra `A` over the `O`-algebra `R` is regarded as an algebra over `O` throu
 ## Main definitions
 
 * `TauCeti.ELDatum.PeriodicSystem.isoGroupoid D R`: the periodic systems over `R` with the
-  presheaves `A ↦ Isom(A ⊗ P, A ⊗ Q)`, as a `CategoryTheory.PresheafGroupoid`. This gives the
-  sheaves of isomorphisms `PresheafGroupoid.isoSheaf`, the sheaves of groups
+  presheaves `A ↦ Isom(A ⊗ P, A ⊗ Q)`, as a `TauCeti.CategoryTheory.PresheafGroupoid`. This gives
+  the sheaves of isomorphisms `PresheafGroupoid.isoSheaf`, the sheaves of groups
   `PresheafGroupoid.autSheaf` and the torsors `PresheafGroupoid.isoTorsor`.
 * `TauCeti.ELDatum.PeriodicSystem.isoSectionsEquiv P Q`: the global sections of the presheaf of
   isomorphisms are the isomorphisms `P ≃ Q`.
@@ -56,7 +56,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Opposite TensorProduct
+open CategoryTheory TauCeti.CategoryTheory Opposite TensorProduct
 
 universe u w w'
 
@@ -222,9 +222,12 @@ end isoGroupoid
 the fpqc topology. -/
 theorem isSheaf_isoGroupoid {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
     (hJ : J ≤ CommAlgCat.fpqcTopology R) : (isoGroupoid D R).IsSheaf J :=
-  .anti hJ <| (isoGroupoid D R).isSheaf_iff.2 fun P Q _ _ hW a ha ↦
-    Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology (P := P) (Q := Q) hW a fun _ _ f g hf ↦
-      (Presieve.compatible_iff_sieveCompatible a).1 ha f g hf
+  .anti hJ <| (isoGroupoid D R).isSheaf_iff.2 fun P Q _ _ hW a ha ↦ by
+    obtain ⟨c, hc, hu⟩ := Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology (P := P) (Q := Q) hW a
+      fun _ _ f g hf ↦ ((Presieve.compatible_iff_sieveCompatible a).1 ha f g hf).trans
+        (isoGroupoid_iso_map_apply g.op (a f hf))
+    exact ⟨c, fun _ f hf ↦ (isoGroupoid_iso_map_apply f.op c).trans (hc f hf),
+      fun d hd ↦ hu d fun _ f hf ↦ (isoGroupoid_iso_map_apply f.op d).symm.trans (hd f hf)⟩
 
 /-- For an `R`-algebra `A` whose structure map has the inverse `g`, the isomorphisms `P ≃ Q` are the
 isomorphisms `A ⊗ P ≃ A ⊗ Q`. -/
@@ -243,6 +246,7 @@ private theorem mapAlgHom_isoEquivOfPoint {P Q : PeriodicSystem.{u, u} D R}
     {A A' : CommAlgCat.{u} R} (g : A →ₐ[R] R) (hg : (Algebra.ofId R A).comp g = .id R A)
     (f : A →ₐ[R] A') (e : P.Iso Q) :
     (isoEquivOfPoint P Q g hg e).mapAlgHom f = e.baseChange A' :=
+  -- `isoEquivOfPoint` maps `e` to `e.baseChange A` by definition
   e.mapAlgHom_baseChange f
 
 /-- **Global sections of the sheaf of isomorphisms.** They are the isomorphisms over `R`: an
@@ -258,9 +262,11 @@ def isoSectionsEquiv (P Q : PeriodicSystem.{u, u} D R) :
 @[simp]
 theorem isoSectionsEquiv_apply_val (P Q : PeriodicSystem.{u, u} D R) (e : P.Iso Q)
     (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
-    (isoSectionsEquiv P Q e).val X = e.baseChange X.unop.unop :=
-  -- the value over `A` is the restriction of the value over the initial `R`-algebra by definition
-  mapAlgHom_isoEquivOfPoint (A := .of R R) _ _ _ e
+    (isoSectionsEquiv P Q e).val X = e.baseChange X.unop.unop := by
+  -- the value over `A` is the restriction of the value over the initial `R`-algebra
+  rw [isoSectionsEquiv, Equiv.trans_apply, Limits.Types.isLimitEquivSections_apply,
+    Limits.coneOfDiagramInitial_π_app]
+  exact (isoGroupoid_iso_map_apply _ _).trans (mapAlgHom_isoEquivOfPoint (A := .of R R) _ _ _ e)
 
 /-- The isomorphism `P ≃ Q` given by a global section `s` has the values of `s` as its extensions of
 scalars. -/

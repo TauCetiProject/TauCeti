@@ -63,7 +63,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory IsLocalRing Opposite TauCeti.IntegralOrder TensorProduct
+open CategoryTheory TauCeti.CategoryTheory IsLocalRing Opposite TauCeti.IntegralOrder TensorProduct
 
 universe u
 
@@ -182,6 +182,8 @@ affine site of `R`, is the sheaf of automorphisms of the standard polarized chai
 def polarizedAutPointsSheafIso :
     HopfAlgebra.restrictScalarsPointsSheaf (k := O) R D.polarizedAutHopfAlgebra hJ ≅
       PresheafGroupoid.autSheaf (standard D R) (isSheaf_isoGroupoid hJ) :=
+  -- the sections of the sheaf of points over `A` are, with their group law, the points in `A` by
+  -- definition
   PresheafGroupoid.isoAutSheaf _
     (fun X ↦ (polarizedAutPointsBaseChangeEquiv hϖ X.unop.unop).toEquiv)
     (fun X g g' ↦ (map_mul (polarizedAutPointsBaseChangeEquiv hϖ X.unop.unop) g g').trans
