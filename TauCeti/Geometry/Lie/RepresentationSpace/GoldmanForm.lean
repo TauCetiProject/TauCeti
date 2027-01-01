@@ -87,13 +87,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f : M → SurfaceGroup.Orientable g 0 →* G}
 
 variable (B) in
-/-- The Polyakov–Wiegmann two-form of the evaluations of a family of representations at two elements
-of `S⁺(g, 0)`. -/
-private def evalForm (hf : ∀ γ, ContMDiff IM I ∞ fun x ↦ f x γ)
-    (γ δ : SurfaceGroup.Orientable g 0) : SmoothForm IM M ℝ 2 :=
-  polyakovWiegmannForm B (hf γ) (hf δ)
-
-variable (B) in
 /-- **Goldman's two-form** of a family `f` of representations of the closed surface group
 `S⁺(g, 0)` in a Lie group `G`, parametrized by a manifold `M`, whose evaluations `x ↦ f x γ` are
 smooth, for a bilinear form `B` on the Lie algebra of `G`. It is half the evaluation of the
@@ -106,8 +99,10 @@ def goldmanForm (hf : ∀ γ, ContMDiff IM I ∞ fun x ↦ f x γ) : SmoothForm 
     let q := PresentedGroup.mk {orientableRelator g 0} (orientableHandlePrefix g i)
     let a := SurfaceGroup.Orientable.a g 0 i
     let b := SurfaceGroup.Orientable.b g 0 i
-    (evalForm B hf (q * a⁻¹ * b⁻¹) a - evalForm B hf (q * a⁻¹) a +
-      (evalForm B hf (q * a⁻¹ * b⁻¹ * a) b - evalForm B hf (q * a⁻¹ * b⁻¹) b))
+    (polyakovWiegmannForm B (hf (q * a⁻¹ * b⁻¹)) (hf a) -
+        polyakovWiegmannForm B (hf (q * a⁻¹)) (hf a) +
+      (polyakovWiegmannForm B (hf (q * a⁻¹ * b⁻¹ * a)) (hf b) -
+        polyakovWiegmannForm B (hf (q * a⁻¹ * b⁻¹)) (hf b)))
 
 /-- The defining formula of Goldman's two-form, with `q` the product of the handles before the
 `i`-th one. -/
@@ -131,8 +126,8 @@ theorem mpullback_goldmanForm {EN : Type*} [NormedAddCommGroup EN] [NormedSpace 
     SmoothForm.mpullback φ hφ (goldmanForm B hf) =
       goldmanForm B (f := f ∘ φ) fun γ ↦ (hf γ).comp hφ := by
   have h (γ δ : SurfaceGroup.Orientable g 0) :
-      SmoothForm.mpullback φ hφ (evalForm B hf γ δ) =
-        evalForm B (f := f ∘ φ) (fun γ ↦ (hf γ).comp hφ) γ δ :=
+      SmoothForm.mpullback φ hφ (polyakovWiegmannForm B (hf γ) (hf δ)) =
+        polyakovWiegmannForm B ((hf γ).comp hφ) ((hf δ).comp hφ) :=
     mpullback_polyakovWiegmannForm _ _ hφ
   simp only [goldmanForm, map_smul, map_sum, map_add, map_sub, h]
 
@@ -144,7 +139,7 @@ theorem goldmanForm_conjAct_smul
     (hf' : ∀ γ, ContMDiff IM I ∞ fun x ↦ (k • f x) γ) :
     goldmanForm B (f := fun x ↦ k • f x) hf' = goldmanForm B hf := by
   have h (γ δ : SurfaceGroup.Orientable g 0) :
-      evalForm B (f := fun x ↦ k • f x) hf' γ δ = evalForm B hf γ δ :=
+      polyakovWiegmannForm B (hf' γ) (hf' δ) = polyakovWiegmannForm B (hf γ) (hf δ) :=
     polyakovWiegmannForm_conj hB (hf _) (hf _) (ConjAct.ofConjAct k) _ _
   simp only [goldmanForm, h]
 
@@ -155,7 +150,7 @@ theorem isClosed_goldmanForm [IsManifold IM 2 M]
   let χ (γ : SurfaceGroup.Orientable g 0) : SmoothForm IM M ℝ 3 :=
     SmoothForm.mpullback _ (hf γ) (cartanThreeForm B hB)
   have hd (γ δ : SurfaceGroup.Orientable g 0) :
-      mextDerivₗ IM 2 (evalForm B hf γ δ) = χ γ + χ δ - χ (γ * δ) := by
+      mextDerivₗ IM 2 (polyakovWiegmannForm B (hf γ) (hf δ)) = χ γ + χ δ - χ (γ * δ) := by
     refine (mextDerivₗ_polyakovWiegmannForm hB hBs _ _).trans (congrArg (χ γ + χ δ - ·) ?_)
     exact SmoothForm.mpullback_congr _ _ (funext fun y ↦ (map_mul (f y) γ δ).symm) _
   -- The increments of `χ` across the handles cancel, since the relator is trivial in `S⁺(g, 0)`.
@@ -206,8 +201,9 @@ theorem goldmanForm_apply (hB : Representation.IsInvariantForm (adjointRepresent
   let ρ : _root_.Representation ℝ (SurfaceGroup.Orientable g 0) (GroupLieAlgebra I G) :=
     (adjointRepresentation ℝ I G).comp (f x)
   let Ω := _root_.Representation.orientableCocyclesPairing ρ B
-  have heval (γ δ : SurfaceGroup.Orientable g 0) : (evalForm B hf γ δ).val x ![v, w] =
-      B (c γ) (ρ γ (c' δ)) - B (c' γ) (ρ γ (c δ)) := by
+  have heval (γ δ : SurfaceGroup.Orientable g 0) :
+      (polyakovWiegmannForm B (hf γ) (hf δ)).val x ![v, w] =
+        B (c γ) (ρ γ (c' δ)) - B (c' γ) (ρ γ (c δ)) := by
     simp only [hc, hc', ρ, MonoidHom.comp_apply, adjointRepresentation_apply]
     exact polyakovWiegmannForm_apply_eq_mulRightInvariantVectorFieldEquiv_symm hB _ _ x v w
   have hsymm : Ω c' c = -Ω c c' := by
