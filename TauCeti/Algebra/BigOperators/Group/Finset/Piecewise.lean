@@ -25,6 +25,9 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
   `2 • f k`) when `k ∈ s`, and leaves it unchanged otherwise.
 * `Finset.prod_comp_piecewise_const` / `Finset.sum_comp_piecewise_const`: the product of `f (v i)`
   over `s` after replacing the value `c` of `v` by `d` on a set of indices.
+* `Finset.exists_prod_map_eq` / `Finset.exists_sum_map_eq`: a product of terms `t (φ k) (a k)` over
+  `s`, as a product of terms `t i (d i)` over the image of `s` under the embedding `φ`, where `d`
+  has prescribed values outside the image.
 * `Finset.prod_prod_ite_mul_pow`: splits a weighted double product of two singleton-supported
   factors into one product per selected index, using `Finset.prod_comm` and `Finset.prod_ite_eq'`.
   The indices may coincide, and an index outside the outer finset contributes `1`.
@@ -97,6 +100,23 @@ theorem prod_comp_piecewise_const {ι α M : Type*} [DecidableEq ι] [DecidableE
     · have hi := mem_sdiff.mp hi
       rw [piecewise_eq_of_notMem _ _ _ hi.2, (mem_filter.mp hi.1).2]
     · rw [piecewise_eq_of_mem _ _ _ hi]
+
+/-- A product of terms `t (φ k) (a k)` over `k ∈ s`, for an embedding `φ`, as a product of terms
+`t i (d i)` over the image of `s`. The family `d` agrees with a given family `e` outside the
+image. -/
+@[to_additive /-- A sum of terms `t (φ k) (a k)` over `k ∈ s`, for an embedding `φ`, as a sum of
+terms `t i (d i)` over the image of `s`. The family `d` agrees with a given family `e` outside the
+image. -/]
+theorem exists_prod_map_eq {ι κ α M : Type*} [CommMonoid M] (s : Finset ι) (φ : ι ↪ κ) (a : ι → α)
+    (e : κ → α) (t : κ → α → M) :
+    ∃ d : κ → α, (∀ i ∉ s.map φ, d i = e i) ∧
+      ∏ i ∈ s.map φ, t i (d i) = ∏ k ∈ s, t (φ k) (a k) := by
+  classical
+  refine ⟨(s.map φ).piecewise (Function.extend φ a e) e, fun i hi ↦ piecewise_eq_of_notMem _ _ _ hi,
+    ?_⟩
+  rw [prod_map]
+  exact prod_congr rfl fun k hk ↦ by
+    rw [piecewise_eq_of_mem _ _ _ (mem_map_of_mem φ hk), φ.injective.extend_apply]
 
 /-- The double product of two weighted singleton-supported factors splits into one
 product for each selected index that belongs to `s`, even if the indices coincide. -/
