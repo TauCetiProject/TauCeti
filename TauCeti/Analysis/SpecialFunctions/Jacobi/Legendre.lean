@@ -31,6 +31,13 @@ identity descends to `ℚ` and from there maps to every `ℚ`-algebra (`Polynomi
 
 ## Main results
 
+* `Polynomial.add_two_mul_jacobi_zero_zero_succ_succ`: Bonnet's recurrence for the real
+  Legendre polynomials.
+* `Polynomial.one_sub_X_sq_mul_derivative_jacobi_zero_zero`,
+  `Polynomial.derivative_jacobi_zero_zero_succ` and
+  `Polynomial.two_mul_iterate_derivative_jacobi_zero_zero_succ`: relations between the
+  derivatives of consecutive real Legendre polynomials.
+
 * `Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp`: `Pₙ^{(0,0)} = P*ₙ((1 - X)/2)`.
 * `Polynomial.shiftedLegendre_map_eq_jacobi_comp`: `P*ₙ = Pₙ^{(0,0)}(1 - 2X)`.
 * `Polynomial.aeval_one_sub_div_two_shiftedLegendre`: `P*ₙ((1 - y)/2) = Pₙ^{(0,0)}(y)`,
@@ -145,6 +152,122 @@ theorem shiftedLegendre_succ_succ (n : ℕ) :
     exact_mod_cast (by positivity : (4 * (n + 1) * (n + 2) : ℕ) ≠ 0)
   refine mul_left_cancel₀ hne ?_
   linear_combination hJ
+
+/-- Bonnet's three-term recurrence for the Legendre polynomials. -/
+theorem add_two_mul_jacobi_zero_zero_succ_succ (n : ℕ) :
+    ((n : ℝ[X]) + 2) * jacobi (0 : ℝ) 0 (n + 2) =
+      (2 * (n : ℝ[X]) + 3) * X * jacobi (0 : ℝ) 0 (n + 1) -
+        ((n : ℝ[X]) + 1) * jacobi (0 : ℝ) 0 n := by
+  have h := congrArg (fun p : ℤ[X] =>
+    (p.map (Int.castRingHom ℝ)).comp (C (1 / 2 : ℝ) * (1 - X))) (shiftedLegendre_succ_succ n)
+  simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_add, Polynomial.map_natCast,
+    Polynomial.map_ofNat, Polynomial.map_one, Polynomial.map_X, sub_comp, mul_comp, add_comp,
+    natCast_comp, ofNat_comp, one_comp, X_comp] at h
+  have hJ (m : ℕ) : ((shiftedLegendre m).map (Int.castRingHom ℝ)).comp
+      (C (1 / 2 : ℝ) * (1 - X)) = jacobi (0 : ℝ) 0 m := by
+    rw [jacobi_zero_zero_eq_shiftedLegendre_comp]
+    simp
+  simp only [hJ] at h
+  have hh : (2 : ℝ[X]) * C (1 / 2 : ℝ) = 1 := by
+    rw [← C_ofNat 2, ← C_mul]
+    norm_num
+  linear_combination h -
+    (2 * (n : ℝ[X]) + 3) * (1 - X) * jacobi (0 : ℝ) 0 (n + 1) * hh
+
+private theorem jacobi_zero_zero_one_real : jacobi (0 : ℝ) 0 1 = X := by
+  rw [jacobi_one]
+  apply mul_left_cancel₀ (show (2 : ℝ[X]) ≠ 0 from two_ne_zero)
+  rw [Algebra.smul_def]
+  simp only [zero_add, add_zero, map_one]
+  have h2 : (2 : ℝ[X]) * algebraMap ℚ ℝ[X] (1 / 2) = 1 := by
+    rw [← map_ofNat (algebraMap ℚ ℝ[X]) 2, ← map_mul]
+    norm_num
+  rw [C_ofNat]
+  linear_combination (2 * (X - 1) : ℝ[X]) * h2
+
+private theorem jacobi_zero_zero_derivative_relations (n : ℕ) :
+    (1 - X ^ 2) * derivative (jacobi (0 : ℝ) 0 n) =
+        ((n : ℝ[X]) + 1) * (X * jacobi (0 : ℝ) 0 n - jacobi (0 : ℝ) 0 (n + 1)) ∧
+      derivative (jacobi (0 : ℝ) 0 (n + 1)) =
+        X * derivative (jacobi (0 : ℝ) 0 n) + ((n : ℝ[X]) + 1) * jacobi (0 : ℝ) 0 n := by
+  induction n with
+  | zero =>
+    simp only [zero_add, jacobi_zero, jacobi_zero_zero_one_real, derivative_one, derivative_X,
+      Nat.cast_zero, mul_zero]
+    constructor <;> ring
+  | succ n ih =>
+    obtain ⟨hA, hB⟩ := ih
+    have hR := add_two_mul_jacobi_zero_zero_succ_succ n
+    have hn2 : ((n : ℝ[X]) + 2) ≠ 0 := by
+      intro h
+      have := congrArg (Polynomial.eval (0 : ℝ)) h
+      simp only [eval_add, eval_natCast, eval_ofNat, eval_zero] at this
+      linarith [Nat.cast_nonneg (α := ℝ) n]
+    have hX : (1 - X ^ 2 : ℝ[X]) ≠ 0 := by
+      intro h
+      have := congrArg (Polynomial.eval (0 : ℝ)) h
+      simp at this
+    have hD : (1 - X ^ 2) * derivative (jacobi (0 : ℝ) 0 (n + 1)) =
+        ((n : ℝ[X]) + 1) * (jacobi (0 : ℝ) 0 n - X * jacobi (0 : ℝ) 0 (n + 1)) := by
+      rw [hB]
+      linear_combination X * hA
+    have hE : X * derivative (jacobi (0 : ℝ) 0 (n + 1)) - derivative (jacobi (0 : ℝ) 0 n) =
+        ((n : ℝ[X]) + 1) * jacobi (0 : ℝ) 0 (n + 1) := by
+      apply mul_left_cancel₀ hX
+      linear_combination X * hD - hA
+    have hdR := congrArg derivative hR
+    simp only [derivative_mul, derivative_add, derivative_sub, derivative_X,
+      derivative_natCast, derivative_ofNat, derivative_one, zero_mul, mul_zero, zero_add, add_zero,
+      mul_one] at hdR
+    constructor
+    · apply mul_left_cancel₀ hn2
+      simp only [Nat.cast_succ]
+      linear_combination ((n : ℝ[X]) + 2) * hD + ((n : ℝ[X]) + 2) * hR
+    · apply mul_left_cancel₀ hn2
+      simp only [Nat.cast_succ]
+      linear_combination hdR + ((n : ℝ[X]) + 1) * hE
+
+/-- The identity `(1 - X ^ 2) Pₙ′ = (n + 1) (X Pₙ - Pₙ₊₁)` for the Legendre polynomials. -/
+theorem one_sub_X_sq_mul_derivative_jacobi_zero_zero (n : ℕ) :
+    (1 - X ^ 2) * derivative (jacobi (0 : ℝ) 0 n) =
+      ((n : ℝ[X]) + 1) * (X * jacobi (0 : ℝ) 0 n - jacobi (0 : ℝ) 0 (n + 1)) :=
+  (jacobi_zero_zero_derivative_relations n).1
+
+/-- The derivative of the next Legendre polynomial: `Pₙ₊₁′ = X Pₙ′ + (n + 1) Pₙ`. -/
+theorem derivative_jacobi_zero_zero_succ (n : ℕ) :
+    derivative (jacobi (0 : ℝ) 0 (n + 1)) =
+      X * derivative (jacobi (0 : ℝ) 0 n) + ((n : ℝ[X]) + 1) * jacobi (0 : ℝ) 0 n :=
+  (jacobi_zero_zero_derivative_relations n).2
+
+/-- The higher derivatives of consecutive Legendre polynomials: `2 (n + 1) Pₙ₊₁⁽ᵏ⁺¹⁾` equals
+`2 (n + k + 2) X Pₙ⁽ᵏ⁺¹⁾ + (n + k + 2) (n + k + 1) Pₙ⁽ᵏ⁾ - (1 - X²) Pₙ⁽ᵏ⁺²⁾`. -/
+theorem two_mul_iterate_derivative_jacobi_zero_zero_succ (n k : ℕ) :
+    2 * ((n : ℝ[X]) + 1) * derivative^[k + 1] (jacobi (0 : ℝ) 0 (n + 1)) =
+      2 * ((n : ℝ[X]) + (k : ℝ[X]) + 2) * X * derivative^[k + 1] (jacobi (0 : ℝ) 0 n) +
+        ((n : ℝ[X]) + (k : ℝ[X]) + 2) * ((n : ℝ[X]) + (k : ℝ[X]) + 1) *
+          derivative^[k] (jacobi (0 : ℝ) 0 n) -
+        (1 - X ^ 2) * derivative^[k + 2] (jacobi (0 : ℝ) 0 n) := by
+  induction k with
+  | zero =>
+    have hA := one_sub_X_sq_mul_derivative_jacobi_zero_zero n
+    have hB := derivative_jacobi_zero_zero_succ n
+    have hd := congrArg derivative hA
+    simp only [derivative_mul, derivative_add, derivative_sub, derivative_pow, derivative_X,
+      derivative_natCast, derivative_one, zero_mul, zero_add, add_zero,
+      one_mul, mul_one, Nat.cast_ofNat] at hd
+    simp only [zero_add, Function.iterate_succ_apply', Function.iterate_zero, id_eq,
+      Nat.cast_zero, add_zero]
+    rw [C_ofNat] at hd
+    linear_combination hd + ((n : ℝ[X]) + 1) * hB
+  | succ k ih =>
+    have hd := congrArg derivative ih
+    simp only [derivative_mul, derivative_add, derivative_sub, derivative_pow, derivative_X,
+      derivative_natCast, derivative_ofNat, derivative_one, zero_mul, mul_zero, zero_add, add_zero,
+      mul_one, Nat.cast_ofNat] at hd
+    simp only [Function.iterate_succ_apply'] at hd ⊢
+    push_cast
+    rw [C_ofNat] at hd
+    linear_combination hd
 
 end Polynomial
 
