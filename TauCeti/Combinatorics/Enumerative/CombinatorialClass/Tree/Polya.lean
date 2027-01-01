@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Multiset
 public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Tree
 public import TauCeti.Combinatorics.SimpleGraph.Acyclic.CommonRoot
 import TauCeti.Data.Multiset.Fintype
-import Mathlib.Data.Multiset.Basic
 import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
@@ -68,8 +67,7 @@ private theorem childrenMk_attachRoot {U : Type*} [Finite U] {H : SimpleGraph U}
     (φ : attachRoot G r ≃g H) (hφ : φ none = x) :
     childrenMk H x hH = Finset.univ.val.map (fun i ↦ rootedTrees.mk (G i) (r i) (hG i)) := by
   let := Fintype.ofFinite (H.induce ({x}ᶜ : Set U)).ConnectedComponent
-  obtain ⟨E, hE⟩ :=
-    exists_equiv_components_of_attachRoot_iso hH (fun i ↦ (hG i).connected.preconnected) φ hφ
+  obtain ⟨E, hE⟩ := hH.exists_equiv_components_of_attachRoot_iso φ hφ
   symm
   apply Multiset.map_univ_val_eq_of_equiv E
   intro i
@@ -105,7 +103,6 @@ private theorem rootedTreeChildren_mk_eq_childrenMk {V : Type*} [Finite V] (G : 
 /-- Deleting the root r of a finite rooted tree G gives one child for each connected component
 of the graph induced on the remaining vertices. Each child is that component, rooted at the
 unique neighbour of r that it contains. -/
-@[simp]
 theorem rootedTreeChildren_mk {V : Type*} [Finite V] (G : SimpleGraph V) (r : V)
     (hG : G.IsTree) [Fintype (G.induce ({r}ᶜ : Set V)).ConnectedComponent] :
     rootedTreeChildren (rootedTrees.mk G r hG) =
@@ -118,12 +115,14 @@ theorem rootedTreeChildren_mk {V : Type*} [Finite V] (G : SimpleGraph V) (r : V)
 
 /-- Deleting the common root of a finite family of finite rooted trees, attached to their
 roots, gives back the classes of the members. -/
+@[simp]
 theorem rootedTreeChildren_mk_attachRoot {ι : Type*} [Fintype ι] {V : ι → Type*}
-    [∀ i, Finite (V i)] (G : ∀ i, SimpleGraph (V i)) (r : ∀ i, V i) (hG : ∀ i, (G i).IsTree) :
-    rootedTreeChildren (rootedTrees.mk (attachRoot G r) none (isTree_attachRoot G r hG)) =
-      Finset.univ.val.map fun i ↦ rootedTrees.mk (G i) (r i) (hG i) := by
+    [∀ i, Finite (V i)] (G : ∀ i, SimpleGraph (V i)) (r : ∀ i, V i)
+    (h : (attachRoot G r).IsTree) :
+    rootedTreeChildren (rootedTrees.mk (attachRoot G r) none h) =
+      Finset.univ.val.map fun i ↦ rootedTrees.mk (G i) (r i) (h.of_attachRoot i) := by
   rw [rootedTreeChildren_mk_eq_childrenMk]
-  exact childrenMk_attachRoot _ hG Iso.refl rfl
+  exact childrenMk_attachRoot _ (h.of_attachRoot) Iso.refl rfl
 
 private theorem size_childrenMk {V : Type*} [Finite V] (G : SimpleGraph V) (r : V)
     (hG : G.IsTree) : rootedTrees.mset.size (childrenMk G r hG) + 1 = Nat.card V := by
@@ -220,7 +219,7 @@ theorem msetRootedTreesEquivRootedTrees_symm_apply (t : rootedTrees.Carrier) :
 
 /-- Attaching a new common root to the subtrees below the root of a rooted tree recovers that
 tree. -/
-@[simp]
+@[simp↓]
 theorem msetRootedTreesEquivRootedTrees_rootedTreeChildren (t : rootedTrees.Carrier) :
     msetRootedTreesEquivRootedTrees (rootedTreeChildren t) = t :=
   (Equiv.ofBijective rootedTreeChildren rootedTreeChildren_bijective).symm_apply_apply t
@@ -236,7 +235,7 @@ theorem msetRootedTreesEquivRootedTrees_map_mk {ι : Type*} [Fintype ι] {V : ι
       (rootedTrees.mk (attachRoot G r) none (isTree_attachRoot G r hG)) =
       Finset.univ.val.map fun i ↦ rootedTrees.mk (G i) (r i) (hG i) := by
     rw [msetRootedTreesEquivRootedTrees_symm_apply]
-    exact rootedTreeChildren_mk_attachRoot G r hG
+    exact rootedTreeChildren_mk_attachRoot G r (isTree_attachRoot G r hG)
   exact ((Equiv.symm_apply_eq _).1 h).symm
 
 /-- Attaching a new common root to a multiset of rooted trees adds one vertex. -/

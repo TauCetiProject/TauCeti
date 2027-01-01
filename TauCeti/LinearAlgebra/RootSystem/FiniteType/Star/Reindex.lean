@@ -297,7 +297,8 @@ theorem exists_equiv_forall_eq_starCartanMatrix_of_isTree_of_isSimplyLaced [Deci
   let q (i : Fin 3) : ↑(ConnectedComponent.supp (eC i)) := htree.cutRoot c (eC i)
   have hcn (i : Fin 3) : G.Adj c (q i).val.val := htree.cutRoot_adj c (eC i)
   have hqdeg (i : Fin 3) : (eC i).toSimpleGraph.degree (q i) ≤ 1 := by
-    exact degree_toSimpleGraph_le_one_of_adj_branch c hdeg (huniq _) (hcn i) (eC i) (q i).property
+    exact degree_toSimpleGraph_le_one_of_adj_branch c hdeg (huniq _) (hcn i) (eC i)
+      ((ConnectedComponent.mem_supp_iff _ _).1 (q i).property)
   let f (i : Fin 3) : (eC i).toSimpleGraph ≃g
       pathGraph (Nat.card ↑(ConnectedComponent.supp (eC i))) := by
     exact Classical.choose

@@ -163,6 +163,7 @@ noncomputable def _root_.SimpleGraph.IsTree.cutRoot (hG : G.IsTree) (r : V)
       (E.apply_symm_apply c)⟩
 
 /-- The root of each component left after deleting a vertex is adjacent to the deleted vertex. -/
+@[simp]
 theorem _root_.SimpleGraph.IsTree.cutRoot_adj (hG : G.IsTree) (r : V)
     (c : (G.induce ({r}ᶜ : Set V)).ConnectedComponent) :
     G.Adj r (SimpleGraph.IsTree.cutRoot hG r c).val.val :=

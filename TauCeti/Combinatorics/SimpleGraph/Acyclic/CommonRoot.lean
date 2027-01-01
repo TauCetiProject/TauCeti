@@ -9,16 +9,14 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.BranchComponents
 public import TauCeti.Combinatorics.SimpleGraph.Sum
 public import TauCeti.Logic.Equiv.Sigma
-import Mathlib.Data.Fintype.Option
-import Mathlib.Basic.Finite.Sum
-import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Attaching and deleting a common root of a tree
 
-Adding a new vertex and joining it to a chosen vertex of each tree in a finite family gives a
-tree. Conversely, every tree is obtained in this way from the connected components left after
-deleting one of its vertices.
+Adding a new vertex and joining it to a chosen vertex of each tree in an arbitrary family gives
+a tree. Conversely, every tree is obtained by attaching a common root to the possibly infinite
+family of connected components left after deleting one of its vertices.
 
 ## Main definitions
 
@@ -29,9 +27,8 @@ deleting one of its vertices.
 
 ## Main results
 
-* `SimpleGraph.isTree_attachRoot`: a common root attached to a finite family of finite trees
-  gives a tree.
-* `SimpleGraph.exists_equiv_components_of_attachRoot_iso`: deleting the common root leaves
+* `SimpleGraph.isTree_attachRoot`: attaching a common root to any family of trees gives a tree.
+* `SimpleGraph.IsTree.exists_equiv_components_of_attachRoot_iso`: deleting the common root leaves
   the members of the family as the remaining components.
 * `SimpleGraph.IsTree.exists_attachRoot_iso`: a tree is obtained by attaching a common root to
   the components left after deleting any one of its vertices.
@@ -101,71 +98,112 @@ def attachRootIncl (i : ι) : G i →g attachRoot G r where
 theorem attachRootIncl_apply (i : ι) (v : V i) : attachRootIncl G r i v = some ⟨i, v⟩ :=
   (rfl)
 
-/-- A common root attached to a finite family of finite graphs gives at most as many edges as
-the members have in total, plus one for each member. -/
-private theorem card_edgeSet_attachRoot_le [Finite ι] [∀ i, Finite (V i)] :
-    Nat.card (attachRoot G r).edgeSet ≤ Nat.card ((Σ i, (G i).edgeSet) ⊕ ι) := by
-  classical
-  let F : ((Σ i, (G i).edgeSet) ⊕ ι) → Sym2 (Option (Σ i, V i)) :=
-    Sum.elim (fun x ↦ Sym2.map (fun v ↦ some ⟨x.1, v⟩) x.2.val)
-      (fun i ↦ s(none, some ⟨i, r i⟩))
-  have hF : ∀ e ∈ (attachRoot G r).edgeSet, e ∈ Set.range F := by
-    intro e
-    refine Sym2.ind (fun x y h => ?_) e
-    rw [mem_edgeSet] at h
-    rcases x with _ | x <;> rcases y with _ | y
-    · exact ((attachRoot G r).irrefl h).elim
-    · rcases y with ⟨i, v⟩
-      have hv : v = r i := (attachRoot_adj_none_some G r _).1 h
-      subst hv
-      exact ⟨.inr i, rfl⟩
-    · rcases x with ⟨i, v⟩
-      have hv : v = r i := (attachRoot_adj_some_none G r _).1 h
-      subst hv
-      exact ⟨.inr i, Sym2.eq_swap⟩
-    · obtain ⟨i, hi⟩ := iSup_adj.1 ((attachRoot_adj_some_some G r _ _).1 h)
-      obtain ⟨a, b, hab, rfl, rfl⟩ := (map_adj _ _ _ _).1 hi
-      exact ⟨.inl ⟨i, ⟨s(a, b), hab⟩⟩, rfl⟩
-  -- Finite vertex types give finitely many edges.
-  have : ∀ i, Finite (G i).edgeSet := fun i ↦ inferInstance
-  have : Finite (Σ i, (G i).edgeSet) := @Finite.instSigma _ _ _ (fun i ↦ inferInstance)
-  have : Finite ((Σ i, (G i).edgeSet) ⊕ ι) := inferInstance
-  let f := fun x : (attachRoot G r).edgeSet ↦ (hF x.val x.property).choose
-  apply Nat.card_le_card_of_injective f
-  intro x y hxy
-  apply Subtype.ext
-  rw [← (hF x.val x.property).choose_spec, ← (hF y.val y.property).choose_spec]
-  exact congrArg F hxy
+private theorem preconnected_of_attachRoot (h : (attachRoot G r).Preconnected) (i : ι) :
+    (G i).Preconnected := by
+  let p : Option (Σ j, V j) → Prop
+    | none => True
+    | some ⟨j, v⟩ => (G j).Reachable (r j) v
+  have hp : ∀ a b, (attachRoot G r).Adj a b → p a = p b := by
+    rintro (_ | ⟨j, v⟩) (_ | ⟨k, w⟩) hadj
+    · rfl
+    · have hw : w = r k := (attachRoot_adj_none_some G r _).1 hadj
+      subst w
+      exact propext ⟨fun _ ↦ .refl _, fun _ ↦ trivial⟩
+    · have hv : v = r j := (attachRoot_adj_some_none G r _).1 hadj
+      subst v
+      exact propext ⟨fun _ ↦ trivial, fun _ ↦ .refl _⟩
+    · have hjk : j = k := fst_eq_of_reachable_iSup_map_sigmaMk G
+        ((attachRoot_adj_some_some G r _ _).1 hadj).reachable
+      subst k
+      have hvw := ((iSup_map_sigmaMk_adj G j v w).1
+        ((attachRoot_adj_some_some G r _ _).1 hadj)).reachable
+      exact propext ⟨fun hv ↦ hv.trans hvw, fun hw ↦ hw.trans hvw.symm⟩
+  have hroot (v : V i) : (G i).Reachable (r i) v := by
+    have hr : (attachRoot G r).Reachable none (some ⟨i, v⟩) := h none _
+    have heq : p none = p (some ⟨i, v⟩) := by
+      exact hr.apply_eq_apply (f := p) (fun a b ha ↦ hp a b ha)
+    have hv : p (some ⟨i, v⟩) := Eq.mp heq trivial
+    exact hv
+  exact fun v w ↦ (hroot v).symm.trans (hroot w)
 
-/-- Attaching a new common root to the chosen roots of a finite family of finite trees gives a
-tree. -/
-theorem isTree_attachRoot [Finite ι] [∀ i, Finite (V i)] (hG : ∀ i, (G i).IsTree) :
-    (attachRoot G r).IsTree := by
-  classical
-  let := Fintype.ofFinite ι
-  -- Every vertex is reachable from the common root through the root of its own tree.
+private theorem adj_none_some_of_connected_le_attachRoot {K : SimpleGraph (Option (Σ i, V i))}
+    (hK : K.Connected) (hle : K ≤ attachRoot G r) (i : ι) :
+    K.Adj none (some ⟨i, r i⟩) := by
+  by_contra hn
+  let p : Option (Σ j, V j) → Prop := fun a ↦ a.map Sigma.fst = some i
+  have hnone (a : Σ j, V j) (ha : K.Adj none (some a)) : p none = p (some a) := by
+    obtain ⟨j, v⟩ := a
+    have hv : v = r j := (attachRoot_adj_none_some G r _).1 (hle ha)
+    subst v
+    have hji : j ≠ i := by
+      rintro rfl
+      exact hn ha
+    simp [p, hji]
+  have hp : ∀ a b, K.Adj a b → p a = p b := by
+    rintro (_ | a) (_ | b) hab
+    · rfl
+    · exact hnone b hab
+    · exact (hnone a hab.symm).symm
+    · have hfst := fst_eq_of_reachable_iSup_map_sigmaMk G
+        ((attachRoot_adj_some_some G r _ _).1 (hle hab)).reachable
+      simp only [p, Option.map_some, hfst]
+  have hr : K.Reachable none (some ⟨i, r i⟩) := hK.preconnected none _
+  have heq : p none = p (some ⟨i, r i⟩) := by
+    exact hr.apply_eq_apply (f := p) (fun a b ha ↦ hp a b ha)
+  simp [p] at heq
+
+/-- Attaching a new common root to the chosen roots of an arbitrary family of trees gives
+a tree. -/
+theorem isTree_attachRoot (hG : ∀ i, (G i).IsTree) : (attachRoot G r).IsTree := by
   have hreach : ∀ x, (attachRoot G r).Reachable none x := by
     rintro (_ | ⟨i, v⟩)
     · exact .refl _
-    · have h : (attachRoot G r).Adj none (some ⟨i, r i⟩) :=
-        (attachRoot_adj_none_some G r _).2 rfl
-      exact h.reachable.trans
+    · exact ((attachRoot_adj_none_some G r ⟨i, r i⟩).2 rfl).reachable.trans
         (((hG i).connected.preconnected (r i) v).map (attachRootIncl G r i))
   have hconn : (attachRoot G r).Connected :=
     { preconnected := fun x y ↦ (hreach x).symm.trans (hreach y), nonempty := ⟨none⟩ }
-  -- A connected graph with at most one fewer edge than vertices is a tree.
-  refine isTree_iff_connected_and_card.2
-    ⟨hconn, le_antisymm ?_ hconn.card_vert_le_card_edgeSet_add_one⟩
-  have hcard := card_edgeSet_attachRoot_le G r
-  have hsum : Nat.card ((Σ i, (G i).edgeSet) ⊕ ι) = Nat.card (Σ i, V i) := by
-    rw [Nat.card_sum, Nat.card_sigma, Nat.card_sigma, Nat.card_eq_fintype_card (α := ι)]
-    rw [← Finset.card_univ, Finset.card_eq_sum_ones, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ (isTree_iff_connected_and_card.1 (hG i)).2
-  rw [hsum] at hcard
-  rw [Finite.card_option]
-  omega
+  refine isTree_iff_minimal_connected.2 ⟨hconn, ?_⟩
+  intro K hK hKG
+  let F (i : ι) := SimpleGraph.comap (fun v : V i ↦ some ⟨i, v⟩) K
+  have hKF : K ≤ attachRoot F r := by
+    rintro (_ | ⟨i, v⟩) (_ | ⟨j, w⟩) h
+    · exact (K.irrefl h).elim
+    · exact (attachRoot_adj_none_some F r _).2 ((attachRoot_adj_none_some G r _).1 (hKG h))
+    · exact (attachRoot_adj_some_none F r _).2 ((attachRoot_adj_some_none G r _).1 (hKG h))
+    · have hij : i = j := fst_eq_of_reachable_iSup_map_sigmaMk G
+        ((attachRoot_adj_some_some G r _ _).1 (hKG h)).reachable
+      subst j
+      exact (attachRoot_adj_some_some F r _ _).2 ((iSup_map_sigmaMk_adj F i v w).2 h)
+  have hF (i : ι) : G i ≤ F i := by
+    apply (isTree_iff_minimal_connected.1 (hG i)).2
+    · exact {
+        preconnected := preconnected_of_attachRoot F r (hK.preconnected.mono hKF) i
+        nonempty := ⟨r i⟩ }
+    · intro v w h
+      exact (iSup_map_sigmaMk_adj G i v w).1 ((attachRoot_adj_some_some G r _ _).1 (hKG h))
+  rintro (_ | ⟨i, v⟩) (_ | ⟨j, w⟩) hadj
+  · exact ((attachRoot G r).irrefl hadj).elim
+  · have hw : w = r j := (attachRoot_adj_none_some G r _).1 hadj
+    subst w
+    exact adj_none_some_of_connected_le_attachRoot G r hK hKG j
+  · have hv : v = r i := (attachRoot_adj_some_none G r _).1 hadj
+    subst v
+    exact (adj_none_some_of_connected_le_attachRoot G r hK hKG i).symm
+  · have hij : i = j := fst_eq_of_reachable_iSup_map_sigmaMk G
+      ((attachRoot_adj_some_some G r _ _).1 hadj).reachable
+    subst j
+    exact hF i ((iSup_map_sigmaMk_adj G i v w).1 ((attachRoot_adj_some_some G r _ _).1 hadj))
 
 variable {G r}
+
+/-- If attaching a common root gives a tree, each member is itself a tree. -/
+theorem IsTree.of_attachRoot (h : (attachRoot G r).IsTree) (i : ι) : (G i).IsTree where
+  connected :=
+    { preconnected := preconnected_of_attachRoot G r h.connected.preconnected i
+      nonempty := ⟨r i⟩ }
+  isAcyclic := h.isAcyclic.comap (attachRootIncl G r i) fun _ _ he ↦
+    (Function.Embedding.sigmaMk i).injective (Option.some.inj he)
+
 variable {κ : Type*} {W : κ → Type*}
 
 private theorem attachRootCongr_adj {H : ∀ k, SimpleGraph (W k)} {s : ∀ k, W k}
@@ -266,14 +304,8 @@ private theorem deleteIso_mem (hG : ∀ i, (G i).Preconnected) (φ : attachRoot 
 private theorem fst_eq_of_deleteIso_reachable (φ : attachRoot G r ≃g H) (hφ : φ none = x)
     {y z : Σ i, V i}
     (h : (H.induce ({x}ᶜ : Set U)).Reachable (deleteIso φ hφ y) (deleteIso φ hφ z)) :
-    y.1 = z.1 := by
-  -- Transport the walk back along the isomorphism; each fiber is separate.
-  have hb := fst_eq_of_reachable_iSup_map_sigmaMk G (h.map (deleteIso φ hφ).symm.toHom)
-  have hy : (deleteIso φ hφ).symm.toHom (deleteIso φ hφ y) = y :=
-    (deleteIso φ hφ).symm_apply_apply y
-  have hz : (deleteIso φ hφ).symm.toHom (deleteIso φ hφ z) = z :=
-    (deleteIso φ hφ).symm_apply_apply z
-  rwa [hy, hz] at hb
+    y.1 = z.1 :=
+  fst_eq_of_reachable_iSup_map_sigmaMk G (Iso.reachable_iff.mp h)
 
 -- The connected components left after deleting `x` are indexed by the members of the family.
 private noncomputable def componentsEquiv (hG : ∀ i, (G i).Preconnected)
@@ -284,25 +316,19 @@ private noncomputable def componentsEquiv (hG : ∀ i, (G i).Preconnected)
     ⟨fun _ _ h ↦ fst_eq_of_deleteIso_reachable φ hφ (ConnectedComponent.eq.1 h), fun c ↦ by
       obtain ⟨v, hv⟩ := c.nonempty_supp
       obtain ⟨⟨i, a⟩, rfl⟩ := (deleteIso φ hφ).surjective v
-      exact ⟨i, (deleteIso_mem hG φ hφ i a).symm.trans hv⟩⟩
+      have hi := (ConnectedComponent.mem_supp_iff _ _).1 (deleteIso_mem hG φ hφ i a)
+      exact ⟨i, hi.symm.trans ((ConnectedComponent.mem_supp_iff _ _).1 hv)⟩⟩
 
 -- Each fiber is matched with the vertices of the component it determines.
 private noncomputable def fiberEquiv (hG : ∀ i, (G i).Preconnected) (φ : attachRoot G r ≃g H)
     (hφ : φ none = x) (i : ι) : V i ≃ componentsEquiv hG φ hφ i :=
-  Equiv.ofBijective (fun v ↦ ⟨deleteIso φ hφ ⟨i, v⟩, deleteIso_mem hG φ hφ i v⟩) (by
-    constructor
-    · intro a b h
-      exact eq_of_heq
-        (Sigma.mk.inj_iff.1 ((deleteIso φ hφ).injective (congrArg Subtype.val h))).2
-    · intro v
-      obtain ⟨⟨j, a⟩, ha⟩ := (deleteIso φ hφ).surjective v.val
-      have hj : j = i := by
-        apply fst_eq_of_deleteIso_reachable φ hφ (y := ⟨j, a⟩) (z := ⟨i, r i⟩)
-        apply ConnectedComponent.eq.1
-        rw [ha]
-        exact (ConnectedComponent.mem_supp_iff _ _).1 v.property
-      subst hj
-      exact ⟨a, Subtype.ext ha⟩)
+  (Equiv.sigmaSubtype i).symm.trans <| (deleteIso φ hφ).toEquiv.subtypeEquiv fun ⟨j, v⟩ ↦ by
+    change j = i ↔ deleteIso φ hφ ⟨j, v⟩ ∈ (componentsEquiv hG φ hφ i).supp
+    have hj : (H.induce ({x}ᶜ : Set U)).connectedComponentMk (deleteIso φ hφ ⟨j, v⟩) =
+        componentsEquiv hG φ hφ j :=
+      (ConnectedComponent.mem_supp_iff _ _).1 (deleteIso_mem hG φ hφ j v)
+    rw [ConnectedComponent.mem_supp_iff, hj]
+    exact (componentsEquiv hG φ hφ).injective.eq_iff.symm
 
 private theorem fiberEquiv_apply (hG : ∀ i, (G i).Preconnected) (φ : attachRoot G r ≃g H)
     (hφ : φ none = x) (i : ι) (v : V i) :
@@ -325,11 +351,13 @@ private theorem fiberIso_apply (hG : ∀ i, (G i).Preconnected) (φ : attachRoot
 /-- If a tree H is isomorphic to the graph obtained by attaching a common root to a family of
 connected graphs, with the common root sent to x, then deleting x leaves components that are
 rooted-isomorphic to the members of the family. -/
-theorem exists_equiv_components_of_attachRoot_iso (hH : H.IsTree)
-    (hG : ∀ i, (G i).Preconnected) (φ : attachRoot G r ≃g H) (hφ : φ none = x) :
+theorem IsTree.exists_equiv_components_of_attachRoot_iso (hH : H.IsTree)
+    (φ : attachRoot G r ≃g H) (hφ : φ none = x) :
     ∃ E : ι ≃ (H.induce ({x}ᶜ : Set U)).ConnectedComponent,
       ∀ i, ∃ ψ : G i ≃g (E i).toSimpleGraph,
         ψ (r i) = SimpleGraph.IsTree.cutRoot hH x (E i) := by
+  have hG := preconnected_of_attachRoot G r
+    (φ.preconnected_iff.mpr hH.connected.preconnected)
   refine ⟨componentsEquiv hG φ hφ, fun i ↦ ⟨fiberIso hG φ hφ i, ?_⟩⟩
   apply SimpleGraph.IsTree.cutRoot_unique
   -- The chosen root of each member is joined to the common root.
@@ -362,14 +390,14 @@ theorem IsTree.exists_attachRoot_iso (hH : H.IsTree) (x : U) :
         exact ConnectedComponent.connectedComponentMk_eq_of_adj hcut
       subst hcd
       rw [iSup_map_sigmaMk_adj]
-      exact hcut
+      exact (c.toSimpleGraph_adj v.property w.property).2 hcut
     · intro h
       have hcd : c = d := by
         by_contra hne
         exact not_adj_iSup_map_sigmaMk_of_fst_ne _ hne h
       subst hcd
       rw [iSup_map_sigmaMk_adj] at h
-      exact induce_adj.1 h
+      exact induce_adj.1 ((c.toSimpleGraph_adj v.property w.property).1 h)
 
 end Delete
 
