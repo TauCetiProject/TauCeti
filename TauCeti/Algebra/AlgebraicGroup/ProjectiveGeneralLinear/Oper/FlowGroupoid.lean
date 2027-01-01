@@ -125,15 +125,27 @@ theorem operFlowArrow_comp (ξ η : CompletedDifferential Unit k) {x y z : S⸨X
     rw [gauge_operFlowArrow, ← gauge_cotangentOperArrow_comp, IsomonodromyGroupoid.gauge_comp,
       IsomonodromyGroupoid.gauge_comp, gauge_operFlowArrow, gauge_operFlowArrow]
 
+-- In the next two lemmas `no_index` is needed for the same reason as in `gauge_cotangentOperArrow`.
+-- Without it `simp` does not apply them.
 variable {r} in
 /-- The arrow of `-ξ` is the inverse of the arrow of `ξ`. -/
 @[simp]
 theorem inv_operFlowArrow (ξ : CompletedDifferential Unit k) {x y : S⸨X⸩}
     (h : operFlow r e ξ x = y) :
-    inv (operFlowArrow he ξ h) = operFlowArrow he (-ξ) (h ▸ operFlow_neg_operFlow r ξ x he) :=
+    inv (C := no_index _) (X := no_index _) (Y := no_index _) (operFlowArrow he ξ h) =
+      operFlowArrow he (-ξ) (h ▸ operFlow_neg_operFlow r ξ x he) :=
   IsIso.inv_eq_of_hom_inv_id <| IsomonodromyGroupoid.hom_ext <| by
     rw [operFlowArrow_comp, gauge_operFlowArrow]
     simp
+
+/-- The inverse of the arrow of `ξ` to its endpoint is the arrow of `-ξ` back to the source. This is
+`TauCeti.ProjectiveGeneralLinear.inv_operFlowArrow` in the form to which
+`TauCeti.ProjectiveGeneralLinear.operFlowArrow_rfl` simplifies its left side. -/
+@[simp]
+theorem inv_cotangentOperArrow (ξ : CompletedDifferential Unit k) (x : S⸨X⸩) :
+    inv (C := no_index _) (X := no_index _) (Y := no_index _) (cotangentOperArrow r ξ x he) =
+      operFlowArrow he (-ξ) (operFlow_neg_operFlow r ξ x he) := by
+  rw [← operFlowArrow_rfl, inv_operFlowArrow]
 
 /-- The commutator path of the arrows of `ξ`, for the scalar `e`, and of `η`, for the scalar `f`, in
 terms of inverses: its third and fourth steps are the inverses of the arrows of `ξ` and `η` which

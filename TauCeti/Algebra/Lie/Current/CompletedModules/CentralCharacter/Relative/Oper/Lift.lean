@@ -146,10 +146,14 @@ abbrev isomonodromyOperCharacter {S : Type v} [CommRing S] [Algebra K S]
     Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] S :=
   specialLinearTwoOperCharacter h ((IsomonodromyGroupoid.objEquiv _ _).symm p)
 
+-- `no_index` is needed for the same reason as in
+-- `TauCeti.ProjectiveGeneralLinear.gauge_cotangentOperArrow`. Without it `simp` does not apply the
+-- lemma.
 /-- The central character of the oper with coordinate `x` is `χ_x`. -/
 @[simp]
 theorem isomonodromyOperCharacter_objEquiv {S : Type v} [CommRing S] [Algebra K S] (x : S⸨X⸩) :
-    isomonodromyOperCharacter hΦ hΦs h (IsomonodromyGroupoid.objEquiv _ _ x) =
+    isomonodromyOperCharacter hΦ hΦs h
+        (IsomonodromyGroupoid.objEquiv (H := no_index _) _ (no_index _) x) =
       specialLinearTwoOperCharacter h x := by
   rw [isomonodromyOperCharacter, Equiv.symm_apply_apply]
 

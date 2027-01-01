@@ -38,6 +38,8 @@ restriction along `1 + (e * f) • F` is equivariant for the correction `h ↦ �
 
 All of them are in the namespace `TauCeti.derivationLieAlgebra`.
 
+* `leftLinearMixedRestriction_μₗ` and `leftLinearMixedRestriction_δₗ`: the lineators are those of
+  the composite of the four restrictions.
 * `leftLinearMixedRestriction_μₗ_twistElem` and `leftLinearMixedRestriction_δₗ_twistElem`: the
   lineators are multiplication by `1 - (e * f) • (a h)⁻¹ (β h)` and `1 + (e * f) • (a h)⁻¹ (β h)`.
 * `isLeftLinear_mixedRestrictionIso_hom`: the compositor from restriction along
@@ -98,6 +100,23 @@ theorem leftLinearMixedRestriction_μₗ (d : Discrete H) (M : ModuleCat.{v} B) 
       letI := leftLinearInverseRestrictScalarsFirstOrder.{v} he ha hb
       letI := leftLinearInverseRestrictScalarsFirstOrder.{v} hf ha hc
       μₗ (ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv e he D).toRingHom ⋙
+        ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv f hf E).toRingHom ⋙
+        ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv e he D).symm.toRingHom ⋙
+        ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv f hf E).symm.toRingHom) d M :=
+  (rfl)
+
+/-- The oplax lineators of the mixed restriction are those of the composite of the four restrictions
+of scalars. -/
+theorem leftLinearMixedRestriction_δₗ (d : Discrete H) (M : ModuleCat.{v} B) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    -- The two equivariant structures are introduced separately, as for the lax lineators.
+    (letI := leftLinearMixedRestriction.{v} he hf ha hb hc;
+      δₗ (mixedRestriction.{v} he hf D E) d M) =
+      letI := leftLinearRestrictScalarsFirstOrder.{v} he ha hb
+      letI := leftLinearRestrictScalarsFirstOrder.{v} hf ha hc
+      letI := leftLinearInverseRestrictScalarsFirstOrder.{v} he ha hb
+      letI := leftLinearInverseRestrictScalarsFirstOrder.{v} hf ha hc
+      δₗ (ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv e he D).toRingHom ⋙
         ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv f hf E).toRingHom ⋙
         ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv e he D).symm.toRingHom ⋙
         ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv f hf E).symm.toRingHom) d M :=
