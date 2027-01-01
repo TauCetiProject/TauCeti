@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 public import TauCeti.MeasureTheory.Integral.Dilation
+public import TauCeti.MeasureTheory.Integral.KernelAverage
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import Mathlib.MeasureTheory.Group.Integral
@@ -75,7 +76,8 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
   integral `∫ y, k(y) • f(· - y) dμ(y)` of translates; `TauCeti.convolutionLp_eq_addConvolutionL`
   is the resulting identification with the translate-integral operator `TauCeti.convolutionLp`.
 * `TauCeti.convolutionLp`: convolution with a real kernel as a continuous linear operator on
-  `Lᵖ`; it is zero when the kernel is not integrable.
+  `Lᵖ`, the kernel average `TauCeti.kernelAverageL` of the translations
+  (`TauCeti.convolutionLp_eq_kernelAverageL`); it is zero when the kernel is not integrable.
 * `TauCeti.convolutionLp_apply`: the defining `Lᵖ`-valued Bochner integral.
 * `TauCeti.norm_convolutionLp_le`: Young's inequality `‖k ⋆ f‖_p ≤ ‖k‖₁ ‖f‖_p`.
 * `TauCeti.convolutionLp_convolution`: `(k₁ ⋆ k₂) ⋆ f = k₁ ⋆ (k₂ ⋆ f)`.
@@ -304,10 +306,11 @@ variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace �
   [FiniteDimensional ℝ E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-open scoped Classical in
 /-- Convolution with a real kernel `k`, as a continuous linear operator on `Lᵖ` for `p < ∞`:
 for integrable `k` it sends `f` to the `Lᵖ`-valued Bochner integral `∫ y, k y • f(· - y) dμ`
-(`TauCeti.convolutionLp_apply`). It is defined to be zero when `k` is not integrable.
+(`TauCeti.convolutionLp_apply`). It is the kernel average `TauCeti.kernelAverageL` of the
+translations `y ↦ f(· - y)`, a strongly continuous family of linear isometries of `Lᵖ`, against
+`k`, and in particular it is zero when `k` is not integrable.
 
 As with `MeasureTheory.integral`, completeness of `F` is not part of the definition: the
 Bochner integral vanishes unless `Lᵖ(μ; F)` is complete, so the operator is the advertised
@@ -315,87 +318,62 @@ convolution precisely when `F` is a Banach space. Its norm is at most `∫ ‖k�
 (`TauCeti.norm_convolutionLp_le`). -/
 def convolutionLp (hp : p ≠ ∞) (k : E → ℝ) (μ : Measure E) [μ.IsAddHaarMeasure] :
     Lp F p μ →L[ℝ] Lp F p μ :=
-  if hk : Integrable k μ then
-    LinearMap.mkContinuous
-      { toFun f := ∫ y, k y • μ.translateLp p (-y) f ∂μ
-        map_add' f g := by
-          simp only [map_add, smul_add]
-          exact integral_add (integrable_smul_translateLp hp hk f)
-            (integrable_smul_translateLp hp hk g)
-        map_smul' c f := by
-          simp only [map_smul, smul_comm _ c, integral_smul, RingHom.id_apply] }
-      (∫ y, ‖k y‖ ∂μ) fun f ↦ by
-        refine (norm_integral_le_of_norm_le (hk.norm.mul_const ‖f‖) (ae_of_all _ fun y ↦ ?_)).trans
-          (integral_mul_const _ _).le
-        rw [norm_smul, LinearIsometryEquiv.norm_map]
-  else 0
+  kernelAverageL k μ (fun y ↦ μ.translateLp p (-y))
+    fun f ↦ (Measure.continuous_translateLp hp f).comp continuous_neg
+
+/-- Convolution on `Lᵖ` is the kernel average of the translations `y ↦ f(· - y)` against the
+kernel. -/
+theorem convolutionLp_eq_kernelAverageL (hp : p ≠ ∞) (k : E → ℝ) :
+    convolutionLp (F := F) hp k μ =
+      kernelAverageL (F := Lp F p μ) k μ (fun y ↦ μ.translateLp p (-y))
+        fun f ↦ (Measure.continuous_translateLp hp f).comp continuous_neg :=
+  (rfl)
 
 /-- The defining `Lᵖ`-valued Bochner integral of convolution with an integrable kernel. -/
 theorem convolutionLp_apply (hp : p ≠ ∞) {k : E → ℝ} (hk : Integrable k μ) (f : Lp F p μ) :
-    convolutionLp hp k μ f = ∫ y, k y • μ.translateLp p (-y) f ∂μ := by
-  simp only [convolutionLp, hk, ↓reduceDIte, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
-    AddHom.coe_mk]
+    convolutionLp hp k μ f = ∫ y, k y • μ.translateLp p (-y) f ∂μ :=
+  kernelAverageL_apply hk _ _ f
 
 /-- Convolution with a non-integrable kernel is the zero operator by convention. -/
 theorem convolutionLp_of_not_integrable (hp : p ≠ ∞) {k : E → ℝ} (hk : ¬Integrable k μ) :
-    convolutionLp (F := F) hp k μ = 0 := by
-  simp only [convolutionLp, hk, ↓reduceDIte]
+    convolutionLp (F := F) hp k μ = 0 :=
+  kernelAverageL_of_not_integrable hk _ _
 
 /-- **Young's inequality** for convolution with an integrable kernel:
 `‖k ⋆ f‖_p ≤ ‖k‖₁ ‖f‖_p` for `1 ≤ p < ∞`, as a bound on the operator norm. -/
 theorem norm_convolutionLp_le (hp : p ≠ ∞) (k : E → ℝ) :
     ‖convolutionLp (F := F) hp k μ‖ ≤ ∫ y, ‖k y‖ ∂μ := by
-  by_cases hk : Integrable k μ
-  · simp only [convolutionLp, hk, ↓reduceDIte]
-    exact LinearMap.mkContinuous_norm_le _ (integral_nonneg fun _ ↦ norm_nonneg _) _
-  · rw [convolutionLp_of_not_integrable hp hk, norm_zero]
-    exact integral_nonneg fun _ ↦ norm_nonneg _
+  simp only [Real.norm_eq_abs]
+  exact norm_kernelAverageL_le k μ _ _
 
 /-- Convolution on `Lᵖ` is additive in the integrable kernel. -/
 theorem convolutionLp_add (hp : p ≠ ∞) {k₁ k₂ : E → ℝ} (hk₁ : Integrable k₁ μ)
     (hk₂ : Integrable k₂ μ) :
-    convolutionLp (F := F) hp (k₁ + k₂) μ = convolutionLp hp k₁ μ + convolutionLp hp k₂ μ := by
-  ext1 f
-  rw [add_apply, convolutionLp_apply hp (hk₁.add hk₂), convolutionLp_apply hp hk₁,
-    convolutionLp_apply hp hk₂, ← integral_add (integrable_smul_translateLp hp hk₁ f)
-      (integrable_smul_translateLp hp hk₂ f)]
-  simp only [Pi.add_apply, add_smul]
+    convolutionLp (F := F) hp (k₁ + k₂) μ = convolutionLp hp k₁ μ + convolutionLp hp k₂ μ :=
+  kernelAverageL_add hk₁ hk₂ _ _
 
 /-- Convolution on `Lᵖ` with the zero kernel is the zero operator. -/
 @[simp]
-theorem convolutionLp_zero (hp : p ≠ ∞) : convolutionLp (F := F) hp (0 : E → ℝ) μ = 0 := by
-  ext1 f
-  simp [convolutionLp_apply hp (integrable_zero E ℝ μ)]
+theorem convolutionLp_zero (hp : p ≠ ∞) : convolutionLp (F := F) hp (0 : E → ℝ) μ = 0 :=
+  kernelAverageL_zero μ _ _
 
 /-- Convolution on `Lᵖ` is homogeneous in the kernel. -/
 @[simp]
 theorem convolutionLp_smul (hp : p ≠ ∞) (c : ℝ) (k : E → ℝ) :
-    convolutionLp (F := F) hp (c • k) μ = c • convolutionLp hp k μ := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · ext1 f
-    simp
-  by_cases hk : Integrable k μ
-  · ext1 f
-    rw [smul_apply, convolutionLp_apply hp (hk.smul c), convolutionLp_apply hp hk,
-      ← integral_smul]
-    simp only [Pi.smul_apply, smul_eq_mul, mul_smul]
-  · have hck : ¬Integrable (c • k) μ := by rwa [integrable_smul_iff hc]
-    rw [convolutionLp_of_not_integrable hp hk, convolutionLp_of_not_integrable hp hck]
-    exact (smul_zero (A := Lp F p μ →L[ℝ] Lp F p μ) c).symm
+    convolutionLp (F := F) hp (c • k) μ = c • convolutionLp hp k μ :=
+  ext fun f ↦ kernelAverageL_smul_apply c k μ _ _ f
 
 /-- Convolution on `Lᵖ` with the negated kernel is the negated operator. -/
 @[simp]
 theorem convolutionLp_neg (hp : p ≠ ∞) (k : E → ℝ) :
-    convolutionLp (F := F) hp (-k) μ = -convolutionLp hp k μ := by
-  rw [← neg_one_smul ℝ k, convolutionLp_smul]
-  ext1 f
-  simp
+    convolutionLp (F := F) hp (-k) μ = -convolutionLp hp k μ :=
+  kernelAverageL_neg k μ _ _
 
 /-- Convolution on `Lᵖ` turns differences of integrable kernels into differences of operators. -/
 theorem convolutionLp_sub (hp : p ≠ ∞) {k₁ k₂ : E → ℝ} (hk₁ : Integrable k₁ μ)
     (hk₂ : Integrable k₂ μ) :
-    convolutionLp (F := F) hp (k₁ - k₂) μ = convolutionLp hp k₁ μ - convolutionLp hp k₂ μ := by
-  rw [sub_eq_add_neg, convolutionLp_add hp hk₁ hk₂.neg, convolutionLp_neg, ← sub_eq_add_neg]
+    convolutionLp (F := F) hp (k₁ - k₂) μ = convolutionLp hp k₁ μ - convolutionLp hp k₂ μ :=
+  kernelAverageL_sub hk₁ hk₂ _ _
 
 /-- **Associativity of convolution on `Lᵖ`.** For integrable kernels `k₁` and `k₂`, convolving
 an `Lᵖ` function with `k₁ ⋆ k₂` is convolving it with `k₂` and then with `k₁`. When `Lᵖ(μ; F)` is
@@ -464,19 +442,12 @@ theorem adjoint_convolutionLp {H : Type*} [NormedAddCommGroup H] [InnerProductSp
     [CompleteSpace H] (k : E → ℝ) :
     adjoint (convolutionLp (F := H) (p := 2) ENNReal.ofNat_ne_top k μ) =
       convolutionLp (p := 2) ENNReal.ofNat_ne_top (fun y ↦ k (-y)) μ := by
-  by_cases hk : Integrable k μ
-  swap
-  · rw [convolutionLp_of_not_integrable _ hk,
-      convolutionLp_of_not_integrable _ fun h ↦ hk (by simpa using h.comp_neg), map_zero]
   refine ((eq_adjoint_iff _ _).2 fun f g ↦ ?_).symm
-  rw [convolutionLp_apply _ hk, convolutionLp_apply _ hk.comp_neg, real_inner_comm,
-    ← integral_inner (integrable_smul_translateLp ENNReal.ofNat_ne_top hk.comp_neg f),
-    ← integral_inner (integrable_smul_translateLp ENNReal.ofNat_ne_top hk g),
-    ← integral_neg_eq_self]
-  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+  rw [convolutionLp_eq_kernelAverageL, convolutionLp_eq_kernelAverageL]
   -- The adjoint of translation by `y` is translation by `-y`.
-  simp only [neg_neg, real_inner_smul_right]
-  rw [real_inner_comm, ← Measure.translateLp_symm, LinearIsometryEquiv.inner_map_eq_flip]
+  simpa only [neg_neg] using inner_kernelAverageL_left (fun y ↦ k (-y)) μ _
+    (fun f ↦ (Measure.continuous_translateLp ENNReal.ofNat_ne_top f).comp continuous_neg)
+    (fun y f g ↦ by rw [LinearIsometryEquiv.inner_map_eq_flip, Measure.translateLp_symm]) f g
 
 /-- On a set `s` of finite measure, the convolution integrand `(x, y) ↦ k(y) • f(x - y)` of an
 integrable kernel `k` and an `Lᵖ` function `f` is integrable: `∫_s ‖f(x - y)‖ dx` is bounded
@@ -643,11 +614,8 @@ theorem _root_.ContinuousLinearMap.map_convolutionLp {G : Type*} [NormedAddCommG
     (T : Lp F p μ →L[ℝ] Lp G q μ)
     (hT : ∀ a f, T (μ.translateLp p a f) = μ.translateLp q a (T f)) (hp : p ≠ ∞) (hq : q ≠ ∞)
     (k : E → ℝ) (f : Lp F p μ) :
-    T (convolutionLp hp k μ f) = convolutionLp hq k μ (T f) := by
-  by_cases hk : Integrable k μ
-  · rw [convolutionLp_eq_addConvolutionL hp hk, convolutionLp_eq_addConvolutionL hq hk]
-    exact T.map_addConvolutionL hT hp hq _ f
-  · simp only [convolutionLp_of_not_integrable _ hk, _root_.zero_apply, map_zero]
+    T (convolutionLp hp k μ f) = convolutionLp hq k μ (T f) :=
+  kernelAverageL_comm T k μ _ _ _ _ (fun y ↦ hT (-y)) f
 
 /-- Convolution commutes with postcomposition by a continuous linear map between Banach spaces:
 `L ∘ (k ⋆ f) = k ⋆ (L ∘ f)`. -/
