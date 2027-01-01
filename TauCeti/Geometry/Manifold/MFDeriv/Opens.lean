@@ -181,6 +181,8 @@ theorem mvfderiv_comp_apply_apply {𝕜 ι F : Type*} [RCLike 𝕜] [Fintype ι]
     HasFDerivAt.comp (x : EuclideanSpace 𝕜 ι) (f := fun y : EuclideanSpace 𝕜 ι ↦ (y i, y j))
       hf.hasFDerivAt ((EuclideanSpace.proj i : EuclideanSpace 𝕜 ι →L[𝕜] 𝕜).hasFDerivAt.prodMk
         (EuclideanSpace.proj j : EuclideanSpace 𝕜 ι →L[𝕜] 𝕜).hasFDerivAt)
+  -- The function is by definition the restriction to `U` of `y ↦ f (y i) (y j)`, and the tangent
+  -- spaces at `x` in `U` and at `(x : EuclideanSpace 𝕜 ι)` are both the model space.
   refine (congr($(mvfderiv_comp_subtype_val (J := 𝓘(𝕜, EuclideanSpace 𝕜 ι))
     (fun y : EuclideanSpace 𝕜 ι ↦ f (y i) (y j)) x) v)).trans
       ((mvfderiv_eq_fderiv_apply _ _ _).trans ?_)

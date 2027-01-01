@@ -25,7 +25,8 @@ are orthogonal for the Kerr–Newman–(anti-)de Sitter metric in Boyer–Lindqu
 
 `g(e₀, e₀) = -ρ²Δ_r`, `g(e₁, e₁) = ρ²/Δ_r`, `g(e₂, e₂) = ρ²/Δ_θ`, `g(e₃, e₃) = ρ²Δ_θ sin² θ`.
 
-Up to positive factors and the sign of `Δ_r` they are dual to Carter's orthonormal coframe, and they
+Up to factors they are dual to the coframe `α`, `dr`, `dθ`, `β` of `KerrNewman.Coframe`, with
+`α(e₀) = Ξρ²`, `dr(e₁) = 1`, `dθ(e₂) = 1` and `β(e₃) = -Ξρ²`; note the sign of the last one. They
 need no square roots: the coefficients `Γᵢⱼˡ` of the Levi-Civita connection,
 `∇_{eᵢ} eⱼ = ∑ₗ Γᵢⱼˡ eₗ`, are rational functions of `r`, `sin θ`, `cos θ`, `Δ_r`, `Δ_θ` and the
 first derivatives of `Δ_r` and `Δ_θ`. The factor `Ξ` in `e₀` and `e₃` removes the
@@ -41,7 +42,7 @@ The results hold for every nondegenerate metric on an open subset of `ℝ⁴` wi
 * `TauCeti.Manifold.knadsFrame`, `TauCeti.Manifold.knadsFrameField`: the frame, at a point of `ℝ⁴`
   and as vector fields on an open subset.
 * `TauCeti.Manifold.knadsFrameSq`: the functions `g(eᵢ, eᵢ)`.
-* `TauCeti.Manifold.knadsFrameCoeff`: the functions `Γᵢⱼˡ`.
+* `TauCeti.Manifold.knadsConnectionCoeff`: the functions `Γᵢⱼˡ`.
 
 ## Main results
 
@@ -188,7 +189,7 @@ theorem knadsMetric_knadsFrame (hΞ : knadsXi a Λ ≠ 0) (x : EuclideanSpace �
 /-- The **connection coefficients** `Γᵢⱼˡ` of the Kerr–Newman–(anti-)de Sitter metric in the frame
 `knadsFrame`, as functions of `r` and `θ`: `∇_{eᵢ} eⱼ = ∑ₗ Γᵢⱼˡ eₗ`. The entries of the table are
 indexed by `i`, `j` and `l`, in this order. -/
-def knadsFrameCoeff (M a e Λ : ℝ) (i j l : Fin 4) (r θ : ℝ) : ℝ :=
+def knadsConnectionCoeff (M a e Λ : ℝ) (i j l : Fin 4) (r θ : ℝ) : ℝ :=
   letI X := knadsDeltaR M a e Λ r
   letI X' := deriv (knadsDeltaR M a e Λ) r
   letI Y := knadsDeltaTheta a Λ θ
@@ -216,8 +217,8 @@ def knadsFrameCoeff (M a e Λ : ℝ) (i j l : Fin 4) (r θ : ℝ) : ℝ :=
         -(S * C * Y ^ 2 + S ^ 2 * (Y * Y') / 2 + a ^ 2 * (S ^ 2 * Y ^ 2 * w)), 0]]] i j l
 
 /-- The table of the connection coefficients. -/
-theorem knadsFrameCoeff_def (M a e Λ : ℝ) (i j l : Fin 4) (r θ : ℝ) :
-    knadsFrameCoeff M a e Λ i j l r θ =
+theorem knadsConnectionCoeff_def (M a e Λ : ℝ) (i j l : Fin 4) (r θ : ℝ) :
+    knadsConnectionCoeff M a e Λ i j l r θ =
       letI X := knadsDeltaR M a e Λ r
       letI X' := deriv (knadsDeltaR M a e Λ) r
       letI Y := knadsDeltaTheta a Λ θ
@@ -262,6 +263,8 @@ def knadsFrameField (U : Opens (EuclideanSpace ℝ (Fin 4))) (a Λ : ℝ) (i : F
 
 theorem contMDiff_knadsFrameField (i : Fin 4) :
     CMDiff ∞ (T% (knadsFrameField U a Λ i)) :=
+  -- By definition `knadsFrameField U a Λ i` is the restriction
+  -- `y ↦ (tangentSpaceOpenEquiv y).symm (knadsFrame a Λ i y)` to `U` of a vector field on `ℝ⁴`.
   contMDiff_restrictOpen_vectorField
     (contMDiff_vectorSpace_iff_contDiff.mpr (contDiff_knadsFrame a Λ i)) U
 
@@ -335,29 +338,33 @@ private theorem fderiv_knadsFrame (i : Fin 4) (x v : E₄) :
 private theorem fderiv_knadsFrame_sub {x : E₄} (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (i j : Fin 4) :
     fderiv ℝ (knadsFrame a Λ j) x (knadsFrame a Λ i x) -
         fderiv ℝ (knadsFrame a Λ i) x (knadsFrame a Λ j x) =
-      ∑ l, (knadsFrameCoeff M a e Λ i j l (x 1) (x 2) -
-        knadsFrameCoeff M a e Λ j i l (x 1) (x 2)) • knadsFrame a Λ l x := by
+      ∑ l, (knadsConnectionCoeff M a e Λ i j l (x 1) (x 2) -
+        knadsConnectionCoeff M a e Λ j i l (x 1) (x 2)) • knadsFrame a Λ l x := by
   have hQ := sq_add_sq_eq_knadsRhoSq_add a (x 1) (x 2)
   rw [fderiv_knadsFrame, fderiv_knadsFrame, knadsFrame_apply_one, knadsFrame_apply_two,
     knadsFrame_apply_one, knadsFrame_apply_two]
   ext m
   fin_cases i <;> fin_cases j <;> fin_cases m <;>
-    simp [Fin.sum_univ_four, knadsFrameCoeff, hQ] <;> field_simp <;> ring_nf
+    simp [Fin.sum_univ_four, knadsConnectionCoeff, hQ] <;> field_simp <;> ring_nf
 
 /-- The Lie brackets of the frame: `[eᵢ, eⱼ] = ∑ₗ (Γᵢⱼˡ - Γⱼᵢˡ) eₗ`. -/
 private theorem mlieBracket_knadsFrameField {x : U}
     (hρ : knadsRhoSq a ((x : E₄) 1) ((x : E₄) 2) ≠ 0) (i j : Fin 4) :
     mlieBracket 𝓘(ℝ, E₄) (knadsFrameField U a Λ i) (knadsFrameField U a Λ j) x =
-      ∑ l, (knadsFrameCoeff M a e Λ i j l ((x : E₄) 1) ((x : E₄) 2) -
-        knadsFrameCoeff M a e Λ j i l ((x : E₄) 1) ((x : E₄) 2)) • knadsFrameField U a Λ l x := by
+      ∑ l, (knadsConnectionCoeff M a e Λ i j l ((x : E₄) 1) ((x : E₄) 2) -
+        knadsConnectionCoeff M a e Λ j i l ((x : E₄) 1) ((x : E₄) 2)) •
+          knadsFrameField U a Λ l x := by
   have : IsManifold 𝓘(ℝ, E₄) (minSmoothness ℝ 2) E₄ := .of_le (n := ∞) (by simp)
   have hs (i : Fin 4) : ContMDiffAt 𝓘(ℝ, E₄) 𝓘(ℝ, E₄).tangent 1
       (fun y ↦ (⟨y, knadsFrame a Λ i y⟩ : TangentBundle 𝓘(ℝ, E₄) E₄)) (x : E₄) :=
     (contMDiff_vectorSpace_iff_contDiff.mpr (contDiff_knadsFrame a Λ i)) _
+  -- By definition `knadsFrameField U a Λ i` is the restriction
+  -- `y ↦ (tangentSpaceOpenEquiv y).symm (knadsFrame a Λ i y)` to `U` of a vector field on `ℝ⁴`.
+  -- The tangent spaces at `x` in `U` and at `(x : E₄)` in `E₄` are both the model space `E₄`.
   refine (mlieBracket_restrictOpen_vectorField (hs i) (hs j)).trans ?_
   rw [tangentSpaceOpenEquiv_symm_apply]
   refine (congrFun mlieBracket_eq_lieBracket (x : E₄)).trans ?_
-  simp only [knadsFrameField_apply]
+  simp only [lieBracket_eq, knadsFrameField_apply]
   exact fderiv_knadsFrame_sub hρ i j
 
 /-! ### The connection -/
@@ -399,17 +406,17 @@ private theorem hasDerivAt_knadsFrameSq_angle {r θ : ℝ} (hΔ : knadsDeltaThet
   · exact hQ.div hY hΔ
   · exact (hQ.mul hY).mul hS
 
-/-- The coefficients `knadsFrameCoeff` satisfy the equations of a metric connection. -/
-private theorem knadsFrameCoeff_mul_add {r θ : ℝ} (hρ : knadsRhoSq a r θ ≠ 0)
+/-- The coefficients `knadsConnectionCoeff` satisfy the equations of a metric connection. -/
+private theorem knadsConnectionCoeff_mul_add {r θ : ℝ} (hρ : knadsRhoSq a r θ ≠ 0)
     (hΔ : knadsDeltaR M a e Λ r ≠ 0) (hΔθ : knadsDeltaTheta a Λ θ ≠ 0) (hθ : sin θ ≠ 0)
     (i j m : Fin 4) :
-    knadsFrameCoeff M a e Λ i j m r θ * knadsFrameSq M a e Λ m r θ +
-        knadsFrameCoeff M a e Λ i m j r θ * knadsFrameSq M a e Λ j r θ =
+    knadsConnectionCoeff M a e Λ i j m r θ * knadsFrameSq M a e Λ m r θ +
+        knadsConnectionCoeff M a e Λ i m j r θ * knadsFrameSq M a e Λ j r θ =
       if j = m then deriv (fun r ↦ knadsFrameSq M a e Λ j r θ) r * (if i = 1 then 1 else 0) +
         deriv (knadsFrameSq M a e Λ j r) θ * (if i = 2 then 1 else 0) else 0 := by
   rw [(hasDerivAt_knadsFrameSq_radius hΔ j).deriv, (hasDerivAt_knadsFrameSq_angle hΔθ j).deriv]
   fin_cases i <;> fin_cases j <;> fin_cases m <;>
-    simp [knadsFrameCoeff, knadsFrameSq] <;> field_simp <;> ring
+    simp [knadsConnectionCoeff, knadsFrameSq] <;> field_simp <;> ring
 
 variable {k : ℕ∞ω}
   {g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))) (M := U) k}
@@ -469,13 +476,13 @@ theorem contMDiffCovariantDerivative_of_forall_apply_eq_knadsMetric
     fun x v w ↦ (hg x v w).trans (ofContDiffOn_apply ..).symm
 
 /-- **The Levi-Civita connection of the Kerr–Newman–(anti-)de Sitter metric** in the orthogonal
-frame `knadsFrame`: `∇_{eᵢ} eⱼ = ∑ₗ Γᵢⱼˡ eₗ` with the coefficients `knadsFrameCoeff`. -/
+frame `knadsFrame`: `∇_{eᵢ} eⱼ = ∑ₗ Γᵢⱼˡ eₗ` with the coefficients `knadsConnectionCoeff`. -/
 theorem cov_knadsFrameField
     (hg : ∀ (x : U) (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) x),
       g x v w = knadsMetric M a e Λ x v w) (hcov : g.IsLeviCivitaConnection cov) (i j : Fin 4)
     (x : U) :
     cov (knadsFrameField U a Λ j) x (knadsFrameField U a Λ i x) =
-      ∑ l, knadsFrameCoeff M a e Λ i j l ((x : EuclideanSpace ℝ (Fin 4)) 1)
+      ∑ l, knadsConnectionCoeff M a e Λ i j l ((x : EuclideanSpace ℝ (Fin 4)) 1)
         ((x : EuclideanSpace ℝ (Fin 4)) 2) • knadsFrameField U a Λ l x := by
   obtain ⟨_, hρ, hΔ, hΔθ, hθ⟩ := ne_zero_of_forall_apply_eq_knadsMetric hg x
   have hframe := isLocalFrameOn_knadsFrameField_of_forall_apply_eq_knadsMetric hg
@@ -484,7 +491,7 @@ theorem cov_knadsFrameField
     (hframe.generating (Set.mem_univ x)) (mlieBracket_knadsFrameField hρ) (fun i j m ↦ ?_) i j
   simp only [apply_knadsFrameField_of_forall_apply_eq_knadsMetric hg, mul_ite, mul_zero,
     Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  rw [knadsFrameCoeff_mul_add hρ hΔ hΔθ hθ]
+  rw [knadsConnectionCoeff_mul_add hρ hΔ hΔθ hθ]
   by_cases hjm : j = m
   · simp only [ite_eq_left hjm]
     have hd : DifferentiableAt ℝ (fun p : ℝ × ℝ ↦ knadsFrameSq M a e Λ j p.1 p.2)

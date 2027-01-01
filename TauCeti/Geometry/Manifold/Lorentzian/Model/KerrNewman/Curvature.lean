@@ -32,9 +32,10 @@ both sides of a horizon.
 * `TauCeti.Manifold.scalarCurvature_of_forall_apply_eq_knadsMetric`: the scalar curvature is `4Λ`.
 * `TauCeti.Manifold.isVacuumEinstein_iff_of_forall_apply_eq_knadsMetric`: the vacuum Einstein
   equation holds exactly when `e = 0`.
-* `TauCeti.Manifold.isVacuumEinstein_knadsLorentzianMetric`: the Kerr–(anti-)de Sitter metrics solve
-  the vacuum Einstein equation with cosmological constant `Λ`.
-* `TauCeti.Manifold.isRicciFlat_knadsLorentzianMetric`: the Kerr metric is Ricci flat.
+* `TauCeti.Manifold.isVacuumEinstein_knadsLorentzianMetric_zero_charge`: the Kerr–(anti-)de Sitter
+  metrics solve the vacuum Einstein equation with cosmological constant `Λ`.
+* `TauCeti.Manifold.isRicciFlat_knadsLorentzianMetric_zero_charge_zero_cosmologicalConstant`: the
+  Kerr metric is Ricci flat.
 
 ## References
 
@@ -62,11 +63,11 @@ variable {M a e Λ : ℝ}
 /-! ### The Ricci tensor in the frame -/
 
 /-- The traces `∑ᵢ Γᵢₖⁱ` of the connection coefficients. -/
-private theorem sum_knadsFrameCoeff (k : Fin 4) (r θ : ℝ) :
-    ∑ i, knadsFrameCoeff M a e Λ i k i r θ =
+private theorem sum_knadsConnectionCoeff (k : Fin 4) (r θ : ℝ) :
+    ∑ i, knadsConnectionCoeff M a e Λ i k i r θ =
       ![0, 2 * (r / knadsRhoSq a r θ),
         cos θ / sin θ - 2 * a ^ 2 * (sin θ * cos θ / knadsRhoSq a r θ), 0] k := by
-  fin_cases k <;> simp [Fin.sum_univ_four, knadsFrameCoeff_def] <;> ring
+  fin_cases k <;> simp [Fin.sum_univ_four, knadsConnectionCoeff_def] <;> ring
 
 section Derivatives
 
@@ -94,7 +95,7 @@ private theorem hasDerivAt_sin_mul_cos_div_knadsRhoSq (hρ : knadsRhoSq a r θ �
     (hasDerivAt_knadsRhoSq_angle a r θ) hρ).congr_deriv (by rw [Pi.mul_apply]; ring)
 
 /-- The derivatives `∂_r Γⱼₖ¹`. -/
-private theorem hasDerivAt_knadsFrameCoeff_radius (hρ : knadsRhoSq a r θ ≠ 0)
+private theorem hasDerivAt_knadsConnectionCoeff_radius (hρ : knadsRhoSq a r θ ≠ 0)
     (hΔ : knadsDeltaR M a e Λ r ≠ 0) (j k : Fin 4) :
     letI X := knadsDeltaR M a e Λ r
     letI X' := deriv (knadsDeltaR M a e Λ) r
@@ -104,7 +105,7 @@ private theorem hasDerivAt_knadsFrameCoeff_radius (hρ : knadsRhoSq a r θ ≠ 0
     letI u' := (Q - 2 * r ^ 2) / Q ^ 2
     letI w' := -(sin θ * cos θ * (2 * r)) / Q ^ 2
     letI v := X' * (r / Q) + X * u'
-    HasDerivAt (fun r ↦ knadsFrameCoeff M a e Λ j k 1 r θ)
+    HasDerivAt (fun r ↦ knadsConnectionCoeff M a e Λ j k 1 r θ)
       (![![(X' * X' + X * X'') / 2 - (2 * X * X' * (r / Q) + X ^ 2 * u'), 0, 0,
           -(a * sin θ ^ 2 * Y * v)],
         ![0, u' - (X'' * (2 * X) - X' * (2 * X')) / (2 * X) ^ 2, -(a ^ 2 * w'), 0],
@@ -115,7 +116,7 @@ private theorem hasDerivAt_knadsFrameCoeff_radius (hρ : knadsRhoSq a r θ ≠ 0
   have hu := hasDerivAt_radius_div_knadsRhoSq hρ
   have hw := hasDerivAt_div_knadsRhoSq_radius hρ (sin θ * cos θ)
   have hv := (hX.mul hu).const_mul (a * sin θ ^ 2 * knadsDeltaTheta a Λ θ)
-  simp only [knadsFrameCoeff_def]
+  simp only [knadsConnectionCoeff_def]
   fin_cases j <;> fin_cases k
   · refine (((hX.mul hX').div_const 2).sub ((hX.pow 2).mul hu)).congr_deriv ?_
     simp
@@ -136,7 +137,7 @@ private theorem hasDerivAt_knadsFrameCoeff_radius (hρ : knadsRhoSq a r θ ≠ 0
   · exact ((hX.mul hu).const_mul (sin θ ^ 2 * knadsDeltaTheta a Λ θ)).neg
 
 /-- The derivatives `∂_θ Γⱼₖ²`. -/
-private theorem hasDerivAt_knadsFrameCoeff_angle (hρ : knadsRhoSq a r θ ≠ 0)
+private theorem hasDerivAt_knadsConnectionCoeff_angle (hρ : knadsRhoSq a r θ ≠ 0)
     (hΔθ : knadsDeltaTheta a Λ θ ≠ 0) (j k : Fin 4) :
     letI X := knadsDeltaR M a e Λ r
     letI Y := knadsDeltaTheta a Λ θ
@@ -149,7 +150,7 @@ private theorem hasDerivAt_knadsFrameCoeff_angle (hρ : knadsRhoSq a r θ ≠ 0)
     letI u' := r * (2 * a ^ 2 * (S * C)) / Q ^ 2
     letI w' := ((C ^ 2 - S ^ 2) * Q + 2 * a ^ 2 * (S * C) ^ 2) / Q ^ 2
     letI v := Y' * w + Y * w'
-    HasDerivAt (knadsFrameCoeff M a e Λ j k 2 r)
+    HasDerivAt (knadsConnectionCoeff M a e Λ j k 2 r)
       (![![-(a ^ 2 * (X * v)), 0, 0, -(a * X * v)],
         ![0, a ^ 2 * v / X, u', 0],
         ![0, u', -((Y'' * (2 * Y) - Y' * (2 * Y')) / (2 * Y) ^ 2) - a ^ 2 * w', 0],
@@ -165,7 +166,7 @@ private theorem hasDerivAt_knadsFrameCoeff_angle (hρ : knadsRhoSq a r θ ≠ 0)
   have hS : HasDerivAt (fun θ ↦ sin θ ^ 2) (2 * sin θ * cos θ) θ := by
     exact ((hasDerivAt_sin θ).pow 2).congr_deriv (by simp)
   have hv := (hY.mul hw).const_mul (a * knadsDeltaR M a e Λ r)
-  rw [funext (knadsFrameCoeff_def M a e Λ j k 2 r)]
+  rw [funext (knadsConnectionCoeff_def M a e Λ j k 2 r)]
   fin_cases j <;> fin_cases k
   · refine (((hY.const_mul (knadsDeltaR M a e Λ r)).mul hw).const_mul (a ^ 2)).neg.congr_deriv ?_
     simp [-mul_eq_mul_left_iff, -mul_eq_mul_right_iff]
@@ -191,11 +192,11 @@ private theorem hasDerivAt_knadsFrameCoeff_angle (hρ : knadsRhoSq a r θ ≠ 0)
     ring
 
 /-- The derivatives `∂_r (∑ᵢ Γᵢₖⁱ)`. -/
-private theorem deriv_sum_knadsFrameCoeff_radius (hρ : knadsRhoSq a r θ ≠ 0) (k : Fin 4) :
-    deriv (fun r ↦ ∑ i, knadsFrameCoeff M a e Λ i k i r θ) r =
+private theorem deriv_sum_knadsConnectionCoeff_radius (hρ : knadsRhoSq a r θ ≠ 0) (k : Fin 4) :
+    deriv (fun r ↦ ∑ i, knadsConnectionCoeff M a e Λ i k i r θ) r =
       ![0, 2 * ((knadsRhoSq a r θ - 2 * r ^ 2) / knadsRhoSq a r θ ^ 2),
         2 * a ^ 2 * (sin θ * cos θ * (2 * r) / knadsRhoSq a r θ ^ 2), 0] k := by
-  simp only [sum_knadsFrameCoeff]
+  simp only [sum_knadsConnectionCoeff]
   fin_cases k
   · simp
   · exact ((hasDerivAt_radius_div_knadsRhoSq hρ).const_mul 2).deriv
@@ -204,14 +205,14 @@ private theorem deriv_sum_knadsFrameCoeff_radius (hρ : knadsRhoSq a r θ ≠ 0)
   · simp
 
 /-- The derivatives `∂_θ (∑ᵢ Γᵢₖⁱ)`. -/
-private theorem deriv_sum_knadsFrameCoeff_angle (hρ : knadsRhoSq a r θ ≠ 0) (hθ : sin θ ≠ 0)
+private theorem deriv_sum_knadsConnectionCoeff_angle (hρ : knadsRhoSq a r θ ≠ 0) (hθ : sin θ ≠ 0)
     (k : Fin 4) :
-    deriv (fun θ ↦ ∑ i, knadsFrameCoeff M a e Λ i k i r θ) θ =
+    deriv (fun θ ↦ ∑ i, knadsConnectionCoeff M a e Λ i k i r θ) θ =
       ![0, 2 * (r * (2 * a ^ 2 * (sin θ * cos θ)) / knadsRhoSq a r θ ^ 2),
         -(sin θ ^ 2 + cos θ ^ 2) / sin θ ^ 2 - 2 * a ^ 2 *
           (((cos θ ^ 2 - sin θ ^ 2) * knadsRhoSq a r θ + 2 * a ^ 2 * (sin θ * cos θ) ^ 2) /
             knadsRhoSq a r θ ^ 2), 0] k := by
-  simp only [sum_knadsFrameCoeff]
+  simp only [sum_knadsConnectionCoeff]
   fin_cases k
   · simp
   · exact ((hasDerivAt_div_knadsRhoSq_angle hρ).const_mul 2).deriv
@@ -220,36 +221,39 @@ private theorem deriv_sum_knadsFrameCoeff_angle (hρ : knadsRhoSq a r θ ≠ 0) 
   · simp
 
 /-- The coefficients are differentiable functions of `(r, θ)` where no denominator vanishes. -/
-private theorem differentiableAt_knadsFrameCoeff (hρ : knadsRhoSq a r θ ≠ 0)
+private theorem differentiableAt_knadsConnectionCoeff (hρ : knadsRhoSq a r θ ≠ 0)
     (hΔ : knadsDeltaR M a e Λ r ≠ 0) (hΔθ : knadsDeltaTheta a Λ θ ≠ 0) (hθ : sin θ ≠ 0)
     (i j l : Fin 4) :
-    DifferentiableAt ℝ (fun p : ℝ × ℝ ↦ knadsFrameCoeff M a e Λ i j l p.1 p.2) (r, θ) := by
+    DifferentiableAt ℝ (fun p : ℝ × ℝ ↦ knadsConnectionCoeff M a e Λ i j l p.1 p.2) (r, θ) := by
   have hX2 : 2 * knadsDeltaR M a e Λ r ≠ 0 := by simpa
   have hY2 : 2 * knadsDeltaTheta a Λ θ ≠ 0 := by simpa
   have hSYQ : sin θ * knadsDeltaTheta a Λ θ * knadsRhoSq a r θ ≠ 0 := by simp [*]
   fin_cases i <;> fin_cases j <;> fin_cases l <;>
-    simp only [knadsFrameCoeff_def, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
+    simp only [knadsConnectionCoeff_def, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
       Matrix.cons_val] <;>
     fun_prop (disch := assumption)
 
 /-- The Ricci tensor in the frame, written with the connection coefficients. -/
-private theorem knadsFrameCoeff_ricci (hρ : knadsRhoSq a r θ ≠ 0)
+private theorem knadsConnectionCoeff_ricci (hρ : knadsRhoSq a r θ ≠ 0)
     (hΔ : knadsDeltaR M a e Λ r ≠ 0) (hΔθ : knadsDeltaTheta a Λ θ ≠ 0) (hθ : sin θ ≠ 0)
     (j k : Fin 4) :
-    deriv (fun r ↦ knadsFrameCoeff M a e Λ j k 1 r θ) r +
-          deriv (knadsFrameCoeff M a e Λ j k 2 r) θ -
-          (deriv (fun r ↦ ∑ i, knadsFrameCoeff M a e Λ i k i r θ) r * (if j = 1 then 1 else 0) +
-            deriv (fun θ ↦ ∑ i, knadsFrameCoeff M a e Λ i k i r θ) θ * (if j = 2 then 1 else 0)) +
-        ∑ i, (∑ l, knadsFrameCoeff M a e Λ l i l r θ) * knadsFrameCoeff M a e Λ j k i r θ -
-      ∑ i, ∑ l, knadsFrameCoeff M a e Λ i j l r θ * knadsFrameCoeff M a e Λ l k i r θ =
+    deriv (fun r ↦ knadsConnectionCoeff M a e Λ j k 1 r θ) r +
+          deriv (knadsConnectionCoeff M a e Λ j k 2 r) θ -
+          (deriv (fun r ↦ ∑ i, knadsConnectionCoeff M a e Λ i k i r θ) r *
+              (if j = 1 then 1 else 0) +
+            deriv (fun θ ↦ ∑ i, knadsConnectionCoeff M a e Λ i k i r θ) θ *
+              (if j = 2 then 1 else 0)) +
+        ∑ i, (∑ l, knadsConnectionCoeff M a e Λ l i l r θ) *
+          knadsConnectionCoeff M a e Λ j k i r θ -
+      ∑ i, ∑ l, knadsConnectionCoeff M a e Λ i j l r θ * knadsConnectionCoeff M a e Λ l k i r θ =
     if j = k then
       (Λ + ![-1, -1, 1, 1] j * (knadsXi a Λ ^ 2 * e ^ 2 / knadsRhoSq a r θ ^ 2)) *
         knadsFrameSq M a e Λ j r θ else 0 := by
   have hsc := sin_sq_add_cos_sq θ
-  rw [(hasDerivAt_knadsFrameCoeff_radius hρ hΔ j k).deriv,
-    (hasDerivAt_knadsFrameCoeff_angle hρ hΔθ j k).deriv,
-    deriv_sum_knadsFrameCoeff_radius hρ, deriv_sum_knadsFrameCoeff_angle hρ hθ]
-  simp only [sum_knadsFrameCoeff]
+  rw [(hasDerivAt_knadsConnectionCoeff_radius hρ hΔ j k).deriv,
+    (hasDerivAt_knadsConnectionCoeff_angle hρ hΔθ j k).deriv,
+    deriv_sum_knadsConnectionCoeff_radius hρ, deriv_sum_knadsConnectionCoeff_angle hρ hθ]
+  simp only [sum_knadsConnectionCoeff]
   have hQ := knadsRhoSq_def a r θ
   have hX := knadsDeltaR_def M a e Λ r
   have hX' := (hasDerivAt_knadsDeltaR M a e Λ r).deriv
@@ -257,7 +261,7 @@ private theorem knadsFrameCoeff_ricci (hρ : knadsRhoSq a r θ ≠ 0)
   have hY := knadsDeltaTheta_def a Λ θ
   have hY' := (hasDerivAt_knadsDeltaTheta a Λ θ).deriv
   have hY'' := (hasDerivAt_deriv_knadsDeltaTheta a Λ θ).deriv
-  simp only [knadsFrameCoeff_def, knadsFrameSq_def, Fin.sum_univ_four]
+  simp only [knadsConnectionCoeff_def, knadsFrameSq_def, Fin.sum_univ_four]
   generalize knadsRhoSq a r θ = Q at *
   generalize knadsDeltaR M a e Λ r = X at *
   generalize deriv (knadsDeltaR M a e Λ) r = X₁ at *
@@ -324,21 +328,22 @@ theorem ricciTensor_knadsFrameField (x : U) (i j : Fin 4) :
   have hs := isLocalFrameOn_knadsFrameField_of_forall_apply_eq_knadsMetric hg
   have hΓ (i j l : Fin 4) : (fun y ↦ hs.coeff l y
       (cov (knadsFrameField U a Λ j) y (knadsFrameField U a Λ i y))) =
-        fun y : U ↦ knadsFrameCoeff M a e Λ i j l ((y : E₄) 1) ((y : E₄) 2) := by
+        fun y : U ↦ knadsConnectionCoeff M a e Λ i j l ((y : E₄) 1) ((y : E₄) 2) := by
     funext y
     rw [cov_knadsFrameField hg hcov i j y]
     exact hs.coeff_sum_smul (Set.mem_univ y) _ l
-  have hd (i j l : Fin 4) := differentiableAt_knadsFrameCoeff hρ hΔ hΔθ hθ i j l
+  have hd (i j l : Fin 4) := differentiableAt_knadsConnectionCoeff hρ hΔ hΔθ hθ i j l
   have hΓx (i j l : Fin 4) := congrFun (hΓ i j l) x
   have hΓs : (fun y ↦ ∑ l, hs.coeff l y
       (cov (knadsFrameField U a Λ j) y (knadsFrameField U a Λ l y))) =
-        fun y : U ↦ ∑ l, knadsFrameCoeff M a e Λ l j l ((y : E₄) 1) ((y : E₄) 2) :=
+        fun y : U ↦ ∑ l, knadsConnectionCoeff M a e Λ l j l ((y : E₄) 1) ((y : E₄) 2) :=
     funext fun y ↦ Finset.sum_congr rfl fun l _ ↦ congrFun (hΓ l j l) y
   rw [hs.ricciTensor_apply_eq isOpen_univ hcov.isTorsionFree (Set.mem_univ x), hΓs,
-    mvfderiv_comp_apply_knadsFrameField (f := fun r θ ↦ ∑ l, knadsFrameCoeff M a e Λ l j l r θ)
+    mvfderiv_comp_apply_knadsFrameField
+      (f := fun r θ ↦ ∑ l, knadsConnectionCoeff M a e Λ l j l r θ)
       (DifferentiableAt.fun_sum fun l _ ↦ hd l j l)]
   simp only [hΓ, hΓx, mvfderiv_comp_apply_knadsFrameField (hd _ _ _)]
-  refine Eq.trans ?_ (knadsFrameCoeff_ricci hρ hΔ hΔθ hθ i j)
+  refine Eq.trans ?_ (knadsConnectionCoeff_ricci hρ hΔ hΔθ hθ i j)
   simp only [mul_ite, mul_one, mul_zero, Finset.sum_add_distrib, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true]
 
@@ -439,9 +444,9 @@ theorem contMDiffCovariantDerivative_of_isLeviCivitaConnection_knadsLorentzianMe
 
 variable [ContMDiffCovariantDerivative cov ∞]
 
-/-- **The Kerr–(anti-)de Sitter metric solves the vacuum Einstein equation** `G + Λg = 0`, on every
-open set on which `ρ²`, `Δ_r` and `sin θ` do not vanish. -/
-theorem isVacuumEinstein_knadsLorentzianMetric
+/-- **The Kerr–(anti-)de Sitter metric solves the vacuum Einstein equation** `G + Λg = 0`: for
+`Ξ > 0`, on every open set on which `ρ²`, `Δ_r` and `sin θ` do not vanish. -/
+theorem isVacuumEinstein_knadsLorentzianMetric_zero_charge
     {hU : ∀ x ∈ U, knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ knadsDeltaR M a 0 Λ (x 1) ≠ 0 ∧ sin (x 2) ≠ 0}
     (hcov : (knadsLorentzianMetric U M a 0 Λ hΞ hU k).val.IsLeviCivitaConnection cov) :
     (knadsLorentzianMetric U M a 0 Λ hΞ hU k).val.IsVacuumEinstein cov Λ := by
@@ -452,12 +457,13 @@ theorem isVacuumEinstein_knadsLorentzianMetric
       knadsLorentzianMetric_val_apply hcov).mpr rfl
 
 /-- **The Kerr metric is Ricci flat**: the case `e = Λ = 0`. -/
-theorem isRicciFlat_knadsLorentzianMetric {hΞ : 0 < knadsXi a 0}
+theorem isRicciFlat_knadsLorentzianMetric_zero_charge_zero_cosmologicalConstant
+    {hΞ : 0 < knadsXi a 0}
     {hU : ∀ x ∈ U, knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ knadsDeltaR M a 0 0 (x 1) ≠ 0 ∧ sin (x 2) ≠ 0}
     (hcov : (knadsLorentzianMetric U M a 0 0 hΞ hU k).val.IsLeviCivitaConnection cov) :
     cov.IsRicciFlat :=
   (ContMDiffNondegenerateMetric.isVacuumEinstein_zero_iff _ cov (by simp)).mp
-    (isVacuumEinstein_knadsLorentzianMetric hcov)
+    (isVacuumEinstein_knadsLorentzianMetric_zero_charge hcov)
 
 end Lorentzian
 
