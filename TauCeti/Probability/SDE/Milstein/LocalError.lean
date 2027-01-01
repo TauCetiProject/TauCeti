@@ -11,6 +11,7 @@ import TauCeti.Analysis.Asymptotics.GlobalBound
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.Normed.Group.ENorm
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Moments
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Square
@@ -84,11 +85,13 @@ private theorem exists_lintegral_iSup_sub_pow_le (hW : IsFilteredPreBrownianReal
     ∃ C : ℝ≥0, ∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 2 ∂P ≤ C * t ∧
       ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 4 ∂P ≤ C * (t : ℝ≥0∞) ^ 2 := by
   let a : ℝ≥0 := max ‖f x₀‖₊ ‖g x₀‖₊
-  have key (p : ℝ) (hp : 0 ≤ p) := hI.exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul
-    (Z := fun t ω ↦ X t ω - x₀) (β := fun t ω ↦ f (X t ω)) (a := a) (L := L) hW hp
-    (hX.mono fun ω hω t ht ↦ by rw [hω t ht]; ring)
-    (.of_forall fun ω ↦ .of_forall fun s ↦ abs_le_add_mul_abs_sub hfL (by simp [a]) _)
-    (hH.mono fun q hq ↦ hq ▸ abs_le_add_mul_abs_sub hgL (by simp [a]) _)
+  have key (p : ℝ) (hp : 0 ≤ p) : ∃ C : ℝ≥0, ∀ t ≤ T,
+      ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ p ∂P ≤ C * (t : ℝ≥0∞) ^ (p / 2) := by
+    obtain ⟨C, hC⟩ := IsItoIntegral.exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul hp T a L
+    exact ⟨C, hC (Z := fun t ω ↦ X t ω - x₀) (β := fun t ω ↦ f (X t ω)) hI hW
+      (hX.mono fun ω hω t ht ↦ by rw [hω t ht]; ring)
+      (.of_forall fun ω ↦ .of_forall fun s ↦ abs_le_add_mul_abs_sub hfL (by simp [a]) _)
+      (hH.mono fun q hq ↦ hq ▸ abs_le_add_mul_abs_sub hgL (by simp [a]) _)⟩
   obtain ⟨C₂, h₂⟩ := key 2 (by norm_num)
   obtain ⟨C₄, h₄⟩ := key 4 (by norm_num)
   refine ⟨max C₂ C₄, fun t ht ↦ ⟨?_, ?_⟩⟩
@@ -118,9 +121,8 @@ private theorem lintegral_sub_mul_sq_le (hW : IsFilteredPreBrownianReal ℱ W P)
         rw [← hω, ← mul_pow]
         gcongr
         calc ‖g (X s ω) - g x₀‖ₑ ≤ L * ‖X s ω - x₀‖ₑ := by
-              rw [← zero_add ((L : ℝ≥0∞) * _), ← ENNReal.coe_zero]
-              apply eNorm_le_add_mul_eNorm
-              simpa only [NNReal.coe_zero, zero_add, Real.norm_eq_abs] using hgL (X s ω)
+              apply (enorm_le_coe_mul_enorm_iff _ _ _).2
+              simpa only [Real.norm_eq_abs] using hgL (X s ω)
           _ ≤ _ := by
               gcongr
               exact le_iSup₂ (f := fun r (_ : r ≤ s) ↦ ‖X r ω - x₀‖ₑ) s le_rfl
@@ -145,10 +147,9 @@ private theorem eNorm_sq_le_of_eq {G z D n : ℝ} {S : ℝ≥0∞} {M a s : ℝ�
     · exact (pow_le_pow_right₀ h (by norm_num)).trans le_add_self
   have h₁ : ‖G - d * (D + n)‖ₑ ≤ M * S ^ 2 := by
     refine le_trans ?_ (mul_le_mul_right (pow_le_pow_left₀ zero_le hz 2) _)
-    rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_pow, ← ENNReal.coe_mul,
-      ENNReal.coe_le_coe, ← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_pow, coe_nnNorm,
-      coe_nnNorm, Real.norm_eq_abs, Real.norm_eq_abs]
-    exact hG
+    rw [← eNorm_pow]
+    apply (enorm_le_coe_mul_enorm_iff _ _ _).2
+    simpa only [norm_pow, Real.norm_eq_abs] using hG
   have h₂ : ‖d * D‖ₑ ^ 2 ≤ ‖d‖ₑ ^ 2 * (s ^ 2 * (2 * (a ^ 2 + L ^ 2 * (1 + S ^ 4)))) := by
     rw [eNorm_mul, mul_pow]
     gcongr
@@ -250,9 +251,8 @@ private theorem lintegral_drift_sub_sq_le (hfL : ∀ x, |f x - f x₀| ≤ L * |
               refine lintegral_mono_ae ((ae_mem_Ioc_timeMeasure t).mono fun s hs ↦ ?_)
               refine le_trans ?_ (mul_le_mul_right
                 (le_iSup₂ (f := fun r (_ : r ≤ t) ↦ ‖X r ω - x₀‖ₑ) s hs.2) _)
-              rw [← zero_add ((L : ℝ≥0∞) * _), ← ENNReal.coe_zero]
-              apply eNorm_le_add_mul_eNorm
-              simpa only [NNReal.coe_zero, zero_add, Real.norm_eq_abs] using hfL (X s ω)
+              apply (enorm_le_coe_mul_enorm_iff _ _ _).2
+              simpa only [Real.norm_eq_abs] using hfL (X s ω)
           _ = _ := by rw [lintegral_const, timeMeasure_univ]; ring
     _ ≤ ((t : ℝ≥0∞) * L) ^ 2 * (C * t) := by
         rw [lintegral_const_mul' _ _ (by finiteness)]
@@ -299,7 +299,8 @@ private theorem exists_lintegral_sq_le_of_isStronglyPredictable {V : ℝ≥0 →
         have hint := integrable_comp_timeMeasure_of_eq_integral_add (a := ‖f x₀‖₊)
           (L := L) (c := x₀) hf (fun y ↦ by
             simpa only [coe_nnNorm, Real.norm_eq_abs] using
-              abs_le_add_mul_abs_sub hfL (le_refl |f x₀|) y) hIω fun t ht ↦ hω t (ht.trans hh)
+              abs_le_add_mul_abs_sub hfL (le_refl |f x₀|) y) hIω.continuousOn
+              fun t ht ↦ hω t (ht.trans hh)
         rw [integral_sub hint (integrable_const _), hω h hh, integral_const, Measure.real,
           timeMeasure_univ, ENNReal.coe_toReal, smul_eq_mul]
         gcongr

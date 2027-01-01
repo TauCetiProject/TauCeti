@@ -256,13 +256,16 @@ theorem lintegral_iSup_eNorm_rpow_le_of_le_add_mul_iSup (hI : IsItoIntegral ℱ 
   exact iSup_le fun n ↦ hI.setLIntegral_iSup_eNorm_rpow_le hW hp hH _
 
 /-- The bound for integrands of linear growth with one constant for all times up to `T`. -/
-private theorem exists_lintegral_iSup_eNorm_rpow_le (hI : IsItoIntegral ℱ P W H I)
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hp : 2 ≤ p) {T a L : ℝ≥0}
-    (hH : ∀ᵐ q ∂(timeMeasure T).prod P, ‖H q.1 q.2‖ₑ ≤ a + L * ⨆ r ≤ q.1, ‖I r q.2‖ₑ) :
-    ∃ C : ℝ≥0, ∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖I s ω‖ₑ) ^ p ∂P ≤ C * (t : ℝ≥0∞) ^ (p / 2) := by
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+private theorem exists_lintegral_iSup_eNorm_rpow_le (hp : 2 ≤ p) (T a L : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ {Ω : Type*} {mΩ : MeasurableSpace Ω}
+      {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W H I : ℝ≥0 → Ω → ℝ},
+      IsItoIntegral ℱ P W H I → IsFilteredPreBrownianReal ℱ W P →
+      (∀ᵐ q ∂(timeMeasure T).prod P, ‖H q.1 q.2‖ₑ ≤ a + L * ⨆ r ≤ q.1, ‖I r q.2‖ₑ) →
+      ∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖I s ω‖ₑ) ^ p ∂P ≤ C * (t : ℝ≥0∞) ^ (p / 2) := by
   let k : ℝ≥0 := 2 ^ ((p + 1) * (p + 2) / 2) * 2 ^ (p - 1)
-  refine ⟨k * a ^ p * (Real.exp (k * L ^ p * T ^ (p / 2))).toNNReal, fun t ht ↦ ?_⟩
+  refine ⟨k * a ^ p * (Real.exp (k * L ^ p * T ^ (p / 2))).toNNReal, ?_⟩
+  intro Ω mΩ ℱ P W H I hI hW hH t ht
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   refine (hI.lintegral_iSup_eNorm_rpow_le_of_le_add_mul_iSup hW hp
     (ae_mono (Measure.prod_mono (timeMeasure_mono ht) le_rfl) hH)).trans ?_
   calc _ ≤ ((k * a ^ p * t ^ (p / 2) : ℝ≥0) : ℝ≥0∞) *
@@ -277,13 +280,15 @@ private theorem exists_lintegral_iSup_eNorm_rpow_le (hI : IsItoIntegral ℱ P W 
 
 /-- An Itô process whose drift grows at most linearly is controlled along almost every path by the
 running maximum of its stochastic integral. -/
-private theorem ae_forall_eNorm_le_mul_iSup_add {Z β : ℝ≥0 → Ω → ℝ} {T a L : ℝ≥0}
-    (heq : ∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω = (∫ s, β s ω ∂timeMeasure t) + I t ω)
-    (hβ : ∀ᵐ ω ∂P, ∀ᵐ s ∂timeMeasure T, |β s ω| ≤ a + L * |Z s ω|) :
-    ∃ κ : ℝ≥0, ∀ᵐ ω ∂P, ∀ t ≤ T, ∀ s ≤ t,
+private theorem ae_forall_eNorm_le_mul_iSup_add (T a L : ℝ≥0) :
+    ∃ κ : ℝ≥0, ∀ {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {I Z β : ℝ≥0 → Ω → ℝ},
+      (∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω = (∫ s, β s ω ∂timeMeasure t) + I t ω) →
+      (∀ᵐ ω ∂P, ∀ᵐ s ∂timeMeasure T, |β s ω| ≤ a + L * |Z s ω|) →
+      ∀ᵐ ω ∂P, ∀ t ≤ T, ∀ s ≤ t,
       ‖Z s ω‖ₑ ≤ κ * ((⨆ r ≤ t, ‖I r ω‖ₑ) + t) := by
   let e : ℝ≥0 := (Real.exp (L * T)).toNNReal
   refine ⟨1 + e * (L * T) + e * a, ?_⟩
+  intro Ω mΩ P I Z β heq hβ
   filter_upwards [heq, hβ] with ω hω hβω t ht s hs
   have he : ENNReal.ofReal (Real.exp (L * t)) ≤ e := ENNReal.ofReal_le_ofReal (by gcongr)
   calc ‖Z s ω‖ₑ ≤ (1 + ENNReal.ofReal (Real.exp (L * t)) * (L * t)) * (⨆ r ≤ t, ‖I r ω‖ₑ) +
@@ -301,15 +306,22 @@ private theorem ae_forall_eNorm_le_mul_iSup_add {Z β : ℝ≥0 → Ω → ℝ} 
         ring
 
 /-- The bound `C t ^ (p / 2)` for Itô processes of linear growth, for `p ≥ 2`. -/
-private theorem exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul_of_two_le {Z β : ℝ≥0 → Ω → ℝ}
-    (hI : IsItoIntegral ℱ P W H I) (hW : IsFilteredPreBrownianReal ℱ W P) (hp : 2 ≤ p)
-    {T a L : ℝ≥0} (heq : ∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω = (∫ s, β s ω ∂timeMeasure t) + I t ω)
-    (hβ : ∀ᵐ ω ∂P, ∀ᵐ s ∂timeMeasure T, |β s ω| ≤ a + L * |Z s ω|)
-    (hH : ∀ᵐ q ∂(timeMeasure T).prod P, |H q.1 q.2| ≤ a + L * |Z q.1 q.2|) :
-    ∃ C : ℝ≥0, ∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖Z s ω‖ₑ) ^ p ∂P ≤ C * (t : ℝ≥0∞) ^ (p / 2) := by
+private theorem exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul_of_two_le (hp : 2 ≤ p)
+    (T a L : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ {Ω : Type*} {mΩ : MeasurableSpace Ω}
+      {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W H I Z β : ℝ≥0 → Ω → ℝ},
+      IsItoIntegral ℱ P W H I → IsFilteredPreBrownianReal ℱ W P →
+      (∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω = (∫ s, β s ω ∂timeMeasure t) + I t ω) →
+      (∀ᵐ ω ∂P, ∀ᵐ s ∂timeMeasure T, |β s ω| ≤ a + L * |Z s ω|) →
+      (∀ᵐ q ∂(timeMeasure T).prod P, |H q.1 q.2| ≤ a + L * |Z q.1 q.2|) →
+      ∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖Z s ω‖ₑ) ^ p ∂P ≤ C * (t : ℝ≥0∞) ^ (p / 2) := by
+  obtain ⟨κ, hκ⟩ := ae_forall_eNorm_le_mul_iSup_add T a L
+  obtain ⟨C, hC⟩ := exists_lintegral_iSup_eNorm_rpow_le hp T (a + L * κ * T) (L * κ)
+  refine ⟨2 ^ (p - 1) * κ ^ p * (C + T ^ (p / 2)), ?_⟩
+  intro Ω mΩ ℱ P W H I Z β hI hW heq hβ hH t ht
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hp0 : 0 ≤ p := by linarith
-  obtain ⟨κ, hZ⟩ := ae_forall_eNorm_le_mul_iSup_add heq hβ
+  have hZ := hκ heq hβ
   have hH' : ∀ᵐ q ∂(timeMeasure T).prod P,
       ‖H q.1 q.2‖ₑ ≤ (a + L * κ * T : ℝ≥0) + (L * κ : ℝ≥0) * ⨆ r ≤ q.1, ‖I r q.2‖ₑ := by
     filter_upwards [hH, ae_mem_Ioc_timeMeasure_prod P T,
@@ -325,8 +337,6 @@ private theorem exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul_of_two_le {Z �
       _ = _ := by
           simp only [ENNReal.coe_add, ENNReal.coe_mul]
           ring
-  obtain ⟨C, hC⟩ := hI.exists_lintegral_iSup_eNorm_rpow_le hW hp hH'
-  refine ⟨2 ^ (p - 1) * κ ^ p * (C + T ^ (p / 2)), fun t ht ↦ ?_⟩
   have h2 : (2 : ℝ≥0∞) ^ (p - 1) * (κ : ℝ≥0∞) ^ p ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by linarith) (by simp))
       (ENNReal.rpow_ne_top_of_nonneg hp0 ENNReal.coe_ne_top)
@@ -347,7 +357,7 @@ private theorem exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul_of_two_le {Z �
     _ ≤ 2 ^ (p - 1) * (κ : ℝ≥0∞) ^ p * (C * (t : ℝ≥0∞) ^ (p / 2) +
           (T : ℝ≥0∞) ^ (p / 2) * (t : ℝ≥0∞) ^ (p / 2)) := by
         gcongr
-        exact hC t ht
+        exact hC hI hW hH' t ht
     _ = _ := by
         simp only [ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_rpow_of_nonneg _ hp0,
           ENNReal.coe_rpow_of_nonneg _ (show 0 ≤ p - 1 by linarith),
@@ -357,29 +367,37 @@ private theorem exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul_of_two_le {Z �
 /-- **Moments of Itô processes with coefficients of linear growth.** Suppose that almost surely
 `Z t = ∫₀ᵗ β s ds + I t` for all `t ≤ T`, where `I` is an Itô integral of `H` against a pre-Brownian
 motion relative to the filtration, and that `|β| ≤ a + L |Z|` and `|H| ≤ a + L |Z|` almost
-everywhere up to `T`. Then for every `p ≥ 0` there is a constant `C` with
+everywhere up to `T`. Then for every `p ≥ 0` there is a constant `C` depending only on
+`a`, `L`, `T` and `p` with
 `E sup_(s ≤ t) |Z s| ^ p ≤ C t ^ (p / 2)` for all `t ≤ T`. The processes `Z` and `β` need not be
 measurable. -/
-theorem exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul {Z β : ℝ≥0 → Ω → ℝ}
-    (hI : IsItoIntegral ℱ P W H I) (hW : IsFilteredPreBrownianReal ℱ W P) (hp : 0 ≤ p)
-    {T a L : ℝ≥0} (heq : ∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω = (∫ s, β s ω ∂timeMeasure t) + I t ω)
-    (hβ : ∀ᵐ ω ∂P, ∀ᵐ s ∂timeMeasure T, |β s ω| ≤ a + L * |Z s ω|)
-    (hH : ∀ᵐ q ∂(timeMeasure T).prod P, |H q.1 q.2| ≤ a + L * |Z q.1 q.2|) :
-    ∃ C : ℝ≥0, ∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖Z s ω‖ₑ) ^ p ∂P ≤ C * (t : ℝ≥0∞) ^ (p / 2) := by
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+theorem exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul (hp : 0 ≤ p)
+    (T a L : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ {Ω : Type*} {mΩ : MeasurableSpace Ω}
+      {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W H I Z β : ℝ≥0 → Ω → ℝ},
+      IsItoIntegral ℱ P W H I → IsFilteredPreBrownianReal ℱ W P →
+      (∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω = (∫ s, β s ω ∂timeMeasure t) + I t ω) →
+      (∀ᵐ ω ∂P, ∀ᵐ s ∂timeMeasure T, |β s ω| ≤ a + L * |Z s ω|) →
+      (∀ᵐ q ∂(timeMeasure T).prod P, |H q.1 q.2| ≤ a + L * |Z q.1 q.2|) →
+      ∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖Z s ω‖ₑ) ^ p ∂P ≤ C * (t : ℝ≥0∞) ^ (p / 2) := by
   rcases le_total 2 p with hp2 | hp2
-  · exact hI.exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul_of_two_le hW hp2 heq hβ hH
+  · exact exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul_of_two_le hp2 T a L
   rcases hp.eq_or_lt with rfl | hp0
-  · exact ⟨1, fun t _ ↦ by simp⟩
+  · refine ⟨1, ?_⟩
+    intro Ω mΩ ℱ P W H I Z β _ hW _ _ _ t _
+    have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+    simp
   obtain ⟨C, hC⟩ :=
-    hI.exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul_of_two_le hW le_rfl heq hβ hH
-  refine ⟨C ^ (p / 2), fun t ht ↦ ?_⟩
+    exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul_of_two_le le_rfl T a L
+  refine ⟨C ^ (p / 2), ?_⟩
+  intro Ω mΩ ℱ P W H I Z β hI hW heq hβ hH t ht
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   have h := rpow_lintegral_le_measure_univ_rpow_mul (μ := P)
     (u := fun ω ↦ (⨆ s ≤ t, ‖Z s ω‖ₑ) ^ p) (r := 2 / p) ((one_le_div hp0).2 hp2)
   simp only [measure_univ, ENNReal.one_rpow, one_mul, ← ENNReal.rpow_mul,
     mul_div_cancel₀ _ hp0.ne'] at h
   have hp' : 0 ≤ p / 2 := by positivity
-  have bound := ENNReal.rpow_le_rpow (h.trans (hC t ht)) hp'
+  have bound := ENNReal.rpow_le_rpow (h.trans (hC hI hW heq hβ hH t ht)) hp'
   rw [← ENNReal.rpow_mul, show 2 / p * (p / 2) = 1 by field_simp, ENNReal.rpow_one,
     ENNReal.mul_rpow_of_nonneg _ _ hp', div_self (two_ne_zero' ℝ), ENNReal.rpow_one] at bound
   rwa [ENNReal.coe_rpow_of_nonneg _ hp']

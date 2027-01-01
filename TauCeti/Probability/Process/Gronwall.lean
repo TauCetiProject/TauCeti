@@ -12,10 +12,13 @@ import TauCeti.Analysis.ODE.Gronwall.Integrable
 /-!
 # Grönwall inequalities for time measure
 
-Consequences of Grönwall's inequality for integrals against `TauCeti.Probability.timeMeasure`,
-stated for lower integrals so that measurability of the data is not a separate hypothesis. The first
-one is for monotone functions and applies to second moments of stochastic integrals. The others
+The three Grönwall bounds for `TauCeti.Probability.timeMeasure` are stated for lower integrals
+so that measurability of the data is not a separate hypothesis. The first
+one is for monotone functions and applies to second moments of stochastic integrals. The next two
 are for a single path of a process with an absolutely continuous part, and do not assume finiteness.
+
+The final result gives Bochner integrability of a measurable drift of linear growth along a
+solution path with continuous forcing, allowing the drift integral to be split.
 
 ## Main results
 
@@ -169,26 +172,31 @@ theorem eNorm_le_mul_iSup_eNorm_timeMeasure {E : Type*} [NormedAddCommGroup E] [
 
 /-- A solution path `x t = x₀ + ∫₀ᵗ f (x s) ds + j t` with continuous `j` and a measurable drift
 coefficient of linear growth has an integrable drift. -/
-theorem integrable_comp_timeMeasure_of_eq_integral_add {f : ℝ → ℝ} {x j : ℝ≥0 → ℝ}
-    {x₀ c : ℝ} {a L T : ℝ≥0} (hf : Measurable f)
-    (hgrow : ∀ y, ‖f y‖ ≤ a + L * ‖y - c‖) (hj : Continuous j)
+theorem integrable_comp_timeMeasure_of_eq_integral_add {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [SecondCountableTopology E] {f : E → E} {x j : ℝ≥0 → E} {x₀ c : E}
+    {a L T : ℝ≥0} (hf : Measurable f)
+    (hgrow : ∀ y, ‖f y‖ ≤ a + L * ‖y - c‖) (hj : ContinuousOn j (Iic T))
     (hx : ∀ t ≤ T, x t = x₀ + (∫ s, f (x s) ∂timeMeasure t) + j t) :
     Integrable (fun s ↦ f (x s)) (timeMeasure T) := by
   -- The path is measurable, because every cumulative integral is.
   have hF := measurable_integral_timeMeasure fun s ↦ f (x s)
+  have hjm : AEMeasurable j (timeMeasure T) := by
+    rw [timeMeasure_eq_nnvolume_restrict]
+    exact (hj.mono Ioc_subset_Iic_self).aemeasurable measurableSet_Ioc
   have hxm : AEMeasurable x (timeMeasure T) :=
-    ((hF.const_add x₀).add hj.measurable).aemeasurable.congr
+    ((hF.const_add x₀).aemeasurable.add hjm).congr
       ((ae_mem_Ioc_timeMeasure T).mono fun t ht ↦ (hx t ht.2).symm)
   -- By Grönwall's inequality it is bounded.
   let k := fun t ↦ x₀ - c + j t
-  have hk : Continuous k := continuous_const.add hj
+  have hk : ContinuousOn k (Iic T) := continuousOn_const.add hj
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
-    hk.continuousOn
+    (hk.mono Icc_subset_Iic_self)
   have hsup : ⨆ s ≤ T, ‖k s‖ₑ ≤ ENNReal.ofReal M := iSup₂_le fun s hs ↦ by
     rw [← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal (hM s ⟨zero_le, hs⟩)
   have hb (t : ℝ≥0) (ht : t ≤ T) := eNorm_le_mul_iSup_eNorm_timeMeasure (j := k)
-    (z := fun s ↦ x s - c) (β := fun s ↦ f (x s)) (fun s hs ↦ by dsimp [k]; rw [hx s hs]; ring)
+    (z := fun s ↦ x s - c) (β := fun s ↦ f (x s)) (fun s hs ↦ by dsimp [k]; rw [hx s hs]; abel)
     (.of_forall fun s ↦ hgrow (x s)) ht
   set B := (1 + ENNReal.ofReal (Real.exp (L * T)) * (L * T)) * (⨆ s ≤ T, ‖k s‖ₑ) +
     ENNReal.ofReal (Real.exp (L * T)) * (a * T)
