@@ -35,8 +35,10 @@ and many-one completeness of the relative jump `Z'` and its complement `(Z')ᶜ`
 `Π⁰₁` predicates. No program index is extracted computably from a semantic pointclass-membership
 proof.
 
-A total function between primitive-codable types is computable in `Z` if its graph is
-Σ⁰₁ relative to `Z` (`TauCeti.ArithmeticalHierarchy.IsSigma.computableIn_of_graph`).
+A partial function between primitive-codable types with a Σ⁰₁ graph relative to `Z` is
+recursive in `Z` (`TauCeti.ArithmeticalHierarchy.IsSigma.recursiveIn_of_graph`). For total
+functions this gives computability in `Z`
+(`TauCeti.ArithmeticalHierarchy.IsSigma.computableIn_of_graph`).
 Computable injections into the natural numbers with computable range preserve the Turing
 degree of encoded sets (`Set.oracle_image_turingEquivalent_image_encode`).
 
@@ -314,9 +316,9 @@ theorem _root_.RecursiveIn.isSigma_one_mem_graph {β : Type*} [Primcodable β] {
     rw [PFun.mem_preimage]
     simp [g, PFun.graph]
 
-/-- A total function whose graph is c.e. relative to `Z` is computable in `Z`. -/
-theorem IsSigma.computableIn_of_graph {β : Type*} [Primcodable β] {f : α → β}
-    (h : IsSigma Z 1 fun p : α × β => p.2 = f p.1) : ComputableIn {Z.oracle} f := by
+/-- A partial function whose graph is c.e. relative to `Z` is recursive in `Z`. -/
+theorem IsSigma.recursiveIn_of_graph {β : Type*} [Primcodable β] {f : α →. β}
+    (h : IsSigma Z 1 (· ∈ f.graph)) : RecursiveIn {Z.oracle} f := by
   obtain ⟨b, hb, heq⟩ := isSigma_one_iff.mp h
   -- Search for an output together with a witness for its graph membership.
   let probe (x : α) (n : ℕ) := (decode (α := β × ℕ) n).bind fun q =>
@@ -330,19 +332,26 @@ theorem IsSigma.computableIn_of_graph {β : Type*} [Primcodable β] {f : α → 
       Primrec.cond .fst (Primrec.option_some.comp .snd) (.const none)
     exact (Primrec.decode.comp .snd).computableIn.option_bind
       (hkeep.computableIn.comp (htest.pair (Primrec.fst.comp .snd).computableIn))
-  refine (RecursiveIn.rfindOpt hprobe).of_eq_tot fun x => ?_
-  obtain ⟨k, hk⟩ := (heq (x, f x)).mp rfl
+  refine (RecursiveIn.rfindOpt hprobe).of_eq fun x => ?_
+  have sound {y : β} (hy : y ∈ Nat.rfindOpt (probe x)) : y ∈ f x := by
+    obtain ⟨n, hn⟩ := Nat.rfindOpt_spec hy
+    obtain ⟨⟨z, i⟩, -, hz⟩ := Option.mem_bind_iff.mp hn
+    cases ht : b ((x, z), i) with
+    | false => simp [ht] at hz
+    | true =>
+      have hyz : y = z := by simpa [ht, eq_comm] using hz
+      subst y
+      exact (heq (x, z)).mpr ⟨i, ht⟩
+  refine Part.ext fun y => ⟨sound, fun hy => ?_⟩
+  obtain ⟨k, hk⟩ := (heq (x, y)).mp hy
   have hdom : (Nat.rfindOpt (probe x)).Dom :=
-    Nat.rfindOpt_dom.mpr ⟨encode (f x, k), f x, by simp [probe, encodek, hk]⟩
-  obtain ⟨y, hy⟩ := Part.dom_iff_mem.mp hdom
-  obtain ⟨n, hn⟩ := Nat.rfindOpt_spec hy
-  obtain ⟨⟨z, i⟩, -, hz⟩ := Option.mem_bind_iff.mp hn
-  cases ht : b ((x, z), i) with
-  | false => simp [ht] at hz
-  | true =>
-    have hzf : z = f x := (heq (x, z)).mpr ⟨i, ht⟩
-    have hyz : y = z := by simpa [ht, eq_comm] using hz
-    rwa [← hzf, ← hyz]
+    Nat.rfindOpt_dom.mpr ⟨encode (y, k), y, by simp [probe, encodek, hk]⟩
+  exact (Part.get_eq_iff_mem hdom).mp (Part.mem_unique (sound (Part.get_mem hdom)) hy)
+
+/-- A total function whose graph is c.e. relative to `Z` is computable in `Z`. -/
+theorem IsSigma.computableIn_of_graph {β : Type*} [Primcodable β] {f : α → β}
+    (h : IsSigma Z 1 fun p : α × β => p.2 = f p.1) : ComputableIn {Z.oracle} f :=
+  IsSigma.recursiveIn_of_graph (f := (f : α →. β)) (h.of_eq fun _ => Part.mem_some_iff.symm)
 
 /-- The evaluation graph `v ∈ (Denumerable.ofNat Nat.Partrec.Code e).eval n` of universal
 partial-recursive evaluation is `Σ⁰₁` relative to any oracle `Z`. -/
