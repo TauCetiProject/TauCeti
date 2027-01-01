@@ -180,9 +180,9 @@ theorem exists_inv_mul_mapValue_eq_of_mem (h𝔪 : (maximalIdeal O).FG) (hf : f 
         rw [mul_one, SetLike.mem_coe, MonoidHom.twistedConjugate_apply] at hga
         exact ((F n).mul_mem_cancel_left (inv_mem hg)).1
           (((F n).mul_mem_cancel_right (hφF n hg)).1 hga)
-      exact (existsUnique_forall_mul_inv_mem_congruenceSubgroup (I := maximalIdeal O)
-        (g := fun _ ↦ 1) fun n ↦ by simp).unique (fun n ↦ by simpa using hFle n (haF n))
-        fun n ↦ by simp
+      rw [Set.mem_one, ← Subgroup.mem_bot,
+        ← iInf_congruenceSubgroup_pow_eq_bot R H (I := maximalIdeal O), Subgroup.mem_iInf]
+      exact fun n ↦ hFle n (haF n)
     · rw [mul_one, SetLike.mem_coe] at ha
       obtain ⟨x, hx, hxa⟩ := exists_mem_congruenceSubgroup_inv_mul_mem (φ := φ) h𝔪 hf hφ n ha
       refine ⟨x⁻¹, inv_mem hx, ?_⟩

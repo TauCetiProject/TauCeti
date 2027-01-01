@@ -71,8 +71,8 @@ theorem map_mem_mapScalarsHopfIdeal_algEquiv_iff (e : K₁ ≃ₐ[k] K₂) (I : 
       mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I ↔ x ∈ I :=
   map_mem_mapScalarsHopfIdeal_iff (.of_bijective e.bijective)
 
-/-- Transport along a composite equivalence is the composition of the transports. -/
-@[simp]
+/-- Transport along a composite equivalence is the composition of the transports. This is not a
+`simp` lemma: `simp` combines the two transports by `mapScalarsHopfIdeal_mapScalarsHopfIdeal`. -/
 theorem mapScalarsHopfIdeal_algEquiv_trans {K₃ : Type y} [CommRing K₃] [Algebra k K₃]
     (e₁ : K₁ ≃ₐ[k] K₂) (e₂ : K₂ ≃ₐ[k] K₃) (I : HopfIdeal K₁ (K₁ ⊗[k] H)) :
     mapScalarsHopfIdeal (e₁.trans e₂ : K₁ →ₐ[k] K₃) I =
@@ -80,8 +80,8 @@ theorem mapScalarsHopfIdeal_algEquiv_trans {K₃ : Type y} [CommRing K₃] [Alge
   rw [mapScalarsHopfIdeal_mapScalarsHopfIdeal]
   exact congrArg (mapScalarsHopfIdeal · I) (AlgHom.ext (AlgEquiv.trans_apply e₁ e₂))
 
-/-- Transport along a product of automorphisms is the composition of the transports. -/
-@[simp]
+/-- Transport along a product of automorphisms is the composition of the transports. This is not a
+`simp` lemma, for the same reason as `mapScalarsHopfIdeal_algEquiv_trans`. -/
 theorem mapScalarsHopfIdeal_algEquiv_mul (σ τ : K₁ ≃ₐ[k] K₁) (I : HopfIdeal K₁ (K₁ ⊗[k] H)) :
     mapScalarsHopfIdeal (σ * τ : K₁ ≃ₐ[k] K₁).toAlgHom I =
       mapScalarsHopfIdeal (σ : K₁ →ₐ[k] K₁) (mapScalarsHopfIdeal (τ : K₁ →ₐ[k] K₁) I) := by

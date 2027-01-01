@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import Mathlib.RingTheory.Filtration
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import Mathlib.RingTheory.AdicCompletion.RingHom
 import TauCeti.Algebra.Coalgebra.Convolution.Points
@@ -45,8 +44,9 @@ representation theory of `p`-adic groups.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_mono`, `congruenceSubgroup_top`,
   `congruenceSubgroup_bot`, `congruenceSubgroup_inf` and `congruenceSubgroup_iInf`: the level map
   `I ↦ G(R)_I` is monotone and preserves the top element, the bottom element and infima.
-* `TauCeti.HopfAlgebra.iInf_congruenceSubgroup_pow_eq_bot`: over a noetherian local ring, the
-  congruence subgroups of the levels `I ^ n` for a proper ideal `I` intersect trivially.
+* `TauCeti.HopfAlgebra.iInf_congruenceSubgroup_pow_eq_bot`: over an `I`-adically separated ring, for
+  instance a noetherian local ring with a proper ideal `I`, the congruence subgroups of the levels
+  `I ^ n` intersect trivially.
 * `TauCeti.HopfAlgebra.existsUnique_forall_mul_inv_mem_congruenceSubgroup`: over an `I`-adically
   complete ring, a sequence of points whose successive quotients lie in the congruence subgroups of
   the levels `I ^ N` has a unique limit.
@@ -210,14 +210,14 @@ theorem congruenceSubgroup_iInf {ι : Sort*} (I : ι → Ideal R) :
   exact forall_comm
 
 variable (k H) in
-/-- **Krull intersection for congruence subgroups.** Over a noetherian local ring `R`, the
-congruence subgroups of the levels `I ^ n` of a proper ideal `I` intersect in the identity. For
-the valuation ring `O` of a nonarchimedean local field and its maximal ideal, this is
-`⋂ₙ 𝒢(O)ₙ = 1`. -/
-theorem iInf_congruenceSubgroup_pow_eq_bot [IsNoetherianRing R] [IsLocalRing R] {I : Ideal R}
-    (hI : I ≠ ⊤) : ⨅ n : ℕ, congruenceSubgroup k H (I ^ n) = ⊥ := by
-  rw [← congruenceSubgroup_iInf, Ideal.iInf_pow_eq_bot_of_isLocalRing I hI,
-    congruenceSubgroup_bot]
+/-- **Krull intersection for congruence subgroups.** If `R` is `I`-adically separated, then the
+congruence subgroups of the levels `I ^ n` intersect in the identity. This applies to a proper ideal
+`I` of a noetherian local ring, by `IsHausdorff.of_isLocalRing`. For the valuation ring `O` of a
+nonarchimedean local field and its maximal ideal, it is `⋂ₙ 𝒢(O)ₙ = 1`. -/
+theorem iInf_congruenceSubgroup_pow_eq_bot {I : Ideal R} [hI : IsHausdorff I R] :
+    ⨅ n : ℕ, congruenceSubgroup k H (I ^ n) = ⊥ := by
+  have h : ⨅ n : ℕ, I ^ n = ⊥ := by simpa using hI.iInf_pow_smul
+  rw [← congruenceSubgroup_iInf, h, congruenceSubgroup_bot]
 
 /-- **Convergence of sequences of points.** Let `R` be `I`-adically complete, and let `g 0, g 1, …`
 be points of `G(R)` such that `g (N + 1)` and `g N` differ by an element of the congruence subgroup
