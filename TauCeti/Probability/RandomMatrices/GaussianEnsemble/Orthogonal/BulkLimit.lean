@@ -35,11 +35,12 @@ converge to the Pfaffians `pf [K(xᵢ, xⱼ)]`, and the probability that no resc
 a bounded measurable set converges to the Fredholm Pfaffian of `K` on this set.
 
 The upper right entry of the kernel is the kernel of the Hermite functions, whose limit is the sine
-kernel (`TauCeti.Probability.tendstoLocallyUniformly_hermiteKernel_bulk`), plus the correction
-`m φ₂ₘ₋₁(x) (ε φ₂ₘ)(y)`. In the bulk the Hermite functions `φ₂ₘ₋₁` of the ensemble are bounded, and
-the primitive `ε φ₂ₘ` is `O(1 / m)` by the oscillation of `φ₂ₘ`; so the correction is bounded and
-disappears after multiplication by `h`. The lower right entry is a primitive of the upper right one,
-corrected by the jump `-sign(x - y) / 2` on the diagonal, which the rescaling does not change.
+kernel (`TauCeti.Probability.tendstoLocallyUniformly_hermiteKernel_two_mul_bulk`), plus the
+correction `m φ₂ₘ₋₁(x) (ε φ₂ₘ)(y)`. In the bulk the Hermite functions `φ₂ₘ₋₁` of the ensemble are
+bounded, and the primitive `ε φ₂ₘ` is `O(1 / m)` by the oscillation of `φ₂ₘ`; so the correction is
+bounded and disappears after multiplication by `h`. The lower right entry is a primitive of the
+upper right one, corrected by the jump `-sign(x - y) / 2` on the diagonal, which the rescaling does
+not change.
 The upper left entry contains the derivative of the kernel of the Hermite functions. It converges
 because the kernels themselves converge and their second derivatives, which the Hermite equation
 expresses in terms of the kernels, are bounded after rescaling. Its correction
@@ -170,17 +171,11 @@ private theorem eventually_abs_goeStep_mul_hermiteKernel_sub_le (hE : |E| < 2) (
       |goeStep E m * hermiteKernel (2 * m) (E + goeStep E m * u) (E + goeStep E m * v) -
         sineKernel u v| ≤ ε := by
   have hK := (tendstoLocallyUniformly_iff_forall_isCompact.1
-    (tendstoLocallyUniformly_hermiteKernel_bulk hE)) (Icc (-R) R ×ˢ Icc (-R) R)
+    (tendstoLocallyUniformly_hermiteKernel_two_mul_bulk hE)) (Icc (-R) R ×ˢ Icc (-R) R)
     (isCompact_Icc.prod isCompact_Icc)
-  have hn : Tendsto (fun m : ℕ ↦ 2 * m - 1) atTop atTop :=
-    tendsto_atTop_mono (fun m ↦ (by omega : m - 1 ≤ 2 * m - 1)) (tendsto_sub_atTop_nat 1)
-  filter_upwards [hn.eventually (Metric.tendstoUniformlyOn_iff.1 hK ε hε), eventually_ge_atTop 1]
-    with m hm hm1 u v hu hv
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hK ε hε] with m hm u v hu hv
   have h := hm (u, v) ⟨abs_le.1 hu, abs_le.1 hv⟩
-  have hsize : 2 * m - 1 + 1 = 2 * m := by omega
-  have hcast : ((2 * m - 1 : ℕ) : ℝ) + 1 = (2 * m : ℕ) := by
-    rw [← Nat.cast_add_one, hsize]
-  simp only [uncurry_apply_pair, hcast, hsize, ← goeStep_def] at h
+  simp only [uncurry_apply_pair, ← goeStep_def] at h
   rw [dist_comm, Real.dist_eq] at h
   exact h.le
 

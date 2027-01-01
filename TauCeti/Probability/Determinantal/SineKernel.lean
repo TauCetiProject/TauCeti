@@ -8,12 +8,15 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.Determinantal.Kernel.Matrix
+public import TauCeti.Probability.Determinantal.Kernel.Parity
 import TauCeti.Analysis.Bochner.CharFun.PosDef
 import TauCeti.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
 /-!
 # The sine kernel
@@ -40,6 +43,10 @@ This file proves the basic properties of the kernel that this use relies on.
   square integrable.
 * Its pair correlation function is `1 - K(x, y)²`, which tends to `0` as `y → x`: the points of
   the sine process repel each other.
+* It commutes with the reflection `x ↦ -x`, so it is the sum of the even kernel
+  `(S(x - y) + S(x + y)) / 2` and the odd kernel `(S(x - y) - S(x + y)) / 2`, `S(t) = sinc (π t)`,
+  and its Fredholm determinant on an interval is the product of those of the two parts on the
+  symmetric interval of the same length.
 
 ## Main definitions
 
@@ -61,12 +68,16 @@ This file proves the basic properties of the kernel that this use relies on.
   `TauCeti.integral_conj_mul_integral_sineKernel_mul_le`.
 * `TauCeti.pairCorrelation_sineKernel`, `TauCeti.tendsto_pairCorrelation_sineKernel`: the pair
   correlation function and its vanishing on the diagonal.
+* `TauCeti.fredholmDet_sineKernel_restrict_Ioo`: the Fredholm determinant on an interval, as a
+  product over both parities.
 
 ## References
 
 * G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*,
   Cambridge University Press (2010), §3.1 (the sine kernel, (3.1.3)) and §4.2 (determinantal
   point processes).
+* M. L. Mehta, *Random Matrices*, 3rd ed., Pure and Applied Mathematics 142, Elsevier (2004),
+  Chapter 6 (the factorization over the parity).
 -/
 
 public section
@@ -266,5 +277,43 @@ theorem tendsto_pairCorrelation_sineKernel (x : ℝ) :
   have h := hc.tendsto x
   simp only [sineKernel_self, one_pow, sub_self] at h
   exact h.congr fun y ↦ (pairCorrelation_sineKernel x y).symm
+
+/-! ### Parity -/
+
+/-- The sine kernel commutes with the reflection `x ↦ -x`. -/
+@[simp]
+theorem sineKernel_neg_neg (x y : ℝ) : sineKernel (-x) (-y) = sineKernel x y := by
+  rw [sineKernel_comm x y, sineKernel_def, sineKernel_def, neg_sub_neg]
+
+/-- The even part of the sine kernel is `(S(x - y) + S(x + y)) / 2`, `S(t) = sinc (π t)`. -/
+theorem evenKernel_sineKernel (x y : ℝ) : evenKernel sineKernel x y =
+    (Real.sinc (Real.pi * (x - y)) + Real.sinc (Real.pi * (x + y))) / 2 := by
+  rw [evenKernel_apply, sineKernel_def, sineKernel_def, sub_neg_eq_add]
+
+/-- The odd part of the sine kernel is `(S(x - y) - S(x + y)) / 2`, `S(t) = sinc (π t)`. -/
+theorem oddKernel_sineKernel (x y : ℝ) : oddKernel sineKernel x y =
+    (Real.sinc (Real.pi * (x - y)) - Real.sinc (Real.pi * (x + y))) / 2 := by
+  rw [oddKernel_apply, sineKernel_def, sineKernel_def, sub_neg_eq_add]
+
+open Set in
+/-- **The Fredholm determinant of the sine kernel on an interval is a product over both parities**:
+on `(a, b)` it is the product of those of the even part and of the odd part of the kernel on the
+symmetric interval of the same length. -/
+theorem fredholmDet_sineKernel_restrict_Ioo (a b : ℝ) :
+    fredholmDet sineKernel (volume.restrict (Ioo a b)) =
+      fredholmDet (evenKernel sineKernel)
+          (volume.restrict (Ioo (-((b - a) / 2)) ((b - a) / 2))) *
+        fredholmDet (oddKernel sineKernel)
+          (volume.restrict (Ioo (-((b - a) / 2)) ((b - a) / 2))) := by
+  have hK : (fun x y ↦ sineKernel (x + (a + b) / 2) (y + (a + b) / 2)) = sineKernel := by
+    ext x y
+    rw [sineKernel_def, sineKernel_def, add_sub_add_right_eq_sub]
+  rw [← (measurePreserving_add_midpoint_restrict_Ioo a b).map_eq,
+    fredholmDet_map _ _ (measurableEmbedding_addRight _), hK]
+  have := Measure.isNegInvariant_restrict (μ := volume) (s := Ioo (-((b - a) / 2)) ((b - a) / 2))
+    (by rw [neg_Ioo, neg_neg])
+  exact continuous_sineKernel.measurable.fredholmDet_eq_evenKernel_mul_oddKernel (c := 1)
+    (ae_restrict_mem measurableSet_Ioo) (fun x _ y _ ↦ abs_sineKernel_le_one x y)
+    fun x _ y _ ↦ sineKernel_neg_neg x y
 
 end TauCeti

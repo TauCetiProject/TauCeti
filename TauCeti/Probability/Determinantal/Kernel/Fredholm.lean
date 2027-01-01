@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -19,6 +20,7 @@ import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecificLimits.SqrtFactorial
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Determinantal.Kernel.Matrix
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
@@ -112,9 +114,13 @@ This covers kernels on half-lines such as the Airy kernel, and finite-rank kerne
   `TauCeti.fredholmDet_vecMulVec`: the zero kernel, the zero measure and rank-one kernels.
 * `TauCeti.fredholmDet_neg_mul_mul_conj_mul_sum_indicator`: rank-one kernels `r φ(x) conj(φ(y))`
   multiplied by a step function on windows.
+* `TauCeti.integral_det_submatrix_equiv`: the integrated kernel determinants over the points indexed
+  by a finite type depend only on the number of points.
+* `TauCeti.fredholmDet_map`: change of variables.
 * `TauCeti.integral_det_submatrix_withDensity`, `TauCeti.fredholmDet_withDensity`,
-  `TauCeti.fredholmDet_restrict_eq_indicator`: change of reference measure, and restriction as a
-  cut-off of the kernel.
+  `TauCeti.fredholmDet_smul_measure`, `TauCeti.fredholmDet_restrict_eq_indicator`: change of
+  reference measure, scalings of it, and restriction as a cut-off of the kernel.
+* `TauCeti.fredholmDet_restrict_smul`: dilations of the set, for an additive Haar measure.
 * `TauCeti.hasSum_fredholmDet_of_norm_le_mul`, `TauCeti.tendsto_fredholmDet_of_norm_le_mul`:
   convergence of the series and continuity under a weighted bound, for σ-finite measures and
   countably generated filters.
@@ -132,6 +138,7 @@ public section
 noncomputable section
 
 open MeasureTheory Matrix Set Function Filter Topology
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -172,6 +179,23 @@ theorem integral_det_submatrix_fin_zero (K : S → S → 𝕜) (μ : Measure S) 
     ∫ x : Fin 0 → S, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ) = 1 := by
   rw [Measure.pi_of_empty]
   simp
+
+/-- **Reindexing integrated kernel determinants.** The integral of a kernel determinant over the
+points indexed by a finite type depends only on the number of points. -/
+theorem integral_det_submatrix_equiv {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
+    [DecidableEq κ] (e : ι ≃ κ) (K : S → S → 𝕜) (μ : Measure S) [SigmaFinite μ] :
+    ∫ x : ι → S, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ) =
+      ∫ x : κ → S, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ) := by
+  rw [← (measurePreserving_piCongrLeft (fun _ : κ ↦ μ) e).integral_comp'
+    fun x ↦ ((Matrix.of K).submatrix x x).det]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  beta_reduce
+  rw [← Matrix.det_submatrix_equiv_self e]
+  congr 1
+  ext i j
+  simp only [Matrix.submatrix_apply, Matrix.of_apply, MeasurableEquiv.coe_piCongrLeft]
+  rw [Equiv.piCongrLeft_apply_apply (fun _ ↦ S) e x i,
+    Equiv.piCongrLeft_apply_apply (fun _ ↦ S) e x j]
 
 variable {K : S → S → 𝕜} {μ : Measure S} {s : Set S} {c : ℝ}
 
@@ -487,6 +511,22 @@ section Weighted
 
 open scoped NNReal ENNReal
 
+/-- **Change of variables in the Fredholm determinant.** The Fredholm determinant of `K` with
+respect to the image of `μ` under a measurable embedding `e` is that of `K (e x) (e y)` with respect
+to `μ`. In particular `e` can be a measurable equivalence, or the inclusion of a measurable set. -/
+theorem fredholmDet_map {T : Type*} [MeasurableSpace T] (K : T → T → 𝕜) (μ : Measure S)
+    [SigmaFinite μ] {e : S → T} (he : MeasurableEmbedding e) :
+    fredholmDet K (μ.map e) = fredholmDet (fun x y ↦ K (e x) (e y)) μ := by
+  -- The proof follows that of `TauCeti.fredholmPfaffian_map`, with determinants for Pfaffians.
+  rw [fredholmDet_def, fredholmDet_def]
+  refine tsum_congr fun n ↦ congrArg _ ?_
+  have := he.sigmaFinite_map (μ := μ)
+  have hn : MeasurableEmbedding fun (x : Fin n → S) i ↦ e (x i) :=
+    .piMap (fun _ ↦ he) (Set.to_countable _)
+  rw [← Measure.pi_map_pi fun _ ↦ he.measurable.aemeasurable, hn.integral_map]
+  refine integral_congr_ae (.of_forall fun x ↦ congrArg Matrix.det (Matrix.ext fun i j ↦ ?_))
+  simp only [Matrix.submatrix_apply, Matrix.of_apply]
+
 /-- **Change of reference measure for kernel determinants.** For a density `f ≥ 0` and a finite
 index type `ι`, the kernel determinants of `K` integrate against `(f μ)^ι` as those of the
 weighted kernel `√(f x) * K x y * √(f y)` integrate against `μ^ι`. -/
@@ -515,6 +555,57 @@ theorem fredholmDet_withDensity [SigmaFinite μ] {f : S → ℝ≥0} (hf : AEMea
     fredholmDet K (μ.withDensity fun x ↦ (f x : ℝ≥0∞)) = fredholmDet
       (fun y z ↦ ((NNReal.sqrt (f y) : ℝ) : 𝕜) * K y z * ((NNReal.sqrt (f z) : ℝ) : 𝕜)) μ := by
   simp only [fredholmDet_def, integral_det_submatrix_withDensity hf]
+
+/-- **Scalings of the reference measure.** The Fredholm determinant of `K` with respect to `r μ` is
+that of `r K` with respect to `μ`. -/
+theorem fredholmDet_smul_measure (K : S → S → 𝕜) (μ : Measure S) [SigmaFinite μ] (r : ℝ≥0) :
+    fredholmDet K (r • μ) = fredholmDet (fun x y ↦ ((r : ℝ) : 𝕜) * K x y) μ := by
+  have h := fredholmDet_withDensity (μ := μ) (f := fun _ ↦ r) aemeasurable_const K
+  simp only [withDensity_const, mul_right_comm _ (K _ _), ← RCLike.ofReal_mul, ← NNReal.coe_mul,
+    NNReal.mul_self_sqrt] at h
+  rwa [ENNReal.smul_def]
+
+/-- **Dilations in the Fredholm determinant.** For an additive Haar measure on a space of dimension
+`d`, the Fredholm determinant of `K` on the dilated set `h A` is that of the rescaled kernel
+`|h| ^ d * K (h x) (h y)` on `A`. -/
+theorem fredholmDet_restrict_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (K : E → E → 𝕜) (μ : Measure E)
+    [μ.IsAddHaarMeasure] (h : ℝ) (A : Set E) :
+    fredholmDet K (μ.restrict (h • A)) = fredholmDet
+      (fun x y ↦ ((|h| ^ Module.finrank ℝ E : ℝ) : 𝕜) * K (h • x) (h • y)) (μ.restrict A) := by
+  rcases eq_or_ne h 0 with rfl | hh
+  · -- On a space with one point the dilation by `0` is the identity; otherwise both sides are `1`.
+    rcases subsingleton_or_nontrivial E with hE | hE
+    · have hA : (0 : ℝ) • A = A := by
+        ext x
+        simp only [mem_smul_set, Subsingleton.elim _ x, and_true]
+        exact ⟨fun ⟨y, hy⟩ ↦ Subsingleton.elim y x ▸ hy, fun hx ↦ ⟨x, hx⟩⟩
+      rw [hA]
+      congr 1
+      ext x y
+      rw [Subsingleton.elim ((0 : ℝ) • x) x, Subsingleton.elim ((0 : ℝ) • y) y]
+      simp [Module.finrank_zero_of_subsingleton]
+    · have hK : (fun x y : E ↦ ((|(0 : ℝ)| ^ Module.finrank ℝ E : ℝ) : 𝕜) *
+          K ((0 : ℝ) • x) ((0 : ℝ) • y)) = 0 := by
+        ext x y
+        simp [Module.finrank_pos.ne']
+      rw [Measure.restrict_eq_zero.2 (measure_mono_null (zero_smul_set_subset A)
+        (by rw [← singleton_zero]; exact measure_singleton _)), hK, fredholmDet_zero,
+        fredholmDet_zero_measure]
+  have he : MeasurableEmbedding (h • · : E → E) := measurableEmbedding_const_smul₀ hh
+  have hpre : (h • · : E → E) ⁻¹' (h • A) = A := by rw [preimage_smul₀ hh, inv_smul_smul₀ hh]
+  have hμ : μ.restrict (h • A) =
+      (‖h‖₊ ^ Module.finrank ℝ E) • (μ.restrict A).map (h • ·) := by
+    have hr := he.restrict_map μ (h • A)
+    rw [hpre, Measure.map_addHaar_smul μ hh, Measure.restrict_smul] at hr
+    have h1 : ((‖h‖₊ ^ Module.finrank ℝ E : ℝ≥0) : ℝ≥0∞) *
+        ENNReal.ofReal |(h ^ Module.finrank ℝ E)⁻¹| = 1 := by
+      rw [← Real.eNorm_eq_ofReal_abs, ← nnNorm_pow, ← eNorm_eq_nnNorm, ← eNorm_mul,
+        mul_inv_cancel₀ (pow_ne_zero _ hh), eNorm_one]
+    rw [← hr, ENNReal.smul_def, smul_smul, h1, one_smul]
+  have := he.sigmaFinite_map (μ := μ.restrict A)
+  rw [hμ, fredholmDet_smul_measure, fredholmDet_map _ _ he]
+  simp only [NNReal.coe_pow, coe_nnNorm, Real.norm_eq_abs]
 
 /-- **The Fredholm determinant on a set as a cut-off kernel.** For a measurable set `A`, the
 Fredholm determinant of `K` with respect to `μ` restricted to `A` is that of the kernel

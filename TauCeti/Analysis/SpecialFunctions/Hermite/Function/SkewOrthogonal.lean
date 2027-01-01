@@ -52,7 +52,9 @@ to this family is a Pfaffian projection kernel of rank `2m`. Since `φ'₂ₖ` i
   upper right one, minus `sign(x - y) / 2`.
 * `TauCeti.hasDerivAt_skewHermiteKernel_zero_one`: the upper left entry is the derivative of the
   upper right one in the second variable.
-* `TauCeti.exists_kernelPfaffian_skewHermiteKernel_eq`: its Pfaffian at `2m` points.
+* `TauCeti.exists_kernelPfaffian_skewHermiteKernel_eq_det_skewHermiteFunction`,
+  `TauCeti.exists_kernelPfaffian_skewHermiteKernel_eq`: its Pfaffian at `2m` points, in terms of the
+  skew-orthogonal functions and of the first `2m` Hermite functions.
 
 ## References
 
@@ -255,6 +257,21 @@ theorem kernelPfaffian_skewHermiteKernel_eq_zero_of_card_lt (c : ℝ) {κ : Type
   exact kernelPfaffian_correctedPairKernel_eq_zero_of_card_lt (Matrix.J_transpose _ _)
     (Matrix.J_apply_self _ _) _ _ (by simpa [two_mul] using hκ) x
 
+/-- **The Pfaffian of the skew-orthogonal Hermite kernel at `2m` points, in terms of the
+skew-orthogonal functions** `fᵢ`, numbered by the points through `e`, is a multiple of
+`det [fᵢ(xⱼ)]` times `pf [sign(xᵢ - xⱼ) / 2]`. -/
+theorem exists_kernelPfaffian_skewHermiteKernel_eq_det_skewHermiteFunction (c : ℝ) {κ : Type*}
+    [Fintype κ] [LinearOrder κ] (e : κ ≃ Fin m ⊕ Fin m) :
+    ∃ a : ℝ, ∀ x : κ → ℝ, kernelPfaffian (skewHermiteKernel c m) x =
+      a * det (of fun i j ↦ skewHermiteFunction c m (e i) (x j)) *
+        pfaffian (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2) := by
+  obtain ⟨a, ha⟩ := exists_kernelPfaffian_correctedPairKernel_eq
+    (Matrix.J_transpose (Fin m) ℝ) (Matrix.J_apply_self _ _)
+    (fun x ↦ of fun i ↦
+      ![skewHermiteFunction c m i x, meanPrimitive (skewHermiteFunction c m i) x])
+    (fun x y ↦ (SignType.sign (x - y) : ℝ) / 2) e
+  exact ⟨a, fun x ↦ by simpa only [skewHermiteKernel_def, of_apply, cons_val_zero] using ha x⟩
+
 /-- **The Pfaffian of the skew-orthogonal Hermite kernel at `2m` points** is a multiple of
 `det [φᵢ(xⱼ)]`, for the first `2m` dilated Hermite functions `φᵢ`, times `pf [sign(xⱼ - xᵢ)]`. -/
 theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
@@ -262,11 +279,7 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
       a * det (of fun i j : Fin (2 * m) ↦ dilatedHermiteFunction c i (x j)) *
         pfaffian (of fun i j ↦ (SignType.sign (x j - x i) : ℝ)) := by
   let e : Fin (2 * m) ≃ Fin m ⊕ Fin m := (finCongr (two_mul m)).trans finSumFinEquiv.symm
-  obtain ⟨a, ha⟩ := exists_kernelPfaffian_correctedPairKernel_eq
-    (Matrix.J_transpose (Fin m) ℝ) (Matrix.J_apply_self _ _)
-    (fun x ↦ of fun i ↦
-      ![skewHermiteFunction c m i x, meanPrimitive (skewHermiteFunction c m i) x])
-    (fun x y ↦ (SignType.sign (x - y) : ℝ) / 2) e
+  obtain ⟨a, ha⟩ := exists_kernelPfaffian_skewHermiteKernel_eq_det_skewHermiteFunction c e
   -- The skew-orthogonal functions are combinations of the first `2m` Hermite functions.
   have hsingle (j : Fin (2 * m)) (x : ℝ) : dilatedHermiteFunction c j x =
       ∑ i : Fin (2 * m), (Pi.single j 1 : Fin (2 * m) → ℝ) i * dilatedHermiteFunction c i x := by
@@ -290,9 +303,7 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
     congr 1
     ext i j
     simp only [of_apply, Matrix.mul_apply, hV]
-  have ha' := ha x
-  simp only [of_apply, cons_val_zero] at ha'
-  rw [skewHermiteKernel_def, ha', hdet, pfaffian_of_sign_sub_swap_div_two,
+  rw [ha, hdet, pfaffian_of_sign_sub_swap_div_two,
     Fintype.card_fin, Nat.mul_div_cancel_left _ two_pos]
   ring
 
