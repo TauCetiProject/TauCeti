@@ -18,10 +18,11 @@ Let `f : X ⟶ Y` be a smooth morphism of schemes. Its local fibre dimension `f.
 dimension at `x` of the fibre through `x`. It is the relative dimension of `f` near `x`, so it is
 locally constant on `X`.
 
-If `Y` is locally Noetherian, then `dim_x X = dim_{f x} Y + dim_x X_{f x}`. Hence `dim_x (f ≫ g) =
-dim_x f + dim_{f x} g` for local fibre dimensions, when `g` is locally of finite type. These are
-cases of results on flat morphisms having a pure relative dimension near `x`, proved in
-`TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension`.
+If `Y` is locally Noetherian, then `dim_x X = dim_{f x} Y + dim_x X_{f x}`. This is a case of a
+result on flat morphisms having a pure relative dimension near `x`, proved in
+`TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension`. That file also has the additivity of local
+fibre dimension for composites, `Scheme.Hom.fiberDimAt_comp_eq_add`, whose first factor need only be
+flat and locally of finite type.
 
 Étale morphisms preserve local dimension, and precomposing with one preserves local fibre dimension.
 These are the cases of an étale morphism in
@@ -38,7 +39,6 @@ These are the cases of an étale morphism in
   dimension of the source of a surjective morphism smooth of relative dimension `n`.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDimAt_eq_add_fiberDimAt`: local dimension along a
   smooth morphism.
-* `AlgebraicGeometry.Scheme.Hom.fiberDimAt_comp_eq_add`: local fibre dimension of a composite.
 -/
 
 public section
@@ -49,7 +49,7 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-variable {X Y Z : Scheme.{u}}
+variable {X Y : Scheme.{u}}
 
 /-- The local fibre dimension of a morphism smooth of relative dimension `n` is `n` at every
 point. -/
@@ -82,13 +82,5 @@ theorem topologicalKrullDimAt_eq_add_fiberDimAt [IsLocallyNoetherian Y] (f : X �
   obtain ⟨V, n, hx, _⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
   rw [f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (d := n) (V := V) hx]
   exact f.topologicalKrullDimAt_eq_add_of_flat_of_pureRelativeDimension hx
-
-/-- **Local fibre dimension of a composite.** For `f` smooth and `g` locally of finite type, the
-local fibre dimension of `f ≫ g` at `x` is that of `f` at `x` plus that of `g` at `f x`. -/
-theorem fiberDimAt_comp_eq_add (f : X ⟶ Y) (g : Y ⟶ Z) [Smooth f] [LocallyOfFiniteType g] (x : X) :
-    (f ≫ g).fiberDimAt x = f.fiberDimAt x + g.fiberDimAt (f x) := by
-  obtain ⟨V, n, hx, _⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
-  rw [f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (d := n) (V := V) hx, add_comm]
-  exact f.fiberDimAt_comp_eq_add_of_flat_of_pureRelativeDimension g hx
 
 end AlgebraicGeometry.Scheme.Hom

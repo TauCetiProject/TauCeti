@@ -47,7 +47,7 @@ composites to `X`, which an equivalence of the base changes identifies
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.relDimAt_fst`,
   `TauCeti.AlgebraicGeometry.SchPseudofunctor.relDimAt_snd`: stability under base change.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.relDimAt_comp`: additivity for the composite of a
-  smooth morphism and one locally of finite type.
+  flat morphism and another one, both locally of finite type.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.relDimAt_eq_zero_of_isEtaleSpace`: étale morphisms
   have relative dimension zero.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.isLocallyConstant_relDimAt`: the relative dimension of
@@ -433,14 +433,13 @@ private theorem exists_chart_comp {g : Y ⟶ Z} {V : Scheme.{u}}
       (twoFiberProduct.pullbackLeftPullbackFstSwapCompSnd.{u + 1, u} g z f) ≪≫
         twoFiberProduct.pastingLiftCompSndCompSnd.{u + 1, u} q f ψ ψ'
 
-/-- **Relative dimension of a composite.** Let `f : X ⟶ Y` be smooth and `g : Y ⟶ Z` locally of
-finite type, both representable by algebraic spaces. Then the relative dimension of `f ≫ g` at `p`
-is that of `f` at `p` plus that of `g` at the image of `p`. -/
-theorem relDimAt_comp (hf : RepresentableProperty Spaces.SmoothSpace f) {g : Y ⟶ Z}
+/-- **Relative dimension of a composite.** Let `f : X ⟶ Y` be flat and locally of finite type and
+`g : Y ⟶ Z` locally of finite type, both representable by algebraic spaces. Then the relative
+dimension of `f ≫ g` at `p` is that of `f` at `p` plus that of `g` at the image of `p`. -/
+theorem relDimAt_comp (hf : RepresentableProperty Spaces.FlatSpace f)
+    (hf' : RepresentableProperty Spaces.LocallyOfFiniteTypeSpace f) {g : Y ⟶ Z}
     (hg : RepresentableProperty Spaces.LocallyOfFiniteTypeSpace g) (p : X.pointSet) :
     relDimAt (f ≫ g) p = relDimAt f p + relDimAt g (pointSetMap f p) := by
-  have hf' : RepresentableProperty Spaces.LocallyOfFiniteTypeSpace f :=
-    hf.locallyOfFiniteTypeSpace_of_smoothSpace
   -- A chart `V` of `T ×_Z Y` at the image of `p`, and a chart `W` of `V ×_Y X` at `p`.
   obtain ⟨T, z, V, h, ψ, v, hψ, e, hv⟩ :=
     hg.isRepresentableBySpaces.exists_chart_twoFiberProduct_of_point (pointSetMap f p)
@@ -452,8 +451,9 @@ theorem relDimAt_comp (hf : RepresentableProperty Spaces.SmoothSpace f) {g : Y �
   obtain ⟨W, ψ', h', hψ', e', hW⟩ :=
     hf.isRepresentableBySpaces.exists_chart_twoFiberProduct (ψ₁ ≫ q)
   obtain ⟨w, hwv, hsnd'⟩ := hW v p (by rw [pointSetOfHom_eq_of_iso eq, hv])
-  have : Smooth h' := Spaces.SmoothSpace.yoneda_map_iff.1 <|
-    hf.prop_of_isEtaleSpace (fun _ _ _ h ↦ h.smoothSpace) hψ' e'
+  have : Flat h' := Spaces.FlatSpace.yoneda_map_iff.1 <|
+    hf.prop_of_isEtaleSpace (fun _ _ _ h ↦ h.smoothSpace.flatSpace) hψ' e'
+  have := locallyOfFiniteType_of_chart hf' hψ' e'
   have := locallyOfFiniteType_of_chart hg hψ e
   -- `W` is also a chart of `T ×_Z X`.
   obtain ⟨Ψ, hΨ, hfst, ⟨eΨ⟩⟩ := exists_chart_comp hψ₁ (h := h) (by
@@ -473,7 +473,8 @@ relative dimension. -/
 theorem relDimAt_comp_of_isEtaleSpace (hf : RepresentableProperty Spaces.IsEtaleSpace f) {g : Y ⟶ Z}
     (hg : RepresentableProperty Spaces.LocallyOfFiniteTypeSpace g) (p : X.pointSet) :
     relDimAt (f ≫ g) p = relDimAt g (pointSetMap f p) := by
-  rw [relDimAt_comp (hf.of_le fun _ _ _ h ↦ h.smoothSpace) hg,
+  rw [relDimAt_comp (hf.of_le fun _ _ _ h ↦ h.smoothSpace.flatSpace)
+      (hf.of_le fun _ _ _ h ↦ h.locallyOfFiniteTypeSpace) hg,
     relDimAt_eq_zero_of_isEtaleSpace hf, zero_add]
 
 /-- **Relative dimension of a base change**, written as the second projection: the relative

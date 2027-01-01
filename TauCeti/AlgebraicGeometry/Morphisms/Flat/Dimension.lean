@@ -11,9 +11,12 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Fibers.Dimension.Local
 public import TauCeti.Topology.KrullDimension.Local
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.KrullDimension.Local.OpenMap
 
@@ -27,11 +30,15 @@ Precomposing with such a morphism, for instance an étale one, preserves local f
 
 If `X` is locally Noetherian and `f : X ⟶ Y` is flat, surjective and of pure relative dimension `n`,
 then `dim X = dim Y + n`. If `f` is flat and locally of finite type, `Y` is locally Noetherian and
-`f` has pure relative dimension `n` near `x`, then `dim_x X = dim_{f x} Y + n`, and precomposing
-with `f` adds `n` to the local fibre dimension at `x`. The local statements need `f` to be locally
-of finite type: `Spec k⟦t⟧ ⟶ Spec k` is flat of pure relative dimension `1`, but `Spec k⟦t⟧` has
-local dimension `0` at its generic point. The case of smooth morphisms is in
+`f` has pure relative dimension `n` near `x`, then `dim_x X = dim_{f x} Y + n`. The local statement
+needs `f` to be locally of finite type: `Spec k⟦t⟧ ⟶ Spec k` is flat of pure relative dimension `1`,
+but `Spec k⟦t⟧` has local dimension `0` at its generic point. The case of smooth morphisms is in
 `TauCeti.AlgebraicGeometry.Morphisms.Smooth.FiberDimension`.
+
+If `f` is flat and locally of finite type and `Y` is locally of finite type over a field, then
+`dim_x X = dim_{f x} Y + dim_x X_{f x}`, with no condition on the dimensions of the fibres. Applied
+to the fibres of `g : Y ⟶ Z` locally of finite type, this gives the additivity
+`dim_x (f ≫ g) = dim_x f + dim_{f x} g` of local fibre dimension.
 
 The pointwise dimension formula for generalizing morphisms, which in particular applies to flat
 ones, is `AlgebraicGeometry.Scheme.Hom.coheight_eq_coheight_add_coheight_preimage` in
@@ -55,8 +62,10 @@ ones, is `AlgebraicGeometry.Scheme.Hom.coheight_eq_coheight_add_coheight_preimag
   source of a flat, surjective morphism of pure relative dimension `n`.
 * `Scheme.Hom.topologicalKrullDimAt_eq_add_of_flat_of_pureRelativeDimension`: the local dimension of
   the source of a flat morphism at a point near which it has pure relative dimension `n`.
-* `Scheme.Hom.fiberDimAt_comp_eq_add_of_flat_of_pureRelativeDimension`: the local fibre dimension of
-  a composite whose first factor is such a morphism.
+* `Scheme.Hom.topologicalKrullDimAt_eq_add_fiberDimAt_of_flat_of_field`: the local dimension of the
+  source of a flat morphism of schemes locally of finite type over a field.
+* `Scheme.Hom.fiberDimAt_comp_eq_add`: the local fibre dimension of a composite whose first factor
+  is flat.
 -/
 
 public section
@@ -168,28 +177,52 @@ theorem Scheme.Hom.topologicalKrullDimAt_eq_add_of_flat_of_pureRelativeDimension
     infer_instance
   exact (f.resLE W U hUW).topologicalKrullDim_eq_add_of_flat_of_pureRelativeDimension n
 
-/-- Let `f` and `g` be locally of finite type, and `f` flat. If `f` has pure relative dimension `n`
-on an open neighbourhood of `x`, then the local fibre dimension of `f ≫ g` at `x` is that of `g` at
-`f x` plus `n`. -/
-theorem Scheme.Hom.fiberDimAt_comp_eq_add_of_flat_of_pureRelativeDimension {n : ℕ} (f : X ⟶ Y)
-    (g : Y ⟶ Z) [Flat f] [LocallyOfFiniteType f] [LocallyOfFiniteType g] {V : X.Opens}
-    [PureRelativeDimension n (V.ι ≫ f)] {x : X} (hx : x ∈ V) :
-    (f ≫ g).fiberDimAt x = g.fiberDimAt (f x) + n := by
-  -- The map of fibres over `z` is a base change of `f`, with locally Noetherian target.
+/-- **Local dimension along a flat morphism over a field.** Let `Y` be locally of finite type over a
+field and let `f : X ⟶ Y` be flat and locally of finite type. Then
+`dim_x X = dim_{f x} Y + dim_x X_{f x}`. -/
+theorem Scheme.Hom.topologicalKrullDimAt_eq_add_fiberDimAt_of_flat_of_field {K : Type u} [Field K]
+    (f : X ⟶ Y) (g : Y ⟶ Spec (.of K)) [Flat f] [LocallyOfFiniteType f] [LocallyOfFiniteType g]
+    (x : X) :
+    TauCeti.topologicalKrullDimAt X x =
+      TauCeti.topologicalKrullDimAt Y (f x) + f.fiberDimAt x := by
+  let _ : Y.Over (Spec (.of K)) := ⟨g⟩
+  let _ : X.Over (Spec (.of K)) := ⟨f ≫ g⟩
+  let _ : (f.fiber (f x)).Over (Spec (.of (Y.residueField (f x)))) :=
+    ⟨f.fiberToSpecResidueField (f x)⟩
+  have : f.IsOver (Spec (.of K)) := ⟨rfl⟩
+  have : LocallyOfFiniteType (Y ↘ Spec (.of K)) := ‹LocallyOfFiniteType g›
+  have : LocallyOfFiniteType (X ↘ Spec (.of K)) := inferInstanceAs (LocallyOfFiniteType (f ≫ g))
+  have : LocallyOfFiniteType (f.fiber (f x) ↘ Spec (.of (Y.residueField (f x)))) :=
+    f.locallyOfFiniteType_fiberToSpecResidueField (f x)
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (f ≫ g)
+  -- Each local dimension is the codimension of the point plus the dimension of its closure, and
+  -- both of these are additive.
+  rw [f.fiberDimAt_def,
+    topologicalKrullDimAt_eq_ringKrullDim_stalk_add_topologicalKrullDim_closure K x,
+    topologicalKrullDimAt_eq_ringKrullDim_stalk_add_topologicalKrullDim_closure K (f x),
+    topologicalKrullDimAt_eq_ringKrullDim_stalk_add_topologicalKrullDim_closure
+      (Y.residueField (f x)) (f.asFiber x)]
+  simp_rw [← TauCeti.height_eq_topologicalKrullDim_closure_singleton,
+    ringKrullDim_stalk_eq_coheight]
+  rw [f.coheight_eq_coheight_add_coheight_asFiber (Flat.generalizingMap f),
+    height_eq_height_add_height_asFiber K f x, WithBot.coe_add, WithBot.coe_add,
+    add_add_add_comm]
+
+/-- **Local fibre dimension of a composite.** For `f` flat and `f` and `g` locally of finite type,
+the local fibre dimension of `f ≫ g` at `x` is that of `f` at `x` plus that of `g` at `f x`. -/
+theorem Scheme.Hom.fiberDimAt_comp_eq_add (f : X ⟶ Y) (g : Y ⟶ Z) [Flat f] [LocallyOfFiniteType f]
+    [LocallyOfFiniteType g] (x : X) :
+    (f ≫ g).fiberDimAt x = f.fiberDimAt x + g.fiberDimAt (f x) := by
+  -- The map of fibres over `z` is a base change of `f`, with target locally of finite type over
+  -- the residue field of `z`.
   let z := (f ≫ g) x
   have hsq := (f.isPullback_fiberCompMap g z).flip
   have : Flat (f.fiberCompMap g z) := MorphismProperty.of_isPullback hsq ‹Flat f›
   have : LocallyOfFiniteType (f.fiberCompMap g z) :=
     MorphismProperty.of_isPullback hsq ‹LocallyOfFiniteType f›
-  have : IsLocallyNoetherian (g.fiber z) :=
-    LocallyOfFiniteType.isLocallyNoetherian (g.fiberToSpecResidueField z)
-  -- Its restriction to the inverse image of `V` is a base change of the restriction of `f` to `V`.
-  have : PureRelativeDimension n (((f ≫ g).fiberι z ⁻¹ᵁ V).ι ≫ f.fiberCompMap g z) :=
-    .of_isPullback ((isPullback_morphismRestrict ((f ≫ g).fiberι z) V).paste_vert hsq)
-  have h := (f.fiberCompMap g z).topologicalKrullDimAt_eq_add_of_flat_of_pureRelativeDimension
-    (V := (f ≫ g).fiberι z ⁻¹ᵁ V) (n := n) (x := (f ≫ g).asFiber x)
-    (by rwa [Scheme.Hom.mem_preimage, fiberι_asFiber])
-  rwa [topologicalKrullDimAt_fiber, topologicalKrullDimAt_fiber, fiberι_asFiber,
-    fiberι_fiberCompMap_asFiber] at h
+  have h := (f.fiberCompMap g z).topologicalKrullDimAt_eq_add_fiberDimAt_of_flat_of_field
+    (K := Z.residueField z) (g.fiberToSpecResidueField z) ((f ≫ g).asFiber x)
+  rwa [topologicalKrullDimAt_fiber, topologicalKrullDimAt_fiber, hsq.fiberDimAt_eq, fiberι_asFiber,
+    fiberι_fiberCompMap_asFiber, add_comm] at h
 
 end AlgebraicGeometry
