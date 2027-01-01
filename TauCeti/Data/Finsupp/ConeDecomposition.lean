@@ -15,8 +15,8 @@ import TauCeti.Order.WellQuasiOrder
 
 The *cone* with vertex `h : σ →₀ ℕ` and free coordinates `u` is the translate
 `(h + ·) '' {d | ↑d.support ⊆ u}` of a coordinate subspace: the exponents of the monomials
-`x^h * m` with `m` a monomial in the variables of `u`. It has `u.ncard.multichoose (n - deg h)`
-members of degree `n ≥ deg h`, and none of smaller degree.
+`x^h * m` with `m` a monomial in the variables of `u`. For finite `u` it has
+`u.ncard.multichoose (n - deg h)` members of degree `n ≥ deg h`, and none of smaller degree.
 
 In finitely many variables a lower set `L` of exponents, for example the standard monomials of an
 ideal for a monomial order, is a disjoint union of finitely many cones. The cones can be chosen
@@ -37,10 +37,9 @@ of exponents are well-founded under inclusion (`LowerSet.instWellFoundedLT`), so
 ## Main results
 
 * `Finsupp.mem_image_add_support_subset_iff`: membership in a cone, coordinate by coordinate.
-* `Finsupp.ncard_image_add_support_subset_inter_degree_eq`: the number of members of a cone of a
-  given degree.
-* `Finsupp.ncard_biUnion_image_add_support_subset_inter_degree_eq`: the same for a finite disjoint
-  union of cones.
+* `Finsupp.ncard_image_add_support_subset_inter_degree_eq`: the `ncard` of a degree slice of a cone.
+* `Set.PairwiseDisjoint.ncard_biUnion_image_add_support_subset_inter_degree_eq`: the same for a
+  finite disjoint union of cones.
 * `IsLowerSet.exists_pairwiseDisjoint_biUnion_image_add_support_subset`: the standard cone
   decomposition of a lower set.
 
@@ -64,15 +63,27 @@ variable {σ : Type*}
 
 /-- An exponent `a` lies in the cone with vertex `h` and free coordinates `u` exactly when `h ≤ a`
 and `a` agrees with `h` outside `u`. -/
-theorem mem_image_add_support_subset_iff {h a : σ →₀ ℕ} {u : Set σ} :
-    a ∈ (h + ·) '' {d : σ →₀ ℕ | ↑d.support ⊆ u} ↔ h ≤ a ∧ ∀ i ∉ u, a i = h i := by
+theorem mem_image_add_support_subset_iff {M : Type*} [AddZeroClass M] [LE M]
+    [CanonicallyOrderedAdd M] {h a : σ →₀ M} {u : Set σ} :
+    a ∈ (h + ·) '' {d : σ →₀ M | ↑d.support ⊆ u} ↔ h ≤ a ∧ ∀ i ∉ u, a i = h i := by
+  classical
   constructor
   · rintro ⟨d, hd, rfl⟩
-    exact ⟨le_self_add, fun i hi ↦ by simpa using mt (@hd i) hi⟩
+    exact ⟨fun _ ↦ le_self_add, fun i hi ↦ by
+      rw [add_apply, support_subset_iff.mp hd i hi, add_zero]⟩
   · rintro ⟨hle, hu⟩
-    refine ⟨a - h, fun i hi ↦ ?_, add_tsub_cancel_of_le hle⟩
-    by_contra hiu
-    simp [hu i hiu] at hi
+    have hex (i : σ) : ∃ d, h i + d = a i ∧ (a i = h i → d = 0) := by
+      by_cases hi : a i = h i
+      · exact ⟨0, (add_zero _).trans hi.symm, fun _ ↦ rfl⟩
+      obtain ⟨d, hd⟩ := exists_add_of_le (hle i)
+      exact ⟨d, hd.symm, fun e ↦ absurd e hi⟩
+    choose d hd hz using hex
+    refine ⟨onFinset (a.support ∪ h.support) d ?_, support_subset_iff.mpr
+      (fun i hi ↦ hz i (hu i hi)), ext fun i ↦ hd i⟩
+    intro i hi
+    by_contra hout
+    simp only [mem_union, mem_support_iff, not_or, not_not] at hout
+    exact hi (hz i (hout.1.trans hout.2.symm))
 
 /-- The cone with vertex `h` and free coordinates `u` has `u.ncard.multichoose (n - h.degree)`
 members of each degree `n ≥ h.degree`, and none of smaller degree. For `u = ∅` the only member is
@@ -95,7 +106,7 @@ theorem ncard_image_add_support_subset_inter_degree_eq (h : σ →₀ ℕ) (u : 
 
 /-- The number of exponents of degree `n` in a finite disjoint union of cones, each with finitely
 many free coordinates, is the sum of the numbers for the cones. -/
-theorem ncard_biUnion_image_add_support_subset_inter_degree_eq
+theorem _root_.Set.PairwiseDisjoint.ncard_biUnion_image_add_support_subset_inter_degree_eq
     {Q : Finset ((σ →₀ ℕ) × Finset σ)}
     (hQ : (Q : Set ((σ →₀ ℕ) × Finset σ)).PairwiseDisjoint
       (fun C ↦ (C.1 + ·) '' {d : σ →₀ ℕ | ↑d.support ⊆ (C.2 : Set σ)})) (n : ℕ) :
@@ -178,16 +189,16 @@ private theorem cone_insert_subset [DecidableEq σ] {h : σ →₀ ℕ} {s : Fin
   rw [Set.mem_ofPred_eq, support_erase, Finset.coe_subset, ← subset_insert_iff]
   exact Finset.coe_subset.1 hd
 
-/-- The family `Q` of cones is a result of Dubé's splitting algorithm for the lower set `L` and the
-cone with vertex `h` and free coordinates `u`. The field `large` is needed only for the induction:
-the family has a cone with vertex of degree `h.degree` and at least as many free coordinates as
-every cone with vertex `h` inside the given cone and `L`. -/
+/-- Properties guaranteed by Dubé's splitting algorithm for a lower set `L` and the cone with
+vertex `h` and free coordinates `u`. When `h ∈ L`, the induction invariant `large` ensures that
+for each `v ⊆ u` with `cone h v ⊆ L`, the family `Q` contains a cone with vertex of degree
+`h.degree` and at least `#v` free coordinates. -/
 private structure IsSplit (L : Set (σ →₀ ℕ)) (h : σ →₀ ℕ) (u : Finset σ)
     (Q : Finset ((σ →₀ ℕ) × Finset σ)) : Prop where
   biUnion_eq : ⋃ C ∈ Q, cone C.1 C.2 = cone h u ∩ L
   pairwiseDisjoint : (Q : Set ((σ →₀ ℕ) × Finset σ)).PairwiseDisjoint fun C ↦ cone C.1 C.2
   standard : ∀ C ∈ Q, ∀ n, h.degree ≤ n → n ≤ C.1.degree → ∃ D ∈ Q, D.1.degree = n ∧ #C.2 ≤ #D.2
-  large : h ∈ L → ∀ v ⊆ u, cone h v ⊆ L → ∃ C ∈ Q, C.1.degree = h.degree ∧ #v ≤ #C.2
+  large : ∀ v ⊆ u, cone h v ⊆ L → ∃ C ∈ Q, C.1.degree = h.degree ∧ #v ≤ #C.2
   minimal : ∀ f, Minimal (· ∉ L) f → f ∈ cone h u → f ≠ h → ∃ C ∈ Q, f.degree ≤ C.1.degree + 1
 
 /-- The cones of a split family lie in the given cone and in `L`. -/
@@ -223,7 +234,7 @@ private theorem isSplit_empty (hL : IsLowerSet L) {h : σ →₀ ℕ} {u : Finse
     exact Set.eq_empty_of_forall_notMem fun a ha ↦ hh (hL (mem_cone.1 ha.1).1 ha.2)
   pairwiseDisjoint := by simp
   standard := by simp
-  large hh' := absurd hh' hh
+  large v _ hvL := absurd (hvL (self_mem_cone h v)) hh
   minimal f hf hfc hfh := absurd (hf.eq_of_le hh (mem_cone.1 hfc).1).symm hfh
 
 /-- A cone contained in `L` is kept. -/
@@ -232,7 +243,7 @@ private theorem isSplit_singleton {h : σ →₀ ℕ} {u : Finset σ} (hu : cone
   biUnion_eq := by simpa using hu
   pairwiseDisjoint := by simp
   standard := by simpa using fun n h1 h2 ↦ le_antisymm h1 h2
-  large _ v hv _ := ⟨_, mem_singleton_self _, rfl, card_le_card hv⟩
+  large v hv _ := ⟨_, mem_singleton_self _, rfl, card_le_card hv⟩
   minimal f hf hfc _ := absurd (hu hfc) hf.prop
 
 /-- The recursive step of the splitting algorithm. -/
@@ -241,14 +252,14 @@ private theorem IsSplit.union [DecidableEq σ] (hL : IsLowerSet L) {h : σ →�
     (hsL : cone h s ⊆ L) (hmax : ∀ v ⊆ u, cone h v ⊆ L → #v ≤ #s)
     (h₁ : IsSplit L h (u.erase i) Q₁) (h₂ : IsSplit L (h + single i 1) u Q₂) :
     IsSplit L h u (Q₁ ∪ Q₂) := by
-  obtain ⟨C₀, hC₀, hC₀d, hC₀s⟩ := h₁.large (hsL (self_mem_cone h s)) s hs hsL
+  obtain ⟨C₀, hC₀, hC₀d, hC₀s⟩ := h₁.large s hs hsL
   have hdeg : (h + single i 1).degree = h.degree + 1 := by rw [map_add, degree_single]
   have hcard₂ : ∀ C ∈ Q₂, #C.2 ≤ #s := fun C hC ↦ by
     obtain ⟨hCu, hCL⟩ := h₂.subset hL hC
     refine hmax _ hCu ?_
     rintro _ ⟨d, hd, rfl⟩
     exact hL (add_le_add_left le_self_add d) (hCL ⟨d, hd, rfl⟩)
-  refine ⟨?_, ?_, fun C hC n hn hnC ↦ ?_, fun _ v hv hvL ↦ ?_, fun f hf hfc hfh ↦ ?_⟩
+  refine ⟨?_, ?_, fun C hC n hn hnC ↦ ?_, fun v hv hvL ↦ ?_, fun f hf hfc hfh ↦ ?_⟩
   · rw [Finset.set_biUnion_union, h₁.biUnion_eq, h₂.biUnion_eq, ← Set.union_inter_distrib_right]
     congr 1
     exact Set.ext fun a ↦ (mem_cone_iff_or hi).symm
