@@ -8,17 +8,16 @@ module
 public import TauCeti.Dynamics.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.NegGradientFlow
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.SectionTopology
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.DisplacementIsotopy.Steering
 import TauCeti.Analysis.Distribution.TestFunction.Banach
 import TauCeti.Dynamics.Flow.Variational
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.Geometry.Manifold.IntegralCurve.Reparam
+import TauCeti.Dynamics.Flow.TimeDependent.Cutoff
+import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow.Graph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.NormalForm.Submersion
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Metric
-import TauCeti.Geometry.Manifold.Submersion.FibredChart
+import TauCeti.Geometry.Manifold.RegularValue.Scalar.Submersion
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithGradient
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
@@ -31,9 +30,9 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 Let `f` be a `C^(k+1)` function on a compact boundaryless manifold, with `k ≥ 1`, and let `g` be a
 `C^k` Riemannian metric. Near a point where `df ≠ 0` there are *level-adapted* charts: `C^(k+1)`
 partial diffeomorphisms `Φ = (τ, z)` onto an open subset of `ℝ × V` with `τ = c - f`
-(`ContMDiff.exists_partialDiffeomorph_fst_eq_sub`). In such a chart the negative gradient field `X`
-of `f` has first component `a = -df(X) > 0`, so it is `a • (1, B)` for a `C^k` time-dependent field
-`B` on `V`, and its orbits are, up to a change of time, the graphs of the solutions of
+(`ContMDiffOn.exists_partialDiffeomorph_fst_eq_sub`). In such a chart the negative gradient field
+`X` of `f` has first component `a = -df(X) > 0`, so it is `a • (1, B)` for a `C^k` time-dependent
+field `B` on `V`, and its orbits are, up to a change of time, the graphs of the solutions of
 `z' = B(τ, z)`. The time `τ` is the drop of `f`.
 
 This file changes `B` by changing the metric. If `d` is a `C^k` map to `V` supported in a compact
@@ -49,9 +48,11 @@ negative gradient flows of nearby metrics
 (`PartialDiffeomorph.exists_forall_exists_mem_frameTopology_negGradientFlow_eq`).
 
 Combined with the steering theorem for time-dependent flows,
-`TauCeti.exists_timeDependentFlow_range_fderiv_comp_sup_range_fderiv_eq_top`, this gives
-transversality across thin slabs `c - τ₁ ≤ f ≤ c - τ₀`: given compact pieces of two immersed `C^k`
-submanifolds, one of the upper level and one of the lower level, a metric as near to `g` as
+`TauCeti.exists_timeDependentFlow_range_fderiv_comp_sup_range_fderiv_eq_top`, this gives local
+transversality across thin slabs `c - τ₁ ≤ f ≤ c - τ₀`. Fix a level-adapted chart and a point
+`(τ₀, z₀)` of its target corresponding to a regular point of `f`. For every `τ₁ > τ₀` close enough
+to `τ₀`, and compact pieces of two immersed `C^k` submanifolds read in the chart, one of the upper
+level contained in a small ball around `z₀` and one of the lower level, a metric as near to `g` as
 desired, and equal to `g` outside a compact subset of the open slab, has a negative gradient flow
 carrying the first to a submanifold transverse to the second
 (`PartialDiffeomorph.exists_mem_frameTopology_range_fderiv_sup_range_fderiv_eq_top`).
@@ -62,14 +63,15 @@ proved in `TauCeti.Geometry.Manifold.Morse.GradientFlow.Residual`.
 
 ## Main results
 
-* `ContMDiff.exists_partialDiffeomorph_fst_eq_sub`: level-adapted charts at regular points.
 * `PartialDiffeomorph.exists_pos_forall_exists_mem_frameTopology_inner_eq_neg_mvfderiv`: a small
   compactly supported change of the normalized negative gradient field in a level-adapted chart is
   realized by a nearby metric.
 * `PartialDiffeomorph.exists_forall_exists_mem_frameTopology_negGradientFlow_eq`: so is the
   resulting change of the orbits.
 * `PartialDiffeomorph.exists_mem_frameTopology_range_fderiv_sup_range_fderiv_eq_top`:
-  transversality across a thin slab for a nearby metric.
+  near a regular point, in a level-adapted chart, transversality across a sufficiently thin slab
+  for a nearby metric, of compact pieces of immersed submanifolds of the two levels, the upper one
+  lying in a small neighbourhood of the point.
 
 ## References
 
@@ -89,33 +91,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {f : M → ℝ} {c : ℝ}
 
-/-- **Level-adapted charts.** Near a point `x` where `df ≠ 0`, a `C^n` function `f`, `1 ≤ n`, is up
-to sign and a constant the first coordinate of a `C^n` partial diffeomorphism `Φ` onto an open
-subset of `ℝ × V`: `(Φ y).1 = f x - f y`. Here `V` is any normed space of dimension `dim M - 1`. -/
-theorem ContMDiff.exists_partialDiffeomorph_fst_eq_sub [I.Boundaryless] [FiniteDimensional ℝ V]
-    {n : ℕ∞ω} [IsManifold I n M] (hf : ContMDiff I 𝓘(ℝ) n f) (hn : 1 ≤ n) {x : M}
-    (hx : mvfderiv I f x ≠ 0) (hV : Module.finrank ℝ V + 1 = Module.finrank ℝ E) :
-    ∃ Φ : PartialDiffeomorph I 𝓘(ℝ, ℝ × V) M (ℝ × V) n,
-      x ∈ Φ.source ∧ ∀ y ∈ Φ.source, (Φ y).1 = f x - f y := by
-  have hf' : ContMDiff I 𝓘(ℝ) n fun y ↦ f x - f y := contMDiff_const.sub hf
-  let D : E →L[ℝ] ℝ := mfderiv I 𝓘(ℝ) (fun y ↦ f x - f y) x
-  have hD : D ≠ 0 := fun h ↦ hx (by
-    ext u
-    have h1 : mvfderiv I (fun y ↦ f x + -f y) x u = 0 := by
-      simp only [← sub_eq_add_neg]
-      exact congr($h u)
-    rw [mvfderiv_const_add, mvfderiv_fun_neg] at h1
-    exact neg_eq_zero.1 h1)
-  have hsurj : Surjective D := LinearMap.surjective (f := D.toLinearMap) (by simpa using hD)
-  have hker : Module.finrank ℝ D.ker = Module.finrank ℝ V := by
-    have h := D.toLinearMap.finrank_range_add_finrank_ker
-    rw [LinearMap.range_eq_top.2 hsurj, finrank_top, Module.finrank_self] at h
-    exact Nat.add_left_cancel (h.trans (hV.symm.trans (add_comm _ _)))
-  exact ((hf'.contMDiffOn (s := univ)).isSubmersionAtOfComplement_of_hasRightInverse_mfderiv
-    isOpen_univ (mem_univ x) hn
-    (ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional hsurj)
-    (ContinuousLinearEquiv.ofFinrankEq hker)).exists_partialDiffeomorph_fst_eq
-
 variable {k : ℕ}
 
 omit [FiniteDimensional ℝ E] in
@@ -125,13 +100,12 @@ private theorem PartialDiffeomorph.fst_mfderiv_eq_neg_mvfderiv {n : ℕ∞ω}
     (hΦ : ∀ y ∈ Φ.source, (Φ y).1 = c - f y) {x : M} (hx : x ∈ Φ.source) (u : TangentSpace I x) :
     (mfderiv I 𝓘(ℝ, ℝ × V) Φ x u : ℝ × V).1 = -mvfderiv I f x u := by
   have h1 := (Φ.mdifferentiableAt hn hx).mvfderiv_fst_apply u
-  have h2 : (fun y ↦ (Φ y).1) =ᶠ[𝓝 x] fun y ↦ c + -f y := by
+  have h2 : (fun y ↦ (Φ y).1) =ᶠ[𝓝 x] fun y ↦ c - f y := by
     filter_upwards [Φ.open_source.mem_nhds hx] with y hy
-    rw [hΦ y hy, sub_eq_add_neg]
-  rw [h2.mvfderiv_eq, mvfderiv_const_add] at h1
-  have h3 : mvfderiv I (fun y ↦ -f y) x u = -mvfderiv I f x u := by
-    simp [mvfderiv_fun_neg]
-  exact h1.symm.trans h3
+    exact hΦ y hy
+  rw [h2.mvfderiv_eq, mvfderiv_const_sub, neg_apply] at h1
+  -- The tangent space of `ℝ × V` is `ℝ × V`, so `mvfderiv` of `Φ` is its `mfderiv`.
+  exact h1.symm
 
 omit [FiniteDimensional ℝ E] in
 /-- **The Banach family of changes along the levels.** Adding `-df(X) • (0, d)` to a `C^k` field `X`
@@ -270,115 +244,15 @@ private theorem PartialDiffeomorph.exists_contDiffOn_mfderiv_eq_smul [IsManifold
     fun q ↦ (-mvfderiv I f (Φ.symm q) (X (Φ.symm q)))⁻¹ • (S q).2, ?_, fun q hq ↦ ?_⟩
   · exact ((ha'.mono inter_subset_left).neg.inv fun q hq ↦ (neg_pos.2 hq.2).ne').smul
       (contDiff_snd.comp_contDiffOn (hS.mono inter_subset_left))
-  · refine Prod.ext ?_ ?_
-    · exact (Φ.fst_mfderiv_eq_neg_mvfderiv hk hΦ (Φ.map_target hq.1) (X (Φ.symm q))).trans
-        (mul_one _).symm
-    · exact (smul_inv_smul₀ (neg_pos.2 hq.2).ne' (S q).2).symm
-
-/-- **Cutting off a time-dependent field near a point.** A `C^k` field `B` on an open subset `N` of
-`ℝ × V` agrees on a closed ball around `(τ₀, z₀) ∈ N` with a `C^k` field `v` on `ℝ × V` with
-Lipschitz suspension, and the solutions of `v` starting near `z₀` at time `τ₀` stay in the open ball
-for a short time. -/
-private theorem exists_timeDependentFlow_mem_ball [FiniteDimensional ℝ V] (hk : 1 ≤ k)
-    {N : Set (ℝ × V)} (hN : IsOpen N) {B : ℝ × V → V} (hB : ContDiffOn ℝ k B N) {τ₀ : ℝ} {z₀ : V}
-    (hq : (τ₀, z₀) ∈ N) :
-    ∃ r > 0, closedBall (τ₀, z₀) r ⊆ N ∧ ∃ (v : ℝ → V → V) (C : ℝ≥0)
-      (hv : LipschitzWith C (timeDependentSuspension v)),
-      ContDiff ℝ k (fun p : ℝ × V ↦ v p.1 p.2) ∧
-      (∀ p ∈ closedBall (τ₀, z₀) r, v p.1 p.2 = B p) ∧
-      ∃ δ > 0, ∀ z ∈ ball z₀ δ, ∀ t ∈ Icc τ₀ (τ₀ + δ),
-        (t, timeDependentFlow v hv τ₀ t z) ∈ ball (τ₀, z₀) r := by
-  have := FiniteDimensional.completeSpace ℝ V
-  obtain ⟨r, hr, hrN⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hN.mem_nhds hq)
-  obtain ⟨χ, hχ, -, hχ1, hχc, hχN⟩ :=
-    (isCompact_closedBall (τ₀, z₀) r).exists_contDiff_cutoff_eventuallyEq_one hN hrN
-  have hs : ContDiff ℝ k fun p ↦ χ p • B p := by
-    refine contDiff_iff_contDiffAt.2 fun p ↦ ?_
-    by_cases hp : p ∈ tsupport χ
-    · exact (hχ.of_le (by simp)).contDiffAt.smul (hB.contDiffAt (hN.mem_nhds (hχN hp)))
-    · refine contDiffAt_const (c := (0 : V)) |>.congr_of_eventuallyEq ?_
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hp] with y hy
-      simp [hy]
-  let v (t : ℝ) (z : V) : V := χ (t, z) • B (t, z)
-  obtain ⟨C, hC⟩ := ContDiff.lipschitzWith_of_hasCompactSupport (hχc.smul_right (f' := B)) hs
-    (by exact_mod_cast (Nat.one_le_iff_ne_zero.1 hk))
-  have hv : LipschitzWith C (timeDependentSuspension v) := lipschitzWith_timeDependentSuspension hC
-  have hc : Continuous fun p : ℝ × V ↦ (p.1, timeDependentFlow v hv τ₀ p.1 p.2) :=
-    continuous_fst.prodMk ((continuous_timeDependentFlow v hv).comp
-      (by fun_prop : Continuous fun p : ℝ × V ↦ ((τ₀, p.1), p.2)))
-  obtain ⟨δ, hδ, hδr⟩ := Metric.isOpen_iff.1
-    ((isOpen_ball (x := (τ₀, z₀)) (ε := r)).preimage hc) (τ₀, z₀) (by simp [hr])
-  refine ⟨r, hr, hrN, v, C, hv, hs, fun p hp ↦ by simp [v, (hχ1 p hp).self_of_nhds], δ / 2,
-    half_pos hδ, fun z hz t ht ↦ hδr (a := (t, z)) ?_⟩
-  rw [← ball_prod_same]
-  refine ⟨?_, ball_subset_ball (half_le_self hδ.le) hz⟩
-  rw [mem_ball, Real.dist_eq, abs_lt]
-  constructor <;> linarith [ht.1, ht.2]
-
-/-- **Graphs in a chart are orbits up to a change of time.** Suppose that along the graph
-`t ↦ (t, ζ t)`, `τ₀ ≤ t ≤ τ₁`, of a curve in the target of `Φ`, the complete field `X` reads
-`h t • (1, ζ' t)` for a continuous `h > 0`. Then the flow of `X` takes the point with coordinates
-`(τ₀, ζ τ₀)` to the point with coordinates `(τ₁, ζ τ₁)` in some positive time. -/
-private theorem PartialDiffeomorph.exists_globalFlow_symm_eq [T2Space M] [IsManifold I 1 M]
-    [I.Boundaryless] {n : ℕ∞ω}
-    (Φ : PartialDiffeomorph I 𝓘(ℝ, ℝ × V) M (ℝ × V) n) (hn : n ≠ 0)
-    {X : (x : M) → TangentSpace I x} (hX : ContMDiff I I.tangent 1 (T% X))
-    (hc : IsCompleteVectorField X) {ζ u : ℝ → V} {h : ℝ → ℝ} {τ₀ τ₁ : ℝ} (hτ : τ₀ < τ₁)
-    (hζ : ∀ t ∈ Icc τ₀ τ₁, HasDerivAt ζ (u t) t) (hmem : ∀ t ∈ Icc τ₀ τ₁, (t, ζ t) ∈ Φ.target)
-    (hh : ContinuousOn h (Icc τ₀ τ₁)) (hpos : ∀ t ∈ Icc τ₀ τ₁, 0 < h t)
-    (hXu : ∀ t ∈ Icc τ₀ τ₁, (mfderiv I 𝓘(ℝ, ℝ × V) Φ (Φ.symm (t, ζ t)) (X (Φ.symm (t, ζ t))) :
-      ℝ × V) = h t • (1, u t)) :
-    ∃ T > 0, globalFlow X hX hc T (Φ.symm (τ₀, ζ τ₀)) = Φ.symm (τ₁, ζ τ₁) := by
-  let γ (t : ℝ) : M := Φ.symm (t, ζ t)
-  -- Along `γ`, the field `X` is the multiple `h` of a field of which `γ` is an integral curve.
-  let b (y : M) : ℝ := (mfderiv I 𝓘(ℝ, ℝ × V) Φ y (X y) : ℝ × V).1
-  let X₁ (y : M) : TangentSpace I y := (b y)⁻¹ • X y
-  have hX₁ (t : ℝ) (ht : t ∈ Icc τ₀ τ₁) : X₁ (γ t) = (h t)⁻¹ • X (γ t) := by
-    have hb : b (γ t) = h t := (congrArg Prod.fst (hXu t ht)).trans (mul_one _)
-    simp only [X₁, hb]
-  have hXsymm (t : ℝ) (ht : t ∈ Icc τ₀ τ₁) :
-      X₁ (γ t) = mfderiv 𝓘(ℝ, ℝ × V) I Φ.symm (t, ζ t) ((1 : ℝ), u t) := by
-    have h1 : X (γ t) = mfderiv 𝓘(ℝ, ℝ × V) I Φ.symm (t, ζ t) (h t • ((1 : ℝ), u t)) :=
-      (Φ.isInvertible_mfderiv hn (Φ.map_target (hmem t ht))).injective
-        ((hXu t ht).trans (Φ.mfderiv_apply_mfderiv_symm_apply hn (hmem t ht) _).symm)
-    rw [hX₁ t ht, inv_smul_eq_iff₀ (hpos t ht).ne', h1]
-    exact map_smul _ _ _
-  have hγ : IsMIntegralCurveOn γ X₁ (Icc τ₀ τ₁) := fun t ht ↦ by
-    have hd := ((Φ.symm.mdifferentiableAt hn (hmem t ht)).hasMFDerivAt.comp t
-      ((hasDerivAt_id t).prodMk (hζ t ht)).hasFDerivAt.hasMFDerivAt).hasMFDerivWithinAt
-        (s := Icc τ₀ τ₁)
-    have heq : (1 : ℝ →L[ℝ] ℝ).smulRight (X₁ (γ t)) =
-        mfderiv 𝓘(ℝ, ℝ × V) I Φ.symm (t, ζ t) ∘L .toSpanSingleton ℝ ((1 : ℝ), u t) := by
-      refine ContinuousLinearMap.ext_ring ?_
-      rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-        ContinuousLinearMap.toSpanSingleton_apply, one_smul, hXsymm t ht,
-        ContinuousLinearMap.comp_apply]
-      exact congrArg (mfderiv 𝓘(ℝ, ℝ × V) I Φ.symm (t, ζ t))
-        ((ContinuousLinearMap.toSpanSingleton_apply _ _ _).trans (one_smul ℝ _)).symm
-    rw [heq]
-    exact hd
-  obtain ⟨T, hT, ψ, hψ0, hψT, hψ⟩ := hγ.exists_isMIntegralCurveOn_comp_Icc hτ hh hpos
-    (Y := X) fun t ht ↦ by rw [hX₁ t ht, smul_inv_smul₀ (hpos t ht).ne']
-  have h := eqOn_globalFlow_of_isMIntegralCurveOn hX hc hψ isPreconnected_Icc
-    (left_mem_Icc.2 hT.le) (right_mem_Icc.2 hT.le)
-  simp only [comp_apply, hψ0, hψT] at h
-  exact ⟨T, hT, h.symm⟩
-
-omit [FiniteDimensional ℝ E] in
-/-- A field `X` with `g (X, ·) = -df` satisfies `df(X) < 0` where `df ≠ 0`. -/
-private theorem mvfderiv_lt_zero_of_inner_eq_neg_mvfderiv [IsManifold I 1 M] {n : ℕ∞ω}
-    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) {y : M}
-    {u : TangentSpace I y} (hu : ∀ v, g.inner y u v = -mvfderiv I f y v)
-    (hy : mvfderiv I f y ≠ 0) : mvfderiv I f y u < 0 := by
-  rw [← neg_pos, ← hu]
-  refine g.pos _ _ fun h ↦ hy (ContinuousLinearMap.ext fun v ↦ ?_)
-  have h1 := hu v
-  rw [h, map_zero, zero_apply] at h1
-  exact neg_eq_zero.1 h1.symm
+  · -- Read the tangent vector in `ℝ × V`, with its componentwise scalar multiplication.
+    change S q = (-mvfderiv I f (Φ.symm q) (X (Φ.symm q))) • ((1 : ℝ), _)
+    rw [Prod.smul_mk, smul_eq_mul, mul_one, smul_inv_smul₀ (neg_pos.2 hq.2).ne']
+    exact Prod.ext (Φ.fst_mfderiv_eq_neg_mvfderiv hk hΦ (Φ.map_target hq.1) (X (Φ.symm q))) rfl
 
 section Steering
 
-variable [I.Boundaryless] [CompactSpace M] [T2Space M] [IsManifold I ∞ M] {ι : Type*}
+variable [I.Boundaryless] [CompactSpace M] [T2Space M] [IsManifold I 2 M] [IsManifold I k M]
+  [IsManifold I (k + 1) M] [ContMDiffVectorBundle k E (fun x : M ↦ TangentSpace I x) I] {ι : Type*}
   (e : ι → Trivialization (symmetricBilinearMaps ℝ E ℝ)
     (π (symmetricBilinearMaps ℝ E ℝ)
       (fun x : M ↦ symmetricBilinearMaps ℝ (TangentSpace I x) ℝ)))
@@ -427,14 +301,15 @@ theorem PartialDiffeomorph.exists_forall_exists_mem_frameTopology_negGradientFlo
   have := FiniteDimensional.completeSpace ℝ V
   have hk1 : (1 : ℕ∞ω) ≤ k := by exact_mod_cast hk
   have hf₂ : ContMDiff I 𝓘(ℝ) 2 f := hf.of_le (by exact_mod_cast Nat.succ_le_succ hk)
-  have : IsManifold I ((k : ℕ∞ω) + 1) M := .of_le (n := ∞) (by exact_mod_cast le_top)
+  have : IsManifold I 1 M := .of_le (n := 2) one_le_two
   obtain ⟨X, hX, hgX⟩ : ∃ X : (x : M) → TangentSpace I x, ContMDiff I I.tangent k (T% X) ∧
       ∀ y v, g.inner y (X y) v = -mvfderiv I f y v := by
     let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
     exact ⟨_, contMDiff_neg_mgradient (n := k) hf, g.inner_neg_mgradient_apply f⟩
   obtain ⟨hN, B, hB, hXB⟩ := Φ.exists_contDiffOn_mfderiv_eq_smul hΦ hf hX
-  obtain ⟨r, hr, hrN, v, C, hv, hvs, hvB, hδ⟩ := exists_timeDependentFlow_mem_ball hk hN hB
-    ⟨hq, mvfderiv_lt_zero_of_inner_eq_neg_mvfderiv g (hgX _) hreg⟩
+  obtain ⟨r, hr, hrN, v, C, hv, hvs, hvB, hδ⟩ :=
+    exists_contDiff_eqOn_closedBall_timeDependentFlow_mem_ball hk hN hB
+      ⟨hq, g.mvfderiv_lt_zero_of_inner_eq_neg_mvfderiv (hgX _) hreg⟩
   refine ⟨r, hr, fun q hq ↦ (hrN hq).1, v, C, hv, hvs, hδ, fun 𝒲 h𝒲 ↦ ?_⟩
   obtain ⟨ε, hε, hreal⟩ :=
     Φ.exists_pos_forall_exists_mem_frameTopology_inner_eq_neg_mvfderiv e U hU hΦ hf hX hgX
@@ -463,7 +338,7 @@ theorem PartialDiffeomorph.exists_forall_exists_mem_frameTopology_negGradientFlo
     have hΦq : Φ (Φ.symm q) = q := Φ.right_inv hqN.1
     have hsum (s : ℝ) : s • ((1 : ℝ), B q) + s • ((0 : ℝ), v' (Φ (Φ.symm q)).1 (Φ (Φ.symm q)).2 -
         v (Φ (Φ.symm q)).1 (Φ (Φ.symm q)).2) = s • ((1 : ℝ), v' q.1 q.2) := by
-      rw [hΦq, hvB q (hz t ht), ← smul_add]
+      rw [hΦq, show v q.1 q.2 = B q from hvB (hz t ht), ← smul_add]
       simp
     exact (hX'X (Φ.symm q) (Φ.map_target hqN.1)).trans
       ((congrArg (· + _) (hXB q hqN)).trans (hsum _))

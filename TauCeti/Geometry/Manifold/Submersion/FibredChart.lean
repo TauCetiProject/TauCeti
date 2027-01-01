@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.Submersion
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
 
 /-!
@@ -80,22 +82,22 @@ theorem exists_partialDiffeomorph_fst_eq {f : P → F}
     ∃ Φ : PartialDiffeomorph I 𝓘(𝕜, F × K) P (F × K) n,
       x ∈ Φ.source ∧ ∀ y ∈ Φ.source, (Φ y).1 = f y := by
   obtain ⟨Φ, ψ, hx, hmaps, hψ⟩ := h.exists_partialDiffeomorph_fst
-  -- Undo the partial diffeomorphism `ψ` of the target in the first coordinate.
-  let Ψ : PartialDiffeomorph 𝓘(𝕜, F × K) 𝓘(𝕜, F × K) (F × K) (F × K) n :=
-    { toPartialEquiv := ψ.symm.toPartialEquiv.prod (.refl K)
-      open_source := ψ.open_target.prod isOpen_univ
-      open_target := ψ.open_source.prod isOpen_univ
-      contMDiffOn_toFun := by
-        rw [contMDiffOn_iff_contDiffOn]
-        exact (ψ.symm.contMDiffOn.contDiffOn.comp contDiffOn_fst
-          fun _ hz ↦ (mem_prod.1 hz).1).prodMk contDiffOn_snd
-      contMDiffOn_invFun := by
-        rw [contMDiffOn_iff_contDiffOn]
-        exact (ψ.contMDiffOn.contDiffOn.comp contDiffOn_fst
-          fun _ hz ↦ (mem_prod.1 hz).1).prodMk contDiffOn_snd }
-  refine ⟨Φ.trans Ψ, ⟨hx, ?_⟩, fun y hy ↦ ?_⟩
-  · exact ⟨hψ x hx ▸ ψ.map_source (hmaps hx), trivial⟩
-  · exact (congrArg ψ.symm (hψ y hy.1).symm).trans (ψ.left_inv (hmaps hy.1))
+  -- Undo the partial diffeomorphism `ψ` of the target in the first coordinate: `Ψ = ψ⁻¹ × id`,
+  -- read through the identification `A` of the model `𝓘(𝕜, F × K)` with the product model.
+  let A : PartialDiffeomorph 𝓘(𝕜, F × K) (𝓘(𝕜, F).prod 𝓘(𝕜, K)) (F × K) (F × K) n :=
+    (ContinuousLinearEquiv.refl 𝕜 (F × K)).toPartialDiffeomorphProd
+  let Ψ := (A.trans (ψ.symm.prod (Diffeomorph.refl 𝓘(𝕜, K) K n).toPartialDiffeomorph)).trans A.symm
+  have hΨ (z : F × K) : Ψ z = (ψ.symm z.1, z.2) := by
+    simp [Ψ, A]
+  have hΨs : Ψ.source = ψ.target ×ˢ univ := by
+    ext z
+    simp [Ψ, A]
+  refine ⟨Φ.trans Ψ, ?_, fun y hy ↦ ?_⟩
+  · rw [PartialDiffeomorph.trans_source, hΨs, mem_inter_iff, mem_preimage, mem_prod]
+    exact ⟨hx, hψ x hx ▸ ψ.map_source (hmaps hx), mem_univ _⟩
+  · rw [PartialDiffeomorph.trans_source] at hy
+    rw [PartialDiffeomorph.coe_trans, comp_apply, hΨ, ← hψ y hy.1]
+    exact ψ.left_inv (hmaps hy.1)
 
 end Manifold.IsSubmersionAtOfComplement
 
