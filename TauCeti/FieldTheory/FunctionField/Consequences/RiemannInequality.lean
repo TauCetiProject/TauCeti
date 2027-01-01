@@ -131,9 +131,7 @@ private theorem genus_le_of_adjoin_simple_eq_top {x z : F} [FiniteDimensional k�
   set q := Module.finrank k⟮z⟯ F
   have hq : Divisor.degree (Divisor.poles hF v) ≤ ((q - 1 : ℕ) : ℤ) + 1 := by
     by_cases ha : IsAlgebraic k (v : F)
-    · have hzero : Divisor.poles hF v = 0 :=
-        AlgebraicGeometry.WeilDivisor.ext fun P ↦ by simp [P.ord_eq_zero_of_isAlgebraic ha]
-      rw [hzero, Divisor.degree_zero]
+    · rw [Divisor.poles_eq_zero_of_isAlgebraic hF ha, Divisor.degree_zero]
       positivity
     rw [Divisor.degree_poles hF v ha, Units.val_mk0]
     omega

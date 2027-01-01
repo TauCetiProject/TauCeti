@@ -158,8 +158,7 @@ theorem exists_forall_existsUnique_modObj_isModHom_reduction [IsAlgClosed k]
   obtain ⟨_, ⟨x, rfl⟩, hx⟩ := (symmetricAlgebraMapIso_image_range_toProjSymmetricAlgebra hF σ u hu
     hgen).symm.subset ⟨Over.pointValue y, rfl⟩
   refine ⟨x, ?_⟩
-  rw [toProjSymmetricAlgebraOver_left, ← hx, ← Scheme.Hom.comp_apply, Iso.hom_inv_id]
-  rfl
+  rw [toProjSymmetricAlgebraOver_left, ← hx, Scheme.hom_inv_apply]
 
 variable {hF} in
 /-- **Translation by a point acting by a twist is induced by the automorphism.** Let an affine
@@ -193,10 +192,12 @@ theorem translation_inv_left_eq_homOfAlgHom (hzt : Transcendental k (z : F)) {H 
       ((Over.forget _).mapIso (translation
         (Over.mk (twoChartModel hF z.ne_zero ↘ Spec (.of k))) g)).hom
       (toProjSymmetricAlgebra hF z hgen) (toProjSymmetricAlgebra hF z hgen)
-      (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hu)).symm.hom := ⟨hT⟩
+      (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hu)).symm.hom :=
+    ⟨by simpa only [Functor.mapIso_hom, Over.forget_map, Iso.symm_hom] using hT⟩
   apply (cancel_mono (toProjSymmetricAlgebra hF z hgen)).mp
-  exact sq.horiz_inv.w.trans
-    (homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hu hgen).symm
+  have hinv := sq.horiz_inv.w
+  simp only [Functor.mapIso_inv, Over.forget_map, Iso.symm_inv] at hinv
+  exact hinv.trans (homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hu hgen).symm
 
 /-- **The rational points of the reduced stabilizer act by the automorphisms of the function
 field.** Over a perfect field, let `F` have exact constants and let the pole divisor `D = (z)_∞`
@@ -287,6 +288,9 @@ theorem exists_grp_modObj_range_translation_inv_left_eq [IsAlgClosed k]
   obtain ⟨a, ha, -⟩ := h₁ d (le_max_left _ _)
   -- The coordinate ring of the reduced stabilizer is of finite type over `k`, hence Noetherian.
   have : IsNoetherianRing Gr := Algebra.FiniteType.isNoetherianRing k Gr
+  -- The underlying scheme `(Grp.mk ((Spec Gr).asOver _)).X.left` of the group unfolds, through
+  -- `Grp.mk`, `Scheme.asOver` and `Spec`, to the scheme whose space is `PrimeSpectrum Gr`, so its
+  -- connected components are those of the Noetherian space `PrimeSpectrum Gr`.
   exact ⟨Grp.mk ((Spec (.of Gr)).asOver (Spec (.of k))), locallyOfFiniteType_specOverSpec,
     finite_connectedComponents_of_noetherianSpace (X := PrimeSpectrum Gr), a,
     h₂ d (le_max_right _ _) a ha⟩
