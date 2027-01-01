@@ -191,6 +191,7 @@ variable [CharP R p] [PerfectRing R p] {P hI}
 affinoid (`isLocallyAffinoid_spaYPreAdicSpace`). -/
 theorem isAdic_spaXPreAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     PreAdicSpace.isAdic (spaXPreAdicSpace P hI h) :=
+  -- `spaXPreAdicSpace` is by definition the `cyclicQuotient` of `spaYPreAdicSpace` by Frobenius
   PreAdicSpace.isAdic_cyclicQuotient _ (X := spaYPreAdicSpace P hI) h _
     (isLocallyAffinoid_spaYPreAdicSpace P hI)
 
@@ -217,6 +218,7 @@ theorem spaXAdicSpace_obj (h : (spaYPresheaf P ϖ).IsSheaf) :
 theorem isAnalytic_spaXAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     (spaXAdicSpace P hI h).IsAnalytic := by
   rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaXAdicSpace_obj]
+  -- `spaXPreAdicSpace` is by definition the `cyclicQuotient` of `spaYPreAdicSpace` by Frobenius
   exact (PreAdicSpace.analyticPoints_cyclicQuotient_eq_univ_iff (X := spaYPreAdicSpace P hI) _ h
     _).mpr (isAnalytic_spaYAdicSpace hI h).analyticPoints_eq_univ
 
@@ -247,16 +249,17 @@ theorem spaYAdicFrobenius_hom (h : (spaYPresheaf P ϖ).IsSheaf) :
 @[simp]
 theorem quotientAdicHom_hom (h : (spaYPresheaf P ϖ).IsSheaf) :
     (quotientAdicHom P hI h).hom = quotientPreAdicHom P hI h :=
-  PreAdicSpace.Hom.ext' ((PreAdicSpace.toCyclicQuotient_toHom
-    (isColimitQuotientPresheafedCofork P hI) h (nonwanderingSet_spaYFrobenius_base P hI)).trans
-      (quotientPreAdicHom_toHom h).symm)
+  (PreAdicSpace.toCyclicQuotientAdicHom_hom ..).trans <| PreAdicSpace.Hom.ext' <|
+    (PreAdicSpace.toCyclicQuotient_toHom (isColimitQuotientPresheafedCofork P hI) h
+      (nonwanderingSet_spaYFrobenius_base P hI)).trans (quotientPreAdicHom_toHom h).symm
 
 /-- **The projection to `𝒳` is Frobenius-invariant** as a morphism of adic spaces. -/
 @[reassoc (attr := simp)]
 theorem spaYAdicFrobenius_comp_quotientAdicHom (h : (spaYPresheaf P ϖ).IsSheaf) :
     spaYAdicFrobenius P hI h ≫ quotientAdicHom P hI h = quotientAdicHom P hI h :=
-  PreAdicSpace.homMk_comp_toCyclicQuotientAdicHom (isColimitQuotientPresheafedCofork P hI) h
-    (nonwanderingSet_spaYFrobenius_base P hI) (isLocallyAffinoid_spaYPreAdicSpace P hI)
+  ObjectProperty.hom_ext _ <| by
+    rw [ObjectProperty.FullSubcategory.comp_hom, spaYAdicFrobenius_hom, quotientAdicHom_hom]
+    exact spaYFrobenius_comp_quotientPreAdicHom h
 
 variable (P hI) in
 /-- **`𝒳 = 𝒴 / φ^ℤ` is the quotient of `𝒴` by Frobenius in `(Adic)`**: when `𝒪_𝒴` is a sheaf, the
@@ -267,6 +270,8 @@ adic spaces. -/
 def isColimitQuotientAdicCofork (h : (spaYPresheaf P ϖ).IsSheaf) :
     IsColimit (Cofork.ofπ (f := 𝟙 _) (g := spaYAdicFrobenius P hI h) (quotientAdicHom P hI h)
       ((Category.id_comp _).trans (spaYAdicFrobenius_comp_quotientAdicHom h).symm)) :=
+  -- `spaYAdicFrobenius` and `quotientAdicHom` are by definition Frobenius and
+  -- `toCyclicQuotientAdicHom` in `(Adic)`
   PreAdicSpace.isColimitCyclicQuotientAdicCofork (isColimitQuotientPresheafedCofork P hI) h
     (nonwanderingSet_spaYFrobenius_base P hI) (isLocallyAffinoid_spaYPreAdicSpace P hI)
 

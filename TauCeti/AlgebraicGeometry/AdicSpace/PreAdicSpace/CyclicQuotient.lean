@@ -407,10 +407,17 @@ variable (hX' : isLocallyAffinoid X)
 /-- **The projection onto the quotient of an adic space by an automorphism**, as a morphism of adic
 spaces: the morphism `toCyclicQuotient` of pre-adic spaces, read in the full subcategory
 `(Adic)`. -/
-abbrev toCyclicQuotientAdicHom :
+def toCyclicQuotientAdicHom :
     (⟨X, isAdic_iff.mpr ⟨hX, hX'⟩⟩ : AdicSpace.{u}) ⟶
       ⟨cyclicQuotient hq hX hφ, isAdic_cyclicQuotient hq hX hφ hX'⟩ :=
   ObjectProperty.homMk (toCyclicQuotient hq hX hφ)
+
+/-- The morphism of pre-adic spaces underlying the projection of adic spaces is
+`toCyclicQuotient`. -/
+@[simp]
+theorem toCyclicQuotientAdicHom_hom :
+    (toCyclicQuotientAdicHom hq hX hφ hX').hom = toCyclicQuotient hq hX hφ :=
+  (rfl)
 
 /-- The projection onto the quotient by `φ`, as a morphism of adic spaces, is invariant under
 `φ`. -/
@@ -418,7 +425,9 @@ abbrev toCyclicQuotientAdicHom :
 theorem homMk_comp_toCyclicQuotientAdicHom :
     ObjectProperty.homMk φ ≫ toCyclicQuotientAdicHom hq hX hφ hX' =
       toCyclicQuotientAdicHom hq hX hφ hX' :=
-  ObjectProperty.hom_ext _ (comp_toCyclicQuotient hq hX hφ)
+  ObjectProperty.hom_ext _ <| by
+    rw [ObjectProperty.FullSubcategory.comp_hom, toCyclicQuotientAdicHom_hom]
+    exact comp_toCyclicQuotient hq hX hφ
 
 /-- **The quotient of an adic space by an automorphism is a coequalizer in `(Adic)`**, of the
 identity and the automorphism. The analogue in `𝒱^pre` is `isColimitCyclicQuotientCofork`. -/
@@ -426,7 +435,8 @@ def isColimitCyclicQuotientAdicCofork :
     IsColimit (Cofork.ofπ (f := 𝟙 _) (g := ObjectProperty.homMk φ)
       (toCyclicQuotientAdicHom hq hX hφ hX')
       ((Category.id_comp _).trans (homMk_comp_toCyclicQuotientAdicHom hq hX hφ hX').symm)) :=
-  -- the inclusion of `(Adic)` into `𝒱^pre` is fully faithful, so it reflects colimits
+  -- the inclusion of `(Adic)` into `𝒱^pre` is fully faithful, so it reflects colimits; by definition
+  -- of `toCyclicQuotientAdicHom`, it maps the projection to `toCyclicQuotient`
   isColimitOfIsColimitCoforkMap isAdic.ι _ (isColimitCyclicQuotientCofork hq hX hφ)
 
 end TauCeti.PreAdicSpace

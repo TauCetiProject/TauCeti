@@ -384,17 +384,19 @@ def ramifiedQuotientAdicHom : 𝒴ₐ ⟶ ramifiedSpaXAdicSpace P hI hπ hR :=
 @[simp]
 theorem ramifiedQuotientAdicHom_hom :
     (ramifiedQuotientAdicHom P hI hπ hR).hom = ramifiedQuotientPreAdicHom P hI hπ hR :=
-  (rfl)
+  PreAdicSpace.toCyclicQuotientAdicHom_hom ..
 
 /-- **The projection `𝒴 ⟶ X` is Frobenius-invariant** as a morphism of adic spaces. -/
 @[reassoc (attr := simp)]
 theorem ramifiedSpaYAdicFrobeniusIso_hom_comp_ramifiedQuotientAdicHom :
     (ramifiedSpaYAdicFrobeniusIso P hI hπ hR).hom ≫ ramifiedQuotientAdicHom P hI hπ hR =
       ramifiedQuotientAdicHom P hI hπ hR :=
-  PreAdicSpace.homMk_comp_toCyclicQuotientAdicHom
-    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h𝒴
-    (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
-    (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid
+  ObjectProperty.hom_ext _ <| by
+    rw [ObjectProperty.FullSubcategory.comp_hom, ramifiedSpaYAdicFrobeniusIso_hom_hom,
+      ramifiedQuotientAdicHom_hom]
+    exact PreAdicSpace.comp_toCyclicQuotient
+      (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h𝒴
+      (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
 
 /-- **`X = 𝒴 / φ^ℤ` is the quotient of `𝒴` by Frobenius in `(Adic)`**: the adic space `X` is the
 coequalizer of the identity and Frobenius on the adic space `𝒴`. The analogue in `𝒱^pre` is
@@ -404,6 +406,8 @@ def isColimitRamifiedQuotientAdicCofork :
       (ramifiedQuotientAdicHom P hI hπ hR)
       ((Category.id_comp _).trans
         (ramifiedSpaYAdicFrobeniusIso_hom_comp_ramifiedQuotientAdicHom P hI hπ hR).symm)) :=
+  -- `ramifiedSpaYAdicFrobeniusIso` and `ramifiedQuotientAdicHom` are by definition Frobenius and
+  -- `toCyclicQuotientAdicHom` in `(Adic)`
   PreAdicSpace.isColimitCyclicQuotientAdicCofork
     (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h𝒴
     (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
