@@ -13,6 +13,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Basic
 import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Orthogonal
 import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Lift
 import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.TmulLeft
+import TauCeti.Analysis.CStarAlgebra.Module.Unitary.Complex
 
 /-!
 # The Hilbert module `H ⊗ A`
@@ -32,11 +33,14 @@ subspace. In particular `ℓ²(ℕ) ⊗ A` is the standard module `H_A`, through
 * `TauCeti.HilbertSpaceTensor H A`: the Hilbert `A`-module `H ⊗ A`, with elementary tensors
   `TauCeti.HilbertSpaceTensor.tmul` and the dense linear map
   `TauCeti.HilbertSpaceTensor.ofTensor` from `H ⊗[ℂ] A`.
+* `TauCeti.HilbertSpaceTensor.unitaryInteriorTensorProduct`: `H ⊗ A` as the interior tensor
+  product, through which its API (such as the universal property `InteriorTensorProduct.lift`)
+  applies to `H ⊗ A`.
 * `TauCeti.HilbertSpaceTensor.unitaryHilbertSum`: `H ⊗ A ≅ ⊕_ι A` for a Hilbert basis of `H`.
 * `TauCeti.HilbertSpaceTensor.unitaryStandardModule`: `ℓ²(ℕ) ⊗ A ≅ H_A`.
 * `TauCeti.HilbertSpaceTensor.unitaryPi`: `H ⊗ A ≅ A^n` for a finite orthonormal basis of `H`.
 * `TauCeti.HilbertSpaceTensor.congr`: the module unitary `H ⊗ A ≅ H' ⊗ A` induced by a unitary of
-  Hilbert spaces.
+  Hilbert spaces, from `LinearIsometryEquiv.toCStarModuleUnitary`.
 * `NonUnitalStarAlgHom.mapHilbertSpaceTensor`: the map `H ⊗ A → H ⊗ A'` induced by a
   `⋆`-homomorphism of coefficients.
 
@@ -105,6 +109,7 @@ variable (H A) in
 theorem denseRange_ofTensor : DenseRange (ofTensor H A) :=
   InteriorTensorProduct.denseRange_ofTensor H (scalarAction A)
 
+@[simp]
 theorem inner_ofTensor_ofTensor (s t : H ⊗[ℂ] A) :
     inner Aᵐᵒᵖ (ofTensor H A s) (ofTensor H A t) =
       InteriorTensor.innerForm (scalarAction A) s t :=
@@ -138,6 +143,12 @@ theorem smul_tmul' (c : ℂ) (ξ : H) (a : A) : c • tmul ξ a = tmul (c • ξ
 theorem tmul_smul (c : ℂ) (ξ : H) (a : A) : tmul ξ (c • a) = c • tmul ξ a :=
   InteriorTensorProduct.tmul_smul (φ := scalarAction A) c ξ a
 
+/-- The right action on the algebraic tensor product. -/
+@[simp]
+theorem op_smul_ofTensor (b : A) (t : H ⊗[ℂ] A) :
+    op b • ofTensor H A t = ofTensor H A (InteriorTensor.coeffAction H (op b) t) :=
+  InteriorTensorProduct.smul_ofTensor (φ := scalarAction A) (op b) t
+
 /-- The right action on elementary tensors: `(ξ ⊗ a) b = ξ ⊗ a b`. -/
 @[simp]
 theorem op_smul_tmul (b : A) (ξ : H) (a : A) : op b • tmul ξ a = tmul ξ (a * b) :=
@@ -160,6 +171,38 @@ variable (H A) in
 theorem topologicalClosure_span_range_tmul :
     (Submodule.span ℂ (Set.range fun p : H × A ↦ tmul p.1 p.2)).topologicalClosure = ⊤ :=
   InteriorTensorProduct.topologicalClosure_span_range_tmul H (scalarAction A)
+
+variable (H A) in
+/-- `H ⊗ A` is the interior tensor product of `H` with the right self-module of `A`, on which `ℂ`
+acts by scalars. Through this unitary the interior tensor product API, such as the universal
+property `InteriorTensorProduct.lift`, applies to `H ⊗ A`. -/
+noncomputable def unitaryInteriorTensorProduct :
+    CStarModuleUnitary Aᵐᵒᵖ (HilbertSpaceTensor H A) (InteriorTensorProduct H (scalarAction A)) :=
+  .refl Aᵐᵒᵖ (HilbertSpaceTensor H A)
+
+@[simp]
+theorem unitaryInteriorTensorProduct_ofTensor (t : H ⊗[ℂ] A) :
+    unitaryInteriorTensorProduct H A (ofTensor H A t) =
+      InteriorTensorProduct.ofTensor H (scalarAction A) t :=
+  CStarModuleUnitary.refl_apply (ofTensor H A t)
+
+@[simp]
+theorem unitaryInteriorTensorProduct_tmul (ξ : H) (a : A) :
+    unitaryInteriorTensorProduct H A (tmul ξ a) =
+      InteriorTensorProduct.tmul H (scalarAction A) ξ a :=
+  CStarModuleUnitary.refl_apply (tmul ξ a)
+
+@[simp]
+theorem unitaryInteriorTensorProduct_symm_ofTensor (t : H ⊗[ℂ] A) :
+    (unitaryInteriorTensorProduct H A).symm (InteriorTensorProduct.ofTensor H (scalarAction A) t) =
+      ofTensor H A t :=
+  (unitaryInteriorTensorProduct H A).symm_apply_eq.2 (unitaryInteriorTensorProduct_ofTensor t).symm
+
+@[simp]
+theorem unitaryInteriorTensorProduct_symm_tmul (ξ : H) (a : A) :
+    (unitaryInteriorTensorProduct H A).symm (InteriorTensorProduct.tmul H (scalarAction A) ξ a) =
+      tmul ξ a :=
+  (unitaryInteriorTensorProduct H A).symm_apply_eq.2 (unitaryInteriorTensorProduct_tmul ξ a).symm
 
 /-- Continuous semilinear maps out of `H ⊗ A` that agree on elementary tensors are equal. -/
 theorem ext_tmul {R G : Type*} [Semiring R] {σ : ℂ →+* R} [TopologicalSpace G] [AddCommMonoid G]
@@ -305,61 +348,44 @@ section Congr
 variable {H' H'' : Type*} [NormedAddCommGroup H'] [InnerProductSpace ℂ H'] [NormedAddCommGroup H'']
   [InnerProductSpace ℂ H''] (U : H ≃ₗᵢ[ℂ] H')
 
-/-- A unitary of Hilbert spaces is a unitary of right Hilbert `ℂ`-modules. -/
-private def moduleUnitary (U : H ≃ₗᵢ[ℂ] H') : CStarModuleUnitary ℂᵐᵒᵖ H H' :=
-  ⟨U, fun x y ↦ by
-    rw [ComplexRightModule.inner_eq_op, ComplexRightModule.inner_eq_op, U.inner_map_map]⟩
-
-private theorem moduleUnitary_apply (x : H) : moduleUnitary U x = U x := (rfl)
-
-private theorem moduleUnitary_refl : moduleUnitary (.refl ℂ H) = .refl ℂᵐᵒᵖ H :=
-  CStarModuleUnitary.ext fun x ↦ by rw [moduleUnitary_apply, CStarModuleUnitary.refl_apply]; rfl
-
-private theorem moduleUnitary_symm : (moduleUnitary U).symm = moduleUnitary U.symm :=
-  CStarModuleUnitary.ext fun x ↦ (moduleUnitary U).symm_apply_eq.2 <| by
-    rw [moduleUnitary_apply, moduleUnitary_apply, U.apply_symm_apply]
-
-private theorem moduleUnitary_trans (V : H' ≃ₗᵢ[ℂ] H'') :
-    moduleUnitary (U.trans V) = (moduleUnitary U).trans (moduleUnitary V) :=
-  CStarModuleUnitary.ext fun x ↦ by
-    rw [CStarModuleUnitary.trans_apply, moduleUnitary_apply, moduleUnitary_apply,
-      moduleUnitary_apply, LinearIsometryEquiv.trans_apply]
-
 /-- The module unitary `H ⊗ A ≅ H' ⊗ A`, `ξ ⊗ a ↦ U ξ ⊗ a`, induced by a unitary `U : H ≅ H'` of
 Hilbert spaces: the induced unitary `U ⊗ 1` of interior tensor products. -/
 noncomputable def congr (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrder A]
     [StarOrderedRing A] (U : H ≃ₗᵢ[ℂ] H') :
     CStarModuleUnitary Aᵐᵒᵖ (HilbertSpaceTensor H A) (HilbertSpaceTensor H' A) :=
-  InteriorTensorProduct.rTensorUnitary (scalarAction A) (moduleUnitary U)
+  InteriorTensorProduct.rTensorUnitary (scalarAction A) U.toCStarModuleUnitary
 
 @[simp]
-theorem congr_tmul (ξ : H) (a : A) : congr A U (tmul ξ a) = tmul (U ξ) a :=
-  InteriorTensorProduct.rTensorUnitary_tmul (moduleUnitary U) ξ a
+theorem congr_tmul (ξ : H) (a : A) : congr A U (tmul ξ a) = tmul (U ξ) a := by
+  have h := InteriorTensorProduct.rTensorUnitary_tmul (φ := scalarAction A)
+    U.toCStarModuleUnitary ξ a
+  rw [LinearIsometryEquiv.toCStarModuleUnitary_apply] at h
+  exact h
 
 @[simp]
 theorem congr_ofTensor (t : H ⊗[ℂ] A) :
     congr A U (ofTensor H A t) = ofTensor H' A (U.toLinearEquiv.toLinearMap.rTensor A t) := by
-  refine (InteriorTensorProduct.rTensorUnitary_ofTensor (moduleUnitary U) t).trans
+  refine (InteriorTensorProduct.rTensorUnitary_ofTensor U.toCStarModuleUnitary t).trans
     (congrArg (ofTensor H' A) ?_)
   induction t using TensorProduct.inductionOn with
-  | tmul ξ a => simp [moduleUnitary_apply]
+  | tmul ξ a => simp
   | add s t hs ht => rw [map_add, map_add, hs, ht]
 
 @[simp]
 theorem congr_refl : congr A (.refl ℂ H) = .refl Aᵐᵒᵖ (HilbertSpaceTensor H A) :=
   (congrArg (InteriorTensorProduct.rTensorUnitary (scalarAction A))
-    moduleUnitary_refl).trans InteriorTensorProduct.rTensorUnitary_refl
+    LinearIsometryEquiv.toCStarModuleUnitary_refl).trans InteriorTensorProduct.rTensorUnitary_refl
 
 @[simp]
 theorem congr_symm : (congr A U).symm = congr A U.symm :=
   (InteriorTensorProduct.rTensorUnitary_symm _).trans
     (congrArg (InteriorTensorProduct.rTensorUnitary (scalarAction A))
-      (moduleUnitary_symm U))
+      U.toCStarModuleUnitary_symm)
 
 theorem congr_trans (V : H' ≃ₗᵢ[ℂ] H'') :
     congr A (U.trans V) = (congr A U).trans (congr A V) :=
   (congrArg (InteriorTensorProduct.rTensorUnitary (scalarAction A))
-    (moduleUnitary_trans U V)).trans (InteriorTensorProduct.rTensorUnitary_trans _ _)
+    (U.toCStarModuleUnitary_trans V)).trans (InteriorTensorProduct.rTensorUnitary_trans _ _)
 
 end Congr
 
