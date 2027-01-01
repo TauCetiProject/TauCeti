@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.MetricSpace.Polish
 import Mathlib.Topology.GDelta.MetrizableSpace
+import TauCeti.Topology.Baire.Lemmas
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -81,39 +81,35 @@ theorem disjoint_or_disjoint_of_isPreconnected_of_closed_covers {T P N : Set ℝ
   obtain ⟨⟨p, hpT, hpP⟩, ⟨q, hqT, hqN⟩⟩ :=
     And.intro (not_disjoint_iff.1 h.1) (not_disjoint_iff.1 h.2)
   set Z := T ∩ (closure P ∩ closure N)
-  obtain ⟨z₀, hz₀⟩ : Z.Nonempty := isPreconnected_closed_iff.1 hTc _ _ isClosed_closure
+  have hZ : Z.Nonempty := isPreconnected_closed_iff.1 hTc _ _ isClosed_closure
     isClosed_closure (hTPN.trans (union_subset_union subset_closure subset_closure))
     ⟨p, hpT, subset_closure hpP⟩ ⟨q, hqT, subset_closure hqN⟩
   have hZG : IsGδ Z := hT.isGδ.inter (isClosed_closure.inter isClosed_closure).isGδ
   have := hZG.isCompletelyMetrizableSpace
-  have : Nonempty Z := ⟨⟨z₀, hz₀⟩⟩
   -- the closed pieces `gP k` and `gN k`, as one family indexed by `ℕ ⊕ ℕ`, cover `Z`
   have hfc (i : ℕ ⊕ ℕ) : IsClosed (((↑) : Z → ℝ) ⁻¹' Sum.elim gP gN i) := by
     rcases i with k | k
     exacts [(hgP k).preimage continuous_subtypeVal, (hgN k).preimage continuous_subtypeVal]
-  have hfU : ⋃ i, ((↑) : Z → ℝ) ⁻¹' Sum.elim gP gN i = univ := by
-    refine eq_univ_of_forall fun z => mem_iUnion.2 ?_
-    rcases hTPN z.property.1 with hz | hz
+  have hfU : Z ⊆ ⋃ i, Sum.elim gP gN i := by
+    refine fun z hz => mem_iUnion.2 ?_
+    rcases hTPN hz.1 with hz | hz
     · obtain ⟨k, hk⟩ := mem_iUnion.1 (hPg hz)
       exact ⟨Sum.inl k, hk⟩
     · obtain ⟨k, hk⟩ := mem_iUnion.1 (hNg hz)
       exact ⟨Sum.inr k, hk⟩
-  obtain ⟨i, z, hz⟩ := nonempty_interior_of_iUnion_of_closed hfc hfU
-  obtain ⟨V, hVf, hVo, hzV⟩ := mem_interior.1 hz
-  obtain ⟨W, hWo, rfl⟩ := isOpen_induced_iff.1 hVo
-  -- the points of `Z ∩ W` all lie in the piece `Sum.elim gP gN i`
-  have hZW : T ∩ (closure P ∩ closure N) ∩ W ⊆ Sum.elim gP gN i := fun t ht => by
-    have h := hVf (a := ⟨t, ht.1⟩) (mem_preimage.2 ht.2)
-    rwa [mem_preimage] at h
+  obtain ⟨i, W, hWo, ⟨z, hzW, hz⟩, hZW⟩ :=
+    hZ.exists_isOpen_inter_subset_of_subset_iUnion hfc hfU
+  unfold Z at hZW
+  rw [inter_comm] at hZW
   rcases i with k | k
   · rw [Sum.elim_inl] at hZW
     obtain ⟨a, ha, δ, hδ, σ, hσ, haN⟩ := exists_mem_forall_add_mul_mem T W P N (gP k) hT hWo
-      hTPN (hdP k) hZW ⟨z.property, hzV⟩
+      hTPN (hdP k) hZW ⟨hz, hzW⟩
     exact hbP k a δ σ ha hδ hσ haN
   · rw [Sum.elim_inr, inter_comm (closure P)] at hZW
     obtain ⟨a, ha, δ, hδ, σ, hσ, haP⟩ := exists_mem_forall_add_mul_mem T W N P (gN k) hT hWo
       (by rwa [union_comm]) (hdN k) hZW
-      ⟨⟨z.property.1, (inter_comm (closure P) (closure N)).subset z.property.2⟩, hzV⟩
+      ⟨⟨hz.1, (inter_comm (closure P) (closure N)).subset hz.2⟩, hzW⟩
     exact hbN k a δ σ ha hδ hσ haP
 
 end TauCeti

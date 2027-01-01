@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.Baire.Lemmas
 
 /-!
 # Uniform bounds on directional increments
@@ -92,15 +93,17 @@ theorem ContinuousOn.exists_open_norm_sub_le_mul_of_lineDifferentiableWithinAt
     ∃ (n : ℕ) (V : Set E), 0 < n ∧ IsOpen V ∧ (s ∩ V).Nonempty ∧
       ∀ x ∈ s ∩ V, ∀ v ∈ D, ∀ t : 𝕜, ‖t‖ ≤ (n : ℝ)⁻¹ → x + t • v ∈ U →
         ‖f (x + t • v) - f x‖ ≤ n * ‖t‖ := by
-  let : Nonempty s := hne.to_subtype
-  obtain ⟨n, x, hx⟩ := nonempty_interior_of_iUnion_of_closed
-    (fun n : ℕ => hf.isClosed_setOfPred_norm_sub_le_mul_of_mem (𝕜 := 𝕜) hU hs D
-      ((n : ℝ) + 1)⁻¹ (n + 1))
-    (hD.iUnion_setOfPred_norm_sub_le_mul_eq_univ_of_lineDifferentiableWithinAt hd)
-  rw [mem_interior_iff_mem_nhds, nhds_subtype, mem_comap] at hx
-  obtain ⟨W, hW, hsub⟩ := hx
-  refine ⟨n + 1, interior W, Nat.succ_pos _, isOpen_interior,
-    ⟨x, x.property, mem_interior_iff_mem_nhds.mpr hW⟩, ?_⟩
-  rintro y ⟨hys, hyW⟩
-  simpa only [Nat.cast_add, Nat.cast_one, mem_ofPred_eq] using
-    hsub (a := (⟨y, hys⟩ : s)) (interior_subset hyW : y ∈ W)
+  let A (n : ℕ) := {x : E | ∀ v ∈ D, ∀ t : 𝕜, ‖t‖ ≤ ((n : ℝ) + 1)⁻¹ →
+    x + t • v ∈ U → ‖f (x + t • v) - f x‖ ≤ (n + 1 : ℝ) * ‖t‖}
+  have hcov : s ⊆ ⋃ n, A n := by
+    intro x hx
+    have h : (⟨x, hx⟩ : s) ∈ ⋃ n, ((↑) : s → E) ⁻¹' A n :=
+      Set.eq_univ_iff_forall.mp
+        (hD.iUnion_setOfPred_norm_sub_le_mul_eq_univ_of_lineDifferentiableWithinAt hd) _
+    rwa [← preimage_iUnion] at h
+  obtain ⟨n, V, hV, hneV, hsub⟩ := hne.exists_isOpen_inter_subset_of_subset_iUnion (F := A)
+    (fun n => hf.isClosed_setOfPred_norm_sub_le_mul_of_mem (𝕜 := 𝕜) hU hs D
+      ((n : ℝ) + 1)⁻¹ (n + 1)) hcov
+  rw [inter_comm] at hneV hsub
+  refine ⟨n + 1, V, Nat.succ_pos _, hV, hneV, fun y hy => ?_⟩
+  simpa only [Nat.cast_add, Nat.cast_one, A, mem_ofPred_eq] using hsub hy

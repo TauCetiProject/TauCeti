@@ -27,6 +27,9 @@ of the two holds.
 
 ## The proof
 
+The argument follows the plan of Saks, Chapter VI, Theorem 7.9, with the right Dini dichotomy
+in place of the existence of a derivative. Thomson attributes the proof to Saks.
+
 Let `U` be the interior of `D` and `P` the set of the points of `U` that have no neighbourhood on
 which `f` is monotone. At the points of `U` outside `P`, `D⁺f ≥ 0`. If `P` were not empty, then by
 the Baire category theorem for the locally closed set `P`, there would be an open interval `J ⊆ U`
@@ -44,8 +47,8 @@ So `P` is empty, and `D⁺f ≥ 0` on `U`.
 
 ## Main results
 
-* `TauCeti.Real.monotoneOn_of_ae_upperRightDini_nonneg_of_bot_lt_or_lt_zero`: monotonicity under the
-  dichotomy `D₊f > -∞` or `D⁺f < 0`.
+* `monotoneOn_of_ae_upperRightDini_nonneg_of_bot_lt_lowerRightDini_or_upperRightDini_lt_zero`
+  gives monotonicity under the dichotomy `D₊f > -∞` or `D⁺f < 0`.
 * `TauCeti.Real.monotoneOn_of_ae_deriv_nonneg`: the **Goldowski–Tonelli theorem**, with a
   hypothesis on the right derivative only.
 * `TauCeti.Real.antitoneOn_of_ae_deriv_nonpos`: its form for antitone functions.
@@ -54,6 +57,8 @@ So `P` is empty, and `D⁺f ≥ 0` on `U`.
 
 * A. M. Bruckner, *Differentiation of Real Functions*, Lecture Notes in Mathematics 659, Springer,
   1978, Chapter XI, p. 174.
+* S. Saks, *Theory of the Integral*, 2nd ed., Monografie Matematyczne 7, 1937, Chapter VI, §7,
+  Theorem 7.9, pp. 206–207.
 * B. S. Thomson, *Real Functions*, Lecture Notes in Mathematics 1170, Springer, 1985, §56, p. 137.
 -/
 
@@ -264,7 +269,8 @@ private theorem monotoneNear_of_mem {f : ℝ → ℝ} {U s : Set ℝ} (hU : IsOp
 `D`. Assume that at every interior point of `D` outside a countable set, the lower right Dini
 derivative of `f` is `> -∞` or the upper right Dini derivative is `< 0`. If the upper right Dini
 derivative is nonnegative at almost every interior point of `D`, then `f` is monotone on `D`. -/
-theorem monotoneOn_of_ae_upperRightDini_nonneg_of_bot_lt_or_lt_zero {f : ℝ → ℝ} {D s : Set ℝ}
+theorem monotoneOn_of_ae_upperRightDini_nonneg_of_bot_lt_lowerRightDini_or_upperRightDini_lt_zero
+    {f : ℝ → ℝ} {D s : Set ℝ}
     (hD : D.OrdConnected) (hs : s.Countable) (hf : ContinuousOn f D)
     (h : ∀ x ∈ interior D, x ∉ s → ⊥ < lowerRightDini f x ∨ upperRightDini f x < 0)
     (hae : ∀ᵐ x, x ∈ interior D → 0 ≤ upperRightDini f x) : MonotoneOn f D :=
@@ -281,8 +287,8 @@ theorem monotoneOn_of_ae_deriv_nonneg {f : ℝ → ℝ} {D s : Set ℝ} (hD : D.
     (hs : s.Countable) (hf : ContinuousOn f D)
     (hd : ∀ x ∈ interior D, x ∉ s → lowerRightDini f x = upperRightDini f x)
     (hae : ∀ᵐ x, x ∈ interior D → 0 ≤ upperRightDini f x) : MonotoneOn f D := by
-  refine monotoneOn_of_ae_upperRightDini_nonneg_of_bot_lt_or_lt_zero hD hs hf (fun x hx hxs ↦ ?_)
-    hae
+  refine monotoneOn_of_ae_upperRightDini_nonneg_of_bot_lt_lowerRightDini_or_upperRightDini_lt_zero
+    hD hs hf (fun x hx hxs ↦ ?_) hae
   rw [hd x hx hxs]
   exact (lt_or_ge (upperRightDini f x) 0).symm.imp_left EReal.bot_lt_zero.trans_le
 
