@@ -25,7 +25,7 @@ when `E` is a normed star ring, as a star algebra.
 * `BoundedContinuousFunction.stoneCechLinearIsometryEquiv`: the extension, as a linear isometric
   equivalence `(α →ᵇ E) ≃ₗᵢ[𝕜] C(StoneCech α, E)`. Its inverse is restriction to `α`.
 * `BoundedContinuousFunction.stoneCechStarAlgEquiv`: the extension, as an equivalence of star
-  algebras.
+  algebras. It is isometric, by `BoundedContinuousFunction.isometry_stoneCechStarAlgEquiv`.
 
 ## Main results
 
@@ -159,6 +159,21 @@ theorem coe_stoneCechStarAlgEquiv :
 theorem stoneCechStarAlgEquiv_apply_stoneCechUnit (f : α →ᵇ A) (t : α) :
     stoneCechStarAlgEquiv α 𝕜 A f (stoneCechUnit t) = f t :=
   stoneCechLinearIsometryEquiv_apply_stoneCechUnit f t
+
+/-- The extension of `f` to the Stone–Čech compactification is the only continuous function that
+restricts to `f`. -/
+theorem stoneCechStarAlgEquiv_apply_eq_iff {f : α →ᵇ A} {G : C(StoneCech α, A)} :
+    stoneCechStarAlgEquiv α 𝕜 A f = G ↔ ∀ t, G (stoneCechUnit t) = f t :=
+  stoneCechExtendCLM_apply_eq_iff
+
+/-- The star algebra equivalence preserves the sup norm. -/
+@[simp]
+theorem norm_stoneCechStarAlgEquiv_apply (f : α →ᵇ A) : ‖stoneCechStarAlgEquiv α 𝕜 A f‖ = ‖f‖ :=
+  norm_stoneCechExtendCLM_apply f
+
+/-- The star algebra equivalence is an isometry. -/
+theorem isometry_stoneCechStarAlgEquiv : Isometry (stoneCechStarAlgEquiv α 𝕜 A) :=
+  (stoneCechLinearIsometryEquiv α 𝕜 A).isometry
 
 /-- The inverse of `stoneCechStarAlgEquiv` is restriction to `α`. -/
 @[simp]
