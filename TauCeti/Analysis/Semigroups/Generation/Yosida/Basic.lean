@@ -13,9 +13,11 @@ import TauCeti.Analysis.Normed.Algebra.Exponential
 /-!
 # Yosida approximations
 
-The generic Yosida definition, algebraic laws and convergence criteria come from
-`TauCeti.Analysis.Normed.Operator.LinearPMap.Yosida`. This file develops their real-parameter
-semigroup consequences.
+The generic Yosida approximation `A_z`, its algebraic laws and the convergence of `A_z x` come from
+`TauCeti.Topology.Algebra.Module.LinearPMap.Yosida`; the norm estimate and the convergence of the
+normalized resolvents come from `TauCeti.Analysis.Normed.Operator.LinearPMap.Yosida`. This file
+develops their real-parameter semigroup consequences.
+
 For an operator `A` whose resolvent at `lambda > 0` satisfies the
 contraction bound, its Yosida approximation is
 
@@ -26,8 +28,8 @@ Splitting the exponential of `t A_lambda` into the commuting scalar and resolven
 that `exp (t A_lambda)` is a contraction for every `t ≥ 0`. Thus each approximation generates a
 uniformly continuous contraction semigroup. This is the bounded stage of the Yosida construction.
 
-The real `_atTop` convergence statements specialize the criteria from
-`TauCeti.Analysis.Normed.Operator.LinearPMap.Yosida` to `lambda → +∞`, using the bound
+The real `_atTop` convergence statements specialize the criteria from these two files to
+`lambda → +∞`, using the bound
 `‖R(lambda, A)‖ ≤ M / lambda` rather than assuming dissipativity, because the Hille--Yosida
 generation theorem needs the same estimates at a growth constant larger than one: for a densely
 defined operator with that bound, `lambda R(lambda, A)` converges strongly to the identity, hence

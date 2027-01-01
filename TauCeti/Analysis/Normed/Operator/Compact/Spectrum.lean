@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.Compact.FredholmAlternative
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Normed.Operator.Banach
+public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
 import TauCeti.LinearAlgebra.Eigenspace.KernelChain
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
@@ -22,13 +22,16 @@ eigenvectors `v n` with distinct eigenvalues `μ n`, the kernels of the operator
 `∏ i < n, (K - μ i • 1)` form a strictly increasing chain of closed subspaces that
 `K - μ n • 1` steps down, which the ascending-chain criterion
 `IsCompactOperator.exists_succ_eq_of_ascending_chain` rules out when the `μ n` are bounded away
-from zero. On a complete ambient space, the Fredholm alternative then shows that the spectrum is
-countable and can accumulate only at zero, still without completeness of `𝕜`. In particular,
+from zero.
+
+By Riesz's theorem, `1 - K` is invertible as soon as it is injective
+(`IsCompactOperator.isUnit_one_sub_iff_injective`), so the nonzero points of the spectrum are
+eigenvalues (`IsCompactOperator.mem_spectrum_iff_hasEigenvalue`). Hence the spectrum is countable
+and can accumulate only at zero, still without completeness of `𝕜` or of the space. In particular,
 each nonzero point `μ` of the spectrum is isolated
-(`IsCompactOperator.eventually_mem_spectrum_imp_eq`) and forms a clopen part `{μ}` of the
-spectrum. The same alternative makes `1 - K` invertible as soon as it is injective
-(`IsCompactOperator.isUnit_one_sub_iff_injective`). On an infinite-dimensional space over a
-complete field, `IsCompactOperator.zero_mem_spectrum` uses
+(`IsCompactOperator.eventually_mem_spectrum_imp_eq`) and forms a clopen part `{μ}` of the spectrum.
+
+On an infinite-dimensional space over a complete field, `IsCompactOperator.zero_mem_spectrum` uses
 `IsCompactOperator.finiteDimensional_of_norm_le_mul_norm` to put zero in the spectrum without
 requiring completeness of the space.
 
@@ -36,7 +39,7 @@ requiring completeness of the space.
 
 * J. B. Conway, *A Course in Functional Analysis*, 2nd edition, Springer, 1990, Chapter VII,
   Section 7 (Theorems 7.1 and 7.9).
-* R. Kress, *Linear Integral Equations*, Theorem 3.9.
+* R. Kress, *Linear Integral Equations*, Theorems 3.4 and 3.9.
 -/
 
 public section
@@ -104,40 +107,70 @@ theorem zero_mem_spectrum [CompleteSpace 𝕜] (hK : IsCompactOperator K)
   have h := (↑u⁻¹ : E →L[𝕜] E).le_opNorm ((u : E →L[𝕜] E) x)
   simpa only [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self] using h
 
-variable [CompleteSpace E]
+/-- For a compact operator `K` on a normed space over a nontrivially normed field, `1 - K` is
+invertible as soon as it is injective (Kress, *Linear Integral Equations*, Theorem 3.4). Neither
+the scalar field nor the ambient normed space needs to be complete. -/
+theorem isUnit_one_sub_iff_injective (hK : IsCompactOperator K) :
+    IsUnit (1 - K) ↔ Function.Injective (1 - K : E →L[𝕜] E) := by
+  constructor
+  · rintro ⟨u, hu⟩
+    rw [← hu]
+    exact Function.LeftInverse.injective (g := (↑u⁻¹ : E →L[𝕜] E)) fun x ↦ by
+      rw [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self]
+  intro h
+  -- By Riesz's theorem `1 - K` is bijective. It is bounded below, so its inverse is continuous.
+  let e : E ≃ₗ[𝕜] E := .ofBijective ((1 - K : E →L[𝕜] E) : E →ₗ[𝕜] E)
+    (hK.bijective_one_sub_iff_injective.2 h)
+  have he (x : E) : (1 - K : E →L[𝕜] E) (e.symm x) = x := e.apply_symm_apply x
+  obtain ⟨c, hc, hbound⟩ := hK.exists_pos_mul_norm_le_of_disjoint_ker (M := ⊤) isClosed_univ
+    (by rw [LinearMap.ker_eq_bot.2 h]; exact disjoint_bot_left)
+  let S : E →L[𝕜] E := (e.symm : E →ₗ[𝕜] E).mkContinuous c⁻¹ fun x ↦ by
+    rw [inv_mul_eq_div, le_div_iff₀' hc]
+    simpa only [LinearEquiv.coe_toLinearMap, he] using hbound (e.symm x) mem_top
+  refine isUnit_iff_exists.2 ⟨S, ?_, ?_⟩
+  · ext x
+    exact he x
+  · ext x
+    exact e.symm_apply_apply x
 
-/-- Away from any ball of positive radius about zero, the spectrum of a compact operator on a
-Banach space over a nontrivially normed field is finite. The scalar field need not be complete. -/
+/-- **The Fredholm alternative for compact operators on a normed space.** A nonzero scalar lies in
+the spectrum of a compact operator exactly when it is an eigenvalue. Mathlib's
+`IsCompactOperator.hasEigenvalue_iff_mem_spectrum` assumes that the space is complete; here neither
+the scalar field nor the space needs to be. -/
+theorem mem_spectrum_iff_hasEigenvalue (hK : IsCompactOperator K) {μ : 𝕜} (hμ : μ ≠ 0) :
+    μ ∈ spectrum 𝕜 K ↔ Module.End.HasEigenvalue (K : Module.End 𝕜 E) μ := by
+  have hK' : IsCompactOperator (μ⁻¹ • K) := by
+    rw [FunLike.coe_smul]
+    exact hK.smul μ⁻¹
+  have h : algebraMap 𝕜 (E →L[𝕜] E) μ - K = μ • (1 - μ⁻¹ • K) := by
+    rw [smul_sub, smul_inv_smul₀ hμ, Algebra.algebraMap_eq_smul_one]
+  have hx (x : E) : (1 - μ⁻¹ • K) x = 0 ↔ K x = μ • x := by
+    rw [sub_apply, one_apply_eq_self, smul_apply, sub_eq_zero, eq_inv_smul_iff₀ hμ, eq_comm]
+  rw [spectrum.mem_iff, h, ← Units.smul_mk0 hμ, isUnit_smul_iff, hK'.isUnit_one_sub_iff_injective,
+    injective_iff_map_eq_zero, Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
+  simp only [hx, Module.End.mem_eigenspace_iff, ContinuousLinearMap.coe_coe, not_forall,
+    exists_prop, ne_eq]
+
+/-- Away from any ball of positive radius about zero, the spectrum of a compact operator on a normed
+space over a nontrivially normed field is finite. Neither the scalar field nor the space needs to be
+complete. -/
 theorem finite_spectrum_norm_ge (hK : IsCompactOperator K) {ε : ℝ} (hε : 0 < ε) :
     {μ : 𝕜 | μ ∈ spectrum 𝕜 K ∧ ε ≤ ‖μ‖}.Finite :=
   (hK.finite_eigenvalues_norm_ge hε).subset fun _ hμ ↦
-    ⟨(hK.hasEigenvalue_iff_mem_spectrum (norm_pos_iff.mp (hε.trans_le hμ.2))).mpr hμ.1,
+    ⟨(hK.mem_spectrum_iff_hasEigenvalue (norm_pos_iff.mp (hε.trans_le hμ.2))).mp hμ.1,
       hμ.2⟩
 
-/-- The spectrum of a compact operator on a Banach space over a nontrivially normed field is
-countable. The scalar field need not be complete. -/
+/-- The spectrum of a compact operator on a normed space over a nontrivially normed field is
+countable. Neither the scalar field nor the space needs to be complete. -/
 theorem countable_spectrum (hK : IsCompactOperator K) : (spectrum 𝕜 K).Countable := by
   refine ((Set.countable_singleton (0 : 𝕜)).union hK.countable_eigenvalues).mono ?_
   intro μ hμ
   by_cases hzero : μ = 0
   · exact Or.inl hzero
-  · exact Or.inr ((hK.hasEigenvalue_iff_mem_spectrum hzero).mpr hμ)
-
-/-- For a compact operator `K` on a Banach space over a nontrivially normed field, `1 - K` is
-invertible as soon as it is injective (Kress, *Linear Integral Equations*, Theorem 3.4). -/
-theorem isUnit_one_sub_iff_injective (hK : IsCompactOperator K) :
-    IsUnit (1 - K) ↔ Function.Injective (1 - K : E →L[𝕜] E) := by
-  refine ⟨fun h ↦ (ContinuousLinearMap.isUnit_iff_bijective.1 h).1, fun h ↦ ?_⟩
-  have hnot : ¬ Module.End.HasEigenvalue (K : Module.End 𝕜 E) 1 := fun he ↦ by
-    obtain ⟨x, hx⟩ := he.exists_hasEigenvector
-    refine hx.2 (h ?_)
-    have hKx : K x = x := by simpa using Module.End.mem_eigenspace_iff.1 hx.1
-    rw [map_zero, sub_apply, one_apply_eq_self, hKx, sub_self]
-  simpa [spectrum.mem_resolventSet_iff] using
-    (hK.hasEigenvalue_or_mem_resolventSet one_ne_zero).resolve_left hnot
+  · exact Or.inr ((hK.mem_spectrum_iff_hasEigenvalue hzero).mp hμ)
 
 open Filter Topology in
-/-- Zero is the only possible accumulation point of the spectrum of a compact operator on a Banach
+/-- Zero is the only possible accumulation point of the spectrum of a compact operator on a normed
 space over a nontrivially normed field. In particular, every nonzero spectral value is isolated. -/
 theorem eq_zero_of_accPt_spectrum (hK : IsCompactOperator K) {μ : 𝕜}
     (hμ : AccPt μ (𝓟 (spectrum 𝕜 K))) : μ = 0 := by
@@ -155,7 +188,7 @@ theorem eq_zero_of_accPt_spectrum (hK : IsCompactOperator K) {μ : 𝕜}
   exact hnot ⟨⟨hν, hnorm.le⟩, hne⟩
 
 open Filter Topology in
-/-- The nonzero points of the spectrum of a compact operator on a Banach space over a nontrivially
+/-- The nonzero points of the spectrum of a compact operator on a normed space over a nontrivially
 normed field are isolated. -/
 theorem eventually_mem_spectrum_imp_eq (hK : IsCompactOperator K) {μ : 𝕜} (hμ : μ ≠ 0) :
     ∀ᶠ y in 𝓝 μ, y ∈ spectrum 𝕜 K → y = μ :=
@@ -163,7 +196,7 @@ theorem eventually_mem_spectrum_imp_eq (hK : IsCompactOperator K) {μ : 𝕜} (h
     fun _ hy hmem ↦ not_not.1 fun hne ↦ hy ⟨hne, hmem⟩
 
 open Filter Topology in
-/-- For a compact operator on a Banach space over a nontrivially normed field and a nonzero scalar
+/-- For a compact operator on a normed space over a nontrivially normed field and a nonzero scalar
 `μ`, the points of the spectrum equal to `μ` form a clopen part of the spectrum, empty when `μ` is
 not a spectral value. -/
 theorem isClopen_setOf_coe_eq (hK : IsCompactOperator K) {μ : 𝕜} (hμ : μ ≠ 0) :
@@ -176,10 +209,10 @@ theorem isClopen_setOf_coe_eq (hK : IsCompactOperator K) {μ : 𝕜} (hμ : μ �
   exact (hy y.property).trans hx
 
 open Filter Topology in
-/-- The nonzero points of the real spectrum of a compact operator on a complex Banach space are
+/-- The nonzero points of the real spectrum of a compact operator on a complex normed space are
 isolated. -/
 theorem eventually_mem_spectrum_real_imp_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [CompleteSpace E] {T : E →L[ℂ] E} (hT : IsCompactOperator T) {μ : ℝ}
+    {T : E →L[ℂ] E} (hT : IsCompactOperator T) {μ : ℝ}
     (hμ : μ ≠ 0) : ∀ᶠ y in 𝓝 μ, y ∈ spectrum ℝ T → y = μ :=
   ((Complex.continuous_ofReal.tendsto μ).eventually
     (hT.eventually_mem_spectrum_imp_eq (Complex.ofReal_ne_zero.2 hμ))).mono

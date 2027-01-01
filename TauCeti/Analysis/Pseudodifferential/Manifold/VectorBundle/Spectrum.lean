@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Northcott
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
 

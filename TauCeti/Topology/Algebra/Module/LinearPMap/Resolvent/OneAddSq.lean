@@ -179,7 +179,8 @@ theorem invOneAddSq_add_apply_apply (y : X) :
   set u : A.domain := ⟨A.resolvent I y, A.resolvent_mem_domain I y⟩
   set v : A.domain := ⟨A.invOneAddSq y, A.invOneAddSq_mem_domain y⟩
   have hu : A u = I • (u : X) - y := apply_resolvent hp y
-  have hv : A v = -I • (v : X) - u := apply_resolvent hm (u : X)
+  have hv : A v = -I • (v : X) - u := by
+    simpa only [v, u, invOneAddSq_apply] using apply_resolvent hm (A.resolvent I y)
   have hAv : (⟨A v, A.apply_invOneAddSq_mem_domain y⟩ : A.domain) = -I • v - u :=
     Subtype.ext (by simp [hv])
   rw [hAv, map_sub, map_smul, hu, hv]

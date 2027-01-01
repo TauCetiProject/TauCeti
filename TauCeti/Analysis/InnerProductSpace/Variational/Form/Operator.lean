@@ -259,23 +259,10 @@ theorem exists_hilbertBasis_formOperator [CompleteSpace H] (hB : IsCoercive B)
       (fun x ↦ by rw [hb]; exact hJu x) heq (C + c)).subset
       fun x hx ↦ by simp only [Set.mem_ofPred_eq] at hx ⊢; linarith
 
-variable [CompleteSpace H]
-
-/-- **The form operator is self-adjoint** when `Q` is symmetric and `J` has dense range. -/
-theorem isSelfAdjoint_formOperator (hB : IsCoercive B) (hJ : DenseRange J)
-    (hBQ : ∀ u v, B u v = Q u v + c * ⟪J u, J v⟫_ℝ) (hsymmQ : ∀ u v, Q u v = Q v u) :
-    IsSelfAdjoint (hB.formOperator J c) := by
-  have hsymm (u v : V) : B u v = B v u := by
-    rw [hBQ, hBQ, hsymmQ, real_inner_comm]
-  have hS := ContinuousLinearMap.isSelfAdjoint_inverse_toPMap_top _
-    (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2
-      (hB.isSymmetric_formSolutionOperator J hsymm)) (hB.formSolutionOperator_injective hJ)
-  rw [formOperator_def, formGenerator_def, neg_neg]
-  simpa using hS.subScalar_ofReal c
-
 /-- **The spectrum of the form operator.** If `B(u, v) = Q(u, v) + c ⟪J u, J v⟫` and `J` is
 compact with dense range, `μ` lies in the spectrum of the form operator exactly when
-`Q(u, v) = μ ⟪J u, J v⟫` for some nonzero `u ∈ V` and every `v ∈ V`. -/
+`Q(u, v) = μ ⟪J u, J v⟫` for some nonzero `u ∈ V` and every `v ∈ V`. Here `H` need
+not be complete. -/
 theorem mem_spectrum_formOperator_iff (hB : IsCoercive B) (hJc : IsCompactOperator J)
     (hJ : DenseRange J) (hBQ : ∀ u v, B u v = Q u v + c * ⟪J u, J v⟫_ℝ) {μ : ℝ} :
     μ ∈ (hB.formOperator J c).spectrum ↔ ∃ u : V, u ≠ 0 ∧ ∀ v, Q u v = μ * ⟪J u, J v⟫_ℝ := by
@@ -299,7 +286,21 @@ theorem mem_spectrum_formOperator_iff (hB : IsCoercive B) (hJc : IsCompactOperat
     rw [LinearPMap.mem_spectrum_iff, formOperator_def, formGenerator_def, neg_neg,
       TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff, ← LinearPMap.mem_spectrum_iff,
       ContinuousLinearMap.mem_spectrum_inverse_toPMap_top_iff_hasEigenvalue _
-        (hB.formSolutionOperator_injective hJ) (hB.isCompactOperator_formSolutionOperator hJc) hμ,
+        (hB.formSolutionOperator_injective hJ) (hB.isCompactOperator_formSolutionOperator hJc),
       hB.hasEigenvalue_formSolutionOperator_iff J hμ]
+
+variable [CompleteSpace H]
+
+/-- **The form operator is self-adjoint** when `Q` is symmetric and `J` has dense range. -/
+theorem isSelfAdjoint_formOperator (hB : IsCoercive B) (hJ : DenseRange J)
+    (hBQ : ∀ u v, B u v = Q u v + c * ⟪J u, J v⟫_ℝ) (hsymmQ : ∀ u v, Q u v = Q v u) :
+    IsSelfAdjoint (hB.formOperator J c) := by
+  have hsymm (u v : V) : B u v = B v u := by
+    rw [hBQ, hBQ, hsymmQ, real_inner_comm]
+  have hS := ContinuousLinearMap.isSelfAdjoint_inverse_toPMap_top _
+    (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2
+      (hB.isSymmetric_formSolutionOperator J hsymm)) (hB.formSolutionOperator_injective hJ)
+  rw [formOperator_def, formGenerator_def, neg_neg]
+  simpa using hS.subScalar_ofReal c
 
 end IsCoercive

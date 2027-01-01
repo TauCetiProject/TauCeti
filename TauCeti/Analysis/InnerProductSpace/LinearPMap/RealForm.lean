@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.LinearPMap.RestrictScalars
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
-import TauCeti.Analysis.InnerProductSpace.ReInner
+import TauCeti.Analysis.InnerProductSpace.Isometry
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 
 /-!

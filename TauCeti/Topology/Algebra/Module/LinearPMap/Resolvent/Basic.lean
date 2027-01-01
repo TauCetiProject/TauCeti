@@ -38,7 +38,7 @@ the resolvent of its error (`LinearPMap.resolvent_apply_eq_sub_of_smul_sub_apply
 resolvents commute unconditionally (`LinearPMap.resolvent_comm`), the pointwise first resolvent
 identity holds at any pair of resolvent points, and at any common resolvent point `z` the second
 resolvent identity `R_B(z) - R_A(z) = R_B(z) (B - A) R_A(z)` holds whenever `dom A ⊆ dom B`
-(`LinearPMap.resolvent_sub_apply_of_domain_le`), with the perturbation form
+(`LinearPMap.resolvent_sub_resolvent_apply_of_domain_le`), with the perturbation form
 `R_{A+V}(z) - R_A(z) = R_{A+V}(z) V R_A(z)` (`LinearPMap.resolvent_add_sub_apply`). The bundled
 first resolvent identity for continuous linear maps (`LinearPMap.resolvent_sub_resolvent`) holds at
 any pair of resolvent points over any ring with `[SMulCommClass 𝕜 𝕜 X]`,
@@ -312,7 +312,7 @@ theorem resolvent_apply_comm (A : X →ₗ.[𝕜] X) (lambda : 𝕜) (x : A.doma
 
 /-- **The second resolvent identity.** If `dom A ⊆ dom B` and `z` lies in the resolvent sets of
 both `A` and `B`, then `R_B(z) - R_A(z) = R_B(z) (B - A) R_A(z)`. -/
-theorem resolvent_sub_apply_of_domain_le {A B : X →ₗ.[𝕜] X} (h : A.domain ≤ B.domain)
+theorem resolvent_sub_resolvent_apply_of_domain_le {A B : X →ₗ.[𝕜] X} (h : A.domain ≤ B.domain)
     (hzA : z ∈ A.continuousResolventSet) (hzB : z ∈ B.continuousResolventSet) (y : X) :
     B.resolvent z y - A.resolvent z y =
       B.resolvent z (B ⟨A.resolvent z y, h (A.resolvent_mem_domain z y)⟩ -
@@ -331,7 +331,7 @@ resolvent sets of both `A` and `A + V`, then `R_{A+V}(z) - R_A(z) = R_{A+V}(z) V
 theorem resolvent_add_sub_apply {V : X →ₗ.[𝕜] X} (h : A.domain ≤ V.domain)
     (hz : z ∈ A.continuousResolventSet) (hz' : z ∈ (A + V).continuousResolventSet) (y : X) :
     (A + V).resolvent z y - A.resolvent z y = (A + V).resolvent z (compResolvent h z y) := by
-  rw [resolvent_sub_apply_of_domain_le (le_inf le_rfl h) hz hz' y, compResolvent_apply,
+  rw [resolvent_sub_resolvent_apply_of_domain_le (le_inf le_rfl h) hz hz' y, compResolvent_apply,
     add_apply, add_sub_cancel_left]
 
 /-- Pointwise form of the **resolvent identity**

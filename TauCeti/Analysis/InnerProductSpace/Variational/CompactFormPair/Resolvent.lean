@@ -14,10 +14,10 @@ import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
 Let `P` be a real compact form pair with inclusion `j : V → H` and form `a`, and let `S` be its
 solution map on a subspace `L` of `V`, with solution operator `T = j ∘ S`. For a shift `ω` such that
 the form `a + ω ⟪j ·, j ·⟫` has trivial kernel on `L`, in particular if it is coercive on `L`, the
-operator `1 + ω T` is invertible on a complete `H`, by the Fredholm alternative, and the solution
-map of the shifted pair on `L` is `S ∘ (1 + ω T)⁻¹`. Its solution operator is `T (1 + ω T)⁻¹`.
-Since every form of a compact form pair becomes coercive after a shift, statements on solution
-operators reduce in this way to coercive forms.
+operator `1 + ω T` is invertible, by the Fredholm alternative, and the solution map of the shifted
+pair on `L` is `S ∘ (1 + ω T)⁻¹`. Its solution operator is `T (1 + ω T)⁻¹`. Since every form of a
+compact form pair becomes coercive after a shift, statements on solution operators reduce in this
+way to coercive forms.
 
 ## Main results
 
@@ -40,9 +40,9 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedA
   [InnerProductSpace ℝ H] {P : CompactFormPair ℝ V H} {L : Submodule ℝ V} {S : H →L[ℝ] V}
 
 /-- **The Fredholm alternative for a shifted solution operator.** Let `S` be the solution map of `P`
-on `L`, and let `H` be complete. If `0` is the only `u ∈ L` with `a(u, v) + ω ⟪j u, j v⟫ = 0` for
-every `v ∈ L`, then `1 + ω j ∘ S` is invertible. The shifted form may be indefinite. -/
-theorem IsSolutionMap.isUnit_one_add_smul [CompleteSpace H] (h : P.IsSolutionMap L S) {ω : ℝ}
+on `L`. If `0` is the only `u ∈ L` with `a(u, v) + ω ⟪j u, j v⟫ = 0` for every `v ∈ L`, then
+`1 + ω j ∘ S` is invertible. The shifted form may be indefinite. -/
+theorem IsSolutionMap.isUnit_one_add_smul (h : P.IsSolutionMap L S) {ω : ℝ}
     (hker : ∀ u ∈ L, (∀ v ∈ L, (P.shift ω).form u v = 0) → u = 0) :
     IsUnit (1 + ω • (P.inclusion ∘L S)) := by
   have hcomp : IsCompactOperator (-(ω • (P.inclusion ∘L S)) : H →L[ℝ] H) :=
@@ -57,8 +57,8 @@ theorem IsSolutionMap.isUnit_one_add_smul [CompleteSpace H] (h : P.IsSolutionMap
   simpa [hSf] using hf
 
 /-- Let `S` be the solution map of `P` on `L`. If the shifted energy is coercive on `L`,
-`α ‖u‖² ≤ q(u) + ω ‖j u‖²` with `α > 0`, and `H` is complete, then `1 + ω j ∘ S` is invertible. -/
-theorem IsSolutionMap.isUnit_one_add_smul_of_coercive [CompleteSpace H] (h : P.IsSolutionMap L S)
+`α ‖u‖² ≤ q(u) + ω ‖j u‖²` with `α > 0`, then `1 + ω j ∘ S` is invertible. -/
+theorem IsSolutionMap.isUnit_one_add_smul_of_coercive (h : P.IsSolutionMap L S)
     {α ω : ℝ} (hα : 0 < α)
     (hcoer : ∀ u ∈ L, α * ‖u‖ ^ 2 ≤ P.energy u + ω * ‖P.inclusion u‖ ^ 2) :
     IsUnit (1 + ω • (P.inclusion ∘L S)) := by

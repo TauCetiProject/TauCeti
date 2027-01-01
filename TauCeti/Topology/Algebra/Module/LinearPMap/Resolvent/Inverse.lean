@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.Compact.FredholmAlternative
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
+import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
 
 /-!
 # Resolvents of the inverse of an injective bounded operator
@@ -34,7 +35,7 @@ This file computes the resolvent of such an inverse. For `x = T z` in the domain
   and `R(0, A) = -T`.
 * Over a field, a nonzero `lambda` lies in the spectrum of `A` exactly when `lambda⁻¹` lies in
   the spectrum of `T` (`ContinuousLinearMap.mem_spectrum_inverse_toPMap_top_iff`).
-* If `T` is compact, `A` has compact resolvent, and on a Banach space the spectrum of `A`
+* If `T` is compact, `A` has compact resolvent, and on a normed space the spectrum of `A`
   consists of the inverses of the nonzero eigenvalues of `T`, by the Fredholm alternative for
   compact operators (`ContinuousLinearMap.mem_spectrum_inverse_toPMap_top_iff_hasEigenvalue`).
 
@@ -295,17 +296,21 @@ end Field
 section Compact
 
 variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-  [CompleteSpace X]
 
-/-- **The spectrum of the inverse of a compact operator.** On a Banach space, a nonzero
+/-- **The spectrum of the inverse of a compact operator.** On a normed space,
 `lambda` lies in the spectrum of the inverse of an injective compact operator `T` exactly when
-`lambda⁻¹` is an eigenvalue of `T`. -/
+`lambda⁻¹` is an eigenvalue of `T`. For `lambda = 0` neither holds. -/
 theorem mem_spectrum_inverse_toPMap_top_iff_hasEigenvalue (T : X →L[𝕜] X)
-    (hT : Function.Injective T) (hc : IsCompactOperator T) {lambda : 𝕜} (hlambda : lambda ≠ 0) :
+    (hT : Function.Injective T) (hc : IsCompactOperator T) {lambda : 𝕜} :
     lambda ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.spectrum ↔
       Module.End.HasEigenvalue (T : Module.End 𝕜 X) lambda⁻¹ := by
+  rcases eq_or_ne lambda 0 with rfl | hlambda
+  · refine iff_of_false (fun h ↦ (LinearPMap.mem_spectrum_iff _ _).1 h
+      (zero_mem_continuousResolventSet_inverse_toPMap_top T hT)) ?_
+    rw [inv_zero, Module.End.hasEigenvalue_iff, Module.End.eigenspace_zero, not_not]
+    exact LinearMap.ker_eq_bot.2 hT
   rw [mem_spectrum_inverse_toPMap_top_iff T hT hlambda,
-    hc.hasEigenvalue_iff_mem_spectrum (inv_ne_zero hlambda)]
+    hc.mem_spectrum_iff_hasEigenvalue (inv_ne_zero hlambda)]
 
 end Compact
 

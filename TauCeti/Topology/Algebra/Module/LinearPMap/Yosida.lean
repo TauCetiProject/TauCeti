@@ -15,8 +15,8 @@ import Mathlib.Tactic.Module
 For a partial linear map `A` on a topological module over a commutative ring, the continuous Yosida
 approximation at `z` is `A_z = z² R(z) - z I`. At a resolvent point it factors through `A` and the
 normalized resolvent `z R(z)`, and approximations at any two scalars commute. Along scalars in the
-resolvent set, `A_z x` converges to `A x`, for `x` in the domain of `A`, whenever the normalized
-resolvents converge at `A x`.
+resolvent set, `A_z x` converges to `A x`, for `x` in the domain of `A`, whenever `z R(z) (A x)`
+converges to `A x`.
 
 Over `ℂ`, the approximations at the imaginary points `ir`, for real `r`, and the average of those at
 `ir` and `-ir` have their own names. The averages commute pairwise, and they are self-adjoint when
@@ -200,8 +200,9 @@ theorem commute_symmetricYosidaApproximation (A : H →ₗ.[ℂ] H) (r s : ℝ) 
   rw [symmetricYosidaApproximation_eq_avg, symmetricYosidaApproximation_eq_avg]
   refine Commute.smul_left ?_ _ |>.smul_right _
   have hcomm (u v : ℝ) :
-      Commute (A.imaginaryYosidaApproximation u) (A.imaginaryYosidaApproximation v) :=
-    LinearPMap.yosidaApproximation_comm A _ _
+      Commute (A.imaginaryYosidaApproximation u) (A.imaginaryYosidaApproximation v) := by
+    simpa only [imaginaryYosidaApproximation_eq_yosidaApproximation] using
+      A.yosidaApproximation_comm (I * u) (I * v)
   exact (hcomm r s).add_left (hcomm (-r) s) |>.add_right
     ((hcomm r (-s)).add_left (hcomm (-r) (-s)))
 

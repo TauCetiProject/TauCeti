@@ -291,7 +291,7 @@ theorem mem_spectrum_dirichletOperator_iff
   · rw [isDirichletEigenvalue_iff_hasEigenvalue hcoeff hcoercive hkappa]
     exact ContinuousLinearMap.mem_spectrum_inverse_toPMap_top_iff_hasEigenvalue _
       (dirichletSolutionOperator_injective hcoeff hcoercive)
-      (isCompactOperator_dirichletSolutionOperator hcoeff hcoercive hOmega) hkappa
+      (isCompactOperator_dirichletSolutionOperator hcoeff hcoercive hOmega)
 
 /-- On a bounded domain, the spectrum of the Dirichlet realization, as a set, is the set of
 Dirichlet eigenvalues. -/
