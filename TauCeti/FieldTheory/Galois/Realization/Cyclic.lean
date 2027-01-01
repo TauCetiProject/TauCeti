@@ -226,9 +226,8 @@ def squaring : L ≃ₐ[K] L :=
 /-- `TauCeti.CyclotomicFive.squaring` squares every fifth root of unity. -/
 theorem squaring_apply_of_pow_eq_one {x : L} (hx : x ^ 5 = 1) : squaring L h x = x ^ 2 := by
   rw [IsCyclotomicExtension.autEquivPow_apply_of_pow_eq_one L h _ hx, squaring,
-    MulEquiv.apply_symm_apply]
-  -- The value `ZMod.val 2` in `ZMod 5` reduces to `2`.
-  rfl
+    MulEquiv.apply_symm_apply, ZMod.coe_unitOfCoprime, ZMod.val_natCast,
+    Nat.mod_eq_of_lt (by norm_num)]
 
 /-- Squaring has order four in the Galois group of the fifth cyclotomic extension. -/
 theorem orderOf_squaring : orderOf (squaring L h) = 4 := by
