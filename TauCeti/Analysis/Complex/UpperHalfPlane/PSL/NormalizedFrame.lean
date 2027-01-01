@@ -16,10 +16,15 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.TraceLength
 /-!
 # Translation length in a normalized twist frame
 
-If the two off-diagonal products of `C` and `A` agree, write `P = C₀₁ A₁₀ = C₁₀ A₀₁` and
-`T₀ = tr(C A)`. Twisting `C` by the dilation of parameter `t` gives the product
-`dilation t * C * dilation (-t) * A` with trace `T₀ + 2P (cosh t - 1)`. The length bound
-uses the magnitudes and relative signs of `T₀` and `P`, which survive either lift sign change.
+The frame places the twisting axis on the imaginary axis of `ℍ`, where `dilation t` acts
+by signed hyperbolic displacement `t`. The balance condition on the lifts `C` and `A` gives
+`P = C₀₁ A₁₀ = C₁₀ A₀₁`. With untwisted trace `T₀ = tr(C A)`, the twisted product
+`dilation t * C * dilation (-t) * A` has trace `T₀ + 2P (cosh t - 1)`.
+
+When `T₀` and `P` have the same sign, the absolute trace is nondecreasing in `|t|`. Changing the
+sign of either lift changes the signs of `T₀` and `P` together. The bounds `|P| ≥ 1` and `|T₀| > 2`
+then give hyperbolicity and `2 * |t| < ℓ`, where `ℓ` is the translation length of the twisted
+product. If it represents a transverse closed geodesic of length at most `B`, then `|t| < B / 2`.
 
 ## Main theorem
 
@@ -43,16 +48,6 @@ open scoped MatrixGroups
 
 namespace Matrix.ProjectiveSpecialLinearGroup
 
-private theorem trace_dilation_conj_mul_of_balanced (A C : SL(2, ℝ)) (t : ℝ)
-    (hbalance : C 0 1 * A 1 0 = C 1 0 * A 0 1) :
-    (dilation t * C * dilation (-t) * A).val.trace =
-      (C * A).val.trace + (C 0 1 * A 1 0) * (2 * (Real.cosh t - 1)) := by
-  rw [coe_mul (A := dilation t * C * dilation (-t)) (B := A), coe_mul (A := C) (B := A)]
-  simp only [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two,
-    dilation_conj_apply_zero_zero, dilation_conj_apply_zero_one, dilation_conj_apply_one_zero,
-    dilation_conj_apply_one_one, Real.cosh_eq]
-  linear_combination (1 - Real.exp (-t)) * hbalance
-
 /-- If the off-diagonal products agree and have magnitude at least one, and the untwisted trace
 has magnitude greater than two and the sign of those products, the twisted product is hyperbolic
 and its translation length exceeds twice the absolute twist parameter. -/
@@ -68,8 +63,12 @@ theorem four_lt_traceSq_and_two_mul_abs_lt_translationLength_of_balanced (A C : 
     rw [← mul_assoc]
     exact mul_nonneg hsign hshift
   have habs : 2 * Real.cosh t < |M.val.trace| := by
-    simp only [M]
-    rw [trace_dilation_conj_mul_of_balanced A C t hbalance,
+    have htrace_shift : M.val.trace =
+        (C * A).val.trace + (C 0 1 * A 1 0) * (2 * (Real.cosh t - 1)) := by
+      simp only [M]
+      rw [trace_dilation_conj_mul, ← hbalance, Real.cosh_eq]
+      ring
+    rw [htrace_shift,
       (abs_add_eq_add_abs_iff _ _).2 (mul_nonneg_iff.mp hsame), abs_mul, abs_of_nonneg hshift]
     linarith only [htrace, mul_le_mul_of_nonneg_right hP hshift]
   have hcosh_min : 2 ≤ 2 * Real.cosh t := by linarith only [Real.one_le_cosh t]
