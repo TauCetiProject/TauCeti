@@ -27,6 +27,7 @@ derivative continuity and the mean value inequality.
 ## Main declarations
 
 * `TauCeti.norm_differenceQuotient_le`: a uniform derivative bound controls the quotient.
+* `LipschitzOnWith.norm_differenceQuotient_le`: a Lipschitz constant controls the quotient.
 * `TauCeti.holderOnWith_differenceQuotient`: the derivative Hölder bound passes to the quotient.
 * `TauCeti.iteratedFDeriv_differenceQuotient`: finite derivatives commute with the quotient.
 * `TauCeti.tendstoLocallyUniformlyOn_differenceQuotient`: locally uniform convergence for C¹ maps.
@@ -140,6 +141,26 @@ theorem iteratedFDeriv_differenceQuotient {f : E → F} {e x : E} {t : 𝕜} (m 
   unfold differenceQuotient
   rw [iteratedFDeriv_const_smul_apply' (htrans.sub hf),
     fun_iteratedFDeriv_sub_apply htrans hf, iteratedFDeriv_comp_add_right]
+
+/-- The norm of a difference quotient in direction $v$ is at most $C\|v\|$ when the
+function is $C$-Lipschitz on a set containing both endpoints. -/
+theorem _root_.LipschitzOnWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E → F}
+    {s : Set E} (hu : LipschitzOnWith C u s) {t : 𝕜} {x v : E}
+    (hx : x ∈ s) (hshift : x + t • v ∈ s) : ‖differenceQuotient u v t x‖ ≤ C * ‖v‖ := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · rw [differenceQuotient_zero_step, Pi.zero_apply, norm_zero]
+    positivity
+  have h := hu.norm_sub_le hshift hx
+  rw [add_sub_cancel_left] at h
+  rw [differenceQuotient_apply]
+  exact norm_inv_smul_le_of_le_mul_norm_smul ht h
+
+/-- The norm of a difference quotient of a $C$-Lipschitz map in direction $v$ is at most
+$C\|v\|$. -/
+theorem _root_.LipschitzWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E → F}
+    (hu : LipschitzWith C u) (t : 𝕜) (x v : E) :
+    ‖differenceQuotient u v t x‖ ≤ C * ‖v‖ :=
+  hu.lipschitzOnWith.norm_differenceQuotient_le (t := t) (v := v) (mem_univ x) (mem_univ _)
 
 end General
 

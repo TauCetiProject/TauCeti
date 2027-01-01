@@ -32,6 +32,8 @@ about the origin, and the integral of a translate of a function over a ball is t
 the function over the translated ball. Only measurability of translations is needed; the measure
 need not be an additive Haar measure, and the function need not be integrable. If the measure is
 also invariant under negation, the centre of a ball is its barycentre.
+The translation section also relates the signs of second differences and integrals of products
+of first differences.
 
 For a right-invariant `s`-finite measure `μ`, integrating `z ↦ f (x * g z)` or `z ↦ f (x / g z)`
 against an `s`-finite measure `ν` (or over a set `s`) and then `x` against `μ` factors out
@@ -461,6 +463,23 @@ theorem integral_comp_add_sub_mul_eq {w φ : G → 𝕜} (hw : Integrable w μ) 
   simp_rw [mul_comm (_ - _) (φ _)]
   exact Integrable.integral_smul_comp_add_sub_eq (φ := φ) (f := w) (v := a)
     (hw.mul_of_top_right (hφ.comp_measurePreserving hsub))
+
+/-- For a right-invariant measure with measurable right translations, the integral of the
+product of right differences is nonnegative when the test function is integrable and
+nonnegative, the other right difference is a.e. strongly measurable and essentially bounded,
+and the second difference of the other function is nonpositive on the nonzero set of the test
+function. -/
+theorem _root_.MeasureTheory.Integrable.integral_sub_mul_sub_nonneg {η u : G → ℝ} {w : G}
+    (hηi : Integrable η μ) (hφ : MemLp (fun x ↦ u (x + w) - u x) ∞ μ)
+    (hη : ∀ x, 0 ≤ η x)
+    (hw : ∀ x ∈ Function.support η, u (x + w) + u (x - w) ≤ 2 * u x) :
+    0 ≤ ∫ x, (η (x + w) - η x) * (u (x + w) - u x) ∂μ := by
+  rw [integral_comp_add_sub_mul_eq hηi hφ w]
+  refine integral_nonneg fun x ↦ ?_
+  simp only [sub_add_cancel]
+  by_cases hx : η x = 0
+  · simp [hx]
+  · exact mul_nonneg (by linarith [hw x hx]) (hη x)
 
 end Translation
 

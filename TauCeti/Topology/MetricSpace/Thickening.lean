@@ -610,3 +610,20 @@ theorem IsCompact.exists_thickening_subset_and_norm_le_of_continuousOn {X F : Ty
     fun y hy ↦ (hδU hy).2.le.trans (Real.le_coe_toNNReal _)⟩
 
 end
+
+namespace TauCeti
+
+open Metric
+
+/-- The values at two points at distance at most the thickening radius agree if the first
+point lies outside the closed thickening of the topological support. -/
+theorem apply_eq_apply_of_notMem_cthickening {X M : Type*}
+    [PseudoMetricSpace X] [Zero M] {f : X → M} {x y : X} {r : ℝ} (hxy : dist x y ≤ r)
+    (hx : x ∉ cthickening r (tsupport f)) : f y = f x := by
+  have hx₀ : f x = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ hx (self_subset_cthickening _ h)
+  have hy₀ : f y = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ hx (mem_cthickening_of_dist_le x y r _ h hxy)
+  exact hy₀.trans hx₀.symm
+
+end TauCeti

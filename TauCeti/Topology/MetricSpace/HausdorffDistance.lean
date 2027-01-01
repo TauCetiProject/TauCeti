@@ -35,7 +35,8 @@ subspace become estimates against the distance to it. If the points of two nonem
 mutual distance at least `δ`, the distances from any point to the two sets add up to at least `δ`
 (`Metric.le_infDist_add_infDist`). On a bounded set the distance to the
 complement is bounded (`Bornology.IsBounded.exists_forall_infDist_compl_le`), and at a point of an
-open set with nonempty complement it is positive (`IsOpen.infDist_compl_pos`).
+open set with nonempty complement it is positive (`IsOpen.infDist_compl_pos`), uniformly on any
+compact subset (`IsCompact.exists_pos_forall_le_infDist_compl`).
 The distance from the center to a nonempty sphere is its radius
 (`Metric.infDist_center_sphere`). For an increasing family of sets `s i`, the distances from a point
 of the closure of `⋃ i, s i` to the sets `s i` tend to `0`
@@ -246,6 +247,15 @@ theorem _root_.Bornology.IsBounded.exists_forall_infDist_compl_le {X : Type*} [P
 theorem _root_.IsOpen.infDist_compl_pos {X : Type*} [PseudoMetricSpace X] {s : Set X}
     (hs : IsOpen s) (hne : sᶜ.Nonempty) {x : X} (hx : x ∈ s) : 0 < infDist x sᶜ :=
   (hs.isClosed_compl.notMem_iff_infDist_pos hne).1 fun h => h hx
+
+/-- A compact subset of an open set with nonempty complement is uniformly separated from the
+complement. -/
+theorem _root_.IsCompact.exists_pos_forall_le_infDist_compl {X : Type*} [PseudoMetricSpace X]
+    {K s : Set X} (hK : IsCompact K) (hs : IsOpen s) (hne : sᶜ.Nonempty) (hKs : K ⊆ s) :
+    ∃ δ > 0, ∀ x ∈ K, δ ≤ infDist x sᶜ :=
+  hK.exists_forall_le' (f := fun x ↦ infDist x sᶜ) (a := 0)
+    (lipschitz_infDist_pt (s := sᶜ)).continuous.continuousOn
+    (fun _ hx ↦ hs.infDist_compl_pos hne (hKs hx))
 
 /-- Let `K v` be compact sets and `C v` nonempty closed sets, for finitely many indices `v`. Suppose
 that for each point `x ∈ K v` there are an index `w`, a point `y ∈ K w` and a number `r < 1` with
