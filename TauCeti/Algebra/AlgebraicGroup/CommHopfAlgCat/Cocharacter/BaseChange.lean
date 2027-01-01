@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 

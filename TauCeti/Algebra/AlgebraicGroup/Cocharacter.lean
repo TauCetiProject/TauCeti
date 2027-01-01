@@ -245,6 +245,12 @@ theorem pairing_zpow_right (m : M) (ψ : M →* Multiplicative ℤ) (n : ℤ) :
 theorem pairing_one_right (m : M) : pairing m (1 : M →* Multiplicative ℤ) = 0 := by
   simp only [pairing_def, one_apply, toAdd_one]
 
+/-- The pairing with a product of cocharacters: `⟨m, ∏ i ∈ s, ψ i⟩ = ∑ i ∈ s, ⟨m, ψ i⟩`. -/
+@[simp]
+theorem pairing_prod_right {ι : Type*} (m : M) (s : Finset ι) (ψ : ι → M →* Multiplicative ℤ) :
+    pairing m (∏ i ∈ s, ψ i) = ∑ i ∈ s, pairing m (ψ i) := by
+  simp [pairing_def, toAdd_prod]
+
 /-- **Regular cocharacters exist**: if each character in a finite set pairs to a nonzero integer
 with some cocharacter, then a single cocharacter pairs to a nonzero integer with all of them. -/
 theorem exists_forall_pairing_ne_zero {s : Set M} (hs : s.Finite)

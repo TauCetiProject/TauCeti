@@ -51,6 +51,9 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
 * `TauCeti.SecondOrderArithmetic.L2.exists_fst_proj_of_models_sigma0kCA_one` and
   `TauCeti.SecondOrderArithmetic.L2.exists_snd_proj_of_models_sigma0kCA_one`: coded first- and
   second-coordinate projections of arbitrary coded sets under `Σ⁰₁` comprehension.
+* `TauCeti.SecondOrderArithmetic.L2.exists_separating_codedSet_of_disjoint_fst_proj` and
+  `TauCeti.SecondOrderArithmetic.L2.exists_separating_codedSet_of_disjoint_snd_proj`:
+  separation of disjoint first or second projections under `Σ⁰₁` separation.
 * `TauCeti.SecondOrderArithmetic.L2.exists_apply_pair`: every binary function factors through
   `L2.pair`.
 
@@ -454,6 +457,39 @@ theorem exists_snd_proj_of_models_sigma0kCA_one (hCA1 : M ⊨ sigma0kCA 1) (Y : 
     Fin.elim0 ![Y]
   exact ⟨X, fun y => by
     simpa [φ, Fin.snoc_castSucc, Fin.snoc_last, Fin.snoc_zero, Fin.snoc] using hX y⟩
+
+-- In the context (x, i), x is the projected coordinate and i is the witness.
+private theorem exists_separating_codedSet_of_disjoint_proj (hS : M ⊨ sigma01Sep)
+    (F G : CodedSet M) (a b : Fin 2) :
+    let p (x i : N) := pair (![x, i] a) (![x, i] b)
+    (∀ i j x : N, p x i ∈ F → p x j ∉ G) →
+      ∃ X : CodedSet M, ∀ x : N, (∀ i, p x i ∈ F → x ∈ X) ∧ (∀ j, p x j ∈ G → x ∉ X) := by
+  intro p hd
+  let φ (k : Fin 2) : BareFormula L2 1 2 :=
+    ∃ⁿ BoundedFormula.bdMem (pairTerm (&a) (&b)) k
+  have hφ (k : Fin 2) : (φ k).IsSigma0 1 := .exN (.of_isSigma00 (by simp))
+  have h := (M.satisfies_sepInstance (φ 0) (φ 1)).mp
+    (models_sigma01Sep_iff.mp hS 0 2 _ _ (hφ 0) (hφ 1)) ![] ![F, G]
+  have hdisj (x i : N) (hi : p x i ∈ F) (j : N) := hd i j x hi
+  simpa [φ, p] using h (by simpa [φ, p] using hdisj)
+
+/-- In a model of `Σ⁰₁` separation, disjoint first projections (domains) of any two coded
+relations can be separated by a coded set. -/
+theorem exists_separating_codedSet_of_disjoint_fst_proj (hS : M ⊨ sigma01Sep)
+    (F G : CodedSet M)
+    (hd : ∀ i j x : N, pair x i ∈ F → pair x j ∉ G) :
+    ∃ X : CodedSet M, ∀ x : N, (∀ i, pair x i ∈ F → x ∈ X) ∧
+      (∀ j, pair x j ∈ G → x ∉ X) :=
+  exists_separating_codedSet_of_disjoint_proj hS F G 0 1 hd
+
+/-- In a model of `Σ⁰₁` separation, disjoint second projections of any two coded relations
+can be separated by a coded set. -/
+theorem exists_separating_codedSet_of_disjoint_snd_proj (hS : M ⊨ sigma01Sep)
+    (F G : CodedSet M)
+    (hd : ∀ i j y : N, pair i y ∈ F → pair j y ∉ G) :
+    ∃ X : CodedSet M, ∀ y : N, (∀ i, pair i y ∈ F → y ∈ X) ∧
+      (∀ j, pair j y ∈ G → y ∉ X) :=
+  exists_separating_codedSet_of_disjoint_proj hS F G 1 0 hd
 
 end PairProjections
 
