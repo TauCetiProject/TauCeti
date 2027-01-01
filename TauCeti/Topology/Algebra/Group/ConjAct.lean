@@ -26,6 +26,8 @@ countable or nonarchimedean when `G` is.
   σ-compact and for nonarchimedean groups.
 * `TauCeti.instContinuousSMulConjAct`: a topological group acts continuously on itself by
   conjugation.
+* `TauCeti.instContinuousConstSMulConjActProd`: conjugation in a product of two groups is continuous
+  when it is in both factors.
 -/
 
 public section
@@ -64,6 +66,19 @@ instance instNonarchimedeanGroupConjAct [Group G] [NonarchimedeanGroup G] :
 instance instSecondCountableTopologyConjAct [SecondCountableTopology G] :
     SecondCountableTopology (ConjAct G) :=
   inferInstanceAs (SecondCountableTopology G)
+
+/-- Conjugation by a fixed element of a product of two groups is continuous when conjugation by a
+fixed element is continuous in both factors. -/
+instance instContinuousConstSMulConjActProd {K : Type*} [TopologicalSpace K] [Group G] [Group K]
+    [ContinuousConstSMul (ConjAct G) G] [ContinuousConstSMul (ConjAct K) K] :
+    ContinuousConstSMul (ConjAct (G × K)) (G × K) where
+  continuous_const_smul g := by
+    have h (x : G × K) : g • x = (ConjAct.toConjAct (ConjAct.ofConjAct g).1 • x.1,
+        ConjAct.toConjAct (ConjAct.ofConjAct g).2 • x.2) := by
+      simp [Prod.ext_iff, ConjAct.smul_def]
+    simp only [h]
+    exact (continuous_fst.const_smul (ConjAct.toConjAct (ConjAct.ofConjAct g).1)).prodMk
+      (continuous_snd.const_smul (ConjAct.toConjAct (ConjAct.ofConjAct g).2))
 
 /-- The identification of the conjugation-action copy of `G` with `G` is continuous. -/
 @[continuity, fun_prop]

@@ -234,6 +234,14 @@ theorem baseChange_comp (g : L' →ₗ⁅R⁆ L'') :
   exact DFunLike.congr_fun (LinearMap.baseChange_comp (A := A) (f := (f : L →ₗ[R] L'))
     (g := (g : L' →ₗ[R] L''))) x
 
+/-- If `g ∘ f` is the linear map `h`, then the extensions of `f` and `g` compose to that of `h`.
+This is the form of `LieHom.baseChange_comp` for a composite known only through its values. -/
+theorem baseChange_baseChange_apply {f : L →ₗ⁅R⁆ L'} {g : L' →ₗ⁅R⁆ L''} {h : L →ₗ[R] L''}
+    (H : ∀ x, g (f x) = h x) (x : A ⊗[R] L) :
+    baseChange A g (baseChange A f x) = h.baseChange A x := by
+  rw [← comp_apply, ← baseChange_comp, ← coe_toLinearMap, coe_baseChange,
+    show (g.comp f : L →ₗ[R] L'') = h from LinearMap.ext H]
+
 /-- Scalar extension preserves an intertwining equation. -/
 theorem baseChange_intertwines {f : L →ₗ⁅R⁆ L} {g : L' →ₗ⁅R⁆ L'}
     (u : L →ₗ⁅R⁆ L') (h : g.comp u = u.comp f) :

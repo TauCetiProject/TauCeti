@@ -35,7 +35,9 @@ may depend on the function. The result on intertwining the centre allows the
 action on the centre itself to be nontrivial, as can happen for translations
 by elements outside the identity component. More generally the centres of two Lie algebras may be
 compared through a finite homomorphism (`IsCenterFinite.map_of_finite`), such as the relative
-Harish-Chandra homomorphism to the centre of a Levi subalgebra.
+Harish-Chandra homomorphism to the centre of a Levi subalgebra. Over a Noetherian ring the condition
+also passes to a module over another Lie algebra along a homomorphism that maps centre to centre
+(`IsCenterFinite.map_of_lieHom`).
 
 For a finite-dimensional Lie algebra over a field of positive characteristic, a finite-dimensional
 space of such vectors generates a finite-dimensional Lie submodule
@@ -174,6 +176,23 @@ theorem map_of_map_lie (hm : IsCenterFinite R L m) (e : L ≃ₗ⁅R⁆ L') (f :
   hm.map_of_intertwining f (Subalgebra.centerCongr (mapEquiv R e)).surjective
     fun z ↦ map_centralAction_of_map_lie e f hf z m
 
+/-- **Restriction along a homomorphism that preserves the centre.** Let `j : L' → L` be a
+homomorphism of Lie algebras over a Noetherian ring such that `U(j)` maps the centre of `U(L')` into
+the centre of `U(L)`, for instance the inclusion of a factor of a product. A linear map `f` from an
+`L`-module to an `L'`-module that intertwines the actions along `j` preserves finiteness under the
+centre. -/
+theorem map_of_lieHom [IsNoetherianRing R] (hm : IsCenterFinite R L m) (j : L' →ₗ⁅R⁆ L)
+    (hj : ∀ z ∈ Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L'),
+      UniversalEnvelopingAlgebra.map R j z ∈ Z) (f : M →ₗ[R] N')
+    (hf : ∀ x v, f ⁅j x, v⁆ = ⁅x, f v⁆) : IsCenterFinite R L' (f m) := by
+  rw [isCenterFinite_iff_fg_range] at hm ⊢
+  refine (hm.map f).of_le ?_
+  rintro _ ⟨z, rfl⟩
+  refine ⟨_, ⟨⟨_, hj z z.property⟩, rfl⟩, ?_⟩
+  simp only [LinearMap.flip_apply, AlgHom.toLinearMap_apply, centralAction_apply]
+  simpa using _root_.UniversalEnvelopingAlgebra.map_representation_map_of_map_lie j LieHom.id f hf
+    z m
+
 /-- **Inflation preserves finiteness under the centre.** Let `p : L' → L` be a surjective
 homomorphism of Lie algebras over a Noetherian ring. A linear map from an `L`-module to an
 `L'`-module that intertwines the action of `p x` with that of `x` takes vectors finite under the
@@ -181,26 +200,9 @@ centre of `U(L)` to vectors finite under the centre of `U(L')`. The centre of `U
 onto that of `U(L)`. -/
 theorem map_of_surjective_of_map_lie [IsNoetherianRing R] (hm : IsCenterFinite R L m)
     (p : L' →ₗ⁅R⁆ L) (hp : Function.Surjective p) (f : M →ₗ[R] N')
-    (hf : ∀ x v, f ⁅p x, v⁆ = ⁅x, f v⁆) : IsCenterFinite R L' (f m) := by
-  rw [isCenterFinite_iff_fg_range] at hm ⊢
-  refine (hm.map f).of_le ?_
-  rintro _ ⟨z, rfl⟩
-  -- `L'` acts on `M` through `p`; then `f` is a homomorphism of `L'`-modules.
-  let _ : LieRingModule L' M := LieRingModule.compLieHom M p
-  have _ : LieModule R L' M := LieModule.compLieHom M p
-  have h₁ : representation R L' M (z : _root_.UniversalEnvelopingAlgebra R L') m =
-      representation R L M (UniversalEnvelopingAlgebra.map R p z) m :=
-    _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie p LinearMap.id
-      (fun x v ↦ LieRingModule.compLieHom_apply M p x v) z m
-  have h₂ := map_representation R L' M N' { f with map_lie' := hf _ _ } z m
-  have hz : UniversalEnvelopingAlgebra.map R p z ∈
-      Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L) :=
-    Subalgebra.map_center_le_center (map_surjective_of_surjective R p hp)
-      (Subalgebra.mem_map.2 ⟨z, z.property, rfl⟩)
-  refine ⟨_, ⟨⟨_, hz⟩, rfl⟩, ?_⟩
-  simp only [LinearMap.flip_apply, AlgHom.toLinearMap_apply, centralAction_apply]
-  rw [← h₁]
-  exact h₂
+    (hf : ∀ x v, f ⁅p x, v⁆ = ⁅x, f v⁆) : IsCenterFinite R L' (f m) :=
+  hm.map_of_lieHom p (fun z hz ↦ Subalgebra.map_center_le_center
+    (map_surjective_of_surjective R p hp) (Subalgebra.mem_map.2 ⟨z, hz, rfl⟩)) f hf
 
 /-- A linear map from an `L`-module to an `L'`-module which intertwines the actions of the two
 centres on `m` through a finite homomorphism `μ : Z(U(L)) → Z(U(L'))` preserves finiteness of `m`
