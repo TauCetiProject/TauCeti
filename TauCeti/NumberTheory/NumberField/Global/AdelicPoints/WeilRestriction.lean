@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 public import TauCeti.Topology.Algebra.PointTopology.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Basic
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Away.Basic
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.MultiplicativeGroup
 
 /-!
@@ -61,6 +63,12 @@ compatibly with the place projections from the finite, infinite, and full adele 
 * `TauCeti.Algebra.WeilRestriction.localPointsContinuousMulEquiv_finiteLocalProjection`
   and `infiniteLocalPointsContinuousMulEquiv_infiniteLocalProjection`: compatibility of the
   adelic comparisons with projections to completions at single places.
+* `TauCeti.Algebra.WeilRestriction.localPointsContinuousMulEquiv_mapValue_ofId`,
+  `TauCeti.Algebra.WeilRestriction.localPointsContinuousMulEquiv_mapDomain_mapBialgHom` and
+  `TauCeti.Algebra.WeilRestriction.localPointsContinuousMulEquiv_mapDomain_compBialgEquiv`: the
+  local decomposition at a finite place on rational points, its naturality in the group, and its
+  transitivity in towers. The names with prefix `infiniteLocalPointsContinuousMulEquiv` are the
+  counterparts at infinite places.
 * `TauCeti.Algebra.WeilRestriction.idelePointsHom_unitEmbedding` and
   `TauCeti.Algebra.WeilRestriction.finiteIdelePointsHom_unitEmbedding`: principal ideles go to
   rational points.
@@ -556,6 +564,103 @@ theorem infiniteLocalPointsContinuousMulEquiv_infinitePlaceProjection (v : Infin
   rw [AdelicPoints.infinitePlaceProjection_apply, AdelicPoints.infinitePlaceProjection_apply,
     infiniteLocalPointsContinuousMulEquiv_infiniteLocalProjection,
     infinitePointsContinuousMulEquiv_infiniteProjection]
+
+/-- **Local components of rational points.** At a finite place `v`, `localPointsContinuousMulEquiv`
+carries the image in `(Res_{E/F} G)(F_v)` of an `F`-point of `Res_{E/F} G` to the family of the
+images in `G(E_w)`, for `w ∣ v`, of the corresponding `E`-point of `G`. -/
+theorem localPointsContinuousMulEquiv_mapValue_ofId (v : HeightOneSpectrum (𝓞 F))
+    (x : WithConv (WeilRestriction F E H →ₐ[F] F))
+    (w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal}) :
+    localPointsContinuousMulEquiv F E H v
+        (AlgHom.mapValue (Algebra.ofId F (v.adicCompletion F)) x) w =
+      AlgHom.mapValue (Algebra.ofId E (w.val.adicCompletion E)) (basePointsMulEquiv F E H x) := by
+  rw [← AdelicPoints.finiteLocalProjection_finiteDiagonal,
+    localPointsContinuousMulEquiv_finiteLocalProjection,
+    finiteAdelicPointsContinuousMulEquiv_finiteDiagonal,
+    AdelicPoints.finiteLocalProjection_finiteDiagonal]
+
+/-- **Local components of rational points at an infinite place.** -/
+theorem infiniteLocalPointsContinuousMulEquiv_mapValue_ofId (v : InfinitePlace F)
+    (x : WithConv (WeilRestriction F E H →ₐ[F] F)) (w : {w : InfinitePlace E // w.LiesOver v}) :
+    infiniteLocalPointsContinuousMulEquiv F E H v
+        (AlgHom.mapValue (Algebra.ofId F v.Completion) x) w =
+      AlgHom.mapValue (Algebra.ofId E w.val.Completion) (basePointsMulEquiv F E H x) := by
+  rw [← AdelicPoints.infiniteLocalProjection_infiniteDiagonal,
+    infiniteLocalPointsContinuousMulEquiv_infiniteLocalProjection,
+    infinitePointsContinuousMulEquiv_infiniteDiagonal,
+    AdelicPoints.infiniteLocalProjection_infiniteDiagonal]
+
+/-- **Naturality of the local decomposition at a finite place** in morphisms `φ : H₁ →ₐc[E] H₂`:
+the homomorphism of `F_v`-points induced by `Res_{E/F} φ` is the product over `w ∣ v` of the
+homomorphisms of `E_w`-points induced by `φ`. -/
+theorem localPointsContinuousMulEquiv_mapDomain_mapBialgHom {H₁ H₂ : Type*} [CommRing H₁]
+    [CommRing H₂] [Bialgebra E H₁] [Bialgebra E H₂] (φ : H₁ →ₐc[E] H₂)
+    (v : HeightOneSpectrum (𝓞 F))
+    (x : AdelicPoints.LocalPoints (𝓞 F) F (WeilRestriction F E H₂) v)
+    (w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal}) :
+    localPointsContinuousMulEquiv F E H₁ v (BialgHom.mapDomain (mapBialgHom F E φ) x) w =
+      BialgHom.mapDomain φ (localPointsContinuousMulEquiv F E H₂ v x w) := by
+  simp only [localPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
+    pointsContinuousMulEquivOfBaseChange_mapDomain_mapBialgHom,
+    PointTopology.piContinuousMulEquiv_apply_eq_mapValue_evalAlgHom,
+    BialgHom.mapDomain_mapValue_apply]
+
+/-- **Naturality of the local decomposition at an infinite place** in morphisms
+`φ : H₁ →ₐc[E] H₂`. -/
+theorem infiniteLocalPointsContinuousMulEquiv_mapDomain_mapBialgHom {H₁ H₂ : Type*} [CommRing H₁]
+    [CommRing H₂] [Bialgebra E H₁] [Bialgebra E H₂] (φ : H₁ →ₐc[E] H₂) (v : InfinitePlace F)
+    (x : WithConv (WeilRestriction F E H₂ →ₐ[F] v.Completion))
+    (w : {w : InfinitePlace E // w.LiesOver v}) :
+    infiniteLocalPointsContinuousMulEquiv F E H₁ v (BialgHom.mapDomain (mapBialgHom F E φ) x) w =
+      BialgHom.mapDomain φ (infiniteLocalPointsContinuousMulEquiv F E H₂ v x w) := by
+  simp only [infiniteLocalPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
+    pointsContinuousMulEquivOfBaseChange_mapDomain_mapBialgHom,
+    PointTopology.piContinuousMulEquiv_apply_eq_mapValue_evalAlgHom,
+    BialgHom.mapDomain_mapValue_apply]
+
+/-- **Tower compatibility of the local decomposition at a finite place.** In a tower `F ⊆ E ⊆ L` of
+number fields and for places `u ∣ w ∣ v`, the component at `u` of an `F_v`-point of `Res_{L/F} G`
+can be computed in two steps, through the component at `w` of the corresponding `F_v`-point of
+`Res_{E/F} (Res_{L/E} G)`. -/
+theorem localPointsContinuousMulEquiv_mapDomain_compBialgEquiv {L H : Type*} [Field L]
+    [NumberField L] [Algebra E L] [Algebra F L] [IsScalarTower F E L] [CommRing H]
+    [Bialgebra L H] (v : HeightOneSpectrum (𝓞 F))
+    (x : AdelicPoints.LocalPoints (𝓞 F) F (WeilRestriction F L H) v)
+    (w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal})
+    (u : {u : HeightOneSpectrum (𝓞 L) // u.asIdeal.LiesOver w.val.asIdeal}) :
+    localPointsContinuousMulEquiv E L H w.val
+        (localPointsContinuousMulEquiv F E (WeilRestriction E L H) v
+          (BialgHom.mapDomain (compBialgEquiv F E L H).toBialgHom x) w) u =
+      localPointsContinuousMulEquiv F L H v x
+        ⟨u.val, have := w.property; have := u.property
+          .trans u.val.asIdeal w.val.asIdeal v.asIdeal⟩ := by
+  obtain ⟨x, rfl⟩ := AdelicPoints.finiteLocalProjection_surjective v x
+  rw [AdelicPoints.finiteLocalProjection_def, BialgHom.mapDomain_mapValue_apply,
+    ← AdelicPoints.finiteLocalProjection_def, ← AdelicPoints.finiteLocalProjection_def,
+    localPointsContinuousMulEquiv_finiteLocalProjection,
+    localPointsContinuousMulEquiv_finiteLocalProjection,
+    localPointsContinuousMulEquiv_finiteLocalProjection,
+    finiteAdelicPointsContinuousMulEquiv_mapDomain_compBialgEquiv]
+
+/-- **Tower compatibility of the local decomposition at an infinite place.** -/
+theorem infiniteLocalPointsContinuousMulEquiv_mapDomain_compBialgEquiv {L H : Type*} [Field L]
+    [NumberField L] [Algebra E L] [Algebra F L] [IsScalarTower F E L] [CommRing H]
+    [Bialgebra L H] (v : InfinitePlace F)
+    (x : WithConv (WeilRestriction F L H →ₐ[F] v.Completion))
+    (w : {w : InfinitePlace E // w.LiesOver v}) (u : {u : InfinitePlace L // u.LiesOver w.val}) :
+    infiniteLocalPointsContinuousMulEquiv E L H w.val
+        (infiniteLocalPointsContinuousMulEquiv F E (WeilRestriction E L H) v
+          (BialgHom.mapDomain (compBialgEquiv F E L H).toBialgHom x) w) u =
+      infiniteLocalPointsContinuousMulEquiv F L H v x
+        ⟨u.val, have := w.property; have := u.property
+          .trans v.val w.val.val u.val.val⟩ := by
+  obtain ⟨x, rfl⟩ := AdelicPoints.infiniteLocalProjection_surjective v x
+  rw [AdelicPoints.infiniteLocalProjection_def, BialgHom.mapDomain_mapValue_apply,
+    ← AdelicPoints.infiniteLocalProjection_def, ← AdelicPoints.infiniteLocalProjection_def,
+    infiniteLocalPointsContinuousMulEquiv_infiniteLocalProjection,
+    infiniteLocalPointsContinuousMulEquiv_infiniteLocalProjection,
+    infiniteLocalPointsContinuousMulEquiv_infiniteLocalProjection,
+    infinitePointsContinuousMulEquiv_mapDomain_compBialgEquiv]
 
 end LocalPlaces
 
