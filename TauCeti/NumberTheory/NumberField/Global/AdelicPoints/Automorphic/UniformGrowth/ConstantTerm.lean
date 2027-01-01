@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.ConstantTerm
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.UniformGrowth.Basic
-import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.ConstantTerm
 
 /-!
 # Constant terms on Levi subgroups of functions of uniform moderate growth
@@ -69,15 +68,12 @@ theorem restrictedConstantTerm_mem_uniformModerateGrowth (hφ : ∀ h ∈ P, φ 
     (hK : ∀ w, (d₁.compactSubgroup w).map (BialgHom.mapDomain φ) ≤ d.compactSubgroup w)
     (hf : f.val ∈ d.uniformModerateGrowth) :
     restrictedConstantTerm P φ f ∈ d₁.uniformModerateGrowth := by
-  obtain ⟨hfK, hf⟩ := mem_uniformModerateGrowth.1 hf
-  rw [← coe_groupHeight] at hf
+  rw [uniformModerateGrowth_def, ← coe_groupHeight] at hf
   rw [restrictedConstantTerm_def]
   refine comapSmoothFunctions_mem_uniformModerateGrowth_of_forall_diagonal_mem hK
-    (infinitePlacesFiniteContinuousMulEquiv_diagonal_mapDomain_mem_sup hφ)
-    (adelicSmoothFunctions.mem_kFiniteUniformModerateGrowth.2
-      ⟨adelicSmoothFunctions.isGFinite_constantTerm _ hfK, ?_⟩)
+    (infinitePlacesFiniteContinuousMulEquiv_diagonal_mapDomain_mem_sup hφ) ?_
   rw [← coe_groupHeight]
-  exact adelicSmoothFunctions.constantTerm_mem_uniformModerateGrowth hf
+  exact adelicSmoothFunctions.constantTerm_mem_kFiniteUniformModerateGrowth hf
 
 variable (d d₁ P φ) in
 /-- **The constant term `𝒯([G]) → 𝒯([M])`**, `f ↦ f_P|_{M(𝔸_K)}`, for a homomorphism `M → G` with

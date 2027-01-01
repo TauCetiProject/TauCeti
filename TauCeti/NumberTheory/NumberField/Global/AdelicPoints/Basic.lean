@@ -553,7 +553,7 @@ theorem infinitePlacesFiniteContinuousMulEquiv_diagonal (x : WithConv (H →ₐ[
 homomorphism `φ` of Hopf algebras acts on the components at the infinite places and on the finite
 component by the maps given by `φ`. -/
 theorem infinitePlacesFiniteContinuousMulEquiv_mapDomain {H' : Type*} [Semiring H']
-    [HopfAlgebra K H'] (φ : H →ₐc[K] H') (x : AdelicPoints R K H') :
+    [Bialgebra K H'] (φ : H →ₐc[K] H') (x : AdelicPoints R K H') :
     infinitePlacesFiniteContinuousMulEquiv R K H (BialgHom.mapDomain φ x) =
       (fun w ↦ BialgHom.mapDomain φ ((infinitePlacesFiniteContinuousMulEquiv R K H' x).1 w),
         BialgHom.mapDomain φ (infinitePlacesFiniteContinuousMulEquiv R K H' x).2) := by

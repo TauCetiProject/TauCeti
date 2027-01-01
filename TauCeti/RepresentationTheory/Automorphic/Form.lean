@@ -84,17 +84,6 @@ theorem hasModerateGrowth_rightTranslate [Monoid G] [ContMDiffMul I ∞ G]
   rw [e]
   exact hf.comp (φ := fun x ↦ x * y) hy h
 
-/-- **The finite variable acts smoothly on every space of smooth functions of finite level** which
-is stable under right translation by `D` and by a monoid `P` mapping to `G`: every function has an
-open level. -/
-theorem isSmooth_toRepresentation_comp_inr [Monoid G] [ContMDiffMul I ∞ G]
-    [SeparatelyContinuousMul D] {P : Type*} [Monoid P] {p : P →* G}
-    (W : Subrepresentation ((R).comp (p.prodMap (MonoidHom.id D)))) :
-    Representation.IsSmooth (W.toRepresentation.comp (MonoidHom.inr P D)) := by
-  refine Representation.IsSmooth.of_injective (σ := finiteRightTranslate I G D)
-    ⟨W.toSubmodule.subtype, fun t ↦ LinearMap.ext fun v ↦ ?_⟩ (Submodule.injective_subtype _)
-  simp [Subrepresentation.coe_toRepresentation_apply, ← rightTranslate_one_mk]
-
 variable [CompleteSpace E] [Group G] [LieGroup I ∞ G]
 
 variable {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ}

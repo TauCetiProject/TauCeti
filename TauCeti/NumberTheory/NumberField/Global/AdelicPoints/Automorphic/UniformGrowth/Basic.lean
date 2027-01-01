@@ -215,8 +215,8 @@ variable (d) in
 def uniformModerateGrowthSubrepresentation :
     Subrepresentation ((R).comp ((Subgroup.normalizer (d.compactSubgroupAtInfinity :
       Set (∀ w, InfiniteLocalPoints K H w))).subtype.prodMap (MonoidHom.id _))) :=
-  adelicSmoothFunctions.kFiniteUniformModerateGrowthSubrepresentation I Γ d.compactSubgroupAtInfinity
-    d.one_le_height fun _ ↦ by
+  adelicSmoothFunctions.kFiniteUniformModerateGrowthSubrepresentation I Γ
+    d.compactSubgroupAtInfinity d.one_le_height fun _ ↦ by
       simpa only [coe_groupHeight] using d.groupHeight.hasModerateGrowth_self_comp_mul_right _
 
 @[simp]

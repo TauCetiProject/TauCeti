@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.RepresentationTheory.Automorphic.Comap
 public import TauCeti.RepresentationTheory.Automorphic.Form
 public import TauCeti.RepresentationTheory.Automorphic.KFinite
-public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Basic
+public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.ConstantTerm
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.RepresentationTheory.Automorphic.SmoothForm.KFinite
 import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Comap
@@ -40,8 +40,9 @@ Cartan decomposition of `G`.
   by `y` carries the space for `K` onto the space for the conjugate `y.1 K y.1⁻¹`.
 * `TauCeti.adelicSmoothFunctions.comap_mem_kFiniteUniformModerateGrowth`: pullback along
   homomorphisms.
+* `TauCeti.adelicSmoothFunctions.constantTerm_mem_kFiniteUniformModerateGrowth`: constant terms.
 * `TauCeti.adelicSmoothFunctions.automorphicForms_le_kFiniteUniformModerateGrowth`,
-  `TauCeti.adelicSmoothFunctions.isAutomorphicForm_iff_mem_kFiniteUniformModerateGrowth_and_isCenterFinite`:
+  `adelicSmoothFunctions.isAutomorphicForm_iff_mem_kFiniteUniformModerateGrowth_and_isCenterFinite`:
   the automorphic forms are the functions in this space finite under the centre.
 
 ## References
@@ -152,7 +153,8 @@ def kFiniteUniformModerateGrowthSubrepresentation (hH : ∀ x, 1 ≤ H x)
   apply_mem_toSubmodule y f hf := by
     have hK : MulAut.conj y.1.val • K = K :=
       Subgroup.mem_normalizer_iff_map_conj_eq.mp y.1.property
-    simpa only [hK, MonoidHom.comp_apply, MonoidHom.coe_prodMap, Prod.map_apply', Subgroup.subtype_apply, MonoidHom.id_apply] using
+    simpa only [hK, MonoidHom.comp_apply, MonoidHom.coe_prodMap, Prod.map_apply',
+      Subgroup.subtype_apply, MonoidHom.id_apply] using
       rightTranslate_mem_kFiniteUniformModerateGrowth hH (y.1.val, y.2) (hy y) hf
 
 variable {hH : ∀ x, 1 ≤ H x} {hy : ∀ y : Subgroup.normalizer (K : Set G) × D,
@@ -246,5 +248,18 @@ theorem comap_mem_kFiniteUniformModerateGrowth (hH : ∀ x, 1 ≤ H x)
   exact comap_rightTranslate φ ψ (k.val, 1) g
 
 end Comap
+
+/-! ### Constant terms -/
+
+/-- **The constant term preserves uniform moderate growth and compact-finiteness.** -/
+theorem constantTerm_mem_kFiniteUniformModerateGrowth [IsTopologicalGroup G] [IsTopologicalGroup D]
+    {H : GroupHeight (G × D)} {N : Subgroup (G × D)} [LocallyCompactSpace N]
+    [SecondCountableTopology N] [T2Space N] [DiscreteTopology (Γ.subgroupOf N)]
+    [CompactSpace (N ⧸ Γ.subgroupOf N)] {f : leftInvariant I Γ}
+    (hf : f.val ∈ kFiniteUniformModerateGrowth I H Γ K) :
+    constantTerm I Γ N f ∈
+      kFiniteUniformModerateGrowth I H (N ⊔ Γ ⊓ Subgroup.normalizer (N : Set (G × D))) K := by
+  rw [mem_kFiniteUniformModerateGrowth] at hf ⊢
+  exact ⟨isGFinite_constantTerm _ hf.1, constantTerm_mem_uniformModerateGrowth hf.2⟩
 
 end TauCeti.adelicSmoothFunctions
