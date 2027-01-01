@@ -14,7 +14,6 @@ import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.JordanChevalley.Additive
-import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Nilpotent and semisimple elements, and the adjoint action
@@ -151,8 +150,12 @@ theorem Module.End.IsSemisimple.commute_of_ad_pow_apply_eq_zero {K V : Type*} [F
     simpa using congrArg Prod.fst (LinearMap.congr_fun h v)
   rw [commute_iff_lie_eq]
   induction n generalizing f with
-  | zero => rw [show f = 0 from h, lie_zero]
-  | succ n ih => exact key rfl (commute_iff_lie_eq.mpr (ih (by rwa [pow_succ] at h)))
+  | zero =>
+    rw [pow_zero, one_apply_eq_self] at h
+    rw [h, lie_zero]
+  | succ n ih =>
+    rw [pow_succ, mul_apply_eq_comp, LieAlgebra.ad_apply] at h
+    exact key rfl (commute_iff_lie_eq.mpr (ih h))
 
 namespace LieSubalgebra
 

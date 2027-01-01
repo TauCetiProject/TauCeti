@@ -20,9 +20,9 @@ Let `V` be a faithful representation of a finite-dimensional Lie algebra `L` ove
 let `t` be a Lie subalgebra of `L` whose elements act semisimply on `V`, also after extension of
 scalars to a perfect field `K`. Suppose that `t` accounts for all semisimple elements commuting with
 it, in the sense that every element of `L` that commutes with `t` is the sum of an element of `t`
-and an element acting nilpotently on `V`. This file shows that `K ⊗ t` has the same property in
-`K ⊗ L`: every element of `K ⊗ L` that commutes with `t` and acts semisimply on `K ⊗ V` lies in
-`K ⊗ t`.
+and an element acting nilpotently on `V`. This file shows that `K ⊗ t` then accounts for all
+semisimple elements of `K ⊗ L` commuting with `t`: every element of `K ⊗ L` that commutes with `t`
+and acts semisimply on `K ⊗ V` lies in `K ⊗ t`.
 
 The Lie algebra of a maximal torus of an affine group over a field of characteristic zero satisfies
 the hypothesis, and the result then says that no larger torus appears over `K`.
@@ -143,21 +143,22 @@ theorem mem_baseChange_of_isSemisimple_toEnd [FiniteDimensional k L] {t : LieSub
     {x : K ⊗[k] L} (hx : ∀ y ∈ t, ⁅(1 : K) ⊗ₜ[k] y, x⁆ = 0)
     (hxs : (toEnd K (K ⊗[k] L) (K ⊗[k] V) x).IsSemisimple) : x ∈ t.baseChange K := by
   -- The centralizer `c` of `t` is a nilpotent Lie algebra.
-  let c := t.centralizer
+  let c := centralizer k (t : Set L)
   have : LieRing.IsNilpotent c := isNilpotent_of_forall_exists_isNilpotent_toEnd_sub V fun a ha ↦
     have ⟨s, hs, hn⟩ := hc a (mem_centralizer_iff.mp ha)
     ⟨s, fun b hb ↦ mem_centralizer_iff.mp hb s hs, hn⟩
   -- So `x` lies in `K ⊗ z`, for `z` the center of `c`.
-  have hxc : x ∈ c.baseChange K := mem_baseChange_centralizer_iff.mpr hx
-  have hxz : x ∈ (c.toSubmodule ⊓ c.centralizer.toSubmodule).baseChange K := by
+  have hxc : x ∈ c.baseChange K :=
+    (mem_baseChange_centralizer_iff (IsNoetherian.noetherian _)).mpr hx
+  have hxz : x ∈ (c.toSubmodule ⊓ (centralizer k (c : Set L)).toSubmodule).baseChange K := by
     rw [Submodule.baseChange_inf_of_flat, Submodule.mem_inf, ← mem_baseChange_iff,
       ← mem_baseChange_iff]
-    refine ⟨hxc, mem_baseChange_centralizer_iff.mpr fun y hy ↦ ?_⟩
+    refine ⟨hxc, (mem_baseChange_centralizer_iff (IsNoetherian.noetherian _)).mpr fun y hy ↦ ?_⟩
     rw [← lie_skew, neg_eq_zero]
     exact lie_eq_zero_of_isSemisimple_toEnd (K ⊗[k] V) hxc hxs (tmul_mem_baseChange 1 hy)
   rw [mem_baseChange_iff]
   refine mem_baseChange_of_mem_baseChange_of_forall_exists
-    (z := c.toSubmodule ⊓ c.centralizer.toSubmodule) (t := t.toSubmodule)
+    (z := c.toSubmodule ⊓ (centralizer k (c : Set L)).toSubmodule) (t := t.toSubmodule)
     (fun a ha b hb ↦ mem_centralizer_iff.mp hb.2 a ha.1) (fun a ⟨ha, haz⟩ ↦ ?_) hxz hxs
   replace ha := mem_centralizer_iff.mp ha
   replace haz := mem_centralizer_iff.mp haz

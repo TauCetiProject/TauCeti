@@ -7,62 +7,77 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
-public import TauCeti.Algebra.Lie.Centralizer
-import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
+public import TauCeti.Algebra.Lie.Subalgebra.Centralizer
+import TauCeti.Algebra.Lie.BaseChange.Basic
 
 /-!
-# Extension of scalars of the centralizer of a Lie subalgebra
+# Extension of scalars of centralizers in Lie algebras
 
-For a flat extension of scalars `R → A` and a Lie subalgebra `H` that is finitely generated as a
-module, the extension of scalars of the centralizer of `H` is the centralizer of the extension of
-scalars of `H`. This is the comparison of invariants
-`LieModule.mem_baseChange_maxTrivSubmodule_iff` for the action of `H` on `L`.
+Let `A` be a flat algebra over a commutative ring `R`, and let `s` be a subset of a Lie algebra `L`
+over `R` whose span is finitely generated. Then the extension of scalars of the centralizer of `s`
+is the centralizer of the elements `1 ⊗ y`, for `y ∈ s`. For a single element this is
+`LieAlgebra.ExtendScalars.mem_baseChange_ker_toEnd_iff`.
 
 ## Main results
 
-* `LieSubalgebra.mem_baseChange_centralizer_iff`: the extension of the centralizer of `H` consists
-  of the elements that commute with every `1 ⊗ y`, for `y ∈ H`.
-* `LieSubalgebra.baseChange_centralizer`: the centralizer commutes with extension of scalars.
+* `LieSubalgebra.mem_baseChange_centralizer_iff`: the extension of the centralizer of `s` consists
+  of the elements that commute with every `1 ⊗ y`, for `y ∈ s`.
+* `LieSubalgebra.baseChange_centralizer`: the same statement as an equality of Lie subalgebras.
 -/
 
 public section
 
+open LieAlgebra.ExtendScalars
 open scoped TensorProduct
 
 namespace LieSubalgebra
 
 variable {R L A : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [CommRing A] [Algebra R A]
-  [Module.Flat R A] {H : LieSubalgebra R L} [Module.Finite R H]
+  [Module.Flat R A]
+
+private theorem mem_baseChange_centralizer_finset_iff (t : Finset L) {x : A ⊗[R] L} :
+    x ∈ (centralizer R (t : Set L)).baseChange A ↔ ∀ y ∈ t, ⁅(1 : A) ⊗ₜ[R] y, x⁆ = 0 := by
+  classical
+  rw [mem_baseChange_iff]
+  induction t using Finset.induction_on with
+  | empty =>
+    have h : (centralizer R (∅ : Set L)).toSubmodule = ⊤ := by ext; simp
+    rw [Finset.coe_empty, h]
+    simp
+  | insert a t _ ih =>
+    have h : (centralizer R ((insert a t : Finset L) : Set L)).toSubmodule =
+        (LieModule.toEnd R L L a).ker ⊓ (centralizer R (t : Set L)).toSubmodule := by ext; simp
+    rw [h, Submodule.baseChange_inf_of_flat, Submodule.mem_inf, mem_baseChange_ker_toEnd_iff, ih,
+      Finset.forall_mem_insert]
 
 /-- **The extension of a centralizer, elementwise.** Over a flat coefficient algebra, and for a
-finitely generated Lie subalgebra `H`, an element of `A ⊗ L` lies in the extension of the
-centralizer of `H` exactly when it commutes with every `1 ⊗ y` for `y ∈ H`. -/
-theorem mem_baseChange_centralizer_iff {x : A ⊗[R] L} :
-    x ∈ H.centralizer.baseChange A ↔ ∀ y ∈ H, ⁅(1 : A) ⊗ₜ[R] y, x⁆ = 0 := by
-  have h (y : H) : ⁅(1 : A) ⊗ₜ[R] y, x⁆ = ⁅(1 : A) ⊗ₜ[R] (y : L), x⁆ := by
-    rw [← LieModule.toEnd_apply_apply A (A ⊗[R] H) (A ⊗[R] L),
-      ← LieModule.toEnd_apply_apply A (A ⊗[R] L) (A ⊗[R] L),
-      LieModule.toEnd_baseChange, LieModule.toEnd_baseChange, toEnd_eq]
-  rw [mem_baseChange_iff, toSubmodule_centralizer]
-  refine LieModule.mem_baseChange_maxTrivSubmodule_iff.trans ?_
-  rw [Subtype.forall]
-  exact forall₂_congr fun y hy ↦ by rw [h ⟨y, hy⟩]
+subset `s` of `L` whose span is finitely generated, an element of `A ⊗ L` lies in the extension of
+the centralizer of `s` exactly when it commutes with every `1 ⊗ y` for `y ∈ s`. -/
+theorem mem_baseChange_centralizer_iff {s : Set L} (hs : (Submodule.span R s).FG) {x : A ⊗[R] L} :
+    x ∈ (centralizer R s).baseChange A ↔ ∀ y ∈ s, ⁅(1 : A) ⊗ₜ[R] y, x⁆ = 0 := by
+  -- The centralizer of `s` is that of a finite subset `t` with the same span.
+  obtain ⟨t, hts, hst⟩ := (Submodule.fg_span_iff_fg_span_finset_subset s).mp hs
+  have ht : s ⊆ centralizer R (centralizer R (t : Set L) : Set L) := by
+    have h : Submodule.span R s ≤
+        (centralizer R (centralizer R (t : Set L) : Set L)).toSubmodule := by
+      rw [hst]
+      exact Submodule.span_le.mpr (subset_centralizer_comm.mp subset_rfl)
+    exact fun y hy ↦ h (Submodule.subset_span hy)
+  have h : centralizer R s = centralizer R (t : Set L) :=
+    (centralizer_antitone R hts).antisymm (subset_centralizer_comm.mp ht)
+  refine ⟨fun hx y hy ↦ ?_, fun hx ↦ ?_⟩
+  · refine mem_baseChange_ker_toEnd_iff.mp (Submodule.baseChange_mono A (fun z hz ↦ ?_)
+      (mem_baseChange_iff.mp hx))
+    exact mem_centralizer_iff.mp hz y hy
+  · rw [h, mem_baseChange_centralizer_finset_iff]
+    exact fun y hy ↦ hx y (hts hy)
 
-variable (A H) in
-/-- **The centralizer commutes with flat extension of scalars**, for a finitely generated Lie
-subalgebra. -/
-theorem baseChange_centralizer :
-    H.centralizer.baseChange A = (H.baseChange A).centralizer := by
+variable (A) in
+/-- **The centralizer commutes with flat extension of scalars**, for a subset whose span is finitely
+generated. -/
+theorem baseChange_centralizer {s : Set L} (hs : (Submodule.span R s).FG) :
+    (centralizer R s).baseChange A = centralizer A ((fun y ↦ (1 : A) ⊗ₜ[R] y) '' s) := by
   ext x
-  rw [mem_baseChange_centralizer_iff, mem_centralizer_iff]
-  refine ⟨fun h y hy ↦ ?_, fun h y hy ↦ h _ (tmul_mem_baseChange 1 hy)⟩
-  rw [mem_baseChange_iff, Submodule.baseChange_eq_span] at hy
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨y, hy, rfl⟩ := hy
-    exact h y hy
-  | zero => exact zero_lie x
-  | add y z _ _ hy hz => rw [add_lie, hy, hz, add_zero]
-  | smul a y _ hy => rw [smul_lie, hy, smul_zero]
+  rw [mem_baseChange_centralizer_iff hs, mem_centralizer_iff, Set.forall_mem_image]
 
 end LieSubalgebra

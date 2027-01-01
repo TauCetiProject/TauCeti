@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.BaseChange
-public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Flat.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Basis
+import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.LinearAlgebra.End.DiagonalAction
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
@@ -41,8 +41,8 @@ submodules that need not be Lie submodules also pass to the base change.
   particular abelian Lie algebras.
 * `LieModule.isNilpotent_toEnd_one_tmul`: if `x` acts nilpotently, then so does `1 ⊗ x` after
   extension of scalars.
-* `LieModule.IsFaithful.baseChange`: extension of scalars to an algebra that is free as a module
-  preserves faithfulness.
+* `LieModule.IsFaithful.baseChange`: extension of scalars to an algebra that is projective as a
+  module preserves faithfulness.
 * `Submodule.lie_mem_baseChange`: a bound `⁅p, q⁆ ⊆ r` on brackets of plain submodules survives
   base change, the submodule counterpart of `LieSubmodule.lie_baseChange`.
 * `Submodule.exists_mem_baseChange_add_lie_mem`: transversality of a submodule to the vectors
@@ -178,25 +178,31 @@ theorem LieModule.isNilpotent_toEnd_one_tmul {R A L M : Type*} [CommRing R] [Com
   exact hx.map (Module.End.baseChangeHom R A M)
 
 open scoped TensorProduct in
-/-- **Extension of scalars preserves faithfulness**, for a coefficient algebra that is free as a
-module, for example for an extension of fields. No finiteness is needed. -/
+/-- **Extension of scalars preserves faithfulness**, for a coefficient algebra that is projective as
+a module, for example for an extension of fields. No finiteness is needed. -/
 instance LieModule.IsFaithful.baseChange {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [Module.Free R A] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
+    [Module.Projective R A] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
     [LieRingModule L M] [LieModule R L M] [IsFaithful R L M] :
     IsFaithful A (A ⊗[R] L) (A ⊗[R] M) := by
-  -- In coordinates with respect to a basis of `A`, `x` acts on `1 ⊗ m` coordinatewise.
-  let b := Module.Free.chooseBasis R A
-  have key (x : A ⊗[R] L) (m : M) (i) :
-      TensorProduct.equivFinsuppOfBasisLeft b ⁅x, (1 : A) ⊗ₜ[R] m⁆ i =
-        ⁅TensorProduct.equivFinsuppOfBasisLeft b x i, m⁆ := by
+  classical
+  -- Embed `A` in a free module. In coordinates, `x` then acts on `1 ⊗ m` coordinatewise.
+  obtain ⟨s, hs⟩ := Module.Projective.out (R := R) (P := A)
+  have key (x : A ⊗[R] L) (m : M) (i : A) :
+      TensorProduct.finsuppScalarLeft R M A (s.rTensor M ⁅x, (1 : A) ⊗ₜ[R] m⁆) i =
+        ⁅TensorProduct.finsuppScalarLeft R L A (s.rTensor L x) i, m⁆ := by
     induction x using TensorProduct.inductionOn with
-    | add x y hx hy => rw [add_lie (M := A ⊗[R] M), map_add, map_add, add_apply,
-        add_apply, hx, hy, add_lie]
+    | add x y hx hy => simp only [add_lie (M := A ⊗[R] M), map_add, add_apply, hx, hy, add_lie]
     | tmul a x => simp
   refine (isFaithful_iff' ..).mpr fun x hx ↦ ?_
-  refine (TensorProduct.equivFinsuppOfBasisLeft b).map_eq_zero_iff.mp (Finsupp.ext fun i ↦ ?_)
+  have hinj : Function.Injective (s.rTensor L) := by
+    have h : Finsupp.linearCombination R id ∘ₗ s = LinearMap.id := LinearMap.ext hs
+    refine Function.LeftInverse.injective (g := (Finsupp.linearCombination R id).rTensor L) ?_
+    intro y
+    rw [← LinearMap.rTensor_comp_apply, h, LinearMap.rTensor_id_apply]
+  refine (map_eq_zero_iff _ hinj).mp <|
+    (TensorProduct.finsuppScalarLeft R L A).map_eq_zero_iff.mp (Finsupp.ext fun i ↦ ?_)
   refine (isFaithful_iff' R L M).mp inferInstance _ fun m ↦ ?_
-  rw [← key, hx, map_zero, zero_apply]
+  rw [← key, hx, map_zero, map_zero, zero_apply]
 
 namespace Submodule
 

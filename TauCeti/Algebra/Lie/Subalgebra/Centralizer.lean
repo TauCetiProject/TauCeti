@@ -1,0 +1,84 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Lie.Normalizer
+
+/-!
+# Centralizers in Lie algebras
+
+The centralizer of a subset `s` of a Lie algebra `L` consists of the elements of `L` that commute
+with every element of `s`. It is a Lie subalgebra of `L`, by the Leibniz rule. The centralizer of a
+Lie subalgebra `H` is contained in the normalizer of `H`, and its underlying submodule is the space
+of invariants of `H` in `L`. Extension of scalars of centralizers is studied in
+`TauCeti.Algebra.Lie.BaseChange.Centralizer`.
+
+For an ideal of `L` the centralizer is again an ideal, namely the kernel of the action of `L` on it
+(`LieIdeal.mem_module_ker_iff`).
+
+## Main definitions
+
+* `LieSubalgebra.centralizer`: the centralizer of a subset, as a Lie subalgebra.
+
+## Main results
+
+* `LieSubalgebra.mem_centralizer_iff`: membership in the centralizer.
+* `LieSubalgebra.subset_centralizer_comm`: `s` centralizes `t` exactly when `t` centralizes `s`.
+* `LieSubalgebra.centralizer_antitone`, `LieSubalgebra.centralizer_le_normalizer`: the centralizer
+  reverses inclusions, and that of a Lie subalgebra is contained in the normalizer.
+* `LieSubalgebra.toSubmodule_centralizer`: the centralizer of a Lie subalgebra consists of its
+  invariants in `L`.
+-/
+
+public section
+
+namespace LieSubalgebra
+
+variable (R : Type*) {L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+
+/-- The centralizer of a subset `s` of `L`, as a Lie subalgebra of `L`: the elements that commute
+with every element of `s`. -/
+def centralizer (s : Set L) : LieSubalgebra R L where
+  carrier := {x | ∀ y ∈ s, ⁅y, x⁆ = 0}
+  add_mem' ha hb y hy := by rw [lie_add, ha y hy, hb y hy, add_zero]
+  zero_mem' y _ := lie_zero y
+  smul_mem' c x hx y hy := by rw [lie_smul, hx y hy, smul_zero]
+  lie_mem' ha hb y hy := by rw [leibniz_lie, ha y hy, hb y hy, zero_lie, lie_zero, add_zero]
+
+variable {R}
+
+@[simp]
+theorem mem_centralizer_iff {s : Set L} {x : L} : x ∈ centralizer R s ↔ ∀ y ∈ s, ⁅y, x⁆ = 0 :=
+  Iff.rfl
+
+/-- Two subsets centralize each other as soon as one of them centralizes the other. -/
+theorem subset_centralizer_comm {s t : Set L} :
+    s ⊆ centralizer R t ↔ t ⊆ centralizer R s := by
+  have key {s t : Set L} (h : s ⊆ centralizer R t) : t ⊆ centralizer R s :=
+    fun x hx ↦ mem_centralizer_iff.mpr fun y hy ↦ by
+      rw [← lie_skew, mem_centralizer_iff.mp (h hy) x hx, neg_zero]
+  exact ⟨key, key⟩
+
+variable (R) in
+/-- The centralizer reverses inclusions. -/
+theorem centralizer_antitone : Antitone (centralizer R : Set L → LieSubalgebra R L) :=
+  fun _ _ h _ hx ↦ mem_centralizer_iff.mpr fun y hy ↦ mem_centralizer_iff.mp hx y (h hy)
+
+/-- The underlying submodule of the centralizer of a Lie subalgebra `H` is the space of invariants
+of `H` in `L`. -/
+theorem toSubmodule_centralizer (H : LieSubalgebra R L) :
+    (centralizer R (H : Set L)).toSubmodule = (LieModule.maxTrivSubmodule R H L).toSubmodule := by
+  ext x
+  simp [Subtype.forall]
+
+/-- The centralizer of a Lie subalgebra is contained in its normalizer. -/
+theorem centralizer_le_normalizer (H : LieSubalgebra R L) :
+    centralizer R (H : Set L) ≤ H.normalizer :=
+  fun x hx ↦ (H.mem_normalizer_iff' x).mpr fun y hy ↦ by
+    rw [mem_centralizer_iff.mp hx y hy]
+    exact H.zero_mem
+
+end LieSubalgebra

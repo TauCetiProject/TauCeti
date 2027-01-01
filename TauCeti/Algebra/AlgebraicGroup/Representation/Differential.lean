@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.Algebra.Lie.Faithful
 
 /-!
 # Differentiating a comodule representation
@@ -121,7 +122,9 @@ section LieModule
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable (R H M) in
-/-- The Lie ring module structure on a comodule given by its differentiated representation. -/
+/-- The Lie ring module structure on a comodule given by its differentiated representation. Results
+on `LieRingModule.compLieHom` apply to it; for example, the Lie module is faithful exactly when the
+differentiated representation is injective, by `LieModule.isFaithful_compLieHom_moduleEnd_iff`. -/
 noncomputable abbrev differentialLieRingModule :
     LieRingModule (Derivation R H (Bialgebra.CounitAlgebra R H R)) M :=
   .compLieHom M (differential (R := R) (H := H) (M := M))
@@ -148,21 +151,7 @@ theorem toEnd_eq_differential (d : Derivation R H (Bialgebra.CounitAlgebra R H R
     haveI := differentialLieModule R H M
     LieModule.toEnd R (Derivation R H (Bialgebra.CounitAlgebra R H R)) M d =
       differential (R := R) (H := H) (M := M) d :=
-  LinearMap.ext (lie_eq_differential d)
-
-variable (R H M) in
-/-- The Lie module structure on a comodule is faithful exactly when the differentiated
-representation is injective. For a faithful representation of an affine group over a field this
-holds by `TauCeti.Comodule.IsFaithful.differential_injective`. -/
-theorem isFaithful_differentialLieModule_iff :
-    letI := differentialLieRingModule R H M
-    haveI := differentialLieModule R H M
-    LieModule.IsFaithful R (Derivation R H (Bialgebra.CounitAlgebra R H R)) M ↔
-      Function.Injective (differential (R := R) (H := H) (M := M)) := by
-  let _ := differentialLieRingModule R H M
-  have _ := differentialLieModule R H M
-  rw [LieModule.isFaithful_iff]
-  exact iff_of_eq (congrArg Function.Injective (funext toEnd_eq_differential))
+  LieHom.congr_fun (LieModule.toEnd_compLieHom_moduleEnd _) d
 
 end LieModule
 

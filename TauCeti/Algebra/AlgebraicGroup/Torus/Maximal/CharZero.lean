@@ -21,6 +21,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Lie.AdjointAction.JordanChevalley
 import TauCeti.Algebra.Lie.BaseChange.Toral
+import TauCeti.Algebra.Lie.Faithful
 
 /-!
 # Maximal tori in characteristic zero
@@ -41,10 +42,11 @@ The main step is over `k`. A tangent vector `d` of `G` at the identity that comm
 and acts semisimply on a faithful representation lies in `Lie T`: the smallest closed subgroup whose
 Lie algebra contains `Lie T` and `d` is a torus, and it contains `T`. By the Jordan decomposition
 of tangent vectors, every tangent vector that commutes with `Lie T` is then the sum of an element of
-`Lie T` and a nilpotent one. This property of `Lie T` passes to `K ⊗ Lie T = Lie T_K` by
-`LieSubalgebra.mem_baseChange_of_isSemisimple_toEnd`. If `S` is a torus of `G_K` that contains
-`T_K`, then `Lie S` is commutative and consists of semisimple elements, so it lies in `Lie T_K`. In
-characteristic zero this implies `S = T_K`.
+`Lie T` and a nilpotent one. By `LieSubalgebra.mem_baseChange_of_isSemisimple_toEnd`, every
+semisimple element of `K ⊗ Lie G = Lie G_K` that commutes with `Lie T` therefore lies in
+`K ⊗ Lie T = Lie T_K`. If `S` is a torus of `G_K` that contains `T_K`, then `Lie S` is commutative
+and consists of semisimple elements, so it lies in `Lie T_K`. In characteristic zero this implies
+`S = T_K`.
 
 ## Main results
 
@@ -122,7 +124,7 @@ private theorem IsMaximalTorus.exists_mem_isNilpotent_differential_sub
       IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) (x - s)) := by
   let _ := Comodule.differentialLieRingModule k H M
   have _ := Comodule.differentialLieModule k H M
-  have := (Comodule.isFaithful_differentialLieModule_iff k H M).mpr hM.differential_injective
+  have := (LieModule.isFaithful_compLieHom_moduleEnd_iff _).mpr hM.differential_injective
   have := hM.finite
   obtain ⟨n, s, rfl, hns, h⟩ := x.exists_isNilpotent_isSemisimple_differential
   have hn : IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) (n + s - s)) := by
@@ -159,7 +161,7 @@ theorem IsMaximalTorus.baseChange_of_charZero (hI : IsMaximalTorus k H I) :
   have := hM.finite
   let _ := Comodule.differentialLieRingModule k H M
   have _ := Comodule.differentialLieModule k H M
-  have := (Comodule.isFaithful_differentialLieModule_iff k H M).mpr hM.differential_injective
+  have := (LieModule.isFaithful_compLieHom_moduleEnd_iff _).mpr hM.differential_injective
   let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
   have hcocomm : Coalgebra.IsCocomm K ((K ⊗[k] H) ⧸ J.toIdeal) := hJ.isCocomm K _
   let e := Derivation.tangentBaseChangeScalarLieEquiv k K H
