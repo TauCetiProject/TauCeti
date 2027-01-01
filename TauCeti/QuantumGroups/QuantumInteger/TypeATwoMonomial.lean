@@ -335,7 +335,10 @@ theorem mul_mem_span_range_quantumDividedPower_mul_mul (h0 : u ∈ (algebraMap R
     obtain ⟨d, rfl⟩ := hc
     rw [algebraMap_smul]
     exact P.smul_mem d hw
-  have hbin (n k : ℕ) := quantumBinomial_mem h0 h1 n k
+  have hbin (n k : ℕ) : quantumBinomial u n k ∈ (algebraMap R K).rangeS := by
+    have h := pow_ne_zero (k * (n - k)) (ne_zero_of_quantumFactorial_ne_zero one_ne_zero (hu 1))
+    rw [← inv_mul_cancel_left₀ h (quantumBinomial u n k), ← inv_pow]
+    exact mul_mem (pow_mem h1 _) (pow_mul_quantumBinomial_mem h0 le_rfl)
   have ha (n x y z : ℕ) : quantumDividedPower u a n * (quantumDividedPower u a x *
       quantumDividedPower u t y * quantumDividedPower u b z) ∈ P := by
     rw [← mul_assoc, ← mul_assoc, quantumDividedPower_mul_quantumDividedPower a (hu _)]

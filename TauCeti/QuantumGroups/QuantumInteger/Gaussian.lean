@@ -21,9 +21,8 @@ Gaussian coefficient needs neither inverses nor a square root of the parameter.
 
 * `TauCeti.gaussianBinomial_sq`: the comparison of `TauCeti.gaussianBinomial` with
   `TauCeti.quantumBinomial`.
-* `TauCeti.quantumBinomial_mem` and `TauCeti.pow_mul_quantumBinomial_mem`: `[n choose k]_q` lies in
-  every subsemiring that contains `q` and `q⁻¹`, and `q^m [n choose k]_q` with `m ≥ k (n-k)` in
-  every subsemiring that contains `q`.
+* `TauCeti.pow_mul_quantumBinomial_mem`: `q^m [n choose k]_q` with `m ≥ k (n-k)` lies in every
+  subsemiring that contains `q`.
 * `TauCeti.quantumBinomial_eq_qPochhammer_div`: the quotient formula for
   `TauCeti.quantumBinomial` in terms of the products `(q²; q²)_n`.
 * `TauCeti.qPochhammer_sq_self_ne_zero`: these products do not vanish for generic `q`.
@@ -55,19 +54,6 @@ theorem gaussianBinomial_sq {K : Type*} [Semifield K] {q : K} (hq : q ≠ 0) (n 
         rw [inv_pow]
         field_simp
         ring
-
-/-- A subsemiring that contains `q` and `q⁻¹` contains the quantum binomial coefficients. -/
-theorem quantumBinomial_mem {K S : Type*} [CommSemiring K] [Inv K] [SetLike S K]
-    [SubsemiringClass S K] {R : S} {q : K} (h : q ∈ R) (h' : q⁻¹ ∈ R) (n k : ℕ) :
-    quantumBinomial q n k ∈ R := by
-  induction n generalizing k with
-  | zero => cases k <;> simp [zero_mem, one_mem]
-  | succ n ih =>
-    cases k with
-    | zero => simp [one_mem]
-    | succ k =>
-      rw [quantumBinomial_succ_succ]
-      exact add_mem (mul_mem (pow_mem h _) (ih _)) (mul_mem (pow_mem h' _) (ih _))
 
 /-- A subsemiring of a semifield that contains `q` contains `q^m [n choose k]_q` for
 `m ≥ k (n - k)`. It need not contain `q⁻¹`. -/
