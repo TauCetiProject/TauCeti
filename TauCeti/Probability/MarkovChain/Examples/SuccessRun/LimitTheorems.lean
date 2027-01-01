@@ -105,7 +105,7 @@ private theorem cycleSum_indicator_sub_const_ae_eq (h1 : p ≠ 1) (y : ℕ) (c :
     cycleSum 0 (fun z => ({0} : Set ℕ).indicator (1 : ℕ → ℝ) z - c)
       =ᵐ[markovChainLaw (Measure.dirac y) (successRunChain p)] fun w =>
         ({0} : Set ℕ).indicator 1 y - c * ((Function.hittingAfter w {0} 1).untopD 0 : ℕ) := by
-  have hT := Measure.ae_hittingAfter_one_ne_top_of_forall_notMem_apply_eq (κ := successRunChain p)
+  have hT := Measure.ae_hittingAfter_one_ne_top_of_forall_notMem_le_apply (κ := successRunChain p)
     (.dirac y) (measurableSet_singleton 0) (p := ENNReal.ofReal (σ p))
     (by simpa using unitInterval.lt_one_iff_ne_one.2 h1) (by simp)
   filter_upwards [hT, markovChainLaw_dirac_ae_apply_zero (successRunChain p) y] with w hw hw0
@@ -128,9 +128,14 @@ private theorem integral_comp_untopD_successRunChain (h1 : p ≠ 1) (y : ℕ) (F
 of all orders. -/
 theorem memLp_cycleSum_successRunChain {E : Type*} [NormedAddCommGroup E] {f : ℕ → E} {C : ℝ}
     (hf : ∀ j, ‖f j‖ ≤ C) (q : NNReal) :
-    MemLp (cycleSum 0 f) q (markovChainLaw (Measure.dirac 0) (successRunChain p)) :=
-  Kernel.memLp_cycleSum_of_norm_le .of_discrete (.of_forall hf)
-    (Measure.memLp_untopD_hittingAfter_one _ (measurableSet_singleton 0) (p := σ p) (by simp) q)
+    MemLp (cycleSum 0 f) q (markovChainLaw (Measure.dirac 0) (successRunChain p)) := by
+  obtain rfl | h1 := eq_or_ne p 1
+  · -- For `p = 1` the law of the chain is a point mass.
+    simp only [successRunChain_one, markovChainLaw_dirac_deterministic]
+    exact memLp_dirac eNorm_lt_top
+  exact Kernel.memLp_cycleSum_of_norm_le .of_discrete (.of_forall hf)
+    (Measure.memLp_untopD_hittingAfter_one _ (measurableSet_singleton 0) (p := σ p)
+      (by simpa using h1) (by simp) q)
 
 /-! ### The Poisson equation and the regenerative variance -/
 

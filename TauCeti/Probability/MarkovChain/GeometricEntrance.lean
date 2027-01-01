@@ -28,20 +28,22 @@ before the first success.
 
 The condition on the first step holds in two common cases: when `κ y A = p` for every `y`, in `A` or
 not, and when the chain starts outside `A`. In the second case `T` is also the first time
-`hittingAfter w A 0` at which the chain is in `A`, counting time zero. Without this condition
-`ℙ(T > n + 1) ≤ (1 - p) ^ n` still holds, so for `p ≠ 0` the time `T` is almost surely finite and
-has moments of all orders from every initial law.
+`hittingAfter w A 0` at which the chain is in `A`, counting time zero.
+
+For upper bounds neither this condition nor the exact entrance probability is needed. If only
+`p ≤ κ y A` for every `y ∉ A`, then `ℙ(T > n + 1) ≤ (1 - p) ^ n` from every initial law, so for
+`p ≠ 0` the time `T` is almost surely finite and has moments of all orders.
 
 ## Main statements
 
 * `MeasureTheory.Measure.markovChainLaw_setOf_natCast_lt_hittingAfter_one`: the tail
   `ν univ * (1 - p) ^ n` of the entrance time, for an initial measure `ν`.
 * `MeasureTheory.Measure.markovChainLaw_setOf_natCast_add_one_lt_hittingAfter_one_le`: the bound
-  `ν univ * (1 - p) ^ n` of the tail at `n + 1`, without a condition on the first step.
-* `MeasureTheory.Measure.ae_hittingAfter_one_ne_top_of_forall_notMem_apply_eq`: for `p ≠ 0` the
-  entrance time is almost surely finite, for every initial measure.
-* `MeasureTheory.Measure.memLp_untopD_hittingAfter_one`: the entrance time has moments of all
-  orders, for every finite initial measure.
+  `ν univ * (1 - p) ^ n` of the tail at `n + 1`, if `p ≤ κ y A` for every `y ∉ A`.
+* `MeasureTheory.Measure.ae_hittingAfter_one_ne_top_of_forall_notMem_le_apply`: under this
+  lower bound with `p ≠ 0` the entrance time is almost surely finite, for every initial measure.
+* `MeasureTheory.Measure.memLp_untopD_hittingAfter_one`: under this lower bound with `p ≠ 0` the
+  entrance time has moments of all orders, for every finite initial measure.
 * `MeasureTheory.Measure.hasLaw_hittingAfter_one_geometricMeasure`: the law of the entrance time.
 * `MeasureTheory.Measure.hasLaw_untopD_hittingAfter_one_geometricMeasure`: the law of the entrance
   time read as a natural number.
@@ -62,17 +64,6 @@ namespace MeasureTheory.Measure
 
 variable {α : Type*} [MeasurableSpace α] {κ : Kernel α α} [IsMarkovKernel κ] {A : Set α}
 
-/-- If the chain enters `C` with the same probability `c` from almost every state in which it is at
-time `n` on an event `B` of the history up to time `n`, then the mass of the paths of `B` that are
-in `C` at time `n + 1` is `c` times the mass of `B`. -/
-private theorem markovChainLaw_inter_preimage_eval_add_one_of_ae (ν : Measure α) {n : ℕ}
-    {B : Set (ℕ → α)} (hB : MeasurableSet[Filtration.piLE n] B) {C : Set α} (hC : MeasurableSet C)
-    {c : ℝ≥0∞} (h : ∀ᵐ w ∂markovChainLaw ν κ, w ∈ B → κ (w n) C = c) :
-    markovChainLaw ν κ (B ∩ (fun w => w (n + 1)) ⁻¹' C) = markovChainLaw ν κ B * c := by
-  rw [markovChainLaw_inter_preimage_eval_add ν κ n 1 hB hC, pow_one,
-    setLIntegral_congr_fun_ae (g := fun _ => c) (Filtration.piLE.le n _ hB) h, setLIntegral_const,
-    mul_comm]
-
 /-- The event that the chain is not in `A` at any of the times `1, …, n` is an event of the history
 up to time `n`. -/
 private theorem measurableSet_piLE_setOf_natCast_lt_hittingAfter_one (hA : MeasurableSet A)
@@ -80,23 +71,23 @@ private theorem measurableSet_piLE_setOf_natCast_lt_hittingAfter_one (hA : Measu
       {w : ℕ → α | (n : WithTop ℕ) < Function.hittingAfter w A 1} :=
   (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1) hA).measurableSet_gt n
 
-/-- If the chain enters `A` with probability `p` from almost every state that it visits at time `n`
-without having been in `A` at any of the times `1, …, n`, then the mass of the paths that are not in
-`A` at any of these times is multiplied by `1 - p` at the next step. -/
+/-- The mass of the paths that are not in `A` at any of the times `1, …, n + 1` is the integral,
+over the paths that are not in `A` at any of the times `1, …, n`, of the probability that the next
+step does not enter `A`. -/
 private theorem markovChainLaw_setOf_natCast_add_one_lt_hittingAfter_one (ν : Measure α)
-    (hA : MeasurableSet A) {p : ℝ≥0∞} {n : ℕ} (h : ∀ᵐ w ∂markovChainLaw ν κ,
-      (n : WithTop ℕ) < Function.hittingAfter w A 1 → κ (w n) A = p) :
+    (hA : MeasurableSet A) (n : ℕ) :
     markovChainLaw ν κ {w | ((n + 1 : ℕ) : WithTop ℕ) < Function.hittingAfter w A 1} =
-      markovChainLaw ν κ {w | (n : WithTop ℕ) < Function.hittingAfter w A 1} * (1 - p) := by
+      ∫⁻ w in {w | (n : WithTop ℕ) < Function.hittingAfter w A 1}, (1 - κ (w n) A)
+        ∂markovChainLaw ν κ := by
   have hset : {w : ℕ → α | ((n + 1 : ℕ) : WithTop ℕ) < Function.hittingAfter w A 1} =
       {w | (n : WithTop ℕ) < Function.hittingAfter w A 1} ∩ (fun w => w (n + 1)) ⁻¹' Aᶜ := by
     ext w
     simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, Set.mem_compl_iff,
       ← not_le, Nat.cast_withTop, Function.hittingAfter_le_iff, Set.mem_Icc]
     grind
-  rw [hset, markovChainLaw_inter_preimage_eval_add_one_of_ae ν
-    (measurableSet_piLE_setOf_natCast_lt_hittingAfter_one hA n) hA.compl]
-  exact h.mono fun w hw hwB => by rw [prob_compl_eq_one_sub hA, hw hwB]
+  rw [hset, markovChainLaw_inter_preimage_eval_add ν κ n 1
+    (measurableSet_piLE_setOf_natCast_lt_hittingAfter_one hA n) hA.compl, pow_one]
+  simp only [prob_compl_eq_one_sub hA]
 
 /-- **The tail of a geometric entrance time.** If the chain enters `A` with probability `p` at the
 first step, from almost every initial state, and from every state outside `A`, then the mass of the
@@ -113,18 +104,23 @@ theorem markovChainLaw_setOf_natCast_lt_hittingAfter_one (ν : Measure α) (hA :
         (WithTop.coe_lt_coe.2 zero_lt_one).trans_le (Function.start_le_hittingAfter w A 1)
     rw [huniv, pow_zero, mul_one, markovChainLaw_eq_comp, comp_apply_univ]
   | succ n ih =>
-    rw [markovChainLaw_setOf_natCast_add_one_lt_hittingAfter_one ν hA ?_, ih, pow_succ, mul_assoc]
+    rw [markovChainLaw_setOf_natCast_add_one_lt_hittingAfter_one ν hA n,
+      setLIntegral_congr_fun_ae (g := fun _ => 1 - p) (Filtration.piLE.le n _
+        (measurableSet_piLE_setOf_natCast_lt_hittingAfter_one hA n)) ?_,
+      setLIntegral_const, ih, pow_succ, mul_comm, mul_assoc]
     -- At time `0` the chain has its initial law; at a later time `n` it is still outside `A`.
     obtain rfl | hn := Nat.eq_zero_or_pos n
     · rw [← markovChainLaw_map_eval_zero ν κ] at hν
-      filter_upwards [ae_of_ae_map (measurable_pi_apply 0).aemeasurable hν] with w hw _ using hw
-    · exact ae_of_all _ fun w hw => h _ (Function.notMem_of_lt_hittingAfter hn hw)
+      filter_upwards [ae_of_ae_map (measurable_pi_apply 0).aemeasurable hν] with w hw _
+      exact congrArg (1 - ·) hw
+    · exact ae_of_all _ fun w hw =>
+        congrArg (1 - ·) (h _ (Function.notMem_of_lt_hittingAfter hn hw))
 
-/-- If the chain enters `A` with probability `p` from every state outside `A`, then from every
-initial measure `ν` the mass of the paths that are not in `A` at any of the times `1, …, n + 1` is
-at most `ν univ * (1 - p) ^ n`. Nothing is assumed on the first step. -/
+/-- If the chain enters `A` with probability at least `p` from every state outside `A`, then from
+every initial measure `ν` the mass of the paths that are not in `A` at any of the times
+`1, …, n + 1` is at most `ν univ * (1 - p) ^ n`. Nothing is assumed on the first step. -/
 theorem markovChainLaw_setOf_natCast_add_one_lt_hittingAfter_one_le (ν : Measure α)
-    (hA : MeasurableSet A) {p : ℝ≥0∞} (h : ∀ y ∉ A, κ y A = p) (n : ℕ) :
+    (hA : MeasurableSet A) {p : ℝ≥0∞} (h : ∀ y ∉ A, p ≤ κ y A) (n : ℕ) :
     markovChainLaw ν κ {w | ((n + 1 : ℕ) : WithTop ℕ) < Function.hittingAfter w A 1} ≤
       ν Set.univ * (1 - p) ^ n := by
   induction n with
@@ -133,38 +129,18 @@ theorem markovChainLaw_setOf_natCast_add_one_lt_hittingAfter_one_le (ν : Measur
     exact (measure_mono (Set.subset_univ _)).trans_eq (by
       rw [markovChainLaw_eq_comp, comp_apply_univ])
   | succ n ih =>
-    rw [markovChainLaw_setOf_natCast_add_one_lt_hittingAfter_one ν hA (ae_of_all _ fun w hw =>
-      h _ (Function.notMem_of_lt_hittingAfter n.succ_pos hw)), pow_succ, ← mul_assoc]
+    rw [markovChainLaw_setOf_natCast_add_one_lt_hittingAfter_one ν hA (n + 1)]
+    refine (setLIntegral_mono' (g := fun _ => 1 - p) (Filtration.piLE.le (n + 1) _
+      (measurableSet_piLE_setOf_natCast_lt_hittingAfter_one hA (n + 1))) fun w hw =>
+        tsub_le_tsub_left (h _ (Function.notMem_of_lt_hittingAfter n.succ_pos hw)) 1).trans ?_
+    rw [setLIntegral_const, mul_comm, pow_succ, ← mul_assoc]
     gcongr
 
-/-- If the chain enters `A` with probability `p` from every state outside `A`, then from every
-initial measure `ν` the mass of the paths whose first positive time in `A` is `n + 2` is at most
-`ν univ * ((1 - p) ^ n * p)`. -/
-private theorem markovChainLaw_setOf_hittingAfter_one_eq_natCast_add_two_le (ν : Measure α)
-    (hA : MeasurableSet A) {p : ℝ≥0∞} (h : ∀ y ∉ A, κ y A = p) (n : ℕ) :
-    markovChainLaw ν κ {w | Function.hittingAfter w A 1 = ((n + 2 : ℕ) : WithTop ℕ)} ≤
-      ν Set.univ * ((1 - p) ^ n * p) := by
-  calc markovChainLaw ν κ {w | Function.hittingAfter w A 1 = ((n + 2 : ℕ) : WithTop ℕ)}
-      ≤ markovChainLaw ν κ ({w | ((n + 1 : ℕ) : WithTop ℕ) < Function.hittingAfter w A 1} ∩
-          (fun w => w (n + 1 + 1)) ⁻¹' A) := by
-        refine measure_mono fun w hw => ⟨?_, (Function.hittingAfter_eq_natCast_iff.1 hw).2.1⟩
-        rw [Set.mem_ofPred_eq] at hw ⊢
-        rw [hw]
-        exact WithTop.coe_lt_coe.2 (Nat.lt_succ_self _)
-    _ = markovChainLaw ν κ {w | ((n + 1 : ℕ) : WithTop ℕ) < Function.hittingAfter w A 1} * p :=
-        markovChainLaw_inter_preimage_eval_add_one_of_ae ν
-          (measurableSet_piLE_setOf_natCast_lt_hittingAfter_one hA (n + 1)) hA (ae_of_all _
-            fun w hw => h _ (Function.notMem_of_lt_hittingAfter n.succ_pos hw))
-    _ ≤ ν Set.univ * ((1 - p) ^ n * p) := by
-        rw [← mul_assoc]
-        gcongr
-        exact markovChainLaw_setOf_natCast_add_one_lt_hittingAfter_one_le ν hA h n
-
-/-- **A geometric entrance time is almost surely finite.** If the chain enters `A` with probability
-`p ≠ 0` from every state outside `A`, then from every initial measure it is almost surely in `A` at
-some positive time. -/
-theorem ae_hittingAfter_one_ne_top_of_forall_notMem_apply_eq (ν : Measure α) (hA : MeasurableSet A)
-    {p : ℝ≥0∞} (hp : p ≠ 0) (h : ∀ y ∉ A, κ y A = p) :
+/-- **An entrance time is almost surely finite** if the entrance probability is bounded below: if
+the chain enters `A` with probability at least `p ≠ 0` from every state outside `A`, then from every
+initial measure it is almost surely in `A` at some positive time. -/
+theorem ae_hittingAfter_one_ne_top_of_forall_notMem_le_apply (ν : Measure α) (hA : MeasurableSet A)
+    {p : ℝ≥0∞} (hp : p ≠ 0) (h : ∀ y ∉ A, p ≤ κ y A) :
     ∀ᵐ w ∂markovChainLaw ν κ, Function.hittingAfter w A 1 ≠ ⊤ := by
   -- Mix the conclusions for the chains started at a point over the arbitrary initial measure.
   rw [markovChainLaw_eq_comp]
@@ -181,19 +157,22 @@ theorem ae_hittingAfter_one_ne_top_of_forall_notMem_apply_eq (ν : Measure α) (
     _ ≤ (1 - p) ^ n := by
         simpa using markovChainLaw_setOf_natCast_add_one_lt_hittingAfter_one_le (dirac y) hA h n
 
-/-- If the chain enters `A` with the same probability `p` from every state outside `A`, then from
-every finite initial measure its first positive time in `A`, read as `0` if there is none, has
+/-- If the chain enters `A` with probability at least `p ≠ 0` from every state outside `A`, then
+from every finite initial measure its first positive time in `A`, read as `0` if there is none, has
 moments of all orders. -/
 theorem memLp_untopD_hittingAfter_one (ν : Measure α) [IsFiniteMeasure ν] (hA : MeasurableSet A)
-    {p : unitInterval} (h : ∀ y ∉ A, κ y A = ENNReal.ofReal p) (q : ℝ≥0) :
+    {p : unitInterval} (hp : p ≠ 0) (h : ∀ y ∉ A, ENNReal.ofReal p ≤ κ y A) (q : ℝ≥0) :
     MemLp (fun w => (((Function.hittingAfter w A 1).untopD 0 : ℕ) : ℝ)) q (markovChainLaw ν κ) := by
   have hT : Measurable fun w : ℕ → α => (Function.hittingAfter w A 1).untopD 0 :=
     (measurable_of_countable (WithTop.untopD 0)).comp (measurable_hittingAfter_coord hA 1)
   -- Up to the factor `ν univ`, the law of the time is dominated by point masses at `0` and `1` and
-  -- a geometric law shifted by `2`.
-  let D : Measure ℕ := dirac 0 + dirac 1 + (geometricMeasure p).map (· + 2)
+  -- a multiple of a geometric law shifted by `2`.
+  have hp0 : ENNReal.ofReal p ≠ 0 := by simpa using unitInterval.pos_iff_ne_zero.2 hp
+  let D : Measure ℕ :=
+    dirac 0 + dirac 1 + (ENNReal.ofReal p)⁻¹ • (geometricMeasure p).map (· + 2)
   have hD : MemLp (Nat.cast : ℕ → ℝ) q D := by
-    refine ((memLp_dirac (by simp)).add_measure (memLp_dirac (by simp))).add_measure ?_
+    refine ((memLp_dirac (by simp)).add_measure (memLp_dirac (by simp))).add_measure
+      (.smul_measure ?_ (ENNReal.inv_ne_top.2 hp0))
     rw [memLp_map_measure_iff (by fun_prop) (by fun_prop)]
     refine ((memLp_natCast_geometricMeasure (p := p) q).add (memLp_const (2 : ℝ))).congr_norm
       (by fun_prop) (.of_forall fun n => ?_)
@@ -209,18 +188,17 @@ theorem memLp_untopD_hittingAfter_one (ν : Measure α) [IsFiniteMeasure ν] (hA
       exact le_mul_of_one_le_right' (by simp [D])
     | k + 2 =>
       have hpre : (· + 2) ⁻¹' ({k + 2} : Set ℕ) = {k} := by ext; simp
-      have hmass : (1 - ENNReal.ofReal p) ^ k * ENNReal.ofReal p ≤ D {k + 2} := by
-        simp only [D, _root_.add_apply]
-        rw [Measure.map_apply .of_discrete (measurableSet_singleton _), hpre]
-        refine le_add_left ?_
-        obtain rfl | hp := eq_or_ne p 0
-        · simp
-        · rw [geometricMeasure_singleton_eq_ofReal_mul_pow hp, mul_comm,
-            ENNReal.ofReal_sub _ p.property.1, ENNReal.ofReal_one]
+      have hmass : (1 - ENNReal.ofReal p) ^ k ≤ D {k + 2} := by
+        simp only [D, _root_.add_apply, _root_.smul_apply, smul_eq_mul]
+        rw [Measure.map_apply .of_discrete (measurableSet_singleton _), hpre,
+          geometricMeasure_singleton_eq_ofReal_mul_pow hp, ENNReal.ofReal_sub _ p.property.1,
+          ENNReal.ofReal_one, ← mul_assoc, ENNReal.inv_mul_cancel hp0 ENNReal.ofReal_ne_top,
+          one_mul]
+        exact le_add_left le_rfl
       refine (measure_mono fun w hw => ?_).trans
-        ((markovChainLaw_setOf_hittingAfter_one_eq_natCast_add_two_le ν hA h k).trans
-          (by gcongr))
-      exact WithTop.untopD_eq_iff.1 hw |>.resolve_right (by simp)
+        ((markovChainLaw_setOf_natCast_add_one_lt_hittingAfter_one_le ν hA h k).trans (by gcongr))
+      rw [Set.mem_ofPred_eq, (WithTop.untopD_eq_iff.1 hw).resolve_right (by simp)]
+      exact WithTop.coe_lt_coe.2 (Nat.lt_succ_self _)
   exact (memLp_map_measure_iff (by fun_prop) hT.aemeasurable).1
     (.mono_measure hle (hD.smul_measure (measure_ne_top ν _)))
 
