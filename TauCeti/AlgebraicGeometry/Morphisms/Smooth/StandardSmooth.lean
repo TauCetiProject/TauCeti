@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+import TauCeti.AlgebraicGeometry.Morphisms.Terminal
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
@@ -295,10 +296,7 @@ theorem terminal_from_Spec (R : CommRingCat.{u}) (n : ℕ) [Algebra ℤ R]
   have : SmoothOfRelativeDimension n (Spec.map g) :=
     (HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension n)).mpr
       (locally_of isStandardSmoothOfRelativeDimension_respectsIso _ hg)
-  have := isIso_of_isTerminal specULiftZIsTerminal.{u} terminalIsTerminal (terminal.from _)
-  rw [← terminal.comp_from (Spec.map g)]
-  exact (MorphismProperty.cancel_right_of_respectsIso
-    (P := @SmoothOfRelativeDimension.{u} n) (Spec.map g) _).mpr inferInstance
+  exact (MorphismProperty.terminal_from_Spec_iff (@SmoothOfRelativeDimension.{u} n) g).mpr this
 
 /-- If a commutative ring `R` is standard smooth of relative dimension `n` over `ℤ`, then
 `Spec (ULift R)` is smooth of relative dimension `n` over the terminal scheme. -/

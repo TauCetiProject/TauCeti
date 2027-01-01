@@ -221,6 +221,7 @@ theorem isDenselyDefined_extend_coe_top_iff :
     have hb := closure_minimal hsub hI (h (star_mul_self_nonneg b))
     exact I.star_mul_self_mem_iff_of_isClosed.1 hb
   · rintro ⟨rfl, h⟩ x hx
+    -- The order of `⊤` is that of `B`, restricted to the subtype.
     exact h (show (0 : (⊤ : TwoSidedIdeal B)) ≤ ⟨x, trivial⟩ from hx)
 
 /-- The trace that is `0` on `I` and `∞` outside `I` is semifinite iff `I` is everything. -/

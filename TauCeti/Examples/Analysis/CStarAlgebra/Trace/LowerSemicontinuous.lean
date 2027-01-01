@@ -8,14 +8,16 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Trace.Ideal
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Analysis.CStarAlgebra.Hom
 
 /-!
 # Checks: a lower semicontinuous trace that is not semifinite
 
-Let `x₀` be a point of a locally compact Hausdorff space `X`. The functions in `C₀(X, ℂ)` vanishing
-at `x₀` form a proper closed ideal. Extending the zero trace on it by infinity gives the trace on
-`C₀(X, ℂ)` that is `0` at the functions vanishing at `x₀` and `∞` at the others. It is lower
-semicontinuous, but neither semifinite nor densely defined (`TauCeti.TraceExamples.pointTrace`).
+Let `x₀` be a point of a locally compact regular space `X`, for example of a locally compact
+Hausdorff space. The functions in `C₀(X, ℂ)` vanishing at `x₀` form a proper closed ideal. Extending
+the zero trace on it by infinity gives the trace on `C₀(X, ℂ)` that is `0` at the functions
+vanishing at `x₀` and `∞` at the others. It is lower semicontinuous, but neither semifinite nor
+densely defined (`TauCeti.TraceExamples.pointTrace`).
 -/
 
 public section
@@ -36,16 +38,11 @@ theorem mem_vanishingIdeal {x₀ : X} {f : C₀(X, ℂ)} : f ∈ vanishingIdeal 
   simp [vanishingIdeal, TwoSidedIdeal.mem_ker]
 
 /-- `vanishingIdeal x₀` is closed. -/
-instance isClosed_vanishingIdeal (x₀ : X) : IsClosed (vanishingIdeal x₀ : Set C₀(X, ℂ)) := by
-  have h : (vanishingIdeal x₀ : Set C₀(X, ℂ)) =
-      ZeroAtInftyContinuousMap.evalCLM ℂ x₀ ⁻¹' {(0 : ℂ)} := by
-    ext f
-    simp
-  rw [h]
-  exact isClosed_singleton.preimage (ZeroAtInftyContinuousMap.evalCLM ℂ x₀).continuous
+instance isClosed_vanishingIdeal (x₀ : X) : IsClosed (vanishingIdeal x₀ : Set C₀(X, ℂ)) :=
+  NonUnitalStarAlgHom.isClosed_ker (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ ℂ x₀)
 
-/-- On a locally compact Hausdorff space, some function in `C₀(X, ℂ)` does not vanish at `x₀`. -/
-theorem vanishingIdeal_ne_top [LocallyCompactSpace X] [T2Space X] (x₀ : X) :
+/-- On a locally compact regular space, some function in `C₀(X, ℂ)` does not vanish at `x₀`. -/
+theorem vanishingIdeal_ne_top [LocallyCompactSpace X] [RegularSpace X] (x₀ : X) :
     vanishingIdeal x₀ ≠ ⊤ := by
   obtain ⟨φ, hφ, -, hφc, -⟩ := exists_continuous_one_zero_of_isCompact
     (isCompact_singleton (x := x₀)) isClosed_empty (Set.disjoint_empty _)
@@ -84,12 +81,12 @@ theorem isTrace_pointTrace (x₀ : X) : IsTrace (pointTrace x₀) :=
   IsTrace.zero.extend_coe_top
 
 /-- `pointTrace x₀` is not semifinite. -/
-theorem not_isSemifinite_pointTrace [LocallyCompactSpace X] [T2Space X] (x₀ : X) :
+theorem not_isSemifinite_pointTrace [LocallyCompactSpace X] [RegularSpace X] (x₀ : X) :
     ¬ IsSemifinite (pointTrace x₀) :=
   mt isSemifinite_extend_coe_top_zero_iff.1 (vanishingIdeal_ne_top x₀)
 
 /-- `pointTrace x₀` is not densely defined. -/
-theorem not_isDenselyDefined_pointTrace [LocallyCompactSpace X] [T2Space X] (x₀ : X) :
+theorem not_isDenselyDefined_pointTrace [LocallyCompactSpace X] [RegularSpace X] (x₀ : X) :
     ¬ IsDenselyDefined (pointTrace x₀) :=
   fun h ↦ vanishingIdeal_ne_top x₀ (isDenselyDefined_extend_coe_top_iff.1 h).1
 

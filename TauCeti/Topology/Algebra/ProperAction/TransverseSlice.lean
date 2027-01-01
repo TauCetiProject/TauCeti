@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.ProperAction.Orbit
+import TauCeti.Topology.Algebra.GroupAction.SliceChart
 
 /-!
 # Injectivity of slice maps of proper actions, and slice charts of orbit spaces
@@ -44,10 +45,15 @@ condition, and the analysis supplies a continuous gauge `γ` near `x` moving eac
 slice `S`, unique near `1`, rather than a local diffeomorphism of the slice map. For a proper
 action with trivial stabilizer at `x` this already gives the quotient chart:
 `ProperSMul.exists_isOpen_isOpenEmbedding_quotientMk_inter` shows that `y ↦ [y]` is an open
-embedding of `V ∩ S` into `X ⧸ G` for an open neighbourhood `V` of `x`. Properness forces a group
-element carrying a point of `S` near `x` to another such point to lie near `1`, so it is `1`; and
-`y ↦ γ y • y` fixes `S` near `x`, so the orbits through an open part of the slice pull back to an
-open set of `X`.
+embedding of `V ∩ S` into `X ⧸ G` for an open neighbourhood `V` of `x`.
+
+The argument has two steps. Properness forces a group element carrying a point of `S` near `x` to
+another such point to lie near `1`, so it is `1`; in particular `y ↦ γ y • y` fixes `S` near `x`
+(`ProperSMul.exists_isOpen_forall_smul_mem_eq_one`). Then the orbits through an open part of the
+slice pull back to an open set of `X` (`TauCeti.MulAction.isOpenEmbedding_quotientMk_of_gauge`,
+which uses no properness). Both steps allow a gauge defined only on a subset `A` of `X`, such as a
+space of solutions of an equation, and the second gives charts of the orbit spaces of all
+`G`-spaces over `X` at once, such as `X × Y` for a second `G`-space `Y`.
 
 ## References
 
@@ -144,6 +150,45 @@ theorem exists_mem_nhds_smul_slice_eq_iff [ContinuousMul G] {S : Type*} [Topolog
   obtain rfl : g = k := mul_inv_eq_one.mp hg
   exact ⟨hk, hρs⟩
 
+/-- **Properness for a gauge condition.** Let `G` act properly on `X`, let `x` be a point of trivial
+stabilizer in a set `A`, and let `S` be a set, the slice. Suppose that on a neighbourhood `U` of `x`
+within `A` there is a map `γ` to `G`, continuous on `U` with `γ x = 1`, such that `γ y • y ∈ S` for
+`y ∈ U`, and that near `1` no element other than `1` moves a point of `S ∩ U` into `S`. Then `x` has
+an open neighbourhood `V` with `V ∩ A ⊆ U` such that no element of `G` other than `1` moves a point
+of `V ∩ S ∩ A` into `V ∩ S`, and `γ = 1` on `V ∩ S ∩ A`. -/
+@[to_additive /-- **Properness for a gauge condition.** Let `G` act properly on `X`, let `x` be a
+point of trivial stabilizer in a set `A`, and let `S` be a set, the slice. Suppose that on a
+neighbourhood `U` of `x` within `A` there is a map `γ` to `G`, continuous on `U` with `γ x = 0`,
+such that `γ y +ᵥ y ∈ S` for `y ∈ U`, and that near `0` no element other than `0` moves a point of
+`S ∩ U` into `S`. Then `x` has an open neighbourhood `V` with `V ∩ A ⊆ U` such that no element of
+`G` other than `0` moves a point of `V ∩ S ∩ A` into `V ∩ S`, and `γ = 0` on `V ∩ S ∩ A`. -/]
+theorem exists_isOpen_forall_smul_mem_eq_one {A S U : Set X} {x : X}
+    (hfree : MulAction.stabilizer G x = ⊥) (hxA : x ∈ A) (hU : U ∈ 𝓝[A] x) {γ : X → G}
+    (hγ : ContinuousOn γ U) (hγx : γ x = 1) (hγS : ∀ y ∈ U, γ y • y ∈ S) {N : Set G}
+    (hN : N ∈ 𝓝 1) (huniq : ∀ y ∈ U, ∀ g ∈ N, y ∈ S → g • y ∈ S → g = 1) :
+    ∃ V, IsOpen V ∧ x ∈ V ∧ V ∩ A ⊆ U ∧ ∀ y ∈ V ∩ S ∩ A,
+      γ y = 1 ∧ ∀ g : G, g • y ∈ V ∩ S → g = 1 := by
+  -- Elements moving a small neighbourhood `W` of `x` to meet itself lie in `N`.
+  have hN' : N ∈ 𝓝ˢ (MulAction.stabilizer G x : Set G) := by
+    rwa [hfree, Subgroup.coe_bot, nhdsSet_singleton]
+  obtain ⟨W, hW, hWN⟩ := mem_nhdsSet_stabilizer_iff.mp hN'
+  -- The retraction `y ↦ γ y • y` onto the slice fixes `x`, so it carries points near `x` into `W`.
+  have hr : ContinuousWithinAt (fun y ↦ γ y • y) A x :=
+    ((hγ.smul continuousOn_id).continuousWithinAt
+      (mem_of_mem_nhdsWithin hxA hU)).mono_of_mem_nhdsWithin hU
+  have hrW : (fun y ↦ γ y • y) ⁻¹' W ∈ 𝓝[A] x :=
+    hr.preimage_mem_nhdsWithin (by simpa [hγx] using hW)
+  obtain ⟨O, hO, hxO, hOA⟩ := mem_nhdsWithin.mp (inter_mem hU hrW)
+  have hone {y : X} (hyW : y ∈ W) (hyU : y ∈ U) (hyS : y ∈ S) {g : G} (hgW : g • y ∈ W)
+      (hgS : g • y ∈ S) : g = 1 :=
+    huniq y hyU g (hWN ⟨g • y, ⟨y, hyW, rfl⟩, hgW⟩) hyS hgS
+  refine ⟨O ∩ interior W, hO.inter isOpen_interior, ⟨hxO, mem_interior_iff_mem_nhds.mpr hW⟩,
+    fun y hy ↦ (hOA ⟨hy.1.1, hy.2⟩).1, fun y hy ↦ ?_⟩
+  have hyW := interior_subset hy.1.1.2
+  obtain ⟨hyU, hyr⟩ := hOA ⟨hy.1.1.1, hy.2⟩
+  exact ⟨hone hyW hyU hy.1.2 hyr (hγS y hyU),
+    fun g hg ↦ hone hyW hyU hy.1.2 (interior_subset hg.1.2) hg.2⟩
+
 /-- **Slices cut out by a gauge condition chart the orbit space.** Let `G` act properly on `X`, let
 `x` be a point of trivial stabilizer, and let `S` be a set, the slice. Suppose that near `x` every
 point is moved into `S` by a continuous choice of group element: on a neighbourhood `U` of `x`
@@ -164,50 +209,20 @@ theorem exists_isOpen_isOpenEmbedding_quotientMk_inter {S U : Set X} {x : X}
     (huniq : ∀ y ∈ U, ∀ g ∈ N, y ∈ S → g • y ∈ S → g = 1) :
     ∃ V, IsOpen V ∧ x ∈ V ∧ V ⊆ U ∧
       IsOpenEmbedding fun y : ↥(V ∩ S) ↦ Quotient.mk (MulAction.orbitRel G X) (y : X) := by
-  -- Elements moving a small neighbourhood `W` of `x` to meet itself lie in `N`.
-  have hN' : N ∈ 𝓝ˢ (MulAction.stabilizer G x : Set G) := by
-    rwa [hfree, Subgroup.coe_bot, nhdsSet_singleton]
-  obtain ⟨W, hW, hWN⟩ := mem_nhdsSet_stabilizer_iff.mp hN'
-  -- The retraction `r y = γ y • y` onto the slice fixes `x`.
-  set r : X → X := fun y ↦ γ y • y with hr_def
-  have hr : ContinuousOn r U := hγ.smul continuousOn_id
-  have hrx : r x = x := by simp [hr_def, hγx]
-  have hrW : r ⁻¹' W ∈ 𝓝 x := (hr.continuousAt hU).preimage_mem_nhds (by rwa [hrx])
-  set V := interior (W ∩ U ∩ r ⁻¹' W)
-  have hVW : V ⊆ W := interior_subset.trans fun y hy ↦ hy.1.1
-  have hVU : V ⊆ interior U := interior_mono fun y hy ↦ hy.1.2
-  -- An element carrying a point of `V ∩ S` to a point of `W ∩ S` is `1`.
-  have hone {y : X} (hy : y ∈ V ∩ S) {g : G} (hgW : g • y ∈ W) (hgS : g • y ∈ S) : g = 1 :=
-    huniq y (interior_subset (hVU hy.1)) g (hWN ⟨g • y, ⟨y, hVW hy.1, rfl⟩, hgW⟩) hy.2 hgS
-  -- So `r` fixes the points of `V ∩ S`.
-  have hfix {y : X} (hy : y ∈ V ∩ S) : r y = y := by
-    have hyr : y ∈ r ⁻¹' W := (interior_subset hy.1 : y ∈ W ∩ U ∩ r ⁻¹' W).2
-    simp only [hr_def]
-    rw [hone hy hyr (hγS y (interior_subset (hVU hy.1))), one_smul]
-  refine ⟨V, isOpen_interior, mem_interior_iff_mem_nhds.mpr (inter_mem (inter_mem hW hU) hrW),
-    hVU.trans interior_subset, .of_continuous_injective_isOpenMap
-      (continuous_quot_mk.comp continuous_subtypeVal) ?_ ?_⟩
-  · rintro ⟨y, hy⟩ ⟨y', hy'⟩ hyy'
-    obtain ⟨g, hg'⟩ :=
-      MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp (Quotient.exact hyy'))
-    have hg1 : g = 1 := hone hy' (by rw [hg']; exact hVW hy.1) (by rw [hg']; exact hy.2)
-    rw [hg1, one_smul] at hg'
-    exact Subtype.ext hg'.symm
-  · rintro _ ⟨t, ht, rfl⟩
-    -- The orbits through `V ∩ S ∩ t` are those through the open set `interior U ∩ r⁻¹ (t ∩ V)`.
-    have himage : (fun y : ↥(V ∩ S) ↦ Quotient.mk (MulAction.orbitRel G X) (y : X)) ''
-        (Subtype.val ⁻¹' t) = Quotient.mk _ '' (interior U ∩ r ⁻¹' (t ∩ V)) := by
-      rw [← image_image (Quotient.mk _) Subtype.val, Subtype.image_preimage_coe]
-      refine Subset.antisymm ?_ ?_
-      · rintro _ ⟨y, ⟨hyVS, hyt⟩, rfl⟩
-        refine ⟨y, ⟨hVU hyVS.1, ?_⟩, rfl⟩
-        rw [mem_preimage, hfix hyVS]
-        exact ⟨hyt, hyVS.1⟩
-      · rintro _ ⟨y, ⟨hyU, hyt, hyV⟩, rfl⟩
-        exact ⟨r y, ⟨⟨hyV, hγS y (interior_subset hyU)⟩, hyt⟩,
-          Quotient.sound (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit y (γ y)))⟩
-    rw [himage]
-    exact MulAction.isOpenQuotientMap_quotientMk.isOpenMap _
-      ((hr.mono interior_subset).isOpen_inter_preimage isOpen_interior (ht.inter isOpen_interior))
+  obtain ⟨V, hV, hxV, hVU, hone⟩ := exists_isOpen_forall_smul_mem_eq_one hfree (mem_univ x)
+    (by rwa [nhdsWithin_univ]) hγ hγx hγS hN huniq
+  rw [inter_univ] at hVU
+  refine ⟨V, hV, hxV, hVU, ?_⟩
+  have h := TauCeti.MulAction.isOpenEmbedding_quotientMk_of_gauge (A := univ) (𝓔 := univ) hV
+    (hγ.mono (by simpa using hVU)) (fun y hy ↦ hγS y (hVU hy.1)) hone continuous_id (fun _ _ ↦ rfl)
+    fun _ _ ↦ mem_univ _
+  -- Remove the trivial conditions `[y] ∈ univ` and `y ∈ univ` from the domain and the codomain.
+  let e : ↥(V ∩ S) ≃ₜ {y : X | Quotient.mk (MulAction.orbitRel G X) y ∈ univ ∧ y ∈ V ∩ S} :=
+    Homeomorph.setCongr (by simp)
+  -- By definition `e` does not change the underlying point.
+  have he (y : ↥(V ∩ S)) : (e y : X) = y := rfl
+  convert (Homeomorph.Set.univ _).isOpenEmbedding.comp (h.comp e.isOpenEmbedding) using 1
+  funext y
+  simp [he]
 
 end ProperSMul

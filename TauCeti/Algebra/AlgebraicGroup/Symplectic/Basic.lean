@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
+import TauCeti.Algebra.AlgebraicGroup.ConstantForm.ClassicalGroups
 
 /-!
 # The symplectic subgroup scheme of `GL₂ₘ`
@@ -49,6 +50,8 @@ the zero ring.
   `TauCeti.Symplectic.pointsMulEquivGLSymplectic` reads it in `Fin m ⊕ Fin m` coordinates.
 * `TauCeti.Symplectic.pointsMulEquiv_comp_coordinateMap`: the matrix of a point is that of its
   restriction to the coordinate Hopf algebra of `GL (m + m)`.
+* `TauCeti.Symplectic.mem_range_mapDomain_coordinateMap_iff`: a point of `GL (m + m)` comes from
+  `Sp₂ₘ` exactly when its matrix is symplectic.
 * `TauCeti.Symplectic.pointsMulEquiv_apply_entry`: each matrix entry of a point is
   evaluation of the corresponding coordinate in the quotient Hopf algebra.
 
@@ -266,6 +269,14 @@ theorem pointsMulEquiv_comp_coordinateMap (ψ : coordinateHopfAlgebra R m →ₐ
       (pointsMulEquiv R m (A := A) (toConv ψ) : GL (Fin (m + m)) A) := by
   rw [← pointsMulEquiv_coe, CommHopfAlgCat.quotientPointsHom_apply, coordinateMap_def,
     ofConv_toConv]
+
+/-- A point of `GL (m + m)` comes from a point of `Sp₂ₘ` exactly when its matrix is symplectic. -/
+theorem mem_range_mapDomain_coordinateMap_iff
+    (g : WithConv (GeneralLinear.coordinateHopfAlgebra R (m + m) →ₐ[R] A)) :
+    g ∈ (BialgHom.mapDomain (A := A) (coordinateMap R m).hom).range ↔
+      GeneralLinear.pointsMulEquiv (m + m) g ∈ GLSymplecticFin m A := by
+  rw [ConstantForm.mem_range_mapDomain_coordinateMap_iff, JFin_map,
+    ConstantForm.pointsSubgroup_JFin]
 
 /-- The matrix entry of a symplectic point is its value on the corresponding
 general-linear coordinate pulled back along the symplectic inclusion. -/
