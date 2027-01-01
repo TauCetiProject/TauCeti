@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Analysis.Sobolev.Fractional.Basic
 public import TauCeti.Topology.MetricSpace.Plump
 
+import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import TauCeti.Analysis.SpecificLimits.Basic
+import TauCeti.MeasureTheory.Covering.Besicovitch
 import TauCeti.MeasureTheory.Covering.MovingBall
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
@@ -55,7 +57,9 @@ of the bound is infinite.
 
 A Lebesgue point of `f` in `s` with value `v` is a point `x ∈ s` such that the average of
 `‖f y - v‖` over `B(x, r)`, for the restriction of `μ` to `s`, tends to zero as `r → 0⁺`. At an
-interior point of `s` this is the usual notion.
+interior point of `s`, and so at every point of an open set `s`, this is the usual notion, in which
+the average is taken for `μ` itself
+(`TauCeti.tendsto_setAverage_ball_restrict_iff_of_mem_nhds`).
 
 ## Main statements
 
@@ -389,7 +393,7 @@ theorem _root_.Set.IsPlump.eLpNorm_top_le_add_slobodeckijEnergy (hs : s.IsPlump 
   refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
   have hfl : LocallyIntegrable f (μ.restrict s) := MemLp.locallyIntegrable
     ((memLp_iff_eLpNorm_of_ne_zero (one_pos.trans_le hp).ne').2 (lt_top_iff_ne_top.2 hfp)) hp
-  filter_upwards [μ.ae_restrict_tendsto_average_ball_norm_sub hfl,
+  filter_upwards [Besicovitch.ae_tendsto_average_ball_norm_sub (μ.restrict s) hfl,
     ae_restrict_mem₀ (hs.nullMeasurableSet μ hR hδ)] with x hx hxs
   exact hs.enorm_le_add_slobodeckijEnergy μ hR hδ hp hp' ht hxs hx
 

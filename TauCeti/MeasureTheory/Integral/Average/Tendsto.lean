@@ -27,6 +27,12 @@ of an extended nonnegative function over shrinking balls by its value there. If 
 `f - v` over shrinking balls tends to zero, then so does that of `g ∘ f - g v` for a Lipschitz map
 `g`, again for any measure.
 
+Two further statements about shrinking balls with a fixed centre `x` hold for any measure and any
+function. An open ball is exhausted by the closed balls of smaller radius, so if the averages over
+closed balls converge as the radius tends to zero, then the averages over open balls converge to the
+same limit. Small balls about `x` lie in any given neighbourhood of `x`, so restricting the measure
+to a neighbourhood does not change the convergence of the averages.
+
 ## Main results
 
 * `ContinuousAt.tendsto_setLAverage_shrinkingCompactNhds` gives convergence of averages
@@ -37,6 +43,11 @@ of an extended nonnegative function over shrinking balls by its value there. If 
   over shrinking balls.
 * `LipschitzWith.tendsto_setAverage_ball_norm_sub`: Lipschitz maps preserve Lebesgue points along
   centred balls.
+* `TauCeti.tendsto_setAverage_ball_of_tendsto_setAverage_closedBall`: convergence of averages over
+  shrinking closed balls implies convergence over shrinking open balls, for any measure.
+* `TauCeti.tendsto_setAverage_ball_restrict_iff_of_mem_nhds`: averages over shrinking balls converge
+  for the restriction of a measure to a neighbourhood of the centre if and only if they do for the
+  measure itself.
 * `UpperSemicontinuousAt.limsup_setLAverage_ball_le`: upper semicontinuity bounds the averages of
   an extended nonnegative function over shrinking balls by its value in the limit.
 * `TauCeti.tendsto_setAverage_of_tendsto_measure_compl`: averages over sets whose complements
@@ -124,6 +135,64 @@ theorem tendsto_setAverage_inter_of_monotone (hV : Monotone V) (hsV : s ⊆ ⋃ 
     (fun m n hmn ↦ Set.inter_subset_inter_right s (hV hmn)) (by rwa [hunion])
 
 end Exhaustion
+
+section Ball
+
+open Metric
+
+variable [PseudoMetricSpace X] {x : X}
+
+/-- **From closed to open balls.** If the averages of `f` over the closed balls of radius `r` about
+`x` tend to `v` as `r → 0⁺`, then so do the averages over the open balls. Neither integrability of
+`f` nor finiteness of the measure is needed, and spheres may have positive measure. -/
+theorem tendsto_setAverage_ball_of_tendsto_setAverage_closedBall [OpensMeasurableSpace X] {v : F}
+    (h : Tendsto (fun r ↦ ⨍ y in closedBall x r, f y ∂μ) (𝓝[>] 0) (𝓝 v)) :
+    Tendsto (fun r ↦ ⨍ y in ball x r, f y ∂μ) (𝓝[>] 0) (𝓝 v) := by
+  by_cases hfin : ∃ R > 0, μ (ball x R) ≠ ∞ ∧ IntegrableOn f (ball x R) μ
+  swap
+  · -- All averages vanish, because each ball has infinite measure or `f` is not integrable on it.
+    have hzero {r : ℝ} (hr : 0 < r) {t : Set X} (ht : ball x r ⊆ t) : ⨍ y in t, f y ∂μ = 0 := by
+      rw [setAverage_eq]
+      by_cases hμt : μ t = ∞
+      · simp [measureReal_def, hμt]
+      · rw [integral_undef fun hft ↦ hfin
+          ⟨r, hr, measure_ne_top_of_subset ht hμt, IntegrableOn.mono_set hft ht⟩, smul_zero]
+    refine h.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with r hr
+    rw [hzero hr ball_subset_closedBall, hzero hr subset_rfl]
+  obtain ⟨R, hR, hμR, hfR⟩ := hfin
+  -- The average over `ball x r` is a limit of averages over closed balls of smaller radius, so it
+  -- lies in each closed neighbourhood `V` of `v` that contains those averages.
+  rw [(closed_nhds_basis v).tendsto_right_iff]
+  rintro V ⟨hV, hVc⟩
+  obtain ⟨δ, hδ, hδV⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (h hV)
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hδ hR)] with r hr
+  have hrR : ball x r ⊆ ball x R := ball_subset_ball (hr.2.le.trans (min_le_right _ _))
+  obtain ⟨u, hu, hur, hulim⟩ := exists_seq_strictMono_tendsto' hr.1
+  have hcov : ball x r ⊆ ⋃ n, closedBall x (u n) := fun y hy ↦ by
+    obtain ⟨n, hn⟩ := (hulim.eventually_const_lt (mem_ball.1 hy)).exists
+    exact Set.mem_iUnion.2 ⟨n, mem_closedBall.2 hn.le⟩
+  refine hVc.mem_of_tendsto (tendsto_setAverage_inter_of_monotone
+    (fun m n hmn ↦ closedBall_subset_closedBall (hu.monotone hmn)) hcov
+    (fun n ↦ (measurableSet_ball.inter measurableSet_closedBall).nullMeasurableSet)
+    (measure_ne_top_of_subset hrR hμR) (hfR.mono_set hrR)) (.of_forall fun n ↦ ?_)
+  rw [Set.inter_eq_right.2 (closedBall_subset_ball (hur n).2)]
+  exact hδV ⟨(hur n).1, (hur n).2.trans (hr.2.trans_le (min_le_left _ _))⟩
+
+/-- **Averages over small balls are local.** For a neighbourhood `s` of `x`, the averages over the
+balls `B(x, r)` with respect to the restriction of `μ` to `s` have a given limit as `r → 0⁺` if and
+only if those with respect to `μ` do. In particular, an interior point of `s` is a Lebesgue point of
+a function for the restricted measure if and only if it is one for `μ`. -/
+theorem tendsto_setAverage_ball_restrict_iff_of_mem_nhds {s : Set X} (hs : s ∈ 𝓝 x)
+    {l : Filter F} :
+    Tendsto (fun r ↦ ⨍ y in ball x r, f y ∂μ.restrict s) (𝓝[>] 0) l ↔
+      Tendsto (fun r ↦ ⨍ y in ball x r, f y ∂μ) (𝓝[>] 0) l := by
+  obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.1 hs
+  refine tendsto_congr' ?_
+  filter_upwards [Ioo_mem_nhdsGT hδ] with r hr
+  rw [Measure.restrict_restrict_of_subset ((ball_subset_ball hr.2.le).trans hsub)]
+
+end Ball
 
 end TauCeti
 

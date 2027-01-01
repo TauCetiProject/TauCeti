@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Covering.DensityTheorem
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.LocallyNull
@@ -34,13 +33,13 @@ finite-dimensional real normed space.
   averages of `f` over the moving balls tend to `v`. This holds at the given point `x`, not only
   almost everywhere.
 
-* **Restricted measures.** For the restriction of the Haar measure to a set `s`, without conditions
-  on `s`, this file proves two variants for restricted families of balls. At almost every point `x`
-  for the restricted measure, the mean oscillation over the centred open balls `B(x, r)` tends to
-  zero. At a prescribed Lebesgue point `x` for the restricted measure, the averages over balls
-  `B(c i, δ r i)` that are contained in `B(x, r i) ∩ s`, for a fixed ratio `δ > 0`, tend to the
-  Lebesgue value, because such a ball carries at least the fraction `δⁿ` of the restricted measure
-  of `B(x, r i)`.
+* **Restricted measures.** Let `x` be a prescribed Lebesgue point for the restriction of the Haar
+  measure to a set `s`, without conditions on `s`. Then the averages over balls `B(c i, δ r i)` that
+  are contained in `B(x, r i) ∩ s`, for a fixed ratio `δ > 0`, tend to the Lebesgue value, because
+  such a ball carries at least the fraction `δⁿ` of the restricted measure of `B(x, r i)`. If `f` is
+  locally integrable for the restricted measure, then almost every point for that measure is such a
+  Lebesgue point, by `Besicovitch.ae_tendsto_average_ball_norm_sub`, which holds for every locally
+  finite measure.
 
 Approximate identities and the uncentred maximal function average over such balls: an open ball
 of radius `r` containing `x` has its centre within `r` of `x`, which is the case `K = 1`.
@@ -57,9 +56,9 @@ of radius `r` containing `x` has its centre within `r` of `x`, which is the case
   locally integrable function along moving open balls.
 * `MeasureTheory.Measure.ae_tendsto_average_ball_of_locallyIntegrableOn`: almost every point of an
   open set is a Lebesgue point, along centred open balls, of a function locally integrable there.
-* `TauCeti.tendsto_average_restrict_ball_of_tendsto_average_norm_sub`,
-  `MeasureTheory.Measure.ae_restrict_tendsto_average_ball_norm_sub`: the forms of the prescribed
-  and the almost everywhere statement for the measure restricted to a set.
+* `TauCeti.tendsto_average_restrict_ball_of_tendsto_average_norm_sub`: at a prescribed Lebesgue
+  point for the measure restricted to a set, the averages along balls inside the set tend to the
+  Lebesgue value.
 
 ## References
 
@@ -218,22 +217,6 @@ theorem ae_tendsto_average_ball [NormedSpace ℝ F] [CompleteSpace F] (hf : Loca
   -- The centred balls `B(x, r)` are the case `K = 0` of the moving balls.
   exact TauCeti.tendsto_average_ball_of_tendsto_average_norm_sub hr hc (hf x)
     (hx (fun _ => x) id tendsto_id (.of_forall fun _ => by simp))
-
-/-- **Lebesgue differentiation theorem for a restricted Haar measure.** Let `μ` be an additive Haar
-measure, `s` any set and `f` locally integrable for the restriction of `μ` to `s`. At almost every
-point `x` for this restriction, the mean oscillation of `f` about `f x` over the balls `B(x, r)`,
-with respect to the restriction, tends to zero as `r → 0⁺`. -/
-theorem ae_restrict_tendsto_average_ball_norm_sub {s : Set E}
-    (hf : LocallyIntegrable f (μ.restrict s)) :
-    ∀ᵐ x ∂μ.restrict s,
-      Tendsto (fun r => ⨍ y in ball x r, ‖f y - f x‖ ∂μ.restrict s) (𝓝[>] 0) (𝓝 0) := by
-  filter_upwards [(Besicovitch.vitaliFamily (μ.restrict s)).ae_tendsto_average_norm_sub hf]
-    with x hx
-  -- At a positive radius the closed and the open ball differ by a null sphere.
-  refine (hx.comp (Besicovitch.tendsto_filterAt _ x)).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with r hr
-  exact setAverage_congr (ae_restrict_of_ae
-    (μ.addHaar_closedBall_ae_eq_ball_of_ne_zero x r (ne_of_gt hr)))
 
 /-- **Lebesgue differentiation theorem on an open set.** For an additive Haar measure and a
 function `f` locally integrable on an open set `U`, at almost every `x ∈ U` the averages of `f`
