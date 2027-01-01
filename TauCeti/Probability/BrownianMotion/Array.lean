@@ -10,6 +10,8 @@ import TauCeti.Data.ENNReal.Holder
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.Independence.Process.Supremum
 import TauCeti.Probability.Moments.Variance.Array
+import TauCeti.Topology.Order.Interval.Compact
+import TauCeti.Topology.Semicontinuity.CompactInfimum
 
 /-!
 # Arrays of independent Brownian motions
@@ -81,12 +83,9 @@ theorem ae_eventually_forall_le_inv_card_mul_sum_sq_le (hB : ∀ n i, IsBrownian
     hcard t
   filter_upwards [ae_tendsto_inv_card_mul_sum_iSup_Iic_sq_sub hB hindep hcard t, hneg,
     ae_all_iff.2 fun n ↦ ae_all_iff.2 fun i ↦ (hB n i).cont] with ω h₁ h₂ hcont c hc
-  have : CompactSpace (Set.Iic t) :=
-    isCompact_iff_compactSpace.1 (Set.Icc_bot (a := t) ▸ isCompact_Icc)
   have hle {g : ℝ≥0 → ℝ} (hg : Continuous g) {s : ℝ≥0} (hs : s ≤ t) :
       g s ≤ ⨆ r : Set.Iic t, g r :=
-    le_ciSup (f := fun r : Set.Iic t ↦ g r)
-      (isCompact_range (hg.comp continuous_subtypeVal)).bddAbove ⟨s, hs⟩
+    (hg.upperSemicontinuous.upperSemicontinuousOn _).le_iSup_of_mem TauCeti.isCompact_Iic hs
   have h₃ : (0 : ℝ) + 0 < c - 2 * t := by linarith
   filter_upwards [(h₁.add h₂).eventually_le_const h₃] with n hn s hs
   have hcard : (Fintype.card (ι n) : ℝ)⁻¹ * (Fintype.card (ι n) * (2 * t)) ≤ 2 * t := by

@@ -8,12 +8,13 @@ module
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Deformed.SpectralLimit
 public import TauCeti.Probability.RandomMatrices.MatrixBrownian.Basic
 import Mathlib.Analysis.PSeries
-import TauCeti.Analysis.Matrix.SpectralMeasure.ResolventStability
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.UniformCauchy
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 import TauCeti.Probability.BrownianMotion.Array
-import TauCeti.Topology.ContinuousOn.JointLimit
+import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Deformed.MeanResolvent
+import TauCeti.Topology.Order.Interval.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -41,12 +42,13 @@ times suffices.
 ## Main results
 
 * `TauCeti.Probability.norm_resolventTransform_spectralMeasure_matrixBrownian_sub_le`: the
-  resolvent transform moves by at most the root mean square of the coordinate increments.
+  resolvent transform at nonreal `z` moves by at most `√2 / |Im z|²` times the root mean square
+  of the coordinate increments.
 * `TauCeti.Probability.ae_tendsto_spectralMeasure_matrixBrownian`: almost sure weak convergence at
   a fixed time.
 * `TauCeti.Probability.ae_tendstoLocallyUniformly_spectralMeasure_matrixBrownian`: almost sure
   convergence, locally uniformly in time, for the Lévy–Prokhorov metric.
-* `TauCeti.Probability.ae_forall_eventually_forall_le_levyProkhorovDist_lt_matrixBrownian`: the
+* `TauCeti.Probability.ae_forall_eventually_forall_le_levyProkhorovDist_matrixBrownian_lt`: the
   same convergence in terms of the Lévy–Prokhorov distances for `t ≤ T`.
 * `TauCeti.Probability.tendsto_measure_exists_le_lt_levyProkhorovDist_matrixBrownian`: convergence
   in probability, uniformly on `[0, T]`.
@@ -73,7 +75,6 @@ section Increment
 
 variable {Ω : Type*} {β n : ℕ} {H₀ : Matrix (Fin n) (Fin n) ℂ} {B : Fin n × Fin n → ℝ≥0 → Ω → ℝ}
 
-open scoped Matrix.Norms.Frobenius in
 /-- Between the times `s` and `t`, the resolvent transform at a nonreal point `z` of the spectral
 measure of matrix Brownian motion moves by at most `√2 / |Im z|²` times the root mean square of the
 increments of the coordinates. -/
@@ -85,17 +86,22 @@ theorem norm_resolventTransform_spectralMeasure_matrixBrownian_sub_le [NeZero n]
           (isHermitian_matrixBrownian hH₀ s ω) : Measure ℝ) z‖ ≤
       |z.im|⁻¹ ^ 2 *
         √(2 * ((Fintype.card (Fin n × Fin n) : ℝ)⁻¹ * ∑ ij, (B ij t ω - B ij s ω) ^ 2)) := by
-  refine (norm_resolventTransform_spectralMeasure_sub_le_frobenius _ _ hz).trans ?_
-  rw [mul_div_assoc]
-  gcongr
-  refine Real.le_sqrt_of_sq_le ?_
-  rw [div_pow, Real.sq_sqrt (Nat.cast_nonneg _), matrixBrownian_sub_matrixBrownian]
-  calc _ ≤ 2 / n * (∑ ij, (B ij t ω - B ij s ω) ^ 2) / (Fintype.card (Fin n) : ℝ) := by
-        gcongr
-        exact frobenius_norm_gaussianEnsemble_sq_le _
-    _ = _ := by
-        rw [Fintype.card_prod, Fintype.card_fin, Nat.cast_mul]
-        ring
+  rw [resolventTransform_spectralMeasure _ _
+        ((isHermitian_matrixBrownian hH₀ t ω).notMem_spectrum_of_im_ne_zero hz),
+      resolventTransform_spectralMeasure _ _
+        ((isHermitian_matrixBrownian hH₀ s ω).notMem_spectrum_of_im_ne_zero hz)]
+  have h := lipschitzWith_iff_norm_sub_le.1
+    (lipschitzWith_normalizedResolventTrace_add_smul_gaussianEnsemble β hH₀ 1 hz)
+    (WithLp.toLp 2 (B · t ω)) (WithLp.toLp 2 (B · s ω))
+  simp at h
+  simp only [matrixBrownian_def, inv_pow, sq_abs, Fintype.card_prod, Fintype.card_fin, Nat.cast_mul]
+  refine h.trans ?_
+  rw [mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  apply Real.le_sqrt_of_sq_le
+  rw [mul_pow, div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2),
+    EuclideanSpace.real_norm_sq_eq]
+  simp [div_eq_mul_inv, sq, mul_assoc, mul_left_comm, mul_comm]
 
 end Increment
 
@@ -169,29 +175,6 @@ private theorem ae_eventually_forall_norm_resolventTransform_sub_le
     hz).trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ?_) (by positivity))
   linarith [hn s hs]
 
-/-- The limiting resolvent transforms move by at most `√(6 δ) / |Im z|²` over a time interval of
-length `δ`: the bound for matrix Brownian motion passes to the limit. -/
-private theorem norm_resolventTransform_sub_le
-    (hB : ∀ n ij, IsBrownianReal (B n ij) P)
-    (hindep : ∀ n, iIndepFun (fun ij ω t ↦ B n ij t ω) P)
-    (hH₀ : ∀ n, (H₀ n).IsHermitian)
-    (hν : Tendsto (fun n ↦ (H₀ n).spectralMeasure (hH₀ n)) atTop (𝓝 ν))
-    (hμ : ∀ t, ∀ z : ℂ, 0 < z.im →
-      IsPasturSolution (ν : Measure ℝ) t z (resolventTransform (μ t : Measure ℝ) z))
-    (a : ℝ≥0) {s δ : ℝ≥0} (hs : s ≤ δ) {z : ℂ} (hz : z.im ≠ 0) :
-    ‖resolventTransform (μ (a + s) : Measure ℝ) z - resolventTransform (μ a : Measure ℝ) z‖ ≤
-      |z.im|⁻¹ ^ 2 * √(6 * δ) := by
-  have := (hindep 0).isProbabilityMeasure
-  obtain ⟨ω, h, h₁, h₂⟩ := ((ae_eventually_forall_norm_resolventTransform_sub_le (β := 1)
-    hB hindep hH₀ a δ).and ((ae_tendsto_spectralMeasure_matrixBrownian (β := 1)
-      (fun n ij ↦ (hB n ij).toIsPreBrownianReal) hindep hH₀ hν (hμ (a + s))).and
-      (ae_tendsto_spectralMeasure_matrixBrownian (β := 1)
-        (fun n ij ↦ (hB n ij).toIsPreBrownianReal) hindep hH₀ hν (hμ a)))).exists
-  exact le_of_tendsto
-    ((ProbabilityMeasure.tendsto_resolventTransform_of_tendsto h₁ hz).sub
-      (ProbabilityMeasure.tendsto_resolventTransform_of_tendsto h₂ hz)).norm
-    (h.mono fun n hn ↦ hn s hs z hz)
-
 /-- Almost surely, at every nonreal point the resolvent transforms of matrix Brownian motion
 converge jointly in the size and the time. -/
 private theorem ae_forall_tendsto_resolventTransform_prod_nhds
@@ -222,46 +205,30 @@ private theorem ae_forall_tendsto_resolventTransform_prod_nhds
       NNReal.coe_one] using ((h.const_mul 6).sqrt).const_mul (|z.im|⁻¹ ^ 2)
   obtain ⟨j, hj⟩ := (hosc.eventually_lt_const (by positivity : 0 < ε / 3)).exists
   have hδ : 0 < ((j : ℝ≥0) + 1)⁻¹ := by positivity
-  -- choose a cell `[q, q + δ]` with rational `q` that is a neighbourhood of `t`
-  obtain ⟨q, hq⟩ : ∃ q : ℚ, ∀ᶠ s in 𝓝 t,
-      s ∈ Set.Icc (q : ℝ).toNNReal ((q : ℝ).toNNReal + ((j : ℝ≥0) + 1)⁻¹) := by
+  -- Choose a rational left endpoint close enough for both the cell and the limiting law.
+  have hc := (ProbabilityMeasure.tendsto_resolventTransform_of_tendsto
+    ((continuous_of_forall_isPasturSolution hμ).tendsto t) hz).eventually
+      (Metric.ball_mem_nhds _ (by positivity : 0 < ε / 3))
+  obtain ⟨q, h₂, hq⟩ : ∃ q : ℚ,
+      dist (resolventTransform (μ (q : ℝ).toNNReal : Measure ℝ) z)
+        (resolventTransform (μ t : Measure ℝ) z) < ε / 3 ∧
+      ∀ᶠ s in 𝓝 t, s ∈ Set.Icc (q : ℝ).toNNReal ((q : ℝ).toNNReal + ((j : ℝ≥0) + 1)⁻¹) := by
     rcases eq_or_ne t 0 with rfl | ht
-    · exact ⟨0, by filter_upwards [Iic_mem_nhds hδ] with s hs using ⟨by simp, by simpa using hs⟩⟩
-    · obtain ⟨q, -, hq, hqt⟩ :=
-        (NNReal.lt_iff_exists_rat_btwn _ _).1 (tsub_lt_self (pos_iff_ne_zero.2 ht) hδ)
-      exact ⟨q, Icc_mem_nhds hqt (lt_add_of_tsub_lt_right hq)⟩
+    · exact ⟨0, by simpa using hε, by
+        filter_upwards [Iic_mem_nhds hδ] with s hs using ⟨by simp, by simpa using hs⟩⟩
+    have hl := tsub_lt_self (pos_iff_ne_zero.2 ht) hδ
+    obtain ⟨l, hlt, hl'⟩ := exists_Ioc_subset_of_mem_nhds
+      (hc.and (lt_mem_nhds hl)) ⟨_, hl⟩
+    obtain ⟨q, -, hlq, hqt⟩ := (NNReal.lt_iff_exists_rat_btwn _ _).1 hlt
+    obtain ⟨hd, hq⟩ := hl' ⟨hlq, hqt.le⟩
+    exact ⟨q, hd, Icc_mem_nhds hqt (lt_add_of_tsub_lt_right hq)⟩
   have hlimq := (ProbabilityMeasure.tendsto_resolventTransform_of_tendsto (hlim q) hz).eventually
     (Metric.ball_mem_nhds _ (by positivity : 0 < ε / 3))
   filter_upwards [((hcell q j).and hlimq).prod_mk hq] with ⟨n, s⟩ ⟨⟨hn, hnq⟩, hqs, hsq⟩
   have h₁ := hn (s - (q : ℝ).toNNReal) (tsub_le_iff_left.2 hsq) z hz
-  have h₂ := norm_resolventTransform_sub_le hB hindep hH₀ hν hμ (q : ℝ).toNNReal
-    (tsub_le_iff_left.2 hq.self_of_nhds.2) hz
-  rw [add_tsub_cancel_of_le hqs] at h₁
-  rw [add_tsub_cancel_of_le hq.self_of_nhds.1] at h₂
-  rw [← dist_eq_norm] at h₁
-  rw [← dist_eq_norm, dist_comm] at h₂
-  exact ((dist_triangle4 _ _ _ _).trans (add_le_add (add_le_add h₁ hnq.le) h₂)).trans_lt
+  rw [add_tsub_cancel_of_le hqs, ← dist_eq_norm] at h₁
+  exact ((dist_triangle4 _ _ _ _).trans (add_le_add (add_le_add h₁ hnq.le) h₂.le)).trans_lt
     (by linarith)
-
-/-- The limiting laws depend continuously on time. -/
-private theorem continuous_of_isPasturSolution
-    (hB : ∀ n ij, IsBrownianReal (B n ij) P)
-    (hindep : ∀ n, iIndepFun (fun ij ω t ↦ B n ij t ω) P)
-    (hH₀ : ∀ n, (H₀ n).IsHermitian)
-    (hν : Tendsto (fun n ↦ (H₀ n).spectralMeasure (hH₀ n)) atTop (𝓝 ν))
-    (hμ : ∀ t, ∀ z : ℂ, 0 < z.im →
-      IsPasturSolution (ν : Measure ℝ) t z (resolventTransform (μ t : Measure ℝ) z)) :
-    Continuous μ := by
-  have := (hindep 0).isProbabilityMeasure
-  obtain ⟨ω, hω⟩ := (ae_forall_tendsto_resolventTransform_prod_nhds (β := 1)
-    hB hindep hH₀ hν hμ).exists
-  refine continuous_iff_continuousAt.2 fun t ↦
-    ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform.2 fun z hz ↦ ?_
-  have hcont := continuousOn_of_tendsto_prod (l := atTop) (s := Set.univ) (G := fun (n : ℕ) t ↦
-      resolventTransform ((matrixBrownian 1 (n + 1) (H₀ n) (B n) t ω).spectralMeasure
-        (isHermitian_matrixBrownian (hH₀ n) t ω) : Measure ℝ) z)
-      fun t _ ↦ by simpa only [nhdsWithin_univ] using hω t z hz.ne'
-  exact (continuousOn_univ.1 hcont).tendsto t
 
 /-- **The hydrodynamic limit of matrix Brownian motion, uniformly in time.** Let `H₀ n` be Hermitian
 matrices of size `n + 1` whose spectral measures tend weakly to `ν`, and let the coordinates of each
@@ -291,7 +258,7 @@ theorem ae_tendstoLocallyUniformly_spectralMeasure_matrixBrownian
       (ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform.2 fun z hz ↦ hω t z hz.ne')
   have hcont : Continuous fun t ↦ LevyProkhorov.ofMeasure (μ t) :=
     LevyProkhorov.continuous_ofMeasure_probabilityMeasure.comp
-      (continuous_of_isPasturSolution hB hindep hH₀ hν hμ)
+      (continuous_of_forall_isPasturSolution hμ)
   exact tendstoLocallyUniformlyOn_univ.1
     ((isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn hcont.continuousOn).2
       fun t _ ↦ hlim t)
@@ -300,7 +267,7 @@ theorem ae_tendstoLocallyUniformly_spectralMeasure_matrixBrownian
 `TauCeti.Probability.ae_tendstoLocallyUniformly_spectralMeasure_matrixBrownian`, almost surely, for
 every `T` and every `ε > 0`, for all large `n` the Lévy–Prokhorov distance of the spectral measure
 at time `t` to `μ t` is less than `ε` for all `t ≤ T`. -/
-theorem ae_forall_eventually_forall_le_levyProkhorovDist_lt_matrixBrownian
+theorem ae_forall_eventually_forall_le_levyProkhorovDist_matrixBrownian_lt
     (hB : ∀ n ij, IsBrownianReal (B n ij) P)
     (hindep : ∀ n, iIndepFun (fun ij ω t ↦ B n ij t ω) P)
     (hH₀ : ∀ n, (H₀ n).IsHermitian)
@@ -312,9 +279,9 @@ theorem ae_forall_eventually_forall_le_levyProkhorovDist_lt_matrixBrownian
         (isHermitian_matrixBrownian (hH₀ n) t ω) : Measure ℝ) (μ t) < ε := by
   filter_upwards [ae_tendstoLocallyUniformly_spectralMeasure_matrixBrownian (β := β)
     hB hindep hH₀ hν hμ] with ω hω T ε hε
-  have hT : IsCompact (Set.Iic T) := Set.Icc_bot (a := T) ▸ isCompact_Icc
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 (hω.tendstoUniformlyOn hT) ε hε] with n hn t ht
-  simpa only [LevyProkhorov.dist_probabilityMeasure_def, levyProkhorovDist_comm] using hn t ht
+  filter_upwards [(tendstoLocallyUniformlyOn_univ.2 hω).eventually_forall_dist_lt
+    TauCeti.isCompact_Iic (Set.subset_univ (Set.Iic T)) hε] with n hn t ht
+  simpa only [LevyProkhorov.dist_probabilityMeasure_def] using hn t ht
 
 /-- **The hydrodynamic limit in probability.** Under the hypotheses of
 `TauCeti.Probability.ae_tendstoLocallyUniformly_spectralMeasure_matrixBrownian`, for every `T` and
@@ -339,7 +306,7 @@ theorem tendsto_measure_exists_le_lt_levyProkhorovDist_matrixBrownian
       ((continuous_const.add continuous_gaussianEnsemble).subtype_mk
         fun x ↦ (hH₀ n).add (isHermitian_gaussianEnsemble β _ x)))
   have hμc := LevyProkhorov.continuous_ofMeasure_probabilityMeasure.comp
-    (continuous_of_isPasturSolution hB hindep hH₀ hν hμ)
+    (continuous_of_forall_isPasturSolution hμ)
   -- the supremum over `t ≤ T` of the distances is measurable by continuity in time
   let Y (n : ℕ) (t : ℝ≥0) (ω : Ω) : ℝ≥0∞ :=
     edist (LevyProkhorov.ofMeasure ((matrixBrownian β (n + 1) (H₀ n) (B n) t ω).spectralMeasure
@@ -355,17 +322,19 @@ theorem tendsto_measure_exists_le_lt_levyProkhorovDist_matrixBrownian
   have hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ ⨆ t ≤ T, Y n t ω) atTop (𝓝 0) := by
     filter_upwards [ae_tendstoLocallyUniformly_spectralMeasure_matrixBrownian (β := β)
       hB hindep hH₀ hν hμ] with ω hω
-    have hT : IsCompact (Set.Iic T) := Set.Icc_bot (a := T) ▸ isCompact_Icc
+    have hT : IsCompact (Set.Iic T) := TauCeti.isCompact_Iic
     refine ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
     filter_upwards [EMetric.tendstoUniformlyOn_iff.1 (hω.tendstoUniformlyOn hT) δ hδ] with n hn
     exact iSup₂_le fun t ht ↦ (edist_comm _ _).trans_le (hn t ht).le
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (tendsto_measure_ge_of_ae_tendsto_zero (.of_forall hY) hlim (ENNReal.ofReal_pos.2 hε).ne')
-    (fun _ ↦ zero_le) fun n ↦ measure_mono ?_
-  rintro ω ⟨t, ht, hlt⟩
-  refine le_trans ?_ (le_iSup₂ (f := fun t (_ : t ≤ T) ↦ Y n t ω) t ht)
-  rw [← LevyProkhorov.dist_probabilityMeasure_def (.ofMeasure _) (.ofMeasure _)] at hlt
-  exact (ENNReal.ofReal_le_ofReal hlt.le).trans_eq (edist_dist _ _).symm
+  refine (TauCeti.MeasureTheory.tendsto_measure_le_edist_ofFun_iff (μ := P) (l := atTop)
+    (s := Set.Iic T) (F := fun n t ω ↦ LevyProkhorov.ofMeasure
+      ((matrixBrownian β (n + 1) (H₀ n) (B n) t ω).spectralMeasure
+        (isHermitian_matrixBrownian (hH₀ n) t ω)))
+    (G := fun _ t _ ↦ LevyProkhorov.ofMeasure (μ t))).1 ?_ ε hε
+  intro δ hδ
+  simpa only [UniformFun.edist_def, UniformFun.toFun_ofFun, iSup_subtype, Set.mem_Iic,
+    Y] using
+    tendsto_measure_ge_of_ae_tendsto_zero (.of_forall hY) hlim hδ.ne'
 
 /-- **The hydrodynamic limit of matrix Brownian motion** (Anderson–Guionnet–Zeitouni,
 Corollary 4.3.11). Let `H₀ n` be Hermitian matrices of size `n + 1` whose spectral measures tend
@@ -389,7 +358,7 @@ theorem exists_ae_tendstoLocallyUniformly_spectralMeasure_matrixBrownian
         (fun t ↦ LevyProkhorov.ofMeasure (μ t)) atTop := by
   choose μ hμ hunique using
     existsUnique_forall_isPasturSolution_resolventTransform (ν : Measure ℝ)
-  exact ⟨μ, continuous_of_isPasturSolution hB hindep hH₀ hν hμ, (hunique 0 ν fun z hz ↦
+  exact ⟨μ, continuous_of_forall_isPasturSolution hμ, (hunique 0 ν fun z hz ↦
     (isPasturSolution_zero_variance_iff (IsProbabilityMeasure.ne_zero _) hz).2 rfl).symm, hμ,
     ae_tendstoLocallyUniformly_spectralMeasure_matrixBrownian hB hindep hH₀ hν hμ⟩
 
@@ -397,7 +366,7 @@ theorem exists_ae_tendstoLocallyUniformly_spectralMeasure_matrixBrownian
 almost surely the spectral measures of matrix Brownian motion converge to `ν ⊞ semicircleReal 0 t`,
 locally uniformly in the time `t`, for the Lévy–Prokhorov metric. The support of `ν` is compact when
 the operator norms of the starts `H₀ n` are eventually bounded
-(`Matrix.isCompact_support_of_tendsto_spectralMeasure`). -/
+(`TauCeti.isCompact_support_of_tendsto_spectralMeasure`). -/
 theorem ae_tendstoLocallyUniformly_spectralMeasure_matrixBrownian_freeConv
     (hB : ∀ n ij, IsBrownianReal (B n ij) P)
     (hindep : ∀ n, iIndepFun (fun ij ω t ↦ B n ij t ω) P)

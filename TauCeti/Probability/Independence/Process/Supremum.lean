@@ -17,7 +17,7 @@ of the processes, as random paths, gives independence of their suprema.
 
 ## Main results
 
-* `ProbabilityTheory.iIndepFun.iSup_of_ae_continuous`: the suprema of independent real processes
+* `ProbabilityTheory.iIndepFun.iSup_of_ae_continuous`: the suprema of independent processes
   with almost surely continuous paths are independent.
 -/
 
@@ -27,11 +27,13 @@ open MeasureTheory TopologicalSpace
 
 namespace ProbabilityTheory
 
-/-- The suprema of independent real processes with almost surely continuous paths over a separable
-time space are independent. The supremum of a path that is not bounded above is `0` by convention,
+/-- The suprema of independent processes with almost surely continuous paths over a separable
+time space are independent. The supremum of a path that is not bounded above is `sSup ∅`,
 so no boundedness is needed. -/
 theorem iIndepFun.iSup_of_ae_continuous {Ω ι T : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [TopologicalSpace T] [SeparableSpace T] {X : ι → T → Ω → ℝ}
+    [TopologicalSpace T] [SeparableSpace T] {E : Type*} [ConditionallyCompleteLinearOrder E]
+    [TopologicalSpace E] [OrderTopology E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] {X : ι → T → Ω → E}
     (h : iIndepFun (fun i ω t ↦ X i t ω) P) (hX : ∀ i, ∀ᵐ ω ∂P, Continuous (X i · ω)) :
     iIndepFun (fun i ω ↦ ⨆ t, X i t ω) P := by
   obtain ⟨S, hSc, hS⟩ := exists_countable_dense T
