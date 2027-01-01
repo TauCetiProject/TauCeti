@@ -201,6 +201,14 @@ theorem _root_.Real.thetaModulus_I_mul_re_lt_one (t : ℝ) : (thetaModulus (I * 
   have := thetaComplModulus_I_mul_re_pos ht
   nlinarith [thetaModulus_I_mul_re_pos ht]
 
+/-- The squared modulus `k(it)²` is less than one for every real `t`. -/
+theorem _root_.Real.thetaModulus_I_mul_re_sq_lt_one (t : ℝ) :
+    (thetaModulus (I * t)).re ^ 2 < 1 := by
+  rcases le_or_gt t 0 with ht | ht
+  · simp [thetaModulus_undef (τ := I * t) (by simpa using ht)]
+  · exact pow_lt_one₀ (thetaModulus_I_mul_re_pos ht).le (Real.thetaModulus_I_mul_re_lt_one t)
+      two_ne_zero
+
 /-- `k′(it) < 1` for every real `t` (for `t ≤ 0` the junk value is `0`). -/
 theorem _root_.Real.thetaComplModulus_I_mul_re_lt_one (t : ℝ) :
     (thetaComplModulus (I * t)).re < 1 := by
