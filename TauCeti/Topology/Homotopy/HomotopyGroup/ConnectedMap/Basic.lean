@@ -36,6 +36,8 @@ composing on either side with a weak homotopy equivalence neither creates nor de
 * `ContinuousMap.IsNConnected`: the predicate.
 * `ContinuousMap.IsNConnected.map_injective`, `ContinuousMap.IsNConnected.map_surjective`: the
   conditions for homotopy groups indexed by any finite type of cube directions.
+* `ContinuousMap.isNConnected_zero_iff`: a map is `0`-connected exactly when every point of the
+  target is joined to a point of the image.
 * `ContinuousMap.isWeakHomotopyEquivalence_iff_forall_isNConnected`: a map is a weak homotopy
   equivalence exactly when it is `n`-connected for every `n`.
 * `ContinuousMap.IsNConnected.of_homotopic`, `ContinuousMap.IsNConnected.comp`: invariance under
@@ -192,6 +194,17 @@ theorem simplyConnectedSpace_iff (hf : f.IsNConnected n) (hn : 2 ≤ n) :
     exact TauCeti.simplyConnectedSpace_of_subsingleton_fundamentalGroup x
 
 end IsNConnected
+
+/-- A map is `0`-connected exactly when every point of the target is joined by a path to a point of
+the image. -/
+theorem isNConnected_zero_iff : f.IsNConnected 0 ↔ ∀ y, ∃ x, Joined (f x) y where
+  mp h := h.exists_joined
+  mpr h :=
+    { exists_joined := h
+      injective := fun k hk ↦ absurd hk k.not_lt_zero
+      surjective := fun k hk x ↦ by
+        obtain rfl := Nat.le_zero.1 hk
+        exact HomotopyGroup.map_surjective_of_isEmpty_of_exists_joined f rfl h }
 
 namespace IsWeakHomotopyEquivalence
 

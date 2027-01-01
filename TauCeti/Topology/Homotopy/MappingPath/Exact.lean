@@ -19,6 +19,7 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
 import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Homotopy.MappingPath.Transport
 import TauCeti.Topology.Homotopy.SerreFibration.MappingPath
+import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
 
 /-!
 # The exact homotopy sequence of a map
@@ -70,6 +71,8 @@ elements, which may be empty.
   groups of `X`, for `TopCat.Hom.homotopyFiberBasepoint`.
 * `TopCat.Hom.eq_const_of_homotopyGroupMap_homotopyFiberProj_eq_const`: the projection has
   trivial kernel on `π_n` when `f` is surjective on `π_{n+1}`.
+* `TauCeti.MappingPathFiber.bijective_homotopyGroupMap_proj`: the projection of the homotopy fibre
+  to the source is bijective on `πₙ` when `πₙ` and `πₙ₊₁` of the target are trivial.
 * `TauCeti.MappingPathFiber.range_fundamentalGroupMap_proj_eq_ker`: exactness at `π₁(X)`, as an
   equality of subgroups, at every point of every homotopy fibre.
 * `TauCeti.MappingPathFiber.ker_fundamentalGroupMap_proj_le_center`,
@@ -79,6 +82,8 @@ elements, which may be empty.
   `ContinuousMap.isWeakHomotopyEquivalence_iff_forall_mappingPathFiber`: a map is `n`-connected,
   or a weak homotopy equivalence, exactly when its homotopy fibres are nonempty and
   `(n - 1)`-connected, or weakly contractible.
+* `ContinuousMap.IsNConnected.mappingPathFiber_map`: if `q` is `n`-connected, so is the map from the
+  homotopy fibre of `f ∘ q` to that of `f`.
 
 ## References
 
@@ -150,6 +155,12 @@ private theorem proj_comp_replacementIncl (b : B) :
     exact congrArg Prod.fst ((congrArg Subtype.val
       (Homeomorph.Set.preimageSingleton_symm_apply_coe _ b _)).trans
         (MappingPathFiber.endpointHomeomorph_val p.hom b z))
+
+omit [Finite N] in
+private theorem fiberι_comp_replacementFiberHomeomorph_symm (b : B) :
+    ((replacement p).fiberι b).hom.comp (replacementFiberHomeomorph p b).symm.toContinuousMap =
+      replacementIncl p b :=
+  ContinuousMap.ext fun z ↦ fiberι_apply _ b ((replacementFiberHomeomorph p b).symm z)
 
 private theorem bijective_map_incl :
     Function.Bijective (HomotopyGroup.map (N := N) (MappingPathSpace.incl p.hom)
@@ -480,31 +491,58 @@ theorem eq_const_of_homotopyGroupMap_homotopyFiberProj_eq_const
 
 end TopCat.Hom
 
-/-! ### Exactness on fundamental groups -/
+/-! ### The homotopy groups of the homotopy fibre and of the source -/
 
 namespace TauCeti.MappingPathFiber
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] (f : C(X, Y)) {y : Y}
   (e : MappingPathFiber f y)
 
+/-- **The homotopy fibre has the homotopy groups of the source where the target has none.** If
+`πₙ(Y, y)` and `πₙ₊₁(Y, y)` are trivial, then the projection of the homotopy fibre of `f : X → Y`
+over `y` to `X` induces a bijection on `πₙ`, at every point of the homotopy fibre. For `n = 0` this
+says that the projection is bijective on path components when `Y` is simply connected. -/
+theorem bijective_homotopyGroupMap_proj {n : ℕ} (h₁ : Subsingleton (π_ n Y y))
+    (h₂ : Subsingleton (π_ (n + 1) Y y)) {x : X} (hx : proj f y e = x) :
+    Function.Bijective (HomotopyGroup.map (N := Fin n) (proj f y) hx) := by
+  -- The homotopy fibre is the fibre of the endpoint fibration `MappingPathSpace f → Y`, and the
+  -- source projection of `MappingPathSpace f` is a weak homotopy equivalence.
+  let p : _root_.TopCat.of X ⟶ .of Y := _root_.TopCat.ofHom f
+  let h : MappingPathFiber f y ≃ₜ p.replacement.fiber y := (p.replacementFiberHomeomorph y).symm
+  have hi : Function.Bijective (HomotopyGroup.map (N := Fin n) (p.replacementIncl y)
+      (rfl : p.replacementIncl y e = (h e).val)) :=
+    HomotopyGroup.map_comp_map_of_comp_eq (p.fiberι_comp_replacementFiberHomeomorph_symm y)
+      (TopCat.Hom.fiberι_apply p.replacement y (h e)) rfl rfl ▸
+        (bijective_homotopyGroupMap_fiberι_of_mem_serreFibrations
+          (MappingPathSpace.mem_serreFibrations_endpoint f) h₁ h₂ (h e)).comp
+            (h.isWeakHomotopyEquivalence.bijective n e)
+  have hr : (MappingPathSpace.proj f).comp (p.replacementIncl y) = proj f y :=
+    p.proj_comp_replacementIncl y
+  have hx' : MappingPathSpace.proj f (h e).val = x := (DFunLike.congr_fun hr e).trans hx
+  rw [← HomotopyGroup.map_comp_map_of_comp_eq hr hx' rfl hx]
+  exact ((HomotopyGroup.bijective_map_congr rfl rfl hx').1
+    ((MappingPathSpace.isWeakHomotopyEquivalence_proj f).bijective n _)).comp hi
+
+/-! ### Exactness on fundamental groups -/
+
 /-- **Exactness at `π₁` of the source.** At every point `e` of the homotopy fibre of `f` over `y`,
 the image of the fundamental group of the homotopy fibre in the fundamental group of the source
 is the kernel of the homomorphism induced by `f`. -/
 theorem range_fundamentalGroupMap_proj_eq_ker :
     (FundamentalGroup.map (proj f y) e).range = (FundamentalGroup.map f (proj f y e)).ker := by
-  -- The homotopy fibre is the fibre of the endpoint fibration `p : MappingPathSpace f → Y`, and the
-  -- source projection `q : MappingPathSpace f → X` is a homotopy equivalence with `f ∘ q ≃ p`.
-  let p : _root_.TopCat.of (MappingPathSpace f) ⟶ .of Y :=
-    _root_.TopCat.ofHom (MappingPathSpace.endpoint f)
+  -- The homotopy fibre is the fibre of the endpoint fibration `MappingPathSpace f → Y`, and the
+  -- source projection `q : MappingPathSpace f → X` is a homotopy equivalence with `f ∘ q` homotopic
+  -- to the endpoint fibration.
+  let p : _root_.TopCat.of X ⟶ .of Y := _root_.TopCat.ofHom f
   let q : C(MappingPathSpace f, X) := MappingPathSpace.proj f
-  let h : MappingPathFiber f y ≃ₜ p.fiber y := endpointHomeomorph f y
-  have hp : TopCat.serreFibrations p :=
+  let h : MappingPathFiber f y ≃ₜ p.replacement.fiber y := (p.replacementFiberHomeomorph y).symm
+  have hp : TopCat.serreFibrations p.replacement :=
     MappingPathSpace.mem_serreFibrations_endpoint f
-  let i : C(MappingPathFiber f y, MappingPathSpace f) := (p.fiberι y).hom.comp h.toContinuousMap
+  let i : C(MappingPathFiber f y, MappingPathSpace f) :=
+    (p.replacement.fiberι y).hom.comp h.toContinuousMap
   have hr : q.comp i = proj f y :=
-    ContinuousMap.ext fun z ↦ (congrArg q (TopCat.Hom.fiberι_apply p y (h z))).trans <| by
-      rw [MappingPathSpace.proj_apply, proj_apply]
-      exact congrArg Prod.fst (endpointHomeomorph_val f y z)
+    (congrArg q.comp (p.fiberι_comp_replacementFiberHomeomorph_symm y)).trans
+      (p.proj_comp_replacementIncl y)
   -- The endpoint fibration is exact at `π₁` of the mapping-path space, and `h` is onto on `π₁`.
   have hi : (FundamentalGroup.map i e).range = (FundamentalGroup.map (f.comp q) (i e)).ker := by
     rw [(MappingPathSpace.comp_proj_homotopic_endpoint f).ker_fundamentalGroupMap,
@@ -621,3 +659,36 @@ theorem isWeakHomotopyEquivalence_iff_forall_mappingPathFiber :
     fun h _ y ↦ ⟨(h y).1, fun e k _ ↦ (h y).2 e k⟩⟩
 
 end ContinuousMap
+
+namespace TauCeti.MappingPathFiber
+
+variable {E B K : Type u} [TopologicalSpace E] [TopologicalSpace B] [TopologicalSpace K]
+  {q : C(E, B)}
+
+/-- **Homotopy fibres inherit the connectivity of a map between the sources.** If `q : E → B` is
+`n`-connected, then for every map `f : B → K` and every point `k` of `K` the map
+`(e, γ) ↦ (q e, γ)` from the homotopy fibre of `f ∘ q` to that of `f` is `n`-connected: it is the
+base change of `q` along the source projection of the homotopy fibre of `f`, a fibration. -/
+theorem _root_.ContinuousMap.IsNConnected.mappingPathFiber_map (f : C(B, K)) (k : K)
+    {n : ℕ} (hq : q.IsNConnected n) :
+    (map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) :
+      C(MappingPathFiber (f.comp q) k, MappingPathFiber f k)).IsNConnected n := by
+  let sq : CommSq
+      (TopCat.ofHom (map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k)))
+      (TopCat.ofHom (proj (f.comp q) k)) (TopCat.ofHom (proj f k)) (TopCat.ofHom q) :=
+    ⟨TopCat.hom_ext (proj_comp_map q (.id K) _ _)⟩
+  refine isNConnected_of_commSq (isHurewiczFibration_proj.{0} _ k).mem_serreFibrations
+    (isHurewiczFibration_proj.{0} f k).mem_serreFibrations sq hq fun x ↦ ?_
+  let h := (projFiberHomeomorphPath (f.comp q) k x).trans (projFiberHomeomorphPath f k (q x)).symm
+  have hh : (sq.fiberMap x).hom = h.toContinuousMap := by
+    ext z : 1
+    have hz : z.val.val.1 = x := (proj_apply _ _ _).symm.trans z.property
+    have hr : (h z).val.val = (q x, z.val.val.2) :=
+      (projFiberHomeomorphPath_symm_val_val f k (q x) _).trans
+        (Prod.ext rfl (ContinuousMap.ext (projFiberHomeomorphPath_apply (f.comp q) k x z)))
+    refine Subtype.ext ((sq.fiberMap_apply_coe x z).trans (Subtype.ext ?_))
+    exact (map_val _ _ _ _ z.val).trans
+      ((congrArg (fun b ↦ (q b, z.val.val.2)) hz).trans hr.symm)
+  exact hh ▸ h.isWeakHomotopyEquivalence.isNConnected n
+
+end TauCeti.MappingPathFiber

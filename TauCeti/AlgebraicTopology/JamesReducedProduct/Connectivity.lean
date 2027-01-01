@@ -65,6 +65,9 @@ component of `J W`.
   `TauCeti.JamesReducedProduct.isNConnected_jamesMap_comp_subtypeVal_sphere` and
   `TauCeti.JamesReducedProduct.isNConnected_mooreLoopSpaceMap_jamesMap_comp_subtypeVal_sphere` of
   the sphere.
+* `TauCeti.JamesReducedProduct.isNConnected_filtrationJamesMap_of_cwComplex`,
+  `TauCeti.JamesReducedProduct.isNConnected_filtrationJamesMap_sphere`: the connectivity of
+  `J_r W → Ω(ΣW)`, for loops parametrized by the unit interval.
 
 ## References
 
@@ -172,6 +175,16 @@ theorem isNConnected_jamesMap_comp_subtypeVal
   (isWeakHomotopyEquivalence_jamesMap_of_cwComplex u hu).isNConnected_comp_iff.2
     (isNConnected_subtypeVal_filtration hc hc₁ r)
 
+/-- The map `J_r W → Ω(ΣW)` to the loops parametrized by the unit interval is
+`((r + 1) c - 1)`-connected, under the hypotheses of
+`TauCeti.JamesReducedProduct.isNConnected_jamesMap_comp_subtypeVal`. -/
+theorem isNConnected_filtrationJamesMap_of_cwComplex
+    (hc : ∀ m (e : cell (univ : Set W) m), w₀ ∉ openCell m e → c ≤ m) (hc₁ : 1 ≤ c) (r : ℕ) :
+    (filtrationJamesMap u hu r).IsNConnected ((r + 1) * c - 1) := by
+  rw [filtrationJamesMap_def]
+  exact (MooreLoopSpace.homotopyEquivPath _).isWeakHomotopyEquivalence.isNConnected_comp_iff.2
+    (isNConnected_jamesMap_comp_subtypeVal u hu hc hc₁ r)
+
 /-- **The looped stages of the James reduced product approximate `Ω²ΣW`.** Under the hypotheses of
 `TauCeti.JamesReducedProduct.isNConnected_jamesMap_comp_subtypeVal`, the Moore loop map
 `Ωᴹ(J_r W) → Ωᴹ(Ωᴹ(ΣW))` of the restricted James map, based at the empty word, is
@@ -200,6 +213,14 @@ theorem isNConnected_jamesMap_comp_subtypeVal_sphere (hn : 1 ≤ n) (r : ℕ) :
       (.subtypeVal (filtration _ (spherePolePoint h) r))).IsNConnected ((r + 1) * n - 1) := by
   let _ := sphereSpaceCWComplex h
   exact isNConnected_jamesMap_comp_subtypeVal u hu
+    (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) hn r
+
+/-- For `n ≥ 1` the map `J_r Sⁿ → Ω(ΣSⁿ)` to the loops parametrized by the unit interval is
+`((r + 1) n - 1)`-connected. For `S²` it is `(2 r + 1)`-connected. -/
+theorem isNConnected_filtrationJamesMap_sphere (hn : 1 ≤ n) (r : ℕ) :
+    (filtrationJamesMap u hu r).IsNConnected ((r + 1) * n - 1) := by
+  let _ := sphereSpaceCWComplex h
+  exact isNConnected_filtrationJamesMap_of_cwComplex u hu
     (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) hn r
 
 /-- **The looped James filtration of `Ω²ΣSⁿ`.** For `n ≥ 1` and `(r + 1) n ≥ 2` the map

@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Basic
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Suspension
 import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Loop
+import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 
 /-!
 # The connectivity of the map of meridians
@@ -18,6 +19,8 @@ For a pointed space `(X, x₀)`, the suspension homomorphism `E : πₙ₊₁(X,
 `πₙ₊₁(Ω(ΣX)) ≅ πₙ₊₂(ΣX)`. So if the map of meridians is an `N`-connected map, then `E` is injective
 for `n + 1 < N` and surjective for `n + 1 ≤ N` (`HomotopyGroup.injective_suspension`,
 `HomotopyGroup.surjective_suspension`). The Freudenthal suspension theorem supplies such an `N`.
+In particular `πₙ₊₁(ΣX)` is trivial when `πₙ(X, x₀)` is and the map of meridians is `n`-connected
+(`TauCeti.ReducedSuspension.subsingleton_homotopyGroup_succ`).
 
 The connectivity of the map of meridians does not change along a based weak homotopy equivalence
 whose suspension is a weak homotopy equivalence, such as a based homeomorphism
@@ -29,6 +32,7 @@ whose suspension is a weak homotopy equivalence, such as a based homeomorphism
   the connectivity of the map of meridians.
 * `HomotopyGroup.injective_suspension`, `HomotopyGroup.surjective_suspension`: the suspension
   homomorphism of a pointed space whose map of meridians is `N`-connected.
+* `TauCeti.ReducedSuspension.subsingleton_homotopyGroup_succ`: the vanishing of `πₙ₊₁(ΣX)`.
 
 ## References
 
@@ -40,7 +44,7 @@ public section
 
 noncomputable section
 
-open Topology.Homotopy
+open scoped Topology Topology.Homotopy
 
 section Invariance
 
@@ -69,6 +73,16 @@ theorem Homeomorph.isNConnected_meridian_iff (e : X ≃ₜ Y) (he : e x₀ = y�
     (h ▸ (congr e he).isWeakHomotopyEquivalence)
 
 end Invariance
+
+/-- **Suspension raises the vanishing of a homotopy group by one degree**: if the map of meridians
+`X → Ω(ΣX)` is `n`-connected and `πₙ(X, x₀)` is trivial, then `πₙ₊₁(ΣX)` is trivial. -/
+theorem TauCeti.ReducedSuspension.subsingleton_homotopyGroup_succ {X : Type*} [TopologicalSpace X]
+    {x₀ : X} {n : ℕ}
+    (h : (meridian : C(X, Path (basepoint : ReducedSuspension X x₀) basepoint)).IsNConnected n)
+    (hX : Subsingleton (π_ n X x₀)) :
+    Subsingleton (π_ (n + 1) (ReducedSuspension X x₀) basepoint) := by
+  rw [← subsingleton_homotopyGroup_loopSpace_iff, ← meridian_basepoint (x₀ := x₀)]
+  exact (h.surjective n le_rfl x₀).subsingleton
 
 namespace HomotopyGroup
 

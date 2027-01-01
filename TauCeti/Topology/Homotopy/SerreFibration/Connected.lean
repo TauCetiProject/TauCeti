@@ -27,8 +27,8 @@ Dually, over an `n`-connected base the fibre is `n`-connected in the total space
 trivial for every `k ≤ n` (for `k = 0` this says that `B` is path-connected), then the inclusion
 of the fibre `p⁻¹(b) → E` is an `n`-connected map
 (`TauCeti.TopCat.isNConnected_fiberι_of_mem_serreFibrations`). In the opposite range, where the
-base has no homotopy, the fibre inclusion is bijective: if `π_{k+1}(B, b)` and `π_{k+2}(B, b)` are
-trivial, it induces a bijection `π_{k+1}(p⁻¹(b)) → π_{k+1}(E)`
+base has no homotopy, the fibre inclusion is bijective: if `π_k(B, b)` and `π_{k+1}(B, b)` are
+trivial, it induces a bijection `π_k(p⁻¹(b)) → π_k(E)`
 (`TauCeti.TopCat.bijective_homotopyGroupMap_fiberι_of_mem_serreFibrations`). In particular, over a
 simply connected base, a nonempty fibre of a Serre fibration with path-connected total space is
 path-connected (`TauCeti.TopCat.pathConnectedSpace_fiber_of_mem_serreFibrations`).
@@ -255,13 +255,20 @@ theorem isNConnected_fiberι_of_mem_serreFibrations (hp : serreFibrations p) {n 
       exact ⟨a, (homotopyGroupMap_fiberι_eq a).symm.trans ha⟩
 
 /-- **The fibre inclusion is bijective where the base has no homotopy.** Let `p : E → B` be a
-Serre fibration and `b : B` a point such that `π_{k+1}(B, b)` and `π_{k+2}(B, b)` are trivial.
-Then the inclusion of the fibre `p⁻¹(b) → E` induces a bijection
-`π_{k+1}(p⁻¹(b), e) → π_{k+1}(E, e)` at every point `e` of the fibre. -/
+Serre fibration and `b : B` a point such that `π_k(B, b)` and `π_{k+1}(B, b)` are trivial. Then the
+inclusion of the fibre `p⁻¹(b) → E` induces a bijection `π_k(p⁻¹(b), e) → π_k(E, e)` at every point
+`e` of the fibre. For `k = 0` this is a bijection on path components over a simply connected
+base. -/
 theorem bijective_homotopyGroupMap_fiberι_of_mem_serreFibrations (hp : serreFibrations p) {k : ℕ}
-    (hB₁ : Subsingleton (π_ (k + 1) B b)) (hB₂ : Subsingleton (π_ (k + 2) B b)) (e : p.fiber b) :
-    Function.Bijective (HomotopyGroup.map (N := Fin (k + 1)) (p.fiberι b).hom
+    (hB₁ : Subsingleton (π_ k B b)) (hB₂ : Subsingleton (π_ (k + 1) B b)) (e : p.fiber b) :
+    Function.Bijective (HomotopyGroup.map (N := Fin k) (p.fiberι b).hom
       (TopCat.Hom.fiberι_apply p b e)) := by
+  obtain _ | k := k
+  · -- In degree zero the base is `1`-connected, so the fibre inclusion is `1`-connected.
+    have h := isNConnected_fiberι_of_mem_serreFibrations hp (n := 1) fun j hj ↦ by
+      interval_cases j <;> assumption
+    exact (HomotopyGroup.bijective_map_congr rfl rfl _).1
+      ⟨h.map_injective (Fin 0) (by simp) e, h.map_surjective (Fin 0) (by simp) e⟩
   have : Subsingleton (HomotopyGroup (Option (Fin (k + 1))) B b) :=
     @Equiv.subsingleton _ _ (HomotopyGroup.congrEquiv (finSuccEquiv (k + 1)).symm) hB₂
   -- By exactness at `π_{k+1}(E)`, every class comes from the fibre, since its projection lies in
