@@ -116,22 +116,31 @@ theorem X_sq :
 
 /-! ### The universal property -/
 
+private theorem relation_eq :
+    (Polynomial.X ^ 2 + Polynomial.C (-h) * Polynomial.X + Polynomial.C (-t) : R[X]) =
+      Polynomial.X ^ 2 - Polynomial.C h * Polynomial.X - Polynomial.C t := by
+  simp only [Polynomial.C_neg]
+  ring
+
 section Lift
 
-variable {R h t} {S : Type*} [CommRing S] [Algebra R S]
+variable {R h t} {S : Type*} [Ring S] [Algebra R S]
 
 /-- **The universal property of `A_{h,t}`**: an element `x` of an `R`-algebra `S` with
-`x² = hx + t` determines the `R`-algebra map `A_{h,t} → S` sending `X` to `x`. -/
+`x² = hx + t` determines the `R`-algebra map `A_{h,t} → S` sending `X` to `x`. It is
+`QuadraticAlgebra.lift` transported along the presentation
+`TauCeti.QuadraticAlgebra.equivAdjoinRoot`, so `S` need not be commutative. -/
 def lift (x : S) (hx : x ^ 2 = algebraMap R S h * x + algebraMap R S t) :
     EquivariantAlgebra R h t →ₐ[R] S :=
-  (AdjoinRoot.liftAlgHom _ (Algebra.ofId R S) x (by
-    simp only [Algebra.toRingHom_ofId, Polynomial.eval₂_sub, Polynomial.eval₂_mul,
-      Polynomial.eval₂_pow, Polynomial.eval₂_X, Polynomial.eval₂_C]
-    linear_combination hx)).comp (equivAdjoinRoot R h t).toAlgHom
+  (_root_.QuadraticAlgebra.lift ⟨x, by
+    rw [neg_neg, neg_neg, Algebra.smul_def, Algebra.smul_def, mul_one, ← sq, hx, add_comm]⟩).comp
+    ((QuadraticAlgebra.equivAdjoinRoot (-t) (-h)).trans
+      ((AdjoinRoot.algEquivOfEq R _ _ (relation_eq R h t)).trans
+        (equivAdjoinRoot R h t).symm)).symm.toAlgHom
 
 @[simp] theorem lift_X (x : S) (hx : x ^ 2 = algebraMap R S h * x + algebraMap R S t) :
     lift x hx (X R h t) = x := by
-  simp [lift]
+  simp [lift, AdjoinRoot.algEquivOfEq_root]
 
 end Lift
 
@@ -146,12 +155,6 @@ end Lift
   simpa using AlgHom.congr_fun this (equivAdjoinRoot R h t a)
 
 /-! ### The basis `1, X` -/
-
-private theorem relation_eq :
-    (Polynomial.X ^ 2 + Polynomial.C (-h) * Polynomial.X + Polynomial.C (-t) : R[X]) =
-      Polynomial.X ^ 2 - Polynomial.C h * Polynomial.X - Polynomial.C t := by
-  simp only [Polynomial.C_neg]
-  ring
 
 /-- The basis `1, X` of `A_{h,t}` over `R`. -/
 def basis : Module.Basis (Fin 2) R (EquivariantAlgebra R h t) :=
@@ -247,22 +250,14 @@ theorem det_toMatrix₂_basis_mul_compr₂_counit :
 @[simp] theorem traceDualBasis_zero :
     LinearMap.traceDualBasis Coalgebra.counit (basis R h t) 0 =
       X R h t - algebraMap R (EquivariantAlgebra R h t) h := by
-  apply ((LinearMap.mul R (EquivariantAlgebra R h t)).compr₂ Coalgebra.counit).toPerfPair.injective
-  apply (basis R h t).ext
-  intro i
-  simp only [LinearMap.toPerfPair_apply, LinearMap.compr₂_apply, LinearMap.mul_apply_apply,
-    LinearMap.traceDualBasis_mul]
-  fin_cases i <;> simp [sub_mul, ← sq, ← Algebra.smul_def]
+  refine LinearMap.traceDualBasis_eq_of_forall_mul _ _ _ fun j => ?_
+  fin_cases j <;> simp [sub_mul, ← sq, ← Algebra.smul_def]
 
 /-- The element trace-dual to `X` is `1`. -/
 @[simp] theorem traceDualBasis_one :
     LinearMap.traceDualBasis Coalgebra.counit (basis R h t) 1 = 1 := by
-  apply ((LinearMap.mul R (EquivariantAlgebra R h t)).compr₂ Coalgebra.counit).toPerfPair.injective
-  apply (basis R h t).ext
-  intro i
-  simp only [LinearMap.toPerfPair_apply, LinearMap.compr₂_apply, LinearMap.mul_apply_apply,
-    LinearMap.traceDualBasis_mul]
-  fin_cases i <;> simp
+  refine LinearMap.traceDualBasis_eq_of_forall_mul _ _ _ fun j => ?_
+  fin_cases j <;> simp
 
 /-- The coordinate of `a` on `1` in the basis `1, X` is `ε(a(X - h))`. -/
 theorem basis_repr_apply_zero (a : EquivariantAlgebra R h t) :
