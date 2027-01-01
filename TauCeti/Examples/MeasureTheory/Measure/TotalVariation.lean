@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
+import TauCeti.MeasureTheory.Measure.TotalVariation.Duality
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
+public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
+public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.UniformOn
 
 /-!
 # Worked examples: event excess and total variation distance
 
-The *excess* of a measure `μ` over a measure `ν` is the largest event difference
+The *excess* of a measure `μ` over a measure `ν` is the supremum of the event differences
 `⨆ (A) (_ : MeasurableSet A), μ A - ν A`, truncated in `ℝ≥0∞`. These examples evaluate it, and
 Mathlib's total variation distance `etvDist`, in small cases, using the general results of
 `TauCeti.MeasureTheory.Measure.TotalVariation`:
@@ -23,7 +26,12 @@ Mathlib's total variation distance `etvDist`, in small cases, using the general 
   singleton differences is `1/2 + 0`, the event `{true}` where the point mass is larger attains
   it, and `etvDist` is `1`, twice the excess;
 * `etvDist μ μ` and the excess of `μ` over itself vanish, while two point masses at distinct
-  points have excess `1` and `etvDist` equal to `2`, the largest value for probability measures.
+  points have excess `1` and `etvDist` equal to `2`, the largest value for probability measures;
+* a point mass and its double have masses `1` and `2`. The point mass never exceeds its double, so
+  the excess is `0`, and `etvDist` is the difference `1` of the masses;
+* the laws on `Bool` giving `true` the probabilities `1/2` and `1/4` are at distance `1/2`. The
+  function equal to `1` at `true` and to `-1` at `false` attains the supremum over functions bounded
+  by `1`.
 -/
 
 public section
@@ -114,5 +122,43 @@ example {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] {a b : �
   refine ⟨h, ?_⟩
   rw [etvDist_eq_two_mul_iSup_sub (by simp)] at h
   rwa [← ENNReal.mul_right_inj two_ne_zero ENNReal.ofNat_ne_top, mul_one]
+
+/-! ### Measures of different masses -/
+
+-- A point mass never exceeds its double, so the distance is the difference of the masses, `2 - 1`.
+example {α : Type*} [MeasurableSpace α] (a : α) :
+    etvDist (Measure.dirac a) ((2 : ℝ≥0∞) • Measure.dirac a) = 1 := by
+  have h0 : (⨆ (A : Set α) (_ : MeasurableSet A),
+      Measure.dirac a A - ((2 : ℝ≥0∞) • Measure.dirac a) A) = 0 := by
+    simp only [ENNReal.iSup_eq_zero, tsub_eq_zero_iff_le, smul_apply, smul_eq_mul]
+    exact fun A _ ↦ le_mul_of_one_le_left' one_le_two
+  have h := etvDist_add_measure_univ_eq_two_mul_iSup_sub_add (Measure.dirac a)
+    ((2 : ℝ≥0∞) • Measure.dirac a)
+  rw [h0, mul_zero, zero_add, smul_apply, measure_univ, smul_eq_mul, mul_one] at h
+  exact (ENNReal.add_left_inj ENNReal.one_ne_top).1 (h.trans one_add_one_eq_two.symm)
+
+/-! ### Two biased bits -/
+
+/-- The laws on `Bool` giving `true` the probabilities `1/2` and `1/4` are at distance `1/2`. -/
+theorem tvDist_bernoulliMeasure_half_quarter {p q : unitInterval} (hp : (p : ℝ) = 1 / 2)
+    (hq : (q : ℝ) = 1 / 4) :
+    tvDist (bernoulliMeasure true false p) (bernoulliMeasure true false q) = 1 / 2 := by
+  rw [tvDist_eq_two_mul_abs_measureReal_true (by simp)]
+  simp [hp, hq]
+  norm_num
+
+-- So `1/2` is the largest difference of the means of a function bounded by `1`.
+example {p q : unitInterval} (hp : (p : ℝ) = 1 / 2) (hq : (q : ℝ) = 1 / 4) :
+    (⨆ g : {g : Bool → ℝ // Measurable g ∧ ∀ x, |g x| ≤ 1},
+      (∫ x, g.val x ∂(bernoulliMeasure true false p) -
+        ∫ x, g.val x ∂(bernoulliMeasure true false q))) = 1 / 2 := by
+  rw [← tvDist_eq_iSup_integral_sub_integral, tvDist_bernoulliMeasure_half_quarter hp hq]
+
+-- The function equal to `1` at `true` and to `-1` at `false` attains this value.
+example {p q : unitInterval} (hp : (p : ℝ) = 1 / 2) (hq : (q : ℝ) = 1 / 4) :
+    ∫ b, (if b then (1 : ℝ) else -1) ∂(bernoulliMeasure true false p) -
+      ∫ b, (if b then (1 : ℝ) else -1) ∂(bernoulliMeasure true false q) = 1 / 2 := by
+  simp [integral_bernoulliMeasure, hp, hq]
+  norm_num
 
 end TauCeti.Examples.TotalVariation

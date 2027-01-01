@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SchemeLocal
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
-public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv
 
 /-!
 # Morphisms of stacks whose base changes to schemes are morphisms of schemes with a property
@@ -16,16 +16,17 @@ immersion. A morphism of presheaves on schemes satisfies `Q.presheaf` if it is r
 schemes and its base changes along morphisms from schemes satisfy `Q`. The morphisms `f : X ⟶ Y`
 with `RepresentableProperty Q.presheaf` are those for which each base change `T ×_Y X ⟶ T` to a
 scheme `T` is, up to equivalence, a morphism of schemes `U ⟶ T` with `Q`
-(`representableProperty_presheaf_iff`). This description gives stability under composition, by
-base changing twice.
+(`representableProperty_presheaf_iff`). They are stable under composition when `Q` is, by the
+general result `RepresentableProperty.comp` of `Stack/Representable/Property/Comp.lean`.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.representableProperty_presheaf_iff`: a morphism has the property
   `Q.presheaf` exactly when each base change to a scheme `T` is equivalent over `T` to the stack
   of a scheme `U` with `U ⟶ T` satisfying `Q`.
-* `TauCeti.AlgebraicGeometry.RepresentableProperty.comp_presheaf`: a composite of morphisms with
-  the property `Q.presheaf` has it, when `Q` is stable under composition.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.of_presheaf`: a morphism with the property
+  `Q.presheaf` has every property of morphisms of algebraic spaces that holds for the morphisms of
+  schemes with `Q`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.representableProperty_presheaf_ofSheafMap_iff`: a
   morphism of fppf sheaves satisfies `Q.presheaf` exactly when the morphism of stacks it induces
   has the property `Q.presheaf`.
@@ -46,7 +47,7 @@ open _root_.AlgebraicGeometry TauCeti.Stack StackInGroupoids
 
 universe u
 
-variable {Q : MorphismProperty Scheme.{u}} {X Y Z : SchPseudofunctor.{u}}
+variable {Q : MorphismProperty Scheme.{u}} {X Y : SchPseudofunctor.{u}}
 
 /-- Let `Q` be a property of morphisms of schemes stable under base change. A morphism `f : X ⟶ Y`
 has the representable property `Q.presheaf` exactly when, for every scheme `T` and every
@@ -83,47 +84,18 @@ theorem representableProperty_presheaf_iff [Q.IsStableUnderBaseChange] (f : X �
   exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
     (α_ _ _ _ ≪≫ whiskerLeftIso (ofSheafMap β) (eqToIso hα) ≪≫ (ofSheafMapComp β α).symm)
 
-namespace RepresentableProperty
-
-/-- **Composites.** Let `Q` be a property of morphisms of schemes stable under base change and
-composition. A composite of morphisms with the representable property `Q.presheaf` has it. -/
-theorem comp_presheaf [Q.IsStableUnderBaseChange] [Q.IsStableUnderComposition]
-    {f : X ⟶ Y} {g : Y ⟶ Z} (hf : RepresentableProperty Q.presheaf f)
-    (hg : RepresentableProperty Q.presheaf g) : RepresentableProperty Q.presheaf (f ≫ g) := by
-  rw [representableProperty_presheaf_iff] at hf hg ⊢
-  -- For `t : h_T ⟶ Z`, the base change `T ×_Z Y` is a scheme `U` over `T` with `Q`, and `T ×_Z X`
-  -- is `U ×_Y X`, a scheme over `U` with `Q`.
-  intro T t
-  obtain ⟨U, u, φ, hφ, hu, hQu⟩ := hg t
-  -- `κ : U ⟶ Y ×_Z T` is an equivalence, and `U ×_Y X` is formed along its projection to `Y`.
-  let κ := φ ≫ twoFiberProduct.swap.{u + 1, u} t g
-  have hκ (S) : (κ.app S).toFunctor.IsEquivalence :=
-    Pseudofunctor.StrongTrans.isEquivalence_comp_app φ _ S
-  let w := κ ≫ twoFiberProduct.fst.{u + 1, u} g t
-  obtain ⟨V, v, ψ, hψ, hv, hQv⟩ := hf w
-  let μ := twoFiberProduct.mapRight.{u + 1, u} f κ (Iso.refl w)
-  let π := twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g t f
-  refine ⟨V, v ≫ u, ψ ≫ twoFiberProduct.swap.{u + 1, u} w f ≫ μ ≫ π ≫
-    twoFiberProduct.swap.{u + 1, u} (f ≫ g) t, ?_, ?_, Q.comp_mem _ _ hQv hQu⟩
-  · exact fun _ ↦ inferInstance
-  · -- The projection of `U ×_Y X ≃ T ×_Z X` to `T` is the projection to `U` followed by `u`.
-    have e₁ : κ ≫ twoFiberProduct.snd.{u + 1, u} g t ≅
-        ofSheafMap (Scheme.fppfTopology.yoneda.map u) :=
-      α_ _ _ _ ≪≫ whiskerLeftIso φ (twoFiberProduct.swapCompSnd t g) ≪≫ eqToIso hu
-    have e₂ : (μ ≫ π) ≫ twoFiberProduct.snd.{u + 1, u} (f ≫ g) t ≅
-        twoFiberProduct.snd.{u + 1, u} f w ≫ κ ≫ twoFiberProduct.snd.{u + 1, u} g t :=
-      α_ _ _ _ ≪≫ whiskerLeftIso μ (twoFiberProduct.liftCompSnd _ _ _ _ _) ≪≫ (α_ _ _ _).symm ≪≫
-        whiskerRightIso (twoFiberProduct.mapRightCompSnd f κ (Iso.refl w)) _ ≪≫ α_ _ _ _
-    rw [Functor.map_comp]
-    refine Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (?_ ≪≫ (ofSheafMapComp _ _).symm)
-    exact α_ _ _ _ ≪≫ whiskerLeftIso ψ (α_ _ _ _ ≪≫
-      whiskerLeftIso (twoFiberProduct.swap.{u + 1, u} w f)
-        ((whiskerRightIso (α_ _ _ _).symm _ ≪≫ α_ _ _ _ ≪≫
-          whiskerLeftIso (μ ≫ π) (twoFiberProduct.swapCompFst (f ≫ g) t)) ≪≫ e₂) ≪≫
-        (α_ _ _ _).symm ≪≫ whiskerRightIso (twoFiberProduct.swapCompSnd w f) _ ≪≫
-        whiskerLeftIso _ e₁) ≪≫ (α_ _ _ _).symm ≪≫ whiskerRightIso (eqToIso hv) _
-
-end RepresentableProperty
+/-- Let `Q` be a property of morphisms of schemes stable under base change, and let `P` be a
+property of morphisms of algebraic spaces that holds for every morphism of schemes with `Q`. A
+morphism of stacks whose base changes to schemes are morphisms of schemes with `Q` has the
+representable property `P`. For `P = Spaces.EtaleLocal Q` the hypothesis is
+`Spaces.EtaleLocal.yoneda_map`. -/
+theorem RepresentableProperty.of_presheaf [Q.IsStableUnderBaseChange]
+    {P : MorphismProperty SchemePresheaf.{u}} [P.RespectsIso]
+    (hQ : ∀ ⦃U T : Scheme.{u}⦄ (g : U ⟶ T), Q g → P (yoneda.map g)) {f : X ⟶ Y}
+    (hf : RepresentableProperty Q.presheaf f) : RepresentableProperty P f := by
+  refine (representableProperty_iff_forall_exists f).2 fun T y ↦ ?_
+  obtain ⟨U, g, φ, hφ, hg, hQg⟩ := (representableProperty_presheaf_iff f).1 hf y
+  exact ⟨_, φ, _, .yoneda_obj U, hφ, hg, hQ g hQg⟩
 
 namespace StackInGroupoids
 
@@ -134,14 +106,9 @@ theorem representableProperty_presheaf_ofSheafMap_iff [Q.IsStableUnderBaseChange
     {F G : Sheaf Scheme.fppfTopology.{u} (Type u)} (g : F ⟶ G) :
     RepresentableProperty Q.presheaf (ofSheafMap g) ↔ Q.presheaf g.hom := by
   rw [representableProperty_ofSheafMap_iff]
-  refine ⟨fun h ↦ MorphismProperty.relative.of_exists fun T t ↦ ?_, fun h T t ↦ ⟨?_, ?_⟩⟩
-  · have hQ := (h t).2
-    exact ⟨_, hQ.rep.fst (𝟙 (yoneda.obj T)) ≫ pullback.fst g.hom t, hQ.rep.snd (𝟙 (yoneda.obj T)),
-      by simpa using (hQ.rep.isPullback (𝟙 (yoneda.obj T))).paste_horiz (.of_hasPullback g.hom t),
-      hQ.property_snd _⟩
-  · exact (Spaces.IsAlgebraicSpace.yoneda_obj _).of_iso (h.rep.isPullback t).isoPullback
-  · exact (MorphismProperty.relative_isStableUnderBaseChange _).of_isPullback
-      (IsPullback.of_hasPullback g.hom t) h
+  exact ⟨fun h ↦ Spaces.presheaf_iff_forall_pullback_snd.2 fun _ t ↦ (h t).2, fun h _ t ↦
+    ⟨(Spaces.IsAlgebraicSpace.yoneda_obj _).of_iso (h.rep.isPullback t).isoPullback,
+      Spaces.presheaf_iff_forall_pullback_snd.1 h t⟩⟩
 
 /-- Let `Q` be a property of morphisms of schemes stable under base change. A morphism of schemes
 satisfies `Q` exactly when the morphism of represented stacks it induces has the representable

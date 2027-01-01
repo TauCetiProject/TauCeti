@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
+import TauCeti.Algebra.Module.Submodule.Union
 
 /-!
 # Characters, cocharacters, and their pairing for the diagonalizable group
@@ -43,6 +44,11 @@ Laurent-polynomial points-to-units equivalence is `TauCeti.laurentEvalEquiv` fro
 * `TauCeti.DiagonalizableGroup.cocharPoints`: the cocharacter of `D(M)` at `ψ`, on points.
 * `TauCeti.DiagonalizableGroup.powEnd`: the `n`-th power endomorphism of `𝔾ₘ`, on points.
 * `TauCeti.DiagonalizableGroup.pairing`: the character–cocharacter pairing `⟨m, ψ⟩ : ℤ`.
+* `TauCeti.DiagonalizableGroup.exists_forall_pairing_ne_zero`: finitely many characters, each of
+  which pairs to a nonzero integer with some cocharacter, do so with one common cocharacter.
+* `TauCeti.DiagonalizableGroup.exists_forall_comp_eq_and_pairing_eq`: averaging a cocharacter `ψ`
+  over a group `W` of automorphisms of `M` gives a `W`-invariant cocharacter, whose pairing with a
+  `W`-invariant character `x` is `|W| ⟨x, ψ⟩`.
 * `TauCeti.DiagonalizableGroup.charPoints_comp_cocharPoints`: the pairing is realized as the
   composite endomorphism `character m ∘ cocharacter ψ = powEnd ⟨m, ψ⟩`.
 * `LinearMap.coweightCocharacter`: the cocharacter `m ↦ B m y` of `D(M)` given by an element `y : N`
@@ -197,11 +203,24 @@ theorem pairing_zpow_left (m : M) (n : ℤ) (ψ : M →* Multiplicative ℤ) :
     pairing (m ^ n) ψ = n * pairing m ψ := by
   simp only [pairing_def, map_zpow, toAdd_zpow, smul_eq_mul]
 
+/-- The pairing negates under inverting the character: `⟨m⁻¹, ψ⟩ = -⟨m, ψ⟩`. -/
+@[simp]
+theorem pairing_inv_left (m : M) (ψ : M →* Multiplicative ℤ) :
+    pairing m⁻¹ ψ = -pairing m ψ := by
+  simp only [pairing_def, map_inv, toAdd_inv]
+
 /-- The pairing with a quotient of characters: `⟨m / m', ψ⟩ = ⟨m, ψ⟩ - ⟨m', ψ⟩`. -/
 @[simp]
 theorem pairing_div_left (m m' : M) (ψ : M →* Multiplicative ℤ) :
     pairing (m / m') ψ = pairing m ψ - pairing m' ψ := by
   simp only [pairing_def, map_div, toAdd_div]
+
+/-- The pairing with a finite product of characters is the sum of the pairings:
+`⟨∏ i ∈ s, x i, ψ⟩ = ∑ i ∈ s, ⟨x i, ψ⟩`. -/
+@[simp]
+theorem pairing_prod_left {ι : Type*} (s : Finset ι) (x : ι → M) (ψ : M →* Multiplicative ℤ) :
+    pairing (∏ i ∈ s, x i) ψ = ∑ i ∈ s, pairing (x i) ψ := by
+  simp only [pairing_def, map_prod, toAdd_prod]
 
 /-- The pairing is additive in the cocharacter: `⟨m, ψ * ψ'⟩ = ⟨m, ψ⟩ + ⟨m, ψ'⟩`. -/
 @[simp]
@@ -225,6 +244,40 @@ theorem pairing_zpow_right (m : M) (ψ : M →* Multiplicative ℤ) (n : ℤ) :
 @[simp]
 theorem pairing_one_right (m : M) : pairing m (1 : M →* Multiplicative ℤ) = 0 := by
   simp only [pairing_def, one_apply, toAdd_one]
+
+/-- **Regular cocharacters exist**: if each character in a finite set pairs to a nonzero integer
+with some cocharacter, then a single cocharacter pairs to a nonzero integer with all of them. -/
+theorem exists_forall_pairing_ne_zero {s : Set M} (hs : s.Finite)
+    (h : ∀ m ∈ s, ∃ ψ : M →* Multiplicative ℤ, pairing m ψ ≠ 0) :
+    ∃ ψ : M →* Multiplicative ℤ, ∀ m ∈ s, pairing m ψ ≠ 0 := by
+  let := hs.to_subtype
+  let f (m : s) : Additive (M →* Multiplicative ℤ) →+ ℤ := {
+    toFun ψ := pairing (m : M) ψ.toMul
+    map_zero' := pairing_one_right (m : M)
+    map_add' ψ φ := pairing_mul_right (m : M) ψ.toMul φ.toMul }
+  obtain ⟨ψ, hψ⟩ := AddMonoidHom.exists_forall_apply_ne_zero f fun m hm ↦ by
+    obtain ⟨φ, hφ⟩ := h m m.property
+    exact hφ (DFunLike.congr_fun hm (Additive.ofMul φ))
+  exact ⟨ψ.toMul, fun m hm ↦ hψ ⟨m, hm⟩⟩
+
+/-- **Averaging a cocharacter over a group of automorphisms.** Let the character `x` of `D(M)` be
+fixed by a subgroup `W` of the automorphisms of `M`. For every cocharacter `ψ` of `D(M)` there is a
+`W`-invariant cocharacter `ψ'` with `⟨x, ψ'⟩ = |W| ⟨x, ψ⟩`, namely the product of the translates of
+`ψ` if `W` is finite. If `W` is infinite, then `Nat.card W = 0` and `ψ' = 1` has this property. -/
+theorem exists_forall_comp_eq_and_pairing_eq (W : Subgroup (MulAut M)) {x : M}
+    (hx : ∀ w ∈ W, w x = x) (ψ : M →* Multiplicative ℤ) :
+    ∃ ψ' : M →* Multiplicative ℤ, (∀ w ∈ W, ψ'.comp w.toMonoidHom = ψ') ∧
+      pairing x ψ' = Nat.card W * pairing x ψ := by
+  cases finite_or_infinite W
+  swap
+  · exact ⟨1, fun _ _ ↦ MonoidHom.one_comp _, by simp⟩
+  have := Fintype.ofFinite W
+  refine ⟨∏ w : W, ψ.comp (w : MulAut M).toMonoidHom, fun w hw ↦ ?_, ?_⟩
+  · refine MonoidHom.ext fun y ↦ ?_
+    simp only [MonoidHom.comp_apply, _root_.prod_apply]
+    exact Fintype.prod_equiv (Equiv.mulRight (⟨w, hw⟩ : W)) _ _ fun _ ↦ by simp
+  · have h (w : W) : ψ ((w : MulAut M) x) = ψ x := congrArg ψ (hx w w.property)
+    simp [pairing_def, _root_.prod_apply, h]
 
 /-- **The pairing is realized as a power endomorphism of `𝔾ₘ`.** Composing the character `m`
 after the cocharacter `ψ` is the `⟨m, ψ⟩`-power endomorphism of `𝔾ₘ`, so on points it is

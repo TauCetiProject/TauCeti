@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Smooth.Category
 public import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.RepresentationTheory.ScalarAction
 
 /-!
 # Smooth characters and twists of smooth representations
@@ -26,9 +27,14 @@ as an object of the smooth category.
 
 * `Representation.isOpen_ker_ofLinearCharacter`: if the kernel of `χ` is open, so is that of `A(χ)`.
 * `TauCeti.isSmooth_ofLinearCharacter_iff`: `A(χ)` is smooth exactly when `χ` is.
+* `Representation.isSmoothCharacter_of_forall_apply_eq_smul`: a character through which a group acts
+  smoothly on a nonzero torsion-free module is smooth.
 * `TauCeti.IsSmoothCharacter.isSmooth_charTwist`,
   `TauCeti.IsSmoothCharacter.isSmooth_charTwist_iff`: the twist of a representation by a smooth
   character is smooth exactly when the representation is.
+* `TauCeti.IsSmoothCharacter.toSubmodule_smoothVectors_charTwist`,
+  `TauCeti.IsSmoothCharacter.mem_smoothVectors_charTwist_iff`: the twist by a smooth character has
+  the same smooth vectors.
 
 ## References
 
@@ -48,6 +54,16 @@ theorem Representation.isOpen_ker_ofLinearCharacter {A G : Type*} [CommSemiring 
   rw [ker_ofLinearCharacter]
   exact TauCeti.mem_openKerHom.mp χ.property
 
+/-- If a topological group acts smoothly on a nonzero torsion-free module through a character, then
+the character is smooth. -/
+theorem Representation.isSmoothCharacter_of_forall_apply_eq_smul {k G V : Type*} [CommRing k]
+    [IsCancelMulZero k] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module k V]
+    [Module.IsTorsionFree k V] [Nontrivial V] {ρ : Representation k G V} [ρ.IsSmooth] {ω : G →* kˣ}
+    (hω : ∀ g v, ρ g v = ω g • v) : TauCeti.IsSmoothCharacter ω := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  rw [TauCeti.isSmoothCharacter_iff, ker_eq_stabilizer_of_forall_apply_eq_smul hω hv]
+  exact IsSmooth.isOpen_stabilizer v
+
 namespace TauCeti
 
 section Semiring
@@ -64,20 +80,38 @@ theorem isSmooth_ofLinearCharacter_iff {χ : G →* Aˣ} :
   rw [isSmoothCharacter_iff, ← stabilizer_ofLinearCharacter_one]
   exact IsSmooth.isOpen_stabilizer 1
 
-/-- The twist of a smooth representation by a smooth character is smooth. -/
-theorem IsSmoothCharacter.isSmooth_charTwist {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
-    (ρ : Representation A G V) [IsSmooth ρ] : IsSmooth (charTwist χ ρ) := by
-  refine ⟨fun v ↦ Subgroup.isOpen_mono (ker_inf_stabilizer_le_stabilizer_charTwist χ ρ v) ?_⟩
-  rw [Subgroup.coe_inf]
-  exact (isSmoothCharacter_iff.1 hχ).inter (IsSmooth.isOpen_stabilizer v)
+/-- A representation and its twist by a smooth character have the same smooth vectors. -/
+@[simp]
+theorem IsSmoothCharacter.toSubmodule_smoothVectors_charTwist {χ : G →* Aˣ}
+    (hχ : IsSmoothCharacter χ) (ρ : Representation A G V) :
+    (charTwist χ ρ).smoothVectors.toSubmodule = ρ.smoothVectors.toSubmodule := by
+  have key {ψ : G →* Aˣ} (hψ : IsSmoothCharacter ψ) (σ : Representation A G V) :
+      σ.smoothVectors.toSubmodule ≤ (charTwist ψ σ).smoothVectors.toSubmodule := fun v hv ↦
+    mem_smoothVectors_iff.2 <| Subgroup.isOpen_mono
+      (ker_inf_stabilizer_le_stabilizer_charTwist ψ σ v) ((isSmoothCharacter_iff.1 hψ).inter
+        (mem_smoothVectors_iff.1 hv))
+  refine le_antisymm ?_ (key hχ ρ)
+  exact (key hχ.inv (charTwist χ ρ)).trans_eq (by rw [charTwist_inv_charTwist])
+
+/-- A vector is smooth for the twist by a smooth character exactly when it is smooth for the
+representation. This is not a `simp` lemma, because `mem_smoothVectors_iff` already rewrites the
+left side. -/
+theorem IsSmoothCharacter.mem_smoothVectors_charTwist_iff {χ : G →* Aˣ}
+    (hχ : IsSmoothCharacter χ) (ρ : Representation A G V) {v : V} :
+    v ∈ (charTwist χ ρ).smoothVectors ↔ v ∈ ρ.smoothVectors := by
+  rw [← Subrepresentation.mem_toSubmodule, hχ.toSubmodule_smoothVectors_charTwist,
+    Subrepresentation.mem_toSubmodule]
 
 /-- Twisting by a smooth character preserves and reflects smoothness. -/
 @[simp]
 theorem IsSmoothCharacter.isSmooth_charTwist_iff {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
     (ρ : Representation A G V) : IsSmooth (charTwist χ ρ) ↔ IsSmooth ρ := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ hχ.isSmooth_charTwist ρ⟩
-  have := hχ.inv.isSmooth_charTwist (charTwist χ ρ)
-  rwa [charTwist_charTwist, show χ⁻¹ * χ = 1 by ext; simp, charTwist_one] at this
+  simp_rw [isSmooth_iff_forall_mem_smoothVectors, hχ.mem_smoothVectors_charTwist_iff]
+
+/-- The twist of a smooth representation by a smooth character is smooth. -/
+theorem IsSmoothCharacter.isSmooth_charTwist {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
+    (ρ : Representation A G V) [IsSmooth ρ] : IsSmooth (charTwist χ ρ) :=
+  (hχ.isSmooth_charTwist_iff ρ).2 inferInstance
 
 end Semiring
 

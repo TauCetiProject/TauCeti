@@ -16,7 +16,9 @@ Pullback along an arbitrary morphism of schemes `f : X ⟶ Y` sends acyclic K-fl
 module sheaves to acyclic complexes
 (`AlgebraicGeometry.Scheme.Modules.acyclic_mapHomologicalComplex_pullback_of_isKFlat`), and
 quasi-isomorphisms between K-flat complexes to quasi-isomorphisms
-(`AlgebraicGeometry.Scheme.Modules.quasiIso_mapHomologicalComplex_pullback_of_isKFlat`). The
+(`AlgebraicGeometry.Scheme.Modules.quasiIso_mapHomologicalComplex_pullback_of_isKFlat`). Every
+complex has a K-flat resolution whose pullback is again K-flat
+(`AlgebraicGeometry.Scheme.Modules.exists_quasiIso_isKFlat_mapHomologicalComplex_pullback`). The
 morphism need not be flat, and the complexes may be unbounded with terms that are not
 quasi-coherent. These are the results for ringed spaces of
 `TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.KFlat`, where the references are given.
@@ -58,5 +60,15 @@ instance quasiIso_mapHomologicalComplex_pullback_of_isKFlat {K L : CochainComple
   have : QuasiIso g' := ‹QuasiIso g›
   TauCeti.SheafOfModules.quasiIso_mapHomologicalComplex_pullback_of_isKFlat
     (𝒪X := Y.sheaf) (𝒪Y := X.sheaf) f.toRingCatSheafHom g'
+
+/-- **K-flat resolutions with K-flat pullback.** For every morphism of schemes `f : X ⟶ Y`, every
+complex `K` of module sheaves on `Y` receives a quasi-isomorphism from a K-flat complex `P` whose
+pullback `f^* P` is again K-flat. -/
+theorem exists_quasiIso_isKFlat_mapHomologicalComplex_pullback (K : CochainComplex Y.Modules ℤ) :
+    ∃ (P : CochainComplex Y.Modules ℤ) (π : P ⟶ K) (_ : QuasiIso π) (_ : P.IsKFlat),
+      CochainComplex.IsKFlat (((pullback f).mapHomologicalComplex (.up ℤ)).obj P) :=
+  -- As above, regard `K` as a complex of sheaves of modules over `Y.ringCatSheaf`.
+  TauCeti.SheafOfModules.exists_quasiIso_isKFlat_mapHomologicalComplex_pullback
+    (𝒪X := Y.sheaf) (𝒪Y := X.sheaf) f.toRingCatSheafHom K
 
 end AlgebraicGeometry.Scheme.Modules

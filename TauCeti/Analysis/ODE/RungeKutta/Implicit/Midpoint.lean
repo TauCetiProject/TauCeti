@@ -71,8 +71,9 @@ dissipative, `μ = 0`, however large `h` is. The existence of the steps is a hyp
   Problems*, 2nd ed., Springer, 1993, Section II.7, for the implicit midpoint rule as a
   Runge–Kutta method.
 * E. Süli, *Numerical Solution of Ordinary Differential Equations*, lecture notes, University of
-  Oxford, 2022, Section 2.4, for the midpoint rule and its truncation error, and Section 5,
-  Definitions 15 and 16, for dissipative fields and the one-sided Lipschitz condition.
+  Oxford, 2022, Section 5, p. 60, for the implicit midpoint rule as the one-leg twin of the
+  trapezoidal rule, and Definitions 15 and 16 there for dissipative fields and the one-sided
+  Lipschitz condition. The modified Euler method of Section 2.4 is the explicit midpoint method.
 -/
 
 public section

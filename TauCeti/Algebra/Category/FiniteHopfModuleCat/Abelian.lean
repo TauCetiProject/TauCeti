@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Simple
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Exact
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
+import TauCeti.CategoryTheory.Subobject.FullSubcategory
 
 /-!
 # The abelian category of finite-dimensional algebra modules
@@ -23,6 +25,8 @@ particular, finitely generated `H`-modules need not form an abelian category.
 * `TauCeti.FiniteHopfModuleCat.mono_iff_injective`,
   `TauCeti.FiniteHopfModuleCat.epi_iff_surjective`: monomorphisms are the injective maps and
   epimorphisms are the surjective maps.
+* `TauCeti.FiniteHopfModuleCat.simple_iff_isSimpleModule`: the simple objects are the simple
+  `H`-modules.
 * `TauCeti.FiniteHopfModuleCat.exactStructure_conflation_iff_shortExact`: the conflations of
   `exactStructure k H` are the short exact sequences of the abelian category.
 -/
@@ -75,6 +79,12 @@ theorem mono_iff_injective {M N : FiniteHopfModuleCat k H} (f : M ⟶ N) :
 theorem epi_iff_surjective {M N : FiniteHopfModuleCat k H} (f : M ⟶ N) :
     Epi f ↔ Function.Surjective f.hom.hom :=
   ((toHopfModuleCat k H).epi_map_iff_epi f).symm.trans (ModuleCat.epi_iff_surjective _)
+
+/-- An object of `FiniteHopfModuleCat k H` is simple exactly when it is a simple `H`-module. -/
+theorem simple_iff_isSimpleModule (M : FiniteHopfModuleCat k H) :
+    Simple M ↔ IsSimpleModule H M :=
+  (ObjectProperty.simple_obj_iff (P := HopfModuleCat.isFinite k H) M).symm.trans
+    (simple_iff_isSimpleModule' _)
 
 variable (k H) in
 /-- The conflations of `exactStructure k H` are the short exact sequences of the abelian category

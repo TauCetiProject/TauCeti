@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Component
+public import TauCeti.LinearAlgebra.RootSystem.Pi
 
 import TauCeti.LinearAlgebra.RootSystem.Component.Decomposition
 import TauCeti.LinearAlgebra.RootSystem.Reduced
@@ -22,6 +23,13 @@ there is one summand, and in characteristic zero the cycle sum is an equivalence
 pairings between the two realizations (`RootPairing.OrbitSumRealization.componentCycleEquiv`). When
 the return map is moreover the identity, the component pairing of `C` with its base is equivalent
 to the fold.
+
+For any number of cycles, choose one component `C k` in every cycle. In characteristic zero the
+realized fold by `σ` is equivalent, as a based root pairing, to the orthogonal sum
+`RootPairing.pi` of realized folds of the `C k` by their return maps
+(`RootPairing.OrbitSumRealization.piComponentCycleEquiv`): on weights the equivalence adds up the
+cycle sums, and its inverse projects to the `C k`. So the folded roots are the disjoint union of the
+roots of the summands, each placed in its own factor.
 
 ## References
 
@@ -87,7 +95,8 @@ noncomputable def componentCycleEquiv : G.pairing.Equiv F.pairing :=
 theorem weightMap_componentCycleEquiv_apply
     (x : LinearMap.fixedSubmodule (σ.componentReturn C).weightMap) :
     (F.componentCycleEquiv G hC).weightMap x = σ.componentCycleMap C x := by
-  rw [componentCycleEquiv, Equiv.weightMap_mk'_apply, Equiv.componentCycleLinearEquiv_apply]
+  rw [componentCycleEquiv, Equiv.weightMap_mk', LinearEquiv.coe_toLinearMap,
+    Equiv.componentCycleLinearEquiv_apply]
 
 /-- The inverse of the equivalence of a single component cycle is the projection to `C` on
 weights. -/
@@ -174,8 +183,120 @@ theorem exists_equiv_of_componentReturn_eq_one (h1 : σ.componentReturn C = 1) :
     rw [Equiv.indexEquiv_mk', hg, ← σ.componentCycleSum_orbitSum, h1, orbitSum_one]
   · rw [← Module.finrank_eq_card_finset_basis F.base.toWeightBasis,
       ← Module.finrank_eq_card_finset_basis ((b.componentBase C).map e).toWeightBasis]
-  · rw [Equiv.weightMap_mk'_apply, hf]
+  · rw [Equiv.weightMap_mk', LinearEquiv.coe_toLinearMap, hf]
 
 end SingleCycle
+
+end RootPairing.OrbitSumRealization
+
+namespace RootPairing.OrbitSumRealization
+
+/-! ### The fold as an orthogonal sum over the component cycles -/
+
+variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M] [AddCommGroup N]
+  [Module K N] {P : RootPairing ι K M N} [Finite ι] [P.IsRootSystem] {b : P.Base} {σ : P.Aut}
+  (F : P.OrbitSumRealization b σ) {κ : Type*} [Fintype κ] [DecidableEq κ] {C : κ → P.Component}
+  (G : ∀ k, (P.componentPairing (C k)).OrbitSumRealization (b.componentBase (C k))
+    (σ.componentReturn (C k)))
+  (hC : ∀ D, ∃! k, Equiv.Perm.SameCycle σ.componentEquiv (C k) D)
+
+/-- **The fold as an orthogonal sum over the component cycles.** Choose one component `C k` in
+every cycle of components. In characteristic zero, every realization of the fold by `σ` is
+equivalent to the orthogonal sum of realizations of the folds of the `C k` by their return maps: on
+weights the equivalence adds up the cycle sums, and it sends the root `u` of the summand `k` to its
+cycle sum. -/
+noncomputable def piComponentCycleEquiv : (RootPairing.pi fun k ↦ (G k).pairing).Equiv F.pairing :=
+  .mk' _ _ (σ.fixedSubmoduleEquivPi C hC).symm
+    (σ.sigmaFoldedIndicesEquiv F.zero_notMem_foldedIndices C hC) fun u ↦ by
+      rw [Equiv.fixedSubmoduleEquivPi_symm_apply, root_pi, Equiv.sigmaFoldedIndicesEquiv_apply,
+        ← F.componentCycleMap_root (G u.1), Finset.sum_eq_single u.1
+          (fun k _ hk ↦ by rw [Pi.single_eq_of_ne hk, map_zero]) (by simp), Pi.single_eq_same]
+
+/-- On weights, the equivalence of the orthogonal sum with the fold adds up the cycle sums. -/
+@[simp]
+theorem weightMap_piComponentCycleEquiv_apply
+    (u : ∀ k, LinearMap.fixedSubmodule (σ.componentReturn (C k)).weightMap) :
+    (F.piComponentCycleEquiv G hC).weightMap u = ∑ k, σ.componentCycleMap (C k) (u k) := by
+  rw [piComponentCycleEquiv, Equiv.weightMap_mk', LinearEquiv.coe_toLinearMap,
+    Equiv.fixedSubmoduleEquivPi_symm_apply]
+
+/-- The inverse of the equivalence of the orthogonal sum with the fold projects a fixed weight to
+the chosen components. -/
+@[simp]
+theorem weightEquiv_piComponentCycleEquiv_symm_apply (x : LinearMap.fixedSubmodule σ.weightMap)
+    (k : κ) :
+    (F.piComponentCycleEquiv G hC).weightEquiv.symm x k = σ.componentCycleProj (C k) x := by
+  rw [piComponentCycleEquiv, Equiv.weightEquiv_mk', LinearEquiv.symm_symm,
+    Equiv.fixedSubmoduleEquivPi_apply]
+
+/-- The weight map of the equivalence of the orthogonal sum with the fold cancels its inverse. -/
+@[simp↓]
+theorem weightMap_piComponentCycleEquiv_weightEquiv_symm
+    (x : LinearMap.fixedSubmodule σ.weightMap) :
+    (F.piComponentCycleEquiv G hC).weightMap ((F.piComponentCycleEquiv G hC).weightEquiv.symm x) =
+      x :=
+  Equiv.weightMap_weightEquiv_symm _ x
+
+/-- The weight equivalence of the orthogonal sum with the fold cancels its inverse. -/
+@[simp↓]
+theorem weightEquiv_piComponentCycleEquiv_apply_symm_apply
+    (x : LinearMap.fixedSubmodule σ.weightMap) :
+    (F.piComponentCycleEquiv G hC).weightEquiv
+      ((F.piComponentCycleEquiv G hC).weightEquiv.symm x) = x :=
+  LinearEquiv.apply_symm_apply _ x
+
+/-- The inverse weight equivalence of the orthogonal sum with the fold cancels its weight map. -/
+@[simp↓]
+theorem weightEquiv_piComponentCycleEquiv_symm_weightMap
+    (u : ∀ k, LinearMap.fixedSubmodule (σ.componentReturn (C k)).weightMap) :
+    (F.piComponentCycleEquiv G hC).weightEquiv.symm ((F.piComponentCycleEquiv G hC).weightMap u) =
+      u :=
+  Equiv.weightEquiv_symm_weightMap _ u
+
+/-- The inverse weight equivalence of the orthogonal sum with the fold cancels the weight
+equivalence. -/
+@[simp↓]
+theorem weightEquiv_piComponentCycleEquiv_symm_apply_apply
+    (u : ∀ k, LinearMap.fixedSubmodule (σ.componentReturn (C k)).weightMap) :
+    (F.piComponentCycleEquiv G hC).weightEquiv.symm ((F.piComponentCycleEquiv G hC).weightEquiv u) =
+      u :=
+  LinearEquiv.symm_apply_apply _ u
+
+/-- The equivalence of the orthogonal sum with the fold sends the root `u` of the summand `k` to its
+cycle sum. -/
+@[simp low]
+theorem indexEquiv_piComponentCycleEquiv_apply
+    (u : Σ k, (P.componentPairing (C k)).foldedIndices (σ.componentReturn (C k))) :
+    (F.piComponentCycleEquiv G hC).indexEquiv u = σ.componentCycleIndex (C u.1) u.2 := by
+  rw [piComponentCycleEquiv, Equiv.indexEquiv_mk', Equiv.sigmaFoldedIndicesEquiv_apply]
+
+/-- The inverse of the equivalence of the orthogonal sum with the fold recovers a folded root of the
+return map of `C k` from its image. -/
+@[simp]
+theorem indexEquiv_piComponentCycleEquiv_symm_componentCycleIndex (k : κ)
+    (u : (P.componentPairing (C k)).foldedIndices (σ.componentReturn (C k))) :
+    (F.piComponentCycleEquiv G hC).indexEquiv.symm (σ.componentCycleIndex (C k) u) = ⟨k, u⟩ := by
+  rw [_root_.Equiv.symm_apply_eq, indexEquiv_piComponentCycleEquiv_apply]
+
+/-- The inverse of the equivalence of the orthogonal sum with the fold sends the `σ`-orbit sum of a
+root of `C k` to the orbit sum of that root under the return map of `C k`, in the summand `k`. -/
+@[simp]
+theorem indexEquiv_piComponentCycleEquiv_symm_orbitSum (k : κ) (i : (C k).supp) :
+    (F.piComponentCycleEquiv G hC).indexEquiv.symm ⟨_, P.orbitSum_mem_foldedIndices σ i⟩ =
+      ⟨k, ⟨_, (P.componentPairing (C k)).orbitSum_mem_foldedIndices _ i⟩⟩ := by
+  rw [← Equiv.componentCycleIndex_orbitSum,
+    indexEquiv_piComponentCycleEquiv_symm_componentCycleIndex]
+
+/-- The equivalence of the orthogonal sum with the fold carries the orthogonal sum of the bases of
+the summands to the base of the fold. -/
+@[simp]
+theorem map_piComponentCycleEquiv_base :
+    (Base.pi fun k ↦ (G k).base).map (F.piComponentCycleEquiv G hC) = F.base := by
+  classical
+  refine Base.ext (Finset.ext fun v ↦ ?_)
+  obtain ⟨u, rfl⟩ := (F.piComponentCycleEquiv G hC).indexEquiv.surjective v
+  rw [Base.support_map_eq, (F.piComponentCycleEquiv G hC).indexEquiv.injective.mem_finset_image,
+    indexEquiv_piComponentCycleEquiv_apply, F.componentCycleIndex_mem_support_iff (G u.1),
+    Base.mem_support_pi_iff]
 
 end RootPairing.OrbitSumRealization

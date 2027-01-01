@@ -128,6 +128,7 @@ section Bialgebra
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
   [Bialgebra R B]
 
+/-- A skew pairing acts as a function into linear forms. -/
 instance : FunLike (SkewHopfPairing R A B) A (B →ₗ[R] R) where
   coe φ := φ.toLinearMap
   coe_injective φ ψ h := by
@@ -136,6 +137,7 @@ instance : FunLike (SkewHopfPairing R A B) A (B →ₗ[R] R) where
     congr
     exact LinearMap.ext fun a ↦ congrFun h a
 
+/-- A skew pairing is linear in its first argument. -/
 instance : LinearMapClass (SkewHopfPairing R A B) R A (B →ₗ[R] R) where
   map_add φ := φ.toLinearMap.map_add
   map_smulₛₗ φ := φ.toLinearMap.map_smul
@@ -424,6 +426,44 @@ theorem contractBoth_action_tmul_mk {a : A} {ι : Type*} (r : Repr R a ι) {κ :
   simp only [map_smul, φ.contractRight_action (s _), Finset.smul_sum, smul_smul]
 
 end Antipode
+
+section HopfAlgebra
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [HopfAlgebra R A] [Semiring B]
+  [HopfAlgebra R B] (φ : SkewHopfPairing R A B)
+
+/-- Applying the antipode in both arguments preserves a skew Hopf pairing. -/
+@[simp]
+theorem apply_antipode_antipode (a : A) (b : B) :
+    φ (HopfAlgebra.antipode R a) (HopfAlgebra.antipode R b) = φ a b := by
+  let f := WithConv.toConv (TensorProduct.lift φ.toLinearMap ∘ₗ
+    TensorProduct.map (HopfAlgebra.antipode R : A →ₗ[R] A)
+      (HopfAlgebra.antipode R : B →ₗ[R] B))
+  have h : f * φ.convPairingInv R = 1 := by
+    refine WithConv.ext <| TensorProduct.ext' fun x y ↦ ?_
+    rw [((ℛ R x).tmul (ℛ R y)).convMul_apply]
+    have hr (i) := φ.apply_mul_left (ℛ R y).antipode
+      (HopfAlgebra.antipode R ((ℛ R x).left i)) ((ℛ R x).right i)
+    simp only [Repr.antipode_index, Repr.antipode_left, Repr.antipode_right] at hr
+    simp only [Repr.tmul_index, Repr.tmul_left, Repr.tmul_right, Finset.sum_product_right,
+      convPairingInv_apply_tmul, Algebra.algebraMap_self_apply, f,
+      LinearMap.comp_apply, TensorProduct.map_tmul,
+      TensorProduct.lift.tmul, toLinearMap_apply]
+    -- Sum first over the coproduct of y to apply the skew pairing law.
+    rw [Finset.sum_comm]
+    simp_rw [mul_comm (φ (HopfAlgebra.antipode R _) (HopfAlgebra.antipode R _))]
+    simp_rw [← hr]
+    -- Fix the second argument to expose the linear map on the first argument.
+    let g := φ.toLinearMap.flip (HopfAlgebra.antipode R y)
+    change ∑ i ∈ (ℛ R x).index, g (HopfAlgebra.antipode R ((ℛ R x).left i) *
+      (ℛ R x).right i) = _
+    rw [← map_sum, HopfAlgebra.sum_antipode_mul_eq_smul]
+    simp [g, mul_comm]
+  have he : f = φ.convPairing R := by
+    rw [← mul_one f, ← φ.convPairingInv_mul_convPairing R, ← mul_assoc, h, one_mul]
+  simpa [f] using congr($he (a ⊗ₜ b))
+
+end HopfAlgebra
 
 end SkewHopfPairing
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.MeasureTheory.Group.TranslationStabilizer
+import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 import Mathlib.Topology.Metrizable.Basic
 
 /-!

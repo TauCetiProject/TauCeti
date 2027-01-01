@@ -28,6 +28,8 @@ direct, and over a field a finite-dimensional `N` has a basis of weight vectors.
   `BialgHom.toSubmodule_eq_iSup_inf_weightSpace_of_le_ker`: a submodule stable under `G`, or under a
   closed subgroup containing the image of `D(X)`, is the sum of its intersections with the weight
   spaces.
+* `TauCeti.Subcomodule.iSup_toSubmodule_inf_weightSpace`: the weight space of a sum of
+  subrepresentations is the sum of their weight spaces.
 * `TauCeti.DiagonalizableGroup.span_eq_iSup_inf_weightSpace`: so is the span of a set of weight
   vectors.
 * `TauCeti.DiagonalizableGroup.isInternal_comap_weightSpace_of_eq_iSup`: this sum is direct.
@@ -73,6 +75,25 @@ theorem _root_.TauCeti.Subcomodule.toSubmodule_eq_iSup_inf_weightSpace (N : Subc
   rw [← N.corestrict_toSubmodule π]
   exact (Submodule.coact_mem_range_iff_eq_iSup_inf_weightSpace _).mp
     fun _ hv ↦ (N.corestrict π).coact_mem hv
+
+/-- **Taking a weight space commutes with sums of subrepresentations.** -/
+theorem _root_.TauCeti.Subcomodule.iSup_toSubmodule_inf_weightSpace {κ : Sort*}
+    (N : κ → Subcomodule R C V) (π : C →ₗc[R] MonoidAlgebra R X) (x : X) :
+    (⨆ i, (N i).toSubmodule) ⊓ weightSpace V π x =
+      ⨆ i, (N i).toSubmodule ⊓ weightSpace V π x := by
+  refine le_antisymm ?_ (iSup_le fun i ↦ inf_le_inf_right _ (le_iSup (fun i ↦ (N i).toSubmodule) i))
+  rintro v ⟨hv, hvx⟩
+  -- The projection onto the weight space fixes `v` and maps every `N i` into itself.
+  let p := Comodule.convolutionAction (M := V)
+    (π.convPrecomp (WithConv.toConv (Comodule.monoidCoeff R X x)))
+  have hp (i : κ) {w : V} (hw : w ∈ N i) : p w ∈ N i := by
+    rw [Comodule.convolutionAction_apply, LinearMap.tensorComponent_def]
+    exact (N i).rid_lTensor_coact_mem _ hw
+  have hle : ⨆ i, (N i).toSubmodule ≤ (⨆ i, (N i).toSubmodule ⊓ weightSpace V π x).comap p :=
+    iSup_le fun i w hw ↦ Submodule.mem_iSup_of_mem i
+      ⟨hp i hw, convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace π x w⟩
+  have h : p v ∈ ⨆ i, (N i).toSubmodule ⊓ weightSpace V π x := hle hv
+  rwa [show p v = v from convolutionAction_convPrecomp_monoidCoeff_of_mem hvx] at h
 
 /-- The span of a set of weight vectors is the sum of its intersections with the weight spaces. -/
 theorem span_eq_iSup_inf_weightSpace {π : C →ₗc[R] MonoidAlgebra R X} {s : Set V}

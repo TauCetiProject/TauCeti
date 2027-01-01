@@ -44,6 +44,12 @@ open Probability
 theorem measurable_forestWalk : Measurable forestWalk :=
   measurable_pi_iff.mpr fun n ↦ (dependsOn_forestWalk le_rfl).measurable (finite_Iio n)
 
+/-- The event that the walk stays at or above the level `a` before time `n` is measurable. -/
+theorem measurableSet_setOf_forall_lt_le_forestWalk {n : ℕ} {a : ℤ} :
+    MeasurableSet {x : ℕ → ℕ | ∀ j < n, a ≤ forestWalk x j} := by
+  have (j : ℕ) : Measurable fun x ↦ forestWalk x j := by fun_prop
+  measurability
+
 /-- The history of the Łukasiewicz walk, including its value at the current vertex. -/
 noncomputable def forestWalkFiltration : Filtration ℕ (MeasurableSpace.pi (X := fun _ : ℕ ↦ ℕ)) :=
   Filtration.natural (fun n x ↦ forestWalk x n)
@@ -144,7 +150,7 @@ theorem indep_restartedForestHeight (hτ : IsStoppingTime forestWalkFiltration �
     (hfin : ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ ↦ ν), τ x ≠ ⊤) :
     Indep (MeasurableSpace.comap (fun x ↦ restartedForestHeight x (τ x).untopA) inferInstance)
       hτ.measurableSpace (Measure.infinitePi fun _ ↦ ν) :=
-  indep_comap_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le hfin fun _ hA ↦
+  indep_comap_of_forall_hasLaw_restrict_inter hfin fun _ hA ↦
     hτ.hasLaw_restrict_restartedForestHeight hA
 
 end MeasureTheory.IsStoppingTime

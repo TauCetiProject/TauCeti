@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.Composition
 public import Mathlib.CategoryTheory.MorphismProperty.IsInvertedBy
 public import TauCeti.CategoryTheory.FiberedCategory.Cocleavage
 public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Comma
+import TauCeti.CategoryTheory.Comma.Projection
 
 /-!
 # The reflection of costructured arrows onto a fibre
@@ -29,6 +30,12 @@ to one in `W`. So a functor out of the fibre that inverts the morphisms in `W` i
 composition with `G`, all marked morphisms. This is the input needed to compare localizations of
 `CostructuredArrow p S` at the marked morphisms with localizations of the fibre at `W`.
 
+The file also reflects `CostructuredArrow p S` onto the larger subcategory of the arrows
+`p.obj x ⟶ S` in a class `R` of morphisms of `𝒮`. Suppose that every `f : p.obj x ⟶ S` factors as a
+morphism in a class `L` with a strongly cocartesian lift, followed by a morphism in `R`, and that
+the morphisms in `L` have unique liftings against those in `R`. Then the full subcategory on the
+arrows in `R` is reflective, and the lifts are the units.
+
 ## Main definitions
 
 * `CategoryTheory.Functor.Fiber.toCostructuredArrowHomEquiv`: morphisms `X ⟶ (a, 𝟙 S)` are the
@@ -38,6 +45,8 @@ composition with `G`, all marked morphisms. This is the input needed to compare 
 * `CategoryTheory.Functor.Cocleavage.costructuredArrowPushforward K S`: the left adjoint of
   `Fiber.toCostructuredArrow p S` given by a cocleavage `K`, with the adjunction
   `CategoryTheory.Functor.Cocleavage.costructuredArrowAdjunction K S`.
+* `CategoryTheory.Functor.Cocleavage.pushforwardToCostructuredArrow K f`: under the fibre
+  inclusions, pushforward of fibres along `f` is compared with composition with `f`.
 * `CategoryTheory.Functor.costructuredArrowMarking p W S`: the marked morphisms of
   `CostructuredArrow p S`.
 
@@ -45,6 +54,10 @@ composition with `G`, all marked morphisms. This is the input needed to compare 
 
 * `CategoryTheory.Functor.Fiber.isCocartesian_iff_nonempty_isInitial`: the underlying morphism of
   `u : X ⟶ (a, 𝟙 S)` is cocartesian over `X.hom` exactly when `u` is a universal arrow.
+* `CategoryTheory.Functor.Fiber.isRightAdjoint_toCostructuredArrow_of_exists_isCocartesian`:
+  the inclusion into `p ↓ S` is a right adjoint if arrows to `S` admit cocartesian lifts.
+* `CategoryTheory.Functor.Fiber.isRightAdjoint_fiberInclusion_of_isTerminal`: the inclusion
+  of the fibre over a terminal object is a right adjoint if the arrows to it lift cocartesianly.
 * `CategoryTheory.Functor.Fiber.isCocartesian_unit_app_left` and
   `CategoryTheory.Functor.Fiber.isStronglyCocartesian_unit_app_left`: the unit of any left adjoint
   of `Fiber.toCostructuredArrow p S` consists of cocartesian morphisms, which are strongly
@@ -54,6 +67,8 @@ composition with `G`, all marked morphisms. This is the input needed to compare 
   kinds of marked morphisms.
 * `CategoryTheory.Functor.costructuredArrowMarking_isInvertedBy_comp`: a functor out of the fibre
   that inverts the morphisms in `W` inverts the images of all marked morphisms.
+* `CategoryTheory.Functor.isRightAdjoint_ι_costructuredArrow`: the costructured arrows in a class
+  `R` form a reflective subcategory.
 
 ## References
 
@@ -194,6 +209,37 @@ theorem isCocartesian_iff_nonempty_isInitial {X : CostructuredArrow p S} {a : Fi
     IsCocartesian p X.hom u.left ↔ Nonempty (IsInitial (StructuredArrow.mk u)) :=
   ⟨fun _ ↦ ⟨isInitialOfIsCocartesian u⟩, fun ⟨t⟩ ↦ isCocartesian_of_isInitial u t⟩
 
+/-- The inclusion of the fibre over `S` into `F ↓ S` is a right adjoint if each structure
+arrow admits a cocartesian lift from its source object. -/
+theorem isRightAdjoint_toCostructuredArrow_of_exists_isCocartesian (F : 𝒳 ⥤ 𝒮) (S : 𝒮)
+    (h : ∀ X : CostructuredArrow F S, ∃ (y : 𝒳) (φ : X.left ⟶ y), F.IsCocartesian X.hom φ) :
+    (toCostructuredArrow F S).IsRightAdjoint := by
+  apply isRightAdjoint_iff_hasInitial_structuredArrow.mpr
+  intro X
+  obtain ⟨y, φ, hφ⟩ := h X
+  obtain ⟨t, rfl⟩ : ∃ t : F.Fiber S, fiberInclusion.obj t = y :=
+    ⟨mk (IsHomLift.codomain_eq F X.hom φ), fiberInclusion_mk _⟩
+  let u := (toCostructuredArrowHomEquiv X t).symm ⟨φ, inferInstance⟩
+  have : F.IsCocartesian X.hom u.left := by
+    simpa only [u, toCostructuredArrowHomEquiv_symm_apply_left] using hφ
+  exact (isInitialOfIsCocartesian u).hasInitial
+
+/-- If each arrow from `F.obj x` to a terminal object `b` admits a cocartesian lift from `x`,
+the inclusion of the fibre over `b` is a right adjoint. -/
+theorem isRightAdjoint_fiberInclusion_of_isTerminal (F : 𝒳 ⥤ 𝒮) {b : 𝒮} (hb : IsTerminal b)
+    (h : ∀ x : 𝒳, ∃ (y : 𝒳) (φ : x ⟶ y), F.IsCocartesian (hb.from (F.obj x)) φ) :
+    (fiberInclusion : F.Fiber b ⥤ 𝒳).IsRightAdjoint := by
+  have : (toCostructuredArrow F b).IsRightAdjoint := by
+    apply isRightAdjoint_toCostructuredArrow_of_exists_isCocartesian
+    intro X
+    obtain ⟨y, φ, hφ⟩ := h X.left
+    rw [← hb.hom_ext X.hom (hb.from (F.obj X.left))] at hφ
+    exact ⟨y, φ, hφ⟩
+  have : (CostructuredArrow.proj F b).IsEquivalence :=
+    (CostructuredArrow.equivalenceOfIsTerminal F hb).isEquivalence_functor
+  rw [← toCostructuredArrow_comp_proj F b]
+  infer_instance
+
 section Adjunction
 
 variable {G : CostructuredArrow p S ⥤ Fiber p S} (adj : G ⊣ toCostructuredArrow p S)
@@ -290,6 +336,52 @@ end Adjunction
 
 end Fiber
 
+/-! ### Reflecting costructured arrows along a factorization -/
+
+/-- Let `φ : X.left ⟶ b` be strongly cocartesian over `p.map φ`, and let `r : p.obj b ⟶ S` be such
+that `p.map φ ≫ r` is the structure arrow of `X`. If `p.map φ` has unique liftings against the
+structure arrow of `Y`, then every morphism `X ⟶ Y` of `CostructuredArrow p S` factors uniquely
+through the morphism `X ⟶ (b, r)` given by `φ`. -/
+theorem existsUnique_costructuredArrow_homMk_comp {S : 𝒮} {X Y : CostructuredArrow p S} {b : 𝒳}
+    (φ : X.left ⟶ b) [p.IsStronglyCocartesian (p.map φ) φ] {r : p.obj b ⟶ S}
+    (hr : p.map φ ≫ r = X.hom)
+    (hY : ∀ u : p.obj X.left ⟶ p.obj Y.left, u ≫ Y.hom = p.map φ ≫ r →
+      ∃! d : p.obj b ⟶ p.obj Y.left, p.map φ ≫ d = u ∧ d ≫ Y.hom = r) (f : X ⟶ Y) :
+    ∃! g : CostructuredArrow.mk r ⟶ Y, CostructuredArrow.homMk φ hr ≫ g = f := by
+  obtain ⟨d, ⟨hd, hd'⟩, huniq⟩ := hY (p.map f.left) ((CostructuredArrow.w f).trans hr.symm)
+  obtain ⟨χ, ⟨rfl, hχ⟩, hχuniq⟩ := isStronglyCocartesian_map_iff.1 ‹_› d f.left hd.symm
+  refine ⟨CostructuredArrow.homMk χ hd', by ext; simpa using hχ, fun g hg ↦ ?_⟩
+  have hg' : φ ≫ g.left = f.left := by simpa using congr_arg CostructuredArrow.Hom.left hg
+  ext
+  exact hχuniq _ ⟨huniq _ ⟨by rw [← hg', p.map_comp], CostructuredArrow.w g⟩, hg'⟩
+
+/-- **Reflecting costructured arrows along a factorization.** Let `L` and `R` be classes of
+morphisms of `𝒮` such that every `p.obj a ⟶ S` factors as the image, in `L`, of a strongly
+cocartesian morphism followed by a morphism in `R`, and such that the morphisms in `L` have unique
+liftings against the morphisms in `R` with target `S`. Then the inclusion of the full subcategory of
+`CostructuredArrow p S` on the arrows `p.obj a ⟶ S` in `R` has a left adjoint. -/
+theorem isRightAdjoint_ι_costructuredArrow {S : 𝒮} {L R : MorphismProperty 𝒮}
+    (hfac : ∀ ⦃a : 𝒳⦄ (f : p.obj a ⟶ S), ∃ (b : 𝒳) (φ : a ⟶ b) (r : p.obj b ⟶ S),
+      p.IsStronglyCocartesian (p.map φ) φ ∧ L (p.map φ) ∧ R r ∧ p.map φ ≫ r = f)
+    (hlift : ∀ ⦃T U V : 𝒮⦄ (l : T ⟶ U) (r : V ⟶ S) (u : T ⟶ V) (v : U ⟶ S), L l → R r →
+      u ≫ r = l ≫ v → ∃! d : U ⟶ V, l ≫ d = u ∧ d ≫ r = v) :
+    (ObjectProperty.ι fun X : CostructuredArrow p S ↦ R X.hom).IsRightAdjoint := by
+  let P : ObjectProperty (CostructuredArrow p S) := fun X ↦ R X.hom
+  have (X : CostructuredArrow p S) : HasInitial (StructuredArrow X P.ι) := by
+    obtain ⟨b, φ, r, _, hL, hR, hr⟩ := hfac X.hom
+    let Z : P.FullSubcategory := ⟨.mk r, hR⟩
+    let η : X ⟶ P.ι.obj Z := CostructuredArrow.homMk φ hr
+    have key (Y : P.FullSubcategory) (f : X ⟶ Y.obj) : ∃! g : Z.obj ⟶ Y.obj, η ≫ g = f :=
+      existsUnique_costructuredArrow_homMk_comp φ hr
+        (fun u ↦ hlift _ Y.obj.hom u r hL Y.property) f
+    refine (IsInitial.ofUniqueHom (X := StructuredArrow.mk η)
+      (fun s ↦ StructuredArrow.homMk (ObjectProperty.homMk (key s.right s.hom).choose)
+        (key s.right s.hom).choose_spec.1) fun s m ↦ ?_).hasInitial
+    apply StructuredArrow.ext
+    apply ObjectProperty.hom_ext
+    exact (key s.right s.hom).choose_spec.2 _ (StructuredArrow.w m)
+  exact isRightAdjointOfStructuredArrowInitials _
+
 /-! ### The left adjoint given by a cocleavage -/
 
 namespace Cocleavage
@@ -375,6 +467,22 @@ lemma costructuredArrowPushforward_map_fac {X Y : CostructuredArrow p S} (w : X 
   -- The two sides are morphisms out of `X.left`, which is `fiberInclusion.obj (Fiber.mk rfl)` by
   -- `rfl`.
   exact h
+
+/-- **Pushforward of fibres is base change of comma categories.** For `f : R ⟶ S`, the pushforward
+functor from the fibre over `R` to the fibre over `S` corresponds to the functor `p ↓ R ⥤ p ↓ S`
+given by composition with `f`, up to the transformation whose components are the chosen cocartesian
+morphisms. -/
+noncomputable def pushforwardToCostructuredArrow {R S : 𝒮} (f : R ⟶ S) :
+    Fiber.toCostructuredArrow p R ⋙ CostructuredArrow.map f ⟶
+      K.pushforward f ⋙ Fiber.toCostructuredArrow p S where
+  app a := CostructuredArrow.homMk (K.hom f a) (by simp [IsHomLift.fac' p f (K.hom f a)])
+
+/-- The underlying morphisms of `K.pushforwardToCostructuredArrow f` are the chosen cocartesian
+morphisms. -/
+@[simp]
+lemma pushforwardToCostructuredArrow_app_left {R S : 𝒮} (f : R ⟶ S) (a : Fiber p R) :
+    ((K.pushforwardToCostructuredArrow f).app a).left = K.hom f a :=
+  (rfl)
 
 end Cocleavage
 

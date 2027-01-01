@@ -6,19 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.HasZeroIdeal.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Data.Finsupp.Order
-import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Characterization
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
 import TauCeti.AlgebraicGeometry.VectorBundle.Retract
 import TauCeti.CategoryTheory.MorphismProperty.Finsupp
 import TauCeti.CategoryTheory.Thin
@@ -58,6 +57,8 @@ separate chains `E(-(j/n) x)` of the source. That comparison is not proved here.
   along the divisors `Dᵢ`;
 * `IsIwahoriChain.isEffectiveCartier`: the `Dᵢ` are effective Cartier divisors;
 * `IwahoriBundle D n`: the category of Iwahori bundles;
+* `IwahoriBundle.isElementaryModification_map`: the inclusion `E(d) ⟶ E(d + i)` is an elementary
+  modification along `Dᵢ`;
 * `IwahoriBundle.isIso_stalkFunctor_map`: the inclusion `E(d) ⟶ E(d + i)` is an isomorphism on the
   stalks outside `Dᵢ`;
 * `IwahoriBundle.toFixedRank D n d`: the vector bundle `E(d)`, functorially in `E`;
@@ -84,6 +85,7 @@ namespace TauCeti
 namespace AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
+open _root_.AlgebraicGeometry.Scheme.Modules.Hom (hasZeroIdeal_iff)
 
 universe w u
 
@@ -107,8 +109,8 @@ structure IsIwahoriChain (D : σ → X.IdealSheafData) (n : ℕ) (F : (σ →₀
     ∃ L : (D i).subscheme.Modules, SheafOfModules.isInvertible (D i).subscheme L ∧
       Nonempty (cokernel (F.map f) ≅ (Scheme.Modules.pushforward (D i).subschemeι).obj L)
   /-- The map `F(d) ⟶ F(d + n·i)` is the inclusion `F(d + n·i)(-Dᵢ) ⟶ F(d + n·i)`. -/
-  exists_iso_tensor {d d' : σ →₀ ℤ} (i : σ) (f : d ⟶ d') (h : d' = d + Finsupp.single i (n : ℤ)) :
-    ∃ e : F.obj d ≅ F.obj d' ⊗ (D i).sheaf, e.hom ≫ (D i).tensorSheafι (F.obj d') = F.map f
+  hasZeroIdeal_map {d d' : σ →₀ ℤ} (i : σ) (f : d ⟶ d') (h : d' = d + Finsupp.single i (n : ℤ)) :
+    (F.map f).HasZeroIdeal (D i)
 
 variable (D : σ → X.IdealSheafData) (n : ℕ)
 
@@ -145,7 +147,8 @@ theorem mono_map (hF : IsIwahoriChain D n F) (f : d ⟶ d') : Mono (F.map f) := 
   let g : d' ⟶ d + Finsupp.single i (n : ℤ) := homOfLE <| h ▸ by
     gcongr
     exact mod_cast hn
-  obtain ⟨e, he⟩ := hF.exists_iso_tensor i (f ≫ g) rfl
+  obtain ⟨e, he⟩ :=
+    hasZeroIdeal_iff.mp <| hF.hasZeroIdeal_map i (f ≫ g) rfl
   have := hF.isLocallyFree (d + Finsupp.single i (n : ℤ))
   have := hF.isFiniteType (d + Finsupp.single i (n : ℤ))
   have : Mono (F.map f ≫ F.map g) := by
@@ -168,8 +171,9 @@ theorem isEffectiveCartier (hF : IsIwahoriChain D n F) (i : σ) : (D i).IsEffect
       not_nonempty_iff.mp fun _ ↦ Scheme.Modules.not_isZero_of_isInvertible L hL0
     rw [(D i).isEmpty_subscheme_iff_eq_top.mp this]
     exact Scheme.IdealSheafData.isEffectiveCartier_top X
-  obtain ⟨e, -⟩ := hF.exists_iso_tensor i (d := 0) (d' := 0 + Finsupp.single i (n : ℤ))
-    (homOfLE (le_add_of_nonneg_right (Finsupp.single_nonneg.mpr (Int.natCast_nonneg n)))) rfl
+  obtain ⟨e, -⟩ :=
+    hasZeroIdeal_iff.mp <| hF.hasZeroIdeal_map i (d := 0) (d' := 0 + Finsupp.single i (n : ℤ))
+      (homOfLE (le_add_of_nonneg_right (Finsupp.single_nonneg.mpr (Int.natCast_nonneg n)))) rfl
   let E' : FiniteLocallyFreeSheaf X := ⟨F.obj 0, hF.isFiniteLocallyFree 0⟩
   let E : FiniteLocallyFreeSheaf X := ⟨_, hF.isFiniteLocallyFree (0 + Finsupp.single i (n : ℤ))⟩
   have hE (x : X) : E.rank x = n := hF.rank_eq _ x
@@ -199,7 +203,8 @@ theorem map_comp_cancel (hF : IsIwahoriChain D n F) (f : d ⟶ d') {M : X.Module
     rw [hab, sub_le_iff_le_add]
     gcongr
     exact mod_cast hn
-  obtain ⟨e, he⟩ := hF.exists_iso_tensor i (g ≫ f) (sub_add_cancel _ _).symm
+  obtain ⟨e, he⟩ :=
+    hasZeroIdeal_iff.mp <| hF.hasZeroIdeal_map i (g ≫ f) (sub_add_cancel _ _).symm
   have hw' : (D i).tensorSheafι (F.obj b) ≫ w = 0 := by
     rw [← cancel_epi e.hom, reassoc_of% he, F.map_comp, Category.assoc, hw, comp_zero, comp_zero]
   have hI : w ▷ (D i).sheaf = 0 := by
@@ -218,9 +223,8 @@ theorem of_iso (e : F ≅ G) (hF : IsIwahoriChain D n F) : IsIwahoriChain D n G 
       (E := ⟨G.obj d, hG d⟩) (F := ⟨F.obj d, hF.isFiniteLocallyFree d⟩) (e.app d).symm)
   · obtain ⟨L, hL, ⟨a⟩⟩ := hF.exists_cokernel_iso i f h
     exact ⟨L, hL, ⟨(cokernel.mapIso _ _ (e.app _) (e.app _) (e.hom.naturality f)).symm ≪≫ a⟩⟩
-  · obtain ⟨a, ha⟩ := hF.exists_iso_tensor i f h
-    refine ⟨(e.app _).symm ≪≫ a ≪≫ whiskerRightIso (e.app _) _, ?_⟩
-    simp [reassoc_of% ha]
+  · rw [← NatIso.naturality_1 e f]
+    exact ((hF.hasZeroIdeal_map i f h).comp_iso (e.app _)).iso_comp (e.app _).symm
 
 end IsIwahoriChain
 
@@ -242,20 +246,20 @@ instance (E : IwahoriBundle D n) (d : σ →₀ ℤ) : (E.obj.obj d).IsFiniteTyp
 instance (E : IwahoriBundle D n) (f : d ⟶ d') : Mono (E.obj.map f) :=
   E.property.mono_map f
 
+/-- The inclusion `E(d) ⟶ E(d + i)` of members of an Iwahori bundle is an elementary modification
+along the inclusion of `Dᵢ`. -/
+theorem isElementaryModification_map (E : IwahoriBundle D n) (i : σ) (f : d ⟶ d')
+    (h : d' = d + Finsupp.single i 1) :
+    (E.obj.map f).IsElementaryModification (D i).subschemeι :=
+  ⟨inferInstance, E.property.exists_cokernel_iso i f h⟩
+
 /-- The inclusion `E(d) ⟶ E(d + i)` of members of an Iwahori bundle is an isomorphism on the stalks
 at the points outside `Dᵢ`. -/
 theorem isIso_stalkFunctor_map (E : IwahoriBundle D n) (i : σ) (f : d ⟶ d')
     (h : d' = d + Finsupp.single i 1) {x : X} (hx : x ∉ (D i).support) :
-    IsIso ((Scheme.Modules.stalkFunctor x).map (E.obj.map f)) := by
-  obtain ⟨L, -, ⟨e⟩⟩ := E.property.exists_cokernel_iso i f h
-  have hL : Subsingleton (((Scheme.Modules.pushforward (D i).subschemeι).obj L).presheaf.stalk x) :=
-    Scheme.Modules.subsingleton_stalk_pushforward _ _ <| by
-      rwa [(D i).range_subschemeι, (D i).support.isClosed.closure_eq]
-  have : Subsingleton ((cokernel (E.obj.map f)).presheaf.stalk x) :=
-    AddCommGrpCat.isZero_iff_subsingleton.mp <|
-      (AddCommGrpCat.isZero_iff_subsingleton.mpr hL).of_iso
-        ((Scheme.Modules.stalkFunctor x).mapIso e)
-  exact Scheme.Modules.Hom.isIso_stalkFunctor_map_of_subsingleton_stalk_cokernel _ x
+    IsIso ((Scheme.Modules.stalkFunctor x).map (E.obj.map f)) :=
+  (E.isElementaryModification_map i f h).isIso_stalkFunctor_map
+    (by rwa [(D i).range_subschemeι, (D i).support.isClosed.closure_eq])
 
 variable (D n) in
 /-- The vector bundle `E(d)` of rank `n` in an Iwahori bundle `E`. For `d = 0` this is the
@@ -289,6 +293,14 @@ def toFixedRankMap (E : IwahoriBundle D n) (f : d ⟶ d') :
 theorem toFixedRankMap_hom_hom (E : IwahoriBundle D n) (f : d ⟶ d') :
     (E.toFixedRankMap f).hom.hom = E.obj.map f :=
   (rfl)
+
+/-- The inclusion `E(d) ⟶ E(d + i)` of vector bundles is an elementary modification along `Dᵢ`. -/
+theorem isElementaryModification_toFixedRankMap (E : IwahoriBundle D n) (i : σ) (f : d ⟶ d')
+    (h : d' = d + Finsupp.single i 1) :
+    (E.toFixedRankMap f).hom.hom.IsElementaryModification (D i).subschemeι := by
+  rw [toFixedRankMap_hom_hom]
+  -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
+  exact E.isElementaryModification_map i f h
 
 /-- The inclusions of the members of an Iwahori bundle compose. -/
 @[reassoc (attr := simp)]
@@ -326,13 +338,13 @@ variable (E F : IwahoriBundle D n) (i : σ) (f : d ⟶ d')
 /-- The period of an Iwahori bundle at the `i`-th divisor `Dᵢ`: the identification of `E(d)` with
 the twist `E(d + n·i)(-Dᵢ)`. -/
 def periodIso : E.obj.obj d ≅ E.obj.obj d' ⊗ (D i).sheaf :=
-  (E.property.exists_iso_tensor i f h).choose
+  (hasZeroIdeal_iff.mp (E.property.hasZeroIdeal_map i f h)).choose
 
 /-- The period identifies the inclusion `E(d) ⟶ E(d + n·i)` with `E(d + n·i)(-Dᵢ) ⟶ E(d + n·i)`. -/
 @[reassoc (attr := simp)]
 theorem periodIso_hom_tensorSheafι :
     (E.periodIso i f h).hom ≫ (D i).tensorSheafι (E.obj.obj d') = E.obj.map f :=
-  (E.property.exists_iso_tensor i f h).choose_spec
+  (hasZeroIdeal_iff.mp (E.property.hasZeroIdeal_map i f h)).choose_spec
 
 /-- The inverse of the period followed by the inclusion `E(d) ⟶ E(d + n·i)` is the inclusion
 `E(d + n·i)(-Dᵢ) ⟶ E(d + n·i)`. -/
@@ -484,7 +496,7 @@ instance isEquivalence_toFixedRank_of_isEmpty [IsEmpty σ] (d : σ →₀ ℤ) :
         { isFiniteLocallyFree _ := M.obj.property
           rank_eq _ := (FiniteLocallyFreeSheaf.isConstantRank_iff _ _).mp M.property
           exists_cokernel_iso i := isEmptyElim i
-          exists_iso_tensor i := isEmptyElim i }⟩, ⟨Iso.refl _⟩⟩ }
+          hasZeroIdeal_map i := isEmptyElim i }⟩, ⟨Iso.refl _⟩⟩ }
 
 end IwahoriBundle
 

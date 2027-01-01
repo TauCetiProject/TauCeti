@@ -234,14 +234,23 @@ theorem integral_empiricalFiniteMeasure [NormedAddCommGroup E] [NormedSpace ℝ 
     have : Nonempty κ := ⟨i⟩
     exact (integrable_dirac' hf (by simp)).smul_measure (by simp)
 
+/-- When singletons are measurable, every function belongs to every `Lᵖ` space for the
+empirical finite measure of any finite family, including the empty family. -/
+theorem memLp_empiricalFiniteMeasure [MeasurableSingletonClass α] [NormedAddCommGroup E]
+    (x : κ → α) (f : α → E) (p : ℝ≥0∞) :
+    MemLp f p (empiricalFiniteMeasure x : Measure α) := by
+  rw [empiricalFiniteMeasure_toMeasure]
+  refine Finset.sum_induction _ (fun ν : Measure α ↦ MemLp f p ν)
+    (fun _ _ ↦ MemLp.add_measure) memLp_measure_zero
+    fun i _ ↦ ?_
+  have : Nonempty κ := ⟨i⟩
+  exact (memLp_dirac eNorm_lt_top).smul_measure (by simp)
+
 /-- When singletons are measurable, every function is integrable against an empirical finite
 measure, since that measure is a finite sum of Dirac masses. -/
 theorem integrable_empiricalFiniteMeasure [MeasurableSingletonClass α] [NormedAddCommGroup E]
-    {x : κ → α} (f : α → E) : Integrable f (empiricalFiniteMeasure x : Measure α) := by
-  rw [empiricalFiniteMeasure_toMeasure]
-  refine integrable_finsetSum_measure.2 fun i _ => ?_
-  have : Nonempty κ := ⟨i⟩
-  exact (integrable_dirac (by simp)).smul_measure (by simp)
+    {x : κ → α} (f : α → E) : Integrable f (empiricalFiniteMeasure x : Measure α) :=
+  memLp_one_iff_integrable.mp (memLp_empiricalFiniteMeasure x f 1)
 
 /-- When singletons are measurable, integrating any function against an empirical finite measure
 is averaging over the family; no measurability of the integrand is needed. -/
@@ -482,6 +491,14 @@ theorem aemeasurable_empiricalMeasureOfFintype [MeasurableSingletonClass α] {β
   rw [empiricalMeasureOfFintype_toMeasure, ← Measure.sum_fintype]
   exact aemeasurable_sum_measure_iff.2 fun _ ↦ aemeasurable_dirac.smul_measure _
 
+/-- When singletons are measurable, every function belongs to every `Lᵖ` space for the
+empirical probability measure of a finite family. -/
+theorem memLp_empiricalMeasureOfFintype [MeasurableSingletonClass α] [NormedAddCommGroup E]
+    (x : κ → α) (f : α → E) (p : ℝ≥0∞) :
+    MemLp f p (empiricalMeasureOfFintype x : Measure α) := by
+  rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure]
+  exact memLp_empiricalFiniteMeasure x f p
+
 /-- When singletons are measurable, pushing a finite empirical population forward along any map,
 measurable or not, gives the empirical measure of the image population. -/
 theorem map_empiricalMeasureOfFintype_of_measurableSingletonClass [MeasurableSingletonClass α]
@@ -495,6 +512,31 @@ theorem map_empiricalMeasureOfFintype_of_measurableSingletonClass [MeasurableSin
   -- `f` agrees with the constant `f (x i)` almost everywhere for `δ_{x i}`
   rw [Measure.map_smul (R := ℝ≥0∞) _ aemeasurable_dirac, Measure.map_congr (ae_eq_dirac f)]
   simp [← Function.const_def]
+
+
+/-- With measurable singletons, a finite empirical population gives each value its frequency in
+the population. -/
+theorem empiricalMeasureOfFintype_singleton [MeasurableSingletonClass α] [DecidableEq α]
+    (x : κ → α) (a : α) :
+    (empiricalMeasureOfFintype x : Measure α) {a} =
+      ((Fintype.card κ : ℕ) : ℝ≥0∞)⁻¹ * (Finset.univ.filter fun i ↦ x i = a).card := by
+  rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
+    empiricalFiniteMeasure_apply_eq_card_filter (measurableSet_singleton a)]
+  simp only [Set.mem_singleton_iff]
+
+/-- With measurable singletons, two finite populations indexed by the same type have the same
+empirical measure exactly when every value occurs equally often in both. -/
+theorem empiricalMeasureOfFintype_eq_iff [MeasurableSingletonClass α] [DecidableEq α]
+    {x y : κ → α} :
+    empiricalMeasureOfFintype x = empiricalMeasureOfFintype y ↔
+      ∀ a, (Finset.univ.filter fun i ↦ x i = a).card =
+        (Finset.univ.filter fun i ↦ y i = a).card := by
+  refine ⟨fun h a ↦ ?_, fun h ↦ empiricalMeasureOfFintype_eq_of_map_univ_val_eq
+    (Multiset.ext.2 fun a ↦ ?_)⟩
+  · have h1 := congrArg (fun P : ProbabilityMeasure α ↦ (P : Measure α) {a}) h
+    simp only [empiricalMeasureOfFintype_singleton] at h1
+    exact_mod_cast (ENNReal.mul_right_inj (by simp) (by simp)).1 h1
+  · simpa [Multiset.count_map, Finset.card_def, Finset.filter_val, eq_comm] using h a
 
 end FinitePopulation
 

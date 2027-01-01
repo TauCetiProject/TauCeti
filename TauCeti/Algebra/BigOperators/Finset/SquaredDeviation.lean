@@ -9,6 +9,7 @@ public import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Option
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.BigOperators.Field
@@ -19,10 +20,11 @@ import TauCeti.Algebra.BigOperators.Field
 The sum of squared deviations splits into the sum at the mean and the squared excess, over any
 field of characteristic zero. Over `ℝ` the mean therefore minimizes the sum of squared deviations,
 and on a nonempty set only the mean does. Each squared deviation is bounded by the total
-`∑ yⱼ ^ 2 - (∑ yⱼ) ^ 2 / card s` (`Finset.sq_sub_mean_le`). Completing the square with arbitrary
-weights (`Finset.sum_mul_sub_sq_eq_of_sum_ne_zero`) and the sign of the remaining term
-(`Finset.sum_mul_sq_sub_sq_sum_mul_div_nonneg`) are specialized to points `t i` of weight one and
-one further point `m` of weight `w`.
+`∑ yⱼ ^ 2 - (∑ yⱼ) ^ 2 / card s` (`Finset.sq_sub_mean_le`). Similarly, a solution `β` of the normal
+equation `β ∑ vᵢ ^ 2 = ∑ uᵢ vᵢ` minimizes `∑ (uᵢ - b vᵢ) ^ 2` over `b` (`Finset.sum_sq_sub_mul_le`).
+Completing the square with arbitrary weights (`Finset.sum_mul_sub_sq_eq_of_sum_ne_zero`) and the
+sign of the remaining term (`Finset.sum_mul_sq_sub_sq_sum_mul_div_nonneg`) are specialized to points
+`t i` of weight one and one further point `m` of weight `w`.
 -/
 
 public section
@@ -101,6 +103,19 @@ theorem sum_sq_sub_mean_le {ι : Type*} (s : Finset ι) (t : ι → ℝ) (c : �
           s.card * (c - (∑ j ∈ s, t j) / s.card) ^ 2 :=
       le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) (sq_nonneg _))
     _ = ∑ i ∈ s, (t i - c) ^ 2 := (sum_sq_sub_mean s t c).symm
+
+/-- **Least squares with one coefficient.** A solution `β` of the normal equation minimizes the sum
+of the squares of the residuals `u i - b * v i`, over any linearly ordered commutative ring. -/
+theorem sum_sq_sub_mul_le {ι R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    {s : Finset ι} {u v : ι → R} {β : R} (hβ : β * ∑ i ∈ s, v i ^ 2 = ∑ i ∈ s, u i * v i) (b : R) :
+    ∑ i ∈ s, (u i - β * v i) ^ 2 ≤ ∑ i ∈ s, (u i - b * v i) ^ 2 := by
+  have hexp (c : R) : ∑ i ∈ s, (u i - c * v i) ^ 2 =
+      ∑ i ∈ s, u i ^ 2 - 2 * c * ∑ i ∈ s, u i * v i + c ^ 2 * ∑ i ∈ s, v i ^ 2 := by
+    simp only [mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
+    exact sum_congr rfl fun i _ ↦ by ring
+  -- The two sums differ by `(b - β) ^ 2 * ∑ i ∈ s, v i ^ 2`.
+  rw [hexp, hexp, ← hβ]
+  linarith [mul_nonneg (sq_nonneg (b - β)) (sum_nonneg fun i (_ : i ∈ s) ↦ sq_nonneg (v i))]
 
 /-- One squared deviation from the mean is at most the total squared deviation of a finite
 family over a linearly ordered field. -/

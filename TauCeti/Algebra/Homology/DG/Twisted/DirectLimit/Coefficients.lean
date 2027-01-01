@@ -29,6 +29,11 @@ the coefficients (`TauCeti.ContinuationSystem.coefficientHomologyFunctor`), and 
 **direct-limit functor** `M ↦ colim_i H^n(M ⊗ ⟨P i⟩)`
 (`TauCeti.ContinuationSystem.directLimitFunctor`).
 
+The cohomology of every stage maps to the direct limit, naturally in the coefficients
+(`TauCeti.ContinuationSystem.toDirectLimitFunctor`), and the direct limit has its universal property
+both at one DG right module (`TauCeti.ContinuationSystem.directLimitFunctorDescApp`) and for natural
+maps (`TauCeti.ContinuationSystem.directLimitFunctorDesc`).
+
 A morphism `φ : S ⟶ S'` of continuation systems (`TauCeti.ContinuationSystem.Hom`) induces, for
 each DG right module `M`, a map of the direct limits
 `colim_i H^n(M ⊗ ⟨P i⟩) ⟶ colim_i H^n(M ⊗ ⟨P' i⟩)`
@@ -78,14 +83,25 @@ exhaustion conditions proved for that side.
   continuation system as a functor of the coefficients.
 * `TauCeti.ContinuationSystem.directLimitFunctor`: the direct limit as a functor of the
   coefficients.
+* `TauCeti.ContinuationSystem.toDirectLimitFunctor`: the natural map from the cohomology of a stage
+  to the direct limit.
+* `TauCeti.ContinuationSystem.directLimitFunctorDescApp`,
+  `TauCeti.ContinuationSystem.directLimitFunctorDesc`: the maps out of the direct limit induced by
+  compatible maps out of the cohomologies of the stages, at one DG right module and naturally in the
+  coefficients.
 * `TauCeti.ContinuationSystem.Hom.coefficientHomologyNatTrans`,
   `TauCeti.ContinuationSystem.Hom.directLimitNatTrans`: the maps of cohomology functors and of
   direct limits of a morphism of continuation systems, natural in the coefficients.
 
 ## Main results
 
+* `TauCeti.ContinuationSystem.directLimitFunctor_obj_hom_ext`,
+  `TauCeti.ContinuationSystem.directLimitFunctor_hom_ext`: maps out of the direct limit are
+  determined by the stages.
 * `TauCeti.ContinuationSystem.Hom.homologyMap_comp_homologyFunctorMap`: the maps of cohomology
   functors of a morphism of continuation systems commute with morphisms of coefficients.
+* `TauCeti.ContinuationSystem.isIso_directLimitFunctor_map`: a quasi-isomorphism of coefficients
+  induces an isomorphism of direct limits.
 * `TauCeti.ContinuationSystem.exists_directLimitFunctor_map_eq`,
   `TauCeti.ContinuationSystem.exists_directLimitFunctor_map_eq_zero`: the direct limit along a
   continuation system over a filtered preorder of a directed union of coefficient modules is the
@@ -180,6 +196,28 @@ theorem coefficientHomologyFunctor_map (n : ℤ) {M N : DGRightModuleCat.{uR, uA
     (f : M ⟶ N) : (S.coefficientHomologyFunctor n).map f = S.homologyFunctorMap f n :=
   (rfl)
 
+/-- A quasi-isomorphism of coefficients induces an isomorphism of cohomology functors. -/
+theorem isIso_homologyFunctorMap {M N : DGRightModuleCat.{uR, uA, uM} h} {f : M ⟶ N}
+    (hf : DGRightModuleCat.IsQuasiIso f) (n : ℤ) : IsIso (S.homologyFunctorMap f n) := by
+  have (i : ι) : IsIso ((S.homologyFunctorMap f n).app i) := by
+    have : QuasiIso (((S.m i).twistedCochainComplexFunctor h).map f) := by
+      rw [TwistingCocycle.twistedCochainComplexFunctor_map]
+      exact (S.m i).quasiIso_twistedCochainComplexMap M.isDGRightModule N.isDGRightModule hf
+    rw [homologyFunctorMap_app]
+    exact (quasiIsoAt_iff_isIso_homologyMap _ n).1 inferInstance
+  exact NatIso.isIso_of_isIso_app _
+
+/-- The map in cohomology of the natural transformation of the continuation cocycle from `i` to `j`,
+at a DG right module, is the map of the cohomology functor. -/
+theorem homologyMap_continuationNatTrans_app (n : ℤ) {i j : ι} (hij : i ≤ j)
+    (M : DGRightModuleCat.{uR, uA, uM} h) :
+    HomologicalComplex.homologyMap (((S.ν hij).continuationNatTrans h).app M) n =
+      (S.homologyFunctor M.isDGRightModule n).map (homOfLE hij) := by
+  rw [ContinuationCocycle.continuationNatTrans_app, homologyFunctor_map]
+  -- Both sides are the map in cohomology of the continuation map; they differ only in how the
+  -- twisted complexes are written (`twistedCochainComplexFunctor_obj`).
+  rfl
+
 variable [HasColimitsOfShape ι (ModuleCat.{max uP uM} R)]
 
 /-- **The direct limit of a continuation system as a functor of the coefficients**:
@@ -199,6 +237,14 @@ theorem directLimitFunctor_obj (n : ℤ) (M : DGRightModuleCat.{uR, uA, uM} h) :
 theorem directLimitFunctor_map (n : ℤ) {M N : DGRightModuleCat.{uR, uA, uM} h} (f : M ⟶ N) :
     (S.directLimitFunctor n).map f = colim.map (S.homologyFunctorMap f n) :=
   (rfl)
+
+/-- **Quasi-isomorphism invariance of the direct limit**: a quasi-isomorphism of coefficients
+induces an isomorphism of the direct limits. -/
+theorem isIso_directLimitFunctor_map {M N : DGRightModuleCat.{uR, uA, uM} h} {f : M ⟶ N}
+    (hf : DGRightModuleCat.IsQuasiIso f) (n : ℤ) : IsIso ((S.directLimitFunctor n).map f) := by
+  have := S.isIso_homologyFunctorMap hf n
+  rw [directLimitFunctor_map]
+  exact Functor.map_isIso _ _
 
 /-- The direct limit of a morphism of coefficients is induced by the maps of cohomology at each
 stage: Mathlib's `colimit.ι_map`, read through `directLimitFunctor`. The colimit instances are
@@ -224,6 +270,133 @@ theorem directLimitFunctor_map_ι_apply (n : ℤ) {M N : DGRightModuleCat.{uR, u
       colimit.ι ((S.coefficientHomologyFunctor n).obj N) i
         (((S.coefficientHomologyFunctor n).map f).app i y) :=
   ConcreteCategory.congr_hom (S.ι_directLimitFunctor_map n f i) y
+
+/-! ### The universal property of the direct limit -/
+
+section UniversalProperty
+
+variable (n : ℤ)
+
+/-- The cohomology functor with coefficients in a DG right module has a colimit. This is an instance
+of its own, as instance search for the colimits of `ModuleCat.{max uP uM} R` gets stuck on universe
+constraints. -/
+instance hasColimit_homologyFunctor (M : DGRightModuleCat.{uR, uA, uM} h) :
+    HasColimit (S.homologyFunctor M.isDGRightModule n) :=
+  HasColimitsOfShape.has_colimit _
+
+/-- **The map from a stage to the direct limit**: the map from the cohomology of the twisted complex
+of the cocycle `S.m i` to the direct limit of the continuation system, natural in the
+coefficients. -/
+noncomputable def toDirectLimitFunctor (i : ι) :
+    (S.m i).twistedCochainComplexFunctor.{uR, uA, uM} h ⋙ HomologicalComplex.homologyFunctor _ _ n ⟶
+      S.directLimitFunctor n where
+  app M := colimit.ι (S.homologyFunctor M.isDGRightModule n) i
+  naturality _ _ f := (colimit.ι_map (S.homologyFunctorMap f n) i).symm
+
+/-- The map from a stage to the direct limit at a DG right module is the inclusion into the
+colimit. -/
+theorem toDirectLimitFunctor_app (i : ι) (M : DGRightModuleCat.{uR, uA, uM} h) :
+    (S.toDirectLimitFunctor n i).app M = colimit.ι (S.homologyFunctor M.isDGRightModule n) i :=
+  (rfl)
+
+/-- The maps to the direct limit at a DG right module are compatible with the maps of the cohomology
+functor. -/
+@[reassoc]
+theorem homologyFunctor_map_comp_toDirectLimitFunctor_app {i j : ι} (g : i ⟶ j)
+    (M : DGRightModuleCat.{uR, uA, uM} h) :
+    (S.homologyFunctor M.isDGRightModule n).map g ≫ (S.toDirectLimitFunctor n j).app M =
+      (S.toDirectLimitFunctor n i).app M :=
+  colimit.w (S.homologyFunctor M.isDGRightModule n) g
+
+/-- The maps to the direct limit are compatible with the continuation maps. -/
+@[reassoc (attr := simp)]
+theorem whiskerRight_continuationNatTrans_comp_toDirectLimitFunctor {i j : ι} (hij : i ≤ j) :
+    Functor.whiskerRight ((S.ν hij).continuationNatTrans.{uR, uA, uM} h)
+        (HomologicalComplex.homologyFunctor _ _ n) ≫ S.toDirectLimitFunctor n j =
+      S.toDirectLimitFunctor n i :=
+  NatTrans.ext <| funext fun M ↦
+    (eq_whisker (S.homologyMap_continuationNatTrans_app n hij M) _).trans
+      (S.homologyFunctor_map_comp_toDirectLimitFunctor_app n (homOfLE hij) M)
+
+section App
+
+variable {S n} {M : DGRightModuleCat.{uR, uA, uM} h} {N : ModuleCat.{max uP uM} R}
+
+/-- **The universal property of the direct limit at a DG right module** `M`: maps out of the
+cohomologies of the twisted complexes with coefficients in `M`, compatible with the continuation
+maps, induce a map out of the direct limit at `M`. -/
+noncomputable def directLimitFunctorDescApp
+    (f : ∀ i, (((S.m i).twistedCochainComplexFunctor h).obj M).homology n ⟶ N)
+    (hf : ∀ ⦃i j⦄ (hij : i ≤ j), HomologicalComplex.homologyMap
+      (((S.ν hij).continuationNatTrans h).app M) n ≫ f j = f i) :
+    (S.directLimitFunctor n).obj M ⟶ N :=
+  colimit.desc (S.homologyFunctor M.isDGRightModule n)
+    { pt := N
+      ι :=
+        { app := f
+          naturality := fun _ _ g ↦
+            -- The maps of the cohomology functor are those of the continuation maps, with the
+            -- twisted complexes written as in `twistedCochainComplexFunctor_obj`.
+            (eq_whisker (S.homologyMap_continuationNatTrans_app n (leOfHom g) M).symm _).trans
+              ((hf (leOfHom g)).trans (Category.comp_id _).symm) } }
+
+/-- The map induced by compatible maps at a DG right module restricts to each of them. -/
+@[reassoc (attr := simp)]
+theorem toDirectLimitFunctor_app_descApp
+    (f : ∀ i, (((S.m i).twistedCochainComplexFunctor h).obj M).homology n ⟶ N)
+    (hf : ∀ ⦃i j⦄ (hij : i ≤ j), HomologicalComplex.homologyMap
+      (((S.ν hij).continuationNatTrans h).app M) n ≫ f j = f i) (i : ι) :
+    (S.toDirectLimitFunctor n i).app M ≫ directLimitFunctorDescApp f hf = f i :=
+  colimit.ι_desc (F := S.homologyFunctor M.isDGRightModule n) _ i
+
+/-- Maps out of the direct limit at a DG right module are determined by the stages. -/
+theorem directLimitFunctor_obj_hom_ext {g g' : (S.directLimitFunctor n).obj M ⟶ N}
+    (H : ∀ i, (S.toDirectLimitFunctor n i).app M ≫ g = (S.toDirectLimitFunctor n i).app M ≫ g') :
+    g = g' :=
+  colimit.hom_ext (F := S.homologyFunctor M.isDGRightModule n) H
+
+end App
+
+section Natural
+
+variable {S n} {G : DGRightModuleCat.{uR, uA, uM} h ⥤ ModuleCat.{max uP uM} R}
+
+/-- **The universal property of the direct limit of a continuation system**: natural maps out of the
+cohomologies of the twisted complexes, compatible with the continuation maps, induce a natural map
+out of the direct limit. -/
+noncomputable def directLimitFunctorDesc
+    (f : ∀ i, (S.m i).twistedCochainComplexFunctor.{uR, uA, uM} h ⋙
+      HomologicalComplex.homologyFunctor _ _ n ⟶ G)
+    (hf : ∀ ⦃i j⦄ (hij : i ≤ j), Functor.whiskerRight ((S.ν hij).continuationNatTrans h)
+      (HomologicalComplex.homologyFunctor _ _ n) ≫ f j = f i) :
+    S.directLimitFunctor n ⟶ G where
+  app M := directLimitFunctorDescApp (fun i ↦ (f i).app M) fun _ _ hij ↦
+    NatTrans.congr_app (hf hij) M
+  naturality M N u := directLimitFunctor_obj_hom_ext fun i ↦ by
+    rw [← (S.toDirectLimitFunctor n i).naturality_assoc, toDirectLimitFunctor_app_descApp,
+      toDirectLimitFunctor_app_descApp_assoc]
+    exact (f i).naturality u
+
+/-- The natural map induced by compatible natural maps restricts to each of them. -/
+@[reassoc (attr := simp)]
+theorem toDirectLimitFunctor_desc
+    (f : ∀ i, (S.m i).twistedCochainComplexFunctor.{uR, uA, uM} h ⋙
+      HomologicalComplex.homologyFunctor _ _ n ⟶ G)
+    (hf : ∀ ⦃i j⦄ (hij : i ≤ j), Functor.whiskerRight ((S.ν hij).continuationNatTrans h)
+      (HomologicalComplex.homologyFunctor _ _ n) ≫ f j = f i) (i : ι) :
+    S.toDirectLimitFunctor n i ≫ directLimitFunctorDesc f hf = f i :=
+  NatTrans.ext <| funext fun M ↦
+    toDirectLimitFunctor_app_descApp _ (fun _ _ hij ↦ NatTrans.congr_app (hf hij) M) i
+
+/-- Natural maps out of the direct limit of a continuation system are determined by the stages. -/
+theorem directLimitFunctor_hom_ext {g g' : S.directLimitFunctor n ⟶ G}
+    (H : ∀ i, S.toDirectLimitFunctor n i ≫ g = S.toDirectLimitFunctor n i ≫ g') : g = g' :=
+  NatTrans.ext <| funext fun M ↦
+    directLimitFunctor_obj_hom_ext fun i ↦ NatTrans.congr_app (H i) M
+
+end Natural
+
+end UniversalProperty
 
 /-! ### Directed unions of coefficients -/
 

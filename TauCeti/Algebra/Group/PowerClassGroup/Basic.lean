@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Algebra.Exact.Basic
+import TauCeti.Algebra.Group.Prod
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 
@@ -39,7 +41,11 @@ the subgroup is Mathlib's `Subgroup.square G`, by `TauCeti.square_eq_range_powMo
 * `TauCeti.powerClassMap`: the map `G ⧸ Gⁿ → H ⧸ Hⁿ` induced by a homomorphism `G →* H`, which
   carries `n`th powers to `n`th powers. It is functorial (`TauCeti.powerClassMap_id`,
   `TauCeti.powerClassMap_comp`); for a field extension `L/K` and `f` the map `Kˣ →* Lˣ` it is the
-  map of power classes along which Kummer theory is natural in the field.
+  map of power classes along which Kummer theory is natural in the field. In a tower `L → K → E`,
+  power classes of `Kˣ` coming from `Lˣ` map to power classes of `Eˣ` coming from `Lˣ`
+  (`TauCeti.powerClassMap_algebraMap_mem_range`).
+* `TauCeti.powerClassCongr`, `TauCeti.powerClassProdMulEquiv`: an isomorphism `G ≃* H` induces an
+  isomorphism of power classes, and the power classes of `G × H` are the pairs of power classes.
 -/
 
 public section
@@ -234,6 +240,63 @@ theorem powerClassMap_comp {P : Type*} [CommGroup P] (f : G →* H) (f' : H →*
     powerClassMap n (f'.comp f) = (powerClassMap n f').comp (powerClassMap n f) := by
   ext g
   simp
+
+/-- An isomorphism carries `n`th powers onto `n`th powers: the image of `Gⁿ` is `Hⁿ`. -/
+theorem map_powerSubgroup (e : G ≃* H) :
+    (powerSubgroup G n).map (e : G →* H) = powerSubgroup H n := by
+  simpa only [powerSubgroup_eq_range_powMonoidHom] using e.map_range_powMonoidHom n
+
+/-- **The isomorphism of power classes** `G ⧸ Gⁿ ≃* H ⧸ Hⁿ` induced by an isomorphism `e : G ≃* H`,
+the class of `g` going to the class of `e g`. -/
+def powerClassCongr (e : G ≃* H) : powerClassQuotient G n ≃* powerClassQuotient H n :=
+  QuotientGroup.congr _ _ e (map_powerSubgroup n e)
+
+/-- `powerClassCongr` sends the class of `g` to the class of `e g`. -/
+@[simp]
+theorem powerClassCongr_mk (e : G ≃* H) (g : G) :
+    powerClassCongr n e (QuotientGroup.mk g) = QuotientGroup.mk (e g) :=
+  QuotientGroup.congr_mk _ _ _ _ g
+
+/-- The `n`th powers of a product are the products of `n`th powers: `(G × H)ⁿ = Gⁿ × Hⁿ`. -/
+theorem powerSubgroup_prod :
+    powerSubgroup (G × H) n = (powerSubgroup G n).prod (powerSubgroup H n) := by
+  simpa only [powerSubgroup_eq_range_powMonoidHom] using Subgroup.range_powMonoidHom_prod n
+
+/-- **The power classes of a product** are the pairs of power classes:
+`(G × H) ⧸ (G × H)ⁿ ≃* G ⧸ Gⁿ × H ⧸ Hⁿ`. -/
+def powerClassProdMulEquiv :
+    powerClassQuotient (G × H) n ≃* powerClassQuotient G n × powerClassQuotient H n :=
+  (QuotientGroup.quotientMulEquivOfEq (powerSubgroup_prod n)).trans (QuotientGroup.prodMulEquiv _ _)
+
+/-- `powerClassProdMulEquiv` sends the class of `(g, h)` to the pair of the classes of `g` and
+`h`. -/
+@[simp]
+theorem powerClassProdMulEquiv_mk (x : G × H) :
+    powerClassProdMulEquiv n (QuotientGroup.mk x) =
+      (QuotientGroup.mk x.1, QuotientGroup.mk x.2) := by
+  rw [powerClassProdMulEquiv, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+    QuotientGroup.prodMulEquiv_apply]
+  exact Quotient.liftOn'_mk'' _ _ x
+
+/-- A power class of `H` coming from `G` maps to a power class of `P` coming from `G`. -/
+theorem powerClassMap_mem_range_comp {P : Type*} [CommGroup P] {f : G →* H} (f' : H →* P)
+    {x : powerClassQuotient H n} (hx : x ∈ (powerClassMap n f).range) :
+    powerClassMap n f' x ∈ (powerClassMap n (f'.comp f)).range := by
+  obtain ⟨y, rfl⟩ := hx
+  exact ⟨y, by rw [powerClassMap_comp, MonoidHom.comp_apply]⟩
+
+/-- In a tower `L → K → E`, if a power class of `Kˣ` is the class of a unit of `L`, so is its image
+among the power classes of `Eˣ`. -/
+theorem powerClassMap_algebraMap_mem_range {L K E : Type*} [CommSemiring L] [CommSemiring K]
+    [CommSemiring E] [Algebra L K] [Algebra K E] [Algebra L E] [IsScalarTower L K E] {n : ℕ}
+    {x : powerClassQuotient Kˣ n}
+    (hx : x ∈ (powerClassMap n (Units.map (algebraMap L K : L →* K))).range) :
+    powerClassMap n (Units.map (algebraMap K E : K →* E)) x ∈
+      (powerClassMap n (Units.map (algebraMap L E : L →* E))).range := by
+  have hL : (Units.map (algebraMap K E : K →* E)).comp (Units.map (algebraMap L K : L →* K)) =
+      Units.map (algebraMap L E : L →* E) :=
+    MonoidHom.ext fun a ↦ Units.ext <| by simp [← IsScalarTower.algebraMap_apply L K E]
+  exact hL ▸ powerClassMap_mem_range_comp n _ hx
 
 end TauCeti
 

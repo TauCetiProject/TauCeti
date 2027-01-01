@@ -31,6 +31,8 @@ processes without computing the probability of any tube of paths.
 ## Main results
 
 * `TauCeti.Probability.support_gaussianReal`: the support of `gaussianReal m v`.
+* `ProbabilityTheory.IsGaussian.support_eq_univ_iff`: a real Gaussian has full support exactly
+  when its support contains two distinct points.
 * `TauCeti.Probability.ae_gaussianReal_ne`: `y ≠ x` for almost every `y` under
   `gaussianReal m v` when `x ≠ m`.
 * `ProbabilityTheory.IsGaussian.supportSubmodule`: the support of a centred Gaussian measure on a
@@ -77,6 +79,15 @@ theorem ae_gaussianReal_ne {m x : ℝ} (hx : x ≠ m) (v : ℝ≥0) :
 end TauCeti.Probability
 
 namespace ProbabilityTheory.IsGaussian
+
+/-- A real Gaussian measure has full support if and only if its support contains two distinct
+points. This distinguishes nondegenerate Gaussians from point masses without computing moments. -/
+theorem support_eq_univ_iff {μ : Measure ℝ} (hμ : IsGaussian μ) :
+    μ.support = univ ↔ μ.support.Nontrivial := by
+  rw [hμ.eq_gaussianReal μ, TauCeti.Probability.support_gaussianReal]
+  split
+  · exact iff_of_false nontrivial_univ.ne_singleton.symm not_nontrivial_singleton
+  · exact iff_of_true rfl nontrivial_univ
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsGaussian μ]

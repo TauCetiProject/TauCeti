@@ -54,6 +54,9 @@ space with `S`-torsion homology has `S`-torsion homotopy groups.
 * `TauCeti.IsEilenbergMacLaneSpace.subsingleton_singularHomology_rat`,
   `TauCeti.IsEilenbergMacLaneSpace.isAddTorsion_singularHomology`:
   if `A` is torsion, then `H_{i + 1}(K(A, n); ℚ) = 0` and `H_{i + 1}(K(A, n); ℤ)` is torsion.
+* `TauCeti.IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_odd_natCard`: a `K(A, n)`
+  space of a finite abelian group of odd order, such as `K(ℤ/3, 1)`, has the mod-two homology of
+  a point.
 
 ## References
 
@@ -68,15 +71,17 @@ noncomputable section
 
 open AlgebraicTopology
 
+universe u
+
 namespace TauCeti
 
-variable (k : Type) [CommRing k] {A : Type} [AddCommGroup A]
+variable (k : Type u) [CommRing k] {A : Type u} [AddCommGroup A]
 
 /-- **`K(A, 1)` spaces of torsion groups are acyclic.** If the order of every element of the
 abelian group `A` is a unit of the commutative ring `k`, then every `K(A, 1)` space has no homology
 in positive degrees with coefficients in `k`. -/
 theorem IsEilenbergMacLaneSpaceOne.subsingleton_singularHomology_of_forall_isUnit_addOrderOf
-    (hA : ∀ a : A, IsUnit (addOrderOf a : k)) {X : Type} [TopologicalSpace X] {x : X}
+    (hA : ∀ a : A, IsUnit (addOrderOf a : k)) {X : Type u} [TopologicalSpace X] {x : X}
     (hX : IsEilenbergMacLaneSpaceOne (Multiplicative A) X x) (n : ℕ) :
     Subsingleton (((singularChains k).obj (TopCat.of X)).homology (n + 1)) :=
   have := subsingleton_groupHomology_of_forall_isUnit_addOrderOf k hA n
@@ -87,7 +92,7 @@ abelian group `A` is a unit of the commutative ring `k`, then every `K(A, n)` sp
 no homology in positive degrees with coefficients in `k`. For `k = ℚ`: a `K(A, n)` space of a
 torsion abelian group has the rational homology of a point. -/
 theorem IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_forall_isUnit_addOrderOf
-    (hA : ∀ a : A, IsUnit (addOrderOf a : k)) {n : ℕ} [NeZero n] {X : Type} [TopologicalSpace X]
+    (hA : ∀ a : A, IsUnit (addOrderOf a : k)) {n : ℕ} [NeZero n] {X : Type u} [TopologicalSpace X]
     {x : X} (hX : IsEilenbergMacLaneSpace (Multiplicative A) n X x) (i : ℕ) :
     Subsingleton (((singularChains k).obj (TopCat.of X)).homology (i + 1)) :=
   subsingleton_singularHomology_of_isEilenbergMacLaneSpaceOne k
@@ -135,6 +140,17 @@ theorem isAddTorsion_singularHomology
     IsAddTorsion (((singularChains ℤ).obj (TopCat.of X)).homology (i + 1)) :=
   (isAddTorsion_singularChains_homology_iff (TopCat.of X) (i + 1)).2
     (hX.subsingleton_singularHomology_rat hA i)
+
+/-- **Mod-two acyclicity of `K(A, n)` spaces of finite groups of odd order.** For an abelian group
+`A` with `Nat.card A` odd, such as `ℤ/3`, and every `n ≥ 1`, every `K(A, n)` space has the mod-two
+homology of a point, with coefficients in a commutative ring `k` in which `2 = 0`. -/
+theorem subsingleton_singularHomology_of_odd_natCard (hk : (2 : k) = 0)
+    (hA : Odd (Nat.card A)) {n : ℕ} [NeZero n] {X : Type u}
+    [TopologicalSpace X] {x : X} (hX : IsEilenbergMacLaneSpace (Multiplicative A) n X x) (i : ℕ) :
+    Subsingleton (((singularChains k).obj (TopCat.of X)).homology (i + 1)) := by
+  refine subsingleton_singularHomology_of_forall_isUnit_addOrderOf k (fun a ↦ ?_) hX i
+  rw [natCast_eq_one_of_odd_of_two_eq_zero (hA.of_dvd_nat (addOrderOf_dvd_natCard a)) hk]
+  exact isUnit_one
 
 end IsEilenbergMacLaneSpace
 

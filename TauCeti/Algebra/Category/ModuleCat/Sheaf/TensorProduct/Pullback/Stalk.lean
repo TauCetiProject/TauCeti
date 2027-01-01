@@ -165,9 +165,8 @@ instance isIso_pullback_δ :
   have hb : Function.Bijective d := by
     apply (EquivLike.bijective_comp e d).mp
     have h := congrArg DFunLike.coe (pullback_δ_stalk φ M N y)
-    dsimp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at h
-    rw [h]
-    exact LinearEquiv.bijective _
+    -- The composite of the linear maps is the composite of the functions, by definition.
+    exact (congrArg Function.Bijective h).mpr (LinearEquiv.bijective _)
   rw [PresheafOfModules.coe_stalkMapCommRing] at hb
   exact hb
 

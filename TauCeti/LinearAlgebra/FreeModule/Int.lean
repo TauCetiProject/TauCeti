@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.GroupTheory.FiniteAbelian.Basic
@@ -17,6 +18,8 @@ import Mathlib.LinearAlgebra.FreeModule.ModN
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import Mathlib.RingTheory.Int.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.OneAddSmul
 
 /-!
 # Homomorphisms of finitely generated abelian groups
@@ -44,15 +47,24 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 
 ## Main results
 
+* `LinearMap.finiteIndex_range_of_injective`: the image of an injective map between finitely
+  generated abelian groups of equal rank has finite index.
 * `LinearMap.exists_comp_eq_nsmul_id_of_injective`: an injective map between finitely generated
   abelian groups of equal rank has an inverse up to multiplication by a nonzero natural
   number.
 * `LinearMap.index_range_eq_natAbs_det_toMatrix`: for any `ℤ`-linear map between free abelian
   groups with bases indexed by the same finite type, the index of the image is the absolute value
   of the determinant of its matrix.
+* `LinearMap.index_range_eq_natAbs_det`: the image of an endomorphism of a finite free abelian
+  group has index equal to the absolute value of its determinant.
+* `LinearMap.coprime_index_range_smul_sub_one`: the index of the image of `q • τ - 1` is coprime
+  to `q` for every natural number `q` and every such endomorphism `τ`.
 * `Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix`: the index of a sublattice `L' ≤ L`
   with bases indexed by the same finite type is the absolute value of the determinant of the
   coordinates of the basis of `L'` in the basis of `L`.
+* `Module.Basis.relIndex_span_int_range_eq_abs_det`: for bases `b` and `c` of a module over an
+  ordered commutative ring such that the `ℤ`-span of `c` lies in that of `b`, the index of the
+  `ℤ`-span of `c` in that of `b` is the absolute value of the determinant of `c` in the basis `b`.
 * `Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det`: the cokernel of a square integer
   matrix `A` has `Nat.card` equal to `|det A|`, which is `0` exactly when the cokernel is
   infinite.
@@ -60,7 +72,9 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
   of nonzero determinant is finite.
 * `Module.Basis.card_quotient_span_range_nsmul`: rescaling the vectors of a finite integral basis
   by natural numbers `m k`, the quotient by the span of the `m k • b k` has `Nat.card` equal to
-  `∏ k, m k`.
+  `∏ k, m k`; by `Module.Basis.finiteIndex_span_range_nsmul` that span has finite index if no
+  `m k` vanishes, and by `Module.Basis.finiteIndex_span_range_smul` the same holds for nonzero
+  integer weights.
 * `LinearIndependent.card_quotient_span_range_nsmul`: rescaling a finite linearly independent
   family `v` by natural numbers `m k` multiplies the `Nat.card` of the quotient by its span by
   `∏ k, m k`; both sides are `0` when one of the quotients is infinite.
@@ -97,20 +111,29 @@ namespace LinearMap
 
 variable {M N : Type*} [AddCommGroup M] [AddCommGroup N]
 
+/-- The image of an injective `ℤ`-linear map into a finitely generated abelian group of the same
+rank has finite index. -/
+theorem finiteIndex_range_of_injective [Module.Finite ℤ N] {f : M →ₗ[ℤ] N}
+    (hf : Function.Injective f) (hrank : Module.finrank ℤ M = Module.finrank ℤ N) :
+    (range f).toAddSubgroup.FiniteIndex := by
+  have hq := (range f).finrank_quotient_add_finrank
+  rw [(finrank_range_of_inj hf).trans hrank] at hq
+  have hq0 : Module.finrank ℤ (N ⧸ range f) = 0 := by lia
+  have : Finite (N ⧸ range f) :=
+    Module.finite_of_fg_torsion _ (Module.finrank_eq_zero_iff_isTorsion.mp hq0)
+  -- The quotient module is by definition the quotient by the underlying additive subgroup.
+  have : Finite (N ⧸ (range f).toAddSubgroup) := ‹Finite (N ⧸ range f)›
+  exact AddSubgroup.finiteIndex_of_finite_quotient
+
 /-- An injective `ℤ`-linear map into a finitely generated abelian group of the same rank
 has an inverse up to multiplication by a nonzero natural number `c`. -/
 theorem exists_comp_eq_nsmul_id_of_injective [Module.Finite ℤ N] {f : M →ₗ[ℤ] N}
     (hf : Function.Injective f) (hrank : Module.finrank ℤ M = Module.finrank ℤ N) :
     ∃ c : ℕ, c ≠ 0 ∧ ∃ g : N →ₗ[ℤ] M, f ∘ₗ g = c • LinearMap.id ∧ g ∘ₗ f = c • LinearMap.id := by
-  have : Finite (N ⧸ range f) := by
-    have hq := (range f).finrank_quotient_add_finrank
-    rw [(finrank_range_of_inj hf).trans hrank] at hq
-    have hq0 : Module.finrank ℤ (N ⧸ range f) = 0 := by lia
-    exact Module.finite_of_fg_torsion _ (Module.finrank_eq_zero_iff_isTorsion.mp hq0)
-  have : Finite (N ⧸ (range f).toAddSubgroup) := ‹Finite (N ⧸ range f)›
+  have := finiteIndex_range_of_injective hf hrank
   set c := (range f).toAddSubgroup.index
   let g := (f.toAddMonoidHom.indexInverse hf).toIntLinearMap
-  refine ⟨c, AddSubgroup.index_ne_zero_of_finite, g, ?_, ?_⟩
+  refine ⟨c, AddSubgroup.FiniteIndex.index_ne_zero, g, ?_, ?_⟩
   · ext y
     simpa [g, c, LinearMap.range_toAddSubgroup] using f.toAddMonoidHom.apply_indexInverse hf y
   · ext x
@@ -152,6 +175,30 @@ theorem index_range_eq_natAbs_det_toMatrix {ι : Type*} [Fintype ι] [DecidableE
   -- the `j`-th basis vector of the image is `f (b j)`, coerced through `AddSubgroup`
   exact congr(c.repr $(LinearEquiv.ofInjective_apply f (h := hf) (b j)) i)
 
+/-- The index of the image of an endomorphism of a finite free abelian group is the
+absolute value of its determinant. -/
+theorem index_range_eq_natAbs_det [Module.Free ℤ M] [Module.Finite ℤ M] (f : Module.End ℤ M) :
+    (range f).toAddSubgroup.index = f.det.natAbs := by
+  let b := Module.Free.chooseBasis ℤ M
+  rw [index_range_eq_natAbs_det_toMatrix b b, det_toMatrix]
+
+/-- For any endomorphism `τ` of a finite free abelian group, the index of the image of
+`q • τ - 1` is coprime to `q`. Thus every prime dividing `q` is coprime to the index. -/
+theorem coprime_index_range_smul_sub_one [Module.Free ℤ M] [Module.Finite ℤ M]
+    (τ : Module.End ℤ M) (q : ℕ) :
+    q.Coprime (range (q • τ - 1)).toAddSubgroup.index := by
+  let b := Module.Free.chooseBasis ℤ M
+  let B := toMatrix b b τ
+  obtain ⟨Q, hQ⟩ := Matrix.exists_det_one_add_smul_eq (-(q : ℤ)) B
+  have h : toMatrix b b (q • τ - 1) = -(1 + (-(q : ℤ)) • B) := by
+    rw [map_sub, map_nsmul, toMatrix_one, neg_smul, Nat.cast_smul_eq_nsmul,
+      ← sub_eq_add_neg, neg_sub]
+  rw [index_range_eq_natAbs_det, ← det_toMatrix b, h, Matrix.det_neg, Int.natAbs_mul,
+    Int.natAbs_pow, hQ, neg_mul, ← mul_neg]
+  simpa using Int.isCoprime_iff_nat_coprime.mp
+    ((isCoprime_one_right : IsCoprime (q : ℤ) 1).add_mul_left_right
+      (-(B.trace + -(q : ℤ) * Q)))
+
 end LinearMap
 
 /-- **The index of a sublattice is the absolute value of a determinant**: for submodules `L' ≤ L` of
@@ -168,6 +215,24 @@ theorem Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix {ι E : Type*} [
   -- `Submodule.inclusion h ∘ b'` by definition.
   (AddSubgroup.relIndex_eq_natAbs_det _ _ h b' b).trans <|
     congrArg Int.natAbs (b.det_apply (Submodule.inclusion h ∘ b'))
+
+open Submodule in
+/-- For bases `b` and `c` of a module over an ordered commutative ring, indexed by the same finite
+type, such that the `ℤ`-span of `c` lies in that of `b`, the index of the `ℤ`-span of `c` in that of
+`b` is the absolute value of the determinant of `c` in the basis `b`. This generalizes Mathlib's
+`AddSubgroup.relIndex_eq_abs_det`, which is the case of vector spaces over `ℚ`. -/
+theorem Module.Basis.relIndex_span_int_range_eq_abs_det {ι K V : Type*} [Fintype ι]
+    [DecidableEq ι] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V]
+    [Module K V] (b c : Module.Basis ι K V)
+    (h : span ℤ (Set.range c) ≤ span ℤ (Set.range b)) :
+    ((span ℤ (Set.range c)).toAddSubgroup.relIndex (span ℤ (Set.range b)).toAddSubgroup : K) =
+      |b.det c| := by
+  rw [relIndex_toAddSubgroup_eq_natAbs_det_toMatrix h (c.restrictScalars ℤ) (b.restrictScalars ℤ),
+    Nat.cast_natAbs, Int.cast_abs, Int.cast_det, b.det_apply]
+  congr 2
+  ext i j
+  simpa [Module.Basis.toMatrix_apply] using
+    b.restrictScalars_repr_apply ℤ (inclusion h (c.restrictScalars ℤ j)) i
 
 /-- **The cokernel of a square integer matrix.** For `A : Matrix ι ι ℤ`, the cokernel
 `ℤ^ι ⧸ A ℤ^ι` has `Nat.card` equal to `|det A|`, with no hypothesis on `A`. When `det A ≠ 0` the
@@ -204,6 +269,25 @@ theorem card_quotient_span_range_nsmul [Fintype κ] :
   simp_rw [← natCast_zsmul]
   rw [Nat.card_congr (b.quotientSpanSMulEquiv fun k ↦ (m k : ℤ)).toEquiv, Nat.card_pi]
   simp [Nat.card_congr (Int.quotientSpanNatEquivZMod _).toEquiv]
+
+/-- Rescaling the vectors of a finite integral basis by nonzero integers `a k` gives a family
+spanning a subgroup of finite index. -/
+theorem finiteIndex_span_range_smul [Finite κ] {a : κ → ℤ} (ha : ∀ k, a k ≠ 0) :
+    (Submodule.span ℤ (Set.range fun k ↦ a k • b k)).toAddSubgroup.FiniteIndex := by
+  let := Fintype.ofFinite κ
+  have (k : κ) : Finite (ℤ ⧸ Ideal.span {a k}) :=
+    have : NeZero (a k).natAbs := ⟨Int.natAbs_ne_zero.mpr (ha k)⟩
+    Finite.of_equiv _ (Int.quotientSpanEquivZMod (a k)).symm.toEquiv
+  have : Finite (M ⧸ Submodule.span ℤ (Set.range fun k ↦ a k • b k)) :=
+    Finite.of_equiv _ (b.quotientSpanSMulEquiv a).symm.toEquiv
+  exact AddSubgroup.finiteIndex_iff_finite_quotient.mpr this
+
+/-- Rescaling the vectors of a finite integral basis by nonzero natural numbers `m k` gives a
+family spanning a subgroup of finite index. -/
+theorem finiteIndex_span_range_nsmul [Finite κ] (hm : ∀ k, m k ≠ 0) :
+    (Submodule.span ℤ (Set.range fun k ↦ m k • b k)).toAddSubgroup.FiniteIndex := by
+  simpa only [natCast_zsmul] using
+    b.finiteIndex_span_range_smul fun k ↦ Int.natCast_ne_zero.mpr (hm k)
 
 end Module.Basis
 

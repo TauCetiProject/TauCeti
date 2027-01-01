@@ -35,7 +35,9 @@ diagonal as a closed one-form `θ` vanishing outside `K`. The images of the grap
 are the inverse charts of the rescaled graphs (`Diffeomorph.diagonalChartSymm`). These depend
 continuously on the rescaled graph, so for `g` close enough to the identity the whole isotopy stays
 in any prescribed neighbourhood of the identity
-(`Diffeomorph.eventually_exists_diffeotopy_path_forall_mem`).
+(`Diffeomorph.eventually_exists_diffeotopy_path_forall_mem`). The flux of this isotopy is `-[θ]`,
+where the graph of `θ` is as close to the zero section as we like
+(`Diffeomorph.eventually_exists_diffeotopy_path_forall_mem_and_flux_eq_neg`).
 
 **Globally.** `Symp_K(M, σ)` is strongly locally contractible
 (`SmoothTwoForm.IsSymplectic.stronglyLocallyContractibleSpace_diffeomorphStabilizer_subgroupOf`),
@@ -48,9 +50,9 @@ concatenation of `φ` and `ψ` (`TauCeti.Diffeotopy.exists_path_concat_homotopic
 stationary near both time ends. Induction along the path (`TauCeti.path_induction_of_trans`) then
 gives the statement for every path.
 
-This treats paths only. Comparing the path classes of smooth symplectic isotopies with the
-homotopy classes of continuous paths of symplectomorphisms also needs the same replacement for
-homotopies between paths, which is not done here.
+This treats paths only. The same replacement for homotopies between paths, which identifies the path
+classes of smooth symplectic isotopies with the homotopy classes of continuous paths of
+symplectomorphisms, is in `TauCeti.Geometry.Symplectic.Flux.DiagonalChart.HomotopySmoothing`.
 
 ## Main results
 
@@ -58,12 +60,19 @@ homotopies between paths, which is not done here.
   diagonal, every symplectomorphism supported in `K` and close enough to the identity is the
   endpoint of a smooth symplectic isotopy supported in `K` and staying in a prescribed neighbourhood
   of the identity.
+* `Diffeomorph.eventually_exists_diffeotopy_path_forall_mem_and_flux_eq_neg`: moreover the flux of
+  this isotopy is minus the class of a closed one-form in a prescribed neighbourhood of zero.
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeotopy_path_homotopic_of_isCompact`: every
   continuous path from the identity among the symplectomorphisms supported in `K` is homotopic
   there, with fixed ends, to the path of a smooth collared symplectic isotopy.
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeotopy_path_homotopic`: on a compact symplectic
   manifold, every continuous path of symplectomorphisms from the identity is homotopic, with fixed
   ends, to the path of a smooth collared symplectic isotopy.
+* `TauCeti.SmoothTwoForm.IsSymplectic.eventually_exists_diffeotopy_path_forall_mem_and_flux_eq_neg`:
+  on a compact symplectic manifold, every symplectomorphism close enough to the identity is the
+  endpoint of a smooth symplectic isotopy which stays in a prescribed neighbourhood of the identity,
+  and whose flux is minus the class of a closed one-form with graph in a prescribed neighbourhood of
+  the zero section.
 
 ## References
 
@@ -112,6 +121,75 @@ private theorem timeSlice_eq_diagonalChartSymm {θ : SmoothForm I M ℝ 1}
   exact Diffeomorph.ext (congrFun (φ.timeSlice_eq_of_symm_section_smul_eq_graph hV hgr t
     fun x ↦ (congrArg (fun v ↦ (φ.symm v : M × M)) (Subtype.ext (hS x).symm)).trans (hf x)))
 
+/-- **Short symplectic isotopies near the identity, with their flux.** Let `φ : U ≃ V` be a
+Weinstein chart of the diagonal for a two-form `σ` on a manifold `M`, which need not be compact,
+sending `(x, x)` to the zero covector at `x` and pulling `ω` back to `pr₂^* σ - pr₁^* σ`, and let `K
+⊆ M` be compact. Let `N` be a neighbourhood of the identity in the group of diffeomorphisms
+preserving `σ` and equal to the identity outside `K`, and `N₁` a neighbourhood of the zero section
+among the smooth maps `M → T*M`, for the weak Whitney topologies. Every `g` in that group close
+enough to the identity is the endpoint of a smooth isotopy `Ψ` through this group, whose path `p`
+from the identity to `g` stays in `N`, and whose flux, when `σ` is closed, is `-[θ]` for a closed
+one-form `θ` which vanishes outside `K` and has its graph in `N₁`. -/
+theorem eventually_exists_diffeotopy_path_forall_mem_and_flux_eq_neg
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    (hφσ : SmoothForm.mpullback φ φ.contMDiff
+        (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
+          (CotangentBundle.symplecticForm I M)) =
+      SmoothForm.mpullback (Subtype.val : U → M × M) contMDiff_subtypeVal (-σ.twistedProd σ))
+    {K : Set M} (hK : IsCompact K)
+    {N : Set ((SmoothForm.diffeomorphStabilizer σ).subgroupOf
+      (fixingSubgroup (I := I) (n := ∞) Kᶜ))} (hN : N ∈ 𝓝 1)
+    {N₁ : Set C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯}
+    (hN₁ : N₁ ∈ 𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞
+      fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap) :
+    ∀ᶠ g in 𝓝 (1 : (SmoothForm.diffeomorphStabilizer σ).subgroupOf
+      (fixingSubgroup (I := I) (n := ∞) Kᶜ)),
+      ∃ (Ψ : TauCeti.Diffeotopy I ∞ M) (p : Path 1 g),
+        (∀ t, (p t).val.val = Ψ.timeSlice t) ∧ (∀ t, p t ∈ N) ∧
+        ∃ θ : closedForms I M 1, (∀ x ∉ K, θ.val.val x = 0) ∧
+          (SmoothForm.degreeOneEquiv θ.val).toContMDiffMap ∈ N₁ ∧
+          ∀ (hσ : σ ∈ closedForms I M 2) (hΨ : Ψ.final ∈ SmoothForm.diffeomorphStabilizer σ),
+            Ψ.flux ⟨σ, hσ⟩ hΨ = -deRhamCohomology.mk I 1 θ := by
+  set Z := (0 : Cₛ^∞⟮I; E →L[ℝ] ℝ, fun x : M ↦ TangentSpace I x →L[ℝ] ℝ⟯).toContMDiffMap
+  rw [(isEmbedding_subgroupOf_fixingSubgroup_toContMDiffMap _ _).isInducing.nhds_eq_comap] at hN
+  obtain ⟨N', hN', hN'N⟩ := mem_comap.1 hN
+  -- The maps near the zero section and equal to it outside `K` are read as graphs by the inverse
+  -- chart, with inverse chart in `N'`; an open set `B'` cuts them out.
+  obtain ⟨B', hB'o, hZB', hB'B⟩ := mem_nhdsWithin.1
+    ((φ.eventually_exists_symm_eq_graph_diagonalChartSymm_of_isCompact hφ₀ hK).and
+      ((φ.tendsto_diagonalChartSymm_of_isCompact hφ₀ hK).eventually
+        (mem_nhdsWithin_of_mem_nhds hN')))
+  -- The rescalings of `Z` by `s ∈ [0, 1]` are `Z`, so the maps all of whose rescalings lie in `B'`
+  -- form a neighbourhood of `Z`.
+  have hO : ∀ᶠ S in 𝓝 Z, ∀ s ∈ Icc (0 : ℝ) 1, (vectorBundleFiberSMul s).comp S ∈ B' :=
+    eventually_forall_vectorBundleFiberSMul_comp_mem isCompact_Icc
+      (fun _ _ ↦ ContMDiffMap.ext fun x ↦ by simp [Z]) (hB'o.mem_nhds hZB')
+  -- Near the identity, the graph of `g` is read as the graph of a one-form `θ` so close to zero
+  -- that the path of graphs of `t θ` exists and its rescalings lie in `B'`.
+  filter_upwards [(continuous_subtypeVal.tendsto 1).eventually
+    (φ.eventually_exists_diffeotopy_final_eq_of_mem_diffeomorphStabilizer_of_isCompact hφ₀ hφσ hK
+      (hO.and hN₁))] with g hg
+  obtain ⟨θ, -, -, -, hθK, ⟨hθO, hθN₁⟩, hθc, hV', F, G, hgr, hGK, hfin, hslice⟩ :=
+    hg (Subgroup.mem_subgroupOf.1 g.property)
+  have hGK' :=
+    Diffeotopy.mem_sliceSubgroup.1 (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.2 hGK)
+  -- The time-`t` slice is the inverse chart of the graph of `t θ`, which vanishes outside `K`.
+  have hGN (t : unitInterval) : (G.timeSlice t).toContMDiffMap ∈ N' := by
+    obtain ⟨⟨hVt, f', hf', -⟩, hN't⟩ := hB'B ⟨hθO t t.property, fun x hx ↦ by
+      simp [zeroSection, SmoothForm.degreeOneEquiv_apply_eq_zero_iff.2 (hθK x hx)]⟩
+    rw [φ.timeSlice_eq_diagonalChartSymm hV' hgr t hVt hf']
+    exact hN't
+  exact ⟨G, { toFun := fun t ↦ ⟨⟨G.timeSlice t, hGK' t⟩, hslice t⟩
+              continuous_toFun := (continuous_fixingSubgroup_iff.2
+                G.continuous_toContMDiffMap_timeSlice).subtype_mk _
+              source' := Subtype.ext (Subtype.ext
+                (G.timeSlice_zero.trans Diffeomorph.one_def.symm))
+              target' := Subtype.ext (Subtype.ext (G.final_def.symm.trans hfin)) },
+    fun t ↦ rfl, fun t ↦ hN'N (hGN t), ⟨θ, hθc.mem_closedForms⟩, hθK, hθN₁, fun hσ hG ↦
+      φ.flux_eq_neg_of_symm_section_smul_eq_graph hφσ hσ (θ := ⟨θ, hθc.mem_closedForms⟩) hV' hgr
+        hG⟩
+
 /-- **Short symplectic isotopies near the identity.** Let `φ : U ≃ V` be a Weinstein chart of the
 diagonal for a two-form `σ` on a manifold `M`, which need not be compact, sending `(x, x)` to the
 zero covector at `x` and pulling `ω` back to `pr₂^* σ - pr₁^* σ`, and let `K ⊆ M` be compact. For
@@ -133,42 +211,9 @@ theorem eventually_exists_diffeotopy_path_forall_mem
       (fixingSubgroup (I := I) (n := ∞) Kᶜ)),
       ∃ (Ψ : TauCeti.Diffeotopy I ∞ M) (p : Path 1 g),
         (∀ t, (p t).val.val = Ψ.timeSlice t) ∧ ∀ t, p t ∈ N := by
-  set Z := (0 : Cₛ^∞⟮I; E →L[ℝ] ℝ, fun x : M ↦ TangentSpace I x →L[ℝ] ℝ⟯).toContMDiffMap
-  rw [(isEmbedding_subgroupOf_fixingSubgroup_toContMDiffMap _ _).isInducing.nhds_eq_comap] at hN
-  obtain ⟨N', hN', hN'N⟩ := mem_comap.1 hN
-  -- The maps near the zero section and equal to it outside `K` are read as graphs by the inverse
-  -- chart, with inverse chart in `N'`; an open set `B'` cuts them out.
-  obtain ⟨B', hB'o, hZB', hB'B⟩ := mem_nhdsWithin.1
-    ((φ.eventually_exists_symm_eq_graph_diagonalChartSymm_of_isCompact hφ₀ hK).and
-      ((φ.tendsto_diagonalChartSymm_of_isCompact hφ₀ hK).eventually
-        (mem_nhdsWithin_of_mem_nhds hN')))
-  -- The rescalings of `Z` by `s ∈ [0, 1]` are `Z`, so the maps all of whose rescalings lie in `B'`
-  -- form a neighbourhood of `Z`.
-  have hO : ∀ᶠ S in 𝓝 Z, ∀ s ∈ Icc (0 : ℝ) 1, (vectorBundleFiberSMul s).comp S ∈ B' :=
-    eventually_forall_vectorBundleFiberSMul_comp_mem isCompact_Icc
-      (fun _ _ ↦ ContMDiffMap.ext fun x ↦ by simp [Z]) (hB'o.mem_nhds hZB')
-  -- Near the identity, the graph of `g` is read as the graph of a one-form `θ` so close to zero
-  -- that the path of graphs of `t θ` exists and its rescalings lie in `B'`.
-  filter_upwards [(continuous_subtypeVal.tendsto 1).eventually
-    (φ.eventually_exists_diffeotopy_final_eq_of_mem_diffeomorphStabilizer_of_isCompact hφ₀ hφσ hK
-      hO)] with g hg
-  obtain ⟨θ, -, -, -, hθK, hθO, -, hV', F, G, hgr, hGK, hfin, hslice⟩ :=
-    hg (Subgroup.mem_subgroupOf.1 g.property)
-  have hGK' :=
-    Diffeotopy.mem_sliceSubgroup.1 (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.2 hGK)
-  -- The time-`t` slice is the inverse chart of the graph of `t θ`, which vanishes outside `K`.
-  have hGN (t : unitInterval) : (G.timeSlice t).toContMDiffMap ∈ N' := by
-    obtain ⟨⟨hVt, f', hf', -⟩, hN't⟩ := hB'B ⟨hθO t t.property, fun x hx ↦ by
-      simp [zeroSection, SmoothForm.degreeOneEquiv_apply_eq_zero_iff.2 (hθK x hx)]⟩
-    rw [φ.timeSlice_eq_diagonalChartSymm hV' hgr t hVt hf']
-    exact hN't
-  exact ⟨G, { toFun := fun t ↦ ⟨⟨G.timeSlice t, hGK' t⟩, hslice t⟩
-              continuous_toFun := (continuous_fixingSubgroup_iff.2
-                G.continuous_toContMDiffMap_timeSlice).subtype_mk _
-              source' := Subtype.ext (Subtype.ext
-                (G.timeSlice_zero.trans Diffeomorph.one_def.symm))
-              target' := Subtype.ext (Subtype.ext (G.final_def.symm.trans hfin)) },
-    fun t ↦ rfl, fun t ↦ hN'N (hGN t)⟩
+  filter_upwards [φ.eventually_exists_diffeotopy_path_forall_mem_and_flux_eq_neg hφ₀ hφσ hK hN
+    univ_mem] with g ⟨Ψ, p, hp, hpN, _⟩
+  exact ⟨Ψ, p, hp, hpN⟩
 
 end Diffeomorph
 
@@ -257,5 +302,39 @@ theorem exists_diffeotopy_path_homotopic [CompactSpace M] (hσ : σ.IsSymplectic
   · convert (h.map ⟨e, e.continuous⟩).pathCast _ _ using 1
     ext t
     simp
+
+/-- **Short symplectic isotopies near the identity, with their flux.** Let `σ` be a symplectic form
+on a compact manifold `M`, let `N` be a neighbourhood of the identity in the group `Symp(M, σ)` of
+symplectomorphisms, and let `N₁` be a neighbourhood of the zero section among the smooth maps
+`M → T*M`, for the weak Whitney (`C^∞`) topologies. Every symplectomorphism close enough to the
+identity is the endpoint of a smooth symplectic isotopy whose path stays in `N`, and whose flux is
+`-[θ]` for a closed one-form `θ` with graph in `N₁`. -/
+theorem eventually_exists_diffeotopy_path_forall_mem_and_flux_eq_neg [CompactSpace M]
+    (hσ : σ.IsSymplectic) {N : Set (SmoothForm.diffeomorphStabilizer σ)} (hN : N ∈ 𝓝 1)
+    {N₁ : Set C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯}
+    (hN₁ : N₁ ∈ 𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞
+      fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap) :
+    ∀ᶠ g : SmoothForm.diffeomorphStabilizer σ in 𝓝 1,
+      ∃ (Ψ : Diffeotopy I ∞ M) (p : Path 1 g),
+        (∀ t, (p t : M ≃ₘ⟮I, I⟯ M) = Ψ.timeSlice t) ∧ (∀ t, p t ∈ N) ∧
+        ∃ θ : closedForms I M 1, (SmoothForm.degreeOneEquiv θ.val).toContMDiffMap ∈ N₁ ∧
+          ∀ hΨ : Ψ.final ∈ SmoothForm.diffeomorphStabilizer σ,
+            Ψ.flux ⟨σ, hσ.isClosed.mem_closedForms⟩ hΨ = -deRhamCohomology.mk I 1 θ := by
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  obtain ⟨U, V, φ, hφ₀, hφσ⟩ := hσ.exists_diffeomorph_opens_cotangent_diagonal
+  -- The whole group is its stage at the compact set `M`.
+  let c := Diffeomorph.compactSupportStage (SmoothForm.diffeomorphStabilizer σ) univ
+  have hc : IsHomeomorph c :=
+    Diffeomorph.isHomeomorph_compactSupportStage_univ (SmoothForm.diffeomorphStabilizer σ)
+  have hnhds : 𝓝 1 = map c (𝓝 1) := by rw [hc.isOpenEmbedding.map_nhds_eq, map_one]
+  rw [hnhds, eventually_map]
+  filter_upwards [φ.eventually_exists_diffeotopy_path_forall_mem_and_flux_eq_neg
+    (fun x ↦ (hφ₀ x).imp fun _ h ↦ h.1) hφσ isCompact_univ
+    (hc.continuous.continuousAt.preimage_mem_nhds (by rwa [map_one])) hN₁]
+    with g ⟨Ψ, p, hp, hpN, θ, _, hθN₁, hflux⟩
+  refine ⟨Ψ, (p.map hc.continuous).cast (map_one c).symm rfl, fun t ↦ ?_, hpN, θ, hθN₁,
+    hflux _⟩
+  rw [Path.cast_coe, Path.map_coe, Function.comp_apply, Diffeomorph.coe_compactSupportStage, hp]
 
 end TauCeti.SmoothTwoForm.IsSymplectic

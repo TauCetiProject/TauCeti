@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpLp
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty.Basic
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Function.Holder
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
@@ -16,7 +17,9 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 
 Conditional expectation is its own transpose under integral pairings: `∫ B f μ[g | m]` equals
 `∫ B μ[f | m] g` for every continuous bilinear map `B` and integrable `f` and `g`, whenever both
-pairings are integrable (`TauCeti.integral_bilin_condExp_right_eq_left`).
+pairings are integrable (`TauCeti.integral_bilin_condExp_right_eq_left`). For an integrable and
+essentially bounded scalar function `φ` this gives `∫ φ • μ[g | m] = ∫ μ[φ | m] • g` for every
+integrable `g` (`TauCeti.integral_smul_condExp`).
 
 On a finite measure space this gives the transpose identity for the operators on Bochner spaces at
 conjugate exponents (`TauCeti.integral_bilin_condExpLpCLM`). Scalar multiplication gives
@@ -25,6 +28,11 @@ transpose under the pairing between vector-valued and dual-valued Bochner spaces
 (`TauCeti.bochnerDualMap_condExpLpCLM`). This includes the endpoint exponents and does not require
 reflexivity of the fibre. Finite linear combinations of conditional differences can therefore be
 transposed without identifying the whole continuous dual of a Bochner space.
+
+On a measure space that is only σ-finite on the sub-σ-algebra, a possibly nonintegrable `f ∈ Lᵖ` and
+its relative conditional expectation have the same pairing with every class in `L^q(μ; X⋆)` that is
+represented by a field of functionals with orbits measurable for the sub-σ-algebra
+(`TauCeti.bochnerDualMap_apply_eq_of_isRelativeCondExp`).
 
 At the endpoint `(1, ∞)` the measure need only be σ-finite on the sub-σ-algebra: the conditional
 expectation on `L∞(μ; X⋆)` is the transpose of the conditional expectation on `L¹(μ; X)`
@@ -44,6 +52,19 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {Ω : Type*} {m m0 : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- **Scalar pairing of functions.** For an integrable function `g` and a scalar function `φ` which
+is integrable and essentially bounded, `∫ φ • μ[g | m] = ∫ μ[φ | m] • g`. -/
+theorem integral_smul_condExp {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedSpace 𝕜 F] {φ : Ω → 𝕜} {g : Ω → F} (hφ : Integrable φ μ)
+    (hφ' : MemLp φ ∞ μ) (hg : Integrable g μ) :
+    ∫ x, φ x • μ[g | m] x ∂μ = ∫ x, μ[φ | m] x • g x ∂μ := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp only [integral_of_not_completeSpace hF]
+  simpa only [ContinuousLinearMap.lsmul_apply] using
+    integral_bilin_condExp_right_eq_left (ContinuousLinearMap.lsmul ℝ 𝕜) (m := m) hφ hg
+      (integrable_condExp.smul_of_top_right hφ') (hg.smul_of_top_right (hφ'.condExp le_top))
 
 section Bilinear
 
@@ -97,6 +118,24 @@ theorem bochnerDualMap_condExpLpCLM [IsFiniteMeasure μ] {p q : ℝ≥0∞} [Fac
     ContinuousLinearMap.id_apply, ContinuousLinearMap.coe_restrictScalars'] using
     (integral_bilin_condExpLpCLM (𝕜 := 𝕜) (𝕜' := 𝕜)
       ((ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X)).bilinearRestrictScalars ℝ ℝ) g f).symm
+
+/-- **Conditioning a function paired with a measurable field of functionals.** Let the measure be
+σ-finite on the sub-σ-algebra `m`, let `p` and `q` be conjugate exponents, including the endpoints,
+and let `w ∈ L^q(μ; X⋆)` be represented by a field `φ` of functionals with strongly `m`-measurable
+orbits `ω ↦ φ ω x`. Then `∫ ⟪w, u⟫ = ∫ ⟪w, f⟫` whenever `u ∈ Lᵖ(μ; X)` is a relative conditional
+expectation of `f ∈ Lᵖ(μ; X)`. The field need not be measurable for the dual norm, and `f` need not
+be integrable. -/
+theorem bochnerDualMap_apply_eq_of_isRelativeCondExp {hm : m ≤ m0} [SigmaFinite (μ.trim hm)]
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p] {φ : Ω → StrongDual 𝕜 X}
+    (hφ : ∀ x, StronglyMeasurable[m] fun ω ↦ φ ω x) {w : Lp (StrongDual 𝕜 X) q μ}
+    (hw : w =ᵐ[μ] φ) {f u : Lp X p μ} (hu : IsRelativeCondExp hm μ f u) :
+    bochnerDualMap 𝕜 X μ p q w u = bochnerDualMap 𝕜 X μ p q w f := by
+  have h := hu.clm_apply_of_forall ((Lp.memLp f).sigmaIntegrable hm Fact.out)
+    (v := fun ω ↦ (φ ω).restrictScalars ℝ) hφ
+  rw [bochnerDualMap_apply_of_ae_eq hw .rfl, bochnerDualMap_apply_of_ae_eq hw .rfl]
+  simpa only [setIntegral_univ, ContinuousLinearMap.coe_restrictScalars'] using
+    h.setIntegral_eq_of_integrableOn MeasurableSet.univ
+      (((memLp_congr_ae hw).1 (Lp.memLp w)).integrable_apply (Lp.memLp f)).integrableOn
 
 /-- Conditional expectation on dual-valued `L∞` is the transpose of conditional expectation on
 vector-valued `L¹`, for a measure that is σ-finite on the sub-σ-algebra. -/

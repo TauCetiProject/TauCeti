@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
+import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Measure
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # The scaled Sobolev seminorm on a cell
@@ -87,5 +91,44 @@ theorem cellSeminorm_apply (i : Fin M.numCells) (u : W1p volume M.domainOpens p)
     M.cellSeminorm i u =
       (M.cell i).cellSeminorm (W1p.restrictL (M.cellOpen_le_domainOpens i) u) :=
   (rfl)
+
+/-- Bound the squared L² error on a cell, scaled by the inverse squared diameter, by
+splitting at any constant `c`. The scaled cell seminorm controls the Sobolev term. -/
+theorem lpNorm_sub_value_div_cellDiam_sq_le (i : Fin M.numCells)
+    (q : Lp ℝ 2 (volume.restrict M.domainOpens)) (u : W1p volume M.domainOpens 2) (c : ℝ) :
+    (lpNorm (q - W1p.value u : Lp ℝ 2 (volume.restrict M.domainOpens)) 2
+        (volume.restrict (M.cell i).closedInterior) / (M.cell i).cellDiam) ^ 2 ≤
+      2 * (((M.cell i).cellDiam ^ 2)⁻¹ *
+        (∫ x in (M.cell i).closedInterior, (q x - c) ^ 2) +
+        (M.cellSeminorm i (u - W1p.const c) / (M.cell i).cellDiam) ^ 2) := by
+  let K := M.cell i
+  let ν := volume.restrict K.closedInterior
+  have hq := (Lp.memLp q).mono_measure
+    ((Measure.restrict_mono_set volume (M.closedInterior_subset_domain i)).trans_eq
+      M.restrict_domainOpens.symm)
+  have : IsFiniteMeasure ν :=
+    isFiniteMeasure_restrict.mpr K.isCompact_closedInterior.measure_lt_top.ne
+  have hc : MemLp (fun _ ↦ c) 2 ν := memLp_const c
+  have he : lpNorm (⇑(W1p.value u) - fun _ ↦ c) 2 ν ≤ M.cellSeminorm i (u - W1p.const c) := by
+    rw [cellSeminorm_apply]
+    apply le_trans _ (K.norm_value_le_cellSeminorm _)
+    rw [Lp.norm_eq_lpNorm_of_ae_eq (W1p.value_restrictL_ae _ _), K.coe_cellOpen,
+      ← K.convex_closedInterior.restrict_eq_restrict_interior volume]
+    apply le_of_eq
+    apply lpNorm_congr_ae
+    apply M.ae_restrict_domainOpens_iff.mp _ i
+    rw [map_sub]
+    exact ((Lp.coeFn_sub _ _).trans (Filter.EventuallyEq.rfl.sub (W1p.value_const_ae c))).symm
+  have hf : lpNorm (⇑q - fun _ ↦ c) 2 ν ^ 2 = ∫ x in K.closedInterior, (q x - c) ^ 2 := by
+    simpa only [Nat.cast_ofNat, Pi.sub_apply, Real.norm_eq_abs, sq_abs] using
+      lpNorm_natCast_pow_eq_integral_norm_pow (hq.sub hc).aestronglyMeasurable (n := 2) two_ne_zero
+  rw [lpNorm_congr_ae (M.ae_restrict_domainOpens_iff.mp (Lp.coeFn_sub q (W1p.value u)) i)]
+  have ht := lpNorm_sub_le_lpNorm_sub_add_lpNorm_sub (h := ⇑(W1p.value u)) hq hc one_le_two
+  rw [lpNorm_sub_comm (fun _ ↦ c)] at ht
+  have h := div_le_div_of_nonneg_right (ht.trans (add_le_add_right he _)) K.cellDiam_nonneg
+  rw [add_div] at h
+  refine (pow_le_pow_left₀ (div_nonneg lpNorm_nonneg K.cellDiam_nonneg) h 2).trans
+    (add_sq_le.trans_eq ?_)
+  rw [div_pow, hf, inv_mul_eq_div]
 
 end TauCeti.SimplicialMesh
