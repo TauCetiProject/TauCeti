@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Category.Preorder
 import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.Algebra.Homology.ShortComplex.Ab
+import TauCeti.Algebra.Category.Grp.CommSq
 
 /-!
 # Mayer–Vietoris exactness for preorder functors
@@ -122,13 +123,9 @@ theorem shortExact_map_commSq_shortComplex'_iff {P : Type v} [Preorder P]
     intro h
     have hinj : Function.Injective S.f := (AddCommGrpCat.mono_iff_injective S.f).mp h.mono_f
     have hsurj : Function.Surjective S.g := (AddCommGrpCat.epi_iff_surjective S.g).mp h.epi_g
-    have hexact := (ShortComplex.ab_exact_iff S).mp h.exact
     refine ⟨fun x hx₁ hx₂ ↦ hinj (he_inj ?_), fun x y hxy ↦ ?_, fun z ↦ ?_⟩
     · rw [hf_eq, hx₁, hx₂, map_zero, map_zero, Prod.mk_zero_zero]
-    · obtain ⟨f, hfx⟩ := hexact (e.inv (x, y)) (by rw [hg_eq]; exact sub_eq_zero.mpr hxy)
-      have hpair : (F.map l₁.hom f, F.map l₂.hom f) = (x, y) := by
-        rw [← hf_eq, hfx, ← ConcreteCategory.comp_apply, Iso.inv_hom_id, ConcreteCategory.id_apply]
-      exact ⟨f, congrArg _root_.Prod.fst hpair, congrArg _root_.Prod.snd hpair⟩
+    · exact CommSq.exists_eq_of_exact_shortComplex' h.exact x y hxy
     · obtain ⟨w, rfl⟩ := hsurj z
       obtain ⟨⟨x, y⟩, rfl⟩ := he_surj w
       exact ⟨x, y, hg_eq (x, y)⟩
