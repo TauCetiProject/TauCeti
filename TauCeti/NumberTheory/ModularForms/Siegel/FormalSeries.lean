@@ -21,11 +21,11 @@ variables and `ρ_d` is the `d`-th symmetric power of the standard action of `2 
 `R²`, acting trivially on `M`.
 
 A **formal Siegel series** is any such coefficient function; it need not be the expansion of a
-form. They form a submodule of all coefficient functions, on which formal Hecke operators at `p`
-are defined by reindexing and transporting coefficients. The coefficient action is defined for
-all integral `2 × 2` matrices, not only invertible ones, because those operators transport
-coefficients by matrices of determinant `p`. No hypothesis on `M` is made: torsion coefficient
-modules such as `R/ϖᵐ` and `K/R` are allowed.
+form. They form a submodule of all coefficient functions. This submodule is meant as the domain of
+formal Hecke operators at `p`, which reindex and transport coefficients; those operators are not
+defined here. The coefficient action is defined for all integral `2 × 2` matrices, not only
+invertible ones, because those operators transport coefficients by matrices of determinant `p`.
+No hypothesis on `M` is made: torsion coefficient modules such as `R/ϖᵐ` and `K/R` are allowed.
 
 ## Main definitions
 
@@ -194,7 +194,7 @@ theorem formalSeries_anti {Γ' : Subgroup SL(2, ℤ)} (h : Γ' ≤ Γ) :
   fun _ hf ↦ ⟨hf.1, fun γ hγ ↦ hf.2 γ (h hγ)⟩
 
 /-- Enlarging the denominator bound by divisibility enlarges the module of formal series. -/
-theorem formalSeries_mono {E : ℕ+} (h : (D : ℕ) ∣ (E : ℕ)) :
+theorem formalSeries_le {E : ℕ+} (h : (D : ℕ) ∣ (E : ℕ)) :
     formalSeries R M d D Γ ≤ formalSeries R M d E Γ :=
   fun _ hf ↦ ⟨fun Q hQ ↦ hf.1 Q fun hDQ ↦ hQ (fourierIndices_le h hDQ), hf.2⟩
 
@@ -232,17 +232,13 @@ theorem coeff_normalizedAction {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (Q : BinaryQu
   F.property.2 γ hγ Q
 
 /-- **Formal series are determined by their coefficients at the Fourier indices.** -/
+@[ext]
 theorem formalSeries_ext {F G : formalSeries R M d D Γ}
     (h : ∀ Q ∈ fourierIndices D, coeff Q F = coeff Q G) : F = G := by
   refine Subtype.ext (funext fun Q ↦ ?_)
   by_cases hQ : Q ∈ fourierIndices D
   · exact h Q hQ
   · rw [← coeff_apply, ← coeff_apply, coeff_eq_zero_of_notMem hQ, coeff_eq_zero_of_notMem hQ]
-
-/-- Two formal series are equal exactly when their coefficients agree at every Fourier index. -/
-theorem formalSeries_ext_iff {F G : formalSeries R M d D Γ} :
-    F = G ↔ ∀ Q ∈ fourierIndices D, coeff Q F = coeff Q G :=
-  ⟨fun h _ _ ↦ h ▸ rfl, formalSeries_ext⟩
 
 /-- **Zero extension of covariant coefficients.** The zero extension of a function on the Fourier
 indices is a formal series exactly when the function is covariant under `Γ` on the indices, which
