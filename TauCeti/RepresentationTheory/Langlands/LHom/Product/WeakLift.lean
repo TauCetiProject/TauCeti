@@ -100,12 +100,19 @@ variable
   {π : ∀ i, Representation ℂ (GL (Fin (n i)) (FiniteAdeleRing O F)) (V i)}
   {P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V'}
 
+/-- A weak lift of a family along `β` is a weak lift, in the sense of `IsWeakLiftOf`, along the
+matrix part of `β` for the families of Satake parameters of the `π i`. -/
+theorem isPiWeakLift_iff_isWeakLiftOf :
+    β.IsPiWeakLift Φ π P ↔ IsWeakLiftOf β.piGeneralLinearHom Φ
+      (fun v t ↦ ∀ i, (π i).HasSatakeParameterAt v (t i)) P :=
+  .rfl
+
 /-- The definition of a weak lift of a family. -/
 theorem isPiWeakLift_iff :
     β.IsPiWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t : ∀ i, GL (Fin (n i)) ℂ,
       (∀ i, (π i).HasSatakeParameterAt v (t i)) ∧
         ∀ w ∈ Φ v, P.HasSatakeParameterAt v (β.piGeneralLinearHom (t, w)) :=
-  isWeakLiftOf_iff
+  isPiWeakLift_iff_isWeakLiftOf.trans isWeakLiftOf_iff
 
 /-- **The choice of the Satake parameters does not matter**: `P` is a weak lift of the family `π`
 exactly if every `π i` has Satake parameters at almost all places and, at almost all places, every
@@ -115,7 +122,8 @@ theorem isPiWeakLift_iff_forall :
       ∀ᶠ v in cofinite, ∀ t : ∀ i, GL (Fin (n i)) ℂ, (∀ i, (π i).HasSatakeParameterAt v (t i)) →
         ∀ w ∈ Φ v, P.HasSatakeParameterAt v (β.piGeneralLinearHom (t, w)) := by
   simp only [← eventually_all, Classical.skolem]
-  exact isWeakLiftOf_iff_forall fun _ _ _ ht ht' ↦ Pi.isConj_iff.2 fun i ↦ (ht i).isConj (ht' i)
+  exact isPiWeakLift_iff_isWeakLiftOf.trans <| isWeakLiftOf_iff_forall <| .of_forall
+    fun _ _ _ ht ht' ↦ Pi.isConj_iff.2 fun i ↦ (ht i).isConj (ht' i)
 
 /-- If `t v i` is a Satake parameter of `π i` at almost all places `v`, then `P` is a weak lift of
 the family exactly if the `β(t v, w)` are Satake parameters of `P` at almost all places. -/
@@ -130,14 +138,14 @@ theorem isPiWeakLift_iff_of_eventually {t : HeightOneSpectrum O → ∀ i, GL (F
 /-- **Weak lifts of a family depend only on the conjugacy classes of the Frobenius elements.** -/
 theorem IsPiWeakLift.of_isConj (h : β.IsPiWeakLift Φ π P)
     (hΦ : ∀ᶠ v in cofinite, ∀ w' ∈ Φ' v, ∃ w ∈ Φ v, IsConj w w') : β.IsPiWeakLift Φ' π P :=
-  IsWeakLiftOf.of_isConj h hΦ
+  isPiWeakLift_iff_isWeakLiftOf.2 <| (isPiWeakLift_iff_isWeakLiftOf.1 h).of_isConj hΦ
 
 /-- A weak lift of a family has Satake parameters at almost all places, if there are Frobenius
 elements at almost all places. -/
 theorem IsPiWeakLift.eventually_exists_hasSatakeParameterAt (h : β.IsPiWeakLift Φ π P)
     (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
     ∀ᶠ v in cofinite, ∃ s, P.HasSatakeParameterAt v s :=
-  IsWeakLiftOf.eventually_exists_hasSatakeParameterAt h hΦ
+  (isPiWeakLift_iff_isWeakLiftOf.1 h).eventually_exists_hasSatakeParameterAt hΦ
 
 /-- **Weak lifts of a family are unique at almost all places**, if there are Frobenius elements at
 almost all places. -/
@@ -148,7 +156,8 @@ theorem IsPiWeakLift.eventually_isConj
     ∀ᶠ v in cofinite, ∀ s s', P.HasSatakeParameterAt v s → P'.HasSatakeParameterAt v s' →
       IsConj s s' :=
   IsWeakLiftOf.eventually_isConj
-    (fun _ _ _ ht ht' ↦ Pi.isConj_iff.2 fun i ↦ (ht i).isConj (ht' i)) h h' hΦ
+    (.of_forall fun _ _ _ ht ht' ↦ Pi.isConj_iff.2 fun i ↦ (ht i).isConj (ht' i))
+    (isPiWeakLift_iff_isWeakLiftOf.1 h) (isPiWeakLift_iff_isWeakLiftOf.1 h') hΦ
 
 /-- **Weak lifts of a family are invariant under isomorphism** of the representations. -/
 theorem isPiWeakLift_congr {U : ι → Type*} [∀ i, AddCommGroup (U i)] [∀ i, Module ℂ (U i)]
@@ -165,15 +174,17 @@ point of `GL_m`. -/
 theorem isPiWeakLift_smul_iff
     [SeparatelyContinuousMul (LGroup (1 : W →* Aut (coordinateHopfAlgebra ℂ m)) ℂ)]
     (g : WithConv (coordinateHopfAlgebra ℂ m →ₐ[ℂ] ℂ)) :
-    (g • β).IsPiWeakLift Φ π P ↔ β.IsPiWeakLift Φ π P :=
-  (isWeakLiftOf_congr_isConj fun x ↦
+    (g • β).IsPiWeakLift Φ π P ↔ β.IsPiWeakLift Φ π P := by
+  simp only [isPiWeakLift_iff_isWeakLiftOf]
+  exact (isWeakLiftOf_congr_isConj fun x ↦
     isConj_iff.2 ⟨_, (β.piGeneralLinearHom_smul_apply g x).symm⟩).symm
 
 /-- A weak lift along `ψ` of a weak lift of a family along `β` is a weak lift of the family along
 `ψ ∘ β`. -/
 theorem IsWeakLift.comp_isPiWeakLift {Q : Representation ℂ (GL (Fin l) (FiniteAdeleRing O F)) V''}
     (hψ : ψ.IsWeakLift Φ P Q) (hβ : β.IsPiWeakLift Φ π P) : (ψ.comp β).IsPiWeakLift Φ π Q := by
-  simpa [isPiWeakLift_iff, isWeakLiftOf_iff] using hψ.comp_isWeakLiftOf hβ
+  simpa [isPiWeakLift_iff_isWeakLiftOf, isWeakLiftOf_iff] using
+    hψ.comp_isWeakLiftOf (isPiWeakLift_iff_isWeakLiftOf.1 hβ)
 
 /-! ### Lifts along composites with products -/
 
