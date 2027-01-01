@@ -45,6 +45,7 @@ hierarchy `V_ α`.
 * `ZFSet.not_isOrdinal_pair`: no Kuratowski ordered pair is a von Neumann ordinal.
 * `ZFSet.IsOrdinal.toZFSet_mem_iff_lt_rank`: a von Neumann ordinal belongs to a von Neumann
   ordinal exactly when its ordinal is strictly below the rank.
+* `ZFSet.exists_injective_of_small`: a `u`-small type injects into the universe `ZFSet.{u}`.
 * `ZFSet.isOrdinal_sUnion`: the union of a set of von Neumann ordinals is a von Neumann ordinal.
 * `ZFSet.existsUnique_least_isOrdinal`: every nonempty collection of von Neumann ordinals has a
   unique least element for membership.
@@ -52,7 +53,7 @@ hierarchy `V_ α`.
 
 public section
 
-universe u
+universe u v
 
 open Ordinal
 
@@ -234,6 +235,14 @@ theorem IsOrdinal.toZFSet_mem_iff_lt_rank {x : ZFSet.{u}} (hx : x.IsOrdinal)
     {γ : Ordinal.{u}} : γ.toZFSet ∈ x ↔ γ < x.rank := by
   conv_lhs => rw [← hx.toZFSet_rank_eq]
   exact Ordinal.toZFSet_mem_toZFSet_iff
+
+/-- A `u`-small type injects into the universe of sets `ZFSet.{u}`: its elements can be indexed by
+distinct von Neumann ordinals. -/
+theorem exists_injective_of_small (I : Type v) [Small.{u} I] :
+    ∃ e : I → ZFSet.{u}, Function.Injective e :=
+  ⟨fun i ↦ (embeddingToCardinal (equivShrink.{u} I i)).ord.toZFSet,
+    Ordinal.toZFSet_injective.comp <| Cardinal.ord_injective.comp <|
+      embeddingToCardinal.injective.comp (equivShrink I).injective⟩
 
 /-- The union of a set of von Neumann ordinals is a von Neumann ordinal. -/
 theorem isOrdinal_sUnion {x : ZFSet.{u}} (hx : ∀ y ∈ x, y.IsOrdinal) : (⋃₀ x).IsOrdinal :=
