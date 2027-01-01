@@ -307,7 +307,7 @@ This is the internal analogue of `TauCeti.SecondOrderArithmetic.IsExtendable` fo
 def IsExtendable (T : CodedSet M) (s : N) : Prop :=
   ∀ k : N, ∃ t ∈ T, L2.IsSeqPrefix s t ∧ ∃ l : N, L2.IsSeqCode t l ∧ L2.le k l
 
-theorem isExtendable_iff (T : CodedSet M) (s : N) :
+theorem isExtendable_def (T : CodedSet M) (s : N) :
     T.IsExtendable s ↔
       ∀ k : N, ∃ t ∈ T, L2.IsSeqPrefix s t ∧ ∃ l : N, L2.IsSeqCode t l ∧ L2.le k l :=
   (Iff.rfl)

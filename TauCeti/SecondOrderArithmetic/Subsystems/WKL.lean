@@ -221,12 +221,12 @@ private theorem exists_extendsSeq_of_isExtendable (hM : M ⊨ RCA0) {T F : Coded
     (Xs := ![F]) b fun j _ => by
       obtain ⟨v, hv, -⟩ := L2.existsUnique_extendsSeq hB hI hsl j
       have hnv : ¬ T.IsExtendable v := fun h => hcon ⟨j, v, hv, h⟩
-      simp only [CodedSet.isExtendable_iff, not_forall] at hnv
+      simp only [CodedSet.isExtendable_def, not_forall] at hnv
       obtain ⟨k, hk⟩ := hnv
       exact ⟨k, (hψ j k).mpr ⟨v, hv, fun h => hk ((hF v k).mp h)⟩⟩
   -- An extension `t` of `s` of length at least `w + (l + 1)` passes through some successor.
   obtain ⟨t, ht, hst, L, htL, hle⟩ :=
-    (CodedSet.isExtendable_iff T s).mp hs (L2.add w (L2.add l L2.one))
+    (CodedSet.isExtendable_def T s).mp hs (L2.add w (L2.add l L2.one))
   have hlL : L2.lt l L := L2.lt_of_lt_of_le hB hI0
     (L2.lt_of_lt_of_le hB hI0 (L2.lt_add_one hB l) (L2.le_add_left hB hI0 _ _)) hle
   obtain ⟨j, hj, -⟩ := htL.existsUnique_seqAt hB hI0 hlL
@@ -250,7 +250,7 @@ theorem _root_.TauCeti.SecondOrder.CodedSet.exists_extendableSet
   obtain ⟨E, hE⟩ := (M.satisfies_caInstance φ).mp (models_arithCA_iff.mp hA 0 1 φ hφ)
     Fin.elim0 ![T]
   refine ⟨E, fun s => (hE s).trans ?_⟩
-  simp [φ, CodedSet.isExtendable_iff, L2.realize_isSeqPrefixFormula hB hI,
+  simp [φ, CodedSet.isExtendable_def, L2.realize_isSeqPrefixFormula hB hI,
     L2.realize_isSeqCodeFormula hB hI, Fin.snoc, and_assoc]
 
 /-- A node `s` lies on the leftmost path through the nodes in `E`: `s ∈ E`, and wherever `s` has
