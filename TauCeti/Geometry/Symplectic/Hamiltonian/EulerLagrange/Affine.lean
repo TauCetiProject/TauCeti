@@ -79,7 +79,7 @@ theorem linearLagrangianEnergy_affineLagrangian (x : E × E) :
   exact sub_sub_cancel _ _
 
 /-- The energy descends despite the undetermined velocity. -/
-theorem linearLagrangianEnergy_affineLagrangian_factorsThrough :
+theorem factorsThrough_linearLagrangianEnergy_affineLagrangian :
     Function.FactorsThrough (linearLagrangianEnergy (affineLagrangian α U))
       (linearLegendreMap (affineLagrangian α U)) := by
   intro x y h
@@ -89,7 +89,7 @@ theorem linearLagrangianEnergy_affineLagrangian_factorsThrough :
 /-- The Hamiltonian on the graph of the one-form is the potential. -/
 theorem legendreImageHamiltonian_affineLagrangian
     (z : range (linearLegendreMap (affineLagrangian α U))) :
-    legendreImageHamiltonian (linearLagrangianEnergy_affineLagrangian_factorsThrough α U) z =
+    legendreImageHamiltonian (factorsThrough_linearLagrangianEnergy_affineLagrangian α U) z =
       U z.val.1 := by
   obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
   rw [legendreImageHamiltonian_rangeFactorization, linearLagrangianEnergy_affineLagrangian,
@@ -135,15 +135,15 @@ theorem linearLegendreMap_diracLagrangian (U : S → ℝ) (x : S × S) :
   linearLegendreMap_affineLagrangian diracMomentum U x
 
 /-- The real Dirac energy is independent of the time velocity on each momentum fibre. -/
-theorem linearLagrangianEnergy_diracLagrangian_factorsThrough (U : S → ℝ) :
+theorem factorsThrough_linearLagrangianEnergy_diracLagrangian (U : S → ℝ) :
     Function.FactorsThrough (linearLagrangianEnergy (diracLagrangian U))
       (linearLegendreMap (diracLagrangian U)) :=
-  linearLagrangianEnergy_affineLagrangian_factorsThrough diracMomentum U
+  factorsThrough_linearLagrangianEnergy_affineLagrangian diracMomentum U
 
 /-- On the primary constraint set only the velocity-independent potential remains. -/
 theorem legendreImageHamiltonian_diracLagrangian (U : S → ℝ)
     (z : range (linearLegendreMap (diracLagrangian U))) :
-    legendreImageHamiltonian (linearLagrangianEnergy_diracLagrangian_factorsThrough U) z =
+    legendreImageHamiltonian (factorsThrough_linearLagrangianEnergy_diracLagrangian U) z =
       U z.val.1 :=
   legendreImageHamiltonian_affineLagrangian diracMomentum U z
 

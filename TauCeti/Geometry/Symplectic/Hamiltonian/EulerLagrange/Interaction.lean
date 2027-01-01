@@ -76,7 +76,7 @@ theorem linearLagrangianEnergy_add_comp_fst (L : E × E → ℝ) (U : E → ℝ)
     linearLegendreMap_add_comp_fst, sub_add_eq_sub_sub]
 
 /-- The interaction preserves and reflects single-valuedness on the constraint set. -/
-theorem linearLagrangianEnergy_add_comp_fst_factorsThrough_iff (L : E × E → ℝ) (U : E → ℝ) :
+theorem factorsThrough_linearLagrangianEnergy_add_comp_fst_iff (L : E × E → ℝ) (U : E → ℝ) :
     Function.FactorsThrough (linearLagrangianEnergy (fun x ↦ L x + U x.1))
         (linearLegendreMap (fun x ↦ L x + U x.1)) ↔
       Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L) := by
@@ -96,7 +96,7 @@ Lagrangian interaction. This also holds for a singular kinetic term. -/
 theorem legendreImageHamiltonian_add_comp_fst
     (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L))
     (U : E → ℝ) (z : range (linearLegendreMap L)) :
-    legendreImageHamiltonian ((linearLagrangianEnergy_add_comp_fst_factorsThrough_iff L U).mpr h)
+    legendreImageHamiltonian ((factorsThrough_linearLagrangianEnergy_add_comp_fst_iff L U).mpr h)
       ⟨z.val, by rw [linearLegendreMap_add_comp_fst]; exact z.property⟩ =
       legendreImageHamiltonian h z - U z.val.1 := by
   obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
@@ -123,7 +123,7 @@ theorem integrable_legendreImageHamiltonian_add_comp_fst
     (h₀ : Integrable (fun x ↦ legendreImageHamiltonian (h x) (z x)) μ)
     (hU : Integrable (fun x ↦ U x (z x).val.1) μ) :
     Integrable (fun x ↦ legendreImageHamiltonian
-      ((linearLagrangianEnergy_add_comp_fst_factorsThrough_iff (L x) (U x)).mpr (h x))
+      ((factorsThrough_linearLagrangianEnergy_add_comp_fst_iff (L x) (U x)).mpr (h x))
       ⟨(z x).val, by rw [linearLegendreMap_add_comp_fst]; exact (z x).property⟩) μ := by
   refine (h₀.sub hU).congr (.of_forall fun x ↦ ?_)
   exact (legendreImageHamiltonian_add_comp_fst (h x) (U x) (z x)).symm
@@ -134,7 +134,7 @@ theorem integral_legendreImageHamiltonian_add_comp_fst
     (h₀ : Integrable (fun x ↦ legendreImageHamiltonian (h x) (z x)) μ)
     (hU : Integrable (fun x ↦ U x (z x).val.1) μ) :
     (∫ x, legendreImageHamiltonian
-      ((linearLagrangianEnergy_add_comp_fst_factorsThrough_iff (L x) (U x)).mpr (h x))
+      ((factorsThrough_linearLagrangianEnergy_add_comp_fst_iff (L x) (U x)).mpr (h x))
       ⟨(z x).val, by rw [linearLegendreMap_add_comp_fst]; exact (z x).property⟩ ∂μ) =
       (∫ x, legendreImageHamiltonian (h x) (z x) ∂μ) - ∫ x, U x (z x).val.1 ∂μ := by
   refine (integral_congr_ae (.of_forall fun x ↦ ?_)).trans (integral_sub h₀ hU)

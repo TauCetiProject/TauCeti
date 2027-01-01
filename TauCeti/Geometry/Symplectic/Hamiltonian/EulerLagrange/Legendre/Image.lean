@@ -18,7 +18,7 @@ the primary constraint set precisely when it is constant on the fibres of the Le
 
 * `TauCeti.legendreImageHamiltonian` has domain `Set.range (linearLegendreMap L)`. It agrees with
   `TauCeti.legendreHamiltonian` for every choice of a velocity solving the momentum equation.
-* `TauCeti.linearLagrangianEnergy_factorsThrough_of_convex` gives a sufficient condition.
+* `TauCeti.factorsThrough_linearLagrangianEnergy_of_convex` gives a sufficient condition.
   On a convex velocity fibre the derivative of the Lagrangian is the fixed momentum, so the
   mean value inequality makes the energy constant there.
 
@@ -35,15 +35,6 @@ open Set
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The energy of a first-order Lagrangian on a linear configuration space, before passing
-to the Legendre image. -/
-def linearLagrangianEnergy (L : E × E → ℝ) (x : E × E) : ℝ :=
-  (linearLegendreMap L x).2 x.2 - L x
-
-theorem linearLagrangianEnergy_apply (L : E × E → ℝ) (x : E × E) :
-    linearLagrangianEnergy L x = (linearLegendreMap L x).2 x.2 - L x :=
-  (rfl)
 
 variable {L : E × E → ℝ}
 
@@ -108,7 +99,7 @@ theorem legendreImageHamiltonian_eq_legendreHamiltonian
 /-- If the velocities giving a fixed momentum form a convex set, differentiability in the
 velocity suffices for the energy to descend. Neither a velocity Hessian nor an inverse of
 the Legendre map is required. -/
-theorem linearLagrangianEnergy_factorsThrough_of_convex
+theorem factorsThrough_linearLagrangianEnergy_of_convex
     (hd : ∀ q, Differentiable ℝ fun v ↦ L (q, v))
     (hc : ∀ q p, Convex ℝ {v | (linearLegendreMap L (q, v)).2 = p}) :
     Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L) := by
@@ -128,5 +119,18 @@ theorem linearLagrangianEnergy_factorsThrough_of_convex
   rw [linearLagrangianEnergy_apply, linearLagrangianEnergy_apply, hu, hv]
   dsimp only
   linarith
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- The momentum norm recovers the kinetic energy times twice the mass. The identity
+holds on the whole Legendre image with no completeness or nonzero mass assumption. -/
+theorem norm_sq_eq_mul_legendreImageHamiltonian_kinetic_sub_potential
+    (m : ℝ) (U : F → ℝ) (z : range (linearLegendreMap (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1))) :
+    ‖z.val.2‖ ^ 2 = 2 * m *
+      (legendreImageHamiltonian
+        (factorsThrough_linearLagrangianEnergy_kinetic_sub_potential m U) z - U z.val.1) := by
+  obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
+  rw [legendreImageHamiltonian_rangeFactorization, subtypeVal_rangeFactorization,
+    linearLegendreMap_fst, norm_sq_linearLegendreMap_kinetic_sub_potential]
 
 end TauCeti

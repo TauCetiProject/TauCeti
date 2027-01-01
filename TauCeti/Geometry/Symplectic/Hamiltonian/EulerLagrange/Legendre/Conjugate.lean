@@ -68,7 +68,7 @@ theorem mem_range_linearLegendreMap_iff_exists_isMaxOn
 
 /-- A Lagrangian convex and differentiable in the velocity has a single-valued Hamiltonian
 on its Legendre image. Strict convexity is unnecessary. -/
-theorem linearLagrangianEnergy_factorsThrough_of_convexOn
+theorem factorsThrough_linearLagrangianEnergy_of_convexOn
     (hc : ∀ q, ConvexOn ℝ univ fun w ↦ L (q, w))
     (hd : ∀ q, Differentiable ℝ fun w ↦ L (q, w)) :
     FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L) := by

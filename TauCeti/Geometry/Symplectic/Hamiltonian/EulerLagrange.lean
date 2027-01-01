@@ -102,6 +102,7 @@ potential `U` on an inner product space, the momentum is `m ⟪v, ·⟫`, the ve
 ## Main definitions
 
 * `TauCeti.linearLegendreMap L`: the Legendre map `(q, v) ↦ (q, ∂_v L(q, v))`.
+* `TauCeti.linearLagrangianEnergy L`: the energy `(q, v) ↦ ∂_v L(q, v)(v) - L(q, v)`.
 * `TauCeti.legendreHamiltonian L w`: the Hamiltonian `(q, p) ↦ p(w(q, p)) - L(q, w(q, p))`.
 
 ## References
@@ -152,6 +153,15 @@ theorem _root_.Filter.EventuallyEq.linearLegendreMap_snd_apply_sub {L₁ L₂ : 
     (fun y ↦ (linearLegendreMap L₁ y).2 y.2 - L₁ y) =ᶠ[𝓝 x]
       fun y ↦ (linearLegendreMap L₂ y).2 y.2 - L₂ y :=
   (h.linearLegendreMap.and h).mono fun y hy ↦ by dsimp only; rw [hy.1, hy.2]
+
+/-- The energy of a first-order Lagrangian on a linear configuration space, before passing
+to the Legendre image. -/
+noncomputable def linearLagrangianEnergy (L : E × E → ℝ) (x : E × E) : ℝ :=
+  (linearLegendreMap L x).2 x.2 - L x
+
+theorem linearLagrangianEnergy_apply (L : E × E → ℝ) (x : E × E) :
+    linearLagrangianEnergy L x = (linearLegendreMap L x).2 x.2 - L x :=
+  (rfl)
 
 /-- The **Hamiltonian** of a Lagrangian `L`, given a map `w` solving the momentum for the velocity:
 `H(q, p) = p(w(q, p)) - L(q, w(q, p))`. When `∂_v L(q, w(q, p)) = p`, this is the energy of `L`
@@ -482,6 +492,40 @@ theorem linearLegendreMap_kinetic_sub_potential (m : ℝ) (U : F → ℝ) (x : F
     (((hasStrictFDerivAt_norm_sq x.2).hasFDerivAt.const_mul (m / 2)).sub_const (U x.1)).fderiv]
   ext u
   simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
+  ring
+
+/-- The Lagrangian energy of a quadratic kinetic term includes the potential with
+positive sign, even if the mass is zero or negative. -/
+theorem linearLagrangianEnergy_kinetic_sub_potential (m : ℝ) (U : F → ℝ) (x : F × F) :
+    linearLagrangianEnergy (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1) x =
+      m / 2 * ‖x.2‖ ^ 2 + U x.1 := by
+  rw [linearLagrangianEnergy_apply, linearLegendreMap_kinetic_sub_potential]
+  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, real_inner_self_eq_norm_sq]
+  ring
+
+/-- The energy of `L(q, v) = (m / 2) ‖v‖² - U(q)` is constant on the fibres of the
+Legendre map for every real mass `m` and potential `U`, including when `m = 0`. -/
+theorem factorsThrough_linearLagrangianEnergy_kinetic_sub_potential (m : ℝ) (U : F → ℝ) :
+    Function.FactorsThrough (linearLagrangianEnergy (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1))
+      (linearLegendreMap (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1)) := by
+  intro x y h
+  rw [linearLegendreMap_kinetic_sub_potential, linearLegendreMap_kinetic_sub_potential,
+    Prod.mk.injEq] at h
+  rw [linearLagrangianEnergy_kinetic_sub_potential, linearLagrangianEnergy_kinetic_sub_potential,
+    h.1]
+  by_cases hm : m = 0
+  · simp [hm]
+  have he := congrArg norm ((smul_right_inj hm).mp h.2)
+  rw [innerSL_apply_norm, innerSL_apply_norm] at he
+  rw [he]
+
+/-- The quadratic momentum norm identity before passing to the Legendre image. -/
+theorem norm_sq_linearLegendreMap_kinetic_sub_potential (m : ℝ) (U : F → ℝ) (x : F × F) :
+    ‖(linearLegendreMap (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1) x).2‖ ^ 2 =
+      2 * m * (linearLagrangianEnergy (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1) x - U x.1) := by
+  rw [linearLegendreMap_kinetic_sub_potential, linearLagrangianEnergy_kinetic_sub_potential]
+  simp only [add_sub_cancel_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs,
+    innerSL_apply_norm]
   ring
 
 variable [CompleteSpace F]
