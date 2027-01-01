@@ -31,9 +31,9 @@ orthogonal–symmetric polar example of the Cartan datum. For it:
   (`TauCeti.FiniteCartanMatrixModel.generalLinear_cartanInvolution_apply`).
 
 The realification is a global matrix-cover model of `GL(n, 𝕜)` for `𝕜 = ℝ` or `ℂ` and any finite
-index type `n` (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify`). Its covering homomorphism is
-injective (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify_ker`), its compact subgroup is the
-unitary group (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify_compactSubgroup`), and its
+index type `n` (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify`). Its covering homomorphism
+is injective (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify_ker`), its compact subgroup is
+the unitary group (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify_compactSubgroup`), and its
 Cartan automorphism is the conjugate transpose-inverse
 (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify_cartanInvolution_apply`).
 
