@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.DerivedHom
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.RepresentationTheory.Smooth.Grothendieck
+public import TauCeti.RepresentationTheory.Smooth.Invariants.CompactOpen
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
@@ -119,13 +120,13 @@ noncomputable def derivedInvariantsOfLE (h : K ≤ L) :
     derivedInvariants.{w, w'} L hL ⟶ derivedInvariants K hK :=
   have := preservesFiniteColimits_invariantsFunctor.{w} K hK
   have := preservesFiniteColimits_invariantsFunctor.{w} L hL
-  NatTrans.mapDerivedCategory (invariantsFunctorOfLE h)
+  NatTrans.mapDerivedCategory (invariantsInclusion A h)
 
 /-- The map `X^K ⟶ X^K` for `K ≤ K` is the identity. -/
 @[simp]
 theorem derivedInvariantsOfLE_refl : derivedInvariantsOfLE.{w, w'} hK hK le_rfl = 𝟙 _ := by
   have := preservesFiniteColimits_invariantsFunctor.{w} K hK
-  exact (congrArg NatTrans.mapDerivedCategory (invariantsFunctorOfLE_refl K)).trans
+  exact (congrArg NatTrans.mapDerivedCategory (invariantsInclusion_refl A K)).trans
     NatTrans.mapDerivedCategory_id
 
 /-- The maps `X^M ⟶ X^L ⟶ X^K` for `K ≤ L ≤ M` compose. -/
@@ -137,7 +138,7 @@ theorem derivedInvariantsOfLE_comp_derivedInvariantsOfLE (h : K ≤ L) (h' : L �
   have := preservesFiniteColimits_invariantsFunctor.{w} L hL
   have := preservesFiniteColimits_invariantsFunctor.{w} M hM
   exact (NatTrans.mapDerivedCategory_comp _ _).symm.trans
-    (congrArg NatTrans.mapDerivedCategory (invariantsFunctorOfLE_comp_invariantsFunctorOfLE h h'))
+    (congrArg NatTrans.mapDerivedCategory (invariantsInclusion_comp A h' h))
 
 end OfLE
 

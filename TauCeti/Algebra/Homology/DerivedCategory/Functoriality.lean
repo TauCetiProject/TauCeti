@@ -182,7 +182,8 @@ lemma mapDerivedCategory_app_Qh_obj_comp_mapDerivedCategoryFactorsh_hom_app {F G
         (G.mapHomotopyCategoryFactors (.up ℤ)).inv.app K =
       (F.mapHomotopyCategoryFactors (.up ℤ)).inv.app K ≫
         (NatTrans.mapHomotopyCategory τ (.up ℤ)).app ((HomotopyCategory.quotient C₁ _).obj K) := by
-    -- The comparison isomorphisms are identities by definition.
+    rw [Functor.mapHomotopyCategoryFactors_inv_app, Functor.mapHomotopyCategoryFactors_inv_app,
+      mapHomotopyCategory_app_quotient_obj]
     exact (Category.comp_id _).trans (Category.id_comp _).symm
   rw [Functor.mapDerivedCategoryFactorsh_hom_app, Functor.mapDerivedCategoryFactorsh_hom_app,
     ← NatTrans.naturality_assoc, NatTrans.mapDerivedCategory_app_Q_obj_assoc,

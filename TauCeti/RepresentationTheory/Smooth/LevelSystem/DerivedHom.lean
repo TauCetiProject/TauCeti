@@ -30,7 +30,8 @@ Suppose that the tower has a transfer in the derived category, such as the pullb
 compactly supported cohomology. Then `RHom(F_K, M) ≅ X(M)^K` for every level `K` of pro-order
 invertible in `A`, for example for open pro-`p` subgroups if `p` is invertible in `A`. Under these
 isomorphisms the transition maps of the tower become the inclusions `X(M)^L ⟶ X(M)^K`. If the `F_K`
-are compact objects of the derived category of smooth representations of `J`, and `ρ` has perfect
+are compact objects of the derived category of smooth representations of `J`, every open subgroup
+of `J` contains a compact open subgroup of pro-order invertible in `A`, and `ρ` has perfect
 invariants, it follows that `X(ρ)` has perfect invariants.
 
 ## Main definitions
@@ -50,8 +51,9 @@ invariants, it follows that `X(ρ)` has perfect invariants.
 * `TauCeti.LevelSystem.hasPerfectInvariants_derivedHomColimit_obj_iff`: `X(M)` has perfect
   invariants exactly when `RHom(F_K, M)` is perfect for all `K` of invertible pro-order.
 * `TauCeti.LevelSystem.hasPerfectInvariants_derivedHomColimit_obj`: if the tower consists of compact
-  objects of the derived category of smooth representations of `J`, then `X` preserves complexes
-  with perfect invariants.
+  objects of the derived category of smooth representations of `J`, and every open subgroup of `J`
+  contains a compact open subgroup of pro-order invertible in `A`, then `X` preserves complexes with
+  perfect invariants.
 
 ## References
 
@@ -126,16 +128,16 @@ theorem derivedHomToInvariants_comp_derivedInvariantsOfLE {K L : CompactOpenSubg
           (SmoothRep.invariantsFunctor A L.toSubgroup)).inv ≫
         Functor.whiskerLeft (colimitFunctor A G).mapDerivedCategory
           (NatTrans.mapDerivedCategory
-            (SmoothRep.invariantsFunctorOfLE (K := K.toSubgroup) (L := L.toSubgroup) h)) =
+            (SmoothRep.invariantsInclusion A (U := L.toSubgroup) (U' := K.toSubgroup) h)) =
       NatTrans.mapDerivedCategory (Functor.whiskerLeft (colimitFunctor A G)
-          (SmoothRep.invariantsFunctorOfLE (K := K.toSubgroup) (L := L.toSubgroup) h)) ≫
+          (SmoothRep.invariantsInclusion A (U := L.toSubgroup) (U' := K.toSubgroup) h)) ≫
         (Functor.mapDerivedCategoryCompIso (colimitFunctor.{max v w} A G)
           (SmoothRep.invariantsFunctor A K.toSubgroup)).inv := by
     rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
     exact (Functor.mapDerivedCategoryCompIso_hom_naturality_right _ _).symm
   -- The statement for level systems.
   have h₂ := congrArg NatTrans.mapDerivedCategory
-    (toColimitInvariantsNatTrans_comp_invariantsFunctorOfLE.{w} (A := A) h)
+    (toColimitInvariantsNatTrans_comp_invariantsInclusion.{w} (A := A) h)
   rw [NatTrans.mapDerivedCategory_comp, NatTrans.mapDerivedCategory_comp] at h₂
   ext M
   have h₁' := NatTrans.congr_app h₁ ((derivedHomDiagram A F).obj M)
@@ -237,11 +239,13 @@ variable {A : Type u} [CommRing A] {G J : Type v} [Group G] [TopologicalSpace G]
 
 /-- **Admissibility at infinite level.** Let `F_K` be a tower of complexes of smooth representations
 of `J` with a transfer in the derived category, such that `F_K` is a compact object for every `K` of
-pro-order invertible in `A`. Suppose that the compact open subgroups of `J` of invertible pro-order
-are cofinal. If `ρ` has perfect invariants, then so does the complex `X(ρ) = colim_K RHom(F_K, ρ)`
-of smooth representations of `G`. -/
+pro-order invertible in `A`. Suppose that every open subgroup of `J` contains a compact open
+subgroup of pro-order invertible in `A`, which holds if `TauCeti.HasCofinalUnitProOrder A J`. If `ρ`
+has perfect invariants, then so does the complex `X(ρ) = colim_K RHom(F_K, ρ)` of smooth
+representations of `G`. -/
 theorem hasPerfectInvariants_derivedHomColimit_obj (S : CosetSpaceCat.Transfer (F ⋙ Q))
-    (hJ : HasCofinalUnitProOrder A J)
+    (hJ : ∀ U : OpenSubgroup J, ∃ K : OpenSubgroup J,
+      IsCompact (K : Set J) ∧ HasUnitProOrder A K ∧ K ≤ U)
     (hF : ∀ K : CompactOpenSubgroup G, HasUnitProOrder A K.toSubgroup →
       IsCompactForCoproducts (Q.obj (F.obj ⟨K⟩)))
     {ρ : DerivedCategory (SmoothRep.{max u v} A J)}

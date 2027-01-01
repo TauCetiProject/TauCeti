@@ -483,13 +483,11 @@ theorem derivedHomQObjIso_hom_app_naturality_left {K K' : CochainComplex C ℤ} 
       (derivedHomQObjIso R K').hom.app M ≫
         Qh.map (((linearHomComplexHomotopyFunctor R C).map
           ((HomotopyCategory.quotient C _).map φ).op).app ((kInjectiveReplacement C).obj M)) := by
-  have h : (quotientCompQhIso C).hom.app K ≫ Q.map φ =
-      Qh.map ((HomotopyCategory.quotient C _).map φ) ≫ (quotientCompQhIso C).hom.app K' :=
-    ((quotientCompQhIso C).hom.naturality φ).symm
   simp only [derivedHomQObjIso, Iso.trans_hom, Functor.mapIso_hom, Iso.op_hom, Iso.app_hom,
     NatTrans.comp_app, NatIso.ofComponents_hom_app, asIso_hom, Category.assoc]
   rw [← derivedHomPrecompUnit_naturality_left, ← NatTrans.comp_app_assoc,
-    ← NatTrans.comp_app_assoc, ← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp, h]
+    ← NatTrans.comp_app_assoc, ← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp,
+    quotientCompQhIso_hom_naturality]
 
 /-- Postcomposition with the unit of the K-injective replacement is natural in the source `X`. -/
 @[reassoc]
