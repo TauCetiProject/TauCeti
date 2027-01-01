@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import Mathlib.RingTheory.RamificationInertia.Basic
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.Analysis.Normed.Ring.WithAbs
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Ramification vocabulary for finite places
@@ -90,6 +92,17 @@ theorem localDegree_pos (w : FinitePlace F) : 0 < w.localDegree K :=
   mul_pos (w.maximalIdeal.asIdeal.ramificationIdx_pos (𝓞 K))
     (w.maximalIdeal.asIdeal.inertiaDeg_pos (𝓞 K))
 
+/-- Local degrees multiply in a tower of number fields. -/
+theorem localDegree_tower (k K : Type*) [Field k] [Field K] [NumberField K]
+    [Algebra k K] [Algebra K F] [Algebra k F] [IsScalarTower k K F] (w : FinitePlace F) :
+    w.localDegree k = (w.under K).localDegree k * w.localDegree K := by
+  have : w.maximalIdeal.asIdeal.LiesOver (w.under K).maximalIdeal.asIdeal :=
+    inferInstanceAs (w.LiesOver (w.under K))
+  simp only [localDegree_def]
+  rw [Ideal.ramificationIdx_tower (w.under K).maximalIdeal.asIdeal,
+    Ideal.inertiaDeg_tower (w.under K).maximalIdeal.asIdeal]
+  ac_rfl
+
 /-- Restricting a finite place to the base raises the base place to the local degree. -/
 theorem apply_algebraMap (w : FinitePlace F) (v : FinitePlace K) [w.LiesOver v] (x : K) :
     w (algebraMap K F x) = v x ^ w.localDegree K := by
@@ -155,6 +168,12 @@ theorem liesOver_val_iff_localDegree_eq_one (w : FinitePlace F) (v : FinitePlace
     refine ⟨AbsoluteValue.ext fun x ↦ ?_⟩
     rw [AbsoluteValue.under_def, AbsoluteValue.comp_apply, ← coe_apply, ← coe_apply,
       apply_algebraMap w v, h, pow_one]
+
+/-- A finite place has local degree one over its own field. -/
+@[simp]
+theorem localDegree_self (w : FinitePlace K) : w.localDegree K = 1 := by
+  have : w.LiesOver w := ⟨(Ideal.under_self _).symm⟩
+  exact (w.liesOver_val_iff_localDegree_eq_one w).mp ⟨AbsoluteValue.under_self _⟩
 
 open scoped Classical in
 attribute [local instance] Fintype.ofFinite in

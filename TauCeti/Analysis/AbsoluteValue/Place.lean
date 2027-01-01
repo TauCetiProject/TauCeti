@@ -8,9 +8,10 @@ module
 public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.Analysis.AbsoluteValue.Action
 public import TauCeti.Analysis.AbsoluteValue.Equivalence
+public import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+public import TauCeti.Data.Nat.Prime.Basic
 
 import Mathlib.Analysis.Normed.Field.Ultra
-import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.Rpow
 
 /-!
@@ -53,6 +54,7 @@ The comparisons with Mathlib's `NumberField.InfinitePlace` and `NumberField.Fini
 ## Main definitions
 
 * `AbsoluteValue.Place L`: the `ℚ`-normalised absolute values of a field `L` of characteristic zero.
+* `AbsoluteValue.Place.residueChar`: the rational prime below a finite place.
 * `AbsoluteValue.Place.under K`: the restriction of a place to a subfield `K`.
 * `AbsoluteValue.Place.comap`: the restriction of a place along a field embedding; restriction
   to a subfield is the case of its inclusion (`AbsoluteValue.Place.comap_algebraMap`).
@@ -195,6 +197,29 @@ theorem isNonarchimedean_iff (w : Place L) :
     rw [hp, isNonarchimedean_iff_forall_natCast_le_one]
     exact fun n ↦ by exact_mod_cast Rat.AbsoluteValue.padic_le_one p n
 
+/-- A finite place lies over a unique rational prime. -/
+theorem existsUnique_under_eq_padic (w : Place L) (hw : IsNonarchimedean w.val) :
+    ∃! p : Nat.Primes, w.val.under ℚ = Rat.AbsoluteValue.padic p := by
+  obtain ⟨p, hp, h⟩ := w.isNonarchimedean_iff.mp hw
+  refine ⟨⟨p, hp.out⟩, h, fun q hq ↦ Subtype.ext ?_⟩
+  exact Rat.AbsoluteValue.eq_of_padic_isEquiv_padic (by rw [← hq, h]; exact .rfl)
+
+/-- The residue characteristic of a finite place is the rational prime below it. -/
+noncomputable def residueChar (w : Place L) (hw : IsNonarchimedean w.val) : Nat.Primes :=
+  (w.existsUnique_under_eq_padic hw).exists.choose
+
+/-- A finite place restricts to the p-adic absolute value for its residue characteristic. -/
+theorem under_rat_eq_padic_residueChar (w : Place L) (hw : IsNonarchimedean w.val) :
+    w.val.under ℚ = Rat.AbsoluteValue.padic (w.residueChar hw) :=
+  (w.existsUnique_under_eq_padic hw).exists.choose_spec
+
+/-- A prime is the residue characteristic exactly when the place restricts to its
+p-adic absolute value. -/
+theorem residueChar_eq_iff (w : Place L) (hw : IsNonarchimedean w.val) {p : Nat.Primes} :
+    w.residueChar hw = p ↔ w.val.under ℚ = Rat.AbsoluteValue.padic p :=
+  ⟨fun h ↦ h ▸ w.under_rat_eq_padic_residueChar hw,
+    (w.existsUnique_under_eq_padic hw).unique (w.under_rat_eq_padic_residueChar hw)⟩
+
 /-- A place above the prime number `p` takes a value less than one at `p`. -/
 theorem apply_natCast_lt_one_of_under_eq_padic {w : Place L} {p : ℕ} [Fact p.Prime]
     (hp : w.val.under ℚ = Rat.AbsoluteValue.padic p) : w.val (p : L) < 1 := by
@@ -286,6 +311,13 @@ theorem under_self (w : Place L) : w.under L = w := (rfl)
 theorem under_under (M : Type*) [Field M] [CharZero M] [Algebra K M] [Algebra M L]
     [IsScalarTower K M L] (w : Place L) : (w.under M).under K = w.under K :=
   Subtype.ext <| AbsoluteValue.under_under K M w.val
+
+/-- Restricting a finite place to a subfield preserves its residue characteristic. -/
+@[simp]
+theorem residueChar_under (w : Place L) (hw : IsNonarchimedean w.val) :
+    (w.under K).residueChar (isNonarchimedean_under_of_liesOver _ hw) = w.residueChar hw := by
+  rw [residueChar_eq_iff, val_under, AbsoluteValue.under_under]
+  exact w.under_rat_eq_padic_residueChar hw
 
 /-- The restriction of an infinite place to a subfield is an infinite place. -/
 theorem not_isNonarchimedean_under {w : Place L} (hw : ¬ IsNonarchimedean w.val) :
