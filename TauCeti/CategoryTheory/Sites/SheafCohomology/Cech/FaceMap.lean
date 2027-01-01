@@ -69,14 +69,6 @@ theorem cechFaceMap_id {n : ℕ} (k : Fin (n + 1) → ι) :
   rw [cechFaceMap_def]
   simp
 
--- The target of a component depends on the index map. At definitionally equal indices
--- we can recover an ordinary equality with eq_of_heq without transporting the product.
-omit [HasFiniteProducts C] in
-private lemma component_heq {X Y : FormalCoproduct.{w} C} {f g : X ⟶ Y} (h : f = g) (i : X.I) :
-    HEq (f.φ i) (g.φ i) := by
-  subst g
-  rfl
-
 /-- Restrictions along composable maps of vertices compose. -/
 @[reassoc]
 theorem cechFaceMap_map {l m n : ℕ} (k : Fin (n + 1) → ι) (τ : Fin (m + 1) → Fin (n + 1))
@@ -88,8 +80,8 @@ theorem cechFaceMap_map {l m n : ℕ} (k : Fin (n + 1) → ι) (τ : Fin (m + 1)
       (Pi.lift fun x ↦ Pi.π (fun j ↦ U ((k ∘ τ) j)) (σ x)) =
       Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) ((τ ∘ σ) x) :=
     -- The components of mapPower and powerMap are Pi.lift and Pi.map, respectively.
-    eq_of_heq (component_heq
-      (FormalCoproduct.mapPower_comp (FormalCoproduct.mk _ U) σ τ).symm k)
+    eq_of_heq (congr_arg_heq (fun f ↦ f.φ k)
+      (FormalCoproduct.mapPower_comp (FormalCoproduct.mk _ U) σ τ).symm)
   rw [cechFaceMap_def, cechFaceMap_def, Category.assoc, Category.assoc, ← F.map_comp, ← op_comp]
   -- Both associations of k ∘ τ ∘ σ index the same product.
   exact congrArg (fun g ↦ (cechXIso U F l).hom ≫ Pi.π _ (k ∘ τ ∘ σ) ≫ F.map g.op) h
@@ -125,8 +117,8 @@ theorem cechComplexMap_f_comp_cechFaceMap {κ : Type w} {V : κ → C}
       Limits.Pi.map (fun j ↦ φ.φ (k j)) ≫
         Pi.lift fun x ↦ Pi.π (fun j ↦ V ((φ.f ∘ k) j)) (σ x) :=
     -- The components of mapPower and powerMap are Pi.lift and Pi.map, respectively.
-    eq_of_heq (component_heq
-      (FormalCoproduct.mapPower_powerMap φ σ) k)
+    eq_of_heq (congr_arg_heq (fun f ↦ f.φ k)
+      (FormalCoproduct.mapPower_powerMap φ σ))
   simp only [cechFaceMap_def, cechComplexMap_f_comp_cechXIso_hom_π_assoc,
     Category.assoc, ← F.map_comp, ← op_comp, h]
   -- the tuples φ.f ∘ k ∘ σ and (φ.f ∘ k) ∘ σ are the same function
