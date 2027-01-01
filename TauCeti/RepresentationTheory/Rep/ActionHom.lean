@@ -59,6 +59,9 @@ noncomputable def Hom.homRepMap (q : G' →* G) (a : A' ⟶ (res C q).obj A)
     (b : (res C q).obj B ⟶ B') : Rep.res q (A.homRep B) ⟶ A'.homRep B' :=
   Rep.ofHom ((Linear.leftComp ℤ B'.V a.hom ∘ₗ Linear.rightComp ℤ A.V b.hom)
     |>.intertwiningMap_of_isIntertwiningMap _ _ fun g f ↦
+      -- `Rep.res q M` acts at `g` by `M.ρ (q g)`, and `leftComp` and `rightComp` evaluate to
+      -- composition by definition. `LinearMap.comp_apply` does not rewrite here, because the
+      -- carriers of the representations and of the restricted actions hide the morphisms of `C`.
       (congrArg (fun f : A.V ⟶ B.V ↦ a.hom ≫ f ≫ b.hom) (homRep_ρ_apply A B (q g) f)).trans
         ((a.comp_conj_comp b g f).trans (homRep_ρ_apply A' B' g (a.hom ≫ f ≫ b.hom)).symm))
 
@@ -73,7 +76,7 @@ lemma Hom.homRepMap_id (A B : Action C G) :
     Hom.homRepMap (MonoidHom.id G) (𝟙 A) (𝟙 B) = 𝟙 (A.homRep B) := by
   ext (f : A.V ⟶ B.V)
   exact (Hom.homRepMap_hom_apply (A := A) (B := B) (MonoidHom.id G) (𝟙 A) (𝟙 B) f).trans
-    (by simp : 𝟙 A.V ≫ f ≫ 𝟙 B.V = f)
+    (.trans (by simp : 𝟙 A.V ≫ f ≫ 𝟙 B.V = f) (Rep.id_apply (A.homRep B) f).symm)
 
 /-- Two successive maps compose along the composite of the homomorphisms of groups. -/
 @[reassoc]
@@ -119,7 +122,8 @@ lemma mapHomRep_hom_apply (F : C ⥤ D) [F.Additive] (A B : Action C G) (f : A.V
 @[simp]
 lemma mapHomRep_id (A B : Action C G) : (𝟭 C).mapHomRep A B = 𝟙 (A.homRep B) := by
   ext (f : A.V ⟶ B.V)
-  exact mapHomRep_hom_apply (𝟭 C) A B f
+  exact (mapHomRep_hom_apply (𝟭 C) A B f).trans
+    ((Functor.id_map f).trans (Rep.id_apply (A.homRep B) f).symm)
 
 /-- A composite of functors induces the composite, under the identification
 `Functor.mapActionComp` of the two actions on the image objects. -/
@@ -129,15 +133,20 @@ lemma mapHomRep_comp (F : C ⥤ D) [F.Additive] (F' : D ⥤ E) [F'.Additive] (A 
         Hom.homRepMap (MonoidHom.id G) ((mapActionComp G F F').hom.app A)
           ((mapActionComp G F F').inv.app B) := by
   ext (f : A.V ⟶ B.V)
-  -- Both sides reduce to morphisms of `E`.
-  change (F ⋙ F').map f = ((mapActionComp G F F').hom.app A).hom ≫ F'.map (F.map f) ≫
-    ((mapActionComp G F F').inv.app B).hom
+  refine ((F ⋙ F').mapHomRep_hom_apply A B f).trans (.trans ?_
+    (Rep.hom_comp_apply_eq (F.mapHomRep_hom_apply A B f) (Rep.hom_comp_apply_eq
+      (F'.mapHomRep_hom_apply ((F.mapAction G).obj A) ((F.mapAction G).obj B) (F.map f))
+      (Hom.homRepMap_hom_apply (A := (F'.mapAction G).obj ((F.mapAction G).obj A))
+        (B := (F'.mapAction G).obj ((F.mapAction G).obj B)) (MonoidHom.id G)
+        ((mapActionComp G F F').hom.app A) ((mapActionComp G F F').inv.app B)
+        (F'.map (F.map f))))).symm)
   have hA : ((mapActionComp G F F').hom.app A).hom = 𝟙 (F'.obj (F.obj A.V)) := by
     simp [mapActionComp]
   have hB : ((mapActionComp G F F').inv.app B).hom = 𝟙 (F'.obj (F.obj B.V)) := by
     simp [mapActionComp]
   rw [hA, hB]
-  simp
+  -- The goal is an equality in the carrier of `homRep`, which is this group of morphisms of `E`.
+  exact (by simp : (F ⋙ F').map f = 𝟙 _ ≫ F'.map (F.map f) ≫ 𝟙 _)
 
 /-- `mapHomRep` is natural in both objects. -/
 @[reassoc]
@@ -147,6 +156,14 @@ lemma homRepMap_comp_mapHomRep (F : C ⥤ D) [F.Additive] {A A' B B' : Action C 
       F.mapHomRep A B ≫
         Hom.homRepMap (MonoidHom.id G) ((F.mapAction G).map p) ((F.mapAction G).map q) := by
   ext (f : A.V ⟶ B.V)
-  exact (by simp : F.map (p.hom ≫ f ≫ q.hom) = F.map p.hom ≫ F.map f ≫ F.map q.hom)
+  refine (Rep.hom_comp_apply_eq (Hom.homRepMap_hom_apply (A := A) (B := B) (MonoidHom.id G) p q f)
+    (F.mapHomRep_hom_apply A' B' (p.hom ≫ f ≫ q.hom))).trans (.trans ?_
+      (Rep.hom_comp_apply_eq (F.mapHomRep_hom_apply A B f)
+        (Hom.homRepMap_hom_apply (A := (F.mapAction G).obj A) (B := (F.mapAction G).obj B)
+          (MonoidHom.id G) ((F.mapAction G).map p) ((F.mapAction G).map q) (F.map f))).symm)
+  rw [mapAction_map_hom, mapAction_map_hom]
+  -- The goal is an equality in the carrier of `homRep`, which is this group of morphisms of `D`.
+  exact (by rw [F.map_comp, F.map_comp] :
+    F.map (p.hom ≫ f ≫ q.hom) = F.map p.hom ≫ F.map f ≫ F.map q.hom)
 
 end CategoryTheory.Functor
