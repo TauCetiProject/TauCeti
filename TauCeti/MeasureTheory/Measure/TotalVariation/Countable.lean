@@ -75,6 +75,8 @@ probability measures is at most two, not one.
 * `MeasureTheory.tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le`: on a countable type, if
   the finite measures `μ` and `ν` have the same total mass, `μ` has the larger mass at the points of
   `s` and `ν` at the points outside `s`, then the distance is `2 (μ s - ν s)`;
+* `MeasureTheory.tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le`: the same for a
+  finite set `s`, with the distance written as `2 ∑ x ∈ s, (μ {x} - ν {x})`;
 * `MeasureTheory.tvDist_eq_measureReal_univ_add_sub_two_mul_tsum_min`: on a countable type, the
   distance is the sum of the total masses minus twice the overlap `∑' x, min (μ {x}) (ν {x})`.
 
@@ -379,6 +381,19 @@ theorem tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le [IsFiniteMeasur
   have hH : IsHahnDecomposition ν μ s := ⟨s.to_countable.measurableSet, key hs, key hsc⟩
   rw [tvDist_comm, ← mul_div_cancel₀ (tvDist ν μ) two_ne_zero,
     hH.measureReal_sub_eq_tvDist_div_two h.symm]
+
+/-- The finite-set form of
+`MeasureTheory.tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le`: on a countable type, let
+`μ` and `ν` be finite measures of the same total mass, and let `s` be a finite set with
+`ν {x} ≤ μ {x}` at every point of `s` and `μ {x} ≤ ν {x}` at every point outside `s`. Then the total
+variation distance is twice the sum over `s` of the differences of the point masses. -/
+theorem tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le [IsFiniteMeasure μ]
+    (h : μ Set.univ = ν Set.univ) {s : Finset α} (hs : ∀ x ∈ s, ν.real {x} ≤ μ.real {x})
+    (hsc : ∀ x ∉ s, μ.real {x} ≤ ν.real {x}) :
+    tvDist μ ν = 2 * ∑ x ∈ s, (μ.real {x} - ν.real {x}) := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ Set.univ⟩
+  rw [tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le h (s := s) hs hsc,
+    ← sum_measureReal_singleton, ← sum_measureReal_singleton, Finset.sum_sub_distrib]
 
 /-- **Total variation and overlap on a countable space.** For two finite measures on a countable
 type with measurable singletons, the total variation distance is the sum of the two total masses

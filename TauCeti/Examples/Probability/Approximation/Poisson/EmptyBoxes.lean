@@ -71,8 +71,6 @@ theorem tvDist_emptyBoxes_of_isEmpty {α β : Type*} [Fintype α] [IsEmpty α] [
       (poissonMeasure (Fintype.card β)) =
       2 * (1 - Real.exp (-(Fintype.card β : ℝ)) * (Fintype.card β : ℝ) ^ Fintype.card β /
         (Fintype.card β).factorial) := by
-  have hU : IsProbabilityMeasure (uniformOn (Set.univ : Set (α → β))) :=
-    isProbabilityMeasure_uniformOn' Set.finite_univ Set.univ_nonempty MeasurableSet.univ
   have hW : (fun b : α → β ↦ #{c | ∀ a, b a ≠ c}) = fun _ ↦ Fintype.card β :=
     funext fun b ↦ by simp
   rw [hW, Measure.map_const, measure_univ, one_smul, tvDist_dirac_left,
@@ -102,7 +100,7 @@ example :
 
 /-- Two balls in two boxes leave one box empty when they fall into the same box, and none
 otherwise. -/
-theorem card_emptyBoxes_fin_two_fin_two_eq_indicator (b : Fin 2 → Fin 2) :
+private theorem card_emptyBoxes_fin_two_fin_two_eq_indicator (b : Fin 2 → Fin 2) :
     #{c | ∀ a, b a ≠ c} = {b : Fin 2 → Fin 2 | b 0 = b 1}.indicator 1 b := by
   have hdec : ∀ b : Fin 2 → Fin 2, #{c | ∀ a, b a ≠ c} = if b 0 = b 1 then 1 else 0 := by
     decide
@@ -166,12 +164,8 @@ theorem measureReal_map_card_emptyBoxes_fin_three_fin_three_singleton (k : ℕ) 
     ((uniformOn (Set.univ : Set (Fin 3 → Fin 3))).map fun b ↦ #{c | ∀ a, b a ≠ c}).real {k} =
       (if k = 0 then 2 / 9 else 0) + (if k = 1 then 2 / 3 else 0) +
         (if k = 2 then 1 / 9 else 0) := by
-  have hpre : (fun b : Fin 3 → Fin 3 ↦ #{c | ∀ a, b a ≠ c}) ⁻¹' {k} =
-      ↑({b : Fin 3 → Fin 3 | #{c | ∀ a, b a ≠ c} = k} : Finset (Fin 3 → Fin 3)) := by
-    ext b
-    simp
-  rw [map_measureReal_apply (measurable_of_finite _) (measurableSet_singleton k), hpre,
-    uniformOn_univ_real_finset]
+  rw [← coe_univ, measureReal_map_uniformOn_finset_apply _ _ (measurableSet_singleton k)]
+  simp only [Set.mem_singleton_iff, card_univ]
   have hcard : Fintype.card (Fin 3 → Fin 3) = 27 := by simp
   rw [hcard]
   match k with
@@ -207,8 +201,6 @@ theorem tvDist_emptyBoxes_fin_three_fin_three :
       Real.exp (-(8 / 9)) * (8 / 9) ^ k / k.factorial := by
     rw [poissonMeasure_real_singleton]
     norm_num
-  have hU : IsProbabilityMeasure (uniformOn (Set.univ : Set (Fin 3 → Fin 3))) :=
-    isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
   have hM := measureReal_map_card_emptyBoxes_fin_three_fin_three_singleton
   obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_eight_div_nine_sub_lt
   -- the count has the larger mass exactly at `1`

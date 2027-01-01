@@ -60,7 +60,7 @@ section TwoPeople
 
 /-- For two people, the number of pairs `i < j` sharing a birthday is the indicator that the two
 birthdays agree. -/
-theorem card_birthday_fin_two_eq_indicator {β : Type*} [DecidableEq β] (f : Fin 2 → β) :
+private theorem card_birthday_fin_two_eq_indicator {β : Type*} [DecidableEq β] (f : Fin 2 → β) :
     #{q : Fin 2 × Fin 2 | q.1 < q.2 ∧ f q.1 = f q.2} =
       {f : Fin 2 → β | f 0 = f 1}.indicator 1 f := by
   by_cases h : f 0 = f 1
@@ -128,13 +128,8 @@ theorem measureReal_map_card_birthday_fin_three_fin_two_singleton (k : ℕ) :
     ((uniformOn (Set.univ : Set (Fin 3 → Fin 2))).map
         fun f ↦ #{q : Fin 3 × Fin 3 | q.1 < q.2 ∧ f q.1 = f q.2}).real {k} =
       (if k = 1 then 3 / 4 else 0) + (if k = 3 then 1 / 4 else 0) := by
-  have hpre : (fun f : Fin 3 → Fin 2 ↦ #{q : Fin 3 × Fin 3 | q.1 < q.2 ∧ f q.1 = f q.2}) ⁻¹' {k} =
-      ↑({f : Fin 3 → Fin 2 | #{q : Fin 3 × Fin 3 | q.1 < q.2 ∧ f q.1 = f q.2} = k} :
-        Finset (Fin 3 → Fin 2)) := by
-    ext f
-    simp
-  rw [map_measureReal_apply (measurable_of_finite _) (measurableSet_singleton k), hpre,
-    uniformOn_univ_real_finset]
+  rw [← coe_univ, measureReal_map_uniformOn_finset_apply _ _ (measurableSet_singleton k)]
+  simp only [Set.mem_singleton_iff, card_univ]
   have hval : ∀ f : Fin 3 → Fin 2,
       #{q : Fin 3 × Fin 3 | q.1 < q.2 ∧ f q.1 = f q.2} = 1 ∨
         #{q : Fin 3 × Fin 3 | q.1 < q.2 ∧ f q.1 = f q.2} = 3 := by
@@ -167,21 +162,18 @@ theorem tvDist_birthday_fin_three_fin_two :
       Real.exp (-(3 / 2)) * (3 / 2) ^ k / k.factorial := by
     rw [poissonMeasure_real_singleton]
     norm_num
-  have hU : IsProbabilityMeasure (uniformOn (Set.univ : Set (Fin 3 → Fin 2))) :=
-    isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
   obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_three_div_two_sub_lt
   -- the count has the larger mass exactly at `1` and `3`
-  have hset : ({1, 3} : Set ℕ) = (({1, 3} : Finset ℕ) : Set ℕ) := by simp
-  rw [tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le (by simp) (s := {1, 3}) ?_ ?_,
-    hset, ← sum_measureReal_singleton, ← sum_measureReal_singleton]
+  rw [tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le (by simp) (s := {1, 3}) ?_ ?_]
   · simp only [measureReal_map_card_birthday_fin_three_fin_two_singleton, hP]
     norm_num [Nat.factorial]
     ring
-  · rintro x (rfl | rfl) <;>
+  · intro x hx
+    fin_cases hx <;>
     rw [measureReal_map_card_birthday_fin_three_fin_two_singleton, hP] <;>
     norm_num [Nat.factorial] at hlo hhi ⊢ <;> linarith
   · intro x hx
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hx
+    simp only [mem_insert, mem_singleton, not_or] at hx
     rw [measureReal_map_card_birthday_fin_three_fin_two_singleton]
     simp only [hx.1, hx.2, ite_false, add_zero]
     exact measureReal_nonneg

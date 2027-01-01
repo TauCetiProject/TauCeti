@@ -73,22 +73,19 @@ theorem tvDist_fixedPoints_of_card_eq_four (hα : Fintype.card α = 4) :
       (poissonMeasure 1) = 4 / 3 - 37 / 12 * Real.exp (-1) := by
   have hP (k : ℕ) : (poissonMeasure 1).real {k} = Real.exp (-1) / k.factorial := by
     simp [poissonMeasure_real_singleton]
-  have hU : IsProbabilityMeasure (uniformOn (Set.univ : Set (Perm α))) :=
-    isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
   have hlo := Real.exp_neg_one_gt_d9
   have hhi := Real.exp_neg_one_lt_d9
   have hM := measureReal_map_card_fixedPoints_singleton_of_card_eq_four (α := α) hα
   -- the count has the larger mass exactly at `0`, `2` and `4`
-  have hset : ({0, 2, 4} : Set ℕ) = (({0, 2, 4} : Finset ℕ) : Set ℕ) := by simp
-  rw [tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le (by simp) (s := {0, 2, 4}) ?_ ?_,
-    hset, ← sum_measureReal_singleton, ← sum_measureReal_singleton]
+  rw [tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le (by simp) (s := {0, 2, 4}) ?_ ?_]
   · simp only [hM, hP]
     norm_num [Nat.factorial]
     ring
-  · rintro x (rfl | rfl | rfl) <;> rw [hM, hP] <;>
+  · intro x hx
+    fin_cases hx <;> rw [hM, hP] <;>
     norm_num [Nat.factorial] at hlo hhi ⊢ <;> linarith
   · intro x hx
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hx
+    simp only [mem_insert, mem_singleton, not_or] at hx
     rw [hM, hP]
     rcases eq_or_ne x 1 with rfl | h1
     · norm_num at hlo ⊢
@@ -114,8 +111,6 @@ theorem tvDist_fixedPoints_of_card_eq_two (hα : Fintype.card α = 2) :
       (poissonMeasure 1) = 2 - 3 * Real.exp (-1) := by
   have hP (k : ℕ) : (poissonMeasure 1).real {k} = Real.exp (-1) / k.factorial := by
     simp [poissonMeasure_real_singleton]
-  have hU : IsProbabilityMeasure (uniformOn (Set.univ : Set (Perm α))) :=
-    isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
   have hhi := Real.exp_neg_one_lt_d9
   have hM (j : ℕ) : ((uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x}).real {j} =
       (if j = 0 then 1 / 2 else 0) + (if j = 2 then 1 / 2 else 0) := by
@@ -124,16 +119,15 @@ theorem tvDist_fixedPoints_of_card_eq_two (hα : Fintype.card α = 2) :
     | 0 | 1 | 2 => norm_num [Nat.choose, numDerangements, Nat.factorial]
     | j + 3 => simp [Nat.choose_eq_zero_of_lt (show 2 < j + 3 by omega)]
   -- the count has the larger mass exactly at `0` and `2`
-  have hset : ({0, 2} : Set ℕ) = (({0, 2} : Finset ℕ) : Set ℕ) := by simp
-  rw [tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le (by simp) (s := {0, 2}) ?_ ?_,
-    hset, ← sum_measureReal_singleton, ← sum_measureReal_singleton]
+  rw [tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le (by simp) (s := {0, 2}) ?_ ?_]
   · simp only [hM, hP]
     norm_num [Nat.factorial]
     ring
-  · rintro x (rfl | rfl) <;> rw [hM, hP] <;>
+  · intro x hx
+    fin_cases hx <;> rw [hM, hP] <;>
     norm_num [Nat.factorial] at hhi ⊢ <;> linarith
   · intro x hx
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hx
+    simp only [mem_insert, mem_singleton, not_or] at hx
     rw [hM, hP]
     simp only [hx.1, hx.2, ite_false, add_zero]
     positivity

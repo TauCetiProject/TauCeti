@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.UniformOn
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.UniformSampling
 
 /-!
 # Uniformly random functions between finite types
@@ -82,20 +83,17 @@ theorem uniformOn_univ_real_setOf_isConstOn [Nonempty Ω] (s : Finset ι) :
 
 /-- Under the uniform law on the functions from a finite type `ι` to a finite nonempty type `Ω`
 with `d` points, the indicator that a function takes the same value at two distinct points `i` and
-`j` is a Bernoulli variable with mean `d⁻¹`. For birthdays `f : ι → Ω`, it is the indicator that
-people `i` and `j` share a birthday. -/
+`j` is a Bernoulli variable with mean `d⁻¹`, the probability
+`TauCeti.Probability.uniformOn_apply_eq_apply` of that event. For birthdays `f : ι → Ω`, it is the
+indicator that people `i` and `j` share a birthday. -/
 theorem hasLaw_indicator_one_setOf_apply_eq_apply [Nonempty Ω] {M : Type*} [Zero M] [One M]
     [MeasurableSpace M] {i j : ι} (hij : i ≠ j) {p : unitInterval}
     (hp : (p : ℝ) = (Fintype.card Ω : ℝ)⁻¹) :
     HasLaw ({f : ι → Ω | f i = f j}.indicator (1 : (ι → Ω) → M)) (bernoulliMeasure 1 0 p)
       (uniformOn Set.univ) := by
-  classical
-  have := Fintype.ofFinite ι
-  have : IsProbabilityMeasure (uniformOn (Set.univ : Set (ι → Ω))) :=
-    isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
   have hprob : (uniformOn (Set.univ : Set (ι → Ω))).real {f | f i = f j} =
       (Fintype.card Ω : ℝ)⁻¹ := by
-    simpa [isConstOn_pair, hij] using uniformOn_univ_real_setOf_isConstOn (Ω := Ω) {i, j}
+    simp [measureReal_def, uniformOn_apply_eq_apply i j hij]
   convert hasLaw_indicator_one_bernoulliMeasure (M := M)
     (P := uniformOn (Set.univ : Set (ι → Ω))) MeasurableSet.of_discrete.nullMeasurableSet
   exact hp.trans hprob.symm
