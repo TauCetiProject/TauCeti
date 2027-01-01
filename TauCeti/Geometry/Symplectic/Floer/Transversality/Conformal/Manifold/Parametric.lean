@@ -91,22 +91,6 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (ω : SmoothTwoF
   (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) (Ks Kt : ℝ × ℝ → M → ℝ)
   {Φ : ℝ × ℝ → F → M} {ξ : ℝ × ℝ → F} {ρ : ℝ × ℝ → ℝ} {z : ℝ × ℝ}
 
-/-- **The Floer equation in a fibre chart, in the orthonormal frame of a conformal metric.** At a
-point where the weight `ρ` is positive and the frame is invertible, the map `w ↦ Φ w (ξ w)` solves
-the Floer equation if and only if the orthonormal jet `(ξ, ξ_s, ξ_t)` of `ξ` satisfies
-`ξ_s + A(z, ξ) ξ_t + ρ^(-1/2) G(z, ξ) = 0`, with `A = fiberChartStructure J Φ` and
-`G = ω.fiberChartZerothOrder J Ks Kt Φ`. -/
-theorem floerOperator_fiberChart_eq_zero_iff_orthonormalJet (hρ : 0 < ρ z)
-    (hΦ : MDifferentiableAt 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, ξ z))
-    (hi : (fiberChartFrame I Φ z (ξ z)).IsInvertible) (hξ : DifferentiableAt ℝ ξ z) :
-    ω.floerOperator J Ks Kt (fun w ↦ Φ w (ξ w)) z = 0 ↔
-      (orthonormalJet ρ ξ z).2.1 + fiberChartStructure J Φ z (ξ z) (orthonormalJet ρ ξ z).2.2 +
-        (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z (ξ z) = 0 := by
-  rw [ω.floerOperator_fiberChart J Ks Kt hΦ hi hξ, map_eq_zero_iff _ hi.injective,
-    orthonormalJet_apply]
-  simp only [map_smul, ← smul_add]
-  exact (smul_eq_zero_iff_right (inv_ne_zero (Real.sqrt_pos.2 hρ).ne')).symm
-
 /-- **Floer solutions satisfy the weak equation in the chart.** Let `ξ` be differentiable on `U`
 with orthonormal jet in `W^{1,p}_0(U, F)`, for `2 < p < ∞`, and let `w ↦ Φ w (ξ w)` solve the Floer
 equation on `U`. Then the class `x` of the jet of `ξ` satisfies the equation in the chart almost
