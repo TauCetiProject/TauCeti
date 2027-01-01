@@ -38,7 +38,8 @@ and frame data whose chart cutoffs add up to `1`.
   (`CovariantDerivative.exists_continuous_negPow_posPow_id_add_complexSmoothRoughLaplacian`).
 
 In particular, on a compact set of parameters these operators are bounded uniformly in `p`. The case
-in which the connection and the Hermitian metric vary as well is
+in which the connection and the Hermitian metric vary as well, and all the data are only assumed
+continuous in the parameter, is
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ConnectionLaplacian.MetricFamily`.
 
 ## The argument
@@ -119,7 +120,7 @@ theorem continuous_sectionChartSobolevExtension_id_add_complexSmoothRoughLaplaci
         (cov p).complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M)
           (hJ p)) r (r - 2) := by
   refine continuous_sectionChartSobolevExtension_of_mem_differentialOperators (m := 2)
-    (fun p ↦ ?_) (fun u ↦ ?_) hψ hρψ (by norm_num)
+    (J := 𝓘(ℝ, Q)) (fun p ↦ ?_) (fun u ↦ ?_) hψ hρψ (by norm_num)
   · let : RiemannianBundle (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
       ⟨(g p).toRiemannianMetric⟩
     let : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)

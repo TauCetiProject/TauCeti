@@ -20,7 +20,7 @@ import TauCeti.Geometry.Lie.Subgroup.Unitary.SpecialOrthogonal
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Homeomorph
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.SurfaceGroup
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Lie.Algebra
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!

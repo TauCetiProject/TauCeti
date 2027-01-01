@@ -407,7 +407,8 @@ theorem spechtChar_conjugate (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
   have h := congrFun (FDRep.char_iso e) σ
   rw [FDRep.char_tensor, Pi.mul_apply, FDRep.char_ofLinearCharacter,
     coe_signLinearCharacter_apply] at h
-  rw [← Int.cast_inj (α := ℚ), Int.cast_mul, spechtChar_cast, spechtChar_cast, ← h, mul_comm]
+  rw [← Int.cast_inj (α := ℚ), Int.cast_mul, mul_comm]
+  simpa only [Nat.Partition.character_spechtModule_intCast] using h.symm
 
 /-- **The character of a self-conjugate shape vanishes on the odd permutations**: if `μᵗ = μ` and
 `sgn σ = -1`, then `χ^μ(σ) = 0`. -/

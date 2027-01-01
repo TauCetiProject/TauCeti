@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Height.EllipticCurve
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 
 /-!
 # Elementary properties of the naïve height on an elliptic curve
 
 Mathlib defines the naïve height `Point.naiveHeight P = logHeight P.xRep` of an affine point of a
 Weierstrass curve, proves the approximate parallelogram law for it and deduces Northcott
-finiteness. This file adds the three pointwise facts that the canonical height needs and that
-Mathlib does not state: non-negativity, the value at the point at infinity, and invariance under
-negation.
+finiteness. Here we record the basic height laws and express the height using
+the x-coordinate, including at infinity.
 
 ## Main results
 
+* `WeierstrassCurve.Affine.Point.naiveHeight_eq_logHeight₁_xCoord` computes the height from x.
 * `WeierstrassCurve.Affine.Point.naiveHeight_nonneg` : the naïve height is non-negative.
 * `WeierstrassCurve.Affine.Point.naiveHeight_zero` : the point at infinity has height zero.
 * `WeierstrassCurve.Affine.Point.naiveHeight_neg` : negation preserves the naïve height.
@@ -45,6 +46,13 @@ lemma Point.naiveHeight_nonneg (P : W.Point) : 0 ≤ P.naiveHeight := by
 @[simp]
 lemma Point.naiveHeight_zero : (0 : W.Point).naiveHeight = 0 := by
   simp [naiveHeight_eq_logHeight]
+
+/-- The naïve height is the logarithmic height of the x-coordinate, taken as zero at infinity. -/
+lemma Point.naiveHeight_eq_logHeight₁_xCoord (P : W.Point) :
+    P.naiveHeight = logHeight₁ P.xCoord := by
+  cases P with
+  | zero => simp [← Point.zero_def]
+  | some x y h => simp [Point.naiveHeight_eq_logHeight₁]
 
 /-- Negation preserves the naïve height, since `P` and `-P` share an `x`-coordinate. -/
 @[simp]

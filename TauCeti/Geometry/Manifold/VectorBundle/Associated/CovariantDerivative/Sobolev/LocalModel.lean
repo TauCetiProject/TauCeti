@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Kuranishi
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CoulombGauge
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.SmallSection
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.TransformationGroup
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.WeaklyFlat
 
@@ -22,12 +23,16 @@ curvature. Then Kuranishi's thickening has no obstruction
 (`adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff_of_range_adCovariantExtDeriv_eq`),
 so the connections in Coulomb gauge relative to `Θ` with the curvature of `Θ` form, near `Θ`, an
 analytic submanifold modelled on the harmonic one-forms, and Kuranishi's chart is a chart of it.
-Every smooth connection near `Θ` with the curvature of `Θ` is gauge equivalent to one of them.
+Every smooth connection near `Θ` with the curvature of `Θ` is gauge equivalent to one of them, by
+the exponential of a smooth section of `ad P`.
 
 ## Main results
 
 All in the namespace `TauCeti.AssociatedBundle`.
 
+* `eventually_exists_mpullback_gaugeMap_mulInvariantExp_eq_and_smoothFormalAdjoint_eq_zero`: every
+  connection near `Θ` with the curvature of `Θ` is moved into Coulomb gauge relative to `Θ` by the
+  exponential of a section of `ad P`.
 * `eventually_exists_mem_orbit_gaugeGroup_and_smoothFormalAdjoint_eq_zero`: every connection near
   `Θ` with the curvature of `Θ` is gauge equivalent to one in Coulomb gauge relative to `Θ`.
 * `exists_openPartialHomeomorph_preimage_harmonicOneForms_of_range_adCovariantExtDeriv_eq`: at a
@@ -86,6 +91,71 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 include hβ in
+/-- **Completeness of the Coulomb slice up to exponential gauge transformations.** Let `Θ` be a
+connection form with central curvature over a compact Riemannian manifold `M`, and `dim M < 2 s`.
+Every smooth connection `Θ + ζ` with the curvature of `Θ` and `ζ` small in `H^s` is transformed by
+the exponential of a smooth section `ξ` of `ad P` into a smooth connection `Θ + η` with the
+curvature of `Θ`, with `η` small in `H^s` and in Coulomb gauge relative to `Θ`. -/
+theorem eventually_exists_mpullback_gaugeMap_mulInvariantExp_eq_and_smoothFormalAdjoint_eq_zero
+    (hF : ∀ x v z, β ((gaugeCurvature β Θ).val x v) z = 0)
+    (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n)
+      ((CoordinateSpace n →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
+      (fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] AdjointBundle IG G P x) →L[ℝ]
+        DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+    {s : ℝ} (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {V : Set (B.sobolevSpace s)}
+    (hV : V ∈ 𝓝 0) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    ∀ᶠ a in 𝓝 (0 : B.sobolevSpace s), ∀ ζ : adTensorialForms G P I₀ IG 1,
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ) = a →
+      gaugeCurvature β (Θ + (ζ : SmoothForm _ _ EG 1)) = gaugeCurvature β Θ →
+      ∃ (ξ : adTensorialForms G P I₀ IG 0) (η : adTensorialForms G P I₀ IG 1),
+        B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∈ V ∧
+        (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
+          (leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
+        gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = gaugeCurvature β Θ ∧
+        SmoothForm.mpullback
+          (gaugeMap fun y ↦
+            mulInvariantExp (I := IG) (G := G) (ξ.val.val y 0 : GroupLieAlgebra IG G))
+          (contMDiff_gaugeMap ξ.val.contMDiff_apply_zero.mulInvariantExp)
+          (Θ + (ζ : SmoothForm _ _ EG 1)) = Θ + (η : SmoothForm _ _ EG 1) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  obtain ⟨_, ⟨A⟩⟩ := exists_squareChartPartition (I := I₀) (F := AdjointModule IG G →L[ℝ] ℝ)
+    (V := fun x ↦ AdjointBundle IG G P x →L[ℝ] DensityBundle I₀ M x)
+  obtain ⟨_, ⟨C⟩⟩ := exists_squareChartPartition (I := I₀)
+    (F := (CoordinateSpace n [⋀^Fin 2]→L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
+    (V := fun x : M ↦ (TangentSpace I₀ x [⋀^Fin 2]→L[ℝ] AdjointBundle IG G P x)
+      →L[ℝ] DensityBundle I₀ M x)
+  have ht : s - 1 + 1 ≤ s := (sub_add_cancel s 1).le
+  have hs' : finrank ℝ (CoordinateSpace n) < 2 * (s + 1) := hs.trans (by linarith)
+  filter_upwards [eventually_exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq
+    hβ hΘ A B C hs ht (ζ := adCurvature hβ hΘ) (by simpa only [coe_adCurvature] using hF)
+    (eventually_exists_ofContMDiffSection_eq_of_contMDiff_sobolevGaugeFunction A hs') hV]
+    with a ha ζ hζa hζ
+  subst hζa
+  obtain ⟨ξ, hξU, η, hξ, hηV, hη, hηF⟩ := ha
+    ((sobolevCurvature_ofContMDiffSection_eq_iff hβ hΘ B C hs ht ζ _).2
+      (hζ.trans (coe_adCurvature hβ hΘ).symm))
+  -- The gauge function `exp(-ξ)` relates two smooth connections, so it is smooth, and `ξ` with it.
+  obtain ⟨hu, hζη⟩ := (sobolevGaugeAction_apply_ofContMDiffSection_eq_iff hΘ A B
+    (u := ⟨_, sobolevGaugeFunction_mem_sobolevGaugeGroup A hs' (-ξ)⟩) (η := ζ) (ζ := η)).1 (by
+      rw [sobolevGaugeAction_sobolevGaugeFunction, neg_neg,
+        CovariantDerivative.sobolevGaugeExpHomeomorph_apply]
+      exact hξ)
+  have hinv : (sobolevGaugeFunction A hs' (-ξ))⁻¹ ∈ gaugeGroup G P I₀ IG := inv_mem hu
+  rw [sobolevGaugeFunction_neg, inv_inv] at hinv
+  obtain ⟨X, rfl⟩ := hξU (contMDiff_of_mem_gaugeGroup hinv)
+  refine ⟨X, η, hηV, hη, hηF.trans (coe_adCurvature hβ hΘ), ?_⟩
+  rw [← hζη, add_coe_gaugeTransform, ← inv_inv (⟨_, hu⟩ : gaugeGroup G P I₀ IG),
+    inv_smul_eq_mpullback]
+  have hexp : (sobolevGaugeFunction A hs'
+      (-A.ofContMDiffSection (s + 1) (adTensorialZeroFormsEquivSection X)))⁻¹ =
+      fun y ↦ mulInvariantExp (I := IG) (G := G) (X.val.val y 0 : GroupLieAlgebra IG G) := by
+    rw [sobolevGaugeFunction_neg, inv_inv, sobolevGaugeFunction_ofContMDiffSection]
+  exact SmoothForm.mpullback_congr _ _ (congrArg gaugeMap hexp.symm) _
+
+include hβ in
 /-- **Completeness of the Coulomb slice up to smooth gauge transformations.** Let `Θ` be a
 connection form with central curvature over a compact Riemannian manifold `M`, and `dim M < 2 s`.
 Every smooth connection `Θ + ζ` with the curvature of `Θ` and `ζ` small in `H^s` is gauge equivalent
@@ -111,24 +181,14 @@ theorem eventually_exists_mem_orbit_gaugeGroup_and_smoothFormalAdjoint_eq_zero
         Θ + (η : SmoothForm _ _ EG 1) ∈
           MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + (ζ : SmoothForm _ _ EG 1)) := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  obtain ⟨_, ⟨A⟩⟩ := exists_squareChartPartition (I := I₀) (F := AdjointModule IG G →L[ℝ] ℝ)
-    (V := fun x ↦ AdjointBundle IG G P x →L[ℝ] DensityBundle I₀ M x)
-  obtain ⟨_, ⟨C⟩⟩ := exists_squareChartPartition (I := I₀)
-    (F := (CoordinateSpace n [⋀^Fin 2]→L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
-    (V := fun x : M ↦ (TangentSpace I₀ x [⋀^Fin 2]→L[ℝ] AdjointBundle IG G P x)
-      →L[ℝ] DensityBundle I₀ M x)
-  have ht : s - 1 + 1 ≤ s := (sub_add_cancel s 1).le
-  filter_upwards [eventually_exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq
-    hβ hΘ A B C hs ht (ζ := adCurvature hβ hΘ) (by simpa only [coe_adCurvature] using hF)
-    univ_mem hV] with a ha ζ hζa hζ
-  subst hζa
-  obtain ⟨ξ, -, η, hξ, hηV, hη, hηF⟩ := ha
-    ((sobolevCurvature_ofContMDiffSection_eq_iff hβ hΘ B C hs ht ζ _).2
-      (hζ.trans (coe_adCurvature hβ hΘ).symm))
-  exact ⟨η, hηV, hη, hηF.trans (coe_adCurvature hβ hΘ),
-    mem_orbit_gaugeGroup_of_mem_sobolevGaugeTransformationGroup hΘ A B
-      (sobolevGaugeExpHomeomorph_mem_sobolevGaugeTransformationGroup hΘ A B hs ξ)
-      (by rw [CovariantDerivative.sobolevGaugeExpHomeomorph_apply]; exact hξ)⟩
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  filter_upwards [
+    eventually_exists_mpullback_gaugeMap_mulInvariantExp_eq_and_smoothFormalAdjoint_eq_zero
+      hβ hΘ hF B hs hV] with a ha ζ hζa hζ
+  obtain ⟨ξ, η, hηV, hη, hηF, h⟩ := ha ζ hζa hζ
+  exact ⟨η, hηV, hη, hηF, (⟨_, mulInvariantExp_mem_gaugeGroup
+    (mem_adTensorialForms.1 ξ.property)⟩ : gaugeGroup G P I₀ IG)⁻¹,
+      (inv_smul_eq_mpullback _ _).trans h⟩
 
 /-- **The local model at a regular point of the curvature map.** Let `Θ` be a connection form with
 central curvature on a principal bundle `P` over a compact Riemannian manifold `M`, whose structure
@@ -177,7 +237,7 @@ theorem exists_openPartialHomeomorph_preimage_harmonicOneForms_of_range_adCovari
           Θ + (η : SmoothForm _ _ EG 1) ∈
             MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + (ζ : SmoothForm _ _ EG 1)) := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, -, hφk⟩ :=
+  obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, -, hφk, -⟩ :=
     exists_openPartialHomeomorph_preimage_harmonicOneForms hβ hΘ hF B hs
   have hpre : φ ⁻¹' (((covariantDerivative (F := AdjointModule IG G) Θ).harmonicOneForms
       (leviCivitaConnection I₀ M)).map (B.ofContMDiffSection s)) =

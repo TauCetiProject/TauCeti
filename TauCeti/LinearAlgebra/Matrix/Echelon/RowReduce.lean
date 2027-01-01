@@ -32,6 +32,9 @@ the columns.
   `(pivot column, row)` pairs.
 * `TauCeti.rowReduceMatrix` and `TauCeti.rowReducePivot`: that output read as a matrix together
   with its pivot map.
+* `TauCeti.pivotColumn`: the pivot column of a reduced row, the untopped
+  `TauCeti.rowReducePivot`.
+* `TauCeti.IsFreeColumn`: a column at which elimination records no pivot.
 
 ## Main results
 
@@ -46,11 +49,10 @@ the columns.
 
 ## Implementation notes
 
-The sweep, the state it threads, and the invariant it maintains are all private, and no definition
-here exposes its body: the supported interface is `TauCeti.rowReduce` together with the results
-above, `TauCeti.rowReduceMatrix_apply` and `TauCeti.rowReducePivot_apply` standing in for the two
-wrappers' bodies. So nothing downstream is committed to how the sweep represents its intermediate
-data.
+The sweep, the state it threads, and the invariant it maintains are all private.
+`TauCeti.rowReduceMatrix_apply` and `TauCeti.rowReducePivot_apply` describe the two wrappers
+without exposing their bodies. The exposed definition `TauCeti.pivotColumn` reads the recorded
+column directly from the output of `TauCeti.rowReduce`.
 
 That state is a pair: the pivot rows found so far, each tagged with its pivot column, and the rows
 not yet used as a pivot. A row that is used as a pivot is not removed from the second component;
@@ -379,6 +381,67 @@ theorem range_row_rowReduceMatrix :
   simp [List.mem_iff_get]
 
 end Echelon
+
+/-! ## Pivot and free columns -/
+
+/-- The pivot column of the `i`-th row of `TauCeti.rowReduceMatrix`. -/
+@[expose] def pivotColumn (L : List (Fin n → F)) (i : Fin (rowReduce L).length) : Fin n :=
+  ((rowReduce L).get i).1
+
+/-- A column of a list of rows is **free** when Gauss-Jordan elimination records no pivot there.
+The free columns index the kernel basis. -/
+def IsFreeColumn (L : List (Fin n → F)) (j : Fin n) : Prop :=
+  ∀ q ∈ rowReduce L, q.1 ≠ j
+
+instance (L : List (Fin n → F)) : DecidablePred (IsFreeColumn L) := fun j =>
+  inferInstanceAs (Decidable (∀ q ∈ rowReduce L, q.1 ≠ j))
+
+variable (L : List (Fin n → F))
+
+/-- The pivot column of a reduced row is the column `TauCeti.rowReducePivot` records. Not `simp`:
+`TauCeti.rowReducePivot_apply` already rewrites this left-hand side, to the unbundled
+`((rowReduce L).get i).1`. -/
+theorem rowReducePivot_eq_pivotColumn (i : Fin (rowReduce L).length) :
+    rowReducePivot L i = (pivotColumn L i : WithTop (Fin n)) :=
+  rowReducePivot_apply L i
+
+/-- The pivot column of a reduced row, as the column recorded alongside it. -/
+theorem pivotColumn_apply (i : Fin (rowReduce L).length) :
+    pivotColumn L i = ((rowReduce L).get i).1 :=
+  rfl
+
+/-- Distinct reduced rows have distinct pivot columns. -/
+theorem pivotColumn_injective : Function.Injective (pivotColumn L) :=
+  (strictMono_fst_get_rowReduce L).injective
+
+/-- A column is not free exactly when it is the pivot column of a reduced row. -/
+theorem not_isFreeColumn_iff {c : Fin n} :
+    ¬IsFreeColumn L c ↔ ∃ i, pivotColumn L i = c := by
+  simp only [IsFreeColumn, not_forall, ne_eq, not_not, exists_prop]
+  constructor
+  · rintro ⟨q, hq, rfl⟩
+    obtain ⟨i, rfl⟩ := List.mem_iff_get.mp hq
+    exact ⟨i, rfl⟩
+  · rintro ⟨i, rfl⟩
+    exact ⟨(rowReduce L).get i, List.get_mem _ _, (pivotColumn_apply L i).symm⟩
+
+/-- The pivot column of a reduced row is not free. -/
+@[simp]
+theorem not_isFreeColumn_pivotColumn (i : Fin (rowReduce L).length) :
+    ¬IsFreeColumn L (pivotColumn L i) :=
+  (not_isFreeColumn_iff L).mpr ⟨i, rfl⟩
+
+/-- **The reduced rows are the identity on the pivot columns**: the `i`-th reduced row is `1` in
+its own pivot column and `0` in every other. -/
+@[simp]
+theorem rowReduceMatrix_pivotColumn (i i' : Fin (rowReduce L).length) :
+    rowReduceMatrix L i (pivotColumn L i') = if i' = i then 1 else 0 := by
+  rw [rowReduceMatrix_apply, pivotColumn_apply]
+  rcases eq_or_ne i' i with rfl | hne
+  · simpa using rowReduce_self L (List.get_mem _ _)
+  · rw [ite_eq_right hne]
+    exact rowReduce_eq_zero_of_ne L (List.get_mem _ _) (List.get_mem _ _)
+      (by simpa only [← pivotColumn_apply] using (pivotColumn_injective L).ne hne)
 
 end DivisionRing
 

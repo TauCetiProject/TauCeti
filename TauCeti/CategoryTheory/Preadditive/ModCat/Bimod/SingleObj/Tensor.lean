@@ -140,7 +140,6 @@ private theorem tensorEvalAddEquiv_obj_map (a : A) (c : Cᵐᵒᵖ) (x : tensorE
   induction x using tensorEval_induction_on with
   | zero => rw [map_zero, map_zero, smul_zero, smul_zero]
   | add x y hx hy => simp only [map_add, hx, hy, smul_add]
-  | neg x hx => simp only [map_neg, hx, smul_neg]
   | pure c' q p =>
     -- The two outer morphisms act on the two factors of a pure tensor, by `a` and by `c`; the
     -- values of the two bimodules are `Q` and `P` at every pair of objects.
