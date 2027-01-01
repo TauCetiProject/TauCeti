@@ -482,12 +482,9 @@ theorem mem_filtration_one_iff {x : MagnusAlgebra R I} :
 `n`-th power of the augmentation ideal. -/
 theorem ofFreeAlgebra_mem_filtration_one_pow {n : ℕ} {p : FreeAlgebra R I}
     (hp : p ∈ FreeAlgebra.wordLengthIdeal R I n) :
-    ofFreeAlgebra R I p ∈ filtration R I 1 ^ n := by
-  refine (FreeAlgebra.wordLengthIdeal_le_iff.2 fun l hl ↦ ?_ : FreeAlgebra.wordLengthIdeal R I n ≤
-    (filtration R I 1 ^ n).comap (ofFreeAlgebra R I)) hp
-  rw [Ideal.mem_comap, ← hl]
-  simpa [map_list_prod, Function.comp_def] using
-    Ideal.list_prod_mem_pow (l := l.map (X R)) (by simp [X_mem_filtration_one])
+    ofFreeAlgebra R I p ∈ filtration R I 1 ^ n :=
+  FreeAlgebra.wordLengthIdeal_le_comap_pow (ofFreeAlgebra R I)
+    (fun i ↦ by simpa using X_mem_filtration_one (R := R) i) n hp
 
 variable [TopologicalSpace R] [IsTopologicalSemiring R] [T2Space R]
 

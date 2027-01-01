@@ -54,6 +54,8 @@ multiplicative filtration of the free algebra.
 
 * `FreeAlgebra.wordLengthIdeal_le_iff`: `wordLengthIdeal R X n` is the least ideal containing
   the words of length `n`.
+* `FreeAlgebra.wordLengthIdeal_le_comap_pow`: a ring homomorphism sending the generators into an
+  ideal `J` sends `wordLengthIdeal R X n` into `J ^ n`.
 * `FreeAlgebra.mem_wordLengthIdeal_iff`: an element lies in `wordLengthIdeal R X n` iff its
   coefficients on the words of length less than `n` vanish.
 * `FreeAlgebra.mul_mem_wordLengthIdeal`: the ideals `wordLengthIdeal R X n` form a
@@ -204,6 +206,16 @@ theorem wordLengthIdeal_le_iff {n : ℕ} {J : Ideal (FreeAlgebra R X)} :
   | zero => exact J.zero_mem
   | add y z _ _ hy hz => exact J.add_mem hy hz
   | smul r y _ hy => exact Submodule.smul_of_tower_mem J r hy
+
+/-- A ring homomorphism out of the free algebra sending every generator into an ideal `J` sends
+`wordLengthIdeal R X n` into `J ^ n`. -/
+theorem wordLengthIdeal_le_comap_pow {A F : Type*} [Semiring A] [FunLike F (FreeAlgebra R X) A]
+    [RingHomClass F (FreeAlgebra R X) A] (φ : F) {J : Ideal A} (hφ : ∀ i, φ (ι R i) ∈ J)
+    (n : ℕ) :
+    wordLengthIdeal R X n ≤ (J ^ n).comap φ :=
+  wordLengthIdeal_le_iff.2 fun l hl ↦ by
+    simpa [map_list_prod, Function.comp_def, hl] using
+      Ideal.list_prod_mem_pow (I := J) (l := (l.map (ι R)).map φ) (by simpa using fun i _ ↦ hφ i)
 
 /-- Relabelling the variables along a map `f : X → Y` preserves word length: it maps
 `wordLengthIdeal R X n` into `wordLengthIdeal R Y n`. -/
@@ -521,26 +533,13 @@ theorem ι_mem_filtration_one (i : X) : ι R X d i ∈ filtration 1 := by
 `filtration 1`. -/
 theorem filtration_eq_pow (q : ℕ) :
     filtration (R := R) (X := X) (d := d) q = filtration 1 ^ q := by
-  refine le_antisymm (Ideal.map_le_iff_le_comap.2 <| FreeAlgebra.wordLengthIdeal_le_iff.2
-    fun l hl ↦ ?_) ?_
-  · rw [Ideal.mem_comap, RingHom.coe_coe, mk_list_prod_map_ι, ← hl]
-    simpa using Ideal.list_prod_mem_pow (l := l.map (ι R X d)) (by simp [ι_mem_filtration_one])
-  · induction q with
-    | zero => simp
-    | succ q ih =>
-      rw [Submodule.pow_succ]
-      exact Submodule.mul_le.2 fun m hm n hn ↦ mul_mem_filtration (ih hm) hn
-
-/-- A product of elements of the augmentation ideal lies in the step of the filtration given by its
-number of factors. -/
-private theorem list_prod_mem_filtration {l : List (TruncatedMagnusAlgebra R X d)}
-    (h : ∀ a ∈ l, a ∈ filtration 1) : l.prod ∈ filtration l.length := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    rw [List.prod_cons, List.length_cons, add_comm]
-    exact mul_mem_filtration (h a List.mem_cons_self)
-      (ih fun b hb ↦ h b (List.mem_cons_of_mem a hb))
+  refine le_antisymm (Ideal.map_le_iff_le_comap.2 <|
+    FreeAlgebra.wordLengthIdeal_le_comap_pow (mk R X d) (by simp [ι_mem_filtration_one]) q) ?_
+  induction q with
+  | zero => simp
+  | succ q ih =>
+    rw [Submodule.pow_succ]
+    exact Submodule.mul_le.2 fun m hm n hn ↦ mul_mem_filtration (ih hm) hn
 
 /-- An algebra map between truncated Magnus algebras sending the generators into the augmentation
 ideal preserves the word-length filtration. -/
@@ -549,15 +548,8 @@ theorem map_mem_filtration {S Y : Type*} [CommRing S] [Algebra R S] {e : ℕ}
     (hφ : ∀ i, φ (ι R X d i) ∈ filtration 1) {q : ℕ} {x : TruncatedMagnusAlgebra R X d}
     (hx : x ∈ filtration q) : φ x ∈ filtration q := by
   obtain ⟨y, hy, rfl⟩ := mem_filtration_iff_exists.1 hx
-  have hle : wordLengthIdeal R X q ≤
-      (filtration q).comap ((φ.comp (mk R X d) : FreeAlgebra R X →ₐ[R] _) :
-        FreeAlgebra R X →+* TruncatedMagnusAlgebra S Y e) :=
-    FreeAlgebra.wordLengthIdeal_le_iff.2 fun l hl ↦ by
-      rw [Ideal.mem_comap, RingHom.coe_coe, AlgHom.comp_apply, mk_list_prod_map_ι,
-        map_list_prod, ← hl]
-      simpa using list_prod_mem_filtration (l := (l.map (ι R X d)).map φ)
-        (by simpa using fun i _ ↦ hφ i)
-  exact hle hy
+  rw [filtration_eq_pow]
+  exact FreeAlgebra.wordLengthIdeal_le_comap_pow (φ.comp (mk R X d)) (by simpa using hφ) q hy
 
 end Filtration
 
