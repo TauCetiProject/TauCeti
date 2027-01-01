@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Deficiency
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Moment
 import TauCeti.Analysis.Inequalities.Carleman
+import TauCeti.Analysis.InnerProductSpace.Jacobi.Nevanlinna
 import TauCeti.Analysis.SpecialFunctions.Exp.OneAddInvPow
 
 /-!
@@ -55,15 +56,12 @@ vanish. -/
 theorem abs_im_mul_sum_sq_norm_firstKindSeq_le {n : ℕ} (ha : ∀ k ≤ n, a k ≠ 0) (b : ℕ → ℝ)
     (z : ℂ) : |z.im| * ∑ k ∈ range (n + 1), ‖firstKindSeq a b z k‖ ^ 2 ≤
       |a n| * (‖firstKindSeq a b z n‖ * ‖firstKindSeq a b z (n + 1)‖) := by
-  have hsol (w : ℂ) (k : ℕ) (hk : k ≤ n) : jacobiExpr a b (firstKindSeq a b w) k =
-      0 * (Pi.single 0 1 : ℕ → ℂ) k + w * firstKindSeq a b w k := by
-    rw [jacobiExpr_firstKindSeq_apply (ha k hk), zero_mul, zero_add]
-  have hW := wronskian_eq_of_jacobiExpr (hsol z) (hsol (conj z))
+  have hW := (nevDPoly_eq_wronskian ha b z (conj z)).symm
   have hsum : ∑ k ∈ range (n + 1), firstKindSeq a b z k * firstKindSeq a b (conj z) k =
       ((∑ k ∈ range (n + 1), ‖firstKindSeq a b z k‖ ^ 2 : ℝ) : ℂ) := by
     rw [Complex.ofReal_sum]
     exact sum_congr rfl fun k _ ↦ by rw [firstKindSeq_conj, Complex.mul_conj']; norm_cast
-  rw [hsum, zero_mul, mul_zero, sub_zero, zero_add, Complex.sub_conj, wronskian_def] at hW
+  rw [nevDPoly_def, hsum, Complex.sub_conj, wronskian_def] at hW
   have hn := congrArg norm hW
   have hS : 0 ≤ ∑ k ∈ range (n + 1), ‖firstKindSeq a b z k‖ ^ 2 := sum_nonneg fun _ _ ↦ sq_nonneg _
   have hle := norm_sub_le (firstKindSeq a b z (n + 1) * firstKindSeq a b (conj z) n)
@@ -134,10 +132,10 @@ theorem sum_jacobiMoment_rpow_le {N : ℕ} (ha : ∀ k < N, a k ≠ 0) (b : ℕ 
     simpa using (Real.one_add_inv_pow_lt_exp (n := n + 1)).le
   have hnonneg (n : ℕ) : 0 ≤ jacobiMoment a b (2 * n) ^ (-(1 / (2 * n : ℝ))) :=
     Real.rpow_nonneg ((sq_nonneg _).trans (sq_prod_le_jacobiMoment a b n)) _
-  rw [range_eq_Ico, ← Ico_add_one_right_eq_Icc, ← sum_Ico_add' _ 0 N 1, ← range_eq_Ico,
-    ← ENNReal.ofReal_le_ofReal_iff
-      (mul_nonneg (Real.exp_pos 1).le (sum_nonneg fun _ _ ↦ inv_nonneg.2 (abs_nonneg _))),
-    ENNReal.ofReal_sum_of_nonneg fun n _ ↦ hnonneg (n + 1), mul_sum,
+  rw [← Ico_add_one_right_eq_Icc, ← sum_Ico_add' _ 0 N 1, Nat.Ico_zero_eq_range]
+  rw [← ENNReal.ofReal_le_ofReal_iff
+      (mul_nonneg (Real.exp_pos 1).le (sum_nonneg fun _ _ ↦ inv_nonneg.2 (abs_nonneg _)))]
+  rw [ENNReal.ofReal_sum_of_nonneg fun n _ ↦ hnonneg (n + 1), mul_sum,
     ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
   refine (sum_le_sum hterm).trans ((carleman_sum_range_le_sum_one_add_inv_pow _ N).trans ?_)
   refine sum_le_sum fun n _ ↦ ?_
