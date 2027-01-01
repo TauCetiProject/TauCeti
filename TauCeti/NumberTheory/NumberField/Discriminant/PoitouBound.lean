@@ -315,8 +315,8 @@ theorem integral_Ioi_one_sub_poitouTestFunction_div_cosh {b : ℝ} (hb : 0 < b) 
   rw [← intervalIntegral.integral_interval_add_Ioi hi (hi.mono_set (Ioi_subset_Ioi hb.le)),
     integral_Ioi_one_sub_poitouTestFunction_div_cosh_tail hb]
 
-/-- The first archimedean integral strictly exceeds the contribution of the hyperbolic
-weight alone for every nonzero dilation. -/
+/-- For `b ≠ 0`, the first archimedean integral satisfies `I₁(b) > log 2`. Replacing `F_b(x)`
+by its pointwise upper bound `1 / cosh (x / 2)` gives an integral of exactly `log 2`. -/
 theorem log_two_lt_integral_Ioi_one_sub_poitouTestFunction_div_sinh {b : ℝ} (hb : b ≠ 0) :
     log 2 < ∫ x in Ioi 0, (1 - poitouTestFunction b x) / (2 * sinh (x / 2)) := by
   let f (c x : ℝ) := (1 - poitouTestFunction c x) / (2 * sinh (x / 2))
@@ -427,8 +427,9 @@ theorem tendsto_poitouLowerBound_zero_div (b : ℝ) :
   filter_upwards [eventually_ne_atTop 0] with n hn
   rw [poitouLowerBound_zero_div hn]
 
-/-- The limiting logarithmic bound for any fixed nonzero dilation falls strictly
-below the unconditional asymptotic constant. -/
+/-- For `b ≠ 0`, the limit `γ + log (8π) - I₁(b)` of `P(n, 0, b) / n` as `n → ∞` is strictly
+below `log (4π exp γ)`, the logarithm of the unconditional asymptotic root discriminant
+bound for totally complex fields. -/
 theorem eulerMascheroniConstant_add_log_sub_integral_lt_log {b : ℝ} (hb : b ≠ 0) :
     eulerMascheroniConstant + log (8 * π) -
       (∫ x in Ioi (0 : ℝ), (1 - poitouTestFunction b x) / (2 * sinh (x / 2))) <
