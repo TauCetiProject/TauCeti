@@ -116,12 +116,8 @@ theorem not_isSemialgebraic_image_cylinder_sectionSet_sineExampleDelineation
     simp only [Z, f, mem_ofPred_eq, mem_range]
     exact ⟨fun ⟨n, hn⟩ ↦ ⟨n, funext fun j ↦ by rw [Subsingleton.elim j 0, hn]⟩,
       fun ⟨n, hn⟩ ↦ ⟨n, congrFun hn 0⟩⟩
-  -- `Z` is countable, so its connected components are points; there are finitely many of them
-  have hdisc := (hZf ▸ countable_range f : Z.Countable).isTotallyDisconnected
-  have hinj : InjOn (connectedComponentIn Z) Z := fun y hy y' hy' h ↦
-    hdisc _ (connectedComponentIn_subset Z y) isPreconnected_connectedComponentIn
-      (mem_connectedComponentIn hy) (h ▸ mem_connectedComponentIn hy')
-  exact (hZf ▸ infinite_range_of_injective hf : Z.Infinite)
-    (hZ.finite_image_connectedComponentIn.of_finite_image hinj)
+  -- `Z` is countable, hence totally disconnected, so finite if it were semialgebraic
+  exact (hZf ▸ infinite_range_of_injective hf : Z.Infinite) (hZ.finite_of_isTotallyDisconnected
+    (hZf ▸ countable_range f : Z.Countable).isTotallyDisconnected)
 
 end TauCeti

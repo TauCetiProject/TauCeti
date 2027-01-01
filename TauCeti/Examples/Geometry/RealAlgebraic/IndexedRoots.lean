@@ -8,10 +8,9 @@ module
 public import TauCeti.Geometry.RealAlgebraic.Stack.Root.Cells
 public import TauCeti.Geometry.RealAlgebraic.Stack.Root.Compare
 public import TauCeti.Geometry.RealAlgebraic.Stack.Root.Point
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Algebra.Polynomial.RealClosed.Sign
 import TauCeti.Algebra.Polynomial.XPow.SubC
-import TauCeti.Geometry.RealAlgebraic.Stack.Sign
 
 /-!
 # Indexed roots of the families `(X² - y, X)` and `(X, X²)`
@@ -121,10 +120,15 @@ private theorem rootMultiplicity_sqrtExampleRoot (k : Fin 2) (i : Fin 3) (y : Se
   · rw [roots_sqrtExampleFamily_one]
     fin_cases i <;> simp [h.ne']
 
-private theorem exists_sqrtExampleRoot_eq (k : Fin 2) (y : Set.Ioi (0 : ℝ))
-    (hk : sqrtExampleFamily k y ≠ 0) (t : ℝ) (ht : (sqrtExampleFamily k y).IsRoot t) :
-    ∃ i : Fin 3, ![-√y.val, 0, √y.val] i = t := by
-  have hmem := (mem_roots hk).2 ht
+private theorem sqrtExampleFamily_ne_zero (k : Fin 2) (y : Set.Ioi (0 : ℝ)) :
+    sqrtExampleFamily k y ≠ 0 := by
+  fin_cases k
+  · exact X_pow_sub_C_ne_zero two_pos _
+  · exact X_ne_zero
+
+private theorem exists_sqrtExampleRoot_eq (k : Fin 2) (y : Set.Ioi (0 : ℝ)) (t : ℝ)
+    (ht : (sqrtExampleFamily k y).IsRoot t) : ∃ i : Fin 3, ![-√y.val, 0, √y.val] i = t := by
+  have hmem := (mem_roots (sqrtExampleFamily_ne_zero k y)).2 ht
   obtain rfl | rfl : k = 0 ∨ k = 1 := by fin_cases k <;> simp
   · rw [roots_sqrtExampleFamily_zero] at hmem
     rcases Multiset.mem_cons.1 hmem with rfl | hmem
@@ -132,12 +136,6 @@ private theorem exists_sqrtExampleRoot_eq (k : Fin 2) (y : Set.Ioi (0 : ℝ))
     · exact ⟨2, (Multiset.mem_singleton.1 hmem).symm⟩
   · rw [roots_sqrtExampleFamily_one] at hmem
     exact ⟨1, (Multiset.mem_singleton.1 hmem).symm⟩
-
-private theorem sqrtExampleFamily_ne_zero (k : Fin 2) (y : Set.Ioi (0 : ℝ)) :
-    sqrtExampleFamily k y ≠ 0 := by
-  fin_cases k
-  · exact X_pow_sub_C_ne_zero two_pos _
-  · exact X_ne_zero
 
 private theorem continuous_coeff_sqrtExampleFamily (k : Fin 2) (j : ℕ) :
     Continuous fun y : Set.Ioi (0 : ℝ) ↦ (sqrtExampleFamily k y).coeff j := by
@@ -162,7 +160,7 @@ noncomputable def sqrtExampleDelineation : Delineation sqrtExampleFamily :=
   Delineation.ofRoots continuous_coeff_sqrtExampleFamily
     (fun k ↦ .inr (sqrtExampleFamily_ne_zero k)) natDegree_sqrtExampleFamily_eq
     continuous_sqrtExampleRoot strictMono_sqrtExampleRoot rootMultiplicity_sqrtExampleRoot
-    exists_sqrtExampleRoot_eq fun i ↦ by fin_cases i <;> simp
+    (fun k y _ ↦ exists_sqrtExampleRoot_eq k y) fun i ↦ by fin_cases i <;> simp
 
 /-- The stack of `(X² - y, X)` has three sections. -/
 theorem sqrtExampleDelineation_count : sqrtExampleDelineation.count = 3 :=
@@ -236,13 +234,6 @@ theorem sectorSet_sqrtExampleDelineation_one :
     Fin.cast_eq_self, Set.mem_ofPred_eq, Matrix.cons_val]
   simp
 
-private theorem card_filter_castSucc_lt_rootIndices {X ι : Type*} [TopologicalSpace X]
-    {P : ι → X → ℝ[X]} (D : Delineation P) (k : ι) (j : Fin (D.count + 1)) :
-    #{i ∈ D.rootIndices k | i.castSucc < j} =
-      #{n ∈ (D.rootIndices k).map Fin.valEmbedding | n < j.val} := by
-  rw [filter_map, card_map]
-  simp only [Function.comp_def, Fin.valEmbedding_apply, Fin.lt_def, Fin.val_castSucc]
-
 /-- **Sector `1` by root counts.** A point lies in the sector `-√y < t < 0` exactly when neither
 member vanishes there and `X² - y` and `X` have `1` and `0` distinct roots below it. -/
 theorem mem_sectorSet_sqrtExampleDelineation_one_iff {z : Set.Ioi (0 : ℝ) × ℝ} :
@@ -253,7 +244,8 @@ theorem mem_sectorSet_sqrtExampleDelineation_one_iff {z : Set.Ioi (0 : ℝ) × �
       (sqrtExampleFamily k z.1).eval z.2 ≠ 0 := by
     rw [Multiset.mem_toFinset, mem_roots (sqrtExampleFamily_ne_zero k z.1), IsRoot.def]
   rw [sqrtExampleDelineation.mem_sectorSet_iff, Fin.forall_fin_two, Fin.forall_fin_two, hroot,
-    hroot, card_filter_castSucc_lt_rootIndices, card_filter_castSucc_lt_rootIndices,
+    hroot, Delineation.card_filter_castSucc_lt_rootIndices,
+    Delineation.card_filter_castSucc_lt_rootIndices,
     map_valEmbedding_rootIndices_sqrtExampleDelineation_zero,
     map_valEmbedding_rootIndices_sqrtExampleDelineation_one, val_one_sqrtExampleDelineation]
   simp only [show #{n ∈ ({0, 2} : Finset ℕ) | n < 1} = 1 by decide,
@@ -364,7 +356,7 @@ private theorem iUnion_roots_toFinset_sqrtExampleFamily (y : Set.Ioi (0 : ℝ)) 
 `0 < t < √y` between the indexed root expressions `root(X, 0) = 0` and `root(X² - y, 1) = √y`.
 These bounds are the largest root below `1/2` and the smallest root above `1/2` of the members
 over `y = 1`. -/
-theorem rootDataSet_sqrtExampleFamily_one_half :
+theorem rootDataSet_sqrtExampleFamily_mk_one_one_half :
     rootDataSet sqrtExampleFamily (⟨1, Set.mem_Ioi.2 one_pos⟩, 1 / 2) =
       {z | 0 < z.2 ∧ z.2 < √z.1.val} := by
   have h0 : (sqrtExampleFamily 0 ⟨1, Set.mem_Ioi.2 one_pos⟩).roots.toFinset = {-1, 1} := by
@@ -395,7 +387,7 @@ theorem rootDataSet_sqrtExampleFamily_one_half :
 
 /-- **The section of `(1, 0)`.** The height `0` is the `0`-th distinct root of `X` over
 `y = 1`, so the root data set of `(1, 0)` is the section `t = root(X, 0) = 0`. -/
-theorem rootDataSet_sqrtExampleFamily_one_zero :
+theorem rootDataSet_sqrtExampleFamily_mk_one_zero :
     rootDataSet sqrtExampleFamily (⟨1, Set.mem_Ioi.2 one_pos⟩, 0) = {z | z.2 = 0} := by
   obtain ⟨hb, hE⟩ := sqrtExampleDelineation.rootDataSet_eq_setOf_snd_eq
     (w := (⟨1, Set.mem_Ioi.2 one_pos⟩, 0)) (k := 1) (a := 0)
