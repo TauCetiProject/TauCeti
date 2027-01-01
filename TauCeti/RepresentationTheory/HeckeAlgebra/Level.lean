@@ -231,9 +231,7 @@ lies in the orbits of the pairs `(K, q)` with `q` in the support of `f`. -/
 private theorem levelFun_mem (f : K.HeckeFunctionAlgebra A) :
     levelFun f ∈ permutationHeckeModule G (G ⧸ K) A := by
   refine PermutationHecke.mem_iff.2 ⟨fun g ⟨x, y⟩ ↦ ?_, ?_⟩
-  · induction x using QuotientGroup.induction_on with | H x => ?_
-    induction y using QuotientGroup.induction_on with | H y => ?_
-    simp [Prod.smul_mk, MulAction.Quotient.smul_mk, levelFun_mk, mul_assoc]
+  · rw [Prod.smul_mk, levelFun, levelFun, f.isHeckeFunction.apply_smul_out_inv_mul_smul_out]
   · refine (f.isHeckeFunction.finite_support.image fun q ↦
       Quotient.mk (orbitRel G ((G ⧸ K) × (G ⧸ K))) (((1 : G) : G ⧸ K), q)).subset ?_
     rintro _ ⟨⟨x, y⟩, hxy, rfl⟩

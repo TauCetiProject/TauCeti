@@ -32,6 +32,10 @@ range of `f`.
   into a constant family.
 * `MonoidHom.compLeft_mulSingle`, `AddMonoidHom.compLeft_single`: post-composition maps
   one-point families to one-point families.
+* `MonoidHom.piMap_mulSingle`, `AddMonoidHom.piMap_single`: a product of homomorphisms maps
+  one-point families to one-point families.
+* `Pi.exists_eq_mul_mulSingle`, `Pi.exists_eq_add_single`: an element of a product of monoids is an
+  element commuting with the factor at `i`, times an element of this factor.
 * `MonoidHom.pi_evalMonoidHom_surjective_of_injective`,
   `AddMonoidHom.pi_evalAddMonoidHom_surjective_of_injective`: restriction of a product of monoids
   along an injective map is surjective.
@@ -40,8 +44,9 @@ range of `f`.
 * `Function.extend_const_eq_mulSingle`, `Function.extend_const_eq_single`: extending a constant
   family from a unique index type yields `Pi.mulSingle` / `Pi.single`.
 * `Function.update_mul_mulSingle_self`, `Function.update_mul_mulSingle_of_ne`,
-  `Function.update_mul_mulSingle_eq_update_mul` and their additive versions: how `Function.update`
-  interacts with multiplying by a one-point family.
+  `Function.update_mul_mulSingle_eq_update_mul`, `Function.update_div_mulSingle_eq_update_div` and
+  their additive versions: how `Function.update` interacts with multiplying or dividing by a
+  one-point family.
 * `Function.uncurry_one`, `Function.uncurry_div` and their additive versions: uncurrying
   `α → β → M` commutes with the pointwise `1` and `/`.
 * `Function.Involutive.add_self_comp_apply_eq`, `Function.Involutive.sub_self_comp_apply_eq_neg`:
@@ -55,6 +60,16 @@ theorem Pi.single_decidableEq {I : Type*} {M : I → Type*} [∀ i, Zero (M i)]
     [d : DecidableEq I] (i : I) (x : M i) :
     @Pi.single I M _ d i x = @Pi.single I M _ (Classical.decEq I) i x := by
   congr!
+
+/-- An element of a product of monoids is the product of an element which commutes with the factor
+at `i` and of an element of this factor. -/
+@[to_additive /-- An element of a product of additive monoids is the sum of an element which
+commutes with the factor at `i` and of an element of this factor. -/]
+theorem Pi.exists_eq_mul_mulSingle {I : Type*} [DecidableEq I] {M : I → Type*}
+    [∀ i, MulOneClass (M i)] (x : ∀ i, M i) (i : I) :
+    ∃ y g, x = y * MonoidHom.mulSingle M i g ∧ ∀ h, Commute y (MonoidHom.mulSingle M i h) := by
+  refine ⟨Function.update x i 1, x i, funext fun j ↦ ?_, fun h ↦ Pi.commute_iff.2 fun j ↦ ?_⟩ <;>
+    obtain rfl | hij := eq_or_ne j i <;> simp [*]
 
 namespace TauCeti
 
@@ -138,6 +153,28 @@ theorem compLeft_mulSingle (f : α →* β) (i : I) (a : α) :
     f.compLeft I (Pi.mulSingle i a) = Pi.mulSingle i (f a) :=
   TauCeti.map_comp_mulSingle f i a
 
+section PiMap
+
+variable {M N : I → Type*} [∀ i, MulOneClass (M i)] [∀ i, MulOneClass (N i)]
+
+/-- The product of the homomorphisms `f i` sends the one-point family `Pi.mulSingle i a` to
+`Pi.mulSingle i (f i a)`. -/
+@[to_additive (attr := simp) /-- The product of the homomorphisms `f i` sends the one-point family
+`Pi.single i a` to `Pi.single i (f i a)`. -/]
+theorem piMap_mulSingle (f : ∀ i, M i →* N i) (i : I) (a : M i) :
+    MonoidHom.piMap f (Pi.mulSingle i a) = Pi.mulSingle i (f i a) :=
+  funext fun j ↦ Pi.apply_mulSingle (fun i ↦ f i) (fun i ↦ map_one (f i)) i a j
+
+/-- The product of the homomorphisms `f i`, restricted to one factor, is the homomorphism of that
+factor. -/
+@[to_additive /-- The product of the homomorphisms `f i`, restricted to one factor, is the
+homomorphism of that factor. -/]
+theorem piMap_comp_mulSingle (f : ∀ i, M i →* N i) (i : I) :
+    (MonoidHom.piMap f).comp (MonoidHom.mulSingle M i) = (MonoidHom.mulSingle N i).comp (f i) :=
+  MonoidHom.ext <| piMap_mulSingle f i
+
+end PiMap
+
 /-- Restriction `g ↦ fun i ↦ g (f i)` of a product of monoids along an injective map `f` is
 surjective: extend by `1` off the range of `f`. -/
 @[to_additive /-- Restriction `g ↦ fun i ↦ g (f i)` of a product of additive monoids along an
@@ -186,6 +223,13 @@ theorem update_mul_mulSingle_eq_update_mul (f : ι → M) (i : ι) (x b : M) :
     update f i x * Pi.mulSingle i b = update f i (x * b) := by
   funext j
   rcases eq_or_ne j i with rfl | h <;> simp [*]
+
+/-- Dividing an update at `i` by a one-point family at `i` divides the updated value. -/
+@[to_additive (attr := simp) /-- Subtracting a one-point family at `i` from an update at `i`
+subtracts from the updated value. -/]
+theorem update_div_mulSingle_eq_update_div {G : Type*} [DivInvOneMonoid G] (f : ι → G) (i : ι)
+    (x b : G) : update f i x / Pi.mulSingle i b = update f i (x / b) := by
+  simpa only [Pi.mulSingle, div_one] using (update_div f (1 : ι → G) i x b).symm
 
 end Function
 

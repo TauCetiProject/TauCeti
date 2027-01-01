@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Convex.Body
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.Indicator
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Continuity of the measure of convex bodies
@@ -65,8 +66,8 @@ theorem continuous_measure : Continuous fun K : ConvexBody E ↦ μ K := by
   refine tendsto_measure_of_ae_tendsto_indicator (𝓝 K) K.isClosed.measurableSet
     (fun L ↦ L.isClosed.measurableSet) isClosed_cthickening.measurableSet
     (K.isCompact.cthickening (r := 1)).measure_ne_top ?_ ?_
-  · filter_upwards [ball_mem_nhds K one_pos] with L hL x hx
-    refine mem_cthickening_iff.2 ((infEDist_le_hausdorffEDist_of_mem hx).trans ?_)
+  · filter_upwards [ball_mem_nhds K one_pos] with L hL
+    apply TauCeti.subset_cthickening_of_hausdorffEDist_le
     rw [hausdorffEDist_coe, edist_dist]
     exact ENNReal.ofReal_le_ofReal hL.le
   · filter_upwards [K.convex.ae_mem_interior (μ := μ)] with x hx

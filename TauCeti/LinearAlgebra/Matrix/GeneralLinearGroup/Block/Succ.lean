@@ -84,17 +84,9 @@ theorem glBlockSucc_diagGL (t : Fin n → kˣ) :
     glBlockSucc k n (GeneralLinearGroup.diagonal t) = GeneralLinearGroup.diagonal
         (Fin.snoc t 1) := by
   refine Units.ext ?_
-  ext i j
-  rw [coe_glBlockSucc]
-  induction i using Fin.lastCases with
-  | last =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp [GeneralLinearGroup.coe_diagonal_apply_apply, (Fin.castSucc_lt_last j).ne']
-  | cast i =>
-    induction j using Fin.lastCases with
-    | last => simp [GeneralLinearGroup.coe_diagonal_apply_apply, (Fin.castSucc_lt_last i).ne]
-    | cast j => simp [Matrix.diagonal_apply, Fin.castSucc_inj]
+  rw [coe_glBlockSucc, GeneralLinearGroup.coe_diagonal_apply,
+    GeneralLinearGroup.coe_diagonal_apply, blockSucc_diagonal]
+  exact congrArg Matrix.diagonal (Fin.comp_snoc Units.val t 1).symm
 
 end Semiring
 
@@ -118,7 +110,7 @@ theorem _root_.RingHom.map_glBlockSucc {R S : Type*} [CommRing R] [CommRing S] (
       glBlockSucc S m (GeneralLinearGroup.map f g) :=
   Units.ext <| by
     rw [GeneralLinearGroup.val_map_apply, coe_glBlockSucc, coe_glBlockSucc,
-      GeneralLinearGroup.val_map_apply, map_blockSucc]
+      GeneralLinearGroup.val_map_apply, map_blockSucc (map_zero f) (map_one f)]
 
 end CommRing
 

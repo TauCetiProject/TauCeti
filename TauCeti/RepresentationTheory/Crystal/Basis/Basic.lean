@@ -55,6 +55,8 @@ integrable module, has crystal bases for the operators defined by its own string
 * `TauCeti.IsCrystalBasis.list_prod_F_mem_or_exists`,
   `TauCeti.IsCrystalBasis.list_prod_E_mem_or_exists`: a word in the `Fₖ`, or in the `Eₖ`, maps a
   member of `B` into `𝔪 L` or to a member of `B` modulo `𝔪 L`.
+* `TauCeti.IsCrystalBasis.linearMap_eq_of_eqOn`: two `O`-linear maps from `L` to a module killed by
+  `𝔪` are equal if they agree on `B`.
 * `TauCeti.IsCrystalBasis.index_eq_of_sub_mem`: if the `P_μ` are independent, then members of `P_μ`
   and `P_ν` that agree modulo `𝔪 L` and are nonzero modulo `𝔪 L` have `μ = ν`.
 * `TauCeti.IsCrystalBasis.of_congr`: the set `B` can be replaced by other representatives in the
@@ -184,6 +186,23 @@ theorem eq_of_sub_mem_smul (h : IsCrystalBasis F E P L B) {b b' : V} (hb : b ∈
   congrArg Subtype.val <| h.residueBasis.injective (a₁ := ⟨b, hb⟩) (a₂ := ⟨b', hb'⟩) <| by
     rwa [residueBasis_apply, residueBasis_apply, Submodule.Quotient.eq, Submodule.mem_smul_top_iff]
 
+/-- Let `(L, B)` be a crystal basis over a local ring `O` with maximal ideal `𝔪`. Two
+`O`-linear maps from `L` to an `O`-module that is killed by `𝔪` are equal if they agree on `B`. -/
+theorem linearMap_eq_of_eqOn (h : IsCrystalBasis F E P L B) {N : Type*} [AddCommGroup N]
+    [Module O N] (hN : ∀ a ∈ maximalIdeal O, ∀ n : N, a • n = 0) {φ ψ : L →ₗ[O] N}
+    (hφ : ∀ b (hb : b ∈ B), φ ⟨b, h.subset hb⟩ = ψ ⟨b, h.subset hb⟩) : φ = ψ := by
+  have hle : L ≤ (LinearMap.eqLocus φ ψ).map L.subtype :=
+    h.le_span_sup.trans <| sup_le
+      (Submodule.span_le.mpr fun b hb =>
+        ⟨⟨b, h.subset hb⟩, LinearMap.mem_eqLocus.mpr (hφ b hb), rfl⟩) <|
+      Submodule.smul_le.mpr fun a ha x hx =>
+        ⟨a • ⟨x, hx⟩, by rw [SetLike.mem_coe, LinearMap.mem_eqLocus, map_smul, map_smul, hN a ha,
+          hN a ha], rfl⟩
+  ext x
+  obtain ⟨y, hy, hyx⟩ := hle x.property
+  obtain rfl : y = x := Subtype.ext hyx
+  exact LinearMap.mem_eqLocus.mp hy
+
 /-- A local ring over which there is a crystal basis is a domain, as it lies in its fraction
 field. -/
 theorem isDomain (h : IsCrystalBasis F E P L B) : IsDomain O :=
@@ -274,29 +293,14 @@ theorem list_prod_E_mem_or_exists (h : IsCrystalBasis F E P L B) {u : V} (hu : u
       ∃ b ∈ B, (w.map E).prod u - b ∈ maximalIdeal O • L :=
   h.symm.list_prod_F_mem_or_exists hu w
 
-/-- `𝔪 L` is the sum of its intersections with the `P_μ`. -/
-theorem smul_le_iSup (h : IsCrystalBasis F E P L B) :
-    maximalIdeal O • L ≤ ⨆ μ, maximalIdeal O • L ⊓ (P μ).restrictScalars O := by
-  refine (Submodule.smul_mono le_rfl h.le_iSup).trans ?_
-  rw [Submodule.smul_iSup]
-  exact iSup_mono fun μ => le_inf (Submodule.smul_mono le_rfl inf_le_left)
-    (Submodule.smul_le_right.trans inf_le_right)
-
 /-- If the subspaces `P_μ` are independent, then members of `P_μ` and `P_ν` that agree modulo `𝔪 L`
 and are not in `𝔪 L` have `μ = ν`. -/
 theorem index_eq_of_sub_mem (h : IsCrystalBasis F E P L B) (hP : iSupIndep P) {μ ν : X} {x y : V}
     (hx : x ∈ P μ) (hy : y ∈ P ν) (hxy : x - y ∈ maximalIdeal O • L)
-    (hxL : x ∉ maximalIdeal O • L) : μ = ν := by
-  by_contra hne
-  have hind := ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).map_of_ker_inf_iSup_le
-    (maximalIdeal O • L).mkQ
-    (by rw [Submodule.ker_mkQ]; exact inf_le_left.trans h.smul_le_iSup)
-  have hmk : (maximalIdeal O • L).mkQ x = (maximalIdeal O • L).mkQ y := by
-    simpa only [Submodule.mkQ_apply] using (Submodule.Quotient.eq _).mpr hxy
-  have h0 := Submodule.disjoint_def.mp (hind.pairwiseDisjoint hne) _
-    (Submodule.mem_map_of_mem ((Submodule.restrictScalars_mem O _ _).mpr hx))
-    (hmk ▸ Submodule.mem_map_of_mem ((Submodule.restrictScalars_mem O _ _).mpr hy))
-  exact hxL (by simpa only [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] using h0)
+    (hxL : x ∉ maximalIdeal O • L) : μ = ν :=
+  ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).index_eq_of_sub_mem_smul
+    h.le_iSup ((Submodule.restrictScalars_mem O _ _).mpr hx)
+    ((Submodule.restrictScalars_mem O _ _).mpr hy) hxy hxL
 
 /-! ### Change of representatives -/
 

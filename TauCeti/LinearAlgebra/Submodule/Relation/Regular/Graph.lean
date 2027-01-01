@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Map
+public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Laurent
 
 /-!
 # Regular quotients of graphs
@@ -14,6 +14,8 @@ For the graph of a linear automorphism the regular quotient recovers the origina
 module and the monodromy recovers the given automorphism. This identification is
 natural in intertwining maps. It computes the regular quotient on the parameter
 space of a periodic word, once the period relation is identified with a graph.
+When the automorphism acts as the Laurent variable, `graphRelRegularLaurentEquiv`
+recovers the original Laurent module.
 -/
 
 public section
@@ -104,5 +106,33 @@ theorem graphRelRegularEquiv_relRegularMap (d : N ≃ₗ[R] N) (f : M →ₗ[R] 
       ((LinearMap.relMapsTo_graph_iff _ _ _ _).mpr h) z) = f (e.graphRelRegularEquiv z) := by
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ z
   simp
+
+end LinearEquiv
+
+namespace LinearEquiv
+
+open LaurentPolynomial Submodule
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [Module R[T;T⁻¹] M] [IsScalarTower R R[T;T⁻¹] M]
+  (e : M ≃ₗ[R] M) (he : ∀ x, e x = (T 1 : R[T;T⁻¹]) • x)
+
+/-- If the automorphism acts as the Laurent variable, the regular quotient of its
+graph recovers the given Laurent module. -/
+noncomputable def graphRelRegularLaurentEquiv :
+    e.toLinearMap.graph.RelRegular ≃ₗ[R[T;T⁻¹]] M where
+  toAddEquiv := e.graphRelRegularEquiv.toAddEquiv
+  map_smul' := e.graphRelRegularEquiv.toLinearMap.map_smul_of_map_T_one_smul
+    (AlgHom.id R R[T;T⁻¹]) (fun x => by
+      simp only [T_one_smul_relRegular, coe_toLinearMap,
+        graphRelRegularEquiv_relRegularEquiv, he, AlgHom.id_apply])
+
+@[simp]
+theorem graphRelRegularLaurentEquiv_apply (x : e.toLinearMap.graph.RelRegular) :
+    e.graphRelRegularLaurentEquiv he x = e.graphRelRegularEquiv x := (rfl)
+
+@[simp]
+theorem graphRelRegularLaurentEquiv_symm_apply (x : M) :
+    (e.graphRelRegularLaurentEquiv he).symm x = e.graphRelRegularEquiv.symm x := (rfl)
 
 end LinearEquiv

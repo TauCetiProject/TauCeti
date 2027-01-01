@@ -49,7 +49,8 @@ on both sides.
 * D. Simson, *On pure global dimension of locally finitely presented Grothendieck categories*,
   Fund. Math. 96 (1977), 91–116, Theorem 5.4 (7), p. 108, for left perfect categories.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Graduate Texts in Mathematics 131,
-  Springer, 2001, Definition (23.18) and Example (23.22), pp. 353–356, for the ring counterpart.
+  Springer, 2001, Definition (23.18), p. 343, and Example (23.22), pp. 345–346, for the ring
+  counterpart.
 -/
 
 public section

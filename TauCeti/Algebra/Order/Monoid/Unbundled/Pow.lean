@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Tactic.GCongr
@@ -27,6 +28,8 @@ coefficients into geometric decay on deep ideals.
   inequalities between the exponents.
 * `TauCeti.mem_Ioo_of_sq_eq_mul`, `TauCeti.mem_Ioo_of_two_nsmul_eq_add`: an element whose square is
   `a * b` (whose double is `a + b`) lies strictly between `a` and `b`.
+* `TauCeti.denselyOrdered_of_forall_isSquare`, `TauCeti.denselyOrdered_of_forall_even`: a linearly
+  ordered monoid in which every element is a square (is a double) is densely ordered.
 -/
 
 public section
@@ -87,5 +90,16 @@ theorem mem_Ioo_of_sq_eq_mul {M : Type*} [Monoid M] [LinearOrder M] [MulLeftStri
   have := mulRightMono_of_mulRightStrictMono M
   ⟨lt_of_pow_lt_pow_left 2 (by simpa only [hm, sq] using mul_lt_mul_right hab a),
     lt_of_pow_lt_pow_left 2 (by simpa only [hm, sq] using mul_lt_mul_left hab b)⟩
+
+/-- A linearly ordered monoid with strictly monotone multiplication in which every element is a
+square is densely ordered. -/
+@[to_additive
+/-- A linearly ordered additive monoid with strictly monotone addition in which every element is a
+double is densely ordered. -/]
+theorem denselyOrdered_of_forall_isSquare {M : Type*} [Monoid M] [LinearOrder M]
+    [MulLeftStrictMono M] [MulRightStrictMono M] (h : ∀ x : M, IsSquare x) : DenselyOrdered M where
+  dense a b hab :=
+    let ⟨m, hm⟩ := (h (a * b)).exists_sq
+    ⟨m, mem_Ioo_of_sq_eq_mul hab hm.symm⟩
 
 end TauCeti

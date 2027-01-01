@@ -65,6 +65,8 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   relabelled inversions.
 * `Finset.card_inversions_comp_swap_add_one`: exchanging the values at an inversion `(i, j)` with
   `i ⋖ j` removes exactly one inversion.
+* `Finset.neg_one_pow_card_inversions_comp_swap`: exchanging adjacent unequal entries flips the
+  inversion sign.
 * `Finset.prod_lt_comp_swap_mul` and `Finset.sum_lt_comp_swap`: exchanging adjacent indices in a
   weighted product or sum over ordered pairs of `s` replaces only their mutual contribution.
 * `Finset.card_inversions_insert_add_card_filter_lt`: comparing the inversions on `insert a s` and
@@ -76,6 +78,8 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   `g ∘ f` on `s` add up to an even number.
 * `Finset.neg_one_pow_card_inversions_comp`: the inversion sign of `g ∘ f` on `s` is the product
   of the inversion signs of `f` on `s` and of `g` on `f(s)`.
+* `Finset.card_univ_inversions_append`: the inversions of a concatenation are those within each
+  word and the cross inversions between them.
 * `Finset.prod_univ_inversions_eq_comp_succAbove`: deleting the entry at `k` of a tuple splits
   a product over its inversions into the product over the inversions of the remaining entries and
   the factors at the inversions involving `k`.
@@ -401,6 +405,19 @@ theorem card_inversions_comp_swap_add_one [LinearOrder α] [Preorder β] [Decida
   rw [hcomp] at hset
   rw [hset, card_insert_of_notMem (mk_notMem_map_inversions_swap hij.lt), card_map]
 
+/-- Exchanging adjacent unequal entries flips the inversion sign, even with repeated
+values elsewhere in the word. -/
+theorem neg_one_pow_card_inversions_comp_swap [LinearOrder α] [LinearOrder β]
+    {R : Type*} [Monoid R] [HasDistribNeg R] {f : α → β} {s : Finset α} {i j : α}
+    (hij : i ⋖ j) (hi : i ∈ s) (hj : j ∈ s) (h : f i ≠ f j) :
+    (-1 : R) ^ #(s.inversions (f ∘ Equiv.swap i j)) = -((-1) ^ #(s.inversions f)) := by
+  rcases h.lt_or_gt with hlt | hgt
+  · have hcard := card_inversions_comp_swap_add_one (f := f ∘ Equiv.swap i j) hij hi hj
+      (by simpa using hlt)
+    simp only [comp_def, Equiv.swap_apply_self] at hcard
+    simp only [comp_def, ← hcard, pow_succ, mul_neg_one]
+  · rw [← card_inversions_comp_swap_add_one hij hi hj hgt, pow_succ, mul_neg_one, neg_neg]
+
 /-- Swapping adjacent indices in a product over ordered pairs of `s` exchanges the factor `f i j`
 for `f j i`. -/
 @[to_additive /-- Swapping adjacent indices in a sum over ordered pairs of `s` exchanges the term
@@ -542,6 +559,33 @@ end LinearOrder
 section Tuple
 
 variable {n : ℕ}
+
+/-- The inversions in a concatenation consist of the inversions within each word and
+one cross inversion for each pair of a first-word letter and a smaller second-word letter. -/
+theorem card_univ_inversions_append [LT β] [DecidableLT β] {m : ℕ}
+    (u : Fin m → β) (v : Fin n → β) :
+    #(univ.inversions (Fin.append u v)) = #(univ.inversions u) +
+      (∑ i, #{j | v j < u i}) + #(univ.inversions v) := by
+  have split {r : ℕ} (w : Fin r → β) :
+      #(univ.inversions w) = ∑ i, ∑ j, if i < j ∧ w j < w i then 1 else 0 := by
+    simpa only [card_eq_sum_ones] using sum_univ_inversions w fun _ _ ↦ (1 : ℕ)
+  have h (i : Fin m) (j : Fin n) : Fin.castAdd n i < Fin.natAdd m j := by
+    simp [Fin.lt_def]
+    omega
+  simp [split, Fin.sum_univ_add, h, fun i j ↦ (h i j).not_gt, sum_add_distrib,
+    -sum_boole, card_filter, add_assoc, (Fin.strictMono_castAdd n).lt_iff_lt]
+
+/-- Appending a common tail preserves the difference of inversion counts of words
+with the same multiset of letters. -/
+theorem card_univ_inversions_append_add_eq_of_map_eq [LT β] [DecidableLT β]
+    {m : ℕ} {u v : Fin m → β} (a : Fin n → β) (h : univ.val.map u = univ.val.map v) :
+    #(univ.inversions (Fin.append u a)) + #(univ.inversions v) =
+      #(univ.inversions (Fin.append v a)) + #(univ.inversions u) := by
+  have cross : (∑ i, #{j | a j < u i}) = ∑ i, #{j | a j < v i} := by
+    simpa only [Multiset.map_map, sum_map_val, Function.comp_apply] using
+      congrArg (fun s : Multiset β ↦ (s.map fun x ↦ #{j | a j < x}).sum) h
+  rw [card_univ_inversions_append, card_univ_inversions_append, cross]
+  ac_rfl
 
 /-- Deleting the entry at `k` of a tuple `b` splits a product over the inversions of `b` into the
 product over the inversions of the remaining entries and the factors at the inversions `(k, j)`

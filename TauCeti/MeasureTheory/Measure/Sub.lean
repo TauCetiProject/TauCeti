@@ -21,6 +21,10 @@ These identities provide the measure-level erasure operation used in recursive e
 of occurrences and in reduced Palm distributions. The operation is Mathlib's measure
 subtraction, not a separate definition.
 
+Subtracting a σ-finite summand recovers the other summand
+(`MeasureTheory.Measure.add_sub_cancel_of_sigmaFinite`), which extends Mathlib's
+`MeasureTheory.Measure.add_sub_cancel` for a finite one.
+
 ## References
 
 * Günter Last and Mathew Penrose, *Lectures on the Poisson Process*, 2018, Chapters 2 and 9.
@@ -34,6 +38,17 @@ open scoped ENNReal
 namespace MeasureTheory.Measure
 
 variable {X : Type*} [MeasurableSpace X]
+
+/-- **Cancellation.** Subtracting a σ-finite measure `ν` from `μ + ν` gives back `μ`. This fails
+for general `ν`: for a point mass `μ = δ_a` and `ν = ∞ • δ_a` the difference is `0`. -/
+@[simp]
+theorem add_sub_cancel_of_sigmaFinite (μ ν : Measure X) [SigmaFinite ν] : μ + ν - ν = μ := by
+  rw [ext_iff_of_iUnion_eq_univ (iUnion_spanningSets ν)]
+  intro n
+  have : IsFiniteMeasure (ν.restrict (spanningSets ν n)) :=
+    isFiniteMeasure_restrict.2 (measure_spanningSets_lt_top ν n).ne
+  rw [restrict_sub_eq_restrict_sub_restrict (measurableSet_spanningSets ν n), restrict_add,
+    Measure.add_sub_cancel]
 
 /-- Subtracting a dominated finite measure in measurable families is measurable. -/
 theorem _root_.Measurable.measure_sub {α : Type*} [MeasurableSpace α]
