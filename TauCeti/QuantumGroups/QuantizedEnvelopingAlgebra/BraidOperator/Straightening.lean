@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.RootVector
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.RankTwo
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Relation
 import TauCeti.QuantumGroups.QuantumInteger.Straightening
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 import TauCeti.GroupTheory.Coxeter.Basic
@@ -149,7 +148,7 @@ private theorem commute_of_nodup_interval :
       ((hf.map (braidOperator hgen ω[k])).neg_left.map P)
 
 /-- The positive root vectors at the ends of an interval of distinct letters
-q-commute with exponent `-(β_k, β_l)`. -/
+q-commute with exponent `-(β_{k+1}, β_{l+1})`. -/
 theorem rootVectorE_mul_rootVectorE_of_nodup :
     rootVectorE hgen ω l * rootVectorE hgen ω k =
       q ^ (-D.pairing ((D.rootSeq ω)[l]'(by simp))
@@ -178,7 +177,7 @@ theorem quantumDividedPower_rootVectorE_mul_quantumDividedPower_rootVectorE_of_n
     (rootVectorE_mul_rootVectorE_of_nodup hgen hkl hd) m n
 
 /-- The negative root vectors at the ends of an interval of distinct letters
-q-commute with exponent `-(β_k, β_l)`. -/
+q-commute with exponent `-(β_{k+1}, β_{l+1})`. -/
 theorem rootVectorF_mul_rootVectorF_of_nodup :
     rootVectorF hgen ω l * rootVectorF hgen ω k =
       q ^ (-D.pairing ((D.rootSeq ω)[l]'(by simp))
