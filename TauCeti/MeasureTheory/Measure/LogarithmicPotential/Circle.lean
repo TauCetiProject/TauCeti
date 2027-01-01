@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.Circle.Measure
-public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Equilibrium
+public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Equilibrium.Basic
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.Matrix.DeterminantBound.Alternant

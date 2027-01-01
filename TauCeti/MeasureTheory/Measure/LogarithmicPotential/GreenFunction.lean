@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Equilibrium
+public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Equilibrium.Basic
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Exterior
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 
