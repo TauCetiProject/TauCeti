@@ -36,7 +36,9 @@ In both cases the integrand vanishes outside one compact set for all small `t`.
 * `TauCeti.LieTestFunction.leftDeriv_convolution`: `L_X (a * b) = L_X a * b` for a left-invariant
   measure.
 * `TauCeti.LieTestFunction.leftDerivWord_convolution` extends the left derivative formula to
-  arbitrary words.
+  arbitrary words, `TauCeti.LieTestFunction.rightDerivWord_convolution` the right derivative
+  formula, and `TauCeti.LieTestFunction.invariantDeriv_convolution` combines them:
+  `L_w R_v (a * b) = L_w a * R_v b`.
 * `TauCeti.LieTestFunction.hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero`: for a
   locally integrable function `u` and a left-invariant measure, the derivative of
   `∫ y, a y * u (g * y) ∂μ` in `g` along `X` is `∫ y, (-L_X a) y * u (g * y) ∂μ`.
@@ -95,6 +97,14 @@ theorem rightDeriv_convolution (X : GroupLieAlgebra I G) (a b : LieTestFunction 
   simp only [hfx] at hderiv
   refine (hasDerivAt_apply_mul_mulInvariantExp_smul_zero X (convolution μ a b) g).unique ?_
   simpa [f, e] using hderiv
+
+/-- Iterated right differentiation of a convolution acts on its second factor. -/
+theorem rightDerivWord_convolution (v : List (GroupLieAlgebra I G)) (a b : LieTestFunction I G) :
+    rightDerivWord v (convolution μ a b) = convolution μ a (rightDerivWord v b) := by
+  induction v with
+  | nil => simp
+  | cons X v ih =>
+    simp only [rightDerivWord_cons, LinearMap.comp_apply, ih, rightDeriv_convolution]
 
 omit [IsFiniteMeasureOnCompacts μ] in
 /-- **The derivative of an integral against right translates falls on the test function.** For a
@@ -185,6 +195,14 @@ theorem leftDerivWord_convolution [MeasurableMul G] [μ.IsMulLeftInvariant]
   induction w with
   | nil => simp
   | cons X w ih => simp only [leftDerivWord_cons, LinearMap.comp_apply, ih, leftDeriv_convolution]
+
+/-- **Iterated invariant derivatives of a convolution**: left derivatives fall on the first factor
+and right derivatives on the second, `L_w R_v (a * b) = L_w a * R_v b`. -/
+theorem invariantDeriv_convolution [MeasurableMul G] [μ.IsMulLeftInvariant]
+    (w v : List (GroupLieAlgebra I G)) (a b : LieTestFunction I G) :
+    invariantDeriv w v (convolution μ a b) =
+      convolution μ (leftDerivWord w a) (rightDerivWord v b) := by
+  rw [← coe_leftDerivWord_rightDerivWord, rightDerivWord_convolution, leftDerivWord_convolution]
 
 end LieTestFunction
 

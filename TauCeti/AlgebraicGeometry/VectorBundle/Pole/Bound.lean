@@ -31,6 +31,9 @@ an open subscheme `U`. This file applies the bounds on poles of
 * `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.restrictOpenHom`,
   `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.pullbackOpenHom`: restriction and
   pullback, with the versions for `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedByDiv`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.hasPolesBoundedBy_iff_of_flat`: if `U` is
+  scheme-theoretically dense with quasi-compact inclusion, bounds can be tested on a flat covering
+  of `X`;
 * `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.toModuleHom_comp`,
   `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.tensorOpenHom`: bounds multiply under
   composition, and are kept by tensoring with a vector bundle on `X`;
@@ -137,6 +140,25 @@ theorem hasPolesBoundedBy_toModuleHom_map (I : X.IdealSheafData) (g : E ⟶ F) :
     (toModuleHom ((pullback U.ι).map g)).HasPolesBoundedBy I := by
   rw [toModuleHom_map]
   exact hasPolesBoundedBy_map I g.hom
+
+/-- **Bounds on poles are local for flat coverings.** Let `U` be a scheme-theoretically dense open
+of `X` with quasi-compact inclusion, and let `g i : X' i ⟶ X` be a jointly surjective family of flat
+morphisms. The poles of a morphism `φ : E|_U ⟶ F|_U` of vector bundles are bounded by `I` if and
+only if, for every `i`, the poles of its pullback to `(g i)⁻¹ U` are bounded by the inverse image of
+`I`. -/
+theorem hasPolesBoundedBy_iff_of_flat [QuasiCompact U.ι] [IsSchemeTheoreticallyDominant U.ι]
+    {ι : Type*} {X' : ι → Scheme.{u}} {g : ∀ i, X' i ⟶ X} [∀ i, Flat (g i)]
+    (hg : ∀ x, ∃ i, x ∈ Set.range (g i)) {W : ∀ i, (X' i).Opens} (hW : ∀ i, W i = g i ⁻¹ᵁ U) :
+    (toModuleHom φ).HasPolesBoundedBy I ↔ ∀ i,
+      (toModuleHom (Scheme.Hom.pullbackOpenHom (g i) (hW i).le φ)).HasPolesBoundedBy
+        (I.comap (g i)) := by
+  have := U.ι.mono_pullbackPushforwardAdjunction_unit F.property
+  have := F.property.1
+  rw [Scheme.Modules.Hom.hasPolesBoundedBy_iff_of_flat hg
+    fun i ↦ (g i).isPullback_resLE_of_eq U (hW i)]
+  refine forall_congr' fun i ↦ ?_
+  rw [Scheme.Hom.toModuleHom_pullbackOpenHom, hasPolesBoundedBy_map_comp_iff]
+  simp only [← Category.assoc, hasPolesBoundedBy_comp_map_iff]
 
 /-- The restriction to `U` of a morphism of vector bundles on `X` has poles bounded by `I` divided
 by `J` if `I ≤ J`. -/

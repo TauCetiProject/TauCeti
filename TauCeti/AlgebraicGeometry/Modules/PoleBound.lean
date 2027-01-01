@@ -13,7 +13,10 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.HasZeroIdeal.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Vanishing
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 import TauCeti.CategoryTheory.Adjunction.EpiMono
+import TauCeti.CategoryTheory.Functor.ReflectsIso.Faithful
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
@@ -59,6 +62,9 @@ of `I`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.pullback`: base change of bounds;
 * `AlgebraicGeometry.Scheme.Modules.Hom.exists_epi_comp_eq_pullback_map`: base change of the
   extension `M ⊗ I ⟶ N` which exhibits a bound, for arbitrary ideal sheaves `I`;
+* `AlgebraicGeometry.Scheme.Modules.Hom.hasPolesBoundedBy_iff_of_flat`: bounds can be tested on a
+  flat covering of `X`, if `N` is quasi-coherent, `N ⟶ j_* j^* N` is a monomorphism and `j` is
+  quasi-compact and quasi-separated;
 * `AlgebraicGeometry.Scheme.Modules.Hom.hasPolesBoundedBy_iff_pullback_map_eq_zero`: if the poles
   are bounded by `I * J`, they are bounded by `I` exactly when a morphism vanishes on `V(J)`. This
   requires that `j` is flat, that `V(J)` is an effective Cartier divisor, and that `N ⊗ J ⟶ N` and
@@ -281,6 +287,62 @@ theorem exists_epi_comp_eq_pullback_map {a : M ⊗ I.sheaf ⟶ N}
   refine ⟨q, Abelian.epiDesc q _ hker, inferInstance, ha', ?_⟩
   rw [← cancel_epi ((pullback j').map q), ← Functor.map_comp, ha', h, ← hq, Functor.map_comp,
     Category.assoc]
+
+/-- The poles of `φ : j^* M ⟶ j^* N` are bounded by `I` if and only if the product of the adjunct
+`M ⟶ j_* j^* N` of `φ` with functions in `I` factors through the unit `N ⟶ j_* j^* N`. -/
+theorem hasPolesBoundedBy_iff_exists_comp_unit_eq : φ.HasPolesBoundedBy I ↔
+    ∃ g : M ⊗ I.sheaf ⟶ N, g ≫ (pullbackPushforwardAdjunction j).unit.app N =
+      I.tensorSheafι M ≫ (pullbackPushforwardAdjunction j).homEquiv _ _ φ := by
+  rw [hasPolesBoundedBy_iff]
+  refine exists_congr fun g ↦ ?_
+  rw [← ((pullbackPushforwardAdjunction j).homEquiv _ _).injective.eq_iff,
+    Adjunction.homEquiv_naturality_left, ← Category.comp_id ((pullback j).map g),
+    Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_id]
+
+/-- **Bounds on poles are local for flat coverings.** Let `N` be quasi-coherent such that
+`N ⟶ j_* j^* N` is a monomorphism, let `j` be quasi-compact and quasi-separated, and let
+`g i : X' i ⟶ X` be a jointly surjective family of flat morphisms, for instance an open covering.
+Then the poles of `φ : j^* M ⟶ j^* N` are bounded by `I` if and only if, for every `i`, the poles of
+the base change of `φ` along `g i` are bounded by the inverse image of `I`. -/
+theorem hasPolesBoundedBy_iff_of_flat [QuasiCompact j] [QuasiSeparated j] [N.IsQuasicoherent]
+    [Mono ((pullbackPushforwardAdjunction j).unit.app N)] {ι : Type*} {X' U' : ι → Scheme.{u}}
+    {j' : ∀ i, U' i ⟶ X' i} {g : ∀ i, X' i ⟶ X} {g' : ∀ i, U' i ⟶ U} [∀ i, Flat (g i)]
+    (hg : ∀ x, ∃ i, x ∈ Set.range (g i)) (H : ∀ i, IsPullback (g' i) (j' i) j (g i)) :
+    φ.HasPolesBoundedBy I ↔ ∀ i, HasPolesBoundedBy
+      ((pullbackCompIsoOfCommSq (H i).toCommSq).inv.app M ≫ (pullback (g' i)).map φ ≫
+        (pullbackCompIsoOfCommSq (H i).toCommSq).hom.app N) (I.comap (g i)) := by
+  refine ⟨fun h i ↦ h.pullback (H i).toCommSq, fun h ↦ ?_⟩
+  have := IsRegularMonoCategory.regularMonoOfMono ((pullbackPushforwardAdjunction j).unit.app N)
+  rw [hasPolesBoundedBy_iff_exists_comp_unit_eq,
+    (jointlyFaithful_pullback_of_flat g hg).exists_comp_eq_iff]
+  intro i
+  obtain ⟨a, ha⟩ := hasPolesBoundedBy_iff_exists_comp_unit_eq.mp (h i)
+  -- The base change morphism of `j_* j^* N` is an isomorphism, by flat base change.
+  have := isIso_pushforwardBaseChange_app (H i) ((pullback j).obj N)
+  obtain ⟨e, he⟩ := hasZeroIdeal_iff.mp ((I.hasZeroIdeal_tensorSheafι M).pullback_map (g i))
+  have key {A : X.Modules} (b : (pullback j).obj A ⟶ (pullback j).obj N) :
+      (pullback (g i)).map ((pullbackPushforwardAdjunction j).homEquiv _ _ b) ≫
+          (pushforwardBaseChange (H i).toCommSq).app ((pullback j).obj N) =
+        (pullbackPushforwardAdjunction (j' i)).homEquiv _ _
+          ((pullbackCompIsoOfCommSq (H i).toCommSq).inv.app A ≫ (pullback (g' i)).map b) := by
+    rw [pullbackCompIsoOfCommSq_inv_app_eq_flip,
+      (H i).toCommSq.flip.homEquiv_pullbackCompIsoOfCommSq_hom_app_comp_pullback_map]
+  -- The base change of the unit of `j` is the unit of `j' i`.
+  have hu : (pullback (g i)).map ((pullbackPushforwardAdjunction j).unit.app N) ≫
+        (pushforwardBaseChange (H i).toCommSq).app ((pullback j).obj N) =
+      (pullbackPushforwardAdjunction (j' i)).homEquiv _ _
+        ((pullbackCompIsoOfCommSq (H i).toCommSq).inv.app N) := by
+    simpa only [Adjunction.homEquiv_id, CategoryTheory.Functor.map_id, Functor.comp_obj,
+      Category.comp_id] using key (𝟙 _)
+  have ha' : a ≫ (pullbackPushforwardAdjunction (j' i)).homEquiv _ _
+        ((pullbackCompIsoOfCommSq (H i).toCommSq).inv.app N) =
+      (I.comap (g i)).tensorSheafι _ ≫ (pullbackPushforwardAdjunction (j' i)).homEquiv _ _
+        ((pullbackCompIsoOfCommSq (H i).toCommSq).inv.app M ≫ (pullback (g' i)).map φ) := by
+    rw [Adjunction.homEquiv_unit, reassoc_of% ha, ← Adjunction.homEquiv_naturality_right]
+    simp only [Category.assoc, Iso.hom_inv_id_app, Functor.comp_obj, Category.comp_id]
+  refine ⟨e.hom ≫ a, (cancel_mono
+    ((pushforwardBaseChange (H i).toCommSq).app ((pullback j).obj N))).mp ?_⟩
+  simp only [Functor.map_comp, Category.assoc, hu, ha', key, reassoc_of% he]
 
 /-! ### Bounds by a difference of divisors -/
 
@@ -517,9 +579,7 @@ theorem eventually_hasPolesBoundedBy_pow {U : X.Opens} [CompactSpace X] [QuasiCo
   refine Filter.eventually_atTop.mpr ⟨n, fun m hm ↦ .mono ?_ (I.pow_le_pow_right hm)⟩
   -- Hence `I ^ n` times the transpose of `φ` factors through `N`.
   rw [← Category.assoc] at hn
-  refine ⟨Abelian.monoLift u _ hn, (adj.homEquiv _ _).injective ?_⟩
-  rw [Adjunction.homEquiv_naturality_left, ← Category.comp_id ((pullback U.ι).map _),
-    Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_id]
-  exact Abelian.monoLift_comp u _ hn
+  exact hasPolesBoundedBy_iff_exists_comp_unit_eq.mpr ⟨Abelian.monoLift u _ hn,
+    Abelian.monoLift_comp u _ hn⟩
 
 end AlgebraicGeometry.Scheme.Modules.Hom
