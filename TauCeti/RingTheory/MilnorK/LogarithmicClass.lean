@@ -57,8 +57,8 @@ private theorem dlogClass_apply (x : MilnorK S) : dlogClass A S x =
     Ideal.Quotient.mk _ ⟨dlog A x, (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x)⟩ :=
   rfl
 
-/-- A surjective ring homomorphism whose kernel lies in `(n)`, for a nilpotent natural number `n`, is
-local. -/
+/-- A surjective ring homomorphism whose kernel lies in `(n)`, for a nilpotent natural number `n`,
+is local. -/
 private theorem isLocalHom_of_ker_le_span_natCast {n : ℕ} (hn : IsNilpotent (n : S)) {h : S →+* F}
     (hh : Function.Surjective h) (hker : RingHom.ker h ≤ Ideal.span {(n : S)}) : IsLocalHom h :=
   h.isLocalHom_of_surjective_of_isNilpotent_ker hh fun z hz ↦ by
