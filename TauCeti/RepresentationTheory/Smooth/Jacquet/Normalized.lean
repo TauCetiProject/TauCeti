@@ -169,6 +169,23 @@ theorem twistedJacquetAdjunction_homEquiv_symm_apply_hom_hom_apply_mk (φ : P �
   exact (h₁.trans (congrArg (fun x ↦ f.hom.hom (Coinvariants.mk _ x))
     (LinearMap.congr_fun (map_one V.obj.ρ) v))).symm
 
+/-- The counit of twisted Frobenius reciprocity is evaluation at `1`: it sends the class of
+`f ∈ Ind_P^G(δ ⊗ W)` to `f 1`. -/
+theorem twistedJacquetAdjunction_counit_app_hom_hom_apply_mk (φ : P →ₜ* M) (ι : M →ₜ* P)
+    (hι : ∀ m, φ (ι m) = m) (hN : N = (φ : P →* M).ker) {δ : P →* Aˣ} (hδ : IsSmoothCharacter δ)
+    (hδN : ∀ n ∈ N, δ n = 1) (W : SmoothRep.{max v w} A M)
+    (f : ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W).obj) :
+    ((twistedJacquetAdjunction.{u, v, v', w} A φ ι hι hN hδ hδN).counit.app W).hom.hom
+      (Coinvariants.mk (((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
+        ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W)).obj.ρ.comp N.subtype) f) =
+      f.val.val 1 := by
+  let V := (twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W
+  have hid : (𝟙 V : V ⟶ V).hom.hom f = f := by
+    rw [ObjectProperty.FullSubcategory.id_hom, Rep.hom_id, IntertwiningMap.id_apply]
+  rw [← Adjunction.homEquiv_symm_id]
+  exact (twistedJacquetAdjunction_homEquiv_symm_apply_hom_hom_apply_mk.{u, v, v', w} φ ι hι hN hδ
+    hδN (𝟙 _) f).trans (congrArg (fun k ↦ k.val.val 1) hid)
+
 end Twisted
 
 section Functor
@@ -206,11 +223,8 @@ theorem normalizedJacquetFunctor_obj_obj_ρ_apply_mk (ι : M →ₜ* P) (V : Smo
         (Coinvariants.mk (V.obj.ρ.comp (N.subgroupOf P).subtype) v) =
       (N.modulusChar hP hq h r (ι m))⁻¹ •
         Coinvariants.mk (V.obj.ρ.comp (N.subgroupOf P).subtype) (V.obj.ρ (ι m) v) :=
-  (twist_obj_obj_ρ_apply ((N.modulusChar hP hq h r).comp (ι : M →* P))⁻¹
-    ((Subgroup.isSmoothCharacter_modulusChar hP hq h r).comp ι.continuous).inv
-      ((jacquetFunctor A (N.subgroupOf P) ι).obj V) m _).trans <|
-    congrArg ((N.modulusChar hP hq h r (ι m))⁻¹ • ·) (jacquetFunctor_obj_obj_ρ_apply_mk
-      (N.subgroupOf P) ι V m v)
+  twist_obj_jacquetFunctor_obj_ρ_apply_mk
+    ((Subgroup.isSmoothCharacter_modulusChar hP hq h r).comp ι.continuous).inv ι V m v
 
 /-- The normalized Jacquet functor sends a morphism `f` to `[v] ↦ [f v]`. -/
 theorem normalizedJacquetFunctor_map_hom_hom_apply_mk (ι : M →ₜ* P) {V W : SmoothRep.{w} A P}
@@ -218,10 +232,8 @@ theorem normalizedJacquetFunctor_map_hom_hom_apply_mk (ι : M →ₜ* P) {V W : 
     ((normalizedJacquetFunctor A ι hP hq h r).map f).hom.hom
         (Coinvariants.mk (V.obj.ρ.comp (N.subgroupOf P).subtype) v) =
       Coinvariants.mk (W.obj.ρ.comp (N.subgroupOf P).subtype) (f.hom.hom v) :=
-  (twist_map_hom_hom_apply ((N.modulusChar hP hq h r).comp (ι : M →* P))⁻¹
-    ((Subgroup.isSmoothCharacter_modulusChar hP hq h r).comp ι.continuous).inv
-      ((jacquetFunctor A (N.subgroupOf P) ι).map f) _).trans
-        (jacquetFunctor_map_hom_hom_apply_mk (N.subgroupOf P) ι f v)
+  twist_map_jacquetFunctor_map_hom_hom_apply_mk
+    ((Subgroup.isSmoothCharacter_modulusChar hP hq h r).comp ι.continuous).inv ι f v
 
 /-- **The normalized Jacquet functor is exact** if the unnormalised Jacquet functor is: it preserves
 homology. -/
@@ -264,6 +276,16 @@ noncomputable def normalizedJacquetAdjunction :
     (Subgroup.isSmoothCharacter_modulusChar hP hq h r) fun n hn ↦
       Subgroup.modulusChar_apply_eq_one hP hq h r (hmod n hn)
 
+/-- Normalized Frobenius reciprocity is twisted Frobenius reciprocity for the character
+`N.modulusChar hP hq h r`, which is the square root `δ_P^{1/2}` of the modulus character if
+`r² = q`. -/
+theorem normalizedJacquetAdjunction_def :
+    normalizedJacquetAdjunction.{u, v, v', w} A φ ι hι hN hP hmod hq h r =
+      twistedJacquetAdjunction.{u, v, v', w} A φ ι hι hN
+        (Subgroup.isSmoothCharacter_modulusChar hP hq h r) fun n hn ↦
+          Subgroup.modulusChar_apply_eq_one hP hq h r (hmod n hn) :=
+  (rfl)
+
 variable {A}
 
 /-- Normalized Frobenius reciprocity sends `f : r_P(V) ⟶ W` to `v ↦ (g ↦ f [g v])`. -/
@@ -287,6 +309,17 @@ theorem normalizedJacquetAdjunction_homEquiv_symm_apply_hom_hom_apply_mk
         (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj V).obj.ρ.comp
           (N.subgroupOf P).subtype) v) = (F.hom.hom v).val.val 1 :=
   twistedJacquetAdjunction_homEquiv_symm_apply_hom_hom_apply_mk.{u, v, v', w} φ ι hι hN _ _ F v
+
+/-- The counit of normalized Frobenius reciprocity is evaluation at `1`: it sends the class of
+`f ∈ i_P^G(W)` to `f 1`. -/
+theorem normalizedJacquetAdjunction_counit_app_hom_hom_apply_mk (W : SmoothRep.{max v w} A M)
+    (f : ((normalizedParabolicInd.{u, v, v', w} A φ hP hq h r).obj W).obj) :
+    ((normalizedJacquetAdjunction.{u, v, v', w} A φ ι hι hN hP hmod hq h r).counit.app W).hom.hom
+      (Coinvariants.mk (((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
+        ((normalizedParabolicInd.{u, v, v', w} A φ hP hq h r).obj W)).obj.ρ.comp
+          (N.subgroupOf P).subtype) f) = f.val.val 1 := by
+  rw [normalizedJacquetAdjunction_def]
+  exact twistedJacquetAdjunction_counit_app_hom_hom_apply_mk.{u, v, v', w} φ ι hι hN _ _ W f
 
 end Adjunction
 
@@ -351,9 +384,8 @@ private theorem twistedJacquetTransIso_hom_app_apply_mk_mk
   have e₁ : ((jacquetFunctor A S κ ⋙ twist χ₂ h₂).map γ₁).hom.hom
       (Coinvariants.mk (((twist χ₁ h₁ ⋙ resFunctor A β).obj X).obj.ρ.comp S.subtype) x) =
         Coinvariants.mk (((twist _ h₁').obj Y).obj.ρ.comp S.subtype) x :=
-    ((twist_map_hom_hom_apply χ₂ h₂ ((jacquetFunctor A S κ).map γ₁) _).trans
-      (jacquetFunctor_map_hom_hom_apply_mk S κ γ₁ x)).trans <|
-        congrArg _ (twistCompResIso_hom_app_hom_hom_apply A h₁ β h₁' (fun _ ↦ rfl) X x)
+    (twist_map_jacquetFunctor_map_hom_hom_apply_mk h₂ κ γ₁ x).trans <|
+      congrArg _ (twistCompResIso_hom_app_hom_hom_apply A h₁ β h₁' (fun _ ↦ rfl) X x)
   have e₂ : ((twist χ₂ h₂).map γ₂).hom.hom
       (Coinvariants.mk (((twist _ h₁').obj Y).obj.ρ.comp S.subtype) x) =
         Coinvariants.mk (Y.obj.ρ.comp S.subtype) x :=
@@ -432,8 +464,9 @@ noncomputable def normalizedJacquetFunctorTransIso :
   have hδ : ((S.modulusChar hSn hq hS r).comp (κ : L →* R))⁻¹ *
       ((N.modulusChar hNn hq h r).comp (ι : M →* P))⁻¹.comp (β.comp κ : L →* M) =
         ((N'.modulusChar hN'n hq h' r).comp (ι' : L →* Q))⁻¹ := MonoidHom.ext fun l ↦ by
-    have key := Subgroup.modulusChar_eq_mul (φ := (φ : P →* M)) hφ hNP (hN'Q.trans hQP) hN hN'
-      hNn hN'n hSn hq h h' hS r (x := ι' l) (p := ι (κ l)) (r := κ l) (hL l) (hι (κ l)).symm
+    have key := Subgroup.modulusChar_eq_mul (φ := (φ : P →* M)) φ.continuous hφ.isOpenMap hNP
+      (hN'Q.trans hQP) hN hN' hNn hN'n hSn hq h h' hS r (x := ι' l) (p := ι (κ l)) (r := κ l)
+      (hL l) (hι (κ l)).symm
     exact ((congrArg (·⁻¹) key).trans (mul_inv_rev _ _)).symm
   twistedJacquetTransIso A (β := β) (κ := κ) (α := subgroupInclusion hQP) (ι' := ι')
     (map_inclusion_subgroupOf_eq_sup_map hQP hN'Q hSR (φ := (φ : P →* M)) (ι := (ι : M →* P)) hι

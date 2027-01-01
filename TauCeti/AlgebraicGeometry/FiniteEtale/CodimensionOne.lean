@@ -77,8 +77,8 @@ theorem essImage_pullback_puncturedSpectrum_ι_of_isUnramifiedInCodimOne {A : Ty
     (hV : V.obj.hom.IsUnramifiedInCodimOne) :
     (pullback (IsLocalRing.puncturedSpectrum A).ι).essImage V := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible A
-  have hU : IsLocalRing.puncturedSpectrum A = PrimeSpectrum.basicOpen π := by
-    simpa using IsLocalRing.puncturedSpectrum_eq_iSup_basicOpen A (s := {π})
+  have hU : IsLocalRing.puncturedSpectrum A = PrimeSpectrum.basicOpen π :=
+    IsLocalRing.puncturedSpectrum_eq_basicOpen A
       (by rw [← hπ.maximalIdeal_eq, (IsLocalRing.maximalIdeal.isMaximal A).isPrime.radical])
   have hπ0 : π ∈ nonZeroDivisors A := mem_nonZeroDivisors_of_ne_zero hπ.ne_zero
   -- `V` is the restriction of `Spec B` for a finite normal `A`-algebra `B`.

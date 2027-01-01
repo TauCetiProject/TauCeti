@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.PointLimit
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Valuation
 import TauCeti.Algebra.Group.Hom.Sign

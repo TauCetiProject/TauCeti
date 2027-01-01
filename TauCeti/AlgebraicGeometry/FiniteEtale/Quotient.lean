@@ -421,6 +421,7 @@ theorem exists_representableBy_quotient {Q : (Over S)ᵒᵖ ⥤ Type w}
         ∃ y : U ⟶ (F.obj (SingleObj.star G)).obj, Q.map y.op c = Q.map f.op q) :
     ∃ r : Q.RepresentableBy (quotient F).obj, r.homEquiv (quotientπ F).hom = c := by
   refine (Scheme.fppfTopology.over S).exists_representableBy_of_isSheafFor_singleton hQ
+    (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
     (Scheme.generate_singleton_mem_fppfTopology_over _) hQπ c (fun T y₁ y₂ ↦ ?_) hloc
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · -- translates have the same image in the quotient, and this can be checked on an fppf cover

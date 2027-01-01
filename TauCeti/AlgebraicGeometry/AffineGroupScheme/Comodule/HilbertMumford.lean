@@ -18,13 +18,14 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 # Closed orbits and limits along cocharacters
 
 Let an affine group scheme `G` act on an affine scheme `Spec A`, both of finite type over an
-algebraically closed field, and let `D(X) → G` have a Cartan decomposition, where `X` is finitely
-generated, for example a torus of `G`. This file proves that the orbit of a rational point `x` of
-`Spec A` is closed if and only if each limit of `x` along a cocharacter of `G` is in the orbit of
-`x`.
+algebraically closed field, and let `D(X) → G` have a Cartan decomposition, for example a torus of
+`G`. This file proves that the orbit of a rational point `x` of `Spec A` is closed if and only if
+each limit of `x` along a cocharacter of `G` is in the orbit of `x`.
 
 If the orbit is not closed, then its closure contains a closed orbit, and the Hilbert–Mumford
-criterion gives a cocharacter that moves `x` into this closed orbit.
+criterion gives a cocharacter that moves `x` into this closed orbit. The criterion needs a finitely
+generated character group, so it is applied to the diagonalizable group from
+`BialgHom.HasCartanDecomposition.exists_subgroup_fg`.
 
 ## Main results
 
@@ -74,49 +75,53 @@ theorem _root_.BialgHom.IsCocharacterLimit.exists_pointAct_eq_of_isClosed_orbit
     ∃ g : WithConv (H →ₐ[k] k), q.pointAct g = r := by
   have : LocallyOfFiniteType 𝐆[k, H].hom :=
     (algebraFiniteType_iff_locallyOfFiniteType_hopfSpec k (.of k H)).mp ‹_›
-  obtain ⟨y, hy, -⟩ := existsUnique_toUnit_comp_eq_algSpec_map k (CommAlgCat.ofHom r)
+  have hy := r.toUnit_comp_toSection
   rw [← exists_smul_eq_iff_exists_pointAct_eq hq hy, ← SchemeAction.left_apply_mem_orbit_iff
-    𝐆[k, H] x y ((toUnit 𝐗[k, k]).left (IsLocalRing.closedPoint k)), ← hx.closure_eq,
+    𝐆[k, H] x r.toSection ((toUnit 𝐗[k, k]).left (IsLocalRing.closedPoint k)), ← hx.closure_eq,
     ← SchemeAction.orbitClosure_def, left_apply_mem_orbitClosure_iff_ker_le hq hy]
   exact hr.ker_orbitAlgHom_le
 
 variable [Algebra.FiniteType k A]
-  {X : Type v} [CommGroup X] [Group.FG X] {π : H →ₐc[k] MonoidAlgebra k X}
+  {X : Type v} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
 
 /-- **Closed orbits and limits along cocharacters.** Let `G = Spec H` act on `Spec A`, both of
-finite type over an algebraically closed field, and let `D(X) → G` have a Cartan decomposition,
-where the character group `X` is finitely generated, for example the diagonal torus of `GLₙ`. The
-orbit of a rational point is closed if and only if it contains each limit of the point along a
-cocharacter of `G`. -/
+finite type over an algebraically closed field, and let `D(X) → G` have a Cartan decomposition, for
+example the diagonal torus of `GLₙ`. The orbit of a rational point is closed if and only if it
+contains each limit of the point along a cocharacter of `G`. -/
 theorem isClosed_orbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDecomposition)
     (hq : toUnit 𝐗[k, k] ≫ x = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom q).op) :
     IsClosed (SchemeAction.orbit 𝐆[k, H] x) ↔
       ∀ (l : H →ₐc[k] LaurentPolynomial k) (r : A →ₐ[k] k), l.IsCocharacterLimit q r →
         ∃ g : WithConv (H →ₐ[k] k), q.pointAct g = r := by
   refine ⟨fun hx l r hr ↦ hr.exists_pointAct_eq_of_isClosed_orbit hq hx, fun h ↦ ?_⟩
+  obtain ⟨Y, π, hY, -, hπ⟩ := hπ.exists_subgroup_fg
   let a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left :=
     (toUnit 𝐗[k, k]).left (IsLocalRing.closedPoint k)
   have : LocallyOfFiniteType 𝐆[k, H].hom :=
     (algebraFiniteType_iff_locallyOfFiniteType_hopfSpec k (.of k H)).mp ‹_›
   obtain ⟨y, hy, hyx⟩ := SchemeAction.exists_isClosed_orbit_subset_orbitClosure 𝐆[k, H] x
-  obtain ⟨r, hr⟩ := exists_toUnit_comp_eq_algSpec_map k y
+  obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 y
+  have hr := r.toUnit_comp_toSection
   have hker := (left_apply_mem_orbitClosure_iff_ker_le hq hr a).mp
-    (hyx (SchemeAction.left_apply_mem_orbit 𝐆[k, H] y a))
+    (hyx (SchemeAction.left_apply_mem_orbit 𝐆[k, H] r.toSection a))
   have hr' : RingHom.ker (orbitAlgHom H r : A →+* H) ≤ RingHom.ker (r : A →+* k) :=
     (left_apply_mem_orbitClosure_iff_ker_le hr hr a).mp
-      (SchemeAction.orbit_subset_orbitClosure 𝐆[k, H] y (SchemeAction.left_apply_mem_orbit _ y a))
-  -- The criterion gives a limit `z` of `x` in the closed orbit of `y`.
+      (SchemeAction.orbit_subset_orbitClosure 𝐆[k, H] r.toSection
+        (SchemeAction.left_apply_mem_orbit _ r.toSection a))
+  -- The criterion gives a limit `z` of `x` in the closed orbit of the section of `r`.
   obtain ⟨ψ, g, s, hs, hsJ⟩ := (exists_isCocharacterLimit_iff_sup_ker_ne_top hπ
     (fun _ ↦ (orbitAlgHom H r).coact_mem_map_includeLeft_ker (coact_orbitAlgHom r)) q).mpr
       fun htop ↦ RingHom.ker_ne_top (r : A →+* k) (top_le_iff.mp (htop ▸ sup_le hr' hker))
-  obtain ⟨z, hz, -⟩ := existsUnique_toUnit_comp_eq_algSpec_map k (CommAlgCat.ofHom s)
+  let z := s.toSection
+  have hz : toUnit 𝐗[k, k] ≫ z = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom s).op :=
+    s.toUnit_comp_toSection
   have hzx : z.left a ∈ SchemeAction.orbit 𝐆[k, H] x := by
     rw [SchemeAction.left_apply_mem_orbit_iff, exists_smul_eq_iff_exists_pointAct_eq hq hz]
     exact h _ s hs
-  have hzy : z.left a ∈ SchemeAction.orbit 𝐆[k, H] y := by
+  have hzy : z.left a ∈ SchemeAction.orbit 𝐆[k, H] r.toSection := by
     rw [← hy.closure_eq, ← SchemeAction.orbitClosure_def,
       left_apply_mem_orbitClosure_iff_ker_le hr hz]
     exact hsJ
-  rwa [SchemeAction.orbit_eq_orbit_of_nonempty_inter 𝐆[k, H] x y ⟨_, hzx, hzy⟩]
+  rwa [SchemeAction.orbit_eq_orbit_of_nonempty_inter 𝐆[k, H] x r.toSection ⟨_, hzx, hzy⟩]
 
 end TauCeti.ComoduleAlgebra

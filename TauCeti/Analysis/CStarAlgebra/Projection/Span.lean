@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Projection
 import Mathlib.Analysis.CStarAlgebra.SpecialFunctions.PosPart
+import TauCeti.Analysis.CStarAlgebra.Projection.LeastUpperBound
 import TauCeti.Analysis.SpecialFunctions.Ramp
 
 /-!
@@ -68,39 +69,8 @@ private theorem rampSeq_le_min (n : ℕ) {t : ℝ} (ht : 0 ≤ t) : rampSeq n t 
     positivity
   · exact (ramp_le_one _ _ t).trans_eq (min_eq_right (by linarith)).symm
 
-/-- If a least upper bound `p` of nonnegative elements `e n` has norm at most `1`, and
-`e m * e (m + 1) * e m = e m * e m` for all `m`, then `p` is a projection. -/
-private theorem isStarProjection_of_isLUB {e : ℕ → A} {p : A} (hp : IsLUB (range e) p)
-    (he0 : ∀ n, 0 ≤ e n) (hp1 : ‖p‖ ≤ 1)
-    (he : ∀ n, e n * e (n + 1) * e n = e n * e n) : IsStarProjection p := by
-  have hep (n) : e n ≤ p := hp.1 ⟨n, rfl⟩
-  have hp0 : 0 ≤ p := (he0 0).trans (hep 0)
-  have hesa (n) : star (e n) = e n := (he0 n).isSelfAdjoint.star_eq
-  have hpsa : star p = p := hp0.isSelfAdjoint.star_eq
-  have hpp : p * p ≤ p := CStarAlgebra.mul_self_le_of_nonneg_of_norm_le_one hp0 hp1
-  -- `p` acts as a unit on every `e m`, because `e (m + 1) ≤ p` does.
-  have hpe (m) : p * e m = e m := by
-    have h1 : e m * e m ≤ e m * p * e m := by
-      simpa [hesa, he] using star_left_conjugate_le_conjugate (hep (m + 1)) (e m)
-    have h2 : e m * (p * p) * e m ≤ e m * p * e m := by
-      simpa [hesa] using star_left_conjugate_le_conjugate hpp (e m)
-    have h3 : star (e m - p * e m) * (e m - p * e m) =
-        (e m * e m - e m * p * e m) + (e m * (p * p) * e m - e m * p * e m) := by
-      simp only [star_sub, star_mul, hesa, hpsa]
-      noncomm_ring
-    have h4 := star_mul_self_eq_zero.1 <| (h3.trans_le
-      (add_nonpos (sub_nonpos.2 h1) (sub_nonpos.2 h2))).antisymm (star_mul_self_nonneg _)
-    exact (sub_eq_zero.1 h4).symm
-  refine ⟨le_antisymm hpp (hp.2 (forall_mem_range.2 fun m ↦ ?_)), hp0.isSelfAdjoint⟩
-  have hep' : e m * p = e m := by simpa [hesa, hpsa] using congrArg star (hpe m)
-  calc e m = star p * e m * p := by rw [hpsa, hpe, hep']
-    _ ≤ ‖e m‖ • (star p * p) := CStarAlgebra.star_left_conjugate_le_norm_smul p (e m)
-    _ ≤ star p * p := smul_le_of_le_one_left (star_mul_self_nonneg p)
-      ((CStarAlgebra.norm_le_norm_of_le_of_nonneg (hep m) (he0 m)).trans hp1)
-    _ = p * p := by rw [hpsa]
-
-/-- A least upper bound `p` of continuous functions of `a` that increase to the indicator function
-of `(1 / 3, ∞)` is a projection with `p ≤ 3 • a` and `‖3 • a - p‖ ≤ 2`. -/
+/-- If bounded increasing sequences have least upper bounds, then for every positive contraction `a`
+there is a projection `p` with `p ≤ 3 • a` and `‖3 • a - p‖ ≤ 2`. -/
 private theorem exists_isStarProjection
     (hA : ∀ e : ℕ → A, Monotone e → BddAbove (range e) → ∃ w, IsLUB (range e) w)
     {a : A} (h0 : 0 ≤ a) (h1 : ‖a‖ ≤ 1) :
@@ -122,7 +92,7 @@ private theorem exists_isStarProjection
     ⟨g, forall_mem_range.2 heg⟩
   have hpg : p ≤ g := hp.2 (forall_mem_range.2 heg)
   have hep : e 0 ≤ p := hp.1 ⟨0, rfl⟩
-  refine ⟨p, isStarProjection_of_isLUB hp he0 ?_ fun n ↦ ?_, hpg.trans hg3, ?_⟩
+  refine ⟨p, hp.isStarProjection_of_mul_mul_eq he0 ?_ fun n ↦ ?_, hpg.trans hg3, ?_⟩
   · exact (CStarAlgebra.norm_le_norm_of_le_of_nonneg hpg ((he0 0).trans hep)).trans hg1
   · simp only [e]
     rw [← cfcₙ_mul _ _ a, ← cfcₙ_mul _ _ a, ← cfcₙ_mul _ _ a]
