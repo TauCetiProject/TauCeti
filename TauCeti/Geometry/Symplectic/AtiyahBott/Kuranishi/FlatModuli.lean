@@ -49,7 +49,8 @@ manifold near the class of `Θ`. If `Σ` has genus `g`, the dimension of the cha
   of the moduli space of flat connections.
 * `TauCeti.AssociatedBundle.exists_symplecticChart_flatModuli`: symplectic manifold charts, where
   the residual group acts trivially.
-* `TauCeti.AssociatedBundle.finrank_sobolevHarmonicOneForms_add_eq`: the dimension of the charts.
+* `finrank_sobolevHarmonicOneForms_add_two_mul_finrank_of_adDerivedCohomologyZero_eq_bot`:
+  the dimension of the charts.
 
 ## References
 
@@ -386,7 +387,8 @@ genus `g`. The space of harmonic one-forms in `H^s`, on which the symplectic cha
 thickening are modelled, has dimension `(2g - 2) dim 𝔤 + 2 dim H⁰(Σ; 𝔷_P)`, stated here without
 subtraction. The surface enters through an isomorphism of its fundamental group with the surface
 group of genus `g`. -/
-theorem finrank_sobolevHarmonicOneForms_add_eq {ι : Type*} [Fintype ι]
+theorem finrank_sobolevHarmonicOneForms_add_two_mul_finrank_of_adDerivedCohomologyZero_eq_bot
+    {ι : Type*} [Fintype ι]
     {n : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
     [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [PathConnectedSpace M]
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
