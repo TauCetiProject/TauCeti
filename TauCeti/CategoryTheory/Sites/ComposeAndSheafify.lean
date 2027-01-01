@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Adjunction
 public import Mathlib.CategoryTheory.Sites.Pullback
+import TauCeti.CategoryTheory.Sites.PushforwardSheafCompose
 
 /-!
 # Sheafified postcomposition commutes with sheaf pullback
@@ -44,7 +45,7 @@ noncomputable def composeAndSheafifyCompSheafPullbackIso :
       Φ.sheafPullback A J K ⋙ Sheaf.composeAndSheafify K G :=
   ((Sheaf.adjunction J adj).comp (Φ.sheafAdjunctionContinuous B J K)).leftAdjointUniq
     (((Φ.sheafAdjunctionContinuous A J K).comp (Sheaf.adjunction K adj)).ofNatIsoRight
-      (Iso.refl _))
+      (Φ.sheafComposeCompSheafPushforwardContinuousIso R J K))
 
 /-- `composeAndSheafifyCompSheafPullbackIso` is compatible with the units of the two adjunctions
 `Φ^* ∘ G ⊣ R ∘ Φ_*` and `G ∘ Φ^* ⊣ Φ_* ∘ R`, whose right adjoints agree. -/
@@ -54,9 +55,10 @@ lemma unit_composeAndSheafifyCompSheafPullbackIso_hom_app (F : Sheaf J A) :
         (Φ.sheafPushforwardContinuous B J K ⋙ sheafCompose J R).map
           ((Φ.composeAndSheafifyCompSheafPullbackIso adj).hom.app F) =
       ((Φ.sheafAdjunctionContinuous A J K).comp (Sheaf.adjunction K adj)).unit.app F := by
-  rw [composeAndSheafifyCompSheafPullbackIso, Adjunction.unit_leftAdjointUniq_hom_app]
-  -- The unit of `ofNatIsoRight` along `Iso.refl _` is the original unit followed by an identity.
-  exact (NatTrans.congr_app (Adjunction.ofNatIsoRight_unit _ _) F).trans (Category.comp_id _)
+  rw [composeAndSheafifyCompSheafPullbackIso, Adjunction.unit_leftAdjointUniq_hom_app,
+    Adjunction.ofNatIsoRight_unit, NatTrans.comp_app, Functor.whiskerLeft_app,
+    sheafComposeCompSheafPushforwardContinuousIso_hom_app]
+  exact Category.comp_id _
 
 end CategoryTheory.Functor
 

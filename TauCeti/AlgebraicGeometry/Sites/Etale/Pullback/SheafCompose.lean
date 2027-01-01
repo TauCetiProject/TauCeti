@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
+import TauCeti.CategoryTheory.Sites.PushforwardSheafCompose
 
 /-!
 # Inverse image along an étale morphism and change of coefficients
@@ -40,16 +41,14 @@ noncomputable def sheafComposeCompSmallEtalePullbackIso :
     sheafCompose (smallEtaleTopology Y) R ⋙ j.smallEtalePullback B ≅
       j.smallEtalePullback A ⋙ sheafCompose (smallEtaleTopology X) R :=
   Functor.isoWhiskerLeft _ (j.smallEtalePullbackIsoMapPushforward B) ≪≫
-    -- Restriction precomposes a presheaf with `j.smallEtaleMap` and `sheafCompose` postcomposes it
-    -- with `R`, so the two composites agree by definition on sheaves and on morphisms.
-    NatIso.ofComponents (G := j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
-      (smallEtaleTopology Y) ⋙ sheafCompose (smallEtaleTopology X) R) (fun _ ↦ Iso.refl _)
-      (fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm) ≪≫
+    j.smallEtaleMap.sheafComposeCompSheafPushforwardContinuousIso R (smallEtaleTopology X)
+      (smallEtaleTopology Y) ≪≫
     Functor.isoWhiskerRight (j.smallEtalePullbackIsoMapPushforward A).symm _
 
 /-- The comparison `j^* (R F) ≅ R (j^* F)` identifies `j^* (R F)` with the restriction of `R F`,
 which is `R` of the restriction of `F`, and then applies `R` to the identification of the
 restriction of `F` with `j^* F`. -/
+@[simp]
 theorem sheafComposeCompSmallEtalePullbackIso_hom_app (F : Sheaf (smallEtaleTopology Y) A) :
     (j.sheafComposeCompSmallEtalePullbackIso R).hom.app F =
       (j.smallEtalePullbackIsoMapPushforward B).hom.app
@@ -59,11 +58,12 @@ theorem sheafComposeCompSmallEtalePullbackIso_hom_app (F : Sheaf (smallEtaleTopo
   simp only [sheafComposeCompSmallEtalePullbackIso, Iso.trans_hom, NatTrans.comp_app,
     Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom,
     Functor.whiskerRight_app, Iso.symm_hom]
-  -- The middle component is by definition the identity of the restriction of `R F`.
+  rw [Functor.sheafComposeCompSheafPushforwardContinuousIso_hom_app]
   exact congrArg ((j.smallEtalePullbackIsoMapPushforward B).hom.app _ ≫ ·) (Category.id_comp _)
 
 /-- The comparison `R (j^* F) ≅ j^* (R F)` applies `R` to the identification of `j^* F` with the
 restriction of `F`, and then identifies the restriction of `R F` with `j^* (R F)`. -/
+@[simp]
 theorem sheafComposeCompSmallEtalePullbackIso_inv_app (F : Sheaf (smallEtaleTopology Y) A) :
     (j.sheafComposeCompSmallEtalePullbackIso R).inv.app F =
       (sheafCompose (smallEtaleTopology X) R).map
@@ -73,7 +73,7 @@ theorem sheafComposeCompSmallEtalePullbackIso_inv_app (F : Sheaf (smallEtaleTopo
   simp only [sheafComposeCompSmallEtalePullbackIso, Iso.trans_inv, NatTrans.comp_app,
     Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app, Functor.isoWhiskerRight_inv,
     Functor.whiskerRight_app, Iso.symm_inv, Category.assoc]
-  -- The middle component is by definition the identity of the restriction of `R F`.
+  rw [Functor.sheafComposeCompSheafPushforwardContinuousIso_inv_app]
   exact congrArg ((sheafCompose (smallEtaleTopology X) R).map _ ≫ ·) (Category.id_comp _)
 
 end AlgebraicGeometry.Scheme.Hom

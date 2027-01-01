@@ -89,7 +89,9 @@ instance forget_isCorepresentable : (forget (ModuleCat.{v} R)).IsCorepresentable
   Functor.IsCorepresentable.mk' (coyonedaObjIsoForget R)
 
 /-- The forgetful functor from modules over a small ring to abelian groups preserves limits of any
-size. -/
+size. Smallness is needed: if `S` is not `v`-small, the rings `ℤ[T]` for `v`-small `T ⊆ S`, with the
+maps sending the other variables to zero, have limit zero as `v`-small modules over `ℤ[S]`, but not
+as abelian groups. -/
 instance preservesLimitsOfSize_forget₂_addCommGrpCat :
     PreservesLimitsOfSize.{w', w} (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) :=
   have : PreservesLimitsOfSize.{w', w}

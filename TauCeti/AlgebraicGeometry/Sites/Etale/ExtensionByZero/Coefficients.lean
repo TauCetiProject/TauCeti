@@ -114,12 +114,6 @@ and let `B` be a concrete category whose forgetful functor reflects isomorphisms
 colimits and sends étale sheaves to sheaves of sets, as for abelian groups or modules. Then
 `j_! (R F) ⟶ R (j_! F)` is an isomorphism. -/
 instance isIso_smallEtaleExtensionByZeroCoefficientMap [Mono j]
-    {A B : Type*} [Category* A] [Category.{u} B] (R : A ⥤ B)
-    [(smallEtaleTopology X).HasSheafCompose R] [(smallEtaleTopology Y).HasSheafCompose R]
-    [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
-      (smallEtaleTopology Y)).IsRightAdjoint]
-    [(j.smallEtaleMap.sheafPushforwardContinuous B (smallEtaleTopology X)
-      (smallEtaleTopology Y)).IsRightAdjoint]
     [HasZeroMorphisms A] [HasZeroMorphisms B]
     [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A] [PreservesFilteredColimitsOfSize.{u, u} R]
     [HasProducts.{u} B] [HasColimitsOfSize.{u, u} B]
