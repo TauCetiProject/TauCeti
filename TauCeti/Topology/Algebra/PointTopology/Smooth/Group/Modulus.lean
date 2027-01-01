@@ -54,9 +54,7 @@ public section
 open MeasureTheory TauCeti TauCeti.PointTopology
 open scoped ContDiff Manifold
 
-universe u
-
-variable {K H : Type u} [CommRing H]
+variable {K H : Type*} [CommRing H]
 
 /-- The modulus formula over a normed local field, from the formula for analytic Lie groups. -/
 private theorem BialgEquiv.modulus_mapDomainContinuousMulEquiv_of_normed

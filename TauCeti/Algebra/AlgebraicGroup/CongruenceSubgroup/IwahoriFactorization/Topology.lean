@@ -10,9 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactoriza
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
-import TauCeti.Topology.Algebra.PointTopology.Dynamic
-import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!
 # Iwahori factorizations over a nonarchimedean local field
@@ -29,8 +26,9 @@ every cocharacter `λ` of `G` over `𝒪[E]` at once
 the image of a congruence subgroup of level `𝓂[E] ^ m` with `m ≥ 1`.
 
 Let `ϖ ≠ 0` lie in `𝓂[E]`, for instance a uniformizer. Conjugation by powers of `λ(ϖ)` contracts
-`U(λ)(E)` to the identity (`TauCeti.Cocharacter.tendsto_pow_conj_nhds_one`), and conjugation by
-powers of `λ(ϖ)⁻¹` contracts the integral points of `U(-λ)` to the identity uniformly
+`U(λ)(E)` to the identity, since `ϖ` is topologically nilpotent
+(`BialgHom.tendsto_pointsHom_pow_mul_mul_inv`), and conjugation by powers of `λ(ϖ)⁻¹` contracts the
+integral points of `U(-λ)` to the identity uniformly
 (`TauCeti.Cocharacter.eventually_forall_inv_pow_conj_mem`).
 
 For the image `K` of a congruence subgroup of level `𝓂[E] ^ m` with `m ≥ 1`, the stability of
@@ -85,19 +83,6 @@ theorem exists_isCompact_isOpen_forall_exists_eq_mul_mul [IsNonarchimedeanLocalF
 
 variable [IsValuativeTopology E] [IsDiscreteValuationRing 𝒪[E]] [Algebra.FiniteType 𝒪[E] H]
   {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]} {ϖ : 𝒪[E]} {t : Eˣ}
-
-omit [Algebra.FiniteType 𝒪[E] H] in
-/-- **Powers of `λ(ϖ)` contract `U(λ)(E)` to the identity**, for an element `ϖ ≠ 0` of the maximal
-ideal of the valuation ring of a discretely valued field `E` and a cocharacter `λ` of an affine
-group over `𝒪[E]`. For an arbitrary topologically nilpotent unit of a topological ring see
-`BialgHom.tendsto_pointsHom_pow_mul_mul_inv`. -/
-theorem tendsto_pow_conj_nhds_one (hϖ : ϖ ∈ 𝓂[E]) (ht : algebraMap 𝒪[E] E ϖ = t)
-    {n : WithConv (H →ₐ[𝒪[E]] E)} (hn : n ∈ unipotent E l) :
-    Tendsto (fun k : ℕ ↦ pointsHom E l t ^ k * n * (pointsHom E l t ^ k)⁻¹) atTop (𝓝 1) := by
-  have h : IsTopologicallyNilpotent (t : E) := ht ▸
-    ((isAdic_maximalIdeal E).isTopologicallyNilpotent_of_mem hϖ).map (φ := 𝒪[E].subtype)
-      continuous_subtypeVal
-  exact BialgHom.tendsto_pointsHom_pow_mul_mul_inv h hn
 
 /-- **Powers of `λ(ϖ)⁻¹` contract the integral points of `U(-λ)` uniformly to the identity**, for an
 element `ϖ ≠ 0` of the maximal ideal: every neighbourhood of the identity of `G(E)` contains the

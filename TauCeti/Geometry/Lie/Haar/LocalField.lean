@@ -13,6 +13,7 @@ import Mathlib.Topology.MetricSpace.Ultra.Pi
 import TauCeti.Geometry.Lie.Adjoint.ContinuousAut
 import TauCeti.Geometry.Lie.TransContinuousLinearEquiv
 import TauCeti.Geometry.Manifold.ModelWithCorners.LinearEquiv
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.InnerAutomorphism
 import TauCeti.NumberTheory.LocalField.Haar.Module
@@ -142,9 +143,8 @@ theorem exists_isCompact_measure_image_eq_normalizedAbsoluteValue_det_mul [Measu
     exact congrArg (fun T : E →L[K] E ↦ e (T (e.symm v))) hA.symm
   have hdetB : LinearMap.det
       (B : (Fin (Module.finrank K E) → K) →ₗ[K] (Fin (Module.finrank K E) → K)) =
-      LinearMap.det (D' : E →ₗ[K] E) := by
-    rw [← LinearMap.det_conj (D' : E →ₗ[K] E) e.toLinearEquiv, ← hA]
-    rfl
+      LinearMap.det (D' : E →ₗ[K] E) :=
+    LinearMap.det_eq_of_comp_eq e.symm.toLinearEquiv <| LinearMap.ext fun v ↦ by simp [B, ← hA]
   obtain ⟨V, hVW, hV, hVc, hinj, himage, h⟩ :=
     exists_isCompact_measure_image_eq_addEquivAddHaarChar_mul μ
       (e.contMDiffAt_transContinuousLinearEquiv_left.2

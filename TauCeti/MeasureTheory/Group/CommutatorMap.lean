@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.FixedPointFree
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Topology.Algebra.Group.ContinuousAut.CommutatorMap
+import TauCeti.GroupTheory.FixedSubgroup.Lang
 
 /-!
 # The commutator map scales Haar measure

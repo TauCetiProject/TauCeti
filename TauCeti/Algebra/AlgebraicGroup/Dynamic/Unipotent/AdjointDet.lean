@@ -67,6 +67,16 @@ theorem unipotentAdjointRepresentation_apply (p : parabolic R l) :
         ⟨p, l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal p.property⟩ :=
   (rfl)
 
+/-- On derivations of the coordinate ring of the ambient group, `unipotentAdjointRepresentation` is
+the adjoint representation of that group. -/
+@[simp]
+theorem coe_unipotentAdjointRepresentation_apply (p : parabolic R l)
+    (d : l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R)) :
+    (l.unipotentAdjointRepresentation p d : Derivation R H (Bialgebra.CounitAlgebra R H R)) =
+      Derivation.adjointRepresentation R H R (p : WithConv (H →ₐ[R] R)) d := by
+  rw [unipotentAdjointRepresentation_apply, HopfIdeal.coe_stabilizerAdjointRepresentation_apply,
+    Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
+
 variable [Module.Finite R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))]
   [Module.Projective R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))]
 
@@ -85,6 +95,7 @@ theorem unipotentAdjointDet_apply (p : parabolic R l) :
   (rfl)
 
 /-- `unipotentAdjointDet` is the determinant of `unipotentAdjointRepresentation`. -/
+@[simp]
 theorem val_unipotentAdjointDet_apply (p : parabolic R l) :
     (l.unipotentAdjointDet p : R) =
       LinearMap.projectiveDet (l.unipotentAdjointRepresentation p) := by

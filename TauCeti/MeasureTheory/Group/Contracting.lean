@@ -64,20 +64,23 @@ theorem modularCharacter_eq_one_of_tendsto_iterate {g : V}
 
 end TauCeti
 
+/-- A weakly locally compact space is `σ`-compact if the inverse iterates of some homeomorphism `D`
+of it contract every point to one point `x`: it is the union of the images under the iterates of `D`
+of a compact neighbourhood of `x`. -/
+theorem Homeomorph.sigmaCompactSpace_of_tendsto_iterate_symm {X : Type*} [TopologicalSpace X]
+    [WeaklyLocallyCompactSpace X] (D : X ≃ₜ X) {x : X}
+    (hD : ∀ y, Tendsto (fun n ↦ D.symm^[n] y) atTop (𝓝 x)) : SigmaCompactSpace X := by
+  obtain ⟨K, hK, hU⟩ := exists_compact_mem_nhds x
+  refine ⟨⟨_, fun n ↦ hK.image (D.continuous.iterate n), eq_univ_of_forall fun y ↦ ?_⟩⟩
+  obtain ⟨n, hn⟩ := ((hD y).eventually (eventually_mem_set.mpr hU)).exists
+  exact mem_iUnion.mpr ⟨n, _, hn, D.rightInverse_symm.iterate n y⟩
+
 namespace MeasureTheory.Measure
 
 /-- A locally compact group with a contracting automorphism is unimodular. -/
 theorem isMulRightInvariant_of_tendsto_iterate_symm
     (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n] v) atTop (𝓝 1)) : m.IsMulRightInvariant := by
-  obtain ⟨K, hK, hU⟩ := exists_compact_mem_nhds (1 : V)
-  have hcover : ⋃ n : ℕ, D^[n] '' K = univ := by
-    apply eq_univ_of_forall
-    intro x
-    obtain ⟨n, hn⟩ := ((hD x).eventually (eventually_mem_set.mpr hU)).exists
-    have hi : Function.LeftInverse D D.symm := D.apply_symm_apply
-    exact mem_iUnion.mpr ⟨n, _, hn, hi.iterate n x⟩
-  have : SigmaCompactSpace V :=
-    ⟨⟨_, fun n ↦ hK.image (D.continuous.iterate n), hcover⟩⟩
+  have : SigmaCompactSpace V := D.toHomeomorph.sigmaCompactSpace_of_tendsto_iterate_symm hD
   exact isMulRightInvariant_of_modularCharacter_eq_one m fun g ↦
     TauCeti.modularCharacter_eq_one_of_tendsto_iterate (D := D.symm) (hD g)
 

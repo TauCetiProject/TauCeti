@@ -11,8 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.AdjointDet
 public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.Topology.Algebra.PointTopology.Group
-import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Group.Contracting
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import TauCeti.NumberTheory.LocalField.Topology
@@ -40,9 +38,10 @@ integrals over conjugates of `m`. This is the computation in the descent of orbi
 Levi subgroups, and in the proof that the Satake transform has values in the invariants of the Weyl
 group. No reductivity is used here, and the characteristic of `K` is arbitrary.
 
-The condition on `m` cannot be dropped: for `m = 1` and `U(λ)(K)` not compact, the left side is
-infinite for `f = 1` on a compact neighbourhood of `1`, and the right side is a multiple of a
-finite integral.
+The condition on `m` cannot be dropped. If `m = 1` and `U(λ)(K)` is not trivial, then `n⁻¹ m n = 1`
+for all `n`, so the conjugates do not fill `m U(λ)(K)`. If moreover `f ≥ 0` vanishes at `1` and has
+positive integral over `U(λ)(K)`, then the left side is `0` and the right side is `∞`, as `|0|⁻¹ = ∞`
+in `[0, ∞]`.
 
 The proof does not use a filtration of `U(λ)`. The map is a commutator map, and it commutes with
 conjugation by `λ(ϖ)`, for a uniformizer `ϖ`, which contracts `U(λ)(K)` to `1`. So it is enough to
@@ -53,6 +52,10 @@ know it near `1`, where its differential is `1 - Ad(m⁻¹)`; see
 
 * `BialgHom.existsUnique_unipotent_inv_mul_mul_eq`: for `u ∈ U(λ)(K)` there is exactly one
   `n ∈ U(λ)(K)` with `n⁻¹ m n = m u`.
+* `BialgHom.exists_homeomorph_unipotent_inv_mul_mul_eq`: there is a homeomorphism `e` of `U(λ)(K)`
+  with `n⁻¹ m n = m e(n)`.
+* `BialgHom.map_eq_inv_smul_of_unipotent_inv_mul_mul_eq`: it multiplies Haar measure by
+  `|det (1 - Ad(m⁻¹) | Lie U(λ))|`.
 * `BialgHom.lintegral_unipotent_inv_mul_mul`, `BialgHom.integral_unipotent_inv_mul_mul`: the
   integral formula.
 * `BialgHom.integral_orbitalMeasure_eq_smul_averagedConstantTerm_unipotent`: given an Iwasawa
@@ -73,11 +76,9 @@ open Filter MeasureTheory Measure MonoidHom TauCeti TauCeti.Cocharacter TauCeti.
   Topology ValuativeRel
 open scoped ENNReal NNReal
 
-universe u
-
 namespace BialgHom
 
-variable {K H : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
+variable {K H : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [CommRing H] [HopfAlgebra K H] {l : H →ₐc[K] LaurentPolynomial K}
   [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
 
@@ -98,8 +99,8 @@ private theorem exists_contracting_automorphism :
     (Subgroup.inclusion parabolic_le_normalizer_unipotent z), fun n ↦ ?_, fun p hp n ↦ ?_⟩
   · refine tendsto_subtype_rng.2
       ((tendsto_pointsHom_pow_mul_mul_inv hϖ n.property).congr fun k ↦ ?_)
-    rw [Subgroup.coe_iterate_normalizerConj_apply, ContinuousAut.iterate_conj]
-    rfl
+    rw [Subgroup.coe_iterate_normalizerConj_apply, ContinuousAut.iterate_conj,
+      Subgroup.coe_inclusion]
   · have h := (l.commute_pointsHom_of_mem_levi hp ϖ).eq
     refine Subtype.ext ?_
     simp only [Subgroup.coe_normalizerConj_apply, Subgroup.coe_inclusion, Subgroup.coe_inv, z]
@@ -119,33 +120,27 @@ private theorem inv_mul_mul_eq_mul_commutatorMap (m : parabolic K l) (n : unipot
     Subgroup.coe_normalizerConj_apply, Subgroup.coe_inclusion]
   group
 
-/-- **The unipotent conjugates of a Levi element.** Let `m ∈ Z(λ)(K)` with
-`det (1 - Ad(m⁻¹) | Lie U(λ)) ≠ 0`. There is a homeomorphism `e` of `U(λ)(K)` with
-`n⁻¹ m n = m e(n)`, and it multiplies Haar measure by `|det (1 - Ad(m⁻¹) | Lie U(λ))|`. -/
-private theorem exists_homeomorph_inv_mul_mul_eq (hm : (m : WithConv (H →ₐ[K] K)) ∈ levi K l)
-    (hdet : LinearMap.det (1 - l.unipotentAdjointRepresentation m⁻¹) ≠ 0) :
-    ∃ e : unipotent K l ≃ₜ unipotent K l,
-      (∀ n : unipotent K l, (n : WithConv (H →ₐ[K] K))⁻¹ * m * n = m * e n) ∧
-      ∀ (_ : MeasurableSpace (unipotent K l)) (_ : BorelSpace (unipotent K l))
-        (μ : Measure (unipotent K l)) (_ : μ.IsHaarMeasure),
-        μ.map e = ((normalizedAbsoluteValue K (LinearMap.det
-          (1 - l.unipotentAdjointRepresentation m⁻¹)) : ℝ≥0) : ℝ≥0∞)⁻¹ • μ := by
-  obtain ⟨D, hD, hmD⟩ := exists_contracting_automorphism l
-  have hN := (quotientPointsSubgroup_unipotentDefiningHopfIdeal (A := K) l).symm
-  rw [unipotentAdjointRepresentation_apply] at hdet ⊢
-  have hh := l.unipotentDefiningHopfIdeal.isHomeomorph_commutatorMap_normalizerConj hN
-    (Subgroup.inclusion parabolic_le_normalizer_unipotent m⁻¹) _ hD (hmD m⁻¹ (inv_mem hm)) hdet
-  refine ⟨((Homeomorph.inv _).trans hh.homeomorph).trans (Homeomorph.inv _),
-    inv_mul_mul_eq_mul_commutatorMap m, fun _ _ μ _ ↦ ?_⟩
-  have : μ.IsMulRightInvariant := isMulRightInvariant_of_tendsto_iterate_symm μ (D := D.symm) hD
-  have : μ.IsInvInvariant := isInvInvariant_of_isMulRightInvariant μ
-  have h := l.unipotentDefiningHopfIdeal.map_commutatorMap_normalizerConj_eq_smul hN
-    (Subgroup.inclusion parabolic_le_normalizer_unipotent m⁻¹) _ hD (hmD m⁻¹ (inv_mem hm)) hdet μ
-  have hc := hh.continuous.measurable
-  refine (Measure.map_map measurable_inv (hc.comp measurable_inv)).symm.trans ?_
-  rw [← Measure.map_map hc measurable_inv, map_inv_eq_self μ, h,
-    Measure.map_smul _ measurable_inv.aemeasurable, map_inv_eq_self]
-  rfl
+omit [ValuativeRel K] [IsNonarchimedeanLocalField K]
+  [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] in
+/-- A map `e` with `n⁻¹ m n = m e(n)` is given by the commutator map of conjugation by `m⁻¹`. -/
+private theorem eq_inv_commutatorMap_inv {e : unipotent K l → unipotent K l}
+    (he : ∀ n : unipotent K l, (n : WithConv (H →ₐ[K] K))⁻¹ * m * n = m * e n) :
+    e = Inv.inv ∘ commutatorMap ((unipotent K l).normalizerConj
+      (Subgroup.inclusion parabolic_le_normalizer_unipotent m⁻¹)) ∘ Inv.inv :=
+  funext fun n ↦ Subtype.ext <|
+    mul_left_cancel ((he n).symm.trans (inv_mul_mul_eq_mul_commutatorMap m n))
+
+omit [TopologicalSpace K] [ValuativeRel K] [IsNonarchimedeanLocalField K]
+  [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] in
+/-- The adjoint action of `p ∈ P(λ)(K)` on `Lie U(λ)`, for `p` as an element of the normalizer of
+`U(λ)(K)`. -/
+private theorem unipotentAdjointRepresentation_eq (p : parabolic K l) :
+    l.unipotentAdjointRepresentation p =
+      l.unipotentDefiningHopfIdeal.stabilizerAdjointRepresentation (B := K)
+        ⟨Subgroup.inclusion parabolic_le_normalizer_unipotent p, by
+          simpa only [Subgroup.coe_inclusion] using
+            l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal p.property⟩ := by
+  simp only [unipotentAdjointRepresentation_apply, Subgroup.coe_inclusion]
 
 section
 
@@ -154,12 +149,50 @@ variable (hm : (m : WithConv (H →ₐ[K] K)) ∈ levi K l)
 
 include hm hdet
 
+/-- **The unipotent conjugates of a Levi element.** Let `m ∈ Z(λ)(K)` with
+`det (1 - Ad(m⁻¹) | Lie U(λ)) ≠ 0`. There is a homeomorphism `e` of `U(λ)(K)` with
+`n⁻¹ m n = m e(n)` for all `n`. -/
+theorem exists_homeomorph_unipotent_inv_mul_mul_eq :
+    ∃ e : unipotent K l ≃ₜ unipotent K l,
+      ∀ n : unipotent K l, (n : WithConv (H →ₐ[K] K))⁻¹ * m * n = m * e n := by
+  obtain ⟨D, hD, hmD⟩ := exists_contracting_automorphism l
+  rw [unipotentAdjointRepresentation_eq] at hdet
+  have h := l.unipotentDefiningHopfIdeal.isHomeomorph_commutatorMap_normalizerConj
+    (quotientPointsSubgroup_unipotentDefiningHopfIdeal (A := K) l).symm _ _ hdet
+    (D := D.toMulEquiv) hD (hmD m⁻¹ (inv_mem hm))
+  refine ⟨((Homeomorph.inv _).trans h.homeomorph).trans (Homeomorph.inv _), fun n ↦ ?_⟩
+  simpa only [Homeomorph.trans_apply, Homeomorph.coe_inv, IsHomeomorph.homeomorph_apply] using
+    inv_mul_mul_eq_mul_commutatorMap m n
+
+/-- **Passing to unipotent conjugates scales Haar measure.** Let `m ∈ Z(λ)(K)` with
+`det (1 - Ad(m⁻¹) | Lie U(λ)) ≠ 0`. The map `e` of `U(λ)(K)` with `n⁻¹ m n = m e(n)` for all `n`
+takes a Haar measure `μ` to `|det (1 - Ad(m⁻¹) | Lie U(λ))|⁻¹ • μ`. It is a homeomorphism by
+`BialgHom.exists_homeomorph_unipotent_inv_mul_mul_eq`. -/
+theorem map_eq_inv_smul_of_unipotent_inv_mul_mul_eq {e : unipotent K l → unipotent K l}
+    (he : ∀ n : unipotent K l, (n : WithConv (H →ₐ[K] K))⁻¹ * m * n = m * e n)
+    [MeasurableSpace (unipotent K l)] [BorelSpace (unipotent K l)]
+    (μ : Measure (unipotent K l)) [μ.IsHaarMeasure] :
+    μ.map e = ((normalizedAbsoluteValue K (LinearMap.det
+      (1 - l.unipotentAdjointRepresentation m⁻¹)) : ℝ≥0) : ℝ≥0∞)⁻¹ • μ := by
+  obtain ⟨D, hD, hmD⟩ := exists_contracting_automorphism l
+  have hN := (quotientPointsSubgroup_unipotentDefiningHopfIdeal (A := K) l).symm
+  rw [unipotentAdjointRepresentation_eq] at hdet ⊢
+  have hmD' := hmD m⁻¹ (inv_mem hm)
+  have hc := (l.unipotentDefiningHopfIdeal.isHomeomorph_commutatorMap_normalizerConj hN _ _ hdet
+    (D := D.toMulEquiv) hD hmD').continuous.measurable
+  have : μ.IsMulRightInvariant := isMulRightInvariant_of_tendsto_iterate_symm μ (D := D.symm) hD
+  have : μ.IsInvInvariant := isInvInvariant_of_isMulRightInvariant μ
+  rw [eq_inv_commutatorMap_inv he, ← Measure.map_map measurable_inv (hc.comp measurable_inv),
+    ← Measure.map_map hc measurable_inv, map_inv_eq_self μ,
+    l.unipotentDefiningHopfIdeal.map_commutatorMap_normalizerConj_eq_inv_smul hN _ _ hdet hD hmD' μ,
+    Measure.map_smul _ measurable_inv.aemeasurable, map_inv_eq_self]
+
 /-- **The elements of `m U(λ)(K)` are the `U(λ)(K)`-conjugates of `m`.** Let `m ∈ Z(λ)(K)` with
 `det (1 - Ad(m⁻¹) | Lie U(λ)) ≠ 0`. For every `u ∈ U(λ)(K)` there is exactly one `n ∈ U(λ)(K)` with
 `n⁻¹ m n = m u`. -/
 theorem existsUnique_unipotent_inv_mul_mul_eq (u : unipotent K l) :
     ∃! n : unipotent K l, (n : WithConv (H →ₐ[K] K))⁻¹ * m * n = m * u := by
-  obtain ⟨e, he, -⟩ := exists_homeomorph_inv_mul_mul_eq hm hdet
+  obtain ⟨e, he⟩ := exists_homeomorph_unipotent_inv_mul_mul_eq hm hdet
   simpa only [he, mul_right_inj, SetLike.coe_eq_coe] using e.bijective.existsUnique u
 
 section
@@ -176,9 +209,10 @@ theorem lintegral_unipotent_inv_mul_mul (f : WithConv (H →ₐ[K] K) → ℝ≥
       ((normalizedAbsoluteValue K (LinearMap.det
         (1 - l.unipotentAdjointRepresentation m⁻¹)) : ℝ≥0) : ℝ≥0∞)⁻¹ *
           ∫⁻ n : unipotent K l, f (m * n) ∂μ := by
-  obtain ⟨e, he, hμ⟩ := exists_homeomorph_inv_mul_mul_eq hm hdet
+  obtain ⟨e, he⟩ := exists_homeomorph_unipotent_inv_mul_mul_eq hm hdet
   have h := lintegral_map_equiv (μ := μ) (fun n : unipotent K l ↦ f (m * n)) e.toMeasurableEquiv
-  rw [Homeomorph.toMeasurableEquiv_coe, hμ _ ‹_› μ ‹_›, lintegral_smul_measure, smul_eq_mul] at h
+  rw [Homeomorph.toMeasurableEquiv_coe,
+    map_eq_inv_smul_of_unipotent_inv_mul_mul_eq hm hdet he μ, lintegral_smul_measure, smul_eq_mul] at h
   simp only [he]
   exact h.symm
 
@@ -192,9 +226,10 @@ theorem integral_unipotent_inv_mul_mul {E : Type*} [NormedAddCommGroup E] [Norme
       (normalizedAbsoluteValue K (LinearMap.det
         (1 - l.unipotentAdjointRepresentation m⁻¹)) : ℝ)⁻¹ •
           ∫ n : unipotent K l, f (m * n) ∂μ := by
-  obtain ⟨e, he, hμ⟩ := exists_homeomorph_inv_mul_mul_eq hm hdet
+  obtain ⟨e, he⟩ := exists_homeomorph_unipotent_inv_mul_mul_eq hm hdet
   have h := integral_map_equiv (μ := μ) e.toMeasurableEquiv (fun n : unipotent K l ↦ f (m * n))
-  rw [Homeomorph.toMeasurableEquiv_coe, hμ _ ‹_› μ ‹_›, integral_smul_measure] at h
+  rw [Homeomorph.toMeasurableEquiv_coe,
+    map_eq_inv_smul_of_unipotent_inv_mul_mul_eq hm hdet he μ, integral_smul_measure] at h
   simp only [he]
   rw [ENNReal.toReal_inv, ENNReal.coe_toReal] at h
   exact h.symm
@@ -203,8 +238,9 @@ end
 
 /-- **Orbital integrals and averaged constant terms** in parabolic descent. Let `m ∈ Z(λ)(K)` with
 `det (1 - Ad(m⁻¹) | Lie U(λ)) ≠ 0`, let `C` be a subgroup of `G(K)` centralizing `m`, and let `Q` be
-a subgroup of `G(K)` such that Haar measure on `G(K)` is `c⁻¹ dc dn dq` in the coordinates
-`c n q` of an Iwasawa decomposition `G(K) = C U(λ)(K) Q`. Then the orbital integral of `f` at `m` is
+a subgroup of `G(K)` such that `dx dn dq` is `c` times Haar measure on `G(K)`, for a constant
+`0 < c < ∞`, in the coordinates `x n q` of an Iwasawa decomposition `G(K) = C U(λ)(K) Q`, with
+`x ∈ C`, `n ∈ U(λ)(K)` and `q ∈ Q`. Then the orbital integral of `f` at `m` is
 `(c |det (1 - Ad(m⁻¹) | Lie U(λ))|)⁻¹` times the average over `Q` of the constant term of `f` along
 `P(λ)` at `m`. -/
 theorem integral_orbitalMeasure_eq_smul_averagedConstantTerm_unipotent {E : Type*}

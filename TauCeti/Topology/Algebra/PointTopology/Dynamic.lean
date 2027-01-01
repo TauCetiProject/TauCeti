@@ -69,8 +69,7 @@ theorem tendsto_pointsHom_mul_mul_inv {R H A : Type*} [CommSemiring R] [Semiring
     (isEmbedding_coeFn.isInducing.tendsto_nhds_iff.trans tendsto_pi_nhds)).2 fun h ↦ ?_
   have hc := ((extend A l p).ofConv h).continuous_aeval.tendsto (0 : A)
   have h₀ : aeval (0 : A) ((extend A l p).ofConv h) = (limit A l p).ofConv h := by
-    rw [limit_apply, evalZeroPoint_apply]
-    rfl
+    simp [limit_apply, evalZeroPoint_apply]
   rw [h₀] at hc
   refine (hc.comp tendsto_comap).congr fun t ↦ ?_
   simp [← toConv_aeval_unit_comp_extend p t]

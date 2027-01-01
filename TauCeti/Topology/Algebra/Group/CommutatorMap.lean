@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.FixedPointFree
 public import Mathlib.Topology.Algebra.Group.Basic
+import TauCeti.GroupTheory.FixedSubgroup.Lang
 
 /-!
 # The commutator map of an endomorphism of a contracted group
@@ -39,25 +40,7 @@ open Filter Function Set Topology
 
 namespace MonoidHom
 
-variable {G : Type*} [Group G] {φ : G →* G}
-
-/-- The commutator map turns left translation by `x` into left translation by `x` followed by right
-translation by `(φ x)⁻¹`. -/
-theorem commutatorMap_mul (φ : G →* G) (x y : G) :
-    commutatorMap φ (x * y) = x * commutatorMap φ y * (φ x)⁻¹ := by
-  simp [div_eq_mul_inv, mul_assoc]
-
-/-- The commutator map of `φ` commutes with the endomorphisms that commute with `φ`. -/
-theorem commute_commutatorMap {F : Type*} [FunLike F G G] [MonoidHomClass F G G] {D : F}
-    (hφD : Function.Commute φ D) : Function.Commute (commutatorMap φ) D := fun g ↦ by
-  simp [map_div, hφD g]
-
-/-- An isomorphism of groups that intertwines `φ` and `ψ` intertwines their commutator maps. -/
-theorem commutatorMap_semiconj {G' : Type*} [Group G'] {φ : G → G} {ψ : G' → G'} (e : G ≃* G')
-    (h : Semiconj e φ ψ) : Semiconj e (commutatorMap φ) (commutatorMap ψ) := fun g ↦ by
-  simp only [commutatorMap_apply, map_div, h.eq]
-
-variable [TopologicalSpace G]
+variable {G : Type*} [Group G] [TopologicalSpace G] {φ : G →* G}
 
 section Contraction
 

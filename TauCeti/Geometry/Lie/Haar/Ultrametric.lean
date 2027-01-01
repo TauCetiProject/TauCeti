@@ -245,16 +245,6 @@ theorem exists_measure_image_extChartAt_symm_eq_mul (μ : Measure G) [μ.IsHaarM
   simp only [smul_apply, smul_eq_mul, restrict_apply hsm, inter_eq_left.2 hs] at h
   rw [← hμ' s hsm hs, ENNReal.mul_comm_div, ENNReal.eq_div_iff hνpos hνtop |>.2 h, mul_div_assoc]
 
-omit [IsUltrametricDist E] [LieGroup I ω G] [ProperSpace E] [MeasurableSpace E] [BorelSpace E]
-  [MeasurableSpace G] [BorelSpace G] in
-/-- If an automorphism `φ` is analytic at `1` and `D` is its differential, then `D` is the
-derivative of `φ` at `1` as a map of manifolds. -/
-private theorem hasMFDerivAt_of_groupLieAlgebraMap_eq {φ : G ≃ₜ* G} (hφ : ContMDiffAt I I ω φ 1)
-    {D : E →L[𝕜] E} (hD : ∀ v : E, D v = (φ : G →* G).groupLieAlgebraMap I I v) :
-    HasMFDerivAt I I φ 1 D :=
-  (hφ.mdifferentiableAt (by simp)).hasMFDerivAt.congr_mfderiv (ContinuousLinearMap.ext fun v ↦
-    ((hD v).trans (MonoidHom.groupLieAlgebraMap_apply _ _ _)).symm)
-
 /-- A map `f` with `f 1 = 1` that is analytic at `1`, read in the chart `e` at `1`, has a strict
 derivative. On small balls around `e 1`, a left Haar measure is a multiple of an additive one, and
 so is its value on the images under `f`. -/
@@ -329,10 +319,9 @@ theorem exists_isCompact_measure_image_eq_addEquivAddHaarChar_mul (μ : Measure 
   set F : E → E := fun b ↦ e (f (e.symm b))
   have hinv : e.symm (e 1) = 1 := extChartAt_to_inv (1 : G)
   -- images under `e.symm` of neighbourhoods of `e 1` are neighbourhoods of `1`
-  have hnhds {s : Set E} (hs : s ∈ 𝓝 (e 1)) : e.symm '' s ∈ 𝓝 1 := by
-    filter_upwards [(continuousAt_extChartAt (I := I) (1 : G)).preimage_mem_nhds hs,
-      extChartAt_source_mem_nhds (I := I) (1 : G)] with g hg hg'
-    exact ⟨e g, hg, e.left_inv hg'⟩
+  have hnhds {s : Set E} (hs : s ∈ 𝓝 (e 1)) : e.symm '' s ∈ 𝓝 1 :=
+    map_extChartAt_symm_nhdsWithin_range (I := I) (1 : G) ▸
+      image_mem_map (mem_nhdsWithin_of_mem_nhds hs)
   let P := hstrict.toOpenPartialHomeomorph F
   have hP : P.source ∈ 𝓝 (e 1) := P.open_source.mem_nhds hstrict.mem_toOpenPartialHomeomorph_source
   have hW' : e.symm ⁻¹' W ∈ 𝓝 (e 1) :=
@@ -368,7 +357,9 @@ theorem mulEquivHaarChar_eq_of_groupLieAlgebraMap_eq (φ : G ≃ₜ* G) (hφ : C
   let μ : Measure G := haar
   obtain ⟨V, -, hV, hVc, -, -, h⟩ :=
     exists_isCompact_measure_image_eq_addEquivAddHaarChar_mul μ hφ (map_one φ) A
-      (hasMFDerivAt_of_groupLieAlgebraMap_eq hφ hA) univ_mem
+      ((MonoidHom.hasMFDerivAt_groupLieAlgebraMap (φ := (φ : G →* G))
+        (hφ.mdifferentiableAt (by simp))).congr_mfderiv
+        (ContinuousLinearMap.ext fun v ↦ (hA v).symm)) univ_mem
   rw [measure_image_eq_mulEquivHaarChar_mul μ φ V] at h
   exact_mod_cast (ENNReal.mul_left_inj (measure_pos_of_mem_nhds μ hV).ne' hVc.measure_lt_top.ne).1 h
 
@@ -382,7 +373,9 @@ theorem mulEquivHaarChar_mul_measure_closedBall_le (ν : Measure E) [ν.IsAddHaa
     mulEquivHaarChar φ * ν (closedBall 0 1) ≤ ν (D '' closedBall 0 1) := by
   obtain ⟨hfe, hstrict, C, hC0, hCtop, t₀, ht₀, -, hC⟩ :=
     hasStrictFDerivAt_and_exists_measure_image_eq_mul haar ν hφ (map_one φ)
-      (hasMFDerivAt_of_groupLieAlgebraMap_eq hφ hD)
+      ((MonoidHom.hasMFDerivAt_groupLieAlgebraMap (φ := (φ : G →* G))
+        (hφ.mdifferentiableAt (by simp))).congr_mfderiv
+        (ContinuousLinearMap.ext fun v ↦ (hD v).symm))
   set x := extChartAt I (1 : G) 1
   set f : E → E := fun b ↦ extChartAt I (1 : G) (φ ((extChartAt I (1 : G)).symm b))
   have hν (t : ℝ) (ht : t ≤ t₀) :
