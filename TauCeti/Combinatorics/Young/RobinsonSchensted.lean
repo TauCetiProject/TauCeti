@@ -148,6 +148,24 @@ theorem isLatticeWord_append_singleton {r : List ℕ} {k : ℕ} :
       · split_ifs <;> omega
     · exact h p hp i
 
+/-- The reverse of a word starting with the letter `x` is a lattice word exactly when the reverse of
+the rest of it is a lattice word which, if `x = i + 1`, contains `x` strictly fewer times than
+`i`. -/
+theorem isLatticeWord_reverse_cons {x : ℕ} {s : List ℕ} :
+    (x :: s).reverse.IsLatticeWord ↔
+      s.reverse.IsLatticeWord ∧ ∀ i, x = i + 1 → s.count (i + 1) < s.count i := by
+  simp only [reverse_cons, isLatticeWord_append_singleton, count_reverse]
+
+/-- Whether the reverse of `a ++ w` is a lattice word depends only on whether the reverse of `w`
+is one and on the letters of `w`. -/
+theorem isLatticeWord_reverse_append_congr (a : List ℕ) {w w' : List ℕ} (hp : w.Perm w')
+    (h : w.reverse.IsLatticeWord ↔ w'.reverse.IsLatticeWord) :
+    (a ++ w).reverse.IsLatticeWord ↔ (a ++ w').reverse.IsLatticeWord := by
+  induction a with
+  | nil => exact h
+  | cons x a ih =>
+    simp only [cons_append, isLatticeWord_reverse_cons, ih, (hp.append_left a).count_eq]
+
 end List
 
 namespace TauCeti

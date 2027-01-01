@@ -220,9 +220,7 @@ theorem KnuthEquiv.eq_of_sortedLE (h : KnuthEquiv u v) (hv : v.SortedLE) : u = v
 
 /-- **Knuth equivalence preserves the order of the letters within the fibres of a monotone map**:
 for a monotone `f`, the letters of each fibre of `f` occur in weakly increasing order in one of two
-Knuth equivalent words exactly when they do in the other. A fibre is an order-connected set of
-letters, to which Knuth equivalent words restrict to Knuth equivalent words, and a weakly increasing
-word is Knuth equivalent only to itself. -/
+Knuth equivalent words exactly when they do in the other. -/
 theorem KnuthEquiv.pairwise_iff {β : Type*} [PartialOrder β] {f : α → β} (hf : Monotone f)
     (h : KnuthEquiv u v) :
     (u.Pairwise fun a b => f a = f b → a ≤ b) ↔ v.Pairwise fun a b => f a = f b → a ≤ b := by
@@ -232,7 +230,9 @@ theorem KnuthEquiv.pairwise_iff {β : Type*} [PartialOrder β] {f : α → β} (
     ⟨key h.symm, key h⟩
   intro u v h hv
   refine pairwise_iff_forall_sublist.mpr fun {a b} hab hfab => ?_
-  -- Restrict both words to the fibre of `f a`, which contains `a` and `b`.
+  -- Restrict both words to the fibre of `f a`, which contains `a` and `b`. A fibre is an
+  -- order-connected set of letters, to which Knuth equivalent words restrict to Knuth equivalent
+  -- words, and a weakly increasing word is Knuth equivalent only to itself.
   have hp : {x | decide (f x = f a)}.OrdConnected := ⟨fun x hx y hy z hz => by
     simp only [Set.mem_ofPred_eq, decide_eq_true_eq] at hx hy ⊢
     exact le_antisymm (hy ▸ hf hz.2) (hx ▸ hf hz.1)⟩

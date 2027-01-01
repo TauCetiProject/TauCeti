@@ -53,6 +53,9 @@ related by a Knuth relation. Hence:
   inserting the other entries of the first row into the lower rows
   (`TauCeti.robinsonSchensted_filter_gt_fst`).
 
+Knuth equivalence also preserves whether the reverse of a word is a lattice word
+(`List.KnuthEquiv.isLatticeWord_reverse_iff`).
+
 ## Main definitions
 
 * `List.rowsKnuthReadingWord`: the Knuth reading word of a list of rows.
@@ -167,6 +170,37 @@ theorem rowsKnuthReadingWord_map_filter (p : α → Bool) (rows : List (List α)
 theorem rowsKnuthReadingWord_filter_not_isEmpty (rows : List (List α)) :
     rowsKnuthReadingWord (rows.filter (!·.isEmpty)) = rows.rowsKnuthReadingWord := by
   simp [rowsKnuthReadingWord_def, ← filter_reverse, flatten_filter_not_isEmpty]
+
+/-- **Knuth relations preserve the lattice property of the reversed word.** -/
+theorem KnuthMove.isLatticeWord_reverse_iff {u v : List ℕ} (h : KnuthMove u v) :
+    u.reverse.IsLatticeWord ↔ v.reverse.IsLatticeWord := by
+  cases h with
+  | @xzy a b x y z hxy hyz =>
+    simp only [append_assoc, cons_append, nil_append]
+    refine isLatticeWord_reverse_append_congr a (.swap _ _ _) ?_
+    simp only [isLatticeWord_reverse_cons, count_cons, beq_iff_eq]
+    constructor <;> rintro ⟨⟨⟨hb, h₁⟩, h₂⟩, h₃⟩ <;>
+      refine ⟨⟨⟨hb, h₁⟩, fun i hi => ?_⟩, fun i hi => ?_⟩ <;>
+      have := hb.count_succ_le i <;> simp only [count_reverse] at this <;>
+      have := h₁ i <;> have := h₂ i <;> have := h₃ i <;> split_ifs at * <;> omega
+  | @yxz a b x y z hxy hyz =>
+    simp only [append_assoc, cons_append, nil_append]
+    refine isLatticeWord_reverse_append_congr a ((Perm.swap _ _ _).cons _) ?_
+    simp only [isLatticeWord_reverse_cons, count_cons, beq_iff_eq]
+    constructor <;> rintro ⟨⟨⟨hb, h₁⟩, h₂⟩, h₃⟩ <;>
+      refine ⟨⟨⟨hb, fun i hi => ?_⟩, fun i hi => ?_⟩, fun i hi => ?_⟩ <;>
+      have := h₁ i <;> have := h₂ i <;> have := h₃ i <;> split_ifs at * <;> omega
+
+/-- **Knuth equivalence preserves the lattice property of the reversed word**: the reverse of one
+of two Knuth equivalent words is a lattice word exactly when the reverse of the other is. -/
+theorem KnuthEquiv.isLatticeWord_reverse_iff {u v : List ℕ} (h : KnuthEquiv u v) :
+    u.reverse.IsLatticeWord ↔ v.reverse.IsLatticeWord := by
+  rw [knuthEquiv_iff_eqvGen] at h
+  induction h with
+  | rel _ _ h => exact KnuthMove.isLatticeWord_reverse_iff h
+  | refl => exact .rfl
+  | symm _ _ _ ih => exact ih.symm
+  | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
 
 end List
 
@@ -546,12 +580,12 @@ theorem knuthEquiv_iff_robinsonSchensted_fst_eq {u v : List α} :
 /-- **Knuth equivalence is preserved by a monotone relabelling** `f` of the letters, as long as the
 letters of each fibre of `f` occur in weakly increasing order in one of the two words, and hence in
 both (`List.KnuthEquiv.pairwise_iff`). Without that condition it fails: `0 2 1` and `2 0 1` are
-Knuth equivalent, while `0 1 1` and `1 0 1` are not. The image of `f` is a chain, to which the
-comparison of insertion tableaux applies. -/
+Knuth equivalent, while `0 1 1` and `1 0 1` are not. -/
 theorem _root_.List.KnuthEquiv.map_of_pairwise {β : Type*} [PartialOrder β] {f : α → β}
     (hf : Monotone f) {u v : List α} (hv : v.Pairwise fun a b => f a = f b → a ≤ b)
     (h : KnuthEquiv u v) : KnuthEquiv (u.map f) (v.map f) := by
   classical
+  -- The image of `f` is a chain, to which the comparison of insertion tableaux applies.
   let : LinearOrder (Set.range f) := IsChain.linearOrder fun _ ⟨a, ha⟩ _ ⟨b, hb⟩ hne => by
     subst ha hb
     exact (le_total a b).imp (hf · |>.lt_of_ne hne) (hf · |>.lt_of_ne hne.symm)

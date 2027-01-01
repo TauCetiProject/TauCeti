@@ -31,7 +31,7 @@ equivalent to an increasing word, hence increasing, so these labels increase fro
 `T` and `L` is semistandard with standardization `T`. Conversely, standardization relabels the
 insertion tableau of a reading word compatibly with this replacement. Consequently the standard
 tableaux of shape `λ / μ` rectifying to `P_ν` number the Littlewood–Richardson coefficient
-`c^λ_(μν)` (`TauCeti.natCard_rectify_eq_rowSuperstandard`).
+`c^λ_(μν)` (`TauCeti.natCard_lrTableau_eq_natCard_rectify_eq_rowSuperstandard`).
 
 For example, the Littlewood–Richardson tableaux of shape `(3, 2, 1) / (2, 1)` and content `(2, 1)`
 have the reading words `0 0 1` and `0 1 0`. Their standardizations have the Knuth reading words
@@ -40,16 +40,14 @@ with rows `0 1` and `2`.
 
 ## Main results
 
-* `List.KnuthEquiv.isLatticeWord_reverse_iff`: Knuth equivalence preserves the lattice property of
-  the reversed word.
 * `TauCeti.SkewSemistandardYoungTableau.isLatticeWord_readingWord_iff_rectify_eq`: a tableau of
   content `ν` is a Littlewood–Richardson tableau exactly when it rectifies to the highest-weight
   tableau.
 * `TauCeti.SkewSemistandardYoungTableau.rectify_standardize_eq_iff_isLatticeWord`: the same, with
   the standardization rectifying to `P_ν`.
 * `TauCeti.LRTableau.standardizeEquiv`: standardization as a bijection.
-* `TauCeti.natCard_rectify_eq_rowSuperstandard`: the number of standard skew tableaux rectifying to
-  `P_ν` is a Littlewood–Richardson coefficient.
+* `TauCeti.natCard_lrTableau_eq_natCard_rectify_eq_rowSuperstandard`: the number of standard skew
+  tableaux rectifying to `P_ν` is a Littlewood–Richardson coefficient.
 
 ## References
 
@@ -61,57 +59,6 @@ with rows `0 1` and `2`.
 -/
 
 public section
-
-namespace List
-
-/-- Appending a letter in front of a word whose reverse is a lattice word. -/
-private theorem isLatticeWord_reverse_cons {x : ℕ} {s : List ℕ} :
-    (x :: s).reverse.IsLatticeWord ↔
-      s.reverse.IsLatticeWord ∧ ∀ i, x = i + 1 → s.count (i + 1) < s.count i := by
-  simp only [reverse_cons, isLatticeWord_append_singleton, count_reverse]
-
-/-- Whether the reverse of `a ++ w` is a lattice word depends only on whether the reverse of `w`
-is one and on the letters of `w`. -/
-private theorem isLatticeWord_reverse_append_congr (a : List ℕ) {w w' : List ℕ} (hp : w.Perm w')
-    (h : w.reverse.IsLatticeWord ↔ w'.reverse.IsLatticeWord) :
-    (a ++ w).reverse.IsLatticeWord ↔ (a ++ w').reverse.IsLatticeWord := by
-  induction a with
-  | nil => exact h
-  | cons x a ih =>
-    simp only [cons_append, isLatticeWord_reverse_cons, ih, (hp.append_left a).count_eq]
-
-/-- **Knuth relations preserve the lattice property of the reversed word.** -/
-theorem KnuthMove.isLatticeWord_reverse_iff {u v : List ℕ} (h : KnuthMove u v) :
-    u.reverse.IsLatticeWord ↔ v.reverse.IsLatticeWord := by
-  cases h with
-  | @xzy a b x y z hxy hyz =>
-    simp only [append_assoc, cons_append, nil_append]
-    refine isLatticeWord_reverse_append_congr a (.swap _ _ _) ?_
-    simp only [isLatticeWord_reverse_cons, count_cons, beq_iff_eq]
-    constructor <;> rintro ⟨⟨⟨hb, h₁⟩, h₂⟩, h₃⟩ <;>
-      refine ⟨⟨⟨hb, h₁⟩, fun i hi => ?_⟩, fun i hi => ?_⟩ <;>
-      have := hb.count_succ_le i <;> simp only [count_reverse] at this <;>
-      have := h₁ i <;> have := h₂ i <;> have := h₃ i <;> split_ifs at * <;> omega
-  | @yxz a b x y z hxy hyz =>
-    simp only [append_assoc, cons_append, nil_append]
-    refine isLatticeWord_reverse_append_congr a ((Perm.swap _ _ _).cons _) ?_
-    simp only [isLatticeWord_reverse_cons, count_cons, beq_iff_eq]
-    constructor <;> rintro ⟨⟨⟨hb, h₁⟩, h₂⟩, h₃⟩ <;>
-      refine ⟨⟨⟨hb, fun i hi => ?_⟩, fun i hi => ?_⟩, fun i hi => ?_⟩ <;>
-      have := h₁ i <;> have := h₂ i <;> have := h₃ i <;> split_ifs at * <;> omega
-
-/-- **Knuth equivalence preserves the lattice property of the reversed word**: the reverse of one
-of two Knuth equivalent words is a lattice word exactly when the reverse of the other is. -/
-theorem KnuthEquiv.isLatticeWord_reverse_iff {u v : List ℕ} (h : KnuthEquiv u v) :
-    u.reverse.IsLatticeWord ↔ v.reverse.IsLatticeWord := by
-  rw [knuthEquiv_iff_eqvGen] at h
-  induction h with
-  | rel _ _ h => exact KnuthMove.isLatticeWord_reverse_iff h
-  | refl => exact .rfl
-  | symm _ _ _ ih => exact ih.symm
-  | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
-
-end List
 
 namespace TauCeti
 
@@ -144,6 +91,7 @@ end SkewSemistandardYoungTableau
 
 /-- **A Littlewood–Richardson tableau of content `ν` rectifies to the highest-weight tableau** of
 shape `ν`. -/
+@[simp]
 theorem LRTableau.rectify_eq (T : LRTableau inner outer ν) :
     T.val.rectify = ⟨ν, (highestWeight ν).val⟩ :=
   (SkewSemistandardYoungTableau.isLatticeWord_readingWord_iff_rectify_eq T.property.1).mp
@@ -151,6 +99,7 @@ theorem LRTableau.rectify_eq (T : LRTableau inner outer ν) :
 
 /-- **The highest-weight tableau standardizes to the row-superstandard tableau**, which numbers the
 cells of `ν` row by row. -/
+@[simp]
 theorem LRTableau.standardize_highestWeight :
     (highestWeight ν).val.standardize =
       (SkewStandardYoungTableau.botEquiv ν).symm (StandardYoungTableau.rowSuperstandard ν) := by
@@ -387,11 +336,11 @@ end LRTableau
 /-- **The rectification count for the row-superstandard tableau**: the standard tableaux of shape
 `outer / inner` that rectify to the row-superstandard tableau of shape `ν` number the
 Littlewood–Richardson coefficient `c^outer_(inner ν)`. -/
-theorem natCard_rectify_eq_rowSuperstandard (inner outer ν : YoungDiagram) :
-    Nat.card {T : SkewStandardYoungTableau inner outer //
-      T.toSemistandard.rectify = ⟨ν, ((SkewStandardYoungTableau.botEquiv ν).symm
-        (StandardYoungTableau.rowSuperstandard ν)).toSemistandard⟩} =
-      Nat.card (LRTableau inner outer ν) :=
-  Nat.card_congr (LRTableau.standardizeEquiv inner outer ν).symm
+theorem natCard_lrTableau_eq_natCard_rectify_eq_rowSuperstandard (inner outer ν : YoungDiagram) :
+    Nat.card (LRTableau inner outer ν) =
+      Nat.card {T : SkewStandardYoungTableau inner outer //
+        T.toSemistandard.rectify = ⟨ν, ((SkewStandardYoungTableau.botEquiv ν).symm
+          (StandardYoungTableau.rowSuperstandard ν)).toSemistandard⟩} :=
+  Nat.card_congr (LRTableau.standardizeEquiv inner outer ν)
 
 end TauCeti
