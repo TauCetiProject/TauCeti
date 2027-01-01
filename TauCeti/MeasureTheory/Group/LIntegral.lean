@@ -43,7 +43,7 @@ integral of `(x, y) ↦ k (y / x) * g x` over `Ω × Ω` is at most `(∫ k) * �
 measurable.
 
 For a left-invariant measure, if the left translates `y i * B` of a `μ`-null-measurable set `B`
-are disjoint and `f x ≤ c * f (x * z)` for every `x` and every `z ∈ B`, where `c < ∞`, then
+are disjoint and `f (y i) ≤ c * f (y i * z)` for every `i` and every `z ∈ B`, where `c < ∞`, then
 `(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ` (`MeasureTheory.tsum_mul_measure_le_lintegral`).
 
 For a left-invariant measure, the measure of the part of `t` that right multiplication by `x`
@@ -168,13 +168,13 @@ theorem lintegral_le_setLIntegral_tsum_mul {G ι : Type*} [Group G] [MeasurableS
 
 /-- **Sums over disjoint translates against an integral.** Let `μ` be a left invariant measure on
 `G`, `B` a `μ`-null-measurable set whose translates `y i * B` are pairwise disjoint, and `f` a
-function with `f x ≤ c * f (x * z)` for every `x` and every `z ∈ B`, where `c < ∞`. Then
+function with `f (y i) ≤ c * f (y i * z)` for every `i` and every `z ∈ B`, where `c < ∞`. Then
 `(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`. The function `f` need not be measurable. -/
 theorem tsum_mul_measure_le_lintegral {G I : Type*} [Group G] [MeasurableSpace G]
     [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] {y : I → G} {B : Set G}
     (hB : NullMeasurableSet B μ)
     (h_disjoint : ∀ i j : I, ∀ z ∈ B, ∀ z' ∈ B, y i * z = y j * z' → i = j)
-    {f : G → ℝ≥0∞} {c : ℝ≥0∞} (hc : c ≠ ∞) (h_le : ∀ x, ∀ z ∈ B, f x ≤ c * f (x * z)) :
+    {f : G → ℝ≥0∞} {c : ℝ≥0∞} (hc : c ≠ ∞) (h_le : ∀ i, ∀ z ∈ B, f (y i) ≤ c * f (y i * z)) :
     (∑' i, f (y i)) * μ B ≤ c * ∫⁻ x, f x ∂μ := by
   rw [← lintegral_const_mul' _ _ hc]
   refine tsum_mul_measure_le_lintegral_of_measurePreserving (T := fun i x ↦ (y i)⁻¹ * x)
@@ -182,7 +182,7 @@ theorem tsum_mul_measure_le_lintegral {G I : Type*} [Group G] [MeasurableSpace G
     (fun i j hij ↦ Disjoint.aedisjoint <|
       Set.disjoint_left.2 fun x hi hj ↦ hij (h_disjoint i j _ hi _ hj (by simp)))
     fun i ↦ .of_forall fun x hx ↦ ?_
-  simpa using h_le (y i) _ hx
+  simpa using h_le i _ hx
 
 /-- For an inversion-invariant measure `μ` on a `MeasurableSingletonClass`,
 `∫⁻ x, f x⁻¹ ∂μ = ∫⁻ x, f x ∂μ` for any `μ`-a.e. measurable `f`, without requiring

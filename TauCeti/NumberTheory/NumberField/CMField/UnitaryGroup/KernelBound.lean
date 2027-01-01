@@ -369,10 +369,10 @@ private theorem exists_tsum_ofReal_le [Nonempty ι] {A : ℕ} (hA : 4 * Fintype.
   have h_sum : S * μ (levelBox s (c * V.height x ^ 2)⁻¹ J) ≤ bound :=
     tsum_mul_measure_le_lintegral μ (measurableSet_levelBox s _ hJ_open).nullMeasurableSet
       (h_disjoint g x)
-      (f := fun y ↦ ENNReal.ofReal (F y)) ENNReal.ofReal_ne_top fun y z hz ↦ by
+      (f := fun y ↦ ENNReal.ofReal (F y)) ENNReal.ofReal_ne_top fun _ z hz ↦ by
         rw [← ENNReal.ofReal_mul (by positivity)]
         exact ENNReal.ofReal_le_ofReal
-          (majorant_le_mul_majorant_mul inf_le_left A (inv_le_one_of_one_le₀ hD) y hz)
+          (majorant_le_mul_majorant_mul inf_le_left A (inv_le_one_of_one_le₀ hD) _ hz)
   have h_le : S * v ≤ ENNReal.ofReal cover * bound :=
     calc S * v ≤ S * (ENNReal.ofReal cover * μ (levelBox s (c * V.height x ^ 2)⁻¹ J)) := by
           gcongr
