@@ -173,13 +173,18 @@ theorem multiplier_one_left (x : G) : D.multiplier 1 x = 1 :=
   Circle.ext <| by simpa using congr(Units.val $(D.isProjectiveRep.isFactorSet.one_left x))
 
 @[simp]
-theorem multiplier_one_right (x : G) : D.multiplier x 1 = 1 := by
-  have h := D.multiplier_mul_mul x 1 1
-  rwa [mul_one, mul_one, multiplier_one_left, one_mul, mul_eq_right] at h
+theorem multiplier_one_right (x : G) : D.multiplier x 1 = 1 :=
+  have := D.isProjectiveRep.isFactorSet
+  Circle.ext <| by
+    simpa using congr(Units.val
+      $(IsFactorSet.one_right (α := fun x y => Circle.toUnits (D.multiplier x y)) x))
 
 /-- The multiplier takes the same value on `(x, x⁻¹)` and `(x⁻¹, x)`. -/
-theorem multiplier_self_inv_comm (x : G) : D.multiplier x x⁻¹ = D.multiplier x⁻¹ x := by
-  simpa using D.multiplier_mul_mul x x⁻¹ x
+theorem multiplier_self_inv_comm (x : G) : D.multiplier x x⁻¹ = D.multiplier x⁻¹ x :=
+  have := D.isProjectiveRep.isFactorSet
+  Circle.ext <| by
+    simpa using congr(Units.val
+      $(IsFactorSet.apply_inv_eq_inv_apply (fun x y => Circle.toUnits (D.multiplier x y)) x))
 
 /-- The inverse of `U x` is `(m x x⁻¹)⁻¹ • U x⁻¹`. -/
 theorem inv_eq (x : G) : (D x)⁻¹ = (D.multiplier x x⁻¹)⁻¹ • D x⁻¹ := by
@@ -443,7 +448,7 @@ theorem IsTopologicallyIrreducible.mk [Nontrivial H]
     (h : ∀ V : Submodule ℂ H, IsClosed (V : Set H) →
       (∀ x, ∀ v ∈ V, D x v ∈ V) → V = ⊥ ∨ V = ⊤) :
     D.IsTopologicallyIrreducible :=
-  ⟨inferInstance, h⟩
+  D.isTopologicallyIrreducible_iff.2 ⟨inferInstance, h⟩
 
 variable {D} in
 /-- A topologically irreducible lift acts on a nonzero Hilbert space. -/
@@ -460,11 +465,12 @@ theorem IsTopologicallyIrreducible.eq_bot_or_eq_top (h : D.IsTopologicallyIrredu
 
 /-- For an honest strongly continuous unitary representation, topological irreducibility of the
 lift is topological irreducibility of the representation. -/
+@[simp]
 theorem isTopologicallyIrreducible_ofContRepresentation_iff (π : ContRepresentation ℂ G H)
     (hπ : π.IsUnitary) (hcont : ∀ v, Continuous fun g => π g v) :
     (ofContRepresentation π hπ hcont).IsTopologicallyIrreducible ↔
       π.IsTopologicallyIrreducible := by
-  simp [IsTopologicallyIrreducible,
+  simp [isTopologicallyIrreducible_iff,
     ContRepresentation.isTopologicallyIrreducible_iff_forall_closed_invariant]
 
 /-- Rephasing a lift does not change its invariant subspaces, so it preserves and reflects
@@ -473,6 +479,7 @@ topological irreducibility. -/
 theorem isTopologicallyIrreducible_rephase_iff [ContinuousMul G] (c : G → Circle)
     (hc : Continuous c) (hc₁ : c 1 = 1) :
     (D.rephase c hc hc₁).IsTopologicallyIrreducible ↔ D.IsTopologicallyIrreducible := by
+  rw [isTopologicallyIrreducible_iff, isTopologicallyIrreducible_iff]
   refine and_congr_right fun _ => forall₂_congr fun V _ => imp_congr_left ?_
   refine forall₂_congr fun x v => imp_congr_right fun _ => ?_
   rw [rephase_apply, StrongUnitary.circle_smul_apply]
