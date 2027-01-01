@@ -10,7 +10,6 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Subtype
 public import TauCeti.Probability.Kernel.ClosedClass.Basic
 public import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Data.ENNReal.Weights
-import TauCeti.Probability.Kernel.DetailedBalance
 import TauCeti.Probability.ProbabilityMassFunction.Integrals
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 

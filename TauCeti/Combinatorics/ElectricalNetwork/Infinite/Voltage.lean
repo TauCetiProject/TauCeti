@@ -29,6 +29,8 @@ outside `S`. If `a ∉ S` or `N.wired S` is disconnected, it is `0` everywhere.
 * `TauCeti.ElectricalNetwork.wiredVoltage_nonneg`,
   `TauCeti.ElectricalNetwork.wiredVoltage_le_wiredResistance`: the wired voltage lies between `0`
   and the wired resistance.
+* `TauCeti.ElectricalNetwork.wiredVoltage_le_toReal_resistanceToInfty`: if the resistance to
+  infinity is finite, it bounds every wired voltage.
 * `TauCeti.ElectricalNetwork.hasSum_cond_mul_wiredVoltage_sub`: if the graph of `N.wired S` is
   preconnected, then at each vertex `x ∈ S` whose conductances are summable, the currents that the
   wired voltage drives out of `x` in `N` are summable, with sum `1` if `x = a`, and `0` otherwise.
@@ -125,6 +127,13 @@ theorem wiredVoltage_le_wiredResistance (S : Finset V) (a x : V) :
     exact voltage_le_effResistance _ _ _ _
   · simp [ha]
 
+/-- If the resistance from `a` to infinity is finite, then it bounds the wired voltages of all
+finite sets at all vertices. -/
+theorem wiredVoltage_le_toReal_resistanceToInfty {a : V} (hR : N.resistanceToInfty a ≠ ∞)
+    (S : Finset V) (x : V) : N.wiredVoltage S a x ≤ (N.resistanceToInfty a).toReal :=
+  (N.wiredVoltage_le_wiredResistance S a x).trans <|
+    (ENNReal.ofReal_le_iff_le_toReal hR).1 (N.ofReal_wiredResistance_le_resistanceToInfty S a)
+
 variable {N} in
 /-- **The node law of the wired voltage.** If the graph of `N.wired S` is preconnected, then at
 every vertex `x ∈ S` whose conductances are summable the currents that the wired voltage drives out
@@ -212,10 +221,7 @@ theorem tendsto_wiredVoltage [Infinite V] (hsum : ∀ x, Summable (N.cond x))
   refine (tendsto_atTop_ciSup (fun S T hST => wiredVoltage_mono hST (fun y => hsum y)
     (connected_wired hconn (fun y => hsum y) T.exists_notMem).preconnected a x) ?_).comp
     (tendsto_atTop_finset_of_monotone hS hcover)
-  refine ⟨(N.resistanceToInfty a).toReal, ?_⟩
-  rintro _ ⟨T, rfl⟩
-  exact (N.wiredVoltage_le_wiredResistance T a x).trans ((ENNReal.ofReal_le_iff_le_toReal hR).1
-    (N.ofReal_wiredResistance_le_resistanceToInfty T a))
+  exact ⟨_, Set.forall_mem_range.2 fun T => N.wiredVoltage_le_toReal_resistanceToInfty hR T x⟩
 
 /-- The supremum of the wired voltages at the source `a`, which, under the hypotheses of
 `tendsto_wiredVoltage`, is the value at `a` of their limit, is the resistance from `a` to infinity.

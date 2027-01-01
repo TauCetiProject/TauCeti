@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Voltage
+import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Combinatorics.ElectricalNetwork.Flow
 import TauCeti.Topology.Algebra.InfiniteSum.Bergstrom
 import TauCeti.Topology.Algebra.InfiniteSum.Indicator
@@ -24,17 +26,22 @@ law and definiteness (`flowEnergyToInfty_smul`, `flowEnergyToInfty_add_add_flowE
 `a x y - a y x` with `a x y * a y x = 0` (`flowEnergyToInfty_sub_swap`), and strict
 positivity on unit flows
 (`IsUnitFlowToInfty.flowEnergyToInfty_pos`). Row finiteness holds at every vertex with finitely many
-neighbours, the others on every network. These objects are the competitors in Thomson's
-principle at infinity: on a locally finite connected network with an infinite vertex type, the
-resistance to infinity is the infimum of their energies, so they support Thomson's bound and energy
-minimization for the resistance to infinity. `resistanceToInfty_le_flowEnergyToInfty` is the bound,
-on every locally finite network. On a locally finite network with finite resistance to infinity, at
-most one unit flow to infinity has energy at most this resistance
-(`IsUnitFlowToInfty.eq_of_flowEnergyToInfty_le`). If the network is also preconnected and has
-infinitely many vertices, `exists_currentToInfty` gives this flow, the current to infinity: it is
-driven by the limit of the voltages of the wired networks (`isUnitFlowToInfty_iSup_wiredVoltage`),
-has energy equal to the resistance to infinity, so the infimum is attained, and the wired currents
-converge to it along every increasing exhaustion by finite sets.
+neighbours, the others on every network.
+
+These objects are the competitors in Thomson's principle at infinity. Let the network have finite
+weights: the conductances at every vertex are summable. If it is connected and has infinitely many
+vertices, the resistance to infinity is the infimum of their energies, so they support Thomson's
+bound and energy minimization for the resistance to infinity. The bound
+`resistanceToInfty_le_flowEnergyToInfty` needs neither connectedness nor infinitely many vertices.
+If the resistance to infinity is finite, at most one unit flow to infinity has energy at most this
+resistance (`IsUnitFlowToInfty.eq_of_flowEnergyToInfty_le`). If the network is also preconnected and
+has infinitely many vertices, `exists_currentToInfty` gives this flow, the current to infinity: it
+is driven by the limit of the voltages of the wired networks
+(`isUnitFlowToInfty_iSup_wiredVoltage`), has energy equal to the resistance to infinity, so the
+infimum is attained, and the wired currents converge to it along every increasing exhaustion by
+finite sets. The wired voltages are bounded by the resistance to infinity `R`, so the currents out
+of `x` are dominated by the summable family `c x y * R`, and the node law passes to the limit at
+every vertex, also at one with infinitely many neighbours.
 
 If an induced network has a unit flow to infinity, the whole network has one of the same energy
 (`IsUnitFlowToInfty.exists_of_induce`). If no edge leaves the set of vertices, as for a connected
@@ -369,35 +376,35 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
   rw [ENNReal.ofReal_sum_of_nonneg fun (y : S) _ => hE x y, ENNReal.ofReal_mul zero_le_two,
     ENNReal.ofReal_ofNat]
 
-/-- **Thomson's bound at infinity** (Lyons–Peres, proof of Theorem 2.11): on a locally finite
-network, every unit flow from `a` to infinity has energy at least the resistance from `a` to
+/-- **Thomson's bound at infinity** (Lyons–Peres, proof of Theorem 2.11): on a network with finite
+weights, every unit flow from `a` to infinity has energy at least the resistance from `a` to
 infinity, in `[0, ∞]`. The network need not be connected and the resistance may be infinite. -/
 theorem resistanceToInfty_le_flowEnergyToInfty {N : ElectricalNetwork V}
-    (hlf : N.IsLocallyFiniteNetwork) {a : V} {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) :
+    (hsum : ∀ x, Summable (N.cond x)) {a : V} {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) :
     N.resistanceToInfty a ≤ N.flowEnergyToInfty θ := by
   classical
   refine N.resistanceToInfty_le_iff.2 fun S => ?_
   by_cases ha : a ∈ S
-  · obtain ⟨φ, hφ, hle⟩ := hθ.exists_isUnitFlow_wired (fun x => hlf.summable x) ha
+  · obtain ⟨φ, hφ, hle⟩ := hθ.exists_isUnitFlow_wired (fun x => hsum x) ha
     rw [N.wiredResistance_of_mem ha]
     exact (ENNReal.ofReal_le_ofReal ((N.wired S).effResistance_le_flowEnergy hφ)).trans hle
   · simp [ha]
 
 /-- **Uniqueness of the minimal unit flow to infinity** (Lyons–Peres, Proposition 2.12): on a
-locally finite network in which the resistance from `a` to infinity is finite, two unit flows from
-`a` to infinity with energy at most this resistance are equal. The network need not be connected;
-the existence of such a flow is not claimed. -/
+network with finite weights in which the resistance from `a` to infinity is finite, two unit flows
+from `a` to infinity with energy at most this resistance are equal. The network need not be
+connected; the existence of such a flow is not claimed. -/
 theorem IsUnitFlowToInfty.eq_of_flowEnergyToInfty_le {N : ElectricalNetwork V}
-    (hlf : N.IsLocallyFiniteNetwork) {a : V} (hR : N.resistanceToInfty a ≠ ∞) {θ η : V → V → ℝ}
+    (hsum : ∀ x, Summable (N.cond x)) {a : V} (hR : N.resistanceToInfty a ≠ ∞) {θ η : V → V → ℝ}
     (hθ : N.IsUnitFlowToInfty a θ) (hη : N.IsUnitFlowToInfty a η)
     (hEθ : N.flowEnergyToInfty θ ≤ N.resistanceToInfty a)
     (hEη : N.flowEnergyToInfty η ≤ N.resistanceToInfty a) : θ = η := by
-  have hsum : 4 * N.resistanceToInfty a ≤ N.flowEnergyToInfty (θ + η) := by
+  have hadd : 4 * N.resistanceToInfty a ≤ N.flowEnergyToInfty (θ + η) := by
     have hmid : θ + η = (2 : ℝ) • ((1 / 2 : ℝ) • θ + (1 - 1 / 2 : ℝ) • η) := by module
     have hfour : ENNReal.ofReal (2 ^ 2) = 4 := by norm_num
     rw [hmid, flowEnergyToInfty_smul, hfour]
     gcongr
-    exact resistanceToInfty_le_flowEnergyToInfty hlf (hθ.affineCombination hη (1 / 2))
+    exact resistanceToInfty_le_flowEnergyToInfty hsum (hθ.affineCombination hη (1 / 2))
   have hle : 4 * N.resistanceToInfty a + N.flowEnergyToInfty (θ - η) ≤
       4 * N.resistanceToInfty a + 0 := calc
     _ ≤ N.flowEnergyToInfty (θ + η) + N.flowEnergyToInfty (θ - η) := by gcongr
@@ -412,59 +419,65 @@ theorem IsUnitFlowToInfty.eq_of_flowEnergyToInfty_le {N : ElectricalNetwork V}
 
 /-! ### The current to infinity -/
 
-/-- On a locally finite preconnected network with infinitely many vertices and finite resistance
+/-- On a preconnected network with finite weights, infinitely many vertices and finite resistance
 from `a` to infinity, the supremum of the wired voltages over all finite sets, which is their limit,
 drives a unit flow from `a` to infinity. -/
 theorem isUnitFlowToInfty_iSup_wiredVoltage [Infinite V] {N : ElectricalNetwork V}
-    (hlf : N.IsLocallyFiniteNetwork) (hconn : N.graph.Preconnected) {a : V}
+    (hsum : ∀ x, Summable (N.cond x)) (hconn : N.graph.Preconnected) {a : V}
     (hR : N.resistanceToInfty a ≠ ∞) :
     N.IsUnitFlowToInfty a fun x y => N.cond x y *
       ((⨆ S : Finset V, N.wiredVoltage S a x) - ⨆ S : Finset V, N.wiredVoltage S a y) := by
   classical
-  have hrow := N.isLocallyFiniteNetwork_def.1 hlf
-  have hv := tendsto_wiredVoltage hlf.summable hconn hR monotone_id
-    fun y => ⟨{y}, Finset.mem_singleton_self y⟩
-  have hsupp (x : V) (f : V → ℝ) : support (fun y => N.cond x y * f y) ⊆ (hrow x).toFinset :=
-    (support_mul_subset_left _ _).trans (hrow x).coe_toFinset.ge
-  -- The node law of the wired voltages is a finite sum, so it passes to the limit.
-  have hnode (x : V) : ∑' y, N.cond x y * ((⨆ S : Finset V, N.wiredVoltage S a x) -
-      ⨆ S : Finset V, N.wiredVoltage S a y) = if x = a then 1 else 0 := by
-    rw [tsum_eq_sum' (hsupp x _)]
-    refine tendsto_nhds_unique (tendsto_finsetSum _ fun y _ => ((hv x).sub (hv y)).const_mul _)
-      (tendsto_const_nhds.congr' ?_)
-    filter_upwards [eventually_ge_atTop {x}] with S hS
-    rw [← (hasSum_cond_mul_wiredVoltage_sub (connected_wired hconn (fun y => hlf.summable y)
-      S.exists_notMem).preconnected a (Finset.singleton_subset_iff.1 hS) (hlf.summable x)).tsum_eq]
-    exact tsum_eq_sum' (hsupp x _)
-  exact isUnitFlowToInfty_iff.2 ⟨fun x y => by rw [N.symm x y]; ring, fun x y hc => by simp [hc],
-    fun x => (summable_of_hasFiniteSupport ((hrow x).subset
-      (support_mul_subset_left _ _))).hasSum_iff.2 (hnode x)⟩
+  have hv (y : V) : Tendsto (fun S : Finset V => N.wiredVoltage S a y) atTop
+      (𝓝 (⨆ S : Finset V, N.wiredVoltage S a y)) :=
+    tendsto_wiredVoltage hsum hconn hR monotone_id (fun z => ⟨{z}, Finset.mem_singleton_self z⟩) y
+  refine isUnitFlowToInfty_iff.2 ⟨fun x y => by rw [N.symm x y]; ring, fun x y hc => by simp [hc],
+    fun x => ?_⟩
+  have hlim (y : V) := ((hv x).sub (hv y)).const_mul (N.cond x y)
+  -- The currents out of `x` are dominated by `c x y * R`, so the node law passes to the limit.
+  have hbound (S : Finset V) (y : V) :
+      ‖N.cond x y * (N.wiredVoltage S a x - N.wiredVoltage S a y)‖ ≤
+        N.cond x y * (N.resistanceToInfty a).toReal := by
+    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (N.nonneg x y)]
+    have hv0 := N.wiredVoltage_nonneg S a
+    have hvR := N.wiredVoltage_le_toReal_resistanceToInfty hR S
+    exact mul_le_mul_of_nonneg_left (abs_sub_le_iff.2
+      ⟨(sub_le_self _ (hv0 y)).trans (hvR x), (sub_le_self _ (hv0 x)).trans (hvR y)⟩) (N.nonneg x y)
+  have hdom := (hsum x).mul_right (N.resistanceToInfty a).toReal
+  have hs := Summable.of_norm_bounded hdom fun y =>
+    le_of_tendsto' (hlim y).norm fun S => hbound S y
+  refine hs.hasSum_iff.2 <| tendsto_nhds_unique
+    (tendsto_tsum_of_dominated_convergence hdom hlim (.of_forall hbound))
+    (tendsto_const_nhds.congr' ?_)
+  filter_upwards [eventually_ge_atTop {x}] with S hS
+  exact (hasSum_cond_mul_wiredVoltage_sub (connected_wired hconn (fun y => hsum y)
+    S.exists_notMem).preconnected a (Finset.singleton_subset_iff.1 hS) (hsum x)).tsum_eq.symm
 
-/-- On a locally finite preconnected network with infinitely many vertices and finite resistance
+/-- On a preconnected network with finite weights, infinitely many vertices and finite resistance
 from `a` to infinity, the unit flow driven by the supremum of the wired voltages, the limit
 voltage, has energy equal to the resistance from `a` to infinity. So the current to infinity is
 `i = c · dv` for the limit `v` of the wired voltages. -/
 theorem flowEnergyToInfty_iSup_wiredVoltage [Infinite V] {N : ElectricalNetwork V}
-    (hlf : N.IsLocallyFiniteNetwork) (hconn : N.graph.Preconnected) {a : V}
+    (hsum : ∀ x, Summable (N.cond x)) (hconn : N.graph.Preconnected) {a : V}
     (hR : N.resistanceToInfty a ≠ ∞) :
     N.flowEnergyToInfty (fun x y => N.cond x y *
       ((⨆ S : Finset V, N.wiredVoltage S a x) - ⨆ S : Finset V, N.wiredVoltage S a y)) =
       N.resistanceToInfty a := by
-  refine le_antisymm ?_
-    (resistanceToInfty_le_flowEnergyToInfty hlf (isUnitFlowToInfty_iSup_wiredVoltage hlf hconn hR))
+  refine le_antisymm ?_ <|
+    resistanceToInfty_le_flowEnergyToInfty hsum (isUnitFlowToInfty_iSup_wiredVoltage hsum hconn hR)
   rw [N.flowEnergyToInfty_cond_mul_sub fun x => ⨆ S : Finset V, N.wiredVoltage S a x]
-  exact N.potentialEnergy_le_of_tendsto (tendsto_wiredVoltage hlf.summable hconn hR monotone_id
+  exact N.potentialEnergy_le_of_tendsto (tendsto_wiredVoltage hsum hconn hR monotone_id
     fun y => ⟨{y}, Finset.mem_singleton_self y⟩) <| .of_forall fun S =>
-      (potentialEnergy_wiredVoltage (fun x => hlf.summable x) a).trans_le
+      (potentialEnergy_wiredVoltage (fun x => hsum x) a).trans_le
         (N.ofReal_wiredResistance_le_resistanceToInfty S a)
 
-/-- **The current to infinity** (Lyons–Peres, Proposition 2.12): on a locally finite preconnected
-network with infinitely many vertices and finite resistance from `a` to infinity, there is a unit
+/-- **The current to infinity** (Lyons–Peres, Proposition 2.12): on a preconnected network with
+finite weights, infinitely many vertices and finite resistance from `a` to infinity, there is a unit
 flow `i` from `a` to infinity whose energy is this resistance. Every unit flow from `a` to infinity
 with energy at most the resistance equals `i`, and along every increasing exhaustion by finite sets
 the currents of the wired networks converge to `i` on every pair of vertices. -/
 theorem exists_currentToInfty [Infinite V] {N : ElectricalNetwork V}
-    (hlf : N.IsLocallyFiniteNetwork) (hconn : N.graph.Preconnected) {a : V}
+    (hsum : ∀ x, Summable (N.cond x)) (hconn : N.graph.Preconnected) {a : V}
     (hR : N.resistanceToInfty a ≠ ∞) :
     ∃ i, N.IsUnitFlowToInfty a i ∧ N.flowEnergyToInfty i = N.resistanceToInfty a ∧
       (∀ θ, N.IsUnitFlowToInfty a θ →
@@ -473,11 +486,11 @@ theorem exists_currentToInfty [Infinite V] {N : ElectricalNetwork V}
         Monotone S → (∀ x, ∃ n, x ∈ S n) → ∀ x y,
         Tendsto (fun n => N.cond x y * (N.wiredVoltage (S n) a x - N.wiredVoltage (S n) a y)) atTop
           (𝓝 (i x y)) := by
-  have hi := isUnitFlowToInfty_iSup_wiredVoltage hlf hconn hR
-  have hE := flowEnergyToInfty_iSup_wiredVoltage hlf hconn hR
-  exact ⟨_, hi, hE, fun θ hθ hEθ => hθ.eq_of_flowEnergyToInfty_le hlf hR hi hEθ hE.le,
+  have hi := isUnitFlowToInfty_iSup_wiredVoltage hsum hconn hR
+  have hE := flowEnergyToInfty_iSup_wiredVoltage hsum hconn hR
+  exact ⟨_, hi, hE, fun θ hθ hEθ => hθ.eq_of_flowEnergyToInfty_le hsum hR hi hEθ hE.le,
     fun hS hcover x y =>
-      ((tendsto_wiredVoltage hlf.summable hconn hR hS hcover x).sub
-        (tendsto_wiredVoltage hlf.summable hconn hR hS hcover y)).const_mul _⟩
+      ((tendsto_wiredVoltage hsum hconn hR hS hcover x).sub
+        (tendsto_wiredVoltage hsum hconn hR hS hcover y)).const_mul _⟩
 
 end TauCeti.ElectricalNetwork

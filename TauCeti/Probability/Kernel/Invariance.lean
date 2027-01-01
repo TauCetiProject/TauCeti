@@ -53,8 +53,10 @@ Markov kernel, weights on the starting states are preserved in the same way, sin
 to `1`.
 
 For kernels given by transition weights, `Kernel.ofPMF p`, and laws given by a probability
-mass function, the same criteria are stated in terms of the weights alone. The finite
-row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.Invariance`.
+mass function, the same criteria are stated in terms of the weights alone. The criterion for
+detailed balance then also holds on an uncountable discrete measurable space, for a counting measure
+weighted by any function with values in `[0, ∞]`. The finite row-vector and symmetric-matrix forms
+are in `TauCeti.Probability.Kernel.Matrix.Invariance`.
 
 ## Main statements
 
@@ -114,6 +116,9 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   two directed fluxes between each pair of states.
 * `ProbabilityTheory.Kernel.IsReversible.pow`: on a countable space, detailed balance passes to
   every power of the kernel.
+* `ProbabilityTheory.Kernel.IsReversible.mul_tsum_pow_apply_singleton`: on a countable space,
+  detailed balance passes to the Green function `∑' n, (κ ^ n) x {y}`, the expected number of visits
+  to `y` of the chain started at `x`.
 * `ProbabilityTheory.Kernel.invariant_deterministic_equiv_iff`: the deterministic kernel of a
   bijection leaves a measure invariant exactly when the bijection preserves the singleton masses.
 * `ProbabilityTheory.Kernel.isReversible_deterministic_iff`: a deterministic kernel satisfies
@@ -122,6 +127,9 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
 * `ProbabilityTheory.Kernel.invariant_ofPMF_toMeasure_iff` and
   `ProbabilityTheory.Kernel.isReversible_ofPMF_toMeasure_iff`: the same criteria for
   transition weights and a probability mass function.
+* `ProbabilityTheory.Kernel.isReversible_ofPMF_withDensity_count_iff`: detailed balance for
+  transition weights and a weighted counting measure, state by state, on a discrete measurable space
+  that may be uncountable.
 
 ## References
 
@@ -507,6 +515,16 @@ theorem IsReversible.pow {κ : Kernel α α} {π : Measure α} (h : κ.IsReversi
       _ = (κ ^ n) z {x} * (π {y} * κ y {z}) := by rw [h z y]
       _ = π {y} * ((κ ^ n) z {x} * κ y {z}) := by ring
 
+/-- **Detailed balance for the Green function.** On a countable space, let a kernel `κ` be
+reversible with respect to a measure `π`. Then `π {x}` times the expected number of visits to `y`
+from `x` equals `π {y}` times the expected number of visits to `x` from `y`, counting time zero.
+Both sides may be infinite. -/
+theorem IsReversible.mul_tsum_pow_apply_singleton {κ : Kernel α α} {π : Measure α}
+    (h : κ.IsReversible π) (x y : α) :
+    π {x} * ∑' n, (κ ^ n) x {y} = π {y} * ∑' n, (κ ^ n) y {x} := by
+  simp_rw [← ENNReal.tsum_mul_left]
+  exact tsum_congr fun n => isReversible_iff_singleton.1 (h.pow n) x y
+
 /-- On a countable space, the deterministic kernel of a bijection `e` leaves `π` invariant exactly
 when `e` preserves the singleton masses, `π {e x} = π {x}` for every state `x`. -/
 @[simp]
@@ -558,6 +576,30 @@ theorem isReversible_ofPMF_toMeasure_iff (p : α → PMF α) (π : PMF α) :
     (ofPMF p).IsReversible π.toMeasure ↔ ∀ x y, π x * p x y = π y * p y x := by
   simp [isReversible_iff_singleton,
     PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
+
+omit [Countable α] [MeasurableSingletonClass α] in
+/-- On a discrete measurable space, possibly uncountable, the kernel with transition probabilities
+`p x y` is reversible with respect to counting measure weighted by `w` exactly when
+`w x * p x y = w y * p y x` for every two states `x` and `y`. -/
+theorem isReversible_ofPMF_withDensity_count_iff [DiscreteMeasurableSpace α] (p : α → PMF α)
+    (w : α → ℝ≥0∞) :
+    (ofPMF p).IsReversible (Measure.count.withDensity w) ↔ ∀ x y, w x * p x y = w y * p y x := by
+  -- The flux from `A` to `B` is the double sum of the fluxes between their states.
+  have hflux (A B : Set α) : ∫⁻ x in A, ofPMF p x B ∂(Measure.count.withDensity w) =
+      ∑' x : A, ∑' y : B, w x * p x y := by
+    rw [← lintegral_indicator .of_discrete, lintegral_withDensity_eq_lintegral_mul _ .of_discrete
+      .of_discrete, lintegral_count, tsum_subtype A fun x => ∑' y : B, w x * p x y]
+    refine tsum_congr fun x => ?_
+    by_cases hx : x ∈ A
+    · rw [Pi.mul_apply, Set.indicator_of_mem hx, Set.indicator_of_mem hx, ofPMF_apply,
+        PMF.toMeasure_apply _ .of_discrete, ← tsum_subtype, ENNReal.tsum_mul_left]
+    · simp [hx]
+  refine ⟨fun h x y => ?_, fun h A B _ _ => ?_⟩
+  · have hxy := h (measurableSet_singleton x) (measurableSet_singleton y)
+    rw [hflux, hflux] at hxy
+    simpa using hxy
+  · rw [hflux, hflux, tsum_comm]
+    exact tsum_congr fun y => tsum_congr fun x => h x y
 
 section Fintype
 

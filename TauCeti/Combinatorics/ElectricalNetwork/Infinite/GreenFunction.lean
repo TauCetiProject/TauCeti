@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Transience
-import TauCeti.Probability.Kernel.DetailedBalance
 
 /-!
 # The Green function of an infinite network
