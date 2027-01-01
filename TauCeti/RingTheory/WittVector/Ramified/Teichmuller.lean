@@ -235,7 +235,7 @@ theorem sum_verschiebung_pow_teichmuller_add (x : W A) (n : ℕ) :
 
 /-- If `π = 0` in `A`, then in a `W_π(A)`-algebra `S` in which `π` can be cancelled, `[a]` depends
 only on `a ^ (q ^ n)`, because `π ^ n [a] = V ^ n [a ^ (q ^ n)]`. -/
-theorem algebraMap_teichmuller_eq_of_pow_eq (hπ : algebraMap O A π = 0) {S : Type*} [CommSemiring S]
+theorem algebraMap_teichmuller_eq_of_pow_eq (hπ : algebraMap O A π = 0) {S : Type*} [Semiring S]
     [Algebra (W A) S] (hπS : IsLeftRegular (algebraMap (W A) S (algebraMap O (W A) π))) {a b : A}
     (n : ℕ) (h : a ^ q ^ n = b ^ q ^ n) :
     algebraMap (W A) S (teichmuller a) = algebraMap (W A) S (teichmuller b) := by
@@ -247,7 +247,7 @@ theorem algebraMap_teichmuller_eq_of_pow_eq (hπ : algebraMap O A π = 0) {S : T
 /-- If `π = 0` in `A`, then in a `W_π(A)`-algebra `S` in which `π` and `[u]` can be cancelled, the
 elements `[a]` and `[b]` agree if `u a ^ (q ^ n) = u b ^ (q ^ n)` for some `n`. -/
 theorem algebraMap_teichmuller_eq_of_mul_pow_eq (hπ : algebraMap O A π = 0) {S : Type*}
-    [CommSemiring S] [Algebra (W A) S]
+    [Semiring S] [Algebra (W A) S]
     (hπS : IsLeftRegular (algebraMap (W A) S (algebraMap O (W A) π))) {u a b : A}
     (hu : IsLeftRegular (algebraMap (W A) S (teichmuller u))) (n : ℕ)
     (h : u * a ^ q ^ n = u * b ^ q ^ n) :
@@ -265,7 +265,7 @@ if `π = 0` in `A`, then in a `W_π(A)`-algebra `S` in which `π` and `[ϖ]` are
 from `ϖ`, for some `n`. -/
 theorem algebraMap_teichmuller_eq_of_algebraMap_pow_eq (hπ : algebraMap O A π = 0) {ϖ : A}
     (A' : Type*) [CommSemiring A'] [Algebra A A'] [IsLocalization.Away ϖ A'] {S : Type*}
-    [CommSemiring S] [Algebra (W A) S]
+    [Semiring S] [Algebra (W A) S]
     (hπS : IsLeftRegular (algebraMap (W A) S (algebraMap O (W A) π)))
     (hϖ : IsLeftRegular (algebraMap (W A) S (teichmuller ϖ))) {a b : A} (n : ℕ)
     (h : algebraMap A A' a ^ q ^ n = algebraMap A A' b ^ q ^ n) :

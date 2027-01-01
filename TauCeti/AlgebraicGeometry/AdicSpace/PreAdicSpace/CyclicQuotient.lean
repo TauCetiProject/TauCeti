@@ -414,7 +414,7 @@ abbrev toCyclicQuotientAdicHom :
 
 /-- The projection onto the quotient by `φ`, as a morphism of adic spaces, is invariant under
 `φ`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem homMk_comp_toCyclicQuotientAdicHom :
     ObjectProperty.homMk φ ≫ toCyclicQuotientAdicHom hq hX hφ hX' =
       toCyclicQuotientAdicHom hq hX hφ hX' :=
