@@ -201,6 +201,16 @@ theorem mem_automorphicForms {h : ∀ x, 1 ≤ height x} :
 
 /-! ### The action by right translation -/
 
+/-- Right translation by an element `t` of `D` preserves the space of automorphic forms, if the
+translate of the height by `t` has moderate growth in the height. -/
+theorem finiteRightTranslate_mem_automorphicForms {h : ∀ x, 1 ≤ height x} {t : D}
+    (ht : HasModerateGrowth height fun x ↦ height (x * (1, t)))
+    (hf : f ∈ automorphicForms I Γ K h) :
+    finiteRightTranslate I G D t f ∈ automorphicForms I Γ K h := by
+  rw [← rightTranslate_one_mk]
+  exact mem_automorphicForms.2 <|
+    (mem_automorphicForms.1 hf).rightTranslate_mk (fun x ↦ zero_le_one.trans (h x)) 1 t ht
+
 /-- Suppose that the right translates of the height by `y` and `y⁻¹` have moderate growth in the
 height. Then right translation by `y` carries the forms for `K` onto the forms for the conjugate
 `y.1 K y.1⁻¹`. -/

@@ -161,6 +161,13 @@ theorem rightTranslate_mem_smoothAutomorphicForms (hH : ∀ x, 1 ≤ H x) (y : G
   mem_smoothAutomorphicForms.2
     ⟨rightTranslate_mem_uniformModerateGrowth hH y hy hN, isCenterFinite_rightTranslate hZ y⟩
 
+/-- Right translation by an element `t` of `D` preserves smooth automorphic forms, under the
+conditions of `rightTranslate_mem_smoothAutomorphicForms`. -/
+theorem finiteRightTranslate_mem_smoothAutomorphicForms (hH : ∀ x, 1 ≤ H x) {t : D}
+    (ht : HasModerateGrowth H fun x ↦ H (x * (1, t))) (hf : f ∈ smoothAutomorphicForms I H Γ) :
+    finiteRightTranslate I G D t f ∈ smoothAutomorphicForms I H Γ := by
+  simpa using rightTranslate_mem_smoothAutomorphicForms hH (1, t) ht hf
+
 variable (I) in
 /-- **The representation of `G × D` on the smooth automorphic forms by right translation.** -/
 def smoothAutomorphicFormsSubrepresentation (H : GroupHeight (G × D)) (Γ : Subgroup (G × D)) :

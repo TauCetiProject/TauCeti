@@ -57,6 +57,7 @@ opposite ring `(𝕋 Δ H R)ᵐᵒᵖ` (`HeckeCosetModule.invariantsActionOpposi
   times the action of `D`.
 * `HeckeCosetModule.coe_invariantsAction_apply`: `f` acts by `v ↦ ∑_{gH} f(g) ρ(g) v`, the Hecke
   operator (`Representation.heckeOperator`) of `f` viewed as a function on `G`.
+  `HeckeCosetModule.coe_invariantsActionLinearMap_apply` is the same at mixed levels.
 * `HeckeCosetModule.coe_invariantsAction_single_apply_eq_sum_of_isCosetSystem`: the action of a
   double coset `D = ⊔ᵢ bᵢ H` on an invariant vector `v` is `∑ᵢ ρ(bᵢ) v`;
   `HeckeCosetModule.coe_invariantsAction_single_mk_apply_eq_sum_of_isCosetSystem`: the same for
@@ -103,6 +104,19 @@ theorem invariantsActionLinearMap_apply (f : HeckeCosetModule Δ Γ₁ Γ₂ R) 
 theorem invariantsActionLinearMap_single (D : HeckeCoset Δ Γ₁ Γ₂) (c : R) :
     invariantsActionLinearMap ρ (single R D c) = c • D.invariantsHecke ρ :=
   sum_single_index R (zero_smul R _)
+
+/-- **The action at mixed levels as a Hecke operator.** An element `f = ∑_D c_D [D]` of
+`HeckeCosetModule Δ Γ₁ Γ₂ R` acts on a `Γ₂`-invariant vector `v` by `v ↦ ∑_{g Γ₂} f(g) ρ(g) v`, the
+Hecke operator of the function `f(g) = ∑_D c_D 1_D(g)` on `G`. -/
+theorem coe_invariantsActionLinearMap_apply [IsHeckeTriple Δ Γ₁ Γ₂]
+    (f : HeckeCosetModule Δ Γ₁ Γ₂ R) (v : invariants (ρ.comp Γ₂.subtype)) :
+    (invariantsActionLinearMap ρ f v : V) = ρ.heckeOperator Γ₂
+      (fun g ↦ ∑ D ∈ f.support, f D * (doubleCoset (D.rep : G) Γ₁ Γ₂).indicator 1 g) v := by
+  rw [heckeOperator_sum _ _ _ fun D _ ↦
+      (Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)).finite_support_indicator 1,
+    invariantsActionLinearMap_apply, sum_def, LinearMap.sum_apply, LinearMap.sum_apply,
+    Submodule.coe_sum]
+  simp only [LinearMap.smul_apply, Submodule.coe_smul, HeckeCoset.coe_invariantsHecke]
 
 /-- **The convolution product acts by composition**, at mixed levels: for
 `f ∈ HeckeCosetModule Δ Γ₁ Γ₂ R` and `g ∈ HeckeCosetModule Δ Γ₂ Γ₃ R`, the product `f * g` acts on
@@ -155,11 +169,7 @@ the function `f(g) = ∑_D c_D 1_D(g)` on `G`. -/
 theorem coe_invariantsAction_apply (f : 𝕋 Δ H R) (v : invariants (ρ.comp H.subtype)) :
     (invariantsAction ρ f v : V) = ρ.heckeOperator H
       (fun g ↦ ∑ D ∈ f.support, f D * (doubleCoset (D.rep : G) H H).indicator 1 g) v := by
-  rw [heckeOperator_sum _ _ _ fun D _ ↦
-      (Subgroup.isCosetSystem_out_mul H H (D.rep : G)).finite_support_indicator 1,
-    ← AlgHom.toLinearMap_apply, toLinearMap_invariantsAction, invariantsActionLinearMap_apply,
-    sum_def, LinearMap.sum_apply, LinearMap.sum_apply, Submodule.coe_sum]
-  simp only [LinearMap.smul_apply, Submodule.coe_smul, HeckeCoset.coe_invariantsHecke]
+  rw [← AlgHom.toLinearMap_apply, toLinearMap_invariantsAction, coe_invariantsActionLinearMap_apply]
 
 /-- **The action of a double coset through its left cosets.** If `D = ⊔ᵢ bᵢ H` for a finite coset
 system `b`, then `D` acts on an `H`-invariant vector `v` by `∑ᵢ ρ(bᵢ) v`. -/

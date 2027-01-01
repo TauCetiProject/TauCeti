@@ -264,6 +264,13 @@ theorem mem_level_iff_le_stabilizer {J : Subgroup D} {f : adelicSmoothFunctions 
   · intro h t u hu
     rw [← slice_finiteRightTranslate, Representation.mem_stabilizer.mp (h hu)]
 
+/-- The vectors fixed by `J` in the finite action are the functions of level `J`. -/
+theorem mem_invariants_finiteRightTranslate_iff {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D} :
+    f ∈ Representation.invariants ((finiteRightTranslate I G D).comp J.subtype) ↔
+      f.val ∈ level I G J :=
+  Representation.mem_invariants_comp_subtype_iff.trans mem_level_iff_le_stabilizer.symm
+
 /-- A function of level `J` is fixed by the right translations by `J`. -/
 theorem finiteRightTranslate_eq_self_of_mem_level {J : Subgroup D}
     {f : adelicSmoothFunctions I G D} (hf : f.val ∈ level I G J) {u : D} (hu : u ∈ J) :
@@ -288,7 +295,7 @@ def levelEquivInvariants (J : OpenSubgroup D) :
       (level I G J.toSubgroup).toSubmodule =
       Representation.invariants ((finiteRightTranslate I G D).comp J.toSubgroup.subtype) := by
     refine Submodule.ext fun f ↦ ?_
-    exact mem_level_iff_le_stabilizer.trans Representation.mem_invariants_comp_subtype_iff.symm
+    exact mem_invariants_finiteRightTranslate_iff.symm
   exact (Submodule.comapSubtypeEquivOfLe (p := (level I G J.toSubgroup).toSubmodule)
     (q := (adelicSmoothFunctions I G D).toSubmodule) (level_le J)).symm.trans
       (LinearEquiv.ofEq _ _ h)

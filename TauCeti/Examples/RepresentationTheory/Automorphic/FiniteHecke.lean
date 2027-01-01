@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GL2.FiniteAdeleRing.HeckeElement
-public import TauCeti.RepresentationTheory.Automorphic.FiniteHecke.Stage
+public import TauCeti.RepresentationTheory.Automorphic.FiniteHecke.HeckeRing
 
 /-!
 # Checks for finite Hecke operators
 
 * For `GL₂` over the finite adeles of a Dedekind domain and a place `v` outside the level `U`, the
-  constant function has `T_v`-eigenvalue `q_v + 1` when `ν(U) = 1`.
+  constant function has `T_v`-eigenvalue `q_v + 1` when `ν(U) = 1`. The double coset of `T_v` in the
+  Hecke ring has the same eigenvalue, without a choice of `ν`.
 * If `K ≤ J`, then `R(e_K) R(e_J) = R(e_J) = R(e_J) R(e_K)`.
+* For `J` finite, the double coset `J 1 {1}` sends any function `f` to the sum of `f (x, s γ)`
+  over `γ` in `J`, with no division by the order of `J`.
 -/
 
 public section
@@ -64,6 +67,27 @@ example [T2Space D] {K : OpenSubgroup D} (hK : IsCompact (K : Set D)) (hKJ : K �
 
 end General
 
+section Trace
+
+variable {D : Type*} [Group D] [TopologicalSpace D] [ContinuousConstSMul (ConjAct D) D]
+
+/-- For a finite subgroup `J`, the double coset `J 1 {1}` sends a function `f`, with no condition on
+its level, to the function `(x, s) ↦ ∑ f (x, s γ)` of level `J`, the sum over all `γ` in `J`. -/
+example (J : Subgroup D) [Fintype J]
+    (f : invariants ((finiteRightTranslate I G D).comp (⊥ : Subgroup D).subtype)) (p : G × D) :
+    ((HeckeCoset.mk J ⊥ (1 : (⊤ : Submonoid D))).invariantsHecke (finiteRightTranslate I G D) f :
+      adelicSmoothFunctions I G D).val p = ∑ γ : J, f.val.val (p.1, p.2 * γ) := by
+  refine val_invariantsHecke_apply _
+    ((Subgroup.isCosetSystem_congr_of_mem (HeckeCoset.rep_mk_mem_doubleCoset _)).2 ?_) f p
+  refine ⟨fun γ ↦ DoubleCoset.mem_doubleCoset.2 ⟨γ, γ.property, 1, one_mem _, by simp⟩,
+    fun x hx ↦ ?_, fun a b hab ↦ ?_⟩
+  · obtain ⟨y, hy, z, hz, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hx
+    obtain rfl := Subgroup.mem_bot.1 hz
+    exact Set.mem_iUnion.2 ⟨⟨y, hy⟩, (mem_leftCoset_iff _).2 (by simp)⟩
+  · exact Subtype.ext (inv_mul_eq_one.1 (Subgroup.mem_bot.1 (QuotientGroup.eq.1 hab)))
+
+end Trace
+
 section GL2
 
 open IsDedekindDomain.FiniteAdeleRing
@@ -90,6 +114,26 @@ example {U : OpenSubgroup (GL (Fin 2) (FiniteAdeleRing R K))} (hU : U.toSubgroup
   rw [integratedAction_one, Subgroup.HeckeFunctionAlgebra.integral_indicatorDoubleCoset, hν,
     one_mul, hU, relIndex_heckeElement hv hϖ hπ, Nat.cast_add_one]
   simp
+
+/-- At a place `v` outside the level `U`, the double coset of `T_v` in the Hecke ring has eigenvalue
+`q_v + 1` on the constant function `1`. -/
+example {U : Subgroup (GL (Fin 2) (FiniteAdeleRing R K))} (hU : U = mixedLevel K n T)
+    {v : HeightOneSpectrum R} [Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K))]
+    (hv : n v = 0) {ϖ : v.adicCompletionIntegers K} (hϖ : Irreducible ϖ)
+    {π : (v.adicCompletion K)ˣ} (hπ : algebraMap _ (v.adicCompletion K) ϖ = π)
+    {f : invariants ((finiteRightTranslate I G (GL (Fin 2) (FiniteAdeleRing R K))).comp U.subtype)}
+    (hf : f.val = 1) :
+    ((HeckeCoset.mk U U ⟨heckeElement K v π, Submonoid.mem_top _⟩).invariantsHecke
+      (finiteRightTranslate I G (GL (Fin 2) (FiniteAdeleRing R K))) f :
+        adelicSmoothFunctions I G (GL (Fin 2) (FiniteAdeleRing R K))) =
+      (Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) + 1) • 1 := by
+  rw [invariantsHecke_eq_degree_smul _ 1 (by rw [hf, map_one]), hf]
+  congr 1
+  have ht := Subgroup.isCosetSystem_out_mul U U ((HeckeCoset.mk U U
+    (⟨heckeElement K v π, Submonoid.mem_top _⟩ : (⊤ : Submonoid _))).rep : GL (Fin 2) _)
+  rw [← ht.natCard_eq_degree, ((Subgroup.isCosetSystem_congr_of_mem
+    (HeckeCoset.rep_mk_mem_doubleCoset _)).1 ht).natCard_eq_relIndex, hU,
+    relIndex_heckeElement hv hϖ hπ]
 
 end GL2
 
