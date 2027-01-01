@@ -136,14 +136,15 @@ theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_symm_d
       (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal) d) = d := by
   rw [← FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_apply, LieEquiv.symm_apply_apply]
 
+variable (B) in
 /-- A homomorphism from an affine group of finite type over a field and its restriction to the
-identity component have the same image on Lie algebras. -/
+identity component have the same image on Lie algebras, with values in any algebra `B`. -/
 theorem _root_.CommHopfAlgCat.Hom.range_derivationCompLieHom_comp_mkQuotient_identityComponent
     {K : _root_.CommHopfAlgCat.{u} k} (f : K ⟶ H.obj) :
-    (derivationCompLieHom (B := k) (f ≫ CommHopfAlgCat.mkQuotient H.obj
+    (derivationCompLieHom (B := B) (f ≫ CommHopfAlgCat.mkQuotient H.obj
       (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))).hom).range =
-      (derivationCompLieHom (B := k) f.hom).range := by
-  have h := lieSubalgebra_identityComponentHopfIdeal_eq_top (H := H) (B := k)
+      (derivationCompLieHom (B := B) f.hom).range := by
+  have h := lieSubalgebra_identityComponentHopfIdeal_eq_top (H := H) (B := B)
   rw [lieSubalgebra_eq_range, ← derivationCompLieHom_mkQuotient, LieHom.range_eq_top] at h
   refine SetLike.coe_injective ?_
   rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.coe_range, LieHom.coe_range,

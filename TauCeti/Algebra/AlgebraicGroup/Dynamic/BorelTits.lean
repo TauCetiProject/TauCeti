@@ -28,7 +28,6 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Connected
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.LocallyNilpotent
-import TauCeti.Algebra.Lie.Faithful
 import TauCeti.Algebra.Lie.TraceForm
 import TauCeti.Algebra.Lie.TraceForm.Normalizer
 
@@ -86,30 +85,12 @@ variable {k : Type u} [Field k]
   {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+attribute [local instance] Comodule.differentialLieRingModule Comodule.differentialLieModule
 
 /-- The Lie algebra of an affine group. -/
 local notation "𝔤" => Derivation k H (Bialgebra.CounitAlgebra k H k)
 
 variable {V : Type u} [AddCommGroup V] [Module k V] [Comodule k H V]
-
-/-- The representation of `Lie G` on `V` obtained by differentiating the action of `G`. -/
-@[instance_reducible]
-private noncomputable def lieRingModule : LieRingModule 𝔤 V :=
-  LieRingModule.compLieHom V (Comodule.differential (R := k) (H := H) (M := V))
-
-attribute [local instance] lieRingModule
-
-private theorem lieModule : LieModule k 𝔤 V :=
-  LieModule.compLieHom V (Comodule.differential (R := k) (H := H) (M := V))
-
-attribute [local instance] lieModule
-
-private theorem toEnd_eq : toEnd k 𝔤 V = Comodule.differential (R := k) (H := H) (M := V) :=
-  LieModule.toEnd_compLieHom_moduleEnd _
-
-private theorem lie_eq (d : 𝔤) (v : V) :
-    ⁅d, v⁆ = Comodule.differential (R := k) (H := H) (M := V) d v :=
-  LinearMap.congr_fun (LieHom.congr_fun toEnd_eq d) v
 
 variable [IsAlgClosed k] [CharZero k]
 
@@ -132,32 +113,35 @@ private theorem exists_cocharacter_le_lieSubalgebra_unipotentDefiningHopfIdeal
         ∀ n, ∀ v ∈ l.weightFiltration V n, g v ∈ l.weightFiltration V n := by
   have := hV.finite
   have : IsFaithful k 𝔤 V :=
-    (LieModule.isFaithful_compLieHom_moduleEnd_iff _).mpr hV.differential_injective
+    (LieModule.isFaithful_iff k 𝔤 V).mpr <| by
+      rw [Comodule.toEnd_eq_differential]
+      exact hV.differential_injective
   have hsup {r : ℕ} (T : SplitMaximalTorus k H.obj r) (y) : ⨆ n : ℤ, (toEnd k 𝔤 V
       (BialgHom.cocharacterTangent (X := ULift.{u} (Fin r) →₀ ℤ)
         T.coordinateMap.hom y)).eigenspace (n : k) = ⊤ := by
-    rw [toEnd_eq]
+    rw [Comodule.toEnd_eq_differential]
     exact BialgHom.iSup_eigenspace_cocharacterTangent_eq_top _ V y
   have hB : (traceForm k 𝔤 V).Nondegenerate := by
     obtain ⟨r, ⟨T⟩⟩ := SplitMaximalTorus.exists_nonempty_of_isAlgClosed (k := k) (H := H.obj)
     exact (T.isCocharacterLattice_cocharacterTangent hH).nondegenerate_traceForm (hsup T)
-  simp only [← lie_eq] at hA ⊢
+  simp only [← Comodule.lie_eq_differential] at hA ⊢
   obtain ⟨U', hUU', hU', hAU', h₁, h₂⟩ := hB.exists_le_mem_iff_forall_mem_normalizer
     (fun φ hφ ↦ let ⟨g, hg⟩ := hA φ hφ; g.traceForm_apply_apply_of_forall_lie_eq hg)
-    (by rwa [toEnd_eq]) hAU
-  rw [toEnd_eq] at hU'
+    (by rwa [Comodule.toEnd_eq_differential]) hAU
+  rw [Comodule.toEnd_eq_differential] at hU'
   obtain ⟨r, T, hT⟩ := HopfIdeal.exists_splitMaximalTorus_trace_differential_mul_eq_zero hV hU'
   obtain ⟨y, hy, hg⟩ :=
     (T.isCocharacterLattice_cocharacterTangent hH).exists_le_iSup_eigenspace_forall_mem (hsup T)
       (fun y ↦ (h₂ _).mpr fun u hu ↦ by
-        rw [traceForm_comm, traceForm_apply_apply, toEnd_eq, ← End.mul_eq_comp]
+        rw [traceForm_comm, traceForm_apply_apply, Comodule.toEnd_eq_differential,
+          ← End.mul_eq_comp]
         exact hT u hu y) h₁
   let l := BialgHom.cocharacter (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) T.coordinateMap.hom
     (AddMonoidHom.toMultiplicative y.toAddMonoidHom)
   have hl (n : ℤ) : l.weightFiltration V n = ⨆ (m : ℤ) (_ : n ≤ m), (toEnd k 𝔤 V
       (BialgHom.cocharacterTangent (X := ULift.{u} (Fin r) →₀ ℤ)
         T.coordinateMap.hom y)).eigenspace (m : k) := by
-    rw [toEnd_eq, BialgHom.weightFiltration_def]
+    rw [Comodule.toEnd_eq_differential, BialgHom.weightFiltration_def]
     simp only [l, BialgHom.cocharacterWeightSpace_eq_eigenspace_cocharacterTangent]
   refine ⟨l, hUU'.trans fun x hx ↦ ?_, fun φ hφ g hφg n v hv ↦ ?_⟩
   · rw [← LieSubalgebra.mem_toSubmodule,

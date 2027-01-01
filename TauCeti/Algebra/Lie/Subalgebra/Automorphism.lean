@@ -103,9 +103,10 @@ theorem map_eq_self_of_forall_mem_apply_eq_neg (hneg : ∀ y ∈ H, σ y = -y) :
 normalises it. -/
 theorem map_eq_self_of_forall_mem {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
     (σ : L ≃ₗ⁅K⁆ L) {H : LieSubalgebra K L} [FiniteDimensional K H] (h_mem : ∀ x ∈ H, σ x ∈ H) :
-    H.map (σ : L →ₗ⁅K⁆ L) = H :=
-  toSubmodule_injective
-    (σ.toLinearEquiv.map_eq_self_of_map_le (Submodule.map_le_iff_le_comap.mpr h_mem))
+    H.map (σ : L →ₗ⁅K⁆ L) = H := by
+  ext x
+  rw [mem_map_submodule, σ.toLinearEquiv.map_eq_self_of_map_le
+    (Submodule.map_le_iff_le_comap.mpr h_mem), mem_toSubmodule]
 
 end LieSubalgebra
 

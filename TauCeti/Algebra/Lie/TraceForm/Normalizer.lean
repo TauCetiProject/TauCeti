@@ -7,20 +7,22 @@ module
 
 public import Mathlib.Algebra.Lie.Normalizer
 public import Mathlib.Algebra.Lie.TraceForm
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.Algebra.Lie.Weights.Basic
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.Algebra.Lie.Engel
 import TauCeti.Algebra.Lie.Faithful
 import TauCeti.Algebra.Lie.Subalgebra.Normalizer
 import TauCeti.Algebra.Lie.TraceForm
+import TauCeti.LinearAlgebra.Eigenspace.RootsFactor
 
 /-!
 # Nilpotently acting subalgebras and the orthogonal of their normalizer
 
-Let `L` be a Lie algebra over an algebraically closed field of characteristic zero, and let `V` be a
-finite-dimensional representation with nondegenerate trace form
-`B x y = tr (x y)`. If `U` is a subalgebra acting on `V` by nilpotent endomorphisms, then `U` is
-orthogonal to its normalizer `N(U)`. If `U` is maximal with this property then equality holds:
+Let `L` be a Lie algebra over a field of characteristic zero, and let `V` be a finite-dimensional
+representation with nondegenerate trace form `B x y = tr (x y)`, on which every element of `L` is
+triangularizable, for instance over an algebraically closed field. If `U` is a subalgebra acting on
+`V` by nilpotent endomorphisms, then `U` is orthogonal to its normalizer `N(U)`. If `U` is maximal
+with this property then equality holds:
 
 `U = N(U)^⊥` and `N(U) = U^⊥`.
 
@@ -174,13 +176,14 @@ private theorem mem_of_forall_traceForm_eq_zero (U : LieSubalgebra k L)
       hzN _ (U.normalizer.lie_mem (U.le_normalizer hu) hy), neg_zero]
 
 /-- **Maximal nilpotently acting subalgebras.** Let `V` be a representation of `L` with
-nondegenerate trace form `B`, over an algebraically closed field of characteristic zero.
-Let `A` be a set of automorphisms of `L` which preserve `B`, for instance automorphisms implemented
-on `V` (`LinearEquiv.traceForm_apply_apply_of_forall_lie_eq`). Then every nilpotently acting
-subalgebra `U₀` stable under `A` is contained in a nilpotently acting subalgebra `U` stable under
-`A` such that `U = N(U)^⊥` and `N(U) = U^⊥`. -/
+nondegenerate trace form `B` over a field of characteristic zero, and suppose that every element of
+`L` is triangularizable on `V`, for instance that the field is algebraically closed. Let `A` be a
+set of automorphisms of `L` which preserve `B`, for instance automorphisms implemented on `V`
+(`LinearEquiv.traceForm_apply_apply_of_forall_lie_eq`). Then every nilpotently acting subalgebra
+`U₀` stable under `A` is contained in a nilpotently acting subalgebra `U` stable under `A` such that
+`U = N(U)^⊥` and `N(U) = U^⊥`. -/
 theorem exists_le_mem_iff_forall_mem_normalizer
-    [CharZero k] [IsAlgClosed k] (hB : (traceForm k L V).Nondegenerate)
+    [CharZero k] [IsTriangularizable k L V] (hB : (traceForm k L V).Nondegenerate)
     {A : Set (L ≃ₗ⁅k⁆ L)}
     (hA : ∀ φ ∈ A, ∀ x y, traceForm k L V (φ x) (φ y) = traceForm k L V x y)
     {U₀ : LieSubalgebra k L} (hU₀ : ∀ x ∈ U₀, IsNilpotent (toEnd k L V x))
@@ -215,7 +218,8 @@ theorem exists_le_mem_iff_forall_mem_normalizer
     (LieSubalgebra.mem_mk_iff' S hSlie).trans hS
   have hWU : W ≤ U := hmax.le_of_ge
     ⟨fun x hx ↦ hB.isNilpotent_toEnd_of_mem_normalizer_of_forall_traceForm_eq_zero U
-        (hW.mp hx).1 (IsAlgClosed.splits _) (hW.mp hx).2,
+        (hW.mp hx).1 (End.iSup_maxGenEigenspace_eq_top_iff_splits_charpoly.mp
+          (IsTriangularizable.maxGenEigenspace_eq_top x)) (hW.mp hx).2,
       fun φ hφ x hx ↦ hW.mpr ⟨hNmap φ hφ ▸ (LieSubalgebra.mem_map ..).mpr ⟨x, (hW.mp hx).1, rfl⟩,
         fun y hy ↦ by
           obtain ⟨z, hz, rfl⟩ := (LieSubalgebra.mem_map ..).mp ((hNmap φ hφ).ge hy)

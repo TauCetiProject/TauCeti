@@ -73,8 +73,8 @@ theorem isCocharacterLattice_cocharacterTangent
   suffices hd : IsCocharacterLattice k d by
     convert hd.map Derivation.cotangentDualLieEquiv
     refine AddMonoidHom.ext fun y ↦ (BialgHom.cocharacterTangent_apply π y).trans ?_
-    rw [← hd_apply]
-    exact (Derivation.cotangentDualLieEquiv_apply _).symm
+    rw [← hd_apply, ← Derivation.cotangentDualLieEquiv_apply]
+    simp
   exact {
     injective := fun y y' h ↦ BialgHom.cocharacterTangent_injective π T.surjective <| by
       rw [BialgHom.cocharacterTangent_apply, BialgHom.cocharacterTangent_apply, ← hd_apply, h,

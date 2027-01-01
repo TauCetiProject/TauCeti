@@ -14,6 +14,7 @@ import TauCeti.Algebra.Lie.Sl2.Centralizer
 import TauCeti.Algebra.Lie.Sl2.Lefschetz
 import TauCeti.Algebra.Lie.Sl2.RangeKer
 import TauCeti.Algebra.Lie.Sl2.Spectrum
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
 import TauCeti.Algebra.Lie.Sl2.WeightMultiplicity
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
@@ -607,13 +608,8 @@ theorem exists_natCast_eq_trace_toEnd_h_restrict (t : IsSl2TripleOrZero h e f) {
     {v : M} (hv : v ∈ (toEnd K L M h).eigenspace (-(j : K))) (hvW : v ∉ W)
     (hev : (toEnd K L M e ^ j) v ∈ W) :
     ∃ m : ℕ, (m : K) ≠ 0 ∧ (m : K) = LinearMap.trace K W ((toEnd K L M h).restrict hh) := by
-  have hj : j ≠ 0 := fun h ↦ hvW (by simpa [h] using hev)
-  have hh₀ : h ≠ 0 := by
-    rintro rfl
-    have hv₀ : v = 0 := by simpa [End.mem_eigenspace_iff, hj, eq_comm] using hv
-    exact hvW (hv₀ ▸ zero_mem W)
   have hf := End.iSup_eigenspace_restrict_eq_top
-    (iSup_eigenspace_toEnd_intCast_eq_top (K := K) (M := M) (t.isSl2Triple hh₀)) hh
+    (t.iSup_eigenspace_toEnd_intCast_eq_top (K := K) (M := M)) hh
   have hfin : {n : ℤ | End.eigenspace ((toEnd K L M h).restrict hh) (n : K) ≠ ⊥}.Finite :=
     WellFoundedGT.finite_ne_bot_of_iSupIndep
       ((End.eigenspaces_iSupIndep _).comp Int.cast_injective)

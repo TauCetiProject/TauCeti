@@ -57,8 +57,6 @@ whole algebra.
 * `LieAlgebra.lie_mem_derivedSeries_one`: every bracket lies in the derived ideal.
 * `LieAlgebra.derivedSeries_one_le_ker`: a linear map vanishing on every bracket vanishes on the
   derived ideal.
-* `LieIdeal.lie_mem_of_mem_lie`: the ideal `⁅I, J⁆` maps a submodule `W` into `W'` if the brackets
-  `⁅a, b⁆` with `a ∈ I` and `b ∈ J` do.
 * `LieAlgebra.derivedAbelianOfIdeal_le`: Mathlib's abelian ideal `LieAlgebra.derivedAbelianOfIdeal`
   of an ideal (the last nonzero term of its derived series when the ideal is solvable, and `⊥`
   otherwise) lies inside the ideal.
@@ -269,19 +267,6 @@ theorem derivedSeries_one_le_ker {M : Type*} [AddCommGroup M] [Module R M] (f : 
   rw [← LieIdeal.toLieSubalgebra_toSubmodule, coe_derivedSeries_one_eq, Submodule.span_le]
   rintro _ ⟨x, y, rfl⟩
   exact h x y
-
-/-- The ideal `⁅I, J⁆` is spanned by the brackets `⁅a, b⁆` with `a ∈ I` and `b ∈ J`, so it maps a
-submodule `W` into `W'` if these brackets do. -/
-theorem _root_.LieIdeal.lie_mem_of_mem_lie {M : Type*} [AddCommGroup M] [Module R M]
-    [LieRingModule L M] [LieModule R L M] {I J : LieIdeal R L} {W W' : Submodule R M}
-    (h : ∀ a ∈ I, ∀ b ∈ J, ∀ w ∈ W, ⁅⁅a, b⁆, w⁆ ∈ W') : ∀ x ∈ ⁅I, J⁆, ∀ w ∈ W, ⁅x, w⁆ ∈ W' := by
-  intro x hx w hw
-  rw [← LieSubmodule.mem_toSubmodule, LieSubmodule.lieIdeal_oper_eq_linear_span'] at hx
-  induction hx using Submodule.span_induction with
-  | mem x hx => obtain ⟨a, ha, b, hb, rfl⟩ := hx; exact h a ha b hb w hw
-  | zero => rw [zero_lie]; exact zero_mem W'
-  | add x y _ _ hx hy => rw [add_lie]; exact add_mem hx hy
-  | smul r x _ hx => rw [smul_lie]; exact Submodule.smul_mem _ r hx
 
 /-- The ideal `derivedAbelianOfIdeal I` is contained in `I`. When `I` is solvable this is the last
 nonzero term of its derived series; otherwise it is `⊥`. -/

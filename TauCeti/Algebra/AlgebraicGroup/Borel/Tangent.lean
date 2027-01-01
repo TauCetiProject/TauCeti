@@ -16,7 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Hull.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
-import TauCeti.Algebra.Lie.Faithful
 import TauCeti.Algebra.Lie.Solvable.Derived
 
 /-!
@@ -59,6 +58,7 @@ variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : FiniteTypeComm
 local notation "𝔤" => Derivation k H (Bialgebra.CounitAlgebra k H k)
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+attribute [local instance] Comodule.differentialLieRingModule Comodule.differentialLieModule
 
 /-- **Nilpotently acting subalgebras lie in Borel subalgebras.** Over an algebraically closed field
 of characteristic zero, a Lie subalgebra acting nilpotently on a faithful representation is
@@ -68,15 +68,12 @@ theorem exists_isBorelOverAlgClosed_le_lieSubalgebra
     (hU : ∀ x ∈ U, IsNilpotent (Comodule.differential (R := k) (H := H) (M := V) x)) :
     ∃ B : HopfIdeal k H, IsBorelOverAlgClosed k H B ∧ U ≤ B.lieSubalgebra (B := k) := by
   have := hV.finite
-  let ρ := Comodule.differential (R := k) (H := H) (M := V)
-  let _ : LieRingModule 𝔤 V := LieRingModule.compLieHom V ρ
-  have : LieModule k 𝔤 V := LieModule.compLieHom V ρ
-  have hlie (d : 𝔤) (v : V) : ⁅d, v⁆ = ρ d v := by
-    rw [LieRingModule.compLieHom_apply, Module.End.lie_apply]
   have : IsFaithful k 𝔤 V :=
-    (LieModule.isFaithful_compLieHom_moduleEnd_iff _).mpr hV.differential_injective
+    (LieModule.isFaithful_iff k 𝔤 V).mpr <| by
+      rw [Comodule.toEnd_eq_differential]
+      exact hV.differential_injective
   have hU' (x) (hx : x ∈ U) : IsNilpotent (toEnd k 𝔤 V x) := by
-    rw [LieModule.toEnd_compLieHom_moduleEnd]
+    rw [Comodule.toEnd_eq_differential]
     exact hU x hx
   let I : HopfIdeal k H := (U : Set 𝔤).algebraicHullHopfIdeal
   have hconn : geometricallyConnectedCommHopfAlgProperty k
@@ -88,12 +85,12 @@ theorem exists_isBorelOverAlgClosed_le_lieSubalgebra
       exact hU' u u.property
   have hsolv : IsSolvable (I.lieSubalgebra (B := k)) := by
     refine isSolvable_of_forall_lie_mem_of_isNilpotent (V := V) (U := U) fun W hW d hd w hw ↦ ?_
-    rw [hlie]
+    rw [Comodule.lie_eq_differential]
     refine (Submodule.mem_lieSubalgebra_stabilizerHopfIdeal_iff W d).mp
       (lieSubalgebra_antitone
         (Submodule.stabilizerHopfIdeal_le_algebraicHullHopfIdeal_iff.mpr fun u hu w hw ↦ ?_) hd)
       w hw
-    rw [← hlie]
+    rw [← Comodule.lie_eq_differential]
     exact hW u hu w hw
   have hI : IsBorelCandidate k H I :=
     .mk (smoothCommHopfAlgProperty_of_charZero k _) hconn
@@ -133,13 +130,9 @@ theorem exists_splitMaximalTorus_trace_differential_mul_eq_zero
       BialgHom.cotangentLinearEquiv_tangentVector, LieHom.mem_range]
     exact ⟨_, derivationCompLieHom_apply _ _⟩
   -- Restrict the representation of `Lie G` on `V` to the solvable Lie algebra `Lie B`.
-  let ρ : B.lieSubalgebra (B := k) →ₗ⁅k⁆ End k V :=
-    (Comodule.differential (R := k) (H := H) (M := V)).comp (LieSubalgebra.incl _)
-  let _ : LieRingModule (B.lieSubalgebra (B := k)) V := LieRingModule.compLieHom V ρ
-  have : LieModule k (B.lieSubalgebra (B := k)) V := LieModule.compLieHom V ρ
   have hρ (x : B.lieSubalgebra (B := k)) : toEnd k (B.lieSubalgebra (B := k)) V x =
       Comodule.differential (R := k) (H := H) (M := V) (x : 𝔤) := by
-    rw [LieModule.toEnd_compLieHom_moduleEnd, LieHom.comp_apply, LieSubalgebra.coe_incl]
+    rw [LieSubalgebra.toEnd_eq, Comodule.toEnd_eq_differential]
   have h := IsNilpotent.traceForm_eq_zero_of_isSolvable (K := k) (M := V)
     (x := (⟨u, hUB hu⟩ : B.lieSubalgebra (B := k))) (by rw [hρ]; exact hU u hu) ⟨_, hy⟩
   rwa [traceForm_apply_apply, hρ, hρ, ← End.mul_eq_comp] at h

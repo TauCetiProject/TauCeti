@@ -141,7 +141,7 @@ theorem map (hd : IsCocharacterLattice k d) {L' : Type*} [LieRing L'] [LieAlgebr
       (fun y ↦ e.injective (by simpa using hc y)) hc₀
     have h' := Submodule.mem_map_of_mem (f := (e : L →ₗ[k] L')) hh
     rw [Submodule.map_span, ← Set.range_comp] at h'
-    refine ⟨e h, h', e f, ?_⟩
+    refine ⟨e h, by simpa using h', e f, ?_⟩
     simpa using t.map (e : L →ₗ⁅k⁆ L') (by simpa using t.h_ne_zero)
 
 /-- A subspace of `L` stable under a cocharacter lattice is spanned by joint eigenvectors. -/
