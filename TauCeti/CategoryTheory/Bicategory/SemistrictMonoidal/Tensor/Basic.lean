@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Product
 public import Mathlib.CategoryTheory.Functor.Currying
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Basic
 
 /-!
@@ -21,11 +22,14 @@ The comparison for two successive pairs interchanges the first pair's first morp
 the second pair's second morphism. Its tensorator has the forward direction prescribed by
 the semistrict axioms. These data are the local functors and composition comparisons for the
 cubical tensor presentation. This module proves joint tensorator naturality, both cubical
-identity cases and both unitor equations. The whiskering and associator equations require
-separate proofs.
+identity cases, both unitor equations, and the naturality and whiskering equations for the
+binary comparison. The associator equation is proved in
+`TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Tensor.Associator`.
 
 ## References
 
+* M. M. Kapranov, V. A. Voevodsky, *2-Categories and Zamolodchikov Tetrahedra Equations*,
+  Proc. Symp. Pure Math. 56 (1994), Part 2, Definition 4.1, pp. 213–214 and 221–222.
 * C. Schommer-Pries, *The classification of two-dimensional extended topological field
   theories*, arXiv:1112.1000v2, Definitions 2.26–2.27.
 * F. Goertz, L. Marino, P. Wedrich, *Monoidal 2-categories from foam evaluation*,
@@ -319,6 +323,174 @@ theorem tensorPrelaxFunctorMapComp_hom_heq {a b c : B × B}
     (tensorPrelaxFunctorMapComp f g).hom ≍ (tensorMapComp f.1 g.1 f.2 g.2).hom := by
   unfold tensorPrelaxFunctorMapComp
   rfl
+
+omit [SemistrictMonoidal B] in
+private def compositorIso {D : Type*} [Category D] {a b c d e k : B}
+    (L₁ : D ⥤ (a ⟶ b)) (L₂ : D ⥤ (b ⟶ c)) (R₁ : D ⥤ (c ⟶ d))
+    (R₂ : D ⥤ (d ⟶ e)) (R₁e : D ⥤ (b ⟶ k)) (L₂b : D ⥤ (k ⟶ d))
+    (L₁₂ : D ⥤ (a ⟶ c)) (R₁₂ : D ⥤ (c ⟶ e))
+    (NL : L₁₂ ≅ L₁.horizontalCompose L₂) (NR : R₁₂ ≅ R₁.horizontalCompose R₂)
+    (T : L₂.horizontalCompose R₁ ≅ R₁e.horizontalCompose L₂b) :
+    L₁₂.horizontalCompose R₁₂ ≅
+      (L₁.horizontalCompose R₁e).horizontalCompose (L₂b.horizontalCompose R₂) :=
+  NL.horizontalComposeIso (Iso.refl _) ≪≫ (Iso.refl _).horizontalComposeIso NR ≪≫
+    L₁.horizontalAssociatorIso L₂ (R₁.horizontalCompose R₂) ≪≫
+    (Iso.refl _).horizontalComposeIso (L₂.horizontalAssociatorIso R₁ R₂).symm ≪≫
+    (Iso.refl _).horizontalComposeIso (T.horizontalComposeIso (Iso.refl _)) ≪≫
+    (Iso.refl _).horizontalComposeIso (R₁e.horizontalAssociatorIso L₂b R₂) ≪≫
+    (L₁.horizontalAssociatorIso R₁e (L₂b.horizontalCompose R₂)).symm
+
+omit [SemistrictMonoidal B] in
+private theorem compositorIso_hom_app {D : Type*} [Category D] {a b c d e k : B}
+    (L₁ : D ⥤ (a ⟶ b)) (L₂ : D ⥤ (b ⟶ c)) (R₁ : D ⥤ (c ⟶ d))
+    (R₂ : D ⥤ (d ⟶ e)) (R₁e : D ⥤ (b ⟶ k)) (L₂b : D ⥤ (k ⟶ d))
+    (L₁₂ : D ⥤ (a ⟶ c)) (R₁₂ : D ⥤ (c ⟶ e))
+    (NL : L₁₂ ≅ L₁.horizontalCompose L₂) (NR : R₁₂ ≅ R₁.horizontalCompose R₂)
+    (T : L₂.horizontalCompose R₁ ≅ R₁e.horizontalCompose L₂b) (X : D) :
+    (compositorIso L₁ L₂ R₁ R₂ R₁e L₂b L₁₂ R₁₂ NL NR T).hom.app X =
+      NL.hom.app X ▷ R₁₂.obj X ≫ (L₁.obj X ≫ L₂.obj X) ◁ NR.hom.app X ≫
+      (α_ (L₁.obj X) (L₂.obj X) (R₁.obj X ≫ R₂.obj X)).hom ≫
+      L₁.obj X ◁ (α_ (L₂.obj X) (R₁.obj X) (R₂.obj X)).inv ≫
+      L₁.obj X ◁ (T.hom.app X ▷ R₂.obj X) ≫
+      L₁.obj X ◁ (α_ (R₁e.obj X) (L₂b.obj X) (R₂.obj X)).hom ≫
+      (α_ (L₁.obj X) (R₁e.obj X) (L₂b.obj X ≫ R₂.obj X)).inv := by
+  simp only [compositorIso, Iso.trans_hom, NatTrans.comp_app, Iso.horizontalComposeIso_hom_app,
+    Functor.horizontalAssociatorIso_hom_app, Functor.horizontalAssociatorIso_inv_app,
+    Iso.symm_hom, Iso.refl_hom, NatTrans.id_app]
+  -- The component formulas are morphisms between values of `Functor.horizontalCompose`, while
+  -- the statement writes these values as composites such as `L₁.obj X ≫ L₂.obj X`. The rewritten
+  -- goal is therefore not type correct at instance transparency, so
+  -- `Functor.horizontalCompose_obj` cannot rewrite it, and the exposed body is unfolded instead.
+  dsimp only [Functor.horizontalCompose, Functor.comp_obj, Functor.prod', Functor.uncurry,
+    precomposing, precomp]
+  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id]
+
+private abbrev tensorCompositorDomain (a b c : B × B) :=
+  ((a.1 ⟶ b.1) × (b.1 ⟶ c.1)) × ((a.2 ⟶ b.2) × (b.2 ⟶ c.2))
+
+/-- Reindex composable coordinate pairs as two composable arrows in the product bicategory. -/
+private abbrev tensorCompositorReindex (a b c : B × B) :
+    tensorCompositorDomain a b c ⥤ ((a ⟶ b) × (b ⟶ c)) :=
+  (CategoryTheory.prod.prodμ (A := a.1 ⟶ b.1) (C := b.1 ⟶ c.1)
+    (D := a.2 ⟶ b.2) (E := b.2 ⟶ c.2)).functor
+
+private abbrev tensorCompositorSource (a b c : B × B) :
+    tensorCompositorDomain a b c ⥤ (a.1 ⊠ a.2 ⟶ c.1 ⊠ c.2) :=
+  tensorCompositorReindex a b c ⋙ Functor.uncurry.obj (precomposing a b c) ⋙
+    tensorHomFunctor a.1 c.1 a.2 c.2
+
+private abbrev tensorCompositorTarget (a b c : B × B) :
+    tensorCompositorDomain a b c ⥤ (a.1 ⊠ a.2 ⟶ c.1 ⊠ c.2) :=
+  tensorCompositorReindex a b c ⋙
+    (tensorHomFunctor a.1 b.1 a.2 b.2).prod (tensorHomFunctor b.1 c.1 b.2 c.2) ⋙
+      Functor.uncurry.obj (precomposing (a.1 ⊠ a.2) (b.1 ⊠ b.2) (c.1 ⊠ c.2))
+
+/-- On a pair of composable pairs of 2-cells, the compositor source is the bundled tensor of the
+horizontal composite. -/
+private theorem tensorCompositorSource_map {a b c : B × B} {f f' : a ⟶ b} {g g' : b ⟶ c}
+    (α : f ⟶ f') (β : g ⟶ g') :
+    (tensorCompositorSource a b c).map (X := ((f.1, g.1), (f.2, g.2)))
+        (Y := ((f'.1, g'.1), (f'.2, g'.2))) ((α.1, β.1), (α.2, β.2)) =
+      (tensorPrelaxFunctor (B := B)).map₂ (α ▷ g ≫ f' ◁ β) :=
+  (rfl)
+
+/-- On a pair of composable pairs of 2-cells, the compositor target is the horizontal composite
+of the bundled tensors. -/
+private theorem tensorCompositorTarget_map {a b c : B × B} {f f' : a ⟶ b} {g g' : b ⟶ c}
+    (α : f ⟶ f') (β : g ⟶ g') :
+    (tensorCompositorTarget a b c).map (X := ((f.1, g.1), (f.2, g.2)))
+        (Y := ((f'.1, g'.1), (f'.2, g'.2))) ((α.1, β.1), (α.2, β.2)) =
+      (tensorPrelaxFunctor (B := B)).map₂ α ▷ (tensorPrelaxFunctor (B := B)).map g ≫
+        (tensorPrelaxFunctor (B := B)).map f' ◁ (tensorPrelaxFunctor (B := B)).map₂ β :=
+  (rfl)
+
+private def tensorCompositorNatIso (a b c : B × B) :
+    tensorCompositorSource a b c ≅ tensorCompositorTarget a b c := by
+  let D := tensorCompositorDomain a b c
+  let pf : D ⥤ (a.1 ⟶ b.1) × (b.1 ⟶ c.1) := CategoryTheory.Prod.fst _ _
+  let pg : D ⥤ (a.2 ⟶ b.2) × (b.2 ⟶ c.2) := CategoryTheory.Prod.snd _ _
+  let f₁ := pf ⋙ CategoryTheory.Prod.fst _ _
+  let f₂ := pf ⋙ CategoryTheory.Prod.snd _ _
+  let g₁ := pg ⋙ CategoryTheory.Prod.fst _ _
+  let g₂ := pg ⋙ CategoryTheory.Prod.snd _ _
+  let L₁ := g₁ ⋙ (tensorLeft a.1).mapFunctor a.2 b.2
+  let L₂ := g₂ ⋙ (tensorLeft a.1).mapFunctor b.2 c.2
+  let R₁ := f₁ ⋙ (tensorRight c.2).mapFunctor a.1 b.1
+  let R₂ := f₂ ⋙ (tensorRight c.2).mapFunctor b.1 c.1
+  let R₁e := f₁ ⋙ (tensorRight b.2).mapFunctor a.1 b.1
+  let L₂b := g₂ ⋙ (tensorLeft b.1).mapFunctor b.2 c.2
+  let L₁₂ := pg ⋙ Functor.uncurry.obj (precomposing a.2 b.2 c.2) ⋙
+    (tensorLeft a.1).mapFunctor a.2 c.2
+  let R₁₂ := pf ⋙ Functor.uncurry.obj (precomposing a.1 b.1 c.1) ⋙
+    (tensorRight c.2).mapFunctor a.1 c.1
+  let NL : L₁₂ ≅ L₁.horizontalCompose L₂ := Functor.isoWhiskerLeft pg
+    ((tensorLeft a.1).toPseudofunctor.mapCompNatIso a.2 b.2 c.2)
+  let NR : R₁₂ ≅ R₁.horizontalCompose R₂ := Functor.isoWhiskerLeft pf
+    ((tensorRight c.2).toPseudofunctor.mapCompNatIso a.1 b.1 c.1)
+  let T : L₂.horizontalCompose R₁ ≅ R₁e.horizontalCompose L₂b :=
+    Functor.isoWhiskerLeft (f₁.prod' g₂) (tensoratorNatIso a.1 b.1 b.2 c.2)
+  exact compositorIso L₁ L₂ R₁ R₂ R₁e L₂b L₁₂ R₁₂ NL NR T
+
+private theorem tensorCompositorNatIso_hom_app {a b c : B × B}
+    (f : a ⟶ b) (g : b ⟶ c) :
+    (tensorCompositorNatIso a b c).hom.app ((f.1, g.1), (f.2, g.2)) =
+      (tensorMapComp f.1 g.1 f.2 g.2).hom := by
+  dsimp only [tensorCompositorNatIso]
+  -- `tensorCompositorNatIso` is `compositorIso` between `Functor.horizontalCompose` functors
+  -- that agree with `tensorCompositorSource` and `tensorCompositorTarget` only after unfolding
+  -- the reindexing and `tensorHomFunctor`, so its component formula is applied with `erw`.
+  erw [compositorIso_hom_app]
+  simp only [Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    Pseudofunctor.mapCompNatIso_hom_app]
+  dsimp only [Functor.comp_obj, Functor.prod', Functor.uncurry, precomposing, precomp,
+    PrelaxFunctor.mapFunctor, CategoryTheory.Prod.fst, CategoryTheory.Prod.snd]
+  -- `tensoratorNatIso_hom_app` is a heterogeneous equality, since the tensorator's boundary is
+  -- the unfolded tensoring word. Substituting it leaves the seven cells of `tensorMapComp`
+  -- (`tensorMapComp_hom`, which holds by `rfl`) in the same order.
+  have h := tensoratorNatIso_hom_app a.1 b.1 b.2 c.2 (f.1, g.2)
+  cases h
+  rfl
+
+/-- The seven-cell tensor comparison is natural in both composable 2-cells. -/
+theorem tensorPrelaxFunctorMapComp_naturality {a b c : B × B} {f f' : a ⟶ b} {g g' : b ⟶ c}
+    (α : f ⟶ f') (β : g ⟶ g') :
+    (tensorPrelaxFunctor (B := B)).map₂ (α ▷ g ≫ f' ◁ β) ≫
+      (tensorPrelaxFunctorMapComp f' g').hom =
+    (tensorPrelaxFunctorMapComp f g).hom ≫
+      ((tensorPrelaxFunctor (B := B)).map₂ α ▷ (tensorPrelaxFunctor (B := B)).map g ≫
+        (tensorPrelaxFunctor (B := B)).map f' ◁ (tensorPrelaxFunctor (B := B)).map₂ β) := by
+  have h := (tensorCompositorNatIso a b c).hom.naturality
+    (X := ((f.1, g.1), (f.2, g.2))) (Y := ((f'.1, g'.1), (f'.2, g'.2)))
+    ((α.1, β.1), (α.2, β.2))
+  rw [tensorCompositorSource_map, tensorCompositorTarget_map, tensorCompositorNatIso_hom_app f' g',
+    tensorCompositorNatIso_hom_app f g] at h
+  exact h
+
+/-- The binary tensor's left whiskering equation, with the inverse comparison on the right. -/
+@[simp]
+theorem tensorPrelaxFunctor_map₂_whisker_left {a b c : B × B} (f : a ⟶ b)
+    {g g' : b ⟶ c} (β : g ⟶ g') :
+    (tensorPrelaxFunctor (B := B)).map₂ (f ◁ β) =
+      (tensorPrelaxFunctorMapComp f g).hom ≫
+        (tensorPrelaxFunctor (B := B)).map f ◁ (tensorPrelaxFunctor (B := B)).map₂ β ≫
+        (tensorPrelaxFunctorMapComp f g').inv := by
+  have h := tensorPrelaxFunctorMapComp_naturality (𝟙 f) β
+  simp only [id_whiskerRight, Category.id_comp, PrelaxFunctor.map₂_id] at h
+  rw [← Category.assoc, Iso.eq_comp_inv]
+  exact h
+
+/-- The binary tensor's right whiskering equation, with the inverse comparison on the right. -/
+@[simp]
+theorem tensorPrelaxFunctor_map₂_whisker_right {a b c : B × B} {f f' : a ⟶ b}
+    (α : f ⟶ f') (g : b ⟶ c) :
+    (tensorPrelaxFunctor (B := B)).map₂ (α ▷ g) =
+      (tensorPrelaxFunctorMapComp f g).hom ≫
+        (tensorPrelaxFunctor (B := B)).map₂ α ▷ (tensorPrelaxFunctor (B := B)).map g ≫
+        (tensorPrelaxFunctorMapComp f' g).inv := by
+  have h := tensorPrelaxFunctorMapComp_naturality α (𝟙 g)
+  simp only [whiskerLeft_id, Category.comp_id, PrelaxFunctor.map₂_id] at h
+  rw [← Category.assoc, Iso.eq_comp_inv]
+  exact h
 
 /-- The binary tensor preserves the left unitor through its specified comparisons. -/
 theorem tensorPrelaxFunctor_map₂_left_unitor {a b c d : B} (f : a ⟶ b) (g : c ⟶ d) :
