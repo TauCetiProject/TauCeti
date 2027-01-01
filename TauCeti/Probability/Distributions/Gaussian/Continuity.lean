@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Group.Convolution
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import Mathlib.MeasureTheory.Measure.LevyConvergence
+import TauCeti.LinearAlgebra.Matrix.PosDef.Smul
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 
@@ -28,15 +29,17 @@ as `t → 0⁺`
 
 Under a change of scale more is true: if `v → v₀ > 0`, then the integral of every function `f ≥ 0`
 against `N(0, v₀ S)` is at most the lower limit of its integrals against `N(0, v S)`
-(`TauCeti.Probability.lintegral_multivariateGaussian_smul_le_liminf`). No continuity of `f` is
+(`Matrix.lintegral_multivariateGaussian_smul_le_liminf`). No continuity of `f` is
 needed, and `S` may be singular.
 
-The statements use `ProbabilityMeasure`, with its topology of weak convergence, and the
+The weak-continuity results use `ProbabilityMeasure`, with its topology of weak convergence, and the
 inherited topology on the positive semidefinite cone. No continuity across Mathlib's invalid
 covariance fallback is asserted.
 
-The proofs use Mathlib's Gaussian characteristic functions and Lévy convergence theorem
-`ProbabilityMeasure.tendsto_of_tendsto_charFun`.
+The proofs of weak continuity use Gaussian characteristic functions and Lévy's convergence theorem
+`ProbabilityMeasure.tendsto_of_tendsto_charFun`. The scale inequality holds for arbitrary matrices.
+For positive semidefinite `S` it follows from Fatou's lemma for the densities of `N(0, t • 1)`
+after mapping by `√S`. Otherwise the laws are point masses for positive scales.
 -/
 
 public section
@@ -81,7 +84,8 @@ theorem continuous_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq �
 integral of a function `f ≥ 0` against `N(0, v₀ S)` is at most the lower limit of its integrals
 against `N(0, v i S)`. The covariance `S` may be singular, and `f` need not be lower semicontinuous
 or measurable. -/
-theorem lintegral_multivariateGaussian_smul_le_liminf {ι α : Type*} [Fintype ι] [DecidableEq ι]
+theorem _root_.Matrix.lintegral_multivariateGaussian_smul_le_liminf {ι α : Type*}
+    [Fintype ι] [DecidableEq ι]
     (S : Matrix ι ι ℝ) (f : EuclideanSpace ℝ ι → ℝ≥0∞) {l : Filter α} {v : α → ℝ}
     {v₀ : ℝ} (hv₀ : 0 < v₀) (hv : Tendsto v l (𝓝 v₀)) :
     ∫⁻ x, f x ∂multivariateGaussian 0 (v₀ • S) ≤
@@ -95,8 +99,7 @@ theorem lintegral_multivariateGaussian_smul_le_liminf {ι α : Type*} [Fintype �
   swap
   · -- Then all the laws are the unit mass at `0`, by the convention for `multivariateGaussian`.
     have hdirac {t : ℝ} (ht : 0 < t) : multivariateGaussian 0 (t • S) = .dirac 0 :=
-      multivariateGaussian_of_not_posSemidef 0 fun h ↦ hS <| by
-        simpa [smul_smul, inv_mul_cancel₀ ht.ne'] using h.smul (inv_pos.2 ht).le
+      multivariateGaussian_of_not_posSemidef 0 ((Matrix.posSemidef_smul_iff_of_pos ht).not.2 hS)
     rw [hdirac hv₀, liminf_congr (hpos.mono fun i hi ↦ by rw [hdirac hi]), liminf_const]
   -- It is enough to consider a measurable minorant of `f` with the same integral.
   obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq (multivariateGaussian 0 (v₀ • S)) f

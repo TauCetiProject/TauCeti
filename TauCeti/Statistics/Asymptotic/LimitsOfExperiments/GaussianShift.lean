@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
-import TauCeti.Analysis.Convex.Intrinsic.Closure
+import TauCeti.Analysis.Convex.Quasiconvex
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -33,10 +33,8 @@ law `N(0, A S Aᵀ)`.
 * For a bowl-shaped loss, the maximal risk of `T` over `h` is at least the risk of `A X`. Thus `A X`
   is minimax.
 
-The covariance `S` may be singular. The Gaussian shift is the limit of a locally asymptotically
-normal sequence of experiments, with `S` the inverse of the information matrix. These results are
-the parts of the convolution theorem and of the local asymptotic minimax theorem that concern the
-limit.
+For a locally asymptotically normal sequence with positive definite information matrix `I`, the
+Gaussian shift limit has covariance `S = I⁻¹`. The results here also cover singular covariances.
 
 Both proofs average over a prior law `N(0, u S)` of `h`. The posterior law of `h` is Gaussian with
 covariance `u / (u + 1) S`, and given `X` the estimate is independent of `h`. So the averaged law
@@ -45,11 +43,11 @@ of `T - A h` is the convolution of `N(0, u / (u + 1) A S Aᵀ)` with the law of
 
 ## Main results
 
-* `TauCeti.exists_lintegral_lintegral_sub_eq_conv`: the averaged law of the error.
-* `TauCeti.exists_conv_of_equivariantInLaw`: the convolution theorem in the Gaussian shift.
-* `TauCeti.ae_eq_dirac_of_equivariantInLaw`: an estimator whose error has the law `N(0, A S Aᵀ)`
-  under every `h` is `A X`.
-* `TauCeti.lintegral_multivariateGaussian_le_iSup_risk`: the minimax bound.
+* `Matrix.PosSemidef.exists_lintegral_lintegral_sub_eq_conv`: the averaged law of the error.
+* `Matrix.PosSemidef.exists_conv_of_equivariantInLaw`: the Gaussian shift convolution theorem.
+* `Matrix.PosSemidef.ae_eq_dirac_of_map_sub_eq_multivariateGaussian`: an estimator with error law
+  `N(0, A S Aᵀ)` under every `h` is `A X`.
+* `Matrix.PosSemidef.lintegral_multivariateGaussian_le_iSup_risk`: the minimax bound.
 
 ## References
 
@@ -67,7 +65,9 @@ public section
 open Filter MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal Matrix MatrixOrder Topology
 
-namespace TauCeti
+open TauCeti
+
+namespace Matrix.PosSemidef
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
@@ -151,16 +151,15 @@ theorem exists_lintegral_lintegral_sub_eq_conv {S : Matrix ι ι ℝ} (hS : S.Po
       hS.sqrt_mul_transpose_sqrt, Matrix.mul_assoc]
   -- The inner integral is a measurable function of `h`.
   have hmeas : Measurable fun h ↦ ∫⁻ t, g (t - a h) ∂(K ∘ₘ multivariateGaussian h S) := by
-    have hinner (h : EuclideanSpace ℝ ι) : ∫⁻ t, g (t - a h) ∂(K ∘ₘ multivariateGaussian h S) =
-        ∫⁻ x, ∫⁻ t, g (t - a h) ∂K (h + x) ∂multivariateGaussian 0 S := by
-      rw [Measure.lintegral_bind K.aemeasurable (by fun_prop), ← add_zero h,
-        ← map_const_add_multivariateGaussian 0 S h, add_zero,
-        lintegral_map (Measurable.lintegral_kernel (by fun_prop)) (by fun_prop)]
-    simp only [hinner]
-    have hg' : Measurable fun q : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) × EuclideanSpace ℝ κ ↦
-        g (q.2 - a q.1.1) := by fun_prop
-    have hG := hg'.lintegral_kernel_prod_right' (κ := K.comap (fun p ↦ p.1 + p.2) (by fun_prop))
-    exact hG.lintegral_prod_right' (ν := multivariateGaussian 0 S)
+    let P : Kernel (EuclideanSpace ℝ ι) (EuclideanSpace ℝ ι) :=
+      ⟨fun h ↦ multivariateGaussian h S,
+        measurable_multivariateGaussian.comp (measurable_id.prodMk measurable_const)⟩
+    have : IsMarkovKernel P := ⟨fun h ↦ by
+      change IsProbabilityMeasure (multivariateGaussian h S)
+      infer_instance⟩
+    have hg' : Measurable fun p : EuclideanSpace ℝ ι × EuclideanSpace ℝ κ ↦
+        g (p.2 - a p.1) := by fun_prop
+    exact hg'.lintegral_kernel_prod_right' (κ := K ∘ₖ P)
   have hK (h : EuclideanSpace ℝ ι) : K.comap R R.continuous.measurable ∘ₘ multivariateGaussian h 1 =
       K ∘ₘ multivariateGaussian (R h) S := by
     have h1 := hR h zero_le_one
@@ -229,7 +228,7 @@ private theorem ae_measure_univ_eq_one (S : Matrix ι ι ℝ)
     have := (hK h).measure_univ
     rwa [Measure.bind_apply .univ K.aemeasurable] at this
   have hfin (h) : ∫⁻ x, K x Set.univ ∂multivariateGaussian h S ≠ ∞ := by simp [hmass]
-  have hzero := isCompleteStatistic_iff.1 (isCompleteStatistic_id_multivariateGaussian S)
+  have hzero := isCompleteStatistic_iff.1 S.isCompleteStatistic_id_multivariateGaussian
     (fun x ↦ (K x Set.univ).toReal - 1) (by fun_prop) (fun h ↦ by
       have hint := integrable_toReal_of_lintegral_ne_top hm.aemeasurable (hfin h)
       refine ⟨hint.sub (integrable_const 1), ?_⟩
@@ -244,7 +243,8 @@ private theorem ae_measure_univ_eq_one (S : Matrix ι ι ℝ)
 /-- **Only `A X` attains the Gaussian bound.** Let `K` be a kernel such that, under every `h`, the
 law of the error `T - A h` in the Gaussian shift `N(h, S)` is `N(0, A S Aᵀ)`. Then `T = A X` almost
 surely under every `h`. That `K` is Markov is not assumed; it follows almost surely. -/
-theorem ae_eq_dirac_of_equivariantInLaw {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (A : Matrix κ ι ℝ)
+theorem ae_eq_dirac_of_map_sub_eq_multivariateGaussian {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (A : Matrix κ ι ℝ)
     (K : Kernel (EuclideanSpace ℝ ι) (EuclideanSpace ℝ κ))
     (hK : ∀ h, (K ∘ₘ multivariateGaussian h S).map (fun z ↦ z - A.toEuclideanLin h) =
       multivariateGaussian 0 (A * S * Aᵀ)) (h : EuclideanSpace ℝ ι) :
@@ -269,8 +269,9 @@ theorem ae_eq_dirac_of_equivariantInLaw {S : Matrix ι ι ℝ} (hS : S.PosSemide
   suffices ∀ᵐ x ∂multivariateGaussian h S, K' x = Measure.dirac (A.toEuclideanLin x) by
     filter_upwards [this, hKK' h] with x h₁ h₂ using h₂ ▸ h₁
   replace hK (h) := (congrArg (Measure.map _) (Measure.bind_congr_right (hKK' h))).trans (hK h)
-  refine ((isCompleteStatistic_id_multivariateGaussian S).isBoundedlyCompleteStatistic
-    measurable_id).ae_kernel_eq measurable_id (J := Kernel.deterministic _ hA) (fun h ↦ ?_) h
+  refine (S.isCompleteStatistic_id_multivariateGaussian.isBoundedlyCompleteStatistic
+    measurable_id).ae_kernel_eq (fun _ ↦ measurable_id.aemeasurable)
+      (J := Kernel.deterministic _ hA) (fun h ↦ ?_) h
   have hmap := map_affine_multivariateGaussian h hS A 0
   simp only [add_zero] at hmap
   rw [Measure.map_id, Measure.deterministic_comp_eq_map, hmap, ← add_zero (A.toEuclideanLin h),
@@ -278,7 +279,7 @@ theorem ae_eq_dirac_of_equivariantInLaw {S : Matrix ι ι ℝ} (hS : S.PosSemide
   simp [Function.comp_def]
 
 /-- The minimax bound for a measurable loss. The general case
-`TauCeti.lintegral_multivariateGaussian_le_iSup_risk` is reduced to this one. -/
+`Matrix.PosSemidef.lintegral_multivariateGaussian_le_iSup_risk` is reduced to this one. -/
 private theorem lintegral_multivariateGaussian_le_iSup_risk_of_measurable {S : Matrix ι ι ℝ}
     (hS : S.PosSemidef) (A : Matrix κ ι ℝ)
     (K : Kernel (EuclideanSpace ℝ ι) (EuclideanSpace ℝ κ)) [IsMarkovKernel K]
@@ -301,25 +302,6 @@ private theorem lintegral_multivariateGaussian_le_iSup_risk_of_measurable {S : M
   rw [one_smul] at hlim
   exact hlim.trans (liminf_le_of_frequently_le' (.of_forall hle))
 
-/-- For a function `ℓ ≥ 0` with convex sublevel sets symmetric about `0`, the function
-`x ↦ ⨆ r ∈ (0, 1), ℓ (r x)` is lower semicontinuous. -/
-private theorem lowerSemicontinuous_iSup_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] {ℓ : E → ℝ≥0∞}
-    (hsymm : ∀ x, ℓ (-x) = ℓ x) (hconv : ∀ c, Convex ℝ {x | ℓ x ≤ c}) :
-    LowerSemicontinuous fun x ↦ ⨆ r : Set.Ioo (0 : ℝ) 1, ℓ (r.val • x) := by
-  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun c ↦ isClosed_of_closure_subset ?_
-  intro x hx
-  refine Set.mem_preimage.2 (Set.mem_Iic.2 (iSup_le fun r ↦ ?_))
-  -- Choose `s` with `r < s < 1`; then `s • x` is in the closure of the sublevel set.
-  obtain ⟨s, hrs, hs⟩ := exists_between r.property.2
-  have hs₀ : 0 < s := r.property.1.trans hrs
-  have hsx : s • x ∈ closure {x | ℓ x ≤ c} := by
-    refine map_mem_closure (continuous_const_smul s) hx fun y hy ↦ ?_
-    exact (le_iSup (fun r : Set.Ioo (0 : ℝ) 1 ↦ ℓ (r.val • y)) ⟨s, hs₀, hs⟩).trans hy
-  have := (hconv c).smul_mem_of_mem_closure (fun y hy ↦ (hsymm y).trans_le hy) hsx
-    (abs_lt.2 ⟨neg_one_lt_zero.trans (div_pos r.property.1 hs₀), (div_lt_one hs₀).2 hrs⟩)
-  rwa [smul_smul, div_mul_cancel₀ _ hs₀.ne'] at this
-
 /-- **The minimax bound in the Gaussian shift.** For a bowl-shaped loss `ℓ`, that is, with convex
 sublevel sets symmetric about `0`, the maximal risk over `h` of any randomized estimator of `A h` in
 the Gaussian shift `N(h, S)` is at least the risk `∫ ℓ dN(0, A S Aᵀ)` of `A X`. The loss need not be
@@ -332,19 +314,10 @@ theorem lintegral_multivariateGaussian_le_iSup_risk {S : Matrix ι ι ℝ} (hS :
       ⨆ h, ∫⁻ z, ℓ (z - A.toEuclideanLin h) ∂(K ∘ₘ multivariateGaussian h S) := by
   -- `ℓ (r x) ≤ ℓ' x ≤ ℓ x` for `0 < r < 1`, and `ℓ'` is a measurable bowl-shaped loss.
   let ℓ' : EuclideanSpace ℝ κ → ℝ≥0∞ := fun x ↦ ⨆ r : Set.Ioo (0 : ℝ) 1, ℓ (r.val • x)
-  have hle (x) : ℓ' x ≤ ℓ x := iSup_le fun r ↦ by
-    have hneg : -x ∈ {y | ℓ y ≤ ℓ x} := (hsymm x).le
-    have h := hconv (ℓ x) (le_refl (ℓ x) : x ∈ {y | ℓ y ≤ ℓ x}) hneg
-      (by linarith [r.property.1] : 0 ≤ (1 + r.val) / 2)
-      (by linarith [r.property.2] : 0 ≤ (1 - r.val) / 2) (by ring)
-    rwa [smul_neg, ← sub_eq_add_neg, ← sub_smul,
-      show (1 + r.val) / 2 - (1 - r.val) / 2 = r.val by ring] at h
+  have hle (x) : ℓ' x ≤ ℓ x := iSup_smul_le_of_even hsymm hconv x
   have hrisk := lintegral_multivariateGaussian_le_iSup_risk_of_measurable hS A K (ℓ := ℓ')
     (lowerSemicontinuous_iSup_smul hsymm hconv).measurable
-    (fun x ↦ by simp only [ℓ', smul_neg, hsymm]) fun c ↦ by
-      simp only [ℓ', iSup_le_iff, Set.ofPred_forall]
-      exact convex_iInter fun r ↦ (hconv c).smul_preimage r.val
-  have hV : (A * S * Aᵀ).PosSemidef := by simpa using hS.mul_mul_conjTranspose_same A
+    (iSup_smul_neg hsymm) (convex_sublevel_iSup_smul hconv)
   have hsq : Tendsto (fun r : ℝ ↦ r ^ 2) (𝓝[<] 1) (𝓝 1) := by
     simpa using ((continuous_pow 2).tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
   have hlim := lintegral_multivariateGaussian_smul_le_liminf (A * S * Aᵀ) ℓ one_pos hsq
@@ -353,8 +326,7 @@ theorem lintegral_multivariateGaussian_le_iSup_risk {S : Matrix ι ι ℝ} (hS :
   filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with r hr
   have hmap : (multivariateGaussian 0 (A * S * Aᵀ)).map (r • ·) =
       multivariateGaussian 0 (r ^ 2 • (A * S * Aᵀ)) := by
-    have h := map_affine_multivariateGaussian 0 hV (r • (1 : Matrix κ κ ℝ)) 0
-    simpa [Matrix.toLpLin_one, smul_smul, sq] using h
+    simpa using map_add_smul_multivariateGaussian 0 (A * S * Aᵀ) 0 r
   calc ∫⁻ x, ℓ x ∂multivariateGaussian 0 (r ^ 2 • (A * S * Aᵀ))
       ≤ ∫⁻ x, ℓ (r • x) ∂multivariateGaussian 0 (A * S * Aᵀ) :=
         hmap ▸ lintegral_map_le ℓ (by fun_prop)
@@ -362,4 +334,4 @@ theorem lintegral_multivariateGaussian_le_iSup_risk {S : Matrix ι ι ℝ} (hS :
         lintegral_mono fun x ↦ le_iSup (fun r : Set.Ioo (0 : ℝ) 1 ↦ ℓ (r.val • x)) ⟨r, hr⟩
     _ ≤ _ := hrisk.trans (iSup_mono fun h ↦ lintegral_mono fun z ↦ hle _)
 
-end TauCeti
+end Matrix.PosSemidef
