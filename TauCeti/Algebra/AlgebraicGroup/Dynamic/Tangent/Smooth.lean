@@ -177,8 +177,8 @@ theorem le_unipotentDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le
           (I.lieSubalgebra (B := k)).toSubmodule) :
     I ≤ (π.cocharacter ψ).unipotentDefiningHopfIdeal := by
   have hker : I.toIdeal ≤ RingHom.ker (π.cocharacter ψ).toAlgHom.toRingHom := fun x hx ↦ by
-    rw [← cocharacter_id_comp]
-    exact (congrArg ((BialgHom.id k (MonoidAlgebra k X)).cocharacter ψ) (hI hx)).trans (map_zero _)
+    rw [mem_ker_toAlgHom_toRingHom, ← cocharacter_id_comp, comp_apply,
+      mem_ker_toAlgHom_toRingHom.mp (hI hx), map_zero]
   -- `I ∩ U(ψ)` is the dynamic unipotent subgroup of `ψ` in `I`, so it is smooth.
   have : Algebra.Smooth k (H ⧸ ((π.cocharacter ψ).unipotentDefiningHopfIdeal ⊔ I).toIdeal) := by
     rw [sup_comm]

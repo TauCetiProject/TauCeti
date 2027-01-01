@@ -279,13 +279,14 @@ variable {R H X A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGrou
 
 /-- **A homomorphism from `𝔾ₐ` into the dynamic unipotent subgroup of a cocharacter.** Let
 `x : 𝔾ₐ → G` be a homomorphism on which `D(X)` acts through the character `α`, and let `ψ` be a
-cocharacter of `D(X)` with `0 < ⟨α, ψ⟩`. Then conjugation by `ψ(t)` multiplies the parameter of `x`
-by a positive power of `t`, which tends to `0`. Hence every point `x(a)` lies in the dynamic
-unipotent subgroup of the cocharacter of `ψ`. -/
+cocharacter of `D(X)` with `0 < ⟨α, ψ⟩`. Then every point `x(a)` lies in the dynamic unipotent
+subgroup of the cocharacter of `ψ`. -/
 theorem HasConjugationWeight.mapDomain_mem_unipotent_cocharacter
     (h : x.HasConjugationWeight π α) (ψ : X →* Multiplicative ℤ)
     (hα : 0 < DiagonalizableGroup.pairing α ψ) (a : A) :
     x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ unipotent A (π.cocharacter ψ) := by
+  -- Conjugation by `ψ(t)` multiplies the parameter of `x` by `t ^ n` with `0 < n`, which tends to
+  -- `0` with `t`.
   obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hα.le
   have hn0 : n ≠ 0 := by rintro rfl; simp [hn] at hα
   have hF : ofPolyPoint A (x.mapDomain

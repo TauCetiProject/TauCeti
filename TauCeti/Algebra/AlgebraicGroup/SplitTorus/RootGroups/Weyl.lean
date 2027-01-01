@@ -365,12 +365,12 @@ theorem weylElement_reflectionPerm_self (i : ι) (u : Aˣ) :
   conv_rhs => arg 1; rw [weylElement_def]
   simp only [Units.val_neg, inv_neg, inv_inv, neg_neg, mul_assoc]
 
-/-- The Weyl element at a unit `u` is also `x_{-i}(-u⁻¹) x_i(u) x_{-i}(-u⁻¹)`, and hence
-`x_{-i}(-u⁻¹) x_i(u) n_i(1) = α_i^∨(-u) x_i(-u⁻¹)`. -/
+/-- For a unit `u`, the product `x_{-i}(-u⁻¹) x_i(u) n_i(1)` is `α_i^∨(-u) x_i(-u⁻¹)`. -/
 theorem opposite_mul_rootPoints_mul_weylElement (i : ι) (u : Aˣ) :
     D.rootPoints (P.reflectionPerm i i) (.ofAdd (-(↑u⁻¹ : A))) * D.rootPoints i (.ofAdd (u : A)) *
       D.weylElement i 1 =
         T.corootPoints P i (-u) * D.rootPoints i (.ofAdd (-(↑u⁻¹ : A))) := by
+  -- The Weyl element `n_i(u)` is also `x_{-i}(-u⁻¹) x_i(u) x_{-i}(-u⁻¹)`.
   have hn := D.weylElement_reflectionPerm_self i (-u⁻¹)
   have hσ : P.reflectionPerm (P.reflectionPerm i i) (P.reflectionPerm i i) = i :=
     P.indexNeg.neg_neg i

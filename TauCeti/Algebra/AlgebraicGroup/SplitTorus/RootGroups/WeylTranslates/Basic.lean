@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.LocalRing
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.Reduction
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.Chamber
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Levi
@@ -50,7 +51,9 @@ cell contains the cell of `RootPairing.twoWeylCocharacter`. The points over an a
 field in a larger universe come from algebraic closures of the residue fields of `H`.
 
 For a local ring `A`, take `E` to be an algebraic closure of the residue field. The open cell is an
-open subscheme, so a point over `A` whose image over `E` lies in a translate lies in it itself.
+open subscheme, so a point over `A` whose image over `E` lies in a translate lies in it itself:
+first over the residue field (`BialgHom.exists_unipotent_mul_parabolic_eq_of_mapValue`), then over
+`A` (`BialgHom.exists_mul_mul_eq_of_mapValue_mk_eq`).
 
 ## Main results
 
@@ -448,24 +451,24 @@ private theorem exists_mapValue_mul_mul_eq_of_isAlgClosed_small [P.IsReduced]
 
 omit [Finite ι] hψ in
 /-- The case of `exists_mapValue_mul_eq_of_isLocalRing` in which the local ring is an
-algebraically closed field in any universe. A point over it comes from a point over an algebraic
-closure of a residue field of `H`. -/
+algebraically closed field in any universe. -/
 private theorem exists_mapValue_mul_mul_eq_of_isAlgClosed [P.IsReduced]
     (F : Type*) [Field F] [IsAlgClosed F] [Algebra R F] [ConnectedSpace (PrimeSpectrum (F ⊗[R] H))]
     (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) (g : WithConv (H →ₐ[R] F)) :
     ∃ w, ∃ p ∈ parabolic F (T.coordinateMap.hom.cocharacter ψ⁻¹),
       ∃ q ∈ parabolic F (T.coordinateMap.hom.cocharacter ψ),
         AlgHom.mapValue (Algebra.ofId R F) (rep w) * (p * q) = g := by
+  -- The point `g` comes from a point over an algebraic closure `E` of a residue field of `H`.
   let 𝔭 := RingHom.ker g.ofConv.toRingHom
   have : 𝔭.IsPrime := RingHom.ker_isPrime _
   let E := AlgebraicClosure 𝔭.ResidueField
   let f : 𝔭.ResidueField →ₐ[R] F := Ideal.ResidueField.liftₐ 𝔭 g.ofConv le_rfl fun x hx ↦
     IsUnit.mk0 _ hx
   let _ : Algebra 𝔭.ResidueField F := f.toRingHom.toAlgebra
-  have : IsScalarTower R 𝔭.ResidueField F := .of_algebraMap_eq fun x ↦ (f.commutes x).symm
+  have : IsScalarTower R 𝔭.ResidueField F := .of_algHom f
   let θ : E →ₐ[R] F := (IsAlgClosed.lift : E →ₐ[𝔭.ResidueField] F).restrictScalars R
   let _ : Algebra E F := θ.toRingHom.toAlgebra
-  have : IsScalarTower R E F := .of_algebraMap_eq fun x ↦ (θ.commutes x).symm
+  have : IsScalarTower R E F := .of_algHom θ
   -- The ring `E ⊗ H` is a subring of the connected ring `F ⊗ H`.
   have : ConnectedSpace (PrimeSpectrum (E ⊗[R] H)) :=
     ((Algebra.TensorProduct.cancelBaseChange R E E F H).toRingEquiv.toRingHom.comp
@@ -477,8 +480,9 @@ private theorem exists_mapValue_mul_mul_eq_of_isAlgClosed [P.IsReduced]
   have hx : AlgHom.mapValue θ (WithConv.toConv x) = g := by
     refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
     have h₁ : θ (algebraMap 𝔭.ResidueField E (algebraMap H 𝔭.ResidueField h)) =
-        f (algebraMap H 𝔭.ResidueField h) :=
-      (IsAlgClosed.lift : E →ₐ[𝔭.ResidueField] F).commutes _
+        f (algebraMap H 𝔭.ResidueField h) := by
+      rw [AlgHom.restrictScalars_apply, AlgHom.commutes, RingHom.algebraMap_toAlgebra,
+        AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
     have h₂ : f (algebraMap H 𝔭.ResidueField h) = g.ofConv h :=
       Ideal.ResidueField.liftₐ_algebraMap 𝔭 _ _ _ h
     rw [AlgHom.mapValue_apply, WithConv.ofConv_toConv, AlgHom.comp_apply, WithConv.ofConv_toConv,
@@ -519,14 +523,11 @@ theorem exists_mapValue_mul_eq_of_isLocalRing [P.IsReduced]
       ∃ z ∈ levi A (T.coordinateMap.hom.cocharacter ψ),
         ∃ u ∈ unipotent A (T.coordinateMap.hom.cocharacter ψ),
           AlgHom.mapValue (Algebra.ofId R A) (rep w) * (v * z * u) = g := by
-  let E := AlgebraicClosure (IsLocalRing.ResidueField A)
-  let φ : A →ₐ[R] E := IsScalarTower.toAlgHom R A E
-  have hφ : IsLocalHom φ := ⟨fun a ha ↦ by
-    have h : algebraMap (IsLocalRing.ResidueField A) E (IsLocalRing.residue A a) ≠ 0 := by
-      simpa [φ, IsScalarTower.algebraMap_apply A (IsLocalRing.ResidueField A) E] using ha
-    simpa using h⟩
-  obtain ⟨w, p, hp, q, hq, h⟩ :=
-    D.exists_mapValue_mul_mul_eq_of_isAlgClosed hrep E ψ (AlgHom.mapValue φ g)
+  let F := IsLocalRing.ResidueField A
+  let E := AlgebraicClosure F
+  obtain ⟨w, p, hp, q, hq, h⟩ := D.exists_mapValue_mul_mul_eq_of_isAlgClosed hrep E ψ
+    (AlgHom.mapValue (IsScalarTower.toAlgHom R F E)
+      (AlgHom.mapValue (IsScalarTower.toAlgHom R A F) g))
   rw [BialgHom.cocharacter_inv] at hp
   obtain ⟨v, hv, z, hz, u, hu, hpq⟩ :=
     exists_unipotent_mul_levi_mul_unipotent_eq_of_mem_parabolic hp hq
@@ -534,17 +535,22 @@ theorem exists_mapValue_mul_eq_of_isLocalRing [P.IsReduced]
       parabolic E (T.coordinateMap.hom.cocharacter ψ).oppositeCocharacter.oppositeCocharacter := by
     rw [BialgHom.oppositeCocharacter_oppositeCocharacter]
     exact mul_mem (levi_le_parabolic hz) (unipotent_le_parabolic hu)
-  -- The condition that `n_w⁻¹ g` lies in the cell is open at the closed point of `Spec A`.
-  obtain ⟨v', hv', q', hq', hvq⟩ :=
+  let x := (AlgHom.mapValue (Algebra.ofId R A) (rep w))⁻¹ * g
+  -- The image of `x = n_w⁻¹ g` over the residue field lies in the cell, as its image over `E` does.
+  obtain ⟨v, hv, q, hq, hvq, -⟩ :=
     (T.coordinateMap.hom.cocharacter ψ).oppositeCocharacter
-      |>.exists_unipotent_mul_parabolic_eq_of_mapValue_of_isLocalHom φ
-        (x := (AlgHom.mapValue (Algebra.ofId R A) (rep w))⁻¹ * g) hv hzu (by
-          rw [map_mul, map_inv, AlgHom.mapValue_mapValue_ofId, ← h, ← mul_assoc v, hpq,
-            inv_mul_cancel_left])
-  rw [BialgHom.oppositeCocharacter_oppositeCocharacter] at hq'
-  obtain ⟨v, hv, z, hz, u, hu, h⟩ :=
-    exists_unipotent_mul_levi_mul_unipotent_eq_of_mem_parabolic (unipotent_le_parabolic hv') hq'
-  exact ⟨w, v, hv, z, hz, u, hu, by rw [h, hvq, mul_inv_cancel_left]⟩
+      |>.exists_unipotent_mul_parabolic_eq_of_mapValue (IsScalarTower.toAlgHom R F E)
+        (x := AlgHom.mapValue (IsScalarTower.toAlgHom R A F) x) hv hzu (by
+          simp only [x, map_mul, map_inv, AlgHom.mapValue_mapValue_ofId]
+          rw [← h, ← mul_assoc v, hpq, inv_mul_cancel_left])
+  rw [BialgHom.oppositeCocharacter_oppositeCocharacter] at hq
+  obtain ⟨v, hv, z, hz, u, hu, hvzu⟩ :=
+    exists_unipotent_mul_levi_mul_unipotent_eq_of_mem_parabolic (unipotent_le_parabolic hv) hq
+  -- By definition `F` is the quotient of `A` by its maximal ideal, so `x` lies in the cell too.
+  obtain ⟨v, hv, z, hz, u, hu, hx, -⟩ :=
+    (T.coordinateMap.hom.cocharacter ψ).exists_mul_mul_eq_of_mapValue_mk_eq
+      (IsLocalRing.maximalIdeal_le_jacobson _) (x := x) hv hz hu (hvq.symm.trans hvzu.symm)
+  exact ⟨w, v, hv, z, hz, u, hu, by rw [hx, mul_inv_cancel_left]⟩
 
 end Smooth
 
