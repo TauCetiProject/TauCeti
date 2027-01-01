@@ -75,6 +75,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
   homomorphism of L-groups is the kernel on `W`.
 * `TauCeti.Langlands.LGroup.commute_inl_inr_of_mem_ker`: an element of `W` that acts trivially on
   the affine group commutes with its points.
+* `TauCeti.Langlands.LGroup.toFiniteForm_inl_injective`: the comparison with a finite form is
+  injective on `G(K)`.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
 * `TauCeti.Langlands.LGroup.mem_range_toFiniteForm_iff`: the image of the comparison with a finite
@@ -445,6 +447,13 @@ theorem toFiniteForm_inl (g : WithConv (H →ₐ[k] K)) :
     toFiniteForm h (inl g : LGroup σ K) =
       BialgHom.mapDomain (ConstantGroup.action ρ).coordinateInl.hom g :=
   toFiniteForm_of_map_right_eq_one h (by rw [right_inl, map_one])
+
+/-- The comparison with a finite form is injective on `G(K)`. -/
+theorem toFiniteForm_inl_injective :
+    Function.Injective fun g ↦ toFiniteForm h (inl g : LGroup σ K) := by
+  simp only [toFiniteForm_inl]
+  exact BialgHom.mapDomain_injective_of_surjective _
+    (ConstantGroup.action ρ).coordinateInl_surjective
 
 /-- The kernel of the comparison with a finite form is the kernel of `W → Q`, embedded by the
 section `w ↦ (1, w)`. -/

@@ -61,8 +61,13 @@ and we put `u = 1` and `s = x`. With this convention many of the identities hold
   `TauCeti.Langlands.LGroup.semisimplePart_mapValue` and
   `TauCeti.Langlands.LGroup.semisimplePart_baseChange`, with the analogous statements for unipotent
   parts: compatibility with conjugation, with homomorphisms of L-groups, and with a change of the
-  coefficient field. The homomorphism of coefficient fields need not be continuous for any
-  topologies, so this applies to isomorphisms between `ℂ` and an algebraic closure of `ℚ_ℓ`.
+  coefficient field. For homomorphisms of L-groups the components in both groups are assumed to act
+  with orders nonzero in `K`, which is automatic in characteristic zero. The homomorphism of
+  coefficient fields need not be continuous for any topologies, so this applies to isomorphisms
+  between `ℂ` and an algebraic closure of `ℚ_ℓ`.
+* `TauCeti.Langlands.LGroup.semisimplePart_of_pointsAction_eq_self` and
+  `TauCeti.Langlands.LGroup.unipotentPart_of_pointsAction_eq_self`: if `w` fixes `g`, then the
+  decomposition of `(g, w)` is given by the Jordan decomposition of the point `g`.
 
 ## References
 
@@ -109,21 +114,6 @@ private theorem exists_toFiniteForm_inl_eq_unipotentPart [PerfectField K] (h : �
   rw [ConstantGroup.semidirectPointsEquivLocallyConstant_right, hs, map_one]
   exact (map_one LocallyConstant.constMonoidHom).symm
 
-/-- The homomorphism from `G(K)` to the points of a finite form is injective. -/
-private theorem toFiniteForm_inl_injective (h : ρ.comp η = σ) :
-    Function.Injective fun u ↦ toFiniteForm h (inl u : LGroup σ K) := by
-  simp only [toFiniteForm_inl]
-  exact BialgHom.mapDomain_injective_of_surjective _
-    (ConstantGroup.action ρ).coordinateInl_surjective
-
-/-- A point of `G` is unipotent exactly when its image in a finite form is. -/
-private theorem isUnipotentPoint_toFiniteForm_inl_iff [PerfectField K] (h : ρ.comp η = σ)
-    {u : WithConv (H →ₐ[k] K)} :
-    IsUnipotentPoint (toFiniteForm h (inl u : LGroup σ K)) ↔ IsUnipotentPoint u := by
-  rw [toFiniteForm_inl, BialgHom.mapDomain_apply]
-  exact isUnipotentPoint_mapDomain_iff_of_surjective _
-    (ConstantGroup.action ρ).coordinateInl_surjective _
-
 /-- A commuting factorization into a semisimple element and a unipotent point of `G` goes to the
 Jordan decomposition in every finite form in which the image of `w` has order nonzero in `K`. -/
 private theorem toFiniteForm_eq_of_commute [PerfectField K] [Finite σ.range] (h : ρ.comp η = σ)
@@ -164,16 +154,18 @@ private theorem exists_isUnipotentPoint_commute_isSemisimple [PerfectField K] {x
 
 open Classical in
 /-- **The unipotent part** of an element `x = (g, w)` of the L-group `G(K) ⋊ W`. It is the unique
-unipotent point `u` of `G` that commutes with `x` and for which `x * u⁻¹` is semisimple. If there is
-no such point, that is, if the order of the automorphism by which `w` acts on `G` is zero in `K`,
-then it is `1` by convention. -/
+unipotent point `u` of `G` that commutes with `x` and for which `x * u⁻¹` is semisimple, if `K` is
+perfect and such a point exists. If there is no such point, then it is `1` by convention. For
+perfect `K` this happens exactly when the order of the automorphism by which `w` acts on `G` is zero
+in `K`. -/
 def unipotentPart (x : LGroup σ K) : WithConv (H →ₐ[k] K) :=
   if h : ∃ u : WithConv (H →ₐ[k] K),
     IsUnipotentPoint u ∧ Commute x (inl u) ∧ IsSemisimple (x * (inl u)⁻¹) then h.choose else 1
 
 /-- **The semisimple part** of an element `x = (g, w)` of the L-group `G(K) ⋊ W`. It is the unique
-semisimple element `s` with `x = s * u = u * s` for a unipotent point `u` of `G`. If the order of
-the automorphism by which `w` acts on `G` is zero in `K`, then it is `x` by convention. -/
+semisimple element `s` with `x = s * u = u * s` for a unipotent point `u` of `G`, if `K` is perfect
+and such a factorization exists. If there is none, then it is `x` by convention. For perfect `K`
+this happens exactly when the order of the automorphism by which `w` acts on `G` is zero in `K`. -/
 def semisimplePart (x : LGroup σ K) : LGroup σ K :=
   x * (inl (unipotentPart x))⁻¹
 
@@ -295,6 +287,12 @@ theorem IsSemisimple.semisimplePart_eq_self {x : LGroup σ K} (hx : IsSemisimple
     semisimplePart x = x := by
   rw [semisimplePart_def, hx.unipotentPart_eq_one, map_one, inv_one, mul_one]
 
+/-- An element is its own semisimple part exactly when it is semisimple, if the order of the
+automorphism by which its component in `W` acts on `G` is nonzero in `K`. -/
+theorem semisimplePart_eq_self_iff {x : LGroup σ K} (hn : (orderOf (σ x.right) : K) ≠ 0) :
+    semisimplePart x = x ↔ IsSemisimple x :=
+  ⟨fun h ↦ h ▸ isSemisimple_semisimplePart_iff.mpr hn, fun h ↦ h.semisimplePart_eq_self⟩
+
 /-- The semisimple part has trivial unipotent part. -/
 @[simp]
 theorem unipotentPart_semisimplePart (x : LGroup σ K) : unipotentPart (semisimplePart x) = 1 := by
@@ -308,39 +306,61 @@ theorem semisimplePart_semisimplePart (x : LGroup σ K) :
     semisimplePart (semisimplePart x) = semisimplePart x := by
   rw [semisimplePart_def, unipotentPart_semisimplePart, map_one, inv_one, mul_one]
 
-/-! ### Elements that act trivially, and finite forms -/
+/-! ### Elements that fix a point, and finite forms -/
 
-/-- If `w` acts trivially on `G`, then the Jordan decomposition of the point `g` gives a
-factorization of `(g, w)` as in the definition of the semisimple and the unipotent part. -/
-private theorem semisimplePart_unipotentPart_of_map_right_eq_one {x : LGroup σ K}
-    (hx : σ x.right = 1) :
+/-- If `w` fixes `g`, then the Jordan decomposition of the point `g` gives a factorization of
+`(g, w)` as in the definition of the semisimple and the unipotent part. -/
+private theorem semisimplePart_unipotentPart_of_pointsAction_eq_self {x : LGroup σ K}
+    (hn : (orderOf (σ x.right) : K) ≠ 0) (hx : pointsAction σ K x.right x.left = x.left) :
     semisimplePart x = ⟨Point.semisimplePart k H K x.left, x.right⟩ ∧
       unipotentPart x = Point.unipotentPart k H K x.left := by
   let s : LGroup σ K := ⟨Point.semisimplePart k H K x.left, x.right⟩
   let u := Point.unipotentPart k H K x.left
-  have hw (g : WithConv (H →ₐ[k] K)) : pointsAction σ K x.right g = g := by
-    simp [pointsAction_apply, hx]
+  -- By naturality of the Jordan decomposition, `w` also fixes the two parts of `g`.
+  rw [pointsAction_apply] at hx
+  have hws : pointsAction σ K x.right s.left = s.left := by
+    rw [pointsAction_apply, ← Point.semisimplePart_mapDomain, hx]
+  have hwu : pointsAction σ K x.right u = u := by
+    rw [pointsAction_apply, ← Point.unipotentPart_mapDomain, hx]
   have hc := Point.commute_semisimplePart_unipotentPart k H K x.left
   have hs : IsSemisimple s :=
-    (isSemisimple_iff_of_map_right_eq_one (x := s) hx).mpr (isSemisimplePoint_semisimplePart _)
+    (isSemisimple_iff_of_pointsAction_eq_self (x := s) hn hws).mpr
+      (isSemisimplePoint_semisimplePart _)
   have hu : IsUnipotentPoint u := Point.isUnipotentPoint_unipotentPart k H K _
   have hsu : Commute s (inl u) :=
-    SemidirectProduct.ext (by simpa [s, u, hw] using hc.eq) (by simp [s])
-  have hx' : s * inl u = x := SemidirectProduct.ext (by simp [s, u, hw]) (by simp [s])
+    SemidirectProduct.ext (by simpa only [s, mul_left, left_inl, right_inl, map_one,
+      MulAut.one_apply, hwu] using hc.eq) (by simp [s])
+  have hx' : s * inl u = x := SemidirectProduct.ext (by simp [s, hwu, u]) (by simp [s])
   rw [← hx']
   exact ⟨by rw [semisimplePart_mul_inl hs hu hsu, hx'], by
     rw [unipotentPart_mul_inl hs hu hsu, hx']⟩
 
+/-- **The unipotent part over a fixed point.** If `w` fixes the point `g`, then the unipotent part
+of `(g, w)` is that of `g`, provided that the order of the automorphism by which `w` acts on `G` is
+nonzero in `K`. -/
+theorem unipotentPart_of_pointsAction_eq_self {x : LGroup σ K}
+    (hn : (orderOf (σ x.right) : K) ≠ 0) (hx : pointsAction σ K x.right x.left = x.left) :
+    unipotentPart x = Point.unipotentPart k H K x.left :=
+  (semisimplePart_unipotentPart_of_pointsAction_eq_self hn hx).2
+
+/-- **The semisimple part over a fixed point.** If `w` fixes the point `g`, then the semisimple part
+of `(g, w)` is `(s, w)` for the semisimple part `s` of `g`, provided that the order of the
+automorphism by which `w` acts on `G` is nonzero in `K`. -/
+theorem semisimplePart_of_pointsAction_eq_self {x : LGroup σ K}
+    (hn : (orderOf (σ x.right) : K) ≠ 0) (hx : pointsAction σ K x.right x.left = x.left) :
+    semisimplePart x = ⟨Point.semisimplePart k H K x.left, x.right⟩ :=
+  (semisimplePart_unipotentPart_of_pointsAction_eq_self hn hx).1
+
 /-- If `w` acts trivially on `G`, then the unipotent part of `(g, w)` is that of the point `g`. -/
 theorem unipotentPart_of_map_right_eq_one {x : LGroup σ K} (hx : σ x.right = 1) :
     unipotentPart x = Point.unipotentPart k H K x.left :=
-  (semisimplePart_unipotentPart_of_map_right_eq_one hx).2
+  unipotentPart_of_pointsAction_eq_self (by simp [hx]) (by simp [pointsAction_apply, hx])
 
 /-- If `w` acts trivially on `G`, then the semisimple part of `(g, w)` is `(s, w)` for the
 semisimple part `s` of the point `g`. -/
 theorem semisimplePart_of_map_right_eq_one {x : LGroup σ K} (hx : σ x.right = 1) :
     semisimplePart x = ⟨Point.semisimplePart k H K x.left, x.right⟩ :=
-  (semisimplePart_unipotentPart_of_map_right_eq_one hx).1
+  semisimplePart_of_pointsAction_eq_self (by simp [hx]) (by simp [pointsAction_apply, hx])
 
 /-- The unipotent part of a point of `G` in the L-group is its unipotent part in `G`. -/
 @[simp]
@@ -362,34 +382,31 @@ variable {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : W →* Q} (
 
 include hn
 
-include h in
-omit [Finite Q] [Finite σ.range] [PerfectField K] in
-/-- If the order of the image of `w` in `Q` is nonzero in `K`, then so is the order of the
-automorphism by which `w` acts. -/
-private theorem natCast_orderOf_apply_right_ne_zero : (orderOf (σ x.right) : K) ≠ 0 := by
-  obtain ⟨m, hm⟩ : orderOf (σ x.right) ∣ orderOf (η x.right) := by
-    rw [← DFunLike.congr_fun h x.right]
-    exact orderOf_map_dvd ρ _
-  exact fun h0 ↦ hn (by rw [hm, Nat.cast_mul, h0, zero_mul])
+/-- The factorization goes to the Jordan decomposition in the finite form. -/
+private theorem toFiniteForm_semisimplePart_unipotentPart :
+    toFiniteForm h (semisimplePart x) = Point.semisimplePart k _ K (toFiniteForm h x) ∧
+      toFiniteForm h (inl (unipotentPart x)) = Point.unipotentPart k _ K (toFiniteForm h x) := by
+  -- The order of the automorphism by which `w` acts divides that of the image of `w` in `Q`.
+  have hσ : (orderOf (σ x.right) : K) ≠ 0 := ne_zero_of_dvd_ne_zero hn <| Nat.cast_dvd_cast <|
+    DFunLike.congr_fun h x.right ▸ orderOf_map_dvd ρ (η x.right)
+  simpa using toFiniteForm_eq_of_commute h (by simpa using hn)
+    (isSemisimple_semisimplePart_iff.mpr hσ) (isUnipotentPoint_unipotentPart x)
+    (commute_semisimplePart_inl_unipotentPart x)
 
 /-- **The semisimple part in a finite form.** Let the action of `W` factor through a finite group
 `Q`, and let the order of the image of `w` in `Q` be nonzero in `K`, for example in characteristic
 zero. Then the semisimple part of `(g, w)` goes to the semisimple part of its image in the affine
 group `G ⋊ Q`. So it does not depend on `Q`. -/
 theorem toFiniteForm_semisimplePart :
-    toFiniteForm h (semisimplePart x) = Point.semisimplePart k _ K (toFiniteForm h x) := by
-  simpa using (toFiniteForm_eq_of_commute h (by simpa using hn)
-    (isSemisimple_semisimplePart_iff.mpr (natCast_orderOf_apply_right_ne_zero h hn))
-    (isUnipotentPoint_unipotentPart x) (commute_semisimplePart_inl_unipotentPart x)).1
+    toFiniteForm h (semisimplePart x) = Point.semisimplePart k _ K (toFiniteForm h x) :=
+  (toFiniteForm_semisimplePart_unipotentPart h hn).1
 
 /-- **The unipotent part in a finite form.** Under the assumptions of
 `TauCeti.Langlands.LGroup.toFiniteForm_semisimplePart`, the unipotent part of `(g, w)` goes to the
 unipotent part of its image in the affine group `G ⋊ Q`. -/
 theorem toFiniteForm_inl_unipotentPart :
-    toFiniteForm h (inl (unipotentPart x)) = Point.unipotentPart k _ K (toFiniteForm h x) := by
-  simpa using (toFiniteForm_eq_of_commute h (by simpa using hn)
-    (isSemisimple_semisimplePart_iff.mpr (natCast_orderOf_apply_right_ne_zero h hn))
-    (isUnipotentPoint_unipotentPart x) (commute_semisimplePart_inl_unipotentPart x)).2
+    toFiniteForm h (inl (unipotentPart x)) = Point.unipotentPart k _ K (toFiniteForm h x) :=
+  (toFiniteForm_semisimplePart_unipotentPart h hn).2
 
 end FiniteForm
 

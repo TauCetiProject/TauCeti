@@ -15,8 +15,8 @@ Let a group `W` act on an affine group `G` through a finite quotient, and let `K
 field. Elements of the L-group `G(K) ⋊ W` are considered up to conjugation by `G(K)`. Taking the
 semisimple part (`TauCeti.Langlands.LGroup.semisimplePart`) commutes with conjugation, so it induces
 a map on classes. In characteristic zero this map is a retraction of the set of all classes onto the
-set of semisimple classes. It preserves the component in `W`, and it is compatible with
-homomorphisms of L-groups and with a change of the coefficient field.
+set of semisimple classes, and it is compatible with homomorphisms of L-groups. Over every perfect
+field it preserves the component in `W` and is compatible with a change of the coefficient field.
 
 ## Main definitions
 
@@ -24,13 +24,17 @@ homomorphisms of L-groups and with a change of the coefficient field.
 
 ## Main results
 
-* `TauCeti.Langlands.LGroup.ConjClass.isSemisimple_semisimplePart` and
-  `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple.semisimplePart_eq_self`: the semisimple part of a
-  class is semisimple, and a semisimple class is its own semisimple part.
-* `TauCeti.Langlands.LGroup.ConjClass.semisimplePart_map`,
-  `TauCeti.Langlands.LGroup.ConjClass.semisimplePart_mapValue` and
-  `TauCeti.Langlands.LGroup.ConjClass.semisimplePart_baseChange`: compatibility with homomorphisms
-  of L-groups, with a change of the coefficient field and with base change.
+* `TauCeti.Langlands.LGroup.ConjClass.isSemisimple_semisimplePart_iff`: the semisimple part of a
+  class over `w` is semisimple exactly when `w` acts on `G` with order nonzero in `K`.
+* `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple.semisimplePart_eq_self` and
+  `TauCeti.Langlands.LGroup.ConjClass.semisimplePart_eq_self_iff`: a semisimple class is its own
+  semisimple part, and the converse holds if `w` acts on `G` with order nonzero in `K`.
+* `TauCeti.Langlands.LGroup.ConjClass.semisimplePart_map`: compatibility with homomorphisms of
+  L-groups, if the components in `W` and `W'` act with orders nonzero in `K`, for example in
+  characteristic zero.
+* `TauCeti.Langlands.LGroup.ConjClass.semisimplePart_mapValue` and
+  `TauCeti.Langlands.LGroup.ConjClass.semisimplePart_baseChange`: compatibility with a change of the
+  coefficient field and with base change.
 
 ## References
 
@@ -85,6 +89,12 @@ theorem IsSemisimple.semisimplePart_eq_self {c : ConjClass σ K} (hc : c.IsSemis
     c.semisimplePart = c := by
   induction c using InlConjClasses.ind with | h x =>
   rw [semisimplePart_mk, (isSemisimple_mk.mp hc).semisimplePart_eq_self]
+
+/-- A class over `w` is its own semisimple part exactly when it is semisimple, if `w` acts on `G`
+with order nonzero in `K`. -/
+theorem semisimplePart_eq_self_iff {c : ConjClass σ K} (hn : (orderOf (σ c.right) : K) ≠ 0) :
+    c.semisimplePart = c ↔ c.IsSemisimple :=
+  ⟨fun h ↦ h ▸ isSemisimple_semisimplePart_iff.mpr hn, fun h ↦ h.semisimplePart_eq_self⟩
 
 /-- Taking the semisimple part of a class is idempotent. -/
 @[simp]

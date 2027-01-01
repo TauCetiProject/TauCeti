@@ -22,9 +22,11 @@ class of the semisimple part of `(b γ, η γ)` under conjugation by `G(K)`.
 The main example is a parameter that is unramified at a place `v`. Then `Γ` is the Weil group of the
 local field at `v`, and `W` is its quotient by the inertia group, on which the crossed cocycle is
 trivial. For a lift `γ` of Frobenius the semisimple class does not depend on the lift. It is the
-semisimple class of the parameter at `v`, and lies in the coset of Frobenius in `G(K) ⋊ W`. For
-`ℓ`-adic parameters it is not known in general that the value at Frobenius is itself semisimple, so
-the semisimple part has to be taken.
+semisimple class of the parameter at `v`, and lies in the coset of Frobenius in `G(K) ⋊ W`. The
+value of a parameter at Frobenius need not be semisimple, so the semisimple part has to be taken.
+For example, if `W` acts trivially on `GL₂` and `ν` is a homomorphism from `W` to the additive group
+of `K`, then the value of the parameter `w ↦ (!![1, ν w; 0, 1], w)` is semisimple only if `ν w = 0`
+(`TauCeti.Langlands.LGroup.isSemisimple_unipotentCocycle_iff`).
 
 ## Main definitions
 
@@ -42,8 +44,12 @@ the semisimple part has to be taken.
   coefficient field, which need not be continuous.
 * `TauCeti.CrossedCocycle.semisimpleClass_eq_semisimpleClass_iff_charpoly`: for `GL_n` the class is
   determined by the characteristic polynomial and the image in `W`.
-* `TauCeti.CrossedCocycle.semisimpleClass_unipotentCocycle`: a unipotent parameter has the
-  semisimple classes of the trivial parameter.
+* `TauCeti.CrossedCocycle.semisimpleClass_eq_mk_inr`: if `b γ` is unipotent and fixed by `η γ`, and
+  `η γ` acts on `G` with order nonzero in `K`, then the semisimple class at `γ` is that of the
+  trivial parameter.
+* `TauCeti.CrossedCocycle.semisimpleClass_unipotentCocycle`: if `W` acts trivially on `G`, then a
+  parameter that factors through a homomorphism `𝔾ₐ → G` has the semisimple classes of the trivial
+  parameter.
 
 ## References
 
@@ -85,6 +91,13 @@ theorem semisimpleClass_def (γ : Γ) :
 theorem right_semisimpleClass (γ : Γ) : (b.semisimpleClass γ).right = η γ := by
   simp [semisimpleClass_def]
 
+/-- The semisimple class at `γ` is semisimple exactly when `η γ` acts on `G` with order nonzero in
+`K`. -/
+theorem isSemisimple_semisimpleClass_iff {γ : Γ} :
+    (b.semisimpleClass γ).IsSemisimple ↔ (orderOf (σ (η γ)) : K) ≠ 0 := by
+  rw [semisimpleClass_def, LGroup.ConjClass.isSemisimple_semisimplePart_iff,
+    InlConjClasses.right_mk, right_toSemidirectHom]
+
 /-- The semisimple class is semisimple, if the order of `σ(W)` is nonzero in `K`, for example in
 characteristic zero. -/
 @[simp]
@@ -98,6 +111,17 @@ theorem semisimpleClass_eq_mk {γ : Γ}
     (h : LGroup.IsSemisimple (b.toSemidirectHom γ : LGroup σ K)) :
     b.semisimpleClass γ = .mk (b.toSemidirectHom γ) :=
   (LGroup.ConjClass.isSemisimple_mk.mpr h).semisimplePart_eq_self
+
+/-- **Unipotent values.** If the value `b γ` is a unipotent point of `G` that is fixed by `η γ`, and
+`η γ` acts on `G` with order nonzero in `K`, then the semisimple class at `γ` is the class of
+`(1, η γ)`, as for the trivial parameter. -/
+theorem semisimpleClass_eq_mk_inr {γ : Γ} (hn : (orderOf (σ (η γ)) : K) ≠ 0)
+    (hγ : pointsAction σ K (η γ) (b γ) = b γ) (hu : HopfAlgebra.IsUnipotentPoint (b γ)) :
+    b.semisimpleClass γ = .mk (inr (η γ)) := by
+  rw [semisimpleClass_def, LGroup.ConjClass.semisimplePart_mk, toSemidirectHom_apply,
+    LGroup.semisimplePart_of_pointsAction_eq_self (x := ⟨b γ, η γ⟩) hn hγ,
+    HopfAlgebra.Point.semisimplePart_eq_one_of_isUnipotent k H K hu, mk_eq_inl_mul_inr,
+    _root_.map_one, one_mul]
 
 /-- **Equivalent parameters have the same semisimple classes.** -/
 @[simp]
@@ -176,12 +200,8 @@ end GeneralLinear
 group this is the parameter `w ↦ (!![1, ν w; 0, 1], w)`. -/
 theorem semisimpleClass_unipotentCocycle (hσ : σ = 1)
     (φ : H ⟶ AdditiveGroup.coordinateHopfAlgebra k) (ν : W →* Multiplicative K) (w : W) :
-    semisimpleClass (σ := σ) (η := .id W) (LGroup.unipotentCocycle hσ φ ν) w = .mk (inr w) := by
-  have hw : σ w = 1 := by simp [hσ]
-  have hu := (HopfAlgebra.Point.isUnipotentPoint_iff_semisimplePart_eq_one k H K _).mp
+    semisimpleClass (σ := σ) (η := .id W) (LGroup.unipotentCocycle hσ φ ν) w = .mk (inr w) :=
+  semisimpleClass_eq_mk_inr (η := .id W) _ (by simp [hσ]) (by simp [hσ])
     (LGroup.isUnipotentPoint_unipotentCocycle hσ φ ν w)
-  rw [semisimpleClass_def, LGroup.ConjClass.semisimplePart_mk, toSemidirectHom_apply,
-    MonoidHom.id_apply, LGroup.semisimplePart_of_map_right_eq_one hw, hu]
-  exact congrArg _ (SemidirectProduct.ext (by simp) (by simp))
 
 end TauCeti.CrossedCocycle
