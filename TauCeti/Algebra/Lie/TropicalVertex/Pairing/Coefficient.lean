@@ -62,7 +62,7 @@ theorem mapDomainAddSubmonoidAlgHom_charTwistAlgHom_mapRingHom_action [Decidable
     mapDomainAddSubmonoidAlgHom R' P.degreeMap.toAddMonoidHom hT
         (charTwistAlgHom χ (mapRingHom Q φ (action d ρ Q hQ x.val a))) =
       action e ρ' Q' hQ'
-        (liftAddHom P.degreeMap
+        (mapAddHom P.degreeMap
           (P.coeffCharacter φ (χ.comp (AddSubmonoid.inclusion hQ).toMultiplicative)) x)
         (mapDomainAddSubmonoidAlgHom R' P.degreeMap.toAddMonoidHom hT
           (charTwistAlgHom χ (mapRingHom Q φ a))) := by
@@ -70,7 +70,7 @@ theorem mapDomainAddSubmonoidAlgHom_charTwistAlgHom_mapRingHom_action [Decidable
   | zero => simp
   | add x y hx hy => simp [hx, hy]
   | single n m =>
-    rw [coe_restrictedSingle, liftAddHom_restrictedSingle]
+    rw [coe_restrictedSingle, mapAddHom_restrictedSingle]
     by_cases hn : n ∈ d.monoid
     swap
     · simp [restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U (Or.inl hn) m]
@@ -101,7 +101,7 @@ theorem mapDomainAddSubmonoidAlgHom_action [DecidableEq Γ]
       action e ρ' Q' hQ' (P.gradedLieHom x)
         (mapDomainAddSubmonoidAlgHom R P.degreeMap.toAddMonoidHom hT a) := by
   simpa only [mapRingHom_id, charTwistAlgHom_one, MonoidHom.one_comp, RingHom.id_apply,
-    AlgHom.id_apply, liftAddHom_coeffCharacter_id_one] using
+    AlgHom.id_apply, mapAddHom_coeffCharacter_id_one] using
     P.mapDomainAddSubmonoidAlgHom_charTwistAlgHom_mapRingHom_action hT hQ hQ' (RingHom.id R) 1
       heval x a
 

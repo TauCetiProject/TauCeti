@@ -21,7 +21,7 @@ over `ℚ`, between the rational scalar restrictions of the two gradings. Its in
 completed BCH groups is `TauCeti.GradedLieHom.completedMap`, a homomorphism into the tropical
 vertex group over `R'`.
 
-Its underlying additive map is the map `TauCeti.TropicalVertex.liftAddHom` of the transported
+Its underlying additive map is the map `TauCeti.TropicalVertex.mapAddHom` of the transported
 characters along the degree map, which also underlies `TauCeti.TropicalPairing.gradedLieHom`. For
 `φ` the identity and `χ` trivial, the coefficient map is the map
 `TauCeti.TropicalPairing.gradedLieHom` of the pairing.
@@ -65,11 +65,6 @@ private theorem twist_of_mem {n : Γ} (hn : n ∈ d.monoid) :
     twist d χ n = χ (.ofAdd ⟨n, hn⟩) := by
   simp [twist, hn]
 
-private theorem twist_add {n j : Γ} (hn : n ∈ d.monoid) (hj : j ∈ d.monoid) :
-    twist d χ (n + j) = twist d χ n * twist d χ j := by
-  rw [twist_of_mem χ hn, twist_of_mem χ hj, twist_of_mem χ (d.monoid.add_mem hn hj), ← map_mul,
-    ← ofAdd_add, AddSubmonoid.mk_add_mk]
-
 /-- The character of a transported field: the image character of the pairing, pushed forward
 along `φ` and scaled by `χ`. -/
 def coeffCharacter (n : Γ) :
@@ -101,28 +96,28 @@ private theorem coeffCharacter_bracketCharacter {n j : Γ} (hn : n ∈ d.monoid)
     coe_coeffCharacter P φ χ hj]
   rw [P.characterMap_bracketCharacter hn hj ((mem_restrictedCharacters d ρ U).mp m.property)
     ((mem_restrictedCharacters d ρ U).mp a.property)]
-  ext v
-  simp only [bracketCharacter_apply, AddMonoidHom.smul_apply, AddMonoidHom.comp_apply,
-    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, smul_eq_mul, map_sub, map_mul]
-  rw [← twist_of_mem χ hn, ← twist_of_mem χ hj, ← twist_of_mem χ (d.monoid.add_mem hn hj),
-    twist_add χ hn hj]
-  ring
+  rw [bracketCharacter_smul_smul, bracketCharacter_ringHom_comp, ← map_mul, ← ofAdd_add,
+    AddSubmonoid.mk_add_mk]
 
-/-- With the identity ring map and the trivial character, the lifted map of transported
+/-- With the identity ring map and the trivial character, the transported character is the image
+character of the pairing. -/
+@[simp]
+theorem coeffCharacter_id_one (n : Γ) :
+    P.coeffCharacter (RingHom.id R) 1 n = (P.mapCharacter n).toAddMonoidHom := by
+  ext m : 1
+  by_cases hn : n ∈ d.monoid
+  · apply Subtype.ext
+    rw [coe_coeffCharacter _ _ _ hn]
+    ext
+    simp
+  · simp [restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U (Or.inl hn) m]
+
+/-- With the identity ring map and the trivial character, the map of fields of the transported
 characters is the map of the pairing. -/
-theorem liftAddHom_coeffCharacter_id_one [DecidableEq Γ] (x : characterSubalgebra d ρ U) :
-    liftAddHom P.degreeMap (P.coeffCharacter (RingHom.id R) 1) x = P.gradedLieHom x := by
-  induction x using characterSubalgebra_induction_on with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single n m =>
-    rw [liftAddHom_restrictedSingle, gradedLieHom_restrictedSingle]
-    by_cases hn : n ∈ d.monoid
-    · refine single_congr (R := R) e ρ' rfl ?_
-      rw [coe_coeffCharacter _ _ _ hn]
-      ext
-      simp
-    · simp [restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U (Or.inl hn) m]
+@[simp]
+theorem mapAddHom_coeffCharacter_id_one [DecidableEq Γ] (x : characterSubalgebra d ρ U) :
+    mapAddHom P.degreeMap (P.coeffCharacter (RingHom.id R) 1) x = P.gradedLieHom x := by
+  rw [gradedLieHom_apply, funext P.coeffCharacter_id_one]
 
 end Characters
 
@@ -138,27 +133,27 @@ def coeffMap :
     GradedLieHom P.degreeMap (fun n ↦ (restrictedGrading d ρ U n).restrictScalars ℚ)
       (fun n ↦ (grading (R := R') e ρ' n).restrictScalars ℚ) where
   toLieHom :=
-    { (liftAddHom P.degreeMap (P.coeffCharacter φ χ)).toRatLinearMap with
+    { (mapAddHom P.degreeMap (P.coeffCharacter φ χ)).toRatLinearMap with
       map_lie' := fun {x y} ↦ by
         simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, AddMonoidHom.coe_toRatLinearMap]
-        exact liftAddHom_lie _ _ (fun hn hj ↦ P.coeffCharacter_bracketCharacter φ χ hn hj) x y }
+        exact mapAddHom_lie _ _ (fun hn hj ↦ P.coeffCharacter_bracketCharacter φ χ hn hj) x y }
   map_mem {n x} hx := by
     obtain ⟨m, rfl⟩ :=
       (mem_restrictedGrading_iff d ρ U).mp ((Submodule.restrictScalars_mem ℚ _ _).mp hx)
     rw [Submodule.restrictScalars_mem, LieHom.coe_mk, AddHom.toFun_eq_coe,
-      LinearMap.coe_toAddHom, AddMonoidHom.coe_toRatLinearMap, liftAddHom_restrictedSingle]
+      LinearMap.coe_toAddHom, AddMonoidHom.coe_toRatLinearMap, mapAddHom_restrictedSingle]
     exact single_mem_grading _ _
 
-/-- The coefficient map is the lifted map of the transported characters. -/
+/-- The coefficient map is the map of fields of the transported characters. -/
 theorem coeffMap_apply (x : characterSubalgebra d ρ U) :
-    P.coeffMap φ χ x = liftAddHom P.degreeMap (P.coeffCharacter φ χ) x := (rfl)
+    P.coeffMap φ χ x = mapAddHom P.degreeMap (P.coeffCharacter φ χ) x := (rfl)
 
 /-- A single field maps to the field of the image degree and the transported character. -/
 @[simp]
 theorem coeffMap_restrictedSingle (n : Γ) (m : restrictedCharacters d ρ U n) :
     P.coeffMap φ χ (restrictedSingle d ρ U n m) =
       single e ρ' (P.degreeMap n) (P.coeffCharacter φ χ n m) := by
-  rw [coeffMap_apply, liftAddHom_restrictedSingle]
+  rw [coeffMap_apply, mapAddHom_restrictedSingle]
 
 /-- With the identity ring map and the trivial character, the coefficient map is the map of the
 pairing. -/
@@ -166,6 +161,6 @@ pairing. -/
 theorem coeffMap_id_one : P.coeffMap (RingHom.id R) 1 = P.gradedLieHom.restrictScalars ℚ := by
   refine GradedLieHom.ext fun x ↦ ?_
   rw [coeffMap_apply, GradedLieHom.restrictScalars_apply (R := ℚ),
-    liftAddHom_coeffCharacter_id_one]
+    mapAddHom_coeffCharacter_id_one]
 
 end TauCeti.TropicalPairing
