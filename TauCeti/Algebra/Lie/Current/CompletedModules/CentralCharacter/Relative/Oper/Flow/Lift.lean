@@ -41,6 +41,9 @@ derivations are attached to differentials and not only to gauge transformations,
 
 * `TauCeti.CurrentAlgebra.firstOrderCharacter_isomonodromyOperCharacter`: the derivation `D_ξ` moves
   the central character along the flow of `ξ`.
+* `TauCeti.CurrentAlgebra.firstOrderCharacter_lie_isomonodromyOperCharacter` and
+  `TauCeti.CurrentAlgebra.firstOrderCharacter_completedKoszulBracket`: the derivations `⁅D_ξ, D_η⁆`
+  and `D_⟦ξ, η⟧` move the central character along the commutator path of the flows of `ξ` and `η`.
 
 ## References
 
@@ -97,7 +100,9 @@ abbrev operFlowCharacter (p : SugawaraOperFlowGroupoid a he) :
 theorem operFlowCharacter_eq (p : SugawaraOperFlowGroupoid a he) :
     operFlowCharacter hΦ hΦs h he p =
       specialLinearTwoOperCharacter h ((OperFlowGroupoid.objEquiv _ he).symm p) :=
-  congrArg (specialLinearTwoOperCharacter h) (Equiv.symm_apply_apply _ _)
+  -- The functor to the isomonodromy groupoid sends `p` to the oper with its coordinate, by
+  -- definition.
+  isomonodromyOperCharacter_objEquiv hΦ hΦs h _
 
 variable [Invertible (2 : K)]
 
@@ -112,10 +117,43 @@ theorem firstOrderCharacter_isomonodromyOperCharacter (ξ : CompletedDifferentia
           (isomonodromyOperCharacter hΦ hΦs h (IsomonodromyGroupoid.objEquiv _ _ x)) =
       isomonodromyOperCharacter hΦ hΦs h (IsomonodromyGroupoid.objEquiv _ _ y) := by
   subst hxy
-  rw [isomonodromyOperCharacter, isomonodromyOperCharacter, Equiv.symm_apply_apply,
-    Equiv.symm_apply_apply]
+  rw [isomonodromyOperCharacter_objEquiv, isomonodromyOperCharacter_objEquiv]
   exact firstOrderCharacter_operCentralCharacter_eq_operFlow h _ he
     (sugawaraOuterDerivationHom_ofCompletedDifferential hΦ hΦs h ξ).symm x
+
+local notation "c" => -(6 / (a * Module.finrank K
+  (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2)))))
+local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
+local notation "D₀" => completedLevelDividedDerivation (continuous_sugawaraOperHom hΦ hΦs h)
+  (tendsto_sugawaraOperLift hΦ hΦs h)
+local notation "⟦" ξ ", " η "⟧" => PoissonBracket.completedKoszulBracket
+  (c • completedOperPoisson K) (continuous_smul_completedOperPoisson K c) ξ η
+local notation "χ_" => isomonodromyOperCharacter hΦ hΦs h
+
+/-- **The derivation `⁅D_ξ, D_η⁆` moves the central character along the commutator path**: for the
+scalar `e f` it carries the character of `p` to that of the endpoint of the four flows. -/
+theorem firstOrderCharacter_lie_isomonodromyOperCharacter {f : S} (hf : f * f = 0)
+    (ξ η : CompletedDifferential Unit K) (p : S⸨X⸩) :
+    (restrictCenter K Û ⁅(D₀ ξ : derivationLieAlgebra K Û), (D₀ η : derivationLieAlgebra K Û)⁆
+      ).firstOrderCharacter (e * f) (by rw [mul_mul_mul_comm, he, zero_mul])
+        (χ_ (IsomonodromyGroupoid.objEquiv _ _ p)) =
+      χ_ (IsomonodromyGroupoid.objEquiv _ _
+        (operFlow c f (-η) (operFlow c e (-ξ) (operFlow c f η (operFlow c e ξ p))))) := by
+  rw [isomonodromyOperCharacter_objEquiv, isomonodromyOperCharacter_objEquiv]
+  exact firstOrderCharacter_lie_operCentralCharacter h _ he hf
+    (sugawaraOuterDerivationHom_ofCompletedDifferential hΦ hΦs h ξ).symm
+    (sugawaraOuterDerivationHom_ofCompletedDifferential hΦ hΦs h η).symm p
+
+/-- The derivation `D_⟦ξ, η⟧` moves the central character along the commutator path of `ξ` and `η`,
+as `⁅D_ξ, D_η⁆` does. -/
+theorem firstOrderCharacter_completedKoszulBracket {f : S} (hf : f * f = 0)
+    (ξ η : CompletedDifferential Unit K) (p : S⸨X⸩) :
+    (restrictCenter K Û (D₀ ⟦ξ, η⟧)).firstOrderCharacter (e * f)
+        (by rw [mul_mul_mul_comm, he, zero_mul]) (χ_ (IsomonodromyGroupoid.objEquiv _ _ p)) =
+      χ_ (IsomonodromyGroupoid.objEquiv _ _
+        (operFlow c f (-η) (operFlow c e (-ξ) (operFlow c f η (operFlow c e ξ p))))) :=
+  firstOrderCharacter_isomonodromyOperCharacter hΦ hΦs h _ _
+    (operFlow_commutator ξ η p he hf _).symm
 
 variable [Module.Finite K S]
 

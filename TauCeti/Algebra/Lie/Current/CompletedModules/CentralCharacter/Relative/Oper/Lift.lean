@@ -136,6 +136,13 @@ abbrev isomonodromyOperCharacter {S : Type v} [CommRing S] [Algebra K S]
     Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] S :=
   specialLinearTwoOperCharacter h ((IsomonodromyGroupoid.objEquiv _ _).symm p)
 
+/-- The central character of the oper with coordinate `x` is `χ_x`. -/
+@[simp]
+theorem isomonodromyOperCharacter_objEquiv {S : Type v} [CommRing S] [Algebra K S] (x : S⸨X⸩) :
+    isomonodromyOperCharacter hΦ hΦs h (IsomonodromyGroupoid.objEquiv _ _ x) =
+      specialLinearTwoOperCharacter h x := by
+  rw [isomonodromyOperCharacter, Equiv.symm_apply_apply]
+
 /-- **The central characters of families of opers over Artinian coefficients**: the character
 `χ_q : Z → R` of the critical center, for the coordinate `q ∈ R⸨X⸩` of the family `p`. -/
 -- Exposed so that the prescribed fibers over a given `R` are, by definition, the categories
@@ -149,7 +156,7 @@ abbrev isomonodromyOperCharacter {S : Type v} [CommRing S] [Algebra K S]
 theorem artinianOperCharacter_artinianOper {R : ArtinLocalAlg K K}
     (q : ((ArtinLocalAlg.forget K K).obj R)⸨X⸩) :
     artinianOperCharacter hΦ hΦs h R (artinianOper q) = specialLinearTwoOperCharacter h q := by
-  rw [artinianOperCharacter, isomonodromyOperCharacter, Equiv.symm_apply_apply]
+  rw [artinianOperCharacter, isomonodromyOperCharacter_objEquiv]
 
 /-- The central characters of families of opers are compatible with maps of coefficients. -/
 theorem map_comp_artinianOperCharacter {R S : ArtinLocalAlg K K} (f : R ⟶ S)

@@ -108,23 +108,6 @@ local notation "χ_" => isomonodromyOperCharacter hΦ hΦs h
 variable (φ : FlowComparison M he) (ψ : FlowComparison M hf) (ξ η : CompletedDifferential Unit K)
   (p : S⸨X⸩)
 
-omit [Module.Finite K S] in
-variable (hΦ hΦs h) in
-/-- **The derivation `⁅D_ξ, D_η⁆` moves the central character along the commutator path**: for the
-scalar `e f` it carries the character of `p` to that of the endpoint of the four flows. -/
-theorem firstOrderCharacter_lie_isomonodromyOperCharacter (he : e * e = 0) (hf : f * f = 0)
-    (ξ η : CompletedDifferential Unit K) (p : S⸨X⸩) :
-    (restrictCenter K Û ⁅(D₀ ξ : derivationLieAlgebra K Û), (D₀ η : derivationLieAlgebra K Û)⁆
-      ).firstOrderCharacter (e * f) (by rw [mul_mul_mul_comm, he, zero_mul])
-        (χ_ (IsomonodromyGroupoid.objEquiv _ _ p)) =
-      χ_ (IsomonodromyGroupoid.objEquiv _ _
-        (operFlow c f (-η) (operFlow c e (-ξ) (operFlow c f η (operFlow c e ξ p))))) := by
-  rw [isomonodromyOperCharacter, isomonodromyOperCharacter, Equiv.symm_apply_apply,
-    Equiv.symm_apply_apply]
-  exact firstOrderCharacter_lie_operCentralCharacter h _ he hf
-    (sugawaraOuterDerivationHom_ofCompletedDifferential hΦ hΦs h ξ).symm
-    (sugawaraOuterDerivationHom_ofCompletedDifferential hΦ hΦs h η).symm p
-
 /-- **Transport of the lift along the commutator path is mixed transport.** Let `g` be the composite
 of the gauge transformations of the flows of `ξ`, `η`, `-ξ` and `-η`, for the scalars `e` and `f` in
 turn. First-order comparisons at `e` and at `f` identify the transport of the lift along `g` with
@@ -186,19 +169,6 @@ section Bracket
 
 variable {hef : e * f * (e * f) = 0} (ω : FlowComparison M hef)
 
-variable (hΦ hΦs h) in
-omit [Module.Finite K S] in
-/-- The derivation `D_⟦ξ, η⟧` moves the central character along the commutator path of `ξ` and `η`,
-as `⁅D_ξ, D_η⁆` does. -/
-theorem firstOrderCharacter_completedKoszulBracket (he : e * e = 0) (hf : f * f = 0)
-    (ξ η : CompletedDifferential Unit K) (p : S⸨X⸩) :
-    (restrictCenter K Û (D₀ ⟦ξ, η⟧)).firstOrderCharacter (e * f)
-        (by rw [mul_mul_mul_comm, he, zero_mul]) (χ_ (IsomonodromyGroupoid.objEquiv _ _ p)) =
-      χ_ (IsomonodromyGroupoid.objEquiv _ _
-        (operFlow c f (-η) (operFlow c e (-ξ) (operFlow c f η (operFlow c e ξ p))))) :=
-  firstOrderCharacter_isomonodromyOperCharacter hΦ hΦs h _ _
-    (operFlow_commutator ξ η p he hf _).symm
-
 /-- **The compositor of the bracket given by a lift.** The gauge transformation of the flow of
 `⟦ξ, η⟧` for the scalar `e f` is that of the commutator path of `ξ` and `η`. So first-order
 comparisons at `e`, `f` and `e f` give an isomorphism from the transport `T(⟦ξ, η⟧)`, restriction of
@@ -259,6 +229,18 @@ def IsBracketCompatible (w : CompletedDifferential Unit K → CompletedDifferent
 
 variable {φ ψ ω}
 
+/-- Comparisons are compatible with the bracket through `w` exactly when the compositor
+`T(⟦ξ, η⟧) ≅ T(ξ, η)` given by the lift is the isomorphism for `w ξ η`, for all `ξ`, `η` and `p`. -/
+theorem isBracketCompatible_def
+    {w : CompletedDifferential Unit K → CompletedDifferential Unit K → Û}
+    {hw : ∀ ξ η : CompletedDifferential Unit K,
+      ⁅(D₀ ξ : derivationLieAlgebra K Û), (D₀ η : derivationLieAlgebra K Û)⁆ =
+        D₀ ⟦ξ, η⟧ + innerDerivation K (w ξ η)} :
+    IsBracketCompatible φ ψ ω w hw ↔ ∀ (ξ η : CompletedDifferential Unit K) (p : S⸨X⸩),
+      bracketTransportIso φ ψ ξ η p ω = mixedTransportIsoOfLieEq he hf (w ξ η) (hw ξ η)
+        (continuousDerivationLieAlgebra.continuous (D₀ ⟦ξ, η⟧)) :=
+  Iff.rfl
+
 -- The elements of `N` are also elements of `T(ξ, η) N`. The statement says this through
 -- `mixedTransportElem`, since checking it by unfolding the transport is too slow.
 /-- Comparisons are compatible with the bracket through `w` exactly when the compositor
@@ -277,7 +259,8 @@ theorem isBracketCompatible_iff
             (hE := continuousDerivationLieAlgebra.continuous (D₀ η))
             (h := firstOrderCharacter_lie_isomonodromyOperCharacter hΦ hΦs h he hf ξ η p)
             ((1 + (e * f) ⊗ₜ[K] w ξ η : S ⊗[K] Û) • m) :=
-  forall₃_congr fun ξ η _ ↦ eq_mixedTransportIsoOfLieEq_iff he hf (w ξ η) (hw ξ η) _ _
+  isBracketCompatible_def.trans <| forall₃_congr fun ξ η _ ↦
+    eq_mixedTransportIsoOfLieEq_iff he hf (w ξ η) (hw ξ η) _ _
 
 /-- **Central changes of the elements `w ξ η`.** If comparisons are compatible with the bracket
 through `w`, they are compatible through `w + z`, for central elements `z ξ η`, exactly when the
@@ -295,6 +278,7 @@ theorem isBracketCompatible_add_center_iff
         (N : (relativeDiscreteCentralCharacterModules.{w}
           (χ_ (IsomonodromyGroupoid.objEquiv _ _ p))).FullSubcategory) (m : N.obj),
         (e * f * χ_ (IsomonodromyGroupoid.objEquiv _ _ p) (z ξ η)) • m = 0 := by
+  rw [isBracketCompatible_def] at hc ⊢
   refine forall₃_congr fun ξ η p ↦ ?_
   rw [hc ξ η p, eq_comm]
   exact mixedTransportIsoOfLieEq_add_center_eq_iff he hf (w ξ η) (hw ξ η) _ (z ξ η)

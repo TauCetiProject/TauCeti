@@ -48,12 +48,12 @@ lemma pullbackActionTransportIso_hom_app (X : C (ψ.obj l)) :
 /-- The identification of transport in the pullback is equivariant. -/
 instance isLeftLinear_pullbackActionTransportIso_hom :
     NatTrans.IsLeftLinear (L.pullbackActionTransportIso ψ g).hom (Discrete H) :=
-  -- The lineators of transport are by definition the components of `transportCommIso`, see
-  -- `actionTransport_δₗ`, and those of the pullback are given by `pullback_transportCommIso`.
-  .of_app_comp_δₗ _ fun a X ↦ by
-    have hid (Y : C (ψ.obj l')) : a ⊴ₗ 𝟙 Y = 𝟙 (a ⊙ₗ Y) := actionHomRight_id a Y
-    exact (Category.id_comp _).trans <|
-      (congrArg (·.hom.app X) (L.pullback_transportCommIso ψ g a.as)).symm.trans
-        ((congrArg (_ ≫ ·) (hid _)).trans (Category.comp_id _)).symm
+  .of_app_comp_δₗ _ fun ⟨a⟩ X ↦ by
+    rw [actionTransport_δₗ, actionTransport_δₗ, pullback_transportCommIso]
+    -- What is left are composites with identities, see `pullbackActionTransportIso_hom_app`. They
+    -- are cancelled by terms, as the transport functors of the two lifts agree only after
+    -- unfolding.
+    exact ((Category.id_comp _).trans (Category.comp_id _).symm).trans
+      (congrArg (_ ≫ ·) (actionHomRight_id _ _).symm)
 
 end TauCeti.EquivariantGroupoidLift

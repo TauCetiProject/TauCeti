@@ -230,7 +230,10 @@ instance isLeftLinear_actionTransportIsoComp_hom {p q r : Γ} {g : p ⟶ q} {h :
 transport along the inverse of `g` is isomorphic to the inverse of `T`. -/
 noncomputable def actionTransportIsoInv {p q : Γ} {g : p ⟶ q} [IsIso g] {T : C p ≌ C q}
     (i : L.actionTransport g ≅ T.functor) : L.actionTransport (inv g) ≅ T.inverse :=
-  Iso.isoInverseOfIsoFunctor (G := L.actionTransportEquivalence (asIso g)) i
+  -- The functor and the inverse of `actionTransportEquivalence` are by definition the transports
+  -- along `g` and `inv g`.
+  conjugateIsoEquiv (L.actionTransportEquivalence (asIso g)).toAdjunction
+    T.toAdjunction i.symm
 
 /-- The isomorphism for the inverse arrow is the one compatible with the counits: the isomorphisms
 for the inverse of `g` and for `g`, followed by the counit of `T`, compose to the isomorphism of
@@ -244,7 +247,7 @@ lemma map_actionTransportIsoInv_hom_app_comp_hom_app_comp_counit {p q : Γ} {g :
         (L.actionTransportId q).hom.app Y := by
   let G := L.actionTransportEquivalence (asIso g)
   have key (i' : G.functor ≅ T.functor) :
-      G.functor.map ((Iso.isoInverseOfIsoFunctor i').hom.app Y) ≫
+      G.functor.map ((conjugateEquiv G.toAdjunction T.toAdjunction i'.inv).app Y) ≫
         i'.hom.app (T.inverse.obj Y) ≫ T.counitIso.hom.app Y = G.counitIso.hom.app Y := by
     simp
   rw [L.actionTransportEquivalence_counitIso (asIso g)] at key
@@ -264,11 +267,12 @@ theorem isLeftLinear_actionTransportIsoInv_hom {p q : Γ} {g : p ⟶ q} [IsIso g
   -- The functor and the inverse of `G` are by definition the transports along `g` and `inv g`.
   let : G.functor.LeftLinear (Discrete H) := L.leftLinearActionTransport g
   let : G.inverse.LeftLinear (Discrete H) := L.leftLinearActionTransport (inv g)
-  have : NatTrans.IsLeftLinear G.counitIso.hom (Discrete H) :=
+  have : NatTrans.IsLeftLinear G.toAdjunction.counit (Discrete H) :=
     L.isLeftLinear_actionTransportEquivalence_counitIso_hom (asIso g)
-  have : NatTrans.IsLeftLinear T.unitIso.hom (Discrete H) := T.isLeftLinear_unit (Discrete H)
-  have : NatTrans.IsLeftLinear (F₁ := G.functor) i.hom (Discrete H) := hi
-  exact Equivalence.isLeftLinear_isoInverseOfIsoFunctor_hom (G := G) i
+  have : NatTrans.IsLeftLinear T.toAdjunction.unit (Discrete H) := T.isLeftLinear_unit (Discrete H)
+  have : NatTrans.IsLeftLinear (F₂ := G.functor) i.inv (Discrete H) :=
+    inferInstanceAs (NatTrans.IsLeftLinear (F₂ := L.actionTransport g) i.inv (Discrete H))
+  exact Adjunction.isLeftLinear_conjugateEquiv G.toAdjunction T.toAdjunction i.inv
 
 end KnownTransport
 

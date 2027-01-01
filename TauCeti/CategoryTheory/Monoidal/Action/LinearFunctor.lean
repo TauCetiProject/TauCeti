@@ -53,9 +53,7 @@ diagrams. This file develops the structure these functors form:
   through `Adjunction.conjugateEquiv_eq_mateEquiv`;
 * `Equivalence.inverseLeftLinear`: the inverse of a left-linear equivalence is left-linear, and
   the unit and counit of the equivalence are then left-linear, so that an equivalence whose
-  functor is equivariant is an equivalence of categories with an action. A left-linear isomorphism
-  between the functors of two such equivalences gives one between their inverses
-  (`Equivalence.isLeftLinear_isoInverseOfIsoFunctor_hom`);
+  functor is equivariant is an equivalence of categories with an action;
 * `MonoidalCategory.MonoidalLeftAction.actionRightLeftLinear`: the functor `c ↦ c ⊙ₗ m` is
   left-linear, with the action associators as lineators; for the action of a monoidal category on
   itself this is `MonoidalCategory.tensorRightLeftLinear`, making `tensorRight X` left-linear.
@@ -750,21 +748,6 @@ theorem isLeftLinear_counit :
     letI := e.inverseLeftLinear C
     NatTrans.IsLeftLinear e.counit C :=
   e.toAdjunction.isLeftLinear_counit C
-
-variable {C} in
-/-- **Inverses of isomorphic equivariant equivalences are equivariantly isomorphic.** Let `G` and
-`G'` be equivalences whose functors and inverses are lax left-linear, with left-linear counit of `G`
-and unit of `G'`. If an isomorphism `i : G.functor ≅ G'.functor` is left-linear, so is the
-isomorphism `G.inverse ≅ G'.inverse` obtained from it. -/
-theorem isLeftLinear_isoInverseOfIsoFunctor_hom {G G' : D ≌ D'}
-    [G.functor.LaxLeftLinear C] [G.inverse.LaxLeftLinear C]
-    [G'.functor.LaxLeftLinear C] [G'.inverse.LaxLeftLinear C]
-    [NatTrans.IsLeftLinear G.counitIso.hom C] [NatTrans.IsLeftLinear G'.unitIso.hom C]
-    (i : G.functor ≅ G'.functor) [NatTrans.IsLeftLinear i.hom C] :
-    NatTrans.IsLeftLinear (Iso.isoInverseOfIsoFunctor i).hom C := by
-  simp only [Iso.isoInverseOfIsoFunctor, Iso.isoCompInverse, Iso.trans_hom, Iso.symm_hom,
-    Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_inv]
-  infer_instance
 
 end CategoryTheory.Equivalence
 

@@ -76,9 +76,9 @@ variable {k : Type u} {S : Type v} [CommRing k] [CommRing S] [Algebra k S] [Inve
 -- Not an instance, because it depends on `r` and on `e`.
 abbrev operFlowMulAction : MulAction (Multiplicative (CompletedDifferential Unit k)) S⸨X⸩ where
   smul ξ p := operFlow r e ξ.toAdd p
-  one_smul p := operFlow_zero r e p
-  mul_smul _ _ p :=
-    (congrArg (operFlow r e · p) (add_comm _ _)).trans (operFlow_add r _ _ _ he)
+  one_smul p := (congrArg (operFlow r e · p) toAdd_one).trans (operFlow_zero r e p)
+  mul_smul ξ η p := (congrArg (operFlow r e · p) ((toAdd_mul ξ η).trans (add_comm _ _))).trans
+    (operFlow_add r _ _ _ he)
 
 variable {r} in
 /-- **The arrow of a flow**: if the flow of `ξ` carries the oper with coordinate `x` to the one with
@@ -184,6 +184,7 @@ variable {r he} {p q s : OperFlowGroupoid r he}
 @[simp]
 theorem operFlow_differential (f : p ⟶ q) :
     operFlow r e (differential f) ((objEquiv r he).symm p) = (objEquiv r he).symm q :=
+  -- The action `operFlowMulAction` is by definition the flow of the underlying differential.
   f.map_val
 
 /-- The arrow given by a differential `ξ` whose flow carries `x` to `y`. -/
@@ -194,6 +195,7 @@ theorem operFlow_differential (f : p ⟶ q) :
 @[simp]
 theorem differential_homMk (ξ : CompletedDifferential Unit k) {x y : S⸨X⸩}
     (h : operFlow r e ξ x = y) : differential (homMk (he := he) ξ h) = ξ :=
+  -- This is `toAdd_ofAdd`. It is stated with `rfl` so that `dsimp` can use it.
   rfl
 
 /-- Arrows of the groupoid of flows are determined by their differentials. -/
@@ -203,20 +205,22 @@ theorem hom_ext {f g : p ⟶ q} (h : differential f = differential g) : f = g :=
 
 @[simp]
 theorem differential_id (p : OperFlowGroupoid r he) : differential (𝟙 p) = 0 :=
-  (rfl)
+  letI := operFlowMulAction r he
+  (congrArg Multiplicative.toAdd (ActionCategory.id_hom p)).trans toAdd_one
 
 /-- Composition of arrows is addition of differentials. -/
 @[simp]
 theorem differential_comp (f : p ⟶ q) (g : q ⟶ s) :
     differential (f ≫ g) = differential f + differential g :=
   letI := operFlowMulAction r he
-  (congrArg Multiplicative.toAdd (ActionCategory.comp_hom f g)).trans (add_comm _ _)
+  (congrArg Multiplicative.toAdd (ActionCategory.comp_hom f g)).trans
+    ((toAdd_mul _ _).trans (add_comm _ _))
 
 @[simp]
 theorem differential_inv (f : p ⟶ q) :
     differential (CategoryTheory.inv f) = -differential f :=
   letI := operFlowMulAction r he
-  congrArg Multiplicative.toAdd (ActionCategory.inv_hom f)
+  (congrArg Multiplicative.toAdd (ActionCategory.inv_hom f)).trans (toAdd_inv _)
 
 /-! ### The functor to the isomonodromy groupoid -/
 

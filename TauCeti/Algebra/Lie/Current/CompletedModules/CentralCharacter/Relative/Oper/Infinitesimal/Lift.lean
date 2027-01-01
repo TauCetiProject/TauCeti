@@ -46,9 +46,6 @@ additive as well. So restriction of scalars along `1 + ε D_f` defines a coheren
 * `TauCeti.CurrentAlgebra.isInfinitesimalArrowLift_infinitesimalArrowDerivation`: the derivation
   `D_f` lies over `f`.
 * `TauCeti.CurrentAlgebra.infinitesimalArrowDerivation_comp`: the equation `D_{f ≫ g} = D_f + D_g`.
-* `TauCeti.CurrentAlgebra.infinitesimalOperLiftTransportIso`: transport in the lift along `f` is
-  restriction of scalars along `1 + ε D_f`, equivariantly and compatibly with composition
-  (`TauCeti.CurrentAlgebra.infinitesimalOperLiftTransportIso_transportComp_hom_app`).
 * `TauCeti.CurrentAlgebra.exists_infinitesimalOperCocycle_transport_iso`: for any other derivation
   `D` over `f`, restriction of scalars along `1 + ε D` is isomorphic to this transport, by
   multiplication by `1 + ε ⊗ b` for some `b` in `Û`.
@@ -329,78 +326,6 @@ theorem infinitesimalOperLift_eq_lift :
 instance isLinear_infinitesimalOperLift :
     (infinitesimalOperLift.{w} hΦ hΦs h).IsLinear K[ε] :=
   (infinitesimalOperCocycle hΦ hΦs h).isLinear_lift _ _ _
-
-/-- Restriction of scalars along `1 + ε D_f` is equivariant for the loops of `SL₂` with coefficients
-in `K[ε]`, through the corrections `b (g, ξ_f)`. -/
--- An abbreviation, as `FirstOrderCocycle.leftLinearTransport`.
-abbrev leftLinearInfinitesimalOperCocycleTransport {p q : InfinitesimalOperGroupoid K K}
-    (f : p ⟶ q) :
-    ((infinitesimalOperCocycle hΦ hΦs h).transport.{w} f).functor.LeftLinear
-      (Discrete (Derivation.adjointFormStabilizer K[ε]⸨X⸩ Φ)) :=
-  (infinitesimalOperCocycle hΦ hΦs h).leftLinearTransport
-    isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
-    baseChangeLoopCompletedEnvelopingRingAut_algebraMap
-    baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center f
-
-attribute [local instance] leftLinearInfinitesimalOperCocycleTransport
-
-/-- **Transport in the coherent lift along `f`** is restriction of scalars along `1 + ε D_f`. -/
-def infinitesimalOperLiftTransportIso {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q) :
-    (infinitesimalOperLift.{w} hΦ hΦs h).actionTransport f ≅
-      ((infinitesimalOperCocycle hΦ hΦs h).transport.{w} f).functor :=
-  (infinitesimalOperCocycle hΦ hΦs h).liftActionTransportIso _ _ _ f
-
-/-- The identification of transport in the lift with restriction of scalars along `1 + ε D_f` is
-equivariant. -/
-instance isLeftLinear_infinitesimalOperLiftTransportIso_hom
-    {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q) :
-    NatTrans.IsLeftLinear (infinitesimalOperLiftTransportIso.{w} hΦ hΦs h f).hom
-      (Discrete (Derivation.adjointFormStabilizer K[ε]⸨X⸩ Φ)) :=
-  (infinitesimalOperCocycle hΦ hΦs h).isLeftLinear_liftActionTransportIso_hom _ _ _ f
-
-/-- The identification of transport in the lift with restriction of scalars along `1 + ε D_f` is
-the one for the lift of a first-order cocycle. -/
-theorem infinitesimalOperLiftTransportIso_eq_liftActionTransportIso
-    {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q) :
-    infinitesimalOperLiftTransportIso.{w} hΦ hΦs h f =
-      (infinitesimalOperCocycle hΦ hΦs h).liftActionTransportIso
-        isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
-        baseChangeLoopCompletedEnvelopingRingAut_algebraMap
-        baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center f :=
-  (rfl)
-
-/-- The identification of transport in the lift with restriction of scalars along `1 + ε D_f` is
-compatible with identities. -/
-@[reassoc]
-theorem infinitesimalOperLiftTransportIso_hom_app_comp_transportId
-    (p : InfinitesimalOperGroupoid K K)
-    (M : (relativeDiscreteCentralCharacterModules.{w}
-      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
-    (infinitesimalOperLiftTransportIso.{w} hΦ hΦs h (𝟙 p)).hom.app M ≫
-        ((infinitesimalOperCocycle hΦ hΦs h).transportId p).hom.app M =
-      ((infinitesimalOperLift.{w} hΦ hΦs h).actionTransportId p).hom.app M := by
-  rw [infinitesimalOperLiftTransportIso_eq_liftActionTransportIso]
-  exact (infinitesimalOperCocycle hΦ hΦs h).liftActionTransportIso_hom_app_comp_transportId _ _ _
-    p M
-
-/-- The identification of transport in the lift with restriction of scalars along `1 + ε D_f` is
-compatible with composition. -/
-@[reassoc]
-theorem infinitesimalOperLiftTransportIso_transportComp_hom_app
-    {p q r : InfinitesimalOperGroupoid K K} (f : p ⟶ q) (g : q ⟶ r) (fg : p ⟶ r)
-    (hfg : f ≫ g = fg)
-    (M : (relativeDiscreteCentralCharacterModules.{w}
-      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
-    ((infinitesimalOperLift.{w} hΦ hΦs h).actionTransportComp f g fg hfg).hom.app M ≫
-        (infinitesimalOperLiftTransportIso.{w} hΦ hΦs h fg).hom.app M =
-      ((infinitesimalOperLift.{w} hΦ hΦs h).actionTransport g).map
-          ((infinitesimalOperLiftTransportIso.{w} hΦ hΦs h f).hom.app M) ≫
-        (infinitesimalOperLiftTransportIso.{w} hΦ hΦs h g).hom.app
-            (((infinitesimalOperCocycle hΦ hΦs h).transport.{w} f).functor.obj M) ≫
-          ((infinitesimalOperCocycle hΦ hΦs h).transportComp f g fg hfg).hom.app M := by
-  simp only [infinitesimalOperLiftTransportIso_eq_liftActionTransportIso]
-  exact (infinitesimalOperCocycle hΦ hΦs h).liftActionTransportIso_transportComp_hom_app _ _ _
-    f g fg hfg M
 
 /-- **Transport along any derivation over `f` is isomorphic to the transport of the cocycle along
 `f`.** Let `D` be a continuous derivation over the arrow `f`, in the sense of
