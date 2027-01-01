@@ -196,25 +196,6 @@ theorem decompose_supportedProj (x : M) (i : ι) [Decidable (i ∈ S)] :
       Submodule.coe_add, hx, hy]
     split_ifs <;> simp
 
-/-- The projection onto the pieces indexed by a union of two disjoint sets is the sum of the two
-projections. -/
-theorem supportedProj_union {T : Set ι} (hST : Disjoint S T) (x : M) :
-    supportedProj ℳ (S ∪ T) x = supportedProj ℳ S x + supportedProj ℳ T x := by
-  induction x using _root_.DirectSum.Decomposition.inductionOn ℳ with
-  | zero => simp
-  | @homogeneous i x =>
-    by_cases hS : i ∈ S
-    · rw [supportedProj_of_mem x.property (Or.inl hS), supportedProj_of_mem x.property hS,
-        supportedProj_of_notMem x.property (Set.disjoint_left.1 hST hS), add_zero]
-    · by_cases hT : i ∈ T
-      · rw [supportedProj_of_mem x.property (Or.inr hT), supportedProj_of_notMem x.property hS,
-          supportedProj_of_mem x.property hT, zero_add]
-      · rw [supportedProj_of_notMem x.property (by simp [hS, hT]),
-          supportedProj_of_notMem x.property hS, supportedProj_of_notMem x.property hT, add_zero]
-  | add x y hx hy =>
-    rw [map_add, map_add, map_add, hx, hy]
-    abel
-
 /-- The projection onto the pieces indexed by a finite union of pairwise disjoint sets is the sum
 of the projections. -/
 theorem supportedProj_iUnion {κ : Type*} [Fintype κ] {s : κ → Set ι}
@@ -234,6 +215,13 @@ theorem supportedProj_iUnion {κ : Type*} [Fintype κ] {s : κ → Set ι}
       exact (Finset.sum_eq_zero fun k _ ↦
         supportedProj_of_notMem x.property fun h ↦ hi ⟨k, h⟩).symm
   | add x y hx hy => simp only [map_add, hx, hy, Finset.sum_add_distrib]
+
+/-- The projection onto the pieces indexed by a union of two disjoint sets is the sum of the two
+projections. -/
+theorem supportedProj_union {T : Set ι} (hST : Disjoint S T) (x : M) :
+    supportedProj ℳ (S ∪ T) x = supportedProj ℳ S x + supportedProj ℳ T x := by
+  rw [Set.union_eq_iUnion, supportedProj_iUnion ℳ (pairwise_disjoint_on_bool.2 hST)]
+  simp only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false]
 
 /-- Projecting onto the pieces indexed by `T` and then onto those indexed by `S` is projecting
 onto the pieces indexed by `S ∩ T`. -/

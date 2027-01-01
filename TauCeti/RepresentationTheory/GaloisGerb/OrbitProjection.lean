@@ -23,6 +23,7 @@ give the value inside and outside the set.
 The equality `weightProj_idem` gives idempotence in the category of gerb representations.
 The formula `weightProj_comp_weightProj` identifies composition with intersection.
 The projection `orbitProj` is the case of one orbit, as stated by `orbitProj_eq_weightProj`.
+It depends only on the orbit, by `orbitProj_eq_of_mem_orbit`.
 The stability proof is `Representation.apply_mem_orbit_iff`.
 Both constructions commute with morphisms by `weightProj_naturality` and
 `orbitProj_naturality`.
@@ -114,6 +115,17 @@ theorem orbitProj_hom_hom (x : X) :
     letI := MulSemiringAction.compHom K S.rightHom
     (V.orbitProj x).hom.hom = supportedProj V.grading.piece (orbit (K ≃ₐ[F] K) x) := by
   rw [V.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x), weightProj_hom_hom]
+
+/-- Two elements of the same Galois orbit have the same orbit projection. -/
+theorem orbitProj_eq_of_mem_orbit {x y : X} :
+    letI := MulAction.compHom X ρ
+    y ∈ orbit (K ≃ₐ[F] K) x → V.orbitProj y = V.orbitProj x := by
+  let := MulAction.compHom X ρ
+  let := MulSemiringAction.compHom K S.rightHom
+  intro h
+  apply hom_ext
+  apply EquivariantModuleCat.hom_ext
+  rw [orbitProj_hom_hom, orbitProj_hom_hom, orbit_eq_iff.mpr h]
 
 /-- Projection onto the Galois orbit of a weight is idempotent. -/
 @[reassoc (attr := simp)]

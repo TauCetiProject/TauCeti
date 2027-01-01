@@ -22,6 +22,8 @@ biproduct of the images of its members.
 * `IsIdempotentElem.image`, `IsIdempotentElem.imageι`, `IsIdempotentElem.imageπ`: the image of an
   idempotent of `End M`, its inclusion and its projection.
 * `IsIdempotentElem.imageRetract`: the image is a retract of `M`.
+* `IsIdempotentElem.imageIsoOfEq`: equal idempotents have isomorphic images, compatibly with the
+  inclusions and the projections.
 * `CompleteOrthogonalIdempotents.imageBicone`, `CompleteOrthogonalIdempotents.imageBiconeIsBilimit`:
   a complete orthogonal family of idempotents makes `M` the biproduct of the images.
 
@@ -106,6 +108,44 @@ theorem exists_comp_imageι_iff {N : C} (f : N ⟶ M) :
     simp
   · intro h
     exact ⟨f ≫ hp.imageπ, by simpa using h⟩
+
+section IsoOfEq
+
+variable {q : End M} (hq : IsIdempotentElem q) (h : p = q)
+
+/-- The images of two equal idempotents are isomorphic. -/
+noncomputable def imageIsoOfEq : hp.image ≅ hq.image where
+  hom := hp.imageι ≫ hq.imageπ
+  inv := hq.imageι ≫ hp.imageπ
+  hom_inv_id := by subst h; simp
+  inv_hom_id := by subst h; simp
+
+/-- The comparison of the images of equal idempotents is compatible with the inclusions. -/
+@[reassoc (attr := simp)]
+theorem imageIsoOfEq_hom_comp_imageι : (hp.imageIsoOfEq hq h).hom ≫ hq.imageι = hp.imageι := by
+  subst h
+  simp [imageIsoOfEq]
+
+/-- The inverse comparison of the images of equal idempotents is compatible with the inclusions. -/
+@[reassoc (attr := simp)]
+theorem imageIsoOfEq_inv_comp_imageι : (hp.imageIsoOfEq hq h).inv ≫ hp.imageι = hq.imageι := by
+  subst h
+  simp [imageIsoOfEq]
+
+/-- The comparison of the images of equal idempotents is compatible with the projections. -/
+@[reassoc (attr := simp)]
+theorem imageπ_comp_imageIsoOfEq_hom : hp.imageπ ≫ (hp.imageIsoOfEq hq h).hom = hq.imageπ := by
+  subst h
+  simp [imageIsoOfEq]
+
+/-- The inverse comparison of the images of equal idempotents is compatible with the
+projections. -/
+@[reassoc (attr := simp)]
+theorem imageπ_comp_imageIsoOfEq_inv : hq.imageπ ≫ (hp.imageIsoOfEq hq h).inv = hp.imageπ := by
+  subst h
+  simp [imageIsoOfEq]
+
+end IsoOfEq
 
 end IsIdempotentElem
 
