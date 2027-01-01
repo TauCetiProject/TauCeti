@@ -169,18 +169,16 @@ theorem map_pushforwardSheafRestrict {U U' : Opens Z} {V V' : Opens X}
 /-- Let `c` be a ring homomorphism to the global sections of `q_* 𝒪_X`, which are by definition the
 global functions on `X`. The coefficients over an open `U` of `Z`, for the sheaf `q_* 𝒪_X`, restrict
 to the coefficients over `V ⊆ q⁻¹ U`, for the sheaf `𝒪_X`. -/
--- `𝒪_X` is written as `⟨X.presheaf, X.IsSheaf⟩`, not `X.sheaf`, so that `simp` and instance search
--- see that the coefficients take values in the sections of `X.presheaf`.
 @[simp]
 theorem pushforwardSheafRestrict_coefficientHom {L : Type*} [Semiring L]
     (c : L →+* (pushforwardSheaf q).obj.obj (op ⊤)) {U : Opens Z} {V : Opens X}
     (hVU : V ≤ (Opens.map q.hom.base).obj U) (a : L) :
-    pushforwardSheafRestrict q hVU ((pushforwardSheaf q).coefficientHom isTerminalTop c (op U) a) =
-      Sheaf.coefficientHom ⟨X.presheaf, X.IsSheaf⟩ isTerminalTop c (op V) a := by
-  refine Eq.trans ?_
-    (Sheaf.coefficientHom_apply (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c (op V) a).symm
-  rw [pushforwardSheafRestrict_apply, Sheaf.coefficientHom_apply, pushforwardSheaf_obj_map]
-  exact congr($(X.presheaf.map_comp_map_eq _ _ _) (c a))
+    pushforwardSheafRestrict q hVU
+        ((pushforwardSheaf q).obj.coefficientHom isTerminalTop c (op U) a) =
+      X.presheaf.coefficientHom isTerminalTop c (op V) a := by
+  rw [pushforwardSheafRestrict_apply, Functor.coefficientHom_apply, pushforwardSheaf_obj_map]
+  exact (_root_.CategoryTheory.Functor.map_map_apply X.presheaf _ _ _ _).trans
+    (Functor.coefficientHom_apply (P := X.presheaf) isTerminalTop c (op V) a).symm
 
 end Ring
 

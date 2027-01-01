@@ -171,7 +171,7 @@ def ramifiedStandardBundleOneIso
         rwa [Units.val_mk0]
       simpa only [Units.val_zpow_eq_zpow_val, Units.val_mk0] using
         sheafMap_hom_app_ramifiedSpaXUniformizer_zpow P hI hπ hR h hu n)
-    (by rw [FiniteIsocrystal.dualFrobenius_standardBlock_one, neg_neg])
+    (by rw [FiniteIsocrystal.dualFrobenius_standardBlock_one_dualBasis, neg_neg])
 
 section
 
@@ -185,6 +185,8 @@ theorem coe_ramifiedStandardBundleOneIso_hom_app
     (g : (ramifiedStandardBundle P hI hπ hR h σ c hϖ n 1).val.obj U) :
     eigensheaf.coe.{v} ((ramifiedStandardBundleOneIso P hI hπ hR h hϖ hc hcϖ n).hom.val.app U g) =
       equivariantHomSheaf.coe.{v} g ((Pi.basisFun L (Fin 1)).dualBasis default) :=
+  -- `ramifiedStandardBundleOneIso` is by definition `equivariantHomSheafIsoEigensheaf` for the
+  -- basis dual to the standard basis
   coe_equivariantHomSheafIsoEigensheaf_hom_app.{v} _ hc _ _ g
 
 /-- The inverse of `ramifiedStandardBundleOneIso` sends a function `f` to `ℓ ↦ ℓ e₀ * f`. -/
@@ -193,7 +195,9 @@ theorem coe_ramifiedStandardBundleOneIso_inv_app_apply
     (ℓ : Module.Dual L (FiniteIsocrystal.standardBlock σ hϖ (-n) 1)) :
     equivariantHomSheaf.coe.{v}
         ((ramifiedStandardBundleOneIso P hI hπ hR h hϖ hc hcϖ n).inv.val.app U s) ℓ =
-      Sheaf.coefficientHom _ isTerminalTop c U (ℓ (Pi.single 0 1)) * eigensheaf.coe.{v} s := by
+      (pushforwardSheaf _).obj.coefficientHom isTerminalTop c U (ℓ (Pi.single 0 1)) *
+        eigensheaf.coe.{v} s := by
+  -- as above, by definition of `ramifiedStandardBundleOneIso`
   refine (coe_equivariantHomSheafIsoEigensheaf_inv_app_apply.{v} _ hc _ _ s ℓ).trans ?_
   simp
 

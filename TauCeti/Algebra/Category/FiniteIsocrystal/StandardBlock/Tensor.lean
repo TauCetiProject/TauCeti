@@ -58,8 +58,8 @@ to the power `p ^ f` for some `f > 0`
 
 * `TauCeti.FiniteIsocrystal.standardBlockNegIsoDual_hom_hom_apply`: the isomorphism
   `D(-s, r) ≅ D(s, r)^∨` sends `x` to the linear form `y ↦ x ⬝ᵥ y`.
-* `TauCeti.FiniteIsocrystal.dualFrobenius_standardBlock_one`: the Frobenius of the dual of `D(s, 1)`
-  is multiplication by `π ^ (-s)` on the coordinate function.
+* `TauCeti.FiniteIsocrystal.dualFrobenius_standardBlock_one_dualBasis`: the Frobenius of the
+  dual of `D(s, 1)` is multiplication by `π ^ (-s)` on the coordinate function.
 * `TauCeti.FiniteIsocrystal.standardBlockTensorIso_hom_hom_single`: the `k`-th basis vector of
   the `j`-th summand goes to
   `π ^ (s * (k / r)) e_(k mod r) ⊗ π ^ (s' * ((k + j) / r')) e_((k + j) mod r')`.
@@ -107,7 +107,7 @@ theorem standardBlockNegIsoDual_hom_hom_apply (x y : Fin r → L) :
     dotProductEquiv_apply_apply]
 
 /-- The Frobenius of the dual of `D(s, 1)` multiplies the coordinate function by `π ^ (-s)`. -/
-theorem dualFrobenius_standardBlock_one :
+theorem dualFrobenius_standardBlock_one_dualBasis :
     (standardBlock σ hπ s 1).dualFrobenius ((Pi.basisFun L (Fin 1)).dualBasis default) =
       π ^ (-s) • (Pi.basisFun L (Fin 1)).dualBasis default := by
   refine (((standardBlock σ hπ s 1).eq_dualFrobenius_iff _ _).mpr fun x ↦ ?_).symm

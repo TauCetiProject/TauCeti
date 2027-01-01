@@ -49,8 +49,8 @@ Mathlib already lets the units of a ring of scalars act on linear equivalences b
 * `LinearMap.apply_smul_mem_of_semilinearConj_inv_mem`,
   `LinearMap.apply_smul_mem_of_conj_mem`: normalizer stability of functional-cut filtration
   conditions under a commuting operator `T`.
-* `LinearMap.exists_zpow_conj_of_comp_eq_id`: the conjugates of a linear retraction by the integer
-  powers of semilinear automorphisms are linear retractions.
+* `LinearMap.exists_forall_add_one_apply_eq_and_comp_eq_id`: the conjugates of a linear
+  retraction by the integer powers of semilinear automorphisms are linear retractions.
 
 ## Provenance
 
@@ -254,11 +254,11 @@ end LinearEquiv
 automorphism of `R`, and let `f : M' → M` be a linear map that intertwines them. If `r` is a linear
 retraction of `f`, then so are its conjugates `ρ k = F'ᵏ ∘ r ∘ F⁻ᵏ` for all integers `k`. They
 satisfy `ρ (k + 1) ∘ F = F' ∘ ρ k`. -/
-theorem LinearMap.exists_zpow_conj_of_comp_eq_id {R M M' : Type*} [Semiring R] [AddCommMonoid M]
-    [Module R M] [AddCommMonoid M'] [Module R M'] {σ σ' : R →+* R} [RingHomInvPair σ σ']
-    [RingHomInvPair σ' σ] {F : M →ₛₗ[σ] M} {F' : M' →ₛₗ[σ] M'} (hF : Function.Bijective F)
-    (hF' : Function.Bijective F') {f : M' →ₗ[R] M} (hf : ∀ m, f (F' m) = F (f m)) {r : M →ₗ[R] M'}
-    (hr : r.comp f = .id) :
+theorem LinearMap.exists_forall_add_one_apply_eq_and_comp_eq_id {R M M' : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] {σ σ' : R →+* R}
+    [RingHomInvPair σ σ'] [RingHomInvPair σ' σ] {F : M →ₛₗ[σ] M} {F' : M' →ₛₗ[σ] M'}
+    (hF : Function.Bijective F) (hF' : Function.Bijective F') {f : M' →ₗ[R] M}
+    (hf : ∀ m, f (F' m) = F (f m)) {r : M →ₗ[R] M'} (hr : r.comp f = .id) :
     ∃ ρ : ℤ → M →ₗ[R] M', ρ 0 = r ∧ (∀ k m, ρ (k + 1) (F m) = F' (ρ k m)) ∧
       ∀ k, (ρ k).comp f = .id := by
   let T : Equiv.Perm (M →ₗ[R] M') :=

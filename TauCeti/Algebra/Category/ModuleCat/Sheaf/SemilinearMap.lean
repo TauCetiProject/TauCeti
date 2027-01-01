@@ -15,7 +15,7 @@ import TauCeti.Algebra.Category.Grp.IsSheafFor
 
 Let `B` be a sheaf of commutative rings on a site and let `c : L →+* B(T)` be a ring homomorphism to
 the global sections of `B`, the sections over a terminal object `T`. Then `L` acts on every `B(U)`
-through `CategoryTheory.Sheaf.coefficientHom`. For an `L`-module `M`, the `L`-linear maps
+through `CategoryTheory.Functor.coefficientHom`. For an `L`-module `M`, the `L`-linear maps
 `M → B(U)` form a sheaf of `B`-modules. If `L` is commutative and `M` is the dual of a finite free
 `L`-module `D`, this is the sheaf `B ⊗[L] D`, described without a choice of basis.
 
@@ -46,11 +46,11 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
 
 /-- The presheaf of `B`-modules `U ↦ Hom_L(M, B(U))`. -/
 private def semilinearMapPresheaf : PresheafOfModules.{u} (ringCatSheaf B).obj where
-  obj U := ModuleCat.of (B.obj.obj U) (M →ₛₗ[B.coefficientHom hT c U] B.obj.obj U)
+  obj U := ModuleCat.of (B.obj.obj U) (M →ₛₗ[B.obj.coefficientHom hT c U] B.obj.obj U)
   map {U V} f := ModuleCat.ofHom
-    (X := ModuleCat.of (B.obj.obj U) (M →ₛₗ[B.coefficientHom hT c U] B.obj.obj U))
+    (X := ModuleCat.of (B.obj.obj U) (M →ₛₗ[B.obj.coefficientHom hT c U] B.obj.obj U))
     (Y := (ModuleCat.restrictScalars ((ringCatSheaf B).obj.map f).hom).obj
-      (ModuleCat.of (B.obj.obj V) (M →ₛₗ[B.coefficientHom hT c V] B.obj.obj V)))
+      (ModuleCat.of (B.obj.obj V) (M →ₛₗ[B.obj.coefficientHom hT c V] B.obj.obj V)))
     { toFun g :=
         { toFun m := B.obj.map f (g m)
           map_add' := by simp
@@ -75,7 +75,8 @@ private theorem isSheaf_semilinearMapPresheaf :
   intro x hx
   -- the sections and restriction maps of the presheaf are, by definition, semilinear maps to the
   -- sections of `B` and composition with the restriction maps of `B`
-  let x' (V : C) (f : V ⟶ U) (hf : S f) : M →ₛₗ[B.coefficientHom hT c (op V)] B.obj.obj (op V) :=
+  let x' (V : C) (f : V ⟶ U) (hf : S f) :
+      M →ₛₗ[B.obj.coefficientHom hT c (op V)] B.obj.obj (op V) :=
     x f hf
   have hcomp (m : M) : Presieve.FamilyOfElements.Compatible
       (P := B.obj ⋙ CategoryTheory.forget CommRingCat.{u})
@@ -91,23 +92,23 @@ private theorem isSheaf_semilinearMapPresheaf :
              map_add' m m' := hsep fun V f hf ↦ by
                rw [map_add, hg' _ f hf, hg' _ f hf, hg' _ f hf, map_add]
              map_smul' a m := hsep fun V f hf ↦ by
-               rw [smul_eq_mul, map_mul, hg' _ f hf, hg' _ f hf, Sheaf.map_coefficientHom,
+               rw [smul_eq_mul, map_mul, hg' _ f hf, hg' _ f hf, Functor.map_coefficientHom,
                  LinearMap.map_smulₛₗ, smul_eq_mul] } :
-      M →ₛₗ[B.coefficientHom hT c (op U)] B.obj.obj (op U)),
+      M →ₛₗ[B.obj.coefficientHom hT c (op U)] B.obj.obj (op U)),
     fun V f hf ↦ LinearMap.ext fun m ↦ hg' m f hf, fun y hy ↦ ?_⟩
   refine LinearMap.ext fun m ↦ hsep fun V f hf ↦ ?_
   exact (LinearMap.congr_fun (hy f hf) m).trans (hg' m f hf).symm
 
 /-- The sheaf of `B`-modules whose sections over `U` are the `L`-linear maps from `M` to `B(U)`,
-where `L` acts on `B(U)` through `CategoryTheory.Sheaf.coefficientHom`. -/
+where `L` acts on `B(U)` through `CategoryTheory.Functor.coefficientHom`. -/
 def semilinearMapSheaf : _root_.SheafOfModules.{u} (ringCatSheaf B) :=
   ⟨semilinearMapPresheaf hT c M, isSheaf_semilinearMapPresheaf hT c M⟩
 
 /-- **The sections of `semilinearMapSheaf`** over `U` are the `L`-linear maps from `M` to `B(U)`. -/
 def semilinearMapSheafSectionsEquiv (U : Cᵒᵖ) :
     (semilinearMapSheaf hT c M).val.obj U ≃ₗ[B.obj.obj U]
-      (M →ₛₗ[B.coefficientHom hT c U] B.obj.obj U) :=
-  .refl _ (M →ₛₗ[B.coefficientHom hT c U] B.obj.obj U)
+      (M →ₛₗ[B.obj.coefficientHom hT c U] B.obj.obj U) :=
+  .refl _ (M →ₛₗ[B.obj.coefficientHom hT c U] B.obj.obj U)
 
 /-- The restriction maps of `semilinearMapSheaf` are those of `B`. -/
 theorem semilinearMapSheafSectionsEquiv_map_apply {U V : Cᵒᵖ} (f : U ⟶ V)

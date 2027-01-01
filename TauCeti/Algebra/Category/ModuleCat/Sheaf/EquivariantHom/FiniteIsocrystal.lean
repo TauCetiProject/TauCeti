@@ -125,7 +125,7 @@ equivariant map satisfies `s i = ∑ j, a i j * φ (s j)`. -/
 theorem coe_equivariantHomSheaf_coord
     (g : (equivariantHomSheaf hT c ι φ hφ D.dualFrobenius).val.obj U) (i : I) :
     equivariantHomSheaf.coe g (b.coord i) =
-      ∑ j, B.coefficientHom hT c U (b.repr (D.frobenius (b j)) i) *
+      ∑ j, B.obj.coefficientHom hT c U (b.repr (D.frobenius (b j)) i) *
         φ.hom.app U (equivariantHomSheaf.coe g (b.coord j)) := by
   have h : b.coord i = ∑ j, b.repr (D.frobenius (b j)) i • D.dualFrobenius (b.coord j) :=
     LinearMap.ext fun x ↦ by
@@ -143,7 +143,7 @@ def isocrystalSheafCoordinates (hφ : ι ≫ φ = ι) :
     Submodule (A.obj.obj U) (I → B.obj.obj U) :=
   letI := (ι.hom.app U).hom.toAlgebra
   { carrier := {s | ∀ i, s i =
-      ∑ j, B.coefficientHom hT c U (b.repr (D.frobenius (b j)) i) * φ.hom.app U (s j)}
+      ∑ j, B.obj.coefficientHom hT c U (b.repr (D.frobenius (b j)) i) * φ.hom.app U (s j)}
     add_mem' {s t} hs ht i := by
       simp only [Pi.add_apply, map_add, mul_add, Finset.sum_add_distrib, ← hs i, ← ht i]
     zero_mem' i := by simp
@@ -158,7 +158,7 @@ omit [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] in
 @[simp]
 theorem mem_isocrystalSheafCoordinates {s : I → B.obj.obj U} :
     s ∈ isocrystalSheafCoordinates hT c U b hφ ↔ ∀ i, s i =
-      ∑ j, B.coefficientHom hT c U (b.repr (D.frobenius (b j)) i) * φ.hom.app U (s j) :=
+      ∑ j, B.obj.coefficientHom hT c U (b.repr (D.frobenius (b j)) i) * φ.hom.app U (s j) :=
   .rfl
 
 variable (hT ι hφ) in
@@ -178,7 +178,7 @@ def isocrystalSheafSectionsEquiv (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a)
     map_smul' r g := Subtype.ext <| funext fun i ↦ by
       simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
     invFun s := equivariantHomSheaf.mk
-        ((b.dualBasis.semilinearMapEquivFun (B.obj.obj U) (B.coefficientHom hT c U)).symm s.val)
+        ((b.dualBasis.semilinearMapEquivFun (B.obj.obj U) (B.obj.coefficientHom hT c U)).symm s.val)
         fun ℓ ↦ by
       have h (j : I) : σ (ℓ (b j)) =
           ∑ i, D.dualFrobenius ℓ (b i) * b.repr (D.frobenius (b j)) i := by
@@ -187,7 +187,7 @@ def isocrystalSheafSectionsEquiv (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a)
         simp only [map_sum, map_smul, smul_eq_mul, mul_comm]
       have hs := (mem_isocrystalSheafCoordinates b).mp s.property
       simp only [Module.Basis.dualBasis_semilinearMapEquivFun_symm_apply, smul_eq_mul, map_sum,
-        map_mul, Sheaf.app_coefficientHom hT hc, h, Finset.sum_mul]
+        map_mul, Functor.app_coefficientHom hT hc, h, Finset.sum_mul]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       conv_rhs => rw [hs i, Finset.mul_sum]
@@ -213,7 +213,7 @@ theorem coe_isocrystalSheafSectionsEquiv_symm_apply
     (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a))
     (s : isocrystalSheafCoordinates hT c U b hφ) (ℓ : Module.Dual L D) :
     equivariantHomSheaf.coe ((isocrystalSheafSectionsEquiv hT ι hφ b hc).symm s) ℓ =
-      ∑ i, B.coefficientHom hT c U (ℓ (b i)) * s.val i := by
+      ∑ i, B.obj.coefficientHom hT c U (ℓ (b i)) * s.val i := by
   obtain ⟨g, rfl⟩ := (isocrystalSheafSectionsEquiv hT ι hφ b hc).surjective s
   rw [LinearEquiv.symm_apply_apply]
   conv_lhs => rw [← b.sum_dual_apply_smul_coord ℓ]
@@ -236,8 +236,8 @@ instance preservesFiniteLimits_isocrystalSheaf [HasWeakSheafify J AddCommGrpCat.
   obtain ⟨-, hex, hsurj⟩ := hS.finiteIsocrystal_shortExact_dualMap
   refine ⟨(ShortComplex.sheafOfModules_exact_iff_imageSieve_mem _).mpr fun U x hx ↦ ?_,
     mono_equivariantHomSheafMap _ _ hsurj⟩
-  -- by definition the morphisms of the mapped complex are given by `equivariantHomSheafMap`, also as
-  -- maps of presheaves of abelian groups
+  -- by definition the morphisms of the mapped complex are given by `equivariantHomSheafMap`, also
+  -- as maps of presheaves of abelian groups
   obtain ⟨y, rfl⟩ := (exact_equivariantHomSheafMap_app (hφ := hφ) _ S.f.dualMap_dualFrobenius _
     S.g.dualMap_dualFrobenius hex hsurj (op U) x).mp hx
   exact (Presheaf.imageSieve_app ((PresheafOfModules.toPresheaf _).map
@@ -280,8 +280,9 @@ theorem exists_isLocalBasis_quotientIsocrystalSheaf (D : FiniteIsocrystal.{u} σ
     ∃ s : I → (quotientEquivariantHomSheaf w c D.dualFrobenius).val.obj (op U),
       _root_.SheafOfModules.IsLocalBasis (C := Opens Z) (R := Z.sheaf) _ s ∧ ∀ i ℓ,
         equivariantHomSheafRestrict w c D.dualFrobenius (Set.image_subset_iff.mp hVU.le) (s i) ℓ =
-          Sheaf.coefficientHom ⟨X.presheaf, X.IsSheaf⟩ isTerminalTop c (op V) (ℓ (b i)) := by
+          X.presheaf.coefficientHom isTerminalTop c (op V) (ℓ (b i)) := by
   classical
+  -- here and below, the ring homomorphisms underlying `σ` and `σ.toRingEquiv` agree by definition
   obtain ⟨s, hs, h⟩ := exists_isLocalBasis_quotientEquivariantHomSheaf (σ := σ.toRingEquiv) hq hc
     D.dualFrobenius_bijective he hV hVU b.dualBasis
   exact ⟨s, hs, fun i ℓ ↦ (h i ℓ).trans <| congrArg _ (b.dualBasis_repr ℓ i)⟩
