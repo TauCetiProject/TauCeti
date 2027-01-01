@@ -102,9 +102,11 @@ theorem exists_restrict_eq_natCast_mul_of_mem_irreducibleCharactersOver
   have : Finite N := by
     obtain ⟨_, σ, -, rfl⟩ := mem_irreducibleCharacters_iff.mp hθ
     let τ := Representation.linHom σ (ρ.comp N.subtype)
-    apply τ.finite_of_finsum_character_ne_zero
-    simpa only [τ, Representation.char_linHom, Representation.character_comp,
-      Function.comp_apply, Subgroup.subtype_apply, mul_comm] using hsum
+    have hτ : ∑ᶠ n, τ.character n ≠ 0 := by
+      simpa only [τ, Representation.char_linHom, Representation.character_comp,
+        Function.comp_apply, Subgroup.subtype_apply, mul_comm] using hsum
+    exact τ.finite_of_finite_support_character (hasFiniteSupport_of_finsum_ne_zero hτ)
+      fun hzero ↦ hτ (by simp [hzero])
   let _ : Fintype N := Fintype.ofFinite _
   rw [finsum_eq_sum_of_fintype] at hsum
   obtain ⟨V, _, e, reps, he, hreps, hW⟩ :=

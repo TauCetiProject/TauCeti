@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.Notation.Support
 public import Mathlib.RepresentationTheory.Character
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RingTheory.Noetherian.LinearMap
 
@@ -20,8 +19,8 @@ Over a field, left translates of the difference of two characters lie in a space
 at most the sum of the squares of the two dimensions. This also applies after
 division by a fixed scalar, as used to normalize a nonzero difference.
 
-Over a Noetherian commutative ring, a nonzero `finsum` of the values of a character forces
-the group to be finite (`Representation.finite_of_finsum_character_ne_zero`).
+Over a Noetherian commutative ring, a nonzero character with finite support forces the group
+to be finite (`Representation.finite_of_finite_support_character`).
 -/
 
 public section
@@ -96,20 +95,19 @@ theorem exists_submodule_translate_sub_character_div (c : K) :
 end Field
 
 /-- A group is finite if it has a representation over a Noetherian commutative ring whose
-character has nonzero `finsum`. No freeness or finite generation of `V` is assumed. Since
-`finsum` is zero on functions of infinite support, the hypothesis requires finite support
-and a nonzero sum of the character values on that support.
+character is not identically zero and has finite support. No freeness or finite generation
+of `V` is assumed. The character values may sum to zero, as for the complex sign character
+of the group of order two.
 
 In Clifford theory, this shows that `N` is finite whenever an irreducible character of `G`
 lies over an irreducible character of `N` in the sense of `TauCeti.irreducibleCharactersOver`. -/
-theorem finite_of_finsum_character_ne_zero {K H V : Type*} [CommRing K] [IsNoetherianRing K]
+theorem finite_of_finite_support_character {K H V : Type*} [CommRing K] [IsNoetherianRing K]
     [Group H] [AddCommGroup V] [Module K V] (τ : Representation K H V)
-    (h : ∑ᶠ g, τ.character g ≠ 0) : Finite H := by
+    (hfin : (Function.support τ.character).Finite) (h : τ.character ≠ 0) : Finite H := by
   -- A nonzero trace gives a finite basis, so the translates lie in a finitely generated module.
   -- A finite test set `S` detects nonzero translates, so every `g * S` meets the finite support.
-  have hfin : (Function.support τ.character).Finite := hasFiniteSupport_of_finsum_ne_zero h
-  obtain ⟨g₀, hg₀⟩ := TauCeti.exists_ne_zero_of_finsum_ne_zero h
-  rw [character] at hg₀
+  obtain ⟨g₀, hg₀⟩ := Function.support_nonempty_iff.mpr h
+  rw [Function.mem_support, character] at hg₀
   obtain ⟨_, ⟨b⟩⟩ := TauCeti.LinearMap.exists_basis_of_trace_ne_zero
     (R := K) (M := V) (f := τ g₀) hg₀
   have : Module.Free K V := .of_basis b
