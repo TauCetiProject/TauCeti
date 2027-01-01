@@ -37,8 +37,8 @@ both topologies are coarser than the weak topology. To keep the weak topology on
 
 * `TauCeti.CubeComplex.ell2Dist_le_ell1Dist` and
   `TauCeti.CubeComplex.ell1Dist_le_sqrt_mul_ell2Dist`: the inequalities `d₂ ≤ d₁ ≤ √n * d₂`.
-* `TauCeti.CubeComplex.cubeEll1Dist_isometryEquiv`: Euclidean isometries between faces of cubes
-  preserve the `ℓ¹` distance.
+* `IsometryEquiv.cubeEll1Dist_eq`: isometric equivalences between faces of cubes for the Euclidean
+  distance preserve the `ℓ¹` distance.
 * `TauCeti.CubeComplex.continuous_toEll2Space`, `TauCeti.CubeComplex.continuous_toEll1Space`: the
   identity from the weak topology to each metric topology is continuous.
 * `TauCeti.CubeComplex.ell2Dist_disjointCubes`, `TauCeti.CubeComplex.ell1Dist_disjointCubes`: with
@@ -126,6 +126,20 @@ theorem cubeEll1Dist_cubeVertex (v w : Fin k → Bool) :
     cases hv : v i <;> cases hw : w i <;> simp [hv, hw, edist_dist]
   rw [cubeEll1Dist_eq_sum, Finset.sum_congr rfl fun i _ ↦ h i, Finset.sum_boole, hammingDist]
 
+/-- The projection of a vertex `v` of the cube onto a face, which replaces the fixed coordinates of
+the face in `v`, lies on an `ℓ¹`-shortest route from `v` to any point `a` of the face. In particular
+no point of the face is nearer to `v` than the projection for the `ℓ¹` distance. -/
+theorem hammingDist_getD_add_cubeEll1Dist {f : Fin k → Option Bool} {a : unitCube k}
+    (ha : a ∈ cubeFace f) (v : Fin k → Bool) :
+    hammingDist v (fun l ↦ (f l).getD (v l)) +
+      cubeEll1Dist (cubeVertex fun l ↦ (f l).getD (v l)) a = cubeEll1Dist (cubeVertex v) a := by
+  rw [← cubeEll1Dist_cubeVertex]
+  simp only [cubeEll1Dist_eq_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rcases hl : f l with - | c
+  · simp [hl]
+  · simp [hl, mem_cubeFace.1 ha l c hl]
+
 /-- Opposite vertices of `[0,1]^k` are at `ℓ¹` distance `k`. -/
 theorem cubeEll1Dist_cubeVertex_not (v : Fin k → Bool) :
     cubeEll1Dist (cubeVertex v) (cubeVertex fun i ↦ !v i) = k := by
@@ -138,9 +152,10 @@ theorem edist_cubeVertex_not (v : Fin k → Bool) :
   rw [edist_dist, ← Real.sqrt_sq dist_nonneg, dist_sq_cubeVertex]
   simp [hammingDist]
 
-/-- An isometry between faces of cubes for the Euclidean distance preserves the `ℓ¹` distance. -/
-theorem cubeEll1Dist_isometryEquiv {m : ℕ} {f : Fin k → Option Bool} {g : Fin m → Option Bool}
-    (h : cubeFace f ≃ᵢ cubeFace g) (a b : cubeFace f) :
+/-- An isometric equivalence between faces of cubes for the Euclidean distance preserves the `ℓ¹`
+distance. -/
+theorem _root_.IsometryEquiv.cubeEll1Dist_eq {m : ℕ} {f : Fin k → Option Bool}
+    {g : Fin m → Option Bool} (h : cubeFace f ≃ᵢ cubeFace g) (a b : cubeFace f) :
     cubeEll1Dist (h a).val (h b).val = cubeEll1Dist a.val b.val := by
   -- Only the free coordinates contribute to the `ℓ¹` distance of two points of a face.
   have key {n : ℕ} {e : Fin n → Option Bool} (x y : cubeFace e) : cubeEll1Dist x.val y.val =
@@ -150,7 +165,7 @@ theorem cubeEll1Dist_isometryEquiv {m : ℕ} {f : Fin k → Option Bool} {g : Fi
       fun _ ↦ rfl).symm
     obtain ⟨c, hc⟩ := Option.ne_none_iff_exists'.1 fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
     rw [mem_cubeFace.1 x.property i c hc, mem_cubeFace.1 y.property i c hc, edist_self]
-  obtain ⟨e, s, he⟩ := exists_equiv_of_isometryEquiv h
+  obtain ⟨e, s, he⟩ := h.exists_cubeFace_equiv
   rw [key, key, ← e.sum_comp]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [he, he]

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Metric
+public import TauCeti.Combinatorics.SimpleGraph.Hamming
 public import TauCeti.Geometry.CubeComplex.Metric
-import TauCeti.Combinatorics.SimpleGraph.Hamming
 import TauCeti.Combinatorics.SimpleGraph.Metric
 import TauCeti.Geometry.CubeComplex.FaceIsometry
 
@@ -24,7 +24,7 @@ shorter route between two vertices than following edges. In particular distinct 
 More generally, the distance from a vertex `x` to a point `a` of a cube is the minimum, over the
 vertices `v` of that cube, of the combinatorial distance from `x` to `v` plus the `ℓ¹` distance from
 `v` to `a`. That this minimum does not depend on the cube in which the point is represented is where
-isometries between faces enter: they preserve vertices and the `ℓ¹` distance.
+isometric equivalences between faces enter: they preserve vertices and the `ℓ¹` distance.
 
 The graph is simple: loops and multiple edges of the 1-skeleton are forgotten, which changes no
 distance.
@@ -68,6 +68,10 @@ edge. It is the union of the images of the hypercube graphs of the cubes. -/
 def oneSkeleton : SimpleGraph X.Space :=
   ⨆ i, (hypercube (X.dim i)).map fun v ↦ X.proj ⟨i, cubeVertex v⟩
 
+/-- The 1-skeleton graph is the supremum of the images of the hypercube graphs of the cubes. -/
+theorem oneSkeleton_def : X.oneSkeleton =
+    ⨆ i, (hypercube (X.dim i)).map fun v ↦ X.proj ⟨i, cubeVertex v⟩ := (rfl)
+
 variable {X}
 
 theorem oneSkeleton_adj {x y : X.Space} : X.oneSkeleton.Adj x y ↔
@@ -84,8 +88,8 @@ theorem oneSkeleton_adj_proj {i : X.Index} {v w : Fin (X.dim i) → Bool} (h : h
 
 /-- The ends of an edge are vertices, so the points that are not vertices are isolated in the
 1-skeleton. -/
-theorem isVertex_of_oneSkeleton_adj {x y : X.Space} (h : X.oneSkeleton.Adj x y) :
-    X.IsVertex x := by
+theorem _root_.SimpleGraph.Adj.isVertex_of_oneSkeleton {x y : X.Space}
+    (h : X.oneSkeleton.Adj x y) : X.IsVertex x := by
   obtain ⟨-, i, v, -, -, rfl, -⟩ := oneSkeleton_adj.1 h
   exact isVertex_proj_cubeVertex i v
 
@@ -126,19 +130,6 @@ theorem ell1Dist_le_edist_oneSkeleton (x y : X.Space) :
 
 /-! ### The distance from a vertex -/
 
-/-- The nearest vertex of a face to a vertex `v` of the cube lies on an `ℓ¹`-shortest route from `v`
-to any point of the face. -/
-private theorem hammingDist_add_cubeEll1Dist {k : ℕ} {f : Fin k → Option Bool} {a : unitCube k}
-    (ha : a ∈ cubeFace f) (v : Fin k → Bool) :
-    hammingDist v (fun l ↦ (f l).getD (v l)) +
-      cubeEll1Dist (cubeVertex fun l ↦ (f l).getD (v l)) a = cubeEll1Dist (cubeVertex v) a := by
-  rw [← cubeEll1Dist_cubeVertex]
-  simp only [cubeEll1Dist_eq_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rcases hl : f l with - | c
-  · simp [hl]
-  · simp [hl, mem_cubeFace.1 ha l c hl]
-
 /-- The minimum over the vertices `v` of a cube of the combinatorial distance from `x` to `v` plus
 the `ℓ¹` distance from `v` to the point `a` of the cube. -/
 private def cubeVertexDist (x : X.Space) (i : X.Index) (a : unitCube (X.dim i)) : ℝ≥0∞ :=
@@ -163,12 +154,12 @@ private theorem cubeVertexDist_le_of_rel (x : X.Space) {i j : X.Index} {a : unit
   -- isometry onto the face around `b`.
   let v' : Fin (X.dim i) → Bool := fun l ↦ (cubeCarrier a l).getD (v l)
   have hmem : cubeVertex v' ∈ cubeFace (cubeCarrier a) := cubeVertex_getD_mem_cubeFace _ v
-  obtain ⟨w, hw⟩ := exists_cubeVertex_eq_of_isometryEquiv h hmem
+  obtain ⟨w, hw⟩ := h.exists_cubeVertex_eq hmem
   have hproj : X.proj ⟨j, cubeVertex w⟩ = X.proj ⟨i, cubeVertex v'⟩ := by
     rw [hw]
     exact (proj_eq_proj_iff.2 (hrel ⟨_, hmem⟩)).symm
   have hdist : cubeEll1Dist (cubeVertex w) b = cubeEll1Dist (cubeVertex v') a := by
-    simpa [hw, hh] using cubeEll1Dist_isometryEquiv h ⟨_, hmem⟩ ⟨a, ha⟩
+    simpa [hw, hh] using h.cubeEll1Dist_eq ⟨_, hmem⟩ ⟨a, ha⟩
   calc cubeVertexDist x j b
       ≤ X.oneSkeleton.edist x (X.proj ⟨j, cubeVertex w⟩) + cubeEll1Dist (cubeVertex w) b :=
         iInf_le _ w
@@ -179,7 +170,7 @@ private theorem cubeVertexDist_le_of_rel (x : X.Space) {i j : X.Index} {a : unit
         gcongr
         exact edist_oneSkeleton_le_add_hammingDist x i v v'
     _ = X.oneSkeleton.edist x (X.proj ⟨i, cubeVertex v⟩) + cubeEll1Dist (cubeVertex v) a := by
-        rw [add_assoc, hammingDist_add_cubeEll1Dist ha v]
+        rw [add_assoc, hammingDist_getD_add_cubeEll1Dist ha v]
 
 /-- At a vertex of the cube, the minimum is attained at that vertex. -/
 private theorem cubeVertexDist_cubeVertex (x : X.Space) (i : X.Index) (w : Fin (X.dim i) → Bool) :
