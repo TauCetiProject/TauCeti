@@ -9,9 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Product.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.UnipotentPair
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.JointSurjectivity
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
-import TauCeti.Algebra.AlgebraicGroup.Symplectic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
 
 /-!
@@ -19,10 +17,10 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
 
 Over a field `k` of characteristic zero, let `G` be a closed subgroup of the `N`-th power of the
 standard symplectic group. Suppose that every projection of `G` to a factor is surjective on
-geometric points, and that for every pair of distinct factors `G` has a point, over some field
-extension of `k`, whose two components are unipotent with fixed spaces of different dimensions.
-Then `G` is the whole product. This is the criterion by which Lawrence and Venkatesh prove Zariski
-density of monodromy in a product of symplectic groups.
+geometric points, and that for every pair of distinct factors `G` has a point, over a fixed field
+extension `F` of `k` (the same for all pairs), whose two components are unipotent with fixed spaces
+of different dimensions. Then `G` is the whole product. This is the criterion by which Lawrence
+and Venkatesh prove Zariski density of monodromy in a product of symplectic groups.
 
 For each pair of factors, the unbalanced unipotent pair excludes the graph of a Lie algebra
 automorphism, so the two differentials are jointly surjective. Since the symplectic groups are
@@ -95,10 +93,7 @@ theorem eq_bot_of_pairwise_unbalanced_unipotent_pair
       (f i) (f j) (hd i) (hd j) x.ofConv (hx i) (hx j) hgi hgj hne
   -- Hence the closed subgroup has all geometric points of the reduced ambient product.
   have hall := surjective_pi_mapDomain_of_pairwise_differential f hf hpair'
-  have : Algebra.Smooth k H := FiniteTypeCommHopfAlgCat.smooth_iteratedTensorProduct k
-    (fun _ ↦ FiniteTypeCommHopfAlgCat.of k (Symplectic.coordinateHopfAlgebra k m)) fun _ ↦
-      (inferInstance : Algebra.Smooth k (Symplectic.coordinateHopfAlgebra k m))
-  have : IsReduced H := isReduced_of_smooth k H
+  have : IsReduced H := HopfAlgebra.isReduced_of_charZero k H
   refine HopfIdeal.eq_bot_of_quotientPointsSubgroup_eq_top (K := L) (eq_top_iff.mpr ?_)
   intro p _
   obtain ⟨x, hx⟩ := hall fun i ↦ BialgHom.mapDomain (coordinateInclusion k (fun _ ↦ m) i).hom p
