@@ -146,6 +146,19 @@ theorem apply_zero_zero_inv_eq_star {K : Type*} [Field K] [StarRing K]
     ((a : Matrix (Fin 1) (Fin 1) K) 0 0)⁻¹ = star ((a : Matrix (Fin 1) (Fin 1) K) 0 0) :=
   inv_eq_of_mul_eq_one_left <| Unitary.star_mul_self_of_mem (apply_zero_zero_mem_unitary a)
 
+/-- Transposition of unitary matrices reverses products. -/
+@[simp]
+protected theorem transpose_mul (U V : unitaryGroup n R) :
+    UnitaryGroup.transpose (U * V) = UnitaryGroup.transpose V * UnitaryGroup.transpose U :=
+  Subtype.ext <| by
+    simp only [transpose_coe, Submonoid.coe_mul, Matrix.transpose_mul]
+
+/-- Transposition of unitary matrices is an involution. -/
+@[simp]
+protected theorem transpose_transpose (U : unitaryGroup n R) :
+    UnitaryGroup.transpose (UnitaryGroup.transpose U) = U :=
+  Subtype.ext <| by simp only [transpose_coe, Matrix.transpose_transpose]
+
 end Matrix.UnitaryGroup
 
 namespace Matrix
