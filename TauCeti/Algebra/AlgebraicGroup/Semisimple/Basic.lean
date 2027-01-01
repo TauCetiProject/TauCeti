@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Radical.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Trivial
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -41,6 +43,9 @@ algebraic closure of the ground field via the counit.
   solvable closed subgroup of a semisimple group's geometric fibre is trivial.
 * `TauCeti.semisimpleCommHopfAlgProperty.geometricFiberCounitBialgEquiv`: a semisimple group
   with solvable geometric fibre has trivial geometric fibre.
+* `TauCeti.semisimpleCommHopfAlgProperty_trivial`: the trivial group is semisimple.
+* `TauCeti.semisimpleCommHopfAlgProperty.bot_eq_augmentation_of_isCocomm`: a commutative semisimple
+  group is trivial.
 
 ## References
 
@@ -180,6 +185,20 @@ theorem semisimpleCommHopfAlgProperty_of_geometricFiber_iso_of_isReduced_isSolva
   exact htrivial I hI (isReduced_of_smooth K _)
     (geometricallyConnectedCommHopfAlgProperty.connectedSpace hconn) hsolvable.isSolvable
 
+/-- The trivial group is semisimple. -/
+theorem semisimpleCommHopfAlgProperty_trivial (k : Type u) [Field k] :
+    semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k k) := by
+  refine (semisimpleCommHopfAlgProperty_iff k _).2 ⟨⟨inferInstanceAs (Algebra.FormallySmooth k k),
+    inferInstanceAs (Algebra.FinitePresentation k k)⟩,
+    geometricallyConnectedCommHopfAlgProperty_trivial k, fun I _ _ _ _ ↦ ?_⟩
+  have h : (⊥ : HopfIdeal k (FiniteTypeCommHopfAlgCat.of k k)) = HopfIdeal.augmentation k _ :=
+    le_antisymm bot_le fun _ hx ↦
+      (HopfIdeal.mem_bot (R := k)).2 <| by
+        simpa only [CommSemiring.counit_apply] using (HopfIdeal.mem_augmentation k _).1 hx
+  rw [← CommHopfAlgCat.baseChangeHopfIdeal_eq_augmentation_iff (K := AlgebraicClosure k),
+    CommHopfAlgCat.baseChangeHopfIdeal_bot] at h
+  exact le_antisymm (HopfIdeal.le_augmentation _ _ I) (h.symm.trans_le bot_le)
+
 /-- The category of semisimple finite-type commutative Hopf algebras over a field. -/
 abbrev SemisimpleCommHopfAlgCat (k : Type u) [Field k] :=
   (semisimpleCommHopfAlgProperty k).FullSubcategory
@@ -233,6 +252,16 @@ theorem bot_eq_augmentation (hH : semisimpleCommHopfAlgProperty k H)
   rw [ObjectProperty.prop_inverseImage_iff, ObjectProperty.prop_inf_iff,
     FiniteTypeCommHopfAlgCat.forget₂_commHopfAlgCat_obj, smoothCommHopfAlgProperty_iff]
   exact ⟨@Algebra.Smooth.baseChange k _ H (AlgebraicClosure k) _ _ _ _ hH.smooth, hsolvable⟩
+
+/-- **A semisimple commutative affine group is trivial**: its zero Hopf ideal, which cuts out the
+whole group, is the augmentation ideal. -/
+theorem bot_eq_augmentation_of_isCocomm (hH : semisimpleCommHopfAlgProperty k H)
+    [Coalgebra.IsCocomm k H] : (⊥ : HopfIdeal k H) = HopfIdeal.augmentation k H := by
+  have hbot := hH.bot_eq_augmentation (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm
+    (AlgebraicClosure k) (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H).obj)
+  rw [← CommHopfAlgCat.baseChangeHopfIdeal_eq_augmentation_iff (K := AlgebraicClosure k),
+    CommHopfAlgCat.baseChangeHopfIdeal_bot]
+  exact hbot
 
 /-- A semisimple group with solvable geometric fibre has trivial geometric fibre: its coordinate
 Hopf algebra is bialgebra-equivalent to the algebraic closure of the ground field via the

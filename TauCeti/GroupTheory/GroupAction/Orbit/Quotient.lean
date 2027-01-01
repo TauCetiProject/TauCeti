@@ -18,7 +18,8 @@ import TauCeti.GroupTheory.QuotientGroup.Basic
 # Orbits and coset spaces
 
 This file decomposes the orbit of a group into translates of the orbit of a subgroup, indexed by
-the cosets of the subgroup. It also collects orbit-quotient utilities for cyclic actions: monodromy
+the cosets of the subgroup, and parametrizes an orbit by representatives of the cosets of a
+stabilizer. It also collects orbit-quotient utilities for cyclic actions: monodromy
 elements around `g`-orbits on a left-coset space `G ⧸ U` and conjugacy equivalences between
 `⟨r⁻¹ * g * r⟩`-orbits and `⟨g⟩`-orbits.
 
@@ -26,6 +27,8 @@ elements around `g`-orbits on a left-coset space `G ⧸ U` and conjugacy equival
 
 * `MulAction.orbit_eq_iUnion_out_smul_orbit_subgroup`: the orbit `G • x` is the union of the
   translates `q.out • (K • x)` for `q : G ⧸ K`.
+* `MulAction.bijective_smul_of_bijective_mk`: if the `t i` represent the left cosets of the
+  stabilizer of `x`, then `i ↦ t i • x` is a bijection onto the orbit of `x`.
 * `Subgroup.conj_pow_minimalPeriod_mem`: if `r` represents `q : G ⧸ U`, then
   `r⁻¹ * g ^ Function.minimalPeriod (g • ·) q * r ∈ U`.
 * `Subgroup.apply_conj_pow_minimalPeriod_eq_of_orbitRel`: any `U`-conjugation-invariant function
@@ -54,6 +57,18 @@ theorem orbit_eq_iUnion_out_smul_orbit_subgroup {G X : Type*} [Group G] [MulActi
     simp [hh, mul_smul, Subgroup.smul_def]
   · rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
     exact ⟨q.out * k, by simp [mul_smul, Subgroup.smul_def]⟩
+
+/-- **Coset representatives of the stabilizer parametrize the orbit.** If the `t i` represent the
+left cosets of the stabilizer of `x`, then `i ↦ t i • x` is a bijection onto the orbit of `x`. The
+orbit is described by a predicate `P`, so that the lemma applies to a set of points that is known to
+be an orbit. -/
+theorem bijective_smul_of_bijective_mk {G X : Type*} [Group G] [MulAction G X] {x : X}
+    {P : X → Prop} (hP : ∀ y, P y ↔ y ∈ orbit G x) {ι : Type*} {t : ι → G}
+    (ht : Function.Bijective fun i ↦ (t i : G ⧸ stabilizer G x)) :
+    Function.Bijective fun i ↦ (⟨t i • x, (hP _).2 (mem_orbit x (t i))⟩ : {y // P y}) := by
+  let e := (Equiv.subtypeEquivRight hP).trans (orbitEquivQuotientStabilizer G x)
+  convert e.symm.bijective.comp ht using 2 with i
+  exact Subtype.ext (by simp [e])
 
 end MulAction
 

@@ -41,9 +41,14 @@ other indices, with the same equations; its flats are flats of `A`
 * `TauCeti.Arrangement.IntersectionPoset`: the intersection poset, with its least element
   `TauCeti.Arrangement.IntersectionPoset.space`, which is `⊥` for its `OrderBot` instance.
 * `TauCeti.Arrangement.charPoly`: the characteristic polynomial.
+* `TauCeti.Arrangement.mem_vectorSpan_flat_iff`: the direction of a nonempty flat is the common
+  kernel of the normals that cut it out.
+* `TauCeti.Arrangement.flat_eq_mk'`: a nonempty flat is the affine subspace through any of its
+  points with direction `vectorSpan`.
 
 Whitney's formula, which expresses `χ_A` as a sum over sets of indices, is in
-`TauCeti.Combinatorics.HyperplaneArrangement.Whitney`.
+`TauCeti.Combinatorics.HyperplaneArrangement.Whitney`. The count of points on no hyperplane over a
+finite field is in `TauCeti.Combinatorics.HyperplaneArrangement.FiniteField`.
 
 ## References
 
@@ -293,31 +298,47 @@ noncomputable instance [Finite ι] : LocallyFiniteOrder A.IntersectionPoset := b
 
 end Semiring
 
-section VectorSpan
+section Ring
 
 variable {K ι d : Type*} [CommRing K] [Fintype d] (A : Arrangement K ι d)
+
+/-- The flat through `x₀` as the affine subspace through `x₀` whose direction is the
+intersection of the kernels of the normals indexed by `B`. -/
+private theorem flat_eq_mk'_iInf_ker {B : Finset ι} {x₀ : d → K} (hx₀ : x₀ ∈ A.flat B) :
+    A.flat B = (AffineSubspace.mk' x₀
+      (⨅ i ∈ B, LinearMap.ker (dotProductBilin K K (A.normal i))) : Set (d → K)) := by
+  have hW (w : d → K) : w ∈ (⨅ i ∈ B, LinearMap.ker (dotProductBilin K K (A.normal i))) ↔
+      ∀ i ∈ B, A.normal i ⬝ᵥ w = 0 := by
+    simp [Submodule.mem_iInf]
+  ext x
+  simp only [SetLike.mem_coe, AffineSubspace.mem_mk', vsub_eq_sub, hW, mem_flat, dotProduct_sub]
+  refine forall₂_congr fun i hi ↦ ?_
+  rw [mem_flat.1 hx₀ i hi, sub_eq_zero]
+
+/-- Over a commutative ring `K`, if the flat `A.flat B` contains a point `x₀`, then it is the
+affine subspace through `x₀` whose direction is `vectorSpan K (A.flat B)`. -/
+theorem flat_eq_mk' {B : Finset ι} {x₀ : d → K} (hx₀ : x₀ ∈ A.flat B) :
+    A.flat B = (AffineSubspace.mk' x₀ (vectorSpan K (A.flat B)) : Set (d → K)) := by
+  rw [A.flat_eq_mk'_iInf_ker hx₀, ← AffineSubspace.direction_eq_vectorSpan,
+    AffineSubspace.direction_mk']
+
+/-- Over a commutative ring `K`, let `A.flat B` be the common intersection of the hyperplanes of
+`A` indexed by the finite set `B`. If this flat contains a point `x₀`, a vector `v` lies in its
+direction `vectorSpan K (A.flat B)` exactly when `A.normal i ⬝ᵥ v = 0` for every `i ∈ B`. -/
+theorem mem_vectorSpan_flat_iff {B : Finset ι} {x₀ : d → K} (hx₀ : x₀ ∈ A.flat B) {v : d → K} :
+    v ∈ vectorSpan K (A.flat B) ↔ ∀ i ∈ B, A.normal i ⬝ᵥ v = 0 := by
+  rw [A.flat_eq_mk'_iInf_ker hx₀, ← AffineSubspace.direction_eq_vectorSpan,
+    AffineSubspace.direction_mk']
+  simp [Submodule.mem_iInf]
 
 /-- The direction of a nonempty flat is the common kernel of the normals of its hyperplanes. -/
 theorem vectorSpan_flat {B : Finset ι} (hB : (A.flat B).Nonempty) :
     vectorSpan K (A.flat B) = ⨅ i ∈ B, LinearMap.ker (dotProductBilin K K (A.normal i)) := by
   obtain ⟨x₀, hx₀⟩ := hB
-  rw [vectorSpan_eq_span_vsub_set_right K hx₀]
-  have : (· -ᵥ x₀) '' A.flat B =
-      ((⨅ i ∈ B, LinearMap.ker (dotProductBilin K K (A.normal i)) : Submodule K (d → K)) :
-        Set (d → K)) := by
-    ext v
-    simp only [Set.mem_image, vsub_eq_sub, SetLike.mem_coe, Submodule.mem_iInf, LinearMap.mem_ker,
-      dotProductBilin_apply_apply]
-    rw [mem_flat] at hx₀
-    constructor
-    · rintro ⟨x, hx, rfl⟩ i hi
-      rw [dotProduct_sub, mem_flat.1 hx i hi, hx₀ i hi, sub_self]
-    · intro hv
-      refine ⟨v + x₀, mem_flat.2 fun i hi ↦ ?_, add_sub_cancel_right _ _⟩
-      rw [dotProduct_add, hv i hi, hx₀ i hi, zero_add]
-  rw [this, Submodule.span_eq]
+  rw [A.flat_eq_mk'_iInf_ker hx₀, ← AffineSubspace.direction_eq_vectorSpan,
+    AffineSubspace.direction_mk']
 
-end VectorSpan
+end Ring
 
 section Field
 
