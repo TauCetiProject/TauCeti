@@ -135,8 +135,9 @@ theorem tangentVector_mapDomainBialgHom_comp {Y : Type*} [AddCommGroup Y] (f : X
   rw [LinearEquiv.eq_symm_apply, tangentLinearEquiv_derivationComp_mapDomainBialgHom,
     LinearEquiv.apply_symm_apply]
 
-/-- The case of `TauCeti.BialgHom.tangentVector_mapDomainBialgHom_comp` in which the characters are
-reindexed along an isomorphism. -/
+/-- **Reindexing the characters** of `D(X)` along an isomorphism `e : X ≃+ Y` turns the tangent
+vector given by `c` into the one given by `c ∘ e`. This is the case of an isomorphism in
+`BialgHom.tangentVector_mapDomainBialgHom_comp`. -/
 @[simp]
 theorem tangentVector_domCongrBialgEquiv_comp {Y : Type*} [AddCommGroup Y] (e : X ≃+ Y)
     (c : Y →ₗ[ℤ] R) :

@@ -23,7 +23,7 @@ spectrum, with split maximal torus `T` and simple root vectors `x_α`. A *Cheval
 `-y_α`, where `y_α` is the opposite root vector for which `x_α` and `y_α` are the raising and
 lowering elements of an `sl₂`-triple. For `GL_n` with its standard pinning this is the inverse
 transpose. The map `g ↦ θ(g)⁻¹` is then an anti-automorphism of `G` that fixes `T` pointwise and
-exchanges `x_α` and `y_α`.
+sends `x_α` to `y_α`. If `2` is not a zero divisor, it also sends `y_α` to `x_α`.
 
 The definition does not ask that `θ` be an involution. Over a domain of characteristic zero this is
 a theorem, because there is at most one Chevalley involution and the inverse of a Chevalley
@@ -77,14 +77,6 @@ namespace TauCeti.Pinning
 
 universe u
 
-/-- The differentials of an isomorphism and of its inverse cancel. -/
-private theorem dualCotangentMap_hom_symm_hom {R : Type u} [CommRing R]
-    {H : _root_.CommHopfAlgCat.{u} R} (e : H ≅ H) (x : Dual R (Bialgebra.CotangentSpace R H)) :
-    Derivation.dualCotangentMap e.hom.hom (Derivation.dualCotangentMap e.symm.hom.hom x) = x := by
-  simp only [← LinearMap.comp_apply, ← Derivation.dualCotangentMap_comp, ← CommHopfAlgCat.hom_comp,
-    Iso.symm_hom, Iso.hom_inv_id, CommHopfAlgCat.hom_id_eq_bialgHom_id,
-    Derivation.dualCotangentMap_id, LinearMap.id_apply]
-
 section ConnectedSpace
 
 variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
@@ -118,7 +110,8 @@ theorem symm (hθ : P.IsChevalleyInvolution θ) : P.IsChevalleyInvolution θ.sym
     obtain ⟨h, t⟩ := hθ.exists_isSl2Triple α
     have hx : Derivation.dualCotangentMap θ.symm.hom.hom
         (Derivation.dualCotangentMap θ.hom.hom (P.rootVector α)) = P.rootVector α :=
-      dualCotangentMap_hom_symm_hom θ.symm _
+      Derivation.dualCotangentMap_dualCotangentMap_of_comp_eq_id
+        (by simp [← CommHopfAlgCat.hom_comp]) _
     have t' := (t.mapLieEquiv (Derivation.dualCotangentLieEquiv
       (CommHopfAlgCat.ofIso θ.symm))).neg_symm
     simp only [Derivation.dualCotangentLieEquiv_apply, CommHopfAlgCat.coe_ofIso,
@@ -166,7 +159,8 @@ theorem dualCotangentMap_rootVector (hθ : P.IsChevalleyInvolution θ) (h2 : IsR
   rw [neg_neg] at hmem
   obtain ⟨a, ha⟩ := (P.rootSpaceEquiv α).surjective ⟨_, hmem⟩
   replace ha := congrArg (Derivation.dualCotangentMap θ.hom.hom) (congrArg Subtype.val ha)
-  rw [coe_rootSpaceEquiv_apply, map_smul, dualCotangentMap_hom_symm_hom] at ha
+  rw [coe_rootSpaceEquiv_apply, map_smul, Derivation.dualCotangentMap_dualCotangentMap_of_comp_eq_id
+    (by simp [← CommHopfAlgCat.hom_comp])] at ha
   -- Both semisimple elements act on `x_α` by `2`, so the multiple is `-1`.
   have hh : h = -a • h₀ := by
     rw [← t.lie_e_f, ← ha, lie_smul, ← t₀.lie_e_f, lie_neg, smul_neg, neg_smul, neg_neg]
@@ -185,7 +179,8 @@ theorem dualCotangentMap_eq_neg_rootVector (hθ : P.IsChevalleyInvolution θ)
     Derivation.dualCotangentMap θ.hom.hom y = -P.rootVector α := by
   have hx := congrArg (Derivation.dualCotangentMap θ.hom.hom)
     (hθ.symm.dualCotangentMap_rootVector h2 hy t)
-  rw [dualCotangentMap_hom_symm_hom, map_neg] at hx
+  rw [Derivation.dualCotangentMap_dualCotangentMap_of_comp_eq_id
+    (by simp [← CommHopfAlgCat.hom_comp]), map_neg] at hx
   rw [hx, neg_neg]
 
 /-- **Transport of a Chevalley involution**: if `θ` is a Chevalley involution of a pinned group,
@@ -236,14 +231,19 @@ theorem baseChange (hθ : P.IsChevalleyInvolution θ) (S : Type u) [CommRing S] 
     rw [baseChange_torus, ← SplitMaximalTorus.baseChange_comapOfIso, hθ.comapOfIso_torus,
       SplitMaximalTorus.baseChange_reindex]
   exists_isSl2Triple α := by
-    obtain ⟨h, t⟩ := hθ.exists_isSl2Triple
+    let β : {β // P.torus.IsSimpleRoot P.borel β} :=
       ⟨α.val, (P.isSimpleRoot_baseChange_iff S _).mp α.property⟩
-    have hx := P.baseChange_rootVector S α
+    obtain ⟨h, t⟩ := hθ.exists_isSl2Triple β
+    have hx : (P.baseChange S).rootVector α =
+        Derivation.cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ P.rootVector β) :=
+      P.baseChange_rootVector S α
     have hy : Derivation.dualCotangentMap
         ((_root_.TauCeti.CommHopfAlgCat.baseChangeFunctor (K := S)).mapIso θ).hom.hom
-          ((P.baseChange S).rootVector α) = _ :=
-      (congrArg _ hx).trans
-        (Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul θ.hom.hom (1 : S) _)
+          ((P.baseChange S).rootVector α) = Derivation.cotangentDualBaseChangeEquiv R S H
+            (1 ⊗ₜ Derivation.dualCotangentMap θ.hom.hom (P.rootVector β)) := by
+      rw [hx, Functor.mapIso_hom, _root_.TauCeti.CommHopfAlgCat.baseChangeFunctor_map,
+        _root_.TauCeti.CommHopfAlgCat.hom_baseChangeMap,
+        Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul]
     have he : ⁅Derivation.cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ h),
         (P.baseChange S).rootVector α⁆ = 2 • (P.baseChange S).rootVector α := by
       rw [hx, Derivation.lie_cotangentDualBaseChangeEquiv_tmul, t.lie_h_e_nsmul, mul_one,
