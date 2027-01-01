@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.LieDeriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Data.ENat.Monoid
 
 /-!
@@ -330,15 +331,6 @@ theorem contDiffOn_iteratedLieDerivWithin {k : ℕ} {m n : ℕ∞ω} (hg : ContD
     ContDiffOn 𝕜 m (iteratedLieDerivWithin 𝕜 k g u s) s :=
   fun y hy ↦ contDiffWithinAt_iteratedLieDerivWithin (hg y hy) (hu y hy) hs hn hy
 
-/-- A map which is `C^(k+1)` within `s` at a point of `s` is differentiable within `s` at the nearby
-points of `s`. -/
-private theorem eventually_differentiableWithinAt {k : ℕ}
-    (hg : ContDiffWithinAt 𝕜 (k + 1 : ℕ) g s y) (hy : y ∈ s) :
-    ∀ᶠ z in 𝓝[s] y, DifferentiableWithinAt 𝕜 g s z := by
-  have h := hg.eventually (by simp)
-  rw [insert_eq_of_mem hy] at h
-  exact h.mono fun z hz ↦ hz.differentiableWithinAt (by exact_mod_cast k.succ_ne_zero)
-
 /-- The iterated Lie derivatives of a sum. -/
 theorem iteratedLieDerivWithin_add {k : ℕ} {n : ℕ∞ω} (hg : ContDiffWithinAt 𝕜 k g s y)
     (hh : ContDiffWithinAt 𝕜 k h s y) (hu : ContDiffWithinAt 𝕜 n u s y) (hs : UniqueDiffOn 𝕜 s)
@@ -350,13 +342,16 @@ theorem iteratedLieDerivWithin_add {k : ℕ} {n : ℕ∞ω} (hg : ContDiffWithin
   | succ k ih =>
     have hk : ((k : ℕ∞ω) + 1) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
     have hkn : (k : ℕ∞ω) ≤ n := ENat.withTop_add_one_le_add_one_iff.1 (by exact_mod_cast hn)
+    have h1 : (1 : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast Nat.le_add_left 1 k
+    have hle := nhdsWithin_mono y (subset_insert y s)
     have hu' : ContDiffWithinAt 𝕜 k u s y := hu.of_le hkn
     simp only [iteratedLieDerivWithin_succ']
     rw [← ih (contDiffWithinAt_lieDerivWithin hg hu' hs hk hy)
       (contDiffWithinAt_lieDerivWithin hh hu' hs hk hy) (hkn.trans le_self_add)]
     refine (Filter.EventuallyEq.iteratedLieDerivWithin ?_ .rfl k).eq_of_nhdsWithin hy
-    filter_upwards [eventually_differentiableWithinAt hg hy,
-      eventually_differentiableWithinAt hh hy, self_mem_nhdsWithin] with z hgz hhz hz
+    filter_upwards [(hg.eventually_differentiableWithinAt h1).filter_mono hle,
+      (hh.eventually_differentiableWithinAt h1).filter_mono hle, self_mem_nhdsWithin]
+      with z hgz hhz hz
     exact lieDerivWithin_add (hs z hz) hgz hhz
 
 /-- **One step of the iterated Leibniz rule**:
@@ -369,10 +364,13 @@ theorem iteratedLieDerivWithin_succ_clm_apply {k : ℕ} {A : E → F →L[𝕜] 
         iteratedLieDerivWithin 𝕜 k (fun z ↦ lieDerivWithin 𝕜 A u s z (g z)) u s y := by
   have hk : ((k : ℕ∞ω) + 1) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
   have hk' : (k : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast k.le_succ
+  have h1 : (1 : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast Nat.le_add_left 1 k
+  have hle := nhdsWithin_mono y (subset_insert y s)
   have hsum : lieDerivWithin 𝕜 (fun z ↦ A z (g z)) u s =ᶠ[𝓝[s] y]
       fun z ↦ A z (lieDerivWithin 𝕜 g u s z) + lieDerivWithin 𝕜 A u s z (g z) := by
-    filter_upwards [eventually_differentiableWithinAt hA hy,
-      eventually_differentiableWithinAt hg hy, self_mem_nhdsWithin] with z hAz hgz hz
+    filter_upwards [(hA.eventually_differentiableWithinAt h1).filter_mono hle,
+      (hg.eventually_differentiableWithinAt h1).filter_mono hle, self_mem_nhdsWithin]
+      with z hAz hgz hz
     exact lieDerivWithin_clm_apply (hs z hz) hAz hgz
   rw [iteratedLieDerivWithin_succ', (hsum.iteratedLieDerivWithin .rfl k).eq_of_nhdsWithin hy]
   exact iteratedLieDerivWithin_add
@@ -393,7 +391,9 @@ theorem _root_.ContinuousLinearMap.iteratedLieDerivWithin_comp_left {k : ℕ} {n
     simp only [iteratedLieDerivWithin_succ']
     rw [← ih (contDiffWithinAt_lieDerivWithin hg (hu.of_le hkn) hs hk hy) (hkn.trans le_self_add)]
     refine (Filter.EventuallyEq.iteratedLieDerivWithin ?_ .rfl k).eq_of_nhdsWithin hy
-    filter_upwards [eventually_differentiableWithinAt hg hy, self_mem_nhdsWithin] with z hgz hz
+    have h1 : (1 : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast Nat.le_add_left 1 k
+    filter_upwards [(hg.eventually_differentiableWithinAt h1).filter_mono
+      (nhdsWithin_mono y (subset_insert y s)), self_mem_nhdsWithin] with z hgz hz
     rw [lieDerivWithin_comp (hs z hz) L.differentiableAt hgz, L.fderiv]
 
 /-- The iterated Lie derivatives of a difference. -/

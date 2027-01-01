@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.FDeriv.LieDeriv.Within
 public import Mathlib.Analysis.Calculus.TangentCone.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Data.ENat.Monoid
 
 /-!
@@ -152,17 +153,17 @@ theorem iteratedLieDerivWithin_succ_clm_apply_of_vanish (hs : UniqueDiffOn 𝕜 
 `f' (g) (L_u g - L_u h) + (f' (g) - f' (h)) (L_u h)` near a point `x` with `g x = h x`. -/
 private theorem lieDerivWithin_comp_sub_comp_eventuallyEq (hs : UniqueDiffOn 𝕜 s) {f : F → G}
     (hf : ContDiffAt 𝕜 (k + 1 : ℕ) f (h x)) (hg : ContDiffWithinAt 𝕜 (k + 1 : ℕ) g s x)
-    (hh : ContDiffWithinAt 𝕜 (k + 1 : ℕ) h s x) (hgh : g x = h x) (hx : x ∈ s) :
+    (hh : ContDiffWithinAt 𝕜 (k + 1 : ℕ) h s x) (hgh : g x = h x) :
     lieDerivWithin 𝕜 (fun y ↦ f (g y) - f (h y)) u s =ᶠ[𝓝[s] x] fun y ↦
       fderiv 𝕜 f (g y) (lieDerivWithin 𝕜 g u s y - lieDerivWithin 𝕜 h u s y) +
         (fderiv 𝕜 f (g y) - fderiv 𝕜 f (h y)) (lieDerivWithin 𝕜 h u s y) := by
-  have h1 : ((k + 1 : ℕ) : ℕ∞ω) ≠ 0 := by exact_mod_cast k.succ_ne_zero
+  have h1 : (1 : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast Nat.le_add_left 1 k
   have hd (v : E → F) (hv : ContDiffWithinAt 𝕜 (k + 1 : ℕ) v s x) (hvx : v x = h x) :
       ∀ᶠ y in 𝓝[s] x, DifferentiableAt 𝕜 f (v y) ∧ DifferentiableWithinAt 𝕜 v s y := by
-    have hv' := hv.eventually (by simp)
-    rw [insert_eq_of_mem hx] at hv'
-    exact (hv.continuousWithinAt.eventually (hvx ▸ hf.eventually (by simp))).and hv' |>.mono
-      fun y hy ↦ ⟨hy.1.differentiableAt h1, hy.2.differentiableWithinAt h1⟩
+    have hfv := hf.eventually_differentiableAt h1
+    rw [← hvx] at hfv
+    exact (hv.continuousWithinAt.eventually hfv).and
+      ((hv.eventually_differentiableWithinAt h1).filter_mono (nhdsWithin_mono x (subset_insert x s)))
   filter_upwards [hd g hg hgh, hd h hh rfl, self_mem_nhdsWithin] with y ⟨hfgy, hgy⟩ ⟨hfhy, hhy⟩ hy
   rw [lieDerivWithin_sub (g := fun z ↦ f (g z)) (h := fun z ↦ f (h z)) (hs y hy)
     (hfgy.comp_differentiableWithinAt y hgy) (hfhy.comp_differentiableWithinAt y hhy),
@@ -212,8 +213,8 @@ private theorem iteratedLieDerivWithin_comp_sub_comp_aux {F : Type v} {G : Type 
       rw [ih j (Nat.lt_succ_of_le hj) (hf'.of_le hjk) (hg.of_le (hjk.trans hk₁))
         (hh.of_le (hjk.trans hk₁)) ((hjk.trans hk₁).trans hn) hj₀
         (fun i hi ↦ h₀ i (by omega)), h₀ j (Nat.lt_succ_of_le hj), sub_self, map_zero]
-  rw [iteratedLieDerivWithin_succ', ((lieDerivWithin_comp_sub_comp_eventuallyEq hs hf hg hh hgh
-      hx).iteratedLieDerivWithin .rfl k).eq_of_nhdsWithin hx,
+  rw [iteratedLieDerivWithin_succ', ((lieDerivWithin_comp_sub_comp_eventuallyEq hs hf hg hh
+      hgh).iteratedLieDerivWithin .rfl k).eq_of_nhdsWithin hx,
     iteratedLieDerivWithin_add (hfg.clm_apply (hLg.sub hLh)) ((hfg.sub hfh).clm_apply hLh)
       hu' hs le_self_add hx,
     iteratedLieDerivWithin_clm_apply_of_vanish hs hfg (hLg.sub hLh) hu' le_self_add
