@@ -151,7 +151,7 @@ end Relation
 section OrderedProduct
 
 variable {ι M : Type*} {r : ι → ι → Prop} [DecidableRel r] [IsTrans ι r] [Std.Antisymm r]
-  [Std.Total r] [Monoid M]
+  [Std.Total r] [MulOneClass M]
 
 /-- Sorted products agree when their index sets agree wherever the factor is not one. -/
 @[to_additive /-- Sorted sums agree when their index sets agree wherever the summand is
@@ -160,25 +160,19 @@ theorem prod_map_sort_eq_of_ne_one (s t : Finset ι) (f : ι → M)
     (h : ∀ i, f i ≠ 1 → (i ∈ s ↔ i ∈ t)) :
     ((s.sort r).map f).prod = ((t.sort r).map f).prod := by
   classical
-  have hbne : (fun i => f i != 1) = fun i => decide (f i ≠ 1) :=
-    funext fun _ => by rw [Bool.eq_iff_iff]; simp
+  have hprod (l : List ι) :
+      ((l.filter fun i => decide (f i ≠ 1)).map f).prod = (l.map f).prod := by
+    induction l with
+    | nil => rfl
+    | cons i l ih => by_cases hi : f i = 1 <;> simp [hi, ← ih]
   have hfilter : (s.sort r).filter (fun i => decide (f i ≠ 1)) =
       (t.sort r).filter (fun i => decide (f i ≠ 1)) := by
     rw [← sort_val, Multiset.filter_sort, ← filter_val, ← sort_val, Multiset.filter_sort,
       ← filter_val]
     congr 2
     ext i
-    simp only [mem_filter]
-    exact ⟨fun ⟨his, hfi⟩ => ⟨(h i hfi).mp his, hfi⟩,
-      fun ⟨hit, hfi⟩ => ⟨(h i hfi).mpr hit, hfi⟩⟩
-  calc
-    _ = (((s.sort r).filter fun i => decide (f i ≠ 1)).map f).prod := by
-      simpa only [List.filter_map, Function.comp_def, hbne] using
-        (List.prod_filter_bne_one ((s.sort r).map f)).symm
-    _ = (((t.sort r).filter fun i => decide (f i ≠ 1)).map f).prod := by rw [hfilter]
-    _ = _ := by
-      simpa only [List.filter_map, Function.comp_def, hbne] using
-        List.prod_filter_bne_one ((t.sort r).map f)
+    simpa only [mem_filter] using and_congr_left (h i)
+  rw [← hprod, hfilter, hprod]
 
 /-- Enlarging an ordered index set by identity factors preserves the product. -/
 @[to_additive /-- Enlarging an ordered index set by zero summands preserves the sum. -/]
@@ -281,6 +275,20 @@ theorem prod_map_sort_swap {M : Type*} [Monoid M] (s : Finset α) (f : α → M)
   simp only [hsort, List.map_append, List.prod_append, hleft, hright,
     List.map_cons, List.prod_cons, Equiv.swap_apply_left, Equiv.swap_apply_right]
   rw [← mul_assoc (f b), ← hcomm.eq, mul_assoc]
+
+/-- The sorted list of a finset starts with its least element. -/
+theorem head?_sort {s : Finset α} {a : α} (h : IsLeast (s : Set α) a) :
+    (s.sort (· ≤ ·)).head? = some a := by
+  have hs : 0 < (s.sort (· ≤ ·)).length := List.length_pos_of_mem ((mem_sort _).2 (mem_coe.1 h.1))
+  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hs, sorted_zero_eq_min',
+    (isLeast_min' s ⟨a, h.1⟩).unique h]
+
+/-- The sorted list of a finset ends with its greatest element. -/
+theorem getLast?_sort {s : Finset α} {a : α} (h : IsGreatest (s : Set α) a) :
+    (s.sort (· ≤ ·)).getLast? = some a := by
+  have hs : 0 < (s.sort (· ≤ ·)).length := List.length_pos_of_mem ((mem_sort _).2 (mem_coe.1 h.1))
+  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (Nat.sub_lt hs one_pos),
+    sorted_last_eq_max', (isGreatest_max' s ⟨a, h.1⟩).unique h]
 
 /-- A relation holds between consecutive entries of `s` sorted in increasing order
 exactly when it holds between any two positions `x < y` of `s` with no position of
@@ -776,25 +784,6 @@ theorem orderEmbOfFin_collapse {S : Finset (Fin n)} {m : ℕ} {h : #Sᶜ = m} {k
 end Collapse
 
 /-! ## Lexicographic enumeration -/
-
-section Endpoints
-
-variable {α : Type*} [LinearOrder α] {s : Finset α} {a : α}
-
-/-- The sorted list of a finset starts with its least element. -/
-theorem head?_sort (h : IsLeast (s : Set α) a) : (s.sort (· ≤ ·)).head? = some a := by
-  have hs : 0 < (s.sort (· ≤ ·)).length := List.length_pos_of_mem ((mem_sort _).2 (mem_coe.1 h.1))
-  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hs, sorted_zero_eq_min',
-    (isLeast_min' s ⟨a, h.1⟩).unique h]
-
-/-- The sorted list of a finset ends with its greatest element. -/
-theorem getLast?_sort (h : IsGreatest (s : Set α) a) :
-    (s.sort (· ≤ ·)).getLast? = some a := by
-  have hs : 0 < (s.sort (· ≤ ·)).length := List.length_pos_of_mem ((mem_sort _).2 (mem_coe.1 h.1))
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (Nat.sub_lt hs one_pos),
-    sorted_last_eq_max', (isGreatest_max' s ⟨a, h.1⟩).unique h]
-
-end Endpoints
 
 section Lex
 

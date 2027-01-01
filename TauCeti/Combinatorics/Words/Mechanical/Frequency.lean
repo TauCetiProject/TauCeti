@@ -338,7 +338,7 @@ theorem map_frequency_orbitFract
     (orbitFract (-α) (n + 1)).val.map (fun t : ℝ ↦ frequency u ((List.range n).map
       fun k : ℕ ↦ ⌊((k : ℝ) + 1) * α + t⌋ - ⌊(k : ℝ) * α + t⌋)) = gaps (-α) (n + 1) := by
   rw [gaps_eq_coe]
-  exact (coe_zipWith_sub_sort_tail_append_singleton_eq_map _ _ fun t ht ↦
+  exact (coe_zipWith_sort_tail_append_singleton_eq_map _ _ (· - ·) fun t ht ↦
     ⟨fun z hz ↦ frequency_eq_of_tendsto (tendsto_occurrenceCount_div hu ht (Or.inl ⟨z, hz, rfl⟩)),
       fun h ↦ frequency_eq_of_tendsto
         (tendsto_occurrenceCount_div hu ht (Or.inr ⟨h, rfl⟩))⟩).symm

@@ -147,16 +147,15 @@ All declarations are in the namespace `TauCeti.Rotation`.
 `y` is `z - y` for the least point `z` above `y`, and `1 - y` when `y` is the largest point.
 `gaps_eq_coe`, `etaPos_def` and `etaNeg_def` are the defining equations. The gap description
 rests on the general `Finset.coe_zipWith_sort_tail_append_singleton_eq_map` (in
-`TauCeti/Data/Finset/Sort.lean`), stated for any finite set in a linear order.
+`TauCeti/Data/Finset/Sort.lean`), stated for any finite set in a linear order; its proof uses
+`List.SortedLT.isLeast_inter_Ioi_getElem_succ` and
+`List.SortedLE.isGreatest_getElem_of_not_succ_lt` (in `TauCeti/Data/List/Sort.lean`).
 `gaps_eq_coe` and `mem_gaps_iff` unfold `gaps` to the list it is built from. The statements
 about lists of consecutive differences that the proofs use are
 `List.sum_zipWith_sub_append_singleton_cons` and
 `List.pos_of_mem_zipWith_sub_tail_append_singleton` (in
 `TauCeti/Algebra/BigOperators/Group/List.lean` and
-`TauCeti/Algebra/Order/Group/List.lean`), and
-`List.getElem_zipWith_tail_append_singleton` (in `TauCeti/Data/List/Zip.lean`),
-`List.SortedLT.isLeast_inter_Ioi_getElem_succ` and
-`List.SortedLE.isGreatest_getElem_of_not_succ_lt` (in `TauCeti/Data/List/Sort.lean`).
+`TauCeti/Algebra/Order/Group/List.lean`).
 
 The point of index `j - i` or `i + j` is computed from the points of index `i` and `j` by
 `Int.fract_natCast_sub_mul_of_le`, `Int.fract_natCast_sub_mul_of_lt`,
