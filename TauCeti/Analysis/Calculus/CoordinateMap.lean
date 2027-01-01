@@ -50,10 +50,11 @@ variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup 
 itself, then `χ.coordMap φ` is `C^n` on the source of `χ`. -/
 theorem contDiffOn_coordMap (hχ : ContDiffOn 𝕜 n χ χ.source)
     (hχ' : ContDiffOn 𝕜 n χ.symm χ.target) (ht : MapsTo (Pi.map φ) χ.target χ.target)
-    (hφ : ∀ i, ContDiff 𝕜 n (φ i)) : ContDiffOn 𝕜 n (χ.coordMap φ) χ.source :=
+    (hφ : ∀ i, ContDiff 𝕜 n (φ i)) : ContDiffOn 𝕜 n (χ.coordMap φ) χ.source := by
   have h : ContDiff 𝕜 n (Pi.map φ) := contDiff_pi.2 fun i =>
     (hφ i).comp (contDiff_apply 𝕜 (fun _ => 𝕜) i)
-  hχ'.comp (h.comp_contDiffOn hχ) fun _ hx => ht (χ.map_source hx)
+  rw [coordMap_def]
+  exact hχ'.comp (h.comp_contDiffOn hχ) fun _ hx => ht (χ.map_source hx)
 
 /-- Let `χ` be a `C^n` diffeomorphism onto its target, with `n ≠ 0`, and let `x` be a point of the
 source such that `(φ i (χ x i))ᵢ` is in the target. If the derivatives of the `φ i` do not vanish at
@@ -66,14 +67,15 @@ theorem det_fderiv_coordMap_ne_zero (hn : n ≠ 0) (hχ : ContDiffOn 𝕜 n χ �
     (differentiableAt_of_deriv_ne_zero (hφ i)).hasFDerivAt).differentiableAt
   have hχd : DifferentiableAt 𝕜 χ x :=
     (hχ.differentiableOn hn).differentiableAt (χ.open_source.mem_nhds hx)
+  have hx' : Pi.map φ (χ x) ∈ χ.target := ht
   have hχd' : DifferentiableAt 𝕜 χ.symm (Pi.map φ (χ x)) :=
-    (hχ'.differentiableOn hn).differentiableAt (χ.open_target.mem_nhds ht)
+    (hχ'.differentiableOn hn).differentiableAt (χ.open_target.mem_nhds hx')
   have hfd := (hχd'.hasFDerivAt.comp x (hφd.hasFDerivAt.comp x hχd.hasFDerivAt)).fderiv
   obtain ⟨L, hL⟩ := (χ.symm.isInvertible_fderiv_of_contDiffOn (n := n) hχ' (by simpa using hχ) hn
-    ht).comp ((TauCeti.isInvertible_fderiv_piMap fun i => by
+    hx').comp ((TauCeti.isInvertible_fderiv_piMap fun i => by
       rw [← toSpanSingleton_deriv, ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
       exact hφ i).comp (χ.isInvertible_fderiv_of_contDiffOn hχ hχ' hn hx))
-  rw [coordMap, hfd, ← hL]
+  rw [coordMap_def, hfd, ← hL]
   exact L.toLinearEquiv.isUnit_det'.ne_zero
 
 end OpenPartialHomeomorph

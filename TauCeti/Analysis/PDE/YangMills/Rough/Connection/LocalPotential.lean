@@ -192,7 +192,8 @@ variable [μ.IsAddHaarMeasure]
 /-- In dimension `d ≥ 3`, a potential over `W ⊆ X` is of class `W^{1,d/2}_loc(W)`. -/
 theorem IsPotentialOn.isRoughPotential (h : D.IsPotentialOn W T A) (hd : 3 ≤ finrank ℝ E)
     (hW : W ≤ X) : S.IsRoughPotential W A μ := by
-  have hcover : ⨆ i, P.cover i ⊓ W = W := by simpa using (P.restrict hW).iSup_cover
+  -- By `RoughBundle.restrict_cover`, the cover of `P.restrict hW` consists of the `P.cover i ⊓ W`.
+  have hcover : ⨆ i, P.cover i ⊓ W = W := (P.restrict hW).iSup_cover
   rw [← hcover, isRoughPotential_iff, memW1pLoc_iSup_iff]
   exact fun i => isRoughPotential_iff.1 <| (h.isGaugeTransformOn i).isRoughPotential
     (h.isGaugeOn.memWkpLoc i) hd ((D.isRoughPotential i).mono inf_le_left)

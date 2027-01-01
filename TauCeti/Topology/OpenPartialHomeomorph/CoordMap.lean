@@ -38,6 +38,10 @@ variable {E ι : Type*} {Y : ι → Type*} [TopologicalSpace E] [∀ i, Topologi
 def coordMap (χ : OpenPartialHomeomorph E (∀ i, Y i)) (φ : ∀ i, Y i → Y i) : E → E :=
   χ.symm ∘ Pi.map φ ∘ χ
 
+theorem coordMap_def (χ : OpenPartialHomeomorph E (∀ i, Y i)) (φ : ∀ i, Y i → Y i) :
+    χ.coordMap φ = χ.symm ∘ Pi.map φ ∘ χ := by
+  rw [coordMap]
+
 theorem coordMap_apply (χ : OpenPartialHomeomorph E (∀ i, Y i)) (φ : ∀ i, Y i → Y i) (x : E) :
     χ.coordMap φ x = χ.symm fun i => φ i (χ x i) := by
   rfl

@@ -338,7 +338,7 @@ theorem exists_forall_isEquivalent_ofPotential_le (hd : 3 ≤ finrank ℝ E) (c 
   refine ⟨C'.toNNReal, fun D hD => ?_⟩
   obtain ⟨T, A, hA, hAC⟩ := hC D fun x hx => by
     obtain ⟨i, hi, hM⟩ := hD x hx
-    obtain ⟨y, hy⟩ := exists_ball_subset_ball_inter_ball (ball_subset_closedBall hx) ℓ
+    obtain ⟨y, hy⟩ := exists_ball_subset_ball_inter_ball E (ball_subset_closedBall hx) ℓ
     have hb : IsBounded (ball x ℓ ∩ ball c R) := isBounded_ball.subset inter_subset_left
     refine ⟨i, hi, ?_⟩
     rw [ENNReal.coe_mul]

@@ -79,8 +79,11 @@ theorem ball_lineMap_subset_ball_inter_ball (hx : dist x c = r) (hδr : δ ≤ r
     field_simp
   exact Set.subset_inter (ball_subset_ball' (by linarith)) (ball_subset_ball' (by linarith))
 
+variable (V) in
+include V in
 /-- **Balls centred in a ball meet it in a large set.** The intersection of `ball c R` with a ball
-of radius `ρ` centred in `closedBall c R` contains a ball of radius `min ρ R / 2`. -/
+of radius `ρ` centred in `closedBall c R` contains a ball of radius `min ρ R / 2`. The
+space `V` of translations is explicit, as the statement does not determine it. -/
 theorem exists_ball_subset_ball_inter_ball {c z : P} {R : ℝ} (hz : z ∈ closedBall c R) (ρ : ℝ) :
     ∃ y, ball y (min ρ R / 2) ⊆ ball z ρ ∩ ball c R := by
   have h₁ := min_le_left ρ R
