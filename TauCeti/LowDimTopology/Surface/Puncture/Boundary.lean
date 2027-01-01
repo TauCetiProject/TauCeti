@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Surface.Puncture.Permutation
+public import TauCeti.LowDimTopology.Surface.Orientation.MappingClass
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.PunctureFixing
 
 /-!
@@ -43,22 +43,30 @@ theorem boundaryInCompl_eq :
 
 /-- Boundary-relative ambient mapping classes preserving the orientation of the punctured
 surface. -/
-def orientationPreservingBoundaryMappingClasses :
+def orientationPreservingCarrierBoundaryRelMappingClasses :
     Subgroup (AmbientMappingClassGroupFixing S.boundaryInCompl) :=
   S.orientationPreservingCarrierMappingClasses.comap
     (AmbientMappingClassGroupFixing.toAmbientMappingClassGroup _)
 
+/-- A boundary-relative carrier class preserves orientation exactly when its ambient class does. -/
+theorem mem_orientationPreservingCarrierBoundaryRelMappingClasses_iff
+    (a : AmbientMappingClassGroupFixing S.boundaryInCompl) :
+    a ∈ S.orientationPreservingCarrierBoundaryRelMappingClasses ↔
+      AmbientMappingClassGroupFixing.toAmbientMappingClassGroup S.boundaryInCompl a ∈
+        S.orientationPreservingCarrierMappingClasses :=
+  Subgroup.mem_comap
+
 /-- A boundary-relative punctured class is oriented exactly when the ambient class of the
 same representative is oriented. -/
-theorem mk_mem_orientationPreservingBoundaryMappingClasses_iff
+theorem mk_mem_orientationPreservingCarrierBoundaryRelMappingClasses_iff
     (f : fixingSubgroup
       (((S.punctures : Set X)ᶜ : Set X) ≃ₜ ((S.punctures : Set X)ᶜ : Set X)) S.boundaryInCompl) :
-    QuotientGroup.mk f ∈ S.orientationPreservingBoundaryMappingClasses ↔
+    QuotientGroup.mk f ∈ S.orientationPreservingCarrierBoundaryRelMappingClasses ↔
       (QuotientGroup.mk f.val : AmbientMappingClassGroup S.carrier) ∈
         S.orientationPreservingCarrierMappingClasses := by
-  exact Iff.trans Subgroup.mem_comap
-    ((congrArg (· ∈ S.orientationPreservingCarrierMappingClasses)
-      (AmbientMappingClassGroupFixing.toAmbientMappingClassGroup_mk f)).to_iff)
+  rw [S.mem_orientationPreservingCarrierBoundaryRelMappingClasses_iff,
+    AmbientMappingClassGroupFixing.toAmbientMappingClassGroup_mk]
+  exact Iff.rfl
 
 /-- On the compact marked surface, fixing the boundary of the punctured carrier means
 fixing the entire compact boundary pointwise. -/
@@ -72,92 +80,118 @@ theorem mem_markedHomeomorphFixingSubgroup_boundary_iff
 
 /-- Boundary-relative ambient mapping classes of the compact marked surface preserving its
 orientation. -/
-def orientationPreservingMarkedBoundaryMappingClasses :
+def orientationPreservingBoundaryRelMappingClasses :
     Subgroup (MarkedAmbientMappingClassGroupFixing (S.punctures : Set X)
       S.boundaryInCompl) :=
   have := S.compactSpace
-  S.orientationPreservingBoundaryMappingClasses.comap
+  S.orientationPreservingCarrierBoundaryRelMappingClasses.comap
     (restrictComplMappingClassFixingEquiv S.punctures.finite_toSet S.hasConnectedPunctureBasis
       S.boundaryInCompl).toMonoidHom
 
+/-- The restriction preserves orientation exactly when the compact marked class does. -/
+@[simp]
+theorem restrictComplMappingClassFixingEquiv_mem_orientationPreservingBoundaryRel_iff
+    (a : MarkedAmbientMappingClassGroupFixing (S.punctures : Set X) S.boundaryInCompl) :
+    letI := S.compactSpace
+    restrictComplMappingClassFixingEquiv S.punctures.finite_toSet S.hasConnectedPunctureBasis
+        S.boundaryInCompl a ∈ S.orientationPreservingCarrierBoundaryRelMappingClasses ↔
+      a ∈ S.orientationPreservingBoundaryRelMappingClasses :=
+  Subgroup.mem_comap.symm
+
 /-- On the marked compact surface the orientation condition is read on the whole interior,
 including the marks. -/
-theorem mk_mem_orientationPreservingMarkedBoundaryMappingClasses_iff
+theorem mk_mem_orientationPreservingBoundaryRelMappingClasses_iff
     (e : markedHomeomorphFixingSubgroup (S.punctures : Set X) S.boundaryInCompl) :
-    QuotientGroup.mk e ∈ S.orientationPreservingMarkedBoundaryMappingClasses ↔
+    QuotientGroup.mk e ∈ S.orientationPreservingBoundaryRelMappingClasses ↔
       S.orientation.comap (e.val.val.restrictInterior (𝓡∂ 2)).isOpenEmbedding =
         S.orientation := by
   have := S.compactSpace
-  rw [orientationPreservingMarkedBoundaryMappingClasses, Subgroup.mem_comap,
-    MulEquiv.coe_toMonoidHom, restrictComplMappingClassFixingEquiv_mk,
-    S.mk_mem_orientationPreservingBoundaryMappingClasses_iff, restrictComplHomeomorphFixing_val,
-    ← S.restrictCarrier_def]
+  rw [← S.restrictComplMappingClassFixingEquiv_mem_orientationPreservingBoundaryRel_iff,
+    restrictComplMappingClassFixingEquiv_mk,
+    S.mk_mem_orientationPreservingCarrierBoundaryRelMappingClasses_iff,
+    restrictComplHomeomorphFixing_val, ← S.restrictCarrier_def]
   exact S.mk_mem_orientationPreservingCarrierMappingClasses_iff (S.restrictCarrier e.val) |>.trans
     (S.carrierOrientation_comap_eq_iff e.val)
 
 /-- Removing the marks identifies the boundary-relative orientation-preserving mapping class
 groups of the marked and punctured surfaces. -/
-def restrictBoundaryMappingClassEquiv :
-    S.orientationPreservingMarkedBoundaryMappingClasses ≃*
-      S.orientationPreservingBoundaryMappingClasses := by
+def restrictOrientationPreservingBoundaryRelMappingClassEquiv :
+    S.orientationPreservingBoundaryRelMappingClasses ≃*
+      S.orientationPreservingCarrierBoundaryRelMappingClasses := by
   have := S.compactSpace
   let e := restrictComplMappingClassFixingEquiv S.punctures.finite_toSet S.hasConnectedPunctureBasis
     S.boundaryInCompl
-  exact (e.subgroupMap S.orientationPreservingMarkedBoundaryMappingClasses).trans
+  exact (e.subgroupMap S.orientationPreservingBoundaryRelMappingClasses).trans
     (MulEquiv.subgroupCongr (Subgroup.map_comap_eq_self_of_surjective e.surjective _))
+
+/-- On underlying classes, the oriented equivalence is the relative restriction equivalence. -/
+theorem coe_restrictOrientationPreservingBoundaryRelMappingClassEquiv_apply
+    (a : S.orientationPreservingBoundaryRelMappingClasses) :
+    letI := S.compactSpace
+    (S.restrictOrientationPreservingBoundaryRelMappingClassEquiv a :
+      AmbientMappingClassGroupFixing S.boundaryInCompl) =
+      restrictComplMappingClassFixingEquiv S.punctures.finite_toSet S.hasConnectedPunctureBasis
+        S.boundaryInCompl a.val := by
+  rw [restrictOrientationPreservingBoundaryRelMappingClassEquiv, MulEquiv.trans_apply]
+  exact (MulEquiv.subgroupCongr_apply _ _).trans (MulEquiv.coe_subgroupMap_apply _ _ _)
 
 /-- The oriented equivalence sends a marked representative to its restriction. -/
 @[simp]
-theorem restrictBoundaryMappingClassEquiv_mk
+theorem coe_restrictOrientationPreservingBoundaryRelMappingClassEquiv_mk
     (e : markedHomeomorphFixingSubgroup (S.punctures : Set X) S.boundaryInCompl)
-    (he : QuotientGroup.mk e ∈ S.orientationPreservingMarkedBoundaryMappingClasses) :
-    (S.restrictBoundaryMappingClassEquiv ⟨QuotientGroup.mk e, he⟩ :
+    (he : QuotientGroup.mk e ∈ S.orientationPreservingBoundaryRelMappingClasses) :
+    (S.restrictOrientationPreservingBoundaryRelMappingClassEquiv ⟨QuotientGroup.mk e, he⟩ :
       AmbientMappingClassGroupFixing S.boundaryInCompl) =
       QuotientGroup.mk (restrictComplHomeomorphFixing (S.punctures : Set X) _ e) := by
   have := S.compactSpace
-  exact restrictComplMappingClassFixingEquiv_mk
-    S.punctures.finite_toSet S.hasConnectedPunctureBasis e
+  rw [coe_restrictOrientationPreservingBoundaryRelMappingClassEquiv_apply,
+    restrictComplMappingClassFixingEquiv_mk]
 
 /-- The permutation of the punctures by a boundary-relative class. -/
-def boundaryPuncturePerm :
-    S.orientationPreservingBoundaryMappingClasses →* Equiv.Perm S.punctures :=
+def orientationPreservingCarrierBoundaryRelPuncturePerm :
+    S.orientationPreservingCarrierBoundaryRelMappingClasses →* Equiv.Perm S.punctures :=
   have := S.compactSpace
   ((punctureMappingClassPerm S.punctures.finite_toSet S.hasConnectedPunctureBasis).comp
     (AmbientMappingClassGroupFixing.toAmbientMappingClassGroup S.boundaryInCompl)).domRestrict
-      S.orientationPreservingBoundaryMappingClasses
+      S.orientationPreservingCarrierBoundaryRelMappingClasses
 
 /-- The boundary-relative puncture action is the ambient action of the same class. -/
 @[simp]
-theorem boundaryPuncturePerm_apply (a : S.orientationPreservingBoundaryMappingClasses) :
+theorem orientationPreservingCarrierBoundaryRelPuncturePerm_apply
+    (a : S.orientationPreservingCarrierBoundaryRelMappingClasses) :
     letI := S.compactSpace
-    S.boundaryPuncturePerm a =
+    S.orientationPreservingCarrierBoundaryRelPuncturePerm a =
       punctureMappingClassPerm S.punctures.finite_toSet S.hasConnectedPunctureBasis
         (AmbientMappingClassGroupFixing.toAmbientMappingClassGroup S.boundaryInCompl a.val) :=
   (rfl)
 
 /-- The permutation of the marked points by a boundary-relative class on the compact surface. -/
-def markedBoundaryPuncturePerm :
-    S.orientationPreservingMarkedBoundaryMappingClasses →* Equiv.Perm S.punctures :=
-  S.boundaryPuncturePerm.comp S.restrictBoundaryMappingClassEquiv.toMonoidHom
+def orientationPreservingBoundaryRelPuncturePerm :
+    S.orientationPreservingBoundaryRelMappingClasses →* Equiv.Perm S.punctures :=
+  S.orientationPreservingCarrierBoundaryRelPuncturePerm.comp
+    S.restrictOrientationPreservingBoundaryRelMappingClassEquiv.toMonoidHom
 
 /-- Restricting to the punctured carrier commutes with the puncture permutation. -/
 @[simp high]
-theorem boundaryPuncturePerm_restrictBoundaryMappingClassEquiv
-    (a : S.orientationPreservingMarkedBoundaryMappingClasses) :
-    S.boundaryPuncturePerm (S.restrictBoundaryMappingClassEquiv a) =
-      S.markedBoundaryPuncturePerm a :=
+theorem orientationPreservingCarrierBoundaryRelPuncturePerm_restrict
+    (a : S.orientationPreservingBoundaryRelMappingClasses) :
+    S.orientationPreservingCarrierBoundaryRelPuncturePerm
+      (S.restrictOrientationPreservingBoundaryRelMappingClassEquiv a) =
+      S.orientationPreservingBoundaryRelPuncturePerm a :=
   (rfl)
 
 /-- The compact boundary-relative puncture action is the action of the representative on
 the marks. -/
 @[simp]
-theorem markedBoundaryPuncturePerm_mk
+theorem orientationPreservingBoundaryRelPuncturePerm_mk
     (e : markedHomeomorphFixingSubgroup (S.punctures : Set X) S.boundaryInCompl)
-    (he : QuotientGroup.mk e ∈ S.orientationPreservingMarkedBoundaryMappingClasses) :
-    S.markedBoundaryPuncturePerm ⟨QuotientGroup.mk e, he⟩ = markedSetPerm _ e.val := by
+    (he : QuotientGroup.mk e ∈ S.orientationPreservingBoundaryRelMappingClasses) :
+    S.orientationPreservingBoundaryRelPuncturePerm ⟨QuotientGroup.mk e, he⟩ =
+      markedSetPerm _ e.val := by
   have := S.compactSpace
-  rw [← S.boundaryPuncturePerm_restrictBoundaryMappingClassEquiv, S.boundaryPuncturePerm_apply,
-    restrictBoundaryMappingClassEquiv_mk,
+  rw [← S.orientationPreservingCarrierBoundaryRelPuncturePerm_restrict,
+    S.orientationPreservingCarrierBoundaryRelPuncturePerm_apply,
+    coe_restrictOrientationPreservingBoundaryRelMappingClassEquiv_mk,
     AmbientMappingClassGroupFixing.toAmbientMappingClassGroup_mk, punctureMappingClassPerm_mk,
     restrictComplHomeomorphFixing_val, puncturePerm_restrictComplHomeomorph]
 

@@ -36,15 +36,18 @@ def ambientIsotopicToIdFixingSubgroup (B : Set X) :
     rintro f g ⟨Φ, hΦ, hΦB⟩ ⟨Ψ, hΨ, hΨB⟩
     refine ⟨Ψ.trans Φ, ?_, fun t x hx ↦ ?_⟩
     · rw [AmbientIsotopy.finalHomeomorph_trans, hΦ, hΨ]
-      rfl
+      ext x
+      simp only [Homeomorph.trans_apply, Subgroup.coe_mul, Homeomorph.mul_apply]
     · simp only [AmbientIsotopy.trans_apply, hΨB t hx, id_eq, hΦB t hx]
   inv_mem' := by
     rintro f ⟨Φ, hΦ, hΦB⟩
     refine ⟨Φ.symm, ?_, fun t x hx ↦ Φ.symm_apply_eq_self_iff.mpr (hΦB t hx)⟩
     rw [AmbientIsotopy.finalHomeomorph_symm, hΦ]
-    rfl
+    ext x
+    simp only [Subgroup.coe_inv, Homeomorph.inv_apply]
 
 /-- Relative isotopy to the identity requires pointwise fixation at every time. -/
+@[simp]
 theorem mem_ambientIsotopicToIdFixingSubgroup {B : Set X}
     {f : fixingSubgroup (X ≃ₜ X) B} :
     f ∈ ambientIsotopicToIdFixingSubgroup B ↔
@@ -57,8 +60,9 @@ instance {B : Set X} : (ambientIsotopicToIdFixingSubgroup B).Normal where
     obtain ⟨Φ, hΦ, hΦB⟩ := mem_ambientIsotopicToIdFixingSubgroup.mp hf
     refine mem_ambientIsotopicToIdFixingSubgroup.mpr ⟨Φ.conj g.val, ?_, fun t x hx ↦ ?_⟩
     · rw [Φ.finalHomeomorph_conj, hΦ]
-      rfl
+      simp only [Subgroup.coe_mul, Subgroup.coe_inv]
     · have hg := (mem_fixingSubgroup_iff (X ≃ₜ X)).mp g.prop x hx
+      rw [Homeomorph.smul_def] at hg
       have hginv : g.val.symm x = x := g.val.symm_apply_eq.mpr hg.symm
       simp only [AmbientIsotopy.conj_apply, hginv, hΦB t hx, id_eq]
       exact hg

@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Homotopy.Isotopy.FinitePunctures
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Fixing
 import TauCeti.Topology.Homotopy.AmbientIsotopyConj
-import TauCeti.Topology.Homotopy.Isotopy.Restrict
 
 /-!
 # Removing finite punctures from relative ambient mapping classes
@@ -69,6 +68,7 @@ def ambientIsotopicToIdMarkedFixingSubgroup (P : Set X) (C : Set (Pᶜ : Set X))
 
 /-- The marked relative identity class consists of endpoints of ambient isotopies fixing both
 the marks and the specified subset pointwise at every time. -/
+@[simp]
 theorem mem_ambientIsotopicToIdMarkedFixingSubgroup_iff {C : Set (Pᶜ : Set X)}
     (f : markedHomeomorphFixingSubgroup P C) :
     f ∈ ambientIsotopicToIdMarkedFixingSubgroup P C ↔
@@ -77,7 +77,7 @@ theorem mem_ambientIsotopicToIdMarkedFixingSubgroup_iff {C : Set (Pᶜ : Set X)}
   rw [ambientIsotopicToIdMarkedFixingSubgroup, Subgroup.mem_comap, Subgroup.mem_map]
   constructor
   · rintro ⟨g, hg, hgf⟩
-    change g.val = f.val.val at hgf
+    simp only [MonoidHom.comp_apply, Subgroup.subtype_apply] at hgf
     rw [← hgf]
     exact mem_ambientIsotopicToIdFixingSubgroup.mp hg
   · rintro ⟨Ψ, hΨ, hfix⟩
@@ -94,13 +94,14 @@ instance {C : Set (Pᶜ : Set X)} : (ambientIsotopicToIdMarkedFixingSubgroup P C
     refine (mem_ambientIsotopicToIdMarkedFixingSubgroup_iff _).mpr
       ⟨Ψ.conj g.val.val, ?_, fun t x hx ↦ ?_⟩
     · rw [Ψ.finalHomeomorph_conj, hΨ]
-      rfl
+      simp only [Subgroup.coe_mul, Subgroup.coe_inv]
     · have hpre : g.val.val.symm x ∈ P ∪ Subtype.val '' C := by
         rcases hx with hx | hx
         · have hg := Set.ext_iff.mp (preimage_eq_of_mem_homeomorphPreservingSet (g⁻¹).val) x
+          simp only [Subgroup.coe_inv, mem_preimage, Homeomorph.inv_apply] at hg
           exact mem_union_left _ (hg.mpr hx)
         · have hg := mem_markedHomeomorphFixingSubgroup_iff.mp (g⁻¹).prop hx
-          change g.val.val.symm x = x at hg
+          simp only [Subgroup.coe_inv, Homeomorph.inv_apply, id_eq] at hg
           rw [hg]
           exact mem_union_right _ hx
       simp only [AmbientIsotopy.conj_apply, hfix t hpre, id_eq, Homeomorph.apply_symm_apply]
@@ -120,36 +121,7 @@ private theorem ambientIsotopicToIdMarkedFixingSubgroup_eq_comap (hP : P.Finite)
   rw [mem_ambientIsotopicToIdMarkedFixingSubgroup_iff, Subgroup.mem_comap,
     mem_ambientIsotopicToIdFixingSubgroup, restrictComplHomeomorphFixing_val]
   symm
-  constructor
-  · rintro ⟨Φ, hΦ, hΦC⟩
-    obtain ⟨Ψ, ⟨hΨ, hΨP⟩, -⟩ := existsUnique_ambientIsotopy_extension hP hloc Φ
-    refine ⟨Ψ, ?_, fun t x hx ↦ ?_⟩
-    · refine (existsUnique_homeomorph_extension hP hloc Φ.finalHomeomorph).unique ?_ ?_
-      · simpa only [AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply] using hΨ 1
-      · intro y
-        rw [hΦ, coe_restrictComplHomeomorph_apply]
-    · rcases hx with hx | ⟨y, hy, rfl⟩
-      · exact hΨP t x hx
-      · exact (hΨ t y).trans (congrArg Subtype.val (hΦC t hy))
-  · rintro ⟨Ψ, hΨ, hfix⟩
-    have hkeep (t : unitInterval) (x : X) : Ψ.toContinuousMap (t, x) ∈ Pᶜ ↔ x ∈ Pᶜ := by
-      let g : homeomorphPreservingSet P := ⟨Ψ.homeomorph t,
-        mem_homeomorphPreservingSet_of_apply_eq (σ := 1) fun p ↦ by
-          simpa only [Equiv.Perm.one_apply, AmbientIsotopy.homeomorph_apply, id_eq] using
-            hfix t (mem_union_left _ p.prop)⟩
-      apply not_congr
-      simpa only [g, mem_preimage, AmbientIsotopy.homeomorph_apply] using
-        Set.ext_iff.mp (preimage_eq_of_mem_homeomorphPreservingSet g) x
-    refine ⟨Ψ.restrict Pᶜ hkeep, ?_, fun t y hy ↦ ?_⟩
-    · apply DFunLike.ext
-      intro y
-      apply Subtype.ext
-      rw [coe_restrictComplHomeomorph_apply, ← hΨ]
-      simp only [AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply,
-        AmbientIsotopy.coe_restrict_apply]
-    · apply Subtype.ext
-      simpa only [AmbientIsotopy.coe_restrict_apply, id_eq] using
-        hfix t (mem_union_right _ (mem_image_of_mem _ hy))
+  exact exists_ambientIsotopy_restrictComplHomeomorph_iff hP hloc f.val C
 
 /-- Removing the marks identifies the relative mapping classes of the compact space with the
 relative mapping classes of its punctured complement. -/
