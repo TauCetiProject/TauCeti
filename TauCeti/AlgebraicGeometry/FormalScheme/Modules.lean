@@ -63,6 +63,9 @@ images along morphisms of schemes are the same functors (`Modules.pushforward_of
   `TauCeti.FormalScheme.Modules.pullbackPushforwardAdjunction f`.
 * `TauCeti.FormalScheme.Modules.pullbackObjUnitIso f`: `f^* 𝒪_Y ≅ 𝒪_X`, the site-level
   `TauCeti.SheafOfModules.pullbackObjUnitIso` applied to `toRingCatSheafHom f`.
+* `TauCeti.FormalScheme.Modules.unitToPushforwardObjUnit f`: the structure map `𝒪_Y ⟶ f_* 𝒪_X`,
+  adjoint to that isomorphism
+  (`TauCeti.FormalScheme.Modules.homEquiv_pullbackObjUnitIso_hom`).
 * `TauCeti.FormalScheme.Modules.pullbackBraided f`: `f^*` is a braided monoidal functor, with unit
   comparisons `TauCeti.FormalScheme.Modules.pullback_ε` and
   `TauCeti.FormalScheme.Modules.pullback_η`.
@@ -396,6 +399,25 @@ theorem pullback_η : Functor.OplaxMonoidal.η (pullback f) = (pullbackObjUnitIs
 @[simp]
 theorem pullback_ε : Functor.LaxMonoidal.ε (pullback f) = (pullbackObjUnitIso f).inv := by
   simp only [← Functor.Monoidal.inv_η, pullback_η, IsIso.Iso.inv_hom]
+
+/-- The structure map `𝒪_Y ⟶ f_* 𝒪_X` of a morphism `f : X ⟶ Y` of formal schemes, as a morphism of
+`𝒪_Y`-modules. -/
+noncomputable def unitToPushforwardObjUnit :
+    SheafOfModules.unit Y.ringCatSheaf ⟶ (pushforward f).obj (SheafOfModules.unit X.ringCatSheaf) :=
+  SheafOfModules.unitToPushforwardObjUnit (toRingCatSheafHom f)
+
+/-- The structure map `𝒪_Y ⟶ f_* 𝒪_X` is Mathlib's, for the morphism of ring sheaves
+`toRingCatSheafHom f`. -/
+theorem unitToPushforwardObjUnit_eq :
+    unitToPushforwardObjUnit f = SheafOfModules.unitToPushforwardObjUnit (toRingCatSheafHom f) :=
+  (rfl)
+
+/-- The structure map `𝒪_Y ⟶ f_* 𝒪_X` is adjoint to the isomorphism `f^* 𝒪_Y ≅ 𝒪_X`. -/
+theorem homEquiv_pullbackObjUnitIso_hom :
+    (pullbackPushforwardAdjunction f).homEquiv _ _ (pullbackObjUnitIso f).hom =
+      unitToPushforwardObjUnit f := by
+  rw [pullbackObjUnitIso_hom, pullbackPushforwardAdjunction_eq, unitToPushforwardObjUnit_eq]
+  exact SheafOfModules.pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitToUnit _
 
 /-- **Flat inverse image is exact.** The inverse image of `𝒪_Y`-modules along a flat morphism
 `f : X ⟶ Y` of formal schemes preserves finite limits. It always preserves colimits, being a left

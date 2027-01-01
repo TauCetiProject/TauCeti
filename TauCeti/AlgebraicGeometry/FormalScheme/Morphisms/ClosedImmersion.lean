@@ -7,11 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Annihilator
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.ClosedEmbedding
 public import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf
 public import TauCeti.AlgebraicGeometry.FormalScheme.Modules
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.ClosedImmersion
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.ClosedEmbedding
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism.Stalk
 
@@ -58,6 +58,8 @@ immersion preserves modules of finite presentation
   locally of finite presentation are closed immersions of formal schemes.
 * `TauCeti.FormalScheme.Modules.essImage_pushforward_iff`: the modules on `Y` killed by the ideal
   sheaf of a closed immersion are the direct images.
+* `TauCeti.FormalScheme.Modules.stalkPushforwardUnitEquiv`: the stalk of `i_* 𝒪_X` at a point `y` of
+  `Y` is `𝒪_{Y,y} ⧸ 𝒥_y`, where `𝒥` is the ideal sheaf of `X`.
 
 ## References
 
@@ -112,7 +114,7 @@ attribute [instance] isFiniteType_ker
 
 /-- The stalk maps of the morphism of sheaves of rings `𝒪_Y → f_* 𝒪_X` of a closed immersion
 `f : X ⟶ Y`, as used for sheaves of modules, are surjective. -/
-theorem ringStalkMap_surjective (f : X ⟶ Y) [IsClosedImmersion f] (x : X) :
+theorem ringStalkMap_surjective (f : X ⟶ Y) [LocallyRingedSpace.IsClosedImmersion f.hom] (x : X) :
     Function.Surjective (TauCeti.SheafOfModules.ringStalkMap (toRingCatSheafHom f) x) := by
   rw [ringStalkMap_toRingCatSheafHom]
   exact stalkMap_surjective f.hom x
@@ -160,14 +162,9 @@ theorem of_comp_of_isEmbedding (f : X ⟶ Y) (g : Y ⟶ Z) (hg : Topology.IsEmbe
     (hg' : ∀ y, Function.Surjective (g.hom.stalkMap y)) [IsClosedImmersion (f ≫ g)] :
     IsClosedImmersion f := by
   -- `(f ≫ g).hom` is by definition the composite of the morphisms of locally ringed spaces
-  have hbase : Topology.IsClosedEmbedding f.hom.base := .of_comp hg (isClosedEmbedding (f ≫ g).hom)
-  refine { isClosedEmbedding := hbase
-           stalkMap_surjective := fun x ↦ ?_
-           isFiniteType_ker := ?_ }
-  · have h := stalkMap_surjective (f ≫ g).hom x
-    rw [show (f ≫ g).hom.stalkMap x = g.hom.stalkMap (f.hom.base x) ≫ f.hom.stalkMap x from
-      LocallyRingedSpace.stalkMap_comp f.hom g.hom x] at h
-    exact .of_comp (g := g.hom.stalkMap (f.hom.base x)) h
+  have : LocallyRingedSpace.IsClosedImmersion (f.hom ≫ g.hom) :=
+    inferInstanceAs (LocallyRingedSpace.IsClosedImmersion (f ≫ g).hom)
+  refine { toIsClosedImmersion := .of_comp_of_isEmbedding f.hom g.hom hg, isFiniteType_ker := ?_ }
   refine (SheafOfModules.Submodule.isFiniteType_iff_exists_finite_stalkIdeal_eq_span
     (R := Y.sheaf)).mpr fun y ↦ ?_
   obtain ⟨U, hy, S, hS, h⟩ :=
@@ -233,11 +230,13 @@ instance ofScheme_map {S T : Scheme.{u}} (f : S ⟶ T) [AlgebraicGeometry.IsClos
 
 end IsClosedImmersion
 
-/-! ### Direct image of modules along a closed immersion -/
+/-! ### Direct image of modules along a closed immersion
+
+The ideal sheaf of the closed immersion need not be of finite type here. -/
 
 namespace Modules
 
-variable (i : X ⟶ Y) [IsClosedImmersion i]
+variable (i : X ⟶ Y) [LocallyRingedSpace.IsClosedImmersion i.hom]
 
 /-- Direct image of modules along a closed immersion is exact. It preserves all limits, as a right
 adjoint. -/
@@ -264,6 +263,44 @@ theorem essImage_pushforward_iff {F : Y.Modules} : (pushforward i).essImage F �
   exact TauCeti.SheafOfModules.essImage_pushforward_iff (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
     (φ := toRingCatSheafHom i) (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff_toRingCatSheafHom i)
     (isClosedEmbedding i.hom) (IsClosedImmersion.ringStalkMap_surjective i)
+
+/-- **The stalks of the structure sheaf of a closed formal subscheme.** For a closed immersion
+`i : X ⟶ Y`, the stalk of `i_* 𝒪_X` at any point `y` of `Y` is the quotient of `𝒪_{Y,y}` by the
+stalk of the ideal sheaf of `X`. At the points outside `X` both sides are zero. -/
+noncomputable def stalkPushforwardUnitEquiv (y : Y) :
+    (Y.presheaf.stalk y ⧸ (IdealSheafData.ker i).stalkIdeal (R := Y.sheaf) y) ≃ₗ[
+      Y.presheaf.stalk y] (stalkFunctor Y y).obj
+        ((pushforward i).obj (SheafOfModules.unit X.ringCatSheaf)) :=
+  TauCeti.SheafOfModules.stalkPushforwardUnitEquiv (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
+    (φ := toRingCatSheafHom i) (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff_toRingCatSheafHom i)
+    (isClosedEmbedding i.hom) (IsClosedImmersion.ringStalkMap_surjective i) y
+
+/-- The isomorphism `𝒪_{Y,y} ⧸ 𝒥_y ≅ (i_* 𝒪_X)_y` is induced by the structure map
+`𝒪_Y ⟶ i_* 𝒪_X`. -/
+@[simp]
+theorem stalkPushforwardUnitEquiv_mk (y : Y) (a : Y.presheaf.stalk y) :
+    stalkPushforwardUnitEquiv i y (Ideal.Quotient.mk _ a) =
+      TauCeti.SheafOfModules.toStalkPushforwardUnit (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
+        (toRingCatSheafHom i) y a :=
+  TauCeti.SheafOfModules.stalkPushforwardUnitEquiv_mk (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
+    (φ := toRingCatSheafHom i) _ _ _ y a
+
+/-- If `k : Z ⟶ Y` factors through the closed immersion `i : X ⟶ Y`, the inverse image along `k` of
+the structure map `𝒪_Y ⟶ i_* 𝒪_X` is an isomorphism: both sides become `𝒪_Z`. -/
+theorem isIso_pullback_map_unitToPushforwardObjUnit {p : Z ⟶ X} {k : Z ⟶ Y} (h : p ≫ i = k) :
+    IsIso ((pullback k).map (unitToPushforwardObjUnit i)) := by
+  subst h
+  have hi : IsIso ((pullback i).map (unitToPushforwardObjUnit i)) := by
+    have h : (pullback i).map (unitToPushforwardObjUnit i) ≫
+        (pullbackPushforwardAdjunction i).counit.app (SheafOfModules.unit X.ringCatSheaf) =
+          (pullbackObjUnitIso i).hom := by
+      refine (Adjunction.homEquiv_counit _ _ _ _).symm.trans ?_
+      rw [← homEquiv_pullbackObjUnitIso_hom]
+      exact Equiv.symm_apply_apply _ _
+    exact IsIso.of_isIso_fac_right h
+  -- a composite of functors acts on morphisms by applying one after the other, by definition
+  exact (NatIso.isIso_map_iff (pullbackComp p i) _).1
+    (inferInstanceAs (IsIso ((pullback p).map ((pullback i).map _))))
 
 /-- For a closed immersion `i : X ⟶ Y`, the unit `F ⟶ i_* i^* F` is an epimorphism. -/
 instance epi_pullbackPushforwardAdjunction_unit_app (F : Y.Modules) :
