@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution
-import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Unimodular
+import TauCeti.RepresentationTheory.Smooth.Dual.Hecke
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
 /-!
@@ -17,13 +17,12 @@ Let `ρ` be a smooth representation with finite projective invariants. This file
 distribution of its smooth dual: for a right invariant Haar measure `μ`, its value at `f` and `μ` is
 that of the trace distribution of `ρ` at `f^∨(x) = f(x⁻¹)` and `μ`. On the invariants under a
 compact open subgroup the integrated action of `f` on the smooth dual is the transpose of that of
-`f^∨`.
+`f^∨` (`Representation.integratedAction_smoothDual_apply`).
 
 ## Main results
 
 * `Representation.HasFiniteProjectiveInvariants.smoothDual`: the smooth dual has finite projective
   invariants.
-* `Representation.integratedAction_smoothDual_apply`: the integrated action on the smooth dual.
 * `Representation.traceDistribution_smoothDual`: the trace distribution of the smooth dual.
 
 ## References
@@ -53,26 +52,7 @@ instance HasFiniteProjectiveInvariants.smoothDual [ρ.HasFiniteProjectiveInvaria
   · exact .equiv (ρ.smoothDualInvariantsEquiv K hKA).symm
   · exact .of_equiv (ρ.smoothDualInvariantsEquiv K hKA).symm
 
-variable [T2Space G]
-
-/-- For a right invariant Haar measure, the integrated action of `f` on the smooth dual is the
-transpose of the integrated action of `f^∨(x) = f(x⁻¹)`. -/
-theorem integratedAction_smoothDual_apply {μ : HaarMeasureWithValues A G}
-    (hμ : ∀ g, rightTranslation A A G g μ = μ) (f : compactlySupported A G A)
-    (l : ρ.dual.smoothVectors.toSubmodule) (v : V) :
-    (integratedAction (V := ρ.dual.smoothVectors.toSubmodule) μ ρ.smoothDual f l).val v =
-      l.val (integratedAction μ ρ (compactlySupported.congrLeftₗ A A (Homeomorph.inv G) f) v) := by
-  let ev : ρ.dual.smoothVectors.toSubmodule →ₗ[A] A :=
-    LinearMap.applyₗ v ∘ₗ ρ.dual.smoothVectors.toSubmodule.subtype
-  have hev (m : ρ.dual.smoothVectors.toSubmodule) : ev m = m.val v := by simp [ev]
-  rw [← hev, integratedAction_apply, integratedAction_apply,
-    ← CompactOpensAddContent.integral_comp_comm, ← CompactOpensAddContent.integral_comp_comm,
-    ← integral_congrLeftₗ_inv hμ]
-  congr 1
-  ext x
-  simp [hev, Dual.transpose_apply]
-
-variable [ρ.HasFiniteProjectiveInvariants]
+variable [T2Space G] [ρ.HasFiniteProjectiveInvariants]
 
 /-- **The trace distribution of the smooth dual.** For a right invariant Haar measure `μ`, the trace
 distribution of `ρ^∨` at `f` is that of `ρ` at `f^∨(x) = f(x⁻¹)`. -/

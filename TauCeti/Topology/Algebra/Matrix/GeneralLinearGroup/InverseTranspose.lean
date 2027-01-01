@@ -33,6 +33,7 @@ transpose of `h`, and over a field it maps every `g` to a conjugate of `g`.
   automorphism of the topological group `GL n R`.
 * `Matrix.GeneralLinearGroup.transposeHomeomorph`: the transpose of invertible matrices as a
   homeomorphism.
+* `Matrix.GeneralLinearGroup.transposeHomeomorph_mul`: transpose reverses products.
 * `Matrix.GeneralLinearGroup.transposeHomeomorph_smul`: transpose intertwines conjugation by `h`
   with conjugation by the inverse transpose of `h`.
 * `Matrix.GeneralLinearGroup.isConj_transposeHomeomorph`: over a field, `g` is conjugate to its
@@ -104,6 +105,22 @@ theorem coe_transposeHomeomorph_apply (g : GL n R) :
 theorem transposeHomeomorph_transposeHomeomorph (g : GL n R) :
     transposeHomeomorph R n (transposeHomeomorph R n g) = g :=
   Units.ext <| by simp
+
+@[simp]
+theorem transposeHomeomorph_one : transposeHomeomorph R n 1 = 1 := by
+  simp [transposeHomeomorph_apply]
+
+/-- Transpose reverses products. -/
+@[simp]
+theorem transposeHomeomorph_mul (g h : GL n R) :
+    transposeHomeomorph R n (g * h) = transposeHomeomorph R n h * transposeHomeomorph R n g := by
+  simp [transposeHomeomorph_apply]
+
+/-- Transpose commutes with inversion. -/
+@[simp]
+theorem transposeHomeomorph_inv (g : GL n R) :
+    transposeHomeomorph R n g⁻¹ = (transposeHomeomorph R n g)⁻¹ := by
+  simp [transposeHomeomorph_apply]
 
 /-- Transpose is its own inverse homeomorphism. -/
 @[simp]

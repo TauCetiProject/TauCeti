@@ -12,7 +12,6 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
 # Haar measures with values in a ring
@@ -299,13 +298,11 @@ theorem ext_of_forall_exists_le {μ ν : HaarMeasureWithValues A G}
       (hU : IsCompact (U : Set G)), U ≤ W ∧ μ (U.toCompactOpens hU) = ν (U.toCompactOpens hU)) :
     μ = ν := by
   ext K
-  rcases (K : Set G).eq_empty_or_nonempty with hK | ⟨k, hk⟩
+  rcases (K : Set G).eq_empty_or_nonempty with hK | hK
   · simp [show K = ⊥ from CompactOpens.ext hK]
-  -- `K` is a union of left cosets of an open subgroup `W` of a compact one, hence of `U`
-  obtain ⟨H, hH, -⟩ := (k⁻¹ • K).isCompact.exists_openSubgroup_subset (k⁻¹ • K).isOpen
-    (by simpa [Set.mem_smul_set_iff_inv_smul_mem] using hk)
-  obtain ⟨W, hW, hKW⟩ := K.exists_openSubgroup_le_forall_mul_mem H
-  obtain ⟨U, hU, hUW, hμν⟩ := h W (hH.of_isClosed_subset W.isClosed hW)
+  -- `K` is a union of left cosets of a compact open subgroup `W`, hence of `U`
+  obtain ⟨W, hW, hKW⟩ := CompactOpens.exists_isCompact_openSubgroup_forall_mul_mem hK
+  obtain ⟨U, hU, hUW, hμν⟩ := h W hW
   have hKU : ∀ k ∈ K, ∀ u ∈ U, k * u ∈ K := fun k hk u hu ↦ hKW k hk u (hUW hu)
   rw [μ.apply_eq_ncard_smul K U hU hKU, ν.apply_eq_ncard_smul K U hU hKU, hμν]
 

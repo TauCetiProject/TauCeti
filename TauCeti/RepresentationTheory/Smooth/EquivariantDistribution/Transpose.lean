@@ -108,12 +108,8 @@ private theorem sub_transpose_mem_of_charpoly_eq {P : F[X]} (hP : P ≠ 0)
     (f : LocallyConstant.compactlySupported k Y k) :
     f - LocallyConstant.compactlySupported.congrLeftₗ k k τ f ∈
       eigendistributionKer Y (1 : ConjAct (GL n F) →* kˣ) := by
-  -- the topology and the group law of `ConjAct (GL n F)` are by definition those of `GL n F`
-  have : LocallyCompactSpace (ConjAct (GL n F)) := inferInstanceAs (LocallyCompactSpace (GL n F))
-  have : SigmaCompactSpace (ConjAct (GL n F)) := inferInstanceAs (SigmaCompactSpace (GL n F))
   have : NonarchimedeanGroup (GL n F) :=
     IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace
-  have : NonarchimedeanGroup (ConjAct (GL n F)) := inferInstanceAs (NonarchimedeanGroup (GL n F))
   have : LocallyCompactSpace Y := hY.isClosedEmbedding_subtypeVal.locallyCompactSpace
   have : Finite {p : MonicIrreducible F // p.val ∣ P} :=
     (((finite_setOf_monic_dvd hP).preimage Subtype.val_injective.injOn).subset

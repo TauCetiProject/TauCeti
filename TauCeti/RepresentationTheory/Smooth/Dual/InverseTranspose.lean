@@ -70,7 +70,7 @@ theorem IsIrreducible.nonempty_smoothDual_equiv_comp_inverseTranspose [ρ.IsAdmi
     (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit
   -- the representation `ρ ∘ θ`, for `θ(g) = ᵗg⁻¹`, and the smooth dual are irreducible
   have : IsAdmissible (ρ.comp ((θ : GL n F ≃* GL n F) : GL n F →* GL n F)) :=
-    .comp θ.continuous θ.toHomeomorph.isOpenMap
+    (isAdmissible_comp_continuousMulEquiv_iff θ).2 inferInstance
   have hθ' : IsIrreducible (ρ.comp ((θ : GL n F ≃* GL n F) : GL n F →* GL n F)) :=
     (MulEquiv.isIrreducible_comp_equiv_iff (θ : GL n F ≃* GL n F) ρ).2 hρ
   have : ρ.HasFiniteProjectiveInvariants := ⟨fun K hK _ ↦ IsAdmissible.finite_invariants K hK,

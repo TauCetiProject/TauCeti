@@ -7,19 +7,23 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import Mathlib.Topology.Compactness.SigmaCompact
 
 /-!
 # The topology of the conjugation-action copy of a group
 
 The type synonym `ConjAct G`, through which a group `G` acts by conjugation, carries the topology of
-`G`. It is a topological group when `G` is, and compact when `G` is. A topological group acts
-continuously on itself by conjugation.
+`G`. It is a topological group when `G` is, and it is compact, locally compact, σ-compact or
+nonarchimedean when `G` is. A topological group acts continuously on itself by conjugation.
 
 ## Main results
 
 * `TauCeti.instTopologicalSpaceConjAct`: the topology of `ConjAct G`.
 * `TauCeti.instIsTopologicalGroupConjAct`: `ConjAct G` is a topological group when `G` is.
 * `TauCeti.instCompactSpaceConjAct`: `ConjAct G` is compact when `G` is.
+* `TauCeti.instLocallyCompactSpaceConjAct`, `TauCeti.instSigmaCompactSpaceConjAct`,
+  `TauCeti.instNonarchimedeanGroupConjAct`: the same for these properties.
 * `TauCeti.instContinuousSMulConjAct`: the action of `ConjAct G` on `G` is continuous.
 -/
 
@@ -41,6 +45,19 @@ instance instIsTopologicalGroupConjAct [Group G] [IsTopologicalGroup G] :
 /-- The conjugation-action copy of a compact space is compact. -/
 instance instCompactSpaceConjAct [CompactSpace G] : CompactSpace (ConjAct G) :=
   inferInstanceAs (CompactSpace G)
+
+/-- The conjugation-action copy of a locally compact space is locally compact. -/
+instance instLocallyCompactSpaceConjAct [LocallyCompactSpace G] : LocallyCompactSpace (ConjAct G) :=
+  inferInstanceAs (LocallyCompactSpace G)
+
+/-- The conjugation-action copy of a σ-compact space is σ-compact. -/
+instance instSigmaCompactSpaceConjAct [SigmaCompactSpace G] : SigmaCompactSpace (ConjAct G) :=
+  inferInstanceAs (SigmaCompactSpace G)
+
+/-- The conjugation-action copy of a nonarchimedean group is a nonarchimedean group. -/
+instance instNonarchimedeanGroupConjAct [Group G] [NonarchimedeanGroup G] :
+    NonarchimedeanGroup (ConjAct G) :=
+  inferInstanceAs (NonarchimedeanGroup G)
 
 /-- A topological group acts continuously on itself by conjugation. -/
 instance instContinuousSMulConjAct [Group G] [IsTopologicalGroup G] :

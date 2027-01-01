@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
 # Real-valued Haar measures from Haar measures
@@ -64,16 +63,14 @@ theorem normalized_real_apply {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ :
 same volume for every Haar measure with values in an additive commutative monoid. -/
 theorem apply_eq_of_measure_eq {A : Type*} [AddCommMonoid A] (m : Measure G) [m.IsHaarMeasure]
     (μ : HaarMeasureWithValues A G) {K L : CompactOpens G} (h : m K = m L) : μ K = μ L := by
-  rcases (K : Set G).eq_empty_or_nonempty with hK | ⟨k, hk⟩
+  rcases (K : Set G).eq_empty_or_nonempty with hK | hK
   · have hL : (L : Set G) = ∅ := (L.isOpen.measure_eq_zero_iff m).1 (by rw [← h, hK, measure_empty])
     rw [CompactOpens.ext (hK.trans hL.symm)]
   -- both sets are unions of left cosets of one compact open subgroup `W`, equally many
-  obtain ⟨H, hH, -⟩ := (k⁻¹ • K).isCompact.exists_openSubgroup_subset (k⁻¹ • K).isOpen
-    (by simpa [Set.mem_smul_set_iff_inv_smul_mem] using hk)
-  obtain ⟨W₁, hWH, hW₁⟩ := K.exists_openSubgroup_le_forall_mul_mem H
+  obtain ⟨W₁, hW₁c, hW₁⟩ := CompactOpens.exists_isCompact_openSubgroup_forall_mul_mem hK
   obtain ⟨W, hW, hLW⟩ := L.exists_openSubgroup_le_forall_mul_mem W₁
   have hKW : ∀ k ∈ K, ∀ w ∈ W, k * w ∈ K := fun k hk w hw ↦ hW₁ k hk w (hW hw)
-  have hWc := hH.of_isClosed_subset W.isClosed (hW.trans hWH)
+  have hWc := hW₁c.of_isClosed_subset W.isClosed hW
   have hcard : ofMeasure m K = ofMeasure m L := by simp [Measure.real, h]
   rw [apply_eq_ncard_smul _ K W hWc hKW, apply_eq_ncard_smul _ L W hWc hLW, ofMeasure_apply,
     OpenSubgroup.coe_toCompactOpens, nsmul_eq_mul, nsmul_eq_mul,
