@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Normalization
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.DrinfeldSokolov
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.CharZero
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
@@ -209,16 +207,10 @@ theorem _root_.IsSl2Triple.existsUnique_mem_unipotent_pointGauge_sub_mem_ker_ad_
       u ∈ Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)) ∧
         tangentScalarExtensionEquiv.symm (D.pointGauge u A) - 1 ⊗ₜ (∑ i, (e i 1 : 𝔤)) ∈
           (ad k 𝔤 e₀).ker.baseChange B := by
-  have hsm : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.of k H) :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k (.of k H))
-  have hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸
-      (π.cocharacter (P.twoWeylCocharacter b)).unipotentDefiningHopfIdeal.toIdeal)) :=
-    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
-      (BialgHom.smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
-        (H := .of k H) (π.cocharacter (P.twoWeylCocharacter b)))).2
   rw [← BialgHom.quotientPointsSubgroup_unipotentDefiningHopfIdeal]
   exact t.existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e
-    (π.comap_lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_twoWeylCocharacter b hspan) hJ D
+    (π.comap_lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_twoWeylCocharacter b hspan)
+    (BialgHom.unipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal _) D
     (hasOperSymbol_one_iff_sub_mem_layer_zero.mp hA)
 
 variable (D : Derivation k B B) {A A' : Derivation k H (Bialgebra.CounitAlgebra k H B)}

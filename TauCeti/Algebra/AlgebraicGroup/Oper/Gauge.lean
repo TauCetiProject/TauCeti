@@ -43,7 +43,8 @@ coefficient algebra needs to be reduced, and the torus need not be a closed subg
 * `BialgHom.operGaugeGroup`: the group `T(B) N(B)` of gauge transformations.
 * `Derivation.HasOperSymbol.pointGauge_of_mem_parabolic`: the symbol of a gauge transform by a
   point of `P_G(2ρ^∨)` is that of the adjoint transform of `∑ᵢ ψᵢ fᵢ`.
-* `Derivation.HasOperSymbol.pointGauge_mapDomain`: the action of the torus on symbols.
+* `Derivation.HasOperSymbol.pointGauge_mapDomain`: the action of the torus on symbols. It preserves
+  opers (`Derivation.IsOper.pointGauge_mapDomain`).
 * `Derivation.HasOperSymbol.pointGauge_of_mem_unipotent`: the unipotent part acts trivially on
   symbols.
 * `Derivation.isOper_pointGauge_iff_of_mem_operGaugeGroup`: the oper condition is gauge invariant.
@@ -189,6 +190,16 @@ theorem HasOperSymbol.pointGauge_mapDomain {ψ : b.support → B} (h : HasOperSy
   rw [adDerivation_mapDomain_negSimpleTangent]
   exact hasOperSymbol_negSimpleTangent _
 
+/-- The points of the torus preserve the oper condition. There is no hypothesis on the adjoint
+weights, unlike in `Derivation.IsOper.pointGauge_of_mem_operGaugeGroup`. -/
+theorem IsOper.pointGauge_mapDomain (h : IsOper e A)
+    (t : WithConv (MonoidAlgebra R (Multiplicative M) →ₐ[R] B)) :
+    IsOper e (D.pointGauge (BialgHom.mapDomain π t) A) := by
+  obtain ⟨ψ, hψ⟩ := (isOper_iff e).mp h
+  refine (isOper_iff e).mpr ⟨fun i ↦ (DiagonalizableGroup.charOfPoint t.ofConv
+    (Multiplicative.ofAdd (P.root i)))⁻¹ * ψ i, ?_⟩
+  simpa using hψ.pointGauge_mapDomain D t
+
 section Unipotent
 
 variable (hodd : ∀ χ : Multiplicative M,
@@ -245,9 +256,7 @@ theorem IsOper.pointGauge_of_mem_operGaugeGroup (h : IsOper e A) {g : WithConv (
   obtain ⟨t, u, hu, rfl⟩ := BialgHom.mem_operGaugeGroup_iff.mp hg
   obtain ⟨ψ, hψ⟩ := (isOper_iff e).mp h
   rw [D.pointGauge_mul]
-  refine (isOper_iff e).mpr ⟨fun i ↦ (DiagonalizableGroup.charOfPoint t.ofConv
-    (Multiplicative.ofAdd (P.root i)))⁻¹ * ψ i, ?_⟩
-  simpa using (hψ.pointGauge_of_mem_unipotent D hodd hu).pointGauge_mapDomain D t
+  exact (hψ.pointGauge_of_mem_unipotent D hodd hu).isOper.pointGauge_mapDomain D t
 
 /-- **The oper condition is invariant under the gauge group `T(B) N(B)`**, when no adjoint weight
 pairs to `-1` with `2ρ^∨`. -/
