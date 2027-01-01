@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Basic.Denumerable
-import Mathlib.Basic.Finite.Sigma
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.EquivFin
@@ -113,8 +112,6 @@ ring.
   `Nat.card α / Nat.card β ≤ 1` in a linearly ordered division semiring.
 * `Nat.Coprime.subsingleton_of_infinite`: if `Nat.card α` and `Nat.card β` are coprime and `α` is
   infinite, then `β` is a subsingleton.
-* `Finite.sigma_of_forall_mem`: a sigma type with finite fibres, all empty outside a finite set of
-  indices, is finite.
 * `Fintype.natCard_subtype_lt`: the strictly increasing pairs of a finite linear order `α` are
   `(Fintype.card α).choose 2` many, as a `Nat.card`.
 * `Cardinal.sum_eq_finsetSum`: `Cardinal.sum f = ∑ i, f i` over a finite index type.
@@ -437,13 +434,6 @@ theorem eq_or_eq_of_card_le_two {K : Type*} [Finite K] (hK : Nat.card K ≤ 2)
   have hlt := Fintype.two_lt_card_iff.mpr ⟨k, i, j, hk.1, hk.2, hij⟩
   rw [← Nat.card_eq_fintype_card] at hlt
   omega
-
-/-- **A sigma type with finitely many nonempty fibres is finite**, if every fibre is finite: here
-every fibre outside the finite set `s` is empty. -/
-theorem sigma_of_forall_mem {ι : Type*} {β : ι → Type*} [∀ i, Finite (β i)] {s : Set ι}
-    (hs : s.Finite) (h : ∀ i, β i → i ∈ s) : Finite (Σ i, β i) :=
-  have := hs.to_subtype
-  .of_surjective (fun x : Σ i : s, β i ↦ ⟨x.1, x.2⟩) fun x ↦ ⟨⟨⟨x.1, h x.1 x.2⟩, x.2⟩, rfl⟩
 
 end Finite
 

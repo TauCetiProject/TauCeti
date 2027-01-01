@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Pr
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.CharP.NegOnePow
+import TauCeti.Data.Finite.Sigma
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.RingTheory.NovikovModule.Leibniz
 import TauCeti.SetTheory.Cardinal.Finite

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
+import TauCeti.Data.Finite.Sigma
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
