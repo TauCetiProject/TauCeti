@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Module.Frame
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # Morphisms between modules of holomorphic sections are maps of vector bundles
@@ -33,6 +36,8 @@ fibres, and the maps of vector bundles are the continuous ones.
   total spaces.
 * `TauCeti.holomorphicSectionModule.homEquiv`: the bijection between holomorphic maps of vector
   bundles and `𝒪`-linear morphisms.
+* `TauCeti.holomorphicSectionModule.finiteDimensional_of_iso`: a bundle whose `𝒪`-module of sections
+  is isomorphic to that of a bundle of finite rank has finite rank.
 * `TauCeti.holomorphicSectionModule.fiberEquiv` and
   `TauCeti.holomorphicSectionModule.nonempty_iso_iff`: two holomorphic vector bundles, one of which
   has finite rank, are isomorphic if and only if their `𝒪`-modules of holomorphic sections are.
@@ -61,43 +66,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {V₂ : X → Type v} [TopologicalSpace (TotalSpace F₂ V₂)] [∀ x, TopologicalSpace (V₂ x)]
   [FiberBundle F₂ V₂] [∀ x, AddCommGroup (V₂ x)] [∀ x, Module ℂ (V₂ x)] [VectorBundle ℂ F₂ V₂]
 
-/-- The value at a point of the image of a section `s` under a morphism of `𝒪`-modules does not
-change when `s` is restricted to a smaller open set. -/
-theorem sectionsEquiv_app_map_apply
-    (f : holomorphicSectionModule I F₁ V₁ ⟶ holomorphicSectionModule I F₂ V₂)
-    {U W : (Opens (TopCat.of X))ᵒᵖ} (h : U ⟶ W) (s : (holomorphicSectionModule I F₁ V₁).val.obj U)
-    (x : ↥(unop W)) :
-    sectionsEquiv W (f.val.app W ((holomorphicSectionModule I F₁ V₁).val.map h s)) x =
-      sectionsEquiv U (f.val.app U s) (Opens.inclusion (leOfHom h.unop) x) :=
-  (congrArg (fun s : (holomorphicSectionModule I F₂ V₂).val.obj W ↦ sectionsEquiv W s x)
-    (PresheafOfModules.naturality_apply f.val h s)).trans (sectionsEquiv_map_apply h _ x)
-
-/-- A morphism of `𝒪`-modules maps linear combinations of sections to linear combinations of their
-images. -/
-theorem sectionsEquiv_app_sum_smul_apply {ι : Type*} (t : Finset ι)
-    (f : holomorphicSectionModule I F₁ V₁ ⟶ holomorphicSectionModule I F₂ V₂)
-    {U : (Opens (TopCat.of X))ᵒᵖ} (c : ι → (holomorphicStructureSheaf I X).obj.obj U)
-    (s : ι → (holomorphicSectionModule I F₁ V₁).val.obj U) (x : ↥(unop U)) :
-    sectionsEquiv U (f.val.app U (∑ i ∈ t, c i • s i)) x =
-      ∑ i ∈ t, c i x • sectionsEquiv U (f.val.app U (s i)) x :=
-  (congrArg (fun s : (holomorphicSectionModule I F₂ V₂).val.obj U ↦ sectionsEquiv U s x)
-    ((map_sum (f.val.app U).hom _ t).trans
-      (Finset.sum_congr rfl fun i _ ↦ (f.val.app U).hom.map_smul (c i) (s i)))).trans
-    (sectionsEquiv_sum_smul_apply t c _ x)
-
 variable [ContMDiffVectorBundle ω F₁ V₁ I]
-
-/-- Every vector of a holomorphic vector bundle is a value of a holomorphic section over an open
-set. -/
-theorem exists_sectionsEquiv_apply_eq {x : X} (v : V₁ x) :
-    ∃ (U : Opens X) (hx : x ∈ U) (s : (holomorphicSectionModule I F₁ V₁).val.obj (op U)),
-      sectionsEquiv (op U) s ⟨x, hx⟩ = v :=
-  let e := trivializationAt F₁ V₁ x
-  let hx := mem_baseSet_trivializationAt F₁ V₁ x
-  let ⟨s, hs⟩ := e.sectionEval_surjective (I := I) (U := ⟨_, e.open_baseSet⟩) subset_rfl x hx v
-  ⟨⟨_, e.open_baseSet⟩, hx, (sectionsEquiv _).symm s, by
-    rw [LinearEquiv.apply_symm_apply]
-    exact (holomorphicSectionSheaf.sectionEval_apply _ x hx s).symm.trans hs⟩
 
 /-- Let `t i` be the sections of a local frame of `V₁` near `x`, and `f` an `𝒪`-linear morphism.
 The value of `f s` at `x` is the linear combination of the values of the `f (t i)` whose
@@ -110,7 +79,7 @@ theorem sectionsEquiv_app_apply_eq_sum {ι : Type*} [Fintype ι]
     (s : (holomorphicSectionModule I F₁ V₁).val.obj (op W)) {x : X} (hxU : x ∈ U) (hxW : x ∈ W) :
     sectionsEquiv (op W) (f.val.app (op W) s) ⟨x, hxW⟩ =
       ∑ i, b.repr (e.continuousLinearMapAt ℂ x (sectionsEquiv (op W) s ⟨x, hxW⟩)) i •
-        sectionsEquiv (op U) (f.val.app (op U) (frameSection I e b hU i)) ⟨x, hxU⟩ := by
+        sectionsEquiv (op U) (f.val.app (op U) (e.frameSection I b hU i)) ⟨x, hxU⟩ := by
   have : FiniteDimensional ℂ F₁ := .of_basis b
   let Y : Opens X := W ⊓ U
   have hY : (Y : Set X) ⊆ e.baseSet := Set.inter_subset_right.trans hU
@@ -121,16 +90,16 @@ theorem sectionsEquiv_app_apply_eq_sum {ι : Type*} [Fintype ι]
     (holomorphicSectionModule I F₁ V₁).val.map iW.op s
   have ht : sectionsEquiv (op Y) t y = sectionsEquiv (op W) s ⟨x, hxW⟩ :=
     sectionsEquiv_map_apply iW.op s y
-  have hf (i : ι) : sectionsEquiv (op Y) (f.val.app (op Y) (frameSection I e b hY i)) y =
-      sectionsEquiv (op U) (f.val.app (op U) (frameSection I e b hU i)) ⟨x, hxU⟩ :=
+  have hf (i : ι) : sectionsEquiv (op Y) (f.val.app (op Y) (e.frameSection I b hY i)) y =
+      sectionsEquiv (op U) (f.val.app (op U) (e.frameSection I b hU i)) ⟨x, hxU⟩ :=
     (congrArg (fun s : (holomorphicSectionModule I F₁ V₁).val.obj (op Y) ↦
-      sectionsEquiv (op Y) (f.val.app (op Y) s) y) (map_frameSection e b hU iU i)).symm.trans
+      sectionsEquiv (op Y) (f.val.app (op Y) s) y) (e.map_frameSection b hU iU i)).symm.trans
         (sectionsEquiv_app_map_apply f iU.op _ y)
   refine (sectionsEquiv_app_map_apply f iW.op s y).symm.trans ?_
   refine (congrArg (fun t ↦ sectionsEquiv (op Y) (f.val.app (op Y) t) y)
-    (sum_frameCoeff_smul_frameSection e b hY t)).symm.trans ?_
+    (e.sum_frameCoeff_smul_frameSection b hY t)).symm.trans ?_
   refine (sectionsEquiv_app_sum_smul_apply _ f _ _ y).trans (Finset.sum_congr rfl fun i _ ↦ ?_)
-  rw [hf i, frameCoeff_apply, ht]
+  rw [hf i, e.frameCoeff_apply, ht]
 
 variable [FiniteDimensional ℂ F₁]
 
@@ -143,10 +112,11 @@ def fiberMap (f : holomorphicSectionModule I F₁ V₁ ⟶ holomorphicSectionMod
   let e := trivializationAt F₁ V₁ x
   let U : Opens X := ⟨e.baseSet, e.open_baseSet⟩
   ∑ i, ((finBasis ℂ F₁).coord i ∘ₗ (e.continuousLinearMapAt ℂ x).toLinearMap).smulRight
-    (sectionsEquiv (op U) (f.val.app (op U) (frameSection I e (finBasis ℂ F₁) subset_rfl i))
+    (sectionsEquiv (op U) (f.val.app (op U) (e.frameSection I (finBasis ℂ F₁) subset_rfl i))
       ⟨x, mem_baseSet_trivializationAt F₁ V₁ x⟩)
 
 /-- The fibre maps of `f` map the values of a section `s` to those of `f s`. -/
+@[simp]
 theorem fiberMap_sectionsEquiv_apply
     (f : holomorphicSectionModule I F₁ V₁ ⟶ holomorphicSectionModule I F₂ V₂)
     {U : (Opens (TopCat.of X))ᵒᵖ} (s : (holomorphicSectionModule I F₁ V₁).val.obj U)
@@ -163,8 +133,8 @@ theorem fiberMap_apply_eq_sum {ι : Type*} [Fintype ι]
     (e : Trivialization F₁ (π F₁ V₁)) [MemTrivializationAtlas e] (b : Basis ι ℂ F₁)
     {U : Opens X} (hU : (U : Set X) ⊆ e.baseSet) {x : X} (hx : x ∈ U) (v : V₁ x) :
     fiberMap f x v = ∑ i, b.repr (e.continuousLinearMapAt ℂ x v) i •
-      sectionsEquiv (op U) (f.val.app (op U) (frameSection I e b hU i)) ⟨x, hx⟩ := by
-  obtain ⟨W, hxW, s, rfl⟩ := exists_sectionsEquiv_apply_eq (I := I) (F₁ := F₁) v
+      sectionsEquiv (op U) (f.val.app (op U) (e.frameSection I b hU i)) ⟨x, hx⟩ := by
+  obtain ⟨W, hxW, s, rfl⟩ := exists_sectionsEquiv_apply_eq (I := I) (F := F₁) v
   exact (fiberMap_sectionsEquiv_apply f s ⟨x, hxW⟩).trans
     (sectionsEquiv_app_apply_eq_sum f e b hU s hx hxW)
 
@@ -177,7 +147,7 @@ theorem fiberMap_eq_of_forall
       φ (sectionsEquiv (op U) s ⟨x, hx⟩) = sectionsEquiv (op U) (f.val.app (op U) s) ⟨x, hx⟩) :
     fiberMap f x = φ :=
   LinearMap.ext fun v ↦ by
-    obtain ⟨U, hx, s, rfl⟩ := exists_sectionsEquiv_apply_eq (I := I) (F₁ := F₁) v
+    obtain ⟨U, hx, s, rfl⟩ := exists_sectionsEquiv_apply_eq (I := I) (F := F₁) v
     exact (fiberMap_sectionsEquiv_apply f s ⟨x, hx⟩).trans (h U hx s).symm
 
 /-- The fibre maps of an `𝒪`-linear morphism form a holomorphic map of the total spaces. -/
@@ -187,35 +157,26 @@ theorem contMDiff_fiberMap
       (fun v : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ v.proj (fiberMap f v.proj v.snd)) := by
   intro v₀
   let e := trivializationAt F₁ V₁ v₀.proj
-  let e' := trivializationAt F₂ V₂ v₀.proj
   let b := finBasis ℂ F₁
   let U : Opens X := ⟨e.baseSet, e.open_baseSet⟩
   have hv₀ : v₀.proj ∈ U := mem_baseSet_trivializationAt F₁ V₁ v₀.proj
-  have hv₀' : v₀.proj ∈ e'.baseSet := mem_baseSet_trivializationAt F₂ V₂ v₀.proj
+  have hp : ContMDiffAt (I.prod 𝓘(ℂ, F₁)) I ω (fun v : TotalSpace F₁ V₁ ↦ v.proj) v₀ :=
+    contMDiffAt_proj V₁
   -- The images of the vectors of the frame, extended by zero.
   let t (i) : ∀ x, V₂ x := extendSectionByZero fun x : U ↦
-    sectionsEquiv (op U) (f.val.app (op U) (frameSection I e b subset_rfl i)) x
-  have ht (i) : ContMDiffAt I 𝓘(ℂ, F₂) ω (fun x ↦ (e' ⟨x, t i x⟩).2) v₀.proj :=
-    (contMDiffAt_section_iff v₀.proj).1
-      ((holomorphicSectionSheaf.contMDiff_mk_iff_extendSection _).1
-        (holomorphicSectionSheaf.contMDiff _) ⟨v₀.proj, hv₀⟩)
+    sectionsEquiv (op U) (f.val.app (op U) (e.frameSection I b subset_rfl i)) x
+  have ht (i) : ContMDiffAt I (I.prod 𝓘(ℂ, F₂)) ω (fun x ↦ TotalSpace.mk' F₂ x (t i x)) v₀.proj :=
+    (holomorphicSectionSheaf.contMDiff_mk_iff_extendSection _).1
+      (holomorphicSectionSheaf.contMDiff _) ⟨v₀.proj, hv₀⟩
   have hc (i) : ContMDiffAt (I.prod 𝓘(ℂ, F₁)) 𝓘(ℂ) ω
       (fun v : TotalSpace F₁ V₁ ↦ b.coord i (e v).2) v₀ :=
     (b.coord i).toContinuousLinearMap.contMDiff.contMDiffAt.comp v₀
       ((e.contMDiffAt_iff (e.mem_source.2 hv₀)).1 contMDiffAt_id).2
-  refine contMDiffAt_totalSpace_iff.2 ⟨contMDiffAt_proj V₁, ?_⟩
-  refine (ContMDiffAt.sum (t := Finset.univ) fun i _ ↦
-    (hc i).smul ((ht i).comp v₀ (contMDiffAt_proj V₁))).congr_of_eventuallyEq ?_
-  filter_upwards [(contMDiffAt_proj V₁ (IB := I) (n := ω)).continuousAt.preimage_mem_nhds
-    (U.isOpen.mem_nhds hv₀), (contMDiffAt_proj V₁ (IB := I) (n := ω)).continuousAt.preimage_mem_nhds
-      (e'.open_baseSet.mem_nhds hv₀')] with v hv hv'
-  rw [← e'.continuousLinearMapAt_apply_of_mem ℂ hv', fiberMap_apply_eq_sum f e b subset_rfl hv,
-    map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_smul, e.continuousLinearMapAt_apply_of_mem ℂ hv,
-    e'.continuousLinearMapAt_apply_of_mem ℂ hv']
-  simp only [Pi.smul_apply', Function.comp_apply, t, extendSectionByZero_of_mem _ hv,
-    Basis.coord_apply]
+  refine (ContMDiffAt.sum_sectionAlong Finset.univ (fun i v ↦ b.coord i (e v).2 • t i v.proj) hp
+    fun i _ ↦ (hc i).smul_totalSpace ((ht i).comp v₀ hp)).congr_of_eventuallyEq ?_
+  filter_upwards [hp.continuousAt.preimage_mem_nhds (U.isOpen.mem_nhds hv₀)] with v hv
+  rw [fiberMap_apply_eq_sum f e b subset_rfl hv, e.continuousLinearMapAt_apply_of_mem ℂ hv]
+  simp only [t, extendSectionByZero_of_mem _ hv, Basis.coord_apply]
 
 /-- The fibre maps of the morphism induced by a map of vector bundles are those of this map. -/
 @[simp]
@@ -284,32 +245,63 @@ theorem fiberMap_comp (f : holomorphicSectionModule I F₁ V₁ ⟶ holomorphicS
     (congrArg (fiberMap g x) (fiberMap_sectionsEquiv_apply f s ⟨x, hx⟩)).trans
       (fiberMap_sectionsEquiv_apply g (f.val.app (op U) s) ⟨x, hx⟩)
 
+end Comp
+
+section Iso
+
+variable [ContMDiffVectorBundle ω F₂ V₂ I]
+
+/-- If the modules of holomorphic sections of two bundles over a nonempty base are isomorphic and
+the first bundle has finite rank, then so has the second, because the fibre maps are onto. -/
+theorem finiteDimensional_of_iso
+    (f : holomorphicSectionModule I F₁ V₁ ≅ holomorphicSectionModule I F₂ V₂) (x : X) :
+    FiniteDimensional ℂ F₂ := by
+  have : FiniteDimensional ℂ (V₁ x) := VectorBundle.finiteDimensional ℂ F₁ V₁ x
+  have hf : Function.Surjective (fiberMap f.hom x) := fun w ↦ by
+    obtain ⟨U, hx, s, rfl⟩ := exists_sectionsEquiv_apply_eq (I := I) (F := F₂) w
+    exact ⟨sectionsEquiv (op U) (f.inv.val.app (op U) s) ⟨x, hx⟩,
+      (fiberMap_sectionsEquiv_apply f.hom _ ⟨x, hx⟩).trans
+        (congrArg (fun g ↦ sectionsEquiv (op U) (g.val.app (op U) s) ⟨x, hx⟩) f.inv_hom_id)⟩
+  exact (VectorBundle.finiteDimensional_iff ℂ F₂ V₂ x).1 (.of_surjective (fiberMap f.hom x) hf)
+
 /-- The linear equivalence `V₁ x ≃ V₂ x` given by an isomorphism between the modules of holomorphic
 sections. -/
 def fiberEquiv (f : holomorphicSectionModule I F₁ V₁ ≅ holomorphicSectionModule I F₂ V₂) (x : X) :
     V₁ x ≃ₗ[ℂ] V₂ x :=
+  have : FiniteDimensional ℂ F₂ := finiteDimensional_of_iso f x
   .ofLinearMap (fiberMap f.hom x) (fiberMap f.inv x)
     (by rw [← fiberMap_comp, f.inv_hom_id, fiberMap_id])
     (by rw [← fiberMap_comp, f.hom_inv_id, fiberMap_id])
 
 @[simp]
-theorem coe_fiberEquiv (f : holomorphicSectionModule I F₁ V₁ ≅ holomorphicSectionModule I F₂ V₂)
-    (x : X) : (fiberEquiv f x).toLinearMap = fiberMap f.hom x :=
+theorem toLinearMap_fiberEquiv
+    (f : holomorphicSectionModule I F₁ V₁ ≅ holomorphicSectionModule I F₂ V₂) (x : X) :
+    (fiberEquiv f x).toLinearMap = fiberMap f.hom x :=
   (rfl)
 
 @[simp]
-theorem coe_fiberEquiv_symm
+theorem fiberEquiv_apply
+    (f : holomorphicSectionModule I F₁ V₁ ≅ holomorphicSectionModule I F₂ V₂) (x : X) (v : V₁ x) :
+    fiberEquiv f x v = fiberMap f.hom x v :=
+  (rfl)
+
+@[simp]
+theorem toLinearMap_fiberEquiv_symm [FiniteDimensional ℂ F₂]
     (f : holomorphicSectionModule I F₁ V₁ ≅ holomorphicSectionModule I F₂ V₂) (x : X) :
     (fiberEquiv f x).symm.toLinearMap = fiberMap f.inv x :=
   (rfl)
 
-end Comp
+@[simp]
+theorem fiberEquiv_symm_apply [FiniteDimensional ℂ F₂]
+    (f : holomorphicSectionModule I F₁ V₁ ≅ holomorphicSectionModule I F₂ V₂) (x : X) (w : V₂ x) :
+    (fiberEquiv f x).symm w = fiberMap f.inv x w :=
+  (rfl)
 
 variable (I F₁ V₁ F₂ V₂) in
 /-- **Holomorphic vector bundles are determined by their modules of sections.** Two holomorphic
 vector bundles, one of which has finite rank, are isomorphic if and only if their `𝒪`-modules of
 holomorphic sections are. -/
-theorem nonempty_iso_iff [ContMDiffVectorBundle ω F₂ V₂ I] :
+theorem nonempty_iso_iff :
     Nonempty (holomorphicSectionModule I F₁ V₁ ≅ holomorphicSectionModule I F₂ V₂) ↔
       ∃ φ : ∀ x, V₁ x ≃ₗ[ℂ] V₂ x,
         ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
@@ -319,18 +311,10 @@ theorem nonempty_iso_iff [ContMDiffVectorBundle ω F₂ V₂ I] :
   refine ⟨fun ⟨f⟩ ↦ ?_, fun ⟨φ, hφ, hφ'⟩ ↦ ⟨isoOfLinearEquiv φ hφ hφ'⟩⟩
   cases isEmpty_or_nonempty X
   · exact ⟨isEmptyElim, fun v ↦ isEmptyElim v.proj, fun v ↦ isEmptyElim v.proj⟩
-  · -- The fibre maps of `f` are onto, so that the second bundle has finite rank as well.
-    obtain ⟨x⟩ := ‹Nonempty X›
-    let e₁ := (trivializationAt F₁ V₁ x).linearEquivAt ℂ x (mem_baseSet_trivializationAt F₁ V₁ x)
-    let e₂ := (trivializationAt F₂ V₂ x).linearEquivAt ℂ x (mem_baseSet_trivializationAt F₂ V₂ x)
-    have : Module.Finite ℂ (V₁ x) := .equiv e₁.symm
-    have hf : Function.Surjective (fiberMap f.hom x) := fun w ↦ by
-      obtain ⟨U, hx, s, rfl⟩ := exists_sectionsEquiv_apply_eq (I := I) (F₁ := F₂) w
-      exact ⟨sectionsEquiv (op U) (f.inv.val.app (op U) s) ⟨x, hx⟩,
-        (fiberMap_sectionsEquiv_apply f.hom _ ⟨x, hx⟩).trans
-          (congrArg (fun g ↦ sectionsEquiv (op U) (g.val.app (op U) s) ⟨x, hx⟩) f.inv_hom_id)⟩
-    have : FiniteDimensional ℂ F₂ :=
-      .of_surjective (e₂.toLinearMap ∘ₗ fiberMap f.hom x) (e₂.surjective.comp hf)
+  · obtain ⟨x⟩ := ‹Nonempty X›
+    have : FiniteDimensional ℂ F₂ := finiteDimensional_of_iso f x
     exact ⟨fiberEquiv f, contMDiff_fiberMap f.hom, contMDiff_fiberMap f.inv⟩
+
+end Iso
 
 end TauCeti.holomorphicSectionModule

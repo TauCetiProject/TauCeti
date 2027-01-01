@@ -141,6 +141,18 @@ theorem section_ext {U : (Opens (TopCat.of X))ᵒᵖ} {s t : (holomorphicSection
     (h : ∀ x, sectionsEquiv U s x = sectionsEquiv U t x) : s = t :=
   (sectionsEquiv U).injective (holomorphicSectionSheaf.ext h)
 
+/-- Every vector of a holomorphic vector bundle is a value of a holomorphic section over an open
+set. -/
+theorem exists_sectionsEquiv_apply_eq [ContMDiffVectorBundle ω F V I] {x : X} (v : V x) :
+    ∃ (U : Opens X) (hx : x ∈ U) (s : (holomorphicSectionModule I F V).val.obj (op U)),
+      sectionsEquiv (op U) s ⟨x, hx⟩ = v :=
+  let e := trivializationAt F V x
+  let hx := mem_baseSet_trivializationAt F V x
+  let ⟨s, hs⟩ := e.sectionEval_surjective (I := I) (U := ⟨_, e.open_baseSet⟩) subset_rfl x hx v
+  ⟨⟨_, e.open_baseSet⟩, hx, (sectionsEquiv _).symm s, by
+    rw [LinearEquiv.apply_symm_apply]
+    exact (holomorphicSectionSheaf.sectionEval_apply _ x hx s).symm.trans hs⟩
+
 /-! ### Morphisms induced by maps of vector bundles -/
 
 variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
@@ -161,6 +173,30 @@ theorem hom_ext {f g : holomorphicSectionModule I F₁ V₁ ⟶ holomorphicSecti
   SheafOfModules.hom_ext <| PresheafOfModules.hom_ext fun U ↦
     ModuleCat.hom_ext <| LinearMap.ext fun s ↦ section_ext (h U s)
 
+/-- The value at a point of the image of a section `s` under a morphism of `𝒪`-modules does not
+change when `s` is restricted to a smaller open set. -/
+theorem sectionsEquiv_app_map_apply
+    (f : holomorphicSectionModule I F₁ V₁ ⟶ holomorphicSectionModule I F₂ V₂)
+    {U W : (Opens (TopCat.of X))ᵒᵖ} (h : U ⟶ W) (s : (holomorphicSectionModule I F₁ V₁).val.obj U)
+    (x : ↥(unop W)) :
+    sectionsEquiv W (f.val.app W ((holomorphicSectionModule I F₁ V₁).val.map h s)) x =
+      sectionsEquiv U (f.val.app U s) (Opens.inclusion (leOfHom h.unop) x) :=
+  (congrArg (fun s : (holomorphicSectionModule I F₂ V₂).val.obj W ↦ sectionsEquiv W s x)
+    (PresheafOfModules.naturality_apply f.val h s)).trans (sectionsEquiv_map_apply h _ x)
+
+/-- A morphism of `𝒪`-modules maps linear combinations of sections to linear combinations of their
+images. -/
+theorem sectionsEquiv_app_sum_smul_apply {ι : Type*} (t : Finset ι)
+    (f : holomorphicSectionModule I F₁ V₁ ⟶ holomorphicSectionModule I F₂ V₂)
+    {U : (Opens (TopCat.of X))ᵒᵖ} (c : ι → (holomorphicStructureSheaf I X).obj.obj U)
+    (s : ι → (holomorphicSectionModule I F₁ V₁).val.obj U) (x : ↥(unop U)) :
+    sectionsEquiv U (f.val.app U (∑ i ∈ t, c i • s i)) x =
+      ∑ i ∈ t, c i x • sectionsEquiv U (f.val.app U (s i)) x :=
+  (congrArg (fun s : (holomorphicSectionModule I F₂ V₂).val.obj U ↦ sectionsEquiv U s x)
+    ((map_sum (f.val.app U).hom _ t).trans
+      (Finset.sum_congr rfl fun i _ ↦ (f.val.app U).hom.map_smul (c i) (s i)))).trans
+    (sectionsEquiv_sum_smul_apply t c _ x)
+
 /-- A holomorphic map `φ : V₁ → V₂` of vector bundles, linear on the fibres, induces an `𝒪`-linear
 morphism of the `𝒪`-modules of holomorphic sections, by `s ↦ (x ↦ φ x (s x))`. -/
 def homOfLinearMap (φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x)
@@ -173,12 +209,15 @@ def homOfLinearMap (φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x)
     fun U f s ↦ holomorphicSectionSheaf.homOfLinearMap_app_holomorphic_smul φ hφ
       (U := U) f (sectionsEquiv U s)
 
+-- The `no_index` in this and the following `simp` lemmas is needed for `simp` to find them: the
+-- carriers of the modules in the argument are indexed differently in the lemma and in a goal.
 /-- The morphism induced by a map of vector bundles applies this map to the values of sections. -/
+@[simp]
 theorem sectionsEquiv_homOfLinearMap_app (φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x)
     (hφ : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
       (fun v : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ v.proj (φ v.proj v.snd)))
     (U : (Opens (TopCat.of X))ᵒᵖ) (s : (holomorphicSectionModule I F₁ V₁).val.obj U) :
-    sectionsEquiv U ((homOfLinearMap φ hφ).val.app U s) =
+    sectionsEquiv U (no_index ((homOfLinearMap φ hφ).val.app U s)) =
       (holomorphicSectionSheaf.homOfLinearMap φ hφ).hom.app U (sectionsEquiv U s) :=
   (rfl)
 
@@ -285,16 +324,18 @@ def trivialIso : holomorphicSectionModule I ℂ (Trivial X ℂ) ≅
         (holomorphicStructureSheaf.map_apply h _ x).symm
 
 /-- The isomorphism with `𝒪` does not change the values of sections. -/
+@[simp]
 theorem trivialIso_hom_app_apply (U : (Opens (TopCat.of X))ᵒᵖ)
     (s : (holomorphicSectionModule I ℂ (Trivial X ℂ)).val.obj U) (x : ↥(unop U)) :
-    holomorphicStructureSheaf.toFun I X U ((trivialIso I X).hom.val.app U s) x =
+    holomorphicStructureSheaf.toFun I X U (no_index ((trivialIso I X).hom.val.app U s)) x =
       sectionsEquiv U s x :=
   trivialSectionsEquiv_apply U (sectionsEquiv U s) x
 
 /-- The inverse of the isomorphism with `𝒪` does not change the values of sections. -/
+@[simp]
 theorem sectionsEquiv_trivialIso_inv_app_apply (U : (Opens (TopCat.of X))ᵒᵖ)
     (f : (holomorphicStructureSheaf I X).obj.obj U) (x : ↥(unop U)) :
-    sectionsEquiv U ((trivialIso I X).inv.val.app U f) x = f x :=
+    sectionsEquiv U (no_index ((trivialIso I X).inv.val.app U f)) x = f x :=
   (holomorphicSectionSheaf.trivialIso_inv_app_apply (U := unop U)
     ((holomorphicStructureSheafModules.sectionsLinearEquiv I X U).symm f) x).trans
       (holomorphicStructureSheafModules.sectionsLinearEquiv_symm_apply I X U f x)

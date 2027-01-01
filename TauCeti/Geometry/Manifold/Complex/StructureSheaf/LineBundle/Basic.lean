@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 import TauCeti.Topology.FiberBundle.Separation
@@ -683,12 +684,8 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace H X]
 instance instSMulHolomorphic {U : (Opens (TopCat.of X))ᵒᵖ} :
     SMul ((holomorphicStructureSheaf I X).obj.obj U)
       ((holomorphicSectionSheaf I F V).obj.obj U) where
-  smul f s := ofContMDiff (fun x ↦ f x • s x) <| (contMDiff_mk_iff_extendSection _).2 fun x ↦ by
-    refine (((holomorphicStructureSheaf.contMDiffAt_extend f x).smul_section
-      ((contMDiff_mk_iff_extendSection _).1 (contMDiff s) x))).congr_of_eventuallyEq ?_
-    filter_upwards [(unop U).isOpen.mem_nhds x.property] with y (hy : y ∈ unop U)
-    have hf := holomorphicStructureSheaf.extend_apply f ⟨y, hy⟩
-    simp [extendSectionByZero_of_mem _ hy, ← hf]
+  smul f s := ofContMDiff (fun x ↦ f x • s x) <| by
+    exact (holomorphicStructureSheaf.contMDiff f).smul_totalSpace (contMDiff s)
 
 /-- A holomorphic function multiplies the values of a holomorphic section. -/
 @[simp]
