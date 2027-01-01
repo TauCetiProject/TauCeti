@@ -45,6 +45,9 @@ coprime to `a`, for instance on a module all of whose elements are killed by pow
 coprime to `a`: if `u * a + v * b = 1`, then `u` inverts the action of `a` on the elements killed by
 `b`.
 
+The relation `m * a + n * b = 0` between coprime elements `a` and `b` of a commutative ring has only
+the obvious solutions, the multiples of `(b, -a)`.
+
 An element coprime to its image under a monoid-with-zero homomorphism to itself, such as a ring
 endomorphism, is nonzero, and so is that image, in any nontrivial commutative semiring.
 
@@ -64,6 +67,8 @@ endomorphism, is nonzero, and so is that image, in any nontrivial commutative se
   module is killed by an element coprime to `a`, then `a` acts bijectively on the module.
 * `IsCoprime.mul_mul_add_sq_add_mul_add_sq`: if `a` and `b` are coprime, so are `a b (a + b)` and
   `a² + a b + b²`.
+* `IsCoprime.mul_add_mul_eq_zero_iff`: for `a` and `b` coprime, the solutions of
+  `m * a + n * b = 0` are the multiples of `(b, -a)`.
 * `IsCoprime.mul_add_mul_of_isUnit`: an invertible linear change `(a x + b y, c x + d y)` of a
   coprime pair is coprime.
 * `Finset.prod_primes_pow_dvd`: prime powers dividing `z` combine to their product.
@@ -137,6 +142,18 @@ theorem IsCoprime.mul_mul_add_sq_add_mul_add_sq (h : IsCoprime a b) :
   rw [show a ^ 2 + a * b + b ^ 2 = (a + b) ^ 2 + a * b * -1 by ring]
   exact .mul_left (hab.pow_right.add_mul_left_right _)
     (by simpa [sq, IsCoprime.neg_right_iff] using hab.symm)
+
+/-- For coprime elements `a` and `b` of a commutative ring, the solutions `(m, n)` of
+`m * a + n * b = 0` are the multiples of `(b, -a)`. -/
+theorem IsCoprime.mul_add_mul_eq_zero_iff (h : IsCoprime a b) {m n : R} :
+    m * a + n * b = 0 ↔ ∃ c, m = c * b ∧ n = -(c * a) := by
+  constructor
+  · intro hmn
+    obtain ⟨u, v, huv⟩ := h
+    exact ⟨v * m - u * n, by linear_combination u * hmn - m * huv,
+      by linear_combination v * hmn - n * huv⟩
+  · rintro ⟨c, rfl, rfl⟩
+    ring
 
 /-- **An invertible linear change of a coprime pair is coprime**: if `x` and `y` are coprime and
 `a d - b c` is a unit, then `a x + b y` and `c x + d y` are coprime. -/
