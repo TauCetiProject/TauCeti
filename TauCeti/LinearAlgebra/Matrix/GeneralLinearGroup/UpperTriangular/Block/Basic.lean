@@ -49,7 +49,7 @@ When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preser
 * `TauCeti.BlockTriangularGroup.blockDiagonalHom`: the block diagonal embedding of this product, a
   section of `diagBlocks`. Its values lie in the Levi subgroup
   (`TauCeti.BlockTriangularGroup.blockDiagonalHom_mem_leviSubgroup`), and it is compatible with
-  ring homomorphisms (`TauCeti.BlockTriangularGroup.map_blockDiagonalHom`).
+  ring homomorphisms (`RingHom.map_blockDiagonalHom`).
 * `TauCeti.BlockTriangularGroup.reindex`: the isomorphism of block triangular groups given by a
   relabelling of the indices.
 * `TauCeti.BlockTriangularGroup.det_diagBlock_inclusion`: for a monotone ranking, the determinants
@@ -247,7 +247,7 @@ theorem blockDiagonalHom_mem_leviSubgroup (g : (a : α) → GL {i // b i = a} R)
 
 /-- The block diagonal embedding commutes with the entrywise map of a ring homomorphism. -/
 @[simp]
-theorem map_blockDiagonalHom {S : Type*} [CommRing S] (f : R →+* S)
+theorem _root_.RingHom.map_blockDiagonalHom {S : Type*} [CommRing S] (f : R →+* S)
     (g : (a : α) → GL {i // b i = a} R) :
     GeneralLinearGroup.map f (blockDiagonalHom R b g : GL m R) =
       (blockDiagonalHom S b fun a ↦ GeneralLinearGroup.map f (g a) : GL m S) := by

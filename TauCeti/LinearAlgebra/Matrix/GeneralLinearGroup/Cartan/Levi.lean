@@ -71,9 +71,11 @@ private theorem exists_eq_of_mem_leviSubgroup_of_fintype {m α : Type*} [Fintype
       refine Units.ext (h.symm.trans ?_)
       rw [MonoidHom.comp_apply, coe_leviProjection]
       exact blockDiagonalPart_eq_of_mem_leviSubgroup b (blockDiagonalHom_mem_leviSubgroup x)
-    rw [hg', map_blockDiagonalHom, map_blockDiagonalHom, hdiag, ← Subgroup.coe_mul,
-      ← Subgroup.coe_mul, ← map_mul, ← map_mul]
-    exact congrArg (fun y ↦ (blockDiagonalHom K b y : GL m K)) (funext h)
+    have hx' : x = (fun c ↦ GeneralLinearGroup.map (algebraMap R K) (k c)) *
+        (fun c ↦ GeneralLinearGroup.diagonal fun i ↦ π ^ a c i) *
+          fun c ↦ GeneralLinearGroup.map (algebraMap R K) (k' c) := funext h
+    rw [hg', hdiag, hx']
+    simp only [map_mul, Subgroup.coe_mul, RingHom.map_blockDiagonalHom]
 
 /-- **The Cartan decomposition of a standard Levi subgroup.** Let `R` be a discrete valuation ring
 with fraction field `K` and `π` the image in `Kˣ` of a uniformizer. An element of `GL m K` that is

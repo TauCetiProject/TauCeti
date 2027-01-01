@@ -14,13 +14,14 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Levi
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
+import TauCeti.RepresentationTheory.Coinvariants.Unitriangular
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Quotient
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
 import TauCeti.RepresentationTheory.Smooth.Schur
-import TauCeti.RepresentationTheory.Smooth.UOperator.Finite
+import TauCeti.RepresentationTheory.Smooth.UOperator.LocallyFinite
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Topology.Algebra.Group.Units
@@ -41,7 +42,8 @@ classification of the irreducible representations is assumed.
 
 For a monotone ranking `c` of the indices let `P_c = M_c N_c` be the standard parabolic subgroup,
 its standard Levi subgroup and its unipotent radical, and let `V(N_c)` be the span of the vectors
-`ρ(n) v - v` with `n ∈ N_c`. Choose `c` with `V ≠ V(N_c)` and `N_c` as large as possible. As
+`ρ(n) v - v` with `n ∈ N_c`. Choose `c` with `V ≠ V(N_c)` and `N_c` as large as possible
+(`Representation.exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top`). As
 `GL_n(F) ⧸ P_c` is compact, `V` is finitely generated over `P_c`, so `V ⧸ V(N_c)` has an irreducible
 quotient `σ` over `P_c`. By `Representation.IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero`
 it suffices that `σ` is admissible.
@@ -105,71 +107,10 @@ private theorem exists_apply_blockCocharacter_eq_smul [IsAlgClosed k] [Uncountab
   rw [Subgroup.coe_mul, Subgroup.coe_mul, ht]
   exact (commute_blockCocharacter (leviProjection c F g).property ϖ s).eq
 
-/-- For a monotone ranking `c`, the diagonal matrices of uniformizer powers with decreasing
-exponents split the trace on `P_c` of a principal congruence subgroup. -/
-private theorem exists_eq_mul_forall_conj_mem (hc : Monotone c) {r : ℕ} (hr : r ≠ 0)
-    {π : 𝒪[F]} {ϖ : Fˣ} (hπ : (π : F) = ϖ)
-    {C : Subgroup (blockTriangularGroup F c)}
-    (hC : C = ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-      (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subgroupOf (blockTriangularGroup F c))
-    {a a' : I → ℤ} (ha : Antitone a) (ha' : Antitone a') {t t' : blockTriangularGroup F c}
-    (ht : (t : GL I F) = blockCocharacter id ϖ a) (ht' : (t' : GL I F) = blockCocharacter id ϖ a')
-    {g : blockTriangularGroup F c} (hg : g ∈ C) :
-    ∃ x y : blockTriangularGroup F c, g = x * y ∧ t * x * t⁻¹ ∈ C ∧
-      ∀ j : ℕ, (t' ^ j)⁻¹ * y * t' ^ j ∈ C := by
-  have hπ' : algebraMap 𝒪[F] F π = ϖ := (Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hπ
-  have hJ : 𝓂[F] ^ r ≤ Ring.jacobson 𝒪[F] :=
-    (Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪[F]).ge
-  have hK := hasIwahoriFactorization_map_ker_map_quotientMk (L := F) (b := (id : I → I)) hJ
-  have hpos := blockCocharacter_mem_positiveSubmonoid (b := (id : I → I)) (J := 𝓂[F] ^ r) hπ'
-    (ha.antitoneOn _)
-  have hpos' := blockCocharacter_mem_positiveSubmonoid (b := (id : I → I)) (J := 𝓂[F] ^ r) hπ'
-    (ha'.antitoneOn _)
-  subst hC
-  obtain ⟨x, hx, y, hxy, hy⟩ := hK.exists_eq_mul_forall_inv_pow_mul_mul_mem hpos' (fun m hm ↦ by
-    have h : (⟨blockCocharacter id ϖ a', blockCocharacter_mem_leviSubgroup ϖ a'⟩ :
-        leviSubgroup (id : I → I) F) * m = m * ⟨_, blockCocharacter_mem_leviSubgroup ϖ a'⟩ :=
-      Subtype.ext (commute_blockCocharacter m.property ϖ a').eq
-    rwa [mul_assoc, ← h, inv_mul_cancel_left]) (Subgroup.mem_subgroupOf.1 hg)
-  have hxP : x ∈ blockTriangularGroup F c := mem_blockTriangularGroup_iff.2 fun i j hij ↦
-    ((mem_unitriangularSubgroup _).1 hx.2).blockTriangular (hc.reflect_lt hij)
-  refine ⟨⟨x, hxP⟩, ⟨x, hxP⟩⁻¹ * g, by group, ?_, fun j ↦ ?_⟩
-  · simpa [Subgroup.mem_subgroupOf, ht] using ((Subgroup.mem_positiveSubmonoid_iff.1 hpos).1 x hx).1
-  · simpa [Subgroup.mem_subgroupOf, ht', hxy] using hy j
-
-omit [LinearOrder I] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- Let `σ` be trivial on `N_c`, and let `c'` refine `c`. If `e` refines `c'` inside the blocks of
-`c`, then `σ(N_{c'})` is contained in the span of the vectors `σ(n) v - v` with
-`n ∈ N_e ∩ M_c`. -/
-private theorem coinvariantsKer_subgroupOf_le {β γ : Type*} [LinearOrder β] [LinearOrder γ]
-    (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1)
-    {c' : I → β} {e : I → γ} (hcc' : ∀ i j, c i < c j → c' i < c' j)
-    (he : ∀ i j, c i = c j → e j ≤ e i → c' j ≤ c' i) :
-    Coinvariants.ker (σ.comp ((unitriangularSubgroup c' F).subgroupOf
-        (blockTriangularGroup F c)).subtype) ≤
-      Coinvariants.ker (σ.comp ((unitriangularSubgroup e F ⊓ leviSubgroup c F).subgroupOf
-        (blockTriangularGroup F c)).subtype) := by
-  refine Submodule.span_le.2 ?_
-  rintro _ ⟨⟨u, w⟩, rfl⟩
-  let m : blockTriangularGroup F c :=
-    Subgroup.inclusion leviSubgroup_le_blockTriangularGroup (leviProjection c F u)
-  have hm : m ∈ (unitriangularSubgroup e F ⊓ leviSubgroup c F).subgroupOf
-      (blockTriangularGroup F c) := by
-    refine Subgroup.mem_subgroupOf.2 <| Subgroup.mem_inf.2
-      ⟨(mem_unitriangularSubgroup _).2 <| blockUnitriangular_iff_forall_le.2 fun i j h ↦ ?_,
-        (leviProjection c F u).property⟩
-    have hu := (leviProjection_mem_unitriangularSubgroup_iff hcc' u.val).2
-      (Subgroup.mem_subgroupOf.1 u.property)
-    rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le] at hu
-    by_cases hij : c i = c j
-    · exact hu i j (he i j hij h)
-    · exact ((mem_leviSubgroup c).1 (leviProjection c F u).property i j hij).trans
-        (one_apply_ne (ne_of_apply_ne c hij)).symm
-  simpa [m, map_inclusion_leviProjection hN] using Coinvariants.sub_mem_ker
-    (ρ := σ.comp ((unitriangularSubgroup e F ⊓ leviSubgroup c F).subgroupOf _).subtype) ⟨m, hm⟩ w
-
-/-- The operator `U_t` of a decreasing diagonal matrix `t` of uniformizer powers is locally
-nilpotent, hence locally finite, if `t` is not central in `M_c`. -/
+/-- Let `σ` be a smooth representation of `P_c`, trivial on `N_c`, such that `σ = σ(N_{c'})` for
+every standard parabolic subgroup `P_{c'}` strictly contained in `P_c`. Then the operator `U_t` of a
+decreasing diagonal matrix `t` of uniformizer powers is locally finite if `t` is not central in
+`M_c`. -/
 private theorem isLocallyFinite_invariantsUOperator_of_lt [IsSmooth σ] (hc : Monotone c)
     (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1)
     (hσ : ∀ c' : I → ℤ, Monotone c' → (∀ i j, c i < c j → c' i < c' j) →
@@ -195,7 +136,8 @@ private theorem isLocallyFinite_invariantsUOperator_of_lt [IsSmooth σ] (hc : Mo
     (fun i j h ↦ by have := hc h; have := he h; dsimp; omega) hcc'
     ⟨i₀, j₀, hij, by simp [e, hij, hlt]⟩
   have hker := htop.ge.trans <|
-    coinvariantsKer_subgroupOf_le (e := e) hN hcc' fun i j hij h ↦ by omega
+    coinvariantsKer_unitriangularSubgroup_subgroupOf_le (e := e) hN fun i j hij h ↦ by omega
+  -- So every vector is killed by a power of `U_t`.
   refine Module.End.isLocallyFinite_of_forall_exists_pow_apply_eq_zero fun v ↦ ?_
   -- Large powers of `t` conjugate every element of `N_e` into `C`.
   have hev : ∀ n ∈ (unitriangularSubgroup e F ⊓ leviSubgroup c F).subgroupOf
@@ -210,12 +152,20 @@ private theorem isLocallyFinite_invariantsUOperator_of_lt [IsSmooth σ] (hc : Mo
     simpa [ht] using hj
   obtain ⟨j, hj⟩ := (eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer hA hev
     (hker (Submodule.mem_top (x := (v : V))))).exists
+  subst hC
   refine ⟨j, Subtype.ext ?_⟩
-  rw [invariantsUOperator_pow _ _ _ fun g hg ↦
-    exists_eq_mul_forall_conj_mem hc hr hϖ hC ha ha ht ht hg, coe_invariantsUOperator_apply, hj,
+  rw [invariantsUOperator_pow _ _ _ fun l g hg ↦ ?_, coe_invariantsUOperator_apply, hj,
     ZeroMemClass.coe_zero]
+  obtain ⟨x, y, hxy, hx, hy⟩ := exists_eq_mul_forall_blockCocharacter_conj_mem
+    (b := id) (fun _ _ h ↦ hc.reflect_lt h)
+    ((Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪[F]).ge)
+    ((Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ) (ha.antitoneOn _)
+    (ha.antitoneOn _) ht ht hg
+  exact ⟨x, y, hxy, hx, hy l⟩
 
-/-- The operator `U_t` of a decreasing diagonal matrix of uniformizer powers is locally finite. -/
+/-- Let `σ` be an irreducible smooth representation of `P_c`, trivial on `N_c`, such that
+`σ = σ(N_{c'})` for every standard parabolic subgroup `P_{c'}` strictly contained in `P_c`. Then the
+operator `U_t` of a decreasing diagonal matrix `t` of uniformizer powers is locally finite. -/
 private theorem isLocallyFinite_invariantsUOperator [IsAlgClosed k] [Uncountable k]
     [σ.IsIrreducible] [IsSmooth σ] (hc : Monotone c)
     (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1)
@@ -266,17 +216,13 @@ private theorem exists_apply_eq_smul_apply_mul_mul [IsAlgClosed k] [Uncountable 
   have hP {h : GL I F} (hh : h ∈ leviSubgroup c F) : h ∈ blockTriangularGroup F c :=
     leviSubgroup_le_blockTriangularGroup hh
   -- Add to `a` a function of `c` that decreases fast enough to make the sum decreasing.
-  let B : ℤ := ∑ p : I × I, |a p.2 - a p.1|
-  have hB (i j : I) : a j - a i ≤ B := (le_abs_self _).trans <|
-    Finset.single_le_sum (f := fun p : I × I ↦ |a p.2 - a p.1|) (fun _ _ ↦ abs_nonneg _)
-      (Finset.mem_univ (i, j))
-  have hB₀ : 0 ≤ B := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
+  obtain ⟨B, hB⟩ := Finite.exists_le fun p : I × I ↦ a p.2 - a p.1
   let s : ℤ → ℤ := fun m ↦ -(B * m)
   have hs : Antitone (s ∘ c + a) := fun i j hij ↦ by
     simp only [s, Pi.add_apply, Function.comp_apply]
     rcases (hc hij).eq_or_lt with h | h
     · rw [h]; gcongr; exact ha i j h hij
-    · nlinarith [hB i j]
+    · nlinarith [hB (i, j), hB (i, i)]
   have hdiag : blockCocharacter id ϖ (s ∘ c + a) =
       blockCocharacter c ϖ s * GeneralLinearGroup.diagonal fun i ↦ ϖ ^ a i := by
     rw [blockCocharacter_add, blockCocharacter_def, blockCocharacter_def, blockCocharacter_def]
@@ -334,17 +280,21 @@ private theorem finite_invariants_of_forall_coinvariantsKer_eq_top [IsAlgClosed 
       (Subgroup.le_normalizer_map _)
   refine σ.finite_invariants_of_forall_isLocallyFinite C hA
     (hC ▸ (Subgroup.comap_mono hK).trans (Subgroup.le_normalizer_comap _))
-    (hC ▸ Subgroup.relIndex_comap_ne_zero _ (relIndex_map_ker_map_quotientMk_ne_zero r))
+    (hC ▸ Subgroup.relIndex_comap_ne_zero _ relIndex_map_ker_map_quotientMk_ne_zero)
     (T := (positiveCocharacterSubmonoid (id : I → I) ϖ).comap (blockTriangularGroup F c).subtype)
     (fg_comap_subtype_positiveCocharacterSubmonoid id ϖ c)
     (fun t ht t' ht' ↦ Subtype.ext (commute_of_mem_positiveCocharacterSubmonoid ht ht').eq)
     (fun t ht t' ht' g hg ↦ ?_) (fun t ht ↦ ?_)
     (exists_apply_eq_smul_apply_mul_mul hc hN hπ (Units.val_mk0 _).symm)
     (Set.finite_singleton v) (Set.singleton_subset_iff.2 hv) ?_
-  · obtain ⟨a, ha, hta⟩ := hT ht
+  · subst hC
+    obtain ⟨a, ha, hta⟩ := hT ht
     obtain ⟨a', ha', hta'⟩ := hT ht'
-    obtain ⟨x, y, hxy, hx, hy⟩ :=
-      exists_eq_mul_forall_conj_mem hc hr (Units.val_mk0 _).symm hC ha ha' hta hta' hg
+    obtain ⟨x, y, hxy, hx, hy⟩ := exists_eq_mul_forall_blockCocharacter_conj_mem
+      (b := id) (fun _ _ h ↦ hc.reflect_lt h)
+      ((Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪[F]).ge)
+      (Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π) (ha.antitoneOn _) (ha'.antitoneOn _)
+      hta hta' hg
     exact ⟨x, y, hxy, hx, by simpa using hy 1⟩
   · obtain ⟨a, ha, hta⟩ := hT ht
     exact isLocallyFinite_invariantsUOperator hc hN hσ hr hπ (Units.val_mk0 _).symm hA hC ha hta
@@ -387,42 +337,12 @@ end Parabolic
 
 /-! ### Irreducible representations of `GL_n(F)` -/
 
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- Among the rankings `c` with `V ≠ V(N_c)` there is one that no larger `N_{c'}` satisfies. -/
-private theorem exists_monotone_coinvariantsKer_ne_top [Nontrivial V]
-    (ρ : Representation k (GL I F) V) :
-    ∃ c : I → ℤ, Monotone c ∧ Coinvariants.ker (ρ.comp (unitriangularSubgroup c F).subtype) ≠ ⊤ ∧
-      ∀ c' : I → ℤ, Monotone c' → (∀ i j, c i < c j → c' i < c' j) →
-        (∃ i j, c i = c j ∧ c' i < c' j) →
-        Coinvariants.ker (ρ.comp (unitriangularSubgroup c' F).subtype) = ⊤ := by
-  -- Minimize the number of pairs `(i, j)` with `c j ≤ c i`.
-  obtain ⟨c, ⟨hc, hctop⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
-    (fun c : I → ℤ ↦ Monotone c ∧ Coinvariants.ker (ρ.comp (unitriangularSubgroup c F).subtype) ≠ ⊤)
-    (fun c ↦ (Finset.univ.filter fun p : I × I ↦ c p.2 ≤ c p.1).card) ⟨0, monotone_const, by
-      have h : Coinvariants.ker (ρ.comp (unitriangularSubgroup (0 : I → ℤ) F).subtype) = ⊥ := by
-        refine Submodule.span_eq_bot.2 ?_
-        rintro _ ⟨⟨u, v⟩, rfl⟩
-        have hu : u = 1 := Subtype.ext <| Units.ext <| Matrix.ext fun i j ↦
-          (blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 u.property)) i j
-            le_rfl
-        simp [hu]
-      exact h ▸ bot_ne_top⟩
-  refine ⟨c, hc, hctop, fun c' hc' hcc' ⟨i, j, hij, hij'⟩ ↦ ?_⟩
-  by_contra h
-  have hlt : (Finset.univ.filter fun p : I × I ↦ c' p.2 ≤ c' p.1).card <
-      (Finset.univ.filter fun p : I × I ↦ c p.2 ≤ c p.1).card := by
-    refine Finset.card_lt_card <| Finset.ssubset_iff_of_subset (fun p hp ↦ ?_) |>.2
-      ⟨(i, j), by simp [hij], by simpa using hij'⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-    exact not_lt.1 fun h ↦ (hcc' _ _ h).not_ge hp
-  exact hlt.not_ge (hmin ⟨hc', h⟩ hlt.le)
-
 /-- The case of a linearly ordered index type. -/
 private theorem IsIrreducible.isAdmissible_of_linearOrder [IsAlgClosed k] [Uncountable k]
     {ρ : Representation k (GL I F) V} [ρ.IsIrreducible] [IsSmooth ρ]
     (hq : IsUnit (Nat.card 𝓀[F] : k)) : IsAdmissible ρ := by
   have := (inferInstance : ρ.IsIrreducible).nontrivial
-  obtain ⟨c, hc, hctop, hmax⟩ := exists_monotone_coinvariantsKer_ne_top ρ
+  obtain ⟨c, hc, hctop, hmax⟩ := exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top ℤ ρ
   let P := blockTriangularGroup F c
   let τ : Representation k P V := ρ.comp P.subtype
   -- The `P_c`-stable subspace `V(N_c)` lies in a maximal one, `T`.
@@ -450,9 +370,9 @@ private theorem IsIrreducible.isAdmissible_of_linearOrder [IsAlgClosed k] [Uncou
       exact hWT <|
         Coinvariants.sub_mem_ker (ρ := τ.comp N.subtype) ⟨u, hu⟩ v
     · -- `N_{c'}` is larger than `N_c`, so `V = V(N_{c'})`, and this passes to the quotient.
-      have hle : unitriangularSubgroup c' F ≤ P := fun u hu ↦
-        mem_blockTriangularGroup_iff.2 fun i j h ↦
-          ((mem_unitriangularSubgroup _).1 hu).blockTriangular (hcc' _ _ h)
+      have hle : unitriangularSubgroup c' F ≤ P :=
+        (unitriangularSubgroup_le_blockTriangularGroup c').trans
+          (blockTriangularGroup_le_of_lt_imp_lt hcc')
       have htop := hmax c' hc' hcc' hij
       rw [← coinvariantsKer_comp_subtype_subgroupOf ρ hle] at htop
       rw [← IntertwiningMap.map_coinvariantsKer_of_surjective

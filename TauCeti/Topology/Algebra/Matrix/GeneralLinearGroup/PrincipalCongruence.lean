@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.Order.Pi
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.Order.Preorder.Finite
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
@@ -34,8 +33,6 @@ centre of the Levi subgroup contains an element that is strictly positive for al
 * `TauCeti.hasBasis_nhds_one_map_ker_map_quotientMk`: the neighbourhood basis.
 * `TauCeti.isOpen_map_ker_map_quotientMk`, `TauCeti.isCompact_map_ker_map_quotientMk`: these
   subgroups are open, and compact over a nonarchimedean local field.
-* `TauCeti.relIndex_map_ker_map_quotientMk_ne_zero`: over a nonarchimedean local field, they have
-  finite index in `GL_m(𝒪[F])`.
 * `TauCeti.eventually_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by large
   multiples of a cocharacter contracts the block unitriangular matrices of a ranking along which its
   exponents strictly decrease.
@@ -90,6 +87,7 @@ theorem isOpen_map_ker_map_quotientMk (r : ℕ) :
     (SetLike.coe_subset_coe.2 <| Subgroup.map_mono <|
       GeneralLinearGroup.ker_map_quotientMk_mono (Ideal.pow_le_pow_right r.le_succ))
 
+omit [TopologicalSpace F] [IsValuativeTopology F] in
 /-- Let `ϖ ≠ 0` lie in the maximal ideal and let the exponents `a ∘ b` satisfy
 `a (b j) < a (b i)` whenever `lev i < lev j`. Then conjugation by `ν_{n a}(ϖ)`, for all large `n`,
 carries a given matrix that is block unitriangular for `lev` into the principal congruence subgroup
@@ -101,6 +99,7 @@ theorem eventually_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker {α : Type*} {
     ∀ᶠ n : ℕ in atTop, blockCocharacter b ϖ (n • a) * u * (blockCocharacter b ϖ (n • a))⁻¹ ∈
       (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
         (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) := by
+  let := ValuativeRel.topologicalSpace F
   -- For large `n` all the products `ϖ ^ n * u i j` lie in the image of `𝓂[F] ^ r`.
   have hJ : algebraMap 𝒪[F] F '' ((𝓂[F] ^ r : Ideal 𝒪[F]) : Set 𝒪[F]) ∈ 𝓝 (0 : F) := by
     rw [Algebra.coe_algebraMap_ofSubsemiring]
@@ -192,14 +191,5 @@ theorem isCompact_map_ker_map_quotientMk [IsNonarchimedeanLocalField F] (r : ℕ
   have h := isCompact_iff_compactSpace.2 (HeckeRing.GLn.compactSpace_integralGL_integer F I)
   h.of_isClosed_subset (Subgroup.isClosed_of_isOpen _ (isOpen_map_ker_map_quotientMk r))
     (SetLike.coe_subset_coe.2 (Subgroup.map_le_range _ _))
-
-/-- Over a nonarchimedean local field, the principal congruence subgroups of `GL_m(F)` have finite
-index in the integral points `GL_m(𝒪[F])`. -/
-theorem relIndex_map_ker_map_quotientMk_ne_zero [IsNonarchimedeanLocalField F] (r : ℕ) :
-    ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-      (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).relIndex
-        (GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)).range ≠ 0 :=
-  Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (isOpen_map_ker_map_quotientMk r)
-    (HeckeRing.GLn.isCompact_integralGL_integer F I)
 
 end TauCeti

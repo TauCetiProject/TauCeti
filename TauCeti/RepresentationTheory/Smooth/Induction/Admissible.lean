@@ -81,18 +81,17 @@ theorem isAdmissible_smoothVectors_coind_of_isClosed (σ : Representation A H W)
 variable {ρ : Representation A G V} {σ : Representation A H W}
 
 /-- **Admissibility from a quotient of the restriction to a cocompact subgroup.** Let `H` be a
-closed subgroup of `G` with compact quotient `G ⧸ H` and `f` a map from the restriction to `H` of a
-smooth representation `ρ` of `G` to an admissible representation of `H`. If `v = 0` whenever `f`
-vanishes on the whole orbit of `v`, then `ρ` is admissible. -/
+closed subgroup of `G` with compact quotient `G ⧸ H`, and let the coefficient ring be noetherian. Let
+`f` be a map from the restriction to `H` of a smooth representation `ρ` of `G` to an admissible
+representation of `H`. If `v = 0` whenever `f` vanishes on the whole orbit of `v`, then `ρ` is
+admissible. -/
 theorem IsAdmissible.of_forall_intertwiningMap_apply_eq_zero [IsNoetherianRing A] [IsSmooth ρ]
     [IsAdmissible σ] (hH : IsClosed (H : Set G)) (f : IntertwiningMap (ρ.comp H.subtype) σ)
     (hf : ∀ v, (∀ g, f (ρ g v) = 0) → v = 0) : IsAdmissible ρ := by
   have := isAdmissible_smoothVectors_coind_of_isClosed σ hH
-  have hmem (v : V) : f.coindLift v ∈ (σ.coind H.subtype).smoothVectors :=
-    f.coindLift.apply_mem_smoothVectors (IsSmooth.mem_smoothVectors v)
   refine IsAdmissible.of_injective (W := (σ.coind H.subtype).smoothVectors.toSubmodule)
-    (f.coindLift.codRestrict _ hmem) ((injective_iff_map_eq_zero _).2 fun v hv ↦ hf v fun g ↦ ?_)
-  rw [← f.coindLift_apply_apply, ← IntertwiningMap.codRestrict_apply_coe _ _ hmem, hv]
+    f.coindLift.liftSmoothVectors ((injective_iff_map_eq_zero _).2 fun v hv ↦ hf v fun g ↦ ?_)
+  rw [← f.coindLift_apply_apply, ← IntertwiningMap.coe_liftSmoothVectors_apply, hv]
   simp
 
 /-- **Irreducible representations with a nonzero admissible quotient over a cocompact subgroup.**
