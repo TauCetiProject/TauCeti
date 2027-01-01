@@ -508,6 +508,24 @@ theorem homTransportIso_transportComp_hom_app {p q r : Γ} (f : p ⟶ q) (g : q 
     D.liftActionTransportIso_transportComp_hom_app]
   simp only [NatTrans.naturality_assoc]
 
+/-- The identification of transport given by the composite of a morphism of lifts `φ'` with `φ` is
+the composite of the isomorphism of transport functors given by `φ'` with the identification given
+by `φ`. -/
+theorem comp_homTransportIso_hom_app
+    {M' : letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+      EquivariantGroupoidLift Γ fun p ↦
+        pseudofunctor H (relativeDiscreteCentralCharacterModules.{w} (χ p)).FullSubcategory}
+    (φ' : letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+      M'.Hom M) {p q : Γ} (f : p ⟶ q)
+    (N : (relativeDiscreteCentralCharacterModules.{w} (χ p)).FullSubcategory) :
+    letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    (D.homTransportIso (φ'.comp φ) f).hom.app N =
+      (φ'.actionTransportIso f).hom.app N ≫ (D.homTransportIso φ f).hom.app N := by
+  let (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+  simp only [homTransportIso_eq, EquivariantGroupoidLift.Hom.actionTransportIso_eq_transportIso]
+  rw [EquivariantGroupoidLift.Hom.comp_transportIso]
+  exact Category.assoc _ _ _
+
 end Hom
 
 /-! ### Morphisms from a pullback to the lift of a cocycle -/
