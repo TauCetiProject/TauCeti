@@ -588,13 +588,14 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal
 
 end Field
 
-/-- **The geometric fibres of a dynamic Levi subgroup are connected.** Let `G` be a smooth affine
-group over a commutative ring `R`, and let `k` be a field over `R` such that `G_k` is connected.
-Then the fibre over `k` of the centralizer of a cocharacter of `G` is geometrically connected. -/
+/-- **The geometric fibres of a dynamic Levi subgroup are connected.** Let `G` be an affine group
+over a commutative ring `R`, and let `k` be a field over `R` such that the fibre `G_k` is smooth and
+connected. Then the fibre over `k` of the centralizer of a cocharacter of `G` is geometrically
+connected. -/
 theorem geometricallyConnectedCommHopfAlgProperty_baseChange_quotient_leviDefiningHopfIdeal
-    {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [Algebra.Smooth R H]
+    {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
     (l : H →ₐc[R] LaurentPolynomial R) (k : Type u) [Field k] [Algebra R k]
-    [ConnectedSpace (PrimeSpectrum (k ⊗[R] H))] :
+    [Algebra.Smooth k (k ⊗[R] H)] [ConnectedSpace (PrimeSpectrum (k ⊗[R] H))] :
     geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.baseChange (K := k)
       (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H) (leviDefiningHopfIdeal l))) := by
   refine ObjectProperty.prop_of_iso _ (CommHopfAlgCat.quotientBaseChangeIso (K := k)

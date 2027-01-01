@@ -8,8 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.Torus
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.CommonKernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
@@ -35,6 +37,11 @@ The group is not assumed to be reductive.
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_levi_cocharacter_iff`: a point `x_i(a)` of a
   root group centralizes the cocharacter of `ψ` if and only if `⟨α_i, ψ⟩ = 0` or `a = 0`.
+* `TauCeti.SplitMaximalTorus.RootGroups.leviDefiningHopfIdeal_toIdeal_le_ker_rootHom_iff`: over a
+  nonzero ring, the closed subgroup `Z(ψ)` contains `x_i` if and only if `⟨α_i, ψ⟩ = 0`.
+* `TauCeti.SplitMaximalTorus.RootGroups.range_dualCotangentMap_mkQuotient_leviDefiningHopfIdeal`: if
+  the cotangent space of `G` at the identity is projective, the Lie algebra of `Z(ψ)` is the sum of
+  `Lie T` and the images of `Lie x_i` with `⟨α_i, ψ⟩ = 0`.
 * `TauCeti.SplitMaximalTorus.RootGroups.vanishingIdeal_range_sup_iSup_range_eq_leviDefiningHopfIdeal`:
   the generated subgroup is dense in `Z(ψ)` over an infinite field.
 * `TauCeti.SplitMaximalTorus.RootGroups.levi_cocharacter_eq_range_sup_iSup_range`: the rational
@@ -74,6 +81,50 @@ theorem rootPoints_mem_levi_cocharacter_iff
   rw [rootPoints_ofAdd]
   exact (D.hasConjugationWeight i).mapDomain_mem_levi_cocharacter_iff (D.rootHom_surjective i) ψ a
 
+/-- The centralizer `Z(ψ)` contains the root group `x_i` if `⟨α_i, ψ⟩ = 0`. The converse holds over
+a nonzero ring, by `leviDefiningHopfIdeal_toIdeal_le_ker_rootHom_iff`. -/
+theorem leviDefiningHopfIdeal_toIdeal_le_ker_rootHom
+    (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) {i : ι}
+    (hi : DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0) :
+    (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)).toIdeal ≤
+      RingHom.ker (D.rootHom i).hom.toAlgHom.toRingHom := by
+  rw [DiagonalizableGroup.pairing_def, toAdd_eq_zero] at hi
+  rw [BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
+    BialgHom.toMultiplicativeBialgEquiv_comp_cocharacter]
+  exact (D.hasConjugationWeight i).centralizerHopfIdeal_comp_le_ker hi
+
+/-- **The centralizer `Z(ψ)` contains the root group `x_i` if and only if `⟨α_i, ψ⟩ = 0`**, over a
+nonzero ring. -/
+@[simp]
+theorem leviDefiningHopfIdeal_toIdeal_le_ker_rootHom_iff [Nontrivial R]
+    (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) {i : ι} :
+    (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)).toIdeal ≤
+        RingHom.ker (D.rootHom i).hom.toAlgHom.toRingHom ↔
+      DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0 := by
+  rw [BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
+    BialgHom.toMultiplicativeBialgEquiv_comp_cocharacter, DiagonalizableGroup.pairing_def,
+    toAdd_eq_zero]
+  exact (D.hasConjugationWeight i).centralizerHopfIdeal_comp_le_ker_iff (D.rootHom_surjective i) ψ
+
+/-- **The Lie algebra of the centralizer `Z(ψ)`** is the sum of `Lie T` and the images of the
+differentials of the root groups `x_i` with `⟨α_i, ψ⟩ = 0`. The cotangent space of `G` at the
+identity is assumed to be projective. -/
+theorem range_dualCotangentMap_mkQuotient_leviDefiningHopfIdeal
+    [Module.Projective R (Bialgebra.CotangentSpace R H)]
+    (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) :
+    LinearMap.range (Derivation.dualCotangentMap (CommHopfAlgCat.mkQuotient H
+        (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ))).hom) =
+      LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom) ⊔
+        ⨆ (i) (_ : DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0),
+          LinearMap.range (Derivation.dualCotangentMap (D.rootHom i).hom) := by
+  rw [CommHopfAlgCat.hom_mkQuotient, ← HopfIdeal.comap_cotangentLinearEquiv_lieSubalgebra,
+    BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
+    Submodule.comap_map_eq_of_injective (LinearEquiv.injective _),
+    Derivation.iSup_adjointWeightSpace_eq_sup_iSup _ D.nontrivialAdjointWeights_subset_range_root]
+  exact congrArg₂ (· ⊔ ·)
+    ((iSup_pos (DiagonalizableGroup.pairing_one_left ψ)).trans D.adjointWeightSpace_one)
+    (iSup_congr fun i ↦ iSup_congr fun _ ↦ D.adjointWeightSpace_root i)
+
 variable (A) in
 /-- The torus and the root groups killed by `ψ` lie in the centralizer of the cocharacter of `ψ`. -/
 theorem range_sup_iSup_range_le_levi_cocharacter
@@ -109,17 +160,15 @@ theorem vanishingIdeal_range_sup_iSup_range_eq_leviDefiningHopfIdeal [Infinite k
   · rw [quotientPointsSubgroup_leviDefiningHopfIdeal]
     exact D.range_sup_iSup_range_le_levi_cocharacter k ψ
   · rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
-      BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
-      Submodule.map_le_iff_le_comap,
-      Derivation.iSup_adjointWeightSpace_eq_sup_iSup _ D.nontrivialAdjointWeights_subset_range_root]
-    refine sup_le (iSup_le fun _ ↦ ?_) (iSup₂_le fun i hi ↦ ?_)
-    · rw [D.adjointWeightSpace_one]
-      refine range_dualCotangentMap_le_comap_lieSubalgebra_vanishingIdeal
+      ← Submodule.comap_le_comap_iff_of_surjective Derivation.cotangentLinearEquiv.surjective,
+      comap_cotangentLinearEquiv_lieSubalgebra, ← CommHopfAlgCat.hom_mkQuotient,
+      D.range_dualCotangentMap_mkQuotient_leviDefiningHopfIdeal]
+    refine sup_le ?_ (iSup₂_le fun i hi ↦ ?_)
+    · refine range_dualCotangentMap_le_comap_lieSubalgebra_vanishingIdeal
         SplitTorus.vanishingIdeal_top ?_
       rw [← MonoidHom.range_eq_map]
       exact le_sup_left
-    · rw [D.adjointWeightSpace_root]
-      refine range_dualCotangentMap_le_comap_lieSubalgebra_vanishingIdeal
+    · refine range_dualCotangentMap_le_comap_lieSubalgebra_vanishingIdeal
         AdditiveGroup.vanishingIdeal_top ?_
       rw [← MonoidHom.range_eq_map, ← D.range_rootPoints]
       exact le_sup_of_le_right (le_iSup₂_of_le i hi le_rfl)

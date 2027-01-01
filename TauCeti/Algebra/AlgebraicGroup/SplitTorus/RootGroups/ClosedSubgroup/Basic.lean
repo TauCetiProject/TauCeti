@@ -58,24 +58,10 @@ namespace RootGroups
 
 variable (D : T.RootGroups P) {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal) (p : ι → Prop)
   (hp : ∀ i, p i → ∀ j, p (P.reflectionPerm i j) ↔ p j)
-  (hx : ∀ i, p i → I ≤ HopfIdeal.kerOfSurjective (D.rootHom i).hom (D.rootHom_surjective i))
+  (hx : ∀ i, p i → I.toIdeal ≤ RingHom.ker (D.rootHom i).hom.toAlgHom.toRingHom)
   (hLie : LinearMap.range (Derivation.dualCotangentMap (CommHopfAlgCat.mkQuotient H I).hom) ≤
     LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom) ⊔
       ⨆ i : {i // p i}, LinearMap.range (Derivation.dualCotangentMap (D.rootHom i).hom))
-
-private theorem toIdeal_le_ker {i : ι}
-    (h : I ≤ HopfIdeal.kerOfSurjective (D.rootHom i).hom (D.rootHom_surjective i)) :
-    I.toIdeal ≤ RingHom.ker (D.rootHom i).hom.toAlgHom.toRingHom :=
-  (HopfIdeal.toIdeal_le_toIdeal.mpr h).trans_eq (HopfIdeal.kerOfSurjective_toIdeal _ _)
-
-private theorem mapDomain_mkQuotient_liftQuotient {i : ι}
-    (h : I ≤ HopfIdeal.kerOfSurjective (D.rootHom i).hom (D.rootHom_surjective i))
-    {A : Type*} [CommRing A] [Algebra R A] (x : WithConv (coordinateHopfAlgebra R →ₐ[R] A)) :
-    (CommHopfAlgCat.mkQuotient H I).hom.mapDomain
-        ((CommHopfAlgCat.liftQuotient I (D.rootHom i) (D.toIdeal_le_ker h)).hom.mapDomain x) =
-      (D.rootHom i).hom.mapDomain x := by
-  rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.mkQuotient_comp_liftQuotient]
 
 /-- **The root groups of a closed subgroup.** Let `K` be a closed subgroup that contains the torus
 `T`, with Hopf ideal `I`, and let `p` be a set of roots that is stable under the reflections in its
@@ -83,7 +69,7 @@ members. If `K` contains the root groups `x_i` with `i` in `p`, and `Lie K` lies
 `Lie T` and the images of the differentials of these `x_i`, then they form a system of root groups
 of `K` for `T` and the restriction of the root datum to `p`. -/
 noncomputable def codRestrict : (T.codRestrict hI).RootGroups (P.restrictIdx p hp) where
-  rootHom i := CommHopfAlgCat.liftQuotient I (D.rootHom i) (D.toIdeal_le_ker (hx i i.property))
+  rootHom i := CommHopfAlgCat.liftQuotient I (D.rootHom i) (hx i i.property)
   rootHom_surjective i :=
     CommHopfAlgCat.liftQuotient_surjective_of_surjective I _ _ (D.rootHom_surjective i)
   hasConjugationWeight i := by
@@ -104,11 +90,15 @@ noncomputable def codRestrict : (T.codRestrict hI).RootGroups (P.restrictIdx p h
     refine BialgHom.mapDomain_injective_of_surjective _
       (CommHopfAlgCat.mkQuotient_surjective H I) ?_
     simp only [map_mul, corootPoints_restrictIdx, RootPairing.coe_restrictIdx_reflectionPerm]
+    have hq (j : ι) (hj : p j) (x : WithConv (coordinateHopfAlgebra R →ₐ[R] A)) :
+        (CommHopfAlgCat.mkQuotient H I).hom.mapDomain
+            ((CommHopfAlgCat.liftQuotient I (D.rootHom j) (hx j hj)).hom.mapDomain x) =
+          (D.rootHom j).hom.mapDomain x := by
+      rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← CommHopfAlgCat.hom_comp,
+        CommHopfAlgCat.mkQuotient_comp_liftQuotient]
     have hi := (hp i i.property i).mpr i.property
-    rw [mapDomain_mkQuotient_corootPoints_codRestrict,
-      D.mapDomain_mkQuotient_liftQuotient (hx i i.property),
-      D.mapDomain_mkQuotient_liftQuotient (hx _ hi), D.mapDomain_mkQuotient_liftQuotient (hx _ hi),
-      D.mapDomain_mkQuotient_liftQuotient (hx i i.property)]
+    rw [mapDomain_mkQuotient_corootPoints_codRestrict, hq i i.property, hq _ hi, hq _ hi,
+      hq i i.property]
     exact D.mapDomain_mul_opposite i A a b c hc
 
 /-- The root group `x_i` of `K`, followed by the inclusion of `K` in `G`, is the root group `x_i`
@@ -125,8 +115,8 @@ theorem mapDomain_mkQuotient_rootPoints_codRestrict {A : Type*} [CommRing A] [Al
     (CommHopfAlgCat.mkQuotient H I).hom.mapDomain
         ((D.codRestrict hI p hp hx hLie).rootPoints i a) = D.rootPoints i a := by
   obtain ⟨a, rfl⟩ := Multiplicative.ofAdd.surjective a
-  rw [rootPoints_ofAdd, rootPoints_ofAdd]
-  exact D.mapDomain_mkQuotient_liftQuotient (hx i i.property) _
+  rw [rootPoints_ofAdd, rootPoints_ofAdd, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
+    ← CommHopfAlgCat.hom_comp, mkQuotient_comp_codRestrict_rootHom]
 
 end RootGroups
 
