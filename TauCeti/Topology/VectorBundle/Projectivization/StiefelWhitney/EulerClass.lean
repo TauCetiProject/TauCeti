@@ -244,7 +244,7 @@ private theorem stiefelWhitneyClass_eq_eulerClass_of_hasLocalSubbundleFrames {m 
   have hvc := (hv.thomPairMapOfFiberwise (E' := HermitianSum ℝ (fun x ↦ W x) fun x ↦ (W x)ᗮ)
     (g := ContinuousMap.id B) hΦ).eq hk hc
   have he := eulerClass_thomPairMapOfFiberwise_id_apply hΦ (m + 1 + 1) v
-  rw [hvc, eulerClass_thomPairMapOfFiberwise_id_apply, eulerClass_thomPairCup] at he
+  simp only [hvc, eulerClass_thomPairMapOfFiberwise_id_apply, eulerClass_thomPairCup] at he
   -- In the Whitney sum formula for `W ⊕ Wᗮ` only the term `w₁(W) w_{m+1}(Wᗮ)` survives.
   rw [← stiefelWhitneyClass_eq_of_continuousLinearEquiv hΦ,
     stiefelWhitneyClass_hermitianSum_of_finrank_eq (V₁ := EuclideanSpace ℝ (Fin 1))

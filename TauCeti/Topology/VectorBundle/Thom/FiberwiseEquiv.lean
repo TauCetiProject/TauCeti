@@ -553,6 +553,7 @@ theorem eulerClass_thomPairMapOfFiberwise {g : C(B', B)} {φ : ∀ b', E' b' ≃
 /-- The Euler class of the pull-back of a relative class `v` along a fibrewise isomorphism over `g`
 is the pull-back along `g` of the Euler class of `v`: `TauCeti.eulerClass_thomPairMapOfFiberwise`
 applied to a class. -/
+@[simp]
 theorem eulerClass_thomPairMapOfFiberwise_apply {g : C(B', B)} {φ : ∀ b', E' b' ≃L[ℝ] E (g b')}
     (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F (g v.proj) (φ v.proj v.snd))
     (n : ℕ) (v : (thomPair F E).singularCohomology R k M n) :
@@ -578,6 +579,7 @@ theorem eulerClass_thomPairMapOfFiberwise_id {E' : B → Type w}
 /-- The Euler class of the pull-back of a relative class `v` along a fibrewise isomorphism over the
 identity is the Euler class of `v`: `TauCeti.eulerClass_thomPairMapOfFiberwise_id` applied to a
 class. -/
+@[simp]
 theorem eulerClass_thomPairMapOfFiberwise_id_apply {E' : B → Type w}
     [TopologicalSpace (TotalSpace F' E')] [∀ b, AddCommMonoid (E' b)] [∀ b, Module ℝ (E' b)]
     [∀ b, TopologicalSpace (E' b)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
