@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.BaseChange.Completion
-public import TauCeti.Algebra.Lie.Current.LevelDeformation.Basic
+public import TauCeti.Algebra.Lie.Current.LevelDeformation.OuterDerivation
+public import TauCeti.Algebra.Lie.Derivation.BaseChange
+import TauCeti.Algebra.Central.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -37,6 +39,8 @@ and modulo `ℏ` it is the comparison `S ⊗[R] Û → Û_S` of completed envelo
 * `TauCeti.CurrentAlgebra.levelDeformationBaseChangeHom_one_tmul_levelParameter`: it preserves `ℏ`.
 * `TauCeti.CurrentAlgebra.levelSpecialization_levelDeformationBaseChangeHom`: it commutes with the
   specialization at `ℏ = 0`.
+* `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom_baseChange_levelDividedDerivation`: for
+  `S` finite projective over `R`, the comparisons commute with the derivations `[x, -] / ℏ mod ℏ`.
 * `TauCeti.CurrentAlgebra.eq_levelDeformationBaseChangeHom`: it is determined by its values on
   `U(ĝ_Φ)` and continuity.
 
@@ -182,5 +186,53 @@ theorem eq_levelDeformationBaseChangeHom
   refine congrFun ((denseRange_toLevelDeformation Φ hΦ hΦs a).equalizer hg
     (continuous_levelDeformationBaseChangeHom_tmul S Φ hΦ hΦs a 1) (funext fun b ↦ ?_)) x
   exact (h b).trans (levelDeformationBaseChangeHom_tmul_toLevelDeformation S Φ hΦ hΦs a 1 b).symm
+
+/-! ### The divided commutators -/
+
+variable {S Φ hΦ hΦs a}
+
+/-- The image in the deformation over `S` of a lift of a central element is a lift of a central
+element. -/
+theorem levelDeformationBaseChangeHom_one_tmul_mem_comap_center [Module.Finite R S]
+    (x : (Subalgebra.center R (CompletedEnveloping Φ hΦ hΦs a)).comap
+      (levelSpecialization Φ hΦ hΦs a)) :
+    levelDeformationBaseChangeHom S Φ hΦ hΦs a (1 ⊗ₜ (x : LevelDeformation Φ hΦ hΦs a)) ∈
+      (Subalgebra.center S (CompletedEnveloping ΦS hΦS hΦsS aS)).comap
+        (levelSpecialization ΦS hΦS hΦsS aS) := by
+  rw [Subalgebra.mem_comap, levelSpecialization_levelDeformationBaseChangeHom_tmul]
+  exact Subalgebra.map_center_le_center
+    (completedEnvelopingBaseChangeHom_surjective S Φ hΦ hΦs a)
+    (Subalgebra.mem_map.2
+      ⟨_, Algebra.TensorProduct.tmul_mem_center_baseChange 1 x.property, rfl⟩)
+
+/-- **The comparisons commute with the divided commutators.** The extension to `S ⊗[R] Û` of the
+derivation `[x, -] / ℏ mod ℏ` of `Û` is the divided commutator with the image of `x` in the
+deformation over `S`. -/
+theorem completedEnvelopingBaseChangeHom_baseChange_levelDividedDerivation [Module.Finite R S]
+    [Module.Projective R S] [Module.Free R L] [∀ n : ℕ, Module.Free R (orderSubmodule R L n)]
+    (x : (Subalgebra.center R (CompletedEnveloping Φ hΦ hΦs a)).comap
+      (levelSpecialization Φ hΦ hΦs a)) (z : S ⊗[R] CompletedEnveloping Φ hΦ hΦs a) :
+    completedEnvelopingBaseChangeHom S Φ hΦ hΦs a
+        ((derivationLieAlgebra.baseChange S (levelDividedDerivation Φ hΦ hΦs a x) :
+          Module.End S (S ⊗[R] CompletedEnveloping Φ hΦ hΦs a)) z) =
+      (levelDividedDerivation ΦS hΦS hΦsS aS
+          ⟨_, levelDeformationBaseChangeHom_one_tmul_mem_comap_center x⟩ :
+        Module.End S (CompletedEnveloping ΦS hΦS hΦsS aS))
+          (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a z) := by
+  induction z using TensorProduct.inductionOn with
+  | add z w hz hw => simp only [map_add, hz, hw]
+  | tmul s u =>
+    obtain ⟨y, rfl⟩ := (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).surjective u
+    obtain ⟨q, hq⟩ := AlgHom.exists_mul_eq_commutator_of_map_mem_center _
+      (levelParameter Φ hΦ hΦs a)
+      (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a) x.property y
+    rw [derivationLieAlgebra.baseChange_tmul,
+      AlgHom.centerDividedDerivation_apply_of_commutator_eq _ _ _ _ _ _ x hq,
+      ← levelSpecialization_levelDeformationBaseChangeHom_tmul,
+      ← levelSpecialization_levelDeformationBaseChangeHom_tmul]
+    refine (AlgHom.centerDividedDerivation_apply_of_commutator_eq _ _ _ _ _ _ _ ?_).symm
+    rw [← levelDeformationBaseChangeHom_one_tmul_levelParameter S Φ hΦ hΦs a, ← map_mul, ← map_mul,
+      ← map_mul, ← map_sub]
+    simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one, hq, TensorProduct.tmul_sub]
 
 end TauCeti.CurrentAlgebra

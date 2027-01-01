@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Completion
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.BaseChange
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.OuterDerivation
-public import TauCeti.Algebra.Lie.Current.MaurerCartan.LevelDeformation
-import TauCeti.Algebra.Central.TensorProduct
+public import TauCeti.Algebra.Lie.Current.MaurerCartan.OuterDerivation
 
 /-!
 # Loops with coefficients acting on the deformation in the level
@@ -336,67 +335,6 @@ theorem baseChangeLoopDividedChange_adjointFormStabilizerMap
     Algebra.TensorProduct.tmul_mul_tmul, one_mul, hq, TensorProduct.tmul_sub,
     AlgEquiv.toAlgHom_apply]
 
-omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] [Module.Finite R S]
-  [Module.Projective R S] in
-/-- The divided commutator with the image of `x` in the deformation over `S` induces the extension
-of the divided commutator with `x`, on the image of `S ⊗[R] A_ℏ`. -/
-private theorem exists_mul_eq_commutator_levelDeformationBaseChangeHom
-    (x : (Subalgebra.center R Û).comap π) (w : S ⊗[R] A) :
-    ∃ q, ℏS * q = Eℏ (1 ⊗ₜ (x : A)) * Eℏ w - Eℏ w * Eℏ (1 ⊗ₜ (x : A)) ∧
-      E ((derivationLieAlgebra.baseChange S (levelDividedDerivation Φ hΦ hΦs a x) :
-        Module.End S (S ⊗[R] Û)) (Algebra.TensorProduct.map (.id S S) π w)) = πS q := by
-  induction w using TensorProduct.inductionOn with
-  | add v w hv hw =>
-    obtain ⟨p, hp, hp'⟩ := hv
-    obtain ⟨q, hq, hq'⟩ := hw
-    refine ⟨p + q, ?_, by simp only [map_add, hp', hq']⟩
-    rw [mul_add, hp, hq, map_add, mul_add, add_mul]
-    abel
-  | tmul s y =>
-    obtain ⟨q, hq⟩ := AlgHom.exists_mul_eq_commutator_of_map_mem_center π
-      (levelParameter Φ hΦ hΦs a)
-      (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a) x.property y
-    refine ⟨Eℏ (s ⊗ₜ q), ?_, ?_⟩
-    · rw [← levelDeformationBaseChangeHom_one_tmul_levelParameter S Φ hΦ hΦs a, ← map_mul,
-        ← map_mul, ← map_mul, ← map_sub]
-      simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one, hq, TensorProduct.tmul_sub]
-    · rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, derivationLieAlgebra.baseChange_tmul,
-        AlgHom.centerDividedDerivation_apply_of_commutator_eq _ _ _ _ _ _ x hq,
-        levelSpecialization_levelDeformationBaseChangeHom_tmul]
-
-omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] in
-/-- The divided commutator with the image of `x` in the deformation over `S` induces the extension
-of the divided commutator with `x`. -/
-private theorem exists_mul_eq_commutator_baseChange (x : (Subalgebra.center R Û).comap π)
-    (y : LevelDeformation ΦS hΦS hΦsS aS) :
-    ∃ q, ℏS * q = Eℏ (1 ⊗ₜ (x : A)) * y - y * Eℏ (1 ⊗ₜ (x : A)) ∧
-      (derivationLieAlgebra.baseChange S (levelDividedDerivation Φ hΦ hΦs a x) :
-        Module.End S (S ⊗[R] Û)) ((completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).symm (πS y)) =
-          (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).symm (πS q) := by
-  -- Modulo `ℏ`, the element `y` is the image of some `w` in `S ⊗[R] A_ℏ`.
-  obtain ⟨w₀, hw₀⟩ := completedEnvelopingBaseChangeHom_surjective S Φ hΦ hΦs a (πS y)
-  obtain ⟨w, rfl⟩ := Algebra.TensorProduct.map_surjective (AlgHom.id S S) π Function.surjective_id
-    (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).surjective w₀
-  obtain ⟨q, hq, hq'⟩ := exists_mul_eq_commutator_levelDeformationBaseChangeHom x w
-  obtain ⟨y', hy'⟩ := exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero ΦS hΦS hΦsS aS
-    (y - Eℏ w) (by rw [map_sub, levelSpecialization_levelDeformationBaseChangeHom, hw₀, sub_self])
-  have hcomm : πS (Eℏ (1 ⊗ₜ (x : A)) * y') = πS (y' * Eℏ (1 ⊗ₜ (x : A))) := by
-    obtain ⟨v, hv⟩ := completedEnvelopingBaseChangeHom_surjective S Φ hΦ hΦs a (πS y')
-    rw [map_mul, map_mul, levelSpecialization_levelDeformationBaseChangeHom_tmul, ← hv, ← map_mul,
-      ← map_mul]
-    exact congrArg E (Subalgebra.mem_center_iff.1
-      (Algebra.TensorProduct.tmul_mem_center (one_mem _) x.property) v).symm
-  have hℏ := Subalgebra.mem_center_iff.1 (levelParameter_mem_center ΦS hΦS hΦsS aS)
-    (Eℏ (1 ⊗ₜ (x : A)))
-  refine ⟨q + (Eℏ (1 ⊗ₜ (x : A)) * y' - y' * Eℏ (1 ⊗ₜ (x : A))), ?_, ?_⟩
-  · rw [mul_add, hq, mul_sub, ← mul_assoc, ← hℏ, mul_assoc, ← mul_assoc ℏS, hy']
-    noncomm_ring
-  · rw [map_add πS, map_sub πS, hcomm, sub_self, add_zero, ← hq', ← hw₀,
-      ← completedEnvelopingBaseChangeEquiv_apply, ← completedEnvelopingBaseChangeEquiv_apply,
-      AlgEquiv.symm_apply_apply, AlgEquiv.symm_apply_apply]
-
 /-- **The divided change of a lift of a central element corrects the divided commutator.** Let a
 monoid `M` act through loops with coefficients in `S` which fix `1 ⊗ z`, for a central element `z`
 of `Û`, and let `x` in `A_ℏ` be a lift of `z`, with the derivation `δ = [x, -] / ℏ mod ℏ` of `Û`.
@@ -410,40 +348,22 @@ theorem isInnerCorrection_baseChange_levelDividedDerivation {M : Type*} [Monoid 
       ((baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a).comp f)
       (derivationLieAlgebra.baseChange S (levelDividedDerivation Φ hΦ hΦs a x))
       fun g ↦ baseChangeLoopDividedChange S hΦ hΦs a (f g) ⟨x, hx g⟩ := by
-  -- The specialization of the deformation over `S`, with values in `S ⊗[R] Û`.
-  let e := (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).symm
-  let p : LevelDeformation ΦS hΦS hΦsS aS →ₐ[S] S ⊗[R] Û := e.toAlgHom.comp πS
-  have hp (y) : p y = e (πS y) := AlgHom.comp_apply _ _ y
-  have hker (y) (hy : p y = 0) : ∃ q, ℏS * q = y :=
-    exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero ΦS hΦS hΦsS aS y
-      (by rwa [hp, map_eq_zero_iff e e.injective] at hy)
-  have hsurj : Function.Surjective p := fun z ↦ by
-    obtain ⟨y, hy⟩ :=
-      (isOpenQuotientMap_levelSpecialization ΦS hΦS hΦsS aS).surjective (e.symm z)
-    exact ⟨y, by rw [hp, hy, AlgEquiv.apply_symm_apply]⟩
-  have hequiv (g : M) (y) : p (ρS (f g) y) =
-      baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a (f g) (p y) := by
-    rw [hp, hp, MaurerCartanAction.levelSpecialization_levelDeformationAut, AlgEquiv.symm_apply_eq,
-      completedEnvelopingBaseChangeEquiv_apply,
-      completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut,
-      ← completedEnvelopingBaseChangeEquiv_apply, AlgEquiv.apply_symm_apply]
-  have hmem (g : M) : Eℏ (1 ⊗ₜ (x : A)) ∈ AlgHom.equalizer (p.comp (ρS (f g)).toAlgHom) p := by
-    have := levelDeformationBaseChangeHom_mem_equalizer ⟨(x : A), hx g⟩
-    rw [AlgHom.mem_equalizer, AlgHom.comp_apply] at this ⊢
-    rw [hp, hp, this]
-  have key := derivationLieAlgebra.isInnerCorrection_dividedDifference hsurj
-    (levelParameter_mem_center ΦS hΦS hΦsS aS) (isLeftRegular_levelParameter ΦS hΦS hΦsS aS) hker
-    (ρ := (ρS).comp f) (ρ' := (baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a).comp f)
-    (fun g ↦ MaurerCartanAction.levelDeformationAut_levelParameter _ _ _ _ (f g)) hequiv hmem
-    (exists_mul_eq_commutator_baseChange x)
-  convert key using 1
-  · exact MonoidHom.ext fun g ↦ RingEquiv.ext fun z ↦
-      baseChangeLoopCompletedEnvelopingRingAut_apply (f g) z
-  refine funext fun g ↦ ?_
-  obtain ⟨q, hq⟩ := exists_levelParameter_mul_eq_levelDeformationAut_sub ⟨(x : A), hx g⟩
-  rw [AlgHom.dividedDifference_eq_of_mul_eq _ _ _ _ hq, hp, AlgEquiv.eq_symm_apply,
-    completedEnvelopingBaseChangeEquiv_apply,
-    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange hq]
+  have hfix (g : M) := MaurerCartanAction.mem_equalizer_levelDeformationAut_iff.1
+    (levelDeformationBaseChangeHom_mem_equalizer (S := S) (hΦ := hΦ) (hΦs := hΦs) (a := a)
+      (g := f g) ⟨x, hx g⟩)
+  -- Transport the corrections of the divided commutator in the deformation over `S`.
+  convert (MaurerCartanAction.isInnerCorrection_levelDividedDerivation f
+    ⟨_, levelDeformationBaseChangeHom_one_tmul_mem_comap_center x⟩ hfix).of_ringEquiv
+      (a := (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a).comp f)
+      (δ := derivationLieAlgebra.baseChange S (levelDividedDerivation Φ hΦ hΦs a x))
+      (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).toRingEquiv (fun g z ↦ ?_) (fun z ↦ ?_)
+    using 2 with g
+  · rw [RingEquiv.eq_symm_apply, AlgEquiv.coe_toRingEquiv, completedEnvelopingBaseChangeEquiv_apply,
+      completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference]
+  · simp [completedEnvelopingBaseChangeEquiv_apply,
+      completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut]
+  · simpa only [AlgEquiv.coe_toRingEquiv, completedEnvelopingBaseChangeEquiv_apply] using
+      completedEnvelopingBaseChangeHom_baseChange_levelDividedDerivation x z
 
 end Free
 
