@@ -46,7 +46,7 @@ subgroup, isomorphic to the Heisenberg group as a topological group. It is not c
 
 public section
 
-open Matrix.GeneralLinearGroup Metric MulAction Module Topology WithLp
+open Matrix.GeneralLinearGroup Metric MulAction Topology WithLp
 open TauCeti.Matrix TauCeti.Matrix.indefiniteUnitaryGroup
 open TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
 open scoped Pointwise
@@ -61,19 +61,6 @@ variable {E E' : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
 /-! ### Independence of the splitting -/
 
-omit [DecidableEq q] in
-/-- The horizontal space of a unitary splitting is finite-dimensional, of dimension one less than
-the ball. -/
-private theorem finiteDimensional_and_finrank_add_one
-    (e : EuclideanSpace ℂ q ≃ₗᵢ[ℂ] WithLp 2 (E × ℂ)) :
-    FiniteDimensional ℂ E ∧ finrank ℂ E + 1 = Fintype.card q := by
-  let f := e.toLinearEquiv.trans (prodContinuousLinearEquiv 2 ℂ E ℂ).toLinearEquiv
-  have : FiniteDimensional ℂ (E × ℂ) := f.finiteDimensional
-  have : FiniteDimensional ℂ E :=
-    Module.Finite.of_surjective (LinearMap.fst ℂ E ℂ) LinearMap.fst_surjective
-  refine ⟨this, ?_⟩
-  rw [← finrank_euclideanSpace (𝕜 := ℂ), f.finrank_eq, finrank_prod, finrank_self]
-
 namespace SiegelHeisenberg
 
 /-- Two unitary splittings differ by a unitary map of the ball, which carries one pole to the other
@@ -83,14 +70,15 @@ private theorem exists_smul_siegelPole_eq_and_conj_toProjective_mem
     (e' : EuclideanSpace ℂ q ≃ₗᵢ[ℂ] WithLp 2 (E' × ℂ)) :
     ∃ k : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ, k • siegelPole e = siegelPole e' ∧
       ∀ n, k * toProjective e n * k⁻¹ ∈ (toProjective e').range := by
-  obtain ⟨_, h⟩ := finiteDimensional_and_finrank_add_one e
-  obtain ⟨_, h'⟩ := finiteDimensional_and_finrank_add_one e'
+  have := finiteDimensional_of_unitarySplitting e
+  have := finiteDimensional_of_unitarySplitting e'
+  have h := finrank_add_one_of_unitarySplitting e
+  have h' := finrank_add_one_of_unitarySplitting e'
   let V : E ≃ₗᵢ[ℂ] E' := .ofFinrankEq (by omega)
   let T := e.trans ((LinearIsometryEquiv.withLpProdCongr 2 V (.refl ℂ ℂ)).trans e'.symm)
   have hT (w : EuclideanSpace ℂ q) : e' (T w) = toLp 2 (V (e w).fst, (e w).snd) := by
-    simp only [T, LinearIsometryEquiv.trans_apply, e'.apply_symm_apply]
-    -- The product of two isometries acts on each coordinate by definition.
-    rfl
+    simp only [T, LinearIsometryEquiv.trans_apply, e'.apply_symm_apply,
+      LinearIsometryEquiv.withLpProdCongr_apply, LinearIsometryEquiv.coe_refl, id_eq]
   obtain ⟨g, hg⟩ := exists_ballMap_eq_linearIsometryEquiv T
   have hC (w : EuclideanSpace ℂ q) :
       siegelCayley (e' (T w)) = (V (siegelCayley (e w)).1, (siegelCayley (e w)).2) := by
@@ -273,15 +261,6 @@ theorem coe_equivHeisenbergSubgroup (n : SiegelHeisenberg E) :
       toProjective e n :=
   (rfl)
 
-/-- The Heisenberg group of the Siegel domain is not compact: the vertical coordinate takes all real
-values. -/
-instance instNoncompactSpace : NoncompactSpace (SiegelHeisenberg E) := by
-  refine not_compactSpace_iff.1 fun _ ↦ not_compactSpace_iff.2 (inferInstance :
-    NoncompactSpace ℝ) ?_
-  have hsurj : Function.Surjective fun n : SiegelHeisenberg E ↦ n.left.toAdd :=
-    fun t ↦ ⟨.of 0 t, by simp⟩
-  exact hsurj.compactSpace (continuous_toAdd.comp FactorSet.Extension.continuous_left)
-
 end SiegelHeisenberg
 
 namespace Matrix.ProjectiveIndefiniteUnitaryGroup
@@ -304,37 +283,10 @@ instance instNoncompactSpaceHeisenbergSubgroup : NoncompactSpace (heisenbergSubg
 
 instance instSecondCountableTopologyHeisenbergSubgroup :
     SecondCountableTopology (heisenbergSubgroup b) := by
-  obtain ⟨_, -⟩ := finiteDimensional_and_finrank_add_one (exists_siegelPole_eq b).choose
+  have := finiteDimensional_of_unitarySplitting (exists_siegelPole_eq b).choose
   have h := (SiegelHeisenberg.equivHeisenbergSubgroup
     (exists_siegelPole_eq b).choose).symm.toHomeomorph.secondCountableTopology
   rwa [(exists_siegelPole_eq b).choose_spec] at h
-
-variable {b}
-
-/-- **Conjugation by `σ`, as an isomorphism of topological groups from `N_b` to `N_(σ • b)`.** -/
-noncomputable def heisenbergSubgroupConj (σ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)
-    (b : sphere (0 : EuclideanSpace ℂ q) 1) :
-    heisenbergSubgroup b ≃ₜ* heisenbergSubgroup (σ • b) where
-  toMulEquiv := (Subgroup.equivSMul (ConjAct.toConjAct σ) _).trans
-    (MulEquiv.subgroupCongr (conjAct_smul_heisenbergSubgroup σ b))
-  continuous_toFun := Continuous.subtype_mk
-    (f := fun γ : heisenbergSubgroup b ↦ σ * γ * σ⁻¹) (by fun_prop) _
-  continuous_invFun := by
-    refine continuous_induced_rng.2 (Continuous.congr
-      (f := fun γ : heisenbergSubgroup (σ • b) ↦ σ⁻¹ * (γ : _) * σ) (by fun_prop) fun γ ↦ ?_)
-    let f := (Subgroup.equivSMul (ConjAct.toConjAct σ) _).trans
-      (MulEquiv.subgroupCongr (conjAct_smul_heisenbergSubgroup σ b))
-    obtain ⟨δ, rfl⟩ := f.surjective γ
-    have h : σ⁻¹ * (σ * (δ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) * σ⁻¹) * σ = δ := by
-      group
-    exact h.trans (congrArg Subtype.val (f.symm_apply_apply δ).symm)
-
-@[simp]
-theorem coe_heisenbergSubgroupConj (σ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)
-    (δ : heisenbergSubgroup b) :
-    (heisenbergSubgroupConj σ b δ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) =
-      σ * δ * σ⁻¹ :=
-  (rfl)
 
 end Matrix.ProjectiveIndefiniteUnitaryGroup
 

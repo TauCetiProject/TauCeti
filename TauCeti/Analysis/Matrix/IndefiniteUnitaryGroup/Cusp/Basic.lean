@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Commensurable
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Discrete
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Basic
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Displacement.Ray
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Powers
@@ -31,22 +31,16 @@ The cusp classes of `Γ` are the `Γ`-orbits of its cusp points. Translation by 
 points and cusp classes of `Γ` onto those of `g Γ g⁻¹`, as for Fuchsian groups in
 `TauCeti/Analysis/Complex/Fuchsian/Cusp/Conj.lean`.
 
-For a discrete subgroup, no loxodromic element fixes a cusp point `b`. So the stabilizer of `b`
-consists of products of Heisenberg translations and rotations, in the coordinates of the Siegel
-domain with `b` at infinity.
-
 ## Main definitions
 
 * `Subgroup.IsBallCuspPoint`, `Subgroup.ballCuspPoints`: the cusp points.
-* `Subgroup.BallCuspClass`: the cusp classes.
-* `Subgroup.ballCuspClassConjEquiv`: the bijection of cusp classes of conjugate subgroups.
+* `Subgroup.BallCuspOrbit`: the cusp classes.
+* `Subgroup.ballCuspOrbitConjEquiv`: the bijection of cusp classes of conjugate subgroups.
 
 ## Main results
 
 * `Subgroup.isBallCuspPoint_smul_iff_of_conjAct_smul_eq`
 * `Subgroup.isBallCuspPoint_iff_of_isFiniteRelIndex`
-* `Subgroup.IsBallCuspPoint.not_isLoxodromic_of_smul_eq`
-* `Subgroup.IsBallCuspPoint.exists_conj_eq_toProjective_mul`
 * `Subgroup.IsBallCuspPoint.tendsto_quotientMk_cocompact`
 * `Subgroup.not_isBallCuspPoint_of_compactSpace_quotient`
 
@@ -122,7 +116,7 @@ theorem mem_ballCuspPoints : b ∈ Γ.ballCuspPoints ↔ Γ.IsBallCuspPoint b :=
   Iff.rfl
 
 /-- The **cusp classes** of `Γ`: the `Γ`-orbits of its cusp points. -/
-abbrev BallCuspClass (Γ : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)) :=
+abbrev BallCuspOrbit (Γ : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)) :=
   orbitRel.Quotient Γ Γ.ballCuspPoints
 
 /-! ### Conjugate subgroups -/
@@ -149,30 +143,30 @@ theorem isBallCuspPoint_smul_iff_of_conjAct_smul_eq (h : ConjAct.toConjAct g •
 
 /-- **The cusp classes of conjugate subgroups correspond**: if `Γ' = g Γ g⁻¹`, translation by `g`
 sends the class of `b` under `Γ` to the class of `g • b` under `Γ'`. -/
-noncomputable def ballCuspClassConjEquiv (h : ConjAct.toConjAct g • Γ = Γ') :
-    Γ.BallCuspClass ≃ Γ'.BallCuspClass :=
+noncomputable def ballCuspOrbitConjEquiv (h : ConjAct.toConjAct g • Γ = Γ') :
+    Γ.BallCuspOrbit ≃ Γ'.BallCuspOrbit :=
   Quotient.congr ((toPerm g).subtypeEquiv fun b ↦
     (isBallCuspPoint_smul_iff_of_conjAct_smul_eq h b).symm) fun b c ↦ by
       rw [SubMulAction.orbitRel_of_subMul, SubMulAction.orbitRel_of_subMul]
       exact (TauCeti.MulAction.orbitRel_smul_smul_iff_of_conjAct_smul_eq h b.val c.val).symm
 
 @[simp]
-theorem ballCuspClassConjEquiv_mk (h : ConjAct.toConjAct g • Γ = Γ') (b : Γ.ballCuspPoints) :
-    ballCuspClassConjEquiv h (Quotient.mk'' b) =
+theorem ballCuspOrbitConjEquiv_mk (h : ConjAct.toConjAct g • Γ = Γ') (b : Γ.ballCuspPoints) :
+    ballCuspOrbitConjEquiv h (Quotient.mk'' b) =
       Quotient.mk'' ⟨g • b.val, mem_ballCuspPoints.2
         ((isBallCuspPoint_smul_iff_of_conjAct_smul_eq h b.val).2
           (mem_ballCuspPoints.1 b.property))⟩ :=
   (rfl)
 
 @[simp]
-theorem ballCuspClassConjEquiv_symm_mk (h : ConjAct.toConjAct g • Γ = Γ')
+theorem ballCuspOrbitConjEquiv_symm_mk (h : ConjAct.toConjAct g • Γ = Γ')
     (b : Γ'.ballCuspPoints) :
-    (ballCuspClassConjEquiv h).symm (Quotient.mk'' b) =
+    (ballCuspOrbitConjEquiv h).symm (Quotient.mk'' b) =
       Quotient.mk'' ⟨g⁻¹ • b.val, mem_ballCuspPoints.2
         ((isBallCuspPoint_smul_iff_of_conjAct_smul_eq h _).1 (by
           rw [smul_inv_smul]
           exact mem_ballCuspPoints.1 b.property))⟩ := by
-  rw [Equiv.symm_apply_eq, ballCuspClassConjEquiv_mk]
+  rw [Equiv.symm_apply_eq, ballCuspOrbitConjEquiv_mk]
   simp
 
 end Conj
@@ -202,27 +196,6 @@ theorem Commensurable.isBallCuspPoint_iff (h : Γ.Commensurable Δ) :
 /-! ### Discrete subgroups -/
 
 variable [DiscreteTopology Γ]
-
-/-- **No loxodromic element of a discrete subgroup fixes a cusp point.** -/
-theorem IsBallCuspPoint.not_isLoxodromic_of_smul_eq (hb : Γ.IsBallCuspPoint b)
-    {γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜} (hγ : γ ∈ Γ) (h : γ • b = b) :
-    ¬IsLoxodromic γ := by
-  obtain ⟨p, hp, hpar, hpb⟩ := hb
-  exact hpar.not_isLoxodromic_of_smul_eq hp hγ hpb h
-
-/-- **The stabilizer of a cusp point of a discrete subgroup lies in `M ⬝ N`**: let `σ` carry the
-cusp point `b` to the pole of the Siegel domain. For every `γ ∈ Γ` fixing `b`, the conjugate
-`σ * γ * σ⁻¹` is the product of a Heisenberg translation and a rotation. -/
-theorem IsBallCuspPoint.exists_conj_eq_toProjective_mul {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℂ E] (e : EuclideanSpace ℂ q ≃ₗᵢ[ℂ] WithLp 2 (E × ℂ))
-    {Γ : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)} [DiscreteTopology Γ]
-    {b : sphere (0 : EuclideanSpace ℂ q) 1} (hb : Γ.IsBallCuspPoint b)
-    {σ γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ}
-    (hσ : σ • b = siegelPole e) (hγ : γ ∈ Γ) (h : γ • b = b) :
-    ∃ (n : SiegelHeisenberg E) (U : E ≃ₗᵢ[ℂ] E), σ * γ * σ⁻¹ =
-      SiegelHeisenberg.toProjective e n * SiegelParabolic.toProjective e (.inr (U, 1)) := by
-  obtain ⟨p, hp, hpar, hpb⟩ := hb
-  exact hpar.exists_conj_eq_toProjective_mul e hp hpb hσ hγ h
 
 /-- The projection of the radius towards a cusp point leaves every compact subset of
 the orbit space. The parameter is chosen so that the distance from the origin is `√2 |t|`. -/

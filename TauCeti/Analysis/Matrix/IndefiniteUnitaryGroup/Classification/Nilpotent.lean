@@ -64,10 +64,14 @@ private theorem IsParabolic.smul_eq_of_isNilpotent (hH : Group.IsNilpotent H) (h
     normalizerCondition_iff_only_full_group_self_normalizing.1
       Group.normalizerCondition_of_isNilpotent _ <|
       (Subgroup.le_normalizer).antisymm' fun k hk ↦ mem_stabilizer_iff.2 <| by
-        have hmem : (⟨p, hpH⟩ : H) ∈ stabilizer H b := hpb
-        exact hp.smul_eq_of_conj_smul_eq hpb
-          (mem_stabilizer_iff.1 ((Subgroup.mem_normalizer_iff.1 hk _).1 hmem))
-  exact mem_stabilizer_iff.1 (htop.ge (Subgroup.mem_top (⟨g, hg⟩ : H)))
+        have hmem : (⟨p, hpH⟩ : H) ∈ stabilizer H b := by
+          rwa [mem_stabilizer_iff, Subgroup.smul_def]
+        have hconj := mem_stabilizer_iff.1 ((Subgroup.mem_normalizer_iff.1 hk _).1 hmem)
+        rw [Subgroup.smul_def, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv] at hconj
+        rw [Subgroup.smul_def]
+        exact hp.smul_eq_of_conj_smul_eq hpb hconj
+  have hgb := mem_stabilizer_iff.1 (htop.ge (Subgroup.mem_top (⟨g, hg⟩ : H)))
+  rwa [Subgroup.smul_def] at hgb
 
 /-- **A virtually nilpotent subgroup of `PU(1, q)` containing a parabolic element fixes the fixed
 point of that element** on the unit sphere. -/

@@ -6,15 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.SiegelDomain.SiegelSet
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BorelSpace
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BoundaryStabilizer.Heisenberg
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Cusp.Basic
-public import TauCeti.MeasureTheory.Group.Lattice
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Cusp.Heisenberg
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Displacement.Ray
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Displacement.Siegel
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Nilpotent
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Displacement
-import TauCeti.MeasureTheory.Group.Lattice.Map
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Siegel.SiegelSet
 
 /-!
 # Cusp classes of a discrete subgroup of `PU(1, q)` covered by Siegel sets
@@ -39,7 +36,7 @@ group of every cusp point in a lattice. All of this allows `Γ` to have torsion.
 ## Main results
 
 * `Subgroup.isBallCuspPoint_iff_of_siegelSet`: the cusp points.
-* `Subgroup.finite_ballCuspClass_of_siegelSet`, `Subgroup.natCard_ballCuspClass_le_of_siegelSet`:
+* `Subgroup.finite_ballCuspOrbit_of_siegelSet`, `Subgroup.natCard_ballCuspOrbit_le_of_siegelSet`:
   the number of cusp classes.
 * `Subgroup.isLattice_subgroupOf_heisenbergSubgroup_of_siegelSet`: the unipotent part of the
   stabilizer of a cusp point.
@@ -54,7 +51,7 @@ group of every cusp point in a lattice. All of this allows `Γ` to have torsion.
 
 public section
 
-open Filter MeasureTheory Metric MulAction Set Topology WithLp
+open Filter MeasureTheory Metric MulAction Set Topology
 open TauCeti TauCeti.Matrix TauCeti.Matrix.indefiniteUnitaryGroup
 open TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
 open scoped Pointwise
@@ -67,87 +64,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
   {q : Type*} [Fintype q] [DecidableEq q]
   {Γ : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)}
   {b : sphere (0 : EuclideanSpace ℂ q) 1}
-
-/-! ### Heisenberg groups meeting `Γ` -/
-
-/-- A point whose Heisenberg group meets `Γ` nontrivially is a cusp point of `Γ`. -/
-theorem isBallCuspPoint_of_inf_heisenbergSubgroup_ne_bot (h : Γ ⊓ heisenbergSubgroup b ≠ ⊥) :
-    Γ.IsBallCuspPoint b := by
-  obtain ⟨γ, ⟨hγ, hγb⟩, h1⟩ := Γ ⊓ heisenbergSubgroup b |>.bot_or_exists_ne_one.resolve_left h
-  exact isBallCuspPoint_iff.2
-    ⟨γ, hγ, isParabolic_of_mem_heisenbergSubgroup hγb h1, smul_eq_of_mem_heisenbergSubgroup hγb⟩
-
-section Lattice
-
-variable [MeasurableSpace (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)]
-  [BorelSpace (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)]
-
-/-- If `Γ` meets the Heisenberg group of `b` in a lattice, then it meets it nontrivially. -/
-theorem IsLattice.inf_heisenbergSubgroup_ne_bot {μ : Measure (heisenbergSubgroup b)}
-    (h : (Γ.subgroupOf (heisenbergSubgroup b)).IsLattice μ) : Γ ⊓ heisenbergSubgroup b ≠ ⊥ := by
-  intro hbot
-  have hinf := h.infinite
-  rw [subgroupOf_eq_bot.2 (disjoint_iff.2 hbot)] at hinf
-  exact not_finite (⊥ : Subgroup (heisenbergSubgroup b))
-
-/-- Conjugation by an element of `Γ` identifies the intersections of `Γ` with the Heisenberg groups
-of two points of the same orbit, so one is a lattice exactly when the other is. The Haar measures on
-the two groups are arbitrary. -/
-theorem isLattice_subgroupOf_heisenbergSubgroup_smul_iff
-    {γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ} (hγ : γ ∈ Γ)
-    {μ : Measure (heisenbergSubgroup b)} [μ.IsHaarMeasure]
-    {ν : Measure (heisenbergSubgroup (γ • b))} [ν.IsHaarMeasure] :
-    (Γ.subgroupOf (heisenbergSubgroup (γ • b))).IsLattice ν ↔
-      (Γ.subgroupOf (heisenbergSubgroup b)).IsLattice μ := by
-  have hmap : (Γ.subgroupOf (heisenbergSubgroup b)).map
-      (heisenbergSubgroupConj γ b : heisenbergSubgroup b →* heisenbergSubgroup (γ • b)) =
-        Γ.subgroupOf (heisenbergSubgroup (γ • b)) := by
-    ext δ
-    obtain ⟨δ, rfl⟩ := (heisenbergSubgroupConj γ b).surjective δ
-    have hconj : γ * (δ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) * γ⁻¹ ∈ Γ ↔ ↑δ ∈ Γ := by
-      rw [Γ.mul_mem_cancel_right (inv_mem hγ), Γ.mul_mem_cancel_left hγ]
-    rw [mem_subgroupOf, coe_heisenbergSubgroupConj, hconj]
-    exact (mem_map_iff_mem (heisenbergSubgroupConj γ b).injective).trans mem_subgroupOf
-  rw [← hmap]
-  exact (heisenbergSubgroupConj γ b).isLattice_map_iff
-
-end Lattice
-
-/-! ### Cusp points and Siegel sets -/
-
-omit [DecidableEq q] in
-/-- The invariant metric of the ball induces its Euclidean topology. -/
-private theorem isInducing_toBall :
-    IsInducing (HyperbolicBall.toBall : HyperbolicBall ℂ q → ball (0 : EuclideanSpace ℂ q) 1) := by
-  have h := (HyperbolicBall.homeomorphBall (𝕜 := ℂ) (q := q)).isInducing
-  rwa [show ⇑HyperbolicBall.homeomorphBall = HyperbolicBall.toBall from
-    funext HyperbolicBall.homeomorphBall_apply] at h
-
-omit [DecidableEq q] in
-/-- The part of bounded height of a Siegel set, as a subset of the ball, is compact. -/
-private theorem isCompact_setOf_mem_siegelSet
-    (e : EuclideanSpace ℂ q ≃ₗᵢ[ℂ] WithLp 2 (E × ℂ)) {Ω : Set (SiegelHeisenberg E)}
-    (hΩ : IsCompact Ω) {c : ℝ} (hc : 0 < c) (C : ℝ) :
-    IsCompact {y : HyperbolicBall ℂ q | siegelCayley (e y.toBall) ∈ siegelSet Ω c ∧
-      siegelHeight (siegelCayley (e y.toBall)) ≤ C} := by
-  have hind : IsInducing fun y : HyperbolicBall ℂ q ↦ (y.toBall : EuclideanSpace ℂ q) :=
-    IsInducing.subtypeVal.comp isInducing_toBall
-  have hsub : siegelSet Ω c ∩ {p | siegelHeight p ≤ C} ⊆ siegelCayley.target :=
-    inter_subset_left.trans
-      ((siegelSet_subset_siegelDomain hc).trans siegelDomain_subset_siegelCayley_target)
-  refine hind.isCompact_iff.2 ?_
-  convert ((isCompact_siegelSet_inter (c := c) hΩ C).image_of_continuousOn
-    (siegelCayley.symm.continuousOn.mono hsub)).image e.symm.continuous using 1
-  ext w
-  constructor
-  · rintro ⟨y, hy, rfl⟩
-    exact ⟨_, ⟨_, hy, siegelCayley.left_inv (apply_mem_siegelCayley_source e y.toBall.property)⟩,
-      e.symm_apply_apply _⟩
-  · rintro ⟨_, ⟨p, hp, rfl⟩, rfl⟩
-    obtain ⟨y, rfl⟩ := exists_siegelCayley_toBall_eq e (siegelSet_subset_siegelDomain hc hp.1)
-    refine ⟨y, hp, ?_⟩
-    rw [siegelCayley.left_inv (apply_mem_siegelCayley_source e y.toBall.property),
-      e.symm_apply_apply]
 
 /-- Along the radius towards a cusp point, points covered by `γ ξ Σ` come from high up in `Σ`. -/
 private theorem IsBallCuspPoint.exists_smul_smul_eq_of_siegelSet [DiscreteTopology Γ]
@@ -174,9 +90,9 @@ private theorem IsBallCuspPoint.exists_smul_smul_eq_of_siegelSet [DiscreteTopolo
       Quotient.mk (orbitRel Γ (ball (0 : EuclideanSpace ℂ q) 1)) (ξ • y).toBall) ''
         {y | siegelCayley (e y.toBall) ∈ siegelSet Ω c ∧
           siegelHeight (siegelCayley (e y.toBall)) ≤ C}) :=
-    hΞ.isCompact_biUnion fun ξ _ ↦ (isCompact_setOf_mem_siegelSet e hΩ hc C).image
-      (continuous_quotient_mk'.comp
-        (isInducing_toBall.continuous.comp (continuous_const_smul ξ)))
+    hΞ.isCompact_biUnion fun ξ _ ↦ (isCompact_setOf_siegelCayley_mem_siegelSet e hΩ hc C).image
+      (continuous_quotient_mk'.comp ((HyperbolicBall.homeomorphBall.continuous.congr
+        HyperbolicBall.homeomorphBall_apply).comp (continuous_const_smul ξ)))
   obtain ⟨s, hs, hsK⟩ :=
     ((hd.eventually_lt_const hε).and (hesc.eventually hK.compl_mem_cocompact)).exists
   obtain ⟨γ, hγ, ξ, hξ, y, hy, hx⟩ := hcover (x s)
@@ -184,7 +100,7 @@ private theorem IsBallCuspPoint.exists_smul_smul_eq_of_siegelSet [DiscreteTopolo
   refine mem_iUnion₂.2 ⟨ξ, hξ, y, ⟨hy, hyC⟩, Quotient.sound (orbitRel_apply.2 ?_)⟩
   exact ⟨⟨γ⁻¹, inv_mem hγ⟩, by
     rw [← hx, HyperbolicBall.toBall_smul γ]
-    exact inv_smul_smul γ _⟩
+    simp only [Subgroup.smul_def, inv_smul_smul]⟩
 
 variable [DiscreteTopology Γ] (e : EuclideanSpace ℂ q ≃ₗᵢ[ℂ] WithLp 2 (E × ℂ))
   {Ω : Set (SiegelHeisenberg E)} (hΩ : IsCompact Ω) {c : ℝ} (hc : 0 < c)
@@ -203,7 +119,8 @@ theorem isBallCuspPoint_iff_of_siegelSet
   refine ⟨fun hb ↦ ?_, ?_⟩
   swap
   · rintro ⟨γ, hγ, ξ, hξ, rfl⟩
-    exact (isBallCuspPoint_of_inf_heisenbergSubgroup_ne_bot (hN ξ hξ)).smul ⟨γ, hγ⟩
+    have h := (isBallCuspPoint_of_inf_heisenbergSubgroup_ne_bot (hN ξ hξ)).smul ⟨γ, hγ⟩
+    rwa [Subgroup.smul_def] at h
   obtain ⟨p, hp, hpar, hpb⟩ := isBallCuspPoint_iff.1 hb
   obtain ⟨ε, hε, hmargulis⟩ :=
     exists_pos_forall_closure_le_stabilizer_of_isParabolic (𝕜 := ℂ) (q := q)
@@ -240,9 +157,9 @@ theorem isBallCuspPoint_iff_of_siegelSet
   exact ⟨γ, hγ, ξ, hξ, by rw [hkpar.eq_of_mem_fixedBy_sphere hkξ hkb, smul_inv_smul]⟩
 
 /-- The cusp classes are represented by the points `ξ • b₀` with `ξ ∈ Ξ`. -/
-private theorem exists_surjective_ballCuspClass_of_siegelSet
+private theorem exists_surjective_ballCuspOrbit_of_siegelSet
     (hN : ∀ ξ ∈ Ξ, Γ ⊓ heisenbergSubgroup (ξ • siegelPole e) ≠ ⊥) :
-    ∃ f : Ξ → Γ.BallCuspClass, Function.Surjective f := by
+    ∃ f : Ξ → Γ.BallCuspOrbit, Function.Surjective f := by
   refine ⟨fun ξ ↦ Quotient.mk'' ⟨ξ.val • siegelPole e,
     mem_ballCuspPoints.2
       (isBallCuspPoint_of_inf_heisenbergSubgroup_ne_bot (hN ξ ξ.property))⟩, fun C ↦ ?_⟩
@@ -251,22 +168,21 @@ private theorem exists_surjective_ballCuspClass_of_siegelSet
   obtain ⟨γ, hγ, ξ, hξ, hb⟩ :=
     (isBallCuspPoint_iff_of_siegelSet e hΩ hc hΞ hcover hN).1 (mem_ballCuspPoints.1 b.property)
   refine ⟨⟨ξ, hξ⟩, Quotient.sound' (orbitRel_apply.2 ⟨⟨γ⁻¹, inv_mem hγ⟩, Subtype.ext ?_⟩)⟩
-  rw [SubMulAction.val_smul, ← hb]
-  exact inv_smul_smul γ _
+  rw [SubMulAction.val_smul, ← hb, Subgroup.smul_def, inv_smul_smul]
 
 /-- **A discrete subgroup covered by finitely many Siegel sets has finitely many cusp classes.** -/
-theorem finite_ballCuspClass_of_siegelSet
-    (hN : ∀ ξ ∈ Ξ, Γ ⊓ heisenbergSubgroup (ξ • siegelPole e) ≠ ⊥) : Finite Γ.BallCuspClass := by
-  obtain ⟨f, hf⟩ := exists_surjective_ballCuspClass_of_siegelSet e hΩ hc hΞ hcover hN
+theorem finite_ballCuspOrbit_of_siegelSet
+    (hN : ∀ ξ ∈ Ξ, Γ ⊓ heisenbergSubgroup (ξ • siegelPole e) ≠ ⊥) : Finite Γ.BallCuspOrbit := by
+  obtain ⟨f, hf⟩ := exists_surjective_ballCuspOrbit_of_siegelSet e hΩ hc hΞ hcover hN
   have := hΞ.to_subtype
   exact .of_surjective f hf
 
 /-- **The number of cusp classes is at most the number of Siegel sets** needed to cover the
 quotient. -/
-theorem natCard_ballCuspClass_le_of_siegelSet
+theorem natCard_ballCuspOrbit_le_of_siegelSet
     (hN : ∀ ξ ∈ Ξ, Γ ⊓ heisenbergSubgroup (ξ • siegelPole e) ≠ ⊥) :
-    Nat.card Γ.BallCuspClass ≤ Ξ.ncard := by
-  obtain ⟨f, hf⟩ := exists_surjective_ballCuspClass_of_siegelSet e hΩ hc hΞ hcover hN
+    Nat.card Γ.BallCuspOrbit ≤ Ξ.ncard := by
+  obtain ⟨f, hf⟩ := exists_surjective_ballCuspOrbit_of_siegelSet e hΩ hc hΞ hcover hN
   have := hΞ.to_subtype
   exact Nat.card_le_card_of_surjective f hf
 
