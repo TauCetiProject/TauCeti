@@ -18,7 +18,8 @@ import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 For a positive operator `A` on an inner product space of finite dimension `n` over `ℝ` or `ℂ`, the
 determinant and the trace satisfy `n * (det A) ^ (1 / n) ≤ tr A`, with equality only for multiples
-of the identity. This file reads the equality case for operators of determinant one.
+of the identity. This file proves the inequality, and the equality case for operators of
+determinant one.
 
 A positive operator whose determinant is bounded below and whose trace is bounded above is
 uniformly elliptic: its smallest eigenvalue is at least `det A / (tr A) ^ (n - 1)`, because the
@@ -31,6 +32,7 @@ trace, then `‖A‖` is at least a multiple of `‖L‖²`.
 
 * `LinearMap.IsPositive.eq_one_of_re_det_eq_one_of_re_trace_le_finrank`: a positive operator of
   determinant one and trace at most `n` is the identity.
+* `LinearMap.IsPositive.finrank_mul_re_det_rpow_le_re_trace`: `n * (det A) ^ (1 / n) ≤ tr A`.
 * `ContinuousLinearMap.IsPositive.det_nonneg`: a positive continuous linear operator on a
   finite-dimensional space has nonnegative determinant.
 * `LinearMap.IsPositive.re_det_mul_norm_sq_le`: `det A * ‖x‖² ≤ ⟪A x, x⟫ * (tr A) ^ (n - 1)`.
@@ -193,3 +195,16 @@ theorem LinearMap.IsPositive.eq_one_of_re_det_eq_one_of_re_trace_le_finrank {�
     (by rwa [hNtr, Fintype.card_fin])
   exact (LinearMap.toMatrix b.toBasis b.toBasis).injective
     (hN.trans (LinearMap.toMatrix_one b.toBasis).symm)
+
+/-- **The determinant–trace inequality for a positive operator.** On an inner product space of
+finite dimension `n` over `ℝ` or `ℂ`, a positive operator `A` satisfies
+`n * (re (det A)) ^ (1 / n) ≤ re (tr A)`. In particular its trace is at least `n` when its
+determinant is one. This is `Matrix.PosSemidef.card_mul_re_det_rpow_le_re_trace` for the matrix of
+`A` in an orthonormal basis. -/
+theorem LinearMap.IsPositive.finrank_mul_re_det_rpow_le_re_trace {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    {A : E →ₗ[𝕜] E} (hA : A.IsPositive) :
+    finrank 𝕜 E * re A.det ^ (finrank 𝕜 E : ℝ)⁻¹ ≤ re (LinearMap.trace 𝕜 E A) := by
+  let b := stdOrthonormalBasis 𝕜 E
+  have h := ((LinearMap.posSemidef_toMatrix_iff b).2 hA).card_mul_re_det_rpow_le_re_trace
+  rwa [LinearMap.det_toMatrix, ← LinearMap.trace_eq_matrix_trace, Fintype.card_fin] at h

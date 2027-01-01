@@ -237,30 +237,23 @@ theorem hasRankBound_of_ncard_inter_closedBall_le {C B : ℝ}
     (hfin : ∀ R, (Λ ∩ closedBall 0 R).Finite) (hB : B < p + 1)
     (hcount : ∀ᶠ R in atTop, ((Λ ∩ closedBall 0 R).ncard : ℝ) ≤ C * R ^ B) :
     Λ.HasRankBound p := by
-  -- Apply the dyadic counting criterion to the radii `max 1 ‖w‖` of the nonzero points.
-  let r : ↥(Λ \ {0}) → ℝ := fun w ↦ max 1 ‖(w : ℂ)‖
+  -- Apply the weighted sublevel-count criterion to the norms of the nonzero points.
+  let r : ↥(Λ \ {0}) → ℝ := fun w ↦ ‖(w : ℂ)‖
   have hsub (R : ℝ) : Subtype.val '' {w | r w ≤ R} ⊆ Λ ∩ closedBall 0 R := by
     rintro _ ⟨w, hw, rfl⟩
-    exact ⟨w.property.1, mem_closedBall_zero_iff.mpr ((le_max_right _ _).trans hw)⟩
-  have hfinite (R : ℝ) : {w | r w ≤ R}.Finite :=
-    (finite_setOf_norm_le (hfin R)).subset fun _ (hw : max 1 _ ≤ R) ↦ (le_max_right _ _).trans hw
-  have hs := TauCeti.summable_mul_rpow_of_count_growth r (fun _ ↦ 1) (fun _ ↦ le_max_left _ _)
-    (fun _ ↦ zero_le_one) hfinite (p := (p + 1 : ℝ)) (by positivity) hB
+    exact ⟨w.property.1, mem_closedBall_zero_iff.mpr hw⟩
+  have hfinite (R : ℝ) : {w | r w ≤ R}.Finite := finite_setOf_norm_le (hfin R)
+  have hs := TauCeti.summable_mul_rpow_of_count_growth r (fun _ ↦ 1)
+    (fun _ ↦ zero_le_one) hfinite (p := (p + 1 : ℝ)) hB
     (hcount.mono fun R hR ↦ by
       have := (hfinite R).to_subtype
       rw [tsum_const, Nat.card_coe_set_eq, nsmul_one]
       refine le_trans ?_ hR
       rw [← ncard_image_of_injective _ Subtype.val_injective]
       exact_mod_cast ncard_le_ncard (hsub R) (hfin R))
-  -- The radius `max 1 ‖w‖` differs from `‖w‖` only at the finitely many points in the unit disk.
   rw [hasRankBound_def]
-  refine hs.congr_cofinite ?_
-  filter_upwards [(hfinite 1).compl_mem_cofinite] with w hw
-  have h1 : 1 ≤ ‖(w : ℂ)‖ := by
-    by_contra! hlt
-    exact hw (max_le le_rfl hlt.le)
-  simp only [r, max_eq_right h1, one_mul]
-  rw [Real.rpow_neg (norm_nonneg _)]
+  refine hs.congr fun w ↦ ?_
+  simp only [r, one_mul, Real.rpow_neg (norm_nonneg _)]
   norm_cast
 
 /-- A set with finitely many points in each closed disk about the origin has finite rank exactly

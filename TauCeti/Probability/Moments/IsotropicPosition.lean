@@ -48,6 +48,8 @@ their geometry (thin-shell estimates, the isotropic constant) is studied.
   `T ∘ X` isotropic exists exactly when every nonzero coordinate of `X` has positive variance.
 * `TauCeti.IsCenteredWithCovariance.comp_affineEquiv_id_iff`: an affine bijection keeps an
   isotropic random vector isotropic exactly when it is a linear isometry.
+* `TauCeti.IsCenteredWithCovariance.comp_linearIsometryEquiv_smul_id`: a linear isometry
+  preserves a scalar covariance operator `c • id`.
 * `TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq`: two affine bijections
   putting `X` in isotropic position differ by a linear isometry.
 * `TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq_of_map`: the same for
@@ -79,12 +81,12 @@ variable {Ω F G G' : Type*} [MeasurableSpace Ω] [NormedAddCommGroup F] [InnerP
   [FiniteDimensional ℝ F] [NormedAddCommGroup G] [InnerProductSpace ℝ G]
   [NormedAddCommGroup G'] [InnerProductSpace ℝ G'] {P : Measure Ω} {X : Ω → F}
 
-/-- Under a probability measure, a square-integrable random element `Y` of a separable Hilbert space
-minus its mean is centred, with covariance operator the centered covariance operator
+/-- Under a probability measure, a square-integrable random element `Y` of a Hilbert space minus its
+mean is centred, with covariance operator the centered covariance operator
 `TauCeti.centeredCovariance P Y`. -/
 theorem isCenteredWithCovariance_sub_integral {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [CompleteSpace H] [TopologicalSpace.SeparableSpace H]
-    [MeasurableSpace H] [BorelSpace H] [IsProbabilityMeasure P] {Y : Ω → H} (hY : MemLp Y 2 P) :
+    [InnerProductSpace ℝ H] [CompleteSpace H] [MeasurableSpace H] [BorelSpace H]
+    [IsProbabilityMeasure P] {Y : Ω → H} (hY : MemLp Y 2 P) :
     IsCenteredWithCovariance (fun ω ↦ Y ω - ∫ ω', Y ω' ∂P) (centeredCovariance P Y : H →ₗ[ℝ] H)
       P where
   memLp := hY.sub_integral
@@ -146,6 +148,21 @@ theorem exists_affineEquiv_isCenteredWithCovariance_id_iff [IsProbabilityMeasure
 
 namespace IsCenteredWithCovariance
 
+/-- A linear isometry preserves a scalar covariance operator: if `X` is centred with covariance
+operator `c • id`, then so is `U ∘ X`. -/
+theorem comp_linearIsometryEquiv_smul_id {c : ℝ}
+    (hX : IsCenteredWithCovariance X (c • LinearMap.id) P) (U : F ≃ₗᵢ[ℝ] G) :
+    IsCenteredWithCovariance (fun ω ↦ U (X ω)) (c • LinearMap.id) P := by
+  have : FiniteDimensional ℝ G := U.toLinearEquiv.finiteDimensional
+  have hUU : (U.toLinearEquiv : F →ₗ[ℝ] G) ∘ₗ (c • LinearMap.id) ∘ₗ
+      (U.toLinearEquiv : F →ₗ[ℝ] G).adjoint = c • LinearMap.id := by
+    rw [U.adjoint_toLinearMap_eq_symm]
+    ext x
+    simp
+  have h := hX.comp (U.toLinearEquiv : F →ₗ[ℝ] G)
+  rw [hUU] at h
+  simpa using h
+
 /-- **Uniqueness of isotropic position.** Under a probability measure, an affine bijection `T`
 sends an isotropic random vector `X` (centred, with the identity as covariance operator) to an
 isotropic random vector if and only if `T` is a linear isometry. -/
@@ -175,14 +192,8 @@ theorem comp_affineEquiv_id_iff [IsProbabilityMeasure P]
       rw [← LinearMap.adjoint_inner_right, hy]
     exact ⟨T.linear.isometryOfInner hinner, funext fun x ↦ by simp [hdec x, h0, L]⟩
   · rintro ⟨U, hU⟩
-    have hUU : (U.toLinearEquiv : F →ₗ[ℝ] G) ∘ₗ LinearMap.id ∘ₗ
-        (U.toLinearEquiv : F →ₗ[ℝ] G).adjoint = LinearMap.id := by
-      rw [LinearMap.id_comp, U.adjoint_toLinearMap_eq_symm]
-      ext x
-      simp
-    have h := hX.comp (U.toLinearEquiv : F →ₗ[ℝ] G)
-    rw [hUU] at h
-    simpa [hU] using h
+    rw [← one_smul ℝ (LinearMap.id : F →ₗ[ℝ] F)] at hX
+    simpa [hU] using hX.comp_linearIsometryEquiv_smul_id U
 
 /-- **Isotropic position is unique up to a linear isometry.** Under a probability measure, if two
 affine bijections `T₁` and `T₂` both put the random vector `X` in isotropic position, then

@@ -34,7 +34,8 @@ requiring completeness of the space.
 
 ## References
 
-* J. B. Conway, *A Course in Functional Analysis*, Chapter VI, Section 5.
+* J. B. Conway, *A Course in Functional Analysis*, 2nd edition, Springer, 1990, Chapter VII,
+  Section 7 (Theorems 7.1 and 7.9).
 * R. Kress, *Linear Integral Equations*, Theorem 3.9.
 -/
 
