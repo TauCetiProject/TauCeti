@@ -104,10 +104,13 @@ theorem IsPinnedIso.isSimpleRootHom_comp {g : P.Equiv P'} {e : H ≅ H'} (h : M.
       rw [← CommHopfAlgCat.hom_comp, h.hom_comp_coordinateMap, CommHopfAlgCat.hom_comp,
         SplitTorus.hom_characterCoordinateRingIso_hom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
     have hα : φ.toMonoidHom (.ofAdd (M.characterEquiv (P.root i))) =
-        .ofAdd (M'.characterEquiv (P'.root j)) :=
-      congrArg Multiplicative.ofAdd (hij ▸ M.characterCongr_characterEquiv_root M' g i)
+        .ofAdd (M'.characterEquiv (P'.root j)) := by
+      simp [φ, -characterCongr_characterEquiv, characterCongr_characterEquiv_root, hij]
+    rw [CommHopfAlgCat.hom_comp]
     refine (BialgHom.hasConjugationWeight_mapDomainBialgHom_comp_iff (p := φ.toMonoidHom)
       φ.injective).mp ?_
+    -- The codomain of the coordinate map is the group algebra of `SplitTorus.characterGroup`, which
+    -- is the character lattice only by definition. So `hα` cannot be used in `rw`.
     exact (congrArg₂ (x.hom.comp e.hom.hom).HasConjugationWeight hφ hα).mpr
       (hx.hasConjugationWeight.comp e.hom.hom)
   coeff_one f := by

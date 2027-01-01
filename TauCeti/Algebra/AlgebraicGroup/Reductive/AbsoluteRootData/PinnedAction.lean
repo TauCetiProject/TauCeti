@@ -168,10 +168,11 @@ def dualGroupAction (f : W →* Field.absoluteGaloisGroup k) :
 /-- The action of `W'` through a homomorphism `g : W' → W` over the absolute Galois group is the
 restriction of the action of `W` along `g`. -/
 @[simp]
-theorem dualGroupAction_coordinate_comp (f : W →* Field.absoluteGaloisGroup k) (g : W' →* W) :
+theorem dualGroupAction_comp_coordinate (f : W →* Field.absoluteGaloisGroup k) (g : W' →* W) :
     (D.dualGroupAction N' (f.comp g)).coordinate = (D.dualGroupAction N' f).coordinate.comp g :=
-  (congrArg PinnedAction.coordinate (Subsingleton.elim (D.dualGroupAction N' (f.comp g))
-    ((D.dualGroupAction N' f).comp g))).trans (PinnedAction.comp_coordinate _ g)
+  (congrArg PinnedAction.coordinate (N'.pinnedLift_comp
+    (a := (D.base.dualGaloisAction D.basedGaloisAction).comp f) g)).trans
+      (PinnedAction.comp_coordinate _ g)
 
 end Field
 

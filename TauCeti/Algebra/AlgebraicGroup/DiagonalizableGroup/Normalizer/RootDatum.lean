@@ -46,6 +46,8 @@ trivial.
 
 * `BialgHom.exists_mem_posRoots_eq_ofAdd_root`: the nontrivial adjoint weights on which a
   cocharacter is nonnegative are positive roots, if it is positive on the simple roots.
+* `BialgHom.adjointWeightSpace_ofAdd_map_root_pow_eq_bot`: proper multiples of a root are not
+  adjoint weights, if the root datum is reduced and the nontrivial adjoint weights are roots.
 * `BialgHom.weylGroup_le_range_toMulAut`: the Weyl group of `T` acts by automorphisms of `P`.
 * `BialgHom.eq_one_of_mem_weylGroup_of_twoWeylCocharacter_comp_eq`: an element of the Weyl group of
   `T` fixing `2ρ^∨` is trivial.
@@ -97,6 +99,27 @@ theorem exists_mem_posRoots_eq_ofAdd_root [Module.Finite R (Bialgebra.CotangentS
   exact ⟨i, P.mem_posRoots_of_map_root_nonneg b (f := AddMonoidHom.toMultiplicative.symm ψ)
     (by simpa [DiagonalizableGroup.pairing_def] using hψ)
     (by simpa [DiagonalizableGroup.pairing_def] using h), rfl⟩
+
+/-- **Proper multiples of a root are not weights.** Let `P` be a reduced root datum whose weight
+lattice is embedded into the characters of `D(M)` by `f`, such that the nontrivial adjoint weights
+are among the images of the roots. Then the image of `n α_i` with `n ≥ 2` is not an adjoint
+weight. -/
+theorem adjointWeightSpace_ofAdd_map_root_pow_eq_bot [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] {X : Type*} [AddCommGroup X]
+    {P : RootDatum ι X N} [P.IsReduced] {f : X →+ M} (hf : Function.Injective f)
+    (hroot : Derivation.nontrivialAdjointWeights π ⊆
+      Set.range fun i ↦ Multiplicative.ofAdd (f (P.root i))) (i : ι) {n : ℕ} (hn : 2 ≤ n) :
+    Derivation.adjointWeightSpace π (.ofAdd (f (P.root i)) ^ n) = ⊥ := by
+  have : n.AtLeastTwo := ⟨hn⟩
+  have : Module.IsReflexive ℤ X := .of_isPerfPair P.toLinearMap
+  have : HasUniqueDiv X := Module.isTorsionFree_int_iff_hasUniqueDiv.mp inferInstance
+  rw [← ofAdd_nsmul, ← map_nsmul]
+  refine Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights (fun h ↦ ?_)
+    fun h ↦ ?_
+  · rw [ofAdd_eq_one, map_eq_zero_iff f hf, smul_eq_zero_iff_right (by lia)] at h
+    exact P.ne_zero i h
+  · obtain ⟨j, hj⟩ := hroot h
+    exact P.nsmul_notMem_range_root (n := n) (i := i) ⟨j, hf (Multiplicative.ofAdd.injective hj)⟩
 
 /-- If the reflections of `P` are induced by points of `G` normalizing `T`, then so are all elements
 of the Weyl group of `P`. -/

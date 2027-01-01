@@ -64,12 +64,13 @@ theorem isTopologicalGroup_of_pinnedAction [TopologicalSpace W] [IsTopologicalGr
 /-- **The element `(1, w)` commutes with all points of the pinned group exactly when `w` acts
 trivially on the based root datum**, for points in a ring whose unit group has exponent zero. This
 holds for a domain with infinitely many units (`Units.exponent_eq_zero_iff_infinite`) and for a
-nonzero algebra over an infinite field. -/
+nonzero algebra over an infinite field, whose unit group contains that of the field
+(`Monoid.exponent_dvd_of_monoidHom`). -/
 theorem forall_commute_inl_inr_iff_of_pinnedAction {A : Type*} [CommRing A]
     (hA : Monoid.exponent Aˣ = 0) [Algebra R A] {w : W} :
     (∀ g, Commute (inl g : LGroup L.coordinate A) (inr w)) ↔ a w = 1 := by
   simp_rw [commute_inr_iff, left_inl, right_inl, Commute.one_left, and_true]
-  rw [← map_one a, ← L.pointsAction_coordinate_apply_eq_iff hA, map_one, MulEquiv.ext_iff]
+  rw [← L.pointsAction_coordinate_apply_eq_one_iff hA, MulEquiv.ext_iff]
   simp only [MulAut.one_apply]
 
 /-- **The element `(1, w)` is semisimple exactly when the order of `w` on the based root datum is

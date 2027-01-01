@@ -118,6 +118,12 @@ def pinnedLift : M.PinnedAction a :=
   .ofIsPinnedIso (p.pinnedAut.subtype.comp (M.pinnedAutEquiv.symm.toMonoidHom.comp a)) fun q ↦
     (M.isPinnedIso_asIso_iff (M.pinnedAutEquiv.symm (a q))).mpr (by simp)
 
+/-- The lift of the restriction of a based action along `g` is the restriction of its lift. -/
+@[simp]
+theorem pinnedLift_comp {Q' : Type*} [Monoid Q'] (g : Q' →* Q) :
+    M.pinnedLift (a.comp g) = (M.pinnedLift a).comp g :=
+  Subsingleton.elim _ _
+
 /-- Every based action has exactly one lift over a field of characteristic zero. -/
 instance : Unique (M.PinnedAction a) :=
   Unique.mk' _ (h₁ := ⟨M.pinnedLift a⟩)
