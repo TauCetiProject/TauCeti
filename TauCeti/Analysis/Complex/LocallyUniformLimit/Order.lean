@@ -14,8 +14,8 @@ import TauCeti.Analysis.Complex.IteratedDeriv
 # Zeros of locally uniform limits of holomorphic functions
 
 Let holomorphic functions `F i` converge to `f` locally uniformly on an open set `U ⊆ ℂ`. By
-Weierstrass's theorem all derivatives converge as well, so if infinitely many `F i` vanish to order
-at least `n` at a fixed point of `U`, then so does `f`.
+Weierstrass's theorem all derivatives converge as well, so if `F i` frequently vanishes to order
+at least `n` at a fixed point of `U` along the convergence filter, then so does `f`.
 
 ## Main results
 

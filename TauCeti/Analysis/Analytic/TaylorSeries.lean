@@ -510,6 +510,21 @@ theorem Polynomial.taylorSeries_eval_zero (p : Polynomial 𝕜) :
   rw [hid.taylorSeries_eval p, TauCeti.taylorSeries_id, Polynomial.aeval_def,
     PowerSeries.algebraMap_eq, Polynomial.eval₂_C_X_eq_coe]
 
+open TauCeti in
+/-- If `f` agrees near zero with the quotient of an analytic function `H` by a polynomial `Q`
+that does not vanish at zero, multiplying its Taylor series by `Q` gives the series of `H`. -/
+theorem AnalyticAt.coe_mul_taylorSeries_eq {f H : 𝕜 → 𝕜} {Q : Polynomial 𝕜}
+    (hH : AnalyticAt 𝕜 H 0) (hQ0 : Q.eval 0 ≠ 0)
+    (hf : f =ᶠ[𝓝 0] fun z ↦ H z / Q.eval z) :
+    (Q : PowerSeries 𝕜) * taylorSeries f 0 = taylorSeries H 0 := by
+  have hQa : AnalyticAt 𝕜 (fun z ↦ Q.eval z) 0 := AnalyticOnNhd.eval_polynomial Q 0 (Set.mem_univ _)
+  have hQs : taylorSeries (fun z ↦ Q.eval z) 0 = (Q : PowerSeries 𝕜) := by
+    simp
+  rw [← hQs, ← taylorSeries_mul hQa ((hH.div hQa hQ0).congr hf.symm)]
+  refine taylorSeries_congr ?_
+  filter_upwards [hf, hQa.continuousAt.eventually_ne hQ0] with z hz hQz
+  rw [Pi.mul_apply, hz, mul_div_cancel₀ _ hQz]
+
 namespace TauCeti
 
 open PowerSeries in

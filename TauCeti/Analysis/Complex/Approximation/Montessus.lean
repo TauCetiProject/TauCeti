@@ -10,12 +10,11 @@ public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.RingTheory.PowerSeries.Pade.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Topology.ContinuousMap.Polynomial
 import TauCeti.Analysis.Complex.LocallyUniformLimit.Order
 import TauCeti.Analysis.Complex.Taylor.GeometricRemainder
 import TauCeti.Analysis.Polynomial.Order
 import TauCeti.RingTheory.PowerSeries.Pade.Baker
-import TauCeti.RingTheory.PowerSeries.Trunc.Polynomial
+import TauCeti.RingTheory.Polynomial.Primitive
 import TauCeti.Topology.Algebra.Polynomial.CoeffCompactness
 
 /-!
@@ -43,11 +42,11 @@ function `f`; then `Q(0) ≠ 0` is a consequence, because `H(0)` would vanish ot
 
 ## Main results
 
-* `PowerSeries.tendsto_coeff_div_coeff_zero_of_isPadePair`: the coefficients of `q / q(0)`, for the
-  denominators `q` of any Padé pairs of type `(L, M)`, converge to those of `Q / Q(0)`.
-* `PowerSeries.eventually_exists_isBakerPade`: the Baker approximants `[L/M]` exist for large `L`.
-* `PowerSeries.tendsto_coeff_of_isBakerPade`: their denominators converge to `Q / Q(0)`.
-* `PowerSeries.tendstoUniformlyOn_of_isBakerPade`: they converge to `H / Q` uniformly on compact
+* `AnalyticOnNhd.tendsto_coeff_div_coeff_zero_of_isPadePair`: the coefficients of `q / q(0)`, for
+  the denominators `q` of any Padé pairs of type `(L, M)`, converge to those of `Q / Q(0)`.
+* `AnalyticOnNhd.eventually_exists_isBakerPade`: the Baker approximants `[L/M]` exist for large `L`.
+* `AnalyticOnNhd.tendsto_coeff_of_isBakerPade`: their denominators converge to `Q / Q(0)`.
+* `AnalyticOnNhd.tendstoUniformlyOn_of_isBakerPade`: they converge to `H / Q` uniformly on compact
   subsets of the closed disk without zeros of `Q`.
 * `TauCeti.exists_pade_row_tendstoUniformlyOn`: the theorem of de Montessus de Ballore.
 
@@ -63,51 +62,11 @@ public section
 open Filter Metric Polynomial Set TauCeti
 open scoped Topology
 
-namespace PowerSeries
+open PowerSeries
+
+namespace AnalyticOnNhd
 
 variable {H : ℂ → ℂ} {R : ℝ} {Q : ℂ[X]} {F : PowerSeries ℂ}
-
-/-- If the coefficients of polynomials `q i` of bounded degree converge to those of `q'`, and `N i`
-tends to infinity, then the truncations below degree `N i` of the Taylor series of `H (q i)`
-converge to `H q'` uniformly on a closed disk on which `H` is analytic. -/
-private theorem tendstoUniformlyOn_eval_trunc_mul {ι : Type*} {l : Filter ι}
-    (hH : AnalyticOnNhd ℂ H (closedBall 0 R)) {M : ℕ} {N : ι → ℕ} (hN : Tendsto N l atTop)
-    {q : ι → ℂ[X]} {q' : ℂ[X]} (hq : ∀ᶠ i in l, (q i).natDegree ≤ M)
-    (hc : ∀ j, Tendsto (fun i ↦ (q i).coeff j) l (𝓝 (q'.coeff j))) :
-    TendstoUniformlyOn (fun i z ↦ (trunc (N i) (taylorSeries H 0 * (q i : PowerSeries ℂ))).eval z)
-      (fun z ↦ H z * q'.eval z) l (closedBall 0 R) := by
-  rcases l.eq_or_neBot with rfl | _
-  · exact fun _ _ ↦ eventually_bot
-  have hq' : q'.natDegree ≤ M := natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦
-    tendsto_nhds_unique (hc j) <| tendsto_const_nhds.congr' <| hq.mono fun i hi ↦
-      (coeff_eq_zero_of_natDegree_lt (hi.trans_lt hj)).symm
-  set K : Set ℂ := closedBall 0 R
-  have : CompactSpace K := isCompact_iff_compactSpace.1 (isCompact_closedBall _ _)
-  -- Compute in the topological algebra `C(K, ℂ)`.
-  let H' : C(K, ℂ) := ⟨K.domRestrict H, hH.continuousOn.domRestrict⟩
-  let S (n : ℕ) : C(K, ℂ) := (trunc n (taylorSeries H 0)).toContinuousMapOn K
-  let P (j : ℕ) : C(K, ℂ) := (Polynomial.X ^ j : ℂ[X]).toContinuousMapOn K
-  have hS : Tendsto S atTop (𝓝 H') := by
-    rw [ContinuousMap.tendsto_iff_tendstoUniformly]
-    exact tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.1
-      (by simpa using hH.tendstoUniformlyOn_eval_trunc_taylorSeries)
-  have hsum : Tendsto (fun i ↦ ∑ j ∈ Finset.range (M + 1), (q i).coeff j • (S (N i - j) * P j)) l
-      (𝓝 (∑ j ∈ Finset.range (M + 1), q'.coeff j • (H' * P j))) :=
-    tendsto_finsetSum _ fun j _ ↦ (hc j).smul
-      ((hS.comp ((tendsto_sub_atTop_nat j).comp hN)).mul_const _)
-  rw [ContinuousMap.tendsto_iff_tendstoUniformly] at hsum
-  have h : TendstoUniformlyOn (fun i z ↦ ∑ j ∈ Finset.range (M + 1),
-      (q i).coeff j * ((trunc (N i - j) (taylorSeries H 0)).eval z * z ^ j))
-      (fun z ↦ ∑ j ∈ Finset.range (M + 1), q'.coeff j * (H z * z ^ j)) l K := by
-    rw [tendstoUniformlyOn_iff_tendstoUniformly_comp_coe]
-    convert hsum using 1
-    · funext i z
-      simp [S, P]
-    · funext z
-      simp [H', P]
-  refine (h.congr (hq.mono fun i hi z _ ↦ ?_)).congr_right fun z _ ↦ ?_
-  · simp [trunc_mul_coe_eq_sum _ (Nat.lt_succ_of_le hi), eval_finsetSum]
-  · simp [eval_eq_sum_range' (Nat.lt_succ_of_le hq'), Finset.mul_sum, mul_left_comm]
 
 /-- In the situation of `tendstoUniformlyOn_eval_trunc_mul`, let `Q` be a polynomial whose zeros lie
 in the open disk and are not zeros of `H`. If `Q` divides the truncations, then it divides `q'`. -/
@@ -151,8 +110,8 @@ private theorem eval_zero_ne_zero (hroot : ∀ z, Q.eval z = 0 → ‖z‖ < R �
     (hF : (Q : PowerSeries ℂ) * F = taylorSeries H 0) : Q.eval 0 ≠ 0 := by
   intro h
   refine (hroot 0 h).2 ?_
-  rw [← constantCoeff_taylorSeries (f := H) (a := (0 : ℂ)), ← hF, map_mul,
-    Polynomial.constantCoeff_coe, coeff_zero_eq_eval_zero, h, zero_mul]
+  rw [← constantCoeff_taylorSeries (f := H) (a := (0 : ℂ)), ← hF]
+  simp [coeff_zero_eq_eval_zero, h]
 
 /-- **The denominators of a row of the Padé table converge.** Let `H` be analytic at every point of
 the closed disk of radius `R`, let `Q` be a polynomial whose zeros lie in the open disk and are not
@@ -166,32 +125,28 @@ theorem tendsto_coeff_div_coeff_zero_of_isPadePair
     (hpq : ∀ᶠ L in atTop, IsPadePair F L Q.natDegree (p L) (q L)) (j : ℕ) :
     Tendsto (fun L ↦ (q L).coeff j / (q L).coeff 0) atTop (𝓝 (Q.coeff j / Q.eval 0)) := by
   have hQ0 := eval_zero_ne_zero hroot hF
-  have hQ : Q ≠ 0 := fun h ↦ hQ0 (by simp [h])
   rw [← coeff_zero_eq_eval_zero] at hQ0 ⊢
   refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
   obtain ⟨k₀, hk₀⟩ := eventually_atTop.1 (hns.eventually hpq)
   have hk (k : ℕ) := hk₀ (k + k₀) (Nat.le_add_left _ _)
   -- Up to scaling, a subsequence of the denominators converges to a polynomial `q' ≠ 0`.
   obtain ⟨q', hq'0, hq'd, c, hc0, φ, hφ, hlim⟩ :=
-    Polynomial.exists_pos_smul_subseq_tendsto_coeff (fun k ↦ (hk k).den_ne_zero)
+    TauCeti.exists_pos_smul_subseq_tendsto_coeff (fun k ↦ (hk k).den_ne_zero)
       fun k ↦ (hk k).natDegree_den_le
   have hL : Tendsto (fun k ↦ ns (φ k + k₀)) atTop atTop :=
     hns.comp ((tendsto_add_atTop_nat k₀).comp hφ.tendsto_atTop)
   -- The limit is a multiple of `Q`, and it has at most the degree of `Q`.
-  obtain ⟨a, rfl⟩ : Q ∣ q' := by
+  have hdvd : Q ∣ q' := by
     refine dvd_of_tendsto_coeff hH hroot (N := fun k ↦ ns (φ k + k₀) + Q.natDegree + 1)
       (q := fun k ↦ Polynomial.C (c (φ k) : ℂ) * q (ns (φ k + k₀)))
       ((tendsto_add_atTop_nat (Q.natDegree + 1)).comp hL)
       (.of_forall fun k ↦ (natDegree_C_mul_le _ _).trans (hk _).natDegree_den_le)
       (by simpa using hlim) (.of_forall fun k ↦ ?_)
-    rw [Polynomial.coe_mul, Polynomial.coe_C, mul_left_comm, trunc_C_mul, ← hF,
-      ← (hk _).mul_num_eq_trunc le_rfl]
+    simp only [Polynomial.coe_mul, Polynomial.coe_C]
+    rw [mul_left_comm, trunc_C_mul, ← hF, ← (hk _).mul_num_eq_trunc le_rfl]
     exact (dvd_mul_right _ _).mul_left _
-  have ha0 : a ≠ 0 := right_ne_zero_of_mul hq'0
-  obtain ⟨b, rfl⟩ : ∃ b, Polynomial.C b = a := natDegree_eq_zero.1 (by
-    rw [natDegree_mul hQ ha0] at hq'd
-    omega)
-  have hb : b ≠ 0 := by simpa using ha0
+  obtain ⟨b, rfl⟩ := exists_eq_mul_C_of_dvd_of_natDegree_le hdvd hq'd
+  have hb : b ≠ 0 := fun h ↦ hq'0 (by simp [h])
   refine ⟨fun k ↦ φ k + k₀, ?_⟩
   have h := (hlim j).div (hlim 0) (by simp [hQ0, hb])
   rw [Polynomial.coeff_mul_C, Polynomial.coeff_mul_C, mul_div_mul_right _ _ hb] at h
@@ -274,26 +229,11 @@ theorem tendstoUniformlyOn_of_isBakerPade (hH : AnalyticOnNhd ℂ H (closedBall 
   · exact mul_div_mul_left _ _ (hSQ z hz)
   · exact mul_div_mul_right _ _ (hQQ z hz)
 
-end PowerSeries
+end AnalyticOnNhd
 
 namespace TauCeti
 
-open PowerSeries
-
 variable {f H : ℂ → ℂ} {Q : ℂ[X]} {R : ℝ}
-
-/-- If `f = H / Q` near `0`, with `H` and `f` as in the theorem of de Montessus de Ballore, then
-`Q f = H` for the Taylor series at `0`. -/
-private theorem coe_mul_taylorSeries_eq (hH : AnalyticAt ℂ H 0) (hQ0 : Q.eval 0 ≠ 0)
-    (hf : f =ᶠ[𝓝 0] fun z ↦ H z / Q.eval z) :
-    (Q : PowerSeries ℂ) * taylorSeries f 0 = taylorSeries H 0 := by
-  have hQa : AnalyticAt ℂ (fun z ↦ Q.eval z) 0 := AnalyticOnNhd.eval_polynomial Q 0 (mem_univ _)
-  have hQs : taylorSeries (fun z ↦ Q.eval z) 0 = (Q : PowerSeries ℂ) := by
-    simp
-  rw [← hQs, ← taylorSeries_mul hQa ((hH.div hQa hQ0).congr hf.symm)]
-  refine taylorSeries_congr ?_
-  filter_upwards [hf, hQa.continuousAt.eventually_ne hQ0] with z hz hQz
-  rw [Pi.mul_apply, hz, mul_div_cancel₀ _ hQz]
 
 /-- **The theorem of de Montessus de Ballore.** Let `f = H / Q` on the closed disk of radius `R` off
 the zeros of `Q`, where `H` is analytic at every point of the disk and `Q` is a polynomial with
@@ -310,11 +250,11 @@ theorem exists_pade_row_tendstoUniformlyOn (hQ0 : Q.eval 0 ≠ 0)
       ∀ S : Set ℂ, IsCompact S → S ⊆ closedBall 0 R → (∀ z ∈ S, Q.eval z ≠ 0) →
         TendstoUniformlyOn (fun L z ↦ (A L).eval z / (B L).eval z) f atTop S := by
   rcases lt_or_ge 0 R with hR | hR
-  · have hF := coe_mul_taylorSeries_eq (hH 0 (mem_closedBall_self hR.le)) hQ0 <| by
+  · have hF := (hH 0 (mem_closedBall_self hR.le)).coe_mul_taylorSeries_eq hQ0 <| by
       filter_upwards [closedBall_mem_nhds (0 : ℂ) hR, Q.continuous.continuousAt.eventually_ne hQ0]
         with z hz hQz using hf z hz hQz
-    exact ⟨eventually_exists_isBakerPade hH hroot hF, fun A B hAB S hS hSR hSQ ↦
-      (tendstoUniformlyOn_of_isBakerPade hH hroot hF hAB hS hSR hSQ).congr_right fun z hz ↦
+    exact ⟨hH.eventually_exists_isBakerPade hroot hF, fun A B hAB S hS hSR hSQ ↦
+      (hH.tendstoUniformlyOn_of_isBakerPade hroot hF hAB hS hSR hSQ).congr_right fun z hz ↦
         (hf z (hSR hz) (hSQ z hz)).symm⟩
   · -- For `R ≤ 0` the polynomial `Q` is constant, and the closed disk is contained in `{0}`.
     have hQd : Q.natDegree = 0 := by

@@ -5,22 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Algebra.Polynomial.Degree.Defs
-import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.Algebra.Polynomial.OfFn
 
 /-!
 # Compactness of polynomials of bounded degree up to scaling
 
-A sequence of nonzero real or complex polynomials of degree at most `M` has, after multiplication
-by positive real numbers, a subsequence whose coefficients converge to those of a nonzero polynomial
-of degree at most `M`. This is the one-variable form, over `ℝ` and `ℂ`, of
+A sequence of nonzero polynomials over a proper real normed ring of degree at most `M`
+has, after multiplication by positive real numbers, a subsequence whose coefficients converge to
+those of a nonzero polynomial of degree at most `M`. This is the one-variable form of
 `MvPolynomial.exists_pos_smul_subseq_tendsto_coeff`, and the proof follows the one given there: the
 normalized coefficient vectors lie on a compact unit sphere.
 
 ## Main results
 
-* `Polynomial.exists_pos_smul_subseq_tendsto_coeff`: the compactness statement.
+* `TauCeti.exists_pos_smul_subseq_tendsto_coeff`: the compactness statement.
 -/
 
 public section
@@ -28,38 +29,41 @@ public section
 open Filter
 open scoped Topology
 
-namespace Polynomial
+open Polynomial
 
-/-- **Polynomials of bounded degree are sequentially compact up to positive scaling.** If the real
-or complex polynomials `q k` are nonzero and of degree at most `M`, then for some positive numbers
+namespace TauCeti
+
+/-- **Polynomials of bounded degree are sequentially compact up to positive scaling.** If the
+polynomials `q k` are nonzero and of degree at most `M`, then for some positive numbers
 `c k` and a subsequence `φ`, the coefficients of `c (φ k) • q (φ k)` converge to those of a nonzero
 polynomial of degree at most `M`. -/
-theorem exists_pos_smul_subseq_tendsto_coeff {𝕜 : Type*} [RCLike 𝕜] {M : ℕ}
+theorem exists_pos_smul_subseq_tendsto_coeff {𝕜 : Type*} [NormedRing 𝕜]
+    [NormedSpace ℝ 𝕜] [ProperSpace 𝕜] {M : ℕ}
     {q : ℕ → 𝕜[X]} (hq : ∀ k, q k ≠ 0) (hdeg : ∀ k, (q k).natDegree ≤ M) :
     ∃ p : 𝕜[X], p ≠ 0 ∧ p.natDegree ≤ M ∧ ∃ c : ℕ → ℝ, (∀ k, 0 < c k) ∧
       ∃ φ : ℕ → ℕ, StrictMono φ ∧
         ∀ j, Tendsto (fun k ↦ c (φ k) • (q (φ k)).coeff j) atTop (𝓝 (p.coeff j)) := by
-  let v (k : ℕ) : Fin (M + 1) → 𝕜 := fun j ↦ (q k).coeff j
-  have hv (k : ℕ) : v k ≠ 0 := fun h ↦ hq k <|
-    (ext_iff_natDegree_le (hdeg k) (by simp)).2 fun i hi ↦ by
-      simpa [v] using congrFun h ⟨i, Nat.lt_succ_of_le hi⟩
+  classical
+  let v (k : ℕ) := toFn (M + 1) (q k)
+  have hv (k : ℕ) : v k ≠ 0 := by
+    intro h
+    apply hq k
+    rw [← ofFn_comp_toFn_eq_id_of_natDegree_lt (Nat.lt_succ_of_le (hdeg k))]
+    exact (congrArg (ofFn (M + 1)) h).trans (ofFn_zero _)
   -- The normalized coefficient vectors lie on the unit sphere, which is compact.
   obtain ⟨a, ha, φ, hφ, hlim⟩ := (isCompact_sphere (0 : Fin (M + 1) → 𝕜) 1).tendsto_subseq
     (x := fun k ↦ ‖v k‖⁻¹ • v k) fun k ↦ by simp [norm_smul, hv k]
-  let p : 𝕜[X] := ∑ i : Fin (M + 1), C (a i) * X ^ (i : ℕ)
-  have hpc (i : Fin (M + 1)) : p.coeff i = a i := by
-    simp [p, coeff_X_pow, Fin.val_inj]
-  have hpd : p.natDegree ≤ M := natDegree_sum_le_of_forall_le _ _ fun i _ ↦
-    (natDegree_C_mul_X_pow_le _ _).trans (Nat.le_of_lt_succ i.isLt)
+  let p := ofFn (M + 1) a
+  have hpd : p.natDegree ≤ M := Nat.le_of_lt_succ (ofFn_natDegree_lt (by omega) a)
   refine ⟨p, fun h ↦ ?_, hpd, fun k ↦ ‖v k‖⁻¹, fun k ↦ inv_pos.2 (norm_pos_iff.2 (hv k)), φ, hφ,
     fun j ↦ ?_⟩
-  · have ha0 : a = 0 := _root_.funext fun i ↦ by rw [← hpc, h, coeff_zero, Pi.zero_apply]
+  · have ha0 : a = 0 := injective_ofFn _ (h.trans (ofFn_zero _).symm)
     simp [ha0] at ha
   · rcases Nat.lt_or_ge M j with hj | hj
     · have h0 (k : ℕ) : (q (φ k)).coeff j = 0 :=
         coeff_eq_zero_of_natDegree_lt ((hdeg _).trans_lt hj)
       simp [h0, coeff_eq_zero_of_natDegree_lt (hpd.trans_lt hj)]
-    · simpa [v, hpc ⟨j, Nat.lt_succ_of_le hj⟩, Function.comp_def] using
-        tendsto_pi_nhds.1 hlim ⟨j, Nat.lt_succ_of_le hj⟩
+    · rw [show p.coeff j = _ from ofFn_coeff_eq_val_of_lt a (Nat.lt_succ_of_le hj)]
+      exact tendsto_pi_nhds.1 hlim ⟨j, Nat.lt_succ_of_le hj⟩
 
-end Polynomial
+end TauCeti
