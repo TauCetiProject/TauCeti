@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Whittaker
+import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.FourierExpansion
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 
 /-!
@@ -39,8 +40,12 @@ the iterated integral with the single one is not carried out in this file.
   `TauCeti.GlobalNumberFields.hasVanishingConstantTerms_mirabolicProjection`: the projection
   preserves mirabolic invariance and, for continuous `ψ` and continuous `φ` invariant under the
   upper-unitriangular matrices `N(K)` over `K`, continuity and the vanishing of constant terms.
+* `TauCeti.GlobalNumberFields.mirabolicProjection_upperUnitriangularGroupMap_mul`: the projection
+  preserves invariance under `N(K)`.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_mirabolicProjection`:
   `W_{ℙ φ}(h) = W_φ(diag(h, I))`, for continuous `ψ` and continuous `φ` invariant under `N(K)`.
+* `TauCeti.GlobalNumberFields.hasSum_mirabolicProjection`: the Fourier expansion of `ℙ φ` at
+  `diag(g, 1)`, for cuspidal `φ`, as a sum of values of `W_φ`.
 * `TauCeti.GlobalNumberFields.mirabolicProjection_smul`,
   `TauCeti.GlobalNumberFields.mirabolicProjection_add`, and the lemmas for zero, negatives and
   differences: linearity of the projection. Additivity is for continuous `ψ` and continuous
@@ -152,6 +157,21 @@ private theorem lastColumnCoefficient_leftCornerGL_zero_upperUnitriangularGroupM
   simpa only [mul_one] using
     lastColumnCoefficient_leftCornerGL_upperUnitriangularGroupMap_mul_zero_mul hK hφ γ h 1
 
+/-- For `ψ` trivial on `K`, the projection of a function invariant under `N(K)` is invariant under
+`N(K)`. -/
+theorem mirabolicProjection_upperUnitriangularGroupMap_mul
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (m + k + 1)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
+    (γ : upperUnitriangularGroup (Fin (m + 1)) K) (h : GL (Fin (m + 1)) 𝔸[K]) :
+    mirabolicProjection ψ k φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * h) =
+      mirabolicProjection ψ k φ h := by
+  induction k with
+  | zero => simpa using hφ γ h
+  | succ k ih =>
+    rw [mirabolicProjection_succ]
+    exact ih (lastColumnCoefficient_leftCornerGL_zero_upperUnitriangularGroupMap_mul hK hφ)
+
 /-- One step of the projection preserves continuity. -/
 private theorem continuous_lastColumnCoefficient_leftCornerGL_zero (hψ : Continuous ψ)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) {φ : GL (Fin (k + 2)) 𝔸[K] → ℂ}
@@ -252,5 +272,32 @@ theorem whittakerCoefficient_mirabolicProjection (hψ : Continuous ψ)
     exact (ih (continuous_lastColumnCoefficient_leftCornerGL_zero hψ hK hc hφ)
       (lastColumnCoefficient_leftCornerGL_zero_upperUnitriangularGroupMap_mul hK hφ)).trans
         hstep.symm
+
+/-- **The Fourier expansion of the projection.** Let `ψ` be a nontrivial continuous character of `𝔸`
+trivial on `K`, and let `φ` be continuous and mirabolic invariant, with vanishing constant terms
+along the standard maximal parabolic subgroups. Let `σ` choose a representative in `GLₘ(K)` of every
+coset in `Nₘ(K) \ GLₘ(K)`. For `g ∈ GLₘ(𝔸)`, if the series `∑_q W_φ(diag(σ q g, I))` converges
+absolutely, then its sum is the value of the projection of `φ` at `diag(g, 1)`. -/
+theorem hasSum_mirabolicProjection (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hc : Continuous φ)
+    (hφ : IsLeftMirabolicInvariant φ) (hcusp : HasVanishingConstantTerms φ)
+    {σ : UpperUnitriangularQuotient (Fin m) K → GL (Fin m) K} (hσ : ∀ q, Quotient.mk _ (σ q) = q)
+    (g : GL (Fin m) 𝔸[K]) (hsum : Summable fun q ↦ whittakerCoefficient ψ φ
+      (stabilizeGL 𝔸[K] (by omega) (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (σ q) * g))) :
+    HasSum (fun q ↦ whittakerCoefficient ψ φ
+      (stabilizeGL 𝔸[K] (by omega) (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (σ q) * g)))
+      (mirabolicProjection ψ k φ (leftCornerGL g 0)) := by
+  have hN := hφ.upperUnitriangularGroupMap_mul
+  have hW (q : UpperUnitriangularQuotient (Fin m) K) :
+      whittakerCoefficient ψ (mirabolicProjection (m := m) ψ k φ)
+        (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (σ q)) 0 * leftCornerGL g 0) =
+      whittakerCoefficient ψ φ
+        (stabilizeGL 𝔸[K] (by omega) (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (σ q) * g)) := by
+    rw [whittakerCoefficient_mirabolicProjection hψ hK hc hN, leftCornerGL_zero, leftCornerGL_zero,
+      ← map_mul, stabilizeGL_stabilizeGL]
+  simp only [← hW] at hsum ⊢
+  exact hasSum_whittakerCoefficient hψ h1 hK (continuous_mirabolicProjection hψ hK hc hN)
+    (isLeftMirabolicInvariant_mirabolicProjection hK hφ)
+    (hasVanishingConstantTerms_mirabolicProjection hψ hK hc hN hcusp) hσ _ hsum
 
 end TauCeti.GlobalNumberFields

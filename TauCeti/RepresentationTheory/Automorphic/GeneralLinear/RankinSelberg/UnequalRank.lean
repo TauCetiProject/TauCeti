@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.MirabolicProjection
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.RankinSelberg.Unfolding
-import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.FourierExpansion
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Stable
 
 /-!
@@ -30,7 +29,8 @@ up to the volume of `Nₘ(K) \ Nₘ(𝔸)`, where `W_φ` and `W'_φ'` are the Wh
 and `ψ⁻¹`. The right side is the integral `TauCeti.RankinSelberg.unequalRankIntegral`, which is used
 over local fields, here over `𝔸`.
 
-The proof replaces `ℙ φ` by its Fourier expansion, a sum over `Nₘ(K) \ GLₘ(K)`, and unfolds that sum
+The proof replaces `ℙ φ` by its Fourier expansion, a sum over `Nₘ(K) \ GLₘ(K)`
+(`TauCeti.GlobalNumberFields.hasSum_mirabolicProjection`), and unfolds that sum
 (`TauCeti.GlobalNumberFields.integral_mul_absDet_cpow_eq_of_tsum_eq`).
 
 The function `φ` need not be smooth or of moderate growth: it is continuous, mirabolic invariant,
@@ -63,29 +63,6 @@ namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K] {m k : ℕ} {ψ : AddChar 𝔸[K] Circle}
   {φ : GL (Fin (m + 1 + k + 1)) 𝔸[K] → ℂ} {φ' : GL (Fin (m + 1)) 𝔸[K] → ℂ}
-
-/-- The Fourier expansion of the projection of `φ` at `[[g, 0], [0, 1]]`, for `g ∈ GLₘ(𝔸)`. -/
-private theorem hasSum_mirabolicProjection (hψ : Continuous ψ) (h1 : ψ ≠ 1)
-    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hc : Continuous φ)
-    (hφ : IsLeftMirabolicInvariant φ) (hcusp : HasVanishingConstantTerms φ)
-    (g : GL (Fin (m + 1)) 𝔸[K])
-    (hsum : Summable fun p : UpperUnitriangularQuotient (Fin (m + 1)) K ↦ whittakerCoefficient ψ φ
-      (stabilizeGL 𝔸[K] (by omega) (map (algebraMap K 𝔸[K]) p.out * g))) :
-    HasSum (fun p : UpperUnitriangularQuotient (Fin (m + 1)) K ↦ whittakerCoefficient ψ φ
-      (stabilizeGL 𝔸[K] (by omega) (map (algebraMap K 𝔸[K]) p.out * g)))
-      (mirabolicProjection ψ k φ (leftCornerGL g 0)) := by
-  have hN := hφ.upperUnitriangularGroupMap_mul
-  have hW (p : UpperUnitriangularQuotient (Fin (m + 1)) K) :
-      whittakerCoefficient ψ (mirabolicProjection (m := m + 1) ψ k φ)
-        (leftCornerGL (map (algebraMap K 𝔸[K]) p.out) 0 * leftCornerGL g 0) =
-      whittakerCoefficient ψ φ
-        (stabilizeGL 𝔸[K] (by omega) (map (algebraMap K 𝔸[K]) p.out * g)) := by
-    rw [whittakerCoefficient_mirabolicProjection hψ hK hc hN, leftCornerGL_zero, leftCornerGL_zero,
-      ← map_mul, stabilizeGL_stabilizeGL]
-  simp only [← hW] at hsum ⊢
-  exact hasSum_whittakerCoefficient hψ h1 hK (continuous_mirabolicProjection hψ hK hc hN)
-    (isLeftMirabolicInvariant_mirabolicProjection hK hφ)
-    (hasVanishingConstantTerms_mirabolicProjection hψ hK hc hN hcusp) Quotient.out_eq _ hsum
 
 variable (μ : Measure (GL (Fin (m + 1)) 𝔸[K])) [μ.IsMulLeftInvariant] [SFinite μ]
   (ν : Measure (upperUnitriangularGroup (Fin (m + 1)) 𝔸[K])) [ν.IsHaarMeasure]
@@ -122,7 +99,8 @@ theorem integral_mirabolicProjection_mul_eq_mul_unequalRankIntegral (hψ : Conti
     push_cast; ring
   rw [RankinSelberg.unequalRankIntegral_index_zero, probReal_univ, Complex.ofReal_one, one_mul,
     integral_mul_absDet_cpow_eq_of_tsum_eq μ ν hK hW hWm hφ' hφ'm
-      (fun g hsum ↦ (hasSum_mirabolicProjection hψ h1 hK hc hφ hcusp g hsum).tsum_eq) _ hfin]
+      (fun g hsum ↦
+        (hasSum_mirabolicProjection hψ h1 hK hc hφ hcusp Quotient.out_eq g hsum).tsum_eq) _ hfin]
   simp only [hexp]
 
 end TauCeti.GlobalNumberFields

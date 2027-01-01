@@ -527,8 +527,8 @@ quotient measures of `μ` by counting measure on `H₁` and by `ν₂`. For the 
 @[to_additive /-- **Integration in stages along a countable additive subgroup.** Let `H₁ ≤ H₂` be
 additive subgroups of `G` with `H₁` countable, such that `(g, b) ↦ b + g` unfolds `μ` along `H₂`,
 and let `D` be a fundamental domain for `H₁` in `H₂`. Then
-`∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_D F(H₁ + b + g) db` for integrable `F`, for the quotient measures of `μ`
-by counting measure on `H₁` and by `ν₂`. For the unfolding hypothesis see
+`∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_D F(H₁ + b + g) db` for integrable `F`, for the quotient measures of
+`μ` by counting measure on `H₁` and by `ν₂`. For the unfolding hypothesis see
 `MeasureTheory.measurePreserving_addCutoffMeasure`. -/]
 theorem integral_quotientMeasure_count_stages [NormedSpace ℝ E] (h : H₁ ≤ H₂)
     (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)

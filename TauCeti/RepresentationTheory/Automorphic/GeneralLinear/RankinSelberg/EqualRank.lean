@@ -29,8 +29,8 @@ The factor `|det g| ^ s ∑_ξ Φ(ξ g)` on the left is a theta series. Its inte
 against a Hecke character `η` is the mirabolic Eisenstein series for `η`
 (`TauCeti.GlobalNumberFields.mirabolicEisenstein`). If `φ φ'` has central character `η`, then
 separating the integration over the centre turns the left side into the integral of `φ φ'` against
-that series over `Zₙ(𝔸) GLₙ(K) \ GLₙ(𝔸)`. This step is not carried out here, and no central character
-is assumed.
+that series over `Zₙ(𝔸) GLₙ(K) \ GLₙ(𝔸)`. This step is not carried out here, and no central
+character is assumed.
 
 For the proof, the vectors `ξ` are the last rows of the elements of `GLₙ(K)`. The sum over `ξ` and
 the Fourier expansion of `φ`, over `Nₙ₋₁(K) \ GLₙ₋₁(K)`, combine to the sum over `γ` in
@@ -161,7 +161,8 @@ theorem integral_mul_tsum_eq_mul_equalRankIntegral (hψ : Continuous ψ) (h1 : �
   have hWΦ := hWφ.mul_of_invariant (F := fun g ↦ Φ (g.val.row (Fin.last n))) fun u g ↦ by
     rw [Units.val_mul, UpperUnitriangularGroup.row_coe_mul_of_isTop u _ Fin.le_last]
   have hrow : Continuous fun g : GL (Fin (n + 1)) 𝔸[K] ↦ g.val.row (Fin.last n) := by
-    simpa only [row_apply', id] using GeneralLinearGroup.continuous_apply _ continuous_id (Fin.last n)
+    simpa only [row_apply', id] using
+      GeneralLinearGroup.continuous_apply _ continuous_id (Fin.last n)
   have hWm : Measurable fun g : GL (Fin (n + 1)) 𝔸[K] ↦ whittakerCoefficient ψ φ g *
       Φ (g.val.row (Fin.last n)) :=
     (continuous_whittakerCoefficient hψ hc).measurable.mul (hΦ.comp hrow.measurable)
