@@ -28,6 +28,8 @@ edges: it is the vertex-edge matrix `U` with `U_{x e} = 1` when `x ∈ e` and `0
 * `SimpleGraph.unsignedIncMatrix_mul_transpose_eq_incMatrix_mul_transpose`: `U Uᵀ` is the
   product of `incMatrix` with its transpose.
 * `SimpleGraph.incMatrix_apply_nonneg`: the entries of `incMatrix` are nonnegative.
+* `SimpleGraph.Adj.col_incMatrix_mk`, `SimpleGraph.col_incMatrix_of_notMem_edgeSet`: the column of
+  `incMatrix` at an edge is `1` at its two ends, and the columns outside the edges are zero.
 * `SimpleGraph.unsignedIncMatrix_map`: the unsigned incidence matrix is preserved by every map
   sending `0` to `0` and `1` to `1`.
 * `SimpleGraph.unsignedIncMatrix_mulVec`: `U x` is the vector of the sums of `x` over the edges
@@ -48,6 +50,22 @@ theorem incMatrix_apply_nonneg {R : Type*} [Zero R] [One R] [Preorder R] [ZeroLE
   rw [incMatrix_apply']
   split_ifs
   exacts [zero_le_one, le_rfl]
+
+variable {G} in
+/-- The column of the incidence matrix at an edge has the entry `1` at its two ends. -/
+theorem Adj.col_incMatrix_mk {R : Type*} [AddZeroClass R] [One R] {x y : V} (h : G.Adj x y) :
+    (G.incMatrix R).col s(x, y) = Pi.single x 1 + Pi.single y 1 := by
+  ext v
+  have := h.ne
+  by_cases hx : v = x <;> by_cases hy : v = y <;>
+    simp_all [incMatrix_apply', mk'_mem_incidenceSet_iff]
+
+variable {G} in
+/-- The columns of the incidence matrix outside the edges are zero. -/
+theorem col_incMatrix_of_notMem_edgeSet {R : Type*} [Zero R] [One R] {e : Sym2 V}
+    (he : e ∉ G.edgeSet) : (G.incMatrix R).col e = 0 := by
+  ext v
+  simp [incMatrix_apply', incidenceSet, he]
 
 /-- The unsigned incidence matrix of `G`: Mathlib's vertex-edge incidence matrix `incMatrix`
 with its columns restricted to the edges of `G`. -/
