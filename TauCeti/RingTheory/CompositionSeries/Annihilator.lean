@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Maps
-public import TauCeti.RingTheory.CompositionSeries.Multiplicity
+public import TauCeti.RingTheory.CompositionSeries.Multiplicity.Basic
 
 /-!
 # Annihilators of composition factors
