@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.Samples.EmpiricalCdf
 public import TauCeti.Probability.Cdf.KolmogorovDist
+import TauCeti.Data.Real.Supremum
 
 /-!
 # The one-sample Kolmogorov–Smirnov statistic
@@ -41,6 +42,10 @@ In the namespace `MeasureTheory.Measure`:
   and the empty-sample value.
 * `measurable_ksStatistic` and `measurable_ksStatistic_comp` give measurability in the sample
   and for measurable observations.
+* `abs_ksStatistic_update_sub_ksStatistic_le`: changing one observation changes the statistic by
+  at most `1 / card κ`.
+* `integrable_ksStatistic`: the statistic is integrable with respect to every finite measure on
+  samples.
 
 This development adapts `TauCeti.ksTwoSample` and its supporting lemmas in
 `TauCeti/Statistics/Nonparametric/GoodnessOfFit.lean`.
@@ -152,5 +157,28 @@ theorem measurable_ksStatistic_comp (P : Measure ℝ) {Ω : Type*} [MeasurableSp
     {X : κ → Ω → ℝ} (hX : ∀ i, Measurable (X i)) :
     Measurable fun ω ↦ ksStatistic P fun i ↦ X i ω :=
   (measurable_ksStatistic P).comp (measurable_pi_iff.2 hX)
+
+/-- Changing one observation changes the Kolmogorov–Smirnov statistic by at most the reciprocal of
+the number of observations. -/
+theorem abs_ksStatistic_update_sub_ksStatistic_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (P : Measure ℝ) (x : κ → ℝ) (i : κ) (b : ℝ) :
+    |ksStatistic P (Function.update x i b) - ksStatistic P x| ≤ 1 / Fintype.card κ := by
+  rw [ksStatistic_def, ksStatistic_def]
+  refine Real.abs_iSup_sub_iSup_le_of_abs_le (by positivity) fun t ↦ ?_
+  calc
+    _ ≤ |empiricalCdf (Function.update x i b) t - empiricalCdf x t| := by
+      simpa only [Real.dist_eq] using
+        abs_dist_sub_le (empiricalCdf (Function.update x i b) t) (empiricalCdf x t) (cdf P t)
+    _ ≤ 1 / Fintype.card κ := abs_empiricalCdf_update_sub_empiricalCdf_le x i b t
+
+/-- The Kolmogorov–Smirnov statistic is integrable with respect to every finite measure on
+samples. -/
+theorem integrable_ksStatistic (P : Measure ℝ) {κ : Type*} [Fintype κ]
+    (μ : Measure (κ → ℝ)) [IsFiniteMeasure μ] :
+    Integrable (ksStatistic P : (κ → ℝ) → ℝ) μ := by
+  refine Integrable.of_bound (measurable_ksStatistic P).aestronglyMeasurable 1
+    (ae_of_all _ fun x ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (ksStatistic_nonneg P x)]
+  exact ksStatistic_le_one P x
 
 end MeasureTheory.Measure
