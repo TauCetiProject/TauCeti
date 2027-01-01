@@ -68,16 +68,18 @@ theorem Sheaf.pushforward_map_comp_pushforwardEnd {Φ : F ⟶ (Sheaf.pushforward
     (Sheaf.pushforward C q).map f ≫ pushforwardEnd w Ψ =
       pushforwardEnd w Φ ≫ (Sheaf.pushforward C q).map f := by
   ext U : 3
-  have h : Φ.hom.app (op ((Opens.map q).obj U.unop)) ≫
-      f.hom.app (op ((Opens.map φ).obj ((Opens.map q).obj U.unop))) =
-        f.hom.app (op ((Opens.map q).obj U.unop)) ≫ Ψ.hom.app (op ((Opens.map q).obj U.unop)) :=
-    congr(($hf).hom.app (op ((Opens.map q).obj U.unop)))
-  -- composites of morphisms of sheaves are evaluated on sections one at a time, by definition
-  refine (congrArg (_ ≫ ·) (pushforwardEnd_hom_app w Ψ U)).trans
-    (.trans ?_ (congrArg (· ≫ _) (pushforwardEnd_hom_app w Φ U)).symm)
-  refine (Category.assoc _ _ _).symm.trans (.trans ?_ (Category.assoc _ _ _).symm)
-  refine (congrArg (· ≫ _) h.symm).trans ?_
-  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (f.hom.naturality _).symm)
+  let V := (Opens.map q).obj U.unop
+  let r := (homOfLE (Opens.map_obj_le_of_comp_eq w U.unop)).op
+  -- the sections of a direct image over `U` are sections over the preimage of `U`, and composites
+  -- of morphisms of sheaves are evaluated on them one at a time, both by definition
+  let α : F.obj.obj (op V) ⟶ F.obj.obj (op ((Opens.map φ).obj V)) := Φ.hom.app (op V)
+  let β : G.obj.obj (op V) ⟶ G.obj.obj (op ((Opens.map φ).obj V)) := Ψ.hom.app (op V)
+  have h : α ≫ f.hom.app (op ((Opens.map φ).obj V)) = f.hom.app (op V) ≫ β :=
+    congr(($hf).hom.app (op V))
+  have key : f.hom.app (op V) ≫ β ≫ G.obj.map r = (α ≫ F.obj.map r) ≫ f.hom.app (op V) := by
+    rw [← reassoc_of% h, Category.assoc, f.hom.naturality]
+  exact (congrArg (f.hom.app (op V) ≫ ·) (pushforwardEnd_hom_app w Ψ U)).trans
+    (key.trans (congrArg (· ≫ f.hom.app (op V)) (pushforwardEnd_hom_app w Φ U)).symm)
 
 /-- Applying a functor `G` to the sections turns the endomorphism of `q_* F` given by `Φ` into the
 one of `q_* (G F)` given by `G Φ`. -/

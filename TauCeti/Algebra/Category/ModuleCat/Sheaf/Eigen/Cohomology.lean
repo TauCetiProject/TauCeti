@@ -78,6 +78,7 @@ abbrev scaledEndOver : (restrictToGlobalScalars hT f).obj (restrictedUnit ι) �
 /-- On sections, `scaledEndOver` is `s ↦ c⁻¹ * φ s`. -/
 -- The sections of the source of `scaledEndOver` are those of `B` by definition. The equation is
 -- stated in `B(U)`, where the product makes sense.
+@[simp]
 theorem scaledEndOver_hom_app_hom_apply {U : C} (s : B.obj.obj (op U)) :
     @Eq (B.obj.obj (op U)) (((scaledEndOver ι φ hφ hT c f).hom.app (op U)).hom s)
       (ι.hom.app (op U) (A.obj.map (hT.from U).op ↑c⁻¹) * φ.hom.app (op U) s) :=

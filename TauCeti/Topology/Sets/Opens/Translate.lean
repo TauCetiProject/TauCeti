@@ -45,6 +45,7 @@ namespace Homeomorph
 abbrev opensTranslate (e : X ≃ₜ X) (V : Opens X) (k : ℤ) : Opens X :=
   Opens.comap (e ^ k).toContinuousMap V
 
+@[simp]
 theorem opensTranslate_zero : e.opensTranslate V 0 = V :=
   Opens.ext (by simp)
 
