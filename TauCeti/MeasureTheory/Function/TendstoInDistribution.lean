@@ -501,19 +501,6 @@ theorem TendstoInDistribution.tendsto_eLpNorm_comp_of_bound
       (h.forall_aemeasurable _), eLpNorm_map_measure hG.aestronglyMeasurable h.aemeasurable_limit]
     using hlim
 
-/-- A bound `M` on the `Lᵖ` seminorm of `G ∘ X`, for `0 < p` and an almost everywhere measurable
-`X`, bounds the integral of `‖G‖ₑ ^ p` against the image measure by `M ^ p`. -/
-private theorem lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le
-    {S Ω E : Type*} [MeasurableSpace S] [MeasurableSpace Ω] [TopologicalSpace E]
-    [ContinuousENorm E] {P : Measure S} {X : S → Ω} (hX : AEMeasurable X P) {G : Ω → E}
-    {p : ℝ} (hp : 0 < p) {M : ℝ≥0} (hM : eLpNorm (G ∘ X) (.ofReal p) P ≤ M) :
-    ∫⁻ x, ‖G x‖ₑ ^ p ∂P.map X ≤ (M ^ p : ℝ≥0) := by
-  have h := TauCeti.lintegral_rpow_enorm_le_rpow_eLpNorm (μ := P)
-    (Real.toNNReal_pos.2 hp).ne' (G ∘ X)
-  rw [Real.coe_toNNReal p hp.le] at h
-  rw [ENNReal.coe_rpow_of_nonneg _ hp.le]
-  exact ((lintegral_map_le _ hX).trans h).trans (ENNReal.rpow_le_rpow hM hp.le)
-
 /-- **Convergence of expectations.** Along random variables `X i` converging in distribution to
 `Z`, an eventual uniform bound on a moment of order `p > 1` of `G ∘ X i`, for a continuous real
 function `G`, gives convergence of the expectations of `G ∘ X i` to that of `G ∘ Z`. -/
@@ -523,8 +510,10 @@ theorem TendstoInDistribution.tendsto_integral_comp_of_bound {l : Filter ι} {X 
     Tendsto (fun i ↦ ∫ ω, G (X i ω) ∂μ i) l (𝓝 (∫ ω, G (Z ω) ∂μ')) := by
   have hlim := TauCeti.tendsto_integral_of_rpow_bound hG
     ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h.tendsto) hp
-    (hM.mono fun i hi ↦ lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le (h.forall_aemeasurable i)
-      (one_pos.trans hp) hi)
+    (C := M ^ p) (hM.mono fun i hi ↦ by
+      rw [ENNReal.coe_rpow_of_nonneg _ (one_pos.trans hp).le]
+      exact TauCeti.lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le (one_pos.trans hp)
+        (h.forall_aemeasurable i) hi)
   simpa only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     Measure.coe_toProbabilityMeasure, integral_map (h.forall_aemeasurable _)
       hG.aestronglyMeasurable, integral_map h.aemeasurable_limit hG.aestronglyMeasurable]
@@ -548,8 +537,9 @@ theorem TendstoInDistribution.memLp_comp_of_bound
   refine (memLp_map_measure_iff hG.aestronglyMeasurable h.aemeasurable_limit).1 ?_
   exact hG.memLp_of_tendsto_of_rpow_bound
     ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h.tendsto)
-    (hM.mono fun i hi ↦
-      lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le (h.forall_aemeasurable i) hp hi)
+    (C := M ^ p) (hM.mono fun i hi ↦ by
+      rw [ENNReal.coe_rpow_of_nonneg _ hp.le]
+      exact TauCeti.lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le hp (h.forall_aemeasurable i) hi)
 
 section BoundedInProbability
 
