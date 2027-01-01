@@ -8,10 +8,10 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Triangular
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
-import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.HeckeFunction
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Macdonald.Average
+import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Summation
 import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood.Alternant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood.Triangular
 
@@ -60,8 +60,6 @@ increasing rearrangement of `λ` are `1`.
   1995, Chapter V, §3.
 * W. Casselman, *The unramified principal series of `p`-adic groups I. The spherical function*,
   Compositio Math. 40 (1980), 387–406.
-* C. Birkbeck, https://github.com/TauCetiProject/TauCeti/pull/77689, for the sum over the left
-  cosets of `GL_n(R)` in Iwasawa coordinates, as used in `finsum_mem_eq_finsum_constantTermNat_mul`.
 -/
 
 public section
@@ -115,42 +113,12 @@ private theorem finsum_mem_eq_finsum_constantTermNat_mul {A : Type*} [CommSemiri
       ∑ᶠ a, (constantTermNat R π lam a : A) *
         Ψ (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) := by
   classical
-  set f := indicatorDoubleCoset (integralGL R K (Fin n)) A
-    (GeneralLinearGroup.diagonal fun i ↦ π ^ lam i) with hf
-  have hterm (x : GL (Fin n) K ⧸ integralGL R K (Fin n)) :
-      ∑ᶠ (_ : x ∈ {x : GL (Fin n) K ⧸ integralGL R K (Fin n) | x.out ∈ DoubleCoset.doubleCoset
-        (GeneralLinearGroup.diagonal fun i ↦ π ^ lam i) (integralGL R K (Fin n))
-          (integralGL R K (Fin n))}), Ψ x.out = f x.out * Ψ x.out := by
-    simp [finsum_eq_if, hf, Set.indicator_apply]
-  -- every left coset of `GL_n(R)` contains `ϖ ^ a * u` for exactly one `a` and one class `u`
-  have hbij : Function.Bijective fun p : (Fin n → ℤ) × upperUnitriangularGroup (Fin n) K ⧸
-      (integralGL R K (Fin n)).subgroupOf (upperUnitriangularGroup (Fin n) K) ↦
-        (QuotientGroup.mk (GeneralLinearGroup.diagonal (fun i ↦ π ^ p.1 i) *
-          (p.2.out : GL (Fin n) K)) : GL (Fin n) K ⧸ integralGL R K (Fin n)) := by
-    refine ⟨fun ⟨a, u⟩ ⟨b, v⟩ h ↦ ?_, fun x ↦ QuotientGroup.induction_on x fun g ↦ ?_⟩
-    · replace h := QuotientGroup.eq.1 h
-      obtain rfl := eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ.not_isUnit hπ u.out.property
-        v.out.property h
-      exact Prod.ext rfl (QuotientGroup.eq_of_out_inv_mul_out_mem (by simpa [mul_assoc] using h))
-    · obtain ⟨u, hu, a, κ, hκ, rfl⟩ := exists_eq_mul_diagonal_zpow_mul hϖ hπ g
-      have hu' := (Subgroup.mem_normalizer_iff''.1
-        (UpperUnitriangularGroup.diagGL_mem_normalizer fun i ↦ π ^ a i) u).1 hu
-      obtain ⟨v, hv⟩ := QuotientGroup.exists_out_inv_mul_mem (Set.mul_mem_mul hu' hκ)
-      exact ⟨(a, v), QuotientGroup.eq.2 (by simpa [mul_assoc] using hv)⟩
-  have hfin : (Function.support fun x : GL (Fin n) K ⧸ integralGL R K (Fin n) ↦
-      f x.out * Ψ x.out).Finite :=
-    f.isHeckeFunction.finite_support.subset fun x hx ↦ left_ne_zero_of_mul hx
-  rw [finsum_congr hterm, ← finsum_comp _ hbij,
-    finsum_curry _ (hfin.preimage hbij.injective.injOn)]
-  refine finsum_congr fun a ↦ ?_
-  rw [natCast_constantTermNat, constantTerm_apply, finsum_mul' _ _
-    (f.finite_support_apply_mul_out _ _)]
-  refine finsum_congr fun u ↦ ?_
-  have hu := (Subgroup.mem_normalizer_iff.1
-    (UpperUnitriangularGroup.diagGL_mem_normalizer fun i ↦ π ^ a i) _).1 u.out.property
-  dsimp only
-  rw [QuotientGroup.apply_out_mk (fun g _ hk ↦ f.isHeckeFunction.mul_right g hk),
-    QuotientGroup.apply_out_mk hK, ← hN _ hu (GeneralLinearGroup.diagonal _), inv_mul_cancel_right]
+  simp only [natCast_constantTermNat]
+  rw [← finsum_mul_eq_finsum_constantTerm_mul hϖ hπ _ (w := Ψ) fun a u hu κ hκ ↦ ?_]
+  · exact finsum_congr fun x ↦ by simp [finsum_eq_if, Set.indicator_apply]
+  · have hu' := (Subgroup.mem_normalizer_iff.1
+      (UpperUnitriangularGroup.diagGL_mem_normalizer fun i ↦ π ^ a i) u).1 hu
+    rw [hK _ κ hκ, ← hN _ hu' (GeneralLinearGroup.diagonal _), inv_mul_cancel_right]
 
 /-- The function with values `t ^ (∑_{i < j} a_i) R_a(x)` at the matrices `ϖ ^ a`, where `R_a` is
 the alternating sum of Hall–Littlewood theory, has a multiple of its value at `ϖ ^ λ` as its sum

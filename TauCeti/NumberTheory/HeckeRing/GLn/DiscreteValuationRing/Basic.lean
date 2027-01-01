@@ -7,11 +7,14 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
+import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -30,7 +33,9 @@ integrality step.
 
 If `K` is the fraction field of `R` and `ι` is linearly ordered, then every element of `GL_ι(K)` is
 the product of an upper unitriangular matrix, a diagonal matrix of powers of `π` and an element of
-`GL_ι(R)`: this is the Iwasawa decomposition (`HeckeRing.GLn.exists_eq_mul_diagonal_zpow_mul`).
+`GL_ι(R)`: this is the Iwasawa decomposition (`HeckeRing.GLn.exists_eq_mul_diagonal_zpow_mul`). The
+powers of `π` are determined by the left coset of `GL_ι(R)`, and the unitriangular matrix up to
+right multiplication by integral ones (`HeckeRing.GLn.bijective_mk_diagGL_zpow_mul_out`).
 
 ## Main results
 
@@ -39,8 +44,11 @@ the product of an upper unitriangular matrix, a diagonal matrix of powers of `π
   set and `b` outside it lie in the maximal ideal.
 * `HeckeRing.GLn.exists_diagonal_eq_diagonal_zpow_mul`: an invertible diagonal matrix is the product
   of a diagonal matrix of powers of `π` and an element of `GL_ι(R)`.
+* `HeckeRing.GLn.exists_eq_upperTriangular_mul`: over a valuation ring, every element of `GL_ι(K)`
+  is the product of an upper triangular matrix and an element of `GL_ι(R)`.
 * `HeckeRing.GLn.exists_eq_mul_diagonal_zpow_mul`: the Iwasawa decomposition
   `GL_ι(K) = ⋃_λ N(K) π^λ GL_ι(R)`.
+* `HeckeRing.GLn.bijective_mk_diagGL_zpow_mul_out`: the cosets of `GL_ι(R)` in Iwasawa coordinates.
 -/
 
 public section
@@ -97,23 +105,55 @@ theorem exists_diagonal_eq_diagonal_zpow_mul [IsFractionRing R K] {ι : Type*} [
   ext i
   simp [hwl, hπ, mul_comm, Units.smul_def, Algebra.smul_def]
 
+omit [IsDiscreteValuationRing R] in
+variable (R) in
+/-- **The Iwasawa decomposition over a valuation ring.** Every element of `GL_ι(K)` is the product
+of an upper triangular matrix and an element of `GL_ι(R)`, for `K` the fraction field of a valuation
+ring `R`. -/
+theorem exists_eq_upperTriangular_mul [ValuationRing R] [IsFractionRing R K] {ι : Type*} [Fintype ι]
+    [LinearOrder ι] (g : GL ι K) :
+    ∃ b ∈ upperTriangularGroup ι K, ∃ κ ∈ integralGL R K ι, g = b * κ := by
+  obtain ⟨κ, hκ⟩ := ValuationRing.exists_mul_map_blockTriangular R (id : ι → ι) (g : Matrix ι ι K)
+  exact ⟨g * GeneralLinearGroup.map (algebraMap R K) κ, UpperTriangularGroup.mem_iff.2 hκ,
+    _, inv_mem ⟨κ, rfl⟩, (mul_inv_cancel_right _ _).symm⟩
+
 /-- **The Iwasawa decomposition** `GL_ι(K) = ⋃_λ N(K) π^λ GL_ι(R)`, with `N` the group of upper
 unitriangular matrices and `λ` running over the integer vectors. -/
 theorem exists_eq_mul_diagonal_zpow_mul [IsFractionRing R K] {ι : Type*} [Fintype ι]
     [LinearOrder ι] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (g : GL ι K) :
     ∃ u ∈ upperUnitriangularGroup ι K, ∃ l : ι → ℤ, ∃ κ ∈ integralGL R K ι,
       g = u * GeneralLinearGroup.diagonal (fun i ↦ π ^ l i) * κ := by
-  obtain ⟨κ, hκ⟩ := ValuationRing.exists_mul_map_blockTriangular R (id : ι → ι) (g : Matrix ι ι K)
-  let b : upperTriangularGroup ι K := ⟨g * GeneralLinearGroup.map (algebraMap R K) κ,
-    UpperTriangularGroup.mem_iff.2 hκ⟩
+  obtain ⟨b, hb, κ, hκ, rfl⟩ := exists_eq_upperTriangular_mul R g
+  lift b to upperTriangularGroup ι K using hb
   obtain ⟨l, κ', hκ', hd⟩ :=
     exists_diagonal_eq_diagonal_zpow_mul hϖ hπ (UpperTriangularGroup.diag b)
   refine ⟨b * (GeneralLinearGroup.diagonal (UpperTriangularGroup.diag b))⁻¹,
     (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff b _).2 rfl, l,
-    κ' * (GeneralLinearGroup.map (algebraMap R K) κ)⁻¹, mul_mem hκ' (inv_mem ⟨κ, rfl⟩), ?_⟩
+    κ' * κ, mul_mem hκ' hκ, ?_⟩
   rw [hd]
-  simp only [b]
   group
+
+/-- **The cosets of `GL_m(R)` in `GL_m(K)`, by the Iwasawa decomposition.** For a uniformizer `ϖ`,
+every left coset of `GL_m(R)` contains `ϖ ^ a * u` for exactly one `a : m → ℤ` and one coset `u` of
+`N(R)` in the upper unitriangular group `N(K)`. -/
+theorem bijective_mk_diagGL_zpow_mul_out [IsFractionRing R K] {m : Type*} [Fintype m]
+    [LinearOrder m] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
+    Function.Bijective fun p : (m → ℤ) × (upperUnitriangularGroup m K ⧸
+        (integralGL R K m).subgroupOf (upperUnitriangularGroup m K)) ↦
+      ((GeneralLinearGroup.diagonal (fun i ↦ π ^ p.1 i) * (p.2.out : GL m K) : GL m K) :
+        GL m K ⧸ integralGL R K m) := by
+  refine ⟨fun ⟨a, u⟩ ⟨b, v⟩ h ↦ ?_, fun q ↦ ?_⟩
+  · have h := QuotientGroup.eq.1 h
+    obtain rfl : a = b := eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ.not_isUnit hπ
+      u.out.property v.out.property h
+    exact Prod.ext rfl (QuotientGroup.eq_of_out_inv_mul_out_mem (by simpa [mul_assoc] using h))
+  · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    obtain ⟨u, hu, a, k, hk, rfl⟩ := exists_eq_mul_diagonal_zpow_mul hϖ hπ g
+    set d := GeneralLinearGroup.diagonal fun i ↦ π ^ a i
+    obtain ⟨v, hv⟩ := QuotientGroup.exists_out_inv_mul_mem (Set.mul_mem_mul
+      ((Subgroup.mem_normalizer_iff''.1 (UpperUnitriangularGroup.diagGL_mem_normalizer _) u).1 hu :
+        d⁻¹ * u * d ∈ upperUnitriangularGroup m K) hk)
+    exact ⟨(a, v), QuotientGroup.eq.2 (by simpa [d, mul_assoc] using hv)⟩
 
 end HeckeRing.GLn
 
