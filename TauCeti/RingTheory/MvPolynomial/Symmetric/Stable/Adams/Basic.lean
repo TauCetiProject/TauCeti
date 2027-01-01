@@ -45,7 +45,8 @@ The compatibility of `ψ_n` with the Hopf structure of `Λ_R` over a commutative
 * `TauCeti.SymmetricFunction.specialization_adams`: in `d` variables, `ψ_n` is `expand n`.
 * `TauCeti.SymmetricFunction.adams_of`: `ψ_n` multiplies the degree by `n`, and
   `TauCeti.SymmetricFunction.adams_apply_mul`: its component of degree `n k` is the Adams operation
-  on the component of degree `k`.
+  on the component of degree `k`. Its components in the degrees not divisible by `n` are zero
+  (`TauCeti.SymmetricFunction.adams_apply_of_not_dvd`).
 * `TauCeti.SymmetricFunction.adams_one`, `TauCeti.SymmetricFunction.adams_adams`: `ψ_1 = id` and
   `ψ_n ∘ ψ_m = ψ_(nm)`.
 * `TauCeti.stableSymmetricAdams_injective`, `TauCeti.SymmetricFunction.adams_injective`: `ψ_n` is
@@ -179,6 +180,16 @@ theorem adams_apply_mul (x : SymmetricFunction R) (k : ℕ) :
     · rw [of_eq_of_ne _ _ _ (mt (Nat.eq_of_mul_eq_mul_left (Nat.pos_of_neZero n)) hj.symm),
         of_eq_of_ne _ _ _ hj.symm, map_zero]
   | add x y hx hy => simp only [map_add, DirectSum.add_apply, hx, hy]
+
+/-- **The homogeneous components of `ψ_n(x)` in the degrees not divisible by `n` are zero.** With
+`TauCeti.SymmetricFunction.adams_apply_mul` this describes every component of `ψ_n(x)`. -/
+@[simp]
+theorem adams_apply_of_not_dvd (x : SymmetricFunction R) {m : ℕ} (hm : ¬n ∣ m) :
+    adams R n x m = 0 := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | of j x => rw [adams_of, of_eq_of_ne _ _ _ fun h => hm ⟨j, h⟩]
+  | add x y hx hy => simp only [map_add, DirectSum.add_apply, hx, hy, add_zero]
 
 variable (R) in
 /-- **`ψ_1` is the identity.** -/
