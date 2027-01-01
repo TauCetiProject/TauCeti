@@ -40,8 +40,7 @@ the same shapes. Here `d_μ(S)` counts standard tableaux of shape `μ` with desc
 * `Nat.card_perm_maxUnionLength_le_eq`, `Nat.card_perm_maxUnionLength_gt_eq`: the number of
   permutations with a given `is(σ)`, and with a given `ds(σ)`.
 * `Nat.card_perm_maxUnionLength_eq`: the number of permutations with given `is(σ)` and `ds(σ)`.
-
-* `TauCeti.card_perm_descentSet_pair_maxUnionLength`: the count with both lengths and both
+* `Nat.card_perm_descentSet_pair_maxUnionLength`: the count with both lengths and both
   descent sets fixed.
 
 ## References
@@ -60,6 +59,8 @@ the same shapes. Here `d_μ(S)` counts standard tableaux of shape `μ` with desc
   `Nat.card_perm_maxUnionLength_eq`, and
   `EnumerativeCombinatorics.sum_filter_rskShape_eq_sum_partition`, which also records the two
   descent sets, is the model for `Nat.card_perm_wordShape`.
+  The restricted-shape summation in `sum_card_descentSet_fundamentalQSym_eq_sum_schurFun`
+  also gives the descent-refined count, by taking a fixed pair of descent sets.
 -/
 
 public section
@@ -111,12 +112,6 @@ theorem card_perm_maxUnionLength_eq (n p q : ℕ) :
   simpa only [List.maxUnionLength_le_eq_sum_rowLen, List.maxUnionLength_gt_eq_sum_colLen,
     sum_range_one] using card_perm_wordShape n fun μ => μ.rowLen 0 = p ∧ μ.colLen 0 = q
 
-end Nat
-
-namespace TauCeti
-
-open List
-
 /-- **Pairs of descent sets, refined by longest subsequences**: the permutations `σ` of `Fin n`
 with `Des(σ⁻¹) = S`, `Des(σ) = T`, longest increasing subsequence of length `p` and longest
 decreasing subsequence of length `q` number `∑ d_μ(S) d_μ(T)` over the partitions `μ` of `n`
@@ -126,16 +121,16 @@ increasing length because the letters of `σ` are distinct. -/
 theorem card_perm_descentSet_pair_maxUnionLength (n p q : ℕ) (S T : Finset ℕ) :
     #{σ : Equiv.Perm (Fin n) |
         descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T ∧
-          (ofFn σ).maxUnionLength (· ≤ ·) 1 = p ∧
-            (ofFn σ).maxUnionLength (· > ·) 1 = q} =
+          (List.ofFn σ).maxUnionLength (· ≤ ·) 1 = p ∧
+            (List.ofFn σ).maxUnionLength (· > ·) 1 = q} =
       ∑ μ : n.Partition with
           (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
             (YoungDiagram.ofPartition μ).colLen 0 = q,
         standardDescentCount (YoungDiagram.ofPartition μ) S *
           standardDescentCount (YoungDiagram.ofPartition μ) T := by
   classical
-  simp only [maxUnionLength_le_eq_sum_rowLen, maxUnionLength_gt_eq_sum_colLen, sum_range_one,
-    ← Equiv.Perm.ofPartition_rsk_apply, ← card_perm_rsk_fst_eq_descentSet_pair]
+  simp only [List.maxUnionLength_le_eq_sum_rowLen, List.maxUnionLength_gt_eq_sum_colLen,
+    sum_range_one, ← Equiv.Perm.ofPartition_rsk_apply, ← card_perm_rsk_fst_eq_descentSet_pair]
   have h := Finset.sum_card_fiberwise_eq_card_filter
     ({σ : Equiv.Perm (Fin n) | descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T})
     ({μ : n.Partition |
@@ -145,4 +140,4 @@ theorem card_perm_descentSet_pair_maxUnionLength (n p q : ℕ) (S T : Finset ℕ
   simpa only [Finset.filter_filter, Finset.mem_filter, Finset.mem_univ, true_and,
     and_assoc, and_left_comm, and_comm] using h.symm
 
-end TauCeti
+end Nat
