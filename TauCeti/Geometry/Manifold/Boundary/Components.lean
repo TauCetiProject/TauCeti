@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Basic
 public import TauCeti.Geometry.Manifold.Boundary.Charts
 public import TauCeti.Geometry.Manifold.Instances.Comap.Basic
-public import TauCeti.Topology.Connected.ComponentDecomposition
+public import TauCeti.Topology.Connected.Component.Decomposition
 
 /-!
 # Connected components of a manifold boundary
