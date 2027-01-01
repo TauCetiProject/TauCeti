@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.BaseChange
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.JMap
 public import TauCeti.AlgebraicGeometry.ModularCurve.FlatOverJLine
-public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.GammaOne
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.NaiveLevel
-public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.FiniteOverJLine
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.KatzMazurQuotient
@@ -41,8 +40,9 @@ flat over the `j`-line, so the function `j(j - 1728)`, a monic polynomial in `j`
 nonzerodivisor on the base change to `R'`. It follows that invariants commute with this base change
 over all of `M([Γ(N)]/H)`.
 
-If `N` is invertible on `B`, then for a subgroup `H` of `(ℤ/Nℤ)ˣ` the problem `[Γ₁(N)]/H` is a
-quotient of `[Γ(N)]`, and the formation of its coarse moduli scheme also commutes with base change.
+If `N` is invertible on `B`, then `[Γ₀(N)]`, and `[Γ₁(N)]/H` for a subgroup `H` of `(ℤ/Nℤ)ˣ`, are
+quotients of `[Γ(N)]`. So the formation of their coarse moduli schemes also commutes with base
+change, and these schemes are finite and flat over the `j`-line.
 
 ## Main results
 
@@ -55,8 +55,8 @@ quotient of `[Γ(N)]`, and the formation of its coarse moduli scheme also commut
   for every moduli problem that is the quotient of `[Γ(N)]` by `H`.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.isPullback_baseChangeMap_gammaNaiveQuotient`: the
   formation of the coarse moduli scheme of `[Γ(N)]/H` commutes with base change.
-* `TauCeti.AlgebraicGeometry.CoarseModuliData.isPullback_baseChangeMap_gammaOneQuotient`: the
-  formation of the coarse moduli scheme of `[Γ₁(N)]/H` commutes with base change.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.isPullback_baseChangeMap_of_isFppfQuotient`: the
+  same for every moduli problem that is the quotient of `[Γ(N)]` by a subgroup, for `N` invertible.
 
 ## References
 
@@ -261,22 +261,20 @@ theorem isPullback_baseChangeMap_gammaNaiveQuotient (h3 : 3 ≤ N) (C' : CoarseM
   refine .of_right ?_ (C'.baseChangeMap_structureMap C e.hom) h₁
   rwa [C.baseChangeMap_comp_baseChangeMap C₀ e₁.hom rfl C' e.hom]
 
-/-- **Base change of the coarse moduli scheme of `[Γ₁(N)]/H`.** Let `N ≥ 3` be invertible on `B`,
-let `H` be a subgroup of `(ℤ/Nℤ)ˣ`, and let `p : B' ⟶ B` be a morphism of schemes. The coarse moduli
-scheme over `B'` of the restriction of `[Γ₁(N)]/H` along `p` is the fibre product of `B'` and the
-coarse moduli scheme of `[Γ₁(N)]/H` over `B`.
-
-The problem `P'` can be `[Γ₁(N)]/H` over `Ell/B'`, with `e` the inverse of
-`ModuliProblem.gammaOneQuotientRestrictIso`. -/
-theorem isPullback_baseChangeMap_gammaOneQuotient (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
-    (H : Subgroup (ZMod N)ˣ) (h3 : 3 ≤ N) (C' : CoarseModuliData P')
-    (C : CoarseModuliData (gammaOneQuotient hN H)) (e : P' ≅ (gammaOneQuotient hN H).restrict p) :
+omit [NeZero N] in
+/-- **Base change of the coarse moduli scheme of a quotient of `[Γ(N)]`.** Let `N ≥ 3` be invertible
+on `B`, let `𝒬` be the fppf quotient of `[Γ(N)]` by a subgroup of `GL₂(ℤ/Nℤ)`, for instance
+`[Γ₁(N)]/H` (`ModuliProblem.isFppfQuotient_comp_gammaOneQuotientπ`), and let `p : B' ⟶ B` be a
+morphism of schemes. The coarse moduli scheme over `B'` of the restriction of `𝒬` along `p` is the
+fibre product of `B'` and the coarse moduli scheme of `𝒬` over `B`. -/
+theorem isPullback_baseChangeMap_of_isFppfQuotient {Q : ModuliProblem B} {ψ : gammaNaive B N ⟶ Q}
+    (hψ : IsFppfQuotient ((gammaNaiveAction B N).comp H.op.subtype) ψ)
+    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (h3 : 3 ≤ N) (C' : CoarseModuliData P')
+    (C : CoarseModuliData Q) (e : P' ≅ Q.restrict p) :
     IsPullback (C'.baseChangeMap C e.hom) C'.structureMap C.structureMap p := by
-  let G : Subgroup (GL (Fin 2) (ZMod N)) :=
-    (H.comap ((MonoidHom.fst _ _).comp GL2Borel.diag)).map (GL2Borel (ZMod N)).subtype
-  let e₁ : gammaNaiveQuotient B G ≅ _ :=
-    (isFppfQuotient_comp_gammaOneQuotientπ hN H).gammaNaiveQuotientIso hN
-  obtain ⟨D, _⟩ := exists_coarseModuliData (gammaNaiveQuotientRelRepData (B := B) G)
+  have : NeZero N := ⟨by lia⟩
+  let e₁ : gammaNaiveQuotient B H ≅ Q := hψ.gammaNaiveQuotientIso hN
+  obtain ⟨D, _⟩ := exists_coarseModuliData (gammaNaiveQuotientRelRepData (B := B) H)
     (hasProperty_isAffineHom_freeQuotientRelRepData _ _)
   have h := isPullback_baseChangeMap_gammaNaiveQuotient h3 C' D
     (e ≪≫ Functor.isoWhiskerLeft (EllObj.map p).op e₁.symm)
@@ -327,6 +325,7 @@ theorem isFinite_toJLine_gammaNaiveQuotient
   exact MorphismProperty.of_isPullback (isPullback_toJLine_gammaNaiveQuotient φ h3 C C₀)
     (C₀.isFinite_toJLine _ (hasProperty_isFinite_gammaNaiveQuotientRelRepData H hN₀))
 
+omit [NeZero N] in
 /-- **The coarse moduli scheme of a quotient of `[Γ(N)]` is finite and flat over the `j`-line**, for
 `N ≥ 3` invertible in the ring `R` and every moduli problem `𝒬` that is the fppf quotient of
 `[Γ(N)]` by a subgroup of `GL₂(ℤ/Nℤ)`. -/
@@ -335,6 +334,7 @@ theorem isFinite_and_flat_toJLine_of_isFppfQuotient {Q : ModuliProblem (Spec (.o
     (h : IsFppfQuotient ((gammaNaiveAction (Spec (.of R)) N).comp H.op.subtype) ψ)
     (hN : ∀ b : Spec (.of R), (N : (Spec (.of R)).residueField b) ≠ 0) (h3 : 3 ≤ N)
     (C : CoarseModuliData Q) : IsFinite C.toJLine ∧ Flat C.toJLine := by
+  have : NeZero N := ⟨by lia⟩
   obtain ⟨D, _⟩ := exists_coarseModuliData (gammaNaiveQuotientRelRepData (B := Spec (.of R)) H)
     (hasProperty_isAffineHom_freeQuotientRelRepData _ _)
   let e := h.gammaNaiveQuotientIso hN

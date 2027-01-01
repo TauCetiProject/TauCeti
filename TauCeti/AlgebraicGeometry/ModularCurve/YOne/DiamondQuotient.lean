@@ -491,7 +491,7 @@ theorem baseChangeMap_gammaOneQuotientRestrictIso_inv :
 /-- The defining property of `yOneQuotientBaseChangeMap`: it sends the point classifying an
 `[Γ₁(N)]/H`-structure over a `B'`-scheme to the point classifying the same structure over a
 `B`-scheme. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem classify_comp_yOneQuotientBaseChangeMap (X : EllObj B')
     (α : (gammaOneQuotient hN' H).obj (op X)) :
     (yOneQuotientCoarseModuliData hN' h4 H).classify X α ≫ yOneQuotientBaseChangeMap hN h4 H hN' p =
@@ -526,7 +526,8 @@ theorem yOneQuotientπ_comp_yOneQuotientBaseChangeMap :
 theorem isPullback_yOneQuotientBaseChangeMap :
     IsPullback (yOneQuotientBaseChangeMap hN h4 H hN' p) (yOneQuotientToBase hN' h4 H)
       (yOneQuotientToBase hN h4 H) p := by
-  have h := isPullback_baseChangeMap_gammaOneQuotient hN H (by omega)
+  have h := isPullback_baseChangeMap_of_isFppfQuotient
+    (isFppfQuotient_comp_gammaOneQuotientπ hN H) hN (by omega)
     (yOneQuotientCoarseModuliData hN' h4 H) (yOneQuotientCoarseModuliData hN h4 H)
     (gammaOneQuotientRestrictIso hN H hN' p).symm
   rw [yOneQuotientCoarseModuliData_structureMap, yOneQuotientCoarseModuliData_structureMap] at h
@@ -692,7 +693,8 @@ theorem isPullback_yOneQuotientToJLine {R' : Type u} [CommRing R']
   let C' := yOneQuotientCoarseModuliData hN' h4 H
   let e := (gammaOneQuotientRestrictIso hN H hN' (Spec.map (CommRingCat.ofHom φ))).symm
   have h := C.isPullback_toJLine φ C' e.hom
-    (isPullback_baseChangeMap_gammaOneQuotient hN H (by omega) C' C e)
+    (isPullback_baseChangeMap_of_isFppfQuotient (isFppfQuotient_comp_gammaOneQuotientπ hN H) hN
+      (by omega) C' C e)
     (C'.classify_baseChangeMap C e.hom)
   rw [yOneQuotientCoarseModuliData_toJLine, yOneQuotientCoarseModuliData_toJLine, Iso.symm_hom,
     baseChangeMap_gammaOneQuotientRestrictIso_inv] at h
