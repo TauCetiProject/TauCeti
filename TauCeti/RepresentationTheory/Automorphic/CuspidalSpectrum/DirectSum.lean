@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Automorphic.CuspidalSpectrum.Discrete
 public import TauCeti.RepresentationTheory.Automorphic.SquareIntegrable.AutomorphicLp
 import TauCeti.Analysis.InnerProductSpace.HilbertSum
 import TauCeti.Analysis.InnerProductSpace.Projection.FiniteComponents
-import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 
 /-!
 # The space of cusp forms as an algebraic direct sum
