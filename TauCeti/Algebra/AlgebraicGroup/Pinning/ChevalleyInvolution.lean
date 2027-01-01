@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Sl2
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
-import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
+import TauCeti.Algebra.Lie.Sl2.BaseChange
 import TauCeti.Algebra.Lie.Sl2.Basic
 
 /-!
@@ -42,18 +43,23 @@ Automorphisms of `G` are written on the coordinate Hopf algebra, as in `TauCeti.
 
 ## Main results
 
-* `TauCeti.Pinning.IsChevalleyInvolution.eq`: over a domain of characteristic zero there is at most
+* `TauCeti.Pinning.IsChevalleyInvolution.unique`: over a domain of characteristic zero there is at most
   one Chevalley involution.
 * `TauCeti.Pinning.IsChevalleyInvolution.symm_eq`: it is an involution.
 * `TauCeti.Pinning.IsChevalleyInvolution.trans_eq_trans` and
-  `TauCeti.Pinning.IsChevalleyInvolution.trans_pinnedAut`: isomorphisms of pinned groups intertwine
-  the Chevalley involutions, and pinned automorphisms commute with the Chevalley involution.
+  `TauCeti.Pinning.IsChevalleyInvolution.trans_pinnedAut_eq_pinnedAut_trans`: isomorphisms of
+  pinned groups intertwine the Chevalley involutions, and pinned automorphisms commute with the
+  Chevalley involution.
 * `TauCeti.Pinning.IsChevalleyInvolution.comapOfIso`,
   `TauCeti.Pinning.IsChevalleyInvolution.reindex` and
   `TauCeti.Pinning.IsChevalleyInvolution.baseChange`: transport along isomorphisms,
   reparametrization of the torus and base change.
-* `TauCeti.Pinning.IsChevalleyInvolution.mapDomain_torus`: on points, a Chevalley involution inverts
-  the torus.
+* `TauCeti.Pinning.IsChevalleyInvolution.mapDomain_torus` and
+  `TauCeti.Pinning.IsChevalleyInvolution.dualCotangentMap_tangentVector`: a Chevalley involution
+  inverts the points of the torus and is `-1` on its Lie algebra.
+* `TauCeti.Pinning.IsChevalleyInvolution.dualCotangentMap_rootVector` and
+  `TauCeti.Pinning.IsChevalleyInvolution.dualCotangentMap_eq_neg_rootVector`: it exchanges `x_α` and
+  `y_α` up to sign, for every `y_α` as above, if `2` is not a zero divisor.
 
 ## References
 
@@ -70,6 +76,14 @@ open CategoryTheory Module TensorProduct
 namespace TauCeti.Pinning
 
 universe u
+
+/-- The differentials of an isomorphism and of its inverse cancel. -/
+private theorem dualCotangentMap_hom_symm_hom {R : Type u} [CommRing R]
+    {H : _root_.CommHopfAlgCat.{u} R} (e : H ≅ H) (x : Dual R (Bialgebra.CotangentSpace R H)) :
+    Derivation.dualCotangentMap e.hom.hom (Derivation.dualCotangentMap e.symm.hom.hom x) = x := by
+  simp only [← LinearMap.comp_apply, ← Derivation.dualCotangentMap_comp, ← CommHopfAlgCat.hom_comp,
+    Iso.symm_hom, Iso.hom_inv_id, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+    Derivation.dualCotangentMap_id, LinearMap.id_apply]
 
 section ConnectedSpace
 
@@ -102,30 +116,77 @@ theorem symm (hθ : P.IsChevalleyInvolution θ) : P.IsChevalleyInvolution θ.sym
       SplitMaximalTorus.reindex_reindex, hneg, SplitMaximalTorus.reindex_refl] using h.symm
   exists_isSl2Triple α := by
     obtain ⟨h, t⟩ := hθ.exists_isSl2Triple α
-    have hx : Derivation.dualCotangentMap θ.inv.hom
-        (Derivation.dualCotangentMap θ.hom.hom (P.rootVector α)) = P.rootVector α := by
-      simp only [← LinearMap.comp_apply, ← Derivation.dualCotangentMap_comp,
-        ← CommHopfAlgCat.hom_comp, Iso.inv_hom_id, CommHopfAlgCat.hom_id_eq_bialgHom_id,
-        Derivation.dualCotangentMap_id, LinearMap.id_apply]
+    have hx : Derivation.dualCotangentMap θ.symm.hom.hom
+        (Derivation.dualCotangentMap θ.hom.hom (P.rootVector α)) = P.rootVector α :=
+      dualCotangentMap_hom_symm_hom θ.symm _
     have t' := (t.mapLieEquiv (Derivation.dualCotangentLieEquiv
       (CommHopfAlgCat.ofIso θ.symm))).neg_symm
-    simp only [Derivation.dualCotangentLieEquiv_apply, CommHopfAlgCat.coe_ofIso, Iso.symm_hom,
+    simp only [Derivation.dualCotangentLieEquiv_apply, CommHopfAlgCat.coe_ofIso,
       map_neg, hx, neg_neg] at t'
     exact ⟨_, t'⟩
 
-/-- A Chevalley involution sends the simple root vector of `α` into the root space of `-α`. -/
-theorem dualCotangentMap_rootVector_mem (hθ : P.IsChevalleyInvolution θ)
-    (α : {α // P.torus.IsSimpleRoot P.borel α}) :
-    Derivation.dualCotangentMap θ.hom.hom (P.rootVector α) ∈
-      Derivation.adjointWeightSpace P.torus.coordinateMap.hom (Multiplicative.ofAdd (-α.val)) := by
-  have h := (P.comapOfIso θ).rootVector_mem
-    ⟨α.val, (P.isSimpleRoot_comapOfIso_iff θ _).mpr α.property⟩
-  rw [comapOfIso_rootVector] at h
-  -- Restated without the proof that `α` is a simple root of the transported torus.
-  have h' : Derivation.dualCotangentMap θ.hom.hom (P.rootVector α) ∈ Derivation.adjointWeightSpace
-      (P.comapOfIso θ).torus.coordinateMap.hom (Multiplicative.ofAdd α.val) := h
-  rwa [Pinning.comapOfIso_torus, hθ.comapOfIso_torus,
-    SplitMaximalTorus.adjointWeightSpace_reindex] at h'
+/-- The coordinate form of `comapOfIso_torus`. -/
+private theorem coordinateMap_comp (hθ : P.IsChevalleyInvolution θ) :
+    P.torus.coordinateMap.hom.comp θ.hom.hom = (P.torus.reindex (.neg _)).coordinateMap.hom := by
+  rw [← hθ.comapOfIso_torus, SplitMaximalTorus.comapOfIso_coordinateMap, CommHopfAlgCat.hom_comp]
+
+/-- The differential of a Chevalley involution sends the weight space of `β` into that of `-β`. -/
+theorem dualCotangentMap_mem_adjointWeightSpace_neg (hθ : P.IsChevalleyInvolution θ)
+    {β : ULift.{u} (Fin r) →₀ ℤ} {x : Dual R (Bialgebra.CotangentSpace R H)}
+    (hx : x ∈ Derivation.adjointWeightSpace P.torus.coordinateMap.hom (Multiplicative.ofAdd β)) :
+    Derivation.dualCotangentMap θ.hom.hom x ∈
+      Derivation.adjointWeightSpace P.torus.coordinateMap.hom (Multiplicative.ofAdd (-β)) := by
+  have h := θ.hom.hom.dualCotangentMap_mem_adjointWeightSpace _ _ hx
+  rwa [hθ.coordinateMap_comp, SplitMaximalTorus.adjointWeightSpace_reindex] at h
+
+/-- **The differential of a Chevalley involution on the torus is `-1`.** -/
+theorem dualCotangentMap_tangentVector (hθ : P.IsChevalleyInvolution θ)
+    (c : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) :
+    Derivation.dualCotangentMap θ.hom.hom
+        (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) P.torus.coordinateMap.hom c) =
+      -BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) P.torus.coordinateMap.hom c := by
+  have hc : c ∘ₗ (AddEquiv.neg _).toIntLinearEquiv.toLinearMap = -c := by
+    ext
+    simp
+  rw [BialgHom.dualCotangentMap_tangentVector, hθ.coordinateMap_comp,
+    SplitMaximalTorus.reindex_coordinateMap, CommHopfAlgCat.hom_comp,
+    SplitTorus.hom_characterCoordinateRingIso_hom, BialgHom.tangentVector_domCongrBialgEquiv_comp,
+    hc, map_neg]
+
+/-- **A Chevalley involution sends `x_α` to `-y_α`**, for every opposite root vector `y_α` that
+completes the simple root vector `x_α` to an `sl₂`-triple, if `2` is not a zero divisor. -/
+theorem dualCotangentMap_rootVector (hθ : P.IsChevalleyInvolution θ) (h2 : IsRegular (2 : R))
+    {α : {α // P.torus.IsSimpleRoot P.borel α}} {h y : Dual R (Bialgebra.CotangentSpace R H)}
+    (hy : y ∈ Derivation.adjointWeightSpace P.torus.coordinateMap.hom
+      (Multiplicative.ofAdd (-α.val))) (t : IsSl2Triple h (P.rootVector α) y) :
+    Derivation.dualCotangentMap θ.hom.hom (P.rootVector α) = -y := by
+  obtain ⟨h₀, t₀⟩ := hθ.exists_isSl2Triple α
+  -- The preimage of `y` lies in the root space of `α`, so `y` is a multiple of the image of `x_α`.
+  have hmem := hθ.symm.dualCotangentMap_mem_adjointWeightSpace_neg hy
+  rw [neg_neg] at hmem
+  obtain ⟨a, ha⟩ := (P.rootSpaceEquiv α).surjective ⟨_, hmem⟩
+  replace ha := congrArg (Derivation.dualCotangentMap θ.hom.hom) (congrArg Subtype.val ha)
+  rw [coe_rootSpaceEquiv_apply, map_smul, dualCotangentMap_hom_symm_hom] at ha
+  -- Both semisimple elements act on `x_α` by `2`, so the multiple is `-1`.
+  have hh : h = -a • h₀ := by
+    rw [← t.lie_e_f, ← ha, lie_smul, ← t₀.lie_e_f, lie_neg, smul_neg, neg_smul, neg_neg]
+  have h2a := t.lie_h_e_smul R
+  rw [hh, smul_lie, t₀.lie_h_e_smul R, smul_smul] at h2a
+  have ha1 : -a = 1 := h2.right (by simpa using P.smul_rootVector_injective α h2a)
+  rw [← ha, ← neg_smul, ha1, one_smul]
+
+/-- **A Chevalley involution sends `y_α` to `-x_α`**, for every opposite root vector `y_α` that
+completes the simple root vector `x_α` to an `sl₂`-triple, if `2` is not a zero divisor. -/
+theorem dualCotangentMap_eq_neg_rootVector (hθ : P.IsChevalleyInvolution θ)
+    (h2 : IsRegular (2 : R)) {α : {α // P.torus.IsSimpleRoot P.borel α}}
+    {h y : Dual R (Bialgebra.CotangentSpace R H)}
+    (hy : y ∈ Derivation.adjointWeightSpace P.torus.coordinateMap.hom
+      (Multiplicative.ofAdd (-α.val))) (t : IsSl2Triple h (P.rootVector α) y) :
+    Derivation.dualCotangentMap θ.hom.hom y = -P.rootVector α := by
+  have hx := congrArg (Derivation.dualCotangentMap θ.hom.hom)
+    (hθ.symm.dualCotangentMap_rootVector h2 hy t)
+  rw [dualCotangentMap_hom_symm_hom, map_neg] at hx
+  rw [hx, neg_neg]
 
 /-- **Transport of a Chevalley involution**: if `θ` is a Chevalley involution of a pinned group,
 then its conjugate by an isomorphism `e` is one for the pinning transported along `e`. -/
@@ -187,14 +248,14 @@ theorem baseChange (hθ : P.IsChevalleyInvolution θ) (S : Type u) [CommRing S] 
         (P.baseChange S).rootVector α⁆ = 2 • (P.baseChange S).rootVector α := by
       rw [hx, Derivation.lie_cotangentDualBaseChangeEquiv_tmul, t.lie_h_e_nsmul, mul_one,
         tmul_smul, map_nsmul]
-    refine ⟨Derivation.cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ h), fun h0 ↦ ?_, ?_, he, ?_⟩
-    · rw [h0, zero_lie, ← ofNat_smul_eq_nsmul S] at he
+    have hh : (1 : S) ⊗ₜ[R] h ≠ 0 := fun h0 ↦ by
+      rw [h0, map_zero, zero_lie, ← ofNat_smul_eq_nsmul S] at he
       exact two_ne_zero ((P.baseChange S).smul_rootVector_injective α
         (he.symm.trans (zero_smul ..).symm))
-    · rw [hy, hx, ← map_neg, ← tmul_neg, Derivation.lie_cotangentDualBaseChangeEquiv_tmul, mul_one,
-        t.lie_e_f]
-    · rw [hy, ← map_neg, ← tmul_neg, Derivation.lie_cotangentDualBaseChangeEquiv_tmul, mul_one,
-        t.lie_h_f_nsmul, tmul_neg, tmul_smul, map_neg, map_nsmul]
+    have t' := (t.baseChange hh).mapLieEquiv (Derivation.cotangentDualBaseChangeLieEquiv R S H)
+    simp only [Derivation.cotangentDualBaseChangeLieEquiv_apply, tmul_neg, map_neg] at t'
+    rw [hy, hx]
+    exact ⟨_, t'⟩
 
 /-- **A Chevalley involution inverts the torus**, on points with values in any algebra over the base
 ring. So the anti-automorphism `g ↦ θ(g)⁻¹` fixes the torus. -/
@@ -202,10 +263,7 @@ theorem mapDomain_torus (hθ : P.IsChevalleyInvolution θ) {A : Type*} [CommRing
     (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A)) :
     BialgHom.mapDomain θ.hom.hom (BialgHom.mapDomain P.torus.coordinateMap.hom t) =
       (BialgHom.mapDomain P.torus.coordinateMap.hom t)⁻¹ := by
-  have h : P.torus.coordinateMap.hom.comp θ.hom.hom =
-      (P.torus.reindex (.neg _)).coordinateMap.hom := by
-    rw [← hθ.comapOfIso_torus, SplitMaximalTorus.comapOfIso_coordinateMap, CommHopfAlgCat.hom_comp]
-  rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, h,
+  rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, hθ.coordinateMap_comp,
     SplitMaximalTorus.reindex_coordinateMap, CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
     MonoidHom.comp_apply, ← map_inv]
   congr 1
@@ -219,46 +277,24 @@ end ConnectedSpace
 
 namespace IsChevalleyInvolution
 
-/-- Uniqueness of the Chevalley involution over a field of characteristic zero. -/
-private theorem eq_of_field {k : Type u} [Field k] [CharZero k] {H : _root_.CommHopfAlgCat.{u} k}
-    [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ} {P : Pinning k H r} {θ θ' : H ≅ H}
-    (hθ : P.IsChevalleyInvolution θ) (hθ' : P.IsChevalleyInvolution θ') : θ = θ' := by
-  ext1
-  refine P.hom_ext ?_ fun α ↦ ?_
-  · simpa only [SplitMaximalTorus.comapOfIso_coordinateMap] using congrArg (·.coordinateMap)
-      (hθ.comapOfIso_torus.trans hθ'.comapOfIso_torus.symm)
-  · -- The two images of `x_α` lie in the root space of `-α`, so they differ by a scalar `c`.
-    obtain ⟨h, t⟩ := hθ.exists_isSl2Triple α
-    obtain ⟨h', t'⟩ := hθ'.exists_isSl2Triple α
-    obtain ⟨c, hc⟩ := P.torus.exists_smul_eq_of_mem_adjointWeightSpace
-      P.reductive.reductiveCommHopfAlgProperty (neg_ne_zero.mpr α.property.isPositiveRoot.ne_zero)
-      (hθ.dualCotangentMap_rootVector_mem α) (neg_ne_zero.mp t.f_ne_zero)
-      (hθ'.dualCotangentMap_rootVector_mem α)
-    -- Both `h` and `h' = c • h` act on `x_α` by `2`, so `c = 1`.
-    have hh : h' = c • h := by
-      rw [← t'.lie_e_f, ← hc, ← smul_neg, lie_smul, t.lie_e_f]
-    have h2 := t'.lie_h_e_smul k
-    rw [hh, smul_lie, t.lie_h_e_smul k, smul_smul] at h2
-    have hc1 : c = 1 := by simpa using smul_left_injective k t.e_ne_zero h2
-    rw [← hc, hc1, one_smul]
-
 variable {R : Type u} [CommRing R] [IsDomain R] [CharZero R] {H L : _root_.CommHopfAlgCat.{u} R}
   [Algebra.FiniteType R H] [Algebra.Smooth R H] [Algebra.FiniteType R L] [Algebra.Smooth R L]
   {r : ℕ} {P : Pinning R H r} {Q : Pinning R L r} {θ θ' : H ≅ H} {η : L ≅ L}
 
 /-- **Uniqueness of the Chevalley involution** of a pinned reductive group over a domain of
 characteristic zero. -/
-theorem eq (hθ : P.IsChevalleyInvolution θ) (hθ' : P.IsChevalleyInvolution θ') : θ = θ' := by
-  have hinj := FaithfulSMul.algebraMap_injective R (FractionRing R)
-  have : CharZero (FractionRing R) := charZero_of_injective_algebraMap hinj
-  have := Algebra.Smooth.flat R H
+theorem unique (hθ : P.IsChevalleyInvolution θ) (hθ' : P.IsChevalleyInvolution θ') : θ = θ' := by
   ext1
-  exact _root_.TauCeti.CommHopfAlgCat.baseChangeMap_injective_hom hinj (congrArg Iso.hom
-    ((hθ.baseChange (FractionRing R)).eq_of_field (hθ'.baseChange (FractionRing R))))
+  refine P.hom_ext ?_ fun α ↦ ?_
+  · simpa only [SplitMaximalTorus.comapOfIso_coordinateMap] using congrArg (·.coordinateMap)
+      (hθ.comapOfIso_torus.trans hθ'.comapOfIso_torus.symm)
+  · obtain ⟨h, t⟩ := hθ'.exists_isSl2Triple α
+    rw [hθ.dualCotangentMap_rootVector (.of_ne_zero two_ne_zero)
+      (neg_mem (hθ'.dualCotangentMap_mem_adjointWeightSpace_neg (P.rootVector_mem α))) t, neg_neg]
 
 /-- **A Chevalley involution is an involution**, over a domain of characteristic zero. -/
 theorem symm_eq (hθ : P.IsChevalleyInvolution θ) : θ.symm = θ :=
-  hθ.symm.eq hθ
+  hθ.symm.unique hθ
 
 /-- **Naturality of the Chevalley involution.** Over a domain of characteristic zero, an isomorphism
 that matches the pinnings of two groups up to a reparametrization of the torus intertwines their
@@ -266,13 +302,13 @@ Chevalley involutions. -/
 theorem trans_eq_trans (hθ : P.IsChevalleyInvolution θ) (hη : Q.IsChevalleyInvolution η)
     {e : H ≅ L} {φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)}
     (h : Q.comapOfIso e = P.reindex φ) : θ ≪≫ e = e ≪≫ η := by
-  have h' : e ≪≫ η ≪≫ e.symm = θ := (h ▸ hη.comapOfIso e).eq (hθ.reindex φ)
+  have h' : e ≪≫ η ≪≫ e.symm = θ := (h ▸ hη.comapOfIso e).unique (hθ.reindex φ)
   rw [← h']
   simp
 
 /-- **The Chevalley involution commutes with the pinned automorphisms**, over a domain of
 characteristic zero. -/
-theorem trans_pinnedAut (hθ : P.IsChevalleyInvolution θ) (σ : P.pinnedAut) :
+theorem trans_pinnedAut_eq_pinnedAut_trans (hθ : P.IsChevalleyInvolution θ) (σ : P.pinnedAut) :
     θ ≪≫ (σ : Aut H).asIso = (σ : Aut H).asIso ≪≫ θ :=
   hθ.trans_eq_trans hθ (P.comapOfIso_eq_reindex_characterAction σ)
 

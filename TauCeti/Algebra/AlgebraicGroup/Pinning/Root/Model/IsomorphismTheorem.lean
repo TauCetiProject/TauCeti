@@ -103,13 +103,14 @@ private theorem exists_iso :
     p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected p.torus
     (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv θ fun c ↦ by
       have h := hθ (c ∘ₗ N.characterEquiv.toLinearMap)
-      simp only [CartanRealization.Iso.refl_toLinearEquiv, LinearEquiv.refl_apply,
-        torusVector_apply] at h
-      have hc : (c ∘ₗ N.characterEquiv.toLinearMap) ∘ₗ N.characterEquiv.symm.toLinearMap = c := by
-        ext; simp
-      rw [hc] at h
-      rw [h]
-      congr 1
+      rw [torusVector_comp_characterEquiv, CartanRealization.Iso.refl_toLinearEquiv,
+        LinearEquiv.refl_apply, torusVector_apply] at h
+      have hc : (c ∘ₗ N.characterEquiv.toLinearMap) ∘ₗ M.characterEquiv.symm.toLinearMap =
+          c ∘ₗ (M.characterEquiv.symm.trans
+            N.characterEquiv).toAddEquiv.toIntLinearEquiv.toLinearMap := by
+        ext
+        simp
+      rw [h, hc]
   exact ⟨e, he, fun i ↦ (he' _).trans (by simpa using hθ' i)⟩
 
 /-- The existence part of the isomorphism theorem, for two models of the same based root datum. -/

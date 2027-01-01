@@ -59,23 +59,20 @@ theorem existsUnique_isChevalleyInvolution (M : p.torus.RootModel p.borel b) :
   obtain ⟨e, ⟨he, he'⟩, -⟩ := p.torus.existsUnique_iso_dualCotangentMap_eq hp
     hp.geometricallyConnected p.torus (.neg _) θ fun c ↦ by
       have h := hT (c ∘ₗ M.characterEquiv.toLinearMap)
-      rw [LinearMap.neg_apply, ← map_neg] at h
-      simp only [CartanRealization.Iso.refl_toLinearEquiv, LinearEquiv.refl_apply,
-        torusVector_apply] at h
-      convert h using 2 <;> congr 1 <;> ext <;> simp
+      rw [CartanRealization.Iso.refl_toLinearEquiv, LinearEquiv.refl_apply, LinearMap.neg_apply,
+        torusVector_comp_characterEquiv, ← map_neg] at h
+      have hc : c ∘ₗ (AddEquiv.neg _).toIntLinearEquiv.toLinearMap = -c := by
+        ext
+        simp
+      rw [h, hc]
   have key : p.IsChevalleyInvolution e := ⟨he, fun ⟨α, hα⟩ ↦ by
     obtain ⟨i, hi, rfl⟩ := (M.isSimpleRoot_iff α).mp hα
     have hy : -Derivation.dualCotangentMap e.hom.hom (M.simpleRootVector ⟨i, hi⟩) = F ⟨i, hi⟩ := by
       simp [he', hE]
     rw [← M.simpleRootVector_eq_rootVector ⟨i, hi⟩, hy]
-    refine ⟨M.torusVector ((b.cartanRealization k).coroot ⟨i, hi⟩), ?_,
-      hF.lie_positive_negative_self _, ?_, ?_⟩
-    · rw [ne_eq, map_eq_zero_iff _ hF.injective]
-      exact (b.cartanRealization k).coroot_linearIndependent.ne_zero _
-    · rw [hF.lie_cartan_positive]
-      simp [two_smul]
-    · rw [hF.lie_cartan_negative]
-      simp [two_smul]⟩
-  exact ⟨e, key, fun e' h ↦ h.eq key⟩
+    refine ⟨_, hF.isSerreSystem.isSl2Triple (by simp) ?_⟩
+    rw [ne_eq, map_eq_zero_iff _ hF.injective]
+    exact (b.cartanRealization k).coroot_linearIndependent.ne_zero _⟩
+  exact ⟨e, key, fun e' h ↦ h.unique key⟩
 
 end TauCeti.SplitMaximalTorus.RootModel

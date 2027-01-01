@@ -286,17 +286,10 @@ theorem existsUnique_iso_dualCotangentMap_eq [Algebra.FiniteType k H]
     refine LieHom.ext fun d ↦ ?_
     obtain ⟨c, rfl⟩ := (DiagonalizableGroup.tangentLinearEquiv k
       (ULift.{u} (Fin r) →₀ ℤ) k).symm.surjective d
-    have hφ : (T'.reindex φ).coordinateMap.hom = (MonoidAlgebra.mapDomainBialgHom k
-        (AddMonoidHom.toMultiplicative φ.toAddMonoidHom)).comp T'.coordinateMap.hom := by
-      rw [reindex_coordinateMap, CommHopfAlgCat.hom_comp,
-        SplitTorus.hom_characterCoordinateRingIso_hom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
-      -- Both sides are `mapDomainBialgHom` of the homomorphism underlying `φ`.
-      rfl
-    rw [LieHom.comp_apply, derivationCompLieHom_apply, derivationCompLieHom_apply, hφ,
+    rw [LieHom.comp_apply, derivationCompLieHom_apply, derivationCompLieHom_apply,
+      reindex_coordinateMap, CommHopfAlgCat.hom_comp, SplitTorus.hom_characterCoordinateRingIso_hom,
       ← BialgHom.cotangentLinearEquiv_tangentVector, ← BialgHom.cotangentLinearEquiv_tangentVector,
-      hΘ, hθ, BialgHom.tangentVector_mapDomainBialgHom_comp]
-    -- Both sides compose `c` with the additive homomorphism underlying `φ`.
-    rfl
+      hΘ, hθ, BialgHom.tangentVector_domCongrBialgEquiv_comp]
   have hiff (e : H ≅ K) : (T.comapOfIso e = T'.reindex φ ∧
       ∀ x, Derivation.dualCotangentMap e.hom.hom x = θ x) ↔
       derivationCompLieHom (B := k) e.hom.hom = Θ.toLieHom ∧

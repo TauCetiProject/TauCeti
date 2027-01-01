@@ -82,6 +82,14 @@ theorem torusVector_apply (v : X →ₗ[ℤ] R) :
     LinearMap.ext fun _ ↦ LinearEquiv.congrLeft_apply_apply ..
   rw [torusVector, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h]
 
+/-- The tangent vector of the torus that differentiates the characters by `c` is `M.torusVector v`
+for the composite `v` of `c` with the identification of weights and characters. -/
+@[simp]
+theorem torusVector_comp_characterEquiv (c : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) :
+    M.torusVector (c ∘ₗ M.characterEquiv.toLinearMap) =
+      BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom c := by
+  rw [torusVector_apply, LinearMap.comp_assoc, LinearEquiv.comp_symm, LinearMap.comp_id]
+
 /-- The vector `M.torusVector v` of `Lie T` determines the additive map `v` of derivatives of the
 weights. -/
 theorem torusVector_injective : Function.Injective M.torusVector :=
