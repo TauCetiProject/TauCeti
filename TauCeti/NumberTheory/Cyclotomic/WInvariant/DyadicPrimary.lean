@@ -273,9 +273,9 @@ theorem natCard_primary_two_of_irreducible_cyclotomic [∀ n, HasEnoughRootsOfUn
 
 /-- **The dyadic part of `w_i(F)` when `F` contains a square root of `-2`.** Let `Φ₁₆` be
 irreducible over `k`, for instance `k = ℚ` or `k = ℚ_2`, and let `F` be an extension of `k` of
-degree less than `4` in which `-2` is a square. For `i ≠ 0`, the `2`-primary part of `W_i(F)` has order `2` if `i` is
-odd, and `2 ^ (2 + v₂(i))` if `i` is even. These are the orders for `k`, although `F(μ₄)` contains
-the eighth roots of unity, because `F` is not exceptional. -/
+degree less than `4` in which `-2` is a square. For `i ≠ 0`, the `2`-primary part of `W_i(F)` has
+order `2` if `i` is odd, and `2 ^ (2 + v₂(i))` if `i` is even. These are the orders for `k`,
+although `F(μ₄)` contains the eighth roots of unity, because `F` is not exceptional. -/
 theorem natCard_primary_two_of_irreducible_cyclotomic_of_isSquare_neg_two {k : Type*} [Field k]
     [Algebra k F] [FiniteDimensional k F] [∀ n, HasEnoughRootsOfUnity K (2 ^ n)]
     (h : Irreducible (cyclotomic (2 ^ 4) k)) (hF : Module.finrank k F < 4)

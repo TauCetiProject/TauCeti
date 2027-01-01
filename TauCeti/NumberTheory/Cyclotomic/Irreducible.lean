@@ -43,8 +43,9 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
 * `IsCyclotomicExtension.isSquare_neg_one`: `-1` is a square in a fourth cyclotomic extension.
 * `IsCyclotomicExtension.exists_isPrimitiveRoot_eight`: if `2` or `-2` is a square in `A`, a fourth
   cyclotomic extension of `A` that is a field contains a primitive eighth root of unity.
-* `IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt`: if `Φ_n` is irreducible
-  over `K` and `[F : K] * φ(m) < φ(n)`, then `F(μ_m)` contains no primitive `n`-th root of unity.
+* `IsPrimitiveRoot.totient_le_finrank_mul_totient`: if `Φ_n` is irreducible over `K` and `F(μ_m)`
+  contains a primitive `n`-th root of unity, then `φ(n) ≤ [F : K] * φ(m)`;
+  `IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt` is the contrapositive.
 * `IsCyclotomicExtension.finrank_eq_one_iff_exists_isPrimitiveRoot`: an `n`-th cyclotomic
   extension of `F` has degree `1` if and only if `F` contains a primitive `n`-th root of unity.
 * `IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub`: a `p ^ ν`-th cyclotomic extension of a
@@ -268,14 +269,13 @@ theorem exists_isPrimitiveRoot_eight {A : Type*} (B : Type*) [CommRing A] [Field
     h.imp (fun h ↦ by simpa only [map_ofNat] using h.map (algebraMap A B))
       (fun h ↦ by simpa only [map_neg, map_ofNat] using h.map (algebraMap A B))
 
-/-- Let `F / K` be a finite extension and `Φ_n` irreducible over `K`. If `[F : K] * φ(m) < φ(n)`, an
-`m`-th cyclotomic extension of `F` contains no primitive `n`-th root of unity, as these have degree
-`φ(n)` over `K`. -/
-theorem not_isPrimitiveRoot_of_finrank_mul_totient_lt {K F : Type*} [Field K] [Field F]
-    [Algebra K F] [FiniteDimensional K F] {m n : ℕ} [NeZero m]
-    (hirr : Irreducible (cyclotomic n K)) (h : Module.finrank K F * m.totient < n.totient)
-    (E : Type*) [Field E] [Algebra F E] [IsCyclotomicExtension {m} F E] (ξ : E) :
-    ¬ IsPrimitiveRoot ξ n := fun hξ ↦ by
+/-- Let `F / K` be a finite extension and `Φ_n` irreducible over `K`. If an `m`-th cyclotomic
+extension of `F` contains a primitive `n`-th root of unity, then `φ(n) ≤ [F : K] * φ(m)`: such a
+root has degree `φ(n)` over `K`. -/
+theorem _root_.IsPrimitiveRoot.totient_le_finrank_mul_totient {K F E : Type*} [Field K] [Field F]
+    [Field E] [Algebra K F] [FiniteDimensional K F] [Algebra F E] {m n : ℕ} [NeZero m]
+    [IsCyclotomicExtension {m} F E] {ξ : E} (hξ : IsPrimitiveRoot ξ n)
+    (hirr : Irreducible (cyclotomic n K)) : n.totient ≤ Module.finrank K F * m.totient := by
   let _ : Algebra K E := ((algebraMap F E).comp (algebraMap K F)).toAlgebra
   have : IsScalarTower K F E := .of_algebraMap_eq' rfl
   have : FiniteDimensional F E := finiteDimensional {m} F E
@@ -284,7 +284,16 @@ theorem not_isPrimitiveRoot_of_finrank_mul_totient_lt {K F : Type*} [Field K] [F
     simpa only [Nat.lcm_self] using
       hξ.lcm_totient_le_finrank hξ (by simpa only [Nat.lcm_self] using hirr)
   rw [← Module.finrank_mul_finrank K F E] at hle
-  exact (hle.trans (Nat.mul_le_mul_left _ (finrank_le_totient F E))).not_gt h
+  exact hle.trans (Nat.mul_le_mul_left _ (finrank_le_totient F E))
+
+/-- Let `F / K` be a finite extension and `Φ_n` irreducible over `K`. If `[F : K] * φ(m) < φ(n)`, an
+`m`-th cyclotomic extension of `F` contains no primitive `n`-th root of unity. -/
+theorem not_isPrimitiveRoot_of_finrank_mul_totient_lt {K F : Type*} [Field K] [Field F]
+    [Algebra K F] [FiniteDimensional K F] {m n : ℕ} [NeZero m]
+    (hirr : Irreducible (cyclotomic n K)) (h : Module.finrank K F * m.totient < n.totient)
+    (E : Type*) [Field E] [Algebra F E] [IsCyclotomicExtension {m} F E] (ξ : E) :
+    ¬ IsPrimitiveRoot ξ n :=
+  fun hξ ↦ (hξ.totient_le_finrank_mul_totient hirr).not_gt h
 
 /-- The fourth roots of unity lie in `F` exactly when `-1` is a square there: a fourth cyclotomic
 extension of `F` has degree `1` exactly when `-1` is a square in `F`. -/
