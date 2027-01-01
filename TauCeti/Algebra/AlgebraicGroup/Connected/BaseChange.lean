@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.TensorProduct.CommonOverfield
 import TauCeti.RingTheory.Idempotents.Connected.Geometric
+import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -47,6 +48,8 @@ two scalar extensions, after which connectedness descends along an injective map
   equivalent before and after extension of the base field.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_baseChange`: geometric
   connectedness can be tested over any single algebraically closed extension.
+* `TauCeti.connectedSpace_primeSpectrum_tensorProduct_of_isScalarTower`: for an affine group over a
+  ring, connectedness of a fibre is preserved by extension of the field.
 
 ## References
 
@@ -145,5 +148,16 @@ theorem geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_baseChange
       (CommHopfAlgCat.baseChange (K := K) H)).trans
       (PrimeSpectrum.homeomorphOfRingEquiv
         (H.baseChangeAlgEquiv (K := K)).toRingEquiv).connectedSpace_iff)
+
+/-- **Connectedness of a fibre is preserved by extension of the field.** Let `H` be a commutative
+Hopf algebra over a commutative ring `R`, and let `K → L` be a homomorphism of fields over `R`. If
+the spectrum of `K ⊗[R] H` is connected, then so is that of `L ⊗[R] H`. -/
+theorem connectedSpace_primeSpectrum_tensorProduct_of_isScalarTower (R K L H : Type*) [CommRing R]
+    [Field K] [Field L] [Algebra R K] [Algebra R L] [Algebra K L] [IsScalarTower R K L]
+    [CommRing H] [HopfAlgebra R H] [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))] :
+    ConnectedSpace (PrimeSpectrum (L ⊗[R] H)) :=
+  PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mp
+    ((geometricallyConnectedCommHopfAlgProperty.of_connectedSpace K
+      (.of K (K ⊗[R] H))).baseChange K L _).connectedSpace
 
 end TauCeti
