@@ -204,8 +204,6 @@ theorem
     hp hp' hℓ hOpen hU hu (fun n ↦ (hreg n).hasWeakMFDerivOn hℓ' (hOpen n)) hJt hνt hImage ?_
   intro x W hWc hWq
   let q := chartAt ℂ x
-  have : IsContinuousRiemannianBundle ℂ (fun z : ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ω)
   obtain ⟨c, hc⟩ := hBound x _ hWc hWq
   have hQ : IsCompact (q.symm '' closure (W : Set ℂ)) :=
     hWc.image_of_continuousOn (q.continuousOn_symm.mono hWq)

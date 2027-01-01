@@ -221,6 +221,28 @@ theorem eventually_norm_extChartAt_commutatorElement_sub_le (hn : minSmoothness 
   -- The approximation bound coerces the nonnegative constant ⟨c, hc.le⟩ back to ℝ.
   simpa using! h (a, b) hab (a, e 1) ha
 
+include I in
+/-- Arbitrarily small neighbourhoods of the identity are closed under commutators. -/
+theorem exists_mem_nhds_one_forall_commutatorElement_mem (hn : minSmoothness 𝕜 1 ≤ n) {U : Set G}
+    (hU : U ∈ 𝓝 (1 : G)) :
+    ∃ V ∈ 𝓝 (1 : G), V ⊆ U ∧ ∀ x ∈ V, ∀ y ∈ V, ⁅x, y⁆ ∈ V := by
+  obtain ⟨r, hr, hcomm⟩ := Metric.eventually_nhds_iff_ball.1
+    (eventually_norm_extChartAt_commutatorElement_sub_le I G hn one_pos)
+  obtain ⟨s, hs, hsU⟩ := Metric.mem_nhds_iff.1 (extChartAt_preimage_mem_nhds (I := I) hU)
+  have ht : 0 < min r s := lt_min hr hs
+  refine ⟨{g | g ∈ (e).source ∧ e g ∈ ball (e 1) (min r s)}, ?_, fun g ⟨hg, hgr⟩ ↦ ?_, ?_⟩
+  · exact inter_mem (extChartAt_source_mem_nhds (I := I) (1 : G))
+      ((continuousAt_extChartAt (I := I) (1 : G)).preimage_mem_nhds (ball_mem_nhds _ ht))
+  · simpa only [mem_preimage, (e).left_inv hg] using
+      hsU (ball_subset_ball (min_le_right r s) hgr)
+  · rintro x ⟨hx, hxr⟩ y ⟨hy, hyr⟩
+    have h := hcomm (e x, e y) (by
+      rw [← ball_prod_same]
+      exact mk_mem_prod (ball_subset_ball (min_le_left r s) hxr)
+        (ball_subset_ball (min_le_left r s) hyr))
+    simp only [(e).left_inv hx, (e).left_inv hy, one_mul] at h
+    exact ⟨h.1, mem_ball_iff_norm.2 (h.2.trans_lt (mem_ball_iff_norm.1 hyr))⟩
+
 /-- The commutators of elements of a small chart ball lie in the ball scaled by
 any prescribed positive factor. -/
 theorem eventually_commutatorElement_mem_extChartAt_symm_closedBall

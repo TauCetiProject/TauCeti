@@ -26,6 +26,7 @@ Over a nontrivial commutative ring, the strong rank condition gives
 
 * `TauCeti.finrank_sl`: `sl n R` has rank `(card n) ^ 2 - 1`.
 * `TauCeti.finrank_sl_add_one`: the untruncated form, for a nonempty index type.
+* `TauCeti.natCast_finrank_sl`: the formula `(card n) ^ 2 - 1` in a ring, for a nonempty index type.
 * `TauCeti.finrank_inf_sl_add_one`: over a field in which the size of the matrices is nonzero, a
   subspace of matrices containing the identity meets `sl n K` in codimension one.
 * `TauCeti.finrank_ker_ad_sl_add_one`: applied to a centralizer, the centralizer of `x` in
@@ -173,6 +174,12 @@ theorem finrank_sl_add_one :
   have hpos : 1 ≤ Fintype.card n ^ 2 := Nat.one_le_pow _ _ Fintype.card_pos
   rw [finrank_sl]
   omega
+
+/-- The rank of `sl n R` as an element of a ring `S`: the formula `(card n) ^ 2 - 1`, with the
+subtraction of `S`. -/
+theorem natCast_finrank_sl (S : Type*) [Ring S] :
+    (finrank R (SpecialLinear.sl n R) : S) = (Fintype.card n : S) ^ 2 - 1 :=
+  eq_sub_of_add_eq (by exact_mod_cast congrArg (Nat.cast (R := S)) (finrank_sl_add_one R n))
 
 end Finrank
 

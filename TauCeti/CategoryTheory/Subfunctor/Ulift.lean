@@ -13,7 +13,8 @@ public import TauCeti.CategoryTheory.Subfunctor.Basic
 
 A subfunctor `U` of `V : C ⥤ Type s` gives a subfunctor `CategoryTheory.Subfunctor.ulift U` of
 `V ⋙ uliftFunctor`, whose sections are those with `down` in `U`. Raising preserves and reflects
-the order (`CategoryTheory.Subfunctor.ulift_le_ulift_iff`, `CategoryTheory.Subfunctor.ulift_mono`)
+the order (`CategoryTheory.Subfunctor.ulift_le_ulift_iff`, `CategoryTheory.Subfunctor.ulift_mono`),
+gives every subfunctor of `V ⋙ uliftFunctor` (`CategoryTheory.Subfunctor.ulift_surjective`),
 and commutes with intersections, unions, ranges and preimages
 (`CategoryTheory.Subfunctor.ulift_inf`, `CategoryTheory.Subfunctor.ulift_sup`,
 `CategoryTheory.Subfunctor.ulift_range`, `CategoryTheory.Subfunctor.ulift_preimage`). The functor
@@ -48,6 +49,16 @@ lemma ulift_le_ulift_iff {U U' : Subfunctor V} : U.ulift.{w} ≤ U'.ulift.{w} �
 /-- Raising subfunctors is monotone. -/
 lemma ulift_mono {U U' : Subfunctor V} (h : U ≤ U') : U.ulift.{w} ≤ U'.ulift :=
   fun c x hx ↦ (U'.mem_ulift_obj_iff x).2 (h c ((U.mem_ulift_obj_iff x).1 hx))
+
+/-- Every subfunctor of `V ⋙ uliftFunctor` is raised from a subfunctor of `V`. -/
+lemma ulift_surjective : Function.Surjective (ulift.{w} (V := V)) := by
+  intro G
+  -- By definition `V ⋙ uliftFunctor` sends `f` to the map `ULift.up x ↦ ULift.up (V.map f x)`, so
+  -- the sections `x` with `ULift.up x` in `G` form a subfunctor of `V`.
+  let U : Subfunctor V :=
+    { obj c := {x | ULift.up x ∈ G.obj c}
+      map f _ hx := G.map f hx }
+  exact ⟨U, Subfunctor.ext (funext fun c ↦ Set.ext fun x ↦ U.mem_ulift_obj_iff x)⟩
 
 /-- Raising commutes with intersections of subfunctors. -/
 @[simp]
