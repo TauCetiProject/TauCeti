@@ -37,8 +37,12 @@ characteristic functions of the convergent row sums.
 ## Main results
 
 * `TauCeti.companionCompoundPoisson`: the companion compound Poisson law of a finite family of laws.
-* `TauCeti.tendsto_prod_charFun_sub_charFun_companionCompoundPoisson`: asymptotic equivalence of
-  an infinitesimal array with its companion laws (Kallenberg, Proposition 7.11).
+* `TauCeti.tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_dispersion_le`:
+  asymptotic equivalence of an infinitesimal array with bounded total dispersion and its companion
+  laws (Kallenberg, Proposition 7.11).
+* `TauCeti.tendsto_prod_charFun_sub_charFun_companionCompoundPoisson`: the case of convergent row
+  sums, whose total dispersion is eventually bounded
+  (`TauCeti.exists_eventually_sum_dispersion_le`).
 * `TauCeti.isInfinitelyDivisible_of_tendstoInDistribution`: Khintchine's theorem.
 
 ## References
@@ -70,8 +74,12 @@ theorem clippedMean_def (μ : Measure ℝ) :
     clippedMean μ = ∫ x, clipUnit x ∂μ := (rfl)
 
 /-- The bounded second moment of the difference of two independent samples of `μ`. -/
-private def dispersion (μ : Measure ℝ) : ℝ :=
+def dispersion (μ : Measure ℝ) : ℝ :=
   ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ
+
+/-- Unfolding `dispersion`. -/
+theorem dispersion_def (μ : Measure ℝ) :
+    dispersion μ = ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ := (rfl)
 
 /-- Clipping to `[-1, 1]` is integrable against a finite measure. -/
 theorem integrable_clipUnit {μ : Measure ℝ} [IsFiniteMeasure μ] :
@@ -79,11 +87,18 @@ theorem integrable_clipUnit {μ : Measure ℝ} [IsFiniteMeasure μ] :
   Integrable.of_bound continuous_clipUnit.aestronglyMeasurable 1 <| .of_forall fun x ↦ by
     simpa [Real.norm_eq_abs] using abs_le.2 (clipUnit_mem_Icc x)
 
+/-- Clipping the translate `y - c` to `[-1, 1]` is integrable against a finite measure. -/
+theorem integrable_clipUnit_sub_const {μ : Measure ℝ} [IsFiniteMeasure μ] (c : ℝ) :
+    Integrable (fun y : ℝ ↦ clipUnit (y - c)) μ :=
+  Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun y ↦ by
+    simpa [Real.norm_eq_abs] using abs_le.2 (clipUnit_mem_Icc (y - c))
+
 private theorem integrable_inner_dispersion {μ : Measure ℝ} [IsProbabilityMeasure μ] :
     Integrable (fun y : ℝ ↦ ∫ x, min 1 ((x - y) ^ 2) ∂μ) μ :=
   integrable_prod_min_one_sq_sub.integral_prod_right
 
-private theorem dispersion_nonneg (μ : Measure ℝ) : 0 ≤ dispersion μ :=
+/-- The dispersion is nonnegative. -/
+theorem dispersion_nonneg (μ : Measure ℝ) : 0 ≤ dispersion μ :=
   integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
 
 /-- The clipped mean of a probability measure is at most `ε` plus the mass outside `[-ε, ε]`. -/
@@ -221,9 +236,7 @@ private theorem charFun_map_sub_center_sub_one {μ : Measure ℝ} [IsProbability
     Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun y ↦ by
       have : (t : ℂ) * ((y : ℂ) - (c : ℂ)) = ((t * (y - c) : ℝ) : ℂ) := by push_cast; ring
       rw [this, Complex.norm_exp_ofReal_mul_I]
-  have hic : Integrable (fun y : ℝ ↦ clipUnit (y - c)) μ :=
-    Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun y ↦ by
-      simpa [Real.norm_eq_abs] using (abs_le.2 (clipUnit_mem_Icc (y - c)))
+  have hic : Integrable (fun y : ℝ ↦ clipUnit (y - c)) μ := integrable_clipUnit_sub_const c
   have hchar : charFun (μ.map fun x ↦ x - c) t =
       ∫ y, Complex.exp (t * (y - c) * Complex.I) ∂μ := by
     rw [charFun_apply_real, integral_map (by fun_prop) (by fun_prop)]
@@ -262,9 +275,6 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
   set c := clippedMean μ
   set B := t ^ 2 / 2 + 2 + |t|
   have hB : 0 ≤ B := by dsimp [B]; positivity
-  have hsq := sq_clip_sub_center_le (μ := μ)
-  have hquad := min_one_sq_sub_center_le (μ := μ) hp
-  have hlin := abs_clip_sub_center_le (μ := μ) hp hc
   let g : ℝ → ℂ := fun y ↦
     Complex.exp (t * (y - c) * Complex.I) - 1 - (t : ℂ) * (clipUnit (y - c) : ℂ) * Complex.I
   have hg (y : ℝ) : ‖g y‖ ≤ B * min 1 ((y - c) ^ 2) := by
@@ -273,9 +283,7 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
     refine (le_of_eq ?_).trans (h.trans (le_of_eq ?_))
     · simp only [g, Complex.ofReal_sub]
     · dsimp only [B]; ring
-  have hic : Integrable (fun y : ℝ ↦ clipUnit (y - c)) μ :=
-    Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun y ↦ by
-      simpa [Real.norm_eq_abs] using (abs_le.2 (clipUnit_mem_Icc (y - c)))
+  have hic : Integrable (fun y : ℝ ↦ clipUnit (y - c)) μ := integrable_clipUnit_sub_const c
   have hil : Integrable (fun y : ℝ ↦ clipUnit (y - c) - clipUnit y + c) μ :=
     (hic.sub integrable_clipUnit).add (integrable_const _)
   have hig : Integrable g μ := by
@@ -287,7 +295,7 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
   have hQ : ∫ y, min 1 ((y - c) ^ 2) ∂μ ≤ 36 * dispersion μ := by
     have hpt (y : ℝ) : min 1 ((y - c) ^ 2) ≤
         36 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
-      linarith [hquad y, hsq y]
+      linarith [min_one_sq_sub_center_le (μ := μ) hp y, sq_clip_sub_center_le (μ := μ) y]
     have := integral_mono (integrable_min_one_sq_sub (μ := μ) c)
       (hinner.const_mul 36) hpt
     rwa [integral_const_mul] at this
@@ -298,7 +306,7 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
     exact mul_le_mul_of_nonneg_left hQ hB
   have hL : |∫ y, clipUnit (y - c) - clipUnit y + c ∂μ| ≤ 64 * dispersion μ := by
     refine abs_integral_le_integral_abs.trans ?_
-    have := integral_mono hil.abs (hinner.const_mul 64) hlin
+    have := integral_mono hil.abs (hinner.const_mul 64) (abs_clip_sub_center_le hp hc)
     rwa [integral_const_mul] at this
   rw [charFun_map_sub_center_sub_one (μ := μ) t]
   refine (norm_add_le _ _).trans ?_
@@ -393,7 +401,7 @@ theorem charFun_companionCompoundPoisson {ι : Type*} [Fintype ι] (ρ : ι → 
   rw [Finset.prod_mul_distrib, ← Complex.exp_sum, ← Complex.exp_sum]
   have hshift : ((inner ℝ b t : ℝ) : ℂ) * Complex.I =
       ∑ i, (t : ℂ) * (clippedMean (ρ i) : ℂ) * Complex.I := by
-    have hinner : inner ℝ b t = t * b := (RCLike.inner_apply b t).trans (by rw [conj_trivial])
+    have hinner : inner ℝ b t = t * b := (Real.inner_apply b t).trans (mul_comm _ _)
     rw [hinner]
     simp only [b, Complex.ofReal_mul, Complex.ofReal_sum, Finset.mul_sum, Finset.sum_mul]
   rw [hshift]
@@ -410,8 +418,13 @@ private theorem norm_prod_charFun_sub_companion_le {ι : Type*} [Fintype ι] (ρ
   have he (i : ι) : ‖Complex.exp (t * clippedMean (ρ i) * Complex.I)‖ = 1 := by
     rw [← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I]
   have hz (i : ι) : charFun (ρ i) t = Complex.exp (t * clippedMean (ρ i) * Complex.I) *
-      charFun ((ρ i).map fun x ↦ x - clippedMean (ρ i)) t :=
-    charFun_eq_exp_mul_charFun_map_sub_const _ _ t
+      charFun ((ρ i).map fun x ↦ x - clippedMean (ρ i)) t := by
+    simp only [sub_eq_add_neg]
+    rw [← (ρ i).charFun_mul_exp_neg_eq_charFun_map_add_const (clippedMean (ρ i)) t,
+      mul_left_comm, ← Complex.exp_add]
+    rw [show (t : ℂ) * clippedMean (ρ i) * Complex.I +
+        -((t : ℂ) * clippedMean (ρ i)) * Complex.I = 0 by ring,
+      Complex.exp_zero, mul_one]
   rw [Finset.prod_congr rfl fun i _ ↦ hz i, Finset.prod_mul_distrib, Finset.prod_mul_distrib,
     ← mul_sub, norm_mul, norm_prod]
   simp only [he, Finset.prod_const_one, one_mul]
@@ -451,7 +464,9 @@ private theorem sum_dispersion_le_of_prod_charFun {ι : Type*} [Fintype ι]
         norm_num
         ring
 
-private theorem exists_eventually_sum_dispersion_le
+/-- If independent row sums converge in distribution, the sums of the dispersions of the rows
+are eventually bounded. -/
+theorem exists_eventually_sum_dispersion_le
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
     {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
     {X : ∀ n, Fin (m n) → Ω n → ℝ}
@@ -502,25 +517,6 @@ private theorem exists_eventually_sum_dispersion_le
     linarith
   exact ⟨28 * r⁻¹ ^ 2, by positivity, hdisp⟩
 
-private theorem eventually_measureReal_abs_gt_le
-    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
-    {μ : ∀ n, Measure (Ω n)}
-    {X : ∀ n, Fin (m n) → Ω n → ℝ}
-    (hX : ∀ n j, AEMeasurable (X n j) (μ n))
-    (hinf : IsInfinitesimalArray μ X) {ε η : ℝ} (hε : 0 < ε) (hη : 0 < η) :
-    ∀ᶠ n in atTop, ∀ j, ((μ n).map (X n j)).real {x | ε < |x|} ≤ η := by
-  have ht := (isInfinitesimalArray_iff.1 hinf) ε hε
-  have hev := ht.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hη))
-  filter_upwards [hev] with n hn j
-  have hle : ((μ n).map (X n j)) {x | ε < |x|} ≤ ⨆ k, μ n {ω | ε < ‖X n k ω‖} := by
-    rw [Measure.map_apply_of_aemeasurable (hX n j)
-      (measurableSet_lt measurable_const continuous_abs.measurable)]
-    simpa only [Set.preimage_ofPred_eq, Real.norm_eq_abs] using
-      le_iSup (fun k ↦ μ n {ω | ε < ‖X n k ω‖}) j
-  have := ENNReal.toReal_mono ENNReal.ofReal_ne_top (hle.trans hn.le)
-  rw [ENNReal.toReal_ofReal hη.le] at this
-  exact this
-
 private theorem eventually_centered_charFun_bounds
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
     {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
@@ -540,9 +536,9 @@ private theorem eventually_centered_charFun_bounds
   have hε : 0 < ε := lt_min (by norm_num) (by positivity)
   have hchar := (isInfinitesimalArray_iff_charFun hX).1 hinf t
   have hche := hchar.eventually (Iio_mem_nhds (show (0 : ℝ) < η / 2 by positivity))
-  filter_upwards [eventually_measureReal_abs_gt_le (ε := 1 / 4) (η := min ε (1 / 2)) hX hinf
-      (by norm_num)
-    (lt_min hε (by norm_num)), eventually_measureReal_abs_gt_le hX hinf hε hε,
+  filter_upwards [hinf.eventually_measureReal_map_abs_gt_le (ε := 1 / 4)
+      (η := min ε (1 / 2)) hX (by norm_num) (lt_min hε (by norm_num)),
+    hinf.eventually_measureReal_map_abs_gt_le hX hε hε,
     hche] with n ht1 ht2 htc
   have hsmall (j : Fin (m n)) : ‖z n j - 1‖ ≤ η := by
     have hcen : |clippedMean (ρ n j)| ≤ ε + ε :=
@@ -569,12 +565,17 @@ private theorem eventually_centered_charFun_bounds
   intro j
   exact ⟨hsmall j, hbound j⟩
 
-private theorem tendsto_prod_charFun_sub_companion_of_dispersion
+/-- **Kallenberg's companion laws under bounded dispersion** (Kallenberg, Proposition 7.11). Let
+`X n j`, `j < m n`, be an infinitesimal triangular array of almost everywhere measurable real random
+variables whose rows have eventually bounded total dispersion. Then for every `t`, the product of
+the characteristic functions of row `n` at `t` differs from the characteristic function of its
+companion compound Poisson law by an amount tending to `0`. This form does not assume that the row
+sums converge. -/
+theorem tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_dispersion_le
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
     {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
     {X : ∀ n, Fin (m n) → Ω n → ℝ}
-    (hX : ∀ n j, AEMeasurable (X n j) (μ n))
-    (hinf : IsInfinitesimalArray μ X) {D : ℝ} (hD : 0 ≤ D)
+    (hX : ∀ n j, AEMeasurable (X n j) (μ n)) (hinf : IsInfinitesimalArray μ X) {D : ℝ}
     (hdisp : ∀ᶠ n in atTop, ∑ j, dispersion ((μ n).map (X n j)) ≤ D) (t : ℝ) :
     Tendsto (fun n ↦ (∏ j, charFun ((μ n).map (X n j)) t) -
       charFun (companionCompoundPoisson fun j ↦ (μ n).map (X n j)) t) atTop (𝓝 0) := by
@@ -591,6 +592,8 @@ private theorem tendsto_prod_charFun_sub_companion_of_dispersion
   rw [Metric.tendsto_atTop]
   intro η hη
   rw [← eventually_atTop]
+  have hD : 0 ≤ D := hdisp.exists.elim fun n hn ↦
+    (Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦ dispersion_nonneg (ρ n j)).trans hn
   let η' : ℝ := η / (2 * (B * D + 1) + 1)
   have hη' : 0 < η' := by dsimp [η']; positivity
   have hb := eventually_centered_charFun_bounds hX hinf t hη'
@@ -636,8 +639,9 @@ theorem tendsto_prod_charFun_sub_charFun_companionCompoundPoisson
     (h : TendstoInDistribution (fun n ω ↦ ∑ j, X n j ω) atTop Z μ μ') (t : ℝ) :
     Tendsto (fun n ↦ (∏ j, charFun ((μ n).map (X n j)) t) -
       charFun (companionCompoundPoisson fun j ↦ (μ n).map (X n j)) t) atTop (𝓝 0) := by
-  obtain ⟨D, hD, hdisp⟩ := exists_eventually_sum_dispersion_le hX hindep h
-  exact tendsto_prod_charFun_sub_companion_of_dispersion hX hinf hD hdisp t
+  obtain ⟨D, -, hdisp⟩ := exists_eventually_sum_dispersion_le hX hindep h
+  exact tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_dispersion_le
+    hX hinf hdisp t
 
 /-! ### Khintchine's theorem -/
 

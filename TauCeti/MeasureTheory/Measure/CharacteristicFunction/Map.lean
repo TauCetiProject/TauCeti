@@ -58,19 +58,6 @@ theorem _root_.AEMeasurable.charFun_map_sub_const [BorelSpace E] {Ω : Type*} [M
   rw [h, charFun_map_add_const, mul_comm]
   simp
 
-/-- A law on `ℝ` and its translate by `-c`:
-`charFun μ t = exp (i t c) * charFun (μ.map (· - c)) t`. -/
-theorem charFun_eq_exp_mul_charFun_map_sub_const (μ : Measure ℝ) (c t : ℝ) :
-    charFun μ t = Complex.exp (t * c * Complex.I) * charFun (μ.map fun x ↦ x - c) t := by
-  have hs := (aemeasurable_id (μ := μ)).charFun_map_sub_const c t
-  simp only [id_eq, Measure.map_id] at hs
-  have hin : inner ℝ c t = t * c := (RCLike.inner_apply c t).trans (by rw [conj_trivial])
-  rw [hs, hin, ← mul_assoc, ← Complex.exp_add]
-  have h0 : (t : ℂ) * c * Complex.I + -(((t * c : ℝ) : ℂ) * Complex.I) = 0 := by
-    push_cast
-    ring
-  rw [h0, Complex.exp_zero, one_mul]
-
 /-- Translating a law on `ℝ` by `-c` moves its characteristic function at `t` away from `1` by at
 most `|t| * |c|`. -/
 theorem norm_charFun_map_sub_const_sub_one_le {μ : Measure ℝ} (c t : ℝ) :
@@ -88,7 +75,7 @@ theorem norm_charFun_map_sub_const_sub_one_le {μ : Measure ℝ} (c t : ℝ) :
       congr 1
       rw [Complex.ofReal_neg]
       ring
-    have hin : inner ℝ c t = t * c := (RCLike.inner_apply c t).trans (by rw [conj_trivial])
+    have hin : inner ℝ c t = t * c := (Real.inner_apply c t).trans (mul_comm _ _)
     rw [hEI]
     refine Real.norm_exp_I_mul_ofReal_sub_one_le.trans (le_of_eq ?_)
     rw [norm_neg, hin, Real.norm_eq_abs, abs_mul]
