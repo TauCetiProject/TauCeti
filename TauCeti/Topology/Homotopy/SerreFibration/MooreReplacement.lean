@@ -74,10 +74,7 @@ theorem Fiber.isWeakHomotopyEquivalence_squareMap {E E' B B' : Type u} [Topologi
     (hg : g.IsWeakHomotopyEquivalence) (hsq : p'.comp h = g.comp p) (hb : g b = b') :
     (squareMap h g hsq hb).IsWeakHomotopyEquivalence := by
   subst hb
-  -- The map of total spaces of the replacements, over `g` and compatible with the projections.
-  have hF : (MooreReplacement.squareMap h g hsq).IsWeakHomotopyEquivalence :=
-    (isWeakHomotopyEquivalence_proj p').of_postcomp
-      (proj_comp_squareMap h g hsq ▸ hh.comp (isWeakHomotopyEquivalence_proj p))
+  have hF := MooreReplacement.isWeakHomotopyEquivalence_squareMap hh hsq
   let sq : CommSq (_root_.TopCat.ofHom (MooreReplacement.squareMap h g hsq))
       (_root_.TopCat.ofHom (endpoint p)) (_root_.TopCat.ofHom (endpoint p'))
       (_root_.TopCat.ofHom g) :=
