@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.Intensity
-import TauCeti.Probability.PointProcess.Poisson.Mecke
+import TauCeti.Probability.PointProcess.Poisson.Mecke.Basic
 
 /-!
 # The covariance of integrals against a Poisson random measure

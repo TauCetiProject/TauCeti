@@ -89,14 +89,17 @@ private theorem poisson_laplace_simple [IsFiniteMeasure Λ]
     ← Finset.sum_coe_sort f.range (fun t => (1 - (ENNReal.expNeg t : ℝ≥0∞)) * Λ (f ⁻¹' {t}))]
   exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
 
-private theorem poisson_laplace_monotone [IsProbabilityMeasure P]
-    (hN : Measurable N) {f : ℕ → X → ℝ≥0∞} (hf : ∀ n, Measurable (f n))
+/-- The Poisson Laplace formula passes from an increasing sequence of measurable tests
+to their pointwise supremum. -/
+theorem laplaceFunctional_iSup_eq_expNeg_of_monotone
+    {f : ℕ → X → ℝ≥0∞} (hf : ∀ n, Measurable (f n))
     (hmono : Monotone f)
     (hformula : ∀ n, P.laplaceFunctional N (f n) =
       (ENNReal.expNeg (∫⁻ x, 1 - (ENNReal.expNeg (f n x) : ℝ≥0∞) ∂Λ) : ℝ≥0∞)) :
     P.laplaceFunctional N (fun x => ⨆ n, f n x) =
       (ENNReal.expNeg (∫⁻ x, 1 - (ENNReal.expNeg (⨆ n, f n x) : ℝ≥0∞) ∂Λ) : ℝ≥0∞) := by
-  have hl := Measure.tendsto_laplaceFunctional_iSup (P := P) hN hf hmono
+  have hl := Measure.tendsto_laplaceFunctional_iSup (P := P) (N := N) hf hmono
+    (by rw [hformula]; exact ENNReal.coe_ne_top)
   simp_rw [hformula] at hl
   apply tendsto_nhds_unique hl
   apply ENNReal.continuous_coe.continuousAt.tendsto.comp
@@ -115,9 +118,8 @@ private theorem poisson_laplace_finite [IsFiniteMeasure Λ]
     (h : IsPoissonRandomMeasure P N Λ) {f : X → ℝ≥0∞} (hf : Measurable f) :
     P.laplaceFunctional N f =
       (ENNReal.expNeg (∫⁻ x, 1 - (ENNReal.expNeg (f x) : ℝ≥0∞) ∂Λ) : ℝ≥0∞) := by
-  let := h.isProbabilityMeasure
   simpa only [SimpleFunc.iSup_eapprox_apply hf] using
-    poisson_laplace_monotone h.measurable (fun n => (SimpleFunc.eapprox f n).measurable)
+    laplaceFunctional_iSup_eq_expNeg_of_monotone (fun n => (SimpleFunc.eapprox f n).measurable)
       (SimpleFunc.monotone_eapprox f) (fun n => poisson_laplace_simple h (SimpleFunc.eapprox f n))
 
 private theorem poisson_laplace_infinite_level
@@ -152,7 +154,6 @@ theorem IsPoissonRandomMeasure.laplaceFunctional_eq_expNeg
     P.laplaceFunctional N f =
       (ENNReal.expNeg (∫⁻ x, 1 - (ENNReal.expNeg (f x) : ℝ≥0∞) ∂Λ) : ℝ≥0∞) := by
   classical
-  let := h.isProbabilityMeasure
   let A (n : ℕ) := {x | (n + 1 : ℝ≥0∞)⁻¹ ≤ f x}
   have hA (n : ℕ) : MeasurableSet (A n) := measurableSet_le measurable_const hf
   by_cases hfin : ∀ n, Λ (A n) < ∞
@@ -163,7 +164,7 @@ theorem IsPoissonRandomMeasure.laplaceFunctional_eq_expNeg
   let g (n : ℕ) := (A n).indicator f
   have hg (n : ℕ) : Measurable (g n) := hf.indicator (hA n)
   rw [← ENNReal.iSup_indicator_inv_natCast_add_one_le f]
-  apply poisson_laplace_monotone h.measurable hg
+  apply laplaceFunctional_iSup_eq_expNeg_of_monotone hg
     (ENNReal.monotone_indicator_inv_natCast_add_one_le f)
   intro n
   let : IsFiniteMeasure (Λ.restrict (A n)) := isFiniteMeasure_restrict.mpr (hfin n).ne

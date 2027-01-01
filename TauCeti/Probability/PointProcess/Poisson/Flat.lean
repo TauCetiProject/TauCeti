@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.Flat
-public import TauCeti.Probability.PointProcess.Poisson.Mecke
+public import TauCeti.Probability.PointProcess.Poisson.Mecke.Basic
 import Mathlib.Analysis.Matrix.MeasurableSpace
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 

@@ -12,7 +12,7 @@ public import TauCeti.Probability.RandomMeasure.Intensity
 
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Laplace
-import TauCeti.Probability.PointProcess.Poisson.Mecke
+import TauCeti.Probability.PointProcess.Poisson.Mecke.Basic
 
 /-!
 # The empty-space, nearest-neighbour and `J`-functions

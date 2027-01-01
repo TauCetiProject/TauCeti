@@ -18,6 +18,7 @@ compare Laplace exponents `∫ (1 - exp (-f)) dΛ` with the truncated integrals 
 ## Main statements
 
 * `ENNReal.min_le_two_mul_one_sub_expNeg`: `min x 1 ≤ 2 * (1 - expNeg x)`.
+* `ENNReal.min_le_max_one_mul_one_sub_expNeg`: `min x c ≤ max c 1 * 2 * (1 - expNeg x)`.
 
 The upper bound `ENNReal.one_sub_expNeg_le_min` is in
 `TauCeti.Analysis.SpecialFunctions.Exp.Negative`.
@@ -39,5 +40,16 @@ theorem min_le_two_mul_one_sub_expNeg (x : ℝ≥0∞) : min x 1 ≤ 2 * (1 - (e
       linarith [TauCeti.min_one_div_two_le_one_sub_exp_neg t.coe_nonneg]
     simpa [ofReal_sub, ofReal_mul, ofReal_min, Real.exp_nonneg, min_comm] using
       ofReal_le_ofReal hreal
+
+/-- A bound for the truncation at any level `c`, including `c = ∞`. -/
+theorem min_le_max_one_mul_one_sub_expNeg (x c : ℝ≥0∞) :
+    min x c ≤ max c 1 * 2 * (1 - (expNeg x : ℝ≥0∞)) := by
+  calc min x c ≤ max c 1 * min x 1 := by
+        rw [mul_min, mul_one]
+        exact min_le_min (le_mul_of_one_le_left' (le_max_right _ _)) (le_max_left _ _)
+    _ ≤ _ := by
+        rw [mul_assoc]
+        gcongr
+        exact min_le_two_mul_one_sub_expNeg x
 
 end ENNReal
