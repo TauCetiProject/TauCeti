@@ -22,7 +22,8 @@ is the tensor product of the monoidal structure of Mathlib on functor categories
 
 * `TauCeti.CyclicObject.tensorObj`: the degreewise tensor product.
 * `TauCeti.CyclicObject.tensorObj_δ`, `TauCeti.CyclicObject.tensorObj_σ`,
-  `TauCeti.CyclicObject.tensorObj_t`: its faces, degeneracies and cyclic operators.
+  `TauCeti.CyclicObject.tensorObj_t_asHom`: its faces, degeneracies and cyclic operators.
+* `TauCeti.CyclicObject.tensorHom`: the degreewise tensor product of morphisms, which is functorial.
 * `TauCeti.ConnesCyclicObject.toCyclicObject_obj_tensorObj`: the operator presentation of the
   tensor product of functors on Connes' category is the degreewise tensor product.
 * `TauCeti.CyclicObject.tensorObj_extraDegeneracy`: the extra degeneracy of the degreewise tensor
@@ -51,7 +52,7 @@ variable (X Y : CyclicObject C)
 
 /-- The degreewise tensor product of two cyclic objects. -/
 -- The body is exposed and unfolds at implicit transparency because the types of the operators need
--- it: `tensorObj_δ`, `tensorObj_σ` and `tensorObj_t` are statements about morphisms between the
+-- it: `tensorObj_δ`, `tensorObj_σ` and `tensorObj_t_asHom` are statements about morphisms between the
 -- objects `X.toSimplicial _⦋n⦌ ⊗ Y.toSimplicial _⦋n⦌`, and so is every map out of
 -- `(X.tensorObj Y).toSimplicial _⦋n⦌` which is a tensor product.
 @[expose, implicit_reducible]
@@ -97,7 +98,7 @@ lemma tensorObj_σ {n : ℕ} (i : Fin (n + 1)) :
 
 /-- The cyclic operator of the degreewise tensor product. -/
 @[simp]
-lemma tensorObj_t (n : ℕ) : ((X.tensorObj Y).t n).asHom = (X.t n).asHom ⊗ₘ (Y.t n).asHom :=
+lemma tensorObj_t_asHom (n : ℕ) : ((X.tensorObj Y).t n).asHom = (X.t n).asHom ⊗ₘ (Y.t n).asHom :=
   (rfl)
 
 /-- The powers of the cyclic operator of the degreewise tensor product. -/
@@ -105,15 +106,47 @@ lemma tensorObj_t (n : ℕ) : ((X.tensorObj Y).t n).asHom = (X.t n).asHom ⊗ₘ
 lemma tensorObj_t_pow_asHom (n j : ℕ) :
     ((X.tensorObj Y).t n ^ j).asHom = (X.t n ^ j).asHom ⊗ₘ (Y.t n ^ j).asHom := by
   have h : (X.tensorObj Y).t n = .of ((X.t n).asHom ⊗ₘ (Y.t n).asHom) :=
-    End.ext (X.tensorObj_t Y n)
+    End.ext (X.tensorObj_t_asHom Y n)
   rw [h, End.of_tensorHom_pow_asHom]
 
 /-- The extra degeneracy of the degreewise tensor product. -/
 @[simp]
 lemma tensorObj_extraDegeneracy (n : ℕ) :
     (X.tensorObj Y).extraDegeneracy n = X.extraDegeneracy n ⊗ₘ Y.extraDegeneracy n := by
-  rw [extraDegeneracy_def, extraDegeneracy_def, extraDegeneracy_def, tensorObj_σ, tensorObj_t,
+  rw [extraDegeneracy_def, extraDegeneracy_def, extraDegeneracy_def, tensorObj_σ, tensorObj_t_asHom,
     tensorHom_comp_tensorHom]
+
+section Hom
+
+variable {X Y} {X' Y' X'' Y'' : CyclicObject C}
+
+/-- The degreewise tensor product of two morphisms of cyclic objects. -/
+protected def tensorHom (f : X ⟶ X') (g : Y ⟶ Y') : X.tensorObj Y ⟶ X'.tensorObj Y' where
+  toSimplicial := f.toSimplicial ⊗ₘ g.toSimplicial
+  t_comp_app n := by
+    rw [tensorObj_t_asHom, tensorObj_t_asHom, Monoidal.tensorHom_app, tensorHom_comp_tensorHom,
+      tensorHom_comp_tensorHom, f.t_comp_app, g.t_comp_app]
+
+/-- The morphism of simplicial objects underlying the degreewise tensor product of two morphisms. -/
+@[simp]
+lemma tensorHom_toSimplicial (f : X ⟶ X') (g : Y ⟶ Y') :
+    (CyclicObject.tensorHom f g).toSimplicial = f.toSimplicial ⊗ₘ g.toSimplicial :=
+  (rfl)
+
+variable (X Y) in
+/-- The degreewise tensor product of two identities is the identity. -/
+@[simp]
+protected lemma id_tensorHom_id : CyclicObject.tensorHom (𝟙 X) (𝟙 Y) = 𝟙 (X.tensorObj Y) :=
+  hom_ext (id_tensorHom_id X.toSimplicial Y.toSimplicial)
+
+/-- The degreewise tensor product of morphisms is compatible with composition. -/
+@[reassoc (attr := simp)]
+protected lemma tensorHom_comp_tensorHom (f : X ⟶ X') (g : Y ⟶ Y') (f' : X' ⟶ X'')
+    (g' : Y' ⟶ Y'') : CyclicObject.tensorHom f g ≫ CyclicObject.tensorHom f' g' =
+      CyclicObject.tensorHom (f ≫ f') (g ≫ g') :=
+  hom_ext (tensorHom_comp_tensorHom f.toSimplicial g.toSimplicial f'.toSimplicial g'.toSimplicial)
+
+end Hom
 
 end CyclicObject
 

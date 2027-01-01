@@ -71,28 +71,6 @@ universe v u
 
 namespace InteriorProduct
 
-section FrontFace
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] {X : CyclicObject C} (D : X.InteriorProduct)
-
-/-- The interior product commutes with the passage to front faces. -/
-@[reassoc]
-lemma map_subinterval_comp_app {p n : ℕ} (h : p ≤ n) :
-    X.toSimplicial.map (SimplexCategory.subinterval 0 (p + 1) (by omega) : ⦋p + 1⦌ ⟶ ⦋n + 1⦌).op ≫
-        D.app p =
-      D.app n ≫ X.toSimplicial.map (SimplexCategory.subinterval 0 p (by omega) : ⦋p⦌ ⟶ ⦋n⦌).op := by
-  induction n, h using Nat.le_induction with
-  | base => simp [SimplexCategory.subinterval_zero_eq_id]
-  | succ n hn ih =>
-    rw [← SimplexCategory.subinterval_comp_δ_of_lt (j := 0) (q := p + 1) (Fin.last (n + 2))
-        (by simp; omega) (by omega),
-      ← SimplexCategory.subinterval_comp_δ_of_lt (j := 0) (q := p) (Fin.last (n + 1))
-        (by simp; omega) (by omega), op_comp, op_comp, Functor.map_comp, Functor.map_comp,
-      Category.assoc, ih, ← SimplicialObject.δ_def, ← SimplicialObject.δ_def, ← Fin.succ_last,
-      ← Fin.succ_last, D.δ_succ_succ_comp_app_assoc]
-
-end FrontFace
-
 section Tensor
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
@@ -101,7 +79,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C] [Mon
 /-- The interior product `x ⊗ y ↦ e(x) ⊗ d₀ y` on the degreewise tensor product `X ⊗ Y` given by an
 interior product `e` on `X`. On the cyclic bar constructions of algebras it is the interior product
 with the derivation `D ⊗ 1`. -/
-def tensorRight : (X.tensorObj Y).InteriorProduct where
+protected def tensorRight : (X.tensorObj Y).InteriorProduct where
   app n := D.app n ⊗ₘ Y.toSimplicial.δ 0
   δ_one_comp_app n := by
     have h : Y.toSimplicial.δ 1 ≫ Y.toSimplicial.δ (n := n) 0 =
@@ -260,7 +238,8 @@ private lemma flat_homology (p : ℕ) :
   · exact h₀ ▸ hr
   by_cases h₁ : p = r + 1
   · subst h₁
-    have := D.isIso_homologyMap_of_isZero r X.isUnit_natCast_succ_end hD hc hX
+    have := D.isIso_homologyMap_of_isZero r X.isUnit_natCast_succ_end hD hc
+      (fun p hp ↦ hX p (by omega) (by omega)) (hX (r + 2) (by omega) (by omega))
     exact .of_linearEquiv (asIso (D.loweringHom.homologyMap r)).toLinearEquiv
   · have := ModuleCat.subsingleton_of_isZero (hX p h₀ h₁)
     infer_instance
@@ -269,7 +248,7 @@ variable [∀ n, Module.Flat R (X.toSimplicial _⦋n⦌)]
 
 include hc hD hX ho in
 private lemma injective_cyclicHomologyCross (h : r + q = n) :
-    Function.Injective (cyclicHomologyCross Y h o) := by
+    Function.Injective (cyclicHomologyCross X Y h o) := by
   let K := (alternatingFaceMapComplex _).obj X.toSimplicial
   let L := (alternatingFaceMapComplex _).obj Y.toSimplicial
   let a (m : ℕ) := homologyMap (SimplicialObject.alexanderWhitney X.toSimplicial Y.toSimplicial) m
@@ -278,7 +257,7 @@ private lemma injective_cyclicHomologyCross (h : r + q = n) :
   have ha (m : ℕ) : Function.Bijective (a m) := ConcreteCategory.bijective_of_isIso (a m)
   refine (injective_iff_map_eq_zero _).2 fun y hy ↦ ?_
   obtain ⟨z, hz⟩ := (ha n).2 (homologyCross K L r q n h (o ⊗ₜ y))
-  rw [cyclicHomologyCross_apply_of_eq Y h hz] at hy
+  rw [cyclicHomologyCross_apply_of_homologyMap_alexanderWhitney_eq X Y h hz] at hy
   suffices hz₀ : z = 0 by
     have := ChainComplex.isIso_homologyKunneth_of_flat_homology_left K L n
     refine injective_homologyCross_tmul (K := K) (L := L) h ho ?_
@@ -296,12 +275,12 @@ private lemma injective_cyclicHomologyCross (h : r + q = n) :
     rw [← map_eq_zero_iff _ (ha n).1,
       ← D.homologyMap_alexanderWhitney_comp_homologyMap_tensorRight_apply Y n z, hz]
     exact homologyMap_tensorRight_homologyCross D hX (by omega) h L o y
-  exact (D.tensorRight Y).eq_zero_of_homologyMap_eq_zero n (X.tensorObj Y).isUnit_natCast_succ_end
+  exact (D.tensorRight Y).eq_zero_of_homologyMap_eq_zero_of_homologyMap_toCyclic_eq_zero n (X.tensorObj Y).isUnit_natCast_succ_end
     (lieDerivative_tensorRight_eq_smul Y D hD) hc he hy
 
 include hc hD hX ho in
 private lemma surjective_cyclicHomologyCross (h : r + q = n) :
-    Function.Surjective (cyclicHomologyCross Y h o) := by
+    Function.Surjective (cyclicHomologyCross X Y h o) := by
   let K := (alternatingFaceMapComplex _).obj X.toSimplicial
   let L := (alternatingFaceMapComplex _).obj Y.toSimplicial
   have (p : ℕ) : Module.Flat R (K.X p) := inferInstanceAs (Module.Flat R (X.toSimplicial _⦋p⦌))
@@ -332,7 +311,7 @@ private lemma surjective_cyclicHomologyCross (h : r + q = n) :
   obtain ⟨y, hy⟩ := hx
   rw [LinearMap.comp_apply, TensorProduct.mk_apply] at hy
   refine ⟨y, ?_⟩
-  rw [cyclicHomologyCross_apply_of_eq Y h (z := (D.tensorRight Y).loweringHom.homologyMap n x)]
+  rw [cyclicHomologyCross_apply_of_homologyMap_alexanderWhitney_eq X Y h (z := (D.tensorRight Y).loweringHom.homologyMap n x)]
   · simp only [ModuleCat.comp_apply]
   · rw [← D.homologyMap_alexanderWhitney_comp_homologyMap_tensorRight_apply Y n x]
     exact hy.symm
@@ -344,7 +323,7 @@ concentrated in the degrees `r` and `r + 1`, that it is free of rank one on `o` 
 that `X` has an interior product whose Lie derivative is the multiplication by a unit of `R`. Then
 `y ↦ I(o × y)` is an isomorphism `HH_q(Y) ≅ HC_{r + q}(X ⊗ Y)` for every cyclic `R`-module `Y`. -/
 theorem bijective_cyclicHomologyCross (h : r + q = n) :
-    Function.Bijective (cyclicHomologyCross Y h o) :=
+    Function.Bijective (cyclicHomologyCross X Y h o) :=
   ⟨injective_cyclicHomologyCross Y D hc hD hX ho h,
     surjective_cyclicHomologyCross Y D hc hD hX ho h⟩
 

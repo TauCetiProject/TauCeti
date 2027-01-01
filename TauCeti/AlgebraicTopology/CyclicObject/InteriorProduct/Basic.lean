@@ -12,6 +12,7 @@ import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.Algebra.Homology.Linear
 import TauCeti.Algebra.Homology.MixedComplex.SBI
+import TauCeti.AlgebraicTopology.SimplexCategory.Subinterval
 
 /-!
 # Interior products on cyclic objects
@@ -61,11 +62,15 @@ So if the sequence `HHₙ₊₁ ⟶ HHₙ ⟶ HHₙ₋₁` given by `e` is exact
   Goodwillie's formula `I e B = c I`.
 * `TauCeti.CyclicObject.InteriorProduct.epi_homologyMap_toCyclic`,
   `TauCeti.CyclicObject.InteriorProduct.epi_homologyMap_comp_homologyMap_toCyclic`,
-  `TauCeti.CyclicObject.InteriorProduct.eq_zero_of_comp_homologyMap_eq_zero`: the three properties
-  above. For cyclic modules, `TauCeti.CyclicObject.InteriorProduct.eq_zero_of_homologyMap_eq_zero`
+  `TauCeti.CyclicObject.InteriorProduct.eq_zero_of_comp_homologyMap_eq_zero_of_comp_homologyMap_toCyclic_eq_zero`: the three properties
+  above. For cyclic modules, `TauCeti.CyclicObject.InteriorProduct.eq_zero_of_homologyMap_eq_zero_of_homologyMap_toCyclic_eq_zero`
   states the third one on elements.
-* `TauCeti.CyclicObject.InteriorProduct.isIso_homologyMap_of_isZero`: if the Hochschild homology is
-  concentrated in two consecutive degrees, then `e` is an isomorphism between them.
+* `TauCeti.CyclicObject.InteriorProduct.mono_homologyMap_of_isZero`,
+  `TauCeti.CyclicObject.InteriorProduct.epi_homologyMap_of_isZero`,
+  `TauCeti.CyclicObject.InteriorProduct.isIso_homologyMap_of_isZero`: the map `e : HHₙ₊₁ ⟶ HHₙ` is a
+  monomorphism if `HHₙ₊₂` is zero, and an epimorphism if the Hochschild homology vanishes in the
+  degrees below `n`. So if the Hochschild homology is concentrated in two consecutive degrees, then
+  `e` is an isomorphism between them.
 
 ## References
 
@@ -78,7 +83,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits HomologicalComplex Simplicial AlgebraicTopology
+open CategoryTheory Limits HomologicalComplex Simplicial AlgebraicTopology Opposite
 
 namespace TauCeti.CyclicObject
 
@@ -109,6 +114,22 @@ attribute [reassoc] δ_one_comp_app δ_succ_succ_comp_app
 attribute [reassoc (attr := simp)] σ_zero_comp_app
 
 variable {X : CyclicObject C} (D : X.InteriorProduct) (n : ℕ)
+
+/-- The interior product commutes with the passage to front faces. -/
+@[reassoc]
+lemma map_subinterval_comp_app {p n : ℕ} (h : p ≤ n) :
+    X.toSimplicial.map (SimplexCategory.subinterval 0 (p + 1) (by omega) : ⦋p + 1⦌ ⟶ ⦋n + 1⦌).op ≫
+        D.app p =
+      D.app n ≫ X.toSimplicial.map (SimplexCategory.subinterval 0 p (by omega) : ⦋p⦌ ⟶ ⦋n⦌).op := by
+  induction n, h using Nat.le_induction with
+  | base => simp [SimplexCategory.subinterval_zero_eq_id]
+  | succ n hn ih =>
+    rw [← SimplexCategory.subinterval_comp_δ_of_lt (j := 0) (q := p + 1) (Fin.last (n + 2))
+        (by simp; omega) (by omega),
+      ← SimplexCategory.subinterval_comp_δ_of_lt (j := 0) (q := p) (Fin.last (n + 1))
+        (by simp; omega) (by omega), op_comp, op_comp, Functor.map_comp, Functor.map_comp,
+      Category.assoc, ih, ← SimplicialObject.δ_def, ← SimplicialObject.δ_def, ← Fin.succ_last,
+      ← Fin.succ_last, D.δ_succ_succ_comp_app_assoc]
 
 /-! ### The Hochschild complex -/
 
@@ -366,7 +387,7 @@ include hX hD in
 the Lie derivative of an interior product `e` is the multiplication by an invertible scalar. Then a
 morphism to `HHₙ₊₁` is zero if its composites with `e : HHₙ₊₁ ⟶ HHₙ` and with the map
 `I : HHₙ₊₁ ⟶ HCₙ₊₁` of Connes' `SBI` sequence are zero. -/
-theorem eq_zero_of_comp_homologyMap_eq_zero (hc : IsUnit c) {A : C}
+theorem eq_zero_of_comp_homologyMap_eq_zero_of_comp_homologyMap_toCyclic_eq_zero (hc : IsUnit c) {A : C}
     (f : A ⟶ ((alternatingFaceMapComplex C).obj X.toSimplicial).homology (n + 1))
     (he : f ≫ D.loweringHom.homologyMap n = 0)
     (hI : f ≫ (X.mixedComplexHomologyIso (n + 1)).inv ≫
@@ -397,23 +418,42 @@ theorem eq_zero_of_comp_homologyMap_eq_zero (hc : IsUnit c) {A : C}
 
 include hX hD in
 /-- Suppose that the integers are invertible and that the Lie derivative of an interior product `e`
-is the multiplication by an invertible scalar. If the Hochschild homology of `X` is concentrated in
-the degrees `n` and `n + 1`, then `e : HHₙ₊₁ ⟶ HHₙ` is an isomorphism. -/
-theorem isIso_homologyMap_of_isZero (hc : IsUnit c)
-    (h : ∀ p, p ≠ n → p ≠ n + 1 →
-      IsZero (((alternatingFaceMapComplex C).obj X.toSimplicial).homology p)) :
-    IsIso (D.loweringHom.homologyMap n) := by
-  have h₁ := D.epi_homologyMap_comp_homologyMap_toCyclic (n + 1) hX hD hc
+is the multiplication by an invertible scalar. If `HHₙ₊₂` is zero, then `e : HHₙ₊₁ ⟶ HHₙ` is a
+monomorphism. -/
+theorem mono_homologyMap_of_isZero (hc : IsUnit c)
+    (h : IsZero (((alternatingFaceMapComplex C).obj X.toSimplicial).homology (n + 2))) :
+    Mono (D.loweringHom.homologyMap n) := by
+  have := D.epi_homologyMap_comp_homologyMap_toCyclic (n + 1) hX hD hc
   have hHC : IsZero (X.mixedComplex.cyclic.homology (n + 1 : ℕ)) :=
-    (h (n + 1 + 1) (by omega) (by omega)).of_epi (D.loweringHom.homologyMap (n + 1) ≫
+    h.of_epi (D.loweringHom.homologyMap (n + 1) ≫
       (X.mixedComplexHomologyIso (n + 1)).inv ≫ homologyMap X.mixedComplex.toCyclic (n + 1 : ℕ))
-  have : Mono (D.loweringHom.homologyMap n) := Preadditive.mono_of_cancel_zero _ fun f hf ↦
-    D.eq_zero_of_comp_homologyMap_eq_zero n hX hD hc f hf (hHC.eq_of_tgt _ _)
-  have h₀ := D.epi_homologyMap_comp_homologyMap_toCyclic n hX hD hc
+  exact Preadditive.mono_of_cancel_zero _ fun f hf ↦
+    D.eq_zero_of_comp_homologyMap_eq_zero_of_comp_homologyMap_toCyclic_eq_zero n hX hD hc f hf
+      (hHC.eq_of_tgt _ _)
+
+include hX hD in
+/-- Suppose that the integers are invertible and that the Lie derivative of an interior product `e`
+is the multiplication by an invertible scalar. If the Hochschild homology of `X` vanishes in the
+degrees below `n`, then `e : HHₙ₊₁ ⟶ HHₙ` is an epimorphism. -/
+theorem epi_homologyMap_of_isZero (hc : IsUnit c)
+    (h : ∀ p < n, IsZero (((alternatingFaceMapComplex C).obj X.toSimplicial).homology p)) :
+    Epi (D.loweringHom.homologyMap n) := by
   have : IsIso (homologyMap X.mixedComplex.toCyclic n) :=
     X.mixedComplex.isIso_homologyMap_toCyclic_of_isZero (fun _ ↦ X.isZero_mixedComplex_X_of_neg)
-      fun i hi ↦ isZero_mixedComplex_homology fun j hj ↦ h j (by omega) (by omega)
-  have := (epi_comp_iff_of_isIso (D.loweringHom.homologyMap n) _).1 h₀
+      fun i hi ↦ isZero_mixedComplex_homology fun j hj ↦ h j (by omega)
+  exact (epi_comp_iff_of_isIso (D.loweringHom.homologyMap n) _).1
+    (D.epi_homologyMap_comp_homologyMap_toCyclic n hX hD hc)
+
+include hX hD in
+/-- Suppose that the integers are invertible and that the Lie derivative of an interior product `e`
+is the multiplication by an invertible scalar. If the Hochschild homology of `X` vanishes in the
+degrees below `n` and in the degree `n + 2`, then `e : HHₙ₊₁ ⟶ HHₙ` is an isomorphism. -/
+theorem isIso_homologyMap_of_isZero (hc : IsUnit c)
+    (hlt : ∀ p < n, IsZero (((alternatingFaceMapComplex C).obj X.toSimplicial).homology p))
+    (h : IsZero (((alternatingFaceMapComplex C).obj X.toSimplicial).homology (n + 2))) :
+    IsIso (D.loweringHom.homologyMap n) := by
+  have := D.mono_homologyMap_of_isZero n hX hD hc h
+  have := D.epi_homologyMap_of_isZero n hX hD hc hlt
   exact isIso_of_mono_of_epi _
 
 end Abelian
@@ -429,9 +469,9 @@ variable {S : Type w} [Ring S] {X : CyclicObject (ModuleCat.{w} S)} (D : X.Inter
 
 include hX hD in
 /-- **Detection by the interior product and `I`, on elements.** For a cyclic module, under the
-hypotheses of `eq_zero_of_comp_homologyMap_eq_zero`, a class of `HHₙ₊₁` which is annihilated by `e`
+hypotheses of `eq_zero_of_comp_homologyMap_eq_zero_of_comp_homologyMap_toCyclic_eq_zero`, a class of `HHₙ₊₁` which is annihilated by `e`
 and by `I` is zero. -/
-theorem eq_zero_of_homologyMap_eq_zero (hc : IsUnit c)
+theorem eq_zero_of_homologyMap_eq_zero_of_homologyMap_toCyclic_eq_zero (hc : IsUnit c)
     {z : ((alternatingFaceMapComplex _).obj X.toSimplicial).homology (n + 1)}
     (he : D.loweringHom.homologyMap n z = 0)
     (hI : homologyMap X.mixedComplex.toCyclic (n + 1 : ℕ)
@@ -443,7 +483,7 @@ theorem eq_zero_of_homologyMap_eq_zero (hc : IsUnit c)
     rw [ModuleCat.homSelfLinearEquiv_symm_apply, ModuleCat.ofHom_toSpanSingleton_comp, hg,
       LinearMap.toSpanSingleton_zero, ModuleCat.ofHom_zero]
   exact (LinearEquiv.map_eq_zero_iff _).1
-    (D.eq_zero_of_comp_homologyMap_eq_zero n hX hD hc _ (hz _ he)
+    (D.eq_zero_of_comp_homologyMap_eq_zero_of_comp_homologyMap_toCyclic_eq_zero n hX hD hc _ (hz _ he)
       (hz _ ((ModuleCat.comp_apply _ _ _).trans hI)))
 
 end ModuleCat

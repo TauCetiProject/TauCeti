@@ -614,6 +614,15 @@ lemma mixedComplexHomologyIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y
   rw [homologyMap_comp]
   exact extendHomologyIso_hom_naturality_assoc _ _ _ _
 
+/-- The inverse of the identification `mixedComplexHomologyIso` is natural. -/
+@[reassoc]
+lemma mixedComplexHomologyIso_inv_naturality {X Y : CyclicObject C} (f : X ⟶ Y) (n : ℕ) :
+    homologyMap ((AlgebraicTopology.alternatingFaceMapComplex C).map f.toSimplicial) n ≫
+        (Y.mixedComplexHomologyIso n).inv =
+      (X.mixedComplexHomologyIso n).inv ≫ homologyMap (mixedComplexMap f).hom n := by
+  rw [Iso.comp_inv_eq, Category.assoc, mixedComplexHomologyIso_hom_naturality,
+    Iso.inv_hom_id_assoc]
+
 variable {X} in
 /-- The homology of the mixed complex of a cyclic object vanishes in a degree `i` if that of the
 underlying simplicial object does. -/
