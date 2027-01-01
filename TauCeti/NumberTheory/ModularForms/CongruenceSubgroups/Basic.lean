@@ -738,6 +738,13 @@ theorem Gamma0Map_toHomUnits_negOne :
     (Gamma0Map N).toHomUnits (Gamma0.negOne N) = -1 :=
   Units.ext (by simp)
 
+/-- If every unit modulo `N` is trivial, the lower-right entry condition on `Γ₀(N)`
+is automatic. -/
+theorem Gamma1_eq_Gamma0 {N : ℕ} (h : ∀ u : (ZMod N)ˣ, u = 1) :
+    Gamma1 N = Gamma0 N :=
+  le_antisymm (Gamma1_le_Gamma0 N) fun g hg ↦
+    (mem_Gamma1_iff_toHomUnits_eq_one ⟨g, hg⟩).mpr (h _)
+
 /-- **`±Γ₁(N) = Γ₀(N)` when every unit of `ℤ/N` is `±1`.** Then the lower-right entry of
 `γ ∈ Γ₀(N)` is `±1` modulo `N`, so `γ` or `-γ` lies in `Γ₁(N)`. This includes `N = 0` and
 positive levels with `N ∣ 4` or `N ∣ 6`. -/

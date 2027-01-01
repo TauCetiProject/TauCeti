@@ -11,11 +11,12 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.One
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Dimension
+import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 
 /-!
 # The dimension of cusp forms on Γ₁(N)
 
-For weight at least two, `gamma1CuspDim` expresses the dimension using only arithmetic
+For integral weights other than one, `gamma1CuspDim` expresses the dimension using only arithmetic
 of the weight and level. This allows evaluation at every divisor of a level in the
 old/new dimension formula.
 
@@ -37,10 +38,10 @@ open scoped MatrixGroups
 
 namespace CongruenceSubgroup
 
-/-- The arithmetic dimension formula for `S_k(Γ₁(N))` in weights `k ≥ 2`.
+/-- The arithmetic dimension formula for `S_k(Γ₁(N))` in weights `k ≠ 1`.
 At the two smallest positive levels the group equals `Γ₀(N)`. -/
 def gamma1CuspDim (k : ℤ) (N : ℕ) : ℚ :=
-  if N ≤ 2 then gamma0CuspDim k N else
+  if N ≤ 2 then gamma0CuspDim k N else if k ≤ 0 then 0 else
     (k - 1) * (N.totient * (N * ∏ p ∈ N.primeFactors, (1 + (p : ℚ)⁻¹))) / 24 +
       (if k = 2 then 1 else 0) +
       (if N = 3 then (k / 3 : ℤ) - (k - 1 : ℚ) / 3 else 0) -
@@ -49,13 +50,54 @@ def gamma1CuspDim (k : ℤ) (N : ℕ) : ℚ :=
 
 theorem gamma1CuspDim_def (k : ℤ) (N : ℕ) :
     gamma1CuspDim k N =
-      if N ≤ 2 then gamma0CuspDim k N else
+      if N ≤ 2 then gamma0CuspDim k N else if k ≤ 0 then 0 else
         (k - 1) * (N.totient * (N * ∏ p ∈ N.primeFactors, (1 + (p : ℚ)⁻¹))) / 24 +
           (if k = 2 then 1 else 0) +
           (if N = 3 then (k / 3 : ℤ) - (k - 1 : ℚ) / 3 else 0) -
           (if N = 4 then (if Even k then 3 / 2 else 1)
            else (↑(∑ d ∈ N.divisors, d.totient * (N / d).totient) : ℚ) / 4) :=
   (rfl)
+
+/-- At levels at most two the formula reduces to the Γ₀ formula. -/
+theorem gamma1CuspDim_of_le_two (k : ℤ) {N : ℕ} (hN : N ≤ 2) :
+    gamma1CuspDim k N = gamma0CuspDim k N := by
+  rw [gamma1CuspDim_def, ite_eq_left hN]
+
+@[simp] theorem gamma1CuspDim_one (k : ℤ) :
+    gamma1CuspDim k 1 = gamma0CuspDim k 1 :=
+  gamma1CuspDim_of_le_two k (by decide)
+
+@[simp] theorem gamma1CuspDim_two (k : ℤ) :
+    gamma1CuspDim k 2 = gamma0CuspDim k 2 :=
+  gamma1CuspDim_of_le_two k le_rfl
+
+/-- At level three the elliptic correction cancels the linear term. -/
+@[simp] theorem gamma1CuspDim_three (k : ℤ) :
+    gamma1CuspDim k 3 =
+      if k ≤ 0 then 0 else (↑(k / 3 : ℤ) : ℚ) + (if k = 2 then 1 else 0) - 1 := by
+  norm_num [gamma1CuspDim_def, Nat.prime_three.primeFactors,
+    show Nat.totient 3 = 2 by decide,
+    show (∑ d ∈ Nat.divisors 3, d.totient * (3 / d).totient) = 4 by decide]
+  split_ifs <;> ring
+
+/-- At level four the irregular cusp contributes only in even weight. -/
+@[simp] theorem gamma1CuspDim_four (k : ℤ) :
+    gamma1CuspDim k 4 =
+      if k ≤ 0 then 0 else
+        (k - 1 : ℚ) / 2 + (if k = 2 then 1 else 0) - (if Even k then 3 / 2 else 1) := by
+  norm_num [gamma1CuspDim_def, show Nat.primeFactors 4 = {2} from
+    Nat.primeFactors_prime_pow (by decide : 2 ≠ 0) Nat.prime_two,
+    show Nat.totient 4 = 2 by decide]
+  split_ifs <;> ring
+
+/-- From level five on there are no elliptic or irregular cusp corrections. -/
+theorem gamma1CuspDim_of_five_le (k : ℤ) {N : ℕ} (hN : 5 ≤ N) :
+    gamma1CuspDim k N =
+      if k ≤ 0 then 0 else
+        (k - 1) * (N.totient * (N * ∏ p ∈ N.primeFactors, (1 + (p : ℚ)⁻¹))) / 24 +
+          (if k = 2 then 1 else 0) -
+          (↑(∑ d ∈ N.divisors, d.totient * (N / d).totient) : ℚ) / 4 := by
+  simp [gamma1CuspDim_def, show ¬N ≤ 2 by omega, show N ≠ 3 by omega, show N ≠ 4 by omega]
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
 
@@ -115,9 +157,9 @@ private theorem finrank_cuspForm_Gamma1_geometric (hN : 2 < N) (hk : 2 ≤ k) :
   · simpa only [Int.not_even_iff_odd.mpr ho, not_false_eq_true, and_true] using
       finrank_cuspForm_Gamma1_odd hN ho (by omega)
 
-/-- The dimension of the full cusp space of level `Γ₁(N)` in any weight at least two,
+/-- The dimension of the full cusp space of level `Γ₁(N)` in any integral weight except one,
 including the elliptic and irregular cusp corrections at small levels. -/
-theorem finrank_cuspForm_eq_gamma1CuspDim (N : ℕ) [NeZero N] (hk : 2 ≤ k) :
+theorem finrank_cuspForm_eq_gamma1CuspDim (N : ℕ) [NeZero N] (hk : k ≠ 1) :
     (Module.finrank ℂ (CuspForm (Gamma1 N) k) : ℚ) = gamma1CuspDim k N := by
   rw [gamma1CuspDim_def]
   split
@@ -125,12 +167,12 @@ theorem finrank_cuspForm_eq_gamma1CuspDim (N : ℕ) [NeZero N] (hk : 2 ≤ k) :
     have hu : ∀ u : (ZMod N)ˣ, u = 1 := by
       have := NeZero.pos N
       interval_cases N <;> decide
-    have heq : Gamma1 N = Gamma0 N := le_antisymm (Gamma1_le_Gamma0 N) fun g hg ↦
-      (mem_Gamma1_iff_toHomUnits_eq_one ⟨g, hg⟩).mpr (hu _)
-    rw [heq, finrank_cuspForm_eq_gamma0CuspDim]
+    rw [Gamma1_eq_Gamma0 hu, finrank_cuspForm_eq_gamma0CuspDim]
   · rename_i hN
+    by_cases h : k ≤ 0
+    · rw [ite_eq_left h, CuspForm.finrank_eq_zero_of_weight_nonpos h, Nat.cast_zero]
     have hn : 2 < N := by omega
-    rw [finrank_cuspForm_Gamma1_geometric hn hk,
+    rw [ite_eq_right h, finrank_cuspForm_Gamma1_geometric hn (by omega),
       Subgroup.genus_compactifiedQuotient_map_sl2zToPSL2R_eq,
       card_orderTwoElliptic_Gamma1, card_orderThreeElliptic_Gamma1]
     have hi := index_eq_two_mul_index_withCenter_of_neg_one_notMem (neg_one_notMem_Gamma1 hn)
