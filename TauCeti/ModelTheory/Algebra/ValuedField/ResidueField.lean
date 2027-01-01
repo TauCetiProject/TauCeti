@@ -112,11 +112,8 @@ the same residue; in `valLang`, the difference does not divide `1`. -/
 private theorem not_relMap_valDvd_sub_one_iff (x y : V) :
     ¬ @Structure.RelMap valLang K V.valStructure 2 valDvd ![(↑(x + -y) : K), ((1 : V) : K)] ↔
       IsLocalRing.residue V x = IsLocalRing.residue V y := by
-  simp only [V.valStructure_relMap_valDvd_iff_exists, ← sub_eq_zero (a := IsLocalRing.residue V x),
-    ← map_sub, IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-    isUnit_iff_exists_inv', ← sub_eq_add_neg]
-  refine not_congr ⟨fun ⟨a, ha, h⟩ ↦ ⟨⟨a, ha⟩, Subtype.ext (by simpa using h)⟩,
-    fun ⟨b, hb⟩ ↦ ⟨b, b.property, by simpa using congrArg Subtype.val hb⟩⟩
+  rw [OneMemClass.coe_one, V.valStructure_relMap_valDvd_coe_one_iff, not_not,
+    ← IsLocalRing.residue_eq_zero_iff, map_add, map_neg, ← sub_eq_add_neg, sub_eq_zero]
 
 /-- The relativizing guard of `toResidue`: the new variable `x` satisfies `1 ∣ x` exactly when it
 lies in `V`. -/
