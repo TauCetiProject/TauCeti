@@ -40,6 +40,8 @@ For lattices in a vector space, chains of modifications along ideals are the sub
 * `TauCeti.AlgebraicGeometry.ModificationChain.const`: the constant chain of a bundle, and
   `TauCeti.AlgebraicGeometry.ModificationChain.exists_const_iso_of_modification_eq_map`: chains
   whose modifications are restrictions of isomorphisms of bundles are constant;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isEquivalence_bundleFunctor_of_eq_top`: if the
+  modifications are defined on all of `X`, a chain is determined by any one of its bundles;
 * `TauCeti.AlgebraicGeometry.ModificationChain.restrict`: restriction to smaller opens;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullback`: pullback along a morphism of schemes;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullbackId`,
@@ -308,6 +310,51 @@ constant chain of its last bundle, by an isomorphism which is the identity on th
 theorem exists_const_iso_of_eq_top (hU : ∀ j, U j = ⊤) (C : ModificationChain n U) :
     ∃ e : (const n U).obj (C.bundle (Fin.last k)) ≅ C, e.hom.app (Fin.last k) = 𝟙 _ :=
   C.exists_const_iso_of_modification_eq_map (fun j ↦ C.globalModification j (hU j)) (by simp)
+
+section EqTop
+
+variable (hU : ∀ j, U j = ⊤)
+
+include hU
+
+/-- If the modifications are defined on all of `X`, a chain is the same as a vector bundle: the
+functor sending a bundle to its constant chain is an equivalence. -/
+theorem isEquivalence_const_of_eq_top : (const n U).IsEquivalence where
+  -- All bundles of the constant chain of `E` are `E`, by definition.
+  faithful := ⟨fun h ↦ ObjectProperty.hom_ext _ congr(($h).app 0)⟩
+  full := full_const fun j ↦
+    have := isEquivalence_pullback_ι_of_eq_top (hU j)
+    inferInstance
+  essSurj := ⟨fun C ↦ ⟨_, ⟨(C.exists_const_iso_of_eq_top hU).choose⟩⟩⟩
+
+/-- If the modifications are defined on all of `X`, the functor sending a chain to its `i`-th bundle
+is an equivalence. -/
+theorem isEquivalence_bundleFunctor_of_eq_top (i : Fin (k + 1)) :
+    (bundleFunctor n U i).IsEquivalence :=
+  have := isEquivalence_const_of_eq_top (n := n) hU
+  -- The `i`-th bundle of the constant chain of `E` is `E`, by definition.
+  have : (const n U ⋙ bundleFunctor n U i).IsEquivalence :=
+    inferInstanceAs (𝟭 (FixedRank X n)).IsEquivalence
+  Functor.isEquivalence_of_comp_left (const n U) _
+
+/-- If the modifications are defined on all of `X`, every morphism of the `i`-th bundles extends to
+a morphism of chains. It is unique by `hom_ext_of_app`. -/
+theorem exists_hom_app_eq_of_eq_top {C D : ModificationChain n U} (i : Fin (k + 1))
+    (g : (C.bundle i).obj ⟶ (D.bundle i).obj) : ∃ u : C ⟶ D, u.app i = g :=
+  have := isEquivalence_bundleFunctor_of_eq_top (n := n) hU i
+  have ⟨u, hu⟩ := (bundleFunctor n U i).map_surjective (ObjectProperty.homMk g)
+  ⟨u, congr(($hu).hom)⟩
+
+/-- If the modifications are defined on all of `X`, every isomorphism of the `i`-th bundles extends
+to an isomorphism of chains. It is unique by `hom_ext_of_app`. -/
+theorem exists_iso_hom_app_eq_of_eq_top {C D : ModificationChain n U} (i : Fin (k + 1))
+    (g : (C.bundle i).obj ≅ (D.bundle i).obj) : ∃ u : C ≅ D, u.hom.app i = g.hom := by
+  have := isEquivalence_bundleFunctor_of_eq_top (n := n) hU i
+  let g' : (bundleFunctor n U i).obj C ≅ (bundleFunctor n U i).obj D := ObjectProperty.isoMk _ g
+  exact ⟨(bundleFunctor n U i).preimageIso g',
+    congr(($((bundleFunctor n U i).map_preimage g'.hom)).hom)⟩
+
+end EqTop
 
 variable (n U) in
 /-- The trivial chain: every bundle is `𝒪_X^n` and every modification is the identity. -/

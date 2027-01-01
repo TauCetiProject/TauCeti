@@ -37,6 +37,9 @@ identities and composites. A vector bundle pulled back from `X` is its own Frobe
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusTwistIso`: the Frobenius twist is the
   base change along the `q`-power Frobenius of `S`, also for morphisms on opens
   (`pullbackOpenHom_comp_map_frobeniusTwistIso_hom_app`).
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusTwistIsoOfComp`: if the `q`-power
+  Frobenius of `S` factors through `i : S₀ ⟶ S`, the Frobenius twist is a pullback of the
+  restriction along `i × id_X`.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isElementaryModification_frobeniusTwist_map`:
   the Frobenius twist moves the leg of an elementary modification by the Frobenius of `S`.
 -/
@@ -252,6 +255,56 @@ theorem frobeniusBaseChangeIso_comp_hom_app_comp_map (ψ : S'' ⟶ S') (φ : S' 
           (pullback (baseChangeMap f (ψ ≫ φ))).map e := by
   simp only [frobeniusBaseChangeIso_def]
   exact pullbackCompIsoOfCommSq_hom_app_comp_map_of_comp_eq _ _ _ _ _ e
+
+section Factorization
+
+/-! Let `i : S₀ ⟶ S` and `r : S ⟶ S₀` be morphisms whose composite `r ≫ i` is the `q`-power
+Frobenius of `S`, for instance the inclusion of a closed subscheme whose ideal sheaf `I` satisfies
+`I ^ q = 0` and the resulting factorization of Frobenius. The Frobenius twist over `S` depends only
+on the restriction to `S₀`. -/
+
+variable {S₀ : Over (Spec (.of k))} {i : S₀ ⟶ S} {r : S ⟶ S₀}
+
+variable (f) in
+/-- If the `q`-power Frobenius of `S` is a composite `r ≫ i`, the Frobenius twist is pullback along
+`i × id_X` followed by pullback along `r × id_X`. -/
+def frobeniusTwistIsoOfComp (hr : r ≫ i = qPowerFrobeniusOver k a ha S) :
+    frobeniusTwist f S ha ≅ pullback (baseChangeMap f i) ⋙ pullback (baseChangeMap f r) :=
+  (pullbackCompIsoOfEq (baseChangeMap_comp_baseChangeMap_eq_partialFrobenius ha hr)).symm
+
+variable (f) in
+/-- The comparison `frobeniusTwistIsoOfComp` is the inverse of the comparison of pullbacks for
+`(r × id_X) ≫ (i × id_X) = Frob_S × id_X`. -/
+theorem frobeniusTwistIsoOfComp_def (hr : r ≫ i = qPowerFrobeniusOver k a ha S) :
+    frobeniusTwistIsoOfComp f hr =
+      (pullbackCompIsoOfEq (baseChangeMap_comp_baseChangeMap_eq_partialFrobenius ha hr)).symm :=
+  (rfl)
+
+/-- Let both composites of `i` and `r` be the `q`-power Frobenius morphisms. On `S₀ × X`, the
+comparison of Frobenius twists with base change along `i` turns the restriction of the comparison
+`frobeniusTwistIsoOfComp` for `S` into the one for `S₀`. -/
+@[reassoc]
+theorem frobeniusBaseChangeIso_hom_app_comp_map_frobeniusTwistIsoOfComp_hom_app
+    (hr : r ≫ i = qPowerFrobeniusOver k a ha S) (hi : i ≫ r = qPowerFrobeniusOver k a ha S₀)
+    (E : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)) :
+    (frobeniusBaseChangeIso f ha i).hom.app E ≫
+        (pullback (baseChangeMap f i)).map ((frobeniusTwistIsoOfComp f hr).hom.app E) =
+      (frobeniusTwistIsoOfComp f hi).hom.app ((pullback (baseChangeMap f i)).obj E) := by
+  have h := pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app
+    (baseChangeMap_comp_baseChangeMap_eq_partialFrobenius (f := f) ha hi)
+    (baseChangeMap_comp_baseChangeMap_eq_partialFrobenius (f := f) ha hr) rfl
+    (partialFrobenius_comp_baseChangeMap ha i) E
+  rw [frobeniusBaseChangeIso_def, pullbackCompIsoOfCommSq_eq]
+  simp only [frobeniusTwistIsoOfComp, Iso.symm_hom, Iso.trans_hom, NatTrans.comp_app,
+    Category.assoc]
+  rw [← cancel_epi ((pullbackCompIsoOfEq
+      (baseChangeMap_comp_baseChangeMap_eq_partialFrobenius (f := f) ha hi)).hom.app _),
+    ← reassoc_of% h, Iso.hom_inv_id_app_assoc, ← Functor.map_comp, Iso.hom_inv_id_app,
+    Iso.hom_inv_id_app]
+  -- The two identities are those of the same bundle, a value of a composite of pullbacks.
+  exact CategoryTheory.Functor.map_id _ _
+
+end Factorization
 
 end FiniteLocallyFreeSheaf
 
