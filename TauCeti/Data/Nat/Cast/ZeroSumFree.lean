@@ -11,8 +11,10 @@ public import Mathlib.Data.Nat.Cast.Defs
 /-!
 # Natural-number casts in zero-sum-free additive monoids
 
-Mathlib expresses that a sum vanishes only when every summand does by the triviality of the
-additive units, `Subsingleton (AddUnits R)`. Natural-number casts commute with each other, so if
+In a commutative additive monoid, the additive units are trivial, `Subsingleton (AddUnits R)`,
+exactly when a sum vanishes only if every summand does. If the addition is not commutative, trivial
+additive units still give this for two summands that commute: when their sum vanishes, each is an
+additive unit with the other as its negative. Natural-number casts commute with each other, so if
 the additive units are trivial and `1 ≠ 0`, no positive natural number casts to zero; this needs
 no commutativity of the addition. Such a cast need not be injective: in the Boolean semiring
 `1 + 1 = 1`. This is what lets natural-coefficient polynomials be evaluated without

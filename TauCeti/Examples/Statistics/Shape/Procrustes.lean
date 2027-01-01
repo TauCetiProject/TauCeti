@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Statistics.Shape.Procrustes
+public import TauCeti.Statistics.Shape.Procrustes.Basic
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
