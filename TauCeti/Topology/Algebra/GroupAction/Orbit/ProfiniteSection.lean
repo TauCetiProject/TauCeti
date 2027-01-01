@@ -14,6 +14,7 @@ import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Group.Action.Pointwise.Set
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
@@ -34,6 +35,11 @@ profinite `G`-sets on free ones.
   group on a profinite space has a closed set that meets every orbit in exactly one point.
 * `TauCeti.MulAction.exists_continuous_section_orbitRel_quotient`: the continuous section of the
   orbit map of a free action of a profinite group on a profinite space.
+* `MulActionHom.exists_continuous_comp_eq`: let a compact group act continuously and freely on a
+  profinite space `S` and continuously on a space `A`. If an equivariant map from `S` has a
+  continuous lift along an equivariant map from `A`, then it has a continuous equivariant lift.
+* `MulActionHom.exists_continuous_comp_eq_id`: under the same hypotheses, an equivariant map
+  `A → S` with a continuous section has a continuous equivariant section.
 
 ## Implementation notes
 
@@ -231,3 +237,51 @@ theorem exists_continuous_section_orbitRel_quotient :
     fun q => (ht _).symm.trans (e.apply_symm_apply q)⟩
 
 end TauCeti.MulAction
+
+namespace MulActionHom
+
+variable [CompactSpace G] [ContinuousSMul G S] [CompactSpace S] [T2Space S]
+  [TotallyDisconnectedSpace S] [IsCancelSMul G S] {A : Type*} [TopologicalSpace A] [MulAction G A]
+  [ContinuousSMul G A]
+
+/-- **Equivariant lifts from free profinite actions.** Let a compact group `G` act continuously and
+freely on a profinite space `S`, and continuously on a space `A`. Let `p : A → B` and `h : S → B` be
+equivariant maps. If `h` is `p ∘ k` for a continuous map `k : S → A`, then `h` is `p ∘ l` for a
+continuous equivariant map `l : S → A`. -/
+theorem exists_continuous_comp_eq {B : Type*} [MulAction G B] (p : A →[G] B) (h : S →[G] B)
+    (k : C(S, A)) (hk : ∀ x, p (k x) = h x) : ∃ l : S →[G] A, Continuous l ∧ p.comp l = h := by
+  cases isEmpty_or_nonempty S
+  · exact ⟨⟨isEmptyElim, fun _ x => isEmptyElim x⟩, continuous_of_discreteTopology,
+      MulActionHom.ext isEmptyElim⟩
+  obtain ⟨x₀⟩ := ‹Nonempty S›
+  have : ProperSMul G S := TauCeti.properSMul_of_compactSpace G S
+  have hx₀ := IsCancelSMul.stabilizer_eq_bot (G := G) x₀
+  have : IsTopologicalGroup G := ProperSMul.isTopologicalGroup hx₀
+  -- the orbit map of `x₀` embeds `G` into `S`, so `G` is totally disconnected
+  have : TotallyDisconnectedSpace G :=
+    (ProperSMul.isClosedEmbedding_smul_const hx₀).isEmbedding.isTotallyDisconnected_range.mp
+      (isTotallyDisconnected_of_totallyDisconnectedSpace _)
+  obtain ⟨σ, hσ⟩ := TauCeti.MulAction.exists_continuous_section_orbitRel_quotient G S
+  let e := σ.smulSectionHomeomorph hσ
+  let l : S →[G] A :=
+    { toFun x := (e.symm x).1 • k (σ (Quotient.mk (orbitRel G S) x))
+      map_smul' g x := by
+        simp only [e, ContinuousMap.smulSectionHomeomorph_symm_smul,
+          orbitRel.Quotient.quotient_smul_eq, mul_smul, id_eq] }
+  -- the definition of `l`; Mathlib has no lemma for the value of a `MulActionHom.mk`
+  have hl (x : S) : l x = (e.symm x).1 • k (σ (Quotient.mk (orbitRel G S) x)) := rfl
+  refine ⟨l, ?_, MulActionHom.ext fun x => ?_⟩
+  · simp only [funext hl]
+    exact (continuous_fst.comp e.symm.continuous).smul
+      (k.continuous.comp (σ.continuous.comp continuous_quot_mk))
+  · simp only [comp_apply, hl, map_smul, hk]
+    rw [← map_smul, ContinuousMap.smulSectionHomeomorph_symm_fst_smul]
+
+/-- **Equivariant sections over free profinite actions.** Let a compact group `G` act continuously
+and freely on a profinite space `S`, and continuously on a space `A`. If an equivariant map
+`p : A → S` has a continuous section, then it has a continuous equivariant section. -/
+theorem exists_continuous_comp_eq_id (p : A →[G] S) (k : C(S, A)) (hk : ∀ x, p (k x) = x) :
+    ∃ l : S →[G] A, Continuous l ∧ p.comp l = MulActionHom.id G :=
+  exists_continuous_comp_eq p (MulActionHom.id G) k hk
+
+end MulActionHom

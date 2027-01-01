@@ -28,6 +28,8 @@ the **orbit map** `g ↦ g • x` is itself proper (`ProperSMul.isProperMap_smul
   onto the orbit (`ProperSMul.isClosedEmbedding_smul_const`);
 * if the action is free, the map `(g, y) ↦ (g • y, y)` itself is a closed embedding
   (`ProperSMul.isClosedEmbedding_smul_pair`);
+* a group with a topology that acts properly is a topological group if some point has trivial
+  stabilizer (`ProperSMul.isTopologicalGroup`);
 * more generally, the orbit map descends to a closed embedding `[g] ↦ g • x` of the coset space
   `G ⧸ G_x` onto the orbit (`ProperSMul.isClosedEmbedding_ofQuotientStabilizer`);
 * the elements moving a small neighbourhood `W` of `x` to meet itself shrink into any
@@ -115,6 +117,32 @@ theorem isClosedEmbedding_smul_pair [IsCancelSMul G X] :
       obtain ⟨h₁, h₂⟩ := Prod.mk_inj.mp h
       exact Prod.ext (IsCancelSMul.right_cancel _ _ q.2 (h₂ ▸ h₁)) h₂)
     isProperMap_smul_pair.isClosedMap
+
+/-- If a group with a topology acts properly on a space and some point has trivial stabilizer, then
+the group is a topological group. -/
+@[to_additive /-- If an additive group with a topology acts properly on a space and some point has
+trivial stabilizer, then the group is a topological additive group. -/]
+theorem isTopologicalGroup {x : X} (hx : MulAction.stabilizer G x = ⊥) : IsTopologicalGroup G where
+  continuous_mul :=
+    (isClosedEmbedding_smul_const hx).isInducing.continuous_iff.mpr <|
+      (continuous_fst.smul (continuous_snd.smul continuous_const)).congr fun p ↦
+        (mul_smul p.1 p.2 x).symm
+  continuous_inv := by
+    have hinj := MulAction.smul_left_injective_of_stabilizer_eq_bot hx
+    have hp : IsProperMap fun p : G × G ↦ (p.1 • p.2 • x, p.2 • x) :=
+      isProperMap_smul_pair.comp (isProperMap_id.prodMap (isProperMap_smul_const x))
+    have he : IsClosedEmbedding fun p : G × G ↦ (p.1 • p.2 • x, p.2 • x) :=
+      .of_continuous_injective_isClosedMap hp.continuous (fun p q h ↦ by
+        obtain ⟨h₁, h₂⟩ := Prod.mk_inj.mp h
+        have h₃ : p.2 = q.2 := hinj h₂
+        have h₄ : p.1 * p.2 = q.1 * q.2 := hinj (by simpa only [mul_smul] using h₁)
+        exact Prod.ext (mul_right_cancel (h₃ ▸ h₄)) h₃) hp.isClosedMap
+    -- the closed embedding `(g, h) ↦ (g • h • x, h • x)` sends `(g⁻¹, g)` to `(x, g • x)`
+    have h : Continuous fun g : G ↦ (g⁻¹, g) :=
+      he.isInducing.continuous_iff.mpr
+        ((continuous_const.prodMk (continuous_id.smul continuous_const)).congr fun g ↦
+          Prod.ext (inv_smul_smul g x).symm rfl)
+    exact h.fst
 
 /-- **Orbit maps of proper actions are proper on `G ⧸ G_x`.** For a proper action, the map
 `[g] ↦ g • x` (`MulAction.ofQuotientStabilizer G x`) out of the coset space `G ⧸ G_x` is proper: its
