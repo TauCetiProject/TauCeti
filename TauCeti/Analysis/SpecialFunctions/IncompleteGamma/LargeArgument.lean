@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Asymptotics.Expansion.LogCoordinate
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
 
 /-!
@@ -39,6 +40,7 @@ remainder because `0 < G(b, log x) ≤ 1` for `b ≤ 1`. For `a = n + 1` the coe
   `Γ(a, z)` as `z → ∞` in the slit plane, up to the cut;
 * `Real.tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop`: its leading term on the
   positive axis, `x^{1−a} e^x Γ(a, x) → 1` as `x → ∞` for real `a`;
+* `Complex.isBigO_upperIncompleteGamma`: `Γ(a, z) = O(z^{a−1} e^{−z})` as `z → ∞` in the slit plane;
 * `Real.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add`: the recurrence DLMF 8.8.2 for
   `N(a, x) = x^{1−a} e^x Γ(a, x)`, namely `N(a, x) = 1 + ((a − 1)/x) N(a − 1, x)`;
 * `Complex.exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_sub_sum_mem_uIcc`: for real `a`, `x > 0`
@@ -223,6 +225,20 @@ theorem hasAsymptoticExpansion_upperIncompleteGamma (a : ℂ) :
     have hz0 := slitPlane_ne_zero hz
     rw [upperIncompleteGammaLog_log hz, exp_add, exp_log hz0, cpow_def_of_ne_zero hz0,
       mul_comm (log z)]
+
+/-- `Γ(a, z) = O(z^{a−1} e^{−z})` as `z → ∞` in the slit plane, up to the cut. -/
+theorem isBigO_upperIncompleteGamma (a : ℂ) :
+    upperIncompleteGamma a =O[Bornology.cobounded ℂ ⊓ 𝓟 slitPlane]
+      fun z => z ^ (a - 1) * cexp (-z) := by
+  have hO := (hasAsymptoticExpansion_upperIncompleteGamma a).isBigO 0
+  simp only [range_zero, Finset.sum_empty, sub_zero, pow_zero, inv_one] at hO
+  refine ((isBigO_refl (fun z => z ^ (a - 1) * cexp (-z)) _).mul hO).congr' ?_
+    (.of_forall fun _ => mul_one _)
+  filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
+  have h1 : z ^ (a - 1) * z ^ (1 - a) = 1 := by
+    rw [← cpow_add _ _ (slitPlane_ne_zero hz), sub_add_sub_cancel, sub_self, cpow_zero]
+  have h2 := exp_neg_mul_exp z
+  linear_combination upperIncompleteGamma a z * (cexp (-z) * cexp z * h1 + h2)
 
 /-! ### The limit and the remainder for real parameter and argument -/
 

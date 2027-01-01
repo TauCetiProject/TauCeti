@@ -8,12 +8,19 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
+
 /-!
 # Limits and growth of the complex exponential at `Re ζ → ±∞`
 
 As `Re ζ → +∞`, `exp ζ` tends to infinity (Mathlib's `Complex.tendsto_exp_comap_re_atTop`), so
 `exp (-ζ)` tends to `0`. In the logarithmic coordinate `z = exp ζ` this is `z⁻¹ → 0` as
-`z → ∞`.
+`z → ∞`. The same holds for `exp (-(c ζ))` with `c > 0`, which is `z ^ (-c)`.
+
+For `c > 0` the function `exp (-(c z))` decays faster than every power of `z` in a closed sector
+inside the right half-plane. In the logarithmic coordinate, `exp (-(c exp (ζ + iθ)))` is
+`o(exp (r ζ))` for every real `r`, on a closed strip inside `|Im ζ + θ| < π / 2`.
 
 In the same coordinate, a bound for a function `f z` by a multiple of `exp (B ‖z‖ ^ c)` near
 infinity and of `exp (B ‖z‖ ^ (-c))` near zero becomes a bound for `f (exp ζ)` by a multiple of
@@ -23,6 +30,9 @@ Phragmén–Lindelöf principle for horizontal strips.
 ## Main results
 
 * `Complex.tendsto_exp_neg_comap_re_atTop`: `exp (-ζ) → 0` as `Re ζ → +∞`.
+* `Complex.tendsto_exp_neg_mul_comap_re_atTop`: `exp (-(c ζ)) → 0` as `Re ζ → +∞`, for `c > 0`.
+* `Complex.isLittleO_exp_neg_mul_exp_add_mul_I`: `exp (-(c exp (ζ + iθ))) = o(exp (r ζ))` as
+  `Re ζ → +∞` in the strip `|Im ζ + θ| ≤ β`, for `c > 0` and `β < π / 2`.
 * `TauCeti.exists_isBigO_comp_exp`: growth of `f ∘ exp` for `Re ζ → ±∞` from growth of `f` at
   infinity and at zero.
 -/
@@ -39,6 +49,26 @@ theorem tendsto_exp_neg_comap_re_atTop :
     Tendsto (fun ζ ↦ exp (-ζ)) (comap re atTop) (𝓝 0) := by
   simpa only [Function.comp_def, exp_neg] using
     tendsto_inv₀_cobounded.comp tendsto_exp_comap_re_atTop
+
+/-- For `c > 0`, `exp (-(c ζ))` tends to `0` as `Re ζ → +∞`. -/
+theorem tendsto_exp_neg_mul_comap_re_atTop {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun ζ : ℂ ↦ exp (-(c * ζ))) (comap re atTop) (𝓝 0) :=
+  tendsto_exp_neg_comap_re_atTop.comp <| tendsto_comap_iff.2 <|
+    (tendsto_comap.const_mul_atTop hc).congr fun ζ ↦ (re_ofReal_mul c ζ).symm
+
+/-- **Double exponential decay in a strip.** For `c > 0` and `β < π / 2`, the function
+`exp (-(c exp (ζ + iθ)))` is `o(exp (r ζ))` for every real `r`, as `Re ζ → +∞` in the strip
+`|Im ζ + θ| ≤ β`. -/
+theorem isLittleO_exp_neg_mul_exp_add_mul_I {c β : ℝ} (hc : 0 < c) (hβ : β < Real.pi / 2)
+    (θ r : ℝ) :
+    (fun ζ : ℂ ↦ exp (-(c * exp (ζ + θ * I)))) =o[comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ β}]
+      fun ζ ↦ exp (r * ζ) := by
+  have h := TauCeti.isLittleO_cexp_neg_mul_cpow_sector hc one_pos hβ r
+  simp only [ofReal_one, cpow_one, one_mul] at h
+  refine ((h.comp_tendsto (tendsto_exp_add_mul_I_cobounded_sector θ β)).congr_right
+    fun ζ ↦ ?_).of_norm_right
+  simp only [Function.comp_apply, norm_exp, ← Real.exp_mul, add_re, re_ofReal_mul, I_re, mul_zero,
+    add_zero, mul_comm r]
 
 end Complex
 
