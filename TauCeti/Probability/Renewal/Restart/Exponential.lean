@@ -161,7 +161,7 @@ sequence (the residual waiting time, then `T (m + 1), T (m + 2), …`) has the l
 event (when it has positive probability) the restarted sequence has the law of
 `T m, T (m + 1), …`; this law may depend on `m`. The identity also holds for null events, and the
 other increments need not be exponential. -/
-theorem map_renewalRestart_restrict_prefix_count_of_expMeasure
+theorem map_renewalRestart_restrict_prefix_count_of_expMeasure {r : ℝ}
     (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
     (hP : ∀ᵐ ω ∂P, Tendsto (fun n ↦ arrival T n ω) atTop atTop) (m : ℕ)
     (hlaw : HasLaw (fun ω ↦ (T m ω : ℝ)) (expMeasure r) P)
@@ -171,6 +171,7 @@ theorem map_renewalRestart_restrict_prefix_count_of_expMeasure
       P {ω | (fun i : Fin m ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = m} •
         P.map (fun ω n ↦ T (m + n) ω) := by
   have := hindep.isProbabilityMeasure
+  lift r to ℝ≥0 using (pos_of_hasLaw_expMeasure hlaw).le
   set H := {ω | (fun i : Fin m ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = m}
   let g : ℝ × (ℕ → ℝ≥0) → ℕ → ℝ≥0 := consSeq ∘ Prod.map Real.toNNReal id
   have hg : Measurable g := measurable_consSeq.comp (measurable_real_toNNReal.prodMap measurable_id)
