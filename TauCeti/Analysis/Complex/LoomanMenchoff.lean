@@ -32,16 +32,17 @@ is assumed.
   holomorphic functions on an open set.
 * `IsOpen.exists_rectangle_wedgeIntegral_add_ne_zero_of_not_differentiableOn`: the localization
   step. If a continuous function with the specified directional derivatives fails to be
-  holomorphic, there is a rectangle on which its increments from every nonanalytic point obey
-  common linear bounds, and a nondegenerate subrectangle with nonzero boundary integral.
+  holomorphic, there is a rectangle on which its increments from every nonanalytic point, along the
+  specified directions and for sufficiently small displacements, obey common linear bounds, and a
+  nondegenerate subrectangle with nonzero boundary integral.
 
 ## Implementation notes
 
 Let `S` be the set of points at which `f` is not analytic. It is relatively closed without any
 regularity of the partial derivatives. By the localization step, which combines the Baire category
 theorem with Morera's theorem, it is enough to show that boundary integrals of `f` vanish on a
-rectangle `K` in which the increments of `f` from the points of `S` are at most `N` times the
-displacement.
+rectangle `K` in which the increments of `f` from the points of `S` along the real and imaginary
+axes, for sufficiently small displacements, are at most `N` times the displacement.
 
 If a small rectangle `R` in `K` has proportions between `1/2` and `2`, its boundary integral equals
 that over the smallest rectangle containing `S ∩ R`, by Cauchy's theorem. There the estimates of
@@ -50,9 +51,9 @@ that over the smallest rectangle containing `S ∩ R`, by Cauchy's theorem. Ther
 
 To conclude, there is no need to extend the boundary integral to a measure and differentiate it.
 Cut a rectangle `R` into balanced cells of side at most `δ`. Only the cells which meet `S`
-contribute, and they lie within distance `δ` of `S ∩ R`. So the boundary integral over `R` is at
-most `10 N` times the area of the shell of points outside `S ∩ R` within distance `δ` of it, which
-tends to zero with `δ`.
+contribute, and they lie within distance `δ` of `S ∩ R` for the maximum metric on `ℝ × ℝ`. So the
+boundary integral over `R` is at most `10 N` times the area of the shell of points outside `S ∩ R`
+within distance `δ` of it in this metric, which tends to zero with `δ`.
 
 ## References
 
@@ -124,63 +125,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E}
   {x₀ x₁ y₀ y₁ a b α β : ℝ} {N : ℝ≥0}
 
-/-- Cauchy's theorem for a function continuous on a rectangle and analytic inside it. -/
-private theorem wedgeIntegral_add_eq_zero_of_analyticAt {z w : ℂ}
-    (hf : ContinuousOn f (Rectangle z w))
-    (ha : ∀ s ∈ interior (Rectangle z w), AnalyticAt ℂ f s) :
-    wedgeIntegral z w f + wedgeIntegral w z f = 0 :=
-  add_eq_zero_iff_eq_neg.mpr (isConservativeOn_of_continuousOn_of_differentiableOn_interior hf
-    (fun s hs ↦ (ha s hs).differentiableAt.differentiableWithinAt) z w Subset.rfl)
-
-/-- If every nonanalytic point of a rectangle lies in the smaller rectangle `[a, b] × [α, β]`, the
-four strips around the latter do not contribute to the boundary integral. -/
-private theorem wedgeIntegral_add_eq_of_nonanalytic_subset
-    (hf : ContinuousOn f (Rectangle ⟨x₀, y₀⟩ ⟨x₁, y₁⟩))
-    (ha : x₀ ≤ a) (hab : a ≤ b) (hb : b ≤ x₁) (hα : y₀ ≤ α) (hαβ : α ≤ β) (hβ : β ≤ y₁)
-    (hS : ∀ s ∈ Rectangle ⟨x₀, y₀⟩ ⟨x₁, y₁⟩, ¬ AnalyticAt ℂ f s →
-      s ∈ Rectangle ⟨a, α⟩ ⟨b, β⟩) :
-    wedgeIntegral ⟨x₀, y₀⟩ ⟨x₁, y₁⟩ f + wedgeIntegral ⟨x₁, y₁⟩ ⟨x₀, y₀⟩ f =
-      wedgeIntegral ⟨a, α⟩ ⟨b, β⟩ f + wedgeIntegral ⟨b, β⟩ ⟨a, α⟩ f := by
-  -- Rectangles inside the large one, and those whose interior misses the small one.
-  have hsub {p q r s : ℝ} (hp : x₀ ≤ p) (hpq : p ≤ q) (hq : q ≤ x₁) (hr : y₀ ≤ r) (hrs : r ≤ s)
-      (hs : s ≤ y₁) : Rectangle ⟨p, r⟩ ⟨q, s⟩ ⊆ Rectangle ⟨x₀, y₀⟩ ⟨x₁, y₁⟩ :=
-    rectangle_subset_rectangle
-      ⟨Icc_subset_uIcc ⟨hp, hpq.trans hq⟩, Icc_subset_uIcc ⟨hr, hrs.trans hs⟩⟩
-      ⟨Icc_subset_uIcc ⟨hp.trans hpq, hq⟩, Icc_subset_uIcc ⟨hr.trans hrs, hs⟩⟩
-  have hzero {p q r s : ℝ} (hp : x₀ ≤ p) (hpq : p ≤ q) (hq : q ≤ x₁) (hr : y₀ ≤ r) (hrs : r ≤ s)
-      (hs : s ≤ y₁) (hout : q ≤ a ∨ b ≤ p ∨ s ≤ α ∨ β ≤ r) :
-      wedgeIntegral ⟨p, r⟩ ⟨q, s⟩ f + wedgeIntegral ⟨q, s⟩ ⟨p, r⟩ f = 0 := by
-    refine wedgeIntegral_add_eq_zero_of_analyticAt (hf.mono (hsub hp hpq hq hr hrs hs))
-      fun u hu ↦ ?_
-    by_contra hna
-    have hmem := hS u (hsub hp hpq hq hr hrs hs (interior_subset hu)) hna
-    rw [mem_rectangle_iff hab hαβ] at hmem
-    rw [interior_rectangle hpq hrs] at hu
-    obtain ⟨⟨h₁, h₂⟩, h₃, h₄⟩ := hu
-    obtain ⟨⟨h₅, h₆⟩, h₇, h₈⟩ := hmem
-    dsimp only at h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
-    rcases hout with h | h | h | h <;> linarith
-  have hax : a ≤ x₁ := hab.trans hb
-  have hαy : α ≤ y₁ := hαβ.trans hβ
-  have hy : y₀ ≤ y₁ := hα.trans hαy
-  -- Cut off the left, right, bottom and top strips in turn.
-  rw [hf.wedgeIntegral_add_wedgeIntegral_eq_add_re (Icc_subset_uIcc ⟨ha, hax⟩),
-    hzero le_rfl ha hax le_rfl hy le_rfl (.inl le_rfl), zero_add,
-    (hf.mono (hsub ha hax le_rfl le_rfl hy le_rfl)).wedgeIntegral_add_wedgeIntegral_eq_add_re
-      (Icc_subset_uIcc ⟨hab, hb⟩),
-    hzero (ha.trans hab) hb le_rfl le_rfl hy le_rfl (.inr (.inl le_rfl)), add_zero,
-    (hf.mono (hsub ha hab hb le_rfl hy le_rfl)).wedgeIntegral_add_wedgeIntegral_eq_add_im
-      (Icc_subset_uIcc ⟨hα, hαy⟩),
-    hzero ha hab hb le_rfl hα hαy (.inr (.inr (.inl le_rfl))), zero_add,
-    (hf.mono (hsub ha hab hb hα hαy le_rfl)).wedgeIntegral_add_wedgeIntegral_eq_add_im
-      (Icc_subset_uIcc ⟨hαβ, hβ⟩),
-    hzero ha hab hb (hα.trans hαβ) hβ le_rfl (.inr (.inr (.inr le_rfl))), add_zero]
-
-/-- A point whose coordinates lie between those of two corners lies in the rectangle. -/
-private theorem add_mul_I_mem_rectangle {x y : ℝ} (hx : x ∈ Icc x₀ x₁) (hy : y ∈ Icc y₀ y₁) :
-    (x + y * I : ℂ) ∈ Rectangle ⟨x₀, y₀⟩ ⟨x₁, y₁⟩ :=
-  ⟨by simpa using Icc_subset_uIcc hx, by simpa using Icc_subset_uIcc hy⟩
-
 /-- The boundary integral over the smallest rectangle `[a, b] × [α, β]` containing a closed set `F`
 on which the Cauchy–Riemann equation holds. The integrals of the two partial derivatives over `F`
 cancel, leaving an error of `10 N` times the area of the part of the balanced rectangle
@@ -199,7 +143,8 @@ private theorem norm_wedgeIntegral_add_le_of_isClosed {F : Set (ℝ × ℝ)}
   have hab : a ≤ b := (hFJ ha.choose_spec).1.2
   have hαβ : α ≤ β := (hFJ hα.choose_spec).2.2
   have hφ : ContinuousOn (fun p : ℝ × ℝ ↦ f (p.1 + p.2 * I)) (Icc x₀ x₁ ×ˢ Icc y₀ y₁) :=
-    hf.comp (by fun_prop) fun p hp ↦ add_mul_I_mem_rectangle hp.1 hp.2
+    hf.comp (by fun_prop) fun p hp ↦
+      add_mul_I_mem_rectangle_iff.mpr ⟨Icc_subset_uIcc hp.1, Icc_subset_uIcc hp.2⟩
   choose! g hg using hd
   -- Restricted to horizontal and vertical lines, the line derivatives are ordinary derivatives.
   have hdx (p) (hp : p ∈ F) : HasDerivAt (fun x : ℝ ↦ f (x + p.2 * I)) (g p) p.1 := by
@@ -262,12 +207,14 @@ private theorem norm_wedgeIntegral_add_le_of_balanced [CompleteSpace E]
     exact ⟨⟨hs.1, hs.2⟩, by simpa [hS] using hna⟩
   have hmem' {p : ℝ × ℝ} (hp : p ∈ F) :
       (p.1 + p.2 * I : ℂ) ∈ Rectangle ⟨x₀, y₀⟩ ⟨x₁, y₁⟩ :=
-    add_mul_I_mem_rectangle hp.1.1 hp.1.2
+    add_mul_I_mem_rectangle_iff.mpr ⟨Icc_subset_uIcc hp.1.1, Icc_subset_uIcc hp.1.2⟩
   rw [← sdiff_self_inter]
   rcases F.eq_empty_or_nonempty with hF | hF
   · -- Without nonanalytic points the boundary integral vanishes.
-    rw [wedgeIntegral_add_eq_zero_of_analyticAt hf fun s hs ↦ by_contra fun hna ↦
-      notMem_empty _ (hF ▸ hmem (interior_subset hs) hna), norm_zero]
+    have ha (s) (hs : s ∈ interior (Rectangle ⟨x₀, y₀⟩ ⟨x₁, y₁⟩)) : AnalyticAt ℂ f s :=
+      by_contra fun hna ↦ notMem_empty _ (hF ▸ hmem (interior_subset hs) hna)
+    rw [hf.wedgeIntegral_add_wedgeIntegral_eq_zero fun s hs ↦
+      (ha s hs).differentiableAt.differentiableWithinAt, norm_zero]
     positivity
   -- The smallest rectangle containing the nonanalytic points.
   obtain ⟨pa, hpa, hamin⟩ := hFc.exists_isMinOn hF continuous_fst.continuousOn
@@ -276,18 +223,22 @@ private theorem norm_wedgeIntegral_add_le_of_balanced [CompleteSpace E]
   obtain ⟨pβ, hpβ, hβmax⟩ := hFc.exists_isMaxOn hF continuous_snd.continuousOn
   have hFJ : F ⊆ Icc pa.1 pb.1 ×ˢ Icc pα.2 pβ.2 := fun p hp ↦
     ⟨⟨hamin hp, hbmax hp⟩, hαmin hp, hβmax hp⟩
-  rw [wedgeIntegral_add_eq_of_nonanalytic_subset hf hpa.1.1.1 (hamin hpb) hpb.1.1.2 hpα.1.2.1
-    (hαmin hpβ) hpβ.1.2.2 fun s hs hna ↦ by
-      rw [mem_rectangle_iff (hamin hpb) (hαmin hpβ)]
-      exact ⟨(hFJ (hmem hs hna)).1, (hFJ (hmem hs hna)).2⟩]
+  -- Outside that rectangle `f` is analytic.
+  have hdiff : DifferentiableOn ℂ f (interior (Rectangle ⟨x₀, y₀⟩ ⟨x₁, y₁⟩) \
+      Rectangle ⟨pa.1, pα.2⟩ ⟨pb.1, pβ.2⟩) := fun s hs ↦ by
+    refine (by_contra fun hna ↦ hs.2 ?_ : AnalyticAt ℂ f s).differentiableAt.differentiableWithinAt
+    rw [mem_rectangle_iff (hamin hpb) (hαmin hpβ)]
+    exact hFJ (hmem (interior_subset hs.1) hna)
+  rw [hf.wedgeIntegral_add_wedgeIntegral_eq_of_differentiableOn_sdiff hdiff hpa.1.1.1 (hamin hpb)
+    hpb.1.1.2 hpα.1.2.1 (hαmin hpβ) hpβ.1.2.2]
   exact norm_wedgeIntegral_add_le_of_isClosed hf hFc.isClosed hFJ hpa.1.1.1 hpb.1.1.2
     hpα.1.2.1 hpβ.1.2.2 ⟨_, hpa⟩ ⟨_, hpb⟩ ⟨_, hpα⟩ ⟨_, hpβ⟩ (fun p hp ↦ hd _ (hmem' hp) hp.2)
     (fun p hp ↦ by simpa using hN _ (hmem' hp) hp.2) hxy hyx
 
 /-- A balanced cell of side at most `δ` in a rectangle `[x₀, x₁] × [y₀, y₁]`, for which the
 hypotheses of `norm_wedgeIntegral_add_le_of_balanced` hold. Its boundary integral is at most `10 N`
-times the part of its area in the shell of points within distance `δ` of the set of nonanalytic
-points of the large rectangle, outside this set. -/
+times the part of its area in the shell of points within distance `δ`, for the maximum metric, of
+the set of nonanalytic points of the large rectangle, outside this set. -/
 private theorem norm_wedgeIntegral_add_le_measureReal_shell [CompleteSpace E] {δ : ℝ}
     {T : Set (ℝ × ℝ)} (hT : T = Icc x₀ x₁ ×ˢ Icc y₀ y₁ ∩ {p | ¬ AnalyticAt ℂ f (p.1 + p.2 * I)})
     (ha : x₀ ≤ a) (hb : b ≤ x₁) (hα : y₀ ≤ α) (hβ : β ≤ y₁)
@@ -304,7 +255,8 @@ private theorem norm_wedgeIntegral_add_le_measureReal_shell [CompleteSpace E] {�
   have hαβ : α ≤ β := by linarith
   rcases (Icc a b ×ˢ Icc α β ∩ T).eq_empty_or_nonempty with hempty | ⟨q, hq, hqT⟩
   · -- A cell without nonanalytic points does not contribute.
-    rw [wedgeIntegral_add_eq_zero_of_analyticAt hf fun s hs ↦ by_contra fun hna ↦ ?_, norm_zero]
+    rw [hf.wedgeIntegral_add_wedgeIntegral_eq_zero fun s hs ↦ (by_contra fun hna ↦ ?_ :
+      AnalyticAt ℂ f s).differentiableAt.differentiableWithinAt, norm_zero]
     · exact measureReal_nonneg
     have hs' := interior_subset hs
     rw [mem_rectangle_iff hab hαβ] at hs'
@@ -319,6 +271,7 @@ private theorem norm_wedgeIntegral_add_le_measureReal_shell [CompleteSpace E] {�
       fun hpT ↦ hp.2 (hT ▸ hpT).2⟩
     have h₁ := Real.dist_le_of_mem_Icc (Ioc_subset_Icc_self hp.1.1) hq.1
     have h₂ := Real.dist_le_of_mem_Icc (Ioc_subset_Icc_self hp.1.2) hq.2
+    rw [Prod.dist_eq]
     exact max_le (h₁.trans hw) (h₂.trans hh)
   have hae : (Icc a b ×ˢ Icc α β : Set (ℝ × ℝ)) =ᵐ[volume] Ioc a b ×ˢ Ioc α β :=
     Measure.set_prod_ae_eq Ioc_ae_eq_Icc.symm Ioc_ae_eq_Icc.symm
@@ -373,9 +326,9 @@ private theorem wedgeIntegral_add_eq_zero_of_forall_norm_sub_le [CompleteSpace E
       have hz' := hz
       rw [mem_rectangle_iff hq.1.le hs.1.le] at hz'
       exact ⟨fun ξ hξ ↦ (hN z (hcell hz) hna).1 ξ ⟨hp.1.trans hξ.1, hξ.2.trans hq.2⟩
-          (((Real.dist_le_of_mem_Icc hξ hz'.1).trans h₁).trans hδδ₀),
+          ((Real.dist_eq ξ z.re ▸ Real.dist_le_of_mem_Icc hξ hz'.1).trans (h₁.trans hδδ₀)),
         fun η hη ↦ (hN z (hcell hz) hna).2 η ⟨hr.1.trans hη.1, hη.2.trans hs.2⟩
-          (((Real.dist_le_of_mem_Icc hη hz'.2).trans h₂).trans hδδ₀)⟩
+          ((Real.dist_eq η z.im ▸ Real.dist_le_of_mem_Icc hη hz'.2).trans (h₂.trans hδδ₀))⟩
     · rw [measureReal_nnreal_smul_apply, NNReal.coe_mul]
       refine mul_le_mul_of_nonneg_left ?_ (by positivity)
       rw [measureReal_restrict_apply (measurableSet_Ioc.prod measurableSet_Ioc)]
@@ -384,7 +337,7 @@ private theorem wedgeIntegral_add_eq_zero_of_forall_norm_sub_le [CompleteSpace E
   have hlim : Tendsto (fun δ ↦ 10 * N * volume.real (cthickening δ T \ T)) (𝓝[>] 0) (𝓝 0) := by
     have h := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
       (hTc.isClosed.tendsto_measure_cthickening_sdiff (μ := volume)
-        ⟨1, one_pos, hTc.cthickening.measure_lt_top.ne⟩)
+        ⟨1, one_pos, measure_ne_top_of_subset sdiff_subset hTc.cthickening.measure_lt_top.ne⟩)
     simpa [Measure.real, Function.comp_def] using
       (h.mono_left nhdsWithin_le_nhds).const_mul (10 * N : ℝ)
   refine norm_le_zero_iff.mp (ge_of_tendsto hlim ?_)
@@ -422,13 +375,15 @@ private theorem differentiableOn_complex_of_hasLineDerivAt_aux [CompleteSpace E]
       apply Complex.ext <;> simp
     have h := hN u (hzwK hu) hna 1 (by simp) (ξ - u.re) hle
     rw [hpt] at h
-    exact h (hK (hzwK (TauCeti.add_mul_I_mem_rectangle hξ hu'.2)))
+    exact h (hK (hzwK (add_mul_I_mem_rectangle_iff.mpr
+      ⟨Icc_subset_uIcc hξ, Icc_subset_uIcc hu'.2⟩)))
   · intro η hη hle
     have hpt : u + (η - u.im) • I = u.re + η * I := by
       apply Complex.ext <;> simp
     have h := hN u (hzwK hu) hna I (by simp) (η - u.im) hle
     rw [hpt] at h
-    exact h (hK (hzwK (TauCeti.add_mul_I_mem_rectangle hu'.1 hη)))
+    exact h (hK (hzwK (add_mul_I_mem_rectangle_iff.mpr
+      ⟨Icc_subset_uIcc hu'.1, Icc_subset_uIcc hη⟩)))
 
 /-- **The Looman–Menchoff theorem.** Let `f` be continuous on an open set `U` in `ℂ`, and suppose
 that at every point of `U` the partial derivatives of `f` along the real and the imaginary axis
@@ -439,9 +394,13 @@ theorem differentiableOn_complex_of_hasLineDerivAt (hU : IsOpen U) (hf : Continu
   -- Regard `f` as a function with values in the completion of `E`. Its derivative there is the
   -- line derivative along `1`, which lies in `E`.
   let ι : E →L[ℂ] UniformSpace.Completion E := UniformSpace.Completion.toComplL
-  have hι : IsEmbedding ι := UniformSpace.Completion.toComplₗᵢ.isEmbedding
+  have hι : IsEmbedding ι := by
+    rw [UniformSpace.Completion.coe_toComplL, ← UniformSpace.Completion.coe_toComplₗᵢ (𝕜 := ℂ)]
+    exact UniformSpace.Completion.toComplₗᵢ.isEmbedding
   have hline {f' : E} {z v : ℂ} (h : HasLineDerivAt ℝ f f' z v) :
-      HasLineDerivAt ℝ (ι ∘ f) (ι f') z v := (ι.restrictScalars ℝ).comp_hasLineDerivAt h
+      HasLineDerivAt ℝ (ι ∘ f) (ι f') z v := by
+    simpa only [ContinuousLinearMap.coe_restrictScalars'] using
+      (ι.restrictScalars ℝ).comp_hasLineDerivAt h
   have hdiff : DifferentiableOn ℂ (ι ∘ f) U :=
     hU.differentiableOn_complex_of_hasLineDerivAt_aux (ι.continuous.comp_continuousOn hf)
       fun z hz ↦ by
@@ -450,8 +409,9 @@ theorem differentiableOn_complex_of_hasLineDerivAt (hU : IsOpen U) (hf : Continu
   intro z hz
   obtain ⟨f', h₁, -⟩ := hd z hz
   have hz' := (hdiff.differentiableAt (hU.mem_nhds hz)).hasFDerivAt
-  have hone : fderiv ℂ (ι ∘ f) z 1 = ι f' :=
-    ((hz'.restrictScalars ℝ).hasLineDerivAt 1).unique (hline h₁)
+  have hone : fderiv ℂ (ι ∘ f) z 1 = ι f' := by
+    simpa only [ContinuousLinearMap.coe_restrictScalars'] using
+      ((hz'.restrictScalars ℝ).hasLineDerivAt 1).unique (hline h₁)
   have heq : fderiv ℂ (ι ∘ f) z = ι.comp (ContinuousLinearMap.toSpanSingleton ℂ f') := by
     ext
     simpa using hone

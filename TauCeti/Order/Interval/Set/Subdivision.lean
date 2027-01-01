@@ -50,8 +50,8 @@ a sum of indicators, takes the value of that cell. For a monotone sequence, the 
   `k + 1` of the overlapping intervals `[τ j, τ (j + k + 1))`;
 * `MonotoneOn.sum_eq_sum_range_sum_filter_mem_Ioc`: for a sequence monotone up to `n`, finite sums
   over points of `(τ 0, τ n]` split along the cells;
-* `Monotone.sum_range_eq_of_forall_add_eq`: a function of intervals that is additive over adjacent
-  intervals is the sum of its values over the cells of a monotone sequence;
+* `MonotoneOn.sum_range_eq_of_forall_add_eq`: a function of intervals that is additive over adjacent
+  intervals is the sum of its values over the cells of a sequence monotone up to `n`;
 * `MonotoneOn.sum_filter_lt_eq_sum_range`: in a sum over the cells of a monotone sequence, the cells
   reduced to its greatest point can be left out;
 * `MonotoneOn.exists_mem_Ioc_sum_indicator_eq`: a function constant on the cells of a monotone
@@ -203,15 +203,17 @@ theorem _root_.MonotoneOn.exists_mem_Ioc_sum_indicator_eq {α M : Type*} [Linear
     indicator_of_mem hi]
 
 /-- If `g x₁ x₂` is additive over adjacent subintervals of `[τ 0, τ n]`, then its value at the
-endpoints is the sum of its values over the cells of the monotone sequence `τ`. -/
-theorem _root_.Monotone.sum_range_eq_of_forall_add_eq {α M : Type*} [Preorder α] [AddCommGroup M]
-    {τ : ℕ → α} (hτ : Monotone τ) {n : ℕ} {g : α → α → M}
+endpoints is the sum of its values over the cells of the sequence `τ` monotone up to `n`. -/
+theorem _root_.MonotoneOn.sum_range_eq_of_forall_add_eq {α M : Type*} [Preorder α]
+    [AddCancelCommMonoid M] {τ : ℕ → α} {n : ℕ} (hτ : MonotoneOn τ (Iic n)) {g : α → α → M}
     (hg : ∀ x ∈ Icc (τ 0) (τ n), ∀ z ∈ Icc (τ 0) (τ n), ∀ y ∈ Icc x z, g x y + g y z = g x z) :
     ∑ i ∈ Finset.range n, g (τ i) (τ (i + 1)) = g (τ 0) (τ n) := by
-  have h0 : τ 0 ∈ Icc (τ 0) (τ n) := ⟨le_rfl, hτ (Nat.zero_le n)⟩
+  have hle {i j : ℕ} (hij : i ≤ j) (hj : j ≤ n) : τ i ≤ τ j := hτ (hij.trans hj) hj hij
+  have h0 : τ 0 ∈ Icc (τ 0) (τ n) := ⟨le_rfl, hle n.zero_le le_rfl⟩
   refine Finset.sum_range_induction _ (fun k ↦ g (τ 0) (τ k))
-    (by simpa using hg _ h0 _ h0 _ ⟨le_rfl, le_rfl⟩) n fun k hk ↦ ?_
-  exact (hg _ h0 _ ⟨hτ (Nat.zero_le _), hτ hk⟩ _ ⟨hτ (Nat.zero_le _), hτ k.le_succ⟩).symm
+    (add_eq_left.mp (hg _ h0 _ h0 _ ⟨le_rfl, le_rfl⟩)) n fun k hk ↦ ?_
+  exact (hg _ h0 _ ⟨hle (Nat.zero_le _) hk, hle hk le_rfl⟩ _
+    ⟨hle k.zero_le hk.le, hle k.le_succ hk⟩).symm
 
 /-- For a monotone sequence `τ`, each point lies in at most `k + 1` of the intervals
 `[τ j, τ (j + k + 1))`: two such intervals containing a point have indices at most `k` apart. -/

@@ -247,7 +247,8 @@ private theorem tendsto_perimeter_cthickening {K : Set E} (hK : IsCompact K)
     Tendsto (fun t => perimeter μ ⊤ (cthickening t K)) (𝓝[>] 0) (𝓝 (perimeter μ ⊤ K)) := by
   have hshell : Tendsto (fun t => μ (cthickening t K \ K)) (𝓝[>] 0) (𝓝 0) :=
     (hK.isClosed.tendsto_measure_cthickening_sdiff
-      ⟨1, one_pos, hK.cthickening.measure_lt_top.ne⟩).mono_left nhdsWithin_le_nhds
+      ⟨1, one_pos, measure_ne_top_of_subset sdiff_subset hK.cthickening.measure_lt_top.ne⟩
+      ).mono_left nhdsWithin_le_nhds
   refine tendsto_of_le_liminf_of_limsup_le ?_ hlim
   refine perimeter_le_liminf (Eventually.of_forall fun t =>
     isClosed_cthickening.measurableSet.nullMeasurableSet)

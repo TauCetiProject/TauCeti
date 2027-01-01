@@ -19,7 +19,8 @@ distance function `a ↦ dist (g a) y` is measurable. This is how one recognizes
 evaluations that recover the norm.
 
 The closed thickenings of a closed set `s` decrease to `s`, so the measure of the shell
-`cthickening r s \ s` tends to zero with `r`, as soon as one thickening has finite measure.
+`cthickening r s \ s` tends to zero with `r`, as soon as one such shell of strictly positive radius
+has finite measure. The set `s` itself may have infinite measure.
 -/
 
 public section
@@ -57,17 +58,17 @@ theorem measurable_of_measurable_dist [MeasurableSpace α] [MeasurableSpace β] 
 
 end TauCeti
 
-/-- If some closed thickening of a closed set `s` has finite measure, then the measure of the shell
-of points outside `s` within distance `r` of it tends to zero with `r`. -/
+/-- If for some strictly positive radius the shell `cthickening r s \ s` around a closed set `s` has
+finite measure, then the measure of this shell tends to zero with `r`. The set `s` itself may have
+infinite measure. -/
 theorem IsClosed.tendsto_measure_cthickening_sdiff {X : Type*} [PseudoEMetricSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {s : Set X} (hs : IsClosed s)
-    (hfin : ∃ r > 0, μ (cthickening r s) ≠ ∞) :
+    (hfin : ∃ r > 0, μ (cthickening r s \ s) ≠ ∞) :
     Tendsto (fun r ↦ μ (cthickening r s \ s)) (𝓝 0) (𝓝 0) := by
-  have hμs : μ s ≠ ∞ :=
-    let ⟨_, _, h⟩ := hfin
-    ne_top_of_le_ne_top h (measure_mono (self_subset_cthickening s))
-  have h := ENNReal.Tendsto.sub (tendsto_measure_cthickening_of_isClosed hfin hs)
-    (tendsto_const_nhds (x := μ s)) (.inr hμs)
-  rw [tsub_self] at h
-  exact h.congr fun r ↦
-    (measure_sdiff (self_subset_cthickening s) hs.measurableSet.nullMeasurableSet hμs).symm
+  -- The shells are the closed thickenings, measured by the restriction of `μ` to `sᶜ`.
+  have hshell (r : ℝ) : μ.restrict sᶜ (cthickening r s) = μ (cthickening r s \ s) := by
+    rw [Measure.restrict_apply isClosed_cthickening.measurableSet, sdiff_eq]
+  have hs0 : μ.restrict sᶜ s = 0 := by
+    rw [Measure.restrict_apply hs.measurableSet, inter_compl_self, measure_empty]
+  simpa only [hshell, hs0] using
+    tendsto_measure_cthickening_of_isClosed (μ := μ.restrict sᶜ) (by simpa only [hshell]) hs
