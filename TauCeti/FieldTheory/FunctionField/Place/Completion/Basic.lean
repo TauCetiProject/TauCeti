@@ -35,7 +35,7 @@ The underlying complete field and extension of the valuation are Mathlib's
 
 ## References
 
-* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Section I.7.
+* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Section IV.2.
 -/
 
 public section
