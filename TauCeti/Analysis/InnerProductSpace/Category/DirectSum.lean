@@ -52,8 +52,8 @@ theorem l2SumInclusion_apply [DecidableEq J] (j : J) (x : X j) :
 theorem dagger_l2SumInclusion (j : J) :
     dagger (l2SumInclusion X j) = ofHom (lp.evalCLM 𝕜 (fun j ↦ X j) 2 j) := by
   classical
-  rw [dagger_eq_adjoint]
-  exact lp.adjoint_singleContinuousLinearMap (𝕜 := 𝕜) (E := fun j ↦ X j) j
+  rw [l2SumInclusion, dagger_ofHom]
+  exact congrArg _ (lp.adjoint_singleContinuousLinearMap (𝕜 := 𝕜) (E := fun j ↦ X j) j)
 
 /-- The inclusion of a summand is a contraction. -/
 private theorem norm_l2SumInclusion_le_one (j : J) : ‖l2SumInclusion X j‖ ≤ 1 := by
@@ -77,36 +77,35 @@ theorem isDirectSum_l2SumInclusion : IsDirectSum (l2SumInclusion X) where
     have hsum (y : Y) (s : Finset J) :
         ∑ j ∈ s, ‖(dagger (g j) : Y →L[𝕜] X j) y‖ ^ (2 : ℝ≥0∞).toReal ≤
           (c * ‖y‖) ^ (2 : ℝ≥0∞).toReal := by
-      let K : Y →L[𝕜] Y := (∑ j ∈ s, dagger (g j) ≫ g j : Y ⟶ Y)
+      let K : Y →L[𝕜] Y :=
+        ConcreteCategory.hom (X := Y) (Y := Y) (∑ j ∈ s, dagger (g j) ≫ g j)
+      -- The norm of a morphism is by definition the operator norm of its underlying map.
+      have hKc : ‖K‖ ≤ c ^ 2 := h s
       have hK : ∑ j ∈ s, ‖(dagger (g j) : Y →L[𝕜] X j) y‖ ^ 2 = RCLike.re ⟪K y, y⟫_𝕜 := by
-        -- `K` is the underlying map of a sum in the category.
-        change _ = RCLike.re ⟪(ConcreteCategory.hom (∑ j ∈ s, dagger (g j) ≫ g j : Y ⟶ Y)) y, y⟫_𝕜
-        simp only [hom_sum, FunLike.coe_sum, Finset.sum_apply, sum_inner, map_sum]
+        simp only [K, hom_sum, FunLike.coe_sum, Finset.sum_apply, sum_inner, map_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [← inner_self_eq_norm_sq (𝕜 := 𝕜)]
         exact congrArg _ (inner_dagger_right (g j) _ y)
       simp only [ENNReal.toReal_ofNat, Real.rpow_ofNat]
       rw [hK, mul_pow, sq ‖y‖, ← mul_assoc]
       exact (re_inner_le_norm _ _).trans
-        (mul_le_mul_of_nonneg_right (K.le_of_opNorm_le (h s) y) (norm_nonneg y))
+        (mul_le_mul_of_nonneg_right (K.le_of_opNorm_le hKc y) (norm_nonneg y))
     let T : Y →L[𝕜] lp (fun j ↦ X j) 2 := LinearMap.mkContinuous
       { toFun y := ⟨fun j ↦ (dagger (g j) : Y →L[𝕜] X j) y, memℓp_gen' (hsum y)⟩
         -- The operations of `lp` are those of its coordinates.
         map_add' y z := by ext j; exact map_add (ConcreteCategory.hom (dagger (g j))) y z
         map_smul' a y := by ext j; exact map_smul (ConcreteCategory.hom (dagger (g j))) a y } c
       fun y ↦ lp.norm_le_of_forall_sum_le hp (by positivity) (hsum y)
-    have hT (j : J) : (lp.evalCLM 𝕜 (fun j ↦ X j) 2 j).comp T = dagger (g j) :=
-      ContinuousLinearMap.ext fun y ↦ by
-        rw [ContinuousLinearMap.comp_apply, lp.evalCLM_apply, LinearMap.mkContinuous_apply,
-          LinearMap.coe_mk, AddHom.coe_mk]
-        -- A continuous linear map and the morphism it is have the same values by definition.
-        rfl
-    refine ⟨dagger (X := Y) (Y := l2Sum X) T, ?_, fun j ↦ ?_⟩
-    · rw [dagger_eq_adjoint]
-      exact (LinearIsometryEquiv.norm_map _ T).trans_le (LinearMap.mkContinuous_norm_le _ hc _)
-    · rw [← dagger_dagger (l2SumInclusion X j ≫ _), dagger_comp, dagger_dagger,
-        dagger_l2SumInclusion, comp_eq_comp]
-      exact (congrArg dagger (hT j)).trans (dagger_dagger _)
+    let T' : Y ⟶ l2Sum X := ConcreteCategory.ofHom T
+    have hT (j : J) : T' ≫ dagger (l2SumInclusion X j) = dagger (g j) := by
+      refine ConcreteCategory.hom_ext _ _ fun y ↦ ?_
+      rw [dagger_l2SumInclusion, ConcreteCategory.comp_apply, ConcreteCategory.hom_ofHom,
+        ConcreteCategory.hom_ofHom, lp.evalCLM_apply, LinearMap.mkContinuous_apply,
+        LinearMap.coe_mk, AddHom.coe_mk]
+    refine ⟨dagger T', ?_, fun j ↦ ?_⟩
+    · rw [norm_dagger, norm_ofHom]
+      exact LinearMap.mkContinuous_norm_le _ hc _
+    · rw [← dagger_inj, dagger_comp, dagger_dagger, hT]
 
 /-- Hilbert spaces and bounded linear maps have direct sums of families indexed by types in a
 universe not above that of the spaces. -/

@@ -109,6 +109,10 @@ theorem covarianceFunction_zero : ξ.covarianceFunction 0 = 0 := by
   rw [covarianceFunction_def, tsum_eq_single 0 fun p hp ↦ by simp [hp]]
   simp
 
+theorem covarianceFunction_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ ξ.covarianceFunction t := by
+  rw [covarianceFunction_def]
+  exact tsum_nonneg fun p ↦ by positivity
+
 /-- The series of `ξ(t)` converges absolutely for `|t| ≤ 2`. -/
 theorem summable_coeff_sq_mul_pow {t : ℝ} (ht : |t| ≤ 2) :
     Summable fun p ↦ ξ.coeff p ^ 2 * t ^ p := by
@@ -249,6 +253,15 @@ theorem partitionFunction_def (ω : Disorder ι) :
 
 theorem partitionFunction_pos (ω : Disorder ι) : 0 < partitionFunction ω :=
   Finset.univ.sum_exp_pos Finset.univ_nonempty (exponent ω)
+
+@[fun_prop]
+theorem continuous_partitionFunction : Continuous (partitionFunction : Disorder ι → ℝ) := by
+  simp only [funext partitionFunction_def, exponent_def]
+  fun_prop
+
+theorem continuous_log_partitionFunction :
+    Continuous fun ω : Disorder ι ↦ Real.log (partitionFunction ω) :=
+  continuous_partitionFunction.log fun ω ↦ (partitionFunction_pos ω).ne'
 
 /-- Adding a constant `c` to the energy of every configuration multiplies the partition function
 by `exp c`. -/

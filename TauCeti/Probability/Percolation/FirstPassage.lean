@@ -10,6 +10,7 @@ public import Mathlib.Basic.NNReal.Defs
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Module.Basic
 import Mathlib.Basic.NNReal.Basic
+import Mathlib.Data.Int.Order.Units
 import Mathlib.Dynamics.FixedPoints.Basic
 import Mathlib.Logic.Equiv.List
 import TauCeti.Logic.Function.Iterate
@@ -22,8 +23,11 @@ The lattice `ι → ℤ` (for `ι = Fin d`, the lattice `ℤ^d`) has an edge `(i
 `τ : ι × (ι → ℤ) → ℝ≥0`, the *first-passage time* `T(x, y)` is the infimum of the total weights of
 the lattice paths from `x` to `y`. This file defines lattice paths as lists of unit steps and the
 passage time, and proves its deterministic properties: it vanishes on the diagonal, is symmetric,
-satisfies the triangle inequality and is covariant under translations of the weights. These are
-the properties that make `n ↦ T(0, n e₀)` a subadditive process over the translation by `e₀`.
+satisfies the triangle inequality and is covariant under translations of the weights, under
+reindexing of the coordinates and under their sign changes. The triangle inequality and the
+covariance under translations make `n ↦ T(0, n e₀)` a subadditive process over the translation by
+`e₀`; the covariance under the symmetries of the lattice makes the time constant invariant
+under them.
 
 ## Main definitions
 
@@ -35,6 +39,8 @@ the properties that make `n ↦ T(0, n e₀)` a subadditive process over the tra
 * `TauCeti.FirstPassage.pathEdges x p`: the list of edges crossed by the path from `x` with the
   steps `p`.
 * `TauCeti.FirstPassage.pathWeight τ x p`: the total weight of the edges that path crosses.
+* `TauCeti.FirstPassage.reflectEdge s`: the reflection of the edges under the sign changes
+  `s : ι → ℤˣ` of the coordinates.
 * `TauCeti.FirstPassage.passageTime τ x y`: the infimum of the weights of the paths from `x` to
   `y`, and `0` if there is no path (which happens only for infinite `ι`).
 
@@ -53,6 +59,7 @@ the properties that make `n ↦ T(0, n e₀)` a subadditive process over the tra
 * `TauCeti.FirstPassage.passageTime_translate`: translating the weights by `z` translates the
   passage times by `z`.
 * `TauCeti.FirstPassage.passageTime_comp_equiv`: covariance under coordinate equivalences.
+* `TauCeti.FirstPassage.passageTime_smul`: covariance under sign changes of the coordinates.
 * `TauCeti.FirstPassage.passageTime_const_zero_nsmul_single`: for constant weights `c`,
   `T(0, n eᵢ) = n c`.
 
@@ -155,6 +162,15 @@ theorem stepVec_inj {i j : ι} {b c : Bool} : stepVec i b = stepVec j c ↔ i = 
   · subst hij
     cases b <;> cases c <;> simp at hi ⊢
   · cases b <;> cases c <;> simp [Ne.symm hij] at hi
+
+/-- Changing the signs of the coordinates by `s` keeps a unit step in direction `i` if `s i = 1`
+and reverses it if `s i = -1`. -/
+theorem smul_stepVec (s : ι → ℤˣ) (i : ι) (b : Bool) :
+    s • stepVec i b = stepVec i (if s i = 1 then b else !b) := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := by decide
+  funext j
+  rcases Int.units_eq_one_or (s i) with h | h <;> cases b <;>
+    by_cases hj : j = i <;> simp [stepVec_def, hj, h, h1, Units.smul_def]
 
 /-- The endpoint of the lattice path from `x` with the given steps. -/
 def pathEnd (x : ι → ℤ) (p : List (ι × Bool)) : ι → ℤ :=
@@ -282,6 +298,42 @@ theorem stepEdge_add (x z : ι → ℤ) (s : ι × Bool) :
     stepEdge (x + z) s = ((stepEdge x s).1, (stepEdge x s).2 + z) := by
   obtain ⟨i, b⟩ := s
   cases b <;> simp [sub_add_eq_add_sub]
+
+/-- The reflection of the edges under the sign changes `s` of the coordinates. The edge `(i, z)`
+joins `z` and `z + eᵢ`; its image joins `s • z` and `s • z + s i • eᵢ`. This is the edge
+`(i, s • z)` if `s i = 1` and the edge `(i, s • z - eᵢ)` if `s i = -1`. -/
+def reflectEdge (s : ι → ℤˣ) (e : ι × (ι → ℤ)) : ι × (ι → ℤ) :=
+  stepEdge (s • e.2) (e.1, decide (s e.1 = 1))
+
+theorem reflectEdge_def (s : ι → ℤˣ) (e : ι × (ι → ℤ)) :
+    reflectEdge s e = stepEdge (s • e.2) (e.1, decide (s e.1 = 1)) := (rfl)
+
+/-- Reflecting the edges twice under the same sign changes gives back every edge. -/
+@[simp]
+theorem reflectEdge_reflectEdge (s : ι → ℤˣ) (e : ι × (ι → ℤ)) :
+    reflectEdge s (reflectEdge s e) = e := by
+  obtain ⟨i, z⟩ := e
+  have h1 : (-1 : ℤˣ) ≠ 1 := by decide
+  have hss : s * s = 1 := funext fun j ↦ Int.units_mul_self (s j)
+  rcases Int.units_eq_one_or (s i) with h | h
+  · simp [reflectEdge_def, h, smul_smul, hss]
+  · have hs := smul_stepVec s i true
+    simp only [h, h1, ite_false, Bool.not_true, stepVec_true, stepVec_false] at hs
+    simp [reflectEdge_def, h, h1, smul_smul, smul_sub, hs, hss]
+
+/-- The reflection of the edges under sign changes is an involution. -/
+theorem reflectEdge_involutive (s : ι → ℤˣ) : Function.Involutive (reflectEdge s) :=
+  reflectEdge_reflectEdge s
+
+/-- After the sign changes `s`, the step from `s • x` corresponding to the step `(i, b)` from `x`
+crosses the reflection of the edge crossed by `(i, b)`. -/
+theorem stepEdge_smul (s : ι → ℤˣ) (x : ι → ℤ) (i : ι) (b : Bool) :
+    stepEdge (s • x) (i, if s i = 1 then b else !b) = reflectEdge s (stepEdge x (i, b)) := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := by decide
+  have hs := smul_stepVec s i true
+  rcases Int.units_eq_one_or (s i) with h | h <;>
+    simp only [h, h1, ite_true, ite_false, Bool.not_true, stepVec_true, stepVec_false] at hs <;>
+    cases b <;> simp [reflectEdge_def, h, h1, smul_sub, hs]
 
 /-- The edges crossed by the lattice path from `x` with the given steps, in order. -/
 def pathEdges : (ι → ℤ) → List (ι × Bool) → List (ι × (ι → ℤ))
@@ -494,40 +546,55 @@ theorem passageTime_translate (z x y : ι → ℤ) :
   exact (Equiv.subtypeEquivRight fun p ↦ by rw [pathEnd_add, add_left_inj]).iInf_congr
     fun p ↦ rfl
 
+/-- **Transport of passage times along a lattice symmetry.** Let `f` be an equivalence of steps and
+`g` an injective map of lattices which sends the step `st` from `x` to the step `f st` from `g x`.
+If the weights `τ` and `τ'` agree on the edges crossed by corresponding steps, then the passage
+times of `τ` between points `g x` and `g y` are those of `τ'` between `x` and `y`. -/
+private theorem passageTime_map {κ : Type*} [DecidableEq κ] {τ : κ × (κ → ℤ) → ℝ≥0}
+    {τ' : ι × (ι → ℤ) → ℝ≥0} (f : ι × Bool ≃ κ × Bool) {g : (ι → ℤ) → κ → ℤ}
+    (hg : Function.Injective g)
+    (hstep : ∀ x st, g (x + stepVec st.1 st.2) = g x + stepVec (f st).1 (f st).2)
+    (hedge : ∀ x st, τ (stepEdge (g x) (f st)) = τ' (stepEdge x st)) (x y : ι → ℤ) :
+    passageTime τ (g x) (g y) = passageTime τ' x y := by
+  have hend (x : ι → ℤ) (p : List (ι × Bool)) : pathEnd (g x) (p.map f) = g (pathEnd x p) := by
+    induction p generalizing x with
+    | nil => simp
+    | cons st p ih => rw [List.map_cons, pathEnd_cons, pathEnd_cons, ← ih, hstep]
+  have hweight (x : ι → ℤ) (p : List (ι × Bool)) :
+      pathWeight τ (g x) (p.map f) = pathWeight τ' x p := by
+    induction p generalizing x with
+    | nil => simp
+    | cons st p ih => rw [List.map_cons, pathWeight_cons, pathWeight_cons, ← ih, hstep, hedge]
+  rw [passageTime_def, passageTime_def, eq_comm]
+  -- The list equivalence acts by mapping the equivalence of steps.
+  have hf (p : List (ι × Bool)) : f.listEquivOfEquiv p = p.map f := rfl
+  refine (f.listEquivOfEquiv.subtypeEquiv fun p ↦ ?_).iInf_congr fun p ↦ hweight x p.val
+  rw [hf, hend, hg.eq_iff]
+
 /-- Reindexing the coordinates of both endpoints amounts to reindexing all edge weights.
 The new axis of a step in direction `i` is `σ.symm i`. -/
 theorem passageTime_comp_equiv {κ : Type*} [DecidableEq κ]
     (τ : κ × (κ → ℤ) → ℝ≥0) (σ : κ ≃ ι) (x y : ι → ℤ) :
     passageTime τ (x ∘ σ) (y ∘ σ) =
       passageTime (fun e ↦ τ (σ.symm e.1, e.2 ∘ σ)) x y := by
-  let e := σ.symm.prodCongr (Equiv.refl Bool)
-  have hstep (i : ι) (b : Bool) : stepVec i b ∘ σ = stepVec (σ.symm i) b := by
-    cases b <;> simp only [stepVec_true, stepVec_false, Pi.neg_comp, Pi.single_comp_equiv]
-  have hend (x : ι → ℤ) (p : List (ι × Bool)) :
-      pathEnd (x ∘ σ) (p.map e) = pathEnd x p ∘ σ := by
-    induction p generalizing x with
-    | nil => simp
-    | cons s p ih =>
-      rw [List.map_cons, pathEnd_cons, pathEnd_cons]
-      simpa only [Pi.add_comp, hstep, e, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd,
-        Equiv.refl_apply] using ih (x + stepVec s.1 s.2)
-  have hweight (p : List (ι × Bool)) : pathWeight τ (x ∘ σ) (p.map e) =
-      pathWeight (fun a ↦ τ (σ.symm a.1, a.2 ∘ σ)) x p := by
-    induction p generalizing x with
-    | nil => simp
-    | cons s p ih =>
-      have hr := ih (x + stepVec s.1 s.2)
-      rw [Pi.add_comp, hstep] at hr
-      rw [List.map_cons, pathWeight_cons, pathWeight_cons]
-      refine congrArg₂ (· + ·) ?_ hr
-      rcases s with ⟨i, _ | _⟩ <;>
-        simp [e, Equiv.prodCongr_apply, Pi.sub_comp, Pi.single_comp_equiv]
-  rw [passageTime_def, passageTime_def, eq_comm]
-  -- The list equivalence acts by mapping the equivalence of steps.
-  have he (p : List (ι × Bool)) : e.listEquivOfEquiv p = p.map e := rfl
-  refine (e.listEquivOfEquiv.subtypeEquiv fun p ↦ ?_).iInf_congr fun p ↦ ?_
-  · rw [he, hend, σ.surjective.injective_comp_right.eq_iff]
-  · exact hweight p.val
+  refine passageTime_map (g := (· ∘ σ)) (σ.symm.prodCongr (Equiv.refl Bool))
+    σ.surjective.injective_comp_right ?_ ?_ x y
+  · rintro x ⟨i, _ | _⟩ <;> simp [Pi.add_comp, Pi.neg_comp, Pi.single_comp_equiv]
+  · rintro x ⟨i, _ | _⟩ <;> simp [Pi.sub_comp, Pi.single_comp_equiv]
+
+/-- **Passage times under sign changes of the coordinates.** Changing the signs of the coordinates
+of both endpoints by `s : ι → ℤˣ` amounts to reflecting the edge weights by
+`TauCeti.FirstPassage.reflectEdge s`. -/
+theorem passageTime_smul (s : ι → ℤˣ) (x y : ι → ℤ) :
+    passageTime τ (s • x) (s • y) = passageTime (τ ∘ reflectEdge s) x y := by
+  -- The step `(i, b)` becomes `(i, b)` or `(i, !b)` according to the sign `s i`.
+  let f : ι × Bool → ι × Bool := fun st ↦ (st.1, if s st.1 = 1 then st.2 else !st.2)
+  have hf : Function.Involutive f := by
+    rintro ⟨i, b⟩
+    by_cases h : s i = 1 <;> simp [f, h]
+  refine passageTime_map (hf.toPerm f) (MulAction.injective s) (fun x st ↦ ?_) (fun x st ↦ ?_) x y
+  · rw [Function.Involutive.coe_toPerm, smul_add, smul_stepVec]
+  · rw [Function.Involutive.coe_toPerm, stepEdge_smul, Function.comp_apply]
 
 /-- For constant weights `c`, the passage time from `0` to `n eᵢ` is `n c`. -/
 theorem passageTime_const_zero_nsmul_single (c : ℝ≥0) (i : ι) (n : ℕ) :

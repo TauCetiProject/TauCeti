@@ -1,0 +1,361 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+public import TauCeti.Topology.EuclideanNeighborhoodRetract
+import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+
+/-!
+# Smooth retractive embeddings
+
+Let `M` and `N` be `C^n` manifolds, possibly modelled on infinite-dimensional spaces. A *smooth
+retractive embedding* of `M` into `N` is a `C^n` map `e : M → N` together with an open set `U ⊆ N`
+containing the image of `e` and a `C^n` map `r : U → M` with `r (e x) = x` for every `x`. The pair
+`(U, r)` is part of the data, recorded in `TauCeti.SmoothRetractiveEmbedding`, which adds smoothness
+to `TauCeti.NeighborhoodRetraction`. The smoothness of `r` is on the open submanifold `U`. The
+inclusion of a compact submanifold of a Euclidean space, of a complemented closed subspace of a
+Banach space and of the unit sphere of a Hilbert space all carry such data.
+
+Such a map `e` is a topological embedding. Between manifolds without boundary over `ℝ` or `ℂ`, with
+`N` modelled on a Banach space and `1 ≤ n`, it is an immersion at every point in the sense of
+`Manifold.IsImmersionAt`, since `dr` is a left inverse of `de`. Mathlib's
+`Manifold.IsSmoothEmbedding` asks in addition for one normed space which is a complement of the
+image of `de_x` for all `x` at once. This is automatic when the model of `N` is finite-dimensional,
+but not for Banach manifolds with several components, so it is not part of the definition.
+
+The composite `e ∘ r : U → N` is an idempotent map with image `e '' M`. It is used below in the form
+of a map `N → N`, `TauCeti.NeighborhoodRetraction.projection`, extended by the identity off `U`.
+At a point `e x` its differential fixes every vector `de_x u`, and its range is the range of `de_x`.
+The retraction itself extends to a map `N → M`, `TauCeti.NeighborhoodRetraction.retractExtend`, with
+a junk value off `U`. The properties of the two maps which do not involve smoothness are proved for
+neighbourhood retractions, in `TauCeti.Topology.EuclideanNeighborhoodRetract`.
+
+## Main definitions
+
+* `TauCeti.SmoothRetractiveEmbedding I J n M N`: a `C^n` map `M → N` with a `C^n` retraction of an
+  open neighbourhood of its image.
+* `TauCeti.SmoothRetractiveEmbedding.ofContMDiffOn`: retraction data from a map `N → M` which is
+  `C^n` on an open set.
+* `Submodule.smoothRetractiveEmbedding`: a complemented closed subspace, retracted by a bounded
+  projection.
+
+## Main results
+
+* `TauCeti.SmoothRetractiveEmbedding.isImmersionAt`, `isSmoothEmbedding`: between manifolds without
+  boundary, for `1 ≤ n`, a smooth retractive embedding is an immersion at every point if the ambient
+  model is complete, and an embedding in the sense of `Manifold.IsSmoothEmbedding` if the ambient
+  model is finite-dimensional. It is always a topological embedding, by
+  `TauCeti.NeighborhoodRetraction.isEmbedding`.
+* `TauCeti.SmoothRetractiveEmbedding.mfderiv_projection_comp_mfderiv`: the identity
+  `d(e ∘ r)_{e x} ∘ de_x = de_x`.
+* `TauCeti.SmoothRetractiveEmbedding.range_mfderiv_projection`: the range of `d(e ∘ r)_{e x}` is
+  the tangent space `de_x (T_x M)`.
+* `TauCeti.SmoothRetractiveEmbedding.isIdempotentElem_fderiv_projection`: in a normed space, the
+  derivative of `e ∘ r` at `e x` is idempotent.
+-/
+
+public section
+
+noncomputable section
+
+open Function Manifold Set Topology TopologicalSpace
+open scoped ContDiff Manifold
+
+namespace TauCeti
+
+section Defs
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {H : Type*} [TopologicalSpace H] {H' : Type*} [TopologicalSpace H']
+  {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 E' H'} {n : ℕ∞ω}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+
+variable (I J n M N) in
+/-- A **smooth retractive embedding** of `M` into `N`: a `C^n` map `e : M → N`, an open set
+`nhd ⊆ N` containing its image, and a `C^n` map `retract : nhd → M` with `retract (e x) = x`. The
+smoothness of `retract` is on the open submanifold `nhd`. -/
+structure SmoothRetractiveEmbedding extends NeighborhoodRetraction M N where
+  /-- The map `M → N` is `C^n`. -/
+  contMDiff_coe_incl : ContMDiff I J n fun x ↦ (incl x : N)
+  /-- The retraction is `C^n` on its open domain. -/
+  contMDiff_retract : ContMDiff J I n retract
+
+namespace SmoothRetractiveEmbedding
+
+instance instCoeFun : CoeFun (SmoothRetractiveEmbedding I J n M N) fun _ ↦ M → N :=
+  ⟨fun e ↦ e.toNeighborhoodRetraction⟩
+
+variable (e : SmoothRetractiveEmbedding I J n M N)
+
+/-- A smooth retractive embedding is `C^n`. -/
+theorem contMDiff : ContMDiff I J n e :=
+  e.contMDiff_coe_incl
+
+/-- Two smooth retractive embeddings are equal when the maps, the domains of the retractions and
+the retractions agree. -/
+@[ext]
+theorem ext {e e' : SmoothRetractiveEmbedding I J n M N} (hnhd : e.nhd = e'.nhd)
+    (hcoe : ∀ x, e x = e' x) (h : ∀ z hz hz', e.retract ⟨z, hz⟩ = e'.retract ⟨z, hz'⟩) :
+    e = e' := by
+  obtain ⟨ρ, _, _⟩ := e
+  obtain ⟨ρ', _, _⟩ := e'
+  obtain rfl : ρ = ρ' := NeighborhoodRetraction.ext hnhd hcoe h
+  rfl
+
+/-- The inclusion into the open domain of the retraction is `C^n`. -/
+theorem contMDiff_incl : ContMDiff I J n e.incl :=
+  (ContMDiff.subtypeVal_comp_iff _ _).1 e.contMDiff_coe_incl
+
+/-! ### Smoothness of the projection and of the extended retraction -/
+
+/-- The projection is `C^n` on the domain of the retraction. -/
+theorem contMDiffOn_projection : ContMDiffOn J J n e.projection e.nhd := fun z hz ↦
+  ((contMDiffAt_subtype_iff (x := ⟨z, hz⟩)).1 (((e.contMDiff.comp e.contMDiff_retract).congr
+    e.projection_coe) ⟨z, hz⟩)).contMDiffWithinAt
+
+section Extend
+
+variable [Nonempty M]
+
+/-- The extended retraction is `C^n` on the domain of the retraction. -/
+theorem contMDiffOn_retractExtend : ContMDiffOn J I n e.retractExtend e.nhd := fun z hz ↦
+  ((contMDiffAt_subtype_iff (x := ⟨z, hz⟩)).1
+    (e.contMDiff_retract.congr e.retractExtend_coe ⟨z, hz⟩)).contMDiffWithinAt
+
+/-- The extended retraction is `C^n` at the points of the image. -/
+theorem contMDiffAt_retractExtend (x : M) : ContMDiffAt J I n e.retractExtend (e x) :=
+  e.contMDiffOn_retractExtend.contMDiffAt (e.nhd.isOpen.mem_nhds (e.apply_mem_nhd x))
+
+/-- Near a point of the image, the projection is the extended retraction followed by the
+embedding. -/
+theorem comp_retractExtend_eventuallyEq_projection (x : M) :
+    e ∘ e.retractExtend =ᶠ[𝓝 (e x)] e.projection :=
+  Filter.eventuallyEq_of_mem (e.nhd.isOpen.mem_nhds (e.apply_mem_nhd x))
+    fun _ ↦ e.apply_retractExtend
+
+end Extend
+
+/-! ### The differential of the projection -/
+
+/-- The projection is `C^n` at the points of the image. -/
+theorem contMDiffAt_projection (x : M) : ContMDiffAt J J n e.projection (e x) :=
+  e.contMDiffOn_projection.contMDiffAt (e.nhd.isOpen.mem_nhds (e.apply_mem_nhd x))
+
+/-- **The differential of the projection fixes tangent vectors**:
+`d(e ∘ r)_{e x} ∘ de_x = de_x`. -/
+theorem mfderiv_projection_comp_mfderiv (hn : n ≠ 0) (x : M) :
+    (mfderiv J J e.projection (e x)).comp (mfderiv I J e x) = mfderiv I J e x := by
+  have hcomp : e.projection ∘ e = e := funext e.projection_apply
+  exact (mfderiv_comp x ((e.contMDiffAt_projection x).mdifferentiableAt hn)
+    (e.contMDiff.mdifferentiableAt hn)).symm.trans (by rw [hcomp])
+
+/-- The range of the differential of the projection at a point of the image is the tangent space of
+the embedded manifold: `d(e ∘ r)_{e x} (T_{e x} N) = de_x (T_x M)`. -/
+theorem range_mfderiv_projection (hn : n ≠ 0) (x : M) :
+    (mfderiv J J e.projection (e x)).range = (mfderiv I J e x).range := by
+  have : Nonempty M := ⟨x⟩
+  have hcomp := mfderiv_comp (e x) (e.contMDiff.mdifferentiableAt hn)
+    ((e.contMDiffAt_retractExtend x).mdifferentiableAt hn)
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨v, rfl⟩
+    refine ⟨mfderiv J I e.retractExtend (e x) v, ?_⟩
+    have hv := DFunLike.congr_fun
+      ((e.comp_retractExtend_eventuallyEq_projection x).mfderiv_eq.symm.trans hcomp) v
+    rw [e.retractExtend_apply] at hv
+    exact hv.symm
+  · rintro _ ⟨u, rfl⟩
+    exact ⟨mfderiv I J e x u, DFunLike.congr_fun (e.mfderiv_projection_comp_mfderiv hn x) u⟩
+
+/-- The differential of the retraction is a left inverse of the differential of the embedding. -/
+theorem mfderiv_retractExtend_comp_mfderiv [Nonempty M] (hn : n ≠ 0) (x : M) :
+    (mfderiv J I e.retractExtend (e x)).comp (mfderiv I J e x) = .id 𝕜 (TangentSpace I x) := by
+  have hcomp : e.retractExtend ∘ e = id := funext e.retractExtend_apply
+  exact (mfderiv_comp x ((e.contMDiffAt_retractExtend x).mdifferentiableAt hn)
+    (e.contMDiff.mdifferentiableAt hn)).symm.trans
+    (by rw [hcomp, mfderiv_id])
+
+include e in
+/-- If the model of `N` is a Banach space, then so is the model of a nonempty manifold `M` with a
+smooth retractive embedding into `N`. -/
+theorem completeSpace [Nonempty M] [CompleteSpace E'] (hn : n ≠ 0) : CompleteSpace E := by
+  obtain ⟨x⟩ := ‹Nonempty M›
+  have : Nonempty M := ⟨x⟩
+  exact ContinuousLinearMap.HasLeftInverse.completeSpace (E := E) (F := E')
+    (L := mfderiv I J e x) ⟨mfderiv J I e.retractExtend (e x),
+      DFunLike.congr_fun (e.mfderiv_retractExtend_comp_mfderiv hn x)⟩
+
+/-! ### Constructions -/
+
+/-- A smooth retractive embedding from a `C^n` map `f : M → N` and a map `r : N → M` which is `C^n`
+on an open set `U` containing the image of `f` and satisfies `r (f x) = x`. -/
+def ofContMDiffOn (f : M → N) (hf : ContMDiff I J n f) (U : Opens N) (hU : range f ⊆ U) (r : N → M)
+    (hr : ContMDiffOn J I n r U) (hrf : LeftInverse r f) :
+    SmoothRetractiveEmbedding I J n M N where
+  nhd := U
+  incl := ⟨fun x ↦ ⟨f x, hU (mem_range_self x)⟩, hf.continuous.subtype_mk _⟩
+  retract := ⟨fun z ↦ r z, hr.continuousOn.comp_continuous continuous_subtypeVal Subtype.property⟩
+  retract_incl := hrf
+  contMDiff_coe_incl := hf
+  contMDiff_retract z := contMDiffAt_subtype_iff.2 (hr.contMDiffAt (U.isOpen.mem_nhds z.property))
+
+section OfContMDiffOn
+
+variable {f : M → N} {hf : ContMDiff I J n f} {U : Opens N} {hU : range f ⊆ U} {r : N → M}
+  {hr : ContMDiffOn J I n r U} {hrf : LeftInverse r f}
+
+@[simp]
+theorem coe_ofContMDiffOn : ⇑(ofContMDiffOn f hf U hU r hr hrf) = f :=
+  (rfl)
+
+@[simp]
+theorem nhd_ofContMDiffOn : (ofContMDiffOn f hf U hU r hr hrf).nhd = U :=
+  (rfl)
+
+@[simp]
+theorem retract_ofContMDiffOn (z : (ofContMDiffOn f hf U hU r hr hrf).nhd) :
+    (ofContMDiffOn f hf U hU r hr hrf).retract z = r z :=
+  (rfl)
+
+theorem projection_ofContMDiffOn {z : N} (hz : z ∈ U) :
+    (ofContMDiffOn f hf U hU r hr hrf).projection z = f (r z) :=
+  (ofContMDiffOn f hf U hU r hr hrf).projection_of_mem hz
+
+end OfContMDiffOn
+
+end SmoothRetractiveEmbedding
+
+end Defs
+
+/-! ### Immersions from retractions -/
+
+namespace SmoothRetractiveEmbedding
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {H : Type*} [TopologicalSpace H] {H' : Type*} [TopologicalSpace H']
+  {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 E' H'} [I.Boundaryless] [J.Boundaryless]
+  {n : ℕ∞ω}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I n M]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J n N]
+  (e : SmoothRetractiveEmbedding I J n M N)
+
+/-- **Retractive embeddings are immersions.** Between manifolds without boundary, the model of the
+ambient manifold being complete, a smooth retractive embedding of class `C^n`, `1 ≤ n`, is an
+immersion at every point: the differential of the retraction is a left inverse of that of the
+embedding. -/
+theorem isImmersionAt [CompleteSpace E'] (hn : 1 ≤ n) (x : M) : IsImmersionAt I J n e x := by
+  have : Nonempty M := ⟨x⟩
+  exact e.contMDiff.contMDiffOn.isImmersionAt_of_comp_eventuallyEq_id (g := e.retractExtend)
+    isOpen_univ (mem_univ x) hn
+    ((e.contMDiffAt_retractExtend x).mdifferentiableAt (zero_lt_one.trans_le hn).ne')
+    (.of_forall e.retractExtend_apply)
+
+/-- Between manifolds without boundary, the model of the ambient manifold being
+finite-dimensional, a smooth retractive embedding of class `C^n`, `1 ≤ n`, is a `C^n` embedding in
+the sense of `Manifold.IsSmoothEmbedding`. -/
+theorem isSmoothEmbedding [FiniteDimensional 𝕜 E'] (hn : 1 ≤ n) : IsSmoothEmbedding I J n e :=
+  have : CompleteSpace E' := FiniteDimensional.completeSpace 𝕜 E'
+  ⟨isImmersion_iff_forall_isImmersionAt.2 (e.isImmersionAt hn), e.isEmbedding⟩
+
+end SmoothRetractiveEmbedding
+
+/-! ### Embeddings into normed spaces -/
+
+namespace SmoothRetractiveEmbedding
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} {n : ℕ∞ω}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  (e : SmoothRetractiveEmbedding I 𝓘(𝕜, F) n M F)
+
+/-- For an embedding into a normed space, the derivative of the projection at `e x` fixes the
+tangent vectors `de_x u`. -/
+theorem fderiv_projection_mvfderiv (hn : n ≠ 0) (x : M) (u : TangentSpace I x) :
+    fderiv 𝕜 e.projection (e x) (mvfderiv I e x u) = mvfderiv I e x u := by
+  have h := mvfderiv_comp_apply_of_differentiableAt
+    ((e.contMDiffAt_projection x).mdifferentiableAt hn).differentiableAt
+    (e.contMDiff.mdifferentiableAt hn) u
+  rw [show e.projection ∘ e = e from funext e.projection_apply] at h
+  exact h.symm
+
+/-- For an embedding into a normed space, the range of the derivative of the projection at `e x` is
+the tangent space of the embedded manifold. -/
+theorem range_fderiv_projection (hn : n ≠ 0) (x : M) :
+    (fderiv 𝕜 e.projection (e x)).range = (mvfderiv I e x).range := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨v, rfl⟩
+    have : Nonempty M := ⟨x⟩
+    obtain ⟨w, rfl⟩ := (NormedSpace.fromTangentSpace (𝕜 := 𝕜) (e x)).surjective v
+    -- Near `e x` the projection is `e ∘ r`, so the chain rule gives `d(e ∘ r) w = de_x (dr w)`.
+    have h := mvfderiv_comp_apply_of_eq (e x) (e.contMDiff.mdifferentiableAt hn)
+      ((e.contMDiffAt_retractExtend x).mdifferentiableAt hn) (e.retractExtend_apply x) w
+    rw [(e.comp_retractExtend_eventuallyEq_projection x).mvfderiv_eq,
+      mvfderiv_eq_fderiv, ContinuousLinearMap.comp_apply] at h
+    exact ⟨mfderiv 𝓘(𝕜, F) I e.retractExtend (e x) w, h.symm⟩
+  · rintro _ ⟨u, rfl⟩
+    exact ⟨mvfderiv I e x u, e.fderiv_projection_mvfderiv hn x u⟩
+
+/-- For an embedding into a normed space, the derivative of the projection at a point of the image
+is idempotent. -/
+theorem isIdempotentElem_fderiv_projection (hn : n ≠ 0) (x : M) :
+    IsIdempotentElem (fderiv 𝕜 e.projection (e x)) := by
+  ext v
+  obtain ⟨u, hu⟩ : fderiv 𝕜 e.projection (e x) v ∈ (mvfderiv I e x).range :=
+    e.range_fderiv_projection hn x ▸ LinearMap.mem_range_self _ v
+  rw [ContinuousLinearMap.coe_coe] at hu
+  rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, ← hu,
+    e.fderiv_projection_mvfderiv hn]
+
+end SmoothRetractiveEmbedding
+
+end TauCeti
+
+/-! ### Complemented subspaces -/
+
+namespace Submodule
+
+open TauCeti
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {F : Type*} [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] (p : Submodule 𝕜 F)
+
+/-- The inclusion of a subspace `p` which has a bounded projection `P`, with the retraction `P` of
+the whole space onto `p`. -/
+def smoothRetractiveEmbedding (n : ℕ∞ω) (P : F →L[𝕜] p) (hP : ∀ x : p, P x = x) :
+    SmoothRetractiveEmbedding 𝓘(𝕜, p) 𝓘(𝕜, F) n p F :=
+  .ofContMDiffOn (↑) p.subtypeL.contMDiff ⊤ (subset_univ _) P P.contMDiff.contMDiffOn hP
+
+variable {n : ℕ∞ω} (P : F →L[𝕜] p) (hP : ∀ x : p, P x = x)
+
+@[simp]
+theorem coe_smoothRetractiveEmbedding : ⇑(p.smoothRetractiveEmbedding n P hP) = ((↑) : p → F) :=
+  (rfl)
+
+@[simp]
+theorem nhd_smoothRetractiveEmbedding : (p.smoothRetractiveEmbedding n P hP).nhd = ⊤ :=
+  (rfl)
+
+@[simp]
+theorem retract_smoothRetractiveEmbedding (z : (p.smoothRetractiveEmbedding n P hP).nhd) :
+    (p.smoothRetractiveEmbedding n P hP).retract z = P z :=
+  (rfl)
+
+/-- The ambient projection of a complemented closed subspace is the given linear projection. -/
+@[simp]
+theorem projection_smoothRetractiveEmbedding (z : F) :
+    (p.smoothRetractiveEmbedding n P hP).projection z = P z :=
+  SmoothRetractiveEmbedding.projection_ofContMDiffOn (Opens.mem_top z)
+
+end Submodule

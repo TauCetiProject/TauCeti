@@ -34,8 +34,16 @@ killed by the last cap. Here `a ≥ 2`, so `δ = [2]` is a unit.
 
 ## Main results
 
+* `TauCeti.TLCat.jonesWenzlHom_comp_tensorHom_jonesWenzlHom`,
+  `TauCeti.TLCat.tensorHom_jonesWenzlHom_comp_jonesWenzlHom`: `f_(a+b)` absorbs `f_a ⊗ f_b` when
+  `[1], …, [a + b]` are units.
+* `TauCeti.TLCat.eq_jonesWenzlHom_of_comp_asHom_e_eq_zero`,
+  `TauCeti.TLCat.eq_jonesWenzlHom_of_asHom_e_comp_eq_zero`: an endomorphism `g` of `of n` with
+  `f_n ≫ g = f_n` which is killed by every generator placed after it is `f_n`, and so is one with
+  `g ≫ f_n = f_n` which is killed by every generator placed before it. No unit hypothesis is needed.
 * `TauCeti.TLCat.jonesWenzlHom_comp_eq_zero`, `TauCeti.TLCat.comp_jonesWenzlHom_eq_zero`: the
-  vanishing of `f_a` followed by a morphism to fewer points, and its mirror image.
+  vanishing of `f_a` followed by a morphism to fewer points when `[1], …, [a]` are units, and its
+  mirror image.
 * `TauCeti.TLCat.comp_map_jonesWenzlHom`, `TauCeti.TLCat.map_jonesWenzlHom_comp`: a morphism killed
   by the generators is fixed by `f_n`, also after a linear functor.
 * `TauCeti.TLCat.jonesWenzlObj_hom_eq_zero`: `Hom(X_a, X_b) = 0` for `a ≠ b`.
@@ -99,11 +107,20 @@ theorem comp_jonesWenzlHom (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
     g ≫ jonesWenzlHom δ n = aug ((presentedTLEquiv R δ n).symm (End.of g)) • jonesWenzlHom δ n := by
   simpa using congrArg End.asHom (toTLAlg_jonesWenzl_mul h (End.of g))
 
-/-- `f_n` is idempotent when `[1], …, [n]` are units. -/
+/-- `f_n` is idempotent when `[1], …, [n - 1]` are units. -/
 @[reassoc]
-theorem jonesWenzlHom_comp_self (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
+theorem jonesWenzlHom_comp_self (h : ∀ k ∈ Finset.Icc 1 (n - 1), IsUnit (qInt R δ k)) :
     jonesWenzlHom δ n ≫ jonesWenzlHom δ n = jonesWenzlHom δ n := by
   simpa using congrArg (fun x ↦ (toTLAlg R δ n x).asHom) (isIdempotentElem_jonesWenzl h).eq
+
+/-- `f_a ⊗ f_b` is idempotent when `[1], …, [a - 1]` and `[1], …, [b - 1]` are units. -/
+@[reassoc]
+theorem tensorHom_jonesWenzlHom_comp_self {a b : ℕ}
+    (ha : ∀ k ∈ Finset.Icc 1 (a - 1), IsUnit (qInt R δ k))
+    (hb : ∀ k ∈ Finset.Icc 1 (b - 1), IsUnit (qInt R δ k)) :
+    (jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b) ≫ (jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b) =
+      (jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b) := by
+  rw [tensorHom_comp_tensorHom, jonesWenzlHom_comp_self ha, jonesWenzlHom_comp_self hb]
 
 /-- The multiples of `f_n` by distinct scalars are distinct, at every loop value. -/
 theorem smul_jonesWenzlHom_injective (n : ℕ) :
@@ -117,6 +134,125 @@ theorem smul_jonesWenzlHom_injective (n : ℕ) :
 No quantum integer needs to be a unit. -/
 theorem jonesWenzlHom_ne_zero [Nontrivial R] (n : ℕ) : jonesWenzlHom δ n ≠ 0 := fun h ↦
   one_ne_zero (smul_jonesWenzlHom_injective (δ := δ) n (by simp only [h, smul_zero]))
+
+/-! ### Absorption of the tensor product of two projections
+
+The objects `of a ⊗ of b` and `of (a + b)` agree by definition (`TauCeti.TLCat.tensorObj_of`), but
+rewriting does not identify them, so the associativity and unit laws are applied as terms where a
+composite passes through both forms. -/
+
+section Absorption
+
+variable {a b : ℕ}
+
+/-- `f_(a+b)` followed by `1 ⊗ f_b` is `f_(a+b)`, when `[1], …, [a + b]` are units. -/
+@[reassoc]
+theorem jonesWenzlHom_comp_whiskerLeft_jonesWenzlHom
+    (h : ∀ k ∈ Finset.Icc 1 (a + b), IsUnit (qInt R δ k)) :
+    jonesWenzlHom δ (a + b) ≫ (of a ◁ jonesWenzlHom δ b : (of (a + b) : TLCat R δ) ⟶ _) =
+      jonesWenzlHom δ (a + b) := by
+  have ha := congrArg End.asHom
+    (inclMid_toTLAlg_jonesWenzl_mul_toTLAlg_jonesWenzl (a := a) (k := b) (b := 0) h)
+  rw [End.mul_asHom, TLAlg.asHom_inclMid, asHom_toTLAlg_jonesWenzl,
+    asHom_toTLAlg_jonesWenzl] at ha
+  rw [← whiskerRight_of_zero (of a ◁ jonesWenzlHom δ b : (of (a + b) : TLCat R δ) ⟶ of (a + b))]
+  exact ha
+
+/-- `1 ⊗ f_b` followed by `f_(a+b)` is `f_(a+b)`, when `[1], …, [a + b]` are units. -/
+@[reassoc]
+theorem whiskerLeft_jonesWenzlHom_comp_jonesWenzlHom
+    (h : ∀ k ∈ Finset.Icc 1 (a + b), IsUnit (qInt R δ k)) :
+    (of a ◁ jonesWenzlHom δ b : _ ⟶ (of (a + b) : TLCat R δ)) ≫ jonesWenzlHom δ (a + b) =
+      jonesWenzlHom δ (a + b) := by
+  have ha := congrArg End.asHom
+    (toTLAlg_jonesWenzl_mul_inclMid_toTLAlg_jonesWenzl (a := a) (k := b) (b := 0) h)
+  rw [End.mul_asHom, TLAlg.asHom_inclMid, asHom_toTLAlg_jonesWenzl,
+    asHom_toTLAlg_jonesWenzl] at ha
+  rw [← whiskerRight_of_zero (of a ◁ jonesWenzlHom δ b : (of (a + b) : TLCat R δ) ⟶ of (a + b))]
+  exact ha
+
+/-- `f_(a+b)` absorbs `f_a ⊗ 1` on both sides, when `[1], …, [a + b - 2]` are units, or
+`[1], …, [a - 1]` for `b = 0`. -/
+private theorem jonesWenzlHom_whiskerRight_absorption
+    (h : ∀ k ∈ Finset.Icc 1 (a + (b - 1) - 1), IsUnit (qInt R δ k)) :
+    jonesWenzlHom δ (a + b) ≫ (jonesWenzlHom δ a ▷ of b : (of (a + b) : TLCat R δ) ⟶ _) =
+        jonesWenzlHom δ (a + b) ∧
+      (jonesWenzlHom δ a ▷ of b : _ ⟶ (of (a + b) : TLCat R δ)) ≫ jonesWenzlHom δ (a + b) =
+        jonesWenzlHom δ (a + b) := by
+  induction b with
+  | zero =>
+    rw [whiskerRight_of_zero]
+    have h' := isUnit_qInt_of_le (show a - 1 ≤ a + (0 - 1) - 1 by omega) h
+    exact ⟨jonesWenzlHom_comp_self h', jonesWenzlHom_comp_self h'⟩
+  | succ b ih =>
+    -- The case of one added strand, with `n = a + b`.
+    have one (n : ℕ) (hn : ∀ k ∈ Finset.Icc 1 (n - 1), IsUnit (qInt R δ k)) :
+        jonesWenzlHom δ (n + 1) ≫ (jonesWenzlHom δ n ▷ of 1 : (of (n + 1) : TLCat R δ) ⟶ _) =
+            jonesWenzlHom δ (n + 1) ∧
+          (jonesWenzlHom δ n ▷ of 1 : _ ⟶ (of (n + 1) : TLCat R δ)) ≫ jonesWenzlHom δ (n + 1) =
+            jonesWenzlHom δ (n + 1) := by
+      cases n with
+      | zero =>
+        rw [jonesWenzlHom_zero, id_whiskerRight]
+        exact ⟨Category.comp_id _, Category.id_comp _⟩
+      | succ m =>
+        have e := congrArg (fun x ↦ (toTLAlg R δ (m + 2) x).asHom)
+          (strandIncl_jonesWenzl_mul_jonesWenzl hn)
+        have e' := congrArg (fun x ↦ (toTLAlg R δ (m + 2) x).asHom)
+          (jonesWenzl_mul_strandIncl_jonesWenzl hn)
+        exact ⟨by simpa using e, by simpa using e'⟩
+    obtain ⟨hl, hr⟩ := one (a + b) (isUnit_qInt_of_le (by omega) h)
+    obtain ⟨il, ir⟩ := ih (isUnit_qInt_of_le (by omega) h)
+    have wl := (comp_whiskerRight _ _ (of 1)).symm.trans (congrArg (· ▷ of 1) il)
+    have wr := (comp_whiskerRight _ _ (of 1)).symm.trans (congrArg (· ▷ of 1) ir)
+    rw [whiskerRight_of_whiskerRight_of_one] at wl wr
+    exact ⟨(congrArg (· ≫ _) hl).symm.trans
+        ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) wl).trans hl)),
+      (congrArg (_ ≫ ·) hr).symm.trans
+        ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) wr).trans hr))⟩
+
+/-- `f_(a+b)` followed by `f_a ⊗ 1` is `f_(a+b)`, when `[1], …, [a + b - 2]` are units, or
+`[1], …, [a - 1]` for `b = 0`. -/
+@[reassoc]
+theorem jonesWenzlHom_comp_jonesWenzlHom_whiskerRight
+    (h : ∀ k ∈ Finset.Icc 1 (a + (b - 1) - 1), IsUnit (qInt R δ k)) :
+    jonesWenzlHom δ (a + b) ≫ (jonesWenzlHom δ a ▷ of b : (of (a + b) : TLCat R δ) ⟶ _) =
+      jonesWenzlHom δ (a + b) :=
+  (jonesWenzlHom_whiskerRight_absorption h).1
+
+/-- `f_a ⊗ 1` followed by `f_(a+b)` is `f_(a+b)`, when `[1], …, [a + b - 2]` are units, or
+`[1], …, [a - 1]` for `b = 0`. -/
+@[reassoc]
+theorem jonesWenzlHom_whiskerRight_comp_jonesWenzlHom
+    (h : ∀ k ∈ Finset.Icc 1 (a + (b - 1) - 1), IsUnit (qInt R δ k)) :
+    (jonesWenzlHom δ a ▷ of b : _ ⟶ (of (a + b) : TLCat R δ)) ≫ jonesWenzlHom δ (a + b) =
+      jonesWenzlHom δ (a + b) :=
+  (jonesWenzlHom_whiskerRight_absorption h).2
+
+/-- `f_(a+b)` followed by `f_a ⊗ f_b` is `f_(a+b)`, when `[1], …, [a + b]` are units. -/
+@[reassoc]
+theorem jonesWenzlHom_comp_tensorHom_jonesWenzlHom
+    (h : ∀ k ∈ Finset.Icc 1 (a + b), IsUnit (qInt R δ k)) :
+    jonesWenzlHom δ (a + b) ≫
+        (jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b : (of (a + b) : TLCat R δ) ⟶ _) =
+      jonesWenzlHom δ (a + b) := by
+  rw [tensorHom_def]
+  exact (jonesWenzlHom_comp_jonesWenzlHom_whiskerRight_assoc
+    (isUnit_qInt_of_le (by omega) h) _).trans
+    (jonesWenzlHom_comp_whiskerLeft_jonesWenzlHom h)
+
+/-- `f_a ⊗ f_b` followed by `f_(a+b)` is `f_(a+b)`, when `[1], …, [a + b]` are units. -/
+@[reassoc]
+theorem tensorHom_jonesWenzlHom_comp_jonesWenzlHom
+    (h : ∀ k ∈ Finset.Icc 1 (a + b), IsUnit (qInt R δ k)) :
+    (jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b : _ ⟶ (of (a + b) : TLCat R δ)) ≫
+        jonesWenzlHom δ (a + b) =
+      jonesWenzlHom δ (a + b) := by
+  rw [tensorHom_def, Category.assoc]
+  exact (congrArg (_ ≫ ·) (whiskerLeft_jonesWenzlHom_comp_jonesWenzlHom h)).trans
+    (jonesWenzlHom_whiskerRight_comp_jonesWenzlHom (isUnit_qInt_of_le (by omega) h))
+
+end Absorption
 
 /-! ### The projection and the generators -/
 
@@ -156,6 +292,32 @@ theorem map_jonesWenzlHom_comp {X : D} (y : G.obj (of n) ⟶ X)
   simpa using h
 
 end Absorb
+
+/-- **Uniqueness of `f_n`**: an endomorphism `g` killed by every generator placed after it, and with
+`f_n ≫ g = f_n`, is `f_n`. No unit hypothesis is needed. -/
+theorem eq_jonesWenzlHom_of_comp_asHom_e_eq_zero {g : (of n : TLCat R δ) ⟶ of n}
+    (hg : ∀ i : Fin (n - 1), g ≫ (TLAlg.e R δ i).asHom = 0)
+    (hfg : jonesWenzlHom δ n ≫ g = jonesWenzlHom δ n) : g = jonesWenzlHom δ n := by
+  obtain ⟨x, hx⟩ := (toTLAlg_bijective R δ n).2 (End.of g)
+  obtain rfl : (toTLAlg R δ n x).asHom = g := by simpa using congrArg End.asHom hx
+  have hx' : x = jonesWenzl δ n := by
+    refine eq_jonesWenzl_of_e_mul_eq_zero_of_mul_jonesWenzl_eq (fun i ↦ ?_) ?_
+    · exact (toTLAlg_bijective R δ n).1 (End.ext (by simpa using hg i))
+    · exact (toTLAlg_bijective R δ n).1 (End.ext (by simpa using hfg))
+  rw [hx', asHom_toTLAlg_jonesWenzl]
+
+/-- **Uniqueness of `f_n`**: an endomorphism `g` killed by every generator placed before it, and
+with `g ≫ f_n = f_n`, is `f_n`. No unit hypothesis is needed. -/
+theorem eq_jonesWenzlHom_of_asHom_e_comp_eq_zero {g : (of n : TLCat R δ) ⟶ of n}
+    (hg : ∀ i : Fin (n - 1), (TLAlg.e R δ i).asHom ≫ g = 0)
+    (hgf : g ≫ jonesWenzlHom δ n = jonesWenzlHom δ n) : g = jonesWenzlHom δ n := by
+  obtain ⟨x, hx⟩ := (toTLAlg_bijective R δ n).2 (End.of g)
+  obtain rfl : (toTLAlg R δ n x).asHom = g := by simpa using congrArg End.asHom hx
+  have hx' : x = jonesWenzl δ n := by
+    refine eq_jonesWenzl_of_mul_e_eq_zero_of_jonesWenzl_mul_eq (fun i ↦ ?_) ?_
+    · exact (toTLAlg_bijective R δ n).1 (End.ext (by simpa using hg i))
+    · exact (toTLAlg_bijective R δ n).1 (End.ext (by simpa using hgf))
+  rw [hx', asHom_toTLAlg_jonesWenzl]
 
 /-! ### Vanishing -/
 
@@ -237,7 +399,7 @@ noncomputable def jonesWenzlObj (n : ℕ) (h : ∀ k ∈ Finset.Icc 1 n, IsUnit 
     Karoubi (TLCat R δ) where
   X := of n
   p := jonesWenzlHom δ n
-  idem := jonesWenzlHom_comp_self h
+  idem := jonesWenzlHom_comp_self (isUnit_qInt_of_le (Nat.sub_le _ _) h)
 
 @[simp]
 theorem jonesWenzlObj_X (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
