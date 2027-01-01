@@ -296,7 +296,7 @@ unit ball. -/
 /-- At the centre of the unit ball the Poisson kernel is constant on the sphere, so the Poisson
 integral there is the average of the boundary data over the unit sphere. For `n = 0` the sphere is
 empty and both sides are `0`. -/
-theorem ballPoissonIntegral_apply_zero (g : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ) :
+@[simp low] theorem ballPoissonIntegral_apply_zero (g : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ) :
     ballPoissonIntegral g 0 = ⨍ y, g y ∂volume.toSphere := by
   have hK (y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : ballPoissonKernel n 0 y =
       ((n : ℝ) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ := by
