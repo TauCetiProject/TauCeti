@@ -65,7 +65,8 @@ theorem threePrimeWeight_def (N : ℕ) :
 theorem threePrimeWeight_eq_sum_sum (N : ℕ) :
     threePrimeWeight N = ∑ n₁ ∈ Icc 1 N, ∑ n₂ ∈ Icc 1 N,
       if n₁ + n₂ < N then Λ n₁ * Λ n₂ * Λ (N - n₁ - n₂) else 0 := by
-  simp only [threePrimeWeight_def, sum_filter, sum_product, Finset.Nat.sum_Icc_ite_add_eq]
+  simp only [threePrimeWeight_def, sum_filter, sum_product, Finset.Nat.sum_Icc_ite_add_eq,
+    Nat.sub_sub]
 
 /-- `r(N)` is nonnegative, since `Λ` is. -/
 theorem threePrimeWeight_nonneg (N : ℕ) : 0 ≤ threePrimeWeight N :=
