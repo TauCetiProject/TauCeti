@@ -57,6 +57,8 @@ subgroup `H` acting trivially on `X`, is the volume of the set of `x ∈ H \ G` 
   presence of an invariant parent relation.
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_eq_zero`: it vanishes when each vertex has
   a parent.
+* `TauCeti.integral_eulerPoincareFunction_eq_zero_of_measure_eq_top`: the integral is zero, by
+  convention, if the stabilizer of `v` has infinite volume and `v` has at least three neighbours.
 * `TauCeti.cutoffMeasure_setOf_apply_eq`: the volume of the set of elements carrying `v` to a given
   vertex is that of the set of elements carrying `(v, w)` to a given oriented edge, times the number
   of neighbours of `v`.
@@ -164,6 +166,33 @@ theorem integral_eulerPoincareFunction (hρ : ∀ x, IsLocallyConstant fun g ↦
   rw [integral_sub (i3.const_mul _) ((i1.sub i2).const_mul _), integral_const_mul,
     integral_const_mul, integral_sub' i1 i2, integral_indicator_one h1, integral_indicator_one h2,
     integral_indicator_one h3]
+
+omit [TopologicalSpace G] [OpensMeasurableSpace G] in
+/-- If `v` has at least three, but finitely many, neighbours and the stabilizer of `v` has infinite
+volume, the Euler–Poincaré function is not integrable, and its integral is zero by convention. -/
+theorem integral_eulerPoincareFunction_eq_zero_of_measure_eq_top
+    (hN : 2 < Nat.card (X.neighborSet v)) {κ : Measure G} (hv : κ {g | ρ g v = v} = ⊤) :
+    ∫ g, eulerPoincareFunction ρ v w g ∂κ = 0 := by
+  refine integral_undef fun h ↦ ?_
+  have hN' : (3 : ℝ) ≤ Nat.card (X.neighborSet v) := by exact_mod_cast hN
+  have hN₀ : (Nat.card (X.neighborSet v) : ℝ)⁻¹ ≤ 3⁻¹ := inv_anti₀ (by norm_num) hN'
+  have hN₁ : 0 < (Nat.card (X.neighborSet v) : ℝ)⁻¹ := by positivity
+  -- On the stabilizer of `v` the function is `N⁻¹ - 2⁻¹` if `w ≠ v` is fixed, and `N⁻¹` otherwise.
+  have hlt := h.measure_norm_ge_lt_top (lt_min hN₁ (by norm_num : (0 : ℝ) < 6⁻¹))
+  refine (hlt.trans_le' (hv.ge.trans (measure_mono ?_))).false
+  intro g (hg : ρ g v = v)
+  by_cases hw : ρ g w = w ∧ v ≠ w
+  · obtain ⟨hw, hvw⟩ := hw
+    have : eulerPoincareFunction ρ v w g = (Nat.card (X.neighborSet v) : ℝ)⁻¹ - 2⁻¹ := by
+      simp [eulerPoincareFunction_def, hg, hw, hvw]
+    rw [mem_ofPred_eq, this, Real.norm_eq_abs, abs_sub_comm]
+    exact (min_le_right _ _).trans ((by linarith : (6 : ℝ)⁻¹ ≤ _).trans (le_abs_self _))
+  · have : eulerPoincareFunction ρ v w g = (Nat.card (X.neighborSet v) : ℝ)⁻¹ := by
+      rcases eq_or_ne v w with rfl | hvw
+      · simp [eulerPoincareFunction_def, hg]
+      · simp [eulerPoincareFunction_def, hg, hvw, show ρ g w ≠ w from fun h ↦ hw ⟨h, hvw⟩]
+    rw [mem_ofPred_eq, this]
+    exact (min_le_left _ _).trans (Real.le_norm_self _)
 
 end Topology
 

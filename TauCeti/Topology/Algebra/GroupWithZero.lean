@@ -9,9 +9,10 @@ public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Separation.Hausdorff
 
 /-!
-# Continuous functions into topological groups with zero
+# Topological groups with zero
 
-Criteria for a pole, and the quotient of two continuous functions vanishing nowhere.
+Criteria for a pole of a function into a topological group with zero, the quotient of two continuous
+functions vanishing nowhere, and the absence of isolated units.
 
 * `TauCeti.not_continuousAt_of_tendsto_zero_of_tendsto_mul`: the pole criterion: a function `f`
   for which a factor `g` tending to `0` makes `g * f` tend to a nonzero limit along a nontrivial
@@ -22,6 +23,8 @@ Criteria for a pole, and the quotient of two continuous functions vanishing nowh
   the limit hypothesis holds vacuously, and every function is continuous).
 * `ContinuousOn.exists_continuousOn_eq_mul_of_ne_zero`: two functions continuous on a set and
   vanishing nowhere on it differ there by a continuous factor vanishing nowhere.
+* `Units.instNeBotNhdsNE`: a unit that is not isolated in a topological group with zero is not
+  isolated in the group of units.
 -/
 
 public section
@@ -29,6 +32,17 @@ public section
 namespace TauCeti
 
 open Filter Topology
+
+/-- A unit that is not isolated in a topological group with zero is not isolated in the group of
+units. -/
+instance _root_.Units.instNeBotNhdsNE {G₀ : Type*} [GroupWithZero G₀] [TopologicalSpace G₀]
+    [T1Space G₀] [ContinuousInv₀ G₀] (x : G₀ˣ) [(𝓝[≠] (x : G₀)).NeBot] : (𝓝[≠] x).NeBot := by
+  have hx : Set.range (Units.val : G₀ˣ → G₀) ∈ 𝓝[≠] (x : G₀) :=
+    nhdsWithin_le_nhds <| mem_of_superset (isOpen_ne.mem_nhds x.ne_zero)
+      fun y hy ↦ ⟨Units.mk0 y hy, rfl⟩
+  refine (NeBot.comap_of_range_mem inferInstance hx).mono ?_
+  rw [nhdsWithin, nhdsWithin, comap_inf, comap_principal, Units.isEmbedding_val₀.nhds_eq_comap]
+  exact inf_le_inf_left _ (principal_mono.2 fun y hy h ↦ hy (congrArg Units.val h))
 
 /-- Pole criterion: if `g` tends to `0` along a nontrivial filter `l` finer than the neighbourhoods
 of `a`, while `g * f` tends to a nonzero limit along `l`, then `f` is not continuous at `a`,
