@@ -26,8 +26,8 @@ such families exist by `Representation.exists_finset_adjoin_eq_symmetricAlgebraI
 polynomial map `F = (f i)ᵢ : V → ℂ^ι`, whose value at `v` is written with the evaluations
 `SymmetricAlgebra.lift (Module.Dual.eval ℂ V v)`, presents the quotient `V / G` analytically:
 
-* its fibres are the orbits of `G`, and it is proper, so the orbit space is homeomorphic to the
-  closed image of `F`;
+* its fibres are the orbits of `G` (`Representation.lift_eval_invariants_eq_iff`), and it is proper,
+  so the orbit space is homeomorphic to the closed image of `F`;
 * a function which is holomorphic at `v₀` and invariant there under the stabilizer of `v₀` is near
   `v₀` of the form `Γ ∘ F` with `Γ` holomorphic at `F v₀`;
 * a function which is holomorphic at `v₀` and invariant under `G` near `v₀` is of the form `Γ ∘ F`
@@ -35,11 +35,11 @@ polynomial map `F = (f i)ᵢ : V → ℂ^ι`, whose value at `v` is written with
 
 So the invariant sections of the sheaf of holomorphic functions on `V` are the functions on the
 image of `F` which are locally restrictions of holomorphic functions on `ℂ^ι`. At `v₀ = 0` this
-says that the invariant convergent power series are the convergent power series in the `f i`.
+says that the invariant convergent power series are the convergent power series in the
+`f i - f i (0)`.
 
 ## Main results
 
-* `Representation.lift_eval_invariants_eq_iff`: the fibres of `F` are the orbits.
 * `Representation.isProperMap_lift_eval_invariants`: `F` is proper.
 * `Representation.exists_analyticAt_eventually_eq_comp_invariants`: holomorphic functions
   invariant under the stabilizer of `v₀` are, near `v₀`, holomorphic functions of the invariants.
@@ -59,24 +59,6 @@ open scoped Topology
 
 namespace Representation
 
-section Field
-
-variable {K G V ι : Type*} [Field K] [Group G] [Finite G] [AddCommGroup V] [Module K V]
-  (ρ : Representation K G V) {f : ι → SymmetricAlgebra K (Dual K V)}
-
-/-- If `f` generates the invariant polynomial functions of a finite linear group, then two vectors
-have the same image under `(f i)ᵢ` exactly when they lie in the same orbit. -/
-theorem lift_eval_invariants_eq_iff
-    (hf : Algebra.adjoin K (Set.range f) = ρ.dual.symmetricAlgebraInvariants) {v w : V} :
-    (fun i ↦ SymmetricAlgebra.lift (Dual.eval K V v) (f i)) =
-        (fun i ↦ SymmetricAlgebra.lift (Dual.eval K V w) (f i)) ↔ ∃ g : G, ρ g v = w := by
-  rw [← forall_mem_symmetricAlgebraInvariants_lift_eval_eq_iff, ← hf, funext_iff]
-  refine ⟨fun h ↦ ?_, fun h i ↦ h _ (Algebra.subset_adjoin ⟨i, rfl⟩)⟩
-  -- The elements at which two evaluations agree form a subalgebra.
-  exact Algebra.adjoin_le (S := AlgHom.equalizer _ _) (Set.range_subset_iff.2 h)
-
-end Field
-
 variable {G V ι : Type*} [Group G] [Finite G] [NormedAddCommGroup V] [NormedSpace ℂ V]
   [FiniteDimensional ℂ V] (ρ : Representation ℂ G V) {f : ι → SymmetricAlgebra ℂ (Dual ℂ V)}
 
@@ -92,8 +74,11 @@ theorem isProperMap_lift_eval_invariants
   have hint : (algebraMap φ.range (SymmetricAlgebra ℂ (Dual ℂ V))).IsIntegral := by
     rw [hrange]
     exact (isIntegral_symmetricAlgebraInvariants ρ.dual).isIntegral
-  have hφ : φ.toRingHom.IsIntegral :=
-    (RingHom.isIntegral_of_surjective _ φ.rangeRestrict_surjective).trans _ _ hint
+  have hfac : (algebraMap φ.range (SymmetricAlgebra ℂ (Dual ℂ V))).comp
+      (φ.rangeRestrict : MvPolynomial ι ℂ →+* φ.range) = φ.toRingHom := RingHom.ext fun _ ↦ rfl
+  have hφ : φ.toRingHom.IsIntegral := by
+    rw [← hfac]
+    exact (RingHom.isIntegral_of_surjective _ φ.rangeRestrict_surjective).trans _ _ hint
   -- The map from `V` to the points of `Sym (V*)` is proper, as the coordinates in a basis are.
   let b := finBasis ℂ V
   have hev : IsProperMap fun v : V ↦ SymmetricAlgebra.lift (Dual.eval ℂ V v) := by
@@ -146,7 +131,8 @@ theorem exists_analyticAt_eventually_eq_comp_invariants
       exact hu.comp_of_eq (b.equivFun.symm.toLinearMap.toContinuousLinearMap.analyticAt _)
         (b.equivFun.symm_apply_apply v₀))
     (fun g hg ↦ by
-      simpa only [hz, hsmul, Function.comp_apply, LinearEquiv.symm_apply_apply] using hinv g hg)
+      simpa only [hz, hsmul, Function.comp_apply, LinearEquiv.symm_apply_apply] using
+        hinv g ((hsmul g v₀).symm.trans (MulAction.mem_stabilizer_iff.1 hg)))
   simpa only [hz, Function.comp_apply, LinearEquiv.symm_apply_apply] using key
 
 /-- **Invariant holomorphic functions on saturated open sets.** Let the finite family `f` generate
@@ -168,8 +154,9 @@ theorem exists_analyticAt_eventually_forall_eq_comp_invariants
     (p := fun v ↦ u v = Γ fun i ↦ SymmetricAlgebra.lift (Dual.eval ℂ V v) (f i))
     (fun i ↦ SymmetricAlgebra.lift (Dual.eval ℂ V v₀) (f i)) fun w hw ↦ ?_
   · filter_upwards [this] with y hy v hv
-    rw [hy v hv, hv]
-  obtain ⟨g, rfl⟩ := (ρ.lift_eval_invariants_eq_iff hf).1 (Eq.symm hw)
+    rw [hy v (Set.mem_preimage.2 (Set.mem_singleton_iff.2 hv)), hv]
+  obtain ⟨g, rfl⟩ := (ρ.lift_eval_invariants_eq_iff hf).1
+    (Set.mem_singleton_iff.1 (Set.mem_preimage.1 hw)).symm
   have hg : Tendsto (ρ g⁻¹) (𝓝 (ρ g v₀)) (𝓝 v₀) := by
     simpa using ((ρ g⁻¹).continuous_of_finiteDimensional).tendsto (ρ g v₀)
   filter_upwards [hg.eventually h, hg.eventually (hinv g)] with v hv hgv

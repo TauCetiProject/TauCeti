@@ -103,7 +103,7 @@ private theorem exists_analyticAt_eventually_eq_of_forall_ne
     simp only [map_eval_eq_map hP]
     rw [Polynomial.analyticOrderAt_eval
       ((prodXSubSMul.monic G A p).map (ev x₀ : A →+* ℂ)).ne_zero]
-    refine congrArg Nat.cast (prodXSubSMul.rootMultiplicity_map_eq_one fun g hg ↦ ?_)
+    refine Nat.cast_eq_one.2 (prodXSubSMul.rootMultiplicity_map_eq_one fun g hg ↦ ?_)
     -- A translate of `p` with the same value at `x₀` as `p` is `p`, as `g` fixes `x₀`.
     by_contra hgp
     refine hne g⁻¹ (fun h ↦ hgp (hp g (inv_mem_iff.1 h))) ?_
@@ -144,7 +144,7 @@ theorem exists_analyticAt_eventually_eq_of_smul_eq
         rw [apply_smul_eq hev, inv_inv, ← hs, AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply,
           Subgroup.smul_def]
       rw [mem_stabilizer_iff, inv_smul_eq_iff.1 hx]
-      exact s.property
+      exact mem_stabilizer_iff.1 s.property
     obtain ⟨q, hq, h0, h1⟩ := FixedPoints.exists_mem_subalgebra_eq_zero_and_eq_one hne
     exact ⟨q, hq, h1, fun _ ↦ h0⟩
   choose q hq hq1 hq0 using hsep
@@ -186,20 +186,20 @@ private theorem exists_eventually_eq_sum_mul
     ∃ (κ : Type) (_ : Fintype κ) (m : κ → A) (c : κ → (ι → ℂ) → ℂ),
       (∀ α, AnalyticAt ℂ (c α) fun i ↦ ev x₀ (f i)) ∧
       ∀ s : stabilizer G x₀, ∀ᶠ x in 𝓝 x₀,
-        u (fun j ↦ ev (s • x) (z j)) = ∑ α, c α (fun i ↦ ev (s • x) (f i)) * ev (s • x) (m α) := by
+        u (fun j ↦ ev ((s : G) • x) (z j)) =
+          ∑ α, c α (fun i ↦ ev ((s : G) • x) (f i)) * ev ((s : G) • x) (m α) := by
   have := Fintype.ofFinite G
   choose P hP using fun j ↦ prodXSubSMul.exists_map_aeval_eq hf (z j)
   -- The evaluations at the translates of `x` by the stabilizer tend to the evaluation at `x₀`.
   have htrans (s : stabilizer G x₀) (a : A) :
-      Tendsto (fun x ↦ ev (s • x) a) (𝓝 x₀) (𝓝 (ev x₀ a)) := by
-    have h (x : E) : ev (s • x) a = ev x ((s : G)⁻¹ • a) := apply_smul_eq hev s x a
-    have h₀ : ev x₀ ((s : G)⁻¹ • a) = ev x₀ a :=
-      (h x₀).symm.trans (congrArg (ev · a) s.property)
+      Tendsto (fun x ↦ ev ((s : G) • x) a) (𝓝 x₀) (𝓝 (ev x₀ a)) := by
+    have h₀ : ev x₀ ((s : G)⁻¹ • a) = ev x₀ a := by
+      rw [← apply_smul_eq hev, mem_stabilizer_iff.1 s.property]
     rw [← h₀]
-    simpa only [h] using (hcont ((s : G)⁻¹ • a)).tendsto
+    simpa only [apply_smul_eq hev] using (hcont ((s : G)⁻¹ • a)).tendsto
   -- Divide `u` by the orbit polynomials of the `z j`, near `x₀` along all these translates.
   obtain ⟨c, hc, hdiv⟩ := AnalyticAt.exists_eventually_eq_sum_mul_prod_pow
-    (l := ⨆ s : stabilizer G x₀, map (s • ·) (𝓝 x₀))
+    (l := ⨆ s : stabilizer G x₀, map ((s : G) • ·) (𝓝 x₀))
     (F := fun x i ↦ ev x (f i)) (z := fun x j ↦ ev x (z j)) (u := fun q ↦ u q.2)
     (P := fun j q ↦ ((P j).map (eval q.1)).eval q.2)
     (d := fun j ↦ ((prodXSubSMul G A (z j)).map (ev x₀ : A →+* ℂ)).rootMultiplicity (ev x₀ (z j)))
@@ -249,15 +249,14 @@ theorem exists_analyticAt_eventually_eq_comp_invariants
     eventually_all.2 hmΓ] with x hx hxu hxΓ
   have key (s : stabilizer G x₀) : u (fun j ↦ ev x (z j)) =
       ∑ α, c α (fun i ↦ ev x (f i)) * ev x ((s : G) • m α) := by
-    have hfx (i : ι) : ev (s⁻¹ • x) (f i) = ev x (f i) := by
+    have hfx (i : ι) : ev (((s⁻¹ : stabilizer G x₀) : G) • x) (f i) = ev x (f i) := by
       have hi : (s : G) • f i = f i :=
         FixedPoints.mem_subalgebra.1 (hf.le (Algebra.subset_adjoin ⟨i, rfl⟩)) s
-      rw [Subgroup.smul_def, apply_smul_eq hev, Subgroup.coe_inv, inv_inv, hi]
-    rw [← hxu s]
-    refine (hx s).trans ?_
+      rw [apply_smul_eq hev, Subgroup.coe_inv, inv_inv, hi]
+    rw [← hxu s, hx s]
     simp only [hfx]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
-    rw [Subgroup.smul_def, apply_smul_eq hev, Subgroup.coe_inv, inv_inv]
+    rw [apply_smul_eq hev, Subgroup.coe_inv, inv_inv]
   rw [eq_inv_mul_iff_mul_eq₀ hcard, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const,
     Finset.sum_congr rfl fun s _ ↦ key s, Finset.sum_comm]
   simp only [← Finset.mul_sum, ← map_sum, hxΓ]

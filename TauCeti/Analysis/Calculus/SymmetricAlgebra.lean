@@ -24,7 +24,8 @@ This module establishes the ordinary calculus formulas identifying the direction
 an affine line `t ↦ ξ + t • η` and the Fréchet derivative on `StrongDual 𝕜 E` with the algebraic
 gradient `gradient ξ p`, without depending on manifold infrastructure. It also shows that
 `v ↦ SymmetricAlgebra.lift (Module.Dual.eval 𝕜 E v) p`, the polynomial function on `E` itself
-defined by `p : SymmetricAlgebra 𝕜 (Module.Dual 𝕜 E)`, is analytic when `E` is finite-dimensional.
+defined by `p : SymmetricAlgebra 𝕜 (Module.Dual 𝕜 E)`, is analytic when `𝕜` is complete and `E` is
+finite-dimensional.
 
 ## Main results
 
@@ -36,7 +37,7 @@ defined by `p : SymmetricAlgebra 𝕜 (Module.Dual 𝕜 E)`, is analytic when `E
   `η ↦ SymmetricAlgebra.lift η.toLinearMap p`, identified via `ContinuousLinearMap.apply` with
   `gradient ξ.toLinearMap p`.
 * `SymmetricAlgebra.analyticAt_lift_eval`: the polynomial function on a finite-dimensional space
-  `E` defined by `p : SymmetricAlgebra 𝕜 (Module.Dual 𝕜 E)` is analytic.
+  `E` over a complete field defined by `p : SymmetricAlgebra 𝕜 (Module.Dual 𝕜 E)` is analytic.
 
 ## References
 
@@ -138,8 +139,8 @@ section Analytic
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
 
-/-- **Polynomial functions are analytic.** On a finite-dimensional space `E`, evaluating a fixed
-element of `Sym (E*)` at the vectors of `E` is an analytic function. -/
+/-- **Polynomial functions are analytic.** On a finite-dimensional space `E` over a complete field,
+evaluating a fixed element of `Sym (E*)` at the vectors of `E` is an analytic function. -/
 theorem analyticAt_lift_eval (p : SymmetricAlgebra 𝕜 (Module.Dual 𝕜 E)) (v : E) :
     AnalyticAt 𝕜 (fun w ↦ lift (Module.Dual.eval 𝕜 E w) p) v := by
   induction p using SymmetricAlgebra.induction with
