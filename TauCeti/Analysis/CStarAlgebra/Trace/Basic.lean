@@ -60,6 +60,8 @@ functional (`TauCeti.PositiveTracialFunctional`) defines a trace
 * `TauCeti.PositiveTracialFunctional.isTrace_toTrace`,
   `TauCeti.PositiveTracialFunctional.toTrace_lt_top`: a positive tracial functional is a trace
   that is finite everywhere.
+* `TauCeti.PositiveTracialFunctional.mem_sqIntegrableSubmodule_toTrace`: every element is
+  square-integrable for it.
 
 ## References
 
@@ -412,6 +414,18 @@ theorem isTrace_toTrace (ω : PositiveTracialFunctional B) : IsTrace ω.toTrace 
   map_nnreal_smul_of_nonneg c x _ := by
     simp [← Complex.coe_smul, ENNReal.ofReal_mul]
   map_star_mul_self x := by simp only [toTrace_apply, map_mul_comm]
+
+/-- If a trace `τ` agrees on `B₊` with the trace of a positive tracial functional, then every
+element is square-integrable for `τ`. -/
+theorem mem_sqIntegrableSubmodule_of_toTrace_eq (ω : PositiveTracialFunctional B) (hτ : IsTrace τ)
+    (hω : ∀ x : B, 0 ≤ x → ω.toTrace x = τ x) (b : B) : b ∈ hτ.sqIntegrableSubmodule :=
+  hτ.mem_sqIntegrableSubmodule.2 <| mem_sqIntegrable.2 <|
+    hω _ (star_mul_self_nonneg b) ▸ ω.toTrace_lt_top _
+
+/-- Every element is square-integrable for the trace of a positive tracial functional. -/
+theorem mem_sqIntegrableSubmodule_toTrace (ω : PositiveTracialFunctional B) (b : B) :
+    b ∈ ω.isTrace_toTrace.sqIntegrableSubmodule :=
+  ω.mem_sqIntegrableSubmodule_of_toTrace_eq _ (fun _ _ ↦ rfl) b
 
 end PositiveTracialFunctional
 

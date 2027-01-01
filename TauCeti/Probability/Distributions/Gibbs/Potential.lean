@@ -13,8 +13,11 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Integral.Exp.StrongConvex
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The Gibbs law of a potential
@@ -24,7 +27,8 @@ probability measure with density `exp (-V) / Z` against the reference measure `v
 `Z = ∫ exp (-V)`: it is Mathlib's exponential tilt `volume.tilted (-V)`
 (`TauCeti.gibbsMeasure_def`). It is a probability measure when `volume` is nonzero and
 `exp (-V)` is `volume`-integrable (`TauCeti.isProbabilityMeasure_gibbsMeasure`), the zero measure
-when `exp (-V)` is not integrable (`TauCeti.gibbsMeasure_of_not_integrable`), and it is absolutely
+when `exp (-V)` is not integrable (`TauCeti.gibbsMeasure_of_not_integrable`), so it is nonzero
+exactly in the first case (`TauCeti.gibbsMeasure_ne_zero_iff`), and it is absolutely
 continuous with respect to `volume` (`TauCeti.gibbsMeasure_absolutelyContinuous`). Measures of
 sets, integrals, integrability and the Radon-Nikodym derivative against the Gibbs law are given by
 the density `exp (-V) / Z` (`TauCeti.gibbsMeasure_apply`, `TauCeti.integral_gibbsMeasure`,
@@ -39,7 +43,11 @@ probability measure (`StrongConvexOn.isProbabilityMeasure_gibbsMeasure`). It has
 (`StrongConvexOn.integrable_exp_mul_sq_norm_gibbsMeasure`), as are polynomial-times-Gaussian
 weights `(1 + ‖x‖) ^ n * exp (c ‖x‖ ^ 2)`
 (`StrongConvexOn.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure`), and hence every
-power `‖x‖ ^ n` (`StrongConvexOn.integrable_norm_pow_gibbsMeasure`).
+power `‖x‖ ^ n` (`StrongConvexOn.integrable_norm_pow_gibbsMeasure`): the identity lies in every
+`Lᵖ` with `p < ∞` (`StrongConvexOn.memLp_id_gibbsMeasure`). For the quadratic potential
+`κ / 2 * ‖x‖ ^ 2` this holds for every real `κ`
+(`TauCeti.memLp_id_gibbsMeasure_div_two_mul_norm_sq`), since for `κ ≤ 0` the Gibbs law of a
+nontrivial space is the zero measure.
 
 ## References
 
@@ -50,7 +58,7 @@ power `‖x‖ ^ n` (`StrongConvexOn.integrable_norm_pow_gibbsMeasure`).
 public section
 
 open MeasureTheory Set
-open scoped Nat
+open scoped ENNReal Nat
 
 namespace TauCeti
 
@@ -80,6 +88,12 @@ theorem gibbsMeasure_of_not_integrable (hV : ¬Integrable fun x ↦ Real.exp (-V
 theorem isProbabilityMeasure_gibbsMeasure [NeZero (volume : Measure E)]
     (hV : Integrable fun x ↦ Real.exp (-V x)) : IsProbabilityMeasure (gibbsMeasure V) :=
   isProbabilityMeasure_tilted hV
+
+/-- A Gibbs law is nonzero exactly when the reference measure `volume` is nonzero and `exp (-V)` is
+`volume`-integrable. -/
+theorem gibbsMeasure_ne_zero_iff :
+    gibbsMeasure V ≠ 0 ↔ (volume : Measure E) ≠ 0 ∧ Integrable fun x ↦ Real.exp (-V x) := by
+  rw [gibbsMeasure_def, Measure.tilted_ne_zero_iff]
 
 /-- A Gibbs law is either the zero measure or a probability measure. -/
 instance : IsZeroOrProbabilityMeasure (gibbsMeasure V) := by
@@ -198,4 +212,38 @@ theorem integrable_norm_pow_gibbsMeasure (hV : StrongConvexOn univ m V) (hm : 0 
     abs_of_nonneg (pow_nonneg (norm_nonneg x) n)]
   exact pow_le_pow_left₀ (norm_nonneg x) (le_add_of_nonneg_left zero_le_one) n
 
+/-- The Gibbs law of an `m`-strongly convex potential with `m > 0` on a finite-dimensional real
+inner product space has finite moments of every order `p < ∞`. -/
+theorem memLp_id_gibbsMeasure (hV : StrongConvexOn univ m V) (hm : 0 < m) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) : MemLp id p (gibbsMeasure V) := by
+  refine (memLp_norm_iff aestronglyMeasurable_id).1 ?_
+  simpa using memLp_pow_of_forall_integrable_pow (g := fun x : E ↦ ‖x‖) (fun x _ _ ↦ norm_pow x _)
+    hp (hV.integrable_norm_pow_gibbsMeasure hm) 1
+
 end StrongConvexOn
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+
+/-- The Gibbs law of the quadratic potential `κ / 2 * ‖x‖ ^ 2` has finite moments of every order
+`p < ∞`, for every real `κ`. For `κ ≤ 0` the weight `exp (-κ / 2 * ‖x‖ ^ 2)` is not integrable on a
+nontrivial space, and the Gibbs law is the zero measure. -/
+theorem memLp_id_gibbsMeasure_div_two_mul_norm_sq (κ : ℝ) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp id p (gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2) := by
+  rcases lt_or_ge 0 κ with hκ | hκ
+  · exact (convex_univ.strongConvexOn_div_two_mul_norm_sq κ).memLp_id_gibbsMeasure hκ hp
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · rw [show (id : E → E) = 0 from Subsingleton.elim _ _]
+    exact MemLp.zero
+  · have := NormedSpace.noncompactSpace ℝ E
+    rw [gibbsMeasure_of_not_integrable fun h ↦ ?_]
+    · exact memLp_measure_zero
+    have h1 : Integrable fun _ : E ↦ (1 : ℝ) := by
+      refine h.mono' (by fun_prop) (.of_forall fun x ↦ ?_)
+      rw [norm_one, Real.one_le_exp_iff]
+      nlinarith [sq_nonneg ‖x‖]
+    simp [integrable_const_iff, isFiniteMeasure_iff] at h1
+
+end TauCeti

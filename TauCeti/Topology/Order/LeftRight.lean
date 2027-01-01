@@ -37,6 +37,9 @@ set `s`: they are nontrivial when `s` is dense and `a` is not isolated on that s
 generated when `s` is countable, even if the space is not first countable. If `s` is moreover dense,
 then all the one-sided neighbourhoods `𝓝[<] a` and `𝓝[>] a` are countably generated.
 
+A function that lies below `c` to the left of a point `ρ` and above `c` to its right, and is
+continuous at a point `a` not isolated on either side, has the value `c` at `a` only for `a = ρ`.
+
 The file also records that the initial segments `Iic u` converge pointwise to `Iic t` as `u`
 decreases to `t`, and to `Iio t` as `u` increases to `t`.
 
@@ -65,6 +68,9 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
 * `Filter.Tendsto.nhdsWithin_inter_Iio_of_forall_isClosed` and
   `Filter.Tendsto.nhdsWithin_inter_Ioi_of_forall_isClosed`: transfer of a one-sided limit from `f`
   to a function `g` whose values lie in every closed set containing the nearby values of `f`.
+* `ContinuousAt.apply_eq_iff_of_eventually_lt_of_eventually_gt`: a function that passes from values
+  below `c` to values above `c` at `ρ` has the value `c` at a point of continuity `a` if and only if
+  `a = ρ`.
 * `Dense.exists_mem_insert_inter_Iic_lt`: a value of `g` above `a` at a time `t ≤ T` is matched
   by a value above `a` at `T` or at a point of `(D ∪ C) ∩ (-∞, T]`.
 * `TopologicalSpace.exists_countable_subset_Iic_exists_mem_lt`: in a second countable space,
@@ -79,6 +85,8 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
   every `s ∈ 𝓝[>] a` contains a countable `S ⊆ s ∩ Ioi a` with `(𝓝[S] a).NeBot ↔ (𝓝[>] a).NeBot`
   along which convergence of any eventually right-continuous function is equivalent to convergence
   along `𝓝[>] a`.
+* `Dense.exists_countable_dense_subset_of_nhdsGT_eq_bot`: in a second countable space, a dense set
+  containing the points isolated on the right has a countable subset with the same two properties.
 * `Dense.mem_closure_inter_Ici_iff`: a point `t` is a limit of points of a dense set `D` in
   `[t, ∞)` if and only if `t` belongs to `D` or is not isolated on its right.
 * `Dense.exists_mem_Ioo_apply_mem`: right-continuity at `u` pushes membership in a neighbourhood of
@@ -258,6 +266,25 @@ theorem Filter.Tendsto.nhdsWithin_inter_Iio_of_forall_isClosed {X Y : Type*} [Li
     with c hPc hc huc
   exact hg hV.2 huc hc.2 (fun x hxs hux hxa ↦ hWV ⟨huW ⟨hux, hxa.le⟩, hxs, hxa⟩) hPc
 
+/-- **Locating a sign change.** Let `f` be continuous at a point `a` that is not isolated on either
+side. If the values of `f` near `a` are less than `c` to the left of `ρ` and greater than `c` to the
+right of `ρ`, then `f a = c` if and only if `a = ρ`. -/
+theorem ContinuousAt.apply_eq_iff_of_eventually_lt_of_eventually_gt {X Y : Type*} [LinearOrder X]
+    [TopologicalSpace X] [PartialOrder Y] [TopologicalSpace Y] [ClosedIicTopology Y]
+    [ClosedIciTopology Y] {f : X → Y} {a ρ : X} {c : Y} [(𝓝[<] a).NeBot] [(𝓝[>] a).NeBot]
+    (hf : ContinuousAt f a) (hlt : ∀ᶠ x in 𝓝 a, x < ρ → f x < c)
+    (hgt : ∀ᶠ x in 𝓝 a, ρ < x → c < f x) : f a = c ↔ a = ρ := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rcases lt_trichotomy a ρ with haρ | haρ | haρ
+    · exact absurd h (hlt.self_of_nhds haρ).ne
+    · exact haρ
+    · exact absurd h (hgt.self_of_nhds haρ).ne'
+  · rintro rfl
+    refine le_antisymm (le_of_tendsto (hf.mono_left (nhdsWithin_le_nhds (s := Iio a))) ?_)
+      (ge_of_tendsto (hf.mono_left (nhdsWithin_le_nhds (s := Ioi a))) ?_)
+    · filter_upwards [nhdsWithin_le_nhds hlt, self_mem_nhdsWithin] with x hx hxa using (hx hxa).le
+    · filter_upwards [nhdsWithin_le_nhds hgt, self_mem_nhdsWithin] with x hx hxa using (hx hxa).le
+
 end OneSidedNeighbourhoods
 
 section OrderTopology
@@ -380,6 +407,16 @@ theorem TopologicalSpace.exists_countable_subset_tendsto_nhdsGT_iff [SecondCount
     exact hD.tendsto_nhdsGT_iff hg
 
 end RegularSpace
+
+open scoped Topology in
+/-- In a second countable linear order with the order topology, a dense set containing every point
+isolated on the right has a countable dense subset which still contains all these points. -/
+theorem Dense.exists_countable_dense_subset_of_nhdsGT_eq_bot [SecondCountableTopology ι]
+    {D : Set ι} (hD : Dense D) (hDi : ∀ t, 𝓝[>] t = ⊥ → t ∈ D) :
+    ∃ E ⊆ D, E.Countable ∧ Dense E ∧ ∀ t, 𝓝[>] t = ⊥ → t ∈ E :=
+  let ⟨E, hED, hEc, hE⟩ := hD.exists_countable_dense_subset
+  ⟨E ∪ {t | 𝓝[>] t = ⊥}, union_subset hED hDi, hEc.union countable_setOfPred_isolated_right,
+    hE.mono subset_union_left, fun _ ht ↦ .inr ht⟩
 
 end OrderTopology
 
@@ -528,9 +565,9 @@ every point isolated on the right, in particular the greatest element if there i
 theorem TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem (ι : Type*)
     [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] :
     ∃ D : Set ι, D.Countable ∧ Dense D ∧ ∀ t, 𝓝[>] t = ⊥ → t ∈ D :=
-  let ⟨D, hDc, hD⟩ := exists_countable_dense ι
-  ⟨D ∪ {t | 𝓝[>] t = ⊥}, hDc.union countable_setOfPred_isolated_right,
-    hD.mono subset_union_left, fun _ ht ↦ Or.inr ht⟩
+  let ⟨D, _, hDc, hD, hDi⟩ :=
+    (dense_univ (X := ι)).exists_countable_dense_subset_of_nhdsGT_eq_bot fun t _ ↦ mem_univ t
+  ⟨D, hDc, hD, hDi⟩
 
 /-- In a second countable linear order with the order topology, there is a countable set `S` such
 that for every open set `U` and every function `g` into a complete linear order with closed lower

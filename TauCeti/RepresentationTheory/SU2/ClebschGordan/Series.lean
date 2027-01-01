@@ -29,6 +29,9 @@ Legendre polynomials and, with Legendre orthogonality, the integral of three of 
 * `TauCeti.SU2.matrixElement_mul_matrixElement`: the Clebsch–Gordan series
   `D^{j₁}_{m₁'m₁} D^{j₂}_{m₂'m₂} = Σ (j₁ m₁' j₂ m₂' | j m') D^j_{m'm} (j₁ m₁ j₂ m₂ | j m)`
   [Edmonds, (4.3.1)], summed over `j ≤ j₁ + j₂`, `m'` and `m`.
+* `TauCeti.SU2.matrixElement_mul_matrixElement_eq_sum_threeJ`: the Clebsch–Gordan series
+  `D^{j₁}_{m₁'m₁} D^{j₂}_{m₂'m₂} = Σ (2j+1) (j₁ j₂ j; m₁' m₂' m') (j₁ j₂ j; m₁ m₂ m)
+  conj D^j_{m'm}` with 3-j symbols.
 * `TauCeti.SU2.wignerSmallD_mul_wignerSmallD`: the same series for the functions `d^j_{m'm}`.
 * `TauCeti.SU2.character_mul_character`: `χ_{j₁} χ_{j₂} = Σ_j χ_j` over the admissible `j`
   [Wawrzyńczyk, (8.7.2)].
@@ -56,7 +59,7 @@ third polynomial (`TauCeti.Real.integral_legP_mul_legP`).
 ## References
 
 * A. R. Edmonds, *Angular Momentum in Quantum Mechanics*, Princeton University Press, 1957,
-  (4.3.1), p. 60, (4.6.2), p. 62, and (4.6.4), p. 63.
+  (4.3.1), p. 60, (4.3.2), p. 61, (4.6.2), p. 62, and (4.6.4), p. 63.
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
   Kluwer, 1991, §8.2.4, (1), p. 507.
 * A. Wawrzyńczyk, *Group Representations and Special Functions*, Reidel, 1984, (8.7.2), p. 305,
@@ -120,6 +123,39 @@ theorem matrixElement_mul_matrixElement (d₁ d₂ : ℕ) (a₁ b₁ : Fin (d₁
     refine sum_congr rfl fun k _ ↦ sum_congr rfl fun l _ ↦ ?_
     push_cast
     ring
+
+open scoped _root_.Real in
+/-- **The Clebsch–Gordan series with 3-j symbols** [Edmonds, (4.3.2)]:
+`D^{j₁}_{m₁'m₁} D^{j₂}_{m₂'m₂} = Σ_{j m' m} (2j + 1) (j₁ j₂ j; m₁' m₂' m') (j₁ j₂ j; m₁ m₂ m)
+conj D^j_{m'm}`, summed over all `j ≤ j₁ + j₂`; the terms of the inadmissible `j` vanish. -/
+theorem matrixElement_mul_matrixElement_eq_sum_threeJ (d₁ d₂ : ℕ) (a₁ b₁ : Fin (d₁ + 1))
+    (a₂ b₂ : Fin (d₂ + 1)) (g : SU2) :
+    matrixElement d₁ a₁ b₁ g * matrixElement d₂ a₂ b₂ g =
+      ∑ d ∈ range (d₁ + d₂ + 1), ∑ k : Fin (d + 1), ∑ l : Fin (d + 1),
+        ((d + 1) * threeJ d₁ d₂ d a₁ a₂ k * threeJ d₁ d₂ d b₁ b₂ l : ℝ) *
+          conj (matrixElement d k l g) := by
+  rw [matrixElement_mul_matrixElement]
+  refine sum_congr rfl fun d _ ↦ ?_
+  -- reverse both indices
+  refine (Equiv.sum_comp Fin.revPerm _).symm.trans (sum_congr rfl fun k _ ↦ ?_)
+  refine (Equiv.sum_comp Fin.revPerm _).symm.trans (sum_congr rfl fun l _ ↦ ?_)
+  have hk : d - (k.rev : ℕ) = k := by rw [Fin.val_rev]; omega
+  have hl : d - (l.rev : ℕ) = l := by rw [Fin.val_rev]; omega
+  have hs : (-1 : ℝ) ^ ((d₁ + d₂ - d) / 2 + k.rev + d₂) * (-1) ^ ((d₁ + d₂ - d) / 2 + l.rev + d₂) =
+      (-1) ^ (k + l : ℕ) := by
+    rw [← pow_add, neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (n := (k + l : ℕ)),
+      Fin.val_rev, Fin.val_rev]
+    congr 1
+    omega
+  have hq : √((d : ℝ) + 1) * √((d : ℝ) + 1) = d + 1 := Real.mul_self_sqrt (by positivity)
+  rw [Fin.revPerm_apply, Fin.revPerm_apply, conj_matrixElement, ← mul_assoc,
+    clebschGordan_eq_threeJ _ _ _ _ _ k.rev.is_le, clebschGordan_eq_threeJ _ _ _ _ _ l.rev.is_le,
+    hk, hl]
+  have h (x y σ τ : ℝ) : σ * √((d : ℝ) + 1) * x * (τ * √((d : ℝ) + 1) * y) =
+      (d + 1) * x * y * (σ * τ) := by linear_combination (x * y * σ * τ) * hq
+  rw [h, hs]
+  push_cast
+  ring
 
 /-- **The Clebsch–Gordan series of the functions `d^j_{m'm}`**, the restriction of
 `matrixElement_mul_matrixElement` to the middle Euler factor:

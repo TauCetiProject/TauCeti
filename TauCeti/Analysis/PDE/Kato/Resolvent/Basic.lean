@@ -140,12 +140,11 @@ theorem IsUniformlyEllipticComplex.exists_value_eq_exp_mul_and_integral_le_re
   have hb := exp_weight_bounds hφL hφM (2 * (daviesGaffneyRate lam Lam / t))
   have hψ : ContDiff ℝ ∞ fun x ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) :=
     (contDiff_const.mul hφ).exp
-  have hB := (abs_nonneg _).trans (hb 0).1
-  have hv := ComplexW12.value_contDiffSMulL_ae hψ hB (fun x _ ↦ (hb x).1)
+  have hv := ComplexW12.value_contDiffSMulL_ae hψ (fun x _ ↦ (hb x).1)
     (fun x _ ↦ (hb x).2) u
-  have hgv := ComplexW12.gradient_contDiffSMulL_ae hψ hB (fun x _ ↦ (hb x).1)
+  have hgv := ComplexW12.gradient_contDiffSMulL_ae hψ (fun x _ ↦ (hb x).1)
     (fun x _ ↦ (hb x).2) u
-  set v := ComplexW12.contDiffSMulL _ hψ hB (fun x _ ↦ (hb x).1) (fun x _ ↦ (hb x).2) u
+  set v := ComplexW12.contDiffSMulL _ hψ (fun x _ ↦ (hb x).1) (fun x _ ↦ (hb x).2) u
   refine ⟨v, hv, hgv, ?_⟩
   have hw : AEStronglyMeasurable
       (fun x ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x)) (μ.restrict Ω) :=

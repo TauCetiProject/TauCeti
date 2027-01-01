@@ -241,21 +241,23 @@ theorem identityComponentLiftOfRange_identityComponentι {X : Over (Spec (.of k)
     G.identityComponentLiftOfRange f hf ≫ G.identityComponentι.hom.hom = f :=
   G.openSubgroupLiftOfRange_openSubgroupι _ f _
 
+/-- A morphism over the field factors through the identity component if and only if its image lies
+in the connected component of the identity point. -/
+theorem exists_comp_identityComponentι_iff_range_subset {X : Over (Spec (.of k))} (f : X ⟶ G.X) :
+    (∃ g, g ≫ G.identityComponentι.hom.hom = f) ↔
+      Set.range f.left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
+  rw [← coe_identityOpen G]
+  exact G.exists_comp_openSubgroupι_iff _ f
+
 /-- A rational point factors through the identity component if and only if its underlying point
 lies in the connected component of the identity point. -/
 theorem exists_comp_identityComponentι_iff {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X} :
     (∃ q, q ≫ G.identityComponentι.hom.hom = p) ↔
       Over.pointValue p ∈ connectedComponent (Over.pointValue η[G.X]) := by
-  constructor
-  · rintro ⟨q, rfl⟩
-    rw [← range_identityComponentι]
-    exact ⟨q.left (IsLocalRing.closedPoint k), rfl⟩
-  · intro hp
-    have hf : Set.range p.left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
-      rintro _ ⟨s, rfl⟩
-      rwa [Subsingleton.elim s (IsLocalRing.closedPoint k)]
-    exact ⟨G.identityComponentLiftOfRange p hf,
-      G.identityComponentLiftOfRange_identityComponentι p hf⟩
+  rw [exists_comp_identityComponentι_iff_range_subset]
+  refine ⟨fun h ↦ h ⟨IsLocalRing.closedPoint k, rfl⟩, ?_⟩
+  rintro hp _ ⟨s, rfl⟩
+  rwa [Subsingleton.elim s (IsLocalRing.closedPoint k)]
 
 /-- A homomorphism from a connected group scheme factors uniquely through the identity component.
 Uniqueness follows by cancelling the monomorphism `identityComponentι`. -/

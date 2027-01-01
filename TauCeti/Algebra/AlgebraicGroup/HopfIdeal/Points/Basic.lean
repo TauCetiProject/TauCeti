@@ -42,7 +42,8 @@ the point factors uniquely through the quotient algebra.
 * `CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup`: when the quotient Hopf algebra is
   cocommutative, the cut-out point subgroup is commutative.
 * `CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff`: membership in the point subgroup cut out
-  by an ideal mapped along a morphism is detected after pullback, and
+  by an ideal mapped along a morphism is detected after pullback, with
+  `BialgHom.mem_quotientPointsSubgroup_map_iff` its form for unbundled Hopf algebras and
   `CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap` its form for subgroups.
 * `CommHopfAlgCat.Hom.mem_quotientPointsSubgroup_map_iff_of_eq_mkQuotient`: the same along a
   quotient morphism, with the pullback written through `quotientPointsHom`.
@@ -331,6 +332,29 @@ theorem mem_quotientPointsSubgroup_augmentation_iff (H : _root_.CommHopfAlgCat.{
   · rintro rfl
     exact Subgroup.one_mem _
 
+/-- A point vanishes on a Hopf ideal mapped along a homomorphism of Hopf algebras exactly when its
+pullback along that homomorphism vanishes on the original ideal. The Hopf algebras and the base ring
+may lie in different universes. -/
+theorem _root_.BialgHom.mem_quotientPointsSubgroup_map_iff {R H K : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommRing K] [HopfAlgebra R K] (φ : H →ₐc[R] K)
+    (J : HopfIdeal R H) (A : CommAlgCat.{w} R) (f : HopfAlgebra.points (R := R) (H := K) A) :
+    f ∈ quotientPointsSubgroup (_root_.CommHopfAlgCat.of R K) (J.map φ) A ↔
+      BialgHom.mapDomain (A := A) φ f ∈
+        quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) J A := by
+  rw [mem_quotientPointsSubgroup_iff, mem_quotientPointsSubgroup_iff]
+  constructor
+  · intro hf x hx
+    rw [BialgHom.mapDomain_apply_apply]
+    exact hf _ (HopfIdeal.mem_map_of_mem φ hx)
+  · intro hf
+    have hle : (J.map φ).toIdeal ≤ RingHom.ker f.ofConv.toRingHom := by
+      rw [HopfIdeal.map_toIdeal, Ideal.map_le_iff_le_comap]
+      intro x hx
+      have hx' := hf x (HopfIdeal.mem_toIdeal.mp hx)
+      rw [BialgHom.mapDomain_apply_apply] at hx'
+      exact Ideal.mem_comap.mpr (RingHom.mem_ker.mpr hx')
+    exact fun y hy ↦ RingHom.mem_ker.mp (hle (HopfIdeal.mem_toIdeal.mpr hy))
+
 /-- A point vanishes on a Hopf ideal mapped along a morphism exactly when its pullback along
 that morphism vanishes on the original ideal. -/
 @[simp↓]
@@ -340,20 +364,9 @@ theorem mem_quotientPointsSubgroup_map_iff
     (f : HopfAlgebra.points (R := R) (H := K) A) :
     f ∈ quotientPointsSubgroup K (J.map phi.hom) A ↔
       (show HopfAlgebra.points (R := R) (H := H) A from
-        (CommHopfAlgCat.Hom.mapPointsFunctor phi).app A f) ∈ quotientPointsSubgroup H J A := by
-  rw [mem_quotientPointsSubgroup_iff, mem_quotientPointsSubgroup_iff]
-  constructor
-  · intro hf x hx
-    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply]
-    exact hf _ (HopfIdeal.mem_map_of_mem phi.hom hx)
-  · intro hf
-    have hle : (J.map phi.hom).toIdeal ≤ RingHom.ker f.ofConv.toRingHom := by
-      rw [HopfIdeal.map_toIdeal, Ideal.map_le_iff_le_comap]
-      intro x hx
-      have hx' := hf x (HopfIdeal.mem_toIdeal.mp hx)
-      rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply] at hx'
-      exact Ideal.mem_comap.mpr (RingHom.mem_ker.mpr hx')
-    exact fun y hy ↦ RingHom.mem_ker.mp (hle (HopfIdeal.mem_toIdeal.mpr hy))
+        (CommHopfAlgCat.Hom.mapPointsFunctor phi).app A f) ∈ quotientPointsSubgroup H J A :=
+  -- `mapPointsFunctor phi` is by definition `BialgHom.mapDomain phi.hom` on points.
+  phi.hom.mem_quotientPointsSubgroup_map_iff J A f
 
 /-- The points of the inverse image of a closed subgroup under a homomorphism are the inverse image
 of its points. -/
