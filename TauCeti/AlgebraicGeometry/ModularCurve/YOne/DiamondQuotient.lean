@@ -491,7 +491,7 @@ theorem baseChangeMap_gammaOneQuotientRestrictIso_inv :
 /-- The defining property of `yOneQuotientBaseChangeMap`: it sends the point classifying an
 `[Γ₁(N)]/H`-structure over a `B'`-scheme to the point classifying the same structure over a
 `B`-scheme. -/
-@[simp, reassoc]
+@[simp]
 theorem classify_comp_yOneQuotientBaseChangeMap (X : EllObj B')
     (α : (gammaOneQuotient hN' H).obj (op X)) :
     (yOneQuotientCoarseModuliData hN' h4 H).classify X α ≫ yOneQuotientBaseChangeMap hN h4 H hN' p =
@@ -499,6 +499,19 @@ theorem classify_comp_yOneQuotientBaseChangeMap (X : EllObj B')
         ((gammaOneQuotientRestrictIso hN H hN' p).inv.app (op X) α) := by
   rw [← baseChangeMap_gammaOneQuotientRestrictIso_inv]
   exact classify_baseChangeMap _ _ _ X α
+
+/-- The reassociated form of `classify_comp_yOneQuotientBaseChangeMap`. It is stated by hand, since
+`reassoc` does not move the parentheses: the coarse moduli schemes are `Y_H` only by
+`yOneQuotientCoarseModuliData_M`. -/
+@[simp]
+theorem classify_comp_yOneQuotientBaseChangeMap_assoc (X : EllObj B')
+    (α : (gammaOneQuotient hN' H).obj (op X)) {Z : Scheme.{u}} (f : yOneQuotient hN h4 H ⟶ Z) :
+    (yOneQuotientCoarseModuliData hN' h4 H).classify X α ≫
+        yOneQuotientBaseChangeMap hN h4 H hN' p ≫ f =
+      (yOneQuotientCoarseModuliData hN h4 H).classify ((EllObj.map p).obj X)
+        ((gammaOneQuotientRestrictIso hN H hN' p).inv.app (op X) α) ≫ f :=
+  (Category.assoc _ _ _).symm.trans
+    (congrArg (· ≫ f) (classify_comp_yOneQuotientBaseChangeMap hN h4 H hN' p X α))
 
 /-- The projections `Y₁(N) ⟶ Y_H` over `B'` and over `B` are compatible with the base change
 maps. -/
