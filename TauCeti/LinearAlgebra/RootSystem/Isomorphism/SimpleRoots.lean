@@ -36,11 +36,11 @@ base are recovered from the additive monoid they generate, as its indecomposable
 
 ## Main results
 
-* `RootPairing.Base.equiv_ext`: an isomorphism out of a semisimple root datum is determined by its
-  values on the simple roots.
 * `RootPairing.Base.weightEquiv_equivOfSimple`: it acts on weights by the given map, and
   `RootPairing.Base.eq_equivOfSimple_iff`: it is the only isomorphism that does.
 * `RootPairing.Base.map_equivOfSimple`: it carries the first base to the second.
+* `RootPairing.Base.equiv_ext`: an isomorphism out of a semisimple root datum is determined by its
+  values on the simple roots.
 
 ## References
 

@@ -11,7 +11,6 @@ import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.SimpleRoots
-import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # Isomorphisms of semisimple root data and Cartan matrices
@@ -29,7 +28,7 @@ second condition distinguishes root data with the same Cartan matrix, such as th
 `PGL₂`. It holds automatically in the two extreme cases: if the roots of `P` and of `Q` span the
 weights (adjoint root data), and if the coroots span the coweights (simply connected root data).
 
-For a root system both spanning conditions hold, and the isomorphism is Mathlib's
+For a reduced root system both spanning conditions hold, and the isomorphism is Mathlib's
 `RootPairing.Base.equivOfCartanMatrixEq`. Over `ℤ` the adjoint and the simply connected root data
 are usually not root systems in this sense.
 
@@ -64,13 +63,6 @@ variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂}
-
-/-- An adjoint or simply connected root datum is semisimple. -/
-private theorem corootKer_eq_bot [CharZero R] [IsDomain R] [Finite ι]
-    (h : P.rootSpan R = ⊤ ∨ P.corootSpan R = ⊤) : P.corootKer = ⊥ := by
-  have : IsReflexive R M := .of_isPerfPair P.toLinearMap
-  have : HasUniqueDiv M := .of_isTorsionFree R M
-  exact h.elim P.corootKer_eq_bot_of_rootSpan_eq_top P.corootKer_eq_bot_of_corootSpan_eq_top
 
 section Equiv
 
@@ -126,8 +118,9 @@ theorem existsUnique_equiv_of_rootSpan_eq_top (b : P.Base) (c : Q.Base) (hP : P.
     (hQ : Q.rootSpan R = ⊤) (e : b.support ≃ c.support)
     (he : ∀ i j, c.cartanMatrix (e i) (e j) = b.cartanMatrix i j) :
     ∃! g : P.Equiv Q, ∀ i : b.support, g.indexEquiv i = e i := by
-  refine (b.existsUnique_equiv_indexEquiv_eq_iff c (corootKer_eq_bot (.inl hP))
-    (corootKer_eq_bot (.inl hQ)) e).mpr ⟨he, ?_⟩
+  refine (b.existsUnique_equiv_indexEquiv_eq_iff c
+    (P.corootKer_eq_bot_of_rootSpan_eq_top_or_corootSpan_eq_top (.inl hP))
+    (Q.corootKer_eq_bot_of_rootSpan_eq_top_or_corootSpan_eq_top (.inl hQ)) e).mpr ⟨he, ?_⟩
   rw [b.range_simpleCorootEval_eq_span hP, c.range_simpleCorootEval_eq_span hQ, map_span,
     ← Set.range_comp, ← e.surjective.range_comp]
   congr! 3 with i
@@ -142,8 +135,9 @@ theorem existsUnique_equiv_of_corootSpan_eq_top (b : P.Base) (c : Q.Base)
     (hP : P.corootSpan R = ⊤) (hQ : Q.corootSpan R = ⊤) (e : b.support ≃ c.support)
     (he : ∀ i j, c.cartanMatrix (e i) (e j) = b.cartanMatrix i j) :
     ∃! g : P.Equiv Q, ∀ i : b.support, g.indexEquiv i = e i := by
-  refine (b.existsUnique_equiv_indexEquiv_eq_iff c (corootKer_eq_bot (.inr hP))
-    (corootKer_eq_bot (.inr hQ)) e).mpr ⟨he, ?_⟩
+  refine (b.existsUnique_equiv_indexEquiv_eq_iff c
+    (P.corootKer_eq_bot_of_rootSpan_eq_top_or_corootSpan_eq_top (.inr hP))
+    (Q.corootKer_eq_bot_of_rootSpan_eq_top_or_corootSpan_eq_top (.inr hQ)) e).mpr ⟨he, ?_⟩
   rw [b.range_simpleCorootEval_eq_top hP, c.range_simpleCorootEval_eq_top hQ, Submodule.map_top,
     LinearMap.range_eq_top]
   exact LinearMap.funLeft_surjective_of_injective R R e e.injective
@@ -152,9 +146,7 @@ end Equiv
 
 section BasedAut
 
-variable {b : P.Base}
-
-variable [CharZero R] [IsDomain R] [Finite ι] [P.IsCrystallographic]
+variable {b : P.Base} [CharZero R] [IsDomain R] [Finite ι] [P.IsCrystallographic]
 
 /-- **The permutations of the simple roots given by based automorphisms.** For a semisimple root
 datum they are the symmetries of the Cartan matrix which preserve the weights, embedded by their
@@ -164,6 +156,7 @@ theorem mem_range_basedAutSupportPerm_iff (hP : P.corootKer = ⊥) {σ : Equiv.P
       (LinearMap.range b.simpleCorootEval).map (LinearMap.funLeft R R σ) =
         LinearMap.range b.simpleCorootEval := by
   rw [TauCeti.mem_matrixSymmetryGroup_iff, ← Matrix.ext_iff]
+  simp only [Matrix.submatrix_apply]
   refine Iff.trans ?_ (b.existsUnique_equiv_indexEquiv_eq_iff b hP hP σ)
   refine ⟨?_, fun ⟨g, hg, _⟩ ↦ ?_⟩
   · rintro ⟨δ, rfl⟩
@@ -182,8 +175,9 @@ theorem range_basedAutSupportPerm (h : P.rootSpan R = ⊤ ∨ P.corootSpan R = �
   · rintro _ ⟨δ, rfl⟩
     exact basedAutSupportPerm_mem_matrixSymmetryGroup δ
   · have hσ' (i j) : b.cartanMatrix (σ i) (σ j) = b.cartanMatrix i j :=
-      congrFun₂ (TauCeti.mem_matrixSymmetryGroup_iff.mp hσ) i j
-    have hP := corootKer_eq_bot h
+      (Matrix.submatrix_apply ..).symm.trans
+        (congrFun₂ (TauCeti.mem_matrixSymmetryGroup_iff.mp hσ) i j)
+    have hP := P.corootKer_eq_bot_of_rootSpan_eq_top_or_corootSpan_eq_top h
     refine (mem_range_basedAutSupportPerm_iff hP).mpr ⟨hσ, ?_⟩
     exact ((b.existsUnique_equiv_indexEquiv_eq_iff b hP hP σ).mp <| h.elim
       (fun h ↦ b.existsUnique_equiv_of_rootSpan_eq_top b h h σ hσ')
@@ -194,7 +188,8 @@ Cartan matrix.** -/
 noncomputable def basedAutEquivMatrixSymmetryGroup (b : P.Base)
     (h : P.rootSpan R = ⊤ ∨ P.corootSpan R = ⊤) :
     b.basedAut ≃* TauCeti.matrixSymmetryGroup b.cartanMatrix :=
-  (MonoidHom.ofInjective (basedAutSupportPerm_injective (corootKer_eq_bot h))).trans
+  (MonoidHom.ofInjective (basedAutSupportPerm_injective
+    (P.corootKer_eq_bot_of_rootSpan_eq_top_or_corootSpan_eq_top h))).trans
     (MulEquiv.subgroupCongr (range_basedAutSupportPerm h))
 
 /-- The symmetry of the Cartan matrix attached to a based automorphism is its permutation of the

@@ -12,11 +12,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsomorphismTheor
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Isomorphism.CartanMatrix
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Center
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Comparison
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Split
-import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
-import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.SimpleRoots
 
 /-!
@@ -39,7 +36,8 @@ condition on the lattices in the two extreme cases:
 * in both groups the coroots span the cocharacters of the torus.
 
 Up to a bijection of the simple roots, the Cartan matrix of a split reductive group depends only on
-the group over the algebraic closure, and not on the torus and the base, in every characteristic. So
+the group over the algebraic closure, and not on the torus and the base
+(`TauCeti.SplitMaximalTorus.RootModel.exists_supportEquiv_cartanMatrix_eq_of_baseChange_iso`). So
 two groups with trivial centre are isomorphic exactly when their Cartan matrices agree up to a
 bijection of the simple roots, and the same holds for two groups whose coroots span the
 cocharacters. In general the Cartan matrix does not determine the group: those of `SL₂` and `PGL₂`
@@ -65,9 +63,6 @@ The second case is that of the simply connected groups. Here it is stated as the
   and `SplitMaximalTorus.RootModel.existsUnique_isPinnedIso_of_corootSpan_eq_top`, in the namespace
   `TauCeti`: in the two extreme cases every bijection preserving the Cartan matrix comes from
   exactly one pinned isomorphism.
-* `TauCeti.SplitMaximalTorus.RootModel.exists_supportEquiv_of_baseChange_iso`: the Cartan matrices
-  of two reductive groups which are isomorphic over the algebraic closure agree up to a bijection of
-  the simple roots, over any field.
 * `TauCeti.SplitMaximalTorus.RootModel.nonempty_iso_iff_of_centerDefiningIdeal_eq_augmentation` and
   `TauCeti.SplitMaximalTorus.RootModel.nonempty_iso_iff_of_corootSpan_eq_top`: two groups
   with trivial centre, or two groups whose coroots span the cocharacters, are isomorphic exactly
@@ -91,52 +86,6 @@ variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGr
   [AddCommGroup Y'] {k : Type u} [Field k] {H L : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.FiniteType k L] {r s : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {Q : RootDatum ι' X' Y'} {c : Q.Base}
-
-section SupportEquiv
-
-variable {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} {T' : SplitMaximalTorus k L s}
-  {B' : HopfIdeal k L}
-
-/-- The based root datum of a root model is that of an absolute root datum of the group. -/
-private theorem exists_absoluteRootData (M : T.RootModel B b)
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) :
-    ∃ (D : AbsoluteRootData (FiniteTypeCommHopfAlgCat.of k H) ι (ULift.{u} (Fin r) →₀ ℤ)
-      (Dual ℤ (ULift.{u} (Fin r) →₀ ℤ))) (g : P.Equiv D.rootDatum), b.map g = D.base := by
-  let g := P.equivMapDual (.refl ι) M.characterEquiv
-  refine ⟨.ofSplit hH T (P.mapDual (.refl ι) M.characterEquiv) (b.map g) ?_ fun i _ ↦ ?_, g, ?_⟩
-  · simpa using M.range_root_eq
-  · refine ⟨_, (M.weylGroupEquiv.symm (RootPairing.weylGroup.ofIdx P i)).property, fun x ↦ ?_⟩
-    obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
-    have h := g.weightEquiv_reflection i x
-    rw [RootPairing.equivMapDual_weightEquiv, RootPairing.equivMapDual_indexEquiv,
-      Equiv.refl_apply] at h
-    refine (M.weylGroupEquiv_symm_apply _ x).trans ?_
-    rw [RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul]
-    exact congrArg Multiplicative.ofAdd h
-  · exact (AbsoluteRootData.base_ofSplit ..).symm
-
-/-- **The Cartan matrix of a split reductive group does not depend on choices.** If two reductive
-groups over a field are isomorphic over the algebraic closure, then the Cartan matrices given by
-root models on any split maximal tori agree up to a bijection of the simple roots. -/
-theorem exists_supportEquiv_of_baseChange_iso (M : T.RootModel B b) (N : T'.RootModel B' c)
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (f : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H ≅
-      CommHopfAlgCat.baseChange (K := AlgebraicClosure k) L) :
-    ∃ e : b.support ≃ c.support, ∀ i j, c.cartanMatrix (e i) (e j) = b.cartanMatrix i j := by
-  classical
-  have hL : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k L) :=
-    .of_baseChange ((reductiveCommHopfAlgProperty (AlgebraicClosure k)).prop_of_iso
-      (ObjectProperty.isoMk _ f) hH.baseChange)
-  obtain ⟨D, g, hg⟩ := M.exists_absoluteRootData hH
-  obtain ⟨D', g', hg'⟩ := N.exists_absoluteRootData hL
-  obtain ⟨F, -, hF⟩ := (D.existsUnique_isConjugation_map_base_eq D' f.symm).exists
-  obtain ⟨φ, rfl⟩ : ∃ φ : P.Equiv Q, b.map φ = c :=
-    ⟨.comp (.symm _ _ g') (.comp F g), by
-      rw [RootPairing.Base.map_comp, RootPairing.Base.map_comp, hg, hF, ← hg', map_symm_map]⟩
-  exact ⟨b.supportMapEquiv φ, b.cartanMatrixIn_apply_eq_of_indexEquiv_eq ℤ _ φ.toHom
-    fun i ↦ (b.supportMapEquiv_apply_coe φ i).symm⟩
-
-end SupportEquiv
 
 variable [CharZero k] [Algebra.Smooth k H] [Algebra.Smooth k L] {p : Pinning k H r}
   (M : p.torus.RootModel p.borel b)
@@ -220,7 +169,7 @@ section PinnedAut
 
 /-- A pinned automorphism of a semisimple group is determined by its permutation of the simple
 roots. -/
-theorem injective_basedAutSupportPerm_comp_pinnedAutHom
+theorem basedAutSupportPerm_comp_pinnedAutHom_injective
     (hH : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) :
     Function.Injective (b.basedAutSupportPerm.comp M.pinnedAutHom) :=
   (basedAutSupportPerm_injective (M.corootKer_eq_bot_of_semisimple hH)).comp
@@ -270,7 +219,7 @@ private theorem nonempty_iso_iff_of_exists_equiv
       ∃ g : P.Equiv Q, ∀ i : b.support, g.indexEquiv i = e i) :
     Nonempty (H ≅ L) ↔
       ∃ e : b.support ≃ c.support, ∀ i j, c.cartanMatrix (e i) (e j) = b.cartanMatrix i j := by
-  refine ⟨fun ⟨f⟩ ↦ M.exists_supportEquiv_of_baseChange_iso N
+  refine ⟨fun ⟨f⟩ ↦ M.exists_supportEquiv_cartanMatrix_eq_of_baseChange_iso N
     p.reductive.reductiveCommHopfAlgProperty (CommHopfAlgCat.baseChangeFunctor.mapIso f),
     fun ⟨e, he⟩ ↦ ?_⟩
   obtain ⟨g, hg⟩ := h e he

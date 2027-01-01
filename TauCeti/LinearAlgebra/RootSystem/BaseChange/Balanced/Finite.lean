@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Saturation
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -25,6 +26,8 @@ forcing `Disjoint (P.rootSpan R) P.corootKer`.
 * `RootPairing.corootKer_eq_bot_of_rootSpan_eq_top` and
   `RootPairing.corootKer_eq_bot_of_finite_quotient_rootSpan`: no nonzero weight is killed by every
   coroot if the roots span the weights, or a submodule of finite index.
+  `RootPairing.corootKer_eq_bot_of_rootSpan_eq_top_or_corootSpan_eq_top`: the same over a domain of
+  characteristic zero, if the roots span the weights or the coroots span the coweights.
 * `RootPairing.eq_zero_of_mem_corootKer_of_forall_mem_corootKer_flip`: over a domain of
   characteristic zero, a weight killed by every coroot is determined by its values on the coweights
   killed by every root.
@@ -125,6 +128,14 @@ coroot. -/
 theorem corootKer_eq_bot_of_rootSpan_eq_top [Finite ι] [HasUniqueDiv M] (h : P.rootSpan R = ⊤) :
     P.corootKer = ⊥ :=
   top_disjoint.mp (h ▸ P.disjoint_rootSpan_corootKer)
+
+/-- Over a domain of characteristic zero, if finitely many roots span the weights or the coroots
+span the coweights, no nonzero weight is killed by every coroot. -/
+theorem corootKer_eq_bot_of_rootSpan_eq_top_or_corootSpan_eq_top [CharZero R] [IsDomain R]
+    [Finite ι] (h : P.rootSpan R = ⊤ ∨ P.corootSpan R = ⊤) : P.corootKer = ⊥ := by
+  have : IsReflexive R M := .of_isPerfPair P.toLinearMap
+  have : HasUniqueDiv M := .of_isTorsionFree R M
+  exact h.elim P.corootKer_eq_bot_of_rootSpan_eq_top P.corootKer_eq_bot_of_corootSpan_eq_top
 
 /-- If the root lattice has finite index in a torsion-free weight group, no nonzero weight is killed
 by every coroot. -/
