@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.RepresentationTheory.Langlands.RealNormOneTorus.Basic
 public import TauCeti.RepresentationTheory.Langlands.Tempered.Basic
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.GroupTheory.CrossedCocycle.Splitting
 import TauCeti.RepresentationTheory.Langlands.RealNormOneTorus.Restriction
+import TauCeti.Topology.Circle.Normalize
 
 /-!
 # Temperedness for the real norm-one torus
@@ -27,27 +29,25 @@ namespace TauCeti.Langlands.RealNormOneTorus
 
 variable (c : CrossedCocycle (galoisAction.comp toGalois.toMonoidHom))
 
-/-- The dual coordinate of an abstract parameter is determined on both Weil cosets
-by its values above the unit circle and the translate by `j`. -/
+/-- The range of the dual coordinate is the union of its images on the unit circle
+and its translate by `j`. -/
 theorem range_eq_union_circle :
     Set.range c = Set.range (fun u : Circle ↦ c (includeComplex (Circle.toUnits u))) ∪
       Set.range (fun u : Circle ↦ c (j * includeComplex (Circle.toUnits u))) := by
-  let χ : ℂˣ →* ℂˣ :=
-    { toFun := fun z ↦ c (includeComplex z)
-      map_one' := by simp
-      map_mul' := by intros; simp [c.apply_mul] }
-  have hr := (exists_splitting_iff χ).mp ⟨c.toSplitting, fun _ ↦ c.left_toSplitting _⟩
+  let χ := CrossedCocycle.equivMonoidHom
+    (c.comapOfEq includeComplex (MonoidHom.ext fun z ↦ by simp))
+  have hχ (x : ℂˣ) : χ x = c (includeComplex x) := by simp [χ]
+  have hr := (exists_splitting_iff χ).mp
+    ⟨c.toSplitting, fun z ↦ (c.left_toSplitting _).trans (hχ z).symm⟩
   have h (z : ℂˣ) :
       ∃ u : Circle, c (includeComplex (Circle.toUnits u)) = c (includeComplex z) := by
     let r := Units.mk0 ‖(z : ℂ)‖ (norm_ne_zero_iff.mpr z.ne_zero)
     let a := Units.map (algebraMap ℝ ℂ : ℝ →* ℂ) r
-    have hu : ‖((z / a : ℂˣ) : ℂ)‖ = 1 := by
-      simp [a, r, Complex.norm_real, z.ne_zero]
-    let u : Circle := ⟨_, mem_sphere_zero_iff_norm.mpr hu⟩
-    refine ⟨u, ?_⟩
-    change χ (Circle.toUnits u) = χ z
-    rw [show Circle.toUnits u = z / a from Units.ext rfl, map_div, show χ a = 1 from hr r,
-      div_one]
+    have hu : Circle.toUnits (Complex.circleDirection z) = z / a := by
+      apply Units.ext
+      simp [Complex.coe_circleDirection z.ne_zero, a, r]
+    refine ⟨Complex.circleDirection z, ?_⟩
+    rw [← hχ, ← hχ z, hu, map_div, show χ a = 1 from hr r, div_one]
   apply Set.Subset.antisymm
   · rintro _ ⟨w, rfl⟩
     obtain ⟨z, rfl⟩ | ⟨z, rfl⟩ := exists_includeComplex_or_j_mul w
@@ -58,9 +58,7 @@ theorem range_eq_union_circle :
 
 /-- Every continuous parameter of the real norm-one torus is tempered. -/
 theorem isTempered (hc : Continuous c) : c.IsTempered := by
-  have hu : Continuous Circle.toUnits :=
-    Units.isEmbedding_val₀.continuous_iff.mpr continuous_subtypeVal
-  have hi := continuous_includeComplex.comp hu
+  have hi := continuous_includeComplex.comp Circle.continuous_toUnits
   rw [CrossedCocycle.isTempered_iff, range_eq_union_circle]
   exact ((isCompact_range (hc.comp hi)).union
     (isCompact_range (hc.comp ((continuous_const (y := j)).mul hi)))).closure
