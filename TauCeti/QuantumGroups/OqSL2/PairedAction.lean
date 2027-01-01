@@ -260,7 +260,7 @@ variable [Fact (IsSelfAdjoint q)]
 /-- **The compact real form in a unitary basis.** For real `q` and a unitary normalization `β`,
 in a basis of a comodule whose coefficient matrix is unitary, `x*` acts by the conjugate
 transpose of the matrix of `x`. -/
-theorem toMatrix_pairedAction_star {M : Type*} [AddCommGroup M] [Module ℂ M]
+theorem toMatrix_pairedAction_star {M : Type*} [AddCommMonoid M] [Module ℂ M]
     [Comodule ℂ (OqSL2 q) M] (hβ : star (β : ℂ) = q⁻¹ * (β : ℂ)⁻¹) {ι : Type*} [Fintype ι]
     [DecidableEq ι] (b : Basis ι ℂ M)
     (hb : Comodule.coefficientMatrix (C := OqSL2 q) b ∈ unitary (Matrix ι ι (OqSL2 q)))

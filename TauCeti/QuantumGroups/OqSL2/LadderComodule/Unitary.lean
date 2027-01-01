@@ -7,8 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.OqSL2.CompactType
 public import TauCeti.QuantumGroups.OqSL2.LadderComodule
-public import TauCeti.QuantumGroups.UqSl2.LadderModule.NormalizedBasis
-import TauCeti.Algebra.Coalgebra.Comodule.Unitarization
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
@@ -39,7 +37,7 @@ Haar functional of the compact-type core `O_q(SL₂)` unitarizes the realization
 coefficient matrix. It is then orthogonal of constant length for `invariantForm`, so it differs
 from any other such basis by a multiple of a unitary matrix, and such a change of basis
 preserves unitarity of the coefficient matrix
-(`Module.Basis.coefficientMatrix_mem_unitary_of_smul_toMatrix_mem_unitary`).
+(`Module.Basis.coefficientMatrix_mem_unitary_of_smul_toMatrix`).
 
 ## Main results
 
@@ -113,19 +111,12 @@ private theorem exists_basisForm_eq_smul (hβ : star (β : ℂ) = (q : ℂ)⁻¹
       (isGenericQuantumParameter_of_sub_inv_ne_zero (by exact_mod_cast hq))
   have hB := LadderModule.eq_smul_invariantForm hgen (basisForm b)
     (basisForm_smul hβ R b hb)
-  set c := basisForm b (LadderModule.vec (q : ℂ) m 1 0) (LadderModule.vec (q : ℂ) m 1 0)
-    with hc_def
-  have hv : ⇑(b.repr (LadderModule.vec (q : ℂ) m 1 0)) ≠ 0 := by
-    simp [LadderModule.vec_eq_zero_iff]
-  have hc : 0 < c := by
-    rw [hc_def, basisForm, toLinearMapₛₗ₂_one_apply]
-    simp only [starRingEnd_apply, ← Pi.star_apply ⇑(b.repr _), ← dotProduct.eq_1]
-    exact dotProduct_star_self_pos_iff.mpr hv
-  obtain ⟨hre, him⟩ := Complex.pos_iff.mp hc
-  refine ⟨c.re, hre, ?_⟩
-  rw [hB]
-  congr 1
-  exact Complex.ext (by simp) (by simp [← him])
+  have hv : LadderModule.vec (q : ℂ) m 1 0 ≠ 0 := by simp [LadderModule.vec_eq_zero_iff]
+  have hc : 0 < basisForm b (LadderModule.vec (q : ℂ) m 1 0) (LadderModule.vec (q : ℂ) m 1 0) :=
+    (toLinearMapₛₗ₂_one_self_nonneg b _).lt_of_ne'
+      ((toLinearMapₛₗ₂_one_self_eq_zero_iff b).not.mpr hv)
+  obtain ⟨s, hs, hsc⟩ := RCLike.pos_iff_exists_ofReal.mp hc
+  exact ⟨s, hs, by rw [hB, ← hsc, RCLike.ofReal_eq_complex_ofReal]⟩
 
 /-- A basis with unitary transported coefficient matrix is orthogonal for the invariant metric,
 with all vectors of the same positive squared length. -/
@@ -144,9 +135,10 @@ private theorem exists_invariantForm_eq_of_mem_unitary (hβ : star (β : ℂ) = 
   rw [← inv_mul_cancel_left₀ hs' (LadderModule.invariantForm q m (b i) (b j)), ← h]
   split_ifs <;> simp
 
-/-- **Unitary bases of a ladder comodule.** For real `q`, the coefficient matrix of a realization
-of `L_m⁺` in the basis transported from a basis `b` of `L_m⁺` is unitary exactly when `b` is
-orthogonal for the invariant metric, with all vectors of the same positive squared length. -/
+/-- **Unitary bases of a ladder comodule.** For real `q` and a unit `β` with
+`star β = q⁻¹ β⁻¹`, the coefficient matrix of a realization of `L_m⁺` in the basis transported
+from a basis `b` of `L_m⁺` is unitary exactly when `b` is orthogonal for the invariant metric, with
+all vectors of the same positive squared length. -/
 theorem coefficientMatrix_map_mem_unitary_iff (hβ : star (β : ℂ) = (q : ℂ)⁻¹ * (β : ℂ)⁻¹)
     (R : LadderComodule (q : ℂ) hq β m) (b : Basis ι ℂ (LadderModule (q : ℂ) m 1)) :
     Comodule.coefficientMatrix (C := OqSL2 (q : ℂ)) (b.map R.equiv) ∈
@@ -187,13 +179,13 @@ theorem coefficientMatrix_map_mem_unitary_iff (hβ : star (β : ℂ) = (q : ℂ)
   have hP : (μ • b'.toMatrix b)ᴴ * (μ • b'.toMatrix b) = 1 := by
     rw [conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, hTT, smul_smul, smul_smul, hμ,
       one_smul]
-  refine (b.map R.equiv).coefficientMatrix_mem_unitary_of_smul_toMatrix_mem_unitary c hc μ ?_
-  rw [hT]
-  exact Matrix.mem_unitary_iff_conjTranspose.mpr ⟨hP, mul_eq_one_comm.mp hP⟩
+  rw [← hT] at hP
+  exact (b.map R.equiv).coefficientMatrix_mem_unitary_of_smul_toMatrix c hc μ hP
+    (mul_eq_one_comm.mp hP)
 
-/-- **Unitarity in the invariant metric.** For positive real `q`, the coefficient matrix
-of a realization of `L_m⁺` in the basis `vⱼ / √hⱼ`, orthonormal for the invariant metric, is
-unitary. -/
+/-- **Unitarity in the invariant metric.** For positive real `q` and a unit `β` with
+`star β = q⁻¹ β⁻¹`, the coefficient matrix of a realization of `L_m⁺` in the basis `vⱼ / √hⱼ`,
+orthonormal for the invariant metric, is unitary. -/
 theorem coefficientMatrix_normalizedBasis_mem_unitary (hpos : 0 < q)
     (hβ : star (β : ℂ) = (q : ℂ)⁻¹ * (β : ℂ)⁻¹) (R : LadderComodule (q : ℂ) hq β m) :
     Comodule.coefficientMatrix (C := OqSL2 (q : ℂ))

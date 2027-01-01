@@ -25,8 +25,8 @@ including bases with different finite index types. Consequently
 `OrthonormalBasis.isUnitary_comodule_iff` tests unitarity in any orthonormal basis,
 independently of the arbitrary standard basis used in the definition. More generally, for bases
 of a comodule without an inner product,
-`Module.Basis.coefficientMatrix_mem_unitary_of_smul_toMatrix_mem_unitary` transfers
-unitarity across a change of basis whose matrix is a multiple of a unitary matrix. For
+`Module.Basis.coefficientMatrix_mem_unitary_of_smul_toMatrix` transfers unitarity across a
+change of basis whose matrix is a multiple of a matrix with conjugate-transpose inverse. For
 Hopf algebras,
 unitarity is equivalent to the antipode acting on coefficients by transposed star (for any basis
 with unitary coefficient matrix `u`,
@@ -52,6 +52,48 @@ public section
 
 open Module TauCeti TauCeti.Comodule
 open scoped Matrix
+
+section ConformalChange
+
+namespace Module.Basis
+
+variable {R A M ι κ : Type*} [CommSemiring R] [StarRing R] [Semiring A] [StarRing A]
+  [Algebra R A] [StarModule R A] [Coalgebra R A] [AddCommMonoid M] [Module R M] [Comodule R A M]
+  [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+
+/-- **Unitarity under a conformal change of basis.** If the basis `c` has unitary coefficient
+matrix and some scalar multiple `P` of the change-of-basis matrix from `c` to `b` satisfies
+`Pᴴ P = 1` and `P Pᴴ = 1`, then `b` also has unitary coefficient matrix. The index types of the two
+bases may differ. -/
+theorem coefficientMatrix_mem_unitary_of_smul_toMatrix (b : Basis ι R M) (c : Basis κ R M)
+    (hc : coefficientMatrix (C := A) c ∈ unitary (Matrix κ κ A)) (μ : R)
+    (hP : (μ • c.toMatrix b)ᴴ * (μ • c.toMatrix b) = 1)
+    (hP' : (μ • c.toMatrix b) * (μ • c.toMatrix b)ᴴ = 1) :
+    coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A) := by
+  -- Over `A`, the matrix `P = μ T` keeps both inverse identities and intertwines the two
+  -- coefficient matrices, because the change-of-basis matrix `T` does.
+  set f := algebraMap R A
+  set P := μ • c.toMatrix b with hP_def
+  have hU : (P.map f)ᴴ * P.map f = 1 := by
+    rw [← Matrix.conjTranspose_map _ algebraMap_star_comm, ← Matrix.map_mul, hP, Matrix.map_one _
+      (map_zero f) (map_one f)]
+  have hU' : P.map f * (P.map f)ᴴ = 1 := by
+    rw [← Matrix.conjTranspose_map _ algebraMap_star_comm, ← Matrix.map_mul, hP', Matrix.map_one _
+      (map_zero f) (map_one f)]
+  have hint : coefficientMatrix (C := A) c * P.map f = P.map f * coefficientMatrix (C := A) b := by
+    have hPT : P.map f = μ • (c.toMatrix b).map f := by
+      ext i j
+      rw [hP_def, Matrix.map_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.map_apply,
+        smul_eq_mul, map_mul, Algebra.smul_def]
+    rw [hPT, Matrix.mul_smul, Matrix.smul_mul, c.coefficientMatrix_mul_toMatrix b]
+  have hb : coefficientMatrix (C := A) b = (P.map f)ᴴ * coefficientMatrix (C := A) c * P.map f := by
+    rw [Matrix.mul_assoc, hint, ← Matrix.mul_assoc, hU, Matrix.one_mul]
+  rw [hb]
+  exact Matrix.conjTranspose_mul_mul_mem_unitary _ hU hU' hc
+
+end Module.Basis
+
+end ConformalChange
 
 section Coalgebra
 
@@ -79,10 +121,10 @@ theorem coefficientMatrix_eq_conjTranspose_mul
 private theorem coefficientMatrix_mem_unitary [DecidableEq ι] [DecidableEq κ]
     (b : OrthonormalBasis ι 𝕜 M) (c : OrthonormalBasis κ 𝕜 M)
     (h : coefficientMatrix (C := A) b.toBasis ∈ unitary (Matrix ι ι A)) :
-    coefficientMatrix (C := A) c.toBasis ∈ unitary (Matrix κ κ A) := by
-  rw [b.coefficientMatrix_eq_conjTranspose_mul c]
-  exact Matrix.conjTranspose_mul_mul_mem_unitary _
-    (b.toMatrix_map_conjTranspose_mul_self c) (b.toMatrix_map_self_mul_conjTranspose c) h
+    coefficientMatrix (C := A) c.toBasis ∈ unitary (Matrix κ κ A) :=
+  c.toBasis.coefficientMatrix_mem_unitary_of_smul_toMatrix b.toBasis h 1
+    (by rw [one_smul, c.coe_toBasis, b.toMatrix_orthonormalBasis_conjTranspose_mul_self c])
+    (by rw [one_smul, c.coe_toBasis, b.toMatrix_orthonormalBasis_self_mul_conjTranspose c])
 
 /-- Unitarity of the coefficient matrix is independent of the orthonormal basis, even when
 the two bases use different finite index types. -/
@@ -131,43 +173,6 @@ theorem IsUnitary.coefficientMatrix_mem_unitary (h : IsUnitary 𝕜 A M)
 end TauCeti.Comodule
 
 end Coalgebra
-
-section ConformalChange
-
-namespace Module.Basis
-
-variable {R A M ι : Type*} [CommSemiring R] [StarRing R] [Semiring A] [StarRing A] [Algebra R A]
-  [StarModule R A] [Coalgebra R A] [AddCommMonoid M] [Module R M] [Comodule R A M] [Fintype ι]
-  [DecidableEq ι]
-
-/-- **Unitarity under a conformal change of basis.** If the basis `c` has unitary coefficient
-matrix and some scalar multiple of the change-of-basis matrix from `c` to `b` is unitary, then `b`
-also has unitary coefficient matrix. -/
-theorem coefficientMatrix_mem_unitary_of_smul_toMatrix_mem_unitary (b c : Basis ι R M)
-    (hc : coefficientMatrix (C := A) c ∈ unitary (Matrix ι ι A)) (μ : R)
-    (hμ : μ • c.toMatrix b ∈ unitary (Matrix ι ι R)) :
-    coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A) := by
-  -- Over `A`, the unitary matrix `P = μ T` stays unitary and intertwines the two coefficient
-  -- matrices, because the change-of-basis matrix `T` does.
-  set f := algebraMap R A
-  set P := μ • c.toMatrix b with hP_def
-  have hU := Matrix.map_mem_unitary f algebraMap_star_comm hμ
-  have hint : coefficientMatrix (C := A) c * P.map f = P.map f * coefficientMatrix (C := A) b := by
-    have hPT : P.map f = μ • (c.toMatrix b).map f := by
-      ext i j
-      rw [hP_def, Matrix.map_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.map_apply,
-        smul_eq_mul, map_mul, Algebra.smul_def]
-    rw [hPT, Matrix.mul_smul, Matrix.smul_mul, c.coefficientMatrix_mul_toMatrix b]
-  have hb : coefficientMatrix (C := A) b =
-      star (P.map f) * coefficientMatrix (C := A) c * P.map f := by
-    rw [Matrix.mul_assoc, hint, ← Matrix.mul_assoc, Unitary.star_mul_self_of_mem hU,
-      Matrix.one_mul]
-  rw [hb]
-  exact mul_mem (mul_mem (Unitary.star_mem hU) hc) hU
-
-end Module.Basis
-
-end ConformalChange
 
 namespace TauCeti
 
