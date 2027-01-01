@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.ExpNegBounds
-import TauCeti.MeasureTheory.Integral.Bochner.ExpNeg
-import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
+import TauCeti.Probability.Moments.CompoundPoisson
+import TauCeti.Probability.PointProcess.Poisson.Laplace
 import TauCeti.Probability.PointProcess.Poisson.LaplaceCharacterization
-import TauCeti.Probability.PointProcess.Poisson.Mecke
+import TauCeti.Probability.PointProcess.Poisson.Mecke.Basic
 
 /-!
 # The Mecke equation characterizes Poisson random measures
@@ -52,58 +52,6 @@ namespace TauCeti.Probability
 
 variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X] {P : Measure Ω}
   {N : Ω → Measure X} {Λ : Measure X}
-
-/-- Let `π` be a probability measure and `ν` a measure with finite mean on `[0, ∞]`. If
-`∫ y exp (-T y) dπ = ∫ y exp (-T y) dν * ∫ exp (-T y) dπ` for every `T`, then
-`∫ exp (-y) dπ = exp (-∫ (1 - exp (-y)) dν)`. -/
-private theorem lintegral_expNeg_eq_of_forall {π ν : Measure ℝ≥0∞} [IsProbabilityMeasure π]
-    (hν : ∫⁻ y, y ∂ν ≠ ∞)
-    (h : ∀ T : ℝ≥0∞, ∫⁻ y, y * ENNReal.expNeg (T * y) ∂π =
-      (∫⁻ y, y * ENNReal.expNeg (T * y) ∂ν) * ∫⁻ y, ENNReal.expNeg (T * y) ∂π) :
-    ∫⁻ y, ENNReal.expNeg y ∂π = ENNReal.expNeg (∫⁻ y, 1 - (ENNReal.expNeg y : ℝ≥0∞) ∂ν) := by
-  have hπ : ∫⁻ y, y ∂π ≠ ∞ := by simpa [h 0] using (h 0).trans_ne (by simpa using hν)
-  have hπfin : ∀ᵐ y ∂π, y ≠ ∞ := (ae_lt_top measurable_id hπ).mono fun _ h ↦ h.ne
-  have hνfin : ∀ᵐ y ∂ν, y ≠ ∞ := (ae_lt_top measurable_id hν).mono fun _ h ↦ h.ne
-  have hY := integrable_toReal_of_lintegral_ne_top aemeasurable_id' hπ
-  have hF := integrable_toReal_of_lintegral_ne_top aemeasurable_id' hν
-  have hY0 : 0 ≤ᵐ[π] fun y ↦ y.toReal := ae_of_all _ fun _ ↦ ENNReal.toReal_nonneg
-  have hF0 : 0 ≤ᵐ[ν] fun y ↦ y.toReal := ae_of_all _ fun _ ↦ ENNReal.toReal_nonneg
-  let C (t : ℝ) : ℝ := ∫ y, (1 - Real.exp (-(t * y.toReal))) ∂ν
-  let D (t : ℝ) : ℝ := ∫ y, (1 - Real.exp (-(t * y.toReal))) ∂π
-  have hD {t : ℝ} (ht : 0 ≤ t) :
-      1 - D t = (∫⁻ y, ENNReal.expNeg (ENNReal.ofReal t * y) ∂π).toReal := by
-    have hi := (integrable_const (1 : ℝ)).sub (hY.one_sub_exp_neg_mul hY0 ht)
-    simp only [Pi.sub_def, sub_sub_cancel] at hi
-    rw [← integral_exp_neg_toReal (by fun_prop)
-      (hπfin.mono fun y ↦ ENNReal.mul_ne_top ENNReal.ofReal_ne_top)]
-    simp only [D, integral_sub (integrable_const (1 : ℝ)) hi, integral_const, probReal_univ,
-      one_smul, sub_sub_cancel, ENNReal.toReal_mul, ENNReal.toReal_ofReal ht]
-  -- `(1 - D t) * exp (C t)` has derivative `0` on `[0, ∞)`.
-  have hderiv (t : ℝ) (ht : 0 ≤ t) :
-      HasDerivWithinAt (fun t ↦ (1 - D t) * Real.exp (C t)) 0 (Ici 0) t := by
-    convert ((hY.hasDerivWithinAt_integral_one_sub_exp_neg_mul hY0 t).const_sub 1).mul
-      (hF.hasDerivWithinAt_integral_one_sub_exp_neg_mul hF0 t).exp using 1
-    rw [integral_toReal_mul_exp_neg aemeasurable_id' hπfin ht, h, ENNReal.toReal_mul, ← hD ht,
-      integral_toReal_mul_exp_neg aemeasurable_id' hνfin ht]
-    ring
-  have h1 := constant_of_has_deriv_right_zero
-    (fun t ht ↦ ((hderiv t ht.1).mono Icc_subset_Ici_self).continuousWithinAt)
-    (fun t ht ↦ (hderiv t ht.1).mono (Ici_subset_Ici.2 ht.1)) 1 (right_mem_Icc.2 zero_le_one)
-  have hI : ∫⁻ y, 1 - (ENNReal.expNeg y : ℝ≥0∞) ∂ν ≠ ∞ :=
-    ne_top_of_le_ne_top hν (lintegral_mono ENNReal.one_sub_expNeg_le)
-  have hC : C 1 = (∫⁻ y, 1 - (ENNReal.expNeg y : ℝ≥0∞) ∂ν).toReal := by
-    simpa [C] using integral_one_sub_exp_neg_toReal aemeasurable_id' hνfin
-  have h2 : (∫⁻ y, ENNReal.expNeg y ∂π).toReal * Real.exp (C 1) = 1 := by
-    have h0 := hD zero_le_one
-    rw [ENNReal.ofReal_one] at h0
-    simp only [one_mul] at h0
-    rw [← h0, h1]
-    simp [C, D]
-  have h3 := ENNReal.ofReal_exp_mul_expNeg 0 hI
-  rw [Real.exp_zero, ENNReal.ofReal_one, one_mul, zero_sub, ← hC, Real.exp_neg,
-    ← eq_inv_of_mul_eq_one_left h2, ENNReal.ofReal_toReal] at h3
-  · exact h3.symm
-  · exact ((lintegral_coe_expNeg_le_one _).trans_lt ENNReal.one_lt_top).ne
 
 /-- The Mecke equation for `(x, μ) ↦ f(x) exp (-T μ(f))`. -/
 private theorem lintegral_mul_expNeg_of_mecke
@@ -174,14 +122,15 @@ private theorem laplaceFunctional_eq_of_mecke [IsProbabilityMeasure P] (hN : Mea
   have hg (n : ℕ) : Measurable fun x ↦ min (f x) n := hf.min measurable_const
   have hgΛ (n : ℕ) : ∫⁻ x, min (f x) n ∂Λ ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.mul_ne_top (by finiteness) hI) <|
-      (lintegral_mono fun x ↦ ENNReal.min_natCast_le_mul_one_sub_expNeg (f x) n).trans_eq
+      (lintegral_mono fun x ↦ ENNReal.min_le_max_one_mul_one_sub_expNeg (f x) n).trans_eq
         (lintegral_const_mul _ (by fun_prop))
   have hLg (n : ℕ) : P.laplaceFunctional N (fun x ↦ min (f x) n) =
       ENNReal.expNeg (∫⁻ x, 1 - (ENNReal.expNeg (min (f x) n) : ℝ≥0∞) ∂Λ) := by
     have hgN : Measurable fun ω ↦ ∫⁻ x, min (f x) n ∂N ω :=
       (Measure.measurable_lintegral (hg n)).comp hN
     have := (Measure.isProbabilityMeasure_map_iff (μ := P) hgN.aemeasurable).2 inferInstance
-    have h := lintegral_expNeg_eq_of_forall (π := P.map fun ω ↦ ∫⁻ x, min (f x) n ∂N ω)
+    have h := lintegral_expNeg_eq_expNeg_of_forall_lintegral_mul_expNeg_eq
+      (π := P.map fun ω ↦ ∫⁻ x, min (f x) n ∂N ω)
       (ν := Λ.map fun x ↦ min (f x) n)
       (by rw [lintegral_map measurable_id' (hg n)]; exact hgΛ n) fun T ↦ by
         rw [lintegral_map (by fun_prop) hgN, lintegral_map (by fun_prop) (hg n),
@@ -193,16 +142,9 @@ private theorem laplaceFunctional_eq_of_mecke [IsProbabilityMeasure P] (hN : Mea
     min_le_min_left _ (by exact_mod_cast hmn)
   have hlim (x : X) : Tendsto (fun n : ℕ ↦ min (f x) n) atTop (𝓝 (f x)) := by
     simpa using tendsto_const_nhds.min ENNReal.tendsto_nat_nhds_top
-  have hL := Measure.tendsto_laplaceFunctional_iSup (P := P) hN hg hmono
-  rw [show (fun x ↦ ⨆ n : ℕ, min (f x) n) = f from
-    funext fun x ↦ iSup_eq_of_tendsto (fun m n hmn ↦ hmono hmn x) (hlim x)] at hL
-  refine tendsto_nhds_unique hL ?_
-  have hcont : Continuous fun b : ℝ≥0∞ ↦ (ENNReal.expNeg b : ℝ≥0∞) := by fun_prop
-  simp only [hLg]
-  exact (hcont.tendsto _).comp (lintegral_tendsto_of_tendsto_of_monotone (fun n ↦ by fun_prop)
-    (ae_of_all _ fun x m n hmn ↦ ENNReal.monotone_one_sub_expNeg (hmono hmn x))
-    (ae_of_all _ fun x ↦ ((ENNReal.continuous_sub_left ENNReal.one_ne_top).comp
-      hcont).continuousAt.tendsto.comp (hlim x)))
+  have heq (x : X) : (⨆ n : ℕ, min (f x) n) = f x :=
+    iSup_eq_of_tendsto (fun m n hmn ↦ hmono hmn x) (hlim x)
+  simpa only [heq] using laplaceFunctional_iSup_eq_expNeg_of_monotone hg hmono hLg
 
 /-- **The Mecke equation implies that a random measure is Poisson.** Let `N` be a measurable random
 measure on a probability space and `Λ` an arbitrary measure. If

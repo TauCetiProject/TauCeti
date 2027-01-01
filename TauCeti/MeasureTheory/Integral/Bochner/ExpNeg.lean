@@ -47,39 +47,36 @@ variable {f : α → ℝ≥0∞}
 the real value of the Lebesgue integral. -/
 theorem integral_exp_neg_toReal (hf : AEMeasurable f μ) (hfin : ∀ᵐ x ∂μ, f x ≠ ∞) :
     ∫ x, Real.exp (-(f x).toReal) ∂μ = (∫⁻ x, ENNReal.expNeg (f x) ∂μ).toReal := by
-  have hm := hf.ennreal_toReal.aestronglyMeasurable
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x ↦ Real.exp_nonneg _) (by fun_prop)]
-  congr 1
-  refine lintegral_congr_ae (hfin.mono fun x hx ↦ ?_)
-  simpa using (ENNReal.ofReal_exp_mul_expNeg 0 hx).symm
+  rw [← integral_toReal (by fun_prop)
+    (ae_of_all _ fun _ ↦ ENNReal.coe_lt_top)]
+  refine integral_congr_ae (hfin.mono fun x hx ↦ ?_)
+  dsimp only
+  rw [ENNReal.coe_expNeg_eq_ofReal hx, ENNReal.toReal_ofReal (Real.exp_pos _).le]
 
 /-- The Bochner integral of `1 - exp (-f)`, for a measurable `f` that is finite almost everywhere,
 is the real value of the Lebesgue integral. -/
 theorem integral_one_sub_exp_neg_toReal (hf : AEMeasurable f μ) (hfin : ∀ᵐ x ∂μ, f x ≠ ∞) :
     ∫ x, (1 - Real.exp (-(f x).toReal)) ∂μ =
       (∫⁻ x, 1 - (ENNReal.expNeg (f x) : ℝ≥0∞) ∂μ).toReal := by
-  have hm := hf.ennreal_toReal.aestronglyMeasurable
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x ↦ sub_nonneg.2 <|
-    Real.exp_le_one_iff.2 (neg_nonpos.2 ENNReal.toReal_nonneg)) (by fun_prop)]
-  congr 1
-  refine lintegral_congr_ae (hfin.mono fun x hx ↦ ?_)
-  have h := ENNReal.ofReal_exp_mul_expNeg 0 hx
-  simp only [Real.exp_zero, ENNReal.ofReal_one, one_mul, zero_sub] at h
-  simp only [h, ENNReal.ofReal_sub _ (Real.exp_nonneg _), ENNReal.ofReal_one]
+  rw [← integral_toReal (by fun_prop)
+    (ae_of_all _ fun _ ↦ lt_of_le_of_lt tsub_le_self ENNReal.one_lt_top)]
+  refine integral_congr_ae (hfin.mono fun x hx ↦ ?_)
+  dsimp only
+  rw [ENNReal.toReal_sub_of_le (by simpa using ENNReal.expNeg_le_one (f x)) ENNReal.one_ne_top,
+    ENNReal.toReal_one, ENNReal.coe_expNeg_eq_ofReal hx, ENNReal.toReal_ofReal (Real.exp_pos _).le]
 
 /-- The Bochner integral of `f exp (-t f)`, for `t ≥ 0` and a measurable `f` that is finite almost
 everywhere, is the real value of the Lebesgue integral. -/
 theorem integral_toReal_mul_exp_neg (hf : AEMeasurable f μ) (hfin : ∀ᵐ x ∂μ, f x ≠ ∞) {t : ℝ}
     (ht : 0 ≤ t) : ∫ x, (f x).toReal * Real.exp (-(t * (f x).toReal)) ∂μ =
       (∫⁻ x, f x * ENNReal.expNeg (ENNReal.ofReal t * f x) ∂μ).toReal := by
-  have hm := hf.ennreal_toReal.aestronglyMeasurable
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x ↦ by positivity) (by fun_prop)]
-  congr 1
-  refine lintegral_congr_ae (hfin.mono fun x hx ↦ ?_)
-  have h := ENNReal.ofReal_exp_mul_expNeg 0 (ENNReal.mul_ne_top (ENNReal.ofReal_ne_top (r := t)) hx)
-  simp only [Real.exp_zero, ENNReal.ofReal_one, one_mul, zero_sub, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal ht] at h
-  simp only [h, ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx]
+  rw [← integral_toReal (by fun_prop)
+    (hfin.mono fun _ hx ↦ ENNReal.mul_lt_top hx.lt_top ENNReal.coe_lt_top)]
+  refine integral_congr_ae (hfin.mono fun x hx ↦ ?_)
+  dsimp only
+  rw [ENNReal.toReal_mul,
+    ENNReal.coe_expNeg_eq_ofReal (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hx),
+    ENNReal.toReal_ofReal (Real.exp_pos _).le, ENNReal.toReal_mul, ENNReal.toReal_ofReal ht]
 
 end Lebesgue
 

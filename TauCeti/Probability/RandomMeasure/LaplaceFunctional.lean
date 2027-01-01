@@ -161,22 +161,41 @@ theorem laplaceFunctional_restrict (P : Measure Ω) (N : Ω → Measure X)
       P.laplaceFunctional N (A.indicator f) := by
   simp only [laplaceFunctional_def, lintegral_indicator hA]
 
-/-- Increasing measurable tests give convergence of the Laplace functionals, including
+/-- Increasing measurable tests with finite initial Laplace functional give convergence, even
 when the limiting test integral is infinite. -/
-theorem tendsto_laplaceFunctional_iSup [IsFiniteMeasure P] (hN : Measurable N)
-    {f : ℕ → X → ℝ≥0∞} (hf : ∀ n, Measurable (f n)) (hmono : Monotone f) :
+theorem tendsto_laplaceFunctional_iSup
+    {f : ℕ → X → ℝ≥0∞} (hf : ∀ n, Measurable (f n)) (hmono : Monotone f)
+    (hfin : P.laplaceFunctional N (f 0) ≠ ∞) :
     Tendsto (fun n ↦ P.laplaceFunctional N (f n)) atTop
       (𝓝 (P.laplaceFunctional N (fun x ↦ ⨆ n, f n x))) := by
-  apply tendsto_lintegral_of_dominated_convergence (fun _ ↦ 1)
-    (fun n ↦ measurable_expNeg_lintegral hN (hf n))
-  · intro n
-    exact ae_of_all _ fun ω ↦ ENNReal.coe_le_coe.mpr (ENNReal.expNeg_le_one _)
-  · simp
-  · exact ae_of_all _ fun ω ↦ by
-      apply ENNReal.continuous_coe.continuousAt.tendsto.comp
-      apply ENNReal.continuous_expNeg.continuousAt.tendsto.comp
-      rw [lintegral_iSup hf hmono]
-      exact tendsto_atTop_iSup (fun i j hij ↦ lintegral_mono (hmono hij))
+  let F (n : ℕ) (ω : Ω) : ℝ≥0∞ := ENNReal.expNeg (∫⁻ x, f n x ∂N ω)
+  have hF : Antitone F := fun _ _ h ω ↦
+    ENNReal.coe_le_coe.mpr (ENNReal.antitone_expNeg (lintegral_mono (hmono h)))
+  -- Tail suprema of measurable minorants preserve each integral even for nonmeasurable N.
+  choose g hg hle heq using fun n ↦ exists_measurable_le_lintegral_eq P (F n)
+  let G (n : ℕ) (ω : Ω) := ⨆ m ≥ n, g m ω
+  have hG : Antitone G := fun _ _ h ω ↦
+    iSup₂_le fun m hm ↦ le_iSup₂_of_le m (h.trans hm) le_rfl
+  have hGF (n : ℕ) : G n ≤ F n := fun ω ↦
+    iSup₂_le fun m hm ↦ (hle m ω).trans (hF hm ω)
+  have hInt (n : ℕ) : P.laplaceFunctional N (f n) = ∫⁻ ω, G n ω ∂P :=
+    le_antisymm ((heq n).le.trans (lintegral_mono fun ω ↦ le_iSup₂_of_le n le_rfl le_rfl))
+      (lintegral_mono (hGF n))
+  have hlim (ω : Ω) : (⨅ n, F n ω) = ENNReal.expNeg (∫⁻ x, ⨆ n, f n x ∂N ω) := by
+    apply iInf_eq_of_tendsto (fun _ _ h ↦ hF h ω)
+    apply ENNReal.continuous_coe.continuousAt.tendsto.comp
+    apply ENNReal.continuous_expNeg.continuousAt.tendsto.comp
+    rw [lintegral_iSup hf hmono]
+    exact tendsto_atTop_iSup (fun i j hij ↦ lintegral_mono (hmono hij))
+  have hsup : P.laplaceFunctional N (fun x ↦ ⨆ n, f n x) = ⨅ n, P.laplaceFunctional N (f n) := by
+    rw [laplaceFunctional_def]
+    simp_rw [← hlim]
+    refine le_antisymm (le_iInf_lintegral F) ?_
+    simp_rw [hInt]
+    rw [← lintegral_iInf (fun n ↦ by unfold G; fun_prop) hG ((hInt 0).symm.trans_ne hfin)]
+    exact lintegral_mono fun ω ↦ iInf_mono fun n ↦ hGF n ω
+  rw [hsup]
+  exact tendsto_atTop_iInf fun _ _ h ↦ lintegral_mono (hF h)
 
 end MeasureTheory.Measure
 
