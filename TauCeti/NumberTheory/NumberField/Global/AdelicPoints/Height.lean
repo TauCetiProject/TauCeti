@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.EntryFamily
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.NumberTheory.Height.Adelic.GeneralLinear
+public import TauCeti.Topology.Algebra.Group.Height
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.Topology.Algebra.PointTopology.Group
 
@@ -33,6 +34,8 @@ representation up to a constant and a power. No reductivity or connectedness of 
 ## Main definitions
 
 * `TauCeti.AdelicPoints.height`: the height `‖·‖_r` on `G(𝔸_K)`.
+* `TauCeti.AdelicPoints.groupHeight`: the same function as a height on the topological group
+  `G(𝔸_K)` in the sense of `TauCeti.GroupHeight`.
 
 ## Main results
 
@@ -127,6 +130,18 @@ theorem continuous_height : Continuous (height φ : AdelicPoints (𝓞 K) K H �
   simp only [funext (height_eq_adelicTupleHeight φ), entriesAndInv_pointsMulEquiv_mapDomain]
   exact continuous_adelicTupleHeight.comp <|
     continuous_pi fun s ↦ PointTopology.continuous_eval_ofConv _
+
+/-- **The height as a height on the topological group** `G(𝔸_K)`. -/
+noncomputable def groupHeight : GroupHeight (AdelicPoints (𝓞 K) K H) where
+  toFun := height φ
+  continuous' := continuous_height φ
+  one_le' := one_le_height φ
+  exists_mul_le' := ⟨1, fun x y ↦ by simpa only [one_mul] using height_mul_le φ x y⟩
+  exists_inv_le' := ⟨1, 1, fun x ↦ by rw [height_inv, one_mul, pow_one]⟩
+
+@[simp]
+theorem coe_groupHeight : ⇑(groupHeight φ) = height φ :=
+  (rfl)
 
 /-! ### Multiplication by a compact set -/
 

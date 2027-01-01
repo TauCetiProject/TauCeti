@@ -7,9 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.GlobalArtinMap
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.ArtinMap
 
 /-!
 # Frobenius data and the Artin map on finite ideles
@@ -22,14 +20,8 @@ ideles (`TauCeti.ClassFieldTheory.finiteIdeleArtinMap`) of the finite idele conc
 whose component is some uniformizer `π` of `K_w`. Not every uniformizer works: `s` is determined
 only up to inertia.
 
-The proof realizes `Q` by a `p`-adic embedding `e : Kᵃˡᵍ → ℚ_pᵃˡᵍ`
-(`ValuationSubring.exists_padicEmbedding_of_liesOver`), reads `s⁻¹` as an element of the
-decomposition group of the place of `e` acting on its residue field as `y ↦ y ^ q_w`
-(`TauCeti.GaloisRep.isArithFrobAtIntegralPrime_iff_residue`), so that the class of `s` is the
-local Artin symbol of a uniformizer
-(`TauCeti.PadicAlgCl.exists_isUniformizer_and_geometricArtinMapAt_eq`), and reads that symbol in
-`G_K^ab`
-(`TauCeti.PadicAlgCl.finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_geometricArtinMapAt_eq`).
+This is the case `σ = s⁻¹` of the theorem on arithmetic Frobenius elements at an arbitrary finite
+place (`TauCeti.GaloisRep.IsArithFrobAtIntegralPrime.exists_finiteIdeleArtinMap_eq`).
 
 ## Main results
 
@@ -58,8 +50,6 @@ open scoped WithZero
 
 namespace TauCeti.GaloisRep
 
-attribute [local instance] HeightOneSpectrum.finitePadicExtensionOfLiesOver
-
 variable {K : Type} [Field K] [NumberField K]
 
 /-- **The Frobenius element of a Frobenius datum is an Artin symbol of a uniformizer.** For a
@@ -72,31 +62,6 @@ theorem FrobeniusDatum.exists_finiteIdeleArtinMap_eq (y : FrobeniusDatum K) :
       ClassFieldTheory.finiteIdeleArtinMap K
           (FiniteAdeleRing.unitsOfAdicCompletion K y.place π) =
         (QuotientGroup.mk y.frob : Field.absoluteGaloisGroupAbelianization K) := by
-  have : y.primeAbove.LiesOver y.place.asIdeal := ⟨y.under_primeAbove.symm⟩
-  -- A `p`-adic embedding `e` of `Kᵃˡᵍ` whose place is the valuation subring of `Q`.
-  obtain ⟨e, he, hv⟩ := ValuationSubring.exists_padicEmbedding_of_liesOver y.place y.primeAbove
-  have hfrob := y.isArithFrobAtIntegralPrime_inv_frob
-  rw [isArithFrobAtIntegralPrime_iff_residue, ← he, y.under_primeAbove] at hfrob
-  obtain ⟨hσ, hres⟩ := hfrob
-  have : Fact (ringChar (𝓞 K ⧸ y.place.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
-  -- `s⁻¹` acts on the residue field of the place of `e` as `y ↦ y ^ q_w`, so the class of `s` is
-  -- the local Artin symbol of a uniformizer `π`.
-  obtain ⟨π, hπ, hπg⟩ := PadicAlgCl.exists_isUniformizer_and_geometricArtinMapAt_eq K e
-    (g := (⟨y.frob⁻¹, hσ⟩ :
-      ((PadicAlgCl.integerValuationSubring _).comap e).decompositionSubgroup K)⁻¹)
-    fun z ↦ by
-      rw [inv_inv, HeightOneSpectrum.natCard_residueField_adicCompletion_eq_absNorm, hv,
-        Ideal.absNorm_apply, Submodule.cardQuot_apply, IsLocalRing.ResidueField.residue_smul]
-      exact hres _
-  have h := PadicAlgCl.finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_geometricArtinMapAt_eq K e
-    AlgEquiv.refl hπg
-  rw [HeightOneSpectrum.isUniformizer_iff_valued_eq_exp_neg_one] at hπ
-  -- Move from the place of `e` to `w`, which is the same place.
-  clear hπg
-  revert π
-  rw [hv]
-  refine fun π hπ h ↦ ⟨π, hπ, h.trans ?_⟩
-  simp only [AlgEquiv.autCongr_refl, MulEquiv.refl_apply, Subgroup.coe_inv]
-  exact congrArg _ (inv_inv y.frob)
+  simpa using y.isArithFrobAtIntegralPrime_inv_frob.exists_finiteIdeleArtinMap_eq y.under_primeAbove
 
 end TauCeti.GaloisRep

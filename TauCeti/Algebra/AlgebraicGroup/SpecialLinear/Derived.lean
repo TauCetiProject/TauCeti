@@ -86,4 +86,8 @@ theorem groupLike_eq_one (x : GroupLike k (coordinateHopfAlgebra k n)) : x = 1 :
   rw [derivedDefiningIdeal_eq_bot, HopfIdeal.mem_bot, sub_eq_zero] at hx
   exact hx
 
+/-- The character group of `SLₙ` is trivial over any field. -/
+instance instSubsingletonGroupLike : Subsingleton (GroupLike k (coordinateHopfAlgebra k n)) :=
+  subsingleton_of_forall_eq 1 (groupLike_eq_one k n)
+
 end TauCeti.SpecialLinear

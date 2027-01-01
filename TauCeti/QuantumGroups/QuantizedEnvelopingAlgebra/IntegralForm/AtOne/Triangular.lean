@@ -115,16 +115,12 @@ private theorem torusQuotient_surjective : Function.Surjective (torusQuotient D 
 
 private theorem toralAtOneHom_comp_torusQuotient :
     (toralAtOneHom D R).comp (torusQuotient D R) = (mk D R).comp (torusToForm D R R) :=
-  torus_algHom_ext D R
-    (fun y => by
-      rw [AlgHom.comp_apply, AlgHom.comp_apply, torusQuotient_torusK, map_one, torusToForm_torusK,
-        mk_specializedK])
-    (fun y c m => by
-      have h : (integralToralEquiv D 𝕂).symm ⟨_, toralBinomial_mem_integralFormTorus D y c m⟩ =
-          ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩ :=
-        (AlgEquiv.symm_apply_eq _).2 (Subtype.ext (by simp [toralBinomial_def]))
-      rw [AlgHom.comp_apply, AlgHom.comp_apply, torusToForm_torusBinomial, torusBinomial_def,
-        torusQuotient_tmul, h, one_smul, ← ToralAtOne.binomial_def, toralAtOneHom_binomial])
+  torus_algHom_ext D R fun y c m => by
+    have h : (integralToralEquiv D 𝕂).symm ⟨_, toralBinomial_mem_integralFormTorus D y c m⟩ =
+        ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩ :=
+      (AlgEquiv.symm_apply_eq _).2 (Subtype.ext (by simp [toralBinomial_def]))
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, torusToForm_torusBinomial, torusBinomial_def,
+      torusQuotient_tmul, h, one_smul, ← ToralAtOne.binomial_def, toralAtOneHom_binomial]
 
 /-! ### The triangular decomposition -/
 
