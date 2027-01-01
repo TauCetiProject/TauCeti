@@ -49,9 +49,8 @@ private theorem productLinearMap_injective_iff :
     Function.Injective (productLinearMap f) ↔ Function.Injective f := by
   rw [coe_productLinearMap, Equiv.comp_injective, Equiv.injective_comp]
 
-/-- An embedding of products of p-adic integers can only increase the number of coordinates.
-In infinite ambient rank, the discrete dual has the cardinality of the index set, and
-restriction of characters is surjective. -/
+/-- If a product of p-adic integers embeds continuously in another, the source has at most
+as many coordinates as the target, for arbitrary index types. -/
 theorem lift_cardinalMk_le_of_injective_padicIntPi (hf : Function.Injective f) :
     Cardinal.lift.{v} (Cardinal.mk ι) ≤ Cardinal.lift.{u} (Cardinal.mk κ) := by
   cases finite_or_infinite κ with

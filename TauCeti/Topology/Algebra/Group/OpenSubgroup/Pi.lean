@@ -22,6 +22,8 @@ namespace OpenSubgroup
 
 /-- Membership in an open subgroup of a product is determined by an open subgroup
 on finitely many coordinates. -/
+@[to_additive /-- Membership in an open additive subgroup of a product is determined by
+an open additive subgroup on finitely many coordinates. -/]
 theorem exists_finset_mem_iff_pi {ι : Type*} {G : ι → Type*}
     [∀ i, Group (G i)] [∀ i, TopologicalSpace (G i)] (H : OpenSubgroup (∀ i, G i)) :
     ∃ (s : Finset ι) (U : OpenSubgroup (∀ i : s, G i)),

@@ -311,7 +311,7 @@ theorem padicIntPiDualEquiv_symm_apply_apply (ι : Type*) (ψ : ι →₀ D)
 
 open Cardinal in
 /-- For an infinite product, the discrete dual has as many elements as the product has
-coordinates. Each character has finite support and each Prüfer factor is countable. -/
+coordinates. The infinite rank assumption is necessary since the dual is infinite in rank one. -/
 @[simp]
 theorem mk_pontryaginDual_multiplicative_pi_padicInt (ι : Type*) [Infinite ι] :
     #(PontryaginDual (Multiplicative (ι → ℤ_[p]))) = #ι := by

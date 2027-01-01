@@ -144,11 +144,6 @@ theorem piPadicIntCoordinateBasis_apply (i : X) :
     piPadicIntCoordinateBasis p X i = piPadicIntCoordinateCharacter p X i := by
   simp [piPadicIntCoordinateBasis]
 
-/-- The coordinate characters of a product of p-adic integers are linearly independent. -/
-theorem linearIndependent_piPadicIntCoordinateCharacter :
-    LinearIndependent (ZMod p) (piPadicIntCoordinateCharacter p X) := by
-  simpa [piPadicIntCoordinateBasis] using (piPadicIntCoordinateBasis p X).linearIndependent
-
 /-- Reading a basis coefficient amounts to evaluation at the corresponding coordinate vector. -/
 @[simp]
 theorem piPadicIntCoordinateBasis_repr_apply [DecidableEq X]

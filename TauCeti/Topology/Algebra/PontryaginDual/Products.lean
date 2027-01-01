@@ -175,35 +175,52 @@ section Constant
 
 variable (ι A : Type*) [Group A] [TopologicalSpace A]
 
+private noncomputable def dualFamilyEquivFinsupp :
+    Additive (Πʳ _ : ι, [PontryaginDual A, (⊥ : Subgroup (PontryaginDual A))]) ≃+
+      (ι →₀ Additive (PontryaginDual A)) where
+  toFun f := Finsupp.ofSupportFinite (fun i ↦ Additive.ofMul (f.toMul i))
+    (mem_cofinite.mp (f.toMul.eventually.mono fun _ hi ↦ Subgroup.mem_bot.mp hi))
+  invFun f := Additive.ofMul (RestrictedProduct.mk (fun i ↦ (f i).toMul)
+    (mem_cofinite.mpr (f.support.finite_toSet.subset fun {_} hi ↦
+      Finsupp.mem_support_iff.mpr fun h ↦
+        hi (Subgroup.mem_bot.mpr (congrArg Additive.toMul h)))))
+  left_inv _ := Additive.toMul.injective (DFunLike.ext _ _ fun _ ↦ rfl)
+  right_inv _ := Finsupp.ext fun _ ↦ rfl
+  map_add' _ _ := Finsupp.ext fun _ ↦ rfl
+
+private theorem dualFamilyEquivFinsupp_apply
+    (f : Additive (Πʳ _ : ι, [PontryaginDual A, (⊥ : Subgroup (PontryaginDual A))])) (i : ι) :
+    (dualFamilyEquivFinsupp ι A f i).toMul = f.toMul i :=
+  -- Finsupp.ofSupportFinite retains the given coordinate function.
+  rfl
+
+private theorem dualFamilyEquivFinsupp_symm_apply (f : ι →₀ Additive (PontryaginDual A)) (i : ι) :
+    ((dualFamilyEquivFinsupp ι A).symm f).toMul i = (f i).toMul :=
+  -- RestrictedProduct.mk retains the given coordinate function.
+  rfl
+
 /-- Characters of a power of a group, written as finitely supported families of characters
 in additive notation. -/
 noncomputable def piAddEquivFinsupp :
     Additive (PontryaginDual (ι → A)) ≃+ (ι →₀ Additive (PontryaginDual A)) :=
-  (piMulEquivRestrictedProduct (G := fun _ : ι ↦ A)).toAdditive.trans
-    { toFun := fun f ↦ Finsupp.ofSupportFinite (fun i ↦ Additive.ofMul (f.toMul i))
-        (mem_cofinite.mp (f.toMul.eventually.mono fun _ hi ↦ Subgroup.mem_bot.mp hi))
-      invFun := fun f ↦ Additive.ofMul (RestrictedProduct.mk (fun i ↦ (f i).toMul)
-        (mem_cofinite.mpr (f.support.finite_toSet.subset fun {_} hi ↦
-          Finsupp.mem_support_iff.mpr fun h ↦
-            hi (Subgroup.mem_bot.mpr (congrArg Additive.toMul h)))))
-      left_inv := fun _ ↦ Additive.toMul.injective (DFunLike.ext _ _ fun _ ↦ rfl)
-      right_inv := fun _ ↦ Finsupp.ext fun _ ↦ rfl
-      map_add' := fun _ _ ↦ Finsupp.ext fun _ ↦ rfl }
+  (piMulEquivRestrictedProduct (G := fun _ : ι ↦ A)).toAdditive.trans (dualFamilyEquivFinsupp ι A)
 
 /-- The finitely supported family attached to a character consists of its restrictions
 to the individual factors. -/
 @[simp]
 theorem piAddEquivFinsupp_apply_apply [DecidableEq ι]
     (χ : Additive (PontryaginDual (ι → A))) (i : ι) (x : A) :
-    (piAddEquivFinsupp ι A χ i).toMul x = χ.toMul (Pi.mulSingle i x) :=
-  piMulEquivRestrictedProduct_apply_apply χ.toMul i x
+    (piAddEquivFinsupp ι A χ i).toMul x = χ.toMul (Pi.mulSingle i x) := by
+  rw [piAddEquivFinsupp, AddEquiv.trans_apply, dualFamilyEquivFinsupp_apply,
+    MulEquiv.toAdditive_apply_apply, toMul_ofMul, piMulEquivRestrictedProduct_apply_apply]
 
 /-- A finitely supported family of characters evaluates by multiplying the local values. -/
 @[simp]
 theorem piAddEquivFinsupp_symm_apply_apply (ψ : ι →₀ Additive (PontryaginDual A)) (x : ι → A) :
     ((piAddEquivFinsupp ι A).symm ψ).toMul x = ∏ᶠ i, (ψ i).toMul (x i) := by
-  simp [piAddEquivFinsupp]
-  rfl
+  simp only [piAddEquivFinsupp, AddEquiv.symm_trans_apply, MulEquiv.toAdditive_apply_symm_apply,
+    toMul_ofMul, RestrictedProduct.piMulEquivRestrictedProduct_symm_apply_apply,
+    dualFamilyEquivFinsupp_symm_apply]
 
 end Constant
 

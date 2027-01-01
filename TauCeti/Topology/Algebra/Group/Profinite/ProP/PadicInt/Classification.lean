@@ -84,8 +84,8 @@ theorem exists_continuousMulEquiv_pi_padicInt_of_isClosed
   have hf : Function.Injective f := H.subtype_injective.comp e.symm.injective
   exact ⟨κ, by simpa using f.lift_cardinalMk_le_of_injective_padicIntPi hf, ⟨e⟩⟩
 
-/-- An open subgroup of a product of p-adic integers is a product of the same rank.
-It contains a uniform power subgroup, itself a copy of the ambient product. -/
+/-- Every open subgroup of a product of p-adic integers is topologically isomorphic to
+the ambient product, even in infinite rank. -/
 theorem nonempty_continuousMulEquiv_pi_padicInt_of_isOpen
     (H : Subgroup (Multiplicative (ι → ℤ_[p])))
     (hH : IsOpen (H : Set (Multiplicative (ι → ℤ_[p])))) :
