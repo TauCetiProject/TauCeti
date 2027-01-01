@@ -23,7 +23,9 @@ For an affine map `φ z = t z + c`, a particle at position `x` in generation `n`
 `t x + n c`. The Laplace transform of the image law is `m'(s) = e^{-sc} m(st)`, its tilted step
 law is the image of `ν_{st}` under `φ`, and the weights correspond:
 `w'ₙ(t x + n c) = w_{st, n}(x)`. Hence the additive martingale at the parameter `s` of the image
-field is the additive martingale at `st` of the original one, realisation by realisation.
+field is the additive martingale at `st` of the original one, realisation by realisation. When
+`st` is admissible and `ν_{st}` has a first moment, the derivative martingale at `s` of the image
+field is likewise `t` times the derivative martingale at `st` of the original one.
 
 The *boundary case* (`TauCeti.BranchingRandomWalk.BoundaryCase`) of a branching random walk is
 the normalization in which the mean number of children exceeds one, `m(1) = 1`, and the tilted
@@ -64,6 +66,8 @@ at `t = 0` it would say that the mean number of children is one.
   step law of the image law.
 * `TauCeti.BranchingRandomWalk.additiveMartingale_mapField_affine`: the additive martingales of the
   two fields agree.
+* `TauCeti.BranchingRandomWalk.derivativeMartingale_mapField_affine`: the derivative martingale at
+  `s` of the image field is `t` times the original derivative martingale at `st`.
 * `TauCeti.BranchingRandomWalk.boundaryCase_normalizedLaw`: the normalized law of a critical tilt is
   in the boundary case.
 * `TauCeti.BranchingRandomWalk.stepLaw_normalizedLaw`,
@@ -261,6 +265,42 @@ theorem additiveMartingale_mapField_affine (t c s : ℝ) (n : ℕ) (ω : Environ
       additiveMartingale L (s * t) n ω := by
   simp only [additiveMartingale_def, totalWeight_mapField_affine]
 
+/-- At a parameter `s` such that `st` is admissible and `ν_{st}` has a first moment, the tilted step
+law at `s` after the affine change `x ↦ t x + c` has mean `t ∫ x ν_{st}(dx) + c`. -/
+theorem integral_stepLaw_map_mapFamily_affine (t c s : ℝ) (ht : Admissible L (s * t))
+    (hm : Integrable (fun y ↦ y) (stepLaw L (s * t))) :
+    ∫ y, y ∂stepLaw (L.map (mapFamily fun z ↦ t * z + c)) s =
+      t * ∫ y, y ∂stepLaw L (s * t) + c := by
+  have : IsProbabilityMeasure (stepLaw L (s * t)) := isProbabilityMeasure_stepLaw ht
+  rw [stepLaw_map_mapFamily_affine, integral_map (by fun_prop) (by fun_prop),
+    integral_add (hm.const_mul t) (integrable_const _), integral_const_mul]
+  simp
+
+/-- After the affine change `x ↦ t x + c`, the derivative weight at the parameter `s` of a particle
+of generation `n` at `t x + n c` is `t` times the original derivative weight at `st` of a particle
+at `x`, provided `st` is admissible and `ν_{st}` has a first moment. -/
+theorem derivativeWeight_map_mapFamily_affine (t c s : ℝ) (ht : Admissible L (s * t))
+    (hm : Integrable (fun y ↦ y) (stepLaw L (s * t))) (n : ℕ) (x : ℝ) :
+    derivativeWeight (L.map (mapFamily fun z ↦ t * z + c)) s n (t * x + n * c) =
+      t * derivativeWeight L (s * t) n x := by
+  rw [derivativeWeight_def, derivativeWeight_def, integral_stepLaw_map_mapFamily_affine t c s ht hm,
+    weight_map_mapFamily_affine]
+  ring
+
+/-- **The derivative martingale after an affine change.** After replacing every displacement `x`
+by `t x + c`, in the law and in the field alike, the derivative martingale at the parameter `s` is
+`t` times the original derivative martingale at `st`, provided `st` is admissible and `ν_{st}` has a
+first moment. -/
+theorem derivativeMartingale_mapField_affine (t c s : ℝ) (ht : Admissible L (s * t))
+    (hm : Integrable (fun y ↦ y) (stepLaw L (s * t))) (n : ℕ) (ω : Environment) :
+    derivativeMartingale (L.map (mapFamily fun z ↦ t * z + c)) s n
+        (mapField (fun z ↦ t * z + c) ω) =
+      t * derivativeMartingale L (s * t) n ω := by
+  rw [derivativeMartingale_def, population_mapField_affine,
+    integral_map (by fun_prop) (by fun_prop)]
+  simp_rw [derivativeWeight_map_mapFamily_affine t c s ht hm]
+  rw [integral_const_mul, derivativeMartingale_def]
+
 /-! ### The boundary case -/
 
 /-- The *boundary case* of a branching random walk: the mean number of children exceeds one,
@@ -316,10 +356,8 @@ theorem integral_stepLaw_normalizedLaw {t : ℝ} (ht : Admissible L t)
     (hm : Integrable (fun y ↦ y) (stepLaw L t)) :
     ∫ y, y ∂stepLaw (normalizedLaw L t) 1 =
       t * ∫ y, y ∂stepLaw L t + logLaplace (intensity L) t := by
-  have : IsProbabilityMeasure (stepLaw L t) := isProbabilityMeasure_stepLaw ht
-  rw [stepLaw_normalizedLaw, integral_map (by fun_prop) (by fun_prop),
-    integral_add (hm.const_mul t) (integrable_const _), integral_const_mul]
-  simp
+  rw [← one_mul t] at ht hm
+  rw [normalizedLaw_def, integral_stepLaw_map_mapFamily_affine _ _ _ ht hm, one_mul]
 
 /-- The derivative weights correspond under the normalization: a particle of generation `n` at
 `t x + n ψ(t)` in the normalized field has `t` times the derivative weight at `t` of a particle at
@@ -328,10 +366,8 @@ theorem derivativeWeight_normalizedLaw {t : ℝ} (ht : Admissible L t)
     (hm : Integrable (fun y ↦ y) (stepLaw L t)) (n : ℕ) (x : ℝ) :
     derivativeWeight (normalizedLaw L t) 1 n (t * x + n * logLaplace (intensity L) t) =
       t * derivativeWeight L t n x := by
-  have hw := weight_map_mapFamily_affine (L := L) t (logLaplace (intensity L) t) 1 n x
-  rw [one_mul, ← normalizedLaw_def] at hw
-  rw [derivativeWeight_def, derivativeWeight_def, integral_stepLaw_normalizedLaw ht hm, hw]
-  ring
+  rw [← one_mul t] at ht hm
+  rw [normalizedLaw_def, derivativeWeight_map_mapFamily_affine _ _ _ ht hm, one_mul]
 
 /-- **The derivative martingale under the normalization.** At an admissible parameter where `νₜ`
 has a first moment, the derivative martingale at one of the normalized field is `t` times the
@@ -341,18 +377,14 @@ theorem derivativeMartingale_normalizedLaw {t : ℝ} (ht : Admissible L t)
     derivativeMartingale (normalizedLaw L t) 1 n
         (mapField (fun z ↦ t * z + logLaplace (intensity L) t) ω) =
       t * derivativeMartingale L t n ω := by
-  rw [derivativeMartingale_def, population_mapField_affine,
-    integral_map (by fun_prop) (by fun_prop)]
-  simp_rw [derivativeWeight_normalizedLaw ht hm]
-  rw [integral_const_mul, derivativeMartingale_def]
+  rw [← one_mul t] at ht hm
+  rw [normalizedLaw_def, derivativeMartingale_mapField_affine _ _ _ ht hm, one_mul]
 
 /-- At an admissible parameter, the normalized law has `m(1) = e^{-ψ(t)} m(t) = 1`. -/
 theorem laplace_normalizedLaw_one {t : ℝ} (ht : Admissible L t) :
     laplace (normalizedLaw L t) 1 = 1 := by
   rw [normalizedLaw_def, laplace_map_mapFamily_affine, one_mul, neg_one_mul, Real.exp_neg,
-    exp_logLaplace ht,
-    ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos ht.laplace_ne_zero ht.laplace_ne_top),
-    ENNReal.ofReal_toReal ht.laplace_ne_top,
+    ENNReal.ofReal_inv_of_pos (Real.exp_pos _), ofReal_exp_logLaplace ht,
     ENNReal.inv_mul_cancel ht.laplace_ne_zero ht.laplace_ne_top]
 
 /-- The mean number of children of the normalized law is the original one. -/
