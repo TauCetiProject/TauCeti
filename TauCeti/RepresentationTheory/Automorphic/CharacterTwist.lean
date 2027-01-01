@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.CharacterTwist
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Geometry.Lie.AutomaticSmoothness
@@ -51,6 +52,8 @@ automorphic.
 * `TauCeti.adelicSmoothFunctions.continuous_of_mem_smoothCharacters`,
   `TauCeti.adelicSmoothFunctions.mem_smoothCharacters_iff_continuous`: a character of `G × D` is
   smooth of finite level exactly when it is continuous.
+* `TauCeti.adelicSmoothFunctions.ofReal_comp_mem_of_map_mul_eq_add`: a continuous additive character
+  of `G × D`, such as the logarithm of the idele norm, is smooth of finite level.
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mulCharacter`,
   `TauCeti.adelicSmoothFunctions.derivedAction_mulCharacter`: the two formulas above.
 * `TauCeti.adelicSmoothFunctions.representation_mulCharacter`: the action of the enveloping algebra
@@ -510,6 +513,35 @@ theorem mem_smoothCharacters_iff_continuous [FiniteDimensional ℝ E] [LieGroup 
     simp
   · have hu : χ (1, u) = 1 := MonoidHom.mem_ker.1 hu
     rw [show (x, t * u) = (x, t) * (1, u) by simp, map_mul, hu, mul_one]
+
+/-- **A continuous additive character of `G × D` is smooth of finite level**, for a
+finite-dimensional real Lie group `G` and a nonarchimedean group `D`. An example is the logarithm of
+the idele norm. -/
+theorem ofReal_comp_mem_of_map_mul_eq_add [FiniteDimensional ℝ E] [LieGroup I ∞ G]
+    [NonarchimedeanGroup D] {ℓ : G × D → ℝ} (hℓ : ∀ p q, ℓ (p * q) = ℓ p + ℓ q)
+    (hc : Continuous ℓ) : (fun p ↦ (ℓ p : ℂ)) ∈ adelicSmoothFunctions I G D := by
+  -- `ℓ` is the logarithm of the smooth character `exp ∘ ℓ`.
+  let χ : G × D →* ℂˣ := MonoidHom.toHomUnits
+    { toFun := fun p ↦ Complex.exp (ℓ p)
+      map_one' := by simp [show ℓ 1 = 0 by simpa using hℓ 1 1]
+      map_mul' := fun p q ↦ by rw [hℓ, Complex.ofReal_add, Complex.exp_add] }
+  have hχ (p) : (χ p : ℂ) = Complex.exp (ℓ p) := MonoidHom.coe_toHomUnits _ p
+  have hχc : Continuous χ := Units.isEmbedding_val₀.continuous_iff.2 <|
+    (Complex.continuous_exp.comp (Complex.continuous_ofReal.comp hc)).congr fun p ↦ (hχ p).symm
+  have hlog (p) : Complex.log (χ p) = ℓ p := by
+    rw [hχ, ← Complex.ofReal_exp, ← Complex.ofReal_log (Real.exp_pos _).le, Real.log_exp]
+  obtain ⟨J, hJ⟩ := mem_iff.1
+    (mem_smoothCharacters.1 ((mem_smoothCharacters_iff_continuous (I := I)).2 hχc))
+  obtain ⟨hJ₁, hJ₂⟩ := mem_level_iff.1 hJ
+  refine mem_iff.2 ⟨J, mem_level_iff.2 ⟨fun t ↦ ?_, fun x ↦ (hJ₂ x).trans ?_⟩⟩
+  · have h : ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x ↦ Complex.log (χ (x, t)) := fun x ↦
+      ((Complex.contDiffAt_log (by
+        rw [hχ, ← Complex.ofReal_exp]
+        exact Complex.ofReal_mem_slitPlane.2 (Real.exp_pos _))).restrict_scalars ℝ).contMDiffAt.comp
+          x (hJ₁ t x)
+    simpa only [hlog] using h
+  · simpa only [Function.comp_def, hlog] using
+      rightTranslationStabilizer_le_comp (fun t ↦ (χ (x, t) : ℂ)) Complex.log
 
 section Twist
 
