@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Points
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
-import TauCeti.Algebra.Bialgebra.Hom.Descend
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 
 /-!
 # Conjugation by points of `(G × D(Y)) / D(X)` on `G`
@@ -19,8 +21,9 @@ conjugation. For `G = SL₂` and `D(X) = μ₂ → D(Y) = 𝔾ₘ` the quotient 
 of `GL₂` on `SL₂`. In general the action of a point is not conjugation by a point of `G`.
 
 For a closed subgroup given by a normal Hopf ideal, `TauCeti.HopfIdeal.IsNormal.conjPoints` is the
-action on points. Here the group `G` has its own coordinate ring `H`, and the action of a rational
-point is an automorphism of the Hopf algebra `H`.
+action on points and `TauCeti.HopfIdeal.quotientConjugationEquiv` the action of a rational point on
+the coordinate ring. Here the group `G` has its own coordinate ring `H`, and the action of a
+rational point is an automorphism of the Hopf algebra `H`.
 
 ## Main definitions
 
@@ -34,8 +37,10 @@ point is an automorphism of the Hopf algebra `H`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.eq_conjugationBialgEquiv`: it is determined by this.
 * `TauCeti.DiagonalizableGroup.CentralPushout.toBialgHom_conjugationBialgEquiv_mk`: the class of
   `(g, χ)` acts as conjugation by `g`.
-* `TauCeti.DiagonalizableGroup.CentralPushout.toBialgHom_conjugationBialgEquiv_mul`: products act by
-  composition.
+* `TauCeti.DiagonalizableGroup.CentralPushout.conjugationBialgEquiv_one`,
+  `TauCeti.DiagonalizableGroup.CentralPushout.conjugationBialgEquiv_mul` and
+  `TauCeti.DiagonalizableGroup.CentralPushout.conjugationBialgEquiv_symm`: the unit acts trivially,
+  products act by composition, and inverses by the inverse.
 -/
 
 public section
@@ -53,72 +58,30 @@ variable {R : Type u} {Y : Type w} {X : Type x} [CommRing R] [CommGroup X] [Comm
   {ε : H →ₐc[R] MonoidAlgebra R X}
   (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom)) (hp : Function.Surjective p)
 
-/-- The group `G` is normal in `(G × D(Y)) / D(X)`. -/
-private theorem exists_mapDomain_inl_eq_conj {A : Type*} [CommRing A] [Algebra R A]
-    (y : WithConv (centralPushout hε hp →ₐ[R] A)) (g : WithConv (H →ₐ[R] A)) :
-    ∃ g', BialgHom.mapDomain (inl hε hp) g' = y * BialgHom.mapDomain (inl hε hp) g * y⁻¹ := by
-  have hj : p.comp p.ker.subtype = 1 := MonoidHom.ext fun y ↦ y.property
-  refine exists_mapDomain_inl_eq hε hp hj (by rw [Subgroup.range_subtype]) ?_
-  rw [map_mul, map_mul, map_inv, mapDomain_inl, mapDomain_toDiagonalizable_mk, MonoidHom.one_comp,
-    map_one, mul_one, mul_inv_cancel]
+/-- The closed subgroup `G` of `(G × D(Y)) / D(X)` is given by a normal Hopf ideal. -/
+theorem isNormal_kerOfSurjective_inl :
+    (HopfIdeal.kerOfSurjective (inl hε hp) (inl_surjective hε hp)).IsNormal := by
+  refine (CommHopfAlgCat.isNormal_iff_quotientPointsSubgroup_normal (.of R _) _).mpr fun A ↦ ?_
+  rw [HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range]
+  exact normal_range_mapDomain_inl hε hp
 
 variable {hε hp}
-
-/-- Conjugation by a point of `(G × D(Y)) / D(X)` restricts to `G`. -/
-private theorem exists_comp_inl_eq (y : WithConv (centralPushout hε hp →ₐ[R] R)) :
-    ∃ f : H →ₐ[R] H, f.comp (inl hε hp).toAlgHom =
-      ((inl hε hp).comp (pointConjugationBialgEquiv y).toBialgHom).toAlgHom := by
-  obtain ⟨f, hf⟩ := exists_mapDomain_inl_eq_conj hε hp (AlgHom.mapValue (Algebra.ofId R H) y)
-    (toConv (AlgHom.id R H))
-  refine ⟨f.ofConv, toConv_injective ?_⟩
-  rw [BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp] at hf
-  exact hf.trans (toConv_comp_pointConjugationBialgEquiv _ y).symm
-
-/-- Conjugation by a point of `(G × D(Y)) / D(X)`, as an endomorphism of `G`. -/
-private def conjBialgHom (y : WithConv (centralPushout hε hp →ₐ[R] R)) : H →ₐc[R] H :=
-  (inl hε hp).ofCompOfSurjective (inl_surjective hε hp)
-    ((inl hε hp).comp (pointConjugationBialgEquiv y).toBialgHom) _
-    (exists_comp_inl_eq y).choose_spec
-
-private theorem conjBialgHom_comp_inl (y : WithConv (centralPushout hε hp →ₐ[R] R)) :
-    (conjBialgHom y).comp (inl hε hp) =
-      (inl hε hp).comp (pointConjugationBialgEquiv y).toBialgHom :=
-  BialgHom.ofCompOfSurjective_comp ..
-
-private theorem conjBialgHom_comp_conjBialgHom {y y' : WithConv (centralPushout hε hp →ₐ[R] R)}
-    (h : y * y' = 1) : (conjBialgHom y').comp (conjBialgHom y) = .id R H := by
-  refine BialgHom.coe_toAlgHom_injective <|
-    (AlgHom.cancel_right (f := (inl hε hp).toAlgHom) (inl_surjective hε hp)).mp ?_
-  have h' := congrArg BialgHom.toAlgHom <| calc
-    ((conjBialgHom y').comp (conjBialgHom y)).comp (inl hε hp) =
-        (inl hε hp).comp ((pointConjugationBialgEquiv y').toBialgHom.comp
-          (pointConjugationBialgEquiv y).toBialgHom) := by
-      rw [BialgHom.comp_assoc, conjBialgHom_comp_inl, ← BialgHom.comp_assoc, conjBialgHom_comp_inl,
-        BialgHom.comp_assoc]
-    _ = (BialgHom.id R H).comp (inl hε hp) := by
-      have : (pointConjugationBialgEquiv y').toBialgHom.comp
-          (pointConjugationBialgEquiv y).toBialgHom = .id R _ :=
-        BialgHom.ext fun q ↦ by
-          have hq := AlgHom.congr_fun (pointConjugationAlgHom_mul y y') q
-          rw [h, pointConjugationAlgHom_one, ← pointConjugationBialgEquiv_toAlgHom,
-            ← pointConjugationBialgEquiv_toAlgHom] at hq
-          exact hq.symm
-      rw [this, BialgHom.comp_id, BialgHom.id_comp]
-  exact h'
 
 /-- **Conjugation by a point of `(G × D(Y)) / D(X)` on the normal subgroup `G`**, as an
 automorphism of `G`. -/
 def conjugationBialgEquiv (y : WithConv (centralPushout hε hp →ₐ[R] R)) : H ≃ₐc[R] H :=
-  .ofBialgHom (conjBialgHom y) (conjBialgHom y⁻¹)
-    (conjBialgHom_comp_conjBialgHom (inv_mul_cancel y))
-    (conjBialgHom_comp_conjBialgHom (mul_inv_cancel y))
+  let e := HopfIdeal.kerLiftBialgEquiv (inl hε hp) (inl_surjective hε hp)
+  have hI := isNormal_kerOfSurjective_inl hε hp
+  e.symm.trans <| (HopfIdeal.quotientConjugationEquiv _ _ y <| le_antisymm (hI.le_conjugate y) <|
+    (HopfIdeal.conjugate_le_iff_le_conjugate_inv _ _ y).mpr (hI.le_conjugate y⁻¹)).trans e
 
 /-- On coordinate rings, conjugation on `G` is the restriction to `G` of conjugation on
 `(G × D(Y)) / D(X)`. -/
 theorem conjugationBialgEquiv_comp_inl (y : WithConv (centralPushout hε hp →ₐ[R] R)) :
     (conjugationBialgEquiv y).toBialgHom.comp (inl hε hp) =
       (inl hε hp).comp (pointConjugationBialgEquiv y).toBialgHom := by
-  rw [conjugationBialgEquiv, BialgEquiv.toBialgHom_ofBialgHom, conjBialgHom_comp_inl]
+  ext u
+  simp [conjugationBialgEquiv, ← pointConjugationBialgEquiv_toAlgHom]
 
 /-- **The image in `(G × D(Y)) / D(X)` of the conjugate of a point `g` of `G`** by a point `y` is
 `y g y⁻¹`. -/
@@ -155,13 +118,31 @@ theorem toBialgHom_conjugationBialgEquiv_mk (x : WithConv (H →ₐ[R] R) × (Y 
     eq_mul_inv_iff_mul_eq, ← map_mul, ← map_mul]
   exact congrArg _ (Prod.ext (inv_mul_cancel_right _ _) (MonoidHom.ext fun _ ↦ mul_comm _ _))
 
+/-- Conjugation by the unit is the identity. -/
+@[simp]
+theorem conjugationBialgEquiv_one :
+    conjugationBialgEquiv (1 : WithConv (centralPushout hε hp →ₐ[R] R)) = .refl R H :=
+  BialgEquiv.toBialgHom_injective <| (eq_conjugationBialgEquiv fun A _ _ g ↦ by
+    simp [-AlgHom.mapValue_apply]).symm
+
 /-- Conjugation by a product. The order is reversed on coordinate rings. -/
-theorem toBialgHom_conjugationBialgEquiv_mul (y y' : WithConv (centralPushout hε hp →ₐ[R] R)) :
-    (conjugationBialgEquiv (y * y')).toBialgHom =
-      (conjugationBialgEquiv y').toBialgHom.comp (conjugationBialgEquiv y).toBialgHom := by
-  refine (eq_conjugationBialgEquiv fun A _ _ g ↦ ?_).symm
-  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, mapDomain_inl_mapDomain_conjugationBialgEquiv,
-    mapDomain_inl_mapDomain_conjugationBialgEquiv, map_mul, mul_inv_rev]
+theorem conjugationBialgEquiv_mul (y y' : WithConv (centralPushout hε hp →ₐ[R] R)) :
+    conjugationBialgEquiv (y * y') =
+      (conjugationBialgEquiv y).trans (conjugationBialgEquiv y') := by
+  refine BialgEquiv.toBialgHom_injective (eq_conjugationBialgEquiv fun A _ _ g ↦ ?_).symm
+  rw [BialgEquiv.trans_toBialgHom, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    mapDomain_inl_mapDomain_conjugationBialgEquiv, mapDomain_inl_mapDomain_conjugationBialgEquiv,
+    map_mul, mul_inv_rev]
   simp only [mul_assoc]
+
+/-- The inverse of conjugation by `y` is conjugation by `y⁻¹`. -/
+@[simp]
+theorem conjugationBialgEquiv_symm (y : WithConv (centralPushout hε hp →ₐ[R] R)) :
+    (conjugationBialgEquiv y).symm = conjugationBialgEquiv y⁻¹ := by
+  ext a
+  have h := conjugationBialgEquiv_mul y⁻¹ y
+  rw [inv_mul_cancel, conjugationBialgEquiv_one] at h
+  refine EquivLike.injective (conjugationBialgEquiv y) ?_
+  rw [BialgEquiv.apply_symm_apply, ← BialgEquiv.trans_apply, ← h, BialgEquiv.refl_apply]
 
 end TauCeti.DiagonalizableGroup.CentralPushout

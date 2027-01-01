@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.RootsOfUnity
 public import TauCeti.RepresentationTheory.Langlands.LGroup.CGroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Splitting
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
+import TauCeti.Algebra.Group.Hom.Powers
 import TauCeti.Algebra.Group.Subgroup.SplitKernel
 import TauCeti.GroupTheory.SemidirectProduct
 
@@ -45,6 +46,9 @@ twisting element identifies the two groups in the work of Buzzard and Gee.
 * `TauCeti.Langlands.CGroup.splittingCoordinate_comp_map` and
   `TauCeti.Langlands.CGroup.isCentralPoint_splittingCoordinate`: it is natural in `G`, and it is
   central if the cocharacter is.
+* `TauCeti.Langlands.CGroup.splittingPoint_sq` and
+  `TauCeti.Langlands.CGroup.splittingPoint_ofConv_dCoordinate`: on points, this homomorphism sends
+  `z²` to `[(f z, z)]`, and it is a section of `[(g, z)] ↦ z²`.
 * `TauCeti.Langlands.CGroup.ofCocharacter_sq`: the section sends `z²` to `[(f z, z)]`.
 * `TauCeti.Langlands.CGroup.d_ofCocharacter`: it is a section of `d`.
 * `TauCeti.Langlands.CGroup.d_surjective` and
@@ -163,6 +167,8 @@ theorem splittingPoint_apply (u : Kˣ) : splittingPoint hε hf K u =
 
 variable {K} in
 /-- The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by `f` sends `z²` to the class of `(f z, z)`. -/
+-- The priority is `high` because otherwise the general simp lemma `map_pow` applies first.
+@[simp high]
 theorem splittingPoint_sq (z : Kˣ) :
     splittingPoint hε hf K (z ^ 2) = CentralPushout.mk hε (toMultiplicativeZMod_surjective 2)
       (Cocharacter.pointsHom K f z, zpowersMulHom Kˣ z) := by
@@ -176,14 +182,33 @@ theorem splittingPoint_sq (z : Kˣ) :
 variable {K} in
 /-- The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by `f` is compatible with a change of
 coefficients. -/
+-- The priority is `high` because otherwise the general simp lemma `AlgHom.mapValue_apply` applies
+-- first.
+@[simp high]
 theorem mapValue_splittingPoint {K' : Type*} [CommRing K'] [Algebra k K'] (φ : K →ₐ[k] K')
     (u : Kˣ) : AlgHom.mapValue φ (splittingPoint hε hf K u) =
       splittingPoint hε hf K' (Units.map (φ : K →* K') u) := by
-  have h : (Units.map (φ : K →* K')).comp (zpowersMulHom Kˣ u) =
-      zpowersMulHom K'ˣ (Units.map (φ : K →* K') u) := MonoidHom.ext_mint (by simp)
   rw [splittingPoint_apply, splittingPoint_apply, ← BialgHom.mapDomain_mapValue_apply,
     pointsMulEquiv_symm_apply, pointsMulEquiv_symm_apply, AlgHom.mapValue_apply, ofConv_toConv,
-    comp_point, h]
+    comp_point, MonoidHom.comp_zpowersMulHom]
+
+variable {K} in
+/-- The values over `K` of the homomorphism given by `f` at the units of the base ring. -/
+theorem mapValue_ofId_splittingPoint (u : kˣ) :
+    AlgHom.mapValue (Algebra.ofId k K) (splittingPoint hε hf k u) =
+      splittingPoint hε hf K (Units.map (algebraMap k K) u) := by
+  rw [mapValue_splittingPoint]
+  exact congrArg _ (Units.ext (by simp [Algebra.ofId_apply]))
+
+variable {K} in
+/-- The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by `f` is a section of `[(g, z)] ↦ z²` on points:
+its value at `u` lies in the fibre over `u`. -/
+@[simp]
+theorem splittingPoint_ofConv_dCoordinate (u : Kˣ) :
+    (splittingPoint hε hf K u).ofConv (dCoordinate hε) = u := by
+  rw [ofConv_dCoordinate, splittingPoint_apply, ← MonoidHom.comp_apply (BialgHom.mapDomain _),
+    ← BialgHom.mapDomain_comp, splittingCoordinate_comp_toDiagonalizable]
+  simp
 
 /-- **The homomorphism `Kˣ → ^CG` given by a cocharacter `f` of `G` that extends `μ₂ → G`.** It
 sends `z²` to `[(f z, z)]`, and it splits the homomorphism `d`. -/
@@ -216,9 +241,8 @@ theorem ofCocharacter_right (u : Kˣ) : (ofCocharacter hε σ hσ hf K u).right 
 /-- **The homomorphism given by `f` splits `d`.** -/
 @[simp]
 theorem d_ofCocharacter (u : Kˣ) : d hε σ hσ K (ofCocharacter hε σ hσ hf K u) = u := by
-  rw [d_apply, ofCocharacter_left, splittingPoint_apply, ← MonoidHom.comp_apply,
-    ← BialgHom.mapDomain_comp, splittingCoordinate_comp_toDiagonalizable]
-  simp
+  rw [← Units.val_inj, ← left_ofConv_dCoordinate, ofCocharacter_left,
+    splittingPoint_ofConv_dCoordinate]
 
 /-- The homomorphism given by `f` is continuous. -/
 theorem continuous_ofCocharacter [TopologicalSpace K] [IsTopologicalSemiring K]

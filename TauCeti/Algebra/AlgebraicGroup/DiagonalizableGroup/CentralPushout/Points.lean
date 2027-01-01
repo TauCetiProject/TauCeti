@@ -35,6 +35,8 @@ which points are classes, and the kernel of the homomorphism to `D(Z)` given by 
   `(g, χ)` is the image of a point of `D(X)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.range_mapDomain_inl`: `G(A)` is the kernel of the
   homomorphism from the points of the quotient to `D(Z)(A)`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.normal_range_mapDomain_inl`: `G(A)` is a normal
+  subgroup of the points of the quotient.
 * `TauCeti.DiagonalizableGroup.CentralPushout.exists_mk_eq_iff`: a point of the quotient is a class
   `[(g, χ)]` exactly when its image in `D(Z)(A)` lifts to `D(Y)(A)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.mapValue_mk`: classes are natural in the value
@@ -232,6 +234,12 @@ theorem range_mapDomain_inl (hjp : p.ker ≤ j.range) :
   refine le_antisymm ?_ fun q hq ↦ exists_mapDomain_inl_eq hε hp hj hjp hq
   rintro _ ⟨g, rfl⟩
   rw [MonoidHom.mem_ker, mapDomain_inl, mapDomain_toDiagonalizable_mk, MonoidHom.one_comp, map_one]
+
+/-- **`G(A)` is a normal subgroup of the points of `(G × D(Y)) / D(X)`.** -/
+theorem normal_range_mapDomain_inl : (BialgHom.mapDomain (A := A) (inl hε hp)).range.Normal := by
+  have hj : p.comp p.ker.subtype = 1 := MonoidHom.ext fun y ↦ y.property
+  rw [range_mapDomain_inl hε hp hj (by rw [Subgroup.range_subtype])]
+  infer_instance
 
 /-- A point of `(G × D(Y)) / D(X)` is the class of a pair `(g, χ)` exactly when its image in `D(Z)`
 lifts to `D(Y)`, if `Z → Y → X` is exact. -/

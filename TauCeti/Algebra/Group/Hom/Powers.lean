@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.GroupTheory.Congruence.Hom
@@ -31,6 +32,10 @@ If `f : G →* H` is injective, `H` is commutative and `H / f(G)` has exponent d
 `e`-th power map of `H` factors through `f`. So up to a multiple a homomorphism out of `G` extends
 to `H`.
 
+A homomorphism `f` sends the powers of `x` to the powers of `f x`. In terms of the isomorphism
+`zpowersMulHom` between a commutative group and the homomorphisms to it from `ℤ`, this is a
+naturality statement.
+
 ## Main results
 
 * `MonoidHom.injective_pow_of_infinite_range`: the powers of a character with infinite range are
@@ -43,6 +48,7 @@ to `H`.
   it does so for every element.
 * `MonoidHom.exists_apply_eq_pow_of_injective`: the `e`-th power map factors through an injective
   homomorphism whose range contains all `e`-th powers.
+* `MonoidHom.comp_zpowersMulHom`: `zpowersMulHom` is natural.
 -/
 
 public section
@@ -117,5 +123,11 @@ theorem exists_apply_eq_pow_of_injective {G H : Type*} [Group G] [CommGroup H] {
   let g : H →* G := (ofInjective hf).symm.toMonoidHom.comp ((powMonoidHom e).codRestrict f.range he)
   have hg (y : H) : f (g y) = y ^ e := apply_ofInjective_symm hf ⟨y ^ e, he y⟩
   exact ⟨g, hg, fun x ↦ hf <| by rw [hg, map_pow]⟩
+
+/-- The composite of `n ↦ x ^ n` with a homomorphism `f` of commutative groups is `n ↦ f x ^ n`. -/
+@[simp]
+theorem comp_zpowersMulHom {G H : Type*} [CommGroup G] [CommGroup H] (f : G →* H) (x : G) :
+    f.comp (zpowersMulHom G x) = zpowersMulHom H (f x) :=
+  ext_mint (by simp)
 
 end MonoidHom

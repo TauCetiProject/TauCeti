@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.FixedSubmodule.Multiplicative
 public import TauCeti.RepresentationTheory.Langlands.LGroup.CGroup.TorusRestriction
 public import TauCeti.RepresentationTheory.Langlands.WeylTwist
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
@@ -27,9 +28,10 @@ under twisted conjugation to the twisted Weyl invariants. Here `λ` is the split
 `Σ`. We assume that the elements of the fixed Weyl group come from rational points of `G` that are
 fixed by `τ`.
 
-If `z² = q`, then this map is the ordinary restriction of twisted class functions from `G` to the
-torus, multiplied by `z ^ ⟨Σ, μ⟩` on the character `μ`. This is the classical normalization, which
-depends on `z`.
+If `z² = q`, then `g ↦ p([(g, z)])` is a twisted class function on `G`, and its ordinary restriction
+to the torus is the classical normalization. Both depend on `z`. The map above is obtained from the
+classical one by the twist that multiplies the coefficient of the character `μ` by `z ^ ⟨Σ, μ⟩`. The
+twist cancels the dependence on `z`.
 
 ## Main definitions
 
@@ -48,6 +50,8 @@ depends on `z`.
 
 * D. Treumann, A. Venkatesh, *Functoriality, Smith theory, and the Brauer homomorphism*, Annals of
   Mathematics 183 (2016), §7.
+* D. Treumann, A. Venkatesh, *Functoriality, Smith theory, and the Brauer homomorphism*, preprint
+  version, arXiv:1407.2346v1, §§7.8–7.9 and Theorem 7.9, for the formulation with the C-group.
 * K. Buzzard, T. Gee, *The conjectural connections between automorphic representations and Galois
   representations*, §5.3.
 -/
@@ -76,101 +80,69 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] [Finite ι] {P : Roo
     s.coweightMap.toAddMonoidHom.toMultiplicative).comp π)
   (hW : ∀ w : P.fixedWeylGroup s, P.weylCoweightAction w ∈ weylGroupOfFixedPoints τ π)
 
-/-- The subgroup of `N` fixed by `s`, as a subgroup and as a submodule. -/
-private def fixedCoweightsEquiv (s : P.Aut) :
-    fixedSubgroup s.coweightMap.toAddMonoidHom.toMultiplicative ≃*
-      Multiplicative (LinearMap.fixedSubmodule s.coweightMap) where
-  toFun x := .ofAdd ⟨(x : Multiplicative N).toAdd,
-    LinearMap.mem_fixedSubmodule_iff.mpr (congrArg Multiplicative.toAdd x.property)⟩
-  invFun μ := ⟨.ofAdd (μ.toAdd : N),
-    congrArg Multiplicative.ofAdd (LinearMap.mem_fixedSubmodule_iff.mp μ.toAdd.property)⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-
-omit [Finite ι] in
-private theorem coe_fixedCoweightsEquiv_symm
-    (μ : Multiplicative (LinearMap.fixedSubmodule s.coweightMap)) :
-    ((fixedCoweightsEquiv s).symm μ : Multiplicative N) = P.fixedCoweightsSubtype s μ :=
-  (P.fixedCoweightsSubtype_apply s μ).symm
-
-/-- For `w` in the Weyl group, `⟨Σ, w x⟩ - ⟨Σ, x⟩` is twice the value at `x` of a cocharacter. -/
-private theorem exists_comp_weylCoweightAction_eq (b : P.Base) (w : P.weylGroup) :
-    ∃ δ : Multiplicative N →* Multiplicative ℤ,
-      (P.toLinearMap (twoWeylVector P b)).toAddMonoidHom.toMultiplicative.comp
-          (P.weylCoweightAction w).toMonoidHom =
-        δ ^ 2 * (P.toLinearMap (twoWeylVector P b)).toAddMonoidHom.toMultiplicative := by
-  refine ⟨(P.toLinearMap (-latticeDotAction P b w 0)).toAddMonoidHom.toMultiplicative.comp
-    (P.weylCoweightAction w).toMonoidHom, MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective ?_⟩
-  have h := two_mul_toLinearMap_latticeDotAction_zero P b w (P.weylCoweightAction w x).toAdd
-  have hw : P.toLinearMap (w • twoWeylVector P b) (P.weylCoweightAction w x).toAdd =
-      P.toLinearMap (twoWeylVector P b) x.toAdd := by
-    simpa using P.toLinearMap_smul_weylGroupFlipEquiv_smul w (twoWeylVector P b) x.toAdd
-  rw [hw] at h
-  simp only [MonoidHom.comp_apply, _root_.mul_apply, _root_.pow_apply, toAdd_mul, toAdd_pow,
-    MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, AddMonoidHom.toMultiplicative_apply_apply,
-    toAdd_ofAdd, LinearMap.toAddMonoidHom_coe, map_neg, LinearMap.neg_apply]
-  lia
-
 include hW in
-private theorem domCongr_torusRestrict_mem (q : kˣ) (p : fibreClassFunctions hε q τ) :
-    MonoidAlgebra.domCongr k k (fixedCoweightsEquiv s) (torusRestrict hε hψ hτ q p) ∈
+private theorem domCongr_torusRestrict_mem (q : kˣ) (p : fiberClassFunctions hε q τ) :
+    MonoidAlgebra.domCongr k k s.coweightMap.fixedSubgroupEquivFixedSubmodule
+        (torusRestrict hε hψ hτ q p) ∈
       (P.fixedWeylTwist s b q).monoidAlgebraInvariants := by
   refine (P.mem_monoidAlgebraInvariants_fixedWeylTwist_iff s b q).mpr fun w μ ↦ ?_
   obtain ⟨n, hnτ, hn⟩ := mem_weylGroupOfFixedPoints_iff_exists_conjugatesBy.mp (hW w)
-  obtain ⟨δ, hδ⟩ := exists_comp_weylCoweightAction_eq b (w : P.weylGroup)
+  obtain ⟨δ, hδ⟩ := P.exists_twoWeylVector_comp_weylCoweightAction_eq b (w : P.weylGroup)
+  let e := s.coweightMap.fixedSubgroupEquivFixedSubmodule
   have hδμ : P.toLinearMap (twoWeylVector P b) (P.fixedWeylCoweightAction s w μ).toAdd =
-      2 * (δ (P.fixedCoweightsSubtype s μ)).toAdd +
-        P.toLinearMap (twoWeylVector P b) μ.toAdd := by
-    simpa using congrArg Multiplicative.toAdd (DFunLike.congr_fun hδ (P.fixedCoweightsSubtype s μ))
-  rw [MonoidAlgebra.coeff_domCongr, MonoidAlgebra.coeff_domCongr,
-    coeff_torusRestrict_of_eq hε hψ hτ q hn hnτ (P.weylCoweightAction w).injective hδ
-      (x := (fixedCoweightsEquiv s).symm μ)
-      (by rw [coe_fixedCoweightsEquiv_symm, coe_fixedCoweightsEquiv_symm]
-          exact (P.fixedCoweightsSubtype_fixedWeylCoweightAction s w μ).symm) p,
-    coe_fixedCoweightsEquiv_symm, hδμ, add_sub_cancel_right, Int.mul_ediv_cancel_left _ two_ne_zero]
+      2 * (δ (e.symm μ : Multiplicative N)).toAdd + P.toLinearMap (twoWeylVector P b) μ.toAdd := by
+    simpa [e] using
+      congrArg Multiplicative.toAdd (DFunLike.congr_fun hδ (e.symm μ : Multiplicative N))
+  have h := algebraMap_coeff_torusRestrict_of_eq hε hψ hτ q hn hnτ
+    (P.weylCoweightAction w).injective hδ (x := e.symm μ)
+    (y := e.symm (P.fixedWeylCoweightAction s w μ)) (by simp [e]) p
+  rw [Algebra.algebraMap_self, RingHom.id_apply, RingHom.id_apply] at h
+  rw [MonoidAlgebra.coeff_domCongr, MonoidAlgebra.coeff_domCongr, h, hδμ, add_sub_cancel_right,
+    Int.mul_ediv_cancel_left _ two_ne_zero]
 
 /-- **Restriction of invariant functions on the fibre `d = q` of the C-group to the dual torus**, as
 an algebra map to the invariants of the twisted action of the fixed Weyl group. It sends `p` to
 `t ↦ p(t λ(q))`, where `λ` is the splitting of `d` given by the sum of the positive roots, and does
 not use a square root of `q`. -/
 def satakeRestrict (q : kˣ) :
-    fibreClassFunctions hε q τ →ₐ[k] (P.fixedWeylTwist s b q).monoidAlgebraInvariants :=
-  ((MonoidAlgebra.domCongr k k (fixedCoweightsEquiv s)).toAlgHom.comp
-    (torusRestrict hε hψ hτ q)).codRestrict _ (domCongr_torusRestrict_mem hε hψ hτ hW q)
+    fiberClassFunctions hε q τ →ₐ[k] (P.fixedWeylTwist s b q).monoidAlgebraInvariants :=
+  ((MonoidAlgebra.domCongr k k s.coweightMap.fixedSubgroupEquivFixedSubmodule).toAlgHom.comp
+    (torusRestrict hε hψ hτ q)).codRestrict _ fun p ↦ by
+      rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+      exact domCongr_torusRestrict_mem hε hψ hτ hW q p
 
-private theorem coe_satakeRestrict (q : kˣ) (p : fibreClassFunctions hε q τ) :
+/-- The function `satakeRestrict p` is `torusRestrict p`, with the characters fixed by `s` viewed as
+elements of the fixed submodule of `N`. -/
+@[simp]
+theorem coe_satakeRestrict (q : kˣ) (p : fiberClassFunctions hε q τ) :
     (satakeRestrict hε hψ hτ hW q p : MonoidAlgebra k _) =
-      MonoidAlgebra.domCongr k k (fixedCoweightsEquiv s) (torusRestrict hε hψ hτ q p) :=
-  (rfl)
+      MonoidAlgebra.domCongr k k s.coweightMap.fixedSubgroupEquivFixedSubmodule
+        (torusRestrict hε hψ hτ q p) := by
+  simp [satakeRestrict]
 
 /-- As functions on the dual torus, `satakeRestrict p` and `torusRestrict p` are equal. -/
-theorem mapDomain_satakeRestrict (q : kˣ) (p : fibreClassFunctions hε q τ) :
+theorem mapDomain_satakeRestrict (q : kˣ) (p : fiberClassFunctions hε q τ) :
     MonoidAlgebra.mapDomain (P.fixedCoweightsSubtype s) (satakeRestrict hε hψ hτ hW q p) =
       MonoidAlgebra.mapDomain Subtype.val (torusRestrict hε hψ hτ q p) := by
   rw [coe_satakeRestrict, MonoidAlgebra.domCongr_eq_mapDomainRingHom,
     MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.mapDomain_mapDomain]
-  refine congrArg (MonoidAlgebra.mapDomain · _) (funext fun x ↦ ?_)
-  rw [Function.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    ← coe_fixedCoweightsEquiv_symm, MulEquiv.symm_apply_apply]
+  exact congrArg (MonoidAlgebra.mapDomain · _) (funext fun x ↦ by simp)
 
 /-- The restriction `satakeRestrict` is injective exactly when `torusRestrict` is. -/
 theorem satakeRestrict_injective_iff {q : kˣ} :
     Function.Injective (satakeRestrict hε hψ hτ hW q) ↔
       Function.Injective (torusRestrict hε hψ hτ q) := by
-  have h : Subtype.val ∘ satakeRestrict hε hψ hτ hW q =
-      MonoidAlgebra.domCongr k k (fixedCoweightsEquiv s) ∘ torusRestrict hε hψ hτ q :=
-    funext (coe_satakeRestrict hε hψ hτ hW q)
-  rw [← Subtype.val_injective.of_comp_iff, h, EquivLike.comp_injective]
+  rw [satakeRestrict, AlgHom.injective_codRestrict, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom,
+    EquivLike.comp_injective]
 
 /-- **The value of `satakeRestrict p` at a point `t` of the dual torus** is `p(t λ(q))`. -/
 theorem point_satakeRestrict {A : Type w} [CommRing A] [Algebra k A] (q : kˣ)
-    (χ : Multiplicative N →* Aˣ) (p : fibreClassFunctions hε q τ) :
+    (χ : Multiplicative N →* Aˣ) (p : fiberClassFunctions hε q τ) :
     point (χ.comp (P.fixedCoweightsSubtype s))
         (satakeRestrict hε hψ hτ hW q p : MonoidAlgebra k _) =
-      evalFibre (mapDomain (CentralPushout.inl hε _) (mapDomain π (toConv (point χ))) *
+      evalFiber (mapDomain (CentralPushout.inl hε _) (mapDomain π (toConv (point χ))) *
           splittingPoint hε hψ A (Units.map (algebraMap k A) q))
-        (by simp) (p : FibreRing hε q) := by
+        (by simp) (p : FiberRing hε q) := by
   have h {Y : Type _} [Group Y] (f : Y →* Multiplicative N) (a : MonoidAlgebra k Y) :
       point (χ.comp f) a = point χ (MonoidAlgebra.mapDomain f a) := by
     have h : point (χ.comp f) = (point χ).comp (MonoidAlgebra.mapDomainAlgHom k k f) := by
@@ -182,10 +154,10 @@ theorem point_satakeRestrict {A : Type w} [CommRing A] [Algebra k A] (q : kˣ)
 restriction to the dual torus of the twisted class function `g ↦ p([(g, z)])` on `G`, twisted by the
 character `μ ↦ z ^ ⟨Σ, μ⟩`. -/
 theorem mapDomain_satakeRestrict_eq_charTwist {q z : kˣ} (hz : z ^ 2 = q)
-    (p : fibreClassFunctions hε q τ) :
+    (p : fiberClassFunctions hε q τ) :
     MonoidAlgebra.mapDomain (P.fixedCoweightsSubtype s) (satakeRestrict hε hψ hτ hW q p) =
       MonoidAlgebra.charTwist (P.flip.cocharacterHom (twoWeylVector P b) z)
-        (π (fibreClassFunctionsEquivOfSq hε hz τ p : H)) := by
+        (π (fiberClassFunctionsEquivOfSq hε hz τ p : H)) := by
   rw [mapDomain_satakeRestrict, mapDomain_torusRestrict_eq_charTwist hε hψ hτ q hz]
   congr 2
   exact MonoidHom.ext fun x ↦ by simp
