@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.HomogeneousPolynomial
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProductResolution
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.HomogeneousPolynomial.TensorGenerator
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.PolynomialPresentation
+import TauCeti.Algebra.CharP.Interval
 import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 import TauCeti.RingTheory.LocalProperties.Fiber.Splitting
 
@@ -97,7 +98,7 @@ theorem containsEnoughFreeComodules_of_dual_homogeneousComodule
     fun P hP ↦ ?_
   obtain ⟨N, hN⟩ := exists_le_range_coalgHomDesc_homogeneousCoalgHom R n hP
   obtain ⟨r, hr⟩ := exists_leftInverse_coalgHomDesc_homogeneousCoalgHom R
-    (natCast_window_injective n N)
+    (CharP.natCast_window_injective (ZMod n) n N)
   refine ⟨_, _, _, _, inferInstance, inferInstance, _, r, hr, hN, 𝒲.prop_of_iso
     (dualCorestrictPiIso _).symm <| 𝒲.prop_of_isLimit_fan (biproduct.isLimit _) fun d ↦ ?_⟩
   -- By definition, `FGComoduleCat.corestrict` keeps the module and changes the coaction to
