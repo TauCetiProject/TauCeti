@@ -247,8 +247,9 @@ theorem spaYAdicFrobenius_hom (h : (spaYPresheaf P ϖ).IsSheaf) :
 @[simp]
 theorem quotientAdicHom_hom (h : (spaYPresheaf P ϖ).IsSheaf) :
     (quotientAdicHom P hI h).hom = quotientPreAdicHom P hI h :=
-  PreAdicSpace.Hom.ext' ((PreAdicSpace.toCyclicQuotient_toHom (isColimitQuotientPresheafedCofork P hI)
-    h (nonwanderingSet_spaYFrobenius_base P hI)).trans (quotientPreAdicHom_toHom h).symm)
+  PreAdicSpace.Hom.ext' ((PreAdicSpace.toCyclicQuotient_toHom
+    (isColimitQuotientPresheafedCofork P hI) h (nonwanderingSet_spaYFrobenius_base P hI)).trans
+      (quotientPreAdicHom_toHom h).symm)
 
 /-- **The projection to `𝒳` is Frobenius-invariant** as a morphism of adic spaces. -/
 @[reassoc (attr := simp)]
