@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
-import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 
@@ -171,8 +170,9 @@ theorem corestrict (hU : IsIntegralTensorGenerator U) {D : Type y} [Semiring D] 
     · rw [Bialgebra.TensorProduct.map_toCoalgHom]
       exact (tensorThickHull _).prop_of_iso
         ((corestrictCompBaseChangeIso A e.symm.toBialgHom.toCoalgHom).symm.app _ ≪≫
-          (FGComoduleCat.baseChange R C A).mapIso ((e.toBialgHom.toCoalgHom.corestrictCompIsoOfCompEqId
-            e.symm.toBialgHom.toCoalgHom (congrArg BialgHom.toCoalgHom e.symm_comp)).app U))
+          (FGComoduleCat.baseChange R C A).mapIso
+            ((e.toBialgHom.toCoalgHom.corestrictCompIsoOfCompEqId e.symm.toBialgHom.toCoalgHom
+              (congrArg BialgHom.toCoalgHom e.symm_comp)).app U))
         (tensorThickHull_self _)
 
 /-- **Resolutions over the base ring.** If `U` is an integral tensor generator, then every finite
@@ -184,24 +184,10 @@ theorem exists_isLeftResolution_self (hU : IsIntegralTensorGenerator U)
       (∀ n, tensorThickHull U (K.X n)) ∧ ∃ E : Submodule R C, E.FG ∧
         ∀ n, Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := K.X n) ≤ E := by
   let l := Bialgebra.TensorProduct.lid R C
-  let := Comodule.baseChange (R := R) (H := C) (M := U) R
-  have h : TensorProduct.map (TensorProduct.lid R U).toLinearMap .id ∘ₗ
-      Comodule.coact (R := R) (C := R ⊗[R] C) (M := R ⊗[R] U) = (TensorProduct.map .id
-        l.symm.toBialgHom.toCoalgHom.toLinearMap ∘ₗ Comodule.coact) ∘ₗ
-          (TensorProduct.lid R U).toLinearMap := by
-    refine TensorProduct.ext' fun r m ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, map_smul,
-      Comodule.baseChange_coact, Comodule.baseChangeCoact_tmul]
-    induction Comodule.coact (R := R) (C := C) m using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, smul_add, hx, hy]
-    | tmul n c => simp [l, TensorProduct.smul_tmul']
-  -- By definition, `h` says that `R ⊗ U`, as a comodule over `R ⊗ C`, is `U`.
-  let e : (FGComoduleCat.baseChange R C R).obj U ≅
-      (FGComoduleCat.corestrict l.symm.toBialgHom.toCoalgHom).obj U :=
-    isoOfLinearEquiv (TensorProduct.lid R U) h
+  -- By definition, `l` is as a morphism of coalgebras the isomorphism in `baseChangeSelfIso`.
   exact BialgHom.exists_isLeftResolution_of_comp_eq_id l.symm.toBialgHom l.toBialgHom l.comp_symm
-    (hU.exists_isLeftResolution_of_tensorThickHull R
-      ((tensorThickHull _).prop_of_iso e.symm (tensorThickHull_self _))) V hV
+    (hU.exists_isLeftResolution_of_tensorThickHull R ((tensorThickHull _).prop_of_iso
+      ((baseChangeSelfIso R C).symm.app U) (tensorThickHull_self _))) V hV
 
 /-- **Integral tensor generators and change of coefficients.** The scalar extension to `A` of an
 integral tensor generator over `R` is an integral tensor generator over `A`. -/
@@ -215,29 +201,9 @@ theorem baseChange (hU : IsIntegralTensorGenerator U) (A : Type u) [CommRing A] 
     let := Algebra.compHom A' (algebraMap R A)
     have : IsScalarTower R A A' := .of_algebraMap_eq' rfl
     let t := TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R A C A'
-    let := Comodule.baseChange (R := R) (H := C) (M := U) A
-    let := Comodule.baseChange (R := R) (H := C) (M := U) A'
-    let := Comodule.baseChange (R := A) (H := A ⊗[R] C) (M := A ⊗[R] U) A'
-    let c := (TensorProduct.AlgebraTensorModule.cancelBaseChange R A A' A' U).symm
-    have h : TensorProduct.map c.toLinearMap .id ∘ₗ
-        Comodule.coact (R := A') (C := A' ⊗[R] C) (M := A' ⊗[R] U) =
-        (TensorProduct.map .id t.toBialgHom.toCoalgHom.toLinearMap ∘ₗ
-          Comodule.coact (R := A') (C := A' ⊗[A] (A ⊗[R] C))) ∘ₗ c.toLinearMap := by
-      refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, c,
-        TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
-        Comodule.baseChangeCoact_tmul, Comodule.baseChange_coact]
-      induction Comodule.coact (R := R) (C := C) m using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-      | tmul n c => simp [t]
-    -- By definition, `h` says that the comodules `A' ⊗ U` and `A' ⊗ (A ⊗ U)` over `A' ⊗ C` agree.
-    let e : (FGComoduleCat.baseChange R C A').obj U ≅
-        (FGComoduleCat.corestrict t.toBialgHom.toCoalgHom).obj
-          ((FGComoduleCat.baseChange A (A ⊗[R] C) A').obj ((FGComoduleCat.baseChange R C A).obj U)) :=
-      isoOfLinearEquiv c h
     exact BialgHom.exists_isLeftResolution_of_comp_eq_id t.toBialgHom t.symm.toBialgHom t.symm_comp
-      (hU.exists_isLeftResolution_of_tensorThickHull A'
-        ((tensorThickHull _).prop_of_iso e.symm (tensorThickHull_self _)))
+      (hU.exists_isLeftResolution_of_tensorThickHull A' ((tensorThickHull _).prop_of_iso
+        ((baseChangeTowerIso R C A A').symm.app U) (tensorThickHull_self _)))
 
 end IsIntegralTensorGenerator
 
