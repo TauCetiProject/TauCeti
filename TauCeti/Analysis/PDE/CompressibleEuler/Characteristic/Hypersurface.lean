@@ -90,6 +90,12 @@ theorem characteristicWedge_eq_sdiff :
   ext p
   simp only [mem_characteristicWedge, Set.mem_sdiff, mem_ofPred_eq, not_and, not_lt]
 
+/-- The wedge is closed if the region `W` is open and `φ` is continuous on it. -/
+theorem isClosed_characteristicWedge [TopologicalSpace E] (hW : IsOpen W) (hφ : ContinuousOn φ W) :
+    IsClosed (characteristicWedge t₀ W φ) := by
+  rw [characteristicWedge_eq_sdiff]
+  exact (isClosed_le continuous_const continuous_fst).sdiff (hφ.isOpen_inter_preimage hW isOpen_Iio)
+
 /-- The hypersurface lies in the wedge. -/
 theorem characteristicHypersurface_subset_characteristicWedge :
     characteristicHypersurface t₀ W φ ⊆ characteristicWedge t₀ W φ :=
