@@ -7,9 +7,9 @@ module
 
 public import Mathlib.RingTheory.Discriminant
 public import TauCeti.RingTheory.FittingIdeal.Degree
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 import TauCeti.RingTheory.Discriminant.Regular
 import TauCeti.RingTheory.FittingIdeal.Determinant
-import Mathlib.RingTheory.Extension.Cotangent.Basic
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import TauCeti.RingTheory.Kaehler.Section
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.FittingIdeal
@@ -32,9 +32,12 @@ differentials `ω_G`:
 `(disc H) = Fitt₀(ω_G) ^ n`.
 
 Over the ring of integers of a valued field this says that the discriminant of `G` has valuation
-`n · deg G`, for Fargues's degree `deg G` (`AddValuation.groupSchemeDegree`). It is how Fargues
-compares the degrees of two groups related by a generic isomorphism: the discriminants of two
-lattices in the same algebra differ by the square of the index of one in the other.
+`n · deg ω_G`, where `deg ω_G` is the degree `v.fittingDegree (CotangentSpace R H)`, the valuation
+of `Fitt₀(ω_G)`; this is Fargues's degree of `G`. It is how Fargues compares the degrees of two
+groups related by a generic isomorphism: the discriminants of two lattices in the same algebra
+differ by the square of the index of one in the other. In terms of Hopf algebras, an injective
+algebra map `f : H' → H` between two such Hopf algebras of the same rank `n` gives
+`n · deg ω' = n · deg ω + 2 · deg (H ⧸ f(H'))`.
 
 The proof uses integrals and cointegrals. For a left integral `t` and a right cointegral `φ`, the
 trace form is `ε(t) / φ(t)` times the Frobenius form `(a, b) ↦ φ(a b)`
@@ -49,6 +52,11 @@ the zeroth Fitting ideals of the augmentation ideals of `H` and of its Cartier d
 
 * `TauCeti.Bialgebra.span_discr_eq_fittingIdeal_cotangentSpace_pow`:
   `(disc H) = Fitt₀(ω_G) ^ n` for a basis of `H` with `n` elements.
+* `AddValuation.apply_discr_eq_card_nsmul_fittingDegree_cotangentSpace`: over a Bézout ring,
+  `v(disc H) = n • deg ω_G`.
+* `AddValuation.finrank_nsmul_fittingDegree_cotangentSpace_eq_add`: over a Bézout ring,
+  `n • deg ω' = n • deg ω + 2 • deg (H ⧸ f(H'))` for an injective algebra map `f : H' → H` between
+  Hopf algebras of the same rank `n`.
 
 ## References
 
@@ -68,68 +76,50 @@ namespace TauCeti.Bialgebra
 variable {R H : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The endomorphism of `H` whose matrix in the basis `b` is the Gram matrix `(ψ (b i * b j))` of
-the bilinear form `(x, y) ↦ ψ (x * y)`. -/
-private noncomputable def gramEnd (b : Module.Basis ι R H) (ψ : Module.Dual R H) : H →ₗ[R] H :=
-  b.toDualEquiv.symm.toLinearMap ∘ₗ (LinearMap.mul R H).compr₂ ψ
-
-private theorem repr_gramEnd (b : Module.Basis ι R H) (ψ : Module.Dual R H) (x : H) (i : ι) :
-    b.repr (gramEnd b ψ x) i = ψ (x * b i) := by
-  rw [← b.toDual_apply_left, gramEnd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    ← b.toDualEquiv_apply, LinearEquiv.apply_symm_apply, LinearMap.compr₂_apply,
-    LinearMap.mul_apply']
-
-private theorem gramEnd_smul (b : Module.Basis ι R H) (c : R) (ψ : Module.Dual R H) :
-    gramEnd b (c • ψ) = c • gramEnd b ψ := by
-  ext x
-  refine b.repr.injective (Finsupp.ext fun i ↦ ?_)
-  simp [repr_gramEnd]
-
-/-- The Gram endomorphism of the trace form has the discriminant as determinant. -/
-private theorem det_gramEnd_trace (b : Module.Basis ι R H) :
-    (gramEnd b (Algebra.trace R H)).det = Algebra.discr R b := by
-  rw [← LinearMap.det_toMatrix b, Algebra.discr_def, ← Matrix.det_transpose]
-  congr 1
-  ext i j
-  rw [Matrix.transpose_apply, LinearMap.toMatrix_apply, repr_gramEnd, Algebra.traceMatrix_apply,
-    Algebra.traceForm_apply]
-
 /-- For a right cointegral `φ` and a left integral `t`, the Gram determinant of the Frobenius form
-`(x, y) ↦ φ (x * y)` divides `φ(t) ^ rank H`: by the dual basis formula `∑ φ(x t₁) S(t₂) = φ(t) x`,
-the Gram endomorphism has a left inverse up to the scalar `φ(t)`. -/
-private theorem exists_mul_det_gramEnd_eq_pow {φ : Module.Dual R H} (hφ : IsRightCointegral φ)
+`(x, y) ↦ φ (x * y)` divides `φ(t) ^ n`, with `n` the rank of `H`: by the dual basis formula
+`∑ φ(x t₁) S(t₂) = φ(t) x`, the Gram matrix has a right inverse up to the scalar `φ(t)`. -/
+private theorem exists_mul_gramDet_eq_pow {φ : Module.Dual R H} (hφ : IsRightCointegral φ)
     {t : H} (ht : t ∈ leftIntegral R H) (b : Module.Basis ι R H) :
-    ∃ c : R, c * (gramEnd b φ).det = φ t ^ Module.finrank R H := by
-  classical
+    ∃ c : R, c * LinearMap.BilinForm.gramDet ((LinearMap.mul R H).compr₂ φ) b =
+      φ t ^ Fintype.card ι := by
   have := Module.Free.of_basis b
   have := Module.Finite.of_basis b
   let r := ℛ R t
-  let e : H →ₗ[R] H := ∑ k ∈ r.index,
-    (b.toDual.flip (r.left k)).smulRight (HopfAlgebra.antipode R (r.right k))
-  refine ⟨e.det, ?_⟩
-  have he : e ∘ₗ gramEnd b φ = φ t • LinearMap.id := by
-    ext x
-    rw [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
-      ← hφ.sum_apply_mul_smul_antipode ht r x, LinearMap.sum_apply]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [LinearMap.smulRight_apply, LinearMap.flip_apply, ← b.toDualEquiv_apply, gramEnd,
-      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-      LinearMap.compr₂_apply, LinearMap.mul_apply']
-  rw [← LinearMap.det_comp, he, LinearMap.det_smul, LinearMap.det_id, mul_one]
+  -- The matrix of `∑ t₁ ⊗ S(t₂)` in the basis `b`.
+  let N : Matrix ι ι R := .of fun j k ↦
+    ∑ l ∈ r.index, b.repr (r.left l) j * b.repr (HopfAlgebra.antipode R (r.right l)) k
+  refine ⟨N.det, ?_⟩
+  rw [LinearMap.BilinForm.gramDet_def, mul_comm, ← Matrix.det_mul, ← mul_one (φ t ^ _),
+    ← Matrix.det_one (n := ι), ← Matrix.det_smul]
+  congr 1
+  ext i k
+  have hleft (l) : ∑ j, φ (b i * b j) * b.repr (r.left l) j = φ (b i * r.left l) := by
+    conv_rhs => rw [← b.sum_repr (r.left l)]
+    simp only [Finset.mul_sum, map_sum, mul_smul_comm, map_smul, smul_eq_mul,
+      mul_comm (b.repr _ _)]
+  have h := congrArg (b.coord k) (hφ.sum_apply_mul_smul_antipode ht r (b i))
+  simp only [map_sum, map_smul, smul_eq_mul] at h
+  simp only [b.coord_apply, ← hleft, Finset.sum_mul, b.repr_self, Finsupp.single_apply] at h
+  simp only [N, Matrix.mul_apply, Matrix.of_apply, LinearMap.compr₂_apply, LinearMap.mul_apply',
+    Finset.mul_sum, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply, ← mul_assoc]
+  rw [Finset.sum_comm, h]
+  simp only [eq_comm (a := k)]
 
 /-- For a right cointegral `φ` and a left integral `t`,
-`φ(t) ^ n disc(b) = ε(t) ^ n det(φ(b i b j))`, with `n` the rank of `H`. -/
+`φ(t) ^ n disc(b) = ε(t) ^ n det(φ(b i b j))`, with `n` the number of elements of `b`. -/
 private theorem pow_mul_discr_eq {φ : Module.Dual R H} (hφ : IsRightCointegral φ) {t : H}
     (ht : t ∈ leftIntegral R H) (b : Module.Basis ι R H) :
-    φ t ^ Module.finrank R H * Algebra.discr R b =
-      counit (R := R) t ^ Module.finrank R H * (gramEnd b φ).det := by
+    φ t ^ Fintype.card ι * Algebra.discr R b =
+      counit (R := R) t ^ Fintype.card ι *
+        LinearMap.BilinForm.gramDet ((LinearMap.mul R H).compr₂ φ) b := by
   have := Module.Free.of_basis b
   have := Module.Finite.of_basis b
-  have h : φ t • Algebra.trace R H = counit (R := R) t • φ := by
-    ext a
-    simpa using hφ.apply_mul_trace ht a
-  rw [← det_gramEnd_trace, ← LinearMap.det_smul, ← LinearMap.det_smul, ← gramEnd_smul,
-    ← gramEnd_smul, h]
+  have h : φ t • Algebra.traceForm R H = counit (R := R) t • (LinearMap.mul R H).compr₂ φ := by
+    ext x y
+    simpa using hφ.apply_mul_trace ht (x * y)
+  rw [Algebra.discr_eq_gramDet, ← LinearMap.BilinForm.gramDet_smul_left,
+    ← LinearMap.BilinForm.gramDet_smul_left, h]
 
 /-- The counits of the elements of the zeroth Fitting ideal of the augmentation ideal, multiplied
 by `ψ(t)` for a left integral `t`, are multiples of `ε(t)`: every such element `t'` is a left
@@ -162,9 +152,8 @@ theorem span_discr_eq_fittingIdeal_cotangentSpace_pow [Module.Finite R H]
       fittingIdeal R (CotangentSpace R H) 0 ^ Fintype.card ι := by
   nontriviality R
   have := Module.Free.of_basis b
-  rw [← Module.finrank_eq_card_basis b,
-    (_root_.Bialgebra.counitAlgHom R H).fittingIdeal_cotangent_ker_eq_map_fittingIdeal_ker]
-  set n := Module.finrank R H
+  rw [(_root_.Bialgebra.counitAlgHom R H).fittingIdeal_cotangent_ker_eq_map_fittingIdeal_ker]
+  set n := Fintype.card ι
   set F := (fittingIdeal H (AugmentationIdeal R H) 0).map
     (_root_.Bialgebra.counitAlgHom R H : H →+* R)
   -- The values `φ(t)`, for `t` and `φ` in the zeroth Fitting ideals of the augmentation ideals of
@@ -198,7 +187,7 @@ theorem span_discr_eq_fittingIdeal_cotangentSpace_pow [Module.Finite R H]
       rw [mul_pow, Ideal.span_singleton_pow]
       exact Ideal.mul_mem_mul hx (Ideal.mem_span_singleton_self _)
     obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 h1
-    obtain ⟨d, hd⟩ := exists_mul_det_gramEnd_eq_pow (hcoint hφ) ht' b
+    obtain ⟨d, hd⟩ := exists_mul_gramDet_eq_pow (hcoint hφ) ht' b
     have hdisc := pow_mul_discr_eq (hcoint hφ) ht' b
     rw [smul_eq_mul, Ideal.mem_span_singleton']
     refine ⟨c * d * φ.ofConv t ^ n, ?_⟩

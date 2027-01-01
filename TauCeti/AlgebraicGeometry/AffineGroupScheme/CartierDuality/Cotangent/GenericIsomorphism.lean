@@ -27,10 +27,10 @@ discriminant of a finite flat group scheme of order `n` has valuation `n` times 
 the lattices `A'` and `A` differ by the square of the determinant of `f^*`.
 
 For a valuation with values in `WithTop Γ` for an ordered group `Γ`, as for `O_C` with `v(p) = 1`
-and `Γ = ℝ`, it follows that the degree does not decrease along a generic isomorphism, and that it
-is unchanged only along an isomorphism. This equality case is how Bijakowski, Pilloni and Stroh
-show that a Hecke correspondence which does not move the degree of the canonical subgroup splits
-the `p`-torsion.
+and `Γ = ℝ`, it follows that the degree does not decrease along a generic isomorphism and, when `v`
+vanishes only at units and `deg G` is finite, that it is unchanged only along an isomorphism. This
+equality case is how Bijakowski, Pilloni and Stroh show that a Hecke correspondence which does not
+move the degree of the canonical subgroup splits the `p`-torsion.
 
 ## Main results
 
@@ -95,15 +95,6 @@ variable {Γ : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
 
 variable {G G' : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ G')
 
-omit [IsBezout R] in
-/-- The rank of the coordinate ring of a finite locally free group scheme over a local ring is
-positive. -/
-private theorem finrank_coordinateHopfAlgebra_ne_zero :
-    finrank R (coordinateHopfAlgebra R G) ≠ 0 := by
-  have : Module.Free R (coordinateHopfAlgebra R G) := Module.free_of_flat_of_isLocalRing
-  have : Nontrivial (coordinateHopfAlgebra R G) := _root_.Bialgebra.nontrivial R
-  exact ((Module.finrank_pos_iff_of_free R _).2 inferInstance).ne'
-
 /-- **The degree increases along generic isomorphisms.** Over a local Bézout ring, for `v` with
 values in `WithTop Γ` and nonnegative on `R`, a homomorphism `f : G → G'` of finite locally free
 commutative group schemes whose comorphism is injective, between coordinate rings of the same rank,
@@ -114,7 +105,7 @@ theorem groupSchemeDegree_le_of_injective (hv : ∀ x, 0 ≤ v x)
         R).rightOp.inverse.map f.op).hom.hom)
     (hrank : finrank R (coordinateHopfAlgebra R G') = finrank R (coordinateHopfAlgebra R G)) :
     v.groupSchemeDegree G ≤ v.groupSchemeDegree G' := by
-  rw [← WithTop.nsmul_le_nsmul_iff_of_ne_zero (finrank_coordinateHopfAlgebra_ne_zero (G := G)),
+  rw [← WithTop.nsmul_le_nsmul_iff_of_ne_zero (finrank_coordinateHopfAlgebra_pos G).ne',
     AddValuation.finrank_nsmul_groupSchemeDegree_eq_add v hv f hf hrank]
   exact le_add_of_nonneg_right (nsmul_nonneg (AddValuation.fittingDegree_nonneg v hv) 2)
 
@@ -130,7 +121,7 @@ theorem groupSchemeDegree_eq_iff_isIso (hv : ∀ x, 0 ≤ v x) (hunit : ∀ x, v
         R).rightOp.inverse.map f.op).hom.hom)
     (hrank : finrank R (coordinateHopfAlgebra R G') = finrank R (coordinateHopfAlgebra R G)) :
     v.groupSchemeDegree G = v.groupSchemeDegree G' ↔ IsIso f := by
-  have hn := finrank_coordinateHopfAlgebra_ne_zero (G := G)
+  have hn := (finrank_coordinateHopfAlgebra_pos G).ne'
   have h := AddValuation.finrank_nsmul_groupSchemeDegree_eq_add v hv f hf hrank
   set χ := v.fittingDegree (coordinateHopfAlgebra R G ⧸ LinearMap.range
     ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
