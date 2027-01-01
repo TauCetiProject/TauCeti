@@ -42,6 +42,8 @@ unramifiedness descends along `Ideal.LiesOver`.
   inertia and decomposition subgroups are closed in the Krull topology.
 * `Ideal.map_inertia_restrictNormalHom`, `Ideal.map_stabilizer_restrictNormalHom`:
   restriction maps inertia and decomposition onto the corresponding subgroups at the contraction.
+* `Ideal.restrictNormalHom_mem_stabilizer_under_iff`: when the restriction of an automorphism lies
+  in the decomposition group of the contraction.
 * `Ideal.exists_algebraMap_sub_mem_of_stabilizer_smul_sub_mem`: in a Galois extension, each class
   fixed by the decomposition group at a prime has a representative in the base integers.
 * `Ideal.inertiaDeg_under_fixedField_eq_one_of_stabilizer_le`: the residue degree is one below the
@@ -130,6 +132,27 @@ theorem map_stabilizer_restrictNormalHom (Q : Ideal (𝓞 L)) [Q.IsPrime] :
     (stabilizer (L ≃ₐ[K] L) Q).map (AlgEquiv.restrictNormalHom M) =
       stabilizer (M ≃ₐ[K] M) (Q.under (𝓞 M)) :=
   (map_inertia_stabilizer_restrictNormalHom Q).2
+
+omit [IsGalois K L] in
+/-- The restriction of `σ` to a normal intermediate extension `M` lies in the decomposition group of
+the contraction of an ideal `Q` exactly when `σ` preserves membership in `Q` for the integers of
+`M`. The extension `L/K` need not be Galois, and `σ` need not stabilize `Q`. -/
+theorem restrictNormalHom_mem_stabilizer_under_iff {σ : L ≃ₐ[K] L} {Q : Ideal (𝓞 L)} :
+    AlgEquiv.restrictNormalHom M σ ∈ stabilizer (M ≃ₐ[K] M) (Q.under (𝓞 M)) ↔
+      ∀ x : 𝓞 M, σ • algebraMap (𝓞 M) (𝓞 L) x ∈ Q ↔ algebraMap (𝓞 M) (𝓞 L) x ∈ Q := by
+  have h (x : 𝓞 M) : σ • algebraMap (𝓞 M) (𝓞 L) x ∈ Q ↔
+      AlgEquiv.restrictNormalHom M σ • x ∈ Q.under (𝓞 M) := by
+    rw [under_def, mem_comap]
+    exact iff_of_eq (congrArg (· ∈ Q) (NumberField.algebraMap_restrictNormal_smul σ x).symm)
+  simp_rw [h, mem_stabilizer_iff]
+  refine ⟨fun hσ x ↦ ?_, fun hσ ↦ ?_⟩
+  · nth_rw 1 [← hσ]
+    exact smul_mem_pointwise_smul_iff
+  · ext x
+    rw [mem_pointwise_smul_iff_inv_smul_mem]
+    have := hσ ((AlgEquiv.restrictNormalHom M σ)⁻¹ • x)
+    rw [smul_inv_smul] at this
+    exact this.symm
 
 end Tower
 

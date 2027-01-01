@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import Mathlib.NumberTheory.NumberField.CMField
@@ -13,9 +14,12 @@ public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PHilbertClassFie
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Splitting
 import TauCeti.NumberTheory.ClassGroup.GaloisInvariant
+import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.FixedPrime
+import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 import TauCeti.RingTheory.Ideal.Pointwise
+import TauCeti.RingTheory.Spectrum.Prime.Action
 
 /-!
 # Primes above `p` fixed by complex conjugation in the `p`-Hilbert class field
@@ -58,6 +62,12 @@ fixes at least one of them, whatever its restriction to `K`
 (`TauCeti.ClassFieldTheory.exists_isPrime_natCast_mem_smul_eq_self_of_sq_eq_one`). This also holds
 for `n = 0`.
 
+These fixed primes can be chosen compatibly in `n`. The `p`-Hilbert class fields of the fields
+`ℚ(ζ_{p ^ n})` form a tower, and for a prime of an extension `L` of `ℚ`, having a fixed contraction
+to each level amounts to constructible conditions on the spectrum of `𝓞 L`. As the spectrum is
+compact for the constructible topology, some prime of `L` has a fixed contraction to every level
+(`TauCeti.ClassFieldTheory.exists_isPrime_natCast_mem_forall_restrictNormalHom_mem_stabilizer`).
+
 ## Main results
 
 * `TauCeti.ClassFieldTheory.fixedSubgroup_algAutCongr_complexConj_eq_bot_iff`: for a CM field `K`
@@ -68,11 +78,13 @@ for `n = 0`.
   for conjugation-fixed primes above `p`.
 * `TauCeti.ClassFieldTheory.exists_isPrime_natCast_mem_smul_eq_self_of_sq_eq_one`: an involution of
   the `p`-Hilbert class field fixes a prime above `p`.
+* `TauCeti.ClassFieldTheory.exists_isPrime_natCast_mem_forall_restrictNormalHom_mem_stabilizer`: an
+  involution fixes a compatible family of primes above `p` in the tower of `p`-Hilbert class fields.
 
 ## References
 
 * T. Feng, S. Galatius, A. Venkatesh, *The Galois action on symplectic K-theory*, Invent. Math.
-  230 (2022), 225–319, Remark 7.9.
+  230 (2022), 225–319, §7.5 and Remark 7.9.
 -/
 
 public section
@@ -196,5 +208,62 @@ theorem exists_isPrime_natCast_mem_smul_eq_self_of_sq_eq_one {p : ℕ} (n : ℕ)
       exact ((Fact.out : p.Prime).odd_of_ne_two hodd).pow)
     (Equiv.ext fun P ↦ Subtype.ext (by rw [pow_one, sq]; exact hinv P))
   exact ⟨P, ((hX _).1 P.property).1, ((hX _).1 P.property).2, congrArg Subtype.val hP⟩
+
+/-- **Compatible primes fixed by an involution in the tower of `p`-Hilbert class fields.** Let `p`
+be an odd prime, `L` an extension of `ℚ`, and `c` an automorphism of `L` with `c ^ 2 = 1`, for
+example a complex conjugation. There is a prime `P` of `L` above `p` such that, for every `n` and
+every `p`-Hilbert class field `H` of `ℚ(ζ_{p ^ n})` inside `L`, the restriction of `c` to `H` fixes
+`P ∩ H`. At a single level this is `exists_isPrime_natCast_mem_smul_eq_self_of_sq_eq_one`; the
+primes `P ∩ H` are compatible as `n` varies. The prime `P` itself need not be fixed by `c`. -/
+theorem exists_isPrime_natCast_mem_forall_restrictNormalHom_mem_stabilizer {p : ℕ} [Fact p.Prime]
+    (hodd : p ≠ 2) {L : Type} [Field L] [Algebra ℚ L] {c : Gal(L/ℚ)} (hc : c ^ 2 = 1) :
+    ∃ P : Ideal (𝓞 L), P.IsPrime ∧ (p : 𝓞 L) ∈ P ∧
+      ∀ (n : ℕ) (K : IntermediateField ℚ L) [NumberField K] [IsCyclotomicExtension {p ^ n} ℚ K]
+        (H : IntermediateField K L) [Normal ℚ H], Nonempty (pHilbertClassField p K ≃ₐ[K] H) →
+          AlgEquiv.restrictNormalHom H c ∈ MulAction.stabilizer Gal(H/ℚ) (P.under (𝓞 H)) := by
+  -- `S n` is the set of integers of the `p`-Hilbert class fields at level `n`.
+  let S (n : ℕ) : Set (𝓞 L) := {x | ∃ (K : IntermediateField ℚ L) (_ : NumberField K)
+    (_ : IsCyclotomicExtension {p ^ n} ℚ K) (H : IntermediateField K L),
+      Nonempty (pHilbertClassField p K ≃ₐ[K] H) ∧ (x : L) ∈ H}
+  have hfin (t : Finset (𝓞 L)) (ht : (t : Set (𝓞 L)) ⊆ ⋃ n, S n) :
+      ∃ P : Ideal (𝓞 L), P.IsPrime ∧ (p : 𝓞 L) ∈ P ∧ ∀ x ∈ t, c • x ∈ P ↔ x ∈ P := by
+    obtain rfl | hne := t.eq_empty_or_nonempty
+    · have : CharZero L := algebraRat.charZero L
+      have : (Ideal.span {(p : ℤ)}).IsPrime :=
+        (Ideal.span_singleton_prime (NeZero.ne _)).2 (Nat.prime_iff_prime_int.1 Fact.out)
+      obtain ⟨Q, _, hQ⟩ := (inferInstance :
+        Nonempty ((Ideal.span {(p : ℤ)}).primesOver (𝓞 L)))
+      have hpQ := (Ideal.mem_of_liesOver Q (Ideal.span {(p : ℤ)}) p).1
+        (Ideal.mem_span_singleton_self _)
+      exact ⟨Q, inferInstance, by simpa using hpQ, by simp⟩
+    -- A finite set of such integers lies in the field at the largest level `n` involved.
+    obtain ⟨m, hm⟩ := Classical.skolem.1 fun x : t ↦ Set.mem_iUnion.1 (ht x.property)
+    have : Nonempty t := hne.to_subtype
+    obtain ⟨x₀, hmax⟩ := Finite.exists_max m
+    obtain ⟨K, _, _, H, ⟨e⟩, -⟩ := hm x₀
+    have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {p ^ m x₀} ℚ K
+    have : IsGalois ℚ H := isGalois_of_algEquiv_pHilbertClassField e
+    obtain ⟨P, _, hpP, hP⟩ := exists_isPrime_natCast_mem_smul_eq_self_of_sq_eq_one (m x₀) hodd e
+      (σ := AlgEquiv.restrictNormalHom H c) (by rw [← map_pow, hc, map_one])
+    obtain ⟨Q, _, hQ⟩ := (inferInstance : Nonempty (P.primesOver (𝓞 L)))
+    have hPQ : P = Q.under (𝓞 H) := Ideal.over_def Q P
+    refine ⟨Q, inferInstance, by simpa [hPQ, Ideal.mem_comap] using hpP, fun x hx ↦ ?_⟩
+    obtain ⟨K', _, _, H', ⟨e'⟩, hxH'⟩ := hm ⟨x, hx⟩
+    have hK : K' ≤ K :=
+      IntermediateField.le_of_isCyclotomicExtension_rat_of_dvd (pow_dvd_pow p (hmax ⟨x, hx⟩)) K' K
+    let : Algebra K' K := (IntermediateField.inclusion hK).toAlgebra
+    have : IsScalarTower K' K L := .of_algebraMap_eq fun _ ↦ rfl
+    obtain ⟨y, hy⟩ :=
+      fieldRange_algebraMap_le_of_algEquiv_pHilbertClassField (L := L) e' e ⟨⟨x, hxH'⟩, rfl⟩
+    have hyint : IsIntegral ℤ y :=
+      (isIntegral_algHom_iff (IsScalarTower.toAlgHom ℤ H L) (algebraMap H L).injective).1
+        (hy ▸ x.property)
+    have hxy : x = algebraMap (𝓞 H) (𝓞 L) ⟨y, hyint⟩ := RingOfIntegers.ext hy.symm
+    rw [hxy]
+    exact Ideal.restrictNormalHom_mem_stabilizer_under_iff.1 (hPQ ▸ hP) _
+  obtain ⟨P, hP, hpP, h⟩ :=
+    Ideal.exists_isPrime_mem_forall_apply_mem_iff (p : 𝓞 L) (c • ·) _ hfin
+  exact ⟨P, hP, hpP, fun n K _ _ H _ he ↦ Ideal.restrictNormalHom_mem_stabilizer_under_iff.2 fun y ↦
+    h _ (Set.mem_iUnion.2 ⟨n, K, ‹_›, ‹_›, H, he, (y : H).property⟩)⟩
 
 end TauCeti.ClassFieldTheory

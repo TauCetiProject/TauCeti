@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basi
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Hermite
 import TauCeti.NumberTheory.NumberField.ExistsRamified
+import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
@@ -57,6 +58,8 @@ subextensions of bounded degree are unramified outside `S`.
   field `M` exactly when every finite subextension unramified outside `S` does.
 * `TauCeti.RestrictedRamification.maxUnramifiedOutside_univ`: for `S` the set of all finite places,
   `K_S` is the algebraic closure of `K` in `Ω`.
+* `TauCeti.RestrictedRamification.inertia_maxUnramifiedOutside_eq_bot`: the primes of `K_S` outside
+  `S` have trivial inertia.
 * `TauCeti.RestrictedRamification.isGalois_maxUnramifiedOutside`: `K_S / K` is Galois when
   `Ω / K` is normal.
 * `TauCeti.RestrictedRamification.finite_unramifiedOutside_of_finrank_le`: Hermite's theorem, for
@@ -74,7 +77,7 @@ public section
 
 open IntermediateField IsDedekindDomain Module
 
-open scoped NumberField
+open scoped NumberField Pointwise
 
 namespace TauCeti.RestrictedRamification
 
@@ -249,6 +252,36 @@ theorem notMem_maxUnramifiedOutside_of_not_isUnramifiedIn {Ω : Type*} [Field Ω
     (Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd v).2 (hvp ▸ dvd_rfl)
   have := hur v hvS P hP (Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v P)
   exact Algebra.FormallyUnramified.comp ℤ (𝓞 ℚ) (Localization.AtPrime P)
+
+/-- **`K_S` has trivial inertia outside `S`.** Let `K'` be a field between `K` and `K_S`. The
+inertia group in `Gal(K_S/K')` of a prime of `K_S` that lies over no place in `S` is trivial. The
+extension `K_S/K` need not be Galois. -/
+theorem inertia_maxUnramifiedOutside_eq_bot {S : Set (HeightOneSpectrum (𝓞 K))}
+    (K' : Type*) [Field K'] [Algebra K K'] [Algebra K' (maxUnramifiedOutside K Ω S)]
+    [IsScalarTower K K' (maxUnramifiedOutside K Ω S)]
+    (Q : Ideal (𝓞 (maxUnramifiedOutside K Ω S))) [Q.IsPrime]
+    (hQ : ∀ v ∈ S, Q.under (𝓞 K) ≠ v.asIdeal) :
+    Q.inertia Gal(maxUnramifiedOutside K Ω S/K') = ⊥ := by
+  have : Algebra.IsAlgebraic K (maxUnramifiedOutside K Ω S) := ⟨fun x ↦ by
+    obtain ⟨L, hxL, _, -⟩ := mem_maxUnramifiedOutside_iff.1 x.property
+    have hx : IsIntegral K x := (isIntegral_algHom_iff (val _) Subtype.val_injective).1
+      ((IsIntegral.of_finite K (⟨x, hxL⟩ : L)).map L.val)
+    exact hx.isAlgebraic⟩
+  have hK : Q.inertia Gal(maxUnramifiedOutside K Ω S/K) = ⊥ := by
+    refine Q.inertia_eq_bot_of_forall_isUnramifiedAt fun E _ ↦ ?_
+    by_cases h0 : Q.under (𝓞 K) = ⊥
+    · have h : Q.under (𝓞 E) = ⊥ := Ideal.eq_bot_of_under_eq_bot ((Ideal.under_under Q).trans h0)
+      have hbot (q : Ideal (𝓞 E)) [q.IsPrime] (hq : q = ⊥) : Algebra.IsUnramifiedAt (𝓞 K) q := by
+        subst hq
+        exact Algebra.isUnramifiedAt_bot
+      exact hbot _ h
+    · have : FiniteDimensional K (lift E) := (liftAlgEquiv E).toLinearEquiv.finiteDimensional
+      have h := le_maxUnramifiedOutside_iff.1 (lift_le E) ⟨Q.under (𝓞 K), inferInstance, h0⟩
+        fun h ↦ hQ _ h rfl
+      exact (Ideal.isUnramifiedIn_map_iff _ _ _).1 h _ inferInstance ⟨(Ideal.under_under Q).symm⟩
+  -- The inertia group over `K'` is contained in the one over `K`.
+  refine (Subgroup.map_eq_bot_iff_of_injective _ (AlgEquiv.restrictScalarsHom_injective K)).1 ?_
+  rw [Q.map_inertia_restrictScalarsHom, hK, bot_inf_eq]
 
 /-- **Minkowski's theorem: `ℚ` has no nontrivial extension unramified at every finite prime**,
 `ℚ_∅ = ℚ`. Every number field of degree `> 1` has a ramified prime
