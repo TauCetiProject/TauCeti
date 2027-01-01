@@ -8,7 +8,9 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
+import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Semicircle
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 
@@ -42,9 +44,13 @@ value.
   and `𝒜` commutes with scalar multiplication.
 * `TauCeti.euclideanAbelTransform_exp_neg_mul_sq`: `𝒜[e^(-b r²)](x) = √(π / b) e^(-b x²)`, and its
   case `b = π`, `TauCeti.euclideanAbelTransform_gaussian`: `e^(-π r²)` is a fixed point.
+* `TauCeti.euclideanAbelTransform_sq_mul_exp_neg_mul_sq`:
+  `𝒜[r² e^(-b r²)](x) = √(π / b) (x² + 1 / (2b)) e^(-b x²)`.
 * `TauCeti.euclideanAbelTransform_indicator`: the indicator of `[0, a)` has the transform
   `2 √(a² - x²)`, the length of the chord of the disc of radius `a` at distance `|x|` from the
   centre, which is `0` for `|x| ≥ a`.
+* `TauCeti.euclideanAbelTransform_sqrt_sq_sub_sq`: the half-ball profile `√(a² - r²)` has the
+  transform `(π / 2) (a² - x²)` for `|x| ≤ |a|`, and `0` for `|x| ≥ |a|`.
 * `TauCeti.euclideanAbelTransform_inv_sq_add_sq`: `𝒜[(a² + r²)⁻¹](x) = π / √(a² + x²)`.
 
 ## References
@@ -169,6 +175,36 @@ theorem euclideanAbelTransform_gaussian (x : ℝ) :
     euclideanAbelTransform (fun r ↦ Real.exp (-(π * r ^ 2))) x = Real.exp (-(π * x ^ 2)) := by
   simpa [Real.pi_ne_zero] using euclideanAbelTransform_exp_neg_mul_sq π x
 
+/-- The Abel transform of `r² e^(-b r²)` is `√(π / b) (x² + 1 / (2b)) e^(-b x²)`. For `b ≤ 0` the
+integral diverges and both sides are `0` by convention. -/
+theorem euclideanAbelTransform_sq_mul_exp_neg_mul_sq (b x : ℝ) :
+    euclideanAbelTransform (fun r ↦ r ^ 2 * Real.exp (-b * r ^ 2)) x =
+      √(π / b) * (x ^ 2 + 1 / (2 * b)) * Real.exp (-b * x ^ 2) := by
+  have h (s : ℝ) : √(s ^ 2 + x ^ 2) ^ 2 * Real.exp (-b * √(s ^ 2 + x ^ 2) ^ 2) =
+      (s ^ 2 * Real.exp (-b * s ^ 2) + x ^ 2 * Real.exp (-b * s ^ 2)) *
+        Real.exp (-b * x ^ 2) := by
+    rw [Real.sq_sqrt (by positivity), mul_add, Real.exp_add]
+    ring
+  simp only [euclideanAbelTransform_eq_integral_sqrt, h, integral_mul_const, smul_eq_mul]
+  rcases le_or_gt b 0 with hb | hb
+  · -- the first of the two nonnegative terms is not integrable
+    rw [integral_undef, Real.sqrt_eq_zero_of_nonpos (div_nonpos_of_nonneg_of_nonpos
+      Real.pi_nonneg hb)]
+    · simp
+    refine mt (fun hi ↦ ?_) hb.not_gt
+    exact (integrableOn_Ioi_pow_mul_exp_neg_mul_sq_iff 2).1
+      (integrable_left_of_integrable_add_of_nonneg
+        (g := fun s ↦ x ^ 2 * Real.exp (-b * s ^ 2)) (by fun_prop)
+        (ae_of_all _ fun s ↦ by positivity) (ae_of_all _ fun s ↦ by positivity) hi)
+  · have h₂ := integral_Ioi_pow_two_mul_mul_exp_neg_mul_sq b 1
+    simp only [mul_one, pow_one, Nat.factorial_two, Nat.factorial_one, Nat.cast_ofNat,
+      Nat.cast_one] at h₂
+    rw [integral_add ((integrableOn_Ioi_pow_mul_exp_neg_mul_sq_iff 2).2 hb)
+      ((integrableOn_Ioi_exp_neg_mul_sq_iff.2 hb).const_mul _), integral_const_mul,
+      integral_gaussian_Ioi, h₂]
+    field_simp
+    ring
+
 /-- The Abel transform of the indicator of `[0, a)`, `a ≥ 0`, is `2 √(a² - x²)`, the length of the
 chord of the disc of radius `a` at distance `|x|` from its centre. For `|x| ≥ a` it is `0`, since
 `Real.sqrt` vanishes on nonpositive numbers. -/
@@ -185,6 +221,28 @@ theorem euclideanAbelTransform_indicator {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
     setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio, setIntegral_const,
     Real.volume_real_Ioo_of_le (Real.sqrt_nonneg _)]
   simp
+
+/-- The Abel transform of `√(a² - r²)`, the height of the half-ball of radius `|a|` above the point
+at distance `r` from its centre, is `(π / 2) (a² - x²)` for `|x| ≤ |a|`, the area of a half-disc,
+and `0` for `|x| ≥ |a|`. A cut-off to `r < |a|` is not needed, since `Real.sqrt` vanishes on
+nonpositive numbers. -/
+theorem euclideanAbelTransform_sqrt_sq_sub_sq (a x : ℝ) :
+    euclideanAbelTransform (fun r ↦ √(a ^ 2 - r ^ 2)) x = π / 2 * max (a ^ 2 - x ^ 2) 0 := by
+  set R := √(a ^ 2 - x ^ 2)
+  have hR : R ^ 2 = max (a ^ 2 - x ^ 2) 0 := Real.sq_sqrt'
+  have h (s : ℝ) : √(a ^ 2 - √(s ^ 2 + x ^ 2) ^ 2) = √(R ^ 2 - s ^ 2) := by
+    rw [Real.sq_sqrt (by positivity), hR]
+    rcases le_total 0 (a ^ 2 - x ^ 2) with hax | hax
+    · rw [max_eq_left hax]
+      congr 1
+      ring
+    · rw [max_eq_right hax, Real.sqrt_eq_zero_of_nonpos, Real.sqrt_eq_zero_of_nonpos] <;>
+        nlinarith [sq_nonneg s]
+  simp only [euclideanAbelTransform_eq_integral_sqrt, h, smul_eq_mul]
+  rw [← integral_const_mul,
+    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun s ↦ by positivity) (by fun_prop),
+    setLIntegral_Ioi_two_mul_sqrt (Real.sqrt_nonneg _) 0, zero_div, Real.arccos_zero,
+    zero_mul, sub_zero, ENNReal.toReal_ofReal (by positivity), hR, mul_comm]
 
 /-- The Abel transform of `(a² + r²)⁻¹` is `π / √(a² + x²)`. For `a = x = 0` the integral diverges
 and both sides are `0` by convention. -/

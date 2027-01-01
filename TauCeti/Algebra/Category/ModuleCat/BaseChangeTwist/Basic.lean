@@ -34,7 +34,8 @@ and `T_h (S ⊗[R] M)` have the same underlying group `S ⊗[R] M`; the second m
   functor are the unit and product diagrams of the commuting isomorphisms
   `T_h ⋙ B_f ≅ B_f ⋙ T_h`, packaged by `Functor.commActionLeftIso` in
   `TauCeti.CategoryTheory.Monoidal.Action.StrongTrans`. Morphisms out of the twist of a base
-  change are determined on tensors (`CommAlgCat.twist_moduleCatBaseChange_hom_ext`).
+  change are determined on tensors (`CommAlgCat.twist_moduleCatBaseChange_hom_ext`), also after a
+  restriction of scalars (`CommAlgCat.twist_restrictScalars_moduleCatBaseChange_hom_ext`).
 * `CommAlgCat.isLeftLinear_moduleCatBaseChangeId_hom` and
   `CommAlgCat.isLeftLinear_moduleCatBaseChangeComp_hom`: the unit comparison `R ⊗[R] M ≅ M` and
   the composition comparison `T ⊗[R] M ≅ T ⊗[S] (S ⊗[R] M)` of the base-change pseudofunctor
@@ -86,6 +87,30 @@ variable {H : Type*} [Monoid H]
   (hf : ∀ h x, Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) (aR h x) =
     aS h (Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) x))
 
+/-- Let `H` act on a ring `A`, and restrict the scalars of a base change along a ring homomorphism
+`σ : A → S ⊗[k] Λ`. A morphism out of the twist of the resulting `A`-module is determined by its
+values on the twisted tensors `s ⊗ m`. -/
+lemma twist_restrictScalars_moduleCatBaseChange_hom_ext {A : Type*} [Ring A] {a : H →* RingAut A}
+    {σ : A →+* S ⊗[k] Λ} (c : Discrete H) {M : ModuleCat.{u} (R ⊗[k] Λ)} {P : ModuleCat.{u} A}
+    {g₁ g₂ : letI := a.restrictScalarsMonoidalLeftAction.{u}
+      c ⊙ₗ (moduleCatBaseChange Λ f ⋙ ModuleCat.restrictScalars.{u} σ).obj M ⟶ P}
+    (h : ∀ (s : S) (m : M), g₁.hom (a.twistElem c (moduleCatBaseChangeTmul Λ f s m)) =
+      g₂.hom (a.twistElem c (moduleCatBaseChangeTmul Λ f s m))) :
+    g₁ = g₂ := by
+  ext x
+  obtain ⟨x, rfl⟩ := a.exists_twistElem_eq c x
+  -- Restriction of scalars does not change the underlying group, so induction on elements of the
+  -- base change applies.
+  induction x using moduleCatBaseChange_obj_inductionOn with
+  | tmul s m => exact h s m
+  | add x y hx hy =>
+    -- `x + y` is formed in the base change and not in its restriction of scalars, so
+    -- `twistElem_add` is applied as a term and not by `rw`.
+    have hadd := a.twistElem_add c
+      (X := (moduleCatBaseChange Λ f ⋙ ModuleCat.restrictScalars.{u} σ).obj M) x y
+    refine (congrArg g₁.hom hadd).trans <| .trans ?_ (congrArg g₂.hom hadd).symm
+    rw [map_add, map_add, hx, hy]
+
 /-- A morphism out of the twist of a base change is determined by its values on the twisted
 tensors `s ⊗ m`. -/
 lemma twist_moduleCatBaseChange_hom_ext (c : Discrete H) {M : ModuleCat.{u} (R ⊗[k] Λ)}
@@ -94,12 +119,9 @@ lemma twist_moduleCatBaseChange_hom_ext (c : Discrete H) {M : ModuleCat.{u} (R �
       c ⊙ₗ (moduleCatBaseChange Λ f).obj M ⟶ P}
     (h : ∀ (s : S) (m : M), g₁.hom (aS.twistElem c (moduleCatBaseChangeTmul Λ f s m)) =
       g₂.hom (aS.twistElem c (moduleCatBaseChangeTmul Λ f s m))) :
-    g₁ = g₂ := by
-  ext x
-  obtain ⟨x, rfl⟩ := MonoidHom.exists_twistElem_eq aS c x
-  induction x using moduleCatBaseChange_obj_inductionOn with
-  | tmul s m => exact h s m
-  | add x y hx hy => rw [MonoidHom.twistElem_add, map_add, map_add, hx, hy]
+    g₁ = g₂ :=
+  -- Restriction of scalars along the identity does not change the module, by definition.
+  twist_restrictScalars_moduleCatBaseChange_hom_ext (σ := RingHom.id _) c h
 
 include hR hS hf in
 /-- The comparison `c ⊙ₗ B M ≅ B (c ⊙ₗ M)`: twisting by `c` restricts scalars along the inverse

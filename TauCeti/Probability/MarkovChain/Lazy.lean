@@ -153,8 +153,10 @@ theorem eq_of_tendsto_tvDist_of_eq_integral_succ {κ : Kernel α α} [IsFiniteKe
     refine ih ▸ funext fun y => (sub_eq_zero.1 (abs_nonpos_iff.1 ?_)).symm
     -- `Λ n y` and `Λ (n + 1) y` integrate `Λ (n + 1 + m)` against `κᵐ⁺¹(y)` and `κᵐ(y)`.
     have hbound (m : ℕ) : |Λ n y - Λ (n + 1) y| ≤ C * tvDist ((κ ^ m) y) ((κ ^ (m + 1)) y) := by
-      rw [eq_integral_pow_of_eq_integral_succ hm hC hΛ (m + 1) n y,
-        eq_integral_pow_of_eq_integral_succ hm hC hΛ m (n + 1) y, ← add_assoc, add_right_comm,
+      have hint (k j : ℕ) : Integrable (Λ k) ((κ ^ j) y) :=
+        .of_bound (hm k).aestronglyMeasurable C (.of_forall fun z => by simpa using hC k z)
+      rw [eq_integral_pow_of_eq_integral_succ hΛ (hint (n + (m + 1)) (m + 1)),
+        eq_integral_pow_of_eq_integral_succ hΛ (hint (n + 1 + m) m), ← add_assoc, add_right_comm,
         tvDist_comm, ← Real.norm_eq_abs]
       exact norm_integral_sub_integral_le_mul_tvDist (hm _).aestronglyMeasurable
         (hm _).aestronglyMeasurable (.of_forall fun z => hC _ z) (.of_forall fun z => hC _ z)

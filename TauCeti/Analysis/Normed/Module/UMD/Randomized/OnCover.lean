@@ -223,4 +223,30 @@ theorem RandomBound.le_of_lpDifferences {d : Fin n → Ω → E}
     rw [hf0, sub_zero, eLpNorm_congr_ae hfsum]
   simpa only [hrandom, hplain] using h.le_of_martingaleOnCover hf hp hp_top (hL n)
 
+/-- Either one-sided randomized bound holds for every subfamily of a finite martingale
+difference sequence. The embedding need not preserve the time order. -/
+theorem RandomBound.le_of_lpDifferences_comp_embedding
+    {ι : Type*} [Fintype ι] {d : Fin n → Ω → E}
+    (h : RandomBound E upper p C) (hd : LpDifferences μ F p d)
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (e : ι ↪ Fin n) :
+    (if upper then rademacherELpNorm (d ∘ e) p μ else eLpNorm (fun ω ↦ ∑ i, d (e i) ω) p μ) ≤
+      C * (if upper then eLpNorm (fun ω ↦ ∑ i, d (e i) ω) p μ
+        else rademacherELpNorm (d ∘ e) p μ) := by
+  classical
+  have he : LpDifferences μ F p (Function.extend e (d ∘ e) 0) := by
+    let a : Fin n → ℝ := fun j ↦ if j ∈ Set.range e then 1 else 0
+    suffices Function.extend e (d ∘ e) 0 = fun j ω ↦ a j • d j ω by
+      rw [this]
+      exact hd.smul a
+    funext j ω
+    by_cases hj : j ∈ Set.range e
+    · obtain ⟨i, rfl⟩ := hj
+      simp [a, e.injective.extend_apply]
+    · simp only [a, ite_eq_right hj, Function.extend_apply' _ _ _ hj, Pi.zero_apply, zero_smul]
+  have hsum : (fun ω ↦ ∑ j, Function.extend e (d ∘ e) 0 j ω) =
+      fun ω ↦ ∑ i, d (e i) ω := by
+    simpa only [Finset.sum_fn, Function.comp_apply] using
+      Finset.sum_extend_zero_of_injective (d ∘ e) e.injective (fun _ ↦ Finset.mem_univ _)
+  simpa only [rademacherELpNorm_extend_zero, hsum] using h.le_of_lpDifferences he hp hp_top
+
 end TauCeti.UMD

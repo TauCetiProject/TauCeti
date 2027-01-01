@@ -48,8 +48,9 @@ number of ramified places is even.
 * `TauCeti.QuaternionAlgebra.IsRamifiedAt`, `TauCeti.QuaternionAlgebra.IsRamifiedAtReal`,
   `TauCeti.QuaternionAlgebra.IsRamifiedAtPrime`: ramification at a finite place, at a real place,
   and at a rational prime.
-* `TauCeti.QuaternionAlgebra.ramifiedFinitePlaces`, `TauCeti.QuaternionAlgebra.ramifiedRealPlaces`:
-  the finite sets of finite and of real ramified places.
+* `TauCeti.QuaternionAlgebra.ramifiedFinitePlaces`, `TauCeti.QuaternionAlgebra.ramifiedRealPlaces`,
+  `TauCeti.QuaternionAlgebra.ramifiedPrimes`: the finite sets of finite and real ramified places,
+  and of rational primes where `ℍ[ℚ,a,b]` ramifies.
 
 ## Main results
 
@@ -71,8 +72,11 @@ number of ramified places is even.
 * `TauCeti.QuaternionAlgebra.even_card_ramifiedFinitePlaces_add_card_ramifiedRealPlaces`: the
   number of ramified places is even.
 * `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_iff_isRamifiedAt`,
-  `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_natGenerator_iff`: over `ℚ`, ramification at a
-  prime `p` is ramification at the finite place above `p`.
+  `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_natGenerator_iff`,
+  `TauCeti.QuaternionAlgebra.mem_ramifiedPrimes`,
+  `TauCeti.QuaternionAlgebra.ramifiedPrimes_eq_empty_iff`: over `ℚ`, ramification at a prime `p`
+  is ramification at the finite place above `p`, and `ramifiedPrimes` records the corresponding
+  finite set of primes.
 
 ## References
 
@@ -391,6 +395,29 @@ theorem isRamifiedAtPrime_natGenerator_iff (v : HeightOneSpectrum (𝓞 ℚ)) :
   rw [isRamifiedAtPrime_iff_isRamifiedAt,
     (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm_apply_eq.2
       (Subtype.ext (Rat.HeightOneSpectrum.coe_primesEquiv v).symm)]
+
+/-- The finite set of rational primes at which `ℍ[ℚ,a,b]` is ramified. -/
+def ramifiedPrimes (a b : ℚˣ) : Finset Nat.Primes :=
+  (ramifiedFinitePlaces a b).map (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).toEmbedding
+
+/-- `ramifiedPrimes` is the image of `ramifiedFinitePlaces` under `primesEquiv`. -/
+theorem ramifiedPrimes_eq_map_ramifiedFinitePlaces (a b : ℚˣ) :
+    ramifiedPrimes a b =
+      (ramifiedFinitePlaces a b).map (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).toEmbedding :=
+  (rfl)
+
+/-- A rational prime lies in `ramifiedPrimes a b` if and only if `ℍ[ℚ,a,b]` ramifies at it. -/
+@[simp]
+theorem mem_ramifiedPrimes {p : Nat.Primes} :
+    p ∈ ramifiedPrimes a b ↔ IsRamifiedAtPrime a b p := by
+  simp only [ramifiedPrimes, Finset.mem_map_equiv, mem_ramifiedFinitePlaces]
+  exact (isRamifiedAtPrime_iff_isRamifiedAt (p : ℕ)).symm
+
+/-- `ramifiedPrimes a b` is empty if and only if `ramifiedFinitePlaces a b` is empty. -/
+@[simp]
+theorem ramifiedPrimes_eq_empty_iff (a b : ℚˣ) :
+    ramifiedPrimes a b = ∅ ↔ ramifiedFinitePlaces a b = ∅ := by
+  simp [ramifiedPrimes]
 
 end Rat
 

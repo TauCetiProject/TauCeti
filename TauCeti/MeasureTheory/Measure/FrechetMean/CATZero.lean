@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.FrechetMean.Basic
-public import TauCeti.Topology.MetricSpace.CATZero
-public import TauCeti.Topology.MetricSpace.Length.Minimizer
+public import TauCeti.MeasureTheory.Measure.FrechetMean.Circumcenter
+public import TauCeti.Topology.MetricSpace.CATZero.Circumcenter
 
 /-!
-# Quadratic Fréchet barycenters in CAT(0) spaces
+# Quadratic Fréchet barycenters and Chebyshev centers in CAT(0) spaces
 
 In a CAT(0) space the squared distance from a fixed point is strongly convex along geodesic
 segments (`TauCeti.IsGeodesicSegment.dist_sq_le`). Integrating this against a measure `μ` shows
@@ -46,6 +45,9 @@ points of a circle has two.
   measure on a CAT(0) space are at distance zero.
 * `TauCeti.subsingleton_frechetBarycenters_two` — on a CAT(0) metric space, a nonzero measure has
   at most one quadratic Fréchet barycenter.
+* `TauCeti.existsUnique_isChebyshevCenter_sum_dirac` — `TauCeti.existsUnique_circumcenter`
+  gives a unique Chebyshev center for a nonempty bounded family of Dirac masses in a complete
+  CAT(0) metric space.
 
 ## References
 
@@ -197,5 +199,14 @@ theorem subsingleton_frechetBarycenters_two {X : Type*} [MetricSpace X] [IsCATZe
     [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X) [NeZero μ] :
     (frechetBarycenters 2 μ).Subsingleton := fun _ hx _ hy =>
   dist_eq_zero.1 ((mem_frechetBarycenters.1 hx).dist_eq_zero (mem_frechetBarycenters.1 hy))
+
+/-- In a complete CAT(0) metric space, the sum of Dirac masses indexed by a family with
+nonempty bounded range has a unique Chebyshev center, even if points are repeated. -/
+theorem existsUnique_isChebyshevCenter_sum_dirac {X ι : Type*} [MetricSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [IsCATZeroSpace X] [CompleteSpace X]
+    {f : ι → X} (hne : (range f).Nonempty) (hf : Bornology.IsBounded (range f)) :
+    ∃! c, IsChebyshevCenter (Measure.sum fun i ↦ Measure.dirac (f i)) c := by
+  simpa only [isChebyshevCenter_sum_dirac_iff, hf, true_and, iSup_range'] using
+    existsUnique_circumcenter hne hf
 
 end TauCeti

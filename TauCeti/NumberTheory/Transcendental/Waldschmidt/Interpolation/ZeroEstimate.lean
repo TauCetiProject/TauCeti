@@ -74,7 +74,8 @@ contradicting that it contains the restriction of `F`, which is nonzero
 (`TauCeti.eval_eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero`). For `V = Kᵐ` the
 group `W` is `Kᵐ`, so `F = 0`
 (`TauCeti.eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero`). The resulting rank of
-the interpolation matrix is not proved here.
+the interpolation matrix is
+`TauCeti.rank_waldschmidtInterpolationMatrix_eq_of_isWaldschmidtResidual`.
 
 ## Main results
 

@@ -12,11 +12,10 @@ public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Etale.JacobianOpen
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.FieldTheory.Frobenius.FixedPoints
-import TauCeti.RingTheory.Spectrum.Prime.Point
+import TauCeti.RingTheory.Flat.FaithfullyFlat.FiniteCover
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Coordinate algebras of Frobenius-fixed vectors and bases
@@ -509,25 +508,12 @@ theorem algebraMap_surjective (ha : a ≠ 0) :
     Function.Surjective
       (algebraMap (A.FrobeniusFixedTupleAlgebra (p ^ a) ι)
         (A.FrobeniusFixedBasisAlgebra (p ^ a))) := by
-  set s := (FrobeniusFixedTupleAlgebra.universalMatrix :
-    Matrix ι ι (A.FrobeniusFixedTupleAlgebra (p ^ a) ι)).det
-  obtain ⟨r, hr⟩ : ∃ r, p ^ a = r + 2 :=
-    Nat.exists_eq_add_of_le' (le_trans (Fact.out : p.Prime).two_le
-      (Nat.le_self_pow ha p))
-  set t := algebraMap R _ A.det * s ^ r
-  have hst : s * (s * t) = s := by
-    calc s * (s * t) = algebraMap R _ A.det * s ^ (r + 2) := by ring
-      _ = s := by rw [← hr]; exact (FrobeniusFixedTupleAlgebra.det_universalMatrix_eq p a).symm
-  -- `t` becomes a unit, so the localization away from `s` is also the localization away from the
-  -- idempotent `s * t`.
-  have ht : IsUnit (algebraMap _ (A.FrobeniusFixedBasisAlgebra (p ^ a)) t) := by
-    refine IsUnit.of_mul_eq_one_right (algebraMap _ _ s)
-      ((IsLocalization.Away.algebraMap_isUnit s).mul_left_cancel ?_)
-    rw [← map_mul, ← map_mul, hst, mul_one]
-  have := IsLocalization.Away.mul_of_isUnit s t ht
-  refine IsLocalization.Away.algebraMap_surjective_of_isIdempotentElem (s * t) ?_
-  calc s * t * (s * t) = s * (s * t) * t := by ring
-    _ = s * t := by rw [hst]
+  refine IsLocalization.Away.algebraMap_surjective_of_sq_dvd (s :=
+    (FrobeniusFixedTupleAlgebra.universalMatrix :
+      Matrix ι ι (A.FrobeniusFixedTupleAlgebra (p ^ a) ι)).det) ?_
+  have h2 : 2 ≤ p ^ a := (Fact.out : p.Prime).two_le.trans (Nat.le_self_pow ha p)
+  exact (dvd_mul_of_dvd_right (pow_dvd_pow _ h2) _).trans
+    (FrobeniusFixedTupleAlgebra.det_universalMatrix_eq p a).symm.dvd
 
 /-- In characteristic `p`, with `q = p ^ a`, `a ≠ 0` and `A` invertible, the algebra of fixed bases
 is a finite `R`-module. Together with `Matrix.FrobeniusFixedBasisAlgebra.etale` it is a finite
@@ -565,12 +551,7 @@ which the free Frobenius module with matrix `A` acquires a basis of fixed vector
 theorem faithfullyFlat (ha : a ≠ 0) (hA : IsUnit A.det) :
     Module.FaithfullyFlat R (A.FrobeniusFixedBasisAlgebra (p ^ a)) := by
   have := etale (A := A) (q := p ^ a) (by simp [ha])
-  refine .of_comap_surjective fun P ↦ ?_
-  obtain ⟨f⟩ := nonempty_algHom_of_isAlgClosed p a ha hA
-    (AlgebraicClosure P.asIdeal.ResidueField)
-  have := RingHom.ker_isPrime
-    (f : A.FrobeniusFixedBasisAlgebra (p ^ a) →+* AlgebraicClosure P.asIdeal.ResidueField)
-  exact ⟨⟨_, this⟩, PrimeSpectrum.ext f.comap_ker_eq_of_residueField⟩
+  exact .of_nonempty_algHom_algebraicClosure fun _ ↦ nonempty_algHom_of_isAlgClosed p a ha hA _
 
 end CharP
 

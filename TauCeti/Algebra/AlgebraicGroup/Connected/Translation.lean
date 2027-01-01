@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Topology.ConnectedComponents
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Translations of the identity component
@@ -16,6 +17,9 @@ import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
 Right translation by a `k`-point induces a homeomorphism of the prime spectrum. This file
 proves that a point in the connected component of the counit translates that component onto itself
 and preserves its defining idempotent and ideal.
+
+Left translation by a point in the image of a connected affine monoid does not change the values of
+an idempotent function at `k`-points.
 
 ## Main declarations
 
@@ -27,6 +31,8 @@ and preserves its defining idempotent and ideal.
   component evaluates its component idempotent to one.
 * `map_rightTranslationAlgAut_connectedComponentIdeal_eq_self`: translation by an
   identity-component point fixes its defining ideal.
+* `BialgHom.ofConv_mapDomain_mul_apply_of_isIdempotentElem`: the values of an idempotent function
+  at `k`-points are invariant under left translation by the image of a connected affine monoid.
 
 ## References
 
@@ -36,7 +42,7 @@ and preserves its defining idempotent and ideal.
 
 public section
 
-open AlgebraicGeometry
+open AlgebraicGeometry WithConv
 open scoped TensorProduct
 
 namespace TauCeti.HopfAlgebra
@@ -255,3 +261,25 @@ theorem rightTranslationAlgHom_mem_connectedComponentIdeal_iff
         (f := (rightTranslationAlgAut g).toRingEquiv) (x := x)
 
 end TauCeti.HopfAlgebra
+
+/-- Let `K → G` be a homomorphism of affine monoids over a commutative semiring `k`, given by `φ`,
+and let the coordinate algebra of `K` be a ring with preconnected spectrum. The values of an
+idempotent function on `G` at `k`-points do not change under left translation by the image of a
+`k`-point of `K`: the pullback to `K` of every translate is an idempotent, so `0` or `1`. -/
+theorem BialgHom.ofConv_mapDomain_mul_apply_of_isIdempotentElem {k H L : Type*} [CommSemiring k]
+    [Semiring H] [Bialgebra k H] [CommRing L] [Bialgebra k L]
+    [PreconnectedSpace (PrimeSpectrum L)] (φ : H →ₐc[k] L) {e : H} (he : IsIdempotentElem e)
+    (f : WithConv (L →ₐ[k] k)) (g : WithConv (H →ₐ[k] k)) :
+    (φ.mapDomain f * g).ofConv e = g.ofConv e := by
+  -- The pullback to `K` of the translate `x ↦ e (x * g)` is `ψ e`.
+  let ψ : WithConv (H →ₐ[k] L) :=
+    φ.mapDomain (toConv (.id k L)) * AlgHom.mapValue (Algebra.ofId k L) g
+  have hψ (f : WithConv (L →ₐ[k] k)) : AlgHom.mapValue f.ofConv ψ = φ.mapDomain f * g := by
+    rw [map_mul, ← BialgHom.mapDomain_mapValue_apply, AlgHom.mapValue_mapValue,
+      Subsingleton.elim (f.ofConv.comp (Algebra.ofId k L)) (.id k k), AlgHom.mapValue_id,
+      AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv, MonoidHom.id_apply]
+  have h : f.ofConv (ψ.ofConv e) = (1 : WithConv (L →ₐ[k] k)).ofConv (ψ.ofConv e) := by
+    rcases (he.map ψ.ofConv).eq_zero_or_eq_one_of_preconnectedSpace with h | h <;>
+      simp only [h, map_zero, map_one]
+  rw [← hψ, ← one_mul g, ← map_one φ.mapDomain, ← hψ]
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] using h

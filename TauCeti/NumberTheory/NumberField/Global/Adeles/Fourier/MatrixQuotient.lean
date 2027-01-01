@@ -228,27 +228,14 @@ theorem eq_zero_of_forall_quotientMean_adeleAddChar_matrixProdTracePairing_smul_
     (hmean : ∀ R : Matrix n m K, (principalMatrixProdSubgroup K m n).quotientMean
       (fun x ↦ (adeleAddChar K (matrixProdTracePairing R x) : ℂ) • F x) = 0) :
     F = 0 := by
-  set H := principalMatrixProdSubgroup K m n
-  let : MeasurableSpace (_ ⧸ H) := borel _
-  have : BorelSpace (_ ⧸ H) := ⟨rfl⟩
-  have hsep (q : _ ⧸ H) (hq : ∀ R, adeleMatrixProdQuotientChar K m n R q = 1) : q = 0 := by
-    induction q using QuotientAddGroup.induction_on with | H x => ?_
-    refine (QuotientAddGroup.eq_zero_iff x).mpr
-      ((mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar_eq_one x).mpr fun R ↦ ?_)
-    have h := hq R
-    rwa [adeleMatrixProdQuotientChar_mk] at h
-  have hzero : QuotientAddGroup.liftPeriodic H F hper = 0 :=
-    AddChar.eq_zero_of_forall_integral_addChar_smul_eq_zero (adeleMatrixProdQuotientChar K m n)
-      (addHaarMeasure ⊤) continuous_adeleMatrixProdQuotientChar hsep
-      (QuotientAddGroup.continuous_liftPeriodic hF hper) fun R _ ↦ by
-      rw [← hmean R, AddSubgroup.quotientMean_eq_integral_lift H (addHaarMeasure ⊤)]
-      · congr with q
-        induction q using QuotientAddGroup.induction_on with | H x => ?_
-        rw [adeleMatrixProdQuotientChar_mk, QuotientAddGroup.liftPeriodic_mk,
-          QuotientAddGroup.liftPeriodic_mk]
-      · exact adeleAddChar_matrixProdTracePairing_smul_add_of_mem R hper
-  funext x
-  simpa using congrFun hzero (x : _ ⧸ H)
+  refine (adeleMatrixProdQuotientChar K m n).eq_zero_of_forall_quotientMean_addChar_smul_eq_zero
+    continuous_adeleMatrixProdQuotientChar (fun q hq ↦ ?_) hF hper fun R ↦ by
+      simpa only [adeleMatrixProdQuotientChar_mk] using hmean R
+  induction q using QuotientAddGroup.induction_on with | H x => ?_
+  refine (QuotientAddGroup.eq_zero_iff x).mpr
+    ((mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar_eq_one x).mpr fun R ↦ ?_)
+  have h := hq R
+  rwa [adeleMatrixProdQuotientChar_mk] at h
 
 /-- **Fourier coefficients determine a function up to a scalar.** Let `F₁` and `F₂` be continuous
 functions of adelic `m × n` matrices, invariant under the rational matrices. If each Fourier

@@ -1085,13 +1085,6 @@ theorem regradeEquivalence_zero_η :
 
 variable {C}
 
-omit [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).obj X₁)]
-  [∀ X₁ X₂ X₃ X₄ : GradedObject ℤ C, GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄] in
-/-- The unit of chain complexes is the unit of `C` placed in chain degree `0`, by definition of
-Mathlib's monoidal structure on homological complexes. -/
-private theorem tensorUnit_eq_single : 𝟙_ (ChainComplex C ℤ) = (single C (down ℤ) 0).obj (𝟙_ C) :=
-  rfl
-
 /-- The `ε` side of `ChainComplex.restrictionMap_evaluation_coevaluation`: the regrading by `-n + n`
 of `ε : Y ⊗ X ⟶ 𝟙`, whiskered by the regrading of `X` by `n` and followed by the identification
 of the regraded unit and the comparison `regradeTensorHom n 0`, is the comparison followed by the
@@ -1172,7 +1165,8 @@ theorem restrictionMap_evaluation_coevaluation (n : ℤ) {X Y : ChainComplex C �
             (regradeIsoOfEq (add_zero n) X).hom := by
     have h' := regradeTensorHom_right_unitality n 0 X
     rw [mul_zero, Int.negOnePow_zero, one_smul, regradeSingleRightUnitor_zero] at h'
-    dsimp only [tensorUnit_eq_single]
+    -- `h'` is stated for the single complex `(single C (down ℤ) 0).obj (𝟙_ C)`, which is the unit
+    -- `𝟙_ (ChainComplex C ℤ)` by definition (`HomologicalComplex.tensorUnit_eq_single`).
     exact h'
   have hlam : (λ_ (X.restriction (embeddingUpIntDownIntSub n))).hom =
       (regradeSingleIso 0 (𝟙_ C)).inv ▷ X.restriction (embeddingUpIntDownIntSub n) ≫
@@ -1181,7 +1175,8 @@ theorem restrictionMap_evaluation_coevaluation (n : ℤ) {X Y : ChainComplex C �
             (regradeIsoOfEq (zero_add n) X).hom := by
     have h' := regradeTensorHom_left_unitality 0 n X
     rw [regradeSingleLeftUnitor_zero] at h'
-    dsimp only [tensorUnit_eq_single]
+    -- `h'` is stated for the single complex `(single C (down ℤ) 0).obj (𝟙_ C)`, which is the unit
+    -- `𝟙_ (ChainComplex C ℤ)` by definition (`HomologicalComplex.tensorUnit_eq_single`).
     exact h'
   rw [hrho, hlam]
   simp only [whiskerLeft_comp, comp_whiskerRight, Category.assoc]

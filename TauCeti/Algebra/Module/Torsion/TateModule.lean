@@ -89,8 +89,8 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   `f` fixes `A[p^n]`
   (`TauCeti.TateModule.range_mapLinearMap_sub_one_le_maximalIdeal_pow_smul_top_iff`).
 * `TauCeti.TateModule.eq_one_of_isOfFinOrder_of_forall_proj_eq`: **Serre's lemma**. An
-  endomorphism of finite order of `T_p A` inducing the identity on `A[p^k]`, with `p^k ≥ 3`, is the
-  identity.
+  endomorphism of finite order of `T_p A` that is the identity after projection to `A[p^k]`, that
+  is modulo `p^k T_p A`, with `p^k ≥ 3`, is the identity.
 * `TauCeti.TateModule.instIsTorsionFreePadicInt`: `T_p A` is torsion-free over `ℤ_p`.
 * `TauCeti.TateModule.subsingleton_of_pow_nsmul_eq_zero`: if `p ^ N` kills the `p`-power torsion
   of `A`, then `T_p A = 0`. In particular the Tate module of a torsion-free group, such as `ℤ`,
@@ -1017,8 +1017,11 @@ instance [IsAddTorsionFree A] : Subsingleton (TateModule p A) :=
     simp only [nsmul_eq_zero_iff, Nat.pow_eq_zero, ne_eq, pow_one] at ha ⊢
     tauto
 
-/-- **Serre's lemma on the Tate module.** An endomorphism of finite order of `T_p A` that induces
-the identity on `A[p ^ k]`, with `p ^ k ≥ 3`, is the identity. -/
+/-- **Serre's lemma on the Tate module.** An endomorphism `φ` of finite order of `T_p A` such that
+`φ t` and `t` have the same projection to `A[p ^ k]` for every `t`, with `p ^ k ≥ 3`, is the
+identity. The hypothesis says that `φ` is the identity modulo `p ^ k T_p A`
+(`TauCeti.TateModule.proj_eq_zero_iff`). It concerns the image of the projection, which is all of
+`A[p ^ k]` when the transition maps are surjective (`TauCeti.TateModule.proj_surjective`). -/
 theorem eq_one_of_isOfFinOrder_of_forall_proj_eq [hp : Fact p.Prime]
     {φ : Module.End ℤ_[p] (TateModule p A)} (hφ : IsOfFinOrder φ) {k : ℕ} (hk : 3 ≤ p ^ k)
     (hfix : ∀ t, proj k (φ t) = proj k t) : φ = 1 := by

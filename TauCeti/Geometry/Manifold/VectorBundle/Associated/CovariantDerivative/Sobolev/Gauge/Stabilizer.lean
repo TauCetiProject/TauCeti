@@ -44,6 +44,10 @@ trivially.
   of transformations of the space of connections is the stabilizer there.
 * `TauCeti.AssociatedBundle.sobolevGaugeStabilizer_ofContMDiffSection`: the Sobolev stabilizer of a
   smooth connection is its stabilizer in the smooth gauge group.
+* `TauCeti.AssociatedBundle.mem_stabilizer_sobolevGaugeTransformationGroup_zero_iff`: the stabilizer
+  of `Θ` in `sobolevGaugeTransformationGroup` consists of smooth gauge transformations.
+* `TauCeti.AssociatedBundle.exists_gaugeStabilizer_smul_ofContMDiffSection_eq`: this stabilizer acts
+  on smooth one-forms by pullback along smooth gauge transformations which fix `Θ`.
 * `TauCeti.AssociatedBundle.ker_sobolevGaugeAction`: the gauge functions which act trivially are the
   smooth ones which do.
 
@@ -185,6 +189,65 @@ theorem map_evalSobolevGauge_sobolevGaugeStabilizer_ofContMDiffSection
   rw [sobolevGaugeStabilizer_ofContMDiffSection, Subgroup.map_map]
   ext g
   simp [Subgroup.mem_map]
+
+/-! ### The stabilizer of the reference connection -/
+
+/-- The action of the stabilizer of a connection in `sobolevGaugeTransformationGroup` on the space
+of `H^s` connections, stated separately because its search is slow for Sobolev spaces. It is
+reducible, so that it agrees with the action of a subgroup in instance search. -/
+@[reducible]
+instance instMulActionStabilizerSobolevGaugeTransformationGroup (a : B.sobolevSpace s) :
+    MulAction (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs) a)
+      (B.sobolevSpace s) :=
+  Subgroup.instMulActionSubtypeMem
+
+/-- The scalar multiplication underlying `instMulActionStabilizerSobolevGaugeTransformationGroup`,
+as a shortcut for instance search. -/
+@[reducible]
+instance instSMulStabilizerSobolevGaugeTransformationGroup (a : B.sobolevSpace s) :
+    SMul (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs) a) (B.sobolevSpace s) :=
+  (instMulActionStabilizerSobolevGaugeTransformationGroup hΘ A B hs a).toSMul
+
+/-- The action of the stabilizer of a connection in `sobolevGaugeTransformationGroup` on an
+invariant subset of the space of `H^s` connections, as a shortcut for instance search. -/
+@[reducible]
+instance instMulActionStabilizerSobolevGaugeTransformationGroupSubMulAction
+    (a : B.sobolevSpace s)
+    (Z : SubMulAction (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs) a)
+      (B.sobolevSpace s)) :
+    MulAction (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs) a) Z :=
+  Z.mulAction
+
+/-- **The stabilizer of `Θ` in the group of Sobolev gauge transformations** of the space of
+connections of class `H^s` consists of the smooth gauge transformations which fix `Θ`. -/
+theorem mem_stabilizer_sobolevGaugeTransformationGroup_zero_iff
+    {g : sobolevGaugeTransformationGroup hΘ A B hs} :
+    g ∈ MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs) (0 : B.sobolevSpace s) ↔
+      ∃ u ∈ gaugeStabilizer Θ, sobolevGaugeHomeomorph hΘ B s u = g.val := by
+  have h0 : B.ofContMDiffSection s (adTensorialOneFormsEquivSection
+      (0 : adTensorialForms G P I₀ IG 1)) = 0 := by
+    rw [LinearEquiv.map_zero, LinearMap.map_zero]
+  rw [← map_sobolevGaugeAction_sobolevGaugeStabilizer, ← h0,
+    sobolevGaugeStabilizer_ofContMDiffSection, ZeroMemClass.coe_zero, add_zero, Subgroup.map_map,
+    Subgroup.mem_map]
+  refine exists_congr fun u ↦ and_congr_right fun _ ↦ ?_
+  rw [Subtype.ext_iff]
+  exact Eq.congr_left (congrArg Subtype.val (sobolevGaugeAction_of_mem_gaugeGroup hΘ A B hs
+    u.property))
+
+/-- An element of the stabilizer of `Θ` in the group of Sobolev gauge transformations acts on smooth
+one-forms by `Φ_{u⁻¹}^*` for some smooth `u` which fixes `Θ`. -/
+theorem exists_gaugeStabilizer_smul_ofContMDiffSection_eq
+    {g : sobolevGaugeTransformationGroup hΘ A B hs}
+    (hg : g ∈ MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
+      (0 : B.sobolevSpace s)) :
+    ∃ u ∈ gaugeStabilizer Θ, ∀ η : adTensorialForms G P I₀ IG 1,
+      g • B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) =
+        B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugePullback u⁻¹ η)) := by
+  obtain ⟨u, hu, hk⟩ := (mem_stabilizer_sobolevGaugeTransformationGroup_zero_iff hΘ A B hs).1 hg
+  refine ⟨u, hu, fun η ↦ ?_⟩
+  rw [sobolevGaugeTransformationGroup_smul_def, ← hk, sobolevGaugeHomeomorph_apply,
+    sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer hΘ B s hu]
 
 /-! ### Gauge functions which act trivially -/
 
