@@ -63,6 +63,7 @@ and `j γ` is built from a character evaluated on `c z + d`; the Möbius case is
 ## Main results
 
 * `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.slash_apply`: the formula for `f|γ`.
+* `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.slash_monomial`: the image of a monomial.
 * `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.slash_mul_apply`: `(f|γ)|δ = f|(γ δ)`.
 * `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.norm_slash_apply_le`: `‖f|γ‖ ≤ ‖j γ‖ ‖f‖`.
 
@@ -188,6 +189,13 @@ theorem slash_apply (γ : M) (f : IsRestricted.subring (R := R) fun _ : Fin k �
 /-- Slashing the constant function `1` gives the factor: `1|γ = j γ`. -/
 theorem slash_apply_one (γ : M) : A.slash (op γ) 1 = A.factor γ := by
   rw [slash_apply, map_one, mul_one]
+
+/-- Slashing a monomial multiplies the corresponding powers of the substituted
+coordinates by the automorphy factor. -/
+theorem slash_monomial (γ : M) (t : Fin k →₀ ℕ) :
+    A.slash (op γ) ⟨monomial t 1, isRestricted_monomial _ t 1⟩ =
+      A.factor γ * ∏ i, A.subst γ i ^ t i := by
+  rw [slash_apply, restrictedAnalyticSubst_monomial, map_one, one_mul]
 
 /-- The identity acts trivially: `f|1 = f`. -/
 theorem slash_one_apply (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :

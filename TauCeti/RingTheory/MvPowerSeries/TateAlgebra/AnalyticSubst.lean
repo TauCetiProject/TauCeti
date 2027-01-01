@@ -45,6 +45,7 @@ here allows radii that are not norms of elements of `R`, which no weight family 
 
 ## Main results
 
+* `TauCeti.MvPowerSeries.restrictedAnalyticSubst_monomial`: substitution into a monomial.
 * `TauCeti.MvPowerSeries.coeff_restrictedAnalyticSubst`: the coefficients of `f(g)` are the
   convergent sums `∑' t, fₜ · coeff e (g₁^t₁ ⋯ g_k^t_k)`.
 * `TauCeti.MvPowerSeries.norm_restrictedAnalyticSubst_le`: substitution is contractive.
@@ -100,6 +101,13 @@ theorem restrictedAnalyticSubst_apply (f : IsRestricted.subring (R := R) r) :
     restrictedAnalyticSubst g hg f =
       restrictedEval₂ (algebraMap R _) g (fun a ↦ (norm_algebraMap_isRestrictedSubring a).le) hg
         f := (rfl)
+
+/-- Substitution sends a monomial to its coefficient times the substituted powers. -/
+@[simp]
+theorem restrictedAnalyticSubst_monomial (t : Fin k →₀ ℕ) (c : R) :
+    restrictedAnalyticSubst g hg ⟨monomial t c, isRestricted_monomial r t c⟩ =
+      algebraMap R (IsRestricted.subring (R := R) s) c * ∏ i, g i ^ t i := by
+  rw [restrictedAnalyticSubst_apply, restrictedEval₂_monomial]
 
 variable {g hg} in
 /-- Substitutions of equal families of series agree, whatever the proofs of their norm bounds. -/
