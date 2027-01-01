@@ -23,7 +23,9 @@ closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`). A weight
 combination `(1 - θ) • A + θ • B`, `θ ∈ [0, 1]`, of open or closed `δ`-thickenings of two sets
 lies in the corresponding thickening of `(1 - θ) • A + θ • B`
 (`Set.smul_thickening_add_smul_thickening_subset`,
-`Set.smul_cthickening_add_smul_cthickening_subset`). For `|ρ| ≤ 1` the norm of
+`Set.smul_cthickening_add_smul_cthickening_subset`). For `C` star-convex at `z` and `θ * R < r`,
+the combination `(1 - θ) • C + θ • closedBall z R` lies in the open `r`-thickening of `C`
+(`StarConvex.smul_add_smul_closedBall_subset_thickening`). For `|ρ| ≤ 1` the norm of
 `x + ρ • y` is at most the convex combination `(1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖`
 (`TauCeti.norm_add_smul_le_of_abs_le`).
 
@@ -117,6 +119,22 @@ theorem _root_.Set.smul_cthickening_add_smul_cthickening_subset (A B : Set E) (�
   refine subset_iInter₂ fun ε hε ↦ .trans ?_ (smul_thickening_add_smul_thickening_subset A B ε
     hθ₀ hθ₁)
   gcongr <;> exact iInter₂_subset ε hε
+
+open scoped Pointwise in
+/-- Let `C` be star-convex at `z` and `0 ≤ θ ≤ 1`. If `θ * R < r`, the weighted Minkowski
+combination of `C` and the closed ball of radius `R` about `z` lies in the open `r`-thickening
+of `C`. -/
+theorem _root_.StarConvex.smul_add_smul_closedBall_subset_thickening {C : Set E} {z : E}
+    (hC : StarConvex ℝ z C) {θ R r : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (hR : θ * R < r) :
+    (1 - θ) • C + θ • closedBall z R ⊆ thickening r C := by
+  rintro _ ⟨_, ⟨x, hx, rfl⟩, _, ⟨y, hy, rfl⟩, rfl⟩
+  -- Replacing `y` by the center `z` gives a point of `C` at distance `θ * dist y z`.
+  refine mem_thickening_iff.2 ⟨θ • z + (1 - θ) • x,
+    hC hx hθ₀ (sub_nonneg.2 hθ₁) (add_sub_cancel _ _), ?_⟩
+  calc dist ((1 - θ) • x + θ • y) (θ • z + (1 - θ) • x) = θ * dist y z := by
+        rw [add_comm (θ • z), dist_add_left, dist_smul₀, Real.norm_of_nonneg hθ₀]
+    _ ≤ θ * R := mul_le_mul_of_nonneg_left (mem_closedBall.1 hy) hθ₀
+    _ < r := hR
 
 /-- For `|ρ| ≤ 1` the vector `x + ρ • y` is the convex combination of `x + y` and `x - y` with
 weights `(1 + ρ) / 2` and `(1 - ρ) / 2`, so its norm is at most the same convex combination of

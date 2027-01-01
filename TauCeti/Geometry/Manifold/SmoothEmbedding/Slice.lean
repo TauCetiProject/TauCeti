@@ -7,14 +7,17 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 public import TauCeti.Geometry.Manifold.Immersion.NormalSpace.Basic
+import TauCeti.Geometry.Manifold.Immersion.ModelChange
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Graph
 
 /-!
-# Horizontal slices of a product
+# Horizontal and vertical slices of a product
 
 For boundaryless manifolds `B` and `M` and a point `c ∈ M`, the horizontal slice `b ↦ (b, c)` of
 `B × M` is the graph of the constant map at `c`, so it is a `Cⁿ` embedding
-(`TauCeti.isSmoothEmbedding_prodMkLeft`). Bundled at infinite order it is
+(`TauCeti.isSmoothEmbedding_prodMkLeft`). By swapping the factors, for every point `b ∈ B`, the
+vertical slice `x ↦ (b, x)` of `B × M` is also a `Cⁿ` embedding
+(`TauCeti.isSmoothEmbedding_prodMkRight`). Bundled at infinite order the horizontal slice is
 `TauCeti.SmoothEmbedding.prodMkLeft`. Its differential sends `w` to the horizontal vector `(w, 0)`
 (`TauCeti.SmoothEmbedding.mfderiv_prodMkLeft_apply`), so an ambient tangent vector is tangent to
 the slice exactly when its vertical component vanishes
@@ -31,6 +34,7 @@ the same normal class exactly when their vertical components agree
 ## Main results
 
 * `TauCeti.isSmoothEmbedding_prodMkLeft`: horizontal slices of a product are `Cⁿ` embeddings.
+* `TauCeti.isSmoothEmbedding_prodMkRight`: vertical slices of a product are `Cⁿ` embeddings.
 * `TauCeti.SmoothEmbedding.normalClass_prodMkLeft_eq_iff`: normal classes along a slice are
   determined by vertical components.
 -/
@@ -56,6 +60,18 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 theorem isSmoothEmbedding_prodMkLeft {n : ℕ∞ω} [IsManifold I n B] [IsManifold I' n M] (c : M) :
     Manifold.IsSmoothEmbedding I (I.prod I') n (fun b : B ↦ (b, c)) :=
   (contMDiff_const (c := c)).isSmoothEmbedding_graph
+
+/-- **Vertical slices of a product are `Cⁿ` embeddings.** For every point `b`, the slice
+`x ↦ (b, x)` of `B × M` is a `Cⁿ` embedding: it is the horizontal slice `x ↦ (x, b)` composed
+with the factor swap `Diffeomorph.prodComm`. -/
+theorem isSmoothEmbedding_prodMkRight {n : ℕ∞ω} [IsManifold I n B] [IsManifold I' n M] (b : B) :
+    Manifold.IsSmoothEmbedding I' (I.prod I') n (fun x : M ↦ (b, x)) :=
+  isSmoothEmbedding_diffeomorph_comp_of_image_range_eq (ContinuousLinearEquiv.prodComm 𝕜 F E)
+    (by
+      rw [ModelWithCorners.range_eq_univ, ModelWithCorners.range_eq_univ, image_univ]
+      exact (ContinuousLinearEquiv.prodComm 𝕜 F E).surjective.range_eq)
+    (Diffeomorph.prodComm I' I M B n) le_rfl
+    (isSmoothEmbedding_prodMkLeft (I := I') (I' := I) b)
 
 variable [IsManifold I ∞ B] [IsManifold I' ∞ M]
 

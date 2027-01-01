@@ -41,6 +41,8 @@ In the statements, `TauCeti.prodEuclideanChartedSpace` is a local instance, and 
   preserves orientation if `m * n` is even and reverses it if `m * n` is odd.
 * `TauCeti.Manifold.Orientation.isOrientationPreservingAt_prodEuclideanAssoc`: the reassociation
   preserves orientation.
+* `TauCeti.orientable_prodEuclideanChartedSpace`: a product of orientable manifolds is orientable
+  for the Euclidean product charts.
 -/
 
 public section
@@ -215,3 +217,24 @@ theorem isOrientationPreservingAt_prodEuclideanComm_zero (o : Orientation (𝓡 
 end Zero
 
 end TauCeti.Manifold.Orientation
+
+namespace TauCeti
+
+variable {m n : ℕ} {M N : Type*}
+  [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin m)) M] [IsManifold (𝓡 m) 1 M]
+  [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] [IsManifold (𝓡 n) 1 N]
+
+attribute [local instance] prodEuclideanChartedSpace
+
+/-- A product of orientable manifolds modelled on `ℝᵐ` and `ℝⁿ` is orientable for the Euclidean
+product charts on `ℝᵐ⁺ⁿ` (`TauCeti.prodEuclideanChartedSpace`), with the product orientation
+`TauCeti.Manifold.Orientation.prodEuclidean`. -/
+theorem orientable_prodEuclideanChartedSpace [Orientable (𝓡 m) M] [Orientable (𝓡 n) N] :
+    Orientable (𝓡 (m + n)) (M × N) := by
+  obtain ⟨o⟩ := Orientable.nonempty_orientation (I := 𝓡 m) (M := M)
+  obtain ⟨o'⟩ := Orientable.nonempty_orientation (I := 𝓡 n) (M := N)
+  exact ⟨⟨((o.reindex (finCongr (finrank_euclideanSpace_fin))).prodEuclidean
+    (o'.reindex (finCongr (finrank_euclideanSpace_fin)))).reindex
+      (finCongr finrank_euclideanSpace_fin.symm)⟩⟩
+
+end TauCeti

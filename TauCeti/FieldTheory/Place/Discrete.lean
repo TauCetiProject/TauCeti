@@ -37,8 +37,10 @@ order on `Kˣ` depends only on the place.
   its place (`Valuation.valuation_fieldPlace`). Conversely every discrete place is the place of
   its normalized valuation (`TauCeti.Field.Place.fieldPlace_valuation`), so the discrete places
   are exactly the places of the `ℤᵐ⁰`-valued valuations
-  (`TauCeti.Field.Place.isDiscrete_iff_exists_fieldPlace_eq`). This is how the place types
-  defined by normalized valuations are compared with `TauCeti.Field.Place`.
+  (`TauCeti.Field.Place.isDiscrete_iff_exists_fieldPlace_eq`), and a nonarchimedean place is the
+  place of a valuation exactly when the two have the same valuation subring
+  (`TauCeti.Field.Place.eq_fieldPlace_iff`). This is how the place types defined by normalized
+  valuations are compared with `TauCeti.Field.Place`.
 
 ## References
 
@@ -338,6 +340,15 @@ variable {K : Type*} [Field K] {v : Place K}
 theorem fieldPlace_valuation (hv : v.IsDiscrete) : (v.valuation hv).fieldPlace = v :=
   eq_of_valuationSubring_eq (v.valuation hv).not_isArchimedean_fieldPlace hv.not_isArchimedean
     ((v.valuation hv).valuationSubring_fieldPlace.trans (valuationSubring_valuation hv))
+
+/-- A nonarchimedean place is the place of a nontrivial `ℤᵐ⁰`-valued valuation `u` exactly when
+its valuation subring is that of `u`. -/
+theorem eq_fieldPlace_iff (hv : ¬ v.IsArchimedean) (u : Valuation K ℤᵐ⁰) [u.IsNontrivial] :
+    v = u.fieldPlace ↔ v.valuationSubring hv = u.valuationSubring := by
+  refine ⟨?_, fun h ↦ eq_of_valuationSubring_eq hv u.not_isArchimedean_fieldPlace
+    (h.trans u.valuationSubring_fieldPlace.symm)⟩
+  rintro rfl
+  exact u.valuationSubring_fieldPlace
 
 /-- The discrete places are exactly the places of the nontrivial `ℤᵐ⁰`-valued valuations. -/
 theorem isDiscrete_iff_exists_fieldPlace_eq :

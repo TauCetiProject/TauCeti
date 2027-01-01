@@ -59,6 +59,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
   `G`, so it descends to `P / K`, and it is smooth.
 * `ker_bilinFormAt`: the null directions of `σ` are exactly the directions `ξ_P(x)`, `dπ ξ = 0`.
   In particular they are orbit directions of `G` (`ker_bilinFormAt_le_orbitTangent`).
+* `isOpen_preimage_image_toLinearMap`: the part of `P` over an open set of moment values is open.
 * `mvfderiv_toContinuousLinearMap_apply`: the moment map equation `d⟨μ, dπ ξ⟩ = σ(ξ_P, ·)`.
 * `mem_criticalPoints_iff`: the component `⟨μ, τ⟩` is critical at `x` exactly when `τ` is the
   image of an element of the isotropy algebra `𝔤_x`.
@@ -67,6 +68,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 * `properSMul`: if `T` is compact, `G` acts properly.
 * `mem_ker_of_eventually`: the torus acts effectively on every nonempty open subset of a connected
   toric orbifold.
+* `finrank_eq_finrank_ker_add`: `dim P = dim K + 2 dim T`.
 * `ker_bilinFormAt_eq_orbitTangent`, `isotropy_ker_eq_bot`: `K` acts locally freely, and its orbit
   directions are the null directions of `σ`.
 * `injOn_groupLieAlgebraMap_isotropy`: `dπ` is injective on the isotropy algebras of `G`.
@@ -222,6 +224,18 @@ theorem contMDiff_toContinuousLinearMap (h : σ.IsToricOrbifoldPresentation I π
   fun _ ↦ contMDiffAt_clm_apply.2 fun τ ↦ (h.contMDiff_apply τ).contMDiffAt
 
 omit [LieGroup IT ∞ T] in
+/-- The part of a toric orbifold presentation over an open set `W` of continuous linear forms, read
+in the algebraic dual of `𝔱`, is open. -/
+theorem isOpen_preimage_image_toLinearMap (h : σ.IsToricOrbifoldPresentation I π μ)
+    {W : Set (StrongDual ℝ ET)} (hW : IsOpen W) :
+    IsOpen (μ ⁻¹' (ContinuousLinearMap.toLinearMap '' W)) := by
+  -- The Lie algebra `GroupLieAlgebra IT T` is the model space `ET`, and forgetting continuity is
+  -- the inverse of `LinearMap.toContinuousLinearMap`.
+  change IsOpen (μ ⁻¹' (ContinuousLinearMap.toLinearMap '' W : Set (Dual ℝ ET)))
+  rw [← LinearMap.coe_toContinuousLinearMap_symm, LinearEquiv.image_symm_eq_preimage]
+  exact hW.preimage h.contMDiff_toContinuousLinearMap.continuous
+
+omit [LieGroup IT ∞ T] in
 /-- **The moment map equation of a toric orbifold presentation**, for the moment map read in the
 continuous dual of `𝔱`: the derivative of `μ` in the direction `v`, evaluated at `dπ ξ`, is
 `σ(ξ_P, v)`. -/
@@ -349,6 +363,16 @@ variable [I.Boundaryless]
 
 include d
 
+omit [FiniteDimensional ℝ ET] in
+/-- **Dimensions of a presentation.** The manifold `P` of a toric orbifold presentation has the
+dimension of the kernel `K` of the homomorphism to the torus plus `2 dim T`. -/
+theorem finrank_eq_finrank_ker_add (h : σ.IsToricOrbifoldPresentation I π μ) :
+    finrank ℝ EP = finrank ℝ F + 2 * finrank ℝ ET := by
+  have hP := h.finrank_eq
+  have hK := Subgroup.finrank_add_finrank_of_ker_eq ⟨π, h.contMDiff_hom⟩ rfl h.surjective_hom
+    h.surjective_groupLieAlgebraMap d
+  omega
+
 variable [FiniteDimensional ℝ F]
 
 /-- **The null directions of the form of a toric orbifold presentation** are the orbit directions
@@ -450,9 +474,7 @@ theorem exists_isLocalDiffeomorph_smul_sigma_and_isSymplectic [IP.Boundaryless]
   have := d.lieGroup
   have := d.contMDiffSMul (I'' := IP) (M := P)
   have hdim : finrank ℝ F' + finrank ℝ F = finrank ℝ EP := by
-    have := h.finrank_eq
-    have := Subgroup.finrank_add_finrank_of_ker_eq ⟨π, h.contMDiff_hom⟩ rfl h.surjective_hom
-      h.surjective_groupLieAlgebraMap d
+    have := h.finrank_eq_finrank_ker_add d
     omega
   obtain ⟨S, hS, U, s, hloc, hcover⟩ := exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot
     (I := 𝓘(ℝ, F)) (I' := IP) (G := π.ker) (h.isotropy_ker_eq_bot d) hdim
