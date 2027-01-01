@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Probability.RandomMatrices.Ginibre.Gordon
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.Isotropic
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.HasLaw
+import TauCeti.Probability.RandomProjection.Gaussian
 
 /-!
 # Examples: Gordon's lower bound on subsets of the sphere
@@ -42,20 +45,17 @@ standard Gaussian vector of the target space. -/
 theorem integral_norm_toEuclideanLin_toMatrix (u : EuclideanSpace ℝ n) :
     ∫ x, ‖(toMatrix x).toEuclideanLin u‖ ∂stdGaussian (EuclideanSpace ℝ (m × n)) =
       ‖u‖ * ∫ h, ‖h‖ ∂stdGaussian (EuclideanSpace ℝ m) := by
-  classical
-  -- As a linear function of the entries, `G u` has the matrix `A`, with `A Aᵀ = ‖u‖² I`.
-  let A : Matrix m (m × n) ℝ := Matrix.of fun i q ↦ if i = q.1 then u q.2 else 0
-  have hA (x : EuclideanSpace ℝ (m × n)) : (toMatrix x).toEuclideanLin u = A.toEuclideanLin x := by
-    ext i
-    simp [A, Matrix.mulVec, dotProduct, Fintype.sum_prod_type, mul_comm]
-  have hAA : A * A.transpose = ‖u‖ ^ 2 • (1 : Matrix m m ℝ) := by
-    ext i j
-    rw [EuclideanSpace.real_norm_sq_eq]
-    simp [A, Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply, pow_two]
-  simp_rw [hA]
-  rw [A.integral_comp_toEuclideanLin_stdGaussian (f := fun y ↦ ‖y‖) (by fun_prop), hAA,
-    EuclideanSpace.multivariateGaussian_sq_smul_one_eq_map_stdGaussian,
-    integral_map (by fun_prop) (by fun_prop)]
+  -- The entries of `G` are independent standard Gaussians, so those of `G u` are independent
+  -- with law `N(0, ‖u‖²)`.
+  obtain ⟨hind, hlaw⟩ := hasLaw_pi_iff.1 (measurePreserving_ofLp_stdGaussian (ι := m × n)).hasLaw
+  have hGu := hasLaw_mulVec_pi_gaussianReal (R := fun x : EuclideanSpace ℝ (m × n) ↦ toMatrix x)
+    u.ofLp (by simpa only [toMatrix_apply] using hind) (by simpa only [toMatrix_apply] using hlaw)
+  have hlp : HasLaw (fun x : EuclideanSpace ℝ (m × n) ↦ (toMatrix x).toEuclideanLin u)
+      ((stdGaussian (EuclideanSpace ℝ m)).map fun z ↦ ‖u‖ • z) (stdGaussian _) := by
+    have h := (HasLaw.mk (by fun_prop) (map_toLp_pi_gaussianReal_zero _)).comp hGu
+    rwa [dotProduct_ofLp_self, Real.coe_toNNReal _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg u)] at h
+  refine (hlp.integral_comp (f := fun y ↦ ‖y‖) (by fun_prop)).trans ?_
+  rw [integral_map (by fun_prop) (by fun_prop)]
   simp [norm_smul, integral_const_mul]
 
 /-- For a single unit vector the bound is an equality. -/

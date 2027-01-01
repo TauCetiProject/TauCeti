@@ -14,6 +14,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Pi.SeparatedProduct
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
+import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.Gordon
@@ -63,11 +65,6 @@ namespace TauCeti.Examples.GaussianComparison
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The matrix with all entries `1`, the covariance of `(g, …, g)` for a standard Gaussian `g`, is
-positive semidefinite. -/
-private theorem posSemidef_of_one {κ : Type*} : (Matrix.of fun _ _ : κ ↦ (1 : ℝ)).PosSemidef :=
-  posSemidef_const_one
-
 /-! ### Gaussian interpolation -/
 
 /-- The mean of `x i * x j` under `N(0, S)` is `S i j`. -/
@@ -82,16 +79,12 @@ private theorem iteratedFDeriv_two_eval_mul_eval (i j k l : ι) (x : EuclideanSp
       (Pi.single k 1 : ι → ℝ) i * (Pi.single l 1 : ι → ℝ) j +
         (Pi.single l 1 : ι → ℝ) i * (Pi.single k 1 : ι → ℝ) j := by
   let p (a : ι) : StrongDual ℝ (EuclideanSpace ℝ ι) := EuclideanSpace.proj a
-  have h1 : fderiv ℝ (fun x : EuclideanSpace ℝ ι ↦ x i * x j) =
-      fun y ↦ p i y • p j + p j y • p i := by
-    funext y
-    exact ((p i).hasFDerivAt.mul (p j).hasFDerivAt).fderiv
-  have h2 := ((p i).hasFDerivAt (x := x)).smul_const (p j)
-  have h3 := ((p j).hasFDerivAt (x := x)).smul_const (p i)
-  rw [iteratedFDeriv_two_apply, h1, (h2.fun_add h3).fderiv]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, add_apply,
-    ContinuousLinearMap.smulRight_apply, smul_apply, p, PiLp.proj_apply,
-    PiLp.ofLp_single, smul_eq_mul]
+  have h := fderiv_fderiv_fun_mul_apply (x := x) (p i).contDiff.contDiffAt (p j).contDiff.contDiffAt
+    (EuclideanSpace.single k 1) (EuclideanSpace.single l 1)
+  simp only [ContinuousLinearMap.fderiv_fderiv, ContinuousLinearMap.fderiv] at h
+  rw [iteratedFDeriv_two_apply]
+  refine h.trans ?_
+  simp only [p, PiLp.proj_apply, PiLp.ofLp_single, Pi.zero_apply, zero_apply, mul_zero, zero_add]
   ring
 
 /-- For `f x = x i * x j`, the interpolated expectation `∫ f dN(0, s S + (1 - s) T)` is
@@ -170,8 +163,7 @@ example {h : ℝ → ℝ} (hh : ContDiff ℝ 2 h) (hanti : Antitone h)
   · obtain ⟨C, hC⟩ := exists_forall_norm_iteratedFDeriv_le_of_forall_exists hbd
     have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 zero_le_two 0)
     let p (i : Fin 2) : StrongDual ℝ (EuclideanSpace ℝ (Fin 2)) := EuclideanSpace.proj i
-    have hp (i : Fin 2) : ‖p i‖ ≤ 1 := (p i).opNorm_le_bound zero_le_one fun y ↦ by
-      simpa [p] using PiLp.norm_apply_le y i
+    have hp (i : Fin 2) : ‖p i‖ ≤ 1 := PiLp.norm_proj_le_one i
     refine ⟨_, fun x ↦ norm_iteratedFDeriv_prod_le_of_forall_le (C := fun _ ↦ C) Finset.univ
       (f := fun i ↦ h ∘ p i) (fun i _ ↦ hh.comp (p i).contDiff) le_rfl (fun i _ l hl ↦ ?_)
       2 le_rfl⟩
@@ -261,7 +253,7 @@ theorem integral_sup'_of_one [Nonempty ι] :
     simp
   rw [← h0]
   exact le_antisymm (Matrix.PosSemidef.zero.sudakov_fernique fun i j ↦ by norm_num)
-    (posSemidef_of_one.sudakov_fernique fun i j ↦ by norm_num)
+    ((posSemidef_const_one (R := ℝ) (α := ι)).sudakov_fernique fun i j ↦ by norm_num)
 
 /-- `E max (g₁, g₂) = 1 / √π` for independent standard Gaussians. -/
 theorem integral_sup'_fin_two_one :
@@ -292,7 +284,7 @@ example :
       ∫ x, Finset.univ.inf' Finset.univ_nonempty
         (fun u ↦ Finset.univ.sup' Finset.univ_nonempty fun t ↦ x (u, t))
         ∂multivariateGaussian 0 (Matrix.of fun _ _ : Fin 2 × Fin 1 ↦ (1 : ℝ)) :=
-  gordon_integral Matrix.PosSemidef.one posSemidef_of_one (by simp)
+  gordon_integral Matrix.PosSemidef.one posSemidef_const_one (by simp)
     (fun u t s ↦ by obtain rfl := Subsingleton.elim t s; simp)
     (fun u v huv t s ↦ by simp [Matrix.one_apply_ne (show (u, t) ≠ (v, s) by simp [huv])])
 
@@ -320,7 +312,7 @@ example : ∫ x, Finset.univ.inf' Finset.univ_nonempty
 example : ∫ x, Finset.univ.inf' Finset.univ_nonempty
       (fun u ↦ Finset.univ.sup' Finset.univ_nonempty fun t ↦ x (u, t))
       ∂multivariateGaussian 0 (Matrix.of fun _ _ : Fin 2 × Fin 1 ↦ (1 : ℝ)) = 0 := by
-  rw [integral_inf'_sup'_fin_two_fin_one posSemidef_of_one]
+  rw [integral_inf'_sup'_fin_two_fin_one (S := Matrix.of fun _ _ ↦ 1) posSemidef_const_one]
   norm_num
 
 /-! ### Sudakov's minoration -/

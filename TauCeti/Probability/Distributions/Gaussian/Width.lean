@@ -8,19 +8,14 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.Convex.SupportFunction.Integrable
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
-import TauCeti.Analysis.Matrix.EuclideanLin.Rows
-import TauCeti.Data.Finset.Lattice.Fold
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.FiniteExtrema
 import TauCeti.Probability.Distributions.Chi.Gaussian
-import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Projection
-import TauCeti.Probability.Distributions.Gaussian.SudakovMinoration
-import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.Malliavin.Isonormal
 import TauCeti.Probability.Moments.SubGaussian.Maximum
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Multivariate
+import TauCeti.Probability.RandomField.GaussianField.SudakovMinoration
 
 /-!
 # Gaussian widths
@@ -229,30 +224,12 @@ pairwise at distance at least `ε`, the Gaussian width of `K` is at least `ε �
 theorem Finset.mul_sqrt_log_card_div_le_gaussianWidth (K : Finset E) {ε : ℝ}
     (hε : ∀ u ∈ K, ∀ v ∈ K, u ≠ v → ε ≤ ‖u - v‖) :
     ε * √(Real.log K.card) / 156 ≤ (K : Set E).gaussianWidth := by
-  classical
   rcases K.eq_empty_or_nonempty with rfl | hK
   · simp
-  have : Nonempty K := hK.to_subtype
-  let b := stdOrthonormalBasis ℝ E
-  let u (p : K) : EuclideanSpace ℝ (Fin (finrank ℝ E)) := b.repr p
-  -- Minoration applies to the Gram matrix of `K` with the nonnegative separation `max ε 0`.
-  have key := (Matrix.posSemidef_gram ℝ u).sudakov_minoration (ε := max ε 0) fun p q hpq ↦ by
-    have hle : max ε 0 ≤ ‖(p : E) - q‖ :=
-      max_le (hε p p.property q q.property (Subtype.coe_ne_coe.2 hpq)) (norm_nonneg _)
-    have hsq := pow_le_pow_left₀ (le_max_right ε 0) hle 2
-    rw [norm_sub_sq_real] at hsq
-    simp only [Matrix.gram_apply, u, LinearIsometryEquiv.inner_map_map, real_inner_self_eq_norm_sq]
-    linarith
-  have hwidth : ∫ x, univ.sup' univ_nonempty (fun p ↦ x p)
-      ∂multivariateGaussian 0 (Matrix.gram ℝ u) = (K : Set E).gaussianWidth := by
-    rw [gaussianWidth_eq_integral_sup' hK, ← Matrix.of_mul_transpose_of_eq_gram,
-      ← Matrix.integral_comp_toEuclideanLin_stdGaussian _
-        IsGaussian.integrable_id.sup'_eval_piLp.aestronglyMeasurable,
-      ← b.repr.integral_comp_stdGaussian]
-    simp only [Matrix.toEuclideanLin_of_apply, u, LinearIsometryEquiv.inner_map_map]
-    exact integral_congr_ae (ae_of_all _ fun g ↦ sup'_coe_sort hK fun p ↦ ⟪p, g⟫)
-  rw [hwidth, Fintype.card_coe] at key
-  have hle : ε * √(Real.log K.card) ≤ max ε 0 * √(Real.log K.card) := by
-    gcongr
-    exact le_max_left ε 0
-  linarith [mul_nonneg (le_max_right ε 0) (sqrt_nonneg (Real.log K.card))]
+  have hW := isIsonormal_inner_stdGaussian (E := E)
+  rw [gaussianWidth_eq_integral_sup' hK]
+  -- The canonical distance of the field `u ↦ ⟪u, g⟫` is the distance of `E`.
+  refine hW.isGaussianProcess.sudakov_minoration hW.integral_eq_zero hK fun u hu v hv huv ↦ ?_
+  simp_rw [canonicalDist_def, ← inner_sub_left]
+  rw [hW.integral_sq, Real.sqrt_sq (norm_nonneg _)]
+  exact hε u hu v hv huv
