@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPartition
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecificLimits.DyadicSum
@@ -47,9 +48,11 @@ case of `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`.
   `TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_eq_and_norm_le`: the corresponding `Lᵖ`
   bounds.
 * `TauCeti.IsDyadicFamily.blockLp`: the blocks as bounded operators on `Lᵖ`, with
-  `TauCeti.IsDyadicFamily.exists_norm_blockLp_le`, their uniform bound, and
-  `TauCeti.IsDyadicFamily.blockLp_ae_eq_fourierMultiplierCLM`, their agreement with the `L²` Fourier
-  multipliers on `Lᵖ ∩ L²`.
+  `TauCeti.IsDyadicFamily.exists_norm_blockLp_le`, their uniform bound,
+  `TauCeti.IsDyadicFamily.blockLp_mem_closure_range_toLp`, their action on the `Lᵖ` closure of the
+  Schwartz functions, and `TauCeti.IsDyadicFamily.blockLp_ae_eq_fourierMultiplierCLM`, their
+  agreement with the `L²` Fourier multipliers on `Lᵖ ∩ L²`. They are the case `σ = ψⱼ` of
+  `SchwartzMap.fourierMultiplierLp`.
 * `TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_zero`: distant blocks
   of two dyadic families annihilate each other.
 * `TauCeti.IsDyadicPartition.hasSum_fourierMultiplierCLM`: every tempered distribution is the sum of
@@ -77,12 +80,14 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 namespace IsDyadicFamily
 
-/-- Each piece of a dyadic family is a Schwartz function. -/
-private theorem exists_schwartzMap_coe_eq (hψ : IsDyadicFamily ψ) (j : ℕ) :
-    ∃ σ : 𝓢(E, ℂ), ⇑σ = fun ξ ↦ (ψ j ξ : ℂ) :=
-  ⟨((hψ.hasCompactSupport j).comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp (hψ.contDiff j)),
-    funext (HasCompactSupport.toSchwartzMap_toFun _ _)⟩
+/-- The `j`-th piece of a dyadic family as a Schwartz function. -/
+private noncomputable def toSchwartzMap (hψ : IsDyadicFamily ψ) (j : ℕ) : 𝓢(E, ℂ) :=
+  ((hψ.hasCompactSupport j).comp_left Complex.ofReal_zero).toSchwartzMap
+    (Complex.ofRealCLM.contDiff.comp (hψ.contDiff j))
+
+private theorem coe_toSchwartzMap (hψ : IsDyadicFamily ψ) (j : ℕ) :
+    ⇑(hψ.toSchwartzMap j) = fun ξ ↦ (ψ j ξ : ℂ) :=
+  funext (HasCompactSupport.toSchwartzMap_toFun _ _)
 
 variable [MeasurableSpace E] [BorelSpace E]
 
@@ -160,30 +165,17 @@ theorem exists_fourierMultiplierCLM_eq_and_norm_le [CompleteSpace F] (hψ : IsDy
         fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
   obtain ⟨C, hC⟩ := hψ.exists_integral_norm_fourierInv_le
   refine ⟨C, fun {p} _ j f ↦ ?_⟩
-  obtain ⟨σ, hσ⟩ := hψ.exists_schwartzMap_coe_eq j
-  obtain ⟨g, hg, hgf⟩ := TemperedDistribution.exists_fourierMultiplierCLM_eq_and_norm_le σ f
-  rw [hσ] at hg hgf
+  obtain ⟨g, hg, hgf⟩ :=
+    TemperedDistribution.exists_fourierMultiplierCLM_eq_and_norm_le (hψ.toSchwartzMap j) f
+  rw [coe_toSchwartzMap] at hg hgf
   exact ⟨g, hg, hgf.trans (mul_le_mul_of_nonneg_right (hC j) (norm_nonneg f))⟩
 
 variable (F) in
 /-- The blocks of a dyadic family on `Lᵖ`, `1 ≤ p ≤ ∞`: the bounded operator `f ↦ ψⱼ(D) f` on
-`Lᵖ(E, F)`. -/
+`Lᵖ(E, F)`. It is `SchwartzMap.fourierMultiplierLp` for the symbol `ψⱼ`. -/
 noncomputable def blockLp [CompleteSpace F] (hψ : IsDyadicFamily ψ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (j : ℕ) : Lp F p (volume : Measure E) →L[ℂ] Lp F p (volume : Measure E) :=
-  let hC := (hψ.exists_fourierMultiplierCLM_eq_and_norm_le (F := F)).choose_spec
-  let i : Lp F p (volume : Measure E) →ₗ[ℂ] 𝓢'(E, F) :=
-    (Lp.toTemperedDistributionCLM F volume p).toLinearMap
-  let B : Lp F p (volume : Measure E) →ₗ[ℂ] 𝓢'(E, F) :=
-    (fourierMultiplierCLM F fun ξ ↦ (ψ j ξ : ℂ)).toLinearMap ∘ₗ i
-  have hmem : ∀ u, B u ∈ LinearMap.range i :=
-    fun u ↦ let ⟨g, hg, _⟩ := hC j u; ⟨g, hg.symm⟩
-  let T₀ := LinearMap.codRestrictOfInjective B i Lp.toTemperedDistribution_injective hmem
-  T₀.mkContinuous (hψ.exists_fourierMultiplierCLM_eq_and_norm_le (F := F)).choose fun u ↦ by
-    obtain ⟨g, hg, hgn⟩ := hC j u
-    have hT₀ : (T₀ u : 𝓢'(E, F)) = fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (u : 𝓢'(E, F)) :=
-      LinearMap.codRestrictOfInjective_comp_apply B i Lp.toTemperedDistribution_injective hmem u
-    have hug : T₀ u = g := Lp.toTemperedDistribution_injective (hT₀.trans hg)
-    simpa only [hug] using hgn
+  (hψ.toSchwartzMap j).fourierMultiplierLp F p
 
 /-- The tempered distribution of `hψ.blockLp F p j f` is `ψⱼ(D) f`. -/
 @[simp]
@@ -191,27 +183,30 @@ theorem toTemperedDistribution_blockLp [CompleteSpace F] (hψ : IsDyadicFamily �
     [Fact (1 ≤ p)] (j : ℕ) (f : Lp F p (volume : Measure E)) :
     (hψ.blockLp F p j f : 𝓢'(E, F)) =
       fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, F)) := by
-  dsimp only [blockLp]
-  exact LinearMap.codRestrictOfInjective_comp_apply _
-    (Lp.toTemperedDistributionCLM F volume p).toLinearMap Lp.toTemperedDistribution_injective _ f
+  rw [blockLp, SchwartzMap.toTemperedDistribution_fourierMultiplierLp, coe_toSchwartzMap]
 
 /-- The block `hψ.blockLp F p j f` is the `Lᵖ` function that represents `ψⱼ(D) f`. -/
 theorem blockLp_eq_iff [CompleteSpace F] (hψ : IsDyadicFamily ψ) {p : ℝ≥0∞} [Fact (1 ≤ p)] {j : ℕ}
     {f g : Lp F p (volume : Measure E)} : hψ.blockLp F p j f = g ↔
       fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, F)) = g := by
-  rw [← toTemperedDistribution_blockLp, Lp.toTemperedDistribution_injective.eq_iff]
+  rw [blockLp, SchwartzMap.fourierMultiplierLp_eq_iff, coe_toSchwartzMap]
 
 variable (F) in
 /-- The blocks of a dyadic family are bounded operators on `Lᵖ`, uniformly in `j` and
 `1 ≤ p ≤ ∞`. -/
 theorem exists_norm_blockLp_le [CompleteSpace F] (hψ : IsDyadicFamily ψ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℕ), ‖hψ.blockLp F p j‖ ≤ C := by
-  obtain ⟨C, hC⟩ := hψ.exists_fourierMultiplierCLM_eq_and_norm_le (F := F)
-  refine ⟨max C 0, le_max_right _ _, fun p _ j ↦
-    ContinuousLinearMap.opNorm_le_bound _ (le_max_right _ _) fun f ↦ ?_⟩
-  obtain ⟨g, hg, hgf⟩ := hC j f
-  rw [hψ.blockLp_eq_iff.2 hg]
-  exact hgf.trans (by gcongr; exact le_max_left _ _)
+  obtain ⟨C, hC⟩ := hψ.exists_integral_norm_fourierInv_le
+  have h (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℕ) : ‖hψ.blockLp F p j‖ ≤ C :=
+    (SchwartzMap.norm_fourierMultiplierLp_le F p _).trans (by rw [coe_toSchwartzMap]; exact hC j)
+  exact ⟨C, (norm_nonneg _).trans (h 1 0), h⟩
+
+/-- **The blocks of a dyadic family preserve the `Lᵖ` closure of the Schwartz functions.** -/
+theorem blockLp_mem_closure_range_toLp [CompleteSpace F] (hψ : IsDyadicFamily ψ) {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (j : ℕ) {f : Lp F p (volume : Measure E)}
+    (hf : f ∈ closure (Set.range fun g : 𝓢(E, F) ↦ g.toLp p)) :
+    hψ.blockLp F p j f ∈ closure (Set.range fun g : 𝓢(E, F) ↦ g.toLp p) :=
+  SchwartzMap.fourierMultiplierLp_mem_closure_range_toLp _ hf
 
 /-- **The `Lᵖ` and the `L²` blocks of a dyadic family agree.** If `f ∈ Lᵖ` and `f' ∈ L²` are almost
 everywhere equal, then the block `ψⱼ(D) f` in `Lᵖ` is almost everywhere equal to the `L²` Fourier
@@ -221,13 +216,9 @@ theorem blockLp_ae_eq_fourierMultiplierCLM {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] (hψ : IsDyadicFamily ψ) {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (j : ℕ) {m : Lp ℂ ∞ (volume : Measure E)} (hm : m =ᵐ[volume] fun ξ ↦ (ψ j ξ : ℂ))
     {f : Lp H p (volume : Measure E)} {f' : Lp H 2 (volume : Measure E)} (hf : f =ᵐ[volume] f') :
-    hψ.blockLp H p j f =ᵐ[volume] Lp.fourierMultiplierCLM H m f' := by
-  have hψj : MemLp (fun ξ ↦ (ψ j ξ : ℂ)) ∞ volume := (memLp_congr_ae hm).1 (Lp.memLp m)
-  have hm' : m = hψj.toLp _ := Lp.ext (hm.trans hψj.coeFn_toLp.symm)
-  refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 ?_
-  rw [toTemperedDistribution_blockLp, Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hf,
-    Lp.fourierMultiplierCLM_toTemperedDistribution_eq f' (hψ.hasTemperateGrowth_ofReal j) hψj,
-    ← hm']
+    hψ.blockLp H p j f =ᵐ[volume] Lp.fourierMultiplierCLM H m f' :=
+  SchwartzMap.fourierMultiplierLp_ae_eq_fourierMultiplierCLM
+    (by rwa [coe_toSchwartzMap]) hf
 
 /-- **Distant blocks of two dyadic families annihilate each other:** there is `L` with
 `ψ'ₖ(D) ψⱼ(D) u = 0` for every tempered distribution `u` when `|j - k| ≥ L`. -/

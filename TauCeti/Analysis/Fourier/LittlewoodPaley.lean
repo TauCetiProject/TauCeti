@@ -681,17 +681,16 @@ weighted pieces such as `2^{js} ⟨ξ⟩^{-s} ψⱼ` give the Bessel-potential n
 theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le_of_dyadic
     [MeasurableSpace V] [BorelSpace V] [CompleteSpace F] {ι : Type*} {ψ : ι → V → ℝ}
     {a : ι → ℤ} (ha : Function.Injective a) (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) {R : ℝ}
-    (hR : ∀ i ξ, ψ i ξ ≠ 0 → ‖ξ‖ < 2 ^ a i * R)
+    (hR : ∀ i ξ, ψ i ξ ≠ 0 → ‖ξ‖ ≤ 2 ^ a i * R)
     (hderiv : ∀ k : ℕ, ∃ B, 0 ≤ B ∧ ∀ i ξ, ‖iteratedFDeriv ℝ k (ψ i) ξ‖ ≤ B / (2 ^ a i) ^ k)
-    (hsum : ∃ L : ℕ, ∀ (s : Finset ι) (ξ : V), ∑ i ∈ s, ψ i ξ ^ 2 ≤ L)
+    (hsum : ∃ L : ℝ, ∀ (s : Finset ι) (ξ : V), ∑ i ∈ s, ψ i ξ ^ 2 ≤ L)
     {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     ∃ C : ℝ≥0, ∀ m : ι → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
       (∀ i, m i =ᵐ[volume] fun ξ ↦ (ψ i ξ : ℂ)) →
       ∀ f : Lp F 2 (volume : Measure V),
         eLpNorm (fun x ↦ (∑' i, ‖Lp.fourierMultiplierCLM F (m i) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
           volume ≤ C * eLpNorm f p volume := by
-  obtain ⟨σ, e, hP⟩ := exists_isDyadic_of_scale ha hψ (fun i ξ hξ ↦ (hR i ξ hξ).le) hderiv
-    (hsum.imp' _ fun _ h ↦ h)
+  obtain ⟨σ, e, hP⟩ := exists_isDyadic_of_scale ha hψ hR hderiv hsum
   exact exists_eLpNorm_tsum_le hP hp hp_top
 
 namespace LittlewoodPaleySquare

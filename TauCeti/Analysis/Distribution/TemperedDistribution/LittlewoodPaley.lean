@@ -1033,17 +1033,9 @@ theorem littlewoodPaleyBlock_mem_closure_range_schwartz_toLp [CompleteSpace F]
     {v : Lp F p (volume : Measure E)}
     (hv : littlewoodPaleyBlock F φ j (f : 𝓢'(E, F)) = v) :
     v ∈ closure (Set.range fun g : 𝓢(E, F) ↦ g.toLp p) := by
-  -- `v` is the image of `f` under the block of the partition on `Lᵖ`, a bounded operator.
   have hψ := φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
-  rw [← (hψ.blockLp_eq_iff (j := j) (f := f) (g := v)).2 (by rw [← hv, littlewoodPaleyBlock_apply])]
-  refine map_mem_closure (hψ.blockLp F p j).continuous hf fun _ ⟨g, hg⟩ ↦ ?_
-  refine ⟨SchwartzMap.fourierMultiplierCLM F
-    (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) g,
-    Lp.toTemperedDistribution_injective ?_⟩
-  dsimp only
-  rw [← hg, TauCeti.IsDyadicFamily.toTemperedDistribution_blockLp, ← littlewoodPaleyBlock_apply,
-    Lp.toTemperedDistribution_toLp_eq, Lp.toTemperedDistribution_toLp_eq,
-    littlewoodPaleyBlock_toTemperedDistributionCLM_eq]
+  rw [littlewoodPaleyBlock_apply] at hv
+  exact hψ.blockLp_eq_iff.2 hv ▸ hψ.blockLp_mem_closure_range_toLp j hf
 
 /-- **The low-pass truncations are bounded on `Lᵖ` uniformly in the scale.** For every
 `1 ≤ p ≤ ∞`, every `R ≠ 0` and every `f ∈ Lᵖ`, the truncation `𝓕⁻ (φ (R⁻¹ ·) • 𝓕 f)` is a
