@@ -177,7 +177,8 @@ theorem finite_asModule_toCoinvariants_comp {A P M V : Type*} [CommRing A] [Grou
   · obtain ⟨_, ⟨m, rfl⟩, n, hn, h⟩ := Subgroup.mem_sup_of_normal_right.1 (hφ ▸ Subgroup.mem_top p)
     exact ⟨m, n, hn, h⟩
   · rintro _ ⟨n, hn, rfl⟩
-    exact isTrivial_apply ((ρ.toCoinvariants N).comp N.subtype) ⟨n, hn⟩ x
+    simpa only [Set.mem_singleton_iff, MonoidHom.comp_apply, Subgroup.subtype_apply] using
+      isTrivial_apply ((ρ.toCoinvariants N).comp N.subtype) ⟨n, hn⟩ x
 
 variable (ρ) in
 /-- **Finite generation ascends along a homomorphism.** If the restriction of `ρ` along

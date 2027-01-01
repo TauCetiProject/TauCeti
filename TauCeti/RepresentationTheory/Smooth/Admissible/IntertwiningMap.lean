@@ -145,9 +145,10 @@ satisfies `P(ρ z) = 0` for a monic polynomial `P`. -/
 theorem IsAdmissible.exists_monic_aeval_eq_zero_of_mem_center [IsAdmissible ρ]
     [Module.Finite A[G] ρ.asModule] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) {z : G}
     (hz : z ∈ Subgroup.center G) :
-    ∃ P : Polynomial A, P.Monic ∧ Polynomial.aeval (ρ z) P = 0 :=
-  exists_monic_aeval_eq_zero hG (IntertwiningMap.centralMul ρ z
-    (Submonoid.mem_center_iff.2 (Subgroup.mem_center_iff.1 hz)))
+    ∃ P : Polynomial A, P.Monic ∧ Polynomial.aeval (ρ z) P = 0 := by
+  have hz' := Submonoid.mem_center_iff.2 (Subgroup.mem_center_iff.1 hz)
+  have hf : (IntertwiningMap.centralMul ρ z hz').toLinearMap = ρ z := LinearMap.ext fun v ↦ by simp
+  simpa only [hf] using exists_monic_aeval_eq_zero hG (IntertwiningMap.centralMul ρ z hz')
 
 end Ring
 

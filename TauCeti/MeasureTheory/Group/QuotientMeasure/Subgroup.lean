@@ -328,8 +328,9 @@ theorem exists_forall_integral_mul_out_eq_smul_of_mem_normalizer
         (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H ⟨a, ha⟩)
       continuous_invFun := hc _ a⁻¹
         (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_symm_apply H ⟨a, ha⟩) }
-  have he (x : G) : e (Quotient.mk'' x) = Quotient.mk'' (a * x) :=
-    TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H ⟨a, ha⟩ x
+  have he (x : G) : e (Quotient.mk'' x) = Quotient.mk'' (a * x) := by
+    simpa only [e, Homeomorph.homeomorph_mk_coe, smul_eq_mul] using
+      TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H ⟨a, ha⟩ x
   -- The image of `ρ` under `e` is again right invariant, so it is a multiple of `ρ`.
   have : SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) (ρ.map e) :=
     smulInvariantMeasure_map ρ e (fun g q ↦ by

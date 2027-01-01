@@ -137,8 +137,9 @@ theorem minusculeDiag_mul (π π' : Kˣ) (n j : ℕ) :
 
 /-- The matrices `diag(π^{(i)}, 1^{(n - i)})` and `diag(π'^{(j)}, 1^{(n - j)})` commute. -/
 theorem commute_minusculeDiag (π π' : Kˣ) (n i j : ℕ) :
-    Commute (minusculeDiag π n i) (minusculeDiag π' n j) :=
-  (Commute.all _ _).map _
+    Commute (minusculeDiag π n i) (minusculeDiag π' n j) := by
+  rw [minusculeDiag, minusculeDiag]
+  exact (Commute.all _ _).map _
 
 /-- Multiplying `diag(π ^ e)` by `diag(π^{(j)}, 1^{(n - j)})` adds `1` to the first `j`
 exponents. -/
