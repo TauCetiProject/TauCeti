@@ -51,7 +51,8 @@ theorem isSemisimpleRepresentation_of_forall_exists_zpow {G : Type*} [Group G]
     (ρ : Representation k G V) {g₀ : G} (h : ∀ g, ∃ n : ℤ, ρ g = ρ (g₀ ^ n))
     (hss : Module.End.IsSemisimple (ρ g₀)) : ρ.IsSemisimpleRepresentation := by
   refine ⟨fun U ↦ ?_⟩
-  obtain ⟨q, hq, hUq⟩ := Module.End.isSemisimple_iff.1 hss U.toSubmodule (U.apply_mem_toSubmodule g₀)
+  obtain ⟨q, hq, hUq⟩ :=
+    Module.End.isSemisimple_iff.1 hss U.toSubmodule (U.apply_mem_toSubmodule g₀)
   -- The image of `q` is a complement of `U` too, and it lies in `q`, so it is `q`.
   have hmap : q.map (ρ g₀) = q := by
     refine eq_of_le_of_inf_le_of_sup_le (z := U.toSubmodule) (Submodule.map_le_iff_le_comap.2 hq)

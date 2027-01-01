@@ -113,8 +113,8 @@ theorem HasLocalDegree.inv (h : HasLocalDegree P u n) : HasLocalDegree P u⁻¹ 
 
 /-- The inverse has the opposite local degree. -/
 @[simp]
-theorem hasLocalDegree_inv_iff : HasLocalDegree P u⁻¹ n⁻¹ ↔ HasLocalDegree P u n :=
-  ⟨fun h ↦ by simpa using h.inv, .inv⟩
+theorem hasLocalDegree_inv_iff : HasLocalDegree P u⁻¹ n ↔ HasLocalDegree P u n⁻¹ :=
+  ⟨fun h ↦ by simpa only [inv_inv] using h.inv, fun h ↦ by simpa only [inv_inv] using h.inv⟩
 
 /-- Conjugation does not change the local degree: it changes the embedding. -/
 theorem HasLocalDegree.conj (h : HasLocalDegree P u n) (v : WeilGroup k F E) :

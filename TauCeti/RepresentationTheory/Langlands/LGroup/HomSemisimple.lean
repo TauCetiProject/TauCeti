@@ -114,29 +114,33 @@ theorem algebraicComp_trivial (φ : Γ →* LGroup ρ K) (V : Type*) [AddCommMon
   rw [algebraicComp_apply_eq_endOfPoint, Comodule.endOfPoint_trivial]
   exact LinearMap.ext fun v ↦ (Representation.trivial_apply ..).symm
 
+section Continuity
+
+-- The actions of `k` and `R` on a commutative algebra over both of them commute.
+attribute [local instance] SMulCommClass.of_commMonoid
+
 /-- **The representation `τ ∘ φ` is continuous if `φ` is.** Let the `Q`-component of `φ` be locally
 constant, and let each function on `G` give a function on `Γ` which, on compact subsets, is
-continuous with a finite coefficient model over a topological ring `R`. Then the matrix coefficients
-of `τ ∘ φ` have this property too. -/
+continuous with a finite coefficient model over a topological ring `R`. Then the orbit map of each
+vector of `K ⊗ V` has this property too. -/
 theorem fgContinuousOnCompacts_algebraicComp {R : Type*} [CommSemiring R] [TopologicalSpace R]
     [Algebra R K] [TopologicalSpace Γ] {φ : Γ →* LGroup ρ K}
     (hright : IsLocallyConstant fun γ ↦ (φ γ).right)
     (hleft : ∀ a : H, FGContinuousOnCompacts R fun γ ↦ (φ γ).left.ofConv a) {V : Type*}
     [AddCommMonoid V] [Module k V] [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V]
-    (f : K ⊗[k] V →ₗ[K] K) (v : K ⊗[k] V) :
-    FGContinuousOnCompacts R fun γ ↦ f (algebraicComp φ V γ v) := by
-  have := SMulCommClass.of_commMonoid k R K
+    (v : K ⊗[k] V) : FGContinuousOnCompacts R fun γ ↦ algebraicComp φ V γ v := by
   rw [fgContinuousOnCompacts_iff]
   intro C hC
   have hpoint (b) := fgContinuousOnCompacts_iff.1
     (ConstantGroup.fgContinuousOnCompacts_semidirectPoint_apply hright hleft b) C hC
-  simpa only [algebraicComp_apply_eq_endOfPoint, LinearMap.restrictScalars_apply] using
-    (Comodule.fgContinuous_endOfPoint hpoint v).map (f.restrictScalars R)
+  simpa only [algebraicComp_apply_eq_endOfPoint] using Comodule.fgContinuous_endOfPoint hpoint v
+
+end Continuity
 
 end AlgebraicComp
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type u} [Group Q] [Finite Q]
-  {ρ : Q →* Aut H} {K : Type u} [Field K] [Algebra k K] {Γ : Type*} [Monoid Γ]
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type u} [Group Q]
+  [Finite Q] {ρ : Q →* Aut H} {K : Type u} [Field K] [Algebra k K] {Γ : Type*} [Monoid Γ]
 
 /-- A homomorphism `φ : Γ → G(K) ⋊ Q` is **semisimple** if the representation `τ ∘ φ` of `Γ` is
 semisimple for every algebraic representation `τ` of the affine group `G ⋊ Q` on a finitely

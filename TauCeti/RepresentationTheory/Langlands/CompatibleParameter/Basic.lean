@@ -61,9 +61,13 @@ file makes no statement about the global conjugacy class of `φ`.
 An algebraic representation `τ` of `G ⋊ Q` on a finite-dimensional space `V` gives the
 representation `τ ∘ φ` of `W_F` on `K ⊗ V`, which is
 `TauCeti.Langlands.LGroup.algebraicComp φ V`. For a compatible parameter it is semisimple (by
-definition), continuous, and unramified outside `S`, so it corresponds to a lisse Weil sheaf on the
-complement of `S` in the curve of `F`. The characteristic polynomial of `Frob_P` on it is that of
-`τ(s P)`, with coefficients in `k`.
+definition), continuous, and unramified outside `S`. The characteristic polynomial of `Frob_P` on it
+is that of `τ(s P)`, with coefficients in `k`.
+
+In the application, with `S` finite, `E` an algebraic closure of `F` and `ℓ` invertible in `F`, such
+a representation corresponds to a lisse Weil sheaf on the complement of `S` in the curve of `F`.
+This is only motivation: the file works with the representation of `W_F` and constructs no
+sheaf.
 
 ## Main definitions
 
@@ -291,14 +295,21 @@ theorem algebraicComp_apply_eq_one (h : IsCompatibleParameter R η S s φ) {P : 
     algebraicComp φ V i = 1 := by
   rw [algebraicComp_apply, h.apply_eq_one hP hi, map_one]
 
-/-- **The representation `τ ∘ φ` is continuous**: each of its matrix coefficients is, on compact
+section Continuity
+
+-- The actions of `k` and `R` on a commutative algebra over both of them commute.
+attribute [local instance] SMulCommClass.of_commMonoid
+
+/-- **The representation `τ ∘ φ` is continuous**: the orbit map of each vector is, on compact
 subsets, continuous with a finite coefficient model over `R`. -/
 theorem fgContinuousOnCompacts_algebraicComp [DiscreteTopology Q]
-    (h : IsCompatibleParameter R η S s φ) (f : K ⊗[k] V →ₗ[K] K) (v : K ⊗[k] V) :
-    FGContinuousOnCompacts R fun w ↦ f (algebraicComp φ V w v) :=
+    (h : IsCompatibleParameter R η S s φ) (v : K ⊗[k] V) :
+    FGContinuousOnCompacts R fun w ↦ algebraicComp φ V w v :=
   LGroup.fgContinuousOnCompacts_algebraicComp
     (by simpa only [h.right_apply] using
-      (IsLocallyConstant.iff_continuous η).2 (map_continuous η)) h.fgContinuousOnCompacts_left f v
+      (IsLocallyConstant.iff_continuous η).2 (map_continuous η)) h.fgContinuousOnCompacts_left v
+
+end Continuity
 
 /-- **The characteristic polynomial of Frobenius on `τ ∘ φ`** at a place outside `S` is that of
 `τ(x)`, for an element `x` of the class at this place. So its coefficients lie in `k`. -/
