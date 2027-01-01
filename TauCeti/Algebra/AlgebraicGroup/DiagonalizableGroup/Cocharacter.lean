@@ -438,9 +438,7 @@ theorem exists_cocharacter_eq_of_commute (l m : H →ₐc[R] LaurentPolynomial R
     have hi := cocharacter_comp_of_comp_eq (σ := BialgHom.id R H) (BialgHom.comp_id _)
       (π := (MonoidAlgebra.mapDomainBialgHom R i.toMonoidHom).comp π)
       (f.comp i.symm.toMonoidHom)
-    rw [BialgHom.comp_id, MonoidHom.comp_assoc, MulEquiv.toMonoidHom_eq_coe,
-      MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_symm_comp_toMonoidHom,
-      MonoidHom.comp_id] at hi
+    simp [MonoidHom.comp_assoc] at hi
     refine hi.trans <| BialgHom.ext fun y ↦ e.injective ?_
     exact DFunLike.congr_fun ((π.toMultiplicativeBialgEquiv_comp_cocharacter f).trans hn) y
   refine ⟨_, _, _, _, _, key (MonoidHom.fst Z Z) l ?_, key (MonoidHom.snd Z Z) m ?_⟩

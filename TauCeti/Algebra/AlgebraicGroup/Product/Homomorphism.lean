@@ -155,8 +155,7 @@ theorem commute_includeLeft_includeRight_comp {K₁ K₂ : Type*} [CommSemiring 
       (toConv (includeRight (H₁ := K₁).comp (g₂.comp f₂)).toAlgHom) := by
   have h' := commute_mapDomain_of_commute h (toConv (includeLeft (H₂ := K₂).comp g₁).toAlgHom)
     (toConv (includeRight (H₁ := K₁).comp g₂).toAlgHom)
-  rwa [BialgHom.mapDomain_toConv_toAlgHom, BialgHom.mapDomain_toConv_toAlgHom, BialgHom.comp_assoc,
-    BialgHom.comp_assoc] at h'
+  simpa only [BialgHom.mapDomain_toConv_toAlgHom, BialgHom.comp_assoc] using h'
 
 /-- The product of two commuting homomorphisms is multiplicative at the universal pair of points. -/
 private theorem mapValue_comulAlgHom_mul {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂}

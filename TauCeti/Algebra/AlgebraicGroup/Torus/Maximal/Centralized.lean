@@ -148,8 +148,11 @@ theorem isMaximalTorusCentralizedBy_map_conj_conjugate_iff (g : WithConv (H →�
     IsMaximalTorusCentralizedBy
         (Γ.map (MulAut.conj g : WithConv (H →ₐ[k] k) →* WithConv (H →ₐ[k] k))) (I.conjugate g) ↔
       IsMaximalTorusCentralizedBy Γ I :=
-  minimal_torus_conjugate_iff g fun _ ↦ Subgroup.map_le_iff_le_comap.trans <|
-    forall₂_congr fun _ _ ↦ conj_mem_centralizerPoints_conjugate_iff
+  minimal_torus_conjugate_iff g fun J ↦ by
+    rw [Subgroup.map_le_iff_le_comap]
+    refine forall₂_congr fun x _ ↦ ?_
+    rw [Subgroup.mem_comap, MonoidHom.coe_ofClass, MulAut.conj_apply,
+      conj_mem_centralizerPoints_conjugate_iff]
 
 /-- **Each torus centralized by `Γ` lies in a maximal one.** Hopf ideals reverse inclusions, so the
 torus defined by `J` contains the torus defined by `I`. -/
@@ -199,9 +202,8 @@ private theorem exists_torus_of_isCentralPoint
     have hF : toConv F.toAlgHom =
         toConv (includeLeft.comp (Bialgebra.Quotient.mkBialgHom I.toIdeal)).toAlgHom *
           toConv (includeRight.comp (l.comp q)).toAlgHom := by
-      rw [← BialgHom.mapDomain_toConv_toAlgHom, toConv_toAlgHom_liftOfCommute, map_mul,
-        BialgHom.mapDomain_toConv_toAlgHom, BialgHom.mapDomain_toConv_toAlgHom,
-        BialgHom.comp_assoc, BialgHom.comp_assoc, hfq]
+      rw [← BialgHom.mapDomain_toConv_toAlgHom, toConv_toAlgHom_liftOfCommute, map_mul]
+      simp only [BialgHom.mapDomain_toConv_toAlgHom, BialgHom.comp_assoc, hfq]
     let j : H ⧸ I.toIdeal →ₐc[k] (H ⧸ I.toIdeal) ⊗[k] LaurentPolynomial k := includeLeft
     have h₁ : Commute (AlgHom.mapValue (Algebra.ofId k _) g)
         (toConv (j.comp (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)).toAlgHom) :=

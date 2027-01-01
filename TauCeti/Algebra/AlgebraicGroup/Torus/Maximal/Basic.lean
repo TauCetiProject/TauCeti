@@ -23,8 +23,6 @@ then `I = J`.
 
 * `TauCeti.HopfIdeal.IsMaximalTorus`: maximality among torus Hopf ideals.
 * `TauCeti.HopfIdeal.isMaximalTorus_bot`: a torus is its own maximal torus.
-* `TauCeti.HopfIdeal.torusCommHopfAlgProperty_quotient_comapOfSurjective_iff`: a closed subgroup of
-  a closed subgroup of `G` is a torus exactly when it is a torus as a closed subgroup of `G`.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_maximal_points`: maximal commutativity of geometric
   points implies maximality of a torus.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_baseChange`: maximality descends along any
@@ -121,19 +119,6 @@ theorem isMaximalTorus_of_maximal_points {k : Type u} [Field k]
   let _ : IsReduced (CommHopfAlgCat.quotient H I) := hI.geometricallyReduced.isReduced
   let _ : Coalgebra.IsCocomm k (CommHopfAlgCat.quotient H I) := hI.isCocomm k _
   exact (eq_of_le_of_isCocomm_of_maximal_points T φ hφ hpoints hmax I hIT).ge
-
-/-- **Tori of a closed subgroup.** Let `f : H ⟶ K` be a surjective morphism of coordinate Hopf
-algebras, so that `K` is the coordinate algebra of a closed subgroup of the group of `H`. A closed
-subgroup of the group of `K` is a torus exactly when it is a torus as a closed subgroup of the group
-of `H`. -/
-theorem torusCommHopfAlgProperty_quotient_comapOfSurjective_iff {k : Type u} [Field k]
-    {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (f : H ⟶ K)
-    (hf : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom f)) (J : HopfIdeal k K.obj) :
-    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H
-        (J.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf)) ↔
-      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient K J) :=
-  (torusCommHopfAlgProperty k).prop_iff_of_iso
-    (ObjectProperty.isoMk _ (f.hom.quotientIsoOfSurjective hf J))
 
 namespace IsMaximalTorus
 

@@ -55,8 +55,8 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
   `TauCeti.Cocharacter.mem_levi_iff_forall_coeff_conjugate_eq_zero`: membership as the vanishing
   of the negative, respectively the nonzero, Laurent coefficients of the conjugate.
 * `TauCeti.Cocharacter.limit`: the limit homomorphism `P(l)(A) → G(A)`.
-* `TauCeti.Cocharacter.limit_eq_of_conjugate_eq`: the limit depends only on the conjugation action
-  of the cocharacter.
+* `TauCeti.Cocharacter.limit_eq_of_conjugate_eq`: the limit of a point depends only on its conjugate
+  by the cocharacter.
 * `TauCeti.Cocharacter.limit_eq_one_iff_coeff_conjugate`: the limit is the identity exactly when the
   constant coefficient of the conjugate is the counit.
 * `TauCeti.Cocharacter.toConv_aeval_unit_comp_extend`: the extension over `t = 0` of the conjugates
@@ -227,9 +227,9 @@ theorem limit_apply_eq_coeff_conjugate (g : parabolic A l) (h : H) :
     (limit A l g).ofConv h = ((conjugate A l g.val).ofConv h).coeff 0 := by
   rw [← ofPolyPoint_extend g, limit_apply, coeff_zero_ofPolyPoint_ofConv_apply]
 
-/-- The limit of a point depends only on the conjugation action of the cocharacter. -/
-theorem limit_eq_of_conjugate_eq {l' : H →ₐc[R] LaurentPolynomial R}
-    (h : conjugate A l' = conjugate A l) {g : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l)
+/-- The limit of a point `g` depends only on the conjugate of `g` by the cocharacter. -/
+theorem limit_eq_of_conjugate_eq {l' : H →ₐc[R] LaurentPolynomial R} {g : WithConv (H →ₐ[R] A)}
+    (h : conjugate A l' g = conjugate A l g) (hg : g ∈ parabolic A l)
     (hg' : g ∈ parabolic A l') : limit A l' ⟨g, hg'⟩ = limit A l ⟨g, hg⟩ :=
   WithConv.ext <| AlgHom.ext fun x ↦ by
     rw [limit_apply_eq_coeff_conjugate, limit_apply_eq_coeff_conjugate, h]

@@ -56,8 +56,8 @@ projective.
   not `π` is surjective.
 * `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: a point `x(a)` of a subgroup
   `𝔾ₐ` normalized through the character `α` lies in `Z_G(λ)` if and only if `⟨α, ψ⟩ = 0` or `a = 0`.
-* `BialgHom.conjugate_cocharacter_mul_of_isCentralPoint`: multiplying `ψ` by a cocharacter that is
-  central in `G` does not change the conjugation action of `λ`.
+* `BialgHom.conjugate_cocharacter_mul_of_mem_levi`: multiplying `ψ` by a cocharacter that centralizes
+  a point does not change the conjugate of this point by `λ`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.
@@ -109,20 +109,16 @@ theorem mapDomain_mem_levi_cocharacter {A : Type*} [CommRing A] [Algebra R A]
     BialgHom.mapDomain π t ∈ Cocharacter.levi A (π.cocharacter ψ) :=
   (conjugatesBy_mapDomain t).mem_levi ψ.comp_id
 
-/-- Multiplying a cocharacter of `D(X)` by one that is central in `G` does not change its
-conjugation action on `G`. -/
-theorem conjugate_cocharacter_mul_of_isCentralPoint (A : Type*) [CommRing A] [Algebra R A]
-    (ψ : X →* Multiplicative ℤ) {ψ' : X →* Multiplicative ℤ}
-    (h : HopfAlgebra.IsCentralPoint (WithConv.toConv (π.cocharacter ψ').toAlgHom)) :
-    Cocharacter.conjugate A (π.cocharacter (ψ * ψ')) =
-      Cocharacter.conjugate A (π.cocharacter ψ) := by
-  ext1 g
-  have hz : HopfAlgebra.IsCentralPoint (Cocharacter.genericPoint A (π.cocharacter ψ')) := by
-    rw [Cocharacter.genericPoint_eq_pointsHom, Cocharacter.pointsHom_apply, mapDomain_toConv]
-    exact h.mapValue _
-  rw [Cocharacter.conjugate_apply, Cocharacter.conjugate_apply, genericPoint_cocharacter_mul,
-    mul_assoc (Cocharacter.genericPoint A (π.cocharacter ψ)),
-    (hz.commute (Cocharacter.constPoint A g)).eq]
+/-- Multiplying a cocharacter of `D(X)` by one that centralizes the point `g` does not change the
+conjugate of `g`. -/
+theorem conjugate_cocharacter_mul_of_mem_levi {A : Type*} [CommRing A] [Algebra R A]
+    (ψ : X →* Multiplicative ℤ) {ψ' : X →* Multiplicative ℤ} {g : WithConv (H →ₐ[R] A)}
+    (hg : g ∈ Cocharacter.levi A (π.cocharacter ψ')) :
+    Cocharacter.conjugate A (π.cocharacter (ψ * ψ')) g =
+      Cocharacter.conjugate A (π.cocharacter ψ) g := by
+  rw [Cocharacter.mem_levi_iff, Cocharacter.conjugate_apply] at hg
+  rw [Cocharacter.conjugate_apply, Cocharacter.conjugate_apply, genericPoint_cocharacter_mul]
+  conv_rhs => rw [← hg]
   group
 
 /-- The homomorphism `D(X) → G` factors through the dynamic Levi subgroup of each cocharacter

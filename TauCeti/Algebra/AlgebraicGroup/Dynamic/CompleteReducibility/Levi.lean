@@ -69,7 +69,7 @@ variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 `L(k)` contains every rational point of the centralizer of `m` in `G`. Then a subgroup of `L(k)`
 with `G`-completely reducible image is `L`-completely reducible. See `of_map_levi` for the case of
 the centralizer `Z(m)` itself. -/
-theorem IsGCompletelyReducible.of_map_of_isCentralPoint {L : Type u} [CommRing L] [HopfAlgebra k L]
+theorem IsGCompletelyReducible.of_map_of_isCentralPoint {L : Type*} [CommRing L] [HopfAlgebra k L]
     {q : H →ₐc[k] L} (hq : Function.Surjective q) {m : L →ₐc[k] LaurentPolynomial k}
     (hm : HopfAlgebra.IsCentralPoint (toConv m.toAlgHom))
     (hmq : levi k (m.comp q) ≤ (mapDomain (A := k) q).range)
@@ -83,13 +83,17 @@ theorem IsGCompletelyReducible.of_map_of_isCentralPoint {L : Type u} [CommRing L
     (H := H) ψ ψ'
   replace hn := hn n le_rfl
   rw [← cocharacter_comp, ← cocharacter_comp] at hn
+  have hm' (x : WithConv (L →ₐ[k] k)) : x ∈ levi k (π.cocharacter ψ') := by
+    rw [mem_levi_iff_toIdeal_le_ker, (leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint _).mpr hm,
+      HopfIdeal.bot_toIdeal]
+    exact bot_le
   -- The cocharacter `ν = l mⁿ` has the same conjugation action on `Z(m)` as `l`.
-  have hconj : conjugate k (π.cocharacter (ψ * ψ' ^ n)) = conjugate k (π.cocharacter ψ) := by
+  have hconj (x) : conjugate k (π.cocharacter (ψ * ψ' ^ n)) x = conjugate k (π.cocharacter ψ) x := by
     clear hn
     induction n with
     | zero => rw [pow_zero, mul_one]
     | succ n ih =>
-      rw [pow_succ, ← mul_assoc, π.conjugate_cocharacter_mul_of_isCentralPoint k _ hm, ih]
+      rw [pow_succ, ← mul_assoc, π.conjugate_cocharacter_mul_of_mem_levi _ (hm' x), ih]
   set ν := π.cocharacter (ψ * ψ' ^ n) with hν
   set l := π.cocharacter ψ
   set m := π.cocharacter ψ'
@@ -113,13 +117,11 @@ theorem IsGCompletelyReducible.of_map_of_isCentralPoint {L : Type u} [CommRing L
     rw [← hpar, mem_parabolic_iff_of_surjective q hq, hr]
     exact limit_mem_parabolic_of_le_ker hker ⟨p, hpm⟩ hp
   have hlevi (x : WithConv (L →ₐ[k] k)) : mapDomain q x ∈ levi k (m.comp q) :=
-    mapDomain_mem_levi q m <| m.mem_levi_iff_toIdeal_le_ker x |>.mpr <| by
-      rw [m.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint.mpr hm, HopfIdeal.bot_toIdeal]
-      exact bot_le
+    mapDomain_mem_levi q m (hm' x)
   refine ⟨r, hrP, fun x hx ↦ mapDomain_injective_of_surjective (A := k) q hq ?_⟩
   have hx' := hpΔ _ ⟨x, hx, rfl⟩
   rw [← mapDomain_limit q ν ⟨x, (hpar x).mpr (hl hx)⟩,
-    limit_eq_of_conjugate_eq hconj (hl hx) ((hpar x).mpr (hl hx))] at hx'
+    limit_eq_of_conjugate_eq (hconj x) (hl hx) ((hpar x).mpr (hl hx))] at hx'
   rw [map_mul, map_mul, map_inv, hr]
   exact eq_limit_mul_mul_limit_inv hpm (hlevi x) (hlevi _) hx'
 

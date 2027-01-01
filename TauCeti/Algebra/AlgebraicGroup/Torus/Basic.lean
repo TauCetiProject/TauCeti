@@ -44,6 +44,8 @@ distinguishes tori from general groups of multiplicative type.
 * `TauCeti.torusCommHopfAlgProperty.multiplicativeType`: every torus is of multiplicative type.
 * `TauCeti.torusCommHopfAlgProperty.isCocomm`: the coordinate Hopf algebra of a torus is
   cocommutative.
+* `TauCeti.HopfIdeal.torusCommHopfAlgProperty_quotient_comapOfSurjective_iff`: a closed subgroup of
+  a closed subgroup of `G` is a torus exactly when it is a torus as a closed subgroup of `G`.
 * `TauCeti.SplitTorus.splitTorus_coordinateRing`: the standard finite-rank split tori satisfy the
   split predicate.
 * `TauCeti.rankZeroSplitTorusIso`: the rank-zero split torus is the trivial affine group.
@@ -191,6 +193,23 @@ theorem torusCommHopfAlgProperty.multiplicativeType
   rw [torusCommHopfAlgProperty_iff] at hH
   obtain ⟨n, hn⟩ := hH
   exact ⟨SplitTorus.characterGroup (ULift.{u} (Fin n)), hn⟩
+
+namespace HopfIdeal
+
+/-- **Tori of a closed subgroup.** Let `f : H ⟶ K` be a surjective morphism of coordinate Hopf
+algebras, so that `K` is the coordinate algebra of a closed subgroup of the group of `H`. A closed
+subgroup of the group of `K` is a torus exactly when it is a torus as a closed subgroup of the group
+of `H`. -/
+theorem torusCommHopfAlgProperty_quotient_comapOfSurjective_iff {k : Type u} [Field k]
+    {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (f : H ⟶ K)
+    (hf : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom f)) (J : HopfIdeal k K.obj) :
+    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H
+        (J.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf)) ↔
+      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient K J) :=
+  (torusCommHopfAlgProperty k).prop_iff_of_iso
+    (ObjectProperty.isoMk _ (f.hom.quotientIsoOfSurjective hf J))
+
+end HopfIdeal
 
 namespace SplitTorus
 

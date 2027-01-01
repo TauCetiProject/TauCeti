@@ -95,6 +95,7 @@ theorem prodTensorBialgEquiv_symm_single_tmul_single (g : G) (h : H) (r s : R) :
 
 /-- Under `R[G × H] ≃ R[G] ⊗ R[H]`, the morphism induced by the projection `G × H → G` is the counit
 projection `R[G] ⊗ R[H] → R[G]`. -/
+@[simp]
 theorem _root_.MonoidAlgebra.mapDomainBialgHom_fst_comp_prodTensorBialgEquiv_symm :
     (mapDomainBialgHom R (MonoidHom.fst G H)).comp
         (prodTensorBialgEquiv (G := G) (H := H) R).symm.toBialgHom =
@@ -105,6 +106,7 @@ theorem _root_.MonoidAlgebra.mapDomainBialgHom_fst_comp_prodTensorBialgEquiv_sym
 
 /-- Under `R[G × H] ≃ R[G] ⊗ R[H]`, the morphism induced by the projection `G × H → H` is the counit
 projection `R[G] ⊗ R[H] → R[H]`. -/
+@[simp]
 theorem _root_.MonoidAlgebra.mapDomainBialgHom_snd_comp_prodTensorBialgEquiv_symm :
     (mapDomainBialgHom R (MonoidHom.snd G H)).comp
         (prodTensorBialgEquiv (G := G) (H := H) R).symm.toBialgHom =

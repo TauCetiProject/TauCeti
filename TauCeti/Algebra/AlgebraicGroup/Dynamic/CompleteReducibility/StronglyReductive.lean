@@ -128,6 +128,7 @@ theorem isStronglyReductive_iff_forall_cocharacter {Γ : Subgroup (WithConv (H �
 theorem IsStronglyReductive.map_conj {Γ : Subgroup (WithConv (H →ₐ[k] k))}
     (h : IsStronglyReductive Γ) (g : WithConv (H →ₐ[k] k)) :
     IsStronglyReductive (Γ.map (MulAut.conj g).toMonoidHom) := by
+  rw [MulEquiv.toMonoidHom_eq_coe]
   rw [isStronglyReductive_iff_forall_cocharacter] at h ⊢
   intro I hI l hl hΓ
   obtain ⟨I, rfl⟩ : ∃ J : HopfIdeal k H, I = J.conjugate g :=
@@ -143,7 +144,8 @@ theorem IsStronglyReductive.map_conj {Γ : Subgroup (WithConv (H →ₐ[k] k))}
     simpa [RingHom.mem_ker] using hx'
   · intro x hx
     rw [mem_parabolic_conjCocharacter_iff_inv_mul_mul_mem, inv_inv]
-    exact hΓ ⟨x, hx, rfl⟩
+    simpa only [MonoidHom.coe_ofClass, MulAut.conj_apply] using
+      hΓ (Subgroup.mem_map_of_mem _ hx)
 
 /-- **Strong reductivity is invariant under conjugation.** -/
 @[simp]
