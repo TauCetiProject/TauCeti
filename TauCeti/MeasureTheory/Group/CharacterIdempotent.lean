@@ -180,8 +180,8 @@ theorem integral_characterIdempotent_mul_characterIdempotent
         rw [characterIdempotent_apply_coe, h₀, inv_zero, zero_mul, zero_mul]
       · simp [hg]
     · rw [mul_inv_cancel_left₀ h₀]
-  · rw [hF, ← coe_inv, characterIdempotent_mul_left, characterIdempotent_apply_coe, map_inv, inv_inv,
-      mul_assoc, Units.inv_mul_cancel_left]
+  · rw [hF, ← coe_inv, characterIdempotent_mul_left, characterIdempotent_apply_coe, map_inv,
+      inv_inv, mul_assoc, Units.inv_mul_cancel_left]
 
 section Character
 
@@ -207,8 +207,8 @@ theorem integral_characterIdempotent_mul_eq_one
     (h₀ : μ ((↑) '' (H : Set G)) ≠ 0) (h₁ : μ ((↑) '' (H : Set G)) ≠ ⊤)
     (hF : ∀ g : G, F g = characterIdempotent H μ ψ g * η g) (hη : ∀ h : H, η h = ψ h) :
     ∫ q, F q ∂μ = 1 := by
-  rw [integral_eq_measureReal_mul hm (c := ((μ.real ((↑) '' (H : Set G)) : ℝ) : 𝕜)⁻¹) (fun h ↦ ?_)
-    fun g hg ↦ by simp [hF, hg], mul_inv_cancel₀]
+  rw [integral_eq_measureReal_mul hm (c := ((μ.real ((↑) '' (H : Set G)) : ℝ) : 𝕜)⁻¹)
+    (fun h ↦ ?_) fun g hg ↦ by simp [hF, hg], mul_inv_cancel₀]
   · exact RCLike.ofReal_ne_zero.2 (ENNReal.toReal_ne_zero.2 ⟨h₀, h₁⟩)
   · rw [hF, hη, characterIdempotent_apply_coe, mul_assoc, Units.inv_mul, mul_one]
 
@@ -223,8 +223,8 @@ theorem integral_characterIdempotent_mul_eq_one_of_isOpen [TopologicalSpace G] [
   integral_characterIdempotent_mul_eq_one ho.measurableSet
     (ho.measure_pos μ ⟨_, 1, one_mem _, rfl⟩).ne' hHc.measure_ne_top hF hη
 
-/-- For a left-invariant measure, `e_H^ψ` acts by `0` on a character `η` of `G` that differs from `ψ`
-on `H`. -/
+/-- For a left-invariant measure, `e_H^ψ` acts by `0` on a character `η` of `G` that differs from
+`ψ` on `H`. -/
 theorem integral_characterIdempotent_mul_eq_zero [Z.Normal] [MeasurableMul (G ⧸ Z)]
     [μ.IsMulLeftInvariant] (hF : ∀ g : G, F g = characterIdempotent H μ ψ g * η g) {h : H}
     (hη : η h ≠ ψ h) : ∫ q, F q ∂μ = 0 := by
