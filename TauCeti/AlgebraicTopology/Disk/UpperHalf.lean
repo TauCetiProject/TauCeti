@@ -25,6 +25,8 @@ boundary formulas give the two parts of the boundary needed when attaching discs
 * `TauCeti.closedUnitDiscUpperHalfHomeomorph_apply_of_im_nonneg` and
   `TauCeti.closedUnitDiscUpperHalfHomeomorph_apply_of_im_nonpos` give the formulas on the
   upper and lower semicircles.
+* `TauCeti.im_closedUnitDiscUpperHalfHomeomorph_apply_eq_zero_iff` characterizes the preimage of
+  the real diameter under the upper half-disc parametrization.
 
 ## References
 
@@ -114,5 +116,24 @@ theorem closedUnitDiscUpperHalfHomeomorph_apply_of_im_nonpos {z : Metric.closedB
   rw [coe_closedUnitDiscUpperHalfHomeomorph_apply, Complex.sqrt_one_sub_sq_re_eq_abs_im hz,
     abs_of_nonpos him]
   exact Complex.ext rfl (by simp)
+
+/-- Under the upper half-disc parametrization, points of the lower semicircle are exactly the
+points sent to the real diameter. -/
+theorem im_closedUnitDiscUpperHalfHomeomorph_apply_eq_zero_iff
+    (z : Metric.closedBall (0 : ℂ) 1) :
+    (closedUnitDiscUpperHalfHomeomorph z : ℂ).im = 0 ↔ ‖(z : ℂ)‖ = 1 ∧ (z : ℂ).im ≤ 0 := by
+  constructor
+  · intro hz
+    have hre := (Complex.mem_closedUnitDisc_iff.mp z.property).1
+    rw [im_closedUnitDiscUpperHalfHomeomorph_apply, div_eq_zero_iff] at hz
+    have hheight : (z : ℂ).im = -√(1 - (z : ℂ).re ^ 2) :=
+      eq_neg_iff_add_eq_zero.mpr (hz.resolve_right two_ne_zero)
+    have hsq : (z : ℂ).im ^ 2 = 1 - (z : ℂ).re ^ 2 := by
+      rw [hheight, neg_sq, Real.sq_sqrt (sub_nonneg.mpr hre)]
+    rw [← Complex.sq_norm_sub_sq_re, sub_left_inj] at hsq
+    exact ⟨(sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa only [one_pow] using hsq),
+      hheight.trans_le (neg_nonpos.mpr (Real.sqrt_nonneg _))⟩
+  · rintro ⟨hz, him⟩
+    rw [closedUnitDiscUpperHalfHomeomorph_apply_of_im_nonpos hz him, Complex.ofReal_im]
 
 end TauCeti
