@@ -79,14 +79,22 @@ private noncomputable def toGNSSubalgebra (hτ : IsTrace τ) :
     hτ.sqIntegrableSubmodule).codRestrict hτ.gnsSubalgebra.toSubmodule
       hτ.gnsNonUnitalStarAlgHom_mem_gnsSubalgebra
 
+private theorem toGNSSubalgebra_apply (hτ : IsTrace τ) (x : hτ.sqIntegrableSubmodule) :
+    hτ.toGNSSubalgebra x =
+      ⟨hτ.gnsNonUnitalStarAlgHom x, hτ.gnsNonUnitalStarAlgHom_mem_gnsSubalgebra x⟩ :=
+  rfl
+
 private theorem toGNSSubalgebra_surjective (hτ : IsTrace τ) :
     Function.Surjective hτ.toGNSSubalgebra := fun ⟨_, hT⟩ ↦
-  (hτ.mem_gnsSubalgebra.1 hT).imp fun _ hx ↦ Subtype.ext hx
+  (hτ.mem_gnsSubalgebra.1 hT).imp fun x hx ↦ by
+    rw [toGNSSubalgebra_apply]
+    exact Subtype.ext hx
 
 private theorem ker_toGNSSubalgebra_le (hτ : IsTrace τ)
     (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) :
-    LinearMap.ker hτ.toGNSSubalgebra ≤ LinearMap.ker hτ.toGNS := fun x hx ↦
-  (hτ.gnsNonUnitalStarAlgHom_eq_zero_iff hlsc x).1 (congrArg Subtype.val hx)
+    LinearMap.ker hτ.toGNSSubalgebra ≤ LinearMap.ker hτ.toGNS := fun x hx ↦ by
+  rw [LinearMap.mem_ker, toGNSSubalgebra_apply] at hx
+  exact (hτ.gnsNonUnitalStarAlgHom_eq_zero_iff hlsc x).1 (congrArg Subtype.val hx)
 
 /-- For a lower semicontinuous trace, the injective linear map `𝔄_τ → H_τ`, `π_τ(x) ↦ Λ_τ(x)`. -/
 noncomputable def gnsVector (hτ : IsTrace τ) (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) :
@@ -98,8 +106,9 @@ noncomputable def gnsVector (hτ : IsTrace τ) (hlsc : LowerSemicontinuousOn τ 
 @[simp]
 theorem gnsVector_mk (hτ : IsTrace τ) (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x})
     (x : hτ.sqIntegrableSubmodule) (hx : hτ.gnsNonUnitalStarAlgHom (x : B) ∈ hτ.gnsSubalgebra) :
-    hτ.gnsVector hlsc ⟨hτ.gnsNonUnitalStarAlgHom (x : B), hx⟩ = hτ.toGNS x :=
-  LinearMap.equivOfSurjective_apply hτ.toGNSSubalgebra_surjective
+    hτ.gnsVector hlsc ⟨hτ.gnsNonUnitalStarAlgHom (x : B), hx⟩ = hτ.toGNS x := by
+  rw [← toGNSSubalgebra_apply, gnsVector]
+  exact LinearMap.equivOfSurjective_apply hτ.toGNSSubalgebra_surjective
     (hτ.ker_toGNSSubalgebra_le hlsc)
 
 /-- The vector of a product: `T Λ(S) = Λ(T S)` for `T, S ∈ 𝔄_τ`, where `Λ` is
