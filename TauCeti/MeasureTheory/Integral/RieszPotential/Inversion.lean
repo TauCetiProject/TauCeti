@@ -46,8 +46,8 @@ Fourier transform.
 * `SchwartzMap.integral_rpow_smul_rieszDeriv`: the Riesz potential inverts the Riesz derivative.
 * `TauCeti.exists_rieszPotential_eq`: a real Schwartz function is the Riesz potential of a signed
   measure with a continuous density of order `(1 + ‖x‖) ^ (-(n + α))`.
-* `TauCeti.fourierInv_rieszPotentialConst_two_smul_fourier`: at order two that density is
-  `-Δf / ((n - 2) σ)`.
+* `SchwartzMap.fourierInv_rieszPotentialConst_two_mul_rpow_smul_fourier`: at order two that
+  density is `-Δf / ((n - 2) σ)`.
 
 ## References
 
@@ -210,19 +210,22 @@ theorem exists_rieszPotential_eq (hα : 0 < α) (hαn : α < finrank ℝ E) (f :
     rw [← hfx]
     exact rieszPotential_withDensity_ofReal_sub (measure_singleton x) hint
 
+end TauCeti
+
+namespace SchwartzMap
+
 /-- **The density at order two** (Landkof, Lemma 1.1, p. 74). For `α = 2`, the density
 `𝓕⁻ (A(n, 2) ‖ξ‖ ^ 2 𝓕 f)` of `TauCeti.exists_rieszPotential_eq` is `-Δf / ((n - 2) σ)`, where
 `n = finrank ℝ E` and `σ` is the area of the unit sphere of `E`. That theorem applies at `α = 2`
 when `n > 2`; the present identity needs no condition on `n`, and for `n = 2` both sides are
 zero. -/
-theorem fourierInv_rieszPotentialConst_two_smul_fourier (f : 𝓢(E, ℝ)) (x : E) :
-    𝓕⁻ (fun ξ ↦ (rieszPotentialConst (finrank ℝ E) 2 * ‖ξ‖ ^ (2 : ℝ)) •
+theorem fourierInv_rieszPotentialConst_two_mul_rpow_smul_fourier (f : 𝓢(E, ℝ)) (x : E) :
+    𝓕⁻ (fun ξ ↦ (TauCeti.rieszPotentialConst (finrank ℝ E) 2 * ‖ξ‖ ^ (2 : ℝ)) •
         𝓕 (fun y ↦ (f y : ℂ)) ξ) x =
       ((-Δ f x / ((finrank ℝ E - 2) * (volume : Measure E).toSphere.real Set.univ) : ℝ) : ℂ) := by
   have h2π : (2 * π) ^ 2 ≠ 0 := by positivity
-  rw [fourierInv_const_mul_rpow_smul_fourier, SchwartzMap.rieszDeriv_two,
-    SchwartzMap.laplacian_postcompCLM, rieszPotentialConst_two, Real.rpow_two,
-    div_div_cancel_left₀ h2π]
+  rw [TauCeti.fourierInv_const_mul_rpow_smul_fourier, rieszDeriv_two, laplacian_postcompCLM,
+    TauCeti.rieszPotentialConst_two, Real.rpow_two, div_div_cancel_left₀ h2π]
   simp [div_eq_inv_mul]
 
-end TauCeti
+end SchwartzMap
