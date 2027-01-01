@@ -41,6 +41,7 @@ permanence of the Haagerup property under increasing unions and finite-index ove
 
 ## Main declarations
 
+* `Subgroup.posSemidef_ite_mem`: the indicator function of a subgroup.
 * `Matrix.PosSemidef.re_apply_one_nonneg`, `Matrix.PosSemidef.ofReal_re_apply_one`,
   `Matrix.PosSemidef.eq_zero_of_apply_one_eq_zero` and
   `Matrix.PosSemidef.norm_apply_le_re_apply_one`: the value at `1`.
@@ -68,6 +69,16 @@ noncomputable section
 
 open Filter Matrix Topology
 open scoped ComplexOrder
+
+/-- The indicator function of a subgroup is positive definite. -/
+theorem Subgroup.posSemidef_ite_mem {R G : Type*} [Ring R] [PartialOrder R] [StarRing R]
+    [StarOrderedRing R] [Group G] (H : Subgroup G) [DecidablePred (· ∈ H)] :
+    (of fun g h : G ↦ if g⁻¹ * h ∈ H then (1 : R) else 0).PosSemidef := by
+  classical
+  -- The kernel is the pullback of the identity matrix along `G → G ⧸ H`.
+  convert (PosSemidef.one (n := G ⧸ H) (R := R)).submatrix ((↑) : G → G ⧸ H) using 1
+  ext g h
+  simp only [of_apply, submatrix_apply, Matrix.one_apply, QuotientGroup.eq]
 
 namespace Matrix.PosSemidef
 
@@ -137,19 +148,17 @@ theorem extend_subtype {H : Subgroup G} {φ : H → 𝕜}
   let c : G → H := fun g ↦
     ⟨(g : G ⧸ H).out⁻¹ * g, QuotientGroup.eq.mp (QuotientGroup.out_eq' (g : G ⧸ H))⟩
   -- The kernel is the Hadamard product of the indicator of `gH = hH` with `φ (c g⁻¹ * c h)`.
-  convert ((PosSemidef.diagonal (d := fun _ : G ⧸ H ↦ (1 : 𝕜)) fun _ ↦ zero_le_one).submatrix
-    ((↑) : G → G ⧸ H)).hadamard (hφ.submatrix c) using 1
+  convert (H.posSemidef_ite_mem (R := 𝕜)).hadamard (hφ.submatrix c) using 1
   ext g h
-  simp only [of_apply, hadamard_apply, submatrix_apply, diagonal_apply]
-  by_cases hgh : (g : G ⧸ H) = h
-  · have hmem : g⁻¹ * h ∈ H := QuotientGroup.eq.mp hgh
-    have hc : (c g)⁻¹ * c h = ⟨g⁻¹ * h, hmem⟩ := by
+  simp only [of_apply, hadamard_apply, submatrix_apply]
+  by_cases hmem : g⁻¹ * h ∈ H
+  · have hc : (c g)⁻¹ * c h = ⟨g⁻¹ * h, hmem⟩ := by
       ext
-      simp [c, hgh, mul_assoc]
-    rw [ite_eq_left hgh, one_mul, hc]
+      simp [c, QuotientGroup.eq.mpr hmem, mul_assoc]
+    rw [ite_eq_left hmem, one_mul, hc]
     exact Subtype.val_injective.extend_apply φ 0 ⟨g⁻¹ * h, hmem⟩
-  · rw [ite_eq_right hgh, zero_mul, Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦
-      hgh (QuotientGroup.eq.mpr (ha ▸ a.property)), Pi.zero_apply]
+  · rw [ite_eq_right hmem, zero_mul, Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦
+      hmem (ha ▸ a.property), Pi.zero_apply]
 
 end Matrix.PosSemidef
 
