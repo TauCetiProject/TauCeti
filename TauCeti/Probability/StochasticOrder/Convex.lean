@@ -121,6 +121,8 @@ theorem ConvexOrderLE.integral_le (h : ConvexOrderLE μ ν) {φ : ℝ → ℝ}
 closed convex set `s`, then so is `μ`. For `s = ∅` this says that `μ = 0` if `ν = 0`. -/
 theorem ConvexOrderLE.ae_mem_of_isClosed_of_convex [IsFiniteMeasure μ] (h : ConvexOrderLE μ ν)
     {s : Set ℝ} (hs : IsClosed s) (hsc : Convex ℝ s) (hνs : ∀ᵐ x ∂ν, x ∈ s) : ∀ᵐ x ∂μ, x ∈ s := by
+  -- This generalizes the lemma of the same name in Tau Ceti PR #73372, which is for two probability
+  -- measures and also tests the order with the distance to `s`. Here only `μ` has to be finite.
   -- A nonnegative convex function that vanishes `ν`-a.e. also vanishes `μ`-a.e.
   have key {φ : ℝ → ℝ} (hφ : ConvexOn ℝ univ φ) (h0 : 0 ≤ φ) (hφμ : Integrable φ μ)
       (hφν : φ =ᵐ[ν] 0) : φ =ᵐ[μ] 0 := by
@@ -134,8 +136,8 @@ theorem ConvexOrderLE.ae_mem_of_isClosed_of_convex [IsFiniteMeasure μ] (h : Con
   have hint : Integrable (fun x ↦ Metric.infDist x s) μ := by
     refine (h.integrable_left.sub (integrable_const y)).mono
       (Metric.continuous_infDist_pt s).aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
-    rw [Real.norm_of_nonneg Metric.infDist_nonneg]
-    exact Metric.infDist_le_dist_of_mem hy
+    simpa only [Real.norm_of_nonneg Metric.infDist_nonneg, Pi.sub_apply, id_eq, dist_eq_norm] using
+      Metric.infDist_le_dist_of_mem (x := x) hy
   exact (key hsc.convexOn_infDist (fun _ ↦ Metric.infDist_nonneg) hint
     (hνs.mono fun _ hx ↦ Metric.infDist_zero_of_mem hx)).mono
       fun _ hx ↦ (hs.mem_iff_infDist_zero ⟨y, hy⟩).2 hx

@@ -21,21 +21,21 @@ import TauCeti.Probability.HasLaw
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
 import TauCeti.Probability.IndependentSeries.MomentConvergence
 import TauCeti.Probability.RandomSums.Gaussian.ExpSquare
-import TauCeti.Probability.RandomSums.Realization
 
 /-!
 # Sharp exponential square bound for Gaussian series
 
-Let `aᵢ` be independent real or complex coefficients with a common centred Gaussian law, and let
-`xᵢ` be vectors in a normed space over the same field. If the partial sums of `∑ i, aᵢ xᵢ` converge
-in probability to `S`, then they converge to `S` in every finite moment, and with `v = 𝔼 ‖S‖²`
+Let `aᵢ` be independent real or complex centred Gaussian coefficients, whose laws may differ, and
+let `xᵢ` be vectors in a normed space over the same field. If the partial sums of `∑ i, aᵢ xᵢ`
+converge in probability to `S`, then they converge to `S` in every finite moment, and with
+`v = 𝔼 ‖S‖²`
 
 `𝔼 exp (δ ‖S‖²) ≤ (1 - 2 δ v) ^ (-1/2)` for every real `δ` with `2 δ v < 1`.
 
 The space need not be complete. The exact set of exponents `δ` with a finite exponential square
-moment is determined in `TauCeti.Probability.IndependentSeries.GaussianExpSquare` for real
-coefficients and in `TauCeti.Probability.IndependentSeries.GaussianExpSquare.Complex` for circular
-ones.
+moment is determined in `TauCeti.Probability.IndependentSeries.GaussianExpSquare` for standard real
+Gaussian coefficients and in `TauCeti.Probability.IndependentSeries.GaussianExpSquare.Complex` for
+standard circular ones.
 
 ## Main results
 
@@ -71,16 +71,16 @@ namespace ProbabilityTheory.iIndepFun
 variable {Ω 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {a : ℕ → Ω → 𝕜}
   {x : ℕ → E} {S : Ω → E}
 
-variable [MeasurableSpace Ω] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {μ : Measure Ω} {ν : Measure 𝕜}
-  [IsGaussian ν]
+variable [MeasurableSpace Ω] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {μ : Measure Ω}
+  {ν : ℕ → Measure 𝕜} [∀ i, IsGaussian (ν i)]
 
 /-- The even moments of all partial sums are controlled by their second moments. -/
-private theorem eLpNorm_partialSum_smul_le (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ)
-    (hν : ν[id] = 0) (x : ℕ → E) {k : ℕ} (hk : k ≠ 0) (n : ℕ) :
+private theorem eLpNorm_partialSum_smul_le (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) (ν i) μ)
+    (hν : ∀ i, (ν i)[id] = 0) (x : ℕ → E) {k : ℕ} (hk : k ≠ 0) (n : ℕ) :
     eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) (2 * k : ℕ) μ ≤
       ((2 * k - 1 : ℕ)‼ : ℝ≥0) * eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ := by
   have hin := hi.precomp (Fin.val_injective (n := n))
-  have h := hin.eLpNorm_sum_smul_two_mul_pow_le_of_isGaussian (fun i ↦ ha i) hν
+  have h := hin.eLpNorm_sum_smul_two_mul_pow_le_of_isGaussian (fun i ↦ ha i) (fun i ↦ hν i)
     (fun i ↦ x i) k
   rw [partialSum_eq_sum_fin_val, ← ENNReal.pow_le_pow_left_iff (mul_ne_zero two_ne_zero hk),
     mul_pow]
@@ -91,11 +91,11 @@ private theorem eLpNorm_partialSum_smul_le (hi : iIndepFun a μ) (ha : ∀ i, Ha
   simpa using le_self_pow₀ h1 (mul_ne_zero two_ne_zero hk)
 
 /-- **Almost surely bounded Gaussian partial sums are bounded in every finite moment.** Let the
-coefficients `aᵢ` be independent with a common centred Gaussian law over `ℝ` or `ℂ`. If almost
-every path of the partial sums of `∑ i, aᵢ xᵢ` is bounded, then the partial sums are bounded in
-`Lᵖ` for every `p < ∞`. They need not converge. -/
+coefficients `aᵢ` be independent with centred Gaussian laws `νᵢ` over `ℝ` or `ℂ`. If almost every
+path of the partial sums of `∑ i, aᵢ xᵢ` is bounded, then the partial sums are bounded in `Lᵖ` for
+every `p < ∞`. They need not converge. -/
 theorem iSup_eLpNorm_partialSum_lt_top_of_isGaussian (hi : iIndepFun a μ)
-    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν[id] = 0)
+    (ha : ∀ i, HasLaw (a i) (ν i) μ) (hν : ∀ i, (ν i)[id] = 0)
     (hb : ∀ᵐ ω ∂μ, ∃ M : ℝ, ∀ n, ‖partialSum (fun i ω ↦ a i ω • x i) n ω‖ ≤ M)
     {p : ℝ≥0∞} (hp : p ≠ ∞) :
     (⨆ n, eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) p μ) < ∞ := by
@@ -103,7 +103,7 @@ theorem iSup_eLpNorm_partialSum_lt_top_of_isGaussian (hi : iIndepFun a μ)
   have hf (n : ℕ) : MemLp (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ := by
     rw [partialSum_eq_sum_fin_val]
     exact TauCeti.memLp_sum_smul_const
-      (fun i : Fin n ↦ (ha i).memLp (IsGaussian.memLp_id ν 2 ENNReal.ofNat_ne_top)) fun i ↦ x i
+      (fun i : Fin n ↦ (ha i).memLp (IsGaussian.memLp_id (ν i) 2 ENNReal.ofNat_ne_top)) fun i ↦ x i
   -- The comparison of fourth and second moments bounds the second moments.
   have h2 : (⨆ n, eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ) < ∞ :=
     iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded (q := (2 * 2 : ℕ)) (by norm_num) hf
@@ -119,11 +119,11 @@ theorem iSup_eLpNorm_partialSum_lt_top_of_isGaussian (hi : iIndepFun a μ)
   exact le_iSup (fun n ↦ eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ) n
 
 /-- **Convergence in probability of a Gaussian series implies convergence in every moment.** Let
-the coefficients `aᵢ` be independent with a common centred Gaussian law over `ℝ` or `ℂ`, and let
-the partial sums of `∑ i, aᵢ xᵢ` converge in probability to `S`. Then `S` has finite moments of
+the coefficients `aᵢ` be independent with centred Gaussian laws `νᵢ` over `ℝ` or `ℂ`, and let the
+partial sums of `∑ i, aᵢ xᵢ` converge in probability to `S`. Then `S` has finite moments of
 every finite order, and the partial sums converge to it in `Lᵖ` for every `0 < p < ∞`. -/
 theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_isGaussian (hi : iIndepFun a μ)
-    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν[id] = 0)
+    (ha : ∀ i, HasLaw (a i) (ν i) μ) (hν : ∀ i, (ν i)[id] = 0)
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) {p : ℝ≥0∞} (hp : 0 < p)
     (hp' : p ≠ ∞) :
     MemLp S p μ ∧ Tendsto
@@ -133,7 +133,8 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_isGaussian (hi : iIndepFun a
   have hm (i : ℕ) : Measurable fun z : 𝕜 ↦ z • x i := by fun_prop
   have hind : iIndepFun (fun i ω ↦ a i ω • x i) μ := hi.comp (fun i z ↦ z • x i) hm
   have hneg (i : ℕ) : IdentDistrib (fun ω ↦ -(a i ω • x i)) (fun ω ↦ a i ω • x i) μ μ := by
-    have h : HasLaw (fun z : 𝕜 ↦ -z) ν ν := ⟨by fun_prop, IsGaussian.map_neg_eq_self ν hν⟩
+    have h : HasLaw (fun z : 𝕜 ↦ -z) (ν i) (ν i) :=
+      ⟨by fun_prop, IsGaussian.map_neg_eq_self (ν i) (hν i)⟩
     simpa [Function.comp_def] using ((h.fun_comp (ha i)).identDistrib (ha i)).comp (hm i)
   have hm' (i : ℕ) := (ha i).aestronglyMeasurable_smul_const (x i)
   refine hind.memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded hm' hneg hc hp hp'
@@ -145,29 +146,24 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_isGaussian (hi : iIndepFun a
   exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩
 
 private theorem lintegral_ofReal_exp_mul_norm_sq_partialSum_le (hi : iIndepFun a μ)
-    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν[id] = 0) (x : ℕ → E) (n : ℕ) {δ : ℝ}
+    (ha : ∀ i, HasLaw (a i) (ν i) μ) (hν : ∀ i, (ν i)[id] = 0) (x : ℕ → E) (n : ℕ) {δ : ℝ}
     (hsmall : 2 * δ * (eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ).toReal ^ 2 < 1) :
     ∫⁻ ω, ENNReal.ofReal (exp (δ * ‖partialSum (fun i ω ↦ a i ω • x i) n ω‖ ^ 2)) ∂μ ≤
       ENNReal.ofReal (√(1 - 2 * δ *
         (eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ).toReal ^ 2))⁻¹ := by
   have hin := hi.precomp (Fin.val_injective (n := n))
-  have hv : eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ =
-      ν.lawNorm 2 fun i : Fin n ↦ x i := by
-    rw [partialSum_eq_sum_fin_val]
-    exact hin.eLpNorm_sum_smul_eq_lawNorm (fun i ↦ ha i) 2 fun i ↦ x i
-  rw [hv] at hsmall ⊢
-  simp only [partialSum_eq_sum_fin_val]
-  have hint := hin.integrable_exp_mul_norm_sq_sum_smul_of_isGaussian (fun i ↦ ha i) hν
-    (fun i ↦ x i) hsmall
+  simp only [partialSum_eq_sum_fin_val] at hsmall ⊢
+  have hint := hin.integrable_exp_mul_norm_sq_sum_smul_of_isGaussian (fun i ↦ ha i)
+    (fun i ↦ hν i) (fun i ↦ x i) hsmall
   refine (ofReal_integral_eq_lintegral_ofReal hint
     (.of_forall fun _ ↦ (exp_pos _).le)).symm.trans_le (ENNReal.ofReal_le_ofReal ?_)
-  exact hin.integral_exp_mul_norm_sq_sum_smul_le_of_isGaussian (fun i ↦ ha i) hν
-    (fun i ↦ x i) hsmall
+  exact hin.integral_exp_mul_norm_sq_sum_smul_le_of_isGaussian (fun i ↦ ha i)
+    (fun i ↦ hν i) (fun i ↦ x i) hsmall
 
 /-- The second moments of the partial sums of a convergent Gaussian series converge to the second
 moment of its sum. -/
 private theorem tendsto_eLpNorm_partialSum_smul_two (hi : iIndepFun a μ)
-    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν[id] = 0)
+    (ha : ∀ i, HasLaw (a i) (ν i) μ) (hν : ∀ i, (ν i)[id] = 0)
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) (δ : ℝ) :
     Tendsto (fun n ↦ 2 * δ * (eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ).toReal ^ 2)
       atTop (𝓝 (2 * δ * (eLpNorm S 2 μ).toReal ^ 2)) := by
@@ -179,7 +175,7 @@ private theorem tendsto_eLpNorm_partialSum_smul_two (hi : iIndepFun a μ)
   exact (((ENNReal.tendsto_toReal hS.eLpNorm_ne_top).comp h).pow 2).const_mul (2 * δ)
 
 private theorem integrable_and_integral_exp_mul_norm_sq_le (hi : iIndepFun a μ)
-    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν[id] = 0)
+    (ha : ∀ i, HasLaw (a i) (ν i) μ) (hν : ∀ i, (ν i)[id] = 0)
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) {δ : ℝ}
     (hsmall : 2 * δ * (eLpNorm S 2 μ).toReal ^ 2 < 1) :
     Integrable (fun ω ↦ exp (δ * ‖S ω‖ ^ 2)) μ ∧
@@ -208,22 +204,22 @@ private theorem integrable_and_integral_exp_mul_norm_sq_le (hi : iIndepFun a μ)
       lintegral_ofReal_exp_mul_norm_sq_partialSum_le hi ha hν x n hn
 
 /-- **Exponential square integrability of Gaussian series.** Let the coefficients `aᵢ` be
-independent with a common centred Gaussian law over `ℝ` or `ℂ`, let the partial sums of
+independent with centred Gaussian laws `νᵢ` over `ℝ` or `ℂ`, let the partial sums of
 `∑ i, aᵢ xᵢ` converge in probability to `S`, and let `v = 𝔼 ‖S‖²`. Then `exp (δ ‖S‖²)` is
 integrable for every real `δ` with `2 δ v < 1`. -/
 theorem integrable_exp_mul_norm_sq_of_isGaussian (hi : iIndepFun a μ)
-    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν[id] = 0)
+    (ha : ∀ i, HasLaw (a i) (ν i) μ) (hν : ∀ i, (ν i)[id] = 0)
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) {δ : ℝ}
     (hsmall : 2 * δ * (eLpNorm S 2 μ).toReal ^ 2 < 1) :
     Integrable (fun ω ↦ exp (δ * ‖S ω‖ ^ 2)) μ :=
   (hi.integrable_and_integral_exp_mul_norm_sq_le ha hν hc hsmall).1
 
 /-- **Sharp exponential square bound for Gaussian series.** Let the coefficients `aᵢ` be
-independent with a common centred Gaussian law over `ℝ` or `ℂ`, let the partial sums of
+independent with centred Gaussian laws `νᵢ` over `ℝ` or `ℂ`, let the partial sums of
 `∑ i, aᵢ xᵢ` converge in probability to `S`, and let `v = 𝔼 ‖S‖²`. Then
 `𝔼 exp (δ ‖S‖²) ≤ (1 - 2 δ v) ^ (-1/2)` for every real `δ` with `2 δ v < 1`. -/
 theorem integral_exp_mul_norm_sq_le_of_isGaussian (hi : iIndepFun a μ)
-    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν[id] = 0)
+    (ha : ∀ i, HasLaw (a i) (ν i) μ) (hν : ∀ i, (ν i)[id] = 0)
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) {δ : ℝ}
     (hsmall : 2 * δ * (eLpNorm S 2 μ).toReal ^ 2 < 1) :
     ∫ ω, exp (δ * ‖S ω‖ ^ 2) ∂μ ≤ (√(1 - 2 * δ * (eLpNorm S 2 μ).toReal ^ 2))⁻¹ :=

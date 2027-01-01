@@ -9,13 +9,14 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Independence.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Analysis.Normed.Group.SeparationQuotient
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 import TauCeti.Data.Finset.Lattice.Fold
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -56,8 +57,10 @@ finite-dimensionality of the target space.
 * `ProbabilityTheory.IsGaussian.memLp_comp_seminorm_of_norm_le`,
   `ProbabilityTheory.IsGaussian.integrable_comp_seminorm_of_norm_le`: so does a function of
   polynomial growth of such a seminorm, provided that the composition is almost everywhere strongly
-  measurable. For two independent samples, see
-  `ProbabilityTheory.IsGaussian.integrable_prod_of_norm_le_mul_one_add_seminorm_pow`.
+  measurable.
+* `ProbabilityTheory.IsGaussian.integrable_prod_one_add_seminorm_pow`: a polynomial in the sum of
+  the seminorms of two independent Gaussian samples is integrable, and so is a function that it
+  dominates (`ProbabilityTheory.IsGaussian.integrable_prod_of_norm_le_mul_one_add_seminorm_pow`).
 * `ProbabilityTheory.IsGaussian.integrable_seminorm_smul_comp_seminorm_of_hasDerivWithinAt`: if a
   function on `[0, ∞)` has a derivative `G'` of polynomial growth, then `p • G' ∘ p` is integrable,
   without a measurability assumption.
@@ -135,17 +138,25 @@ theorem integrable_comp_seminorm_of_norm_le (hp : Continuous p) {G : ℝ → F}
 polynomial growth, and let `p` be a continuous seminorm. Then `p • G' ∘ p` is integrable for a
 Gaussian measure. It is measurable because `G'` is a derivative. -/
 theorem integrable_seminorm_smul_comp_seminorm_of_hasDerivWithinAt [NormedSpace ℝ F]
-    [CompleteSpace F] (hp : Continuous p) {G G' : ℝ → F}
+    (hp : Continuous p) {G G' : ℝ → F}
     (hG : ∀ t, 0 ≤ t → HasDerivWithinAt G (G' t) (Set.Ici 0) t) {C : ℝ} {n : ℕ}
     (hG' : ∀ t, 0 ≤ t → ‖G' t‖ ≤ C * (1 + t) ^ n) : Integrable (fun x ↦ p x • G' (p x)) μ := by
-  have heq : (fun x ↦ G' (p x)) = fun x ↦ derivWithin G (Set.Ici (p x)) (p x) := by
-    funext x
-    have h0 := apply_nonneg p x
-    exact (((hG _ h0).mono (Set.Ici_subset_Ici.2 h0)).derivWithin (uniqueDiffWithinAt_Ici _)).symm
+  have hGc : ContinuousOn G (Set.Ici 0) := HasDerivWithinAt.continuousOn hG
+  -- `G' ∘ p` is the limit of the difference quotients of `G` at `p x`, which are continuous in `x`.
   have hm : AEStronglyMeasurable (fun x ↦ G' (p x)) μ := by
-    rw [heq]
-    exact (stronglyMeasurable_derivWithin_Ici G).comp_measurable hp.measurable
-      |>.aestronglyMeasurable
+    refine aestronglyMeasurable_of_tendsto_ae Filter.atTop
+      (f := fun (k : ℕ) x ↦ slope G (p x) (p x + 1 / ((k : ℝ) + 1))) (fun k ↦ ?_)
+      (ae_of_all _ fun x ↦ ?_)
+    · have hk : 0 ≤ 1 / ((k : ℝ) + 1) := by positivity
+      have h1 : ContinuousOn (fun t ↦ G (t + 1 / ((k : ℝ) + 1))) (Set.Ici 0) :=
+        hGc.comp (by fun_prop) fun t ht ↦ add_nonneg ht hk
+      simp only [slope_def_module, add_sub_cancel_left]
+      exact (((h1.comp_seminorm hp).sub (hGc.comp_seminorm hp)).const_smul _).aestronglyMeasurable
+    · have h0 := apply_nonneg p x
+      refine ((hasDerivWithinAt_iff_tendsto_slope' Set.self_notMem_Ioi).1
+        ((hG _ h0).mono (Set.Ioi_subset_Ici h0))).comp
+          (tendsto_nhdsWithin_iff.2 ⟨?_, .of_forall fun k ↦ lt_add_of_pos_right _ (by positivity)⟩)
+      simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add (p x)
   refine integrable_comp_seminorm_of_norm_le (m := n + 1) (C := C) hp (G := fun t ↦ t • G' t)
     (hp.aestronglyMeasurable.smul hm) fun t ht ↦ ?_
   rw [norm_smul, Real.norm_of_nonneg ht, pow_succ', mul_left_comm]
@@ -163,20 +174,32 @@ theorem integrable_seminorm_pow (hp : Continuous p) (n : ℕ) : Integrable (fun 
   simpa only [Real.norm_of_nonneg (apply_nonneg p _)] using
     (memLp_seminorm μ hp (ENNReal.natCast_ne_top n)).integrable_norm_pow'
 
+section Prod
+
+variable {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [CompleteSpace D]
+  [SecondCountableTopology D] [MeasurableSpace D] [BorelSpace D] {ν : Measure D} [IsGaussian ν]
+  {q : Seminorm ℝ D}
+
+/-- Let `x` and `y` be independent Gaussian samples, possibly in different spaces, and let `p` and
+`q` be continuous seminorms on these spaces. Then `(1 + (p x + q y)) ^ k` is integrable for every
+natural number `k`. -/
+theorem integrable_prod_one_add_seminorm_pow (hp : Continuous p) (hq : Continuous q) (k : ℕ) :
+    Integrable (fun z : E × D ↦ (1 + (p z.1 + q z.2)) ^ k) (μ.prod ν) := by
+  have hk : (k : ENNReal) ≠ ⊤ := ENNReal.natCast_ne_top k
+  refine ((memLp_const (1 : ℝ)).add (((memLp_seminorm μ hp hk).comp_fst ν).add
+    ((memLp_seminorm ν hq hk).comp_snd μ))).integrable_norm_pow'.congr (ae_of_all _ fun z ↦ ?_)
+  simp only [Pi.add_apply]
+  rw [Real.norm_of_nonneg (by positivity)]
+
 /-- Let `x` and `y` be independent Gaussian samples, possibly in different spaces, and let `p` and
 `q` be continuous seminorms on these spaces. An a.e. strongly measurable function of `(x, y)` is
 integrable if its norm is bounded almost everywhere by a polynomial in `p x + q y`. -/
-theorem integrable_prod_of_norm_le_mul_one_add_seminorm_pow {D : Type*} [NormedAddCommGroup D]
-    [NormedSpace ℝ D] [CompleteSpace D] [SecondCountableTopology D] [MeasurableSpace D]
-    [BorelSpace D] {ν : Measure D} [IsGaussian ν] {q : Seminorm ℝ D} (hp : Continuous p)
+theorem integrable_prod_of_norm_le_mul_one_add_seminorm_pow (hp : Continuous p)
     (hq : Continuous q) {G : E × D → F} (hG : AEStronglyMeasurable G (μ.prod ν)) {C : ℝ} {k : ℕ}
-    (h : ∀ᵐ z ∂μ.prod ν, ‖G z‖ ≤ C * (1 + (p z.1 + q z.2)) ^ k) : Integrable G (μ.prod ν) := by
-  have hk : (k : ENNReal) ≠ ⊤ := ENNReal.natCast_ne_top k
-  have := ((memLp_const (1 : ℝ)).add (((memLp_seminorm μ hp hk).comp_fst ν).add
-    ((memLp_seminorm ν hq hk).comp_snd μ))).integrable_norm_pow'.const_mul C
-  refine this.mono' hG (h.mono fun z hz ↦ hz.trans_eq ?_)
-  simp only [Pi.add_apply]
-  rw [Real.norm_of_nonneg (by positivity)]
+    (h : ∀ᵐ z ∂μ.prod ν, ‖G z‖ ≤ C * (1 + (p z.1 + q z.2)) ^ k) : Integrable G (μ.prod ν) :=
+  ((integrable_prod_one_add_seminorm_pow hp hq k).const_mul C).mono' hG h
+
+end Prod
 
 /-- The lower integral of a power of a continuous seminorm under a Gaussian law equals
 the corresponding real moment viewed in the extended nonnegative reals. -/

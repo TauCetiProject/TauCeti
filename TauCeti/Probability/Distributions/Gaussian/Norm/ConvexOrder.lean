@@ -24,11 +24,11 @@ import TauCeti.Probability.Distributions.Gaussian.Stein.StopLoss
 # Gaussian seminorms and the convex order
 
 Let `μ` be a centred Gaussian measure on a separable real Banach space, `p` a continuous seminorm,
-and `v` the integral of `p ^ 2`. Among all such seminorms with a given `v`, the modulus of one real
-Gaussian variable `g` of variance `v` is the most spread out: the law of `p ^ 2` is below the law
-of `g ^ 2` in the convex order. For a Hilbertian seminorm `p ^ 2` is a weighted average of
-independent copies of `g ^ 2`, and the statement says that averaging reduces spread; here `p` is
-arbitrary.
+and `v` the integral of `p ^ 2`. Among all such seminorms with a given `v`, the modulus of one
+centred real Gaussian variable `g` of variance `v` is the most spread out: the law of `p ^ 2` is
+below the law of `g ^ 2` in the convex order. For a Hilbertian seminorm `p ^ 2` is a weighted
+average of independent copies of `g ^ 2`, and the statement says that averaging reduces spread; here
+`p` is arbitrary.
 
 Testing the order with powers gives the best constants in the comparison of the moments of `p`
 with its second moment. With `c q` the `L^q` norm of a standard real Gaussian variable,

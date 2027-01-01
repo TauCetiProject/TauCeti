@@ -68,10 +68,8 @@ where `D(x, y)` is the right derivative of `s ↦ p(x + s • y)` at `s = 0`. Av
 derivatives everywhere, by convexity (`Seminorm.hasDerivWithinAt_add_smul`), so no smoothness of `p`
 and no approximation in finite dimension is needed.
 
-This generalizes the rotation argument of Tau Ceti PR #76441, which proved the moment recursion
-`ProbabilityTheory.IsGaussian.integral_seminorm_pow_add_two_le` in
-`TauCeti.Probability.Distributions.Gaussian.Norm.SecondMoment`. The recursion is the case
-`F t = t ^ m` and is now derived from the inequality of this file.
+The case `F t = t ^ m` of the inequality is the moment recursion
+`ProbabilityTheory.IsGaussian.integral_seminorm_pow_add_two_le`.
 
 ## References
 
@@ -96,11 +94,6 @@ section Pointwise
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] {p : Seminorm ℝ V} {F F' : ℝ → ℝ} {C : ℝ}
   {n : ℕ}
 
-private theorem continuous_comp_seminorm [TopologicalSpace V] (hp : Continuous p)
-    (hF : ∀ t, 0 ≤ t → HasDerivWithinAt F (F' t) (Ici 0) t) : Continuous fun x ↦ F (p x) :=
-  ContinuousOn.comp_continuous (s := Ici 0) (fun t ht ↦ (hF t ht).continuousWithinAt) hp
-    fun x ↦ apply_nonneg p x
-
 private theorem norm_mul_sq_le_weight (hF : ∀ t, 0 ≤ t → HasDerivWithinAt F (F' t) (Ici 0) t)
     (hF' : ∀ t, 0 ≤ t → ‖F' t‖ ≤ C * (1 + t) ^ n) {x y u w : V}
     (hu : p u ≤ p x + p y) (hw : p w ≤ p x + p y) :
@@ -110,7 +103,8 @@ private theorem norm_mul_sq_le_weight (hF : ∀ t, 0 ≤ t → HasDerivWithinAt 
   rw [norm_mul, Real.norm_of_nonneg (sq_nonneg (p w)), show n + 3 = n + 1 + 2 by ring, pow_add,
     ← mul_assoc]
   gcongr
-  · refine (TauCeti.norm_le_of_norm_hasDerivWithinAt_Ici_le hF hF' h0).trans ?_
+  · refine (TauCeti.norm_le_of_norm_hasDerivWithinAt_Icc_le h0
+      (fun t ht ↦ (hF t ht.1).mono Icc_subset_Ici_self) fun t ht ↦ hF' t ht.1).trans ?_
     have h2 : (1 + p u) ^ (n + 1) ≤ (1 + (p x + p y)) ^ (n + 1) :=
       pow_le_pow_left₀ (by linarith) (by linarith) _
     gcongr
@@ -142,7 +136,8 @@ private theorem norm_diffQuot_le (hF : ∀ t, 0 ≤ t → HasDerivWithinAt F (F'
     p.apply_smul_add_smul_le (abs_cos_le_one h) (abs_sin_le_one h) _ _
   rw [map_neg_eq_map] at h2 h3
   rw [abs_of_pos h0] at h2
-  have h4 := TauCeti.norm_sub_le_of_norm_hasDerivWithinAt_Ici_le hF hF' (R := p z.1 + p z.2)
+  have h4 := TauCeti.norm_sub_le_of_norm_hasDerivWithinAt_Icc_le (R := p z.1 + p z.2)
+    (fun t ht ↦ (hF t ht.1).mono Icc_subset_Ici_self) (fun t ht ↦ hF' t ht.1)
     ⟨hx, by linarith⟩ ⟨apply_nonneg p (cos h • z.1 + sin h • -z.2), h3⟩
   rw [diffQuot, norm_mul, norm_mul, Real.norm_of_nonneg (inv_pos.2 h0).le,
     Real.norm_of_nonneg (sq_nonneg (p (cos θ • z.1 + sin θ • z.2))), inv_mul_le_iff₀ h0]
@@ -175,16 +170,11 @@ end Pointwise
 
 section Rotation
 
+-- The argument below extends the one of Tau Ceti PR #76441, for `F t = t ^ m`, to general `F`.
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsGaussian μ]
   {p : Seminorm ℝ E} {F F' : ℝ → ℝ} {C : ℝ} {n : ℕ}
-
-/-- The dominating functions of this section are integrable. -/
-private theorem integrable_weight (hp : Continuous p) (c : ℝ) (k : ℕ) :
-    Integrable (fun z : E × E ↦ c * (1 + (p z.1 + p z.2)) ^ k) (μ.prod μ) := by
-  refine .const_mul (integrable_prod_of_norm_le_mul_one_add_seminorm_pow (C := 1) (k := k) hp hp
-    (Continuous.aestronglyMeasurable (by fun_prop)) (ae_of_all _ fun z ↦ ?_)) c
-  rw [one_mul, Real.norm_of_nonneg (by positivity)]
 
 omit [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] in
 private theorem continuous_diffQuot (hp : Continuous p) (hF : Continuous fun x ↦ F (p x))
@@ -223,7 +213,7 @@ private theorem integrable_rot_mul_sq (hp : Continuous p)
     (hF' : ∀ t, 0 ≤ t → ‖F' t‖ ≤ C * (1 + t) ^ n) (θ h : ℝ) :
     Integrable (fun z : E × E ↦ F (p (cos h • z.1 + sin h • -z.2)) *
       p (cos θ • z.1 + sin θ • z.2) ^ 2) (μ.prod μ) := by
-  have hc := continuous_comp_seminorm hp hF
+  have hc := (HasDerivWithinAt.continuousOn hF).comp_seminorm hp
   refine integrable_prod_of_norm_le_mul_one_add_seminorm_pow (C := ‖F 0‖ + C) (k := n + 3) hp hp
     (((hc.comp (by fun_prop : Continuous fun z : E × E ↦ cos h • z.1 + sin h • -z.2)).mul
       (by fun_prop)).aestronglyMeasurable) (ae_of_all _ fun z ↦ ?_)
@@ -235,10 +225,11 @@ private theorem integrable_rot_mul_sq (hp : Continuous p)
 private theorem continuous_mixedMean (hp : Continuous p)
     (hF : ∀ t, 0 ≤ t → HasDerivWithinAt F (F' t) (Ici 0) t)
     (hF' : ∀ t, 0 ≤ t → ‖F' t‖ ≤ C * (1 + t) ^ n) : Continuous (mixedMean μ p F) := by
-  have hc := continuous_comp_seminorm hp hF
+  have hc := (HasDerivWithinAt.continuousOn hF).comp_seminorm hp
   refine continuous_of_dominated (bound := fun z ↦ (‖F 0‖ + C) * (1 + (p z.1 + p z.2)) ^ (n + 3))
     (fun θ ↦ ((hc.comp continuous_fst).mul (by fun_prop)).aestronglyMeasurable)
-    (fun θ ↦ ae_of_all _ fun z ↦ ?_) (integrable_weight hp _ (n + 3))
+    (fun θ ↦ ae_of_all _ fun z ↦ ?_)
+    ((integrable_prod_one_add_seminorm_pow hp hp (n + 3)).const_mul _)
     (ae_of_all _ fun z ↦ by fun_prop)
   exact norm_mul_sq_le_weight hF hF' (le_add_of_nonneg_right (apply_nonneg p z.2))
     (p.apply_smul_add_smul_le (abs_cos_le_one θ) (abs_sin_le_one θ) _ _)
@@ -247,7 +238,7 @@ private theorem integrable_slopeLimit (hp : Continuous p)
     (hF : ∀ t, 0 ≤ t → HasDerivWithinAt F (F' t) (Ici 0) t)
     (hF' : ∀ t, 0 ≤ t → ‖F' t‖ ≤ C * (1 + t) ^ n) (θ : ℝ) :
     Integrable (slopeLimit p F' θ) (μ.prod μ) := by
-  have hc := continuous_comp_seminorm hp hF
+  have hc := (HasDerivWithinAt.continuousOn hF).comp_seminorm hp
   refine integrable_prod_of_norm_le_mul_one_add_seminorm_pow (C := C) (k := n + 3) hp hp
     (aestronglyMeasurable_of_tendsto_ae (𝓝[>] (0 : ℝ))
       (fun h ↦ (continuous_diffQuot hp hc θ h).aestronglyMeasurable)
@@ -259,14 +250,15 @@ private theorem hasDerivWithinAt_mixedMean (hμ : μ[id] = 0) (hp : Continuous p
     (hF : ∀ t, 0 ≤ t → HasDerivWithinAt F (F' t) (Ici 0) t)
     (hF' : ∀ t, 0 ≤ t → ‖F' t‖ ≤ C * (1 + t) ^ n) (θ : ℝ) :
     HasDerivWithinAt (mixedMean μ p F) (∫ z, slopeLimit p F' θ z ∂μ.prod μ) (Ici θ) θ := by
-  have hc := continuous_comp_seminorm hp hF
+  have hc := (HasDerivWithinAt.continuousOn hF).comp_seminorm hp
   have hint := integrable_rot_mul_sq (μ := μ) hp hF hF' θ
   have hlim : Tendsto (fun h ↦ ∫ z, diffQuot p F θ h z ∂μ.prod μ) (𝓝[>] 0)
       (𝓝 (∫ z, slopeLimit p F' θ z ∂μ.prod μ)) := by
     refine tendsto_integral_filter_of_dominated_convergence
       (fun z ↦ C * (1 + (p z.1 + p z.2)) ^ (n + 3))
       (.of_forall fun h ↦ (continuous_diffQuot hp hc θ h).aestronglyMeasurable) ?_
-      (integrable_weight hp C (n + 3)) (ae_of_all _ (tendsto_diffQuot hF θ))
+      ((integrable_prod_one_add_seminorm_pow hp hp (n + 3)).const_mul C)
+      (ae_of_all _ (tendsto_diffQuot hF θ))
     filter_upwards [self_mem_nhdsWithin] with h hh using
       ae_of_all _ (norm_diffQuot_le hF hF' θ hh)
   have hsub : Tendsto (fun t ↦ t - θ) (𝓝[>] θ) (𝓝[>] 0) :=
@@ -354,8 +346,10 @@ theorem integral_sq_sub_mul_comp_seminorm_sub_nonpos (hμ : μ[id] = 0) (hp : Co
   have hn (t : ℝ) (ht : 0 ≤ t) : ‖F' t‖ ≤ C * (1 + t) ^ n :=
     (Real.norm_of_nonneg (hF₀ t ht)).trans_le (hF' t ht)
   have h1 : Integrable (fun x ↦ F (p x)) μ :=
-    integrable_comp_seminorm_of_norm_le hp (continuous_comp_seminorm hp hF).aestronglyMeasurable
-      fun t ht ↦ TauCeti.norm_le_of_norm_hasDerivWithinAt_Ici_le hF hn ht
+    integrable_comp_seminorm_of_norm_le hp
+      ((HasDerivWithinAt.continuousOn hF).comp_seminorm hp).aestronglyMeasurable
+      fun t ht ↦ TauCeti.norm_le_of_norm_hasDerivWithinAt_Icc_le ht
+        (fun s hs ↦ (hF s hs.1).mono Icc_subset_Ici_self) fun s hs ↦ hn s hs.1
   have h2 : Integrable (fun x ↦ F (p x) * p x ^ 2) μ := by
     simpa using (integrable_rot_mul_sq (μ := μ) hp hF hn 0 0).integral_prod_left
   have h3 : Integrable (fun x ↦ p x * F' (p x)) μ := by

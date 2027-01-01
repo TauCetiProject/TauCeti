@@ -48,8 +48,9 @@ The recursion is the case `F t = t ^ m` of the Stein inequality
 `ProbabilityTheory.IsGaussian.integral_comp_seminorm_mul_sq_le`, and the even moments follow by
 induction. The exponential bound tests the convex order between `p ^ 2` and the square of the real
 Gaussian variable with `u ↦ exp (δ * u)`
-(`ProbabilityTheory.IsGaussian.integrable_and_integral_comp_seminorm_sq_le`). For `L^q` norms with
-arbitrary exponents see `ProbabilityTheory.IsGaussian.eLpNorm_seminorm_le`.
+(`ProbabilityTheory.IsGaussian.integrable_and_integral_comp_seminorm_sq_le`). The same upper bound
+for the `L^q` norm with any real `2 ≤ q < ∞` is `ProbabilityTheory.IsGaussian.eLpNorm_seminorm_le`.
+For `q ≤ 2` the comparison is reversed, see `ProbabilityTheory.IsGaussian.le_eLpNorm_seminorm`.
 
 ## References
 
