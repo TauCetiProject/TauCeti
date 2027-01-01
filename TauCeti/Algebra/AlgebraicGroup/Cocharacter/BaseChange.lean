@@ -166,6 +166,7 @@ theorem exists_baseChangeCocharacter_eq_of_surjective {H' : Type*} [Semiring H']
 
 /-- **Base change in a tower.** The base change to `S` of the base change to `K` of a cocharacter
 over `R` is its base change to `S`. -/
+@[simp]
 theorem baseChangeCocharacter_baseChangeCocharacter (K : Type*) [CommSemiring K] [Algebra R K]
     [Algebra K S] [IsScalarTower R K S] (l : H →ₐc[R] LaurentPolynomial R) :
     ((l.baseChangeCocharacter K).baseChangeCocharacter S).comp

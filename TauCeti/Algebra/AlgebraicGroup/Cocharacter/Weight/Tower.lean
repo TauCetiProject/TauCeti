@@ -214,7 +214,7 @@ of the filtration for `⋀[E]^r V` whose index is the Hodge number of the filtra
 `K ⊗[L] P`. -/
 theorem one_tmul_mem_towerWeightFiltration_exteriorPower {E L K H V : Type*} [CommRing E] [Field L]
     [Algebra E L] [Field K] [Algebra E K] [Algebra L K] [IsScalarTower E L K] [CommSemiring H]
-    [Bialgebra E H] [AddCommGroup V] [Module E V] [Comodule E H V] [Module.Finite E V]
+    [Bialgebra E H] [AddCommGroup V] [Module E V] [Comodule E H V]
     (l : K ⊗[E] H →ₐc[K] LaurentPolynomial K) {P : Submodule L (L ⊗[E] V)} {r : ℕ}
     (p : Basis (Fin r) L P) :
     1 ⊗ₜ (exteriorPower.baseChangeEquiv E V L r).symm
@@ -228,18 +228,20 @@ theorem one_tmul_mem_towerWeightFiltration_exteriorPower {E L K H V : Type*} [Co
   have := Module.Finite.of_basis (p.baseChange K)
   obtain rfl : finrank K (K ⊗[L] P) = r := by simpa using finrank_eq_card_basis (p.baseChange K)
   -- choose a basis of `K ⊗ P` adapted to the induced filtration
-  obtain ⟨a, ha⟩ := (l.eventually_towerWeightFiltration_eq_top L V).exists
-  obtain ⟨d, hd⟩ := (l.eventually_towerWeightFiltration_eq_bot L V).exists
   obtain ⟨e, w, he⟩ := exists_basis_jump_of_antitone
     (fun i ↦ (l.towerWeightFiltration L V i).comap j)
     (fun _ _ h ↦ Submodule.comap_mono (l.towerWeightFiltration_antitone L V h))
-    (top_unique (le_iSup_of_le a (by simp [ha])))
-    (bot_unique (iInf_le_of_le d (by simp [hd, LinearMap.ker_eq_bot.2 hj])))
+    (Submodule.eq_top_iff'.2 fun x ↦ by
+      obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed _
+        (l.weightFiltration_antitone (K ⊗[E] V)).directed_le).1
+          ((l.iSup_weightFiltration_eq_top (K ⊗[E] V)).ge (Submodule.mem_top (x := c (j x))))
+      exact Submodule.mem_iSup_of_mem i hi)
+    (by simp only [towerWeightFiltration, ← Submodule.comap_iInf, l.iInf_weightFiltration_eq_bot,
+      Submodule.comap_bot, LinearEquiv.ker, LinearMap.ker_eq_bot.2 hj])
   have hjump : (fun i ↦ (l.towerWeightFiltration L V i).comap j) = e.jumpFiltration w :=
     funext fun i ↦ Submodule.ext fun x ↦ by rw [he, Basis.mem_jumpFiltration_iff]
   have hew (i) : c (j (e i)) ∈ l.weightFiltration (K ⊗[E] V) (w i) :=
-    l.mem_towerWeightFiltration.1 <| (he (w i) (e i)).2 fun k hk ↦ by
-      rw [Basis.repr_self, Finsupp.single_eq_of_ne (by rintro rfl; exact lt_irrefl _ hk)]
+    l.mem_towerWeightFiltration.1 (basis_mem_of_adapted he (k := i) le_rfl)
   have hp (i) : (IsScalarTower.toAlgHom E L K).toLinearMap.rTensor V (p i : L ⊗[E] V) =
       (c.toLinearMap ∘ₗ j) (p.baseChange K i) := by
     simp [c, j, TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor]

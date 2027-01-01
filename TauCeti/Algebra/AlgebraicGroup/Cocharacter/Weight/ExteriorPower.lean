@@ -9,9 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.ComoduleAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.BaseChange
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.LinearAlgebra.Alternating.BaseChange
@@ -73,20 +73,6 @@ open scoped TensorProduct
 attribute [local instance] Comodule.baseChange
 
 variable {S : Type*} [CommRing S] [Algebra R S] (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S)
-
-/-- **Weights of a scalar extension in terms of the original representation.** Let `l` be a
-cocharacter over `S` of the base-changed group. It is a point of the original group with values in
-`S[T;T⁻¹]`, and a vector of `S ⊗[R] V` has weight `n` exactly when this point multiplies its image
-in `S[T;T⁻¹] ⊗[R] V` by `Tⁿ`. -/
-theorem mem_cocharacterWeightSpace_baseChange_iff_endOfPoint {n : ℤ} {u : S ⊗[R] V} :
-    u ∈ l.cocharacterWeightSpace (S ⊗[R] V) n ↔
-      Comodule.endOfPoint V
-          ((AlgHom.liftEquiv R S H (LaurentPolynomial S)).symm l.toAlgHom)
-          ((IsScalarTower.toAlgHom R S (LaurentPolynomial S)).toLinearMap.rTensor V u) =
-        (LaurentPolynomial.T n : LaurentPolynomial S) •
-          (IsScalarTower.toAlgHom R S (LaurentPolynomial S)).toLinearMap.rTensor V u := by
-  rw [mem_cocharacterWeightSpace_iff_endOfPoint,
-    ← Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff, Equiv.apply_symm_apply]
 
 /-- **Weights add in a wedge over an extension of scalars.** Let `l` be a cocharacter over `S`. The
 wedge over `S` of vectors of `S ⊗[R] V` of weights `wt i`, read in `S ⊗[R] ⋀[R]^n V`, has weight

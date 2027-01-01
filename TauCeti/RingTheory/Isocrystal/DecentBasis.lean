@@ -78,8 +78,8 @@ whether or not `σ` fixes it:
   with `Φ ^ r x = π ^ c • x` has no coordinate at the `e i` with `a i ≠ c`
   (`LinearMap.repr_eq_zero_of_iterate_eq`).
 * `LinearMap.HasNewtonSlopes.exists_eq_neg_log_of_eq_smul`: if `σ` preserves a valuation `v` with
-  values in `ℤᵐ⁰` and `Φ x = c • x` for some `x ≠ 0`, the additive valuation of `c` is a Newton
-  slope.
+  values in `ℤᵐ⁰`, if `π` has additive valuation `1`, and if `Φ x = c • x` for some `x ≠ 0`, then
+  the additive valuation of `c` is a Newton slope.
 * `LinearMap.basis_toMatrix_comp_eq_zero_of_iterate_eq`: for scalars `π ^ a i`, under the same
   hypotheses on `π` and `σ`, `Φ (e k)` has no coordinate at the `e j` with `a j ≠ a k`.
 

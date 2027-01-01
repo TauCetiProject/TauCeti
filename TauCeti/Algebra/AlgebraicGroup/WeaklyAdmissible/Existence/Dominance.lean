@@ -21,6 +21,10 @@ Let `G = Spec H` be an affine group over a field `E`, let `L / E` be a field ext
 automorphism `σ` over `E` whose fixed field is `E` and which preserves a valuation `v` with values
 in `ℤᵐ⁰`, and let `D(X) → G` be a homomorphism from a diagonalizable group. Let `b ∈ G(L)` be a
 point whose Newton morphism is given by `ν : X → ℚ`, and let `μ : X → ℤ` be a cocharacter of `D(X)`.
+Newton slopes and the Newton morphism are computed with respect to an element `ϖ` of `L` which is
+fixed by `σ` and has additive valuation `1`, so the slope of an eigenvector is the additive
+valuation of its eigenvalue.
+
 By `TauCeti.IsWeaklyAdmissiblePair.dominates_slopeTuple`, if `b` forms a weakly admissible pair with
 a conjugate of `μ` over an extension of `L`, then in every representation of `G` the tuple of the
 slopes `ν x` of the weights `x` is at most the tuple of the `μ x` in the dominance order.
@@ -74,16 +78,17 @@ variable {E : Type u} {L K H X : Type*} [Field E] [Field L] [Algebra E L] [Field
 
 /-- **Weak admissibility at a generic point and the dominance order.** Let `σ` be an automorphism of
 `L` with fixed field `E` which preserves the valuation `v`. Let the Newton morphism of `b` be the
-composite of `ν : X → ℚ` with `D(X) → G`, let `μ : X → ℤ`, and let `g` be a point of `G` over `K`
-which is generic over `L`. The point `b` and the conjugate of the cocharacter `μ` by `g` form a
-weakly admissible pair if and only if, in every finite-dimensional representation of `G`, the slope
-tuple of `ν` lies below that of `μ` in the dominance order. -/
+composite of `ν : X → ℚ` with `D(X) → G`, with respect to an element `ϖ` which is fixed by `σ` and
+has additive valuation `1`. Let `μ : X → ℤ`, and let `g` be a point of `G` over `K` which is generic
+over `L`. The point `b` and the conjugate of the cocharacter `μ` by `g` form a weakly admissible
+pair if and only if, in every finite-dimensional representation of `G`, the slope tuple of `ν` lies
+below that of `μ` in the dominance order. -/
 theorem isWeaklyAdmissiblePair_conjCocharacter_iff_forall_dominates_slopeTuple
     (hv : ∀ x, v (σ x) = v x) (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
-    (hvϖ : v ϖ = WithZero.exp (-1)) (hϖ : ϖ ≠ 0) (hσϖ : (σ : L →ₐ[E] L) ϖ = ϖ)
+    (hvϖ : v ϖ = WithZero.exp (-1)) (hσϖ : (σ : L →ₐ[E] L) ϖ = ϖ)
     (h : DirectSum.IsInternal
       ((Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L) b).slopeSpace ϖ))
-    (hν : SlopeProtorus.newtonHom hϖ hσϖ h =
+    (hν : SlopeProtorus.newtonHom (v.ne_zero_iff.1 (hvϖ.trans_ne WithZero.exp_ne_zero)) hσϖ h =
       ((SlopeProtorus.toDiagonalizable E ν).comp π).monoidAlgebraBaseChange L)
     {g : WithConv (H →ₐ[E] K)}
     (hg : Function.Injective (AlgHom.baseChangePointsMulEquiv (K := L) g).ofConv) :
@@ -96,12 +101,12 @@ theorem isWeaklyAdmissiblePair_conjCocharacter_iff_forall_dominates_slopeTuple
         Dominates (Comodule.slopeTuple E (Multiplicative X) V ν.toMultiplicative)
           (Comodule.slopeTuple E (Multiplicative X) V
             ((Int.castAddHom ℚ).comp μ).toMultiplicative) := by
-  refine ⟨fun hadm V ↦ hadm.dominates_slopeTuple hv hvϖ hϖ hσϖ h hν V, fun hdom ↦ ?_⟩
+  refine ⟨fun hadm V ↦ hadm.dominates_slopeTuple hv hvϖ _ hσϖ h hν V, fun hdom ↦ ?_⟩
   rw [← (π.cocharacter μ.toMultiplicative).baseChangeCocharacter_baseChangeCocharacter K L]
   refine (isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective hv hσ _ hg).2
     fun V _ _ _ _ i x c hi hx hc ↦ ?_
   obtain ⟨ι, _, e, wt, he⟩ := DiagonalizableGroup.exists_basis_mem_weightSpace V π.toCoalgHom
-  have hN := SlopeProtorus.hasNewtonSlopes_of_newtonHom_eq hϖ hσϖ h hν e he
+  have hN := SlopeProtorus.hasNewtonSlopes_of_newtonHom_eq _ hσϖ h hν e he
   have hF := BialgHom.hasFiltrationType_towerWeightFiltration_conjCocharacter (L := L) (K := L)
     (π.cocharacter μ.toMultiplicative) 1 e fun i ↦
       π.weightSpace_le_cocharacterWeightSpace_cocharacter V _ _ (he i)
@@ -121,17 +126,18 @@ theorem isWeaklyAdmissiblePair_conjCocharacter_iff_forall_dominates_slopeTuple
 
 /-- **Existence of weakly admissible conjugates and the dominance order.** Let `σ` be an
 automorphism of `L` with fixed field `E` which preserves the valuation `v`, and let `K` contain the
-coordinate ring `L ⊗[E] H` of `G_L`. Let the Newton morphism of `b` be the composite of `ν : X → ℚ`
-with `D(X) → G`, and let `μ : X → ℤ`. Some conjugate of the cocharacter `μ` under `G(K)` forms a
-weakly admissible pair with `b` if and only if, in every finite-dimensional representation of `G`,
-the slope tuple of `ν` lies below that of `μ` in the dominance order. -/
+coordinate ring `L ⊗[E] H` of `G_L`. Let the Newton morphism of `b`, with respect to an element `ϖ`
+which is fixed by `σ` and has additive valuation `1`, be the composite of `ν : X → ℚ` with `D(X) →
+G`, and let `μ : X → ℤ`. Some conjugate of the cocharacter `μ` under `G(K)` forms a weakly
+admissible pair with `b` if and only if, in every finite-dimensional representation of `G`, the
+slope tuple of `ν` lies below that of `μ` in the dominance order. -/
 theorem exists_isWeaklyAdmissiblePair_iff_forall_dominates_slopeTuple
     [Algebra (L ⊗[E] H) K] [IsScalarTower L (L ⊗[E] H) K] [FaithfulSMul (L ⊗[E] H) K]
     (hv : ∀ x, v (σ x) = v x) (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
-    (hvϖ : v ϖ = WithZero.exp (-1)) (hϖ : ϖ ≠ 0) (hσϖ : (σ : L →ₐ[E] L) ϖ = ϖ)
+    (hvϖ : v ϖ = WithZero.exp (-1)) (hσϖ : (σ : L →ₐ[E] L) ϖ = ϖ)
     (h : DirectSum.IsInternal
       ((Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L) b).slopeSpace ϖ))
-    (hν : SlopeProtorus.newtonHom hϖ hσϖ h =
+    (hν : SlopeProtorus.newtonHom (v.ne_zero_iff.1 (hvϖ.trans_ne WithZero.exp_ne_zero)) hσϖ h =
       ((SlopeProtorus.toDiagonalizable E ν).comp π).monoidAlgebraBaseChange L) :
     (∃ g : WithConv (K ⊗[E] H →ₐ[K] K), IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b
         (((π.cocharacter μ.toMultiplicative).baseChangeCocharacter K).conjCocharacter g)) ↔
@@ -141,10 +147,10 @@ theorem exists_isWeaklyAdmissiblePair_iff_forall_dominates_slopeTuple
         Dominates (Comodule.slopeTuple E (Multiplicative X) V ν.toMultiplicative)
           (Comodule.slopeTuple E (Multiplicative X) V
             ((Int.castAddHom ℚ).comp μ).toMultiplicative) := by
-  refine ⟨fun ⟨g, hadm⟩ V ↦ hadm.dominates_slopeTuple hv hvϖ hϖ hσϖ h hν V, fun hdom ↦ ?_⟩
-  obtain ⟨g, hg⟩ := exists_injective_baseChangePointsMulEquiv E L K H
+  refine ⟨fun ⟨g, hadm⟩ V ↦ hadm.dominates_slopeTuple hv hvϖ _ hσϖ h hν V, fun hdom ↦ ?_⟩
+  obtain ⟨g, hg⟩ := AlgHom.exists_injective_baseChangePointsMulEquiv E L H K
   exact ⟨_, (isWeaklyAdmissiblePair_conjCocharacter_iff_forall_dominates_slopeTuple
-    hv hσ hvϖ hϖ hσϖ h hν hg).2 hdom⟩
+    hv hσ hvϖ hσϖ h hν hg).2 hdom⟩
 
 end Representation
 
@@ -163,16 +169,17 @@ and connected, and let `D(X)` be a closed diagonalizable subgroup whose nontrivi
 are roots of a finite root datum `P` with weight lattice `X` and base `B`, the simple reflections of
 which are induced by the Weyl group of `D(X)` in `G`. Let `σ` be an automorphism of `L` with fixed
 field `E` which preserves the valuation `v`, and let `K` contain the coordinate ring `L ⊗[E] H` of
-`G_L`. Let the Newton morphism of `b` be the composite of `ν : X → ℚ` with `D(X) → G`, and let `ν`
-and `μ : X → ℤ` be nonnegative on the simple roots. Some conjugate of the cocharacter `μ` under
-`G(K)` forms a weakly admissible pair with `b` if and only if `μ - ν` is a nonnegative rational
-combination of simple coroots. -/
+`G_L`. Let the Newton morphism of `b`, with respect to an element `ϖ` which is fixed by `σ` and has
+additive valuation `1`, be the composite of `ν : X → ℚ` with `D(X) → G`, and let `ν` and `μ : X → ℤ`
+be nonnegative on the simple roots. Some conjugate of the cocharacter `μ` under `G(K)` forms a
+weakly admissible pair with `b` if and only if `μ - ν` is a nonnegative rational combination of
+simple coroots. -/
 theorem exists_isWeaklyAdmissiblePair_iff_exists_nonneg_eq_add_sum_coroot'
     (hv : ∀ x, v (σ x) = v x) (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
-    (hvϖ : v ϖ = WithZero.exp (-1)) (hϖ : ϖ ≠ 0) (hσϖ : (σ : L →ₐ[E] L) ϖ = ϖ)
+    (hvϖ : v ϖ = WithZero.exp (-1)) (hσϖ : (σ : L →ₐ[E] L) ϖ = ϖ)
     (h : DirectSum.IsInternal
       ((Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L) b).slopeSpace ϖ))
-    (hν : SlopeProtorus.newtonHom hϖ hσϖ h =
+    (hν : SlopeProtorus.newtonHom (v.ne_zero_iff.1 (hvϖ.trans_ne WithZero.exp_ne_zero)) hσϖ h =
       ((SlopeProtorus.toDiagonalizable E ν).comp π).monoidAlgebraBaseChange L)
     (hπ : Function.Surjective π) {ι Y : Type*} [Finite ι] [AddCommGroup Y]
     {P : RootPairing ι ℤ X Y} (B : P.Base)
@@ -184,7 +191,7 @@ theorem exists_isWeaklyAdmissiblePair_iff_exists_nonneg_eq_add_sum_coroot'
         (((π.cocharacter μ.toMultiplicative).baseChangeCocharacter K).conjCocharacter g)) ↔
       ∃ c : ι → ℚ, (∀ i ∈ B.support, 0 ≤ c i) ∧
         ∀ x, (μ x : ℚ) = ν x + ∑ i ∈ B.support, P.coroot' i x • c i :=
-  (exists_isWeaklyAdmissiblePair_iff_forall_dominates_slopeTuple hv hσ hvϖ hϖ hσϖ h hν).trans
+  (exists_isWeaklyAdmissiblePair_iff_forall_dominates_slopeTuple hv hσ hvϖ hσϖ h hν).trans
     (BialgHom.exists_nonneg_eq_add_sum_coroot'_iff_forall_dominates_slopeTuple
       (ν' := (Int.castAddHom ℚ).comp μ) hπ B hroots hW hν0 fun i hi ↦
         Int.cast_nonneg (hμ0 i hi)).symm

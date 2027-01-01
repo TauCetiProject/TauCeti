@@ -27,6 +27,8 @@ tensor-product Hopf algebra antipode formula, and `AlgHom.liftEquiv`.
 * `TauCeti.AlgHom.baseChangePointsMulEquiv`: the convolution monoid isomorphism between
   `A →ₐ[k] R` and `K ⊗[k] A →ₐ[K] R`. When `A` is a Hopf algebra these are convolution
   groups, so this is automatically an isomorphism of groups.
+* `TauCeti.AlgHom.exists_injective_baseChangePointsMulEquiv`: a ring which contains the coordinate
+  ring `K ⊗[k] A` has a generic point, that is, one whose extension to `K ⊗[k] A` is injective.
 * `TauCeti.AlgHom.pointsBaseChange`: base change of base-valued points,
   `WithConv (A →ₐ[k] k) →* WithConv (K ⊗[k] A →ₐ[K] K)`, as a convolution monoid homomorphism.
   It is injective if `k → K` is (`TauCeti.AlgHom.pointsBaseChange_injective`), and bijective if
@@ -124,6 +126,18 @@ lemma baseChangePointsMulEquiv_symm_apply (f : WithConv (K ⊗[k] A →ₐ[K] R)
     ((baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).symm f).ofConv a =
       f.ofConv (1 ⊗ₜ[k] a) :=
   rfl
+
+/-- **Generic points.** If `R` contains the coordinate ring `K ⊗[k] A`, for instance as its fraction
+field, there is a point of `A` with values in `R` whose extension to `K ⊗[k] A` is injective. -/
+lemma exists_injective_baseChangePointsMulEquiv (k K A R : Type*) [CommSemiring k] [CommSemiring K]
+    [CommSemiring A] [CommSemiring R] [Algebra k K] [_root_.Bialgebra k A] [Algebra K R]
+    [Algebra k R] [IsScalarTower k K R] [Algebra (K ⊗[k] A) R] [IsScalarTower K (K ⊗[k] A) R]
+    [FaithfulSMul (K ⊗[k] A) R] :
+    ∃ g : WithConv (A →ₐ[k] R),
+      Function.Injective (baseChangePointsMulEquiv (K := K) g).ofConv := by
+  refine ⟨baseChangePointsMulEquiv.symm (toConv (IsScalarTower.toAlgHom K (K ⊗[k] A) R)), ?_⟩
+  rw [MulEquiv.apply_symm_apply]
+  exact FaithfulSMul.algebraMap_injective _ _
 
 end AlgHom
 

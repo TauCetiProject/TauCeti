@@ -223,6 +223,32 @@ theorem hodgeNumber_towerWeightFiltration_eq_newtonNumber [CommRing H] [Bialgebr
   exact l.hodgeNumber_towerWeightFiltration (finBasis E V)
     (h ⟨_, Comodule.isGroupLikeElem_det_coefficientMatrix (finBasis E V)⟩)
 
+section Eigenvector
+
+variable [Semiring H] [HopfAlgebra E H] {v : Valuation L ℤᵐ⁰} {σ : L →ₐ[E] L}
+  {b : WithConv (H →ₐ[E] L)} {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K}
+
+/-- **Weak admissibility on an eigenvector.** Let `σ` preserve the valuation `v`, let `(b, l)` be
+weakly admissible and let `V` be a finite-dimensional representation. If `b ∘ (σ ⊗ id)` multiplies a
+nonzero vector `x` of `L ⊗[E] V` by `c`, and if `1 ⊗ x` lies in step `i` of the filtration defined
+by `l`, then `i` is at most the additive valuation of `c`. -/
+theorem IsWeaklyAdmissiblePair.le_neg_log_of_eq_smul (hv : ∀ x, v (σ x) = v x)
+    (h : IsWeaklyAdmissiblePair v σ b l) {V : Type*} [AddCommGroup V] [Module E V]
+    [FiniteDimensional E V] [Comodule E H V]
+    {x : L ⊗[E] V} (hx : x ≠ 0) {c : L} (hc : Comodule.semilinearEndOfPoint V σ b x = c • x)
+    {i : ℤ} (hi : 1 ⊗ₜ x ∈ l.towerWeightFiltration L V i) : i ≤ -WithZero.log (v c) := by
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    rw [zero_smul] at hc
+    exact hx (Comodule.semilinearEndOfPoint_injective σ.injective b
+      (by rw [hc, LinearMap.map_zero]))
+  obtain ⟨d, hd⟩ := (l.eventually_towerWeightFiltration_eq_bot L V).exists
+  simpa using (h.isWeaklyAdmissible hv V).sum_range_le_of_iterate_eq_smul (s := 1) hv
+    (l.towerWeightFiltration_antitone L V) (bot_unique (iInf_le_of_le d hd.le)) hx hc0 hc
+    (w := fun _ ↦ i) fun j hj ↦ by rwa [Nat.lt_one_iff.1 hj]
+
+end Eigenvector
+
 section HopfAlgebra
 
 variable [CommSemiring H] [HopfAlgebra E H] {v : Valuation L ℤᵐ⁰} {σ : L →ₐ[E] L}
@@ -246,24 +272,6 @@ theorem conj (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmissiblePair v σ b l)
     rw [← Comodule.pointsAction_toLinearMap, LinearEquiv.coe_toLinearMap]
   rw [LinearEquiv.symm_apply_eq, hg, Comodule.endOfPoint_semilinearEndOfPoint, ← hg,
     LinearEquiv.apply_symm_apply]
-
-/-- **Weak admissibility on an eigenvector.** Let `σ` preserve the valuation `v`, let `(b, l)` be
-weakly admissible and let `V` be a finite-dimensional representation. If `b ∘ (σ ⊗ id)` multiplies a
-nonzero vector `x` of `L ⊗[E] V` by `c`, and if `1 ⊗ x` lies in step `i` of the filtration defined
-by `l`, then `i` is at most the additive valuation of `c`. -/
-theorem le_neg_log_of_eq_smul (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmissiblePair v σ b l)
-    {V : Type*} [AddCommGroup V] [Module E V] [FiniteDimensional E V] [Comodule E H V]
-    {x : L ⊗[E] V} (hx : x ≠ 0) {c : L} (hc : Comodule.semilinearEndOfPoint V σ b x = c • x)
-    {i : ℤ} (hi : 1 ⊗ₜ x ∈ l.towerWeightFiltration L V i) : i ≤ -WithZero.log (v c) := by
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    rw [zero_smul] at hc
-    exact hx (Comodule.semilinearEndOfPoint_injective σ.injective b
-      (by rw [hc, LinearMap.map_zero]))
-  obtain ⟨d, hd⟩ := (l.eventually_towerWeightFiltration_eq_bot L V).exists
-  simpa using (h.isWeaklyAdmissible hv V).sum_range_le_of_iterate_eq_smul (s := 1) hv
-    (l.towerWeightFiltration_antitone L V) (bot_unique (iInf_le_of_le d hd.le)) hx hc0 hc
-    (w := fun _ ↦ i) fun j hj ↦ by rwa [Nat.lt_one_iff.1 hj]
 
 end IsWeaklyAdmissiblePair
 

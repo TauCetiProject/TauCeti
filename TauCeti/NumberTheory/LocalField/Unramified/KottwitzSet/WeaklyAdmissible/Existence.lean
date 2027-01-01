@@ -96,7 +96,7 @@ theorem KottwitzSet.IsNewtonRepresentative.exists_isWeaklyAdmissiblePair_iff
   rw [← newtonHom_mul_mul_mapValue_inv, newtonHom_eq_of_irreducible _ hϖ] at hg₀
   rw [← exists_isWeaklyAdmissiblePair_iff_exists_nonneg_eq_add_sum_coroot' (K := K)
     (discreteNormalization_frobenius E) (fun _ ↦ frobenius_eq_self_iff.1)
-    (discreteNormalization_algebraMap_of_irreducible hϖ) _ _ _ hg₀ hπ B hroots hW hν0 hμ0]
+    (discreteNormalization_algebraMap_of_irreducible hϖ) _ _ hg₀ hπ B hroots hW hν0 hμ0]
   refine (exists_congr fun g ↦ ?_).trans (Equiv.mulLeft (AlgHom.baseChangePointsMulEquiv (K := K)
     (AlgHom.mapValue (IsScalarTower.toAlgHom E (Breve E) K) g₀))).exists_congr_right
   rw [Equiv.coe_mulLeft, ← BialgHom.conjCocharacter_conjCocharacter,

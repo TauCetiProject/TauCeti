@@ -142,12 +142,13 @@ theorem newtonNumber_eq_add_of_exact [RingHomSurjective σ] {N'' : Type*} [AddCo
     newtonNumber_eq_neg_log hv Φ'' e'', hdet, map_mul,
     WithZero.log_mul (v.ne_zero_iff.2 h0.1) (v.ne_zero_iff.2 h0.2), neg_add]
 
-/-- **The determinant line of a stable subspace.** Let `σ` preserve the valuation `v` and let `P` be
-a `Φ`-stable subspace of `N`. For some basis `p` of `P`, applying `Φ` to the factors multiplies the
-nonzero wedge of the `p i` in the exterior power of `N` by a scalar `c`, and the additive valuation
-of `c` is the Newton number of `P`. -/
+omit [FiniteDimensional L N] hv in
+/-- **The determinant line of a stable subspace.** Let `P` be a finite-dimensional `Φ`-stable
+subspace of `N`. For some basis `p` of `P`, applying `Φ` to the factors multiplies the nonzero wedge
+of the `p i` in the exterior power of `N` by a scalar `c`, and the additive valuation of `c` is the
+Newton number of `P`. -/
 theorem exists_basis_ιMulti_comp_eq_smul (Φ : N →ₛₗ[σ] N) {P : Submodule L N}
-    (hP : ∀ x ∈ P, Φ x ∈ P) :
+    [FiniteDimensional L P] (hP : ∀ x ∈ P, Φ x ∈ P) :
     ∃ (p : Basis (Fin (finrank L P)) L P) (c : L),
       exteriorPower.ιMulti L _ (P.subtype ∘ p) ≠ 0 ∧
       exteriorPower.ιMulti L _ (Φ ∘ P.subtype ∘ p) =
@@ -155,7 +156,7 @@ theorem exists_basis_ιMulti_comp_eq_smul (Φ : N →ₛₗ[σ] N) {P : Submodul
       (Φ.restrict hP).newtonNumber v = -WithZero.log (v c) := by
   let p := finBasis L P
   refine ⟨p, _, (exteriorPower.ιMulti_ne_zero_iff _).2
-    (p.linearIndependent.map' P.subtype P.ker_subtype), ?_, newtonNumber_eq_neg_log hv _ p⟩
+    (p.linearIndependent.map' P.subtype P.ker_subtype), ?_, by rw [newtonNumber]⟩
   have h := congrArg (exteriorPower.map _ P.subtype)
     (p.exteriorPower_ιMulti_eq_det_smul (Φ.restrict hP ∘ p))
   rwa [map_smul, exteriorPower.map_apply_ιMulti, exteriorPower.map_apply_ιMulti, p.det_apply] at h
