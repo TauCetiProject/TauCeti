@@ -77,6 +77,11 @@ stable under the right action of the quaternion algebra, in which `j` acts by `L
   wedges is minus the wedge pairing of their `⋀²M` and `⋀²N` parts.
 * `LinearMap.IsExteriorStar.apply_prodSquareMixedEquiv_tmul`: on the mixed summand of two planes,
   the exterior operator is the tensor product of the two plane operators.
+* `TauCeti.exteriorPower.wedgePairing_exteriorPowerFinrankEquiv_map_inl_map_inr`: for bases of two
+  planes, the trivialisation of the concatenated basis pairs `⋀²M` with `⋀²N` by the product of
+  the two plane trivialisations, so its negative satisfies the normalisation above.
+* `LinearMap.sesqVolume_eq_sesqVolume_mul_sesqVolume`: the volume of an orthogonal sum of two
+  planes is the product of their volumes.
 
 ## References
 
@@ -416,6 +421,39 @@ theorem wedgePairing_prodSquareMixedEquiv_tmul
   rw [mul_assoc, ← mul_assoc (_root_.ExteriorAlgebra.ι R ((0 : M), n)), hswap, neg_mul, mul_neg]
   simp only [mul_assoc]
 
+/-- **The trivialisation of a concatenated basis on two planes**: for bases `b₁` of `M` and `b₂` of
+`N` indexed by `Fin 2`, the wedge pairing of `b₁ 0 ∧ b₁ 1 ∈ ⋀²M` with `b₂ 0 ∧ b₂ 1 ∈ ⋀²N` is the
+value of `vol` on the top vector of the basis `(b₁ 0, 0), (b₁ 1, 0), (0, b₂ 0), (0, b₂ 1)` of
+`M × N`. -/
+theorem wedgePairing_map_inl_ιMulti_map_inr_ιMulti [Nontrivial R] (b₁ : Basis (Fin 2) R M)
+    (b₂ : Basis (Fin 2) R N) (vol : ⋀[R]^(finrank R (M × N)) (M × N) ≃ₗ[R] R)
+    (hkk : 2 + 2 = finrank R (M × N)) :
+    wedgePairing vol hkk (map 2 (LinearMap.inl R M N) (ιMulti R 2 b₁))
+        (map 2 (LinearMap.inr R M N) (ιMulti R 2 b₂)) =
+      vol ((b₁.prod b₂).reindex finSumFinEquiv).topVector := by
+  refine wedgePairing_apply_eq_of_coe_mul_eq _ hkk _ _ _ ?_
+  rw [Module.Basis.coe_topVector_eq_ιMulti _ hkk.symm]
+  simp [map_apply_ιMulti, ExteriorAlgebra.ιMulti_apply, Matrix.vecTail, mul_assoc]
+  -- The four indices of `Fin (2 + 2)` are `inl 0, inl 1, inr 0, inr 1` by definition.
+  rfl
+
+/-- **The product trivialisation of two planes**: for bases `b₁` of `M` and `b₂` of `N` indexed
+by `Fin 2`, the trivialisation of `⋀⁴(M × N)` sending the top vector of the concatenated basis
+`(b₁ 0, 0), (b₁ 1, 0), (0, b₂ 0), (0, b₂ 1)` to `1` pairs `x ∈ ⋀²M` with `y ∈ ⋀²N` to the product
+of their coordinates against `b₁ 0 ∧ b₁ 1` and `b₂ 0 ∧ b₂ 1`. -/
+theorem wedgePairing_exteriorPowerFinrankEquiv_map_inl_map_inr (b₁ : Basis (Fin 2) R M)
+    (b₂ : Basis (Fin 2) R N) (hkk : 2 + 2 = finrank R (M × N)) (x : ⋀[R]^2 M) (y : ⋀[R]^2 N) :
+    wedgePairing ((b₁.prod b₂).reindex finSumFinEquiv).exteriorPowerFinrankEquiv hkk
+        (map 2 (LinearMap.inl R M N) x) (map 2 (LinearMap.inr R M N) y) =
+      b₁.exteriorPowerTopEquiv x * b₂.exteriorPowerTopEquiv y := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact Subsingleton.elim _ _
+  obtain ⟨r, rfl⟩ := b₁.exists_smul_ιMulti_eq x
+  obtain ⟨s, rfl⟩ := b₂.exists_smul_ιMulti_eq y
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  rw [wedgePairing_map_inl_ιMulti_map_inr_ιMulti]
+  simp [Module.Basis.det_self, mul_comm]
+
 end TauCeti.exteriorPower
 
 namespace LinearMap
@@ -463,5 +501,58 @@ theorem IsExteriorStar.apply_prodSquareMixedEquiv_tmul [Module.Free R M] [Module
     rw [sesqExteriorPower_prodSquareMixedEquiv_tmul h₁, wedgePairing_prodSquareMixedEquiv_tmul,
       hvol, neg_neg, apply_ιMulti_planeStar, apply_ιMulti_planeStar, hH₁, hH₂]
   | add s t hs ht => simp_all [map_add]
+
+/-- **The volume of an orthogonal sum of two planes** is the product of the volumes: let `M` and
+`N` be free with `H (m, 0) (0, n) = 0`, let `H₁` and `H₂` be the restrictions of `H` to
+`M` and `N`, and let the trivialisations satisfy `vol (x ∧ y) = -(vol₁ x * vol₂ y)` for
+`x ∈ ⋀²M` and `y ∈ ⋀²N`. Then the volume of `H` relative to `vol` is the product of the volumes of
+`H₁` relative to `vol₁` and of `H₂` relative to `vol₂`. The sign in the normalisation does not
+matter, since the volume only changes by the norm `σ (-1) * (-1) = 1`. The trivialisations force
+`M` and `N` to be of rank two. -/
+theorem sesqVolume_eq_sesqVolume_mul_sesqVolume [Module.Free R M] [Module.Free R N]
+    {H : M × N →ₛₗ[σ] M × N →ₗ[R] R} {vol : ⋀[R]^(finrank R (M × N)) (M × N) ≃ₗ[R] R}
+    {hkk : 2 + 2 = finrank R (M × N)} (h₁ : ∀ m n, H (m, 0) (0, n) = 0)
+    {H₁ : M →ₛₗ[σ] M →ₗ[R] R} {H₂ : N →ₛₗ[σ] N →ₗ[R] R}
+    (hH₁ : ∀ m m', H (m, 0) (m', 0) = H₁ m m') (hH₂ : ∀ n n', H (0, n) (0, n') = H₂ n n')
+    {vol₁ : ⋀[R]^2 M ≃ₗ[R] R} {vol₂ : ⋀[R]^2 N ≃ₗ[R] R}
+    (hvol : ∀ x y, wedgePairing vol hkk (map 2 (LinearMap.inl R M N) x)
+      (map 2 (LinearMap.inr R M N) y) = -(vol₁ x * vol₂ y)) :
+    H.sesqVolume vol = H₁.sesqVolume vol₁ * H₂.sesqVolume vol₂ := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact Subsingleton.elim _ _
+  -- `M × N` has rank four, so `M` and `N` are finite; `⋀²M ≃ R` then forces rank two.
+  have : Module.Finite R (M × N) := Module.finite_of_finrank_pos (by omega)
+  have : Module.Finite R M := Module.Finite.of_surjective (fst R M N) Prod.fst_surjective
+  have : Module.Finite R N := Module.Finite.of_surjective (snd R M N) Prod.snd_surjective
+  have hM : finrank R M = 2 := by
+    simpa [Nat.choose_eq_one_iff] using vol₁.finrank_eq
+  have hN : finrank R N = 2 := by
+    simpa [Nat.choose_eq_one_iff] using vol₂.finrank_eq
+  set b₁ := Module.finBasisOfFinrankEq R M hM
+  set b₂ := Module.finBasisOfFinrankEq R N hN
+  set e := (b₁.prod b₂).reindex finSumFinEquiv
+  have hfin : finrank R (M × N) = 4 := hkk.symm
+  -- The Gram matrix of `e` is block lower triangular, with the Gram matrices of `b₁` and `b₂` on
+  -- the diagonal.
+  have hdet : (Matrix.of fun i j ↦ H ((e ∘ finCongr hfin) i) ((e ∘ finCongr hfin) j)).det =
+      (Matrix.of fun i j ↦ H₁ (b₁ i) (b₁ j)).det * (Matrix.of fun i j ↦ H₂ (b₂ i) (b₂ j)).det := by
+    rw [← Matrix.det_fromBlocks_zero₁₂ _ (Matrix.of fun i j ↦ H (0, b₂ i) (b₁ j, 0)),
+      ← Matrix.det_submatrix_equiv_self
+        ((finCongr hfin).trans (finSumFinEquiv (m := 2) (n := 2)).symm)]
+    congr 1
+    ext i j
+    simp only [Function.comp_apply, e, Module.Basis.reindex_apply, Matrix.of_apply,
+      Matrix.submatrix_apply, Equiv.trans_apply]
+    rcases (finSumFinEquiv (m := 2) (n := 2)).symm (finCongr hfin i) with i | i <;>
+      rcases (finSumFinEquiv (m := 2) (n := 2)).symm (finCongr hfin j) with j | j <;>
+      simp [hH₁, hH₂, h₁]
+  -- Compare the Gram determinants of `e`, `b₁` and `b₂`, and cancel the units `σ cᵢ * cᵢ`.
+  have h := H.mul_sesqVolume_eq_det vol (e ∘ finCongr hfin) (e ∘ finCongr hfin)
+  rw [← e.topVector_eq_ιMulti hfin, ← wedgePairing_map_inl_ιMulti_map_inr_ιMulti _ _ _ hkk,
+    hvol, hdet, ← H₁.mul_sesqVolume_eq_det vol₁ b₁ b₁, ← H₂.mul_sesqVolume_eq_det vol₂ b₂ b₂,
+    map_neg, map_mul] at h
+  have hu := ((b₁.isUnit_apply_ιMulti vol₁).map σ).mul (b₁.isUnit_apply_ιMulti vol₁) |>.mul
+    (((b₂.isUnit_apply_ιMulti vol₂).map σ).mul (b₂.isUnit_apply_ιMulti vol₂))
+  exact hu.mul_left_cancel (by linear_combination h)
 
 end LinearMap

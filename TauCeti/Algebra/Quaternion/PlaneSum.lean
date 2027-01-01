@@ -182,6 +182,7 @@ theorem prodPlaneVol_topVector :
     prodPlaneVol a b c₁ c₂ (prodPlaneBasis a b c₁ c₂).topVector = -1 := by
   simp [prodPlaneVol]
 
+omit [Nontrivial R] in
 /-- **The trivialisation of `⋀⁴(B₁ ⊥ B₂)` against those of the planes**: for `x ∈ ⋀²B₁` and
 `y ∈ ⋀²B₂`, `vol (x ∧ y) = -(vol₁ x * vol₂ y)`, where `volᵢ` sends `1 ∧ jᵢ` to `1`. -/
 theorem wedgePairing_prodPlaneVol_map_inl_map_inr (hkk : 2 + 2 = finrank E (U₁ × U₂))
@@ -190,36 +191,22 @@ theorem wedgePairing_prodPlaneVol_map_inl_map_inr (hkk : 2 + 2 = finrank E (U₁
         (map 2 (LinearMap.inr E U₁ U₂) y) =
       -((planeBasis a b c₁).exteriorPowerTopEquiv x *
         (planeBasis a b c₂).exteriorPowerTopEquiv y) := by
-  have hfin := finrank_prodPlane a b c₁ c₂
-  -- Write `x` and `y` as multiples of `1 ∧ j₁` and `1 ∧ j₂`, and expand in the exterior algebra.
-  obtain ⟨r, rfl⟩ := (planeBasis a b c₁).exists_smul_ιMulti_eq x
-  obtain ⟨s, rfl⟩ := (planeBasis a b c₂).exists_smul_ιMulti_eq y
-  rw [wedgePairing_apply_eq_of_coe_mul_eq _ hkk _ _
-    ((r * s) • (prodPlaneBasis a b c₁ c₂).topVector)]
-  · simp [Module.Basis.det_self]
-  · rw [Submodule.coe_smul, Module.Basis.coe_topVector_eq_ιMulti _ hfin]
-    simp [map_apply_ιMulti, ExteriorAlgebra.ιMulti_apply, Matrix.vecTail, smul_smul, mul_comm s r,
-      mul_assoc]
+  -- `prodPlaneVol` is minus the trivialisation of the concatenated plane bases.
+  rw [wedgePairing_apply_of_apply_eq_mul hkk
+    (vol := (prodPlaneBasis a b c₁ c₂).exteriorPowerFinrankEquiv) (α := -1)
+    (fun _ ↦ by simp [prodPlaneVol]), prodPlaneBasis,
+    wedgePairing_exteriorPowerFinrankEquiv_map_inl_map_inr, neg_one_mul]
 
-/-- **The volume of `B₁ ⊥ B₂`** relative to `prodPlaneVol` is `c₁ c₂`. So the quaternion algebra
-acting on `⋀²(B₁ ⊥ B₂)`, with `j` acting by the exterior operator, is `ℍ[R,a,b,c₁ c₂]`. -/
+/-- **The volume of `B₁ ⊥ B₂`** relative to `prodPlaneVol` is `c₁ c₂`, the product of the volumes
+`-c₁` and `-c₂` of the two planes. So the quaternion algebra acting on `⋀²(B₁ ⊥ B₂)`, with `j`
+acting by the exterior operator, is `ℍ[R,a,b,c₁ c₂]`. -/
 theorem sesqVolume_prodHermitianForm :
     (prodHermitianForm a b c₁ c₂).sesqVolume (prodPlaneVol a b c₁ c₂) =
       algebraMap R E (c₁ * c₂) := by
-  have hfin := finrank_prodPlane a b c₁ c₂
-  -- The basis `prodPlaneBasis`, reindexed along `finrank = 4`, is orthogonal.
-  set e := (prodPlaneBasis a b c₁ c₂).reindex (finCongr hfin).symm
-  have he : ⇑e = prodPlaneBasis a b c₁ c₂ ∘ finCongr hfin := by
-    rw [Module.Basis.coe_reindex, Equiv.symm_symm]
-  have hb : (prodHermitianForm a b c₁ c₂).IsOrthoᵢ e := LinearMap.isOrthoᵢ_def.mpr fun i k hik ↦ by
-    rw [he, Function.comp_apply, Function.comp_apply, prodHermitianForm_prodPlaneBasis,
-      Matrix.diagonal_apply_ne _ ((finCongr hfin).injective.ne hik)]
-  have h := (prodHermitianForm a b c₁ c₂).mul_sesqVolume_eq_prod (prodPlaneVol a b c₁ c₂) hb
-  rw [he, ← Module.Basis.topVector_eq_ιMulti hfin, prodPlaneVol_topVector] at h
-  simp only [Function.comp_apply] at h
-  rw [(finCongr hfin).prod_comp fun i ↦ prodHermitianForm a b c₁ c₂ (prodPlaneBasis a b c₁ c₂ i)
-      (prodPlaneBasis a b c₁ c₂ i), Fin.prod_univ_four] at h
-  simpa [prodHermitianForm_prodPlaneBasis, map_mul] using h
+  rw [LinearMap.sesqVolume_eq_sesqVolume_mul_sesqVolume (by simp)
+    (H₁ := hermitianForm a b c₁) (H₂ := hermitianForm a b c₂) (by simp) (by simp)
+    (wedgePairing_prodPlaneVol_map_inl_map_inr c₁ c₂ (finrank_prodPlane a b c₁ c₂).symm),
+    sesqVolume_hermitianForm, sesqVolume_hermitianForm, neg_mul_neg, map_mul]
 
 /-! ### The exterior operator on the mixed summand -/
 
