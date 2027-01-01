@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.Occupation.DiffuseTime
 import TauCeti.MeasureTheory.Measure.Prod.AESection
 import TauCeti.Probability.InfinitelyDivisible.Atoms
 import TauCeti.Probability.LevyProcesses.CadlagLaw
+import TauCeti.Probability.LevyProcesses.Jump.Summable
 import TauCeti.Probability.LevyProcesses.Triplet
 
 /-!
@@ -23,6 +24,19 @@ limit, at a single time. The hypothesis holds for a nonzero deterministic drift
 (`TauCeti.diffuseTime_drift`), and for every Lévy process with a Gaussian part or an infinite Lévy
 measure (`TauCeti.IsLevyProcessInLaw.diffuseTime_of_triplet`). It fails for the zero process and for
 the compound Poisson processes, which stay at `0` until their first jump.
+
+If a Lévy process has a Gaussian part or an infinite Lévy measure, then moreover the law of `X t`
+has no atoms at any time `t > 0` (`TauCeti.IsLevyProcessInLaw.nullSingletonClass_map_of_triplet`).
+This applies to a Lévy process for which almost every path takes both positive and negative values
+on some fixed interval `[0, t]`
+(`TauCeti.IsLevyProcess.nullSingletonClass_map_of_ae_exists_neg_and_pos`), in particular to one for
+which `0` is regular for both half-lines. Indeed, without a Gaussian part and with a finite Lévy
+measure, a Lévy process follows a line through the origin until its first jump, with positive
+probability on `[0, t]`, and a line through the origin does not change sign
+(`TauCeti.IsLevyProcess.gaussVar_pos_or_levyMeasure_univ_eq_top_of_ae_exists_neg_and_pos`).
+Such a process spends no time at zero
+(`TauCeti.IsLevyProcess.diffuseTime_of_ae_exists_neg_and_pos`), and by `TauCeti.diffuseTime_neg_iff`
+neither does `-X`.
 
 For a Lévy process the level `0` can be replaced by any other: if `X` spends no time at zero, then
 for every `a`, `P (X t = a) = 0` for almost every `t`
@@ -37,6 +51,8 @@ times at which the path is at `a` has a Lebesgue-null square, and is itself null
 ## References
 
 * J. Bertoin, *Lévy Processes*, Cambridge University Press, 1996, Chapter VI.
+* K. Sato, *Lévy Processes and Infinitely Divisible Distributions*, Cambridge Studies in
+  Advanced Mathematics 68, Cambridge University Press, 1999, Theorem 27.4.
 -/
 
 public section
@@ -50,6 +66,17 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 �
 
 namespace IsLevyProcessInLaw
 
+/-- **Doeblin's criterion along a Lévy process.** If the law of `X 1` has a Gaussian part or an
+infinite Lévy measure, then the law of `X t` has no atoms at any time `t > 0`. -/
+theorem nullSingletonClass_map_of_triplet (hX : IsLevyProcessInLaw X P) {T : LevyTriplet}
+    (hT : HasLevyTriplet (P.map (X 1)) T) (h : 0 < T.gaussVar ∨ T.levyMeasure univ = ∞)
+    {t : ℝ≥0} (ht : t ≠ 0) : NullSingletonClass (P.map (X t)) :=
+  ⟨(hX.hasLevyTriplet_map hT t).forall_measure_singleton_eq_zero_iff.2 (h.imp
+    (fun h ↦ by simpa using mul_pos (pos_of_ne_zero ht) h)
+    fun h ↦ by
+      simp only [LevyTriplet.smul_levyMeasure, _root_.smul_apply, h, ENNReal.smul_top t,
+        ite_eq_right ht])⟩
+
 /-- A Lévy process with a Gaussian part or an infinite Lévy measure spends no time at zero: its laws
 at positive times have no atoms. -/
 theorem diffuseTime_of_triplet (hX : IsLevyProcessInLaw X P) {T : LevyTriplet}
@@ -57,11 +84,8 @@ theorem diffuseTime_of_triplet (hX : IsLevyProcessInLaw X P) {T : LevyTriplet}
     DiffuseTime X P := by
   refine diffuseTime_iff_measure_eq_zero.2 ?_
   filter_upwards [Measure.ae_ne nnvolume 0] with t ht
-  have h0 := (hX.hasLevyTriplet_map hT t).forall_measure_singleton_eq_zero_iff.2 (h.imp
-    (fun h ↦ by simpa using mul_pos (pos_of_ne_zero ht) h)
-    fun h ↦ by
-      simp only [LevyTriplet.smul_levyMeasure, _root_.smul_apply, h, ENNReal.smul_top t,
-        ite_eq_right ht]) 0
+  have := hX.nullSingletonClass_map_of_triplet hT h ht
+  have h0 := measure_singleton (μ := P.map (X t)) 0
   rwa [Measure.map_apply (hX.measurable t) (measurableSet_singleton 0)] at h0
 
 /-- **A Lévy process which spends no time at zero spends no time at any level**: for every `a`, at
@@ -113,5 +137,51 @@ theorem ae_ae_ne_of_diffuseTime (hX : IsLevyProcessInLaw X P) (hd : DiffuseTime 
   rwa [Filter.eventually_imp_distrib_right, Filter.Frequently, not_imp_self] at hω
 
 end IsLevyProcessInLaw
+
+namespace IsLevyProcess
+
+/-- **A Lévy process changing sign near zero has a Gaussian part or infinitely many jumps.** If
+almost every path of the Lévy process `X` takes both a negative and a positive value on `[0, t]`,
+then the law of `X 1` has a Gaussian part or an infinite Lévy measure. -/
+theorem gaussVar_pos_or_levyMeasure_univ_eq_top_of_ae_exists_neg_and_pos (hX : IsLevyProcess X P)
+    {T : LevyTriplet} (hT : HasLevyTriplet (P.map (X 1)) T) {t : ℝ≥0}
+    (h : ∀ᵐ ω ∂P, (∃ s ≤ t, X s ω < 0) ∧ ∃ s ≤ t, 0 < X s ω) :
+    0 < T.gaussVar ∨ T.levyMeasure univ = ∞ := by
+  by_contra! hT'
+  set d := T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure
+  have hline := hX.measure_forall_eq_drift_mul_eq_expNeg hT (nonpos_iff_eq_zero.1 hT'.1) t
+  -- Almost surely the path is not on the line `s ↦ d s` throughout `[0, t]`.
+  have hnull : P {ω | ∀ s ≤ t, X s ω = d * s} = 0 := by
+    refine measure_eq_zero_iff_ae_notMem.2 ?_
+    filter_upwards [h] with ω ⟨⟨s, hs, hneg⟩, s', hs', hpos⟩ hω
+    rw [hω s hs] at hneg
+    rw [hω s' hs'] at hpos
+    rcases le_total 0 d with hd | hd
+    · exact (mul_nonneg hd s.val_nonneg).not_gt hneg
+    · exact (mul_nonpos_of_nonpos_of_nonneg hd s'.val_nonneg).not_gt hpos
+  -- But the path follows this line with probability `exp (-t ν(ℝ)) > 0`.
+  rw [hnull, eq_comm, ENNReal.coe_eq_zero, ENNReal.expNeg_eq_zero_iff, ENNReal.mul_eq_top] at hline
+  simp [hT'.2] at hline
+
+/-- **A Lévy process changing sign near zero has diffuse laws.** If almost every path of the Lévy
+process `X` takes both a negative and a positive value on `[0, t]`, then the law of `X u` has no
+atoms at any time `u > 0`. -/
+theorem nullSingletonClass_map_of_ae_exists_neg_and_pos (hX : IsLevyProcess X P) {t : ℝ≥0}
+    (h : ∀ᵐ ω ∂P, (∃ s ≤ t, X s ω < 0) ∧ ∃ s ≤ t, 0 < X s ω) {u : ℝ≥0} (hu : u ≠ 0) :
+    NullSingletonClass (P.map (X u)) :=
+  have ⟨_, hT⟩ := hX.exists_hasLevyTriplet
+  hX.nullSingletonClass_map_of_triplet hT
+    (hX.gaussVar_pos_or_levyMeasure_univ_eq_top_of_ae_exists_neg_and_pos hT h) hu
+
+/-- **A Lévy process changing sign near zero spends no time at zero.** If almost every path of the
+Lévy process `X` takes both a negative and a positive value on `[0, t]`, then `X` spends no time at
+zero. By `TauCeti.diffuseTime_neg_iff`, neither does `-X`. -/
+theorem diffuseTime_of_ae_exists_neg_and_pos (hX : IsLevyProcess X P) {t : ℝ≥0}
+    (h : ∀ᵐ ω ∂P, (∃ s ≤ t, X s ω < 0) ∧ ∃ s ≤ t, 0 < X s ω) : DiffuseTime X P :=
+  have ⟨_, hT⟩ := hX.exists_hasLevyTriplet
+  hX.diffuseTime_of_triplet hT
+    (hX.gaussVar_pos_or_levyMeasure_univ_eq_top_of_ae_exists_neg_and_pos hT h)
+
+end IsLevyProcess
 
 end TauCeti
