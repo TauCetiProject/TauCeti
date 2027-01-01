@@ -13,6 +13,7 @@ import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.FieldTheory.SeparableClosure
 import Mathlib.RingTheory.Etale.Field
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Polynomial.Lifts
 import TauCeti.RingTheory.Huber.Henselian.Basic
 import TauCeti.RingTheory.Huber.RingOfDefinition
 import TauCeti.RingTheory.Huber.Subring
@@ -64,6 +65,12 @@ section Field
 variable {L : Type*} [Field L] [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalDivisionRing L]
   [CompleteSpace L] [T2Space L]
 
+/-- If `k` lies in a ring of definition and `x` is topologically nilpotent, then `1 + k * x ≠ 0`. -/
+private theorem PairOfDefinition.one_add_mul_ne_zero [IsHuberRing L] (P : PairOfDefinition L)
+    {k x : L} (hk : k ∈ P.ringOfDefinition) (hx : IsTopologicallyNilpotent x) : 1 + k * x ≠ 0 :=
+  ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem
+    hk).isTopologicallyNilpotent_mul hx).isUnit_one_add_of_isHenselian.ne_zero
+
 /-- If `f` has coefficients in the subring `A₀`, `y, h ∈ A₀`, and `h / f'(y)` is topologically
 nilpotent, then `f'(y + h) ≠ 0`. -/
 private theorem PairOfDefinition.derivative_eval_add_ne_zero [IsHuberRing L]
@@ -71,21 +78,16 @@ private theorem PairOfDefinition.derivative_eval_add_ne_zero [IsHuberRing L]
     (hy : y ∈ P.ringOfDefinition) (hh : h ∈ P.ringOfDefinition) (hd : f.derivative.eval y ≠ 0)
     (hn : IsTopologicallyNilpotent (h / f.derivative.eval y)) :
     f.derivative.eval (y + h) ≠ 0 := by
-  obtain ⟨g, rfl⟩ : ∃ g : P.ringOfDefinition[X], g.map P.ringOfDefinition.subtype = f :=
-    (mem_lifts _).mp ((lifts_iff_coeff_lifts _).mpr fun i ↦ by simpa using hf i)
-  obtain ⟨k, hk⟩ := sub_dvd_eval_sub (⟨y, hy⟩ + ⟨h, hh⟩ : P.ringOfDefinition) ⟨y, hy⟩ g.derivative
-  have key (z : P.ringOfDefinition) (p : P.ringOfDefinition[X]) :
-      (p.map P.ringOfDefinition.subtype).eval (z : L) = (p.eval z : P.ringOfDefinition) :=
-    eval_map_apply P.ringOfDefinition.subtype z
-  have hk' := congrArg Subtype.val hk
-  simp only [add_sub_cancel_left, AddSubgroupClass.coe_sub, Subring.coe_mul, ← key,
-    Subring.coe_add] at hk'
-  rw [← derivative_map] at hk'
-  set d := (derivative (g.map P.ringOfDefinition.subtype)).eval y
-  have h1 := ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem
-    k.property).isTopologicallyNilpotent_mul hn).isUnit_one_add_of_isHenselian.ne_zero
+  lift y to P.ringOfDefinition using hy
+  lift h to P.ringOfDefinition using hh
+  obtain ⟨g, -, hg⟩ := exists_map_eq_and_eval_eq (f := P.ringOfDefinition.subtype)
+    fun i ↦ ⟨⟨_, hf i⟩, rfl⟩
+  obtain ⟨k, hk⟩ := sub_dvd_eval_sub (y + h) y g.derivative
+  have hk' := congrArg P.ringOfDefinition.subtype hk
+  simp only [add_sub_cancel_left, map_sub, map_mul, ← (hg _).2, map_add,
+    Subring.subtype_apply] at hk'
   rw [sub_eq_iff_eq_add.mp hk']
-  convert mul_ne_zero hd h1 using 1
+  convert mul_ne_zero hd (P.one_add_mul_ne_zero k.property hn) using 1
   field_simp
   ring
 
@@ -97,22 +99,17 @@ theorem PairOfDefinition.eq_of_isRoot_of_isTopologicallyNilpotent [IsHuberRing L
     (hy : y ∈ P.ringOfDefinition) (hz : z ∈ P.ringOfDefinition) (hfy : f.IsRoot y)
     (hfz : f.IsRoot z) (hd : f.derivative.eval y ≠ 0)
     (hn : IsTopologicallyNilpotent ((z - y) / f.derivative.eval y)) : z = y := by
-  obtain ⟨g, rfl⟩ : ∃ g : P.ringOfDefinition[X], g.map P.ringOfDefinition.subtype = f :=
-    (mem_lifts _).mp ((lifts_iff_coeff_lifts _).mpr fun i ↦ by simpa using hf i)
-  obtain ⟨k, hk⟩ := g.binom_expansion ⟨y, hy⟩ (⟨z, hz⟩ - ⟨y, hy⟩)
-  have key (z : P.ringOfDefinition) (p : P.ringOfDefinition[X]) :
-      (p.map P.ringOfDefinition.subtype).eval (z : L) = (p.eval z : P.ringOfDefinition) :=
-    eval_map_apply P.ringOfDefinition.subtype z
-  have hk' := congrArg Subtype.val hk
-  rw [add_sub_cancel] at hk'
-  simp only [Subring.coe_add, AddSubgroupClass.coe_sub, Subring.coe_mul, Subring.coe_pow,
-    ← key] at hk'
-  rw [← derivative_map, hfy.eq_zero, hfz.eq_zero, zero_add] at hk'
-  set d := (derivative (g.map P.ringOfDefinition.subtype)).eval y
-  have h1 := ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem
-    k.property).isTopologicallyNilpotent_mul hn).isUnit_one_add_of_isHenselian.ne_zero
+  lift y to P.ringOfDefinition using hy
+  lift z to P.ringOfDefinition using hz
+  obtain ⟨g, -, hg⟩ := exists_map_eq_and_eval_eq (f := P.ringOfDefinition.subtype)
+    fun i ↦ ⟨⟨_, hf i⟩, rfl⟩
+  obtain ⟨k, hk⟩ := g.binom_expansion y (z - y)
+  have hk' := congrArg P.ringOfDefinition.subtype hk
+  simp only [add_sub_cancel, map_add, map_sub, map_mul, map_pow, ← (hg _).1, ← (hg _).2,
+    Subring.subtype_apply, hfy.eq_zero, hfz.eq_zero, zero_add] at hk'
   by_contra hne
-  refine mul_ne_zero (mul_ne_zero hd h1) (sub_ne_zero.mpr hne) ?_
+  refine mul_ne_zero (mul_ne_zero hd (P.one_add_mul_ne_zero k.property hn))
+    (sub_ne_zero.mpr hne) ?_
   rw [hk']
   field_simp
 
@@ -154,16 +151,11 @@ private theorem PairOfDefinition.mem_subfield_of_isRoot (P : PairOfDefinition L)
   have hQ (x : M) : x ∈ Q.ringOfDefinition ↔ (x : L) ∈ P.ringOfDefinition := by
     rw [hQ', Subring.mem_comap]
     exact Iff.rfl
-  obtain ⟨g, rfl⟩ : ∃ g : M[X], g.map M.subtype = f :=
-    (mem_lifts _).mp ((lifts_iff_coeff_lifts _).mpr fun i ↦ by simpa using hfM i)
-  have key (z : M) (p : M[X]) : (p.map M.subtype).eval (z : L) = (p.eval z : M) :=
-    eval_map_apply M.subtype z
+  obtain ⟨g, rfl, hg⟩ := exists_map_eq_and_eval_eq (f := M.subtype) fun i ↦ ⟨⟨_, hfM i⟩, rfl⟩
+  simp only [Subfield.subtype_apply] at hg
   lift y to M using hyM
-  have e₁ : ((g.eval y : M) : L) = (g.map M.subtype).eval (y : L) := (key _ _).symm
-  have e₂ : ((g.derivative.eval y : M) : L) = (g.map M.subtype).derivative.eval (y : L) := by
-    rw [derivative_map, key]
-  rw [← e₁, ← e₂] at hcn hcP h₂ h₃
-  rw [← e₂] at hdy
+  rw [(hg y).1, (hg y).2] at hcn hcP h₂ h₃
+  rw [(hg y).2] at hdy
   have hcn' : IsTopologicallyNilpotent (g.eval y / g.derivative.eval y ^ 2) := by
     rw [IsTopologicallyNilpotent, Topology.IsInducing.subtypeVal.tendsto_nhds_iff]
     simpa [IsTopologicallyNilpotent, Function.comp_def] using hcn
@@ -178,7 +170,7 @@ private theorem PairOfDefinition.mem_subfield_of_isRoot (P : PairOfDefinition L)
     simpa using h₃
   have : (z : L) = θ := by
     refine P.eq_of_isRoot_of_isTopologicallyNilpotent hf hθ hz' hfθ ?_ hd ?_
-    · rw [IsRoot, key, hroot.eq_zero, ZeroMemClass.coe_zero]
+    · rw [IsRoot, (hg z).1, hroot.eq_zero, ZeroMemClass.coe_zero]
     · convert isTopologicallyNilpotent_add h₁ ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem
         ((hQ _).mp hs)).isTopologicallyNilpotent_mul h₂) using 1
       rw [hz]

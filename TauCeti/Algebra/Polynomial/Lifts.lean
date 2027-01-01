@@ -50,6 +50,8 @@ subring of a field of characteristic zero.
 * `Polynomial.taylor_mem_lifts`: the Taylor shift of a lifted polynomial by a lifted scalar lifts.
 * `Polynomial.mem_lifts_of_forall_map_eq`: a polynomial over `B` fixed by `Polynomial.map σ` for
   every `σ ∈ S` lifts along `f`.
+* `Polynomial.exists_map_eq_and_eval_eq`: a polynomial with coefficients in the image of `f` has a
+  lift whose values, and those of its derivative, map to the original ones.
 * `Polynomial.Monic.exists_monic_map_sub_mem_map_C`: monic lifts of the same degree modulo an
   ideal.
 * `Polynomial.Monic.mem_lifts_of_pow_mem_lifts`: monic `n`-th roots descend along ring maps when
@@ -74,6 +76,15 @@ theorem mem_lifts_of_forall_map_eq {S : Set (B →+* B)}
     (hp : ∀ σ ∈ S, p.map σ = p) : p ∈ lifts f :=
   (lifts_iff_coeff_lifts p).mpr fun n ↦ hS _ fun σ hσ ↦ by
     simpa only [coeff_map] using congr($(hp σ hσ).coeff n)
+
+/-- A polynomial `p` whose coefficients lie in the image of a ring map `f` is the image of a
+polynomial `q` over the source, and the values of `p` and of its derivative at `f a` are the images
+of the values of `q` and of its derivative at `a`. -/
+theorem exists_map_eq_and_eval_eq {p : B[X]} (hp : ∀ n, p.coeff n ∈ Set.range f) :
+    ∃ q : A[X], q.map f = p ∧ ∀ a, p.eval (f a) = f (q.eval a) ∧
+      p.derivative.eval (f a) = f (q.derivative.eval a) := by
+  obtain ⟨q, rfl⟩ := (mem_lifts p).mp ((lifts_iff_coeff_lifts p).mpr hp)
+  exact ⟨q, rfl, fun a ↦ ⟨eval_map_apply f a, by rw [derivative_map, eval_map_apply]⟩⟩
 
 /-- If `F = g.map f * H` for a monic `g` and `F` lifts along `f`, then so does `H`: the quotient
 of a lifted polynomial by a lifted monic polynomial lifts. -/

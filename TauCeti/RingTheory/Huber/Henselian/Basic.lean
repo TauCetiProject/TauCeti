@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.Henselian.IsHenselian
 public import TauCeti.RingTheory.Huber.RingOfDefinition
+import TauCeti.Algebra.Polynomial.Lifts
 import TauCeti.RingTheory.Henselian.Ideal
 import TauCeti.RingTheory.Henselian.Newton
 import TauCeti.RingTheory.Huber.Henselian.Independence
@@ -70,22 +71,23 @@ theorem PairOfDefinition.exists_isRoot_add_mul_of_eval_eq_mul (P : PairOfDefinit
     (hc : c ∈ P.ringOfDefinition) (hcn : IsTopologicallyNilpotent c)
     (h : f.eval y = f.derivative.eval y ^ 2 * c) :
     ∃ s ∈ P.ringOfDefinition, f.IsRoot (y + f.derivative.eval y * c * s) := by
-  obtain ⟨g, rfl⟩ : ∃ g : P.ringOfDefinition[X], g.map P.ringOfDefinition.subtype = f :=
-    (mem_lifts _).mp ((lifts_iff_coeff_lifts _).mpr fun i ↦ by simpa using hf i)
-  have : HenselianRing P.ringOfDefinition (Ideal.span {⟨c, hc⟩}) := P.henselianRing fun x hx ↦ by
+  lift y to P.ringOfDefinition using hy
+  lift c to P.ringOfDefinition using hc
+  obtain ⟨g, -, hg⟩ := exists_map_eq_and_eval_eq (f := P.ringOfDefinition.subtype)
+    fun i ↦ ⟨⟨_, hf i⟩, rfl⟩
+  simp only [Subring.subtype_apply] at hg
+  rw [(hg y).1, (hg y).2] at h
+  have : HenselianRing P.ringOfDefinition (Ideal.span {c}) := P.henselianRing fun x hx ↦ by
     obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hx
     exact (P.isBounded_ringOfDefinition.isPowerBounded_of_mem
       a.property).isTopologicallyNilpotent_mul hcn
-  have key (z : P.ringOfDefinition) (p : P.ringOfDefinition[X]) :
-      (p.map P.ringOfDefinition.subtype).eval (z : A) = (p.eval z : P.ringOfDefinition) :=
-    eval_map_apply P.ringOfDefinition.subtype z
   obtain ⟨s, -, hs⟩ := HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul (f := g)
-    (J := Ideal.span {⟨c, hc⟩}) (a := ⟨y, hy⟩) (c := ⟨c, hc⟩) (Ideal.mem_span_singleton_self _)
-    (Subtype.ext (by simpa [derivative_map, ← key] using h))
+    (Ideal.mem_span_singleton_self c) (Subtype.ext (by exact_mod_cast h))
   refine ⟨s, s.property, ?_⟩
-  have := congrArg Subtype.val hs
-  rw [← key] at this
-  simpa [derivative_map, ← key] using this
+  rw [(hg y).2, IsRoot]
+  have := (hg (y + g.derivative.eval y * c * s)).1
+  rw [hs.eq_zero] at this
+  exact_mod_cast this
 
 /-- **Complete Huber rings are henselian.** The power-bounded elements of a complete Hausdorff
 Huber ring are henselian along the topologically nilpotent ones: `(A°, A°°)` is a henselian pair.
