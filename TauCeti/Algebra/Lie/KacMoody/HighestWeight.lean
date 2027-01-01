@@ -119,7 +119,9 @@ theorem lie_cartanElement_of_mem_cartanCenter {μ : Module.Dual K H} {v : M}
   lie_center_eq_smul_of_lieSpan_eq_top hgen ⟨cartanElement R z, cartanElement_mem_center R hz⟩
     (mem_weightSpace_iff.mp hv z) m
 
-/-- In finite dimension every weight vanishes on the central part of the coroot span. -/
+/-- Over a field of characteristic zero, every weight of a finite-dimensional module
+vanishes on the intersection of the Cartan center with the coroot span. If `μ z ≠ 0`
+for some `z` in this intersection, the weight space of `μ` is zero. -/
 theorem weightSpace_eq_bot_of_ne_zero_on_cartanCenter [CharZero K]
     [FiniteDimensional K M]
     {z : H} (hz : z ∈ R.cartanCenter) (hd : z ∈ R.corootSpan)

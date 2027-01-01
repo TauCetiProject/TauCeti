@@ -274,7 +274,9 @@ theorem isIrreducible_irreducibleModule :
 
 end GeneralizedCartanMatrix
 
-/-- A simple highest-weight module of nonzero level is infinite-dimensional.
+/-- For a generalized Cartan matrix over a field of characteristic zero, the simple
+highest-weight module `L(μ)` is infinite-dimensional if `μ z ≠ 0` for some `z` in both
+the Cartan center and the coroot span. In affine type this is the nonzero-level condition.
 The highest weight need not be dominant or integral. -/
 theorem not_finiteDimensional_irreducibleModule_of_ne_zero_on_cartanCenter [CharZero K]
     (hA : A.IsGeneralizedCartan) {z : H} (hz : z ∈ R.cartanCenter) (hd : z ∈ R.corootSpan)

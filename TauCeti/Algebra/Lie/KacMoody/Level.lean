@@ -39,8 +39,8 @@ variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H] {A : Matrix I I
 /-- A dominant integral weight of nonzero level relative to a left null vector `c`
 gives an infinite-dimensional simple module in integrable category O. The associated
 central element acts by the level. -/
-theorem isIntegrableO_not_finiteDimensional_of_mulVec_eq_zero [Fintype I]
-    (hA : A.IsGeneralizedCartan) {c : I → K}
+theorem isIntegrableO_and_not_finiteDimensional_irreducibleModule_of_transpose_mulVec_eq_zero
+    [Fintype I] (hA : A.IsGeneralizedCartan) {c : I → K}
     (hc : (A.map (Int.cast : ℤ → K)).transpose *ᵥ c = 0)
     {μ : Module.Dual K H} {n : I → ℕ} (hμ : ∀ j, μ (R.coroot j) = (n j : K))
     (hlevel : ∑ j, c j * (n j : K) ≠ 0) :
@@ -61,7 +61,7 @@ theorem isIntegrableO_not_finiteDimensional_of_mulVec_eq_zero [Fintype I]
 /-- For a left null vector `c` and a node `i` with `c i ≠ 0`, there is a fundamental
 weight at `i` whose simple module is integrable, infinite-dimensional and has central
 scalar `c i` for the corresponding linear combination of simple coroots. -/
-theorem exists_isIntegrableO_not_finiteDimensional_of_mulVec_eq_zero [Fintype I]
+theorem exists_isIntegrableO_and_not_finiteDimensional_of_transpose_mulVec_eq_zero [Fintype I]
     [DecidableEq I] (hA : A.IsGeneralizedCartan) {c : I → K}
     (hc : (A.map (Int.cast : ℤ → K)).transpose *ᵥ c = 0) {i : I} (hi : c i ≠ 0) :
     ∃ μ : Module.Dual K H, (∀ j, μ (R.coroot j) = if j = i then 1 else 0) ∧
@@ -70,7 +70,8 @@ theorem exists_isIntegrableO_not_finiteDimensional_of_mulVec_eq_zero [Fintype I]
   obtain ⟨μ, hμ⟩ := R.coroot_linearIndependent.exists_linearMap_forall_apply_eq
     (fun j ↦ if j = i then (1 : K) else 0)
   refine ⟨μ, hμ, ?_⟩
-  simpa using isIntegrableO_not_finiteDimensional_of_mulVec_eq_zero R hA hc
+  simpa using isIntegrableO_and_not_finiteDimensional_irreducibleModule_of_transpose_mulVec_eq_zero
+    R hA hc
     (μ := μ) (n := fun j ↦ if j = i then 1 else 0) (by simp [hμ]) (by simpa using hi)
 
 end TauCeti.KacMoody
