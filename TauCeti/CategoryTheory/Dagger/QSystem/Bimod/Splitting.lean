@@ -76,7 +76,8 @@ instance hasUnitarySplittings [HasUnitarySplittings C] : HasUnitarySplittings
   exists_isometry X p hp hpp := by
     have := X.property
     obtain ⟨W, v, hv, he⟩ := HasUnitarySplittings.exists_isometry X.obj.X p.hom.hom
-      (congrArg (fun f => f.hom.hom) hp) (congrArg (fun f => f.hom.hom) hpp)
+      (by simpa using congrArg (fun f => f.hom.hom) hp)
+      (by simpa using congrArg (fun f => f.hom.hom) hpp)
     refine ⟨⟨_, Bimod.daggerFrobeniusBimod_ofSplitting X.obj p.hom v hv he⟩,
       ObjectProperty.homMk (Bimod.ofSplittingι hv he), ?_, ?_⟩
     · ext
