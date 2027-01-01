@@ -10,7 +10,9 @@ public import Mathlib.Probability.Kernel.Composition.WithDensity
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.Prod.Marginal
 import TauCeti.MeasureTheory.OptimalTransport.GraphPlan.Basic
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.DiracSelection
 import TauCeti.Probability.RandomMeasure.AeEq
 
@@ -31,6 +33,12 @@ rectangles (`MeasureTheory.Measure.ae_eq_of_compProd_fst_eq_of_forall_apply_prod
 the diagonal of the second space is measurable, such a `κ` is almost everywhere a Dirac mass
 `δ_{P x}` exactly when `ρ` is carried by the graph of `P`
 (`MeasureTheory.Measure.ae_eq_dirac_iff_of_compProd_fst_eq`).
+
+A kernel that disintegrates `ρ` also disintegrates the restrictions of `ρ` to cylinders `s × β`
+(`MeasureTheory.Measure.compProd_fst_restrict_preimage_fst`) and the multiples of `ρ`
+(`MeasureTheory.Measure.compProd_fst_smul`). Its pullback along a measurable embedding `f` of the
+base disintegrates the pullback of `ρ` along `f × id`
+(`MeasureTheory.Measure.compProd_fst_comap_prodMap_id`).
 
 The Markov disintegration is the one needed for Campbell measures and Palm kernels, whose intensity
 marginals need not have finite total mass. The conditioning space has no topological or
@@ -177,6 +185,37 @@ theorem ae_eq_dirac_iff_of_compProd_fst_eq [MeasurableSpace.CountablyGenerated �
       with x hx _
     exact eq_dirac_of_measure_singleton_eq_one
       ((mem_ae_iff_prob_eq_one (measurableSet_singleton _)).1 hx)
+
+/-- The first marginal of a measure that is disintegrated over it by some kernel is s-finite. -/
+private theorem sFinite_fst_of_compProd_fst_eq {ρ : Measure (α × β)} {κ : Kernel α β}
+    (hκ : ρ.fst ⊗ₘ κ = ρ) : SFinite ρ.fst := by
+  by_contra h
+  rw [compProd_of_not_sfinite _ _ h] at hκ
+  exact h (by rw [← hκ, fst_zero]; infer_instance)
+
+/-- A kernel that disintegrates `ρ` over its first marginal also disintegrates the restriction of
+`ρ` to the pairs with first coordinate in a measurable set. -/
+theorem compProd_fst_restrict_preimage_fst {ρ : Measure (α × β)} {κ : Kernel α β}
+    (hκ : ρ.fst ⊗ₘ κ = ρ) {s : Set α} (hs : MeasurableSet s) :
+    (ρ.restrict (Prod.fst ⁻¹' s)).fst ⊗ₘ κ = ρ.restrict (Prod.fst ⁻¹' s) := by
+  have := sFinite_fst_of_compProd_fst_eq hκ
+  rw [fst_restrict_preimage_fst ρ hs, compProd_restrict_left _ _ hs, hκ, Set.prod_univ]
+
+/-- A kernel that disintegrates `ρ` over its first marginal also disintegrates the multiples of
+`ρ`. -/
+theorem compProd_fst_smul {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    {ρ : Measure (α × β)} {κ : Kernel α β} (hκ : ρ.fst ⊗ₘ κ = ρ) (c : R) :
+    (c • ρ).fst ⊗ₘ κ = c • ρ := by
+  rw [fst_smul, ← smul_one_smul ℝ≥0∞ c ρ.fst, compProd_smul_left', hκ, smul_one_smul]
+
+/-- If `κ` disintegrates `ρ` over its first marginal and `f` is a measurable embedding into the
+base, then the pullback of `κ` along `f` disintegrates the pullback of `ρ` along `f × id`. -/
+theorem compProd_fst_comap_prodMap_id {γ : Type*} [MeasurableSpace γ] {ρ : Measure (α × β)}
+    {κ : Kernel α β} [IsSFiniteKernel κ] (hκ : ρ.fst ⊗ₘ κ = ρ) {f : γ → α}
+    (hf : MeasurableEmbedding f) :
+    (ρ.comap (Prod.map f id)).fst ⊗ₘ κ.comap f hf.measurable = ρ.comap (Prod.map f id) := by
+  have := sFinite_fst_of_compProd_fst_eq hκ
+  rw [hf.fst_comap_prodMap_id, ← hf.comap_compProd ρ.fst κ, hκ]
 
 variable [StandardBorelSpace β] [Nonempty β]
 

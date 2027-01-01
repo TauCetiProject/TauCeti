@@ -161,18 +161,16 @@ theorem compProd_eq_iff_ae_eq_fiberMeasure {κ : Kernel W (grassmannian ℝ E k)
 `A`. -/
 theorem fiberMeasure_restrict_ae_eq {A : Set W} (hA : MeasurableSet A) :
     fiberMeasure (V.restrict (Prod.fst ⁻¹' A)) =ᵐ[V.fst.restrict A] fiberMeasure V := by
-  have hfst := V.fst_restrict_preimage_fst hA
-  rw [← hfst]
-  refine (compProd_eq_iff_ae_eq_fiberMeasure.1 ?_).symm
-  rw [hfst, Measure.compProd_restrict_left _ _ hA, compProd_fst_fiberMeasure, prod_univ]
+  rw [← V.fst_restrict_preimage_fst hA]
+  exact (compProd_eq_iff_ae_eq_fiberMeasure.1
+    (Measure.compProd_fst_restrict_preimage_fst compProd_fst_fiberMeasure hA)).symm
 
 /-- Scaling a varifold does not change its fibre measures. The multiple `c • V` is only assumed to
 have σ-finite first marginal, which is automatic for `c : ℝ≥0`. -/
 theorem fiberMeasure_smul_ae_eq {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] (c : R)
-    [SigmaFinite (c • V).fst] : fiberMeasure (c • V) =ᵐ[(c • V).fst] fiberMeasure V := by
-  refine (compProd_eq_iff_ae_eq_fiberMeasure.1 ?_).symm
-  rw [Measure.fst_smul, ← smul_one_smul ℝ≥0∞ c V.fst, Measure.compProd_smul_left,
-    compProd_fst_fiberMeasure, smul_one_smul]
+    [SigmaFinite (c • V).fst] : fiberMeasure (c • V) =ᵐ[(c • V).fst] fiberMeasure V :=
+  (compProd_eq_iff_ae_eq_fiberMeasure.1
+    (Measure.compProd_fst_smul compProd_fst_fiberMeasure c)).symm
 
 /-! ### Fibre measures of plane fields -/
 
@@ -198,10 +196,8 @@ theorem ae_fiberMeasure_restrictOpens [SigmaFinite V.fst] {W' : Opens E} (h : W'
   have hκ : (restrictOpens V h).fst ⊗ₘ (fiberMeasure V).comap (inclusion h) hi.measurable =
       restrictOpens V h := by
     have : IsSFiniteKernel (fiberMeasure V) := inferInstance
-    have hc := hi.comap_compProd V.fst (fiberMeasure V)
-    rw [compProd_fst_fiberMeasure] at hc
-    rw [fst_restrictOpens, restrictOpens_def]
-    exact hc.symm
+    rw [restrictOpens_def]
+    exact Measure.compProd_fst_comap_prodMap_id compProd_fst_fiberMeasure hi
   filter_upwards [compProd_eq_iff_ae_eq_fiberMeasure.1 hκ] with x hx
   rw [← hx, Kernel.comap_apply]
 
