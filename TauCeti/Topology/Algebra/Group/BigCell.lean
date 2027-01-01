@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.Topology.Algebra.Group.Quotient
+import TauCeti.GroupTheory.GroupAction.TwoTransitive.DoubleCoset
 import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 import TauCeti.Topology.Algebra.GroupAction.SliceChart
 
@@ -25,11 +27,15 @@ group of order two.
 
 ## Main results
 
+* `Subgroup.HasOpenBigCell.mem_or_mem_doubleCoset`: `G` is the union of `P` and `P w N`.
 * `Subgroup.HasOpenBigCell.mul_mul_inj`: the factorization `p * w * n` is unique.
 * `Subgroup.HasOpenBigCell.le`: the subgroup `N` is contained in `P`.
-* `Subgroup.HasOpenBigCell.isClosed`: the subgroup `P` is closed.
+* `Subgroup.HasOpenBigCell.isClosed`, `Subgroup.HasOpenBigCell.t2Space`: the subgroup `P` is closed,
+  and `N` is Hausdorff.
 * `Subgroup.HasOpenBigCell.isOpenEmbedding_mk_inv`: `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in
   `G ⧸ P`.
+* `Subgroup.HasOpenBigCell.orbit_mk_inv_eq_compl`: the orbit of `w⁻¹ P` under `N` is the complement
+  of the base point `P`.
 -/
 
 public section
@@ -64,6 +70,13 @@ theorem exists_eq_of_notMem {g : G} (hg : g ∉ P) : ∃ (p : P) (n : N), (p : G
   let ⟨y, hy⟩ := h.range_eq.ge hg
   ⟨y.1, y.2, hy⟩
 
+/-- The group `G` is the union of `P` and the double coset `P w N`. -/
+theorem mem_or_mem_doubleCoset (g : G) :
+    g ∈ P ∨ g ∈ DoubleCoset.doubleCoset w (P : Set G) (N : Set G) :=
+  or_iff_not_imp_left.2 fun hg ↦
+    let ⟨p, n, hpn⟩ := h.exists_eq_of_notMem hg
+    DoubleCoset.mem_doubleCoset.2 ⟨p, p.property, n, n.property, hpn.symm⟩
+
 /-- **The factorization on the big cell is unique.** -/
 theorem mul_mul_inj {p p' : P} {n n' : N} : (p : G) * w * n = p' * w * n' ↔ p = p' ∧ n = n' :=
   h.isOpenEmbedding.injective.eq_iff (a := (p, n)) (b := (p', n')) |>.trans Prod.mk_inj
@@ -93,6 +106,20 @@ theorem isOpenEmbedding_mk_inv [IsTopologicalGroup G] :
         (Homeomorph.Set.univ N).symm.isOpenEmbedding using 1
   exact funext fun n ↦
     (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_mk P (w * n : G)).symm
+
+/-- The group `N` is Hausdorff, since it embeds into the quotient of `G` by the closed
+subgroup `P`. -/
+theorem t2Space [IsTopologicalGroup G] : T2Space N :=
+  have : T1Space (G ⧸ P) := QuotientGroup.t1Space_iff.2 h.isClosed
+  have : T1Space N := h.isOpenEmbedding_mk_inv.isEmbedding.t1Space
+  inferInstance
+
+/-- The cosets other than `P` itself form the orbit of `w⁻¹ P` under `N`. -/
+theorem orbit_mk_inv_eq_compl :
+    MulAction.orbit N ((w⁻¹ : G) : G ⧸ P) = {((1 : G) : G ⧸ P)}ᶜ :=
+  orbit_mk_eq_compl_of_mem_or_mem_doubleCoset h.le
+    (fun hw ↦ h.mul_mul_notMem 1 1 (by simpa using hw))
+    (mem_or_mem_doubleCoset_inv_of_mem_or_mem_doubleCoset h.mem_or_mem_doubleCoset)
 
 /-- For an open subgroup `U` of `N`, `(p, u) ↦ p w u` is an open embedding of `P × U`. -/
 theorem isOpenEmbedding_of_isOpen {U : Subgroup G} (hUN : U ≤ N)

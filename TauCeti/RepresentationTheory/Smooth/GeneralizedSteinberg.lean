@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.TitsSystem.Parabolic.Basic
+public import TauCeti.GroupTheory.TitsSystem.Parabolic.Topology
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -57,8 +58,13 @@ half-spaces (Schneider–Stuhler; Colmez–Dospinescu–Nizioł, *Cohomology of 
   sequence `0 → M → LC(X_J, M) → Sp_J(M) → 0` is exact in the middle.
 * `TauCeti.TitsSystem.generalizedSteinbergMk_empty_eq_zero_iff`: if there is exactly one simple
   reflection, a function vanishes in `Sp_∅(M)` if and only if it is constant.
+* `TauCeti.TitsSystem.isTorsionFree_generalizedSteinberg_compl_singleton`,
+  `TauCeti.TitsSystem.isTorsionFree_generalizedSteinberg_empty`: if one simple reflection is
+  missing from `J`, or if `J = ∅` and there is at most one, `Sp_J(M)` is torsion-free if `M` is.
 * `TauCeti.TitsSystem.isSmooth_generalizedSteinberg`: when `G ⧸ B` is compact, `Sp_J(M)` is a
   smooth representation.
+* `TauCeti.TitsSystem.generalizedSteinberg_apply_of_mem_normalCore`: the normal core of `P_J` acts
+  trivially on `Sp_J(M)`.
 * `TauCeti.TitsSystem.invariants_generalizedSteinberg_eq_bot`: for `J` not the set of all simple
   reflections, a compact subgroup of invertible pro-order which is transitive on `X_J` has no
   nonzero fixed vector in `Sp_J(M)`.
@@ -190,6 +196,13 @@ theorem generalizedSteinberg_apply_mk (J : Set T.simple) (g : G)
       Submodule.Quotient.mk (locallyConstantRep R G _ M g f) :=
   (rfl)
 
+/-- The normal core of `P_J`, which contains the central elements of `G` in `P_J`, acts trivially on
+the generalized Steinberg representation `Sp_J(M)`. -/
+theorem generalizedSteinberg_apply_of_mem_normalCore {J : Set T.simple} {g : G}
+    (hg : g ∈ (T.standardParabolic J).normalCore) (v) : T.generalizedSteinberg R M J g v = v := by
+  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ v
+  rw [generalizedSteinberg_apply_mk, locallyConstantRep_apply_of_mem_normalCore hg]
+
 section Mk
 
 variable (T R M) in
@@ -230,6 +243,36 @@ theorem generalizedSteinbergMk_empty_eq_zero_iff [Subsingleton T.simple] [Nonemp
     exact (exact_locallyConstantRepConst_generalizedSteinbergMk s f).trans <| by
       simp only [Set.mem_range, locallyConstantRepConst_apply]
   exact key ∅ (Set.compl_empty_iff.2 (Set.eq_univ_of_forall fun _ ↦ Subsingleton.elim _ _)).symm f
+
+/-- When a single simple reflection `s` is missing from `J` and the module `M` of coefficients is
+torsion-free, the generalized Steinberg representation `Sp_J(M)` is torsion-free. -/
+instance isTorsionFree_generalizedSteinberg_compl_singleton (s : T.simple)
+    [Module.IsTorsionFree R M] :
+    Module.IsTorsionFree R
+      (LocallyConstant (G ⧸ T.standardParabolic {s}ᶜ) M ⧸ T.steinbergRelations R M {s}ᶜ) :=
+  Submodule.isTorsionFree_quotient_iff.2 fun r f hr hf ↦ by
+    -- If `r • f` is constant, so is `f`.
+    rw [steinbergRelations_compl_singleton] at hf ⊢
+    obtain ⟨m, hm⟩ := hf
+    have h (x) : r • f x = m := (LocallyConstant.congr_fun hm x).symm
+    exact ⟨f (1 : G), LocallyConstant.ext fun x ↦ hr.isSMulRegular ((h _).trans (h _).symm)⟩
+
+/-- If there is at most one simple reflection and the module `M` of coefficients is torsion-free,
+the Steinberg representation `Sp_∅(M)` is torsion-free. -/
+instance isTorsionFree_generalizedSteinberg_empty [Subsingleton T.simple]
+    [Module.IsTorsionFree R M] :
+    Module.IsTorsionFree R
+      (LocallyConstant (G ⧸ T.standardParabolic ∅) M ⧸ T.steinbergRelations R M ∅) := by
+  obtain h | ⟨⟨s⟩⟩ := isEmpty_or_nonempty T.simple
+  · -- Without simple reflections there are no relations.
+    refine Submodule.isTorsionFree_quotient_iff.2 fun r f hr hf ↦ ?_
+    have h0 : T.steinbergRelations R M ∅ = ⊥ := by simp [steinbergRelations]
+    rw [h0, Submodule.mem_bot] at hf ⊢
+    exact LocallyConstant.ext fun x ↦ hr.isSMulRegular <| by
+      simpa using LocallyConstant.congr_fun hf x
+  rw [← Set.compl_empty_iff.2 (Set.eq_univ_of_forall fun t ↦ Subsingleton.elim t s :
+    ({s} : Set T.simple) = Set.univ)]
+  infer_instance
 
 end Mk
 
@@ -303,11 +346,10 @@ theorem generalizedSteinbergUnivEquiv_symm_apply (m : M) :
       Submodule.Quotient.mk (LocallyConstant.const _ m) :=
   (rfl)
 
-/-- When `G ⧸ B` is compact, every flag variety `G ⧸ P_J` is compact and **the generalized
-Steinberg representation is smooth**: every vector is fixed by an open subgroup. -/
+/-- When `G ⧸ B` is compact, **the generalized Steinberg representation is smooth**: every vector is
+fixed by an open subgroup. -/
 instance isSmooth_generalizedSteinberg [ContinuousMul G] [CompactSpace (G ⧸ T.subgroupB)]
     (J : Set T.simple) : (T.generalizedSteinberg R M J).IsSmooth :=
-  have := Subgroup.compactSpace_quotient_of_le (T.subgroupB_le_standardParabolic J)
   inferInstanceAs (Representation.IsSmooth ((locallyConstantRep R G _ M).quotient _ _))
 
 open Representation Pointwise in

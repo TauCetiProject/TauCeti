@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Dual
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Translation
 public import TauCeti.RepresentationTheory.Dual
+import TauCeti.RepresentationTheory.Smooth.CompactSupport.Quotient
 
 /-!
 # Haar measures are the invariant distributions
@@ -64,6 +65,9 @@ translation.
 * `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_eq_apply_mul_integral`:
   **uniqueness of invariant distributions** over a commutative semiring, in the form that invariant
   functionals are proportional to the integral.
+* `TauCeti.HaarMeasureWithValues.ker_integral_eq_coinvariantsKer`: if a compact open subgroup has
+  unit volume, the test functions of integral `0` are the sums of differences `g • f - f`, so
+  integration identifies the coinvariants of `C_c^∞(G, M)` with `M`.
 * `TauCeti.HaarMeasureWithValues.coe_equivDualInvariants_rightTranslation`: the identification
   intertwines right translation of Haar measures with right translation of test functions.
 * `TauCeti.HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual`: the
@@ -86,7 +90,7 @@ open TopologicalSpace LocallyConstant MulOpposite
 
 namespace TauCeti.HaarMeasureWithValues
 
-variable {R A G : Type*} [Group G] [TopologicalSpace G]
+variable {R A G M : Type*} [Group G] [TopologicalSpace G]
 
 /-! ### Haar measures are the invariant finitely additive functions -/
 
@@ -172,6 +176,43 @@ theorem apply_mul_apply_toCompactOpens_eq_apply_mul_integral [IsTopologicalGroup
           CompactOpensAddContent.integral_compactOpenIndicator, smul_eq_mul, smul_eq_mul, mul_one]
 
 end Unique
+
+/-! ### Coinvariants of test functions -/
+
+section Coinvariants
+
+variable [CommRing A] [AddCommGroup M] [Module A M] [IsTopologicalGroup G]
+  {U₀ : OpenSubgroup G}
+
+/-- **The coinvariants of test functions.** Let `μ` be a Haar measure for which a compact open
+subgroup has unit volume. A test function with values in an `A`-module has integral `0` if and only
+if it is a sum of differences `g • f - f` of a test function `f` and a left translate of it. -/
+theorem ker_integral_eq_coinvariantsKer (μ : HaarMeasureWithValues A G)
+    (hU₀ : IsCompact (U₀ : Set G)) (hμ : IsUnit (μ (U₀.toCompactOpens hU₀))) :
+    LinearMap.ker (μ.integral (M := M)) =
+      Representation.Coinvariants.ker (compactlySupportedRep A G G M) := by
+  -- Every test function is invariant under right translation by a compact open subgroup `W` of unit
+  -- volume, so it comes from a function on `G ⧸ W`.
+  have key (f : compactlySupported A G M) : ∃ (W : OpenSubgroup G) (hW : IsCompact (W : Set G))
+      (φ : G ⧸ (W : Subgroup G) →₀ M),
+        IsUnit (μ (W.toCompactOpens hW)) ∧ compactlySupported.ofQuotient A W hW φ = f := by
+    obtain ⟨V, hV⟩ := exists_openSubgroup_forall_mul_eq (mem_compactlySupported.1 f.property)
+    have hW : IsCompact ((V ⊓ U₀ : OpenSubgroup G) : Set G) :=
+      hU₀.of_isClosed_subset (V ⊓ U₀).isClosed fun _ h ↦ h.2
+    obtain ⟨φ, hφ⟩ := (compactlySupported.mem_range_ofQuotient_iff hW).2 fun u hu x ↦
+      (hV u hu.1 x).2
+    refine ⟨V ⊓ U₀, hW, φ, ?_, hφ⟩
+    rw [μ.apply_toCompactOpens_eq_relIndex_smul hU₀ hW inf_le_right, nsmul_eq_mul] at hμ
+    exact isUnit_of_mul_isUnit_right hμ
+  refine le_antisymm (fun f hf ↦ ?_) (Submodule.span_le.2 ?_)
+  · obtain ⟨W, hW, φ, hμW, rfl⟩ := key f
+    rw [LinearMap.mem_ker, integral_ofQuotient, hμW.smul_eq_zero] at hf
+    simpa [hf] using compactlySupported.ofQuotient_sub_single_mem_coinvariantsKer (R := A) hW φ
+  · rintro _ ⟨⟨g, f⟩, rfl⟩
+    obtain ⟨W, hW, φ, -, rfl⟩ := key f
+    simp [Finsupp.sum_mapDomain_index]
+
+end Coinvariants
 
 /-! ### Haar measures are the invariant distributions -/
 

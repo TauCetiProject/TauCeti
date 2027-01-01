@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Group.BigCell
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 
@@ -28,7 +29,9 @@ which its conjugation exchanges the two entries.
 
 ## Main results
 
-* `TauCeti.hasOpenBigCell_gl2WeylElement`: the open big cell of `GL₂(F)`.
+* `TauCeti.hasOpenBigCell_gl2WeylElement`: the open big cell of `GL₂(F)`, and
+  `TauCeti.hasOpenBigCell_glTitsSystem_one_standardParabolic_empty`, the same for `B` as the
+  standard parabolic subgroup `P_∅` of the Tits system.
 * `TauCeti.gl2WeylConj_gl2WeylConj`: conjugation by the Weyl element is an involution.
 -/
 
@@ -79,6 +82,15 @@ theorem hasOpenBigCell_gl2WeylElement :
   rw [he]
   refine (e.surjective.range_comp Subtype.val).trans (Set.ext fun g ↦ ?_)
   simp [mem_blockTriangularGroup_iff]
+
+/-- The open big cell of `GL₂(F)` for the subgroup of upper triangular matrices, seen as the
+standard parabolic subgroup `P_∅` of the Tits system. -/
+theorem hasOpenBigCell_glTitsSystem_one_standardParabolic_empty :
+    ((glTitsSystem F 1).standardParabolic ∅).HasOpenBigCell
+      (unitriangularSubgroup (id : Fin 2 → Fin 2) F) (GL2WeylElement F) := by
+  have h := hasOpenBigCell_gl2WeylElement (F := F)
+  rw [blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id] at h
+  rwa [glTitsSystem_standardParabolic_empty]
 
 end BigCell
 

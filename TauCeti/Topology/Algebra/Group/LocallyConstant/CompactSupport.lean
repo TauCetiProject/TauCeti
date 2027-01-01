@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.Algebra.OpenSubgroup
@@ -29,6 +30,8 @@ the test functions invariant under right translation by `U` are the finitely sup
   `C_c^∞(G, M)`.
 * `LocallyConstant.compactlySupportedRightInvariantEquiv`: for `U` compact open, the
   identification of the right `U`-invariant test functions with `G ⧸ U →₀ M`.
+* `LocallyConstant.compactlySupported.ofQuotient R U hU`: for `U` compact open, the linear map from
+  `G ⧸ U →₀ M` to the test functions on `G`.
 
 ## Main results
 
@@ -37,6 +40,9 @@ the test functions invariant under right translation by `U` are the finitely sup
 * `LocallyConstant.exists_isCompact_openSubgroup_forall_mul_eq`: on a weakly locally compact
   nonarchimedean group, every test function is left and right invariant under some compact open
   subgroup.
+* `LocallyConstant.compactlySupported.ofQuotient_injective`,
+  `LocallyConstant.compactlySupported.mem_range_ofQuotient_iff`: `G ⧸ U →₀ M` embeds into the test
+  functions on `G`, with image the right `U`-invariant ones.
 * `LocallyConstant.exists_isCompact_openSubgroup_of_ne_zero`: a topological group with a nonzero
   test function has a compact open subgroup.
 * `LocallyConstant.exists_openSubgroup_finset_forall_mul_fst_eq`: a test function on a product
@@ -210,5 +216,43 @@ theorem compactlySupportedRightInvariantEquiv_symm_apply {U : OpenSubgroup G}
     ((compactlySupportedRightInvariantEquiv (R := R) U hU).symm φ : LocallyConstant G M) x =
       φ x := by
   simp [compactlySupportedRightInvariantEquiv]
+
+variable (R) in
+/-- For a compact open subgroup `U`, the test function `x ↦ φ (x U)` on `G` attached to a finitely
+supported function `φ` on `G ⧸ U`. -/
+noncomputable def compactlySupported.ofQuotient (U : OpenSubgroup G) (hU : IsCompact (U : Set G)) :
+    (G ⧸ (U : Subgroup G) →₀ M) →ₗ[R] compactlySupported R G M :=
+  Submodule.inclusion (compactlySupportedRightInvariant_le_compactlySupported _) ∘ₗ
+    (compactlySupportedRightInvariantEquiv U hU).symm.toLinearMap
+
+@[simp]
+theorem compactlySupported.ofQuotient_apply {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
+    (φ : G ⧸ (U : Subgroup G) →₀ M) (x : G) :
+    (ofQuotient R U hU φ : LocallyConstant G M) x = φ x := by
+  simp [ofQuotient]
+
+/-- The value at `g * x` of the test function attached to `φ` is the value of `φ` at the translate
+by `g` of the coset `x U`. -/
+theorem compactlySupported.ofQuotient_apply_mul {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
+    (φ : G ⧸ (U : Subgroup G) →₀ M) (g x : G) :
+    (ofQuotient R U hU φ : LocallyConstant G M) (g * x) = φ (g • (x : G ⧸ (U : Subgroup G))) := by
+  rw [ofQuotient_apply, MulAction.Quotient.smul_mk, smul_eq_mul]
+
+/-- A finitely supported function on `G ⧸ U` is determined by its test function on `G`. -/
+theorem compactlySupported.ofQuotient_injective {U : OpenSubgroup G} (hU : IsCompact (U : Set G)) :
+    Injective (ofQuotient R (M := M) U hU) :=
+  (Submodule.inclusion_injective (compactlySupportedRightInvariant_le_compactlySupported _)).comp
+    (compactlySupportedRightInvariantEquiv U hU).symm.injective
+
+/-- The test functions which come from finitely supported functions on `G ⧸ U` are those invariant
+under right translation by `U`. -/
+theorem compactlySupported.mem_range_ofQuotient_iff {U : OpenSubgroup G}
+    (hU : IsCompact (U : Set G)) {f : compactlySupported R G M} :
+    f ∈ LinearMap.range (ofQuotient R (M := M) U hU) ↔ ∀ u ∈ U, ∀ x, f.val (x * u) = f.val x := by
+  refine ⟨?_, fun hf ↦ ⟨compactlySupportedRightInvariantEquiv (R := R) U hU
+    ⟨f.val, mem_compactlySupportedRightInvariant.2 ⟨mem_compactlySupported.1 f.property, hf⟩⟩,
+      Subtype.ext <| LocallyConstant.ext fun x ↦ by simp⟩⟩
+  rintro ⟨φ, rfl⟩ u hu x
+  rw [ofQuotient_apply, ofQuotient_apply, QuotientGroup.mk_mul_of_mem x hu]
 
 end LocallyConstant

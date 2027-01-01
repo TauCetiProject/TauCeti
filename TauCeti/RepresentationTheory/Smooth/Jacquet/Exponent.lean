@@ -42,6 +42,8 @@ exactly the exponents of `ρ`, with their values mapped to `L`.
 
 * `Representation.isJacquetExponent_iff_exists_notMem_ker`: the condition in terms of vectors of
   `V`.
+* `Representation.isJacquetExponent_iff_eq_of_ker_eq`: if `A` acts through a character on a nonzero
+  torsion-free Jacquet module over a domain, this character is the only exponent.
 * `Representation.IsJacquetExponent.apply_eq`: over a field, an element of `A` acting on `V` by a
   scalar has that scalar as its value under every exponent.
 * `Representation.isJacquetExponent_iff_of_semiconj`: transport of exponents along an isomorphism of
@@ -124,6 +126,24 @@ theorem isJacquetExponent_of_apply_eq_smul [Nontrivial V] [IsTrivial (ρ.comp N.
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   exact isJacquetExponent_iff_exists_notMem_ker.2
     ⟨v, by simpa [coinvariantsKer_eq_bot] using hv, fun a ↦ by simp [h]⟩
+
+/-- **Jacquet modules with scalar action.** Let `f : V → W` be a nonzero linear map whose kernel is
+that of the projection `V → V_N`, so that `f` embeds the Jacquet module `V_N` into `W`. If `W` is
+torsion-free over the domain `k` and `A` acts on the image of `f` through a character `ψ`, then `ψ`
+is the only Jacquet exponent. -/
+theorem isJacquetExponent_iff_eq_of_ker_eq [IsDomain k] [Module.IsTorsionFree k W]
+    {f : V →ₗ[k] W} (hf : f ≠ 0) (hker : LinearMap.ker f = Coinvariants.ker (ρ.comp N.subtype))
+    {ψ : A →* kˣ} (h : ∀ a v, f (ρ (φ a) v) = (ψ a : k) • f v) :
+    IsJacquetExponent ρ N φ χ ↔ χ = ψ := by
+  simp only [isJacquetExponent_iff_exists_notMem_ker, ← hker, LinearMap.mem_ker, map_sub, map_smul,
+    h, ← sub_smul]
+  constructor
+  · rintro ⟨v, hv, hχ⟩
+    refine MonoidHom.ext fun a ↦ Units.ext (sub_eq_zero.1 ?_).symm
+    exact (smul_eq_zero.1 (hχ a)).resolve_right hv
+  · rintro rfl
+    obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 hf
+    exact ⟨v, hv, fun a ↦ by simp⟩
 
 section BaseChange
 

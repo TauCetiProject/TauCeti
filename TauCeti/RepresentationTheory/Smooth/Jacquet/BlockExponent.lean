@@ -36,6 +36,8 @@ monotone rankings, whose parabolic subgroups are the standard ones, already give
 * `Representation.IsBlockExponent.apply_const`: over a field, every exponent is the central
   character on scalar matrices; `Representation.isBlockExponent_const`: the central character of a
   nonzero representation is an exponent along a constant ranking.
+* `Representation.isBlockExponent_const_iff`: over a domain, if the representation is torsion-free,
+  it is the only exponent along a constant ranking.
 * `Representation.IsBlockExponent.isSmoothCharacter`: the exponents of a smooth representation over
   a field are smooth.
 * `Representation.isBlockExponent_baseChange_comp_iff`,
@@ -122,20 +124,34 @@ theorem isBlockExponent_one_of_isTrivial [Nontrivial V] [ρ.IsTrivial] : IsBlock
     ⟨fun n ↦ IsTrivial.out (ρ := ρ) _⟩
   isJacquetExponent_of_apply_eq_smul fun a v ↦ by simp [isTrivial_apply]
 
-/-- **The central character is the exponent along a constant ranking**, whose parabolic subgroup is
+/-- For a constant ranking, the unipotent radical is trivial. So it acts trivially. -/
+private theorem isTrivial_comp_ker_diagBlocks_const (x : α) :
+    IsTrivial ((ρ.comp (blockTriangularGroup F fun _ : m ↦ x).subtype).comp
+      (diagBlocks F fun _ : m ↦ x).ker.subtype) := ⟨fun n ↦ by
+  have hn : ((n : blockTriangularGroup F fun _ : m ↦ x) : GL m F) = 1 :=
+    Units.ext (Matrix.ext fun i j ↦ mem_ker_diagBlocks_iff.1 n.property i j rfl)
+  simp [hn, Module.End.one_eq_id]⟩
+
+/-- **The central character is an exponent along a constant ranking**, whose parabolic subgroup is
 the whole group: if the scalar matrices act on `V ≠ 0` through `ω`, then `u ↦ ω (u x)` is an
 exponent along the constant ranking `x`. -/
 theorem isBlockExponent_const [Nontrivial V] {ω : Fˣ →* kˣ}
     (hω : ∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : k) • v) (x : α) :
     IsBlockExponent ρ (fun _ ↦ x) (ω.comp (Pi.evalMonoidHom _ x)) := by
-  have : IsTrivial ((ρ.comp (blockTriangularGroup F fun _ : m ↦ x).subtype).comp
-      (diagBlocks F fun _ : m ↦ x).ker.subtype) := ⟨fun n ↦ by
-    have hn : ((n : blockTriangularGroup F fun _ : m ↦ x) : GL m F) = 1 :=
-      Units.ext (Matrix.ext fun i j ↦ mem_ker_diagBlocks_iff.1 n.property i j rfl)
-    simp [hn, Module.End.one_eq_id]⟩
-  refine isJacquetExponent_of_apply_eq_smul fun u v ↦ ?_
-  rw [MonoidHom.comp_apply, Subgroup.subtype_apply, coe_blockScalar, diagGL_const, hω,
-    MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
+  have := isTrivial_comp_ker_diagBlocks_const (ρ := ρ) x
+  exact isJacquetExponent_of_apply_eq_smul fun u v ↦ by simp [diagGL_const, hω]
+
+/-- **The central character is the only exponent along a constant ranking**: if the scalar matrices
+act on a torsion-free module `V ≠ 0` over a domain through `ω`, then `u ↦ ω (u x)` is the only
+exponent along the constant ranking `x`. -/
+theorem isBlockExponent_const_iff [IsDomain k] [Module.IsTorsionFree k V] [Nontrivial V]
+    {ω : Fˣ →* kˣ} (hω : ∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : k) • v) (x : α) :
+    IsBlockExponent ρ (fun _ ↦ x) χ ↔ χ = ω.comp (Pi.evalMonoidHom _ x) := by
+  have := isTrivial_comp_ker_diagBlocks_const (ρ := ρ) x
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  rw [isBlockExponent_def]
+  exact isJacquetExponent_iff_eq_of_ker_eq (f := LinearMap.id) (DFunLike.ne_iff.2 ⟨v, hv⟩)
+    (by rw [LinearMap.ker_id, coinvariantsKer_eq_bot]) fun u v ↦ by simp [diagGL_const, hω]
 
 /-- **Free extension of scalars preserves and reflects exponents**: a character `χ` with values in
 the base ring is an exponent of `ρ` exactly when it is one of `L ⊗ ρ`. -/
