@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.RandomField.MetricEntropy
 public import TauCeti.Statistics.Learning.Rademacher.Basic
+import TauCeti.Algebra.BigOperators.Finset.Average
 import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.RandomField.GaussianField.Dudley
@@ -144,7 +145,9 @@ theorem hasSubgaussianMGF_rademacherProcess_sub (f : T → Z → ℝ) (z : Fin n
     rw [inv_mul_eq_div]
   simpa only [hsum, hc] using h
 
-/-- For uniform random signs, the Rademacher process has mean zero. -/
+/-- For uniform random signs, the Rademacher process has mean zero. The attribute `simp↓` applies
+this before `rademacherProcess_apply` expands the process. -/
+@[simp↓]
 theorem expect_rademacherProcess (f : T → Z → ℝ) (z : Fin n → Z) (t : T) :
     𝔼 σ, rademacherProcess f z t σ = 0 := by
   simp only [rademacherProcess_apply]
@@ -166,28 +169,6 @@ theorem expect_iSup_rademacherProcess (f : T → Z → ℝ) (z : Fin n → Z) {M
   refine iSup_congr fun t ↦ ?_
   rw [rademacherProcess_apply, ← mul_assoc, ← div_eq_mul_inv, Real.sqrt_div_self]
 
-/-- Let `X` be a process on sign vectors that has mean zero at `c` for uniform random signs. Its
-expected supremum exceeds by at most `ε` the expected maximum of `X t - X c` over some finite set of
-indices `t`. -/
-private theorem exists_finset_expect_iSup_le (X : T → (Fin n → Bool) → ℝ) {c : T}
-    (hc : 𝔼 σ, X c σ = 0) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (F : Finset T) (hF : F.Nonempty),
-      𝔼 σ, ⨆ t, X t σ ≤ 𝔼 σ, F.sup' hF (fun t ↦ X t σ - X c σ) + ε := by
-  classical
-  have : Nonempty T := ⟨c⟩
-  have hτ (σ : Fin n → Bool) : ∃ t, ⨆ t, X t σ < X t σ + ε := by
-    obtain ⟨t, ht⟩ := exists_lt_of_lt_ciSup (sub_lt_self (⨆ t, X t σ) hε)
-    exact ⟨t, sub_lt_iff_lt_add.1 ht⟩
-  choose τ hτ using hτ
-  have hF : (univ.image τ).Nonempty := univ_nonempty.image τ
-  refine ⟨univ.image τ, hF, ?_⟩
-  calc 𝔼 σ, ⨆ t, X t σ
-      ≤ 𝔼 σ, ((univ.image τ).sup' hF (fun t ↦ X t σ - X c σ) + X c σ + ε) :=
-        expect_le_expect fun σ _ ↦ by
-          have h := le_sup' (fun t ↦ X t σ - X c σ) (mem_image_of_mem τ (mem_univ σ))
-          linarith only [h, hτ σ]
-    _ = _ := by simp only [expect_add_distrib, hc, add_zero, expect_const univ_nonempty]
-
 /-- The entropy bound for a class whose values on the sample are bounded. -/
 private theorem ofReal_sqrt_mul_toReal_empiricalRademacherComplexity_le_entropyIntegral
     (f : T → Z → ℝ) (z : Fin n → Z) {M : ℝ} (hM : ∀ t i, |f t (z i)| ≤ M) :
@@ -197,9 +178,16 @@ private theorem ofReal_sqrt_mul_toReal_empiricalRademacherComplexity_le_entropyI
   rcases isEmpty_or_nonempty T with hT | ⟨⟨c⟩⟩
   · simp
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  obtain ⟨F, hF, hle⟩ := exists_finset_expect_iSup_le (rademacherProcess f z)
-    (expect_rademacherProcess f z c) (NNReal.coe_pos.2 hε)
-  rw [expect_iSup_rademacherProcess f z hM, ← Probability.integral_uniformOn_univ_eq_expect] at hle
+  have : Nonempty T := ⟨c⟩
+  obtain ⟨F, hF, hle⟩ := univ.exists_finset_expect_iSup_le (rademacherProcess f z)
+    (NNReal.coe_pos.2 hε)
+  -- subtracting the process at `c`, which has mean zero, does not change the mean of the maximum
+  have hsub : 𝔼 σ, F.sup' hF (fun t ↦ rademacherProcess f z t σ - rademacherProcess f z c σ) =
+      𝔼 σ, F.sup' hF (rademacherProcess f z · σ) := by
+    simp only [sub_eq_add_neg, ← sup'_add, expect_add_distrib, expect_neg_distrib,
+      expect_rademacherProcess, neg_zero, add_zero]
+  rw [expect_iSup_rademacherProcess f z hM, ← hsub,
+    ← Probability.integral_uniformOn_univ_eq_expect] at hle
   refine (ENNReal.ofReal_le_ofReal hle).trans (ENNReal.ofReal_add_le.trans ?_)
   rw [ENNReal.ofReal_coe_nnreal]
   exact add_le_add_left (ofReal_integral_sup'_sub_le_entropyIntegral_of_hasSubgaussianMGF
