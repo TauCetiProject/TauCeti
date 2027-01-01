@@ -17,8 +17,8 @@ import TauCeti.Topology.Algebra.Order.Field
 
 Let `n` be the dimension of `E`, let `1 ≤ p < n` and `n / p ≤ s + 1`. If a function `u` on an open
 set `Ω` has a weak derivative with `‖Du‖ ≤ C ‖a‖` almost everywhere for some `a ∈ B^s_{p,1}(Ω)`,
-then `u` has a continuous representative. At the critical smoothness `s = n / p - 1` the embedding
-`W^{s + 1, p} ⊆ L^∞` fails, and the summability exponent `1` is what gives continuity.
+then `u` has a continuous representative. For `p > 1` the embedding `W^{s + 1, p} ⊆ L^∞` fails at
+the critical smoothness `s = n / p - 1`, and the summability exponent `1` is what gives continuity.
 
 The bound concerns only the sizes, and `Du` itself need not lie in a Besov space. This is what is
 needed for a gauge transformation `O`, where the Besov function is `dO O⁻¹`.

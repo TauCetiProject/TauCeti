@@ -19,10 +19,10 @@ Let `n` be the dimension of `E`, let `1 ≤ p` and `0 < α < n / p`. The Riesz p
 
 `I_α |u| (x) = ∫ ‖x - y‖ ^ (α - n) ‖u y‖ dy`
 
-of a function in `W^{s,p}` with `s = n / p - α` need not be bounded, by the failure of the Sobolev
-embedding into `L^∞` at the critical exponent. For `u ∈ B^s_{p,1}` it is bounded, by a multiple of
-the norm of `u`. Moreover the part of the integral over the ball `B(x, r)` tends to `0` with `r`,
-uniformly in `x`.
+of a function in `W^{s,p}` with `p > 1` and `s = n / p - α` need not be bounded, by the failure of
+the Sobolev embedding into `L^∞` at the critical exponent. For `u ∈ B^s_{p,1}` and every `p ≥ 1` it
+is bounded, by a multiple of the norm of `u`. Moreover the part of the integral over the ball
+`B(x, r)` tends to `0` with `r`, uniformly in `x`.
 
 For a single Littlewood–Paley block `b` of frequency `2ʲ`, Hedberg's inequality bounds `I_α |b|` by
 `‖b‖_∞ ^ (1 - θ) ‖b‖_p ^ θ` with `θ = α p / n`, and Bernstein's inequality turns this into

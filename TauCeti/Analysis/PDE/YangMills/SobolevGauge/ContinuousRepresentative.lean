@@ -16,9 +16,9 @@ import TauCeti.MeasureTheory.Measure.OpenPos
 /-!
 # Gauge transformations with Maurer–Cartan form in `ℓ¹W^{1,d/2}` are continuous
 
-Let `G` be a closed subgroup of `U(n)` and let `d` be the dimension of `E`. A gauge transformation
-of the critical class `G^{2,d/2}(Ω)` need not be continuous, and the one-form `O;x = dO O⁻¹` is in
-general only in `W^{1,d/2}(Ω)`. If this form lies in the smaller space
+Let `G` be a closed subgroup of `U(n)` and let `d` be the dimension of `E`. For `d ≥ 3` a gauge
+transformation of the critical class `G^{2,d/2}(Ω)` need not be continuous. The one-form
+`O;x = dO O⁻¹` is in general only in `W^{1,d/2}(Ω)`. If this form lies in the smaller space
 `ℓ¹W^{1,d/2}(Ω) = B¹_{d/2,1}(Ω)` of restrictions (`TauCeti.BesovSpaceOn`), then `O` has a continuous
 representative on `Ω`, and its values lie in `G` at every point of `Ω`.
 
