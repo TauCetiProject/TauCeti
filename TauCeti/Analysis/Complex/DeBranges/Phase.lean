@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.DeBranges.Kernel
 import Mathlib.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
 import TauCeti.Analysis.Contour.Argument.Deriv
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
 # The phase of a Hermite–Biehler function
@@ -20,7 +21,8 @@ Let `E` be an entire function and `K` its de Branges kernel. On the real line wr
 `ψ'(x) = -Im (E'(x) / E(x)) = π K(x, x) / |E(x)|²`
 
 (`TauCeti.hasDerivAt_phase`), and the quotient `θ = E# / E`, `E#(z) = conj (E (conj z))`, satisfies
-`θ'(x) / θ(x) = 2i ψ'(x)` (`TauCeti.logDeriv_conj_comp_conj_div_ofReal`). At such a point
+`θ'(x) / θ(x) = 2i ψ'(x)` (`TauCeti.logDeriv_conj_comp_conj_div_ofReal`), so that
+`|θ'(x)| = 2 |ψ'(x)|` (`TauCeti.norm_deriv_conj_comp_conj_div_ofReal`). At such a point
 `θ(x) = conj (E(x)) / E(x) = e^{2iψ(x)}`, by `Complex.conj_div_eq_exp_of_eq_norm_mul_exp`.
 
 If `E` is a Hermite–Biehler function, then `K(x, x) > 0` wherever `E(x) ≠ 0`, so `ψ'(x) > 0` there
@@ -67,6 +69,29 @@ theorem logDeriv_conj_comp_conj_div_ofReal (hE : Differentiable ℂ E) (x : ℝ)
   rw [hθ, logDeriv_apply]
   push_cast at hK hc ⊢
   linear_combination 2 * I * hK - hc
+
+/-- The modulus of the derivative of `θ = E# / E` on the real line:
+`|θ'(x)| = 2 |π K(x, x) / |E(x)|²|`. If `E(x) = 0`, both sides are `0` by convention: either `E = 0`
+or `θ` is not continuous at `x`. -/
+theorem norm_deriv_conj_comp_conj_div_ofReal (hE : Differentiable ℂ E) (x : ℝ) :
+    ‖deriv (fun z ↦ conj (E (conj z)) / E z) x‖ =
+      |2 * (π * (deBrangesKernel E x x).re / ‖E x‖ ^ 2)| := by
+  have h1 {y : ℝ} (hy : E y ≠ 0) : ‖conj (E (conj (y : ℂ))) / E y‖ = 1 := by simp [hy]
+  by_cases hx : E x = 0
+  · suffices deriv (fun z ↦ conj (E (conj z)) / E z) x = 0 by simp [this, hx]
+    have hlim : Tendsto ((↑) : ℝ → ℂ) (𝓝[≠] x) (𝓝[≠] x) :=
+      continuous_ofReal.continuousAt.tendsto_nhdsNE ofReal_injective
+    by_cases hf : ∃ᶠ y : ℝ in 𝓝[≠] x, E y = 0
+    · exact deriv_zero_of_frequently_const (c := 0)
+        (hlim.frequently (hf.mono fun y hy ↦ by rw [hy, div_zero]))
+    · refine deriv_zero_of_not_differentiableAt fun hd ↦ zero_ne_one (α := ℝ) ?_
+      have h0 := hd.continuousAt.norm.tendsto.comp (hlim.mono_right nhdsWithin_le_nhds)
+      rw [hx, div_zero, norm_zero] at h0
+      exact tendsto_nhds_unique (h0.congr' ((not_frequently.1 hf).mono fun y hy ↦ h1 hy))
+        tendsto_const_nhds
+  · have h := congrArg norm (logDeriv_conj_comp_conj_div_ofReal hE x)
+    rwa [logDeriv_apply, norm_div, h1 hx, div_one, norm_mul, norm_I, mul_one, norm_real,
+      Real.norm_eq_abs] at h
 
 /-- **The derivative of the phase of an entire function.** If `E` is entire, `E = |E| e^{-iψ}` on
 the real line near `x`, with `ψ` continuous at `x`, and `E(x) ≠ 0`, then

@@ -45,6 +45,8 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/Gamma1.lean`, and
   `TauCeti.EisensteinSeries.nonempty_gammaSet_intCast_iff` in
   `TauCeti/NumberTheory/ModularForms/EisensteinSeries/GammaSet.lean`.
+* `ZMod.map_units_neg_one_ne_one_of_injective`: injective unital maps on units distinguish
+  `-1` from `1` outside moduli one and two.
 * `ZMod.comp_unitsMap_eq_comp_unitsMap_of_comp_mul_left` — a lowered unit homomorphism
   stays lowered after restricting to a multiple of its modulus.
 * `ZMod.exists_unitOfCoprime_eq` — every unit of `ZMod d` is `ZMod.unitOfCoprime` of a natural
@@ -414,6 +416,14 @@ theorem ZMod.eq_one_of_unitsMap_eq_one_of_coprime {a b : ℕ} (h : a.Coprime b)
     simp [← ZMod.unitsMap_val, ha, hb]
 
 namespace ZMod
+
+/-- An injective map on units preserving `1` distinguishes the sign `-1` from `1`
+unless the modulus is one or two. -/
+theorem map_units_neg_one_ne_one_of_injective {n : ℕ} {F M : Type*} [One M]
+    [FunLike F (ZMod n)ˣ M] [OneHomClass F (ZMod n)ˣ M] {f : F}
+    (h₁ : n ≠ 1) (h₂ : n ≠ 2) (hf : Function.Injective f) : f (-1) ≠ 1 := by
+  rw [map_ne_one_iff f hf, Ne, ← Units.val_eq_one, Units.coe_neg_one, ZMod.neg_one_eq_one_iff]
+  exact not_or.mpr ⟨h₁, h₂⟩
 
 /-- **Equality of quotients of integer units.** For integers `a`, `b`, `a'` and `b'` prime to
 `n`, the units `a / b` and `a' / b'` of `ZMod n` agree exactly when `n ∣ a b' - a' b`. -/

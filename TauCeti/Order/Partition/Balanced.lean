@@ -337,6 +337,17 @@ theorem injOn_prodSlice (hP : P.IsBalanced) (i : ι) :
 theorem card_parts_prodSlice (hP : P.IsBalanced) (i : ι) : #(P.prodSlice i).parts = #P.parts := by
   rw [hP.parts_prodSlice, card_image_of_injOn (hP.injOn_prodSlice i)]
 
+/-- If the common refinement of two partitions is balanced, refinement can be tested on
+any one slice. -/
+theorem prodSlice_le_prodSlice_iff (h : (P ⊓ Q).IsBalanced) (i : ι) :
+    P.prodSlice i ≤ Q.prodSlice i ↔ P ≤ Q := by
+  refine ⟨fun hs => ?_, fun hPQ => prodSlice_mono hPQ i⟩
+  -- Slicing preserves the part counts of both the common refinement and its coarsening.
+  apply inf_eq_left.mp
+  refine eq_of_le_of_card_parts_le inf_le_left ?_
+  rw [← h.card_parts_prodSlice i, prodSlice_inf, inf_eq_left.mpr hs,
+    (h.mono inf_le_left).card_parts_prodSlice]
+
 /-- The sizes of the parts of the slice partition of a balanced partition at `i` are the sizes of
 the slices of the parts at any `j`. In particular they do not depend on `i`. -/
 theorem map_card_parts_prodSlice (hP : P.IsBalanced) (i j : ι) :

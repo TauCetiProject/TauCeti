@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Perfection.Limit
-public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
+public import TauCeti.AlgebraicGeometry.VectorBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent
 
 /-!

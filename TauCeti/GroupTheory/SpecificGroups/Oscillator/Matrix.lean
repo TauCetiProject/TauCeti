@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.GroupTheory.SpecificGroups.Oscillator
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 
 /-!
 # The matrix realization of the oscillator group
@@ -84,33 +84,35 @@ theorem toMatrix_def (g : Oscillator) : toMatrix g =
   · linear_combination -(h.w * conj h.w / 8) * hu
   · ring
 
+/-- Two oscillators have the same matrix precisely when their displacements and central
+coordinates agree and their rotation angles agree modulo `2π`. -/
+theorem toMatrix_eq_toMatrix_iff {g h : Oscillator} :
+    g.toMatrix = h.toMatrix ↔
+      g.w = h.w ∧ (g.angle : Real.Angle) = h.angle ∧ g.delta = h.delta := by
+  have ha : (Circle.exp (-g.angle) : ℂ) = Circle.exp (-h.angle) ↔
+      (g.angle : Real.Angle) = h.angle := by
+    simp only [Circle.coe_inj, Circle.exp_neg, inv_inj, Circle.exp_eq_exp,
+      Real.Angle.angle_eq_iff_two_pi_dvd_sub, sub_eq_iff_eq_add', mul_comm (2 * Real.pi)]
+  rw [toMatrix_def, toMatrix_def, ← ha]
+  constructor
+  · intro e
+    have hw : g.w = h.w := by simpa using congrFun (congrFun e 1) 2
+    refine ⟨hw, by simpa using congrFun (congrFun e 1) 1, ?_⟩
+    simpa [hw] using congrFun (congrFun e 0) 2
+  · rintro ⟨hw, he, hd⟩
+    rw [hw, he, hd]
+
+/-- The matrix realization sends the identity oscillator to the identity matrix. -/
+@[simp] theorem toMatrix_one : toMatrix 1 = 1 := by
+  simp [toMatrix_def, Matrix.one_fin_three]
+
 /-- **Kernel of the matrix realization**: `toMatrix g = 1` exactly when `w = 0`, `δ = 0` and the
 angle is an integer multiple of `2π`. -/
 theorem toMatrix_eq_one_iff (g : Oscillator) :
     toMatrix g = 1 ↔ g.w = 0 ∧ g.delta = 0 ∧ ∃ k : ℤ, g.angle = 2 * Real.pi * k := by
-  have hexp : (Circle.exp (-g.angle) : ℂ) = 1 ↔ ∃ k : ℤ, g.angle = 2 * Real.pi * k := by
-    rw [Circle.coe_eq_one, Circle.exp_eq_one]
-    refine ⟨fun ⟨n, hn⟩ ↦ ⟨-n, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨-k, ?_⟩⟩
-    · push_cast
-      linarith
-    · push_cast
-      linarith
-  rw [toMatrix_def, ← hexp]
-  constructor
-  · intro h
-    have hw : -g.w / 2 = 0 := by simpa using congrFun (congrFun h 1) 2
-    have hw' : g.w = 0 := by linear_combination -2 * hw
-    have hd : (g.delta : ℂ) * I - (normSq g.w : ℂ) / 8 = 0 := by
-      simpa using congrFun (congrFun h 0) 2
-    refine ⟨hw', ?_, by simpa using congrFun (congrFun h 1) 1⟩
-    simpa [hw'] using hd
-  · rintro ⟨hw, hd, he⟩
-    ext i j : 2
-    fin_cases i <;> fin_cases j <;> simp [hw, hd, he, -Circle.coe_exp, -Circle.exp_neg]
-
-/-- The matrix realization sends the identity oscillator to the identity matrix. -/
-@[simp] theorem toMatrix_one : toMatrix 1 = 1 :=
-  (toMatrix_eq_one_iff 1).2 ⟨one_w, one_delta, 0, by simp⟩
+  rw [← toMatrix_one, toMatrix_eq_toMatrix_iff, one_w, one_angle, one_delta,
+    Real.Angle.coe_zero, Real.Angle.coe_eq_zero_iff, @and_comm (g.delta = 0) _]
+  simp only [zsmul_eq_mul, mul_comm, eq_comm]
 
 /-- The matrix realization of the oscillator group as a monoid homomorphism. -/
 noncomputable def toMatrixHom : Oscillator →* Matrix (Fin 3) (Fin 3) ℂ where

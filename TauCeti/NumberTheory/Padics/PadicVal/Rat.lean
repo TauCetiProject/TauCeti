@@ -27,10 +27,13 @@ the denominator of a rational number off its valuation.
   exactly when `p` divides neither its numerator nor its denominator.
 * `padicValRat.finite_setOf_ne_zero`: a rational number has nonzero `p`-adic valuation at only
   finitely many primes `p`.
+* `TauCeti.odd_padicValRat_mul_sq_iff`: multiplying by the square of a nonzero rational number
+  does not change the parity of the `p`-adic valuation.
 * `padicValRat.not_isSquare_of_odd`: a rational number of odd `p`-adic valuation is not a square.
 * `padicValRat.natCast_eq_zero_of_lt`: a natural number less than `p` has valuation zero.
 * `padicValRat.prime_pow_eq_zero`: a power of a prime `q` has valuation zero at every prime
   `p ≠ q`.
+* `padicValRat.eq_of_natCast_ne_zero`: a prime `q` of nonzero `p`-adic valuation is `p`.
 * `padicValRat.eq_zero_of_add_eq_one_of_pos` and `padicValRat.eq_of_add_eq_one_of_neg`: if
   `x + y = 1`, then `v_p(x) > 0` forces `v_p(y) = 0`, and `v_p(x) < 0` forces `v_p(y) = v_p(x)`.
 * `padicValRat.max_natAbs_eq_of_add_eq_one`: if `x + y = 1`, then `x` and `y` have the common
@@ -105,6 +108,12 @@ theorem prime_pow_eq_zero {p q : ℕ} [Fact p.Prime] (hq : q.Prime) (hpq : p ≠
     padicValRat p (q ^ m) = 0 := by
   have := Fact.mk hq
   rw [← Nat.cast_pow, padicValRat.of_nat, multiplicity_prime_prime_pow m hpq, Nat.cast_zero]
+
+/-- A prime `q` of nonzero `p`-adic valuation is `p` itself. -/
+theorem eq_of_natCast_ne_zero {p q : ℕ} [Fact p.Prime] (hq : q.Prime)
+    (h : padicValRat p q ≠ 0) : p = q := by
+  by_contra hpq
+  exact h (by simpa using prime_pow_eq_zero hq hpq 1)
 
 /-- If `x + y = 1` and `x` has positive `p`-adic valuation, then `y` has `p`-adic valuation
 zero. -/
@@ -184,6 +193,16 @@ theorem multiplicity_den_add_of_lt {p : ℕ} [Fact p.Prime] {q r : ℚ}
 end Rat
 
 namespace TauCeti
+
+/-- Multiplying a rational number by the square of a nonzero rational number does not change the
+parity of its `p`-adic valuation at a prime `p`. -/
+@[simp]
+theorem odd_padicValRat_mul_sq_iff {p : ℕ} [Fact p.Prime] {q w : ℚ} (hw : w ≠ 0) :
+    Odd (padicValRat p (q * w ^ 2)) ↔ Odd (padicValRat p q) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  · rw [padicValRat.mul hq (pow_ne_zero 2 hw), padicValRat.pow]
+    simp [Int.odd_add]
 
 /-- An additive valuation on `ℚ` with real values that agrees with `padicValRat p` on the nonzero
 rationals, for some `p ≥ 2`, forces `p` to be prime. -/

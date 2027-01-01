@@ -875,7 +875,7 @@ theorem curry_def (c : Code) (a : ℕ) :
 @[simp]
 theorem eval_curry (O : ℕ →. ℕ) (c : Code) (a x : ℕ) :
     eval O (curry c a) x = eval O c (Nat.pair a x) := by
-  simp [curry, Nat.Partrec.Code.eval_const, Seq.seq, PFun.some_bind]
+  simp [curry, Nat.Partrec.Code.eval_const, Seq.seq]
 
 /-- The parameter compiler is primitive recursive on programs and parameters. -/
 theorem primrec₂_curry : Primrec₂ curry :=
