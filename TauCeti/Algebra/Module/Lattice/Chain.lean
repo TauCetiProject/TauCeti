@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.Lattice.ValuationRing
 import TauCeti.Order.Chain
-import Mathlib.RingTheory.Jacobson.Radical
 import TauCeti.RingTheory.LocalRing.CovBy
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Order.Interval.Set.Nat
@@ -25,10 +24,10 @@ dimension, the count in `(𝔪 L, L]` equals the period (the number of homothety
   finite-dimensional reduction of `L`, the count is finite and at most the residue dimension.
   It is positive if the chain contains `L` and the residue dimension is positive.
 
-* `IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul`: in a finite-dimensional vector space
-  over the fraction field, the interval meets a chain of submodules in a finite set of size at
-  most the dimension. The size is positive if the dimension is positive and the chain contains
-  `L`.
+* `IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul`: for a full lattice `L` over a valuation
+  ring, in a finite-dimensional vector space over the fraction field, the interval `(𝔪 L, L]`
+  meets a chain of submodules in a finite set of size at most the dimension. The size is positive
+  if the dimension is positive and the chain contains `L`.
 
 ## References
 
@@ -102,10 +101,5 @@ theorem IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul
       (C ∩ Set.Ioc (maximalIdeal R • L) L).ncard ≤ finrank K V ∧
       (L ∈ C → 0 < finrank K V → 0 < (C ∩ Set.Ioc (maximalIdeal R • L) L).ncard) := by
   have := IsLattice.finite K L
-  obtain ⟨hf, hb, _⟩ := hC.finite_and_ncard_inter_Ioc_maximalIdeal_smul_residueField L
-  rw [IsFullLattice.finrank_residueField_tensorProduct K L] at hb
-  refine ⟨hf, hb, fun hL hn ↦ (Set.ncard_pos hf).mpr ⟨L, hL, ?_, le_rfl⟩⟩
-  rw [← IsFullLattice.finrank_eq K L] at hn
-  have hne := Submodule.nontrivial_iff_ne_bot.mp (Module.nontrivial_of_finrank_pos hn)
-  rw [← ringJacobson_eq_maximalIdeal]
-  exact Submodule.FG.jacobson_smul_lt hne (IsLattice.fg K L)
+  simpa only [IsFullLattice.finrank_residueField_tensorProduct K L] using
+    hC.finite_and_ncard_inter_Ioc_maximalIdeal_smul_residueField L
