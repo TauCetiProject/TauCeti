@@ -87,6 +87,9 @@ theorem indFDRepProjection_hom_apply_mk (A : FDRep k S) (B : FDRep k G)
   have hTensor := (congrArg ((indFDRepForgetEquiv A).symm.tprod (.refl B.ρ)) hProj).trans
     (Representation.Equiv.tprod_tmul (indFDRepForgetEquiv A).symm (.refl B.ρ) _ _)
   dsimp only [indFDRepProjection]
+  -- The lemma rebundles the actions with `FDRep.of`, while the goal uses `indFDRep (A ⊗ R)`
+  -- and `indFDRep A ⊗ B`. Matching these endpoints requires unfolding `forget₂` and `FDRep.ρ`
+  -- beyond the transparency of `rw` or `simp only`.
   erw [Representation.Equiv.toFDRepIso_hom_hom_hom]
   exact (congrArg (FDRep.tprodEquiv (indFDRep A) B).symm hTensor).trans
     (FDRep.tprodEquiv_symm_apply (indFDRep A) B _)
