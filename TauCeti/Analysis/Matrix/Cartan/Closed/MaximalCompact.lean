@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
 import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 
 /-!
@@ -124,7 +125,8 @@ theorem exists_mem_conj_smul_le_unitarySubgroup_of_isClosed (hH : IsClosed (H : 
     ∃ g ∈ H, MulAut.conj g • L ≤ unitarySubgroup (GL n 𝕜) := by
   obtain ⟨b, hb⟩ := exists_conj_smul_le_unitarySubgroup hL
   -- a point `x` of the coset `H b⁻¹` minimizing `‖x‖ ^ 2 + ‖x⁻¹‖ ^ 2`
-  obtain ⟨x, hx, hmin⟩ := exists_forall_frobenius_norm_sq_add_inv_le
+  have : ProperSpace (Matrix n n 𝕜) := FiniteDimensional.proper_rclike 𝕜 _
+  obtain ⟨x, hx, hmin⟩ := Units.exists_forall_norm_sq_add_norm_inv_sq_le
     (hH.preimage (continuous_id.mul continuous_const : Continuous (· * b)))
     ⟨b⁻¹, by simp⟩
   refine ⟨x * b, hx, ?_⟩

@@ -31,7 +31,8 @@ orthogonal–symmetric polar example of the Cartan datum. For it:
   (`TauCeti.FiniteCartanMatrixModel.generalLinear_cartanInvolution_apply`).
 
 The realification is a global matrix-cover model of `GL(n, 𝕜)` for `𝕜 = ℝ` or `ℂ` and any finite
-index type `n` (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify`). Its compact subgroup is the
+index type `n` (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify`). Its covering homomorphism is
+injective (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify_ker`), its compact subgroup is the
 unitary group (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify_compactSubgroup`), and its
 Cartan automorphism is the conjugate transpose-inverse
 (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify_cartanInvolution_apply`).
@@ -144,6 +145,13 @@ private theorem val_generalLinearRealify_π (g : GL n 𝕜) :
   -- matrices on the left side is a field of the model
   exact (congrArg Subtype.val (congr_π_apply _ (realifyEquivRange n 𝕜).symm g)).trans
     ((Subgroup.isSelfAdjointLinearGroup_range_realify n 𝕜).coe_finiteCartanMatrixModel_π_apply _)
+
+/-- The covering homomorphism of the realification model of `GL(n, 𝕜)` is injective. -/
+@[simp]
+theorem generalLinearRealify_ker : (generalLinearRealify n 𝕜).π.ker = ⊥ := by
+  refine (MonoidHom.ker_eq_bot_iff _).2 fun g h hgh ↦ GeneralLinearGroup.realify_injective
+    (((Fintype.equivFin (n ⊕ n)).reindexGL ℝ).injective ?_)
+  rw [← val_generalLinearRealify_π, ← val_generalLinearRealify_π, hgh]
 
 /-- **The Cartan automorphism of the realification model of `GL(n, 𝕜)` is the conjugate
 transpose-inverse** `g ↦ (gᴴ)⁻¹`. -/
