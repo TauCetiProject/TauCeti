@@ -15,6 +15,7 @@ import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.PolynomialAlgebra
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.PurelyInseparable.BaseChange
+import TauCeti.FieldTheory.Separable.BaseChange
 import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Length
@@ -124,26 +125,20 @@ private theorem ramificationIdx_mul_finInsepDegree_of_isPurelyInseparable {S L T
       ((Algebra.IsPushout.equiv S L E T).toLinearEquiv.finrank_eq.symm.trans
         Module.finrank_baseChange))
 
-/-- The case of a separable algebraic extension `S / F`: the base change `B` of `S` to `F'` is
-reduced and integral over `F'`, so its local rings are fields. -/
-private theorem ramificationIdx_eq_one_of_isPushout {S B : Type*} [Field S] [CommRing B]
-    [Algebra F S] [Algebra S B] [Algebra F' B] [Algebra F B] [IsScalarTower F S B]
-    [IsScalarTower F F' B] [Algebra.IsPushout F F' S B] [Algebra.IsSeparable F S] (q : Ideal B)
-    [q.IsPrime] : q.ramificationIdx F' = 1 := by
-  have : Algebra.IsPushout F S F' B := .symm ‹_›
-  have : IsReduced (F ⊗[F] F') :=
-    isReduced_of_injective (Algebra.TensorProduct.lid F F') (AlgEquiv.injective _)
-  have : IsReduced (S ⊗[F] F') :=
-    TauCeti.isReduced_tensorProduct_of_isReduced_of_isSeparable F (E := F) F'
-  have : IsReduced B :=
-    isReduced_of_injective (Algebra.IsPushout.equiv F S F' B).symm (AlgEquiv.injective _)
-  have : Algebra.IsIntegral F' B :=
-    .of_surjective (Algebra.IsPushout.equiv F F' S B).toAlgHom (AlgEquiv.surjective _)
-  have : Ring.KrullDimLE 0 B := .mk₀ fun I _ ↦
+include F E in
+/-- If `E / F` is separable, then the local rings of `F' ⊗[F] E` have length one, for every field
+extension `F' / F`. Indeed, `F' ⊗[F] E` is reduced and integral over `F'`, so its local rings are
+fields. -/
+theorem ramificationIdx_eq_one_of_isPushout_of_isSeparable [Algebra.IsSeparable F E]
+    (P : Ideal A) [P.IsPrime] : P.ramificationIdx F' = 1 := by
+  have : IsReduced A :=
+    isReduced_of_injective (Algebra.IsPushout.equiv F F' E A).symm (AlgEquiv.injective _)
+  have : Algebra.IsIntegral F' A := Algebra.IsPushout.isIntegral' F F' E A
+  have : Ring.KrullDimLE 0 A := .mk₀ fun I _ ↦
     isMaximal_of_isIntegral_of_isMaximal_under (R := F') I inferInstance
-  have : Ring.KrullDimLE 0 (Localization.AtPrime q) :=
-    .of_isLocalization q (mem_minimalPrimes_iff_isPrime.2 ‹_›) _
-  let := (Ring.KrullDimLE.isField_of_isReduced (R := Localization.AtPrime q)).toField
+  have : Ring.KrullDimLE 0 (Localization.AtPrime P) :=
+    .of_isLocalization P (mem_minimalPrimes_iff_isPrime.2 ‹_›) _
+  let := (Ring.KrullDimLE.isField_of_isReduced (R := Localization.AtPrime P)).toField
   rw [ramificationIdx_eq_length_of_field, Module.length_eq_one, ENat.toNat_one]
 
 /-- The formula for `E / F` from an intermediate field `S` which is separable over `F` and over
@@ -157,21 +152,20 @@ private theorem ramificationIdx_mul_finInsepDegree_of_isSeparable (S : Type*) [F
   let := Algebra.TensorProduct.rightAlgebra (R := F) (A := F') (B := S)
   obtain ⟨_, _, _, _, _, _⟩ := Algebra.IsPushout.exists_algebra_isPushout_of_tower F S F' B E A
   have : Module.Flat B A := .isBaseChange S B E A (Algebra.IsPushout.out (R := S) (R' := E))
-  -- The residue field of `B` at the prime `q` below `P` is generated over `F'` by `S`, so it is
-  -- separable.
+  -- The residue field of `B` at the prime `q` below `P` is a quotient of `B`, so it is separable
+  -- over `F'`.
   let q := P.under B
-  have : Algebra.IsSeparable F' q.ResidueField := by
-    rw [← separableClosure.eq_top_iff, eq_top_iff,
-      ← q.adjoin_image_algebraMap_residueField_eq_top (IntermediateField.adjoin_univ F S),
-      IntermediateField.adjoin_le_iff]
-    rintro _ ⟨x, -, rfl⟩
-    exact mem_separableClosure_iff.2 (((Algebra.IsSeparable.isSeparable F x).map
-      (IsScalarTower.toAlgHom F S q.ResidueField) (RingHom.injective _)).tower_top F')
+  have : Algebra.IsIntegral F' B := Algebra.IsPushout.isIntegral' F F' S B
+  have : q.IsMaximal := isMaximal_of_isIntegral_of_isMaximal_under (R := F') q inferInstance
+  have : Algebra.IsSeparable F' q.ResidueField :=
+    AlgHom.isSeparable_of_surjective_of_isSeparable (IsScalarTower.toAlgHom F' B q.ResidueField)
+      q.algebraMap_residueField_surjective
   -- The fibre of `A` at `q` is `κ(q) ⊗[B] A = κ(q) ⊗[S] E`.
   obtain ⟨_, _, _, _⟩ :=
     Algebra.IsPushout.exists_algebra_tensorProduct_isPushout S E B A q.ResidueField
   let r : q.primesOver A := ⟨P, ‹_›, inferInstance⟩
-  rw [ramificationIdx_tower q P, ramificationIdx_eq_one_of_isPushout (F := F) (S := S) q, one_mul,
+  rw [ramificationIdx_tower q P,
+    ramificationIdx_eq_one_of_isPushout_of_isSeparable (F := F) (E := S) q, one_mul,
     ← q.ramificationIdx_primesOverOrderIsoFiber r,
     Field.finInsepDegree_eq_of_equiv F' _ _ (q.primesOverResidueFieldFiberAlgEquiv F' r)]
   exact ramificationIdx_mul_finInsepDegree_of_isPurelyInseparable (S := S) (E := E) _
@@ -193,12 +187,5 @@ theorem ramificationIdx_mul_finInsepDegree_residueField (P : Ideal A) [P.IsPrime
   · rw [ramificationIdx_mul_finInsepDegree_of_not_isAlgebraic h P, eq_comm]
     refine finrank_of_not_finite fun _ ↦ h ?_
     exact .trans F (separableClosure F E) E
-
-include F E in
-/-- If `E / F` is separable, then the local rings of `F' ⊗[F] E` have length one, for every field
-extension `F' / F`. -/
-theorem ramificationIdx_eq_one_of_isPushout_of_isSeparable [Algebra.IsSeparable F E]
-    (P : Ideal A) [P.IsPrime] : P.ramificationIdx F' = 1 :=
-  ramificationIdx_eq_one_of_isPushout (F := F) (S := E) P
 
 end Ideal
