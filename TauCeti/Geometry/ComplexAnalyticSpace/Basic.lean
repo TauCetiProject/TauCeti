@@ -65,6 +65,8 @@ defines the same spaces as using finitely generated ideal sheaves.
   open immersions of local models over `Spec (ULift ℂ)`.
 * `TauCeti.isComplexAnalyticSpace_iff_forall_exists_isOpenImmersion`: the local-model condition
   is local, through open immersions of complex analytic spaces over `Spec (ULift ℂ)`.
+* `TauCeti.ComplexAnalyticSpace.exists_opens_t2Space_locallyCompactSpace`: every point of a complex
+  analytic space has a Hausdorff locally compact open neighbourhood.
 * `TauCeti.closedAnalyticSubspace.uliftMap_comp_toOver_hom`: a morphism of closed analytic
   subspaces preserving constant functions lies over `Spec (ULift ℂ)`.
 
@@ -491,5 +493,31 @@ theorem isComplexAnalyticSpace_iff_forall_exists_isOpenImmersion
     (isComplexAnalyticSpace_iff_exists_isOpenImmersion Y.obj).mp Y.property y
   exact ⟨n, U, J, hJ, g ≫ f, inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (g.left ≫ f.left)),
     z, rfl⟩
+
+namespace ComplexAnalyticSpace
+
+variable {X Y : ComplexAnalyticSpace.{u}}
+
+/-- An isomorphism of complex analytic spaces is an isomorphism of locally ringed spaces. -/
+instance isIso_hom_left (f : X ⟶ Y) [IsIso f] : IsIso f.hom.left :=
+  inferInstanceAs (IsIso ((ObjectProperty.ι _ ⋙ Over.forget _).map f))
+
+/-- **Complex analytic spaces are locally Hausdorff and locally compact.** -/
+theorem exists_opens_t2Space_locallyCompactSpace (x : X.obj.left) :
+    ∃ V : Opens X.obj.left, x ∈ V ∧ T2Space V ∧ LocallyCompactSpace V := by
+  obtain ⟨n, U, J, -, f, hf, hx⟩ :=
+    (isComplexAnalyticSpace_iff_exists_isOpenImmersion X.obj).mp X.property x
+  have he : Topology.IsOpenEmbedding f.left.base :=
+    PresheafedSpace.IsOpenImmersion.base_open (f := f.left.toHom)
+  let e : ULift.{u} (closedAnalyticSubspace.zeroLocus J) ≃ₜ Set.range f.left.base :=
+    he.toIsEmbedding.toHomeomorph
+  have : LocallyCompactSpace U := U.isOpen.locallyCompactSpace
+  have : LocallyCompactSpace (closedAnalyticSubspace.zeroLocus J) :=
+    (closedAnalyticSubspace.isClosed_zeroLocus J).isClosedEmbedding_subtypeVal.locallyCompactSpace
+  have : LocallyCompactSpace (ULift.{u} (closedAnalyticSubspace.zeroLocus J)) :=
+    Homeomorph.ulift.isClosedEmbedding.locallyCompactSpace
+  exact ⟨⟨_, he.isOpen_range⟩, hx, e.t2Space, e.symm.isClosedEmbedding.locallyCompactSpace⟩
+
+end ComplexAnalyticSpace
 
 end TauCeti

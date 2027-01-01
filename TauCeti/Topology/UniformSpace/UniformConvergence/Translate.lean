@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Topology.UniformSpace.UniformApproximation
 
 /-!
@@ -30,11 +31,15 @@ Fields on the strip that agree up to the translation by `2R` of a long neck, for
 are eventually constant in `s` at both ends, so they converge uniformly there to the same field
 (`TauCeti.tendstoUniformlyOn_of_eq_translate`). This is how the coefficient fields of the two
 pieces of an operator glued along a neck are seen to have matching ends.
+
+The translates `z ↦ f (z.1 + c, z.2)` of one map, continuous on the strip `ℝ × T` with uniform
+limits at both ends, depend continuously on `c` in the topology of uniform convergence on the strip
+(`TauCeti.tendstoUniformlyOn_comp_fst_add_nhds`).
 -/
 
 public section
 
-open Filter Set
+open Filter Set Topology
 
 namespace TauCeti
 
@@ -66,6 +71,38 @@ theorem tendstoUniformlyOn_Icc_prod_comp_add_and_continuousOn [l.NeBot] {a b : �
     obtain ⟨⟨h₁, h₂⟩, h₃⟩ := hz
     exact ⟨⟨by simp [h₁], by simp [h₂]⟩, by simpa using h₃⟩
   exact ⟨hUC, hcont, hUC.continuousOn hcont.frequently⟩
+
+omit [AddZeroClass β] in
+/-- **Translation is continuous in the uniform topology.** Let `f` be continuous on the strip
+`ℝ × T`, with `T` compact, and let the slices `f (r, ·)` converge uniformly on `T` as `r → -∞` and
+as `r → ∞`. Then the translates `z ↦ f (z.1 + c, z.2)` converge uniformly on the strip to the
+translate by `c₀` as `c → c₀`. -/
+theorem tendstoUniformlyOn_comp_fst_add_nhds (hT : IsCompact T) {f : ℝ × β → γ}
+    (hf : ContinuousOn f (univ ×ˢ T)) {gm gp : β → γ}
+    (hm : TendstoUniformlyOn (fun r t ↦ f (r, t)) gm atBot T)
+    (hp : TendstoUniformlyOn (fun r t ↦ f (r, t)) gp atTop T) (c₀ : ℝ) :
+    TendstoUniformlyOn (fun c z ↦ f (z.1 + c, z.2)) (fun z ↦ f (z.1 + c₀, z.2)) (𝓝 c₀)
+      (univ ×ˢ T) := by
+  intro U hU
+  obtain ⟨V, hV, hVs, hVU⟩ := comp_symm_mem_uniformity_sets hU
+  obtain ⟨a, ha⟩ := eventually_atBot.1 (hm V hV)
+  obtain ⟨b, hb⟩ := eventually_atTop.1 (hp V hV)
+  -- Far out along the ends, both translates are close to the limit. The rest of the strip is
+  -- compact.
+  have hcomp : IsCompact (Icc (a - 1 - c₀) (b + 1 - c₀) ×ˢ T) := isCompact_Icc.prod hT
+  have hcont : ContinuousOn (Function.uncurry fun (c : ℝ) (z : ℝ × β) ↦ f (z.1 + c, z.2))
+      (univ ×ˢ (Icc (a - 1 - c₀) (b + 1 - c₀) ×ˢ T)) :=
+    hf.comp (by fun_prop) fun p hp ↦ ⟨mem_univ _, hp.2.2⟩
+  obtain ⟨W, hW, hWU⟩ := IsCompact.mem_uniformity_of_prod hcomp hcont (mem_univ c₀)
+    (symm_le_uniformity hU)
+  rw [nhdsWithin_univ] at hW
+  filter_upwards [hW, Metric.ball_mem_nhds c₀ one_pos] with c hcW hc z hz
+  rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hc
+  by_cases h₁ : z.1 + c₀ < a - 1
+  · exact hVU ⟨gm z.2, hVs.symm _ _ (ha _ (by linarith) z.2 hz.2), ha _ (by linarith) z.2 hz.2⟩
+  by_cases h₂ : b + 1 < z.1 + c₀
+  · exact hVU ⟨gp z.2, hVs.symm _ _ (hb _ (by linarith) z.2 hz.2), hb _ (by linarith) z.2 hz.2⟩
+  exact hWU c hcW z ⟨⟨by linarith, by linarith⟩, hz.2⟩
 
 /-- If the translates `z ↦ u i (z + (s_i, 0))` converge locally uniformly on the strip `ℝ × T`
 to `v`, and the values `u i (r + s_i, t₀)` and `u i (r + s_i, t₁)` at two points `t₀, t₁ ∈ T`

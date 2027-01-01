@@ -37,8 +37,8 @@ logarithm there, by `TauCeti.Contour.exists_differentiableOn_eqOn_exp_comp_of_is
 
 ## References
 
-* S. Janiszewski, *Sur les coupures du plan faites par les continus*, Prace Mat.-Fiz. **26**
-  (1913).
+* Z. Janiszewski, *O rozcinaniu płaszczyzny przez kontinua* (*Sur les coupures du plan faites par
+  des continus*), Prace Mat.-Fiz. **26** (1913), Theorems A and B.
 * M. H. A. Newman, *Elements of the Topology of Plane Sets of Points*, Chapter V.
 -/
 

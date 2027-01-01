@@ -17,10 +17,10 @@ when the source and final target are boundaryless and the final target model is
 finite-dimensional. These are the hypotheses of `Manifold.IsSmoothEmbedding.comp`; no boundary
 hypothesis is needed on the middle manifold.
 
-Postcomposition with a fixed smooth embedding is continuous for the weak Whitney topology when
-the source manifold is compact and its model is locally compact. Precomposition with a fixed
-smooth embedding uses joint continuity of composition, so it additionally requires compactness of
-the middle manifold and local compactness of its model.
+Postcomposition with a fixed smooth embedding is continuous for the weak Whitney topology when the
+model of the source manifold is locally compact. Precomposition with a fixed smooth embedding uses
+joint continuity of composition, so it additionally requires local compactness of the model of the
+middle manifold. No manifold is required to be compact.
 
 ## Main declarations
 
@@ -75,9 +75,9 @@ theorem toContMDiffMap_comp [FiniteDimensional 𝕜 EP] (g : SmoothEmbedding J I
 open scoped TauCeti.SmoothEmbeddingWeakWhitney
 
 /-- Postcomposition with a fixed smooth embedding is continuous for the weak Whitney topology.
-The common source is compact and its model is locally compact. -/
-theorem continuous_postcomp_weakWhitney [CompactSpace M] [LocallyCompactSpace E]
-    [FiniteDimensional 𝕜 EP] (g : SmoothEmbedding J IP n N P) (hn : 1 ≤ n) :
+The model of the common source is locally compact. -/
+theorem continuous_postcomp_weakWhitney [LocallyCompactSpace E] [FiniteDimensional 𝕜 EP]
+    (g : SmoothEmbedding J IP n N P) (hn : 1 ≤ n) :
     Continuous fun f : SmoothEmbedding I J n M N ↦ g.comp f hn := by
   apply continuous_weakWhitney_iff.mpr
   have hc : Continuous (fun f : SmoothEmbedding I J n M N ↦
@@ -88,11 +88,9 @@ theorem continuous_postcomp_weakWhitney [CompactSpace M] [LocallyCompactSpace E]
   exact (toContMDiffMap_comp g f hn).symm
 
 /-- Precomposition with a fixed smooth embedding is continuous for the weak Whitney topology.
-Both the source and the middle manifold are compact, and both of their models are locally
-compact. -/
-theorem continuous_precomp_weakWhitney [CompactSpace M] [CompactSpace N]
-    [LocallyCompactSpace E] [LocallyCompactSpace F] [FiniteDimensional 𝕜 EP]
-    (f : SmoothEmbedding I J n M N) (hn : 1 ≤ n) :
+The models of the source and of the middle manifold are locally compact. -/
+theorem continuous_precomp_weakWhitney [LocallyCompactSpace E] [LocallyCompactSpace F]
+    [FiniteDimensional 𝕜 EP] (f : SmoothEmbedding I J n M N) (hn : 1 ≤ n) :
     Continuous fun g : SmoothEmbedding J IP n N P ↦ g.comp f hn := by
   apply continuous_weakWhitney_iff.mpr
   have hc : Continuous (fun g : SmoothEmbedding J IP n N P ↦

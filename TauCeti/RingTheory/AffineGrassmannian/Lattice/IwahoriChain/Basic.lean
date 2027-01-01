@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
 import TauCeti.Algebra.Module.ProjectiveLattice.Descent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.LengthAdditive
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -57,6 +58,8 @@ the entries of `chainPosition w i j` and of their successors determine `w`.
   translate of the standard chain can be tested after a base change.
 * `TauCeti.ProjectiveLattice.hasChainPosition_smul_standardChain_iff`: the double coset form of the
   relative position.
+* `TauCeti.ProjectiveLattice.HasChainPosition.mul_of_length_mul_eq`: relative positions compose if
+  their lengths add up.
 * `TauCeti.ProjectiveLattice.IsStandardChain.exists_hasChainPosition` and
   `TauCeti.ProjectiveLattice.HasChainPosition.unique`: existence and uniqueness of the relative
   position over a discrete valuation ring.
@@ -76,6 +79,8 @@ public section
 open Matrix DoubleCoset Equiv IsLocalRing TauCeti.GeneralLinear
 
 namespace TauCeti.ProjectiveLattice
+
+universe v
 
 variable {B K : Type*} [CommRing B] [CommRing K] [Algebra B K] [FaithfulSMul B K]
   {ι : Type*} [Fintype ι] {ξ : B}
@@ -446,6 +451,35 @@ theorem hasChainPosition_smul_standardChain_iff {g g' : GL ι K} :
     rw [show (g * x * iwahoriWeylLift hξ.unit w)⁻¹ * g' =
       (x * iwahoriWeylLift hξ.unit w)⁻¹ * (g⁻¹ * g') by group, h]
     simpa [mul_assoc] using hy
+
+/-- **Relative positions compose if the lengths add up.** If `Λ` and `Λ'` are in relative position
+`x`, `Λ'` and `Λ''` are in relative position `y`, and `ℓ(x y) = ℓ(x) + ℓ(y)`, then `Λ` and `Λ''` are
+in relative position `x y`. -/
+theorem HasChainPosition.mul_of_length_mul_eq {n : ℕ}
+    [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
+    {x y : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    {hξ : IsUnit (algebraMap B K ξ)}
+    {Λ Λ' Λ'' : Fin (n + 1) → ProjectiveLattice B K (Fin (n + 1) → K)}
+    (h : HasChainPosition hξ x Λ Λ') (h' : HasChainPosition hξ y Λ' Λ'')
+    (hxy : (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (x * y)) =
+      (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x) +
+      (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) y)) :
+    HasChainPosition hξ (x * y) Λ Λ'' := by
+  obtain ⟨g, hg, hg'⟩ := hasChainPosition_iff.1 h
+  obtain ⟨g₁, hg₁, hg₁'⟩ := hasChainPosition_iff.1 h'
+  simp only [← mul_smul] at hg' hg₁'
+  obtain rfl := funext hg
+  obtain rfl := funext hg₁'
+  -- The matrices `g m_x` and `g₁` differ by a matrix that is upper triangular modulo `ξ`.
+  have hz := forall_smul_standardChain_eq_iff.1 fun i ↦ (hg' i).trans (hg₁ i).symm
+  have := iwahoriWeylLift_mul_mul_mem_doubleCoset_of_iwahoriWeylLength_mul_eq rfl hξ.unit_spec hxy
+    hz
+  rw [hasChainPosition_smul_standardChain_iff]
+  convert this using 1
+  group
 
 section IsLocalRing
 

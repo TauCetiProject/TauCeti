@@ -76,6 +76,7 @@ and `2 / θ`.
 * `ENNReal.two_lt_left_of_inv_add_inv_lt_one_of_le`: `1/p + 1/q < 1` and `q ≤ p` force `2 < p`.
 * `ENNReal.conjExponent_le_of_inv_add_inv_le_one`: `1/p + 1/q ≤ 1` forces `p' ≤ q` for the
   conjugate exponent `p'` of `p`.
+* `ENNReal.inv_add_inv_div_two_le_one`: an exponent `p ≥ 3` satisfies `1/p + 1/(p/2) ≤ 1`.
 * `ENNReal.inv_add_inv_lt_one_of_two_lt`: an exponent `p > 2` satisfies `1/p + 1/p < 1`.
 * `ENNReal.one_lt_conjExponent`, `ENNReal.conjExponent_ne_top`, `ENNReal.inv_toReal_conjExponent`,
   `ENNReal.conjExponent_le_conjExponent`: the conjugate exponent `p'` of a finite `p` exceeds `1`;
@@ -342,6 +343,15 @@ theorem conjExponent_le_of_inv_add_inv_le_one (hpq : p⁻¹ + q⁻¹ ≤ 1) : p.
     rw [HolderTriple.inv_add_inv_eq_inv p p.conjExponent 1, inv_one]
   exact ENNReal.inv_le_inv.1 (ENNReal.le_of_add_le_add_left
     (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le hp1).ne') (h1 ▸ hpq))
+
+/-- For `p ≥ 3`, the exponents `p` and `p / 2` satisfy the Hölder condition
+`1/p + 1/(p/2) ≤ 1`. -/
+theorem inv_add_inv_div_two_le_one (hp : 3 ≤ p) : p⁻¹ + (p / 2)⁻¹ ≤ 1 := by
+  rw [ENNReal.inv_div (.inl ENNReal.ofNat_ne_top) (.inl two_ne_zero), ← one_div,
+    ENNReal.div_add_div_same]
+  refine ENNReal.div_le_of_le_mul ?_
+  rw [one_mul]
+  exact le_of_eq_of_le (by norm_num) hp
 
 /-- The exponent conjugate to a finite exponent is greater than `1`. -/
 theorem one_lt_conjExponent (hp : p ≠ ⊤) : 1 < p.conjExponent :=

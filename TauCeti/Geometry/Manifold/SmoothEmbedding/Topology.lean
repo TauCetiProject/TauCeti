@@ -16,9 +16,8 @@ import Mathlib.Tactic.ScopedNS
 The weak Whitney topology on `TauCeti.SmoothEmbedding I J n N M` is the subspace topology
 induced along `SmoothEmbedding.toContMDiffMap` from
 `ContMDiffMap.manifoldWeakWhitneyTopology`. Its chart derivative tests compare the values and
-coordinate derivatives of embeddings on compact subsets of source charts. The source manifold is
-compact, as required by the manifold weak Whitney topology; compactness of the target is not
-required.
+coordinate derivatives of embeddings on compact subsets of source charts. Neither the source nor the
+target is required to be compact.
 
 Use `open scoped TauCeti.SmoothEmbeddingWeakWhitney` to select this topology. This also selects the
 manifold weak Whitney topology on the underlying maps. In particular, the `n = ∞` instance is the
@@ -91,13 +90,12 @@ theorem toContMDiffMap_id [IsManifold I n N] :
   simpa only [coe_toContMDiffMap, ContMDiffMap.id_apply] using
     SmoothEmbedding.id_apply (I := I) (n := n) x
 
-variable [CompactSpace N] [IsManifold I n N] [IsManifold J n M]
+variable [IsManifold I n N] [IsManifold J n M]
 
 /-- The weak Whitney topology on smooth embeddings: the topology induced along the forgetful map
 to bundled smooth maps with their manifold weak Whitney topology. -/
 @[instance_reducible]
 noncomputable def weakWhitneyTopology : TopologicalSpace (SmoothEmbedding I J n N M) :=
-  let _ := ‹CompactSpace N›
   .induced toContMDiffMap ContMDiffMap.manifoldWeakWhitneyTopology
 
 -- Select the weak Whitney topology on smooth embeddings and their underlying smooth maps.

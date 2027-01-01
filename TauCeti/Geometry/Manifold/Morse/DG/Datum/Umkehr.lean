@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Datum
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.ModTwoDegree
-import TauCeti.Geometry.Manifold.CollapsePoints
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Perturbation
+import TauCeti.Topology.Homotopy.Homotopic.PathComponent
 
 /-!
 # Umkehr maps, direct maps and the degree formula between DG Morse data of closed manifolds
@@ -67,6 +67,8 @@ proved.
 * `TauCeti.DGMorseDatum.nonempty_continuationDatum`: continuation data exist along Morse–Smale maps.
 * `TauCeti.DGMorseDatum.exists_nonempty_mapDatum`, `TauCeti.DGMorseDatum.exists_mapDatum`: map data
   exist along every continuous map.
+* `TauCeti.DGMorseDatum.exists_mapDatum_comp`: map data exist along two composable maps and their
+  composite, with composable Morse–Smale maps.
 * `TauCeti.DGMorseDatum.MapDatum.nonempty_homotopy_umkehrHom_comp_directHom_smul_id`,
   `TauCeti.DGMorseDatum.MapDatum.homologyMap_umkehrHom_comp_directHom_eq_smul`: the degree formula
   for a map datum.
@@ -247,28 +249,16 @@ theorem exists_nonempty_mapDatum [Subsingleton kˣ] (D₀ : DGMorseDatum E p₀ 
   obtain ⟨φ, hφ, hMS, hMS', ⟨F⟩⟩ := D₀.isAdapted.exists_isMorseSmaleMap_and_neg_homotopic
     D₁.isAdapted D₀.isMorse D₁.isMorse j
   have hφ₁ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ := hφ.of_le (by simp)
-  -- `p₁` sends the critical points of `D₁`, and the images of those of `D₀`, into the path
-  -- component of `y₀`, so it is homotopic to a map which sends them to `y₀`.
-  obtain ⟨θ, ⟨G⟩, hθ⟩ := Set.Finite.exists_homotopic_apply_eq_of_joined 𝓘(ℝ, E')
-    (S := criticalPoints 𝓘(ℝ, E') D₁.morseFunction ∪
-      φ '' criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
-    (D₁.isMorse.finite_criticalPoints.union (D₀.isMorse.finite_criticalPoints.image _)) p₁
-    (y₀ := y₀) <| by
-      rintro _ (hx | ⟨x, hx, rfl⟩)
-      · rw [← D₁.evalMap_eq ⟨_, hx⟩]
-        exact ⟨D₁.evalMapHomotopy.evalAt _⟩
-      · have h₁ : Joined (g (D₀.evalMap x)) (g (p₀ x)) :=
-          Joined.map ⟨D₀.evalMapHomotopy.symm.evalAt x⟩ g.continuous
-        have h₂ : Joined (p₁ (j x)) (p₁ (φ x)) := Joined.map ⟨F.evalAt x⟩ p₁.continuous
-        rw [D₀.evalMap_eq ⟨x, hx⟩, hg] at h₁
-        exact ((h₁.trans ⟨Hj.evalAt x⟩).trans h₂).symm
-  let D : DGMorseDatum E' p₁ y₀ k := { D₁ with
-    eval := θ.restrict univ
-    evalHomotopy := G.symm.compContinuousMap (.subtypeVal univ)
-    eval_eq := fun x ↦ hθ _ (.inl x.val.property) }
+  obtain ⟨θ, Hθ, hθ, hθφ⟩ := D₁.exists_eval_eq_of_joined
+    (S := φ '' criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
+    (D₀.isMorse.finite_criticalPoints.image _) <| by
+      rintro _ ⟨x, hx, rfl⟩
+      exact (ContinuousMap.Homotopic.joined_apply_iff ⟨Hj.trans (.comp (.refl p₁) F)⟩).1
+        (hg ▸ (D₀.joined_apply_base ⟨x, hx⟩).map g.continuous)
+  let D : DGMorseDatum E' p₁ y₀ k := { D₁ with eval := θ, evalHomotopy := Hθ, eval_eq := hθ }
   obtain ⟨T⟩ := nonempty_continuationDatum (D₀ := D₀) (D₁ := D) hMS hφ₁
   obtain ⟨T'⟩ := nonempty_continuationDatum (D₀ := D₀.neg) (D₁ := D.neg) hMS' hφ₁
-  exact ⟨_, _, D.eval_eq, ⟨⟨φ, hφ₁, F, fun x ↦ hθ _ (.inr ⟨x, x.property, rfl⟩), T, T'⟩⟩⟩
+  exact ⟨_, _, D.eval_eq, ⟨⟨φ, hφ₁, F, fun x ↦ hθφ _ ⟨x, x.property, rfl⟩, T, T'⟩⟩⟩
 
 /-- **DG Morse data and map data exist along every continuous map** `j : M → M'`, for all Morse
 functions `f₀` on `M` and `f₁` on `M'`, with coefficients in a ring whose only unit is `1`, such as
@@ -285,6 +275,70 @@ theorem exists_mapDatum [Subsingleton kˣ] {f₀ : M → ℝ} {f₁ : M' → ℝ
   obtain ⟨D₁, h₁, -⟩ := exists_morseFunction_eq (k := k) hf₁ h₁
   obtain ⟨θ, Hθ, hθ, T⟩ := D₀.exists_nonempty_mapDatum D₁ j hg Hj
   exact ⟨D₀, { D₁ with eval := θ, evalHomotopy := Hθ, eval_eq := hθ }, h₀, h₁, T⟩
+
+/-- **DG Morse data and map data exist along two composable maps and their composite.** Let
+`u : M → M'` and `v : M' → M''` be continuous maps between closed manifolds, and let `U` be an open
+set containing the image of `u`. For all Morse functions `f₀`, `f₁` and `f₂` on `M`, `M'` and `M''`,
+with coefficients in a ring whose only unit is `1`, such as `ZMod 2`, there are DG Morse data and
+map data along `u`, `v` and `v ∘ u` such that the Morse–Smale map along `v ∘ u` is the composite of
+those along `u` and `v`, and `U` contains the image of the one along `u`. The critical points have
+to be sent by `p₀`, `p₁` and `p₂` to points which can be joined to the base points. The map data are
+taken for given based maps `g`, `g'` and `g' ∘ g` between the spaces `Y₀`, `Y` and `Y₂`, and given
+homotopies `Hu` from `g ∘ p₀` to `p₁ ∘ u`, `Hv` from `g' ∘ p₁` to `p₂ ∘ v`, and `H` from
+`g' ∘ g ∘ p₀` to `p₂ ∘ v ∘ u`. -/
+theorem exists_mapDatum_comp [Subsingleton kˣ]
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
+    {M'' : Type} [TopologicalSpace M''] [ChartedSpace E'' M''] [IsManifold 𝓘(ℝ, E'') ∞ M'']
+    [CompactSpace M''] [T2Space M''] {Y₂ : Type*} [TopologicalSpace Y₂] {p₂ : C(M'', Y₂)} {z₀ : Y₂}
+    {g' : C(Y, Y₂)} {f₀ : M → ℝ} {f₁ : M' → ℝ} {f₂ : M'' → ℝ} (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (hf₂ : IsMorse 𝓘(ℝ, E'') f₂)
+    (h₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, Joined (p₀ x) x₀)
+    (h₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, Joined (p₁ x) y₀)
+    (h₂ : ∀ x : criticalPoints 𝓘(ℝ, E'') f₂, Joined (p₂ x) z₀) {u : C(M, M')} {v : C(M', M'')}
+    {U : Set M'} (hU : IsOpen U) (huU : ∀ x, u x ∈ U) (hg : g x₀ = y₀) (hg' : g' y₀ = z₀)
+    (Hu : (g.comp p₀).Homotopy (p₁.comp u)) (Hv : (g'.comp p₁).Homotopy (p₂.comp v))
+    (H : ((g'.comp g).comp p₀).Homotopy (p₂.comp (v.comp u))) :
+    ∃ (D₀ : DGMorseDatum E p₀ x₀ k) (D₁ : DGMorseDatum E' p₁ y₀ k) (D₂ : DGMorseDatum E'' p₂ z₀ k)
+      (T₀ : D₀.MapDatum D₁ u g Hu) (T₁ : D₁.MapDatum D₂ v g' Hv)
+      (T : D₀.MapDatum D₂ (v.comp u) (g'.comp g) H),
+      D₀.morseFunction = f₀ ∧ D₁.morseFunction = f₁ ∧ D₂.morseFunction = f₂ ∧
+      T.map = T₁.map.comp T₀.map ∧ ∀ x, T₀.map x ∈ U := by
+  obtain ⟨D₀, rfl, -⟩ := exists_morseFunction_eq (k := k) hf₀ h₀
+  obtain ⟨D₁, rfl, -⟩ := exists_morseFunction_eq (k := k) hf₁ h₁
+  obtain ⟨D₂, rfl, -⟩ := exists_morseFunction_eq (k := k) hf₂ h₂
+  obtain ⟨φ, ψ, hφ, hψ, ⟨hMφ, hMφ'⟩, ⟨hMψ, hMψ'⟩, ⟨hMψφ, hMψφ'⟩, ⟨F⟩, ⟨G⟩, hφU⟩ :=
+    D₀.isAdapted.exists_isMorseSmaleMap_comp_and_neg_homotopic D₁.isAdapted D₂.isAdapted hf₀ hf₁ hf₂
+      u v hU huU
+  have hφ₁ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ := hφ.of_le (by simp)
+  have hψ₁ : ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, E'') 1 ψ := hψ.of_le (by simp)
+  let GF : (v.comp u).Homotopy (ψ.comp φ) := G.comp F
+  -- The evaluation map of `D₁` has to be adapted to `φ`, and that of `D₂` to `ψ` and to `ψ ∘ φ`.
+  obtain ⟨θ₁, Hθ₁, hθ₁, hθφ⟩ := D₁.exists_eval_eq_of_joined
+    (S := φ '' criticalPoints 𝓘(ℝ, E) D₀.morseFunction) (hf₀.finite_criticalPoints.image _) <| by
+      rintro _ ⟨x, hx, rfl⟩
+      exact (ContinuousMap.Homotopic.joined_apply_iff ⟨Hu.trans (.comp (.refl p₁) F)⟩).1
+        (hg ▸ (h₀ ⟨x, hx⟩).map g.continuous)
+  obtain ⟨θ₂, Hθ₂, hθ₂, hθψ⟩ := D₂.exists_eval_eq_of_joined
+    (S := ψ '' criticalPoints 𝓘(ℝ, E') D₁.morseFunction ∪
+      ψ.comp φ '' criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
+    ((hf₁.finite_criticalPoints.image _).union (hf₀.finite_criticalPoints.image _)) <| by
+      rintro _ (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩)
+      · exact (ContinuousMap.Homotopic.joined_apply_iff ⟨Hv.trans (.comp (.refl p₂) G)⟩).1
+          (hg' ▸ (h₁ ⟨x, hx⟩).map g'.continuous)
+      · exact (ContinuousMap.Homotopic.joined_apply_iff ⟨H.trans (.comp (.refl p₂) GF)⟩).1
+          (hg' ▸ hg ▸ (h₀ ⟨x, hx⟩).map (g'.comp g).continuous)
+  let D₁' : DGMorseDatum E' p₁ y₀ k := { D₁ with eval := θ₁, evalHomotopy := Hθ₁, eval_eq := hθ₁ }
+  let D₂' : DGMorseDatum E'' p₂ z₀ k := { D₂ with eval := θ₂, evalHomotopy := Hθ₂, eval_eq := hθ₂ }
+  obtain ⟨Tφ⟩ := nonempty_continuationDatum (D₀ := D₀) (D₁ := D₁') hMφ hφ₁
+  obtain ⟨Tφ'⟩ := nonempty_continuationDatum (D₀ := D₀.neg) (D₁ := D₁'.neg) hMφ' hφ₁
+  obtain ⟨Tψ⟩ := nonempty_continuationDatum (D₀ := D₁') (D₁ := D₂') hMψ hψ₁
+  obtain ⟨Tψ'⟩ := nonempty_continuationDatum (D₀ := D₁'.neg) (D₁ := D₂'.neg) hMψ' hψ₁
+  obtain ⟨Tψφ⟩ := nonempty_continuationDatum (D₀ := D₀) (D₁ := D₂') hMψφ (hψ₁.comp hφ₁)
+  obtain ⟨Tψφ'⟩ := nonempty_continuationDatum (D₀ := D₀.neg) (D₁ := D₂'.neg) hMψφ' (hψ₁.comp hφ₁)
+  exact ⟨D₀, D₁', D₂', ⟨φ, hφ₁, F, fun x ↦ hθφ _ ⟨x, x.property, rfl⟩, Tφ, Tφ'⟩,
+    ⟨ψ, hψ₁, G, fun x ↦ hθψ _ (.inl ⟨x, x.property, rfl⟩), Tψ, Tψ'⟩,
+    ⟨ψ.comp φ, hψ₁.comp hφ₁, GF, fun x ↦ hθψ _ (.inr ⟨x, x.property, rfl⟩), Tψφ, Tψφ'⟩,
+    rfl, rfl, rfl, rfl, hφU⟩
 
 namespace MapDatum
 
