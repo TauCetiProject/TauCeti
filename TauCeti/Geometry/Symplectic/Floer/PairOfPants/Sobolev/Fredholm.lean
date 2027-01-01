@@ -31,9 +31,10 @@ the cokernel comes from a right parametrix spliced from local inverses.
   `φ'_q` and carrying a bounded operator `Q_i` on the cylinder such that `D` applied to the
   transfer of `Q_i h` is, read in the chart, `β_i h + K_i h + E_i h` with `K_i` compact. If
   `∑ ‖E_i‖ < 1`, the sum `P` of the transferred `Q_i` satisfies `D P = 1 + K + E` with `K` compact
-  and `‖E‖ < 1`, so the range of `D` has finite codimension
-  (`TauCeti.Floer.cofg_range_jetOperator_comp_subtypeL_of_sum_eq_one`, through
-  `ContinuousLinearMap.cofg_range_of_comp_eq_one_add_add`).
+  and `‖E‖ < 1`, so `D` has a right parametrix modulo compact operators
+  (`exists_isCompactOperator_jetOperator_comp_subtypeL_comp_sub_one_of_sum_eq_one`, in the
+  namespace `TauCeti.Floer`), and its range has finite codimension
+  (`ContinuousLinearMap.cofg_range_of_isCompactOperator_comp_sub_one`).
 * **The ends.** On each end `q` the cutoff is `ψ(a + b |w - c_q|²)`
   (`TauCeti.Floer.endCutoff`), radial around the center `c_q` of the end, for the smooth
   transition function `ψ`. Read in the end chart it vanishes
@@ -56,7 +57,9 @@ the cokernel comes from a right parametrix spliced from local inverses.
   (`TauCeti.SymplecticForm.isInvertible_stationarySobolevOperator_of_compatible`).
 
 The splicing uses the data only through the end pieces, so it proves more generally that `D_u`
-is Fredholm as soon as its kernel is finite-dimensional and each end carries an end piece
+has a right parametrix as soon as each end carries an end piece
+(`exists_isCompactOperator_floerConformalSobolevOperator_comp_sub_one_of_endParametrix`, in the
+namespace `TauCeti.SymplecticForm`), and is Fredholm if moreover its kernel is finite-dimensional
 (`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_of_endParametrix`); for data
 that are the pair-of-pants data far out on an end with a nondegenerate asymptotic orbit, the end
 piece is the one above
@@ -136,10 +139,11 @@ transferred sections up to a compact operator `K_i` and an operator `E_i`:
 
 `D (β_i · (Q_i h ∘ ψ)) = φ'_(q i)-transfer of (β_i(φ'_(q i)) h + K_i h + E_i h)`.
 
-If `∑ ‖E_i‖ < 1`, then the range of `D` has finite codimension. The parametrix is
-`P g = ∑ β_i · (Q_i h_i ∘ ψ_i)` for the readings `h_i` of `g` in the charts: `D P = 1 + K + E`
-with `K` compact and `‖E‖ < 1` (`ContinuousLinearMap.cofg_range_of_comp_eq_one_add_add`). -/
-theorem cofg_range_jetOperator_comp_subtypeL_of_sum_eq_one
+If `∑ ‖E_i‖ < 1`, then `D` has a right parametrix modulo compact operators. For the readings `h_i`
+of `g` in the charts, `P g = ∑ β_i · (Q_i h_i ∘ ψ_i)` satisfies `D P = 1 + K + E` with `K` compact
+and `‖E‖ < 1`, and the error `E` is removed by
+`ContinuousLinearMap.exists_isCompactOperator_comp_sub_one_of_comp_eq_one_add_add`. -/
+theorem exists_isCompactOperator_jetOperator_comp_subtypeL_comp_sub_one_of_sum_eq_one
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} {ι : Type*} [Fintype ι] (q : ι → Puncture)
     {β : ι → ℝ × ℝ → ℝ} (hβ : ∀ i, ContDiff ℝ 2 (β i))
     (hβS : ∀ i, ∀ z ∈ tsupport (β i), Complex.equivRealProdCLM.symm z ≠ (q i).endCenter →
@@ -157,9 +161,12 @@ theorem cofg_range_jetOperator_comp_subtypeL_of_sum_eq_one
           ((positiveEndBandChart (q i)).transfer cylindricalWeight (β i) (Q i h))) :
         ℝ × ℝ → W) =ᵐ[stripMeasure]
           fun ζ ↦ β i (positiveEndChart (q i) ζ) • h ζ + K i h ζ + E i h ζ) :
-    ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
-      (ConformalSobolev.H1 V _ cylindricalWeight).subtypeL).range.CoFG := by
-  classical
+    ∃ P : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
+        ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight,
+      IsCompactOperator (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
+        (ConformalSobolev.H1 V _ cylindricalWeight).subtypeL).comp P - 1 :
+          Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
+            Lp W 2 (volume.restrict thricePuncturedSphereReal)) := by
   set μS := volume.restrict thricePuncturedSphereReal
   set H := ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight
   set D := (jetOperator 2 μS M).comp H.subtypeL
@@ -187,12 +194,9 @@ theorem cofg_range_jetOperator_comp_subtypeL_of_sum_eq_one
       ((hK i).comp_clm (rd i)).clm_comp (tr i)
   have hE' : ‖E'‖ < 1 := by
     refine (norm_sum_le _ _).trans_lt (lt_of_le_of_lt (Finset.sum_le_sum fun i _ ↦ ?_) hE)
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
     set L := (positiveEndBandChart (q i)).lpEquiv (W := W)
-    refine (mul_le_of_le_one_left (norm_nonneg _)
-      L.toLinearIsometry.norm_toContinuousLinearMap_le).trans ?_
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _)
-      L.symm.toLinearIsometry.norm_toContinuousLinearMap_le)
+    exact ((L.toLinearIsometry.norm_toContinuousLinearMap_comp).trans
+      ((E i).opNorm_comp_linearIsometryEquiv L.symm)).le
   have hDP : D.comp P = 1 + K' + E' := by
     ext1 g
     -- The pieces, minus their `K` and `E` parts, add up to `∑ β_i g = g`.
@@ -212,7 +216,7 @@ theorem cofg_range_jetOperator_comp_subtypeL_of_sum_eq_one
     rw [hg]
     simp [K', E']
     abel
-  exact D.cofg_range_of_comp_eq_one_add_add hDP hK' hE'
+  exact D.exists_isCompactOperator_comp_sub_one_of_comp_eq_one_add_add hDP hK' hE'
 
 end Splice
 
@@ -476,24 +480,81 @@ private theorem exists_core_pieces (ω : SymplecticForm F)
   · rw [image_eq_zero_of_notMem_tsupport hz, zero_mul]
     exact (image_eq_zero_of_notMem_tsupport hz).symm
 
-/-- **The linearized Floer operator on the pair of pants is Fredholm once its ends carry
-parametrix pieces.** Let `F` be a finite-dimensional complex inner product space whose symplectic
+/-- **A right parametrix of the linearized Floer operator on the pair of pants, from parametrix
+pieces on its ends.** Let `F` be a finite-dimensional complex inner product space whose symplectic
 form `ω` is `Im ⟪·, ·⟫`, and let `(J, K_s, K_t)` be Floer data on the pair of pants
 `S = ℂ ∖ {0, 1}` with `J(z, u z)` continuous along `u` and `ω`-compatible, whose coefficient field
-on the conformal jets of the cylindrical weight is essentially bounded along `u`. Suppose that the
-realization `D_u : W^{1,2}_0(S, F) → L²(S, F)` of the linearized Floer operator has
-finite-dimensional kernel, and that each end `q` carries an end piece of a right parametrix
-(`TauCeti.Floer.HasEndParametrixPiece`): an operator `Q` such that `D_u` applied to the transfer
-`β · (Q h ∘ ψ)` along the end chart, for a cutoff `β` living far enough out on `q`, is the transfer
-of `β(φ'_q) h + K h + E h` with `K` compact and `‖E‖ ≤ B ε`, as given by
-`TauCeti.Floer.hasEndParametrixPiece_of_tendsto_endModelCoeff`. Then `D_u` is
-Fredholm.
+on the conformal jets of the cylindrical weight is essentially bounded along `u`. Suppose that each
+end `q` carries an end piece of a right parametrix (`TauCeti.Floer.HasEndParametrixPiece`): an
+operator `Q` such that `D_u` applied to the transfer `β · (Q h ∘ ψ)` along the end chart, for a
+cutoff `β` living far enough out on `q`, is the transfer of `β(φ'_q) h + K h + E h` with `K` compact
+and `‖E‖ ≤ B ε`, as given by `TauCeti.Floer.hasEndParametrixPiece_of_tendsto_endModelCoeff`. Then
+the realization `D_u : W^{1,2}_0(S, F) → L²(S, F)` of the linearized Floer operator has a right
+parametrix modulo compact operators.
 
 The ends are not otherwise constrained, so this applies whether the data are the pair-of-pants
 data far out on each end or, for instance, a translate of them on an end. The core of `S` is
 covered by frozen pieces, whose models are stationary cylinder operators with constant compatible
 structures; their invertibility is what the nondegenerate one-periodic orbit `x₀` of the auxiliary
 `C³` Hamiltonian `H₀` supplies. -/
+theorem exists_isCompactOperator_floerConformalSobolevOperator_comp_sub_one_of_endParametrix
+    (ω : SymplecticForm F)
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {H₀ : ℝ → F → ℝ} {L₀ : ℝ≥0}
+    (hX₀ : LipschitzWith L₀ (ω.timeDependentHamiltonianSuspension H₀))
+    (hH₀ : ContDiff ℝ 3 (uncurry H₀)) (hH₀p : Periodic H₀ 1) {x₀ : ℝ → F}
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H₀ t) (x₀ t)) t) (hx₀p : Periodic x₀ 1)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H₀ hX₀ 0 1) (x₀ 0))
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ} {u : ℝ × ℝ → F}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal,
+      ContinuousAt (fun z ↦ (J z (u z)).toLinearMap.toContinuousLinearMap) z)
+    (hc : ∀ z ∈ thricePuncturedSphereReal, ω.Compatible (J z (u z)))
+    (hM : MemLp (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
+        (volume.restrict thricePuncturedSphereReal))
+    (hend : ∀ q : Puncture, HasEndParametrixPiece q (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)) :
+    ∃ P : Lp F 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
+        ConformalSobolev.H1 F thricePuncturedSphereReal cylindricalWeight,
+      IsCompactOperator ((ω.floerConformalSobolevOperator thricePuncturedSphereReal
+        cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).comp P -
+          1 : Lp F 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
+            Lp F 2 (volume.restrict thricePuncturedSphereReal)) := by
+  classical
+  -- The end pieces, at a height `T` where their operators `E_q` have norms at most `1 / 4`.
+  obtain ⟨T₀, hT₀⟩ := exists_endCutoff_pieces hend
+  set T := max T₀ 1
+  have hT1 : 1 ≤ T := le_max_right _ _
+  choose Qe Ke Ee hKe hEe hide using hT₀ T (le_max_left _ _)
+  -- The core pieces, in the end chart of `0`.
+  obtain ⟨ι, _, γ, Qc, Kc, hγ, hγS, hγB, hγsum, hKc, hidc⟩ := exists_core_pieces (J := J) (u := u)
+    (Ks := Ks) (Kt := Kt) ω hω hX₀ hH₀ hH₀p hx₀ hx₀p hnd₀ hJ hc hM hT1
+  -- Splicing the pieces gives a right parametrix modulo compact operators.
+  rw [floerConformalSobolevOperator_def]
+  exact exists_isCompactOperator_jetOperator_comp_subtypeL_comp_sub_one_of_sum_eq_one
+    (ι := Puncture ⊕ ι) (Sum.elim id fun _ ↦ zero) (β := Sum.elim (fun q ↦ endCutoff q T) γ)
+    (fun i ↦ by rcases i with q | i; exacts [contDiff_endCutoff q T, hγ i])
+    (fun i ↦ by rcases i with q | i; exacts [fun z hz hc ↦
+      mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q hT1 hz hc, hγS i])
+    (fun i ↦ by
+      rcases i with q | i; exacts [⟨_, (exists_endCutoff_bound q).choose_spec.2 T hT1⟩, hγB i])
+    (fun z _ ↦ by simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, hγsum]; ring)
+    (Sum.elim Qe Qc) (Sum.elim Ke Kc) (Sum.elim Ee fun _ ↦ 0)
+    (fun i ↦ by rcases i with q | i; exacts [hKe q, hKc i])
+    (by
+      simp [Fintype.sum_sum_type, Puncture.sum_univ, ContinuousLinearMap.opNorm_zero]
+      linarith [hEe zero, hEe one, hEe inf])
+    (fun i h ↦ by
+      rcases i with q | i
+      · exact hide q h
+      · filter_upwards [hidc i h, Lp.coeFn_zero (E := F) (p := 2) (μ := stripMeasure)] with ζ h₁ h₂
+        simp only [Sum.elim_inr]
+        rw [h₁, zero_apply, h₂, Pi.zero_apply, add_zero])
+
+/-- **The linearized Floer operator on the pair of pants is Fredholm once its ends carry
+parametrix pieces** and its kernel is finite-dimensional. Under the hypotheses of
+`exists_isCompactOperator_floerConformalSobolevOperator_comp_sub_one_of_endParametrix`, in the
+namespace `TauCeti.SymplecticForm`, if the realization `D_u : W^{1,2}_0(S, F) → L²(S, F)` of the
+linearized Floer operator has finite-dimensional kernel, then it is Fredholm. -/
 theorem isFredholm_floerConformalSobolevOperator_of_endParametrix (ω : SymplecticForm F)
     (hω : ∀ v w, ω v w = (inner ℂ v w).im) {H₀ : ℝ → F → ℝ} {L₀ : ℝ≥0}
     (hX₀ : LipschitzWith L₀ (ω.timeDependentHamiltonianSuspension H₀))
@@ -512,38 +573,12 @@ theorem isFredholm_floerConformalSobolevOperator_of_endParametrix (ω : Symplect
     (hend : ∀ q : Puncture, HasEndParametrixPiece q (ω.floerConformalJetCoeff cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)) :
     (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm := by
-  classical
-  -- The end pieces, at a height `T` where their operators `E_q` have norms at most `1 / 4`.
-  obtain ⟨T₀, hT₀⟩ := exists_endCutoff_pieces hend
-  set T := max T₀ 1
-  have hT1 : 1 ≤ T := le_max_right _ _
-  choose Qe Ke Ee hKe hEe hide using hT₀ T (le_max_left _ _)
-  -- The core pieces, in the end chart of `0`.
-  obtain ⟨ι, _, γ, Qc, Kc, hγ, hγS, hγB, hγsum, hKc, hidc⟩ := exists_core_pieces (J := J) (u := u)
-    (Ks := Ks) (Kt := Kt) ω hω hX₀ hH₀ hH₀p hx₀ hx₀p hnd₀ hJ hc hM hT1
-  -- Splicing the pieces gives a right parametrix modulo compact operators.
-  have hcofg := cofg_range_jetOperator_comp_subtypeL_of_sum_eq_one (ι := Puncture ⊕ ι)
-    (Sum.elim id fun _ ↦ zero) (β := Sum.elim (fun q ↦ endCutoff q T) γ)
-    (fun i ↦ by rcases i with q | i; exacts [contDiff_endCutoff q T, hγ i])
-    (fun i ↦ by rcases i with q | i; exacts [fun z hz hc ↦
-      mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q hT1 hz hc, hγS i])
-    (fun i ↦ by
-      rcases i with q | i; exacts [⟨_, (exists_endCutoff_bound q).choose_spec.2 T hT1⟩, hγB i])
-    (fun z _ ↦ by simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, hγsum]; ring)
-    (Sum.elim Qe Qc) (Sum.elim Ke Kc) (Sum.elim Ee fun _ ↦ 0)
-    (fun i ↦ by rcases i with q | i; exacts [hKe q, hKc i])
-    (by
-      simp [Fintype.sum_sum_type, Puncture.sum_univ, ContinuousLinearMap.opNorm_zero]
-      linarith [hEe zero, hEe one, hEe inf])
-    (fun i h ↦ by
-      rcases i with q | i
-      · exact hide q h
-      · filter_upwards [hidc i h, Lp.coeFn_zero (E := F) (p := 2) (μ := stripMeasure)] with ζ h₁ h₂
-        simp only [Sum.elim_inr]
-        rw [h₁, zero_apply, h₂, Pi.zero_apply, add_zero])
-  rw [floerConformalSobolevOperator_def] at hker ⊢
-  exact .of_finite_ker_coker _ hker hcofg
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm :=
+  have ⟨_, hP⟩ :=
+    ω.exists_isCompactOperator_floerConformalSobolevOperator_comp_sub_one_of_endParametrix hω hX₀
+      hH₀ hH₀p hx₀ hx₀p hnd₀ hJ hc hM hend
+  .of_finite_ker_coker _ hker
+    (ContinuousLinearMap.cofg_range_of_isCompactOperator_comp_sub_one _ hP)
 
 /-- **The end piece of a pair of pants at a nondegenerate orbit.** Let `F` be a
 finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`, and let

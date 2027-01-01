@@ -80,7 +80,7 @@ attribute [local instance] InnerProductSpace.complexToReal
 
 /-- A structure compatible with `ω` over `S` agrees over `S` with one compatible with `ω` over the
 whole plane: only its values at the punctures have to be changed. -/
-private theorem exists_eqOn_forall_compatible
+theorem exists_eqOn_forall_compatible
     (hJ : ContDiffOn ℝ 1 (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
     (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J z x)) :
@@ -100,7 +100,7 @@ private theorem exists_eqOn_forall_compatible
     exact hJc _ h₁ x
 
 /-- The linearized operator depends on the almost complex structures only over `S`. -/
-private theorem floerConformalSobolevOperator_congr_structure
+theorem floerConformalSobolevOperator_congr_structure
     {J' : ℝ × ℝ → F → AlmostComplexStructure F} (h : EqOn J' J thricePuncturedSphereReal)
     {Ks Kt : ℝ × ℝ → F → ℝ} {v : ℝ × ℝ → F} :
     ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight

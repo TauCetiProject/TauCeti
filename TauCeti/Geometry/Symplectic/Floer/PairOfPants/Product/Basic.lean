@@ -169,6 +169,21 @@ theorem mem_floerPairsOfPantsWithEnds_positiveEndChart {x : ∀ r, ω.periodicOr
         (fun t ↦ (x r).val (r.endSign * t)) atTop := by
   simp only [floerPairsOfPantsWithEnds, floerPairsOfPantsInCharts_positiveEndChart, mem_ofPred_eq]
 
+/-- Whether a map is a Floer pair of pants with prescribed ends, read in the positive end charts,
+only depends on its values on `S = ℂ ∖ {0, 1}`. -/
+theorem mem_floerPairsOfPantsWithEnds_congr {x : ∀ r, ω.periodicOrbitsIn (H r) B}
+    {u v : ℝ × ℝ → V} (h : EqOn u v thricePuncturedSphereReal) :
+    u ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart x ↔
+      v ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart x := by
+  simp only [mem_floerPairsOfPantsWithEnds_positiveEndChart, mem_floerPairsOfPants_congr h]
+  refine and_congr_right fun _ ↦ forall_congr' fun r ↦ ?_
+  have hev : ∀ᶠ s in atTop, EqOn (fun t ↦ (u ∘ positiveEndChart r) (s, t))
+      (fun t ↦ (v ∘ positiveEndChart r) (s, t)) univ := by
+    filter_upwards [eventually_gt_atTop 0] with s hs t _
+    exact h (positiveEndChart_mem_thricePuncturedSphereReal hs)
+  simp only [← tendstoUniformlyOn_univ]
+  exact ⟨fun hu ↦ hu.congr hev, fun hv ↦ hv.congr (hev.mono fun _ hs ↦ hs.symm)⟩
+
 variable (ω K J φ) in
 /-- **The number of Floer pairs of pants** in `B` with inputs `x` and `y` at the punctures `0` and
 `1` and output `z` at `∞`, the ends being read in the charts `φ_r`. They are counted as maps on
