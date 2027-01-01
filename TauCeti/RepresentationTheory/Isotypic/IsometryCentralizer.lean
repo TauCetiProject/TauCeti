@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Isotypic.PairedFamily
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.PerfectPairing.Adjoint
 import TauCeti.RepresentationTheory.InvariantForm.Twisted
+import TauCeti.RepresentationTheory.Isotypic
 import TauCeti.RepresentationTheory.Isotypic.Commutant
 
 /-!
@@ -252,8 +253,8 @@ private theorem isometryCentralizerHom_surjective (hfin : ρ.HasFiniteMultiplici
     have := (hF.isAbsolutelyIrreducible (.inr (.inl l))).isIrreducible
     have := hfin.finiteDimensional (σ (.inr (.inl l)))
     .of_injective (hnd l).1.injective (hnd l).2.flip_injective
-  choose d hd using fun l ↦ LinearMap.exists_forall_apply_apply_eq (multiplicityPairing ρ ρ
-    (σ (.inr (.inl l))) (σ (.inr (.inr l))) Φ (β' l)) (c l)
+  choose d hd using fun l ↦ LinearMap.exists_generalLinearGroup_forall_apply_apply_eq
+    (multiplicityPairing ρ ρ (σ (.inr (.inl l))) (σ (.inr (.inr l))) Φ (β' l)) (c l)
   let A : ∀ x, LinearMap.GeneralLinearGroup k (IntertwiningMap (σ x) ρ) :=
     Sum.rec (fun i ↦ (LinearMap.GeneralLinearGroup.generalLinearEquiv k _).symm (a i))
       (Sum.rec c d)

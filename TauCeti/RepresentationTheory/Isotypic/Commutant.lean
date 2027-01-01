@@ -5,8 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.AsGroupHom
-public import TauCeti.RepresentationTheory.Isotypic.Decomposition
+public import TauCeti.RepresentationTheory.Irreducible.Absolute
+public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+import TauCeti.RingTheory.Semisimple.IsotypicTensor
 
 /-!
 # The commutant of a semisimple representation
@@ -16,8 +22,9 @@ irreducible representations such that every irreducible subrepresentation of `ρ
 some `σ i`. An endomorphism of `ρ` acts on each multiplicity space `Hom_G(σ i, ρ)` by composition.
 By the isotypic decomposition `V ≅ ⨁ i, Hom_G(σ i, ρ) ⊗ W i`, these actions are arbitrary and
 determine the endomorphism, so the commutant of `ρ` is the product of the endomorphism algebras
-of the multiplicity spaces (`Representation.commutantEquiv`). On invertible elements, the
-centralizer of the image of `ρ` in `GL(V)` is the product of the general linear groups
+of the multiplicity spaces (`Representation.commutantEquiv`). This is the theorem
+`TauCeti.endAlgEquivPiEnd` on semisimple modules, for the `k[G]`-module of `ρ`. On invertible
+elements, the centralizer of the image of `ρ` in `GL(V)` is the product of the general linear groups
 `GL(Hom_G(σ i, ρ))` (`Representation.centralizerEquiv`). Neither the family `σ` nor `V` is
 required to be finite.
 
@@ -36,7 +43,7 @@ required to be finite.
 
 public section
 
-open TensorProduct
+open scoped MonoidAlgebra
 
 namespace Representation
 
@@ -45,6 +52,20 @@ section Monoid
 variable {k G V ι : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
   {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
   {ρ : Representation k G V} {σ : ∀ i, Representation k G (W i)} [ρ.IsSemisimpleRepresentation]
+
+omit [ρ.IsSemisimpleRepresentation] in
+/-- A family containing every irreducible subrepresentation of `ρ` up to equivalence contains every
+simple `k[G]`-submodule of `ρ.asModule` up to isomorphism. -/
+private theorem exists_nonempty_linearEquiv_of_isSimpleModule
+    (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
+      ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
+    {m : Submodule k[G] ρ.asModule} [hm : IsSimpleModule k[G] m] :
+    ∃ i, Nonempty ((σ i).asModule ≃ₗ[k[G]] m) := by
+  obtain ⟨U, rfl⟩ := Subrepresentation.subrepresentationSubmoduleOrderIso.surjective m
+  obtain ⟨i, ⟨e⟩⟩ := hρ U (isIrreducible_toRepresentation_of_isAtom
+    (Subrepresentation.isSimpleModule_asSubmodule_iff.1 hm))
+  exact ⟨i, ⟨(TauCeti.Representation.asModuleLinearEquivOfEquiv e).symm.trans
+    U.asModuleEquivAsSubmodule⟩⟩
 
 variable (ρ) in
 /-- **The commutant of a semisimple representation.** Let `σ i` be pairwise inequivalent
@@ -57,22 +78,16 @@ noncomputable def commutantEquiv (hσ : ∀ i, (σ i).IsAbsolutelyIrreducible)
     (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
       ∃ i, Nonempty (U.toRepresentation.Equiv (σ i))) :
     IntertwiningMap ρ ρ ≃ₐ[k] ∀ i, Module.End k (IntertwiningMap (σ i) ρ) := by
-  refine .ofBijective (AlgHom.pi fun i ↦ IntertwiningMap.compAlgHom ρ (σ i))
-    ⟨fun S T h ↦ ?_, fun a ↦ ?_⟩
-  · exact IntertwiningMap.ext <| linearMap_ext_of_forall_apply hρ fun i f w ↦ by
-      simpa using DFunLike.congr_fun (LinearMap.congr_fun (congrFun h i) f) w
-  · classical
-    -- On `⨁ i, Hom_G(σ i, ρ) ⊗ W i`, take the endomorphism `⨁ i, a i ⊗ id`.
-    let e := ρ.evalDirectSumEquiv hσ hσσ hρ
-    let A (i : ι) : IntertwiningMap (trivial k G (IntertwiningMap (σ i) ρ))
-        (trivial k G (IntertwiningMap (σ i) ρ)) := ⟨a i, fun g ↦ LinearMap.ext fun f ↦ by simp⟩
-    refine ⟨e.intertwiningMapCongr e
-      (IntertwiningMap.directSumMap fun i ↦ (A i).rTensor (σ i)),
-      funext fun i ↦ LinearMap.ext fun f ↦ IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)⟩
-    have hf : e.symm (f w) =
-        DirectSum.lof k ι (fun i ↦ IntertwiningMap (σ i) ρ ⊗[k] W i) i (f ⊗ₜ w) :=
-      e.toLinearEquiv.symm_apply_eq.2 (by simp [e])
-    simp [hf, A, e]
+  have (i : ι) := (hσ i).isIrreducible
+  exact (IntertwiningMap.equivAlgEnd ρ).trans <|
+    (TauCeti.endAlgEquivPiEnd k (fun i ↦ (σ i).asModule)
+      (fun i ↦ by
+        simpa only [Function.comp_def, AlgEquiv.commutes] using
+          (IntertwiningMap.equivAlgEnd (σ i)).surjective.comp
+            (hσ i).algebraMap_intertwiningMap_surjective)
+      (fun i j h ↦ hσσ i j (TauCeti.Representation.nonempty_equiv_iff.2 h))
+      (fun _ _ ↦ exists_nonempty_linearEquiv_of_isSimpleModule hρ)).trans <|
+    .piCongrRight fun i ↦ (IntertwiningMap.equivLinearMapAsModule (σ i) ρ).symm.conjAlgEquiv k
 
 @[simp]
 theorem commutantEquiv_apply_apply (hσ : ∀ i, (σ i).IsAbsolutelyIrreducible)
@@ -80,8 +95,12 @@ theorem commutantEquiv_apply_apply (hσ : ∀ i, (σ i).IsAbsolutelyIrreducible)
     (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
       ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
     (T : IntertwiningMap ρ ρ) (i : ι) (f : IntertwiningMap (σ i) ρ) :
-    ρ.commutantEquiv hσ hσσ hρ T i f = T.comp f :=
-  IntertwiningMap.compAlgHom_apply T f
+    ρ.commutantEquiv hσ hσσ hρ T i f = T.comp f := by
+  have (i : ι) := (hσ i).isIrreducible
+  simp only [commutantEquiv, AlgEquiv.trans_apply, AlgEquiv.piCongrRight_apply,
+    LinearEquiv.conjAlgEquiv_apply_apply, LinearEquiv.symm_symm]
+  rw [LinearEquiv.symm_apply_eq, IntertwiningMap.equivLinearMapAsModule_comp]
+  exact TauCeti.endAlgEquivPiEnd_apply k (fun i ↦ (σ i).asModule) _ _ _ _ i _
 
 /-- The endomorphism of `ρ` with given actions `a i` on the multiplicity spaces sends `f w`, for an
 equivariant map `f : σ i → ρ`, to `a i f w`. This determines it, by
