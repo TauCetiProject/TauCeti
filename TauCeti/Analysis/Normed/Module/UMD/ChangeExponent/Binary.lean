@@ -152,6 +152,32 @@ theorem beta_le_mul_exponent_ratio {p q : ℝ} (hp : 1 < p) (hq : 1 < q) :
   exact hmin.trans (mul_le_mul'
     (ENNReal.ofReal_le_ofReal (min_binary_extrapolation_constants_le hp hq)) le_rfl)
 
+/-- The factor charged for passing from a UMD bound at exponent `q` to one at `p`.
+At equal exponents there is no loss. Otherwise this is the binary extrapolation
+coefficient of `TauCeti.UMD.beta_le_mul_exponent_ratio`. -/
+def exponentChangeFactor (p q : ℝ) : ℝ≥0 :=
+  if p = q then 1 else
+    (8 * (3 * Real.exp 1 + 1) * (p / q + Real.conjExponent p / Real.conjExponent q)).toNNReal
+
+/-- Changing to the same exponent incurs no loss. -/
+@[simp] theorem exponentChangeFactor_self (p : ℝ) : exponentChangeFactor p p = 1 := by
+  simp [exponentChangeFactor]
+
+/-- At distinct exponents the factor is the sum of the exponent ratios times `8(3e + 1)`. -/
+theorem exponentChangeFactor_of_ne {p q : ℝ} (h : p ≠ q) :
+    exponentChangeFactor p q =
+      (8 * (3 * Real.exp 1 + 1) * (p / q + Real.conjExponent p / Real.conjExponent q)).toNNReal :=
+  ite_eq_right h
+
+/-- The UMD exponent comparison with loss one on the diagonal. -/
+theorem beta_le_exponentChangeFactor_mul {p q : ℝ} (hp : 1 < p) (hq : 1 < q) :
+    beta 𝕜 E (.ofReal p) ≤ exponentChangeFactor p q * beta 𝕜 E (.ofReal q) := by
+  rcases eq_or_ne p q with rfl | h
+  · simp
+  rw [exponentChangeFactor_of_ne h, ENNReal.ofNNReal_toNNReal, Real.conjExponent,
+    Real.conjExponent]
+  exact beta_le_mul_exponent_ratio hp hq
+
 /-- An admissible cube bound at `q > 1` gives the exponent-ratio bound at `p > 1`,
 with the same constant `8(3e + 1)` as the optimal-constant comparison. -/
 theorem CubeBound.change_exponent_ratio {p q : ℝ} {C : ℝ≥0}
