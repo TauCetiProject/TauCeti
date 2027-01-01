@@ -31,6 +31,7 @@ twisting element identifies the two groups in the work of Buzzard and Gee.
 
 * `TauCeti.Langlands.CGroup.splittingCoordinate`: the coordinate map of the homomorphism of affine
   groups `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by a cocharacter.
+* `TauCeti.Langlands.CGroup.splittingPoint`: this homomorphism on points.
 * `TauCeti.Langlands.CGroup.ofCocharacter`: the section of `d` given by a cocharacter, on points.
 * `TauCeti.Langlands.CGroup.prodMulEquiv`: the isomorphism from the product of the L-group and `Kˣ`
   to the C-group, for a central cocharacter that is fixed by `W`.
@@ -144,45 +145,68 @@ theorem isCentralPoint_splittingCoordinate
 
 variable (K : Type w) [CommRing K] [Algebra k K]
 
+/-- **The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by a cocharacter `f` of `G`** that extends
+`μ₂ → G`, on points. It sends `z²` to `[(f z, z)]`. -/
+def splittingPoint :
+    Kˣ →* WithConv (centralPushout hε (toMultiplicativeZMod_surjective 2) →ₐ[k] K) :=
+  (BialgHom.mapDomain (splittingCoordinate hε hf)).comp <|
+    (DiagonalizableGroup.pointsMulEquiv (R := k)).symm.toMonoidHom.comp
+      (zpowersMulHom Kˣ).toMonoidHom
+
+variable {K} in
+/-- The value at a unit `u` of the homomorphism given by `f` is the image of `u` under the
+homomorphism of affine groups with coordinate map `splittingCoordinate`. -/
+theorem splittingPoint_apply (u : Kˣ) : splittingPoint hε hf K u =
+    BialgHom.mapDomain (splittingCoordinate hε hf)
+      ((DiagonalizableGroup.pointsMulEquiv (R := k)).symm (zpowersMulHom Kˣ u)) :=
+  (rfl)
+
 variable {K} in
 /-- The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by `f` sends `z²` to the class of `(f z, z)`. -/
-theorem mapDomain_splittingCoordinate_sq (z : Kˣ) :
-    BialgHom.mapDomain (splittingCoordinate hε hf)
-        ((DiagonalizableGroup.pointsMulEquiv (R := k)).symm (zpowersMulHom Kˣ (z ^ 2))) =
-      CentralPushout.mk hε (toMultiplicativeZMod_surjective 2)
-        (Cocharacter.pointsHom K f z, zpowersMulHom Kˣ z) := by
+theorem splittingPoint_sq (z : Kˣ) :
+    splittingPoint hε hf K (z ^ 2) = CentralPushout.mk hε (toMultiplicativeZMod_surjective 2)
+      (Cocharacter.pointsHom K f z, zpowersMulHom Kˣ z) := by
   have h : zpowersMulHom Kˣ (z ^ 2) = (zpowersMulHom Kˣ z).comp (powMonoidHom 2) :=
     MonoidHom.ext_mint (by simp)
   have hz : zpowersMulHom Kˣ z = zpowersHom Kˣ z := MonoidHom.ext_mint (by simp)
-  rw [h, splittingCoordinate, CentralPushout.mapDomain_splitting_pointsMulEquiv_symm_comp, hz,
+  rw [splittingPoint_apply, h, splittingCoordinate,
+    CentralPushout.mapDomain_splitting_pointsMulEquiv_symm_comp, hz,
     BialgHom.mapDomain_toMultiplicativeBialgEquiv_comp_pointsMulEquiv_symm]
+
+variable {K} in
+/-- The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by `f` is compatible with a change of
+coefficients. -/
+theorem mapValue_splittingPoint {K' : Type*} [CommRing K'] [Algebra k K'] (φ : K →ₐ[k] K')
+    (u : Kˣ) : AlgHom.mapValue φ (splittingPoint hε hf K u) =
+      splittingPoint hε hf K' (Units.map (φ : K →* K') u) := by
+  have h : (Units.map (φ : K →* K')).comp (zpowersMulHom Kˣ u) =
+      zpowersMulHom K'ˣ (Units.map (φ : K →* K') u) := MonoidHom.ext_mint (by simp)
+  rw [splittingPoint_apply, splittingPoint_apply, ← BialgHom.mapDomain_mapValue_apply,
+    pointsMulEquiv_symm_apply, pointsMulEquiv_symm_apply, AlgHom.mapValue_apply, ofConv_toConv,
+    comp_point, h]
 
 /-- **The homomorphism `Kˣ → ^CG` given by a cocharacter `f` of `G` that extends `μ₂ → G`.** It
 sends `z²` to `[(f z, z)]`, and it splits the homomorphism `d`. -/
 def ofCocharacter : Kˣ →* CGroup hε σ hσ K :=
-  inl.comp <| (BialgHom.mapDomain (splittingCoordinate hε hf)).comp <|
-    (DiagonalizableGroup.pointsMulEquiv (R := k)).symm.toMonoidHom.comp
-      (zpowersMulHom Kˣ).toMonoidHom
+  inl.comp (splittingPoint hε hf K)
 
-/-- The value at a unit `u` of the homomorphism given by `f` is the image of `u` under the
-homomorphism of affine groups with coordinate map `splittingCoordinate`. -/
-theorem ofCocharacter_apply (u : Kˣ) : ofCocharacter hε σ hσ hf K u =
-    inl (BialgHom.mapDomain (splittingCoordinate hε hf)
-      ((DiagonalizableGroup.pointsMulEquiv (R := k)).symm (zpowersMulHom Kˣ u))) :=
+/-- The homomorphism `Kˣ → ^CG` given by `f` is the homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by `f`,
+followed by the inclusion. -/
+theorem ofCocharacter_apply (u : Kˣ) :
+    ofCocharacter hε σ hσ hf K u = inl (splittingPoint hε hf K u) :=
   (rfl)
 
 /-- The component in `((G × 𝔾ₘ) / μ₂)(K)` of the value at `u` of the homomorphism given by `f`. -/
 @[simp]
-theorem ofCocharacter_left (u : Kˣ) : (ofCocharacter hε σ hσ hf K u).left =
-    BialgHom.mapDomain (splittingCoordinate hε hf)
-      ((DiagonalizableGroup.pointsMulEquiv (R := k)).symm (zpowersMulHom Kˣ u)) := by
+theorem ofCocharacter_left (u : Kˣ) :
+    (ofCocharacter hε σ hσ hf K u).left = splittingPoint hε hf K u := by
   rw [ofCocharacter_apply, left_inl]
 
 /-- The homomorphism given by `f` sends `z²` to `[(f z, z)]`. -/
 @[simp]
 theorem ofCocharacter_sq (z : Kˣ) :
     ofCocharacter hε σ hσ hf K (z ^ 2) = mk hε σ hσ K (Cocharacter.pointsHom K f z, z) := by
-  rw [ofCocharacter_apply, mk_apply, mapDomain_splittingCoordinate_sq]
+  rw [ofCocharacter_apply, mk_apply, splittingPoint_sq]
 
 /-- The values of the homomorphism given by `f` have trivial image in `W`. -/
 @[simp]
@@ -192,8 +216,8 @@ theorem ofCocharacter_right (u : Kˣ) : (ofCocharacter hε σ hσ hf K u).right 
 /-- **The homomorphism given by `f` splits `d`.** -/
 @[simp]
 theorem d_ofCocharacter (u : Kˣ) : d hε σ hσ K (ofCocharacter hε σ hσ hf K u) = u := by
-  rw [d_apply, ofCocharacter_left, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-    splittingCoordinate_comp_toDiagonalizable]
+  rw [d_apply, ofCocharacter_left, splittingPoint_apply, ← MonoidHom.comp_apply,
+    ← BialgHom.mapDomain_comp, splittingCoordinate_comp_toDiagonalizable]
   simp
 
 /-- The homomorphism given by `f` is continuous. -/
@@ -210,16 +234,12 @@ variable {K} in
 theorem mapValue_ofCocharacter {K' : Type*} [CommRing K'] [Algebra k K'] (φ : K →ₐ[k] K') (u : Kˣ) :
     LGroup.mapValue _ φ (ofCocharacter hε σ hσ hf K u) =
       ofCocharacter hε σ hσ hf K' (Units.map (φ : K →* K') u) := by
-  have h : (Units.map (φ : K →* K')).comp (zpowersMulHom Kˣ u) =
-      zpowersMulHom K'ˣ (Units.map (φ : K →* K') u) := MonoidHom.ext_mint (by simp)
-  rw [ofCocharacter_apply, ofCocharacter_apply, LGroup.mapValue_inl,
-    ← BialgHom.mapDomain_mapValue_apply, pointsMulEquiv_symm_apply, pointsMulEquiv_symm_apply,
-    AlgHom.mapValue_apply, ofConv_toConv, comp_point, h]
+  rw [ofCocharacter_apply, ofCocharacter_apply, LGroup.mapValue_inl, mapValue_splittingPoint]
 
 /-- If `W` fixes the cocharacter `f`, then the homomorphism given by `f` commutes with `W`. -/
 theorem commute_inr_ofCocharacter {w : W} (hw : f.comp (σ w).asIso.hom.hom = f) (u : Kˣ) :
     Commute (inr w) (ofCocharacter hε σ hσ hf K u) := by
-  rw [ofCocharacter_apply, ← Commute.inv_left_iff, ← map_inv]
+  rw [ofCocharacter_apply, splittingPoint_apply, ← Commute.inv_left_iff, ← map_inv]
   refine commute_inr_inl ?_
   rw [CommHopfAlgCat.pointsAction_apply, map_inv, inv_inv,
     CentralPushout.mapAut_apply_asIso_hom_hom, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
@@ -258,7 +278,7 @@ theorem commute_ofCocharacter (x : CGroup hε σ hσ K) (u : Kˣ) :
   -- The point given by `u` is a specialization of the coordinate map, which is a central point.
   convert ((isCentralPoint_splittingCoordinate hε hf hf₁).commute_mapValue
     ((DiagonalizableGroup.pointsMulEquiv (R := k)).symm (zpowersMulHom Kˣ u)).ofConv x.left).symm
-  rw [BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
+  rw [splittingPoint_apply, BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
 
 /-- **The C-group is the product of the L-group and `Kˣ`** if the homomorphism `μ₂ → G` extends to a
 central cocharacter `f` that is fixed by `W`. The isomorphism sends `(x, z²)` to `x [(f z, z)]`. -/
@@ -356,6 +376,7 @@ theorem continuous_prodMulEquiv_symm :
     refine hη.congr fun x ↦ ?_
     have h := prodMulEquiv_left hε σ hσ hf K hf₁ hf₂ ((prodMulEquiv hε σ hσ hf K hf₁ hf₂).symm x)
     rw [MulEquiv.apply_symm_apply, prodMulEquiv_symm_snd, ofCocharacter_left,
+      splittingPoint_apply,
       ← pointsMulEquiv_mapDomain_toDiagonalizable_left, MulEquiv.symm_apply_apply,
       ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp] at h
     have hs : AlgHom.mapValue x.left.ofConv (toConv s.toAlgHom) = BialgHom.mapDomain s x.left := by
