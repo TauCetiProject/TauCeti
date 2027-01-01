@@ -34,6 +34,8 @@ Let `G` be an affine group over `k` with coordinate Hopf algebra `H`, and let `L
 
 ## Main results
 
+* `TauCeti.GaloisPoints.quotientMk_eq_quotientMk_iff_of_isCentralPoint`: over a commutative
+  ring, a central cocharacter is the only representative of its conjugacy class.
 * `TauCeti.GaloisPoints.smul_ofCocharacter`: the Galois action on the values of a cocharacter.
 * `TauCeti.GaloisPoints.ofCocharacter_injective`: a cocharacter is determined by its values.
 * `TauCeti.GaloisPoints.scalarConjCocharacter_smul`: the Galois action on conjugate cocharacters.
@@ -278,6 +280,16 @@ theorem smul_cocharacter_eq_self_of_isCentralPoint
     (hν : HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom)) :
     g • ν = ν := by
   rw [smul_cocharacter_def, BialgHom.conjCocharacter_eq_self_of_isCentralPoint hν]
+
+-- Keep this rewrite explicit because it requires a proof of centrality for the second argument.
+/-- A cocharacter is conjugate to a central cocharacter precisely when they are equal. -/
+theorem quotientMk_eq_quotientMk_iff_of_isCentralPoint
+    {μ : L ⊗[k] H →ₐc[L] LaurentPolynomial L}
+    (hν : HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom)) :
+    (Quotient.mk _ μ : MulAction.orbitRel.Quotient (GaloisPoints k H L) _) =
+        Quotient.mk _ ν ↔ μ = ν := by
+  rw [TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
+  simp [smul_eq_iff_eq_inv_smul, smul_cocharacter_eq_self_of_isCentralPoint _ hν]
 
 /-- A conjugate of a cocharacter is central exactly when the cocharacter is. -/
 @[simp]
