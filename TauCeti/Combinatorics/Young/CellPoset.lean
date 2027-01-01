@@ -38,13 +38,11 @@ that only involves these descents is a sum over the standard tableaux
 (`YoungDiagram.sum_descentSet_bottomUpLabel_comp`).
 
 Swapping the two coordinates of a cell is an isomorphism between the posets of cells of `μᵗ` and of
-`μ` (`YoungDiagram.transposeCellsOrderIso`). It carries the linear extension of a standard tableau
-to that of its transpose (`TauCeti.StandardYoungTableau.linearExtensionEquiv_transpose`).
+`μ` (`YoungDiagram.transposeCellsOrderIso`). Its inverse carries the linear extension of a standard
+tableau to that of its transpose (`TauCeti.StandardYoungTableau.linearExtensionEquiv_transpose`).
 
 ## Main definitions
 
-* `YoungDiagram.transposeCellsOrderIso`: swapping the coordinates, as an isomorphism from the poset
-  of cells of `μᵗ` to that of `μ`.
 * `TauCeti.BoundedSSYT.pPartitionEquiv`: bounded semistandard tableaux are P-partitions.
 * `TauCeti.StandardYoungTableau.linearExtensionEquiv`: standard tableaux are linear extensions.
 
@@ -76,22 +74,6 @@ open TauCeti Function
 namespace YoungDiagram
 
 variable {μ : YoungDiagram}
-
-/-- Swapping the two coordinates is an isomorphism from the poset of cells of the transpose `μᵗ` to
-the poset of cells of `μ`. -/
-def transposeCellsOrderIso (μ : YoungDiagram) : ↥μ.transpose.cells ≃o ↥μ.cells where
-  toEquiv := μ.transposeCellsEquiv
-  map_rel_iff' := by simp [← Subtype.coe_le_coe]
-
-@[simp]
-theorem transposeCellsOrderIso_apply (μ : YoungDiagram) (c : ↥μ.transpose.cells) :
-    μ.transposeCellsOrderIso c = ⟨(c : ℕ × ℕ).swap, mem_transpose.mp c.property⟩ := by
-  simp [transposeCellsOrderIso]
-
-@[simp]
-theorem transposeCellsOrderIso_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
-    μ.transposeCellsOrderIso.symm c = ⟨(c : ℕ × ℕ).swap, mem_transpose.mpr c.property⟩ := by
-  simp [transposeCellsOrderIso]
 
 /-- A filling of the cells that increases weakly along the rows and strictly down the columns is a
 P-partition, for a labelling that never decreases from left to right along a row. -/
