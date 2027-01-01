@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Floor.BigOperators
 public import Mathlib.RingTheory.Int.Basic
+import Mathlib.Algebra.Order.BigOperators.Expect
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.ModEq
 import Mathlib.Tactic.LinearCombination
@@ -24,6 +25,9 @@ for counting points of rational rotations, including intervals crossing an integ
 For an integer progression with step coprime to the modulus, `Int.sum_range_add_mul_ediv`
 evaluates the sum of the Euclidean quotients over one period.
 `Int.two_mul_sum_range_add_mul_ediv` gives the doubled formula without division by two.
+
+For an integer `a`, the floor of an average of numbers in `[a, a + 1]`, not all equal to `a + 1`,
+is `a` (`Int.floor_sum_div_card_eq`).
 -/
 
 public section
@@ -31,6 +35,15 @@ public section
 open Finset
 
 namespace Int
+
+/-- If finitely many numbers all lie in `[a, a + 1]` for an integer `a` and one of them is less than
+`a + 1`, then the integer part of their average is `a`. -/
+theorem floor_sum_div_card_eq {ι K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [FloorRing K] {s : Finset ι} {f : ι → K} {a : ℤ} (h : ∀ i ∈ s, (a : K) ≤ f i ∧ f i ≤ a + 1)
+    (ha : ∃ i ∈ s, f i < a + 1) : ⌊(∑ i ∈ s, f i) / #s⌋ = a := by
+  rw [Int.floor_eq_iff, ← expect_eq_sum_div_card]
+  exact ⟨le_expect (ha.imp fun _ ↦ And.left) fun i hi ↦ (h i hi).1,
+    expect_lt (fun i hi ↦ (h i hi).2) ha⟩
 
 /-- Hermite's identity for a difference of floors along a reduced rational rotation.
 The integer parts contributed by the numerator cancel between the two sums. -/

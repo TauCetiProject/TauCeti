@@ -257,7 +257,7 @@ def openHomDiffeomorph :
       ≃ₘ^∞⟮I.prod 𝓘(ℝ, F →L[ℝ] ℝ), I.prod 𝓘(ℝ, F →L[ℝ] ℝ)⟯
       TotalSpace (F →L[ℝ] ℝ) (pullbackAmbientHomBundle (I := I) (V := V) (U := U)) :=
   openPostcompDiffeomorph.trans (Bundle.Pullback.homDiffeomorph (E₁ := V)
-    (E₂ := TauCeti.DensityBundle I M) _ contMDiff_subtypeVal_continuousMap)
+    (E₂ := TauCeti.DensityBundle I M) _)
 
 /-- The dual-density diffeomorphism acts by the fibre comparison over the same base point. -/
 @[simp]

@@ -746,7 +746,7 @@ theorem integral_wedge_smul_compContinuousLinearMap_fst_add_extDeriv [Measurable
   set e := (b.prod Complex.basisOneI).reindex finSumFinEquiv
   -- The exact term vanishes: integrate by parts and use `dT = 0`.
   have hparts := e.integral_extDeriv_wedge_eq_integral_wedge_extDeriv (k := 2) (l := 1)
-    (by norm_num) hTc hη hηc
+    (by norm_num) (fun _ _ ↦ hTc.contDiffAt) hη hηc
   -- The index cast `2 + (1 + 1) = 2 + 2` is the identity.
   have e₁ : ⇑e ∘ Fin.cast (show 2 + (1 + 1) = 2 + 2 by omega) = ⇑e := rfl
   simp only [hdT, e₁, wedge_zero_left, FunLike.coe_zero, Pi.zero_apply,

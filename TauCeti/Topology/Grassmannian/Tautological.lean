@@ -56,6 +56,8 @@ continuous family of projections.
 * `TauCeti.finiteGrassmannian.TautologicalOrthogonal`: its orthogonal complement `γ⊥`.
 * `TauCeti.finiteGrassmannian.tautologicalProdOrthogonalHomeomorph`: `γ ⊕ γ⊥` is homeomorphic to
   the trivial bundle with fibre `EuclideanSpace 𝕜 (Fin N)`, linearly on each fibre.
+* `TauCeti.finiteGrassmannian.quotientProjection`: projection onto the complementary fibre,
+  inducing `TauCeti.finiteGrassmannian.quotientEquivTautologicalOrthogonal` on the quotient.
 * `TauCeti.finiteGrassmannian.frameBasis`: the basis of a fibre of `γ` given by a frame spanning
   it.
 
@@ -311,6 +313,95 @@ theorem tautologicalProdOrthogonalHomeomorph_symm_apply
       ⟨q.1, (q.1.toEuclidean.starProjection.rangeRestrict q.2,
         (1 - q.1.toEuclidean.starProjection).rangeRestrict q.2)⟩ :=
   rangeProdRangeOneSubHomeomorph_symm_apply _ _ _ _ q
+
+/-- The universal quotient map, with values in the complement bundle. It sends a
+coordinate vector to its perpendicular component. -/
+noncomputable def quotientProjection (V : finiteGrassmannian 𝕜 r N) :
+    (Fin N → 𝕜) →L[𝕜] TautologicalOrthogonal 𝕜 r N V :=
+  (1 - V.toEuclidean.starProjection).rangeRestrict.comp
+    (PiLp.continuousLinearEquiv 2 𝕜 (fun _ : Fin N ↦ 𝕜)).symm.toContinuousLinearMap
+
+@[simp] theorem coe_quotientProjection_apply (V : finiteGrassmannian 𝕜 r N)
+    (x : Fin N → 𝕜) :
+    (V.quotientProjection x).val =
+      WithLp.toLp 2 x - V.toEuclidean.starProjection (WithLp.toLp 2 x) := by
+  simp only [quotientProjection, ContinuousLinearMap.comp_apply, ContinuousLinearMap.rangeRestrict,
+    ContinuousLinearMap.coe_codRestrict_apply, ContinuousLinearEquiv.coe_coe,
+    PiLp.coe_symm_continuousLinearEquiv]
+  simp
+
+/-- The universal quotient is continuous on the total space of the trivial bundle. -/
+@[fun_prop] theorem continuous_quotientProjection :
+    Continuous fun p : finiteGrassmannian 𝕜 r N × (Fin N → 𝕜) ↦
+      TotalSpace.mk' (Fin (N - r) → 𝕜) p.1 (p.1.quotientProjection p.2) := by
+  apply (isEmbedding_totalSpace_range _ _).continuous_iff.mpr
+  simp only [Function.comp_def, coe_quotientProjection_apply]
+  have hx : Continuous fun p : finiteGrassmannian 𝕜 r N × (Fin N → 𝕜) ↦ WithLp.toLp 2 p.2 :=
+    (PiLp.continuous_toLp 2 _).comp continuous_snd
+  exact continuous_fst.prodMk (hx.sub
+    ((continuous_starProjection_toEuclidean.comp continuous_fst).clm_apply hx))
+
+/-- The kernel of the quotient projection is exactly the original coordinate plane. -/
+@[simp] theorem ker_quotientProjection (V : finiteGrassmannian 𝕜 r N) :
+    V.quotientProjection.ker = V.val := by
+  ext x
+  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, Subtype.ext_iff,
+    coe_quotientProjection_apply, Submodule.coe_zero, sub_eq_zero]
+  rw [eq_comm, Submodule.starProjection_eq_self_iff]
+  simp
+
+/-- The quotient projection fixes vectors already in the complementary fibre. -/
+@[simp] theorem quotientProjection_ofLp (V : finiteGrassmannian 𝕜 r N)
+    (x : TautologicalOrthogonal 𝕜 r N V) :
+    V.quotientProjection (WithLp.ofLp x.val) = x := by
+  apply Subtype.ext
+  rw [coe_quotientProjection_apply, WithLp.toLp_ofLp, ← Submodule.starProjection_orthogonal_val,
+    Submodule.starProjection_eq_self_iff]
+  rw [← range_one_sub_starProjection_toEuclidean]
+  exact x.property
+
+/-- Every complementary vector represents a quotient class. -/
+theorem quotientProjection_surjective (V : finiteGrassmannian 𝕜 r N) :
+    Function.Surjective V.quotientProjection :=
+  fun x ↦ ⟨WithLp.ofLp x.val, V.quotientProjection_ofLp x⟩
+
+/-- The coordinate quotient by the plane is canonically isomorphic to the complementary
+bundle fibre. This equivalence uses the quotient of the coordinate space with its sup norm,
+so it need not be isometric. -/
+noncomputable def quotientEquivTautologicalOrthogonal (V : finiteGrassmannian 𝕜 r N) :
+    ((Fin N → 𝕜) ⧸ V.val) ≃L[𝕜] TautologicalOrthogonal 𝕜 r N V :=
+  letI : IsClosed (V.val : Set (Fin N → 𝕜)) := V.val.isClosed_of_finiteDimensional
+  ((Submodule.quotEquivOfEq _ _ V.ker_quotientProjection.symm).trans
+    (V.quotientProjection.toLinearMap.quotKerEquivOfSurjective
+      V.quotientProjection_surjective)).toContinuousLinearEquiv
+
+@[simp] theorem quotientEquivTautologicalOrthogonal_mk (V : finiteGrassmannian 𝕜 r N)
+    (x : Fin N → 𝕜) :
+    V.quotientEquivTautologicalOrthogonal (Submodule.Quotient.mk x) =
+      V.quotientProjection x := by
+  unfold quotientEquivTautologicalOrthogonal
+  simp only [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk,
+    ContinuousLinearMap.coe_coe]
+
+@[simp] theorem quotientEquivTautologicalOrthogonal_symm_apply (V : finiteGrassmannian 𝕜 r N)
+    (x : TautologicalOrthogonal 𝕜 r N V) :
+    V.quotientEquivTautologicalOrthogonal.symm x = Submodule.Quotient.mk (WithLp.ofLp x.val) := by
+  apply V.quotientEquivTautologicalOrthogonal.injective
+  simp
+
+/-- The topology on the complementary bundle is the quotient topology from the trivial
+bundle. Thus maps out of the universal quotient can be tested on coordinate representatives. -/
+theorem isQuotientMap_quotientProjection :
+    Topology.IsQuotientMap fun p : finiteGrassmannian 𝕜 r N × (Fin N → 𝕜) ↦
+      TotalSpace.mk' (Fin (N - r) → 𝕜) p.1 (p.1.quotientProjection p.2) := by
+  have hc := (isEmbedding_totalSpace_range (Fin (N - r) → 𝕜)
+    (fun V : finiteGrassmannian 𝕜 r N ↦ 1 - V.toEuclidean.starProjection)).continuous
+  refine Topology.IsQuotientMap.of_inverse
+    ((continuous_fst.comp hc).prodMk ((PiLp.continuous_ofLp 2 _).comp (continuous_snd.comp hc)))
+    continuous_quotientProjection ?_
+  rintro ⟨V, x⟩
+  simp [Function.comp_def]
 
 /-- A frame `f` spanning `V` is a basis of the fibre of the tautological bundle over `V`. The
 point `V` is a parameter, with a proof `hV` that `f` spans it, so that frames with the same

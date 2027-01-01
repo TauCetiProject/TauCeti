@@ -52,6 +52,7 @@ Dixmier 1963, Lemme 3, p. 226:
 ## Main results
 
 * `TauCeti.IsTrace.domain_eq_span_star_mul`: `𝔪_τ = span{y⋆x : x, y ∈ 𝔫_τ}`.
+* `TauCeti.map_mem_domain`: a star homomorphism `φ` maps `𝔪_{τ ∘ φ}` into `𝔪_τ`.
 * `TauCeti.IsTrace.mem_domain_iff`: the elements of `𝔪_τ` are the `(p - q) + i (r - s)` with
   `p, q, r, s ∈ 𝔪_τ⁺`.
 * `TauCeti.IsTrace.mul_mem_domain_left`, `TauCeti.IsTrace.mul_mem_domain_right`,
@@ -101,6 +102,16 @@ omit [StarOrderedRing B] in
 /-- The finite part `𝔪_τ⁺` lies in the domain `𝔪_τ`. -/
 theorem finitePart_subset_domain : finitePart τ ⊆ domain τ :=
   Submodule.subset_span
+
+open scoped _root_.CStarAlgebra in
+/-- A star homomorphism `φ` maps the domain of the pullback `τ ∘ φ` into the domain of `τ`. -/
+theorem map_mem_domain {A F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
+    (φ : F) {x : A} (hx : x ∈ domain (τ ∘ φ)) : φ x ∈ domain τ := by
+  have hle : domain (τ ∘ φ) ≤ (domain τ).comap (φ : A →ₗ[ℂ] B) :=
+    Submodule.span_le.2 fun y hy ↦ finitePart_subset_domain <|
+      mem_finitePart.2 ⟨map_nonneg φ (mem_finitePart.1 hy).1, (mem_finitePart.1 hy).2⟩
+  exact hle hx
 
 namespace IsTrace
 

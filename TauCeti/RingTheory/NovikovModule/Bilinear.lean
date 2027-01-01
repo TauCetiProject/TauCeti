@@ -269,6 +269,22 @@ private theorem kernelProduct_apply_val_eq_finsum_right (a : NovikovModule R F�
       ring
   · linarith [hn _ _ _ h]
 
+/-- A coefficient of the product of a completed combination with a generator of the second input. -/
+theorem kernelProduct_ofFinsupp_single_right_val (a : NovikovModule R F₁) (p₂ : S₂) (p₀ : S₀) :
+    (kernelProduct hn hfin a (ofFinsupp F₂ (Finsupp.single p₂ 1))).val p₀ =
+      ∑ᶠ p₁, a.val p₁ * n p₁ p₂ p₀ := by
+  rw [kernelProduct_apply_val_eq_finsum_right, finsum_eq_single _ p₂ fun q hq => by
+    simp [Finsupp.single_eq_of_ne hq]]
+  simp
+
+/-- A coefficient of the product of a generator of the first input with a completed combination. -/
+theorem kernelProduct_ofFinsupp_single_left_val (p₁ : S₁) (b : NovikovModule R F₂) (p₀ : S₀) :
+    (kernelProduct hn hfin (ofFinsupp F₁ (Finsupp.single p₁ 1)) b).val p₀ =
+      ∑ᶠ p₂, b.val p₂ * n p₁ p₂ p₀ := by
+  rw [kernelProduct_apply_val_eq_finsum_left, finsum_eq_single _ p₁ fun q hq => by
+    simp [Finsupp.single_eq_of_ne hq]]
+  simp
+
 /-- The product shifts potential cutoffs by the constant of the potential bound: if `a` vanishes
 above `D₁` and `b` vanishes above `D₂`, then their product vanishes above `D₁ + D₂ + C`. -/
 theorem kernelProduct_apply_val_eq_zero {a : NovikovModule R F₁} {b : NovikovModule R F₂}

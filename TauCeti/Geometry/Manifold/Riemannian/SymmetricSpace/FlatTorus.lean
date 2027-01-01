@@ -20,7 +20,7 @@ a lattice, `E / L` is a flat torus.
 
 ## Main results
 
-* `Submodule.exists_isSymmetryAt_flatQuotientMk`: the symmetry of `E / L` at the class of `p` is
+* `Submodule.exists_isSymmetryAt_flatQuotient_mk`: the symmetry of `E / L` at the class of `p` is
   the descended point reflection.
 * `Submodule.isRiemannianSymmetricSpace_flatQuotient`: the flat quotient `E / L` is a Riemannian
   symmetric space.
@@ -44,17 +44,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **The point reflection `x ↦ 2 p - x` descends to a symmetry of the flat quotient `E / L`** at
 the class of `p`. -/
-theorem exists_isSymmetryAt_flatQuotientMk (p : E) :
-    ∃ Ψ : Isom 𝓘(ℝ, E) (FlatQuotient L), Ψ.IsSymmetryAt (L.flatQuotientMk p) ∧
-      ∀ x, Ψ (L.flatQuotientMk x) = L.flatQuotientMk ((2 : ℝ) • p - x) := by
+theorem exists_isSymmetryAt_flatQuotient_mk (p : E) :
+    ∃ Ψ : Isom 𝓘(ℝ, E) (FlatQuotient L), Ψ.IsSymmetryAt (EuclideanAddOrbitSpace.mk L E p) ∧
+      ∀ x, Ψ (EuclideanAddOrbitSpace.mk L E x) =
+        EuclideanAddOrbitSpace.mk L E ((2 : ℝ) • p - x) := by
   have hrefl (x : E) :
       (AffineIsometryEquiv.pointReflection ℝ p).toRiemannianIsometry x = (2 : ℝ) • p - x := by
     simp only [AffineIsometryEquiv.coe_toRiemannianIsometry,
       AffineIsometryEquiv.pointReflection_apply, vsub_eq_sub, vadd_eq_add]
     module
   obtain ⟨Ψ, hΨ, h⟩ := (isSymmetryAt_pointReflection p).exists_descend
-    L.flatQuotientMk_surjective L.isLocalRiemannianIsometry_flatQuotientMk fun x y hxy ↦ by
-      rw [flatQuotientMk_eq_flatQuotientMk_iff] at hxy ⊢
+    (EuclideanAddOrbitSpace.mk_surjective L)
+    (EuclideanAddOrbitSpace.isLocalRiemannianIsometry_mk L) fun x y hxy ↦ by
+      rw [EuclideanAddOrbitSpace.mk_eq_mk_iff, mem_orbit_iff_sub_mem] at hxy ⊢
       rw [hrefl, hrefl, sub_sub_sub_cancel_left, ← neg_sub]
       exact L.neg_mem hxy
   exact ⟨Ψ, hΨ, fun x ↦ (congrFun h x).trans (congrArg _ (hrefl x))⟩
@@ -63,8 +65,8 @@ theorem exists_isSymmetryAt_flatQuotientMk (p : E) :
 the flat metric. If the subgroup is a lattice, the quotient is a flat torus. -/
 instance isRiemannianSymmetricSpace_flatQuotient :
     IsRiemannianSymmetricSpace 𝓘(ℝ, E) (FlatQuotient L) where
-  exists_isSymmetryAt := L.flatQuotientMk_surjective.forall.2 fun p ↦
-    let ⟨Ψ, hΨ, _⟩ := L.exists_isSymmetryAt_flatQuotientMk p
+  exists_isSymmetryAt := (EuclideanAddOrbitSpace.mk_surjective L).forall.2 fun p ↦
+    let ⟨Ψ, hΨ, _⟩ := L.exists_isSymmetryAt_flatQuotient_mk p
     ⟨Ψ, hΨ⟩
 
 end Submodule

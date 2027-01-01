@@ -9,8 +9,10 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.Algebra.TensorProduct.Module
+public import TauCeti.LinearAlgebra.Eigenspace.Action
 public import TauCeti.RingTheory.Idempotents.Module
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.Discriminant.OfIntegralBasis
 
 /-!
@@ -45,12 +47,20 @@ factor `M`, `(M ⊗[R] N)(σ)` is the image of `M(σ) ⊗[R] N`.
 * `TauCeti.NumberField.embeddingEigenspace L K R M σ`: the submodule `M(σ)` of `m` with
   `ℓ • m = σ(ℓ) • m` for all `ℓ : 𝓞 L`.
 
+For an action given as a ring homomorphism `ρ : 𝓞 L →+* Module.End K V` on a vector space `V` over
+`K`, the eigenspace `V(σ)` is `RingHom.actionEigenspace ρ χ`, where `χ : 𝓞 L →+* K` is the
+restriction `σ.comp (algebraMap (𝓞 L) L)` of `σ`.
+
 ## Main results
 
 * `TauCeti.NumberField.embeddingSplitting_bijective`: the splitting is bijective.
 * `TauCeti.NumberField.completeOrthogonalIdempotents_embeddingIdempotent`: the preimages of the
   coordinate idempotents form a complete orthogonal family.
+* `TauCeti.NumberField.mul_embeddingIdempotent`: `t * e_σ = σ(t) • e_σ` for the idempotent `e_σ`
+  at `σ` and `t` in `R ⊗[ℤ] 𝓞 L`.
+* `RingHom.actionEigenspace_toModuleEnd`: the two definitions of the eigenspace agree.
 * `TauCeti.NumberField.isInternal_embeddingEigenspace`: `M = ⨁_σ M(σ)`.
+* `RingHom.isInternal_actionEigenspace`: `V = ⨁_σ V(σ)`, for an action on a vector space over `K`.
 * `TauCeti.NumberField.embeddingEigenspace_le_comap`: an `R`-linear map commuting with the
   `𝓞 L`-actions sends `M(σ)` into `N(σ)`.
 * `TauCeti.NumberField.embeddingEigenspace_tensorProduct`: for an `R`-module `N`, with `𝓞 L`
@@ -82,6 +92,11 @@ noncomputable def embeddingRingHom (σ : L →+* K) : 𝓞 L →+* R :=
 theorem embeddingRingHom_apply (σ : L →+* K) (ℓ : 𝓞 L) :
     embeddingRingHom L K R σ ℓ = algebraMap (𝓞 K) R (RingOfIntegers.mapRingHom σ ℓ) :=
   (rfl)
+
+/-- For `R = K`, the ring map induced by `σ` is the restriction of `σ` to `𝓞 L`. -/
+theorem embeddingRingHom_self_apply (σ : L →+* K) (ℓ : 𝓞 L) :
+    embeddingRingHom L K K σ ℓ = σ (ℓ : L) :=
+  (embeddingRingHom_apply L K K σ ℓ).trans (RingOfIntegers.mapRingHom_apply σ ℓ)
 
 /-- Evaluation at an embedding `σ : L →+* K`: the `R`-algebra map `R ⊗[ℤ] 𝓞 L →ₐ[R] R` sending
 `r ⊗ ℓ` to `r σ(ℓ)`. -/
@@ -141,6 +156,30 @@ theorem tensorToModuleEnd_apply_of_mem_embeddingEigenspace {σ : L →+* K} {m :
   | add s t hs ht => rw [map_add, LinearMap.add_apply, hs, ht, map_add, add_smul]
 
 end Eigenspace
+
+end TauCeti.NumberField
+
+namespace RingHom
+
+open TauCeti.NumberField
+
+variable {L K V : Type*} [Field L] [Field K] [AddCommGroup V] [Module K V]
+
+/-- For an `𝓞 L`-module structure on `V` that commutes with the scalars of `K`, the eigenspace at
+the restriction of `σ` to `𝓞 L` is `TauCeti.NumberField.embeddingEigenspace`. -/
+theorem actionEigenspace_toModuleEnd [Module (𝓞 L) V] [SMulCommClass (𝓞 L) K V] (σ : L →+* K) :
+    (Module.toModuleEnd K (S := 𝓞 L) V).actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) =
+      embeddingEigenspace L K K V σ := by
+  ext v
+  simp only [mem_actionEigenspace, mem_embeddingEigenspace, embeddingRingHom_self_apply,
+    Module.toModuleEnd_apply, DistribSMul.toLinearMap_apply, RingHom.comp_apply,
+    RingOfIntegers.coe_eq_algebraMap]
+
+end RingHom
+
+namespace TauCeti.NumberField
+
+variable (L K : Type*) [Field L] [Field K] (R : Type*) [CommRing R] [Algebra (𝓞 K) R]
 
 section Bijective
 
@@ -233,15 +272,20 @@ theorem completeOrthogonalIdempotents_embeddingIdempotent :
   simp only [Function.comp_apply, embeddingIdempotent]
   congr!
 
+/-- In `R ⊗[ℤ] 𝓞 L`, every element `t` acts on the idempotent at `σ` as its evaluation at `σ`. -/
+theorem mul_embeddingIdempotent (σ : L →+* K) (t : R ⊗[ℤ] 𝓞 L) :
+    t * embeddingIdempotent hK hd σ =
+      embeddingEval L K R σ t • embeddingIdempotent hK hd σ := by
+  classical
+  simpa only [embeddingSplittingEquiv_symm_single, embeddingSplittingEquiv_apply,
+    embeddingSplitting_apply, ← Algebra.smul_def] using
+    (embeddingSplittingEquiv hK hd).mul_symm_single_one σ t
+
 /-- In `R ⊗[ℤ] 𝓞 L`, an element `1 ⊗ ℓ` acts on the idempotent at `σ` as the scalar `σ(ℓ)`. -/
 theorem one_tmul_mul_embeddingIdempotent (σ : L →+* K) (ℓ : 𝓞 L) :
     (1 ⊗ₜ ℓ) * embeddingIdempotent hK hd σ =
       algebraMap R _ (embeddingRingHom L K R σ ℓ) * embeddingIdempotent hK hd σ := by
-  classical
-  simpa only [embeddingSplittingEquiv_symm_single, embeddingSplittingEquiv_apply,
-    embeddingSplitting_apply,
-    embeddingEval_tmul, one_mul] using
-    (embeddingSplittingEquiv hK hd).mul_symm_single_one σ (1 ⊗ₜ[ℤ] ℓ)
+  rw [← Algebra.smul_def, mul_embeddingIdempotent, embeddingEval_tmul, one_mul]
 
 variable {M : Type*} [AddCommMonoid M] [Module R M] [Module (𝓞 L) M] [SMulCommClass (𝓞 L) R M]
 
@@ -304,3 +348,20 @@ theorem embeddingEigenspace_tensorProduct [SMulCommClass R (𝓞 L) M]
 end Bijective
 
 end TauCeti.NumberField
+
+/-- **The eigenspace decomposition** `V = ⨁_σ V(σ)` for an action `ρ` of `𝓞 L` on a vector space `V`
+over a field `K` of characteristic zero that receives all `[L : ℚ]` embeddings of `L`. -/
+theorem RingHom.isInternal_actionEigenspace {L K V : Type*} [Field L] [NumberField L] [Field K]
+    [CharZero K] [AddCommGroup V] [Module K V] [DecidableEq (L →+* K)]
+    (ρ : 𝓞 L →+* Module.End K V) (hK : Fintype.card (L →+* K) = finrank ℚ L) :
+    DirectSum.IsInternal fun σ : L →+* K ↦
+      ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) := by
+  let _ := Module.compHom V ρ
+  have : SMulCommClass (𝓞 L) K V := SMul.comp.smulCommClass ρ
+  -- `ρ` is the ring homomorphism of the module structure that it defines.
+  have hρ : Module.toModuleEnd K (S := 𝓞 L) V = ρ := RingHom.ext fun _ ↦ LinearMap.ext fun _ ↦ rfl
+  have h : (fun σ : L →+* K ↦ ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L))) =
+      TauCeti.NumberField.embeddingEigenspace L K K V :=
+    funext fun σ ↦ by rw [← RingHom.actionEigenspace_toModuleEnd, hρ]
+  rw [h]
+  exact TauCeti.NumberField.isInternal_embeddingEigenspace hK (isUnit_cast_discr L K)

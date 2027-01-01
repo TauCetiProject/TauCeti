@@ -34,6 +34,8 @@ operator; for bounded Lipschitz domains it is
 
 ## Main declarations
 
+In both, `Ω` is bounded and `1 ≤ p < ∞`.
+
 * `TauCeti.W1p0.isCompactOperator_valueL`: Rellich--Kondrachov for `W^{1,p}_0(Ω)`.
 * `TauCeti.W1p.exists_tendsto_value_subseq_of_sub_mem_w1p0Submodule`: a bounded sequence of
   `W^{1,p}_0(Ω)`, shifted by a convergent sequence of `W^{1,p}(Ω)`, has values with a subsequence
@@ -42,7 +44,8 @@ operator; for bounded Lipschitz domains it is
 ## References
 
 H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*,
-Corollary 9.16; L. C. Evans, *Partial Differential Equations*, Section 5.7.  The compactness
+Theorem 9.16 (p. 285), for `W^{1,p}(Ω)` with `Ω` of class `C¹`, and Remark 20 (p. 290), for
+`W^{1,p}_0(Ω)`; L. C. Evans, *Partial Differential Equations*, Section 5.7.  The compactness
 criterion used here is the Kolmogorov--Riesz form proved in
 `TauCeti/MeasureTheory/Function/Lp/FrechetKolmogorov.lean`.
 -/

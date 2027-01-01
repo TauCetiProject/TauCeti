@@ -17,12 +17,14 @@ The closed sector `|ph z| ≤ π/4` (with `0`) is `{z | |Im z| ≤ Re z}`, and t
 `|ph z| < π/4` is `{z | |Im z| < Re z}`. The principal square root maps the closed and the open
 right half-plane onto them. This is the range on which a Gaussian `e^{−z²t²}` stays bounded,
 respectively decays, as `t → ∞`. On the right half-plane the principal square root is also
-compatible with products and quotients.
+compatible with products and quotients. For arbitrary `z`, principal powers of `√z / s` split
+when `arg s ∈ (-π/2, π/2]`.
 
 ## Main results
 
 * `Complex.abs_im_sqrt_le_re_iff`, `Complex.abs_im_sqrt_lt_re_iff`: `√w` lies in the closed
   (open) sector exactly when `w` lies in the closed (open) right half-plane.
+* `Complex.sqrt_div_cpow`: `(√z / s) ^ e = z ^ (e / 2) s ^ (-e)` for `arg s ∈ (-π/2, π/2]`.
 * `Complex.sqrt_mul_of_re_pos`: `√(zw) = √z √w` for `Re z > 0` and `Re w > 0`.
 * `Complex.sqrt_div_of_re_nonneg_of_re_pos`: `√(z/w) = √z/√w` for `Re z ≥ 0` and `Re w > 0`.
 * `Complex.sqrt_sq_add_sq_div_re_pos`, `Complex.sqrt_one_add_div_sq`: for `|Im w| < Re z`, the
@@ -56,6 +58,16 @@ theorem sqrt_mul_of_re_pos (hz : 0 < z.re) (hw : 0 < w.re) : sqrt (z * w) = sqrt
 theorem sqrt_div_of_re_nonneg_of_re_pos (hz : 0 ≤ z.re) (hw : 0 < w.re) :
     sqrt (z / w) = sqrt z / sqrt w := by
   simpa only [Complex.sqrt] using TauCeti.div_cpow_of_re_nonneg_of_re_pos hz hw 2⁻¹
+
+open scoped Real in
+/-- For `arg s ∈ (-π/2, π/2]`, we have `(√z / s) ^ e = z ^ (e / 2) s ^ (-e)` for all `z` and `e`. -/
+theorem sqrt_div_cpow (z : ℂ) {s : ℂ} (hs : arg s ∈ Set.Ioc (-(π / 2)) (π / 2))
+    (e : ℂ) : (sqrt z / s) ^ e = z ^ (e / 2) * s ^ (-e) := by
+  have harg : arg (sqrt z) = arg z / 2 := by rw [← log_im, log_sqrt, div_ofNat_im, log_im]
+  have hmem : arg (sqrt z) - arg s ∈ Set.Ioc (-π) π := by
+    rw [harg]
+    constructor <;> linarith [neg_pi_lt_arg z, arg_le_pi z, hs.1, hs.2]
+  rw [TauCeti.div_cpow_of_arg_sub_arg_mem hmem, sqrt_cpow, cpow_neg, div_eq_mul_inv]
 
 /-- For `|Im w| < Re z`, the quotient `√(z² + w²) / z` has positive real part. -/
 theorem sqrt_sq_add_sq_div_re_pos (h : |w.im| < z.re) : 0 < (sqrt (z ^ 2 + w ^ 2) / z).re := by

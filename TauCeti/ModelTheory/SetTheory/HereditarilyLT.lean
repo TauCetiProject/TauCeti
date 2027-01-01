@@ -40,8 +40,12 @@ in `H_ κ`, and establishes Replacement for regular `κ`, using the criteria of
   `H_ κ`.
 * `ZFSet.hereditarilyLT_model_zfc_iff`: for regular `κ`, `H_ κ ⊨ Theory.zfc` exactly when `κ` is
   inaccessible.
-* `ZFSet.exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc`: for infinite `κ`, every member of
-  `H_ κ` is in bijection in `H_ κ` with an ordinal below `κ.ord`.
+* `ZFSet.exists_mem_hereditarilyLT_isInjFunc_iff`,
+  `ZFSet.exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_iff`,
+  `ZFSet.exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_toZFSet_ord_card`,
+  `ZFSet.exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc`: for infinite `κ`, existence of
+  injections and bijections in `H_ κ`, and every member of `H_ κ` is in bijection in `H_ κ` with
+  `(card x).ord` (hence an ordinal below `κ.ord`).
 
 ## References
 
@@ -159,16 +163,39 @@ theorem hereditarilyLT_model_zfc_iff (hκ : κ.IsRegular) :
     true_and, and_true, hκ.pos, hκ.aleph0_le, or_true, isInaccessible_def, hκ, implies_true]
   exact and_comm
 
+/-- For an infinite cardinal `κ` and members `x, y ∈ H_ κ`, an injection from `x` into `y`
+belongs to `H_ κ` exactly when `card x ≤ card y`. -/
+theorem exists_mem_hereditarilyLT_isInjFunc_iff (hκ : ℵ₀ ≤ κ) {x y : ZFSet.{u}}
+    (hx : x ∈ H_ κ) (hy : y ∈ H_ κ) :
+    (∃ f ∈ H_ κ, IsInjFunc x y f) ↔ card x ≤ card y := by
+  refine ⟨fun ⟨_, _, hf⟩ ↦ hf.card_le, fun h ↦ ?_⟩
+  obtain ⟨f, hf⟩ := exists_isInjFunc_iff_card_le.2 h
+  exact ⟨f, hf.isFunc.mem_hereditarilyLT hκ hx hy, hf⟩
+
+/-- For an infinite cardinal `κ` and members `x, y ∈ H_ κ`, a bijection from `x` onto `y` belongs
+to `H_ κ` exactly when `card x = card y`. -/
+theorem exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_iff (hκ : ℵ₀ ≤ κ) {x y : ZFSet.{u}}
+    (hx : x ∈ H_ κ) (hy : y ∈ H_ κ) :
+    (∃ f ∈ H_ κ, IsInjFunc x y f ∧ IsSurjFunc x y f) ↔ card x = card y := by
+  refine ⟨fun ⟨_, _, hfi, hfs⟩ ↦ le_antisymm hfi.card_le hfs.card_le, fun h ↦ ?_⟩
+  obtain ⟨f, hfi, hfs⟩ := exists_isInjFunc_and_isSurjFunc_iff_card_eq.2 h
+  exact ⟨f, hfi.isFunc.mem_hereditarilyLT hκ hx hy, hfi, hfs⟩
+
+/-- For an infinite cardinal `κ`, every member `x` of `H_ κ` is in bijection, via a graph lying
+in `H_ κ`, with the von Neumann ordinal `(card x).ord.toZFSet`. -/
+theorem exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_toZFSet_ord_card (hκ : ℵ₀ ≤ κ)
+    {x : ZFSet.{u}} (hx : x ∈ H_ κ) : ∃ f ∈ H_ κ,
+      IsInjFunc (card x).ord.toZFSet x f ∧ IsSurjFunc (card x).ord.toZFSet x f :=
+  (exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_iff hκ
+    (toZFSet_mem_hereditarilyLT_iff.2 (ord_lt_ord.2 (card_lt_of_mem_hereditarilyLT hx))) hx).2
+    (by rw [Ordinal.card_toZFSet, card_ord])
+
 /-- For an infinite cardinal `κ`, every member `x` of `H_ κ` is in bijection, via a graph lying in
 `H_ κ`, with a von Neumann ordinal below `κ.ord`. -/
 theorem exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc (hκ : ℵ₀ ≤ κ) {x : ZFSet.{u}}
     (hx : x ∈ H_ κ) : ∃ α < κ.ord, ∃ f ∈ H_ κ,
-      IsInjFunc α.toZFSet x f ∧ IsSurjFunc α.toZFSet x f := by
-  let α : Ordinal.{u} := (card x).ord
-  have hα : α < κ.ord := ord_lt_ord.2 (card_lt_of_mem_hereditarilyLT hx)
-  obtain ⟨f, hfi, hfs⟩ := exists_isInjFunc_and_isSurjFunc_iff_card_eq.2
-    (by rw [Ordinal.card_toZFSet, card_ord] : card α.toZFSet = card x)
-  exact ⟨α, hα, f, mem_hereditarilyLT_of_subset hfi.isFunc.1
-    (prod_mem_hereditarilyLT hκ (toZFSet_mem_hereditarilyLT_iff.2 hα) hx), hfi, hfs⟩
+      IsInjFunc α.toZFSet x f ∧ IsSurjFunc α.toZFSet x f :=
+  ⟨(card x).ord, ord_lt_ord.2 (card_lt_of_mem_hereditarilyLT hx),
+    exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_toZFSet_ord_card hκ hx⟩
 
 end ZFSet

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.PolynomialIdentity.GrassmannMatrix
 public import TauCeti.RingTheory.PolynomialIdentity.StandardPolynomial
 import TauCeti.Data.Matrix.ListProd
 import TauCeti.RingTheory.PolynomialIdentity.AmitsurLevitzki
@@ -44,6 +45,9 @@ which a nonzero polynomial in commuting variables can vanish at every point.
   the `n × n` matrices over a nontrivial algebra, then `2n ≤ m`.
 * `TauCeti.isPolynomialIdentity_standardPolynomial_iff`: over a nontrivial commutative algebra,
   `S_m` is an identity of the `n × n` matrices if and only if `2n ≤ m`.
+* `TauCeti.forall_grassmannMatrix_pow_eq_zero_iff`: over a nontrivial commutative ring, the `k`-th
+  power of the Grassmann matrix of every family of `m` matrices of size `n × n` vanishes if and only
+  if `2n ≤ k` or `m < k`.
 
 ## References
 
@@ -146,5 +150,20 @@ theorem isPolynomialIdentity_standardPolynomial_iff {C : Type*} [CommRing C] [Al
     (standardPolynomial R m).IsPolynomialIdentity (Matrix n n C) ↔ 2 * Fintype.card n ≤ m :=
   ⟨two_mul_card_le_of_isPolynomialIdentity_standardPolynomial,
     isPolynomialIdentity_standardPolynomial_of_two_mul_le⟩
+
+/-- **Which powers of Grassmann matrices vanish.** Over a nontrivial commutative ring, the `k`-th
+power of the Grassmann matrix of every family of `m` matrices of size `n × n` is zero if and only if
+`k ≥ 2n` or `k > m`. For `m ≥ 2n - 1`, the largest nilpotency index is therefore `2n`. -/
+theorem forall_grassmannMatrix_pow_eq_zero_iff {C : Type*} [CommRing C] [Nontrivial C] {k : ℕ} :
+    (∀ x : Fin m → Matrix n n C, grassmannMatrix x ^ k = 0) ↔
+      2 * Fintype.card n ≤ k ∨ m < k := by
+  refine ⟨fun h => or_iff_not_imp_right.2 fun hk => ?_, fun h x => h.elim
+    (grassmannMatrix_pow_eq_zero_of_two_mul_le x) (grassmannMatrix_pow_eq_zero_of_lt x)⟩
+  -- Extend a family of `k` matrices to `m ≥ k` matrices, and restrict to the first `k` of them.
+  refine two_mul_card_le_of_isPolynomialIdentity_standardPolynomial (R := C) (A := C)
+    (FreeAlgebra.isPolynomialIdentity_iff.2 fun y => ?_)
+  let f : Fin k ↪o Fin m := Fin.castLEOrderEmb (not_lt.1 hk)
+  simpa [Function.extend_comp f.injective] using
+    (grassmannMatrix_pow_eq_zero_iff _ k).1 (h (Function.extend f y 0)) f
 
 end TauCeti

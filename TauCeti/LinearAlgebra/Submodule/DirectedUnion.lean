@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.UnionLift
 public import Mathlib.Algebra.Module.Submodule.LinearMap
 public import Mathlib.LinearAlgebra.Span.Defs
+import TauCeti.Algebra.Module.Submodule.LinearMap.Basic
 
 /-!
 # Linear maps out of directed unions of submodules
@@ -23,6 +24,8 @@ be nonempty: over an empty index type the supremum is `⊥`, and the glued map i
 
 ## Main declarations
 
+* `Submodule.eq_comp_inclusion_of_forall_le`: over a directed preorder, maps on a monotone family
+  which are compatible along `i ≤ j` are compatible along every inclusion between members.
 * `Submodule.iSupLift`: glue compatible semilinear maps on a directed family of submodules.
 * `Submodule.iSupLift_inclusion` and `Submodule.iSupLift_of_mem`: pointwise
   evaluation rules for the glued map.
@@ -39,6 +42,16 @@ namespace Submodule
 variable {R R₂ M P ι : Type*}
 variable [Semiring R] [Semiring R₂] {σ : R →+* R₂}
 variable [AddCommMonoid M] [Module R M] [AddCommMonoid P] [Module R₂ P]
+
+/-- Let `K` be a monotone family of submodules over a directed preorder, and let `f i` be semilinear
+maps on `K i` which are compatible with the inclusions `K i ≤ K j` for `i ≤ j`. Then they are
+compatible with every inclusion between members of the family, as `Submodule.iSupLift` requires. -/
+theorem eq_comp_inclusion_of_forall_le [Preorder ι] [IsDirectedOrder ι] {K : ι → Submodule R M}
+    (hK : Monotone K) {f : ∀ i, K i →ₛₗ[σ] P}
+    (hf : ∀ (i j : ι) (h : i ≤ j), (f j).comp (inclusion (hK h)) = f i) (i j : ι)
+    (hij : K i ≤ K j) : f i = (f j).comp (inclusion hij) := by
+  obtain ⟨l, hil, hjl⟩ := exists_ge_ge i j
+  rw [← hf i l hil, ← hf j l hjl, LinearMap.comp_assoc, inclusion_comp_inclusion]
 
 /-- The glued map on the whole directed supremum, for a nonempty index type. -/
 private noncomputable def iSupLiftAux [Nonempty ι] (K : ι → Submodule R M)
