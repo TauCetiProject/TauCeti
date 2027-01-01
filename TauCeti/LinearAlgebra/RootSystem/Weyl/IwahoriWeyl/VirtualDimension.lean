@@ -158,11 +158,9 @@ theorem virtualDimension_of_mem_corootKer
       (b.iwahoriWeylLength w + (inversions P b (b.finiteFactor σ w)).ncard - P.defect σ v) / 2 := by
   have h : (P.baseChange ℚ).toLinearMap (twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
       (b.dominantNewtonPoint φ v) = 0 := by
-    have hroot (i : ι) : (P.flip.baseChange ℚ).coroot' i = (P.baseChange ℚ).root' i := by
-      ext y
-      simp [root']
     rw [twoWeylVector_def, map_sum, LinearMap.sum_apply]
-    exact Finset.sum_eq_zero fun i _ ↦ by rw [← root', ← hroot, mem_corootKer.mp hv i]
+    exact Finset.sum_eq_zero fun i _ ↦ by
+      rw [← root', ← coroot'_flip_baseChange, mem_corootKer.mp hv i]
   rw [virtualDimension_eq_twoWeylVector, h, sub_zero]
 
 /-- `d_w(1) = (ℓ(w) + ℓ(η_σ(w))) / 2`. -/

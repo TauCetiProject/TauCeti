@@ -57,7 +57,9 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
   normalize the affine Weyl group.
 * `RootPairing.conjExtendedAffineWeylGroup_apply_zero`,
   `RootPairing.coe_conjExtendedAffineWeylGroup_of_eq_constVAdd`: an automorphism `g` acts on
-  translation parts by `g`, and carries the translation by `x` to the translation by `g x`.
+  translation parts by `g`, and carries the translation by `x` to the translation by `g x`;
+  `RootPairing.conjExtendedAffineWeylGroup_cocharacterTranslation` is the version for the
+  translations of a root datum.
 * `RootPairing.coe_conjExtendedAffineWeylGroup_neg_of_eq_mul`: `-1` carries `x t_v y`, for `x` and
   `y` automorphisms of `P`, to `x t_{-v} y`.
 * `RootPairing.iterate_eq_conjExtendedAffineWeylGroup_pow`: the iterates of the conjugation by `g`
@@ -70,6 +72,9 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
   modulo `ℤΦ^∨` as an automorphism `δ` of `P`, the translation part of the `n`-th twisted norm of
   `w` is, modulo `ℤΦ^∨`, the sum of the translates `δⁱ (w 0)` for `i < n`. This holds in the
   extended affine Weyl group of a root pairing over any commutative ring.
+* `RootPairing.twistedNorm_apply_zero`, `RootPairing.twistedNorm_cocharacterTranslation`: the exact
+  translation part, if `σ` acts on the translation parts as a linear map, and the twisted norm of a
+  translation of a root datum.
 * `RootPairing.ncard_separatingAffineRoots_coweightAffineHom`: automorphisms preserve the number of
   affine roots separating two points.
 * `RootPairing.image_coweightAffineHom_eq_of_mapsTo`: if every element of a subgroup of
@@ -203,6 +208,15 @@ theorem coe_conjExtendedAffineWeylGroup_of_eq_constVAdd (g : P.Aut) {f : P.exten
   rw [coe_conjExtendedAffineWeylGroup_apply, hf, AffineEquiv.mul_constVAdd_mul_inv,
     linear_coweightAffineHom]
 
+/-- An automorphism `g` of a root datum carries the translation by the cocharacter `x` to the
+translation by `g x`. -/
+@[simp]
+theorem conjExtendedAffineWeylGroup_cocharacterTranslation {M N : Type*} [AddCommGroup M]
+    [AddCommGroup N] (P : RootPairing ι ℤ M N) (g : P.Aut) (x : Multiplicative N) :
+    P.conjExtendedAffineWeylGroup g (P.cocharacterTranslation x) =
+      P.cocharacterTranslation (.ofAdd (g.coweightEquiv.symm x.toAdd)) :=
+  Subtype.ext (by simp)
+
 variable {P} in
 /-- **Conjugation by `-1` carries `x t_v y` to `x t_{-v} y`**, for automorphisms `x` and `y` of the
 root pairing. -/
@@ -277,6 +291,38 @@ theorem twistedNorm_apply_zero_sub_sum_mem_corootSpan
     convert add_mem (add_mem h1 (hσ (σ.twistedNorm n w))) h2 using 1
     rw [map_sub]
     abel
+
+variable {P} in
+/-- **The translation part of a twisted norm**, exactly: if `σ` acts on all translation parts as the
+linear map `T`, such as an automorphism of `P`, the translation part of `w · σ w ⋯ σ^(n-1) w` is the
+sum of the `(w₀ T)ⁱ (w 0)` for `i < n`, where `w₀` is the linear part of `w`. -/
+theorem twistedNorm_apply_zero {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
+    {T : N →ₗ[R] N} (hσ : ∀ f, (σ f).val 0 = T (f.val 0)) (w : P.extendedAffineWeylGroup) (n : ℕ) :
+    (σ.twistedNorm n w).val 0 =
+      ∑ i ∈ Finset.range n, ((w.val.linear.toLinearMap ∘ₗ T) ^ i) (w.val 0) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [MonoidHom.twistedNorm_succ, Subgroup.coe_mul, AffineEquiv.coe_mul, Function.comp_apply,
+      AffineEquiv.apply_eq_linear_add, hσ, ih]
+    simp [Finset.sum_range_succ', pow_succ']
+
+/-- **The twisted norm of a translation.** If `σ` carries the translation by each `y` to the
+translation by `T y`, for a linear map `T`, the `n`-th twisted norm of the translation by `x` is the
+translation by the sum of the `Tⁱ x` for `i < n`. For conjugation by an automorphism of a root datum
+the assumption is `RootPairing.conjExtendedAffineWeylGroup_cocharacterTranslation`. -/
+theorem twistedNorm_cocharacterTranslation {M N : Type*} [AddCommGroup M] [AddCommGroup N]
+    {P : RootPairing ι ℤ M N} {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
+    {T : N →ₗ[ℤ] N}
+    (hσ : ∀ y, σ (P.cocharacterTranslation (.ofAdd y)) = P.cocharacterTranslation (.ofAdd (T y)))
+    (n : ℕ) (x : N) :
+    σ.twistedNorm n (P.cocharacterTranslation (.ofAdd x)) =
+      P.cocharacterTranslation (.ofAdd (∑ i ∈ Finset.range n, (T ^ i) x)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [MonoidHom.twistedNorm_succ, ih, hσ, ← map_mul, ← ofAdd_add]
+    simp [Finset.sum_range_succ', pow_succ', add_comm]
 
 /-- If every element of a subgroup `H` of automorphisms maps `s` into itself, then each element of
 `H` maps `s` onto itself, since its inverse lies in `H` too. -/

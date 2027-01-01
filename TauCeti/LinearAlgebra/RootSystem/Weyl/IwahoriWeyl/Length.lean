@@ -604,14 +604,12 @@ theorem conjExtendedAffineWeylGroup_mem_componentAlcoveStabilizer {δ : P.Aut} (
   have := b.isReduced
   have := Fintype.ofFinite P.rationalRootSystem.Component
   obtain ⟨w, x, rfl⟩ := exists_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq f
-  have hx : P.conjExtendedAffineWeylGroup δ (P.cocharacterTranslation (.ofAdd x)) =
-      P.cocharacterTranslation (.ofAdd (δ.coweightEquiv.symm x)) :=
-    Subtype.ext (by simp)
   have hpos := b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp hδ)
   rw [← iwahoriWeylLength_eq_zero_iff,
     iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation,
     Finset.sum_eq_zero_iff] at hf
-  rw [← iwahoriWeylLength_eq_zero_iff, map_mul, hx,
+  rw [← iwahoriWeylLength_eq_zero_iff, map_mul,
+    conjExtendedAffineWeylGroup_cocharacterTranslation, toAdd_ofAdd,
     ← P.weylGroupToExtendedAffine_conjWeylGroup ⟨δ, hδ⟩,
     iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation,
     Finset.sum_eq_zero_iff]
