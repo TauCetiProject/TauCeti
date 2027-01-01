@@ -90,6 +90,10 @@ This file records general-purpose facts about open subsets of schemes.
   `AlgebraicGeometry.Scheme.Hom.isUnit_appLE_iff_le_preimage_basicOpen`: a section restricts,
   respectively pulls back, to a unit exactly on the opens contained in, respectively mapped into,
   its basic open.
+* `AlgebraicGeometry.Scheme.mem_basicOpen_iff_of_notMem_basicOpen_sub` and
+  `AlgebraicGeometry.Scheme.basicOpen_eq_of_basicOpen_sub_eq_bot`: two functions with the same value
+  at a point, that is, whose difference is not invertible there, are both invertible or both not
+  invertible at that point; if this holds at all points, they have the same basic open.
 * `AlgebraicGeometry.Scheme.isUnit_basicOpen_ι_appTop`: a global function pulls back to a unit on
   the open subscheme where it is invertible.
 * `AlgebraicGeometry.Scheme.Opens.toSpecΓ_SpecMap_inj`: a morphism from an open subscheme to
@@ -100,7 +104,7 @@ This file records general-purpose facts about open subsets of schemes.
   restriction.
 * `AlgebraicGeometry.Scheme.exists_basicOpen_eq_of_disjoint` and
   `AlgebraicGeometry.Scheme.exists_basicOpen_eq_of_isCompl`: a disjoint summand of an open, in
-  particular a clopen subset, is a basic open.
+  particular a clopen subset, is the basic open of an idempotent section.
 * `AlgebraicGeometry.Scheme.toSpecΓ_morphismRestrict_comp_basicOpenIsoSpecAway_hom` and
   `AlgebraicGeometry.Spec.map_appLE_basicOpen_algebraMap`: `toSpecΓ` and `Spec.map` on basic opens.
 * `AlgebraicGeometry.Scheme.Hom.isIso_app_of_disjoint`,
@@ -698,6 +702,24 @@ lemma Scheme.Hom.isUnit_appLE_iff_le_preimage_basicOpen (f : X ⟶ Y) {W : X.Ope
     IsUnit (f.appLE V W e r) ↔ W ≤ f ⁻¹ᵁ Y.basicOpen r := by
   rw [Scheme.Hom.appLE, CommRingCat.comp_apply, X.isUnit_res_iff_le_basicOpen, f.preimage_basicOpen]
 
+/-- If the difference of two functions on an open subset is not invertible at `x`, then one of them
+is invertible at `x` exactly when the other one is. -/
+theorem Scheme.mem_basicOpen_iff_of_notMem_basicOpen_sub {U : X.Opens} {r s : Γ(X, U)} {x : X}
+    (h : x ∉ X.basicOpen (r - s)) : x ∈ X.basicOpen r ↔ x ∈ X.basicOpen s := by
+  have h' : x ∉ X.basicOpen (s - r) := by
+    rw [← neg_sub, ← neg_one_mul, X.basicOpen_mul]
+    exact fun hx ↦ h hx.2
+  refine ⟨fun hr ↦ ?_, fun hs ↦ ?_⟩
+  · exact (X.basicOpen_add_le (r - s) s (by rwa [sub_add_cancel])).resolve_left h
+  · exact (X.basicOpen_add_le (s - r) r (by rwa [sub_add_cancel])).resolve_left h'
+
+/-- Two functions on an open subset whose difference is invertible at no point are invertible at
+the same points. -/
+theorem Scheme.basicOpen_eq_of_basicOpen_sub_eq_bot {U : X.Opens} {r s : Γ(X, U)}
+    (h : X.basicOpen (r - s) = ⊥) : X.basicOpen r = X.basicOpen s :=
+  TopologicalSpace.Opens.ext <| Set.ext fun _ ↦
+    Scheme.mem_basicOpen_iff_of_notMem_basicOpen_sub (by simp [h])
+
 /-- The pullback of a global function `t` to the open where it is invertible is a unit. -/
 lemma Scheme.isUnit_basicOpen_ι_appTop (t : Γ(X, ⊤)) :
     IsUnit ((X.basicOpen t).ι.appTop t) := by
@@ -744,15 +766,19 @@ theorem Scheme.eq_of_forall_affineOpens_map_eq (X : Scheme.{u}) {x y : Γ(X, ⊤
       (congrArg DFunLike.coe (Scheme.presheaf_map_homOfLE_comp (X := X) hVU le_top))).unique h
     fun _ ↦ rfl
 
-/-- If `V` and `W` are disjoint opens of `X`, then `V` is the basic open of some section over
-`V ⊔ W`. -/
+/-- If `V` and `W` are disjoint opens of `X`, then `V` is the basic open of some idempotent section
+over `V ⊔ W`, namely the one which is `1` on `V` and `0` on `W`. -/
 theorem Scheme.exists_basicOpen_eq_of_disjoint (X : Scheme.{u}) {V W : X.Opens}
-    (hd : Disjoint V W) : ∃ e : Γ(X, V ⊔ W), X.basicOpen e = V := by
+    (hd : Disjoint V W) : ∃ e : Γ(X, V ⊔ W), IsIdempotentElem e ∧ X.basicOpen e = V := by
   obtain ⟨a, hV, hW⟩ : ∃ a : Γ(X, V ⊔ W),
       X.presheaf.map (homOfLE le_sup_left : V ⟶ V ⊔ W).op a = 1 ∧
       X.presheaf.map (homOfLE le_sup_right : W ⟶ V ⊔ W).op a = 0 :=
     X.sheaf.exists_section_sup_of_disjoint hd 1 0
-  refine ⟨a, ?_⟩
+  have ha : IsIdempotentElem a := by
+    refine X.sheaf.eq_of_locally_eq₂ (homOfLE le_sup_left) (homOfLE le_sup_right) le_rfl _ _ ?_ ?_
+    · rw [Scheme.sheaf_map_apply, Scheme.sheaf_map_apply, map_mul, hV, mul_one]
+    · rw [Scheme.sheaf_map_apply, Scheme.sheaf_map_apply, map_mul, hW, mul_zero]
+  refine ⟨a, ha, ?_⟩
   have h1 := congrArg X.basicOpen hV
   have h0 := congrArg X.basicOpen hW
   rw [Scheme.basicOpen_res, Scheme.basicOpen_one] at h1
@@ -761,12 +787,12 @@ theorem Scheme.exists_basicOpen_eq_of_disjoint (X : Scheme.{u}) {V W : X.Opens}
     _ = V := by rw [inf_sup_right, h1, h0, sup_bot_eq]
 
 /-- A clopen piece of a scheme is a basic open: if `V` and `W` are complementary opens of `X`,
-then `V` is the basic open of some global function. -/
+then `V` is the basic open of some idempotent global function. -/
 theorem Scheme.exists_basicOpen_eq_of_isCompl (X : Scheme.{u}) {V W : X.Opens} (h : IsCompl V W) :
-    ∃ e : Γ(X, ⊤), X.basicOpen e = V := by
-  obtain ⟨a, ha⟩ := X.exists_basicOpen_eq_of_disjoint h.disjoint
-  exact ⟨X.presheaf.map (homOfLE h.sup_eq_top.ge).op a, by
-    rw [Scheme.basicOpen_res, top_inf_eq, ha]⟩
+    ∃ e : Γ(X, ⊤), IsIdempotentElem e ∧ X.basicOpen e = V := by
+  obtain ⟨a, ha, haV⟩ := X.exists_basicOpen_eq_of_disjoint h.disjoint
+  exact ⟨X.presheaf.map (homOfLE h.sup_eq_top.ge).op a, ha.map _, by
+    rw [Scheme.basicOpen_res, top_inf_eq, haV]⟩
 
 /-- Global sections of an affine chart `f : Spec R ⟶ Y` are natural in `R`: precomposing `f` with
 `Spec.map φ` turns the induced map `Γ(Y, V) ⟶ R` into its composite with `φ`. -/
