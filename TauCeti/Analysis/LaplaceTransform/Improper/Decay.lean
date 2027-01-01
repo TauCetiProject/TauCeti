@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Analysis.LaplaceTransform.Improper.Abscissa
 import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Asymptotics.VectorPolynomial
-import TauCeti.Analysis.Complex.HalfPlane.Cocompact
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.LaplaceTransform.Decay
@@ -46,6 +45,8 @@ small as desired once `T` is large.
 
 ## Main results
 
+* `TauCeti.ImproperLaplaceConvergent.isBigO_improperLaplace_sub_exp_sector`: the tail beyond
+  `η ≥ 0` is `O(e^{-(δη/2) |s|})` in the sector `δ |s| ≤ Re s` with `δ > 0`.
 * `TauCeti.ImproperLaplaceConvergent.tendsto_improperLaplace_sector`: decay in sectors.
 * `TauCeti.ImproperLaplaceConvergent.tendsto_improperLaplace_ofReal_atTop`: decay along the positive
   real axis.
@@ -82,6 +83,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
   {s₀ : ℂ} {F₀ : E}
 
 /-! ### Decay in sectors -/
+
+/-- In a sector `δ |s| ≤ Re s` with `δ > 0`, the part of a convergent improper Laplace integral
+beyond `η ≥ 0` is `O(e^{-(δη/2) |s|})`. -/
+theorem ImproperLaplaceConvergent.isBigO_improperLaplace_sub_exp_sector
+    (hf : ImproperLaplaceConvergent f s₀) {δ η : ℝ} (hδ : 0 < δ) (hη : 0 ≤ η) :
+    (fun s : ℂ ↦ improperLaplace f s - ∫ t in (0 : ℝ)..η, cexp (-s * t) • f t)
+      =O[cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s‖ ≤ s.re}] fun s ↦ Real.exp (-(δ * η / 2) * ‖s‖) := by
+  obtain ⟨C, hC⟩ := hf.hasImproperLaplace.exists_norm_primitive_le
+  refine IsBigO.of_bound (C * (1 + 4 / δ)) ?_
+  have hlarge := (tendsto_norm_cocompact_atTop (E := ℂ)).mono_left
+    (inf_le_left (b := 𝓟 {s : ℂ | δ * ‖s‖ ≤ s.re}))
+  filter_upwards [hlarge.eventually_ge_atTop (2 * ‖s₀‖ / δ), hlarge.eventually_ge_atTop ‖s₀‖,
+    hlarge.eventually_gt_atTop 0, mem_inf_of_right (mem_principal_self _)]
+    with s hs hs' hs0 (hsδ : δ * ‖s‖ ≤ s.re)
+  rw [div_le_iff₀ hδ] at hs
+  -- Far out, `Re (s - s₀) ≥ δ |s| / 2` and `|s - s₀| ≤ 2 |s|`.
+  refine (hf.hasImproperLaplace.norm_improperLaplace_sub_intervalIntegral_le hC
+    (δ := δ * ‖s‖ / 2) (R := 2 * ‖s‖) (by positivity)
+    (by linarith [re_le_norm s₀]) (by linarith [norm_sub_le s s₀]) hη).trans_eq ?_
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+  congr 2
+  · field_simp
+    ring
+  · ring
 
 /-- **Decay in sectors** (Doetsch, Theorem 23.2 and its Supplement). If the improper Laplace
 integral of `f` converges at some point, then `improperLaplace f s → 0` as `|s| → ∞` in every
