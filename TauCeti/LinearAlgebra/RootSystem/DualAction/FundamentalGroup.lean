@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coinvariants
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
@@ -28,6 +30,8 @@ fundamental group with Galois action.
 
 * `RootPairing.fundamentalGroupRepresentation P μ`: the action of `Γ` on `N ⧸ RΦ^∨`.
 * `RootPairing.fundamentalGroupMk P μ`: the projection `N → N ⧸ RΦ^∨` as an intertwining map.
+* `RootPairing.Hom.fundamentalGroupMap f`: the map of algebraic fundamental groups induced by a
+  morphism `f` of root pairings.
 * `RootPairing.Equiv.fundamentalGroupEquiv e`: the isomorphism of algebraic fundamental groups
   induced by an equivalence `e` of root data.
 
@@ -35,6 +39,12 @@ fundamental group with Galois action.
 
 * `RootPairing.fundamentalGroupRepresentation_eq_of_forall_mul_inv_mem`: actions which differ by
   Weyl-group elements induce the same representation.
+* `RootPairing.Hom.exact_mkQ_comp_fundamentalGroupMap` and `RootPairing.Hom.mkQ_comp_injective`: if
+  `0 → L → N₂ → N` is exact for the coweight map `N₂ → N` of a morphism, then `L` is the kernel of
+  the map of algebraic fundamental groups.
+* `RootPairing.Hom.fundamentalGroupMap_fundamentalGroupRepresentation`: the map induced by a
+  morphism which intertwines two actions intertwines the actions on the algebraic fundamental
+  groups.
 * `RootPairing.Equiv.fundamentalGroupEquiv_eq_refl_of_mem_weylGroup`: the Weyl group acts trivially
   on the algebraic fundamental group.
 * `RootPairing.Equiv.fundamentalGroupEquiv_fundamentalGroupRepresentation`: an equivalence of root
@@ -119,6 +129,92 @@ theorem fundamentalGroupMk_surjective : Function.Surjective (P.fundamentalGroupM
 
 end
 
+/-! ### The map induced by a morphism -/
+
+namespace Hom
+
+variable {ι₂ R M₂ N₂ : Type*} [CommRing R] [Module R M] [Module R N] [AddCommGroup M₂]
+  [Module R M₂] [AddCommGroup N₂] [Module R N₂] {P : RootPairing ι R M N}
+  {Q : RootPairing ι₂ R M₂ N₂} (f : P.Hom Q)
+
+/-- **The map of algebraic fundamental groups induced by a morphism of root pairings** `f : P → Q`.
+It is induced by the contravariant coweight map, so it goes from the algebraic fundamental group of
+`Q` to that of `P`. For the morphism given by a surjection `Gt → G` of reductive groups with central
+kernel, `P` is the root datum of `G`, and this is the map `π₁(Gt) → π₁(G)`. -/
+def fundamentalGroupMap : (N₂ ⧸ Q.corootSpan R) →ₗ[R] N ⧸ P.corootSpan R :=
+  Submodule.mapQ _ _ f.coweightMap fun _ ↦ f.coweightMap_mem_corootSpan
+
+/-- The induced map sends the class of a coweight to the class of its image. -/
+@[simp]
+theorem fundamentalGroupMap_mk (y : N₂) :
+    f.fundamentalGroupMap (Submodule.Quotient.mk y) = Submodule.Quotient.mk (f.coweightMap y) :=
+  (rfl)
+
+/-- A morphism which is surjective on coweights is surjective on algebraic fundamental groups. -/
+theorem fundamentalGroupMap_surjective (hf : Function.Surjective f.coweightMap) :
+    Function.Surjective f.fundamentalGroupMap := by
+  rw [← LinearMap.range_eq_top, fundamentalGroupMap, Submodule.range_mapQ,
+    LinearMap.range_eq_top.mpr hf, Submodule.map_top, Submodule.range_mkQ]
+
+/-- The coweight map of a morphism maps the span of the coroots onto the span of the coroots. -/
+theorem map_coweightMap_corootSpan :
+    (Q.corootSpan R).map f.coweightMap = P.corootSpan R := by
+  rw [corootSpan, corootSpan, Submodule.map_span, ← Set.range_comp, f.coroot_coweightMap,
+    EquivLike.range_comp]
+
+/-- The kernel of the induced map consists of the classes of the coweights in the kernel of the
+coweight map. -/
+theorem ker_fundamentalGroupMap :
+    LinearMap.ker f.fundamentalGroupMap =
+      (LinearMap.ker f.coweightMap).map (Q.corootSpan R).mkQ := by
+  rw [fundamentalGroupMap, Submodule.ker_mapQ, ← f.map_coweightMap_corootSpan,
+    Submodule.comap_map_eq, Submodule.map_sup, Submodule.mkQ_map_self, bot_sup_eq]
+
+/-- Every root vanishes on the coweights in the kernel of the coweight map of a morphism. -/
+theorem ker_coweightMap_le_corootKer_flip :
+    LinearMap.ker f.coweightMap ≤ Q.flip.corootKer := fun y hy ↦ by
+  rw [LinearMap.mem_ker] at hy
+  refine mem_corootKer.mpr (f.indexEquiv.forall_congr_right.mp fun i ↦ ?_)
+  have h := LinearMap.congr_fun (f.weight_coweight_transpose_apply P Q y) (P.root i)
+  simpa [hy, f.root_weightMap_apply, root'] using h
+
+/-- For finitely many roots and torsion-free coweights, no nonzero combination of coroots is in the
+kernel of the coweight map of a morphism. -/
+theorem disjoint_ker_coweightMap_corootSpan [Finite ι₂] [HasUniqueDiv N₂] :
+    Disjoint (LinearMap.ker f.coweightMap) (Q.corootSpan R) :=
+  (Q.flip.disjoint_rootSpan_corootKer.mono_right f.ker_coweightMap_le_corootKer_flip).symm
+
+variable {L : Type*} [AddCommGroup L] [Module R L] {j : L →ₗ[R] N₂}
+
+/-- If `L → N₂ → N` is exact for the coweight map `N₂ → N` of a morphism, then so is the sequence
+`L → N₂ ⧸ RΦ₂^∨ → N ⧸ RΦ^∨` of algebraic fundamental groups. -/
+theorem exact_mkQ_comp_fundamentalGroupMap (h : Function.Exact j f.coweightMap) :
+    Function.Exact ((Q.corootSpan R).mkQ ∘ₗ j) f.fundamentalGroupMap := by
+  rw [LinearMap.exact_iff] at h ⊢
+  rw [ker_fundamentalGroupMap, h, LinearMap.range_comp]
+
+/-- For finitely many roots and torsion-free coweights, an injective map `L → N₂` into the kernel of
+the coweight map of a morphism remains injective after the projection to the algebraic fundamental
+group. -/
+theorem mkQ_comp_injective [Finite ι₂] [HasUniqueDiv N₂] (hj : Function.Injective j)
+    (h : ∀ x, f.coweightMap (j x) = 0) : Function.Injective ((Q.corootSpan R).mkQ ∘ₗ j) := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ hj ?_
+  rw [map_zero]
+  exact Submodule.disjoint_def.mp f.disjoint_ker_coweightMap_corootSpan _ (h x)
+    ((Submodule.Quotient.mk_eq_zero _).mp hx)
+
+/-- A morphism which intertwines two actions on weights induces a map of algebraic fundamental
+groups which intertwines the induced actions. -/
+theorem fundamentalGroupMap_fundamentalGroupRepresentation {μ : Γ →* P.Aut} {ν : Γ →* Q.Aut}
+    {σ : Γ} (h : ∀ x, f.weightMap (μ σ • x) = ν σ • f.weightMap x) (c : N₂ ⧸ Q.corootSpan R) :
+    f.fundamentalGroupMap (Q.fundamentalGroupRepresentation ν σ c) =
+      P.fundamentalGroupRepresentation μ σ (f.fundamentalGroupMap c) := by
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  rw [fundamentalGroupRepresentation_mk, fundamentalGroupMap_mk, fundamentalGroupMap_mk,
+    fundamentalGroupRepresentation_mk, f.coweightMap_dualGaloisRepresentation h]
+
+end Hom
+
 variable {P : RootPairing ι ℤ M N}
 
 namespace Equiv
@@ -151,6 +247,13 @@ theorem fundamentalGroupEquiv_symm_mk (e : P.Equiv Q) (y : N₂) :
     e.fundamentalGroupEquiv.symm (Submodule.Quotient.mk y) =
       Submodule.Quotient.mk (e.coweightEquiv y) := by
   rw [LinearEquiv.symm_apply_eq, fundamentalGroupEquiv_mk, LinearEquiv.symm_apply_apply]
+
+/-- The map of algebraic fundamental groups induced by the morphism underlying an equivalence is the
+inverse of the isomorphism induced by the equivalence. -/
+@[simp]
+theorem fundamentalGroupMap_toHom (e : P.Equiv Q) :
+    e.toHom.fundamentalGroupMap = e.fundamentalGroupEquiv.symm.toLinearMap :=
+  Submodule.linearMap_qext _ <| LinearMap.ext fun y ↦ by simp
 
 /-- The identity equivalence induces the identity on the algebraic fundamental group. -/
 @[simp]

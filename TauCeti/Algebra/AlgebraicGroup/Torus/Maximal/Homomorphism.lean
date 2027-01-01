@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
 
 /-!
@@ -54,9 +53,8 @@ theorem isMaximalTorus_of_comap_le_of_le_iSup_map {k : Type u} [Field k] {ι : T
   refine ⟨hJ, fun L hL hLJ ↦ hsup.trans (sSup_le (Set.forall_mem_range.2 fun i ↦ ?_))⟩
   suffices h : I i ≤ L.comap (f i).hom from map_le_iff.2 fun x hx ↦ mem_comap.1 (h hx)
   -- The image of the larger torus in `G i` is a torus containing `T i`.
-  refine ((isMaximalTorus_iff _ _ _).mp (hI i)).2 _ ?_ ((comap_mono _ hLJ).trans (hcomap i))
-  rw [← CommHopfAlgCat.ker_comp_mkQuotient]
-  exact hL.of_injective
-    (ObjectProperty.homMk (CommHopfAlgCat.imageι (f i ≫ CommHopfAlgCat.mkQuotient H L)))
-    (CommHopfAlgCat.imageι_injective _)
+  exact ((isMaximalTorus_iff _ _ _).mp (hI i)).2 _
+    (hL.quotient_comap (H := ⟨K i, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩)
+      (ObjectProperty.homMk (f i))) ((comap_mono _ hLJ).trans (hcomap i))
+
 end TauCeti.HopfIdeal

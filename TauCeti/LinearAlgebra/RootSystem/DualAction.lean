@@ -66,6 +66,8 @@ need `Γ` to be a monoid.
   describe it on roots and on weights, and its contragredience.
 * `RootPairing.dualGaloisRepresentation_apply_eq_coweightEquiv_symm`: `σ` acts on the coweight space
   by the inverse of its coweight action.
+* `RootPairing.Hom.coweightMap_dualGaloisRepresentation`: a morphism which intertwines two actions
+  on weights intertwines the coweight representations.
 * `RootPairing.dualGaloisRepresentation_coroot`: the coweight representation permutes the coroots as
   the action permutes the roots.
 * `RootPairing.Base.dualGaloisRepresentation_coroot_basedAutSupportPerm`: for an action by based
@@ -275,6 +277,22 @@ theorem dualGaloisRepresentation_comp (f : Γ' →* Γ) :
 instance isTrivial_dualGaloisRepresentation_one :
     (P.dualGaloisRepresentation (1 : Γ →* P.Aut)).IsTrivial where
   out σ := LinearMap.ext fun y ↦ by simp
+
+variable {P} in
+/-- **The coweight map of a morphism which intertwines two actions on weights intertwines the
+coweight representations.** -/
+theorem Hom.coweightMap_dualGaloisRepresentation (f : P.Hom Q) {μ : Γ →* P.Aut} {ν : Γ →* Q.Aut}
+    {σ : Γ} (h : ∀ x, f.weightMap (μ σ • x) = ν σ • f.weightMap x) (y : N₂) :
+    f.coweightMap (Q.dualGaloisRepresentation ν σ y) =
+      P.dualGaloisRepresentation μ σ (f.coweightMap y) := by
+  have hf (x : M) (y : N₂) : P.toLinearMap x (f.coweightMap y) = Q.toLinearMap (f.weightMap x) y :=
+    (LinearMap.congr_fun (f.weight_coweight_transpose_apply P Q y) x).symm
+  refine P.flip.toPerfPair.injective (LinearMap.ext fun x ↦ ?_)
+  obtain ⟨x, rfl⟩ := MulAction.surjective (μ σ) x
+  simp only [LinearMap.toPerfPair_apply, flip_toLinearMap, LinearMap.flip_apply]
+  rw [hf, h, ← weightRepresentation_apply, ← weightRepresentation_apply,
+    toLinearMap_weightRepresentation_dualGaloisRepresentation,
+    toLinearMap_weightRepresentation_dualGaloisRepresentation, hf]
 
 end Representation
 

@@ -31,7 +31,8 @@ In the `TauCeti.CommHopfAlgCat` namespace:
   kernel of a faithfully flat homomorphism is trivial.
 * `augmentation_eq_bot_of_kernelHopfIdeal_eq_bot`: a faithfully flat quotient whose kernel is
   the whole source has trivial target.
-* `isShortExact_quotientMap`: the inverse image of `M` is an extension of `M` by `ker p`.
+* `isShortExact_quotientMap`, `isShortExact_quotientMap_of_map_eq`: the inverse image of `M` is an
+  extension of `M` by `ker p`.
 * `prop_quotient_map_of_kernel`: a property closed under faithfully flat extensions passes to
   inverse images of closed subgroups.
 
@@ -91,6 +92,24 @@ theorem isShortExact_quotientMap {Q G : _root_.CommHopfAlgCat.{v} R} (π : Q ⟶
     · rw [HopfIdeal.map_toIdeal, Ideal.map_le_iff_le_comap]
       exact fun y hy ↦ (liftQuotient_mk (J.map π.hom) (mkQuotient G (kernelHopfIdeal π)) _ y).trans
         ((mkQuotient_eq_zero_iff G _ _).mpr hy)
+
+/-- The inverse image of a closed subgroup contains the kernel. Here `I` is the extension along
+`π : Q ⟶ G` of the Hopf ideal `J` of a closed subgroup of `Spec Q`. -/
+theorem le_ker_mkQuotient_kernelHopfIdeal_of_map_eq {Q G : _root_.CommHopfAlgCat.{v} R} {π : Q ⟶ G}
+    {J : HopfIdeal R Q} {I : HopfIdeal R G} (h : J.map π.hom = I) :
+    I.toIdeal ≤ RingHom.ker (mkQuotient G (kernelHopfIdeal π)).hom.toAlgHom.toRingHom := by
+  rw [mkQuotient_ker, kernelHopfIdeal_def, ← h]
+  exact HopfIdeal.map_mono _ (HopfIdeal.le_augmentation _ _ _)
+
+/-- The extension `TauCeti.CommHopfAlgCat.isShortExact_quotientMap` of a closed subgroup of `Spec Q`
+by the kernel, for a Hopf ideal `I` which is known to cut out the inverse image. -/
+theorem isShortExact_quotientMap_of_map_eq {Q G : _root_.CommHopfAlgCat.{v} R} {π : Q ⟶ G}
+    (hπ : π.hom.toAlgHom.toRingHom.FaithfullyFlat) {J : HopfIdeal R Q} {I : HopfIdeal R G}
+    (h : J.map π.hom = I) :
+    IsShortExact (quotientMap J I π h.le) (liftQuotient I (mkQuotient G (kernelHopfIdeal π))
+      (le_ker_mkQuotient_kernelHopfIdeal_of_map_eq h)) := by
+  subst h
+  exact isShortExact_quotientMap π hπ J
 
 /-- **Properties of inverse images.** Let `p : H ⟶ K` represent a faithfully flat homomorphism
 `Spec K → Spec H` and let `J` cut out a closed subgroup of `Spec H`. A property of affine groups

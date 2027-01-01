@@ -6,8 +6,10 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Cotangent
 
 /-!
 # Adjoint weight spaces of central subgroups and kernels
@@ -22,7 +24,9 @@ For homomorphisms with central kernel, the differential is injective on every no
 weight space even when the kernel is infinitesimal. Accordingly every nontrivial source
 weight occurs in the target after restriction to the same diagonalizable group. These
 conclusions require neither finiteness nor faithful flatness, and do not assert surjectivity
-on weight spaces.
+on weight spaces. If the homomorphism is faithfully flat and its central kernel is smooth, then the
+differential is surjective, and the nontrivial weights of source and target agree
+(`TauCeti.CommHopfAlgCat.IsShortExact.nontrivialAdjointWeights_comp`).
 The proof uses the universal adjoint-invariance characterization in `Center.Tangent`.
 
 ## References
@@ -108,5 +112,24 @@ theorem nontrivialAdjointWeights_subset_comp_of_isCentral_kernel
     nontrivialAdjointWeights π ⊆ nontrivialAdjointWeights (π.comp f.hom) :=
   f.hom.nontrivialAdjointWeights_subset_comp_of_injOn π fun _ hα ↦
     injOn_dualCotangentMap_adjointWeightSpace_of_isCentral_kernel f hcentral π hα
+
+/-- **A central extension by a smooth group does not change the nontrivial adjoint weights.** Let
+`1 → N → G → Q → 1` be a short exact sequence with `N` smooth and central, and let `D(X) → G` be a
+homomorphism from a diagonalizable group. Its nontrivial adjoint weights on `Lie G` are those of the
+composite `D(X) → Q` on `Lie Q`. -/
+theorem IsShortExact.nontrivialAdjointWeights_comp {Q G N : _root_.CommHopfAlgCat.{u} k}
+    [Module.Finite k (Bialgebra.CotangentSpace k Q)]
+    [Module.Finite k (Bialgebra.CotangentSpace k G)] [Algebra.Smooth k N] {p : Q ⟶ G} {i : G ⟶ N}
+    (h : IsShortExact p i) (hcentral : (kernelHopfIdeal p).IsCentral)
+    (π : G →ₐc[k] MonoidAlgebra k X) :
+    nontrivialAdjointWeights (π.comp p.hom) = nontrivialAdjointWeights π := by
+  refine subset_antisymm (fun α hα ↦ ?_)
+    (nontrivialAdjointWeights_subset_comp_of_isCentral_kernel p hcentral π)
+  have hp : Function.Surjective (dualCotangentMap p.hom) := by
+    rw [dualCotangentMap_eq_dualMap]
+    exact LinearMap.dualMap_surjective_of_injective h.cotangentSpaceMap_injective_of_smooth
+  rw [mem_nontrivialAdjointWeights,
+    ← p.hom.map_dualCotangentMap_adjointWeightSpace_of_surjective hp] at hα
+  exact mem_nontrivialAdjointWeights.mpr ⟨hα.1, fun h0 ↦ hα.2 (by rw [h0, Submodule.map_bot])⟩
 
 end TauCeti.CommHopfAlgCat

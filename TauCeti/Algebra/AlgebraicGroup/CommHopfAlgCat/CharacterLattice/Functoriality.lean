@@ -31,6 +31,8 @@ this functor to coordinate rings of tori is the character-lattice functor used i
 
 * `TauCeti.CommHopfAlgCat.geometricCharacterMap`: the map on geometric characters induced by a
   Hopf-algebra morphism.
+* `TauCeti.CommHopfAlgCat.geometricCharacterMap_injective_of_injective`: that map is injective if
+  the morphism is.
 * `TauCeti.CommHopfAlgCat.geometricCharacterMap_groupLikeBaseChange`: that map extends the map on
   characters defined over the ground field.
 * `TauCeti.CommHopfAlgCat.additiveCharacterMap`: its integral-linear additive form.
@@ -82,6 +84,13 @@ theorem geometricCharacterMap_eq_mapGroupLike {H K : _root_.CommHopfAlgCat.{u} k
       (baseChangeMap (K := AlgebraicClosure k) f).hom.mapGroupLike := by
   ext x
   rw [val_geometricCharacterMap, BialgHom.val_mapGroupLike]
+
+/-- An injective morphism of Hopf algebras, such as the coordinate map of a faithfully flat
+homomorphism of affine groups, is injective on geometric characters. -/
+theorem geometricCharacterMap_injective_of_injective {H K : _root_.CommHopfAlgCat.{u} k}
+    {f : H ⟶ K} (hf : Function.Injective f.hom) : Function.Injective (geometricCharacterMap f) := by
+  rw [geometricCharacterMap_eq_mapGroupLike]
+  exact BialgHom.mapGroupLike_injective (baseChangeMap_injective f hf)
 
 /-- The map on geometric characters induced by a Hopf-algebra morphism extends the map on
 characters defined over the ground field. -/

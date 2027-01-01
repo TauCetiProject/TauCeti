@@ -5,8 +5,11 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Quotient
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -25,6 +28,7 @@ closure, since a reduced connected diagonalizable group is a split torus.
 ## Main results
 
 * `TauCeti.torusCommHopfAlgProperty.of_injective`: a quotient of a torus is a torus.
+* `TauCeti.torusCommHopfAlgProperty.quotient_comap`: the image of a torus is a torus.
 * `TauCeti.splitTorusCommHopfAlgProperty.of_injective`: a quotient of a split torus is a split
   torus.
 
@@ -70,5 +74,17 @@ theorem splitTorusCommHopfAlgProperty.of_injective {k : Type u} [Field k]
     RingHom.connectedSpace_primeSpectrum_of_injective _ hf'
   exact .of_groupLikeSetSpan_eq_top H <| (DiagonalizableGroup.groupLikeSpannedProperty_iff k H).1 <|
     .of_injective k H K f hf hK.groupLikeSpanned
+
+/-- **The image of a torus is a torus.** Here `f` is the coordinate map of a homomorphism
+`Spec K → Spec H`, and `I` cuts out a torus of `Spec K`. -/
+theorem torusCommHopfAlgProperty.quotient_comap {k : Type u} [Field k]
+    {H K : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {I : HopfIdeal k K.obj}
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient K I)) (f : H ⟶ K) :
+    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H (I.comap f.hom.hom)) := by
+  rw [← CommHopfAlgCat.ker_comp_mkQuotient]
+  exact hI.of_injective
+    (ObjectProperty.homMk (CommHopfAlgCat.imageι (f.hom ≫ CommHopfAlgCat.mkQuotient K.obj I)))
+    (CommHopfAlgCat.imageι_injective _)
 
 end TauCeti

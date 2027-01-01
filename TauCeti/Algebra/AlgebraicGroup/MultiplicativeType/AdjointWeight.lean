@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+import TauCeti.Algebra.Bialgebra.GroupLike.Lift
 
 /-!
 # Adjoint weights and Weyl groups over a splitting field, with their Galois action
@@ -52,6 +53,7 @@ are the same closed immersion `T → G` and `ψ` is the identity of `G_K`.
 
 * `BialgHom.characterRestriction_mkQuotient_eq_zero_iff`: the kernel of the restriction to a closed
   subgroup `T` is the base change of the ideal of `T`.
+* `BialgHom.characterRestriction_comp_map`: the restriction is natural in `T → G`.
 * `BialgHom.groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff`: the nontrivial adjoint
   weights are unchanged by an extension of the splitting field.
 * `BialgHom.mem_nontrivialAdjointWeights_iff_of_val_eq_map`: the same for an embedding of splitting
@@ -134,6 +136,27 @@ theorem characterRestriction_mkQuotient_eq_zero_iff {G : CommHopfAlgCat.{u} k} {
       x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := K) T := by
   rw [CommHopfAlgCat.mem_baseChangeHopfIdeal_iff, CommHopfAlgCat.hom_baseChangeMap,
     characterRestriction_eq_iff, map_zero]
+
+/-- **The restriction to characters is natural in `T → G`.** A homomorphism from `T' → G'` to
+`T → G`, given by `G' → G` and a compatible map `T' → T` with coordinate maps `φ` and `ψ`, induces
+the pullback of characters from `T_K` to `T'_K`. -/
+theorem characterRestriction_comp_map {H' A' : Type u} [CommRing H'] [HopfAlgebra k H']
+    [CommRing A'] [HopfAlgebra k A']
+    (hK' : Submodule.span K (Set.range (GroupLike.val (R := K) (A := K ⊗[k] A'))) = ⊤)
+    {f' : H' →ₐc[k] A'} {φ : H →ₐc[k] H'} {ψ : A →ₐc[k] A'} (h : ψ.comp f = f'.comp φ) :
+    (f'.characterRestriction hK').comp (Bialgebra.TensorProduct.map (.id K K) φ) =
+      (MonoidAlgebra.mapDomainBialgHom K
+        (Bialgebra.TensorProduct.map (.id K K) ψ).mapGroupLike).comp
+          (f.characterRestriction hK) := by
+  refine BialgHom.ext fun x ↦ ?_
+  have hψ := DFunLike.congr_fun (BialgHom.comp_liftGroupLikeBialgHom
+    (Bialgebra.TensorProduct.map (.id K K) ψ)) (f.characterRestriction hK x)
+  rw [BialgHom.comp_apply, BialgHom.comp_apply, liftGroupLikeBialgHom_characterRestriction] at hψ
+  rw [BialgHom.comp_apply, characterRestriction_eq_iff, BialgHom.comp_apply, ← hψ]
+  clear hψ
+  induction x using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | tmul b c => simpa using congrArg (b ⊗ₜ[k] ·) (DFunLike.congr_fun h c).symm
 
 section Tower
 
