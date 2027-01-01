@@ -24,7 +24,7 @@ such an algebra. We also pass from real to complex Jacobi polynomials with `Poly
 open Polynomial
 
 example : (jacobi (0 : ℝ) 0 1).comp (1 - 2 * X) = 1 - 2 * X := by
-  simpa using (shiftedLegendre_map_eq_jacobi_comp 1).symm
+  simp
 
 example : (jacobi (0 : ℝ) 0 1).comp (2 * X - 1) = 2 * X - 1 := by
   apply Polynomial.funext

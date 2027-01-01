@@ -61,7 +61,7 @@ private theorem legGen_eq_sum (z a b : ℂ) {n m : ℕ} (hm : n ≤ m) :
 private theorem legCoeff_succ_zero (z : ℂ) (n : ℕ) :
     ((n : ℂ) + 1) * legCoeff z (n + 1) 0 =
       z * legCoeff z n 0 - (1 - z ^ 2) * legCoeff z n 1 := by
-  have h := congrArg (aeval z) (one_sub_X_sq_mul_derivative_jacobi_zero_zero n)
+  have h := congrArg (aeval z) (one_sub_X_sq_mul_derivative_jacobi_zero_zero (R := ℝ) n)
   simp only [map_mul, map_sub, map_one, map_pow, map_add, map_natCast, aeval_X] at h
   simp only [legCoeff, add_zero, Function.iterate_zero, id_eq, Function.iterate_one,
     Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
@@ -84,7 +84,7 @@ private theorem legCoeff_succ_succ (z : ℂ) (n k : ℕ) :
     ((n : ℂ) + 1) * legCoeff z (n + 1) (k + 1) =
       z * legCoeff z n (k + 1) + (1 / 2) * legCoeff z n k -
         ((1 - z ^ 2) / 2) * legCoeff z n (k + 2) := by
-  have h := congrArg (aeval z) (two_mul_iterate_derivative_jacobi_zero_zero_succ n k)
+  have h := congrArg (aeval z) (two_mul_iterate_derivative_jacobi_zero_zero_succ (R := ℝ) n k)
   simp only [map_mul, map_sub, map_one, map_pow, map_add, map_natCast, map_ofNat, aeval_X] at h
   have e1 : n + 1 + (k + 1) = (n + k + 1) + 1 := by omega
   have e2 : n + (k + 1) = n + k + 1 := by omega
@@ -207,44 +207,46 @@ private theorem herglotz_normalization (n p q : ℕ) :
     Real.sq_sqrt (by positivity)]
   field_simp
 
-private theorem sqrt_mul_herglotzTerm (n i : ℕ) (θ φ : ℝ) (μ : ℂ) :
+/-- Cancelling the normalizations of a spherical harmonic: if its expression is a normalized
+Legendre derivative times the phase `w`, then `√(4π)` times its Herglotz term is the weighted
+phase times the Legendre coefficient. -/
+private theorem sqrt_mul_herglotzTerm_of_eq (n i k q : ℕ) (θ φ : ℝ) (μ w : ℂ)
+    (hd : ((2 * n + 1) : ℝ) * (i.factorial : ℝ) * ((2 * n - i).factorial : ℝ) =
+      ((2 * n + 1) : ℝ) * ((n + k).factorial : ℝ) * (q.factorial : ℝ))
+    (hY : sphericalHarmonic n i (spherePoint θ φ) =
+      (Real.sqrt (((2 * n + 1) : ℝ) / (4 * π) *
+        ((q.factorial : ℝ) / ((n + k).factorial : ℝ))) : ℂ) * w *
+        ((((derivative^[k]) (jacobi (0 : ℝ) 0 n)).eval (Real.cos θ) : ℝ) : ℂ)) :
     (Real.sqrt (4 * π) : ℂ) * herglotzTerm n i θ φ μ =
-      (μ ^ ((i : ℤ) - n) *
-        (if n ≤ i then (-(Real.sin θ * exp (φ * I))) ^ (i - n)
-          else (Real.sin θ * exp (-(φ * I))) ^ (n - i))) *
-        legCoeff (Real.cos θ) n (Int.natAbs ((i : ℤ) - n)) := by
-  rcases le_or_gt i (2 * n) with hi | hi
-  · set k := Int.natAbs ((i : ℤ) - n) with hkd
-    have hd : (i.factorial : ℝ) * (2 * n - i).factorial =
-        ((n + k).factorial : ℝ) * (n - k).factorial := by
-      rcases le_or_gt n i with h | h
-      · rw [show n + k = i by omega, show n - k = 2 * n - i by omega]
-      · rw [show n + k = 2 * n - i by omega, show n - k = i by omega, mul_comm]
-    have hn := congrArg (fun x : ℝ => (x : ℂ)) (herglotz_normalization n (n + k) (n - k))
-    simp only [Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_one,
-      Complex.ofReal_natCast] at hn
-    have he : (((((derivative^[k]) (jacobi (0 : ℝ) 0 n)).eval (Real.cos θ)) : ℝ) : ℂ) =
-        aeval (Real.cos θ : ℂ) ((derivative^[k]) (jacobi (0 : ℝ) 0 n)) := by
-      exact Polynomial.ofReal_eval (K := ℂ) _ _
-    rw [herglotzTerm, sphericalHarmonic_def, ← hkd, spherePoint_apply_two,
-      spherePoint_zero_add_I_mul_one, spherePoint_zero_sub_I_mul_one, legCoeff,
-      ← he, mul_assoc ((2 * n + 1) : ℝ), hd,
-      ← mul_assoc ((2 * n + 1) : ℝ)]
-    linear_combination
-      (μ ^ ((i : ℤ) - n) *
-        (if n ≤ i then (-(Real.sin θ * exp (φ * I))) ^ (i - n)
-          else (Real.sin θ * exp (-(φ * I))) ^ (n - i)) *
-        (((((derivative^[k]) (jacobi (0 : ℝ) 0 n)).eval (Real.cos θ)) : ℝ) : ℂ)) * hn
-  · have hk : n < Int.natAbs ((i : ℤ) - n) := by omega
-    simp [herglotzTerm, sphericalHarmonic_eq_zero_of_two_mul_lt hi, legCoeff_eq_zero _ hk]
+      (μ ^ ((i : ℤ) - n) * w) * legCoeff (Real.cos θ) n k := by
+  have hn := congrArg (fun x : ℝ => (x : ℂ)) (herglotz_normalization n (n + k) q)
+  simp only [Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_one,
+    Complex.ofReal_natCast] at hn
+  have he : (((((derivative^[k]) (jacobi (0 : ℝ) 0 n)).eval (Real.cos θ)) : ℝ) : ℂ) =
+      aeval (Real.cos θ : ℂ) ((derivative^[k]) (jacobi (0 : ℝ) 0 n)) :=
+    Polynomial.ofReal_eval (K := ℂ) _ _
+  rw [herglotzTerm, hY, hd, legCoeff, ← he]
+  set S : ℂ := (Real.sqrt (4 * π) : ℂ)
+  set N : ℂ := (Real.sqrt (((2 * n + 1) : ℝ) / (4 * π) *
+    ((q.factorial : ℝ) / ((n + k).factorial : ℝ))) : ℂ)
+  set D : ℂ := (Real.sqrt (((2 * n + 1) : ℝ) * ((n + k).factorial : ℝ) *
+    (q.factorial : ℝ)) : ℂ)
+  set P : ℂ := ((((derivative^[k]) (jacobi (0 : ℝ) 0 n)).eval (Real.cos θ) : ℝ) : ℂ)
+  set F : ℂ := ((n + k).factorial : ℂ)
+  calc
+    S * (μ ^ ((i : ℤ) - n) * (N * w * P) / D)
+        = (S * N / D) * ((μ ^ ((i : ℤ) - n) * w) * P) := by ring
+    _ = (1 / F) * ((μ ^ ((i : ℤ) - n) * w) * P) := by rw [hn]
+    _ = (μ ^ ((i : ℤ) - n) * w) * (P / F) := by ring
 
 private theorem herglotz_positive (n k : ℕ) (θ φ : ℝ) (μ : ℂ) :
     (Real.sqrt (4 * π) : ℂ) * herglotzTerm n (n + k) θ φ μ =
       (-(μ * Real.sin θ * exp (φ * I))) ^ k * legCoeff (Real.cos θ) n k := by
   rcases le_or_gt k n with _ | hk
-  · rw [sqrt_mul_herglotzTerm n (n + k), ite_eq_left (by omega),
-      show (((n + k : ℕ) : ℤ) - n) = (k : ℤ) by push_cast; ring, zpow_natCast,
-      Int.natAbs_natCast, Nat.add_sub_cancel_left, ← mul_pow]
+  · have hY := sphericalHarmonic_of_le (by omega : n ≤ n + k) (spherePoint θ φ)
+    rw [spherePoint_apply_two, spherePoint_zero_add_I_mul_one, Nat.add_sub_cancel_left] at hY
+    rw [sqrt_mul_herglotzTerm_of_eq n (n + k) k (2 * n - (n + k)) θ φ μ _ rfl hY,
+      show (((n + k : ℕ) : ℤ) - n) = (k : ℤ) by push_cast; ring, zpow_natCast, ← mul_pow]
     congr 2
     ring
   · have hi : 2 * n < n + k := by omega
@@ -255,10 +257,17 @@ private theorem herglotz_negative (n k : ℕ) (hk : k ≤ n) (θ φ : ℝ) (μ :
       (μ⁻¹ * Real.sin θ * exp (-(φ * I))) ^ k * legCoeff (Real.cos θ) n k := by
   rcases Nat.eq_zero_or_pos k with rfl | hk0
   · simpa using herglotz_positive n 0 θ φ μ
-  · rw [sqrt_mul_herglotzTerm n (n - k), ite_eq_right (by omega),
+  · have hidx : 2 * n - (n - k) = n + k := by omega
+    have hY := sphericalHarmonic_of_lt (by omega : n - k < n) (spherePoint θ φ)
+    rw [spherePoint_apply_two, spherePoint_zero_sub_I_mul_one, Nat.sub_sub_self hk, hidx] at hY
+    have hd : ((2 * n + 1) : ℝ) * ((n - k).factorial : ℝ) *
+        ((2 * n - (n - k)).factorial : ℝ) =
+        ((2 * n + 1) : ℝ) * ((n + k).factorial : ℝ) * ((n - k).factorial : ℝ) := by
+      rw [hidx]
+      ring
+    rw [sqrt_mul_herglotzTerm_of_eq n (n - k) k (n - k) θ φ μ _ hd hY,
       show (((n - k : ℕ) : ℤ) - n) = -(k : ℤ) by push_cast [Nat.cast_sub hk]; ring]
-    simp only [zpow_neg, zpow_natCast, Int.natAbs_neg, Int.natAbs_natCast,
-      Nat.sub_sub_self hk]
+    simp only [zpow_neg, zpow_natCast]
     rw [← inv_pow, ← mul_pow]
     congr 2
     ring
@@ -336,9 +345,15 @@ private theorem herglotz_exponent (r θ φ : ℝ) (μ : ℂ) :
   · field_simp
     ring
 
-/-- **Herglotz's generating function** (DLMF 14.30.8_5). For all real `t`, `r`, `θ`, `φ` and
-complex `μ ≠ 0`, the series over the degrees `n` of the weighted sums of the spherical harmonics
-at `spherePoint θ φ` sums to an exponential. -/
+/-- **Herglotz's generating function** (DLMF 14.30.8_5). Let `t`, `r`, `θ`, `φ` be real and
+let `μ ≠ 0` be complex. Write `x = spherePoint θ φ`, let `a` be the vector
+`(1 / (2μ) - μ / 2, -i / (2μ) - iμ / 2, 1)`, and write `Yₙᵐ` for `sphericalHarmonic n i`,
+where `m = i - n`. Then
+`exp(t (a ⬝ (r x))) = √(4π) ∑ₙ tⁿ rⁿ ∑_{m = i - n} μᵐ Yₙᵐ(x) / √((2n + 1) (n + m)! (n - m)!)`,
+where the inner sum runs over `-n ≤ m ≤ n`, so that `n + m = i` and `n - m = 2n - i`.
+The harmonic is evaluated at `spherePoint θ φ`, whose first two coordinates use the signed
+value `sin θ`. Therefore the identity holds for every real `θ`, rather than only for
+`0 ≤ θ ≤ π` as in the DLMF formula. -/
 theorem hasSum_herglotz (t r θ φ : ℝ) {μ : ℂ} (hμ : μ ≠ 0) :
     HasSum
       (fun n : ℕ => (Real.sqrt (4 * π) : ℂ) *
