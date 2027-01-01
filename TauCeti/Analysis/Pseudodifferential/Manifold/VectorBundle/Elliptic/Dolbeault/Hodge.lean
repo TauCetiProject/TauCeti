@@ -14,6 +14,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType.Vanishing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.MeasureTheory.Function.LpSection.Dense
 
 /-!
@@ -267,6 +268,31 @@ theorem isSectionClassicalElliptic_delBarSection_comp_delBarCodifferentialSectio
     (J.integral_inner_delBarSection o hkl hJ) (fun u v ↦ by simp [h0 v]) hex
   rwa [LinearMap.zero_comp, add_zero] at h
 
+/-! ### Orthogonality -/
+
+include hJ in
+/-- **`∂bar`-exact sections meet the kernel of `∂bar*` trivially**, since `∂bar*` is the formal
+adjoint of `∂bar`. -/
+theorem disjoint_range_delBarSection_ker_delBarCodifferentialSection
+    (hkl : k + 1 + l = 2 * d) :
+    Disjoint (LinearMap.range (J.delBarSection k))
+      (LinearMap.ker (J.delBarCodifferentialSection o hkl)) := by
+  complexified_gram_metrics n M
+  exact ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
+    (J.integral_inner_delBarSection o hkl hJ)
+
+include hJ in
+/-- **`∂bar*`-exact sections meet the kernel of `∂bar` trivially**, since `∂bar` is the formal
+adjoint of `∂bar*`. -/
+theorem disjoint_range_delBarCodifferentialSection_ker_delBarSection
+    (hkl : k + 1 + l = 2 * d) :
+    Disjoint (LinearMap.range (J.delBarCodifferentialSection o hkl))
+      (LinearMap.ker (J.delBarSection k)) := by
+  complexified_gram_metrics n M
+  exact ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
+    (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq
+      (J.integral_inner_delBarSection o hkl hJ))
+
 /-! ### The range and the kernel of the Laplacian -/
 
 include hJ in
@@ -333,14 +359,9 @@ include hJ in
 `∂bar`. -/
 theorem ker_delBarCodifferentialSection_comp_delBarSection_zero (hkl : 0 + 1 + l = 2 * d) :
     LinearMap.ker (J.delBarCodifferentialSection o hkl ∘ₗ J.delBarSection 0) =
-      LinearMap.ker (J.delBarSection 0) := by
-  complexified_gram_metrics n M
-  have h := ContMDiffSection.ker_comp_add_comp_eq_inf_ker
-    (P := (0 : Module.End ℂ Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
-      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] ℝ)⟯)) (P' := 0)
-    (Q := J.delBarSection 0) (Q' := J.delBarCodifferentialSection o hkl) (fun u v ↦ by simp)
-    (J.integral_inner_delBarSection o hkl hJ)
-  rwa [LinearMap.zero_comp, zero_add, LinearMap.ker_zero, top_inf_eq] at h
+      LinearMap.ker (J.delBarSection 0) :=
+  LinearMap.ker_comp_eq_ker_of_disjoint
+    (J.disjoint_range_delBarSection_ker_delBarCodifferentialSection o hJ hkl)
 
 include hJ in
 /-- **The range and the kernel of the Laplacian `∂bar ∂bar*` in the top degree are
@@ -371,39 +392,9 @@ include hJ in
 by `∂bar*`. -/
 theorem ker_delBarSection_comp_delBarCodifferentialSection_top (hkl : k + 1 + 0 = 2 * d) :
     LinearMap.ker (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl) =
-      LinearMap.ker (J.delBarCodifferentialSection o hkl) := by
-  complexified_gram_metrics n M
-  have h := ContMDiffSection.ker_comp_add_comp_eq_inf_ker
-    (P := J.delBarSection k) (P' := J.delBarCodifferentialSection o hkl)
-    (Q := (0 : Module.End ℂ Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
-      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] ℝ)⟯)) (Q' := 0)
-    (J.integral_inner_delBarSection o hkl hJ) (fun u v ↦ by simp)
-  rwa [LinearMap.zero_comp, add_zero, LinearMap.ker_zero, inf_top_eq] at h
-
-/-! ### Orthogonality -/
-
-include hJ in
-/-- **`∂bar`-exact sections meet the kernel of `∂bar*` trivially**, since `∂bar*` is the formal
-adjoint of `∂bar`. -/
-theorem disjoint_range_delBarSection_ker_delBarCodifferentialSection
-    (hkl : k + 1 + l = 2 * d) :
-    Disjoint (LinearMap.range (J.delBarSection k))
-      (LinearMap.ker (J.delBarCodifferentialSection o hkl)) := by
-  complexified_gram_metrics n M
-  exact ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
-    (J.integral_inner_delBarSection o hkl hJ)
-
-include hJ in
-/-- **`∂bar*`-exact sections meet the kernel of `∂bar` trivially**, since `∂bar` is the formal
-adjoint of `∂bar*`. -/
-theorem disjoint_range_delBarCodifferentialSection_ker_delBarSection
-    (hkl : k + 1 + l = 2 * d) :
-    Disjoint (LinearMap.range (J.delBarCodifferentialSection o hkl))
-      (LinearMap.ker (J.delBarSection k)) := by
-  complexified_gram_metrics n M
-  exact ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
-    (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq
-      (J.integral_inner_delBarSection o hkl hJ))
+      LinearMap.ker (J.delBarCodifferentialSection o hkl) :=
+  LinearMap.ker_comp_eq_ker_of_disjoint
+    (J.disjoint_range_delBarCodifferentialSection_ker_delBarSection o hJ hkl)
 
 /-! ### The Hodge decomposition -/
 
