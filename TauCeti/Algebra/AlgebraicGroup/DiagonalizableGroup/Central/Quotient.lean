@@ -240,6 +240,7 @@ theorem quotientDiagonalizableMap_comp_mapDomainBialgHom
 
 /-- The homomorphism `G → G ⧸ D(X ⧸ p(Y))` restricts to `D(X) → D(Y)`, as an equality of
 homomorphisms of bialgebras. -/
+@[simp]
 theorem mapDomainBialgHom_comp_quotientDiagonalizableMap
     (hI : (π.diagonalizableKernel hπ p).IsNormal) :
     (MonoidAlgebra.mapDomainBialgHom R p).comp (π.quotientDiagonalizableMap hπ p hp hI).hom =
