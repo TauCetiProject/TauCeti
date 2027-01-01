@@ -23,7 +23,8 @@ commutator and iterate formulas and the state-level Borcherds identity.
 ## Main results
 
 * `TauCeti.FormalVertexAxioms.lie_ncoeff_field_eq_sum`: the Borcherds commutator formula
-  `⁅a₍ₘ₎, b₍ₙ₎⁆ = ∑_{j < N} (m choose j) (a₍ⱼ₎ b)₍ₘ₊ₙ₋ⱼ₎`, its `m = 0` specialization
+  `⁅a₍ₘ₎, b₍ₙ₎⁆ = ∑_{j < N} (m choose j) (a₍ⱼ₎ b)₍ₘ₊ₙ₋ⱼ₎`, its form
+  `TauCeti.FormalVertexAxioms.lie_ncoeff_natCast_field` for `m : ℕ`, its `m = 0` specialization
   `TauCeti.FormalVertexAxioms.lie_ncoeff_zero_field` (`⁅a₍₀₎, b₍ₙ₎⁆ = (a₍₀₎ b)₍ₙ₎`), and the
   derivation identity `TauCeti.FormalVertexAxioms.ncoeff_zero_field_ncoeff_apply`.
 * `TauCeti.FormalVertexAxioms.ncoeff_field_ncoeff_apply_apply_eq_sum`: the Borcherds iterate
@@ -73,13 +74,23 @@ theorem lie_ncoeff_field_eq_sum [HasUniqueDiv V] (a b : V) (m n : ℤ) {N : ℕ}
   refine sum_subset (range_mono (le_max_left N L)) fun j _ hj ↦ ?_
   simp [hN j (by simp only [mem_range] at hj; omega)]
 
+/-- **The commutator formula for a nonnegative mode.** For `m : ℕ` the binomial coefficients cut
+off the sum: `⁅a₍ₘ₎, b₍ₙ₎⁆ = ∑_{j ≤ m} (m choose j) (a₍ⱼ₎ b)₍ₘ₊ₙ₋ⱼ₎`. -/
+theorem lie_ncoeff_natCast_field [HasUniqueDiv V] (a b : V) (m : ℕ) (n : ℤ) :
+    ⁅(A.field a)[[(m : ℤ)]], (A.field b)[[n]]⁆ =
+      ∑ j ∈ range (m + 1),
+        m.choose j • (A.field (((A.field a)[[(j : ℤ)]]) b))[[m + n - j]] := by
+  obtain ⟨N, hN⟩ := (A.field a).exists_forall_ncoeff_apply_eq_zero b
+  rw [A.lie_ncoeff_field_eq_sum a b m n (N := max N (m + 1)) fun j hj ↦ hN j (by omega)]
+  simp only [Ring.choose_natCast, Nat.cast_smul_eq_nsmul]
+  refine (sum_subset (range_mono (le_max_right _ _)) fun j _ hj ↦ ?_).symm
+  rw [Nat.choose_eq_zero_of_lt (by rw [mem_range] at hj; omega), zero_smul]
+
 /-- The commutator of the `0`-th mode `a₍₀₎` with `b₍ₙ₎` is `⁅a₍₀₎, b₍ₙ₎⁆ = (a₍₀₎ b)₍ₙ₎`. -/
 @[simp]
 theorem lie_ncoeff_zero_field [HasUniqueDiv V] (a b : V) (n : ℤ) :
     ⁅(A.field a)[[0]], (A.field b)[[n]]⁆ = (A.field (((A.field a)[[0]]) b))[[n]] := by
-  obtain ⟨N, hN⟩ := (A.field a).exists_forall_ncoeff_apply_eq_zero b
-  rw [A.lie_ncoeff_field_eq_sum a b 0 n (N := N + 1) (fun j hj ↦ hN j (by omega)), sum_range_succ']
-  simp
+  simpa using A.lie_ncoeff_natCast_field a b 0 n
 
 /-- The `0`-th mode `a₍₀₎` is a derivation of every `n`-th product (`n : ℤ`):
 `a₍₀₎ (b₍ₙ₎ c) = (a₍₀₎ b)₍ₙ₎ c + b₍ₙ₎ (a₍₀₎ c)`. At `n = 0` this is the Leibniz identity for

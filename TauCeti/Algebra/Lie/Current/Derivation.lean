@@ -97,6 +97,8 @@ the dual numbers, as in `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation
   positive order preserve each `I_N`.
 * `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_mem_orderLeftIdeal_zero`: vector fields
   of order at least `0` preserve `I₀`.
+* `TauCeti.CurrentAlgebra.envelopingDerivation_mem_extensionOrderLeftIdeal_zero`: the same for the
+  left ideal `J₀` of `U(ĝ)`.
 * `TauCeti.CurrentAlgebra.levelEnvelopingEquiv_vectorFieldEnvelopingDerivation`: the lifts commute
   with the level comparison.
 * `TauCeti.CurrentAlgebra.coeff_vectorFieldDerivation_single_one`: the degree derivation multiplies
@@ -550,6 +552,28 @@ theorem vectorFieldEnvelopingDerivation_mk (h : R⸨X⸩)
     (fun x ↦ by
       rw [← CentralQuotient.ι_apply, ← CentralQuotient.ι_apply,
         vectorFieldEnvelopingDerivation_ι]) u).symm
+
+/-- **Vector fields regular at the origin preserve `J₀`.** If `h` has order at least `0`, the
+derivation of `U(ĝ)` extending `h d/dt` carries the left ideal `J₀ = U(ĝ) · ι(L[[t]])` into
+itself. -/
+theorem envelopingDerivation_mem_extensionOrderLeftIdeal_zero {h : R⸨X⸩} (hh : 0 ≤ h.orderTop)
+    {x : UniversalEnvelopingAlgebra R (ofTwoCocycle c)}
+    (hx : x ∈ extensionOrderLeftIdeal Φ hΦ hΦs 0) :
+    (envelopingDerivation R (ofTwoCocycle c) (vectorFieldExtensionDerivation Φ hΦ hΦs h) :
+      Module.End R (UniversalEnvelopingAlgebra R (ofTwoCocycle c))) x ∈
+        extensionOrderLeftIdeal Φ hΦ hΦs 0 := by
+  rw [extensionOrderLeftIdeal_def] at hx
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨u, hu, rfl⟩ := hx
+    rw [envelopingDerivation_ι, vectorFieldExtensionDerivation_ofProd]
+    exact ι_ofProd_mem_extensionOrderLeftIdeal (vectorFieldDerivation_mem_orderSubmodule_zero hh hu)
+  | zero => simp
+  | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
+  | smul y x hx' hx =>
+    rw [smul_eq_mul, envelopingDerivation_mul]
+    exact add_mem (Submodule.smul_mem _ _ (by rwa [extensionOrderLeftIdeal_def]))
+      (Submodule.smul_mem _ y hx)
 
 /-- A vector field of order at least `P` carries `I_N` into `I_(min N (P + N - 1))`.
 The minimum accounts for differentiating the left factor in a left-ideal generator. -/

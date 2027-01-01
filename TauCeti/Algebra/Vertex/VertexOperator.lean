@@ -281,6 +281,14 @@ theorem isLocalOfOrder_zero_iff {A B : VertexOperator R V} :
     A.IsLocalOfOrder B 0 ↔ ∀ m n : ℤ, Commute (A[[m]]) (B[[n]]) := by
   simp [isLocalOfOrder_iff, commute_iff_eq, sub_eq_zero]
 
+/-- The modes of a vertex operator precomposed with an endomorphism `f` are `A₍ₙ₎ ∘ f`. -/
+@[simp]
+theorem ncoeff_comp (A : VertexOperator R V) (f : Module.End R V) (n : ℤ) :
+    ncoeff (A ∘ₗ f) n = A[[n]] * f := by
+  ext v
+  rw [mul_apply_eq_comp, ncoeff_apply, ncoeff_apply, HVertexOperator.coeff_apply_apply,
+    HVertexOperator.coeff_apply_apply, LinearMap.comp_apply]
+
 /-- The identity field `Y(|0⟩, z) = id`, with `id₍₋₁₎ = 1` and all other modes zero. -/
 def idField : VertexOperator R V :=
   of_coeff (fun m ↦ if m = 0 then 1 else 0) fun _ ↦
