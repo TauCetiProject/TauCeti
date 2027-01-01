@@ -83,6 +83,8 @@ map onto the units under the determinant.
 * `TauCeti.GL2Borel.mem_ker_diag_iff`: the kernel of `TauCeti.GL2Borel.diag` is the unipotent
   radical, the image of `TauCeti.GL2Borel.unipotentHom`.
 * `TauCeti.GL2Borel.eq_torusHom_mul_unipotentHom`: the decomposition `B = T U`.
+* `TauCeti.diagGL_mul_upperRightHom_eq_scalar_mul`: `diag(t₀, t₁) !![1, x; 0, 1]` is the scalar
+  `t₀` times `diag(1, t₁ / t₀) !![1, x; 0, 1]`.
 * `TauCeti.GL2Borel.det_diag`: the determinant of an element of `B` is the product of its two
   diagonal entries.
 * `TauCeti.GL2Borel.exists_det_sub_algebraMap_eq_zero`: a matrix with an upper-triangular conjugate
@@ -552,6 +554,17 @@ theorem GL2Borel.map_det : (GL2Borel R).map Matrix.GeneralLinearGroup.det = ⊤ 
   top_le_iff.mp (GL2Gamma1.map_det.symm.le.trans (Subgroup.map_mono GL2Gamma1.le_GL2Borel))
 
 end CommRing
+
+/-- The matrix `diag(t₀, t₁) !![1, x; 0, 1]` is the scalar `t₀` times
+`diag(1, t₁ / t₀) !![1, x; 0, 1]`. -/
+theorem diagGL_mul_upperRightHom_eq_scalar_mul {R : Type*} [CommRing R] (t : Fin 2 → Rˣ)
+    (x : R) :
+    GeneralLinearGroup.diagonal t * GeneralLinearGroup.upperRightHom x =
+      GeneralLinearGroup.scalar (Fin 2) (t 0) *
+        (GeneralLinearGroup.diagonal ![1, t 1 / t 0] * GeneralLinearGroup.upperRightHom x) := by
+  have h : (t 0 : R) * ((t 1 / t 0 : Rˣ) : R) = t 1 := by rw [← Units.val_mul, mul_div_cancel]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, h]
 
 section FiniteField
 

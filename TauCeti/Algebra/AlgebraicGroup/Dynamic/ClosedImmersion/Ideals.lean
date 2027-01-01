@@ -17,6 +17,7 @@ A closed immersion identifies the dynamic parabolic, Levi and unipotent subgroup
 scheme-theoretic inverse images of the corresponding ambient subgroups. This file expresses
 that compatibility as equality of defining Hopf ideals. In particular, differentiating these
 equalities allows a faithful matrix representation to compute dynamic tangent spaces.
+For a homomorphism that need not be a closed immersion there is an inclusion of these ideals.
 Read in the ambient group, the dynamic parabolic and unipotent subgroups of a closed subgroup `Z`
 are the intersections `Z ∩ P_G(λ)` and `Z ∩ U_G(λ)`, and its dynamic Levi subgroup is
 `Z ∩ Z_G(λ)`.
@@ -39,6 +40,37 @@ universe u v w
 
 variable {R : Type u} {H : Type v} {K : Type w}
   [CommRing R] [CommRing H] [CommRing K] [HopfAlgebra R H] [HopfAlgebra R K]
+
+/-- **A homomorphism `G' → G` maps the dynamic parabolic subgroup of a cocharacter of `G'` to that
+of the resulting cocharacter of `G`.** In coordinates: if `φ` presents the homomorphism, then `φ h`
+vanishes on the subgroup of `G'` when `h` vanishes on the subgroup of `G`. The homomorphism need
+not be a closed immersion. -/
+theorem map_mem_parabolicDefiningHopfIdeal (φ : H →ₐc[R] K) (l : K →ₐc[R] LaurentPolynomial R)
+    {h : H} (hh : h ∈ parabolicDefiningHopfIdeal (l.comp φ)) :
+    φ h ∈ parabolicDefiningHopfIdeal l := by
+  -- Map the universal point of the dynamic parabolic subgroup of `l`.
+  have h1 := mapDomain_mem_parabolic φ l (toConv_comp_mkₐ_mem_parabolic l (.id R _))
+  simpa [Ideal.Quotient.eq_zero_iff_mem] using (mem_parabolic_iff_toIdeal_le_ker _ _).mp h1 hh
+
+/-- **A homomorphism `G' → G` maps the dynamic Levi subgroup of a cocharacter of `G'` to that of the
+resulting cocharacter of `G`**, in the coordinates of `map_mem_parabolicDefiningHopfIdeal`. -/
+theorem map_mem_leviDefiningHopfIdeal (φ : H →ₐc[R] K) (l : K →ₐc[R] LaurentPolynomial R)
+    {h : H} (hh : h ∈ leviDefiningHopfIdeal (l.comp φ)) : φ h ∈ leviDefiningHopfIdeal l := by
+  rw [leviDefiningHopfIdeal_def, HopfIdeal.mem_sup] at hh ⊢
+  obtain ⟨a, ha, b, hb, rfl⟩ := hh
+  rw [oppositeCocharacter_comp] at hb
+  exact ⟨φ a, map_mem_parabolicDefiningHopfIdeal φ l ha, φ b,
+    map_mem_parabolicDefiningHopfIdeal φ _ hb, (map_add φ a b).symm⟩
+
+/-- **A homomorphism `G' → G` maps the dynamic unipotent subgroup of a cocharacter of `G'` to that
+of the resulting cocharacter of `G`**, in the coordinates of
+`map_mem_parabolicDefiningHopfIdeal`. -/
+theorem map_mem_unipotentDefiningHopfIdeal (φ : H →ₐc[R] K) (l : K →ₐc[R] LaurentPolynomial R)
+    {h : H} (hh : h ∈ (l.comp φ).unipotentDefiningHopfIdeal) :
+    φ h ∈ l.unipotentDefiningHopfIdeal := by
+  -- Map the universal point of the dynamic unipotent subgroup of `l`.
+  have h1 := mapDomain_mem_unipotent φ l (l.toConv_comp_mkₐ_mem_unipotent (.id R _))
+  simpa [Ideal.Quotient.eq_zero_iff_mem] using (mem_unipotent_iff_toIdeal_le_ker _ _).mp h1 hh
 
 /-- The dynamic parabolic of a closed subgroup is the scheme-theoretic inverse image
 of the ambient dynamic parabolic. -/
@@ -89,6 +121,30 @@ theorem unipotentDefiningHopfIdeal_eq_map_of_surjective
   simp only [HopfIdeal.mem_map_iff_of_surjective hφ, BialgHom.mapDomain_apply_apply,
     forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
 
+/-- For a cocharacter factoring through a closed subgroup, the defining ideal of its
+dynamic parabolic in that subgroup is the image of the ambient defining ideal. -/
+theorem parabolicDefiningHopfIdeal_liftBialgHom
+    {I : HopfIdeal R H} {l : H →ₐc[R] LaurentPolynomial R}
+    (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) :
+    parabolicDefiningHopfIdeal (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI) =
+      (parabolicDefiningHopfIdeal l).map (Bialgebra.Quotient.mkBialgHom I.toIdeal) := by
+  simpa only [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] using
+    parabolicDefiningHopfIdeal_eq_map_of_surjective _
+      (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
+      (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI)
+
+/-- For a cocharacter factoring through a closed subgroup, the defining ideal of its
+dynamic Levi in that subgroup is the image of the ambient defining ideal. -/
+theorem leviDefiningHopfIdeal_liftBialgHom
+    {I : HopfIdeal R H} {l : H →ₐc[R] LaurentPolynomial R}
+    (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) :
+    leviDefiningHopfIdeal (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI) =
+      (leviDefiningHopfIdeal l).map (Bialgebra.Quotient.mkBialgHom I.toIdeal) := by
+  simpa only [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] using
+    leviDefiningHopfIdeal_eq_map_of_surjective _
+      (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
+      (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI)
+
 /-- Pulling back the defining ideal of the dynamic parabolic of a closed subgroup `Z` along
 `H → O(Z)` gives the ideal of `Z ∩ P_G(λ)`: the image of that parabolic under `Z ↪ G` is the
 intersection of `Z` with the ambient dynamic parabolic. -/
@@ -108,6 +164,58 @@ theorem comapOfSurjective_unipotentDefiningHopfIdeal
     l.unipotentDefiningHopfIdeal.comapOfSurjective φ hφ =
       (l.comp φ).unipotentDefiningHopfIdeal ⊔ HopfIdeal.kerOfSurjective φ hφ := by
   rw [unipotentDefiningHopfIdeal_eq_map_of_surjective φ hφ l, HopfIdeal.comapOfSurjective_map]
+
+/-- Pulling back the defining ideal of the dynamic Levi subgroup of a closed subgroup `Z` along
+`H → O(Z)` gives the ideal of `Z ∩ Z_G(λ)`: the image of that subgroup under `Z ↪ G` is the
+intersection of `Z` with the ambient dynamic Levi subgroup. -/
+theorem comapOfSurjective_leviDefiningHopfIdeal
+    (φ : H →ₐc[R] K) (hφ : Function.Surjective φ)
+    (l : K →ₐc[R] LaurentPolynomial R) :
+    (leviDefiningHopfIdeal l).comapOfSurjective φ hφ =
+      leviDefiningHopfIdeal (l.comp φ) ⊔ HopfIdeal.kerOfSurjective φ hφ := by
+  rw [leviDefiningHopfIdeal_eq_map_of_surjective φ hφ l, HopfIdeal.comapOfSurjective_map]
+
+/-- An isomorphism of groups carries the dynamic parabolic subgroup of a cocharacter to that of its
+image. -/
+theorem comapOfSurjective_parabolicDefiningHopfIdeal_of_injective
+    (φ : H →ₐc[R] K) (hφ : Function.Surjective φ) (hinj : Function.Injective φ)
+    (l : K →ₐc[R] LaurentPolynomial R) :
+    (parabolicDefiningHopfIdeal l).comapOfSurjective φ hφ =
+      parabolicDefiningHopfIdeal (l.comp φ) := by
+  rw [comapOfSurjective_parabolicDefiningHopfIdeal,
+    (HopfIdeal.kerOfSurjective_eq_bot_iff φ hφ).mpr hinj, sup_bot_eq]
+
+/-- An isomorphism of groups carries the dynamic unipotent subgroup of a cocharacter to that of its
+image. -/
+theorem comapOfSurjective_unipotentDefiningHopfIdeal_of_injective
+    (φ : H →ₐc[R] K) (hφ : Function.Surjective φ) (hinj : Function.Injective φ)
+    (l : K →ₐc[R] LaurentPolynomial R) :
+    l.unipotentDefiningHopfIdeal.comapOfSurjective φ hφ =
+      (l.comp φ).unipotentDefiningHopfIdeal := by
+  rw [comapOfSurjective_unipotentDefiningHopfIdeal,
+    (HopfIdeal.kerOfSurjective_eq_bot_iff φ hφ).mpr hinj, sup_bot_eq]
+
+/-- An isomorphism of groups carries the dynamic Levi subgroup of a cocharacter to that of its
+image. -/
+theorem comapOfSurjective_leviDefiningHopfIdeal_of_injective
+    (φ : H →ₐc[R] K) (hφ : Function.Surjective φ) (hinj : Function.Injective φ)
+    (l : K →ₐc[R] LaurentPolynomial R) :
+    (leviDefiningHopfIdeal l).comapOfSurjective φ hφ =
+      leviDefiningHopfIdeal (l.comp φ) := by
+  rw [comapOfSurjective_leviDefiningHopfIdeal,
+    (HopfIdeal.kerOfSurjective_eq_bot_iff φ hφ).mpr hinj, sup_bot_eq]
+
+/-- A commutative closed subgroup `Z` containing the image of a cocharacter `λ` is contained in the
+centralizer `Z_G(λ)`. Hopf ideals reverse inclusions of closed subgroups. -/
+theorem leviDefiningHopfIdeal_le_of_le_ker {I : HopfIdeal R H}
+    [Coalgebra.IsCocomm R (H ⧸ I.toIdeal)] {l : H →ₐc[R] LaurentPolynomial R}
+    (h : I.toIdeal ≤ RingHom.ker (l : H →ₐ[R] LaurentPolynomial R).toRingHom) :
+    leviDefiningHopfIdeal l ≤ I := by
+  have hs := Bialgebra.Quotient.mkBialgHom_surjective (R := R) I.toIdeal
+  have hl := leviDefiningHopfIdeal_eq_map_of_surjective _ hs
+    (Bialgebra.Quotient.liftBialgHom I.toIdeal l h)
+  rwa [leviDefiningHopfIdeal_eq_bot, Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom, eq_comm,
+    HopfIdeal.map_eq_bot_iff_le_ker _ _ hs, HopfIdeal.kerOfSurjective_mkBialgHom] at hl
 
 /-- Regard `λ` as a cocharacter of its dynamic parabolic `P(λ)`. Its dynamic parabolic is then
 the whole of `P(λ)`. -/

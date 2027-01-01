@@ -158,7 +158,7 @@ theorem FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_of_baseChangeHopfI
   have hM : reductiveCommHopfAlgProperty k M :=
     .of_baseChange (K := K) <| (reductiveCommHopfAlgProperty K).prop_of_iso
       (ObjectProperty.isoMk _ (CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq (K := K) hN
-        (isNormal_unipotentRadicalDefiningIdeal PK) hrad).symm)
+        hrad).symm)
       (reductive_coinvariants_unipotentRadical PK (hconnected.baseChange k K P.obj))
   exact hM.det_adjointRepresentation_eq_of_kernelHopfIdeal_eq (CommHopfAlgCat.coinvariantsι hN)
     (CommHopfAlgCat.faithfullyFlat_coinvariantsι hN).injective

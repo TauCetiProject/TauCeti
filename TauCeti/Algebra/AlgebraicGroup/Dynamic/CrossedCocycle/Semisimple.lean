@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility.FiniteSubset
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemidirectProduct
@@ -46,6 +46,8 @@ when `k` is an algebraically closed field and the identity component of `G` is r
 
 * `TauCeti.CrossedCocycle.isSemisimple_smul_iff`: invariance under gauge.
 * `TauCeti.CrossedCocycle.isSemisimple_comap_iff`: restriction along a surjective homomorphism.
+* `TauCeti.CrossedCocycle.exists_finset_forall_isSemisimple_comap_iff`: a finite subset of `Γ`
+  determines if a crossed cocycle is semisimple.
 * `TauCeti.CrossedCocycle.isSemisimple_iff_exists_smul_eq`: the criterion by limits.
 * `TauCeti.CrossedCocycle.isSemisimple_iff_of_closure_range_eq_top`: in the criterion by limits, the
   values at a family of generators of `Γ` are enough.
@@ -71,7 +73,7 @@ open TauCeti.ConstantGroup
 
 namespace TauCeti.CrossedCocycle
 
-universe u
+universe u w
 
 variable {k : Type u} [CommRing k] {Q : Type u} [Group Q] {H : _root_.CommHopfAlgCat.{u} k}
 variable {ρ : Q →* Aut H}
@@ -107,6 +109,20 @@ theorem isSemisimple_comap_iff {Δ : Type*} [Group Δ] {f : Δ →* Γ} (hf : Fu
     IsSemisimple (η := η.comp f) (c.comap f) ↔ c.IsSemisimple := by
   rw [isSemisimple_iff, toSemidirectHom_comap, ← MonoidHom.comp_assoc,
     MonoidHom.range_comp_of_surjective _ _ hf, isSemisimple_iff]
+
+/-- **Semisimplicity is determined by a finite subset.** Let `G = Spec H` be of finite type over a
+Noetherian ring, and let `Γ` be an arbitrary group. For each crossed cocycle `c` of `Γ` with values
+in `G(k)` there is a finite subset `S` of `Γ` such that, for each homomorphism `f` to `Γ` whose
+image contains `S`, the restriction of `c` along `f` is semisimple if and only if `c` is. -/
+theorem exists_finset_forall_isSemisimple_comap_iff [IsNoetherianRing k] [Algebra.FiniteType k H]
+    (c : CrossedCocycle ((pointsAction ρ k).comp η)) :
+    ∃ S : Finset Γ, ∀ {Δ : Type w} [Group Δ] (f : Δ →* Γ), ↑S ⊆ Set.range f →
+      (IsSemisimple (η := η.comp f) (c.comap f) ↔ c.IsSemisimple) := by
+  obtain ⟨S, hS⟩ := ((semidirectPoint ρ k).comp
+    c.toSemidirectHom).exists_finset_forall_isGCompletelyReducible_map_iff
+  refine ⟨S, fun f hf ↦ ?_⟩
+  rw [isSemisimple_iff, isSemisimple_iff, ← hS f.range (by simpa using hf), toSemidirectHom_comap,
+    ← MonoidHom.comp_assoc, MonoidHom.range_comp]
 
 variable {l : H →ₐc[k] LaurentPolynomial k}
 
