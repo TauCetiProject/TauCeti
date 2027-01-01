@@ -135,6 +135,15 @@ variable {A B : TorsorWithMap X U}
 lemma left_hom_comp_hom_hom (f : A ⟶ B) : f.left.hom ≫ B.hom.hom = A.hom.hom :=
   congrArg Hom.hom (CostructuredArrow.w f)
 
+/-- For an action free on sections, there is at most one morphism between two torsors with a map
+to `X`, because the maps to `X` are monic. -/
+instance [∀ T, IsCancelSMul (G.obj.obj T) (X.sheaf.obj.obj T)] :
+    Quiver.IsThin (TorsorWithMap X U) := fun _ B ↦ ⟨fun f g ↦ by
+  have := mono_hom_hom_hom B
+  refine CostructuredArrow.hom_ext _ _ (Torsor.hom_ext (ObjectProperty.hom_ext _ ?_))
+  rw [← cancel_mono B.hom.hom.hom, ← ObjectProperty.FullSubcategory.comp_hom,
+    ← ObjectProperty.FullSubcategory.comp_hom, left_hom_comp_hom_hom, left_hom_comp_hom_hom]⟩
+
 variable (X U) in
 /-- Forgetting the map to `X`, a functor to torsors. -/
 abbrev toTorsor : TorsorWithMap X U ⥤ Torsor (G.over U) :=
