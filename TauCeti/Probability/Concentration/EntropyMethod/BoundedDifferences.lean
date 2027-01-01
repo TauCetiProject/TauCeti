@@ -128,13 +128,13 @@ theorem entropy_exp_le_of_sum_sq_le {f : (∀ i, α i) → ℝ} (hf : Measurable
 /-- The bound for one-sided differences in quadratic mean when `exp (t f)` is integrable for every
 `t > 0`, by Herbst's argument. -/
 private theorem hasSubgammaMGF_of_sum_sq_le_of_integrable_exp {f : (∀ i, α i) → ℝ}
-    (hf : Measurable f) (hfi : Integrable f (Measure.pi P)) {g : ι → (∀ i, α i) → ℝ}
+    (hf : Measurable f) {g : ι → (∀ i, α i) → ℝ}
     (hg : ∀ i, Measurable (g i)) (hgi : ∀ i x y, g i (Function.update x i y) = g i x)
     (hgf : ∀ᵐ x ∂(Measure.pi P), ∀ i, g i x ≤ f x) {v : ℝ≥0}
     (hv : ∀ᵐ x ∂(Measure.pi P), ∑ i, (f x - g i x) ^ 2 ≤ v)
     (hint : ∀ t : ℝ, 0 < t → Integrable (fun x ↦ exp (t * f x)) (Measure.pi P)) :
     HasSubgammaMGF (fun x ↦ f x - ∫ y, f y ∂(Measure.pi P)) v 0 (Measure.pi P) := by
-  refine hasSubgammaMGF_zero_of_entropy_le hfi hint fun t ht ↦ ?_
+  refine hasSubgammaMGF_zero_of_entropy_le hint fun t ht ↦ ?_
   have hi : t ∈ interior (integrableExpSet f (Measure.pi P)) :=
     interior_mono (s := Set.Ioi 0) (fun r hr ↦ hint r hr) (by rwa [interior_Ioi])
   exact entropy_exp_le_of_sum_sq_le hf hg hgi hgf hv ht.le
@@ -153,7 +153,7 @@ private theorem hasSubgammaMGF_of_sum_sq_le_of_measurable {f : (∀ i, α i) →
     hfi.inf (integrable_const _)
   have key (n : ℕ) : ∫ x, min (f x) n ∂ν - ∫ x, min (f x) n ∂(Measure.pi P) ≤
       √(2 * (v : ℝ) * (klDiv ν (Measure.pi P)).toReal) := by
-    refine (hasSubgammaMGF_of_sum_sq_le_of_integrable_exp (hf.min measurable_const) (hfn n)
+    refine (hasSubgammaMGF_of_sum_sq_le_of_integrable_exp (hf.min measurable_const)
       (g := fun i x ↦ min (g i x) n) (fun i ↦ (hg i).min measurable_const)
       (fun i x y ↦ by rw [hgi]) ?_ ?_ fun t ht ↦ ?_).integral_sub_le_sqrt_klDiv
         (hfν.inf (integrable_const _)) hν
