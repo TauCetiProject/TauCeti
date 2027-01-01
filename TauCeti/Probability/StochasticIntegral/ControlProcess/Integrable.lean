@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.Induction
+import TauCeti.Probability.Process.StochasticInterval
 
 /-!
 # Processes integrable with respect to a control process
@@ -51,6 +52,8 @@ the stochastic integral.
   `V` are in `L²((⊥, t], dA)` for all `t`.
 * `TauCeti.IsControlIntegrable.mono`, `TauCeti.IsControlIntegrable.of_tendsto`: stability under
   domination and under dominated pointwise limits.
+* `TauCeti.IsControlIntegrable.ite_le`: stability under restriction to the times before a stopping
+  time.
 * `TauCeti.IsControlIntegrable.mono_filtration`: stability under enlargement of the filtration.
 * `MeasureTheory.IsStronglyPredictable.isControlIntegrable_of_bddAbove`: a predictable process with
   paths bounded on each `[⊥, t]` is integrable with respect to every process.
@@ -157,6 +160,12 @@ theorem of_tendsto {κ : Type*} {l : Filter κ} [l.NeBot] [l.IsCountablyGenerate
 /-- The norm of a process integrable with respect to `A` is integrable with respect to `A`. -/
 theorem norm (hV : IsControlIntegrable 𝓕 A V) : IsControlIntegrable 𝓕 A fun t ω ↦ ‖V t ω‖ :=
   hV.mono hV.isStronglyPredictable.norm fun _ _ _ ↦ (norm_norm _).le
+
+/-- The restriction to the times `t ≤ τ` of a process integrable with respect to `A` is integrable
+with respect to `A`, for every stopping time `τ`. -/
+theorem ite_le {τ : Ω → WithTop ι} (hV : IsControlIntegrable 𝓕 A V) (hτ : IsStoppingTime 𝓕 τ) :
+    IsControlIntegrable 𝓕 A fun (t : ι) ω ↦ if (t : WithTop ι) ≤ τ ω then V t ω else 0 :=
+  hV.mono (hV.isStronglyPredictable.ite_le hτ) fun t _ ω ↦ by split_ifs <;> simp
 
 /-! ### Linearity in the integrand -/
 

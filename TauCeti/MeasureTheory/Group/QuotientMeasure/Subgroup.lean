@@ -57,9 +57,11 @@ invariance of a measure `ρ` on `H \ G` is
   `H \ G` of left `H`-invariant functions are invariant under right translation of the function.
 * `Subgroup.isMulRightInvariant_orbitUnfold`: conversely, a right invariant measure on `H \ G`
   unfolds to a right invariant measure on `G`, for any group with a measurable multiplication.
+* `Subgroup.exists_smulInvariantMeasure`: existence of a nonzero right invariant measure on `H \ G`.
 * `Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`,
-  `Subgroup.exists_eq_smul_quotientMeasure`: the condition on the modular characters is necessary,
-  and the invariant measure is unique up to scaling.
+  `Subgroup.exists_eq_smul_quotientMeasure`, `Subgroup.exists_eq_smul_of_smulInvariantMeasure`: the
+  condition on the modular characters is necessary, and the invariant measure is unique up to
+  scaling.
 * `Subgroup.exists_setLIntegral_comp_mk_le`, `Subgroup.exists_map_mk_restrict_le_smul`,
   `Subgroup.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure`,
   `Subgroup.locallyIntegrable_comp_mk`: for a nonzero right invariant measure on `H \ G` and a Haar
@@ -206,6 +208,22 @@ theorem exists_unique_quotientMeasure
   · refine eq_quotientMeasure_of_integral_eq fun f hf hfc ↦ ?_
     simpa only [Subgroup.smul_def, smul_eq_mul] using (hρ f hf hfc).symm
 
+/-- **Existence of an invariant measure on `H \ G`.** If the modular characters of `G` and `H` agree
+on the closed subgroup `H`, then `H \ G` has a nonzero right invariant measure that is finite on
+compact sets. -/
+theorem exists_smulInvariantMeasure
+    (hmod : ∀ h : H, modularCharacter (h : G) = modularCharacter h) :
+    ∃ ρ : Measure (orbitRel.Quotient H G), ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧
+      SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ := by
+  let μ : Measure G := (haar : Measure G).inv
+  let ν : Measure H := (haar : Measure H).inv
+  obtain ⟨ρ, ⟨hfin, hinv, hρ⟩, -⟩ := H.exists_unique_quotientMeasure μ ν hmod
+  refine ⟨ρ, ?_, hfin, hinv⟩
+  rintro rfl
+  obtain ⟨f, hfc, hfn, hf1⟩ := exists_continuous_nonneg_pos (1 : G)
+  refine (f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) hfc hfn hf1).ne' ?_
+  rw [hρ f f.continuous hfc, integral_zero_measure]
+
 end Matching
 
 /-! ### Invariant measures on `H \ G` -/
@@ -256,6 +274,24 @@ theorem exists_eq_smul_quotientMeasure [μ.IsOpenPosMeasure]
   have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
   obtain ⟨c, hc⟩ := exists_eq_nnreal_smul_of_isMulRightInvariant (ν.orbitUnfold ρ) μ
   exact ⟨c, by rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, hc, quotientMeasure_smul_right]⟩
+
+omit [LocallyCompactSpace H] in
+/-- **Uniqueness of the invariant measure on `H \ G`**, without reference to the quotient measure:
+if `ρ'` is a nonzero right invariant measure on `H \ G` that is finite on compact sets, then every
+other such measure is a scalar multiple of `ρ'`. -/
+theorem exists_eq_smul_of_smulInvariantMeasure
+    [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ]
+    {ρ' : Measure (orbitRel.Quotient H G)} [IsFiniteMeasureOnCompacts ρ'] [NeZero ρ']
+    [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ'] : ∃ c : ℝ≥0, ρ = c • ρ' := by
+  have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
+  let μ : Measure G := (haar : Measure G).inv
+  let ν : Measure H := (haar : Measure H).inv
+  obtain ⟨c, hc⟩ := H.exists_eq_smul_quotientMeasure (μ := μ) (ν := ν) (ρ := ρ)
+  obtain ⟨c', hc'⟩ := H.exists_eq_smul_quotientMeasure (μ := μ) (ν := ν) (ρ := ρ')
+  have h0 : c' ≠ 0 := by
+    rintro rfl
+    exact NeZero.ne ρ' (by rw [hc', zero_smul])
+  exact ⟨c * c'⁻¹, by rw [hc', smul_smul, inv_mul_cancel_right₀ h0, hc]⟩
 
 end Invariant
 

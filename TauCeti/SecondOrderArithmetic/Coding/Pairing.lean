@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Subsystems.Arithmetic
+public import TauCeti.SecondOrderArithmetic.Syntax.Prenex
 import TauCeti.ModelTheory.Semantics
 
 /-!
@@ -37,10 +38,17 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
 * `TauCeti.SecondOrderArithmetic.L2.pair_inj`: `(i, j) = (i', j') ↔ i = i' ∧ j = j'`.
 * `TauCeti.SecondOrderArithmetic.L2.exPairFormula`: bounded existential decoding of a pair
   code `t = (a, b)`, preserving `Σ⁰₀` (`L2.isSigma00_exPairFormula_iff`).
+* `TauCeti.SecondOrderArithmetic.L2.boundedPairRelFormula`: bounded pair-graph formula
+  `{p | ∃ i < l, ∃ j < k, p = pair i j ∧ φ(i, j)}`, which is `Σ⁰₁` whenever `φ` is `Σ⁰₁`
+  (`L2.isSigma01_boundedPairRelFormula`), with realization equivalence
+  `L2.realize_boundedPairRelFormula`.
 * `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_pair_rel` and
   `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_pair_pair_rel`: coded-set existence for
   `Σ⁰₀`-definable binary and ternary relations encoded via `L2.pair` in models of `basicAxioms`,
   `Σ⁰₀` induction, and `Σ⁰₀` comprehension.
+* `TauCeti.SecondOrderArithmetic.L2.exists_fst_proj_of_models_sigma0kCA_one` and
+  `TauCeti.SecondOrderArithmetic.L2.exists_snd_proj_of_models_sigma0kCA_one`: coded first- and
+  second-coordinate projections of arbitrary coded sets under `Σ⁰₁` comprehension.
 * `TauCeti.SecondOrderArithmetic.L2.exists_apply_pair`: every binary function factors through
   `L2.pair`.
 
@@ -268,6 +276,72 @@ valuation. -/
     exact ⟨a, (lt_add_one_iff hB).mpr (ht ▸ left_le_pair hB hI a b),
       b, (lt_add_one_iff hB).mpr (ht ▸ right_le_pair hB hI a b), ht, hφ⟩
 
+/-- Formula defining the bounded pair relation
+`{p | ∃ i < l, ∃ j < k, p = pair i j ∧ φ(i, j)}` in bound-variable context `(xs, l, k, p)`.
+It is `Σ⁰₁` whenever `φ` is `Σ⁰₁` (`isSigma01_boundedPairRelFormula`). -/
+def boundedPairRelFormula {α : Type u'} {β : Type v'} {n s : ℕ}
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
+    SecondOrder.BoundedFormula L2 α β (n + 3) s :=
+  let σ : Fin (n + 2) → L2.Term (α ⊕ Fin (n + 5)) :=
+    Fin.snoc
+      (Fin.snoc (fun i : Fin n => &(Fin.castAdd 5 i)) (&(Fin.last (n + 3)).castSucc))
+      (&(Fin.last (n + 4)))
+  SecondOrder.BoundedFormula.prenexExLtN 0 (&(Fin.last n).castSucc.castSucc)
+    (SecondOrder.BoundedFormula.prenexExLtN 0 (&(Fin.last (n + 1)).castSucc.castSucc)
+      (SecondOrder.BoundedFormula.prenexInf true 1
+        (&(Fin.last (n + 2)).castSucc.castSucc ='
+          pairTerm (&(Fin.last (n + 3)).castSucc) (&(Fin.last (n + 4))))
+        (φ.substBoundN σ)))
+
+theorem boundedPairRelFormula_def {α : Type u'} {β : Type v'} {n s : ℕ}
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
+    boundedPairRelFormula φ =
+      SecondOrder.BoundedFormula.prenexExLtN 0 (&(Fin.last n).castSucc.castSucc)
+        (SecondOrder.BoundedFormula.prenexExLtN 0 (&(Fin.last (n + 1)).castSucc.castSucc)
+          (SecondOrder.BoundedFormula.prenexInf true 1
+            (&(Fin.last (n + 2)).castSucc.castSucc ='
+              pairTerm (&(Fin.last (n + 3)).castSucc) (&(Fin.last (n + 4))))
+            (φ.substBoundN
+              (Fin.snoc
+                (Fin.snoc (fun i : Fin n => &(Fin.castAdd 5 i))
+                  (&(Fin.last (n + 3)).castSucc))
+                (&(Fin.last (n + 4))))))) :=
+  (rfl)
+
+/-- If `φ` is `Σ⁰₁`, then `boundedPairRelFormula φ` is `Σ⁰₁`. -/
+theorem isSigma01_boundedPairRelFormula {α : Type u'} {β : Type v'} {n s : ℕ}
+    {φ : SecondOrder.BoundedFormula L2 α β (n + 2) s} (hφ : φ.IsSigma0 1) :
+    (boundedPairRelFormula φ).IsSigma0 1 := by
+  rw [boundedPairRelFormula_def]
+  exact .prenexExLtN _ (.prenexExLtN _
+    ((SecondOrder.BoundedFormula.IsArithLevel.of_isSigma00 (by simp)).prenexInf
+      (hφ.substBoundN _)))
+
+/-- In any `L2`-model, `boundedPairRelFormula φ` holds at `(xs, l, k, p)` iff `p = pair i j` for
+some `i < l` and `j < k` satisfying `φ(xs, i, j)`. -/
+@[simp] theorem realize_boundedPairRelFormula {α : Type u'} {β : Type v'} {N : Type w}
+    [L2.Structure N] {M : SecondOrder.Model N}
+    {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) (l k p : N) :
+    (boundedPairRelFormula φ).Realize M v (Fin.snoc (Fin.snoc (Fin.snoc xs l) k) p) V Xs ↔
+      ∃ i j : N, lt i l ∧ lt j k ∧ p = pair i j ∧
+        φ.Realize M v (Fin.snoc (Fin.snoc xs i) j) V Xs := by
+  simp only [boundedPairRelFormula_def, SecondOrder.BoundedFormula.realize_prenexExLtN,
+    SecondOrder.BoundedFormula.realize_prenexInf, SecondOrder.BoundedFormula.realize_equal,
+    realize_pairTerm, SecondOrder.BoundedFormula.realize_substBoundN_snoc_snoc,
+    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+    Fin.snoc_last, Fin.snoc_castSucc, ← exists_and_left]
+  refine exists_congr fun i => exists_congr fun j =>
+    and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ => ?_
+  have hxs :
+      (fun a : Fin n =>
+        Fin.snoc (α := fun _ => N)
+          (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs l) k) p) i) j (Fin.castAdd 5 a)) = xs := by
+    funext a
+    simp [Fin.snoc_castAdd (m := 4), Fin.snoc_castAdd (m := 3), Fin.snoc_castAdd (m := 2),
+      Fin.snoc_castAdd (m := 1), Fin.snoc_castAdd (m := 0), Fin.castAdd_zero]
+  rw [hxs]
+
 section PairCodedSets
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
@@ -336,5 +410,36 @@ theorem exists_codedSet_pair_pair_rel {n s : ℕ} (φ : BareFormula L2 (n + 3) s
     exact ⟨pair z₁ z₂, z₃, hp, z₁, z₂, rfl, hrel⟩
 
 end PairCodedSets
+
+section PairProjections
+
+variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+
+/-- In any model of `Σ⁰₁` comprehension, every coded set `Y` has a coded first-coordinate
+projection `{x | ∃ y, pair x y ∈ Y}`. -/
+theorem exists_fst_proj_of_models_sigma0kCA_one (hCA1 : M ⊨ sigma0kCA 1) (Y : CodedSet M) :
+    ∃ X : CodedSet M, ∀ x : N, x ∈ X ↔ ∃ y : N, pair x y ∈ Y := by
+  let φ : BareFormula L2 1 1 :=
+    ∃ⁿ (BoundedFormula.bdMem (pairTerm (&(Fin.last 0).castSucc) (&(Fin.last 1))) 0)
+  have hφ : φ.IsSigma0 1 := .exN (.of_isSigma00 (by simp))
+  obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA1 0 1 φ hφ)
+    Fin.elim0 ![Y]
+  exact ⟨X, fun x => by
+    simpa [φ, Fin.snoc_castSucc, Fin.snoc_last, Fin.snoc_zero, Fin.snoc] using hX x⟩
+
+/-- In any model of `Σ⁰₁` comprehension, every coded set `Y` has a coded second-coordinate
+projection (in particular, the coded range of a coded relation or function)
+`{y | ∃ x, pair x y ∈ Y}`. -/
+theorem exists_snd_proj_of_models_sigma0kCA_one (hCA1 : M ⊨ sigma0kCA 1) (Y : CodedSet M) :
+    ∃ X : CodedSet M, ∀ y : N, y ∈ X ↔ ∃ x : N, pair x y ∈ Y := by
+  let φ : BareFormula L2 1 1 :=
+    ∃ⁿ (BoundedFormula.bdMem (pairTerm (&(Fin.last 1)) (&(Fin.last 0).castSucc)) 0)
+  have hφ : φ.IsSigma0 1 := .exN (.of_isSigma00 (by simp))
+  obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA1 0 1 φ hφ)
+    Fin.elim0 ![Y]
+  exact ⟨X, fun y => by
+    simpa [φ, Fin.snoc_castSucc, Fin.snoc_last, Fin.snoc_zero, Fin.snoc] using hX y⟩
+
+end PairProjections
 
 end TauCeti.SecondOrderArithmetic.L2

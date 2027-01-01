@@ -175,10 +175,12 @@ theorem IsInfiniteNatTree.exists_mem_isSeqCode {T : CodedSet M} (hT : T.IsInfini
   hT.2 k
 
 /-- Every infinite coded tree contains the empty sequence `0`. -/
-theorem IsInfiniteNatTree.zero_mem (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+theorem IsInfiniteNatTree.zero_mem (hB : M ⊨ basicAxioms)
     {T : CodedSet M} (hT : T.IsInfiniteNatTree) : (L2.zero : N) ∈ T := by
-  obtain ⟨s, hs, -⟩ := hT.2 L2.zero
-  exact hT.1.zero_mem_of_nonempty hB hI hs
+  obtain ⟨s, hs, hs0⟩ := hT.2 L2.zero
+  exact hT.1.2 L2.zero s hs ((L2.isSeqPrefix_def _ _).mpr
+    ⟨L2.zero, L2.zero, L2.isSeqCode_zero_zero hB, hs0, L2.le_refl L2.zero,
+      fun i _ hi => absurd hi (L2.not_lt_zero hB i)⟩)
 
 /-- Every infinite coded tree is unbounded in `N`. -/
 theorem IsInfiniteNatTree.unbounded (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
@@ -216,6 +218,21 @@ theorem IsNatPath.existsUnique_prefix_mem (hB : M ⊨ basicAxioms) (hI : M ⊨ s
   refine ⟨s, ⟨hs, hsk, hagree⟩, fun s' ⟨_, hsk', hagree'⟩ => ?_⟩
   exact hsk'.ext hB hI hsk fun i j hi => (hagree' i j hi).symm.trans (hagree i j hi)
 
+/-- Consecutive prefix codes along a coded path exist in `T`, agree with `f`, and are related by
+single-element extension. -/
+theorem IsNatPath.exists_prefix_extends (hB : M ⊨ basicAxioms)
+    {f T : CodedSet M} (hf : f.IsNatPath T) (k : N) :
+    ∃ s s' j : N, s ∈ T ∧ s' ∈ T ∧ L2.pair k j ∈ f ∧ L2.ExtendsSeq s k j s' ∧
+      (∀ i y : N, L2.lt i k → (L2.pair i y ∈ f ↔ L2.SeqAt s i y)) ∧
+      (∀ i y : N, L2.lt i (L2.add k L2.one) → (L2.pair i y ∈ f ↔ L2.SeqAt s' i y)) := by
+  obtain ⟨s, hs, hcode, hagree⟩ := hf.2 k
+  obtain ⟨s', hs', hcode', hagree'⟩ := hf.2 (L2.add k L2.one)
+  obtain ⟨j, hj, -⟩ := ((isNatSeq_def f).mp hf.1).2 k
+  refine ⟨s, s', j, hs, hs', hj, (L2.extendsSeq_def _ _ _ _).mpr
+    ⟨hcode, hcode', fun i y hi => (hagree i y hi).symm.trans
+      (hagree' i y ((L2.lt_add_one_iff hB).mpr (L2.le_of_lt hi))),
+      (hagree' k j (L2.lt_add_one hB k)).mp hj⟩, hagree, hagree'⟩
+
 /-- Every member of a coded binary tree is a canonical binary sequence code. -/
 theorem IsBinaryTree.exists_isBinarySeqCode {T : CodedSet M} (hT : T.IsBinaryTree) {s : N}
     (hs : s ∈ T) : ∃ l : N, L2.IsBinarySeqCode s l :=
@@ -230,11 +247,7 @@ theorem IsBinaryTree.isFinitelyBranchingTree (hB : M ⊨ basicAxioms) (hI : M �
     {T : CodedSet M} (hT : T.IsBinaryTree) : T.IsFinitelyBranchingTree := by
   refine ⟨hT.isNatTree, fun s _ l _ => ⟨L2.add L2.one L2.one, fun j s' hs' hext => ?_⟩⟩
   obtain ⟨l', hl'⟩ := hT.1 s' hs'
-  obtain ⟨hseq', hbin'⟩ := (L2.isBinarySeqCode_def s' l').mp hl'
-  obtain rfl := hseq'.unique_length hB hI ((L2.extendsSeq_def s l j s').mp hext).2.1
-  rcases hbin' l j (L2.lt_add_one hB l) ((L2.extendsSeq_def s l j s').mp hext).2.2.2 with rfl | rfl
-  · exact L2.lt_trans hB hI (L2.zero_lt_one hB hI) (L2.lt_add_one hB L2.one)
-  · exact L2.lt_add_one hB L2.one
+  exact hl'.lt_two_of_seqAt hB hI ((L2.extendsSeq_def s l j s').mp hext).2.2.2
 
 /-- The underlying binary tree of an infinite coded binary tree. -/
 theorem IsInfiniteBinaryTree.isBinaryTree {T : CodedSet M} (hT : T.IsInfiniteBinaryTree) :
@@ -295,7 +308,7 @@ theorem exists_fullNatTree (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
       obtain ⟨l₁, -, hs', -, -, -⟩ := (L2.isSeqPrefix_def s t).mp hp
       exact (hT_iff s).mpr ⟨l₁, hs'⟩⟩
   refine ⟨T, hT_iff, htree, fun k => ?_⟩
-  obtain ⟨s, ⟨hsk, -⟩, -⟩ := L2.existsUnique_constSeqCode hB hI hCA L2.zero k
+  obtain ⟨s, ⟨hsk, -⟩, -⟩ := L2.existsUnique_constSeqCode hB hI L2.zero k
   exact ⟨s, (hT_iff s).mpr ⟨k, hsk⟩, hsk⟩
 
 /-- The full coded binary tree `2^{<N}` exists, is an infinite coded binary tree, and admits a
@@ -323,7 +336,7 @@ theorem exists_fullBinaryTree (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
   obtain ⟨f, hf, hpair⟩ := exists_isNatSeq_const hB hI0 hCA L2.zero
   have hpath : f.IsPath T :=
     ⟨⟨hf, fun k => by
-        obtain ⟨s, ⟨hsk, hagree⟩, -⟩ := hf.existsUnique_prefix hB hI hCA k
+        obtain ⟨s, ⟨hsk, hagree⟩, -⟩ := hf.existsUnique_prefix hB hI k
         have hbin : L2.IsBinarySeqCode s k :=
           (L2.isBinarySeqCode_def s k).mpr
             ⟨hsk, fun i j hi hat => .inl ((hpair i j).mp ((hagree i j hi).mp hat))⟩
@@ -378,7 +391,7 @@ theorem exists_prefixTree_of_isNatSeq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma
           (hst i j hi).trans (hagree₂ i j (L2.lt_of_lt_of_le hB hI0 hi h12))⟩⟩
   have hpath : f.IsNatPath T :=
     ⟨hf, fun k => by
-      obtain ⟨s, ⟨hsk, hagree⟩, -⟩ := hf.existsUnique_prefix hB hI hCA k
+      obtain ⟨s, ⟨hsk, hagree⟩, -⟩ := hf.existsUnique_prefix hB hI k
       exact ⟨s, (hT_iff s).mpr ⟨k, hsk, hagree⟩, hsk, fun i j hi => (hagree i j hi).symm⟩⟩
   have hfin : T.IsFinitelyBranchingTree :=
     ⟨htree, fun s _ l _ => by

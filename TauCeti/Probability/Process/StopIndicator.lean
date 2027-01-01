@@ -53,7 +53,8 @@ constancy of its paths from `τ` on, its agreement with `X^τ` when `τ` is ever
 variations of the paths of `X` up to the times `t ≤ τ`
 (`MeasureTheory.eVariationOn_stopIndicator_univ_le_biSup`), stopping twice
 (`MeasureTheory.stopIndicator_stopIndicator`,
-`MeasureTheory.stoppedProcess_stopIndicator_apply`), its commutation with indicators of
+`MeasureTheory.stoppedProcess_stopIndicator_apply`), its commutation with stopping at another random
+time (`MeasureTheory.stopIndicator_stoppedProcess`), with indicators of
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
 (`MeasureTheory.ae_nonneg_stopIndicator`), its compatibility with indistinguishability
@@ -135,6 +136,12 @@ theorem stoppedProcess_stopIndicator_apply (σ τ : Ω → WithTop ι) (X : ι �
       if ⊥ < τ ω then X (min (min (t : WithTop ι) (σ ω)) (τ ω)).untopA ω else 0 := by
   have h : min (t : WithTop ι) (σ ω) ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)
   rw [stoppedProcess, stopIndicator_apply, WithTop.untopA_eq_untop h, WithTop.coe_untop]
+
+/-- `stopIndicator τ` commutes with stopping at another random time `σ`. -/
+theorem stopIndicator_stoppedProcess (τ σ : Ω → WithTop ι) (X : ι → Ω → E) :
+    stopIndicator τ (stoppedProcess X σ) = stoppedProcess (stopIndicator τ X) σ := by
+  rw [stopIndicator_eq_indicator', stopIndicator_eq_indicator', stoppedProcess_indicator_comm',
+    stoppedProcess_stoppedProcess, stoppedProcess_stoppedProcess, inf_comm]
 
 /-- The value of `stopIndicator τ X` at `(t, ω)` depends only on `τ ω` and on the path `X · ω`
 up to time `t`. -/
@@ -274,6 +281,14 @@ theorem stopIndicator_const_top (X : ι → Ω → E) : stopIndicator (fun _ ↦
 theorem stopIndicator_const_bot (X : ι → Ω → E) : stopIndicator (fun _ ↦ ⊥) X = 0 := by
   ext t ω
   exact stopIndicator_apply_of_eq_bot rfl
+
+/-- Let `T > ⊥` be a deterministic time, possibly infinite, such that cutting the times off at `T`
+is cutting them off at `w`. Then stopping at `T` is freezing the process at the time `w`. -/
+theorem stopIndicator_const_of_min_eq {T : WithTop ι} {w : ι} (hT : ⊥ < T)
+    (hw : ∀ t : ι, min (t : WithTop ι) T = (min w t : ι)) (X : ι → Ω → E) :
+    stopIndicator (fun _ ↦ T) X = fun t ↦ X (min w t) := by
+  ext t ω
+  rw [stopIndicator_apply, ite_eq_left hT, hw t, WithTop.untopA, WithTop.untopD_coe]
 
 /-- Stopping at `τ` after stopping at `σ` is stopping at `σ ⊓ τ`. -/
 @[simp]

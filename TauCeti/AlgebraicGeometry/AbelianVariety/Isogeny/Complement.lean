@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
+public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
@@ -27,6 +28,13 @@ existence of the homomorphism `r`, which is proved in
 `TauCeti.AlgebraicGeometry.AbelianVariety.PoincareReducibility`. The group law on homomorphisms is
 written multiplicatively.
 
+The file also describes the points of the addition map `B × C ⟶ A` of any two homomorphisms
+`i : B ⟶ A` and `j : C ⟶ A`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.comp_toOverHom_fst_comp_mul_snd_comp`) and of its kernel.
+If `i` is a monomorphism, then the kernel embeds in `C`, and if `j` is one, then it embeds in `B`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.mono_kernel_ι_comp_snd`,
+`TauCeti.AlgebraicGeometry.AbelianVariety.mono_kernel_ι_comp_fst`).
+
 ## References
 
 * D. Mumford, *Abelian Varieties*, §19, Theorem 1 and its corollaries.
@@ -42,6 +50,61 @@ universe u
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K}
+
+/-! ### The addition map and its kernel -/
+
+section Sum
+
+open Limits CartesianMonoidalCategory MonObj
+
+variable {C : AbelianVariety K} (i : B ⟶ A) (j : C ⟶ A)
+
+/-- The addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, on points. -/
+theorem comp_toOverHom_fst_comp_mul_snd_comp {T : Over (Spec (.of K))}
+    (x : T ⟶ (prod B C).toOver) :
+    x ≫ Hom.toOverHom ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)) =
+      ((x ≫ Hom.toOverHom (prod.fst B C)) ≫ Hom.toOverHom i) *
+        ((x ≫ Hom.toOverHom (prod.snd B C)) ≫ Hom.toOverHom j) := by
+  simp only [Hom.toOverHom_mul, Hom.toOverHom_comp, MonObj.comp_mul, Category.assoc]
+
+/-- A point of the kernel of the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, has components `b`
+and `c` with `i b + j c = 0`. -/
+theorem comp_kernel_ι_fst_comp_mul_snd_comp_eq_one {T : Over (Spec (.of K))}
+    (x : T ⟶ (kernel ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)).hom.hom).X) :
+    (((x ≫ (kernel.ι ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)).hom.hom).hom.hom) ≫
+        Hom.toOverHom (prod.fst B C)) ≫ Hom.toOverHom i) *
+      (((x ≫ (kernel.ι ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)).hom.hom).hom.hom) ≫
+        Hom.toOverHom (prod.snd B C)) ≫ Hom.toOverHom j) = 1 := by
+  rw [← comp_toOverHom_fst_comp_mul_snd_comp, toOverHom_eq_forget₂Grp_map,
+    CommGrp.forget₂Grp_map_hom, Category.assoc, GroupScheme.kernel_ι_comp_hom, MonObj.comp_one]
+
+/-- If `j : C ⟶ A` is a monomorphism, then the first projection embeds the kernel of the addition
+map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, in `B`. -/
+theorem mono_kernel_ι_comp_fst [Mono (Hom.toOverHom j)] :
+    Mono ((kernel.ι ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)).hom.hom).hom.hom ≫
+      Hom.toOverHom (prod.fst B C)) := by
+  refine ⟨fun x y hxy ↦ ?_⟩
+  rw [← Category.assoc, ← Category.assoc] at hxy
+  refine GroupScheme.kernel_hom_ext (prod.toOver_hom_ext hxy ?_)
+  rw [← cancel_mono (Hom.toOverHom j)]
+  exact mul_left_cancel ((comp_kernel_ι_fst_comp_mul_snd_comp_eq_one i j x).trans
+    (hxy ▸ comp_kernel_ι_fst_comp_mul_snd_comp_eq_one i j y).symm)
+
+/-- If `i : B ⟶ A` is a monomorphism, then the second projection embeds the kernel of the addition
+map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, in `C`. -/
+theorem mono_kernel_ι_comp_snd [Mono (Hom.toOverHom i)] :
+    Mono ((kernel.ι ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)).hom.hom).hom.hom ≫
+      Hom.toOverHom (prod.snd B C)) := by
+  refine ⟨fun x y hxy ↦ ?_⟩
+  rw [← Category.assoc, ← Category.assoc] at hxy
+  refine GroupScheme.kernel_hom_ext (prod.toOver_hom_ext ?_ hxy)
+  rw [← cancel_mono (Hom.toOverHom i)]
+  exact mul_right_cancel ((comp_kernel_ι_fst_comp_mul_snd_comp_eq_one i j x).trans
+    (hxy ▸ comp_kernel_ι_fst_comp_mul_snd_comp_eq_one i j y).symm)
+
+end Sum
+
+/-! ### Complements and retractions up to isogeny -/
 
 /-- If `i : B ⟶ A` has a retraction `r : A ⟶ B` up to multiplication by `n ≠ 0`, then there is an
 abelian subvariety `j : C ⟶ A` such that `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is an isogeny. The base

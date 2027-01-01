@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Twist
+public import TauCeti.AlgebraicGeometry.Modules.KoszulComplex.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
+import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 
 /-!
 # The Koszul complex of a projective bundle
@@ -24,7 +26,9 @@ is exact, and this file identifies its terms.
 
 * `projectiveBundle.twistedUniversalQuotient`: the epimorphism `π^* E ⊗ 𝒪(-1) ⟶ 𝒪`;
 * `projectiveBundle.exteriorPowerTensorTwistingSheafIso`: the isomorphism
-  `⋀ⁿ(π^* E ⊗ 𝒪(-1)) ≅ π^*(⋀ⁿ E) ⊗ 𝒪(-n)`.
+  `⋀ⁿ(π^* E ⊗ 𝒪(-1)) ≅ π^*(⋀ⁿ E) ⊗ 𝒪(-n)`;
+* `projectiveBundle.isZero_koszulComplex_X`: for a vector bundle the terms above the rank
+  at every point vanish.
 
 ## References
 
@@ -89,5 +93,15 @@ theorem exteriorPowerTensorTwistingSheafIso_def (n : ℕ) :
         ((E.pullbackExteriorPowerIso (projection S E) n).symm ⊗ᵢ
           (tensorPowTwistingSheafIso S E (-1) n ≪≫ eqToIso (by rw [mul_neg_one]))) :=
   (rfl)
+
+/-- For a finite locally free sheaf `V`, the `i`-th term of the Koszul complex of the twisted
+universal quotient vanishes if `i` exceeds the rank of `V` at every point. -/
+theorem isZero_koszulComplex_X (V : FiniteLocallyFreeSheaf S) {i : ℕ}
+    (hi : ∀ x, V.rank x < i) :
+    Limits.IsZero ((Scheme.Modules.koszulComplex (twistedUniversalQuotient S V.obj)).X i) := by
+  have h := (FiniteLocallyFreeSheaf.isZero_exteriorPower_obj_iff_forall_rank_lt V i).2 hi
+  have hπ := (Scheme.Modules.pullback (projection S V.obj)).map_isZero h
+  exact ((tensorRight (twistingSheaf S V.obj (-i)).obj).map_isZero hπ).of_iso
+    (exteriorPowerTensorTwistingSheafIso V.obj i)
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
