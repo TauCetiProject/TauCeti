@@ -61,16 +61,10 @@ variable {F : ℕ → Submodule R M} {n : ℕ}
 `1 + δ h` is invertible. -/
 theorem isUnit_one_add_mul_homotopy_of_map_le (hF₀ : F 0 = ⊥) (hFn : F n = ⊤)
     (hh : ∀ q, (F q).map c.homotopy ≤ F (q + 1)) (hδ : ∀ q, (F (q + 2)).map δ ≤ F q) :
-    IsUnit (1 + δ * c.homotopy) := by
-  have hmem (q : ℕ) : ∀ z ∈ F q, ((δ * c.homotopy) ^ q) z = 0 := by
-    induction q with
-    | zero => simp [hF₀]
-    | succ q ih =>
-      intro z hz
-      rw [pow_succ, mul_apply_eq_comp]
-      exact ih _ (hδ q ⟨_, hh _ ⟨z, hz, rfl⟩, rfl⟩)
-  exact Module.End.isUnit_one_add_of_forall_exists_pow_apply_eq_zero _ fun z ↦
-    ⟨n, hmem n z (hFn ▸ Submodule.mem_top)⟩
+    IsUnit (1 + δ * c.homotopy) :=
+  (Module.End.isUnit_iff _).2 <| Module.End.bijective_of_sub_mem_filtration hF₀
+    (fun _ ↦ ⟨n, hFn ▸ Submodule.mem_top⟩) fun q z hz ↦ by
+      simpa using hδ q ⟨_, hh _ ⟨z, hz, rfl⟩, rfl⟩
 
 /-- **Perturbing a complex which contracts onto two adjacent degrees.** Let `dM` contract onto `dN`,
 and let `F 0 = 0 ≤ F 1 ≤ ⋯ ≤ F n = M` be a finite filtration such that the contracting homotopy

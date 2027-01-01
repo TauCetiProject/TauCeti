@@ -359,18 +359,6 @@ private noncomputable def rank (C : PlumbingCube V) (n : ℕ) : ℕ ×ₗ ℕ ×
         P.characteristicWeight k z ≤ n + PlumbingCube.characteristicWeight P k C) ∧
       if A.IsLow C then z < C.base else top b C < z}.ncard))
 
-private theorem characteristicWeight_base_le (C : PlumbingCube V) :
-    P.characteristicWeight k C.base ≤ PlumbingCube.characteristicWeight P k C := by
-  obtain ⟨y, E⟩ := C
-  rw [PlumbingCube.characteristicWeight_mk]
-  exact P.characteristicWeight_le_characteristicCubeWeight_base k y E
-
-private theorem characteristicWeight_top_le (C : PlumbingCube V) :
-    P.characteristicWeight k (top b C) ≤ PlumbingCube.characteristicWeight P k C := by
-  obtain ⟨y, E⟩ := C
-  rw [PlumbingCube.characteristicWeight_mk]
-  exact P.characteristicWeight_cubeVertex_le_characteristicCubeWeight k (erase_subset b E) y
-
 private theorem rank_lt_of_mem {C D : PlumbingCube V} (hC : b ∈ C.directions)
     (hD : b ∉ D.directions) (m n : ℕ) : A.rank C m < A.rank D n := by
   rw [rank, rank, Prod.Lex.toLex_lt_toLex]
@@ -396,7 +384,8 @@ private theorem rank_lt_of_base_lt (hC : A.IsLow C) (hD : A.IsLow D) (hlt : C.ba
   simp only [hmem, hC, hD, ite_true, lt_irrefl, true_and, false_or, hb, hN]
   refine Set.ncard_lt_ncard (Set.ssubset_iff_exists.2 ⟨fun z hz ↦ ⟨hz.1, hz.2.trans hlt⟩,
     C.base, ⟨⟨hb, ?_⟩, hlt⟩, fun h ↦ lt_irrefl _ h.2⟩) ((hfin (D.base b) _).subset fun z hz ↦ hz.1)
-  have := characteristicWeight_base_le (P := P) (k := k) C
+  have := P.characteristicWeight_le_characteristicCubeWeight_base k C.base C.directions
+  rw [← PlumbingCube.characteristicWeight_def] at this
   lia
 
 private theorem rank_lt_of_top_lt (hC : ¬A.IsLow C) (hD : ¬A.IsLow D) (hlt : top b D < top b C) :
@@ -406,7 +395,10 @@ private theorem rank_lt_of_top_lt (hC : ¬A.IsLow C) (hD : ¬A.IsLow D) (hlt : t
   refine Set.ncard_lt_ncard (Set.ssubset_iff_exists.2 ⟨fun z hz ↦ ⟨hz.1, hlt.trans hz.2⟩,
     top b C, ⟨⟨(top_self b C).trans hb, ?_⟩, hlt⟩, fun h ↦ lt_irrefl _ h.2⟩)
     ((hfin (D.base b) _).subset fun z hz ↦ hz.1)
-  have := characteristicWeight_top_le (P := P) (k := k) (b := b) C
+  have : P.characteristicWeight k (top b C) ≤ _ :=
+    P.characteristicWeight_cubeVertex_le_characteristicCubeWeight k
+      (erase_subset b C.directions) C.base
+  rw [← PlumbingCube.characteristicWeight_def] at this
   lia
 
 end Count

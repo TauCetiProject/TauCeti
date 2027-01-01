@@ -107,7 +107,7 @@ private noncomputable def raise : Module.End (PowerSeries R) (σ → PowerSeries
 /-- The shift of a completed chain along the matching, from the generators matched with one of
 smaller degree to their partners. -/
 private noncomputable def lower : Module.End (PowerSeries R) (σ → PowerSeries R) :=
-  restrictProj (PowerSeries R) (fun C ↦ d C < d (m C)) ∘ₗ LinearMap.funLeft _ _ m
+  lowerPart R d m ∘ₗ LinearMap.funLeft _ _ m
 
 variable {R d m}
 
@@ -133,12 +133,6 @@ private theorem lowerPart_lowerPart (c : σ → PowerSeries R) :
     lowerPart R d m (lowerPart R d m c) = lowerPart R d m c := by
   ext1 C
   simp only [lowerPart_apply]
-  split_ifs <;> rfl
-
-private theorem lowerPart_lower (c : σ → PowerSeries R) :
-    lowerPart R d m (lower R d m c) = lower R d m c := by
-  ext1 C
-  simp only [lowerPart_apply, lower_apply]
   split_ifs <;> rfl
 
 private theorem lowerPart_extendByZero (c : {C | m C = C} → PowerSeries R) :
@@ -314,7 +308,8 @@ private theorem complement_comp_complement :
     rw [map_sub, map_add, h.lowerPart_boundary_homotopy hg, h.lowerPart_homotopy hg, add_zero,
       sub_self]
   rw [h₁, zero_add, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    h.homotopy_eq_zero hg (lowerPart_raise _), h.homotopy_boundary_raise hg (lowerPart_lower _),
+    h.homotopy_eq_zero hg (lowerPart_raise _),
+    h.homotopy_boundary_raise hg (c := lower R d m _) (lowerPart_lowerPart _),
     map_zero, zero_add, sub_self, LinearMap.zero_apply]
 
 /-- **An acyclic matching contracts the completed complex onto the critical generators.** If the
