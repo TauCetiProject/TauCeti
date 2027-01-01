@@ -233,7 +233,7 @@ theorem HasWeakFDerivOn.eLpNormD1p_eq (h : HasWeakFDerivOn μ Ω u D) :
   exact add_le_add le_rfl (le_iInf₂ fun D' h' => (eLpNorm_congr_ae (h.ae_eq h')).le)
 
 /-- The `Lᵖ` norm of a weak derivative is at most the Sobolev norm. -/
-theorem HasWeakFDerivOn.eLpNorm_le_eLpNormD1p (h : HasWeakFDerivOn μ Ω u D) :
+theorem HasWeakFDerivOn.eLpNorm_deriv_le_eLpNormD1p (h : HasWeakFDerivOn μ Ω u D) :
     eLpNorm D p (μ.restrict Ω) ≤ eLpNormD1p q p Ω u μ :=
   h.eLpNormD1p_eq (q := q) (p := p) ▸ le_add_self
 
