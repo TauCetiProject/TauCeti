@@ -59,14 +59,14 @@ theorem exists_monic_separable_eval₂_eq_zero (hS : IsSheafyForEveryPresentatio
   let p := minpoly (Subfield.closure (Set.range ε.toRingHom)) θ
   have hp : p.Monic := minpoly.monic hθ.isIntegral
   -- Lift the minimal polynomial to a neighbourhood.
-  obtain ⟨c, r, hr⟩ := exists_forall_point_eq hS ε (ι := Fin p.natDegree)
+  obtain ⟨c, r, hr⟩ := exists_forall_point_eq hS ε (ι := p.support)
     (t := fun i ↦ p.coeff i) fun i ↦ (p.coeff i).property
-  let Q : c.Ring[X] := X ^ p.natDegree + ∑ i : Fin p.natDegree, C (r i) * X ^ (i : ℕ)
-  have hQ : Q.Monic := monic_X_pow_add (degree_sum_fin_lt _)
-  have hQmap : Q.map c.point.toRingHom = p.map (algebraMap _ L) := by
-    conv_rhs => rw [hp.as_sum]
-    simp only [Q, Polynomial.map_add, Polynomial.map_pow, map_X, Polynomial.map_sum,
-      Polynomial.map_mul, map_C, hr, Finset.sum_range, Algebra.algebraMap_ofSubsemiring_apply]
+  obtain ⟨Q, hQmap, -, hQ⟩ := lifts_and_natDegree_eq_and_monic (f := c.point.toRingHom)
+    ((lifts_iff_coeff_lifts (p.map (algebraMap _ L))).mpr fun n ↦ by
+      rw [coeff_map]
+      by_cases hn : n ∈ p.support
+      · exact ⟨r ⟨n, hn⟩, hr ⟨n, hn⟩⟩
+      · exact ⟨0, by simp [notMem_support_iff.mp hn]⟩) (hp.map _)
   -- Shrink the neighbourhood so that the discriminant of the lift is invertible.
   obtain ⟨d, hd, -⟩ := exists_isUnit_and_mul_eq c.isSheafy c.point (s := Q.discr) (t := 0)
     ((Q.separable_map_iff_map_discr_ne_zero c.point.toRingHom (by simp [hQ.leadingCoeff])).mp

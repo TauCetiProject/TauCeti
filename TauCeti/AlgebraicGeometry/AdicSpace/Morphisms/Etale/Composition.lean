@@ -91,9 +91,6 @@ private theorem isEtaleLocalDescription_comapOfPair (hS : IsSheafyForEveryPresen
       (Set.range ((ε.comp g).comp c.hom).toRingHom)).HasDenseSeparableGenerator := by
     refine h₁.of_le_topologicalClosure (Subfield.closure_le.mpr (c.range_subset _))
       (hϖ.map ((ε.comp g).comp c.hom).continuous_toRingHom) (Subfield.subset_closure ⟨ϖ, rfl⟩)
-      (Subfield.closure_mono ?_)
-    rintro _ ⟨b, rfl⟩
-    exact ⟨c.hom.toRingHom b, by simp only [Pair.Hom.toRingHom_comp, RingHom.comp_apply]⟩
   have h₃ : (Subfield.closure (Set.range η.toRingHom)).HasDenseSeparableGenerator := by
     have := h₂.of_finite_formallyUnramified hf.finite hf.etale.formallyUnramified
     rwa [← Pair.Hom.toRingHom_comp, Pair.Hom.comp_assoc] at this

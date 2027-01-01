@@ -68,8 +68,7 @@ private theorem exists_approximation [TopologicalSpace A] [IsTopologicalRing A] 
       ∀ i, weightedEval φ t (G i : MvPowerSeries (Fin N) A) / φ ϖ ^ (2 * k + 1) ∈ V.plus := by
   have hV := V.isRingOfIntegralElements.isOpen
   have hxb (i) := V.isRingOfIntegralElements.isPowerBounded_of_mem (hx i)
-  have hJc := continuousAt_weightedEval_tateSeries hφ P
-    (tateSeries.jacobian_mem_tateSeriesPlus hG) hxb
+  have hJc := continuousAt_weightedEval_tateSeries hφ (tateSeries.jacobian G) hxb
   obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
     (hϖ.map hφ).isTopologicallyNilpotent (hV.mem_nhds (zero_mem _))
     (weightedEval φ x (tateSeries.jacobian G : MvPowerSeries (Fin N) A))⁻¹
@@ -86,7 +85,7 @@ private theorem exists_approximation [TopologicalSpace A] [IsTopologicalRing A] 
   have hGV : ∀ᶠ t in 𝓝 x, ∀ i,
       weightedEval φ t (G i : MvPowerSeries (Fin N) A) / φ ϖ ^ (2 * k + 1) ∈ V.plus :=
     eventually_all.mpr fun i ↦
-      ((continuousAt_weightedEval_tateSeries hφ P (hG i) hxb).div_const _).eventually_mem
+      ((continuousAt_weightedEval_tateSeries hφ (G i) hxb).div_const _).eventually_mem
         (hV.mem_nhds (by simp [hx0 i]))
   have hDx : ∃ᶠ t in 𝓝 x, t ∈ Set.univ.pi fun _ : Fin N ↦ D :=
     mem_closure_iff_frequently.mp (dense_pi Set.univ (fun _ _ ↦ hD) x)

@@ -58,12 +58,15 @@ variable {A B C L : Type u}
   [Field L] [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalDivisionRing L]
   [IsHuberRing L] [CompleteSpace L] [T2Space L] {V : Pair L}
 
-/-- A morphism `f : (A, A⁺) → (B, B⁺)` *has unique local lifts of `(L, L⁺)`-valued points* if, for
-every morphism from `(A, A⁺)` to a sheafy pair `(R, R⁺)` and every `(L, L⁺)`-valued point `ε` of
-`(R, R⁺)` at which the image of `R` generates a dense subfield of `L`, every point of `(B, B⁺)`
-over `ε` extends to an `(A, A⁺)`-morphism from `(B, B⁺)` to an affinoid neighbourhood of `ε`, and
-any two `(A, A⁺)`-morphisms `(B, B⁺) → (R, R⁺)` which agree at `ε` agree on an affinoid
-neighbourhood of `ε`. -/
+/-- A morphism `f : (A, A⁺) → (B, B⁺)` *has unique local lifts of `(L, L⁺)`-valued points* if the
+following hold for every `(L, L⁺)`-valued point `ε` of a sheafy pair `(R, R⁺)`.
+
+* Existence: if the image of `R` under `ε` generates a dense subfield of `L`, then for every morphism
+  `(A, A⁺) → (R, R⁺)`, every point of `(B, B⁺)` over `ε` extends to an `(A, A⁺)`-morphism from
+  `(B, B⁺)` to an affinoid neighbourhood of `ε`.
+* Uniqueness: for every `ε`, whether or not this image is dense, any two morphisms
+  `(B, B⁺) → (R, R⁺)` which agree on `(A, A⁺)` and at `ε` agree on an affinoid neighbourhood of
+  `ε`. -/
 structure HasUniqueLocalLifts (V : Pair L) (f : S.Hom T) : Prop where
   exists_hom : ∀ {R : Type u} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
     [IsTopologicalRing R] [IsHuberRing R] {W : Pair R}
@@ -151,9 +154,10 @@ omit [IsUniformAddGroup A] in
 /-- **Two algebras with unique local lifts of points are locally isomorphic at a common point.**
 Let `f₁ : (A, A⁺) → (B, B⁺)` and `f₂ : (A, A⁺) → (C, C⁺)` have unique local lifts of
 `(L, L⁺)`-valued points, let `ε₁` and `ε₂` be points of `(B, B⁺)` and `(C, C⁺)` over the same point
-of `(A, A⁺)`, and suppose that the images of `B` and of `C` generate dense subfields of `L`. Then
-an adic space over `Spa(A, A⁺)` is an open subspace of both `Spa(B, B⁺)` and `Spa(C, C⁺)`, and it
-contains the image of `ε₁`. -/
+of `(A, A⁺)`, and suppose that the images of `B` and of `C` generate dense subfields of `L` and that
+every point of `Spa(L, L⁺)` specializes to `p`. Then an adic space over `Spa(A, A⁺)` is an open
+subspace of both `Spa(B, B⁺)` and `Spa(C, C⁺)`, and as a subspace of `Spa(B, B⁺)` it contains the
+image of `p` under `ε₁`. -/
 theorem exists_isOpenImmersion [CompleteSpace B] [T2Space B] [CompleteSpace C]
     [T2Space C] {hS : IsSheafyForEveryPresentation S.plus}
     (hT : IsSheafyForEveryPresentation T.plus) (hU : IsSheafyForEveryPresentation U.plus)

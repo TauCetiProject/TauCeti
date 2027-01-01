@@ -50,9 +50,9 @@ variable {N : ℕ}
 
 omit [T2Space C] in
 include hφ in
-/-- **Evaluation of a restricted series is continuous in the point**, at a point with power-bounded
-coordinates. -/
-theorem continuousAt_weightedEval_tateSeries {g : tateSeries N A}
+/-- Evaluation of a restricted series with coefficients in a ring of definition is continuous at a
+point with power-bounded coordinates. -/
+private theorem continuousAt_weightedEval_of_mem_tateSeriesPlus {g : tateSeries N A}
     (hg : g ∈ tateSeriesPlus N A P.ringOfDefinition) {x : Fin N → C}
     (hx : ∀ i, IsPowerBounded (x i)) :
     ContinuousAt (fun t ↦ weightedEval φ t (g : MvPowerSeries (Fin N) A)) x := by
@@ -88,6 +88,23 @@ theorem continuousAt_weightedEval_tateSeries {g : tateSeries N A}
   have := hm (Set.mul_mem_mul rfl hr)
   rw [Set.mem_preimage, ← sub_add_cancel (weightedEval φ t _) (weightedEval φ x _), add_comm, ← h]
   exact this
+
+include hφ in
+/-- **Evaluation of a restricted series is continuous in the point**, at a point with power-bounded
+coordinates. -/
+theorem continuousAt_weightedEval_tateSeries (g : tateSeries N A) {x : Fin N → C}
+    (hx : ∀ i, IsPowerBounded (x i)) :
+    ContinuousAt (fun t ↦ weightedEval φ t (g : MvPowerSeries (Fin N) A)) x := by
+  obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := A)
+  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
+  obtain ⟨n, hn⟩ := exists_pow_smul_mem_tateSeriesPlus P.isOpen_ringOfDefinition
+    hϖ.isTopologicallyNilpotent g
+  have hu : IsUnit (φ (ϖ ^ n)) := (hϖ.isUnit.pow n).map φ
+  refine ((continuousAt_const (y := (↑hu.unit⁻¹ : C))).mul
+    (continuousAt_weightedEval_of_mem_tateSeriesPlus hφ P hn hx)).congr ?_
+  filter_upwards [eventually_all.mpr fun i ↦ (continuous_apply i).continuousAt.eventually_mem
+    ((isOpen_powerBoundedSubring C).mem_nhds (hx i))] with t ht
+  rw [weightedEval_smul_tateSeries hφ ht, ← mul_assoc, IsUnit.val_inv_mul, one_mul]
 
 variable {P} {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {G : Fin N → tateSeries N A}
   (hG : ∀ i, G i ∈ tateSeriesPlus N A P.ringOfDefinition)

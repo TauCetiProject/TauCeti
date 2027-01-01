@@ -94,7 +94,8 @@ theorem map_weightedEval_tateSeries_comp
   simpa only [tateSeries.coe_mapRingHom, weightedEval_map, RingHomCompTriple.comp_eq,
     RingHom.id_comp] using map_weightedEval_tateSeries hψ hx (tateSeries.mapRingHom hφ g)
 
-/-- Evaluation of restricted series is linear over the coefficient ring. -/
+/-- At a tuple of power-bounded elements, evaluating `a • g` along `φ` gives `φ a` times the value
+of `g`. -/
 theorem weightedEval_smul_tateSeries [T2Space C] (hφ : Continuous φ)
     (hx : ∀ i, IsPowerBounded (x i)) (a : A) (g : tateSeries N A) :
     weightedEval φ x (↑(a • g) : MvPowerSeries (Fin N) A) =

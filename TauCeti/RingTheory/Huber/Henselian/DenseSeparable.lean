@@ -18,6 +18,7 @@ import TauCeti.RingTheory.Huber.Henselian.Basic
 import TauCeti.RingTheory.Huber.RingOfDefinition
 import TauCeti.RingTheory.Huber.Subring
 import TauCeti.RingTheory.Huber.UnitGroup
+import TauCeti.RingTheory.Unramified.Field
 
 /-!
 # Dense finite separable extensions in a complete Tate field
@@ -33,15 +34,16 @@ The condition descends along the two operations by which the residue field chang
 morphism of adic spaces: replacing `k` by a dense subfield, and replacing the image of a ring `B` in
 `L` by that of a ring `A` with `A → B` finite étale. The first is Krasner's lemma, in the generality
 of a complete Tate field, whose topology need not be given by a rank-one valuation. It is proved
-with Newton's method over a ring of definition.
+with Newton's method over a ring of definition, after rescaling the root and the polynomial by powers
+of a pseudouniformiser.
 
 ## Main definitions and results
 
-* `TauCeti.Huber.PairOfDefinition.eventually_mem_subfield_of_isRoot`: Krasner's lemma: closed
-  subfields containing a point close to a simple root of a polynomial over them contain the root.
+* `TauCeti.Huber.eventually_mem_subfield_of_isRoot`: Krasner's lemma: closed subfields containing a
+  point close to a simple root of a polynomial over them contain the root.
 * `TauCeti.Huber.PairOfDefinition.eq_of_isRoot_of_isTopologicallyNilpotent`: local uniqueness of
   simple roots.
-* `TauCeti.Huber.PairOfDefinition.exists_aeval_eq_zero_mem_nhds`: continuity of simple roots.
+* `TauCeti.Huber.exists_aeval_eq_zero_mem_nhds`: continuity of simple roots.
 * `Subfield.HasDenseSeparableGenerator`: the condition above.
 * `Subfield.HasDenseSeparableGenerator.of_le_topologicalClosure`: it passes to dense subfields.
 * `Subfield.HasDenseSeparableGenerator.of_finite_formallyUnramified`: it passes to the image of `A`,
@@ -113,7 +115,47 @@ theorem PairOfDefinition.eq_of_isRoot_of_isTopologicallyNilpotent [IsHuberRing L
   rw [hk']
   field_simp
 
+/-- The polynomial `b * f(c * X)`, whose roots are those of `f` divided by `c`. -/
+private noncomputable def rescale (b c : L) (f : L[X]) : L[X] := C b * f.comp (C c * X)
+
+omit [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalDivisionRing L] [CompleteSpace L]
+  [T2Space L] in
+private theorem eval_rescale (b c y : L) (f : L[X]) :
+    (rescale b c f).eval y = b * f.eval (c * y) := by
+  simp [rescale, eval_comp]
+
+omit [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalDivisionRing L] [CompleteSpace L]
+  [T2Space L] in
+private theorem eval_derivative_rescale (b c y : L) (f : L[X]) :
+    (rescale b c f).derivative.eval y = b * (c * f.derivative.eval (c * y)) := by
+  simp [rescale, derivative_comp, eval_comp]
+
+omit [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalDivisionRing L] [CompleteSpace L]
+  [T2Space L] in
+private theorem coeff_rescale (b c : L) (f : L[X]) (i : ℕ) :
+    (rescale b c f).coeff i = b * (f.coeff i * c ^ i) := by
+  simp [rescale, comp_C_mul_X_coeff]
+
 variable [IsTateRing L]
+
+omit [IsUniformAddGroup L] [CompleteSpace L] [T2Space L] [IsTateRing L] in
+/-- Rescaling by powers of a pseudouniformiser moves a point and the coefficients of a polynomial
+into a given ring of definition. -/
+private theorem PairOfDefinition.exists_rescale_coeff_mem [IsHuberRing L] (P : PairOfDefinition L)
+    {ϖ : L} (hϖ : IsPseudoUniformizer ϖ) (f : L[X]) (θ : L) :
+    ∃ m n : ℕ, θ * ϖ ^ n ∈ P.ringOfDefinition ∧
+      ∀ i, (rescale (ϖ ^ m) (ϖ ^ n)⁻¹ f).coeff i ∈ P.ringOfDefinition := by
+  have h0 := P.isOpen_ringOfDefinition.mem_nhds (zero_mem P.ringOfDefinition)
+  obtain ⟨n, hn⟩ :=
+    exists_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent h0 θ
+  obtain ⟨m, hm⟩ := ((Finset.eventually_all f.support).mpr fun i _ ↦
+    eventually_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent h0
+      (f.coeff i * (ϖ ^ n)⁻¹ ^ i)).exists
+  refine ⟨m, n, hn, fun i ↦ ?_⟩
+  rw [coeff_rescale, mul_comm]
+  by_cases hi : i ∈ f.support
+  · exact hm i hi
+  · simp [notMem_support_iff.mp hi]
 
 omit [IsUniformAddGroup L] [CompleteSpace L] [T2Space L] [IsTateRing L] in
 /-- The size of the Newton correction: if `u → 0` and `v → d ≠ 0`, then `u / v ^ 2` and
@@ -178,12 +220,10 @@ private theorem PairOfDefinition.mem_subfield_of_isRoot (P : PairOfDefinition L)
       ring
   exact this ▸ z.property
 
-/-- **Krasner's lemma for a closed subfield.** Let `θ` be a simple root of a polynomial `f` over a
-complete Tate field `L`, where `θ` and the coefficients of `f` lie in a ring of definition. Every
-`y` close enough to `θ` has this property: a closed subfield of `L` which contains a given
-pseudouniformiser of `L`, the coefficients of `f`, and `y`, contains `θ`. -/
-theorem PairOfDefinition.eventually_mem_subfield_of_isRoot (P : PairOfDefinition L) {f : L[X]}
-    (hf : ∀ i, f.coeff i ∈ P.ringOfDefinition) {θ : L} (hθ : θ ∈ P.ringOfDefinition)
+/-- Krasner's lemma for a simple root and a polynomial which are integral over a ring of
+definition. -/
+private theorem PairOfDefinition.eventually_mem_subfield_of_isRoot (P : PairOfDefinition L)
+    {f : L[X]} (hf : ∀ i, f.coeff i ∈ P.ringOfDefinition) {θ : L} (hθ : θ ∈ P.ringOfDefinition)
     (hfθ : f.IsRoot θ) (hd : f.derivative.eval θ ≠ 0) {ϖ : L} (hϖ : IsPseudoUniformizer ϖ) :
     ∀ᶠ y in 𝓝 θ, ∀ M : Subfield L, IsClosed (M : Set L) → ϖ ∈ M → (∀ i, f.coeff i ∈ M) → y ∈ M →
       θ ∈ M := by
@@ -204,46 +244,57 @@ theorem PairOfDefinition.eventually_mem_subfield_of_isRoot (P : PairOfDefinition
     h₁ hn, h₂ hn, hec h0] with y hy hdy hcn hcP h₁ h₂ h₃ M hM hϖM hfM hyM
   exact P.mem_subfield_of_isRoot hf hθ hfθ hd hϖ hy hdy hcn hcP h₁ h₂ h₃ hM hϖM hfM hyM
 
-/-- **Continuity of a simple root.** Let `θ` be a simple root of a polynomial `f` over a complete
-Tate field `L`, where `θ` and the coefficients of `f` lie in a ring of definition, and suppose that
-the coefficients of `f` lie in the closure of a subfield `k`. Arbitrarily close to `θ` there is a
-simple root of a polynomial with coefficients in `k`. -/
-theorem PairOfDefinition.exists_aeval_eq_zero_mem_nhds (P : PairOfDefinition L) {f : L[X]}
-    (hf : ∀ i, f.coeff i ∈ P.ringOfDefinition) {θ : L} (hθ : θ ∈ P.ringOfDefinition)
-    (hfθ : f.IsRoot θ) (hd : f.derivative.eval θ ≠ 0) {k : Subfield L}
-    (hk : ∀ i, f.coeff i ∈ k.topologicalClosure) {W : Set L} (hW : W ∈ 𝓝 θ) :
-    ∃ g : k[X], ∃ y ∈ W, aeval y g = 0 ∧ aeval y g.derivative ≠ 0 := by
-  set n := f.natDegree + 1
+/-- **Krasner's lemma for a closed subfield.** Let `θ` be a simple root of a polynomial `f` over a
+complete Tate field `L`. Every `y` close enough to `θ` has this property: a closed subfield of `L`
+which contains a given pseudouniformiser of `L`, the coefficients of `f`, and `y`, contains `θ`. -/
+theorem eventually_mem_subfield_of_isRoot {f : L[X]} {θ : L} (hfθ : f.IsRoot θ)
+    (hd : f.derivative.eval θ ≠ 0) {ϖ : L} (hϖ : IsPseudoUniformizer ϖ) :
+    ∀ᶠ y in 𝓝 θ, ∀ M : Subfield L, IsClosed (M : Set L) → ϖ ∈ M → (∀ i, f.coeff i ∈ M) → y ∈ M →
+      θ ∈ M := by
+  obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := L)
+  obtain ⟨m, n, hθ, hg⟩ := P.exists_rescale_coeff_mem hϖ f θ
+  have h0 : ϖ ≠ 0 := hϖ.isUnit.ne_zero
+  have hθ' : (ϖ ^ n)⁻¹ * (θ * ϖ ^ n) = θ := by field_simp
+  have h := P.eventually_mem_subfield_of_isRoot hg hθ
+    (by rw [IsRoot, eval_rescale, hθ', hfθ.eq_zero, mul_zero])
+    (by rw [eval_derivative_rescale, hθ']; simp [h0, hd]) hϖ
+  filter_upwards [((continuous_mul_const (ϖ ^ n)).tendsto θ).eventually h] with y hy M hM hϖM hfM hyM
+  have hnM := pow_mem hϖM n
+  refine hθ' ▸ mul_mem (inv_mem hnM) (hy M hM hϖM (fun i ↦ ?_) (mul_mem hyM hnM))
+  rw [coeff_rescale]
+  exact mul_mem (pow_mem hϖM m) (mul_mem (hfM i) (pow_mem (inv_mem hnM) i))
+
+/-- Continuity of a simple root in the coefficients of the polynomial, when the root and the
+coefficients are integral over a ring of definition. -/
+private theorem PairOfDefinition.eventually_exists_isRoot (P : PairOfDefinition L) {n : ℕ}
+    {p : Fin n → L} (hpP : ∀ i, p i ∈ P.ringOfDefinition) {θ : L} (hθ : θ ∈ P.ringOfDefinition)
+    (hfθ : (∑ i, C (p i) * X ^ (i : ℕ) : L[X]).IsRoot θ)
+    (hd : (∑ i, C (p i) * X ^ (i : ℕ) : L[X]).derivative.eval θ ≠ 0) {W : Set L} (hW : W ∈ 𝓝 θ) :
+    ∀ᶠ q in 𝓝 p, ∃ y ∈ W, (∑ i, C (q i) * X ^ (i : ℕ) : L[X]).IsRoot y ∧
+      (∑ i, C (q i) * X ^ (i : ℕ) : L[X]).derivative.eval y ≠ 0 := by
   let e (q : Fin n → L) : L := ∑ i, q i * θ ^ (i : ℕ)
   let e' (q : Fin n → L) : L := ∑ i, q i * ((i : ℕ) * θ ^ ((i : ℕ) - 1))
   have hG (q : Fin n → L) : (∑ i, C (q i) * X ^ (i : ℕ) : L[X]).eval θ = e q := by
     simp [e, eval_finsetSum]
   have hG' (q : Fin n → L) : (∑ i, C (q i) * X ^ (i : ℕ) : L[X]).derivative.eval θ = e' q := by
     simp [e', eval_finsetSum, derivative_X_pow]
-  let p : Fin n → L := fun i ↦ f.coeff i
-  have hp : (∑ i, C (p i) * X ^ (i : ℕ) : L[X]) = f := by
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦ C (f.coeff i) * X ^ i) n, ← f.as_sum_range_C_mul_X_pow]
   have he : Tendsto e (𝓝 p) (𝓝 0) := by
     have : Continuous e := by fun_prop
-    simpa [← hG, hp, hfθ.eq_zero] using this.tendsto p
-  have he' : Tendsto e' (𝓝 p) (𝓝 (f.derivative.eval θ)) := by
+    simpa [← hG, hfθ.eq_zero] using this.tendsto p
+  have he' : Tendsto e' (𝓝 p) (𝓝 (e' p)) := by
     have : Continuous e' := by fun_prop
-    simpa only [← hG', hp] using this.tendsto p
+    exact this.tendsto p
+  rw [hG'] at hd
   obtain ⟨hc, hec⟩ := tendsto_div_sq hd he he'
   have hW' : (θ + ·) ⁻¹' W ∈ 𝓝 (0 : L) :=
     (continuous_const.add continuous_id).continuousAt.preimage_mem_nhds (by simpa using hW)
   obtain ⟨V, hV, hVW⟩ := isBounded_iff.mp P.isBounded_ringOfDefinition _ hW'
   have hP0 := P.isOpen_ringOfDefinition.mem_nhds (zero_mem P.ringOfDefinition)
   have hcoef : ∀ᶠ q in 𝓝 p, ∀ i, q i ∈ P.ringOfDefinition := eventually_all.mpr fun i ↦
-    (continuous_apply i).continuousAt.eventually_mem (P.isOpen_ringOfDefinition.mem_nhds (hf i))
-  have hpk : p ∈ _root_.closure (Set.univ.pi fun _ : Fin n ↦ (k : Set L)) := by
-    rw [closure_pi_set]
-    exact fun i _ ↦ hk i
-  obtain ⟨q, hqk, hqP, hq0, hqc, hqcn, hqV, hqcP⟩ :=
-    ((mem_closure_iff_frequently.mp hpk).and_eventually (hcoef.and
-      ((he'.eventually_ne hd).and ((hc.eventually_mem hP0).and ((hc.eventually_mem
-      ((isOpen_setOf_isTopologicallyNilpotent (A := L)).mem_nhds IsTopologicallyNilpotent.zero)).and
-      ((hec.eventually_mem hV).and (hec.eventually_mem hP0))))))).exists
+    (continuous_apply i).continuousAt.eventually_mem (P.isOpen_ringOfDefinition.mem_nhds (hpP i))
+  filter_upwards [hcoef, he'.eventually_ne hd, hc.eventually_mem hP0, hc.eventually_mem
+    ((isOpen_setOf_isTopologicallyNilpotent (A := L)).mem_nhds IsTopologicallyNilpotent.zero),
+    hec.eventually_mem hV, hec.eventually_mem hP0] with q hqP hq0 hqc hqcn hqV hqcP
   set g : L[X] := ∑ i, C (q i) * X ^ (i : ℕ) with hg
   have hgP (i : ℕ) : g.coeff i ∈ P.ringOfDefinition := by
     simp only [hg, finsetSum_coeff, coeff_C_mul, coeff_X_pow]
@@ -251,18 +302,67 @@ theorem PairOfDefinition.exists_aeval_eq_zero_mem_nhds (P : PairOfDefinition L) 
   obtain ⟨s, hs, hroot⟩ := P.exists_isRoot_add_mul_of_eval_eq_mul hgP hθ hqc hqcn
     (by rw [hG, hG']; field_simp)
   rw [hG'] at hroot
-  let g₀ : k[X] := ∑ i : Fin n, C ⟨q i, hqk i trivial⟩ * X ^ (i : ℕ)
-  have hg₀ : g₀.map (algebraMap k L) = g := by
-    simp only [g₀, g, Polynomial.map_sum, Polynomial.map_mul, map_C, Polynomial.map_pow, map_X,
+  refine ⟨_, hVW (Set.mul_mem_mul hqV hs), hroot, ?_⟩
+  refine P.derivative_eval_add_ne_zero hgP hθ (mul_mem hqcP hs) (by rwa [hG']) ?_
+  rw [hG']
+  convert (P.isBounded_ringOfDefinition.isPowerBounded_of_mem
+    hs).isTopologicallyNilpotent_mul hqcn using 1
+  field_simp
+
+/-- **Continuity of a simple root in the coefficients.** If `θ` is a simple root of the polynomial
+with coefficients `p`, then for `q` close to `p` the polynomial with coefficients `q` has a simple
+root close to `θ`. -/
+private theorem eventually_exists_isRoot {n : ℕ} {p : Fin n → L} {θ : L}
+    (hfθ : (∑ i, C (p i) * X ^ (i : ℕ) : L[X]).IsRoot θ)
+    (hd : (∑ i, C (p i) * X ^ (i : ℕ) : L[X]).derivative.eval θ ≠ 0) {W : Set L} (hW : W ∈ 𝓝 θ) :
+    ∀ᶠ q in 𝓝 p, ∃ y ∈ W, (∑ i, C (q i) * X ^ (i : ℕ) : L[X]).IsRoot y ∧
+      (∑ i, C (q i) * X ^ (i : ℕ) : L[X]).derivative.eval y ≠ 0 := by
+  obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := L)
+  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := L)
+  obtain ⟨m, k, hθ, hg⟩ := P.exists_rescale_coeff_mem hϖ (∑ i, C (p i) * X ^ (i : ℕ)) θ
+  have h0 : ϖ ≠ 0 := hϖ.isUnit.ne_zero
+  have hθ' : (ϖ ^ k)⁻¹ * (θ * ϖ ^ k) = θ := by field_simp
+  let T (q : Fin n → L) (i : Fin n) : L := ϖ ^ m * (q i * (ϖ ^ k)⁻¹ ^ (i : ℕ))
+  have hT (q : Fin n → L) : (∑ i, C (T q i) * X ^ (i : ℕ) : L[X]) =
+      rescale (ϖ ^ m) (ϖ ^ k)⁻¹ (∑ i, C (q i) * X ^ (i : ℕ)) := by
+    simp only [T, rescale, finsetSum_comp, Finset.mul_sum, mul_comp, C_comp, X_pow_comp, mul_pow,
+      C_mul, C_pow, mul_assoc]
+  have hTp (i : Fin n) : T p i ∈ P.ringOfDefinition := by
+    simpa [coeff_rescale, finsetSum_coeff, coeff_X_pow, Fin.val_inj] using hg i
+  have hTc : Continuous T := by fun_prop
+  have h := P.eventually_exists_isRoot hTp hθ
+    (by rw [hT, IsRoot, eval_rescale, hθ', hfθ.eq_zero, mul_zero])
+    (by rw [hT, eval_derivative_rescale, hθ']; simp [h0, hd])
+    ((continuous_const_mul (ϖ ^ k)⁻¹).continuousAt.preimage_mem_nhds (hθ'.symm ▸ hW))
+  filter_upwards [(hTc.tendsto p).eventually h] with q ⟨y, hyW, hy, hy'⟩
+  rw [hT, IsRoot, eval_rescale] at hy
+  rw [hT, eval_derivative_rescale] at hy'
+  exact ⟨_, hyW, (mul_eq_zero_iff_left (pow_ne_zero m h0)).mp hy,
+    right_ne_zero_of_mul (right_ne_zero_of_mul hy')⟩
+
+/-- **Continuity of a simple root.** Let `θ` be a simple root of a polynomial `f` over a complete
+Tate field `L`, and suppose that the coefficients of `f` lie in the closure of a subfield `k`.
+Arbitrarily close to `θ` there is a simple root of a polynomial with coefficients in `k`. -/
+theorem exists_aeval_eq_zero_mem_nhds {f : L[X]} {θ : L} (hfθ : f.IsRoot θ)
+    (hd : f.derivative.eval θ ≠ 0) {k : Subfield L} (hk : ∀ i, f.coeff i ∈ k.topologicalClosure)
+    {W : Set L} (hW : W ∈ 𝓝 θ) :
+    ∃ g : k[X], ∃ y ∈ W, aeval y g = 0 ∧ aeval y g.derivative ≠ 0 := by
+  let p : Fin (f.natDegree + 1) → L := fun i ↦ f.coeff i
+  have hp : (∑ i, C (p i) * X ^ (i : ℕ) : L[X]) = f := by
+    rw [Fin.sum_univ_eq_sum_range (fun i ↦ C (f.coeff i) * X ^ i) (f.natDegree + 1),
+      ← f.as_sum_range_C_mul_X_pow]
+  have hpk : p ∈ _root_.closure (Set.univ.pi fun _ ↦ (k : Set L)) := by
+    rw [closure_pi_set]
+    exact fun i _ ↦ hk i
+  obtain ⟨q, hqk, y, hyW, hy, hy'⟩ := ((mem_closure_iff_frequently.mp hpk).and_eventually
+    (eventually_exists_isRoot (hp.symm ▸ hfθ) (hp.symm ▸ hd) hW)).exists
+  let g : k[X] := ∑ i, C ⟨q i, hqk i trivial⟩ * X ^ (i : ℕ)
+  have hg : g.map (algebraMap k L) = ∑ i, C (q i) * X ^ (i : ℕ) := by
+    simp only [g, Polynomial.map_sum, Polynomial.map_mul, map_C, Polynomial.map_pow, map_X,
       Algebra.algebraMap_ofSubsemiring_apply]
-  refine ⟨g₀, _, hVW (Set.mul_mem_mul hqV hs), ?_, ?_⟩
-  · rw [← eval_map_algebraMap, hg₀]; exact hroot
-  · rw [← eval_map_algebraMap, ← derivative_map, hg₀]
-    refine P.derivative_eval_add_ne_zero hgP hθ (mul_mem hqcP hs) (by rwa [hG']) ?_
-    rw [hG']
-    convert (P.isBounded_ringOfDefinition.isPowerBounded_of_mem
-      hs).isTopologicallyNilpotent_mul hqcn using 1
-    field_simp
+  refine ⟨g, y, hyW, ?_, ?_⟩
+  · rw [← eval_map_algebraMap, hg]; exact hy
+  · rwa [← eval_map_algebraMap, ← derivative_map, hg]
 
 /-! ### Subfields with a dense separable generator -/
 
@@ -315,52 +415,30 @@ theorem _root_.Subfield.HasDenseSeparableGenerator.of_isSeparable {k : Subfield 
   · exact (IntermediateField.adjoin F {θ}).algebraMap_mem ⟨x, hx⟩
   · exact IntermediateField.mem_adjoin_simple_self F θ
 
-/-- **Dense separable generators descend to dense subfields.** Let `L` be a complete Tate field and
-`k ≤ k'` subfields of `L`, with `k` containing a pseudouniformiser of `L` and dense in `k'`. If `k'`
-has a dense separable generator, then so does `k`. -/
+/-- **Dense separable generators descend to dense subfields.** Let `k` and `k'` be subfields of a
+complete Tate field `L`, where `k` contains a pseudouniformiser of `L` and `k'` is contained in the
+closure of `k`. If `k'` has a dense separable generator, then so does `k`. -/
 theorem _root_.Subfield.HasDenseSeparableGenerator.of_le_topologicalClosure {k k' : Subfield L}
     (hk : k' ≤ k.topologicalClosure) {ϖ : L} (hϖ : IsPseudoUniformizer ϖ) (hϖk : ϖ ∈ k)
-    (hkk' : k ≤ k') (h : k'.HasDenseSeparableGenerator) : k.HasDenseSeparableGenerator := by
+    (h : k'.HasDenseSeparableGenerator) : k.HasDenseSeparableGenerator := by
   obtain ⟨θ, hθ, h⟩ := h
-  obtain ⟨P₀⟩ := IsHuberRing.nonempty_pairOfDefinition (A := L)
-  -- after scaling, `θ` lies in the ring of definition
-  obtain ⟨n, hn⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
-    (P₀.isOpen_ringOfDefinition.mem_nhds (zero_mem _)) θ
-  set η := θ * ϖ ^ n
-  have hη : IsSeparable k' η :=
-    Field.isSeparable_mul hθ
-      (isSeparable_algebraMap (F := k') (K := L) ⟨ϖ ^ n, pow_mem (hkk' hϖk) n⟩ :)
-  have hηM {M : Subfield L} (hϖM : ϖ ∈ M) (hM : η ∈ M) : θ ∈ M := by
-    simpa [η, hϖ.isUnit.ne_zero] using div_mem hM (pow_mem hϖM n)
-  -- so do the coefficients of a multiple `f` of the minimal polynomial of `η`
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, ∀ i ∈ (minpoly k' η).support,
-      ((minpoly k' η).coeff i : L) * ϖ ^ m ∈ P₀.ringOfDefinition :=
-    ((Finset.eventually_all _).mpr fun i _ ↦ eventually_mul_pow_mem_of_isTopologicallyNilpotent
-      hϖ.isTopologicallyNilpotent (P₀.isOpen_ringOfDefinition.mem_nhds (zero_mem _)) _).exists
-  set f : L[X] := C (ϖ ^ m) * (minpoly k' η).map (algebraMap k' L)
-  have hfc (i : ℕ) : f.coeff i = ((minpoly k' η).coeff i : L) * ϖ ^ m := by
-    simp only [f]
-    rw [coeff_C_mul, coeff_map, mul_comm, Algebra.algebraMap_ofSubsemiring_apply]
-  have hfP (i : ℕ) : f.coeff i ∈ P₀.ringOfDefinition := by
-    rw [hfc]
-    by_cases hi : i ∈ (minpoly k' η).support
-    · exact hm i hi
-    · simp [notMem_support_iff.mp hi]
-  have hfk (i : ℕ) : f.coeff i ∈ k' := hfc i ▸ mul_mem (Subtype.prop _) (pow_mem (hkk' hϖk) m)
-  have hfη : f.IsRoot η := by simp [f, IsRoot, eval_map_algebraMap]
-  have hfd : f.derivative.eval η ≠ 0 := by
-    have := hη.aeval_derivative_ne_zero (minpoly.aeval k' η)
-    simpa [f, derivative_map, eval_map_algebraMap, hϖ.isUnit.ne_zero] using this
-  obtain ⟨g, y, hy, hgy, hgd⟩ := P₀.exists_aeval_eq_zero_mem_nhds hfP hn hfη hfd
-    (fun i ↦ hk (hfk i)) (P₀.eventually_mem_subfield_of_isRoot hfP hn hfη hfd hϖ)
+  set f : L[X] := (minpoly k' θ).map (algebraMap k' L)
+  have hfk (i : ℕ) : f.coeff i ∈ k.topologicalClosure := by
+    rw [coeff_map]
+    exact hk (Subtype.prop _)
+  have hfθ : f.IsRoot θ := by simp [f, IsRoot, eval_map_algebraMap]
+  have hfd : f.derivative.eval θ ≠ 0 := by
+    simpa [f, derivative_map, eval_map_algebraMap] using
+      hθ.aeval_derivative_ne_zero (minpoly.aeval k' θ)
+  obtain ⟨g, y, hy, hgy, hgd⟩ := exists_aeval_eq_zero_mem_nhds hfθ hfd hfk
+    (eventually_mem_subfield_of_isRoot hfθ hfd hϖ)
   have hg0 : g ≠ 0 := by rintro rfl; simp at hgd
   have hyint : IsIntegral k y := (show IsAlgebraic k y from ⟨g, hg0, hgy⟩).isIntegral
   refine ⟨y, (separable_iff_derivative_ne_zero (minpoly.irreducible hyint)).mpr fun h0 ↦ hgd ?_,
     fun M hM hkM hyM ↦ h M hM (hk.trans (k.topologicalClosure_minimal hkM hM)) ?_⟩
   · obtain ⟨r, rfl⟩ := minpoly.dvd k y hgy
     simp [h0]
-  · exact hηM (hkM hϖk) (hy M hM (hkM hϖk)
-      (fun i ↦ k.topologicalClosure_minimal hkM hM (hk (hfk i))) hyM)
+  · exact hy M hM (hkM hϖk) (fun i ↦ k.topologicalClosure_minimal hkM hM (hfk i)) hyM
 
 omit [IsUniformAddGroup L] [IsTopologicalDivisionRing L] [CompleteSpace L] [T2Space L]
   [IsTateRing L] in
@@ -388,9 +466,8 @@ theorem _root_.Subfield.HasDenseSeparableGenerator.of_finite_formallyUnramified 
   let F : IntermediateField k L :=
     q.range.toIntermediateField' (isField_of_isIntegral_of_isField' (Field.toIsField k))
   have : FiniteDimensional k F := hfin
-  have : Algebra.FormallyUnramified k F :=
-    Algebra.FormallyUnramified.of_surjective q.rangeRestrict q.rangeRestrict_surjective
-  have : Algebra.IsSeparable k F := Algebra.FormallyUnramified.isSeparable k F
+  have : Algebra.IsSeparable k F :=
+    AlgHom.isSeparable_of_surjective (E := F) q.rangeRestrict q.rangeRestrict_surjective
   have hF : F.toSubfield = Subfield.closure (Set.range ε) := by
     refine le_antisymm ?_ (Subfield.closure_le.mpr ?_)
     · rintro _ ⟨x, rfl⟩
