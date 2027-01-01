@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.Gauge.Stabilizer
-import TauCeti.Topology.Algebra.GroupAction.InvariantBasis
+import TauCeti.RepresentationTheory.Continuous.InvariantNeighborhood
 
 /-!
 # The stabilizer of a connection acting on the connections of class `H^s`
@@ -199,19 +199,11 @@ theorem exists_isOpen_forall_sobolevGaugeTransform_mem_subset
     [IsIsometricSMul G (AdjointModule IG G)] {U : Set (B.sobolevSpace s)} (hU : U ∈ 𝓝 0) :
     ∃ W, IsOpen W ∧ 0 ∈ W ∧
       (∀ u ∈ gaugeStabilizer Θ, ∀ a ∈ W, sobolevGaugeTransform hΘ B s u a ∈ W) ∧ W ⊆ U := by
-  obtain ⟨C, hC⟩ := exists_forall_norm_sobolevGaugeTransform_le hΘ B s
-  -- The stabilizer acts on `H^s` by homeomorphisms.
-  let _ : MulAction (gaugeStabilizer Θ) (B.sobolevSpace s) :=
-    MulAction.compHom _ ((sobolevGaugeHomeomorph hΘ B s).comp (gaugeStabilizer Θ).subtype)
-  have hsmul (u : gaugeStabilizer Θ) (a : B.sobolevSpace s) :
-      u • a = sobolevGaugeTransform hΘ B s u a := by
-    rw [MulAction.compHom_smul_def, MonoidHom.comp_apply, Subgroup.coe_subtype,
-      Homeomorph.smul_def, sobolevGaugeHomeomorph_apply]
-  have : ContinuousConstSMul (gaugeStabilizer Θ) (B.sobolevSpace s) :=
-    ⟨fun u ↦ by simpa only [funext (hsmul u)] using continuous_sobolevGaugeTransform hΘ B s u⟩
-  obtain ⟨W, hWo, hW0, hW, hWU⟩ := exists_isOpen_forall_smul_mem_subset_of_norm_smul_le
-    (fun u a ↦ (hsmul u a).symm ▸ hC u u.property a) hU
-  exact ⟨W, hWo, hW0, fun u hu a ha ↦ hsmul ⟨u, hu⟩ a ▸ hW ⟨u, hu⟩ a ha, hWU⟩
+  obtain ⟨W, ⟨hWo, -, hW0, hW⟩, hWU⟩ :=
+    ((sobolevStabilizerRepresentation hΘ B s).nhds_basis_isOpen_convex_mapsTo
+      (isBounded_range_sobolevStabilizerRepresentation hΘ B s) fun _ ↦ map_zero _).mem_iff.1 hU
+  exact ⟨W, hWo, hW0, fun u hu a ha ↦
+    sobolevStabilizerRepresentation_apply hΘ B s ⟨u, hu⟩ a ▸ hW ⟨u, hu⟩ ha, hWU⟩
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 

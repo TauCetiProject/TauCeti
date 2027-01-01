@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.AddCircle
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import TauCeti.Geometry.Manifold.Instances.Cylinder
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
@@ -267,14 +267,9 @@ private theorem bijective_polarCanonicalCoordinates : Bijective (polarCanonicalC
 
 private theorem isLocalDiffeomorph_polarCanonicalCoordinates :
     IsLocalDiffeomorph (𝓘(ℝ, ℝ × ℝ).prod (𝓘(ℝ).prod 𝓘(ℝ))) 𝓘(ℝ, V × V) ∞
-      (polarCanonicalCoordinates b) := by
-  intro y
-  have hf : IsLocalDiffeomorphAt (𝓘(ℝ, ℝ × ℝ).prod (𝓘(ℝ).prod 𝓘(ℝ))) 𝓘(ℝ, V × V) ∞
-      (Subtype.val ∘ polarCanonicalCoordinates b) y :=
-    (isLocalDiffeomorph_subtype_val (U := polarCanonicalCylinder) (n := ∞) y).comp
-      (hg := isLocalDiffeomorphAt_polarCylinderMap b (mem_polarCanonicalCylinder.1 y.property).ne')
-  exact hf.of_comp_left (isLocalDiffeomorph_subtype_val (U := puncturedPhaseSpace V) _)
-    ((Topology.IsInducing.subtypeVal.continuousAt_iff).mpr hf.contMDiffAt.continuousAt)
+      (polarCanonicalCoordinates b) :=
+  fun y ↦ (isLocalDiffeomorphAt_polarCylinderMap b
+    (mem_polarCanonicalCylinder.1 y.property).ne').restrict_of_val_eq fun _ ↦ rfl
 
 /-- **Global smooth polar canonical coordinates.** For an orthonormal basis `b` of a plane `V`, the
 polar canonical parametrization `((r, p_r), (θ, L)) ↦ (r e_r, p_r e_r + (L / r) e_θ)`, with the

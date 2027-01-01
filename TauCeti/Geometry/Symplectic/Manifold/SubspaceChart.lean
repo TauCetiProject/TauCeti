@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.FDeriv.Equiv.SubmodulePreimage
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.TwoForm.Closed
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
@@ -291,7 +291,8 @@ def compDiffeomorph (h0 : 0 ∈ U) (hθ0 : θ 0 = 0) (hθ' : HasFDerivAt θ (.id
   have hj := D.contMDiff_compDiffeomorphMap θ hU
   have hjo := D.isOpenEmbedding_compDiffeomorphMap θ hU
   have hb (y : U) : Bijective (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y) :=
-    (θ.isLocalDiffeomorph y).bijective_mfderiv_of_val_eq (by simp) (D.coe_compDiffeomorphMap θ hU)
+    (((θ.isLocalDiffeomorph y).restrict_of_val_eq
+      (D.coe_compDiffeomorphMap θ hU)).isInvertible_mfderiv (by simp)).bijective
   have hj0 : j ⟨0, h0⟩ = ⟨0, D.zero_mem_source⟩ := Subtype.ext hθ0
   have hd (y : U) (v : TangentSpace 𝓘(ℝ, ℋ) y) : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) (D ∘ j) y v =
       mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) D (j y) (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y v) :=

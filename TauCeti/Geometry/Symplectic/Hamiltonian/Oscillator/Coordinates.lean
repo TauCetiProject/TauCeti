@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Oscillator.ActionAngle
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
@@ -173,15 +174,9 @@ private theorem bijective_oscillatorCoordinates (hm : 0 < m) (hν : 0 < ν) :
 
 /-- The coordinate map is a local diffeomorphism, including across the angle seam. -/
 private theorem isLocalDiffeomorph_oscillatorCoordinates (hm : 0 < m) (hν : 0 < ν) :
-    IsLocalDiffeomorph (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ, ℝ × ℝ) ∞ (oscillatorCoordinates hm hν) := by
-  intro y
-  have hf : IsLocalDiffeomorphAt (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ, ℝ × ℝ) ∞
-      (Subtype.val ∘ oscillatorCoordinates hm hν) y :=
-    (isLocalDiffeomorph_subtype_val (I := 𝓘(ℝ).prod 𝓘(ℝ))
-    (U := oscillatorActionCylinder) (n := ∞) y).comp
-    (hg := isLocalDiffeomorphAt_oscillatorCylinderMap hm hν y.property)
-  exact hf.of_comp_left (isLocalDiffeomorph_subtype_val (U := oscillatorPuncturedPlane) _)
-    ((Topology.IsInducing.subtypeVal.continuousAt_iff).mpr hf.contMDiffAt.continuousAt)
+    IsLocalDiffeomorph (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ, ℝ × ℝ) ∞ (oscillatorCoordinates hm hν) :=
+  fun y ↦ (isLocalDiffeomorphAt_oscillatorCylinderMap hm hν y.property).restrict_of_val_eq
+    fun _ ↦ rfl
 
 /-- Global smooth action–angle coordinates for the harmonic oscillator: the positive-action
 cylinder is diffeomorphic to the punctured phase plane. -/

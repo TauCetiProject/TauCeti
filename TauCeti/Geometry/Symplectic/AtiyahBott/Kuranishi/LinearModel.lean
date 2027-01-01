@@ -164,22 +164,17 @@ theorem subrepresentation_apply_mem_sobolevHarmonicZeroLevel
         (sobolevStabilizerRepresentation_mem_sobolevHarmonicOneForms hΘ B) u a ∈
       sobolevHarmonicZeroLevel hΘ B hβ hκ o hs := by
   rw [mem_sobolevHarmonicZeroLevel] at ha ⊢
-  intro ξ
   obtain ⟨η, -, hη⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 a.property
-  -- The moment map is equivariant, and `ξ` is the transform of `ξ'` by `u`.
-  let ξ' : LinearMap.ker (adCovariantDeriv (G := G) (P := P) (IB := I₀) hβ hΘ) :=
-    ⟨_, gaugePullback_mem_ker_adCovariantDeriv_of_mem_gaugeStabilizer hβ hΘ u.property ξ.property⟩
-  have hξ : gaugePullback (u : gaugeGroup G P I₀ IG)⁻¹ ξ'.val = ξ.val := by
-    rw [← LinearMap.comp_apply, ← gaugePullback_mul, mul_inv_cancel, gaugePullback_one,
-      LinearMap.id_apply]
-  have h := stabilizerMoment_gaugePullback_of_mem_gaugeStabilizer hβ hΘ hκ o hκs
-    (inv_mem u.property) η ξ'
-  rw [← sobolevStabilizerMoment_ofContMDiffSection hκ o B hs hβ hΘ hκs ξ' η, hη, ha ξ'] at h
+  have h : stabilizerMoment hβ hΘ hκ o hκs η = 0 := LinearMap.ext fun ξ ↦ by
+    rw [← sobolevStabilizerMoment_ofContMDiffSection hκ o B hs hβ hΘ hκs ξ η, hη, ha ξ,
+      LinearMap.zero_apply]
+  intro ξ
   rw [ContRepresentation.coe_subrepresentation_apply, sobolevStabilizerRepresentation_apply, ← hη,
     sobolevGaugeTransform_ofContMDiffSection,
     gaugeTransform_eq_gaugePullback_inv_of_mem_gaugeStabilizer hΘ u.property,
-    sobolevStabilizerMoment_ofContMDiffSection hκ o B hs hβ hΘ hκs, ← h]
-  exact congrArg _ (Subtype.ext hξ.symm)
+    sobolevStabilizerMoment_ofContMDiffSection hκ o B hs hβ hΘ hκs,
+    (stabilizerMoment_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer hβ hΘ hκ o hκs
+      (inv_mem u.property) η).2 h, LinearMap.zero_apply]
 
 namespace KuranishiSymplecticChart
 
@@ -257,18 +252,6 @@ namespace KuranishiSymplecticChart.IsLinearModel
 variable {hΘ B hκ o} {hs : finrank ℝ (CoordinateSpace n) < 2 * s}
   {D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs}
 
-omit [IG.Boundaryless] in
-/-- The points of the thickening and the harmonic one-forms are smooth. -/
-private theorem exists_ofContMDiffSection_eq_of_mem {a : B.sobolevSpace s}
-    (ha : a ∈ sobolevKuranishiThickening hΘ B s ∨ a ∈ sobolevHarmonicOneForms hΘ B s) :
-    ∃ η : adTensorialForms G P I₀ IG 1,
-      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a := by
-  rcases ha with ha | ha
-  · obtain ⟨τ, -, rfl⟩ := (mem_sobolevKuranishiThickening hΘ B).1 ha
-    exact ⟨adTensorialOneFormsEquivSection.symm τ, by rw [LinearEquiv.apply_symm_apply]⟩
-  · obtain ⟨η, -, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 ha
-    exact ⟨η, rfl⟩
-
 /-- **The moment map is quadratic in a linear model.** For a parallel section `ξ`, the component
 `⟨m, ξ⟩` of the moment map of the stabilizer of `Θ`, at the point of the chart with the coordinate
 `y ∈ ℋ¹_Θ`, is `½ Ω(-[y, ξ], y)`. -/
@@ -280,12 +263,12 @@ theorem stabilizerMoment_oneForm_eq (hD : D.IsLinearModel) (y : D.source)
     (LinearMap.mem_ker.1 ξ.property)
   refine hD.comp_apply_eq (fun a _ ↦ hasFDerivAt_sobolevStabilizerMoment hκ o B hs ξ a) hc0
     (fun a ha ↦ ?_) y
-  have ha' : a ∈ sobolevKuranishiThickening hΘ B s ∨ a ∈ sobolevHarmonicOneForms hΘ B s := by
-    rcases ha with ⟨z, rfl⟩ | ⟨z, -, rfl⟩
-    · exact .inl (D.apply_mem z)
-    · exact .inr z.property
-  obtain ⟨η, rfl⟩ := exists_ofContMDiffSection_eq_of_mem ha'
-  exact hc η
+  rcases ha with ⟨z, rfl⟩ | ⟨z, -, rfl⟩
+  · rw [← D.ofContMDiffSection_oneForm z]
+    exact hc _
+  · obtain ⟨η, -, hη⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 z.property
+    rw [← hη]
+    exact hc η
 
 include hκs in
 /-- **The connections with the curvature of `Θ` form a quadratic cone in a linear model.** Let `Θ`

@@ -142,19 +142,8 @@ theorem exists_mem_nhds_gaugeStabilizer_add_eq_and_mem_orbit_iff_of_stabilizerMo
     fun η hη η' hη' ↦ ((h η hη.1 ((hZ η).2 hη.2).1).2 η' hη'.1 ((hZ η').2 hη'.2).1).1,
     fun u hu η hη ↦ ⟨hUinv u hu η hη.1,
       (gaugePullback_mem_kuranishiThickening_iff_of_mem_gaugeStabilizer hΘ _ hu η).2 hη.2.1,
-      ?_⟩, ?_⟩
-  · -- The moment map is equivariant, and `ξ` is the transform of `Φ_{u⁻¹}^* ξ` by `u`.
-    ext ξ
-    have h₁ := stabilizerMoment_gaugePullback_of_mem_gaugeStabilizer hβ hΘ hκ o hκs hu η
-      ⟨_, gaugePullback_mem_ker_adCovariantDeriv_of_mem_gaugeStabilizer hβ hΘ (inv_mem hu)
-        ξ.property⟩
-    rw [hη.2.2, LinearMap.zero_apply] at h₁
-    rw [LinearMap.zero_apply]
-    have hξ : gaugePullback u (gaugePullback u⁻¹ (ξ : adTensorialForms G P I₀ IG 0)) = ξ := by
-      rw [← LinearMap.comp_apply, ← gaugePullback_mul, inv_mul_cancel, gaugePullback_one,
-        LinearMap.id_apply]
-    convert h₁ using 2
-    exact Subtype.ext hξ.symm
+      (stabilizerMoment_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer hβ hΘ hκ o hκs hu η).2
+        hη.2.2⟩, ?_⟩
   filter_upwards [eventually_exists_mem_orbit_gaugeGroup_and_smoothFormalAdjoint_eq_zero hβ hΘ hF B
     hs hU] with a ha ζ hζa hζ
   obtain ⟨η, hηU, hη, hηF, horb⟩ := ha ζ hζa hζ

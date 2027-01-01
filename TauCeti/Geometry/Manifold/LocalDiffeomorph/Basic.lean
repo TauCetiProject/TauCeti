@@ -119,6 +119,8 @@ diffeomorphism of the model space read through it has explicit source and forwar
   diffeomorphisms out of the target of a local diffeomorphism.
 * `IsLocalDiffeomorphAt.of_comp_left`: a continuous map followed by a local diffeomorphism is a
   local diffeomorphism if the composite is one.
+* `IsLocalDiffeomorphAt.restrict_of_val_eq`: a map between open subsets that agrees with a local
+  diffeomorphism of the ambient manifolds is a local diffeomorphism.
 * `TauCeti.isLocalDiffeomorphAt_of_writtenInExtChartAt`: at an interior point with interior image,
   a continuous map whose extended-chart representative is a local diffeomorphism is one.
 * `TauCeti.isLocalDiffeomorphAt_of_fderiv_eq`: the inverse function theorem in a Banach space, as a
@@ -826,6 +828,19 @@ theorem _root_.IsLocalDiffeomorphAt.of_comp_left {F' : Type*} [NormedAddCommGrou
   · simp [hxΨ, hxt, ← hfeΨ hxΨ, hf.localInverse_mem_source]
   · obtain ⟨⟨hyΨ, hyt⟩, -⟩ : (y ∈ Ψ.source ∧ y ∈ t) ∧ _ := by simpa using hy
     simp [← hfeΨ hyΨ, hf.localInverse_left_inv (hte hyt)]
+
+/-- **Restricting a local diffeomorphism to open subsets.** A map `j : U → V` between open subsets
+that agrees with a map `f` of the ambient manifolds is a `C^n` local diffeomorphism at every point
+where `f` is one. -/
+theorem _root_.IsLocalDiffeomorphAt.restrict_of_val_eq {f : M → N} {U : TopologicalSpace.Opens M}
+    {V : TopologicalSpace.Opens N} {x : U} (hf : IsLocalDiffeomorphAt I J n f x) {j : U → V}
+    (hj : ∀ y, (j y : N) = f y) : IsLocalDiffeomorphAt I J n j x := by
+  have hjf : Subtype.val ∘ j = f ∘ Subtype.val := funext hj
+  have hfU : IsLocalDiffeomorphAt I J n (f ∘ (Subtype.val : U → M)) x :=
+    (isLocalDiffeomorph_subtype_val x).comp (hg := hf)
+  rw [← hjf] at hfU
+  exact hfU.of_comp_left (isLocalDiffeomorph_subtype_val _)
+    (Topology.IsInducing.subtypeVal.continuousAt_iff.2 hfU.contMDiffAt.continuousAt)
 
 /-- The extended chart at `x` is a `C^n` local diffeomorphism to the model vector space at every
 point of its source whose chart image lies in the interior of the chart target. -/

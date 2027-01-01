@@ -39,6 +39,8 @@ when the residual curvature is exact, `F_{Θ + η} - F_Θ = d_Θ b` for some `b`
 * `TauCeti.PrincipalBundle.stabilizerMoment_gaugePullback`,
   `TauCeti.PrincipalBundle.stabilizerMoment_gaugePullback_of_mem_gaugeStabilizer`: covariance under
   gauge transformations, and equivariance under the stabilizer.
+* `TauCeti.PrincipalBundle.stabilizerMoment_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer`: the
+  stabilizer preserves the zero level.
 * `TauCeti.PrincipalBundle.hasDerivAt_stabilizerMoment_add_smul`: the moment map equation.
 * `TauCeti.PrincipalBundle.stabilizerMoment_eq_zero_iff`: the zero level.
 
@@ -173,6 +175,33 @@ theorem stabilizerMoment_gaugePullback_of_mem_gaugeStabilizer {u : gaugeGroup G 
     rintro _ rfl _ _
     exact stabilizerMoment_gaugePullback hβ hΘ hκ o hκs u η ξ
   exact key Θ (mem_gaugeStabilizer_iff.1 hu) hΘ _
+
+/-- **Equivariance**, with the gauge transformation moved to the parallel section: for `u` in the
+stabilizer of `Θ`, `⟨m(Φ_u^* η), ξ⟩ = ⟨m(η), Φ_{u⁻¹}^* ξ⟩`. -/
+theorem stabilizerMoment_gaugePullback_apply_of_mem_gaugeStabilizer {u : gaugeGroup G P IB IG}
+    (hu : u ∈ gaugeStabilizer Θ) (η : adTensorialForms G P IB IG 1)
+    (ξ : LinearMap.ker (adCovariantDeriv hβ hΘ)) :
+    stabilizerMoment hβ hΘ hκ o hκs (gaugePullback u η) ξ =
+      stabilizerMoment hβ hΘ hκ o hκs η
+        ⟨gaugePullback u⁻¹ (ξ : adTensorialForms G P IB IG 0),
+          gaugePullback_mem_ker_adCovariantDeriv_of_mem_gaugeStabilizer hβ hΘ (inv_mem hu)
+            ξ.property⟩ := by
+  have hξ : gaugePullback u (gaugePullback u⁻¹ (ξ : adTensorialForms G P IB IG 0)) = ξ := by
+    rw [← LinearMap.comp_apply, ← gaugePullback_mul, inv_mul_cancel, gaugePullback_one,
+      LinearMap.id_apply]
+  exact (congrArg _ (Subtype.ext hξ.symm)).trans
+    (stabilizerMoment_gaugePullback_of_mem_gaugeStabilizer hβ hΘ hκ o hκs hu η _)
+
+/-- The stabilizer of `Θ` preserves the zero level of its moment map. -/
+theorem stabilizerMoment_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer
+    {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer Θ) (η : adTensorialForms G P IB IG 1) :
+    stabilizerMoment hβ hΘ hκ o hκs (gaugePullback u η) = 0 ↔
+      stabilizerMoment hβ hΘ hκ o hκs η = 0 := by
+  refine ⟨fun h ↦ LinearMap.ext fun ξ ↦ ?_, fun h ↦ LinearMap.ext fun ξ ↦ ?_⟩
+  · rw [← stabilizerMoment_gaugePullback_of_mem_gaugeStabilizer hβ hΘ hκ o hκs hu, h,
+      LinearMap.zero_apply, LinearMap.zero_apply]
+  · rw [stabilizerMoment_gaugePullback_apply_of_mem_gaugeStabilizer hβ hΘ hκ o hκs hu, h,
+      LinearMap.zero_apply, LinearMap.zero_apply]
 
 /-! ### The moment map equation -/
 
