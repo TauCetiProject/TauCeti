@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Sites.ExtensionByZero.FullyFaithful
 public import TauCeti.CategoryTheory.Sites.Point.Comap
 import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.BaseChange
 import TauCeti.CategoryTheory.Adjunction.IsZero
+import TauCeti.CategoryTheory.Adjunction.Mates
 
 /-!
 # Extension by zero on the small étale site
@@ -20,12 +21,15 @@ the left adjoint of the inverse image `j^*`, which is restriction along
 `j.smallEtaleMap : X.Etale ⥤ Y.Etale`. We write it
 `j.smallEtaleExtensionByZero A : Sheaf (smallEtaleTopology X) A ⥤ Sheaf (smallEtaleTopology Y) A`;
 it is Mathlib's `Functor.sheafPullback` along `j.smallEtaleMap`, and
-`j.smallEtaleExtensionByZeroAdjunction A` is the adjunction `j_! ⊣ j^*`.
+`j.smallEtaleExtensionByZeroAdjunction A` is the adjunction `j_! ⊣ j^*`. It exists for every étale
+`j` when `A` has `u`-small limits and colimits and weak sheafification, for instance for sheaves of
+modules over a ring in `Type u`. Composition and base change are in
+`TauCeti/AlgebraicGeometry/Sites/Etale/ExtensionByZero/Functoriality.lean`.
 
 When `j` is moreover a monomorphism, for instance an open immersion, `j.smallEtaleMap` is fully
 faithful, and an étale `Y`-scheme admitting a `Y`-morphism to an étale `X`-scheme is itself an
-étale `X`-scheme. Then `j_!` exists for sheaves with values in any category with an initial object
-in which sheafification exists, and it is exact when the values have a zero object and finite
+étale `X`-scheme. Then `j_!` also exists for sheaves with values in any category with an initial
+object in which sheafification exists, and it is exact when the values have a zero object and finite
 limits. Its geometric stalks are computed as follows: at `s ≫ j` for a geometric point
 `s : Spec Ω ⟶ X` the stalk of `j_! F` is the stalk of `F` at `s`, and at a geometric point of
 `Y` not factoring through `j` it is zero when the coefficient category has zero morphisms (the
@@ -38,6 +42,11 @@ pullback of `j_! F` along a morphism whose image avoids the image of `j` is zero
 
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZero`: extension by zero `j_!`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroAdjunction`: `j_! ⊣ j^*`.
+* `AlgebraicGeometry.Scheme.Hom.conjugateEquiv_smallEtaleExtensionByZeroAdjunction_id` and
+  `AlgebraicGeometry.Scheme.Hom.conjugateEquiv_sheafAdjunctionContinuous_smallEtaleMap_id`: the
+  comparison of `j_! ⊣ j^*` with the adjunction of `j_!` with restriction along `j.smallEtaleMap`.
+* `AlgebraicGeometry.Scheme.Hom.isRightAdjoint_sheafPushforwardContinuous_smallEtaleMap`: `j_!`
+  exists for every étale `j`.
 * `AlgebraicGeometry.Scheme.Hom.preservesFiniteLimits_smallEtaleExtensionByZero`: `j_!` is exact
   for an étale monomorphism `j`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroCompSheafFiberIso`,
@@ -70,6 +79,16 @@ variable {X Y : Scheme.{u}} (j : X ⟶ Y) [Etale j]
 
 section Definition
 
+/-- For a category `A` with `u`-small limits and colimits such that `smallEtaleTopology Y` admits
+weak sheafification in `A`, restriction of sheaves along `j.smallEtaleMap` has a left adjoint. So
+extension by zero exists along every étale morphism `j`. -/
+instance isRightAdjoint_sheafPushforwardContinuous_smallEtaleMap {A : Type*} [Category* A]
+    [HasLimitsOfSize.{u, u} A] [HasColimitsOfSize.{u, u} A]
+    [HasWeakSheafify (smallEtaleTopology Y) A] :
+    (j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
+      (smallEtaleTopology Y)).IsRightAdjoint :=
+  isRightAdjoint_sheafPushforwardContinuous_smallEtaleTopology j.smallEtaleMap A _
+
 variable (A : Type*) [Category* A]
   [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
     (smallEtaleTopology Y)).IsRightAdjoint]
@@ -85,6 +104,36 @@ noncomputable def smallEtaleExtensionByZeroAdjunction :
     j.smallEtaleExtensionByZero A ⊣ j.smallEtalePullback A :=
   (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X)
     (smallEtaleTopology Y)).ofNatIsoRight (j.smallEtalePullbackIsoMapPushforward A).symm
+
+/-- The adjunction `j_! ⊣ j^*` is the adjunction of `j_!` with restriction along `j.smallEtaleMap`,
+transported along the identification of `j^*` with that restriction. -/
+theorem smallEtaleExtensionByZeroAdjunction_def :
+    j.smallEtaleExtensionByZeroAdjunction A =
+      (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X)
+        (smallEtaleTopology Y)).ofNatIsoRight (j.smallEtalePullbackIsoMapPushforward A).symm :=
+  (rfl)
+
+/-- Passing from `j_! ⊣ j^*` to the adjunction of `j_!` with restriction along `j.smallEtaleMap`
+is the identification of `j^*` with that restriction. -/
+@[simp]
+theorem conjugateEquiv_smallEtaleExtensionByZeroAdjunction_id :
+    conjugateEquiv (j.smallEtaleExtensionByZeroAdjunction A)
+        (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X) (smallEtaleTopology Y))
+        (𝟙 (j.smallEtaleExtensionByZero A)) =
+      (j.smallEtalePullbackIsoMapPushforward A).hom := by
+  rw [smallEtaleExtensionByZeroAdjunction_def, Adjunction.conjugateEquiv_ofNatIsoRight_self,
+    Iso.symm_inv]
+
+/-- Passing from the adjunction of `j_!` with restriction along `j.smallEtaleMap` to `j_! ⊣ j^*`
+is the inverse of the identification of `j^*` with that restriction. -/
+@[simp]
+theorem conjugateEquiv_sheafAdjunctionContinuous_smallEtaleMap_id :
+    conjugateEquiv
+        (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X) (smallEtaleTopology Y))
+        (j.smallEtaleExtensionByZeroAdjunction A) (𝟙 (j.smallEtaleExtensionByZero A)) =
+      (j.smallEtalePullbackIsoMapPushforward A).inv := by
+  rw [smallEtaleExtensionByZeroAdjunction_def, Adjunction.conjugateEquiv_self_ofNatIsoRight,
+    Iso.symm_hom]
 
 end Definition
 
