@@ -37,7 +37,8 @@ terms of the norm `TauCeti.eLpNormWkp`, also for the classes of higher order.
 * `TauCeti.exists_eLpNorm_finrank_le_mul_eLpNorm_add_eLpNorm`: its case `p = d/2`, `q = d`.
 * `TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p`: a local `L^t` estimate for the values
   of `TauCeti.W1p`, `1 ≤ t ≤ ∞`, gives the same estimate for vector-valued functions with a weak
-  derivative.
+  derivative. `TauCeti.exists_forall_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p` has a constant
+  which is uniform in the domain.
 * `TauCeti.MemW1pLoc.exists_holderTriple_memLpLoc`: for `p > 1` and `d ≥ 2`, a map in `W^{1,p}_loc`
   can be multiplied with functions in `L^d_loc`, with product in `L^r_loc` for some `r > 1`.
 
@@ -63,16 +64,14 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 /-- Let `V ⊆ Ω`. A bound for the values of `W1p μ Ω p` in `L^t(V)` passes to every real function `u`
 with weak derivative `D` on `Ω`. -/
-private theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_real_of_w1p {p t : ℝ≥0∞}
-    [Fact (1 ≤ p)] {V : Set E} (hVΩ : V ⊆ Ω)
-    (hW1p : ∃ C : ℝ≥0, ∀ v : W1p μ Ω p, eLpNorm (W1p.value v) t (μ.restrict V) ≤ C * ‖v‖ₑ) :
-    ∃ C : ℝ≥0, ∀ {u : E → ℝ} {D : E → E →L[ℝ] ℝ}, HasWeakFDerivOn μ Ω u D →
-      eLpNorm u t (μ.restrict V) ≤
-        C * (eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)) := by
+private theorem eLpNorm_le_mul_eLpNorm_add_eLpNorm_real_of_w1p {p t : ℝ≥0∞}
+    [Fact (1 ≤ p)] {V : Set E} (hVΩ : V ⊆ Ω) {C : ℝ≥0}
+    (hC : ∀ v : W1p μ Ω p, eLpNorm (W1p.value v) t (μ.restrict V) ≤ C * ‖v‖ₑ)
+    {u : E → ℝ} {D : E → E →L[ℝ] ℝ} (h : HasWeakFDerivOn μ Ω u D) :
+    eLpNorm u t (μ.restrict V) ≤
+      (C + 1 : ℝ≥0) * (eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  obtain ⟨C, hC⟩ := hW1p
   -- `C + 1` is nonzero, so that it absorbs an infinite right-hand side: `0 * ∞ = 0` in `ℝ≥0∞`.
-  refine ⟨C + 1, fun {u D} h => ?_⟩
   by_cases hfin : eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω) = ∞
   · rw [hfin, ENNReal.mul_top (by simp)]
     exact le_top
@@ -89,20 +88,21 @@ private theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_real_of_w1p {p t : ℝ
         · exact le_self_add
         · exact W1p.enorm_le_eLpNorm_add_eLpNorm_of_ae_eq hv hg
 
-/-- **Local estimates for `W1p` pass to vector-valued functions with a weak derivative.** Let
-`V ⊆ Ω` and `1 ≤ t ≤ ∞`. If the values of the real Sobolev space `W1p μ Ω p` are bounded in `L^t(V)`
-by a multiple of their norm, then `‖u‖_{L^t(V)} ≤ C (‖u‖_{L^p(Ω)} + ‖D‖_{L^p(Ω)})` for every
-`u : E → F` with weak derivative `D` on `Ω`. -/
-theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensional ℝ F]
-    {p t : ℝ≥0∞} [Fact (1 ≤ p)] (ht : 1 ≤ t) {V : Set E} (hVΩ : V ⊆ Ω)
-    (hW1p : ∃ C : ℝ≥0, ∀ v : W1p μ Ω p, eLpNorm (W1p.value v) t (μ.restrict V) ≤ C * ‖v‖ₑ) :
-    ∃ C : ℝ≥0, ∀ {u : E → F} {D : E → E →L[ℝ] F}, HasWeakFDerivOn μ Ω u D →
-      eLpNorm u t (μ.restrict V) ≤
-        C * (eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)) := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_real_of_w1p hVΩ hW1p
+variable (μ F) in
+/-- **Local estimates for `W1p` pass to vector-valued functions, uniformly in the domain.** There is
+a constant `K`, which depends only on the codomain `F`, with the following property. Let `V ⊆ Ω` and
+`1 ≤ t ≤ ∞`. If `‖v‖_{L^t(V)} ≤ C ‖v‖` for all `v` in the real Sobolev space `W1p μ Ω p`, then
+`‖u‖_{L^t(V)} ≤ K (C + 1) (‖u‖_{L^p(Ω)} + ‖D‖_{L^p(Ω)})` for every `u : E → F` with weak derivative
+`D` on `Ω`. -/
+theorem exists_forall_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensional ℝ F] :
+    ∃ K : ℝ≥0, ∀ {Ω : Opens E} {p t : ℝ≥0∞} [Fact (1 ≤ p)], 1 ≤ t → ∀ {V : Set E}, V ⊆ Ω →
+      ∀ {C : ℝ≥0}, (∀ v : W1p μ Ω p, eLpNorm (W1p.value v) t (μ.restrict V) ≤ C * ‖v‖ₑ) →
+        ∀ {u : E → F} {D : E → E →L[ℝ] F}, HasWeakFDerivOn μ Ω u D →
+          eLpNorm u t (μ.restrict V) ≤
+            (K * (C + 1) : ℝ≥0) * (eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)) := by
   let b := Module.finBasis ℝ F
   let ℓ : Fin (finrank ℝ F) → F →L[ℝ] ℝ := fun i => (b.coord i).toContinuousLinearMap
-  refine ⟨∑ i, ‖b i‖₊ * C * ‖ℓ i‖₊, fun {u D} h => ?_⟩
+  refine ⟨∑ i, ‖b i‖₊ * ‖ℓ i‖₊, fun {Ω p t _} ht {V} hVΩ {C} hC {u D} h => ?_⟩
   set N := eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)
   have hu : AEStronglyMeasurable u (μ.restrict V) :=
     h.locallyIntegrableOn.aestronglyMeasurable.mono_measure (Measure.restrict_mono hVΩ le_rfl)
@@ -119,15 +119,30 @@ theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensional ℝ 
   calc eLpNorm u t (μ.restrict V)
       ≤ ∑ i, ‖b i‖ₑ * eLpNorm (fun x => ℓ i (u x)) t (μ.restrict V) :=
         b.eLpNorm_le_sum_enorm_mul_eLpNorm_coord hu
-    _ ≤ ∑ i, ‖b i‖ₑ * (C * (‖ℓ i‖ₑ * N)) := by
+    _ ≤ ∑ i, ‖b i‖ₑ * ((C + 1 : ℝ≥0) * (‖ℓ i‖ₑ * N)) := by
         gcongr with i
-        exact (hC (h.clm_comp (ℓ i))).trans (by gcongr; exact hℓ i)
-    _ = (∑ i, ‖b i‖₊ * C * ‖ℓ i‖₊ : ℝ≥0) * N := by
+        exact (eLpNorm_le_mul_eLpNorm_add_eLpNorm_real_of_w1p hVΩ hC (h.clm_comp (ℓ i))).trans
+          (by gcongr; exact hℓ i)
+    _ = ((∑ i, ‖b i‖₊ * ‖ℓ i‖₊) * (C + 1) : ℝ≥0) * N := by
         push_cast
-        rw [Finset.sum_mul]
+        rw [Finset.sum_mul, Finset.sum_mul]
         refine Finset.sum_congr rfl fun i _ => ?_
         simp only [eNorm_eq_nnNorm]
         ring
+
+/-- **Local estimates for `W1p` pass to vector-valued functions with a weak derivative.** Let
+`V ⊆ Ω` and `1 ≤ t ≤ ∞`. If the values of the real Sobolev space `W1p μ Ω p` are bounded in `L^t(V)`
+by a multiple of their norm, then `‖u‖_{L^t(V)} ≤ C (‖u‖_{L^p(Ω)} + ‖D‖_{L^p(Ω)})` for every
+`u : E → F` with weak derivative `D` on `Ω`. -/
+theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensional ℝ F]
+    {p t : ℝ≥0∞} [Fact (1 ≤ p)] (ht : 1 ≤ t) {V : Set E} (hVΩ : V ⊆ Ω)
+    (hW1p : ∃ C : ℝ≥0, ∀ v : W1p μ Ω p, eLpNorm (W1p.value v) t (μ.restrict V) ≤ C * ‖v‖ₑ) :
+    ∃ C : ℝ≥0, ∀ {u : E → F} {D : E → E →L[ℝ] F}, HasWeakFDerivOn μ Ω u D →
+      eLpNorm u t (μ.restrict V) ≤
+        C * (eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)) := by
+  obtain ⟨K, hK⟩ := exists_forall_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p F μ
+  obtain ⟨C, hC⟩ := hW1p
+  exact ⟨K * (C + 1), hK ht hVΩ hC⟩
 
 /-- **The local Sobolev inequality.** In dimension `d`, let `1 ≤ p ≤ q < ∞` with
 `1/p - 1/q ≤ 1/d`, and let `V` have compact closure inside the open set `Ω`. There is a constant

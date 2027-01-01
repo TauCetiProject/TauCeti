@@ -211,7 +211,7 @@ private theorem exists_isGaugeOn_box_of_update [DecidableEq ι] (hd : 3 ≤ finr
     (h₁ : ∃ T, P.IsGaugeOn (box χ l (Function.update u j (u j - η))) T)
     (h₂ : ∃ T, P.IsGaugeOn (box χ (Function.update l j (u j - 2 * η)) u) T) :
     ∃ T, P.IsGaugeOn (box χ l u) T := by
-  obtain ⟨φ, hφ, hφ', hid, hmaps⟩ := TauCeti.exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio
+  obtain ⟨φ, hφ, hφ', -, hid, hmaps⟩ := TauCeti.exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio
     (b := u j - 3 / 2 * η) (b' := u j - η) (by linarith) (u j)
   have hmono := strictMono_of_deriv_pos hφ'
   have hcompress {t : ℝ} (ht : t ∈ Ioo (u j - 2 * η) (u j)) :
