@@ -136,8 +136,8 @@ the semiring `A` has no `n`-torsion. -/
 theorem Module.eq_zero_of_nsmul_eq_zero_of_coprime {A M V : Type*} [Semiring A] [AddMonoid M]
     [AddCommMonoid V] [Module A V] {p n : ℕ} (hp : (p : A) = 0) (hpn : p.Coprime n) {f : M →+ V}
     (hf : Function.Injective f) (m : M) (hm : n • m = 0) : m = 0 :=
-  (nsmul_eq_zero_iff_of_coprime hpn).1 ⟨hf <| by
-    rw [map_nsmul, Module.nsmul_eq_zero_of_natCast_eq_zero hp, map_zero], hm⟩
+  (nsmul_eq_zero_iff_of_coprime hpn).1
+    ⟨Module.nsmul_eq_zero_of_natCast_eq_zero_of_injective hp hf m, hm⟩
 
 /-- An integer multiple of an element of a module over a semiring `A` in which `(p : A) = 0`
 only depends on the residue of the integer modulo `p`. -/

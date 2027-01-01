@@ -141,7 +141,9 @@ theorem unipotentInertiaDualH1_eq_unramifiedH1 (ℓ : ℕ) [Fact ℓ.Prime] [Fin
   obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
   obtain ⟨hρτ, hℓM⟩ := h.isConj_and_not_dvd_natCard hc hp (ψ := ψ) ℓ hτ
   exact TauCeti.unipotentInertiaDualH1_eq_unramifiedH1 ℓ hψ (h.wildInertiaSubgroup_le_ker hc hp)
-    (Ne.isUnit h2) hτ hρτ (isProtectedAt_iff_charpoly.1 h).2 hℓM (nsmul_eq_zero ψ)
+    (Ne.isUnit h2) hτ hρτ (isProtectedAt_iff_charpoly.1 h).2 hℓM
+    (Module.nsmul_eq_zero_of_natCast_eq_zero_of_injective (CharP.cast_eq_zero k p)
+      (f := ψ.toAddMonoidHom) ψ.injective)
 
 /-- **The tangent line at a protected place is its own annihilator** when `μ_p ⊂ K`. Let `K` be a
 finite extension of `ℚ_ℓ`, let `ρ` be locally constant and protected over a field of
