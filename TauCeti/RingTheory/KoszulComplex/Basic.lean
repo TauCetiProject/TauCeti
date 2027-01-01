@@ -391,6 +391,14 @@ theorem map_f (g : M →ₗ[R] N) (h : ψ ∘ₗ g = φ) (n : ℕ) :
     (map g h).f n = ModuleCat.ofHom (exteriorPower.map n g) := by
   rfl
 
+/-- In degree `n`, the chain map induced by `g` is `⋀ⁿ g`, elementwise. -/
+theorem map_f_hom_apply (g : M →ₗ[R] N) (h : ψ ∘ₗ g = φ) (n : ℕ) (x : ⋀[R]^n M) :
+    ((map g h).f n).hom x = exteriorPower.map n g x := by
+  rw [map_f]
+  -- `ModuleCat.hom_ofHom` does not rewrite here because the terms of `koszulComplex φ` are only
+  -- definitionally the exterior powers.
+  rfl
+
 /-- A linear endomorphism intertwining two forms induces the identity in degree zero. -/
 @[simp↓]
 theorem map_f_zero {ψ : Module.Dual R M} (g : M →ₗ[R] M) (h : ψ ∘ₗ g = φ) :

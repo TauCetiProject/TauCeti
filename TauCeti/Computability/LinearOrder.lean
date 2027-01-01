@@ -567,7 +567,7 @@ theorem exists_code_le :
     (primrec_leBool.comp (Primrec.snd.pair Primrec.fst)).to₂
   obtain ⟨c, hc⟩ := Code.exists_code_answers_apply_bound hbnd.to_comp hg.to_comp
   refine ⟨c, fun Y e a b => ?_⟩
-  have hev := hc (Y.indicator 1) (e, a, b)
+  have hev := hc ((Y.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) (Y.indicator 1) (e, a, b) fun _ _ => by simp
   simp only [encode_prod_val, encode_nat] at hev
   rw [Y.oracle_eq_indicator, hev, le]
   cases leBool ((List.range (max a b)).map (Y.indicator 1)) e a b <;> simp
