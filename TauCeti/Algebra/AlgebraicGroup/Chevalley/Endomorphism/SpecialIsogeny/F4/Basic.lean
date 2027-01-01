@@ -162,25 +162,18 @@ private theorem f4ShortRootMatrix_reflectionPerm_simpleIndex (i : Fin 4)
   exact congrArg Subtype.val
     (F4ShortRoot.chevalleyDatumPointsEquiv_rootSubgroupPoints_neg_simpleIndex i K u)
 
-omit [Algebra (ZMod 2) K] in
-/-- Restricting a torus point of `G_sc(F₄)` to the short-root datum does not change its
-coordinates: both character bases are the fundamental weights. -/
-private theorem torusRestriction_f4ShortRoot (s : Fin F4.rank → Kˣ) :
-    (F4.scChevalleyDatum ht).torusRestriction F4ShortRoot.chevalleyDatum
-      f4ShortRoot_weightLattice_eq.le s = s := by
-  have h := (F4.scChevalleyDatum ht).torusRestriction_fullWeightTorusRestriction
-    F4ShortRoot.chevalleyDatum f4ShortRoot_weightLattice_eq.le s
-  rwa [scChevalleyDatum_fullWeightTorusRestriction,
-    F4ShortRoot.chevalleyDatum.fullWeightTorusRestriction_eq_of_coe_weightLatticeBasis K
-      F4ShortRoot.coe_chevalleyDatum_weightLatticeBasis] at h
-
 private theorem f4ShortRootMatrix_torusPoints (s : Fin F4.rank → Kˣ) :
     f4ShortRootMatrix ht K
         ⟨(F4.scChevalleyDatum ht).torusPoints K s,
           scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 ht K s⟩ =
       (F4ShortRoot.PrimeField.weightTorusPoints K s : GL (Fin 26) K) := by
+  -- Both character bases are the fundamental weights, so restriction keeps the coordinates.
+  have hres := (F4.scChevalleyDatum ht).torusRestriction_eq_id_of_coe_weightLatticeBasis
+    (A := K) F4ShortRoot.chevalleyDatum f4ShortRoot_weightLattice_eq.le fun i => by
+      rw [F4ShortRoot.coe_chevalleyDatum_weightLatticeBasis,
+        coe_scChevalleyDatum_weightLatticeBasis]
   rw [f4ShortRootMatrix, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    ChevalleyDatum.elementaryComparison_torusPoints, torusRestriction_f4ShortRoot,
+    ChevalleyDatum.elementaryComparison_torusPoints, hres, MonoidHom.id_apply,
     MulEquiv.coe_toMonoidHom]
   exact (congrArg Subtype.val (F4ShortRoot.chevalleyDatumPointsEquiv_torusPoints K s)).trans
     (F4ShortRoot.PrimeField.coe_weightTorusPoints K s).symm

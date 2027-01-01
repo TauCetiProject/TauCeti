@@ -120,6 +120,18 @@ theorem torusRestriction_refl :
     D.torusRestriction D (A := A) le_rfl = MonoidHom.id _ := by
   simp [torusRestriction]
 
+/-- **Restriction is the identity when the chosen bases agree**: if each basis vector of `Λ(E)` is
+the corresponding basis vector of `Λ(D)`, for instance when both are the fundamental weights,
+restriction does not change torus parameters. -/
+theorem torusRestriction_eq_id_of_coe_weightLatticeBasis (h : E.weightLattice ≤ D.weightLattice)
+    (hb : ∀ i, (E.weightLatticeBasis i : Fin t.rank → ℤ) = D.weightLatticeBasis i) :
+    D.torusRestriction E (A := A) h = MonoidHom.id _ := by
+  have hinc (i : Fin t.rank) : Submodule.inclusion h (E.weightLatticeBasis i) =
+      D.weightLatticeBasis i := Subtype.ext (hb i)
+  ext s i
+  simp [torusRestriction_def, torusPointMap_apply, weightLatticeInclusion_single, hinc,
+    Finsupp.coe_single]
+
 /-- Restriction is contravariant in inclusions of weight lattices. -/
 theorem torusRestriction_trans (h : E.weightLattice ≤ D.weightLattice)
     (k : F.weightLattice ≤ E.weightLattice) :
