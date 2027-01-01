@@ -57,6 +57,9 @@ which can give strictly larger sets.
   points approached by points with regular subgradients and converging function values.
 * `TauCeti.coe_apply_le_liminf_of_mem_regularSubdiff`: a regular subgradient at `x` is bounded above
   in every direction by the lower limit of the one-sided difference quotients at `x`.
+* `IsLocalMin.neg_mem_regularSubdiff`: if `f + φ` has a local minimum at a point where `f` is finite
+  and `p` is a Fréchet supergradient of the real function `φ` there, then `-p` is a regular
+  subgradient of `f`.
 * `IsLocalMin.zero_mem_regularSubdiff`, `TauCeti.zero_mem_regularSubdiff_and_limitingSubdiff`:
   Fermat's rule.
 * `TauCeti.subdifferential_subset_regularSubdiff`: the subgradients of convex analysis are regular,
@@ -350,13 +353,30 @@ theorem coe_apply_le_liminf_of_mem_regularSubdiff (hv : v ∈ regularSubdiff f x
 
 /-! ### Fermat's rule -/
 
+/-- If `f + φ` has a local minimum at a point `x` where `f` is finite, then `-p` is a regular
+subgradient of `f` at `x` for every Fréchet supergradient `p` of the real function `φ` at `x`; for
+instance, for the derivative `p` of `φ` at `x`. -/
+theorem _root_.IsLocalMin.neg_mem_regularSubdiff {φ : E → ℝ} {p : StrongDual ℝ E}
+    (h : IsLocalMin (fun y ↦ f y + φ y) x) (hp : p ∈ frechetSuperdifferential φ x)
+    (hb : f x ≠ ⊥) (ht : f x ≠ ⊤) : -p ∈ regularSubdiff f x := by
+  refine mem_regularSubdiff_iff.2 ⟨hb, ht, fun ε hε ↦ ?_⟩
+  filter_upwards [h, mem_frechetSuperdifferential_iff.1 hp ε hε] with y hy hφ
+  lift f x to ℝ using ⟨ht, hb⟩ with a
+  have hle : ((a + ((-p) (y - x) - ε * ‖y - x‖) : ℝ) : EReal) ≤ ((a + φ x - φ y : ℝ) : EReal) := by
+    rw [EReal.coe_le_coe_iff, neg_apply]
+    linarith
+  rw [← EReal.coe_add]
+  refine hle.trans ?_
+  rw [EReal.coe_sub, EReal.coe_add]
+  exact EReal.sub_le_of_le_add hy
+
 /-- **Fermat's rule.** At a local minimum where `f` is finite, `0` is a regular subgradient. -/
 theorem _root_.IsLocalMin.zero_mem_regularSubdiff (h : IsLocalMin f x) (hb : f x ≠ ⊥)
     (ht : f x ≠ ⊤) : 0 ∈ regularSubdiff f x := by
-  refine mem_regularSubdiff_iff.2 ⟨hb, ht, fun ε hε ↦ h.mono fun y hy ↦ ?_⟩
-  refine (add_le_of_nonpos_right ?_).trans hy
-  rw [zero_apply, zero_sub, EReal.coe_nonpos, neg_nonpos]
-  positivity
+  have h₀ : IsLocalMin (fun y ↦ f y + ((0 : ℝ) : EReal)) x := by
+    simpa only [EReal.coe_zero, add_zero] using h
+  simpa only [neg_zero] using
+    h₀.neg_mem_regularSubdiff (hasFDerivAt_const (0 : ℝ) x).mem_frechetSuperdifferential hb ht
 
 /-- **Fermat's rule.** At a local minimum where `f` is finite, `0` is a regular and a limiting
 subgradient. -/
