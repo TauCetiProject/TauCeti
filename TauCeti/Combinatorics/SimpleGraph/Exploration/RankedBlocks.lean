@@ -35,7 +35,7 @@ graph).
 * `SimpleGraph.antitone_explorationBlockSize` and
   `SimpleGraph.explorationBlock_fst_lt_of_explorationBlockSize_eq`: the ranked sizes are
   nonincreasing and ties are broken by increasing starting time.
-* `SimpleGraph.sum_range_explorationBlock` and `SimpleGraph.sum_explorationBlockSize_range`:
+* `SimpleGraph.sum_range_explorationBlock` and `SimpleGraph.sum_range_explorationBlockSize`:
   reindexing sums of functions vanishing on `(0, 0)` over the first `m` ranks for
   `#G.explorationBlocks ≤ m`, giving `Fintype.card V` for block sizes.
 * `SimpleGraph.explorationBlockSize_zero`: rank zero equals `G.maxComponentSize`.
@@ -301,7 +301,7 @@ theorem explorationBlock_fst_lt_of_explorationBlockSize_eq {i j : ℕ}
 
 /-- Summing the first `m` ranked block sizes gives the number of vertices whenever `m` is at least
 the number of blocks. -/
-theorem sum_explorationBlockSize_range {m : ℕ} (hm : #G.explorationBlocks ≤ m) :
+theorem sum_range_explorationBlockSize {m : ℕ} (hm : #G.explorationBlocks ≤ m) :
     ∑ i ∈ range m, G.explorationBlockSize i = Fintype.card V := by
   simp_rw [explorationBlockSize_def]
   exact (G.sum_range_explorationBlock (fun b ↦ b.2 - b.1) rfl hm).trans
