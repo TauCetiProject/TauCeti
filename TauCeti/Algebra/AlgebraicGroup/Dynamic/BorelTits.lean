@@ -55,8 +55,8 @@ automorphisms which are implemented on `V`.
   and are stable under the normalizer of `U`. By
   `LinearMap.BilinForm.Nondegenerate.exists_le_mem_iff_forall_mem_normalizer` it satisfies
   `𝔲 = N(𝔲)^⊥` and `N(𝔲) = 𝔲^⊥`.
-* By `TauCeti.HopfIdeal.exists_splitMaximalTorus_trace_differential_mul_eq_zero` there is a maximal
-  torus `T` of `G⁰` such that `Lie T` is orthogonal to `𝔲`. So `Lie T` normalizes `𝔲`.
+* By `TauCeti.Comodule.IsFaithful.exists_splitMaximalTorus_trace_differential_mul_eq_zero` there is
+  a maximal torus `T` of `G⁰` such that `Lie T` is orthogonal to `𝔲`. So `Lie T` normalizes `𝔲`.
 * By `TauCeti.IsCocharacterLattice.exists_le_iSup_eigenspace_forall_mem` there is a cocharacter `λ`
   of `T` such that `𝔲` has positive degree for `λ`, and such that the filtration of `V` by the
   weights of `λ` is stable under the normalizer of `U`. The first property gives `U ⊆ U(λ)`. The
@@ -126,7 +126,7 @@ private theorem exists_cocharacter_le_lieSubalgebra_unipotentDefiningHopfIdeal
     (fun φ hφ ↦ let ⟨g, hg⟩ := hA φ hφ; g.traceForm_apply_apply_of_forall_lie_eq hg)
     (by rwa [Comodule.toEnd_eq_differential]) hAU
   rw [Comodule.toEnd_eq_differential] at hU'
-  obtain ⟨r, T, hT⟩ := HopfIdeal.exists_splitMaximalTorus_trace_differential_mul_eq_zero hV hU'
+  obtain ⟨r, T, hT⟩ := hV.exists_splitMaximalTorus_trace_differential_mul_eq_zero hU'
   obtain ⟨y, hy, hg⟩ :=
     (T.isCocharacterLattice_cocharacterTangent hH).exists_le_iSup_eigenspace_forall_mem (hsup T)
       (fun y ↦ (h₂ _).mpr fun u hu ↦ by

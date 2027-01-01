@@ -36,10 +36,11 @@ of `V`, and in particular to the Lie algebra of each maximal torus of `B`.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.exists_isBorelOverAlgClosed_le_lieSubalgebra`: a solvable subalgebra lies in
+* `LieSubalgebra.exists_isBorelOverAlgClosed_le_lieSubalgebra`: a solvable subalgebra lies in
   the Lie algebra of a Borel subgroup.
-* `TauCeti.HopfIdeal.exists_splitMaximalTorus_trace_differential_mul_eq_zero`: a nilpotently acting
-  subalgebra is orthogonal to the derivatives of the cocharacters of some split maximal torus.
+* `TauCeti.Comodule.IsFaithful.exists_splitMaximalTorus_trace_differential_mul_eq_zero`: a
+  nilpotently acting subalgebra is orthogonal to the derivatives of the cocharacters of some split
+  maximal torus.
 
 ## References
 
@@ -50,7 +51,9 @@ public section
 
 open LieAlgebra LieModule Module
 
-namespace TauCeti.HopfIdeal
+namespace TauCeti
+
+open HopfIdeal
 
 universe u
 
@@ -65,7 +68,8 @@ attribute [local instance] Comodule.differentialLieRingModule Comodule.different
 /-- **Solvable subalgebras lie in Borel subalgebras.** Over an algebraically closed field of
 characteristic zero, every solvable Lie subalgebra of the Lie algebra of an affine group of finite
 type is contained in the Lie algebra of a Borel subgroup. -/
-theorem exists_isBorelOverAlgClosed_le_lieSubalgebra (U : LieSubalgebra k 𝔤) [IsSolvable U] :
+theorem _root_.LieSubalgebra.exists_isBorelOverAlgClosed_le_lieSubalgebra
+    (U : LieSubalgebra k 𝔤) [IsSolvable U] :
     ∃ B : HopfIdeal k H, IsBorelOverAlgClosed k H B ∧ U ≤ B.lieSubalgebra (B := k) := by
   obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   have := hV.finite
@@ -96,8 +100,9 @@ theorem exists_isBorelOverAlgClosed_le_lieSubalgebra (U : LieSubalgebra k 𝔤) 
 closed field of characteristic zero, a Lie subalgebra acting nilpotently on a faithful
 representation is orthogonal, for the trace form `tr (x y)`, to the derivatives of the cocharacters
 of some split maximal torus. -/
-theorem exists_splitMaximalTorus_trace_differential_mul_eq_zero {V : Type u} [AddCommGroup V]
-    [Module k V] [Comodule k H V] (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
+theorem Comodule.IsFaithful.exists_splitMaximalTorus_trace_differential_mul_eq_zero {V : Type u}
+    [AddCommGroup V] [Module k V] [Comodule k H V]
+    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
     {U : LieSubalgebra k 𝔤}
     (hU : ∀ x ∈ U, IsNilpotent (Comodule.differential (R := k) (H := H) (M := V) x)) :
     ∃ (r : ℕ) (T : SplitMaximalTorus k H.obj r), ∀ u ∈ U, ∀ y,
@@ -111,7 +116,7 @@ theorem exists_splitMaximalTorus_trace_differential_mul_eq_zero {V : Type u} [Ad
       rw [LieSubalgebra.toEnd_eq, Comodule.toEnd_eq_differential]
       exact hU u u.property
   have := LieModule.lieRing_isNilpotent_of_isFaithful k U V
-  obtain ⟨B, hB, hUB⟩ := exists_isBorelOverAlgClosed_le_lieSubalgebra U
+  obtain ⟨B, hB, hUB⟩ := U.exists_isBorelOverAlgClosed_le_lieSubalgebra
   obtain ⟨I, hBI, hI⟩ := hB.exists_isMaximalTorus_ge
   obtain ⟨T, hT⟩ := hI.exists_splitMaximalTorus
   refine ⟨_, T, fun u hu y ↦ ?_⟩
@@ -136,4 +141,4 @@ theorem exists_splitMaximalTorus_trace_differential_mul_eq_zero {V : Type u} [Ad
     (x := (⟨u, hUB hu⟩ : B.lieSubalgebra (B := k))) (by rw [hρ]; exact hU u hu) ⟨_, hy⟩
   rwa [traceForm_apply_apply, hρ, hρ, ← End.mul_eq_comp] at h
 
-end TauCeti.HopfIdeal
+end TauCeti
