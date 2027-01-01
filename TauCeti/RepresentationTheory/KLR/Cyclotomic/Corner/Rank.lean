@@ -100,15 +100,11 @@ private theorem rankAtStalk_sequenceCornerGradedPiece_eq_universalHomogeneous
       Module.finrank (HomogeneousCoefficients A)
         (sequenceCornerGradedPiece (Parameters.universalHomogeneous A) Λ i j d) := by
   let : Algebra (HomogeneousCoefficients A) k := P.homogeneousSpecialization.toAlgebra
-  have hP : (Parameters.universalHomogeneous A).map (algebraMap (HomogeneousCoefficients A) k) =
-      P := by
-    rw [RingHom.algebraMap_toAlgebra]
-    exact P.map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous Fact.out
-  rw [Module.rankAtStalk_eq_of_equiv
-    (sequenceCornerGradedPieceBaseChangeEquiv (Λ := Λ) i j hP d).symm,
-    Module.rankAtStalk_baseChange (M :=
-      ↥(sequenceCornerGradedPiece (Parameters.universalHomogeneous A) Λ i j d)) p,
-    Module.rankAtStalk_eq_finrank_of_isDomain]
+  -- The algebra map of the specialization algebra is definitionally the specialization.
+  exact Module.rankAtStalk_eq_finrank_of_baseChangeEquiv (R := HomogeneousCoefficients A)
+    (M := ↥(sequenceCornerGradedPiece (Parameters.universalHomogeneous A) Λ i j d))
+    (sequenceCornerGradedPieceBaseChangeEquiv (Λ := Λ) i j
+      (P.map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous Fact.out) d) p
 
 /-- The degreewise ranks of a sequence corner agree across all homogeneous specializations
 and all choices of primes. -/
@@ -127,9 +123,7 @@ theorem gradedDimension_sequenceCornerGradedPiece_eq {K K' : Type*} [Field K] [F
         (hasFiniteLaurentSupport_sequenceCornerGradedPiece Q Λ i j) =
       gradedDimension K' (fun d ↦ sequenceCornerGradedPiece Q' Λ i j d)
         (hasFiniteLaurentSupport_sequenceCornerGradedPiece Q' Λ i j) := by
-  ext d
-  rw [coeff_gradedDimension, coeff_gradedDimension]
-  apply congrArg Nat.cast
+  refine gradedDimension_congr _ _ fun d ↦ ?_
   simpa only [Module.rankAtStalk_eq_finrank_of_isDomain] using
     rankAtStalk_sequenceCornerGradedPiece_eq Q Λ i j Q' d ⊥ ⊥
 
