@@ -103,7 +103,8 @@ The sign-normalized charts and their Hamiltonians are developed in
   (`TauCeti.Floer.perturbationPullback_endChart_stdComplexLineReal_of_le`)
   and the angular direction to `H_q(t)` for periodic `H_q`
   (`TauCeti.Floer.perturbationPullback_endChart_stdComplexLineImag_of_le`).
-* `TauCeti.Floer.contDiffAt_comp_positiveEndCoord`: a `Cⁿ` function on the cylinder of period one
+* `TauCeti.Floer.contDiffAt_uncurry_comp_positiveEndCoord` and
+  `TauCeti.Floer.contDiffAt_comp_positiveEndCoord`: a `Cⁿ` function on the cylinder of period one
   in `t`, read in the positive end coordinates, is `Cⁿ` away from the center of the end.
 * `TauCeti.Floer.contDiffAt_fst_positiveEndCoord`,
   `TauCeti.Floer.contDiffAt_fst_positiveEndCoord_of_mem`,
@@ -266,37 +267,51 @@ theorem measurable_positiveEndCoord (q : Puncture) : Measurable (positiveEndCoor
   rw [funext (positiveEndCoord_apply q)]
   exact (Complex.equivRealProdCLM.continuous.measurable.comp h).const_smul q.endSign
 
+/-- A `Cⁿ` family `F p x` of functions on the cylinder of period one in the angular coordinate, read
+in the positive end coordinates of the end `q`, is `Cⁿ` away from the center of the end, jointly
+with the parameter `x`. The angular coordinate jumps by `1` across a ray, and periodicity removes
+the jump. -/
+theorem contDiffAt_uncurry_comp_positiveEndCoord {X E : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup E] [NormedSpace ℝ E] (q : Puncture) {n : WithTop ℕ∞}
+    {F : ℝ × ℝ → X → E} (hF : ContDiff ℝ n (uncurry F)) (hFp : ∀ p, F (p + (0, 1)) = F p)
+    {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) (x : X) :
+    ContDiffAt ℝ n (uncurry (F ∘ positiveEndCoord q)) (z, x) := by
+  -- Read `F` as a function of the angular coordinate `t`, with parameters `s` and `x`.
+  set f : ℝ → ℝ × X → E := fun t p ↦ F (q.endSign * p.1, q.endSign * t) p.2
+  have hf : Periodic f 1 := by
+    intro t
+    funext p
+    rcases q.endSign_eq_one_or_eq_neg_one with hσ | hσ
+    · simpa [f, hσ] using congrFun (hFp (p.1, t)) p.2
+    · have h := hFp (-p.1, -(t + 1))
+      rw [Prod.mk_add_mk, add_zero, show -(t + 1) + 1 = -t by ring] at h
+      simpa [f, hσ] using (congrFun h p.2).symm
+  have hfs : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ × X)) 𝓘(ℝ, E) n (uncurry f) :=
+    contMDiff_prod_modelWithCornersSelf_iff.2 (hF.comp (f := fun p : ℝ × ℝ × X ↦
+      (((q.endSign * p.2.1, q.endSign * p.1) : ℝ × ℝ), p.2.2)) (by fun_prop)).contMDiff
+  have hg : ContMDiffAt 𝓘(ℝ, (ℝ × ℝ) × X) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℝ × X)) n
+      (fun p : (ℝ × ℝ) × X ↦ (Complex.equivRealProdCLM.symm p.1,
+        ((q.endCoord (Complex.equivRealProdCLM.symm p.1)).re, p.2))) (z, x) := by
+    have hw : ContDiffAt ℝ n (fun p : (ℝ × ℝ) × X ↦ Complex.equivRealProdCLM.symm p.1) (z, x) :=
+      Complex.equivRealProdCLM.symm.contDiff.contDiffAt.comp (z, x) contDiffAt_fst
+    exact hw.contMDiffAt.prodMk
+      (((q.contDiffAt_re_endCoord hz).comp (z, x) hw).prodMk contDiffAt_snd).contMDiffAt
+  have h := (q.contMDiffAt_comp_im_endCoord hf hfs hz _).comp (z, x) hg
+  rw [contMDiffAt_iff_contDiffAt] at h
+  refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun p ↦ ?_)
+  simp [f, positiveEndCoord_apply, uncurry]
+
 /-- A `Cⁿ` function `F` on the cylinder of period one in the angular coordinate, read in the
-positive end coordinates of the end `q`, is `Cⁿ` away from the center of the end. The angular
-coordinate jumps by `1` across a ray, and periodicity removes the jump. -/
+positive end coordinates of the end `q`, is `Cⁿ` away from the center of the end. This is
+`TauCeti.Floer.contDiffAt_uncurry_comp_positiveEndCoord` without a parameter. -/
 theorem contDiffAt_comp_positiveEndCoord {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (q : Puncture) {n : WithTop ℕ∞} {F : ℝ × ℝ → E} (hF : ContDiff ℝ n F)
     (hFp : ∀ p, F (p + (0, 1)) = F p) {z : ℝ × ℝ}
     (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
-    ContDiffAt ℝ n (F ∘ positiveEndCoord q) z := by
-  -- Read `F` as a function of the angular coordinate `t` and the longitudinal coordinate `s`.
-  set f : ℝ → ℝ → E := fun t s ↦ F (q.endSign * s, q.endSign * t)
-  have hf : Periodic f 1 := by
-    intro t
-    funext s
-    rcases q.endSign_eq_one_or_eq_neg_one with hσ | hσ
-    · simpa [f, hσ] using hFp (s, t)
-    · have h := hFp (-s, -(t + 1))
-      rw [Prod.mk_add_mk, add_zero, show -(t + 1) + 1 = -t by ring] at h
-      simpa [f, hσ] using h.symm
-  have hfs : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, E) n (uncurry f) :=
-    contMDiff_prod_modelWithCornersSelf_iff.2 (hF.comp ((contDiff_const.mul contDiff_snd).prodMk
-      (contDiff_const.mul contDiff_fst))).contMDiff
-  have hg : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℝ)) n
-      (fun w : ℝ × ℝ ↦ (Complex.equivRealProdCLM.symm w,
-        (q.endCoord (Complex.equivRealProdCLM.symm w)).re)) z :=
-    Complex.equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.prodMk
-      ((q.contDiffAt_re_endCoord hz).comp z
-        Complex.equivRealProdCLM.symm.contDiff.contDiffAt).contMDiffAt
-  have h := (q.contMDiffAt_comp_im_endCoord hf hfs hz _).comp z hg
-  rw [contMDiffAt_iff_contDiffAt] at h
-  refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun w ↦ ?_)
-  simp [f, positiveEndCoord_apply]
+    ContDiffAt ℝ n (F ∘ positiveEndCoord q) z :=
+  (contDiffAt_uncurry_comp_positiveEndCoord q (X := ℝ) (F := fun p _ ↦ F p)
+    (hF.comp contDiff_fst) (fun p ↦ funext fun _ ↦ hFp p) hz 0).comp (f := fun w ↦ (w, 0)) z
+    (contDiffAt_id.prodMk contDiffAt_const)
 
 /-- The longitudinal positive end coordinate is smooth away from the center of the end. -/
 theorem contDiffAt_fst_positiveEndCoord (q : Puncture) {n : WithTop ℕ∞} {z : ℝ × ℝ}
