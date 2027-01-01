@@ -231,6 +231,23 @@ theorem exists_prod [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
   rw [mem_ofPred_eq, hfW _ hp.1, hgV _ hp.2, add_zero]
   exact one_pos
 
+omit [T2Space M] [I.Boundaryless] [T2Space N] [J.Boundaryless] in
+/-- If the Liouville field of a completion `M × N` is a product `(X, Y)`, then both factors `X` and
+`Y` are smooth. No Liouville structure on `M` or `N` is assumed. -/
+theorem contMDiff_of_interior_prodVectorField_eq [Nonempty M] [Nonempty N]
+    {Ω : SmoothTwoForm (I.prod J) (M × N)} {Λ : SmoothForm (I.prod J) (M × N) ℝ 1}
+    {U : Set (M × N)} (h : IsLiouvilleCompletion Ω Λ U)
+    (hXY : RoughForm.interior (Manifold.prodVectorField X Y) Ω.val = Λ.val) :
+    ContMDiff I I.tangent (⊤ : ℕ∞) (T% X) ∧ ContMDiff J J.tangent (⊤ : ℕ∞) (T% Y) := by
+  obtain ⟨x₀⟩ := ‹Nonempty M›
+  obtain ⟨y₀⟩ := ‹Nonempty N›
+  have hs := (contMDiff_equivTangentBundleProd (I := I) (M := M) (I' := J) (M' := N)
+    (n := (⊤ : ℕ∞))).comp (h.contMDiff_of_interior_eq hXY)
+  exact ⟨(contMDiff_fst.comp (hs.comp (contMDiff_id.prodMk (contMDiff_const (c := y₀))))).congr
+      fun x ↦ by simp [equivTangentBundleProd_apply],
+    (contMDiff_snd.comp (hs.comp ((contMDiff_const (c := x₀)).prodMk contMDiff_id))).congr
+      fun y ↦ by simp [equivTangentBundleProd_apply]⟩
+
 /-- **The relative skeleton of a product of stopped Liouville manifolds.** Let `M × N` be the
 completion of a Liouville domain `U`, with a product `(X, Y)` as its Liouville field. The product
 of the relative skeleta of `S` and `T` meets the frontier of `U` in the product stop, and the
@@ -253,14 +270,9 @@ theorem relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier
   have : FiniteDimensional ℝ E := .of_surjective (LinearMap.fst ℝ E F) LinearMap.fst_surjective
   have : FiniteDimensional ℝ F := .of_surjective (LinearMap.snd ℝ E F) LinearMap.snd_surjective
   -- The factors inherit regularity and completeness from the product field.
-  have hs := (contMDiff_equivTangentBundleProd (I := I) (M := M) (I' := J) (M' := N) (n := 1)).comp
-    ((h.contMDiff_of_interior_eq hXY).of_le (by simp))
-  have hX : ContMDiff I I.tangent 1 (T% X) :=
-    (contMDiff_fst.comp (hs.comp (contMDiff_id.prodMk (contMDiff_const (c := y₀))))).congr
-      fun x ↦ by simp [equivTangentBundleProd_apply]
-  have hY : ContMDiff J J.tangent 1 (T% Y) :=
-    (contMDiff_snd.comp (hs.comp ((contMDiff_const (c := x₀)).prodMk contMDiff_id))).congr
-      fun y ↦ by simp [equivTangentBundleProd_apply]
+  obtain ⟨hX', hY'⟩ := h.contMDiff_of_interior_prodVectorField_eq hXY
+  have hX : ContMDiff I I.tangent 1 (T% X) := hX'.of_le (by simp)
+  have hY : ContMDiff J J.tangent 1 (T% Y) := hY'.of_le (by simp)
   obtain ⟨hXc, hYc⟩ :=
     Manifold.isCompleteVectorField_prodVectorField_iff.1 (h.isCompleteVectorField hXY)
   refine h.relativeLiouvilleSkeleton_inter_frontier_eq_self_of_isInvariant hXY ?_ ?_
