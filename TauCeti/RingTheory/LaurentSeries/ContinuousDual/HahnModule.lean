@@ -180,9 +180,9 @@ private theorem exists_residueDual_eq (ℓ : HahnModule ℤ R V →L[R] R) :
   obtain ⟨a, ha⟩ :=
     ℓ.toLinearMap.continuous_iff_exists_hahnModule_lattice_le_ker.mp ℓ.continuous
   let c : ℤ → Module.Dual R V := fun m ↦
-    ℓ.toLinearMap ∘ₗ (ofLinearEquiv R).toLinearMap ∘ₗ single.linearMap (-1 - m)
+    ℓ.toLinearMap ∘ₗ singleLinearMap R V (-1 - m)
   have hc (m : ℤ) (v : V) : c m v = ℓ (of R (single (-1 - m) v)) := by
-    simp [c, ofLinearEquiv_apply, single.addMonoidHom]
+    simp [c]
   have hbdd : BddBelow (Function.support c) := by
     refine ⟨-a, fun m hm ↦ ?_⟩
     by_contra! h

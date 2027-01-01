@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.Topology.Algebra.LinearTopology
 public import TauCeti.Topology.Algebra.LinearMapCompletion
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.Topology.Algebra.Module.LinearTopology.Completion
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
@@ -51,6 +52,9 @@ The topology on `V ⊗[R] W` and the structure deduced from it are instances sco
 structure of a linearly topologized module on the completed tensor product is available without this
 scope.
 
+More generally, scalars which act on the first factor `V`, continuously and commuting with `R`, act
+on `V ⊗[R] W` and on `V ⊗^! W`.
+
 ## Main definitions
 
 * `TauCeti.ShriekTensorCompletion.instTopologicalSpace`: the topology on `V ⊗[R] W`.
@@ -75,6 +79,8 @@ scope.
   map in terms of open submodules.
 * `TauCeti.ShriekTensorCompletion.continuousLinearMap_ext`: a continuous linear map from the
   completed tensor product is determined by its values on pure tensors.
+* `TauCeti.ShriekTensorCompletion.map_apply_smul_of_map_smul`: the induced maps are linear for
+  compatible scalar actions on the first factors.
 
 ## References
 
@@ -250,6 +256,61 @@ scoped instance instUniformContinuousConstSMul : UniformContinuousConstSMul R (V
 
 end Topology
 
+section LeftScalars
+
+variable {A R V W : Type*} [CommRing R] [Semiring A]
+  [AddCommGroup V] [Module R V] [Module A V] [SMulCommClass R A V] [TopologicalSpace V]
+  [AddCommGroup W] [Module R W] [TopologicalSpace W]
+
+/-- If the elements of `A` act continuously on `V`, they act continuously on `V ⊗[R] W`. -/
+scoped instance instContinuousConstSMulLeft [ContinuousConstSMul A V] :
+    ContinuousConstSMul A (V ⊗[R] W) where
+  continuous_const_smul a := by
+    have := SMulCommClass.symm R A V
+    have h := continuous_tensorMap (W := W) (W' := W)
+      (⟨DistribSMul.toLinearMap R V a, continuous_const_smul a⟩ : V →L[R] V) (.id R W)
+    exact h.congr (tensorProductMap_toLinearMap_eq_smul a)
+
+/-- If the elements of `A` act continuously on `V`, they act uniformly continuously on
+`V ⊗[R] W`. -/
+scoped instance instUniformContinuousConstSMulLeft [ContinuousConstSMul A V] :
+    UniformContinuousConstSMul A (V ⊗[R] W) :=
+  uniformContinuousConstSMul_of_continuousConstSMul A _
+
+/-- If the topology of `V` is linear over `A`, then so is the topology of `V ⊗[R] W`. -/
+scoped instance instIsLinearTopologyLeft {A : Type*} [Ring A] [Module A V] [SMulCommClass R A V]
+    [ContinuousAdd V] [IsLinearTopology A V] :
+    IsLinearTopology A (V ⊗[R] W) := by
+  have := SMulCommClass.symm R A V
+  -- The open `R`-submodules of `V` which are stable under `A` are cofinal, and for these the
+  -- submodules defining the topology of `V ⊗[R] W` are stable under `A`.
+  refine .mk_of_hasBasis' A (S := Submodule A (V ⊗[R] W))
+    (ι := {p : Submodule R V × Submodule R W //
+      ∀ a : A, p.1 ≤ p.1.comap (DistribSMul.toLinearMap R V a)})
+    (p := fun p ↦ IsOpen (p.val.1 : Set V) ∧ IsOpen (p.val.2 : Set W))
+    (s := fun p ↦
+      { toAddSubmonoid := (LinearMap.ker (TensorProduct.map p.val.1.mkQ p.val.2.mkQ)).toAddSubmonoid
+        smul_mem' := fun a z hz ↦ ?_ }) ?_ fun N a _ ↦ N.smul_mem a
+  · have hU (v : V) (hv : v ∈ p.val.1) : a • v ∈ p.val.1 := by simpa using p.property a hv
+    have h : LinearMap.ker (TensorProduct.map p.val.1.mkQ p.val.2.mkQ) ≤
+        (LinearMap.ker (TensorProduct.map p.val.1.mkQ p.val.2.mkQ)).comap
+          (TensorProduct.map (DistribSMul.toLinearMap R V a) .id) :=
+      TensorProduct.ker_map_mkQ_le_iff.2
+        ⟨fun v hv w ↦ by simp [(Submodule.Quotient.mk_eq_zero _).2 (hU v hv)],
+          fun v w hw ↦ by simp [(Submodule.Quotient.mk_eq_zero _).2 hw]⟩
+    exact tensorProductMap_toLinearMap_eq_smul a z ▸ h hz
+  · refine (hasBasis_nhds_zero_tensorProduct R V W).to_hasBasis (fun ⟨U, T⟩ ⟨hU, hT⟩ ↦ ?_)
+      fun p hp ↦ ⟨p.val, hp, subset_rfl⟩
+    obtain ⟨N, hN, hNU⟩ := (IsLinearTopology.hasBasis_open_submodule A).mem_iff.1
+      (hU.mem_nhds U.zero_mem)
+    refine ⟨⟨(Submodule.span R N, T), fun a ↦ Submodule.span_le.2 fun n hn ↦
+      Submodule.subset_span (N.smul_mem a hn)⟩, ⟨?_, hT⟩,
+      TensorProduct.ker_map_mkQ_mono (Submodule.span_le.2 hNU) le_rfl⟩
+    exact AddSubgroup.isOpen_mono (H₁ := N.toAddSubgroup)
+      (H₂ := (Submodule.span R (N : Set V)).toAddSubgroup) Submodule.subset_span hN
+
+end LeftScalars
+
 section Uniform
 
 variable {R V W M : Type*} [CommRing R]
@@ -364,6 +425,40 @@ instance instIsLinearTopologyShriekTensorCompletion :
     IsLinearTopology R (ShriekTensorCompletion R V W) :=
   inferInstance
 
+/-! Scalars acting continuously on the first factor and commuting with `R` act on the completed
+tensor product. -/
+
+variable {A : Type*} [Semiring A] [Module A V] [SMulCommClass R A V]
+
+noncomputable instance instModuleLeft [ContinuousConstSMul A V] :
+    Module A (ShriekTensorCompletion R V W) :=
+  inferInstance
+
+instance instUniformContinuousConstSMulLeftShriekTensorCompletion :
+    UniformContinuousConstSMul A (ShriekTensorCompletion R V W) :=
+  inferInstance
+
+instance instIsLinearTopologyLeftShriekTensorCompletion {A : Type*} [Ring A] [Module A V]
+    [SMulCommClass R A V] [ContinuousConstSMul A V] [ContinuousAdd V] [IsLinearTopology A V] :
+    IsLinearTopology A (ShriekTensorCompletion R V W) :=
+  inferInstance
+
+/-- The actions of `R` and of `A` on `V ⊗^! W` commute, so `A` acts on `R`-linear maps into
+`V ⊗^! W`. -/
+instance instSMulCommClassLeft [ContinuousConstSMul A V] :
+    SMulCommClass R A (ShriekTensorCompletion R V W) :=
+  inferInstance
+
+instance instIsScalarTowerLeft [SMul R A] [IsScalarTower R A V] [ContinuousConstSMul A V] :
+    IsScalarTower R A (ShriekTensorCompletion R V W) :=
+  inferInstance
+
+instance instIsScalarTowerLeftOfTower {B : Type*} [Semiring B] [Module B V] [SMulCommClass R B V]
+    [SMul A B] [IsScalarTower A B V] [ContinuousConstSMul B V] :
+    IsScalarTower A B (ShriekTensorCompletion R V W) :=
+  have := IsScalarTower.continuousConstSMul A B V
+  inferInstance
+
 end Instances
 
 section Functor
@@ -473,6 +568,24 @@ inverses. -/
 @[simp]
 theorem congr_symm (e : V ≃L[R] V') (e' : W ≃L[R] W') :
     (congr e e').symm = congr e.symm e'.symm := (rfl)
+
+/-- The scalar action of `A` on `V ⊗^! W` is through the first factor. -/
+@[simp]
+theorem smul_coe_tmul {A : Type*} [Semiring A] [Module A V] [SMulCommClass R A V]
+    [ContinuousConstSMul A V] (a : A) (v : V) (w : W) :
+    a • ((v ⊗ₜ[R] w : V ⊗[R] W) : ShriekTensorCompletion R V W) =
+      ((a • v) ⊗ₜ[R] w : V ⊗[R] W) := by
+  rw [← smul_tmul', Completion.coe_smul]
+
+/-- An induced map is linear for scalar actions on the first factors with which the map of the first
+factors is compatible. -/
+theorem map_apply_smul_of_map_smul {A : Type*} [Semiring A] [Module A V] [SMulCommClass R A V]
+    [ContinuousConstSMul A V] [Module A V'] [SMulCommClass R A V'] [ContinuousConstSMul A V']
+    {f : V →L[R] V'} (a : A) (hf : ∀ v, f (a • v) = a • f v) (g : W →L[R] W')
+    (x : ShriekTensorCompletion R V W) :
+    map f g (a • x) = a • map f g x :=
+  DFunLike.congr_fun (continuousLinearMap_ext (f := map f g ∘L (a • .id R _))
+    (g := a • map f g) fun v w ↦ by simp [hf]) x
 
 end Functor
 

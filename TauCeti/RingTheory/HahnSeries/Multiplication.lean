@@ -53,11 +53,12 @@ Finally, `HahnModule.of_symm_smul'` reads the coefficientwise action of `R` on `
 through `HahnModule.of`, for the action instance underlying the `R`-module structure.
 `HahnModule.ofLinearEquiv` bundles this coefficient-preserving comparison as an `R`-linear
 equivalence, `HahnModule.coeffLinearMap` is the coefficient at a fixed exponent as an `R`-linear
-map on `HahnModule Γ R V`, and `HahnModule.of_single_smul` moves a coefficient scalar out of a
-module-valued monomial. The lemmas `HahnModule.coeff_smul_single_zero` and
-`HahnModule.single_smul_single_zero` describe the convolution action of a scalar series on a
-constant module-valued series, coefficientwise and on monomials, `HahnModule.single_smul_single`
-extends the latter to all module-valued monomials, and
+map on `HahnModule Γ R V`, `HahnModule.singleLinearMap` is the module-valued monomial of a fixed
+exponent as an `R`-linear map `V → HahnModule Γ R V`, and `HahnModule.of_single_smul` moves a
+coefficient scalar out of a module-valued monomial. The lemmas
+`HahnModule.coeff_smul_single_zero` and `HahnModule.single_smul_single_zero` describe the
+convolution action of a scalar series on a constant module-valued series, coefficientwise and on
+monomials, `HahnModule.single_smul_single` extends the latter to all module-valued monomials, and
 `HahnModule.single_neg_smul_single_smul` records that the monomials `t ^ a` and `t ^ (-a)` act
 inversely.
 
@@ -223,6 +224,17 @@ theorem coeffLinearMap_apply {Γ R V : Type*} [PartialOrder Γ] [Semiring R] [Ad
     [Module R V] (g : Γ) (x : HahnModule Γ R V) :
     coeffLinearMap R V g x = ((of R).symm x).coeff g := by
   simp [coeffLinearMap]
+
+/-- The module-valued monomial of exponent `g`, as an `R`-linear map in its coefficient. This is
+`HahnSeries.single.linearMap` with values in `HahnModule Γ R V`. -/
+noncomputable def singleLinearMap {Γ : Type*} [PartialOrder Γ] (R V : Type*) [Semiring R]
+    [AddCommMonoid V] [Module R V] (g : Γ) : V →ₗ[R] HahnModule Γ R V :=
+  (ofLinearEquiv R).toLinearMap ∘ₗ HahnSeries.single.linearMap g
+
+@[simp]
+theorem singleLinearMap_apply {Γ R V : Type*} [PartialOrder Γ] [Semiring R] [AddCommMonoid V]
+    [Module R V] (g : Γ) (v : V) : singleLinearMap R V g v = of R (HahnSeries.single g v) := by
+  simp [singleLinearMap, HahnSeries.single.addMonoidHom]
 
 /-- A coefficient scalar can be moved out of a vector-valued monomial. -/
 theorem of_single_smul {Γ R V : Type*} [PartialOrder Γ] [Semiring R] [AddCommMonoid V]
