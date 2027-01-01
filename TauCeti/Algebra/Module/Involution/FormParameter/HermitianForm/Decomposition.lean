@@ -33,6 +33,7 @@ In the namespace `TauCeti.ModuleWithInvolution.FormParameter.HermitianForm`:
 
 * `selfEquiv`: the forms on `R` are `Q`.
 * `basisEquiv`: the forms on a free module.
+* `prod`: the orthogonal sum of two forms.
 * `prodEquiv`: the forms on a direct sum.
 * `retractEquiv`: the forms on a retract.
 
@@ -257,13 +258,38 @@ theorem exists_pairing_even_eq_iff {M : Type*} [AddCommGroup M] [Module R M]
 
 /-! ### Forms on a direct sum -/
 
+/-- The **orthogonal sum** `(v, w) ↦ h v + h' w` of two hermitian forms, a form on the direct sum
+of the modules. -/
+def prod (h : Λ.HermitianForm P) (h' : Λ.HermitianForm P') : Λ.HermitianForm (P × P') :=
+  comap (LinearMap.fst R P P') h + comap (LinearMap.snd R P P') h'
+
+@[simp]
+theorem prod_apply (h : Λ.HermitianForm P) (h' : Λ.HermitianForm P') (v : P × P') :
+    h.prod h' v = h v.1 + h' v.2 := by
+  simp [prod]
+
+@[simp]
+theorem pairing_prod_apply (h : Λ.HermitianForm P) (h' : Λ.HermitianForm P') (v w : P × P') :
+    (h.prod h').pairing v w = h.pairing v.1 w.1 + h'.pairing v.2 w.2 := by
+  simp [prod]
+
+/-- The orthogonal sum of two forms with bijective pairings has a bijective pairing. -/
+theorem bijective_pairing_prod {h : Λ.HermitianForm P} {h' : Λ.HermitianForm P'}
+    (hh : Function.Bijective h.pairing) (hh' : Function.Bijective h'.pairing) :
+    Function.Bijective (h.prod h').pairing := by
+  have heq : (h.prod h').pairing =
+      (J.prodForm (.ofBijective _ hh) (.ofBijective _ hh')).toLinearMap := by
+    ext <;> simp
+  rw [heq]
+  exact LinearEquiv.bijective _
+
 /-- The hermitian forms on a direct sum: a form on each summand, and a pairing between them. -/
 def prodEquiv :
     Λ.HermitianForm (P × P') ≃+
       Λ.HermitianForm P × Λ.HermitianForm P' × (P →ₗ[R] J.FormDual P') where
   toFun h := (comap (LinearMap.inl R P P') h, comap (LinearMap.inr R P P') h,
     J.formDualMap (LinearMap.inr R P P') ∘ₗ h.pairing ∘ₗ LinearMap.inl R P P')
-  invFun x := comap (LinearMap.fst R P P') x.fst + comap (LinearMap.snd R P P') x.snd.fst +
+  invFun x := x.fst.prod x.snd.fst +
     ofPairing Λ (J.formDualMap (LinearMap.snd R P P') ∘ₗ x.snd.snd ∘ₗ LinearMap.fst R P P')
   left_inv h := by
     have hid : LinearMap.inl R P P' ∘ₗ LinearMap.fst R P P' +
@@ -271,7 +297,7 @@ def prodEquiv :
     have hadd := comap_add (LinearMap.inl R P P' ∘ₗ LinearMap.fst R P P')
       (LinearMap.inr R P P' ∘ₗ LinearMap.snd R P P') h
     rw [hid, comap_id, AddMonoidHom.id_apply] at hadd
-    simpa [LinearMap.comp_assoc] using hadd.symm
+    simpa [prod, LinearMap.comp_assoc] using hadd.symm
   right_inv x := by
     ext <;> simp
   map_add' _ _ := by ext <;> simp
@@ -285,7 +311,7 @@ theorem prodEquiv_apply (h : Λ.HermitianForm (P × P')) :
 theorem prodEquiv_symm_apply
     (x : Λ.HermitianForm P × Λ.HermitianForm P' × (P →ₗ[R] J.FormDual P')) :
     prodEquiv.symm x =
-      comap (LinearMap.fst R P P') x.fst + comap (LinearMap.snd R P P') x.snd.fst +
+      x.fst.prod x.snd.fst +
         ofPairing Λ (J.formDualMap (LinearMap.snd R P P') ∘ₗ x.snd.snd ∘ₗ LinearMap.fst R P P') :=
   (rfl)
 

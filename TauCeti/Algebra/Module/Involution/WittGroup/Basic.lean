@@ -267,7 +267,7 @@ theorem IsMetabolic.orthogonalSum (h : IsMetabolic X) (h' : IsMetabolic Y) :
     IsMetabolic (X.orthogonalSum Y) := by
   obtain ⟨N, hN⟩ := h
   obtain ⟨N', hN'⟩ := h'
-  exact ⟨N.prod N', by rw [orthogonalSum_form]; exact hN.prod hN'⟩
+  exact ⟨N.prod N', hN.prod hN' (orthogonalSum_form_apply X Y)⟩
 
 /-- A form is metabolic if and only if its negative is. -/
 @[simp]
@@ -278,7 +278,7 @@ theorem isMetabolic_neg_iff : IsMetabolic (-X) ↔ IsMetabolic X :=
 @[simp]
 theorem isMetabolic_orthogonalSum_neg_self (X : J.NonsingularSymmetricForm) :
     IsMetabolic (X.orthogonalSum (-X)) :=
-  ⟨_, by rw [orthogonalSum_form, neg_form]; exact isLagrangian_range_prod_id_id X.form⟩
+  ⟨_, isLagrangian_range_prod_id_id X.form.injective fun x y ↦ by simp [sub_eq_add_neg]⟩
 
 /-! ### Isometry classes -/
 

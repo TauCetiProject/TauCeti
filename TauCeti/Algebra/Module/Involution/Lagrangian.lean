@@ -109,10 +109,10 @@ theorem IsLagrangian.map (h : IsLagrangian b N) (g : P ≃ₗ[R] Q)
     rw [Submodule.mem_map_equiv, g.symm_apply_apply, h.mem_iff x, g.surjective.forall]
     simp [hg]
 
-/-- The product of Lagrangians is a Lagrangian of the orthogonal sum. -/
-theorem IsLagrangian.prod {b : P ≃ₗ[R] J.FormDual P} {b' : Q ≃ₗ[R] J.FormDual Q}
-    {N' : Submodule R Q} (h : IsLagrangian b.toLinearMap N) (h' : IsLagrangian b'.toLinearMap N') :
-    IsLagrangian (J.prodForm b b').toLinearMap (N.prod N') where
+/-- The product of Lagrangians is a Lagrangian of the orthogonal sum `c` of the two pairings. -/
+theorem IsLagrangian.prod {c : P × Q →ₗ[R] J.FormDual (P × Q)} {N' : Submodule R Q}
+    (h : IsLagrangian b N) (h' : IsLagrangian b' N')
+    (hc : ∀ x y, c x y = b x.1 y.1 + b' x.2 y.2) : IsLagrangian c (N.prod N') where
   isComplemented := by
     obtain ⟨U, hU⟩ := h.isComplemented
     obtain ⟨U', hU'⟩ := h'.isComplemented
@@ -120,9 +120,9 @@ theorem IsLagrangian.prod {b : P ≃ₗ[R] J.FormDual P} {b' : Q ≃ₗ[R] J.For
   mem_iff x := by
     rw [Submodule.mem_prod, h.mem_iff, h'.mem_iff]
     refine ⟨fun hx y hy ↦ ?_, fun hx ↦ ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩⟩
-    · simpa using congr($(hx.1 y.1 hy.1) + $(hx.2 y.2 hy.2))
-    · simpa using hx (y, 0) ⟨hy, N'.zero_mem⟩
-    · simpa using hx (0, y) ⟨N.zero_mem, hy⟩
+    · rw [hc, hx.1 y.1 hy.1, hx.2 y.2 hy.2, add_zero]
+    · simpa [hc] using hx (y, 0) ⟨hy, N'.zero_mem⟩
+    · simpa [hc] using hx (0, y) ⟨N.zero_mem, hy⟩
 
 /-- For a Lagrangian `N` of a nonsingular pairing `b` on `P` and a retraction `r : P → N`, the map
 `DN → P ⧸ N` which sends `f` to the class of `b⁻¹(f ∘ r)` is bijective. It is the inverse of the
@@ -182,16 +182,17 @@ theorem isLagrangian_range [Module.Projective R (J.FormDual L)] (j : L →ₗ[R]
     rw [LinearMap.mem_range, ← Set.mem_range, ← h x]
     simp [DFunLike.ext_iff]
 
-/-- **The diagonal** is a Lagrangian of `b ⊕ (-b)`. -/
-theorem isLagrangian_range_prod_id_id (b : P ≃ₗ[R] J.FormDual P) :
-    IsLagrangian (J.prodForm b (b.trans (LinearEquiv.neg R))).toLinearMap
-      (LinearMap.range (LinearMap.id.prod LinearMap.id : P →ₗ[R] P × P)) where
+/-- **The diagonal** is a Lagrangian of the orthogonal sum `c` of `b` and `-b`, for an injective
+pairing `b`. -/
+theorem isLagrangian_range_prod_id_id {c : P × P →ₗ[R] J.FormDual (P × P)}
+    (hb : Function.Injective b) (hc : ∀ x y, c x y = b x.1 y.1 - b x.2 y.2) :
+    IsLagrangian c (LinearMap.range (LinearMap.id.prod LinearMap.id : P →ₗ[R] P × P)) where
   isComplemented := ⟨_, LinearMap.isCompl_range_ker_of_leftInverse (g := LinearMap.fst R P P)
     fun _ ↦ rfl⟩
   mem_iff x := by
     have hx : (∀ y, b x.1 y - b x.2 y = 0) ↔ x.1 = x.2 := by
-      simp [sub_eq_zero, ← DFunLike.ext_iff]
-    simpa [Prod.ext_iff, ← sub_eq_add_neg] using hx.symm
+      simp [sub_eq_zero, ← DFunLike.ext_iff, hb.eq_iff]
+    simpa [Prod.ext_iff, hc] using hx.symm
 
 /-! ### Metabolic forms -/
 

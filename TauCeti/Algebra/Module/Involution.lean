@@ -583,6 +583,22 @@ theorem isInvertible_trivial [Module.Invertible R M] : (trivial R M).IsInvertibl
 
 end CommSemiring
 
+/-- The coinvariants of the identity involution on `M` are `M`. -/
+def Coinvariants.trivialEquiv (R M : Type*) [CommSemiring R] [AddCommGroup M] [Module R M] :
+    (trivial R M).Coinvariants ≃+ M :=
+  (lift (trivial R M) (AddMonoidHom.id M) fun m ↦ by simp).toAddEquiv (mk (trivial R M))
+    (by ext; simp) (by ext; simp)
+
+@[simp]
+theorem Coinvariants.trivialEquiv_mk {R M : Type*} [CommSemiring R] [AddCommGroup M] [Module R M]
+    (m : M) : trivialEquiv R M (mk (trivial R M) m) = m :=
+  (rfl)
+
+@[simp]
+theorem Coinvariants.trivialEquiv_symm_apply {R M : Type*} [CommSemiring R] [AddCommGroup M]
+    [Module R M] (m : M) : (trivialEquiv R M).symm m = mk (trivial R M) m :=
+  (rfl)
+
 end ModuleWithInvolution
 
 /-! ### Antistructures and the modules with involution `R(ε)` -/

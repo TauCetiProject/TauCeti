@@ -1,0 +1,168 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.QuadraticForm.Prod
+public import TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Quadratic
+public import TauCeti.Algebra.Module.Involution.FormParameter.WittGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+
+/-!
+# The Witt group of quadratic maps
+
+Let `N` be a module over a commutative ring `S`, with the identity involution. The nonsingular
+hermitian forms for its quadratic form parameter are the quadratic maps `q : P → N` on finitely
+generated projective modules `P` whose polar form `P → Hom_S(P, N)` is bijective. So their Witt
+group is the **Witt group of quadratic forms**, if `N = S`. In it a form is zero if it is
+metabolic: if it vanishes on a direct summand of `P` which is its own orthogonal for the polar
+form. No assumption is made on `2`. If `2` is not a unit, the symmetric form of a quadratic form,
+its polar form, can be metabolic although the quadratic form is not.
+
+## Main definitions
+
+In the namespace `TauCeti.ModuleWithInvolution.FormParameter.NonsingularHermitianForm`:
+
+* `toQuadraticMap`: the quadratic map of a nonsingular hermitian form.
+* `ofQuadraticMap`: the nonsingular hermitian form of a quadratic map with bijective polar form.
+
+## Main results
+
+* `isIsometric_iff_equivalent`: isometries of hermitian forms are isometries of quadratic maps.
+* `isMetabolic_iff_exists_isTotallyIsotropic`: metabolic forms, in terms of the quadratic map.
+
+## References
+
+* B. Calmès, E. Dotto, Y. Harpaz, F. Hebestreit, M. Land, K. Moi, D. Nardin, T. Nikolaus and
+  W. Steimle, *Hermitian K-theory for stable ∞-categories III: Grothendieck–Witt groups of
+  rings*, arXiv:2009.07225v4, Remark 1.2.4 and Corollary 1.2.16.
+-/
+
+public section
+
+noncomputable section
+
+universe u v
+
+namespace TauCeti.ModuleWithInvolution.FormParameter.NonsingularHermitianForm
+
+variable {S : Type u} [CommRing S] {N : Type v} [AddCommGroup N] [Module S N]
+  (X Y : (quadratic (trivial S N)).NonsingularHermitianForm)
+
+/-- The quadratic map of a nonsingular hermitian form for the quadratic form parameter. -/
+def toQuadraticMap : QuadraticMap S X.carrier N :=
+  HermitianForm.quadraticMapEquiv X.form
+
+/-- The definition of `toQuadraticMap`. -/
+theorem toQuadraticMap_def : X.toQuadraticMap = HermitianForm.quadraticMapEquiv X.form :=
+  (rfl)
+
+/-- The polar form of the quadratic map of a nonsingular form is bijective. -/
+theorem bijective_polarBilin_toQuadraticMap : Function.Bijective X.toQuadraticMap.polarBilin :=
+  HermitianForm.bijective_polarBilin_quadraticMapEquiv_iff.2 X.bijective_pairing
+
+/-- The polar form of the quadratic map is the underlying pairing. -/
+@[simp]
+theorem polar_toQuadraticMap (v w : X.carrier) :
+    QuadraticMap.polar X.toQuadraticMap v w = X.form.pairing v w :=
+  HermitianForm.polar_quadraticMapEquiv X.form v w
+
+/-- The polar form of the quadratic map of a nonsingular form is nondegenerate. -/
+theorem nondegenerate_polarBilin_toQuadraticMap : X.toQuadraticMap.polarBilin.Nondegenerate :=
+  X.toQuadraticMap.isRefl_polarBilin.nondegenerate_iff_separatingLeft.2 <|
+    LinearMap.separatingLeft_iff_ker_eq_bot.2 <|
+      LinearMap.ker_eq_bot.2 X.bijective_polarBilin_toQuadraticMap.injective
+
+/-- The quadratic map of an orthogonal sum is the orthogonal sum of the quadratic maps. -/
+@[simp]
+theorem toQuadraticMap_orthogonalSum :
+    (X.orthogonalSum Y).toQuadraticMap = X.toQuadraticMap.prod Y.toQuadraticMap := by
+  ext v
+  simp [toQuadraticMap_def, HermitianForm.quadraticMapEquiv_apply]
+
+/-- The quadratic map of the negative of a form is the negative of its quadratic map. -/
+@[simp]
+theorem toQuadraticMap_neg : (-X).toQuadraticMap = -X.toQuadraticMap :=
+  map_neg HermitianForm.quadraticMapEquiv X.form
+
+variable {X Y}
+
+/-- **Isometries of hermitian forms** for the quadratic form parameter are isometries of quadratic
+maps. -/
+theorem isIsometric_iff_equivalent :
+    X.IsIsometric Y ↔ X.toQuadraticMap.Equivalent Y.toQuadraticMap := by
+  have h (g : X.carrier ≃ₗ[S] Y.carrier) :
+      HermitianForm.comap g.toLinearMap Y.form = X.form ↔
+        ∀ v, Y.toQuadraticMap (g v) = X.toQuadraticMap v := by
+    rw [← HermitianForm.quadraticMapEquiv.injective.eq_iff, HermitianForm.quadraticMapEquiv_comap,
+      QuadraticMap.ext_iff]
+    simp [toQuadraticMap_def]
+  rw [isIsometric_iff]
+  exact ⟨fun ⟨g, hg⟩ ↦ ⟨⟨g, (h g).1 hg⟩⟩, fun ⟨e⟩ ↦ ⟨e.toLinearEquiv, (h _).2 e.map_app⟩⟩
+
+/-- **Metabolic forms** for the quadratic form parameter: the quadratic map vanishes on a direct
+summand which is its own orthogonal for the polar form. -/
+theorem isMetabolic_iff_exists_isTotallyIsotropic :
+    X.IsMetabolic ↔ ∃ L : Submodule S X.carrier, IsComplemented L ∧
+      X.toQuadraticMap.IsTotallyIsotropic L ∧
+      ∀ v, v ∈ L ↔ ∀ w ∈ L, QuadraticMap.polar X.toQuadraticMap v w = 0 := by
+  refine isMetabolic_iff.trans (exists_congr fun L ↦ ?_)
+  have hL : X.toQuadraticMap.IsTotallyIsotropic L ↔ ∀ v ∈ L, X.form v = 0 := by
+    simp [QuadraticMap.isTotallyIsotropic_iff, toQuadraticMap_def]
+  simp only [hL, polar_toQuadraticMap]
+  exact ⟨fun h ↦ ⟨h.pairing.isComplemented, h.apply_eq_zero, h.pairing.mem_iff⟩,
+    fun ⟨h, h₀, h'⟩ ↦ ⟨⟨h, h'⟩, h₀⟩⟩
+
+section OfQuadraticMap
+
+variable {P : Type v} [AddCommGroup P] [Module S P] [Module.Finite S P] [Module.Projective S P]
+
+/-- The nonsingular hermitian form of a quadratic map on a finitely generated projective module
+whose polar form is bijective. -/
+-- The body is exposed because the type of `form` depends on `carrier`.
+@[expose, implicit_reducible] def ofQuadraticMap (q : QuadraticMap S P N)
+    (hq : Function.Bijective q.polarBilin) :
+    (quadratic (trivial S N)).NonsingularHermitianForm where
+  carrier := .of S P
+  finite := inferInstanceAs (Module.Finite S P)
+  projective := inferInstanceAs (Module.Projective S P)
+  form := HermitianForm.quadraticMapEquiv.symm q
+  bijective_pairing := HermitianForm.bijective_polarBilin_quadraticMapEquiv_iff.1 <| by
+    rwa [AddEquiv.apply_symm_apply]
+
+/-- The underlying module of the form of a quadratic map. -/
+@[simp]
+theorem ofQuadraticMap_carrier (q : QuadraticMap S P N)
+    (hq : Function.Bijective q.polarBilin) : (ofQuadraticMap q hq).carrier = .of S P :=
+  rfl
+
+/-- The hermitian form of a quadratic map. -/
+@[simp]
+theorem ofQuadraticMap_form (q : QuadraticMap S P N) (hq : Function.Bijective q.polarBilin) :
+    (ofQuadraticMap q hq).form = HermitianForm.quadraticMapEquiv.symm q :=
+  rfl
+
+/-- The quadratic map of the form of a quadratic map `q` is `q`. -/
+@[simp]
+theorem toQuadraticMap_ofQuadraticMap (q : QuadraticMap S P N)
+    (hq : Function.Bijective q.polarBilin) : (ofQuadraticMap q hq).toQuadraticMap = q :=
+  HermitianForm.quadraticMapEquiv.apply_symm_apply q
+
+/-- The quadratic map of the form of a quadratic map `q` is isometric to `q`. This avoids
+identifying the underlying module of the form with `P` in statements about `q`. -/
+theorem equivalent_toQuadraticMap_ofQuadraticMap (q : QuadraticMap S P N)
+    (hq : Function.Bijective q.polarBilin) : (ofQuadraticMap q hq).toQuadraticMap.Equivalent q :=
+  ⟨⟨.refl S P, fun v ↦ DFunLike.congr_fun (toQuadraticMap_ofQuadraticMap q hq).symm v⟩⟩
+
+end OfQuadraticMap
+
+/-- Every form is the form of its quadratic map. -/
+@[simp]
+theorem ofQuadraticMap_toQuadraticMap (X : (quadratic (trivial S N)).NonsingularHermitianForm) :
+    ofQuadraticMap X.toQuadraticMap X.bijective_polarBilin_toQuadraticMap = X := by
+  simp [ofQuadraticMap, toQuadraticMap_def]
+
+end TauCeti.ModuleWithInvolution.FormParameter.NonsingularHermitianForm
