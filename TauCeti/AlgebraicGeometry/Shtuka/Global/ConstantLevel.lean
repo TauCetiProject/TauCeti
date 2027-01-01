@@ -39,9 +39,9 @@ the stack `Bun_{n,N}`.
   field, for `X` proper and without legs, shtukas with level structure are equivalent to vector
   bundles on `X` with level structure;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.levelStackPointsEquivalence`: they are equivalent to the
-  `k`-points of `TauCeti.AlgebraicGeometry.vectorBundleLevelStack`, the point defined by a bundle
-  on `X` with level structure corresponding to its constant shtuka
-  (`objEquivOfIsIsoInverseCompLevelStackPointsEquivalenceFunctor`).
+  `k`-points of `TauCeti.AlgebraicGeometry.vectorBundleLevelStack`, a point of the stack
+  corresponding to the constant shtuka of its bundle on `X` with level structure
+  (`levelStackPointsEquivalence_functor`).
 
 ## References
 
@@ -285,14 +285,13 @@ def levelStackPointsEquivalence (T : Over (Spec (.of k))) [IsIso T.hom]
   (vectorBundleLevelStack.objEquivOfIsIso n i T).trans (WithLevel.ofBundle ha h).asEquivalence
 
 variable (ha n) in
-/-- The equivalence `levelStackPointsEquivalence` sends the point of the stack defined by a vector
-bundle on `X` with level structure to its constant shtuka. -/
-def objEquivOfIsIsoInverseCompLevelStackPointsEquivalenceFunctor (T : Over (Spec (.of k)))
-    [IsIso T.hom] (hU : ∀ j, legsCompl c y j = ⊤) (h : LegsAvoid c y i) :
-    (vectorBundleLevelStack.objEquivOfIsIso n i T).inverse ⋙
-      (levelStackPointsEquivalence ha n T hU h).functor ≅ WithLevel.ofBundle ha h :=
-  (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight
-    (vectorBundleLevelStack.objEquivOfIsIso n i T).counitIso _ ≪≫ Functor.leftUnitor _
+/-- The equivalence `levelStackPointsEquivalence` sends a point of the stack to the constant shtuka
+of the bundle on `X` with level structure that corresponds to the point under
+`vectorBundleLevelStack.objEquivOfIsIso`. -/
+@[simp] theorem levelStackPointsEquivalence_functor (T : Over (Spec (.of k))) [IsIso T.hom]
+    (hU : ∀ j, legsCompl c y j = ⊤) (h : LegsAvoid c y i) :
+    (levelStackPointsEquivalence ha n T hU h).functor =
+      (vectorBundleLevelStack.objEquivOfIsIso n i T).functor ⋙ WithLevel.ofBundle ha h := (rfl)
 
 end Points
 

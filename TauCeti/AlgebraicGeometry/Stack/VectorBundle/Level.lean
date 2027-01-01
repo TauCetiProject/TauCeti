@@ -829,11 +829,11 @@ noncomputable def objEquivOfIsIso [IsIso T.hom] : (vectorBundleLevelStack n i).o
 
 /-- The point which corresponds under `objEquivOfIsIso` to a bundle with level structure on `X` is
 given by its pullback to `T ×_B X`. -/
-noncomputable def objEquivOfIsIsoInverseCompObjEquivFunctor [IsIso T.hom] :
-    (objEquivOfIsIso n i T).inverse ⋙ (objEquiv n i T).functor ≅ FixedRank.WithLevel.pullback n
-      ⟨Over.fiberProduct_map_app_comp_fiberProductSnd i T⟩ :=
-  Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ (objEquiv n i T).counitIso ≪≫
-    Functor.rightUnitor _
+@[simp]
+lemma objEquivOfIsIso_inverse [IsIso T.hom] : (objEquivOfIsIso n i T).inverse =
+    FixedRank.WithLevel.pullback n ⟨Over.fiberProduct_map_app_comp_fiberProductSnd i T⟩ ⋙
+      (objEquiv n i T).inverse :=
+  (rfl)
 
 end Fibre
 
