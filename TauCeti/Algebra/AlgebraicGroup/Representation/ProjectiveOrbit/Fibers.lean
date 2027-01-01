@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ChartFibers
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.LocalFibers
 import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.RingTheory.Ideal.Maps
 import Mathlib.RingTheory.LocalProperties.Basic
 
 /-!
@@ -59,13 +60,8 @@ theorem projectiveOrbitMap_SpecMap_eq_iff_exists_units_matrixCoefficient (m : M)
       ∃ c : Aˣ, ∀ φ : Module.Dual R M,
         h (matrixCoefficient (C := H) φ m) = c * g (matrixCoefficient (C := H) φ m) := by
   have hspan {B : Type u} [CommRing B] [Algebra R B] (q : H →ₐ[R] B) :
-      Ideal.span (Set.range fun φ : Module.Dual R M ↦ q (matrixCoefficient (C := H) φ m)) = ⊤ := by
-    have himage : (Set.range fun φ : Module.Dual R M ↦ q (matrixCoefficient (C := H) φ m)) =
-        (q : H →+* B) '' Set.range fun φ : Module.Dual R M ↦ matrixCoefficient (C := H) φ m := by
-      rw [← Set.range_comp]
-      rfl
-    rw [himage, ← Ideal.map_span, (span_matrixCoefficient_eq_top_iff_isUnimodular m).mpr hm,
-      Ideal.map_top]
+      Ideal.span (Set.range fun φ : Module.Dual R M ↦ q (matrixCoefficient (C := H) φ m)) = ⊤ :=
+    Ideal.span_range_comp_eq_top q ((span_matrixCoefficient_eq_top_iff_isUnimodular m).mpr hm)
   have hunim (q : H →ₐ[R] A) :
       Module.IsUnimodular A (fun φ : Module.Dual R M ↦ q (matrixCoefficient (C := H) φ m)) :=
     TauCeti.Module.isUnimodular_pi_of_span_range_eq_top (hspan q)
