@@ -69,11 +69,10 @@ theorem locallyConstantDualSections_prod_ext {S T : Profinite.{u}} {X : CompHaus
           (locallyConstantTensorAlgEquiv R S T (a ⊗ₜ[R] b)) =
         locallyConstantDualSectionsEquiv R (Profinite.of (S × T)) X M
           (locallyConstantTensorAlgEquiv R S T (a ⊗ₜ[R] b))) : L = M := by
-  refine (locallyConstantDualSectionsEquiv R _ X).injective (LinearMap.ext fun f ↦ ?_)
-  obtain ⟨z, rfl⟩ := (locallyConstantTensorAlgEquiv R S T).surjective f
-  induction z using TensorProduct.inductionOn with
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | tmul a b => exact h a b
+  have hsurj : Function.Surjective (locallyConstantTensorAlgEquiv R S T).toLinearMap :=
+    (locallyConstantTensorAlgEquiv R S T).surjective
+  exact (locallyConstantDualSectionsEquiv R _ X).injective <|
+    (LinearMap.cancel_right hsurj).mp (TensorProduct.ext' h)
 
 /-- The external product on sections over `X`: `L ⊗ M` goes to the linear map that applies the
 inverse of the Künneth isomorphism, then `L ⊗ M`, and then multiplies the two values in
@@ -85,8 +84,7 @@ private def externalProductApp (S T : Profinite.{u}) (X : CompHaus.{u}ᵒᵖ) :
     (locallyConstantDualSectionsEquiv R (Profinite.of (S × T)) X).symm.toLinearMap ∘ₗ
       LinearMap.lcomp R _ (locallyConstantTensorAlgEquiv R S T).symm.toLinearMap ∘ₗ
       LinearMap.compRight R (LinearMap.mul' R (LocallyConstant X.unop R)) ∘ₗ
-      TensorProduct.homTensorHomMap (RingHom.id R) _ _ _ _ ∘ₗ
-      TensorProduct.map (locallyConstantDualSectionsEquiv R S X).toLinearMap
+      TensorProduct.map₂ (locallyConstantDualSectionsEquiv R S X).toLinearMap
         (locallyConstantDualSectionsEquiv R T X).toLinearMap
 
 /-- On sections over `X`, the external product of `L` and `M` has the value `L a * M b` at
@@ -98,14 +96,11 @@ private lemma externalProductApp_tmul {S T : Profinite.{u}} (X : CompHaus.{u}ᵒ
         (externalProductApp R S T X (L ⊗ₜ[R] M))
         (locallyConstantTensorAlgEquiv R S T (a ⊗ₜ[R] b)) =
       locallyConstantDualSectionsEquiv R S X L a * locallyConstantDualSectionsEquiv R T X M b := by
-  have h : locallyConstantDualSectionsEquiv R (Profinite.of (S × T)) X
-      (externalProductApp R S T X (L ⊗ₜ[R] M)) =
-      LinearMap.mul' R (LocallyConstant X.unop R) ∘ₗ
-        TensorProduct.map (locallyConstantDualSectionsEquiv R S X L)
-          (locallyConstantDualSectionsEquiv R T X M) ∘ₗ
-        (locallyConstantTensorAlgEquiv R S T).symm.toLinearMap :=
-    (locallyConstantDualSectionsEquiv R _ X).apply_symm_apply _
-  simp [h]
+  simp only [externalProductApp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.lcomp_apply,
+    LinearMap.compRight_apply, AlgEquiv.toLinearMap_apply, AlgEquiv.symm_apply_apply]
+  rw [TensorProduct.map₂_apply_tmul]
+  simp only [LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul, LinearMap.mul'_apply]
 
 /-- The **external product** of families of measures. On sections over `X`, it sends
 `L : LocallyConstant S R → LocallyConstant X R` and `M : LocallyConstant T R → LocallyConstant X R`
@@ -118,18 +113,20 @@ def locallyConstantDualExternalProduct (S T : Profinite.{u}) :
   app X := externalProductApp R S T X
   naturality X Y g := by
     refine ModuleCat.MonoidalCategory.tensor_ext fun L M ↦ ?_
+    simp only [CategoryTheory.comp_apply, Monoidal.tensorObj_map]
+    rw [ModuleCat.MonoidalCategory.tensorHom_tmul]
     refine locallyConstantDualSections_prod_ext R fun a b ↦ ?_
-    rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply,
-      locallyConstantDual_obj_obj_map_apply, LinearMap.comp_apply, externalProductApp_tmul,
-      Monoidal.tensorObj_map, ModuleCat.MonoidalCategory.tensorHom_tmul, externalProductApp_tmul]
+    rw [locallyConstantDual_obj_obj_map_apply, LinearMap.comp_apply, externalProductApp_tmul,
+      externalProductApp_tmul]
     ext x
     simp
 
 /-- The external product of two families of measures sends `(s, t) ↦ a s * b t` to the product of
 the values at `a` and at `b`. By `TauCeti.locallyConstantDualSections_prod_ext`
 these values determine the external product. -/
--- Not `@[simp]`: `simp` first replaces the underlying type of `Profinite.of (S × T)` by `S × T`,
--- so the left side is not in simp normal form.
+-- `simp↓`: the lemma must fire before `simp` replaces the underlying type of `Profinite.of (S × T)`
+-- by `S × T`.
+@[simp↓]
 theorem locallyConstantDualExternalProduct_app_tmul_apply {S T : Profinite.{u}}
     (X : CompHaus.{u}ᵒᵖ) (L : ((locallyConstantDual R).obj S).obj.obj X)
     (M : ((locallyConstantDual R).obj T).obj.obj X)
@@ -137,8 +134,8 @@ theorem locallyConstantDualExternalProduct_app_tmul_apply {S T : Profinite.{u}}
     locallyConstantDualSectionsEquiv R (Profinite.of (S × T)) X
         ((locallyConstantDualExternalProduct R S T).app X (L ⊗ₜ[R] M))
         (locallyConstantTensorAlgEquiv R S T (a ⊗ₜ[R] b)) =
-      locallyConstantDualSectionsEquiv R S X L a * locallyConstantDualSectionsEquiv R T X M b := by
-  exact externalProductApp_tmul R X L M a b
+      locallyConstantDualSectionsEquiv R S X L a * locallyConstantDualSectionsEquiv R T X M b :=
+  externalProductApp_tmul R X L M a b
 
 /-- The external product is natural in the two profinite sets: pushing forward along `f` and `g`
 and then multiplying is multiplying and then pushing forward along `f × g`. -/
@@ -153,19 +150,22 @@ theorem locallyConstantDualExternalProduct_naturality {S S' T T' : Profinite.{u}
           (CompHausLike.ofHom _ (f.hom.hom.prodMap g.hom.hom) :
             Profinite.of (S × T) ⟶ Profinite.of (S' × T'))).hom := by
   ext X : 2
+  simp only [NatTrans.comp_app, Monoidal.tensorHom_app]
   refine ModuleCat.MonoidalCategory.tensor_ext fun L M ↦ ?_
+  simp only [CategoryTheory.comp_apply]
+  rw [ModuleCat.MonoidalCategory.tensorHom_tmul]
   refine locallyConstantDualSections_prod_ext R fun a b ↦ ?_
   have h : LocallyConstant.comapₗ R (CompHausLike.ofHom _ (f.hom.hom.prodMap g.hom.hom) :
         Profinite.of (S × T) ⟶ Profinite.of (S' × T')).hom.hom
       (locallyConstantTensorAlgEquiv R S' T' (a ⊗ₜ[R] b)) =
       locallyConstantTensorAlgEquiv R S T
         (LocallyConstant.comapₗ R f.hom.hom a ⊗ₜ[R] LocallyConstant.comapₗ R g.hom.hom b) :=
-    comap_prodMap_locallyConstantTensorAlgEquiv f.hom.hom g.hom.hom (a ⊗ₜ[R] b)
-  rw [NatTrans.comp_app, NatTrans.comp_app, CategoryTheory.comp_apply, CategoryTheory.comp_apply,
-    locallyConstantDual_map_hom_app_apply, LinearMap.comp_apply, h, Monoidal.tensorHom_app,
-    ModuleCat.MonoidalCategory.tensorHom_tmul, locallyConstantDualExternalProduct_app_tmul_apply,
-    locallyConstantDualExternalProduct_app_tmul_apply, locallyConstantDual_map_hom_app_apply,
-    locallyConstantDual_map_hom_app_apply, LinearMap.comp_apply, LinearMap.comp_apply]
+    (f.hom.hom.comap_prodMap_locallyConstantTensorAlgEquiv g.hom.hom (a ⊗ₜ[R] b)).trans <| by
+      simp only [TensorProduct.map_tmul]
+  rw [locallyConstantDual_map_hom_app_apply, LinearMap.comp_apply, h,
+    locallyConstantDualExternalProduct_app_tmul_apply,
+    locallyConstantDualExternalProduct_app_tmul_apply]
+  simp only [locallyConstantDual_map_hom_app_apply, LinearMap.comp_apply]
 
 /-- The external product is commutative: exchanging the two families agrees with pushing forward
 along the exchange `S × T ⟶ T × S`. For measures this is the interchange of two integrals. -/
@@ -179,19 +179,21 @@ theorem braiding_hom_comp_locallyConstantDualExternalProduct (S T : Profinite.{u
           (CompHausLike.ofHom _ ⟨Prod.swap, continuous_swap⟩ :
             Profinite.of (S × T) ⟶ Profinite.of (T × S))).hom := by
   ext X : 2
+  simp only [NatTrans.comp_app]
   refine ModuleCat.MonoidalCategory.tensor_ext fun L M ↦ ?_
+  have hβ : (β_ ((locallyConstantDual R).obj S).obj ((locallyConstantDual R).obj T).obj).hom.app X
+      (L ⊗ₜ[R] M) = M ⊗ₜ[R] L :=
+    ModuleCat.MonoidalCategory.braiding_hom_apply L M
+  simp only [CategoryTheory.comp_apply, hβ]
   refine locallyConstantDualSections_prod_ext R fun a b ↦ ?_
   have h : LocallyConstant.comapₗ R (CompHausLike.ofHom _ ⟨Prod.swap, continuous_swap⟩ :
         Profinite.of (S × T) ⟶ Profinite.of (T × S)).hom.hom
       (locallyConstantTensorAlgEquiv R T S (a ⊗ₜ[R] b)) =
       locallyConstantTensorAlgEquiv R S T (b ⊗ₜ[R] a) :=
-    comap_swap_locallyConstantTensorAlgEquiv (a ⊗ₜ[R] b)
-  have hβ : (β_ ((locallyConstantDual R).obj S).obj ((locallyConstantDual R).obj T).obj).hom.app X
-      (L ⊗ₜ[R] M) = M ⊗ₜ[R] L :=
-    ModuleCat.MonoidalCategory.braiding_hom_apply L M
-  rw [NatTrans.comp_app, NatTrans.comp_app, CategoryTheory.comp_apply, CategoryTheory.comp_apply,
-    locallyConstantDual_map_hom_app_apply, LinearMap.comp_apply, h, hβ,
-    locallyConstantDualExternalProduct_app_tmul_apply,
-    locallyConstantDualExternalProduct_app_tmul_apply, mul_comm]
+    (a ⊗ₜ[R] b).comap_swap_locallyConstantTensorAlgEquiv.trans <| by
+      simp only [TensorProduct.comm_tmul]
+  rw [locallyConstantDualExternalProduct_app_tmul_apply, locallyConstantDual_map_hom_app_apply,
+    LinearMap.comp_apply, h, locallyConstantDualExternalProduct_app_tmul_apply]
+  exact mul_comm _ _
 
 end TauCeti
