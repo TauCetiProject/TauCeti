@@ -105,11 +105,10 @@ private theorem exists_apply_blockCocharacter_eq_smul [IsAlgClosed k] [Uncountab
   rw [Subgroup.coe_mul, Subgroup.coe_mul, ht]
   exact (commute_blockCocharacter (leviProjection c F g).property ϖ s).eq
 
-omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 /-- For a monotone ranking `c`, the diagonal matrices of uniformizer powers with decreasing
 exponents split the trace on `P_c` of a principal congruence subgroup. -/
-private theorem exists_eq_mul_forall_conj_mem [IsDiscreteValuationRing 𝒪[F]]
-    (hc : Monotone c) {r : ℕ} (hr : r ≠ 0) {π : 𝒪[F]} {ϖ : Fˣ} (hπ : (π : F) = ϖ)
+private theorem exists_eq_mul_forall_conj_mem (hc : Monotone c) {r : ℕ} (hr : r ≠ 0)
+    {π : 𝒪[F]} {ϖ : Fˣ} (hπ : (π : F) = ϖ)
     {C : Subgroup (blockTriangularGroup F c)}
     (hC : C = ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
       (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subgroupOf (blockTriangularGroup F c))
@@ -302,52 +301,40 @@ private theorem exists_apply_eq_smul_apply_mul_mul [IsAlgClosed k] [Uncountable 
   group
 
 /-- Let `σ` be an irreducible smooth representation of `P_c`, trivial on `N_c`, such that
-`σ = σ(N_{c'})` for every standard parabolic subgroup `P_{c'}` strictly contained in `P_c`. Then `σ`
-is admissible. -/
-private theorem isAdmissible_of_forall_coinvariantsKer_eq_top [IsAlgClosed k] [Uncountable k]
-    [σ.IsIrreducible] [IsSmooth σ] (hq : IsUnit (Nat.card 𝓀[F] : k)) (hc : Monotone c)
+`σ = σ(N_{c'})` for every standard parabolic subgroup `P_{c'}` strictly contained in `P_c`. If the
+trace `C` on `P_c` of a principal congruence subgroup of positive level has invertible pro-order,
+then `σ^C` is finite-dimensional. -/
+private theorem finite_invariants_of_forall_coinvariantsKer_eq_top [IsAlgClosed k] [Uncountable k]
+    [σ.IsIrreducible] [IsSmooth σ] (hc : Monotone c)
     (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1)
     (hσ : ∀ c' : I → ℤ, Monotone c' → (∀ i j, c i < c j → c' i < c' j) →
       (∃ i j, c i = c j ∧ c' i < c' j) →
       Coinvariants.ker (σ.comp ((unitriangularSubgroup c' F).subgroupOf
-        (blockTriangularGroup F c)).subtype) = ⊤) : IsAdmissible σ := by
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
-  let ϖ : Fˣ := Units.mk0 (π : F) (by simpa using hπ.ne_zero)
-  let K (r : ℕ) : OpenSubgroup (GL I F) :=
-    ⟨(GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-      (GeneralLinearGroup.map (algebraMap 𝒪[F] F)), isOpen_map_ker_map_quotientMk r⟩
-  refine IsAdmissible.of_forall_le (p := fun r ↦ r ≠ 0 ∧ HasUnitProOrder k (K r))
-    (U := fun r ↦ (K r : Subgroup (GL I F)).subgroupOf (blockTriangularGroup F c))
-    (fun U _ ↦ ?_) fun r ⟨hr, hA⟩ ↦ ?_
-  · obtain ⟨W, hW, hWU⟩ := mem_nhds_subtype _ _ _ |>.1 U.mem_nhds_one
-    obtain ⟨W', hW'c, hW', hW'W⟩ :=
-      (GeneralLinear.hasCofinalUnitProOrder F I hq).exists_openSubgroup_subset hW
-    obtain ⟨r, hr, hrW⟩ :=
-      (hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_iff.1 W'.mem_nhds_one
-    exact ⟨r, ⟨hr, hW'.mono_openSubgroup (H := K r) hW'c hrW⟩,
-      fun g hg ↦ hWU (hW'W (hrW (Subgroup.mem_subgroupOf.1 hg)))⟩
-  let C : Subgroup (blockTriangularGroup F c) :=
-    (K r : Subgroup (GL I F)).subgroupOf (blockTriangularGroup F c)
-  have hKc : IsCompact (K r : Set (GL I F)) := isCompact_map_ker_map_quotientMk r
-  have : CompactSpace C := isCompact_iff_compactSpace.1
-    (OpenSubgroup.isCompact_comap_subtype hKc isClosed_blockTriangularGroup)
-  have hC : HasUnitProOrder k C := hA.comap_subtype hKc _
-  suffices Module.Finite k (invariants (σ.comp C.subtype)) from inferInstance
+        (blockTriangularGroup F c)).subtype) = ⊤)
+    {r : ℕ} (hr : r ≠ 0) {C : Subgroup (blockTriangularGroup F c)} [CompactSpace C]
+    (hA : HasUnitProOrder k C)
+    (hC : C = ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+      (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subgroupOf (blockTriangularGroup F c)) :
+    Module.Finite k (invariants (σ.comp C.subtype)) := by
   rcases eq_or_ne (invariants (σ.comp C.subtype)) ⊥ with h₀ | h₀
   · rw [h₀]; infer_instance
+  -- A nonzero vector of `σ^C` generates `σ`, so the criterion in terms of the `U_t` applies.
   obtain ⟨v, hv, hv₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h₀
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
+  let ϖ : Fˣ := Units.mk0 (π : F) (by simpa using hπ.ne_zero)
   have hT {t : blockTriangularGroup F c} (ht : t ∈ (positiveCocharacterSubmonoid (id : I → I)
       ϖ).comap (blockTriangularGroup F c).subtype) :
       ∃ a : I → ℤ, Antitone a ∧ (t : GL I F) = blockCocharacter id ϖ a :=
     let ⟨a, ha, h⟩ := mem_positiveCocharacterSubmonoid_iff.1 ht
     ⟨a, ha, h.symm⟩
-  have hK₀ : (GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)).range ≤
-      Subgroup.normalizer (K r : Set (GL I F)) :=
+  have hK : (GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)).range ≤
+      Subgroup.normalizer ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk
+        (𝓂[F] ^ r))).ker.map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) : Set (GL I F)) :=
     le_trans (by rw [Subgroup.normalizer_eq_top, MonoidHom.range_eq_map])
       (Subgroup.le_normalizer_map _)
-  refine σ.finite_invariants_of_forall_isLocallyFinite C hC
-    ((Subgroup.comap_mono hK₀).trans (Subgroup.le_normalizer_comap _))
-    (Subgroup.relIndex_comap_ne_zero _ (relIndex_map_ker_map_quotientMk_ne_zero r))
+  refine σ.finite_invariants_of_forall_isLocallyFinite C hA
+    (hC ▸ (Subgroup.comap_mono hK).trans (Subgroup.le_normalizer_comap _))
+    (hC ▸ Subgroup.relIndex_comap_ne_zero _ (relIndex_map_ker_map_quotientMk_ne_zero r))
     (T := (positiveCocharacterSubmonoid (id : I → I) ϖ).comap (blockTriangularGroup F c).subtype)
     (fg_comap_subtype_positiveCocharacterSubmonoid id ϖ c)
     (fun t ht t' ht' ↦ Subtype.ext (commute_of_mem_positiveCocharacterSubmonoid ht ht').eq)
@@ -357,11 +344,44 @@ private theorem isAdmissible_of_forall_coinvariantsKer_eq_top [IsAlgClosed k] [U
   · obtain ⟨a, ha, hta⟩ := hT ht
     obtain ⟨a', ha', hta'⟩ := hT ht'
     obtain ⟨x, y, hxy, hx, hy⟩ :=
-      exists_eq_mul_forall_conj_mem hc hr (Units.val_mk0 _).symm rfl ha ha' hta hta' hg
+      exists_eq_mul_forall_conj_mem hc hr (Units.val_mk0 _).symm hC ha ha' hta hta' hg
     exact ⟨x, y, hxy, hx, by simpa using hy 1⟩
   · obtain ⟨a, ha, hta⟩ := hT ht
-    exact isLocallyFinite_invariantsUOperator hc hN hσ hr hπ (Units.val_mk0 _).symm hC rfl ha hta
+    exact isLocallyFinite_invariantsUOperator hc hN hσ hr hπ (Units.val_mk0 _).symm hA hC ha hta
   · simpa using IsIrreducible.span_range_apply_eq_top (ρ := σ) hv₀
+
+/-- Let `σ` be an irreducible smooth representation of `P_c`, trivial on `N_c`, such that
+`σ = σ(N_{c'})` for every standard parabolic subgroup `P_{c'}` strictly contained in `P_c`. Then `σ`
+is admissible. -/
+private theorem isAdmissible_of_forall_coinvariantsKer_eq_top [IsAlgClosed k] [Uncountable k]
+    [σ.IsIrreducible] [IsSmooth σ] (hq : IsUnit (Nat.card 𝓀[F] : k)) (hc : Monotone c)
+    (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1)
+    (hσ : ∀ c' : I → ℤ, Monotone c' → (∀ i j, c i < c j → c' i < c' j) →
+      (∃ i j, c i = c j ∧ c' i < c' j) →
+      Coinvariants.ker (σ.comp ((unitriangularSubgroup c' F).subgroupOf
+        (blockTriangularGroup F c)).subtype) = ⊤) : IsAdmissible σ := by
+  let K (r : ℕ) : OpenSubgroup (GL I F) :=
+    ⟨(GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+      (GeneralLinearGroup.map (algebraMap 𝒪[F] F)), isOpen_map_ker_map_quotientMk r⟩
+  refine IsAdmissible.of_forall_le (p := fun r ↦ r ≠ 0 ∧ HasUnitProOrder k (K r))
+    (U := fun r ↦ (K r : Subgroup (GL I F)).subgroupOf (blockTriangularGroup F c))
+    (fun U _ ↦ ?_) fun r ⟨hr, hA⟩ ↦ ?_
+  · -- The subgroups `K r` of invertible pro-order are arbitrarily small.
+    obtain ⟨W, hW, hWU⟩ := mem_nhds_subtype _ _ _ |>.1 U.mem_nhds_one
+    obtain ⟨W', hW'c, hW', hW'W⟩ :=
+      (GeneralLinear.hasCofinalUnitProOrder F I hq).exists_openSubgroup_subset hW
+    obtain ⟨r, hr, hrW⟩ :=
+      (hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_iff.1 W'.mem_nhds_one
+    exact ⟨r, ⟨hr, hW'.mono_openSubgroup (H := K r) hW'c hrW⟩,
+      fun g hg ↦ hWU (hW'W (hrW (Subgroup.mem_subgroupOf.1 hg)))⟩
+  · have hKc : IsCompact (K r : Set (GL I F)) := isCompact_map_ker_map_quotientMk r
+    let C : Subgroup (blockTriangularGroup F c) :=
+      (K r : Subgroup (GL I F)).subgroupOf (blockTriangularGroup F c)
+    have : CompactSpace C := isCompact_iff_compactSpace.1
+      (OpenSubgroup.isCompact_comap_subtype hKc isClosed_blockTriangularGroup)
+    have : Module.Finite k (invariants (σ.comp C.subtype)) :=
+      finite_invariants_of_forall_coinvariantsKer_eq_top hc hN hσ hr (hA.comap_subtype hKc _) rfl
+    infer_instance
 
 end Parabolic
 
