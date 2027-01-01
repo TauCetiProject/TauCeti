@@ -46,8 +46,10 @@ is independent of the invertible permitted lift. For a generating module every p
 is invertible (`Valuation.PeriodTruncation.isUnit_of_mk_eq_repr_phi`), so over a Henselian
 valuation ring reduction is bijective for every permitted lift
 (`Valuation.PeriodTruncation.reduceExactSolution_bijective`). If `p` generates a maximal ideal of
-the coefficient ring, every finite generating module killed by `p` and supported in `[0, r]` has
-an adapted basis and a permitted lift
+the coefficient ring, then for every finite generating module `M` killed by `p` and supported in
+`[0, r]` there are weights at most `r` and a matrix over the coefficient ring, invertible over `𝒪`,
+whose exact solutions over a Henselian `𝒪` biject with the morphisms `M ⟶ A`; the coordinates of a
+solution give the values of the morphism on a family spanning `M`
 (`Valuation.PeriodTruncation.exists_exactPeriodSolutions_bijective`).
 
 Transport the vector space structure on morphisms along this equivalence `e` using

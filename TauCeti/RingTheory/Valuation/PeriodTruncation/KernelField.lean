@@ -149,30 +149,23 @@ theorem exactPeriodSolutions_mem_fieldRange_of_approximate [FiniteDimensional K 
     (η : t.integer →ₐ[v.integer] u.integer ⧸ I)
     (x : w.exactPeriodSolutions p wt (L.map (algebraMap v.integer w.integer))) (s : ι) :
     (x.val s : F) ∈ f.fieldRange := by
-  have : HenselianLocalRing v.valuationSubring := ‹HenselianLocalRing v.integer›
   have hpP : (p : P) ≠ 0 := by simpa using (algebraMap K P).injective.ne hp0
   have hpE : (p : E) ≠ 0 := by simpa using (algebraMap K E).injective.ne hp0
   have hpF : (p : F) ≠ 0 := by simpa using (algebraMap K F).injective.ne hp0
   have htp : t (p : P) < 1 := by simpa using (HasExtension.val_map_lt_one_iff v t (p : K)).2 hp1
   have hup : u (p : E) < 1 := by simpa using (HasExtension.val_map_lt_one_iff v u (p : K)).2 hp1
-  have : IsDiscreteValuationRing t.integer := by
-    have : IsDiscreteValuationRing (t.valuationSubring.comap (algebraMap K P)) := by
-      rw [HasExtension.comap_valuationSubring_eq v t]
-      exact ‹IsDiscreteValuationRing v.integer›
-    exact ValuationSubring.isDiscreteValuationRing_of_isDiscreteValuationRing_comap K
-      (A := t.valuationSubring)
-  have : HenselianLocalRing u.integer := ValuationSubring.henselianLocalRing_of_comap_eq
-    (B := u.valuationSubring) (A := v.valuationSubring) (HasExtension.comap_valuationSubring_eq v u)
+  have := HasExtension.isDiscreteValuationRing_integer v t
+  have := HasExtension.henselianLocalRing_integer v u
   have hjw (a : P) : j a ∈ w.integer ↔ a ∈ t.integer :=
     (HasExtension.isEquiv_comap_algHom v t w j).le_one_iff_le_one
   have hfw (a : E) : f a ∈ w.integer ↔ a ∈ u.integer :=
     (HasExtension.isEquiv_comap_algHom v u w f).le_one_iff_le_one
   have hLj (s t') : j ((L.map (algebraMap v.integer t.integer) s t' : t.integer) : P) =
-      ((L.map (algebraMap v.integer w.integer) s t' : w.integer) : F) := by
-    simp only [Matrix.map_apply, HasExtension.val_algebraMap, j.commutes]
+      ((L.map (algebraMap v.integer w.integer) s t' : w.integer) : F) :=
+    algHom_algebraMap_integer v t w j (L s t')
   have hLf (s t') : f ((L.map (algebraMap v.integer u.integer) s t' : u.integer) : E) =
-      ((L.map (algebraMap v.integer w.integer) s t' : w.integer) : F) := by
-    simp only [Matrix.map_apply, HasExtension.val_algebraMap, f.commutes]
+      ((L.map (algebraMap v.integer w.integer) s t' : w.integer) : F) :=
+    algHom_algebraMap_integer v u w f (L s t')
   obtain ⟨e, -⟩ := exists_embedding_exactPeriodSolutions (w := wt) hpP htp hpE hup hr
     hw hI η.toRingHom (L := L.map (algebraMap v.integer t.integer))
     (L' := L.map (algebraMap v.integer u.integer))
@@ -233,12 +226,10 @@ theorem exists_fixedField_ker_homRepresentation_eq_adjoin :
       (∀ t, wt t ≤ r) ∧ IsUnit L ∧
       fixedField (homRepresentation hσ hpF hwp hr
         (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
-        (algEquiv_algebraMap_integer v w) M).ker =
+        (fun g => algHom_algebraMap_integer v w w g.toAlgHom) M).ker =
         adjoin K (Set.range fun z : w.exactPeriodSolutions p wt
           (L.map (algebraMap v.integer w.integer)) × Fin n => (z.1.val z.2 : F)) := by
-  have : HenselianLocalRing v.valuationSubring := ‹HenselianLocalRing v.integer›
-  have : HenselianLocalRing w.integer := ValuationSubring.henselianLocalRing_of_comap_eq
-    (B := w.valuationSubring) (A := v.valuationSubring) (HasExtension.comap_valuationSubring_eq v w)
+  have := HasExtension.henselianLocalRing_integer v w
   obtain ⟨n, wt, L₀, e, Φ, hwt, hL₀, he, hΦ, hΦe⟩ :=
     exists_exactPeriodSolutions_bijective hσ hpF hwp hr hΛp hM hpM hsupp
   -- The matrix has entries in `Λ`, so its image in the integers of `w` comes from those of `v`.
@@ -249,12 +240,12 @@ theorem exists_fixedField_ker_homRepresentation_eq_adjoin :
     ext s t
     simp [L, ← IsScalarTower.algebraMap_apply Λ v.integer w.integer]
   have hLg (g : F ≃ₐ[K] F) (s t) : g (L.map (algebraMap v.integer w.integer) s t : w.integer) =
-      (L.map (algebraMap v.integer w.integer) s t : w.integer) := by
-    simp only [Matrix.map_apply, HasExtension.val_algebraMap, g.commutes]
+      (L.map (algebraMap v.integer w.integer) s t : w.integer) :=
+    algHom_algebraMap_integer v w w g.toAlgHom (L s t)
   refine ⟨n, wt, L, hwt, (Matrix.isUnit_map_iff (algebraMap v.integer w.integer) L).1 hL₀, ?_⟩
   rw [ker_homRepresentation_eq hσ hpF hwp hr
     (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
-    (algEquiv_algebraMap_integer v w) hLg he hΦ hΦe]
+    (fun g => algHom_algebraMap_integer v w w g.toAlgHom) hLg he hΦ hΦe]
   exact fixedField_ker_exactPeriodSolutionsPerm _ _
 
 open PeriodTruncation in
@@ -264,7 +255,7 @@ representation on the period solutions `J(M, F)` is a finite extension of `K`. -
 theorem finiteDimensional_fixedField_ker_homRepresentation :
     FiniteDimensional K (fixedField (homRepresentation hσ hpF hwp hr
       (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
-      (algEquiv_algebraMap_integer v w) M).ker) := by
+      (fun g => algHom_algebraMap_integer v w w g.toAlgHom) M).ker) := by
   obtain ⟨n, wt, L, -, hL, hP⟩ :=
     exists_fixedField_ker_homRepresentation_eq_adjoin (v := v) w hσ hpF hwp hr hΛp M hM hpM hsupp
   have := finite_exactPeriodSolutions (w := wt) (L := L.map (algebraMap v.integer w.integer)) hpF
@@ -295,12 +286,12 @@ theorem nonempty_algHom_fixedField_ker_homRepresentation [IsAlgClosure K F]
     (hpM : ∀ m : M, (p : Λ) • m = 0) (hsupp : M.IsSupportedIn 0 r)
     {t : Valuation (fixedField (homRepresentation hσ hpF hwp hr
       (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
-      (algEquiv_algebraMap_integer v w) M).ker) ΓP} [v.HasExtension t]
+      (fun g => algHom_algebraMap_integer v w w g.toAlgHom) M).ker) ΓP} [v.HasExtension t]
     {I : Ideal u.integer} (hI : I ≤ Ideal.span {(p : u.integer)} * u.periodIdeal p r)
     (η : t.integer →ₐ[v.integer] u.integer ⧸ I) :
     Nonempty (fixedField (homRepresentation hσ hpF hwp hr
       (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
-      (algEquiv_algebraMap_integer v w) M).ker →ₐ[K] E) := by
+      (fun g => algHom_algebraMap_integer v w w g.toAlgHom) M).ker →ₐ[K] E) := by
   have := IsAlgClosure.isAlgClosed K (K := F)
   have hp0 : (p : K) ≠ 0 := by rintro h; simp [← map_natCast (algebraMap K F), h] at hpF
   have hp1 : v (p : K) < 1 := by
@@ -314,7 +305,7 @@ theorem nonempty_algHom_fixedField_ker_homRepresentation [IsAlgClosure K F]
   let f : E →ₐ[K] F := IsAlgClosed.lift
   have hle : fixedField (homRepresentation hσ hpF hwp hr
       (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
-      (algEquiv_algebraMap_integer v w) M).ker ≤ f.fieldRange := by
+      (fun g => algHom_algebraMap_integer v w w g.toAlgHom) M).ker ≤ f.fieldRange := by
     conv_lhs => rw [hP]
     refine adjoin_le_iff.2 ?_
     rintro _ ⟨⟨x, s⟩, rfl⟩

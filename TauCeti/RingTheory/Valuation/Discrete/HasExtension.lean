@@ -52,6 +52,8 @@ finite extension the converse holds.
   `ValuationSubring.isDiscreteValuationRing_of_isDiscreteValuationRing_comap`: a valuation subring
   of an algebraic field extension `L / K` restricts to a discrete valuation ring of `K` when it is
   one, and for `L / K` finite it is one when its restriction is.
+  `Valuation.HasExtension.isDiscreteValuationRing_integer` is the latter for the integers of an
+  extension of valuations.
 * `Valuation.generator_comap_eq_pow_ramificationIdx`, `Valuation.intAddVal_algebraMap`,
   `Valuation.normalizedRealAddVal_algebraMap`, and
   `Valuation.ramificationIdx_eq_ideal_ramificationIdx`: generator scaling, additive scaling, and
@@ -548,5 +550,19 @@ theorem isDiscreteValuationRing_of_isDiscreteValuationRing_comap [Module.Finite 
   have := Valuation.IsRankOneDiscrete.of_finite (A.valuation.comap (algebraMap K L)) A.valuation
   have := Valuation.valuationSubring_isDiscreteValuationRing A.valuation
   rwa [valuationSubring_valuation] at this
+
+/-- If the integers of a valuation `v` on `K` form a discrete valuation ring, then so do the
+integers of every valuation extending `v` to a finite extension of `K`. -/
+theorem _root_.Valuation.HasExtension.isDiscreteValuationRing_integer {Γ ΓL : Type*}
+    [LinearOrderedCommGroupWithZero Γ] [LinearOrderedCommGroupWithZero ΓL] (v : Valuation K Γ)
+    (w : Valuation L ΓL) [v.HasExtension w] [IsDiscreteValuationRing v.integer]
+    [Module.Finite K L] : IsDiscreteValuationRing w.integer := by
+  -- Mathlib defines `Valuation.valuationSubring` by extending `Valuation.integer`, so both
+  -- presentations have the same ring structure on the same subtype.
+  have : IsDiscreteValuationRing (w.valuationSubring.comap (algebraMap K L)) := by
+    rw [Valuation.HasExtension.comap_valuationSubring_eq v w]
+    exact inferInstanceAs (IsDiscreteValuationRing v.integer)
+  have := isDiscreteValuationRing_of_isDiscreteValuationRing_comap K w.valuationSubring
+  exact inferInstanceAs (IsDiscreteValuationRing w.valuationSubring)
 
 end ValuationSubring

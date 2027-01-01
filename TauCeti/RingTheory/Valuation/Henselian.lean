@@ -44,7 +44,9 @@ In a finite extension, the trace maps the prolongation into `A`
 (`ValuationSubring.trace_mem_of_comap_eq`). Every `K`-automorphism of `L` preserves the
 prolongation, so the decomposition group for its ramification action is the full group. Likewise
 every `K`-embedding of an algebraic extension, in particular every `K`-automorphism, is compatible
-with valuations extending that of `A` (`Valuation.HasExtension.isEquiv_comap_algHom`). When
+with valuations extending that of `A` (`Valuation.HasExtension.isEquiv_comap_algHom`), and the
+integers of such a valuation are henselian (`Valuation.HasExtension.henselianLocalRing_integer`).
+When
 every ideal of `A` is principal and `L / K` is finite separable, the prolongation is free of rank
 `[L : K]` over `A`, so its quotient by the image of `a ∈ A` has `#(A / (a)) ^ [L : K]` elements
 (`ValuationSubring.natCard_quotient_span_singleton_of_comap_eq`).
@@ -172,6 +174,19 @@ theorem existsUnique_comap_eq_of_henselianRing (A : ValuationSubring K)
     ((W.toSubring_eq_integralClosure_of_comap_eq hW).trans
       (B.toSubring_eq_integralClosure_of_comap_eq hB).symm)⟩
 
+/-- If the integers of a valuation `v` on `K` are henselian, then so are the integers of every
+valuation extending `v` to an algebraic extension of `K`. -/
+theorem _root_.Valuation.HasExtension.henselianLocalRing_integer {Γ ΓL : Type*}
+    [LinearOrderedCommGroupWithZero Γ] [LinearOrderedCommGroupWithZero ΓL] (v : Valuation K Γ)
+    (w : Valuation L ΓL) [v.HasExtension w] [HenselianLocalRing v.integer]
+    [Algebra.IsAlgebraic K L] : HenselianLocalRing w.integer := by
+  -- Mathlib defines `Valuation.valuationSubring` by extending `Valuation.integer`, so both
+  -- presentations have the same ring structure on the same subtype.
+  have : HenselianLocalRing v.valuationSubring := inferInstanceAs (HenselianLocalRing v.integer)
+  have : HenselianLocalRing w.valuationSubring :=
+    henselianLocalRing_of_comap_eq (Valuation.HasExtension.comap_valuationSubring_eq v w)
+  exact inferInstanceAs (HenselianLocalRing w.valuationSubring)
+
 /-- A `K`-embedding `f : L → M` of an algebraic extension `L / K` is compatible with any
 valuations `w` on `L` and `u` on `M` extending the same henselian valuation `v` on `K`: the
 pullback of `u` along `f` is equivalent to `w`. -/
@@ -181,7 +196,8 @@ theorem _root_.Valuation.HasExtension.isEquiv_comap_algHom {M Γ ΓL ΓM : Type*
     (u : Valuation M ΓM) [v.HasExtension w] [v.HasExtension u]
     [HenselianLocalRing v.integer] [Algebra.IsAlgebraic K L] (f : L →ₐ[K] M) :
     (u.comap (f : L →+* M)).IsEquiv w := by
-  have : HenselianLocalRing v.valuationSubring := ‹HenselianLocalRing v.integer›
+  -- `Valuation.valuationSubring` extends `Valuation.integer`, with the same ring structure.
+  have : HenselianLocalRing v.valuationSubring := inferInstanceAs (HenselianLocalRing v.integer)
   rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap]
   refine (existsUnique_comap_eq_of_henselianRing (L := L) v.valuationSubring).unique ?_
     (Valuation.HasExtension.comap_valuationSubring_eq v w)
