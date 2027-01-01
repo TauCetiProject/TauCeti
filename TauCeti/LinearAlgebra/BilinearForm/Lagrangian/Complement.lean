@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 public import TauCeti.LinearAlgebra.BilinearForm.QuotientDual
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
@@ -49,7 +50,7 @@ theorem IsAlt.exists_lagrangianComplement (hB : B.IsAlt) (hnd : B.Nondegenerate)
     ∃ Y : Submodule K W, IsCompl L Y ∧ Y = B.orthogonal Y := by
   obtain ⟨Y, hc, hY⟩ := hB.exists_isCompl_orthogonal_le_orthogonal hnd hL.le
   rw [← hL] at hc
-  exact ⟨Y, hc, eq_orthogonal_of_isCompl_of_le_orthogonal hnd hL hc hY⟩
+  exact ⟨Y, hc, eq_orthogonal_of_codisjoint_of_le_orthogonal hnd.2 hL.le hY hc.codisjoint⟩
 
 section Graph
 
@@ -104,8 +105,8 @@ theorem isCompl_lagrangianComplement : IsCompl L (B.lagrangianComplement hnd hL 
 /-- For an alternating form, the corrected graph equals its symplectic orthogonal. -/
 theorem lagrangianComplement_eq_orthogonal (hB : B.IsAlt) :
     B.lagrangianComplement hnd hL hc = B.orthogonal (B.lagrangianComplement hnd hL hc) := by
-  apply eq_orthogonal_of_isCompl_of_le_orthogonal hnd hL.symm
-    (B.isCompl_lagrangianComplement hnd hL hc)
+  refine eq_orthogonal_of_codisjoint_of_le_orthogonal hnd.2 hL.ge ?_
+    (B.isCompl_lagrangianComplement hnd hL hc).codisjoint
   intro y hy
   refine mem_orthogonal_iff.mpr fun x hx ↦ ?_
   obtain ⟨v, rfl⟩ := (B.mem_lagrangianComplement_iff hnd hL hc).mp hx

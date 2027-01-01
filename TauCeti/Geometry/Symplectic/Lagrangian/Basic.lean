@@ -236,16 +236,12 @@ lemma orthogonal_bot : ω.orthogonal ⊥ = ⊤ :=
 lemma orthogonal_top : ω.orthogonal ⊤ = ⊥ :=
   ω.toBilinForm.orthogonal_top_eq_bot ω.nondegenerate
 
-/-- **Two isotropic subspaces spanning the whole space are Lagrangian**, in any dimension. The
-complement of `L` meets `L'` in a subspace orthogonal to both `L` and `L'`, which is zero. Since
-`L` lies in its complement, the modular law identifies the two. -/
+/-- **Two isotropic subspaces spanning the whole space are Lagrangian**, in any dimension. This is
+`LinearMap.BilinForm.eq_orthogonal_of_codisjoint_of_le_orthogonal` for the symplectic form. -/
 theorem IsIsotropic.isLagrangian_of_codisjoint (hL : ω.IsIsotropic L)
-    (hL' : ω.IsIsotropic L') (h : Codisjoint L L') : ω.IsLagrangian L := by
-  have hbot : L' ⊓ ω.orthogonal L = ⊥ := by
-    refine eq_bot_iff.2 ((inf_le_inf_right _ (isIsotropic_iff_le.1 hL')).trans ?_)
-    rw [← ω.orthogonal_sup, h.symm.eq_top, orthogonal_top]
-  rw [IsLagrangian, ← top_inf_eq (ω.orthogonal L), ← h.eq_top,
-    sup_inf_assoc_of_le _ (isIsotropic_iff_le.1 hL), hbot, sup_bot_eq]
+    (hL' : ω.IsIsotropic L') (h : Codisjoint L L') : ω.IsLagrangian L :=
+  (ω.toBilinForm.eq_orthogonal_of_codisjoint_of_le_orthogonal ω.nondegenerate.2
+    (isIsotropic_iff_le.1 hL') (isIsotropic_iff_le.1 hL) h.symm).symm
 
 /-- The zero subspace is Lagrangian exactly when the ambient space is zero. -/
 @[simp]

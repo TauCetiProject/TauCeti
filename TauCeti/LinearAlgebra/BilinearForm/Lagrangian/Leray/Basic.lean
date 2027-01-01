@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.BilinearForm.TotallyIsotropic
 
 /-!
 # The Leray quadratic form of a transverse triple of Lagrangians
@@ -209,13 +210,8 @@ theorem forall_polar_lerayGraphForm_eq_zero_iff (hB : B.IsAlt) (hnd : B.Nondegen
     (h₀ : L₀ ≤ B.orthogonal L₀) (h₁ : L₁ ≤ B.orthogonal L₁) (h₂ : L₂ ≤ B.orthogonal L₂)
     (h₀₁ : Codisjoint L₀ L₁) (y : L₁) :
     (∀ y' : L₁, QuadraticMap.polar (lerayGraphForm B h L₁) y y' = 0) ↔ (y : W) ∈ L₂ := by
-  have hd : Disjoint L₀ (B.orthogonal L₁) := by
-    apply Disjoint.mono_left h₀
-    rw [disjoint_iff, orthogonal, orthogonal, ← Submodule.orthogonalBilin_sup, h₀₁.eq_top]
-    exact orthogonal_top_eq_bot hnd
-  have he : B.orthogonal L₁ = L₁ := by
-    simpa only [h₀₁.symm.eq_top, top_inf_eq, hd.eq_bot, sup_bot_eq] using
-      sup_inf_assoc_of_le L₀ h₁
+  have hd := disjoint_orthogonal_of_codisjoint_of_le_orthogonal hnd.2 h₀ h₀₁
+  have he := (eq_orthogonal_of_codisjoint_of_le_orthogonal hnd.2 h₀ h₁ h₀₁).symm
   have hr := map_radical_lerayGraphForm (h := h) hB h₀ he h₂
   rw [(hd.mono_right h₁).eq_bot, bot_sup_eq] at hr
   have hy : y ∈ (lerayGraphForm B h L₁).radical ↔ (y : W) ∈ L₂ := by
