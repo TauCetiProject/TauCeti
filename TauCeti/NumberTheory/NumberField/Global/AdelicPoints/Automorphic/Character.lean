@@ -70,20 +70,6 @@ namespace TauCeti.AdelicPoints
 
 open PointTopology
 
-/-- The value of a rational character at a rational point is a principal idele. -/
-theorem _root_.GroupLike.characterValue_mem_principalSubgroup {R K H : Type*} [CommRing R]
-    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] [CommRing H]
-    [HopfAlgebra K H] (χ : GroupLike K H)
-    {g : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints R K H}
-    (hg : g ∈ rationalSubgroupOfInfinitePlacesFinite R K H) :
-    χ.characterValue (AdeleRing R K) ((infinitePlacesFiniteContinuousMulEquiv R K H).symm g) ∈
-      IdeleGroup.principalSubgroup R K := by
-  rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite] at hg
-  obtain ⟨_, ⟨γ, rfl⟩, rfl⟩ := hg
-  rw [ContinuousMulEquiv.symm_apply_apply]
-  exact (IdeleGroup.mem_principalSubgroup_iff _ _ _).2
-    ⟨γ.ofConv χ, by rw [GroupLike.val_characterValue, diagonal_apply_apply]⟩
-
 section
 
 variable {K H : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
@@ -136,8 +122,15 @@ theorem _root_.GroupLike.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeChar
     (χ : GroupLike K H) (η : HeckeCharacter K) :
     rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H ≤ (χ.heckeCharacterComp η).val.ker := by
   intro g hg
-  rw [MonoidHom.mem_ker, GroupLike.heckeCharacterComp_apply,
-    (QuotientGroup.eq_one_iff _).2 (χ.characterValue_mem_principalSubgroup hg), map_one]
+  rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite] at hg
+  obtain ⟨_, ⟨γ, rfl⟩, rfl⟩ := hg
+  -- `χ(γ)` is a principal idele, whose idele class is trivial
+  have h : (χ.characterValue (AdeleRing (𝓞 K) K) (diagonal (𝓞 K) K H γ) : IdeleGroup (𝓞 K) K) ∈
+      IdeleGroup.principalSubgroup (𝓞 K) K :=
+    (IdeleGroup.mem_principalSubgroup_iff _ _ _).2
+      ⟨γ.ofConv χ, by rw [GroupLike.val_characterValue, diagonal_apply_apply]⟩
+  rw [MonoidHom.mem_ker, GroupLike.heckeCharacterComp_apply, ContinuousMulEquiv.symm_apply_apply,
+    (QuotientGroup.eq_one_iff _).2 h, map_one]
 
 /-- The logarithm `log |χ(x)|` of the idele norm of the value of a rational character `χ` of `G`, as
 a smooth function of finite level. It is the pairing of the Harish-Chandra map with `χ`. -/

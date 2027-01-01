@@ -43,6 +43,7 @@ character (`TauCeti.AdelicPoints.AutomorphicData.aeval_logIdeleNorm_mem_automorp
 
 ## Main results
 
+* `TauCeti.AdelicPoints.heckeExponentialPolynomial_injective`: uniqueness of the polynomials `P_χ`.
 * `isGFinite_rightTranslate_of_mem_automorphicForms_multiplicativeGroup`, in the namespace
   `TauCeti.AdelicPoints.AutomorphicData`: an automorphic form on `GL₁` is finite under translation
   by all adelic points.
@@ -124,6 +125,13 @@ theorem heckeExponentialPolynomial_apply (c : HeckeCharacter K →₀ ℂ[X])
       heckeCharacterComp_groupLikeT_apply, characterValue_groupLikeT,
       ← ideleClassNorm_toIdeleClass]
 
+/-- The smooth function `∑ χ, χ(x) P_χ(log |x|)` determines the polynomials `P_χ`. -/
+theorem heckeExponentialPolynomial_injective :
+    Function.Injective (heckeExponentialPolynomial K) := fun c c' h ↦ by
+  refine exponentialPolynomial_log_ideleClassNorm_injective <| funext <|
+    (isQuotientMap_toIdeleClass (𝓞 K) K).surjective.forall.2 fun p ↦ ?_
+  rw [← heckeExponentialPolynomial_apply, ← heckeExponentialPolynomial_apply, h]
+
 /-- A smooth function that is the pullback of a function `g` on the idele class group is finite
 under right translation exactly when `g` is. -/
 theorem isGFinite_rightTranslate_iff_of_eq_comp_toIdeleClass {f : smoothFunctions K K[T;T⁻¹]}
@@ -198,14 +206,10 @@ over a number field `K` are the finite sums `∑ χ, χ(x) P_χ(log |x|)` with H
 polynomials `P_χ`, and the polynomials are unique. -/
 def generalizedCharacterExpansion : (HeckeCharacter K →₀ ℂ[X]) ≃ₗ[ℂ] d.automorphicForms :=
   .ofBijective ((heckeExponentialPolynomial K).codRestrict _
-    d.heckeExponentialPolynomial_mem_automorphicForms) <| by
-    refine ⟨fun c c' h ↦ exponentialPolynomial_log_ideleClassNorm_injective <| funext fun a ↦ ?_,
+    d.heckeExponentialPolynomial_mem_automorphicForms)
+    ⟨(LinearMap.injective_codRestrict_iff _).2 heckeExponentialPolynomial_injective,
       fun f ↦ (exists_heckeExponentialPolynomial_eq f.property).imp fun _ h ↦ Subtype.ext <| by
         rw [LinearMap.codRestrict_apply, h]⟩
-    have h := congrArg Subtype.val h
-    rw [LinearMap.codRestrict_apply, LinearMap.codRestrict_apply] at h
-    obtain ⟨p, rfl⟩ := (isQuotientMap_toIdeleClass (𝓞 K) K).surjective a
-    rw [← heckeExponentialPolynomial_apply, ← heckeExponentialPolynomial_apply, h]
 
 @[simp]
 theorem coe_generalizedCharacterExpansion (c : HeckeCharacter K →₀ ℂ[X]) :

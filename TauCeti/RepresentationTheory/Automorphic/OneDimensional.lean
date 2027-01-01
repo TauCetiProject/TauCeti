@@ -280,15 +280,18 @@ theorem isGFinite_rightTranslate_of_isCenterFinite [IsTopologicalGroup G] [Finit
     (hfΓ : f ∈ leftInvariant I Γ) : (rightTranslate I G D).IsGFinite f := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   let r := (kFiniteFunctions I D j).incl
+  have hr (w : kFiniteFunctions I D j) : r.toLinearMap w = w.val := by
+    rw [LieModuleHom.coe_toLinearMap, LieSubmodule.incl_apply]
   obtain ⟨S, _, hvS, h𝔤, hKS⟩ := (kFiniteModule I D j).exists_finiteDimensional_lie_mem_ρ_mem
     (v := ⟨f, mem_kFiniteFunctions.2 hK⟩)
-    (UniversalEnvelopingAlgebra.IsCenterFinite.of_injective (f := r) hf Subtype.val_injective)
+    (.of_injective (f := r) (by rwa [LieSubmodule.incl_apply]) (LieSubmodule.injective_incl _))
   refine isGFinite_rightTranslate_of_mem_leftInvariant (S := S.map r.toLinearMap) hΓ
-    (rightTranslate_mem_of_derivedAction_mem hj ?_ ?_) ⟨_, hvS, rfl⟩ hfΓ
+    (rightTranslate_mem_of_derivedAction_mem hj ?_ ?_) ⟨_, hvS, hr _⟩ hfΓ
   · rintro X _ ⟨w, hw, rfl⟩
-    exact ⟨_, h𝔤 (1 ⊗ₜ X) w hw, (r.map_lie _ w).trans (lie_eq_derivedAction _ _)⟩
+    exact ⟨_, h𝔤 (1 ⊗ₜ X) w hw, by
+      rw [LieModuleHom.coe_toLinearMap, r.map_lie, lie_eq_derivedAction]⟩
   · rintro a _ ⟨w, hw, rfl⟩
-    exact ⟨_, hKS a w hw, coe_kFiniteModule_ρ_apply a w⟩
+    exact ⟨_, hKS a w hw, by rw [hr, hr, coe_kFiniteModule_ρ_apply]⟩
 
 section Realization
 

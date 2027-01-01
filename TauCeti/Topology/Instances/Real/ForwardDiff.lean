@@ -25,7 +25,7 @@ functions. The order `n` may depend on `h`, and the steps `h = 1 / m` with natur
 
 * `Continuous.eval_eq_of_polynomial_progressions`: a continuous function on `ℝ` with polynomial
   samples on arithmetic progressions is the polynomial of its values at the natural numbers.
-* `TauCeti.exists_forall_eq_eval_algebraMap_of_fwdDiff_iter_eq_zero`: a continuous function on `ℝ`
+* `Continuous.exists_forall_eq_eval_algebraMap_of_fwdDiff_iter_eq_zero`: a continuous function on `ℝ`
   that is annihilated by an iterated forward difference for every step `1 / m` is a polynomial.
 
 ## References
@@ -83,7 +83,7 @@ theorem Continuous.eval_eq_of_polynomial_progressions (hf : Continuous f)
 /-- **Fréchet's theorem.** Let `R` be a commutative Hausdorff topological `ℝ`-algebra. A continuous
 function `f : ℝ → R` such that for every natural number `m` some iterated forward difference of `f`
 with step `1 / m` vanishes is given by a polynomial with coefficients in `R`. -/
-theorem TauCeti.exists_forall_eq_eval_algebraMap_of_fwdDiff_iter_eq_zero (hf : Continuous f)
+theorem Continuous.exists_forall_eq_eval_algebraMap_of_fwdDiff_iter_eq_zero (hf : Continuous f)
     (h : ∀ m : ℕ, ∃ n, Δ_[(m : ℝ)⁻¹]^[n] f = 0) :
     ∃ p : R[X], ∀ t, f t = p.eval (algebraMap ℝ R t) := by
   -- Along each arithmetic progression `k ↦ a + k / m` the function `f` is given by a polynomial.
@@ -94,7 +94,7 @@ theorem TauCeti.exists_forall_eq_eval_algebraMap_of_fwdDiff_iter_eq_zero (hf : C
     obtain ⟨q, -, hq⟩ := exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero
       (f := fun k : ℕ ↦ f (a + k * (m : ℝ)⁻¹)) hu <| by
         funext k
-        have := congrFun (fwdDiff_iter_eq_zero_of_le hn n.le_succ) (a + k * (m : ℝ)⁻¹)
+        have := congrFun (TauCeti.fwdDiff_iter_eq_zero_of_le hn n.le_succ) (a + k * (m : ℝ)⁻¹)
         rw [fwdDiff_iter_eq_sum_shift] at this ⊢
         simpa [add_mul, add_assoc] using this
     exact ⟨q, fun k ↦ (hq k).symm⟩

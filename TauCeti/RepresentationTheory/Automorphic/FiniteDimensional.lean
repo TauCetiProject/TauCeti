@@ -178,6 +178,8 @@ theorem isGFinite_rightTranslate_of_mem_leftInvariant [IsMulCommutative D] {Γ :
     (ρ := (rightTranslate I G D).comp (MonoidHom.inl G D)) hS
   let Φ (t : D) : adelicSmoothFunctions I G D →ₗ[ℂ] G → ℂ :=
     LinearMap.funLeft ℂ ℂ (fun x : G ↦ (x, t)) ∘ₗ (adelicSmoothFunctions I G D).val.toLinearMap
+  have hΦ (t : D) (h : adelicSmoothFunctions I G D) (x : G) : Φ t h x = h.val (x, t) := by
+    simp [Φ, LinearMap.funLeft_apply]
   let T := leftInvariantLevel I Γ J.toSubgroup ⊓ ⨅ t, M.comap (Φ t)
   have hT (t : D) : ∀ h ∈ T, Φ t h ∈ M := fun h hh ↦ (Submodule.mem_iInf _).1 hh.2 t
   -- A left `Γ`-invariant function `h` of level `J` is determined by the functions `x ↦ h (x, r)`
@@ -194,15 +196,16 @@ theorem isGFinite_rightTranslate_of_mem_leftInvariant [IsMulCommutative D] {Γ :
       refine ⟨t, γ, hγ, u, hu, ?_⟩
       rw [mul_comm' γ.2, mul_assoc]
       exact (congrArg _ he).trans (mul_inv_cancel_left _ t)
-    · rw [slice_apply, slice_apply]
-      exact congrFun (congrArg Subtype.val (congrFun h0 q)) x
+    · have h0 := congrFun (congrArg Subtype.val (congrFun h0 q)) x
+      rw [LinearMap.pi_apply, LinearMap.coe_restrict_apply, hΦ] at h0
+      simpa using h0
   refine .of_forall_apply_mem (W := T) fun y ↦ ⟨?_, (Submodule.mem_iInf _).2 fun t ↦ ?_⟩
   · have h := rightTranslate_mem_leftInvariantLevel (mem_leftInvariantLevel_iff.2 ⟨hfΓ, hJ⟩) y
     rwa [Subgroup.Normal.conj_smul_eq_self] at h
   · have h := hM _ (hS y.1 f hf) (LinearMap.proj (1, t * y.2) ∘ₗ
       (adelicSmoothFunctions I G D).val.toLinearMap)
     refine Submodule.mem_comap.2 ((congrArg (· ∈ M) (funext fun x ↦ ?_)).mpr h)
-    simp [Φ, LinearMap.funLeft_apply, Representation.matrixCoefficient_apply]
+    simp [hΦ, Representation.matrixCoefficient_apply]
 
 /-- A function of finite level whose right translates by `G` span a finite-dimensional space is
 finite under the centre of the enveloping algebra. -/
@@ -226,7 +229,7 @@ theorem isCenterFinite_of_isGFinite_rightTranslate_comp_inl [CompleteSpace E]
     { W.toSubmodule with lie_mem := fun {X g} hg ↦ lie_eq_derivedAction X g ▸ h X g hg }
   -- `W'` has the same elements as `W`, so its coercion to a type is the same type.
   have : FiniteDimensional ℂ W' := inferInstanceAs (FiniteDimensional ℂ W.toSubmodule)
-  exact (UniversalEnvelopingAlgebra.IsCenterFinite.of_isNoetherian (m := (⟨f, hfW⟩ : W'))).map
-    W'.incl
+  simpa only [LieSubmodule.incl_apply] using
+    (UniversalEnvelopingAlgebra.IsCenterFinite.of_isNoetherian (m := (⟨f, hfW⟩ : W'))).map W'.incl
 
 end TauCeti.adelicSmoothFunctions
