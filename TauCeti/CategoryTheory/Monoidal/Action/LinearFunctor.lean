@@ -25,6 +25,8 @@ diagrams. This file develops the structure these functors form:
 * `Functor.LeftLinear.ofLaxLeftLinear`: a lax left-linear functor with invertible lineators is
   left-linear, and `Functor.RightLinear.ofLaxRightLinear` is the same statement for right
   actions;
+* `Functor.LeftLinear.ofIso`: a functor with coherent natural isomorphisms `F (c ⊙ₗ d) ≅ c ⊙ₗ F d`
+  is left-linear;
 * `NatTrans.IsLeftLinear`: a natural transformation between lax left-linear functors is
   left-linear (equivariant) when it commutes with the lineators. These are closed under
   identities, vertical and horizontal composition, whiskering and inverses (of isomorphisms and of
@@ -206,6 +208,40 @@ lemma ofOplaxLeftLinear_toOplaxLeftLinear (F : D ⥤ D') [inst : F.OplaxLeftLine
     [∀ (c : C) (d : D), IsIso (δₗ F c d)] :
     (ofOplaxLeftLinear (C := C) F).toOplaxLeftLinear = inst :=
   (rfl)
+
+/-- A functor `F` with isomorphisms `F (c ⊙ₗ d) ≅ c ⊙ₗ F d` is left-linear if these are natural and
+compatible with the associativity and unit isomorphisms of the actions. They are the oplax
+lineators, and their inverses are the lax ones. -/
+-- The body is exposed so that the lineators are the given isomorphisms by definition.
+@[expose, instance_reducible]
+def ofIso (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) ≅ c ⊙ₗ F.obj d)
+    (naturality_left : ∀ {c c' : C} (f : c ⟶ c') (d : D),
+      F.map (f ⊵ₗ d) ≫ (e c' d).hom = (e c d).hom ≫ f ⊵ₗ F.obj d)
+    (naturality_right : ∀ (c : C) {d d' : D} (f : d ⟶ d'),
+      F.map (c ⊴ₗ f) ≫ (e c d').hom = (e c d).hom ≫ c ⊴ₗ F.map f)
+    (associativity : ∀ (c c' : C) (d : D),
+      (e (c ⊗ c') d).hom ≫ (αₗ c c' (F.obj d)).hom =
+        F.map (αₗ c c' d).hom ≫ (e c (c' ⊙ₗ d)).hom ≫ c ⊴ₗ (e c' d).hom)
+    (unitality : ∀ d : D, (e (𝟙_ C) d).hom ≫ (λₗ (F.obj d)).hom = F.map (λₗ d).hom) :
+    F.LeftLinear C where
+  δₗ c d := (e c d).hom
+  δₗ_naturality_left := naturality_left
+  δₗ_naturality_right := naturality_right
+  δₗ_associativity := associativity
+  δₗ_unitality_inv d := by
+    rw [← cancel_mono (λₗ (F.obj d)).hom, Category.assoc, unitality, ← F.map_comp]
+    simp
+  μₗ c d := (e c d).inv
+  μₗ_naturality_left f d := by
+    rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, naturality_left]
+  μₗ_naturality_right c _ _ f := by
+    rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, naturality_right]
+  μₗ_associativity c c' d := by
+    rw [Iso.inv_comp_eq, reassoc_of% (associativity c c' d)]
+    simp [← actionHomRight_comp_assoc]
+  μₗ_unitality d := by rw [Iso.eq_inv_comp, unitality]
+  μₗ_comp_δₗ c d := (e c d).inv_hom_id
+  δₗ_comp_μₗ c d := (e c d).hom_inv_id
 
 section comp
 

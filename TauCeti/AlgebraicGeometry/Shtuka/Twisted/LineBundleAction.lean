@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Shtuka.Twisted.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.LineBundleAction
-public import TauCeti.CategoryTheory.Monoidal.Action.IsoInserter
+public import TauCeti.CategoryTheory.Monoidal.Action.Inserter
 
 /-!
 # Line bundles act on twisted shtukas
@@ -30,8 +30,9 @@ this is an action of the monoidal category of line bundles on `X`.
 * `FrobeniusDivisors.frobeniusTwistLeftLinear`: the Frobenius twist of Iwahori bundles on `S × X` is
   left-linear for the action of line bundles on `X`;
 * the instance `MonoidalLeftAction (InvertibleSheaf X) (TwistedShtuka 𝔇 c n x μ δ)`;
-* `TwistedShtuka.actionObj_chain`, `TwistedShtuka.actionObj_frobeniusIso_hom_hom_app`: the chain and
-  the Frobenius isomorphism of `L ⊙ₗ E`;
+* `TwistedShtuka.actionObj_chain`, `TwistedShtuka.actionObj_frobeniusIso_hom_hom_app` and
+  `TwistedShtuka.actionObj_frobeniusIso_inv_hom_app`: the chain and the Frobenius isomorphism of
+  `L ⊙ₗ E`;
 * `TwistedShtuka.actionAssocIso_hom_hom_hom`, `TwistedShtuka.actionUnitIso_hom_hom_hom` and their
   inverse forms: the structure isomorphisms of the action.
 
@@ -130,7 +131,7 @@ local instance (v : σ →₀ ℤ) :
 pullback of the line bundle to `S × X`. The Frobenius isomorphism of `L ⊙ₗ E` is that of `E`,
 tensored with `L`, by the comparison of the pullback of `L` with its Frobenius twist. -/
 instance : MonoidalLeftAction (InvertibleSheaf X) (TwistedShtuka 𝔇 c n x μ δ) :=
-  Inserter.IsoInserter.monoidalLeftAction
+  ObjectProperty.fullSubcategoryMonoidalLeftAction _
 
 variable (L : InvertibleSheaf X) (E : TwistedShtuka 𝔇 c n x μ δ)
 
@@ -170,7 +171,7 @@ theorem actionAssocIso_hom_hom_hom (M : InvertibleSheaf X) :
       Functor.OplaxMonoidal.δ (InvertibleSheaf.pullback (pullback.snd S.hom f)) L M ⊵ₗ E.chain ≫
         (αₗ ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L)
           ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj M) E.chain).hom :=
-  (Inserter.IsoInserter.actionAssocIso_hom_hom_hom L M E).trans
+  congr(($(Inserter.monoidalLeftActionStruct_actionAssocIso L M E.obj)).hom.hom).trans
     (Functor.restrictMonoidalLeftAction_actionAssocIso_hom _ L M E.chain)
 
 /-- The inverse of the associativity isomorphism of the action, on the underlying chains. -/
@@ -179,7 +180,7 @@ theorem actionAssocIso_inv_hom_hom (M : InvertibleSheaf X) :
       (αₗ ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L)
           ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj M) E.chain).inv ≫
         Functor.LaxMonoidal.μ (InvertibleSheaf.pullback (pullback.snd S.hom f)) L M ⊵ₗ E.chain :=
-  (Inserter.IsoInserter.actionAssocIso_inv_hom_hom L M E).trans
+  congr(($(Inserter.monoidalLeftActionStruct_actionAssocIso L M E.obj)).inv.hom).trans
     (Functor.restrictMonoidalLeftAction_actionAssocIso_inv _ L M E.chain)
 
 /-- The unit isomorphism of the action, on the underlying chains. -/
@@ -187,7 +188,7 @@ theorem actionUnitIso_hom_hom_hom :
     (λₗ[InvertibleSheaf X] E).hom.hom.hom =
       Functor.OplaxMonoidal.η (InvertibleSheaf.pullback (pullback.snd S.hom f)) ⊵ₗ E.chain ≫
         (λₗ E.chain).hom :=
-  (Inserter.IsoInserter.actionUnitIso_hom_hom_hom E).trans
+  congr(($(Inserter.monoidalLeftActionStruct_actionUnitIso E.obj)).hom.hom).trans
     (Functor.restrictMonoidalLeftAction_actionUnitIso_hom _ E.chain)
 
 /-- The inverse of the unit isomorphism of the action, on the underlying chains. -/
@@ -195,7 +196,7 @@ theorem actionUnitIso_inv_hom_hom :
     (λₗ[InvertibleSheaf X] E).inv.hom.hom =
       (λₗ E.chain).inv ≫
         Functor.LaxMonoidal.ε (InvertibleSheaf.pullback (pullback.snd S.hom f)) ⊵ₗ E.chain :=
-  (Inserter.IsoInserter.actionUnitIso_inv_hom_hom E).trans
+  congr(($(Inserter.monoidalLeftActionStruct_actionUnitIso E.obj)).inv.hom).trans
     (Functor.restrictMonoidalLeftAction_actionUnitIso_inv _ E.chain)
 
 /-- For the first bundle `E₀` of a chain, the members of the comparison
@@ -236,7 +237,8 @@ theorem actionObj_frobeniusIso_hom_hom_app (d : σ →₀ ℤ) :
           ((E.bundle 0).obj.obj ((d + δ).mapDomain 𝔇.index))).hom ≫
         ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L).obj ◁
           E.frobeniusIso.hom.hom.app d := by
-  have h := (frobeniusIso_hom (L ⊙ₗ E)).trans (Inserter.IsoInserter.actionObj_obj_hom L E)
+  have h := (frobeniusIso_hom (L ⊙ₗ E)).trans 
+      (Inserter.monoidalLeftActionStruct_actionObj_hom L E.obj)
   rw [Functor.restrictLeftLinear_μₗ, ← frobeniusIso_hom E] at h
   replace h := congr(($h).hom.app d)
   have h₁ := bundleFunctorCompFrobeniusTwist_δₗ_hom_app (δ := δ) L E.chain d
@@ -245,6 +247,24 @@ theorem actionObj_frobeniusIso_hom_hom_app (d : σ →₀ ℤ) :
   -- The members of `L ⊴ₗ φ` are `p^* L ◁ φ(d)`, by definition.
   exact h.trans ((congr($h₁ ≫ (L ⊴ₗ E.frobeniusIso.hom).hom.app d ≫ $h₂)).trans
     (congrArg (_ ≫ ·) (Category.comp_id _)))
+
+/-- The members of the inverse of the Frobenius isomorphism of `L ⊙ₗ E`. -/
+@[simp]
+theorem actionObj_frobeniusIso_inv_hom_app (d : σ →₀ ℤ) :
+    (L ⊙ₗ E).frobeniusIso.inv.hom.app d =
+      ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L).obj ◁
+          E.frobeniusIso.inv.hom.app d ≫
+        (InvertibleSheaf.pullbackTensorModulesIsoOfEq
+          (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha) L
+            ((E.bundle 0).obj.obj ((d + δ).mapDomain 𝔇.index))).inv :=
+  let G := ObjectProperty.ι (IsIwahoriChain 𝔇.divisor n) ⋙ (CategoryTheory.evaluation _ _).obj d
+  -- The morphisms underlying `G.mapIso e` are `e.hom.hom.app d` and `e.inv.hom.app d`, by
+  -- definition.
+  (Iso.inv_eq_inv (G.mapIso (L ⊙ₗ E).frobeniusIso)
+    (InvertibleSheaf.pullbackTensorModulesIsoOfEq
+        (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha) L
+          ((E.bundle 0).obj.obj ((d + δ).mapDomain 𝔇.index)) ≪≫
+      whiskerLeftIso _ (G.mapIso E.frobeniusIso))).mpr (actionObj_frobeniusIso_hom_hom_app L E d)
 
 end TwistedShtuka
 

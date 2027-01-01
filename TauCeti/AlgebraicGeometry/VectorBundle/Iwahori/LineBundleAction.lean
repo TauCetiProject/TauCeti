@@ -140,11 +140,12 @@ namespace IwahoriHeckeChain
 
 variable (C : IwahoriHeckeChain D n U c γ μ)
 
-/-! The following lemmas give the modules underlying the structure isomorphisms of the action on
-chains, for the coherence axioms of left-linear functors on chains. The structure isomorphisms of
-the pointwise action and of its restriction to a full subcategory are those of the action on
-`ModificationChain n U` at every `d`, by definition. The lemmas are not `simp` lemmas, because
-`simp` proves them from the general lemmas on these actions. -/
+/-! The following lemmas compute the structure isomorphisms of the action on chains on the
+underlying modules. They are needed to check that a functor on chains which is not built from
+left-linear functors, such as pullback along a base change, is left-linear. The structure
+isomorphisms of the pointwise action and of its restriction to a full subcategory are those of the
+action on `ModificationChain n U` at every `d`, by definition. The lemmas are not `simp` lemmas,
+because `simp` proves them from the general lemmas on these actions. -/
 
 /-- The associativity isomorphism of the action is the associator on every member of every
 bundle. -/
@@ -191,7 +192,7 @@ private theorem bundleFunctorToModules_μₗ (j : Fin (m + 1)) (L : InvertibleSh
     μₗ (ModificationChain.bundleFunctor n U j ⋙ FixedRank.toFiniteLocallyFree X n ⋙
       (Scheme.Modules.isFiniteLocallyFree X).ι) L C = 𝟙 _ := by
   simp only [Functor.LaxLeftLinear.comp_μₗ, ModificationChain.bundleFunctor_μₗ,
-    CategoryTheory.Functor.map_id, ObjectProperty.ι_μₗ, FiniteLocallyFreeSheaf.ι_μₗ]
+    CategoryTheory.Functor.map_id, ObjectProperty.ι_μₗ]
   -- The identities are those of `L ⊗ E_j`, written in different ways that agree by definition.
   exact (Category.comp_id _).trans (Category.comp_id _)
 
@@ -200,7 +201,7 @@ private theorem bundleFunctorToModules_δₗ (j : Fin (m + 1)) (L : InvertibleSh
     δₗ (ModificationChain.bundleFunctor n U j ⋙ FixedRank.toFiniteLocallyFree X n ⋙
       (Scheme.Modules.isFiniteLocallyFree X).ι) L C = 𝟙 _ := by
   simp only [Functor.OplaxLeftLinear.comp_δₗ, ModificationChain.bundleFunctor_δₗ,
-    CategoryTheory.Functor.map_id, ObjectProperty.ι_δₗ, FiniteLocallyFreeSheaf.ι_δₗ]
+    CategoryTheory.Functor.map_id, ObjectProperty.ι_δₗ]
   -- As for `bundleFunctorToModules_μₗ`.
   exact (Category.id_comp _).trans (Category.id_comp _)
 

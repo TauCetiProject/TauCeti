@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.LineBundle.InvertibleObject
 public import TauCeti.AlgebraicGeometry.Shtuka.Twisted.LineBundleAction
 public import TauCeti.CategoryTheory.Monoidal.Action.ActionCategory.Basic
-import TauCeti.AlgebraicGeometry.LineBundle.InvertibleObject
 
 /-!
 # The quotient of twisted shtukas by line bundles

@@ -170,21 +170,13 @@ with identity lineators. -/
 -- `bundleFunctor_μₗ` and `bundleFunctor_δₗ` describe the lineators.
 @[no_expose]
 instance bundleFunctorLeftLinear (j : Fin (k + 1)) :
-    (bundleFunctor n U j).LeftLinear (InvertibleSheaf X) where
-  μₗ L C := 𝟙 (L ⊙ₗ C.bundle j)
-  δₗ L C := 𝟙 (L ⊙ₗ C.bundle j)
-  μₗ_comp_δₗ _ _ := Category.id_comp _
-  δₗ_comp_μₗ _ _ := Category.id_comp _
-  μₗ_naturality_left _ _ := (Category.comp_id _).trans (Category.id_comp _).symm
-  μₗ_naturality_right _ _ _ _ := (Category.comp_id _).trans (Category.id_comp _).symm
-  μₗ_associativity L M C := Category.comp_eq_comp_comp_of_eq_id rfl
-    (actionHomRight_id L (M ⊙ₗ C.bundle j)) rfl rfl
-  μₗ_unitality _ := (Category.id_comp _).symm
-  δₗ_naturality_left _ _ := (Category.comp_id _).trans (Category.id_comp _).symm
-  δₗ_naturality_right _ _ _ _ := (Category.comp_id _).trans (Category.id_comp _).symm
-  δₗ_associativity L M C := Category.comp_eq_comp_comp_of_eq_id rfl rfl
-    (actionHomRight_id L (M ⊙ₗ C.bundle j)) rfl
-  δₗ_unitality_inv _ := (Category.comp_id _).symm
+    (bundleFunctor n U j).LeftLinear (InvertibleSheaf X) :=
+  .ofIso _ (fun L C ↦ Iso.refl (L ⊙ₗ C.bundle j))
+    (fun _ _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm)
+    (fun _ _ _ _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm)
+    (fun L M C ↦ Category.comp_eq_comp_comp_of_eq_id rfl rfl
+      (actionHomRight_id L (M ⊙ₗ C.bundle j)) rfl)
+    fun _ ↦ Category.id_comp _
 
 /-- The lineator `μₗ` of `bundleFunctor` is the identity. -/
 @[simp]
@@ -427,7 +419,8 @@ lemma pullbackActionIsoOfCommSq_tensor (L M : InvertibleSheaf X) (C : Modificati
       (congrArg₂ (· ≫ ·) (actionHomLeft_app _ _ j) (actionAssocIso_hom_app _ _ _ j)))).trans <|
         h'.trans (congrArg₂ (· ≫ ·) (congrArg (FiniteLocallyFreeSheaf.pullback g).map
           (congrArg₂ (· ≫ ·) (actionHomLeft_app _ C j) (actionAssocIso_hom_app _ _ C j)))
-            (congrArg₂ (· ≫ ·) (e L _) (congrArg (_ ◁ ·) (e M C)))).symm
+            (congrArg₂ (· ≫ ·) (e L _)
+              ((actionHomRight_app _ _ j).trans (congrArg (_ ◁ ·) (e M C))))).symm
 
 /-- The comparison `pullbackActionIsoOfCommSq` is compatible with the action of the trivial line
 bundle. -/
