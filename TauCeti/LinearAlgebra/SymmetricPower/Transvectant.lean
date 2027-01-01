@@ -61,8 +61,9 @@ coefficients through this map, applied to a coefficient and its index, a binary 
 * `SymmetricPower.secondTransvectant_mapₛₗ`, `SymmetricPower.normalizedTransvectant_mapₛₗ`:
   naturality for semilinear maps, including extension of scalars. For the normalized transvectant
   `2 d (d + 1)` must be a unit in the source ring.
-* `SymmetricPower.secondTransvectant_map_self`, `SymmetricPower.normalizedTransvectant_map_self`:
-  the twist by `(det f)²` on a free module of rank two.
+* `SymmetricPower.secondTransvectant_map_eq_det_sq_smul`,
+  `SymmetricPower.normalizedTransvectant_map_eq_det_sq_smul`: the twist by `(det f)²` on a
+  free module of rank two.
 * `SymmetricPower.secondTransvectant_highestWeightVector`,
   `SymmetricPower.normalizedTransvectant_highestWeightVector`: the values on the highest-weight
   vector.
@@ -252,8 +253,8 @@ theorem secondTransvectant_map {N : Type*} [AddCommGroup N] [Module R N] (f : M 
 
 /-- **The determinant square**: on a free module of rank two, the second transvectant intertwines
 the action of an endomorphism `f` with its action on `Symⁿ⁺ᵐ M` twisted by `(det f)²`. -/
-theorem secondTransvectant_map_self (hM : Nonempty (Module.Basis (Fin 2) R M)) (f : M →ₗ[R] M)
-    (z : Sym[R]^(n + 2)M ⊗[R] Sym[R]^(m + 2)M) :
+theorem secondTransvectant_map_eq_det_sq_smul (hM : Nonempty (Module.Basis (Fin 2) R M))
+    (f : M →ₗ[R] M) (z : Sym[R]^(n + 2)M ⊗[R] Sym[R]^(m + 2)M) :
     secondTransvectant R M n m (TensorProduct.map (map f) (map f) z) =
       LinearMap.det f ^ 2 • (map f).rTensor _ (secondTransvectant R M n m z) := by
   rw [secondTransvectant_map, hM.some.map_exteriorPower_top_eq_det_smul]
@@ -485,12 +486,12 @@ theorem normalizedTransvectant_map {N : Type*} [AddCommGroup N] [Module R N] (f 
 /-- **The determinant square**: on a free module of rank two, the normalized transvectant
 intertwines the action of an endomorphism `f` on `Symᵈ M ⊗ Sym² M` with its action on `Symᵈ⁻² M`
 twisted by `(det f)²`. In particular it is equivariant for `GL₂`. -/
-theorem normalizedTransvectant_map_self (hM : Nonempty (Module.Basis (Fin 2) R M)) (f : M →ₗ[R] M)
-    (z : Sym[R]^(n + 2)M ⊗[R] Sym[R]^2M) :
+theorem normalizedTransvectant_map_eq_det_sq_smul (hM : Nonempty (Module.Basis (Fin 2) R M))
+    (f : M →ₗ[R] M) (z : Sym[R]^(n + 2)M ⊗[R] Sym[R]^2M) :
     normalizedTransvectant R M n (TensorProduct.map (map f) (map f) z) =
       LinearMap.det f ^ 2 • (map f).rTensor _ (normalizedTransvectant R M n z) := by
   rw [normalizedTransvectant_apply, normalizedTransvectant_apply, map_smul, smul_comm]
-  exact congrArg _ (secondTransvectant_map_self hM f z)
+  exact congrArg _ (secondTransvectant_map_eq_det_sq_smul hM f z)
 
 /-- The normalized transvectant of `uᵈ ⊗ w²` is `(d - 1) / (d + 1)` times `uᵈ⁻² ⊗ (u ∧ w)²`, here
 for `d = n + 2` and without the denominator. It is `1 / 3` times `(u ∧ w)²` for `d = 2`. -/

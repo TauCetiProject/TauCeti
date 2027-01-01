@@ -162,7 +162,7 @@ noncomputable def map (f : M →ₗ[R] N) : Sym[R] ι M →ₗ[R] Sym[R] ι N :=
 
 /-- For a linear map, the induced semilinear map is `SymmetricPower.map`. -/
 @[simp]
-theorem mapₛₗ_linearMap (f : M →ₗ[R] N) : mapₛₗ (ι := ι) f = map f :=
+theorem mapₛₗ_eq_map (f : M →ₗ[R] N) : mapₛₗ (ι := ι) f = map f :=
   (rfl)
 
 /-- The map on symmetric powers commutes with the quotient map from the tensor power. -/

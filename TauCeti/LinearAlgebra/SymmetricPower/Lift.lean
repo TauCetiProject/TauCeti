@@ -156,7 +156,7 @@ theorem mapₛₗ_consMul {R' M' : Type*} [CommSemiring R'] [AddCommMonoid M'] [
 theorem map_consMul {N : Type w} [AddCommMonoid N] [Module R N] (g : M →ₗ[R] N) (k : ℕ)
     (m : M) (x : Sym[R]^k M) :
     map g (consMul R M k m x) = consMul R N k (g m) (map g x) := by
-  simpa only [mapₛₗ_linearMap] using mapₛₗ_consMul g k m x
+  simpa only [mapₛₗ_eq_map] using mapₛₗ_consMul g k m x
 
 end ConsMul
 

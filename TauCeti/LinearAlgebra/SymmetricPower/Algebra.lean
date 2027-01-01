@@ -96,7 +96,7 @@ variable {R M} in
 theorem toSymmetricAlgebra_map {N : Type w} [AddCommMonoid N] [Module R N] (n : ℕ)
     (f : M →ₗ[R] N) (x : Sym[R]^n M) :
     toSymmetricAlgebra R N n (map f x) = SymmetricAlgebra.map R f (toSymmetricAlgebra R M n x) := by
-  simpa only [mapₛₗ_linearMap, SymmetricAlgebra.mapₛₗ_eq_map, RingHom.coe_coe] using
+  simpa only [mapₛₗ_eq_map, SymmetricAlgebra.mapₛₗ_eq_map, RingHom.coe_coe] using
     toSymmetricAlgebra_mapₛₗ n f x
 
 /-- Multiplication preserves the degree of a symmetric tensor. -/

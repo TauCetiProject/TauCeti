@@ -92,7 +92,7 @@ theorem mapₛₗ_mul {R' M' : Type*} [CommSemiring R'] [AddCommMonoid M'] [Modu
 @[simp]
 theorem map_mul (f : M →ₗ[R] N) (x : Sym[R]^a M) (y : Sym[R]^b M) :
     map f (mul R M a b (x ⊗ₜ y)) = mul R N a b (map f x ⊗ₜ map f y) := by
-  simpa only [mapₛₗ_linearMap] using mapₛₗ_mul f x y
+  simpa only [mapₛₗ_eq_map] using mapₛₗ_mul f x y
 
 /-- Pairing two concatenations slotwise gives the product of the two block pairings. -/
 theorem tmulTensorPower_mulEquiv_tmul_mulEquiv
