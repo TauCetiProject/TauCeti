@@ -38,9 +38,20 @@ If `f` and `g` are lower semicontinuous on a compact set `K`, with `f ≥ 0` on 
 the zeros of `f` in `K`, then `t f + g` is positive on `K` for every sufficiently large `t`
 (`IsCompact.eventually_forall_mul_add_pos`).
 
+If a function with values in a linear order is lower semicontinuous at `x`, then `f x ≤ f y` for
+every `y` which specializes to `x` (`LowerSemicontinuousAt.le_of_specializes`). Hence a lower
+semicontinuous function takes the same value at inseparable points
+(`LowerSemicontinuous.eq_of_inseparable`), so it descends to the separation quotient, and
+the induced function is lower semicontinuous (`LowerSemicontinuous.separationQuotient_lift`).
+
 An upper semicontinuous extended-real function that never takes the value `⊤` on a compact set is
 bounded above there by a real number (`UpperSemicontinuousOn.exists_forall_le_coe`), since it
-attains its supremum.
+attains its supremum. On a compact space, an upper semicontinuous function into a
+nonempty linear order has range bounded above (`UpperSemicontinuous.bddAbove_range`).
+
+If `f` is upper semicontinuous at `x` and the sets `s i` shrink to `x`, eventually containing it,
+then the suprema of `f` over the `s i` tend to `f x`
+(`UpperSemicontinuousAt.tendsto_ciSup_of_tendsto_smallSets`).
 -/
 
 public section
@@ -55,6 +66,30 @@ theorem UpperSemicontinuous.isOpen_lt {X β : Type*} [TopologicalSpace X] [Linea
   refine isOpen_iff_eventually.2 fun x hx ↦ ?_
   obtain ⟨a, ha, b, hb, hlt⟩ := (Set.mem_ofPred.1 hx).exists_disjoint_Iio_Ioi
   filter_upwards [hf x a ha, hg x b hb] with y hy hy' using hlt _ hy _ hy'
+
+/-- If `y` specializes to `x`, so that `y` lies in every neighbourhood of `x`, then a function with
+values in a linear order which is lower semicontinuous at `x` satisfies `f x ≤ f y`. -/
+theorem LowerSemicontinuousAt.le_of_specializes {X β : Type*} [TopologicalSpace X] [LinearOrder β]
+    {f : X → β} {x y : X} (hf : LowerSemicontinuousAt f x) (h : y ⤳ x) : f x ≤ f y :=
+  le_of_forall_lt fun c hc ↦
+    Filter.eventually_pure.1 ((hf c hc).filter_mono (specializes_iff_pure.1 h))
+
+/-- A lower semicontinuous function with values in a linear order takes the same value at
+inseparable points. -/
+theorem LowerSemicontinuous.eq_of_inseparable {X β : Type*} [TopologicalSpace X] [LinearOrder β]
+    {f : X → β} (hf : LowerSemicontinuous f) {x y : X} (h : Inseparable x y) : f x = f y :=
+  ((hf.lowerSemicontinuousAt x).le_of_specializes h.specializes').antisymm
+    ((hf.lowerSemicontinuousAt y).le_of_specializes h.specializes)
+
+/-- The function induced on the separation quotient by a lower semicontinuous function with values
+in a linear order is lower semicontinuous. -/
+theorem LowerSemicontinuous.separationQuotient_lift {X β : Type*} [TopologicalSpace X]
+    [LinearOrder β] {f : X → β} (hf : LowerSemicontinuous f) :
+    LowerSemicontinuous (SeparationQuotient.lift f fun _ _ ↦ hf.eq_of_inseparable) :=
+  lowerSemicontinuous_iff_isOpen_preimage.2 fun a ↦
+    SeparationQuotient.isQuotientMap_mk.isOpen_preimage.1 <| by
+      rw [← Set.preimage_comp, SeparationQuotient.lift_comp_mk]
+      exact hf.isOpen_preimage a
 
 /-- A function lower semicontinuous on a closed set becomes lower semicontinuous everywhere when
 it is redefined to be `⊤` off that set. -/
@@ -168,6 +203,12 @@ namespace UpperSemicontinuous
 
 variable {X : Type*} [TopologicalSpace X] {u v : X → ℕ}
 
+/-- An upper semicontinuous function on a compact space has range bounded above. -/
+theorem bddAbove_range [CompactSpace X] {β : Type*} [LinearOrder β] [Nonempty β]
+    {f : X → β} (hf : UpperSemicontinuous f) : BddAbove (Set.range f) := by
+  rw [← Set.image_univ]
+  exact (hf.upperSemicontinuousOn Set.univ).bddAbove_of_isCompact isCompact_univ
+
 /-- If two upper semicontinuous functions with values in `ℕ` have a locally constant sum, then the
 first is locally constant. -/
 theorem isLocallyConstant_of_isLocallyConstant_add (hu : UpperSemicontinuous u)
@@ -189,3 +230,43 @@ theorem UpperSemicontinuousOn.exists_forall_le_coe {X : Type*} [TopologicalSpace
   · exact ⟨0, fun x hx ↦ absurd hx (Set.notMem_empty x)⟩
   obtain ⟨x₀, hx₀K, hx₀⟩ := hu.exists_isMaxOn hne hK
   exact ⟨(u x₀).toReal, fun x hx ↦ (hx₀ hx).trans (EReal.le_coe_toReal (htop x₀ hx₀K))⟩
+
+namespace UpperSemicontinuousAt
+
+open Filter
+
+variable {X β ι : Type*} [TopologicalSpace X] [ConditionallyCompleteLinearOrder β]
+  [TopologicalSpace β] [OrderTopology β]
+
+/-- **Suprema over shrinking sets.** Let `f` be upper semicontinuous at `x`, and let the sets
+`s i` shrink to `x` along `l`: eventually inside every neighbourhood of `x`, and eventually
+containing `x`. Then the suprema of `f` over the `s i` tend to `f x`. The supremum is the
+conditionally complete one over the subtype `s i`; its junk value for a set on which `f` is
+unbounded above does not occur eventually. -/
+theorem tendsto_ciSup_of_tendsto_smallSets {f : X → β} {x : X} (hf : UpperSemicontinuousAt f x)
+    {l : Filter ι} {s : ι → Set X} (hs : Tendsto s l (𝓝 x).smallSets)
+    (hx : ∀ᶠ i in l, x ∈ s i) : Tendsto (fun i ↦ ⨆ y : s i, f y) l (𝓝 (f x)) := by
+  have hlt (b : β) (hb : f x < b) : ∀ᶠ i in l, ∀ y ∈ s i, f y < b :=
+    tendsto_smallSets_iff.1 hs _ (hf b hb)
+  have hbdd : ∀ᶠ i in l, BddAbove (Set.range fun y : s i ↦ f y) := by
+    by_cases htop : ∃ b, f x < b
+    · obtain ⟨b, hb⟩ := htop
+      filter_upwards [hlt b hb] with i hi
+      exact ⟨b, by rintro _ ⟨y, rfl⟩; exact (hi y y.property).le⟩
+    · push Not at htop
+      exact Eventually.of_forall fun i ↦ ⟨f x, by rintro _ ⟨y, rfl⟩; exact htop _⟩
+  refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩
+  · filter_upwards [hbdd, hx] with i hi hxi
+    exact hb.trans_le (le_ciSup (f := fun y : s i ↦ f y) hi ⟨x, hxi⟩)
+  -- Above `f x`, either some `c` lies strictly between, or `f y < b` already forces `f y ≤ f x`.
+  by_cases hc : ∃ c, f x < c ∧ c < b
+  · obtain ⟨c, hxc, hcb⟩ := hc
+    filter_upwards [hlt c hxc, hx] with i hi hxi
+    have : Nonempty (s i) := ⟨⟨x, hxi⟩⟩
+    exact (ciSup_le (f := fun y : s i ↦ f y) fun y ↦ (hi y y.property).le).trans_lt hcb
+  · filter_upwards [hlt b hb, hx] with i hi hxi
+    have : Nonempty (s i) := ⟨⟨x, hxi⟩⟩
+    exact (ciSup_le (f := fun y : s i ↦ f y) fun y ↦
+      not_lt.1 fun h ↦ hc ⟨f y, h, hi y y.property⟩).trans_lt hb
+
+end UpperSemicontinuousAt

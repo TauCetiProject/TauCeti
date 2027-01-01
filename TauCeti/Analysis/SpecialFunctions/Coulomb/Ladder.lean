@@ -124,9 +124,9 @@ private theorem isLadder_of_hasDerivAt (ℓ : ℕ) {u v : ℂ → ℂ} {u' v' p 
     field_simp
     linear_combination (η : ℂ) * ρ * I_sq
   have hzs : -2 * (ρ : ℂ) * I ∈ slitPlane := by simp [mem_slitPlane_iff, hρ]
-  have hf := hasDerivAt_exp_mul_cpow_mul (p := ((ℓ + 1 : ℕ) : ℂ)) hu hzs
-  have hg := hasDerivAt_exp_mul_cpow_mul (p := ((ℓ + 1 + 1 : ℕ) : ℂ)) hv hzs
-  simp only [cpow_natCast, ← neg_div, mul_comm (cexp _)] at hf hg
+  have hf := hasDerivAt_exp_mul_cpow_mul (-1) (p := ((ℓ + 1 : ℕ) : ℂ)) hu hzs
+  have hg := hasDerivAt_exp_mul_cpow_mul (-1) (p := ((ℓ + 1 + 1 : ℕ) : ℂ)) hv hzs
+  simp only [cpow_natCast, neg_one_mul, mul_comm (cexp _)] at hf hg
   have hf := (hf.comp ρ hlin).const_mul k
   have hg := (hg.comp ρ hlin).const_mul k'
   rw [IsLadder, hs]

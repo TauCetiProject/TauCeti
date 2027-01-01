@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Domain
+public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Overlap
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Reduced
 
 /-!
@@ -19,11 +19,15 @@ Checks of the conventions in `TauCeti.RealSiegel.IsReduced` and
   zero form and the form `-1` are not `2`-reduced, so scalar invariance needs a positive scalar.
 * The matrix `(√y, x / √y; 0, 1 / √y)`, which takes `i` to `x + iy` in the upper half plane, lies in
   `Σ₂(u, t)` exactly when `|x| ≤ u` and `t ≤ y`.
+* The hypotheses in the finiteness of overlaps
+  (`TauCeti.RealSiegel.finite_setOf_smul_standardDomain_inter_nonempty`) cannot be dropped: neither
+  `0 < t`, nor the bound on the denominator of `γ`, nor the one for `γ⁻¹`.
 -/
 
 public section
 
 open Matrix TauCeti.RealSiegel
+open scoped Pointwise
 
 namespace TauCeti.RealSiegelExample
 
@@ -59,5 +63,66 @@ theorem mem_standardDomain_two_iff {u t x y : ℝ} {g : GL (Fin 2) ℝ}
   rw [mem_standardDomain_iff_of_eq hv ha (one_mem _)
     (by rw [hg]; ext i j; fin_cases i <;> fin_cases j <;> simp [vecMul_diagonal, div_eq_mul_inv])]
   simp [Fin.forall_fin_two, Fin.covBy_iff, Nat.covBy_iff_add_one_eq, Real.mul_self_sqrt hy.le]
+
+/-- **The bound `t > 0` is needed for the Siegel property.** The Siegel domain `Σ₂(1 / 2, 0)` meets
+infinitely many of its translates by `GL₂(ℤ)`: the matrices `(0, -1; 1, N)` take `i` to points
+`x + iy` with `|x| ≤ 1 / 2`, and `y` tends to zero. -/
+theorem infinite_setOf_int_smul_standardDomain_zero_inter_nonempty :
+    {γ : GL (Fin 2) ℤ | (GeneralLinearGroup.map (Int.castRingHom ℝ) γ • standardDomain 2 (1 / 2) 0 ∩
+      standardDomain 2 (1 / 2) 0).Nonempty}.Infinite := by
+  let γ (N : ℕ) : GL (Fin 2) ℤ := GeneralLinearGroup.mk'' !![0, -1; 1, (N : ℤ)] (by simp)
+  have hγ : Function.Injective γ := fun M N h ↦ by
+    simpa [γ] using (GeneralLinearGroup.ext_iff _ _).1 h 1 1
+  refine Set.infinite_of_injective_forall_mem hγ fun N ↦ ?_
+  refine ⟨GeneralLinearGroup.map (Int.castRingHom ℝ) (γ N),
+    Set.mem_smul_set.2 ⟨1, one_mem_standardDomain (by norm_num) zero_le_one, mul_one _⟩, ?_⟩
+  have hr : 0 < √((N : ℝ) ^ 2 + 1) := Real.sqrt_pos.2 (by positivity)
+  have hr2 : √((N : ℝ) ^ 2 + 1) ^ 2 = N ^ 2 + 1 := Real.sq_sqrt (by positivity)
+  set r := √((N : ℝ) ^ 2 + 1)
+  refine mem_standardDomain_iff.2 ⟨!![1, -N / (N ^ 2 + 1); 0, 1], ![r⁻¹, r],
+    !![N / r, -1 / r; 1 / r, N / r], ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simp [isUpperUnitriangular_iff, Fin.forall_fin_two]
+  · simp [Fin.forall_fin_two, hr]
+  · rw [mem_orthogonalGroup_iff]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> field_simp <;>
+      linarith
+  · have : |(-N : ℝ) / (N ^ 2 + 1)| ≤ 2⁻¹ := by
+      rw [abs_div, abs_neg, Nat.abs_cast, abs_of_pos (by positivity), div_le_iff₀ (by positivity)]
+      nlinarith [sq_nonneg ((N : ℝ) - 1)]
+    simpa [Fin.forall_fin_two] using this
+  · have ha (i : Fin 2) : 0 ≤ ![r⁻¹, r] i := by fin_cases i <;> simp [hr.le]
+    exact fun i j _ ↦ div_nonneg (ha i) (ha j)
+  · ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [γ, Matrix.mul_apply, Fin.sum_univ_two, vecMul_diagonal, ← hr2] <;>
+        field_simp <;> linarith
+
+/-- **A bound on the denominator of `γ⁻¹` is needed for the finiteness of overlaps.** Every scalar
+`γ` in `GL₁(ℚ)` maps the Siegel domain to itself, and infinitely many of them are integral. -/
+theorem infinite_setOf_den_le_one_and_smul_standardDomain_inter_nonempty (u t : ℝ) :
+    {γ : GL (Fin 1) ℚ | (γ : Matrix (Fin 1) (Fin 1) ℚ).den ≤ 1 ∧
+      (GeneralLinearGroup.map (Rat.castHom ℝ) γ • standardDomain 1 u t ∩
+        standardDomain 1 u t).Nonempty}.Infinite := by
+  let γ (N : ℕ) : GL (Fin 1) ℚ :=
+    GeneralLinearGroup.scalar (Fin 1) (Units.mk0 ((N : ℚ) + 1) N.cast_add_one_ne_zero)
+  have hγ : Function.Injective γ := fun M N h ↦ by
+    simpa [γ] using (GeneralLinearGroup.ext_iff _ _).1 h 0 0
+  refine Set.infinite_of_injective_forall_mem hγ fun N ↦ ⟨?_, by simp [standardDomain_eq_univ]⟩
+  have h : (γ N : Matrix (Fin 1) (Fin 1) ℚ) = ((N + 1 : ℕ) : Matrix (Fin 1) (Fin 1) ℚ) := by
+    ext i j
+    simp [γ, Subsingleton.elim i 0, Subsingleton.elim j 0, ← diagonal_natCast]
+  rw [h, den_natCast]
+
+/-- **A bound on the denominator of `γ` is needed for the finiteness of overlaps**, by the inverses
+of the integral scalars. -/
+theorem infinite_setOf_den_inv_le_one_and_smul_standardDomain_inter_nonempty (u t : ℝ) :
+    {γ : GL (Fin 1) ℚ | ((γ⁻¹ : GL (Fin 1) ℚ) : Matrix (Fin 1) (Fin 1) ℚ).den ≤ 1 ∧
+      (GeneralLinearGroup.map (Rat.castHom ℝ) γ • standardDomain 1 u t ∩
+        standardDomain 1 u t).Nonempty}.Infinite := by
+  refine ((infinite_setOf_den_le_one_and_smul_standardDomain_inter_nonempty u t).image
+    inv_injective.injOn).mono ?_
+  rintro _ ⟨γ, ⟨hγ, -⟩, rfl⟩
+  exact ⟨by rwa [inv_inv], by simp [standardDomain_eq_univ]⟩
 
 end TauCeti.RealSiegelExample

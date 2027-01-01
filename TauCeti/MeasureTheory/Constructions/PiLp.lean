@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
@@ -16,7 +17,8 @@ Over a one-element index type `ι`, reading off the unique coordinate and includ
 `PiLp.single` are inverse to each other. So every measure on `PiLp p (fun _ : ι => X)` is the
 image of its law on the unique coordinate under `PiLp.single p default`. This reduces a
 one-dimensional identification of a law on `PiLp p (fun _ : ι => X)` (e.g. `EuclideanSpace ℝ ι`)
-to its coordinate marginal.
+to its coordinate marginal. Over any finite index type, including a law on one coordinate changes
+neither the norm nor the moments.
 
 On a finite product of finite-dimensional real Hausdorff topological vector spaces, the points `x`
 with a prescribed coordinate `x j = a` in a nontrivial factor form a translate of a proper
@@ -27,6 +29,8 @@ for every exponent `p`.
 
 * `PiLp.map_single_map_eval`: over a one-element index type, a measure is the image of its
   coordinate law under `PiLp.single p default`.
+* `PiLp.memLp_id_map_single_iff`: a law on one factor and its image under `PiLp.single p i` have
+  the same finite moments.
 * `PiLp.addHaar_setOf_apply_eq_eq_zero`: a coordinate hyperplane `{x | x j = a}` in a nontrivial
   factor is null for every additive Haar measure.
 * `PiLp.measurePreserving_apply_map_toLp_pi`: the `i`-th coordinate pushes a product of
@@ -55,6 +59,17 @@ theorem map_single_map_eval {X : Type*} [DecidableEq ι] [Unique ι] [Measurable
     obtain rfl := Unique.eq_default i
     simp
   rw [Measure.map_map (measurable_single default) (by fun_prop), hcomp, Measure.map_id]
+
+/-- The image of a measure on the `i`-th factor under the inclusion `PiLp.single p i` has a finite
+`q`-th moment exactly when the measure does, because the inclusion preserves the norm. -/
+theorem memLp_id_map_single_iff [Fact (1 ≤ p)] [Fintype ι] [DecidableEq ι]
+    [∀ i, NormedAddCommGroup (β i)] [∀ i, MeasurableSpace (β i)] [∀ i, BorelSpace (β i)]
+    [∀ i, SecondCountableTopology (β i)] {q : ℝ≥0∞} (i : ι) {μ : Measure (β i)} :
+    MemLp id q (μ.map (single p i)) ↔ MemLp id q μ := by
+  have hm : Measurable (single p i : β i → PiLp p β) := measurable_single i
+  rw [memLp_map_measure_iff aestronglyMeasurable_id hm.aemeasurable, Function.id_comp]
+  exact memLp_congr_norm hm.aestronglyMeasurable aestronglyMeasurable_id
+    (.of_forall fun x ↦ by simp)
 
 /-- The `i`-th coordinate of a finite `L^p` product pushes the image under `WithLp.toLp p` of a
 product of probability measures forward to the `i`-th factor measure. -/

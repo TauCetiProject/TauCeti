@@ -303,6 +303,29 @@ theorem eval_one_of_mem_grade {n : ℕ} {f : coeffSubalgebra M} (hf : f ∈ grad
     (f : B[X]).eval 1 = (f : B[X]).coeff n := by
   rw [← mem_grade_iff_monomial_coeff.mp hf, eval_monomial, one_pow, mul_one, coeff_monomial_same]
 
+/-- Two elements of degree `n` are equal if their `n`-th coefficients are. -/
+theorem ext_of_mem_grade {n : ℕ} {f g : coeffSubalgebra M} (hf : f ∈ grade M n)
+    (hg : g ∈ grade M n) (h : (f : B[X]).coeff n = (g : B[X]).coeff n) : f = g := by
+  ext1
+  rw [← mem_grade_iff_monomial_coeff.mp hf, h, mem_grade_iff_monomial_coeff.mp hg]
+
+/-- The coefficient of degree `m + n` of the product of an element `f` of degree `m` with `g` is the
+product of the coefficient of `f` of degree `m` and that of `g` of degree `n`. -/
+theorem coeff_mul_of_mem_grade {m : ℕ} {f : coeffSubalgebra M} (hf : f ∈ grade M m)
+    (g : coeffSubalgebra M) (n : ℕ) :
+    ((f * g : coeffSubalgebra M) : B[X]).coeff (m + n) =
+      (f : B[X]).coeff m * (g : B[X]).coeff n := by
+  rw [Subalgebra.coe_mul, ← mem_grade_iff_monomial_coeff.mp hf, add_comm m n, coeff_monomial_mul,
+    coeff_monomial_same]
+
+/-- The coefficient of degree `n d` of the `n`-th power of an element of degree `d` is the `n`-th
+power of its coefficient. -/
+theorem coeff_pow_of_mem_grade {d : ℕ} {f : coeffSubalgebra M} (hf : f ∈ grade M d) (n : ℕ) :
+    ((f ^ n : coeffSubalgebra M) : B[X]).coeff (n • d) = (f : B[X]).coeff d ^ n := by
+  rw [Subalgebra.coe_pow, ← mem_grade_iff_monomial_coeff.mp hf, monomial_pow, smul_eq_mul,
+    mul_comm n]
+  simp only [coeff_monomial_same]
+
 instance gradedMonoid : SetLike.GradedMonoid (grade M) where
   one_mem := mem_grade_iff.mpr ⟨1, SetLike.GradedOne.one_mem, by simp [monomial_zero_left]⟩
   mul_mem m n f g hf hg := by

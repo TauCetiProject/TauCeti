@@ -9,6 +9,7 @@ import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.RepresentationTheory.CharacterTable.Specification
 public import TauCeti.RepresentationTheory.Symmetric.ClassSize
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
+import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
 import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 
 /-!
@@ -146,6 +147,18 @@ theorem irreducibleCharacter_partitionEquivIrreducibleIndex (μ : n.Partition)
     (σ : Equiv.Perm (Fin n)) :
     irreducibleCharacter ℂ (partitionEquivIrreducibleIndex n μ) σ = (spechtChar μ σ : ℂ) :=
   irreducibleCharacter_spechtCharIndex μ σ
+
+/-- The trivial character is the Specht character of the one-row shape `(n)`. -/
+@[simp]
+theorem irreducibleCharacter_partitionEquivIrreducibleIndex_eq_one_iff {μ : n.Partition} :
+    irreducibleCharacter ℂ (partitionEquivIrreducibleIndex n μ) = 1 ↔
+      μ = Nat.Partition.indiscrete n := by
+  have h1 : irreducibleCharacter ℂ (partitionEquivIrreducibleIndex n
+      (Nat.Partition.indiscrete n)) = 1 := by
+    funext σ
+    simp
+  rw [← h1, (irreducibleCharacter_injective ℂ).eq_iff,
+    (partitionEquivIrreducibleIndex n).injective.eq_iff]
 
 /-- The degree of the irreducible character indexed by `μ` is the number of standard
 Young tableaux of shape `μ`. -/
@@ -318,9 +331,7 @@ theorem sum_perm_spechtChar_mul_spechtChar (μ ν : n.Partition) :
     ∑ σ : Equiv.Perm (Fin n), spechtChar μ σ * spechtChar ν σ =
       if μ = ν then (n ! : ℤ) else 0 := by
   have h := FDRep.char_orthonormal (spechtModuleℂ μ) (spechtModuleℂ ν)
-  have hinv (σ : Equiv.Perm (Fin n)) : spechtChar ν σ⁻¹ = spechtChar ν σ :=
-    spechtChar_eq_of_isConj ν (Equiv.Perm.isConj_iff_cycleType_eq.mpr (Equiv.Perm.cycleType_inv σ))
-  simp only [character_spechtModuleℂ_intCast, hinv, spechtModuleℂ_iso_iff, Nat.card_perm,
+  simp only [character_spechtModuleℂ_intCast, spechtChar_inv, spechtModuleℂ_iso_iff, Nat.card_perm,
     Nat.card_fin] at h
   rw [inv_mul_eq_iff_eq_mul₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)] at h
   refine Int.cast_injective (α := ℂ) ?_

@@ -18,6 +18,10 @@ when the image has infinite order. The additive version is `AddMonoidHom.zmultip
 
 Conversely, a homomorphism `ψ` killing the kernel of a surjection `f` onto a cyclic group is an
 integer power of `f` (`MonoidHom.exists_eq_zpow_of_ker_le`).
+
+For cyclic additive groups we also study cosets of the kernel of multiplication by `p` and
+a criterion for closure under nonzero differences, following B. Braams, `lean-POLY`,
+`POLY/Composition/SchurCyclic.lean`.
 -/
 
 public section
@@ -61,3 +65,114 @@ theorem exists_eq_zpow_of_ker_le {G C : Type*} [Group G] [CommGroup C] [IsCyclic
   simp [hσ, ← hk, ← hm, ← zpow_mul, mul_comm]
 
 end MonoidHom
+
+namespace IsAddCyclic
+
+open Finset
+
+variable {A : Type*} [AddGroup A] [IsAddCyclic A]
+
+/-- Let `K` be the kernel of multiplication by `p` on a cyclic group. If the number of points of
+`X` in a coset `z + K` with `z ∈ X` is divisible by `p`, then the coset is contained in `X`. -/
+theorem add_mem_of_dvd_card_filter_nsmul_eq [DecidableEq A] {p : ℕ} {X : Finset A}
+    {z q : A} (hdvd : p ∣ #{t ∈ X | p • t = p • z}) (hz : z ∈ X) (hq : p • q = 0) :
+    z + q ∈ X := by
+  have hpos : 0 < #{t ∈ X | p • t = p • z} := card_pos.2 ⟨z, mem_filter.2 ⟨hz, rfl⟩⟩
+  have hp : 0 < p := Nat.pos_of_dvd_of_pos hdvd hpos
+  rcases finite_or_infinite A with hfin | hinf
+  case inr =>
+    let e := (intCyclicAddEquiv : ℤ ≃+ A).symm
+    have h : p • e q = 0 := by rw [← map_nsmul, hq, map_zero]
+    have hq₀ : q = 0 := e.injective (by rw [map_zero, (smul_eq_zero_iff_right hp.ne').mp h])
+    rwa [hq₀, add_zero]
+  let := Fintype.ofFinite A
+  let : AddCommGroup A := IsAddCyclic.addCommGroup
+  have hsub : {t ∈ X | p • t = p • z} ⊆ ({t | p • t = p • z} : Finset A) :=
+    filter_subset_filter _ (subset_univ X)
+  have hfiber : #{t : A | p • t = p • z} = #{t : A | p • t = 0} :=
+    AddMonoidHom.card_fiber_eq_of_mem_range (nsmulAddMonoidHom p) ⟨z, rfl⟩ ⟨0, by simp⟩
+  have hcard : #{t : A | p • t = p • z} ≤ #{t ∈ X | p • t = p • z} := by
+    rw [hfiber]
+    exact (IsAddCyclic.card_nsmul_eq_zero_le hp).trans (Nat.le_of_dvd hpos hdvd)
+  have hmem : z + q ∈ ({t | p • t = p • z} : Finset A) :=
+    mem_filter.2 ⟨mem_univ _, by rw [smul_add, hq, add_zero]⟩
+  exact (mem_filter.1 (eq_of_subset_of_card_le hsub hcard ▸ hmem)).1
+
+/-- If a subtraction-closed set `W` misses an element of the kernel of multiplication by a
+prime `p`, then every element of `W` killed by `p` is zero. -/
+theorem eq_zero_of_sub_mem_of_prime_nsmul_eq_zero {p : ℕ} [hp : Fact p.Prime] {W : Set A}
+    {m w : A}
+    (hwp : p • w = 0) (hW : ∀ a ∈ W, ∀ b ∈ W, a - b ∈ W) (hm : p • m = 0) (hmW : m ∉ W)
+    (hw : w ∈ W) : w = 0 := by
+  by_contra hw₀
+  have hm₀ : m ≠ 0 := fun h ↦ hmW (h ▸ sub_self w ▸ hW w hw w hw)
+  have hcard : Nat.card (AddSubgroup.zmultiples m) = p := by
+    rw [Nat.card_zmultiples, addOrderOf_eq_prime hm hm₀]
+  have : Finite (AddSubgroup.zmultiples m) :=
+    Nat.finite_of_card_ne_zero (hcard ▸ hp.out.ne_zero)
+  have hmw : AddSubgroup.zmultiples m ≤ AddSubgroup.zmultiples w := by
+    rw [IsAddCyclic.addSubgroup_le_iff_card_dvd, hcard, Nat.card_zmultiples,
+      addOrderOf_eq_prime hwp hw₀]
+  let V := AddSubgroup.ofSub W ⟨w, hw⟩ (by simpa only [← sub_eq_add_neg] using hW)
+  -- The carrier of ofSub is its defining set.
+  have hV {y : A} : y ∈ V ↔ y ∈ W := Iff.rfl
+  have hle : AddSubgroup.zmultiples w ≤ V := AddSubgroup.zmultiples_le.2 (hV.2 hw)
+  exact hmW (hV.1 (hle (hmw (AddSubgroup.mem_zmultiples m))))
+
+/-- The counting step in Schur's theorem. Let `K` be the kernel of multiplication by a prime
+`p` on a cyclic group. Suppose `X \ K` is a nonempty union of cosets of `K` and `m ∈ K`.
+If the number of `u ∈ X` with `u - g ∉ X` is the same for all `g ∈ X` and for `g = m`,
+then every nonzero difference of elements of `X` belongs to `X`. -/
+theorem sub_mem_of_ne_of_card_filter_sub_notMem_eq [DecidableEq A]
+    {p : ℕ} [Fact p.Prime] {X : Finset A}
+    (hcoset : ∀ z ∈ X, p • z ≠ 0 → ∀ q, p • q = 0 → z + q ∈ X) {m : A}
+    (hD : ∀ g ∈ X, #{u ∈ X | u - g ∉ X} = #{u ∈ X | u - m ∉ X}) (hm : p • m = 0) {z : A}
+    (hz : z ∈ X) (hpz : p • z ≠ 0) {u g : A} (hu : u ∈ X) (hg : g ∈ X) (hug : u ≠ g) :
+    u - g ∈ X := by
+  by_contra hug'
+  have hpos : #{u ∈ X | u - m ∉ X} ≠ 0 := hD g hg ▸ card_ne_zero_of_mem (mem_filter.2 ⟨hu, hug'⟩)
+  have hzero : #{u ∈ X | u - 0 ∉ X} = 0 := by simp
+  have h₀ : 0 ∉ X := fun h ↦ hpos (hD 0 h ▸ hzero)
+  let : AddCommGroup A := IsAddCyclic.addCommGroup
+  -- if `u ∈ X` and `u - g ∉ X` for some `g ∈ K`, then `u ∈ K`
+  have hker {u g : A} (hu : u ∈ X) (hgp : p • g = 0) (hug : u - g ∉ X) : p • u = 0 := by
+    by_contra hpu
+    exact hug (sub_eq_add_neg u g ▸ hcoset u hu hpu _ (by rw [smul_neg, hgp, neg_zero]))
+  -- Every kernel element occurs as a difference from z, even when A is infinite.
+  let W := {w ∈ X.image (· - z) | p • w = 0 ∧ w ∉ X}
+  have hWmem {w : A} : w ∈ W ↔ p • w = 0 ∧ w ∉ X := by
+    refine ⟨fun h ↦ (mem_filter.1 h).2, fun h ↦ mem_filter.2 ⟨?_, h⟩⟩
+    exact mem_image.2 ⟨z + w, hcoset z hz hpz w h.1, add_sub_cancel_left _ _⟩
+  -- translation by `z` embeds `K \ X` into the points `u ∈ X` with `u - z ∉ X`
+  have hWz : #W ≤ #{u ∈ X | u - z ∉ X} :=
+    card_le_card_of_injOn (z + ·) (fun w hw ↦ by
+      have hw := hWmem.1 hw
+      simpa [hw.2] using hcoset z hz hpz w hw.1) (add_right_injective z).injOn
+  rw [hD z hz] at hWz
+  -- hence `w + g ∈ X` for `w ∈ K \ X` and these `g ∈ K`, since `u ↦ u - g` is onto `K \ X`
+  have hadd {g w : A} (hg : #W ≤ #{u ∈ X | u - g ∉ X}) (hgp : p • g = 0) (hw : w ∈ W) :
+      w + g ∈ X := by
+    have hmaps : Set.MapsTo (· - g) ({u ∈ X | u - g ∉ X} : Finset _) (W : Set A) :=
+      fun u hu ↦ by
+        have hu := mem_filter.1 hu
+        exact hWmem.2 ⟨by rw [smul_sub, hker hu.1 hgp hu.2, hgp, sub_zero], hu.2⟩
+    obtain ⟨u, hu, rfl⟩ := surjOn_of_injOn_of_card_le (· - g) hmaps sub_left_injective.injOn hg hw
+    simpa using (mem_filter.1 hu).1
+  have hmX : m ∈ X := by simpa using hadd hWz hm (hWmem.2 ⟨smul_zero p, h₀⟩)
+  -- so `K \ X` is closed under subtraction, and it is `{0}`
+  have hW₀ {w : A} (hw : w ∈ W) : w = 0 := by
+    refine IsAddCyclic.eq_zero_of_sub_mem_of_prime_nsmul_eq_zero (W := W) (m := m)
+      (hWmem.1 hw).1 (fun a ha b hb ↦ ?_)
+      hm (fun h ↦ (hWmem.1 h).2 hmX) hw
+    have hab : p • (a - b) = 0 := by rw [smul_sub, (hWmem.1 ha).1, (hWmem.1 hb).1, sub_zero]
+    exact hWmem.2 ⟨hab, fun h ↦ (hWmem.1 ha).2 (by simpa using hadd (hD _ h ▸ hWz) hab hb)⟩
+  -- therefore `m` is the only `u ∈ X` with `u - m ∉ X`, so `g` is the only `u ∈ X` with `u - g ∉ X`
+  have hone : #{u ∈ X | u - g ∉ X} ≤ 1 := by
+    rw [hD g hg, ← card_singleton m]
+    refine card_le_card fun u hu ↦ mem_singleton.2 (sub_eq_zero.1 (hW₀ (hWmem.2 ?_)))
+    have hu := mem_filter.1 hu
+    exact ⟨by rw [smul_sub, hker hu.1 hm hu.2, hm, sub_zero], hu.2⟩
+  exact hug (card_le_one.1 hone u (mem_filter.2 ⟨hu, hug'⟩) g
+    (mem_filter.2 ⟨hg, by rwa [sub_self]⟩))
+
+end IsAddCyclic

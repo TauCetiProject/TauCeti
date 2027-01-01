@@ -10,24 +10,27 @@ public import Mathlib.CategoryTheory.Inserter.Basic
 public import Mathlib.CategoryTheory.IsoCat
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import Mathlib.CategoryTheory.Monad.Algebra
+public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
 
 /-!
 # Standard examples of isofibrations
 
-This file collects the standard examples of isofibrations: isomorphisms of categories, the
-projections from inserters and from categorical pullbacks, and the forgetful functors from
-categories of algebras and coalgebras. The inclusions of replete full subcategories are treated in
-`TauCeti.CategoryTheory.FiberedCategory.Isofibration`.
+This file collects the standard examples of isofibrations: isomorphisms of categories, surjective
+homomorphisms of groups, the projections from inserters and from categorical pullbacks, and the
+forgetful functors from categories of algebras and coalgebras. The inclusions of replete full
+subcategories are treated in `TauCeti.CategoryTheory.FiberedCategory.Isofibration`.
 
 These examples are collected because isofibrations are the functors along which strict pullbacks of
 categories agree with pseudopullbacks up to equivalence (Joyal–Street).
 
 The examples are of two kinds.
 
-* **Isomorphisms of categories.** A full functor that reflects isomorphisms and is surjective on
-  objects is an isofibration (`CategoryTheory.Functor.IsIsofibration.of_obj_surjective`). Every
-  isomorphism of categories is such a functor.
+* **Isomorphisms of categories and surjective homomorphisms of groups.** A full functor that
+  reflects isomorphisms and is surjective on objects is an isofibration
+  (`CategoryTheory.Functor.IsIsofibration.of_obj_surjective`). Every
+  isomorphism of categories is such a functor, and so is every surjective homomorphism of groups,
+  as a functor between categories with one object.
 * **Categories of objects with structure.** An object of an inserter, or of a category of algebras
   or coalgebras, is an object of a base category together with a structure morphism. An object of
   the categorical pullback of `F : A ⥤ B` and `G : C ⥤ B` with first component `a` is given by an
@@ -38,6 +41,8 @@ The examples are of two kinds.
 ## Main results
 
 * `CategoryTheory.Functor.IsIsofibration.of_isIso`: isomorphisms of categories are isofibrations.
+* `MonoidHom.isIsofibration_toFunctor`: a surjective homomorphism of groups is an isofibration of
+  categories with one object.
 * `CategoryTheory.Inserter.isIsofibration_proj`: the projection from an inserter.
 * `CategoryTheory.Limits.CategoricalPullback.isIsofibration_π₁` and
   `CategoryTheory.Limits.CategoricalPullback.isIsofibration_π₂`: the projections from a categorical
@@ -150,3 +155,21 @@ instance Comonad.isIsofibration_forget (T : Comonad C) : T.forget.IsIsofibration
 end Algebras
 
 end CategoryTheory
+
+/-! ### Surjective homomorphisms of groups -/
+
+namespace MonoidHom
+
+open CategoryTheory
+
+variable {E G : Type*} [Group E] [Group G]
+
+/-- A surjective homomorphism of groups is an isofibration of categories with one object. -/
+theorem isIsofibration_toFunctor {φ : E →* G} (hφ : Function.Surjective φ) :
+    φ.toFunctor.IsIsofibration :=
+  -- By definition, `φ.toFunctor` is `φ` on morphisms and the identity on the type of objects.
+  have : φ.toFunctor.Full := ⟨fun g ↦ hφ g⟩
+  have : φ.toFunctor.ReflectsIsomorphisms := ⟨fun _ _ ↦ inferInstance⟩
+  .of_obj_surjective _ Function.surjective_id
+
+end MonoidHom
