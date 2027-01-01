@@ -43,8 +43,6 @@ public section
 open Module
 open scoped TensorProduct
 
-universe u
-
 namespace Derivation
 
 open TauCeti
@@ -108,7 +106,7 @@ theorem adjointWeightSpace_le_comap_lieSubalgebra_of_baseChange_le
 
 end CommRing
 
-variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+variable {k H M : Type*} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
   [CommGroup M]
 
 /-- **The Lie algebra of a closed subgroup is the sum of its intersections with the adjoint weight
