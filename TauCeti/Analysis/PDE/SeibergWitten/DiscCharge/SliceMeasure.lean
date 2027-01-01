@@ -64,6 +64,12 @@ input of that lemma:
   disc `w ↦ F(a • w)` the chain rule gives `dσ_w(1) = a dF_{a w}(1)`, so `|dF(1)| ≤ K'` allows
   `L = |a| K'`, and the negative mass is `O(a²)`.
 
+For an arbitrary density `f`, a lower bound `f ≥ -g` almost everywhere on the disc by an integrable
+`g ≥ 0` gives `μ⁻(ℂ) ≤ (2π)⁻¹ ∫_{B_R} g`
+(`TauCeti.SeibergWitten.measureReal_negSliceMeasure_le_of_neg_le`), which is `c R² / 2` for a
+constant `g = c`
+(`TauCeti.SeibergWitten.measureReal_negSliceMeasure_le_of_neg_const_le`).
+
 The Newton-variance bound, which in Taubes's argument comes from the coupled Seiberg–Witten
 equations, is not proved here; its transfer to slices close in `L¹` to a model slice is in
 `TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.NewtonVariance`, which uses the following
@@ -387,6 +393,39 @@ theorem measureReal_negSliceMeasure (hf : AEMeasurable f (volume.restrict (close
   simpa only [negSliceMeasure_eq_posSliceMeasure_neg, Pi.neg_apply, posPart_neg] using
     measureReal_posSliceMeasure hf.neg
 
+/-- **The negative mass of a density bounded below.** If `f ≥ -g` almost everywhere on the closed
+disc of radius `R`, for a function `g ≥ 0` integrable on it, the negative slice measure of `f` has
+mass at most `(2π)⁻¹ ∫_{B_R} g`. The density `f` need not be measurable. -/
+theorem measureReal_negSliceMeasure_le_of_neg_le (hg : IntegrableOn g (closedBall 0 R))
+    (hg₀ : ∀ᵐ w ∂volume.restrict (closedBall 0 R), 0 ≤ g w)
+    (h : ∀ᵐ w ∂volume.restrict (closedBall 0 R), -g w ≤ f w) :
+    (negSliceMeasure f R).real univ ≤ (2 * π)⁻¹ * ∫ w in closedBall 0 R, g w := by
+  have := isFiniteMeasure_posSliceMeasure hg
+  have hle : negSliceMeasure f R ≤ posSliceMeasure g R := by
+    rw [negSliceMeasure_def, posSliceMeasure_def]
+    refine withDensity_mono ?_
+    filter_upwards [h] with w hw
+    refine ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right ?_ (by positivity))
+    exact sup_le ((neg_le.1 hw).trans (le_posPart _)) (posPart_nonneg _)
+  refine (ENNReal.toReal_mono (measure_ne_top _ _) (hle univ)).trans_eq ?_
+  rw [← measureReal_def, measureReal_posSliceMeasure hg.aemeasurable]
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [hg₀] with w hw using posPart_eq_self.2 hw
+
+/-- The negative mass of a density bounded below by a constant: if `f ≥ -c` almost everywhere on
+the closed disc of radius `R ≥ 0`, with `c ≥ 0`, the negative slice measure of `f` has mass at most
+`c R² / 2`. -/
+theorem measureReal_negSliceMeasure_le_of_neg_const_le (hR : 0 ≤ R) {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ᵐ w ∂volume.restrict (closedBall 0 R), -c ≤ f w) :
+    (negSliceMeasure f R).real univ ≤ c * R ^ 2 / 2 := by
+  refine (measureReal_negSliceMeasure_le_of_neg_le (g := fun _ ↦ c)
+    (integrableOn_const measure_closedBall_lt_top.ne) (ae_of_all _ fun _ ↦ hc) h).trans_eq ?_
+  have hvol : volume.real (closedBall (0 : ℂ) R) = π * R ^ 2 := by
+    simp [measureReal_def, ENNReal.toReal_ofReal hR, mul_comm]
+  rw [setIntegral_const, hvol, smul_eq_mul]
+  field_simp
+
 /-- **The integral against the normalized slice.** For a density `f` integrable on the closed disc
 of radius `R` and a weight `h` continuous on it, the difference of the integrals of `h` against
 the positive and negative slice measures is the integral of `h` against the normalized slice
@@ -616,14 +655,13 @@ theorem measureReal_negSliceMeasure_le (hα : ContDiff ℝ 2 α) (hb : ContDiff 
   simp only [sliceDensity_def]
   exact mul_le_mul_of_nonneg_left hneg (by positivity)
 
-/-- **The negative mass of a slice of bounded derivative.** Under the hypotheses of
-`TauCeti.SeibergWitten.measureReal_negSliceMeasure_le`, if moreover `|dσ(1)| ≤ L` on the closed
-disc of radius `R ≥ 0`, the negative slice measure has mass at most `(K + 2 M D²) L² R² / 2`. For
-a dilated disc `w ↦ F(a • w)` with `|dF(1)| ≤ K'` on the disc of radius `|a| R` one may take
-`L = |a| K'`, so the negative mass is `O(a²)`. -/
+/-- **The negative mass of a slice of bounded derivative.** Under the bounds of
+`TauCeti.SeibergWitten.measureReal_negSliceMeasure_le` along a map `σ` with `dσ(i) = J dσ(1)`, if
+moreover `|dσ(1)| ≤ L` on the closed disc of radius `R ≥ 0`, the negative slice measure has mass at
+most `(K + 2 M D²) L² R² / 2`. For a dilated disc `w ↦ F(a • w)` with `|dF(1)| ≤ K'` on the disc of
+radius `|a| R` one may take `L = |a| K'`, so the negative mass is `O(a²)`. -/
 theorem measureReal_negSliceMeasure_le_of_norm_le (hR : 0 ≤ R) (hα : ContDiff ℝ 2 α)
-    (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hσ : ContDiff ℝ 2 σ)
-    {K M D L : ℝ}
+    (hb : Differentiable ℝ b) (hχ : Differentiable ℝ χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) {K M D L : ℝ}
     (hχ₁ : ∀ w ∈ closedBall (0 : ℂ) R, χ (normSq (α (σ w))) ∈ Icc 0 1)
     (hχ' : ∀ w ∈ closedBall (0 : ℂ) R, deriv χ (normSq (α (σ w))) ∈ Icc 0 M) (hK : 0 ≤ K)
     (hJ : ∀ w ∈ closedBall (0 : ℂ) R, fderiv ℝ σ w I = J (fderiv ℝ σ w 1))
@@ -634,20 +672,13 @@ theorem measureReal_negSliceMeasure_le_of_norm_le (hR : 0 ≤ R) (hα : ContDiff
     (negSliceMeasure (sliceDensity χ b α σ) R).real univ ≤
       (K + 2 * M * D ^ 2) * L ^ 2 * R ^ 2 / 2 := by
   have hM : 0 ≤ M := (hχ' 0 (mem_closedBall_self hR)).1.trans (hχ' 0 (mem_closedBall_self hR)).2
-  have hvol : volume.real (closedBall (0 : ℂ) R) = π * R ^ 2 := by
-    simp [measureReal_def, ENNReal.toReal_ofReal hR, mul_comm]
-  calc (negSliceMeasure (sliceDensity χ b α σ) R).real univ
-      ≤ (K + 2 * M * D ^ 2) / (2 * π) * ∫ w in closedBall 0 R, ‖fderiv ℝ σ w 1‖ ^ 2 :=
-        measureReal_negSliceMeasure_le J hα hb hχ hχ₀ hσ hχ₁ hχ' hK hJ hF hD
-    _ ≤ (K + 2 * M * D ^ 2) / (2 * π) * (L ^ 2 * volume.real (closedBall (0 : ℂ) R)) := by
-        gcongr
-        refine (Real.le_norm_self _).trans <|
-          norm_setIntegral_le_of_norm_le_const measure_closedBall_lt_top fun w hw ↦ ?_
-        rw [norm_pow, norm_norm]
-        exact pow_le_pow_left₀ (norm_nonneg _) (hL w hw) 2
-    _ = (K + 2 * M * D ^ 2) * L ^ 2 * R ^ 2 / 2 := by
-        rw [hvol]
-        field_simp
+  refine measureReal_negSliceMeasure_le_of_neg_const_le hR (by positivity) ?_
+  filter_upwards [ae_restrict_mem measurableSet_closedBall] with w hw
+  rw [sliceDensity_def]
+  refine le_trans ?_ (neg_mul_le_cutoffCurrent_compContinuousLinearMap J (hJ w hw) hα.contDiffAt
+    (hb _) (hχ _) hχ₀ (hχ₁ w hw) (hχ' w hw) hK (hF w hw) (hD w hw))
+  rw [neg_mul, neg_le_neg_iff]
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hL w hw) 2) (by positivity)
 
 end AlmostComplex
 

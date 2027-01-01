@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.Complex.Hermitian
 public import TauCeti.Topology.VectorBundle.FiberNorm
 import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Topology.VectorBundle.DiscSphere
 
 /-!
 # Lengths in the complex normal bundle
@@ -41,6 +42,8 @@ continuous fibre norm (`TauCeti.IsContinuousFiberNorm`), whether or not `J` is o
   positive rank has a unit normal class at every point, also as a vector of the complex bundle.
 * `TauCeti.SmoothEmbedding.isContinuousFiberNorm_normalLengthSeminorm`: the lengths of the
   orthogonal representatives are a continuous fibre norm on the complex normal bundle.
+* `TauCeti.SmoothEmbedding.isCompact_setOf_norm_normalRepresentative_fiberEquiv_eq_one`: over a
+  compact manifold, the unit normal classes form a compact subset of the complex normal bundle.
 -/
 
 public section
@@ -184,5 +187,41 @@ theorem isContinuousFiberNorm_normalLengthSeminorm (W : Type*) [NormedAddCommGro
   · rw [normalLengthSeminorm_apply, norm_eq_zero] at hv
     refine ((JN).fiberEquiv x).map_eq_zero_iff.1 ?_
     rw [← f.normalClass_normalRepresentative x hn ((JN).fiberEquiv x v), hv, map_zero]
+
+/-- **The unit normal classes form a compact set.** Let `f` be a `C¹` embedding of a compact
+manifold, with `J`-invariant tangent spaces, into an almost complex manifold with a continuous
+Riemannian metric, which need not be compatible with `J`. Then, for any complex model fibre `G'` of
+the complex normal bundle, the normal classes whose representative orthogonal to `f` has length one
+form a compact subset of the complex normal bundle. -/
+theorem isCompact_setOf_norm_normalRepresentative_fiberEquiv_eq_one [CompactSpace M]
+    (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+    [Fact (finrank ℝ P = 2 * finrank ℂ G')]
+    [IsContMDiffRiemannianBundle I' 0 V (fun y : N ↦ TangentSpace I' y)] :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    IsCompact {v : TotalSpace G' (JN).Fiber |
+      ‖f.normalRepresentative v.proj hn ((JN).fiberEquiv v.proj v.snd)‖ = 1} := by
+  let ν : M → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let : RiemannianBundle ν := ⟨f.normalRiemannianMetric hn⟩
+  let : ∀ x, NormedAddCommGroup (ν x) := fun _ ↦ inferInstance
+  let : ∀ x, InnerProductSpace ℝ (ν x) := fun _ ↦ inferInstance
+  have : IsManifold I (0 + 1) M := .of_le (n := 1) (by simp)
+  have : IsManifold I' (0 + 1) N := .of_le (n := ∞) (by simp)
+  have : IsContMDiffRiemannianBundle I 0 P ν :=
+    f.isContMDiffRiemannianBundle_normalRiemannianMetric hn
+      (by simpa using ENat.one_le_iff_ne_zero_withTop.2 hn) hdim
+  have : IsContinuousRiemannianBundle P ν :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0) (F := P) (V := ν)
+  -- The unit sphere bundle of the real normal bundle is compact; transport it to `(N, J_N)`.
+  have h := ((JN).totalSpaceHomeomorph G').isCompact_preimage.2
+    (isCompact_setOf_norm_eq_bundle (F := P) (V := ν) (continuous_const (y := (1 : ℝ))))
+  have hnorm (x : M) (v : ν x) : ‖v‖ = ‖f.normalRepresentative x hn v‖ :=
+    f.norm_eq_norm_normalRepresentative hn x v
+  convert h using 1
+  ext v
+  rw [mem_preimage, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply]
+  exact (congrArg (· = 1) (hnorm v.proj _)).symm.to_iff
 
 end TauCeti.SmoothEmbedding
