@@ -9,8 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Fun
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.WeilRestriction
+public import TauCeti.Algebra.AlgebraicGroup.Torus.WeilRestriction
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Product
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Product
 import TauCeti.Algebra.AlgebraicGroup.WeilRestriction.Splitting
 
@@ -87,20 +88,6 @@ private theorem factorCharacter_injective [Algebra.IsSeparable K L]
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} L} {T : HopfIdeal L H.obj}
   (hT : torusCommHopfAlgProperty L (FiniteTypeCommHopfAlgCat.quotient H T))
 
-omit [FiniteDimensional K L] in
-include hT in
-private theorem span_groupLike_conjugate (τ : L →ₐ[K] AlgebraicClosure K) :
-    letI := (τ : L →+* AlgebraicClosure K).toAlgebra
-    Submodule.span (AlgebraicClosure K) (Set.range (GroupLike.val (R := AlgebraicClosure K)
-      (A := AlgebraicClosure K ⊗[L] CommHopfAlgCat.quotient H.obj T))) = ⊤ := by
-  let _ := (τ : L →+* AlgebraicClosure K).toAlgebra
-  let φ : AlgebraicClosure L →ₐ[L] AlgebraicClosure K := IsAlgClosed.lift
-  let _ := (φ : AlgebraicClosure L →+* AlgebraicClosure K).toAlgebra
-  have : IsScalarTower L (AlgebraicClosure L) (AlgebraicClosure K) :=
-    .of_algebraMap_eq fun x ↦ (φ.commutes x).symm
-  exact span_groupLike_eq_top_of_scalarTower
-    (hT.multiplicativeType L _).span_groupLike_algebraicClosure_eq_top
-
 /-- Restriction of functions on the conjugate `G_τ` to the conjugate `T_τ`, in terms of
 characters. -/
 private noncomputable def factorRestriction (τ : L →ₐ[K] AlgebraicClosure K) :
@@ -110,7 +97,8 @@ private noncomputable def factorRestriction (τ : L →ₐ[K] AlgebraicClosure K
   letI := (τ : L →+* AlgebraicClosure K).toAlgebra
   -- `conjugate τ H` is by definition `baseChange H`, for the algebra structure given by `τ`. The
   -- same identification is used for `T`, here and below.
-  (CommHopfAlgCat.mkQuotient H.obj T).hom.characterRestriction (span_groupLike_conjugate hT τ)
+  (CommHopfAlgCat.mkQuotient H.obj T).hom.characterRestriction
+    ((hT.multiplicativeType L _).span_groupLike_eq_top_of_isSepClosed (AlgebraicClosure K))
 
 omit [FiniteDimensional K L] in
 private theorem factorRestriction_surjective (τ : L →ₐ[K] AlgebraicClosure K) :
@@ -130,7 +118,8 @@ private theorem characterRestriction_comp_conjugateProjection [Algebra.IsSeparab
       (MonoidAlgebra.mapDomainBialgHom _ (factorCharacter K T τ)).comp
         (factorRestriction hT τ) := by
   let _ := (τ : L →+* AlgebraicClosure K).toAlgebra
-  refine BialgHom.characterRestriction_comp _ (span_groupLike_conjugate hT τ) _ ?_
+  refine BialgHom.characterRestriction_comp _
+    ((hT.multiplicativeType L _).span_groupLike_eq_top_of_isSepClosed (AlgebraicClosure K)) _ ?_
   have h : CommHopfAlgCat.conjugateProjection K L (AlgebraicClosure K) H.obj τ ≫
       CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure K) (CommHopfAlgCat.mkQuotient
         (.of K (Algebra.WeilRestriction K L H.obj)) (T.weilRestriction K)) =
@@ -171,7 +160,8 @@ private theorem conjugateCharacter_mem_nontrivialAdjointWeights_iff
   have : IsScalarTower L (AlgebraicClosure L) (AlgebraicClosure K) := .of_algebraMap_eq' rfl
   rw [mem_absoluteRoots_iff]
   exact BialgHom.groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff
-    (CommHopfAlgCat.mkQuotient H.obj T).hom _ (span_groupLike_conjugate (K := K) hT _) χ.toMul
+    (CommHopfAlgCat.mkQuotient H.obj T).hom _
+    ((hT.multiplicativeType L _).span_groupLike_eq_top_of_isSepClosed (AlgebraicClosure K)) χ.toMul
 
 omit [FiniteDimensional K L] in
 private theorem conj_conjugateCharacter_mem_weylGroup
@@ -186,7 +176,8 @@ private theorem conj_conjugateCharacter_mem_weylGroup
   have : IsScalarTower L (AlgebraicClosure L) (AlgebraicClosure K) := .of_algebraMap_eq' rfl
   rw [absoluteWeylGroup_def] at hw
   exact BialgHom.symm_trans_trans_groupLikeScalarTowerEquiv_mem_weylGroup _
-    (CommHopfAlgCat.mkQuotient_surjective H.obj T) (span_groupLike_conjugate hT _) hw
+    (CommHopfAlgCat.mkQuotient_surjective H.obj T)
+    ((hT.multiplicativeType L _).span_groupLike_eq_top_of_isSepClosed (AlgebraicClosure K)) hw
 
 /-- The pullback to `Res_{L/K} T` of the conjugate of a character of `T`, in terms of the projection
 to the factor of the structure map over the algebraic closure of `L`. -/
@@ -219,19 +210,10 @@ variable {H : FiniteTypeCommHopfAlgCat.{u, u} L} {T : HopfIdeal L H.obj}
 
 /-- The embedding of the algebraic closure of `L` in that of `K` attached to a coset `t`: the
 identification of the algebraic closures attached to `σ`, followed by the representative of `t`. -/
-private noncomputable def cosetEmbedding (t : Field.absoluteGaloisGroup K ⧸ U) :
+private noncomputable abbrev cosetEmbedding (t : Field.absoluteGaloisGroup K ⧸ U) :
     AlgebraicClosure L →ₐ[K] AlgebraicClosure K :=
   (toAlgEquiv (leftTransversalRep U s t)).toAlgHom.comp
     (algebraicClosureAlgEquivOfEmbedding K L σ).toAlgHom
-
-include hU in
-/-- The embeddings of `L` attached to the cosets are the distinct ones. -/
-private theorem bijective_cosetEmbedding_comp : Function.Bijective fun t ↦
-    (cosetEmbedding σ s t).comp (IsScalarTower.toAlgHom K L (AlgebraicClosure L)) := by
-  convert σ.bijective_leftTransversalRep_smul hU s using 2 with t
-  rw [smul_algHom_def]
-  ext x
-  simp [cosetEmbedding, algebraicClosureRingEquiv_algebraMap]
 
 /-- The pullback along the projection to the factor of the coset `t` is the family concentrated at
 `t`. -/
@@ -276,7 +258,8 @@ theorem weilRestrictionCharacterEquiv_mem_absoluteRoots_iff
   refine (CommHopfAlgCat.mem_nontrivialAdjointWeights_iff_exists_factor
     (CommHopfAlgCat.conjugateProjection K L (AlgebraicClosure K) H.obj)
     (characterRestriction_comp_conjugateProjection hT) (factorCharacter_injective T)).trans ?_
-  rw [(bijective_cosetEmbedding_comp σ hU s).surjective.exists]
+  have hσ := σ.bijective_leftTransversalRep_comp_algebraicClosureAlgEquivOfEmbedding hU s
+  rw [hσ.surjective.exists]
   refine exists_congr fun t ↦ ?_
   rw [(conjugateCharacter hT (cosetEmbedding σ s t)).surjective.exists,
     Additive.toMul.surjective.exists]
@@ -306,7 +289,8 @@ theorem mem_absoluteWeylGroup_weilRestriction
   have h (τ : L →ₐ[K] AlgebraicClosure K) : ∃ u ∈ BialgHom.weylGroup (factorRestriction hT τ)
       (factorRestriction_surjective hT τ),
       ∀ y, v (factorCharacter K T τ y) = factorCharacter K T τ (u y) := by
-    obtain ⟨t, rfl⟩ := (bijective_cosetEmbedding_comp σ hU s).surjective τ
+    have hσ := σ.bijective_leftTransversalRep_comp_algebraicClosureAlgEquivOfEmbedding hU s
+    obtain ⟨t, rfl⟩ := hσ.surjective τ
     refine ⟨_, conj_conjugateCharacter_mem_weylGroup hT (cosetEmbedding σ s t) (hw t), fun y ↦ ?_⟩
     obtain ⟨χ, rfl⟩ := (conjugateCharacter hT (cosetEmbedding σ s t)).surjective y
     obtain ⟨χ, rfl⟩ := Additive.toMul.surjective χ

@@ -36,8 +36,8 @@ of the closed subgroup `Res_{L/K} T` are the families of characters of `T` index
 
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_weilRestriction`: the ideal of `Res_{B/K} T` after an
   extension of `K`.
-* `TauCeti.HopfIdeal.weilRestrictionCharacterEquiv_symm_smul`: the Galois action on the characters of
-  `Res_{L/K} T`.
+* `TauCeti.HopfIdeal.weilRestrictionCharacterEquiv_symm_smul`: the Galois action on the characters
+  of `Res_{L/K} T`.
 
 ## References
 

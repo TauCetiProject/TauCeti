@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.WeilRestriction
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 public import TauCeti.LinearAlgebra.RootSystem.Pi.Induced
 import TauCeti.LinearAlgebra.Pi
