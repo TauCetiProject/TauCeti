@@ -8,6 +8,9 @@ module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.Algebra.Module.Lattice
 import Mathlib.RingTheory.Finiteness.Cofinite
+import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.RingTheory.Valuation.FinsetDvd
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
 
 /-!
@@ -41,6 +44,12 @@ nonzero multiple in `S`. Every lattice over `R` is free, so these lattices are f
   `p` with `p A = U`, the image `p (S ∩ A)` is a full lattice of `U`; for subspaces `Z ≤ A` and
   `p : V → Z` restricting to the identity of `Z`, it contains `S ∩ Z`
   (`Submodule.comap_subtype_le_map_inf_of_le`, in `TauCeti.LinearAlgebra.Projection.LeftInverse`).
+* `Submodule.smul_mem_of_notMem_maximalIdeal_smul`: if a submodule `M` contains a multiple of `v`
+  outside `𝔪 N`, it contains all multiples of `v` in `N`.
+* `Submodule.IsFullLattice.exists_smul_mem_notMem_maximalIdeal_smul`: a full lattice `L`
+  contains a multiple of any nonzero vector outside `𝔪 L`.
+* `Submodule.exists_units_maximalIdeal_smul_lt_and_smul_lt`: over a discrete valuation ring, if
+  `𝔪 L ⊊ M ⊊ L`, then `M` and a multiple of `L` are in the opposite position.
 
 ## References
 
@@ -51,7 +60,7 @@ nonzero multiple in `S`. Every lattice over `R` is free, so these lattices are f
 public section
 
 open IsLocalRing Module
-open scoped TensorProduct
+open scoped Pointwise TensorProduct
 
 namespace Submodule
 
@@ -150,5 +159,61 @@ theorem isFullLattice_map_inf_of_valuationRing [IsFractionRing R K] (S : Submodu
   have := isFullLattice_map (S.comap (A.subtype.restrictScalars R)) _ hsurj
   simpa [LinearMap.restrictScalars_comp, map_comp, map_comap_eq, LinearMap.range_restrictScalars,
     inf_comm] using this
+
+/-- Let `M` and `N` be submodules over a valuation ring. If `M` contains a multiple of `v` outside
+`𝔪 N`, it contains all multiples of `v` that lie in `N`. -/
+theorem smul_mem_of_notMem_maximalIdeal_smul [IsFractionRing R K] {M N : Submodule R V} {v : V}
+    {a b : K} (ha : a • v ∈ M) (ha' : a • v ∉ maximalIdeal R • N) (hb : b • v ∈ N) :
+    b • v ∈ M := by
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    simp at ha'
+  rcases eq_or_ne b 0 with rfl | hb0
+  · simp
+  rcases ValuationRing.isInteger_or_isInteger R (b / a) with ⟨r, hr⟩ | ⟨r, hr⟩
+  · have : b • v = r • a • v := by
+      rw [← algebraMap_smul K r, smul_smul, hr, div_mul_cancel₀ _ ha0]
+    exact this ▸ M.smul_mem r ha
+  · have hab : a • v = r • b • v := by
+      rw [← algebraMap_smul K r, smul_smul, hr, inv_div, div_mul_cancel₀ _ hb0]
+    by_cases hu : IsUnit r
+    · rwa [hab, smul_mem_iff_of_isUnit _ hu] at ha
+    · exact absurd (hab ▸ smul_mem_smul ((mem_maximalIdeal r).2 hu) hb) ha'
+
+variable (K) in
+/-- A full lattice `L` over a valuation ring contains a multiple of any nonzero vector outside
+`𝔪 L`. -/
+theorem IsFullLattice.exists_smul_mem_notMem_maximalIdeal_smul [IsFractionRing R K] {v : V}
+    (hv : v ≠ 0) (L : Submodule R V) [L.IsFullLattice K] :
+    ∃ a : K, a • v ∈ L ∧ a • v ∉ maximalIdeal R • L := by
+  have := IsLattice.free_of_valuationRing K L
+  have : Module.Finite R L := .of_fg (IsLattice.fg K L)
+  let b := Module.Free.chooseBasis R L
+  -- Divide `v` by a coordinate so that all coordinates become integral and one of them is `1`.
+  obtain ⟨z, j, -, hz, hzv⟩ :=
+    TauCeti.ValuationRing.exists_eq_one_and_algebraMap_comp_eq_smul (R := R)
+      (x := (b.extendOfIsFullLattice K).repr v) (by simpa using hv)
+  have hr (i) : b.repr (b.equivFun.symm z) i = z i := by
+    rw [← b.equivFun_apply, LinearEquiv.apply_symm_apply]
+  have hl : ((b.extendOfIsFullLattice K).repr v j)⁻¹ • v = (b.equivFun.symm z : L) :=
+    (b.extendOfIsFullLattice K).ext_elem fun i ↦ by
+      rw [b.extendOfIsFullLattice_repr_coe K, hr, map_smul]
+      simpa using (congrFun hzv i).symm
+  refine ⟨_, hl ▸ (b.equivFun.symm z).property, ?_⟩
+  rw [hl, ← mem_smul_top_iff]
+  have hu : IsUnimodular R (b.equivFun.symm z) :=
+    isUnimodular_of_apply_eq_one (f := b.coord j) ((hr j).trans hz)
+  exact hu.notMem_smul_top (maximalIdeal.isMaximal R).ne_top
+
+omit [ValuationRing R] in
+/-- Let `L` and `M` be submodules over a discrete valuation ring. If `𝔪 L ⊊ M ⊊ L`, then
+`𝔪 M ⊊ π L ⊊ M` for a nonzero scalar `π` of the fraction field which acts on submodules as the
+maximal ideal `𝔪` does. So `M` and the multiple `π L` of `L` are in the opposite position. -/
+theorem exists_units_maximalIdeal_smul_lt_and_smul_lt [IsFractionRing R K]
+    [IsDiscreteValuationRing R] {L M : Submodule R V} (h₁ : maximalIdeal R • L < M) (h₂ : M < L) :
+    ∃ π : Kˣ, maximalIdeal R • M < π • L ∧ π • L < M ∧
+      ∀ N : Submodule R V, maximalIdeal R • N = π • N := by
+  obtain ⟨-, π, -, -, h𝔪⟩ := exists_units_maximalIdeal_smul_eq R K V
+  exact ⟨π, h𝔪 M ▸ pointwise_smul_lt_pointwise_smul_iff.2 h₂, h𝔪 L ▸ h₁, h𝔪⟩
 
 end Submodule

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.LinearAlgebra.Matrix.Permutation
@@ -36,6 +37,8 @@ entries of a diagonalisation are the characteristic roots of the matrix.
   `Uᵀ * L` with diagonal entries `η i` gives the characteristic polynomial of `U * Uᵀ * (L * Lᵀ)`
   as the product of `X - C (η i ^ 2)`, padded with powers of `X` for a thin factorization.
 * `Matrix.roots_charpoly_diagonal` — the characteristic roots of a diagonal are its entries.
+* `Matrix.IsUpperUnitriangular.charpoly_diagonal_mul` — multiplication by an upper unitriangular
+  matrix does not change the characteristic polynomial of a diagonal matrix.
 * `Matrix.charpoly_eq_prod_of_mul_eq_mul_diagonal`, `Matrix.roots_charpoly_of_mul_eq_mul_diagonal`,
   `Matrix.mem_roots_charpoly_of_mul_eq_mul_diagonal` — the diagonal entries of a diagonalisation
   `M * P = P * diagonal d` are the characteristic roots of `M`, with multiplicity.
@@ -67,6 +70,15 @@ def diagonalCharpolyFiber (d : ι → R) : Set (ι → R) :=
 @[simp] theorem mem_diagonalCharpolyFiber {d e : ι → R} :
     e ∈ diagonalCharpolyFiber d ↔ (diagonal e).charpoly = (diagonal d).charpoly :=
   Iff.rfl
+
+/-- Multiplying a diagonal matrix by an upper unitriangular matrix does not change its
+characteristic polynomial. -/
+theorem IsUpperUnitriangular.charpoly_diagonal_mul {ι : Type*} [Fintype ι] [LinearOrder ι]
+    {M : Matrix ι ι R} (hM : M.IsUpperUnitriangular) (d : ι → R) :
+    (diagonal d * M).charpoly = (diagonal d).charpoly := by
+  have hM' := (isUpperUnitriangular_def M).1 hM
+  rw [charpoly_of_isUpperTriangular _ (.mul (blockTriangular_diagonal d) hM'.1), charpoly_diagonal]
+  simp [hM'.2]
 
 /-- A matrix conjugate to `diagonal d` by `P` has characteristic polynomial `∏ i, (X - C (d i))`.
 -/
