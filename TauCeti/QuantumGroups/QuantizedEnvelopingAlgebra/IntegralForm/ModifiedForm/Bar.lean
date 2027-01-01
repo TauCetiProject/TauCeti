@@ -28,9 +28,8 @@ modified form itself, as a module, this is the multiplicativity of its bar invol
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.lusztigBar_idem`,
-  `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.lusztigBar_specializedDividedE_smul_idem`,
-  `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.lusztigBar_specializedDividedF_smul_idem`: it
-  fixes the generators `1_μ`, `Eᵢ^(n) 1_μ` and `Fᵢ^(n) 1_μ`.
+  `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.lusztigBar_smul`: it fixes `1_μ` and is
+  semilinear along `ψ`. So it fixes the generators `Eᵢ^(n) 1_μ` and `Fᵢ^(n) 1_μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsWeightGrading.map_act_lusztigBar`: compatibility of
   `g` with the actions of the modified form.
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.map_lusztigBar`,
@@ -67,9 +66,7 @@ omit [DecidableEq X] in
 private theorem proj_barAux (x : ModifiedForm D R) (μ : X) :
     ModifiedForm.proj D R μ (barAux hτ hτ₂ x) =
       weightQuotientLusztigBar hτ hτ₂ μ (ModifiedForm.proj D R μ x) := by
-  refine (ModifiedForm.proj_toDirectSum_symm _ μ).trans ?_
-  refine (DirectSum.map_apply _ μ _).trans ?_
-  exact congrArg (weightQuotientLusztigBar hτ hτ₂ μ) (ModifiedForm.toDirectSum_apply x μ)
+  simp [barAux, DirectSum.map_apply]
 
 private theorem barAux_smul (u : IntegralFormBaseChange D R) (x : ModifiedForm D R) :
     barAux hτ hτ₂ (u • x) = specializedLusztigBar D hτ hτ₂ u • barAux hτ hτ₂ x :=
@@ -158,18 +155,6 @@ theorem proj_lusztigBar (x : ModifiedForm D R) (μ : X) :
 theorem lusztigBar_idem (μ : X) : lusztigBar hτ hτ₂ (idem D R μ) = idem D R μ :=
   barAux_idem hτ hτ₂ μ
 
-/-- The bar involution of the modified form fixes `Eᵢ^(n) 1_μ`. -/
-theorem lusztigBar_specializedDividedE_smul_idem (i : ι) (n : ℕ) (μ : X) :
-    lusztigBar hτ hτ₂ (specializedDividedE D R i n • idem D R μ) =
-      specializedDividedE D R i n • idem D R μ := by
-  rw [lusztigBar_smul, specializedLusztigBar_specializedDividedE, lusztigBar_idem]
-
-/-- The bar involution of the modified form fixes `Fᵢ^(n) 1_μ`. -/
-theorem lusztigBar_specializedDividedF_smul_idem (i : ι) (n : ℕ) (μ : X) :
-    lusztigBar hτ hτ₂ (specializedDividedF D R i n • idem D R μ) =
-      specializedDividedF D R i n • idem D R μ := by
-  rw [lusztigBar_smul, specializedLusztigBar_specializedDividedF, lusztigBar_idem]
-
 /-- Applying the bar involution of the modified form twice gives the identity. -/
 @[simp]
 theorem lusztigBar_lusztigBar (x : ModifiedForm D R) :
@@ -212,12 +197,12 @@ namespace ModifiedForm
 variable {S : Type*} [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsScalarTower ℤ[T;T⁻¹] R S]
   {τ' : S →+* S}
   (hτ' : τ' (algebraMap ℤ[T;T⁻¹] S (T 1)) = algebraMap ℤ[T;T⁻¹] S (T (-1)))
-  (hτ'₂ : Function.Involutive τ') (h : ∀ r, τ' (algebraMap R S r) = algebraMap R S (τ r))
-include h
+  (hτ'₂ : Function.Involutive τ')
 
 /-- **Base change.** Let `S` be an `R`-algebra with an involution `τ'` that extends `τ`. The map
 from the modified form over `R` to the modified form over `S` commutes with the bar involutions. -/
-theorem map_lusztigBar (x : ModifiedForm D R) :
+theorem map_lusztigBar (h : ∀ r, τ' (algebraMap R S r) = algebraMap R S (τ r))
+    (x : ModifiedForm D R) :
     map D R S (lusztigBar hτ hτ₂ x) = lusztigBar hτ' hτ'₂ (map D R S x) := by
   induction x using induction_on with
   | add x y hx hy => simp only [map_add, hx, hy]
@@ -226,17 +211,29 @@ theorem map_lusztigBar (x : ModifiedForm D R) :
       lusztigBar_smul, lusztigBar_idem,
       specializedMap_specializedLusztigBar D hτ hτ₂ hτ' hτ'₂ h]
 
-include hτ hτ₂ in
 /-- The bar involution of the modified form over `S` preserves the image of the modified form over
-`R`, if the involution of `S` extends one of `R`. -/
-theorem lusztigBar_mem_range_map_iff {x : ModifiedForm D S} :
-    lusztigBar hτ' hτ'₂ x ∈ NonUnitalAlgHom.range (map D R S) ↔
+`R`, if the involution `τ'` of `S` maps the image of `R` to itself. An involution of `R` is not
+needed. -/
+theorem lusztigBar_mem_range_map_iff
+    (h : Set.MapsTo τ' (Set.range (algebraMap R S)) (Set.range (algebraMap R S)))
+    {x : ModifiedForm D S} : lusztigBar hτ' hτ'₂ x ∈ NonUnitalAlgHom.range (map D R S) ↔
       x ∈ NonUnitalAlgHom.range (map D R S) := by
-  have key {x : ModifiedForm D S} (hx : x ∈ NonUnitalAlgHom.range (map D R S)) :
-      lusztigBar hτ' hτ'₂ x ∈ NonUnitalAlgHom.range (map D R S) := by
-    obtain ⟨y, rfl⟩ := (NonUnitalAlgHom.mem_range _).1 hx
-    exact (NonUnitalAlgHom.mem_range _).2 ⟨_, map_lusztigBar hτ hτ₂ hτ' hτ'₂ h y⟩
-  exact ⟨fun hx => lusztigBar_lusztigBar hτ' hτ'₂ x ▸ key hx, key⟩
+  have key (y : ModifiedForm D R) :
+      lusztigBar hτ' hτ'₂ (map D R S y) ∈ NonUnitalAlgHom.range (map D R S) := by
+    induction y using induction_on with
+    | add y z hy hz => simpa only [map_add] using add_mem hy hz
+    | smul_idem μ u =>
+      obtain ⟨w, hw⟩ := (AlgHom.mem_range _).1 <|
+        (specializedLusztigBar_mem_range_specializedMap_iff D hτ' hτ'₂ h).2
+          ((AlgHom.mem_range _).2 ⟨u, rfl⟩)
+      exact (NonUnitalAlgHom.mem_range _).2 ⟨w • idem D R μ, by
+        rw [map_smul_specialized, map_smul_specialized, map_idem, lusztigBar_smul, lusztigBar_idem,
+          hw]⟩
+  refine ⟨fun hx => ?_, fun hx => ?_⟩
+  · obtain ⟨y, hy⟩ := (NonUnitalAlgHom.mem_range _).1 hx
+    simpa only [hy, lusztigBar_lusztigBar] using key y
+  · obtain ⟨y, rfl⟩ := (NonUnitalAlgHom.mem_range _).1 hx
+    exact key y
 
 end ModifiedForm
 

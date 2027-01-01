@@ -7,8 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Bar
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Chevalley
+public import TauCeti.QuantumGroups.QuantumInteger.Laurent.FractionRing
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
-import TauCeti.Algebra.Polynomial.Laurent.FractionRing
 import TauCeti.Algebra.TensorProduct.RingHom
 
 /-!
@@ -28,6 +28,7 @@ identity.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedLusztigBar_tmul`: the formula on pure tensors.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedLusztigBar_specializedDividedE`,
   `TauCeti.QuantizedEnvelopingAlgebra.specializedLusztigBar_specializedDividedF`,
   `TauCeti.QuantizedEnvelopingAlgebra.specializedLusztigBar_specializedToralBinomial`,
@@ -35,6 +36,8 @@ identity.
   `Fᵢ^(n)` and `[K_y; c choose n]`, and maps `K_y` to `K_(-y)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedMap_specializedLusztigBar`: compatibility with base
   change.
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedLusztigBar_mem_range_specializedMap_iff`: the bar
+  involution of `U_S` preserves the image of `U_R`, if `τ'` preserves the image of `R` in `S`.
 
 ## References
 
@@ -58,42 +61,29 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D 
 local notation "K₀" => FractionRing ℤ[T;T⁻¹]
 local notation "inv₀" => ((invert : ℤ[T;T⁻¹] ≃ₐ[ℤ] ℤ[T;T⁻¹]) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹])
 
-/-- The automorphism `v ↦ v⁻¹` of `ℚ(v)`. -/
-private def σ₀ : K₀ →+* K₀ := laurentFractionInvert ℤ K₀
-
-private theorem σ₀_algebraMap (a : ℤ[T;T⁻¹]) :
-    σ₀ (algebraMap ℤ[T;T⁻¹] K₀ a) = algebraMap ℤ[T;T⁻¹] K₀ (invert a) :=
-  laurentFractionInvert_algebraMap K₀ a
-
-private theorem σ₀_laurentParameter : σ₀ (laurentParameter K₀) = (laurentParameter K₀)⁻¹ := by
-  have h := σ₀_algebraMap (T 1)
-  rwa [invert_T, algebraMap_T_eq_laurentParameter_zpow, algebraMap_T_eq_laurentParameter_zpow,
-    zpow_one, zpow_neg_one] at h
-
-private theorem σ₀_involutive : Function.Involutive σ₀ := laurentFractionInvert_involutive ℤ K₀
-
 /-- The bar involution of `U_A`, for the automorphism `v ↦ v⁻¹` of `ℚ(v)`. -/
-private def baseBar : integralForm D K₀ ≃+* integralForm D K₀ :=
-  integralFormLusztigBar D σ₀_laurentParameter σ₀_involutive
+local notation "ψ₀" => integralFormLusztigBar D
+  (toRingHom_laurentFractionInvert_laurentParameter K₀)
+  (toRingHom_laurentFractionInvert_involutive K₀)
 
 private theorem baseBar_algebraMap (a : ℤ[T;T⁻¹]) :
-    (baseBar D : integralForm D K₀ →+* integralForm D K₀) (algebraMap ℤ[T;T⁻¹] _ a) =
+    (ψ₀ : integralForm D K₀ →+* integralForm D K₀) (algebraMap ℤ[T;T⁻¹] _ a) =
       algebraMap ℤ[T;T⁻¹] _ (inv₀ a) := by
-  rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
-  refine (integralFormLusztigBar_smul D _ _ a 1).trans ?_
-  rw [map_one]
-  rfl
+  rw [RingHom.coe_coe, RingHom.coe_coe, Algebra.algebraMap_eq_smul_one,
+    Algebra.algebraMap_eq_smul_one, integralFormLusztigBar_smul, map_one]
 
 /-- The ring homomorphism `r ⊗ x ↦ τ r ⊗ ψ x`. -/
 private def specializedBarAux : IntegralFormBaseChange D R →+* IntegralFormBaseChange D R :=
   Algebra.TensorProduct.semilinearMapRingHom (σ := inv₀) τ
-    (baseBar D : integralForm D K₀ →+* integralForm D K₀)
-    (map_algebraMap_eq_algebraMap_invert (fun r => by simp) hτ) (baseBar_algebraMap D)
+    (ψ₀ : integralForm D K₀ →+* integralForm D K₀)
+    (fun a => by
+      rw [RingHom.coe_coe]
+      exact map_algebraMap_eq_algebraMap_invert (fun r => by simp) hτ a)
+    (baseBar_algebraMap D)
 
 private theorem specializedBarAux_tmul (r : R) (x : integralForm D K₀) :
-    specializedBarAux D hτ (r ⊗ₜ x) = τ r ⊗ₜ baseBar D x :=
-  Algebra.TensorProduct.semilinearMapRingHom_tmul τ
-    (baseBar D : integralForm D K₀ →+* integralForm D K₀) _ (baseBar_algebraMap D) r x
+    specializedBarAux D hτ (r ⊗ₜ x) = τ r ⊗ₜ ψ₀ x := by
+  rw [specializedBarAux, Algebra.TensorProduct.semilinearMapRingHom_tmul, RingHom.coe_coe]
 
 include hτ₂ in
 private theorem specializedBarAux_specializedBarAux (u : IntegralFormBaseChange D R) :
@@ -101,7 +91,7 @@ private theorem specializedBarAux_specializedBarAux (u : IntegralFormBaseChange 
   induction u using TensorProduct.inductionOn with
   | add u w hu hw => simp only [map_add, hu, hw]
   | tmul r x =>
-    rw [specializedBarAux_tmul, specializedBarAux_tmul, hτ₂ r, baseBar,
+    rw [specializedBarAux_tmul, specializedBarAux_tmul, hτ₂ r,
       integralFormLusztigBar_integralFormLusztigBar]
 
 /-- **Lusztig's bar involution of `U_R`**, `r ⊗ x ↦ τ r ⊗ ψ x`, for an involution `τ` of the ring
@@ -114,35 +104,32 @@ def specializedLusztigBar : IntegralFormBaseChange D R ≃+* IntegralFormBaseCha
   map_mul' := map_mul _
   map_add' := map_add _
 
-/-- The bar involution of `U_R` sends `r ⊗ x` to `τ r ⊗ ψ x`, for the bar involution `ψ` of `U_A`.
-The latter is defined with an involution `σ` of `ℚ(v)` with `σ v = v⁻¹`, which is unique. -/
-theorem specializedLusztigBar_tmul {σ : K₀ →+* K₀}
+/-- The bar involution of `U_R` sends `r ⊗ x` to `τ r ⊗ ψ x`, for the bar involution `ψ` of `U_A`,
+formed with the automorphism `laurentFractionInvert ℤ ℚ(v)`. -/
+@[simp]
+theorem specializedLusztigBar_tmul (r : R) (x : integralForm D K₀) :
+    specializedLusztigBar D hτ hτ₂ (r ⊗ₜ x) = τ r ⊗ₜ ψ₀ x :=
+  specializedBarAux_tmul D hτ r x
+
+/-- The formula `specializedLusztigBar_tmul` for any endomorphism `σ` of `ℚ(v)` with `σ v = v⁻¹`. It
+is equal to `laurentFractionInvert ℤ ℚ(v)`. -/
+theorem specializedLusztigBar_tmul_of_map_laurentParameter {σ : K₀ →+* K₀}
     (hσ : σ (laurentParameter K₀) = (laurentParameter K₀)⁻¹) (hσ₂ : Function.Involutive σ)
     (r : R) (x : integralForm D K₀) :
     specializedLusztigBar D hτ hτ₂ (r ⊗ₜ x) = τ r ⊗ₜ integralFormLusztigBar D hσ hσ₂ x := by
-  obtain rfl : σ = σ₀ := IsLocalization.ringHom_ext (nonZeroDivisors ℤ[T;T⁻¹]) <|
-    RingHom.ext fun a => (map_algebraMap_laurentPolynomial_int hσ a).trans (σ₀_algebraMap a).symm
-  exact specializedBarAux_tmul D hτ r x
+  obtain rfl := eq_laurentFractionInvert hσ
+  exact specializedLusztigBar_tmul D hτ hτ₂ r x
 
 private theorem specializedLusztigBar_one_tmul (x y : integralForm D K₀)
-    (h : lusztigBar D (laurentParameter_ne_zero K₀) σ₀_laurentParameter σ₀_involutive x = y) :
+    (h : (ψ₀ x : QuantizedEnvelopingAlgebra D (laurentParameter K₀)) = y) :
     specializedLusztigBar D hτ hτ₂ (1 ⊗ₜ x) = 1 ⊗ₜ y := by
-  rw [specializedLusztigBar_tmul D hτ hτ₂ σ₀_laurentParameter σ₀_involutive, map_one]
-  exact congrArg _ (Subtype.ext ((coe_integralFormLusztigBar D _ _ x).trans h))
-
-/-- On scalars, the bar involution of `U_R` is `τ`. This is the `simp` normal form of
-`specializedLusztigBar_algebraMap`. -/
-@[simp]
-theorem specializedLusztigBar_tmul_one (r : R) :
-    specializedLusztigBar D hτ hτ₂ (r ⊗ₜ 1) = τ r ⊗ₜ 1 := by
-  rw [specializedLusztigBar_tmul D hτ hτ₂ σ₀_laurentParameter σ₀_involutive, map_one]
+  rw [specializedLusztigBar_tmul, map_one, Subtype.ext h]
 
 /-- On scalars, the bar involution of `U_R` is `τ`. -/
 theorem specializedLusztigBar_algebraMap (r : R) :
     specializedLusztigBar D hτ hτ₂ (algebraMap R _ r) = algebraMap R _ (τ r) := by
-  rw [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.algebraMap_apply,
-    specializedLusztigBar_tmul D hτ hτ₂ σ₀_laurentParameter σ₀_involutive, map_one]
-  rfl
+  simp only [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
+    specializedLusztigBar_tmul, map_one]
 
 /-- The bar involution of `U_R` is semilinear along `τ`. -/
 @[simp]
@@ -191,8 +178,10 @@ theorem specializedLusztigBar_specializedToralBinomial (y : Y) (c : ℤ) (n : �
     specializedLusztigBar D hτ hτ₂ (specializedToralBinomial D R y c n) =
       specializedToralBinomial D R y c n := by
   rw [specializedToralBinomial_def]
-  exact specializedLusztigBar_one_tmul D hτ hτ₂ _ _
-    (lusztigBar_toralBinomial D _ _ _ σ₀_laurentParameter y c n)
+  refine specializedLusztigBar_one_tmul D hτ hτ₂ _ _ ?_
+  rw [coe_integralFormLusztigBar]
+  exact lusztigBar_toralBinomial D _ _ _
+    (toRingHom_laurentFractionInvert_laurentParameter K₀) y c n
 
 /-- The bar involution of `U_R` fixes `[Kᵢ; 0 choose n]`, formed with `vᵢ`. -/
 @[simp]
@@ -209,9 +198,8 @@ theorem specializedLusztigBar_specializedChevalleyInvolution (u : IntegralFormBa
   induction u using TensorProduct.inductionOn with
   | add u w hu hw => simp only [map_add, hu, hw]
   | tmul r x =>
-    have h := specializedLusztigBar_tmul D hτ hτ₂ σ₀_laurentParameter σ₀_involutive
-    rw [specializedChevalleyInvolution_tmul, h, h, specializedChevalleyInvolution_tmul,
-      integralFormLusztigBar_integralFormChevalleyInvolution]
+    rw [specializedChevalleyInvolution_tmul, specializedLusztigBar_tmul, specializedLusztigBar_tmul,
+      specializedChevalleyInvolution_tmul, integralFormLusztigBar_integralFormChevalleyInvolution]
 
 /-- **Base change.** Let `S` be an `R`-algebra with an involution `τ'` that extends `τ`. The map
 `U_R → U_S` commutes with the bar involutions. -/
@@ -225,8 +213,31 @@ theorem specializedMap_specializedLusztigBar {S : Type*} [CommRing S] [Algebra �
   induction u using TensorProduct.inductionOn with
   | add u w hu hw => simp only [map_add, hu, hw]
   | tmul r x =>
-    rw [specializedLusztigBar_tmul D hτ hτ₂ σ₀_laurentParameter σ₀_involutive,
-      specializedMap_tmul, specializedMap_tmul,
-      specializedLusztigBar_tmul D hτ' hτ'₂ σ₀_laurentParameter σ₀_involutive, h]
+    rw [specializedLusztigBar_tmul, specializedMap_tmul, specializedMap_tmul,
+      specializedLusztigBar_tmul, h]
+
+/-- The bar involution of `U_S` preserves the image of `U_R`, if the involution `τ'` of `S` maps the
+image of `R` to itself. An involution of `R` is not needed. -/
+theorem specializedLusztigBar_mem_range_specializedMap_iff {S : Type*} [CommRing S]
+    [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsScalarTower ℤ[T;T⁻¹] R S] {τ' : S →+* S}
+    (hτ' : τ' (algebraMap ℤ[T;T⁻¹] S (T 1)) = algebraMap ℤ[T;T⁻¹] S (T (-1)))
+    (hτ'₂ : Function.Involutive τ')
+    (h : Set.MapsTo τ' (Set.range (algebraMap R S)) (Set.range (algebraMap R S)))
+    {u : IntegralFormBaseChange D S} :
+    specializedLusztigBar D hτ' hτ'₂ u ∈ (specializedMap D R S).range ↔
+      u ∈ (specializedMap D R S).range := by
+  have key (w : IntegralFormBaseChange D R) :
+      specializedLusztigBar D hτ' hτ'₂ (specializedMap D R S w) ∈ (specializedMap D R S).range := by
+    induction w using TensorProduct.inductionOn with
+    | add w w' hw hw' => simpa only [map_add] using add_mem hw hw'
+    | tmul r x =>
+      obtain ⟨r', hr'⟩ := h ⟨r, rfl⟩
+      exact (AlgHom.mem_range _).2 ⟨r' ⊗ₜ ψ₀ x, by
+        rw [specializedMap_tmul, specializedMap_tmul, specializedLusztigBar_tmul, hr']⟩
+  refine ⟨fun hu => ?_, fun hu => ?_⟩
+  · obtain ⟨w, hw⟩ := (AlgHom.mem_range _).1 hu
+    simpa only [hw, specializedLusztigBar_specializedLusztigBar] using key w
+  · obtain ⟨w, rfl⟩ := (AlgHom.mem_range _).1 hu
+    exact key w
 
 end TauCeti.QuantizedEnvelopingAlgebra
