@@ -82,8 +82,8 @@ theorem isUnramified_iff_ker_weilDegree_le {ψ : LArthurHom ρ η} :
 /-- Conjugation does not affect whether an Arthur homomorphism is unramified. -/
 @[simp]
 theorem isUnramified_smul_iff (g : WithConv (H →ₐ[k] k)) (ψ : LArthurHom ρ η) :
-    (g • ψ).IsUnramified ↔ ψ.IsUnramified :=
-  forall_congr' fun _ ↦ by rw [weil_smul_apply, conj_eq_one_iff]
+    (g • ψ).IsUnramified ↔ ψ.IsUnramified := by
+  simp only [isUnramified_iff, weil_smul_apply, conj_eq_one_iff]
 
 variable {ψ : LArthurHom ρ η}
 
@@ -156,8 +156,8 @@ theorem isFrobeniusSemisimple_iff :
 /-- Conjugation does not affect Frobenius-semisimplicity. -/
 @[simp]
 theorem isFrobeniusSemisimple_smul_iff (g : WithConv (H →ₐ[k] k)) (ψ : LArthurHom ρ η) :
-    (g • ψ).IsFrobeniusSemisimple ↔ ψ.IsFrobeniusSemisimple :=
-  forall₂_congr fun _ _ ↦ by rw [weil_smul_apply, LGroup.isSemisimple_conj_iff]
+    (g • ψ).IsFrobeniusSemisimple ↔ ψ.IsFrobeniusSemisimple := by
+  simp only [isFrobeniusSemisimple_iff, weil_smul_apply, LGroup.isSemisimple_conj_iff]
 
 /-- **The Satake class is semisimple** exactly when `ψ` is Frobenius-semisimple. -/
 theorem IsUnramified.isSemisimple_satakeClass_iff (hψ : ψ.IsUnramified) (u : kˣ) :

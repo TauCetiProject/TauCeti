@@ -70,8 +70,8 @@ variable {k}
 @[simp]
 theorem equivWeilSubgroup_continuousLocalWeilMap (j : E →ₐ[F] AlgebraicClosure L)
     (w : WeilGroup L) :
-    WeilGroup.equivWeilSubgroup k F E (continuousLocalWeilMap k j w) = localWeilMap k j w :=
-  (WeilGroup.equivWeilSubgroup k F E).apply_symm_apply _
+    WeilGroup.equivWeilSubgroup k F E (continuousLocalWeilMap k j w) = localWeilMap k j w := by
+  simp [continuousLocalWeilMap]
 
 /-- The image in `Gal(E/F)` of a value of the local Weil map is the restriction along `j`. -/
 @[simp]

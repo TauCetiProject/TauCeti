@@ -120,8 +120,9 @@ theorem atPlace_def : ψ.atPlace j =
 variable {ψ} in
 /-- The localization of an FG-continuous Arthur homomorphism is FG-continuous. -/
 theorem IsFGContinuous.atPlace {R : Type*} [CommRing R] [TopologicalSpace R] [Algebra R k]
-    (hψ : ψ.IsFGContinuous R) : (ψ.atPlace j).IsFGContinuous R :=
-  hψ.comp (continuousLocalWeilMap 𝔽 j).continuous
+    (hψ : ψ.IsFGContinuous R) : (ψ.atPlace j).IsFGContinuous R := by
+  rw [atPlace_def]
+  exact hψ.comp (continuousLocalWeilMap 𝔽 j).continuous
 
 /-- The restriction to the local Weil group of the localization. -/
 @[simp]
@@ -142,21 +143,21 @@ theorem toMonoidHom_atPlace_apply (x : ClassFieldTheory.WeilGroup P.Completion �
 
 /-- Localization commutes with conjugation. -/
 @[simp]
-theorem smul_atPlace (g : WithConv (H →ₐ[k] k)) : (g • ψ).atPlace j = g • ψ.atPlace j :=
-  ψ.smul_comp _ g
+theorem smul_atPlace (g : WithConv (H →ₐ[k] k)) : (g • ψ).atPlace j = g • ψ.atPlace j := by
+  rw [atPlace_def, atPlace_def, smul_comp]
 
 /-- The localization of an Arthur homomorphism trivial on `SL₂`. -/
 @[simp]
 theorem ofWeil_atPlace (φ : TauCeti.WeilGroup 𝔽 F E →* LGroup ρ k) (hφ : ∀ w, (φ w).right = η w) :
     (ofWeil φ hφ).atPlace j =
       ofWeil (φ.comp (continuousLocalWeilMap 𝔽 j : ClassFieldTheory.WeilGroup P.Completion →* _))
-        fun w ↦ hφ (continuousLocalWeilMap 𝔽 j w) :=
-  ofWeil_comp φ hφ _
+        fun w ↦ hφ (continuousLocalWeilMap 𝔽 j w) := by
+  rw [atPlace_def, ofWeil_comp]
 
 /-- Localization does not change the nilpotent element. -/
 @[simp]
-theorem nilpotent_atPlace : (ψ.atPlace j).nilpotent = ψ.nilpotent :=
-  ψ.nilpotent_comp _
+theorem nilpotent_atPlace : (ψ.atPlace j).nilpotent = ψ.nilpotent := by
+  rw [atPlace_def, nilpotent_comp]
 
 /-- **The localization for another embedding.** The localizations at `P` for the embeddings `j` and
 `j'` differ by conjugation by a value of `ψ` on `W_F` and by an element of the absolute Galois group

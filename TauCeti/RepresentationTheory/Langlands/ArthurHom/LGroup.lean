@@ -127,8 +127,8 @@ instance : SMul (WithConv (H →ₐ[k] k)) (LArthurHom ρ η) where
       right_weil := fun w ↦ by simp
       sl2 := g • ψ.sl2
       commute_weil_algebraicHom := fun w s ↦ by
-        rw [LGroup.algebraicHom_smul]
-        exact (ψ.commute_weil_algebraicHom w s).map (MulAut.conj (inl g : LGroup ρ k)) }
+        rw [LGroup.algebraicHom_smul, MonoidHom.comp_apply, MonoidHom.comp_apply]
+        exact (ψ.commute_weil_algebraicHom w s).map (MulAut.conj (inl g)).toMonoidHom }
 
 /-- Conjugation on the restriction to `W`. -/
 @[simp]
@@ -167,7 +167,9 @@ def comp {W' : Type*} [Monoid W'] (ψ : LArthurHom ρ η) (f : W' →* W) :
   weil := ψ.weil.comp f
   right_weil w := by simp
   sl2 := ψ.sl2
-  commute_weil_algebraicHom w := ψ.commute_weil_algebraicHom (f w)
+  commute_weil_algebraicHom w s := by
+    rw [MonoidHom.comp_apply]
+    exact ψ.commute_weil_algebraicHom (f w) s
 
 section Comp
 
@@ -332,8 +334,9 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type*} [G
 /-- The value of `ψ` at `(w, diag(u, u⁻¹))` is semisimple exactly when the value at `w` is. -/
 theorem isSemisimple_toMonoidHom_diag2nUnit_iff [Finite ρ.range] (ψ : LArthurHom ρ η) (w : W)
     (u : kˣ) : LGroup.IsSemisimple (ψ.toMonoidHom (w, diag2nUnit zero_ne_one u)) ↔
-      LGroup.IsSemisimple (ψ.weil w) :=
-  (LGroup.isAlgebraic_algebraicHom ψ.sl2).isSemisimple_mul_diag2nUnit_iff
+      LGroup.IsSemisimple (ψ.weil w) := by
+  rw [toMonoidHom_apply]
+  exact (LGroup.isAlgebraic_algebraicHom ψ.sl2).isSemisimple_mul_diag2nUnit_iff
     (ψ.commute_weil_algebraicHom w _)
 
 /-- In characteristic zero `N_ψ = 0` exactly when `ψ` is trivial on `SL₂`. -/

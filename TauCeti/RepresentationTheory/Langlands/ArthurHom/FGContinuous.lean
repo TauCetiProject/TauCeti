@@ -100,10 +100,10 @@ theorem IsFGContinuous.exists_finiteDimensional {k : Type u} [Field k]
   obtain ⟨E, hE, h⟩ := Algebra.FiniteType.exists_finite_subalgebra_forall_mem
     (x := fun w ↦ ((ψ.weil w).left.ofConv.restrictScalars K₀).comp A.val) fun a ↦
       have ⟨N, hmem, hN, _⟩ := fgContinuous_iff.1 (hψ a)
-      ⟨N, hN, hmem⟩
-  -- A subalgebra of an algebraic extension is a field.
-  exact ⟨E.toIntermediateField fun x hx ↦ E.inv_mem_of_algebraic (x := ⟨x, hx⟩)
-    (Algebra.IsAlgebraic.isAlgebraic x), hE, fun w a ha ↦ h w ⟨a, ha⟩⟩
+      ⟨N, hN, fun w ↦ by simpa using hmem w⟩
+  -- A subalgebra of an algebraic extension is a field. By definition this field and `E` are the
+  -- same `K₀`-module, so `hE` says that it is finite-dimensional.
+  exact ⟨subalgebraEquivIntermediateField E, hE, fun w a ha ↦ by simpa using h w ⟨a, ha⟩⟩
 
 end Model
 
