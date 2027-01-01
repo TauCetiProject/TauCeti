@@ -44,7 +44,7 @@ single Newton–Schulz step and let the iterates leave the manifold.
 * `Matrix.opNorm_newtonSchulz_add_le_one_of_tangent` and
   `Matrix.frobenius_norm_one_sub_transpose_newtonSchulz_add_mul_self_le_of_tangent`: the two
   bounds for a tangent step `Y + Z`.
-* `Matrix.frobenius_norm_newtonSchulz_add_sub_sub_le`: for a tangent step `Z` with
+* `Matrix.frobenius_norm_newtonSchulz_add_sub_sub_le_of_tangent`: for a tangent step `Z` with
   `‖Z‖_op² ≤ 5/4` from a contraction `Y`, the correction `Ψ (Y + Z) - Y - Z` has Frobenius
   norm at most `3/4 * (‖1 - Yᵀ Y‖ + ‖Z‖²)`.
 
@@ -175,7 +175,7 @@ variable {Y : Matrix m n ℝ}
 /-- Suppose `‖Y‖_op ≤ 1`, `Yᵀ * Z + Zᵀ * Y = 0`, and `‖Z‖_op² ≤ 5 / 4`.
 Then the cubic correction satisfies
 `‖Ψ (Y + Z) - Y - Z‖ ≤ 3 / 4 * (‖1 - Yᵀ * Y‖ + ‖Z‖ ^ 2)` in Frobenius norm. -/
-theorem frobenius_norm_newtonSchulz_add_sub_sub_le {Z : Matrix m n ℝ}
+theorem frobenius_norm_newtonSchulz_add_sub_sub_le_of_tangent {Z : Matrix m n ℝ}
     (hYZ : Yᵀ * Z + Zᵀ * Y = 0) (hY : Y ∈ opUnitBall m n)
     (hZ : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 ≤ 5 / 4) :
     ‖newtonSchulz (Y + Z) - Y - Z‖ ≤ 3 / 4 * (‖1 - Yᵀ * Y‖ + ‖Z‖ ^ 2) := by

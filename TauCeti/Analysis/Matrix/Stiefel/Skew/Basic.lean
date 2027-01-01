@@ -48,7 +48,7 @@ theorem transpose_stiefelSkew (Y G : Matrix m n ℝ) :
     (skewAdjoint.star_val_eq (x := skewAdjointPart ℝ (G * Yᵀ)))
 
 /-- The skew generator gives a tangent direction at every matrix. -/
-theorem transpose_mul_stiefelSkew_mul_add (Y G : Matrix m n ℝ) (a : ℝ) :
+theorem transpose_mul_smul_stiefelSkew_mul_add_transpose_mul_eq_zero (Y G : Matrix m n ℝ) (a : ℝ) :
     Yᵀ * (a • (Y.stiefelSkew G * Y)) + (a • (Y.stiefelSkew G * Y))ᵀ * Y = 0 := by
   rw [← Matrix.smul_mul]
   apply Y.transpose_mul_mul_add_transpose_mul_eq_zero_of_transpose_eq_neg
