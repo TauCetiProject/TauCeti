@@ -77,8 +77,10 @@ along which the restriction and induction in each summand of the Mackey decompos
 * `TauCeti.mem_mackeySubgroup_subgroupOf_iff_inclusion_mem`,
   `TauCeti.surjective_mk_inclusion_mackeySubgroup`,
   `TauCeti.exists_inv_mul_mem_mackeySubgroup_of_le`: Mackey subgroups of smaller subgroups.
-* `TauCeti.mackeySubgroup_conj`: changing the double-coset representative conjugates the Mackey
-  subgroup.
+* `TauCeti.mem_mackeySubgroup_iff_conj_mem`: conjugation by `s⁻¹` carries the Mackey subgroup of
+  `s` to that of `s⁻¹`, with the two subgroups exchanged.
+* `TauCeti.mackeySubgroup_conj`, `TauCeti.mem_mackeySubgroup_mul_mul_iff`: changing the double-coset
+  representative conjugates the Mackey subgroup.
 * `TauCeti.relIndex_mackeySubgroup_conj`: that index depends only on the double coset.
 * `TauCeti.invMulMulMemEquivMackeySubgroup`, `TauCeti.nonempty_equiv_mackeySubgroup_of_mk_eq`,
   `TauCeti.natCard_inv_mul_mul_mem`, `TauCeti.natCard_inv_mul_mul_mem_eq_ite`,
@@ -145,6 +147,12 @@ theorem mackeySubgroup_def (s : G) (H K : Subgroup G) :
 theorem mem_mackeySubgroup_iff {x : G} :
     x ∈ mackeySubgroup s H K ↔ x ∈ K ∧ s⁻¹ * x * s ∈ H := by
   simp [mackeySubgroup_def]
+
+/-- Conjugation by `s⁻¹` carries the Mackey subgroup `K ∩ sHs⁻¹` onto the Mackey subgroup
+`H ∩ s⁻¹Ks` of the inverse representative. -/
+theorem mem_mackeySubgroup_iff_conj_mem {x : G} :
+    x ∈ mackeySubgroup s H K ↔ s⁻¹ * x * s ∈ mackeySubgroup s⁻¹ K H := by
+  simp [mul_assoc, and_comm]
 
 variable (s H K) in
 /-- An element `y` of the Mackey subgroup `K ∩ sHs⁻¹`, read inside `K`, is conjugated into `H`
@@ -317,6 +325,12 @@ theorem mackeySubgroup_conj {k h : G} (hk : k ∈ K) (hh : h ∈ H) :
   rw [mackeySubgroup_def, mackeySubgroup_def, Subgroup.smul_inf,
     Subgroup.conj_smul_eq_self_of_mem hk, conj_mul_smul, conj_mul_smul,
     Subgroup.conj_smul_eq_self_of_mem hh]
+
+/-- For `k ∈ K` and `h ∈ H`, an element lies in the Mackey subgroup of `k * s * h` exactly when
+its conjugate by `k⁻¹` lies in that of `s`. -/
+theorem mem_mackeySubgroup_mul_mul_iff {k h x : G} (hk : k ∈ K) (hh : h ∈ H) :
+    x ∈ mackeySubgroup (k * s * h) H K ↔ k⁻¹ * x * k ∈ mackeySubgroup s H K := by
+  rw [mackeySubgroup_conj hk hh, mem_conj_smul]
 
 /-- The Mackey subgroups of two representatives of one double coset are isomorphic, by
 conjugation.  This is the invariance that makes the *index* of the Mackey subgroup, and hence the

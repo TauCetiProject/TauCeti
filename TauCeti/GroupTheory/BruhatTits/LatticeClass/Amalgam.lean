@@ -195,27 +195,11 @@ theorem iInf_edgeVertexGroup [FaithfulSMul O K] [IsLocalRing O] {ϖ : O} {π : K
     (hϖ : IsLocalRing.maximalIdeal O = Ideal.span {ϖ}) (hπ : algebraMap O K ϖ = π) :
     ⨅ b, edgeVertexGroup O π b =
       (iwahori (Fin 2) O).map (GeneralLinearGroup.map (algebraMap O K)) := by
-  -- Conjugation by `diag(1, π)⁻¹` is conjugation by `diag(π, 1) = π diag(1, π)⁻¹`.
-  have hconj (g : GL (Fin 2) K) :
-      (GeneralLinearGroup.diagonal ![1, π])⁻¹ * g * GeneralLinearGroup.diagonal ![1, π] =
-        GeneralLinearGroup.diagonal ![π, 1] * g * (GeneralLinearGroup.diagonal ![π, 1])⁻¹ := by
-    have h : GeneralLinearGroup.diagonal ![π, 1] =
-        GeneralLinearGroup.scalar (Fin 2) π * (GeneralLinearGroup.diagonal ![1, π])⁻¹ := by
-      rw [scalar_mul_inv_diagGL]
-      congr 1
-      ext i
-      fin_cases i <;> simp
-    rw [h, _root_.mul_inv_rev, inv_inv, ← mul_assoc, eq_mul_inv_iff_mul_eq,
-      ← GeneralLinearGroup.scalar_commute]
-    simp only [mul_assoc]
-  -- For `k ∈ GL₂(O)` the conjugate is integral exactly when `ϖ` divides the lower left entry.
-  have hcomap : (edgeVertexGroup O π true).comap (GeneralLinearGroup.map (algebraMap O K)) =
-      iwahori (Fin 2) O := by
+  have hiw : GL2K0 (Ideal.span {ϖ}) = iwahori (Fin 2) O := by
     ext k
-    rw [Subgroup.mem_comap, edgeVertexGroup_true, mem_conj_smul, hconj]
-    simpa [GL2K0_top, ← MonoidHom.range_eq_map, hϖ, mem_upperTriangularCongruenceSubgroup_iff,
-      Fin.forall_fin_two] using diagGL_mul_map_mul_inv_mem_map_GL2K0_iff hπ ⊤ k
-  rw [← hcomap, Subgroup.map_comap_eq, iInf_bool_eq, edgeVertexGroup_false, inf_comm]
+    simp [GL2K0.mem_iff, hϖ, mem_upperTriangularCongruenceSubgroup_iff, Fin.forall_fin_two]
+  rw [iInf_bool_eq, inf_comm, edgeVertexGroup_false, edgeVertexGroup_true, ← mackeySubgroup_def,
+    MonoidHom.range_eq_map, ← GL2K0_top, mackeySubgroup_diagonal_map_GL2K0 hπ, Ideal.mul_top, hiw]
 
 /-- The image of `GL₂(O)` in `GL₂(K)` meets `SL₂(K)` in the image of `SL₂(O)`. -/
 theorem comap_toGL_edgeVertexGroup_false (π : Kˣ) :

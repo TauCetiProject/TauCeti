@@ -7,11 +7,14 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.DoubleCoset
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 
 /-!
-# Conjugates of principal congruence levels in `GL_n(𝔸_f)`
+# Conjugates of congruence levels in `GL_n(𝔸_f)`
 
 For a Dedekind domain `R` with fraction field `K` and a finite index type `ι`, write `K(N)` for
 the principal congruence level `IsDedekindDomain.FiniteAdeleRing.principalLevel K ι N` of an ideal
@@ -23,6 +26,10 @@ continuous, so the elements that conjugation by `g` carries into `K(N)` form a n
 neighbourhoods of `1` meet in one, a single level `K(M)` has all of finitely many conjugates
 `g_k⁻¹ K(M) g_k` inside given levels `K(N_k)`.
 
+For `GL₂`, the level `K₀(N M)` is the intersection of `K₀(M)` with its conjugate by `diag(1, t)`,
+where `t` is an integral finite idele with ideal `N`. For `M = ⊤` this describes `K₀(N)` as the
+intersection of `GL₂(Ô)` with a conjugate.
+
 ## Main results
 
 * `IsDedekindDomain.FiniteAdeleRing.comap_conj_principalLevel_mem_nhds`: for `N ≠ ⊥`, the
@@ -33,6 +40,8 @@ neighbourhoods of `1` meet in one, a single level `K(M)` has all of finitely man
 * `IsDedekindDomain.FiniteAdeleRing.mul_transvectionUnit_mul_inv_mem_principalLevel`: the conjugate
   `k e_{ab}(t) k⁻¹` of an elementary matrix lies in `K(N)` if `t` lies in `r d² Ô`, where `r ∈ N`
   and `d` is a common denominator of the entries of `k` and `k⁻¹`.
+* `IsDedekindDomain.FiniteAdeleRing.mackeySubgroup_diagonal_level0`:
+  `K₀(M) ∩ g K₀(M) g⁻¹ = K₀(N M)` for `g = diag(1, t)` and `N` the ideal of `t`.
 
 ## References
 
@@ -121,5 +130,19 @@ theorem mul_transvectionUnit_mul_inv_mem_principalLevel {N : Ideal R} {r : R} (h
       split_ifs <;> simp
     rw [AddSubgroupClass.coe_sub, MulMemClass.coe_mul, Subalgebra.coe_algebraMap, h1]
     exact sub_eq_iff_eq_add'.2 h
+
+/-- **`K₀(N M)` as an intersection of conjugates**: for an integral finite idele `t` with ideal `N`
+and `g = diag(1, t)`, the level `K₀(M) ∩ g K₀(M) g⁻¹` is `K₀(N M)`. For `M = ⊤` this is
+`GL₂(Ô) ∩ g GL₂(Ô) g⁻¹ = K₀(N)`. -/
+theorem mackeySubgroup_diagonal_level0 (t : integralFiniteIdeles R K) (M : Ideal R) :
+    mackeySubgroup (GeneralLinearGroup.diagonal ![1, (t : 𝔸ᶠ[R, K]ˣ)]) (level0 K M) (level0 K M) =
+      level0 K ((toIntegralIdeal t : Ideal R) * M) := by
+  have hval : (integralAdeles R K).val.toRingHom = algebraMap (integralAdeles R K) 𝔸ᶠ[R, K] :=
+    RingHom.ext fun a ↦ (Algebra.algebraMap_ofSubsemiring_apply _ a).symm
+  have hmul : completedIdeal K ((toIntegralIdeal t : Ideal R) * M) =
+      completedIdeal K (toIntegralIdeal t : Ideal R) * completedIdeal K M := by
+    simp only [completedIdeal_def, Ideal.map_mul]
+  rw [level0_def, level0_def, hmul, completedIdeal_toIntegralIdeal, integralGL_def, hval]
+  exact mackeySubgroup_diagonal_map_GL2K0 (Algebra.algebraMap_ofSubsemiring_apply _ _) _
 
 end IsDedekindDomain.FiniteAdeleRing
