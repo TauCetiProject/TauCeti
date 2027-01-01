@@ -164,8 +164,11 @@ theorem integralPointsHom_apply (x : WithConv (𝒢.coord →ₐ[O] O)) (a : �
   rw [integralPointsHom, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply,
     FiniteTypeCommHopfAlgCat.toBialgHom_inv_hom_apply, AlgHom.pointsBaseChange_apply_tmul, one_mul]
 
-/-- The range of `𝒢(O) → G(K)` is the subgroup of integral points. -/
-theorem range_integralPointsHom : 𝒢.integralPointsHom.range = 𝒢.integralPoints := by
+/-- The integral points of `𝒢` are the image of the integral points of the coordinate algebra under
+the identification of the generic fiber of `𝒢` with `G`. -/
+theorem integralPoints_eq_map :
+    𝒢.integralPoints = (IntegralModel.integralPoints O K 𝒢.coord).map
+      (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv)) := by
   let e : WithConv (H →ₐ[K] K) ≃* WithConv (K ⊗[O] 𝒢.coord →ₐ[K] K) :=
     BialgEquiv.mapDomainMulEquiv (CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso
       𝒢.genericFiberIso))
@@ -175,8 +178,12 @@ theorem range_integralPointsHom : 𝒢.integralPointsHom.range = 𝒢.integralPo
   have he' : e.symm.toMonoidHom =
       BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv) :=
     MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_symm_apply _)
-  rw [integralPointsHom, ← he', ← MonoidHom.map_range, ← IntegralModel.integralPoints_def,
-    ← Subgroup.comap_equiv_eq_map_symm', he, integralPoints_def]
+  rw [← he', ← Subgroup.comap_equiv_eq_map_symm', he, integralPoints_def]
+
+/-- The range of `𝒢(O) → G(K)` is the subgroup of integral points. -/
+theorem range_integralPointsHom : 𝒢.integralPointsHom.range = 𝒢.integralPoints := by
+  rw [integralPointsHom, ← MonoidHom.map_range, ← IntegralModel.integralPoints_def,
+    integralPoints_eq_map]
 
 /-- Two smooth models are equal when their coordinate algebras are, compatibly with the
 identifications of the generic fibers. -/

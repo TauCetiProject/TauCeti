@@ -50,7 +50,10 @@ vanishes on the orbit of `w`, and not on `v`.
   semi-invariant functions.
 * `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.isUnit_apply` and
   `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.apply_eq_one_of_mem_unipotent`: they are
-  invertible on `P(λ)` and equal to `1` on `U(-λ)`.
+  invertible on `P(λ)` and equal to `1` on `U(λ)`.
+* `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.apply_limit_oppositeCocharacter` and
+  `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.apply_mul_of_mem_parabolic_oppositeCocharacter`:
+  on `P(-λ)` they are multiplicative and depend only on the component in `Z(λ)`.
 * `TauCeti.Comodule.basePointsRepresentation_eq_of_matrixCoefficient_eq`: the separation property
   for a matrix coefficient on a projective orbit with parabolic stabilizer.
 * `TauCeti.Cocharacter.isSeparatingParabolicSemiInvariant_matrixCoefficient`: the matrix
@@ -179,29 +182,61 @@ theorem isUnit_apply (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} 
     [Algebra R A] {p : WithConv (H →ₐ[R] A)} (hp : p ∈ parabolic A l) : IsUnit (p.ofConv f) :=
   .of_mul_eq_one _ (hf.apply_mul_apply_inv hp)
 
-/-- A semi-invariant function takes the value `1` on the opposite unipotent subgroup `U(-λ)`. -/
+/-- A semi-invariant function is constant along the family `λ(T) g λ(T)⁻¹`, for every point `g` of
+`G`. -/
+theorem conjugate_apply (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} [CommRing A]
+    [Algebra R A] (g : WithConv (H →ₐ[R] A)) :
+    (conjugate A l g).ofConv f = LaurentPolynomial.C (g.ofConv f) := by
+  have hs : genericPoint A l ∈ parabolic _ l := levi_le_parabolic (genericPoint_mem_levi l)
+  calc (conjugate A l g).ofConv f
+    _ = (genericPoint A l).ofConv f * (genericPoint A l)⁻¹.ofConv f *
+        (constPoint A g).ofConv f := by
+      rw [Cocharacter.conjugate_apply, hf.apply_mul_of_mem_parabolic _ (inv_mem hs),
+        genericPoint_eq_pointsHom, hf.apply_pointsHom_mul]
+      ring
+    _ = LaurentPolynomial.C (g.ofConv f) := by
+      rw [hf.apply_mul_apply_inv hs, one_mul, constPoint_ofConv_apply]
+
+/-- A semi-invariant function takes the same value at a point of `P(λ)` and at its limit in
+`Z(λ)`. -/
+theorem apply_limit (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} [CommRing A]
+    [Algebra R A] (p : parabolic A l) : (limit A l p).ofConv f = p.val.ofConv f := by
+  rw [limit_apply_eq_coeff_conjugate, hf.conjugate_apply, LaurentPolynomial.C_apply,
+    ite_eq_left rfl]
+
+/-- A semi-invariant function takes the same value at a point of `P(-λ)` and at its limit in
+`Z(λ)`. -/
+theorem apply_limit_oppositeCocharacter (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u}
+    [CommRing A] [Algebra R A] (q : parabolic A l.oppositeCocharacter) :
+    (limit A l.oppositeCocharacter q).ofConv f = q.val.ofConv f := by
+  rw [limit_apply_eq_coeff_conjugate, coeff_conjugate_oppositeCocharacter, hf.conjugate_apply,
+    LaurentPolynomial.C_apply, ite_eq_left neg_zero]
+
+/-- A semi-invariant function takes the value `1` on the unipotent subgroup `U(λ)`. -/
 theorem apply_eq_one_of_mem_unipotent (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u}
-    [CommRing A] [Algebra R A] {u : WithConv (H →ₐ[R] A)}
-    (hu : u ∈ unipotent A l.oppositeCocharacter) : u.ofConv f = 1 := by
-  -- The function is constant along the conjugates `λ(t) u λ(t)⁻¹`, which tend to `1` as `t → ∞`.
-  have h1 : (conjugate A l.oppositeCocharacter u).ofConv f =
-      LaurentPolynomial.C (u.ofConv f) := by
-    let s := LaurentPolynomial.genericUnit A
-    have hs : pointsHom _ l s⁻¹ ∈ parabolic _ l := levi_le_parabolic (pointsHom_mem_levi _)
-    calc (conjugate A l.oppositeCocharacter u).ofConv f
-      _ = (pointsHom _ l s⁻¹ * (constPoint A u * (pointsHom _ l s⁻¹)⁻¹)).ofConv f := by
-        rw [conjugate_apply, genericPoint_eq_pointsHom, pointsHom_oppositeCocharacter, mul_assoc]
-      _ = (pointsHom _ l s⁻¹).ofConv f * (pointsHom _ l s⁻¹)⁻¹.ofConv f *
-          (constPoint A u).ofConv f := by
-        rw [hf.apply_pointsHom_mul, hf.apply_mul_of_mem_parabolic _ (inv_mem hs)]
-        ring
-      _ = LaurentPolynomial.C (u.ofConv f) := by
-        rw [hf.apply_mul_apply_inv hs, one_mul, constPoint_ofConv_apply]
-  obtain ⟨hP, h2⟩ := mem_unipotent_iff.mp hu
-  have := limit_eq_one_iff_coeff_conjugate.mp h2 f
-  rw [hf.counit_eq_one, map_one] at this
-  rw [h1] at this
-  simpa using this
+    [CommRing A] [Algebra R A] {u : WithConv (H →ₐ[R] A)} (hu : u ∈ unipotent A l) :
+    u.ofConv f = 1 := by
+  obtain ⟨hP, h⟩ := mem_unipotent_iff.mp hu
+  rw [← hf.apply_limit ⟨u, hP⟩, h, hf.apply_one]
+
+/-- A semi-invariant function takes the value `1` on the opposite unipotent subgroup `U(-λ)`. -/
+theorem apply_eq_one_of_mem_unipotent_oppositeCocharacter
+    (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} [CommRing A] [Algebra R A]
+    {u : WithConv (H →ₐ[R] A)} (hu : u ∈ unipotent A l.oppositeCocharacter) : u.ofConv f = 1 := by
+  obtain ⟨hP, h⟩ := mem_unipotent_iff.mp hu
+  rw [← hf.apply_limit_oppositeCocharacter ⟨u, hP⟩, h, hf.apply_one]
+
+/-- A semi-invariant function is multiplicative on `P(-λ)`. -/
+theorem apply_mul_of_mem_parabolic_oppositeCocharacter
+    (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} [CommRing A] [Algebra R A]
+    {p q : WithConv (H →ₐ[R] A)} (hp : p ∈ parabolic A l.oppositeCocharacter)
+    (hq : q ∈ parabolic A l.oppositeCocharacter) :
+    (p * q).ofConv f = p.ofConv f * q.ofConv f := by
+  have hz : limit A l.oppositeCocharacter ⟨q, hq⟩ ∈ parabolic A l :=
+    levi_le_parabolic (by simpa using limit_mem_levi (l := l.oppositeCocharacter) ⟨q, hq⟩)
+  rw [← hf.apply_limit_oppositeCocharacter ⟨p, hp⟩, ← hf.apply_limit_oppositeCocharacter ⟨q, hq⟩,
+    ← hf.apply_mul_of_mem_parabolic _ hz, ← map_mul, hf.apply_limit_oppositeCocharacter,
+    Subgroup.coe_mul]
 
 end IsSeparatingParabolicSemiInvariant
 

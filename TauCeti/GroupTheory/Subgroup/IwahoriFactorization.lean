@@ -36,6 +36,7 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
 
 * `Subgroup.hasIwahoriFactorization_iff_of_disjoint`: a criterion for the factors to be unique.
 * `Subgroup.inv_mem_positiveSubmonoid_iff`: passing to inverses exchanges `N` and `N'`.
+* `Subgroup.mem_positiveSubmonoid_map_iff`: compatibility with injective homomorphisms `G → G'`.
 * `Subgroup.HasIwahoriFactorization.subset_mul_conjAct_smul`: `K ⊆ (K ∩ N) (a K a⁻¹)` for positive
   `a` with `a⁻¹ K_M a ⊆ K_M`.
 * `Subgroup.relIndex_conjAct_smul_eq_of_subset_mul`: the index of `K ∩ g K g⁻¹` in `K` can be
@@ -158,6 +159,17 @@ theorem inv_mem_positiveSubmonoid_iff :
     a⁻¹ ∈ K.positiveSubmonoid N' N φ ↔ a ∈ K.positiveSubmonoid N N' φ := by
   simp only [mem_positiveSubmonoid_iff, map_inv, inv_inv]
   exact and_comm
+
+/-- **Positive elements and injective homomorphisms.** Let `ψ : G → G'` be injective, and let
+`a ∈ M` and `a' ∈ M'` have `φ'(a') = ψ(φ(a))`. Then `a'` is positive for `ψ(K)` and subgroups `N`
+and `N'` of `G'` if and only if `a` is positive for `K`, `ψ⁻¹(N)` and `ψ⁻¹(N')`. -/
+theorem mem_positiveSubmonoid_map_iff {G' M' : Type*} [Group G'] [Group M'] {ψ : G →* G'}
+    (hψ : Function.Injective ψ) {N N' : Subgroup G'} {φ' : M' →* G'} {a' : M'}
+    (h : φ' a' = ψ (φ a)) :
+    a' ∈ (K.map ψ).positiveSubmonoid N N' φ' ↔
+      a ∈ K.positiveSubmonoid (N.comap ψ) (N'.comap ψ) φ := by
+  simp only [mem_positiveSubmonoid_iff, h, mem_inf, mem_map, mem_comap, and_imp,
+    forall_exists_index, forall_apply_eq_imp_iff₂, ← map_inv, ← map_mul, hψ.eq_iff, exists_eq_right]
 
 /-- An element `a` of `φ⁻¹(K)` is positive if conjugation by `φ a` maps `N` into itself and
 conjugation by `(φ a)⁻¹` maps `N'` into itself. -/
