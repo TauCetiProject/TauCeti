@@ -309,6 +309,26 @@ theorem _root_.RecursiveIn.isSigma_one_mem_graph {β : Type*} [Primcodable β] {
     rw [PFun.mem_preimage]
     simp [g, PFun.graph]
 
+/-- A total number-valued function whose graph is c.e. relative to `Z` is computable in `Z`. -/
+theorem IsSigma.computableIn_of_graph {f : α → ℕ}
+    (h : IsSigma Z 1 fun p : α × ℕ => p.2 = f p.1) : ComputableIn {Z.oracle} f := by
+  obtain ⟨b, hb, heq⟩ := isSigma_one_iff.mp h
+  -- Search for an output together with a witness for its graph membership.
+  let c := fun (x : α) (n : ℕ) => b ((x, n.unpair.1), n.unpair.2)
+  have hu : ComputableIn {Z.oracle} (fun p : α × ℕ => p.2.unpair) :=
+    Primrec.unpair.computableIn.comp ComputableIn.snd
+  have hc : ComputableIn₂ {Z.oracle} c :=
+    hb.comp ((ComputableIn.fst.pair (ComputableIn.fst.comp hu)).pair (ComputableIn.snd.comp hu))
+  have hex : ∀ x, ∃ n, c x n = true := by
+    intro x
+    obtain ⟨y, hy⟩ := (heq (x, f x)).mp rfl
+    exact ⟨Nat.pair (f x) y, by simpa [c] using hy⟩
+  have hfind : ComputableIn {Z.oracle} (fun x => Nat.find (hex x)) :=
+    ComputableIn.find (by simpa using hc) hex
+  have hf : (fun x => (Nat.find (hex x)).unpair.1) = f :=
+    funext fun x => (heq (x, _)).mpr ⟨_, Nat.find_spec (hex x)⟩
+  exact hf ▸ (Primrec.fst.comp Primrec.unpair).computableIn.comp hfind
+
 /-- The evaluation graph `v ∈ (Denumerable.ofNat Nat.Partrec.Code e).eval n` of universal
 partial-recursive evaluation is `Σ⁰₁` relative to any oracle `Z`. -/
 theorem isSigma_one_mem_eval :
