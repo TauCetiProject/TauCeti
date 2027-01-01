@@ -358,6 +358,13 @@ theorem one_le_perronRoot_zero [Nonempty V] (hsrc : Surjective G.src) : 1 ≤ G.
     have ⟨e, he⟩ := hsrc v
     ⟨e, he, Set.mem_univ _⟩
 
+variable {G} in
+/-- If every vertex is the source of exactly `d` edges, then the spectral radius of the matrix of
+edge counts is `d`: the constant vector `1` is an eigenvector for `d`. -/
+theorem perronRoot_zero_eq_of_forall_outDegree_eq [Nonempty V] {d : ℕ}
+    (h : ∀ v, G.outDegree v = d) : G.perronRoot 0 = d :=
+  perronRoot_eq_of_mulVec_eq_smul (x := 1) (fun _ ↦ one_pos) <| funext fun v ↦ by simp [h]
+
 /-- The spectral radius of the matrix of edge counts is `0` or at least `1`. -/
 theorem one_le_perronRoot_zero_iff : 1 ≤ G.perronRoot 0 ↔ 0 < G.perronRoot 0 := by
   refine ⟨one_pos.trans_le, fun h ↦ ?_⟩
