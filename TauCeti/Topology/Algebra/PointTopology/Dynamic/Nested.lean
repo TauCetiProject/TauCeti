@@ -36,8 +36,8 @@ homomorphisms.
   `(U(μ) ∩ Z(λ))(A)`.
 * `TauCeti.Cocharacter.leviLimitToLevi_surjective`: the limit for `μ` maps `(P(μ) ∩ Z(λ))(A)` onto
   `Z(μ)(A)`.
-* `TauCeti.Cocharacter.isOpenQuotientMap_leviLimitToLevi`: this map is an open quotient map if `A` is
-  a topological semiring.
+* `TauCeti.Cocharacter.isOpenQuotientMap_leviLimitToLevi`: this map is an open quotient map if `A`
+  is a topological semiring.
 * `TauCeti.Cocharacter.locallyCompactSpace_unipotent_subgroupOf_levi`: `(U(μ) ∩ Z(λ))(A)` is locally
   compact if `A` is T1 and `U(μ)(A)` is locally compact.
 -/
@@ -124,7 +124,8 @@ theorem isOpenQuotientMap_leviLimitToLevi [IsTopologicalSemiring A]
     (hP : parabolic A m ≤ parabolic A l) (hU : unipotent A l ≤ unipotent A m) :
     IsOpenQuotientMap (leviLimitToLevi A l m) :=
   MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
-    IsQuotientMap.of_inverse ((map_continuous (limitRestrict hP hU)).comp (continuous_leviToParabolic m))
+    IsQuotientMap.of_inverse
+      ((map_continuous (limitRestrict hP hU)).comp (continuous_leviToParabolic m))
       (leviLimitToLevi A l m).continuous fun z ↦ by
         rw [Function.comp_apply, leviLimitToLevi_limitRestrict, limitToLevi_leviToParabolic]
 

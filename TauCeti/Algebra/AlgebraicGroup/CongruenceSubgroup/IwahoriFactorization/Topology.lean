@@ -95,11 +95,11 @@ theorem tendsto_pow_conj_nhds_one (hϖ : ϖ ∈ 𝓂[E]) (ht : algebraMap 𝒪[E
     Tendsto (fun k : ℕ ↦ pointsHom E l t ^ k * n * (pointsHom E l t ^ k)⁻¹) atTop (𝓝 1) := by
   -- The powers of `t` tend to `0`, and `λ(t ^ k) n λ(t ^ k)⁻¹` tends to the limit `1` of `n`.
   have h₀ : Tendsto (fun k : ℕ ↦ ((t ^ k : Eˣ) : E)) atTop (𝓝 0) := by
-    have h : IsTopologicallyNilpotent (𝒪[E].subtype ϖ) :=
-      ((isAdic_maximalIdeal E).isTopologicallyNilpotent_of_mem hϖ).map (φ := 𝒪[E].subtype)
-        continuous_subtypeVal
-    have ht' : 𝒪[E].subtype ϖ = t := ht
-    simpa only [IsTopologicallyNilpotent, ht', Units.val_pow_eq_pow_val] using h
+    have h : IsTopologicallyNilpotent (t : E) := ht ▸
+      ((isAdic_maximalIdeal E).isTopologicallyNilpotent_of_mem hϖ).map (φ := algebraMap 𝒪[E] E)
+        (continuous_algebraMap 𝒪[E] E)
+    -- Topological nilpotence of `t` is by definition the convergence of its powers to `0`.
+    exact Tendsto.congr (fun k ↦ (Units.val_pow_eq_pow_val t k).symm) h
   obtain ⟨hP, h₁⟩ := mem_unipotent_iff.1 hn
   have h := (tendsto_pointsHom_mul_mul_inv_nhds_limit ⟨n, hP⟩).comp (tendsto_comap_iff.2 h₀)
   simpa only [Function.comp_def, map_pow, h₁] using h

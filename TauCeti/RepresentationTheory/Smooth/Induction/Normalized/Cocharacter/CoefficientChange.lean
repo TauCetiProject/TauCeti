@@ -81,6 +81,7 @@ theorem normalizedParabolicIndCocharacterExtendScalarsIso_hom_app_hom_hom_apply_
     (g : WithConv (H →ₐ[K] K)) :
     (((normalizedParabolicIndCocharacterExtendScalarsIso.{a, b, u, w} B l r).hom.app W).hom.hom
       (c ⊗ₜ[A] f)).val.val g = c ⊗ₜ[A] f.val.val g := by
+  -- This makes `G(K) ⧸ P(λ)(K)` Hausdorff by instance search.
   have := l.isClosed_parabolic (A := K)
   unfold normalizedParabolicIndCocharacterExtendScalarsIso
   exact normalizedParabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val.{a, b, u, u, w} B
@@ -94,6 +95,7 @@ theorem normalizedParabolicIndCocharacterExtendScalarsIso_inv_app_hom_hom_apply_
     (hF : ∀ g, F.val.val g = c ⊗ₜ[A] f.val.val g) :
     ((normalizedParabolicIndCocharacterExtendScalarsIso.{a, b, u, w} B l r).inv.app W).hom.hom F =
       c ⊗ₜ[A] f := by
+  -- This makes `G(K) ⧸ P(λ)(K)` Hausdorff by instance search.
   have := l.isClosed_parabolic (A := K)
   unfold normalizedParabolicIndCocharacterExtendScalarsIso
   exact normalizedParabolicIndExtendScalarsIso_inv_app_hom_hom_apply_eq.{a, b, u, u, w} B _
