@@ -35,8 +35,8 @@ cycles. Another choice changes this by `Σ_v α(v) div(r_v)`, which is one ratio
 * `Chow.cartierIntersection_mem_ratEquiv`: its value is rationally equivalent to zero if every `D_v`
   is principal;
 * `Chow.cartierIntersection_locallyFiniteSum`: it commutes with locally finite sums of cycles;
-* `Chow.support_cartierIntersection_subset_of_isClosed`: it preserves being supported in a closed
-  set;
+* `Chow.support_cartierIntersection_subset_of_stableUnderSpecialization`: it preserves being
+  supported in a set stable under specialization, such as a closed set;
 * `Chow.RatEquivFamily.ofSupport`: the family of rational functions `r_v ^ α(v)` on the closures of
   the points `v` of a cycle `α`, whose cycle is `Σ_v α(v) div(r_v)`;
 * `Chow.cyclesC1`: the operation `c₁(L) ∩ - : Z_{k+1}(X) →+ CH_k(X)`, additive in `L`;
@@ -138,10 +138,12 @@ theorem cartierIntersection_single [DecidableEq X] (v : X) (n : ℤ) :
         height height (D v).toAlgebraicCycle :=
   Function.locallyFinsupp.linearCombination_single _ _ v n
 
-/-- The intersection of a cycle supported in a closed set is supported in that set. -/
-theorem support_cartierIntersection_subset_of_isClosed {α : AlgebraicCycle X ℤ} {Z : Set X}
-    (hZ : IsClosed Z) (hα : α.support ⊆ Z) : (cartierIntersection D α).support ⊆ Z :=
-  Function.locallyFinsupp.support_linearCombination_subset_of_isClosed _ _ hZ hα
+/-- The intersection of a cycle supported in a set stable under specialization (for instance a
+closed set) is supported in that set. -/
+theorem support_cartierIntersection_subset_of_stableUnderSpecialization {α : AlgebraicCycle X ℤ}
+    {Z : Set X} (hZ : StableUnderSpecialization Z) (hα : α.support ⊆ Z) :
+    (cartierIntersection D α).support ⊆ Z :=
+  Function.locallyFinsupp.support_linearCombination_subset_of_stableUnderSpecialization _ _ hZ hα
 
 /-- The intersection with a family of Cartier divisors is additive in the family. -/
 @[simp]

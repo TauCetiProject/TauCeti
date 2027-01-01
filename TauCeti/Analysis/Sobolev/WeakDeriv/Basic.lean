@@ -18,6 +18,9 @@ public import Mathlib.Analysis.Distribution.Distribution
 -- This import is private: `locallyIntegrableOn_finsetSum` is used only inside the proof of
 -- `HasWeakFDerivOn.locallyIntegrableOn_deriv`.
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+-- This import is private: `TestFunction.coe_monoCLM_of_le` is used only inside the proofs of
+-- `TestFunction.setIntegral_monoCLM_smul` and `TestFunction.setIntegral_inner_gradient_monoCLM`.
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 -- This import is private: the inverse Riesz map `toDualSymmL` is used only inside the proof of
 -- `HasWeakFDerivOn.locallyIntegrableOn_gradient`.
 import TauCeti.Analysis.InnerProductSpace.Dual
@@ -232,6 +235,10 @@ weaken them for no gain.
 * `TestFunction.setIntegral_inner_gradient_eq_integral_inner_gradient`: the gradient of a test
   function vanishes off its support, so pairings with it may be integrated over any set
   containing it.
+* `TestFunction.setIntegral_monoCLM_smul` and `TestFunction.setIntegral_inner_gradient_monoCLM`:
+  for a test function `φ` on `B ⊆ Ω`, regarded as one on `Ω`, the integrals `∫_Ω φ • w` and
+  `∫_Ω ⟨g, ∇φ⟩` equal those over `B`; `TestFunction.setIntegral_mul_monoCLM` is the first of these
+  for a real-valued function, with the test function on the right.
 * `TauCeti.HasWeakLineDerivOn.ae_eq` and `TauCeti.HasWeakFDerivOn.ae_eq`: for a
   finite-dimensional `E` with its Borel σ-algebra, uniqueness almost everywhere on `Ω`.
 * `TauCeti.HasWeakLineDerivOn.ae_eq_zero_of_isOpen`: under the same assumptions, a weak line
@@ -492,11 +499,28 @@ theorem integrable_fderiv_smul_of_locallyIntegrableOn {w : E → F}
 omit [OpensMeasurableSpace E] in
 /-- A test function on `Ω` vanishes off `Ω`, so integrating `φ • w` over `Ω` is the same as
 integrating it over the whole space. -/
-theorem setIntegral_smul_eq_integral_smul {w : E → F} (φ : 𝓓(Ω, ℝ)) :
+theorem setIntegral_smul_eq_integral_smul {n : ℕ∞} {w : E → F} (φ : 𝓓^{n}(Ω, ℝ)) :
     ∫ x in (Ω : Set E), (φ : E → ℝ) x • w x ∂μ = ∫ x, (φ : E → ℝ) x • w x ∂μ := by
   refine setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_
   rw [image_eq_zero_of_notMem_tsupport fun hmem => hx (φ.tsupport_subset hmem)]
   simp
+
+omit [OpensMeasurableSpace E] in
+/-- A test function `φ` on `B ⊆ Ω`, regarded as a test function on `Ω`, vanishes off `B`, so
+integrating `φ • w` over `Ω` is the same as integrating it over `B`. -/
+theorem _root_.TestFunction.setIntegral_monoCLM_smul {n : ℕ∞} {B : Opens E} (φ : 𝓓^{n}(B, ℝ))
+    (hB : B ≤ Ω) (w : E → F) :
+    ∫ x in Ω, (TestFunction.monoCLM ℝ φ : 𝓓^{n}(Ω, ℝ)) x • w x ∂μ = ∫ x in B, φ x • w x ∂μ := by
+  rw [setIntegral_smul_eq_integral_smul, setIntegral_smul_eq_integral_smul,
+    TestFunction.coe_monoCLM_of_le le_rfl hB]
+
+omit [OpensMeasurableSpace E] in
+/-- The form of `TestFunction.setIntegral_monoCLM_smul` for a real-valued function `k`, with the
+test function on the right: the integral of `k φ` over `Ω` is the integral over `B`. -/
+theorem _root_.TestFunction.setIntegral_mul_monoCLM {n : ℕ∞} {B : Opens E} (φ : 𝓓^{n}(B, ℝ))
+    (hB : B ≤ Ω) (k : E → ℝ) :
+    ∫ x in Ω, k x * (TestFunction.monoCLM ℝ φ : 𝓓^{n}(Ω, ℝ)) x ∂μ = ∫ x in B, k x * φ x ∂μ := by
+  simpa only [smul_eq_mul, mul_comm] using φ.setIntegral_monoCLM_smul (μ := μ) hB k
 
 omit [OpensMeasurableSpace E] in
 /-- The direction-`v` derivative of a test function on `Ω` vanishes off `Ω` too, so the same
@@ -1096,10 +1120,22 @@ omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- The gradient of a test function vanishes off its support, so pairing a field `g` with it
 over any set `s` containing that support is the same as over the whole space. -/
 theorem _root_.TestFunction.setIntegral_inner_gradient_eq_integral_inner_gradient
-    [CompleteSpace E] (φ : 𝓓(Ω, ℝ)) (g : E → E) {s : Set E} (hs : tsupport (φ : E → ℝ) ⊆ s) :
+    [CompleteSpace E] {n : ℕ∞} (φ : 𝓓^{n}(Ω, ℝ)) (g : E → E) {s : Set E}
+    (hs : tsupport (φ : E → ℝ) ⊆ s) :
     ∫ x in s, ⟪g x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ = ∫ x, ⟪g x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ :=
   setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
     simp [gradient, fderiv_of_notMem_tsupport ℝ fun h => hx (hs h)]
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
+/-- The gradient of a test function `φ` on `B ⊆ Ω`, regarded as a test function on `Ω`, vanishes
+off `B`, so pairing a field `g` with it over `Ω` is the same as over `B`. -/
+theorem _root_.TestFunction.setIntegral_inner_gradient_monoCLM
+    [CompleteSpace E] {n : ℕ∞} {B : Opens E} (φ : 𝓓^{n}(B, ℝ)) (hB : B ≤ Ω) (g : E → E) :
+    ∫ x in Ω, ⟪g x, ∇ ((TestFunction.monoCLM ℝ φ : 𝓓^{n}(Ω, ℝ)) : E → ℝ) x⟫_ℝ ∂μ =
+      ∫ x in B, ⟪g x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ := by
+  rw [TestFunction.coe_monoCLM_of_le le_rfl hB,
+    φ.setIntegral_inner_gradient_eq_integral_inner_gradient g (φ.tsupport_subset.trans hB),
+    φ.setIntegral_inner_gradient_eq_integral_inner_gradient g φ.tsupport_subset]
 
 end TestFunction
 

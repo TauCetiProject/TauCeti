@@ -143,6 +143,23 @@ theorem ModularGroup.mul_mul_T_zpow_mul_inv_of_c_eq_zero (h γ : SL(2, ℤ)) {M 
         h * γ * (M * ModularGroup.T ^ j * M⁻¹) * γ⁻¹ * h⁻¹ := by group
     _ = _ := by rw [ModularGroup.mul_T_zpow_mul_inv_of_c_eq_zero hM]; group
 
+/-- Replacing a cusp representative `g` by `γ g M`, where `γ ∈ Γ` and `M` fixes `∞`, does not
+change whether the conjugate of `T ^ p` belongs to `Γ`. -/
+theorem conj_T_pow_mem_mul_mul_iff {Γ : Subgroup SL(2, ℤ)} {g γ M : SL(2, ℤ)} {p : ℕ}
+    (hγ : γ ∈ Γ) (hM : M 1 0 = 0) :
+    γ * g * M * ModularGroup.T ^ p * (γ * g * M)⁻¹ ∈ Γ ↔
+      g * ModularGroup.T ^ p * g⁻¹ ∈ Γ := by
+  rw [← zpow_natCast, ModularGroup.mul_mul_T_zpow_mul_inv_of_c_eq_zero γ g hM,
+    Subgroup.mul_mem_cancel_right _ (inv_mem hγ), Subgroup.mul_mem_cancel_left _ hγ]
+
+/-- Every natural-number multiple of an exponent whose conjugate translation lies in `Γ` has the
+same property. -/
+theorem conj_T_pow_mul_mem {Γ : Subgroup SL(2, ℤ)} {g : SL(2, ℤ)} {p d : ℕ}
+    (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ) :
+    g * ModularGroup.T ^ (d * p) * g⁻¹ ∈ Γ := by
+  have h := Γ.pow_mem hΓ d
+  rwa [conj_pow, ← pow_mul, mul_comm] at h
+
 /-- Distinct integer powers of `T` are pairwise non-conjugate in `PSL(2, ℤ)`: since elements of
 `SL(2, ℤ)` have determinant `+1`, any element conjugating a nontrivial power of `T` into `⟨T⟩`
 fixes `∞` and hence centralizes `T`. -/

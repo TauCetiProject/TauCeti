@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Length
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Bruhat
+import TauCeti.GroupTheory.Coxeter.Bruhat.Parabolic
 
 /-!
 # Standard parabolic subgroups of the extended affine Weyl group
@@ -47,6 +48,12 @@ For an integral root datum which need not be irreducible the corresponding subgr
   `W_J`.
 * `RootPairing.Base.extendedAffineWeylGroupToQuotient_mul_of_mem_extendedAffineParabolic`:
   multiplication by an element of `W_J` does not change the class in `P∨ / Q∨`.
+* `RootPairing.Base.ExtendedAffineBruhatLE.exists_lower_mul_left`,
+  `RootPairing.Base.ExtendedAffineBruhatLE.exists_upper_mul_left` and their right-hand
+  counterparts: if `x ≤ y` in the Bruhat order and `u ∈ W_J`, some element of `W_J x` lies below
+  `u y`, and `u x` lies below some element of `W_J y`.
+* `RootPairing.Base.extendedAffineBruhatLE_mul_of_mem_extendedAffineParabolic`: if `x` is minimal in
+  `W_J x`, then `x ≤ u x` for `u ∈ W_J`.
 
 ## References
 
@@ -166,17 +173,6 @@ theorem extendedAffineWeylGroupToQuotient_mul_of_mem_extendedAffineParabolic
 
 variable [Archimedean R]
 
-/-- Multiplication by the affine simple reflection at `k` raises the length exactly when `k` is not
-a left descent of the affine factor. -/
-private lemma not_isLeftDescent_iff (f : P.extendedAffineWeylGroup) (k : Option b.support) :
-    ¬b.affineWeylCoxeterSystem.IsLeftDescent ((P.extendedAffineWeylGroupMulEquiv b).symm f).left k ↔
-      b.extendedAffineLength f < b.extendedAffineLength (b.extendedAffineSimple k * f) := by
-  rw [extendedAffineSimple_def, extendedAffineLength_inclusion_affineWeylGroup_mul,
-    extendedAffineLength_def, CoxeterSystem.not_isLeftDescent_iff]
-  have := b.affineWeylCoxeterSystem.length_simple_mul
-    ((P.extendedAffineWeylGroupMulEquiv b).symm f).left k
-  omega
-
 /-- **The length is additive on `W_J x` for a minimal `x`**: if `ℓ(x) < ℓ(sₖ x)` for all `k ∈ J`,
 then `ℓ(u x) = ℓ(u) + ℓ(x)` for all `u ∈ W_J`. -/
 theorem extendedAffineLength_mul_of_mem_extendedAffineParabolic {u x : P.extendedAffineWeylGroup}
@@ -188,7 +184,7 @@ theorem extendedAffineLength_mul_of_mem_extendedAffineParabolic {u x : P.extende
   rw [extendedAffineLength_inclusion_affineWeylGroup_mul,
     extendedAffineLength_inclusion_affineWeylGroup,
     b.affineWeylCoxeterSystem.length_mul_of_forall_not_isLeftDescent hw fun k hk ↦
-      (not_isLeftDescent_iff x k).mpr (hx k hk), extendedAffineLength_def]
+      (b.not_isLeftDescent_left_iff x k).mpr (hx k hk), extendedAffineLength_def]
 
 /-- A homomorphism which carries the affine simple reflections at the nodes in `J` to affine simple
 reflections does not increase the length on `W_J`. -/
@@ -223,9 +219,72 @@ theorem exists_mem_extendedAffineParabolic_mul_eq (f : P.extendedAffineWeylGroup
   obtain ⟨⟨w, v⟩, ⟨hw, hv, h⟩, -⟩ := b.affineWeylCoxeterSystem.existsUnique_mem_parabolic_mul J
     ((P.extendedAffineWeylGroupMulEquiv b).symm f).left
   refine ⟨_, inclusion_mem_extendedAffineParabolic_iff.mpr hw, _, mul_inv_cancel_left _ f,
-    fun k hk ↦ (not_isLeftDescent_iff _ k).mp ?_⟩
+    fun k hk ↦ (b.not_isLeftDescent_left_iff _ k).mp ?_⟩
   convert hv k hk
   rw [← map_inv, inclusion_affineWeylGroup_eq_mulEquiv_inl b, map_mul, MulEquiv.symm_apply_apply]
   simp [h]
+
+/-! ### Lifting Bruhat comparisons -/
+
+/-- If `x ≤ y` and `u ∈ W_J`, then some element of `W_J x` lies below `u y`. -/
+theorem ExtendedAffineBruhatLE.exists_lower_mul_left {x y u : P.extendedAffineWeylGroup}
+    (h : b.ExtendedAffineBruhatLE x y) (hu : u ∈ b.extendedAffineParabolic J) :
+    ∃ v ∈ b.extendedAffineParabolic J, b.ExtendedAffineBruhatLE (v * x) (u * y) := by
+  obtain ⟨w, hw, rfl⟩ := mem_extendedAffineParabolic_iff.mp hu
+  obtain ⟨x, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective x
+  obtain ⟨y, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective y
+  obtain ⟨hr, hl⟩ := (b.extendedAffineBruhatLE_mulEquiv_iff x y).mp h
+  obtain ⟨v, hv, hle⟩ := hl.exists_lower_mul_left hw
+  exact ⟨_, inclusion_mem_extendedAffineParabolic_iff.mpr hv,
+    (b.extendedAffineBruhatLE_inclusion_mul_mulEquiv_iff ..).mpr ⟨hr, hle⟩⟩
+
+/-- If `x ≤ y` and `u ∈ W_J`, then some element of `x W_J` lies below `y u`. -/
+theorem ExtendedAffineBruhatLE.exists_lower_mul_right {x y u : P.extendedAffineWeylGroup}
+    (h : b.ExtendedAffineBruhatLE x y) (hu : u ∈ b.extendedAffineParabolic J) :
+    ∃ v ∈ b.extendedAffineParabolic J, b.ExtendedAffineBruhatLE (x * v) (y * u) := by
+  obtain ⟨v, hv, hle⟩ := h.inv.exists_lower_mul_left (inv_mem hu)
+  exact ⟨v⁻¹, inv_mem hv, by simpa using hle.inv⟩
+
+/-- If `x ≤ y` and `u ∈ W_J`, then `u x` lies below some element of `W_J y`. -/
+theorem ExtendedAffineBruhatLE.exists_upper_mul_left {x y u : P.extendedAffineWeylGroup}
+    (h : b.ExtendedAffineBruhatLE x y) (hu : u ∈ b.extendedAffineParabolic J) :
+    ∃ v ∈ b.extendedAffineParabolic J, b.ExtendedAffineBruhatLE (u * x) (v * y) := by
+  obtain ⟨w, hw, rfl⟩ := mem_extendedAffineParabolic_iff.mp hu
+  obtain ⟨x, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective x
+  obtain ⟨y, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective y
+  obtain ⟨hr, hl⟩ := (b.extendedAffineBruhatLE_mulEquiv_iff x y).mp h
+  obtain ⟨v, hv, hle⟩ := hl.exists_upper_mul_left hw
+  exact ⟨_, inclusion_mem_extendedAffineParabolic_iff.mpr hv,
+    (b.extendedAffineBruhatLE_inclusion_mul_mulEquiv_iff ..).mpr ⟨hr, hle⟩⟩
+
+/-- If `x ≤ y` and `u ∈ W_J`, then `x u` lies below some element of `y W_J`. -/
+theorem ExtendedAffineBruhatLE.exists_upper_mul_right {x y u : P.extendedAffineWeylGroup}
+    (h : b.ExtendedAffineBruhatLE x y) (hu : u ∈ b.extendedAffineParabolic J) :
+    ∃ v ∈ b.extendedAffineParabolic J, b.ExtendedAffineBruhatLE (x * u) (y * v) := by
+  obtain ⟨v, hv, hle⟩ := h.inv.exists_upper_mul_left (inv_mem hu)
+  exact ⟨v⁻¹, inv_mem hv, by simpa using hle.inv⟩
+
+/-- An element below `u x`, where `u ∈ W_J`, is the product of an element of `W_J` and an element
+below `x`. -/
+theorem ExtendedAffineBruhatLE.exists_mul_eq_of_mem_extendedAffineParabolic
+    {u v x : P.extendedAffineWeylGroup} (h : b.ExtendedAffineBruhatLE v (u * x))
+    (hu : u ∈ b.extendedAffineParabolic J) :
+    ∃ q ∈ b.extendedAffineParabolic J, ∃ y, b.ExtendedAffineBruhatLE y x ∧ q * y = v := by
+  obtain ⟨q, hq, hle⟩ := h.exists_lower_mul_left (inv_mem hu)
+  exact ⟨q⁻¹, inv_mem hq, q * v, by simpa using hle, by simp⟩
+
+/-- **A minimal element is the least one of its coset**: if `ℓ(x) < ℓ(sₖ x)` for all `k ∈ J`, then
+`x ≤ u x` for every `u ∈ W_J`. -/
+theorem extendedAffineBruhatLE_mul_of_mem_extendedAffineParabolic {u x : P.extendedAffineWeylGroup}
+    (hu : u ∈ b.extendedAffineParabolic J)
+    (hx : ∀ k ∈ J, b.extendedAffineLength x <
+      b.extendedAffineLength (b.extendedAffineSimple k * x)) :
+    b.ExtendedAffineBruhatLE x (u * x) := by
+  have hone : b.ExtendedAffineBruhatLE 1 u := by
+    obtain ⟨w, -, rfl⟩ := mem_extendedAffineParabolic_iff.mp hu
+    simpa using (b.extendedAffineBruhatLE_inclusion_affineWeylGroup_iff 1 w).mpr
+      (b.affineWeylCoxeterSystem.one_bruhatLE w)
+  simpa using hone.mul_of_length_mul (b.extendedAffineBruhatLE_refl x)
+    (extendedAffineLength_mul_of_mem_extendedAffineParabolic hu hx)
 
 end RootPairing.Base

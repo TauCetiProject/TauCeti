@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Paths
 public import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
+import Mathlib.Combinatorics.SimpleGraph.Hasse
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Induced paths and holes
@@ -139,6 +141,20 @@ theorem IsInducedPath.adj_iff_length_eq_one {p : G.Walk u v} (hp : p.IsInducedPa
   ⟨fun h ↦ hp.isPath.length_eq_one_of_mem_edges
     (hp.isChordless.mem_edges p.start_mem_support p.end_mem_support h), adj_of_length_eq_one⟩
 
+/-- Two vertices of an induced path are adjacent exactly at consecutive positions. -/
+theorem IsInducedPath.adj_getVert_iff_succ {p : G.Walk u v} (hp : p.IsInducedPath)
+    {i j : ℕ} (hi : i ≤ p.length) (hj : j ≤ p.length) :
+    G.Adj (p.getVert i) (p.getVert j) ↔ i + 1 = j ∨ j + 1 = i := by
+  classical
+  let e := hp.isPath.pathGraphIsoToSubgraph
+  have h := e.map_rel_iff (a := ⟨i, Nat.lt_succ_of_le hi⟩) (b := ⟨j, Nat.lt_succ_of_le hj⟩)
+  rw [Subgraph.coe_adj, (isInducedPath_iff_isInduced.mp hp).2.adj, pathGraph_adj] at h
+  have image (k : Fin (p.length + 1)) : (e k).val = p.getVert k := by
+    -- Mathlib defines the isomorphism by indexing the support list.
+    exact p.support_getElem_eq_getVert (n := k.val) (by simp; omega)
+  rw [image, image] at h
+  exact h
+
 /-- **Extension of induced paths.** Appending to an induced path from `u` to `v` an edge from `v`
 to a new vertex `w` with no other neighbour on the path gives an induced path. -/
 theorem IsInducedPath.concat {p : G.Walk u v} (hp : p.IsInducedPath) (h : G.Adj v w)
@@ -213,6 +229,12 @@ theorem IsInducedPath.interior_eq_of_isSubwalk {s t : V} {p : G.Walk u v} {q : G
       hlp.isPath.eq_adj_toWalk_of_mem_edges hl, hrp.isPath.eq_adj_toWalk_of_mem_edges hr']
     simp only [Adj.support_toWalk, List.mem_cons]
     grind [start_mem_support, end_mem_support]
+
+/-- An induced path containing a common neighbour of its ends has length two. -/
+theorem IsInducedPath.length_eq_two_of_mem_support {p : G.Walk u v} (hp : p.IsInducedPath)
+    (hw : w ∈ p.support) (hu : G.Adj u w) (hv : G.Adj v w) : p.length = 2 := by
+  simpa using (hp.interior_eq_of_isSubwalk (p.isSubwalk_nil_iff_mem_support.mpr hw)
+    (by simp [hu.ne]) (by simp [hv.ne]) ⟨w, by simp, hu.symm⟩ ⟨w, by simp, hv.symm⟩).1
 
 /-! ### Holes -/
 
@@ -324,6 +346,72 @@ theorem IsInducedPath.isHole_concat_concat {p : G.Walk u v} (hp : p.IsInducedPat
   · intro y hy z hz
     exact hqi z hz ▸ hn y hy
 
+/-- Close a nontrivial induced path through two adjacent outside vertices, each adjacent
+on the path only to its corresponding end. The resulting hole has length `p.length + 3`. -/
+theorem IsInducedPath.isHole_concat_concat_concat {p : G.Walk u v} (hp : p.IsInducedPath)
+    (hl : 1 ≤ p.length) (hvw : G.Adj v w) (hwx : G.Adj w x) (hxu : G.Adj x u)
+    (hw : w ∉ p.support) (hx : x ∉ p.support)
+    (hnw : ∀ z ∈ p.support, G.Adj z w → z = v)
+    (hnx : ∀ z ∈ p.support, G.Adj z x → z = u) :
+    (((p.concat hvw).concat hwx).concat hxu).IsHole := by
+  have h := hp.concat hvw hw fun z hz hne ha ↦ hne (hnw z hz ha)
+  refine h.isHole_concat_concat (by simp; omega) (by simp [hx, hwx.ne.symm])
+    hxu.symm hwx ?_
+  intro z hz ha
+  obtain ⟨hm, hzu, hzw⟩ := mem_interior.mp hz
+  exact hzu (hnx z (by simpa [hzw] using hm) ha)
+
+/-- Two nonadjacent vertices, each adjacent to every vertex of a nontrivial induced
+antipath except its corresponding end, close it into a hole in the complement.
+The resulting hole has length `q.length + 3`. -/
+theorem IsInducedPath.exists_isHole_compl_of_adj_iff_ne {a b y : V} {q : Gᶜ.Walk a b}
+    (hq : q.IsInducedPath) (hn : ¬q.Nil) (hxy : ¬G.Adj x y)
+    (hx : ∀ w ∈ q.support, G.Adj x w ↔ w ≠ a)
+    (hy : ∀ w ∈ q.support, G.Adj y w ↔ w ≠ b) :
+    ∃ (hby : Gᶜ.Adj b y) (hyx : Gᶜ.Adj y x) (hxa : Gᶜ.Adj x a),
+      (((q.concat hby).concat hyx).concat hxa).IsHole := by
+  have outside {c d z : V} {r : Gᶜ.Walk c d} (hn : ¬r.Nil)
+      (hz : ∀ w ∈ r.support, G.Adj z w ↔ w ≠ c) :
+      z ∉ r.support ∧ Gᶜ.Adj z c ∧ ∀ w ∈ r.support, Gᶜ.Adj w z → w = c := by
+    have hzc : z ≠ c := by
+      rintro rfl
+      exact ((G.compl_adj _ _).mp (r.adj_snd hn)).2
+        ((hz _ (r.getVert_mem_support 1)).mpr (r.adj_snd hn).ne.symm)
+    refine ⟨fun h ↦ ((hz z h).mpr hzc).ne rfl,
+      (G.compl_adj _ _).mpr ⟨hzc, fun h ↦ (hz c r.start_mem_support).mp h rfl⟩, ?_⟩
+    exact fun w hw h ↦ by_contra fun hn ↦
+      ((G.compl_adj _ _).mp h).2 ((hz w hw).mpr hn).symm
+  obtain ⟨hnx, ha, hax⟩ := outside hn hx
+  obtain ⟨hny, hb, hby⟩ := outside (r := q.reverse) (by simpa using hn) (by simpa using hy)
+  have hab := hq.isPath.nil_iff_eq.not.mp hn
+  have hne := G.ne_of_adj_of_not_adj ((hy a q.start_mem_support).mpr hab)
+    (fun h ↦ (hx a q.start_mem_support).mp h rfl)
+  have hyx := (G.compl_adj _ _).mpr ⟨hne, fun h ↦ hxy h.symm⟩
+  exact ⟨hb.symm, hyx, ha, hq.isHole_concat_concat_concat
+    (not_nil_iff_lt_length.mp hn) hb.symm hyx ha
+    (by simpa using hny) hnx (by simpa using hby) hax⟩
+
 end Walk
+
+/-- Every nonempty finite vertex set contains a longest induced path. -/
+theorem exists_longest_isInducedPath (G : SimpleGraph V) {X : Set V}
+    (hf : X.Finite) (hne : X.Nonempty) :
+    ∃ (a b : V) (q : G.Walk a b), q.IsInducedPath ∧
+      (∀ w ∈ q.support, w ∈ X) ∧
+      ∀ {s t : V} (r : G.Walk s t), r.IsInducedPath → (∀ w ∈ r.support, w ∈ X) →
+        r.length ≤ q.length := by
+  let L := {n | ∃ (a b : V) (q : G.Walk a b), q.IsInducedPath ∧
+    (∀ w ∈ q.support, w ∈ X) ∧ q.length = n}
+  have hb : L ⊆ Set.Iic X.ncard := by
+    rintro _ ⟨a, b, q, hq, hs, rfl⟩
+    have h := List.Nodup.length_le_ncard hq.isPath.support_nodup hf hs
+    rw [Walk.length_support] at h
+    exact (Nat.le_succ _).trans h
+  obtain ⟨u, hu⟩ := hne
+  have hm : 0 ∈ L := ⟨u, u, .nil, .nil, by simpa, rfl⟩
+  have hbd : BddAbove L := ⟨_, hb⟩
+  obtain ⟨a, b, q, hq, hsub, he⟩ := Nat.sSup_mem (s := L) ⟨_, hm⟩ hbd
+  have hmax : ∀ {n}, n ∈ L → n ≤ q.length := fun h ↦ (le_csSup hbd h).trans_eq he.symm
+  exact ⟨a, b, q, hq, hsub, fun r hr hs ↦ hmax ⟨_, _, r, hr, hs, rfl⟩⟩
 
 end SimpleGraph

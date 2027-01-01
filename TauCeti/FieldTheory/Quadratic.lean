@@ -5,26 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
-import Mathlib.Algebra.Polynomial.SpecificDegree
-import TauCeti.FieldTheory.Finite.Irreducible
-import Mathlib.Tactic.FieldSimp
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Tactic.LinearCombination
--- Proof-only: clear denominators in a `ℚ`-linear relation among `1, x, x²`.
-import Mathlib.Data.Fintype.Card
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.RingTheory.Localization.Module
+import TauCeti.Algebra.Field.Basic
+import TauCeti.FieldTheory.Finite.Irreducible
 
 /-!
-# Quadratic roots in degree-two field extensions
+# Roots of quadratics in even-degree extensions of finite fields
 
-Over a finite field `F`, every quadratic `X² - t X + d` has a root in every finite field extension
-`E/F` of even degree (`TauCeti.exists_mul_self_eq_of_two_dvd_finrank`), in particular in every
-quadratic one (`TauCeti.exists_mul_self_eq_of_finite`). A root already in `F` maps into `E`.
-Otherwise the quadratic is irreducible and its degree divides the extension degree.
+Over a finite field `F`, every monic quadratic `X² - t X + d` has a root in every finite field
+extension `E/F` of even degree (`TauCeti.exists_mul_self_eq_of_two_dvd_finrank`), and hence in every
+quadratic extension (`TauCeti.exists_mul_self_eq_of_finite`). This is the equational form of
+`Polynomial.exists_aeval_eq_zero_of_degree_le_two_of_two_dvd_finrank`, which treats every non-unit
+polynomial of degree at most `2`.
 
 Applied to `X² - b X + a` with `a ≠ 0`, this writes every `b ∈ F` as `u + a / u` with `u ∈ E`
 nonzero (`TauCeti.FiniteField.exists_add_div_eq`), the substitution behind the permutation criterion
@@ -35,11 +30,6 @@ for Dickson polynomials. That statement is adapted from the Dickson criterion of
 These roots supply the elliptic conjugacy normal forms of `GL₂(F)`. Their trace and norm are
 computed in `TauCeti.RingTheory.Norm.Quadratic`, where the formulas apply to arbitrary quadratic
 algebras over a field.
-
-In a field `K` of degree at most two over `ℚ`, every element is a root of a quadratic polynomial
-with integer coefficients and nonzero leading coefficient (`TauCeti.exists_int_quadratic_eq_zero`):
-the three elements `1, x, x²` are linearly dependent. This makes the Hirzebruch–Jung streams of
-reduced elements of degree-two fields purely periodic.
 
 ## References
 
@@ -59,24 +49,13 @@ of even degree. Finiteness of `F` follows from that of `E`. -/
 theorem exists_mul_self_eq_of_two_dvd_finrank {E : Type*} [Field E] [Algebra F E] [Finite E]
     (hE : 2 ∣ Module.finrank F E) (t d : F) :
     ∃ x : E, x * x = algebraMap F E t * x - algebraMap F E d := by
-  classical
-  by_cases hroot : ∃ a : F, a * a = t * a - d
-  · obtain ⟨a, ha⟩ := hroot
-    exact ⟨algebraMap F E a, by simpa only [map_mul, map_sub] using congrArg (algebraMap F E) ha⟩
-  push Not at hroot
-  have key : ∃ y : E, (Polynomial.aeval y) (X ^ 2 - C t * X + C d : F[X]) = 0 := by
-    set p : F[X] := X ^ 2 - C t * X + C d with hpdef
-    have hdeg : p.natDegree = 2 := by rw [hpdef]; compute_degree!
-    have hirr : Irreducible p := by
-      refine Polynomial.irreducible_of_degree_le_three_of_not_isRoot (by simp [hdeg]) fun a ha => ?_
-      refine hroot a ?_
-      rw [Polynomial.IsRoot, hpdef] at ha
-      simp only [eval_add, eval_sub, eval_pow, eval_mul, eval_C, eval_X] at ha
-      linear_combination ha
-    exact hirr.exists_aeval_eq_zero_of_natDegree_dvd_finrank (by rwa [hdeg])
-  obtain ⟨y, hy⟩ := key
-  simp only [map_add, map_sub, map_pow, map_mul, aeval_C, aeval_X] at hy
-  exact ⟨y, by linear_combination hy⟩
+  have hq := isMonicOfDegree_sub_add_two t d
+  have hdeg := degree_eq_natDegree hq.ne_zero
+  rw [hq.natDegree_eq] at hdeg
+  obtain ⟨x, hx⟩ :=
+    exists_aeval_eq_zero_of_degree_le_two_of_two_dvd_finrank (by simp [hdeg]) hdeg.le hE
+  simp only [map_add, map_sub, map_pow, map_mul, aeval_C, aeval_X] at hx
+  exact ⟨x, by linear_combination hx⟩
 
 /-- Over a finite field, every monic quadratic has a root in every degree-two field extension. -/
 theorem exists_mul_self_eq_of_finite [Finite F] (E : Type*) [Field E] [Algebra F E]
@@ -87,42 +66,12 @@ theorem exists_mul_self_eq_of_finite [Finite F] (E : Type*) [Field E] [Algebra F
     (Algebra.IsQuadraticExtension.finrank_eq_two F E).symm.dvd t d
 
 /-- Over a finite field `F`, for a fixed nonzero `a ∈ F`, every `b ∈ F` has the form `u + a / u`
-with `u` a nonzero element of a given finite field extension `E` of even degree: take `u` a root
-of `X ^ 2 - b X + a`. -/
+with `u` a nonzero element of a given finite field extension `E` of even degree. -/
 theorem FiniteField.exists_add_div_eq {E : Type*} [Field E] [Algebra F E] [Finite E]
     (hE : 2 ∣ Module.finrank F E) {a : F} (ha : a ≠ 0) (b : F) :
     ∃ u : E, u ≠ 0 ∧ u + algebraMap F E a / u = algebraMap F E b := by
   obtain ⟨u, hu⟩ := exists_mul_self_eq_of_two_dvd_finrank hE b a
-  have hu0 : u ≠ 0 := by
-    rintro rfl
-    exact ha (by simpa using hu)
-  refine ⟨u, hu0, ?_⟩
-  field_simp
-  linear_combination hu
-
-/-- In a field of degree at most two over `ℚ`, every element `x` is a root of an integral quadratic
-polynomial with nonzero leading coefficient. -/
-theorem exists_int_quadratic_eq_zero {K : Type*} [Field K] [CharZero K] [FiniteDimensional ℚ K]
-    (hK : Module.finrank ℚ K ≤ 2) (x : K) :
-    ∃ A B C : ℤ, A ≠ 0 ∧ (A : K) * x ^ 2 + B * x + C = 0 := by
-  -- The three elements `1, x, x²` are linearly dependent over `ℚ`, hence over `ℤ`.
-  have hdep : ¬LinearIndependent ℤ ![(1 : K), x, x ^ 2] := by
-    rw [LinearIndependent.iff_fractionRing ℤ ℚ]
-    intro hli
-    have := hli.fintype_card_le_finrank
-    simp only [Fintype.card_fin] at this
-    omega
-  obtain ⟨g, hg, i, hi⟩ := Fintype.not_linearIndependent_iff.1 hdep
-  simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.head_cons, Matrix.tail_cons, zsmul_eq_mul, mul_one] at hg
-  by_cases h₂ : g 2 = 0
-  · -- Otherwise `x` is a root of the linear polynomial `g 1 X + g 0`, and of `X (g 1 X + g 0)`.
-    have h₁ : g 1 ≠ 0 := by
-      intro h₁
-      fin_cases i <;> simp_all
-    refine ⟨g 1, g 0, 0, h₁, ?_⟩
-    simp only [h₂, Int.cast_zero, zero_mul, add_zero] at hg
-    linear_combination x * hg
-  · exact ⟨g 2, g 1, g 0, h₂, by linear_combination hg⟩
+  have ha' : algebraMap F E a ≠ 0 := by simpa using ha
+  exact ⟨u, ((sq_sub_mul_add_eq_zero_iff ha').1 (by linear_combination hu)).imp_right Eq.symm⟩
 
 end TauCeti

@@ -40,6 +40,7 @@ The norm identities also allow noncommutative algebras.
   finite or not) is compatible with every `K`-algebra map `φ : P →ₐ[K] T`. When `B` has a finite
   `K`-basis, taking `P` to be a polynomial ring and `φ` an evaluation map shows that the norm on
   every base change `T ⊗[K] B` is a specialization of the generic norm form.
+  `TauCeti.Algebra.norm_det_map_rTensor` is the form for determinants of matrices.
 * `TauCeti.Algebra.norm_sum_X_tmul_tensorProductBasis`: the generic norm form of `T ⊗[K] B` over
   `T` is the image of that of `B` over `K`.
 * `Module.Basis.norm_sum_tmul_eq_aeval`: the norm of `∑ j, xⱼ ⊗ bⱼ` over `T` is the generic norm
@@ -81,6 +82,14 @@ theorem Algebra.norm_rTensor (φ : P →ₐ[K] T) (x : P ⊗[K] B) :
     φ.toRingHom (Algebra.TensorProduct.rTensor B φ).toRingHom ?_ ?_ x).symm
   · simp
   · simp
+
+/-- The norm of the determinant of a matrix over `P ⊗[K] B` commutes with base change along a
+`K`-algebra map `φ : P →ₐ[K] T`, applied to the entries of the matrix. -/
+theorem Algebra.norm_det_map_rTensor {B : Type*} [CommRing B] [Algebra K B] [Module.Free K B]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (φ : P →ₐ[K] T) (M : Matrix ι ι (P ⊗[K] B)) :
+    Algebra.norm T (M.map (Algebra.TensorProduct.rTensor B φ)).det =
+      φ (Algebra.norm P M.det) := by
+  rw [← Algebra.norm_rTensor, ← AlgHom.coe_toRingHom, RingHom.map_det, RingHom.mapMatrix_apply]
 
 variable [Module.Finite K B]
 

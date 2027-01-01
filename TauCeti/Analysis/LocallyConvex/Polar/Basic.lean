@@ -157,6 +157,20 @@ theorem equicontinuous_iff_exists_range_subset_polar [NontriviallyNormedField �
   ⟨fun hf ↦ exists_mem_nhds_range_subset_polar (hf 0), fun ⟨_, hU, hf⟩ ↦
     equicontinuous_of_range_subset_polar hU hf⟩
 
+/-- A subset of the continuous dual is equicontinuous exactly when its polar in the
+original space is a neighbourhood of zero. -/
+theorem equicontinuous_iff_polar_mem_nhds_zero [NontriviallyNormedField 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
+    {S : Set (StrongDual 𝕜 E)} :
+    Equicontinuous (fun f : S ↦ (f.val : E → 𝕜)) ↔ (topDualPairing 𝕜 E).polar S ∈ 𝓝 (0 : E) := by
+  have h := equicontinuous_iff_exists_range_subset_polar (f := fun f : S ↦ f.val)
+  simp only [Function.comp_def, Subtype.range_coe, StrongDual.polar] at h
+  rw [h]
+  constructor
+  · rintro ⟨U, hU, hS⟩
+    exact Filter.mem_of_superset hU (((topDualPairing 𝕜 E).polar_gc S _).mpr hS)
+  · exact fun h ↦ ⟨_, h, (topDualPairing 𝕜 E).subset_bipolar S⟩
+
 /-- A family of continuous linear functionals that is equicontinuous at zero, in particular an
 equicontinuous family, is bounded in the strong dual. -/
 theorem isVonNBounded_range_of_equicontinuousAt [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]

@@ -26,6 +26,13 @@ even at zero radius. Its radial and angular derivative vectors give the pullback
 
 public noncomputable section
 
+open scoped Real in
+/-- Subtracting π from the angle negates the Cartesian point. -/
+theorem Real.polarCoord_symm_sub_pi (r θ : ℝ) :
+    Complex.polarCoord.symm (r, θ - π) = -Complex.polarCoord.symm (r, θ) := by
+  simp only [Complex.polarCoord_symm_apply, Real.cos_sub_pi, Real.sin_sub_pi, Complex.ofReal_neg]
+  ring
+
 namespace TauCeti
 
 open scoped ContDiff RealInnerProductSpace

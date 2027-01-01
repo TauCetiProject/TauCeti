@@ -774,7 +774,7 @@ theorem twoBoundaryConjHom_map_corner
         (twoBoundarySubgroup (R := R) n r s) := by
   obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q
   rw [twoBoundaryConjHom_mk]
-  exact Subgroup.map_conjNormal_subgroupOf u
+  exact Subgroup.map_conjNormal_subgroupOf ((Subgroup.normalizer_eq_top _).ge trivial)
 
 /-- Conjugation by `Uₙ₊₁(R)/Z` descends to automorphisms of `P_(r,s)/Z`. -/
 noncomputable def twoBoundaryQuotientConjHom :

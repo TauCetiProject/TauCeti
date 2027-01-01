@@ -52,26 +52,28 @@ from a function `q` that continues along a ray (the level-one Laplace transform 
 * `TauCeti.rayLaplace_neg_im`: along the ray on which `z t` is positive, `rayLaplace` is
   `z⁻¹ ∫₀^∞ e^{-t} q (t / z) dt`.
 * `TauCeti.differentiableOn_rayLaplace`: `rayLaplace q θ` is holomorphic on
-  `rayLaplaceDomain σ θ` as soon as the integrals along the ray converge absolutely on the
-  half-plane `σ < Re z`.
+  `rayLaplaceDomain σ θ` as soon as the integrals `∫₀^∞ exp (-w r) q (r e^{iθ}) dr` converge
+  absolutely on the half-plane `σ < Re w`, where `w` stands for `z e^{iθ}`.
 * `TauCeti.integrableOn_cexp_neg_mul_smul_ray`: if `q` is continuous on an open sector
   `α₁ < arg t < α₂` (with `-π ≤ α₁` and `α₂ ≤ π`), is `O(|t|^{a - 1})` (with `0 < a`) at `0`
-  and `O(exp (σ |t|))` at infinity on its closed subsectors, then the integral along each ray in
-  the sector converges absolutely on `σ < Re z`.
+  and `O(exp (σ |t|))` at infinity on its closed subsectors, then the integral along the ray of each
+  direction `θ` in the sector converges absolutely for `σ < Re w`, with `w = z e^{iθ}`.
 * `TauCeti.eqOn_rayLaplace`: under the same hypotheses with `q` holomorphic on the sector,
   the Laplace integrals along any two rays of the sector agree on the intersection of their
   strips. So the integrals along the rays of the sector glue to one holomorphic function on the
   union of the strips (DLMF §2.4(i)).
 * `TauCeti.rayLaplace_differentiableOn_and_eqOn`: holomorphy and gluing together, from the
   hypotheses on `q` in the sector.
-* `TauCeti.hasAsymptoticExpansion_rayLaplace`: Watson's lemma along a ray. If
-  `q (t) ∼ ∑ c_s t^{α_s - 1}` at `0` on the closed subsectors, then
-  `rayLaplace q θ ζ ∼ ∑ Γ(α_s) c_s exp (-α_s ζ)` as `Re ζ → ∞` in each closed substrip
-  `|Im ζ + θ| ≤ π / 2 - δ`.
+* `TauCeti.hasAsymptoticExpansion_rayLaplace`: Watson's lemma along a ray. If `q` is continuous on
+  the sector and `O(exp (σ |t|))` at infinity on its closed subsectors, and
+  `q (t) ∼ ∑ c_s t^{α_s - 1}` with `0 < Re α_s` at `0` on the closed subsectors, then for `θ` in the
+  open sector `rayLaplace q θ ζ ∼ ∑ Γ(α_s) c_s exp (-α_s ζ)` as `Re ζ → ∞` in each closed substrip
+  `|Im ζ + θ| ≤ π / 2 - δ`, `δ > 0`.
 * `TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow`: for `q (t) = t^{α - 1}` with `0 < Re α` the
   integral converges along the ray of every direction `θ` with `0 < Re (exp (ζ + iθ))`.
-* `TauCeti.rayLaplace_cpow_sub_one`: for `q (t) = t^{α - 1}`, `rayLaplace q θ ζ = Γ(α) e^{-αζ}`
-  on the strip of every direction `θ ∈ (-π, π]`.
+* `TauCeti.rayLaplace_cpow_sub_one`: for `q (t) = t^{α - 1}` with `0 < Re α`,
+  `rayLaplace q θ ζ = Γ(α) e^{-αζ}` on the strip `|Im ζ + θ| < π / 2` of every direction
+  `θ ∈ (-π, π]`.
 
 After the substitution `r = e^x`, `rayLaplace q θ ζ` is the integral of
 `f (w) = e^{w - e^{ζ + w}} q (e^w)` over the horizontal line `Im w = θ`. The gluing is the shift of
@@ -403,7 +405,7 @@ theorem integrableOn_cexp_neg_mul_smul_ray {q : ℂ → E} {α₁ α₂ σ a θ 
 /-! ### The logarithmic coordinate along the ray -/
 
 /-- The integrand of `rayLaplace q θ ζ` after the substitution `r = e^x`, written as a function
-of `w = x + iθ = log (r e^{iθ})`. -/
+of `w = x + iθ`, a logarithm of `r e^{iθ}`. -/
 private theorem cexp_sub_cexp_smul_eq (q : ℂ → E) (θ x : ℝ) (ζ : ℂ) :
     cexp (x + θ * I - cexp (ζ + (x + θ * I))) • q (cexp (x + θ * I)) =
       cexp (θ * I) • Real.exp x •
@@ -626,8 +628,8 @@ the open sector `α₁ < arg t < α₂` inside `[-π, π]`, with the expansion
 closed subsectors. Then for every direction `θ` of the sector and every `δ > 0`,
 `rayLaplace q θ ζ ∼ ∑ Γ(α_s) c_s exp (-α_s ζ)` as `Re ζ → ∞` with `|Im ζ + θ| ≤ π / 2 - δ`.
 In `z = exp ζ` this is `∫₀^{∞ e^{iθ}} e^{-z t} q (t) dt ∼ ∑ Γ(α_s) c_s z^{-α_s}` (DLMF §2.4(i)),
-where `z^{-α_s}` means the branch `exp (-α_s ζ)` fixed by `ζ`; it is the principal power only
-when `|Im ζ| < π`. -/
+where `z^{-α_s}` means the branch `exp (-α_s ζ)` fixed by `ζ`; it is the principal power when
+`-π < Im ζ ≤ π`, and can differ from it otherwise. -/
 theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ δ : ℝ} {α c : ℕ → ℂ}
     (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π)
     (hq : ContinuousOn q {t | t ≠ 0 ∧ α₁ < arg t ∧ arg t < α₂}) (hα : ∀ s, 0 < (α s).re)

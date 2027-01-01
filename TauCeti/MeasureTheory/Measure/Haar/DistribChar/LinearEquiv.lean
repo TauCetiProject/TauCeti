@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence.Determinant
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
@@ -18,12 +19,17 @@ import TauCeti.Topology.Algebra.Module.ModuleTopology
 `LinearEquiv.map_addHaar_eq_smul` computes the pushforward of additive Haar measure under
 a linear automorphism of a finite-dimensional vector space over a locally compact second
 countable field, with the module topology and its Borel measurable structure: the scaling
-factor is the Haar character of the inverse determinant.
+factor is the Haar character of the inverse determinant. The corresponding change of variables in
+an integral is `LinearEquiv.integral_comp_addHaar`.
 `LinearEquiv.measurePreserving_addHaar_of_distribHaarChar_det_eq_one` gives invariance when the
 determinant has Haar character one, in particular when it squares to one by
 `LinearEquiv.measurePreserving_addHaar_of_det_sq_eq_one`.
 The theorem `LinearMap.BilinForm.measurePreserving_isometryGroup`
 applies this to left-separating forms using `TauCeti.BilinForm.IsIsometry.det_sq_eq_one`.
+
+For right multiplication by `g ∈ GLₙ(K)` on `m × n` matrices, whose determinant is `(det g) ^ m`,
+the pushforward is `Matrix.GeneralLinearGroup.map_mul_right_addHaar` and the change of variables in
+an integral is `Matrix.GeneralLinearGroup.integral_comp_mul_right_addHaar`.
 
 ## References
 
@@ -73,6 +79,18 @@ theorem map_addHaar_eq_smul (e : V ≃ₗ[K] V) (μ : Measure V) [μ.IsAddHaarMe
     ← Measure.map_map (measurable_const_smul g) c.continuous.measurable]
   exact hg
 
+/-- **Change of variables for a linear automorphism**: substituting `e x` for `x` in an integral
+with respect to an additive Haar measure divides it by the Haar character of the determinant of
+`e`. -/
+theorem integral_comp_addHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (e : V ≃ₗ[K] V) (μ : Measure V) [μ.IsAddHaarMeasure] (f : V → E) :
+    ∫ x, f (e x) ∂μ = (distribHaarChar K e.det)⁻¹ • ∫ x, f x ∂μ := by
+  rw [← map_inv, ← integral_smul_nnreal_measure, ← map_addHaar_eq_smul]
+  simpa only [ContinuousLinearEquiv.coe_toHomeomorph,
+    LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology] using
+    (e.toContinuousLinearEquivOfIsModuleTopology.toHomeomorph.measurableEmbedding.integral_map
+      f).symm
+
 /-- A linear automorphism whose determinant has Haar character one preserves additive Haar
 measure on a finite-dimensional vector space over a locally compact second countable field,
 with the module topology and its Borel measurable structure. -/
@@ -93,6 +111,32 @@ theorem measurePreserving_addHaar_of_det_sq_eq_one (e : V ≃ₗ[K] V) (μ : Mea
   exact measurePreserving_addHaar_of_distribHaarChar_det_eq_one e μ hchar
 
 end LinearEquiv
+
+namespace Matrix.GeneralLinearGroup
+
+variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+
+variable [MeasurableSpace (Matrix m n K)] [BorelSpace (Matrix m n K)]
+
+/-- Right multiplication by `g ∈ GLₙ(K)` pushes an additive Haar measure on the `m × n` matrices
+forward to its multiple by `|det g|⁻ᵐ`, where `|·|` is the Haar character of `K`. -/
+theorem map_mul_right_addHaar (g : GL n K) (μ : Measure (Matrix m n K)) [μ.IsAddHaarMeasure] :
+    μ.map (· * (g : Matrix n n K)) =
+      (distribHaarChar K (det g) ^ Fintype.card m)⁻¹ • μ := by
+  have h : ⇑(mulRightMatrixLinearEquiv m K g) = (· * (g : Matrix n n K)) :=
+    funext (mulRightMatrixLinearEquiv_apply m K g)
+  rw [← h, LinearEquiv.map_addHaar_eq_smul, det_mulRightMatrixLinearEquiv, map_inv, map_pow]
+
+/-- **Change of variables for right multiplication**: substituting `x g` for `x` in the integral of
+a function on `m × n` matrices divides it by `|det g|ᵐ`. -/
+theorem integral_comp_mul_right_addHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : GL n K) (μ : Measure (Matrix m n K)) [μ.IsAddHaarMeasure] (f : Matrix m n K → E) :
+    ∫ x, f (x * (g : Matrix n n K)) ∂μ =
+      (distribHaarChar K (det g) ^ Fintype.card m)⁻¹ • ∫ x, f x ∂μ := by
+  simpa only [mulRightMatrixLinearEquiv_apply, det_mulRightMatrixLinearEquiv, map_pow] using
+    (mulRightMatrixLinearEquiv m K g).integral_comp_addHaar μ f
+
+end Matrix.GeneralLinearGroup
 
 namespace LinearMap.BilinForm
 

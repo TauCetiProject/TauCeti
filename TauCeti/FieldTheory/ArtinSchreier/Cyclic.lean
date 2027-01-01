@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.ArtinSchreier.Basic
 import TauCeti.Algebra.CharP.ArtinSchreier
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.Galois.Trace

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.NumberTheory.Height.Local.GeneralLinear
 public import TauCeti.NumberTheory.Height.Adelic.Tuple
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
 # The dual-augmented height of an adelic matrix
@@ -33,11 +35,17 @@ norm of the empty matrix is `0`.
 
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_mul_le`: the height is submultiplicative.
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_inv`: it is invariant under inversion.
+* `Matrix.GeneralLinearGroup.dualAugmentedHeight_conj_le`: the height of `k * g * k⁻¹` is at most
+  the height of `g` times the square of the height of `k`.
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_mul_of_integral`: it is unchanged under right
   multiplication by a matrix that is `1` at the infinite places and integral, with integral inverse,
   at the finite places.
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_one`: the identity of `GL_ι` with `ι` nonempty has
   height `√(2 * card ι) ^ [K : ℚ]`.
+* `Matrix.GeneralLinearGroup.norm_entriesAndInv_fst_le`: the entries of `g` and `g⁻¹` at an infinite
+  place are at most the height of `g`.
+* `Matrix.GeneralLinearGroup.exists_dualAugmentedHeight_transvectionUnit_le`: elementary matrices
+  with parameter in a compact set of adeles have bounded height.
 
 ## References
 
@@ -148,5 +156,34 @@ theorem dualAugmentedHeight_one [Nonempty ι] :
   simp only [← entriesAndInv_map_infiniteProj, ← entriesAndInv_map_proj, map_one,
     supLocalHeight_entriesAndInv_one, euclideanLocalHeight_entriesAndInv_one, finprod_one, mul_one]
   rw [Finset.prod_pow_eq_pow_sum, InfinitePlace.sum_mult_eq]
+
+/-- The height of a conjugate `k g k⁻¹`: the loss is the square of the height of `k`. -/
+theorem dualAugmentedHeight_conj_le (k g : GL ι 𝔸[K]) :
+    dualAugmentedHeight (k * g * k⁻¹) ≤
+      dualAugmentedHeight k * dualAugmentedHeight g * dualAugmentedHeight k := by
+  refine (dualAugmentedHeight_mul_le _ _).trans ?_
+  rw [dualAugmentedHeight_inv]
+  exact mul_le_mul_of_nonneg_right (dualAugmentedHeight_mul_le _ _) (dualAugmentedHeight_pos k).le
+
+/-- The entries of `g` and of `g⁻¹` at an infinite place are at most the height of `g`. -/
+theorem norm_entriesAndInv_fst_le (g : GL ι 𝔸[K]) (s : (ι × ι) ⊕ (ι × ι)) (w : InfinitePlace K) :
+    ‖(g.entriesAndInv s).1 w‖ ≤ dualAugmentedHeight g :=
+  (norm_apply_le_euclideanLocalHeight (fun s ↦ (g.entriesAndInv s).1 w) s).trans
+    (euclideanLocalHeight_le_adelicTupleHeight g.entriesAndInv w)
+
+variable (ι) in
+/-- The elementary matrices with parameter in a compact set of adeles have bounded height. -/
+theorem exists_dualAugmentedHeight_transvectionUnit_le {S : Set 𝔸[K]} (hS : IsCompact S) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ {a b : ι} (hab : a ≠ b), ∀ t ∈ S,
+      dualAugmentedHeight (transvectionUnit hab t) ≤ B := by
+  have h (p : {p : ι × ι // p.1 ≠ p.2}) : ∃ B : ℝ, ∀ t ∈ S,
+      dualAugmentedHeight (transvectionUnit p.property t) ≤ B := by
+    obtain ⟨B, hB⟩ := hS.bddAbove_image
+      (continuous_dualAugmentedHeight.comp (continuous_transvectionUnit p.property)).continuousOn
+    exact ⟨B, fun t ht ↦ hB ⟨t, ht, rfl⟩⟩
+  choose B hB using h
+  obtain ⟨M, hM⟩ := Finite.bddAbove_range B
+  exact ⟨max M 0, le_max_right _ _, fun {a b} hab t ht ↦
+    (hB ⟨(a, b), hab⟩ t ht).trans ((hM ⟨_, rfl⟩).trans (le_max_left _ _))⟩
 
 end Matrix.GeneralLinearGroup

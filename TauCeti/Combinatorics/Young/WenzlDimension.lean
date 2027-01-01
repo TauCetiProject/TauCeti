@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Alcove
-public import TauCeti.Combinatorics.Young.ColumnDiagram
+public import TauCeti.Combinatorics.Young.OfColCounts
 public import TauCeti.Combinatorics.Young.Rect.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -58,10 +58,10 @@ theorem wenzlDimension_eq_of_rowLen_eq_add {d : ℕ}
 /-- Passing to the reduced label (discarding columns of height `k` in a diagram
 with at most `k` rows) preserves Wenzl's dimension. -/
 @[simp]
-theorem wenzlDimension_columnDiagram_columnMultiplicity (μ : YoungDiagram) (k l : ℕ) :
-    (columnDiagram k μ.columnMultiplicity).wenzlDimension k l = μ.wenzlDimension k l :=
+theorem wenzlDimension_ofColCounts_columnMultiplicity (μ : YoungDiagram) (k l : ℕ) :
+    (ofColCounts k μ.columnMultiplicity).wenzlDimension k l = μ.wenzlDimension k l :=
   (wenzlDimension_eq_of_rowLen_eq_add (d := μ.rowLen (k - 1))
-    (fun _ hi ↦ μ.rowLen_eq_rowLen_columnDiagram_add hi) l).symm
+    (fun _ hi ↦ μ.rowLen_eq_rowLen_ofColCounts_add hi) l).symm
 
 private theorem denominator_pos {i j : ℕ} (hij : i < j) (hjl : j < l) :
     0 < sin (((j - i : ℕ) : ℝ) * π / l) :=
@@ -142,7 +142,41 @@ theorem wenzlDimension_rect_one_one (hk : 0 < k) (hkl : k ≤ l) (hl : 1 < l) :
       have hs := denominator_pos (mem_range.mp hi) (by omega : j < l)
       simp [rowLen_rect, not_lt.mpr hj, not_lt.mpr (by omega : 1 ≤ i), div_self hs.ne']
 
+/-- The one-box Wenzl dimension is strictly positive when the rank is below the level. -/
+theorem wenzlDimension_rect_one_one_pos (hkl : k < l) :
+    0 < (rect 1 1).wenzlDimension k l := by
+  apply wenzlDimension_pos_of_rowLen_le hkl.le
+  simp only [rowLen_rect, zero_lt_one, ↓reduceIte]
+  omega
+
 end YoungDiagram
+
+namespace TauCeti
+
+open YoungDiagram
+
+/-- The weight per path ending at `μ` for the unit-circle Hecke tower, obtained by
+dividing its Wenzl dimension by the fundamental dimension to the power `μ.card`. -/
+noncomputable def alcoveSchurWeight (k l : ℕ) (μ : YoungDiagram) : ℝ :=
+  μ.wenzlDimension k l / (rect 1 1).wenzlDimension k l ^ μ.card
+
+/-- The dimension quotient defining the normalized Schur weight. -/
+theorem alcoveSchurWeight_def (k l : ℕ) (μ : YoungDiagram) :
+    alcoveSchurWeight k l μ = μ.wenzlDimension k l / (rect 1 1).wenzlDimension k l ^ μ.card :=
+  (rfl)
+
+/-- The empty path has weight one. -/
+@[simp] theorem alcoveSchurWeight_bot {k l : ℕ} (hkl : k ≤ l) :
+    alcoveSchurWeight k l ⊥ = 1 := by
+  simp [alcoveSchurWeight_def, wenzlDimension_bot hkl, YoungDiagram.card]
+
+/-- The normalized Schur weights of admissible diagrams are strictly positive for `k < l`. -/
+theorem alcoveSchurWeight_pos {k l : ℕ} (hkl : k < l) {μ : YoungDiagram}
+    (hμ : μ.IsHeckeAdmissible k l) : 0 < alcoveSchurWeight k l μ := by
+  rw [alcoveSchurWeight_def]
+  exact div_pos (hμ.wenzlDimension_pos hkl.le) (pow_pos (wenzlDimension_rect_one_one_pos hkl) _)
+
+end TauCeti
 
 namespace TauCeti.StandardYoungTableau
 

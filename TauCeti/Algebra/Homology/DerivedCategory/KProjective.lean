@@ -19,7 +19,9 @@ import TauCeti.Algebra.Homology.Homotopy
 A morphism in the derived category from a K-projective complex can be represented by a
 chain map. This is the chain-level form of Mathlib's
 `CochainComplex.IsKProjective.Qh_map_bijective`, and lets one form mapping cones of derived
-morphisms using specified projective models.
+morphisms using specified projective models. A chain map from a K-projective complex lifts
+through any quasi-isomorphism up to homotopy
+(`CochainComplex.IsKProjective.exists_homotopy_comp`).
 
 A complex of projective objects indexed by `ℕ` that is zero in large degrees, extended by zero to a
 complex indexed by `ℤ`, is K-projective (`CochainComplex.isKProjective_extend_embeddingUpNat`).
@@ -28,6 +30,10 @@ Bounded below chain complexes of projective objects, graded by `ℤ`, are K-proj
 to cochain complexes (`ChainComplex.isKProjective_restriction_of_projective`). So a morphism between
 two such complexes is a quasi-isomorphism if and only if it is a chain homotopy equivalence
 (`ChainComplex.quasiIso_iff_homotopyEquivalences_of_projective`).
+
+In a distinguished triangle with K-projective third term, the connecting morphism lifts to
+a chain map whose mapping cocone represents the middle term
+(`DerivedCategory.exists_iso_Q_obj_mappingCocone`).
 
 A quasi-isomorphism between `ℕ`-graded chain complexes of projective objects is a chain homotopy
 equivalence (Mathlib's `ChainComplex.quasiIso_iff_of_projective`), with forward map the given
@@ -45,8 +51,9 @@ open CategoryTheory DerivedCategory
 
 namespace CochainComplex.IsKProjective
 
-variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory C]
+variable {C : Type*} [Category* C] [Abelian C]
 
+variable [HasDerivedCategory C] in
 /-- Every derived morphism from a K-projective complex is represented by a chain map. -/
 theorem Q_map_surjective (K L : CochainComplex C ℤ) [K.IsKProjective] :
     Function.Surjective (Q.map : (K ⟶ L) → (Q.obj K ⟶ Q.obj L)) := by
@@ -59,7 +66,49 @@ theorem Q_map_surjective (K L : CochainComplex C ℤ) [K.IsKProjective] :
     ← quotientCompQhIso_hom_naturality, hg]
   simp
 
+attribute [local instance] HasDerivedCategory.standard in
+/-- A map from a K-projective complex lifts up to homotopy through a quasi-isomorphism. -/
+theorem exists_homotopy_comp {K L M : CochainComplex C ℤ} [K.IsKProjective]
+    (f : K ⟶ M) (q : L ⟶ M) [QuasiIso q] : ∃ s : K ⟶ L, Nonempty (Homotopy (s ≫ q) f) := by
+  obtain ⟨s, hs⟩ := Q_map_surjective K L (Q.map f ≫ inv (Q.map q))
+  refine ⟨s, ⟨HomotopyCategory.homotopyOfEq _ _ ((Qh_map_bijective K _).injective ?_)⟩⟩
+  rw [← cancel_mono ((quotientCompQhIso C).hom.app M),
+    quotientCompQhIso_hom_naturality, quotientCompQhIso_hom_naturality]
+  rw [Functor.map_comp, hs, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+
 end CochainComplex.IsKProjective
+
+namespace DerivedCategory
+
+open Pretriangulated CochainComplex
+
+variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory C]
+
+/-- If `F` represents `Y` and `Y ⟶ Y' ⟶ G ⟶ Y⟦1⟧` is distinguished with `G` K-projective, the
+connecting map lifts to a chain map `z : G ⟶ F⟦1⟧`. Its mapping cocone represents `Y'`, with
+projection to `G` representing the second map of the triangle. -/
+theorem exists_iso_Q_obj_mappingCocone {F G : CochainComplex C ℤ} [G.IsKProjective]
+    {Y Y' : DerivedCategory C} (a : Q.obj F ≅ Y) {f : Y ⟶ Y'} {g : Y' ⟶ Q.obj G}
+    {h : Q.obj G ⟶ Y⟦(1 : ℤ)⟧} (hT : Triangle.mk f g h ∈ distTriang _) :
+    ∃ (z : G ⟶ F⟦(1 : ℤ)⟧) (e : Q.obj (mappingCocone z) ≅ Y'),
+      Q.map z ≫ (Q.commShiftIso (1 : ℤ)).hom.app F ≫ a.hom⟦(1 : ℤ)⟧' = h ∧
+        e.hom ≫ g = Q.map (mappingCocone.fst z) := by
+  -- Lift the connecting morphism to a chain map to form the extension.
+  obtain ⟨z, hz⟩ := CochainComplex.IsKProjective.Q_map_surjective G (F⟦(1 : ℤ)⟧)
+    (h ≫ a.inv⟦(1 : ℤ)⟧' ≫ (Q.commShiftIso (1 : ℤ)).inv.app F)
+  let c : Q.obj (F⟦(1 : ℤ)⟧) ≅ Y⟦(1 : ℤ)⟧ :=
+    (Q.commShiftIso (1 : ℤ)).app F ≪≫ (CategoryTheory.shiftFunctor _ (1 : ℤ)).mapIso a
+  have hc : Q.map z ≫ c.hom = h := by simp [c, hz, ← Functor.map_comp]
+  obtain ⟨e, he₁, he₂⟩ := complete_distinguished_triangle_morphism₁ _ _
+    (mappingCocone_triangle_distinguished z) (rot_of_distTriang _ hT) (𝟙 (Q.obj G)) c.hom
+    (hc.trans (Category.id_comp h).symm)
+  have : IsIso e := isIso₁_of_isIso₂₃
+    (Triangle.homMk _ _ e (𝟙 (Q.obj G)) c.hom he₁ (hc.trans (Category.id_comp h).symm) he₂)
+    (mappingCocone_triangle_distinguished z) (rot_of_distTriang _ hT)
+    (inferInstanceAs (IsIso (𝟙 (Q.obj G)))) (inferInstanceAs (IsIso c.hom))
+  exact ⟨z, asIso e, by simpa [c] using hc, he₁.symm.trans (Category.comp_id _)⟩
+
+end DerivedCategory
 
 /-- The extension by zero to `ℤ` of a cochain complex of projective objects that is zero above
 degree `n` is K-projective. -/
