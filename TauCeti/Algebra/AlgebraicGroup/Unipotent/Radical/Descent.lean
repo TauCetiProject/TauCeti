@@ -61,9 +61,8 @@ the two defining ideals are known to agree, the comparisons below are the instan
 * `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.of_baseChange` and
   `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.baseChange_iff`: descent and field-extension
   invariance of unipotent-radical candidates.
-* `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.mapScalarsHopfIdeal` and
-  `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.mapScalarsHopfIdeal_algEquiv_iff`: base change of
-  unipotent-radical candidates along a homomorphism of extension fields.
+* `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.mapScalarsHopfIdeal_iff`: invariance of
+  unipotent-radical candidates under base change along a homomorphism of extension fields.
 * `TauCeti.FiniteTypeCommHopfAlgCat.isRadicalFamily_unipotentRadicalDefiningIdeal`: the defining
   ideals of the unipotent radicals form a radical family.
 * `TauCeti.FiniteTypeCommHopfAlgCat.mapScalarsHopfIdeal_algEquiv_unipotentRadicalDefiningIdeal`:
@@ -134,32 +133,21 @@ theorem baseChange_iff :
       IsUnipotentRadicalCandidate H I :=
   ⟨of_baseChange, baseChange⟩
 
-/-- Base change along a homomorphism of extension fields preserves unipotent-radical candidates. -/
-theorem mapScalarsHopfIdeal {K₁ K₂ : Type u} [Field K₁] [Field K₂]
-    [Algebra k K₁] [Algebra k K₂] (f : K₁ →ₐ[k] K₂)
-    {I : HopfIdeal K₁ (FiniteTypeCommHopfAlgCat.baseChange (K := K₁) H)}
-    (hI : IsUnipotentRadicalCandidate (FiniteTypeCommHopfAlgCat.baseChange (K := K₁) H) I) :
-    IsUnipotentRadicalCandidate (FiniteTypeCommHopfAlgCat.baseChange (K := K₂) H)
-      (CommHopfAlgCat.mapScalarsHopfIdeal f I) := by
-  let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
-  let _ : IsScalarTower k K₁ K₂ :=
-    IsScalarTower.of_algebraMap_eq fun c ↦ (f.commutes c).symm
-  rw [FiniteTypeCommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso f
-    (fun _ ↦ rfl)]
-  exact (hI.baseChange (K := K₂)).comapOfIso
-    (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K₁) k K₂ H).symm
-
-/-- Transport along a `k`-algebra equivalence of extension fields preserves and reflects
-unipotent-radical candidates. -/
+/-- Being a unipotent-radical candidate is invariant under base change along a homomorphism of
+extension fields. -/
 @[simp]
-theorem mapScalarsHopfIdeal_algEquiv_iff {K₁ K₂ : Type u} [Field K₁] [Field K₂]
-    [Algebra k K₁] [Algebra k K₂] (e : K₁ ≃ₐ[k] K₂)
+theorem mapScalarsHopfIdeal_iff {K₁ K₂ : Type u} [Field K₁] [Field K₂]
+    [Algebra k K₁] [Algebra k K₂] (f : K₁ →ₐ[k] K₂)
     {I : HopfIdeal K₁ (FiniteTypeCommHopfAlgCat.baseChange (K := K₁) H)} :
     IsUnipotentRadicalCandidate (FiniteTypeCommHopfAlgCat.baseChange (K := K₂) H)
-        (CommHopfAlgCat.mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I) ↔
+        (CommHopfAlgCat.mapScalarsHopfIdeal f I) ↔
       IsUnipotentRadicalCandidate (FiniteTypeCommHopfAlgCat.baseChange (K := K₁) H) I := by
-  refine ⟨fun h ↦ ?_, mapScalarsHopfIdeal _⟩
-  simpa using h.mapScalarsHopfIdeal (e.symm : K₂ →ₐ[k] K₁)
+  let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
+  have : IsScalarTower k K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  rw [FiniteTypeCommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso f
+    (fun _ ↦ rfl)]
+  exact (comapOfIso_iff (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K₁) k K₂ H).symm).trans
+    baseChange_iff
 
 end HopfIdeal.IsUnipotentRadicalCandidate
 

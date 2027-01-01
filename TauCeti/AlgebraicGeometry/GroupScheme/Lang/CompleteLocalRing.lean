@@ -170,13 +170,19 @@ theorem exists_inv_mul_mapValue_eq_of_mem (h𝔪 : (maximalIdeal O).FG) (hf : f 
   choose t ht using step
   let s (n : ℕ) : {x // x⁻¹ * AlgHom.mapValue φ x * y⁻¹ ∈ K (n + 1)} :=
     Nat.rec ⟨z, by simpa [K] using hyz⟩ t n
+  have hs₀ : (s 0).val = z := rfl
+  have hs (n : ℕ) : s (n + 1) = t n (s n) := rfl
   have hK (n : ℕ) : K (n + 1) ≤ K n :=
     congruenceSubgroup_mono _ _ _ (Ideal.pow_le_pow_right n.le_succ)
   -- the limit of the solutions
   obtain ⟨x, hx, -⟩ := existsUnique_forall_mul_inv_mem_congruenceSubgroup
-    (g := fun n ↦ (s n).val) fun n ↦ hK n (ht n (s n))
+    (g := fun n ↦ (s n).val) fun n ↦ by rw [hs]; exact hK n (ht n (s n))
   refine ⟨x, ?_, ?_⟩
-  · simpa [K, s] using mul_mem (hx 1) (ht 0 (s 0))
+  · have h₁ : (s 1).val * z⁻¹ ∈ K 1 := by
+      rw [← hs₀, show s 1 = t 0 (s 0) from hs 0]
+      exact ht 0 (s 0)
+    have h := mul_mem (hx 1) h₁
+    rwa [pow_one, mul_assoc, inv_mul_cancel_left] at h
   -- `x⁻¹ φ(x)` and `y` are both limits of the constant sequence `y`
   have hφK (n : ℕ) : K n ≤ (K n).comap (AlgHom.mapValue φ) :=
     congruenceSubgroup_le_comap_mapValue φ
@@ -222,18 +228,21 @@ theorem exists_inv_mul_mapValue_eq (H : _root_.CommHopfAlgCat.{u} R) [Algebra.Fo
   have : CharP (ResidueField O) p := charP_of_injective_algebraMap (algebraMap k _).injective p
   -- solve the equation over the residue field, and lift the solution
   let r : O →ₐ[R] ResidueField O := IsScalarTower.toAlgHom R O (ResidueField O)
+  have hr (b : O) : r b = residue O b := by
+    rw [IsScalarTower.toAlgHom_apply, ResidueField.algebraMap_eq]
   let e := AlgHom.baseChangePointsMulEquiv (k := R) (K := k) (A := H) (R := ResidueField O)
   obtain ⟨x, hx⟩ := FiniteField.exists_inv_mul_frobeniusPoints_eq hH (e (AlgHom.mapValue r y))
   obtain ⟨z, hz⟩ := Algebra.FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete
     (I := maximalIdeal O) (e.symm x).ofConv
+  -- `residue O` is by definition the quotient map `O → O ⧸ maximalIdeal O`
   have hza (a : H) : residue O (z a) = (e.symm x).ofConv a := DFunLike.congr_fun hz a
   have hzx : AlgHom.mapValue r (toConv z) = e.symm x := by
     rw [AlgHom.mapValue_apply]
-    exact ofConv_injective (AlgHom.ext hza)
+    exact ofConv_injective (AlgHom.ext fun a ↦ (hr (z a)).trans (hza a))
   have hφz : AlgHom.mapValue r (AlgHom.mapValue φ (toConv z)) =
       e.symm (FiniteField.frobeniusPoints k 1 x) := by
     rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply]
-    refine ofConv_injective (AlgHom.ext fun a ↦ (hφ (z a)).trans ?_)
+    refine ofConv_injective (AlgHom.ext fun a ↦ ((hr _).trans (hφ (z a))).trans ?_)
     rw [hza]
     simp [e]
   have hzy : AlgHom.mapValue r ((toConv z)⁻¹ * AlgHom.mapValue φ (toConv z) * y⁻¹) = 1 := by
@@ -243,8 +252,8 @@ theorem exists_inv_mul_mapValue_eq (H : _root_.CommHopfAlgCat.{u} R) [Algebra.Fo
     f.ne_zero (fun x ↦ by rw [hφ, Nat.card_eq_fintype_card, hf])
     (mem_congruenceSubgroup_iff.2 fun a ↦ by
       rw [AlgHom.mapValue_apply] at hzy
-      rw [← residue_eq_zero_iff, map_sub, sub_eq_zero]
-      exact DFunLike.congr_fun (congrArg ofConv hzy) a)
+      rw [← residue_eq_zero_iff, map_sub, sub_eq_zero, ← hr, ← hr, AlgHom.commutes]
+      exact (DFunLike.congr_fun (congrArg ofConv hzy) a).trans (AlgHom.convOne_apply a))
   exact ⟨w, hw⟩
 
 end Connected

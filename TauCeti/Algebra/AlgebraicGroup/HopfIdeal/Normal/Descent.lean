@@ -11,10 +11,18 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 /-!
 # Descent of normal closed subgroups
 
-Normality of a closed subgroup can be checked after extending the ground field. The
-pointwise criterion for normality is reflected by the injective map from any value algebra
-into its scalar extension. This permits descent of the normality condition in the
-construction of solvable radicals.
+Normality of a closed subgroup can be checked after a faithfully flat extension of scalars, for
+instance an extension of the ground field. The pointwise criterion for normality is reflected by
+the injective map from any value algebra into its scalar extension. This permits descent of the
+normality condition in the construction of solvable radicals.
+
+## Main results
+
+* `TauCeti.CommHopfAlgCat.isNormal_of_baseChangeHopfIdeal` and
+  `TauCeti.CommHopfAlgCat.isNormal_baseChangeHopfIdeal_iff`: a faithfully flat base change reflects
+  normality of closed subgroup schemes.
+* `TauCeti.CommHopfAlgCat.isNormal_mapScalarsHopfIdeal_iff`: the same for base change along a
+  faithfully flat homomorphism of `k`-algebras.
 -/
 
 public section
@@ -24,12 +32,16 @@ open scoped TensorProduct
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v w
+universe u v w x
 
-variable {k : Type u} {K : Type w} [Field k] [Field K] [Algebra k K]
+variable {k : Type u} [CommRing k]
 variable {H : _root_.CommHopfAlgCat.{v} k}
 
-/-- Normality of a closed subgroup is reflected by extension of the ground field. -/
+section BaseChange
+
+variable {K : Type w} [CommRing K] [Algebra k K] [Module.FaithfullyFlat k K]
+
+/-- Normality of a closed subgroup is reflected by a faithfully flat base change. -/
 theorem isNormal_of_baseChangeHopfIdeal {I : HopfIdeal k H}
     (hI : (baseChangeHopfIdeal (K := K) I).IsNormal) : I.IsNormal := by
   rw [isNormal_iff_quotientPointsSubgroup_normal]
@@ -55,16 +67,34 @@ theorem isNormal_of_baseChangeHopfIdeal {I : HopfIdeal k H}
     (mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem I _).mpr hconj
   rw [mem_quotientPointsSubgroup_iff] at hmap ⊢
   intro x hx
-  have hinj : Function.Injective j :=
-    Algebra.TensorProduct.includeRight_injective (algebraMap k K).injective
+  have hinj : Function.Injective j := Module.FaithfullyFlat.tensorProduct_mk_injective A
   have hz : j ((g * n * g⁻¹).ofConv x) = 0 := by
     simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] using hmap x hx
   exact hinj (hz.trans (map_zero j).symm)
 
-/-- A closed subgroup is normal exactly when its base change to a field extension is normal. -/
+/-- A closed subgroup is normal exactly when its base change along a faithfully flat extension of
+scalars is normal. -/
 @[simp]
 theorem isNormal_baseChangeHopfIdeal_iff (I : HopfIdeal k H) :
     (baseChangeHopfIdeal (K := K) I).IsNormal ↔ I.IsNormal :=
   ⟨isNormal_of_baseChangeHopfIdeal, isNormal_baseChangeHopfIdeal⟩
+
+end BaseChange
+
+/-- A closed subgroup is normal exactly when its base change along a faithfully flat homomorphism
+of `k`-algebras is normal. -/
+theorem isNormal_mapScalarsHopfIdeal_iff
+    {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
+    {f : K₁ →ₐ[k] K₂} (hf : f.toRingHom.FaithfullyFlat)
+    {I : HopfIdeal K₁ (baseChange (K := K₁) H)} :
+    (mapScalarsHopfIdeal f I).IsNormal ↔ I.IsNormal := by
+  refine ⟨fun h ↦ ?_, isNormal_mapScalarsHopfIdeal f⟩
+  let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
+  have : IsScalarTower k K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have : Module.FaithfullyFlat K₁ K₂ := hf
+  refine isNormal_of_baseChangeHopfIdeal (K := K₂) ?_
+  rw [← comapOfSurjective_mapScalarsHopfIdeal f fun _ ↦ rfl]
+  exact h.comapOfSurjective_of_bijective _
+    (EquivLike.injective (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂)) _
 
 end TauCeti.CommHopfAlgCat

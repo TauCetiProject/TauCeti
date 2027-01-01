@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
@@ -14,8 +14,8 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 # Central closed subgroups under base change
 
 This file proves that extension of scalars preserves central Hopf ideals (equivalently, central
-closed subgroup schemes), that a faithfully flat extension of scalars also reflects them, and that
-transport of Hopf ideals along a `k`-algebra equivalence preserves and reflects centrality.
+closed subgroup schemes), and that a faithfully flat extension of scalars also reflects them. Both
+are also stated for base change along an arbitrary homomorphism of `k`-algebras.
 
 ## Main declarations
 
@@ -23,8 +23,9 @@ transport of Hopf ideals along a `k`-algebra equivalence preserves and reflects 
   ideals.
 * `TauCeti.CommHopfAlgCat.isCentral_baseChangeHopfIdeal_iff`: a faithfully flat base change
   preserves and reflects centrality of closed subgroup schemes.
-* `TauCeti.CommHopfAlgCat.isCentral_mapScalarsHopfIdeal_algEquiv_iff`: transport of Hopf ideals
-  along a `k`-algebra equivalence preserves and reflects centrality.
+* `TauCeti.CommHopfAlgCat.isCentral_mapScalarsHopfIdeal` and
+  `TauCeti.CommHopfAlgCat.isCentral_mapScalarsHopfIdeal_iff`: the same for base change along a
+  homomorphism of `k`-algebras, respectively a faithfully flat one.
 
 ## References
 
@@ -54,7 +55,8 @@ theorem isCentral_baseChangeHopfIdeal
     isCentralPoint_of_mem_quotientPointsSubgroup H J hJ _ hrestrictMem
   exact (isCentralPoint_baseChangePointsMulEquiv_iff H A g).mp hrestrictCentral
 
-private theorem isCentral_mapScalarsHopfIdeal
+/-- Base change along a homomorphism of `k`-algebras preserves central Hopf ideals. -/
+theorem isCentral_mapScalarsHopfIdeal
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
     (f : K₁ →ₐ[k] K₂) {I : HopfIdeal K₁ (baseChange (K := K₁) H)} (hI : I.IsCentral) :
     (mapScalarsHopfIdeal f I).IsCentral := by
@@ -108,13 +110,28 @@ theorem isCentral_baseChangeHopfIdeal_iff (J : HopfIdeal k H) :
 
 end FaithfullyFlat
 
+/-- Base change along a faithfully flat homomorphism of `k`-algebras preserves and reflects
+centrality of closed subgroup schemes. -/
+theorem isCentral_mapScalarsHopfIdeal_iff
+    {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
+    {f : K₁ →ₐ[k] K₂} (hf : f.toRingHom.FaithfullyFlat)
+    {I : HopfIdeal K₁ (baseChange (K := K₁) H)} :
+    (mapScalarsHopfIdeal f I).IsCentral ↔ I.IsCentral := by
+  refine ⟨fun h ↦ ?_, isCentral_mapScalarsHopfIdeal f⟩
+  let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
+  have : IsScalarTower k K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have : Module.FaithfullyFlat K₁ K₂ := hf
+  refine isCentral_of_baseChangeHopfIdeal (K := K₂) ?_
+  rw [← comapOfSurjective_mapScalarsHopfIdeal f fun _ ↦ rfl]
+  exact h.comapOfSurjective_of_bijective _
+    (EquivLike.injective (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂)) _
+
 /-- Transport of Hopf ideals along a `k`-algebra equivalence preserves and reflects centrality. -/
 @[simp]
 theorem isCentral_mapScalarsHopfIdeal_algEquiv_iff
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
     (e : K₁ ≃ₐ[k] K₂) (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
     (mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I).IsCentral ↔ I.IsCentral :=
-  ⟨fun h ↦ by simpa using isCentral_mapScalarsHopfIdeal (e.symm : K₂ →ₐ[k] K₁) h,
-    isCentral_mapScalarsHopfIdeal _⟩
+  isCentral_mapScalarsHopfIdeal_iff (.of_bijective e.bijective)
 
 end TauCeti.CommHopfAlgCat

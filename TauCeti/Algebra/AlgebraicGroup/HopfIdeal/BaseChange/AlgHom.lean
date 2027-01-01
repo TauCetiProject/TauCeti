@@ -33,7 +33,12 @@ automorphism of `S` or of `S'`.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective` and
   `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso`: if `f` is a
   structure map, this is the base change `baseChangeHopfIdeal` up to the tower comparison.
+  `TauCeti.CommHopfAlgCat.comapOfSurjective_mapScalarsHopfIdeal` is the same statement with the
+  tower comparison on the other side.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_mapScalarsHopfIdeal`: functoriality in `f`.
+* `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_bot`, `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_sup`
+  and `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_augmentation`: base change preserves the whole
+  group, intersections of closed subgroups and the trivial subgroup.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff`,
   `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_injective` and
   `TauCeti.CommHopfAlgCat.map_mem_mapScalarsHopfIdeal_iff`: for faithfully flat `f`, base change
@@ -90,6 +95,22 @@ theorem mapScalarsHopfIdeal_eq_comapOfSurjective [alg : Algebra S S'] [IsScalarT
   ext y
   rfl
 
+/-- If `S'` carries an `S`-algebra structure whose structure map is `f`, then the pullback of
+`mapScalarsHopfIdeal f I` along the bialgebra tower comparison is `baseChangeHopfIdeal I`. -/
+theorem comapOfSurjective_mapScalarsHopfIdeal [Algebra S S'] [IsScalarTower k S S']
+    (f : S →ₐ[k] S') (hf : ∀ s : S, algebraMap S S' s = f s)
+    (I : HopfIdeal S (baseChange (K := S) H)) :
+    (mapScalarsHopfIdeal f I).comapOfSurjective
+        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S H S').toBialgHom
+        (by
+          simpa only [BialgEquiv.coe_toBialgHom] using EquivLike.surjective
+            (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S H S')) =
+      baseChangeHopfIdeal (K := S') I := by
+  ext y
+  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f hf, HopfIdeal.mem_comapOfSurjective,
+    HopfIdeal.mem_comapOfSurjective, BialgEquiv.coe_toBialgHom, BialgEquiv.coe_toBialgHom,
+    BialgEquiv.symm_apply_apply]
+
 /-- If `S'` carries an `S`-algebra structure whose structure map is `f`, then
 `mapScalarsHopfIdeal f I` is the pullback of `baseChangeHopfIdeal I` along the inverse categorical
 tower comparison. -/
@@ -140,10 +161,12 @@ theorem mapScalarsHopfIdeal_mono (f : S →ₐ[k] S') :
 /-- Base change along the identity fixes every Hopf ideal. -/
 @[simp]
 theorem mapScalarsHopfIdeal_id (I : HopfIdeal S (baseChange (K := S) H)) :
-    mapScalarsHopfIdeal (AlgHom.id k S) I = I := HopfIdeal.ext fun y ↦ by
-  rw [← HopfIdeal.mem_toIdeal, mapScalarsHopfIdeal_toIdeal, Algebra.TensorProduct.map_id,
-    ← HopfIdeal.mem_toIdeal]
-  exact iff_of_eq (congrArg (y ∈ ·) (Ideal.map_id _))
+    mapScalarsHopfIdeal (AlgHom.id k S) I = I := by
+  have h : I.toIdeal.map (AlgHom.id k (S ⊗[k] H)) = I.toIdeal := by
+    rw [AlgHom.id_toRingHom, Ideal.map_id]
+  ext y
+  rw [← HopfIdeal.mem_toIdeal, mapScalarsHopfIdeal_toIdeal, Algebra.TensorProduct.map_id, h,
+    HopfIdeal.mem_toIdeal]
 
 /-- Base change along `f` and then along `g` is base change along `g ∘ f`. -/
 @[simp]
@@ -164,6 +187,34 @@ theorem mapScalarsHopfIdeal_baseChangeHopfIdeal (f : S →ₐ[k] S') (J : HopfId
     rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, mapScalarsHopfIdeal_toIdeal,
       baseChangeHopfIdeal_toIdeal, baseChangeHopfIdeal_toIdeal, Ideal.map_mapₐ,
       Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id]
+
+/-- Base change of Hopf ideals along an algebra homomorphism preserves the bottom element, which
+cuts out the whole group. -/
+@[simp]
+theorem mapScalarsHopfIdeal_bot (f : S →ₐ[k] S') :
+    mapScalarsHopfIdeal f (⊥ : HopfIdeal S (baseChange (K := S) H)) = ⊥ :=
+  HopfIdeal.ext fun y ↦ by
+    rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, mapScalarsHopfIdeal_toIdeal,
+      HopfIdeal.bot_toIdeal, HopfIdeal.bot_toIdeal, Ideal.map_bot]
+
+/-- Base change of Hopf ideals along an algebra homomorphism preserves binary joins, which cut out
+intersections of closed subgroups. -/
+@[simp]
+theorem mapScalarsHopfIdeal_sup (f : S →ₐ[k] S') (I J : HopfIdeal S (baseChange (K := S) H)) :
+    mapScalarsHopfIdeal f (I ⊔ J) = mapScalarsHopfIdeal f I ⊔ mapScalarsHopfIdeal f J :=
+  HopfIdeal.ext fun y ↦ by
+    rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, mapScalarsHopfIdeal_toIdeal,
+      HopfIdeal.sup_toIdeal, HopfIdeal.sup_toIdeal, mapScalarsHopfIdeal_toIdeal,
+      mapScalarsHopfIdeal_toIdeal, Ideal.map_sup]
+
+/-- Base change along an algebra homomorphism preserves the augmentation ideal, which cuts out the
+trivial subgroup. -/
+@[simp]
+theorem mapScalarsHopfIdeal_augmentation (f : S →ₐ[k] S') :
+    mapScalarsHopfIdeal f (HopfIdeal.augmentation S (baseChange (K := S) H)) =
+      HopfIdeal.augmentation S' (baseChange (K := S') H) := by
+  rw [← baseChangeHopfIdeal_augmentation, mapScalarsHopfIdeal_baseChangeHopfIdeal,
+    baseChangeHopfIdeal_augmentation]
 
 /-- Base change along a faithfully flat homomorphism preserves and reflects containment of Hopf
 ideals. -/

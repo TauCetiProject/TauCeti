@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.Algebra.TensorProduct.Galois
@@ -157,8 +157,12 @@ theorem existsUnique_baseChangeHopfIdeal_eq_iff (I : HopfIdeal L (baseChange (K 
   · intro hI
     classical
     let b := Module.Free.chooseBasis k L
-    have hmem : ∀ σ : L ≃ₐ[k] L, ∀ x ∈ I, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ I :=
-      fun σ x hx ↦ hI σ ▸ map_mem_mapScalarsHopfIdeal (σ : L →ₐ[k] L) hx
+    have hmem (σ : L ≃ₐ[k] L) (x) (hx : x ∈ I) :
+        TensorProduct.map σ.toLinearMap LinearMap.id x ∈ I := by
+      have h := map_mem_mapScalarsHopfIdeal (σ : L →ₐ[k] L) hx
+      rw [hI σ] at h
+      -- as functions, a tensor product of algebra maps is that of the linear maps by definition
+      exact h
     have hb := b.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_map_mem I hmem
     exact ⟨b.coefficientHopfIdeal I, hb, fun J hJ ↦
       baseChangeHopfIdeal_injective (hJ.trans hb.symm)⟩
@@ -199,20 +203,22 @@ theorem exists_mapScalarsHopfIdeal_toAlgHom_eq {φ : Ω ≃ₐ[E] Ω}
         rw [TensorProduct.tmul_add, TauCeti.ScalarAut.smul_add_tensor, map_add, map_add, map_add,
           hy, hz]
     | add x y hx hy => rw [TauCeti.ScalarAut.smul_add_tensor, map_add, map_add, map_add, hx, hy]
+  have hmemW (x : Ω ⊗[E] (E ⊗[k] H)) : x ∈ W ↔ t x ∈ I := by
+    rw [Submodule.restrictScalars_mem, HopfIdeal.mem_toIdeal, HopfIdeal.mem_comapOfSurjective,
+      BialgEquiv.coe_toBialgHom]
   have hW := W.baseChange_comap_eq_of_forall_algEquiv_smul_mem hφ fun x hx ↦ by
-    have hx' : t x ∈ I := HopfIdeal.mem_comapOfSurjective.mp hx
-    refine HopfIdeal.mem_comapOfSurjective.mpr (?_ : t (φ • x) ∈ I)
-    rw [htφ, ← hI]
-    exact map_mem_mapScalarsHopfIdeal _ hx'
+    rw [hmemW, htφ, ← hI]
+    exact map_mem_mapScalarsHopfIdeal _ ((hmemW x).mp hx)
   classical
   let b := Module.Free.chooseBasis E Ω
-  have hb := b.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_map_mem I'
-    (W.existsUnique_baseChange_eq_iff_forall_map_mem.mp
-      ⟨_, hW, fun p hp ↦ Submodule.baseChange_injective (hp.trans hW.symm)⟩)
-  refine ⟨b.coefficientHopfIdeal I', HopfIdeal.ext fun y ↦ ?_⟩
-  rw [mapScalarsHopfIdeal_eq_comapOfSurjective _ (fun _ ↦ rfl), hb,
-    HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_comapOfSurjective]
-  exact iff_of_eq (congrArg (· ∈ I) (t.apply_symm_apply y))
+  have hWσ := W.existsUnique_baseChange_eq_iff_forall_map_mem.mp
+    ⟨_, hW, fun p hp ↦ Submodule.baseChange_injective (hp.trans hW.symm)⟩
+  have hb : baseChangeHopfIdeal (K := Ω) (b.coefficientHopfIdeal I') = I' :=
+    b.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_map_mem I' fun σ x hx ↦
+      HopfIdeal.mem_toIdeal.mp (hWσ σ x (HopfIdeal.mem_toIdeal.mpr hx))
+  refine ⟨b.coefficientHopfIdeal I',
+    (HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff t.toBialgHom ht).mp ?_⟩
+  rw [comapOfSurjective_mapScalarsHopfIdeal _ fun _ ↦ rfl, hb]
 
 end Automorphism
 

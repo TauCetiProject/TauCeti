@@ -28,6 +28,8 @@ Conjugation therefore carries subgroup points to subgroup points after base chan
   Hopf ideals.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_normalCore_le`: extending the normal core of a Hopf
   ideal is contained in the normal core of its extension.
+* `TauCeti.CommHopfAlgCat.isNormal_mapScalarsHopfIdeal`: base change along a homomorphism of
+  `k`-algebras preserves normal Hopf ideals.
 * `TauCeti.CommHopfAlgCat.isNormal_mapScalarsHopfIdeal_algEquiv_iff`: transport of Hopf ideals along
   a `k`-algebra equivalence preserves and reflects normality.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_algEquiv_normalCore`: transport of Hopf ideals along a
@@ -82,7 +84,8 @@ theorem baseChangeHopfIdeal_normalCore_le (J : HopfIdeal k H) :
     (isNormal_baseChangeHopfIdeal (HopfIdeal.isNormal_normalCore J))).mpr
   exact baseChangeHopfIdeal_mono J.normalCore_le
 
-private theorem isNormal_mapScalarsHopfIdeal
+/-- Base change along a homomorphism of `k`-algebras preserves normal Hopf ideals. -/
+theorem isNormal_mapScalarsHopfIdeal
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
     (f : K₁ →ₐ[k] K₂) {I : HopfIdeal K₁ (baseChange (K := K₁) H)} (hI : I.IsNormal) :
     (mapScalarsHopfIdeal f I).IsNormal := by

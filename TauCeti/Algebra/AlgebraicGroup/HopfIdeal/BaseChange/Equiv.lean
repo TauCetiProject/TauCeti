@@ -46,10 +46,14 @@ theorem mem_mapScalarsHopfIdeal_algEquiv_iff (e : K₁ ≃ₐ[k] K₂)
     (I : HopfIdeal K₁ (baseChange (K := K₁) H)) (y : K₂ ⊗[k] H) :
     y ∈ mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I ↔
       TensorProduct.map e.symm.toLinearMap LinearMap.id y ∈ I := by
-  rw [← HopfIdeal.mem_toIdeal, mapScalarsHopfIdeal_toIdeal, ← HopfIdeal.mem_toIdeal]
-  exact (Ideal.symm_apply_mem_of_equiv_iff
-    (f := (Algebra.TensorProduct.congr e
-      (AlgEquiv.refl (R := k) (A₁ := H))).toRingEquiv)).symm
+  let t : K₁ ⊗[k] H ≃ₐ[k] K₂ ⊗[k] H := Algebra.TensorProduct.congr e AlgEquiv.refl
+  have ht : (Algebra.TensorProduct.map (e : K₁ →ₐ[k] K₂) (AlgHom.id k H) :
+      K₁ ⊗[k] H →+* K₂ ⊗[k] H) = t.toRingEquiv := RingHom.ext fun x ↦ by
+    simp [t]
+  have hy : t.toRingEquiv.symm y = TensorProduct.map e.symm.toLinearMap LinearMap.id y :=
+    Algebra.TensorProduct.congr_symm_apply e AlgEquiv.refl y
+  rw [← HopfIdeal.mem_toIdeal, mapScalarsHopfIdeal_toIdeal, ht, ← hy, ← HopfIdeal.mem_toIdeal,
+    Ideal.symm_apply_mem_of_equiv_iff]
 
 /-- Transport of Hopf ideals along a `k`-algebra equivalence `e : K₁ ≃ₐ[k] K₂` as an order
 isomorphism. -/
