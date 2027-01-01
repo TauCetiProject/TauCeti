@@ -12,7 +12,6 @@ import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.PowAddSelf
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 

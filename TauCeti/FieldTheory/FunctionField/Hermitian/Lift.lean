@@ -18,10 +18,10 @@ transcendental and `y ^ q + y = x ^ (q + 1)`. For every field `L ⊇ K` and ever
 `(u, w)` of the same equation in `L` with `u` transcendental over `K`, there is exactly one
 `K`-algebra homomorphism `F → L` with `x ↦ u` and `y ↦ w`
 (`TauCeti.IsHermitianCoordinates.liftAlgHom`). So `F` is the field of rational functions on the
-curve `y ^ q + y = x ^ (q + 1)`, and its `K`-endomorphisms are given by its solutions in `F`
-itself: the translations of `TauCeti.FieldTheory.FunctionField.Hermitian.Translation` and the
-projective transformations of `TauCeti.FieldTheory.FunctionField.Hermitian.Unitary` are built
-this way.
+curve `y ^ q + y = x ^ (q + 1)`, and its `K`-endomorphisms correspond to the solutions `(u, w)` in
+`F` with `u` transcendental over `K`: the translations of
+`TauCeti.FieldTheory.FunctionField.Hermitian.Translation` and the projective transformations of
+`TauCeti.FieldTheory.FunctionField.Hermitian.Unitary` are built this way.
 
 The homomorphism is built in two steps. Since `x` and `u` are transcendental, `K(x)` maps to `L`
 by `x ↦ u`. The minimal polynomial of `y` over `K(x)` is `T ^ q + T - x ^ (q + 1)`
@@ -60,8 +60,9 @@ variable {q : ℕ} {x y : F} (h : IsHermitianCoordinates K q x y)
 include h
 
 /-- **Homomorphisms out of a field with Hermitian coordinates are determined by the
-coordinates**: two `K`-algebra homomorphisms `F → L` agreeing on `x` and on `y` are equal. -/
-theorem algHom_ext {φ ψ : F →ₐ[K] L} (hx : φ x = ψ x) (hy : φ y = ψ y) : φ = ψ := by
+coordinates**: two `K`-algebra homomorphisms `F → A` agreeing on `x` and on `y` are equal. -/
+theorem algHom_ext {A : Type*} [Semiring A] [Algebra K A] {φ ψ : F →ₐ[K] A} (hx : φ x = ψ x)
+    (hy : φ y = ψ y) : φ = ψ := by
   refine IntermediateField.algHom_ext_of_adjoin_eq_top h.adjoin_eq_top ?_
   rintro z (rfl | rfl)
   exacts [hx, hy]

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
+import Mathlib.Tactic.FinCases
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
+import TauCeti.FieldTheory.FunctionField.Place.Existence
 
 /-!
 # Hermitian coordinates
@@ -45,6 +47,7 @@ and this polynomial is the minimal polynomial of `y` over `K(x)`.
 * `TauCeti.IsHermitianCoordinates.finrank_adjoin_x`: `[F : K(x)] = q`.
 * `TauCeti.IsHermitianCoordinates.minpoly_adjoin_x`: the minimal polynomial of `y` over `K(x)` is
   `T ^ q + T - x ^ (q + 1)`.
+* `TauCeti.IsHermitianCoordinates.linearIndependent`: `x, y, 1` are linearly independent over `K`.
 
 ## References
 
@@ -229,6 +232,17 @@ theorem minpoly_adjoin_x (hq : 1 < q) :
     (minpoly.dvd _ _ h.aeval_poly) ?_).symm
   rw [natDegree_poly hq, ← IntermediateField.adjoin.finrank hint, h.adjoin_adjoin_eq_top,
     IntermediateField.finrank_top', h.finrank_adjoin_x hq]
+
+/-- **`x, y, 1` are linearly independent over `K`**: at a pole of `x` the three functions have the
+pairwise distinct orders `ord x`, `(q + 1) ord x / q` and `0`. -/
+theorem linearIndependent (hq : 1 < q) : LinearIndependent K ![x, y, 1] := by
+  obtain ⟨P, hP⟩ := Place.exists_ord_neg h.isFunctionField h.transcendental_x
+  have hy := h.mul_ord_y_eq hq hP
+  have hq' : (1 : ℤ) < q := by exact_mod_cast hq
+  refine P.linearIndependent_of_injective_ord (fun i ↦ ?_) fun i j hij ↦ ?_
+  · fin_cases i
+    exacts [h.transcendental_x.ne_zero, h.transcendental_y.ne_zero, one_ne_zero]
+  · fin_cases i <;> fin_cases j <;> simp [P.ord_one] at hij ⊢ <;> nlinarith [hq']
 
 end IsHermitianCoordinates
 

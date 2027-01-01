@@ -21,10 +21,11 @@ multiplication by the matrix `g` (`Matrix.GeneralLinearGroup.toLin_smul_eq_mulVe
 linear equivalence (`Matrix.GeneralLinearGroup.toLinearEquiv_toLin_apply`).
 
 An element of `GL n R` sends nonzero row vectors to nonzero row vectors
-(`Matrix.GeneralLinearGroup.vecMul_ne_zero`). Hence, for an `R`-algebra `A`, it sends an
-`R`-linearly independent family `v : n → A` to an `R`-linearly independent family `g *ᵥ v`
-(`Matrix.GeneralLinearGroup.linearIndependent_map_mulVec`): the entries of `g` act on `v` through
-`algebraMap R A`.
+(`Matrix.GeneralLinearGroup.vecMul_ne_zero`). It sends an `R`-linearly independent family `v` in
+an `R`-module to the `R`-linearly independent family of combinations `∑ j, g i j • v j`
+(`Matrix.GeneralLinearGroup.linearIndependent_sum_smul`). For an `R`-algebra `A` and `v : n → A`
+this family is `g *ᵥ v`, the entries of `g` acting through `algebraMap R A`
+(`Matrix.GeneralLinearGroup.linearIndependent_map_mulVec`).
 
 For `A ∈ GL₂(R)`, the coordinates of `A • v` are `A i 0 * v 0 + A i 1 * v 1`
 (`Matrix.GeneralLinearGroup.smul_fin_two_apply`).
@@ -64,23 +65,26 @@ since multiplication by an invertible matrix is injective
 theorem vecMul_ne_zero (g : GL n R) {v : n → R} (hv : v ≠ 0) : v ᵥ* (g : Matrix n n R) ≠ 0 := by
   simpa only [zero_vecMul] using (vecMul_injective_of_isUnit g.isUnit).ne hv
 
-/-- **An invertible matrix preserves linear independence.** If `v : n → A` is linearly independent
-over `R` and `g ∈ GL n R`, then so is the family `g *ᵥ v`, whose members are the `R`-linear
-combinations `∑ j, g i j • v j`. A relation `∑ i, c i • (g *ᵥ v) i = 0` is the relation
-`∑ j, (c ᵥ* g) j • v j = 0`, and `c ᵥ* g = 0` forces `c = 0`. -/
+/-- **An invertible matrix preserves linear independence.** If `v : n → M` is linearly independent
+over `R` and `g ∈ GL n R`, then so is the family of combinations `∑ j, g i j • v j`. -/
+theorem linearIndependent_sum_smul {n R M : Type*} [DecidableEq n] [Fintype n] [CommRing R]
+    [AddCommGroup M] [Module R M] (g : GL n R) {v : n → M} (hv : LinearIndependent R v) :
+    LinearIndependent R fun i ↦ ∑ j, (g : Matrix n n R) i j • v j := by
+  -- The family is the image of the independent rows of `g` under the injective map
+  -- `c ↦ ∑ j, c j • v j`.
+  convert (linearIndependent_rows_of_isUnit g.isUnit).map' (Fintype.linearCombination R v)
+    (LinearMap.ker_eq_bot.mpr hv.fintypeLinearCombination_injective) using 1
+  ext i
+  simp [Fintype.linearCombination_apply]
+
+/-- **An invertible matrix preserves linear independence in an algebra.** If `v : n → A` is
+linearly independent over `R` and `g ∈ GL n R`, then so is the family `g *ᵥ v`. -/
 theorem linearIndependent_map_mulVec {n R A : Type*} [DecidableEq n] [Fintype n] [CommRing R]
-    [CommRing A] [Algebra R A] (g : GL n R) {v : n → A} (hv : LinearIndependent R v) :
+    [Ring A] [Algebra R A] (g : GL n R) {v : n → A} (hv : LinearIndependent R v) :
     LinearIndependent R ((g : Matrix n n R).map (algebraMap R A) *ᵥ v) := by
-  rw [Fintype.linearIndependent_iff] at hv ⊢
-  intro c hc
-  have hsum : ∑ j, (c ᵥ* (g : Matrix n n R)) j • v j =
-      ∑ i, c i • ((g : Matrix n n R).map (algebraMap R A) *ᵥ v) i := by
-    simp only [vecMul, mulVec, dotProduct, Matrix.map_apply, Finset.sum_smul, Finset.smul_sum,
-      ← Algebra.smul_def, smul_smul]
-    exact Finset.sum_comm
-  have hc' : c ᵥ* (g : Matrix n n R) = 0 := funext (hv _ (hsum.trans hc))
-  by_contra hne
-  exact vecMul_ne_zero g (fun h ↦ hne fun i ↦ congrFun h i) hc'
+  convert linearIndependent_sum_smul g hv using 1
+  ext i
+  simp [mulVec, dotProduct, Algebra.smul_def]
 
 /-- The coordinates of `A • v`, for `A ∈ GL₂(R)` and a vector `v ∈ R²`. This is the `GL₂` version
 of `Matrix.SpecialLinearGroup.smul_fin_two_apply`. -/

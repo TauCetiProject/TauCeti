@@ -52,12 +52,11 @@ that image is the whole automorphism group of the Hermitian function field, of o
 kernel, but does not prove surjectivity. The image contains the translations of
 `TauCeti.FieldTheory.FunctionField.Hermitian.Translation`
 (`TauCeti.IsHermitianCoordinates.hermitianTranslations_le_range_unitaryAutHom`): the
-translation `x ↦ x + a`, `y ↦ y + a ^ q x + b` is the transformation of the unitary matrix
-`!![1, 0, a; a ^ q, 1, b; 0, 0, 1]`.
+translation `x ↦ x + a`, `y ↦ y + a ^ q x + b` is the pullback along the unitary matrix
+`!![1, 0, a; a ^ q, 1, b; 0, 0, 1]`, that is, the inverse of its action.
 
 The proofs use that `x, y, 1` are linearly independent over `K`
-(`TauCeti.IsHermitianCoordinates.linearIndependent`), because `x` is transcendental and `y` has
-degree `q > 1` over `K(x)`, and that `K` is the full constant field of `F`
+(`TauCeti.IsHermitianCoordinates.linearIndependent`), and that `K` is the full constant field of `F`
 (`TauCeti.IsHermitianCoordinates.isIntegrallyClosedIn`). The first makes `(g v)₂` nonzero; the
 second makes `u` transcendental, since a constant `u = c` would give the relation
 `(g v)₀ = c (g v)₂`. For the kernel, an automorphism fixing `x` and `y` has `g v = d v` with
@@ -66,7 +65,8 @@ second makes `u` transcendental, since a constant `u = c` would give the relatio
 
 ## Main definitions
 
-* `TauCeti.hermitianGramMatrix K`: the Gram matrix `!![1, 0, 0; 0, 0, -1; 0, -1, 0]`.
+* `TauCeti.hermitianGramMatrix K`: the Gram matrix `!![1, 0, 0; 0, 0, -1; 0, -1, 0]`
+  (`TauCeti.hermitianGramMatrix_def`).
 * `TauCeti.hermitianUnitaryGroup K p n`: the isometry group of the Hermitian form of the curve,
   for the twist `t ↦ t ^ p ^ n`.
 * `TauCeti.unitaryTranslation`: the unitary matrix `!![1, 0, a; a ^ q, 1, b; 0, 0, 1]`.
@@ -74,7 +74,8 @@ second makes `u` transcendental, since a constant `u = c` would give the relatio
 
 ## Main results
 
-* `TauCeti.IsHermitianCoordinates.linearIndependent`: `x, y, 1` are linearly independent over `K`.
+* `TauCeti.iterateFrobenius_comp_dotProduct_hermitianGramMatrix_mulVec`: the value `h(z, z)` of the
+  Hermitian form is `z₀ ^ (q + 1) - z₁ ^ q z₂ - z₂ ^ q z₁`.
 * `TauCeti.hermitianForm_map_mulVec`: the unitary group preserves the homogeneous Hermitian
   polynomial of degree `q + 1`.
 * `TauCeti.IsHermitianCoordinates.unitaryAutHom_symm_apply_x` and
@@ -83,7 +84,8 @@ second makes `u` transcendental, since a constant `u = c` would give the relatio
 * `TauCeti.IsHermitianCoordinates.unitaryAutHom_eq_one_iff`: the kernel is the scalar matrices.
 * `TauCeti.IsHermitianCoordinates.unitaryAutHom_symm_unitaryTranslation` and
   `TauCeti.IsHermitianCoordinates.hermitianTranslations_le_range_unitaryAutHom`: the translations
-  are induced by the unitary matrices `TauCeti.unitaryTranslation`.
+  are the pullbacks along the unitary matrices `TauCeti.unitaryTranslation`, that is, the inverses
+  of their actions.
 
 ## References
 
@@ -108,6 +110,18 @@ namespace TauCeti
 def hermitianGramMatrix (R : Type*) [Ring R] : Matrix (Fin 3) (Fin 3) R :=
   !![1, 0, 0; 0, 0, -1; 0, -1, 0]
 
+/-- The entries of the Gram matrix `TauCeti.hermitianGramMatrix R` of the Hermitian form. -/
+theorem hermitianGramMatrix_def (R : Type*) [Ring R] :
+    hermitianGramMatrix R = !![1, 0, 0; 0, 0, -1; 0, -1, 0] :=
+  (rfl)
+
+/-- The Gram matrix of the Hermitian form is compatible with ring homomorphisms. -/
+@[simp]
+theorem map_hermitianGramMatrix {R S : Type*} [Ring R] [Ring S] (f : R →+* S) :
+    (hermitianGramMatrix R).map f = hermitianGramMatrix S := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [hermitianGramMatrix_def]
+
 /-- **The unitary group of the Hermitian curve**: the invertible matrices `g` with
 `(g ^ σ)ᵀ H g = H`, where `H = TauCeti.hermitianGramMatrix K` and `σ(t) = t ^ p ^ n`. Over a field
 containing `𝔽_{q²}`, `q = p ^ n > 1`, it is the general unitary group `GU₃(q)` of the form. -/
@@ -118,6 +132,7 @@ def hermitianUnitaryGroup (K : Type*) [CommRing K] (p n : ℕ) [ExpChar K p] :
 variable {K : Type*} [CommRing K] {p n : ℕ} [ExpChar K p]
 
 /-- Membership in the unitary group of the Hermitian curve is the equation `(g ^ σ)ᵀ H g = H`. -/
+@[simp]
 theorem mem_hermitianUnitaryGroup_iff {g : GL (Fin 3) K} :
     g ∈ hermitianUnitaryGroup K p n ↔
       ((g : Matrix (Fin 3) (Fin 3) K).map (iterateFrobenius K p n))ᵀ * hermitianGramMatrix K *
@@ -126,11 +141,11 @@ theorem mem_hermitianUnitaryGroup_iff {g : GL (Fin 3) K} :
 
 /-- The value `h(z, z)` of the Hermitian form is the homogeneous polynomial of degree `q + 1`
 `z₀ ^ (q + 1) - z₁ ^ q z₂ - z₂ ^ q z₁`. -/
-private theorem iterateFrobenius_comp_dotProduct_mulVec {S : Type*} [CommRing S] [ExpChar S p]
-    (z : Fin 3 → S) :
+theorem iterateFrobenius_comp_dotProduct_hermitianGramMatrix_mulVec {S : Type*} [CommRing S]
+    [ExpChar S p] (z : Fin 3 → S) :
     (iterateFrobenius S p n ∘ z) ⬝ᵥ (hermitianGramMatrix S *ᵥ z) =
       z 0 ^ (p ^ n + 1) - z 1 ^ p ^ n * z 2 - z 2 ^ p ^ n * z 1 := by
-  simp only [hermitianGramMatrix, dotProduct, mulVec, Fin.sum_univ_three, Function.comp_apply,
+  simp only [hermitianGramMatrix_def, dotProduct, mulVec, Fin.sum_univ_three, Function.comp_apply,
     iterateFrobenius_def, cons_val, cons_val_zero, cons_val_one, of_apply]
   ring
 
@@ -148,15 +163,9 @@ theorem hermitianForm_map_mulVec {A : Type*} [CommRing A] [Algebra K A] [ExpChar
       z 0 ^ (p ^ n + 1) - z 1 ^ p ^ n * z 2 - z 2 ^ p ^ n * z 1 := by
   have hA := map_mem_isometryGroup (algebraMap K A) (τ := iterateFrobenius A p n)
     (fun t ↦ by simp [iterateFrobenius_def]) hg
-  have hcoe : (GeneralLinearGroup.map (algebraMap K A) g : Matrix (Fin 3) (Fin 3) A) =
-      (g : Matrix (Fin 3) (Fin 3) K).map (algebraMap K A) := by
-    ext i j
-    exact GeneralLinearGroup.map_apply _ i j g
-  have hH : (hermitianGramMatrix K).map (algebraMap K A) = hermitianGramMatrix A := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [hermitianGramMatrix]
-  rw [mem_isometryGroup_iff, hcoe, hH] at hA
-  rw [← iterateFrobenius_comp_dotProduct_mulVec, ← iterateFrobenius_comp_dotProduct_mulVec,
+  rw [mem_isometryGroup_iff, GeneralLinearGroup.val_map_apply, map_hermitianGramMatrix] at hA
+  rw [← iterateFrobenius_comp_dotProduct_hermitianGramMatrix_mulVec,
+    ← iterateFrobenius_comp_dotProduct_hermitianGramMatrix_mulVec,
     comp_mulVec_dotProduct_mulVec_mulVec hA]
 
 section Field
@@ -165,7 +174,9 @@ variable {K : Type*} [Field K] {p n : ℕ} [ExpChar K p]
 
 /-- **The unitary matrix of a translation**: for `a ^ (q ^ 2) = a` and `b ^ q + b = a ^ (q + 1)`,
 `q = p ^ n`, the matrix `!![1, 0, a; a ^ q, 1, b; 0, 0, 1]` of determinant one lies in the unitary
-group of the Hermitian curve. It induces the translation `x ↦ x + a`, `y ↦ y + a ^ q x + b`
+group of the Hermitian curve. Pullback along it, that is, the inverse of its action
+`TauCeti.IsHermitianCoordinates.unitaryAutHom`, is the translation `x ↦ x + a`,
+`y ↦ y + a ^ q x + b`
 (`TauCeti.IsHermitianCoordinates.unitaryAutHom_symm_unitaryTranslation`). -/
 noncomputable def unitaryTranslation {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
     (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) : hermitianUnitaryGroup K p n :=
@@ -178,9 +189,11 @@ noncomputable def unitaryTranslation {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
         (iterateFrobenius K p n))ᵀ = !![1, a, 0; 0, 1, 0; a ^ p ^ n, b ^ p ^ n, 1] := by
       ext i j
       fin_cases i <;> fin_cases j <;> simp [iterateFrobenius_def, ha', zero_pow hq]
-    rw [hmap]
-    have hab : a ^ p ^ n * a + (-b + -b ^ p ^ n) = 0 := by linear_combination -hb
-    simpa [hermitianGramMatrix] using hab⟩
+    rw [hmap, hermitianGramMatrix_def]
+    -- Compare entries; only the `(2, 2)` entry uses the condition `hb` on `(a, b)`.
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+    linear_combination -hb⟩
 
 /-- The matrix of `TauCeti.unitaryTranslation ha hb` is `!![1, 0, a; a ^ q, 1, b; 0, 0, 1]`. -/
 @[simp]
@@ -195,50 +208,6 @@ end Field
 namespace IsHermitianCoordinates
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-
-/-! ### Linear independence of `x, y, 1` -/
-
-/-- **`x, y, 1` are linearly independent over `K`**: `x` is transcendental and `y` has degree
-`q > 1` over `K(x)`. -/
-theorem linearIndependent {q : ℕ} {x y : F} (h : IsHermitianCoordinates K q x y) (hq : 1 < q) :
-    LinearIndependent K ![x, y, 1] := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc
-  simp only [Fin.sum_univ_three, cons_val_zero, cons_val_one, cons_val_two, Nat.succ_eq_add_one,
-    Nat.reduceAdd, tail_cons, head_cons, Algebra.smul_def, mul_one] at hc
-  -- The coefficient of `y` vanishes: otherwise `y ∈ K(x)`, of degree `1` rather than `q`.
-  have h1 : c 1 = 0 := by
-    by_contra h1
-    have h1' : algebraMap K F (c 1) ≠ 0 := (map_ne_zero _).mpr h1
-    have hy : y ∈ K⟮x⟯ := by
-      have : y = -(algebraMap K F (c 1))⁻¹ * (algebraMap K F (c 0) * x + algebraMap K F (c 2)) := by
-        field_simp
-        linear_combination hc
-      rw [this]
-      exact mul_mem (neg_mem (inv_mem (IntermediateField.algebraMap_mem _ _)))
-        (add_mem (mul_mem (IntermediateField.algebraMap_mem _ _)
-          (IntermediateField.mem_adjoin_simple_self K x)) (IntermediateField.algebraMap_mem _ _))
-    have hdeg : (minpoly K⟮x⟯ y).natDegree = q := by
-      rw [← IntermediateField.adjoin.finrank h.isIntegral_adjoin_x, h.adjoin_adjoin_eq_top,
-        IntermediateField.finrank_top', h.finrank_adjoin_x hq]
-    have hdeg' := (minpoly.natDegree_eq_one_iff (A := K⟮x⟯) (x := y)).mpr ⟨⟨y, hy⟩, rfl⟩
-    omega
-  -- Then `c₀ x + c₂ = 0` forces `c₀ = c₂ = 0`, since `x` is transcendental.
-  rw [h1, map_zero, zero_mul, add_zero] at hc
-  have h0 : c 0 = 0 := by
-    by_contra h0
-    have h0' : algebraMap K F (c 0) ≠ 0 := (map_ne_zero _).mpr h0
-    refine h.transcendental_x ?_
-    have : x = algebraMap K F (-(c 0)⁻¹ * c 2) := by
-      rw [map_mul, map_neg, map_inv₀]
-      field_simp
-      linear_combination hc
-    rw [this]
-    exact isAlgebraic_algebraMap _
-  have h2 : c 2 = 0 := by
-    simpa [h0] using hc
-  intro i
-  fin_cases i <;> assumption
 
 /-! ### Projective transformations of the Hermitian curve -/
 
@@ -257,11 +226,12 @@ private theorem mulVec_two_ne_zero (g : GL (Fin 3) K) :
 
 omit [ExpChar K p] in
 /-- The first affine coordinate `(g v)₀ / (g v)₂` of the image of `v = (x, y, 1)` is
-transcendental: a constant value `c` would give the relation `(g v)₀ = c (g v)₂`, and `K` is the
-full constant field of `F`. -/
+transcendental. -/
 private theorem transcendental_mulVec_div (g : GL (Fin 3) K) :
     Transcendental K (((g : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) 0 /
       ((g : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) 2) := by
+  -- A constant value `c` would give the relation `(g v)₀ = c (g v)₂`, and `K` is the full
+  -- constant field of `F`.
   have hli := GeneralLinearGroup.linearIndependent_map_mulVec g (h.linearIndependent hq)
   set w := (g : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]
   have h2 : w 2 ≠ 0 := hli.ne_zero 2
@@ -306,25 +276,30 @@ private theorem projectiveAlgHom_apply (g : hermitianUnitaryGroup K p n) (i : Fi
   · exact h.liftAlgHom_apply_y hq _ _
   · simp [div_self (h.mulVec_two_ne_zero hq g)]
 
-omit h hq in
-/-- A `K`-algebra endomorphism of `F` commutes with matrices over `K`. -/
-private theorem algHom_mulVec (φ : F →ₐ[K] F) (M : Matrix (Fin 3) (Fin 3) K) (z : Fin 3 → F)
-    (i : Fin 3) : φ ((M.map (algebraMap K F) *ᵥ z) i) = (M.map (algebraMap K F) *ᵥ (φ ∘ z)) i := by
-  simp [mulVec, dotProduct, Fin.sum_univ_three]
-
 /-- Pulling back along `g` and then along `k` is pulling back along `g k`. -/
 private theorem projectiveAlgHom_mul (g k : hermitianUnitaryGroup K p n) :
     (h.projectiveAlgHom hq k).comp (h.projectiveAlgHom hq g) = h.projectiveAlgHom hq (g * k) := by
-  have hk : h.projectiveAlgHom hq k ∘ ![x, y, 1] =
-      ((((k : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) 2)⁻¹ •
-        (((k : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) :=
+  set φ := h.projectiveAlgHom hq k
+  set M : hermitianUnitaryGroup K p n → Matrix (Fin 3) (Fin 3) F :=
+    fun g ↦ ((g : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) with hM
+  have hk : φ ∘ ![x, y, 1] = ((M k *ᵥ ![x, y, 1]) 2)⁻¹ • (M k *ᵥ ![x, y, 1]) :=
     funext fun j ↦ by
       rw [Function.comp_apply, projectiveAlgHom_apply, Pi.smul_apply, smul_eq_mul, div_eq_inv_mul]
-  have key (i : Fin 3) : h.projectiveAlgHom hq k (h.projectiveAlgHom hq g (![x, y, 1] i)) =
+  -- `φ` fixes the entries of `M g`, and it multiplies `v = (x, y, 1)` by `((k v)₂)⁻¹`, so it
+  -- sends `(g v)ᵢ` to `((k v)₂)⁻¹ ((g k) v)ᵢ`.
+  have hcomp (i : Fin 3) :
+      φ ((M g *ᵥ ![x, y, 1]) i) = ((M k *ᵥ ![x, y, 1]) 2)⁻¹ * (M (g * k) *ᵥ ![x, y, 1]) i := by
+    have hφM : (M g).map φ = M g := by
+      ext
+      simp [hM]
+    have := RingHom.map_mulVec (φ : F →+* F) (M g) ![x, y, 1] i
+    rw [AlgHom.coe_toRingHom, hφM, hk, mulVec_smul, mulVec_mulVec] at this
+    have hMmul : M (g * k) = M g * M k := by
+      simp only [hM, Subgroup.coe_mul, Units.val_mul, Matrix.map_mul]
+    rw [this, hMmul, Pi.smul_apply, smul_eq_mul]
+  have key (i : Fin 3) : φ (h.projectiveAlgHom hq g (![x, y, 1] i)) =
       h.projectiveAlgHom hq (g * k) (![x, y, 1] i) := by
-    rw [projectiveAlgHom_apply, projectiveAlgHom_apply, map_div₀, algHom_mulVec, algHom_mulVec, hk,
-      mulVec_smul, mulVec_mulVec, ← Matrix.map_mul, Subgroup.coe_mul, Units.val_mul, Pi.smul_apply,
-      Pi.smul_apply, smul_eq_mul, smul_eq_mul,
+    rw [projectiveAlgHom_apply, projectiveAlgHom_apply, map_div₀, hcomp, hcomp,
       mul_div_mul_left _ _ (inv_ne_zero (h.mulVec_two_ne_zero hq k))]
   exact h.algHom_ext (key 0) (key 1)
 
@@ -345,14 +320,22 @@ noncomputable def unitaryAutHom : hermitianUnitaryGroup K p n →* (F ≃ₐ[K] 
   map_mul' g k := AlgEquiv.ext fun z ↦ by
     simp [_root_.mul_inv_rev, ← projectiveAlgHom_mul]
 
+/-- The inverse of the action of `g` is the pullback along `g`. -/
+private theorem unitaryAutHom_symm_apply (g : hermitianUnitaryGroup K p n) (z : F) :
+    (h.unitaryAutHom hq g).symm z = h.projectiveAlgHom hq g z := by
+  rw [unitaryAutHom, MonoidHom.coe_mk, OneHom.coe_mk, AlgEquiv.ofAlgHom_symm]
+  -- `AlgEquiv.ofAlgHom f g _ _` applies `f` by definition, as in `AlgEquiv.toAlgHom_ofAlgHom`.
+  rfl
+
 /-- The inverse of the action of `g` pulls `x` back along `g`: it sends `x` to `(g v)₀ / (g v)₂`,
 where `v = (x, y, 1)`. -/
 @[simp]
 theorem unitaryAutHom_symm_apply_x (g : hermitianUnitaryGroup K p n) :
     (h.unitaryAutHom hq g).symm x =
       (((g : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) 0 /
-        (((g : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) 2 :=
-  h.projectiveAlgHom_apply hq g 0
+        (((g : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) 2 := by
+  rw [unitaryAutHom_symm_apply]
+  exact h.projectiveAlgHom_apply hq g 0
 
 /-- The inverse of the action of `g` pulls `y` back along `g`: it sends `y` to `(g v)₁ / (g v)₂`,
 where `v = (x, y, 1)`. -/
@@ -360,13 +343,12 @@ where `v = (x, y, 1)`. -/
 theorem unitaryAutHom_symm_apply_y (g : hermitianUnitaryGroup K p n) :
     (h.unitaryAutHom hq g).symm y =
       (((g : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) 1 /
-        (((g : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) 2 :=
-  h.projectiveAlgHom_apply hq g 1
+        (((g : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) 2 := by
+  rw [unitaryAutHom_symm_apply]
+  exact h.projectiveAlgHom_apply hq g 1
 
 /-- **The kernel of the action**: the pullback along `g` is the identity exactly when `g` is a
-scalar matrix. If it is, then `g v = d v` for `v = (x, y, 1)` and `d = (g v)₂`; multiplication by
-`d` preserves the `K`-span of `x, y, 1`, so `d` is integral over `K`, hence a constant `c`, and
-the linear independence of `x, y, 1` gives `g = c · 1`. -/
+scalar matrix. -/
 private theorem projectiveAlgHom_eq_id_iff (g : hermitianUnitaryGroup K p n) :
     h.projectiveAlgHom hq g = AlgHom.id K F ↔
       ∃ c : K, ((g : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K) = scalar (Fin 3) c := by
@@ -376,7 +358,8 @@ private theorem projectiveAlgHom_eq_id_iff (g : hermitianUnitaryGroup K p n) :
   have hrow (i : Fin 3) : w i = ∑ j, M i j • ![x, y, 1] j := by
     simp [hw, mulVec, dotProduct, Algebra.smul_def]
   constructor
-  · intro hφ
+  · -- If the pullback is the identity, then `g v = d v` for `v = (x, y, 1)` and `d = (g v)₂`.
+    intro hφ
     have hwv (i : Fin 3) : w i = w 2 * ![x, y, 1] i := by
       have := h.projectiveAlgHom_apply hq g i
       rw [hφ, AlgHom.id_apply] at this
@@ -421,18 +404,17 @@ group by its scalar matrices; when `K` contains `𝔽_{q²}`, it is a copy of `P
 theorem unitaryAutHom_eq_one_iff (g : hermitianUnitaryGroup K p n) :
     h.unitaryAutHom hq g = 1 ↔
       ∃ c : K, ((g : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K) = scalar (Fin 3) c := by
-  have hsymm (z : F) : (h.unitaryAutHom hq g).symm z = h.projectiveAlgHom hq g z := rfl
   rw [← h.projectiveAlgHom_eq_id_iff hq g]
   constructor
   · intro h1
     ext z
-    rw [← hsymm, h1, AlgHom.id_apply]
-    rfl
+    rw [← unitaryAutHom_symm_apply, h1, ← AlgEquiv.aut_inv, inv_one, AlgEquiv.one_apply,
+      AlgHom.id_apply]
   · intro h1
     ext z
-    have := hsymm (h.unitaryAutHom hq g z)
+    have := h.unitaryAutHom_symm_apply hq g (h.unitaryAutHom hq g z)
     rw [AlgEquiv.symm_apply_apply, h1, AlgHom.id_apply] at this
-    exact this.symm
+    rw [← this, AlgEquiv.one_apply]
 
 /-- **The translations are unitary transformations**: the inverse of the action of the unitary
 matrix `!![1, 0, a; a ^ q, 1, b; 0, 0, 1]` is the translation `x ↦ x + a`,
