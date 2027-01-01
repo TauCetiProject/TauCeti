@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Derivation
 public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Positive
 public import TauCeti.Geometry.Lie.RealReductive.RestrictedWeylGroup
 import Mathlib.Algebra.Group.Subgroup.Pointwise
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Equiv
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Geometry.Lie.Adjoint.CartanInvolution
@@ -357,7 +358,7 @@ private theorem exists_lie_eq {H₀ : D.𝔞} (hH₀ : ∀ μ ∈ D.𝔞.restric
     {Z : LeftInvariantDerivation I G} (hZ : Z ∈ lieSubalgebraOfSubgroup (I := I) D.Nplus) :
     ∃ Y ∈ lieSubalgebraOfSubgroup (I := I) D.Nplus,
       ⁅(H₀ : LeftInvariantDerivation I G), Y⁆ = Z :=
-  LieSubalgebra.exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero
+  Submodule.exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero
     D.iSup_restrictedRootSpace_eq_top
     (fun _ hX _ hY ↦ D.lie_mem_lieSubalgebraOfSubgroup_Nplus hX hY)
     D.disjoint_restrictedRootSpace_zero_lieSubalgebraOfSubgroup_Nplus hH₀ hZ

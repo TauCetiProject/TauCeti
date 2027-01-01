@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Lie.InvariantForm
 public import Mathlib.Geometry.Convex.Cone.Pointed
 import Mathlib.Analysis.Convex.Cone.Dual
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Center
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.RealReductive.Iwasawa.ExpSubgroup
@@ -228,8 +229,6 @@ theorem lieRing_isNilpotent_𝔫 : LieRing.IsNilpotent D.𝔫 :=
 theorem apply_eq_zero_of_mem_𝔞_of_mem_𝔫 {B : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)}
     (hB : B.lieInvariant (LeftInvariantDerivation I G)) {X Y : LeftInvariantDerivation I G}
     (hX : X ∈ D.𝔞) (hY : Y ∈ D.𝔫) : B X Y = 0 :=
-  have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
   hB.apply_eq_zero_of_disjoint_restrictedRootSpace_zero D.iSup_restrictedRootSpace_eq_top
     D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫
     (D.isMaximalAbelianInP.le_restrictedRootSpace_zero hX) hY

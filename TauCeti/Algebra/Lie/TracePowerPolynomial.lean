@@ -79,6 +79,9 @@ nilpotent modulo the ideal
   of the generic action matrix are invariant under the coadjoint action.
 * `TauCeti.algebraMapInv_charpoly_coeff_genericActionMatrix_of_lt`: those below the leading one
   vanish at the origin.
+* `TauCeti.charpoly_map_genericActionMatrix_eq_X_pow_of_symmetricAlgebraHilbertIdeal_le_ker`: after
+  a ring homomorphism that kills the invariants without constant term, the characteristic polynomial
+  of the generic action matrix is a power of `X`.
 * `TauCeti.tracePowerPolynomial_eq_trace_pow_genericActionMatrix`: the trace-power polynomial is
   the trace of the `m`-th power of the generic action matrix in any basis.
 * `TauCeti.lift_eval_tracePowerPolynomial`: the value of the trace-power polynomial at `x` is
@@ -244,6 +247,26 @@ theorem algebraMapInv_charpoly_coeff_genericActionMatrix_of_lt (c : Basis κ R M
     exact algebraMapInv_ι _
   exact Ideal.pow_le_self (Nat.sub_ne_zero_of_lt hi) (Matrix.coeff_charpoly_mem_ideal_pow hentry i)
 
+variable {R L} in
+/-- **The characteristic polynomial where the invariants vanish.** A ring homomorphism from `S(L*)`
+to a commutative ring which kills the invariants without constant term sends the generic action
+matrix of a module of rank `d` to a matrix with characteristic polynomial `X ^ d`. -/
+theorem charpoly_map_genericActionMatrix_eq_X_pow_of_symmetricAlgebraHilbertIdeal_le_ker
+    {B : Type*} [CommRing B] {f : S →+* B}
+    (hf : (lieInvariants R L (Dual R L)).symmetricAlgebraHilbertIdeal ≤ RingHom.ker f)
+    (c : Basis κ R M) :
+    ((genericActionMatrix R L c).map f).charpoly = Polynomial.X ^ Fintype.card κ := by
+  cases subsingleton_or_nontrivial B
+  · exact Subsingleton.elim _ _
+  have := f.domain_nontrivial
+  set A := genericActionMatrix R L c
+  rw [Matrix.charpoly_map, ← A.charpoly_natDegree_eq_dim]
+  refine A.charpoly_monic.map_eq_X_pow_of_map_coeff_eq_zero fun i hi ↦ hf ?_
+  exact Subalgebra.mem_symmetricAlgebraHilbertIdeal_of_mem
+    (charpoly_coeff_genericActionMatrix_mem_lieInvariants R L c i)
+    (algebraMapInv_charpoly_coeff_genericActionMatrix_of_lt R L c
+      (A.charpoly_natDegree_eq_dim ▸ hi))
+
 end GenericActionMatrix
 
 /-! ### The trace-power polynomials -/
@@ -360,25 +383,22 @@ theorem isNilpotent_toEnd_of_forall_lift_eval_eq_zero (M : Type*) [AddCommGroup 
 matrix is nilpotent, once its entries are carried from `L*` to `L` by an isomorphism of Lie
 modules. -/
 private theorem isNilpotent_map_genericActionMatrix {M : Type*} [AddCommGroup M] [Module K M]
-    [FiniteDimensional K M] [LieRingModule L M] [LieModule K L M] {I : Ideal (SymmetricAlgebra K L)}
+    [LieRingModule L M] [LieModule K L M] {I : Ideal (SymmetricAlgebra K L)}
     (hI : (lieInvariants K L L).symmetricAlgebraHilbertIdeal ≤ I) (e : L ≃ₗ⁅K,L⁆ Dual K L)
     {κ : Type*} [Fintype κ] [DecidableEq κ] (c : Basis κ K M) :
     IsNilpotent ((genericActionMatrix K L c).map
       ((Ideal.Quotient.mkₐ K I).comp (SymmetricAlgebra.map K (e.symm : Dual K L →ₗ[K] L)))) := by
   set φ := (Ideal.Quotient.mkₐ K I).comp (SymmetricAlgebra.map K (e.symm : Dual K L →ₗ[K] L))
-  set A := genericActionMatrix K L c
-  -- The characteristic coefficients below the leading one are invariants without constant term.
-  have hcoeff (i : ℕ) (hi : i < Fintype.card κ) : φ (A.charpoly.coeff i) = 0 :=
-    Ideal.Quotient.eq_zero_iff_mem.2 <| hI <| Subalgebra.mem_symmetricAlgebraHilbertIdeal_of_mem
-      (e.symm.map_mem_lieInvariants_iff.2
-        (charpoly_coeff_genericActionMatrix_mem_lieInvariants K L c i))
-      (by rw [RingHom.coe_coe, SymmetricAlgebra.algebraMapInv_map,
-        algebraMapInv_charpoly_coeff_genericActionMatrix_of_lt K L c hi])
-  have hpoly : (A.map φ).charpoly = Polynomial.X ^ Fintype.card κ := by
-    rw [← RingHom.coe_coe φ, Matrix.charpoly_map, ← A.charpoly_natDegree_eq_dim]
-    exact A.charpoly_monic.map_eq_X_pow_of_map_coeff_eq_zero fun i hi ↦
-      hcoeff i (A.charpoly_natDegree_eq_dim ▸ hi)
-  exact ⟨_, Matrix.pow_eq_zero_of_charpoly_eq_X_pow hpoly⟩
+  have hφ : (lieInvariants K L (Dual K L)).symmetricAlgebraHilbertIdeal ≤
+      RingHom.ker (φ : SymmetricAlgebra K (Dual K L) →+* SymmetricAlgebra K L ⧸ I) :=
+    Subalgebra.symmetricAlgebraHilbertIdeal_le_iff.2 fun p hp hp₀ ↦
+      Ideal.Quotient.eq_zero_iff_mem.2 <| hI <|
+        Subalgebra.mem_symmetricAlgebraHilbertIdeal_of_mem (e.symm.map_mem_lieInvariants_iff.2 hp)
+          (by rw [RingHom.coe_coe, SymmetricAlgebra.algebraMapInv_map, hp₀])
+  have h := Matrix.pow_eq_zero_of_charpoly_eq_X_pow
+    (charpoly_map_genericActionMatrix_eq_X_pow_of_symmetricAlgebraHilbertIdeal_le_ker hφ c)
+  rw [RingHom.coe_coe] at h
+  exact ⟨_, h⟩
 
 /-- Scalars act on the image of `L` in a quotient of `S(L)` through `L`. -/
 private theorem algebraMap_mul_mk_ι (I : Ideal (SymmetricAlgebra K L)) (a : K) (v : L) :

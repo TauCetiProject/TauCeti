@@ -42,6 +42,11 @@ sum of the `𝔤_λ` with `λ(H) = c`.
   of an abelian subspace whose elements have diagonalizable `ad` span the Lie algebra.
 * `Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top`: if the restricted root spaces span the
   Lie algebra, a subspace stable under `ad 𝔞` is the sum of its intersections with them.
+* `Submodule.exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero`: if such a subspace meets the
+  centralizer of `𝔞` trivially, every `H ∈ 𝔞` on which no restricted root vanishes acts surjectively
+  on it.
+* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_disjoint_restrictedRootSpace_zero`: it is then
+  orthogonal to the centralizer of `𝔞` for every invariant bilinear form.
 * `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top`: the restricted root spaces of an
   abelian subspace of `𝔭` span `𝔤₀`;
   `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP` is the form
@@ -145,6 +150,52 @@ theorem Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top {K L : Type*} [Fie
   have h := inf_iSup_iInf_eigenspace (f := fun H : 𝔞 ↦ ad K L H) p
     (fun H x hx ↦ hp H H.property x hx) (fun (μ : Dual K 𝔞) H ↦ μ H)
   rw [← h, hspan, inf_top_eq]
+
+section DisjointCentralizer
+
+variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] {𝔞 p : Submodule K L}
+  (hspan : ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤) (hp : ∀ H ∈ 𝔞, ∀ x ∈ p, ⁅H, x⁆ ∈ p)
+  (h0 : Disjoint (𝔞.restrictedRootSpace 0) p)
+
+include hspan hp h0
+
+/-- **A regular element acts surjectively on a stable subspace without zero weight.** Suppose that
+the restricted root spaces of `𝔞` span the Lie algebra, and that the subspace `p` is stable under
+`ad 𝔞` and meets the centralizer of `𝔞` trivially. If no restricted root vanishes on `H ∈ 𝔞`, then
+every element of `p` is a bracket `⁅H, y⁆` with `y ∈ p`. -/
+theorem Submodule.exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero {H : 𝔞}
+    (hH : ∀ μ ∈ 𝔞.restrictedRoots, μ H ≠ 0) {x : L} (hx : x ∈ p) : ∃ y ∈ p, ⁅(H : L), y⁆ = x := by
+  rw [← iSup_inf_restrictedRootSpace_of_iSup_eq_top hspan p hp] at hx
+  induction hx using Submodule.iSup_induction' with
+  | zero => exact ⟨0, p.zero_mem, lie_zero _⟩
+  | add _ _ _ _ hx hy =>
+    obtain ⟨⟨y, hy, rfl⟩, z, hz, rfl⟩ := hx, hy
+    exact ⟨y + z, p.add_mem hy hz, lie_add _ _ _⟩
+  | mem μ z hz =>
+    obtain rfl | hz0 := eq_or_ne z 0
+    · exact ⟨0, p.zero_mem, lie_zero _⟩
+    have hμ : μ ∈ 𝔞.restrictedRoots := mem_restrictedRoots.2
+      ⟨fun h ↦ hz0 (disjoint_def.1 h0 z (h ▸ hz.2) hz.1), (Submodule.ne_bot_iff _).2 ⟨z, hz.2, hz0⟩⟩
+    exact ⟨(μ H)⁻¹ • z, p.smul_mem _ hz.1, by
+      rw [lie_smul, mem_restrictedRootSpace.1 hz.2 H, inv_smul_smul₀ (hH μ hμ)]⟩
+
+/-- **The centralizer of `𝔞` is orthogonal to a stable subspace without zero weight.** If the
+restricted root spaces of `𝔞` span the Lie algebra and the subspace `p` is stable under `ad 𝔞` and
+meets the centralizer `𝔤_0` of `𝔞` trivially, then `𝔤_0` is orthogonal to `p` for every invariant
+bilinear form. -/
+theorem LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_disjoint_restrictedRootSpace_zero
+    {B : LinearMap.BilinForm K L} (hB : B.lieInvariant L) {x y : L}
+    (hx : x ∈ 𝔞.restrictedRootSpace 0) (hy : y ∈ p) : B x y = 0 := by
+  rw [← Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top hspan p hp] at hy
+  induction hy using Submodule.iSup_induction' with
+  | zero => exact map_zero _
+  | add _ _ _ _ hy hz => rw [map_add, hy, hz, add_zero]
+  | mem μ z hz =>
+    obtain rfl | hμ := eq_or_ne μ 0
+    · rw [Submodule.disjoint_def.1 h0 z hz.2 hz.1, map_zero]
+    · exact hB.apply_eq_zero_of_mem_restrictedRootSpace hx hz.2 (by rwa [zero_add])
+
+end DisjointCentralizer
 
 namespace LieEquiv.IsReductiveCartanInvolution
 
