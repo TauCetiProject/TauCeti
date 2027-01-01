@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Compactification.OnePoint.Basic
+public import TauCeti.Topology.Compactification.OnePoint.TopCat
 public import TauCeti.Topology.Sheaves.Cech.ExtensionByZero
 public import TauCeti.Topology.Sheaves.Cech.Supports.Pullback
 public import TauCeti.Topology.Sheaves.KSheaf.OpenCoverCech.Basic
@@ -46,16 +46,6 @@ noncomputable section
 open TauCeti CategoryTheory Limits Opposite Set Topology TopologicalSpace
 
 universe w
-
-namespace TauCeti
-
-variable (Y : Type w) [TopologicalSpace Y]
-
-/-- The inclusion `Y ⟶ Y⁺` of a space into its one-point compactification. -/
-abbrev onePointCoe : TopCat.of Y ⟶ TopCat.of (OnePoint Y) :=
-  TopCat.ofHom ⟨(↑), OnePoint.continuous_coe⟩
-
-end TauCeti
 
 namespace TopCat.KPresheaf
 

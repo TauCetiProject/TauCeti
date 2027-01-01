@@ -181,7 +181,7 @@ private lemma isZero_localHomology_preimage_singleton (hj : Function.Injective j
 
 variable {E E' : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] {f : StrongDual ℝ E}
-  {f' : StrongDual ℝ E'} [T2Space M] [T2Space N] {n : ℕ} [ChartedSpace ↥{x : E | 0 ≤ f x} M]
+  {f' : StrongDual ℝ E'} [T2Space M] {n : ℕ} [ChartedSpace ↥{x : E | 0 ≤ f x} M]
 
 /-- On an `n`-manifold with boundary, the local homology at a point vanishes outside degree `n`. -/
 private lemma isZero_localHomology_singleton_of_chartedSpace_halfSpace (hf : f ≠ 0)
@@ -192,8 +192,9 @@ omit [T2Space M] in
 variable {j} in
 /-- On an `(n - 1)`-manifold `N` charted on `E'`, the local homology along the preimage of a point
 under an injective map vanishes outside degree `n - 1`. -/
-private lemma isZero_localHomology_preimage_singleton_of_chartedSpace [ChartedSpace E' N]
-    (hj : Function.Injective j) (hn' : finrank ℝ E' + 1 = n) (x : M) {l : ℕ} (hl : l + 1 ≠ n) :
+private lemma isZero_localHomology_preimage_singleton_of_chartedSpace [T2Space N]
+    [ChartedSpace E' N] (hj : Function.Injective j) (hn' : finrank ℝ E' + 1 = n) (x : M) {l : ℕ}
+    (hl : l + 1 ≠ n) :
     IsZero (localHomology P (j ⁻¹' {x}) l) :=
   isZero_localHomology_preimage_singleton P hj
     (fun y ↦ isZero_singularHomology_complSingleton_of_ne P (chartAt E' y)
@@ -203,7 +204,7 @@ omit [T2Space M] in
 variable {j} in
 /-- On an `(n - 1)`-manifold `N` with boundary, charted on a half-space of `E'`, the local homology
 along the preimage of a point under an injective map vanishes outside degree `n - 1`. -/
-private lemma isZero_localHomology_preimage_singleton_of_chartedSpace_halfSpace
+private lemma isZero_localHomology_preimage_singleton_of_chartedSpace_halfSpace [T2Space N]
     [ChartedSpace ↥{x : E' | 0 ≤ f' x} N] (hj : Function.Injective j) (hf' : f' ≠ 0)
     (hn' : finrank ℝ E' + 1 = n) (x : M) {l : ℕ} (hl : l + 1 ≠ n) :
     IsZero (localHomology P (j ⁻¹' {x}) l) :=
@@ -221,6 +222,7 @@ form a pure homotopy K-sheaf. -/
 theorem isPure_localChainConeKPresheaf_coe [ChartedSpace E' N] (hj : Function.Injective j)
     (hf : f ≠ 0) (hn : finrank ℝ E = n) (hn' : finrank ℝ E' + 1 = n) :
     (localChainConeKPresheaf P j (Compacts.coeOrderHom (TopCat.of M)) n).IsPure :=
+  have := T2Space.of_injective_continuous hj j.continuous
   have := ChartedSpace.locallyCompactSpace ↥{x : E | 0 ≤ f x} M
   have := ChartedSpace.locallyCompactSpace E' N
   isPure_localChainConeKPresheaf_coe_of_isZero j P
@@ -241,6 +243,7 @@ theorem isPure_localChainConeKPresheaf_coe_halfSpace [ChartedSpace ↥{x : E' | 
     (hj : Function.Injective j) (hf : f ≠ 0) (hf' : f' ≠ 0) (hn : finrank ℝ E = n)
     (hn' : finrank ℝ E' + 1 = n) :
     (localChainConeKPresheaf P j (Compacts.coeOrderHom (TopCat.of M)) n).IsPure :=
+  have := T2Space.of_injective_continuous hj j.continuous
   have := ChartedSpace.locallyCompactSpace ↥{x : E | 0 ≤ f x} M
   have := ChartedSpace.locallyCompactSpace ↥{x : E' | 0 ≤ f' x} N
   isPure_localChainConeKPresheaf_coe_of_isZero j P
@@ -258,6 +261,7 @@ theorem isPure_localChainConeKPresheaf_onePointPreimage [WeaklyLocallyCompactSpa
     [ChartedSpace E' N] (hZ : IsClosed Z) (hj : Function.Injective j) (hf : f ≠ 0)
     (hn : finrank ℝ E = n) (hn' : finrank ℝ E' + 1 = n) :
     (localChainConeKPresheaf P j (X := TopCat.of (OnePoint Z)) (onePointPreimage Z) n).IsPure :=
+  have := T2Space.of_injective_continuous hj j.continuous
   have := ChartedSpace.locallyCompactSpace ↥{x : E | 0 ≤ f x} M
   have := ChartedSpace.locallyCompactSpace E' N
   isPure_localChainConeKPresheaf_onePointPreimage_of_isZero j P hZ
@@ -276,6 +280,7 @@ theorem isPure_localChainConeKPresheaf_onePointPreimage_halfSpace [WeaklyLocally
     [ChartedSpace ↥{x : E' | 0 ≤ f' x} N] (hZ : IsClosed Z) (hj : Function.Injective j)
     (hf : f ≠ 0) (hf' : f' ≠ 0) (hn : finrank ℝ E = n) (hn' : finrank ℝ E' + 1 = n) :
     (localChainConeKPresheaf P j (X := TopCat.of (OnePoint Z)) (onePointPreimage Z) n).IsPure :=
+  have := T2Space.of_injective_continuous hj j.continuous
   have := ChartedSpace.locallyCompactSpace ↥{x : E | 0 ≤ f x} M
   have := ChartedSpace.locallyCompactSpace ↥{x : E' | 0 ≤ f' x} N
   isPure_localChainConeKPresheaf_onePointPreimage_of_isZero j P hZ
@@ -317,11 +322,12 @@ theorem acyclic_localChainCone_singleton_of_mem_source_halfSpace_of_eq_zero_of_n
 variable {j} in
 /-- The cone of local chains at the image in `∂M` of a boundary point of `N` is acyclic, for an
 injective map `j : N → M`. -/
-theorem acyclic_localChainCone_singleton_apply_of_mem_source_halfSpace_of_eq_zero [T2Space N]
-    (hj : Function.Injective j)
-    (hf : f ≠ 0) (hf' : f' ≠ 0) (ψ : OpenPartialHomeomorph N ↥{x : E' | 0 ≤ f' x}) {y : N}
+theorem acyclic_localChainCone_singleton_apply_of_mem_source_halfSpace_of_eq_zero
+    (hj : Function.Injective j) (hf : f ≠ 0) (hf' : f' ≠ 0)
+    (ψ : OpenPartialHomeomorph N ↥{x : E' | 0 ≤ f' x}) {y : N}
     (hx : j y ∈ φ.source) (hfx : f (φ (j y)) = 0) (hy : y ∈ ψ.source) (hfy : f' (ψ y) = 0)
     (p : ℤ) : (localChainCone R j {j y} p).Acyclic := fun _ ↦ by
+  have := T2Space.of_injective_continuous hj j.continuous
   have h : j ⁻¹' {j y} = {y} := by rw [← image_singleton, hj.preimage_image]
   exact exactAt_localChainCone R j
     (fun k _ ↦ isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero R φ hf hx hfx k)
