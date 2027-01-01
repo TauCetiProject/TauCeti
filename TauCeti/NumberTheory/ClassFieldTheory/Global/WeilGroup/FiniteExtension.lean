@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.ClosedCommutator
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Norm
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Subgroup
@@ -16,7 +17,6 @@ import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.FieldTheory.Normal.Closure
-import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent
 
 /-!
@@ -60,6 +60,9 @@ character `χ` of `K` is the quasicharacter of the base change of `χ` to `E`.
   over `Gal(Eˢ/E)` factors uniquely through it.
 * `AlgHom.globalWeilToIdeleClass_globalWeilInclusion`: on idele classes it is the norm
   `C_E → C_K`.
+* `TauCeti.ClassFieldTheory.globalWeilToRelative_globalWeilInclusion`,
+  `TauCeti.ClassFieldTheory.globalWeilToIdeleClass_mk_globalWeilInclusion`: for `E/K` Galois, the
+  maps to `C_E` from `W_E` and from the subgroup of `W_K` attached to `E` agree.
 * `AlgHom.globalWeilHomEquiv_comp_globalWeilInclusion`,
   `AlgHom.globalWeilHomEquiv_globalWeilInclusion_eq_baseChange`: on homomorphisms to commutative
   monoids it is composition with the norm, and on quasicharacters base change of Hecke characters.
@@ -328,7 +331,7 @@ theorem range_globalWeilInclusion_eq_globalWeilSubgroup {σ : E →ₐ[K] Separa
   · rintro _ ⟨w, rfl⟩
     rw [IntermediateField.mem_globalWeilSubgroup_iff, MonoidHom.coe_ofClass,
       τ.globalWeilToAbsolute_globalWeilInclusion]
-    exact (range_absoluteGaloisGroupMap_eq_fixingSubgroup τ hσ).le ⟨_, rfl⟩
+    exact (τ.range_absoluteGaloisGroupMap_eq_fixingSubgroup hσ).le ⟨_, rfl⟩
   -- The image is closed, so it is enough to approximate `x` by elements of the image.
   have hcl : IsClosed (Set.range τ.globalWeilInclusion) :=
     τ.isProperMap_globalWeilInclusion.isClosedMap.isClosed_range
@@ -372,7 +375,7 @@ theorem _root_.AlgHom.range_globalWeilInclusion :
     (IsScalarTower.toAlgHom K E (SeparableClosure E))
   have hσ (x : E) : τ (σ x) = algebraMap E _ x := DFunLike.congr_fun h x
   rw [range_globalWeilInclusion_eq_globalWeilSubgroup hσ,
-    range_absoluteGaloisGroupMap_eq_fixingSubgroup τ hσ]
+    τ.range_absoluteGaloisGroupMap_eq_fixingSubgroup hσ]
   exact Subgroup.ext fun _ ↦ IntermediateField.mem_globalWeilSubgroup_iff
 
 variable (τ) in
@@ -440,6 +443,40 @@ theorem _root_.AlgHom.globalWeilToIdeleClass_globalWeilInclusion (w : GlobalWeil
   exact (isKerConj_globalWeilToRelative_globalWeilInclusion
     (κ := N.toIntermediateField.val) hι).map_eq (M := IdeleClassGroup (𝓞 K) K)
       (relativeGlobalWeilToIdeleClass K N : RelativeGlobalWeilGroup K N →* _) w
+
+section Galois
+
+variable {τ} [IsGalois K E] {σ : E →ₐ[K] SeparableClosure K}
+
+/-- For `E/K` Galois, the homomorphism `W_E → W_K → W_{E/K}` is `W_E → C_E` followed by the
+inclusion of `C_E`. -/
+theorem globalWeilToRelative_globalWeilInclusion (hσ : ∀ x, τ (σ x) = algebraMap E _ x)
+    (w : GlobalWeilGroup E) :
+    σ.globalWeilToRelative (τ.globalWeilInclusion w) =
+      (relativeGlobalWeilExtension K E).inl (globalWeilToIdeleClass E w) := by
+  let κ := Algebra.ofId E (SeparableClosure E)
+  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 <|
+    isKerConj_globalWeilToRelative_globalWeilInclusion (κ := κ) hσ
+  -- The group `W_{E/E}` is `C_E`, because `Gal(E/E)` is trivial.
+  obtain ⟨d, hd⟩ := (relativeGlobalWeilExtension E E).rightHom_eq_one_iff.1
+    (Subsingleton.elim ((relativeGlobalWeilExtension E E).rightHom (κ.globalWeilToRelative w)) 1)
+  have hN : ideleClassNormMap E E d = d := by
+    simpa [ideleClassExtension_self] using ideleClassNormMap_ideleClassExtension (K := E) (L := E) d
+  rw [hc, ← hd, relativeGlobalWeilInclusion_inl,
+    κ.globalWeilToIdeleClass_eq_ideleClassNormMap hd.symm, hN, ← map_inv, ← map_mul, ← map_mul]
+  exact congrArg _ (mul_inv_cancel_comm c d)
+
+/-- **For `E/K` Galois, the two homomorphisms to `C_E` agree**: on the image of `w ∈ W_E` in `W_K`,
+the homomorphism `σ.globalWeilToIdeleClass` from the subgroup attached to `E` takes the value of
+`W_E → C_E` at `w`. -/
+theorem globalWeilToIdeleClass_mk_globalWeilInclusion (hσ : ∀ x, τ (σ x) = algebraMap E _ x)
+    (w : GlobalWeilGroup E) :
+    σ.globalWeilToIdeleClass ⟨τ.globalWeilInclusion w,
+      (range_globalWeilInclusion_eq_globalWeilSubgroup hσ).le ⟨w, rfl⟩⟩ =
+      globalWeilToIdeleClass E w :=
+  σ.globalWeilToIdeleClass_eq_iff.2 (globalWeilToRelative_globalWeilInclusion hσ w)
+
+end Galois
 
 /-- **Restriction to a finite extension is composition with the norm.** The homomorphism of `W_K`
 attached to `χ : C_K → A` restricts on `W_E` to the one attached to `χ ∘ N_{E/K} : C_E → A`. -/
