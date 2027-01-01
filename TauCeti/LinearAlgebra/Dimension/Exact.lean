@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.LinearAlgebra.Exact
 
 /-!
@@ -18,8 +19,9 @@ For an exact pair `A → B → C` of modules over a ring with `StrongRankConditi
 `HasRankNullity`, for instance a division ring, with `A` and `C` finitely generated, the rank of
 `B` is at most the sum of the ranks of `A` and `C`
 (`Function.Exact.finrank_le_finrank_add_finrank`).
-The second map need not be surjective. When `A` and `C` are Noetherian, `B` is Noetherian too
-(`isNoetherian_of_range_eq_ker`), hence finitely generated.
+The second map need not be surjective. More generally, the range of a map `W → B` has rank at most
+that of its image in `C` plus the rank of `A` (`Function.Exact.finrank_range_le`). When `A` and `C`
+are Noetherian, `B` is Noetherian too (`isNoetherian_of_range_eq_ker`), hence finitely generated.
 -/
 
 public section
@@ -39,3 +41,15 @@ theorem Function.Exact.finrank_le_finrank_add_finrank [StrongRankCondition R]
     finrank R B ≤ finrank R A + finrank R C := by
   rw [h.finrank_eq_finrank_range_add_finrank_range]
   exact add_le_add f.finrank_range_le (Submodule.finrank_le _)
+
+/-- For an exact pair `A → B → C` of modules over a ring with `StrongRankCondition` and
+`HasRankNullity`, and a map `u : W → B`, with `A` and `W` finitely generated, the rank of the range
+of `u` is at most that of the range of the composite `W → B → C` plus the rank of `A`: the kernel
+of `range u → C` lies in the image of `A`. -/
+theorem Function.Exact.finrank_range_le [StrongRankCondition R] [HasRankNullity.{v} R]
+    {W : Type*} [AddCommGroup W] [Module R W] (h : Function.Exact f g) [Module.Finite R A]
+    [Module.Finite R W] (u : W →ₗ[R] B) :
+    finrank R (LinearMap.range u) ≤ finrank R (LinearMap.range (g ∘ₗ u)) + finrank R A := by
+  rw [← g.finrank_map_add_finrank_inf_ker (LinearMap.range u), ← LinearMap.range_comp,
+    h.linearMap_ker_eq]
+  exact Nat.add_le_add_left ((Submodule.finrank_mono inf_le_right).trans f.finrank_range_le) _

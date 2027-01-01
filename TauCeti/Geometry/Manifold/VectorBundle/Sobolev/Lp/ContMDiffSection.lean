@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Duality
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Surjective

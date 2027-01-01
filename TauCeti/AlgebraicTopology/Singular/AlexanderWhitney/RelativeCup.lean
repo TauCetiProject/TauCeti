@@ -26,7 +26,8 @@ which relative cup products are taken.
   by the Koszul braiding it is chain homotopic to the relative diagonal
   `TopPair.alexanderWhitneyDiagonal : C(X, A; T) ⟶ C(X, A; S) ⊗ C(X; R)` of the braided
   coefficient morphism: the homotopy of `X` comparing the two orders of the factors is natural,
-  so it carries the chains of `A` into those of `A × A` and descends to relative chains.
+  so it carries the chains of `A` into the image of `C(A; S) ⊗ C(A; R)` and descends to relative
+  chains.
 * For subsets `U` and `V` of `X`, the diagonal followed by the quotient maps on both factors
   vanishes on the chains of `U` and on those of `V`, hence on the chains `C(U) + C(V)` of the
   singular simplices of `X` lying in `U` or in `V` (the subcomplex `X.smallSingularSubcomplex
@@ -175,8 +176,9 @@ variable [BraidedCategory C]
 pair `(X, A)`, the right relative diagonal `C(X, A; T) ⟶ C(X; R) ⊗ C(X, A; S)` of
 `u : T ⟶ R ⊗ S` followed by the Koszul braiding is chain homotopic to the relative diagonal
 `C(X, A; T) ⟶ C(X, A; S) ⊗ C(X; R)` of `u ≫ (β_ R S).hom`. The homotopy is the descent of the
-homotopy `TopCat.alexanderWhitneyDiagonalKoszulBraidingHomotopy` of `X`, which by naturality
-carries the chains of `A` into the chains of `A × A`. -/
+homotopy `TopCat.alexanderWhitneyDiagonalKoszulBraidingHomotopy` of `X`: by naturality, its
+restriction to the chains of `A` factors through `C(A; S) ⊗ C(A; R)`, which maps to zero in
+`C(X, A; S) ⊗ C(X; R)`. -/
 def rightAlexanderWhitneyDiagonalKoszulBraidingHomotopy (P : TopPair.{w}) (u : T ⟶ R ⊗ S) :
     _root_.Homotopy (P.rightAlexanderWhitneyDiagonal u ≫ (HomologicalComplex.tensorBraiding
         ((TopCat.toSSet.obj P.fst).chainComplex R) (P.singularChainComplex S)).hom)

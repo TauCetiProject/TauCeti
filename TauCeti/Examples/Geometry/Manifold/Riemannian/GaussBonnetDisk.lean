@@ -24,9 +24,6 @@ open scoped ContDiff Manifold Real
 
 namespace TauCeti.Manifold
 
-local instance : IsContinuousRiemannianBundle ℂ (TangentSpace 𝓘(ℝ, ℂ) : ℂ → Type _) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞)
-
 /-- The area and boundary terms in Gauss–Bonnet for a Euclidean disk, with its radial inward
 normal. The smooth parametrization by the angular variable has speed `R`. -/
 theorem integral_scalarCurvature_div_two_add_integral_geodesicCurvature_disk

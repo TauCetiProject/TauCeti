@@ -26,7 +26,10 @@ Since `PiLp.homeomorph p β` is a homeomorphism, frontiers of sets described thr
 underlying function are computed there (`Set.frontier_preimage_ofLp`).
 
 Finally, `PiLp.continuous_sumElim_ofLp` extends the coordinates of a point of `PiLp p` by a fixed
-family on a second index type continuously; for instance `w ↦ (1, w)` on Euclidean space.
+family on a second index type continuously (for instance `w ↦ (1, w)` on Euclidean space), and
+`PiLp.continuous_toLp_mul_star` gives continuity of conjugate tensor kernels
+`x ↦ WithLp.toLp p (fun i ↦ W₁ x i.1 * star (W₂ x i.2))` from coordinatewise continuity of `W₁`
+and `W₂`.
 -/
 
 public section
@@ -97,5 +100,15 @@ theorem continuous_sumElim_ofLp {κ R : Type*} [TopologicalSpace R] (f : κ → 
   continuous_pi fun j ↦ by
     rcases j with j | j
     exacts [continuous_const, PiLp.continuous_apply p _ j]
+
+/-- For every exponent, if `W₁` and `W₂` are coordinatewise continuous, then the conjugate tensor
+kernel `x ↦ WithLp.toLp p (fun i ↦ W₁ x i.1 * star (W₂ x i.2))` is continuous. -/
+theorem continuous_toLp_mul_star {X κ R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Mul R] [ContinuousMul R] [Star R] [ContinuousStar R] {W₁ : X → ι → R} {W₂ : X → κ → R}
+    (hW₁ : ∀ i, Continuous fun x ↦ W₁ x i) (hW₂ : ∀ j, Continuous fun x ↦ W₂ x j) :
+    Continuous fun x ↦ (WithLp.toLp p fun i : ι × κ ↦ W₁ x i.1 * star (W₂ x i.2) :
+      PiLp p fun _ : ι × κ ↦ R) :=
+  (PiLp.continuous_toLp p _).comp <| continuous_pi fun i ↦
+    (hW₁ i.1).mul (continuous_star.comp (hW₂ i.2))
 
 end PiLp

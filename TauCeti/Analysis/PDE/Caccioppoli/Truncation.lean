@@ -66,11 +66,11 @@ private theorem UniformlyEllipticOn.ae_pointwise_energy_posPartAbove_le
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     {u : W1p mu Omega 2} {k : ℝ}
     (hwLp : MemLp (fun x => max (W1p.value u x - k) 0) 2 (mu.restrict Omega))
-    {ψ : EuclideanSpace ℝ ι → ℝ} (hψ : ContDiff ℝ ∞ ψ) {M : ℝ} (hM : 0 ≤ M)
+    {ψ : EuclideanSpace ℝ ι → ℝ} (hψ : ContDiff ℝ ∞ ψ) {M : ℝ}
     (hψM' : ∀ x ∈ Omega, |ψ x| ≤ M) (hgradM' : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ M) :
     let w := W1p.posPartAboveOfMemLp (by norm_num) k u hwLp
-    let z := W1p.contDiffSMul ψ hψ hM hψM' hgradM' w
-    let v := W1p.contDiffSMul ψ hψ hM hψM' hgradM' z
+    let z := W1p.contDiffSMul ψ hψ hψM' hgradM' w
+    let v := W1p.contDiffSMul ψ hψ hψM' hgradM' z
     ∀ᵐ x ∂mu.restrict Omega,
       lam * (ψ x ^ 2 * ‖W1p.gradient w x‖ ^ 2) ≤
         energyIntegrand (a x) ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x)
@@ -83,9 +83,9 @@ private theorem UniformlyEllipticOn.ae_pointwise_energy_posPartAbove_le
     ae_restrict_mem Omega.isOpen.measurableSet
   filter_upwards [hmem, W1p.gradient_posPartAboveOfMemLp_ae (by norm_num) k u hwLp,
     W1p.value_posPartAboveOfMemLp_ae (by norm_num) k u hwLp,
-    W1p.gradient_contDiffSMul_ae hψ hM hψM' hgradM' z,
-    W1p.gradient_contDiffSMul_ae hψ hM hψM' hgradM' w,
-    W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' w] with
+    W1p.gradient_contDiffSMul_ae hψ hψM' hgradM' z,
+    W1p.gradient_contDiffSMul_ae hψ hψM' hgradM' w,
+    W1p.value_contDiffSMul_ae hψ hψM' hgradM' w] with
       x hx hwg hwv hgv hgz hzv
   by_cases hxu : k < W1p.value u x
   · have hwg_active : W1p.gradient w x = W1p.gradient u x := by
@@ -138,19 +138,19 @@ theorem UniformlyEllipticOn.setIntegral_sq_mul_norm_gradient_posPartAbove_sq_le_
         + 2 / lam * ∫ x in Omega, ψ x ^ 2 * f x * W1p.value w x ∂mu := by
   dsimp only
   have hlam := h.pos
-  obtain ⟨M, hM, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
+  obtain ⟨M, -, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
   have hψM' : ∀ x ∈ Omega, |ψ x| ≤ M := fun x _ => hψM x
   have hgradM' : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ M := fun x _ => hgradM x
   -- Build the nonnegative test function `v = ψ² (u - k)⁺` in `H¹₀(Ω)`.
   set w := W1p.posPartAboveOfMemLp (by norm_num) k u hwLp
-  set z := W1p.contDiffSMul ψ hψ hM hψM' hgradM' w
-  set v := W1p.contDiffSMul ψ hψ hM hψM' hgradM' z
+  set z := W1p.contDiffSMul ψ hψ hψM' hgradM' w
+  set v := W1p.contDiffSMul ψ hψ hψM' hgradM' z
   have hv : v ∈ w1p0Submodule mu Omega 2 :=
-    W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by norm_num) hψ hM hψM'
+    W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by norm_num) hψ hψM'
       hgradM' hcpt hts z
   have hnonneg : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value v x := by
-    filter_upwards [W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' z,
-      W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' w,
+    filter_upwards [W1p.value_contDiffSMul_ae hψ hψM' hgradM' z,
+      W1p.value_contDiffSMul_ae hψ hψM' hgradM' w,
       W1p.value_posPartAboveOfMemLp_ae (by norm_num) k u hwLp] with x hvx hzx hwx
     rw [hvx, hzx, hwx, smul_eq_mul, smul_eq_mul]
     rw [← mul_assoc]
@@ -160,7 +160,7 @@ theorem UniformlyEllipticOn.setIntegral_sq_mul_norm_gradient_posPartAbove_sq_le_
   have hE := h.integrable_energyIntegrand_jetField (b := 0) (c := 0) (beta := 0) (gamma := 0)
     ha aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
     (fun _ _ => by simp) u v
-  have hpt := h.ae_pointwise_energy_posPartAbove_le hwLp hψ hM hψM' hgradM'
+  have hpt := h.ae_pointwise_energy_posPartAbove_le hwLp hψ hψM' hgradM'
   -- Apply the weak subsolution inequality to the nonnegative test function.
   have hforce : ∫ x in Omega,
         energyIntegrand (a x) ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x)
@@ -168,8 +168,8 @@ theorem UniformlyEllipticOn.setIntegral_sq_mul_norm_gradient_posPartAbove_sq_le_
       ∫ x in Omega, ψ x ^ 2 * f x * W1p.value w x ∂mu := by
     rw [← energyFormH1_def]
     refine hsub.trans_eq (integral_congr_ae ?_)
-    filter_upwards [W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' z,
-      W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' w] with x hvx hzx
+    filter_upwards [W1p.value_contDiffSMul_ae hψ hψM' hgradM' z,
+      W1p.value_contDiffSMul_ae hψ hψM' hgradM' w] with x hvx hzx
     rw [hvx, hzx, smul_eq_mul, smul_eq_mul]
     ring
   exact W1p.setIntegral_sq_mul_norm_gradient_sq_le_of_pointwise hlam w hψ hgradM hE hpt

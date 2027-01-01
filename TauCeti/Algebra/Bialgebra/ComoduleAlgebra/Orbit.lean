@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
@@ -28,7 +29,11 @@ comodule `A`.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_apply`: the orbit map is a matrix coefficient.
 * `TauCeti.ComoduleAlgebra.counitAlgHom_comp_orbitAlgHom`: the value of the orbit map at the unit
   point is the given point.
+* `TauCeti.ComoduleAlgebra.ker_orbitAlgHom_le_ker`: a function that vanishes on the orbit vanishes
+  at the given point.
 * `TauCeti.ComoduleAlgebra.coact_orbitAlgHom`: the orbit map is equivariant.
+* `TauCeti.ComoduleAlgebra.orbitAlgHom_pointAct_antipodeAlgHom`: translation by the inverse of the
+  universal point takes the orbit map back to the given point.
 * `AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff`: a point of `G` fixes the point `q` if and
   only if it fixes the linear form of `q`.
 -/
@@ -82,11 +87,19 @@ theorem counitAlgHom_comp_orbitAlgHom (q : A →ₐ[R] R) :
   rw [AlgHom.comp_apply, orbitAlgHom_apply, Bialgebra.counitAlgHom_apply,
     Comodule.counit_matrixCoefficient, AlgHom.toLinearMap_apply]
 
+/-- A function on `Spec A` that vanishes on the orbit of `q` vanishes at `q`. -/
+theorem ker_orbitAlgHom_le_ker (q : A →ₐ[R] R) :
+    RingHom.ker (orbitAlgHom H q : A →+* H) ≤ RingHom.ker (q : A →+* R) := fun a ha ↦ by
+  have ha' : orbitAlgHom H q a = 0 := RingHom.mem_ker.mp ha
+  have h := DFunLike.congr_fun (counitAlgHom_comp_orbitAlgHom (H := H) q) a
+  rw [AlgHom.comp_apply, ha', map_zero] at h
+  exact RingHom.mem_ker.mpr h.symm
+
 /-- **The orbit map is equivariant** for right translation on `H`. -/
 theorem coact_orbitAlgHom (q : A →ₐ[R] R) (a : A) :
     coact (R := R) (C := H) (orbitAlgHom H q a) =
       Algebra.TensorProduct.map (orbitAlgHom H q) (.id R H) (coact (R := R) (C := H) a) :=
-  coact_apply_of_toLinearMap_eq (f := Comodule.matrixCoefficientHom (C := H) q.toLinearMap)
+  AlgHom.coact_apply_of_toLinearMap_eq _ (f := Comodule.matrixCoefficientHom (C := H) q.toLinearMap)
     (LinearMap.ext fun b ↦
       (Comodule.matrixCoefficientHom_apply _ b).trans (orbitAlgHom_apply q b).symm) a
 
@@ -108,5 +121,13 @@ theorem _root_.AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff {S : Type*} 
   refine ⟨fun h ↦ AlgHom.ext fun a ↦ ?_, fun h ↦ LinearMap.ext_one_tmul fun a ↦ e.injective ?_⟩
   · rw [← h₁, ← h₂, ← LinearMap.comp_apply, h]
   · exact (h₂ a).trans ((AlgHom.congr_fun h a).trans (h₁ a).symm)
+
+/-- **The antipode cancels the orbit map**: `∑ (orbit map of a₀) * S a₁ = q a`. On points it says
+that `(q · g) · g⁻¹ = q`. -/
+theorem orbitAlgHom_pointAct_antipodeAlgHom {H : Type*} [CommSemiring H] [HopfAlgebra R H]
+    [ComoduleAlgebra R H A] (q : A →ₐ[R] R) :
+    (orbitAlgHom H q).pointAct (toConv (HopfAlgebra.antipodeAlgHom R H)) =
+      (Algebra.ofId R H).comp q := by
+  rw [orbitAlgHom_def, ← AlgHom.pointAct_mul, AlgHom.id_antipode_cancel, AlgHom.pointAct_one]
 
 end TauCeti.ComoduleAlgebra

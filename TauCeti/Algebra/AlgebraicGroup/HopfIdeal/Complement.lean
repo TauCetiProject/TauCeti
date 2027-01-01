@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Complement
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CanonicalMap
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
@@ -48,6 +50,8 @@ question, not addressed here.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsComplement`: complements of a normal closed subgroup.
+* `TauCeti.HopfIdeal.isComplement_iff_isIso_coinvariantsι_comp_mkQuotient`: `L` is a complement of
+  `N` exactly when `L → G → G/N` is an isomorphism.
 * `CommHopfAlgCat.Hom.isComplement_kernelHopfIdeal_of_leftInverse`: the image of a section of a
   homomorphism is a complement of its kernel.
 * `CommHopfAlgCat.Hom.isComplement_kernelHopfIdeal_of_bijective`: a closed subgroup mapping
@@ -56,6 +60,9 @@ question, not addressed here.
   `TauCeti.HopfIdeal.isComplement_bot_augmentation`: the whole group is a complement of the
   trivial subgroup, and the trivial subgroup of the whole group.
 * `TauCeti.HopfIdeal.IsComplement.sup_eq_augmentation`: a complement meets the subgroup trivially.
+* `TauCeti.HopfIdeal.IsComplement.isComplement'_quotientPointsSubgroup`: when `N` is cut out by
+  its invariant functions, every point of `G` is uniquely a product of a point of `L` and a point
+  of `N`.
 * `TauCeti.HopfIdeal.IsComplement.conjugate`: conjugates of complements are complements.
 * `TauCeti.HopfIdeal.IsNormal.mem_centralizerPoints_of_le_conjugate`: a rational point of `N`
   normalizing a closed subgroup that meets `N` trivially centralizes it.
@@ -78,7 +85,7 @@ open CategoryTheory WithConv
 
 namespace TauCeti.HopfIdeal
 
-universe u v
+universe u v w
 
 variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H]
   {I J : HopfIdeal R H}
@@ -97,6 +104,19 @@ theorem isComplement_iff :
     I.IsComplement J ↔
       Function.Bijective ((Ideal.Quotient.mkₐ R J.toIdeal).comp I.coinvariants.val) :=
   Iff.rfl
+
+/-- Let `N` be a normal closed subgroup of an affine group `G`, and suppose that the functions
+invariant under `N` form a Hopf algebra by the flatness assumptions, for instance over a field; it
+represents the quotient `G/N`. A closed subgroup `L` is a complement of `N` exactly when
+`L → G → G/N` is an isomorphism. -/
+theorem isComplement_iff_isIso_coinvariantsι_comp_mkQuotient {H : CommHopfAlgCat.{u} R}
+    {I J : HopfIdeal R H} [Module.Flat R H] [Module.Flat R I.coinvariants]
+    [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)] (hI : I.IsNormal) :
+    I.IsComplement J ↔
+      IsIso (CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient H J) := by
+  rw [isComplement_iff, ConcreteCategory.isIso_iff_bijective]
+  refine iff_of_eq (congrArg Function.Bijective (funext fun x ↦ ?_))
+  simp [CommHopfAlgCat.hopfSubalgebraι_apply hI.isHopfSubalgebra_coinvariants]
 
 /-- The whole group is a complement of the trivial subgroup. -/
 theorem isComplement_augmentation_bot : (augmentation R H).IsComplement ⊥ := by
@@ -219,6 +239,43 @@ theorem IsNormal.mem_centralizerPoints_of_le_conjugate (hI : I.IsNormal)
   exact mul_inv_eq_iff_eq_mul.mp (mul_inv_eq_one.mp
     (CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation
       (_root_.CommHopfAlgCat.of R H) A hc))
+
+/-- **The points of a group with a complemented subgroup.** Let `G` be flat, and let `N` be a closed
+subgroup of `G` that is cut out by the functions on `G` invariant under `N` and vanishing at the
+identity. Over a field every normal closed subgroup has this property
+(`TauCeti.HopfIdeal.IsNormal.toIdeal_eq_span_coinvariants_counit_eq_zero`). If `L` is a complement
+of `N`, then for every commutative algebra `A` each point of `G(A)` is in a unique way a product
+`l n` with `l` in `L(A)` and `n` in `N(A)`. -/
+theorem IsComplement.isComplement'_quotientPointsSubgroup [Module.Flat R H]
+    (h : I.IsComplement J)
+    (hI : I.toIdeal = Ideal.span {h | h ∈ I.coinvariants ∧ Coalgebra.counit (R := R) h = 0})
+    (A : CommAlgCat.{w} R) :
+    Subgroup.IsComplement'
+      (CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) J A)
+      (CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I A) := by
+  refine Subgroup.isComplement'_of_disjoint_and_mul_eq_univ ?_ (Set.eq_univ_of_forall fun g ↦ ?_)
+  · rw [disjoint_comm, disjoint_iff, ← CommHopfAlgCat.quotientPointsSubgroup_sup,
+      h.sup_eq_augmentation]
+    exact (Subgroup.eq_bot_iff_forall _).mpr fun x hx ↦
+      CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation _ A hx
+  · -- The point `l` of `L` which agrees with `g` on the functions invariant under `N`.
+    let e := AlgEquiv.ofBijective _ (isComplement_iff.mp h)
+    let q : H ⧸ J.toIdeal →ₐ[R] A := (g.ofConv.comp I.coinvariants.val).comp e.symm.toAlgHom
+    have he : e.symm.toAlgHom.comp ((Ideal.Quotient.mkₐ R J.toIdeal).comp I.coinvariants.val) =
+        AlgHom.id R I.coinvariants := AlgHom.ext e.symm_apply_apply
+    have hq : (q.comp (Ideal.Quotient.mkₐ R J.toIdeal)).comp I.coinvariants.val =
+        g.ofConv.comp I.coinvariants.val := by
+      rw [AlgHom.comp_assoc, AlgHom.comp_assoc, he, AlgHom.comp_id]
+    obtain ⟨l, hl, hgl⟩ :
+        ∃ l ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) J A,
+          l.ofConv.comp I.coinvariants.val = g.ofConv.comp I.coinvariants.val :=
+      ⟨_, CommHopfAlgCat.toConv_comp_mkₐ_mem_quotientPointsSubgroup
+        (_root_.CommHopfAlgCat.of R H) J A q, hq⟩
+    -- So `l⁻¹ g` lies in `N`.
+    exact ⟨l, hl, l⁻¹ * g, (inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq
+      (H := _root_.CommHopfAlgCat.of R H)
+      ((canonicalMap_injective_iff_toIdeal_eq_span_coinvariants_counit_eq_zero I).mpr hI) l g).mpr
+        hgl, mul_inv_cancel_left l g⟩
 
 /-- **The stabilizer of a complement is its centralizer.** Let `N` be a normal closed subgroup
 and `L` a closed subgroup with `N ∩ L` trivial, cut out by `I` and `J`. Under conjugation by the

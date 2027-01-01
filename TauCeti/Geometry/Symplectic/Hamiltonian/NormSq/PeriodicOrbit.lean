@@ -33,7 +33,11 @@ contained in the ball is an orbit of `a ‖x‖²`, whose flow at time one is th
 * `TauCeti.SymplecticForm.norm_le_of_hasDerivAt_hamiltonianVectorField_of_periodic`: for a
   nonresonant slope and `ω(v, J₀ w) = ⟪v, w⟫`, the one-periodic orbits lie in the ball.
 * `TauCeti.SymplecticForm.periodicOrbitsIn_eq_of_closedBall_subset`: under the same assumptions,
-  the one-periodic orbits in a set containing the ball are those in the ball.
+  the one-periodic orbits in a set containing the ball are those in the ball, so the two sets of
+  orbits are in bijection (`TauCeti.SymplecticForm.periodicOrbitsInClosedBallEquiv`).
+* `TauCeti.SymplecticForm.finite_periodicOrbitsIn_of_eq_mul_norm_sq_add`: if moreover the
+  suspended Hamiltonian vector field is globally Lipschitz and the orbits are nondegenerate, there
+  are finitely many of them, in any set.
 
 ## References
 
@@ -44,7 +48,7 @@ contained in the ball is an orbit of `a ‖x‖²`, whose flow at time one is th
 public section
 
 open Filter Function Metric Set Topology
-open scoped RealInnerProductSpace
+open scoped Manifold NNReal RealInnerProductSpace
 
 namespace TauCeti.SymplecticForm
 
@@ -118,5 +122,49 @@ theorem periodicOrbitsIn_eq_of_closedBall_subset (hg : ∀ v w, ω v (J₀ w) = 
   exact ⟨fun ⟨h₁, h₂, _⟩ ↦ ⟨h₁, h₂, fun t ↦ mem_closedBall_zero_iff.2
     (norm_le_of_hasDerivAt_hamiltonianVectorField_of_periodic hg hR ha hH h₂ h₁ t)⟩,
     fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, fun t ↦ hK (h₃ t)⟩⟩
+
+section ClosedBall
+
+variable {a : ℝ} {b : ℝ → ℝ} {K : Set V} (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (hR : 0 ≤ R)
+  (ha : ∀ k : ℤ, a ≠ k * Real.pi) (hH : ∀ t x, R < ‖x‖ → H t x = a * ‖x‖ ^ 2 + b t)
+  (hK : closedBall 0 R ⊆ K)
+
+include hg hR ha hH
+
+/-- Let `ω(v, J₀ w) = ⟪v, w⟫` for an almost complex structure `J₀`. For a Hamiltonian which is
+`a ‖x‖² + b(t)` outside the ball of radius `R`, with `a` not an integer multiple of `π`, the
+one-periodic orbits in the ball are those in any set `K` containing the ball. -/
+noncomputable def periodicOrbitsInClosedBallEquiv :
+    ω.periodicOrbitsIn H (closedBall 0 R) ≃ ω.periodicOrbitsIn H K :=
+  Set.equivOfEq (periodicOrbitsIn_eq_of_closedBall_subset hg hR ha hH hK).symm
+
+@[simp]
+theorem coe_periodicOrbitsInClosedBallEquiv (y : ω.periodicOrbitsIn H (closedBall 0 R)) :
+    (periodicOrbitsInClosedBallEquiv hg hR ha hH hK y : ℝ → V) = y :=
+  (rfl)
+
+@[simp]
+theorem coe_periodicOrbitsInClosedBallEquiv_symm (y : ω.periodicOrbitsIn H K) :
+    ((periodicOrbitsInClosedBallEquiv hg hR ha hH hK).symm y : ℝ → V) = y :=
+  (rfl)
+
+omit hK in
+/-- **Finitely many orbits.** Let `ω(v, J₀ w) = ⟪v, w⟫` for an almost complex structure `J₀`. A
+Hamiltonian which is `a ‖x‖² + b(t)` outside a ball, with `a` not an integer multiple of `π`, whose
+suspended Hamiltonian vector field is globally Lipschitz and whose one-periodic orbits are
+nondegenerate has finitely many one-periodic orbits, in any set `K`. -/
+theorem finite_periodicOrbitsIn_of_eq_mul_norm_sq_add {L : ℝ≥0}
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0)) :
+    (ω.periodicOrbitsIn H K).Finite := by
+  have : Finite (ω.periodicOrbitsIn H (closedBall 0 R)) :=
+    ω.finite_periodicOrbitsIn hL (isCompact_closedBall 0 R) fun y hy hy' _ ↦ hnd y hy hy'
+  have : Finite (ω.periodicOrbitsIn H univ) :=
+    .of_equiv _ (periodicOrbitsInClosedBallEquiv hg hR ha hH (subset_univ _))
+  exact (toFinite _).subset (periodicOrbitsIn_mono (subset_univ K))
+
+end ClosedBall
 
 end TauCeti.SymplecticForm

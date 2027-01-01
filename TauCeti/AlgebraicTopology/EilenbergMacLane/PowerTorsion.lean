@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.EilenbergMacLane.Homology
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Comparison
 import TauCeti.Algebra.Category.ModuleCat.Annihilated
 import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
+import TauCeti.AlgebraicTopology.ClassifyingSpace.Uniqueness
 import TauCeti.AlgebraicTopology.EilenbergMacLane.LoopSpace
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.Topology.Homotopy.MappingPath.Fiber

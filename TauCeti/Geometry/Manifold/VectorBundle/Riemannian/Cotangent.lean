@@ -191,8 +191,9 @@ theorem exists_pos_forall_norm_snd_le_mem
     (V := fun x : M ↦ TangentSpace I x)
   obtain ⟨ε, hε, h⟩ : ∃ r > 0, ∀ b ∈ K, ∀ v : TangentSpace I b →L[ℝ] ℝ, ‖v‖ ≤ r →
       (⟨b, v⟩ : CotangentBundle I M) ∈ U := by
-    refine hK.exists_pos_forall_norm_le_subset_bundle_of_eventually_le (F := E →L[ℝ] ℝ)
-      (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun x _ ↦ ?_) hU fun x hx ↦ h0 _ hx rfl
+    refine hK.exists_pos_forall_le_subset_bundle_of_eventually_le (F := E →L[ℝ] ℝ)
+      (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (ℓ := fun _ v ↦ ‖v‖)
+      (fun _ v ↦ v.opNorm_nonneg) (fun x _ ↦ ?_) hU fun x hx ↦ h0 _ hx rfl
     exact (isContinuousFiberNorm_norm E
       (fun x : M ↦ TangentSpace I x)).exists_eventually_norm_continuousLinearMapAt_hom_le
         (E₂ := Trivial M ℝ) (isContinuousFiberNorm_trivial M ℝ) x

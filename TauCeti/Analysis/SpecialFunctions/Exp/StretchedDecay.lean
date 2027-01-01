@@ -17,7 +17,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 # Stretched exponential decay implies rapid power decay
 
 For positive `c` and `α`, the stretched exponential `exp (-c * t ^ α)` decays faster
-than every real power of `t` at infinity. Consequently an error bounded by this
+than every real power of `t` at infinity; for instance `exp (-(a √t)) ≤ 1 / t` eventually when
+`a > 0` (`TauCeti.eventually_exp_neg_mul_sqrt_le`). Consequently an error bounded by this
 exponential satisfies the power-decay hypotheses in `WeakFEPair` and hence in the
 Mellin-transform construction of completed zeta and L-functions.
 
@@ -63,6 +64,15 @@ theorem isLittleO_exp_neg_mul_rpow_rpow_atTop {c α : ℝ} (hc : 0 < c) (hα : 0
   refine h.congr' .rfl ?_
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   simp only [Function.comp_apply, ← Real.rpow_mul ht, mul_div_cancel₀ r hα.ne']
+
+/-- The stretched exponential `exp (-(a √r))` with `a > 0` is eventually at most `1 / r`. -/
+theorem eventually_exp_neg_mul_sqrt_le {a : ℝ} (ha : 0 < a) :
+    ∀ᶠ r in atTop, exp (-(a * √r)) ≤ 1 / r := by
+  filter_upwards [(isLittleO_exp_neg_mul_rpow_rpow_atTop ha one_half_pos (-1)).bound one_pos,
+    eventually_gt_atTop 0] with r h hr
+  rw [Real.rpow_neg_one, one_mul, Real.norm_of_nonneg (exp_pos _).le,
+    Real.norm_of_nonneg (inv_pos.2 hr).le, ← Real.sqrt_eq_rpow, neg_mul] at h
+  rwa [one_div]
 
 /-- Exponential decay supplies the rapid power bounds required by the Mellin principle:
 `f = O(exp (-c t^α))` implies `f = O(t^r)` for every real `r`, when `c, α > 0`. -/

@@ -543,7 +543,10 @@ theorem localFourier_compCLMOfSubmersion_linear_eq_tsum (hAΩ : MapsTo A Ω Ω')
   have hψφ : tsupport ψ ⊆ tsupport φ := fun x hx ↦ by
     simp only [ψ, bilinLeftCLM_apply, ContinuousLinearMap.mul_apply'] at hx
     exact tsupport_mul_subset_left hx
-  obtain ⟨g, hgK, hg⟩ := exists_integral_mul_eq_integral_mul_comp volume volume hf hAΩ hsurj ψ
+  set g := complexFiberIntegralCLM volume volume _ hf hAΩ hsurj ψ
+  have hgK := tsupport_complexFiberIntegralCLM_subset volume volume hf hAΩ hsurj ψ
+  have hg (h : E' → ℂ) (hh : ContinuousOn h Ω') :=
+    integral_complexFiberIntegralCLM_mul volume volume hf hAΩ hsurj ψ hh
   have h1 : (compCLMOfSubmersion volume volume A hf hAΩ hsurj T).localFourier φ ξ =
       T.complexPairing g := by
     rw [localFourier_def]

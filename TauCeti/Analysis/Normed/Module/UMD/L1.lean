@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.NonUMD
 public import TauCeti.MeasureTheory.Function.Lp.DisjointIndicator
+import TauCeti.Analysis.Normed.Module.UMD.DirectSum
 
 /-!
 # Infinite-dimensional L¹ spaces fail UMD
@@ -19,6 +20,11 @@ sets of finite positive mass obstruct UMD.
 The disjoint-indicator embedding realizes scalar ℓ¹ inside any infinite-dimensional
 scalar L¹ space. Its infinite cube constant therefore transfers without loss.
 
+A cube bound at exponent one on a space with a vector of nonzero norm would pass to the
+scalar field and then to scalar ℓ¹. So no such space has a finite cube constant at
+exponent one (`beta_one_eq_top`), nor, by duality, at exponent infinity
+(`beta_top_eq_top`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -28,7 +34,7 @@ scalar L¹ space. Its infinite cube constant therefore transfers without loss.
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.UMD
 
@@ -62,5 +68,33 @@ theorem beta_bochner_one_eq_top_of_disjoint_sets (hp : 1 ≤ p)
   have hcard := hlin.fintype_card_le_finrank
   simp only [Fintype.card_fin] at hcard
   omega
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- Every space with a vector of nonzero norm has infinite UMD cube constant at exponent one. -/
+@[simp] theorem beta_one_eq_top [NontrivialTopology E] : beta 𝕜 E 1 = ∞ := by
+  let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
+  obtain ⟨e, he⟩ := exists_norm_eq E (zero_le_one : (0 : ℝ) ≤ 1)
+  refine top_unique (le_trans ?_ ((LinearIsometry.toSpanSingleton 𝕜 E he).beta_le 1))
+  have h : beta 𝕜 𝕜 1 = ∞ := by
+    simpa only [beta_lp ENNReal.one_ne_top, iSup_const] using
+      beta_lp_one_eq_top (𝕜 := 𝕜) (ι := ℕ) (p := 1) le_rfl
+  exact h.ge
+
+/-- Every space with a vector of nonzero norm has infinite UMD cube constant at exponent
+infinity. -/
+@[simp] theorem beta_top_eq_top [NontrivialTopology E] : beta 𝕜 E ∞ = ∞ := by
+  have : Nontrivial (StrongDual 𝕜 𝕜) := ⟨1, 0, one_ne_zero⟩
+  let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
+  obtain ⟨e, he⟩ := exists_norm_eq E (zero_le_one : (0 : ℝ) ≤ 1)
+  refine top_unique (le_trans ?_ ((LinearIsometry.toSpanSingleton 𝕜 E he).beta_le ∞))
+  rw [← beta_dual (q := 1), beta_one_eq_top]
+
+/-- A finite cube bound at an exponent from one through infinity, on a space with a vector of
+nonzero norm, forces the exponent to lie strictly between one and infinity. -/
+theorem CubeBound.one_lt_and_lt_top [NontrivialTopology E] {C : ℝ≥0} (h : CubeBound 𝕜 E p C)
+    (hp : 1 ≤ p) : 1 < p ∧ p < ∞ := by
+  have hfin := beta_ne_top_iff.mpr ⟨C, h⟩
+  refine ⟨hp.lt_of_ne' fun h1 ↦ hfin ?_, lt_top_iff_ne_top.2 fun h1 ↦ hfin ?_⟩ <;> simp [h1]
 
 end TauCeti.UMD
