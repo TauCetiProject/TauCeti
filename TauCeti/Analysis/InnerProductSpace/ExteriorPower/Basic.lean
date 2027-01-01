@@ -494,6 +494,14 @@ theorem sum_norm_sq_ιMulti_two (b : OrthonormalBasis ι ℝ E) (u : E) :
     nsmul_eq_mul, b.sum_sq_inner_right]
   ring
 
+/-- Each vector of the induced orthonormal basis is the wedge of the corresponding
+basis vectors in increasing index order. -/
+theorem exteriorPower_apply [LinearOrder ι] (b : OrthonormalBasis ι ℝ E) (n : ℕ)
+    (s : Set.powersetCard ι n) :
+    b.exteriorPower n s = exteriorPower.ιMulti ℝ n (b ∘ Set.powersetCard.ofFinEmbEquiv.symm s) := by
+  rw [← OrthonormalBasis.coe_toBasis, OrthonormalBasis.toBasis_exteriorPower,
+    exteriorPower.basis_apply, exteriorPower.ιMulti_family, OrthonormalBasis.coe_toBasis]
+
 /-- The basis of `⋀ⁿ E` induced by an orthonormal basis `b` of `E` is orthonormal. -/
 theorem inner_toBasis_exteriorPower [LinearOrder ι] (b : OrthonormalBasis ι ℝ E) (n : ℕ)
     (u v : Set.powersetCard ι n) :

@@ -285,10 +285,7 @@ theorem norm_formDualEquiv_le (ξ : ⋀[ℝ]^k E) :
   set B := (stdOrthonormalBasis ℝ E).exteriorPower k
   -- Each vector of the orthonormal basis `B` of `⋀ᵏ E` is a wedge of vectors, so has mass one.
   have hB (s) : ‖formDualEquiv ℝ E k (B s)‖ = 1 := by
-    have : B s = ιMulti_family ℝ k (stdOrthonormalBasis ℝ E) s := by
-      rw [← B.coe_toBasis, OrthonormalBasis.toBasis_exteriorPower, coe_basis,
-        OrthonormalBasis.coe_toBasis]
-    rw [← B.norm_eq_one s, this, ιMulti_family, norm_formDualEquiv_ιMulti]
+    rw [← B.norm_eq_one s, OrthonormalBasis.exteriorPower_apply, norm_formDualEquiv_ιMulti]
   have hcard : Fintype.card (Set.powersetCard (Fin (finrank ℝ E)) k) = (finrank ℝ E).choose k := by
     rw [← Nat.card_eq_fintype_card, Set.powersetCard.card, Nat.card_eq_fintype_card,
       Fintype.card_fin]

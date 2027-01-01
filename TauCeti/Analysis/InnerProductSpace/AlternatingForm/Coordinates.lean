@@ -94,13 +94,10 @@ its value `α(e_{i₁}, …, e_{iₖ})` on the increasing frame of `s`. -/
 theorem alternatingFormCoeffs_apply {k : ℕ} (α : V [⋀^Fin k]→L[ℝ] ℝ)
     (s : Set.powersetCard ι k) :
     b.alternatingFormCoeffs k α s = α (b ∘ Set.powersetCard.ofFinEmbEquiv.symm s) := by
-  have hs : b.exteriorPower k s =
-      ιMulti ℝ k (b ∘ Set.powersetCard.ofFinEmbEquiv.symm s) := by
-    rw [← OrthonormalBasis.coe_toBasis, OrthonormalBasis.toBasis_exteriorPower, basis_apply,
-      ιMulti_family, OrthonormalBasis.coe_toBasis]
   rw [alternatingFormCoeffs_def, Basis.equivFun_apply, b.toBasis.exteriorAlgebra_repr_coe,
     ← OrthonormalBasis.toBasis_exteriorPower, OrthonormalBasis.coe_toBasis_repr_apply,
-    OrthonormalBasis.repr_apply_apply, hs, real_inner_comm, inner_alternatingFormEquiv_symm_ιMulti]
+    OrthonormalBasis.repr_apply_apply, b.exteriorPower_apply, real_inner_comm,
+    inner_alternatingFormEquiv_symm_ιMulti]
 
 /-- The coordinates of a `k`-form vanish at the index sets whose cardinality is not `k`. -/
 theorem alternatingFormCoeffs_apply_of_card_ne {k : ℕ} (α : V [⋀^Fin k]→L[ℝ] ℝ)
@@ -214,3 +211,20 @@ theorem sum_alternatingFormCoeffs_sq {k : ℕ} (α : V [⋀^Fin k]→L[ℝ] ℝ)
   simp only [sq, sum_alternatingFormCoeffs_mul]
 
 end OrthonormalBasis
+
+namespace TauCeti
+
+open Set
+
+/-- A coordinate wedge containing `dxⁱ` vanishes on tuples tangent to the hyperplane
+where the `i`-th coordinate is constant. -/
+theorem alternatingFormEquiv_ιMulti_basisFun_apply_eq_zero_of_mem {k : ℕ} {I : powersetCard ι k}
+    {i : ι} (hi : i ∈ I.val) {v : Fin k → EuclideanSpace ℝ ι} (hv : ∀ j, v j i = 0) :
+    alternatingFormEquiv (EuclideanSpace ℝ ι) k
+      (ιMulti ℝ k (EuclideanSpace.basisFun ι ℝ ∘ powersetCard.ofFinEmbEquiv.symm I)) v = 0 := by
+  obtain ⟨a, ha⟩ := (powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem I i).mpr hi
+  apply alternatingFormEquiv_ιMulti_apply_eq_zero_of_forall_inner_eq_zero_left _ _ (j := a)
+  intro j
+  simp only [Function.comp_apply, ha, EuclideanSpace.basisFun_inner, hv]
+
+end TauCeti
