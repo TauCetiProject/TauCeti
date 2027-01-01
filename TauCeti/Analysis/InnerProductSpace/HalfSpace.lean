@@ -92,9 +92,9 @@ theorem one_sub_norm_sub_le_inner {E : Type*} [SeminormedAddCommGroup E] [InnerP
   rw [inner_sub_right, real_inner_self_eq_norm_sq, hx, norm_sub_rev] at h
   linarith
 
-/-- Inside a closed ball of radius `R`, for `d ≥ 0` a point `p` at height `⟪p, ν⟫ ≥ a - d` moves to
-height at least `a` by a displacement of length at most `2 * R * d`: take the convex combination
-with a point `q` of the ball at height at least `a + 1`. -/
+/-- Let `p` be a point of the closed ball `Metric.closedBall w R` with `a - d ≤ ⟪p, ν⟫`, where
+`d ≥ 0`. If the ball contains a point `q` with `a + 1 ≤ ⟪q, ν⟫`, then some point `p'` of the ball
+satisfies `a ≤ ⟪p', ν⟫` and `dist p p' ≤ 2 * R * d`. -/
 theorem exists_mem_closedBall_le_inner {E : Type*} [SeminormedAddCommGroup E]
     [InnerProductSpace ℝ E] {ν w p q : E} {R a d : ℝ} (hd : 0 ≤ d)
     (hp : p ∈ Metric.closedBall w R) (hq : q ∈ Metric.closedBall w R) (hpa : a - d ≤ ⟪p, ν⟫_ℝ)

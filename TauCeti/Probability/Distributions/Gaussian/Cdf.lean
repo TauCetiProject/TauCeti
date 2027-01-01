@@ -65,9 +65,9 @@ over `Set.Iic x` is then the limit of those interval integrals, using
 * `TauCeti.Probability.hasDerivAt_cdf_gaussianReal` — the cdf has the Gaussian density as its
   derivative.
 * `TauCeti.Probability.lipschitzWith_cdf_gaussianReal` — the cdf is `(√(2 π v))⁻¹`-Lipschitz.
-* `IsCompact.exists_two_sub_two_mul_cdf_lt_cdf_sub` — uniformly over a compact set of
-  levels `c`, the standard Gaussian mass outside a large interval `[-M, M]` is smaller than the
-  increments of `Φ` over `[c, c + δ]` and `[c - δ, c]`.
+* `IsCompact.exists_two_sub_two_mul_cdf_lt_cdf_sub` — for `δ > 0`, uniformly over a compact
+  set of levels `c`, the standard Gaussian mass outside a large interval `[-M, M]` is smaller than
+  the increments of `Φ` over `[c, c + δ]` and `[c - δ, c]`.
 * `TauCeti.Probability.hasDerivAt_measureReal_gaussianReal_preimage_Iic`,
   `TauCeti.Probability.hasDerivAt_measureReal_gaussianReal` — as a function of the mean, the mass
   up to an extended bound, and the mass of an interval with extended bounds, have the Gaussian
