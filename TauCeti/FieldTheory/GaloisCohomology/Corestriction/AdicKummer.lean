@@ -45,6 +45,8 @@ needed because the norm of `b` from `L` to the separable closure of `K` in `L` i
 ## References
 
 * J. Tate, *Relations between `K₂` and Galois cohomology*, Invent. Math. 36 (1976), 257–274, §3.
+* J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter I, §5, for
+  corestriction and `cor ∘ res`.
 -/
 
 public section
@@ -180,6 +182,7 @@ private theorem tateTwistCorAlong_kummer_separableClosure
 
 /-- **The corestriction of an adic Kummer class is the adic Kummer class of the norm**, for a finite
 extension `L / K`, separable or not. -/
+@[simp]
 theorem tateTwistCor_padicTateTwistKummerMap (hℓ : IsUnit (ℓ : K)) (b : Lˣ) :
     tateTwistCor ℓ K L (padicTateTwistKummerMap ℓ L (by simpa using hℓ.map (algebraMap K L))
         b).toAdd =

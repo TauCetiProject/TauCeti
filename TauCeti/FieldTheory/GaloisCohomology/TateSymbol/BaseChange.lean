@@ -47,7 +47,7 @@ which need not be separable, in `TauCeti/FieldTheory/GaloisCohomology/TateSymbol
 
 * J. Tate, *Relations between `K₂` and Galois cohomology*, Invent. Math. 36 (1976), 257–274, §3.
 * J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter I, §5, for
-  the maps of compatible pairs and `cor ∘ res`.
+  the maps of compatible pairs.
 -/
 
 public section

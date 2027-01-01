@@ -53,6 +53,7 @@ namespace TauCeti.MilnorK
 
 /-- The norm on `K₂` satisfies the projection formula on symbols with one entry in the smaller
 field. -/
+@[simp]
 theorem degreeTwoEquiv_transfer_degreeTwoEquiv_symm_symbol_algebraMap {K E : Type u}
     [Field K] [Field E] [Algebra K E] (a : Kˣ) (b : Eˣ) :
     degreeTwoEquiv K (transfer K E 2 ((degreeTwoEquiv E).symm
@@ -228,7 +229,8 @@ theorem apply_transfer_of_apply_symbol_algebraMap
       have : N L (symbol (Units.map (algebraMap K L : K →* L) a) b) =
           N K (symbol a (Algebra.normUnits K b)) := by
         rw [← MilnorK.degreeTwoEquiv_transfer_degreeTwoEquiv_symm_symbol_algebraMap]
-        simp [N]
+        -- both sides are now norms to `F`, which transitivity of the norm identifies
+        simp [N, -MilnorK.degreeTwoEquiv_transfer_degreeTwoEquiv_symm_symbol_algebraMap]
       simp [D, hT K L, this]
     · ext x
       simp [D, N]

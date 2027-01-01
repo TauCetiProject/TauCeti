@@ -58,6 +58,8 @@ determined by them (`TauCeti.SymbolGroup.apply_transfer_of_apply_symbol_algebraM
 
 * J. Tate, *Relations between `K₂` and Galois cohomology*, Invent. Math. 36 (1976), 257–274, §3,
   where the square is proved for separable extensions.
+* J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter I, §5, for
+  corestriction and `cor ∘ res`.
 -/
 
 public section
@@ -180,6 +182,7 @@ theorem tateTwistTwoCor_tateTwistTwoCor (E : Type*) [Field E] [Algebra K E] [Alg
 
 /-- **The projection formula for Kummer classes**: `cor ((a) ⌣ (b)) = (a) ⌣ (N b)` for `a ∈ Kˣ` and
 `b ∈ Lˣ`. -/
+@[simp]
 theorem tateTwistTwoCor_adicKummerCup (hℓ : IsUnit (ℓ : K)) (a : Kˣ) (b : Lˣ) :
     tateTwistTwoCor ℓ K L (adicKummerCup ℓ L (by simpa using hℓ.map (algebraMap K L))
         (Units.map (algebraMap K L) a) b) =
