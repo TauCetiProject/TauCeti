@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.Index.Ratio
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Congr
 import Mathlib.Algebra.Order.Field.Rat
 import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The modulus of an automorphism of a locally profinite group
@@ -54,6 +55,8 @@ coefficients in any ring in which the indices are invertible.
 * `Subgroup.conjModulus_apply_eq_one_of_mem`: `mod_N` is trivial on the elements of `N` that lie in
   a compact open subgroup of `N`.
 * `Subgroup.isOpen_ker_conjModulus`: the kernel of `mod_N` is open.
+* `Subgroup.conjModulus_apply_eq_one_of_isCompact`: `mod_N` is trivial on compact subgroups of the
+  normalizer of `N`.
 
 ## References
 
@@ -261,5 +264,20 @@ theorem isOpen_ker_conjModulus : IsOpen (N.conjModulus.ker : Set (normalizer (N 
   refine MonoidHom.mem_ker.2 ((N.conjModulus_apply m).trans <|
     ContinuousAut.modulus_apply_eq_one _ U.isOpen U.isCompact ?_)
   rw [← ContinuousAut.smul_compactOpenSubgroup_toSubgroup, hm]
+
+variable {N} in
+/-- **The conjugation modulus is trivial on compact subgroups** of the normalizer of `N`, which need
+not be open or contained in `N`. -/
+theorem conjModulus_apply_eq_one_of_isCompact {U : Subgroup (normalizer (N : Set G))}
+    (hU : IsCompact (U : Set (normalizer (N : Set G)))) {m : normalizer (N : Set G)} (hm : m ∈ U) :
+    N.conjModulus m = 1 := by
+  -- The restriction to `U` has open kernel, so it has finite order, and the values are positive.
+  have hχ : IsOpen ((N.conjModulus.comp U.subtype).ker : Set U) :=
+    N.isOpen_ker_conjModulus.preimage continuous_subtypeVal
+  have : CompactSpace U := isCompact_iff_compactSpace.1 hU
+  obtain ⟨n, hn, hχn⟩ := isOfFinOrder_iff_pow_eq_one.1
+    ((N.conjModulus.comp U.subtype).isOfFinOrder_of_isOpen_ker hχ)
+  refine (pow_eq_one_iff_of_nonneg zero_le hn.ne').1 ?_
+  simpa using DFunLike.congr_fun hχn ⟨m, hm⟩
 
 end Subgroup
