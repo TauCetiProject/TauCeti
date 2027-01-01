@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Irreducibl
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct
 
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CategoryO.HighestWeight
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CategoryO.Multiplicity
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CategoryO.TensorProduct
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CompleteReducibility
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.CharacterFormula
@@ -18,20 +19,22 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Multiplicity.Para
 /-!
 # Tensor product multiplicities do not depend on the generic parameter
 
-Consider a Cartan datum of any symmetrizable type with finitely many simple roots, and two generic
+Consider a Cartan datum of any symmetrizable type, with any set of simple roots, and two generic
 parameters `q ∈ K` and `q' ∈ K'`, where `K` and `K'` can be different fields. The module
-`V(λ) ⊗ V(μ)` has the same character for `q` and `q'`. So it is a direct sum of modules `V(ν)`, `ν`
-dominant, for the same family of weights `ν`, and in any two decompositions into modules `V(ν)` with
-all `ν` dominant, one for `q` and one for `q'`, each `V(ν)` occurs equally often. This uses the
-comparison of modules with the same character in `Module/Multiplicity/ParameterIndependence.lean`.
+`V(λ) ⊗ V(μ)` is semisimple, and it has the same character for `q` and `q'`. So it is a direct sum
+of modules `V(ν)`, `ν` dominant, for the same family of weights `ν`, and in any two decompositions
+into modules `V(ν)` with all `ν` dominant, one for `q` and one for `q'`, each `V(ν)` occurs equally
+often. Also `dim Hom_U(V(ν), V(λ) ⊗ V(μ))` is the same for `q` and `q'`. This uses the comparison of
+modules with the same character in `Module/Multiplicity/ParameterIndependence.lean`.
 
 The number of different `ν` can be infinite, but every multiplicity is finite
-(`finite_fiber_of_linearEquiv_directSum`).
+(`finite_fiber_of_linearEquiv_directSum`, `finiteDimensional_linearMap_irreducibleIntegrable`).
 
 ## Main results
 
 All names are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
 
+* `isSemisimpleModule_tensor_irreducibleIntegrable`: `V(λ) ⊗ V(μ)` is semisimple.
 * `finrank_weightSpace_tensor_irreducibleIntegrable_eq_finrank`: `V(λ) ⊗ V(μ)` has the same
   character for `q` and `q'`.
 * `exists_tensor_irreducibleIntegrable_linearEquiv_directSum`: `V(λ) ⊗ V(μ) ≃ ⨁ₖ V(νₖ)` for `q` and
@@ -39,6 +42,8 @@ All names are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
 * `natCard_fiber_eq_of_tensor_irreducibleIntegrable_linearEquiv_directSum`: **the multiplicity of
   `V(ν)` in `V(λ) ⊗ V(μ)` is the same for `q` and `q'`**, for any two decompositions into
   modules with dominant weights.
+* `finrank_linearMap_tensor_irreducibleIntegrable_eq_finrank`: `dim Hom_U(V(ν), V(λ) ⊗ V(μ))` is the
+  same for `q` and `q'`.
 
 ## References
 
@@ -53,7 +58,18 @@ open Module DirectSum TauCeti.BialgebraModule
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y K K' : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Field K']
-  [DecidableEq ι] [Finite ι] {D : CartanDatum ι X Y} {q : K} {q' : K'}
+  [DecidableEq ι] {D : CartanDatum ι X Y} {q : K} {q' : K'}
+
+/-- **`V(λ) ⊗ V(μ)` is semisimple** for generic `q`. The set of simple roots can be infinite, in
+contrast to `InOint.isSemisimpleModule`, because `V(λ) ⊗ V(μ)` lies in the category `O(U)`. -/
+theorem isSemisimpleModule_tensor_irreducibleIntegrable (hq : IsGenericQuantumParameter q)
+    (lam mu : X) : IsSemisimpleModule (QuantizedEnvelopingAlgebra D q)
+      (Tensor K (QuantizedEnvelopingAlgebra D q) (IrreducibleIntegrable D q lam)
+        (IrreducibleIntegrable D q mu)) :=
+  ((inOint_irreducibleIntegrable hq).tensor
+    (inOint_irreducibleIntegrable hq)).isIntegrable.isSemisimpleModule_of_isPositiveLocallyFinite hq
+      ((IrreducibleIntegrable.isCategoryO D hq lam).tensor
+        (IrreducibleIntegrable.isCategoryO D hq mu)).isPositiveLocallyFinite
 
 /-- **The character of `V(λ) ⊗ V(μ)` is the same for any two generic parameters** `q ∈ K` and
 `q' ∈ K'`. -/
@@ -90,8 +106,11 @@ theorem exists_tensor_irreducibleIntegrable_linearEquiv_directSum
     (IrreducibleIntegrable.isCategoryO D hq mu)).finiteDimensional_weightSpace
   have := ((IrreducibleIntegrable.isCategoryO D hq' lam).tensor
     (IrreducibleIntegrable.isCategoryO D hq' mu)).finiteDimensional_weightSpace
+  have := isSemisimpleModule_tensor_irreducibleIntegrable (D := D) hq lam mu
+  have := isSemisimpleModule_tensor_irreducibleIntegrable (D := D) hq' lam mu
   obtain ⟨s, wt, hwt, ⟨g⟩⟩ := ((inOint_irreducibleIntegrable (D := D) (lam := lam) hq).tensor
-    (inOint_irreducibleIntegrable (lam := mu) hq)).exists_linearEquiv_directSum hq
+    (inOint_irreducibleIntegrable (lam := mu)
+      hq)).exists_linearEquiv_directSum_of_isSemisimpleModule hq
   exact ⟨s, wt, hwt, ⟨g⟩, nonempty_linearEquiv_directSum_of_forall_finrank_weightSpace_eq hq hq' g
     ((inOint_irreducibleIntegrable hq').tensor (inOint_irreducibleIntegrable hq'))
     (finrank_weightSpace_tensor_irreducibleIntegrable_eq_finrank hq hq' lam mu)⟩
@@ -116,5 +135,27 @@ theorem natCard_fiber_eq_of_tensor_irreducibleIntegrable_linearEquiv_directSum
     (IrreducibleIntegrable.isCategoryO D hq' mu)).finiteDimensional_weightSpace
   exact natCard_fiber_eq_natCard_fiber_of_forall_finrank_weightSpace_eq hq hq' hwt hwt' g g'
     (finrank_weightSpace_tensor_irreducibleIntegrable_eq_finrank hq hq' lam mu) nu
+
+/-- **`dim Hom_U(V(ν), V(λ) ⊗ V(μ))` is the same for any two generic parameters** `q ∈ K` and
+`q' ∈ K'`. For `ν` dominant it is the multiplicity of `V(ν)` in `V(λ) ⊗ V(μ)`, by
+`finrank_linearMap_irreducibleIntegrable_eq_natCard_fiber`. The weights are arbitrary. -/
+theorem finrank_linearMap_tensor_irreducibleIntegrable_eq_finrank
+    (hq : IsGenericQuantumParameter q) (hq' : IsGenericQuantumParameter q') (lam mu nu : X) :
+    finrank K (IrreducibleIntegrable D q nu →ₗ[QuantizedEnvelopingAlgebra D q]
+        Tensor K (QuantizedEnvelopingAlgebra D q) (IrreducibleIntegrable D q lam)
+          (IrreducibleIntegrable D q mu)) =
+      finrank K' (IrreducibleIntegrable D q' nu →ₗ[QuantizedEnvelopingAlgebra D q']
+        Tensor K' (QuantizedEnvelopingAlgebra D q') (IrreducibleIntegrable D q' lam)
+          (IrreducibleIntegrable D q' mu)) := by
+  have := ((IrreducibleIntegrable.isCategoryO D hq lam).tensor
+    (IrreducibleIntegrable.isCategoryO D hq mu)).finiteDimensional_weightSpace
+  have := ((IrreducibleIntegrable.isCategoryO D hq' lam).tensor
+    (IrreducibleIntegrable.isCategoryO D hq' mu)).finiteDimensional_weightSpace
+  have := isSemisimpleModule_tensor_irreducibleIntegrable (D := D) hq lam mu
+  have := isSemisimpleModule_tensor_irreducibleIntegrable (D := D) hq' lam mu
+  exact (forall_finrank_weightSpace_eq_iff_forall_finrank_linearMap_eq hq hq'
+    ((inOint_irreducibleIntegrable hq).tensor (inOint_irreducibleIntegrable hq))
+    ((inOint_irreducibleIntegrable hq').tensor (inOint_irreducibleIntegrable hq'))).mp
+      (finrank_weightSpace_tensor_irreducibleIntegrable_eq_finrank hq hq' lam mu) nu
 
 end TauCeti.QuantizedEnvelopingAlgebra

@@ -83,6 +83,14 @@ def immersionLift (hx : Injective (mfderiv I J f x)) : P :=
       -- TangentSpace I x is the model space E, so their finranks agree definitionally.
       exact (rfl : finrank ℝ (TangentSpace I x) = finrank ℝ E)))⟩
 
+/-- The defining formula of the lift: the image point with the orthogonal projection onto the range
+of the differential. Not a simp lemma: it would unfold the lift inside every projection of it, so
+the simp lemmas `proj_immersionLift` and `snd_immersionLift` would not apply. -/
+theorem coe_immersionLift (hx : Injective (mfderiv I J f x)) :
+    (immersionLift I J hx).val =
+      TotalSpace.mk' _ (f x) (mfderiv I J f x).range.starProjection :=
+  (rfl)
+
 /-- The lift projects to the image point. -/
 @[simp] theorem proj_immersionLift (hx : Injective (mfderiv I J f x)) :
     proj (immersionLift I J hx) = f x := by

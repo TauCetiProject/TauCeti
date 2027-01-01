@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothEmbedding.Topology
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.Immersion.Differential
 
 /-!
@@ -17,16 +16,15 @@ when the source and final target are boundaryless and the final target model is
 finite-dimensional. These are the hypotheses of `Manifold.IsSmoothEmbedding.comp`; no boundary
 hypothesis is needed on the middle manifold.
 
-Postcomposition with a fixed smooth embedding is continuous for the weak Whitney topology when the
-model of the source manifold is locally compact. Precomposition with a fixed smooth embedding uses
-joint continuity of composition, so it additionally requires local compactness of the model of the
-middle manifold. No manifold is required to be compact.
+Composition is continuous for the weak Whitney topology, jointly in both embeddings
+(`TauCeti.SmoothEmbedding.continuous_comp_weakWhitney`, in
+`TauCeti.Geometry.Manifold.SmoothEmbedding.Topology`).
 
 ## Main declarations
 
 * `TauCeti.SmoothEmbedding.comp`: composition of bundled smooth embeddings.
-* `TauCeti.SmoothEmbedding.continuous_postcomp_weakWhitney`: continuity of postcomposition.
-* `TauCeti.SmoothEmbedding.continuous_precomp_weakWhitney`: continuity of precomposition.
+* `TauCeti.SmoothEmbedding.id_comp`, `TauCeti.SmoothEmbedding.comp_id`,
+  `TauCeti.SmoothEmbedding.comp_assoc`: the laws of composition.
 -/
 
 public section
@@ -58,10 +56,15 @@ def comp [FiniteDimensional 𝕜 EP] (g : SmoothEmbedding J IP n N P)
 
 /-- Composition of smooth embeddings is composition of their underlying functions. -/
 @[simp]
+theorem coe_comp [FiniteDimensional 𝕜 EP] (g : SmoothEmbedding J IP n N P)
+    (f : SmoothEmbedding I J n M N) (hn : 1 ≤ n) : ⇑(g.comp f hn) = g ∘ f := by
+  rw [comp, coe_ofIsSmoothEmbedding]
+
+/-- The value of a composite of smooth embeddings at a point. -/
 theorem comp_apply [FiniteDimensional 𝕜 EP] (g : SmoothEmbedding J IP n N P)
     (f : SmoothEmbedding I J n M N) (hn : 1 ≤ n) (x : M) :
     (g.comp f hn) x = g (f x) := by
-  rw [comp, ofIsSmoothEmbedding_apply, Function.comp_apply]
+  rw [coe_comp, Function.comp_apply]
 
 /-- The bundled smooth map underlying a composite is the composite of the bundled smooth maps. -/
 @[simp]
@@ -72,32 +75,25 @@ theorem toContMDiffMap_comp [FiniteDimensional 𝕜 EP] (g : SmoothEmbedding J I
   intro x
   simp only [coe_toContMDiffMap, comp_apply, ContMDiffMap.comp_apply]
 
-open scoped TauCeti.SmoothEmbeddingWeakWhitney
+/-- The identity embedding followed by a smooth embedding is that embedding. -/
+@[simp]
+theorem comp_id [FiniteDimensional 𝕜 EP] (f : SmoothEmbedding I IP n M P) (hn : 1 ≤ n) :
+    f.comp (SmoothEmbedding.id (I := I) (n := n) (M := M)) hn = f :=
+  SmoothEmbedding.ext fun x ↦ by rw [comp_apply, id_apply]
 
-/-- Postcomposition with a fixed smooth embedding is continuous for the weak Whitney topology.
-The model of the common source is locally compact. -/
-theorem continuous_postcomp_weakWhitney [LocallyCompactSpace E] [FiniteDimensional 𝕜 EP]
-    (g : SmoothEmbedding J IP n N P) (hn : 1 ≤ n) :
-    Continuous fun f : SmoothEmbedding I J n M N ↦ g.comp f hn := by
-  apply continuous_weakWhitney_iff.mpr
-  have hc : Continuous (fun f : SmoothEmbedding I J n M N ↦
-      g.toContMDiffMap.comp f.toContMDiffMap) :=
-    (ContMDiffMap.continuous_postcomp_manifoldWeakWhitney g.toContMDiffMap).comp
-      continuous_toContMDiffMap
-  refine hc.congr fun f ↦ ?_
-  exact (toContMDiffMap_comp g f hn).symm
+/-- A smooth embedding followed by the identity embedding is that embedding. -/
+@[simp]
+theorem id_comp [FiniteDimensional 𝕜 EP] (f : SmoothEmbedding I IP n M P) (hn : 1 ≤ n) :
+    (SmoothEmbedding.id (I := IP) (n := n) (M := P)).comp f hn = f :=
+  SmoothEmbedding.ext fun x ↦ by rw [comp_apply, id_apply]
 
-/-- Precomposition with a fixed smooth embedding is continuous for the weak Whitney topology.
-The models of the source and of the middle manifold are locally compact. -/
-theorem continuous_precomp_weakWhitney [LocallyCompactSpace E] [LocallyCompactSpace F]
-    [FiniteDimensional 𝕜 EP] (f : SmoothEmbedding I J n M N) (hn : 1 ≤ n) :
-    Continuous fun g : SmoothEmbedding J IP n N P ↦ g.comp f hn := by
-  apply continuous_weakWhitney_iff.mpr
-  have hc : Continuous (fun g : SmoothEmbedding J IP n N P ↦
-      g.toContMDiffMap.comp f.toContMDiffMap) :=
-    ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
-      (continuous_toContMDiffMap.prodMk continuous_const)
-  refine hc.congr fun g ↦ ?_
-  exact (toContMDiffMap_comp g f hn).symm
+/-- Composition of smooth embeddings is associative. -/
+theorem comp_assoc {EQ : Type*} [NormedAddCommGroup EQ] [NormedSpace 𝕜 EQ]
+    {HQ : Type*} [TopologicalSpace HQ] {IQ : ModelWithCorners 𝕜 EQ HQ} [IQ.Boundaryless]
+    {Q : Type*} [TopologicalSpace Q] [ChartedSpace HQ Q] [IsManifold IQ n Q] [J.Boundaryless]
+    [FiniteDimensional 𝕜 EP] [FiniteDimensional 𝕜 EQ] (h : SmoothEmbedding IP IQ n P Q)
+    (g : SmoothEmbedding J IP n N P) (f : SmoothEmbedding I J n M N) (hn : 1 ≤ n) :
+    (h.comp g hn).comp f hn = h.comp (g.comp f hn) hn :=
+  SmoothEmbedding.ext fun x ↦ by simp only [comp_apply]
 
 end TauCeti.SmoothEmbedding

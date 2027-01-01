@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiffMap
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Data.Set.Image
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.Immersion.Basic
 
 /-!
@@ -62,6 +63,9 @@ the inputs of the tubular-neighbourhood and surgery constructions.
   `ContinuousLinearMap.isSmoothEmbedding_of_injective`: a continuous linear map with a continuous
   linear left inverse, for instance an injective one into a finite-dimensional space over a
   complete field, is a `C^n` embedding.
+* `TauCeti.SmoothEmbedding.toContMDiffMap_injective`,
+  `TauCeti.SmoothEmbedding.mem_range_toContMDiffMap_iff`: the forgetful map to bundled smooth maps
+  is injective, and its range is given by Mathlib's smooth-embedding predicate.
 * `Manifold.IsSmoothEmbedding.tangentMap_injective`,
   `TauCeti.SmoothEmbedding.tangentMap_injective`: injectivity of `tangentMap` for positive-order
   smooth embeddings.
@@ -241,6 +245,28 @@ theorem isSmoothEmbedding (f : SmoothEmbedding I J n M N) :
     Manifold.IsSmoothEmbedding I J n f :=
   f.isSmoothEmbedding_toFun
 
+/-- A smooth embedding is determined by its underlying bundled smooth map. -/
+theorem toContMDiffMap_injective :
+    Function.Injective (toContMDiffMap : SmoothEmbedding I J n M N → C^n⟮I, M; J, N⟯) :=
+  fun _ _ h ↦ DFunLike.ext _ _ fun x ↦ DFunLike.congr_fun h x
+
+/-- Two smooth embeddings are equal exactly when their underlying bundled smooth maps are equal. -/
+@[simp]
+theorem toContMDiffMap_inj {f g : SmoothEmbedding I J n M N} :
+    f.toContMDiffMap = g.toContMDiffMap ↔ f = g :=
+  toContMDiffMap_injective.eq_iff
+
+/-- A bundled smooth map comes from a smooth embedding exactly when it satisfies Mathlib's
+smooth-embedding predicate. -/
+theorem mem_range_toContMDiffMap_iff {f : C^n⟮I, M; J, N⟯} :
+    f ∈ Set.range (toContMDiffMap : SmoothEmbedding I J n M N → C^n⟮I, M; J, N⟯) ↔
+      Manifold.IsSmoothEmbedding I J n f := by
+  constructor
+  · rintro ⟨e, rfl⟩
+    exact e.isSmoothEmbedding
+  · intro hf
+    exact ⟨⟨f, hf⟩, rfl⟩
+
 /-- A bundled smooth embedding is an immersion. -/
 theorem isImmersion (f : SmoothEmbedding I J n M N) : Manifold.IsImmersion I J n f :=
   f.isSmoothEmbedding.isImmersion
@@ -291,6 +317,15 @@ theorem coe_id [IsManifold I n M] :
     ⇑(id (I := I) (n := n) (M := M)) = _root_.id := by
   funext x
   exact id_apply (I := I) (n := n) x
+
+/-- The underlying bundled smooth map of the identity embedding is the identity smooth map. -/
+@[simp]
+theorem toContMDiffMap_id [IsManifold I n M] :
+    (SmoothEmbedding.id (I := I) (n := n) (M := M)).toContMDiffMap = ContMDiffMap.id := by
+  apply ContMDiffMap.ext
+  intro x
+  simpa only [coe_toContMDiffMap, ContMDiffMap.id_apply] using
+    SmoothEmbedding.id_apply (I := I) (n := n) x
 
 /-- The inclusion of an open subset of a manifold as a bundled smooth embedding. -/
 def ofOpens [IsManifold I n M] (s : TopologicalSpace.Opens M) :

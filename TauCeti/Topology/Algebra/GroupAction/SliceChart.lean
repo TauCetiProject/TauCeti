@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Topology.Homeomorph.Prod
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
@@ -34,7 +35,10 @@ stabilizer. If the points with trivial stabilizer are dense in `X`, then every p
 limit of points `s` of `S` for which `σ s` has trivial stabilizer, so for open `U` these points of
 `U` are dense in `U` (`TauCeti.MulAction.subset_closure_setOf_stabilizer_slice_eq_bot`). A map `t`
 into a second slice `σ₂` with `γ s • σ s = σ₂ (t s)` is locally injective as soon as the slice map
-of `σ` is (`TauCeti.MulAction.exists_mem_nhds_injOn_of_smul_eq_slice`).
+of `σ` is (`TauCeti.MulAction.exists_mem_nhds_injOn_of_smul_eq_slice`). Conversely, moving the
+points of a family of slices along their orbits by continuous labels `b` and reindexing them along a
+local homeomorphism `φ` gives a family `τ y = b y • σ (φ y)` of slices: its slice map is that of `σ`
+composed with `(h, y) ↦ (h * b y, φ y)` (`IsLocalHomeomorph.smul_slice_refine`).
 
 These are the charts of the orbit space of a free proper action of a Lie group: the inverse
 function theorem makes the slice map of a transverse slice a local diffeomorphism near `(1, s₀)`
@@ -345,3 +349,26 @@ theorem isOpenEmbedding_quotientMk_of_gauge {A T V : Set X} (hV : IsOpen V) {γ 
 end Gauge
 
 end TauCeti.MulAction
+
+section Refine
+
+variable {S T : Type*} [TopologicalSpace G] [TopologicalSpace X] [TopologicalSpace S]
+  [TopologicalSpace T] {σ : S → X} {τ : T → X} {φ : T → S} {b : T → G}
+
+/-- **A refinement of a family of slices is a family of slices.** If the slice map
+`(h, s) ↦ h • σ s` is a local homeomorphism, `φ` is a local homeomorphism, `b` is continuous and
+`b t • σ (φ t) = τ t`, then the slice map `(h, t) ↦ h • τ t` is a local homeomorphism. -/
+theorem IsLocalHomeomorph.smul_slice_refine [IsTopologicalGroup G]
+    (hΦ : IsLocalHomeomorph fun p : G × S ↦ p.1 • σ p.2) (hφ : IsLocalHomeomorph φ)
+    (hb : Continuous b) (h : ∀ t, b t • σ (φ t) = τ t) :
+    IsLocalHomeomorph fun p : G × T ↦ p.1 • τ p.2 := by
+  -- The shear `(t, h) ↦ (t, h * b t)` of `T × G`.
+  let e : T × G ≃ₜ T × G := (Homeomorph.refl T).prodShear (fun t ↦ Equiv.mulRight (b t))
+    (by simpa only [Equiv.coe_mulRight] using by fun_prop)
+    (by simpa only [Equiv.mulRight_symm, Equiv.coe_mulRight] using by fun_prop)
+  convert (hΦ.comp ((Homeomorph.refl G).isLocalHomeomorph.prodMap hφ)).comp
+    (((Homeomorph.prodComm G T).trans e).trans (Homeomorph.prodComm T G)).isLocalHomeomorph using 1
+  funext p
+  simp [e, mul_smul, h]
+
+end Refine

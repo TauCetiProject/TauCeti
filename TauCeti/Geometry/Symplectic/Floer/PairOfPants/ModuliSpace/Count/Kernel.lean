@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.PuncturedNeighborhoods
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.RingTheory.NovikovModule.Bilinear
+import TauCeti.Geometry.Symplectic.Floer.Cap.NovikovModule
 
 /-!
 # Products of capped orbits from counts of classes
@@ -176,12 +177,11 @@ theorem classCountKernel_mem_novikovModule [Semiring R]
   -- Fix a reference cap `k y` of every output orbit `y`.
   let k (y : contractiblePeriodicSolutions (X .inf) 1) : OrbitCapClass a c y :=
     Classical.arbitrary _
-  refine (mem_iff_forall_finite_vadd_lt hF k _).2 fun y L ↦ ?_
-  -- The recapping `B` of the output has the count in the class `-B` as its coefficient.
+  refine (CappedOrbit.mem_novikovModule_iff hF k _).2 fun y L ↦ ?_
+  -- The output with its cap changed by `-A` has the count in the class `A` as its coefficient.
   let p : ∀ q, CappedOrbit a c (X q) := Puncture.rec p₀ p₁ ⟨y, k y⟩
-  refine ((hfin _ (fun q ↦ (p q).2) L).image Neg.neg).subset
-    fun B ⟨hne, hL⟩ ↦ ⟨-B, ⟨?_, by simpa using hL⟩, neg_neg B⟩
-  rwa [← classCountKernel_vadd_inf hN fun q ↦ (p q).2]
+  refine (hfin _ (fun q ↦ (p q).2) L).subset fun A ⟨hne, hL⟩ ↦ ⟨?_, hL⟩
+  rwa [← neg_neg A, ← classCountKernel_vadd_inf hN fun q ↦ (p q).2]
 
 end Recapping
 

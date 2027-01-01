@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Comp
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
-import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
+import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import Mathlib.Tactic.ScopedNS
 
 /-!
@@ -25,8 +28,6 @@ weak `C^∞` topology on the embedding space used by restriction maps.
 
 ## Main declarations
 
-* `TauCeti.SmoothEmbedding.mem_range_toContMDiffMap_iff`: membership in the range of the forgetful
-  map is exactly Mathlib's smooth-embedding predicate.
 * `TauCeti.SmoothEmbedding.weakWhitneyTopology`: the induced weak Whitney topology.
 * `TauCeti.SmoothEmbedding.isEmbedding_toContMDiffMap`: the forgetful map is a topological
   embedding.
@@ -36,6 +37,12 @@ weak `C^∞` topology on the embedding space used by restriction maps.
 * `ContMDiff.continuous_smoothEmbeddingWeakWhitney`: a jointly `C^n` family of smooth embeddings
   is continuous in this topology.
 * `TauCeti.SmoothEmbedding.evalAt`: evaluation at a fixed source point, as a continuous map.
+* `TauCeti.SmoothEmbedding.continuousEval_weakWhitney`: evaluation is continuous jointly in the
+  embedding and the source point, if the model of the source is locally compact.
+* `TauCeti.SmoothEmbedding.continuous_comp_weakWhitney`: composition is continuous jointly in both
+  embeddings. No manifold is required to be compact, and no model locally compact: the composite is
+  defined for a finite-dimensional final target, and then the models of the other two manifolds are
+  finite-dimensional, unless there is nothing to prove.
 
 The weak topology convention follows M. Hirsch, *Differential Topology*, GTM 33, Chapter 2, §1.
 -/
@@ -46,6 +53,8 @@ open Set Filter Topology
 open scoped Manifold ContDiff TauCeti.ManifoldWeakWhitney
 
 namespace TauCeti.SmoothEmbedding
+
+section Topology
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -58,37 +67,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
   {P : Type*} [TopologicalSpace P] [ChartedSpace H' P]
   {n : ℕ∞ω}
-
-/-- A smooth embedding is determined by its underlying bundled smooth map. -/
-theorem toContMDiffMap_injective :
-    Function.Injective (toContMDiffMap : SmoothEmbedding I J n N M → C^n⟮I, N; J, M⟯) :=
-  fun _ _ h ↦ SmoothEmbedding.ext fun x ↦ DFunLike.congr_fun h x
-
-/-- Two smooth embeddings are equal exactly when their underlying bundled smooth maps are equal. -/
-@[simp]
-theorem toContMDiffMap_inj {f g : SmoothEmbedding I J n N M} :
-    f.toContMDiffMap = g.toContMDiffMap ↔ f = g :=
-  toContMDiffMap_injective.eq_iff
-
-/-- A bundled smooth map comes from a smooth embedding exactly when it satisfies Mathlib's
-smooth-embedding predicate. -/
-theorem mem_range_toContMDiffMap_iff {f : C^n⟮I, N; J, M⟯} :
-    f ∈ Set.range (toContMDiffMap : SmoothEmbedding I J n N M → C^n⟮I, N; J, M⟯) ↔
-      Manifold.IsSmoothEmbedding I J n f := by
-  constructor
-  · rintro ⟨e, rfl⟩
-    exact e.isSmoothEmbedding
-  · intro hf
-    exact ⟨⟨f, hf⟩, rfl⟩
-
-/-- The underlying bundled smooth map of the identity embedding is the identity smooth map. -/
-@[simp]
-theorem toContMDiffMap_id [IsManifold I n N] :
-    (SmoothEmbedding.id (I := I) (n := n) (M := N)).toContMDiffMap = ContMDiffMap.id := by
-  apply ContMDiffMap.ext
-  intro x
-  simpa only [coe_toContMDiffMap, ContMDiffMap.id_apply] using
-    SmoothEmbedding.id_apply (I := I) (n := n) x
 
 variable [IsManifold I n N] [IsManifold J n M]
 
@@ -148,6 +126,15 @@ theorem t2Space_weakWhitney [T2Space M] : T2Space (SmoothEmbedding I J n N M) :=
 scoped[TauCeti.SmoothEmbeddingWeakWhitney] attribute [instance]
   TauCeti.SmoothEmbedding.t2Space_weakWhitney ContMDiffMap.t2Space_manifoldWeakWhitney
 
+/-- Evaluation of smooth embeddings is continuous jointly in the embedding and the source point, if
+the model of the source manifold is locally compact. -/
+theorem continuousEval_weakWhitney [LocallyCompactSpace E] :
+    ContinuousEval (SmoothEmbedding I J n N M) N M :=
+  .of_continuous_forget continuous_toContMDiffMap
+
+scoped[TauCeti.SmoothEmbeddingWeakWhitney] attribute [instance]
+  TauCeti.SmoothEmbedding.continuousEval_weakWhitney
+
 variable [IsManifold I' n P]
 
 /-- Joint `C^n` regularity of a family of smooth embeddings gives continuity for the weak Whitney
@@ -158,5 +145,63 @@ theorem _root_.ContMDiff.continuous_smoothEmbeddingWeakWhitney
     Continuous f :=
   continuous_weakWhitney_iff.mpr
     (ContMDiff.continuous_manifoldWeakWhitney (f := fun p ↦ (f p).toContMDiffMap) hf)
+
+end Topology
+
+section Comp
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {EP : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP] [FiniteDimensional 𝕜 EP]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G}
+  {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
+  {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
+  {n : ℕ∞ω}
+
+/-- The model of a nonempty manifold that embeds into a finite-dimensional one is
+finite-dimensional. -/
+private theorem finiteDimensional_model (f : SmoothEmbedding J IP n N P) (hn : 1 ≤ n) (x : N) :
+    FiniteDimensional 𝕜 F :=
+  finiteDimensional_of_injective_mfderiv (𝕜 := 𝕜) (I := J) (J := IP) (x := x)
+    (f.isImmersion.mfderiv_injective (zero_lt_one.trans_le hn).ne' x)
+
+variable [I.Boundaryless] [IP.Boundaryless] [IsManifold I n M] [IsManifold J n N]
+  [IsManifold IP n P]
+
+open scoped TauCeti.SmoothEmbeddingWeakWhitney
+
+/-- **Composition of smooth embeddings is jointly continuous** for the weak Whitney topology. -/
+theorem continuous_comp_weakWhitney (hn : 1 ≤ n) :
+    Continuous fun p : SmoothEmbedding J IP n N P × SmoothEmbedding I J n M N ↦
+      p.1.comp p.2 hn := by
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
+  · exact continuous_of_const fun _ _ ↦ SmoothEmbedding.ext fun x ↦ hM.elim x
+  rcases isEmpty_or_nonempty (SmoothEmbedding J IP n N P × SmoothEmbedding I J n M N) with
+    h | ⟨⟨g, f⟩⟩
+  · exact continuous_of_const fun p ↦ h.elim p
+  -- The models of `N` and `M` are finite-dimensional, hence locally compact.
+  have : FiniteDimensional 𝕜 F := g.finiteDimensional_model hn (f x)
+  have : FiniteDimensional 𝕜 E := f.finiteDimensional_model hn x
+  have : ProperSpace F := FiniteDimensional.proper_rclike 𝕜 F
+  have : ProperSpace E := FiniteDimensional.proper_rclike 𝕜 E
+  refine continuous_weakWhitney_iff.mpr ((ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
+    (continuous_toContMDiffMap.prodMap continuous_toContMDiffMap)).congr fun p ↦ ?_)
+  exact (toContMDiffMap_comp p.1 p.2 hn).symm
+
+/-- Postcomposition with a fixed smooth embedding is continuous for the weak Whitney topology. -/
+theorem continuous_postcomp_weakWhitney (g : SmoothEmbedding J IP n N P) (hn : 1 ≤ n) :
+    Continuous fun f : SmoothEmbedding I J n M N ↦ g.comp f hn :=
+  (continuous_comp_weakWhitney hn).comp (continuous_const.prodMk continuous_id)
+
+/-- Precomposition with a fixed smooth embedding is continuous for the weak Whitney topology. -/
+theorem continuous_precomp_weakWhitney (f : SmoothEmbedding I J n M N) (hn : 1 ≤ n) :
+    Continuous fun g : SmoothEmbedding J IP n N P ↦ g.comp f hn :=
+  (continuous_comp_weakWhitney hn).comp (continuous_id.prodMk continuous_const)
+
+end Comp
 
 end TauCeti.SmoothEmbedding
