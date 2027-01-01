@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.CategoryTheory.Monoidal.Action.ActionCategory.GrothendieckGroup
 public import TauCeti.LinearAlgebra.FiniteProjectiveModule.Basic
 
@@ -18,7 +17,6 @@ and the set `K₀(R)` of path components of their group completion with `ℤ`.
 
 ## Main definitions
 
-* `TauCeti.FiniteProjectiveModule.free`: the free module `R^l`.
 * `TauCeti.FiniteProjectiveModule.skeletonMulEquiv`: the isomorphism from the monoid of isomorphism
   classes to `ℕ`, given by the rank.
 * `TauCeti.FiniteProjectiveModule.kGroupZeroEquivInt`: the bijection `K₀(R) ≃ ℤ`, sending the
@@ -34,24 +32,11 @@ public section
 
 open CategoryTheory MonoidalCategory Module Algebra
 
-universe w u
+universe u
 
 namespace TauCeti.FiniteProjectiveModule
 
-/-- The free module `R^l` as a finitely generated projective module. -/
-abbrev free (R : Type u) [Ring R] (l : Type w) [Finite l] :
-    FiniteProjectiveModule.{max u w} R where
-  carrier := l → R
-
 variable (R : Type u) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
-
-variable {R} in
-/-- Over a principal ideal domain, a finitely generated projective module is isomorphic to `Rⁿ`,
-where `n` is its rank. -/
-theorem nonempty_iso_free (X : FiniteProjectiveModule.{u} R) :
-    Nonempty (X ≅ free R (Fin (finrank R X))) := by
-  have : Module.Free R X := Module.free_of_finite_type_torsion_free'
-  exact ⟨isoMk (LinearEquiv.ofFinrankEq X (Fin (finrank R X) → R) (by simp))⟩
 
 /-- **Isomorphism classes of finitely generated projective modules over a principal ideal domain
 are counted by the rank.** The monoid of isomorphism classes, under direct sum, is isomorphic to
@@ -90,9 +75,7 @@ open MonoidalActionCategory TauCeti.CategoryTheory TauCeti.CategoryTheory.classi
 /-- **`K₀(R) ≃ ℤ`** over a principal ideal domain, by the rank. Here `K₀(R)` is the set of path
 components of the group completion of finitely generated projective modules under direct sum. -/
 noncomputable def kGroupZeroEquivInt : KGroup (FiniteProjectiveModule.{u} R) 0 ≃ ℤ :=
-  (kGroupZeroEquiv (FiniteProjectiveModule.{u} R)).trans <|
-    (GrothendieckGroup.mulEquivMultiplicativeInt (skeletonMulEquiv R)).toEquiv.trans
-      Multiplicative.toAdd
+  MonoidalActionCategory.kGroupZeroEquivInt (skeletonMulEquiv R)
 
 /-- The component of the vertex of a pair `(X, Y)` corresponds to the difference of the ranks. -/
 @[simp]
@@ -100,9 +83,24 @@ theorem kGroupZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex
     (x : Loc (FiniteProjectiveModule.{u} R) (FiniteProjectiveModule.{u} R)) :
     kGroupZeroEquivInt R (HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (vertex x))) =
       finrank R x.of.1 - finrank R x.of.2 := by
-  have h (X : FiniteProjectiveModule.{u} R) := GrothendieckGroup.mulEquivMultiplicativeInt_of
-    (skeletonMulEquiv R) (toSkeleton X)
-  simpa [kGroupZeroEquivInt, kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex, locClass_def]
-    using congrArg Multiplicative.toAdd (congrArg₂ (· / ·) (h x.of.1) (h x.of.2))
+  rw [kGroupZeroEquivInt,
+    MonoidalActionCategory.kGroupZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex,
+    skeletonMulEquiv_toSkeleton, skeletonMulEquiv_toSkeleton, toAdd_ofAdd, toAdd_ofAdd]
+
+/-- The base point of `K₀(R)` corresponds to `0`. -/
+@[simp]
+theorem kGroupZeroEquivInt_mk_const : kGroupZeroEquivInt R ⟦GenLoop.const⟧ = 0 :=
+  MonoidalActionCategory.kGroupZeroEquivInt_mk_const _
+
+/-- The integer `m - n` corresponds to the component of the vertex of the pair `(Rᵐ, Rⁿ)`. -/
+theorem kGroupZeroEquivInt_symm_natCast_sub_natCast (m n : ℕ) :
+    (kGroupZeroEquivInt R).symm (m - n) = HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (vertex
+      ⟨(free R (Fin m), free R (Fin n))⟩)) :=
+  (Equiv.symm_apply_eq _).2 <| by simp
+
+/-- The integer `0` corresponds to the base point of `K₀(R)`. -/
+@[simp]
+theorem kGroupZeroEquivInt_symm_zero : (kGroupZeroEquivInt R).symm 0 = ⟦GenLoop.const⟧ :=
+  (Equiv.symm_apply_eq _).2 (kGroupZeroEquivInt_mk_const R).symm
 
 end TauCeti.FiniteProjectiveModule

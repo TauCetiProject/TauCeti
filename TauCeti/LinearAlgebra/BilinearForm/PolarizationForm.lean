@@ -52,8 +52,8 @@ Over the reals this form, packaged as a `SymplecticForm`, is `TauCeti.cotangentS
   basis `b` of `X`.
 * `TauCeti.polarizationLevi R X`: the homomorphism `A ↦ m(A)` into the isometry group.
 * `TauCeti.polarizationShear R X`: the homomorphism `C ↦ u(C)` into the isometry group.
-* `LinearEquiv.polarizationFormCongr e`: the isometric equivalence of standard polarized spaces induced
-  by a linear equivalence `e`.
+* `LinearEquiv.polarizationFormCongr e`: the isometric equivalence of standard polarized spaces
+  induced by a linear equivalence `e`.
 * `TauCeti.polarizationFormProd R X Y`: the isometric equivalence from the orthogonal sum of the
   spaces of `X` and `Y` to the space of `X × Y`.
 * `LinearEquiv.polarizationJ e he`: the rotation `J` attached to a symmetric `e : X ≃ₗ[R] X*`.
@@ -199,6 +199,43 @@ theorem polarizationBasis_repr_inr [Finite ι] (b : Basis ι R X) (v : X × Dual
 
 end Module.Basis
 
+namespace LinearEquiv
+
+open TauCeti
+
+variable {R X Y : Type*} [CommRing R] [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
+
+/-- A linear equivalence `e : X ≃ Y` induces the isometric equivalence `(x, y) ↦ (e x, y ∘ e⁻¹)`
+of standard polarized spaces. For `X = Y` see `TauCeti.polarizationLevi`. -/
+def polarizationFormCongr (e : X ≃ₗ[R] Y) :
+    (polarizationForm R X).IsometryEquiv (polarizationForm R Y) where
+  __ := e.prodCongr e.symm.dualMap
+  map_app' v w := by simp
+
+@[simp]
+theorem polarizationFormCongr_apply (e : X ≃ₗ[R] Y) (v : X × Dual R X) :
+    polarizationFormCongr e v = (e v.1, e.symm.dualMap v.2) :=
+  (rfl)
+
+@[simp]
+theorem polarizationFormCongr_symm (e : X ≃ₗ[R] Y) :
+    (polarizationFormCongr e).symm = polarizationFormCongr e.symm :=
+  (rfl)
+
+variable (R X) in
+@[simp]
+theorem polarizationFormCongr_refl :
+    polarizationFormCongr (.refl R X) = .refl (polarizationForm R X) :=
+  (rfl)
+
+theorem polarizationFormCongr_trans {Z : Type*} [AddCommGroup Z] [Module R Z] (e : X ≃ₗ[R] Y)
+    (f : Y ≃ₗ[R] Z) :
+    polarizationFormCongr (e.trans f) =
+      (polarizationFormCongr e).trans (polarizationFormCongr f) :=
+  (rfl)
+
+end LinearEquiv
+
 namespace TauCeti
 
 /-- **The standard polarized space has a symplectic basis**: the Gram matrix of `polarizationForm`
@@ -217,7 +254,7 @@ variable (R X : Type*) [CommRing R] [AddCommGroup X] [Module R X]
 `X × X*` by `m(A) = (A, 0; 0, A⁻ᵀ)`, that is `(x, y) ↦ (A x, y ∘ A⁻¹)`, an isometry of
 `polarizationForm R X`. The assignment `A ↦ m(A)` is a group homomorphism. -/
 def polarizationLevi : (X ≃ₗ[R] X) →* isometryGroup (polarizationForm R X) where
-  toFun A := ⟨A.prodCongr A.symm.dualMap, mem_isometryGroup_iff.mpr fun v w ↦ by simp⟩
+  toFun A := (isometryGroupEquivIsometryEquiv _).symm A.polarizationFormCongr
   map_one' := by ext <;> simp [LinearEquiv.one_eq_refl]
   map_mul' _ _ := by ext <;> simp [LinearEquiv.mul_eq_trans]
 
@@ -226,7 +263,8 @@ variable {R X}
 @[simp]
 theorem polarizationLevi_apply (A : X ≃ₗ[R] X) (v : X × Dual R X) :
     (polarizationLevi R X A : (X × Dual R X) ≃ₗ[R] X × Dual R X) v = (A v.1, A.symm.dualMap v.2) :=
-  (rfl)
+  (congrFun (coe_isometryGroupEquivIsometryEquiv_symm _ _) v).trans <|
+    A.polarizationFormCongr_apply v
 
 variable (R X)
 
@@ -288,41 +326,6 @@ end TauCeti
 namespace LinearEquiv
 
 open TauCeti
-
-section Congr
-
-variable {R X Y : Type*} [CommRing R] [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
-
-/-- A linear equivalence `e : X ≃ Y` induces the isometric equivalence `(x, y) ↦ (e x, y ∘ e⁻¹)`
-of standard polarized spaces. For `X = Y` this is `TauCeti.polarizationLevi`. -/
-def polarizationFormCongr (e : X ≃ₗ[R] Y) :
-    (polarizationForm R X).IsometryEquiv (polarizationForm R Y) where
-  __ := e.prodCongr e.symm.dualMap
-  map_app' v w := by simp
-
-@[simp]
-theorem polarizationFormCongr_apply (e : X ≃ₗ[R] Y) (v : X × Dual R X) :
-    polarizationFormCongr e v = (e v.1, e.symm.dualMap v.2) :=
-  (rfl)
-
-@[simp]
-theorem polarizationFormCongr_symm (e : X ≃ₗ[R] Y) :
-    (polarizationFormCongr e).symm = polarizationFormCongr e.symm :=
-  (rfl)
-
-variable (R X) in
-@[simp]
-theorem polarizationFormCongr_refl :
-    polarizationFormCongr (.refl R X) = .refl (polarizationForm R X) :=
-  (rfl)
-
-theorem polarizationFormCongr_trans {Z : Type*} [AddCommGroup Z] [Module R Z] (e : X ≃ₗ[R] Y)
-    (f : Y ≃ₗ[R] Z) :
-    polarizationFormCongr (e.trans f) =
-      (polarizationFormCongr e).trans (polarizationFormCongr f) :=
-  (rfl)
-
-end Congr
 
 variable {R X : Type*} [CommRing R] [AddCommGroup X] [Module R X]
 

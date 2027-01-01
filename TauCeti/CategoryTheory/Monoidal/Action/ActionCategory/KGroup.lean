@@ -160,6 +160,8 @@ theorem map_prod'_comp_tensor [BraidedCategory T] (F G : S ⥤ T) [F.Monoidal] [
     [Nonempty (Fin n)] (x : KGroup S n) :
     map (F.prod' G ⋙ tensor T) n x = map F n x * map G n x := by
   rw [map_def, map_def, map_def]
+  -- Both functors send `(a, b)` to `(F a ⊗ G a, F b ⊗ G b)` by definition, so the components of `e`
+  -- are identities.
   let e : (F.prod' G ⋙ tensor T).mapLoc ⟶ F.mapLoc.prod' G.mapLoc ⋙ tensor (Loc T T) :=
     { app x := 𝟙 _
       naturality x y f := by
@@ -208,6 +210,18 @@ theorem pi0EquivZerothHomotopy_symm_mk_vertex_eq_of_hom {x y : Loc S S} (f : x �
     (HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (vertex x)) : KGroup S 0) =
       HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (vertex y)) :=
   congrArg _ (ZerothHomotopy.sound (edge f))
+
+/-- The map of `K₀` of a monoidal functor preserves the base point. -/
+@[simp]
+theorem mapZero_mk_const (F : S ⥤ T) [F.Monoidal] :
+    mapZero F ⟦GenLoop.const⟧ = ⟦GenLoop.const⟧ := by
+  have h (A : Type u) [Category.{v} A] [MonoidalCategory A] :
+      (⟦GenLoop.const⟧ : KGroup A 0) =
+        HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (unitVertex A)) := by
+    rw [← HomotopyGroup.pi0EquivZerothHomotopy.symm_apply_apply ⟦GenLoop.const⟧,
+      HomotopyGroup.pi0EquivZerothHomotopy_mk, GenLoop.const_apply]
+  rw [h S, h T, mapZero_pi0EquivZerothHomotopy_symm_mk_vertex]
+  exact pi0EquivZerothHomotopy_symm_mk_vertex_eq_of_hom ((inclusion T (T × T)).map (η (F.prod F)))
 
 variable (S) in
 /-- The identity functor induces the identity of `K₀`. -/

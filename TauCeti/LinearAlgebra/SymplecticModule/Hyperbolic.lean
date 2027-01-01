@@ -82,7 +82,7 @@ theorem forget_map_apply {X Y : SymplecticModule.{v} R} (f : X ⟶ Y) (x : X) :
   (rfl)
 
 instance : (forget.{v} R).Faithful where
-  map_injective h := by ext x; exact congr($h x)
+  map_injective h := by ext x; simpa using congr($h x)
 
 /-- The module underlying an orthogonal sum is the direct sum of the underlying modules. -/
 instance : (forget.{v} R).Monoidal :=
@@ -159,6 +159,7 @@ theorem hyperbolic_map_apply {P Q : FiniteProjectiveModule.{u} R} (f : P ⟶ Q)
   (ConcreteCategory.hom f).polarizationFormCongr_apply x
 
 /-- The hyperbolic module of a free module of rank `r` has half-rank `r`. -/
+@[simp]
 theorem halfRank_hyperbolic_obj [Nontrivial R] (P : FiniteProjectiveModule.{u} R)
     [Module.Free R P] : ((hyperbolic R).obj P).halfRank = finrank R P := by
   classical
@@ -186,6 +187,14 @@ theorem hyperbolicIsoStandard_hom_apply (b : Basis l R P) (x : P × Dual R P) :
     simp
   exact (isoMk_hom_apply (X := (hyperbolic R).obj P) (Y := standard R l) _ x).trans <|
     (b.polarizationBasis.isometryEquivOfToMatrixEq_apply _ _ x).trans (congr($h x))
+
+/-- The inverse of `hyperbolicIsoStandard` takes the linear combination of the symplectic basis with
+given coefficients. -/
+theorem hyperbolicIsoStandard_inv_apply (b : Basis l R P) (y : l ⊕ l → R) :
+    (hyperbolicIsoStandard b).inv y = b.polarizationBasis.equivFun.symm y := by
+  refine (b.polarizationBasis.equivFun.symm_apply_eq.2 ?_).symm
+  rw [← hyperbolicIsoStandard_hom_apply]
+  exact ((hyperbolicIsoStandard b).inv_hom_id_apply y).symm
 
 /-- **On automorphism groups the hyperbolic functor is `A ↦ diag(A, (A⁻¹)ᵀ)`**: if `f` has the
 matrix `A` in the basis `b` of `P`, then `diag(A, (A⁻¹)ᵀ)` is the symplectic matrix of the induced
@@ -257,29 +266,30 @@ noncomputable instance : (hyperbolic R).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
     { εIso := isoMk (X := 𝟙_ _) (Y := (hyperbolic R).obj (𝟙_ _))
         { __ := LinearEquiv.ofSubsingleton PUnit (PUnit × Dual R PUnit)
+          -- `ofSubsingleton` is the zero map and the form of the unit is zero, by definition.
           map_app' _ _ := (polarizationForm_apply _ _).trans (sub_self 0) }
       μIso P Q := isoMk (X := (hyperbolic R).obj P ⊗ (hyperbolic R).obj Q)
         (Y := (hyperbolic R).obj (P ⊗ Q)) (polarizationFormProd R P Q)
       μIso_hom_natural_left _ _ := by
         ext x
         exact Prod.ext (by simp [-hom_isoMk_hom]) (LinearMap.ext fun y ↦ by
-          simp [-hom_isoMk_hom, FiniteProjectiveModule.hom_symm_apply])
+          simp [-hom_isoMk_hom])
       μIso_hom_natural_right _ _ := by
         ext x
         exact Prod.ext (by simp [-hom_isoMk_hom]) (LinearMap.ext fun y ↦ by
-          simp [-hom_isoMk_hom, FiniteProjectiveModule.hom_symm_apply])
+          simp [-hom_isoMk_hom])
       associativity _ _ _ := by
         ext x
         exact Prod.ext (by simp [-hom_isoMk_hom]) (LinearMap.ext fun y ↦ by
-          simp [-hom_isoMk_hom, FiniteProjectiveModule.hom_symm_apply, add_assoc])
+          simp [-hom_isoMk_hom, add_assoc])
       left_unitality _ := by
         ext x
         exact Prod.ext (by simp [-hom_isoMk_hom]) (LinearMap.ext fun y ↦ by
-          simp [-hom_isoMk_hom, FiniteProjectiveModule.hom_symm_apply])
+          simp [-hom_isoMk_hom])
       right_unitality _ := by
         ext x
         exact Prod.ext (by simp [-hom_isoMk_hom]) (LinearMap.ext fun y ↦ by
-          simp [-hom_isoMk_hom, FiniteProjectiveModule.hom_symm_apply]) }
+          simp [-hom_isoMk_hom]) }
 
 @[simp]
 theorem hyperbolic_μ_apply (P Q : FiniteProjectiveModule.{u} R)
@@ -294,7 +304,7 @@ noncomputable instance : (hyperbolic R).Braided where
     simp only [ConcreteCategory.comp_apply, braiding_hom_apply, hyperbolic_map_apply,
       hyperbolic_μ_apply, LinearEquiv.dualMap_apply]
     rw [LinearMap.coprod_apply, LinearMap.coprod_apply]
-    simp [FiniteProjectiveModule.hom_symm_apply, add_comm]
+    simp [add_comm]
 
 /-! ### The composites with duality -/
 
@@ -338,16 +348,11 @@ instance : NatTrans.IsMonoidal (hyperbolicCompForgetIso R).hom where
     exact Subsingleton.elim (α := PUnit.{u + 1} × Dual R PUnit.{u + 1}) _ _
   tensor _ _ := by
     ext x
-    simp only [Functor.comp_obj, Functor.prod'_obj, Functor.id_obj, tensor_obj, comp_μ,
-      Category.assoc, ConcreteCategory.comp_apply, forget_μ_apply, forget_map_apply,
-      hyperbolic_μ_apply, prodMonoidal_tensorObj, tensor_μ, tensorμ, tensor_map,
-      Functor.prod'_μ_fst, id_μ, Functor.prod'_μ_snd, id_tensorHom, tensor_whiskerLeft,
-      FiniteProjectiveModule.tensorHom_apply, FiniteProjectiveModule.associator_hom_apply,
-      FiniteProjectiveModule.whiskerLeft_apply, FiniteProjectiveModule.whiskerRight_apply,
-      FiniteProjectiveModule.braiding_hom_apply, FiniteProjectiveModule.dual_μ_apply,
-      FiniteProjectiveModule.associator_inv_apply, Prod.fst_swap, Prod.snd_swap]
-    rw [hyperbolicCompForgetIso_hom_app_apply, hyperbolicCompForgetIso_hom_app_apply,
-      hyperbolicCompForgetIso_hom_app_apply]
+    -- Both sides are `((p, q), φ.coprod ψ)` for `x = ((p, φ), (q, ψ))`.
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+      FiniteProjectiveModule.tensorHom_apply, hyperbolicCompForgetIso_hom_app_apply,
+      hyperbolicCompForgetIso_hom_app_apply, hyperbolicCompForgetIso_hom_app_apply]
+    simp [tensorμ]
 
 variable (R)
 

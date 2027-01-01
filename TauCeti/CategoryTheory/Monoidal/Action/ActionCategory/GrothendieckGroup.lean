@@ -48,6 +48,8 @@ and `[1] / [0]` differ in the Grothendieck group `ℤ` of `ℕ`.
 * `TauCeti.MonoidalActionCategory.kTheorySpaceZerothHomotopyEquiv` and
   `TauCeti.MonoidalActionCategory.kGroupZeroEquiv`: the resulting bijections from the path
   components of `K(S)` and from `K₀(S)` to the Grothendieck group.
+* `TauCeti.MonoidalActionCategory.kGroupZeroEquivInt`: the bijection `K₀(S) ≃ ℤ` if an additive rank
+  identifies the monoid of isomorphism classes with `ℕ`.
 
 ## Main results
 
@@ -59,6 +61,8 @@ and `[1] / [0]` differ in the Grothendieck group `ℤ` of `ℕ`.
   inverted by the swap, and restricts to the canonical map on the inclusion `s ↦ (s, 𝟙_ S)`.
 * `TauCeti.MonoidalActionCategory.kGroupZeroEquiv_mapZero`: the identification of `K₀(S)` is natural
   in monoidal functors.
+* `TauCeti.MonoidalActionCategory.kGroupZeroEquiv_mapZero_prod'_comp_tensor`: the functor
+  `s ↦ F s ⊗ G s` induces the product of the maps of `F` and `G` on `K₀`.
 
 ## References
 
@@ -125,8 +129,7 @@ lemma locClass_mapLoc_obj {T : Type*} [Category* T] [MonoidalCategory T] [Braide
     locClass (F.mapLoc.obj x) = GrothendieckGroup.map (Skeleton.monoidHom F) (locClass x) := by
   rw [locClass_def, locClass_def, map_div, GrothendieckGroup.map_of, GrothendieckGroup.map_of,
     Skeleton.monoidHom_toSkeleton, Skeleton.monoidHom_toSkeleton]
-  -- The components of `F.mapLoc.obj x` are the images under `F` of those of `x`, by definition.
-  rfl
+  simp only [Functor.mapLoc_obj, Functor.prod_obj]
 
 /-- Every element of the Grothendieck group is the class of an object of `S⁻¹S`. -/
 lemma locClass_surjective : Function.Surjective (locClass (S := S)) := by
@@ -298,6 +301,55 @@ theorem kGroupZeroEquiv_mapZero {T : Type u} [Category.{v} T] [IsGroupoid T] [Mo
   rw [KGroup.mapZero_pi0EquivZerothHomotopy_symm_mk_vertex,
     kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex,
     kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex, locClass_mapLoc_obj]
+
+/-- **Tensor products of functors induce products of maps of `K₀`**: for monoidal functors `F` and
+`G` to a braided monoidal groupoid, `s ↦ F s ⊗ G s` induces `x ↦ F x * G x`. The multiplication is
+that of the Grothendieck group. The corresponding statement in positive degrees is
+`TauCeti.MonoidalActionCategory.KGroup.map_prod'_comp_tensor`. -/
+theorem kGroupZeroEquiv_mapZero_prod'_comp_tensor {A : Type u} [Category.{v} A] [MonoidalCategory A]
+    (F G : A ⥤ S) [F.Monoidal] [G.Monoidal] (x : KGroup A 0) :
+    kGroupZeroEquiv S (KGroup.mapZero (F.prod' G ⋙ tensor S) x) =
+      kGroupZeroEquiv S (KGroup.mapZero F x) * kGroupZeroEquiv S (KGroup.mapZero G x) := by
+  obtain ⟨y, rfl⟩ := KGroup.exists_pi0EquivZerothHomotopy_symm_mk_vertex_eq x
+  simp only [KGroup.mapZero_pi0EquivZerothHomotopy_symm_mk_vertex,
+    kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex, locClass_def, Functor.mapLoc_obj,
+    Functor.prod_obj, Functor.comp_obj, Functor.prod'_obj, tensor_obj,
+    Skeleton.toSkeleton_tensorObj, map_mul, div_mul_div_comm]
+
+/-- **`K₀(S) ≃ ℤ`** for a braided monoidal groupoid `S` whose isomorphism classes of objects are
+counted by an additive rank `e`: the class of the vertex of `(a, b)` corresponds to the difference
+of the ranks of `a` and `b`. -/
+noncomputable def kGroupZeroEquivInt (e : Skeleton S ≃* Multiplicative ℕ) : KGroup S 0 ≃ ℤ :=
+  (kGroupZeroEquiv S).trans <|
+    (GrothendieckGroup.mulEquivMultiplicativeInt e).toEquiv.trans Multiplicative.toAdd
+
+/-- The class in `K₀(S)` of the vertex of `(a, b)` corresponds to the difference of the ranks. -/
+@[simp]
+theorem kGroupZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex
+    (e : Skeleton S ≃* Multiplicative ℕ) (x : Loc S S) :
+    kGroupZeroEquivInt e (HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (vertex x))) =
+      (e (toSkeleton x.of.1)).toAdd - (e (toSkeleton x.of.2)).toAdd := by
+  rw [kGroupZeroEquivInt, Equiv.trans_apply, kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex,
+    Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, locClass_def, map_div,
+    GrothendieckGroup.mulEquivMultiplicativeInt_of, GrothendieckGroup.mulEquivMultiplicativeInt_of,
+    toAdd_div, toAdd_ofAdd, toAdd_ofAdd]
+
+/-- The base point of `K₀(S)` corresponds to `0`. -/
+@[simp]
+theorem kGroupZeroEquivInt_mk_const (e : Skeleton S ≃* Multiplicative ℕ) :
+    kGroupZeroEquivInt e ⟦GenLoop.const⟧ = 0 := by
+  -- As for `kGroupZeroEquiv_mk_const`, `Equiv.trans_apply` applies only after the base point is
+  -- written as `pi0EquivZerothHomotopy.symm` of its path component, which has type `KGroup S 0`.
+  rw [← HomotopyGroup.pi0EquivZerothHomotopy.symm_apply_apply ⟦GenLoop.const⟧,
+    HomotopyGroup.pi0EquivZerothHomotopy_mk, GenLoop.const_apply,
+    kGroupZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex]
+  exact sub_self _
+
+/-- The integer `0` corresponds to the base point of `K₀(S)`. -/
+@[simp]
+theorem kGroupZeroEquivInt_symm_zero (e : Skeleton S ≃* Multiplicative ℕ) :
+    (kGroupZeroEquivInt e).symm 0 = ⟦GenLoop.const⟧ :=
+  (Equiv.symm_apply_eq _).2 (kGroupZeroEquivInt_mk_const e).symm
 
 end Groupoid
 

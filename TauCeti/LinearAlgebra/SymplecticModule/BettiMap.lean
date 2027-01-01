@@ -42,6 +42,8 @@ so that `1 + ψ⁻¹` is `x ↦ x * ψ⁻¹ x`.
 * `TauCeti.map_dual_kSpBettiMap`: `ψ⁻¹ ∘ c_B = c_B`.
 * `TauCeti.kSpBettiMap_kSpHyperbolicMap_of_map_dual_eq`: `c_B ∘ H` is multiplication by `2` on the
   classes fixed by `ψ⁻¹`.
+* `TauCeti.kGroupZeroEquiv_mapZero_forget_mapZero_hyperbolic`,
+  `TauCeti.mapZero_dual_mapZero_forget`: the first two relations on `K₀`.
 * `TauCeti.kGroupZeroEquivInt_mapZero_forget`, `TauCeti.kSpZeroEquivInt_mapZero_hyperbolic`: over a
   principal ideal domain, the maps of `K₀ ≃ ℤ` are `g ↦ 2 * g` and `r ↦ r`.
 
@@ -86,6 +88,7 @@ theorem kSpBettiMap_kSpHyperbolicMap (n : ℕ) [Nonempty (Fin n)]
 
 /-- **The Betti map takes values in the classes fixed by duality**: `ψ⁻¹ ∘ c_B = c_B`, since a
 symplectic form identifies a module with its dual. -/
+@[simp]
 theorem map_dual_kSpBettiMap (n : ℕ) [Nonempty (Fin n)] (x : KSp R n) :
     KGroup.map (FiniteProjectiveModule.dual R) n (kSpBettiMap R n x) = kSpBettiMap R n x := by
   rw [← MonoidHom.comp_apply, ← KGroup.map_comp,
@@ -98,12 +101,35 @@ theorem kSpBettiMap_kSpHyperbolicMap_of_map_dual_eq (n : ℕ) [Nonempty (Fin n)]
     kSpBettiMap R n (kSpHyperbolicMap R n x) = x ^ 2 := by
   rw [kSpBettiMap_kSpHyperbolicMap, hx, sq]
 
+/-! ### Degree zero -/
+
+/-- **`c_B ∘ H = 1 + ψ⁻¹` on `K₀`**, written multiplicatively in the Grothendieck group of the
+monoid of isomorphism classes of finitely generated projective modules. -/
+theorem kGroupZeroEquiv_mapZero_forget_mapZero_hyperbolic
+    (x : KGroup (FiniteProjectiveModule.{u} R) 0) :
+    kGroupZeroEquiv _ (KGroup.mapZero (SymplecticModule.forget R)
+        (KGroup.mapZero (SymplecticModule.hyperbolic R) x)) =
+      kGroupZeroEquiv _ x *
+        kGroupZeroEquiv _ (KGroup.mapZero (FiniteProjectiveModule.dual R) x) := by
+  rw [← Function.comp_apply (f := KGroup.mapZero _), ← KGroup.mapZero_comp,
+    KGroup.mapZero_eq_of_natTrans (SymplecticModule.hyperbolicCompForgetIso R).hom,
+    kGroupZeroEquiv_mapZero_prod'_comp_tensor, KGroup.mapZero_id, id_eq]
+
+/-- **The Betti map on `K₀` takes values in the classes fixed by duality.** -/
+@[simp]
+theorem mapZero_dual_mapZero_forget (x : KSp R 0) :
+    KGroup.mapZero (FiniteProjectiveModule.dual R) (KGroup.mapZero (SymplecticModule.forget R) x) =
+      KGroup.mapZero (SymplecticModule.forget R) x := by
+  rw [← Function.comp_apply (f := KGroup.mapZero _), ← KGroup.mapZero_comp,
+    ← KGroup.mapZero_eq_of_natTrans (SymplecticModule.forgetCompDualIso R).hom]
+
 section PID
 
 variable [IsDomain R] [IsPrincipalIdealRing R]
 
 /-- On components the Betti map is multiplication by `2`: a symplectic module of half-rank `g` has
 rank `2 * g`. -/
+@[simp]
 theorem kGroupZeroEquivInt_mapZero_forget (x : KSp R 0) :
     FiniteProjectiveModule.kGroupZeroEquivInt R (KGroup.mapZero (SymplecticModule.forget R) x) =
       2 * kSpZeroEquivInt R x := by
@@ -119,6 +145,7 @@ theorem kGroupZeroEquivInt_mapZero_forget (x : KSp R 0) :
 
 /-- On components the hyperbolic map is the identity of `ℤ`: the hyperbolic module of a module of
 rank `r` has half-rank `r`. -/
+@[simp]
 theorem kSpZeroEquivInt_mapZero_hyperbolic (x : KGroup (FiniteProjectiveModule.{u} R) 0) :
     kSpZeroEquivInt R (KGroup.mapZero (SymplecticModule.hyperbolic R) x) =
       FiniteProjectiveModule.kGroupZeroEquivInt R x := by

@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Core
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.LinearAlgebra.FreeModule.PID
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
@@ -29,6 +30,7 @@ monoidal functor from this groupoid to itself.
   equivalences.
 * `TauCeti.FiniteProjectiveModule.isoMk`: the isomorphism given by a linear equivalence.
 * `TauCeti.FiniteProjectiveModule.autEquiv`: `Aut X ≃* (X ≃ₗ[R] X)`.
+* `TauCeti.FiniteProjectiveModule.free`: the free module `R^l`.
 * `TauCeti.FiniteProjectiveModule.instMonoidalCategory`,
   `TauCeti.FiniteProjectiveModule.instSymmetricCategory`: the symmetric monoidal structure given by
   the direct sum.
@@ -40,6 +42,8 @@ monoidal functor from this groupoid to itself.
 
 * `TauCeti.FiniteProjectiveModule.whiskerRight_injective`,
   `TauCeti.FiniteProjectiveModule.whiskerLeft_injective`: translations are faithful.
+* `TauCeti.FiniteProjectiveModule.nonempty_iso_free`: over a principal ideal domain every object is
+  isomorphic to some `Rⁿ`.
 
 ## Implementation notes
 
@@ -58,7 +62,7 @@ public section
 
 open CategoryTheory MonoidalCategory Module
 
-universe v u
+universe w v u
 
 namespace TauCeti
 
@@ -122,6 +126,7 @@ theorem isoMk_inv_apply {X Y : FiniteProjectiveModule.{v} R} (e : X ≃ₗ[R] Y)
   (rfl)
 
 /-- The inverse of a linear equivalence is its inverse in the groupoid. -/
+@[simp]
 theorem hom_symm_apply {X Y : FiniteProjectiveModule.{v} R} (f : X ⟶ Y) (y : Y) :
     (ConcreteCategory.hom f).symm y = inv f y :=
   (ConcreteCategory.hom f).symm_apply_eq.2 <| by simp
@@ -149,6 +154,20 @@ theorem autEquiv_apply (X : FiniteProjectiveModule.{v} R) (f : Aut X) (x : X) :
 theorem autEquiv_symm_apply (X : FiniteProjectiveModule.{v} R) (g : X ≃ₗ[R] X) (x : X) :
     (X.autEquiv.symm g).asIso.hom x = g x :=
   (rfl)
+
+/-! ### Free modules -/
+
+/-- The free module `R^l` as a finitely generated projective module. -/
+abbrev free (R : Type u) [Ring R] (l : Type w) [Finite l] :
+    FiniteProjectiveModule.{max u w} R where
+  carrier := l → R
+
+/-- Over a principal ideal domain, a finitely generated projective module is isomorphic to `Rⁿ`,
+where `n` is its rank. -/
+theorem nonempty_iso_free {R : Type u} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+    (X : FiniteProjectiveModule.{u} R) : Nonempty (X ≅ free R (Fin (finrank R X))) := by
+  have : Module.Free R X := Module.free_of_finite_type_torsion_free'
+  exact ⟨isoMk (LinearEquiv.ofFinrankEq X (Fin (finrank R X) → R) (by simp))⟩
 
 /-! ### The symmetric monoidal structure -/
 
@@ -355,8 +374,8 @@ theorem equivalenceCore_functor_obj_of_obj (X : FiniteProjectiveModule.{u} R) :
     ((equivalenceCore R).functor.obj X).of.obj = ModuleCat.of R X :=
   (rfl)
 
-/-- The comparison with the core sends a linear equivalence to the isomorphism of `ModuleCat R` which
-it defines. -/
+/-- The comparison with the core sends a linear equivalence to the isomorphism of `ModuleCat R`
+which it defines. -/
 @[simp]
 theorem equivalenceCore_functor_map_iso {X Y : FiniteProjectiveModule.{u} R} (f : X ⟶ Y) :
     ((equivalenceCore R).functor.map f).iso =

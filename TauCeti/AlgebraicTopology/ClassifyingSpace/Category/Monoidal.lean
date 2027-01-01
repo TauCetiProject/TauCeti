@@ -11,12 +11,13 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.HomotopyGroup
 /-!
 # The classifying space of a monoidal category
 
-Let `C` be a monoidal category. Its tensor product induces a multiplication on the classifying space
-`BC` with unit, up to homotopy, the vertex of `𝟙_ C`. As for every multiplication with a homotopy
-unit, the multiplication which it induces on the homotopy groups of `BC` at this vertex is their
-group law. Two consequences follow. A pointwise tensor product `X ↦ F X ⊗ G X` of functors induces
-the product of the homomorphisms induced by `F` and by `G`. And the homotopy groups of `BC` at the
-vertex of `𝟙_ C` are commutative; for the fundamental group this is not automatic.
+Let `C` be a monoidal category. Its tensor product is a functor and induces a map
+`B(C × C) ⟶ BC`. Since `B(C × C) ⟶ BC × BC` is a weak homotopy equivalence, this gives an operation
+on the homotopy groups of `BC` at the vertex of `𝟙_ C`, and the unitors show that it is their group
+law. Two consequences follow. A pointwise tensor product `X ↦ F X ⊗ G X` of functors induces the
+product of the homomorphisms induced by `F` and by `G`. And the homotopy groups of `BC` at the
+vertex of `𝟙_ C` are commutative; for the fundamental group this is not automatic. No H-space
+structure on `BC` is constructed.
 
 No symmetry or braiding of `C` is needed.
 

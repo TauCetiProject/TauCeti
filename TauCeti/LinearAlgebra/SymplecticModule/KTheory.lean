@@ -97,9 +97,7 @@ variable [IsDomain R] [IsPrincipalIdealRing R]
 
 /-- **`KSp₀(R) ≃ ℤ`** over a principal ideal domain, by the half-rank. -/
 noncomputable def kSpZeroEquivInt : KSp R 0 ≃ ℤ :=
-  (kGroupZeroEquiv (SymplecticModule.{u} R)).trans <|
-    (GrothendieckGroup.mulEquivMultiplicativeInt
-      (SymplecticModule.skeletonMulEquiv R)).toEquiv.trans Multiplicative.toAdd
+  kGroupZeroEquivInt (SymplecticModule.skeletonMulEquiv R)
 
 /-- The component of the vertex of a pair `(X, Y)` of symplectic modules corresponds to the
 difference of their half-ranks. -/
@@ -108,20 +106,14 @@ theorem kSpZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex
     (x : Loc (SymplecticModule.{u} R) (SymplecticModule.{u} R)) :
     kSpZeroEquivInt R (HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (vertex x))) =
       x.of.1.halfRank - x.of.2.halfRank := by
-  have h (X : SymplecticModule.{u} R) := GrothendieckGroup.mulEquivMultiplicativeInt_of
-    (SymplecticModule.skeletonMulEquiv R) (toSkeleton X)
-  simpa [kSpZeroEquivInt, kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex, locClass_def] using
-    congrArg Multiplicative.toAdd (congrArg₂ (· / ·) (h x.of.1) (h x.of.2))
+  rw [kSpZeroEquivInt, kGroupZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex,
+    SymplecticModule.skeletonMulEquiv_toSkeleton, SymplecticModule.skeletonMulEquiv_toSkeleton,
+    toAdd_ofAdd, toAdd_ofAdd]
 
 /-- The base point of `KSp(R)` corresponds to `0`. -/
 @[simp]
-theorem kSpZeroEquivInt_mk_const : kSpZeroEquivInt R ⟦GenLoop.const⟧ = 0 := by
-  -- As for `kGroupZeroEquiv_mk_const`, `Equiv.trans_apply` applies only after the base point is
-  -- written as `pi0EquivZerothHomotopy.symm` of its path component, which has type `KSp R 0`.
-  rw [← HomotopyGroup.pi0EquivZerothHomotopy.symm_apply_apply ⟦GenLoop.const⟧,
-    HomotopyGroup.pi0EquivZerothHomotopy_mk, GenLoop.const_apply,
-    kSpZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex]
-  simp
+theorem kSpZeroEquivInt_mk_const : kSpZeroEquivInt R ⟦GenLoop.const⟧ = 0 :=
+  kGroupZeroEquivInt_mk_const _
 
 /-- The integer `m - n` corresponds to the component of the vertex of the pair of standard
 symplectic modules of half-ranks `m` and `n`. -/
