@@ -241,7 +241,7 @@ theorem perronRoot_singleEdge (β : ℝ) : singleEdge.perronRoot β = 0 := by
 /-- For a graph-directed system on the cycle `0 → 1 → 0`, with the edge `0` from `0` to `1` and the
 edge `1` from `1` to `0`, the Perron root at the exponent `β` is `(r * t) ^ (β / 2)`, where `r` and
 `t` are the ratios of the two edges. An eigenvector is `(r ^ (β / 2), t ^ (β / 2))`. -/
-theorem perronRoot_eq_of_src_eq_of_tgt_eq {X : Type*} [MetricSpace X]
+theorem perronRoot_eq_ratio_mul_ratio_rpow_of_src_eq_of_tgt_eq {X : Type*} [MetricSpace X]
     {G : GraphIFS (Fin 2) (Fin 2) X} (hs : G.src = ![0, 1]) (ht : G.tgt = ![1, 0]) (β : ℝ) :
     G.perronRoot β = ((G.ratio 0 : ℝ) * G.ratio 1) ^ (β / 2) := by
   have hpos (e : Fin 2) : (0 : ℝ) < G.ratio e := NNReal.coe_pos.2 (G.ratio_pos e)
@@ -291,24 +291,24 @@ theorem twoCycle_tgt : twoCycle.tgt = ![1, 0] :=
   (rfl)
 
 /-- Every vertex of the cycle `0 → 1 → 0` is the source of exactly one edge. -/
-theorem bijective_twoCycle_src : Bijective twoCycle.src := by
+theorem twoCycle_src_bijective : Bijective twoCycle.src := by
   rw [twoCycle_src]
   decide
 
 /-- The Perron root of `TauCeti.Examples.twoCycle` at the exponent `β` is `(1/6) ^ (β / 2)`. -/
 theorem perronRoot_twoCycle (β : ℝ) : twoCycle.perronRoot β = (1 / 6 : ℝ) ^ (β / 2) := by
-  rw [perronRoot_eq_of_src_eq_of_tgt_eq twoCycle_src twoCycle_tgt]
+  rw [perronRoot_eq_ratio_mul_ratio_rpow_of_src_eq_of_tgt_eq twoCycle_src twoCycle_tgt]
   norm_num
 
 /-- The exponent of `TauCeti.Examples.twoCycle` is `0`. -/
 theorem perronRoot_twoCycle_eq_one_iff {β : ℝ} : twoCycle.perronRoot β = 1 ↔ β = 0 :=
-  GraphIFS.perronRoot_eq_one_iff_of_bijective_src bijective_twoCycle_src
+  GraphIFS.perronRoot_eq_one_iff_of_bijective_src twoCycle_src_bijective
 
 /-- The attractor of `TauCeti.Examples.twoCycle` is the pair of points `1/5`, `2/5`. -/
 theorem isAttractor_twoCycle_iff {K : Fin 2 → Set ℝ} :
     twoCycle.IsAttractor K ↔ K = fun v ↦ {![1 / 5, 2 / 5] v} := by
   have hK : twoCycle.IsAttractor fun v ↦ {![1 / 5, 2 / 5] v} := by
-    refine (GraphIFS.isAttractor_singleton_iff bijective_twoCycle_src.2).2 fun e ↦ ?_
+    refine (GraphIFS.isAttractor_singleton_iff twoCycle_src_bijective.2).2 fun e ↦ ?_
     fin_cases e <;> norm_num
   exact ⟨fun h ↦ h.unique hK, fun h ↦ h ▸ hK⟩
 
