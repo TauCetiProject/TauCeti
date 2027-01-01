@@ -49,6 +49,8 @@ whether or not `σ` fixes it:
   valuations gives `r ∣ r λ m`.
 * `LinearMap.HasNewtonSlopes.den_dvd_card_filter`: the denominator of a rational `q` divides the
   multiplicity of `q` as a Newton slope.
+* `LinearMap.HasNewtonSlopes.exists_natCast_eq_sum_max_neg`: the sum of the negative parts of the
+  Newton slopes is an integer.
 * `LinearMap.HasNewtonSlopes.isNewtonVector`: a decreasing tuple of Newton slopes is a
   `TauCeti.IsNewtonVector`.
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
@@ -401,6 +403,14 @@ theorem HasNewtonSlopes.den_dvd_card_filter [v.IsRankOneDiscrete] (hv : ∀ x, v
     q.den ∣ #{i | s i = q} :=
   Finset.univ.forall_exists_int_card_mul_eq_iff_forall_den_dvd.1
     (fun i _ ↦ hs.exists_int_card_mul_eq hv hπ i) q
+
+/-- **The sum of the negative parts of the Newton slopes is an integer.** Let `π` be a uniformizer
+of a rank-one discrete valuation which `σ` preserves. Then `∑ i, max (-s i) 0` is a natural number
+for Newton slopes `s i`, since each slope has a multiplicity divisible by its denominator. -/
+theorem HasNewtonSlopes.exists_natCast_eq_sum_max_neg [v.IsRankOneDiscrete]
+    (hv : ∀ x, v (σ x) = v x) (hπ : v.IsUniformizer π) {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) :
+    ∃ d : ℕ, (d : ℚ) = ∑ i, max (-s i) 0 :=
+  TauCeti.exists_natCast_eq_sum_max_neg (hs.exists_int_card_mul_eq hv hπ)
 
 /-- **Newton slopes form a Newton vector.** Let `π` be a uniformizer of a rank-one discrete
 valuation which `σ` preserves. Then a decreasing tuple of Newton slopes of `Φ` is a Newton
