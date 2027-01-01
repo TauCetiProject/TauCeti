@@ -96,7 +96,8 @@ private theorem integrableOn_mpullback_image_of_norm_le {W : Type*}
       ((hu.isImmersion.isImmersionAt _).contMDiffAt.mdifferentiableAt one_ne_zero) φ
     rw [heq.mpullback_eq, huA] at hGA
     have h := congrArg (fun α : V [⋀^Fin k]→L[ℝ] ℝ ↦ α b) hGA
-    exact (ContinuousAlternatingMap.compContinuousLinearMap_apply_basis _ b _).symm.trans h
+    exact ((ContinuousAlternatingMap.compContinuousLinearMap_apply_basis _ b _).trans
+      (smul_eq_mul _ _)).symm.trans h
   have hbound (y : V) (hy : y ∈ Q) :
       ‖|(fderiv ℝ (ψ ∘ A) y).det| • mpullback 𝓘(ℝ, V) I u φ ((ψ ∘ A) y) b‖ ≤ C := by
     rw [norm_smul, Real.norm_eq_abs, abs_abs, ← Real.norm_eq_abs, ← norm_mul, hval y hy]

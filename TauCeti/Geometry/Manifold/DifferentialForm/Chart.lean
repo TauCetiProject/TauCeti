@@ -299,7 +299,7 @@ theorem inChartAt_apply_basis_eq_det_mul [IsManifold I 1 M] (φ : RoughForm I M 
       (fderivWithin ℝ (extChartAt I x ∘ (extChartAt I x₀).symm) (range I) z).toLinearMap.det *
         φ.inChartAt x (extChartAt I x ((extChartAt I x₀).symm z)) b := by
   rw [φ.inChartAt_eq_compContinuousLinearMap hz hx,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply_basis]
+    ContinuousAlternatingMap.compContinuousLinearMap_apply_basis, smul_eq_mul]
 
 section Prod
 

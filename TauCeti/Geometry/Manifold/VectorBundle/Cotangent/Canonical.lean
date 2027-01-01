@@ -123,7 +123,7 @@ theorem trivializationAt_apply_snd_basis_eq_det_mul {x₀ x₁ x : M}
   rw [FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
     FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd, hsymm]
   simpa only [ContinuousAlternatingMap.compContinuousLinearMap_apply, ContinuousLinearMap.coe_comp,
-    Function.comp_assoc] using
+    Function.comp_assoc, smul_eq_mul] using
     (ω.compContinuousLinearMap (e₀.symmL 𝕜 x)).compContinuousLinearMap_apply_basis b
       (tangentCoordChange I x₁ x₀ x)
 

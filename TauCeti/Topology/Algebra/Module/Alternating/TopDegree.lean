@@ -136,11 +136,14 @@ theorem compContinuousLinearMap_apply_basis_map [Finite ι] {G : Type*} [AddComm
     ((C.symm : F →ₗ[R] E) ∘ₗ (A : E →ₗ[R] F))) b)
   simpa [Function.comp_def, Module.Basis.coe_map] using h
 
-/-- Pullback of a top-degree scalar coefficient multiplies by the determinant. -/
-theorem compContinuousLinearMap_apply_basis [TopologicalSpace R] [Finite ι] (ω : E [⋀^ι]→L[R] R)
+/-- Pullback by a continuous linear endomorphism scales the value of a top-degree continuous
+alternating map on a basis by the determinant. Unlike
+`ContinuousAlternatingMap.compContinuousLinearMap_eq_det_smul`, this does not need scalar
+multiplication on the codomain to be continuous. -/
+theorem compContinuousLinearMap_apply_basis [Finite ι] (ω : E [⋀^ι]→L[R] F)
     (b : Module.Basis ι R E) (A : E →L[R] E) :
-    (ω.compContinuousLinearMap A) b = A.toLinearMap.det * ω b := by
-  simpa [smul_eq_mul, Module.Basis.coe_map, Function.comp_def] using
+    (ω.compContinuousLinearMap A) b = A.toLinearMap.det • ω b := by
+  simpa [Module.Basis.coe_map, Function.comp_def] using
     compContinuousLinearMap_apply_basis_map ω b A (LinearEquiv.refl R E)
 
 /-- A top-degree continuous alternating map vanishes on a basis exactly when it is zero. -/

@@ -94,7 +94,7 @@ theorem Manifold.OrientationLift.sign_mul_abs_det_mul_inChartAt_eq
   change _ * _ * |L.toLinearEquiv.toLinearMap.det| * _ = _
   rw [l.signBasis_mul_signAt_mul_abs_det_eq b α hx L.toLinearEquiv hB]
   have h := congrArg (fun ω : E [⋀^Fin k]→L[ℝ] ℝ ↦ ω b) heval
-  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply_basis] at h
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply_basis, smul_eq_mul] at h
   exact h
 
 omit [IsManifold I 1 M] in
