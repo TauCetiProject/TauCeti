@@ -38,23 +38,6 @@ section Galois
 
 variable {n : ℕ} (Γ : Subgroup (Perm (Fin n)))
 
-private theorem galoisImage_congr {K L : Type*} [Field K] [Field L] [Algebra ℚ K] [Algebra ℚ L]
-    (e : K ≃ₐ[ℚ] L) :
-    (∃ i : (K →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
-      (permutationRepresentation (G := Gal(AlgebraicClosure ℚ/ℚ)) i).range = Γ) ↔
-    ∃ i : (L →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
-      (permutationRepresentation (G := Gal(AlgebraicClosure ℚ/ℚ)) i).range = Γ := by
-  let f := e.arrowCongr (AlgEquiv.refl : AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ)
-  refine (f.equivCongr (Equiv.refl (Fin n))).exists_congr' fun i ↦ ?_
-  rw [permutationRepresentation_eq_of_map_smul _ (ρ := i.permutationRepresentation
-    (G := Gal(AlgebraicClosure ℚ/ℚ)))]
-  intro σ φ
-  simp only [permutationRepresentation_apply, equivCongr_symm, equivCongr_apply_apply,
-    symm_symm, refl_symm, refl_apply, symm_apply_apply]
-  apply congrArg i
-  ext x
-  simp [f, AlgEquiv.arrowCongr]
-
 /-- The classes for which some numbering of the embeddings identifies the absolute
 Galois image with `Γ`. The numbering is existential, so conjugate subgroups give the
 same restriction, even in degrees without a table of labels. -/
@@ -62,7 +45,8 @@ def withGaloisGroup : Set (FiniteExtensionClass ℚ) :=
   {c | c.lift (fun K _ _ _ ↦
     ∃ i : (K →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
       (permutationRepresentation (G := Gal(AlgebraicClosure ℚ/ℚ)) i).range = Γ)
-    fun _ _ _ _ _ _ _ _ e ↦ propext (galoisImage_congr Γ e)}
+    fun _ _ _ _ _ _ _ _ e ↦ propext (exists_range_permutationRepresentation_eq_iff
+      (e.arrowCongr AlgEquiv.refl) e.arrowCongr_refl_smul Γ)}
 
 /-- Test the Galois restriction on the embeddings of any representative. -/
 @[simp]
@@ -73,7 +57,8 @@ theorem mk_mem_withGaloisGroup_iff (K : Type*) [Field K] [NumberField K] :
   obtain ⟨L, _, _, _, hL⟩ := FiniteExtensionClass.exists_mk (FiniteExtensionClass.mk ℚ K)
   obtain ⟨e⟩ := (FiniteExtensionClass.mk_eq_mk_iff K L).mp hL
   rw [hL, withGaloisGroup, Set.mem_ofPred_eq, FiniteExtensionClass.lift_mk]
-  exact galoisImage_congr Γ e.symm
+  exact exists_range_permutationRepresentation_eq_iff (e.symm.arrowCongr AlgEquiv.refl)
+    e.symm.arrowCongr_refl_smul Γ
 
 /-- Renumbering the embeddings absorbs conjugation in the symmetric group. -/
 @[simp]
@@ -143,7 +128,7 @@ theorem mk_mem_withGaloisGroup_iff_roots (pb : PowerBasis ℚ K) :
   have : Fact ((p.map (algebraMap ℚ E)).Splits) := ⟨IsAlgClosed.splits _⟩
   simp only [mk_mem_withGaloisGroup_iff, range_permutationRepresentation]
   rw [← Gal.map_range_galActionHom p E p.SplittingField,
-    ← Equiv.exists_map_permCongrHom_eq_iff, ← pb.map_range_toPermHom_liftEquiv E,
+    ← Equiv.exists_map_permCongrHom_eq_iff, ← pb.map_range_toPermHom_liftEquivRootSet E,
     ← Equiv.exists_map_permCongrHom_eq_iff]
 
 /-- A reference subgroup selects precisely the fields whose primitive polynomial
@@ -162,10 +147,8 @@ theorem mk_mem_withGaloisGroup_referenceSubgroup_iff (j : TransitiveGroupIndex n
   · intro h
     let i := Fintype.equivFinOfCardEq
       ((card_rootSet_eq_natDegree h.separable (SplittingField.splits _)).trans h.natDegree_eq)
-    obtain ⟨τ, hτ⟩ := (h.transitiveGroupLabel i).exists_map_permCongrHom_eq
-    refine ⟨i.trans τ, ?_⟩
-    simpa only [Subgroup.map_map, MulEquiv.toMonoidHom_eq_coe, ← MulEquiv.toMonoidHom_trans,
-      Equiv.permCongrHom_trans] using hτ
+    exact (Equiv.exists_map_permCongrHom_eq_iff i _ _).mpr
+      (h.transitiveGroupLabel i).exists_map_permCongrHom_eq
 
 end Galois
 

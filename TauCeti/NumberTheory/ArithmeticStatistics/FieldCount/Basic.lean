@@ -40,7 +40,7 @@ variable (n : ℕ) (S : Set (FiniteExtensionClass ℚ)) (a b X : ℝ)
 def discrClasses : Set (FiniteExtensionClass ℚ) :=
   {c ∈ S | c.finrank = n ∧ (c.discr : ℝ) ∈ Ioo a b}
 
-@[simp]
+@[simp, grind =]
 theorem mem_discrClasses {c : FiniteExtensionClass ℚ} :
     c ∈ discrClasses n S a b ↔ c ∈ S ∧ c.finrank = n ∧ a < c.discr ∧ c.discr < b :=
   Iff.rfl
@@ -113,23 +113,28 @@ theorem countDiscr_union_of_disjoint {S T : Set (FiniteExtensionClass ℚ)} (h :
   simp only [countDiscr_eq_ncard]
   rw [discrClasses_union, ncard_union_eq hd (finite_discrClasses ..) (finite_discrClasses ..)]
 
+/-- Partition a sum of arbitrary class weights by the number of complex places. -/
+theorem sum_discrClasses_eq_sum_nrComplexPlaces {M : Type*} [AddCommMonoid M]
+    (w : FiniteExtensionClass ℚ → M) :
+    ∑ c ∈ (finite_discrClasses n S a b).toFinset, w c =
+      ∑ r ∈ Finset.range (n / 2 + 1),
+        ∑ c ∈ (finite_discrClasses n (S ∩ {c | c.nrComplexPlaces = r}) a b).toFinset, w c := by
+  have h : ∀ c ∈ (finite_discrClasses n S a b).toFinset,
+      c.nrComplexPlaces ∈ Finset.range (n / 2 + 1) := by
+    intro c hc
+    have hn := ((finite_discrClasses n S a b).mem_toFinset.mp hc).2.1
+    simpa [hn] using c.nrComplexPlaces_le
+  rw [← Finset.sum_fiberwise_of_maps_to h]
+  refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr ?_ fun _ _ ↦ rfl
+  ext c
+  simp [and_assoc, and_left_comm, and_comm]
+
 /-- Partition the field count by the number of complex places. -/
 theorem countDiscr_eq_sum_nrComplexPlaces :
     countDiscr n S a b = ∑ r ∈ Finset.range (n / 2 + 1),
       countDiscr n (S ∩ {c | c.nrComplexPlaces = r}) a b := by
-  have h := ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton
-    FiniteExtensionClass.nrComplexPlaces (discrClasses n S a b)
-    (Finset.range (n / 2 + 1)).finite_toSet
-    (fun _ _ ↦ (finite_discrClasses n S a b).inter_of_left _)
-  rw [inter_eq_left.mpr (by
-    intro c hc
-    simpa [hc.2.1] using c.nrComplexPlaces_le), Finset.finite_toSet_toFinset] at h
-  rw [countDiscr_eq_ncard, h]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [countDiscr_eq_ncard]
-  congr 1
-  ext c
-  simp [and_assoc, and_left_comm, and_comm]
+  simpa only [countDiscr_eq_ncard, ncard_eq_toFinset_card _ (finite_discrClasses ..),
+    Finset.card_eq_sum_ones] using sum_discrClasses_eq_sum_nrComplexPlaces n S a b (fun _ ↦ 1)
 
 /-- A symmetric interval gives the strict count ordered by absolute discriminant. -/
 theorem countDiscr_eq_countLT :
@@ -265,16 +270,8 @@ theorem autCountDiscr_union_of_disjoint {S T : Set (FiniteExtensionClass ℚ)} (
 theorem autCountDiscr_eq_sum_nrComplexPlaces :
     autCountDiscr n S a b = ∑ r ∈ Finset.range (n / 2 + 1),
       autCountDiscr n (S ∩ {c | c.nrComplexPlaces = r}) a b := by
-  have h : ∀ c ∈ (finite_discrClasses n S a b).toFinset,
-      c.nrComplexPlaces ∈ Finset.range (n / 2 + 1) := by
-    intro c hc
-    have hn := ((finite_discrClasses n S a b).mem_toFinset.mp hc).2.1
-    simpa [hn] using c.nrComplexPlaces_le
-  unfold autCountDiscr
-  rw [← Finset.sum_fiberwise_of_maps_to h]
-  refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr ?_ fun _ _ ↦ rfl
-  ext c
-  simp [and_assoc, and_left_comm, and_comm]
+  simp only [autCountDiscr_eq_sum]
+  exact sum_discrClasses_eq_sum_nrComplexPlaces n S a b (fun c ↦ (c.natCardAut : ℚ)⁻¹)
 
 /-- Even signatures give the positive part of the weighted count. -/
 theorem autCountDiscr_pos_eq_autCountDiscr_even :

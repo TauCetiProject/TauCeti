@@ -183,17 +183,16 @@ noncomputable def isoFamily : ArithmeticFamily (FiniteExtensionClass ℚ) where
           exact ⟨⟨M, inferInstance⟩, hc, rfl⟩⟩
 
 /-- The class height forgets just the sign of the discriminant. -/
+@[simp]
 theorem height_isoFamily (c : FiniteExtensionClass ℚ) :
     isoFamily.height c = |(c.discr : ℝ)| := (rfl)
 
 /-- The height of the class of a number field `L` is `|Disc(L)|`. -/
-@[simp]
 theorem height_isoFamily_mk (L : Type*) [Field L] [NumberField L] :
     isoFamily.height (FiniteExtensionClass.mk ℚ L) = |(discr L : ℝ)| := by
   rw [height_isoFamily, FiniteExtensionClass.discr_mk]
 
 /-- The height of the class of an embedded field is the height of the field. -/
-@[simp]
 theorem height_isoFamily_toFiniteExtensionClass (K : Embedded A) :
     isoFamily.height K.toFiniteExtensionClass = (embeddedFamily A).height K :=
   height_isoFamily_mk K.val

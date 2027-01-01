@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.PolynomialGaloisGroup
 public import TauCeti.RingTheory.Polynomial.Factors
+public import TauCeti.RingTheory.PowerBasis
 public import TauCeti.Algebra.GroupAction.AlgHom
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.GroupAction.PermutationRepresentation
@@ -155,21 +156,18 @@ open Equiv MulAction in
 /-- Evaluating algebra maps on a power basis generator identifies the permutation image
 of the automorphisms of a normal splitting extension with the Galois image on the roots
 of the generator's minimal polynomial. -/
-theorem _root_.PowerBasis.map_range_toPermHom_liftEquiv {K : Type*} [Ring K] [Algebra F K]
+theorem _root_.PowerBasis.map_range_toPermHom_liftEquivRootSet {K : Type*} [Ring K] [Algebra F K]
     (pb : PowerBasis F K) (E : Type*) [Field E] [Algebra F E] [Normal F E]
     [Fact (((minpoly F pb.gen).map (algebraMap F E)).Splits)] :
-    let f : (K →ₐ[F] E) ≃ (minpoly F pb.gen).rootSet E := pb.liftEquiv.trans
-      (Equiv.subtypeEquivRight fun _ ↦ (minpoly.monic pb.isIntegral_gen).mem_rootSet.symm)
-    (toPermHom Gal(E/F) _).range.map f.permCongrHom.toMonoidHom =
+    (toPermHom Gal(E/F) (K →ₐ[F] E)).range.map (pb.liftEquivRootSet E).permCongrHom.toMonoidHom =
       (Gal.galActionHom (minpoly F pb.gen) E).range := by
-  intro f
   let q := minpoly F pb.gen
-  have hcomp : permutationRepresentation (G := Gal(E/F)) f =
+  have hcomp : permutationRepresentation (G := Gal(E/F)) (pb.liftEquivRootSet E) =
       (Gal.galActionHom q E).comp (Gal.restrict q E) := by
-    refine f.permutationRepresentation_eq_of_map_smul fun σ φ ↦ ?_
+    refine permutationRepresentation_eq_of_map_smul _ fun σ φ ↦ ?_
     apply Subtype.ext
     rw [MonoidHom.comp_apply, Gal.galActionHom_restrict]
-    simp [f, AlgEquiv.smul_algHom_apply]
+    simp
   rw [← range_permutationRepresentation, hcomp, MonoidHom.range_comp_of_surjective _ _
     (Gal.restrict_surjective q E)]
 
