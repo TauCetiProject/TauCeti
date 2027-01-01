@@ -61,7 +61,8 @@ def generalLinear : AutomorphicData K (GeneralLinear.coordinateHopfAlgebra K n) 
   embedding := .id K n
   integralModel := .generalLinear K n ∅
   compactSubgroup w := (w.maxCompact (Fin n)).comap
-    (infiniteLocalPointsGLEquiv K n w : InfiniteLocalPoints K _ w →* GL (Fin n) w.Completion)
+    (infiniteLocalPointsGLContinuousMulEquiv K n w :
+      InfiniteLocalPoints K _ w →* GL (Fin n) w.Completion)
   maximal_isCompact_compactSubgroup _ :=
     (Subgroup.maximal_isCompact_comap_iff _).2 InfinitePlace.maximal_isCompact_maxCompact
 
@@ -82,7 +83,7 @@ exactly when its matrix lies in the standard maximal compact subgroup. -/
 theorem mem_compactSubgroup_generalLinear {w : InfinitePlace K}
     {g : InfiniteLocalPoints K (GeneralLinear.coordinateHopfAlgebra K n) w} :
     g ∈ (generalLinear K n).compactSubgroup w ↔
-      infiniteLocalPointsGLEquiv K n w g ∈ w.maxCompact (Fin n) :=
+      infiniteLocalPointsGLContinuousMulEquiv K n w g ∈ w.maxCompact (Fin n) :=
   (Iff.rfl)
 
 /-- A family of points of `GLₙ` at the infinite places lies in `K_∞` for the standard data exactly
@@ -91,7 +92,7 @@ when the matrix at each place lies in the standard maximal compact subgroup: `O(
 theorem mem_compactSubgroupAtInfinity_generalLinear
     {g : ∀ w, InfiniteLocalPoints K (GeneralLinear.coordinateHopfAlgebra K n) w} :
     g ∈ (generalLinear K n).compactSubgroupAtInfinity ↔
-      ∀ w, infiniteLocalPointsGLEquiv K n w (g w) ∈ w.maxCompact (Fin n) := by
+      ∀ w, infiniteLocalPointsGLContinuousMulEquiv K n w (g w) ∈ w.maxCompact (Fin n) := by
   simp
 
 /-- The height of the standard data at an adelic point of `GLₙ` is the height of its matrix. -/
@@ -111,7 +112,7 @@ theorem height_generalLinear_eq_of_forall_apply_eq
     {g : (∀ w, InfiniteLocalPoints K (GeneralLinear.coordinateHopfAlgebra K n) w) ×
       FiniteAdelicPoints (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n)}
     {y : GL (Fin n) (AdeleRing (𝓞 K) K)}
-    (h₁ : ∀ w i j, (y i j).1 w = infiniteLocalPointsGLEquiv K n w (g.1 w) i j)
+    (h₁ : ∀ w i j, (y i j).1 w = infiniteLocalPointsGLContinuousMulEquiv K n w (g.1 w) i j)
     (h₂ : ∀ i j, (y i j).2 = GeneralLinear.pointsMulEquiv n g.2 i j) :
     (generalLinear K n).height g = y.dualAugmentedHeight := by
   let x : AdelicPoints (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n) :=
@@ -120,10 +121,11 @@ theorem height_generalLinear_eq_of_forall_apply_eq
   have hxy (i j : Fin n) := (congrArg (fun z : GL (Fin n) (AdeleRing (𝓞 K) K) ↦ z i j) hx).symm
   suffices H : infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K _ x = g by
     rw [← H, height_generalLinear, hx]
-  refine Prod.ext (funext fun w ↦ (infiniteLocalPointsGLEquiv K n w).injective ?_)
+  refine Prod.ext (funext fun w ↦ (infiniteLocalPointsGLContinuousMulEquiv K n w).injective ?_)
     ((GeneralLinear.pointsMulEquiv n).injective ?_) <;> ext i j
   · rw [← h₁, hxy]
-    simp only [infinitePlacesFiniteContinuousMulEquiv_apply_fst, infiniteLocalPointsGLEquiv_apply,
+    simp only [infinitePlacesFiniteContinuousMulEquiv_apply_fst,
+      infiniteLocalPointsGLContinuousMulEquiv_apply,
       GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointToGeneralLinear_apply,
       infinitePlaceProjection_apply_apply]
   · rw [← h₂, hxy]
@@ -144,8 +146,8 @@ subgroup of `GLₙ(ℝ)`. -/
 theorem mem_compactSubgroupAtInfinity_generalLinear_rat_iff
     {g : ∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w} :
     g ∈ (generalLinear ℚ n).compactSubgroupAtInfinity ↔
-      ratInfinitePlacesGLEquiv n g ∈ unitarySubgroup (GL (Fin n) ℝ) := by
-  rw [mem_compactSubgroupAtInfinity_generalLinear, ratInfinitePlacesGLEquiv_apply,
+      ratInfinitePlacesGLContinuousMulEquiv n g ∈ unitarySubgroup (GL (Fin n) ℝ) := by
+  rw [mem_compactSubgroupAtInfinity_generalLinear, ratInfinitePlacesGLContinuousMulEquiv_apply,
     ← InfinitePlace.mem_maxCompact_iff_of_isReal]
   exact Unique.forall_iff
 
@@ -159,18 +161,19 @@ theorem height_generalLinear_eq_of_ratEquiv
     {g : (∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w) ×
       FiniteAdelicPoints (𝓞 ℚ) ℚ (coordinateHopfAlgebra ℚ n)} {x : GL (Fin n) (AdeleRing R ℚ)}
     (h : ∀ i j, AdeleRing.ratEquiv (x i j) =
-      (ratInfinitePlacesGLEquiv n g.1 i j, finiteAdelicPointsGLEquiv R ℚ (𝓞 ℚ) n g.2 i j)) :
+      (ratInfinitePlacesGLContinuousMulEquiv n g.1 i j,
+        finiteAdelicPointsGLContinuousMulEquiv R ℚ (𝓞 ℚ) n g.2 i j)) :
     (generalLinear ℚ n).height g =
       (GeneralLinearGroup.map (adeleExtension R ℚ (𝓞 ℚ) ℚ) x).dualAugmentedHeight := by
   refine height_generalLinear_eq_of_forall_apply_eq (Unique.forall_iff.2 ?_) ?_ <;>
     intro i j <;> rw [GeneralLinearGroup.map_apply]
   · have hij := congrArg Prod.fst (h i j)
     rw [AdeleRing.ratEquiv_fst, ← AdeleRing.ratRealComponent_adeleExtension (B := 𝓞 ℚ),
-      AdeleRing.ratRealComponent_apply, ratInfinitePlacesGLEquiv_apply,
+      AdeleRing.ratRealComponent_apply, ratInfinitePlacesGLContinuousMulEquiv_apply,
       GeneralLinearGroup.map_apply] at hij
     exact (extensionEmbeddingOfIsReal Rat.isReal_infinitePlace).injective hij
   · have hij := congrArg Prod.snd (h i j)
-    rw [AdeleRing.ratEquiv_snd, finiteAdelicPointsGLEquiv_apply_apply] at hij
+    rw [AdeleRing.ratEquiv_snd, finiteAdelicPointsGLContinuousMulEquiv_apply_apply] at hij
     rw [adeleExtension_snd, hij, finiteAdeleExtension_finiteAdeleExtensionEquiv_symm]
 
 end Rat

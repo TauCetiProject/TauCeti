@@ -140,11 +140,9 @@ private theorem IsAutomorphicForm.comapEquiv (hf : IsAutomorphicForm Γ K height
     (hh : ∀ x, height (e x.1, ψ x.2) = height' x) :
     IsAutomorphicForm Γ' K' height' (comapEquiv I I' e ψ f) := by
   have hd : Function.Surjective (((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism
-      I' I).toMonoidHom.groupLieAlgebraMap I' I) := by
-    have h : ((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism I' I).toMonoidHom =
-        (e : P →* G) := MonoidHom.ext fun _ ↦ by simp
-    rw [h, ← funext (e.groupLieAlgebraLieEquiv_apply (I := I') (I' := I))]
-    exact (e.groupLieAlgebraLieEquiv I' I).surjective
+      I' I).toMonoidHom.groupLieAlgebraMap I' I) := fun y ↦
+    have ⟨x, hx⟩ := (e.groupLieAlgebraLieEquiv I' I).surjective y
+    ⟨x, (DFunLike.congr_fun e.toLinearMap_groupLieAlgebraLieEquiv x).symm.trans hx⟩
   have h₀' x : 0 ≤ height' x := hh x ▸ h₀ _
   rw [comapEquiv_eq_comap]
   exact hf.comap _ _ hd (by simpa using hΓ) (by simpa using hK) h₀'

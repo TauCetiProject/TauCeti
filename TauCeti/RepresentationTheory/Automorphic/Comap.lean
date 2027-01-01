@@ -244,15 +244,8 @@ are identified by the differential of `e`. -/
 theorem comapEquiv_lie (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P) (f : adelicSmoothFunctions I G D) :
     comapEquiv I I' e ψ ⁅(e.groupLieAlgebraLieEquiv I' I).baseChange ℂ X, f⁆ =
       ⁅X, comapEquiv I I' e ψ f⁆ := by
-  have h : ((e.groupLieAlgebraLieEquiv I' I : GroupLieAlgebra I' P ≃ₗ⁅ℝ⁆ GroupLieAlgebra I G) :
-      GroupLieAlgebra I' P →ₗ[ℝ] GroupLieAlgebra I G) =
-      (((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism
-        I' I).toMonoidHom.groupLieAlgebraMap I' I).toLinearMap := by
-    have he : ((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism I' I).toMonoidHom =
-        (e : P →* G) := MonoidHom.ext fun _ ↦ by simp
-    rw [he]
-    exact LinearMap.ext e.groupLieAlgebraLieEquiv_apply
-  rw [comapEquiv_eq_comap, comapEquiv_eq_comap, LieEquiv.baseChange_apply, h, comap_lie]
+  rw [comapEquiv_eq_comap, comapEquiv_eq_comap, LieEquiv.baseChange_apply,
+    e.toLinearMap_groupLieAlgebraLieEquiv, comap_lie]
 
 end Equivalence
 

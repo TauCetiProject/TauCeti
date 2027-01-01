@@ -21,10 +21,10 @@ includes this change of the ring of integers. The diagonal rational points becom
 
 ## Main definitions
 
-* `TauCeti.AdelicPoints.infiniteLocalPointsGLEquiv`: the points of `GLₙ` at an infinite place as
-  matrices.
-* `TauCeti.AdelicPoints.finiteAdelicPointsGLEquiv`: the finite adelic points of `GLₙ` as matrices,
-  with the finite adeles formed for another ring of integers.
+* `TauCeti.AdelicPoints.infiniteLocalPointsGLContinuousMulEquiv`: the points of `GLₙ` at an
+  infinite place as matrices.
+* `TauCeti.AdelicPoints.finiteAdelicPointsGLContinuousMulEquiv`: the finite adelic points of `GLₙ`
+  as matrices, with the finite adeles formed for another ring of integers.
 
 ## Main results
 
@@ -49,7 +49,7 @@ section Infinite
 variable (K : Type*) [Field K] (n : ℕ) (w : InfinitePlace K)
 
 /-- **The points of `GLₙ` at an infinite place as matrices** over the completion. -/
-def infiniteLocalPointsGLEquiv :
+def infiniteLocalPointsGLContinuousMulEquiv :
     InfiniteLocalPoints K (coordinateHopfAlgebra K n) w ≃ₜ* GL (Fin n) w.Completion :=
   pointsContinuousMulEquiv n
 
@@ -57,23 +57,25 @@ variable {K n w}
 
 /-- The matrix of a point at an infinite place is its matrix of coordinates. -/
 @[simp]
-theorem infiniteLocalPointsGLEquiv_apply
+theorem infiniteLocalPointsGLContinuousMulEquiv_apply
     (g : InfiniteLocalPoints K (coordinateHopfAlgebra K n) w) :
-    infiniteLocalPointsGLEquiv K n w g = pointsMulEquiv n g :=
+    infiniteLocalPointsGLContinuousMulEquiv K n w g = pointsMulEquiv n g :=
   pointsContinuousMulEquiv_apply n g
 
 /-- The point at an infinite place with a given matrix is the point with these coordinates. -/
 @[simp]
-theorem infiniteLocalPointsGLEquiv_symm_apply (M : GL (Fin n) w.Completion) :
-    (infiniteLocalPointsGLEquiv K n w).symm M = (pointsMulEquiv n).symm M :=
+theorem infiniteLocalPointsGLContinuousMulEquiv_symm_apply (M : GL (Fin n) w.Completion) :
+    (infiniteLocalPointsGLContinuousMulEquiv K n w).symm M = (pointsMulEquiv n).symm M :=
   pointsContinuousMulEquiv_symm_apply n M
 
 /-- The matrix at an infinite place of a rational point is the rational matrix. -/
-theorem infiniteLocalPointsGLEquiv_mapValue
+theorem infiniteLocalPointsGLContinuousMulEquiv_mapValue
     (g : WithConv (coordinateHopfAlgebra K n →ₐ[K] K)) :
-    infiniteLocalPointsGLEquiv K n w (AlgHom.mapValue (Algebra.ofId K w.Completion) g) =
+    infiniteLocalPointsGLContinuousMulEquiv K n w
+        (AlgHom.mapValue (Algebra.ofId K w.Completion) g) =
       GeneralLinearGroup.map (algebraMap K w.Completion) (pointsMulEquiv n g) := by
-  rw [infiniteLocalPointsGLEquiv_apply, pointsMulEquiv_mapValue, Algebra.toRingHom_ofId]
+  rw [infiniteLocalPointsGLContinuousMulEquiv_apply, pointsMulEquiv_mapValue,
+    Algebra.toRingHom_ofId]
 
 end Infinite
 
@@ -86,7 +88,7 @@ variable (R K B : Type*) [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
 /-- **The finite adelic points of `GLₙ` as matrices**, for an integral extension `B / R` of
 Dedekind domains with the same fraction field `K`: the points in the finite adeles for `B` are the
 invertible matrices over the finite adeles for `R`. -/
-def finiteAdelicPointsGLEquiv :
+def finiteAdelicPointsGLContinuousMulEquiv :
     FiniteAdelicPoints B K (coordinateHopfAlgebra K n) ≃ₜ* GL (Fin n) (FiniteAdeleRing R K) :=
   (finiteAdelicPointsExtensionContinuousMulEquiv R K (coordinateHopfAlgebra K n) B).symm.trans
     (pointsContinuousMulEquiv n)
@@ -96,32 +98,32 @@ variable {R K B n}
 /-- The matrix of a finite adelic point over the finite adeles for `R` has as entries those of its
 matrix of coordinates, brought back from the finite adeles for `B`. -/
 @[simp]
-theorem finiteAdelicPointsGLEquiv_apply_apply
+theorem finiteAdelicPointsGLContinuousMulEquiv_apply_apply
     (g : FiniteAdelicPoints B K (coordinateHopfAlgebra K n)) (i j : Fin n) :
-    finiteAdelicPointsGLEquiv R K B n g i j =
+    finiteAdelicPointsGLContinuousMulEquiv R K B n g i j =
       (finiteAdeleExtensionEquiv R K B).symm (pointsMulEquiv n g i j) := by
-  simp only [finiteAdelicPointsGLEquiv, ContinuousMulEquiv.trans_apply,
+  simp only [finiteAdelicPointsGLContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
     pointsContinuousMulEquiv_apply, pointsMulEquiv_apply, pointToGeneralLinear_apply,
     finiteAdelicPointsExtensionContinuousMulEquiv_symm_apply_apply]
 
 /-- The finite adelic point with a given matrix over the finite adeles for `R` is the point whose
 coordinates are the images of the entries in the finite adeles for `B`. -/
 @[simp]
-theorem finiteAdelicPointsGLEquiv_symm_apply (M : GL (Fin n) (FiniteAdeleRing R K)) :
-    (finiteAdelicPointsGLEquiv R K B n).symm M =
+theorem finiteAdelicPointsGLContinuousMulEquiv_symm_apply (M : GL (Fin n) (FiniteAdeleRing R K)) :
+    (finiteAdelicPointsGLContinuousMulEquiv R K B n).symm M =
       (pointsMulEquiv n).symm (GeneralLinearGroup.map (finiteAdeleExtension R K B K) M) := by
   rw [ContinuousMulEquiv.symm_apply_eq]
   ext i j
-  simp only [finiteAdelicPointsGLEquiv_apply_apply, MulEquiv.apply_symm_apply,
+  simp only [finiteAdelicPointsGLContinuousMulEquiv_apply_apply, MulEquiv.apply_symm_apply,
     GeneralLinearGroup.map_apply, finiteAdeleExtensionEquiv_symm_finiteAdeleExtension]
 
 /-- The matrix of a rational point is the rational matrix. -/
 @[simp]
-theorem finiteAdelicPointsGLEquiv_finiteDiagonal
+theorem finiteAdelicPointsGLContinuousMulEquiv_finiteDiagonal
     (g : WithConv (coordinateHopfAlgebra K n →ₐ[K] K)) :
-    finiteAdelicPointsGLEquiv R K B n (finiteDiagonal B K _ g) =
+    finiteAdelicPointsGLContinuousMulEquiv R K B n (finiteDiagonal B K _ g) =
       GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) (pointsMulEquiv n g) := by
-  rw [finiteAdelicPointsGLEquiv, ContinuousMulEquiv.trans_apply,
+  rw [finiteAdelicPointsGLContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
     finiteAdelicPointsExtensionContinuousMulEquiv_symm_finiteDiagonal,
     pointsContinuousMulEquiv_apply, pointsMulEquiv_finiteDiagonal]
 
@@ -133,13 +135,14 @@ theorem mem_rationalSubgroupOfInfinitePlacesFinite_generalLinear_iff
     g ∈ rationalSubgroupOfInfinitePlacesFinite B K (coordinateHopfAlgebra K n) ↔
       ∃ γ : GL (Fin n) K, (∀ w : InfinitePlace K,
           GeneralLinearGroup.map (algebraMap K w.Completion) γ =
-            infiniteLocalPointsGLEquiv K n w (g.1 w)) ∧
+            infiniteLocalPointsGLContinuousMulEquiv K n w (g.1 w)) ∧
         GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ =
-          finiteAdelicPointsGLEquiv R K B n g.2 := by
+          finiteAdelicPointsGLContinuousMulEquiv R K B n g.2 := by
   rw [mem_rationalSubgroupOfInfinitePlacesFinite_iff,
     (pointsMulEquiv (R := K) (A := K) n).surjective.exists]
   refine exists_congr fun x ↦ and_congr (forall_congr' fun w ↦ ?_) ?_
-  · rw [← infiniteLocalPointsGLEquiv_mapValue, EmbeddingLike.apply_eq_iff_eq]
-  · rw [← finiteAdelicPointsGLEquiv_finiteDiagonal (R := R) (B := B), EmbeddingLike.apply_eq_iff_eq]
+  · rw [← infiniteLocalPointsGLContinuousMulEquiv_mapValue, EmbeddingLike.apply_eq_iff_eq]
+  · rw [← finiteAdelicPointsGLContinuousMulEquiv_finiteDiagonal (R := R) (B := B),
+      EmbeddingLike.apply_eq_iff_eq]
 
 end TauCeti.AdelicPoints

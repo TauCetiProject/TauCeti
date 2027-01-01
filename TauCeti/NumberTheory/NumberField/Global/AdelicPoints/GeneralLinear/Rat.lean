@@ -21,7 +21,8 @@ integral, for example `ℤ`.
 
 ## Main definitions
 
-* `TauCeti.AdelicPoints.ratInfinitePlacesGLEquiv`: the isomorphism `∏_{w ∣ ∞} GLₙ(ℚ_w) ≃ GLₙ(ℝ)`.
+* `TauCeti.AdelicPoints.ratInfinitePlacesGLContinuousMulEquiv`: the isomorphism
+  `∏_{w ∣ ∞} GLₙ(ℚ_w) ≃ GLₙ(ℝ)`.
 
 ## Main results
 
@@ -47,7 +48,7 @@ variable (n : ℕ)
 
 /-- **The points of `GLₙ` at the infinite place of `ℚ` are the real matrices.** The product over the
 infinite places has one factor, and the completion there is `ℝ`. -/
-def ratInfinitePlacesGLEquiv :
+def ratInfinitePlacesGLContinuousMulEquiv :
     (∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w) ≃ₜ* GL (Fin n) ℝ :=
   -- the unique factor
   let e₁ : (∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w) ≃ₜ*
@@ -63,26 +64,26 @@ def ratInfinitePlacesGLEquiv :
       continuous_invFun := GeneralLinearGroup.continuous_mapEquiv
         (ringEquivRealOfIsReal Rat.isReal_infinitePlace).symm
         (isometryEquivRealOfIsReal Rat.isReal_infinitePlace).symm.continuous }
-  (e₁.trans (infiniteLocalPointsGLEquiv ℚ n Rat.infinitePlace)).trans e₂
+  (e₁.trans (infiniteLocalPointsGLContinuousMulEquiv ℚ n Rat.infinitePlace)).trans e₂
 
 variable {n}
 
 /-- The real matrix of a family of points at the infinite places is the matrix at the infinite
 place, read in `ℝ`. -/
 @[simp]
-theorem ratInfinitePlacesGLEquiv_apply
+theorem ratInfinitePlacesGLContinuousMulEquiv_apply
     (g : ∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w) :
-    ratInfinitePlacesGLEquiv n g =
+    ratInfinitePlacesGLContinuousMulEquiv n g =
       GeneralLinearGroup.map (extensionEmbeddingOfIsReal Rat.isReal_infinitePlace)
-        (infiniteLocalPointsGLEquiv ℚ n Rat.infinitePlace (g Rat.infinitePlace)) :=
+        (infiniteLocalPointsGLContinuousMulEquiv ℚ n Rat.infinitePlace (g Rat.infinitePlace)) :=
   Units.ext <| Matrix.ext fun _ _ ↦ ringEquivRealOfIsReal_apply _ _
 
 /-- The point at the infinite place with a given real matrix is the point whose matrix has the
 corresponding entries in the completion. -/
 @[simp]
-theorem ratInfinitePlacesGLEquiv_symm_apply (M : GL (Fin n) ℝ) :
-    (ratInfinitePlacesGLEquiv n).symm M Rat.infinitePlace =
-      (infiniteLocalPointsGLEquiv ℚ n Rat.infinitePlace).symm
+theorem ratInfinitePlacesGLContinuousMulEquiv_symm_apply (M : GL (Fin n) ℝ) :
+    (ratInfinitePlacesGLContinuousMulEquiv n).symm M Rat.infinitePlace =
+      (infiniteLocalPointsGLContinuousMulEquiv ℚ n Rat.infinitePlace).symm
         (GeneralLinearGroup.map
           (ringEquivRealOfIsReal Rat.isReal_infinitePlace).symm.toRingHom M) :=
   (rfl)
@@ -97,16 +98,16 @@ theorem mem_rationalSubgroupOfInfinitePlacesFinite_generalLinear_rat_iff
       FiniteAdelicPoints (𝓞 ℚ) ℚ (coordinateHopfAlgebra ℚ n)} :
     g ∈ rationalSubgroupOfInfinitePlacesFinite (𝓞 ℚ) ℚ (coordinateHopfAlgebra ℚ n) ↔
       ∃ γ : GL (Fin n) ℚ, GeneralLinearGroup.map (algebraMap ℚ ℝ) γ =
-          ratInfinitePlacesGLEquiv n g.1 ∧
+          ratInfinitePlacesGLContinuousMulEquiv n g.1 ∧
         GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing R ℚ)) γ =
-          finiteAdelicPointsGLEquiv R ℚ (𝓞 ℚ) n g.2 := by
+          finiteAdelicPointsGLContinuousMulEquiv R ℚ (𝓞 ℚ) n g.2 := by
   rw [mem_rationalSubgroupOfInfinitePlacesFinite_generalLinear_iff (R := R)]
   have hforall {p : InfinitePlace ℚ → Prop} : (∀ w, p w) ↔ p Rat.infinitePlace := Unique.forall_iff
   refine exists_congr fun γ ↦ and_congr_left' (hforall.trans ?_)
   have hinj : Function.Injective (GeneralLinearGroup.map (n := Fin n)
       (extensionEmbeddingOfIsReal Rat.isReal_infinitePlace)) :=
     GeneralLinearGroup.map_injective (RingHom.injective _)
-  rw [ratInfinitePlacesGLEquiv_apply, ← hinj.eq_iff, ← MonoidHom.comp_apply,
+  rw [ratInfinitePlacesGLContinuousMulEquiv_apply, ← hinj.eq_iff, ← MonoidHom.comp_apply,
     ← GeneralLinearGroup.map_comp, Subsingleton.elim (algebraMap ℚ ℝ)
       ((extensionEmbeddingOfIsReal Rat.isReal_infinitePlace).comp
         (algebraMap ℚ Rat.infinitePlace.Completion))]

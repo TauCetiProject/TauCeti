@@ -100,15 +100,16 @@ matrices. -/
 def smoothFunctionsEquiv :
     smoothFunctions ≃ₐ[ℂ] AdelicPoints.smoothFunctions ℚ (coordinateHopfAlgebra ℚ 2) :=
   adelicSmoothFunctions.comapEquiv 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)
-    (infinitePointsModel ℚ (coordinateHopfAlgebra ℚ 2)) (ratInfinitePlacesGLEquiv 2)
-    (finiteAdelicPointsGLEquiv ℤ ℚ (𝓞 ℚ) 2)
+    (infinitePointsModel ℚ (coordinateHopfAlgebra ℚ 2)) (ratInfinitePlacesGLContinuousMulEquiv 2)
+    (finiteAdelicPointsGLContinuousMulEquiv ℤ ℚ (𝓞 ℚ) 2)
 
 @[simp]
 theorem smoothFunctionsEquiv_apply (Φ : smoothFunctions)
     (g : (∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ 2) w) ×
       FiniteAdelicPoints (𝓞 ℚ) ℚ (coordinateHopfAlgebra ℚ 2)) :
     (smoothFunctionsEquiv Φ).val g =
-      Φ.val (ratInfinitePlacesGLEquiv 2 g.1, finiteAdelicPointsGLEquiv ℤ ℚ (𝓞 ℚ) 2 g.2) :=
+      Φ.val (ratInfinitePlacesGLContinuousMulEquiv 2 g.1,
+        finiteAdelicPointsGLContinuousMulEquiv ℤ ℚ (𝓞 ℚ) 2 g.2) :=
   adelicSmoothFunctions.comapEquiv_apply _ _ _ _
 
 /-- The inverse of `smoothFunctionsEquiv` reads a pair of matrices as points of `GL₂`. -/
@@ -117,8 +118,8 @@ theorem smoothFunctionsEquiv_symm_apply
     (Ψ : AdelicPoints.smoothFunctions ℚ (coordinateHopfAlgebra ℚ 2))
     (p : GL (Fin 2) ℝ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     (smoothFunctionsEquiv.symm Ψ).val p =
-      Ψ.val ((ratInfinitePlacesGLEquiv 2).symm p.1,
-        (finiteAdelicPointsGLEquiv ℤ ℚ (𝓞 ℚ) 2).symm p.2) :=
+      Ψ.val ((ratInfinitePlacesGLContinuousMulEquiv 2).symm p.1,
+        (finiteAdelicPointsGLContinuousMulEquiv ℤ ℚ (𝓞 ℚ) 2).symm p.2) :=
   adelicSmoothFunctions.comapEquiv_symm_apply _ _ _ _
 
 /-- Reading points as matrices intertwines right translations. -/
@@ -126,7 +127,8 @@ theorem smoothFunctionsEquiv_rightTranslate
     (g : (∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ 2) w) ×
       FiniteAdelicPoints (𝓞 ℚ) ℚ (coordinateHopfAlgebra ℚ 2)) (Φ : smoothFunctions) :
     smoothFunctionsEquiv (adelicSmoothFunctions.rightTranslate 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) _ _
-        (ratInfinitePlacesGLEquiv 2 g.1, finiteAdelicPointsGLEquiv ℤ ℚ (𝓞 ℚ) 2 g.2) Φ) =
+        (ratInfinitePlacesGLContinuousMulEquiv 2 g.1,
+          finiteAdelicPointsGLContinuousMulEquiv ℤ ℚ (𝓞 ℚ) 2 g.2) Φ) =
       adelicSmoothFunctions.rightTranslate (infinitePointsModel ℚ (coordinateHopfAlgebra ℚ 2)) _ _ g
         (smoothFunctionsEquiv Φ) :=
   adelicSmoothFunctions.comapEquiv_rightTranslate _ _ g Φ
@@ -135,17 +137,18 @@ theorem smoothFunctionsEquiv_rightTranslate
 theorem smoothFunctionsEquiv_finiteRightTranslate
     (t : FiniteAdelicPoints (𝓞 ℚ) ℚ (coordinateHopfAlgebra ℚ 2)) (Φ : smoothFunctions) :
     smoothFunctionsEquiv (adelicSmoothFunctions.finiteRightTranslate
-        𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) _ _ (finiteAdelicPointsGLEquiv ℤ ℚ (𝓞 ℚ) 2 t) Φ) =
+        𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) _ _
+        (finiteAdelicPointsGLContinuousMulEquiv ℤ ℚ (𝓞 ℚ) 2 t) Φ) =
       adelicSmoothFunctions.finiteRightTranslate
         (infinitePointsModel ℚ (coordinateHopfAlgebra ℚ 2)) _ _ t (smoothFunctionsEquiv Φ) :=
   adelicSmoothFunctions.comapEquiv_finiteRightTranslate _ _ t Φ
 
 /-- Reading points as matrices intertwines the actions of the complexified Lie algebras, which are
-identified by the differential of `ratInfinitePlacesGLEquiv 2`. -/
+identified by the differential of `ratInfinitePlacesGLContinuousMulEquiv 2`. -/
 theorem smoothFunctionsEquiv_lie
     (X : ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel ℚ (coordinateHopfAlgebra ℚ 2))
       (∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ 2) w)) (Φ : smoothFunctions) :
-    smoothFunctionsEquiv ⁅((ratInfinitePlacesGLEquiv 2).groupLieAlgebraLieEquiv
+    smoothFunctionsEquiv ⁅((ratInfinitePlacesGLContinuousMulEquiv 2).groupLieAlgebraLieEquiv
         (infinitePointsModel ℚ (coordinateHopfAlgebra ℚ 2))
         𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)).baseChange ℂ X, Φ⁆ = ⁅X, smoothFunctionsEquiv Φ⁆ :=
   adelicSmoothFunctions.comapEquiv_lie _ _ X Φ
