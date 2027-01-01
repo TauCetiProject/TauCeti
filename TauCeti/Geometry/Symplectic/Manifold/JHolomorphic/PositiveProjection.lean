@@ -516,8 +516,9 @@ theorem IsPseudoholomorphicAt.isOrientationPreservingAt_comp [IsManifold 𝓘(�
     (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (p ∘ u) s : ℂ →L[ℝ] ℂ).toLinearMap).symm
   exact congrArg im (congrArg₂ (fun a b : ℂ ↦ conj a * b) h1.symm h2.symm)
 
-/-- **The projections of all nonvertical pseudoholomorphic curves through a point have the same
-Beltrami norm there**, the projected Beltrami norm of `J`. -/
+/-- **Nonvertical pseudoholomorphic curves have a common projected Beltrami norm.** Where `J`
+projects positively, the projections of all nonvertical pseudoholomorphic curves through a point
+have the same Beltrami norm there, the projected Beltrami norm of `J`. -/
 theorem IsPseudoholomorphicAt.beltramiNorm_comp_eq
     (hu : IsPseudoholomorphicAt (ofComplexManifold ℂ C) J u s)
     (hp : MDifferentiableAt I' 𝓘(ℝ, ℂ) p (u s)) (hpos : J.ProjectsPositivelyAt p (u s))
@@ -533,9 +534,9 @@ theorem IsPseudoholomorphicAt.beltramiNorm_comp_eq
     (congrArg₂ (fun a b : ℂ ↦ ‖a + I * b‖ / ‖a - I * b‖) h1 h2).trans
       (hpos.projectedBeltramiNorm_eq hv).symm
 
-/-- **Dilatation of projected pseudoholomorphic curves.** Where the projected Beltrami norm is at
-most `k < 1`, the projection of a pseudoholomorphic curve has pointwise dilatation at most
-`(1 + k) / (1 - k)`. -/
+/-- **Dilatation of projected pseudoholomorphic curves.** Where `J` projects positively and the
+projected Beltrami norm is at most `k < 1`, the projection of a pseudoholomorphic curve has
+pointwise dilatation at most `(1 + k) / (1 - k)`. -/
 theorem IsPseudoholomorphicAt.pointwiseDilatation_comp_le
     (hu : IsPseudoholomorphicAt (ofComplexManifold ℂ C) J u s)
     (hp : MDifferentiableAt I' 𝓘(ℝ, ℂ) p (u s)) (hpos : J.ProjectsPositivelyAt p (u s))
