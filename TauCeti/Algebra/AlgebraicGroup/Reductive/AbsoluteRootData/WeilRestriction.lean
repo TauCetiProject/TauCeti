@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 public import TauCeti.LinearAlgebra.RootSystem.Pi.Induced
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # The absolute root datum of a Weil restriction
@@ -66,13 +67,6 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L
   (s : U.LeftTransversal)
   [Fintype (Field.absoluteGaloisGroup K ⧸ U)] [DecidableEq (Field.absoluteGaloisGroup K ⧸ U)]
 
-omit [Algebra K L] [FiniteDimensional K L] [Fintype (Field.absoluteGaloisGroup K ⧸ U)] in
-/-- The characters of a weight concentrated at one coset are concentrated at this coset. -/
-private theorem piCongrRight_characterEquiv_single (t : Field.absoluteGaloisGroup K ⧸ U) (x : X) :
-    LinearEquiv.piCongrRight (fun _ ↦ D.characterEquiv) (Pi.single t x) =
-      Pi.single t (D.characterEquiv x) :=
-  funext fun t' ↦ Pi.apply_single (fun _ ↦ D.characterEquiv) (fun _ ↦ map_zero _) t x t'
-
 /-- The roots of the orthogonal sum are the absolute roots of `Res_{L/K} T`. -/
 private theorem image_range_root_pi [Algebra.IsSeparable K L] :
     (LinearEquiv.piCongrRight fun _ ↦ D.characterEquiv).trans
@@ -84,7 +78,7 @@ private theorem image_range_root_pi [Algebra.IsSeparable K L] :
   obtain ⟨x, rfl⟩ := (D.torus.weilRestrictionCharacterEquiv σ hU s).surjective χ
   refine Iff.trans ?_ (HopfIdeal.weilRestrictionCharacterEquiv_mem_absoluteRoots_iff
     σ hU D.isTorus s).symm
-  simp [D.mem_absoluteRoots_iff, D.piCongrRight_characterEquiv_single]
+  simp [D.mem_absoluteRoots_iff]
 
 /-- The reflections of the orthogonal sum are induced by the absolute Weyl group of
 `Res_{L/K} T`. -/
@@ -171,6 +165,7 @@ theorem characterEquiv_weilRestriction_apply (x : Field.absoluteGaloisGroup K �
   (rfl)
 
 /-- **The Galois action on the root datum of the torus of `Res_{L/K} G` is the induced action.** -/
+@[simp]
 theorem torusGaloisAction_weilRestriction :
     (D.weilRestriction σ hU s).torusGaloisAction = RootPairing.inducedAction
       (D.torusGaloisAction.comp
@@ -186,6 +181,7 @@ theorem torusGaloisAction_weilRestriction :
     characterEquiv_torusGaloisAction_smul, MonoidHom.coe_ofClass]
 
 /-- **The Galois action on the based root datum of `Res_{L/K} G` is the induced action.** -/
+@[simp]
 theorem galoisAction_weilRestriction :
     (D.weilRestriction σ hU s).galoisAction = RootPairing.inducedAction
       (D.galoisAction.comp

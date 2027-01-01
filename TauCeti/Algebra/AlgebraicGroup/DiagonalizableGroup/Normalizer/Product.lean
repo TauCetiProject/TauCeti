@@ -27,8 +27,10 @@ extension of the base ring, such as Weil restrictions.
 
 ## Main results
 
-* `TauCeti.CommHopfAlgCat.mem_weylGroup_of_forall_factor`: elements of the Weyl groups of the
-  factors give an element of the Weyl group of the product.
+* `TauCeti.CommHopfAlgCat.mem_weylGroup_of_forall_factor`: an automorphism of `X` that is
+  compatible through every `q i` with an element of the Weyl group of `D(Y i)` in `G i` lies in the
+  Weyl group of `D(X)` in `G`. For a product of maximal tori this gives the products of the elements
+  of the Weyl groups of the factors.
 
 ## References
 
@@ -51,7 +53,10 @@ variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {ι : Type
   {π : G →ₐc[R] MonoidAlgebra R X} {ρ : ∀ i, H i →ₐc[R] MonoidAlgebra R (Y i)}
   {q : ∀ i, Y i →* X}
 
-/-- **The Weyl group of a product contains the products of the Weyl groups of the factors.** -/
+/-- **Elements of the Weyl group of a product from elements for the factors.** Let `w` be an
+automorphism of `X` that is compatible, through every `q i : Y i →* X`, with an element `v i` of the
+Weyl group of `D(Y i)` in `G i`. Then `w` lies in the Weyl group of `D(X)` in the product `G` of the
+`G i`. -/
 theorem mem_weylGroup_of_forall_factor (hπ : Function.Surjective π)
     (hρ : ∀ i, Function.Surjective (ρ i))
     (h : ∀ i, π.comp (p i).hom = (MonoidAlgebra.mapDomainBialgHom R (q i)).comp (ρ i))
@@ -67,8 +72,7 @@ theorem mem_weylGroup_of_forall_factor (hπ : Function.Surjective π)
       rw [IsIso.comp_inv_eq]
       exact (_root_.CommHopfAlgCat.includeFactor_iteratedTensorProductDesc R H p i).symm
     rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, hd]
-    exact (_root_.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain
-      R (.of R R) H _ i).symm.trans (congrFun (MulEquiv.apply_symm_apply _ n) i)
+    exact _root_.CommHopfAlgCat.mapDomain_iteratedTensorProductPointsMulEquiv_symm R (.of R R) H n i
   refine ⟨g, _root_.CommHopfAlgCat.algHom_ext_of_surjective_iteratedTensorProductDesc
     (ConcreteCategory.bijective_of_isIso d).2 fun i ↦ ?_⟩
   have h' : π.toAlgHom.comp (p i).hom.toAlgHom =
@@ -80,8 +84,18 @@ theorem mem_weylGroup_of_forall_factor (hπ : Function.Surjective π)
           (MonoidAlgebra.domCongr R R (v i)).toAlgHom := by
     ext y
     simp [hw]
-  rw [AlgHom.comp_assoc, ← BialgHom.comp_pointConjugationAlgHom_mapDomain, map_inv, hg,
-    ← AlgHom.comp_assoc, h', AlgHom.comp_assoc, hn, ← AlgHom.comp_assoc, ← hwq, AlgHom.comp_assoc,
-    AlgHom.comp_assoc, h']
+  let m := (MonoidAlgebra.mapDomainBialgHom R (q i)).toAlgHom
+  calc (π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹)).comp (p i).hom.toAlgHom
+    _ = (π.toAlgHom.comp (p i).hom.toAlgHom).comp (HopfAlgebra.pointConjugationAlgHom (n i)⁻¹) := by
+      rw [AlgHom.comp_assoc, ← BialgHom.comp_pointConjugationAlgHom_mapDomain, map_inv, hg,
+        AlgHom.comp_assoc]
+    _ = m.comp ((ρ i).toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom (n i)⁻¹)) := by
+      rw [h', AlgHom.comp_assoc]
+    _ = (m.comp (MonoidAlgebra.domCongr R R (v i)).toAlgHom).comp (ρ i).toAlgHom := by
+      rw [hn, AlgHom.comp_assoc]
+    _ = (MonoidAlgebra.domCongr R R w).toAlgHom.comp (m.comp (ρ i).toAlgHom) := by
+      rw [← hwq, AlgHom.comp_assoc]
+    _ = ((MonoidAlgebra.domCongr R R w).toAlgHom.comp π.toAlgHom).comp (p i).hom.toAlgHom := by
+      rw [← h', AlgHom.comp_assoc]
 
 end TauCeti.CommHopfAlgCat

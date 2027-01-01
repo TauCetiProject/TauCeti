@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
 
@@ -22,6 +23,11 @@ and identifies the quotient by this ideal with the coordinate Hopf algebra of `R
 * `CommHopfAlgCat.quotientWeilRestrictionIso`: the quotient by this ideal is the Weil
   restriction of the quotient.
 
+## Main results
+
+* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_weilRestriction`: the ideal of `Res_{B/K} T` after an
+  extension of `K`.
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §2.i.
@@ -31,7 +37,7 @@ public section
 
 open CategoryTheory
 
-universe u v w
+universe u v w x
 
 namespace TauCeti
 
@@ -62,6 +68,21 @@ theorem HopfIdeal.mem_weilRestriction {H : _root_.CommHopfAlgCat.{v} B} {I : Hop
     {x : Algebra.WeilRestriction K B H} : x ∈ I.weilRestriction K ↔
       Algebra.WeilRestriction.mapBialgHom K B (CommHopfAlgCat.mkQuotient H I).hom x = 0 := by
   rw [weilRestriction, HopfIdeal.mem_kerOfSurjective]
+
+/-- Over a commutative `K`-algebra `Ω`, the ideal of `Res_{B/K} T` is the kernel of the restriction
+of functions from `Res_{B/K} G` to `Res_{B/K} T`. -/
+theorem CommHopfAlgCat.baseChangeHopfIdeal_weilRestriction {H : _root_.CommHopfAlgCat.{v} B}
+    (I : HopfIdeal B H) (Ω : Type x) [CommRing Ω] [Algebra K Ω] :
+    baseChangeHopfIdeal (K := Ω) (H := .of K (Algebra.WeilRestriction K B H))
+        (I.weilRestriction K) =
+      .kerOfSurjective (baseChangeMap (K := Ω) (_root_.CommHopfAlgCat.ofHom
+        (Algebra.WeilRestriction.mapBialgHom K B (CommHopfAlgCat.mkQuotient H I).hom))).hom
+        (baseChangeMap_surjective _ (Algebra.WeilRestriction.mapBialgHom_surjective
+          (CommHopfAlgCat.mkQuotient_surjective H I))) := by
+  rw [HopfIdeal.weilRestriction_eq_kerOfSurjective K I, baseChangeHopfIdeal_kerOfSurjective]
+  ext x
+  rw [HopfIdeal.mem_kerOfSurjective, hom_baseChangeMap]
+  exact HopfIdeal.mem_kerOfSurjective _ _
 
 end TauCeti
 

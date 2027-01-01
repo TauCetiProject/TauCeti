@@ -43,9 +43,10 @@ in terms of `PiTensorProduct`, is `TauCeti.Algebra.WeilRestriction.baseChangeSpl
 
 * `TauCeti.CommHopfAlgCat.conjugateProjection_naturality`: the projections to the conjugates are
   natural in the group.
-* `TauCeti.CommHopfAlgCat.conjugateProjection_injective`: their coordinate maps are injective.
-* `TauCeti.CommHopfAlgCat.isIso_iteratedTensorProductDesc_conjugateProjection`: together they are an
-  isomorphism.
+* `TauCeti.CommHopfAlgCat.conjugateProjection_injective`: over a splitting field their coordinate
+  maps are injective.
+* `TauCeti.CommHopfAlgCat.isIso_iteratedTensorProductDesc_conjugateProjection`: over a splitting field
+  they are together an isomorphism.
 * `TauCeti.CommHopfAlgCat.includeFactor_comp_baseChangeWeilRestrictionIso_inv`: the components of
   the splitting are the projections to the conjugates.
 * `TauCeti.CommHopfAlgCat.baseChangeWeilRestrictionIso_inv_includeFactor_conjugateInclude`: the
@@ -228,8 +229,9 @@ section Splitting
 
 variable [Field Ω] [Algebra K Ω] [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] B)]
 
-/-- The coordinate map of the projection to a conjugate is injective. In fact the projection has a
-section, `Algebra.WeilRestriction.factorInclusion`. -/
+/-- If `Ω` is a field that splits `B` over `K`, then the coordinate map of the projection to a
+conjugate is injective. In fact the projection has a section,
+`Algebra.WeilRestriction.factorInclusion`. -/
 theorem conjugateProjection_injective (τ : B →ₐ[K] Ω) :
     Function.Injective (conjugateProjection K B Ω H τ).hom := by
   let _ := (τ : B →+* Ω).toAlgebra

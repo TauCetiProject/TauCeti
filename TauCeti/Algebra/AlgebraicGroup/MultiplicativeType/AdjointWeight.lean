@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+import TauCeti.Algebra.Bialgebra.GroupLike.Lift
 
 /-!
 # Adjoint weights and Weyl groups over a splitting field, with their Galois action
@@ -137,14 +138,9 @@ theorem characterRestriction_comp {k' : Type u} [Field k'] [Algebra k' K] {H' A'
     (f'.characterRestriction hK').comp p =
       (MonoidAlgebra.mapDomainBialgHom K r.mapGroupLike).comp (f.characterRestriction hK) := by
   refine BialgHom.ext fun x ↦ (characterRestriction_eq_iff f' hK').mpr ?_
-  have hr : (MonoidAlgebra.liftGroupLikeBialgHom (R := K) (A := K ⊗[k'] A')).comp
-      (MonoidAlgebra.mapDomainBialgHom K r.mapGroupLike) =
-        r.comp MonoidAlgebra.liftGroupLikeBialgHom := by
-    ext χ
-    simp
   refine (DFunLike.congr_fun h x).trans ?_
   rw [BialgHom.comp_apply, ← liftGroupLikeBialgHom_characterRestriction f hK]
-  exact (DFunLike.congr_fun hr _).symm
+  exact DFunLike.congr_fun r.comp_liftGroupLikeBialgHom _
 
 section Tower
 
