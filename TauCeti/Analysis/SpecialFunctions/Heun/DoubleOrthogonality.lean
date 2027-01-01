@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Heun.Orthogonality
 public import TauCeti.Analysis.SpecialFunctions.Heun.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -119,21 +120,16 @@ theorem heunPoly_double_orthogonal (ha : 1 < a) (hγ : 0 < γ) (hδ : 0 < δ) (h
     intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_zero_one ha₀₁ hγ hδ
   have hρ₁ : IntervalIntegrable ρ volume 1 a :=
     intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_one_a ha₀ hδ hε
-  have hdet := integral_integral_sub_mul_mul (hint hρ₀ hw) (hint hρ₁ hw)
+  have hdet := IntervalIntegrable.integral_integral_apply_sub_apply_mul_mul
+    (hint hρ₀ hw) ((hint hρ₀ hw).continuousOn_mul RCLike.continuous_ofReal.continuousOn)
+    (hint hρ₁ hw) ((hint hρ₁ hw).continuousOn_mul RCLike.continuous_ofReal.continuousOn)
   simp_rw [RCLike.ofReal_eq_complex_ofReal] at hdet
   simp_rw [show ∀ s t : ℝ, (((t - s) * ρ s * ρ t : ℝ) : ℂ) * (w₁ s * w₁ t * w₂ s * w₂ t) =
     ((t : ℂ) - s) * ((ρ s : ℂ) * (w₁ s * w₂ s)) * ((ρ t : ℂ) * (w₁ t * w₂ t)) from
     fun _ _ ↦ by push_cast; ring, hdet]
   simp_rw [← mul_assoc]
   -- `(I₀, I₁)`, `(J₀, J₁)` are orthogonal to `(c, -d) ≠ 0`, so `I₀ J₁ - I₁ J₀ = 0`.
-  rw [← Matrix.det_fin_two_of]
-  refine Matrix.exists_mulVec_eq_zero_iff.1 ⟨![q₁ - q₂, -(-(n₁ : ℂ) * (γ + δ + ε + n₁ - 1) -
-    -(n₂ : ℂ) * (γ + δ + ε + n₂ - 1))], fun h0 ↦ ?_, ?_⟩
-  · exact (sub_ne_zero_or_neg_mul_sub_neg_mul_ne_zero hγ hδ hε hne).elim
-      (· (congrFun h0 0)) (· (neg_eq_zero.1 (congrFun h0 1)))
-  · refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;>
-      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    · linear_combination hI
-    · linear_combination hJ
+  exact sub_eq_zero.2 (mul_eq_mul_of_common_ratio
+    (sub_ne_zero_or_neg_mul_sub_neg_mul_ne_zero hγ hδ hε hne) hI hJ)
 
 end TauCeti
