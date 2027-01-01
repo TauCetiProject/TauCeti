@@ -91,6 +91,8 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
   dimension.
 * `LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis`: an antitone list of eigenvalues on a basis
   of eigenvectors, orthonormal or not, is the sorted eigenvalue list.
+* `LinearMap.IsSymmetric.eigenvalues_add_smul_id`: adding a real multiple of the identity
+  shifts every ordered eigenvalue by that scalar.
 * `LinearMap.IsSymmetric.eigenvalues_neg`: the ordered eigenvalues of `-T` are the negated
   eigenvalues of `T` in reverse order.
 * `LinearMap.IsPositive.det_nonneg`: a positive operator on a finite-dimensional space has
@@ -313,6 +315,13 @@ theorem re_inner_apply_eigenvectorBasis (hT : T.IsSymmetric) (hn : Module.finran
     (j : Fin n) :
     RCLike.re ⟪T (hT.eigenvectorBasis hn j), hT.eigenvectorBasis hn j⟫_𝕜 = hT.eigenvalues hn j := by
   rw [hT.inner_apply_eigenvectorBasis hn j, RCLike.ofReal_re]
+
+/-- The vectors of the ordered eigenbasis are left eigenmodes: `⟪bⱼ, T y⟫ = λⱼ ⟪bⱼ, y⟫`. -/
+theorem inner_eigenvectorBasis_apply (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n)
+    (j : Fin n) (y : E) :
+    ⟪hT.eigenvectorBasis hn j, T y⟫_𝕜 =
+      hT.eigenvalues hn j * ⟪hT.eigenvectorBasis hn j, y⟫_𝕜 := by
+  rw [← hT, hT.apply_eigenvectorBasis, inner_smul_left, RCLike.conj_ofReal]
 
 /-! ### Finite-dimensional eigenvector spans -/
 
@@ -615,7 +624,15 @@ theorem eigenvalues_eq_of_eigenbasis
   simp only [RCLike.ofReal_inj] at h₁ h₂
   rw [h₁, h₂, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
-/-! ### Eigenvalues of the negation -/
+/-! ### Eigenvalues of scalar shifts and negation -/
+
+/-- Adding a real multiple of the identity translates the ordered eigenvalue list. -/
+theorem eigenvalues_add_smul_id (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n) (t : ℝ) :
+    (hT.add (IsSymmetric.id.smul (RCLike.conj_ofReal t))).eigenvalues hn =
+      hT.eigenvalues hn + fun _ ↦ t := by
+  refine eigenvalues_eq_of_eigenbasis _ hn (hT.eigenvectorBasis hn).toBasis
+    ((hT.eigenvalues_antitone hn).add_const t) fun i ↦ ?_
+  simp [hT.apply_eigenvectorBasis, add_smul]
 
 /-- The decreasingly ordered eigenvalues of `-T` are the negatives of those of `T` in reverse
 order: the `i`-th largest eigenvalue of `-T` is minus the `i`-th smallest eigenvalue of `T`. -/

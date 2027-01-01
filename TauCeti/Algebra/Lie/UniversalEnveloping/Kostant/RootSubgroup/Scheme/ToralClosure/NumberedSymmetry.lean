@@ -561,51 +561,6 @@ private theorem mapMulEquivOfPresentation_comp_numberedSymmetryIso (A : Type) [C
     (kostantToralCoordinateNumberedSymmetryIso e h ρ M hM hnil b wt σ θ hθM hθe hσ
       torusPerm hwt).hom q
 
-/-- Including a scheme-valued point of the toral closure into `GLₙ` precomposes its algebra point
-with the quotient coordinate map. -/
-private theorem mapMulEquivOfPresentation_comp_toralGroupSchemeι (A : Type) [CommRing A]
-    (q : WithConv (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra ℤ n)
-      (kostantToralDefiningIdeal e h ρ M hM hnil b wt) →ₐ[ℤ] A)) :
-    CommHopfAlgCat.mapMulEquivOfPresentation _ A
-        (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt) q ≫
-        (kostantToralGroupSchemeι e h ρ M hM hnil b wt).hom.hom =
-      GeneralLinear.groupSchemePointMulEquiv n A
-        ((CommHopfAlgCat.Hom.mapPointsFunctor
-          (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra ℤ n)
-            (kostantToralDefiningIdeal e h ρ M hM hnil b wt))).app (CommAlgCat.of ℤ A) q) := by
-  rw [kostantToralGroupSchemeι_def, CommHopfAlgCat.quotientSpecι_def]
-  exact CommHopfAlgCat.pointMulEquivOfPresentation_mapDomain (R := ℤ) A
-    (GeneralLinear.groupScheme_def ℤ n)
-    (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt)
-    (GeneralLinear.groupSchemePointMulEquiv n A)
-    (CommHopfAlgCat.mapMulEquivOfPresentation _ A
-      (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt))
-    (GeneralLinear.groupSchemePointMulEquiv_apply_left n A)
-    (CommHopfAlgCat.mapMulEquivOfPresentation_apply_left _ A
-      (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt)
-      (kostantToralGroupScheme_X_left e h ρ M hM hnil b wt))
-    (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra ℤ n)
-      (kostantToralDefiningIdeal e h ρ M hM hnil b wt)) q
-
-/-- The matrix of an included scheme-valued point of the toral closure is the matrix of its algebra
-point, read in the ambient coordinate Hopf algebra. -/
-private theorem schemePointsMulEquiv_mapMulEquivOfPresentation_comp_toralGroupSchemeι
-    (A : Type) [CommRing A]
-    (q : WithConv (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra ℤ n)
-      (kostantToralDefiningIdeal e h ρ M hM hnil b wt) →ₐ[ℤ] A)) :
-    GeneralLinear.schemePointsMulEquiv n A
-        (CommHopfAlgCat.mapMulEquivOfPresentation _ A
-            (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt) q ≫
-          (kostantToralGroupSchemeι e h ρ M hM hnil b wt).hom.hom) =
-      GeneralLinear.pointsMulEquiv n
-        ((CommHopfAlgCat.Hom.mapPointsFunctor
-          (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra ℤ n)
-            (kostantToralDefiningIdeal e h ρ M hM hnil b wt))).app (CommAlgCat.of ℤ A) q) := by
-  rw [mapMulEquivOfPresentation_comp_toralGroupSchemeι]
-  -- The quotient point carries the coercion of a `GrpCat` element, which `rw` will not identify
-  -- with the plain convolution point the general-linear comparison is stated for.
-  exact GeneralLinear.schemePointsMulEquiv_groupSchemePointMulEquiv (R := ℤ) n A _
-
 /-- **On every algebra-valued point of the toral closure, the numbered-symmetry automorphism of the
 group scheme is conjugation by the numbered-symmetry matrix.** This identifies the automorphism
 `kostantToralNumberedSymmetryIso` of the carrier with the matrix conjugation that
@@ -629,9 +584,9 @@ theorem schemePointsMulEquiv_kostantToralNumberedSymmetryIso (A : Type) [CommRin
     e h ρ M hM hnil b wt σ θ hθM hθe hσ torusPerm hwt A q
   have hsymι := congrArg
     (fun f => f ≫ (kostantToralGroupSchemeι e h ρ M hM hnil b wt).hom.hom) hsym
-  have hincl := schemePointsMulEquiv_mapMulEquivOfPresentation_comp_toralGroupSchemeι
+  have hincl := schemePointsMulEquiv_mapMulEquivOfPresentation_comp_kostantToralGroupSchemeι
     e h ρ M hM hnil b wt A q
-  have hinclSym := schemePointsMulEquiv_mapMulEquivOfPresentation_comp_toralGroupSchemeι
+  have hinclSym := schemePointsMulEquiv_mapMulEquivOfPresentation_comp_kostantToralGroupSchemeι
     e h ρ M hM hnil b wt A
     ((CommHopfAlgCat.Hom.mapPointsFunctor
       (kostantToralCoordinateNumberedSymmetryIso e h ρ M hM hnil b wt σ θ hθM hθe hσ

@@ -30,8 +30,11 @@ pair whose subcomplex is empty is Mathlib's `SSetPair.isIso_chainComplexπ`.
 The singular simplicial set of an empty space has no simplices
 (`TopCat.hasDimensionLT_toSSet_of_isEmpty`), so its singular chain modules vanish and are flat,
 yielding degreewise flatness of `C(X; M)` whenever `M` is flat on nonempty `X`
-(`TopCat.flat_singularChainComplex_X`). Likewise the singular simplicial set of the subspace of a
-pair whose subspace is empty has no simplices (`TopPair.hasDimensionLT_toSSetPair_left_of_isEmpty`).
+(`TopCat.flat_singularChainComplex_X`). For the same reason the chains of any subcomplex of it
+include into singular chains by a quasi-isomorphism
+(`TauCeti.quasiIso_chainComplexMap_ι_of_isEmpty`). Likewise the singular simplicial set of the
+subspace of a pair whose subspace is empty has no simplices
+(`TopPair.hasDimensionLT_toSSetPair_left_of_isEmpty`).
 By Mathlib's `SSetPair.isIso_chainComplexπ` the quotient map `TopPair.singularHomologyπ` from
 ambient to relative singular homology of such a pair is therefore an isomorphism, found by instance
 resolution and named `TopPair.singularHomologyIsoOfIsEmpty`. Hence a map of pairs with empty
@@ -67,6 +70,17 @@ theorem TopCat.flat_singularChainComplex_X {k : Type u} [CommRing k]
       ModuleCat.subsingleton_of_isZero
         ((HomologicalComplex.eval _ _ q).map_isZero ((TopCat.toSSet.obj X).isZero_chainComplex M))
     exact Module.Flat.of_free
+
+/-- Over an empty space, the chains of every subcomplex of the singular simplicial set include into
+singular chains by a quasi-isomorphism: both complexes vanish. -/
+theorem TauCeti.quasiIso_chainComplexMap_ι_of_isEmpty {C : Type u} [Category.{v} C]
+    [HasCoproducts.{w} C] [Preadditive C] [CategoryWithHomology C] (R : C) {X : TopCat.{w}}
+    [IsEmpty X] (A : (TopCat.toSSet.obj X).Subcomplex) :
+    QuasiIso (SSet.chainComplexMap A.ι R) := by
+  have : IsIso (SSet.chainComplexMap A.ι R) :=
+    (SSet.isZero_chainComplex (A : SSet) R).isIso
+      (SSet.isZero_chainComplex (TopCat.toSSet.obj X) R) _
+  infer_instance
 
 namespace TopPair
 

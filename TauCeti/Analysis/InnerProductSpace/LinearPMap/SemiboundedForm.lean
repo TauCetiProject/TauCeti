@@ -53,6 +53,8 @@ form transported to the range of `j` (`TauCeti.SemiboundedForm.ofModel`) is clos
 * `TauCeti.SemiboundedForm.IsClosed`: closedness, completeness of the form spaces, with
   `TauCeti.SemiboundedForm.isClosed_iff_completeSpace`.
 * `TauCeti.SemiboundedForm.formCLM`: the form as a bounded form on the form space.
+* `TauCeti.SemiboundedForm.IsClosed.mem_domain_iff_exists_tendsto`,
+  `TauCeti.SemiboundedForm.IsClosed.tendsto_form`: a closed form through sequences of a form core.
 * `TauCeti.SemiboundedForm.operator`: the represented operator, with
   `TauCeti.SemiboundedForm.mem_graph_operator_iff`,
   `TauCeti.SemiboundedForm.mem_domain_operator_iff`,
@@ -63,18 +65,20 @@ form transported to the range of `j` (`TauCeti.SemiboundedForm.ofModel`) is clos
   `TauCeti.SemiboundedForm.isFormalAdjoint_of_eq_neg_operator` and
   `TauCeti.SemiboundedForm.neg_ofReal_mem_continuousResolventSet_operator`.
 * `TauCeti.SemiboundedForm.ofModel`: the closed form of a model `(V, q, j)`.
+* `ContinuousLinearMap.isSelfAdjoint_closedFormOperator_of_coercive`: the operator of a Hermitian
+  form on a Banach space with a shifted coercivity bound is self-adjoint.
 
 ## References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3,
-  Theorem 2.13.
+  Theorem 2.14.
 -/
 
 public section
 
 noncomputable section
 
-open RCLike
+open Filter RCLike Topology
 open scoped InnerProductSpace
 
 namespace TauCeti
@@ -291,6 +295,15 @@ theorem inclusion_apply (x : q.FormSpace α hα) :
 theorem inclusion_toFormSpace (u : q.domain) : q.inclusion hα (q.toFormSpace hα u) = u :=
   (rfl)
 
+variable {q} in
+/-- Convergence in a form space implies convergence of the underlying vectors. -/
+theorem tendsto_coe_of_tendsto_toFormSpace {ι : Type*} {l : Filter ι} {f : ι → q.domain}
+    {u : q.domain} (hf : Tendsto (fun n ↦ q.toFormSpace hα (f n)) l (𝓝 (q.toFormSpace hα u))) :
+    Tendsto (fun n ↦ (f n : H)) l (𝓝 (u : H)) := by
+  have hi := ((q.inclusion hα).continuous.tendsto _).comp hf
+  rw [inclusion_toFormSpace] at hi
+  exact hi.congr fun n ↦ q.inclusion_toFormSpace hα _
+
 /-- `√(γ + α) * ‖x‖_H ≤ ‖x‖` on the form space, for every lower bound `γ` with `-γ < α`. -/
 theorem norm_inclusion_le {γ : ℝ} (hγ : q.IsLowerBound γ) (hγα : -γ < α)
     (x : q.FormSpace α hα) : ‖q.inclusion hα x‖ ≤ (√(γ + α))⁻¹ * ‖x‖ :=
@@ -368,6 +381,19 @@ theorem isClosed_iff_completeSpace : q.IsClosed ↔ CompleteSpace (q.FormSpace �
   exact (completeSpace_congr (e := (q.formSpaceEquiv hα hβ).toEquiv)
     (q.formSpaceEquiv hα hβ).isUniformEmbedding).mp h
 
+variable {q} in
+/-- In a closed form, a sequence that is Cauchy in a form space and converges in `H` converges in
+the form space, to the same vector. -/
+theorem IsClosed.exists_tendsto_toFormSpace_of_cauchySeq (hq : q.IsClosed) {f : ℕ → q.domain}
+    {x : H} (hf : CauchySeq fun n ↦ q.toFormSpace hα (f n))
+    (hfx : Tendsto (fun n ↦ (f n : H)) atTop (𝓝 x)) :
+    ∃ u : q.domain, (u : H) = x ∧
+      Tendsto (fun n ↦ q.toFormSpace hα (f n)) atTop (𝓝 (q.toFormSpace hα u)) := by
+  let : CompleteSpace (q.FormSpace α hα) := (q.isClosed_iff_completeSpace hα).1 hq
+  obtain ⟨w, hw⟩ := cauchySeq_tendsto_of_complete hf
+  obtain ⟨u, rfl⟩ := (q.toFormSpace hα).surjective w
+  exact ⟨u, tendsto_nhds_unique (tendsto_coe_of_tendsto_toFormSpace hα hw) hfx, hw⟩
+
 /-! ### The form on the form space -/
 
 /-- The form `q` as a bounded sesquilinear form on the form space: the inner product shifted back
@@ -398,6 +424,62 @@ theorem norm_sq_le_re_formCLM_add (x : q.FormSpace α hα) :
     1 * ‖x‖ ^ 2 ≤ re (q.formCLM hα x x) + α * ‖q.inclusion hα x‖ ^ 2 := by
   rw [← ContinuousLinearMap.re_shiftedForm_self, shiftedForm_formCLM, one_mul,
     innerSL_apply_apply, ← @norm_sq_eq_re_inner 𝕜]
+
+/-! ### Sequences of the form domain -/
+
+section Sequence
+
+variable {q}
+
+/-- Along two families that converge in a form space, the values of the form converge. -/
+theorem tendsto_form_of_tendsto_toFormSpace {ι : Type*} {l : Filter ι} {f g : ι → q.domain}
+    {u v : q.domain} (hf : Tendsto (fun n ↦ q.toFormSpace hα (f n)) l (𝓝 (q.toFormSpace hα u)))
+    (hg : Tendsto (fun n ↦ q.toFormSpace hα (g n)) l (𝓝 (q.toFormSpace hα v))) :
+    Tendsto (fun n ↦ q.form (f n) (g n)) l (𝓝 (q.form u v)) := by
+  have hB : Continuous fun z : q.FormSpace α hα × q.FormSpace α hα ↦ q.formCLM hα z.1 z.2 :=
+    ((q.formCLM hα).continuous.comp continuous_fst).clm_apply continuous_snd
+  simpa only [Function.comp_def, formCLM_toFormSpace] using
+    (hB.tendsto (_, _)).comp (hf.prodMk_nhds hg)
+
+/-- **A closed form through sequences of a form core: the domain.** Let the subspace `D` of the
+domain of a closed form `q` be dense in a form space, and let `β` be real. A vector `x` lies in the
+domain of `q` exactly when it is the limit in `H` of a sequence `xₙ` of `D` with
+`re (q (xₙ - xₘ) (xₙ - xₘ)) + β * ‖xₙ - xₘ‖ ^ 2 → 0` as `n, m → ∞`. -/
+theorem IsClosed.mem_domain_iff_exists_tendsto (hq : q.IsClosed) {D : Submodule 𝕜 H}
+    (hD : D ≤ q.domain)
+    (hdense : DenseRange fun x : D ↦ q.toFormSpace hα (Submodule.inclusion hD x)) (β : ℝ) {x : H} :
+    x ∈ q.domain ↔ ∃ s : ℕ → D, Tendsto (fun n ↦ (s n : H)) atTop (𝓝 x) ∧
+      Tendsto (fun p : ℕ × ℕ ↦ re (q.form (Submodule.inclusion hD (s p.1 - s p.2))
+          (Submodule.inclusion hD (s p.1 - s p.2))) +
+        β * ‖((s p.1 - s p.2 : D) : H)‖ ^ 2) atTop (𝓝 0) := by
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  have h := ContinuousLinearMap.mem_range_iff_exists_tendsto_of_coercive (q.inclusion hα)
+    (q.formCLM hα) one_pos (q.norm_sq_le_re_formCLM_add hα) β
+    (e := (q.toFormSpace hα).toLinearMap ∘ₗ Submodule.inclusion hD) hdense (x := x)
+  simpa only [range_inclusion, SetLike.mem_coe, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    formCLM_toFormSpace, inclusion_toFormSpace, Submodule.coe_inclusion] using h
+
+/-- **A closed form through sequences: the values.** Let `β` be real. If sequences `fₙ` and `gₙ` of
+the domain of a closed form `q` converge in `H` to vectors `x` and `y` of the domain and are Cauchy
+for the form, then `q fₙ gₙ` tends to `q x y`. -/
+theorem IsClosed.tendsto_form (hq : q.IsClosed) (β : ℝ) {f g : ℕ → q.domain} {x y : q.domain}
+    (hfx : Tendsto (fun n ↦ (f n : H)) atTop (𝓝 x))
+    (hf : Tendsto (fun p : ℕ × ℕ ↦ re (q.form (f p.1 - f p.2) (f p.1 - f p.2)) +
+      β * ‖((f p.1 - f p.2 : q.domain) : H)‖ ^ 2) atTop (𝓝 0))
+    (hgy : Tendsto (fun n ↦ (g n : H)) atTop (𝓝 y))
+    (hg : Tendsto (fun p : ℕ × ℕ ↦ re (q.form (g p.1 - g p.2) (g p.1 - g p.2)) +
+      β * ‖((g p.1 - g p.2 : q.domain) : H)‖ ^ 2) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ q.form (f n) (g n)) atTop (𝓝 (q.form x y)) := by
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  have h := ContinuousLinearMap.tendsto_apply_of_coercive (q.inclusion hα) (q.formCLM hα) one_pos
+    (q.norm_sq_le_re_formCLM_add hα) (q.inclusion_injective hα) β
+    (f := fun n ↦ q.toFormSpace hα (f n)) (g := fun n ↦ q.toFormSpace hα (g n))
+    (u := q.toFormSpace hα x) (v := q.toFormSpace hα y)
+  simp only [← _root_.map_sub, formCLM_toFormSpace, inclusion_toFormSpace] at h
+  exact h hfx hf hgy hg
+
+end Sequence
 
 /-! ### The represented operator -/
 
@@ -602,9 +684,9 @@ theorem isLowerBound_ofModel {γ : ℝ} (hγ : ∀ u, γ * ‖j u‖ ^ 2 ≤ re 
 `ω + 1` an admissible shift of the transported form. -/
 private theorem isAdmissibleShift_ofModel {c ω : ℝ} (hc : 0 < c)
     (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ re (p u u) + ω * ‖j u‖ ^ 2) :
-    (ofModel j hj p hp hb).IsAdmissibleShift (ω + 1) := by
-  refine ⟨-ω, isLowerBound_ofModel j hj p hp hb fun u ↦ ?_, by linarith⟩
-  nlinarith [hcoercive u, sq_nonneg ‖u‖]
+    (ofModel j hj p hp hb).IsAdmissibleShift (ω + 1) :=
+  ⟨-ω, isLowerBound_ofModel j hj p hp hb
+    (ContinuousLinearMap.neg_mul_norm_sq_le_re_of_coercive j p hc.le hcoercive), by linarith⟩
 
 /-- The form `p` shifted by `ω + 1` along `j`, coercive under a shifted coercivity bound. -/
 private def shiftedCoerciveForm {c ω : ℝ} (hc : 0 < c)
@@ -659,6 +741,20 @@ theorem operator_ofModel (hdense : DenseRange j) :
       (toOfModel j hj p hp hb).symm (fun u ↦ congrArg Subtype.val
         ((toOfModel j hj p hp hb).apply_symm_apply u)) fun u v ↦ (ofModel_form_apply ..).symm,
       ContinuousLinearMap.mem_graph_closedFormOperator_iff]
+
+include hp in
+/-- **First representation theorem on a Banach space.** Let `V` be a Banach space and `H` a Hilbert
+space. If a bounded Hermitian form `p` on `V` satisfies
+`c * ‖u‖ ^ 2 ≤ re (p u u) + ω * ‖j u‖ ^ 2` with `c > 0`, the operator it represents on `H` is
+self-adjoint. -/
+theorem _root_.ContinuousLinearMap.isSelfAdjoint_closedFormOperator_of_coercive
+    [CompleteSpace V] [CompleteSpace H] (hdense : DenseRange j) {c ω : ℝ} (hc : 0 < c)
+    (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ re (p u u) + ω * ‖j u‖ ^ 2) :
+    IsSelfAdjoint (ContinuousLinearMap.closedFormOperator j hj hdense p) := by
+  have hb : ∃ γ : ℝ, ∀ u, γ * ‖j u‖ ^ 2 ≤ re (p u u) :=
+    ⟨-ω, ContinuousLinearMap.neg_mul_norm_sq_le_re_of_coercive j p hc.le hcoercive⟩
+  rw [← operator_ofModel j hj p hp hb hdense]
+  exact isSelfAdjoint_operator _ _ (isClosed_ofModel j hj p hp hb hc hcoercive)
 
 end Model
 

@@ -22,7 +22,7 @@ predicate on the target (`Finsupp.mapDomain_subtypeDomain`). Pushing forward alo
 of a subtype is a section of restricting to it (`Finsupp.subtypeDomain_mapDomain_subtype`), and
 restricting to a predicate and pushing forward along the inclusion keeps the part of the function
 on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`); for the complement of a pair
-`{x, y}` this subtracts the components at `x` and `y`
+`{x, y}` of distinct indices, with values in a group, this subtracts the components at `x` and `y`
 (`Finsupp.mapDomain_subtypeDomain_compl_pair`); a function is the push-forward of its restriction
 to a set exactly when it is supported there (`Finsupp.mapDomain_subtypeDomain_eq_self_iff`).
 Restricting the push-forward from a set `s` to a set disjoint from `s` gives zero
@@ -31,9 +31,10 @@ of the push-forwards of its restrictions to `(s ∪ t)ᶜ` and to `s`
 (`Finsupp.mapDomain_subtypeDomain_compl_union_add_mapDomain_subtypeDomain`). The
 push-forward along a constant map is a `Finsupp.single` (`Finsupp.mapDomain_const`). The
 weight of the push-forward along `f` is the weight for the pulled-back weights
-(`Finsupp.weight_mapDomain`), and pushing forward does not increase a sum with a subadditive
-summand (`Finsupp.sum_mapDomain_index_le`). For a function `α` on a finite type, a sum of an
-additive summand over the push-forward along `x` of `α` is the sum of `g (x i) (α i)`
+(`Finsupp.weight_mapDomain`), and pushing forward does not increase a sum whose summand is
+subadditive and nonnegative at `0` (`Finsupp.sum_mapDomain_index_le`). For a function `α` on a
+finite type and a summand `g` that is additive and vanishes at `0`, the sum of `g` over the
+push-forward along `x` of `α` is the sum of `g (x i) (α i)`
 (`Finsupp.sum_mapDomain_equivFunOnFinite_symm`). Applying this twice gives the corresponding
 identity for quadratic forms (`Finsupp.sum_sum_mapDomain_equivFunOnFinite_symm`).
 

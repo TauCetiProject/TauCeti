@@ -10,6 +10,7 @@ import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.RingTheory.AdicCompletion.Surjective
+import TauCeti.RingTheory.AdjoinRoot.Bijective
 import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 
 /-!
@@ -223,20 +224,11 @@ theorem compAlgHom_bijective (hq : ∀ i, IsUnit (q.derivative.eval (c i)))
     (hqc : Pairwise fun i j ↦ IsUnit (q.eval (c i) - q.eval (c j)))
     (hf : f = ∏ i, (X - C (q.eval (c i))) ^ M i) (hg : g = ∏ i, (X - C (c i)) ^ M i)
     (h : g ∣ f.comp q) : Function.Bijective (compAlgHom h) := by
-  have hsurj := compAlgHom_surjective hq hqc hf hg h
   -- both sides are free over `R` of the same rank
-  cases subsingleton_or_nontrivial R
-  · have := Module.subsingleton R (AdjoinRoot f)
-    exact ⟨Function.injective_of_subsingleton _, hsurj⟩
-  have hfm : f.Monic := hf ▸ monic_prod_X_sub_C_pow _ _ _
-  have hgm : g.Monic := hg ▸ monic_prod_X_sub_C_pow _ _ _
-  have := hfm.finite_adjoinRoot
-  have := hgm.finite_adjoinRoot
-  have := hfm.free_adjoinRoot
-  have := hgm.free_adjoinRoot
-  refine OrzechProperty.bijective_of_surjective_of_finrank_le (compAlgHom h).toLinearMap hsurj ?_
-  rw [(powerBasis' hfm).finrank, (powerBasis' hgm).finrank, powerBasis'_dim, powerBasis'_dim,
-    hf, hg, natDegree_prod_X_sub_C_pow, natDegree_prod_X_sub_C_pow]
+  refine bijective_of_surjective_of_natDegree_le (hf ▸ monic_prod_X_sub_C_pow _ _ _)
+    (hg ▸ monic_prod_X_sub_C_pow _ _ _) (le_of_eq ?_) _ (compAlgHom_surjective hq hqc hf hg h)
+  nontriviality R
+  rw [hf, hg, natDegree_prod_X_sub_C_pow, natDegree_prod_X_sub_C_pow]
 
 end Neighbourhood
 

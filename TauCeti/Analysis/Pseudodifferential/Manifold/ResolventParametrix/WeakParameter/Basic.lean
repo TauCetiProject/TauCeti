@@ -1159,6 +1159,34 @@ theorem patchedExpansionRightNormalizedResolventParametrix_zero_right {ι : Type
     WeakParameterSymbol.expansionRightNormalizedResolventParametrix_zero_right]
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The patched parametrix of an expansion times the parameter is a patched quantization.** For
+the patched parametrix `G(r)` of expansions `1 - r (pᵢ + bᵢ₀ + bᵢ₁ + ⋯)`
+(`TauCeti.patchedExpansionRightNormalizedResolventParametrix`), there are weakly parametric symbols
+`Bᵢ` on `Rᵢ`, of frequency order `0 + 0 - d = -d`, such that `r G(r)` is the patched quantization
+of the `Bᵢ(r)`, for every `r` in every `Rᵢ`. The truncated parametrices decay in the parameter
+(`TauCeti.WeakParameterSymbol.hasParameterDecay_expansionRightNormalizedResolventParametrix`), so
+`Bᵢ(r) = r ψ₁ᵢ Bₙ,ᵢ(r)` is weakly parametric. -/
+theorem exists_smul_patchedExpansionRightNormalizedResolventParametrix_eq {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {R : ι → Opens ℂ}
+    {p : ι → Symbol n ℂ ℂ d} (hp : ∀ i, (p i).IsParameterElliptic (R i))
+    (b : ι → (l : ℕ) → Symbol n ℂ ℂ (d - ((l + 1 : ℕ) : ℝ))) (N : ℕ) :
+    ∃ B : ∀ i, WeakParameterSymbol n (R i) ℂ ℂ d (0 + 0 - d),
+      ∀ (r : ℂ) (hr : ∀ i, r ∈ R i),
+        r • patchedExpansionRightNormalizedResolventParametrix he φ ψ₁ θ hp b N r hr =
+          patchedSymbolQuantization he φ θ fun i ↦ (B i).toSymbol (hr i) := by
+  choose B _ hB using fun i ↦ exists_smul_complexCutoffPullback_eq_of_hasParameterDecay (he i)
+    (φ i) (θ i) ((WeakParameterSymbol.hasParameterDecay_expansionRightNormalizedResolventParametrix
+      (hp := hp i) (a := b i) N).comp_right (WeakParameterSymbol.ofSymbol (R := R i) (d := d)
+        (Symbol.ofSpatial (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ)
+          ((ψ₁ i).contDiff.smul contDiff_const))))
+  refine ⟨B, fun r hr ↦ LinearMap.ext fun u ↦ ?_⟩
+  rw [LinearMap.smul_apply, patchedExpansionRightNormalizedResolventParametrix_apply,
+    patchedSymbolQuantization_apply, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ hB i ⟨r, hr i⟩ u
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The patched parametrix of an expansion gains `d` orders after multiplication by `r`.** For
 every real `s`, the operators `r G(r)`, `G(r)` the patched parametrix of an expansion
 (`TauCeti.patchedExpansionRightNormalizedResolventParametrix`), map `H^s(M)` to `H^{s + d}(M)`, in
@@ -1181,21 +1209,13 @@ theorem exists_norm_chartReading_smul_patchedExpansionRightNormalizedResolventPa
       ‖chartReading hc Φ (s + d)
           (r • patchedExpansionRightNormalizedResolventParametrix he φ ψ₁ θ hp b N r hr u)‖ ≤
         C * ‖chartReading hc Φ s u‖ := by
-  -- `r ψ₁ᵢ Bₙ,ᵢ(r)` is a weakly parametric symbol `Bᵢ(r)` of frequency order `-d`.
-  choose B _ hB using fun i ↦ exists_smul_complexCutoffPullback_eq_of_hasParameterDecay (he i)
-    (φ i) (θ i) ((WeakParameterSymbol.hasParameterDecay_expansionRightNormalizedResolventParametrix
-      (hp := hp i) (a := b i) N).comp_right (WeakParameterSymbol.ofSymbol (R := R i) (d := d)
-        (Symbol.ofSpatial (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ)
-          ((ψ₁ i).contDiff.smul contDiff_const))))
+  -- `r G(r)` is the patched quantization of symbols `Bᵢ(r)` of frequency order `-d`.
+  obtain ⟨B, hB⟩ :=
+    exists_smul_patchedExpansionRightNormalizedResolventParametrix_eq he φ ψ₁ θ hp b N
   obtain ⟨C, hC⟩ := exists_norm_chartReading_patchedSymbolQuantization_toSymbol_le hc hΦ he φ θ B s
   refine ⟨C, fun r hr u ↦ ?_⟩
-  have hG : r • patchedExpansionRightNormalizedResolventParametrix he φ ψ₁ θ hp b N r hr u =
-      patchedSymbolQuantization he φ θ (fun i ↦ (B i).toSymbol (hr i)) u := by
-    rw [patchedExpansionRightNormalizedResolventParametrix_apply, patchedSymbolQuantization_apply,
-      Finset.smul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ hB i ⟨r, hr i⟩ u
   have h := hC r hr u
-  rwa [sub_sub_eq_add_sub, ← sub_sub, sub_zero, sub_zero, ← hG] at h
+  rwa [sub_sub_eq_add_sub, ← sub_sub, sub_zero, sub_zero, ← hB r hr, LinearMap.smul_apply] at h
 
 /-- **The patched right parametrix of an expansion inverts `1 - r P` uniformly on a sector.** Let
 `P` be a classical pseudodifferential operator of order `d` on `M`. Let `φᵢ` be finitely many

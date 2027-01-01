@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Fiber
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
+public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Fiber
 public import TauCeti.AlgebraicGeometry.LineBundle.Image
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
@@ -27,6 +28,8 @@ The flatness of the zero subscheme over the base follows from the fibrewise regu
   of a fibrewise injective line-bundle functional gives a relative effective Cartier divisor.
 * `InvertibleSheaf.mono_of_fiber_mono`: injectivity on every residue-field fibre implies
   injectivity of the functional on the total space.
+* `InvertibleSheaf.isRelativeEffectiveCartier_zeroIdealSheaf`: the zero scheme of a section that
+  is nonzero on every integral residue-field fibre is a relative effective Cartier divisor.
 
 ## References
 
@@ -81,6 +84,18 @@ theorem isRelativeEffectiveCartier_imageIdealSheaf_of_fiber_ne_zero [Flat f]
     φ.imageIdealSheaf.IsRelativeEffectiveCartier f :=
   L.isRelativeEffectiveCartier_imageIdealSheaf_of_fiber_mono f φ
     (L.fiber_mono_of_ne_zero f φ hφ)
+
+/-- **The zero scheme of a section nonzero on every fibre is a relative effective Cartier
+divisor.** On a flat family `f` locally of finite presentation with integral fibres, the zero
+scheme of a global section of a line bundle that is nonzero on every residue fibre is a relative
+effective Cartier divisor over the base. -/
+theorem isRelativeEffectiveCartier_zeroIdealSheaf [Flat f] [LocallyOfFinitePresentation f]
+    [∀ y : S, IsIntegral (f.fiber y)] {s : Γ(L.obj, ⊤)}
+    (hs : ∀ y : S, (f.fiberι y).pullbackSections L.obj ⊤ s ≠ 0) :
+    (L.zeroIdealSheaf s).IsRelativeEffectiveCartier f := by
+  rw [← L.imageIdealSheaf_sectionFunctional]
+  exact L.dual.isRelativeEffectiveCartier_imageIdealSheaf_of_fiber_mono _ _
+    fun y ↦ L.mono_pullback_sectionFunctional _ (hs y)
 
 end
 

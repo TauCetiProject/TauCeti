@@ -127,7 +127,8 @@ theorem sum_mul_trace_lift_eq_zero_of_not_isUnit_det {A Λ : Type*} [CommRing A]
   · exact absurd (by simp) hT
   have hπ : Function.Surjective π := fun r ↦
     ⟨l (.of fun _ _ ↦ r) i i, congrFun₂ (hl (.of fun _ _ ↦ r)) i i⟩
-  obtain ⟨φ, hφ⟩ := TauCeti.exists_addChar_apply_eq hϖ hπ hker hψ
+  obtain ⟨φ, hφ⟩ := TauCeti.exists_addChar_apply_eq O.subtype (a := ⟨ϖ, hϖ⟩) (O.subtype_apply _) hπ
+    hker.le fun x ↦ hψ _ x.property
   rw [← φ.traceFourier_eq_zero_of_not_isUnit_det hχ (fun r ↦ χ r.det) (by simp) hT,
     traceFourier_apply]
   refine Finset.sum_congr rfl fun r _ ↦ congrArg _ ?_

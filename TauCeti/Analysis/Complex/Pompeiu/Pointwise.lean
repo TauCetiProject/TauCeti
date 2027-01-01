@@ -21,14 +21,19 @@ by `HasCompactSupport.integrable_sub_inv_smul_of_memLp`. On an output disc its n
 by the input `Lᵖ` norm times the `L^q` norm of the reciprocal kernel truncated at the sum of
 the input and output radii, where `q` is conjugate to `p`. This norm is finite because `q < 2`.
 These bounds are useful for Cauchy integral equations with rough zeroth-order coefficients.
-The exponent hypotheses are expressed by a Hölder conjugate pair, allowing `p = ∞`, `q = 1`.
+The bounds whose constant involves the kernel norm take a Hölder conjugate pair with `q < 2`,
+allowing `p = ∞`, `q = 1`; the results which do not mention `q` assume `2 < p`.
 For bounded data the transform is moreover continuous on the whole plane
 (`TauCeti.continuous_cauchyTransform_of_norm_le`), since moving the pole moves the reciprocal
 kernel continuously in `L¹` on the support disc. On supercritical data supported in discs the
-transform is subtractive (`TauCeti.cauchyTransform_sub_of_memLp`) and continuous
+transform is subtractive (`TauCeti.cauchyTransform_sub_of_memLp`), commutes with continuous
+complex-linear maps between complete coefficient spaces
+(`ContinuousLinearMap.cauchyTransform_comp_comm_of_memLp`), and is continuous
 (`TauCeti.continuous_cauchyTransform_of_memLp`): cutting off the large values of the data leaves
 bounded data, and changes the transform uniformly on each disc by at most the pointwise bound
-applied to the `Lᵖ` norm of the removed part.
+applied to the `Lᵖ` norm of the removed part. The transform also depends continuously on such data:
+if data supported in one disc converge in `Lᵖ`, then their transforms converge at every point
+(`TauCeti.tendsto_cauchyTransform_of_tendsto_eLpNorm_sub`).
 
 The normalization is `T f = π⁻¹ ∫ (w - z)⁻¹ • f z`, inverting
 `bar∂ = (∂ₛ + i ∂ₜ)/2`.
@@ -49,19 +54,6 @@ namespace TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   {f : ℂ → F} {c w : ℂ} {r R : ℝ} {p q : ENNReal}
 
-/-- Supercritical compactly supported data have an absolutely convergent Cauchy integral at
-every point. The conjugate exponent condition includes the bounded-data endpoint. -/
-theorem integrable_sub_inv_smul_of_memLp [p.HolderConjugate q] (hq : q < 2)
-    (hf : MemLp f p volume) (hs : support f ⊆ closedBall c r) (w : ℂ) :
-    Integrable (fun z ↦ (w - z)⁻¹ • f z) volume := by
-  have hw : w ∈ closedBall c (dist w c) := mem_closedBall.mpr le_rfl
-  have hk := memLp_truncatedCauchyKernel hq (r + dist w c)
-  have hi : Integrable (fun z ↦ truncatedCauchyKernel (r + dist w c) z • f (w - z)) := by
-    simpa only [ContinuousLinearMap.lsmul_apply] using
-      (ConvolutionExists.of_memLp_memLp (ContinuousLinearMap.lsmul ℝ ℂ) hk hf w).integrable
-  have hi' := hi.congr (ae_of_all _ (truncatedCauchyKernel_smul_eq hs hw))
-  simpa only [sub_sub_cancel] using hi'.comp_sub_left w
-
 /-- The planar Cauchy integrand of compactly supported `Lᵖ` data is integrable at each pole
 for every `p > 2`, including `p = ∞`. -/
 theorem _root_.HasCompactSupport.integrable_sub_inv_smul_of_memLp
@@ -71,9 +63,15 @@ theorem _root_.HasCompactSupport.integrable_sub_inv_smul_of_memLp
   let : p.HolderConjugate (ENNReal.conjExponent p) :=
     ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
   obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall (0 : ℂ)
-  exact TauCeti.integrable_sub_inv_smul_of_memLp
-    (ENNReal.HolderConjugate.lt_two (q := ENNReal.conjExponent p) hp)
-    hf ((subset_tsupport f).trans hR) z
+  have hz : z ∈ closedBall 0 (dist z 0) := mem_closedBall.mpr le_rfl
+  have hk := memLp_truncatedCauchyKernel
+    (ENNReal.HolderConjugate.lt_two (q := ENNReal.conjExponent p) hp) (R + dist z 0)
+  have hi : Integrable (fun x ↦ truncatedCauchyKernel (R + dist z 0) x • f (z - x)) := by
+    simpa only [ContinuousLinearMap.lsmul_apply] using
+      (ConvolutionExists.of_memLp_memLp (ContinuousLinearMap.lsmul ℝ ℂ) hk hf z).integrable
+  have hi' := hi.congr
+    (ae_of_all _ (truncatedCauchyKernel_smul_eq ((subset_tsupport f).trans hR) hz))
+  simpa only [sub_sub_cancel] using hi'.comp_sub_left z
 
 /-- The pointwise Cauchy-transform bound on a fixed output disc. Its explicit kernel factor
 is finite for `q < 2`; the constant is independent of the data and of the pole in that disc. -/
@@ -114,28 +112,60 @@ theorem norm_cauchyTransform_le [p.HolderConjugate q] (hq : q < 2)
   simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal (inv_nonneg.mpr Real.pi_pos.le),
     toReal_eNorm] using ENNReal.toReal_mono hfin hb
 
-/-- The Cauchy transform is subtractive on supercritical data supported in closed discs. -/
-theorem cauchyTransform_sub_of_memLp [p.HolderConjugate q] (hq : q < 2) {g : ℂ → F} {c' : ℂ}
-    {r' : ℝ} (hf : MemLp f p volume) (hfs : support f ⊆ closedBall c r) (hg : MemLp g p volume)
+/-- The Cauchy transform is subtractive on `Lᵖ` data supported in closed discs, for `p > 2`. -/
+theorem cauchyTransform_sub_of_memLp (hp : 2 < p) {g : ℂ → F} {c' : ℂ} {r' : ℝ}
+    (hf : MemLp f p volume) (hfs : support f ⊆ closedBall c r) (hg : MemLp g p volume)
     (hgs : support g ⊆ closedBall c' r') :
     cauchyTransform (f - g) = cauchyTransform f - cauchyTransform g := by
   funext w
   simp only [cauchyTransform_apply, Pi.sub_apply, smul_sub]
-  rw [integral_sub (integrable_sub_inv_smul_of_memLp hq hf hfs w)
-    (integrable_sub_inv_smul_of_memLp hq hg hgs w), smul_sub]
+  rw [integral_sub ((HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall c r)
+      hfs).integrable_sub_inv_smul_of_memLp hp hf w)
+    ((HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall c' r')
+      hgs).integrable_sub_inv_smul_of_memLp hp hg w), smul_sub]
 
-/-- The difference of two values of the Cauchy transform of data supported in a closed disc is
-the integral over the disc of the difference of the two reciprocal kernels against the data. -/
-theorem cauchyTransform_sub_cauchyTransform_eq_setIntegral [p.HolderConjugate q] (hq : q < 2)
+/-- The Cauchy transform of `Lᵖ` data supported in a closed disc, for `p > 2`, commutes with
+continuous complex-linear maps between complete coefficient spaces, at every point. -/
+theorem _root_.ContinuousLinearMap.cauchyTransform_comp_comm_of_memLp (hp : 2 < p)
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace F] [CompleteSpace G]
+    (L : F →L[ℂ] G) (hf : MemLp f p volume) (hs : support f ⊆ closedBall c r) (w : ℂ) :
+    cauchyTransform (fun z ↦ L (f z)) w = L (cauchyTransform f w) :=
+  L.cauchyTransform_comp_comm ((HasCompactSupport.of_support_subset_isCompact
+    (isCompact_closedBall c r) hs).integrable_sub_inv_smul_of_memLp hp hf w)
+
+/-- If `Lᵖ` data supported in one closed disc, for `p > 2`, converge in `Lᵖ`, then their Cauchy
+transforms converge at every point. -/
+theorem tendsto_cauchyTransform_of_tendsto_eLpNorm_sub (hp : 2 < p) {ι : Type*}
+    {l : Filter ι} {g : ι → ℂ → F} (hg : ∀ i, MemLp (g i) p volume) (hf : MemLp f p volume)
+    (hgs : ∀ i, support (g i) ⊆ closedBall c r) (hfs : support f ⊆ closedBall c r)
+    (hlim : Tendsto (fun i ↦ eLpNorm (g i - f) p volume) l (𝓝 0)) (w : ℂ) :
+    Tendsto (fun i ↦ cauchyTransform (g i) w) l (𝓝 (cauchyTransform f w)) := by
+  let : p.HolderConjugate (ENNReal.conjExponent p) :=
+    ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have hlim := ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim).const_mul
+    (Real.pi⁻¹ * (eLpNorm (truncatedCauchyKernel (r + dist w c))
+      (ENNReal.conjExponent p) volume).toReal)
+  rw [ENNReal.toReal_zero, mul_zero] at hlim
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ ?_) hlim
+  rw [← Pi.sub_apply, ← cauchyTransform_sub_of_memLp hp (hg i) (hgs i) hf hfs]
+  exact norm_cauchyTransform_le (ENNReal.HolderConjugate.lt_two hp) ((hg i).sub hf)
+    ((support_sub _ _).trans (union_subset (hgs i) hfs)) (mem_closedBall.2 le_rfl)
+
+/-- The difference of two values of the Cauchy transform of `Lᵖ` data supported in a closed disc,
+for `p > 2`, is the integral over the disc of the difference of the two reciprocal kernels against
+the data. -/
+theorem cauchyTransform_sub_cauchyTransform_eq_setIntegral (hp : 2 < p)
     (hf : MemLp f p volume) (hs : support f ⊆ closedBall c r) (w w' : ℂ) :
     cauchyTransform f w' - cauchyTransform f w =
       (Real.pi : ℂ)⁻¹ • ∫ z in closedBall c r, ((w' - z)⁻¹ - (w - z)⁻¹) • f z := by
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
       simp [notMem_support.1 fun h ↦ hz (hs h)],
     cauchyTransform_apply, cauchyTransform_apply, ← smul_sub]
+  have hc := HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall c r) hs
   simp only [sub_smul]
-  rw [integral_sub (integrable_sub_inv_smul_of_memLp hq hf hs w')
-    (integrable_sub_inv_smul_of_memLp hq hf hs w)]
+  rw [integral_sub (hc.integrable_sub_inv_smul_of_memLp hp hf w')
+    (hc.integrable_sub_inv_smul_of_memLp hp hf w)]
 
 /-- **Continuity of the Cauchy transform of bounded data.** The Cauchy transform of an essentially
 bounded measurable map supported in a closed disc is continuous on the whole plane: moving the
@@ -155,8 +185,8 @@ theorem continuous_cauchyTransform_of_norm_le (hf : AEStronglyMeasurable f volum
       rw [← neg_sub w' z, ← neg_sub w z, inv_neg, inv_neg, neg_sub_neg, norm_sub_rev]
     calc ‖cauchyTransform f w' - cauchyTransform f w‖
         = Real.pi⁻¹ * ‖∫ z in closedBall c r, ((w' - z)⁻¹ - (w - z)⁻¹) • f z‖ := by
-          rw [cauchyTransform_sub_cauchyTransform_eq_setIntegral (p := ∞) (q := 1) (by norm_num)
-            hfM hs, norm_smul]
+          rw [cauchyTransform_sub_cauchyTransform_eq_setIntegral ENNReal.ofNat_lt_top hfM hs,
+            norm_smul]
           simp
       _ ≤ Real.pi⁻¹ * ∫ z in closedBall c r, M * ‖(w' - z)⁻¹ - (w - z)⁻¹‖ := by
           gcongr
@@ -173,17 +203,19 @@ theorem continuous_cauchyTransform_of_norm_le (hf : AEStronglyMeasurable f volum
   exact squeeze_zero (fun _ ↦ norm_nonneg _) (fun w' ↦ hbound w w') hlim
 
 /-- **Continuity of the Cauchy transform of supercritical data.** The Cauchy transform of `Lᵖ`
-data supported in a closed disc, with `p` conjugate to some `q < 2`, so `p > 2`, is continuous on
-the whole plane. The data are bounded data plus a part of small `Lᵖ` norm, whose transform is
-uniformly small on every disc by `TauCeti.norm_cauchyTransform_le`. -/
-theorem continuous_cauchyTransform_of_memLp [p.HolderConjugate q] (hq : q < 2)
-    (hf : MemLp f p volume) (hs : support f ⊆ closedBall c r) :
-    Continuous (cauchyTransform f) := by
+data supported in a closed disc, for `p > 2`, is continuous on the whole plane. The data are bounded
+data plus a part of small `Lᵖ` norm, whose transform is uniformly small on every disc by
+`TauCeti.norm_cauchyTransform_le`. -/
+theorem continuous_cauchyTransform_of_memLp (hp : 2 < p) (hf : MemLp f p volume)
+    (hs : support f ⊆ closedBall c r) : Continuous (cauchyTransform f) := by
+  let : p.HolderConjugate (ENNReal.conjExponent p) :=
+    ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
   refine continuous_iff_continuousAt.2 fun w ↦
     continuousAt_of_locally_uniform_approx_of_continuousAt fun u hu ↦ ?_
   obtain ⟨ε, hε, hεu⟩ := Metric.mem_uniformity_dist.1 hu
   set R := dist w c + 1
-  set K := Real.pi⁻¹ * (eLpNorm (truncatedCauchyKernel (r + R)) q volume).toReal
+  set K := Real.pi⁻¹ *
+    (eLpNorm (truncatedCauchyKernel (r + R)) (ENNReal.conjExponent p) volume).toReal
   have hK : 0 ≤ K := by positivity
   -- the large values of `f` have small `Lᵖ` norm
   obtain ⟨M, hM⟩ := hf.eLpNorm_indicator_norm_ge_le
@@ -216,12 +248,12 @@ theorem continuous_cauchyTransform_of_memLp [p.HolderConjugate q] (hq : q < 2)
     rw [mem_closedBall] at hy ⊢
     linarith [dist_triangle y w c]
   have hdiff : cauchyTransform f y - cauchyTransform (f - fb) y = cauchyTransform fb y := by
-    rw [cauchyTransform_sub_of_memLp hq hf hs hfb hfbs, Pi.sub_apply, sub_sub_cancel]
+    rw [cauchyTransform_sub_of_memLp hp hf hs hfb hfbs, Pi.sub_apply, sub_sub_cancel]
   have hfbε : (eLpNorm fb p volume).toReal ≤ ε / 2 / (K + 1) :=
     ENNReal.toReal_le_of_le_ofReal (by positivity) hM
   rw [dist_eq_norm, hdiff]
   calc ‖cauchyTransform fb y‖ ≤ K * (eLpNorm fb p volume).toReal :=
-        norm_cauchyTransform_le hq hfb hfbs hyR
+        norm_cauchyTransform_le (ENNReal.HolderConjugate.lt_two hp) hfb hfbs hyR
     _ ≤ K * (ε / 2 / (K + 1)) := by gcongr
     _ < ε := by
         rw [mul_div_assoc', div_lt_iff₀ (by positivity)]

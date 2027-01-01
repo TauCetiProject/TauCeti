@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.AlgebraicGroup.Orthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Basic
 import TauCeti.CategoryTheory.Comma.Over
 
@@ -48,6 +49,8 @@ is invertible is proved in `TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Smo
   orthogonal subgroup scheme and its closed immersion into the general linear group scheme.
 * `TauCeti.SpecialOrthogonal.pointsMulEquiv`: the group of algebra-valued points of the special
   orthogonal coordinate Hopf algebra is `Matrix.specialOrthogonalGroup (Fin n) A`.
+* `TauCeti.SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff`: a point of `GL n` comes from
+  `SOₙ` exactly when its matrix is orthogonal of determinant one.
 * `TauCeti.SpecialOrthogonal.pointsMulEquiv_mapValue`: this points identification is natural in
   the value algebra.
 
@@ -116,6 +119,11 @@ theorem coordinateMap_def :
       CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R n)
         (definingHopfIdeal R n) := by
   rw [coordinateMap]
+
+/-- The special orthogonal coordinate morphism is surjective. -/
+theorem coordinateMap_surjective : Function.Surjective (coordinateMap R n).hom := by
+  rw [coordinateMap_def]
+  exact CommHopfAlgCat.mkQuotient_surjective _ _
 
 /-- The special orthogonal coordinate morphism sends an ambient coordinate to its quotient
 class. -/
@@ -265,6 +273,17 @@ theorem mem_definingPointsSubgroup_iff
     Orthogonal.mem_definingPointsSubgroup_iff,
     SpecialLinear.mem_definingPointsSubgroup_iff_det_eq_one,
     Matrix.mem_specialOrthogonalGroup_iff]
+
+/-- A point of `GL n` comes from a point of `SOₙ` exactly when its matrix is orthogonal of
+determinant one. -/
+theorem mem_range_mapDomain_coordinateMap_iff
+    (g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] A)) :
+    g ∈ (BialgHom.mapDomain (A := A) (coordinateMap R n).hom).range ↔
+      GeneralLinear.pointsMulEquiv n g ∈ GLSpecialOrthogonal (Fin n) A := by
+  rw [coordinateMap_def]
+  exact (Set.ext_iff.mp (CommHopfAlgCat.range_mapDomain_mkQuotient _ _) g).trans
+    ((mem_definingPointsSubgroup_iff R n g).trans
+      GLSpecialOrthogonal.mem_iff_mem_specialOrthogonalGroup.symm)
 
 /-- Read a cut-out ambient point as a special orthogonal matrix. -/
 private noncomputable def pointsSubgroupToSpecialOrthogonalGroup

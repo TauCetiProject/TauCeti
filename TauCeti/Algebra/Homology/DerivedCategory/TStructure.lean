@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Nondegenerate
+import Mathlib.Data.Int.Interval
 import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.CategoryTheory.Triangulated.TStructure.PostnikovTower
 
@@ -20,7 +21,9 @@ For the canonical t-structure `DerivedCategory.TStructure.t` on the derived cate
 abelian category, an object is `≥ n` (resp. `≤ n`) exactly when its cohomology vanishes in
 degrees `< n` (resp. `> n`) (Mathlib's `DerivedCategory.isGE_iff`, `DerivedCategory.isLE_iff`),
 and it is zero exactly when its cohomology vanishes in every degree
-(`DerivedCategory.isZero_iff_forall_isZero_homologyFunctor_obj`). In particular the canonical
+(`DerivedCategory.isZero_iff_forall_isZero_homologyFunctor_obj`). It is bounded exactly when its
+cohomology vanishes outside a finite set of degrees
+(`DerivedCategory.bounded_iff_exists_finset_isZero_homology`). In particular the canonical
 t-structure is nondegenerate (`DerivedCategory.isNondegenerate_t`). This file records how the
 truncation functors act on cohomology and identifies the objects of the heart with the objects of
 `C`.
@@ -113,6 +116,21 @@ lemma isZero_iff_forall_isZero_homologyFunctor_obj (X : DerivedCategory C) :
   have : IsIso (0 : X ⟶ 0) := (isIso_iff C _).2 fun n ↦
     (h n).isIso ((homologyFunctor C n).map_isZero (isZero_zero _)) _
   exact (isZero_zero _).of_iso (asIso (0 : X ⟶ 0))
+
+/-- An object of the derived category is bounded exactly when its homology vanishes outside a finite
+set of degrees. -/
+theorem bounded_iff_exists_finset_isZero_homology {K : DerivedCategory C} :
+    t.bounded K ↔ ∃ s : Finset ℤ, ∀ n ∉ s, IsZero ((homologyFunctor C n).obj K) := by
+  constructor
+  · rintro ⟨⟨a, _⟩, ⟨b, _⟩⟩
+    refine ⟨Finset.Icc a b, fun n hn ↦ ?_⟩
+    rw [Finset.mem_Icc, not_and_or, not_le, not_le] at hn
+    exact hn.elim (K.isZero_of_isGE a n ·) (K.isZero_of_isLE b n ·)
+  · rintro ⟨s, hs⟩
+    obtain ⟨a, ha⟩ := s.bddBelow
+    obtain ⟨b, hb⟩ := s.bddAbove
+    exact ⟨⟨a, (K.isGE_iff a).2 fun n hn ↦ hs n fun h ↦ (ha h).not_gt hn⟩,
+      ⟨b, (K.isLE_iff b).2 fun n hn ↦ hs n fun h ↦ (hb h).not_gt hn⟩⟩
 
 /-- The canonical t-structure on `D(C)` is nondegenerate: an object which is `≤ n` for every `n`,
 or `≥ n` for every `n`, has no cohomology, so it is zero. -/

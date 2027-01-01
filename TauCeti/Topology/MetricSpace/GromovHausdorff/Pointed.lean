@@ -123,4 +123,19 @@ theorem pointedGHConverges_iff_nat :
       rw [← mul_div_assoc, mul_one]
       exact (div_lt_comm₀ hε hn').mp he)⟩
 
+/-- Pointed isometric embeddings whose images eventually contain every ball about the
+limit base point give pointed Gromov–Hausdorff convergence. The embeddings may depend
+on the radius. -/
+theorem pointedGHConverges_of_isometry
+    (h : ∀ R > 0, ∀ᶠ i in l, ∃ f : Z i → Y,
+      Isometry f ∧ f (p i) = q ∧ closedBall q R ⊆ Set.range f) :
+    l.PointedGHConverges Z p Y q := by
+  intro R hR ε hε
+  filter_upwards [h R hR] with i hi
+  obtain ⟨f, hf, hp, hr⟩ := hi
+  refine ⟨f, hp, fun x _ z _ => ?_, ?_⟩
+  · simpa only [hf.dist_eq, sub_self, abs_zero] using hε.le
+  · rw [← hf.preimage_closedBall, hp, Set.image_preimage_eq_of_subset hr]
+    exact (closedBall_subset_closedBall (sub_le_self R hε.le)).trans (self_subset_cthickening _)
+
 end Filter
