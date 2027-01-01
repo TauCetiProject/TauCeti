@@ -43,8 +43,10 @@ of `G(K_∞)` on `E` gives one of `G(K)` by `MulAction.compHom`.
 ## Main results
 
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_eq_mk_iff`: equality of classes.
-* `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_eq_mk_right_iff`: `[x, a]_U = [y, a]_U` exactly
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_eq_mk_left_iff`: `[x, a]_U = [y, a]_U` exactly
   when `x` and `y` are in one orbit of the arithmetic group `G(K) ∩ a U a⁻¹`.
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.surjective_mk_left`: if the class set of `U` is a
+  point, then `x ↦ [x, a]_U` is surjective.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.isOpenQuotientMap_mk`: the projection
   `E × G(𝔸_{K,f}) → X_U` is an open quotient map.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.continuous_iff_forall_continuous_mk`: for open `U`,
@@ -109,7 +111,7 @@ theorem mk_eq_mk_iff {x y : E} {a b : FiniteAdelicPoints R K H} :
 
 /-- For a fixed finite adelic point `a`, the classes `[x, a]_U` and `[y, a]_U` agree exactly when
 `x` and `y` are in the same orbit of the arithmetic group `G(K) ∩ a U a⁻¹`. -/
-theorem mk_eq_mk_right_iff {x y : E} {a : FiniteAdelicPoints R K H} :
+theorem mk_eq_mk_left_iff {x y : E} {a : FiniteAdelicPoints R K H} :
     mk U x a = mk U y a ↔ ∃ γ ∈ levelArithmetic a U, y = γ • x := by
   rw [mk_eq_mk_iff]
   refine exists_congr fun γ ↦ ⟨?_, fun ⟨hγ, hy⟩ ↦ ?_⟩
@@ -129,6 +131,21 @@ theorem mk_mul_of_mem (x : E) (a : FiniteAdelicPoints R K H) {u : FiniteAdelicPo
 theorem mk_smul_smul (γ : WithConv (H →ₐ[K] K)) (x : E) (a : FiniteAdelicPoints R K H) :
     mk U (γ • x) (γ • a) = mk U x a :=
   (mk_eq_mk_iff.2 ⟨γ, 1, one_mem U, rfl, by simp⟩).symm
+
+/-- When the class set of `U` is a point, every class is of the form `[x, a]_U` for a fixed finite
+adelic point `a`, for instance `a = 1`. -/
+theorem surjective_mk_left [Subsingleton (ClassSet U)] (a : FiniteAdelicPoints R K H) :
+    Function.Surjective fun x : E ↦ mk U x a := fun s ↦ by
+  cases s with | _ x b
+  obtain ⟨_, ⟨γ, rfl⟩, u, hu, h⟩ := DoubleCoset.eq.1
+    (Subsingleton.elim (DoubleCoset.mk (finiteDiagonal R K H).range U b) (DoubleCoset.mk _ _ a))
+  rw [← rational_smul_def] at h
+  exact ⟨γ • x, (mk_eq_mk_iff.2 ⟨γ, u, hu, rfl, h⟩).symm⟩
+
+/-- When `E` is a point and the class set of `U` is a point, `X_U` is a point. -/
+theorem subsingleton_of_subsingleton_classSet [Subsingleton E] [Subsingleton (ClassSet U)] :
+    Subsingleton (LocallySymmetricSpace E U) :=
+  (surjective_mk_left 1).subsingleton
 
 /-! ### Functions on the locally symmetric space -/
 
@@ -215,7 +232,7 @@ theorem isOpenQuotientMap_mk :
     (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk)
 
 /-- For an open level `U` and a fixed finite adelic point `a`, the map `E → X_U`, `x ↦ [x, a]_U`, is
-open. By `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_eq_mk_right_iff` its fibres are the orbits
+open. By `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_eq_mk_left_iff` its fibres are the orbits
 of the arithmetic group `G(K) ∩ a U a⁻¹`. -/
 theorem isOpenMap_mk_left (hU : IsOpen (U : Set (FiniteAdelicPoints R K H)))
     (a : FiniteAdelicPoints R K H) : IsOpenMap fun x : E ↦ mk U x a := by
@@ -257,6 +274,11 @@ theorem levelMap_levelMap (h : U'' ≤ U') (h' : U' ≤ U) (s : LocallySymmetric
     levelMap h' (levelMap h s) = levelMap (h.trans h') s := by
   cases s
   simp
+
+/-- The level maps compose. -/
+theorem levelMap_comp_levelMap (h : U'' ≤ U') (h' : U' ≤ U) :
+    levelMap h' ∘ levelMap h = levelMap (E := E) (h.trans h') :=
+  funext (levelMap_levelMap h h')
 
 /-- The fibre of the level map over `[x, a]_U` consists of the classes `[x, a u]_{U'}` for
 `u ∈ U`. -/

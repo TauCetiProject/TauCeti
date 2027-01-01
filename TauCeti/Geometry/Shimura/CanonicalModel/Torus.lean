@@ -74,6 +74,8 @@ open scoped TauCeti.PointTopology
 
 namespace TauCeti.Shimura
 
+open AdelicPoints (LocallySymmetricSpace)
+
 noncomputable section
 
 variable (T : TorusCommHopfAlgCat ℚ)
@@ -101,8 +103,8 @@ private theorem isOpen_ker_galoisRep (K : (PureDatum.ofTorus T h).Level) :
 /-- The Galois action on `Sh_K(T, h)` commutes with change of level. -/
 private theorem levelMap_galoisRep {K K' : (PureDatum.ofTorus T h).Level} (f : K' ⟶ K)
     (σ : Gal(AlgebraicClosure E/E)) (z : AnalyticPoints (PureDatum.ofTorus T h) K'.toSubgroup) :
-    AnalyticPoints.levelMap (leOfHom f) (galoisRep K' σ z) =
-      galoisRep K σ (AnalyticPoints.levelMap (leOfHom f) z) :=
+    LocallySymmetricSpace.levelMap (leOfHom f) (galoisRep K' σ z) =
+      galoisRep K σ (LocallySymmetricSpace.levelMap (leOfHom f) z) :=
   levelMap_torusGaloisAction K.isOpen K'.isOpen (leOfHom f) _ z
 
 /-- The tower of the finite sets `Sh_K(T, h)`, with the Galois action given by reciprocity. -/
@@ -110,12 +112,12 @@ private def galoisSet :
     (PureDatum.ofTorus T h).Level ⥤ ContAction FintypeCat.{0} Gal(AlgebraicClosure E/E) where
   obj K := (galoisRep K).toContAction (isOpen_ker_galoisRep T h K)
   map {K' K} f := (galoisRep K').toContActionHom (isOpen_ker_galoisRep T h K')
-    (AnalyticPoints.levelMap (leOfHom f)) (levelMap_galoisRep T h f)
+    (LocallySymmetricSpace.levelMap (leOfHom f)) (levelMap_galoisRep T h f)
   map_id K := by
-    simp only [AnalyticPoints.levelMap_refl, MonoidHom.toContActionHom_id]
+    simp only [LocallySymmetricSpace.levelMap_refl, MonoidHom.toContActionHom_id]
   map_comp f g := by
     rw [← MonoidHom.toContActionHom_comp]
-    simp only [AnalyticPoints.levelMap_comp_levelMap]
+    simp only [LocallySymmetricSpace.levelMap_comp_levelMap]
 
 variable {T h} in
 /-- The underlying set of the Galois set at the level `K` is `Sh_K(T, h)`. In this definition and
@@ -138,7 +140,7 @@ variable {T h} in
 private theorem galoisSetEquiv_map {K K' : (PureDatum.ofTorus T h).Level} (f : K' ⟶ K)
     (x : (ContAction.fiberFunctor _).obj ((galoisSet T h).obj K')) :
     galoisSetEquiv K ((ContAction.fiberFunctor _).map ((galoisSet T h).map f) x) =
-      AnalyticPoints.levelMap (leOfHom f) (galoisSetEquiv K' x) :=
+      LocallySymmetricSpace.levelMap (leOfHom f) (galoisSetEquiv K' x) :=
   (galoisRep K').toContActionFiberEquiv_map_toContActionHom (isOpen_ker_galoisRep T h K')
     (hρ' := isOpen_ker_galoisRep T h K) _ (levelMap_galoisRep T h f) x
 
@@ -196,7 +198,7 @@ algebraic closure of `E`. -/
 theorem torusModelAlgebraicClosurePoints_comp_map (f : K' ⟶ K)
     (P : AlgPoints ((torusModel T h).obj K').obj (AlgebraicClosure E)) :
     torusModelAlgebraicClosurePoints K (P ≫ ((torusModel T h).map f).hom) =
-      AnalyticPoints.levelMap (leOfHom f) (torusModelAlgebraicClosurePoints K' P) := by
+      LocallySymmetricSpace.levelMap (leOfHom f) (torusModelAlgebraicClosurePoints K' P) := by
   rw [torusModelAlgebraicClosurePoints_apply, torusModelAlgebraicClosurePoints_apply,
     FiniteEtaleScheme.algPointsEquiv_comp, ← galoisSetEquiv_map]
   exact congrArg _
@@ -246,7 +248,7 @@ theorem torusModelPoints_smul (σ : Gal(ℂ/E)) (P : AlgPoints ((torusModel T h)
 @[simp]
 theorem torusModelPoints_comp_map (f : K' ⟶ K) (P : AlgPoints ((torusModel T h).obj K').obj ℂ) :
     torusModelPoints K (P ≫ ((torusModel T h).map f).hom) =
-      AnalyticPoints.levelMap (leOfHom f) (torusModelPoints K' P) := by
+      LocallySymmetricSpace.levelMap (leOfHom f) (torusModelPoints K' P) := by
   obtain ⟨P, rfl⟩ := (Over.specOverMap_comp_bijective_of_isSepClosed _
     (IsAlgClosed.lift : AlgebraicClosure E →ₐ[E] ℂ)).2 P
   rw [Category.assoc, torusModelPoints_specOverMap_lift_comp,
@@ -305,7 +307,7 @@ theorem existsUnique_iso_torusModel {X : FiniteEtaleScheme (Spec (.of E))}
     obtain ⟨s, hs⟩ := surjective_finiteIdeleArtinMap E
       (absoluteGaloisGroupAbelianizationRestrict E ℂ σ)
     obtain ⟨z, rfl⟩ := e.symm.surjective P
-    cases z with | _ x a
+    cases z using LocallySymmetricSpace.ind with | mk x a
     simp only [Equiv.trans_apply]
     rw [he σ s hs.symm, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
       smul_torusModelPoints_symm_mk hs.symm]
@@ -329,8 +331,8 @@ private def translationIso (g : (PureDatum.ofTorus T h).FiniteAdelicPoints) :
     (torusModel T h).obj K ≅
       (torusModel T h).obj ((CompactOpenSubgroup.rightConjEquivalence g).functor.obj K) :=
   FiniteEtaleScheme.isoOfAlgPointsEquiv _ _
-    ((torusModelPoints K).trans <| (AnalyticPoints.rightTranslationHomeomorph g fun _ ↦
-      CompactOpenSubgroup.inv_mul_mul_mem_rightConjEquivalence_functor_obj).toEquiv.trans
+    ((torusModelPoints K).trans <| (LocallySymmetricSpace.translate g fun _ ↦
+      CompactOpenSubgroup.inv_mul_mul_mem_rightConjEquivalence_functor_obj.symm).toEquiv.trans
         (torusModelPoints _).symm)
     fun σ P ↦ by
       simpa [Equiv.symm_apply_eq] using rightTranslation_torusGaloisAction K.isOpen
@@ -339,7 +341,7 @@ private def translationIso (g : (PureDatum.ofTorus T h).FiniteAdelicPoints) :
 private theorem torusModelPoints_comp_translationIso_hom
     (g : (PureDatum.ofTorus T h).FiniteAdelicPoints)
     (P : AlgPoints ((torusModel T h).obj K).obj ℂ) :
-    torusModelPoints _ (P ≫ (translationIso K g).hom.hom) = AnalyticPoints.rightTranslation g
+    torusModelPoints _ (P ≫ (translationIso K g).hom.hom) = LocallySymmetricSpace.rightTranslation g
       (fun _ ↦ CompactOpenSubgroup.inv_mul_mul_mem_rightConjEquivalence_functor_obj.2)
       (torusModelPoints K P) := by
   simp [translationIso]
@@ -354,7 +356,8 @@ def torusModelTranslation (g : (PureDatum.ofTorus T h).FiniteAdelicPoints) :
     FiniteEtaleScheme.hom_ext_algPoints ℂ fun P ↦ (torusModelPoints _).injective <| by
       simp only [ObjectProperty.FullSubcategory.comp_hom, ← Category.assoc, Functor.comp_map,
         torusModelPoints_comp_translationIso_hom, torusModelPoints_comp_map,
-        AnalyticPoints.levelMap_rightTranslation, AnalyticPoints.rightTranslation_levelMap]
+        LocallySymmetricSpace.levelMap_rightTranslation,
+        LocallySymmetricSpace.rightTranslation_levelMap]
 
 /-- On complex points, right translation by `g` is `[x, a]_K ↦ [x, a g]`. -/
 @[simp]
@@ -363,7 +366,7 @@ theorem torusModelPoints_comp_torusModelTranslation_hom_app
     (P : AlgPoints ((torusModel T h).obj K).obj ℂ) :
     torusModelPoints ((CompactOpenSubgroup.rightConjEquivalence g).functor.obj K)
         (P ≫ ((torusModelTranslation T h g).hom.app K).hom) =
-      AnalyticPoints.rightTranslation g
+      LocallySymmetricSpace.rightTranslation g
         (fun _ ↦ CompactOpenSubgroup.inv_mul_mul_mem_rightConjEquivalence_functor_obj.2)
         (torusModelPoints K P) :=
   torusModelPoints_comp_translationIso_hom g P
@@ -376,7 +379,7 @@ theorem torusModelAlgebraicClosurePoints_comp_torusModelTranslation_hom_app
     (P : AlgPoints ((torusModel T h).obj K).obj (AlgebraicClosure E)) :
     torusModelAlgebraicClosurePoints ((CompactOpenSubgroup.rightConjEquivalence g).functor.obj K)
         (P ≫ ((torusModelTranslation T h g).hom.app K).hom) =
-      AnalyticPoints.rightTranslation g
+      LocallySymmetricSpace.rightTranslation g
         (fun _ ↦ CompactOpenSubgroup.inv_mul_mul_mem_rightConjEquivalence_functor_obj.2)
         (torusModelAlgebraicClosurePoints K P) := by
   rw [← torusModelPoints_specOverMap_lift_comp, ← torusModelPoints_specOverMap_lift_comp,
@@ -390,9 +393,9 @@ theorem torusModelPoints_comp_torusModelTranslation_inv_app
     (P : AlgPoints ((torusModel T h).obj
       ((CompactOpenSubgroup.rightConjEquivalence g).functor.obj K)).obj ℂ) :
     torusModelPoints K (P ≫ ((torusModelTranslation T h g).inv.app K).hom) =
-      AnalyticPoints.rightTranslation g⁻¹ (fun _ hk ↦ by simpa using hk)
+      LocallySymmetricSpace.rightTranslation g⁻¹ (fun _ hk ↦ by simpa using hk)
         (torusModelPoints _ P) := by
-  simp [torusModelTranslation, translationIso, AnalyticPoints.rightTranslationHomeomorph_symm]
+  simp [torusModelTranslation, translationIso, LocallySymmetricSpace.translate_symm]
 
 /-- On points in the algebraic closure of `E`, the inverse of right translation by `g` is right
 translation by `g⁻¹`, from the level `g⁻¹ K g` to `K`. -/
@@ -402,7 +405,7 @@ theorem torusModelAlgebraicClosurePoints_comp_torusModelTranslation_inv_app
     (P : AlgPoints ((torusModel T h).obj
       ((CompactOpenSubgroup.rightConjEquivalence g).functor.obj K)).obj (AlgebraicClosure E)) :
     torusModelAlgebraicClosurePoints K (P ≫ ((torusModelTranslation T h g).inv.app K).hom) =
-      AnalyticPoints.rightTranslation g⁻¹ (fun _ hk ↦ by simpa using hk)
+      LocallySymmetricSpace.rightTranslation g⁻¹ (fun _ hk ↦ by simpa using hk)
         (torusModelAlgebraicClosurePoints _ P) := by
   rw [← torusModelPoints_specOverMap_lift_comp, ← torusModelPoints_specOverMap_lift_comp,
     ← Category.assoc, torusModelPoints_comp_torusModelTranslation_inv_app]
@@ -417,7 +420,7 @@ theorem torusModelTranslation_one_hom :
       ((eqToHom CompactOpenSubgroup.rightConjEquivalence_functor_one.symm).app K) :=
     FiniteEtaleScheme.hom_ext_algPoints ℂ fun P ↦ (torusModelPoints _).injective <| by
       simp only [torusModelPoints_comp_torusModelTranslation_hom_app, torusModelPoints_comp_map,
-        AnalyticPoints.rightTranslation_one]
+        LocallySymmetricSpace.rightTranslation_one]
   rw [key]
   simp only [NatTrans.comp_app, Functor.leftUnitor_inv_app, Functor.whiskerRight_app,
     Category.id_comp]
@@ -437,7 +440,8 @@ theorem torusModelTranslation_mul_hom (g g' : (PureDatum.ofTorus T h).FiniteAdel
     FiniteEtaleScheme.hom_ext_algPoints ℂ fun P ↦ (torusModelPoints _).injective <| by
       simp only [ObjectProperty.FullSubcategory.comp_hom, ← Category.assoc,
         torusModelPoints_comp_torusModelTranslation_hom_app, torusModelPoints_comp_map,
-        AnalyticPoints.rightTranslation_rightTranslation, AnalyticPoints.levelMap_rightTranslation]
+        LocallySymmetricSpace.rightTranslation_rightTranslation,
+        LocallySymmetricSpace.levelMap_rightTranslation]
   rw [key]
   simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.associator_inv_app,
     Functor.whiskerRight_app, Category.id_comp]

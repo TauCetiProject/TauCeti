@@ -91,6 +91,8 @@ open scoped TauCeti.PointTopology
 
 namespace TauCeti.Shimura.AnalyticPoints
 
+open AdelicPoints (LocallySymmetricSpace)
+
 noncomputable section
 
 variable {D : PureDatum} {K K' : Subgroup D.FiniteAdelicPoints}
@@ -114,18 +116,18 @@ connected component of `x` and the coset of `a`. For open `K` this class determi
 component of `[x, a]_K` (`TauCeti.Shimura.AnalyticPoints.connectedComponentsEquiv`). -/
 @[simp]
 theorem componentClass_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
-    BalancedProduct.componentClass (mk K x a) =
+    BalancedProduct.componentClass (LocallySymmetricSpace.mk K x a) =
       .mk _ (x : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints ⧸ K) := by
-  rw [mk_def, BalancedProduct.componentClass_mk]
+  rw [LocallySymmetricSpace.mk_def, BalancedProduct.componentClass_mk]
 
 /-- Change of level is compatible with the projections to the classes `[c, a]` of a component `c` of
 `X` and a coset of `a`. -/
 @[simp]
 theorem componentClass_levelMap (h : K' ≤ K) (s : AnalyticPoints D K') :
-    BalancedProduct.componentClass (levelMap h s) =
+    BalancedProduct.componentClass (LocallySymmetricSpace.levelMap h s) =
       BalancedProduct.mapRight (Subgroup.quotientMapOfLE h)
         (Subgroup.quotientMapOfLE_smul h) (BalancedProduct.componentClass s) := by
-  rw [levelMap_def, BalancedProduct.componentClass_mapRight]
+  rw [LocallySymmetricSpace.levelMap_def, BalancedProduct.componentClass_mapRight]
 
 /-! ### The quotients of the components by level subgroups -/
 
@@ -141,7 +143,7 @@ def componentMap (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
 @[simp]
 theorem componentMap_mk (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints)
     (x : c.toSubMulAction (AdelicPoints.levelArithmetic a K)) :
-    componentMap K c a (Quotient.mk _ x) = mk K (x : D.Point) a := by
+    componentMap K c a (Quotient.mk _ x) = LocallySymmetricSpace.mk K (x : D.Point) a := by
   rw [componentMap, Function.comp_apply, SubMulAction.orbitRelQuotientMap_mk, fiberMap_mk]
 
 /-- The map `Γ\c → Sh_K(G, X)` is the map of the balanced product `Sh_K(G, X)` for the label
@@ -152,7 +154,7 @@ theorem componentMap_eq (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoi
   ext y
   obtain ⟨x, rfl⟩ := Quotient.mk_surjective y
   rw [componentMap_mk, Function.comp_apply, orbitRelQuotientHomeomorphOfEq_mk,
-    BalancedProduct.componentMap_mk, mk_def]
+    BalancedProduct.componentMap_mk, LocallySymmetricSpace.mk_def]
 
 /-- The map `Γ\c → Sh_K(G, X)` is injective. -/
 theorem componentMap_injective (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
@@ -220,8 +222,8 @@ theorem componentMap_componentHomeomorph (hk : k ∈ K) (hd : d = q • c) (hb :
       (c.toSubMulAction (AdelicPoints.levelArithmetic a K))) :
     componentMap K d b (componentHomeomorph q hk hd hb y) = componentMap K c a y := by
   obtain ⟨x, rfl⟩ := Quotient.mk_surjective y
-  rw [componentHomeomorph_mk, componentMap_mk, componentMap_mk, hb, mk_mul_of_mem _ _ hk,
-    mk_smul_smul]
+  rw [componentHomeomorph_mk, componentMap_mk, componentMap_mk, hb,
+    LocallySymmetricSpace.mk_mul_of_mem _ _ hk, LocallySymmetricSpace.mk_smul_smul]
 
 /-- The inverse change of representatives sends the orbit of `y` to that of `q⁻¹ y`. -/
 @[simp]
@@ -240,17 +242,19 @@ end ChangeOfRepresentatives
 `[x, a]_K` is the image of the quotient `Γ\c` of the connected component `c` of `x`. -/
 theorem range_componentMap_coe (hK : IsOpen (K : Set D.FiniteAdelicPoints)) (x : D.Point)
     (a : D.FiniteAdelicPoints) :
-    range (componentMap K (x : ConnectedComponents D.Point) a) = connectedComponent (mk K x a) := by
+    range (componentMap K (x : ConnectedComponents D.Point) a) =
+      connectedComponent (LocallySymmetricSpace.mk K x a) := by
   have := discreteTopology_componentClasses hK
   rw [range_componentMap, ← BalancedProduct.range_componentMap,
-    BalancedProduct.range_componentMap_coe, mk_def]
+    BalancedProduct.range_componentMap_coe, LocallySymmetricSpace.mk_def]
 
 /-- For open `K`, the classes `[x, a]_K` and `[y, b]_K` lie in the same connected component of
 `Sh_K(G, X)` exactly when `b = q a k` with `k ∈ K` and `q ∈ G(ℚ)` carrying the connected component
 of `x` to that of `y`. -/
 theorem connectedComponents_mk_eq_mk_iff (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     {x y : D.Point} {a b : D.FiniteAdelicPoints} :
-    (mk K x a : ConnectedComponents (AnalyticPoints D K)) = mk K y b ↔
+    (LocallySymmetricSpace.mk K x a : ConnectedComponents (AnalyticPoints D K)) =
+        LocallySymmetricSpace.mk K y b ↔
       ∃ q : D.RationalPoints, ∃ k ∈ K,
         (y : ConnectedComponents D.Point) = q • (x : ConnectedComponents D.Point) ∧
           b = q • a * k := by
@@ -278,7 +282,8 @@ theorem connectedComponentsEquiv_coe (hK : IsOpen (K : Set D.FiniteAdelicPoints)
 theorem connectedComponentsEquiv_symm_mk (hK : IsOpen (K : Set D.FiniteAdelicPoints)) (x : D.Point)
     (a : D.FiniteAdelicPoints) :
     (connectedComponentsEquiv hK).symm
-        (.mk _ (x : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints ⧸ K)) = mk K x a := by
+        (.mk _ (x : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints ⧸ K)) =
+      LocallySymmetricSpace.mk K x a := by
   rw [Equiv.symm_apply_eq, connectedComponentsEquiv_coe, componentClass_mk]
 
 /-- If `G(ℚ)\G(𝔸_f)/K` is finite, `Sh_K(G, X)` has finitely many connected components, because `X`
@@ -331,7 +336,8 @@ theorem sigmaComponentHomeomorph_mk (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (h : Function.Bijective fun i ↦
       (.mk _ (c i) (a i : D.FiniteAdelicPoints ⧸ K) : ComponentClasses D K)) (i : ι)
     (x : (c i).toSubMulAction (AdelicPoints.levelArithmetic (a i) K)) :
-    sigmaComponentHomeomorph hK c a h ⟨i, Quotient.mk _ x⟩ = mk K (x : D.Point) (a i) :=
+    sigmaComponentHomeomorph hK c a h ⟨i, Quotient.mk _ x⟩ =
+      LocallySymmetricSpace.mk K (x : D.Point) (a i) :=
   (sigmaComponentHomeomorph_apply hK c a h i _).trans (componentMap_mk (c i) (a i) x)
 
 end Family
@@ -394,7 +400,8 @@ def connectedComponentsEquivComponentDoubleCosets (hK : IsOpen (K : Set D.Finite
 @[simp]
 theorem connectedComponentsEquivComponentDoubleCosets_mk
     (hK : IsOpen (K : Set D.FiniteAdelicPoints)) (x : D.Point) (a : D.FiniteAdelicPoints) :
-    connectedComponentsEquivComponentDoubleCosets hK (x : ConnectedComponents D.Point) (mk K x a) =
+    connectedComponentsEquivComponentDoubleCosets hK (x : ConnectedComponents D.Point)
+        (LocallySymmetricSpace.mk K x a) =
       DoubleCoset.mk _ K a := by
   rw [connectedComponentsEquivComponentDoubleCosets, Equiv.trans_apply, Equiv.symm_apply_eq,
     connectedComponentsEquiv_coe, componentClass_mk, componentDoubleCosetsEquiv_mk]
@@ -405,7 +412,7 @@ theorem connectedComponentsEquivComponentDoubleCosets_mk
 theorem connectedComponentsEquivComponentDoubleCosets_symm_mk
     (hK : IsOpen (K : Set D.FiniteAdelicPoints)) (x : D.Point) (a : D.FiniteAdelicPoints) :
     (connectedComponentsEquivComponentDoubleCosets hK (x : ConnectedComponents D.Point)).symm
-      (DoubleCoset.mk _ K a) = mk K x a := by
+      (DoubleCoset.mk _ K a) = LocallySymmetricSpace.mk K x a := by
   rw [Equiv.symm_apply_eq, connectedComponentsEquivComponentDoubleCosets_mk]
 
 /-- **The decomposition of the analytic points along one component of `X`.** Let `K` be open, let
@@ -437,7 +444,8 @@ theorem componentDecomposition_mk (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (c : ConnectedComponents D.Point) (rep : ComponentDoubleCosets K c → D.FiniteAdelicPoints)
     (hrep : ∀ d, DoubleCoset.mk _ K (rep d) = d) (d : ComponentDoubleCosets K c)
     (x : c.toSubMulAction (AdelicPoints.levelArithmetic (rep d) K)) :
-    componentDecomposition hK c rep hrep ⟨d, Quotient.mk _ x⟩ = mk K (x : D.Point) (rep d) :=
+    componentDecomposition hK c rep hrep ⟨d, Quotient.mk _ x⟩ =
+      LocallySymmetricSpace.mk K (x : D.Point) (rep d) :=
   (componentDecomposition_apply hK c rep hrep d _).trans (componentMap_mk c (rep d) x)
 
 end

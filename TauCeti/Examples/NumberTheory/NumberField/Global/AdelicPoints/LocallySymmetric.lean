@@ -55,18 +55,8 @@ example {E : Type*} [TopologicalSpace E] [MulAction (InfinitePoints K H) E]
   have : ContinuousConstSMul (WithConv (H →ₐ[K] K)) E :=
     ⟨fun γ ↦ continuous_const_smul (infiniteDiagonal K H γ)⟩
   exact ⟨LocallySymmetricSpace.isOpenQuotientMap_mk E U,
-    fun _ _ _ _ ↦ LocallySymmetricSpace.mk_eq_mk_iff⟩
-
-/-- When `E` is a point and the class set of `U` is a point, `X_U` is a point. -/
-theorem subsingleton_of_subsingleton_classSet {E : Type*} [MulAction (WithConv (H →ₐ[K] K)) E]
-    [Subsingleton E] {U : Subgroup (FiniteAdelicPoints R K H)} [Subsingleton (ClassSet U)] :
-    Subsingleton (LocallySymmetricSpace E U) := by
-  refine ⟨fun s t ↦ ?_⟩
-  cases s with | _ x a
-  cases t with | _ y b
-  obtain ⟨_, ⟨γ, rfl⟩, u, hu, h⟩ := DoubleCoset.eq.1
-    (Subsingleton.elim (DoubleCoset.mk (finiteDiagonal R K H).range U a) (DoubleCoset.mk _ _ b))
-  exact LocallySymmetricSpace.mk_eq_mk_iff.2 ⟨γ, u, hu, Subsingleton.elim _ _, h⟩
+    fun _ _ _ _ ↦ by
+      simp only [LocallySymmetricSpace.mk_eq_mk_iff, compHom_smul_def, smul_eq_mul]⟩
 
 /-- **The trivial group**: `x ↦ [x, 1]_U` is a homeomorphism from `E` onto `X_U`. The space is not
 the class set, which is a point, unless `E` is a point. -/
@@ -80,7 +70,7 @@ example {E : Type*} [TopologicalSpace E] [MulAction (WithConv (K →ₐ[K] K)) E
     ⟨fun γ ↦ by simpa only [h₁ γ, one_smul] using continuous_id'⟩
   refine ⟨LocallySymmetricSpace.continuous_mk continuous_id continuous_const,
     LocallySymmetricSpace.isOpenMap_mk_left (isOpen_discrete _) 1, fun x y h ↦ ?_, fun s ↦ ?_⟩
-  · obtain ⟨γ, -, hy⟩ := LocallySymmetricSpace.mk_eq_mk_right_iff.1 h
+  · obtain ⟨γ, -, hy⟩ := LocallySymmetricSpace.mk_eq_mk_left_iff.1 h
     rw [hy, h₁ γ, one_smul]
   · cases s with | _ x a
     exact ⟨x, by rw [h₂ a]⟩
@@ -100,7 +90,7 @@ example [MulAction (WithConv (coordinateHopfAlgebra ℚ 1 →ₐ[ℚ] ℚ)) PUni
     Subsingleton (LocallySymmetricSpace PUnit (integralLevel 1)) :=
   have : Subsingleton (ClassSet (integralLevel 1)) :=
     (classSetGeneralLinearEquiv ℤ ℚ 1).subsingleton
-  subsingleton_of_subsingleton_classSet
+  LocallySymmetricSpace.subsingleton_of_subsingleton_classSet
 
 /-! ### `GL₂` over `ℚ` -/
 
@@ -157,19 +147,12 @@ theorem exists_homeomorph_glTwo_upperHalfPlane :
         (GeneralLinear.pointsContinuousMulEquiv_apply 2))
   have : Subsingleton (ClassSet (integralLevel 2)) :=
     (classSetGeneralLinearEquiv ℤ ℚ 2).subsingleton
-  -- by class number one every class has a representative `(z, 1)`
-  have hsurj : Function.Surjective fun z : ℍ ↦
-      LocallySymmetricSpace.mk (integralLevel 2) z 1 := fun s ↦ by
-    cases s with | _ z a
-    obtain ⟨_, ⟨γ, rfl⟩, u, hu, h⟩ := DoubleCoset.eq.1
-      (Subsingleton.elim (DoubleCoset.mk (finiteDiagonal ℤ ℚ (coordinateHopfAlgebra ℚ 2)).range
-        (integralLevel 2) a)
-        (DoubleCoset.mk _ _ 1))
-    exact ⟨γ • z, (LocallySymmetricSpace.mk_eq_mk_iff.2 ⟨γ, u, hu, rfl, h⟩).symm⟩
-  have hq := ((LocallySymmetricSpace.isOpenMap_mk_left (E := ℍ) hU 1).isQuotientMap
-    (LocallySymmetricSpace.continuous_mk continuous_id continuous_const) hsurj)
+  -- By class number one every class has a representative `(z, 1)`.
+  have hq := (LocallySymmetricSpace.isOpenMap_mk_left (E := ℍ) hU 1).isQuotientMap
+    (LocallySymmetricSpace.continuous_mk continuous_id continuous_const)
+    (LocallySymmetricSpace.surjective_mk_left 1)
   refine ⟨hq.orbitRelQuotientHomeomorph fun z w ↦ ?_, hq.orbitRelQuotientHomeomorph_mk _⟩
-  rw [eq_comm, LocallySymmetricSpace.mk_eq_mk_right_iff, mem_orbit_iff]
+  rw [eq_comm, LocallySymmetricSpace.mk_eq_mk_left_iff, mem_orbit_iff]
   constructor
   · rintro ⟨γ, hγ, rfl⟩
     exact ⟨⟨_, map_rationalToGLReal_levelArithmetic ▸ Subgroup.mem_map_of_mem _ hγ⟩, rfl⟩

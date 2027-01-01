@@ -211,7 +211,8 @@ theorem t2Space (hKc : IsCompact (K : Set D.FiniteAdelicPoints))
 theorem isLocalHomeomorph_mk {L : Type*} [Field L] [Algebra ℚ L] [IsAlgClosed L]
     (hKc : IsCompact (K : Set D.FiniteAdelicPoints))
     (hKo : IsOpen (K : Set D.FiniteAdelicPoints)) (hL : IsNeatLevel L K)
-    (a : D.FiniteAdelicPoints) : IsLocalHomeomorph fun x : D.Point ↦ mk K x a := by
+    (a : D.FiniteAdelicPoints) :
+    IsLocalHomeomorph fun x : D.Point ↦ LocallySymmetricSpace.mk K x a := by
   convert (isOpenEmbedding_fiberMap hKo a).isLocalHomeomorph.comp
     (PureDatum.isQuotientCoveringMap_quotientMk hKc hL a).isLocalHomeomorph using 1
   ext x

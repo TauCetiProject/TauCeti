@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Shimura.AnalyticPoints.RightTranslation
+public import TauCeti.Geometry.Shimura.AnalyticPoints.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Map
 
 /-!
@@ -45,6 +45,8 @@ open scoped TauCeti.PointTopology
 
 namespace TauCeti.Shimura
 
+open AdelicPoints (LocallySymmetricSpace)
+
 noncomputable section
 
 namespace PureDatum.Hom
@@ -81,7 +83,7 @@ variable {D E F : PureDatum} {K K' : Subgroup D.FiniteAdelicPoints}
 data with `f(K) ⊆ L` induces the map `Sh_K(G, X) → Sh_L(G', X')`, `[x, a]_K ↦ [f x, f a]_L`. -/
 def map (f : D ⟶ E) (hf : ∀ k ∈ K, f.mapFiniteAdelicPoints k ∈ L) :
     AnalyticPoints D K → AnalyticPoints E L :=
-  AdelicPoints.LocallySymmetricSpace.map f.comap.hom f.mapPoint
+  LocallySymmetricSpace.map f.comap.hom f.mapPoint
     (fun q x ↦ by rw [PureDatum.Hom.mapPoint_smul, PureDatum.Hom.mapRationalPoints_apply])
     fun k hk ↦ by rw [← PureDatum.Hom.mapFiniteAdelicPoints_apply]; exact hf k hk
 
@@ -89,15 +91,14 @@ def map (f : D ⟶ E) (hf : ∀ k ∈ K, f.mapFiniteAdelicPoints k ∈ L) :
 @[simp]
 theorem map_mk (f : D ⟶ E) (hf : ∀ k ∈ K, f.mapFiniteAdelicPoints k ∈ L) (x : D.Point)
     (a : D.FiniteAdelicPoints) :
-    map f hf (mk K x a) = mk L (f.mapPoint x) (f.mapFiniteAdelicPoints a) := by
-  rw [mk_def, mk_def, ← AdelicPoints.LocallySymmetricSpace.mk_def,
-    ← AdelicPoints.LocallySymmetricSpace.mk_def, map, AdelicPoints.LocallySymmetricSpace.map_mk,
-    PureDatum.Hom.mapFiniteAdelicPoints_apply]
+    map f hf (LocallySymmetricSpace.mk K x a) =
+      LocallySymmetricSpace.mk L (f.mapPoint x) (f.mapFiniteAdelicPoints a) := by
+  rw [map, LocallySymmetricSpace.map_mk, PureDatum.Hom.mapFiniteAdelicPoints_apply]
 
 /-- The identity morphism of a datum induces the change-of-level map. -/
 @[simp]
 theorem map_id (hf : ∀ k ∈ K, PureDatum.Hom.mapFiniteAdelicPoints (𝟙 D) k ∈ K') :
-    map (𝟙 D) hf = levelMap fun k hk ↦ by simpa using hf k hk := by
+    map (𝟙 D) hf = LocallySymmetricSpace.levelMap fun k hk ↦ by simpa using hf k hk := by
   ext x a
   simp
 
@@ -106,7 +107,7 @@ theorem map_id (hf : ∀ k ∈ K, PureDatum.Hom.mapFiniteAdelicPoints (𝟙 D) k
 theorem map_map (f : D ⟶ E) (g : E ⟶ F) (hf : ∀ k ∈ K, f.mapFiniteAdelicPoints k ∈ L)
     (hg : ∀ k ∈ L, g.mapFiniteAdelicPoints k ∈ M) (s : AnalyticPoints D K) :
     map g hg (map f hf s) = map (f ≫ g) (fun k hk ↦ by simpa using hg _ (hf k hk)) s := by
-  cases s
+  cases s using LocallySymmetricSpace.ind
   simp
 
 /-- The map induced by `f` followed by a change of level is the map induced by `f` to the larger
@@ -114,18 +115,16 @@ level. -/
 @[simp]
 theorem levelMap_map (f : D ⟶ E) (hf : ∀ k ∈ K, f.mapFiniteAdelicPoints k ∈ L) (hL : L ≤ L')
     (s : AnalyticPoints D K) :
-    levelMap hL (map f hf s) = map f (fun k hk ↦ hL (hf k hk)) s := by
-  cases s
-  simp
+    LocallySymmetricSpace.levelMap hL (map f hf s) = map f (fun k hk ↦ hL (hf k hk)) s :=
+  LocallySymmetricSpace.levelMap_map _ _ _ _ hL s
 
 /-- A change of level followed by the map induced by `f` is the map induced by `f` from the smaller
 level. -/
 @[simp]
 theorem map_levelMap (f : D ⟶ E) (hK : K' ≤ K) (hf : ∀ k ∈ K, f.mapFiniteAdelicPoints k ∈ L)
     (s : AnalyticPoints D K') :
-    map f hf (levelMap hK s) = map f (fun k hk ↦ hf k (hK hk)) s := by
-  cases s
-  simp
+    map f hf (LocallySymmetricSpace.levelMap hK s) = map f (fun k hk ↦ hf k (hK hk)) s :=
+  LocallySymmetricSpace.map_levelMap _ _ _ hK _ s
 
 /-- Right translation by `g` followed by the map induced by `f` is the map induced by `f` followed
 by right translation by `f g`. -/
@@ -134,17 +133,16 @@ theorem map_rightTranslation (f : D ⟶ E) {g : D.FiniteAdelicPoints}
     (hf' : ∀ k ∈ K', f.mapFiniteAdelicPoints k ∈ L')
     (hg' : ∀ k ∈ L, (f.mapFiniteAdelicPoints g)⁻¹ * k * f.mapFiniteAdelicPoints g ∈ L')
     (s : AnalyticPoints D K) :
-    map f hf' (rightTranslation g hg s) =
-      rightTranslation (f.mapFiniteAdelicPoints g) hg' (map f hf s) := by
-  cases s
+    map f hf' (LocallySymmetricSpace.rightTranslation g hg s) =
+      LocallySymmetricSpace.rightTranslation (f.mapFiniteAdelicPoints g) hg' (map f hf s) := by
+  cases s using LocallySymmetricSpace.ind
   simp
 
 /-- The map of analytic points induced by a morphism of data is continuous. -/
 @[fun_prop]
 theorem continuous_map (f : D ⟶ E) (hf : ∀ k ∈ K, f.mapFiniteAdelicPoints k ∈ L) :
     Continuous (map f hf) :=
-  continuous_iff.2 <| by
-    simpa only [map_mk] using continuous_mk (by fun_prop) (by fun_prop)
+  LocallySymmetricSpace.continuous_map _ _ _ f.continuous_mapPoint
 
 end AnalyticPoints
 

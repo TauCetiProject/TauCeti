@@ -68,6 +68,8 @@ open scoped TauCeti.PointTopology
 
 namespace TauCeti.Shimura.PureDatum.SpecialPair
 
+open AdelicPoints (LocallySymmetricSpace)
+
 noncomputable section
 
 variable {D : PureDatum} (P : D.SpecialPair) {K K' : Subgroup D.FiniteAdelicPoints}
@@ -103,7 +105,7 @@ variable (K) in
 torus followed by right translation by `a`. -/
 def torusMap (a : D.FiniteAdelicPoints) :
     AnalyticPoints P.datum (P.torusLevel K a) → AnalyticPoints D K :=
-  AnalyticPoints.rightTranslation a (K := K.comap (MulAut.conj a⁻¹).toMonoidHom)
+  LocallySymmetricSpace.rightTranslation a (U' := K.comap (MulAut.conj a⁻¹).toMonoidHom)
       (fun k hk ↦ by simpa using hk) ∘
     AnalyticPoints.map P.inclusion fun t ht ↦ by simpa using ht
 
@@ -113,7 +115,7 @@ theorem torusMap_mk (a : D.FiniteAdelicPoints) (x : P.datum.Point)
     (t : P.datum.FiniteAdelicPoints) :
     P.torusMap K a (.mk _ x t) = .mk K P.point (P.inclusion.mapFiniteAdelicPoints t * a) := by
   rw [torusMap, Function.comp_apply, AnalyticPoints.map_mk, inclusion_mapPoint,
-    AnalyticPoints.rightTranslation_mk]
+    LocallySymmetricSpace.rightTranslation_mk]
 
 /-! ### Conjugates of a special point -/
 
@@ -155,7 +157,7 @@ include hK in
 on the finite idele `s` only through its Artin symbol. -/
 theorem mk_finiteIdelicReflexNorm_mul_eq {s t : (FiniteAdeleRing (𝓞 E) E)ˣ}
     (hst : finiteIdeleArtinMap E s = finiteIdeleArtinMap E t) (a : D.FiniteAdelicPoints) :
-    AnalyticPoints.mk K P.point
+    LocallySymmetricSpace.mk K P.point
         (P.inclusion.mapFiniteAdelicPoints (finiteIdelicReflexNorm P.torus P.lift s) * a) =
       .mk K P.point
         (P.inclusion.mapFiniteAdelicPoints (finiteIdelicReflexNorm P.torus P.lift t) * a) := by
@@ -186,7 +188,7 @@ theorem torusMap_torusGaloisAction_mk (σ : Field.absoluteGaloisGroupAbelianizat
 /-- Conjugation of special points commutes with change of level. -/
 theorem levelMap_galoisConj (hK' : IsOpen (K' : Set D.FiniteAdelicPoints)) (hKK' : K' ≤ K)
     (σ : Field.absoluteGaloisGroupAbelianization E) (a : D.FiniteAdelicPoints) :
-    AnalyticPoints.levelMap hKK' (P.galoisConj hK' σ a) = P.galoisConj hK σ a := by
+    LocallySymmetricSpace.levelMap hKK' (P.galoisConj hK' σ a) = P.galoisConj hK σ a := by
   obtain ⟨s, rfl⟩ := surjective_finiteIdeleArtinMap E σ
   simp
 
@@ -194,7 +196,8 @@ theorem levelMap_galoisConj (hK' : IsOpen (K' : Set D.FiniteAdelicPoints)) (hKK'
 theorem rightTranslation_galoisConj (hK' : IsOpen (K' : Set D.FiniteAdelicPoints))
     {g : D.FiniteAdelicPoints} (hg : ∀ k ∈ K, g⁻¹ * k * g ∈ K')
     (σ : Field.absoluteGaloisGroupAbelianization E) (a : D.FiniteAdelicPoints) :
-    AnalyticPoints.rightTranslation g hg (P.galoisConj hK σ a) = P.galoisConj hK' σ (a * g) := by
+    LocallySymmetricSpace.rightTranslation g hg (P.galoisConj hK σ a) =
+      P.galoisConj hK' σ (a * g) := by
   obtain ⟨s, rfl⟩ := surjective_finiteIdeleArtinMap E σ
   simp [mul_assoc]
 

@@ -54,6 +54,8 @@ open scoped TauCeti.PointTopology
 
 namespace TauCeti.Shimura.AnalyticPoints
 
+open AdelicPoints (LocallySymmetricSpace)
+
 noncomputable section
 
 variable {D : PureDatum} {K K' : Subgroup D.FiniteAdelicPoints}
@@ -72,9 +74,9 @@ def doubleCoset (s : AnalyticPoints D K) : DoubleCosets D K :=
 /-- The class `[x, a]_K` lies over the double coset of `a`. -/
 @[simp]
 theorem doubleCoset_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
-    doubleCoset (mk K x a) =
+    doubleCoset (LocallySymmetricSpace.mk K x a) =
       DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K a := by
-  rw [doubleCoset, mk_def, BalancedProduct.orbitProj_mk]
+  rw [doubleCoset, LocallySymmetricSpace.mk_def, BalancedProduct.orbitProj_mk]
   exact AdelicPoints.doubleCosetEquivOrbitRelQuotient_symm_mk K a
 
 /-- Every double coset is attained, because `X` is nonempty. -/
@@ -94,14 +96,15 @@ theorem isLocallyConstant_doubleCoset (hK : IsOpen (K : Set D.FiniteAdelicPoints
   let _ : TopologicalSpace (DoubleCosets D K) := ⊥
   have : DiscreteTopology (DoubleCosets D K) := ⟨rfl⟩
   refine (IsLocallyConstant.iff_continuous _).2
-    ((continuous_iff_forall_continuous_mk hK).2 fun a ↦ ?_)
+    ((LocallySymmetricSpace.continuous_iff_forall_continuous_mk hK).2 fun a ↦ ?_)
   simpa only [doubleCoset_mk] using continuous_const
 
 /-- Change of level is compatible with the projections to the double cosets. -/
 @[simp]
 theorem doubleCoset_levelMap (h : K' ≤ K) (s : AnalyticPoints D K') :
-    doubleCoset (levelMap h s) = DoubleCoset.quotientMapOfLERight _ h (doubleCoset s) := by
-  cases s
+    doubleCoset (LocallySymmetricSpace.levelMap h s) =
+      DoubleCoset.quotientMapOfLERight _ h (doubleCoset s) := by
+  cases s using LocallySymmetricSpace.ind
   simp
 
 /-! ### The fibres over the double cosets -/
@@ -123,9 +126,9 @@ def fiberMap (a : D.FiniteAdelicPoints) :
 /-- The map `Γ_a\X → Sh_K(G, X)` sends the orbit of `x` to `[x, a]_K`. -/
 @[simp]
 theorem fiberMap_mk (a : D.FiniteAdelicPoints) (x : D.Point) :
-    fiberMap K a (Quotient.mk _ x) = mk K x a := by
+    fiberMap K a (Quotient.mk _ x) = LocallySymmetricSpace.mk K x a := by
   rw [fiberMap, Function.comp_apply, stabilizerHomeomorph, Homeomorph.Quotient.congrRight_mk,
-    mk_def]
+    LocallySymmetricSpace.mk_def]
   exact TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk (G := D.RationalPoints)
     (a : D.FiniteAdelicPoints ⧸ K) x
 
@@ -157,10 +160,11 @@ theorem isOpenEmbedding_fiberMap (hK : IsOpen (K : Set D.FiniteAdelicPoints))
 the piece `Γ_{b,K'}\X` to the piece `Γ_{a,K}\X` by `[x] ↦ [q⁻¹ x]`. -/
 theorem levelMap_fiberMap_smul_mul (h : K' ≤ K) (q : D.RationalPoints)
     (a : D.FiniteAdelicPoints) {k : D.FiniteAdelicPoints} (hk : k ∈ K) (x : D.Point) :
-    levelMap h (fiberMap K' (q • a * k) (Quotient.mk _ x)) =
+    LocallySymmetricSpace.levelMap h (fiberMap K' (q • a * k) (Quotient.mk _ x)) =
       fiberMap K a (Quotient.mk _ (q⁻¹ • x)) := by
-  rw [fiberMap_mk, fiberMap_mk, levelMap_mk, mk_mul_of_mem _ _ hk,
-    ← mk_smul_smul q (q⁻¹ • x) a, smul_inv_smul]
+  rw [fiberMap_mk, fiberMap_mk, LocallySymmetricSpace.levelMap_mk,
+    LocallySymmetricSpace.mk_mul_of_mem _ _ hk,
+    ← LocallySymmetricSpace.mk_smul_smul q (q⁻¹ • x) a, smul_inv_smul]
 
 /-! ### The decomposition -/
 
@@ -197,7 +201,7 @@ theorem sigmaFiberHomeomorph_mk (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (rep : DoubleCosets D K → D.FiniteAdelicPoints)
     (hrep : ∀ c, DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K (rep c) = c)
     (c : DoubleCosets D K) (x : D.Point) :
-    sigmaFiberHomeomorph hK rep hrep ⟨c, Quotient.mk _ x⟩ = mk K x (rep c) :=
+    sigmaFiberHomeomorph hK rep hrep ⟨c, Quotient.mk _ x⟩ = LocallySymmetricSpace.mk K x (rep c) :=
   (sigmaFiberHomeomorph_apply hK rep hrep c _).trans (fiberMap_mk _ x)
 
 end

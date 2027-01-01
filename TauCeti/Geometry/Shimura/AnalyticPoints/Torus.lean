@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Shimura.AnalyticPoints.DoubleCosetFiber
-public import TauCeti.Geometry.Shimura.AnalyticPoints.RightTranslation
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Torus
 
 /-!
@@ -54,6 +54,8 @@ open scoped TauCeti.PointTopology
 
 namespace TauCeti.Shimura
 
+open AdelicPoints (LocallySymmetricSpace)
+
 noncomputable section
 
 namespace AnalyticPoints
@@ -71,7 +73,7 @@ def equivDoubleCosets : AnalyticPoints D K ≃ DoubleCosets D K :=
 /-- The bijection with the double cosets sends `[x, a]_K` to the double coset of `a`. -/
 @[simp]
 theorem equivDoubleCosets_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
-    equivDoubleCosets K (mk K x a) =
+    equivDoubleCosets K (LocallySymmetricSpace.mk K x a) =
       DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K a :=
   doubleCoset_mk x a
 
@@ -79,7 +81,8 @@ theorem equivDoubleCosets_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
 the left-hand side does not determine the term `x`. -/
 theorem equivDoubleCosets_symm_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
     (equivDoubleCosets K).symm
-        (DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K a) = mk K x a :=
+        (DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K a) =
+      LocallySymmetricSpace.mk K x a :=
   (Equiv.symm_apply_eq _).2 (equivDoubleCosets_mk K x a).symm
 
 /-- When `X` is a single point and `K` is open, `Sh_K(G, X)` is discrete. -/
@@ -134,21 +137,22 @@ variable (K) in
 /-- **Translation for a commutative group.** If `G` is commutative, then `G(𝔸_f)` acts on
 `Sh_K(G, X)` for every `K`, the element `g` acting by `[x, a]_K ↦ [x, a g]_K`. -/
 def translationHom : D.FiniteAdelicPoints →* Equiv.Perm (AnalyticPoints D K) where
-  toFun g := (rightTranslationHomeomorph g fun k ↦ by rw [inv_mul_cancel_comm]).toEquiv
-  map_one' := by ext s; cases s; simp
-  map_mul' g g' := by ext s; cases s; simp [mul_assoc, mul_comm g]
+  toFun g := (LocallySymmetricSpace.translate g fun k ↦ by rw [inv_mul_cancel_comm]).toEquiv
+  map_one' := by ext s; cases s using LocallySymmetricSpace.ind; simp
+  map_mul' g g' := by ext s; cases s using LocallySymmetricSpace.ind; simp [mul_assoc, mul_comm g]
 
 /-- The translation by `g` sends `[x, a]_K` to `[x, a g]_K`. -/
 @[simp]
 theorem translationHom_mk (g : D.FiniteAdelicPoints) (x : D.Point) (a : D.FiniteAdelicPoints) :
-    translationHom K g (mk K x a) = mk K x (a * g) := by
+    translationHom K g (LocallySymmetricSpace.mk K x a) = LocallySymmetricSpace.mk K x (a * g) := by
   simp [translationHom]
 
 /-- The inverse of the translation by `g` sends `[x, a]_K` to `[x, a g⁻¹]_K`. -/
 @[simp]
 theorem translationHom_symm_mk (g : D.FiniteAdelicPoints) (x : D.Point)
     (a : D.FiniteAdelicPoints) :
-    (translationHom K g).symm (mk K x a) = mk K x (a * g⁻¹) := by
+    (translationHom K g).symm (LocallySymmetricSpace.mk K x a) =
+      LocallySymmetricSpace.mk K x (a * g⁻¹) := by
   simp [Equiv.symm_apply_eq]
 
 /-- For commutative `G`, the elements of `G(𝔸_f)` that act trivially on `Sh_K(G, X)` are those of
@@ -159,15 +163,17 @@ theorem ker_translationHom :
   rw [MonoidHom.mem_ker, Subgroup.mem_sup]
   constructor
   · intro hg
-    have h := DFunLike.congr_fun hg (mk K (Classical.arbitrary _) 1)
-    rw [translationHom_mk, one_mul, Equiv.Perm.one_apply, eq_comm, mk_eq_mk_iff] at h
+    have h := DFunLike.congr_fun hg (LocallySymmetricSpace.mk K (Classical.arbitrary _) 1)
+    rw [translationHom_mk, one_mul, Equiv.Perm.one_apply, eq_comm,
+      LocallySymmetricSpace.mk_eq_mk_iff] at h
     obtain ⟨q, k, hk, -, rfl⟩ := h
     exact ⟨_, ⟨q, rfl⟩, k, hk, by simp [AdelicPoints.rational_smul_def]⟩
   · rintro ⟨_, ⟨q, rfl⟩, k, hk, rfl⟩
     ext s
-    cases s with | _ x a
-    rw [translationHom_mk, ← mul_assoc, mk_mul_of_mem _ _ hk, mul_comm a,
-      ← AdelicPoints.rational_smul_def, Equiv.Perm.one_apply, ← mk_smul_smul q x a,
+    cases s using LocallySymmetricSpace.ind with | mk x a
+    rw [translationHom_mk, ← mul_assoc, LocallySymmetricSpace.mk_mul_of_mem _ _ hk, mul_comm a,
+      ← AdelicPoints.rational_smul_def, Equiv.Perm.one_apply,
+      ← LocallySymmetricSpace.mk_smul_smul q x a,
       Subsingleton.elim (q • x) x]
 
 /-- If `K` is open, then an open subgroup of `G(𝔸_f)` acts trivially on `Sh_K(G, X)`. -/
@@ -193,9 +199,9 @@ theorem nonempty_unique_of_augmentation_eq_bot (hD : HopfIdeal.augmentation ℚ 
   have := PureDatum.subsingleton_point_of_augmentation_eq_bot hD
   have : Subsingleton D.FiniteAdelicPoints :=
     AlgHom.subsingleton_withConv_of_augmentation_eq_bot hD
-  refine ⟨⟨⟨mk K (Classical.arbitrary D.Point) 1⟩, fun s ↦ ?_⟩⟩
-  cases s
-  exact congrArg₂ (mk K) (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+  refine ⟨⟨⟨LocallySymmetricSpace.mk K (Classical.arbitrary D.Point) 1⟩, fun s ↦ ?_⟩⟩
+  cases s using LocallySymmetricSpace.ind
+  exact congrArg₂ (LocallySymmetricSpace.mk K) (Subsingleton.elim _ _) (Subsingleton.elim _ _)
 
 end AnalyticPoints
 

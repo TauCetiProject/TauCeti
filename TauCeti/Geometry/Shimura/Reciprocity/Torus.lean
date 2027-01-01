@@ -66,6 +66,8 @@ open scoped LaurentPolynomial TensorProduct TauCeti.PointTopology
 
 namespace TauCeti.Shimura
 
+open AdelicPoints (LocallySymmetricSpace)
+
 noncomputable section
 
 variable (T : TorusCommHopfAlgCat ℚ)
@@ -171,7 +173,7 @@ theorem reciprocity_finite_action :
   refine ⟨torusGaloisAction hK, ⟨isOpen_ker_torusGaloisAction hK,
     torusGaloisAction_finiteIdeleArtinMap_mk hK⟩, fun φ hφ ↦ MonoidHom.ext <|
       (surjective_finiteIdeleArtinMap E).forall.2 fun s ↦ Equiv.ext fun x ↦ ?_⟩
-  cases x
+  cases x using LocallySymmetricSpace.ind
   simp [hφ.2]
 
 /-- If the cocharacter `μ_h` is trivial, then `G_E^ab` acts trivially on `Sh_K(T, h)`. -/
@@ -180,7 +182,7 @@ theorem torusGaloisAction_eq_one
       (1 : WithConv (ℂ ⊗[ℚ] T.obj.obj →ₐc[ℂ] ℂ[T;T⁻¹])).ofConv) :
     torusGaloisAction hK = 1 := by
   refine MonoidHom.ext <| (surjective_finiteIdeleArtinMap E).forall.2 fun s ↦ Equiv.ext fun z ↦ ?_
-  cases z
+  cases z using LocallySymmetricSpace.ind
   simp [finiteIdelicReflexNorm_eq_one hμ]
 
 /-- The reciprocity action at level `K` factors through a finite quotient of `G_E^ab`. -/
@@ -196,10 +198,10 @@ theorem levelMap_torusGaloisAction
     (hK' : IsOpen (K' : Set (PureDatum.ofTorus T h).FiniteAdelicPoints)) (hKK' : K' ≤ K)
     (σ : Field.absoluteGaloisGroupAbelianization E)
     (z : AnalyticPoints (PureDatum.ofTorus T h) K') :
-    AnalyticPoints.levelMap hKK' (torusGaloisAction hK' σ z) =
-      torusGaloisAction hK σ (AnalyticPoints.levelMap hKK' z) := by
+    LocallySymmetricSpace.levelMap hKK' (torusGaloisAction hK' σ z) =
+      torusGaloisAction hK σ (LocallySymmetricSpace.levelMap hKK' z) := by
   obtain ⟨s, rfl⟩ := surjective_finiteIdeleArtinMap E σ
-  cases z
+  cases z using LocallySymmetricSpace.ind
   simp
 
 /-- The reciprocity action commutes with right translation by `T(𝔸_f)`. -/
@@ -208,10 +210,10 @@ theorem rightTranslation_torusGaloisAction
     {g : (PureDatum.ofTorus T h).FiniteAdelicPoints} (hg : ∀ k ∈ K, g⁻¹ * k * g ∈ K')
     (σ : Field.absoluteGaloisGroupAbelianization E)
     (z : AnalyticPoints (PureDatum.ofTorus T h) K) :
-    AnalyticPoints.rightTranslation g hg (torusGaloisAction hK σ z) =
-      torusGaloisAction hK' σ (AnalyticPoints.rightTranslation g hg z) := by
+    LocallySymmetricSpace.rightTranslation g hg (torusGaloisAction hK σ z) =
+      torusGaloisAction hK' σ (LocallySymmetricSpace.rightTranslation g hg z) := by
   obtain ⟨s, rfl⟩ := surjective_finiteIdeleArtinMap E σ
-  cases z
+  cases z using LocallySymmetricSpace.ind
   simp [mul_assoc]
 
 end
