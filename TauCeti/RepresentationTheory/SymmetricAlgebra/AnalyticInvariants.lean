@@ -10,10 +10,12 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 import Mathlib.Analysis.Analytic.Linear
-import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Analytic.FiniteInvariants
 import TauCeti.Analysis.Calculus.SymmetricAlgebra
 import TauCeti.RepresentationTheory.SymmetricAlgebra.OrbitSeparation
+import TauCeti.Topology.Algebra.PointTopology.Integral
+import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
 # The quotient of a complex vector space by a finite linear group, analytically
@@ -52,7 +54,7 @@ says that the invariant convergent power series are the convergent power series 
 
 public section
 
-open Filter Module
+open Filter Module TauCeti.PointTopology
 open scoped Topology
 
 namespace Representation
@@ -83,35 +85,30 @@ invariant polynomial functions, the map `v ↦ (f i v)ᵢ` is proper. -/
 theorem isProperMap_lift_eval_invariants
     (hf : Algebra.adjoin ℂ (Set.range f) = ρ.dual.symmetricAlgebraInvariants) :
     IsProperMap fun v i ↦ SymmetricAlgebra.lift (Dual.eval ℂ V v) (f i) := by
-  classical
-  let := ρ.dual.symmetricAlgebraMulSemiringAction
-  have := ρ.dual.smulCommClass_symmetricAlgebraMulSemiringAction
-  rw [symmetricAlgebraInvariants_eq_fixedPoints] at hf
-  have hcont (i : ι) : Continuous fun v ↦ SymmetricAlgebra.lift (Dual.eval ℂ V v) (f i) :=
-    continuous_iff_continuousAt.2 fun v ↦ (SymmetricAlgebra.analyticAt_lift_eval _ v).continuousAt
-  -- Finitely many of the invariants bound the coordinates in a basis.
+  -- `Sym (V*)` is integral over the invariants, hence over the polynomials in the `f i`.
+  let φ : MvPolynomial ι ℂ →ₐ[ℂ] SymmetricAlgebra ℂ (Dual ℂ V) := MvPolynomial.aeval f
+  have hrange : φ.range = ρ.dual.symmetricAlgebraInvariants := by
+    rw [← hf, Algebra.adjoin_range_eq_range_aeval]
+  have hint : (algebraMap φ.range (SymmetricAlgebra ℂ (Dual ℂ V))).IsIntegral := by
+    rw [hrange]
+    exact (isIntegral_symmetricAlgebraInvariants ρ.dual).isIntegral
+  have hφ : φ.toRingHom.IsIntegral :=
+    (RingHom.isIntegral_of_surjective _ φ.rangeRestrict_surjective).trans _ _ hint
+  -- The map from `V` to the points of `Sym (V*)` is proper, as the coordinates in a basis are.
   let b := finBasis ℂ V
-  choose s hs using fun j ↦ TauCeti.exists_forall_norm_le_of_norm_invariants_le hf
-    (SymmetricAlgebra.ι ℂ _ (b.coord j))
-  let t := Finset.univ.biUnion s
-  -- So already the map given by these invariants is proper.
-  refine isProperMap_of_comp_of_t2 (continuous_pi hcont)
-    (g := fun (y : ι → ℂ) (i : t) ↦ y i) (by fun_prop)
-    (isProperMap_iff_isCompact_preimage.2 ⟨continuous_pi fun i ↦ hcont i, fun K hK ↦ ?_⟩)
-  have : ProperSpace V := FiniteDimensional.proper ℂ V
-  refine Metric.isCompact_of_isClosed_isBounded
-    (hK.isClosed.preimage (continuous_pi fun i : t ↦ hcont i)) ?_
-  obtain ⟨R, hR⟩ := hK.isBounded.exists_norm_le
-  choose C hC using fun j ↦ hs j R
-  refine isBounded_iff_forall_norm_le.2 ⟨∑ j, C j * ‖b j‖, fun v hv ↦ ?_⟩
-  calc ‖v‖ = ‖∑ j, b.repr v j • b j‖ := by rw [b.sum_repr]
-    _ ≤ ∑ j, ‖b.repr v j • b j‖ := norm_sum_le _ _
-    _ ≤ ∑ j, C j * ‖b j‖ := Finset.sum_le_sum fun j _ ↦ by
-      rw [norm_smul]
-      refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-      simpa using hC j (SymmetricAlgebra.lift (Dual.eval ℂ V v)) fun i hi ↦
-        (norm_le_pi_norm (fun i : t ↦ SymmetricAlgebra.lift (Dual.eval ℂ V v) (f i))
-          ⟨i, Finset.mem_biUnion.2 ⟨j, Finset.mem_univ j, hi⟩⟩).trans (hR _ hv)
+  have hev : IsProperMap fun v : V ↦ SymmetricAlgebra.lift (Dual.eval ℂ V v) := by
+    refine isProperMap_of_comp_of_t2
+      (continuous_iff.2 fun p ↦ continuous_iff_continuousAt.2 fun v ↦
+        (SymmetricAlgebra.analyticAt_lift_eval p v).continuousAt)
+      (g := fun x j ↦ x (SymmetricAlgebra.ι ℂ _ (b.coord j)))
+      (continuous_pi fun j ↦ continuous_eval _) ?_
+    convert b.equivFunL.toHomeomorph.isProperMap using 1
+    ext v j
+    simp
+  convert (mvPolynomialHomeomorph ℂ ℂ ι).isProperMap.comp
+    ((isProperMap_comap_of_isIntegral hφ).comp hev) using 1
+  ext v i
+  simp [φ]
 
 variable [Fintype ι]
 

@@ -8,14 +8,13 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Operations
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Algebra.MvPolynomial.Variables
 import Mathlib.Algebra.Polynomial.GroupRingAction
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
-import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Analysis.Analytic.IntegralCoordinates
-import TauCeti.Analysis.Polynomial.Monic.RootBound
+import TauCeti.Analysis.Analytic.Inverse
+import TauCeti.Analysis.Analytic.Order
 import TauCeti.Analysis.Polynomial.Order
 import TauCeti.RingTheory.Invariant.Orbit.Separation
 
@@ -42,8 +41,8 @@ combination of finitely many elements of `A` with coefficients which are holomor
 `F`, and averaging over the stabilizer `S` of `x₀` makes these elements `S`-invariant. Secondly,
 an `S`-invariant `p : A` whose value at `x₀` differs from its values at the other points of the
 orbit is a *simple* root of its orbit polynomial at `x₀`, and so is a holomorphic function of `F`
-by the implicit function theorem. Separating the orbit by an invariant of `S` reduces an arbitrary
-`S`-invariant element to this case.
+by the implicit root theorem (`AnalyticAt.exists_analyticAt_eventually_eq_zero_iff`). Separating
+the orbit by an invariant of `S` reduces an arbitrary `S`-invariant element to this case.
 
 ## Main results
 
@@ -51,8 +50,6 @@ by the implicit function theorem. Separating the orbit by an invariant of `S` re
   stabilizer of `x₀` is a holomorphic function of the invariants of the whole group.
 * `TauCeti.exists_analyticAt_eventually_eq_comp_invariants`: the same for every holomorphic
   function of elements of `A` which is invariant under the stabilizer of `x₀`.
-* `TauCeti.exists_forall_norm_le_of_norm_invariants_le`: a bound on finitely many invariants at a
-  point bounds every element of `A` at that point, which makes `F` a proper map.
 
 ## References
 
@@ -108,42 +105,6 @@ private theorem analyticAt_eval_map_eval [Fintype ι] (P : (MvPolynomial ι ℂ)
   exact ((AnalyticOnNhd.eval_mvPolynomial (P.coeff n) q.1 trivial).comp analyticAt_fst).mul
     (analyticAt_snd.pow n)
 
-/-- **The invariants bound every element.** If the family `f` generates the invariants of the
-finite group `G` on `A`, then for every `a : A` there are finitely many of the `f i` such that a
-bound `R` for their values at a point `χ` of `A` gives a bound for `χ a` which does not depend on
-`χ`. -/
-theorem exists_forall_norm_le_of_norm_invariants_le [Finite G]
-    (hf : Algebra.adjoin ℂ (Set.range f) = FixedPoints.subalgebra ℂ A G) (a : A) :
-    ∃ s : Finset ι, ∀ R : ℝ, ∃ C : ℝ, ∀ χ : A →ₐ[ℂ] ℂ, (∀ i ∈ s, ‖χ (f i)‖ ≤ R) → ‖χ a‖ ≤ C := by
-  classical
-  have := Fintype.ofFinite G
-  obtain ⟨P, hP⟩ := exists_map_aeval_eq_prodXSubSMul hf a
-  let N := (prodXSubSMul G A a).natDegree
-  -- Only the variables of the coefficients of the orbit polynomial matter.
-  let s := (Finset.range N).biUnion fun n ↦ vars (P.coeff n)
-  refine ⟨s, fun R ↦ ?_⟩
-  -- These coefficients are bounded on the polydisc of radius `|R|`.
-  have hK : IsCompact (Set.univ.pi fun _ : ι ↦ Metric.closedBall (0 : ℂ) |R|) :=
-    isCompact_univ_pi fun _ ↦ isCompact_closedBall 0 |R|
-  choose B hB using fun n ↦ hK.exists_bound_of_continuousOn
-    (f := fun m : ι → ℂ ↦ eval m (P.coeff n)) (continuous_eval _).continuousOn
-  refine ⟨∑ n ∈ Finset.range N, |B n| + 1, fun χ hχ ↦ ?_⟩
-  have hmonic := (prodXSubSMul.monic G A a).map (χ : A →+* ℂ)
-  refine (Polynomial.IsRoot.norm_lt_add_one hmonic (fun n hn ↦ ?_)
-    (isRoot_map_prodXSubSMul χ a)).le
-  rw [(prodXSubSMul.monic G A a).natDegree_map] at hn
-  have heval : eval (fun i ↦ χ (f i)) (P.coeff n) =
-      eval (fun i ↦ if i ∈ s then χ (f i) else 0) (P.coeff n) :=
-    eval₂Hom_congr' rfl (fun i hi _ ↦ (ite_eq_left (Finset.mem_biUnion.2
-      ⟨n, Finset.mem_range.2 hn, hi⟩)).symm) rfl
-  rw [← map_eval_eq_map hP χ, Polynomial.coeff_map, heval]
-  refine (hB n _ fun i _ ↦ mem_closedBall_zero_iff.2 ?_).trans ((le_abs_self _).trans ?_)
-  · split_ifs with hi
-    · exact (hχ i hi).trans (le_abs_self R)
-    · simp
-  · exact Finset.single_le_sum (f := fun n ↦ |B n|) (fun _ _ ↦ abs_nonneg _)
-      (Finset.mem_range.2 hn)
-
 end OrbitPolynomial
 
 variable [Finite G] [Fintype ι] {E : Type*} [TopologicalSpace E] [MulAction G E]
@@ -165,10 +126,10 @@ private theorem exists_analyticAt_eventually_eq_of_forall_ne
   classical
   have := Fintype.ofFinite G
   obtain ⟨P, hP⟩ := exists_map_aeval_eq_prodXSubSMul hf p
-  refine exists_analyticAt_eventually_eq_comp (F := fun x i ↦ ev x (f i))
-    (P := fun q ↦ (P.map (eval q.1)).eval q.2) (tendsto_pi_nhds.2 fun i ↦ hcont (f i)) (hcont p)
-    (analyticAt_eval_map_eval P _) ?_ (.of_forall fun x ↦ ?_)
-  · simp only [map_eval_eq_map hP]
+  -- The value of `p` at `x₀` is a simple root of the specialized orbit polynomial.
+  have hord :
+      analyticOrderAt (fun w ↦ (P.map (eval fun i ↦ ev x₀ (f i))).eval w) (ev x₀ p) = 1 := by
+    simp only [map_eval_eq_map hP]
     have hmonic := (prodXSubSMul.monic G A p).map (ev x₀ : A →+* ℂ)
     rw [Polynomial.analyticOrderAt_eval hmonic.ne_zero, ← Polynomial.count_roots, prodXSubSMul,
       Polynomial.map_prod]
@@ -191,7 +152,15 @@ private theorem exists_analyticAt_eventually_eq_of_forall_ne
       exact QuotientGroup.eq.2 (by simpa using hp g hmem)
     · have h' : g • p = p := by simpa using QuotientGroup.eq.1 h
       exact congrArg (ev x₀) h'.symm
-  · simpa only [map_eval_eq_map hP] using (isRoot_map_prodXSubSMul (G := G) (ev x) p).eq_zero
+  obtain ⟨-, hzero, hderiv⟩ := analyticOrderAt_eq_one_iff.1 hord
+  obtain ⟨Γ, hΓ, -, -, hiff⟩ := (analyticAt_eval_map_eval P
+    (fun i ↦ ev x₀ (f i), ev x₀ p)).exists_analyticAt_eventually_eq_zero_iff hzero hderiv
+  refine ⟨Γ, hΓ, ?_⟩
+  have hF : Tendsto (fun x i ↦ ev x (f i)) (𝓝 x₀) (𝓝 fun i ↦ ev x₀ (f i)) :=
+    tendsto_pi_nhds.2 fun i ↦ hcont (f i)
+  filter_upwards [(hF.prodMk_nhds (hcont p)).eventually hiff] with x hx
+  exact (hx.1 (by simpa only [map_eval_eq_map hP] using
+    (isRoot_map_prodXSubSMul (G := G) (ev x) p).eq_zero)).symm
 
 /-- **Elements fixed by a stabilizer are holomorphic functions of the invariants.** Let the finite
 family `f` generate the invariants of the finite group `G` on `A`, and let `x₀` be a point of `E`

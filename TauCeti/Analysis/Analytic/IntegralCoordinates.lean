@@ -31,19 +31,16 @@ this is the finiteness of the map `F` at `x₀`.
 
 The proof divides by `P₁, …, Pₙ` in turn: after Weierstrass division of `u` by `Pⱼ` in the
 variable `zⱼ`, the quotient disappears on the locus where `Pⱼ` vanishes, and the remainder has
-degree less than `dⱼ` in `zⱼ`. Only the limits `m₀` of `F` and `aⱼ` of `zⱼ` matter, so the results
-are stated for a filter `l` on a type `X`, such as the neighbourhood filter of `x₀`.
+degree less than `dⱼ` in `zⱼ`. Only the limits `m₀` of `F` and `aⱼ` of `zⱼ` matter, so the result
+is stated for a filter `l` on a type `X`, such as the neighbourhood filter of `x₀`.
 
-The case of a single function of order one is the holomorphic implicit function theorem: a
-function `p` which has a limit along `l` and is there a simple root of a holomorphic equation with
-coefficients depending on `F x` is a holomorphic function of `F x`.
+A single function `z₁` of order one is itself a holomorphic function of `F x`. This case is the
+analytic implicit root theorem `AnalyticAt.exists_analyticAt_eventually_eq_zero_iff`.
 
 ## Main results
 
 * `AnalyticAt.exists_eventually_eq_sum_mul_prod_pow`: the monomials of multidegree less than `d`
   generate.
-* `TauCeti.exists_analyticAt_eventually_eq_comp`: a simple root is a holomorphic function of the
-  parameters.
 
 ## References
 
@@ -112,23 +109,3 @@ theorem AnalyticAt.exists_eventually_eq_sum_mul_prod_pow {n : ℕ} {z : X → Fi
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     simp [Fin.consEquiv, Fin.prod_univ_succ, Fin.tail]
     ring
-
-namespace TauCeti
-
-/-- **Simple roots are holomorphic in the parameters.** Let `F` tend to `m₀` and `p : X → ℂ` to
-`a` along the filter `l`, and suppose that eventually `P (F x, p x) = 0`, where `P` is holomorphic
-and `w ↦ P (m₀, w)` has a simple zero at `a`. Then `p` is eventually a holomorphic function of
-`F`. -/
-theorem exists_analyticAt_eventually_eq_comp {p : X → ℂ} {a : ℂ} {P : M × ℂ → ℂ}
-    (hF : Tendsto F l (𝓝 m₀)) (hp : Tendsto p l (𝓝 a)) (hP : AnalyticAt ℂ P (m₀, a))
-    (hd : analyticOrderAt (fun w ↦ P (m₀, w)) a = 1) (hzero : ∀ᶠ x in l, P (F x, p x) = 0) :
-    ∃ Γ : M → ℂ, AnalyticAt ℂ Γ m₀ ∧ ∀ᶠ x in l, p x = Γ (F x) := by
-  -- Divide the coordinate `p` itself: the remainder has degree zero in `p`.
-  obtain ⟨c, hc, h⟩ := AnalyticAt.exists_eventually_eq_sum_mul_prod_pow (n := 1)
-    (z := fun x _ ↦ p x) (a := fun _ ↦ a) (P := fun _ ↦ P) (d := fun _ ↦ 1) (u := fun q ↦ q.2 0)
-    (((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 1 ↦ ℂ) 0).analyticAt _).comp
-      analyticAt_snd) hF (tendsto_pi_nhds.2 fun _ ↦ hp) (fun _ ↦ hP)
-    (fun _ ↦ by simpa using hd) fun _ ↦ hzero
-  exact ⟨c default, hc _, by simpa using h⟩
-
-end TauCeti
