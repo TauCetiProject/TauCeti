@@ -63,7 +63,9 @@ characters.
 * `TauCeti.HopfIdeal.IsBorel.exists_isPinnedTwist`: a quasi-split group is a pinned twist of the
   split group.
 * `TauCeti.SplitMaximalTorus.RootModel.descendedPinnedAut`: the automorphisms over `k` of a group
-  with a fixed pinning which are attached to the automorphisms of its based root datum. By
+  with a fixed pinning which are attached to the automorphisms of its based root datum. They are
+  those which preserve the pinning over `L`
+  (`TauCeti.SplitMaximalTorus.RootModel.range_descendedPinnedAut`). By
   `TauCeti.SplitMaximalTorus.RootModel.formCocycle_eq_pinnedAutEquiv_symm_iff` they describe the
   Galois action on the twist.
 
@@ -179,6 +181,21 @@ theorem descendedPinnedAut_injective : Function.Injective (N.descendedPinnedAut 
   have h' := congrArg ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut H') h
   rw [mapAut_descendedPinnedAut, mapAut_descendedPinnedAut] at h'
   exact N.pinnedAutEquiv.symm.injective (Subtype.ext h')
+
+/-- The automorphism attached to `a` is characterized by its base change to `L`. -/
+theorem descendedPinnedAut_eq_iff {a : b'.basedAut} {f : Aut H'} :
+    N.descendedPinnedAut hQ a = f ↔ (CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut H' f =
+      (N.pinnedAutEquiv.symm a : Aut (CommHopfAlgCat.baseChange (K := L) H')) := by
+  rw [← mapAut_descendedPinnedAut N hQ, eq_comm,
+    ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut_injective H').eq_iff]
+
+/-- The automorphisms over `k` attached to the automorphisms of the based root datum are those whose
+base change to `L` preserves the pinning. -/
+theorem range_descendedPinnedAut : (N.descendedPinnedAut hQ).range =
+    Q.pinnedAut.comap ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut H') := by
+  ext f
+  simp only [MonoidHom.mem_range, descendedPinnedAut_eq_iff, Subgroup.mem_comap]
+  exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ Subtype.property _, fun hf ↦ ⟨N.pinnedAutEquiv ⟨_, hf⟩, by simp⟩⟩
 
 omit [Algebra.FiniteType k H] [Algebra.Smooth k H] in
 /-- **The Galois action on a twist.** The value at `σ` of the cocycle of a form of `H'` is the
@@ -305,8 +322,7 @@ theorem exists_comapOfSurjective_eq_iff [Algebra.IsInvariant k L (L ≃ₐ[k] L)
       J'.comapOfSurjective f.hom.hom (ConcreteCategory.bijective_of_isIso f.hom).2 = J := by
     rw [← (CommHopfAlgCat.baseChangeHopfIdeal_injective (k := k) (K := L)).eq_iff,
       CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective]
-    -- The base change functor acts on morphisms as `baseChangeMap`, which unfolds here.
-    rfl
+    simp only [Functor.mapIso_hom]
   constructor
   · rintro ⟨f, hfI, hfB⟩
     obtain ⟨φ, hφ⟩ := definingIdeal_eq_iff_exists_reindex_eq.mp (show T.definingIdeal =

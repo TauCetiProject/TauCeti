@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.ScalarConjugation
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsomorphismTheorem
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
 # The action of the automorphisms of the base on a based root datum
@@ -87,41 +88,50 @@ variable [Nontrivial L] (M : T.RootModel B b)
   (hT : ∀ σ : L ≃ₐ[k] L, ∃ φ, T.scalarConj σ = T.reindex φ)
   (hB : ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.mapBaseChangeHopfIdeal σ B = B)
 
+/-- The action of the automorphisms of the base on the weight lattice, through their action on the
+characters of the torus. -/
+private noncomputable def weightAction : (L ≃ₐ[k] L) →* (X ≃ₗ[ℤ] X) where
+  toFun σ := M.characterEquiv.trans
+    ((T.scalarAction hT σ).toAdd.toIntLinearEquiv.trans M.characterEquiv.symm)
+  map_one' := by ext; simp
+  map_mul' _ _ := by ext; simp
+
 include hB in
-/-- The action of an automorphism of the base on the characters is a based automorphism. -/
+/-- The action of an automorphism of the base on the weight lattice comes from a based
+automorphism. -/
 private theorem exists_basedAut (σ : L ≃ₐ[k] L) :
-    ∃ e : b.basedAut, ∀ x, M.characterEquiv ((e : P.Aut) • x) =
-      (T.scalarAction hT σ).toAdd (M.characterEquiv x) := by
+    ∃ e ∈ b.basedAut, RootPairing.Equiv.weightHom P e = M.weightAction hT σ := by
   -- The identity of the group matches `T` with its conjugate by `σ⁻¹`, and acts as `σ`.
   have h : T.scalarConj σ⁻¹ = T.reindex (T.scalarAction hT σ).toAdd := by
     rw [T.scalarConj_eq_reindex_scalarAction hT, map_inv, toAdd_inv, AddAut.neg_def,
       AddEquiv.symm_symm]
   obtain ⟨e, he, he'⟩ := M.exists_equiv_map_eq_of_comapOfIso_eq_reindex (M.scalarConj σ⁻¹)
-    (f := .refl _) (by rw [comapOfIso_refl, h]) (by
-      rw [hB]
-      exact HopfIdeal.comapOfSurjective_id _)
-  refine ⟨⟨e, RootPairing.Base.mem_basedAut_iff_map_eq.mpr he⟩, fun x ↦ ?_⟩
-  rw [Subgroup.coe_mk, ← RootPairing.Equiv.weightHom_apply_eq_smul,
-    RootPairing.Equiv.weightHom_apply, he']
-  simp
+    (f := .refl _) (by rw [comapOfIso_refl, h])
+    (by simp only [hB, Iso.refl_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+      HopfIdeal.comapOfSurjective_id])
+  refine ⟨e, RootPairing.Base.mem_basedAut_iff_map_eq.mpr he, ?_⟩
+  rw [RootPairing.Equiv.weightHom_apply, he', scalarConj_characterEquiv]
+  ext x
+  simp [weightAction]
 
 /-- **The action of the automorphisms of the base on the based root datum.** Let a based root datum
 be realized on a split maximal torus `T` and a closed subgroup `B` of `G_L`, both stable under the
 automorphisms of `L` over `k`. These then act on the based root datum, through their action on the
 characters of `T`. -/
 noncomputable def scalarAction : (L ≃ₐ[k] L) →* b.basedAut :=
-  .mk' (fun σ ↦ (M.exists_basedAut hT hB σ).choose) fun σ τ ↦ by
-    refine Subtype.ext (eq_of_smul_eq_smul fun x : X ↦ M.characterEquiv.injective ?_)
-    rw [(M.exists_basedAut hT hB _).choose_spec, Subgroup.coe_mul, mul_smul,
-      (M.exists_basedAut hT hB σ).choose_spec, (M.exists_basedAut hT hB τ).choose_spec, map_mul]
-    simp
+  (RootPairing.autOfWeightAction (M.weightAction hT) fun σ ↦ MonoidHom.mem_range.mpr <|
+    (M.exists_basedAut hT hB σ).imp fun _ h ↦ h.2).codRestrict b.basedAut fun σ ↦ by
+      obtain ⟨e, he, h⟩ := M.exists_basedAut hT hB σ
+      rwa [RootPairing.Equiv.weightHom_injective P
+        ((RootPairing.weightHom_autOfWeightAction _ _ σ).trans h.symm)]
 
 /-- The action on the weight lattice is the action on the characters of the torus. -/
 @[simp]
 theorem characterEquiv_scalarAction_smul (σ : L ≃ₐ[k] L) (x : X) :
     M.characterEquiv ((M.scalarAction hT hB σ : P.Aut) • x) =
-      (T.scalarAction hT σ).toAdd (M.characterEquiv x) :=
-  (M.exists_basedAut hT hB σ).choose_spec x
+      (T.scalarAction hT σ).toAdd (M.characterEquiv x) := by
+  rw [scalarAction, MonoidHom.codRestrict_apply, RootPairing.autOfWeightAction_smul]
+  simp [weightAction]
 
 variable {M hT hB} in
 /-- The based automorphism by which an automorphism of the base acts is determined by the action on

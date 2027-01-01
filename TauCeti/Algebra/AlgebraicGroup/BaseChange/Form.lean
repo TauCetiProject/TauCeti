@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
 public import TauCeti.FieldTheory.Galois.Algebra.Form
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Form
 import TauCeti.Algebra.HopfAlgebra.GaloisDescent
 
 /-!
@@ -167,17 +168,14 @@ theorem formCocycle_eq_mapAut_iff {e : baseChange (K := L) H₁ ≅ baseChange (
     {σ : Gal(L/k)} {a : Aut H} :
     e.formCocycle σ = (baseChangeFunctor (K := L)).mapAut H a ↔
       ∀ h : H, e.inv.hom (1 ⊗ₜ a.asIso.hom.hom h) = σ • e.inv.hom (1 ⊗ₜ h) := by
-  have h₁ (h : H) : (baseChangeMap (K := L) a.asIso.hom ≫ e.inv).hom (1 ⊗ₜ h) =
-      e.inv.hom (1 ⊗ₜ a.asIso.hom.hom h) := by
-    rw [CommHopfAlgCat.hom_comp, BialgHom.comp_apply, baseChangeMap_apply_tmul]
-  have h₂ (h : H) : (ofHom (e.inv.hom.scalarConj σ)).hom (1 ⊗ₜ h) = σ • e.inv.hom (1 ⊗ₜ h) := by
-    rw [hom_ofHom, BialgHom.scalarConj_one_tmul]
+  have h := (CommHopfAlgCat.ofIso e).symm_one_tmul_eq_smul_iff (σ := σ)
+    (γ := CommHopfAlgCat.ofIso a.asIso)
   rw [Aut.ext_iff, Iso.ext_iff, formCocycle_asIso_hom, Functor.mapAut_apply_asIso,
-    Functor.mapIso_hom, baseChangeFunctor_map, ← Iso.eq_comp_inv, eq_comm]
-  refine ⟨fun h x ↦ by rw [← h₁, h, h₂], fun h ↦ CommHopfAlgCat.hom_ext ?_⟩
-  apply BialgHom.coe_toAlgHom_injective
-  exact Algebra.TensorProduct.ext_ring
-    (AlgHom.ext fun x ↦ (h₁ x).trans ((h x).trans (h₂ x).symm))
+    Functor.mapIso_hom, baseChangeFunctor_map, ← Iso.eq_comp_inv, CommHopfAlgCat.hom_ext_iff,
+    hom_ofHom, CommHopfAlgCat.hom_comp, hom_baseChangeMap]
+  -- `CommHopfAlgCat.ofIso e` and its inverse are defined to have the underlying maps of `e.hom` and
+  -- `e.inv`; there is no lemma for the inverse, so `exact` unfolds `ofIso`.
+  exact h.symm
 
 /-- The identity gives the trivial cocycle. -/
 @[simp]
