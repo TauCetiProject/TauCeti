@@ -462,7 +462,8 @@ def IsPartitionOfUnity.retractPiRestrict (hη : F.IsPartitionOfUnity U η) :
       (fun y hy ↦ ⟨N y, homOfLE (hN y hy), Sieve.ofArrows_mk _ _ (⟨y, hy⟩ : W), hyN y hy⟩)
       fun ⟨y, hy⟩ ↦ ?_
     rw [NatTrans.comp_app, Category.assoc, NatTrans.id_app, Category.id_comp]
-    rw [hη.glueHom_app_comp_map ⟨hN y hy, hs y hy, hs' y hy⟩, ← Category.comp_id (F.obj.map _), ← hsum y hy, Preadditive.comp_sum, Preadditive.comp_sum]
+    rw [hη.glueHom_app_comp_map ⟨hN y hy, hs y hy, hs' y hy⟩,
+      ← Category.comp_id (F.obj.map _), ← hsum y hy, Preadditive.comp_sum, Preadditive.comp_sum]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [glueTerm_eq (prod.lift (homOfLE (hs y hy i hi)) (homOfLE (hN y hy))),
       TauCeti.CategoryTheory.Limits.prod.piLift_restrictionHom_app_comp_π_assoc,

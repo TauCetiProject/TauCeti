@@ -182,7 +182,8 @@ theorem quasiIso_cechTotalComplexAugmentation (b : ℤ)
 /-- **Restriction to an object mapping to a member has an acyclic augmented total Čech complex.**
 If `Y` maps to a member of the family `U`, the augmentation of the total Čech
 complex of `P(Y × -)` for `U` is a quasi-isomorphism, for a presheaf of complexes `P` whose
-restriction `P(Y × -)` vanishes below a common degree. This is the total-complex form of `quasiIso_cechAugmentation_prod_of_hom`.
+restriction `P(Y × -)` vanishes below a common degree. This is the total-complex form of
+`quasiIso_cechAugmentation_prod_of_hom`.
 -/
 theorem quasiIso_cechTotalComplexAugmentation_prod_of_hom (b : ℤ) (Y : C)
     (hP : ∀ (X : C) (q : ℤ), q < b → IsZero ((P.obj (op (Y ⨯ X))).X q)) {i₀ : ι} (g : Y ⟶ U i₀) :
