@@ -8,9 +8,7 @@ module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.OfModule
-import Mathlib.RingTheory.Flat.Stability
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.IsTensorProduct
-import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 
 /-!
@@ -29,9 +27,6 @@ the corresponding representation of `G` on `M` scalar-extends to the representat
 * `TauCeti.balancedExtensionMonoidAlgebraEquiv_one_tmul`: the forward map on `1 ⊗ p`.
 * `TauCeti.balancedExtensionMonoidAlgebraEquiv_symm_tmul`: the inverse map on pure
   tensors, `c ⊗ₜ p ↦ (single 1 c) ⊗ p`.
-
-For a commutative monoid, this identification transfers flatness over the monoid algebra
-to the extended representation (`Representation.flat_asModule_baseChange`).
 
 The forward map is `BalancedExtension.lift` of the semilinear map `m ↦ 1 ⊗ₜ m`. It is
 bijective because `K[G]` is the tensor product `K ⊗[k] k[G]`
@@ -228,22 +223,3 @@ theorem balancedExtensionMonoidAlgebraEquiv_one_tmul (p : M) :
 end
 
 end TauCeti
-
-namespace Representation
-
-variable {R G V : Type*} [CommRing R] [CommMonoid G] [AddCommGroup V] [Module R V]
-  (ρ : Representation R G V) [Module.Flat R[G] ρ.asModule]
-
-/-- Flatness over the monoid algebra is preserved under extension of coefficients. -/
-theorem flat_asModule_baseChange (S : Type*) [CommRing S] [Algebra R S] :
-    Module.Flat S[G] (ρ.baseChange S).asModule := by
-  let : Algebra R[G] S[G] := (MonoidAlgebra.mapRingHom G (algebraMap R S)).toAlgebra
-  let e : (ofModule' (k := R) (G := G) ρ.asModule).Equiv ρ :=
-    TauCeti.Representation.equivOfAsModuleLinearEquiv
-      (TauCeti.Representation.ofModule'AsModuleEquiv ρ.asModule)
-  let t := (TauCeti.BalancedExtension.tensorProductEquiv R[G] S[G] ρ.asModule).symm ≪≫ₗ
-    TauCeti.balancedExtensionMonoidAlgebraEquiv (G := G) (k := R) S (M := ρ.asModule) ≪≫ₗ
-    TauCeti.Representation.asModuleLinearEquivOfEquiv (e.baseChange S)
-  exact (Module.Flat.equiv_iff t).mp inferInstance
-
-end Representation
