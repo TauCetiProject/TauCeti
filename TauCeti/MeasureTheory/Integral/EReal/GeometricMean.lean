@@ -48,15 +48,24 @@ namespace MeasureTheory
 variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
   {ν : Measure β} {f g : α → ℝ≥0∞}
 
-/-- For a probability measure `μ`, `∫ log f` is at most `∫ log g + log ∫⁻ f / g`. This is Jensen's
-inequality for the quotient `f / g`, without a restriction on the zeros and infinities of `f` and
-`g`: it is enough that `∫ log g ≠ ⊤` and that the integral of the quotient, with the convention
-`a / 0 = ∞` for `a ≠ 0`, is finite. -/
+/-- For a probability measure `μ`, `∫ log f` is at most `∫ log g + log ∫⁻ f / g`, with the
+convention `a / 0 = ∞` for `a ≠ 0`. This is Jensen's inequality for the quotient `f / g`, without a
+restriction on the zeros and infinities of `f` and `g`: it is enough that the sum on the right is
+not of the form `⊥ + ⊤` or `⊤ + ⊥`. -/
 theorem erealIntegral_log_le_add_log_lintegral_div [IsProbabilityMeasure μ]
     (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
-    (hg_top : erealIntegral μ (fun x ↦ ENNReal.log (g x)) ≠ ⊤) (hfg : ∫⁻ x, f x / g x ∂μ ≠ ∞) :
+    (h_bot_top : erealIntegral μ (fun x ↦ ENNReal.log (g x)) ≠ ⊥ ∨ ∫⁻ x, f x / g x ∂μ ≠ ∞)
+    (h_top_bot : erealIntegral μ (fun x ↦ ENNReal.log (g x)) ≠ ⊤ ∨ ∫⁻ x, f x / g x ∂μ ≠ 0) :
     erealIntegral μ (fun x ↦ ENNReal.log (f x)) ≤
       erealIntegral μ (fun x ↦ ENNReal.log (g x)) + ENNReal.log (∫⁻ x, f x / g x ∂μ) := by
+  -- If one of the two summands is `⊤`, then so is the sum.
+  by_cases hfg : ∫⁻ x, f x / g x ∂μ = ∞
+  · rw [hfg, ENNReal.log_top, EReal.add_top_of_ne_bot (h_bot_top.resolve_right (not_not.2 hfg))]
+    exact le_top
+  by_cases hg_top : erealIntegral μ (fun x ↦ ENNReal.log (g x)) = ⊤
+  · have hfg0 := h_top_bot.resolve_left (not_not.2 hg_top)
+    rw [hg_top, EReal.top_add_of_ne_bot (ENNReal.log_eq_bot_iff.not.2 hfg0)]
+    exact le_top
   have hq : AEMeasurable (fun x ↦ f x / g x) μ := hf.div hg
   by_cases hf_bot : erealIntegral μ (fun x ↦ ENNReal.log (f x)) = ⊥
   · simp [hf_bot]
@@ -122,7 +131,7 @@ theorem lintegral_exp_erealIntegral_log_le [SFinite μ] [IsProbabilityMeasure ν
       filter_upwards [ae_lt_top hq' (h_one.trans_lt ENNReal.one_lt_top).ne] with x hx
       rw [← ENNReal.exp_log (∫⁻ y, f (x, y) / g y ∂ν), ← EReal.exp_add]
       exact EReal.exp_monotone (erealIntegral_log_le_add_log_lintegral_div (by fun_prop)
-        hg.aemeasurable hg_top hx.ne)
+        hg.aemeasurable (.inr hx.ne) (.inl hg_top))
     _ = EReal.exp (erealIntegral ν (fun y ↦ ENNReal.log (g y))) *
           ∫⁻ x, ∫⁻ y, f (x, y) / g y ∂ν ∂μ := lintegral_const_mul _ hq'
     _ ≤ EReal.exp (erealIntegral ν (fun y ↦ ENNReal.log (g y))) := mul_le_of_le_one_right' h_one

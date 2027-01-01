@@ -13,6 +13,7 @@ public import TauCeti.Statistics.EValue.Utility.Maximal
 import TauCeti.MeasureTheory.Integral.EReal.Bind
 import TauCeti.MeasureTheory.Integral.EReal.GeometricMean
 import TauCeti.MeasureTheory.Integral.EReal.Linear
+import TauCeti.Statistics.EValue.Product
 
 /-!
 # Geometric means of an e-variable for two independent observations
@@ -68,11 +69,7 @@ theorem IsEVar.exp_neg_mul_exp_erealIntegral_log (hZ : IsEVar Z (image2 Measure.
     hZm.ennreal_log.erealIntegral_prod_right'.ereal_exp
   refine ⟨by fun_prop, fun μ hμ ↦ ?_⟩
   have := hS μ hμ
-  have hZμ : IsEVar (fun y ↦ ∫⁻ x, Z (x, y) ∂μ) T := by
-    refine ⟨hZm.lintegral_prod_left', fun ν hν ↦ ?_⟩
-    have := hT ν hν
-    rw [← lintegral_prod_symm' _ hZm]
-    exact hZ.lintegral_le_one (mem_image2_of_mem hμ hν)
+  have hZμ := hZ.lintegral_prod_left hμ hT
   have hZb : erealIntegral Q (fun y ↦ ENNReal.log (∫⁻ x, Z (x, y) ∂μ)) ≤ b := by
     simpa only [EVarUtility.log_apply] using (hZμ.erealIntegral_le_maxEVarUtility Q .log).trans hb
   rw [lintegral_const_mul _ hG]
