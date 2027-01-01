@@ -27,7 +27,8 @@ not change the automorphic forms (`IsAutomorphicForm.height_change`).
   (`IsAutomorphicForm.fstSlice`, `IsAutomorphicForm.sndSlice`).
 * If `h` and `h'` are at least one everywhere, an automorphic form on the product is a finite sum of
   external products of automorphic forms exactly when its slices along the first factor span a
-  finite-dimensional space (`mem_range_automorphicProduct_iff`, `automorphicProduct_factors`).
+  finite-dimensional space (`mem_range_automorphicProduct_iff`,
+  `exists_eq_sum_externalProduct_of_finiteDimensional_span_fstSlice`).
 
 For reductive groups over number fields Harish-Chandra's finiteness theorem implies that the slices
 of an automorphic form span a finite-dimensional space, since they have a common level, common
@@ -281,7 +282,7 @@ theorem mem_range_automorphicProduct_iff
 /-- **Factorization of an automorphic form on a product.** If the slices of an automorphic form `φ`
 along the first factor span a finite-dimensional space, then there are finitely many automorphic
 forms `f i` on the first factor and `f' i` on the second with `φ (x, y) = ∑ i, f i x * f' i y`. -/
-theorem automorphicProduct_factors
+theorem exists_eq_sum_externalProduct_of_finiteDimensional_span_fstSlice
     {φ : automorphicForms (I.prod I') (adelicProd Γ Γ') (K.prod K') (one_le_prodHeight hh hh')}
     (hφ : FiniteDimensional ℂ
       (Submodule.span ℂ (Set.range fun y : G' × D' ↦ fstSlice I G D I' y φ.val))) :
