@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Galois.Decomposition
 public import Mathlib.CategoryTheory.Galois.IsFundamentalgroup
 public import TauCeti.CategoryTheory.Galois.Connected
 public import TauCeti.CategoryTheory.Galois.Topology
+import TauCeti.CategoryTheory.Galois.FiberFunctorIso
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Supplement
 
 /-!
@@ -59,6 +60,9 @@ on the fibre of `Y`, that image and `U` together generate `Aut F`.
 
 ## Main results
 
+* `CategoryTheory.PreGaloisCategory.FiberFunctor.eq_one_of_forall_exists`: an automorphism of a
+  fibre functor is the identity if every connected object is a quotient of a subobject of an object
+  on whose fibre it acts trivially.
 * `CategoryTheory.PreGaloisCategory.exists_isConnected_forall_codisjoint`: a connected object `Y`
   such that every subgroup of `Aut F` transitive on the fibre of `Y` generates `Aut F` together with
   a given open subgroup.
@@ -88,6 +92,20 @@ namespace PreGaloisCategory
 open Limits
 
 variable {C : Type u₁} [Category.{u₂} C] {D : Type u₃} [Category.{u₄} D]
+
+/-- An automorphism `σ` of a fibre functor is the identity if every connected object is a quotient
+of a subobject of an object on whose fibre `σ` acts trivially. -/
+theorem FiberFunctor.eq_one_of_forall_exists [PreGaloisCategory C] (F : C ⥤ FintypeCat.{w})
+    [FiberFunctor F] {σ : Aut F} (h : ∀ (A : C) [IsConnected A], ∃ (X Z : C) (i : Z ⟶ X)
+      (p : Z ⟶ A), Mono i ∧ Epi p ∧ ∀ x : F.obj X, σ • x = x) : σ = 1 := by
+  have := FiberFunctor.galoisCategory F
+  refine IsFundamentalGroup.non_trivial F σ fun Y y ↦ ?_
+  obtain ⟨A, j, a, rfl, _, _⟩ := fiber_in_connected_component F Y y
+  obtain ⟨X, Z, i, p, _, _, hX⟩ := h A
+  obtain ⟨z, rfl⟩ := surjective_on_fiber_of_epi F p a
+  have hz : σ • z = z := ConcreteCategory.injective_of_mono_of_preservesPullback (F.map i)
+    (by rw [← mulAction_naturality, hX])
+  rw [mulAction_naturality, mulAction_naturality, hz]
 
 variable [GaloisCategory C] [GaloisCategory D] (P : D ⥤ C) (F : C ⥤ FintypeCat.{w})
   [FiberFunctor F]
@@ -187,21 +205,12 @@ theorem mapAut_whiskeringLeft_injective_iff [FiberFunctor (P ⋙ F)] :
       ∀ (A : C) [IsConnected A], ∃ (Y : D) (Z : C) (i : Z ⟶ P.obj Y) (p : Z ⟶ A),
         Mono i ∧ Epi p := by
   refine ⟨fun h A _ ↦ exists_mono_epi_of_mapAut_whiskeringLeft_injective P F h A, fun h ↦ ?_⟩
-  rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
-  intro σ hσ
+  refine (injective_iff_map_eq_one _).mpr fun σ hσ ↦ FiberFunctor.eq_one_of_forall_exists F
+    fun A _ ↦ ?_
+  obtain ⟨Y, Z, i, p, hi, hp⟩ := h A
   -- The component of `φ σ = 1` at `Y` is the action of `σ` on the fibre of `P.obj Y`.
-  have hfix (Y : D) (y : F.obj (P.obj Y)) : σ • y = y :=
-    congr_arg (fun τ : Aut (P ⋙ F) ↦ τ.asIso.hom.app Y y) (MonoidHom.mem_ker.mp hσ)
-  -- `σ` fixes the fibre of every connected object, as a quotient of a subobject of some `P.obj Y`.
-  have hconn (A : C) [IsConnected A] (a : F.obj A) : σ • a = a := by
-    obtain ⟨Y, Z, i, p, _, _⟩ := h A
-    obtain ⟨z, rfl⟩ := surjective_on_fiber_of_epi F p a
-    have hz : σ • z = z := ConcreteCategory.injective_of_mono_of_preservesPullback (F.map i)
-      (by rw [← mulAction_naturality, hfix])
-    rw [mulAction_naturality, hz]
-  ext X x
-  obtain ⟨A, i, a, rfl, _, _⟩ := fiber_in_connected_component F X x
-  exact (mulAction_naturality F σ i a).trans (congr_arg (F.map i) (hconn A a))
+  exact ⟨P.obj Y, Z, i, p, hi, hp,
+    fun y ↦ congr_arg (fun τ : Aut (P ⋙ F) ↦ τ.asIso.hom.app Y y) hσ⟩
 
 /-- **Image criterion.** If `P ⋙ F` is a fibre functor, an automorphism `τ` of `P ⋙ F` lies in the
 image of the homomorphism of fundamental groups `Aut F →* Aut (P ⋙ F)` induced by `P` if and only
