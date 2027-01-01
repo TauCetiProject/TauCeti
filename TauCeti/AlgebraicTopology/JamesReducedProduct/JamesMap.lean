@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.JamesReducedProduct.Filtration
+public import TauCeti.AlgebraicTopology.JamesReducedProduct.Basic
 public import TauCeti.Topology.Constructions.ReducedSuspension
 public import TauCeti.Topology.Path.Map
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
@@ -382,6 +382,12 @@ def filtrationJamesMap (r : ℕ) :
     C(filtration X x₀ r, Path (basepoint : ReducedSuspension X x₀) basepoint) :=
   (MooreLoopSpace.homotopyEquivPath _).toFun.comp
     ((jamesMap u hu).toContinuousMap.comp (.subtypeVal (filtration X x₀ r)))
+
+/-- The map `J_r X → Ω(ΣX)` is the restriction of the James map to `J_r X` followed by the
+comparison of Moore loops with loops. -/
+theorem filtrationJamesMap_def (r : ℕ) :
+    filtrationJamesMap u hu r = (MooreLoopSpace.homotopyEquivPath _).toFun.comp
+      ((jamesMap u hu).toContinuousMap.comp (.subtypeVal (filtration X x₀ r))) := (rfl)
 
 @[simp]
 theorem filtrationJamesMap_apply {r : ℕ} (w : filtration X x₀ r) :

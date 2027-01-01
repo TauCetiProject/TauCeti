@@ -273,7 +273,8 @@ private theorem separatedNhds_mk {p q : X × I} (hp : p ∉ reducedSuspensionLoc
     .of_finite (Set.finite_singleton p) (Set.finite_singleton q) (by simpa using hpq)
   obtain ⟨U, V, hU, hV, hpU, hqV, hUV⟩ := (h₁.union_right h₂).union_right h₃
   have hLV : Set.range (reducedSuspensionPair X x₀).map ⊆ V :=
-    TopPair.range_ofSubset_map.subset.trans fun z hz ↦ hqV (.inl (by simpa using mem_reducedSuspensionLocus.1 hz))
+    TopPair.range_ofSubset_map.subset.trans fun z hz ↦
+      hqV (.inl (by simpa using mem_reducedSuspensionLocus.1 hz))
   -- As `V` contains the locus and `U` misses it, they are the preimages of disjoint open sets.
   obtain ⟨W, W', hW, hW', hWW', hWU, hWV, -, -⟩ :=
     TauCeti.TopCat.exists_disjoint_isOpen_of_isPushout

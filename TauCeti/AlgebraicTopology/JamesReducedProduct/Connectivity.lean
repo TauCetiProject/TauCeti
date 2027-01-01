@@ -181,11 +181,7 @@ theorem isNConnected_jamesMap_comp_subtypeVal
 theorem isNConnected_filtrationJamesMap_of_cwComplex
     (hc : ∀ m (e : cell (univ : Set W) m), w₀ ∉ openCell m e → c ≤ m) (hc₁ : 1 ≤ c) (r : ℕ) :
     (filtrationJamesMap u hu r).IsNConnected ((r + 1) * c - 1) := by
-  have h : filtrationJamesMap u hu r = (MooreLoopSpace.homotopyEquivPath _).toFun.comp
-      ((jamesMap u hu).toContinuousMap.comp (.subtypeVal (filtration W w₀ r))) :=
-    ContinuousMap.ext fun w ↦
-      (filtrationJamesMap_apply u hu w).trans (MooreLoopSpace.homotopyEquivPath_apply _).symm
-  rw [h]
+  rw [filtrationJamesMap_def]
   exact (MooreLoopSpace.homotopyEquivPath _).isWeakHomotopyEquivalence.isNConnected_comp_iff.2
     (isNConnected_jamesMap_comp_subtypeVal u hu hc hc₁ r)
 
