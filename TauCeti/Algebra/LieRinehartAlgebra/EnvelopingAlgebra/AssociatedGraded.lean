@@ -33,6 +33,8 @@ isomorphism when `L` is projective over `A`.
   commutative `A`-algebra.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.symbol`: the symbol of degree `p` of an element of
   the step of index `p` of the filtration.
+* `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.mul_sub_mul_mem_filtration`: commutators in
+  `V(A, L)` lose one degree of the filtration.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.gradedPiece`: the symbols of degree `p`, which grade
   the associated graded algebra over `A`.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.AssociatedGraded.map`: functoriality.
@@ -263,6 +265,16 @@ theorem symbol_congr {p q : ℤ} (hpq : p = q) {v : filtration R A L p} {w : fil
     (hvw : (v : EnvelopingAlgebra R A L) = w) : symbol R A L p v = symbol R A L q w :=
   (AssociatedGraded.equivRees R A L).injective <| by
     simpa using laurentCoeffSubalgebra.symbol_congr hpq hvw
+
+/-- Commutators lose one degree: the commutator of elements of the steps of indices `p` and `q` lies
+in the step of index `p + q - 1`. -/
+theorem mul_sub_mul_mem_filtration {p q : ℤ} {v w : EnvelopingAlgebra R A L}
+    (hv : v ∈ filtration R A L p) (hw : w ∈ filtration R A L q) :
+    v * w - w * v ∈ filtration R A L (p + q - 1) := by
+  have hwv : w * v ∈ filtration R A L (p + q) := add_comm q p ▸ SetLike.mul_mem_graded hw hv
+  refine (symbol_eq_symbol_iff ⟨_, SetLike.mul_mem_graded hv hw⟩ ⟨_, hwv⟩).1 ?_
+  rw [← symbol_mul_symbol ⟨v, hv⟩ ⟨w, hw⟩, mul_comm, symbol_mul_symbol]
+  exact symbol_congr (add_comm q p) rfl
 
 /-- The scalar multiplication of `A` on symbols is left multiplication by elements of `A` on
 representatives. -/
