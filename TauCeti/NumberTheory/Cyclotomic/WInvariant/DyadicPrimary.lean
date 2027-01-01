@@ -250,24 +250,15 @@ part of `W_i(F)` has order `2` if `i` is odd, and `2 ^ (2 + v₂(i))` if `i` is 
 theorem natCard_primary_two_of_irreducible_cyclotomic [∀ n, HasEnoughRootsOfUnity K (2 ^ n)]
     (h : Irreducible (cyclotomic (2 ^ 3) F)) (hi : i ≠ 0) :
     Nat.card (primary F K i 2) = if Odd i then 2 else 2 ^ (2 + padicValInt 2 i) := by
+  have hF : IsExceptional F := .of_irreducible_cyclotomic le_rfl h
+  have := hF.charZero
+  have h1 : ¬ IsSquare (-1 : F) := fun h1 ↦ IsExceptional.not_of_sqrt_neg_one_mem h1 hF
   let E := CyclotomicField 4 F
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (2 ^ 2)
-  have : NeZero ((4 : ℕ) : F) := by
-    have := hζ.neZero'
-    exact NeZero.nat_of_neZero (algebraMap F K)
   have : IsCyclotomicExtension {4} F E := CyclotomicField.isCyclotomicExtension 4 F
-  have hE : Module.finrank F E = 2 := by
-    have h4 : Irreducible (cyclotomic 4 F) := by
-      simpa using irreducible_cyclotomic_pow_mono 2 (by norm_num : 2 ≤ 3) h
-    rw [IsCyclotomicExtension.finrank E h4]
-    decide
-  have h1 : ¬ IsSquare (-1 : F) := fun h1 ↦ by
-    simp [(IsCyclotomicExtension.finrank_four_eq_one_iff F E).2 h1] at hE
   have hζE : IsPrimitiveRoot (IsCyclotomicExtension.zeta 4 F E) (2 ^ 2) :=
     IsCyclotomicExtension.zeta_spec 4 F E
   have hmax := IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (m := 4) h
     (by rw [Module.finrank_self]; decide) E
-  have hF : IsExceptional F := .of_irreducible_cyclotomic le_rfl h
   classical
   rw [natCard_primary_two_eq_ite E hζE hmax hi, ite_eq_right h1, ite_eq_left hF]
 
@@ -285,10 +276,8 @@ theorem natCard_primary_two_of_irreducible_cyclotomic_of_isSquare_neg_two {k : T
     not_isSquare_neg_one_of_irreducible_cyclotomic_eight_of_isSquare_two_or_neg_two
       (irreducible_cyclotomic_pow_mono 2 (by norm_num : 3 ≤ 4) h) hF (.inr h2)
   let E := CyclotomicField 4 F
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (2 ^ 2)
-  have : NeZero ((4 : ℕ) : F) := by
-    have := hζ.neZero'
-    exact NeZero.nat_of_neZero (algebraMap F K)
+  have := (IsExceptional.of_irreducible_cyclotomic (by norm_num) h).charZero
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
   have : IsCyclotomicExtension {4} F E := CyclotomicField.isCyclotomicExtension 4 F
   obtain ⟨ξ, hξ⟩ : ∃ ξ : E, IsPrimitiveRoot ξ (2 ^ 3) :=
     IsCyclotomicExtension.exists_isPrimitiveRoot_eight E (.inr h2)

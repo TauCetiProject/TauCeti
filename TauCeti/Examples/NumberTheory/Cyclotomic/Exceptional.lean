@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.Exceptional
 public import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 
@@ -113,10 +114,6 @@ section SqrtTwoPadic
 
 open DyadicSqrtTwo
 
-/-- The element `√2` of `ℚ_2(√2)` is a square root of `2`. -/
-theorem isSquare_two_dyadicSqrtTwo : IsSquare (2 : DyadicSqrtTwo) :=
-  ⟨sqrtTwo, by rw [← sq, sqrtTwo_sq]⟩
-
 /-- Some automorphism of `ℚ_2(√2, μ₁₆) / ℚ_2(√2)` inverts the sixteenth roots of unity: an
 automorphism over `ℚ_2` inverting them fixes `√2 = ζ₈ + ζ₈⁻¹`. -/
 private theorem exists_apply_eq_inv_dyadicSqrtTwo (L : Type*) [Field L]
@@ -144,11 +141,10 @@ private theorem exists_apply_eq_inv_dyadicSqrtTwo (L : Type*) [Field L]
       simp only [h, map_neg, map_add, map_pow, map_inv₀, hσ ζ hζ.pow_eq_one, inv_inv, add_comm]
   have hσF : (σ : Ω →ₐ[ℚ_[2]] Ω).comp (IsScalarTower.toAlgHom ℚ_[2] F Ω) =
       IsScalarTower.toAlgHom ℚ_[2] F Ω :=
-    (PowerBasis.ofAdjoinSimpleEqTop (Algebra.IsIntegral.isIntegral sqrtTwo)
-      adjoin_sqrtTwo_eq_top).algHom_ext (by
-        rw [PowerBasis.ofAdjoinSimpleEqTop_gen, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
-          AlgEquiv.coe_toAlgHom]
-        exact hσt)
+    IntermediateField.algHom_ext_of_adjoin_eq_top adjoin_sqrtTwo_eq_top (by
+      rintro _ rfl
+      rw [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, AlgEquiv.coe_toAlgHom]
+      exact hσt)
   let τ : Gal(Ω/F) := .ofCommutes σ.toRingEquiv fun x ↦ DFunLike.congr_fun hσF x
   exact (hζ.exists_apply_eq_inv_iff_aeval_inv L).2
     (hζ.exists_apply_eq_inv_iff_aeval_inv_of_normal.1 ⟨τ, hσ⟩)
@@ -157,7 +153,7 @@ private theorem exists_apply_eq_inv_dyadicSqrtTwo (L : Type*) [Field L]
 contains an automorphism inverting the sixteenth roots of unity. -/
 theorem isExceptional_dyadicSqrtTwo : IsExceptional DyadicSqrtTwo := by
   let F := DyadicSqrtTwo
-  have h2 : IsSquare (2 : F) ∨ IsSquare (-2 : F) := .inl isSquare_two_dyadicSqrtTwo
+  have h2 : IsSquare (2 : F) ∨ IsSquare (-2 : F) := .inl isSquare_two
   let E := CyclotomicField 4 F
   have : IsCyclotomicExtension {4} F E := CyclotomicField.isCyclotomicExtension 4 F
   have : IsCyclotomicExtension {2 ^ 2} F E := CyclotomicField.isCyclotomicExtension 4 F
@@ -180,16 +176,8 @@ theorem isExceptional_dyadicSqrtTwo : IsExceptional DyadicSqrtTwo := by
 
 end SqrtTwoPadic
 
-section SqrtNegTwoPadic
-
-/-- The element `√-2` of `ℚ_2(√-2)` is a square root of `-2`. -/
-theorem isSquare_neg_two_ratPadicSqrtNegTwo : IsSquare (-2 : RatPadicSqrtNegTwo) :=
-  ⟨RatPadicSqrtNegTwo.sqrtNegTwo, by rw [← sq, RatPadicSqrtNegTwo.sqrtNegTwo_sq]⟩
-
 example : ¬ IsExceptional RatPadicSqrtNegTwo :=
-  IsExceptional.not_of_sqrt_neg_two_mem isSquare_neg_two_ratPadicSqrtNegTwo
-
-end SqrtNegTwoPadic
+  IsExceptional.not_of_sqrt_neg_two_mem RatPadicSqrtNegTwo.isSquare_neg_two
 
 end PadicTwo
 

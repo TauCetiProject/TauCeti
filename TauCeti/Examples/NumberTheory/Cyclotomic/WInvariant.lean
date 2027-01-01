@@ -267,7 +267,7 @@ theorem natCard_primary_dyadicSqrtTwo_two_two :
   have : IsCyclotomicExtension {4} DyadicSqrtTwo E :=
     CyclotomicField.isCyclotomicExtension 4 DyadicSqrtTwo
   obtain ⟨ζ, hζ⟩ : ∃ ζ : E, IsPrimitiveRoot ζ (2 ^ 3) :=
-    IsCyclotomicExtension.exists_isPrimitiveRoot_eight E (.inl isSquare_two_dyadicSqrtTwo)
+    IsCyclotomicExtension.exists_isPrimitiveRoot_eight E (.inl DyadicSqrtTwo.isSquare_two)
   rw [natCard_primary_two_of_isExceptional E isExceptional_dyadicSqrtTwo hζ
     (IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (m := 4)
       (irreducible_cyclotomic_prime_pow_ratPadic 2 4)
@@ -281,7 +281,7 @@ theorem natCard_primary_ratPadicSqrtNegTwo_two_two :
     Nat.card (primary RatPadicSqrtNegTwo (AlgebraicClosure RatPadicSqrtNegTwo) 2 2) = 8 := by
   rw [natCard_primary_two_of_irreducible_cyclotomic_of_isSquare_neg_two (k := ℚ_[2])
     (irreducible_cyclotomic_prime_pow_ratPadic 2 4)
-    (by rw [finrank_ratPadicSqrtNegTwo]; norm_num) isSquare_neg_two_ratPadicSqrtNegTwo
+    (by rw [finrank_ratPadicSqrtNegTwo]; norm_num) RatPadicSqrtNegTwo.isSquare_neg_two
     two_ne_zero, ite_eq_right (by decide), padicValInt_two_two]
   norm_num
 
