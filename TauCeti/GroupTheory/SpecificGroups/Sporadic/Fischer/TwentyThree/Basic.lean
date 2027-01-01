@@ -111,9 +111,11 @@ with file labels decreased by one, with the images held by the blocks `Fi23.aBlo
 (`Fi23.a_apply`), which are also its preimages. -/
 @[expose] def Fi23.a : Equiv.Perm (Fin 31671) :=
   let f (i : Fin 31671) : Fin 31671 := Fin.ofNat 31671 (Fi23.blockField Fi23.aBlock i.val)
-  Function.Involutive.toPerm f <|
-    Function.Semiconj.isPeriodicPt_of_markCycles_add_one_eq_two_pow (p := 2) (f := f)
-      (g := Fi23.aImage) (fun _ ↦ Fin.val_ofNat 31671 _) (by decide +kernel)
+  have hf : Function.Semiconj Fin.val f Fi23.aImage := fun x ↦ by
+    simp only [f, Fi23.aImage, Fin.val_ofNat]
+  Function.Involutive.toPerm f <| Function.involutive_iff_iter_2_eq_id.mpr <| funext fun x ↦ by
+    rw [id_eq]
+    exact (hf.isPeriodicPt_of_markCycles_add_one_eq_two_pow (by decide +kernel) x).eq
 
 /-- Block `q` of the images of `Fi23.b`, for `q < 14`: its field `r` of width `15` is the image
 of the point `2275 * q + r`. -/
@@ -132,9 +134,12 @@ evaluates. -/
 `Fi23.bBlock` (`Fi23.b_apply`); the preimage of a point is its image under the square. -/
 @[expose] def Fi23.b : Equiv.Perm (Fin 31671) :=
   let f (i : Fin 31671) : Fin 31671 := Fin.ofNat 31671 (Fi23.blockField Fi23.bBlock i.val)
-  have h : ∀ x, f (f (f x)) = x :=
-    Function.Semiconj.isPeriodicPt_of_markCycles_add_one_eq_two_pow (p := 3) (f := f)
-      (g := Fi23.bImage) (fun _ ↦ Fin.val_ofNat 31671 _) (by decide +kernel)
+  have hf : Function.Semiconj Fin.val f Fi23.bImage := fun x ↦ by
+    simp only [f, Fi23.bImage, Fin.val_ofNat]
+  have h : ∀ x, f (f (f x)) = x := fun x ↦ by
+    have hx : f^[3] x = x :=
+      (hf.isPeriodicPt_of_markCycles_add_one_eq_two_pow (by decide +kernel) x).eq
+    rwa [Function.iterate_succ_apply, Function.iterate_succ_apply, Function.iterate_one] at hx
   { toFun := f
     invFun := fun i ↦ f (f i)
     left_inv := h
