@@ -279,6 +279,7 @@ theorem injective_pow (h : Function.Injective fun a : R ↦ a ^ n) :
     have := (algebraMap R S).codomain_trivial
     exact Function.injective_of_subsingleton _
   have := M.isLocalization_map_powMonoidHom S hn
+  -- `powMonoidHom n` is by definition the map `a ↦ a ^ n`
   have := (toLocalizationMap M S).map_injective_of_injective (g := powMonoidHom n) h
     (toLocalizationMap (M.map (powMonoidHom n)) S)
   rwa [toLocalizationMap_map_powMonoidHom] at this
@@ -293,6 +294,7 @@ theorem surjective_pow (h : Function.Surjective fun a : R ↦ a ^ n) :
     have := (algebraMap R S).codomain_trivial
     exact Function.surjective_to_subsingleton _
   have := M.isLocalization_map_powMonoidHom S hn
+  -- `powMonoidHom n` is by definition the map `a ↦ a ^ n`
   have := (toLocalizationMap M S).map_surjective_of_surjective (g := powMonoidHom n) h
     (toLocalizationMap (M.map (powMonoidHom n)) S)
   rwa [toLocalizationMap_map_powMonoidHom] at this

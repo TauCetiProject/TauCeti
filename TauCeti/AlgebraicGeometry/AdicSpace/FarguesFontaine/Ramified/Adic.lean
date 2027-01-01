@@ -195,6 +195,7 @@ theorem ramifiedSpaYAdicSpace_obj :
 /-- **The adic space `𝒴` is analytic.** -/
 theorem isAnalytic_ramifiedSpaYAdicSpace : (ramifiedSpaYAdicSpace P hI hπ hR).IsAnalytic := by
   rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, ramifiedSpaYAdicSpace_obj]
+  -- `ramifiedSpaYPreAdicSpace` is by definition the restriction of `Spa` along the inclusion of `𝒴`
   exact analyticPoints_presentationLimitPreAdicSpace_restrict_eq_univ P _ _ _ _ fun y ↦
     (ramifiedSpaYInclusion_apply_val ϖ y).symm ▸ ramifiedSpaY_subset_spaAnalytic
       (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) ϖ y.property

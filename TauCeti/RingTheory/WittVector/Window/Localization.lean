@@ -121,8 +121,8 @@ theorem windowNumerators_eq_annulusNumerators :
 @[simp]
 theorem mem_windowNumerators_iff {t : 𝕎 O} :
     t ∈ windowNumerators p ϖ q q' ↔
-      t = teichmuller p ϖ ^ (q.den + q'.den) ∨ t = (p : 𝕎 O) ^ (q.num + q'.num) :=
-  mem_annulusNumerators_iff
+      t = teichmuller p ϖ ^ (q.den + q'.den) ∨ t = (p : 𝕎 O) ^ (q.num + q'.num) := by
+  rw [windowNumerators_eq_annulusNumerators, mem_annulusNumerators_iff]
 
 variable (p ϖ) in
 /-- **The denominator `p ^ a [ϖ] ^ b'` of the window `{q ≤ κ ≤ q'}`**, for `q = a / b` and
@@ -137,8 +137,8 @@ theorem windowDenominator_eq_annulusDenominator :
 
 /-- The denominator of a window is `p ^ a [ϖ] ^ b'`. -/
 theorem windowDenominator_def :
-    windowDenominator p ϖ q q' = (p : 𝕎 O) ^ q.num * teichmuller p ϖ ^ q'.den :=
-  annulusDenominator_def
+    windowDenominator p ϖ q q' = (p : 𝕎 O) ^ q.num * teichmuller p ϖ ^ q'.den := by
+  rw [windowDenominator_eq_annulusDenominator, annulusDenominator_def]
 
 variable {B : Type*} [CommRing B] [Algebra (_root_.WittVector p O) B]
   [IsLocalization.Away ((p : _root_.WittVector p O) * teichmuller p ϖ) B]

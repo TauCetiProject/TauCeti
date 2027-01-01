@@ -369,6 +369,8 @@ theorem isSheafy_spaYPreAdicSpace_restrict {U : TopCat.{u}}
       (continuous_completionLocRingEquivIntervalRing ..)
       (continuous_completionLocRingEquivIntervalRing_symm ..)).2
         (isStablySheafyRing_intervalRing p hv hϖ hϖ' hρ₁ hρ₂ h₁₂).isSheafyRing) _ ?_
+  -- by definition, a point of the restriction to `W` is a point `f x` of `𝒴`, which is mapped to
+  -- `Spa` by the inclusion of `𝒴`
   rintro ⟨_, _, ⟨x, rfl⟩, rfl⟩
   rw [rationalSubset_windowNumerators hq]
   exact Set.mem_of_eq_of_mem (spaYInclusion_apply_val ϖ (f x)) ⟨(f x).property, hfW x⟩

@@ -145,6 +145,7 @@ variable {P} in
 theorem isAnalytic_spaYAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     (spaYAdicSpace P hI h).IsAnalytic := by
   rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaYAdicSpace_obj]
+  -- `spaYPreAdicSpace` is by definition the restriction of `Spa` along the inclusion of `𝒴`
   exact analyticPoints_presentationLimitPreAdicSpace_restrict_eq_univ P _ _ _ _ fun y ↦
     (spaYInclusion_apply_val ϖ y).symm ▸ spaY_subset_spaAnalytic hI y.property
 
@@ -249,6 +250,7 @@ theorem spaYAdicFrobenius_hom (h : (spaYPresheaf P ϖ).IsSheaf) :
 @[simp]
 theorem quotientAdicHom_hom (h : (spaYPresheaf P ϖ).IsSheaf) :
     (quotientAdicHom P hI h).hom = quotientPreAdicHom P hI h :=
+  -- `quotientAdicHom` and `spaXPreAdicSpace` are by definition the general constructions for `𝒴`
   (PreAdicSpace.toCyclicQuotientAdicHom_hom ..).trans <| PreAdicSpace.Hom.ext' <|
     (PreAdicSpace.toCyclicQuotient_toHom (isColimitQuotientPresheafedCofork P hI) h
       (nonwanderingSet_spaYFrobenius_base P hI)).trans (quotientPreAdicHom_toHom h).symm
