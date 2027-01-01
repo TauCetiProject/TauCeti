@@ -56,11 +56,11 @@ theorem Valuation.primedValueSet_smul (n : D.weylNormalizer) (φ : Valuation D) 
     (n • φ).primedValueSet (P.weylGroupToPerm (D.weylGroupHom n) i) = φ.primedValueSet i := by
   ext k
   rw [Valuation.mem_primedValueSet_iff_exists_notMem_mul,
-    Valuation.mem_primedValueSet_iff_exists_notMem_mul, ← Valuation.conjAct_smul_filtration,
-    ← Valuation.conjAct_smul_filtrationGT, ← D.conj_smul_doubleRootSubgroup_weylGroupHom,
-    Subgroup.coe_pointwise_smul, Subgroup.coe_pointwise_smul, ← smul_mul',
     (MulAction.surjective (ConjAct.toConjAct (n : G))).exists]
-  simp only [Subgroup.smul_mem_pointwise_smul_iff, Set.smul_mem_smul_set_iff]
+  simp only [← Valuation.conjAct_smul_filtration, ← Valuation.conjAct_smul_filtrationGT,
+    ← D.conj_smul_doubleRootSubgroup_weylGroupHom, Subgroup.coe_pointwise_smul, ← smul_mul',
+    Subgroup.smul_mem_pointwise_smul_iff, Set.smul_mem_smul_set_iff,
+    Valuation.mem_primedValueSet_iff_exists_notMem_mul]
 
 end Field
 
@@ -97,10 +97,9 @@ theorem eval_smul_action (n : D.weylNormalizer) (α : AffineRoot φ) (x : Apartm
   -- Write `x = v + y` for the point `y` which `n` carries to the base point.
   obtain ⟨v, rfl⟩ : ∃ v : N, v +ᵥ Apartment.action φ n⁻¹ (Apartment.base φ) = x :=
     ⟨_, vsub_vadd x _⟩
-  rw [AffineEquiv.map_vadd, Apartment.action_action_inv, Apartment.linear_action, eval_vadd,
-    eval_vadd, eval_base, constant_smul, gradient_smul, P.weylGroupToPerm_apply]
-  congr 1
-  exact (D.weylGroupHom n : P.Aut).root'_coweightEquiv α.gradient v
+  simp only [AffineEquiv.map_vadd, Apartment.action_action_inv, Apartment.linear_action, eval_vadd,
+    eval_base, constant_smul, gradient_smul, P.weylGroupToPerm_apply,
+    RootPairing.Equiv.root'_coweightEquiv]
 
 /-- The value of `n • α` at `x` is the value of `α` at `n⁻¹ x`. -/
 theorem eval_smul (n : D.weylNormalizer) (α : AffineRoot φ) (x : Apartment φ) :
@@ -142,10 +141,7 @@ theorem reflection_smul (n : D.weylNormalizer) (α : AffineRoot φ) :
     (n • α).reflection = Apartment.action φ n * α.reflection * (Apartment.action φ n)⁻¹ := by
   rw [eq_mul_inv_iff_mul_eq]
   ext1 x
-  simp only [AffineEquiv.coe_mul, Function.comp_apply]
-  rw [reflection_apply, reflection_apply, AffineEquiv.map_vadd, eval_smul_action,
-    Apartment.linear_action, map_smul, RootPairing.Equiv.coweightEquiv_symm_coroot, gradient_smul,
-    P.weylGroupToPerm_apply]
+  simp [reflection_apply]
 
 /-- The element `m = u' u u''` of the reflection coset `M a` with `u ∈ U a` of value `k` carries
 the affine root `a + k` to its opposite: the value of `m • (a + k)` at every point is minus the

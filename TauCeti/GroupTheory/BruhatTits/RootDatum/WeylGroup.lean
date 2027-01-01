@@ -172,14 +172,6 @@ theorem weylGroupHom_eq_iff {n : D.weylNormalizer} {w : P.weylGroup} :
   ⟨fun h ↦ h ▸ D.conj_smul_U_weylGroupHom n,
     D.weylGroup_eq_of_conj_smul_U_eq (D.conj_smul_U_weylGroupHom n)⟩
 
-/-- The Weyl group element `ν(n)` preserves the relation that one root is a given multiple of
-another. -/
-theorem root_weylGroupHom_eq_smul_iff (n : D.weylNormalizer) {i j : ι} {c : R} :
-    P.root (P.weylGroupToPerm (D.weylGroupHom n) j) =
-      c • P.root (P.weylGroupToPerm (D.weylGroupHom n) i) ↔ P.root j = c • P.root i := by
-  rw [← P.weylGroup_apply_root, ← P.weylGroup_apply_root, ← smul_comm (D.weylGroupHom n),
-    smul_left_cancel_iff]
-
 /-- Conjugation by `n ∈ N` carries `U (2 a)` onto `U (2 ν(n) a)`. Both are trivial if `2 a` is not a
 root. -/
 @[simp]
@@ -189,12 +181,12 @@ theorem conj_smul_doubleRootSubgroup_weylGroupHom (n : D.weylNormalizer) (i : ι
   by_cases h : ∃ j, P.root j = (2 : R) • P.root i
   · obtain ⟨j, hj⟩ := h
     rw [D.doubleRootSubgroup_eq hj,
-      D.doubleRootSubgroup_eq ((D.root_weylGroupHom_eq_smul_iff n).mpr hj),
+      D.doubleRootSubgroup_eq ((P.root_weylGroupToPerm_eq_smul_iff (D.weylGroupHom n)).mpr hj),
       D.conj_smul_U_weylGroupHom]
   · push Not at h
     rw [(D.doubleRootSubgroup_eq_bot_iff i).mpr h, Subgroup.smul_bot, eq_comm,
       D.doubleRootSubgroup_eq_bot_iff, (P.weylGroupToPerm (D.weylGroupHom n)).surjective.forall]
-    exact fun j ↦ (D.root_weylGroupHom_eq_smul_iff n).not.mpr (h j)
+    exact fun j ↦ (P.root_weylGroupToPerm_eq_smul_iff (D.weylGroupHom n)).not.mpr (h j)
 
 /-- Conjugation by `n ∈ N` maps `U a` into `U (ν(n) a)`. -/
 theorem mul_mul_inv_mem_U_weylGroupHom (n : D.weylNormalizer) {i : ι} {u : G}

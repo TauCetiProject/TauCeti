@@ -79,7 +79,8 @@ theorem linear_mem_of_mem_affineWeylGroup {f : Apartment φ ≃ᵃ[ℝ] Apartmen
   suffices φ.affineWeylGroup ≤
       (Subgroup.closure (range P.coreflection)).comap AffineEquiv.linearHom from this hf
   refine (Subgroup.closure_le _).mpr (range_subset_iff.mpr fun α ↦ ?_)
-  exact Subgroup.subset_closure ⟨α.gradient, α.reflection_linear.symm⟩
+  rw [SetLike.mem_coe, Subgroup.mem_comap, AffineEquiv.linearHom_apply, α.reflection_linear]
+  exact Subgroup.subset_closure (mem_range_self _)
 
 /-! ### The affine Weyl group and the action of `N` -/
 
@@ -106,6 +107,7 @@ instance normal_affineWeylGroup_subgroupOf_range_action :
     (φ.affineWeylGroup.subgroupOf (Apartment.action φ).range).Normal where
   conj_mem := by
     rintro f hf ⟨_, n, rfl⟩
+    rw [Subgroup.mem_subgroupOf] at hf ⊢
     exact action_mul_mul_inv_mem_affineWeylGroup n hf
 
 end Action

@@ -114,6 +114,6 @@ theorem Apartment.isSpecial_action_iff {n : D.weylNormalizer} {x : Apartment φ}
   refine forall_congr' fun i ↦ ?_
   rw [(MulAction.surjective n).exists]
   simp only [AffineRoot.mem_wall_iff, AffineRoot.eval_smul_action, AffineRoot.gradient_smul,
-    D.root_weylGroupHom_eq_smul_iff]
+    P.root_weylGroupToPerm_eq_smul_iff]
 
 end TauCeti.BruhatTits

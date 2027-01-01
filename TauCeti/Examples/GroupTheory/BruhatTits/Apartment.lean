@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.GroupTheory.BruhatTits.AffineWeylGroup
-import TauCeti.GroupTheory.BruhatTits.Facet.Action
 import TauCeti.GroupTheory.BruhatTits.SL2
 
 /-!
@@ -42,7 +41,7 @@ example (hℤ : {r : ℝ | ∃ x : K, x ≠ 0 ∧ ω x = r} = Set.range (Int.cas
     rw [Valuation.primedValueSet_eq_valueSet, Valuation.valueSet_sl2, hℤ]
   rw [Valuation.mem_affineWeylGroup_iff hΓ]
   refine ⟨?_, ?_⟩
-  · rw [AffineEquiv.linear_constVAdd]
+  · rw [AffineEquiv.linear_constVAdd, ← LinearEquiv.one_eq_refl]
     exact one_mem _
   · simpa using Submodule.subset_span (Set.mem_range_self i)
 

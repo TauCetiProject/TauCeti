@@ -7,8 +7,7 @@ module
 
 public import TauCeti.GroupTheory.BruhatTits.AffineRoot.Reflection
 public import TauCeti.GroupTheory.BruhatTits.Valuation.Reflection
-import TauCeti.LinearAlgebra.RootSystem.Flip
-import TauCeti.LinearAlgebra.RootSystem.RootSpan
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # The action of `N` on the apartment
@@ -45,10 +44,10 @@ reflection in the wall of an affine root of `φ` comes from `N`.
   filtration subgroup `U (a, x, r)` onto `U (ν(n) a, n x, r)`.
 * `TauCeti.BruhatTits.Apartment.action_eq_one_iff`: the kernel of the action consists of the
   elements of `T` which fix `φ`.
-* `TauCeti.BruhatTits.Apartment.action_eq_reflection`: the elements of `N` which act as affine
-  reflections.
-* `TauCeti.BruhatTits.Apartment.reflection_mem_range_action`: every affine reflection is the action
-  of an element of `N`.
+* `TauCeti.BruhatTits.Apartment.action_eq_reflection`: an element `u' u u''` of the reflection
+  coset `M a`, with `u` of value `k`, acts as the reflection in the wall of `a + k`.
+* `TauCeti.BruhatTits.Apartment.reflection_mem_range_action`: the reflection in the wall of every
+  affine root is the action of an element of `N`.
 * `TauCeti.BruhatTits.Apartment.action_apply_eq_vadd_iff`: for `φ` compatible with `μ : T → V`, an
   element `z ∈ T` acts as the translation by `μ z` if and only if `μ z` lies in the span of the
   coroots.
@@ -69,14 +68,6 @@ namespace TauCeti.BruhatTits.Apartment
 
 variable {ι M N G : Type*} [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module ℝ N] [Group G]
   {P : RootPairing ι ℝ M N} {D : RootDatum P G} [Finite ι] [P.IsCrystallographic]
-
-omit [Finite ι] [P.IsCrystallographic] in
-/-- The action of the Weyl group on the coroot space moves a vector by an element of the span of the
-coroots. -/
-private theorem coweightEquiv_symm_sub_mem_corootSpan (w : P.weylGroup) (v : N) :
-    (w : P.Aut).coweightEquiv.symm v - v ∈ P.corootSpan ℝ := by
-  rw [← P.weylGroupFlipEquiv_smul, ← P.rootSpan_flip]
-  exact RootPairing.weylGroup.smul_sub_mem_rootSpan _ v
 
 variable (φ : Valuation D)
 
@@ -99,18 +90,21 @@ private noncomputable def actionMap (n : D.weylNormalizer) : Apartment φ →ᵃ
 
 variable {φ}
 
+private theorem displacement_actionMap (n : D.weylNormalizer) (x : Apartment φ) :
+    (actionMap φ n x).displacement =
+      (D.weylGroupHom n : P.Aut).coweightEquiv.symm x.displacement + smulShift φ n := by
+  simp [actionMap]
+
 private theorem val_actionMap (n : D.weylNormalizer) (x : Apartment φ) :
     (actionMap φ n x).val = n • x.val := by
-  rw [val_def x, Valuation.smul_shift, smul_eq_shift_smulShift, Valuation.shift_shift, add_comm,
-    val_def]
-  rfl
+  rw [val_def x, Valuation.smul_shift, smul_eq_shift_smulShift]
+  simp [val_def, displacement_actionMap, add_comm]
 
 private theorem actionMap_vsub_mem (n : D.weylNormalizer) (x : Apartment φ) :
     actionMap φ n x -ᵥ x ∈ P.corootSpan ℝ := by
-  have h : actionMap φ n x -ᵥ x = (D.weylGroupHom n : P.Aut).coweightEquiv.symm x.displacement -
-      x.displacement + smulShift φ n := add_sub_right_comm _ _ _
-  rw [h]
-  exact add_mem (coweightEquiv_symm_sub_mem_corootSpan _ _) (smulShift_mem φ n)
+  rw [vsub_def, displacement_actionMap, add_sub_right_comm]
+  exact add_mem (RootPairing.weylGroup.coweightEquiv_symm_sub_mem_corootSpan _ _)
+    (smulShift_mem φ n)
 
 private theorem actionMap_eq_iff {n : D.weylNormalizer} {x y : Apartment φ} :
     actionMap φ n x = y ↔ y.val = n • x.val ∧ y -ᵥ x ∈ P.corootSpan ℝ := by
@@ -139,8 +133,8 @@ noncomputable def action : D.weylNormalizer →* (Apartment φ ≃ᵃ[ℝ] Apart
         exact add_mem (actionMap_vsub_mem n _) (actionMap_vsub_mem n' x) }
 
 private theorem action_apply (n : D.weylNormalizer) (x : Apartment φ) :
-    action φ n x = actionMap φ n x :=
-  rfl
+    action φ n x = actionMap φ n x := by
+  simp [action, AffineEquiv.equivUnitsAffineMap_symm_apply_apply]
 
 /-- The valuation of `n x` is `n • x.val`. -/
 @[simp]
@@ -176,8 +170,11 @@ theorem action_apply_eq_iff {n : D.weylNormalizer} {x y : Apartment φ} :
 `ν(n)` on the coroot space, contragredient to its action on the weight space. -/
 @[simp]
 theorem linear_action (n : D.weylNormalizer) :
-    (action φ n).linear = (D.weylGroupHom n : P.Aut).coweightEquiv.symm :=
-  LinearEquiv.ext fun _ ↦ rfl
+    (action φ n).linear = (D.weylGroupHom n : P.Aut).coweightEquiv.symm := by
+  ext v
+  have h := (action φ n).map_vadd (base φ) v
+  rw [action_apply, action_apply, AffineMap.map_vadd] at h
+  simpa [actionMap] using (vadd_right_cancel _ h).symm
 
 /-- The action in displacements: `n x - φ = ν(n) (x - φ) + (n φ - φ)`. -/
 theorem displacement_action (n : D.weylNormalizer) (x : Apartment φ) :
@@ -216,9 +213,10 @@ theorem action_eq_one_iff {n : D.weylNormalizer} :
   have hbase : action φ n (base φ) = base φ ↔ n • φ = φ := by
     rw [action_apply_eq_self_iff, val_base]
   rw [← linear_action_eq_one_iff (φ := φ), ← hbase]
-  refine ⟨fun h ↦ by rw [h]; exact ⟨rfl, rfl⟩, fun ⟨hn, h⟩ ↦ AffineEquiv.ext fun x ↦ ?_⟩
-  have hx := (action φ n).map_vadd (base φ) x.displacement
-  rwa [hn, h, ← vsub_base x, FunLike.coe_one_eq_id, id, vsub_vadd] at hx
+  refine ⟨fun h ↦ ⟨by rw [h, ← AffineEquiv.linearHom_apply, map_one], by simp [h]⟩,
+    fun ⟨hn, h⟩ ↦ AffineEquiv.ext fun x ↦ ?_⟩
+  rw [← vsub_vadd x (base φ), AffineEquiv.map_vadd, hn, h]
+  simp [AffineEquiv.one_def]
 
 /-- The kernel of the action of `N` on the apartment is contained in `T`. -/
 theorem ker_action_le : (action φ).ker ≤ D.T.subgroupOf D.weylNormalizer := fun _ hn ↦
@@ -232,15 +230,14 @@ of `α`. -/
 theorem action_eq_reflection {α : AffineRoot φ} {m : D.weylNormalizer}
     (hm : (m : G) ∈ φ.reflectionSet α.gradient α.constant) : action φ m = α.reflection := by
   refine AffineEquiv.ext fun x ↦ action_apply_eq_iff.mpr ⟨?_, ?_⟩
-  · rw [α.reflection_apply, val_vadd, val_def, Valuation.smul_shift,
-      Valuation.smul_eq_shift_of_mem_reflectionSet hm, Valuation.shift_shift, Valuation.shift_shift,
-      D.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset m
-        (φ.reflectionSet_subset_reflectionCoset _ _ hm), α.eval_def]
-    have hw : (RootPairing.weylGroup.ofIdx P α.gradient : P.Aut).coweightEquiv.symm =
-        P.coreflection α.gradient := by
-      rw [RootPairing.weylGroup.coe_ofIdx, RootPairing.Equiv.reflection_coweightEquiv]
-      rfl
-    rw [hw, P.coreflection_apply]
+  · have hw : (D.weylGroupHom m : P.Aut).coweightEquiv.symm = P.coreflection α.gradient := by
+      rw [D.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset m
+        (φ.reflectionSet_subset_reflectionCoset _ _ hm)]
+      ext v
+      simp [RootPairing.Equiv.reflection_coweightEquiv, LinearEquiv.symm_apply_eq]
+    simp only [α.reflection_apply, α.eval_def, val_def, displacement_vadd, Valuation.smul_shift,
+      Valuation.smul_eq_shift_of_mem_reflectionSet hm, Valuation.shift_shift, hw,
+      P.coreflection_apply]
     congr 1
     module
   · rw [α.reflection_apply, vadd_vsub]
@@ -268,7 +265,7 @@ theorem action_apply_eq_vadd_iff {μ : D.T → N} (hφ : φ.IsCompatible μ) {z 
 only if every root vanishes on `μ z`. -/
 theorem action_inclusion_eq_one_iff {μ : D.T → N} (hφ : φ.IsCompatible μ) {z : D.T} :
     action φ (Subgroup.inclusion D.T_le_weylNormalizer z) = 1 ↔ ∀ i, P.root' i (μ z) = 0 := by
-  rw [action_eq_one_iff, and_iff_right (by exact z.property),
+  rw [action_eq_one_iff, and_iff_right (by simp),
     Valuation.isCompatible_iff_smul_eq_shift.mp hφ z, Valuation.shift_eq_self_iff]
 
 /-! ### Change of base point -/
