@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
@@ -125,6 +126,9 @@ dyadic series.
 * `TauCeti.tsum_ofReal_two_zpow_rpow_mul_le_of_eq_zero`: a dyadically weighted series whose terms
   vanish outside a window `j - L < k < j + L` is at most `(∑_{-L < d < L} 2^{dσ}) 2^{jσ}` times a
   bound on its terms.
+* `TauCeti.exists_tsum_ofReal_two_zpow_rpow_mul_rpow_le_of_le_sum_Ico`: if each term of a sequence
+  over `ℤ` is at most a constant times a window sum of a second sequence, the dyadically weighted
+  `ℓ^b` norm of the first is at most a constant times that of the second, `1 ≤ b < ∞`.
 * `TauCeti.sum_range_sub_le_tsum`: a sum over the truncation `-N ≤ k < N` of `ℤ` is at most the
   sum over all of `ℤ`.
 * `TauCeti.tsum_eq_add_tsum_sum_Ico_two_pow`: a series over `ℕ` is its first term plus the sum
@@ -675,6 +679,56 @@ theorem tsum_ofReal_two_zpow_rpow_mul_le_of_eq_zero (σ : ℝ) {L : ℕ} {j : �
   refine hnear _ ?_
   rw [Finset.mem_Ioo] at hd ⊢
   omega
+
+/-- **Window sums in weighted dyadic `ℓ^b` norms.** Let `1 ≤ b < ∞`. If each `a j` is at most `K`
+times the window sum `∑_{j - L ≤ k < j + L} c k`, then
+`(∑ⱼ (2^{jσ} a j)^b)^{1/b} ≤ C (∑ⱼ (2^{jσ} c j)^b)^{1/b}`, with `C` depending only on `σ`, `b`, `K`
+and `L`. -/
+theorem exists_tsum_ofReal_two_zpow_rpow_mul_rpow_le_of_le_sum_Ico (σ : ℝ) {b : ℝ} (hb : 1 ≤ b)
+    (K : ℝ≥0) (L : ℕ) :
+    ∃ C : ℝ≥0, ∀ {a c : ℤ → ℝ≥0∞}, (∀ j, a j ≤ K * ∑ k ∈ Finset.Ico (j - L) (j + L), c k) →
+      (∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) * a j) ^ b) ^ b⁻¹ ≤
+        C * (∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) * c j) ^ b) ^ b⁻¹ := by
+  have hb0 : 0 < b := zero_lt_one.trans_le hb
+  set I := Finset.Ico (-(L : ℤ)) L
+  set w : ℤ → ℝ≥0∞ := fun j ↦ ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ)
+  -- `M` bounds the cost of moving the weight within the window.
+  set M : ℝ≥0 := ∑ i ∈ I, (((2 : ℝ) ^ (-i)) ^ σ).toNNReal
+  set A : ℝ≥0 := (K * M) ^ b * ((I.card : ℝ≥0) ^ (b - 1) * I.card)
+  refine ⟨A ^ b⁻¹, fun {a c} h ↦ ?_⟩
+  have hshift (j : ℤ) : w j * a j ≤ (K * M : ℝ≥0) * ∑ i ∈ I, w (i + j) * c (i + j) := by
+    have hwin : Finset.Ico (j - L) (j + L) = I.map (addRightEmbedding j) := by
+      rw [Finset.map_add_right_Ico, neg_add_eq_sub, add_comm (L : ℤ)]
+    grw [h j, hwin, Finset.sum_map, mul_left_comm, ENNReal.coe_mul, mul_assoc]
+    refine mul_le_mul' le_rfl ?_
+    rw [Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i hi ↦ ?_
+    rw [← mul_assoc, addRightEmbedding_apply]
+    gcongr
+    calc w j = w (-i) * w (i + j) := by
+          simp only [w]
+          rw [← ofReal_zpow_add_rpow two_pos, neg_add_cancel_left]
+      _ ≤ M * w (i + j) := by
+          gcongr
+          exact ENNReal.coe_le_coe.2 (Finset.single_le_sum
+            (f := fun i : ℤ ↦ (((2 : ℝ) ^ (-i)) ^ σ).toNNReal) (fun _ _ ↦ zero_le) hi)
+  have hpow (j : ℤ) : (w j * a j) ^ b ≤
+      (((K * M) ^ b * (I.card : ℝ≥0) ^ (b - 1) : ℝ≥0) : ℝ≥0∞) *
+        ∑ i ∈ I, (w (i + j) * c (i + j)) ^ b := by
+    grw [hshift j, ENNReal.mul_rpow_of_nonneg _ _ hb0.le,
+      ENNReal.rpow_sum_le_const_mul_sum_rpow _ _ hb]
+    simp only [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hb0.le,
+      ENNReal.coe_rpow_of_nonneg _ (sub_nonneg.2 hb), ENNReal.coe_natCast, mul_assoc, le_refl]
+  have hsum : ∑' j, (w j * a j) ^ b ≤ A * ∑' j, (w j * c j) ^ b := by
+    have hi (i : ℤ) : ∑' j, (w (i + j) * c (i + j)) ^ b = ∑' j, (w j * c j) ^ b :=
+      (Equiv.addLeft i).tsum_eq fun j ↦ (w j * c j) ^ b
+    grw [tsum_le_tsum hpow, ENNReal.tsum_mul_left,
+      Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
+    simp_rw [hi, A, Finset.sum_const, nsmul_eq_mul]
+    push_cast
+    exact le_of_eq (by ring)
+  grw [hsum, ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hb0.le),
+    ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 hb0.le)]
 
 /-- A sum over the truncation `-N ≤ k < N` is at most the sum over all of `ℤ`. -/
 theorem sum_range_sub_le_tsum (f : ℤ → ℝ≥0∞) (N : ℕ) :
