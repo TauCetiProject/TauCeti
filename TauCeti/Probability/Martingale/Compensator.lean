@@ -27,10 +27,10 @@ import TauCeti.Probability.Process.Stieltjes.VectorMeasure
 
 Let `A` be a strongly adapted process of integrable variation (`TauCeti.HasIntegrableVariation`),
 with values in a Banach space `F` with the Radon–Nikodým property. Its variation process
-`V = TauCeti.variationProcess A ⊥` is a real nondecreasing process. This file deduces a predictable
-compensator of `A` from one of `V`: if `W` is a predictable nondecreasing right-continuous process
-such that `V - W` is a martingale, then there is a predictable process `g` with `‖g‖ ≤ 1` such that
-`A - A ⊥ - ∫ g dW` is a martingale.
+`V = TauCeti.variationProcess A ⊥` is a real nondecreasing process. This file constructs a
+predictable compensator of `A` as follows: if `W` is a predictable nondecreasing right-continuous
+process such that `V - W` is a martingale, then there is a predictable process `g` with `‖g‖ ≤ 1`
+such that `A - A ⊥ - ∫ g dW` is a martingale.
 
 More generally, `A - A ⊥ - ∫ g dW` is a martingale for such a `g` whenever `W` is an adapted
 nondecreasing right-continuous process whose Doléans measure agrees with that of `V` on predictable
@@ -54,9 +54,10 @@ with respect to the restriction of the Doléans measure of `W` to the predictabl
   for an adapted `W`, a process `g` such that `A - A ⊥ - ∫ g dW` is a martingale.
 * `MeasureTheory.StronglyAdapted.exists_isPredictableCompensator_martingale_sub`: existence of a
   predictable compensator `C` of `A`, in the sense of
-  `ProbabilityTheory.IsPredictableCompensator`, given a predictable compensator of the variation
-  process. The process `C` has integrable variation, its expected total variation is at most that of
-  `A`, and `A - A ⊥ - C` is a martingale.
+  `ProbabilityTheory.IsPredictableCompensator`, given a predictable nondecreasing right-continuous
+  `W` such that `V - W` is a martingale, where `V` is the variation process of `A`. The process `C`
+  has integrable variation, its expected total variation is at most that of `A`, and `A - A ⊥ - C`
+  is a martingale.
 
 ## References
 
@@ -181,8 +182,9 @@ variable [SigmaFiniteFiltration P 𝓕]
 process of integrable variation, with values in a space with the Radon–Nikodým property. Let `W` be
 an adapted process with nondecreasing right-continuous paths, whose Doléans measure agrees on
 predictable sets with that of the variation process of `A`. Then there is a predictable process `g`
-with `‖g‖ ≤ 1` such that `A - A ⊥ - ∫ g dW` is a martingale. The hypothesis on `W` holds if `W` is
-the compensator of the variation process (`MeasureTheory.Martingale.doleansMeasureOfMono_eq`). -/
+with `‖g‖ ≤ 1` such that `A - A ⊥ - ∫ g dW` is a martingale. The hypothesis on the Doléans measures
+holds if `V - W` is a martingale, where `V` is the variation process of `A` from `⊥`
+(`MeasureTheory.Martingale.doleansMeasureOfMono_eq`). -/
 theorem StronglyAdapted.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono (hF : HasRNP F)
     (hA : StronglyAdapted 𝓕 A) (hA_var : HasIntegrableVariation A P)
     (hW : Adapted 𝓕 W) (hW_mono : ∀ ω, Monotone (W · ω))
@@ -234,10 +236,11 @@ theorem StronglyAdapted.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono
 omit [MeasurableSpace ι] [BorelSpace ι] in
 /-- **Predictable compensators in spaces with the Radon–Nikodým property.** Let `A` be a strongly
 adapted process of integrable variation, with values in a space with the Radon–Nikodým property.
-Suppose that the variation process of `A` has a predictable compensator `W` with nondecreasing
-right-continuous paths. Then `A` has a predictable compensator `C`, in the sense of
-`ProbabilityTheory.IsPredictableCompensator`. Moreover, `C` has integrable variation, its expected
-total variation is at most that of `A`, and `A - A ⊥ - C` is a martingale. -/
+Let `W` be a predictable process with nondecreasing right-continuous paths such that `V - W` is a
+martingale, where `V` is the variation process of `A` from `⊥`. Then `A` has a predictable
+compensator `C`, in the sense of `ProbabilityTheory.IsPredictableCompensator`. Moreover, `C` has
+integrable variation, its expected total variation is at most that of `A`, and `A - A ⊥ - C` is a
+martingale. -/
 theorem StronglyAdapted.exists_isPredictableCompensator_martingale_sub (hF : HasRNP F)
     (hA : StronglyAdapted 𝓕 A) (hA_var : HasIntegrableVariation A P)
     (hW : IsStronglyPredictable 𝓕 W) (hW_mono : ∀ ω, Monotone (W · ω))
