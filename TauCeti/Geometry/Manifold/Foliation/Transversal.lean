@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Geometry.Manifold.SmoothEmbedding.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Slice
 import TauCeti.LinearAlgebra.Prod.Graph
+import TauCeti.Topology.OpenPartialHomeomorph.SecondCountable
 
 /-!
 # Transversals of a foliation
@@ -226,6 +227,27 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ G HN}
   {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] {ι : N → M}
   {m m' : ℕ∞ω} {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
+
+open TopologicalSpace in
+/-- If countably many charts into a real normed space cover the ambient manifold,
+every transversal with finite-dimensional model is second countable. -/
+theorem IsTransversal.secondCountableTopology_of_iUnion_source [FiniteDimensional ℝ G]
+    (hι : F.IsTransversal J m ι) {V α : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [Countable α] {ψ : α → OpenPartialHomeomorph M V} (hcov : ⋃ i, (ψ i).source = univ) :
+    SecondCountableTopology N := by
+  rcases isEmpty_or_nonempty N with h | h
+  · infer_instance
+  obtain ⟨z⟩ := h
+  let _ : IsManifold I 1 M := IsManifold.of_le (n := n + 1) le_add_self
+  obtain ⟨U, -, hz, X, hX⟩ := isContMDiffDistribution_iff.mp F.isContMDiffDistribution (ι z)
+  have := (hX.isSubbundleFrameOn.basis hz).finiteDimensional_of_finite
+  have := (Submodule.prodEquivOfIsCompl _ _ (hι.isCompl z)).finiteDimensional
+  let L := VectorBundle.continuousLinearEquivAt ℝ E (TangentSpace I) (ι z)
+  have : FiniteDimensional ℝ E := L.toLinearEquiv.finiteDimensional
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  have := TauCeti.secondCountableTopology_of_iUnion_source hcov
+  exact hι.isSmoothEmbedding.isEmbedding.secondCountableTopology
 
 -- The local transverse injectivity proof adapts Tau Ceti PR #56723:
 -- https://github.com/TauCetiProject/TauCeti/pull/56723

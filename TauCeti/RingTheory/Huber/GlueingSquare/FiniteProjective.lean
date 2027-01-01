@@ -26,8 +26,9 @@ finite projective pieces on this square come from finite projective `R`-modules 
   datum is finite, then its sections generate its left piece.
 * `TauCeti.Huber.GlueingSquare.universalPatching`: the square satisfies `UniversalPatching`, the
   hypothesis of the results on finite projective patching data over an exact square.
-* `TauCeti.Huber.GlueingSquare.projective_sections`: the sections of a patching datum with finite
-  projective pieces form a finite projective `R`-module, and both comparison maps are bijective.
+* `TauCeti.Huber.GlueingSquare.finite_projective_sections_and_bijective_compare`: the sections of
+  a patching datum with finite projective pieces form a finite projective `R`-module, and both
+  comparison maps are bijective.
 
 ## References
 
@@ -236,7 +237,8 @@ effective. If `R` is a Tate ring, `R₁` and `R₂` are complete Huber rings, `L
 ring, and `R₁` and `L` are Hausdorff, then the sections of a patching datum `D` with finite
 projective pieces form a finite projective `R`-module, and both comparison maps `R₁ ⊗[R] sections D
 → D.left` and `R₂ ⊗[R] sections D → D.right` are bijective. -/
-theorem GlueingSquare.projective_sections (h : GlueingSquare R R₁ R₂ L)
+theorem GlueingSquare.finite_projective_sections_and_bijective_compare
+    (h : GlueingSquare R R₁ R₂ L)
     (D : PatchingData R R₁ R₂ L) [Module.Finite R₁ D.left] [Module.Projective R₁ D.left]
     [Module.Finite R₂ D.right] [Module.Projective R₂ D.right] :
     Module.Finite R D.sections ∧ Module.Projective R D.sections ∧

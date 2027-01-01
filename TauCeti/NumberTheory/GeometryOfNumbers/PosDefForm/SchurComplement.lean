@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Minimum
 import Mathlib.Algebra.Order.Round
-import TauCeti.LinearAlgebra.Matrix.Condensation
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Corner
 
 /-!
 # The Schur complement of a form
@@ -66,43 +66,14 @@ variable {n : ℕ}
 
 /-! ### The Schur complement along the first basis vector -/
 
-/-- Completing the square along the first basis vector, before the Schur complement is known to
-be positive definite. -/
-private theorem eval_cons_eq_add_dotProduct (A : PosDefForm (n + 1)) (t : ℝ) (y : Fin n → ℝ) :
-    A.eval (Fin.cons t y) = A.val 0 0 * (t + (∑ j, A.val 0 j.succ * y j) / A.val 0 0) ^ 2 +
-      y ⬝ᵥ (of (fun i j ↦ A.val i.succ j.succ - A.val i.succ 0 * A.val 0 j.succ / A.val 0 0) *ᵥ
-        y) := by
-  have ha : A.val 0 0 ≠ 0 := A.prop.diag_pos.ne'
-  have h₁ : ∑ i, y i * (A.val 0 i.succ * t) = t * ∑ j, A.val 0 j.succ * y j := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  have h₂ : ∑ i, y i * ∑ j, A.val 0 i.succ * A.val 0 j.succ / A.val 0 0 * y j =
-      (∑ j, A.val 0 j.succ * y j) ^ 2 / A.val 0 0 := by
-    rw [sq, Finset.sum_mul_sum, Finset.sum_div]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.mul_sum, Finset.sum_div]
-    exact Finset.sum_congr rfl fun j _ ↦ by ring
-  simp only [eval_apply, dotProduct, mulVec, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
-    of_apply, A.prop.isHermitian.isSymm.apply 0, mul_add, Finset.sum_add_distrib, sub_mul,
-    mul_sub, Finset.sum_sub_distrib, h₁, h₂]
-  field_simp
-  ring
-
 /-- The Schur complement `S = D - b bᵀ / a` of a form `A` of rank `n + 1` along the first basis
 vector, where `a = A₀₀`, `b` is the rest of the first column and `D` the lower right block. It is
 the form induced by `A` on the projection that is orthogonal with respect to `A` to the first basis
 vector, so `S[y]` is the minimum of `A[(t, y)]` over real `t`. It is positive definite because
 `A[(t, y)] = a (t + bᵀy / a)² + S[y]` (`TauCeti.PosDefForm.eval_cons`). -/
 noncomputable def schurComplement (A : PosDefForm (n + 1)) : PosDefForm n :=
-  ⟨of fun i j ↦ A.val i.succ j.succ - A.val i.succ 0 * A.val 0 j.succ / A.val 0 0, by
-    refine posDef_iff_dotProduct_mulVec.2 ⟨IsHermitian.ext fun i j ↦ ?_, fun y hy ↦ ?_⟩
-    · have hA := A.prop.isHermitian.isSymm
-      rw [of_apply, of_apply, star_trivial, hA.apply i.succ j.succ, hA.apply 0 i.succ,
-        hA.apply 0 j.succ, mul_comm]
-    · have h := A.eval_cons_eq_add_dotProduct (-(∑ j, A.val 0 j.succ * y j) / A.val 0 0) y
-      rw [neg_div, neg_add_cancel, zero_pow two_ne_zero, mul_zero, zero_add] at h
-      rw [star_trivial, ← h]
-      exact A.eval_pos fun h0 ↦ hy (funext fun i ↦ by simpa using congrFun h0 i.succ)⟩
+  ⟨of fun i j ↦ A.val i.succ j.succ - A.val i.succ 0 * A.val 0 j.succ / A.val 0 0,
+    (A.prop.isHermitian.posDef_iff_pos_and_posDef_sub_div.1 A.prop).2⟩
 
 theorem coe_schurComplement (A : PosDefForm (n + 1)) :
     (A.schurComplement : Matrix (Fin n) (Fin n) ℝ) =
@@ -121,22 +92,28 @@ rest of the first row and `S` is the Schur complement. -/
 theorem eval_cons (A : PosDefForm (n + 1)) (t : ℝ) (y : Fin n → ℝ) :
     A.eval (Fin.cons t y) = A.val 0 0 * (t + (∑ j, A.val 0 j.succ * y j) / A.val 0 0) ^ 2 +
       A.schurComplement.eval y := by
-  rw [A.eval_cons_eq_add_dotProduct, eval_apply, coe_schurComplement]
+  have ha : A.val 0 0 ≠ 0 := A.prop.diag_pos.ne'
+  have h₁ : ∑ i, y i * (A.val 0 i.succ * t) = t * ∑ j, A.val 0 j.succ * y j := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have h₂ : ∑ i, y i * ∑ j, A.val 0 i.succ * A.val 0 j.succ / A.val 0 0 * y j =
+      (∑ j, A.val 0 j.succ * y j) ^ 2 / A.val 0 0 := by
+    rw [sq, Finset.sum_mul_sum, Finset.sum_div]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Finset.mul_sum, Finset.sum_div]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  simp only [eval_apply, coe_schurComplement, dotProduct, mulVec, Fin.sum_univ_succ, Fin.cons_zero,
+    Fin.cons_succ, of_apply, A.prop.isHermitian.isSymm.apply 0, mul_add, Finset.sum_add_distrib,
+    sub_mul, mul_sub, Finset.sum_sub_distrib, h₁, h₂]
+  field_simp
+  ring
 
 /-- The determinant of a form is its first diagonal entry times the determinant of its Schur
-complement. This is Chiò's condensation `Matrix.mul_det_condensation_eq_pow_mul_det` divided by
-the corner entry. -/
+complement. This is `Matrix.det_eq_mul_det_sub_div` for forms. -/
 theorem det_eq_mul_det_schurComplement (A : PosDefForm (n + 1)) :
     A.val.det = A.val 0 0 * A.schurComplement.val.det := by
-  have ha : A.val 0 0 ≠ 0 := A.prop.diag_pos.ne'
-  have hS : A.schurComplement.val = (A.val 0 0)⁻¹ •
-      of fun i j : Fin n ↦ A.val 0 0 * A.val i.succ j.succ - A.val i.succ 0 * A.val 0 j.succ := by
-    ext i j
-    simp
-    field_simp
-  apply mul_left_cancel₀ (pow_ne_zero n ha)
-  rw [← mul_det_condensation_eq_pow_mul_det, hS, det_smul, Fintype.card_fin, inv_pow]
-  field_simp
+  rw [coe_schurComplement]
+  exact det_eq_mul_det_sub_div _ A.prop.diag_pos.ne'
 
 /-- At every nonzero integer vector the Schur complement takes a value at least `min A - a / 4`,
 where `a = A₀₀`. -/
