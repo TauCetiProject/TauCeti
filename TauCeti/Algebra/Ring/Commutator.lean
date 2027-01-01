@@ -19,7 +19,8 @@ import TauCeti.Algebra.Ring.SquareZero
 
 This file records identities for translating a commutator eigenvector relation, moving elements
 past powers when the two elements almost commute, and commuting successive correction terms.
-Integer translation needs only a nonassociative ring; the other results use associativity.
+Integer translation and the Lie-bracket form of a commutator relation need no associativity; the
+other results use it.
 
 Over a semiring the hypothesis is written as a relation, `x * y = y * x + z`, since there is no
 subtraction to form a commutator with: the power identities need only that `z` commutes with the
@@ -73,7 +74,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 * `TauCeti.Associative.iterate_commutator_pow_mul`: the factorial term and next vanishing
   iterate of a repeated right commutator.
 * `TauCeti.Associative.pow_mul_eq_zero_of_commutator_eq_of_commutator_eq`: vanishing of
-  `z ^ k * b` from `x ^ k * b = 0` when the second commutator kills `b`.
+  `z ^ k * b` from `x ^ k * b = 0` when `k!` acts injectively, `b` commutes with `y`, and the
+  second commutator commutes with `x` and `y` and kills `b`.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq`: the same power kills the first argument
   and the commutator when the second argument commutes with the commutator.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq_smul`: the same bound for an element
@@ -84,10 +86,10 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 * `TauCeti.Associative.isNilpotent_of_commutator_eq_smul`: the same conclusion for an element
   whose multiple by a regular scalar equals the commutator.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq_of_commutator_eq`: a nilpotency bound
-  `i * (k + 1) - 1` when the second commutator is central and nilpotent.
-* `TauCeti.lie_lie_mul`: the double commutator of a product.
-* `TauCeti.mul_comm_of_forall_commutator_commute`: a ring without zero divisors in which every
-  additive commutator `x * y - y * x` commutes with `y` is commutative.
+  `i * (k + 1) - 1` when the second commutator is nilpotent and commutes with `x` and `y`.
+* `TauCeti.mul_lie_lie`: the double commutator of a product.
+* `TauCeti.mul_comm_of_forall_commutator_commute`: a ring without nonzero square-zero
+  elements in which every additive commutator `x * y - y * x` commutes with `y` is commutative.
 * `TauCeti.commutator_eq_mul_commutator_mul_of_mul_eq_one`: for a two-sided inverse `S` of `T`,
   the commutator `S * p - p * S` is `S * (p * T - T * p) * S`.
 * `Units.val_commutatorElement_sub_one_eq_mul_sub_mul`: the commutator minus one factors through the
@@ -364,6 +366,7 @@ theorem iterate_commutator_pow_mul {A : Type*} [Ring A] {x y z s b : A}
     | zero => exact hf0.symm
     | succ m ih =>
       rw [Function.iterate_succ_apply', ih]
+      simp only [sub_apply, AddMonoidHom.mulRight_apply, AddMonoidHom.coe_mulLeft]
       exact sub_eq_iff_eq_add'.mpr (hfstep m)
   exact ⟨(hiter n).trans hfn, (hiter (n + 1)).trans (hftail (n + 1) (Nat.lt_succ_self n))⟩
 
@@ -479,14 +482,15 @@ end Associative
 `⁅⁅a * d, b⁆, c⁆ = a * ⁅⁅d, b⁆, c⁆ + ⁅a, c⁆ * ⁅d, b⁆ + ⁅a, b⁆ * ⁅d, c⁆ + ⁅⁅a, b⁆, c⁆ * d`.
 In particular, if `a = d` and `⁅⁅a, b⁆, c⁆ = 0`, then `⁅⁅a * a, b⁆, c⁆` is the anticommutator of
 `⁅a, b⁆` and `⁅a, c⁆`. -/
-theorem lie_lie_mul {A : Type*} [NonUnitalRing A] (a d b c : A) :
+theorem mul_lie_lie {A : Type*} [NonUnitalRing A] (a d b c : A) :
     ⁅⁅a * d, b⁆, c⁆ = a * ⁅⁅d, b⁆, c⁆ + ⁅a, c⁆ * ⁅d, b⁆ + ⁅a, b⁆ * ⁅d, c⁆ + ⁅⁅a, b⁆, c⁆ * d := by
   simp only [Ring.lie_def]
   noncomm_ring
 
-/-- A non-unital ring without zero divisors in which every additive commutator `x * y - y * x`
-commutes with `y` is commutative. -/
-theorem mul_comm_of_forall_commutator_commute {D : Type*} [NonUnitalRing D] [NoZeroDivisors D]
+/-- A non-unital ring without nonzero square-zero elements in which every additive commutator
+`x * y - y * x` commutes with `y` is commutative. -/
+theorem mul_comm_of_forall_commutator_commute {D : Type*} [NonUnitalRing D]
+    (hD : ∀ x : D, x * x = 0 → x = 0)
     (h : ∀ x y : D, Commute (x * y - y * x) y) : ∀ x y : D, x * y = y * x := by
   intro a b
   -- The commutator `a * b - b * a` commutes with both `a` and `b`, hence with `a * b`.
@@ -506,11 +510,20 @@ theorem mul_comm_of_forall_commutator_commute {D : Type*} [NonUnitalRing D] [NoZ
       _ = a * (a * b - b * a) * (a * b) - a * b * (a * (a * b - b * a)) := by
           rw [mul_assoc a (a * b), hcab.symm.eq, ← mul_assoc, mul_assoc (a * b)]
       _ = 0 := by rw [hab', sub_self]
-  rcases mul_eq_zero.mp hacc with hac | hc
-  · rcases mul_eq_zero.mp hac with rfl | hc
-    · simp
-    · exact sub_eq_zero.mp hc
-  · exact sub_eq_zero.mp hc
+  -- As `(a * b - b * a)²` commutes with `b`, this also kills `(a * b - b * a)³`.
+  have hcb : (a * b - b * a) * (a * b - b * a) * b = b * ((a * b - b * a) * (a * b - b * a)) :=
+    ((h a b).mul_left (h a b)).eq
+  have hccc : (a * b - b * a) * (a * b - b * a) * (a * b - b * a) = 0 := by
+    calc (a * b - b * a) * (a * b - b * a) * (a * b - b * a)
+        = a * b * ((a * b - b * a) * (a * b - b * a))
+          - b * a * ((a * b - b * a) * (a * b - b * a)) := by rw [mul_assoc, sub_mul]
+      _ = a * (a * b - b * a) * (a * b - b * a) * b
+          - b * (a * (a * b - b * a) * (a * b - b * a)) := by
+          rw [mul_assoc a b, ← hcb]
+          simp only [mul_assoc]
+      _ = 0 := by rw [hacc, zero_mul, mul_zero, sub_zero]
+  have hcc := hD ((a * b - b * a) * (a * b - b * a)) (by rw [← mul_assoc, hccc, zero_mul])
+  exact sub_eq_zero.mp (hD _ hcc)
 
 /-- **The commutator with an inverse.** If `S` is a two-sided inverse of `T` in a ring, then the
 commutator `S * p - p * S` of `S` with any `p` is `S * (p * T - T * p) * S`. -/
