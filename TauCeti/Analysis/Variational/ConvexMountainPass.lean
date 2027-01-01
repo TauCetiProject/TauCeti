@@ -23,17 +23,18 @@ continuous derivative `W'` within `K`. A point `x ∈ K` is **stationary** for `
 `W' x (y - x) ≤ 0` for every `y ∈ K`: to first order, `W` does not increase from `x` into `K`. Every
 maximiser is stationary, and at an interior point this says that `W' x = 0`. This file finds
 stationary points which are not maximisers, by a form of the mountain pass theorem of Ambrosetti and
-Rabinowitz on convex sets: between two maximisers, one of them isolated, there is a pass. It
-needs no second derivative and no Lipschitz bound for `W'`, and it takes the boundary of `K` into
-account.
+Rabinowitz on convex sets: between an isolated local maximiser and another point at least as high,
+there is a pass. It needs no second derivative and no Lipschitz bound for `W'`, and it takes the
+boundary of `K` into account.
 
 Some compactness is needed: `K` is compact modulo an additive subgroup `Λ` of translations which
 preserve `K`, `W` and `W'`. For compact `K` take `Λ = ⊥`.
 
 * `TauCeti.joinedIn_inter_lt_of_forall_exists_pos`: if there is no stationary point with `W ≤ c`,
   then any two points of the superlevel `K ∩ {c < W}` are joined by a path in it.
-* `TauCeti.exists_lt_forall_le_zero_of_isMaxOn`: if `W` has two maximisers on `K`, one of which is
-  an isolated maximiser, then it has a stationary point which is not a maximiser.
+* `TauCeti.exists_lt_forall_le_zero_of_isLocalMaxOn`: if `a` is an isolated local maximiser of `W`
+  on `K` and `W b ≥ W a` for another point `b` of `K`, then `W` has a stationary point `x` on `K`
+  with `W x < W a`.
 
 The first statement is proved by deforming paths. The map `x ↦ P (x + ∇W x) - x`, where `P` is the
 metric projection onto `K`, is a continuous field of directions pointing into `K` along which `W`
@@ -105,16 +106,8 @@ private theorem continuousOn_projStep (hKc : IsClosed K) (hK : Convex ℝ K)
 private theorem projStep_add (hKc : IsClosed K) (hK : Convex ℝ K) {x v : E} (hx : x ∈ K)
     (hv : ∀ y ∈ K, y + v ∈ K) (hv' : ∀ y ∈ K, y - v ∈ K) (hW' : W' (x + v) = W' x) :
     projStep K W' (x + v) = projStep K W' x := by
-  have hne : K.Nonempty := ⟨x, hx⟩
-  set g := (InnerProductSpace.toDual ℝ E).symm (W' x)
-  have h : metricProj K (x + v + g) = metricProj K (x + g) + v := by
-    refine metricProj_eq_of_forall_inner_sub_sub_nonpos
-      (hv _ (metricProj_mem hne hKc.isComplete hK _)) fun z hz ↦ ?_
-    have h := inner_sub_metricProj_sub_metricProj_nonpos hKc.isComplete hK (x + g) (hv' z hz)
-    rwa [show x + v + g - (metricProj K (x + g) + v) = x + g - metricProj K (x + g) by abel,
-      show z - (metricProj K (x + g) + v) = z - v - metricProj K (x + g) by abel]
-  rw [projStep, projStep, hW', h]
-  abel
+  rw [projStep, projStep, hW', add_right_comm,
+    metricProj_add_of_forall_add_mem ⟨x, hx⟩ hKc.isComplete hK hv hv', add_sub_add_right_eq_sub]
 
 variable {Λ : AddSubgroup E} {C : Set E} {c : ℝ}
 
@@ -289,12 +282,14 @@ theorem joinedIn_inter_lt_of_forall_exists_pos (hKc : IsClosed K) (hK : Convex �
     ⟨hx, mem_ofPred.2 (by linarith [hm x hx])⟩) a ha b hb hac hbc
 
 omit [InnerProductSpace ℝ E] [CompleteSpace E] in
-/-- On the sphere of radius `r` about an isolated maximiser `a` of `W` on `K`, where `a` is the only
-maximiser at distance less than `2 r`, the values of `W` stay away from the maximum. -/
+/-- On the sphere of radius `r` about an isolated local maximiser `a` of `W` on `K`, where `a` is
+the only point at distance less than `2 r` at which `W` is at least `W a`, the values of `W` stay
+away from `W a`. -/
 private theorem exists_lt_forall_mem_sphere_le (hKc : IsClosed K) (hWc : ContinuousOn W K)
     (hΛK : ∀ v ∈ Λ, ∀ x ∈ K, x + v ∈ K) (hΛW : ∀ v ∈ Λ, ∀ x ∈ K, W (x + v) = W x)
     (hC : IsCompact C) (hΛC : ∀ x ∈ K, ∃ v ∈ Λ, x + v ∈ C) {a : E} {r : ℝ} (hr : 0 < r)
-    (hmax : IsMaxOn W K a) (hiso : ∀ x ∈ K, dist x a < 2 * r → W x = W a → x = a) :
+    (hmax : ∀ x ∈ K, dist x a < 2 * r → W x ≤ W a)
+    (hiso : ∀ x ∈ K, dist x a < 2 * r → W x = W a → x = a) :
     ∃ c < W a, ∀ x ∈ sphere a r ∩ K, W x ≤ c := by
   by_contra! hcon
   -- Otherwise `W (x n) → W a` for points `x n` of the sphere, and `x n + v n → y` in `K`.
@@ -309,10 +304,10 @@ private theorem exists_lt_forall_mem_sphere_le (hKc : IsClosed K) (hWc : Continu
         ⟨hlim, .of_forall fun n ↦ hΛK _ (hv _) _ (hx _).2⟩)
     have h₂ : Tendsto (fun n ↦ W (x n)) atTop (𝓝 (W a)) :=
       tendsto_of_tendsto_of_tendsto_of_le_of_le hd tendsto_const_nhds (fun n ↦ (hdx n).le)
-        fun n ↦ hmax (hx n).2
+        fun n ↦ hmax _ (hx n).2 (by linarith [show dist (x n) a = r from (hx n).1])
     refine tendsto_nhds_unique h₁ ((h₂.comp hφ.tendsto_atTop).congr fun n ↦ ?_)
     exact (hΛW _ (hv _) _ (hx _).2).symm
-  -- So `y - v n` is a maximiser near the sphere, but not `a`.
+  -- So `W` is `W a` at `y - v n`, which is near the sphere and not `a`.
   obtain ⟨n, hn⟩ := ((tendsto_iff_dist_tendsto_zero.1 hlim).eventually_lt_const hr).exists
   have hn' : dist (y - v (φ n)) (x (φ n)) < r := by
     rwa [dist_comm, ← dist_add_right _ _ (v (φ n)), sub_add_cancel]
@@ -327,27 +322,29 @@ private theorem exists_lt_forall_mem_sphere_le (hKc : IsClosed K) (hWc : Continu
 
 /-- **A second stationary point.** Let `W` have a continuous derivative `W'` within a closed convex
 set `K` of a real Hilbert space, and let `K` be compact modulo a group `Λ` of translations
-preserving `K`, `W` and `W'`. If `a ≠ b` are maximisers of `W` on `K` and `a` is isolated among the
-maximisers, then `W` has a stationary point `x` on `K`, `W' x (y - x) ≤ 0` for every `y ∈ K`, which
-is not a maximiser. -/
-theorem exists_lt_forall_le_zero_of_isMaxOn (hKc : IsClosed K) (hK : Convex ℝ K)
+preserving `K`, `W` and `W'`. If `a` is a local maximiser of `W` on `K`, isolated in the level set
+`{W = W a}`, and `b ≠ a` is a point of `K` with `W b ≥ W a`, then `W` has a stationary point `x` on
+`K`, `W' x (y - x) ≤ 0` for every `y ∈ K`, with `W x < W a`. -/
+theorem exists_lt_forall_le_zero_of_isLocalMaxOn (hKc : IsClosed K) (hK : Convex ℝ K)
     (hW : ∀ x ∈ K, HasFDerivWithinAt W (W' x) K x) (hW' : ContinuousOn W' K)
     (hΛK : ∀ v ∈ Λ, ∀ x ∈ K, x + v ∈ K) (hΛW : ∀ v ∈ Λ, ∀ x ∈ K, W (x + v) = W x)
     (hΛW' : ∀ v ∈ Λ, ∀ x ∈ K, W' (x + v) = W' x)
     (hC : IsCompact C) (hΛC : ∀ x ∈ K, ∃ v ∈ Λ, x + v ∈ C) {a b : E}
-    (ha : a ∈ K) (hmax : IsMaxOn W K a) (hiso : ∀ᶠ x in 𝓝[K] a, W x = W a → x = a)
-    (hb : b ∈ K) (hab : W b = W a) (hne : b ≠ a) :
+    (ha : a ∈ K) (hmax : IsLocalMaxOn W K a) (hiso : ∀ᶠ x in 𝓝[K] a, W x = W a → x = a)
+    (hb : b ∈ K) (hab : W a ≤ W b) (hne : b ≠ a) :
     ∃ x ∈ K, W x < W a ∧ ∀ y ∈ K, W' x (y - x) ≤ 0 := by
   by_contra! hcon
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hiso)
-  have hbε : ε ≤ dist b a := not_lt.1 fun h ↦ hne (hball h hb hab)
+  obtain ⟨ε, hε, hball⟩ :=
+    Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 (hmax.and hiso))
+  have hbε : ε ≤ dist b a := not_lt.1 fun h ↦
+    hne ((hball h hb).2 ((hball h hb).1.antisymm hab))
   -- On the part of `K` at distance `ε / 2` from `a`, the values of `W` are at most some `c < W a`.
   obtain ⟨c, hca, hc⟩ := exists_lt_forall_mem_sphere_le hKc
-    (fun x hx ↦ (hW x hx).continuousWithinAt) hΛK hΛW hC hΛC (half_pos hε) hmax
-    fun x hx hxa ↦ hball (by linarith) hx
+    (fun x hx ↦ (hW x hx).continuousWithinAt) hΛK hΛW hC hΛC (half_pos hε)
+    (fun x hx hxa ↦ (hball (by linarith) hx).1) fun x hx hxa ↦ (hball (by linarith) hx).2
   -- A path from `a` to `b` on which `W > c` has to cross that sphere.
   obtain ⟨γ, hγ⟩ := joinedIn_inter_lt_of_forall_exists_pos hKc hK hW hW' hΛK hΛW hΛW' hC hΛC
-    (fun x hx hxc ↦ hcon x hx (hxc.trans_lt hca)) ha hb hca (hab ▸ hca)
+    (fun x hx hxc ↦ hcon x hx (hxc.trans_lt hca)) ha hb hca (hca.trans_le hab)
   obtain ⟨t, ht⟩ := mem_range_of_exists_le_of_exists_ge (c := ε / 2)
     (show Continuous fun t ↦ dist (γ t) a by fun_prop) ⟨0, by rw [γ.source, dist_self]; positivity⟩
     ⟨1, by rw [γ.target]; linarith⟩

@@ -16,13 +16,14 @@ Let `γ` be a convex table of perimeter `ℓ` and let `0 < p < q`. The perimeter
 (`TauCeti.ConvexTable.configurationPerimeter`) attains its maximum on the space `cl D_{p,q}`
 (`TauCeti.closedBirkhoffConfigurations`) of possibly degenerate configurations
 (`TauCeti.ConvexTable.exists_isMaxOn_configurationPerimeter`), because this space is compact modulo
-translation. At a maximiser the first variation of `W` towards every point of the convex set
-`cl D_{p,q}` is nonpositive (`TauCeti.ConvexTable.perimeterVariation_nonpos_of_isMaxOn`), and the
-points with this property are the periodic configurations
+translation. At a local maximiser the first variation of `W` towards every point of the convex set
+`cl D_{p,q}` is nonpositive (`TauCeti.ConvexTable.perimeterVariation_nonpos_of_isLocalMaxOn`), and
+the points with this property are the periodic configurations
 (`TauCeti.ConvexTable.isPeriodicConfiguration_iff_forall_perimeterVariation_nonpos`). So **every
-maximiser is a periodic configuration** (`TauCeti.ConvexTable.isPeriodicConfiguration_of_isMaxOn`),
-in particular nondegenerate (`TauCeti.ConvexTable.mem_birkhoffConfigurations_of_isMaxOn`), and every
-convex table of class `C¹` has periodic billiard orbits of every type `(p, q)`
+local maximiser is a periodic configuration**
+(`TauCeti.ConvexTable.isPeriodicConfiguration_of_isLocalMaxOn`), in particular nondegenerate
+(`TauCeti.ConvexTable.mem_birkhoffConfigurations_of_isLocalMaxOn`), and every convex table of class
+`C¹` has periodic billiard orbits of every type `(p, q)`
 (`TauCeti.ConvexTable.exists_isPeriodicConfiguration_isMaxOn`), with least period `q` when `p` and
 `q` are coprime (`TauCeti.ConvexTable.exists_minimalPeriod_billiardMap_eq`).
 
@@ -61,11 +62,11 @@ theorem exists_isMaxOn_configurationPerimeter (hp : 0 < p) (hpq : p < q) :
     (mem_closedBirkhoffConfigurations.1 hs').1 0 n]
   exact hmax ⟨configurationShift_mem_closedBirkhoffConfigurations 0 n hs', hn⟩
 
-/-- At a maximiser of the perimeter on `cl D_{p,q}`, the first variation of the perimeter towards
-every point of `cl D_{p,q}` is nonpositive. -/
-theorem perimeterVariation_nonpos_of_isMaxOn {s' : ℤ → ℝ}
+/-- At a local maximiser of the perimeter on `cl D_{p,q}`, the first variation of the perimeter
+towards every point of `cl D_{p,q}` is nonpositive. -/
+theorem perimeterVariation_nonpos_of_isLocalMaxOn {s' : ℤ → ℝ}
     (hs : s ∈ closedBirkhoffConfigurations ℓ p q)
-    (hmax : IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s)
+    (hmax : IsLocalMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s)
     (hs' : s' ∈ closedBirkhoffConfigurations ℓ p q) :
     T.perimeterVariation q s (s' - s) ≤ 0 := by
   -- Differentiate the perimeter along the segment from `s` to `s'`.
@@ -77,27 +78,27 @@ theorem perimeterVariation_nonpos_of_isMaxOn {s' : ℤ → ℝ}
     ((hasDerivAt_mul_const ((s' - s) j)).const_add (s j)).hasDerivWithinAt
   have h := T.hasDerivWithinAt_configurationPerimeter_comp hd hS (by rwa [hS₀])
   have hloc : IsLocalMaxOn (fun t => T.configurationPerimeter q (S t)) (Icc 0 1) 0 :=
-    IsMaxOn.isLocalMaxOn fun t ht => by simpa only [mem_ofPred_eq, hS₀] using hmax (hS t ht)
+    IsLocalMaxOn.comp_continuousOn (by rwa [hS₀]) hS (by fun_prop) ⟨le_rfl, zero_le_one⟩
   have hcone : (1 : ℝ) ∈ posTangentConeAt (Icc (0 : ℝ) 1) 0 :=
     mem_posTangentConeAt_of_segment_subset (by rw [zero_add, segment_eq_Icc zero_le_one])
   simpa [hS₀] using hloc.hasFDerivWithinAt_nonpos h.hasFDerivWithinAt hcone
 
-/-- **Birkhoff's maximal orbit.** For `0 < p < q`, every maximiser of the perimeter on `cl D_{p,q}`
-is a periodic configuration of type `(p, q)`. -/
-theorem isPeriodicConfiguration_of_isMaxOn (hp : 0 < p) (hpq : p < q)
+/-- **Birkhoff's maximal orbit.** For `0 < p < q`, every local maximiser of the perimeter on
+`cl D_{p,q}` is a periodic configuration of type `(p, q)`. -/
+theorem isPeriodicConfiguration_of_isLocalMaxOn (hp : 0 < p) (hpq : p < q)
     (hs : s ∈ closedBirkhoffConfigurations ℓ p q)
-    (hmax : IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s) :
+    (hmax : IsLocalMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s) :
     T.IsPeriodicConfiguration p q s :=
   (T.isPeriodicConfiguration_iff_forall_perimeterVariation_nonpos hp hpq hs).2
-    fun _ => T.perimeterVariation_nonpos_of_isMaxOn hs hmax
+    fun _ => T.perimeterVariation_nonpos_of_isLocalMaxOn hs hmax
 
-/-- **Maximisers of the perimeter are nondegenerate**: for `0 < p < q`, a maximiser of `W` on
-`cl D_{p,q}` lies in `D_{p,q}`. -/
-theorem mem_birkhoffConfigurations_of_isMaxOn (hp : 0 < p) (hpq : p < q)
+/-- **Local maximisers of the perimeter are nondegenerate**: for `0 < p < q`, a local
+maximiser of `W` on `cl D_{p,q}` lies in `D_{p,q}`. -/
+theorem mem_birkhoffConfigurations_of_isLocalMaxOn (hp : 0 < p) (hpq : p < q)
     (hs : s ∈ closedBirkhoffConfigurations ℓ p q)
-    (hmax : IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s) :
+    (hmax : IsLocalMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s) :
     s ∈ birkhoffConfigurations ℓ p q :=
-  (T.isPeriodicConfiguration_of_isMaxOn hp hpq hs hmax).mem_birkhoffConfigurations
+  (T.isPeriodicConfiguration_of_isLocalMaxOn hp hpq hs hmax).mem_birkhoffConfigurations
 
 /-- **Periodic billiard orbits of every type.** For `0 < p < q`, every convex table has a periodic
 configuration of type `(p, q)`, of maximal perimeter among all configurations of this type. -/
@@ -105,7 +106,7 @@ theorem exists_isPeriodicConfiguration_isMaxOn (hp : 0 < p) (hpq : p < q) :
     ∃ s, T.IsPeriodicConfiguration p q s ∧
       IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s := by
   obtain ⟨s, hs, hmax⟩ := T.exists_isMaxOn_configurationPerimeter hp hpq
-  exact ⟨s, T.isPeriodicConfiguration_of_isMaxOn hp hpq hs hmax, hmax⟩
+  exact ⟨s, T.isPeriodicConfiguration_of_isLocalMaxOn hp hpq hs hmax.isLocalMaxOn, hmax⟩
 
 /-- For coprime `0 < p < q`, the billiard map of every convex table has a point of least period `q`
 in the open phase cylinder, whose orbit winds `p` times around the table: `F^q(x) = x + (p ℓ, 0)`

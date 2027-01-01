@@ -303,7 +303,7 @@ theorem minimalPeriod_billiardMap (h : T.IsPeriodicConfiguration p q s) (hpq : p
   have hm := iterate_minimalPeriod (f := T.billiardMap) (x := T.configurationPhase t 0)
   rw [ht.iterate_billiardMap_configurationPhase, zero_add] at hm
   obtain ⟨n, hn⟩ := ht.exists_configurationShift_eq ht hm
-  obtain ⟨a, ha, -⟩ := (configurationShift_eq_self_iff (Fact.out : 0 < ℓ).ne' ht.q_pos hpq
+  obtain ⟨a, ha, -⟩ := (configurationShift_eq_self_iff (Fact.out : 0 < ℓ).ne' hpq
     ht.mem_quasiPeriodicSequences).1 hn
   exact Int.natCast_dvd_natCast.1 ⟨a, by rw [ha, mul_comm]⟩
 

@@ -26,8 +26,8 @@ continuously differentiable in the one-sided sense. Its *first variation* at `s`
 extended to collapsed sides (`TauCeti.ConvexTable.closedChordDir`). It is the derivative of `W`
 within `cl D_{p,q}` along every differentiable family of configurations
 (`TauCeti.ConvexTable.hasFDerivWithinAt_configurationPerimeter_comp`,
-`TauCeti.ConvexTable.hasDerivWithinAt_configurationPerimeter_comp`), and it is invariant under
-shifts of the index and translations by multiples of `ℓ`
+`TauCeti.ConvexTable.hasDerivWithinAt_configurationPerimeter_comp`), and in `q`-periodic directions
+it is invariant under shifts of the index and translations by multiples of `ℓ`
 (`TauCeti.ConvexTable.perimeterVariation_configurationShift`).
 
 **The stationary points of `W` on the convex set `cl D_{p,q}` are the periodic configurations**
@@ -177,8 +177,9 @@ private theorem perimeterVariation_eq_sum_vertexDefect (hs : s ∈ quasiPeriodic
     (fun j : ℕ => ⟪deriv T (s j), T.closedChordDir (s j) (s (j + 1))⟫)
     (fun j : ℕ => u j) (by simpa using hw)
 
-/-- **The first variation is invariant** under shifts of the index, applied to the configuration
-and to the direction, and translations of the configuration by multiples of `ℓ`. -/
+/-- For a quasi-periodic sequence `s`, `s (j + q) = s j + p ℓ`, and a `q`-periodic direction `u`,
+**the first variation is invariant** under shifts of the index, applied to `s` and to `u`, and
+translations of `s` by multiples of `ℓ`. -/
 theorem perimeterVariation_configurationShift (hs : s ∈ quasiPeriodicSequences ℓ p q)
     (hu : Periodic u (q : ℤ)) (m n : ℤ) :
     T.perimeterVariation q (configurationShift ℓ m n s) (fun j => u (j + m)) =
@@ -236,10 +237,8 @@ private theorem perimeterVariation_smul_vertexIndicator (hq : 0 < q)
 
 /-! ### Stationary configurations -/
 
-private theorem inner_deriv_self (r : ℝ) : ⟪deriv T r, deriv T r⟫ = (1 : ℝ) := by
-  rw [real_inner_self_eq_norm_sq, T.norm_deriv, one_pow]
-
-/-- The first variation of the perimeter at a periodic configuration vanishes. -/
+/-- The first variation of the perimeter at a periodic configuration vanishes in every `q`-periodic
+direction. -/
 theorem IsPeriodicConfiguration.perimeterVariation_eq_zero {T : ConvexTable k ℓ}
     (h : T.IsPeriodicConfiguration p q s) (hu : Periodic u (q : ℤ)) :
     T.perimeterVariation q s u = 0 := by

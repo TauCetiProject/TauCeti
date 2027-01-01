@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Billiard.ConvexTable.ChordLength
 import Mathlib.Analysis.Calculus.FDeriv.Extend
 import TauCeti.Analysis.Calculus.DSlope.Continuous
+import TauCeti.Analysis.Normed.Module.Normalize
 
 /-!
 # The chord length of a convex table up to the collapsed chords
@@ -109,8 +110,6 @@ theorem continuousOn_closedChordDir :
   have hT : ContDiff ℝ 1 T := T.contDiff.of_le (by exact_mod_cast T.one_le)
   have hD : Continuous fun p : ℝ × ℝ => dslope T p.1 p.2 := by
     simpa using continuousOn_dslope_prod isOpen_univ hT.contDiffOn
-  have hN {v : ℂ} (hv : v ≠ 0) : ContinuousAt NormedSpace.normalize v :=
-    (continuousAt_id.norm.inv₀ (norm_ne_zero_iff.2 hv)).smul continuousAt_id
   rintro ⟨s, t⟩ hst
   simp only [mem_ofPred_eq] at hst
   rcases hst.2.lt_or_eq with ht | rfl
@@ -119,8 +118,8 @@ theorem continuousOn_closedChordDir :
       · simpa using T.deriv_ne_zero s
       · simpa [dslope_of_ne _ h.ne', slope_def_module, sub_eq_zero, h.ne'] using
           T.apply_ne_of_mem_Ioo ⟨h, ht⟩
-    have h := ContinuousAt.comp (f := fun p : ℝ × ℝ => dslope T p.1 p.2) (x := (s, t)) (hN hne)
-      hD.continuousAt
+    have h : ContinuousAt (fun p : ℝ × ℝ => NormedSpace.normalize (dslope T p.1 p.2)) (s, t) :=
+      hD.continuousAt.tendsto.normalize hne
     refine h.continuousWithinAt.congr_of_eventuallyEq ?_
       (T.closedChordDir_eq_normalize_dslope ⟨hst.1, ht⟩)
     have hlt : ∀ᶠ p : ℝ × ℝ in 𝓝 (s, t), p.2 < p.1 + ℓ :=
@@ -128,8 +127,10 @@ theorem continuousOn_closedChordDir :
     filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hlt] with p hp hp'
     exact T.closedChordDir_eq_normalize_dslope ⟨hp.1, hp'⟩
   · have hne : dslope T (s + ℓ) (s + ℓ) ≠ 0 := by simpa using T.deriv_ne_zero (s + ℓ)
-    have h := (ContinuousAt.comp (f := fun p : ℝ × ℝ => dslope T (p.1 + ℓ) p.2) (x := (s, s + ℓ))
-      (hN hne) (hD.comp (f := fun p : ℝ × ℝ => (p.1 + ℓ, p.2)) (by fun_prop)).continuousAt).neg
+    have hD' : Continuous fun p : ℝ × ℝ => dslope T (p.1 + ℓ) p.2 :=
+      hD.comp (f := fun p : ℝ × ℝ => (p.1 + ℓ, p.2)) (by fun_prop)
+    have h : ContinuousAt (fun p : ℝ × ℝ => -NormedSpace.normalize (dslope T (p.1 + ℓ) p.2))
+        (s, s + ℓ) := (hD'.continuousAt.tendsto.normalize hne).neg
     refine h.continuousWithinAt.congr_of_eventuallyEq ?_
       (T.closedChordDir_eq_neg_normalize_dslope ⟨by linarith, le_rfl⟩)
     have hlt : ∀ᶠ p : ℝ × ℝ in 𝓝 (s, s + ℓ), p.1 < p.2 :=

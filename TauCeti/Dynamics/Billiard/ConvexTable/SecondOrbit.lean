@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Billiard.ConvexTable.PeriodicConfiguration
 public import TauCeti.Dynamics.Billiard.ConvexTable.Perimeter
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.Calculus.ConvexMountainPass
+import TauCeti.Analysis.Variational.ConvexMountainPass
 import TauCeti.Dynamics.Billiard.Configuration.Quotient
 import TauCeti.Dynamics.Billiard.ConvexTable.MaximalOrbit
 import TauCeti.Dynamics.Billiard.ConvexTable.FirstVariation
@@ -19,7 +19,7 @@ import TauCeti.Dynamics.Billiard.ConvexTable.FirstVariation
 Let `γ` be a convex table of perimeter `ℓ`, of class `C¹` or better, and let `0 < p < q`. The
 perimeter `W` has a maximum on the space `cl D_{p,q}` of possibly degenerate configurations, and
 every maximiser is a periodic configuration of type `(p, q)`
-(`TauCeti.ConvexTable.isPeriodicConfiguration_of_isMaxOn`). This file finds a second one:
+(`TauCeti.ConvexTable.isPeriodicConfiguration_of_isLocalMaxOn`). This file finds a second one:
 **every convex table has two geometrically distinct periodic configurations of each type**
 (`TauCeti.ConvexTable.exists_two_periodic_orbits`), that is, two which are not related by shifts of
 the index and translations by multiples of `ℓ`. In particular there is one which is not related to a
@@ -36,7 +36,7 @@ on the convex set `cl D_{p,q}`
 (`TauCeti.ConvexTable.isPeriodicConfiguration_iff_forall_perimeterVariation_nonpos`), would all be
 maximisers. But a path in `cl D_{p,q}` from `s` to `σ s` has to leave the discrete set of
 maximisers, so the largest possible minimum of `W` along such a path is less than the maximum, and
-there is a stationary point at most that high (`TauCeti.exists_lt_forall_le_zero_of_isMaxOn`).
+there is a stationary point at most that high (`TauCeti.exists_lt_forall_le_zero_of_isLocalMaxOn`).
 
 ## References
 
@@ -209,10 +209,11 @@ private theorem eventually_eq_toCoords_of_isMaxOn [NeZero q] (hp : 0 < p) (hpq :
   have hxmax : IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q)
       (ofCoords ℓ p x) := fun y hy => by
     simpa only [mem_ofPred_eq, hWx] using hmax hy
-  obtain ⟨m, n, hmn⟩ := hcon _ (T.isPeriodicConfiguration_of_isMaxOn hp hpq hx hxmax)
+  obtain ⟨m, n, hmn⟩ :=
+    hcon _ (T.isPeriodicConfiguration_of_isLocalMaxOn hp hpq hx hxmax.isLocalMaxOn)
   rw [hmn] at hxs
   rw [← toCoords_ofCoords (ℓ := ℓ) (p := p) x, hmn,
-    configurationShift_eq_self_of_abs_configurationMean_sub_lt hℓ (hp.trans hpq) hc hper hxs]
+    configurationShift_eq_self_of_abs_configurationMean_sub_lt hc hper hxs]
 
 /-- If `W` has two maximisers on `cl D_{p,q}`, one of which is isolated, then it has a periodic
 configuration which is not a maximiser. -/
@@ -236,7 +237,7 @@ private theorem exists_isPeriodicConfiguration_lt [NeZero q] (hp : 0 < p) (hpq :
       x + n • toCoords q (fun _ => ℓ) ∈ closedSet ℓ p q := by
     rw [closedSet, mem_preimage, ofCoords_add_zsmul]
     exact configurationShift_mem_closedBirkhoffConfigurations 0 n hx
-  obtain ⟨x, hx, hxlt, hxst⟩ := exists_lt_forall_le_zero_of_isMaxOn
+  obtain ⟨x, hx, hxlt, hxst⟩ := exists_lt_forall_le_zero_of_isLocalMaxOn
     (Λ := AddSubgroup.zmultiples (toCoords q fun _ => ℓ)) (a := toCoords q s) (b := toCoords q s')
     (W := fun x => T.configurationPerimeter q (ofCoords ℓ p x)) (W' := T.perimeterDeriv p q)
     isClosed_closedSet convex_closedSet (fun x hx => T.hasFDerivWithinAt_perimeter hx)
@@ -258,8 +259,9 @@ private theorem exists_isPeriodicConfiguration_lt [NeZero q] (hp : 0 < p) (hpq :
         exists_configurationShift_zero_mem_Icc (Fact.out : 0 < ℓ) (ofCoords ℓ p x)
       exact ⟨n • toCoords q fun _ => ℓ, ⟨n, rfl⟩, hshift n hx,
         by rwa [mem_ofPred_eq, ofCoords_add_zsmul]⟩)
-    (hmem hs) (fun x hx => by simpa only [mem_ofPred_eq, hcoe hs] using hmax hx)
-    (by simpa only [hcoe hs] using hiso) (hmem hs') (by simpa only [hcoe hs, hcoe hs'] using hW)
+    (hmem hs)
+    (IsMaxOn.isLocalMaxOn fun x hx => by simpa only [mem_ofPred_eq, hcoe hs] using hmax hx)
+    (by simpa only [hcoe hs] using hiso) (hmem hs') (by simpa only [hcoe hs, hcoe hs'] using hW.ge)
     fun h => hne (by rw [← hcoe hs', h, hcoe hs])
   refine ⟨ofCoords ℓ p x, ?_, by simpa only [hcoe hs] using hxlt⟩
   refine (T.isPeriodicConfiguration_iff_forall_perimeterVariation_nonpos hp hpq hx).2
@@ -282,7 +284,7 @@ private theorem exists_forall_ne_configurationShift_of_isMaxOn (hp : 0 < p) (hpq
   -- The shift of `s` by one index is another maximiser.
   have hne : configurationShift ℓ 1 0 s ≠ s := fun h => by
     have h₀ := (mem_birkhoffConfigurations.1
-      (T.mem_birkhoffConfigurations_of_isMaxOn hp hpq hs hmax)).2 0
+      (T.mem_birkhoffConfigurations_of_isLocalMaxOn hp hpq hs hmax.isLocalMaxOn)).2 0
     have h' := congrFun h 0
     rw [configurationShift_apply, Int.cast_zero, zero_mul, add_zero] at h'
     exact h₀.1.ne' h'
@@ -307,7 +309,7 @@ theorem exists_two_periodic_orbits (hp : 0 < p) (hpq : p < q) :
   obtain ⟨s, hs, hmax⟩ := T.exists_isMaxOn_configurationPerimeter h₀ hlt
   obtain ⟨s', hs', hne⟩ := T.exists_forall_ne_configurationShift_of_isMaxOn h₀ hlt
     (Nat.coprime_div_gcd_div_gcd hd) hs hmax
-  have hs := T.isPeriodicConfiguration_of_isMaxOn h₀ hlt hs hmax
+  have hs := T.isPeriodicConfiguration_of_isLocalMaxOn h₀ hlt hs hmax.isLocalMaxOn
   refine ⟨s, s', ?_, ?_, fun m n => ?_⟩
   · simpa only [hp', hq'] using hs.mul hd
   · simpa only [hp', hq'] using hs'.mul hd

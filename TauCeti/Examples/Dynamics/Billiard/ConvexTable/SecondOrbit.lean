@@ -73,15 +73,13 @@ example {k : ℕ∞} (T : ConvexTable k ℓ) :
   have h₁ : s 1 = 0 := by simp [hs]
   have h₂ : s 2 = 0 := by simp [hs]
   have h₃ : s 3 = ℓ := by simp [hs]
-  have hone : ⟪deriv T 0, deriv T 0⟫ = (1 : ℝ) := by
-    rw [real_inner_self_eq_norm_sq, T.norm_deriv, one_pow]
   have hD : T.closedChordDir 0 ℓ = -deriv T 0 := by
     simpa only [zero_add] using T.closedChordDir_self_add_period 0
   have hτ : deriv T ℓ = deriv T 0 := by simpa only [zero_add] using T.periodic_deriv 0
   rw [perimeterVariation_def, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one]
   simp only [Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat, zero_add, one_add_one_eq_two,
     show (2 : ℤ) + 1 = 3 by norm_num, Pi.sub_apply, h₀, h₁, h₂, h₃, closedChordDir_self, hD,
-    hτ, inner_neg_right, hone, equalGapConfiguration_apply]
+    hτ, inner_neg_right, T.inner_deriv_self, equalGapConfiguration_apply]
   push_cast
   ring
 
