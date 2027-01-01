@@ -69,6 +69,8 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
 * `TauCeti.SymmetricFunction.weightedHallInner_congr`: the form depends only on the weights of
   positive part sizes.
 * `TauCeti.SymmetricFunction.weightedHallInner_one`: the weight `1` gives the Hall inner product.
+* `TauCeti.SymmetricFunction.weightedHallInner_zero_of_of`: the form of weight `0` vanishes in
+  positive degree.
 * `TauCeti.SymmetricFunction.weightedHallInner_psumScale_left`,
   `TauCeti.SymmetricFunction.weightedHallInner_psumScale_right`,
   `TauCeti.SymmetricFunction.hallInner_psumScale_left`,
@@ -97,8 +99,10 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
   `⟨f, g⟩_(q⁻¹,t⁻¹) = (t / q)ⁿ ⟨f, g⟩_(q,t)` for symmetric functions `f` and `g` of degree `n`.
 * `TauCeti.SymmetricFunction.jackHallInner_of_stablePsumPart_of_stablePsumPart`,
   `TauCeti.SymmetricFunction.jackHallInner_of_of_of_ne`,
-  `TauCeti.SymmetricFunction.jackHallInner_one`: `⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)`, different
-  degrees are orthogonal, and the value `α = 1` is the Hall inner product.
+  `TauCeti.SymmetricFunction.jackHallInner_one`,
+  `TauCeti.SymmetricFunction.jackHallInner_zero_of_of`: `⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)`,
+  different degrees are orthogonal, the value `α = 1` is the Hall inner product, and the value
+  `α = 0` vanishes in positive degree.
 * `TauCeti.SymmetricFunction.isSymm_jackHallInner`,
   `TauCeti.SymmetricFunction.nondegenerate_jackHallInner`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_jackHallInner`: the `α`-scalar product is
@@ -268,6 +272,14 @@ theorem weightedHallInner_pow_mul_of_of (a : R) (c : ℕ → R) (f g : stableSym
   rw [eq_sum_smul_stablePsumPart f, eq_sum_smul_stablePsumPart g, ← lof_eq_of R, ← lof_eq_of R]
   simp [key, Finset.mul_sum, mul_left_comm (a ^ n)]
 
+/-- **The form of weight `0` vanishes in positive degree**, since every partition of `n ≠ 0` has a
+part. In degree `0` it is `⟨1, 1⟩ = 1`. -/
+@[simp]
+theorem weightedHallInner_zero_of_of (hn : n ≠ 0) (f g : stableSymmetricSubmodule R n) :
+    weightedHallInner R (fun _ => 0) (of _ n f) (of _ n g) = 0 := by
+  rw [weightedHallInner_congr (c' := fun r => 0 ^ r * 1) fun r hr => by simp [hr.ne'],
+    weightedHallInner_pow_mul_of_of, zero_pow hn, zero_mul]
+
 /-- If every `c(r)`, `r ≥ 1`, is a non-zero-divisor, then so is every `z_μ ∏ᵢ c(μᵢ)`, since `z_μ` is
 a unit in the `ℚ`-algebra `R`. -/
 private theorem zPart_mul_prod_mem_nonZeroDivisors {c : ℕ → R}
@@ -386,6 +398,13 @@ theorem jackHallInner_of_of_of_ne (α : R) {m : ℕ} (h : n ≠ m) (f : stableSy
 @[simp]
 theorem jackHallInner_one : jackHallInner R 1 = hallInner R :=
   weightedHallInner_one
+
+/-- **The `α`-scalar product at `α = 0` vanishes in positive degree.** In degree `0` it is
+`⟨1, 1⟩ = 1`. -/
+@[simp]
+theorem jackHallInner_zero_of_of (hn : n ≠ 0) (f g : stableSymmetricSubmodule R n) :
+    jackHallInner R 0 (of _ n f) (of _ n g) = 0 :=
+  weightedHallInner_zero_of_of hn f g
 
 /-- **The `α`-scalar product is a symmetric bilinear form.** -/
 theorem isSymm_jackHallInner (α : R) : (jackHallInner R α).IsSymm :=

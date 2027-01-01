@@ -94,6 +94,8 @@ uniform and its power-bounded elements form the unit ball.
   `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, then `π⁻ᵐ φⁿ(y)` tends to `1`.
 * `IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero`: the image of a Witt vector whose
   first `n` coordinates vanish has norm at most `c ^ n`.
+* `TauCeti.RamifiedWittVector.toIntervalRing_injective`: `W(A⁺)` embeds into `B_[r,s]` if `f`
+  vanishes only at `0` on `A⁺`.
 * `TauCeti.RamifiedWittVector.min_gaussTerm_mul_norm_le_intervalRing`: a lower bound for `‖ξ x‖` for
   a bounded vector `ξ` such that `f` is multiplicative at one of its coordinates.
 * `TauCeti.RamifiedWittVector.toIntervalRing_mem_nonZeroDivisors_of_teichmuller_dvd_sub`: if
@@ -665,6 +667,17 @@ theorem tendsto_intervalRingUniformizer_inv_pow_mul_toIntervalRing {t : A'} (ht 
     rw [← mul_pow, ← coe_intervalRingUniformizer hpow hπ hc hr hs, Units.inv_mul, one_pow]
   simp only [map_sub, map_pow, AlgHom.commutes]
   linear_combination -hu
+
+/-- If `f` vanishes only at `0` on `A⁺`, then `W(A⁺)` embeds into `B_[r,s]`. -/
+theorem toIntervalRing_injective (hdef : ∀ a ∈ A', f a = 0 → a = 0) :
+    Function.Injective (toIntervalRing hpow hπ hc hr hs hA') := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  rw [← norm_eq_zero, toIntervalRing_apply, norm_algebraMap_intervalRing] at hx
+  have h0 := (gaussNorm_eq_zero_iff_forall hc.1 hr (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ
+    (mapBounded _ _ hπ hA' x).property hc.1.le hc.2.le hr.le)).1
+      (((le_max_left _ _).trans hx.le).antisymm (gaussNorm_nonneg (apply_nonneg f) _))
+  ext n
+  simpa using hdef _ (x.coeff n).property (by simpa using h0 n)
 
 /-- **Denominators.** Suppose that `A⁺` contains `{f < 1}`, and let `f(ϖ) < 1`. Every element of the
 ring of bounded vectors with `π` inverted becomes a bounded vector after multiplication by a power
