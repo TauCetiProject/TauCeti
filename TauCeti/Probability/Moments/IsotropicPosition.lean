@@ -81,12 +81,12 @@ variable {Ω F G G' : Type*} [MeasurableSpace Ω] [NormedAddCommGroup F] [InnerP
   [FiniteDimensional ℝ F] [NormedAddCommGroup G] [InnerProductSpace ℝ G]
   [NormedAddCommGroup G'] [InnerProductSpace ℝ G'] {P : Measure Ω} {X : Ω → F}
 
-/-- Under a probability measure, a square-integrable random element `Y` of a separable Hilbert space
-minus its mean is centred, with covariance operator the centered covariance operator
+/-- Under a probability measure, a square-integrable random element `Y` of a Hilbert space minus its
+mean is centred, with covariance operator the centered covariance operator
 `TauCeti.centeredCovariance P Y`. -/
 theorem isCenteredWithCovariance_sub_integral {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [CompleteSpace H] [TopologicalSpace.SeparableSpace H]
-    [MeasurableSpace H] [BorelSpace H] [IsProbabilityMeasure P] {Y : Ω → H} (hY : MemLp Y 2 P) :
+    [InnerProductSpace ℝ H] [CompleteSpace H] [MeasurableSpace H] [BorelSpace H]
+    [IsProbabilityMeasure P] {Y : Ω → H} (hY : MemLp Y 2 P) :
     IsCenteredWithCovariance (fun ω ↦ Y ω - ∫ ω', Y ω' ∂P) (centeredCovariance P Y : H →ₗ[ℝ] H)
       P where
   memLp := hY.sub_integral

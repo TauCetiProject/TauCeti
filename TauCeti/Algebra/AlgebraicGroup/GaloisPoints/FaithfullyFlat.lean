@@ -6,14 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommHopfAlgCat
+public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import Mathlib.RingTheory.RingHom.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
 public import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
+import TauCeti.RingTheory.Smooth.SeparablePoint
 
 /-!
 # Surjectivity on Galois points
 
 A finite-type morphism surjective on prime spectra induces a surjection on points over any
-algebraically closed field.
+algebraically closed field. A smooth faithfully flat morphism induces a surjection on points over
+any separably closed field: the fibre over a point is a nonempty smooth scheme.
+
+## Main results
+
+* `TauCeti.GaloisPoints.map_surjective_of_comap_surjective`: algebraically closed fields.
+* `TauCeti.GaloisPoints.map_surjective_of_smooth`: separably closed fields.
 -/
 
 public section
@@ -26,11 +36,12 @@ universe u v w
 
 variable {k : Type u} [CommRing k]
 
-variable {A B : _root_.CommHopfAlgCat.{v} k} (L : Type w) [Field L] [Algebra k L] [IsAlgClosed L]
+variable {A B : _root_.CommHopfAlgCat.{v} k} (L : Type w) [Field L] [Algebra k L]
 
 /-- A finite-type map of commutative Hopf algebras that is surjective on prime spectra
 induces a surjection on points valued in an algebraically closed field. -/
-theorem map_surjective_of_comap_surjective (f : A ⟶ B) (hfinite : f.hom.toAlgHom.FiniteType)
+theorem map_surjective_of_comap_surjective [IsAlgClosed L] (f : A ⟶ B)
+    (hfinite : f.hom.toAlgHom.FiniteType)
     (hs : Function.Surjective (PrimeSpectrum.comap f.hom.toAlgHom.toRingHom)) :
     Function.Surjective (map L f.hom) := by
   intro y
@@ -42,5 +53,17 @@ theorem map_surjective_of_comap_surjective (f : A ⟶ B) (hfinite : f.hom.toAlgH
   apply congrArg (equiv k A L)
   apply WithConv.ofConv_injective
   exact hq
+
+/-- A smooth faithfully flat map of commutative Hopf algebras induces a surjection on points valued
+in a separably closed field. -/
+theorem map_surjective_of_smooth [IsSepClosed L] (f : A ⟶ B)
+    (hflat : f.hom.toAlgHom.toRingHom.FaithfullyFlat) (hf : f.hom.toAlgHom.toRingHom.Smooth) :
+    Function.Surjective (map L f.hom) := by
+  intro y
+  obtain ⟨p, rfl⟩ := (equiv k A L).surjective y
+  obtain ⟨q, hq⟩ := AlgHom.surjective_comp_right_of_smooth f.hom.toAlgHom hflat hf p.ofConv
+  refine ⟨equiv k B L (toConv q), ?_⟩
+  rw [map_equiv, BialgHom.mapDomain_apply, ofConv_toConv]
+  exact congrArg (equiv k A L) (WithConv.ofConv_injective hq)
 
 end TauCeti.GaloisPoints

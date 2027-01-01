@@ -57,6 +57,8 @@ space structure.
 * `LinearMap.BilinForm.relativeSpectralSubspace_univ`: the relative eigenvectors span.
 * `LinearMap.BilinForm.isCompl_relativeSpectralSubspace_compl`: the relative spectral subspaces
   selected by `Ω` and by its complement are complementary.
+* `LinearMap.BilinForm.exists_eq_smul_of_forall_mapsTo`: Schur's lemma; if a family of linear maps
+  preserving `g` and `q` has no nontrivial invariant subspace, then `q` is a multiple of `g`.
 * `LinearMap.BilinForm.exists_neg_relativeSpectralSubspace_Iio_eq_Iic`: the negative relative
   eigenvalues are bounded away from `0`.
 * `LinearMap.BilinForm.apply_self_neg_of_mem_relativeSpectralSubspace_Iio` and
@@ -210,6 +212,35 @@ theorem isCompl_relativeSpectralSubspace_compl :
     IsCompl (g.relativeSpectralSubspace q Ω) (g.relativeSpectralSubspace q Ωᶜ) :=
   ⟨disjoint_relativeSpectralSubspace_of_pos hg hpos hq disjoint_compl_right,
     codisjoint_iff.mpr (relativeSpectralSubspace_sup_compl_eq_top hg hpos hq)⟩
+
+/-- **Schur's lemma for invariant forms.** Let `g` be a positive definite symmetric and `q` a
+symmetric bilinear form on a finite-dimensional real space, and let `S` be a set of endomorphisms
+preserving both. If the only subspaces that every element of `S` maps into themselves are `⊥` and
+`⊤`, then `q` is a multiple of `g`. -/
+theorem exists_eq_smul_of_forall_mapsTo {S : Set (V →ₗ[ℝ] V)}
+    (hgS : ∀ T ∈ S, ∀ v w, g (T v) (T w) = g v w) (hqS : ∀ T ∈ S, ∀ v w, q (T v) (T w) = q v w)
+    (hS : ∀ U : Submodule ℝ V, (∀ T ∈ S, MapsTo T U U) → U = ⊥ ∨ U = ⊤) :
+    ∃ c : ℝ, q = c • g := by
+  -- an endomorphism preserving the positive definite `g` is injective, hence surjective
+  have hsurj (T) (hT : T ∈ S) : Function.Surjective T :=
+    LinearMap.injective_iff_surjective.1 <| (injective_iff_map_eq_zero T).2 fun v hv ↦
+      by_contra fun hne ↦ (hpos v hne).ne' (by rw [← hgS T hT v v, hv, map_zero])
+  -- a nonzero relative eigenspace of `q` is invariant, hence everything
+  by_cases h : ∃ μ, g.relativeEigenspace q μ ≠ ⊥
+  · obtain ⟨μ, hμ⟩ := h
+    have htop := (hS _ fun T hT ↦ mapsTo_relativeEigenspace (hsurj T hT) (hgS T hT)
+      (hqS T hT)).resolve_left hμ
+    refine ⟨μ, LinearMap.ext₂ fun v w ↦ ?_⟩
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
+    exact mem_relativeEigenspace_iff.1 (htop ▸ Submodule.mem_top) w
+  · -- otherwise the relative eigenvectors, which span, are all `0`
+    push Not at h
+    have htop : (⊤ : Submodule ℝ V) = ⊥ := by
+      rw [← relativeSpectralSubspace_univ hg hpos hq, relativeSpectralSubspace_def]
+      simp [h]
+    refine ⟨0, LinearMap.ext₂ fun v w ↦ ?_⟩
+    have hv : v = 0 := (Submodule.mem_bot ℝ).1 (htop ▸ Submodule.mem_top)
+    simp [hv]
 
 /-- **Upper form bound.** If every eigenvalue in `Ω` is at most `c`, then `q v v ≤ c * g v v` on
 the relative spectral subspace selected by `Ω`. -/
