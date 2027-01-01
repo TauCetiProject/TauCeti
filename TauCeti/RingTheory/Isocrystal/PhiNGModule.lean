@@ -271,8 +271,9 @@ theorem coe_linearEquivOfUnit_symm (u : M.endSubalgebraˣ) :
   (rfl)
 
 theorem linearEquivOfUnit_mem_homSubmodule (u : M.endSubalgebraˣ) :
-    (M.linearEquivOfUnit u : D →ₗ[L] D) ∈ M.homSubmodule M :=
-  (u : M.endSubalgebra).property
+    (M.linearEquivOfUnit u : D →ₗ[L] D) ∈ M.homSubmodule M := by
+  rw [coe_linearEquivOfUnit, mem_homSubmodule_iff, ← mem_endSubalgebra_iff]
+  exact (u : M.endSubalgebra).property
 
 /-- The automorphism of a `(φ, N, G)`-module given by a bijective endomorphism, as a unit of the
 endomorphism algebra. -/
@@ -296,12 +297,12 @@ theorem coe_unitOfLinearEquiv (e : D ≃ₗ[L] D) (he : (e : D →ₗ[L] D) ∈ 
 theorem linearEquivOfUnit_unitOfLinearEquiv (e : D ≃ₗ[L] D)
     (he : (e : D →ₗ[L] D) ∈ M.homSubmodule M) :
     M.linearEquivOfUnit (M.unitOfLinearEquiv e he) = e :=
-  LinearEquiv.toLinearMap_injective (rfl)
+  LinearEquiv.toLinearMap_injective (by rw [coe_linearEquivOfUnit, coe_unitOfLinearEquiv])
 
 @[simp]
 theorem unitOfLinearEquiv_linearEquivOfUnit (u : M.endSubalgebraˣ) :
     M.unitOfLinearEquiv (M.linearEquivOfUnit u) (M.linearEquivOfUnit_mem_homSubmodule u) = u :=
-  Units.ext (Subtype.ext (rfl))
+  Units.ext (Subtype.ext (by rw [coe_unitOfLinearEquiv, coe_linearEquivOfUnit]))
 
 /-- The operators of a `(φ, N, G)`-module as `F`-linear maps: the scalars from `L`, the Frobenius,
 the monodromy and the elements of `G`. -/

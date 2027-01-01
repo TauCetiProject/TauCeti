@@ -405,6 +405,14 @@ theorem pstEquiv_apply (e : Iso M M') (x : D) : e.pstEquiv x = e.hom.pst x :=
 theorem pstEquiv_symm_apply (e : Iso M M') (x : D') : e.pstEquiv.symm x = e.inv.pst x :=
   (rfl)
 
+@[simp]
+theorem hom_pst_inv_pst (e : Iso M M') (x : D') : e.hom.pst (e.inv.pst x) = x :=
+  e.pstEquiv.apply_symm_apply x
+
+@[simp]
+theorem inv_pst_hom_pst (e : Iso M M') (x : D) : e.inv.pst (e.hom.pst x) = x :=
+  e.pstEquiv.symm_apply_apply x
+
 /-- The `K`-linear equivalence of de Rham components given by an isomorphism. -/
 def dREquiv (e : Iso M M') : E ≃ₗ[K] E' :=
   .ofLinearMap e.hom.dR e.inv.dR (by rw [← Hom.comp_dR, e.hom_comp_inv, Hom.id_dR])
@@ -425,6 +433,14 @@ theorem dREquiv_apply (e : Iso M M') (x : E) : e.dREquiv x = e.hom.dR x :=
 @[simp]
 theorem dREquiv_symm_apply (e : Iso M M') (x : E') : e.dREquiv.symm x = e.inv.dR x :=
   (rfl)
+
+@[simp]
+theorem hom_dR_inv_dR (e : Iso M M') (x : E') : e.hom.dR (e.inv.dR x) = x :=
+  e.dREquiv.apply_symm_apply x
+
+@[simp]
+theorem inv_dR_hom_dR (e : Iso M M') (x : E) : e.inv.dR (e.hom.dR x) = x :=
+  e.dREquiv.symm_apply_apply x
 
 variable (M) in
 @[simp]
@@ -586,10 +602,18 @@ theorem deRhamMap_add {f f' : D →ₗ[L] D'} (hf : ∀ (g : G) (x : D), f (g �
 `F`-algebras. -/
 theorem deRhamMap_smul [Algebra F K] [Algebra F Ω] [IsScalarTower F L Ω] [IsScalarTower F K Ω]
     [Module F D'] [IsScalarTower F L D'] [Module F E'] [IsScalarTower F K E'] (a : F)
-    {f : D →ₗ[L] D'} (hf : ∀ (g : G) (x : D), f (g • x) = g • f x)
-    (haf : ∀ (g : G) (x : D), (a • f) (g • x) = g • (a • f) x) :
-    M.deRhamMap M' (a • f) haf = a • M.deRhamMap M' f hf :=
-  (eq_deRhamMap haf fun x ↦ by
+    {f : D →ₗ[L] D'} (hf : ∀ (g : G) (x : D), f (g • x) = g • f x) :
+    M.deRhamMap M' (a • f) (fun g x ↦ by
+      -- `G` fixes the image of `F` in `L`, since it fixes the image of `K` in `Ω`.
+      have : SMulCommClass G K Ω := .symm _ _ _
+      have : SMulCommClass G F L := TauCeti.MulSemiringAction.smulCommClass_of_forall_apply_eq
+        F L K Ω (φ := (· • ·)) (fun g b ↦ smul_algebraMap (R := K) g b) fun g l ↦ by
+          rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, smul_distrib_smul,
+            smul_one]
+      rw [LinearMap.smul_apply, LinearMap.smul_apply, hf, ← algebraMap_smul L a (f x),
+        smul_distrib_smul g, smul_algebraMap g a, algebraMap_smul]) =
+      a • M.deRhamMap M' f hf :=
+  (eq_deRhamMap _ fun x ↦ by
     -- Move `a` across the tensor product, from `D'` to the coefficient `1 : Ω`.
     have h (y : D') : SemilinearTensor.tmul L (1 : Ω) (a • y) =
         algebraMap F Ω a • SemilinearTensor.tmul L 1 y := by
