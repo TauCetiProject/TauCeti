@@ -196,8 +196,8 @@ theorem cartanCurveTangentSpan_le_adTangentValuedIn :
     T.cartanCurveTangentSpan b μ y ≤ Bialgebra.adTangentValuedIn (loopPoint k (T.cocharacter P y))
       (LaurentSeries.principalPartSubmodule k k 0) := by
   refine cartanCurveTangentSpan_le_iff.mpr fun i _ n hn _ ↦ ?_
-  exact T.single_smul_corootVector_mem_adTangentValuedIn P y i (fun c ↦
-    LaurentSeries.single_mem_principalPartSubmodule_iff.mpr (.inr (by omega))) 1
+  exact T.smul_mapValue_corootVector_mem_adTangentValuedIn P y i <|
+    LaurentSeries.single_mem_principalPartSubmodule_iff.mpr (.inr (by omega))
 
 /-- For `y = μ` there are no Cartan directions. -/
 @[simp]

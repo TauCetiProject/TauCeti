@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.CurveThroughPoint
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Subfunctor.Weight
-import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Derivatives of affine root curves in subfunctors of the loop Grassmannian
@@ -30,9 +29,6 @@ action preserves the curve span of `Z` at `t^y` if `Z` is stable under `x_{-i}`.
 decompose the span into weight spaces of `T`, so it does not need enough points of `T` over `k`.
 
 ## Main results
-
-* `TauCeti.SplitMaximalTorus.single_smul_corootVector_mem_adTangentValuedIn`: the loop `t^y` acts
-  trivially on the coroot vectors.
 
 The following declarations are in the namespace `TauCeti.SplitMaximalTorus.RootGroups`.
 
@@ -68,27 +64,7 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 universe u v w
 
-namespace TauCeti.SplitMaximalTorus
-
-/-- **The loop `t^y` acts trivially on the coroot vectors.** If all `a tᵐ` with `a ∈ k` lie in the
-submodule `V` of `k⸨t⸩`, then the vectors `a tᵐ H_i` lie in `Ad(t^y) Lie(G)(V)`. -/
-theorem single_smul_corootVector_mem_adTangentValuedIn {k : Type u} [CommRing k]
-    {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ} (T : SplitMaximalTorus k H r)
-    {ι : Type v} {Y : Type w} [AddCommGroup Y] (P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y)
-    (y : Y) (i : ι) {V : Submodule k k⸨X⸩} {m : ℤ} (hV : ∀ c : k, HahnSeries.single m c ∈ V)
-    (a : k) :
-    (HahnSeries.single m a : k⸨X⸩) •
-        Derivation.mapValue (Algebra.ofId k k⸨X⸩) (T.corootVector P i) ∈
-      Bialgebra.adTangentValuedIn (loopPoint k (T.cocharacter P y)) V := by
-  rw [Bialgebra.mem_adTangentValuedIn_iff, cocharacter_def,
-    ← BialgHom.mapDomain_loopPoint_cocharacter_id, ← map_inv, ← Derivation.adRepresentation_apply,
-    map_smul, Derivation.adRepresentation_apply, adDerivation_mapDomain_mapValue_corootVector,
-    Bialgebra.mem_tangentValuedIn_iff]
-  intro h
-  rw [← IsScalarTower.toAlgHom_eq_ofId, Derivation.algEquivSelf_single_smul_mapValue_toAlgHom_apply]
-  exact hV _
-
-namespace RootGroups
+namespace TauCeti.SplitMaximalTorus.RootGroups
 
 variable {k : Type u} [CommRing k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
 variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
@@ -233,9 +209,8 @@ theorem
         ← D.affineRootCurve_app_zero y i 0]
       exact hcurve 0 (by omega) _ ⟨_, rfl⟩
     exact adTangentValuedIn_lattice_le_loopGrassmannianCurveTangentSpan h0 <|
-      T.single_smul_corootVector_mem_adTangentValuedIn P y i (fun c ↦ by
-        rw [LaurentSeries.single_mem_lattice_iff]
-        exact .inr (by omega)) a
+      T.smul_mapValue_corootVector_mem_adTangentValuedIn P y i <|
+        LaurentSeries.single_mem_lattice_iff.mpr (.inr (by omega))
 
 /-- **Root directions of `Gr_{≤μ}`.** Let `y` lie in the saturated set of `μ`, and let `j` be at
 most the string length of `y` in the direction `α_i`. Then `a t^(⟨α_i, y⟩ - j) X_i` is the
@@ -268,6 +243,4 @@ theorem single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_schube
     (fun _ ↦ D.range_affineRootCurve_le_schubertSubfunctor hy)
     (fun _ ↦ D.range_affineRootCurve_le_schubertSubfunctor hy) hn hn' a
 
-end RootGroups
-
-end TauCeti.SplitMaximalTorus
+end TauCeti.SplitMaximalTorus.RootGroups
