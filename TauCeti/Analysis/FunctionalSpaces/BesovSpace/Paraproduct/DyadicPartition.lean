@@ -430,9 +430,7 @@ theorem BesovSpace.tendsto_dyadicLowPass_smul_dyadicLowPass_of_hasSum (hψ : IsD
       atTop (𝓝 T₃)) :
     Tendsto (fun M ↦ ((dyadicLowPass hψ M u • dyadicLowPass hψ M v :
       Lp F r (volume : Measure E)) : 𝓢'(E, F))) atTop (𝓝 (T₁ + T₂ + T₃)) := by
-  refine ((h₁.tendsto_sum_nat.add h₂.tendsto_sum_nat).add h₃).congr fun M ↦ ?_
-  simp_rw [← Lp.toTemperedDistributionCLM_apply]
-  rw [← map_sum, ← map_sum, ← map_add, ← map_add]
-  simp only [dyadicLowPass_apply, sum_range_smul_sum_range N M]
+  simp only [dyadicLowPass_apply] at h₁ h₂ ⊢
+  exact tendsto_sum_range_smul_sum_range_of_hasSum h₁ h₂ h₃
 
 end TauCeti

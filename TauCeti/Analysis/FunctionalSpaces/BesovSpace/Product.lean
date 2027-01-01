@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Estimate
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Resonant
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.DyadicPartition
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -105,8 +104,8 @@ variable {φ : ContDiffBump (0 : E)} {α β : ℝ} {p₁ p₂ r q₁ q₂ : ℝ�
 `∑ⱼ Δⱼ u · S_{j-N} v` have sums `w₁` and `w₂` in `𝓢'(E, F)`, and the truncated resonant sums
 `∑_{j < M} Δⱼ u · ∑_{k < M, |k - j| ≤ N} Δₖ v` converge to `w₃`, then the products
 `S_M u · S_M v` of the cut-offs converge to `w₁ + w₂ + w₃`. -/
-theorem tendsto_lowPass_smul_lowPass_of_hasSum {N : ℕ} {q₁' q₂' : ℝ≥0∞} [Fact (1 ≤ q₁')]
-    [Fact (1 ≤ q₂')] {s₁ s₂ : ℝ} (u : BesovSpace ℂ φ s₁ p₁ q₁')
+theorem tendsto_lowPass_smul_lowPass_of_hasSum {N : ℕ} {q₁' q₂' : ℝ≥0∞}
+    {s₁ s₂ : ℝ} (u : BesovSpace ℂ φ s₁ p₁ q₁')
     (v : BesovSpace F φ s₂ p₂ q₂') {w₁ w₂ w₃ : 𝓢'(E, F)}
     (h₁ : HasSum (fun j ↦ ((u.lowPass (j - N) • v.block j :
       Lp F r (volume : Measure E)) : 𝓢'(E, F))) w₁)
@@ -118,9 +117,8 @@ theorem tendsto_lowPass_smul_lowPass_of_hasSum {N : ℕ} {q₁' q₂' : ℝ≥0�
       atTop (𝓝 w₃)) :
     Tendsto (fun M ↦ ((u.lowPass M • v.lowPass M : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
       atTop (𝓝 (w₁ + w₂ + w₃)) := by
-  simp only [← dyadicLowPass_inhomogeneousLittlewoodPaley,
-    ← dyadicBlock_inhomogeneousLittlewoodPaley] at h₁ h₂ h₃ ⊢
-  exact tendsto_dyadicLowPass_smul_dyadicLowPass_of_hasSum _ h₁ h₂ h₃
+  simp only [lowPass_eq_sum] at h₁ h₂ ⊢
+  exact tendsto_sum_range_smul_sum_range_of_hasSum h₁ h₂ h₃
 
 /-- For every admissible gap `N`, `S_M u · S_M v` converges in `𝓢'(E, F)` to
 `T_u^N v + T_v^N u + R_N(u, v)`. -/

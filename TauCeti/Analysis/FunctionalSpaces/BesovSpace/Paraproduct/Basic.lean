@@ -66,6 +66,8 @@ estimates live in `TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Reso
   have spectra in dyadic balls.
 * `TauCeti.BesovSpace.sum_range_smul_sum_range`: Bony's decomposition of a product of two partial
   sums, and `TauCeti.BesovSpace.lowPass_smul_lowPass`: the case `S_M u · S_M v`.
+* `TauCeti.BesovSpace.tendsto_sum_range_smul_sum_range_of_hasSum`: the decomposition in the limit
+  `M → ∞`, in the tempered distributions.
 * `TauCeti.BesovSpace.lowPass_smul_block_eq_zero` and
   `TauCeti.BesovSpace.block_smul_lowPass_eq_zero`: termwise vanishing of paraproduct terms under
   separated frequency support.
@@ -83,7 +85,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Metric Set Distribution FourierTransform TemperedDistribution
+open MeasureTheory Metric Set Filter Topology Distribution FourierTransform TemperedDistribution
 open scoped ENNReal SchwartzMap Pointwise
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -217,6 +219,28 @@ theorem sum_range_smul_sum_range (N M : ℕ) (x : ℕ → Lp ℂ p₁ (volume : 
   rw [Lp.sum_smul, Finset.sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _,
     Finset.sum_range_sum_range_split_gap N]
   simp only [Lp.sum_smul, Lp.smul_sum]
+
+omit [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] in
+/-- **Bony's decomposition in the limit.** Let `N` be a gap. If the paraproduct series
+`∑ⱼ (∑_{k < j - N} xₖ) · yⱼ` and `∑ⱼ xⱼ · ∑_{k < j - N} yₖ` have sums `T₁` and `T₂` in the tempered
+distributions, and the truncated resonant sums `∑_{j < M} xⱼ · ∑_{k < M, |k - j| ≤ N} yₖ` converge
+to `T₃`, then the products `(∑_{k < M} xₖ) · ∑_{k < M} yₖ` converge to `T₁ + T₂ + T₃`. -/
+theorem tendsto_sum_range_smul_sum_range_of_hasSum [Fact (1 ≤ r)] {N : ℕ}
+    {x : ℕ → Lp ℂ p₁ (volume : Measure E)} {y : ℕ → Lp F p₂ (volume : Measure E)}
+    {T₁ T₂ T₃ : 𝓢'(E, F)}
+    (h₁ : HasSum (fun j ↦ (((∑ k ∈ Finset.range (j - N), x k) • y j :
+      Lp F r (volume : Measure E)) : 𝓢'(E, F))) T₁)
+    (h₂ : HasSum (fun j ↦ ((x j • ∑ k ∈ Finset.range (j - N), y k :
+      Lp F r (volume : Measure E)) : 𝓢'(E, F))) T₂)
+    (h₃ : Tendsto (fun M ↦ ((∑ j ∈ Finset.range M, (x j •
+        ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), y k :
+          Lp F r (volume : Measure E)) : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
+      atTop (𝓝 T₃)) :
+    Tendsto (fun M ↦ (((∑ k ∈ Finset.range M, x k) • ∑ k ∈ Finset.range M, y k :
+      Lp F r (volume : Measure E)) : 𝓢'(E, F))) atTop (𝓝 (T₁ + T₂ + T₃)) := by
+  refine ((h₁.tendsto_sum_nat.add h₂.tendsto_sum_nat).add h₃).congr fun M ↦ ?_
+  simp_rw [← Lp.toTemperedDistributionCLM_apply]
+  rw [← map_sum, ← map_sum, ← map_add, ← map_add, sum_range_smul_sum_range N M]
 
 /-- **Bony's decomposition.** For every gap `N`, the product of the low-frequency cut-offs
 `S_M u · S_M v = ∑_{k, l < M} Δₖ u · Δₗ v` splits into the truncated paraproducts
