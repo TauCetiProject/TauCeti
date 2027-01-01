@@ -52,6 +52,10 @@ conditions on `a`, `b` and `c`.
 
 ## References
 
+* H. Stichtenoth, *Über die Automorphismengruppe eines algebraischen Funktionenkörpers von
+  Primzahlcharakteristik. II. Ein spezieller Typ von Funktionenkörpern*, Arch. Math. 24 (1973),
+  615–631, for the affine form of the automorphisms fixing `P_∞` and the automorphism group of
+  the Hermitian function field.
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
   Section 6.4 and Exercise 6.10.
 * H.-W. Leopoldt, *Über die Automorphismengruppe des Fermatkörpers*, J. Number Theory 56 (1996),
@@ -187,7 +191,7 @@ private theorem coeffs_eq_zero {σ : F ≃ₐ[K] F} {a b e d c : K}
 /-- **The automorphisms of a Hermitian function field fixing the place at infinity are affine**:
 for `q = p ^ n > 1`, a `K`-automorphism `σ` fixing the pole `P_∞` of `x` has
 `σ x = a x + b` and `σ y = a ^ (q + 1) y + a b ^ q x + c` with `a ≠ 0`, `a ^ (q ^ 2) = a`,
-`b ^ (q ^ 2) = b` and `c ^ q + c = b ^ (q + 1)`. -/
+`b ^ (q ^ 2) = b` and `c ^ q + c = b ^ (q + 1)` (Stichtenoth 1973). -/
 theorem exists_apply_eq_of_smul_eq_self {σ : F ≃ₐ[K] F} (hσ : σ • P = P) :
     ∃ a b c : K, a ≠ 0 ∧ a ^ (p ^ n) ^ 2 = a ∧ b ^ (p ^ n) ^ 2 = b ∧
       c ^ p ^ n + c = b ^ (p ^ n + 1) ∧ σ x = algebraMap K F a * x + algebraMap K F b ∧
