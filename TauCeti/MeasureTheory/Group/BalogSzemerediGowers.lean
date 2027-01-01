@@ -60,7 +60,7 @@ variable {G : Type*} {mG : MeasurableSpace G} [Group G] [MeasurableMul₂ G] [Me
   {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant] {A B P : Set G}
 
 omit [μ.IsMulLeftInvariant] in
-/-- The superlevel sets of `x ↦ μ.real (A ∩ x • B⁻¹)` are measurable. -/
+/-- If `B` is measurable, the superlevel sets of `x ↦ μ.real (A ∩ x • B⁻¹)` are measurable. -/
 private theorem measurableSet_setOf_le_measureReal_inter_smul_inv (hB : MeasurableSet B) (t : ℝ) :
     MeasurableSet {x : G | t ≤ μ.real (A ∩ x • B⁻¹)} :=
   measurableSet_le measurable_const (measurable_measure_inter_smul_inv A hB).ennreal_toReal

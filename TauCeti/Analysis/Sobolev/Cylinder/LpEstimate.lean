@@ -219,15 +219,15 @@ private theorem exists_setLIntegral_jet_le {p : ℝ≥0} (hp : 1 < p) :
             ‖fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1)‖ₑ ^ (p : ℝ)) +
           3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (p : ℝ))) := by
         gcongr
-        · refine (lintegral_mono hcr).trans (setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦
+        · refine (lintegral_mono hcr).trans (setLIntegral_reProdIm_Ioo_comp_add (g := fun z ↦
             ‖fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1)‖ₑ ^ (p : ℝ))
-            (.of_forall fun z ↦ ?_))
+            (.of_forall fun z ↦ ?_)).le
           have h := jet_add_one_of_periodic hper z.1 z.2
           simp only [jet_apply, Prod.mk.injEq] at h
           rw [h.2.1, h.2.2]
         · simp only [u, Function.comp_apply, translateChart_apply]
-          exact setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦ ‖ξ z‖ₑ ^ (p : ℝ))
-            (.of_forall fun z ↦ by rw [hper])
+          exact (setLIntegral_reProdIm_Ioo_comp_add (g := fun z ↦ ‖ξ z‖ₑ ^ (p : ℝ))
+            (.of_forall fun z ↦ by rw [hper])).le
     _ = _ := by ring
 
 /-- **Morrey's estimate on windows of the cylinder.** For `p > 2` there is a constant `A` such that
@@ -647,13 +647,14 @@ private theorem lintegral_lintegral_weight_mul {δ : ℝ} {g : ℝ × ℝ → �
 /-! ### The estimate on the cylinder -/
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- **Integrating the window estimates over the centre.** Let `J = ∫ ‖jet ξ‖ᵖ` be finite and
-`N = ∫ ‖f‖ᵖ`, and suppose that for almost every centre `c` the window estimates hold: `jet ξ` on
-the window of radius `1` is controlled by `f` and `ξ` on the window of radius `2`, the `Lᵖ` norm of
-`ξ` there by `ε` times that of the jet on the window of radius `3` plus a power of the `L²` norm of
-`ξ`, and that power by `∫ w_c² ‖f‖ᵖ`. Integrating over `c` turns windows of radius `r` into `2 r`
-times the whole strip and `∫ w_c²` into `∫ w²`, and if `6 A ε A' ≤ 1` the jet term on the right is
-absorbed: `J ≤ (4 A + A E K I) N`. -/
+/-- **Integrating the window estimates over the centre.** Let `‖f‖ᵖ` be a.e. measurable on the
+strip, let `w_c = w(s - c)` be the translated weight and `I = ∫ w²`, and let `∫ ‖jet ξ‖ᵖ` over the
+strip be finite. Write `W_r(c) = (c - r, c + r) × [0, 1]`. Suppose that, for almost every `c`,
+
+`∫_{W₁(c)} ‖jet ξ‖ᵖ ≤ A (∫_{W₂(c)} ‖f‖ᵖ + ∫_{W₂(c)} ‖ξ‖ᵖ)` and
+`∫_{W₂(c)} ‖ξ‖ᵖ ≤ ε A' ∫_{W₃(c)} ‖jet ξ‖ᵖ + E K ∫ w_c² ‖f‖ᵖ`.
+
+If `6 A ε A' ≤ 1`, then `∫ ‖jet ξ‖ᵖ ≤ (4 A + A E K I) ∫ ‖f‖ᵖ` over the strip. -/
 private theorem lintegral_jet_rpow_le_of_window [NormedSpace ℝ F] {p : ℝ≥0} {ξ : ℝ × ℝ → F}
     {G : Type*} [ENorm G] {f : ℝ × ℝ → G}
     (hfm : AEMeasurable (fun z ↦ ‖f z‖ₑ ^ (p : ℝ)) stripMeasure) {δ : ℝ} {A A' ε E K I : ℝ≥0∞}
@@ -669,6 +670,8 @@ private theorem lintegral_jet_rpow_le_of_window [NormedSpace ℝ F] {p : ℝ≥0
           ∫⁻ z, ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure) :
     ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure ≤
       (A * 4 + A * E * K * I) * ∫⁻ z, ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure := by
+  -- Integrating over `c` turns windows of radius `r` into `2 r` times the whole strip and
+  -- `∫ w_c²` into `∫ w²`. The jet term on the right is then absorbed.
   set J := ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure
   set N := ∫⁻ z, ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure
   have hR := lintegral_lintegral_weight_mul (δ := δ) hfm

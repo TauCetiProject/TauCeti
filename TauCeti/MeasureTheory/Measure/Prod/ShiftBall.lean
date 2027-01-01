@@ -53,8 +53,9 @@ variable {E : Type*} [SeminormedAddGroup E] [SecondCountableTopology E] [Measura
 
 omit [SecondCountableTopology E] [OpensMeasurableSpace E] in
 /-- Tonelli's theorem for the relation `-x + c ∈ S`, which for a ball `S` about `0` bounds the
-distance from `x` to `c`: the masses `ρ {x | -x + c ∈ S}` integrate over `c` against `ν` to
-`ν S * ρ univ`. -/
+distance from `x` to `c`. Let `ν` and `ρ` be s-finite and `ν` translation invariant, and let `S` and
+the set of pairs `(x, c)` with `-x + c ∈ S` be measurable. Then the masses `ρ {x | -x + c ∈ S}`
+integrate over `c` against `ν` to `ν S * ρ univ`. -/
 private theorem lintegral_measure_setOf_neg_add_mem [SFinite ν] [SFinite ρ] {S : Set E}
     (hS : MeasurableSet S) (hS' : MeasurableSet {p : E × E | -p.1 + p.2 ∈ S}) :
     ∫⁻ c, ρ {x | -x + c ∈ S} ∂ν = ν S * ρ univ := by

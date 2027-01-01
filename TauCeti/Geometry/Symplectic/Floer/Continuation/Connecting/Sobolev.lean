@@ -72,10 +72,10 @@ variable (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
   (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
 include hcyl hH hJ hJper hB hJt
 
-/-- A smooth solution `u` of the Floer equation of data that are cylindrical near the ends, of
-period one in `t` and with values in a compact set on which `ω` tames `J`, has bounded derivative if
-`∂_s u` differs by an element of `L^q` from a map that is bounded and of period one in `t` almost
-everywhere. -/
+/-- Let `H` and `J` be of class `C²` and cylindrical near the ends, with `J` of period one in `t`. A
+smooth solution `u` of the Floer equation of these data, of period one in `t` and with values in a
+compact set on which `ω` tames `J`, has bounded derivative if `∂_s u` differs by an element of `L^q`
+from a map that is bounded and of period one in `t` almost everywhere. -/
 private theorem exists_forall_norm_fderiv_le_of_isCylindricalNearEnds (hq : 2 ≤ q)
     (hu : ContDiff ℝ (⊤ : ℕ∞) u) (huper : ∀ s t, u (s, t + 1) = u (s, t)) (huB : ∀ z, u z ∈ B)
     (hufl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
@@ -118,12 +118,13 @@ variable {xm xp : ℝ → V}
 include hxm hxp
 
 /-- **Solutions at finite `W^{1,q}` distance from a map with bounded `s`-derivative are continuation
-cylinders.** Let `u` be a smooth solution of the Floer equation of the homotopy `H` and of `J`, of
-period one in `t` and with values in a compact set `B` on which `ω` tames `J`, whose loops `u(s, ·)`
-converge uniformly to the orbit `x₋` of `H₋` as `s → -∞` and to the orbit `x₊` of `H₊` as `s → ∞`.
-Let `g` be bounded and of period one in `t` almost everywhere, not assumed measurable, such that
-`∂_s u - g` lies in `L^q` on the strip for some `2 ≤ q ≤ ∞`. Then `u` is a Floer cylinder from `x₋`
-to `x₊`; that is, it has finite energy. -/
+cylinders.** Let `H` and `J` be of class `C²` and cylindrical near the ends, with Hamiltonians `H₋`
+and `H₊` there, and let `J` have period one in `t`. Let `u` be a smooth solution of the Floer
+equation of the homotopy `H` and of `J`, of period one in `t` and with values in a compact set `B`
+on which `ω` tames `J`, whose loops `u(s, ·)` converge uniformly to the orbit `x₋` of `H₋` as
+`s → -∞` and to the orbit `x₊` of `H₊` as `s → ∞`. Let `g` be bounded and of period one in `t`
+almost everywhere, not assumed measurable, such that `∂_s u - g` lies in `L^q` on the strip for some
+`2 ≤ q ≤ ∞`. Then `u` is a Floer cylinder from `x₋` to `x₊`; that is, it has finite energy. -/
 theorem mem_connectingCylinderSet_of_memLp_fderiv_sub (hq : 2 ≤ q)
     (hu : ContDiff ℝ (⊤ : ℕ∞) u) (huper : ∀ s t, u (s, t + 1) = u (s, t)) (huB : ∀ z, u z ∈ B)
     (hufl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))

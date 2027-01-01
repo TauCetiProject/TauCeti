@@ -199,9 +199,7 @@ Suppose that, for almost every centre `z` whose ball `B(z, r)` meets `V`, `u` ha
 
 Then `u` has a weak derivative `G` in the direction `v` on `V`, with
 `‖G‖_{Lᵖ(V)} ≤ 2 κ ^ dim E (c₁ ‖f₁‖_{Lᵖ(T)} + c₂ ‖f₂‖_{Lᵖ(T)})`. Neither `T` nor `f₁`, `f₂` are
-assumed measurable. The good centres are dense, so their balls cover `V`; the local derivatives glue
-by `TauCeti.exists_hasWeakLineDerivOn_iSup`, and their bounds average by
-`TauCeti.eLpNorm_restrict_le_of_ae_ball_inter_nonempty`. -/
+assumed measurable. -/
 theorem exists_hasWeakLineDerivOn_eLpNorm_le_of_ae_ball_inter_nonempty [μ.IsAddHaarMeasure]
     {G₁ G₂ : Type*} [TopologicalSpace G₁] [ContinuousENorm G₁] [TopologicalSpace G₂]
     [ContinuousENorm G₂] {p : ℝ≥0∞} (hp1 : 1 ≤ p)

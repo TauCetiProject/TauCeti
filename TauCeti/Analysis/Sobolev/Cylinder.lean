@@ -190,11 +190,11 @@ theorem exists_stronglyMeasurable_periodic_ae_eq {X : Type*} [TopologicalSpace X
 
 /-- **Periodic statements on the strip hold on the plane.** A property of the points of the plane
 that does not change under `t ↦ t + 1`, almost everywhere, and holds almost everywhere on the strip
-`ℝ × [0, 1]` holds almost everywhere on `ℝ × ℝ`: the plane is covered by the integer translates of
-the strip, and translation preserves null sets. -/
+`ℝ × [0, 1]` holds almost everywhere on `ℝ × ℝ`. No measurability of the property is assumed. -/
 theorem ae_of_ae_stripMeasure_of_periodic {P : ℝ × ℝ → Prop}
     (hP : ∀ᵐ z : ℝ × ℝ, P (z.1, z.2 + 1) ↔ P z) (h : ∀ᵐ z ∂stripMeasure, P z) :
     ∀ᵐ z ∂(volume : Measure (ℝ × ℝ)), P z := by
+  -- The integer translates of the strip cover the plane, and translation preserves null sets.
   have hφ (n : ℤ) := (measurePreserving_add_right (volume : Measure (ℝ × ℝ))
     ((0 : ℝ), (n : ℝ))).quasiMeasurePreserving
   rw [ae_restrict_iff' (MeasurableSet.univ.prod measurableSet_Icc)] at h

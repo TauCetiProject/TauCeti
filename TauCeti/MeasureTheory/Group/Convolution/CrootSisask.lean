@@ -281,7 +281,9 @@ variable [Group G] [MeasurableMul₂ G] [MeasurableInv G] {μ : Measure G} [Sigm
   [μ.IsMulLeftInvariant]
 
 omit [RCLike 𝕜] in
-/-- Tonelli lower bound on the integral of fiber measures over `M^k`, where `S * A ⊆ M`. -/
+/-- Let `S * A ⊆ M`, and let `B ⊆ A^k` be measurable with `(μ A)^k / 2 ≤ μ_k B`. Then the integral
+over `b ∈ M^k` of the measures of the fibers `{s ∈ S | (s⁻¹ * b i) ∈ B}` is at least
+`μ S * (μ A)^k / 2`. -/
 private theorem lintegral_fiber_ge {A S M : Set G}
     (hSM : S * A ⊆ M) {k : ℕ} {B : Set (Fin k → G)} (hB : MeasurableSet B)
     (hBA : B ⊆ Set.univ.pi fun _ : Fin k ↦ A)
@@ -316,9 +318,9 @@ private theorem lintegral_fiber_ge {A S M : Set G}
         simpa only [hsmul_apply] using (setLIntegral_eq_of_support_subset hsupp).symm
 
 omit [RCLike 𝕜] in
-/-- Pigeonhole step in Croot–Sisask: if `B ⊆ A^k` is measurable with `(μ A)^k / 2 ≤ μ_k B`, and
-`μ (S * A) ≤ K * μ A`, then some fiber `{s ∈ S | (s⁻¹ * b i) ∈ B}` has measure at least
-`μ.real S / (2 * K ^ k)`. -/
+/-- Pigeonhole step in Croot–Sisask, for sets `A` and `S` of positive finite measure and `1 ≤ K`: if
+`B ⊆ A^k` is measurable with `(μ A)^k / 2 ≤ μ_k B`, and `μ (S * A) ≤ K * μ A`, then some fiber
+`{s ∈ S | (s⁻¹ * b i) ∈ B}` has measure at least `μ.real S / (2 * K ^ k)`. -/
 private theorem exists_fiber_measureReal_le {A S : Set G}
     (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (hS₀ : μ S ≠ 0) (hS₁ : μ S ≠ ∞)
     {K : ℝ} (hK : 1 ≤ K) (hSA : μ (S * A) ≤ ENNReal.ofReal K * μ A) {k : ℕ}

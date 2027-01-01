@@ -80,9 +80,11 @@ For a function on `α × ℝ` of period `c` in the second variable, as the energ
 cylinder is, the integrals over all horizontal bands `S × [τ, τ + c]` agree
 (`TauCeti.setLIntegral_prod_Icc_add_eq_of_periodic`), with no measurability or s-finiteness
 assumption; for `c ≤ 0` the bands are null or empty and both integrals vanish. It is enough that the
-function is periodic almost everywhere for the restriction of the product measure to `S × ℝ`. If `T`
-lies in `k` consecutive periods `[τ, τ + k c]`, the integral over `S × T` is therefore at most `k`
-times the integral over one period (`TauCeti.setLIntegral_prod_le_natCast_mul_of_periodic`, and
+function is periodic almost everywhere for the restriction of the product measure to `S × ℝ`. The
+integral over `k` consecutive periods `S × [τ, τ + k c]` is therefore `k` times the integral over
+one period (`TauCeti.setLIntegral_prod_Icc_add_natCast_mul_eq_of_periodic`). If `T` lies in
+`[τ, τ + k c]`, the integral over `S × T` is at most `k` times the integral over one period
+(`TauCeti.setLIntegral_prod_le_natCast_mul_of_periodic`, and
 `TauCeti.setLIntegral_prod_le_natCast_mul_of_periodic_one` for the period one).
 
 Let `r ≥ 0`. Cutting the strip `ℝ × T` into the windows `(c - r, c + r) × T` for all centres
@@ -425,35 +427,58 @@ theorem setLIntegral_prod_Icc_add_eq_of_periodic {α : Type*} [MeasurableSpace �
   exact (isAddFundamentalDomain_Ioc hc τ₁ ρ).measure_eq (isAddFundamentalDomain_Ioc hc τ₂ ρ)
 
 /-- **Functions periodic in the second variable, over several periods.** If
+`g (s, t + c) = g (s, t)` almost everywhere for the restriction of the product measure to `S × ℝ`,
+the integral of `g` over `k` consecutive periods `S × [τ, τ + k c]` is `k` times its integral over
+any one period `S × [τ₀, τ₀ + c]`. No measurability or s-finiteness is needed. For `c ≤ 0` both
+sides are zero. -/
+theorem setLIntegral_prod_Icc_add_natCast_mul_eq_of_periodic {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {c : ℝ} {S : Set α} {g : α × ℝ → ℝ≥0∞}
+    (hper : ∀ᵐ z ∂(μ.prod volume).restrict (S ×ˢ univ), g (z.1, z.2 + c) = g z) (τ τ₀ : ℝ)
+    (k : ℕ) :
+    ∫⁻ z in S ×ˢ Icc τ (τ + k * c), g z ∂μ.prod volume =
+      k * ∫⁻ z in S ×ˢ Icc τ₀ (τ₀ + c), g z ∂μ.prod volume := by
+  have hnull {a b : ℝ} (h : b ≤ a) : ∫⁻ z in S ×ˢ Icc a b, g z ∂μ.prod volume = 0 := by
+    have h' : (S ×ˢ Icc a b : Set (α × ℝ)) =ᵐ[μ.prod volume] S ×ˢ (∅ : Set ℝ) :=
+      Measure.set_prod_ae_eq .rfl (by simp [ae_eq_empty, h])
+    rw [setLIntegral_congr h']
+    simp
+  rcases le_or_gt c 0 with hc | hc
+  · rw [hnull (add_le_of_nonpos_right (mul_nonpos_of_nonneg_of_nonpos k.cast_nonneg hc)),
+      hnull (add_le_of_nonpos_right hc), mul_zero]
+  induction k with
+  | zero => rw [hnull (by simp), Nat.cast_zero, zero_mul]
+  | succ k ih =>
+    have hk : 0 ≤ k * c := by positivity
+    have hstep : τ + (k + 1 : ℕ) * c = τ + k * c + c := by push_cast; ring
+    -- Cut the band at the height `τ + k c`, above which the last period remains.
+    have hB : MeasurableSet ((univ : Set α) ×ˢ Iic (τ + k * c)) :=
+      MeasurableSet.univ.prod measurableSet_Iic
+    have h₁ : S ×ˢ Icc τ (τ + k * c + c) ∩ univ ×ˢ Iic (τ + k * c) = S ×ˢ Icc τ (τ + k * c) := by
+      ext ⟨s, t⟩
+      simp only [mem_inter_iff, mem_prod, mem_univ, true_and, mem_Icc, mem_Iic]
+      exact ⟨fun h ↦ ⟨h.1.1, h.1.2.1, h.2⟩, fun h ↦ ⟨⟨h.1, h.2.1, by linarith [h.2.2]⟩, h.2.2⟩⟩
+    have h₂ : S ×ˢ Icc τ (τ + k * c + c) \ univ ×ˢ Iic (τ + k * c) =
+        S ×ˢ Ioc (τ + k * c) (τ + k * c + c) := by
+      ext ⟨s, t⟩
+      simp only [Set.mem_sdiff, mem_prod, mem_univ, true_and, mem_Icc, mem_Iic, not_le, mem_Ioc]
+      exact ⟨fun h ↦ ⟨h.1.1, h.2, h.1.2.2⟩, fun h ↦ ⟨⟨h.1, by linarith [h.2.1], h.2.2⟩, h.2.1⟩⟩
+    rw [hstep, ← lintegral_inter_add_sdiff _ _ hB, h₁, h₂, ih,
+      setLIntegral_congr (Measure.set_prod_ae_eq .rfl Ioc_ae_eq_Icc),
+      setLIntegral_prod_Icc_add_eq_of_periodic hper (τ + k * c) τ₀, Nat.cast_add_one, add_one_mul]
+
+/-- **Functions periodic in the second variable, inside several periods.** If
 `g (s, t + c) = g (s, t)` almost everywhere for the restriction of the product measure to `S × ℝ`
 and `T` lies in `k` consecutive periods `[τ, τ + k c]`, the integral of `g` over `S × T` is at most
 `k` times its integral over any one period `S × [τ₀, τ₀ + c]`. No measurability or s-finiteness is
-needed. -/
+needed. For `T = [τ, τ + k c]` this is an equality, see
+`TauCeti.setLIntegral_prod_Icc_add_natCast_mul_eq_of_periodic`. -/
 theorem setLIntegral_prod_le_natCast_mul_of_periodic {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {c : ℝ} {S : Set α} {g : α × ℝ → ℝ≥0∞}
     (hper : ∀ᵐ z ∂(μ.prod volume).restrict (S ×ˢ univ), g (z.1, z.2 + c) = g z)
     {T : Set ℝ} {τ : ℝ} {k : ℕ} (hT : T ⊆ Icc τ (τ + k * c)) (τ₀ : ℝ) :
-    ∫⁻ z in S ×ˢ T, g z ∂μ.prod volume ≤ k * ∫⁻ z in S ×ˢ Icc τ₀ (τ₀ + c), g z ∂μ.prod volume := by
-  refine (lintegral_mono_set (prod_mono subset_rfl hT)).trans ?_
-  clear hT
-  induction k with
-  | zero =>
-    have hnull : (S ×ˢ Icc τ (τ + (0 : ℕ) * c) : Set (α × ℝ)) =ᵐ[μ.prod volume] S ×ˢ (∅ : Set ℝ) :=
-      Measure.set_prod_ae_eq .rfl (by simp [ae_eq_empty])
-    exact (setLIntegral_congr hnull).trans_le (by simp)
-  | succ k ih =>
-    -- The last period is the band starting at `τ + k c`.
-    have hsub : Icc τ (τ + (k + 1 : ℕ) * c) ⊆
-        Icc τ (τ + k * c) ∪ Icc (τ + k * c) (τ + k * c + c) := by
-      simpa only [Nat.cast_add_one, add_one_mul, add_assoc] using Icc_subset_Icc_union_Icc
-    calc ∫⁻ z in S ×ˢ Icc τ (τ + (k + 1 : ℕ) * c), g z ∂μ.prod volume
-        ≤ ∫⁻ z in S ×ˢ Icc τ (τ + k * c) ∪ S ×ˢ Icc (τ + k * c) (τ + k * c + c), g z
-            ∂μ.prod volume :=
-          lintegral_mono_set ((prod_mono subset_rfl hsub).trans_eq prod_union)
-      _ ≤ _ := lintegral_union_le _ _ _
-      _ ≤ (k + 1 : ℕ) * ∫⁻ z in S ×ˢ Icc τ₀ (τ₀ + c), g z ∂μ.prod volume := by
-          rw [setLIntegral_prod_Icc_add_eq_of_periodic hper _ τ₀, Nat.cast_add_one, add_one_mul]
-          gcongr
+    ∫⁻ z in S ×ˢ T, g z ∂μ.prod volume ≤ k * ∫⁻ z in S ×ˢ Icc τ₀ (τ₀ + c), g z ∂μ.prod volume :=
+  (lintegral_mono_set (prod_mono subset_rfl hT)).trans_eq
+    (setLIntegral_prod_Icc_add_natCast_mul_eq_of_periodic hper τ τ₀ k)
 
 /-- **Functions of period one in the second variable, over several periods.** The case `c = 1`,
 `τ₀ = 0` of `TauCeti.setLIntegral_prod_le_natCast_mul_of_periodic`: if `T` lies in an interval

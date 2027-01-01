@@ -125,8 +125,8 @@ private theorem aestronglyMeasurable_of_forall_restrict {α : Type*} [Measurable
 variable [SecondCountableTopology E]
 
 omit [OpensMeasurableSpace E] in
-/-- A nonzero translation-invariant measure on a second-countable group is positive on open sets:
-countably many translates of a ball cover the group. -/
+/-- A nonzero translation-invariant measure on a second-countable seminormed group is positive on
+nonempty open sets. -/
 private theorem isOpenPosMeasure_of_ne_zero {ν : Measure E} [ν.IsAddLeftInvariant] (hν : ν ≠ 0) :
     ν.IsOpenPosMeasure := by
   refine ⟨fun U hU ⟨x, hx⟩ h => hν <| Measure.measure_univ_eq_zero.1 <|
@@ -176,9 +176,9 @@ theorem lintegral_eLpNorm_restrict_ball_rpow (ν μ : Measure E) [ν.IsAddLeftIn
 variable {ν μ μ' : Measure E} [ν.IsAddLeftInvariant] [ν.IsOpenPosMeasure]
 
 omit [MeasurableAdd E] [ν.IsAddLeftInvariant] in
-/-- The bounded-overlap count is not needed at the exponents `0` and `∞`: if the seminorms of `g` on
-the balls `B(y, r)` with `ν`-almost every centre `y` are at most `C`, so is its seminorm on the
-whole space. -/
+/-- Let `ν` be positive on nonempty open sets, `p = 0` or `p = ∞`, and `0 < r`. If the `Lᵖ(μ)`
+seminorms of `g` on the balls `B(y, r)` with `ν`-almost every centre `y` are at most `C`, so is its
+seminorm on the whole space. Here no bounded-overlap count is needed. -/
 private theorem eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_const (hp : p = 0 ∨ p = ∞) {g : E → F}
     {r : ℝ} (hr : 0 < r) {C : ℝ≥0∞} (hle : ∀ᵐ y ∂ν, eLpNorm g p (μ.restrict (ball y r)) ≤ C) :
     eLpNorm g p μ ≤ C := by
@@ -327,14 +327,14 @@ variable {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E] {μ : Measure E} 
 /-- **From balls around a point to the whole space.** Let `μ` be a measure of infinite total mass on
 a pseudometric space, for instance a Haar measure on a noncompact proper normed group, let `x₀` be
 a point, `e < 0`, and `B, C < ∞`. If for every `R > 0` the `Lᵖ` seminorm of `g` on `B(x₀, R/2)` is
-at most `C (A + μ (B(x₀, R)) ^ e B)`, then `‖g‖_{Lᵖ} ≤ C A`: the factor `μ (B(x₀, R)) ^ e` tends to
-zero as `R → ∞`, and the `Lᵖ` seminorm of `g` is the supremum of its seminorms on the balls
-`B(x₀, k + 1)`. No measurability of `g` is assumed. -/
+at most `C (A + μ (B(x₀, R)) ^ e B)`, then `‖g‖_{Lᵖ} ≤ C A`. No measurability of `g` is assumed. -/
 theorem eLpNorm_le_of_forall_eLpNorm_restrict_ball_le (hμ : μ Set.univ = ∞) (x₀ : E) {g : E → F}
     {e : ℝ} (he : e < 0) {A B C : ℝ≥0∞} (hB : B ≠ ∞) (hC : C ≠ ∞)
     (h : ∀ R : ℝ, 0 < R → eLpNorm g p (μ.restrict (ball x₀ (R / 2))) ≤
       C * (A + μ (ball x₀ R) ^ e * B)) :
     eLpNorm g p μ ≤ C * A := by
+  -- The factor `μ (B(x₀, R)) ^ e` tends to zero as `R → ∞`, and the seminorm of `g` is the supremum
+  -- of its seminorms on the balls `B(x₀, k + 1)`.
   have hunion {c : ℝ} (hc : 0 < c) : (⋃ k : ℕ, ball x₀ (c * ((k : ℝ) + 1))) = Set.univ := by
     refine Set.eq_univ_of_forall fun x => Set.mem_iUnion.2 ?_
     obtain ⟨k, hk⟩ := exists_nat_gt (dist x x₀ / c)

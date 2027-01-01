@@ -12,19 +12,31 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 # Fiber bounds for measure-preserving actions
 
 Integrate the measure of the parameters that send each point into a fixed set.
-A uniform bound on those fibers gives a bound for the product of two measures.
+If the parameters preserve the measure of the space, a uniform bound on those fibers gives a bound
+for the product of two measures.
 
-The parameters range over an arbitrary set `D`. The parameter measure needs to be s-finite only on
-`D`, and almost every parameter in `D` must preserve the measure `μ` of the space, which is s-finite
-as well. For the integral identity and the bounds it is enough that the set of pairs that enter the
-fixed set `S` is null measurable for the product of the two measures. Where the measure of `S` is
-bounded from above, `S` itself must be null measurable too. The set `B` in the bounds is arbitrary,
-and the action need not be jointly measurable.
+The parameters range over an arbitrary set `D`. The measure `ν` of the parameters needs to be
+s-finite only on `D`, and the measure `μ` of the space is s-finite. The action need not be jointly
+measurable: it is enough that the set of pairs that enter the fixed set `S` is null measurable for
+the product of `ν.restrict D` and `μ`.
 
-If the set of pairs is measurable, the measure of the fiber also depends measurably on the point
-(`MeasureTheory.measurable_measure_sep_smul_mem`). The integral of the measures of the fibers is the
-integral over `D` of the measures of the preimages of `S`
-(`MeasureTheory.lintegral_measure_sep_smul_mem`). Both statements need no invariance of `μ`.
+Under these hypotheses, the integral of the measures of the fibers is the integral over `D` of the
+measures of the preimages of `S` (`MeasureTheory.lintegral_measure_sep_smul_mem`). If the set of
+pairs is measurable, the measure of the fiber also depends measurably on the point
+(`MeasureTheory.measurable_measure_sep_smul_mem`). Neither statement needs invariance.
+
+The other statements assume in addition that almost every parameter in `D` preserves `μ`:
+
+* `MeasureTheory.lintegral_measure_smul_mem`: if `S` is null measurable for `μ`, the integral of the
+  measures of the fibers is `μ S * ν D`.
+* `MeasureTheory.measure_mul_le_of_fiber_bound`: if `S` is null measurable for `μ`, a bound `c` on
+  the fibers over a set `B` outside which they are empty gives `μ S * ν D ≤ c * μ B`.
+* `MeasureTheory.exists_measure_visits_le`: if `μ S * ν D < δ * μ univ`, then on a measurable set of
+  positive measure the fibers have measure at most `δ`.
+* `MeasureTheory.mul_measure_le_of_fiber_lower_bound`: if `a` is at most `c` times the measure of
+  each fiber over a set `B`, then `a * μ B ≤ c * (μ S * ν D)`.
+
+The last two do not need `S` to be null measurable. The set `B` is arbitrary.
 -/
 
 public section
@@ -68,8 +80,8 @@ private theorem exists_measurableSet_ae_measure_sep_smul_mem {Z G X : Type*} [Me
     ((measurable_prodMk_right hT).nullMeasurableSet.congr hx'.symm), inter_comm]
   rfl
 
-/-- The measure of the parameters in `D` that send `x` into `S` is almost everywhere measurable
-in `x`. -/
+/-- If the set of pairs that enter `S` is null measurable, then the measure of the parameters in `D`
+that send `x` into `S` is almost everywhere measurable in `x`. -/
 private theorem aemeasurable_measure_sep_smul_mem {Z G X : Type*} [MeasurableSpace Z]
     [MeasurableSpace X] [SMul G X] {ν : Measure Z} {μ : Measure X} [SFinite μ] {f : Z → G}
     {S : Set X} {D : Set Z} [SFinite (ν.restrict D)]
@@ -96,8 +108,9 @@ theorem lintegral_measure_sep_smul_mem {Z G X : Type*} [MeasurableSpace Z]
     Measure.prod_apply₀ hg]
   rfl
 
-/-- The integral over `μ` of the `ν`-measure of parameters in `D` that send `x` into `S` is at most
-`μ S * ν D` if almost every parameter in `D` preserves `μ`, even if `S` is not null measurable. -/
+/-- If the set of pairs that enter `S` is null measurable and almost every parameter in `D`
+preserves `μ`, then the integral over `μ` of the `ν`-measure of the parameters in `D` that send `x`
+into `S` is at most `μ S * ν D`, even if `S` is not null measurable. -/
 private theorem lintegral_measure_smul_mem_le {Z G X : Type*} [MeasurableSpace Z]
     [MeasurableSpace X] [SMul G X] {ν : Measure Z} {μ : Measure X} [SFinite μ] {f : Z → G}
     {S : Set X} {D : Set Z} [SFinite (ν.restrict D)]
@@ -124,8 +137,11 @@ theorem lintegral_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [Measurab
   rw [lintegral_measure_sep_smul_mem hg, ← setLIntegral_const]
   exact lintegral_congr_ae (hμ.mono fun z hz ↦ hz.measure_preimage hs)
 
-/-- Suppose `μ S * ν D < δ * μ univ`. On a measurable set of positive `μ`-measure,
-the parameters in `D` that send `x` into `S` have `ν`-measure at most `δ`. -/
+/-- Let `ν` be s-finite on `D` and `μ` s-finite, let almost every parameter in `D` preserve `μ`, and
+let the set of pairs `(z, x)` with `f z • x ∈ S` be null measurable for the product measure. If
+`μ S * ν D < δ * μ univ`, then there is a measurable set of positive `μ`-measure on which the
+parameters in `D` that send `x` into `S` have `ν`-measure at most `δ`. The sets `D` and `S` need not
+be measurable. -/
 theorem exists_measure_visits_le {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [SMul G X] (ν : Measure Z) {μ : Measure X} [SFinite μ] {f : Z → G} {S : Set X} {D : Set Z}
     [SFinite (ν.restrict D)]
@@ -141,8 +157,11 @@ theorem exists_measure_visits_le {Z G X : Type*} [MeasurableSpace Z] [Measurable
   exact (lintegral_mono_ae (h'.mono fun _ hx ↦ (lt_of_not_ge hx).le)).trans
     (lintegral_measure_smul_mem_le hg hμ)
 
-/-- An upper bound on the fiber measure over `B` gives an upper bound on
-the product measure when the fibers outside `B` are empty. -/
+/-- Let `ν` be s-finite on `D` and `μ` s-finite, let almost every parameter in `D` preserve `μ`, and
+let `S` be null measurable for `μ` and the set of pairs `(z, x)` with `f z • x ∈ S` null measurable
+for the product measure. If, for `x ∈ B`, the parameters in `D` that send `x` into `S` have
+`ν`-measure at most `c`, and no parameter in `D` sends a point outside `B` into `S`, then
+`μ S * ν D ≤ c * μ B`. The sets `D` and `B` are arbitrary. -/
 theorem measure_mul_le_of_fiber_bound {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [SMul G X] (ν : Measure Z) {μ : Measure X} [SFinite μ] {f : Z → G} {S B : Set X} {D : Set Z}
     [SFinite (ν.restrict D)]
@@ -159,8 +178,10 @@ theorem measure_mul_le_of_fiber_bound {Z G X : Type*} [MeasurableSpace Z] [Measu
     eq_empty_of_forall_notMem fun z hz ↦ hx (hsupp x z hz.1 hz.2)
   simp [he]
 
-/-- A lower bound on the fiber measure over `B`, up to a constant factor,
-gives a lower bound on the scaled product measure. -/
+/-- Let `ν` be s-finite on `D` and `μ` s-finite, let almost every parameter in `D` preserve `μ`, and
+let the set of pairs `(z, x)` with `f z • x ∈ S` be null measurable for the product measure. If, for
+`x ∈ B`, `a` is at most `c` times the `ν`-measure of the parameters in `D` that send `x` into `S`,
+then `a * μ B ≤ c * (μ S * ν D)`. The sets `D`, `B` and `S` need not be measurable. -/
 theorem mul_measure_le_of_fiber_lower_bound {Z G X : Type*} [MeasurableSpace Z]
     [MeasurableSpace X] [SMul G X] (ν : Measure Z) {μ : Measure X} [SFinite μ] {f : Z → G}
     {S B : Set X} {D : Set Z} [SFinite (ν.restrict D)]

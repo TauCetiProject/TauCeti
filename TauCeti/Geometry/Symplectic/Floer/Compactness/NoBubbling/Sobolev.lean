@@ -48,12 +48,12 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {K : Set V} {u : ℝ × ℝ → V} {q : ℝ≥0∞}
 
-/-- **A bound on the derivative of a Floer solution.** Let `A ⊆ ℝ` be open and let `u` be a smooth
-solution on `A × ℝ` of the Floer equation, of period one in `t`, with values in a compact set `K` on
-which `ω` tames `J`. If `∂_s u` differs from a map `g` by an element of `L^q` on `A × [0, 1]`,
-`2 ≤ q ≤ ∞`, where `g` is bounded and of period one in `t` almost everywhere on `A × ℝ` but not
-assumed measurable, then `du(s, t)` is bounded, uniformly over the `s` with `(s - 1, s + 1) ⊆ A` and
-all `t`. -/
+/-- **A bound on the derivative of a Floer solution.** Let `H` and `J` be of class `C²`, with `J` of
+period one in `t`. Let `A ⊆ ℝ` be open and let `u` be a smooth solution on `A × ℝ` of the Floer
+equation, of period one in `t`, with values in a compact set `K` on which `ω` tames `J`. If `∂_s u`
+differs from a map `g` by an element of `L^q` on `A × [0, 1]`, `2 ≤ q ≤ ∞`, where `g` is bounded and
+of period one in `t` almost everywhere on `A × ℝ` but not assumed measurable, then `du(s, t)` is
+bounded, uniformly over the `s` with `(s - 1, s + 1) ⊆ A` and all `t`. -/
 theorem exists_forall_norm_fderiv_le_of_memLp_fderiv_sub (hq : 2 ≤ q)
     (hH : ContDiff ℝ 2 (uncurry H))
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))

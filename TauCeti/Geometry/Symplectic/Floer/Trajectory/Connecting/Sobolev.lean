@@ -55,12 +55,12 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {K : Set V} {x₀ x₁ : ℝ → V} {u : ℝ × ℝ → V} {q : ℝ≥0∞}
 
 /-- **Floer solutions at finite `W^{1,q}` distance from a map with bounded `s`-derivative are
-connecting trajectories.** Let `u` be a smooth solution of the Floer equation of period one in `t`,
-with values in a compact set `K` on which `ω` tames `J`, whose loops `u(s, ·)` converge uniformly to
-orbits `x₀` as `s → -∞` and `x₁` as `s → ∞`. Let `g` be bounded and of period one in `t` almost
-everywhere, not assumed measurable, such that `∂_s u - g` lies in `L^q` on the strip for some
-`2 ≤ q ≤ ∞`. Then `u` is a connecting trajectory from `x₀` to `x₁`; that is, it has finite
-energy. -/
+connecting trajectories.** Let `H` and `J` be of class `C²`, with `J` of period one in `t`. Let `u`
+be a smooth solution of the Floer equation of period one in `t`, with values in a compact set `K` on
+which `ω` tames `J`, whose loops `u(s, ·)` converge uniformly to orbits `x₀` as `s → -∞` and `x₁` as
+`s → ∞`. Let `g` be bounded and of period one in `t` almost everywhere, not assumed measurable, such
+that `∂_s u - g` lies in `L^q` on the strip for some `2 ≤ q ≤ ∞`. Then `u` is a connecting
+trajectory from `x₀` to `x₁`; that is, it has finite energy. -/
 theorem isConnectingTrajectory_of_memLp_fderiv_sub (hq : 2 ≤ q)
     (hH : ContDiff ℝ 2 (uncurry H))
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))

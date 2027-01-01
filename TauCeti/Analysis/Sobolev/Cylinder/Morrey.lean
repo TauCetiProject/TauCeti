@@ -97,8 +97,8 @@ private theorem ball_one_subset_Ioo_prod_Icc (z : ℝ × ℝ) :
 
 /-- **Unit balls of the cylinder and windows.** If `g` has period one in `t` almost everywhere on
 the band `(z.1 - 1, z.1 + 1) × ℝ`, its integral over the ball of radius one about `z` is at most
-twice its integral over the window `(z.1 - 1, z.1 + 1) × [0, 1]` of the strip, since the ball lies
-in two periods of the window. No measurability is assumed. -/
+twice its integral over the window `(z.1 - 1, z.1 + 1) × [0, 1]` of the strip. No measurability is
+assumed. -/
 theorem setLIntegral_ball_le_two_mul_setLIntegral_Ioo_prod_of_periodic {g : ℝ × ℝ → ℝ≥0∞}
     {z : ℝ × ℝ} (hper : ∀ᵐ y ∂volume.restrict (Ioo (z.1 - 1) (z.1 + 1) ×ˢ univ),
       g (y.1, y.2 + 1) = g y) :

@@ -42,7 +42,7 @@ and is handled by Hilbert space methods, then applies to `η`.
   bootstraps the integrability of the solution), the `L²` norm of `η` on the window
   `[c - 1, c + 1] × [0, 1]` is at most a constant `C`, independent of `c`, times the `Lᵠ` norm of
   `η` on the rectangle `(c - 2, c + 2) × (-1, 2)`; by periodicity the latter is controlled by the
-  window `(c - 2, c + 2) × [0, 1]` (`TauCeti.setLIntegral_reProdIm_Ioo_comp_add_le`).
+  window `(c - 2, c + 2) × [0, 1]` (`TauCeti.setLIntegral_reProdIm_Ioo_comp_add`).
 * **Summation.** Write `W(c)` for `∫ ‖η‖ᵠ` over that window, and `N` for the integral over the
   whole strip. Since `q ≤ 2`, the `(2 / q)`-th power of `W(c)` is at most `W(c)` times
   `N^((2 - q) / q)`, and integrating the window estimates over the centre `c`
@@ -241,20 +241,20 @@ private theorem setLIntegral_Ioo_rpow_two_le {g : ℝ × ℝ → V} (hgm : Stron
   refine rpow_two_le_of_le_mul (by positivity) (by exact_mod_cast hq2) (hC c) ?_
     (lintegral_mono_set (Set.prod_mono (subset_univ _) le_rfl))
   rw [hq']
-  exact setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦ ‖g z‖ₑ ^ (q : ℝ))
-    (.of_forall fun z ↦ by simp only [hgper])
+  exact (setLIntegral_reProdIm_Ioo_comp_add (g := fun z ↦ ‖g z‖ₑ ^ (q : ℝ))
+    (.of_forall fun z ↦ by simp only [hgper])).le
 
 /-- **Summing the window estimates.** If, for almost every `c`, `∫ ‖g‖²` over the window
 `(c - 1, c + 1) × [0, 1]` is at most `A` times three times `∫ ‖g‖ᵠ` over
 `(c - 2, c + 2) × [0, 1]`, with `A` finite and `∫ ‖g‖ᵠ` finite over the strip, then `∫ ‖g‖²` is
-finite over the strip: integrating over the centre `c` turns each window of radius `r` into `2 r`
-times the strip. -/
+finite over the strip. No measurability is assumed. -/
 private theorem lintegral_rpow_two_ne_top_of_ae_window {W : Type*} [ENorm W] {g : ℝ × ℝ → W}
     {q : ℝ} {A : ℝ≥0∞} (hA : A ≠ ∞)
     (hN : ∫⁻ z, ‖g z‖ₑ ^ q ∂stripMeasure ≠ ∞)
     (hwin : ∀ᵐ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖g z‖ₑ ^ (2 : ℝ) ≤
       A * (3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖g z‖ₑ ^ q)) :
     ∫⁻ z, ‖g z‖ₑ ^ (2 : ℝ) ∂stripMeasure ≠ ∞ := by
+  -- Integrating over the centre `c` turns each window of radius `r` into `2 r` times the strip.
   have h1 := lintegral_setLIntegral_Ioo_sub_add_prod volume
     (fun z ↦ ‖g z‖ₑ ^ (2 : ℝ)) 1 (Icc 0 1)
   have h2 := lintegral_setLIntegral_Ioo_sub_add_prod volume
