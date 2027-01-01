@@ -51,6 +51,8 @@ the basis tensors `v_{w ∘ σ}`, and `ξ_π` permutes the letters of these word
   `TauCeti.SchurAlgebra.coeff_multilinearCornerEquiv_symm`: the isomorphism and its inverse in
   coordinates.
 * `TauCeti.SchurAlgebra.equivTensorCentralizer_letterPerm_apply`: `ξ_π` permutes letters.
+* `TauCeti.SchurAlgebra.coeff_multilinearTensorEquiv_symm`: the inverse on `eT` reads the
+  coordinates at the words `w ∘ σ`.
 * `TauCeti.SchurAlgebra.coe_multilinearTensorEquiv_mul` and
   `TauCeti.SchurAlgebra.reindexRepresentation_multilinearTensorEquiv`: the two actions on `eT`.
 * `TauCeti.SchurAlgebra.existsUnique_corner_forall_apply_eq`: every endomorphism of `eT` commuting
@@ -354,11 +356,16 @@ private theorem orbitMap_single (σ : Equiv.Perm (Fin n)) (r : R) :
   rw [orbitMap_apply, val_multilinearCornerEquiv_single, map_smul, Subalgebra.coe_smul,
     LinearMap.smul_apply, h]
 
+private theorem repr_orbitMap (a : MonoidAlgebra R (Equiv.Perm (Fin n)))
+    (σ : Equiv.Perm (Fin n)) :
+    (Basis.piTensorProduct fun _ : Fin n ↦ b).repr (orbitMap w b a) (w ∘ σ) = a.coeff σ := by
+  rw [orbitMap_apply, repr_equivTensorCentralizer_apply,
+    multilinearCornerEquiv_apply_homogeneousWordMonomial]
+
 private theorem orbitMap_injective : Function.Injective (orbitMap w b) := by
-  refine (injective_iff_map_eq_zero _).2 fun a ha ↦ MonoidAlgebra.ext (Finsupp.ext fun π ↦ ?_)
-  rw [← multilinearCornerEquiv_apply_homogeneousWordMonomial R w,
-    ← repr_equivTensorCentralizer_apply b, ← orbitMap_apply, ha]
-  simp
+  intro a a' h
+  ext σ
+  rw [← repr_orbitMap w b a, h, repr_orbitMap]
 
 private theorem range_orbitMap : LinearMap.range (orbitMap w b) =
     LinearMap.range (equivTensorCentralizer R n b (multilinearIdempotent R w)).val := by
@@ -397,6 +404,16 @@ theorem coe_multilinearTensorEquiv_single (σ : Equiv.Perm (Fin n)) (r : R) :
     (multilinearTensorEquiv w b (single σ r) : ⨂[R] _ : Fin n, M) =
       r • (Basis.piTensorProduct fun _ : Fin n ↦ b) (w ∘ σ) := by
   rw [coe_multilinearTensorEquiv, orbitMap_single]
+
+/-- The coefficient of `σ` in the group-algebra element corresponding to `x ∈ eT` is the
+coordinate of `x` at the basis tensor `v_{w ∘ σ}`. -/
+@[simp]
+theorem coeff_multilinearTensorEquiv_symm
+    (x : LinearMap.range (equivTensorCentralizer R n b (multilinearIdempotent R w)).val)
+    (σ : Equiv.Perm (Fin n)) :
+    ((multilinearTensorEquiv w b).symm x).coeff σ =
+      (Basis.piTensorProduct fun _ : Fin n ↦ b).repr x (w ∘ σ) := by
+  rw [← repr_orbitMap w b, ← coe_multilinearTensorEquiv, LinearEquiv.apply_symm_apply]
 
 /-- **Left multiplication in the group algebra is the action of the corner on `eT`.** -/
 theorem coe_multilinearTensorEquiv_mul (a x : MonoidAlgebra R (Equiv.Perm (Fin n))) :
