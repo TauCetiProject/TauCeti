@@ -86,7 +86,9 @@ theorem smulRight_mul_self_of_apply_eq_zero {R M : Type*} [CommSemiring R] [AddC
 
 section
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+open Submodule
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 /-- On a projective module, an endomorphism that is the identity modulo the span of `x`
 differs from the identity by a linear form times `x`. -/
@@ -102,14 +104,6 @@ theorem exists_apply_eq_add_smul_of_sub_mem_span [Module.Projective R M] (f : M 
   refine ⟨ψ, fun v ↦ ?_⟩
   have h := LinearMap.congr_fun hψ v
   simpa [eq_sub_iff_add_eq, add_comm, eq_comm] using h
-
-end
-
-section
-
-open Submodule
-
-variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 /-- Recover the unique functional on the quotient defining a transvection along a vector
 with trivial annihilator. -/
