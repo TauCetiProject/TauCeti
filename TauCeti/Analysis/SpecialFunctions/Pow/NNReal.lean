@@ -204,6 +204,9 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.ofReal_mul_rpow`: `ofReal (a * r) ^ d = ofReal a ^ d * ofReal r ^ d` for `0 ≤ a`.
 * `ENNReal.ofReal_rpow_mul_ofReal_rpow`: `ofReal a ^ p * ofReal b ^ q = ofReal (a ^ p * b ^ q)`
   for nonnegative `a`, `b`, `p`, `q`.
+* `ENNReal.le_ofReal_mul_rpow_mul_rpow_of_toReal_le`: a bound
+  `X.toReal ≤ C A.toReal ^ s B.toReal ^ t` for finite `X`, `A`, `B` and `s, t ≥ 0` gives
+  `X ≤ ofReal C * A ^ s * B ^ t`.
 * `ENNReal.ofReal_rpow_add`: `ofReal (r ^ (a + b)) = ofReal (r ^ a) * ofReal (r ^ b)` for `0 < r`.
 * `ENNReal.ofReal_prod_rpow_mul_mul`:
   `ofReal ((∏ i ∈ s, r ^ a * v i) * G) = ofReal (r ^ (a * #s)) * ofReal ((∏ i ∈ s, v i) * G)` for
@@ -693,6 +696,17 @@ theorem ofReal_rpow_mul_ofReal_rpow {a b p q : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b
     ENNReal.ofReal a ^ p * ENNReal.ofReal b ^ q = ENNReal.ofReal (a ^ p * b ^ q) := by
   rw [ofReal_rpow_of_nonneg ha hp, ofReal_rpow_of_nonneg hb hq,
     ofReal_mul (Real.rpow_nonneg ha p)]
+
+/-- A bound `X.toReal ≤ C A.toReal ^ s B.toReal ^ t` on the real parts of finite elements of
+`ℝ≥0∞`, for `s, t ≥ 0`, gives the bound `X ≤ ofReal C * A ^ s * B ^ t` in `ℝ≥0∞`. -/
+theorem le_ofReal_mul_rpow_mul_rpow_of_toReal_le {X A B : ℝ≥0∞} {C s t : ℝ} (hX : X ≠ ∞)
+    (hA : A ≠ ∞) (hB : B ≠ ∞) (hs : 0 ≤ s) (ht : 0 ≤ t)
+    (h : X.toReal ≤ C * A.toReal ^ s * B.toReal ^ t) :
+    X ≤ ENNReal.ofReal C * A ^ s * B ^ t := by
+  rw [← ofReal_toReal hX, ← ofReal_toReal hA, ← ofReal_toReal hB,
+    ofReal_rpow_of_nonneg toReal_nonneg hs, ofReal_rpow_of_nonneg toReal_nonneg ht,
+    ← ofReal_mul' (by positivity), ← ofReal_mul' (by positivity)]
+  exact ofReal_le_ofReal h
 
 /-- For a positive real base, `ENNReal.ofReal` turns a sum of real exponents into a product of
 powers. -/

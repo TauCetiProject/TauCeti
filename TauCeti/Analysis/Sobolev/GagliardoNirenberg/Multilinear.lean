@@ -253,8 +253,7 @@ theorem exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow {p q : ℝ≥0∞} (hp
         C * ‖B‖ₑ * (∏ l, eLpNorm (w l) ∞ μ) ^ (1 - (i : ℝ) / k) *
           (∑ l, eLpNorm (iteratedFDeriv ℝ k (w l)) p μ *
             ∏ l' ∈ Finset.univ.erase l, eLpNorm (w l') ∞ μ) ^ ((i : ℝ) / k) := by
-  have hq' : q = ((i : ℝ≥0∞) * p⁻¹ / k)⁻¹ := by
-    rw [← inv_inv q, (ENNReal.eq_div_iff (by exact_mod_cast hk) (ENNReal.natCast_ne_top k)).2 hq]
+  have hq' : q = ((i : ℝ≥0∞) * p⁻¹ / k)⁻¹ := ENNReal.eq_inv_natCast_mul_inv_div hk hq
   obtain ⟨C, hC⟩ := exists_multilinearGNBound.{u, v} (μ := μ) hp hk r F
   refine ⟨C, fun B w hw hc ↦ ?_⟩
   -- Pass to the target `ULift G`, in the universe `max u v`.

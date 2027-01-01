@@ -63,6 +63,9 @@ for `a ≤ i` and any `k`, the exponents `(a p⁻¹ / k)⁻¹` and `((i - a) p�
 * `ENNReal.natCast_mul_inv_inv_div`, `ENNReal.inv_natCast_mul_inv_div_eq_coe`: the exponent
   `q = (i p⁻¹ / k)⁻¹` satisfies `k q⁻¹ = i p⁻¹` for `k ≠ 0`, and equals the finite exponent
   `k p / i` for finite `p` and `i ≠ 0`.
+* `ENNReal.eq_inv_natCast_mul_inv_div`, `ENNReal.inv_natCast_mul_inv_div_self`: conversely, for
+  `k ≠ 0` an exponent `q` with `k q⁻¹ = i p⁻¹` is `(i p⁻¹ / k)⁻¹`; in particular
+  `(k p⁻¹ / k)⁻¹ = p`.
 * `ENNReal.one_le_inv_natCast_mul_inv_div`: the exponent `(i p⁻¹ / k)⁻¹` is at least `1` for
   `i ≤ k` and `1 ≤ p`.
 * `ENNReal.one_le_left_of_inv_add_inv_le_one`, `ENNReal.one_le_right_of_inv_add_inv_le_one`:
@@ -114,6 +117,16 @@ namespace ENNReal
 theorem natCast_mul_inv_inv_div {p : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) (i : ℕ) :
     (k : ℝ≥0∞) * (((i : ℝ≥0∞) * p⁻¹ / k)⁻¹)⁻¹ = i * p⁻¹ := by
   rw [inv_inv, ENNReal.mul_div_cancel (by exact_mod_cast hk) (by simp)]
+
+/-- For `k ≠ 0`, an exponent `q` with `k q⁻¹ = i p⁻¹` is the exponent `(i p⁻¹ / k)⁻¹`. -/
+theorem eq_inv_natCast_mul_inv_div {p q : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) {i : ℕ}
+    (hq : (k : ℝ≥0∞) * q⁻¹ = i * p⁻¹) : q = ((i : ℝ≥0∞) * p⁻¹ / k)⁻¹ := by
+  rw [← inv_inv q, (ENNReal.eq_div_iff (by exact_mod_cast hk) (ENNReal.natCast_ne_top k)).2 hq]
+
+/-- For `k ≠ 0`, the exponent `(k p⁻¹ / k)⁻¹` is `p`. -/
+theorem inv_natCast_mul_inv_div_self (p : ℝ≥0∞) {k : ℕ} (hk : k ≠ 0) :
+    ((k : ℝ≥0∞) * p⁻¹ / k)⁻¹ = p :=
+  (eq_inv_natCast_mul_inv_div hk rfl).symm
 
 /-- For finite `p` and `j ≠ 0`, the exponent `(j p⁻¹ / i)⁻¹` is the finite exponent `i p / j`. This
 includes `p = 0` and `i = 0`, where both sides are `0`. -/

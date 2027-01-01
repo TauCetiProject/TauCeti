@@ -29,6 +29,7 @@ import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Sobolev.Dilation
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.OneStep
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
@@ -59,8 +60,8 @@ The `L^{k p / n}` norms `a_n` of the derivatives `D^n u` satisfy `a_n ^ 2 ≤ c 
 `b = k p / (n + 1)`. It holds for all exponents `1 ≤ a, b ≤ ∞`
 (`TauCeti.exists_eLpNorm_fderiv_sq_le`), and both `a` and `b` are at least `p ≥ 1`; in the last
 step, `n = k - 1`, the exponent `b` is `p` itself. Such a sequence is logarithmically
-convex up to a constant, so `a_j ^ k ≤ C a_0 ^ (k - j) a_k ^ j`
-(`TauCeti.pow_le_mul_pow_mul_pow_of_sq_le_mul`), with `a_0 = ‖u‖_∞`.
+convex up to a constant, so `a_j ≤ C a_0 ^ (1 - j / k) a_k ^ (j / k)`
+(`TauCeti.le_mul_rpow_mul_rpow_of_sq_le_mul`), with `a_0 = ‖u‖_∞`.
 
 The product estimate follows from the Leibniz rule in `L^p`
 `ContinuousLinearMap.eLpNorm_iteratedFDeriv_le_of_bilinear`, with the exponents
@@ -346,12 +347,6 @@ private theorem gnExponent_mul_two (k : ℕ) (p : ℝ≥0∞) (m : ℕ) :
   rw [gnExponent, h, ENNReal.mul_inv (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top), mul_comm,
     ← mul_assoc, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul, gnExponent]
 
-/-- The exponent `q` with `k / q = j / p` is the exponent `gnExponent k p j`. -/
-private theorem eq_gnExponent {p q : ℝ≥0∞} {j k : ℕ} (hk : k ≠ 0)
-    (hq : (k : ℝ≥0∞) * q⁻¹ = j * p⁻¹) : q = gnExponent k p j := by
-  rw [gnExponent, ← inv_inv q,
-    (ENNReal.eq_div_iff (by exact_mod_cast hk) (ENNReal.natCast_ne_top k)).2 hq]
-
 /-- The one-step inequality for iterated derivatives: `D^(m + 1) u` in `L^(2 s)` is controlled by
 `D^m u` in `L^a` and `D^(m + 2) u` in `L^b`, for `1 ≤ a, b` and `1 / s = 1 / a + 1 / b`. -/
 private theorem exists_eLpNorm_iteratedFDeriv_succ_sq_le {a b s : ℝ≥0∞} (ha : 1 ≤ a)
@@ -374,14 +369,14 @@ private theorem exists_eLpNorm_iteratedFDeriv_succ_sq_le {a b s : ℝ≥0∞} (h
       (ae_of_all _ fun x ↦ (norm_iteratedFDeriv_iteratedFDeriv u 2 m x).trans (by rw [add_comm]))]
     at h
 
-/-- **The geometric interpolation bound** for the `L^{k p / n}` norms `a n` of the derivatives of
-order `n`: they satisfy `a n ^ 2 ≤ c a (n - 1) a (n + 1)`, hence
-`a j ^ k ≤ c ^ (j (k - j) k / 2) a 0 ^ (k - j) a k ^ j`. -/
-private theorem exists_toReal_eLpNorm_iteratedFDeriv_pow_le {p : ℝ≥0∞} (hp : 1 ≤ p) (k : ℕ) :
-    ∃ c : ℝ, 1 ≤ c ∧ ∀ u : E → F, ContDiff ℝ k u → HasCompactSupport u → ∀ j ≤ k,
-      (eLpNorm (iteratedFDeriv ℝ j u) (gnExponent k p j) μ).toReal ^ k ≤
-        c ^ (j * (k - j) * k / 2) * (eLpNorm u ∞ μ).toReal ^ (k - j) *
-          (eLpNorm (iteratedFDeriv ℝ k u) (gnExponent k p k) μ).toReal ^ j := by
+/-- **The Gagliardo–Nirenberg inequality for the `toReal` values of the norms.** The
+`L^{k p / n}` norms `a n` of the derivatives of order `n` satisfy `a n ^ 2 ≤ c a (n - 1) a (n + 1)`,
+hence `a j ≤ c ^ (j (k - j) / 2) a 0 ^ (1 - j / k) a k ^ (j / k)`. -/
+private theorem exists_toReal_eLpNorm_iteratedFDeriv_le {p : ℝ≥0∞} (hp : 1 ≤ p) (k : ℕ) :
+    ∃ c : ℝ, ∀ u : E → F, ContDiff ℝ k u → HasCompactSupport u → ∀ j ≤ k,
+      (eLpNorm (iteratedFDeriv ℝ j u) (gnExponent k p j) μ).toReal ≤
+        c ^ (((j * (k - j) : ℕ) : ℝ) / 2) * (eLpNorm u ∞ μ).toReal ^ (1 - (j : ℝ) / k) *
+          (eLpNorm (iteratedFDeriv ℝ k u) (gnExponent k p k) μ).toReal ^ ((j : ℝ) / k) := by
   have hstep (m : ℕ) (hm : m + 2 ≤ k) : ∃ C : ℝ≥0, ∀ u : E → F, ContDiff ℝ k u →
       HasCompactSupport u →
       eLpNorm (iteratedFDeriv ℝ (m + 1) u) (gnExponent k p (m + 1)) μ ^ 2 ≤
@@ -396,8 +391,7 @@ private theorem exists_toReal_eLpNorm_iteratedFDeriv_pow_le {p : ℝ≥0∞} (hp
     rw [← gnExponent_mul_two k p m]
     exact hC u hu hc hm
   choose! C hC using hstep
-  refine ⟨1 + ∑ m ∈ Finset.range k, (C m : ℝ), le_add_of_nonneg_right (by positivity),
-    fun u hu hc j hj ↦ ?_⟩
+  refine ⟨1 + ∑ m ∈ Finset.range k, (C m : ℝ), fun u hu hc j hj ↦ ?_⟩
   set a : ℕ → ℝ := fun n ↦ (eLpNorm (iteratedFDeriv ℝ n u) (gnExponent k p n) μ).toReal
   have hfin (n : ℕ) (hn : n ≤ k) : eLpNorm (iteratedFDeriv ℝ n u) (gnExponent k p n) μ ≠ ∞ :=
     (hu.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hn) hc).eLpNorm_ne_top
@@ -414,36 +408,9 @@ private theorem exists_toReal_eLpNorm_iteratedFDeriv_pow_le {p : ℝ≥0∞} (hp
           Finset.single_le_sum (f := fun m ↦ (C m : ℝ)) (fun _ _ ↦ NNReal.coe_nonneg _)
             (Finset.mem_range.2 (by omega))
       _ ≤ _ := le_add_of_nonneg_left zero_le_one
-  have h := pow_le_mul_pow_mul_pow_of_sq_le_mul (a := a) (by positivity)
+  have h := le_mul_rpow_mul_rpow_of_sq_le_mul (a := a) (by positivity)
     ENNReal.toReal_nonneg ENNReal.toReal_nonneg hrec hj
   simpa only [a, gnExponent_zero, eLpNorm_iteratedFDeriv_zero] using h
-
-/-- Passing from a real bound on `toReal` values back to `ℝ≥0∞`. -/
-private theorem le_ofReal_mul_rpow_mul_rpow {X A B : ℝ≥0∞} {C s t : ℝ} (hX : X ≠ ∞)
-    (hA : A ≠ ∞) (hB : B ≠ ∞) (hs : 0 ≤ s) (ht : 0 ≤ t)
-    (h : X.toReal ≤ C * A.toReal ^ s * B.toReal ^ t) :
-    X ≤ ENNReal.ofReal C * A ^ s * B ^ t := by
-  rw [← ENNReal.ofReal_toReal hX, ← ENNReal.ofReal_toReal hA, ← ENNReal.ofReal_toReal hB,
-    ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg hs,
-    ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg ht, ← ENNReal.ofReal_mul'
-      (by positivity), ← ENNReal.ofReal_mul' (by positivity)]
-  exact ENNReal.ofReal_le_ofReal h
-
-/-- The Gagliardo–Nirenberg inequality for the `toReal` values of the norms, with the exponent
-`gnExponent k p j = k p / j` of `D^j u`. -/
-private theorem exists_toReal_eLpNorm_iteratedFDeriv_le {p : ℝ≥0∞} (hp : 1 ≤ p) {j k : ℕ}
-    (hk : k ≠ 0) (hjk : j ≤ k) :
-    ∃ C : ℝ, ∀ u : E → F, ContDiff ℝ k u → HasCompactSupport u →
-      (eLpNorm (iteratedFDeriv ℝ j u) (gnExponent k p j) μ).toReal ≤
-        C * (eLpNorm u ∞ μ).toReal ^ (1 - (j : ℝ) / k) *
-          (eLpNorm (iteratedFDeriv ℝ k u) (gnExponent k p k) μ).toReal ^ ((j : ℝ) / k) := by
-  obtain ⟨c, hc, hlog⟩ := exists_toReal_eLpNorm_iteratedFDeriv_pow_le (μ := μ) (F := F) hp k
-  refine ⟨c ^ (j * (k - j)), fun u hu huc ↦ le_mul_rpow_mul_rpow_of_pow_le hk hjk
-    ENNReal.toReal_nonneg ENNReal.toReal_nonneg (by positivity) ?_⟩
-  refine (hlog u hu huc j hjk).trans ?_
-  rw [← pow_mul]
-  gcongr
-  exact Nat.div_le_self _ _
 
 /-- **The Gagliardo–Nirenberg interpolation inequality** with an `L^∞` endpoint. Let `1 ≤ p ≤ ∞`,
 `0 ≤ j ≤ k` with `k ≠ 0`, and let `q` be given by `1 / q = (j / k) (1 / p)`. There is a constant
@@ -460,12 +427,12 @@ theorem exists_eLpNorm_iteratedFDeriv_le {p q : ℝ≥0∞} (hp : 1 ≤ p) {j k 
         C * eLpNorm u ∞ μ ^ (1 - (j : ℝ) / k) *
           eLpNorm (iteratedFDeriv ℝ k u) p μ ^ ((j : ℝ) / k) := by
   have hkpos : (0 : ℝ) < k := by exact_mod_cast Nat.pos_of_ne_zero hk
-  obtain ⟨C, hGN⟩ := exists_toReal_eLpNorm_iteratedFDeriv_le (μ := μ) (F := F) hp hk hjk
-  refine ⟨C.toNNReal, fun u hu hc ↦ ?_⟩
-  rw [eq_gnExponent hk hq, ENNReal.ofNNReal_toNNReal]
-  rw [← eq_gnExponent (p := p) (q := p) hk rfl] at hGN
-  refine le_ofReal_mul_rpow_mul_rpow ?_ ?_ ?_ (by
-    rw [sub_nonneg, div_le_one hkpos]; exact_mod_cast hjk) (by positivity) (hGN u hu hc)
+  obtain ⟨c, hGN⟩ := exists_toReal_eLpNorm_iteratedFDeriv_le (μ := μ) (F := F) hp k
+  refine ⟨(c ^ (((j * (k - j) : ℕ) : ℝ) / 2)).toNNReal, fun u hu hc ↦ ?_⟩
+  rw [ENNReal.eq_inv_natCast_mul_inv_div hk hq, ENNReal.ofNNReal_toNNReal]
+  rw [gnExponent, ENNReal.inv_natCast_mul_inv_div_self p hk] at hGN
+  refine ENNReal.le_ofReal_mul_rpow_mul_rpow_of_toReal_le ?_ ?_ ?_ (by
+    rw [sub_nonneg, div_le_one hkpos]; exact_mod_cast hjk) (by positivity) (hGN u hu hc j hjk)
   · exact (hu.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hjk) hc).eLpNorm_ne_top
   · exact (hu.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top
   · exact (hu.memLp_iteratedFDeriv_of_hasCompactSupport le_rfl hc).eLpNorm_ne_top
