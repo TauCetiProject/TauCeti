@@ -406,10 +406,12 @@ theorem NonsingularSymmetricForm.IsEven.isMetabolic_neg_trivial
     {X : (-(trivial S S)).NonsingularSymmetricForm} (hX : X.IsEven) : IsMetabolic X := by
   let B : LinearMap.BilinForm S X.carrier :=
     LinearMap.mk₂ S (fun x y ↦ X.form x y) (by simp) (by simp) (by simp) (by simp)
-  have hB : B.IsAlt := isEven_neg_trivial_iff.1 hX
+  have hBX (x y : X.carrier) : B x y = X.form x y := LinearMap.mk₂_apply ..
+  have hB : B.IsAlt := fun x ↦ (hBX x x).trans (isEven_neg_trivial_iff.1 hX x)
   obtain ⟨L, -, hL⟩ := hB.exists_le_isLagrangian (U := ⊥) bot_le
   refine isMetabolic_iff.2 ⟨L, hL.isComplemented, fun x ↦ hL.mem_iff.trans ?_⟩
-  exact forall₂_congr fun y _ ↦ hB.isRefl.eq_iff
+  refine forall₂_congr fun y _ ↦ ?_
+  rw [hB.isRefl.eq_iff, hBX, LinearEquiv.coe_toLinearMap]
 
 namespace EvenSymmetricWittGroup
 

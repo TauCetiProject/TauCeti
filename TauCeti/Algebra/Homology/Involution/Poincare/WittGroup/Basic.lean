@@ -568,6 +568,7 @@ theorem exists_isMetabolic_orthogonalSum (hJ : J.IsInvertible) (P : J.SymmetricP
       projective := inferInstance
       form := .ofBijective β hβb
       formTranspose_form := hβ }
+  -- `LinearEquiv.ofBijective β hβb` and `β` have the same values by definition.
   have hXZ : IsIsometric X Z := isIsometric_iff.2 ⟨g, hg hβ hd hβδ⟩
   have hZA : IsMetabolic (Z.orthogonalSum A) := isMetabolic_iff.2 <|
     exists_isLagrangian_prodForm hQ (.ofBijective β hβb) _ _ s ω h₀ h₁ h₂
