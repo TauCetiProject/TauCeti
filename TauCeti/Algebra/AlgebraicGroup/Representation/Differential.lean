@@ -122,9 +122,7 @@ section LieModule
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable (R H M) in
-/-- The Lie ring module structure on a comodule given by its differentiated representation. Results
-on `LieRingModule.compLieHom` apply to it; for example, the Lie module is faithful exactly when the
-differentiated representation is injective, by `LieModule.isFaithful_compLieHom_moduleEnd_iff`. -/
+/-- The Lie ring module structure on a comodule given by its differentiated representation. -/
 noncomputable abbrev differentialLieRingModule :
     LieRingModule (Derivation R H (Bialgebra.CounitAlgebra R H R)) M :=
   .compLieHom M (differential (R := R) (H := H) (M := M))

@@ -41,14 +41,14 @@ private theorem mem_baseChange_centralizer_finset_iff (t : Finset L) {x : A ⊗[
   rw [mem_baseChange_iff]
   induction t using Finset.induction_on with
   | empty =>
-    have h : (centralizer R (∅ : Set L)).toSubmodule = ⊤ := by ext; simp
-    rw [Finset.coe_empty, h]
+    rw [Finset.coe_empty, centralizer_empty, top_toSubmodule]
     simp
   | insert a t _ ih =>
-    have h : (centralizer R ((insert a t : Finset L) : Set L)).toSubmodule =
-        (LieModule.toEnd R L L a).ker ⊓ (centralizer R (t : Set L)).toSubmodule := by ext; simp
-    rw [h, Submodule.baseChange_inf_of_flat, Submodule.mem_inf, mem_baseChange_ker_toEnd_iff, ih,
-      Finset.forall_mem_insert]
+    have h : (TauCeti.lieAnnihilator R L a).toSubmodule = (LieModule.toEnd R L L a).ker := by
+      ext
+      exact TauCeti.mem_lieAnnihilator_iff_lie_eq_zero R L
+    rw [Finset.coe_insert, centralizer_insert, inf_toSubmodule, h, Submodule.baseChange_inf_of_flat,
+      Submodule.mem_inf, mem_baseChange_ker_toEnd_iff, ih, Finset.forall_mem_insert]
 
 /-- **The extension of a centralizer, elementwise.** Over a flat coefficient algebra, and for a
 subset `s` of `L` whose span is finitely generated, an element of `A ⊗ L` lies in the extension of

@@ -21,7 +21,6 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Lie.AdjointAction.JordanChevalley
 import TauCeti.Algebra.Lie.BaseChange.Toral
-import TauCeti.Algebra.Lie.Faithful
 
 /-!
 # Maximal tori in characteristic zero
@@ -103,7 +102,7 @@ theorem IsMaximalTorus.mem_lieSubalgebra_of_isSemisimple_differential
   have hJ := torusCommHopfAlgProperty_quotient_algebraicHullHopfIdeal (H := .of k H) hS hM <| by
     rintro x (rfl | hx)
     · exact hs
-    · exact isSemisimple_differential_of_mem_lieSubalgebra (G := .of k H) hT hx
+    · exact hT.isSemisimple_differential_of_mem_lieSubalgebra (G := .of k H) hx
   have hSJ : S ⊆ S.algebraicHullHopfIdeal.lieSubalgebra (B := k) :=
     S.subset_lieSubalgebra_algebraicHullHopfIdeal
   have hJI : S.algebraicHullHopfIdeal ≤ I :=
@@ -124,7 +123,7 @@ private theorem IsMaximalTorus.exists_mem_isNilpotent_differential_sub
       IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) (x - s)) := by
   let _ := Comodule.differentialLieRingModule k H M
   have _ := Comodule.differentialLieModule k H M
-  have := (LieModule.isFaithful_compLieHom_moduleEnd_iff _).mpr hM.differential_injective
+  have := hM.isFaithful_differentialLieModule
   have := hM.finite
   obtain ⟨n, s, rfl, hns, h⟩ := x.exists_isNilpotent_isSemisimple_differential
   have hn : IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) (n + s - s)) := by
@@ -161,7 +160,7 @@ theorem IsMaximalTorus.baseChange_of_charZero (hI : IsMaximalTorus k H I) :
   have := hM.finite
   let _ := Comodule.differentialLieRingModule k H M
   have _ := Comodule.differentialLieModule k H M
-  have := (LieModule.isFaithful_compLieHom_moduleEnd_iff _).mpr hM.differential_injective
+  have := hM.isFaithful_differentialLieModule
   let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
   have hcocomm : Coalgebra.IsCocomm K ((K ⊗[k] H) ⧸ J.toIdeal) := hJ.isCocomm K _
   let e := Derivation.tangentBaseChangeScalarLieEquiv k K H
@@ -174,14 +173,14 @@ theorem IsMaximalTorus.baseChange_of_charZero (hI : IsMaximalTorus k H I) :
     I x).mpr <| LieSubalgebra.mem_baseChange_of_isSemisimple_toEnd (V := M) (fun s hs ↦ ?_)
       (fun y hy ↦ ?_) (fun y hy ↦ e.injective ?_) ?_
   · rw [← Comodule.differential_tangentBaseChangeScalarLieEquiv]
-    exact isSemisimple_differential_of_mem_lieSubalgebra hTK (ht hs)
+    exact hTK.isSemisimple_differential_of_mem_lieSubalgebra (ht hs)
   · simpa only [Comodule.toEnd_eq_differential] using
       hI.exists_mem_isNilpotent_differential_sub hM hy
   · exact (LieEquiv.map_lie e _ x).trans <|
       (lie_eq_zero_of_mem_lieSubalgebra (lieSubalgebra_antitone hJI (ht hy)) hd).trans
         (map_zero e).symm
   · rw [← Comodule.differential_tangentBaseChangeScalarLieEquiv]
-    exact isSemisimple_differential_of_mem_lieSubalgebra hJ hd
+    exact hJ.isSemisimple_differential_of_mem_lieSubalgebra hd
 
 variable (k H) in
 /-- **Existence of geometrically maximal tori in characteristic zero.** An affine group of finite

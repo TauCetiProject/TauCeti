@@ -8,10 +8,8 @@ module
 public import Mathlib.Algebra.Lie.AdjointAction.JordanChevalley
 public import Mathlib.Algebra.Central.End
 public import Mathlib.Algebra.Lie.Nilpotent
-import Mathlib.Algebra.Lie.Engel
 import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.Basic
-import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.JordanChevalley.Additive
 
@@ -47,9 +45,6 @@ Let `V` be a faithful representation of a Lie algebra `L`.
 * Over a perfect field, if `x = n + s` in `L`, where `n` acts nilpotently and `s` semisimply on `V`,
   and `n` and `s` commute, then `s` commutes with everything that `x` commutes with. Here `V` can
   have any dimension.
-* Over any commutative ring, let `c` be a Lie subalgebra that is a Noetherian module. If every
-  element of `c` is the sum of an element that acts nilpotently on `V` and one that commutes with
-  `c`, then `c` is nilpotent, by Engel's theorem.
 * Over a perfect field, an element of a nilpotent Lie subalgebra `c` that acts semisimply on `V`
   commutes with `c`, because an endomorphism killed by a power of `ad s` commutes with `s` if `s` is
   semisimple. Here, too, `V` can have any dimension.
@@ -61,8 +56,6 @@ Let `V` be a faithful representation of a Lie algebra `L`.
   nilpotent endomorphism.
 * `LieModule.lie_eq_zero_of_isNilpotent_toEnd_sub`: over a perfect field, the semisimple part of an
   element commutes with everything the element commutes with.
-* `LieSubalgebra.isNilpotent_of_forall_exists_isNilpotent_toEnd_sub`: a criterion for a Noetherian
-  Lie subalgebra to be nilpotent.
 * `LieSubalgebra.lie_eq_zero_of_isSemisimple_toEnd`: over a perfect field, an element of a nilpotent
   Lie subalgebra that acts semisimply on a faithful representation is central in the subalgebra.
 * `Module.End.IsSemisimple.commute_of_ad_pow_apply_eq_zero`: over a perfect field, an endomorphism
@@ -158,29 +151,6 @@ theorem Module.End.IsSemisimple.commute_of_ad_pow_apply_eq_zero {K V : Type*} [F
     exact key rfl (commute_iff_lie_eq.mpr (ih h))
 
 namespace LieSubalgebra
-
-variable {R L : Type*} (V : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup V]
-  [Module R V] [LieRingModule L V] [LieModule R L V] [IsFaithful R L V]
-
-/-- **A nilpotency criterion for a Lie subalgebra.** Let `c` be a Lie subalgebra that is a
-Noetherian module over the base ring, for example a finite-dimensional one over a field. Then `c` is
-nilpotent if each of its elements is the sum of an element that commutes with `c` and an element
-that acts nilpotently in a faithful representation `V`. The two summands need not lie in `c`. -/
-theorem isNilpotent_of_forall_exists_isNilpotent_toEnd_sub {c : LieSubalgebra R L}
-    [IsNoetherian R c]
-    (h : ∀ a ∈ c, ∃ s, (∀ b ∈ c, ⁅s, b⁆ = 0) ∧ IsNilpotent (toEnd R L V (a - s))) :
-    LieRing.IsNilpotent c := by
-  refine (LieAlgebra.isNilpotent_iff_forall (R := R)).mpr fun a ↦ ?_
-  obtain ⟨s, hs, hn⟩ := h a a.property
-  -- On `c`, the adjoint action of `a` is that of the nilpotent `a - s`.
-  have hcomp : (toEnd R c V : c →ₗ[R] End R V) ∘ₗ LieAlgebra.ad R c a =
-      LieAlgebra.ad R (End R V) (toEnd R L V (a - s)) ∘ₗ (toEnd R c V : c →ₗ[R] End R V) := by
-    ext1 b
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LieAlgebra.ad_apply, LieAlgebra.ad_apply,
-      LieHom.coe_toLinearMap, LieHom.map_lie, toEnd_eq, toEnd_eq, ← LieHom.map_lie,
-      ← LieHom.map_lie, sub_lie, hs b b.property, sub_zero]
-  exact End.isNilpotent_of_comp_eq_comp IsFaithful.injective_toEnd hcomp
-    (LieAlgebra.ad_nilpotent_of_nilpotent (R := R) hn)
 
 /-- **A semisimple element of a nilpotent Lie subalgebra is central in it.** Semisimplicity is
 tested in a faithful representation `V`, of any dimension, over a perfect field. -/

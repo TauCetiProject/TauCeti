@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Normalizer
+public import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Centralizers in Lie algebras
 
 The centralizer of a subset `s` of a Lie algebra `L` consists of the elements of `L` that commute
-with every element of `s`. It is a Lie subalgebra of `L`, by the Leibniz rule. The centralizer of a
+with every element of `s`. It is a Lie subalgebra of `L`, by the Leibniz rule. For a single element
+`y` it is `TauCeti.lieAnnihilator R L y`, the annihilator of `y` for the adjoint action. The centralizer of a
 Lie subalgebra `H` is contained in the normalizer of `H`, and its underlying submodule is the space
 of invariants of `H` in `L`. Extension of scalars of centralizers is studied in
 `TauCeti.Algebra.Lie.BaseChange.Centralizer`.
@@ -26,6 +28,10 @@ For an ideal of `L` the centralizer is again an ideal, namely the kernel of the 
 ## Main results
 
 * `LieSubalgebra.mem_centralizer_iff`: membership in the centralizer.
+* `LieSubalgebra.centralizer_singleton`, `LieSubalgebra.centralizer_insert`,
+  `LieSubalgebra.centralizer_union`: the centralizer of `{y}` is the annihilator of `y`, and a union
+  has the intersection of the centralizers as its centralizer.
+* `LieSubalgebra.centralizer_univ`: the centralizer of `L` is the centre.
 * `LieSubalgebra.subset_centralizer_comm`: `s` centralizes `t` exactly when `t` centralizes `s`.
 * `LieSubalgebra.centralizer_antitone`, `LieSubalgebra.centralizer_le_normalizer`: the centralizer
   reverses inclusions, and that of a Lie subalgebra is contained in the normalizer.
@@ -53,6 +59,41 @@ variable {R}
 @[simp]
 theorem mem_centralizer_iff {s : Set L} {x : L} : x ∈ centralizer R s ↔ ∀ y ∈ s, ⁅y, x⁆ = 0 :=
   Iff.rfl
+
+variable (R) in
+/-- Every element centralizes the empty set. -/
+@[simp]
+theorem centralizer_empty : centralizer R (∅ : Set L) = ⊤ := by
+  ext
+  simp
+
+variable (R) in
+/-- The centralizer of a single element is its annihilator for the adjoint action. -/
+@[simp]
+theorem centralizer_singleton (y : L) : centralizer R {y} = TauCeti.lieAnnihilator R L y := by
+  ext x
+  rw [mem_centralizer_iff, Set.forall_mem_singleton, TauCeti.mem_lieAnnihilator_iff_lie_eq_zero]
+
+variable (R) in
+/-- The centralizer of a union is the intersection of the centralizers. -/
+theorem centralizer_union (s t : Set L) :
+    centralizer R (s ∪ t) = centralizer R s ⊓ centralizer R t := by
+  ext x
+  simp only [mem_centralizer_iff, LieSubalgebra.mem_inf, Set.forall_mem_union]
+
+variable (R) in
+/-- Adding an element `y` to a set intersects the centralizer with the annihilator of `y`. -/
+theorem centralizer_insert (y : L) (s : Set L) :
+    centralizer R (insert y s) = TauCeti.lieAnnihilator R L y ⊓ centralizer R s := by
+  rw [Set.insert_eq, centralizer_union, centralizer_singleton]
+
+variable (R L) in
+/-- The centralizer of the whole Lie algebra is its centre. -/
+@[simp]
+theorem centralizer_univ :
+    centralizer R (Set.univ : Set L) = (LieAlgebra.center R L).toLieSubalgebra := by
+  ext x
+  simp [LieModule.mem_maxTrivSubmodule]
 
 /-- Two subsets centralize each other as soon as one of them centralizes the other. -/
 theorem subset_centralizer_comm {s t : Set L} :

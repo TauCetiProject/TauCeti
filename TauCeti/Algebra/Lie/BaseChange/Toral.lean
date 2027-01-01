@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
 import TauCeti.Algebra.Lie.AdjointAction.JordanChevalley
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Centralizer
+import TauCeti.Algebra.Lie.Engel
 import TauCeti.LinearAlgebra.Semisimple
 
 /-!

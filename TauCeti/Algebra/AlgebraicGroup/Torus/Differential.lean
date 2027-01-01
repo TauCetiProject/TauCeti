@@ -96,15 +96,15 @@ theorem torusCommHopfAlgProperty.isSemisimple_differential
 
 /-- **The Lie algebra of a torus subgroup acts semisimply** on every rational representation of the
 ambient affine group, over any field. -/
-theorem HopfIdeal.isSemisimple_differential_of_mem_lieSubalgebra
+theorem torusCommHopfAlgProperty.isSemisimple_differential_of_mem_lieSubalgebra
     {G : FiniteTypeCommHopfAlgCat.{u, u} k} {W : Type w} [AddCommGroup W] [Module k W]
     [Comodule k G W] {I : HopfIdeal k G}
     (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G I))
     {d : Derivation k G (Bialgebra.CounitAlgebra k G k)} (hd : d ∈ I.lieSubalgebra (B := k)) :
     (Comodule.differential (R := k) (H := G) (M := W) d).IsSemisimple := by
-  rw [lieSubalgebra_eq_range, LieHom.mem_range] at hd
+  rw [HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range] at hd
   obtain ⟨e, rfl⟩ := hd
-  rw [quotientLieHom_apply]
+  rw [HopfIdeal.quotientLieHom_apply]
   exact hI.isSemisimple_differential W _ e
 
 end TauCeti
