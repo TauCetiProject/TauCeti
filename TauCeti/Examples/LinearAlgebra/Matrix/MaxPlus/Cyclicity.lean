@@ -351,6 +351,7 @@ theorem mpPow_diagTwo (a b : ℝ) (k : ℕ) : mpPow (diagTwo a b) k = diagTwo (k
 
 /-- The pattern of finite entries of `diagTwo a b` is the identity matrix, even if `a` or `b` is
 `0`. -/
+@[simp]
 theorem mpPattern_diagTwo (a b : ℝ) : (diagTwo a b).mpPattern = 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [diagTwo_def]
