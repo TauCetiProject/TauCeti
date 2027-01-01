@@ -375,9 +375,10 @@ deformation operator `T` and by the complex orientation of the Dirac operator `D
 the determinant line of `ℒ_0 = T ⊕ D_A⁺`, and the orientation is transported along `c ↦ ℒ_{c ψ}`.
 Since `dim ker T = b₁` and `dim coker T = b₀ + b₂⁺`
 (`TauCeti.SpinCStructure.finrank_ker_sobolevAbelianDeformationL`,
-`TauCeti.SpinCStructure.finrank_quotient_range_sobolevAbelianDeformationL`), the element `x` plays
-the role of a homology orientation of `X`; no identification of `det T` with the determinant line
-of de Rham cohomology is made here. -/
+`TauCeti.SpinCStructure.finrank_quotient_range_sobolevAbelianDeformationL`), the element `x` is a
+homology orientation of `X`, through the identification of `det T` with
+`det H¹(X) ⊗ (det (H⁰(X) × H⁺))^*`
+(`TauCeti.SpinCStructure.sobolevAbelianDeformationDeRhamDetLineEquiv`). -/
 def gaugeFixedLinearizationOrientation (ψ : Γ(W⁺)) (h : t + (1 : ℕ) = r)
     {x : (s.sobolevAbelianDeformationL hs P₁ P₃ h.le).detLine} (hx : x ≠ 0) :
     Module.Ray ℝ (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h.le).detLine :=
