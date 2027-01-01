@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 
+import TauCeti.RingTheory.MvPowerSeries.Substitution
+
 /-!
 # Substitution of square-zero perturbations
 
@@ -119,26 +121,19 @@ theorem map_pderiv_eq_zero {f : MvPowerSeries σ R} (hf : f.map (Ideal.Quotient.
   rw [← pderiv_map, hf, map_zero]
 
 /-- **A series with coefficients in `I` only sees substitutions modulo `J` when `I * J = ⊥`.** If
-`f` has coefficients in `I` and `a`, `b` are congruent modulo `J`, then `f(a) = f(b)`. -/
+`f` has coefficients in `I` and `a`, `b` are congruent modulo `J`, then `f(a) = f(b)`. This is
+`MvPowerSeries.subst_eq_subst_of_coeff_mem` phrased with reductions modulo ideals. -/
 theorem subst_eq_subst_of_map_eq_zero (hIJ : I * J = ⊥) {a b : σ → MvPowerSeries τ R}
     (ha : HasSubst a) (hb : HasSubst b) {f : MvPowerSeries σ R}
     (hf : f.map (Ideal.Quotient.mk I) = 0)
     (hab : ∀ s, (a s).map (Ideal.Quotient.mk J) = (b s).map (Ideal.Quotient.mk J)) :
-    subst a f = subst b f := by
-  classical
-  ext e
-  rw [coeff_subst ha, coeff_subst hb]
-  refine finsum_congr fun d ↦ ?_
-  -- the monomials `aᵈ` and `bᵈ` are congruent modulo `J`, and `coeff d f ∈ I`
-  have hd : ((d.prod fun s e ↦ a s ^ e) - d.prod fun s e ↦ b s ^ e).map (Ideal.Quotient.mk J) =
-      0 := by
-    simp [Finsupp.prod, map_prod, hab]
-  have hJ : coeff e (d.prod fun s e ↦ a s ^ e) - coeff e (d.prod fun s e ↦ b s ^ e) ∈ J := by
-    rw [← map_sub, ← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, hd, map_zero]
-  have hI : coeff d f ∈ I := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, hf, map_zero]
-  have := Ideal.mul_mem_mul hI hJ
-  rw [hIJ, Ideal.mem_bot, mul_sub, sub_eq_zero] at this
-  simpa only [smul_eq_mul] using this
+    subst a f = subst b f :=
+  subst_eq_subst_of_coeff_mem ha hb (J := J)
+    (fun s e ↦ by
+      rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, map_sub, hab, sub_self, map_zero])
+    fun d x hx ↦ by
+      have := Ideal.mul_mem_mul
+        (by rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, hf, map_zero] : coeff d f ∈ I) hx
+      rwa [hIJ, Ideal.mem_bot] at this
 
 end MvPowerSeries

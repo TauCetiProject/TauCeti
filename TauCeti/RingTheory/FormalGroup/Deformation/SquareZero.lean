@@ -310,18 +310,9 @@ private theorem map_eq_map_of_formalGroupHom (f : TauCeti.FormalGroupHom G H)
     (hf : PowerSeries.map (Ideal.Quotient.mk I) (f.toPowerSeries - PowerSeries.X) = 0) :
     G.map (Ideal.Quotient.mk I) = H.map (Ideal.Quotient.mk I) := by
   rw [map_sub, PowerSeries.map_X, sub_eq_zero] at hf
-  have := congrArg (MvPowerSeries.map (Ideal.Quotient.mk I)) f.hom
-  rw [PowerSeries.map_subst (PowerSeries.HasSubst.of_constantCoeff_zero G.zero_constantCoeff),
-    MvPowerSeries.map_subst (HasSubst.toMvPowerSeries f.zero_constantCoeff), hf,
-    PowerSeries.subst_X (PowerSeries.HasSubst.of_constantCoeff_zero (by
-      rw [constantCoeff_map, G.zero_constantCoeff, map_zero]))] at this
-  have hX : (fun i ↦ (f.toPowerSeries.toMvPowerSeries i).map (Ideal.Quotient.mk I)) =
-      (X : Fin 2 → MvPowerSeries (Fin 2) (A ⧸ I)) := by
-    funext i
-    rw [PowerSeries.toMvPowerSeries_eq_subst, PowerSeries.map_subst (PowerSeries.HasSubst.X i),
-      hf, map_X, PowerSeries.subst_X (PowerSeries.HasSubst.X i)]
-  rw [hX, subst_self] at this
-  exact FormalGroup.ext (by simpa using this)
+  have h := (f.map (Ideal.Quotient.mk I)).homDefect_toPowerSeries
+  rw [TauCeti.FormalGroupHom.map_toPowerSeries, hf, FormalGroup.homDefect_X, sub_eq_zero] at h
+  exact FormalGroup.ext (by simpa using h)
 
 /-- **Isomorphisms congruent to the identity change the cocycle by a coboundary** (Lubin–Tate).
 Let `G` be commutative and `I ^ 2 = ⊥`. If `f = X + g` is a homomorphism from `G` to `H` with `g`
