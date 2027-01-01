@@ -42,6 +42,8 @@ compares the homology sequences of these short exact sequences.
 ## Main definitions and results
 
 * `HomologicalComplex₂.verticalHomology`: the complex of vertical homology objects.
+* `HomologicalComplex₂.flipXIso`: the row `q` of a bicomplex as the evaluation in degree `q` of its
+  columns.
 * `HomologicalComplex₂.mono_ιTotal`: the inclusion of a summand into a total complex is a
   monomorphism.
 * `HomologicalComplex₂.ιTotal_total_d_of_rel`: the differential of a total complex on a summand,
@@ -49,7 +51,8 @@ compares the homology sequences of these short exact sequences.
   complexes indexed by `ℤ`.
 * `HomologicalComplex₂.total.hom_ext_of_isZero`: morphisms out of a total complex are determined on
   the summands in a family of columns outside which the bicomplex vanishes.
-* `HomologicalComplex₂.hasTotal_down_nat`: first-quadrant bicomplexes have total complexes.
+* `HomologicalComplex₂.hasTotal_of_hasFiniteCoproducts`: bicomplexes with finitely many
+  bidegrees of each total degree, such as first-quadrant bicomplexes, have total complexes.
 * `HomologicalComplex₂.totalAugmentation`: the chain map from the total complex induced by an
   augmentation of the column `0`.
 * `HomologicalComplex₂.total_map_totalAugmentation`: naturality of the augmentation under maps
@@ -67,7 +70,8 @@ compares the homology sequences of these short exact sequences.
   `HomologicalComplex₂.rowsSuccMap` of the bicomplexes of rows `≥ 1`.
 * `HomologicalComplex₂.columnZeroι`: the inclusion of the column `0` into the total complex;
   followed by the augmentation induced by `ε` it is `ε`
-  (`HomologicalComplex₂.columnZeroι_totalAugmentation`).
+  (`HomologicalComplex₂.columnZeroι_totalAugmentation`). It is the inclusion of the row `0` of the
+  flipped bicomplex (`HomologicalComplex₂.flipXIso_inv_rowZeroι_totalFlipIso_hom`).
 * `HomologicalComplex₂.ιTotal_total_d_succ_succ`: the differential of the total complex on a
   summand of positive bidegree.
 * `HomologicalComplex₂.total_map_flip_totalFlipIso_hom`,
@@ -122,6 +126,58 @@ lemma verticalHomology_d {C : Type*} [Category* C] [Limits.HasZeroMorphisms C]
     (K : HomologicalComplex₂ C c₁ c₂) (q : ι₂) (i j : ι₁) :
     (K.verticalHomology q).d i j = HomologicalComplex.homologyMap (K.d i j) q := rfl
 
+/-! ### The rows of a bicomplex
+
+The row `q` of `K` is the term `K.flip.X q` of the flipped bicomplex. It is also the complex
+obtained by applying the evaluation functor in degree `q` to the columns of `K`, and in this form
+it is compatible with functorial constructions. -/
+
+section Rows
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] {I₁ I₂ : Type*}
+  {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂} (K L : HomologicalComplex₂ C c₁ c₂)
+
+/-- The complex of the terms of degree `q` of the columns of `K` is the row `q` of `K`.
+Applied to `K.flip`, it identifies the rows of `K.flip` with the columns `K.flip.flip.X p`, that is
+`K.X p`, of `K`. -/
+def flipXIso (q : I₂) :
+    ((HomologicalComplex.eval C c₂ q).mapHomologicalComplex c₁).obj K ≅ K.flip.X q :=
+  Iso.refl _
+
+/-- The components of `flipXIso` are identities. -/
+@[simp]
+lemma flipXIso_hom_f (q : I₂) (p : I₁) : (K.flipXIso q).hom.f p = 𝟙 ((K.X p).X q) := (rfl)
+
+/-- The components of the inverse of `flipXIso` are identities. -/
+@[simp]
+lemma flipXIso_inv_f (q : I₂) (p : I₁) : (K.flipXIso q).inv.f p = 𝟙 ((K.X p).X q) := (rfl)
+
+/-- The differential between the rows of `K` is the vertical differential of its columns. -/
+@[reassoc]
+lemma flipXIso_hom_comp_flip_d (q q' : I₂) :
+    (K.flipXIso q).hom ≫ K.flip.d q q' =
+      (NatTrans.mapHomologicalComplex (HomologicalComplex.dNatTrans C c₂ q q') c₁).app K ≫
+        (K.flipXIso q').hom := by
+  ext p
+  simp
+
+/-- Under the identifications `flipXIso`, the components of the differential between the rows of `K`
+are the vertical differentials of its columns. -/
+lemma flipXIso_hom_d_flipXIso_inv_f (q q' : I₂) (p : I₁) :
+    ((K.flipXIso q).hom ≫ K.flip.d q q' ≫ (K.flipXIso q').inv).f p = (K.X p).d q q' := by
+  rw [flipXIso_hom_comp_flip_d_assoc, Iso.hom_inv_id, Category.comp_id]
+  simp
+
+variable {K L} in
+/-- `flipXIso` is natural in the bicomplex. -/
+@[reassoc]
+lemma flipXIso_hom_naturality (φ : K ⟶ L) (q : I₂) :
+    (K.flipXIso q).hom ≫ ((flipFunctor C c₁ c₂).map φ).f q =
+      ((HomologicalComplex.eval C c₂ q).mapHomologicalComplex c₁).map φ ≫ (L.flipXIso q).hom := by
+  ext p
+  simp
+
+end Rows
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
@@ -179,14 +235,15 @@ lemma ιTotal_total_d_down (K : HomologicalComplex₂ C (ComplexShape.down ℤ) 
     (by simp; omega)]
   simp
 
-/-- A first-quadrant bicomplex has a total complex as soon as finite coproducts exist. -/
-instance hasTotal_down_nat [HasFiniteCoproducts C]
-    (K : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ)) :
-    K.HasTotal (ComplexShape.down ℕ) := fun n ↦
-  have : Finite (ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ)
-      (ComplexShape.down ℕ) ⁻¹' {n}) :=
-    inferInstanceAs (Finite ((fun i : ℕ × ℕ ↦ i.1 + i.2) ⁻¹' {n}))
-  inferInstance
+/-- A bicomplex with finitely many bidegrees of each total degree has a total complex in a category
+with finite coproducts. This applies to bicomplexes indexed by a monoid with finite antidiagonals
+(`ComplexShape.finite_π_preimage_singleton`), such as first-quadrant bicomplexes, with homological
+or cohomological differentials. -/
+instance hasTotal_of_hasFiniteCoproducts [HasFiniteCoproducts C] {I₁ I₂ I₁₂ : Type*}
+    {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂} (K : HomologicalComplex₂ C c₁ c₂)
+    (c₁₂ : ComplexShape I₁₂) [TotalComplexShape c₁ c₂ c₁₂]
+    [∀ n, Finite (ComplexShape.π c₁ c₂ c₁₂ ⁻¹' {n})] : K.HasTotal c₁₂ :=
+  fun _ ↦ inferInstance
 
 variable (K : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ))
   [K.HasTotal (ComplexShape.down ℕ)] {E : ChainComplex C ℕ} (ε : K.X 0 ⟶ E) (hε : K.d 1 0 ≫ ε = 0)
@@ -502,6 +559,17 @@ noncomputable def rowZeroι :
 lemma rowZeroι_f (n : ℕ) :
     (rowZeroι K).f n = K.ιTotal (ComplexShape.down ℕ) n 0 n (by simp) :=
   (rfl)
+
+/-- The inclusion `HomologicalComplex₂.columnZeroι` of the column `0` into the total complex is the
+inclusion of the row `0` of `K.flip`, under the identification `HomologicalComplex₂.flipXIso` of
+that row with the column and the comparison `HomologicalComplex₂.totalFlipIso` of the total
+complexes of `K.flip` and `K`. -/
+@[reassoc]
+lemma flipXIso_inv_rowZeroι_totalFlipIso_hom :
+    (K.flip.flipXIso 0).inv ≫ K.flip.rowZeroι ≫ (K.totalFlipIso (ComplexShape.down ℕ)).hom =
+      K.columnZeroι := by
+  ext n
+  simp [ιTotal_totalFlipIso_f_hom]
 
 /-- The projection of the total complex in degree `n + 1` onto the total complex of `rowsSucc K`
 in degree `n`, killing row `0`. -/

@@ -77,8 +77,6 @@ on a finite poset. No splitting of the interval sequences is required. -/
 theorem map_intervalDiagramTotalFunctor {D : ShortComplex (IntervalDiagram S (ChainComplex C ℕ))}
     (hD : D.ShortExact) : (D.map (totalFunctor S C)).ShortExact := by
   have h := hD.map_flagComplexFunctor
-  have (n : ℕ) : Finite (ComplexShape.π (.down ℕ) (.down ℕ) (.down ℕ) ⁻¹' {n}) :=
-    inferInstanceAs (Finite ((fun i : ℕ × ℕ ↦ i.1 + i.2) ⁻¹' {n}))
   refine ShortComplex.shortExact_of_iso ?_
     (HomologicalComplex₂.totalShortComplex_shortExact_of_hasExactColimitsOfShape
       (.down ℕ) (D.map (flagComplexFunctor S (ChainComplex C ℕ))) fun p q ↦ ?_)
