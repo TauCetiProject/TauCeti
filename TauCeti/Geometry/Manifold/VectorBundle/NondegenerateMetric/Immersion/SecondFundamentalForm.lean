@@ -42,6 +42,11 @@ differentiable at `x` and normal near `x`, the Weingarten equation
 on `ν x`, and it is self-adjoint for the induced form when `∇` is the Levi-Civita connection. Over
 an indefinite induced metric it need not be diagonalizable.
 
+The *scalar second fundamental form* of a field `ν` along `f` is the bilinear form
+`k (v, w) = g (∇_v ν, df w)` on `T_x M`. It is defined for every map. For a normal field `ν` and the
+Levi-Civita connection it is symmetric, even if the induced form is degenerate, as for a null
+hypersurface.
+
 For the metric of a Riemannian bundle the corresponding form is
 `TauCeti.immersionSecondFundamentalFormAt`.
 
@@ -53,6 +58,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `shapeOperator`: minus its tangential part.
 * `secondFundamentalForm`: the second fundamental form, zero where the map is not `C²` or the
   induced form is not strong.
+* `scalarSecondFundamentalForm`: the form `k` of a field along a map.
 
 ## Main results
 
@@ -64,8 +70,12 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   self-adjointness of the shape operator.
 * `eq_shapeOperator_iff`, `shapeOperator_eq_of_apply_eq`: the Weingarten equation determines the
   shape operator, which depends only on the value of the normal field at the point.
+* `scalarSecondFundamentalForm_add`, `scalarSecondFundamentalForm_smul`,
+  `scalarSecondFundamentalForm_comm`: dependence of `k` on the field, and its symmetry.
 * `contMDiffAt_secondFundamentalForm_apply`, `mdifferentiableAt_secondFundamentalForm_apply`:
   regularity.
+* `mdifferentiableAt_normalConnection_apply`, `mdifferentiableAt_shapeOperator_apply`:
+  differentiability of `∇^⊥_X ν` and `S_ν X` for a differentiable vector field `X`.
 
 ## References
 
@@ -418,6 +428,75 @@ end Weingarten
 
 end SecondFundamentalForm
 
+/-! ### The scalar second fundamental form -/
+
+section Scalar
+
+variable (ν : Π y : M, TangentSpace J (f y))
+
+variable (I g cov f) in
+/-- The **scalar second fundamental form** `k (v, w) = g (∇_v ν, df w)` of a map `f` at `x` with
+respect to a field `ν` along `f`, for which one takes a unit normal of a hypersurface. -/
+def scalarSecondFundamentalForm (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
+  (ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp ((g (f x)).comp (cov.alongMap I f ν x))
+
+variable (I g cov f) in
+@[simp]
+theorem scalarSecondFundamentalForm_apply (x : M) (v w : TangentSpace I x) :
+    g.scalarSecondFundamentalForm I cov f ν x v w =
+      g (f x) (cov.alongMap I f ν x v) (mfderiv I J f x w) := (rfl)
+
+variable (I g cov f) in
+/-- The opposite normal field has the opposite scalar second fundamental form. -/
+@[simp]
+theorem scalarSecondFundamentalForm_neg (x : M) :
+    g.scalarSecondFundamentalForm I cov f (-ν) x = -g.scalarSecondFundamentalForm I cov f ν x := by
+  ext v w
+  simp only [scalarSecondFundamentalForm_apply, alongMap_neg, neg_apply, map_neg]
+
+variable {ν}
+
+/-- The scalar second fundamental form is additive in differentiable fields along `f`. -/
+theorem scalarSecondFundamentalForm_add {ν' : Π y : M, TangentSpace J (f y)}
+    (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    (hν' : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν' y)) x) :
+    g.scalarSecondFundamentalForm I cov f (ν + ν') x =
+      g.scalarSecondFundamentalForm I cov f ν x + g.scalarSecondFundamentalForm I cov f ν' x := by
+  have hb := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
+  ext v w
+  simp only [scalarSecondFundamentalForm_apply,
+    cov.alongMap_add f _ _ (mdifferentiableAt_sectionCoord f ν hν hb)
+      (mdifferentiableAt_sectionCoord f ν' hν' hb), add_apply, map_add]
+
+/-- The scalar second fundamental form is linear over functions in fields `ν` along `f` that are
+normal at `x`: the form of `φ ν` is `φ k`. -/
+theorem scalarSecondFundamentalForm_smul {φ : M → ℝ} (hφ : MDifferentiableAt I 𝓘(ℝ, ℝ) φ x)
+    (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    (hνx : ν x ∈ g.orthogonalNormalSpace I f x) :
+    g.scalarSecondFundamentalForm I cov f (φ • ν) x =
+      φ x • g.scalarSecondFundamentalForm I cov f ν x := by
+  have hb := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
+  ext v w
+  simp only [scalarSecondFundamentalForm_apply,
+    cov.alongMap_smul f ν φ hφ (mdifferentiableAt_sectionCoord f ν hν hb), add_apply, smul_apply,
+    ContinuousLinearMap.smulRight_apply, map_add, map_smul,
+    mem_orthogonalNormalSpace_iff.1 hνx w, smul_zero, add_zero]
+
+/-- The scalar second fundamental form of a normal field is symmetric, for a Levi-Civita connection.
+The induced form may be degenerate. -/
+theorem scalarSecondFundamentalForm_comm [CompleteSpace E] [IsManifold I 2 M]
+    (hcov : g.IsLeviCivitaConnection cov) (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x)
+    (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y) (v w : TangentSpace I x) :
+    g.scalarSecondFundamentalForm I cov f ν x v w =
+      g.scalarSecondFundamentalForm I cov f ν x w v :=
+  hcov.apply_alongMap_mfderiv_comm hk hf
+    (mdifferentiableAt_sectionCoord f ν hν
+      (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)))
+    (hνn.mono fun _ ↦ mem_orthogonalNormalSpace_iff.1) v w
+
+end Scalar
+
 /-! ### Regularity -/
 
 section Regularity
@@ -475,6 +554,39 @@ theorem contMDiffAt_secondFundamentalForm_apply [IsManifold I 2 M] (hnk : n ≤ 
   rw [secondFundamentalForm_apply hfy hxy hYy, normalConnection_apply]
 
 end Regularity
+
+section Differentiability
+
+variable [T2Space N] [IsManifold I 1 M] {n : ℕ∞ω} [ENat.LEInfty n]
+  [ContMDiffCovariantDerivative cov n]
+
+/-- The field `∇^⊥_X ν` along `f` is differentiable at `x` for a field `ν` along `f` which is `C²`
+at `x` and a vector field `X` which is differentiable at `x`, if the induced form is strong there,
+for a metric of class at least `C¹` and a covariant derivative of class `C^n`, `1 ≤ n`. -/
+theorem mdifferentiableAt_normalConnection_apply (hn : 1 ≤ n) (hk : k ≠ 0)
+    (hx : (g.inducedFormL I f x).IsInvertible) {ν : Π y : M, TangentSpace J (f y)}
+    (hν : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    {X : Π y : M, TangentSpace I y} (hX : MDiffAt (T% X) x) :
+    MDifferentiableAt I J.tangent
+      (fun y ↦ TotalSpace.mk' F (f y) (g.normalConnection I cov f ν y (X y))) x := by
+  have hf : ContMDiffAt I J 2 f x := (contMDiffAt_proj (TangentSpace J)).comp x hν
+  simpa only [normalConnection_apply] using
+    mdifferentiableAt_normalPart_apply hk hf hx (cov.mdifferentiableAt_alongMap_apply hn hν hX)
+
+/-- The vector field `S_ν X` is differentiable at `x` for a field `ν` along `f` which is `C²` at `x`
+and a vector field `X` which is differentiable at `x`, if the induced form is strong there, for a
+metric of class at least `C¹` and a covariant derivative of class `C^n`, `1 ≤ n`. -/
+theorem mdifferentiableAt_shapeOperator_apply (hn : 1 ≤ n) (hk : k ≠ 0)
+    (hx : (g.inducedFormL I f x).IsInvertible) {ν : Π y : M, TangentSpace J (f y)}
+    (hν : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    {X : Π y : M, TangentSpace I y} (hX : MDiffAt (T% X) x) :
+    MDiffAt (T% fun y ↦ g.shapeOperator I cov f ν y (X y)) x := by
+  have hf : ContMDiffAt I J 2 f x := (contMDiffAt_proj (TangentSpace J)).comp x hν
+  simpa only [shapeOperator_apply, Pi.neg_apply] using mdifferentiableAt_neg_section
+    (mdifferentiableAt_tangentialPart_apply hk hf hx
+      (cov.mdifferentiableAt_alongMap_apply hn hν hX))
+
+end Differentiability
 
 /-- The field `B (X, Y)` along a map which is `C³` at `x` is differentiable at `x` if the induced
 form is strong there, for a metric and a covariant derivative of class `C¹` and vector fields `X` of

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Sectional
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.Hypersurface
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Flat
@@ -105,16 +105,13 @@ theorem mem_orthogonalNormalSpace_of_eventually_apply_self_eq
     (NormedSpace.fromTangentSpace (𝕜 := ℝ) (f x)).symm (f x) ∈ g.orthogonalNormalSpace I f x := by
   rw [mem_orthogonalNormalSpace_iff]
   intro v
-  by_cases hf : MDifferentiableAt I 𝓘(ℝ, F) f x
-  swap
-  · rw [mfderiv_zero_of_not_mdifferentiableAt hf, zero_apply, map_zero]
   have hq : HasFDerivAt (fun p : F ↦ b p p) (b (f x) + b.flip (f x)) (f x) := by
     refine (b.hasFDerivAt_of_bilinear (hasFDerivAt_id (f x)) (hasFDerivAt_id (f x))).congr_fderiv ?_
     ext w
     simp
-  have h0 : (fun p : F ↦ b p p) ∘ f =ᶠ[𝓝 x] fun _ ↦ c := hfc
-  have h1 := mvfderiv_comp_apply_of_differentiableAt hq.differentiableAt hf v
-  rw [h0.mvfderiv_eq, mvfderiv_const, hq.fderiv] at h1
+  -- The image of `df_x` lies in the kernel of the derivative of `p ↦ b (p, p)`.
+  have h1 := range_mfderiv_le_ker_mfderiv_of_eventually_eq (K := I) (I := 𝓘(ℝ, F)) (J := 𝓘(ℝ, ℝ))
+    (f := fun p : F ↦ b p p) hfc ⟨v, rfl⟩
   have h2 := g.apply_comm (f x) (mfderiv I 𝓘(ℝ, F) f x v)
     ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (f x)).symm (f x))
   rw [hb, hb] at h2
@@ -122,7 +119,8 @@ theorem mem_orthogonalNormalSpace_of_eventually_apply_self_eq
   -- The identification `NormedSpace.fromTangentSpace` is the identity of `F`.
   change b (f x) (mvfderiv I f x v) = 0
   change b (mvfderiv I f x v) (f x) = b (f x) (mvfderiv I f x v) at h2
-  simp only [zero_apply, add_apply, ContinuousLinearMap.flip_apply] at h1
+  rw [mfderiv_eq_fderiv, hq.fderiv] at h1
+  change b (f x) (mvfderiv I f x v) + b (mvfderiv I f x v) (f x) = 0 at h1
   linarith
 
 /-- **Hyperquadrics are nondegenerate hypersurfaces.** Let `f : M → F` have codimension one and

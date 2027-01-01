@@ -34,10 +34,8 @@ formulas with `c⁻¹` in place of `ε`. The Codazzi equation is
 
 `g (R(df X, df Y) df Z, ν) = -((∇_X k) (Y, Z) - (∇_Y k) (X, Z))`.
 
-## Main definitions
-
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.scalarSecondFundamentalForm`: the form `k` of a
-  field along a map.
+The form `k` is `TauCeti.Manifold.ContMDiffNondegenerateMetric.scalarSecondFundamentalForm`, which
+is defined for a field along any map.
 
 ## Main results
 
@@ -47,14 +45,11 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   nonzero normal vector.
 * `isInvertible_inducedFormL_of_normal`: a hypersurface with a normal that is not null is
   nondegenerate.
-* `scalarSecondFundamentalForm_add`, `scalarSecondFundamentalForm_smul`: dependence on the normal
-  field.
 * `apply_mfderiv_shapeOperator_eq_neg_scalarSecondFundamentalForm`:
   `g (df (S_ν v), df w) = -k (v, w)`.
 * `contMDiffAt_scalarSecondFundamentalForm_apply`,
   `mdifferentiableAt_scalarSecondFundamentalForm_apply`: regularity of `k (Y, Z)`.
-* `scalarSecondFundamentalForm_apply_eq_neg`, `scalarSecondFundamentalForm_comm`:
-  `k (v, w) = - g (B (v, w), ν)`, and symmetry.
+* `scalarSecondFundamentalForm_apply_eq_neg`: `k (v, w) = - g (B (v, w), ν)`.
 * `secondFundamentalForm_eq_smul_normal`: `B (v, w) = - c⁻¹ k (v, w) ν` if `g (ν, ν) = c ≠ 0`.
 * `normalConnection_eq_zero_of_codimOne`: a normal with `g (ν, ν)` constant and nonzero is parallel
   for the normal connection.
@@ -84,59 +79,14 @@ open scoped ContDiff Manifold Topology
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
-  {k l : ℕ∞ω} (g : ContMDiffNondegenerateMetric (I := J) (M := N) k)
-  (cov : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)) (f : M → N)
-  (ν : Π y : M, TangentSpace J (f y))
-
-/-- The **scalar second fundamental form** `k (v, w) = g (∇_v ν, df w)` of a map `f` at `x` with
-respect to a field `ν` along `f`, for which one takes a unit normal of a hypersurface. -/
-def scalarSecondFundamentalForm (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
-  (ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp ((g (f x)).comp (cov.alongMap I f ν x))
-
-@[simp]
-theorem scalarSecondFundamentalForm_apply (x : M) (v w : TangentSpace I x) :
-    g.scalarSecondFundamentalForm I cov f ν x v w =
-      g (f x) (cov.alongMap I f ν x v) (mfderiv I J f x w) := (rfl)
-
-/-- The opposite normal field has the opposite scalar second fundamental form. -/
-@[simp]
-theorem scalarSecondFundamentalForm_neg (x : M) :
-    g.scalarSecondFundamentalForm I cov f (-ν) x = -g.scalarSecondFundamentalForm I cov f ν x := by
-  ext v w
-  simp only [scalarSecondFundamentalForm_apply, alongMap_neg, neg_apply, map_neg]
-
-variable {I g cov f ν} {x : M}
-
-/-- The scalar second fundamental form is additive in differentiable fields along `f`. -/
-theorem scalarSecondFundamentalForm_add {ν' : Π y : M, TangentSpace J (f y)}
-    (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
-    (hν' : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν' y)) x) :
-    g.scalarSecondFundamentalForm I cov f (ν + ν') x =
-      g.scalarSecondFundamentalForm I cov f ν x + g.scalarSecondFundamentalForm I cov f ν' x := by
-  have hb := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
-  ext v w
-  simp only [scalarSecondFundamentalForm_apply,
-    cov.alongMap_add f _ _ (mdifferentiableAt_sectionCoord f ν hν hb)
-      (mdifferentiableAt_sectionCoord f ν' hν' hb), add_apply, map_add]
-
-/-- The scalar second fundamental form is linear over functions in fields `ν` along `f` that are
-normal at `x`: the form of `φ ν` is `φ k`. -/
-theorem scalarSecondFundamentalForm_smul {φ : M → ℝ} (hφ : MDifferentiableAt I 𝓘(ℝ, ℝ) φ x)
-    (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
-    (hνx : ν x ∈ g.orthogonalNormalSpace I f x) :
-    g.scalarSecondFundamentalForm I cov f (φ • ν) x =
-      φ x • g.scalarSecondFundamentalForm I cov f ν x := by
-  have hb := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
-  ext v w
-  simp only [scalarSecondFundamentalForm_apply,
-    cov.alongMap_smul f ν φ hφ (mdifferentiableAt_sectionCoord f ν hν hb), add_apply, smul_apply,
-    ContinuousLinearMap.smulRight_apply, map_add, map_smul,
-    mem_orthogonalNormalSpace_iff.1 hνx w, smul_zero, add_zero]
+  {k l : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := J) (M := N) k}
+  {cov : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)} {f : M → N}
+  {ν : Π y : M, TangentSpace J (f y)} {x : M}
 
 /-- The shape operator is minus the scalar second fundamental form, with an index raised by the
 induced form: `g (df (S_ν v), df w) = -k (v, w)` where the induced form is strong. -/
@@ -161,19 +111,6 @@ theorem contMDiffAt_scalarSecondFundamentalForm_apply [T2Space N] [IsManifold I 
     (cov.contMDiffAt_alongMap_apply hν hY) (hf.mfderiv_apply_sectionAlong (b := id) hZ le_rfl)
   exact ((contMDiffAt_totalSpace_iff ..).1 h).2.congr_of_eventuallyEq
     (.of_forall fun y ↦ scalarSecondFundamentalForm_apply ..)
-
-/-- The scalar second fundamental form of a normal field is symmetric, for a Levi-Civita connection.
-The induced form may be degenerate. -/
-theorem scalarSecondFundamentalForm_comm [CompleteSpace E] [IsManifold I 2 M]
-    (hcov : g.IsLeviCivitaConnection cov) (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x)
-    (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
-    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y) (v w : TangentSpace I x) :
-    g.scalarSecondFundamentalForm I cov f ν x v w =
-      g.scalarSecondFundamentalForm I cov f ν x w v :=
-  hcov.apply_alongMap_mfderiv_comm hk hf
-    (mdifferentiableAt_sectionCoord f ν hν
-      (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)))
-    (hνn.mono fun _ ↦ mem_orthogonalNormalSpace_iff.1) v w
 
 /-! ### The normal line -/
 
@@ -230,7 +167,8 @@ theorem scalarSecondFundamentalForm_apply_eq_neg (hcov : g.IsMetricCompatible co
     (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y) (v w : TangentSpace I x) :
     g.scalarSecondFundamentalForm I cov f ν x v w =
       -g (f x) (g.secondFundamentalForm I cov f x v w) (ν x) :=
-  apply_alongMap_mfderiv_of_eventually_mem hcov hk hf hx hν hνn v w
+  (scalarSecondFundamentalForm_apply ..).trans
+    (apply_alongMap_mfderiv_of_eventually_mem hcov hk hf hx hν hνn v w)
 
 /-- **The second fundamental form of a hypersurface** with a normal field `ν`, `g (ν, ν) = c ≠ 0` at
 `x`, is `B (v, w) = - c⁻¹ k (v, w) ν`. For a unit normal `c⁻¹` is the sign `c`. -/

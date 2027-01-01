@@ -109,16 +109,8 @@ private theorem exists_nondegenerateMetric (h : covM.IsLeviCivitaConnection)
       (∀ y (v w : TangentSpace J y), gN y v w = inner ℝ v w) ∧
       gM.IsLeviCivitaConnection covM ∧ gN.IsLeviCivitaConnection cov ∧
       ∀ᶠ y in 𝓝 x, gM y = gN.inducedFormL I f y := by
-  let gM := (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := 1) (F := E)
-    (V := fun y : M ↦ TangentSpace I y)).toNondegenerateMetric
-  let gN := (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := J) (n := 1) (F := F)
-    (V := fun y : N ↦ TangentSpace J y)).toNondegenerateMetric
-  have hgM (y : M) (v w : TangentSpace I y) : gM y v w = inner ℝ v w :=
-    (ContMDiffRiemannianMetric.toNondegenerateMetric_apply ..).trans
-      (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner_eq_inner ..)
-  have hgN (y : N) (v w : TangentSpace J y) : gN y v w = inner ℝ v w :=
-    (ContMDiffRiemannianMetric.toNondegenerateMetric_apply ..).trans
-      (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner_eq_inner ..)
+  obtain ⟨gM, hgM⟩ := ContMDiffNondegenerateMetric.exists_apply_eq_inner I M 1
+  obtain ⟨gN, hgN⟩ := ContMDiffNondegenerateMetric.exists_apply_eq_inner J N 1
   refine ⟨gM, gN, hgM, hgN,
     (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner hgM).2 h,
     (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner hgN).2

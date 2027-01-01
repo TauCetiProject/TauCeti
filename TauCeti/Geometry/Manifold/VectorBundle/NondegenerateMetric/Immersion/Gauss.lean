@@ -36,8 +36,9 @@ All three come from differentiating the decompositions `∇_Y (df Z) = df (∇^M
 `∇_Y η = - df (S_η Y) + ∇^⊥_Y η` once more, and from the commutator identity for the covariant
 derivative along `f`. For positive-definite metrics the Gauss and Codazzi equations are
 `TauCeti.inner_curvatureTensor_eq_inner_curvatureTensor_add` and
-`TauCeti.inner_curvatureTensor_eq_inner_codazzi`, which are deduced from the ones here, and the
-Ricci equation is `TauCeti.inner_immersionNormalConnection_sub_sub_eq_inner_curvatureTensor_add`.
+`TauCeti.inner_curvatureTensor_eq_inner_codazzi`, which are deduced from the ones here, and so
+is the Ricci equation
+`TauCeti.inner_immersionNormalConnection_sub_sub_eq_inner_curvatureTensor_add`.
 
 ## Main results
 
@@ -56,9 +57,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   (the fundamental equations of a submanifold, among them the Ricci equation).
 * The arguments are adapted from Tau Ceti's formalizations for positive-definite metrics, with `g`
   in place of the inner product: the Gauss and Codazzi equations from
-  `TauCeti.Geometry.Manifold.Riemannian.Immersion.Gauss.Manifold`, which deduces its statements from
-  the ones here, and the Ricci equation from
-  `TauCeti.Geometry.Manifold.Riemannian.Immersion.RicciEquation`.
+  `TauCeti.Geometry.Manifold.Riemannian.Immersion.Gauss.Manifold` and the Ricci equation from
+  `TauCeti.Geometry.Manifold.Riemannian.Immersion.RicciEquation`. Both files deduce their statements
+  from the ones here.
 -/
 
 public section
@@ -72,40 +73,35 @@ namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [T2Space N] [IsManifold J ∞ N]
-  {k l : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := J) (M := N) k}
-  {gM : ContMDiffNondegenerateMetric (I := I) (M := M) l}
+  {k : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := J) (M := N) k}
   {cov : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)}
-  {covM : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
   {f : M → N} {x : M}
 
 section Ricci
+
+variable [IsManifold I 2 M]
 
 /-- The normal part of a second covariant derivative along `f`: for a field `η` along `f`,
 `(∇_v ∇_Y η)^⊥ = ∇^⊥_v ∇^⊥_Y η - B (v, S_η Y)`. -/
 theorem normalPart_alongMap_alongMap [ContMDiffCovariantDerivative cov 1] (hk : k ≠ 0)
     (hx : (g.inducedFormL I f x).IsInvertible) {η : Π y : M, TangentSpace J (f y)}
     (hη : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (η y)) x)
-    {Y : Π y : M, TangentSpace I y} (hY : CMDiffAt 1 (T% Y) x) (v : TangentSpace I x) :
+    {Y : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (v : TangentSpace I x) :
     g.normalPart I f x (cov.alongMap I f (fun y ↦ cov.alongMap I f η y (Y y)) x v) =
       g.normalConnection I cov f (fun y ↦ g.normalConnection I cov f η y (Y y)) x v -
         g.secondFundamentalForm I cov f x v (g.shapeOperator I cov f η x (Y x)) := by
   have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
-  have : IsManifold I 2 M := .of_le (n := ∞) (by norm_cast)
-  have hk1 : 1 ≤ k := ENat.one_le_iff_ne_zero_withTop.2 hk
-  have hη' : ContMDiffAt I J.tangent (1 + 1) (fun y ↦ TotalSpace.mk' F (f y) (η y)) x := by
-    rwa [one_add_one_eq_two]
+  have : IsManifold I 1 M := .of_le one_le_two
   have hf : ContMDiffAt I J 2 f x := (contMDiffAt_proj (TangentSpace J)).comp x hη
   have hb := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
-  have hS := (contMDiffAt_shapeOperator_apply (cov := cov) hk1 hx hη' hY).mdifferentiableAt
-    one_ne_zero
+  have hS := mdifferentiableAt_shapeOperator_apply (cov := cov) le_rfl hk hx hη hY
   have hdS := hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hS
   have hN := mdifferentiableAt_sectionCoord f _
-    ((contMDiffAt_normalConnection_apply (cov := cov) hk1 hx hη' hY).mdifferentiableAt
-      one_ne_zero) hb
+    (mdifferentiableAt_normalConnection_apply (cov := cov) le_rfl hk hx hη hY) hb
   have hsplit : (fun y ↦ cov.alongMap I f η y (Y y)) =
       (fun y ↦ g.normalConnection I cov f η y (Y y)) -
         fun y ↦ mfderiv I J f y (g.shapeOperator I cov f η y (Y y)) := by
@@ -115,13 +111,13 @@ theorem normalPart_alongMap_alongMap [ContMDiffCovariantDerivative cov 1] (hk : 
   rw [hsplit, cov.alongMap_sub f _ _ hN hdS, sub_apply, map_sub, ← normalConnection_apply,
     secondFundamentalForm_apply hf hx hS]
 
-/-- **The Ricci equation.** For a field `η` along `f`, `C²` at `x`, and vector fields `X`, `Y`,
-`C¹` at `x`, the normal part of `R(df X, df Y) η` is
+/-- **The Ricci equation.** For a field `η` along `f`, `C²` at `x`, and vector fields `X`, `Y`
+differentiable at `x`, the normal part of `R(df X, df Y) η` is
 `∇^⊥_X ∇^⊥_Y η - ∇^⊥_Y ∇^⊥_X η - ∇^⊥_[X, Y] η - B(X, S_η Y) + B(Y, S_η X)`. -/
 theorem normalPart_curvatureTensor [ContMDiffCovariantDerivative cov ∞] (hk : k ≠ 0)
     (hx : (g.inducedFormL I f x).IsInvertible) {η : Π y : M, TangentSpace J (f y)}
     (hη : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (η y)) x)
-    {X Y : Π y : M, TangentSpace I y} (hX : CMDiffAt 1 (T% X) x) (hY : CMDiffAt 1 (T% Y) x) :
+    {X Y : Π y : M, TangentSpace I y} (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) :
     g.normalPart I f x
         (cov.curvatureTensor (f x) (mfderiv I J f x (X x)) (mfderiv I J f x (Y x)) (η x)) =
       g.normalConnection I cov f (fun y ↦ g.normalConnection I cov f η y (Y y)) x (X x) -
@@ -129,12 +125,10 @@ theorem normalPart_curvatureTensor [ContMDiffCovariantDerivative cov ∞] (hk : 
           g.normalConnection I cov f η x (mlieBracket I X Y x) -
         g.secondFundamentalForm I cov f x (X x) (g.shapeOperator I cov f η x (Y x)) +
         g.secondFundamentalForm I cov f x (Y x) (g.shapeOperator I cov f η x (X x)) := by
-  have : IsManifold I 2 M := .of_le (n := ∞) (by norm_cast)
   have : ContMDiffCovariantDerivative cov 1 :=
     (inferInstance : ContMDiffCovariantDerivative cov ∞).one_of_contMDiff
   have : CompleteSpace E := completeSpace_of_isInvertible_inducedFormL hx
-  rw [← cov.alongMap_alongMap_sub_alongMap_alongMap hη (hX.mdifferentiableAt one_ne_zero)
-    (hY.mdifferentiableAt one_ne_zero), map_sub, map_sub,
+  rw [← cov.alongMap_alongMap_sub_alongMap_alongMap hη hX hY, map_sub, map_sub,
     normalPart_alongMap_alongMap hk hx hη hY, normalPart_alongMap_alongMap hk hx hη hX,
     ← normalConnection_apply]
   abel
@@ -143,7 +137,9 @@ end Ricci
 
 section Gauss
 
-variable [FiniteDimensional ℝ E]
+variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] {l : ℕ∞ω}
+  {gM : ContMDiffNondegenerateMetric (I := I) (M := M) l}
+  {covM : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
 /-- The Levi-Civita derivative of the induced metric has the regularity of its description as a
 tangential part: for `Y` of class `C¹` and `Z` of class `C²` at `x`, the field `∇^M_Y Z` is `C¹`. -/

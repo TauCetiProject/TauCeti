@@ -24,6 +24,10 @@ then the family is as regular as one can ask:
   (`TauCeti.contMDiffAt_uncurry_of_forall_apply`);
 * for finite `n`, the values at the fixed vectors are `C^n` at every point near `y₀`
   (`TauCeti.eventually_contMDiffAt_of_forall_apply`).
+
+Consequently a family of linear maps `φ y : V (h y) → E (f y)` between the fibres of two bundles
+which takes `C¹` sections along `h` to `C¹` sections along `f` takes differentiable sections to
+differentiable sections (`TauCeti.mdifferentiableAt_clm_apply_of_forall_contMDiffAt`).
 -/
 
 public section
@@ -89,5 +93,55 @@ theorem eventually_contMDiffAt_of_forall_apply [IsManifold IY n Y] [IsManifold I
     with y hfy hy v
   exact hy.clm_bundle_apply (E₁ := Trivial B G)
     (Bundle.Trivial.contMDiffAt_mk_iff.2 ⟨hfy, contMDiffAt_const (c := v)⟩)
+
+section Bundles
+
+variable {EA HA A : Type*} [NormedAddCommGroup EA] [NormedSpace 𝕜 EA] [TopologicalSpace HA]
+  {IA : ModelWithCorners 𝕜 EA HA} [TopologicalSpace A] [ChartedSpace HA A]
+  {V : A → Type*} [TopologicalSpace (TotalSpace G V)] [∀ a, AddCommGroup (V a)]
+  [∀ a, Module 𝕜 (V a)] [∀ a, TopologicalSpace (V a)] [FiberBundle G V] [VectorBundle 𝕜 G V]
+  {h : Y → A}
+
+/-- Let `φ y : V (h y) → E (f y)` be a family of linear maps, for a bundle `V` of finite rank and a
+map `h` which is `C¹` at `y₀`. If `φ` takes sections along `h` which are `C¹` at `y₀` to sections
+along `f` which are `C¹` at `y₀`, then it takes sections along `h` which are differentiable at `y₀`
+to sections along `f` which are differentiable at `y₀`. -/
+theorem mdifferentiableAt_clm_apply_of_forall_contMDiffAt {φ : ∀ y, V (h y) →L[𝕜] E (f y)}
+    (hh : ContMDiffAt IY IA 1 h y₀)
+    (hφ : ∀ s : ∀ y, V (h y),
+      ContMDiffAt IY (IA.prod 𝓘(𝕜, G)) 1 (fun y ↦ TotalSpace.mk' G (h y) (s y)) y₀ →
+        ContMDiffAt IY (IB.prod 𝓘(𝕜, F)) 1 (fun y ↦ TotalSpace.mk' F (f y) (φ y (s y))) y₀)
+    {s : ∀ y, V (h y)}
+    (hs : MDifferentiableAt IY (IA.prod 𝓘(𝕜, G)) (fun y ↦ TotalSpace.mk' G (h y) (s y)) y₀) :
+    MDifferentiableAt IY (IB.prod 𝓘(𝕜, F)) (fun y ↦ TotalSpace.mk' F (f y) (φ y (s y))) y₀ := by
+  have := VectorBundle.isTopologicalAddGroup 𝕜 F E
+  have := VectorBundle.continuousSMul 𝕜 F E
+  let e := trivializationAt G V (h y₀)
+  have he : h y₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' (h y₀)
+  have hmem : ∀ᶠ y in 𝓝 y₀, h y ∈ e.baseSet :=
+    hh.continuousAt.eventually (e.open_baseSet.mem_nhds he)
+  -- In the trivialization `e` of `V`, the family `φ` is `C¹`.
+  have hψ := contMDiffAt_hom_trivial_of_forall_apply (φ := fun y ↦ φ y ∘L e.symmL 𝕜 (h y))
+    (f := f) (y₀ := y₀) fun v ↦ hφ (fun y ↦ e.symmL 𝕜 (h y) v) <| by
+      refine contMDiffAt_totalSpace_iff.2
+        ⟨hh, (contMDiffAt_const (c := v)).congr_of_eventuallyEq ?_⟩
+      filter_upwards [hmem] with y hy
+      rw [e.symmL_apply hy]
+      exact congr(Prod.snd $(e.apply_mk_symm hy v))
+  have hc := ((mdifferentiableAt_totalSpace_iff _ _).1 hs).2
+  refine ((hψ.mdifferentiableAt one_ne_zero).clm_bundle_apply (E₁ := Trivial B G)
+    (Trivial.mdifferentiableAt_mk_iff.2
+      ⟨((contMDiffAt_totalSpace_iff.1 (hφ 0 ?_)).1).mdifferentiableAt one_ne_zero, hc⟩)
+    ).congr_of_eventuallyEq ?_
+  · refine contMDiffAt_totalSpace_iff.2 ⟨hh, (contMDiffAt_const (c := 0)).congr_of_eventuallyEq ?_⟩
+    filter_upwards [hmem] with y hy
+    simpa [Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hy] using
+      map_zero (e.continuousLinearMapAt 𝕜 (h y))
+  · filter_upwards [hmem] with y hy
+    have := e.symmL_continuousLinearMapAt (R := 𝕜) hy (s y)
+    rw [e.continuousLinearMapAt_apply_of_mem 𝕜 hy] at this
+    exact congrArg (fun v ↦ TotalSpace.mk' F (f y) (φ y v)) this.symm
+
+end Bundles
 
 end TauCeti

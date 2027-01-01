@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Module.BilinearForm.Pullback
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.LinearFamily
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -49,8 +50,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `eq_tangentialPart_iff`: the characterization of the tangential part.
 * `isCompl_range_orthogonalNormalSpace`: the splitting.
 * `nondegenerate_restrict_orthogonalNormalSpace`: the normal space is nondegenerate.
-* `contMDiffAt_tangentialPart_apply`, `contMDiffAt_normalPart_apply`: regularity of the two parts of
-  a field along `f`.
+* `contMDiffAt_tangentialPart_apply`, `contMDiffAt_normalPart_apply`,
+  `mdifferentiableAt_tangentialPart_apply`, `mdifferentiableAt_normalPart_apply`: regularity
+  of the two parts of a field along `f`.
 * `signature_eq_add`: additivity of signatures.
 
 ## References
@@ -252,6 +254,29 @@ theorem contMDiffAt_normalPart_apply (hf : ContMDiffAt I J m f x) (hnk : n ≤ k
   refine (hW.sub_sectionAlong (hf.mfderiv_apply_sectionAlong (b := id)
     (contMDiffAt_tangentialPart_apply hf hnk hnm hx hW) hnm)).congr_of_eventuallyEq ?_
   exact Eventually.of_forall fun y ↦ by simp only [normalPart_apply, id_eq]
+
+/-- The tangential part of a field along `f` which is differentiable at `x` is a vector field which
+is differentiable at `x`, if `f` is `C²` at `x` with strong induced form there, for a metric of
+class at least `C¹`. -/
+theorem mdifferentiableAt_tangentialPart_apply [FiniteDimensional ℝ F] (hk : k ≠ 0)
+    (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
+    (hW : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (W y)) x) :
+    MDifferentiableAt I I.tangent
+      (fun y ↦ TotalSpace.mk' E y (g.tangentialPart I f y (W y))) x :=
+  mdifferentiableAt_clm_apply_of_forall_contMDiffAt (f := id) (hf.of_le one_le_two)
+    (fun _ hs ↦ contMDiffAt_tangentialPart_apply hf (ENat.one_le_iff_ne_zero_withTop.2 hk)
+      one_add_one_eq_two.le hx hs) hW
+
+/-- The normal part of a field along `f` which is differentiable at `x` is differentiable at `x`, if
+`f` is `C²` at `x` with strong induced form there, for a metric of class at least `C¹`. -/
+theorem mdifferentiableAt_normalPart_apply [FiniteDimensional ℝ F] (hk : k ≠ 0)
+    (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
+    (hW : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (W y)) x) :
+    MDifferentiableAt I J.tangent
+      (fun y ↦ TotalSpace.mk' F (f y) (g.normalPart I f y (W y))) x :=
+  mdifferentiableAt_clm_apply_of_forall_contMDiffAt (hf.of_le one_le_two)
+    (fun _ hs ↦ contMDiffAt_normalPart_apply hf (ENat.one_le_iff_ne_zero_withTop.2 hk)
+      one_add_one_eq_two.le hx hs) hW
 
 end Regularity
 
