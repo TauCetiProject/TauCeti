@@ -106,8 +106,11 @@ theorem lieModels_def :
   (rfl)
 
 /-- The real model space for the full group is finite-dimensional. -/
-instance (m : d.LieModels w) : FiniteDimensional ℝ m.E :=
-  m.isLieGroupAtlas.isImmersion.finiteDimensional_tangentSpace 1 (by simp)
+instance (m : d.LieModels w) : FiniteDimensional ℝ m.E := by
+  have : FiniteDimensional ℝ (TangentSpace 𝓘(ℝ, m.E) (1 : InfiniteLocalPoints K H w)) :=
+    m.isLieGroupAtlas.isImmersion.finiteDimensional_tangentSpace 1 (by simp)
+  exact (tangentSpaceCastModel 𝓘(ℝ, m.E)
+    (1 : InfiniteLocalPoints K H w)).toLinearEquiv.finiteDimensional
 
 instance (m : d.LieModels w) : FiniteDimensional ℝ m.F := m.compactSubgroupData.finiteDimensional
 
