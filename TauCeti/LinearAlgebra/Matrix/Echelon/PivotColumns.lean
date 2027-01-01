@@ -42,6 +42,7 @@ theorem submatrix_pivotColumn_mul_rowReduceMatrix {F : Type*} [DivisionRing F] [
 variable {F ι κ : Type*} [Field F] [DecidableEq F]
 
 /-- Keeping only the pivot columns preserves the rank of the original matrix. -/
+@[simp]
 theorem rank_submatrix_pivotColumn (A : Matrix (Fin m) (Fin n) F) :
     (A.submatrix id (pivotColumn (List.ofFn A))).rank = A.rank := by
   refine (rank_submatrix_le_of_finite_width _ _ _).antisymm ?_

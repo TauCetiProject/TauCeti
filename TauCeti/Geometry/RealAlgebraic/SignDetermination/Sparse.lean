@@ -43,7 +43,7 @@ tests, the same bound determines the counts of the sign words from integer sums 
 S. Basu, R. Pollack, M.-F. Roy,
 [*Algorithms in Real Algebraic Geometry*, second edition]
 (https://doi.org/10.1007/3-540-33099-2), Proposition 10.59 and Algorithm 10.11.
-C. Cordwell, Y. K. Tan, A. Platzer,
+K. Cordwell, Y. K. Tan, A. Platzer,
 [*A Verified Decision Procedure for Univariate Real Arithmetic with the BKR Algorithm*]
 (https://doi.org/10.4230/LIPIcs.ITP.2021.14), ITP 2021, §§2.3.1–2.3.4, for the combination
 and reduction steps.
@@ -139,6 +139,25 @@ theorem occCount_eq_of_moments_cons_eq {X Y : Type*} [Fintype X] [Fintype Y]
     rw [Function.occCount_of_notMem_range obs' σ fun ⟨y, hy⟩ => hσ (hy ▸ cover' y),
       Function.occCount_of_notMem_range obs σ fun ⟨x, hx⟩ => hσ (hx ▸ cover x)]
 
+/-- Distinct sign words whose tails are old columns give independent columns on the
+candidate rows whenever the old square restriction is invertible. -/
+theorem linearIndependent_fullMatrix_submatrix_cons_col_of_tail {C' : Type*}
+    (cols : C → Fin s → SignType) (rows : C → Fin s → Fin 3)
+    (hE : IsUnit ((fullMatrix (Fin s)).submatrix rows cols))
+    (cols' : C' → Fin (s + 1) → SignType) (hinj : Function.Injective cols')
+    (htail : ∀ c', ∃ c, cols c = Fin.tail (cols' c')) :
+    LinearIndependent ℚ ((fullMatrix (Fin (s + 1))).submatrix
+      (fun p : Fin 3 × C => Fin.cons (α := fun _ => Fin 3) p.1 (rows p.2)) cols').col := by
+  choose f hf using htail
+  let g : C' → SignType × C := fun c' => (cols' c' 0, f c')
+  let extend : SignType × C → Fin (s + 1) → SignType := fun p => Fin.cons p.1 (cols p.2)
+  have hg : extend ∘ g = cols' := by
+    funext c'
+    simp only [Function.comp_apply, extend, g, hf, Fin.cons_self_tail]
+  have hginj : Function.Injective g := Function.Injective.of_comp (f := extend) (hg.symm ▸ hinj)
+  rw [← hg]
+  exact (linearIndependent_fullMatrix_submatrix_cons_col rows cols hE).comp g hginj
+
 /-- **Adapted rows within the candidate rows.** Let the old square restriction be
 invertible. Distinct new sign words whose tails are old columns admit square invertible
 rows, each an extension of an old row by a new first exponent. -/
@@ -150,30 +169,11 @@ theorem exists_adapted_rows_succ {C' : Type*} [Fintype C'] [DecidableEq C']
     ∃ rows' : C' → Fin (s + 1) → Fin 3,
       (∀ c', ∃ c, rows c = Fin.tail (rows' c')) ∧
         IsUnit ((fullMatrix (Fin (s + 1))).submatrix rows' cols') := by
-  choose f hf using htail
-  let N := (fullMatrix (Fin (s + 1))).submatrix
-    (fun p : Fin 3 × C => Fin.cons (α := fun _ => Fin 3) p.1 (rows p.2))
-    (fun p : SignType × C => Fin.cons (α := fun _ => SignType) p.1 (cols p.2))
-  let g : C' → SignType × C := fun c' => (cols' c' 0, f c')
-  have hg : ∀ c', Fin.cons (α := fun _ => SignType) (g c').1 (cols (g c').2) = cols' c' := by
-    intro c'
-    simp only [g, hf, Fin.cons_self_tail]
-  have hginj : Function.Injective g := fun a b hab => hinj (by rw [← hg a, ← hg b, hab])
-  -- The columns of the candidate matrix at the new words are independent, so some candidate
-  -- rows give a nonzero maximal minor.
-  let A := N.submatrix id g
-  have hA : LinearIndependent ℚ Aᵀ.row :=
-    (linearIndependent_fullMatrix_submatrix_cons_col rows cols hE).comp g hginj
-  obtain ⟨e, he⟩ := hA.exists_det_submatrix_ne_zero
+  have hA := linearIndependent_fullMatrix_submatrix_cons_col_of_tail cols rows hE cols' hinj htail
+  obtain ⟨e, he⟩ := hA.exists_det_submatrix_ne_zero_of_col
   refine ⟨fun c' => Fin.cons (α := fun _ => Fin 3) (e c').1 (rows (e c').2),
     fun c' => ⟨(e c').2, by rw [Fin.tail_cons]⟩, ?_⟩
-  have hsub : (fullMatrix (Fin (s + 1))).submatrix
-      (fun c' => Fin.cons (α := fun _ => Fin 3) (e c').1 (rows (e c').2)) cols' =
-        (Aᵀ.submatrix id e)ᵀ := by
-    ext a b
-    simp only [Matrix.submatrix_apply, Matrix.transpose_apply, A, N, ← hg b, id]
-  rw [hsub, Matrix.isUnit_iff_isUnit_det, Matrix.det_transpose]
-  exact he.isUnit
+  exact (Matrix.isUnit_iff_isUnit_det _).mpr he.isUnit
 
 /-- The moments of a family at a word with first exponent zero are the moments of its tails. -/
 private theorem sum_prod_pow_cons_zero {X : Type*} [Fintype X]

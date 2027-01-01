@@ -30,7 +30,7 @@ matrix inversion. The pivot selection itself works with any supplied enumeration
 * S. Basu, R. Pollack, M.-F. Roy,
   [*Algorithms in Real Algebraic Geometry*, second edition](https://doi.org/10.1007/3-540-33099-2),
   Algorithm 10.11, pp. 390–391.
-* C. Cordwell, Y. K. Tan, A. Platzer,
+* K. Cordwell, Y. K. Tan, A. Platzer,
   [*A Verified Decision Procedure for Univariate Real Arithmetic with the BKR Algorithm*]
   (https://doi.org/10.4230/LIPIcs.ITP.2021.14), §§2.3.1–2.3.4.
 -/
@@ -62,6 +62,8 @@ structure AdaptiveTable (s : ℕ) where
     (Subtype.val : {σ // 0 < count σ} → _))
 
 namespace AdaptiveTable
+
+attribute [simp] rows_mem
 
 variable {s : ℕ} (T : AdaptiveTable s)
 
@@ -147,22 +149,12 @@ private theorem tail_pos (i : {σ // 0 < T.nextCount v σ}) : 0 < T.count (Fin.t
   exact i.property.ne' (T.nextCount_eq_zero v _ h)
 
 /-- Restriction to the positive columns leaves independent columns on the candidate rows. -/
-theorem linearIndependent_nextCount :
+theorem linearIndependent_fullMatrix_submatrix_nextCount_col :
     LinearIndependent ℚ ((fullMatrix (Fin (s + 1))).submatrix
       (fun p : Fin 3 × {σ // 0 < T.count σ} => Fin.cons (α := fun _ => Fin 3) p.1 (T.rows p.2))
-      (Subtype.val : {σ // 0 < T.nextCount v σ} → _)).col := by
-  let f : {σ // 0 < T.nextCount v σ} → SignType × {σ // 0 < T.count σ} :=
-    fun i => (i.val 0, ⟨Fin.tail i.val, T.tail_pos v i⟩)
-  let g : SignType × {σ // 0 < T.count σ} → Fin (s + 1) → SignType :=
-    fun p => Fin.cons p.1 p.2.val
-  have hgf : g ∘ f = Subtype.val := by
-    funext i
-    simp [f, g]
-  have hf : Function.Injective f := Function.Injective.of_comp (f := g) (by
-    rw [hgf]
-    exact Subtype.val_injective)
-  rw [← hgf]
-  exact (linearIndependent_fullMatrix_submatrix_cons_col T.rows Subtype.val T.isUnit).comp f hf
+      (Subtype.val : {σ // 0 < T.nextCount v σ} → _)).col :=
+  linearIndependent_fullMatrix_submatrix_cons_col_of_tail Subtype.val T.rows T.isUnit
+    Subtype.val Subtype.val_injective (fun i => ⟨⟨_, T.tail_pos v i⟩, rfl⟩)
 
 /-- Positions in the candidate vector selected by row reducing the transpose on the
 positive columns. The same positions select both exponent words and moments. -/
@@ -172,7 +164,7 @@ noncomputable def pivots :
     (fun p : Fin 3 × {σ // 0 < T.count σ} => Fin.cons (α := fun _ => Fin 3) p.1 (T.rows p.2))
     (Subtype.val : {σ // 0 < T.nextCount v σ} → _)
   Mᵀ.pivotColumnEmbedding (Fintype.equivFin _).symm (Fintype.equivFin _).symm
-    (T.linearIndependent_nextCount v)
+    (T.linearIndependent_fullMatrix_submatrix_nextCount_col v)
 
 /-- The retained positions are the pivot columns in the enumerations given by
 `Fintype.equivFin`. -/
@@ -183,7 +175,7 @@ theorem pivots_def :
           Fin.cons (α := fun _ => Fin 3) p.1 (T.rows p.2))
         (Subtype.val : {σ // 0 < T.nextCount v σ} → _)
       Mᵀ.pivotColumnEmbedding (Fintype.equivFin _).symm (Fintype.equivFin _).symm
-        (T.linearIndependent_nextCount v) := (rfl)
+        (T.linearIndependent_fullMatrix_submatrix_nextCount_col v) := (rfl)
 
 /-- The pivot positions give a square invertible restriction on the new support. -/
 theorem isUnit_pivots :
@@ -195,7 +187,7 @@ theorem isUnit_pivots :
     (Subtype.val : {σ // 0 < T.nextCount v σ} → _)
   rw [← Matrix.isUnit_transpose]
   exact Mᵀ.isUnit_submatrix_pivotColumnEmbedding (Fintype.equivFin _).symm
-    (Fintype.equivFin _).symm (T.linearIndependent_nextCount v)
+    (Fintype.equivFin _).symm (T.linearIndependent_fullMatrix_submatrix_nextCount_col v)
 
 /-- Update from the vector of candidate moments, retaining only the rows and answers
 at the pivot positions. -/
@@ -227,6 +219,17 @@ def answers (Q : (Fin (s + 1) → Fin 3) → ℚ) (p : Fin 3 × {σ // 0 < T.cou
 /-- Only the nonzero extensions require oracle answers. -/
 theorem answers_apply (Q : (Fin (s + 1) → Fin 3) → ℚ) (p : Fin 3 × {σ // 0 < T.count σ}) :
     T.answers Q p = if p.1 = 0 then T.values p.2 else Q (Fin.cons p.1 (T.rows p.2)) := (rfl)
+
+@[simp]
+theorem answers_zero (Q : (Fin (s + 1) → Fin 3) → ℚ) (i : {σ // 0 < T.count σ}) :
+    T.answers Q (0, i) = T.values i := by
+  simp [answers_apply]
+
+@[simp]
+theorem answers_of_ne_zero (Q : (Fin (s + 1) → Fin 3) → ℚ) {a : Fin 3} (ha : a ≠ 0)
+    (i : {σ // 0 < T.count σ}) :
+    T.answers Q (a, i) = Q (Fin.cons a (T.rows i)) := by
+  simp [answers_apply, ha]
 
 end AdaptiveTable
 
@@ -400,10 +403,15 @@ theorem card_adaptiveTable_queries_le (obs : X → Fin s → SignType)
 
 end Sample
 
-open Polynomial in
+end TauCeti.SignDetermination
+
+namespace Finset
+
+open Polynomial TauCeti.SignDetermination
+
 /-- The pivot algorithm and univariate recursive sign determination agree on all counts,
 although they need not choose the same rows. -/
-theorem adaptiveTable_count_eq_determineSigns {R : Type*} [CommRing R] [LinearOrder R]
+theorem adaptiveTable_count_eq_determineSigns {s : ℕ} {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] (Z : Finset R) (q : Fin s → R[X]) (σ : Fin s → SignType) :
     (adaptiveTable s (fun e => (Z.signSum (∏ j, q j ^ (e j).val) : ℚ))).count σ =
       determineSigns (fun p => (Z.signSum p : ℚ)) s q σ := by
@@ -411,4 +419,4 @@ theorem adaptiveTable_count_eq_determineSigns {R : Type*} [CommRing R] [LinearOr
   exact adaptiveTable_count_eq_occCount _
     (fun e _ => Z.signSum_prod_pow q (fun j => (e j).val)) σ
 
-end TauCeti.SignDetermination
+end Finset
