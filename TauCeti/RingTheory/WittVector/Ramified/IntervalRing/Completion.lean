@@ -214,8 +214,8 @@ theorem IsDistinguished.isDomain_adicCompletion_intervalRing (hξ : ξ.IsDisting
 /-- **The completed local ring of the annulus at a closed point** which is the divisor of a
 distinguished element `ξ` is a discrete valuation ring. -/
 theorem IsDistinguished.isDiscreteValuationRing_adicCompletion_intervalRing
-    (hξ : ξ.IsDistinguished) [(span {ιB ξ}).IsMaximal]
-    [IsDomain (AdicCompletion (span {ιB ξ}) B)] :
+    (hξ : ξ.IsDistinguished) [(span {ιB ξ}).IsMaximal] :
+    let := hξ.isDomain_adicCompletion_intervalRing hpow hπ hc hr hs hA'
     IsDiscreteValuationRing (AdicCompletion (span {ιB ξ}) B) :=
   AdicCompletion.isDiscreteValuationRing_of_isMaximal_span <|
     isRegular_iff_mem_nonZeroDivisors.2 (hξ.toIntervalRing_mem_nonZeroDivisors ..)

@@ -74,23 +74,29 @@ local notation "L[" A ", " P "]" => Localization.Away (algebraMap O W[A, P] π)
 noncomputable def mapAway (g : R →ₐ[O] S) : L[R, Q] →ₐ[O] L[S, Q'] :=
   awayMap π (mapOfResidueField g)
 
+/-- The defining formula of `mapAway`. -/
+theorem mapAway_def (g : R →ₐ[O] S) :
+    mapAway π p f Q Q' g =
+      awayMap π (mapOfResidueField g : T[R, Q] →ₐ[O] T[S, Q']) :=
+  (rfl)
+
 /-- `mapAway` extends the map `W_π(R^(♭,Q)) → W_π(S^(♭,Q'))`. -/
 @[simp]
 theorem mapAway_algebraMap (g : R →ₐ[O] S) (x : W[R, Q]) :
     mapAway π p f Q Q' g (algebraMap W[R, Q] L[R, Q] x) =
-      algebraMap W[S, Q'] L[S, Q'] (map (mapOfResidueField g : T[R, Q] →ₐ[O] T[S, Q']) x) :=
-  awayMap_algebraMap _ x
+      algebraMap W[S, Q'] L[S, Q'] (map (mapOfResidueField g : T[R, Q] →ₐ[O] T[S, Q']) x) := by
+  rw [mapAway_def, awayMap_algebraMap]
 
 /-- The identity induces the identity. -/
 @[simp]
 theorem mapAway_id : mapAway π p f Q Q (AlgHom.id O R) = AlgHom.id O L[R, Q] := by
-  rw [mapAway, mapOfResidueField_id, awayMap_id]
+  rw [mapAway_def, mapOfResidueField_id, awayMap_id]
 
 /-- `mapAway` respects composition. -/
 theorem mapAway_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S) :
     mapAway π p f Q Q'' (h.comp g) =
       (mapAway π p f Q' Q'' h).comp (mapAway π p f Q Q' g) := by
-  simp only [mapAway, mapOfResidueField_comp (P' := Q'.map (algebraMap O S)) h g, awayMap_comp]
+  simp only [mapAway_def, mapOfResidueField_comp (P' := Q'.map (algebraMap O S)) h g, awayMap_comp]
 
 /-- The ideal of the untilt `R` is carried into the ideal of the untilt `S`. -/
 theorem untiltIdeal_le_comap_mapAway (g : R →ₐ[O] S) :

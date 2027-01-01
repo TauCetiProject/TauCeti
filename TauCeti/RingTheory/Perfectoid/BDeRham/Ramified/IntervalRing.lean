@@ -459,14 +459,13 @@ theorem isDomain_adicCompletion_intervalRing (h : IsDistinguishedAt v c ρ (We �
     hρ hξ).2 hm
   h.isDistinguished.isDomain_adicCompletion_intervalRing ..
 
-include hA'' in
 /-- **The completed local ring of the annulus at an untilt which is a closed point is a discrete
 valuation ring.** For example, `R` is the ring of integers of a perfectoid field: then `untiltIdeal`
 is maximal by `TauCeti.RamifiedWittVector.isMaximal_untiltIdeal`, and `hξ` follows from `θ_Q ξ = 0`
 by `TauCeti.RamifiedWittVector.ker_fontaineTheta_eq_span_of_isDistinguished`. -/
 theorem isDiscreteValuationRing_adicCompletion_intervalRing (h : IsDistinguishedAt v c ρ (We ξ))
-    (hρ : ρ ∈ Set.uIcc r s) (hξ : kerθ = Ideal.span {ξ}) (hm : (untiltIdeal π R p d Q).IsMaximal)
-    [IsDomain (AdicCompletion (Ideal.span {ιB (We ξ)}) B)] :
+    (hρ : ρ ∈ Set.uIcc r s) (hξ : kerθ = Ideal.span {ξ}) (hm : (untiltIdeal π R p d Q).IsMaximal) :
+    let := h.isDomain_adicCompletion_intervalRing hpow hπ hc hr hs hA' hA'' e hρ hξ hm
     IsDiscreteValuationRing (AdicCompletion (Ideal.span {ιB (We ξ)}) B) :=
   have := (h.isMaximal_span_toIntervalRing_iff_isMaximal_untiltIdeal hpow hπ hc hr hs hA' hA'' e
     hρ hξ).2 hm
