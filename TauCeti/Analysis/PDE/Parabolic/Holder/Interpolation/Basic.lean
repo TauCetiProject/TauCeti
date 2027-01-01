@@ -186,7 +186,7 @@ theorem timeEHolderNorm_le {γ : ℝ≥0} (hγ : γ ≤ 1) (f : ParabolicC2Holde
   -- one, the oscillation bound wins.
   simpa only [NNReal.one_rpow, mul_one] using
     timeEHolderNorm_le_of_timeEHolderNorm_le (D := 2 * ‖valueL f‖₊) (timeEHolderNorm_one_le f)
-      (fun p q ↦ by simpa using (valueL f).dist_le_two_norm p q) hγ one_pos
+      (fun _ _ _ _ ↦ by simpa using (valueL f).dist_le_two_norm _ _) hγ one_pos
 
 /-! ### Lower-order parabolic Hölder norms -/
 
@@ -423,7 +423,9 @@ private theorem nnHolderNorm_valueL_le (hα : α ≤ 1) (f : ParabolicC2HolderSp
   lift ρ to ℝ≥0 using hρ.le
   have hρ' : 0 < ρ := by exact_mod_cast hρ
   have h := eHolderNorm_le_of_spaceEHolderNorm_le_of_timeEHolderNorm_le h₁ h₂
-    (D := 2 * ‖valueL f‖₊) (fun p q ↦ by simpa using (valueL f).dist_le_two_norm p q) hα
+    (D₁ := 2 * ‖valueL f‖₊) (D₂ := 2 * ‖valueL f‖₊)
+    (fun _ _ _ _ ↦ by simpa using (valueL f).dist_le_two_norm _ _)
+    (fun _ _ _ _ ↦ by simpa using (valueL f).dist_le_two_norm _ _) hα
     (by rw [div_le_iff₀ two_pos]; exact hα.trans (by norm_num)) hρ' (pow_pos hρ' 2)
   rw [← (memHolder_valueL hα f).coe_nnHolderNorm_eq_eHolderNorm, ENNReal.coe_le_coe,
     ← NNReal.coe_le_coe] at h

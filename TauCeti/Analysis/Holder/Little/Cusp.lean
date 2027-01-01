@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Holder.Cusp
 public import TauCeti.Analysis.Holder.Little.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.HolderQuotient
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
@@ -92,28 +93,32 @@ theorem one_le_of_holderOnWith_sub {X Y : Type*} [MetricSpace X] [SeminormedAddC
 
 namespace HolderSpace
 
-variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E]
-  [NormedAddCommGroup Y] [NormedSpace ℝ Y] (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1)
+variable {E Y : Type*} [NormedAddGroup E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+  (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1)
 
-omit [NormedSpace ℝ E] [Nontrivial E] in
 include hα0 hα1 hv in
 /-- The truncated cusp has `α`-Hölder difference quotient `1` at `0`. -/
 private theorem eventually_dist_truncatedCusp :
-    ∀ᶠ x in 𝓝[≠] (0 : E), dist ((truncatedCusp hα0 hα1 v : HolderSpace α E Y) x)
-      ((truncatedCusp hα0 hα1 v : HolderSpace α E Y) 0) = dist x 0 ^ (α : ℝ) := by
+    ∀ᶠ x in 𝓝[≠] (0 : E), dist ((truncatedCusp hα1 v : HolderSpace α E Y) x)
+      ((truncatedCusp hα1 v : HolderSpace α E Y) 0) = dist x 0 ^ (α : ℝ) := by
   filter_upwards [mem_nhdsWithin_of_mem_nhds (ball_mem_nhds (0 : E) one_pos)] with x hx
-  have h0 : (truncatedCusp hα0 hα1 v : HolderSpace α E Y) 0 = 0 := by
+  have h0 : (truncatedCusp hα1 v : HolderSpace α E Y) 0 = 0 := by
     simp [Real.zero_rpow (NNReal.coe_pos.2 hα0).ne']
   rw [h0, dist_zero_right, dist_zero_right]
-  exact eqOn_norm_truncatedCusp hα0 hα1 hv hx
+  exact eqOn_norm_truncatedCusp hα1 hv hx
+
+section NeBot
+
+-- The origin is not isolated, as in every nontrivial real normed space.
+variable [(𝓝[≠] (0 : E)).NeBot]
 
 include hα0 hα1 hv in
 /-- The truncated cusp is at distance at least `1` in the Hölder norm from every `α`-Hölder
 function whose `α`-Hölder difference quotients at `0` tend to `0`. -/
 theorem one_le_norm_truncatedCusp_sub_of_tendsto {g : HolderSpace α E Y}
     (hg : Tendsto (fun x ↦ dist (g x) (g 0) / dist x 0 ^ (α : ℝ)) (𝓝[≠] (0 : E)) (𝓝 0)) :
-    1 ≤ ‖truncatedCusp hα0 hα1 v - g‖ := by
-  set f : HolderSpace α E Y := truncatedCusp hα0 hα1 v
+    1 ≤ ‖truncatedCusp hα1 v - g‖ := by
+  set f : HolderSpace α E Y := truncatedCusp hα1 v
   have h : HolderOnWith ‖f - g‖₊ α (fun x ↦ f x - g x) univ := by
     rw [← funext (HolderSpace.sub_apply f g)]
     exact (f - g).holderWith_nnnorm.holderOnWith univ
@@ -124,26 +129,29 @@ include hα0 hα1 hv in
 /-- **The truncated cusp is at distance at least `1` from the little Hölder space**: for every
 element `g` of `h^{0,α}`, the Hölder norm of `truncatedCusp - g` is at least `1`. -/
 theorem one_le_norm_truncatedCusp_sub {g : HolderSpace α E Y} (hg : g ∈ littleHolder α E Y) :
-    1 ≤ ‖truncatedCusp hα0 hα1 v - g‖ :=
+    1 ≤ ‖truncatedCusp hα1 v - g‖ :=
   one_le_norm_truncatedCusp_sub_of_tendsto hα0 hα1 hv
     ((mem_littleHolder_iff.1 hg).tendsto_dist_div_rpow_nhdsNE 0)
 
 include hα0 hα1 hv in
 /-- The distance from the truncated cusp to the little Hölder space `h^{0,α}` is at least `1`. -/
 theorem one_le_infDist_truncatedCusp :
-    1 ≤ infDist (truncatedCusp hα0 hα1 v) (littleHolder α E Y : Set (HolderSpace α E Y)) := by
+    1 ≤ infDist (truncatedCusp hα1 v) (littleHolder α E Y : Set (HolderSpace α E Y)) := by
   by_contra h
   obtain ⟨g, hg, hlt⟩ :=
     (infDist_lt_iff ⟨0, (littleHolder α E Y).zero_mem⟩).1 (not_le.1 h)
   rw [dist_eq_norm] at hlt
   exact (one_le_norm_truncatedCusp_sub hα0 hα1 hv hg).not_gt hlt
 
+end NeBot
+
 include hα0 hv in
 /-- **Smooth functions do not approximate the truncated cusp.** For `0 < α < 1`, the truncated cusp
 is at distance at least `1` in the Hölder norm from every `α`-Hölder function differentiable at
 `0`. -/
-theorem one_le_norm_truncatedCusp_sub_of_differentiableAt (hα : α < 1) {g : HolderSpace α E Y}
-    (hg : DifferentiableAt ℝ g 0) : 1 ≤ ‖truncatedCusp hα0 hα.le v - g‖ :=
+theorem one_le_norm_truncatedCusp_sub_of_differentiableAt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Nontrivial E] (hα : α < 1) {g : HolderSpace α E Y}
+    (hg : DifferentiableAt ℝ g 0) : 1 ≤ ‖truncatedCusp hα.le v - g‖ :=
   one_le_norm_truncatedCusp_sub_of_tendsto hα0 hα.le hv (hg.tendsto_dist_div_rpow_nhdsNE hα)
 
 end HolderSpace

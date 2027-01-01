@@ -30,6 +30,11 @@ the weighted form also covers `s = 0`. For a family `u i` in a commutative monoi
 one-step hypothesis holds for left multiplication by `u` whenever `‖u * x‖ = ‖u‖ * ‖x‖` for
 every `x` and `‖u‖ * s = r`.
 
+A scalar `c` acts as a `‖c‖`-Lipschitz map (`TauCeti.lipschitzWith_smul_of_isBoundedSMul`), which
+multiplies every distance by `‖c‖` when the norm is multiplicative for the action
+(`TauCeti.edist_smul_eq_nnNorm_mul`), and a vector `v` turns a `K`-Lipschitz family of scalars into
+a `K ‖v‖`-Lipschitz family of vectors (`LipschitzWith.smul_const`).
+
 ## Main results
 
 * `TauCeti.norm_smul_le_of_norm_le_one`: `‖r • x‖ ≤ ‖x‖` whenever `‖r‖ ≤ 1`.
@@ -47,6 +52,10 @@ every `x` and `‖u‖ * s = r`.
   `‖u • e‖ * s = ‖e‖ * r` for every `e`.
 * `TauCeti.norm_finsuppProd_pow_smul_mul_finsuppProd`: `‖uᵗ • e‖ * sᵗ = ‖e‖ * rᵗ` whenever
   `‖u i • e‖ * s i = ‖e‖ * r i` for every `i` and `e`.
+* `TauCeti.lipschitzWith_smul_of_isBoundedSMul`: a scalar `c` acts on a pseudometric space with a
+  bounded action as a `‖c‖`-Lipschitz map.
+* `TauCeti.edist_smul_eq_nnNorm_mul`: `edist (c • x) (c • y) = ‖c‖₊ * edist x y`.
+* `LipschitzWith.smul_const`: if `f` is `K`-Lipschitz, then `y ↦ f y • v` is `K ‖v‖`-Lipschitz.
 -/
 
 public section
@@ -152,4 +161,31 @@ theorem norm_finsuppProd_pow_smul_mul_finsuppProd {σ M E : Type*} [CommMonoid M
           rw [norm_pow_smul_mul_pow (hu i)]; ac_rfl
       _ = ‖e‖ * (r i ^ t i * ∏ j ∈ S, r j ^ t j) := by rw [ih]; ac_rfl
 
+/-- A scalar `c` acts on a pseudometric space with a bounded action as a `‖c‖`-Lipschitz map.
+Mathlib's `lipschitzWith_smul` also assumes that the space is a seminormed group and that the action
+fixes `0`. -/
+theorem lipschitzWith_smul_of_isBoundedSMul {𝕜 E : Type*} [SeminormedAddGroup 𝕜]
+    [PseudoMetricSpace E] [Zero E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] (c : 𝕜) :
+    LipschitzWith ‖c‖₊ (c • · : E → E) :=
+  .of_dist_le_mul fun x y ↦ by simpa using dist_smul_pair c x y
+
+/-- If the norm is multiplicative for an additive action, a scalar `c` multiplies extended distances
+by `‖c‖₊`. Mathlib's `edist_smul₀` assumes a module over a seminormed ring. -/
+theorem edist_smul_eq_nnNorm_mul {𝕜 E : Type*} [SeminormedAddGroup 𝕜] [SeminormedAddGroup E]
+    [DistribSMul 𝕜 E] [NormSMulClass 𝕜 E] (c : 𝕜) (x y : E) :
+    edist (c • x) (c • y) = ‖c‖₊ * edist x y := by
+  have h : nnDist (c • x) (c • y) = ‖c‖₊ * nnDist x y := NNReal.eq <| by
+    rw [NNReal.coe_mul, coe_nnDist, coe_nnDist, coe_nnNorm, dist_eq_norm_neg_add,
+      dist_eq_norm_neg_add, ← smul_neg, ← smul_add, norm_smul]
+  rw [eDist_nnDist, eDist_nnDist, h, ENNReal.coe_mul]
+
 end TauCeti
+
+/-- If a scalar function `f` is `K`-Lipschitz, then `y ↦ f y • c` is `K ‖c‖`-Lipschitz. -/
+theorem LipschitzWith.smul_const {α 𝕜 E : Type*} [PseudoEMetricSpace α] [PseudoMetricSpace 𝕜]
+    [Zero 𝕜] [SeminormedAddGroup E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] {K : NNReal} {f : α → 𝕜}
+    (hf : LipschitzWith K f) (c : E) : LipschitzWith (K * ‖c‖₊) fun y ↦ f y • c := by
+  have hc : LipschitzWith ‖c‖₊ fun r : 𝕜 ↦ r • c := .of_dist_le_mul fun r s ↦ by
+    simpa [mul_comm] using dist_pair_smul r s c
+  rw [mul_comm]
+  exact hc.comp hf

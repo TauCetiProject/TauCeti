@@ -18,7 +18,6 @@ import TauCeti.Analysis.Convex.Radial.Projection
 import TauCeti.Analysis.Normed.Module.DiamFrontier
 import TauCeti.Topology.Bornology.Basic
 import TauCeti.Topology.MetricSpace.Equicontinuity
-import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Continuity of convex and strongly convex functions

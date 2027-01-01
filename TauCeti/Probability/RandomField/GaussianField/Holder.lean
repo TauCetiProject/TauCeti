@@ -287,7 +287,7 @@ theorem exists_holder_modification (hf : IsGaussianProcess f P)
       Tendsto (fun n ↦ f₀ (π n t) ω) atTop
         (𝓝 (extendFrom (D ∩ closedBall 0 m) (fun s ↦ f₀ s ω) t)) := by
     obtain ⟨K, hK⟩ := hG ω hω m 0
-    exact (hK.tendsto_extendFrom (hγs 0).1 (hcl t ht)).comp
+    exact (hK.tendsto_extendFrom (hγs 0).1 t).comp
       (tendsto_nhdsWithin_iff.2 ⟨hπt t, Eventually.of_forall fun n ↦ hball n t ht⟩)
   have hm (r : ℝ) : r + 1 ≤ ((⌈r⌉₊ + 1 : ℕ) : ℝ) := by push_cast; linarith [Nat.le_ceil r]
   -- The modification: on `G` the limit along the `π n t`, and `0` off `G`.

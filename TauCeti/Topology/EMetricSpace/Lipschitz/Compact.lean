@@ -9,17 +9,37 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import TauCeti.Topology.Connected.EMetricSpace
+import TauCeti.Topology.EMetricSpace.Compact
 
 /-!
-# Lipschitz bounds on compact preconnected sets
+# Lipschitz bounds on compact sets
 
-A locally Lipschitz map between extended pseudometric spaces has one
-Lipschitz bound on every compact preconnected subset of its domain.
+A locally Lipschitz map between extended pseudometric spaces has one Lipschitz constant at one
+scale on every compact subset of its domain
+(`LocallyLipschitzOn.exists_forall_lipschitzOnWith_eball_inter`), and one Lipschitz bound on every
+compact preconnected subset
+(`LocallyLipschitzOn.exists_lipschitzOnWith_of_compact_isPreconnected`).
 -/
 
 public section
 
 open Set
+open scoped NNReal
+
+/-- **One Lipschitz constant at one scale on a compact set.** A map locally Lipschitz on a compact
+set `K` is Lipschitz with one constant `L` on the part in `K` of the ball of one radius `δ > 0`
+about every point of `K`. The map need not be Lipschitz on `K`, since its values at points of `K`
+further apart may be at infinite distance. -/
+theorem LocallyLipschitzOn.exists_forall_lipschitzOnWith_eball_inter {X Y : Type*}
+    [PseudoEMetricSpace X] [PseudoEMetricSpace Y] {K : Set X} {f : X → Y}
+    (hf : LocallyLipschitzOn K f) (hK : IsCompact K) :
+    ∃ δ : ℝ≥0, 0 < δ ∧ ∃ L : ℝ≥0, ∀ x ∈ K, LipschitzOnWith L f (Metric.eball x δ ∩ K) :=
+  hK.exists_forall_eball_of_forall_exists_nhds (r := (· ≤ ·))
+    (p := fun L T ↦ LipschitzOnWith L f (T ∩ K)) (fun _ _ hL _ hf ↦ hf.weaken hL)
+    (fun _ _ _ hST hf ↦ hf.mono (inter_subset_inter_left _ hST)) fun x hx ↦ by
+      obtain ⟨L, t, ht, hL⟩ := hf hx
+      obtain ⟨T, hT, hTt⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 ht
+      exact ⟨T, hT, L, hL.mono hTt⟩
 
 /-- A locally Lipschitz map on a compact preconnected subset of an extended
 pseudometric space is Lipschitz on that subset. -/

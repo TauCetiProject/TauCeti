@@ -241,8 +241,7 @@ private theorem contDiffOn_extendFrom_and_holderOnWith [CompleteSpace F]
   -- The Hölder bounds give limits of the derivative at the frontier.
   have h₁ (x : E) (hx : x ∈ frontier Ω) : ∃ L, Tendsto (fderiv ℝ u) (𝓝[Ω] x) (𝓝 L) := by
     obtain ⟨r, hr, C, hC⟩ := hH x (frontier_subset_closure hx)
-    have := hC.tendsto_extendFrom hβ0
-      (isOpen_ball.inter_closure ⟨mem_ball_self hr, frontier_subset_closure hx⟩)
+    have := hC.tendsto_extendFrom hβ0 x
     exact ⟨_, by rwa [nhdsWithin_inter_of_mem (mem_nhdsWithin_of_mem_nhds
       (ball_mem_nhds x hr))] at this⟩
   have hc₀ := hu.continuousOn.continuousOn_extendFrom_closure h₀

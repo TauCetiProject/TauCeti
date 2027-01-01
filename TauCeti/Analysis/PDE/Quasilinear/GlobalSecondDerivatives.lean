@@ -169,7 +169,7 @@ private theorem exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt
   -- **The boundary values**: `φ` is Lipschitz on `Ω`, and `∇g` is `α`-Hölder.
   obtain ⟨K₁, hK₁⟩ := CkHolderSpaceOn.exists_lipschitzOnWith_of_isLipschitzDomain hLip hb (α := α)
   obtain ⟨C₁, hC₁⟩ := W1p.exists_forall_gradient_ae_eq_and_holderOnWith_closure_of_ae_eq_extend
-    (μ := volume) hb hLip hα hα1.le (p := 2)
+    (μ := volume) hb hLip hα1.le (p := 2)
   obtain ⟨D, hgD, hDK, -⟩ := hC₁ φ hg
   have hφL := hK₁ φ φ.extend_apply
   -- **De Giorgi up to the boundary**: `u` agrees with a function `v`, Hölder on `closure Ω`.

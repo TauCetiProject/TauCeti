@@ -227,7 +227,7 @@ theorem surjective_laplacianL_comp_subtypeL {α : ℝ≥0} (hα : 0 < α) (hα1 
     Function.Surjective
       (laplacianL α Ω ℝ ∘L (vanishingOnFrontierSubmodule 2 α Ω ℝ).subtypeL) := by
   intro f
-  obtain ⟨g, hgf, hgH, -⟩ := f.exists_holderOnWith_closure_and_norm_le hα
+  obtain ⟨g, hgf, hgH, -⟩ := f.exists_holderOnWith_closure_and_norm_le
   obtain ⟨v, hv, hvc, hv0, hΔv, ⟨L₁, hL₁⟩, L₂, hL₂⟩ :=
     PDE.exists_contDiffOn_laplacian_eq_and_holderOnWith_iteratedFDeriv_two hα hα1 hbdry hb
       (hgH.mono subset_closure)

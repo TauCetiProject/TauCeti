@@ -60,8 +60,9 @@ end Filter.Eventually
 
 namespace TauCeti
 
-/-- Dividing a function by `λ > 0` multiplies its Hölder constant `X` by `‖λ⁻¹‖₊`, so a bound
-`X s ≤ M λ` on a quantity `X s` becomes the bound `M` for the new constant. -/
+/-- For `λ > 0`, a bound `X s ≤ M λ` gives the bound `(X ‖λ⁻¹‖₊) s ≤ M`. This is the form needed
+when a function with Hölder constant `X` is divided by `λ`, which multiplies the constant by
+`‖λ⁻¹‖₊`. -/
 theorem coe_mul_nnnorm_inv_mul_le_of_le_mul {X : ℝ≥0} {s M lam : ℝ} (hlam : 0 < lam)
     (h : X * s ≤ M * lam) : ((X * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * s ≤ M := by
   simpa [abs_of_pos hlam, mul_right_comm _ lam⁻¹, mul_inv_le_iff₀ hlam] using h

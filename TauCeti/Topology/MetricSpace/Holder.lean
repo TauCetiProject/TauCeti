@@ -9,12 +9,15 @@ public import Mathlib.Topology.MetricSpace.HolderNorm
 public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.ExtendFrom
 
-import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.Compactness.CompactlyCoherentSpace
 import TauCeti.Analysis.Normed.Field.Lipschitz
-import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Data.ENNReal.Inv
+import TauCeti.Topology.EMetricSpace.Compact
+import TauCeti.Topology.EMetricSpace.Lipschitz.Compact
+import TauCeti.Topology.Instances.ENNReal.Semicontinuous
 
 /-!
 # Hölder functions: a `dist` criterion, extension from a dense set, sums, and the seminorm
@@ -34,12 +37,15 @@ A function which is Hölder continuous on a dense subset `s` of a pseudo-emetric
 values in a complete pseudo-emetric space extends to a function which is Hölder continuous on the
 whole space, with the same constant and exponent.
 
-For a positive exponent, the extension at a point of the closure of `s` is the limit of the
-function along `s` (Mathlib's `extendFrom`), and the Hölder inequality passes from `s × s` to its
-closure because both of its sides are continuous; the closure of a dense set is the whole space.
-For exponent zero the Hölder condition only bounds the distances by the
+For a positive exponent, the function has a limit along `s` at every point of the closure of `s`
+(Mathlib's `extendFrom`), and the Hölder inequality passes from `s × s` to its closure because both
+of its sides are continuous; the closure of a dense set is the whole space. At a point of `s` the
+limit is inseparable from the value of the function, and equal to it when the target is separated.
+In general, the extension that agrees with the function on `s` is the function itself on `s` and
+the limit off `s`. For exponent zero the Hölder condition only bounds the distances by the
 constant, and the extension is the function itself on `s` and a constant off `s`, which need not
-be continuous.
+be continuous. If the values on `s` lie in a complete set, so do those of the extension on the
+closure.
 
 This is how an almost-everywhere Hölder estimate becomes a Hölder continuous representative: a set
 of full measure for a measure that is positive on open sets is dense.
@@ -62,14 +68,14 @@ constant.
 Finally, on a pseudo-emetric space Mathlib's extended Hölder seminorm `eHolderNorm r f` is the
 supremum of the difference quotients `edist (f x) (f y) / edist x y ^ r` over pairs of distinct
 points, the form in which Hölder seminorms are written in analysis texts. On a pseudometric space
-`eHolderNorm r f ≤ C` (for `C : ℝ≥0`) is equivalent to `HolderWith C r f`, so for `r = 1` it is
-the Lipschitz seminorm, the least Lipschitz constant; on a metric space `eHolderNorm r f ≤ C` is
-equivalent to the Hölder inequality for every extended constant `C : ℝ≥0∞`, so the infimum is
-attained. Its truncation `nnHolderNorm r f` is homogeneous in scalar multiples of `f`, whether or
-not `f` is Hölder. On any pseudo-emetric space, the seminorm is lower semicontinuous for pointwise
-convergence, unchanged by postcomposition with an isometry (in particular by an isometric star),
-and satisfies the Leibniz estimate `[f g]_r ≤ ‖f‖_∞ [g]_r + ‖g‖_∞ [f]_r` for products of bounded
-maps into a seminormed ring.
+`eHolderNorm r f ≤ C` (for `C : ℝ≥0`) is equivalent to `HolderWith C r f`, so a finite seminorm is
+the least Hölder constant, and for `r = 1` the least Lipschitz constant; if `f` is not Hölder, the
+seminorm is `∞`. On a metric space `eHolderNorm r f ≤ C` is equivalent to the Hölder inequality for
+every extended constant `C : ℝ≥0∞`. Its truncation `nnHolderNorm r f` is homogeneous in scalar
+multiples of `f`, whether or not `f` is Hölder. On any pseudo-emetric space, the seminorm is lower
+semicontinuous for pointwise convergence, unchanged by postcomposition with an isometry (in
+particular by an isometric star), and satisfies the Leibniz estimate `[f g]_r ≤ ‖f‖_∞ [g]_r + ‖g‖_∞
+[f]_r` for products of bounded maps into a seminormed ring.
 
 For an `α`-Hölder `f` and a `β`-Hölder `g` between pseudo-extended metric spaces, the
 `α β`-Hölder seminorm of `f ∘ g` is at most the seminorm of `f` times the `α`-th power of the
@@ -93,7 +99,8 @@ real exponent on a set, stated with `dist` and a real constant, is continuous on
 * `HolderOnWith.norm_mul_increment_sub_le`: the product increment differs from the sum of the
   two left-point increments by a remainder of order `α + β`.
 * `holderOnWith_iff_dist_le`: `HolderOnWith` is equivalent to the Hölder bound stated with `dist`.
-* `HolderOnWith.isBounded_image`: a function Hölder on a bounded set has bounded image.
+* `HolderOnWith.isBounded_image`, `HolderOnWith.isBounded_image_of_ediam_ne_top`: a function Hölder
+  on a bounded set, or on a set of finite extended diameter, has bounded image.
 * `HolderOnWith.of_le_of_edist_le`, `HolderOnWith.of_le_of_dist_le`: a function satisfying a
   `β`-Hölder bound between points at distance less than `δ > 0`, with values within distance `D` of
   each other at points further apart, is `γ`-Hölder for `γ ≤ β`, with constant
@@ -148,15 +155,17 @@ real exponent on a set, stated with `dist` and a real constant, is continuous on
   points the function is continuous within `s`.
 * `HolderOnWith.tendsto_extendFrom`, `HolderOnWith.holderOnWith_extendFrom`,
   `HolderOnWith.extendFrom_closure`: a function Hölder on `s` with a positive exponent and complete
-  values converges along `s` at each point of the closure, and its limit extension `extendFrom s f`
-  is Hölder on the closure of `s`.
+  values converges along `s` at each point, and its limit extension `extendFrom s f` is Hölder on
+  the closure of `s`.
 * `HolderOnWith.exists_eqOn_holderOnWith_closure`: a function Hölder on `s` of any exponent, with
-  complete values, agrees on `s` with a function Hölder on the closure of `s`.
+  complete values, agrees on `s` with a function Hölder on the closure of `s`;
+  `HolderOnWith.exists_eqOn_holderOnWith_closure_mapsTo` adds that the extension maps the closure
+  into any complete set that contains the values on `s`, such as a closed ball.
 * `holderWith_zero_of_nnnorm_le`: a function bounded by `M` is Hölder of exponent zero with
   constant `2 M`.
-* `IsCompact.exists_holderOnWith_thickening_and_norm_le`: a function which is Hölder on a ball
-  around each point of a compact set `K` is Hölder with one constant, and bounded, on a thickening
-  of `K`.
+* `IsCompact.exists_holderOnWith_thickening_and_isBounded_image`,
+  `IsCompact.exists_holderOnWith_thickening_and_norm_le`: a function which is Hölder near each
+  point of a compact set `K` is Hölder with one constant, and bounded, on a thickening of `K`.
 * `IsCompact.exists_holderOnWith_of_forall_holderOnWith_ball_inter`: Hölder bounds on the
   parts in a compact set `s` of balls around its points, proportional to a bound of the function,
   give a Hölder bound on `s` with a constant depending only on the balls and the weights.
@@ -181,9 +190,7 @@ real exponent on a set, stated with `dist` and a real constant, is continuous on
 * `TauCeti.eHolderNorm_of_subsingleton`, `TauCeti.eHolderNorm_eq_edist_div_of_forall_eq_or_eq`:
   the Hölder seminorm on a space with at most one point is `0`, and on a space with at most two
   points it is the single difference quotient.
-* `TauCeti.edist_div_rpow_le_eHolderNorm`, `TauCeti.eHolderNorm_le_of_forall_lt`: each difference
-  quotient is at most the Hölder seminorm, and the seminorm is at most `C` if every finite constant
-  greater than `C` is a Hölder constant.
+* `TauCeti.edist_div_rpow_le_eHolderNorm`: each difference quotient is at most the Hölder seminorm.
 * `TauCeti.eHolderNorm_smul`, `nnHolderNorm_smul`: scalar homogeneity of Mathlib's `eHolderNorm` on
   pseudo-emetric spaces, and of `nnHolderNorm` without assuming that the map is Hölder.
 * `TauCeti.eHolderNorm_le_coe_iff`, `TauCeti.eHolderNorm_le_coe_iff_of_ne_zero_or`: on a
@@ -279,14 +286,20 @@ theorem holderOnWith_iff_dist_le {X Y : Type*} [PseudoMetricSpace X] [PseudoMetr
     HolderOnWith C r f s ↔ ∀ x ∈ s, ∀ y ∈ s, dist (f x) (f y) ≤ C * dist x y ^ (r : ℝ) :=
   ⟨fun hf _ hx _ hy => hf.dist_le hx hy, HolderOnWith.of_dist_le⟩
 
+/-- A function Hölder on a set of finite extended diameter, with values in a pseudometric space, has
+bounded image. -/
+theorem HolderOnWith.isBounded_image_of_ediam_ne_top {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoMetricSpace Y] {C r : ℝ≥0} {f : X → Y} {s : Set X} (hf : HolderOnWith C r f s)
+    (hs : Metric.ediam s ≠ ∞) : Bornology.IsBounded (f '' s) :=
+  Metric.isBounded_iff_ediam_ne_top.2 <| ne_top_of_le_ne_top (ENNReal.mul_ne_top
+    ENNReal.coe_ne_top (ENNReal.rpow_ne_top_of_nonneg r.coe_nonneg hs)) hf.ediam_image_le
+
 /-- A function Hölder on a bounded set has bounded image. Compare
 `LipschitzWith.isBounded_image`. -/
 theorem HolderOnWith.isBounded_image {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
     {C r : ℝ≥0} {f : X → Y} {s : Set X} (hf : HolderOnWith C r f s)
-    (hs : Bornology.IsBounded s) : Bornology.IsBounded (f '' s) := by
-  rw [Metric.isBounded_iff_ediam_ne_top] at hs ⊢
-  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg r.coe_nonneg hs)) hf.ediam_image_le
+    (hs : Bornology.IsBounded s) : Bornology.IsBounded (f '' s) :=
+  hf.isBounded_image_of_ediam_ne_top (Metric.isBounded_iff_ediam_ne_top.1 hs)
 
 /-- Postcomposition with an isometry preserves a Hölder bound on a set, with the same constant
 and exponent. -/
@@ -351,7 +364,7 @@ theorem HolderOnWith.of_le_of_edist_le {X Y : Type*} [PseudoEMetricSpace X]
     (hf : ∀ x ∈ s, ∀ y ∈ s, edist x y < δ → edist (f x) (f y) ≤ K * edist x y ^ (β : ℝ))
     (hD : ∀ x ∈ s, ∀ y ∈ s, δ ≤ edist x y → edist (f x) (f y) ≤ D) (hγβ : γ ≤ β) (hδ : 0 < δ) :
     HolderOnWith (K * δ ^ ((β : ℝ) - γ) + D * δ ^ (-(γ : ℝ))) γ f s := by
-  have hγβ' : (γ : ℝ) ≤ β := hγβ
+  have hγβ' : (γ : ℝ) ≤ β := NNReal.coe_le_coe.2 hγβ
   intro x hx y hy
   rw [ENNReal.coe_add, add_mul]
   rcases lt_or_ge (edist x y) δ with h | h
@@ -420,7 +433,7 @@ theorem HolderOnWith.of_le_of_norm_le {X Y : Type*} [PseudoEMetricSpace X]
     HolderOnWith (K * δ ^ ((β : ℝ) - γ) + 2 * D * δ ^ (-(γ : ℝ))) γ f s := by
   refine HolderOnWith.of_le_of_edist_le (fun x hx y hy _ => hf x hx y hy) (fun x hx y hy _ => ?_)
     hγβ hδ
-  rw [eDist_nnDist, ENNReal.coe_le_coe, two_mul]
+  rw [eDist_nnDist, ENNReal.coe_le_coe, two_mul, ← NNReal.coe_le_coe, coe_nnDist, NNReal.coe_add]
   exact (dist_le_norm_add_norm _ _).trans (add_le_add (hD x hx) (hD y hy))
 
 /-- A `β`-Hölder function with constant `K` bounded in norm by `D` is `γ`-Hölder for every
@@ -540,7 +553,8 @@ theorem exists_holderOnWith_of_lipschitzOnWith {X Y : Type*} [PseudoEMetricSpace
   obtain ⟨D, hD, h⟩ := exists_forall_holderOnWith_of_edist_le (X := X) (Y := Y)
     (hα1 : α < 1) L hε
   refine ⟨D / 2, half_pos hD, fun g s hg hb ↦ h hg.holderOnWith fun x hx y hy ↦ ?_⟩
-  rw [eDist_nnDist, ENNReal.coe_le_coe, ← add_halves D]
+  rw [eDist_nnDist, ENNReal.coe_le_coe, ← add_halves D, ← NNReal.coe_le_coe, coe_nnDist,
+    NNReal.coe_add]
   exact (dist_le_norm_add_norm _ _).trans (add_le_add (hb x hx) (hb y hy))
 
 end TauCeti
@@ -554,41 +568,15 @@ theorem LocallyLipschitzOn.exists_holderOnWith_of_isCompact {X Y : Type*}
   replace hf := hf.mono hKs
   obtain ⟨D, hD⟩ := Metric.isBounded_iff_nnDist.1
     (hK.image_of_continuousOn hf.continuousOn).isBounded
-  -- By compactness, one Lipschitz constant `L` works at a common scale `δ` at all points of `K`.
-  obtain ⟨δ, hδ, L, hL⟩ : ∃ δ : ℝ≥0, 0 < δ ∧ ∃ L : ℝ≥0, ∀ x ∈ K,
-      LipschitzOnWith L f (Metric.eball x δ ∩ K) := by
-    refine hK.induction_on (p := fun S ↦ ∃ δ : ℝ≥0, 0 < δ ∧ ∃ L : ℝ≥0, ∀ x ∈ S,
-      LipschitzOnWith L f (Metric.eball x δ ∩ K)) ⟨1, one_pos, 0, by simp⟩
-      (fun S T hST ⟨δ, hδ, L, h⟩ ↦ ⟨δ, hδ, L, fun x hx ↦ h x (hST hx)⟩) ?_ fun x hx ↦ ?_
-    · rintro S T ⟨δ, hδ, L, h⟩ ⟨δ', hδ', L', h'⟩
-      refine ⟨min δ δ', lt_min hδ hδ', max L L', ?_⟩
-      rintro x (hx | hx)
-      · exact ((h x hx).mono (inter_subset_inter_left _
-          (Metric.eball_subset_eball (by simp)))).weaken (le_max_left _ _)
-      · exact ((h' x hx).mono (inter_subset_inter_left _
-          (Metric.eball_subset_eball (by simp)))).weaken (le_max_right _ _)
-    · obtain ⟨L, t, ht, hL⟩ := hf hx
-      obtain ⟨ε, hε, hεt⟩ := EMetric.mem_nhdsWithin_iff.1 ht
-      obtain ⟨δ, hδ, hδε⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hε
-      have hδ2 : 0 < δ / 2 := half_pos (ENNReal.coe_pos.1 hδ)
-      refine ⟨Metric.eball x (δ / 2 : ℝ≥0),
-        mem_nhdsWithin_of_mem_nhds (Metric.eball_mem_nhds x (ENNReal.coe_pos.2 hδ2)),
-        δ / 2, hδ2, L, fun y hy ↦ hL.mono fun z hz ↦ hεt ⟨?_, hz.2⟩⟩
-      refine (edist_triangle z y x).trans_lt ((ENNReal.add_lt_add hz.1 hy).trans ?_)
-      rwa [← ENNReal.coe_add, add_halves]
+  -- One Lipschitz constant `L` works at one scale `δ`; further apart, the values are at distance
+  -- at most `D`.
+  obtain ⟨δ, hδ, L, hL⟩ := hf.exists_forall_lipschitzOnWith_eball_inter hK
   refine ⟨_, HolderOnWith.of_le_of_edist_le (K := L) (D := D) (β := 1) (fun x hx y hy hxy ↦ ?_)
     (fun x hx y hy _ ↦ ?_) hα hδ⟩
   · exact (hL x hx).holderOnWith x ⟨Metric.mem_eball_self (ENNReal.coe_pos.2 hδ), hx⟩ y
       ⟨by rwa [Metric.mem_eball'], hy⟩
   · rw [eDist_nnDist, ENNReal.coe_le_coe]
     exact hD (mem_image_of_mem f hx) (mem_image_of_mem f hy)
-
-/-- A scalar `a` acts on a pseudometric space with a bounded action as a `‖a‖`-Lipschitz map.
-Mathlib's `lipschitzWith_smul` also assumes that the action fixes `0`. -/
-private theorem lipschitzWith_smul_of_isBoundedSMul {𝕜 E : Type*} [SeminormedAddGroup 𝕜]
-    [PseudoMetricSpace E] [Zero E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] (a : 𝕜) :
-    LipschitzWith ‖a‖₊ (a • · : E → E) :=
-  .of_dist_le_mul fun x y ↦ by simpa using dist_smul_pair a x y
 
 /-- A function satisfying a `β`-Hölder bound between points of a totally bounded set `s` at
 distance less than `δ > 0` is `γ`-Hölder on all of `s` for every `γ ≤ β`: finitely many balls of
@@ -619,7 +607,7 @@ theorem HolderOnWith.comp_const_smul {𝕜 E X : Type*} [SeminormedAddGroup 𝕜
     [Zero E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] [PseudoEMetricSpace X] {g : E → X} {C r : ℝ≥0}
     {s t : Set E} (hg : HolderOnWith C r g t) (a : 𝕜) (hst : MapsTo (a • ·) s t) :
     HolderOnWith (C * ‖a‖₊ ^ (r : ℝ)) r (fun z ↦ g (a • z)) s :=
-  hg.comp_lipschitzOnWith (lipschitzWith_smul_of_isBoundedSMul a).lipschitzOnWith hst
+  hg.comp_lipschitzOnWith (TauCeti.lipschitzWith_smul_of_isBoundedSMul a).lipschitzOnWith hst
 
 /-- A finite sum of functions that are Hölder on `t` with a common exponent is Hölder on `t`, with
 the sum of the constants. Compare `HolderWith.sum`. -/
@@ -708,7 +696,7 @@ theorem HolderOnWith.smul {X Y 𝕜 : Type*} [PseudoEMetricSpace X] [PseudoMetri
     [SeminormedAddGroup 𝕜] [SMul 𝕜 Y] [IsBoundedSMul 𝕜 Y] {C r : ℝ≥0} {f : X → Y}
     {s : Set X} (a : 𝕜) (hf : HolderOnWith C r f s) : HolderOnWith (C * ‖a‖₊) r (a • f) s := by
   rw [mul_comm]
-  exact (lipschitzWith_smul_of_isBoundedSMul a).comp_holderOnWith hf
+  exact (TauCeti.lipschitzWith_smul_of_isBoundedSMul a).comp_holderOnWith hf
 
 /-- The product `fun x ↦ f x • v` of a scalar function that is Hölder on `s` with a fixed vector `v`
 is Hölder on `s`, with the constant multiplied by `‖v‖₊`. -/
@@ -774,13 +762,14 @@ theorem HolderOnWith.of_subset_closure {X Y : Type*} [PseudoEMetricSpace X]
     fun q hq => h q.1 hq.1 q.2 hq.2
 
 /-- A function which is Hölder continuous on `s`, with a positive exponent and values in a complete
-space, converges along `s` at each point `x` of the closure of `s`, to the value at `x` of its
-extension `extendFrom s f`. -/
+space, converges along `s` at each point `x`, to the value at `x` of its extension `extendFrom s f`.
+Off the closure of `s` there is nothing to prove, since no point of `s` is near `x`. -/
 theorem HolderOnWith.tendsto_extendFrom {X Y : Type*} [PseudoEMetricSpace X]
     [PseudoEMetricSpace Y] [CompleteSpace Y] {C r : ℝ≥0} {f : X → Y} {s : Set X}
-    (hf : HolderOnWith C r f s) (hr : 0 < r) {x : X} (hx : x ∈ closure s) :
+    (hf : HolderOnWith C r f s) (hr : 0 < r) (x : X) :
     Tendsto f (𝓝[s] x) (𝓝 (extendFrom s f x)) := by
-  have := mem_closure_iff_nhdsWithin_neBot.1 hx
+  rcases (𝓝[s] x).eq_or_neBot with hx | _
+  · simp [hx]
   exact _root_.tendsto_extendFrom (CompleteSpace.complete
     ((cauchy_nhds.mono nhdsWithin_le_nhds).map_of_le (hf.uniformContinuousOn hr) inf_le_right))
 
@@ -809,11 +798,34 @@ theorem HolderOnWith.exists_eqOn_holderOnWith_closure {X Y : Type*} [PseudoEMetr
     · simp
   · have heq := s.piecewise_eqOn f (extendFrom s f)
     refine ⟨s.piecewise f (extendFrom s f), heq,
-      (hf.congr heq.symm).of_subset_closure subset_rfl fun x hx ↦ ?_⟩
+      (hf.congr heq.symm).of_subset_closure subset_rfl fun x _ ↦ ?_⟩
     refine Tendsto.congr' (heq.symm.eventuallyEq_of_mem self_mem_nhdsWithin) ?_
     by_cases hxs : x ∈ s
     · simpa [hxs] using (hf.continuousOn hr x hxs).tendsto
-    · simpa [hxs] using hf.tendsto_extendFrom hr hx
+    · simpa [hxs] using hf.tendsto_extendFrom hr x
+
+/-- **Hölder functions extend to the closure within a complete set of values.** A function which is
+Hölder continuous on `s` and maps `s` into a complete set `t` agrees on `s` with a function which is
+Hölder continuous on the closure of `s`, with the same constant and exponent, and maps the closure
+into `t`. For a closed ball `t` of a complete normed space, the extension keeps a bound on the norm,
+also for the exponent zero, where it need not be continuous. -/
+theorem HolderOnWith.exists_eqOn_holderOnWith_closure_mapsTo {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {C r : ℝ≥0} {f : X → Y} {s : Set X} {t : Set Y}
+    (hf : HolderOnWith C r f s) (ht : IsComplete t) (hft : MapsTo f s t) :
+    ∃ g : X → Y, EqOn g f s ∧ HolderOnWith C r g (closure s) ∧ MapsTo g (closure s) t := by
+  classical
+  rcases s.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · exact ⟨f, eqOn_refl _ _, by simp, by rwa [closure_empty]⟩
+  have : CompleteSpace t := ht.completeSpace_coe
+  -- Extend `f`, as a map into the complete space `t`.
+  set F : X → t := fun x ↦ if h : f x ∈ t then ⟨f x, h⟩ else ⟨f x₀, hft hx₀⟩
+  have hF : ∀ x ∈ s, (F x : Y) = f x := fun x hx ↦ by simp [F, hft hx]
+  have hFs : HolderOnWith C r F s := fun x hx y hy ↦ by
+    rw [Subtype.edist_eq, hF x hx, hF y hy]
+    exact hf x hx y hy
+  obtain ⟨g, hgF, hg⟩ := hFs.exists_eqOn_holderOnWith_closure
+  exact ⟨fun x ↦ g x, fun x hx ↦ (congrArg Subtype.val (hgF hx)).trans (hF x hx),
+    isometry_subtypeVal.comp_holderOnWith hg, fun x _ ↦ (g x).property⟩
 
 /-- The limit extension `extendFrom s f` of a function which is Hölder continuous on `s`, with a
 positive exponent and values in a complete pseudo-emetric space, is Hölder continuous on the closure
@@ -826,7 +838,7 @@ theorem HolderOnWith.holderOnWith_extendFrom {X Y : Type*} [PseudoEMetricSpace X
   obtain ⟨g, hgf, hg⟩ := hf.exists_eqOn_holderOnWith_closure
   have h (x : X) (hx : x ∈ closure s) : Inseparable (extendFrom s f x) (g x) := by
     have := mem_closure_iff_nhdsWithin_neBot.1 hx
-    exact tendsto_nhds_unique_inseparable (hf.tendsto_extendFrom hr hx)
+    exact tendsto_nhds_unique_inseparable (hf.tendsto_extendFrom hr x)
       (((hg.continuousOn hr x hx).mono subset_closure).tendsto.congr'
         (hgf.eventuallyEq_of_mem self_mem_nhdsWithin))
   intro x hx y hy
@@ -874,56 +886,62 @@ theorem holderWith_zero_of_nnnorm_le {X Y : Type*} [PseudoEMetricSpace X]
     nnDist_eq_nnNorm, two_mul]
   exact (nnNorm_sub_le _ _).trans (add_le_add (hf x) (hf y))
 
+open Metric in
+/-- **Local Hölder bounds near a compact set are uniform on a thickening.** If `f` is `α`-Hölder on
+a neighbourhood of each point of a compact set `K`, with a constant depending on the point, then on
+some open thickening of `K` the function `f` is `α`-Hölder with one constant and has bounded
+image. -/
+theorem IsCompact.exists_holderOnWith_thickening_and_isBounded_image {X Y : Type*}
+    [PseudoEMetricSpace X] [PseudoMetricSpace Y] {K : Set X} (hK : IsCompact K) {α : ℝ≥0}
+    {f : X → Y} (hf : ∀ x ∈ K, ∃ T ∈ 𝓝 x, ∃ L : ℝ≥0, HolderOnWith L α f T) :
+    ∃ δ > 0, ∃ L : ℝ≥0, HolderOnWith L α f (thickening δ K) ∧
+      Bornology.IsBounded (f '' thickening δ K) := by
+  -- One constant `L` works on the balls of one radius `δ` about the points of `K`.
+  obtain ⟨δ, hδ, L, hL⟩ := hK.exists_forall_eball_of_forall_exists_nhds (r := (· ≤ ·))
+    (p := fun L T ↦ HolderOnWith L α f T) (fun _ _ hL _ hf ↦ hf.mono_const hL)
+    (fun _ _ _ hST hf ↦ hf.mono hST) hf
+  have hadd : ((δ / 2 : ℝ≥0) : ℝ≥0∞) + (δ / 2 : ℝ≥0) = δ := by rw [← ENNReal.coe_add, add_halves]
+  -- Each point within `δ / 2` of a point of the thickening is in the ball about a point of `K`.
+  have hball : ∀ y ∈ thickening (δ / 2 : ℝ≥0) K, ∃ x ∈ K, edist y x < (δ / 2 : ℝ≥0) := fun y hy ↦ by
+    simpa only [mem_thickening_iff_exists_edist_lt, ENNReal.ofReal_coe_nnreal] using hy
+  -- The values are bounded, since finitely many of these balls cover the thickening.
+  obtain ⟨t, htK, hcover⟩ := hK.elim_nhds_subcover (eball · (δ / 2 : ℝ≥0)) fun x _ ↦
+    eball_mem_nhds x (ENNReal.coe_pos.2 (half_pos hδ))
+  have hb : Bornology.IsBounded (f '' thickening (δ / 2 : ℝ≥0) K) := by
+    refine ((Bornology.isBounded_biUnion_finset t (f := fun z ↦ f '' eball z δ)).2 fun z hz ↦
+      (hL z (htK z hz)).isBounded_image_of_ediam_ne_top (ne_top_of_le_ne_top
+        (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.coe_ne_top) ediam_eball_le)).subset ?_
+    rintro _ ⟨y, hy, rfl⟩
+    obtain ⟨x, hxK, hyx⟩ := hball y hy
+    obtain ⟨z, hzt, hxz⟩ := mem_iUnion₂.1 (hcover hxK)
+    exact mem_iUnion₂.2 ⟨z, hzt, y, (edist_triangle y x z).trans_lt
+      ((ENNReal.add_lt_add hyx hxz).trans_eq hadd), rfl⟩
+  obtain ⟨D, hD⟩ := isBounded_iff_nnDist.1 hb
+  refine ⟨_, NNReal.coe_pos.2 (half_pos hδ), _, HolderOnWith.of_le_of_edist_le (K := L) (D := D)
+    (fun y hy y' _ hyy' ↦ ?_) (fun y hy y' hy' _ ↦ ?_) le_rfl (half_pos hδ), hb⟩
+  · obtain ⟨x, hxK, hyx⟩ := hball y hy
+    have hδ2 : ((δ / 2 : ℝ≥0) : ℝ≥0∞) ≤ δ := ENNReal.coe_le_coe.2 (half_le_self hδ.le)
+    refine hL x hxK y (hyx.trans_le hδ2) y' ((edist_triangle_left y' x y).trans_lt ?_)
+    exact (ENNReal.add_lt_add hyy' hyx).trans_eq hadd
+  · rw [eDist_nnDist, ENNReal.coe_le_coe]
+    exact hD (mem_image_of_mem f hy) (mem_image_of_mem f hy')
+
 /-- **Local Hölder bounds near a compact set are uniform on a thickening.** If `f` is `α`-Hölder on
 a ball around each point of a compact set `K`, with radii and constants depending on the point, then
-on some open thickening of `K` the function `f` is `α`-Hölder with one constant and is bounded. -/
+on some open thickening of `K` the function `f` is `α`-Hölder with one constant and is bounded in
+norm. This is `IsCompact.exists_holderOnWith_thickening_and_isBounded_image` for balls and
+norms. -/
 theorem IsCompact.exists_holderOnWith_thickening_and_norm_le {X Y : Type*} [PseudoMetricSpace X]
     [SeminormedAddCommGroup Y] {K : Set X} (hK : IsCompact K) {α : ℝ≥0} {f : X → Y}
     (hf : ∀ x ∈ K, ∃ r > 0, ∃ L : ℝ≥0, HolderOnWith L α f (Metric.ball x r)) :
     ∃ δ > 0, ∃ L M : ℝ≥0, HolderOnWith L α f (Metric.thickening δ K) ∧
       ∀ y ∈ Metric.thickening δ K, ‖f y‖ ≤ M := by
-  choose! r hr L hL using hf
-  obtain ⟨t, htK, hcover⟩ := hK.elim_nhds_subcover (fun x => Metric.ball x (r x)) fun x hx =>
-    Metric.ball_mem_nhds x (hr x hx)
-  -- A Lebesgue number `δ₀` of the finite cover by the balls `B(z, r z)`, `z ∈ t`.
-  obtain ⟨δ₀, hδ₀, hδ₀K⟩ := lebesgue_number_lemma_of_metric hK
-    (c := fun z : t => Metric.ball (z : X) (r z)) (fun _ => Metric.isOpen_ball) fun y hy => by
-      obtain ⟨z, hzt, hyz⟩ := mem_iUnion₂.1 (hcover hy)
-      exact mem_iUnion.2 ⟨⟨z, hzt⟩, hyz⟩
-  -- Two points of the `δ₀ / 2`-thickening at distance less than `δ₀ / 2` lie in one ball `B(x, δ₀)`
-  -- about a point `x ∈ K`, hence in one ball `B(z, r z)` of the cover.
-  have hball : ∀ y ∈ Metric.thickening (δ₀ / 2) K, ∀ y', dist y y' < δ₀ / 2 →
-      ∃ z ∈ t, y ∈ Metric.ball z (r z) ∧ y' ∈ Metric.ball z (r z) := by
-    intro y hy y' hyy'
-    obtain ⟨x, hxK, hyx⟩ := Metric.mem_thickening_iff.1 hy
-    obtain ⟨⟨z, hzt⟩, hz⟩ := hδ₀K x hxK
-    refine ⟨z, hzt, hz (Metric.mem_ball.2 (by linarith)), hz (Metric.mem_ball.2 ?_)⟩
-    linarith [dist_triangle y' y x, dist_comm y y']
-  set M : ℝ≥0 := ∑ z ∈ t, (‖f z‖₊ + L z * (r z).toNNReal ^ (α : ℝ))
-  have hM : ∀ y ∈ Metric.thickening (δ₀ / 2) K, ‖f y‖ ≤ M := by
-    intro y hy
-    obtain ⟨z, hzt, hyz, -⟩ := hball y hy y (by rw [dist_self]; positivity)
-    calc ‖f y‖ ≤ ‖f z‖ + dist (f y) (f z) := by
-          linarith [norm_le_norm_add_norm_sub' (f y) (f z), dist_eq_norm (f y) (f z)]
-      _ ≤ ‖f z‖ + L z * (r z) ^ (α : ℝ) := by
-          gcongr
-          exact (hL z (htK z hzt)).dist_le_mul_rpow_of_mem_ball hyz
-      _ = ((‖f z‖₊ + L z * (r z).toNNReal ^ (α : ℝ) : ℝ≥0) : ℝ) := by
-          rw [NNReal.coe_add, NNReal.coe_mul, NNReal.coe_rpow,
-            Real.coe_toNNReal _ (hr z (htK z hzt)).le, coe_nnNorm]
-      _ ≤ M := by
-          exact_mod_cast Finset.single_le_sum
-            (f := fun z => ‖f z‖₊ + L z * (r z).toNNReal ^ (α : ℝ)) (fun _ _ => zero_le) hzt
-  set δ : ℝ≥0 := ⟨δ₀ / 2, by positivity⟩
-  have hδ : 0 < δ := by rw [← NNReal.coe_pos]; exact half_pos hδ₀
-  refine ⟨δ₀ / 2, half_pos hδ₀, ∑ z ∈ t, L z + 2 * M * δ ^ (-(α : ℝ)), M, ?_, hM⟩
-  refine HolderOnWith.of_dist_lt_of_dist_le hδ (fun y hy y' _ hyy' => ?_) fun y hy y' hy' _ => ?_
-  · obtain ⟨z, hzt, hyz, hy'z⟩ := hball y hy y' hyy'
-    refine ((hL z (htK z hzt)).dist_le hyz hy'z).trans ?_
-    gcongr
-    exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
-  · push_cast
-    linarith [dist_le_norm_add_norm (f y) (f y'), hM y hy, hM y' hy']
+  obtain ⟨δ, hδ, L, hL, hb⟩ := hK.exists_holderOnWith_thickening_and_isBounded_image fun x hx ↦
+    let ⟨r, hr, L, hL⟩ := hf x hx
+    ⟨Metric.ball x r, Metric.ball_mem_nhds x hr, L, hL⟩
+  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 hb
+  exact ⟨δ, hδ, L, M.toNNReal, hL, fun y hy ↦
+    (hM _ (mem_image_of_mem f hy)).trans (Real.le_coe_toNNReal M)⟩
 
 /-- **Hölder bounds on the pieces of a cover of a compact set, uniformly.** Let `s` be compact and
 assign to each `x ∈ s` a radius `ρ x > 0` and a weight `c x`. Then there is a constant `A` such
@@ -937,69 +955,56 @@ theorem IsCompact.exists_holderOnWith_of_forall_holderOnWith_ball_inter {X Y : T
     ∃ A : ℝ≥0, ∀ {f : X → Y} {B : ℝ≥0}, (∀ x ∈ s, ‖f x‖ ≤ B) →
       (∀ x ∈ s, HolderOnWith (c x * B) α f (Metric.ball x (ρ x) ∩ s)) →
       HolderOnWith (A * B) α f s := by
-  obtain ⟨t, hts, hcover⟩ := hs.elim_nhds_subcover (fun x => Metric.ball x (ρ x)) fun x hx =>
-    Metric.ball_mem_nhds x (hρ x hx)
-  -- A Lebesgue number `δ` of the finite cover by the balls `B(z, ρ z)`, `z ∈ t`.
-  obtain ⟨δ, hδ, hδs⟩ := lebesgue_number_lemma_of_metric hs
-    (c := fun z : t => Metric.ball (z : X) (ρ z)) (fun _ => Metric.isOpen_ball) fun y hy => by
-      obtain ⟨z, hzt, hyz⟩ := mem_iUnion₂.1 (hcover hy)
-      exact mem_iUnion.2 ⟨⟨z, hzt⟩, hyz⟩
-  set δ' : ℝ≥0 := ⟨δ, hδ.le⟩
-  refine ⟨∑ z ∈ t, c z + 2 * δ' ^ (-(α : ℝ)), fun {f B} hB hf => ?_⟩
-  -- Points of `s` at distance less than `δ` lie in one ball of the cover, and points at larger
+  -- One weight `A` works on the balls of one radius `δ`, for all functions at once.
+  obtain ⟨δ, hδ, A, hA⟩ := hs.exists_forall_eball_of_forall_exists_nhds (r := (· ≤ ·))
+    (p := fun A T ↦ ∀ (f : X → Y) (B : ℝ≥0),
+      (∀ x ∈ s, HolderOnWith (c x * B) α f (Metric.ball x (ρ x) ∩ s)) →
+        HolderOnWith (A * B) α f (T ∩ s))
+    (fun _ _ hA _ h f B hf ↦ (h f B hf).mono_const (by gcongr))
+    (fun _ _ _ hST h f B hf ↦ (h f B hf).mono (inter_subset_inter_left _ hST))
+    fun x hx ↦ ⟨Metric.ball x (ρ x), Metric.ball_mem_nhds x (hρ x hx), c x, fun _ _ hf ↦ hf x hx⟩
+  simp only [Metric.eball_coe] at hA
+  refine ⟨A + 2 * δ ^ (-(α : ℝ)), fun {f B} hB hf => ?_⟩
+  -- Points of `s` at distance less than `δ` lie in one of these balls, and points at larger
   -- distance are handled by the bound `‖f‖ ≤ B`.
-  refine (HolderOnWith.of_dist_lt_of_dist_le (K := (∑ z ∈ t, c z) * B) (D := 2 * B) (δ := δ')
-    (by exact_mod_cast hδ) (fun x hx y hy hxy => ?_) fun x hx y hy _ => ?_).mono_const
-    (le_of_eq (by ring))
-  · obtain ⟨⟨z, hzt⟩, hz⟩ := hδs x hx
-    have hyz := hz (Metric.mem_ball.2 (by rw [dist_comm]; exact hxy))
-    refine ((hf z (hts z hzt)).dist_le ⟨hz (Metric.mem_ball_self hδ), hx⟩ ⟨hyz, hy⟩).trans ?_
-    gcongr
-    exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
-  · push_cast
-    linarith [dist_le_norm_add_norm (f x) (f y), hB x hx, hB y hy]
+  refine (HolderOnWith.of_dist_lt_of_dist_le (K := A * B) (D := 2 * B) hδ
+    (fun x hx y hy hxy => (hA x hx f B hf).dist_le ⟨Metric.mem_ball_self (NNReal.coe_pos.2 hδ), hx⟩
+      ⟨Metric.mem_ball'.2 hxy, hy⟩) fun x hx y hy _ => ?_).mono_const (le_of_eq (by ring))
+  push_cast
+  linarith [dist_le_norm_add_norm (f x) (f y), hB x hx, hB y hy]
 
 open Metric in
 /-- **Local Hölder bounds relative to a subset of a compact set are global.** Let `s` be a subset of
 a compact set `k`, and suppose that every point of `k` has a neighbourhood `T` such that `f` is
 `α`-Hölder on `T ∩ s`. Then `f` is `α`-Hölder on `s`. The points of `k` need not lie in `s`: for an
 open set `s` with compact closure `k`, Hölder bounds near the frontier of `s`, holding only on the
-part of a neighbourhood inside `s`, give a Hölder bound on all of `s`. -/
+part of a neighbourhood inside `s`, give a Hölder bound on all of `s`. Points of `k` may be at
+infinite distance. -/
 theorem IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter {X Y : Type*}
-    [PseudoMetricSpace X] [PseudoMetricSpace Y] {k s : Set X} (hk : IsCompact k) (hsk : s ⊆ k)
+    [PseudoEMetricSpace X] [PseudoMetricSpace Y] {k s : Set X} (hk : IsCompact k) (hsk : s ⊆ k)
     {α : ℝ≥0} {f : X → Y} (hf : ∀ x ∈ k, ∃ T ∈ 𝓝 x, ∃ K : ℝ≥0, HolderOnWith K α f (T ∩ s)) :
     ∃ K : ℝ≥0, HolderOnWith K α f s := by
-  choose! T hT K hK using hf
-  have hr (x : X) (hx : x ∈ k) : ∃ r > 0, ball x r ⊆ T x := Metric.mem_nhds_iff.1 (hT x hx)
-  choose! r hr hrT using hr
-  have hball (z : X) (hz : z ∈ k) : HolderOnWith (K z) α f (ball z (r z) ∩ s) :=
-    (hK z hz).mono (inter_subset_inter_left _ (hrT z hz))
-  obtain ⟨t, htk, hcover⟩ := hk.elim_nhds_subcover (fun x => ball x (r x)) fun x hx =>
-    ball_mem_nhds x (hr x hx)
-  -- A Lebesgue number `δ` of the finite cover by the balls `B(z, r z)`, `z ∈ t`.
-  obtain ⟨δ, hδ, hδk⟩ := lebesgue_number_lemma_of_metric hk
-    (c := fun z : t => ball (z : X) (r z)) (fun _ => isOpen_ball) fun y hy => by
-      obtain ⟨z, hzt, hyz⟩ := mem_iUnion₂.1 (hcover hy)
-      exact mem_iUnion.2 ⟨⟨z, hzt⟩, hyz⟩
-  -- The values on `s` are bounded, since each ball of the cover has a bounded image.
+  -- One constant `K` works on the balls of one radius `δ`.
+  obtain ⟨δ, hδ, K, hK⟩ := hk.exists_forall_eball_of_forall_exists_nhds (r := (· ≤ ·))
+    (p := fun K T ↦ HolderOnWith K α f (T ∩ s)) (fun _ _ hK _ hf ↦ hf.mono_const hK)
+    (fun _ _ _ hST hf ↦ hf.mono (inter_subset_inter_left _ hST)) hf
+  have hδ' : (0 : ℝ≥0∞) < δ := ENNReal.coe_pos.2 hδ
+  -- The values on `s` are bounded, since finitely many of these balls cover `k`.
+  obtain ⟨t, htk, hcover⟩ := hk.elim_nhds_subcover (eball · δ) fun x _ ↦ eball_mem_nhds x hδ'
   have hb : Bornology.IsBounded (f '' s) := by
-    refine (Bornology.isBounded_biUnion_finset t (f := fun z => f '' (ball z (r z) ∩ s))
-      |>.2 fun z hz => (hball z (htk z hz)).isBounded_image
-        (isBounded_ball.subset inter_subset_left)).subset ?_
+    refine ((Bornology.isBounded_biUnion_finset t (f := fun z ↦ f '' (eball z δ ∩ s))).2
+      fun z hz ↦ (hK z (htk z hz)).isBounded_image_of_ediam_ne_top (ne_top_of_le_ne_top
+        (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.coe_ne_top)
+        ((ediam_mono inter_subset_left).trans ediam_eball_le))).subset ?_
     rintro _ ⟨y, hy, rfl⟩
     obtain ⟨z, hzt, hyz⟩ := mem_iUnion₂.1 (hcover (hsk hy))
     exact mem_iUnion₂.2 ⟨z, hzt, y, ⟨hyz, hy⟩, rfl⟩
-  obtain ⟨D, hD⟩ := Metric.isBounded_iff.1 hb
-  set δ' : ℝ≥0 := ⟨δ, hδ.le⟩
-  refine ⟨∑ z ∈ t, K z + D.toNNReal * δ' ^ (-(α : ℝ)), HolderOnWith.of_dist_lt_of_dist_le
-    (by exact_mod_cast hδ) (fun x hx y hy hxy => ?_) fun x hx y hy _ =>
-      (hD (mem_image_of_mem f hx) (mem_image_of_mem f hy)).trans (Real.le_coe_toNNReal D)⟩
-  -- Points of `s` at distance less than `δ` lie in one ball of the cover.
-  obtain ⟨⟨z, hzt⟩, hz⟩ := hδk x (hsk hx)
-  have hyz := hz (mem_ball.2 (by rw [dist_comm]; exact hxy))
-  refine ((hball z (htk z hzt)).dist_le ⟨hz (mem_ball_self hδ), hx⟩ ⟨hyz, hy⟩).trans ?_
-  gcongr
-  exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
+  obtain ⟨D, hD⟩ := isBounded_iff_nnDist.1 hb
+  refine ⟨_, HolderOnWith.of_le_of_edist_le (K := K) (D := D) (fun x hx y hy hxy ↦
+    hK x (hsk hx) x ⟨mem_eball_self hδ', hx⟩ y ⟨mem_eball'.2 hxy, hy⟩) (fun x hx y hy _ ↦ ?_)
+    le_rfl hδ⟩
+  rw [eDist_nnDist, ENNReal.coe_le_coe]
+  exact hD (mem_image_of_mem f hx) (mem_image_of_mem f hy)
 
 /-- **Hölder bounds on compact sets are local Hölder bounds.** Let `S` be a neighbourhood of
 `z ∈ S` within `R`. If `f` is `α`-Hölder on every compact subset of `S`, then it is `α`-Hölder on
@@ -1037,7 +1042,7 @@ theorem TauCeti.exists_holderOnWith_inter_ball_of_forall_isCompact {X Y : Type*}
 /-- A function that is constant near each point of a compact set `K` is `α`-Hölder on `K` for every
 exponent `α`, with no upper bound on `α`. Compare
 `LocallyLipschitzOn.exists_holderOnWith_of_isCompact`, which needs `α ≤ 1`. -/
-theorem IsCompact.exists_holderOnWith_of_eventuallyEq {X Y : Type*} [PseudoMetricSpace X]
+theorem IsCompact.exists_holderOnWith_of_eventuallyEq {X Y : Type*} [PseudoEMetricSpace X]
     [PseudoMetricSpace Y] {K : Set X} {f : X → Y} (hK : IsCompact K)
     (hf : ∀ x ∈ K, f =ᶠ[𝓝 x] fun _ ↦ f x) (α : ℝ≥0) : ∃ C, HolderOnWith C α f K :=
   -- Near each point `x`, `f` is `0`-Hölder on the level set of `f x`.
@@ -1120,22 +1125,13 @@ theorem TauCeti.edist_div_rpow_le_eHolderNorm {X Y : Type*} [PseudoEMetricSpace 
     edist (f x) (f y) / edist x y ^ (r : ℝ) ≤ eHolderNorm r f :=
   le_iInf₂ fun _ hC ↦ ENNReal.div_le_of_le_mul (hC x y)
 
-/-- The Hölder seminorm is at most `C` as soon as every finite constant greater than `C` is a
-Hölder constant. -/
-theorem TauCeti.eHolderNorm_le_of_forall_lt {X Y : Type*} [PseudoEMetricSpace X]
-    [PseudoEMetricSpace Y] {r : ℝ≥0} {f : X → Y} {C : ℝ≥0∞}
-    (h : ∀ c : ℝ≥0, C < c → HolderWith c r f) : eHolderNorm r f ≤ C :=
-  le_of_forall_gt_imp_ge_of_dense fun c hc ↦ by
-    induction c with
-    | top => exact le_top
-    | coe c => exact (h c hc).eHolderNorm_le
-
 /-- The Hölder seminorm is the supremum of the difference quotients
 `edist (f x) (f y) / edist x y ^ r` over pairs of distinct points. -/
 theorem eHolderNorm_eq_iSup {X Y : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y] {r : ℝ≥0}
     {f : X → Y} :
     eHolderNorm r f = ⨆ (x) (y) (_ : x ≠ y), edist (f x) (f y) / edist x y ^ (r : ℝ) := by
-  refine le_antisymm (TauCeti.eHolderNorm_le_of_forall_lt fun C hC x y ↦ ?_)
+  refine le_antisymm
+    (ENNReal.le_of_forall_nnreal_gt fun C hC ↦ HolderWith.eHolderNorm_le fun x y ↦ ?_)
     (iSup_le fun x ↦ iSup_le fun y ↦ iSup_le fun _ ↦ TauCeti.edist_div_rpow_le_eHolderNorm r f x y)
   rcases eq_or_ne x y with rfl | hxy
   · simp
@@ -1155,18 +1151,17 @@ theorem eHolderNorm_eq_iSup_dist {X Y : Type*} [MetricSpace X] [PseudoMetricSpac
 
 /-- Scalar homogeneity of the extended Hölder seminorm on a pseudo-emetric space. Mathlib's
 `eHolderNorm_smul` assumes a metric domain, a normed target and a normed ring of scalars. -/
+@[simp]
 theorem TauCeti.eHolderNorm_smul {X Y 𝕜 : Type*} [PseudoEMetricSpace X] [SeminormedAddGroup Y]
     [SeminormedAddGroup 𝕜] [DistribSMul 𝕜 Y] [NormSMulClass 𝕜 Y] {r : ℝ≥0} (c : 𝕜) (f : X → Y) :
     eHolderNorm r (c • f) = ‖c‖₊ * eHolderNorm r f := by
-  have h (a b : Y) : edist (c • a) (c • b) = ‖c‖₊ * edist a b := by
-    rw [eDist_nnDist, eDist_nnDist, ← ENNReal.coe_mul, nnDist_eq_nnNorm_neg_add,
-      nnDist_eq_nnNorm_neg_add, ← smul_neg, ← smul_add]
-    exact congrArg _ (NNReal.eq (NormSMulClass.norm_smul c _))
-  simp only [eHolderNorm_eq_iSup, Pi.smul_apply, h, mul_div_assoc, ENNReal.mul_iSup]
+  simp only [eHolderNorm_eq_iSup, Pi.smul_apply, TauCeti.edist_smul_eq_nnNorm_mul, mul_div_assoc,
+    ENNReal.mul_iSup]
 
 /-- Scalar homogeneity of the Hölder seminorm, for every map, whether or not it is `r`-Hölder.
 Mathlib's `MemHolder.nnHolderNorm_smul` assumes `MemHolder`; without it, both sides take the junk
 value `0` when `‖c‖₊ ≠ 0`. -/
+@[simp]
 theorem nnHolderNorm_smul {X Y 𝕜 : Type*} [PseudoEMetricSpace X] [SeminormedAddGroup Y]
     [SeminormedAddGroup 𝕜] [DistribSMul 𝕜 Y] [NormSMulClass 𝕜 Y] {r : ℝ≥0} (c : 𝕜) (f : X → Y) :
     nnHolderNorm r (c • f) = ‖c‖₊ * nnHolderNorm r f := by
@@ -1208,7 +1203,8 @@ theorem _root_.MemHolder.holderWith_nnHolderNorm {X Y : Type*} [PseudoMetricSpac
   eHolderNorm_le_coe_iff.1 (ENNReal.coe_toNNReal hf.eHolderNorm_ne_top).ge
 
 /-- On a pseudometric space, `eHolderNorm 1 f` is the Lipschitz seminorm: it is at most `K` exactly
-when `f` is `K`-Lipschitz, so it is the least Lipschitz constant of `f`. -/
+when `f` is `K`-Lipschitz. So it is the least Lipschitz constant of `f` if `f` is Lipschitz, and
+`∞` otherwise. -/
 theorem eHolderNorm_one_le_coe_iff {X Y : Type*} [PseudoMetricSpace X] [PseudoEMetricSpace Y]
     {f : X → Y} {K : ℝ≥0} : eHolderNorm 1 f ≤ K ↔ LipschitzWith K f :=
   eHolderNorm_le_coe_iff.trans holderWith_one
@@ -1241,19 +1237,10 @@ sublevel sets are closed. Composing with the continuous coercion, it is also low
 on spaces of continuous or bounded continuous maps. -/
 theorem lowerSemicontinuous_eHolderNorm {X Y : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
     (r : ℝ≥0) : LowerSemicontinuous (eHolderNorm r : (X → Y) → ℝ≥0∞) := by
-  -- Division by a constant is lower semicontinuous on `ℝ≥0∞`, also when the constant is `0`.
-  have hdiv (d : ℝ≥0∞) : LowerSemicontinuous fun a : ℝ≥0∞ ↦ a / d := by
-    rcases eq_or_ne d 0 with rfl | hd
-    · convert (isOpen_Ioi (a := (0 : ℝ≥0∞))).lowerSemicontinuous_indicator (y := (∞ : ℝ≥0∞))
-        zero_le using 1
-      ext a
-      rcases eq_zero_or_pos a with rfl | ha
-      · simp
-      · simp [ENNReal.div_zero ha.ne', ha]
-    · exact (ENNReal.continuous_div_const d hd).lowerSemicontinuous
   simp_rw [funext fun f : X → Y ↦ eHolderNorm_eq_iSup (r := r) (f := f)]
   exact lowerSemicontinuous_iSup fun x ↦ lowerSemicontinuous_iSup fun y ↦
-    lowerSemicontinuous_iSup fun _ ↦ (hdiv _).comp ((continuous_apply x).edist (continuous_apply y))
+    lowerSemicontinuous_iSup fun _ ↦ (ENNReal.lowerSemicontinuous_div_const _).comp
+      ((continuous_apply x).edist (continuous_apply y))
 
 /-- The Hölder seminorm is invariant under an isometric star operation, such as complex
 conjugation of scalar functions. -/
@@ -1271,10 +1258,15 @@ theorem eHolderNorm_mul_le {X R : Type*} [PseudoEMetricSpace X] [NonUnitalSemino
     eHolderNorm r (f * g) ≤ A * eHolderNorm r g + B * eHolderNorm r f := by
   rw [eHolderNorm_eq_iSup]
   refine iSup_le fun x ↦ iSup_le fun y ↦ iSup_le fun _ ↦ ?_
+  have hleft : edist (f x * g x) (f x * g y) ≤ A * edist (g x) (g y) := by
+    simpa only [smul_eq_mul] using (lipschitzWith_smul (f x)).weaken (hf x) (g x) (g y)
+  -- Right multiplication by `g y` is the action of the opposite ring, which is bounded too.
+  have hright : edist (f x * g y) (f y * g y) ≤ B * edist (f x) (f y) := by
+    have h : LipschitzWith ‖g y‖₊ (MulOpposite.op (g y) • · : R → R) := by
+      simpa only [MulOpposite.nnNorm_op] using lipschitzWith_smul (β := R) (MulOpposite.op (g y))
+    simpa only [op_smul_eq_mul] using h.weaken (hg y) (f x) (f y)
   have hfg : edist ((f * g) x) ((f * g) y) ≤ A * edist (g x) (g y) + B * edist (f x) (f y) :=
-    (edist_triangle _ (f x * g y) _).trans <| add_le_add
-      ((lipschitzWith_smul (f x)).weaken (hf x) (g x) (g y))
-      ((lipschitzWith_smul (MulOpposite.op (g y))).weaken (hg y) (f x) (f y))
+    (edist_triangle _ (f x * g y) _).trans (add_le_add hleft hright)
   calc edist ((f * g) x) ((f * g) y) / edist x y ^ (r : ℝ)
       ≤ (A * edist (g x) (g y) + B * edist (f x) (f y)) / edist x y ^ (r : ℝ) := by gcongr
     _ = A * (edist (g x) (g y) / edist x y ^ (r : ℝ)) +
@@ -1296,8 +1288,9 @@ theorem HolderOnWith.edist_toReal_le {X Y : Type*} [PseudoMetricSpace X] [Pseudo
     ← ENNReal.ofReal_rpow_of_nonneg dist_nonneg r.coe_nonneg, ← edist_dist]
   exact hf.edist_le hx hy
 
-/-- A curve on a set `S` of times with `d(u s, u t)² ≤ c |s - t|` is `1/2`-Hölder continuous on `S`
-with constant `c ^ (1 / 2)`. -/
+/-- A curve on a set `S` of times with `d(u s, u t)² ≤ ENNReal.ofReal (c * |s - t|)` is `1/2`-Hölder
+continuous on `S` with constant `√(max c 0)`. For `c ≤ 0` the right-hand side is `0`, and so is the
+constant. -/
 theorem HolderOnWith.of_edist_sq_le {X : Type*} [PseudoEMetricSpace X] {u : ℝ → X} {S : Set ℝ}
     {c : ℝ}
     (hsq : ∀ s ∈ S, ∀ t ∈ S, s ≤ t → edist (u s) (u t) ^ 2 ≤ ENNReal.ofReal (c * |s - t|)) :
