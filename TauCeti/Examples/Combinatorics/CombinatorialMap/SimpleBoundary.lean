@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.CombinatorialMap.SimpleBoundary
 public import TauCeti.Dynamics.Ergodic.InducedMap
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.ContourMap
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
-import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
 import TauCeti.Combinatorics.PermutationTriple.Decidable
 
 /-!
@@ -62,14 +61,23 @@ def monogon : CombinatorialMap (Fin 4) :=
   ofFacePerm (swap 1 2 * swap 2 3) (swap 0 1 * swap 2 3)
     (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)
 
+/-- The monogon's rotation has a cycle on darts `0`, `2`, `1` and fixes dart `3`. -/
+theorem monogon_σ : monogon.σ = swap 0 2 * swap 2 1 := by
+  rw [monogon, ofFacePerm_σ]
+  decide
+
+/-- The monogon's edge involution pairs darts `0` and `1`, and darts `2` and `3`. -/
+theorem monogon_α : monogon.α = swap 0 1 * swap 2 3 := by
+  rw [monogon, ofFacePerm_α]
+
 /-- The map `monogon` is planar. -/
 theorem isPlanar_monogon : monogon.IsPlanar := by
-  rw [isPlanar_iff_ofTwo, monogon, ofFacePerm_σ, ofFacePerm_α]
+  rw [isPlanar_iff_ofTwo, monogon_σ, monogon_α]
   decide +kernel
 
 /-- The map `monogon` is a triangulation of the `1`-gon with simple boundary. -/
 theorem isSimpleBoundaryTriangulation_monogon : monogon.IsSimpleBoundaryTriangulation 0 1 := by
-  rw [isSimpleBoundaryTriangulation_iff_sameCycle, monogon, ofFacePerm_σ, facePerm_ofFacePerm]
+  rw [isSimpleBoundaryTriangulation_iff_sameCycle, facePerm_def, monogon_σ, monogon_α]
   decide +kernel
 
 -- It has one inner vertex and one triangle.

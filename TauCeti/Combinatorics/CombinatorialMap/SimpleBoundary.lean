@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Graph.Delete
+public import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
 public import TauCeti.Combinatorics.CombinatorialMap.Mirror
-public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.GroupTheory.Perm.ComputedCycleType
 
@@ -23,6 +23,9 @@ A *triangulation of the `m`-gon with simple boundary* is a map with a distinguis
 *hole*, which has degree `m` and a simple boundary, all of whose other faces have degree `3`. It is
 rooted at a dart `r` of the hole. Loops and multiple edges are allowed. The vertices and the edges
 that are not on the hole are the *inner* vertices and edges.
+
+On locally finite maps, `TauCeti.LocallyFiniteMap.IsTriangulationOfPolygon` asks for a simple
+face of positive finite degree at the root and degree `3` at every other face.
 
 By Euler's formula, the number `m` and the number `p` of inner vertices of a planar triangulation of
 the `m`-gon with simple boundary determine its numbers of cells: it has `m + p` vertices,
@@ -71,7 +74,8 @@ and the three edges on its boundary are the *outer* vertices and edges, and the 
   simple of degree `m` and all the other faces have degree `3`.
 * `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.vertexCount_eq`,
   `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.edgeCount_add_three`,
-  `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.faceCount_add_one`: the numbers of cells.
+  `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.faceCount_add_one`: the numbers of cells,
+  with planarity required for the edge and face counts.
 * `TauCeti.CombinatorialMap.hasSimpleBoundary_mirror_faceOf_iff`,
   `TauCeti.CombinatorialMap.isSimpleBoundaryTriangulation_mirror_iff`: the face of `r` in the mirror
   image has a simple boundary, or is the hole of such a triangulation, if and only if this holds for
@@ -466,6 +470,14 @@ theorem ncard_boundaryVertices (h : M.IsSimpleBoundaryTriangulation r m) :
     (M.boundaryVertices (M.faceOf r)).ncard = m :=
   h.hasSimpleBoundary.ncard_boundaryVertices.trans h.faceDegree_root
 
+/-- Every face of a triangulation of the `3`-gon with simple boundary has degree three,
+including the root face. -/
+theorem forall_faceDegree_eq_three (h : M.IsSimpleBoundaryTriangulation r 3) (d : D) :
+    M.faceDegree d = 3 := by
+  by_cases hd : M.faceOf d = M.faceOf r
+  · exact (M.faceDegree_eq_of_faceOf_eq hd).trans h.faceDegree_root
+  · exact h.faceDegree_eq_three d hd
+
 /-- A triangulation of the `m`-gon with simple boundary that has finitely many vertices, `p` of them
 inner, has `m + p` vertices. The map need not be planar. -/
 theorem vertexCount_eq [Finite M.Vertex] (h : M.IsSimpleBoundaryTriangulation r m) :
@@ -479,10 +491,8 @@ variable [Finite D]
 with simple boundary and `p` inner vertices has `2 m + 3 p - 3` edges. -/
 theorem edgeCount_add_three (h : M.IsSimpleBoundaryTriangulation r m) (hM : M.IsPlanar) :
     M.edgeCount + 3 = 2 * m + 3 * (M.boundaryVertices (M.faceOf r))ᶜ.ncard := by
-  have hF := faceDegree_add_mul_faceCount h.faceDegree_eq_three
-  have hV := h.vertexCount_eq
-  have hχ := hM.vertexCount_sub_edgeCount_add_faceCount
-  rw [h.faceDegree_root] at hF
+  have hE := M.edgeCount_add_faceDegree_add_three hM.eulerChar_eq_two h.faceDegree_eq_three
+  rw [h.faceDegree_root, h.vertexCount_eq] at hE
   omega
 
 /-- **The number of triangles of a triangulation of a polygon.** A planar triangulation of the
@@ -536,12 +546,9 @@ degree `3`. The outer face then has three different vertices because there are n
 theorem isSimpleTriangulation_iff_forall_faceDegree_eq [Finite D] :
     M.IsSimpleTriangulation r ↔
       M.IsPlanar ∧ M.multigraph.Simple ∧ ∀ d, M.faceDegree d = 3 := by
-  refine ⟨fun h ↦ ⟨h.isPlanar, h.simple, fun d ↦ ?_⟩, fun ⟨hM, hs, h⟩ ↦
+  exact ⟨fun h ↦ ⟨h.isPlanar, h.simple, h.isSimpleBoundaryTriangulation.forall_faceDegree_eq_three⟩,
+    fun ⟨hM, hs, h⟩ ↦
     ⟨hM, hs, h r, fun d _ ↦ h d, hasSimpleBoundary_faceOf_of_faceDegree_eq_three (h r)⟩⟩
-  have hT := h.isSimpleBoundaryTriangulation
-  by_cases hd : M.faceOf d = M.faceOf r
-  · exact (M.faceDegree_eq_of_faceOf_eq hd).trans hT.faceDegree_root
-  · exact hT.faceDegree_eq_three d hd
 
 variable (M) in
 /-- A simple triangulation can be rooted at any dart. -/
@@ -574,5 +581,39 @@ theorem IsSimpleTriangulation.ncard_edgeSet_innerGraph [Finite D] (h : M.IsSimpl
   omega
 
 end CombinatorialMap
+
+namespace LocallyFiniteMap
+
+variable {D : Type*} {M : LocallyFiniteMap D} {ρ : D} {p : ℕ}
+
+/-- In a triangulation of the `p`-gon, the face of the root dart `ρ` is simple of degree `p`
+and every other face has degree `3`. Loops and multiple edges are allowed. The boundary has
+positive finite degree even when the map has infinitely many darts. Planarity and connectedness
+are separate conditions. -/
+def IsTriangulationOfPolygon (M : LocallyFiniteMap D) (ρ : D) (p : ℕ) : Prop :=
+  M.IsSimpleFace ρ p ∧ ∀ d, M.faceOf d ≠ M.faceOf ρ → M.faceDegree d = 3
+
+/-- A polygon triangulation has a simple root face of the specified degree and triangular
+nonroot faces. -/
+theorem isTriangulationOfPolygon_iff :
+    M.IsTriangulationOfPolygon ρ p ↔
+      M.IsSimpleFace ρ p ∧ ∀ d, M.faceOf d ≠ M.faceOf ρ → M.faceDegree d = 3 :=
+  Iff.rfl
+
+/-- A locally finite triangulation of a polygon has positive perimeter. -/
+@[simp]
+theorem not_isTriangulationOfPolygon_zero : ¬ M.IsTriangulationOfPolygon ρ 0 :=
+  fun h ↦ M.not_isSimpleFace_zero (isTriangulationOfPolygon_iff.1 h).1
+
+end LocallyFiniteMap
+
+/-- On a finite dart type the locally finite and simple-boundary definitions of a polygon
+triangulation agree. -/
+@[simp]
+theorem CombinatorialMap.isTriangulationOfPolygon_toLocallyFiniteMap_iff {D : Type*} [Finite D]
+    (M : CombinatorialMap D) (ρ : D) (p : ℕ) :
+    M.toLocallyFiniteMap.IsTriangulationOfPolygon ρ p ↔ M.IsSimpleBoundaryTriangulation ρ p := by
+  rw [LocallyFiniteMap.isTriangulationOfPolygon_iff, toCombinatorialMap_toLocallyFiniteMap]
+  exact isSimpleBoundaryTriangulation_iff_isSimpleFace.symm
 
 end TauCeti
