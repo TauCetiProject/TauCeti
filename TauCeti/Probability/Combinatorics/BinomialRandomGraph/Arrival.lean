@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.HittingTime
-public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clocks
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeSteps
 import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
 

@@ -201,9 +201,9 @@ theorem clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le [Finite V] 
       (clocks_real_setOf_pairBirth s e.property).le).trans_eq ?_
     rw [Sym2.card_subtype_not_diag, ← Nat.card_eq_fintype_card, mul_div_assoc]
 
-/-- From time `1 / n` on, the births of isolated pairs cost no more than the cut sum: on `n`
-vertices with `1 ≤ n s`, the probability that the graph has two components with an edge at some
-time `t ≥ s` is at most twice the cut sum at `s`. -/
+/-- From time `1 / n` on, the cut sum alone bounds the failure at all later times: on `n` vertices
+with `1 ≤ n s`, the probability that the graph has two components with an edge at some time `t ≥ s`
+is at most twice the cut sum at `s`. -/
 theorem clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le_two_mul_cutSum [Finite V]
     (hs : 1 ≤ (Nat.card V * s : ℝ)) :
     (clocks V).real {U | ∃ t, s ≤ t ∧ ¬ (atTime U t).AtMostOneNontrivialComponent} ≤

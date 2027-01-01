@@ -55,9 +55,9 @@ open Filter MeasureTheory Real SimpleGraph Topology unitInterval
 
 namespace TauCeti.RandomGraph
 
-/-- Suppose that the graph has an isolated vertex at time `s`, and at most one nontrivial component
-at every time `t ≥ s`. Then at all times, before and after `s`, the graph is connected exactly when
-it has no isolated vertex. -/
+/-- On at least two vertices, suppose that the graph has an isolated vertex at time `s`, and at most
+one nontrivial component at every time `t ≥ s`. Then at all times, before and after `s`, the graph
+is connected exactly when it has no isolated vertex. -/
 theorem connected_atTime_iff_forall_not_isIsolated {V : Type*} [Nontrivial V] {U : Sym2 V → I}
     {s : I} (hs : ∃ v, (atTime U s).IsIsolated v)
     (h : ∀ t, s ≤ t → (atTime U t).AtMostOneNontrivialComponent) (t : I) :
@@ -71,9 +71,10 @@ section Asymptotics
 
 variable {ι : Type*} {l : Filter ι} {V : ι → Type*} [∀ i, Fintype (V i)]
 
-/-- **One nontrivial component at all late times.** If `n → ∞` and eventually `a log n ≤ n s` for
-some fixed `a > 1 / 2`, then with probability tending to `1` the edge-clock graph on `n` vertices
-has all its vertices of positive degree in one component, simultaneously at all times `t ≥ s`. -/
+/-- **At most one nontrivial component at all late times.** If `n → ∞` and eventually
+`a log n ≤ n s` for some fixed `a > 1 / 2`, then with probability tending to `1` the edge-clock
+graph on `n` vertices has all its vertices of positive degree in one component, simultaneously at
+all times `t ≥ s`. -/
 theorem tendsto_clocks_real_setOf_forall_atMostOneNontrivialComponent_nhds_one {s : ι → I} {a : ℝ}
     (ha : 1 / 2 < a) (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
     (h : ∀ᶠ i in l, a * log (Fintype.card (V i)) ≤ Fintype.card (V i) * s i) :
@@ -103,11 +104,6 @@ theorem tendsto_clocks_real_setOf_forall_logTime_le_atMostOneNontrivialComponent
   exact tendsto_clocks_real_setOf_forall_atMostOneNontrivialComponent_nhds_one
     (V := fun n ↦ Fin n) ha' (by simp only [Fintype.card_fin]; exact tendsto_id)
     (by simpa using eventually_mul_log_le_natCast_mul_logTime haa' b)
-
-/-- The absence of isolated vertices is an increasing property. -/
-private theorem monotone_isolatedCount_eq_zero {V : Type*} [Fintype V] :
-    Monotone fun G : SimpleGraph V ↦ G.isolatedCount = 0 :=
-  fun _ _ h hG ↦ Nat.le_zero.1 ((isolatedCount_antitone h).trans_eq hG)
 
 /-- **The hitting time of connectivity.** As `n → ∞`, with probability tending to `1` the edge-clock
 graph on `n` vertices becomes connected at the exact time when its last isolated vertex
