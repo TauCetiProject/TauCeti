@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
-public import TauCeti.RingTheory.Artinian.Finrank
+import TauCeti.RingTheory.Artinian.Finrank
 
 /-!
 # Multiplicativity of the rank of finite flat modules in towers

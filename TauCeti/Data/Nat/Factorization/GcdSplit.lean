@@ -14,23 +14,24 @@ import TauCeti.Data.Nat.GCD
 For a base `p` coprime to `m'` and `n'`, `Nat.gcd_pow_mul_pow_mul` (in `TauCeti.Data.Nat.GCD`)
 splits the gcd as `gcd (p^a·m') (p^b·n') = gcd m' n' · p ^ min a b`.
 `Nat.gcd_eq_gcd_ordCompl_mul_pow_min` is its canonical factorization instance, where the splitting
-is the one `Nat.ordProj` and `Nat.ordCompl` perform. The canonical form is stated for every `p`:
-when `p` is not prime, both factorization exponents are zero and both complements are the numbers
-themselves, so it holds trivially. Passing to `p`-free parts commutes with the gcd
-(`Nat.ordCompl_gcd`). Together with `TauCeti.ordCompl_lt_self_iff`, this shows that passing to the
-`p`-free parts strictly shrinks the gcd exactly when `p ∈ (Nat.gcd m n).primeFactors`, which lets
-an induction on the gcd terminate. Prime divisibility alone does not suffice: every prime divides
+is the one `Nat.ordProj` and `Nat.ordCompl` perform. The canonical form is stated for nonzero `m`
+and `n` and every `p`: when `p` is not prime, both factorization exponents are zero and both
+complements are the numbers themselves, so it holds trivially. Passing to `p`-free parts commutes
+with the gcd (`Nat.ordCompl_gcd`). Together with `TauCeti.ordCompl_lt_self_iff`, this shows that
+passing to the `p`-free parts strictly shrinks the gcd exactly when
+`p ∈ (Nat.gcd m n).primeFactors`, which lets an induction on the gcd terminate. Prime divisibility
+alone does not suffice: every prime divides
 `Nat.gcd 0 0 = 0`, but `ordCompl[p] 0 = 0`, so the gcd does not shrink when `m = n = 0`.
 
 ## Main results
 
-* `Nat.gcd_eq_gcd_ordCompl_mul_pow_min`: the gcd splits at `p` via `ordProj`/`ordCompl`,
-  for any `p` (trivially when `p` is not prime).
+* `Nat.gcd_eq_gcd_ordCompl_mul_pow_min`: the gcd of nonzero `m` and `n` splits at `p` via
+  `ordProj`/`ordCompl`, for any `p` (trivially when `p` is not prime).
 * `Nat.ordCompl_gcd`: removing the `p`-part commutes with the gcd.
 * `Nat.coprime_iff_coprime_ordCompl`: coprimality to `n` splits into a condition at `p`
   and coprimality to the `p`-free part of `n`, for any `p`.
-* `Nat.gcd_mul_eq_of_factorization_le`: multiplying `c` by `d` does not change `gcd n c` when
-  every prime dividing `d` already divides `c` at least as often as it divides `n`.
+* `Nat.gcd_mul_eq_of_factorization_le`: for `n ≠ 0`, multiplying `c` by `d` does not change
+  `gcd n c` when every prime dividing `d` already divides `c` at least as often as it divides `n`.
 * `Nat.gcd_mul_prime_eq_of_factorization_le`: the specialization to multiplying `c` by a prime `p`.
 -/
 
@@ -73,8 +74,9 @@ theorem ordCompl_gcd (m n p : ℕ) :
     exact fun h ↦ Nat.not_dvd_ordCompl hp hm (h.trans (Nat.gcd_dvd_left _ _))
   · simp [Nat.ordCompl_of_not_prime _ _ hp]
 
-/-- **Coprimality splits at a prime.** Writing `n = p ^ e * n'` with `p ∤ n'`, the number `m` is
-coprime to `n` exactly when `p ∣ m` forces `e = 0` and `m` is coprime to `n'`. For `p` not prime
+/-- **Coprimality splits at a prime.** Write `n = p ^ e * n'` with `e = n.factorization p` and
+`n' = ordCompl[p] n`; for `p` prime and `n ≠ 0` this is the splitting with `p ∤ n'`. The number `m`
+is coprime to `n` exactly when `p ∣ m` forces `e = 0` and `m` is coprime to `n'`. For `p` not prime
 the exponent is `0` and `n' = n`, so the statement holds trivially. -/
 theorem coprime_iff_coprime_ordCompl {p m n : ℕ} :
     m.Coprime n ↔ (p ∣ m → n.factorization p = 0) ∧ m.Coprime (ordCompl[p] n) := by

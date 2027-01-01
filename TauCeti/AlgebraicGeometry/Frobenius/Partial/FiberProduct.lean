@@ -20,6 +20,8 @@ Frobenius `Frob_T × id_X`. This endomorphism does not lie over `S`, but it is n
 
 * `TauCeti.AlgebraicGeometry.fiberProductFrobenius`: the endomorphisms `Frob_T × id_X` of
   `T ×_S (S ×_k X)`, natural in `T` over `S`;
+* `TauCeti.AlgebraicGeometry.fiberProductOverFrobenius`: the same endomorphisms as morphisms of
+  schemes over `X`;
 * `TauCeti.AlgebraicGeometry.partialFrobenius_comp_pullbackFstBaseChangeIso_inv`: their
   compatibility with the identification of `T ×_S (S ×_k X)` with `T ×_k X`;
 * `TauCeti.AlgebraicGeometry.fiberProductFrobenius_comp_map`: their compatibility with a morphism
@@ -63,6 +65,23 @@ def fiberProductFrobenius :
 theorem fiberProductFrobenius_app (T : Over S.left) :
     (fiberProductFrobenius f S ha).app T =
       partialFrobenius (isPullback_fiberProduct_fst f S.hom T) ha := (rfl)
+
+/-- The endomorphisms `Frob_T × id_X` of `T ×_S (S ×_k X)` lie over `X`. -/
+@[reassoc]
+theorem fiberProductFrobenius_app_comp_fiberProductSnd_comp_snd (T : Over S.left) :
+    (fiberProductFrobenius f S ha).app T ≫
+        Over.fiberProductSnd (Over.mk (pullback.fst S.hom f)) T ≫ pullback.snd S.hom f =
+      Over.fiberProductSnd (Over.mk (pullback.fst S.hom f)) T ≫ pullback.snd S.hom f := by
+  rw [fiberProductFrobenius_app, Over.fiberProductSnd_eq]
+  exact partialFrobenius_fst (isPullback_fiberProduct_fst f S.hom T) ha
+
+/-- The endomorphisms `Frob_T × id_X` of `T ×_S (S ×_k X)`, for `T` over `S`, as a natural
+transformation of functors to schemes over `X`. -/
+abbrev fiberProductOverFrobenius :
+    Over.fiberProductOver (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f) ⟶
+      Over.fiberProductOver (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f) :=
+  Over.fiberProductOverHom (fiberProductFrobenius f S ha)
+    (fiberProductFrobenius_app_comp_fiberProductSnd_comp_snd f S ha)
 
 variable {S} in
 /-- Under the identification of `T ×_S (S ×_k X)` with `T ×_k X`, the component of
