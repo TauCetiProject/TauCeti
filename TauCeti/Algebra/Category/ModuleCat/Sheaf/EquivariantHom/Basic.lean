@@ -229,7 +229,8 @@ theorem coe_equivariantHomSheafMap_app (f : M' →ₗ[L] M) (hf : ∀ m, f (F' m
     (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
     equivariantHomSheaf.coe ((equivariantHomSheafMap hT c ι φ hφ f hf).val.app U g) =
       (equivariantHomSheaf.coe g).comp f :=
-  -- by definition the component of `equivariantHomSheafMap` at `U` sends `g` to `mk ((coe g).comp f)`
+  -- by definition the component of `equivariantHomSheafMap` at `U` sends `g` to
+  -- `mk ((coe g).comp f)`
   equivariantHomSheaf.coe_mk (hφ := hφ) ((equivariantHomSheaf.coe g).comp f) fun m ↦ by simp [hf]
 
 /-- Morphisms into a sheaf of equivariant maps agree if they do on underlying maps. -/

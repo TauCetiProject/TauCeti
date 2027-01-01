@@ -10,6 +10,7 @@ public import TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient
 public import TauCeti.Geometry.RingedSpace.SheafedSpace.Pushforward
 
 import Mathlib.CategoryTheory.Limits.Types.Coequalizers
+import TauCeti.Geometry.RingedSpace.SheafedSpace.CyclicQuotient
 import TauCeti.Topology.Category.TopCat.CyclicQuotient
 
 /-!
@@ -224,11 +225,8 @@ theorem bijective_eigensheafRestrict [IsIso φ] {e : X ≃ₜ X} (he : ⇑φ.hom
       ∃! s : (pushforwardSheaf q).obj.obj (op U),
         IsEigensection (sheafMap q) (pushforwardSheafEnd w) isTerminalTop 1 s ∧
           pushforwardSheafRestrict q hVU s = r := by
-    simp only [isEigensection_one_iff, pushforwardSheafEnd_hom_app, pushforwardSheafRestrict_apply]
-    -- the forgetful functor to types sends a ring homomorphism to its underlying function
-    exact PresheafedSpace.existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen
-      (CategoryTheory.forget CommRingCat.{v})
-      ((TopCat.Presheaf.isSheaf_iff_isSheaf_comp' _ _).mp X.IsSheaf) he hV hU hVU _ r
+    simp only [isEigensection_one_iff]
+    exact existsUnique_pushforwardSheafEnd_eq_and_restrict_eq_of_isWanderingOpen w he hV hVU hU r
   have hmul (s) : pushforwardSheafRestrict q hVU (u * s) = pushforwardSheafRestrict q hVU s := by
     rw [map_mul, hu1, one_mul]
   refine ⟨fun s s' h ↦ eigensheaf.ext.{v} ?_, fun r ↦ ?_⟩
