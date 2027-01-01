@@ -373,8 +373,9 @@ theorem exists_isChartNumerators_truncatedLeadingExponentsStratum [Finite σ]
   exact ⟨⟨c.equations, c.inequation ^ (N + 1)⟩, hc, by rwa [c.carrier_pow_succ],
     by rwa [c.carrier_pow_succ], G', hG'I, hG'⟩
 
-/-- The truncated leading exponent strata of an arbitrary ideal are parametric. The
-minimal exponents in the union over all degree bounds index the reduced basis. -/
+/-- For an arbitrary ideal in finitely many variables, the truncated leading exponent strata
+are parametric. The minimal exponents in the union over all degree bounds index the reduced
+basis. -/
 theorem isParametric_truncatedLeadingExponentsStratum [Finite σ] :
     m.IsParametric I (m.truncatedLeadingExponentsStratum I L)
       {e | Minimal (· ∉ (⋃ d, L d)ᶜ) e} := by

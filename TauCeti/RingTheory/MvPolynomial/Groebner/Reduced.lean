@@ -169,8 +169,8 @@ theorem IsReducedGroebnerBasis.image_degree_eq_minimal (hG : m.IsReducedGroebner
   have he := hG.isGroebnerBasis.upperClosure_image_degree hG.ne_zero
   ext e
   rw [← hG.isAntichain_image_degree.minimal_mem_upperClosure_iff_mem]
-  simp only [Set.mem_ofPred_eq, ← Set.mem_compl_iff (s := m.standardMonomials I), ← he]
-  rfl
+  simp only [Set.mem_ofPred_eq, ← Set.mem_compl_iff (s := m.standardMonomials I), ← he,
+    SetLike.mem_coe]
 
 /-- **Finiteness of reduced Gröbner bases.** In finitely many variables a reduced monic
 Gröbner basis is finite. -/

@@ -376,8 +376,9 @@ theorem isParametric_of_isChartNumerators {S : Set (PrimeSpectrum A)}
   obtain ⟨H, hH, -⟩ := BasicCondition.isChartNumerators_iff.1 hG
   exact ⟨c, hc, hpc, hsub, H, hH⟩
 
-/-- Each standard monomial stratum of a homogeneous ideal is parametric, with leading
-exponents the minimal elements of the complement of the standard monomials. -/
+/-- For a homogeneous ideal in finitely many variables, each standard monomial stratum is
+parametric, with leading exponents the minimal elements of the complement of the standard
+monomials. -/
 theorem isParametric_standardMonomialsStratum [Finite σ]
     (hI : I.IsHomogeneous (homogeneousSubmodule σ A)) :
     m.IsParametric I (m.standardMonomialsStratum I E) {e | Minimal (· ∉ E) e} := by
