@@ -18,7 +18,7 @@ import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.ModCenter
 import TauCeti.RepresentationTheory.Smooth.Cuspidal.StandardParabolic
 import TauCeti.RepresentationTheory.Smooth.Jacquet.CartanDecomposition
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical.Contraction
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical.BlockCocharacter
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!

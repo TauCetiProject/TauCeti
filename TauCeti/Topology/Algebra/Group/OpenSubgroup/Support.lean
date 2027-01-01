@@ -85,8 +85,8 @@ an open subgroup `K`. If the functions `l ∘ φ` for all linear forms `l` are c
 then so is `φ`. -/
 theorem hasCompactSupport_of_forall_dual (hφ : ∀ u ∈ K, ∀ g, φ (u * g) = φ g)
     (h : ∀ l : Dual k W, HasCompactSupport fun g ↦ l (φ g)) : HasCompactSupport φ :=
-  QuotientGroup.isCompact_closure_image_mk_bot_iff.1 <|
+  hasCompactSupport_def.2 <| QuotientGroup.isCompact_closure_image_mk_bot_iff.1 <|
     K.isCompact_closure_image_mk_support_of_forall_dual hφ fun l ↦
-      QuotientGroup.isCompact_closure_image_mk_bot_iff.2 (h l)
+      QuotientGroup.isCompact_closure_image_mk_bot_iff.2 (hasCompactSupport_def.1 (h l))
 
 end OpenSubgroup

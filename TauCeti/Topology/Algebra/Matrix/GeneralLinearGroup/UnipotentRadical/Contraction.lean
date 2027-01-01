@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Topology.Instances.Matrix
 
@@ -30,10 +29,9 @@ generalized here.
   diagonal matrices.
 * `IsTopologicallyNilpotent.tendsto_diagonal_zpow_mul_mul_inv_of_mem_unitriangularSubgroup`: the
   same for diagonal matrices of powers of a topologically nilpotent unit.
-* In the same namespace,
-  `tendsto_blockCocharacter_mul_pow_mul_mul_inv_of_mem_unitriangularSubgroup`: contraction of block
-  unitriangular matrices with two blocks by the powers of a fundamental cocharacter, uniformly in an
-  antitone cocharacter.
+
+The powers of a fundamental cocharacter are treated in
+`TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical.BlockCocharacter`.
 -/
 
 public section
@@ -101,36 +99,5 @@ theorem tendsto_diagonal_zpow_mul_mul_inv_of_mem_unitriangularSubgroup
       simpa only [add_zero, zpow_natCast, Units.val_pow_eq_pow_val, IsTopologicallyNilpotent]
         using hπ
   simpa only [Function.comp_def, _root_.zpow_sub] using h.comp (he hij)
-
-/-- Let `π` be a topologically nilpotent unit, `b` a ranking of the indices by a linear order `β`,
-and `ω` the fundamental cocharacter with exponent `1` at the ranks before `i` and `0` from `i` on.
-As `k → ∞`, conjugation by `ν_a(π) ν_ω(π) ^ k` contracts each block upper unitriangular matrix with
-the two blocks `{j | b j < i}` and `{j | i ≤ b j}` to `1`, uniformly in the antitone cocharacter
-`a`. -/
-theorem tendsto_blockCocharacter_mul_pow_mul_mul_inv_of_mem_unitriangularSubgroup
-    {ι β R : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder β] [CommRing R] [TopologicalSpace R]
-    [SeparatelyContinuousMul R] {π : Rˣ} (hπ : IsTopologicallyNilpotent (π : R)) (b : ι → β) (i : β)
-    {u : GL ι R} (hu : u ∈ unitriangularSubgroup (fun j ↦ decide (i ≤ b j)) R) :
-    Tendsto (fun x : ℕ × (β → ℤ) ↦
-      blockCocharacter b π x.2 * blockCocharacter b π ((Set.Iio i).indicator 1) ^ x.1 * u *
-        (blockCocharacter b π x.2 * blockCocharacter b π ((Set.Iio i).indicator 1) ^ x.1)⁻¹)
-      (atTop ×ˢ 𝓟 {a | Antitone a}) (𝓝 1) := by
-  have h := hπ.tendsto_diagonal_zpow_mul_mul_inv_of_mem_unitriangularSubgroup
-    (l := (atTop : Filter ℕ) ×ˢ 𝓟 {a : β → ℤ | Antitone a})
-    (e := fun x ↦ (x.2 + x.1 • (Set.Iio i).indicator 1 : β → ℤ) ∘ b) (fun j j' hj ↦ ?_) hu
-  · refine h.congr fun x ↦ ?_
-    rw [← blockCocharacter_nsmul, ← blockCocharacter_add, blockCocharacter_def]
-    simp only [Function.comp_apply]
-  -- For `b j < i ≤ b j'` the difference of the exponents is at least `k`.
-  obtain ⟨h₁, h₂⟩ := Bool.lt_iff.1 hj
-  have h₁ : b j < i := not_le.1 (of_decide_eq_false h₁)
-  have h₂ : i ≤ b j' := of_decide_eq_true h₂
-  refine tendsto_atTop_mono' _ (eventually_prod_principal_iff.2 <| .of_forall fun k a ha ↦ ?_)
-    (tendsto_natCast_atTop_atTop.comp tendsto_fst)
-  have := ha (h₁.trans_le h₂).le
-  simp only [Function.comp_apply, Pi.add_apply, Pi.smul_apply, Pi.one_apply, nsmul_one,
-    Set.indicator_of_mem (Set.mem_Iio.2 h₁), Set.indicator_of_notMem (Set.notMem_Iio.2 h₂),
-    smul_zero, add_zero]
-  linarith
 
 end IsTopologicallyNilpotent

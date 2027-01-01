@@ -40,8 +40,10 @@ averaging projector onto the vectors fixed by such a subgroup `K`. Then `ρ` is 
 all the functions `g ↦ e_K (ρ(g) v)`, for all such `K`, are compactly supported. For a
 compact representation each of these functions takes only finitely many values, so its values span a
 finite-dimensional space. As `V^K = e_K V`, a finitely generated compact representation is therefore
-admissible. For admissibility alone, it suffices to have one such subgroup. Its intersections
-with compact open subgroups still have invertible pro-order.
+admissible: the intersections of one such subgroup with compact open subgroups still have invertible
+pro-order. Only the results on subrepresentations
+(`Representation.HasCompactMatrixCoefficients.of_injective` and its analogue modulo the centre)
+assume that the subgroups `K` form a neighbourhood basis of `1`.
 
 ## Main definitions
 
@@ -297,9 +299,9 @@ theorem HasCompactMatrixCoefficients.of_smoothDual [IsSmooth ρ]
     [HasCompactMatrixCoefficients (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual] :
     HasCompactMatrixCoefficients ρ where
   hasCompactSupport_matrixCoefficient {l} hl v :=
-    QuotientGroup.isCompact_closure_image_mk_bot_iff.1 <|
+    hasCompactSupport_def.2 <| QuotientGroup.isCompact_closure_image_mk_bot_iff.1 <|
       (isCompact_closure_image_mk_support_matrixCoefficient_smoothDual_iff ⊥ ⟨l, hl⟩ v).1 <|
-        QuotientGroup.isCompact_closure_image_mk_bot_iff.2 <|
+        QuotientGroup.isCompact_closure_image_mk_bot_iff.2 <| hasCompactSupport_def.1 <|
           hasCompactSupport_matrixCoefficient (ρ.smoothDualEval v).property _
 
 variable {ρ} in
@@ -312,9 +314,9 @@ theorem HasCompactMatrixCoefficients.smoothDual_of_surjective [HasCompactMatrixC
   hasCompactSupport_matrixCoefficient {b} hb f := by
     obtain ⟨v, hv⟩ := h ⟨b, hb⟩
     obtain rfl : (ρ.smoothDualEval v : Dual A _) = b := congrArg Subtype.val hv
-    exact QuotientGroup.isCompact_closure_image_mk_bot_iff.1 <|
+    exact hasCompactSupport_def.2 <| QuotientGroup.isCompact_closure_image_mk_bot_iff.1 <|
       (isCompact_closure_image_mk_support_matrixCoefficient_smoothDual_iff ⊥ f v).2 <|
-        QuotientGroup.isCompact_closure_image_mk_bot_iff.2 <|
+        QuotientGroup.isCompact_closure_image_mk_bot_iff.2 <| hasCompactSupport_def.1 <|
           hasCompactSupport_matrixCoefficient f.property v
 
 end ModCenter
@@ -457,7 +459,8 @@ function `g ↦ e_K (ρ(g) v)` is compactly supported. -/
 theorem hasCompactSupport_smoothAverage [HasCompactMatrixCoefficients ρ] (K : OpenSubgroup G)
     [CompactSpace K] (hK : TauCeti.HasUnitProOrder k K) (v : V) :
     HasCompactSupport fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v) := by
-  rw [HasCompactSupport, tsupport, support_smoothAverage_eq_support_coinvariantsMk]
+  rw [hasCompactSupport_def, support_smoothAverage_eq_support_coinvariantsMk,
+    ← hasCompactSupport_def]
   exact hasCompactSupport_coinvariantsMk K v
 
 /-- **The vectors of a finitely generated compact representation fixed by `K` form a
