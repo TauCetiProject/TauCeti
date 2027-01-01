@@ -19,9 +19,8 @@ import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.GaloisCharacter.Fi
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrimeDensity
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Framed
 import TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL
+import TauCeti.RepresentationTheory.Langlands.LHom.HeckeCharacterLift
 import TauCeti.RepresentationTheory.Langlands.LHom.Profinite
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
-import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.GeneralLinearGroup
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 
 /-!
@@ -43,8 +42,6 @@ this way.
   Frobenius element in the contragredient of `ρ`.
 * **Uniqueness.** A weak lift `P` determines `r` up to conjugation, by the Chebotarev density
   theorem.
-* **Finite order.** The Satake parameters of a weak lift are killed by one power `N ≠ 0`, at almost
-  all places.
 * **The reducible case.** For `m = 2` and Hecke characters `χ₀`, `χ₁` the normalized induction of
   `χ₀ ⊗ χ₁` from the Borel subgroup is a weak lift along `r` exactly if `χ₀` and `χ₁` correspond to
   characters `η₀`, `η₁` of `G_F` under the Artin map and `r` is conjugate to `diag(η₀, η₁)`. So `r`
@@ -59,8 +56,6 @@ parameters at almost all places. For `n = 0` every nonzero `π` has them, by
 
 ## Main results
 
-* `TauCeti.Langlands.LHom.IsWeakLift.exists_forall_pow_eq_one`: the Satake parameters of a weak lift
-  have bounded finite order.
 * `TauCeti.Langlands.LHom.isWeakLift_artinRep_iff_charpoly_eq`,
   `TauCeti.Langlands.LHom.isWeakLift_artinRep_iff_charpoly_eq_dual`,
   `TauCeti.Langlands.LHom.isWeakLift_artinRep_iff_charpolyRev_eq_localPolynomial`: weak lifts in
@@ -85,36 +80,6 @@ public section
 open Filter IsDedekindDomain Matrix NumberField TauCeti.GlobalNumberFields
 
 namespace TauCeti.Langlands.LHom
-
-section Profinite
-
-variable {O F : Type*} [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotients O] [Field F]
-  [Algebra O F] [IsFractionRing O F] {V V' : Type*} [AddCommGroup V] [Module ℂ V]
-  [AddCommGroup V'] [Module ℂ V'] {n m : ℕ} {W : Type*} [Group W] [TopologicalSpace W]
-  [IsTopologicalGroup W] [CompactSpace W] [TotallyDisconnectedSpace W]
-  {Φ : HeightOneSpectrum O → Set W} {r : W →ₜ* GL (Fin m) ℂ}
-  {π : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) V}
-  {P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V'}
-
-/-- **The Satake parameters of a weak lift have bounded finite order**: if `P` is a weak lift along
-a continuous homomorphism `r : W → GL_m(ℂ)` from a profinite group, then there is one `N ≠ 0` such
-that, at almost all places, every Satake parameter `t` of `P` satisfies `t ^ N = 1`. This holds
-because the image of `r` is finite. -/
-theorem IsWeakLift.exists_forall_pow_eq_one
-    (h : (ofContinuousMonoidHom n r).IsWeakLift Φ π P)
-    (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
-    ∃ N ≠ 0, ∀ᶠ v in cofinite, ∀ t, P.HasSatakeParameterAt v t → t ^ N = 1 := by
-  have hr := r.isOpen_ker_of_hasNoSmallSubgroups (hasNoSmallSubgroups_generalLinearGroup _ ℂ)
-  have := r.ker.quotient_finite_of_isOpen hr
-  have : r.ker.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  refine ⟨r.ker.index, Subgroup.FiniteIndex.index_ne_zero, ?_⟩
-  filter_upwards [(isWeakLift_ofContinuousMonoidHom_iff.1 h).2, hΦ] with v h ⟨w, hw⟩ t ht
-  have hw1 : r w ^ r.ker.index = 1 := by
-    rw [← map_pow]
-    exact r.ker.pow_index_mem w
-  exact isConj_one_left.1 (hw1 ▸ (ht.isConj (h w hw)).pow _)
-
-end Profinite
 
 section Artin
 
@@ -245,19 +210,14 @@ theorem isWeakLift_normalizedBorelInduction_ideleClassCharacter
     (ofContinuousMonoidHom n r).IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π
       (V' := normalizedBorelInductionSpace fun i ↦ (η i).ideleClassCharacter)
       (normalizedBorelInduction fun i ↦ (η i).ideleClassCharacter) := by
-  refine isWeakLift_ofContinuousMonoidHom_iff.2 ⟨hπ, ?_⟩
+  refine isWeakLift_ofContinuousMonoidHom_normalizedBorelInduction_iff.2 ⟨hπ, ?_⟩
   filter_upwards [eventually_all.2 fun i ↦
     HeckeCharacter.eventually_conductorExponent_eq_zero (η i).ideleClassCharacter] with v hv σ hσ
-  obtain ⟨ϖ, π', hϖ, hπ'⟩ :=
-    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit (v.adicCompletionIntegers K)
-      (v.adicCompletion K)
-  refine (hasSatakeParameterAt_normalizedBorelInduction hv hϖ hπ').congr_isConj ?_
   convert hr σ using 3 with i
-  obtain ⟨ϖ', hϖ', h⟩ :=
+  obtain ⟨ϖ, hϖ, h⟩ :=
     (η i).exists_ideleClassCharacter_ofAdicCompletion_eq_of_mem_frobeniusSet hσ
-  rw [← h, ← HeckeCharacter.finiteComponent_apply]
-  exact HeckeCharacter.finiteComponent_eq_of_valued_eq _ (hv i) <|
-    (hπ' ▸ v.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ).trans hϖ'.symm
+  rw [← h, ← HeckeCharacter.finiteComponent_apply,
+    HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass (hv i) hϖ]
 
 /-- **When a principal series is a weak lift of a Galois representation.** If `π` has Satake
 parameters at almost all places, then the normalized induction of the Hecke characters `χ₀` and `χ₁`
@@ -282,13 +242,9 @@ theorem isWeakLift_normalizedBorelInduction_iff :
         HeckeCharacter.eq_one_of_eventually_apply_primeIdeleClass_eq_one ?_⟩
       filter_upwards [hpow, eventually_all.2 fun i ↦ (χ i).eventually_conductorExponent_eq_zero]
         with v hpow hv
-      obtain ⟨ϖ, π', hϖ, hπ'⟩ :=
-        IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit (v.adicCompletionIntegers K)
-          (v.adicCompletion K)
-      have h1 := hpow _ (hasSatakeParameterAt_normalizedBorelInduction hv hϖ hπ')
+      have h1 := hpow _ (hasSatakeParameterAt_normalizedBorelInduction_primeIdeleClass hv)
       rw [← map_pow, ← map_one GeneralLinearGroup.diagonal] at h1
-      rw [pow_apply, ← HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass (hv i)
-        (hπ' ▸ v.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ)]
+      rw [pow_apply]
       exact congrFun (GeneralLinearGroup.diagonal_injective h1) i
     choose η hη using fun i ↦
       HeckeCharacter.isFiniteOrder_iff_mem_range_ideleClassCharacter.1 (hfin i)
@@ -327,25 +283,15 @@ theorem exists_isWeakLift_normalizedBorelInduction_iff
     have hss := (ArtinRep.ofContinuousRep (ContinuousRep.ofFramed r)).isSemisimpleRepresentation
     rw [ArtinRep.toRepresentation_ofContinuousRep, ContinuousRep.toRepresentation_ofFramed] at hss
     obtain ⟨g, hg⟩ := h.exists_isDiag_conj (Fintype.card_fin 2)
-    -- The diagonal entries of `g⁻¹ r g` are continuous characters.
+    -- The values of `g⁻¹ r g` are diagonal, so it is given by two continuous characters.
     let D : Field.absoluteGaloisGroup K →ₜ* GL (Fin 2) ℂ :=
       (ContinuousMonoidHom.ofClass (ContinuousAut.conj g⁻¹)).comp r
     have hD (σ) : (D σ).val.IsDiag := by simpa [D, ContinuousAut.conj_apply] using hg σ
-    let f (i : Fin 2) : Field.absoluteGaloisGroup K →* ℂ :=
-      { toFun σ := (D σ).val i i
-        map_one' := by simp
-        map_mul' σ τ := by
-          rw [map_mul, Units.val_mul, ← (hD σ).diagonal_diag, diagonal_mul, diagonal_apply_eq] }
-    have hf (i) : Continuous (f i) :=
-      (Units.continuous_val.comp (map_continuous D)).matrix_elem i i
-    let η (i : Fin 2) : Field.absoluteGaloisGroup K →ₜ* ℂˣ :=
-      ⟨(f i).toHomUnits, .of_coeHom_comp (hf i)⟩
+    obtain ⟨η, hη⟩ := D.exists_forall_eq_diagonal_of_forall_isDiag hD
     refine ⟨fun i ↦ (η i).ideleClassCharacter,
       isWeakLift_normalizedBorelInduction_ideleClassCharacter hπ fun σ ↦
         isConj_iff.2 ⟨g, ?_⟩⟩
-    have hη : GeneralLinearGroup.diagonal (fun i ↦ η i σ) = D σ :=
-      Units.ext (hD σ).diagonal_diag
-    rw [hη]
+    rw [← hη]
     simp [D, mul_assoc]
 
 end PrincipalSeries

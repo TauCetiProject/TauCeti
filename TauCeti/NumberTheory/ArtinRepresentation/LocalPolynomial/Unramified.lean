@@ -35,8 +35,6 @@ with the same character are equivalent.
 
 * `TauCeti.ArtinRep.eventually_isUnramifiedAt`: an Artin representation is unramified at almost all
   finite places.
-* `TauCeti.ArtinRep.inertiaInvariants_eq_top_iff`: the inertia invariants at a prime are the whole
-  space exactly if the inertia group acts trivially.
 * `TauCeti.ArtinRep.localPolynomial_eq_reverse_charpoly_toRepresentation`: the local polynomial at
   an unramified place.
 * `TauCeti.ArtinRep.localPolynomial_eq_iff_charpoly_eq`: at a place where two Artin representations
@@ -58,20 +56,10 @@ open Filter IsDedekindDomain NumberField Polynomial
 
 namespace TauCeti.ArtinRep
 
-variable {F : Type*} [Field F] {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-  [FiniteDimensional ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+variable {F : Type*} [Field F] [NumberField F] {V W : Type*} [NormedAddCommGroup V]
+  [NormedSpace ℂ V] [FiniteDimensional ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W]
+  [FiniteDimensional ℂ W]
   {ρ : ArtinRep F V} {v : HeightOneSpectrum (𝓞 F)}
-
-/-- The inertia invariants at a prime are the whole space exactly if the inertia group at that prime
-acts trivially. -/
-theorem inertiaInvariants_eq_top_iff
-    {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} :
-    ρ.inertiaInvariants Q = ⊤ ↔ GaloisRep.inertiaGroup F Q ≤ ρ.ker := by
-  simp only [Submodule.eq_top_iff', mem_inertiaInvariants_iff, ← ker_toRepresentation,
-    IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker, LinearMap.ext_iff, one_apply_eq_self]
-  exact ⟨fun h _ hs x ↦ h x _ hs, fun h x _ hs ↦ h hs x⟩
-
-variable [NumberField F]
 
 /-- **An Artin representation is unramified at almost all finite places**, since its kernel is
 open. -/

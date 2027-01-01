@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Langlands.LHom.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
 import TauCeti.Algebra.Group.Conj.Prod
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.GeneralLinearGroup
 
 /-!
 # Weak lifts along L-homomorphisms between general linear groups
@@ -61,6 +62,9 @@ two forms above.
 * `TauCeti.Langlands.LHom.isWeakLift_ofContinuousMonoidHom_fin_zero_iff`: weak lifts of a
   nonzero representation of the trivial group along `r : W → GL_m(ℂ)` are the representations whose
   Satake parameter at almost all `v` is the class of `r(Fr_v)`.
+* `TauCeti.Langlands.LHom.IsWeakLift.exists_forall_pow_eq_one`: along a homomorphism `r` from a
+  profinite group, the Satake parameters of a weak lift have bounded finite order, if there are
+  Frobenius elements at almost all places.
 * `TauCeti.Langlands.LHom.isWeakLift_determinantZPow_iff`: if `π` has central character `ω` and
   Satake parameters at almost all places, then `ω ^ k` is a weak lift of `π` along `det ^ k`.
 * `TauCeti.Langlands.LHom.isWeakLift_determinantZPow_ofLinearCharacter_iff`: along the power map
@@ -244,6 +248,26 @@ theorem isWeakLift_ofContinuousMonoidHom_fin_zero_iff [Nontrivial V] {r : W →�
       ∀ᶠ v in cofinite, ∀ w ∈ Φ v, P.HasSatakeParameterAt v (r w) := by
   rw [isWeakLift_ofContinuousMonoidHom_iff, and_iff_right]
   exact .of_forall fun v ↦ ⟨1, Representation.hasSatakeParameterAt_fin_zero_iff.2 ‹_›⟩
+
+/-- **The Satake parameters of a weak lift along a homomorphism from a profinite group have bounded
+finite order**: if `P` is a weak lift along a continuous homomorphism `r : W → GL_m(ℂ)` from a
+profinite group, for sets `Φ v` of Frobenius elements that are nonempty at almost all `v`, then
+there is one `N ≠ 0` such that, at almost all places, every Satake parameter `t` of `P` satisfies
+`t ^ N = 1`. This holds because the image of `r` is finite. -/
+theorem IsWeakLift.exists_forall_pow_eq_one [IsTopologicalGroup W] [CompactSpace W]
+    [TotallyDisconnectedSpace W] {r : W →ₜ* GL (Fin m) ℂ}
+    (h : (ofContinuousMonoidHom n r).IsWeakLift Φ π P)
+    (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
+    ∃ N ≠ 0, ∀ᶠ v in cofinite, ∀ t, P.HasSatakeParameterAt v t → t ^ N = 1 := by
+  have hr := r.isOpen_ker_of_hasNoSmallSubgroups (hasNoSmallSubgroups_generalLinearGroup _ ℂ)
+  have := r.ker.quotient_finite_of_isOpen hr
+  have : r.ker.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  refine ⟨r.ker.index, Subgroup.FiniteIndex.index_ne_zero, ?_⟩
+  filter_upwards [(isWeakLift_ofContinuousMonoidHom_iff.1 h).2, hΦ] with v h ⟨w, hw⟩ t ht
+  have hw1 : r w ^ r.ker.index = 1 := by
+    rw [← map_pow]
+    exact r.ker.pow_index_mem w
+  exact isConj_one_left.1 (hw1 ▸ (ht.isConj (h w hw)).pow _)
 
 /-! ### Powers of the determinant -/
 

@@ -36,7 +36,7 @@ identity also holds for `p = 0`, where both sides are `0`. -/
     f.reverse_reverse_mul_X_pow_natTrailingDegree
 
 /-- Reversal is injective on polynomials with nonzero constant coefficient. -/
-theorem reverse_inj_of_coeff_zero_ne_zero {R : Type*} [Semiring R] {f g : R[X]}
+@[simp] theorem reverse_inj_of_coeff_zero_ne_zero {R : Type*} [Semiring R] {f g : R[X]}
     (hf : f.coeff 0 ≠ 0) (hg : g.coeff 0 ≠ 0) : f.reverse = g.reverse ↔ f = g :=
   ⟨fun h ↦ by rw [← reverse_reverse_of_coeff_zero_ne_zero hf, h,
     reverse_reverse_of_coeff_zero_ne_zero hg], congrArg reverse⟩
