@@ -69,8 +69,6 @@ transcendence degree over both `E` and `E^{ur}`.
   power `x ↦ x^(p^f)` of the Frobenius of `𝓀[Breve E]`.
 * `TauCeti.MaxUnramifiedCompletion.of_integer_breve`: the reduction of statements about `Breve E`
   and `σ` to the complete discrete valuation ring `𝒪[Breve E]` with a lift of a power of Frobenius.
-* `AlgHom.exists_algEquiv_frobenius_apply_eq`: `σ` acts on a normal extension `L` of a subfield of
-  `E`, embedded into `Breve E`, by an automorphism of `L`.
 * `TauCeti.MaxUnramifiedCompletion.exists_minimalPeriod_frobenius_eq`: `σ` has elements of every
   minimal period `n ≠ 0`.
 * `TauCeti.MaxUnramifiedCompletion.exists_frobenius_eq_mul`: `σ(y) = c y` has a nonzero solution
@@ -379,19 +377,6 @@ theorem exists_isGalois_algEquiv_frobenius {E : Type u} [Field E] [ValuativeRel 
     IntermediateField.exists_isGalois_fieldRange_sup_fieldRange_eq_top E M (Breve E)
   exact ⟨L, _, _, _, inferInstance, _, inferInstance, hfin, hgal,
     (frobenius E).exists_algEquiv_apply_algebraMap_of_fieldRange_sup_fieldRange_eq_top hs⟩
-
-/-- Let `K` be a subfield of `E` and `L` a normal extension of `K`. For every embedding `ι` of `L`
-over `K` into `Breve E`, the Frobenius preserves the image of `L` and acts on it by an automorphism
-of `L` over `K`. -/
-theorem _root_.AlgHom.exists_algEquiv_frobenius_apply_eq {K L : Type*} [Field K] [Field L]
-    [Algebra K L] [Normal K L] [Algebra K E] (ι : L →ₐ[K] Breve E) :
-    ∃ σ : L ≃ₐ[K] L, ∀ x, frobenius E (ι x) = ι (σ x) := by
-  let _ : Algebra L (Breve E) := ι.toRingHom.toAlgebra
-  -- The `L`-algebra structure of `Breve E` is defined from `ι`.
-  have halg (x : L) : algebraMap L (Breve E) x = ι x := rfl
-  have : IsScalarTower K L (Breve E) := .of_algebraMap_eq fun x ↦ (ι.commutes x).symm
-  refine ⟨((frobenius E).restrictScalars K).restrictNormal L, fun x ↦ ?_⟩
-  rw [← halg, ← halg, AlgEquiv.restrictNormal_commutes, AlgEquiv.restrictScalars_apply]
 
 /-- **Lang's theorem for the units of `Breve E`**: for `n ≠ 0`, every unit of the valuation ring of
 `Breve E` has the form `z / σⁿ z`. -/

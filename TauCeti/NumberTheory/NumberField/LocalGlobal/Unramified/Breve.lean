@@ -20,7 +20,7 @@ Let `L/K` be an extension of number fields, let `v` be a finite place of `K`, an
 the completion of the maximal unramified extension of `K_v`, with its Frobenius `φ`. If `v` is
 unramified in `L`, then `L` embeds into `Breve K_v` over `K`. If `L/K` is Galois, then `φ` preserves
 the image of `L` under every such embedding, and acts on it by an element `σ` of `Gal(L/K)`
-(`AlgHom.exists_algEquiv_frobenius_apply_eq`).
+(`AlgHom.restrictNormalHom`).
 
 Every embedding `ι` of `L` into `Breve K_v` over `K` determines a place `w` of `L` above `v`, by the
 restriction of the valuation of `Breve K_v`. In particular the elements of `L` which are integral at
@@ -143,6 +143,7 @@ theorem isArithFrobAt_of_frobenius_comp_eq {ι : L →ₐ[K] Breve (v.adicComple
     (hσ : ∀ x, MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (ι x) = ι (σ x)) :
     IsArithFrobAt (𝓞 K) σ w.asIdeal := by
   have := liesOver_of_isEquiv_comap_valuation_breve hw
+  simp only [AlgHom.IsArithFrobAt, MulSemiringAction.toAlgHom_apply]
   intro x
   have hx : ι x ∈ 𝒪[Breve (v.adicCompletion K)] :=
     (apply_mem_integer_breve_iff_of_isEquiv_comap hw).2 (w.valuation_le_one x)
@@ -150,10 +151,8 @@ theorem isArithFrobAt_of_frobenius_comp_eq {ι : L →ₐ[K] Breve (v.adicComple
     rw [← w.asIdeal.over_def v.asIdeal]
     exact Nat.card_congr (v.residueFieldEquivAdicCompletion (K := K)).toEquiv
   rw [hcard, ← w.valuation_lt_one_iff_mem (K := L), hw.lt_one_iff_lt_one]
-  have h := frobenius_congr hx
-  rw [hσ, ← map_pow, ← map_sub] at h
-  simpa only [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, algebraMap.coe_sub,
-    algebraMap.coe_pow, MulSemiringAction.toAlgHom_apply, algebraMap.coe_smul',
-    AlgEquiv.smul_def] using h
+  rw [algebraMap.coe_sub, algebraMap.coe_pow, algebraMap.coe_smul', AlgEquiv.smul_def,
+    Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_sub, map_pow, ← hσ]
+  exact frobenius_congr hx
 
 end TauCeti

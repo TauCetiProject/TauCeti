@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Points
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Breve
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Form
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Breve
 import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
 
@@ -183,7 +184,10 @@ theorem eventually_exists_map_localPoints_eq_fixedSubgroup_inf_brevePoints [Numb
   filter_upwards [t.eventually_forall_liesOver_valuation_le_one (A := 𝓞 K) (B := 𝓞 L),
     (TauCeti.NumberField.ramifiedSupport K L).finite_toSet.compl_mem_cofinite] with v hvt hvr hv hv'
   refine ⟨nonempty_algHom_breve_of_notMem_ramifiedSupport hvr, fun ι ↦ ?_⟩
-  obtain ⟨σ, hσ⟩ := ι.exists_algEquiv_frobenius_apply_eq
+  let σ := ι.restrictNormalHom
+    ((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K)
+  have hσ (l : L) : MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (ι l) = ι (σ l) := by
+    simp only [σ, AlgHom.restrictNormalHom_commutes, AlgEquiv.restrictScalars_apply]
   obtain ⟨w, hw, hwι⟩ := ι.exists_heightOneSpectrum_isEquiv_comap_valuation_breve
   let _ : Algebra L (Breve (v.adicCompletion K)) := ι.toRingHom.toAlgebra
   -- The `L`-algebra structure of `Breve K_v` is defined from `ι`.
