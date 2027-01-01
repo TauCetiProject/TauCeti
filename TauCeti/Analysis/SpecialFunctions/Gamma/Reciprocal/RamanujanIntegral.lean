@@ -64,7 +64,7 @@ private lemma exists_uniform_four (R : ℝ) :
   intro a b c d ha hb' hc hd t ht
   have pairbound : ∀ x y : ℂ, ‖x‖ ≤ R → ‖y‖ ≤ R →
       ‖((Gamma (x + t))⁻¹ * (Gamma (y - t))⁻¹)‖ ≤ C * |t| ^ (1 - (x + y).re) :=
-    fun x y hx hy ↦ hb x y hx hy t ht
+    fun x y hx hy ↦ hb x y hx hy t ht.le
   have htpos : 0 < |t| := by linarith [(norm_nonneg a).trans ha]
   rw [four_eq_mul, norm_mul]
   calc ‖((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹)‖ * ‖((Gamma (b + t))⁻¹ * (Gamma (d - t))⁻¹)‖
@@ -75,11 +75,19 @@ private lemma exists_uniform_four (R : ℝ) :
     _ = C * C * |t| ^ ((1 - (a + c).re) + (1 - (b + d).re)) := by
         rw [Real.rpow_add htpos]; ring
 
-private lemma continuous_four (a b c d : ℂ) : Continuous (four a b c d) := by
+private lemma continuous_four_joint : Continuous (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ four p.1.1 p.1.2.1
+    p.1.2.2.1 p.1.2.2.2 p.2) := by
   unfold four
-  have hc : Continuous (fun z : ℂ ↦ (Gamma z)⁻¹) := differentiable_one_div_Gamma.continuous
-  exact (((hc.comp (by fun_prop)).mul (hc.comp (by fun_prop))).mul
-    (hc.comp (by fun_prop))).mul (hc.comp (by fun_prop))
+  have hc : ∀ F : ((ℂ × ℂ × ℂ × ℂ) × ℝ) → ℂ, Continuous F →
+      Continuous (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ (Gamma (F p))⁻¹) :=
+    fun F hF ↦ differentiable_one_div_Gamma.continuous.comp hF
+  exact (((hc (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ p.1.1 + p.2) (by fun_prop)).mul
+    (hc (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ p.1.2.1 + p.2) (by fun_prop))).mul
+    (hc (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ p.1.2.2.1 - p.2) (by fun_prop))).mul
+    (hc (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ p.1.2.2.2 - p.2) (by fun_prop))
+
+private lemma continuous_four (a b c d : ℂ) : Continuous (four a b c d) :=
+  continuous_four_joint.comp (show Continuous (fun t : ℝ ↦ ((a, b, c, d), t)) by fun_prop)
 
 private lemma exists_bound_four_compact (a b c d : ℂ) (T : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ a' b' c' d' : ℂ,
@@ -91,17 +99,7 @@ private lemma exists_bound_four_compact (a b c d : ℂ) (T : ℝ) :
   have hbox : IsCompact box :=
     ((isCompact_closedBall a 1).prod ((isCompact_closedBall b 1).prod
       ((isCompact_closedBall c 1).prod (isCompact_closedBall d 1)))).prod isCompact_Icc
-  have hcont : Continuous (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ four p.1.1 p.1.2.1
-      p.1.2.2.1 p.1.2.2.2 p.2) := by
-    unfold four
-    have hc : ∀ F : ((ℂ × ℂ × ℂ × ℂ) × ℝ) → ℂ, Continuous F →
-        Continuous (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ (Gamma (F p))⁻¹) :=
-      fun F hF ↦ differentiable_one_div_Gamma.continuous.comp hF
-    exact (((hc (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ p.1.1 + p.2) (by fun_prop)).mul
-      (hc (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ p.1.2.1 + p.2) (by fun_prop))).mul
-      (hc (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ p.1.2.2.1 - p.2) (by fun_prop))).mul
-      (hc (fun p : ((ℂ × ℂ × ℂ × ℂ) × ℝ) ↦ p.1.2.2.2 - p.2) (by fun_prop))
-  obtain ⟨K, hK⟩ := hbox.exists_bound_of_continuousOn hcont.continuousOn
+  obtain ⟨K, hK⟩ := hbox.exists_bound_of_continuousOn continuous_four_joint.continuousOn
   refine ⟨max K 0, le_max_right _ _, ?_⟩
   intro a' b' c' d' ha hb hc hd t ht
   have close : ∀ x x' : ℂ, ‖x' - x‖ ≤ 1 → x' ∈ Metric.closedBall x 1 := by
@@ -127,7 +125,7 @@ private lemma exists_local_bound_four {a b c d : ℂ} (h : 3 < (a + b + c + d).r
   let p := -1 - ((a + b + c + d).re - 3) / 2
   have hp : p < -1 := by dsimp [p]; simp only [add_re] at h ⊢; linarith only [h]
   obtain ⟨M, hM, hbound⟩ := TauCeti.exists_integrable_bound_of_central_of_rpow
-    (T := T) (K := K) (C := C) (p := p) (by
+    (T := T) (p := p) K C (by
       dsimp [T]; linarith only [show 0 ≤ R by dsimp [R]; positivity]) hp
   refine ⟨δ, hδ, fun t ↦ M * (1 + |t|) ^ p, hM, ?_⟩
   intro a' b' c' d' ha hb' hc hd t
@@ -224,7 +222,7 @@ private lemma integrable_pair_mul_kernel {a b c d : ℂ} (hac : 2 < (a + c).re)
   · exact hpair.aestronglyMeasurable.comp_fst.mul
       (hkernel.aestronglyMeasurable.comp_snd.mul (Continuous.aestronglyMeasurable (by fun_prop)))
   · have hn : ‖cexp (I * (p.2 : ℂ) * p.1)‖ = 1 := by
-      simp [norm_exp, mul_re, mul_im]
+      rw [mul_assoc, ← ofReal_mul, norm_exp_I_mul_ofReal]
     simp only [norm_mul, hn, mul_one, le_refl]
 
 /-- Ramanujan's integral when the first pair satisfies Fourier inversion and the second
@@ -383,15 +381,15 @@ private lemma extend_step (A B C D : ℂ → ℂ)
     intro z hz
     simp only [add_re]
     linarith [neg_abs_le K.re]
-  apply continue_affine A B C D hA hB hC hD hlin K hK z₀
-  · apply hsum; simp [z₀]; linarith
-  · filter_upwards [hopen.mem_nhds (show z₀ ∈ {z : ℂ | |K.re| + 3 < z.re} by
-        simp [z₀]; linarith)] with z hz
-    exact hprev z (by
-      -- `hz` is membership in a set, which linarith cannot use until it is unfolded.
-      change |K.re| + 3 < z.re at hz
-      linarith [abs_nonneg K.re])
-      (hsum z hz)
+  have hz₀ : |K.re| + 3 < z₀.re := by
+    simp only [z₀, ofReal_re]
+    linarith
+  apply continue_affine A B C D hA hB hC hD hlin K hK z₀ (hsum _ hz₀)
+  filter_upwards [hopen.mem_nhds hz₀] with z hz
+  exact hprev z (by
+    -- Unfold set membership to expose the inequality for linarith.
+    change |K.re| + 3 < z.re at hz
+    linarith [abs_nonneg K.re]) (hsum z hz)
 
 private lemma holds_all (a b c d : ℂ) (h : 3 < (a + b + c + d).re) : Holds a b c d := by
   have s1 : ∀ a b c d : ℂ, 3 < a.re → 3 < b.re → 3 < c.re →

@@ -294,7 +294,7 @@ theorem intervalIntegrable_abs_sin_rpow {p : ℝ} (hp : -1 < p) (a b : ℝ) :
 
 /-- If a value is bounded by `K` on `[-T, T]` and by `C |t| ^ p` outside it, with
 `0 < T` and `p < -1`, then it is bounded by an integrable multiple of `(1 + |t|) ^ p`. -/
-theorem exists_integrable_bound_of_central_of_rpow {T K C p : ℝ} (hT : 0 < T)
+theorem exists_integrable_bound_of_central_of_rpow {T p : ℝ} (K C : ℝ) (hT : 0 < T)
     (hp : p < -1) :
     ∃ M : ℝ, Integrable (fun t : ℝ ↦ M * (1 + |t|) ^ p) ∧
       ∀ y t : ℝ, (|t| ≤ T → y ≤ K) → (T < |t| → y ≤ C * |t| ^ p) →

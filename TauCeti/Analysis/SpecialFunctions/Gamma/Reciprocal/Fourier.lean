@@ -96,8 +96,7 @@ theorem hasCompactSupport_reciprocalGammaKernel (u v : ℂ) :
 theorem reciprocalGammaKernel_neg (u v : ℂ) (x : ℝ) :
     reciprocalGammaKernel u v (-x) = reciprocalGammaKernel v u x := by
   have hmem : -x ∈ Ioo (-π) π ↔ x ∈ Ioo (-π) π := by
-    simp only [mem_Ioo]
-    constructor <;> intro hx <;> exact ⟨by linarith [hx.2], by linarith [hx.1]⟩
+    simp only [mem_Ioo, ← abs_lt, abs_neg]
   by_cases hx : x ∈ Ioo (-π) π
   · have hx' : -x ∈ Ioo (-π) π := hmem.mpr hx
     rw [reciprocalGammaKernel_of_mem _ _ hx', reciprocalGammaKernel_of_mem _ _ hx,
@@ -107,13 +106,6 @@ theorem reciprocalGammaKernel_neg (u v : ℂ) (x : ℝ) :
     ring
   · have hx' : -x ∉ Ioo (-π) π := fun h ↦ hx (hmem.mp h)
     simp [hx, hx']
-
-/-- The integral of the reciprocal Gamma kernel is its integral over the support interval. -/
-theorem integral_reciprocalGammaKernel_eq_setIntegral_Ioo (u v : ℂ) :
-    (∫ x : ℝ, reciprocalGammaKernel u v x) = ∫ x in Ioo (-π) π,
-      reciprocalGammaKernel u v x := by
-  rw [← integral_indicator measurableSet_Ioo,
-    Set.indicator_eq_self.mpr (support_reciprocalGammaKernel_subset u v)]
 
 private lemma reciprocalGammaKernel_eq_cos_half_cpow_mul_exp (u v : ℂ) {x : ℝ}
     (hx : x ∈ Ioo (-π) π) :
@@ -150,7 +142,8 @@ theorem inv_Gamma_mul_inv_Gamma_eq_integral_reciprocalGammaKernel {u v : ℂ} (h
   have htwo : (2 : ℂ) ^ α * 2 ^ (-(α + 1)) = (2 : ℂ)⁻¹ := by
     rw [← cpow_add _ _ (by norm_num : (2 : ℂ) ≠ 0),
       show α + -(α + 1) = -1 by ring, cpow_neg, cpow_one]
-  rw [integral_reciprocalGammaKernel_eq_setIntegral_Ioo]
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero
+    (fun x hx ↦ reciprocalGammaKernel_of_notMem u v (x := x) hx)]
   have hk : (∫ x in Ioo (-π) π, reciprocalGammaKernel u v x) =
       ∫ x in Ioo (-π) π, (2 : ℂ) ^ α *
         ((Real.cos (x / 2) : ℂ) ^ α * cexp (I * (2 * w) * (x / 2 : ℝ))) /
@@ -164,18 +157,11 @@ theorem inv_Gamma_mul_inv_Gamma_eq_integral_reciprocalGammaKernel {u v : ℂ} (h
     intervalIntegral.integral_comp_div
       (fun t : ℝ ↦ (Real.cos t : ℂ) ^ α * cexp (I * (2 * w) * t))
       (by norm_num : (2 : ℝ) ≠ 0), neg_div, real_smul, he]
-  have hnorm :
-      (2 * (π : ℂ))⁻¹ *
-        ((2 : ℂ) ^ α * ((2 : ℂ) *
-          (2 * π * Gamma (α + 1) * 2 ^ (-(α + 1)) * (Gamma u)⁻¹ * (Gamma v)⁻¹)) /
-          Gamma (α + 1)) =
-      ((2 * (π : ℂ))⁻¹ * (2 * π)) * ((Gamma (α + 1))⁻¹ * Gamma (α + 1)) *
-        (2 * ((2 : ℂ) ^ α * 2 ^ (-(α + 1)))) * ((Gamma u)⁻¹ * (Gamma v)⁻¹) := by
-    simp only [div_eq_mul_inv]
-    ring
   norm_num only [ofReal_ofNat]
-  rw [hnorm, inv_mul_cancel₀ (mul_ne_zero (by norm_num) hπ), inv_mul_cancel₀ hΓ, htwo]
-  norm_num
+  -- Only the normalization factors need to be nonzero.
+  generalize (Gamma u)⁻¹ = U, (Gamma v)⁻¹ = V
+  field_simp [hΓ, hπ]
+  linear_combination -2 * U * V * htwo
 
 /-- If the sum of the parameters has real part greater than one, the integral of the
 reciprocal Gamma kernel is `2π` times the product of the reciprocal Gamma values. -/
@@ -217,16 +203,13 @@ private lemma continuous_cosCutoff : Continuous cosCutoff := by
 /-- The reciprocal Gamma kernel is continuous when `Re (u + v) > 2`. -/
 theorem continuous_reciprocalGammaKernel {u v : ℂ} (h : 2 < (u + v).re) :
     Continuous (reciprocalGammaKernel u v) := by
+  have hpos : 0 < (u + v - 2).re := by
+    rw [sub_re, show (2 : ℂ).re = 2 by norm_num]
+    exact sub_pos.mpr h
   have heq : reciprocalGammaKernel u v = fun x ↦
       ((cosCutoff x : ℝ) : ℂ) ^ (u + v - 2) *
         cexp (I * x * ((u - v) / 2)) / Gamma (u + v - 1) := by
     funext x
-    have hne : u + v - 2 ≠ 0 := by
-      intro h0
-      have := congrArg Complex.re h0
-      simp only [add_re, sub_re, zero_re] at this h
-      norm_num at this
-      linarith
     by_cases hx : x ∈ Ioo (-π) π
     · have hx' : x ∈ Icc (-π) π := Ioo_subset_Icc_self hx
       simp only [reciprocalGammaKernel_of_mem _ _ hx, cosCutoff, ite_eq_left hx']
@@ -240,13 +223,8 @@ theorem continuous_reciprocalGammaKernel {u v : ℂ} (h : 2 < (u + v).re) :
           simp only [mem_insert_iff, mem_singleton_iff] at hends
           rcases hends with rfl | rfl <;> simp [neg_div]
         · rfl
-      simp [hq0, zero_cpow hne]
+      simp [hq0, zero_cpow (ne_zero_of_re_pos hpos)]
   rw [heq]
-  have hpos : 0 < (u + v - 2).re := by
-    simp only [add_re] at h
-    simp only [sub_re]
-    norm_num
-    linarith
   have hcont : Continuous (fun x : ℝ ↦ ((cosCutoff x : ℝ) : ℂ) ^ (u + v - 2)) :=
     (continuous_ofReal_cpow_const hpos).comp continuous_cosCutoff
   exact (hcont.mul (by fun_prop)).div_const _
@@ -291,7 +269,7 @@ theorem integrable_inv_Gamma_add_mul_inv_Gamma_sub {a c : ℂ} (h : 2 < (a + c).
   obtain ⟨K, hK⟩ := (isCompact_Icc (a := -T) (b := T)).exists_bound_of_continuousOn
     hcont.continuousOn
   obtain ⟨M, hM, hbound⟩ := TauCeti.exists_integrable_bound_of_central_of_rpow
-    (T := T) (K := K) (C := C) (p := 1 - (a + c).re)
+    (T := T) (p := 1 - (a + c).re) K C
     (by dsimp [T, R]; linarith [norm_nonneg a, norm_nonneg c]) (by linarith)
   refine hM.mono' hcont.aestronglyMeasurable (Eventually.of_forall fun t ↦ hbound _ t ?_ ?_)
   · intro ht
@@ -299,7 +277,7 @@ theorem integrable_inv_Gamma_add_mul_inv_Gamma_sub {a c : ℂ} (h : 2 < (a + c).
   · intro ht
     have ha : ‖a‖ ≤ R := by dsimp [R]; linarith [norm_nonneg c]
     have hc : ‖c‖ ≤ R := by dsimp [R]; linarith [norm_nonneg a]
-    exact hb a c ha hc t ht
+    exact hb a c ha hc t ht.le
 
 /-- If `Re (a + c) > 1`, for a complex shift `t`,
 `1 / (Γ(a + t) Γ(c - t))` is `(2π)⁻¹` times the integral of
