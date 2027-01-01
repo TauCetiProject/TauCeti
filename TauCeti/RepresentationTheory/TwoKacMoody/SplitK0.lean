@@ -9,7 +9,6 @@ public import TauCeti.Algebra.DirectSum.Shift
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.CategoryTheory.Bicategory.Linear.LinCat
 public import TauCeti.CategoryTheory.GrothendieckGroup.Split
-public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Ambient
 public import TauCeti.CategoryTheory.Preadditive.Mat
 public import TauCeti.RepresentationTheory.TwoKacMoody.Family
 
@@ -41,8 +40,8 @@ open CategoryTheory Limits
 variable {I X : Type*} [AddCommGroup X] {A : SymmetrizableDatum I} {D : KacMoodyRootDatum A X}
   {k : Type w} [Semiring k] (G : Family D (LinCat.{w, v, u} k))
 
-/-- Evaluating the inversion matrix on an object gives the signed commutation
-relation on its class, including at weights with negative pairing. -/
+/-- If the inversion matrix ρ for colour `i` is invertible at weight `y`, the signed
+commutation relation holds on every object class at `y`, even for negative pairing. -/
 theorem splitK0_of_ef_sub_fe (i : I) {x y z : X} (h : x + D.root i = y)
     (h' : y + D.root i = z) [IsIso (G.rho i h h')]
     [EssentiallySmall.{s} (G.obj y).carrier] [HasBinaryBiproducts (G.obj y).carrier]
