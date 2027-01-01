@@ -299,6 +299,14 @@ theorem toSymplecticOLattice_standard :
     (standard F n).toSymplecticOLattice = quasiSplitLattice F n :=
   (rfl)
 
+variable {F n} in
+/-- The lattice of the standard datum is `(𝓞 F)^n ⊕ (𝔡⁻¹)^n`, with `𝔡⁻¹` the inverse different. -/
+theorem mem_lattice_standard_iff {x : Fin (n + n) → F} :
+    x ∈ (standard F n).lattice ↔
+      (∀ i : Fin n, x (i.castAdd n) ∈ (1 : FractionalIdeal (𝓞 F)⁰ F)) ∧
+        ∀ i : Fin n, x (i.addNat n) ∈ (differentIdeal ℤ (𝓞 F) : FractionalIdeal (𝓞 F)⁰ F)⁻¹ := by
+  rw [(standard F n).mem_lattice, toSymplecticOLattice_standard, mem_quasiSplitLattice]
+
 instance instInhabited : Inhabited (UnitarySimilitudeDatum F n) := ⟨standard F n⟩
 
 variable {F n} (D : UnitarySimilitudeDatum F n)

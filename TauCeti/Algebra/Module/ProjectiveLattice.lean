@@ -631,6 +631,15 @@ theorem mem_GL_smul {g : GL ι K} {Λ : ProjectiveLattice B K (ι → K)} {y : �
     y ∈ g • Λ ↔ (↑g⁻¹ : Matrix ι ι K) *ᵥ y ∈ Λ :=
   mem_map
 
+/-- An invertible matrix fixes a lattice exactly when it and its inverse map vectors of the lattice
+to vectors of the lattice. -/
+theorem GL_smul_eq_self_iff {g : GL ι K} {Λ : ProjectiveLattice B K (ι → K)} :
+    g • Λ = Λ ↔ ∀ y, (g : Matrix ι ι K) *ᵥ y ∈ Λ ↔ y ∈ Λ := by
+  rw [← eq_inv_smul_iff, SetLike.ext_iff]
+  refine forall_congr' fun y ↦ ?_
+  rw [mem_GL_smul, inv_inv]
+  exact Iff.comm
+
 @[simp]
 theorem toSubmodule_GL_smul (g : GL ι K) (Λ : ProjectiveLattice B K (ι → K)) :
     (g • Λ).toSubmodule = Λ.toSubmodule.map ((g : Matrix ι ι K).mulVecLin.restrictScalars B) :=

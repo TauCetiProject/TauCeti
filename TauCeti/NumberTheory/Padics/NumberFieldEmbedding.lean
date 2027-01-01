@@ -40,6 +40,8 @@ degree one over `ℚ_[p]`. Residue degree one alone does not suffice: `2` is tot
   of a number field into `ℚ_[p]` has absolute norm `p`, and residue degree, ramification index and
   local degree one over the prime of `𝓞 ℚ` above `p`.
 * `RingHom.mk_padicPrime_apply`: the finite place of the prime of `φ` is `x ↦ ‖φ x‖`.
+* `RingHom.norm_apply_ringOfIntegers_le_one`: an embedding into `ℚ_[p]` maps `𝓞 K` to `ℤ_[p]`.
+* `RingHom.padicPrime_injective`: an embedding into `ℚ_[p]` is determined by its prime.
 * `RingHom.valuation_padicPrime`: the valuation of `x ≠ 0` at the prime of `φ` is
   `WithZero.exp (-(φ x).valuation)`.
 * `RingHom.valuation_padicPrime_eq_comap_mulValuation`: the valuation at the prime of `φ` is
@@ -119,6 +121,31 @@ prime. For an embedding into an extension of `ℚ_[p]` this holds up to the loca
 (`RingHom.norm_pow_localDegree`). -/
 theorem mk_padicPrime_apply (x : K) : FinitePlace.mk (φ.padicPrime p) x = ‖φ x‖ := by
   rw [← φ.norm_pow_localDegree p, φ.localDegree_padicPrime, pow_one]
+
+omit [NumberField K] in
+/-- An embedding of a field into `ℚ_[p]` maps its ring of integers to the closed unit ball. -/
+theorem norm_apply_ringOfIntegers_le_one (a : 𝓞 K) : ‖φ a‖ ≤ 1 :=
+  IsUltrametricDist.norm_le_one_of_isIntegral (fun _ _ _ ↦ norm_pow _ _)
+    (a.isIntegral_coe.map φ.toIntAlgHom)
+
+/-- **An embedding into `ℚ_[p]` is determined by its prime.** This is special to `ℚ_[p]`, which has
+no nontrivial continuous automorphisms: conjugate embeddings into an extension of `ℚ_[p]` have the
+same prime. -/
+theorem padicPrime_injective :
+    Function.Injective fun φ : K →+* ℚ_[p] ↦ φ.padicPrime p := by
+  intro φ ψ h
+  have hnorm (x : K) : ‖φ x‖ = ‖ψ x‖ := by
+    rw [← mk_padicPrime_apply, ← mk_padicPrime_apply]
+    exact congrArg (fun v ↦ FinitePlace.mk v x) h
+  ext x
+  by_contra hne
+  -- a rational number `r` close to `φ x` is equally close to `ψ x`
+  obtain ⟨r, hr⟩ := Padic.rat_dense p (φ x) (norm_pos_iff.mpr (sub_ne_zero.mpr hne))
+  have hr' : ‖ψ x - r‖ = ‖φ x - r‖ := by simpa using (hnorm (x - r)).symm
+  have hle := (Padic.nonarchimedean (φ x - (r : ℚ_[p])) ((r : ℚ_[p]) - ψ x)).trans
+    (max_le le_rfl ((norm_sub_rev _ _).trans hr').le)
+  rw [sub_add_sub_cancel] at hle
+  exact (hle.trans_lt hr).false
 
 /-- **The valuation at the prime of an embedding into `ℚ_[p]`.** For `x ≠ 0` in `K`, the valuation
 of `x` at the prime of `φ : K →+* ℚ_[p]` is the `p`-adic valuation of `φ x`, in the multiplicative

@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.Norm.Basic
 public import Mathlib.RingTheory.TensorProduct.Pi
 public import Mathlib.RingTheory.TotallySplit
+public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.Algebra.GroupAction.AlgHom
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
@@ -68,6 +69,8 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
   separably closed field, as an instance.
 * `TauCeti.Algebra.IsFiniteSplit.norm_eq_prod_algHom`: after extending scalars, the norm is the
   product of the evaluations at the `Ω`-points.
+* `TauCeti.Algebra.IsFiniteSplit.trace_eq_sum_algHom`: after extending scalars, the trace is the
+  sum of the evaluations at the `Ω`-points.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiOfSplits`: the resulting product decomposition
   of `E ⊗[F] Ω` indexed by the embeddings of `E` into `Ω`.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiBaseChange`: the same splitting after
@@ -178,6 +181,12 @@ noncomputable def tensorProductEquivPi [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[
       simp
     rw [h]
     exact (Equiv.bijective _).comp _root_.Algebra.IsFiniteSplit.pi_id_bijective
+
+variable {K Ω A} in
+/-- The `φ`-coordinate of the splitting is the `Ω`-linear extension of `φ`. -/
+theorem tensorProductEquivPi_apply [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] (t : Ω ⊗[K] A)
+    (φ : A →ₐ[K] Ω) : tensorProductEquivPi K Ω A t φ = liftEquivRight K Ω A Ω φ t :=
+  (rfl)
 
 variable {K Ω A} in
 /-- The splitting sends `ω ⊗ a` to the function `φ ↦ ω * φ a`. -/
@@ -314,6 +323,16 @@ theorem norm_eq_prod_algHom [Fintype (A →ₐ[K] Ω)] (t : T ⊗[K] A) :
   classical
   rw [← _root_.Algebra.norm_eq_of_algEquiv (tensorProductEquivPiBaseChange K Ω A T),
     TauCeti.Algebra.norm_pi]
+  simp
+
+/-- **The trace over a splitting field.** If `Ω` splits `A` and `T` is an `Ω`-algebra, the trace of
+`T ⊗[K] A` over `T` is the sum of the evaluations at the maps `φ : A →ₐ[K] Ω`. -/
+theorem trace_eq_sum_algHom [Fintype (A →ₐ[K] Ω)] (t : T ⊗[K] A) :
+    _root_.Algebra.trace T (T ⊗[K] A) t =
+      ∑ φ : A →ₐ[K] Ω, tensorProductEquivPiBaseChange K Ω A T t φ := by
+  classical
+  rw [← _root_.Algebra.trace_eq_of_algEquiv (tensorProductEquivPiBaseChange K Ω A T),
+    TauCeti.Algebra.trace_pi]
   simp
 
 section Extension
