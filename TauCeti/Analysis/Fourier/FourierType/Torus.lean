@@ -680,7 +680,6 @@ theorem TorusBound.exists_torusBound_lp_iff [Nontrivial X] [Countable ι] [Infin
     have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
     rw [← exists_fourierBound_iff_exists_torusBound hp1 hp]
     exact (h.fourierBound hp).exists_fourierBound_lp_iff
-      (ENNReal.HolderConjugate.inv_add_inv_eq_one p q)
 
 /-- **Lattice bounds of `ℓʳ(ι; X)`.** Let `X` be a nonzero Banach space with a lattice bound at the
 conjugate exponents `(p, q)`, `p < ∞`, on a lattice `ℤᵈ` of positive rank, and `ι` countably
@@ -696,7 +695,6 @@ theorem LatticeBound.exists_latticeBound_lp_iff [Nontrivial X] [Countable ι] [I
     have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
     rw [← exists_fourierBound_iff_exists_latticeBound hp1 hp]
     exact (h.fourierBound hp).exists_fourierBound_lp_iff
-      (ENNReal.HolderConjugate.inv_add_inv_eq_one p q)
 
 /-- **Torus bounds of scalar `ℓʳ`.** For `1 ≤ p ≤ 2` with conjugate exponent `q`, a torus `𝕋ᵈ` of
 positive dimension and a countably infinite `ι`, the space `ℓʳ(ι)` has a torus bound at `(p, q)`

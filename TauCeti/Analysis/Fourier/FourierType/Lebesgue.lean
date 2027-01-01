@@ -35,9 +35,10 @@ at `(p, q)` when `r < p` or `q < r` (`TauCeti.not_fourierBound_lp_of_lt`,
 (`TauCeti.not_fourierBound_Lp_of_lt`, `TauCeti.not_fourierBound_Lp_of_gt`).
 Both obstructions hold for `Lʳ(μ; X)` with any nonzero complex Banach space `X`, which contains
 `ℓʳ(X)` along the same indicators.
-For conjugate exponents, an infinite-dimensional `Lʳ(μ)` with `r < ∞` therefore has a Fourier bound
-at `(p, q)` exactly when `p ≤ r ≤ q` (`TauCeti.exists_fourierBound_Lp_iff`); there a Fourier bound
-forces `p ≤ 2` (`TauCeti.FourierBound.le_two`), so `p < ∞` is automatic. For `1 ≤ p ≤ 2` this
+An infinite-dimensional `Lʳ(μ)` therefore has a Fourier bound at `(p, q)` exactly when `p` and `q`
+are conjugate and `p ≤ r ≤ q` (`TauCeti.exists_fourierBound_Lp_iff`, which includes the case `r = ∞`
+below); a Fourier bound forces `1 / p + 1 / q = 1` (`TauCeti.FourierBound.inv_add_inv_eq_one`) and
+`p ≤ 2` (`TauCeti.FourierBound.le_two`), so `p < ∞` is automatic. For `1 ≤ p ≤ 2` this
 says that it has Fourier type `p` exactly when `p ≤ min(r, r')`, as `ℓʳ` does. The dimension
 hypothesis cannot be dropped: for a Dirac measure `μ`, `Lʳ(μ)` is isometric to `ℂ`, which has
 Fourier bound `1` at all conjugate exponents with `p ≤ 2` (`TauCeti.fourierBound_complex`).
@@ -50,8 +51,8 @@ sequence space has no Fourier bound at `(p, q)` on a nonzero space `V`
 (`TauCeti.not_fourierBound_lp_of_gt`), and Fourier bounds pass to subspaces
 (`TauCeti.FourierBound.of_linearIsometry`). The same holds for the endpoint
 `TauCeti.linftySigma` of classes with σ-finite support, whose disjoint sets can be chosen inside a
-single σ-finite support. For conjugate exponents, an infinite-dimensional scalar `L∞` therefore has
-a Fourier bound at `(p, q)` exactly when `q = ∞`, that is, `p = 1`
+single σ-finite support. An infinite-dimensional scalar `L∞` therefore has a Fourier bound at
+`(p, q)` exactly when `p = 1` and `q = ∞`
 (`TauCeti.exists_fourierBound_Lp_top_iff`, `TauCeti.exists_fourierBound_linftySigma_iff`). Without
 infinite dimension this fails: for a Dirac measure, `L∞(μ)` is a copy of `ℂ`, which has Fourier
 type `p` for every `p ≤ 2`.
@@ -113,18 +114,6 @@ theorem not_fourierBound_Lp_of_gt [Nontrivial V] (hdim : ¬ FiniteDimensional �
   obtain ⟨J⟩ := exists_linearIsometry_lp_Lp_of_not_finiteDimensional (E := X) (ι := ℕ) hr hdim
   exact not_fourierBound_lp_of_gt hqr (h.of_linearIsometry J hp)
 
-/-- **Fourier type of an infinite-dimensional `Lʳ`.** For conjugate exponents `p, q`, `r < ∞` and
-a nonzero space `V`, an infinite-dimensional scalar Lebesgue space `Lʳ(μ)` has a Fourier bound at
-`(p, q)` if and only if `p ≤ r ≤ q`. -/
-theorem exists_fourierBound_Lp_iff [Nontrivial V] (hr : r ≠ ∞) (hpq : p⁻¹ + q⁻¹ = 1)
-    (hdim : ¬ FiniteDimensional ℂ (Lp ℂ r μ)) :
-    (∃ A, FourierBound (Lp ℂ r μ) V p q A) ↔ p ≤ r ∧ r ≤ q := by
-  refine ⟨fun ⟨A, h⟩ ↦ ?_, fun ⟨hpr, hrq⟩ ↦ ⟨1, fourierBound_Lp hpr hrq hpq⟩⟩
-  have : Nontrivial (Lp ℂ r μ) := not_subsingleton_iff_nontrivial.1 fun _ ↦ hdim inferInstance
-  have hp : p ≠ ∞ := (h.le_two.trans_lt ENNReal.ofNat_lt_top).ne
-  exact ⟨not_lt.1 fun hrp ↦ not_fourierBound_Lp_of_lt hdim hp hrp h,
-    not_lt.1 fun hqr ↦ not_fourierBound_Lp_of_gt hdim hp hr hqr h⟩
-
 section Linfty
 
 variable {A : ℝ≥0}
@@ -147,26 +136,41 @@ theorem not_fourierBound_linftySigma [Nontrivial V] (hp : p ≠ ∞) (hq : q ≠
   let ⟨J⟩ := exists_linearIsometry_lp_top_linftySigma_of_not_finiteDimensional (ι := ℕ) (E := X) h
   not_fourierBound_lp_of_gt (ι := ℕ) hq.lt_top (hA.of_linearIsometry J hp)
 
-/-- **Fourier type of an infinite-dimensional `L∞`.** For conjugate exponents `p, q` and a nonzero
-space `V`, an infinite-dimensional scalar space `L∞(μ)` has a Fourier bound at `(p, q)` if and
-only if `q = ∞`, that is, `p = 1`. -/
-theorem exists_fourierBound_Lp_top_iff [Nontrivial V] (hpq : p⁻¹ + q⁻¹ = 1)
-    (h : ¬ FiniteDimensional ℂ (Lp ℂ ∞ μ)) :
-    (∃ A, FourierBound (Lp ℂ ∞ μ) V p q A) ↔ q = ∞ :=
-  have : Nontrivial (Lp ℂ ∞ μ) := not_subsingleton_iff_nontrivial.1 fun _ ↦ h inferInstance
-  exists_fourierBound_iff_eq_top_of_forall_not_fourierBound hpq fun _ hp hq ↦
-    not_fourierBound_Lp_top hp hq h
+/-- **Fourier type of an infinite-dimensional `Lʳ`.** On a nonzero space `V`, an
+infinite-dimensional scalar Lebesgue space `Lʳ(μ)`, `1 ≤ r ≤ ∞`, has a Fourier bound at `(p, q)` if
+and only if `p` and `q` are conjugate and `p ≤ r ≤ q`. -/
+theorem exists_fourierBound_Lp_iff [Nontrivial V] (hdim : ¬ FiniteDimensional ℂ (Lp ℂ r μ)) :
+    (∃ A, FourierBound (Lp ℂ r μ) V p q A) ↔ p⁻¹ + q⁻¹ = 1 ∧ p ≤ r ∧ r ≤ q := by
+  refine ⟨fun ⟨A, h⟩ ↦ ?_, fun ⟨hpq, hpr, hrq⟩ ↦ ⟨1, fourierBound_Lp hpr hrq hpq⟩⟩
+  have : Nontrivial (Lp ℂ r μ) := not_subsingleton_iff_nontrivial.1 fun _ ↦ hdim inferInstance
+  have hp : p ≠ ∞ := (h.le_two.trans_lt ENNReal.ofNat_lt_top).ne
+  refine ⟨h.inv_add_inv_eq_one, not_lt.1 fun hrp ↦ not_fourierBound_Lp_of_lt hdim hp hrp h,
+    not_lt.1 fun hqr ↦ ?_⟩
+  rcases eq_or_ne r ∞ with rfl | hr
+  · exact not_fourierBound_Lp_top hp hqr.ne hdim h
+  · exact not_fourierBound_Lp_of_gt hdim hp hr hqr h
 
-/-- **Fourier type of an infinite-dimensional `L∞` with σ-finite support.** For conjugate
-exponents `p, q` and a nonzero space `V`, if the scalar space `TauCeti.linftySigma ℂ ℂ μ` is
-infinite-dimensional, it has a Fourier bound at `(p, q)` if and only if `q = ∞`, that is,
-`p = 1`. -/
-theorem exists_fourierBound_linftySigma_iff [Nontrivial V] (hpq : p⁻¹ + q⁻¹ = 1)
+/-- **Fourier type of an infinite-dimensional `L∞`.** On a nonzero space `V`, an
+infinite-dimensional scalar space `L∞(μ)` has a Fourier bound at `(p, q)` if and only if `p = 1` and
+`q = ∞`. -/
+theorem exists_fourierBound_Lp_top_iff [Nontrivial V] (h : ¬ FiniteDimensional ℂ (Lp ℂ ∞ μ)) :
+    (∃ A, FourierBound (Lp ℂ ∞ μ) V p q A) ↔ p = 1 ∧ q = ∞ := by
+  rw [exists_fourierBound_Lp_iff h, top_le_iff]
+  constructor
+  · rintro ⟨hpq, -, rfl⟩
+    exact ⟨by simpa using hpq, rfl⟩
+  · rintro ⟨rfl, rfl⟩
+    simp
+
+/-- **Fourier type of an infinite-dimensional `L∞` with σ-finite support.** On a nonzero space `V`,
+if the scalar space `TauCeti.linftySigma ℂ ℂ μ` is infinite-dimensional, it has a Fourier bound at
+`(p, q)` if and only if `p = 1` and `q = ∞`. -/
+theorem exists_fourierBound_linftySigma_iff [Nontrivial V]
     (h : ¬ FiniteDimensional ℂ (linftySigma ℂ ℂ μ)) :
-    (∃ A, FourierBound (linftySigma ℂ ℂ μ) V p q A) ↔ q = ∞ :=
+    (∃ A, FourierBound (linftySigma ℂ ℂ μ) V p q A) ↔ p = 1 ∧ q = ∞ :=
   have : Nontrivial (linftySigma ℂ ℂ μ) :=
     not_subsingleton_iff_nontrivial.1 fun _ ↦ h inferInstance
-  exists_fourierBound_iff_eq_top_of_forall_not_fourierBound hpq fun _ hp hq ↦
+  exists_fourierBound_iff_eq_one_and_eq_top_of_forall_not_fourierBound fun _ hp hq ↦
     not_fourierBound_linftySigma hp hq h
 
 end Linfty

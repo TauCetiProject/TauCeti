@@ -37,7 +37,7 @@ Banach space, `ι` an index type and `1 ≤ p, q, r ≤ ∞`. This file determin
   frequencies: the `Lᵖ` norm grows like `N ^ (1 / r)`, while the `L^q` norm of the Fourier
   transform grows like `N ^ (1 / q)`.
 * `TauCeti.FourierBound.exists_fourierBound_lp_iff`: for a nonzero `V`, if a nonzero `X` has a
-  Fourier bound at the conjugate exponents `(p, q)` and `ι` is countably infinite, then
+  Fourier bound at the exponents `(p, q)` and `ι` is countably infinite, then
   `ℓʳ(ι; X)` has a Fourier bound at `(p, q)` if and only if `p ≤ r ≤ q`.
 * `TauCeti.exists_fourierBound_lp_complex_iff`: by the Hausdorff–Young inequality, for a nonzero
   `V`, a countably infinite `ι` and `1 ≤ p ≤ 2` with conjugate exponent `q`, the scalar space
@@ -538,16 +538,16 @@ end Necessity
 /-! ### Fourier type of `ℓʳ` -/
 
 /-- **Fourier type of `ℓʳ(ι; X)`.** Let `X` be a nonzero Banach space with a Fourier bound at the
-conjugate exponents `(p, q)` on a nonzero space `V`, and `ι` countably infinite. Then `ℓʳ(ι; X)`
-has a Fourier bound at `(p, q)` if and only if `p ≤ r ≤ q`. -/
+exponents `(p, q)` on a nonzero space `V`, and `ι` countably infinite. Then `ℓʳ(ι; X)` has a
+Fourier bound at `(p, q)` if and only if `p ≤ r ≤ q`. -/
 theorem FourierBound.exists_fourierBound_lp_iff [Nontrivial X] [Nontrivial V] [Countable ι]
-    [Infinite ι] (hpq : p⁻¹ + q⁻¹ = 1) (h : FourierBound X V p q A) :
+    [Infinite ι] (h : FourierBound X V p q A) :
     (∃ B, FourierBound (_root_.lp (fun _ : ι ↦ X) r) V p q B) ↔ p ≤ r ∧ r ≤ q := by
   refine ⟨fun ⟨B, hB⟩ ↦ ⟨not_lt.1 fun hrp ↦ not_fourierBound_lp_of_lt hrp hB,
     not_lt.1 fun hqr ↦ not_fourierBound_lp_of_gt hqr hB⟩, fun ⟨hpr, hrq⟩ ↦ ?_⟩
   rcases eq_or_ne q ∞ with rfl | hq
   · -- At `q = ∞` the exponent `p` is `1`, where every Banach space has the Fourier bound `1`.
-    obtain rfl : p = 1 := by simpa using hpq
+    obtain rfl : p = 1 := by simpa using h.inv_add_inv_eq_one
     exact ⟨1, fourierBound_one_top⟩
   · exact ⟨A, h.lp hpr hrq hq⟩
 
@@ -557,6 +557,6 @@ if and only if `p ≤ r ≤ q`. -/
 theorem exists_fourierBound_lp_complex_iff [Nontrivial V] [Countable ι] [Infinite ι]
     (hp₂ : p ≤ 2) (hpq : p⁻¹ + q⁻¹ = 1) :
     (∃ B, FourierBound (_root_.lp (fun _ : ι ↦ ℂ) r) V p q B) ↔ p ≤ r ∧ r ≤ q :=
-  (fourierBound_complex hp₂ hpq).exists_fourierBound_lp_iff hpq
+  (fourierBound_complex hp₂ hpq).exists_fourierBound_lp_iff
 
 end TauCeti
