@@ -29,7 +29,7 @@ of norm `α`. None of these structures are registered as global instances.
 More generally, a *gauge* on `A = A₀[1/π]` relative to `A₀`, with constant `θ`, is a function
 `f : A → ℝ` which multiplication by `π` scales by `θ`, which is at most `1` on the image of `A₀`,
 and such that all large powers of every `x` with `f x < 1` lie in the image of `A₀`. This is the
-predicate `TauCeti.Huber.IsAwayGauge`, for an arbitrary commutative ring `A₀` and `π ∈ A₀`. If
+predicate `TauCeti.Huber.IsAwayGauge`, for an arbitrary commutative semiring `A₀` and `π ∈ A₀`. If
 `(A, A⁺)` is a perfectoid Tate pair of characteristic `p` with pseudouniformiser `ϖ`, the spectral
 norm of `A` for `ϖ` and the radius `θ` is such a gauge relative to `A⁺`.
 
@@ -274,7 +274,7 @@ end
 
 section IsAwayGauge
 
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
 /-- A **gauge** on `A = R[1/ϖ]` relative to `R`, with constant `θ`: multiplication by `ϖ` scales `f`
 by `θ`, the image of `R` lies in `{f ≤ 1}`, and all large powers of an element of `{f < 1}` lie in
@@ -285,7 +285,7 @@ structure IsAwayGauge (f : A → ℝ) (θ : ℝ) (ϖ : R) : Prop where
   /-- The gauge is at most `1` on the image of `R`. -/
   map_algebraMap_le_one : ∀ a, f (algebraMap R A a) ≤ 1
   /-- The image of `R` contains all large powers of an element of the open unit ball. -/
-  eventually_pow_mem_range : ∀ x, f x < 1 → ∀ᶠ n in atTop, x ^ n ∈ (algebraMap R A).range
+  eventually_pow_mem_range : ∀ x, f x < 1 → ∀ᶠ n in atTop, x ^ n ∈ (algebraMap R A).rangeS
 
 namespace IsAwayGauge
 
@@ -316,11 +316,11 @@ theorem eventually_exists_mul_pow_eq (h : IsAwayGauge f θ ϖ) (hϖ : IsUnit (al
   obtain ⟨y, rfl⟩ := (hϖ.pow n).dvd (a := x)
   rw [h.map_algebraMap_pow_mul] at hx
   -- either `y = ϖ ^ (-n) x` or `ϖ y` lies in the open unit ball
-  have hy : ∀ᶠ m in atTop, (algebraMap R A ϖ * y) ^ m ∈ (algebraMap R A).range := by
+  have hy : ∀ᶠ m in atTop, (algebraMap R A ϖ * y) ^ m ∈ (algebraMap R A).rangeS := by
     rcases lt_or_ge (f y) 1 with hy | hy
     · filter_upwards [h.eventually_pow_mem_range y hy] with m hm
       rw [mul_pow]
-      exact (algebraMap R A).range.mul_mem ((algebraMap R A).range.pow_mem ⟨ϖ, rfl⟩ m) hm
+      exact (algebraMap R A).rangeS.mul_mem ((algebraMap R A).rangeS.pow_mem ⟨ϖ, rfl⟩ m) hm
     refine h.eventually_pow_mem_range _ ?_
     rw [h.map_algebraMap_mul]
     rcases le_or_gt θ 0 with hθ0 | hθ0

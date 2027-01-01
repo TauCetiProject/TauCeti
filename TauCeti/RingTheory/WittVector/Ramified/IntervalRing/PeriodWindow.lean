@@ -118,13 +118,13 @@ we write an element `y` with image a monomial `π ^ (i - m) [α]` through the eq
 `π ^ m [ϖ] ^ k y = π ^ i [b]`, for `b ∈ R` with image `ϖ ^ k α`. -/
 
 /-- Let `α = b / ϖ ^ k` with `b ∈ R`. If `f(α) ≤ θ ^ m`, then `[ϖ b]` is a multiple of
-`[ϖ] ^ (k + m)` by a Teichmüller representative, where `π` and `[ϖ]` are units. -/
+`[ϖ] ^ (k + m)` by a Teichmüller representative, where `π` and `[ϖ]` can be cancelled. -/
 private theorem exists_teichmuller_mul_eq {A : Type*} [CommRing A] [Algebra R A]
     [IsLocalization.Away ϖ A] {f : A → ℝ} {θ : ℝ} (h : IsAwayGauge f θ ϖ) (hθ : θ < 1)
     (hπR : algebraMap O R π = 0) (hR : Function.Surjective fun a : R ↦ a ^ q)
     {S : Type*} [CommRing S] [Algebra (W R) S]
-    (hp : IsUnit (algebraMap (W R) S (algebraMap O (W R) π)))
-    (hx : IsUnit (algebraMap (W R) S (teichmuller ϖ)))
+    (hp : IsLeftRegular (algebraMap (W R) S (algebraMap O (W R) π)))
+    (hx : IsLeftRegular (algebraMap (W R) S (teichmuller ϖ)))
     {α : A} {b : R} {k m : ℕ}
     (hα : algebraMap R A ϖ ^ k * α = algebraMap R A b) (hfα : f α ≤ θ ^ m) :
     ∃ c, algebraMap (W R) S (teichmuller ϖ) * algebraMap (W R) S (teichmuller b) =
@@ -183,7 +183,8 @@ private theorem pow_mul_mul_mem_of_lower (h : IsAwayGauge (A := A) f θ ϖ)
     refine le_of_mul_le_mul_left (h1.trans ?_) (pow_pos hθ0 i)
     rw [← pow_add]
     exact pow_le_pow_of_le_one hθ0.le hθ.2.le (by rw [hm, mul_comm]; omega)
-  obtain ⟨c, hc⟩ := exists_teichmuller_mul_eq h hθ.2 hπR hR hp hx hα hfα
+  obtain ⟨c, hc⟩ := exists_teichmuller_mul_eq h hθ.2 hπR hR hp.isRegular.left
+    hx.isRegular.left hα hfα
   convert D.mul_mem (D.pow_mem (hT _ (mem_annulusNumerators_iff.2 (.inl rfl))) j)
     (hW (teichmuller c)) using 1
   refine ((hp.pow (m + r.num * j)).mul (hx.pow k)).mul_left_cancel ?_
@@ -227,8 +228,8 @@ private theorem pow_mul_mul_mem_of_upper (h : IsAwayGauge (A := A) f θ ϖ)
           gcongr
           exact pow_le_one₀ hθ0.le hθ.2.le
       _ = θ ^ m * 1 := mul_comm _ _
-  obtain ⟨c, hc⟩ := exists_teichmuller_mul_eq (b := ϖ ^ (s.den * j) * b) (m := 0) h hθ.2 hπR hR hp
-    hx (by rw [mul_left_comm, hα, map_mul, map_pow]) (by rwa [pow_zero])
+  obtain ⟨c, hc⟩ := exists_teichmuller_mul_eq (b := ϖ ^ (s.den * j) * b) (m := 0) h hθ.2 hπR hR
+    hp.isRegular.left hx.isRegular.left (by rw [mul_left_comm, hα, map_mul, map_pow]) (by rwa [pow_zero])
   simp only [map_mul, map_pow, add_zero] at hc
   convert D.mul_mem (D.pow_mem (hT _ (mem_annulusNumerators_iff.2 (.inr rfl))) j)
     (hW (teichmuller c)) using 1
@@ -363,7 +364,8 @@ private theorem mul_mem_of_norm_apply_le_one [IsLocalization.Away ϖ A]
   have hmon (i : ℕ) : ψ (Y i) = t (i - c) (α i) := by
     have hi := congrArg ψ (hY i)
     simp only [map_mul, map_pow, hψ, AlgHom.commutes, toIntervalRing_teichmuller, hα i] at hi
-    exact eq_teichmullerMonomial_of_mul_eq (hϖ.pow e) (by simpa using hi)
+    exact eq_teichmullerMonomial_of_mul_eq
+      (isUnit_teichmuller_intervalRing _ _ _ _ _ (hϖ.pow e)).isRegular.left (by simpa using hi)
   -- the remainder has norm at most `1`, hence so do the sum of monomials and each of its terms
   have htail : ‖ψ (divBy (algebraMap O (W R) π ^ (r.num + s.num)) s₀ ^ k *
       algebraMap (W R) S z)‖ ≤ 1 := by

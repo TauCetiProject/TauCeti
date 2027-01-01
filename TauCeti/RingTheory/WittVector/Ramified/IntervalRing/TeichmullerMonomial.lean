@@ -37,7 +37,7 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
 ## Main results
 
 * `TauCeti.RamifiedWittVector.eq_teichmullerMonomial_of_mul_eq`: an element `z` with
-  `πᵐ [e] z = πⁱ [e a]`, for a unit `e` of `A`, is the monomial `πⁱ⁻ᵐ [a]`.
+  `πᵐ [e] z = πⁱ [e a]` is the monomial `πⁱ⁻ᵐ [a]`, if `[e]` can be cancelled in `B_[r,s]`.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial`: `‖πⁱ [a]‖ = cⁱ max (f(a) ^ r, f(a) ^ s)`;
   `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_natCast_sub_le_one_iff` says when a monomial
   `πⁱ⁻ᵐ [a]` lies in the unit ball.
@@ -164,13 +164,15 @@ theorem intervalRingUniformizer_zpow_mul_teichmullerMonomial (n i : ℤ) (a : A)
     ((u ^ n : Bˣ) : B) * t i a = t (n + i) a := by
   rw [← teichmullerMonomial_one_right, teichmullerMonomial_mul_teichmullerMonomial, one_mul]
 
-/-- **A fraction of monomials is a monomial**: if `e` is a unit of `A` and `πᵐ [e] z = πⁱ [e a]`,
-then `z = πⁱ⁻ᵐ [a]`. -/
-theorem eq_teichmullerMonomial_of_mul_eq {e a : A} (he : IsUnit e) {i m : ℕ} {z : B}
+/-- **A fraction of monomials is a monomial**: if `πᵐ [e] z = πⁱ [e a]` and `[e]` can be cancelled
+in `B_[r,s]`, for instance because `e` is a unit of `A`, then `z = πⁱ⁻ᵐ [a]`. -/
+theorem eq_teichmullerMonomial_of_mul_eq {e a : A}
+    (he : IsLeftRegular (algebraMap Wᵇ B (τ e))) {i m : ℕ} {z : B}
     (hz : algebraMap O B π ^ m * algebraMap Wᵇ B (τ e) * z =
       algebraMap O B π ^ i * algebraMap Wᵇ B (τ (e * a))) : z = t (i - m) a := by
-  refine (((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow m).mul
-    (isUnit_teichmuller_intervalRing hpow hπ hc hr hs he)).mul_left_cancel (hz.trans ?_)
+  refine (((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow
+    m).isRegular.left.mul he) (hz.trans ?_)
+  beta_reduce
   rw [← teichmullerMonomial_zero_left, ← teichmullerMonomial_zero_left,
     algebraMap_self_pow_mul_teichmullerMonomial, algebraMap_self_pow_mul_teichmullerMonomial,
     teichmullerMonomial_mul_teichmullerMonomial]
