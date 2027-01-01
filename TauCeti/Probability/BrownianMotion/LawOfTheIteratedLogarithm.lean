@@ -64,18 +64,12 @@ namespace ProbabilityTheory.IsBrownianReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
 
-/-- The scale `√(2 t log (log t))` is positive for `t > exp 1`. -/
-private theorem sqrt_two_mul_log_log_pos {t : ℝ} (ht : exp 1 < t) :
-    0 < √(2 * t * log (log t)) := by
-  have ht0 : 0 < t := (exp_pos 1).trans ht
-  have hl : 1 < log t := by rwa [lt_log_iff_exp_lt ht0]
-  exact sqrt_pos.2 (mul_pos (by positivity) (log_pos hl))
-
 /-- Eventually in `t : ℝ≥0`, the scale `√(2 t log (log t))` is positive. -/
 private theorem eventually_sqrt_two_mul_log_log_pos :
     ∀ᶠ t : ℝ≥0 in atTop, 0 < √(2 * t * log (log t)) := by
   filter_upwards [eventually_gt_atTop (Real.toNNReal (exp 1))] with t ht
-  exact sqrt_two_mul_log_log_pos ((Real.toNNReal_lt_iff_lt_coe (exp_pos 1).le).1 ht)
+  simpa only [TauCeti.iteratedLogScale_def] using
+    TauCeti.iteratedLogScale_pos ((Real.toNNReal_lt_iff_lt_coe (exp_pos 1).le).1 ht)
 
 /-- At a geometric time `T = θ ^ m` beyond `exp 1`, the exponent of the Gaussian tail of the
 running maximum up to `θ T` at level `c √(2 T log (log T))` is `(c² / θ) log (m log θ)`. -/
@@ -94,7 +88,8 @@ private theorem measure_exists_le_ge_le_rpow (hB : IsBrownianReal B P) {θ : ℝ
     P {ω | ∃ s ≤ θ ^ (m + 1), c * √(2 * (θ : ℝ) ^ m * log (log ((θ : ℝ) ^ m))) ≤ B s ω} ≤
       ENNReal.ofReal (((m : ℝ) * log θ) ^ (-(c ^ 2 / θ))) := by
   have hθ' : (1 : ℝ) < θ := by exact_mod_cast hθ
-  have hpos := mul_pos hc (sqrt_two_mul_log_log_pos hm)
+  have hpos := mul_pos hc (TauCeti.iteratedLogScale_pos hm)
+  rw [TauCeti.iteratedLogScale_def] at hpos
   refine (hB.measure_exists_le_ge_le_ofReal_exp _ hpos).trans_eq ?_
   have hy : 0 < (m : ℝ) * log θ := by
     refine mul_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero fun h0 ↦ ?_)) (log_pos hθ')
@@ -138,12 +133,13 @@ private theorem ae_eventually_le_mul_of_lt_sq (hB : IsBrownianReal B P) {θ : �
   obtain ⟨n, rfl⟩ : ∃ n, m = n + N := ⟨m - N, by omega⟩
   have hnA := hK n (by omega)
   simp only [not_exists, not_and, not_le] at hnA
-  refine (hnA t htm.le).le.trans (mul_le_mul_of_nonneg_left (sqrt_le_sqrt ?_) hc.le)
-  -- The scale is monotone on `(1, ∞)`.
-  have h1 : 1 < (θ : ℝ) ^ (n + N) := (one_lt_exp_iff.2 one_pos).trans (hNm (Nat.le_add_left N n))
+  refine (hnA t htm.le).le.trans (mul_le_mul_of_nonneg_left ?_ hc.le)
+  -- The scale is monotone on `[exp (-1), ∞)`.
+  have h1 : exp (-1) ≤ (θ : ℝ) ^ (n + N) :=
+    (exp_le_exp.2 (by norm_num)).trans (hNm (Nat.le_add_left N n)).le
   have hmt' : (θ : ℝ) ^ (n + N) ≤ t := by exact_mod_cast hmt
-  have := TauCeti.strictMonoOn_mul_log_log.monotoneOn h1 (mem_Ioi.2 (h1.trans_le hmt')) hmt'
-  linarith
+  simpa only [TauCeti.iteratedLogScale_def] using
+    TauCeti.monotoneOn_iteratedLogScale h1 (mem_Ici.2 (h1.trans hmt')) hmt'
 
 /-- **Upper half of the law of the iterated logarithm.** Almost surely, for every `c > 1`,
 `B t ≤ c √(2 t log (log t))` for all large `t`. -/
@@ -268,10 +264,11 @@ private theorem ae_frequently_sub_mul_le (hB : IsBrownianReal B P) (hBm : ∀ t,
   refine (hfreq.and_eventually hev).mono fun n ⟨h1, h2⟩ ↦ ?_
   -- From `θ ^ n` to `θ ^ (n + 1)` the scale grows by at least the factor `√θ`.
   have hθ0 : (0 : ℝ) < θ := one_pos.trans hθ'
-  have h4 := TauCeti.sqrt_two_mul_log_log_le_mul_of_le (p := (√(θ : ℝ))⁻¹)
+  have h4 := TauCeti.iteratedLogScale_le_mul_of_le (p := (√(θ : ℝ))⁻¹)
     (x := (θ : ℝ) ^ n) (y := (θ : ℝ) ^ (n + 1)) (by positivity)
     (inv_le_one_of_one_le₀ (one_le_sqrt.2 hθ'.le)) (one_le_pow₀ hθ'.le)
     (le_of_eq (by rw [inv_pow, sq_sqrt hθ0.le, pow_succ]; field_simp))
+  rw [TauCeti.iteratedLogScale_def, TauCeti.iteratedLogScale_def] at h4
   have h5 : 2 * √(2 * (θ : ℝ) ^ n * log (log ((θ : ℝ) ^ n))) ≤
       2 / √(θ : ℝ) * √(2 * (θ : ℝ) ^ (n + 1) * log (log ((θ : ℝ) ^ (n + 1)))) := by
     simpa only [div_eq_mul_inv, mul_assoc] using mul_le_mul_of_nonneg_left h4 zero_le_two
