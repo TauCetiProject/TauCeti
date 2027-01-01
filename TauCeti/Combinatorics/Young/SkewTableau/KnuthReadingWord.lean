@@ -163,6 +163,17 @@ theorem getElem_rowKnuthReadingWord (T : SkewSemistandardYoungTableau inner oute
     (T.rowKnuthReadingWord i)[k] = T i (inner.rowLen i + k) := by
   simp [rowKnuthReadingWord_def]
 
+/-- The letters of the word of a row are the entries of the row, in order, and both are `0` beyond
+the end of the row. -/
+theorem getD_rowKnuthReadingWord (T : SkewSemistandardYoungTableau inner outer) (i k : ℕ) :
+    (T.rowKnuthReadingWord i).getD k 0 = T i (inner.rowLen i + k) := by
+  obtain hk | hk := lt_or_ge k (T.rowKnuthReadingWord i).length
+  · rw [getD_eq_getElem _ _ hk, getElem_rowKnuthReadingWord]
+  · rw [getD_eq_default _ _ hk, T.zeros]
+    rw [length_rowKnuthReadingWord] at hk
+    rw [YoungDiagram.mem_iff_lt_rowLen]
+    omega
+
 /-- The letters of the word of a row are the entries of that row of the skew shape. -/
 @[simp]
 theorem mem_rowKnuthReadingWord (T : SkewSemistandardYoungTableau inner outer) {i k : ℕ} :
@@ -223,6 +234,13 @@ theorem flatMap_reverse_range_eq_knuthReadingWord (T : SkewSemistandardYoungTabl
     (range n).reverse.flatMap T.rowKnuthReadingWord = T.knuthReadingWord := by
   rw [knuthReadingWord_eq_reverse_readingWord, ← T.flatMap_range_rowReadingWord hn]
   simp [reverse_flatMap, Function.comp_def]
+
+/-- The Knuth reading word of a skew tableau whose outer diagram has at most one row is the word of
+that row. -/
+theorem knuthReadingWord_eq_rowKnuthReadingWord_zero
+    (T : SkewSemistandardYoungTableau inner outer) (h : outer.colLen 0 ≤ 1) :
+    T.knuthReadingWord = T.rowKnuthReadingWord 0 := by
+  simp [← T.flatMap_reverse_range_eq_knuthReadingWord h]
 
 /-- The Knuth reading word, split at row `i`: the rows below row `i`, row `i`, and the rows above
 it. The rows from `n` on are empty. -/
