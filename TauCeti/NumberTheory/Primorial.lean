@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Primorial
 public import Mathlib.NumberTheory.SmoothNumbers
-import Mathlib.Data.Nat.Squarefree
+import TauCeti.Data.Nat.Squarefree
 
 /-!
 # Coprimality to and divisibility by a primorial
@@ -46,21 +46,14 @@ theorem primorial_dvd_iff {n m : ℕ} : primorial m ∣ n ↔ ∀ p : ℕ, p.Pri
 /-- The divisors of `primorial z` are the squarefree `(z + 1)`-smooth numbers. -/
 theorem mem_divisors_primorial {z n : ℕ} :
     n ∈ (primorial z).divisors ↔ Squarefree n ∧ n ∈ smoothNumbers (z + 1) := by
-  have hP : primorial z ≠ 0 := (primorial_pos z).ne'
-  constructor
-  · intro h
-    have hd := dvd_of_mem_divisors h
-    refine ⟨Squarefree.squarefree_of_dvd hd (squarefree_primorial z), ?_⟩
-    rw [mem_smoothNumbers_iff_primeFactors_subset]
-    refine ⟨(pos_of_mem_divisors h).ne', ?_⟩
-    have hsub := primeFactors_mono hd hP
-    rwa [primeFactors_primorial] at hsub
-  · rintro ⟨hsq, hsm⟩
-    have hsub : n.primeFactors ⊆ primesLE z :=
-      (mem_smoothNumbers_iff_primeFactors_subset.1 hsm).2
-    refine mem_divisors.2 ⟨?_, hP⟩
-    have h := Finset.prod_dvd_prod_of_subset _ _ (fun p ↦ p) hsub
-    rwa [Nat.prod_primeFactors_of_squarefree hsq, ← primorial_eq_prod_primesLE] at h
+  have key (hn : Squarefree n) : n ∣ primorial z ↔ n.primeFactors ⊆ primesLE z := by
+    rw [primorial_eq_prod_primesLE]
+    exact dvd_prod_iff_primeFactors_subset (fun _ hp ↦ prime_of_mem_primesLE hp) hn
+  rw [mem_divisors, mem_smoothNumbers_iff_primeFactors_subset]
+  exact ⟨fun h ↦
+      have hn := (squarefree_primorial z).squarefree_of_dvd h.1
+      ⟨hn, hn.ne_zero, (key hn).1 h.1⟩,
+    fun h ↦ ⟨(key h.1).2 h.2.2, primorial_ne_zero z⟩⟩
 
 /-- `35 = 5 * 7` is coprime to `4# = 6` and not to `5# = 30`. -/
 example : Nat.Coprime 35 (primorial 4) ∧ ¬Nat.Coprime 35 (primorial 5) := by decide
