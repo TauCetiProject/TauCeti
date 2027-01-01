@@ -18,7 +18,7 @@ finite-dimensional space `F` of smaller dimension takes equal values at two anti
 
 * In equal dimensions the theorem fails: the inclusion of the circle in the plane separates every
   antipodal pair. The general statement that the dimension condition is needed is
-  `TauCeti.forall_continuous_exists_neg_eq_iff_rank_lt`.
+  `TauCeti.forall_continuous_exists_neg_eq_iff_lift_rank_lt`.
 * The space `F` has to be finite-dimensional: Mathlib's `finrank` of `ℓ²` is `0`, which is less
   than the dimension of the plane, but some continuous map from the circle to `ℓ²` separates every
   antipodal pair.
@@ -53,7 +53,7 @@ example : finrank ℝ (lp (fun _ : ℕ ↦ ℝ) 2) < finrank ℝ (EuclideanSpace
     ∃ f : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → lp (fun _ : ℕ ↦ ℝ) 2,
       Continuous f ∧ ∀ x, f (-x) ≠ f x := by
   refine ⟨by simp [finrank_of_not_finite lp.not_finite], ?_⟩
-  have h := (forall_continuous_exists_neg_eq_iff_rank_lt (E := EuclideanSpace ℝ (Fin 2))
+  have h := (forall_continuous_exists_neg_eq_iff_lift_rank_lt (E := EuclideanSpace ℝ (Fin 2))
     (F := lp (fun _ : ℕ ↦ ℝ) 2) one_pos).not.2 fun h ↦ lp.not_finite <|
       rank_lt_aleph0_iff.1 <| by
         simpa using h.trans (Cardinal.lift_lt_aleph0.2 (rank_lt_aleph0 ℝ _))

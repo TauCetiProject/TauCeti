@@ -48,7 +48,7 @@ cross-polytope, `TauCeti.lattice_tucker`, together with compactness.
 * `TauCeti.borsuk_ulam_crosspolytope`: a map continuous on the cross-polytope of `ℝⁿ` and odd on
   its boundary has a zero in it.
 * `TauCeti.borsuk_ulam`: the Borsuk–Ulam theorem for spheres of real normed spaces.
-* `TauCeti.forall_continuous_exists_neg_eq_iff_rank_lt`: the dimension condition is exact. For
+* `TauCeti.forall_continuous_exists_neg_eq_iff_lift_rank_lt`: the dimension condition is exact. For
   finite-dimensional `E` and `r > 0`, every continuous map from the sphere of radius `r` to `F`
   identifies an antipodal pair if and only if `rank F < rank E`, since an injective linear map
   separates every antipodal pair.
@@ -231,7 +231,7 @@ theorem borsuk_ulam {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 normed space and `r > 0`. Every continuous map from the sphere of radius `r` of `E` to a real
 normed space `F` takes equal values at some antipodal pair if and only if `F` has smaller dimension
 than `E`. Here `F` may be infinite-dimensional, and the dimensions are cardinals. -/
-theorem forall_continuous_exists_neg_eq_iff_rank_lt {E : Type u} {F : Type v}
+theorem forall_continuous_exists_neg_eq_iff_lift_rank_lt {E : Type u} {F : Type v}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {r : ℝ} (hr : 0 < r) :
     (∀ f : Metric.sphere (0 : E) r → F, Continuous f → ∃ x, f (-x) = f x) ↔

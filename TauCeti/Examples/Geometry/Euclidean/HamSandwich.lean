@@ -21,14 +21,14 @@ import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 inner product space of dimension `d ≥ 1`, by one hyperplane.
 
 * A hyperplane bisects the uniform measure on a ball exactly when it passes through the centre
-  (`MeasureTheory.Measure.addHaar_restrict_ball_inner_lt_eq_iff`). So for balls the theorem finds a
-  hyperplane through at most `d` given centres. Two discs in the plane with different centres are
-  bisected by exactly one line, the line through their centres.
+  (`MeasureTheory.Measure.addHaar_restrict_ball_setOf_inner_lt_eq_iff`). So for balls the theorem
+  finds a hyperplane through at most `d` given centres. Two discs in the plane with different
+  centres are bisected by exactly one line, the line through their centres.
 * The bound on the number of measures is sharp: `d + 1` balls whose centres do not lie on a common
   hyperplane have no common bisecting hyperplane
-  (`TauCeti.exists_forall_not_forall_volume_restrict_ball_inner_lt_eq`).
-* In dimension one the theorem gives a median
-  (`MeasureTheory.Measure.exists_measure_Iio_eq_measure_Ioi`). That of the unit interval is `1 / 2`.
+  (`TauCeti.exists_forall_not_forall_volume_restrict_ball_setOf_inner_lt_eq`).
+* In dimension one a hyperplane is a point, and the theorem gives a median, as does
+  `MeasureTheory.Measure.exists_measure_Iio_eq_measure_Ioi`. That of the unit interval is `1 / 2`.
 * On the line, no point bisects the finite measure `2 δ₀ + δ₁`, which has atoms, or the infinite
   measure `volume.restrict (Set.Ici 0)`, which has none. So both conditions on the measures are
   needed.
@@ -53,7 +53,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- The uniform measures on at most `dim E` balls are bisected by a common hyperplane, which
 contains all the centres. Balls of radius `r i ≤ 0` are empty; their centres lie on it too. -/
-theorem exists_forall_volume_restrict_ball_inner_lt_eq [Nontrivial E] {ι : Type*} [Fintype ι]
+theorem exists_forall_volume_restrict_ball_setOf_inner_lt_eq [Nontrivial E] {ι : Type*} [Fintype ι]
     (hι : Fintype.card ι ≤ finrank ℝ E) (c : ι → E) (r : ι → ℝ) :
     ∃ a : E, a ≠ 0 ∧ ∃ b : ℝ, ∀ i, inner ℝ a (c i) = b ∧
       volume.restrict (ball (c i) (r i)) {x | inner ℝ a x < b} =
@@ -65,14 +65,14 @@ theorem exists_forall_volume_restrict_ball_inner_lt_eq [Nontrivial E] {ι : Type
     (fun i a ha b ↦ absolutelyContinuous_restrict <| by
       simpa only [real_inner_comm] using addHaar_setOf_inner_eq volume ha b) fun _ ↦ hι
   refine ⟨a, ha, b, fun i ↦ ?_⟩
-  have hc := (volume.addHaar_restrict_ball_inner_lt_eq_iff one_pos).1 (hb i)
+  have hc := (volume.addHaar_restrict_ball_setOf_inner_lt_eq_iff one_pos).1 (hb i)
   refine ⟨hc, ?_⟩
   rcases le_or_gt (r i) 0 with hr | hr
   · simp [ball_eq_empty.2 hr]
-  · exact (volume.addHaar_restrict_ball_inner_lt_eq_iff hr).2 hc
+  · exact (volume.addHaar_restrict_ball_setOf_inner_lt_eq_iff hr).2 hc
 
 /-- Balls whose centres span `E` affinely have no common bisecting hyperplane. -/
-theorem not_forall_volume_restrict_ball_inner_lt_eq {ι : Type*} {c : ι → E}
+theorem not_forall_volume_restrict_ball_setOf_inner_lt_eq {ι : Type*} {c : ι → E}
     (hc : affineSpan ℝ (range c) = ⊤) {r : ι → ℝ} (hr : ∀ i, 0 < r i) {a : E} (ha : a ≠ 0)
     (b : ℝ) :
     ¬ ∀ i, volume.restrict (ball (c i) (r i)) {x | inner ℝ a x < b} =
@@ -82,32 +82,33 @@ theorem not_forall_volume_restrict_ball_inner_lt_eq {ι : Type*} {c : ι → E}
   have hconst : (innerₛₗ ℝ a).toAffineMap = AffineMap.const ℝ E b :=
     AffineMap.ext_on hc <| by
       rintro _ ⟨i, rfl⟩
-      simpa using (volume.addHaar_restrict_ball_inner_lt_eq_iff (hr i)).1 (h i)
+      simpa using (volume.addHaar_restrict_ball_setOf_inner_lt_eq_iff (hr i)).1 (h i)
   have hx (x : E) : inner ℝ a x = b := by simpa using DFunLike.congr_fun hconst x
   exact ha (inner_self_eq_zero.1 ((hx a).trans ((hx 0).symm.trans (inner_zero_right a))))
 
 /-- **The number of measures in the ham sandwich theorem is sharp.** In every dimension `d` there
 are `d + 1` balls whose uniform measures have no common bisecting hyperplane. -/
-theorem exists_forall_not_forall_volume_restrict_ball_inner_lt_eq :
+theorem exists_forall_not_forall_volume_restrict_ball_setOf_inner_lt_eq :
     ∃ c : Fin (finrank ℝ E + 1) → E, ∀ a : E, a ≠ 0 → ∀ b : ℝ,
       ¬ ∀ i, volume.restrict (ball (c i) 1) {x | inner ℝ a x < b} =
         volume.restrict (ball (c i) 1) {x | b < inner ℝ a x} := by
   obtain ⟨c⟩ := AffineBasis.exists_affineBasis_of_finiteDimensional (k := ℝ) (P := E)
     (Fintype.card_fin (finrank ℝ E + 1))
   exact ⟨c, fun a ha b ↦
-    not_forall_volume_restrict_ball_inner_lt_eq c.tot (fun _ ↦ one_pos) ha b⟩
+    not_forall_volume_restrict_ball_setOf_inner_lt_eq c.tot (fun _ ↦ one_pos) ha b⟩
 
 /-- In a two-dimensional space, a line bisects two discs with different centres exactly when it is
 the line through their centres. -/
-theorem volume_restrict_two_discs_inner_lt_eq_iff [Fact (finrank ℝ E = 2)] {a c₁ c₂ : E}
-    (hc : c₁ ≠ c₂) (ha : a ≠ 0) {b r₁ r₂ : ℝ} (h₁ : 0 < r₁) (h₂ : 0 < r₂) :
+theorem volume_restrict_ball_setOf_inner_lt_eq_and_iff_setOf_inner_eq_affineSpan_pair
+    [Fact (finrank ℝ E = 2)] {a c₁ c₂ : E} (hc : c₁ ≠ c₂) (ha : a ≠ 0) {b r₁ r₂ : ℝ}
+    (h₁ : 0 < r₁) (h₂ : 0 < r₂) :
     (volume.restrict (ball c₁ r₁) {x | inner ℝ a x < b} =
         volume.restrict (ball c₁ r₁) {x | b < inner ℝ a x} ∧
       volume.restrict (ball c₂ r₂) {x | inner ℝ a x < b} =
         volume.restrict (ball c₂ r₂) {x | b < inner ℝ a x}) ↔
       {x | inner ℝ a x = b} = (line[ℝ, c₁, c₂] : Set E) := by
-  rw [volume.addHaar_restrict_ball_inner_lt_eq_iff h₁,
-    volume.addHaar_restrict_ball_inner_lt_eq_iff h₂]
+  rw [volume.addHaar_restrict_ball_setOf_inner_lt_eq_iff h₁,
+    volume.addHaar_restrict_ball_setOf_inner_lt_eq_iff h₂]
   refine ⟨?_, fun h ↦ ⟨?_, ?_⟩⟩
   · rintro ⟨hb₁, hb₂⟩
     have hsub {x : E} (hx : inner ℝ a x = b) : inner ℝ a (x - c₁) = 0 := by
@@ -131,9 +132,18 @@ example (c : Fin 3 → EuclideanSpace ℝ (Fin 3)) (r : Fin 3 → ℝ) :
     ∃ a : EuclideanSpace ℝ (Fin 3), a ≠ 0 ∧ ∃ b : ℝ, ∀ i, inner ℝ a (c i) = b ∧
       volume.restrict (ball (c i) (r i)) {x | inner ℝ a x < b} =
         volume.restrict (ball (c i) (r i)) {x | b < inner ℝ a x} :=
-  exists_forall_volume_restrict_ball_inner_lt_eq (by simp) c r
+  exists_forall_volume_restrict_ball_setOf_inner_lt_eq (by simp) c r
 
 /-! ### Dimension one -/
+
+/-- In dimension one the ham sandwich theorem gives a median: a finite measure on the line that
+vanishes on points has equal mass on the two sides of some point. -/
+example (μ : Measure ℝ) [IsFiniteMeasure μ] [NullSingletonClass μ] :
+    ∃ m, μ (Iio m) = μ (Ioi m) := by
+  obtain ⟨a, ha, b, h⟩ := ham_sandwich (fun _ : Unit ↦ μ)
+    (fun _ a ha b ↦ Set.Subsingleton.measure_zero (fun x hx y hy ↦ by
+      simpa [ha] using (show inner ℝ a x = inner ℝ a y from hx.trans hy.symm)) μ) (by simp)
+  exact ⟨b / a, (μ.measure_setOf_inner_lt_eq_iff_Iio_eq_Ioi ha b).1 (h ())⟩
 
 /-- The median of the unit interval is `1 / 2`. -/
 example {m : ℝ} : volume.restrict (Icc (0 : ℝ) 1) (Iio m) = volume.restrict (Icc 0 1) (Ioi m) ↔

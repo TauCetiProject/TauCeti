@@ -56,7 +56,7 @@ almost-everywhere representative of a half-space.
   `MeasureTheory.Measure.addHaar_setOf_lt_inner_inter_closedBall`,
   `MeasureTheory.Measure.addHaar_setOf_inner_lt_inter_ball`,
   `MeasureTheory.Measure.addHaar_setOf_lt_inner_inter_ball`: the exact half-ball measures.
-* `MeasureTheory.Measure.addHaar_restrict_ball_inner_lt_eq_iff`: conversely, a hyperplane that
+* `MeasureTheory.Measure.addHaar_restrict_ball_setOf_inner_lt_eq_iff`: conversely, a hyperplane that
   bisects a ball passes through its centre.
 * `MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_pos`,
   `MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_eq_div_pow_mul`: the open
@@ -518,7 +518,7 @@ theorem inv_two_mul_addHaar_closedBall_le_addHaar_closedBall_inter_setOf_lt_inne
 
 /-- A hyperplane bisects the uniform measure on a ball exactly when it contains the centre, for any
 additive Haar measure. -/
-theorem addHaar_restrict_ball_inner_lt_eq_iff (μ : Measure E) [μ.IsAddHaarMeasure] {a c : E}
+theorem addHaar_restrict_ball_setOf_inner_lt_eq_iff (μ : Measure E) [μ.IsAddHaarMeasure] {a c : E}
     {b r : ℝ} (hr : 0 < r) :
     μ.restrict (ball c r) {x | ⟪a, x⟫ < b} = μ.restrict (ball c r) {x | b < ⟪a, x⟫} ↔
       ⟪a, c⟫ = b :=
