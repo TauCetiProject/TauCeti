@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.LieRinehartAlgebra.EnvelopingAlgebra.Filtration
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.AlmostCommutative
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # The associated graded algebra of the enveloping algebra of a Lie–Rinehart algebra
@@ -36,6 +37,8 @@ isomorphism when `L` is projective over `A`.
   the step of index `p` of the filtration.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.mul_sub_mul_mem_filtration`: commutators in
   `V(A, L)` lose one degree of the filtration.
+* `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.nsmul_sub_sum_mem_filtration`: the Euler identity,
+  which recovers a multiple of an element from commutators with elements of `A`, up to lower degree.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.gradedPiece`: the symbols of degree `p`, which grade
   the associated graded algebra over `A`.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.AssociatedGraded.map`: functoriality.
@@ -171,6 +174,85 @@ theorem mul_sub_mul_mem_filtration {p q : ℤ} {v w : EnvelopingAlgebra R A L}
   (laurentCoeffSubalgebra.AssociatedGraded.forall_mul_comm_iff (one_mem_filtration_one R A L)).1
     rees_mul_comm p q v hv w hw
 
+/-! ### The Euler identity -/
+
+section Euler
+
+variable {R A L} {ι : Type*} [Fintype ι] {f : ι → A} {x : ι → L}
+
+/-- The Euler identity for a product of elements of `L`. -/
+private theorem length_nsmul_sub_sum_mem_filtration (hx : ∀ y : L, ∑ i, ⁅y, f i⁆ • x i = y)
+    (l : List L) :
+    l.length • (l.map (ιLie R A L)).prod - ∑ i, ((l.map (ιLie R A L)).prod * ιAlg R A L (f i) -
+      ιAlg R A L (f i) * (l.map (ιLie R A L)).prod) * ιLie R A L (x i) ∈
+        filtration R A L (l.length - 1) := by
+  induction l with
+  | nil => simp
+  | cons y l ih =>
+    set w := (l.map (ιLie R A L)).prod with hw
+    have hy : ιLie R A L y = ∑ i, ιAlg R A L ⁅y, f i⁆ * ιLie R A L (x i) := by
+      simp [ιAlg_mul_ιLie, ← map_sum, hx]
+    -- The derivation `⁅·, fᵢ⁆` applied to the product `y * w`.
+    have h (i : ι) : (ιLie R A L y * w * ιAlg R A L (f i) - ιAlg R A L (f i) * (ιLie R A L y * w)) *
+        ιLie R A L (x i) =
+          ιLie R A L y * ((w * ιAlg R A L (f i) - ιAlg R A L (f i) * w) * ιLie R A L (x i)) +
+            (ιAlg R A L ⁅y, f i⁆ * ιLie R A L (x i) * w -
+              ιAlg R A L ⁅y, f i⁆ * (ιLie R A L (x i) * w - w * ιLie R A L (x i))) := by
+      rw [← ιLie_mul_ιAlg_sub]
+      noncomm_ring
+    have key : (l.length + 1) • (ιLie R A L y * w) -
+        ∑ i, (ιLie R A L y * w * ιAlg R A L (f i) - ιAlg R A L (f i) * (ιLie R A L y * w)) *
+          ιLie R A L (x i) =
+        ιLie R A L y * (l.length • w -
+          ∑ i, (w * ιAlg R A L (f i) - ιAlg R A L (f i) * w) * ιLie R A L (x i)) +
+        ∑ i, ιAlg R A L ⁅y, f i⁆ * (ιLie R A L (x i) * w - w * ιLie R A L (x i)) := by
+      simp only [h, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul, ← hy,
+        ← Finset.mul_sum, mul_sub, mul_smul_comm, succ_nsmul]
+      abel
+    rw [List.map_cons, List.prod_cons, List.length_cons, ← hw, key]
+    refine add_mem ?_ (sum_mem fun i _ ↦ ιAlg_mul_mem_filtration _ ?_)
+    · simpa using ιLie_mul_mem_filtration y ih
+    · simpa using mul_sub_mul_mem_filtration (ιLie_mem_filtration_one (x i))
+        (prod_map_ιLie_mem_filtration (R := R) (A := A) (l := l) le_rfl)
+
+/-- **The Euler identity in the enveloping algebra.** Let `fᵢ` be finitely many elements of `A` and
+`xᵢ` elements of `L` with `y = ∑ᵢ ⁅y, fᵢ⁆ xᵢ` for every `y : L`. If `v` lies in the step of index
+`m` of the filtration of `V(A, L)`, then `m v - ∑ᵢ ⁅v, fᵢ⁆ xᵢ` lies in the step of index `m - 1`.
+This is the counterpart of
+`TauCeti.nsmul_sub_sum_smulCommutator_comp_mem_differentialOperators`. -/
+theorem nsmul_sub_sum_mem_filtration (hx : ∀ y : L, ∑ i, ⁅y, f i⁆ • x i = y)
+    {m : ℕ} {v : EnvelopingAlgebra R A L} (hv : v ∈ filtration R A L m) :
+    m • v - ∑ i, (v * ιAlg R A L (f i) - ιAlg R A L (f i) * v) * ιLie R A L (x i) ∈
+      filtration R A L (m - 1) := by
+  induction hv using filtration_induction with
+  | zero => simp
+  | add v w _ _ ihv ihw =>
+    convert add_mem ihv ihw using 1
+    simp only [nsmul_add, add_mul, mul_add, add_sub_add_comm, Finset.sum_add_distrib]
+  | mul_prod a l hl =>
+    set w := (l.map (ιLie R A L)).prod
+    have hwl : w ∈ filtration R A L l.length := prod_map_ιLie_mem_filtration le_rfl
+    have h (i : ι) : (ιAlg R A L a * w * ιAlg R A L (f i) - ιAlg R A L (f i) * (ιAlg R A L a * w)) *
+        ιLie R A L (x i) =
+          ιAlg R A L a * ((w * ιAlg R A L (f i) - ιAlg R A L (f i) * w) * ιLie R A L (x i)) := by
+      rw [← mul_assoc (ιAlg R A L (f i)), ← map_mul, mul_comm (f i), map_mul]
+      noncomm_ring
+    have hsplit : m • w - ∑ i, (w * ιAlg R A L (f i) - ιAlg R A L (f i) * w) * ιLie R A L (x i) =
+        (m - l.length) • w + (l.length • w -
+          ∑ i, (w * ιAlg R A L (f i) - ιAlg R A L (f i) * w) * ιLie R A L (x i)) := by
+      rw [← add_sub_assoc, ← add_nsmul, Nat.sub_add_cancel (by exact_mod_cast hl)]
+    rw [Finset.sum_congr rfl fun i _ ↦ h i, ← Finset.mul_sum, ← mul_smul_comm, ← mul_sub, hsplit]
+    refine ιAlg_mul_mem_filtration a (add_mem ?_ (filtration_mono R A L (by omega)
+      (length_nsmul_sub_sum_mem_filtration hx l)))
+    -- A product of fewer than `m` elements of `L` already lies in the step of index `m - 1`.
+    obtain hlm | hlm := (Nat.cast_le.1 hl).eq_or_lt
+    · simp [hlm]
+    · exact nsmul_mem (filtration_mono R A L (by omega) hwl) _
+
+end Euler
+
+/-! ### The associated graded algebra -/
+
 /-- The filtration of `V(A, L)` is almost commutative over `A`. -/
 theorem isAlmostCommutative_filtration :
     IsAlmostCommutative (filtration R A L) (ιAlg R A L) where
@@ -272,11 +354,8 @@ theorem pbwAssociatedGradedMap_ι (x : L) :
 product in the enveloping algebra. -/
 theorem pbwAssociatedGradedMap_prod_map_ι (l : List L) :
     pbwAssociatedGradedMap R A L (l.map (SymmetricAlgebra.ι A L)).prod =
-      symbol R A L l.length ⟨(l.map (ιLie R A L)).prod, prod_map_ιLie_mem_filtration le_rfl⟩ := by
-  rw [map_list_prod, List.map_map]
-  simp only [Function.comp_def, pbwAssociatedGradedMap_ι]
-  rw [prod_map_symbol l (fun _ ↦ 1) fun x ↦ ⟨ιLie R A L x, ιLie_mem_filtration_one x⟩]
-  exact symbol_congr (by simp) rfl
+      symbol R A L l.length ⟨(l.map (ιLie R A L)).prod, prod_map_ιLie_mem_filtration le_rfl⟩ :=
+  apply_prod_map_ι pbwAssociatedGradedMap_ι l
 
 /-- The canonical map sends forms of degree `n` to homogeneous elements of degree `n`. -/
 theorem pbwAssociatedGradedMap_mem_gradedPiece {n : ℕ} {s : SymmetricAlgebra A L}

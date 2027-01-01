@@ -258,12 +258,8 @@ composite. -/
 theorem symmetricAlgebraToAssociatedGraded_prod_map_ι (l : List (Derivation R A A)) :
     symmetricAlgebraToAssociatedGraded R A (l.map (SymmetricAlgebra.ι A _)).prod =
       symbol R A l.length ⟨(l.map fun δ : Derivation R A A ↦ (δ.toLinearMap : Module.End R A)).prod,
-        prod_map_derivation_mem_orderFiltration l⟩ := by
-  rw [map_list_prod, List.map_map]
-  simp only [Function.comp_def, symmetricAlgebraToAssociatedGraded_ι]
-  rw [IsAlmostCommutative.prod_map_symbol l (fun _ ↦ 1) fun δ : Derivation R A A ↦
-    ⟨δ.toLinearMap, by simpa using δ.mem_differentialOperators_one⟩]
-  exact IsAlmostCommutative.symbol_congr (by simp) rfl
+        prod_map_derivation_mem_orderFiltration l⟩ :=
+  IsAlmostCommutative.apply_prod_map_ι symmetricAlgebraToAssociatedGraded_ι l
 
 /-- The canonical map sends forms of degree `n` to homogeneous elements of degree `n`. -/
 theorem symmetricAlgebraToAssociatedGraded_mem_gradedPiece {n : ℕ}

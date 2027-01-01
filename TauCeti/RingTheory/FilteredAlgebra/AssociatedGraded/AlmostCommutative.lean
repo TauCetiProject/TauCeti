@@ -141,20 +141,6 @@ theorem symbol_mul_symbol {p q : ℤ} (v : F p) (w : F q) :
 theorem symbol_zero_one : h.symbol 0 ⟨1, SetLike.GradedOne.one_mem⟩ = 1 :=
   h.equivRees.injective <| by simp
 
-/-- The product of the symbols of finitely many elements is the symbol of their product, in the sum
-of the degrees. -/
-theorem prod_map_symbol {ι : Type*} (l : List ι) (d : ι → ℤ) (v : ∀ i, F (d i)) :
-    (l.map fun i ↦ h.symbol (d i) (v i)).prod =
-      h.symbol (l.map d).sum ⟨(l.map fun i ↦ (v i : B)).prod,
-        SetLike.list_prod_map_mem_graded l d _ fun i _ ↦ (v i).property⟩ := by
-  induction l with
-  | nil =>
-    rw [List.map_nil, List.prod_nil, ← symbol_zero_one (h := h)]
-    exact symbol_congr (by simp) (by simp)
-  | cons i l ih =>
-    rw [List.map_cons, List.prod_cons, ih, symbol_mul_symbol]
-    exact symbol_congr (by simp) (by simp)
-
 /-- The structure map of the `A`-algebra `gr^F B` sends `a : A` to the symbol of degree `0` of
 `φ a`. -/
 instance : Algebra A h.AssociatedGraded :=
@@ -252,6 +238,22 @@ theorem isInternal_gradedPiece : DirectSum.IsInternal h.gradedPiece := by
 
 instance : GradedAlgebra h.gradedPiece :=
   (isInternal_gradedPiece h).gradedAlgebra
+
+/-- A map from a symmetric algebra which sends the generators to symbols of degree `1` sends a
+product of `n` generators to the symbol of degree `n` of the product of the representatives. -/
+theorem apply_prod_map_ι {M : Type*} [AddCommMonoid M] [Module A M]
+    {g : SymmetricAlgebra A M →ₐ[A] h.AssociatedGraded} {v : M → F 1}
+    (hg : ∀ x, g (SymmetricAlgebra.ι A M x) = h.symbol 1 (v x)) (l : List M) :
+    g (l.map (SymmetricAlgebra.ι A M)).prod =
+      h.symbol l.length ⟨(l.map fun x ↦ (v x : B)).prod, by
+        simpa using SetLike.list_prod_map_mem_graded l (fun _ ↦ 1) _ fun x _ ↦ (v x).property⟩ := by
+  induction l with
+  | nil =>
+    rw [List.map_nil, List.prod_nil, map_one, ← symbol_zero_one (h := h)]
+    exact symbol_congr (by simp) (by simp)
+  | cons x l ih =>
+    rw [List.map_cons, List.prod_cons, map_mul, ih, hg, symbol_mul_symbol]
+    exact symbol_congr (by simp [add_comm]) (by simp)
 
 /-- A map from a symmetric algebra which sends the generators to symbols of degree `1` sends forms
 of degree `n` to symbols of degree `n`. -/

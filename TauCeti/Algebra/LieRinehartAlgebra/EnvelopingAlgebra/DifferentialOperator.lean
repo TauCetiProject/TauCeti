@@ -10,7 +10,6 @@ public import TauCeti.Algebra.LieRinehartAlgebra.EnvelopingAlgebra.PBW
 public import TauCeti.RingTheory.Derivation.DifferentialOperator.AssociatedGraded
 public import TauCeti.RingTheory.Derivation.DifferentialOperator.FiniteOrder
 public import Mathlib.RingTheory.Kaehler.Basic
-import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.GradedFunLike
 import TauCeti.RingTheory.Derivation.DifferentialOperator.FiniteExpansion
@@ -132,81 +131,12 @@ theorem toAlgHom_mem_differentialOperatorsSubalgebra (ρ : Representation R A L 
 
 end Representation
 
-/-! ### The Euler identity in the enveloping algebra -/
+/-! ### The filtration is determined by the action -/
 
-section Euler
+section Faithful
 
 variable {R A L ι : Type*} [CommRing R] [CommRing A] [Algebra R A] [LieRing L] [LieAlgebra R L]
   [Module A L] [LieRingModule L A] [Fintype ι] {f : ι → A} {x : ι → L}
-
-/-- The Euler identity for a product of elements of `L`. -/
-private theorem length_nsmul_sub_sum_mem_filtration (hx : ∀ y : L, ∑ i, ⁅y, f i⁆ • x i = y)
-    (l : List L) :
-    l.length • (l.map (ιLie R A L)).prod - ∑ i, ((l.map (ιLie R A L)).prod * ιAlg R A L (f i) -
-      ιAlg R A L (f i) * (l.map (ιLie R A L)).prod) * ιLie R A L (x i) ∈
-        filtration R A L (l.length - 1) := by
-  induction l with
-  | nil => simp
-  | cons y l ih =>
-    set w := (l.map (ιLie R A L)).prod with hw
-    have hy : ιLie R A L y = ∑ i, ιAlg R A L ⁅y, f i⁆ * ιLie R A L (x i) := by
-      simp [ιAlg_mul_ιLie, ← map_sum, hx]
-    -- The derivation `⁅·, fᵢ⁆` applied to the product `y * w`.
-    have h (i : ι) : (ιLie R A L y * w * ιAlg R A L (f i) - ιAlg R A L (f i) * (ιLie R A L y * w)) *
-        ιLie R A L (x i) =
-          ιLie R A L y * ((w * ιAlg R A L (f i) - ιAlg R A L (f i) * w) * ιLie R A L (x i)) +
-            (ιAlg R A L ⁅y, f i⁆ * ιLie R A L (x i) * w -
-              ιAlg R A L ⁅y, f i⁆ * (ιLie R A L (x i) * w - w * ιLie R A L (x i))) := by
-      rw [← ιLie_mul_ιAlg_sub]
-      noncomm_ring
-    have key : (l.length + 1) • (ιLie R A L y * w) -
-        ∑ i, (ιLie R A L y * w * ιAlg R A L (f i) - ιAlg R A L (f i) * (ιLie R A L y * w)) *
-          ιLie R A L (x i) =
-        ιLie R A L y * (l.length • w -
-          ∑ i, (w * ιAlg R A L (f i) - ιAlg R A L (f i) * w) * ιLie R A L (x i)) +
-        ∑ i, ιAlg R A L ⁅y, f i⁆ * (ιLie R A L (x i) * w - w * ιLie R A L (x i)) := by
-      simp only [h, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul, ← hy,
-        ← Finset.mul_sum, mul_sub, mul_smul_comm, succ_nsmul]
-      abel
-    rw [List.map_cons, List.prod_cons, List.length_cons, ← hw, key]
-    refine add_mem ?_ (sum_mem fun i _ ↦ ιAlg_mul_mem_filtration _ ?_)
-    · simpa using ιLie_mul_mem_filtration y ih
-    · simpa using mul_sub_mul_mem_filtration (ιLie_mem_filtration_one (x i))
-        (prod_map_ιLie_mem_filtration (R := R) (A := A) (l := l) le_rfl)
-
-/-- **The Euler identity in the enveloping algebra.** Let `fᵢ` be finitely many elements of `A` and
-`xᵢ` elements of `L` with `y = ∑ᵢ ⁅y, fᵢ⁆ xᵢ` for every `y : L`. If `v` lies in the step of index
-`m` of the filtration of `V(A, L)`, then `m v - ∑ᵢ ⁅v, fᵢ⁆ xᵢ` lies in the step of index `m - 1`.
-This is the counterpart of
-`TauCeti.nsmul_sub_sum_smulCommutator_comp_mem_differentialOperators`. -/
-theorem EnvelopingAlgebra.nsmul_sub_sum_mem_filtration (hx : ∀ y : L, ∑ i, ⁅y, f i⁆ • x i = y)
-    {m : ℕ} {v : EnvelopingAlgebra R A L} (hv : v ∈ filtration R A L m) :
-    m • v - ∑ i, (v * ιAlg R A L (f i) - ιAlg R A L (f i) * v) * ιLie R A L (x i) ∈
-      filtration R A L (m - 1) := by
-  induction hv using filtration_induction with
-  | zero => simp
-  | add v w _ _ ihv ihw =>
-    convert add_mem ihv ihw using 1
-    simp only [nsmul_add, add_mul, mul_add, add_sub_add_comm, Finset.sum_add_distrib]
-  | mul_prod a l hl =>
-    set w := (l.map (ιLie R A L)).prod
-    have hwl : w ∈ filtration R A L l.length := prod_map_ιLie_mem_filtration le_rfl
-    have h (i : ι) : (ιAlg R A L a * w * ιAlg R A L (f i) - ιAlg R A L (f i) * (ιAlg R A L a * w)) *
-        ιLie R A L (x i) =
-          ιAlg R A L a * ((w * ιAlg R A L (f i) - ιAlg R A L (f i) * w) * ιLie R A L (x i)) := by
-      rw [← mul_assoc (ιAlg R A L (f i)), ← map_mul, mul_comm (f i), map_mul]
-      noncomm_ring
-    have hsplit : m • w - ∑ i, (w * ιAlg R A L (f i) - ιAlg R A L (f i) * w) * ιLie R A L (x i) =
-        (m - l.length) • w + (l.length • w -
-          ∑ i, (w * ιAlg R A L (f i) - ιAlg R A L (f i) * w) * ιLie R A L (x i)) := by
-      rw [← add_sub_assoc, ← add_nsmul, Nat.sub_add_cancel (by exact_mod_cast hl)]
-    rw [Finset.sum_congr rfl fun i _ ↦ h i, ← Finset.mul_sum, ← mul_smul_comm, ← mul_sub, hsplit]
-    refine ιAlg_mul_mem_filtration a (add_mem ?_ (filtration_mono R A L (by omega)
-      (length_nsmul_sub_sum_mem_filtration hx l)))
-    -- A product of fewer than `m` elements of `L` already lies in the step of index `m - 1`.
-    obtain hlm | hlm := (Nat.cast_le.1 hl).eq_or_lt
-    · simp [hlm]
-    · exact nsmul_mem (filtration_mono R A L (by omega) hwl) _
 
 /-- Let `fᵢ` be finitely many elements of `A` and `xᵢ` elements of `L` with `y = ∑ᵢ ⁅y, fᵢ⁆ xᵢ` for
 every `y : L`. Let `v` lie in the step of index `m` of the filtration of `V(A, L)`, where `m!` is
@@ -243,7 +173,7 @@ theorem Representation.mem_filtration_of_toAlgHom_mem_orderFiltration {M : Type*
     exact filtration_mono R A L (by omega)
       (SetLike.mul_mem_graded hi (ιLie_mem_filtration_one (x i)))
 
-end Euler
+end Faithful
 
 /-! ### Differential operators in terms of derivations -/
 
@@ -495,7 +425,8 @@ variable (R A) [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]] [Alge
 theorem toOrderFiltrationAssociatedGraded_bijective :
     Function.Bijective (toOrderFiltrationAssociatedGraded R A (Derivation R A A)) := by
   rw [coe_toOrderFiltrationAssociatedGraded]
-  refine ⟨(IsAlmostCommutative.map_injective_iff _ _ _ _).2 fun p v _ hv ↦ by simpa using hv,
+  refine ⟨(IsAlmostCommutative.map_injective_iff _ _ _ _).2 fun p v _ hv ↦
+      (Representation.self R A _).toAlgHom_mem_orderFiltration_iff.1 hv,
     IsAlmostCommutative.map_surjective _ _ _ _ fun p ↦ ?_⟩
   rw [map_filtration_toAlgHom_self]
   exact le_sup_left
