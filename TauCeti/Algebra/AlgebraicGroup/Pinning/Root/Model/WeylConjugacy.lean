@@ -20,9 +20,9 @@ ring acts on all these cocharacters. Its action on the dual torus is specified
 on the character lattice, so the same point works over every extension algebra.
 
 Conversely, over an algebraically closed field, suppose a given automorphism of
-the character lattice acts by precomposition on all torus points over one nonzero
-extension algebra in the same way as conjugation by a group element. Then that
-automorphism is a Weyl transformation.
+the character lattice acts by precomposition on all rational torus points in the
+same way as conjugation by a group element over a nonzero extension algebra.
+Then that automorphism is a Weyl transformation.
 -/
 
 public section
@@ -55,13 +55,14 @@ private theorem pointsMap_torusPointsMulEquiv (e : X → X)
     M.pointsMulEquiv_torusPointsMulEquiv, M.pointsMulEquiv_torusPointsMulEquiv,
     LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, he]
 
-/-- A rational point `g` acting through `w` sends every torus point `t` to `t` precomposed
-with the weight map of `w`. The formula holds over every commutative extension algebra. -/
-theorem conj_torusPoints_eq_of_conjugatesBy (w : P.weylGroup) {g : WithConv (H →ₐ[k] k)}
+/-- If a point `g` acts through `w`, its image under any algebra map `φ` sends each
+torus point `t` to `t` precomposed with the weight map of `w`. -/
+theorem conj_torusPoints_eq_of_conjugatesBy (w : P.weylGroup)
+    {S : Type*} [CommSemiring S] [Algebra k S] {g : WithConv (H →ₐ[k] S)}
     (hg : T.coordinateMap.hom.ConjugatesBy g (M.weylGroupEquiv.symm w).val.toMonoidHom)
-    (t t' : Multiplicative X →* Rˣ) (he : ∀ x, t' (.ofAdd x) = t (.ofAdd (w.val.weightMap x))) :
-    AlgHom.mapValue (Algebra.ofId k R) g * M.torusPoints t *
-      (AlgHom.mapValue (Algebra.ofId k R) g)⁻¹ = M.torusPoints t' := by
+    (φ : S →ₐ[k] R) (t t' : Multiplicative X →* Rˣ)
+    (he : ∀ x, t' (.ofAdd x) = t (.ofAdd (w.val.weightMap x))) :
+    AlgHom.mapValue φ g * M.torusPoints t * (AlgHom.mapValue φ g)⁻¹ = M.torusPoints t' := by
   have hv (x : X) : (M.weylGroupEquiv.symm w).val (.ofAdd (M.characterEquiv x)) =
       .ofAdd (M.characterEquiv (w.val.weightMap x)) := by
     rw [M.weylGroupEquiv_symm_apply, Subgroup.smul_def,
@@ -70,17 +71,13 @@ theorem conj_torusPoints_eq_of_conjugatesBy (w : P.weylGroup) {g : WithConv (H �
   rw [M.torusPoints_eq_mapDomain, M.torusPoints_eq_mapDomain, hg.mapValue_mul_mapDomain,
     M.pointsMap_torusPointsMulEquiv _ _ hv t t' he]
 
-/-- A Weyl element `w` gives a single point of the dual group conjugating the cocharacter
-of each `x` to that of `w.val.weightMap x`. On points of the dual torus, conjugation
-by `g` precomposes their characters with the image of `w⁻¹` in the dual Weyl group. -/
-theorem exists_cocharacter_weightMap_eq_conjCocharacter (N : T.RootModel B b.flip)
-    (w : P.weylGroup) :
-    ∃ g : WithConv (H →ₐ[k] k), T.coordinateMap.hom.ConjugatesBy g
-        (N.weylGroupEquiv.symm (P.weylGroupFlipEquiv w⁻¹)).val.toMonoidHom ∧
-      ∀ x : X, N.cocharacter (w.val.weightMap x) = (N.cocharacter x).conjCocharacter g := by
-  obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_conjugatesBy _ T.surjective).mp
-    (N.weylGroupEquiv.symm (P.weylGroupFlipEquiv w⁻¹)).property
-  refine ⟨g, hg, fun x ↦ ?_⟩
+/-- A representative of the flipped inverse Weyl element conjugates the cocharacter
+of `x` to the cocharacter of its image under the weight map. -/
+theorem cocharacter_weightMap_eq_conjCocharacter_of_conjugatesBy (N : T.RootModel B b.flip)
+    (w : P.weylGroup) {g : WithConv (H →ₐ[k] k)}
+    (hg : T.coordinateMap.hom.ConjugatesBy g
+      (N.weylGroupEquiv.symm (P.weylGroupFlipEquiv w⁻¹)).val.toMonoidHom) (x : X) :
+    N.cocharacter (w.val.weightMap x) = (N.cocharacter x).conjCocharacter g := by
   rw [N.cocharacter_def, N.cocharacter_def, hg.conjCocharacter_cocharacter]
   apply congrArg T.coordinateMap.hom.cocharacter
   refine MonoidHom.ext fun z ↦ ?_
@@ -102,6 +99,18 @@ theorem exists_cocharacter_weightMap_eq_conjCocharacter (N : T.RootModel B b.fli
   exact (evalPair (w.val.weightMap x) y).trans
     ((congrArg Multiplicative.ofAdd hp).trans (evalPair x _).symm)
 
+/-- A Weyl element `w` gives a single point of the dual group conjugating the cocharacter
+of each `x` to that of `w.val.weightMap x`. On points of the dual torus, conjugation
+by `g` precomposes their characters with the image of `w⁻¹` in the dual Weyl group. -/
+theorem exists_cocharacter_weightMap_eq_conjCocharacter (N : T.RootModel B b.flip)
+    (w : P.weylGroup) :
+    ∃ g : WithConv (H →ₐ[k] k), T.coordinateMap.hom.ConjugatesBy g
+        (N.weylGroupEquiv.symm (P.weylGroupFlipEquiv w⁻¹)).val.toMonoidHom ∧
+      ∀ x : X, N.cocharacter (w.val.weightMap x) = (N.cocharacter x).conjCocharacter g := by
+  obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_conjugatesBy _ T.surjective).mp
+    (N.weylGroupEquiv.symm (P.weylGroupFlipEquiv w⁻¹)).property
+  exact ⟨g, hg, N.cocharacter_weightMap_eq_conjCocharacter_of_conjugatesBy w hg⟩
+
 section Field
 
 variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k}
@@ -109,13 +118,14 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k
   (M : T.RootModel B b)
   {R : Type*} [CommSemiring R] [Algebra k R] [Nontrivial R]
 
-/-- Suppose that conjugating all `R`-points of the torus by `g` precomposes their
-characters with a single given automorphism `u`. Then `u` is the weight map of a
-Weyl element. -/
+/-- If conjugation by `g` over a nonzero extension algebra acts on the rational
+torus points by precomposition with `u`, then `u` is the weight map of a Weyl element. -/
 theorem exists_weylGroup_weightMap_eq_of_conj_torusPoints (u : X ≃ₗ[ℤ] X)
     (g : WithConv (H →ₐ[k] R))
-    (h : ∀ t : Multiplicative X →* Rˣ, g * M.torusPoints t * g⁻¹ =
-      M.torusPoints (t.comp (AddEquiv.toMultiplicative u.toAddEquiv).toMonoidHom)) :
+    (h : ∀ t : Multiplicative X →* kˣ,
+      g * AlgHom.mapValue (Algebra.ofId k R) (M.torusPoints t) * g⁻¹ =
+        AlgHom.mapValue (Algebra.ofId k R)
+          (M.torusPoints (t.comp (AddEquiv.toMultiplicative u.toAddEquiv).toMonoidHom))) :
     ∃ w : P.weylGroup, ∀ x, w.val.weightMap x = u x := by
   let v : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) := AddEquiv.toMultiplicative
     (M.characterEquiv.symm.trans (u.trans M.characterEquiv)).toAddEquiv

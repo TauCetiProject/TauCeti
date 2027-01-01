@@ -14,8 +14,8 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 
 Let `D(X)` be a reduced closed diagonalizable subgroup of a finite type group
 over an algebraically closed field. A prescribed automorphism of `X` belongs
-to the rational Weyl group if conjugation realizes it on all points of `D(X)`
-over a single nonzero extension algebra.
+to the rational Weyl group if conjugation over a nonzero extension algebra
+realizes it on the images of all rational points of `D(X)`.
 -/
 
 public section
@@ -25,22 +25,22 @@ open TauCeti TauCeti.DiagonalizableGroup
 namespace BialgHom
 
 /-- If conjugation by `g` over `R` has the effect of precomposition with `w` on
-all points of `D(X)` over `R`, then `w` belongs to the Weyl group over `k`. -/
+the images of all `k`-points of `D(X)`, then `w` belongs to the Weyl group over `k`. -/
 theorem mem_weylGroup_of_conj_mapDomain_eq
     {k H X R : Type*} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
     [Algebra.FiniteType k H] [CommGroup X] [IsReduced (MonoidAlgebra k X)]
     [CommSemiring R] [Algebra k R] [Nontrivial R]
     (π : H →ₐc[k] MonoidAlgebra k X) (hπ : Function.Surjective π)
     (w : MulAut X) (g : WithConv (H →ₐ[k] R))
-    (h : ∀ t, g * π.mapDomain t * g⁻¹ = π.mapDomain (pointsMap w.toMonoidHom t)) :
+    (h : ∀ t : WithConv (MonoidAlgebra k X →ₐ[k] k),
+      g * AlgHom.mapValue (Algebra.ofId k R) (π.mapDomain t) * g⁻¹ =
+        AlgHom.mapValue (Algebra.ofId k R) (π.mapDomain (pointsMap w.toMonoidHom t))) :
     w ∈ weylGroup π hπ := by
   obtain ⟨q, _, hq⟩ := g.exists_specialization_conj (K := k)
   simp only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at hq
   have hqt (t : WithConv (MonoidAlgebra k X →ₐ[k] k)) :
-      q * π.mapDomain t = π.mapDomain (pointsMap w.toMonoidHom t) * q := by
-    refine mul_inv_eq_iff_eq_mul.mp (hq _ _ ?_)
-    simpa only [pointsMap, mapDomain_mapValue_apply] using
-      h (AlgHom.mapValue (Algebra.ofId k R) t)
+      q * π.mapDomain t = π.mapDomain (pointsMap w.toMonoidHom t) * q :=
+    mul_inv_eq_iff_eq_mul.mp (hq _ _ (h t))
   have := Algebra.FiniteType.of_surjective π.toAlgHom hπ
   refine (mem_weylGroup_iff_exists_conjugatesBy π hπ).mpr ⟨q, ?_⟩
   rw [conjugatesBy_iff]
