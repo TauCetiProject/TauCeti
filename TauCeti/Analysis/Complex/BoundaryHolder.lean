@@ -149,7 +149,7 @@ private theorem norm_sub_le_mul_norm_of_mem_sphere (hf : DiffContOnCl ℂ f (bal
     (hu : ‖u‖ = 1) {M : ℝ} (h : ∀ w ∈ sphere (0 : ℂ) 1, ‖f (u * w) - f w‖ ≤ M) {z : ℂ}
     (hz : z ∈ closedBall (0 : ℂ) 1) : ‖f (u * z) - f z‖ ≤ M * ‖z‖ := by
   have hg : DiffContOnCl ℂ (fun w ↦ f (u * w) - f w) (ball 0 1) :=
-    (hf.comp_const_mul hu.le).sub hf
+    (hf.comp_const_smul hu.le).sub hf
   rcases (mem_closedBall_zero_iff.mp hz).lt_or_eq with hz1 | hz1
   · have hbound : MapsTo (fun w ↦ f (u * w) - f w) (ball (0 : ℂ) 1)
         (closedBall (f (u * 0) - f 0) M) := fun w hw ↦ by
@@ -222,7 +222,7 @@ private theorem cos_mul_norm_sub_le (hf : DiffContOnCl ℂ f (ball 0 1)) {α : �
     rw [norm_div, Complex.norm_of_nonneg hr.le, div_self hr.ne']
   have hrw₀ : (r : ℂ) * w₀ = z := mul_div_cancel₀ z hr0
   have hfr : DiffContOnCl ℂ (fun ξ ↦ f (r * ξ)) (ball 0 1) :=
-    hf.comp_const_mul (by rwa [Complex.norm_of_nonneg hr.le])
+    hf.comp_const_smul (by rwa [Complex.norm_of_nonneg hr.le])
   -- The rescaled function has `α`-Hölder boundary values with constant `C r ^ α`.
   have hbd (w : ℂ) (hw : w ∈ sphere (0 : ℂ) 1) :=
     norm_sub_le_of_mem_sphere_mul hf hα1.le h hr hr1 hw hw₀
@@ -334,7 +334,7 @@ private theorem norm_sub_sub_smul_le
 open unit disc and continuous on the closed one. -/
 private theorem diffContOnCl_slope (hf : DiffContOnCl ℂ f (ball 0 1)) (t : ℝ) :
     DiffContOnCl ℂ (fun z ↦ (t : ℂ)⁻¹ • (f (exp (I * t) * z) - f z)) (ball 0 1) := by
-  exact ((hf.comp_const_mul (norm_exp_I_mul_ofReal t).le).sub hf).const_smul _
+  exact ((hf.comp_const_smul (norm_exp_I_mul_ofReal t).le).sub hf).const_smul _
 
 /-- On the circle, the difference quotients along the rotations are within `C |t| ^ α` of `v`. -/
 private theorem norm_slope_sub_le
