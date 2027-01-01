@@ -879,6 +879,25 @@ theorem MellinConvergent.locallyIntegrableOn {E : Type*} [NormedAddCommGroup E] 
     rw [← mul_smul, ← Complex.cpow_add _ _ this, show 1 - s + (s - 1) = 0 by ring,
       Complex.cpow_zero, one_smul]
 
+/-- The integrals `∫_s t^{z-1} φ(t) dt`, for all `z` at once, are those of a function which is
+locally integrable on `(0, ∞)` and equals `φ` or `0` at each point: if one of the integrals
+converges then `s.indicator φ` is locally integrable on `(0, ∞)`. Otherwise all integrals vanish. -/
+theorem TauCeti.exists_locallyIntegrableOn_setIntegral_eq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] (φ : ℝ → E) {s : Set ℝ}
+    (hs : MeasurableSet s) :
+    ∃ ψ : ℝ → E, LocallyIntegrableOn ψ (Ioi 0) ∧ (∀ t, ‖ψ t‖ ≤ ‖φ t‖) ∧ (∀ t ∉ s, ψ t = 0) ∧
+      ∀ z : ℂ, ∫ t in s, (t : ℂ) ^ (z - 1) • ψ t = ∫ t in s, (t : ℂ) ^ (z - 1) • φ t := by
+  by_cases h : ∃ z : ℂ, IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • φ t) s
+  · obtain ⟨z, hz⟩ := h
+    refine ⟨s.indicator φ, ?_, norm_indicator_le_norm_self φ, fun t ht ↦ indicator_of_notMem ht φ,
+      fun w ↦ setIntegral_congr_fun hs fun t ht ↦ by simp only [indicator_of_mem ht]⟩
+    apply MellinConvergent.locallyIntegrableOn (s := z)
+    simp_rw [MellinConvergent, ← indicator_smul]
+    exact ((integrable_indicator_iff hs).mpr hz).integrableOn
+  · refine ⟨0, locallyIntegrableOn_zero, by simp, by simp, fun z ↦ ?_⟩
+    rw [integral_undef fun hz ↦ h ⟨z, hz⟩]
+    simp
+
 /-- The Mellin transform of a function with compact positive closed support is entire. If `f` is not
 locally integrable on `(0, ∞)`, then no `t ↦ t ^ (s - 1) • f t` is integrable there, so the Mellin
 transform is the zero function. -/

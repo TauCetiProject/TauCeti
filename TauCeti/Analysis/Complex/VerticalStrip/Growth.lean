@@ -452,6 +452,37 @@ theorem le_mul_rpow_mul_rpow_of_norm_sub_le {g : ℂ → ℝ} {σ₀ R C a B : �
         gcongr
     _ = _ := by rw [Real.mul_rpow (by positivity) (by positivity), mul_assoc]
 
+open Complex Set
+
+/-- Partial products of `z + w k` are bounded by a power of `1 + |Im z|` on a vertical strip. -/
+theorem norm_prod_add_le {ι : Type*} {s t : Finset ι} (hts : t ⊆ s) (w : ι → ℂ) {a b : ℝ}
+    {z : ℂ} (hz : z.re ∈ Ioo a b) :
+    ‖∏ k ∈ t, (z + w k)‖ ≤
+      ((1 + |a| + |b| + ∑ k ∈ s, ‖w k‖) * (1 + |z.im|)) ^ s.card := by
+  have hS : 0 ≤ ∑ k ∈ s, ‖w k‖ := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  have h1 : 1 ≤ (1 + |a| + |b| + ∑ k ∈ s, ‖w k‖) * (1 + |z.im|) :=
+    one_le_mul_of_one_le_of_one_le (by linarith [abs_nonneg a, abs_nonneg b])
+      (by linarith [abs_nonneg z.im])
+  rw [norm_prod]
+  refine (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun k hk ↦ ?_).trans
+    ((Finset.prod_const _).trans_le (pow_le_pow_right₀ h1 (Finset.card_le_card hts)))
+  have hk' := Finset.single_le_sum (f := fun k ↦ ‖w k‖) (fun _ _ ↦ norm_nonneg _) (hts hk)
+  have hre : |z.re| ≤ |a| + |b| := abs_le.mpr
+    ⟨by linarith [neg_abs_le a, abs_nonneg b, hz.1],
+      by linarith [le_abs_self b, abs_nonneg a, hz.2]⟩
+  have := (norm_add_le z (w k)).trans (add_le_add_left (norm_le_abs_re_add_abs_im z) _)
+  nlinarith [abs_nonneg z.im, abs_nonneg a, abs_nonneg b]
+
+/-- High up in the strip every `z + w k` has norm at least `1`. -/
+theorem one_le_norm_add {ι : Type*} {s : Finset ι} (w : ι → ℂ) {z : ℂ}
+    (hz : 1 + ∑ k ∈ s, ‖w k‖ ≤ |z.im|) {k : ι} (hk : k ∈ s) : 1 ≤ ‖z + w k‖ := by
+  have hk' := Finset.single_le_sum (f := fun k ↦ ‖w k‖) (fun _ _ ↦ norm_nonneg _) hk
+  have h := abs_im_le_norm (z + w k)
+  rw [add_im] at h
+  have h' := abs_sub_abs_le_abs_sub z.im (-(w k).im)
+  rw [sub_neg_eq_add, abs_neg] at h'
+  linarith [abs_im_le_norm (w k)]
+
 end TauCeti
 
 namespace Polynomial

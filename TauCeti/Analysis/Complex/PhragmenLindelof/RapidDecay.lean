@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
 import TauCeti.Algebra.BigOperators.Finset.Erase
-import TauCeti.Analysis.Asymptotics.VerticalStrip
 import TauCeti.Analysis.Complex.PhragmenLindelof.Polynomial
+import TauCeti.Analysis.Complex.VerticalStrip.Growth
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Rapid decay spreads from one vertical line to a strip
@@ -69,7 +71,8 @@ private theorem exists_norm_le_one_add_abs_im_rpow_neg_left {f : ℂ → E} {a b
     gcongr
     linarith [Real.add_one_le_exp ‖z‖, abs_im_le_norm z]
   have hedge : (fun t : ℝ ↦ f (a' + t * I)) =O[cocompact ℝ] fun t ↦ |t| ^ q :=
-    isBigO_norm_rpow_of_norm_le fun t ↦ by
+    isBigO_rpow_of_norm_le_mul_one_add_rpow (C := |C|)
+      tendsto_abs_cocompact_atTop <| .of_forall fun t ↦ by
       simpa using hg' (a' + t * I) (by simpa using ⟨ha', haσ.trans hσ.2⟩)
   -- `δ` is the least weight of the line `Re z = σ` in the interpolated exponents.
   set δ : ℝ := (u - a') / (σ - a')
@@ -124,35 +127,6 @@ theorem exists_norm_le_one_add_abs_im_rpow_neg {f : ℂ → E} {a b σ u v C p :
     refine h.trans ?_
     gcongr
     exact le_max_right _ _
-
-/-- Partial products of `z + w k` are bounded by a power of `1 + |Im z|` on a vertical strip. -/
-private theorem norm_prod_add_le {ι : Type*} {s t : Finset ι} (hts : t ⊆ s) (w : ι → ℂ) {a b : ℝ}
-    {z : ℂ} (hz : z.re ∈ Ioo a b) :
-    ‖∏ k ∈ t, (z + w k)‖ ≤
-      ((1 + |a| + |b| + ∑ k ∈ s, ‖w k‖) * (1 + |z.im|)) ^ s.card := by
-  have hS : 0 ≤ ∑ k ∈ s, ‖w k‖ := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  have h1 : 1 ≤ (1 + |a| + |b| + ∑ k ∈ s, ‖w k‖) * (1 + |z.im|) :=
-    one_le_mul_of_one_le_of_one_le (by linarith [abs_nonneg a, abs_nonneg b])
-      (by linarith [abs_nonneg z.im])
-  rw [norm_prod]
-  refine (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun k hk ↦ ?_).trans
-    ((Finset.prod_const _).trans_le (pow_le_pow_right₀ h1 (Finset.card_le_card hts)))
-  have hk' := Finset.single_le_sum (f := fun k ↦ ‖w k‖) (fun _ _ ↦ norm_nonneg _) (hts hk)
-  have hre : |z.re| ≤ |a| + |b| := abs_le.mpr
-    ⟨by linarith [neg_abs_le a, abs_nonneg b, hz.1],
-      by linarith [le_abs_self b, abs_nonneg a, hz.2]⟩
-  have := (norm_add_le z (w k)).trans (add_le_add_left (norm_le_abs_re_add_abs_im z) _)
-  nlinarith [abs_nonneg z.im, abs_nonneg a, abs_nonneg b]
-
-/-- High up in the strip every `z + w k` has norm at least `1`. -/
-private theorem one_le_norm_add {ι : Type*} {s : Finset ι} (w : ι → ℂ) {z : ℂ}
-    (hz : 1 + ∑ k ∈ s, ‖w k‖ ≤ |z.im|) {k : ι} (hk : k ∈ s) : 1 ≤ ‖z + w k‖ := by
-  have hk' := Finset.single_le_sum (f := fun k ↦ ‖w k‖) (fun _ _ ↦ norm_nonneg _) hk
-  have h := abs_im_le_norm (z + w k)
-  rw [add_im] at h
-  have h' := abs_sub_abs_le_abs_sub z.im (-(w k).im)
-  rw [sub_neg_eq_add, abs_neg] at h'
-  linarith [abs_im_le_norm (w k)]
 
 /-- The function with cleared poles has polynomial growth on the strip. -/
 private theorem norm_prod_smul_add_sum_le {ι : Type*} [DecidableEq ι] {s : Finset ι} (w : ι → ℂ)
@@ -215,35 +189,29 @@ theorem isBigO_abs_rpow_neg_of_sub_sum_inv_smul {ι : Type*} {s : Finset ι} {w 
     rw [hP, norm_prod]
     exact Finset.prod_induction _ (fun x ↦ 1 ≤ x) (fun _ _ ↦ one_le_mul_of_one_le_of_one_le)
       le_rfl h1
-  have hT (T : ℝ) : ∀ᶠ t : ℝ in cocompact ℝ, T ≤ |t| :=
-    tendsto_norm_cocompact_atTop.eventually_ge_atTop T
   have hFline (K : ℝ) : (fun t : ℝ ↦ F (σ + t * I)) =O[cocompact ℝ] fun t ↦ |t| ^ (-K) := by
     have hPO : (fun t : ℝ ↦ P (σ + t * I)) =O[cocompact ℝ] fun t ↦ |t| ^ (s.card : ℝ) :=
-      isBigO_norm_rpow_of_norm_le (C := (1 + |a| + |b| + ∑ k ∈ s, ‖w k‖) ^ s.card)
-        fun t ↦ by
+      isBigO_rpow_of_norm_le_mul_one_add_rpow (C := (1 + |a| + |b| + ∑ k ∈ s, ‖w k‖) ^ s.card)
+        tendsto_abs_cocompact_atTop <| .of_forall fun t ↦ by
           have h := norm_prod_add_le subset_rfl w (z := σ + t * I) (s := s) (by simpa using hσ)
           simpa [hP, mul_pow] using h
     refine (hPO.smul (hline (s.card + K))).congr' ?_ ?_
-    · filter_upwards [hT (1 + ∑ k ∈ s, ‖w k‖)] with t ht
+    · filter_upwards [tendsto_abs_cocompact_atTop.eventually_ge_atTop (1 + ∑ k ∈ s, ‖w k‖)]
+        with t ht
       exact (hhigh (by simpa using ht)).1.symm
-    · filter_upwards [hT 1] with t ht
+    · filter_upwards [tendsto_abs_cocompact_atTop.eventually_ge_atTop 1] with t ht
       rw [smul_eq_mul, ← Real.rpow_add (one_pos.trans_le ht)]
       ring_nf
-  obtain ⟨D, hD, h⟩ := exists_norm_le_one_add_abs_im_rpow_neg hσ hFd
-    (fun z hz ↦ norm_prod_smul_add_sum_le w c hz (hg z hz)) hFline hu hv |K|
-  refine .of_bound D ?_
+  obtain ⟨D, -, h⟩ := exists_norm_le_one_add_abs_im_rpow_neg hσ hFd
+    (fun z hz ↦ norm_prod_smul_add_sum_le w c hz (hg z hz)) hFline hu hv K
+  refine isBigO_rpow_of_norm_le_mul_one_add_rpow (C := D)
+    (tendsto_abs_cocompact_atTop.comp tendsto_snd) ?_
   filter_upwards [prod_mem_prod (mem_principal_self _)
-    ((hT 1).and (hT (1 + ∑ k ∈ s, ‖w k‖)))] with q hq
-  obtain ⟨hFP, hP1⟩ := hhigh (z := q.1 + q.2 * I) (by simpa using hq.2.2)
-  have h0 := h (q.1 + q.2 * I) (by simpa using hq.1)
-  have hq1 : 1 ≤ |q.2| := hq.2.1
+    (tendsto_abs_cocompact_atTop.eventually_ge_atTop (1 + ∑ k ∈ s, ‖w k‖))] with q ⟨hq, ht⟩
+  obtain ⟨hFP, hP1⟩ := hhigh (z := q.1 + q.2 * I) (by simpa using ht)
+  have h0 := h (q.1 + q.2 * I) (by simpa using hq)
   rw [hFP, norm_smul] at h0
-  rw [Real.norm_of_nonneg (by positivity)]
-  refine ((le_mul_of_one_le_left (norm_nonneg _) hP1).trans h0).trans ?_
-  gcongr
-  refine (Real.rpow_le_rpow_of_nonpos (by linarith) ?_ (neg_nonpos.mpr (abs_nonneg K))).trans
-    (Real.rpow_le_rpow_of_exponent_le hq1 (neg_le_neg (le_abs_self K)))
-  simp
+  simpa [Function.comp_def] using (le_mul_of_one_le_left (norm_nonneg _) hP1).trans h0
 
 end PhragmenLindelof
 

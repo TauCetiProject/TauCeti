@@ -10,8 +10,10 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.Analysis.Complex.GrowthOrder
 public import TauCeti.Analysis.Complex.VerticalStrip.Growth
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Order
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 import TauCeti.NumberTheory.LFunctions.Data.RiemannZeta
 import TauCeti.NumberTheory.LFunctions.GammaFactor.Vertical
@@ -19,6 +21,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Bounds
 import TauCeti.NumberTheory.LSeries.RiemannZeta.FunctionalEquation
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Growth of the pole-removed Riemann zeta function
@@ -268,25 +271,31 @@ theorem exists_norm_LFunctionTrivChar₁_one_le_rpow_of_norm_sub_le (σ₀ R : �
 theorem exists_isBigO_riemannZeta_abs_rpow (a b : ℝ) :
     ∃ B : ℝ, (fun q : ℝ × ℝ ↦ riemannZeta (q.1 + q.2 * I))
       =O[𝓟 (Icc a b) ×ˢ cocompact ℝ] fun q ↦ |q.2| ^ B := by
-  obtain ⟨C, B, hC⟩ := exists_norm_LFunctionTrivChar₁_one_le_rpow a b
-  refine ⟨max B 0, .of_bound (|C| * 2 ^ max B 0) ?_⟩
+  obtain ⟨C, -, B, -, hC⟩ :=
+    hasVerticalStripGrowth_LFunctionTrivChar₁_one.exists_bound_of_continuousOn
+      (differentiable_LFunctionTrivChar₁ 1).continuous.continuousOn (a := a) (b := b)
+  refine ⟨B, Asymptotics.isBigO_rpow_of_norm_le_mul_one_add_rpow (C := C)
+    (tendsto_abs_cocompact_atTop.comp tendsto_snd) ?_⟩
   filter_upwards [prod_mem_prod (mem_principal_self _)
-    (tendsto_norm_cocompact_atTop.eventually_ge_atTop (2 : ℝ))] with q ⟨hq₁, hq₂⟩
-  have ht : 2 ≤ |q.2| := hq₂
+    (tendsto_abs_cocompact_atTop.eventually_ge_atTop 1)] with q ⟨hq, ht⟩
   set s : ℂ := q.1 + q.2 * I with hs
-  have him : s.im = q.2 := by simp [hs]
-  have hs1 : 1 ≤ ‖s - 1‖ := by
-    have := abs_im_le_norm (s - 1)
-    rw [sub_im, one_im, sub_zero, him] at this
-    linarith
-  have hne : s ≠ 1 := sub_ne_zero.mp (norm_pos_iff.mp (one_pos.trans_le hs1))
-  have h := hC s (by simpa [hs] using hq₁.1) (by simpa [hs] using hq₁.2)
-  rw [LFunctionTrivChar₁_one_apply_of_ne_one hne, norm_mul, him] at h
-  rw [Real.norm_of_nonneg (by positivity), mul_assoc, ← Real.mul_rpow zero_le_two (abs_nonneg _)]
-  refine ((le_mul_of_one_le_left (norm_nonneg _) hs1).trans h).trans ?_
-  gcongr ?_ * ?_
-  · exact le_abs_self C
-  · exact (Real.rpow_le_rpow_of_exponent_le (by linarith) (le_max_left _ _)).trans
-      (Real.rpow_le_rpow (by linarith) (by linarith) (le_max_right _ _))
+  have him : 1 ≤ |s.im| := by simpa [hs] using ht
+  have h := hC s (by simpa [hs] using hq)
+  rw [LFunctionTrivChar₁_one_apply_of_ne_one (ne_one_of_one_le_abs_im him), norm_mul] at h
+  simpa [hs, Function.comp_def] using
+    (le_mul_of_one_le_left (norm_nonneg _) (one_le_norm_sub_one him)).trans h
+
+/-- A product of `ζ` with a function of rapid decay on a vertical strip has rapid decay. -/
+theorem isBigO_riemannZeta_mul {M : ℂ → ℂ} {u v : ℝ}
+    (hM : ∀ K : ℝ, (fun q : ℝ × ℝ ↦ M (q.1 + q.2 * I)) =O[𝓟 (Icc u v) ×ˢ cocompact ℝ]
+      fun q ↦ |q.2| ^ (-K)) (K : ℝ) :
+    (fun q : ℝ × ℝ ↦ riemannZeta (q.1 + q.2 * I) * M (q.1 + q.2 * I))
+      =O[𝓟 (Icc u v) ×ˢ cocompact ℝ] fun q ↦ |q.2| ^ (-K) := by
+  obtain ⟨B, hB⟩ := exists_isBigO_riemannZeta_abs_rpow u v
+  refine (hB.mul (hM (B + K))).congr' EventuallyEq.rfl ?_
+  filter_upwards [tendsto_snd.eventually
+    (tendsto_abs_cocompact_atTop.eventually_gt_atTop (0 : ℝ))] with q hq
+  rw [← Real.rpow_add hq]
+  ring_nf
 
 end TauCeti

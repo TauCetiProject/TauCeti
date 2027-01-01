@@ -5,17 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MellinTransform.Continued
+public import TauCeti.Analysis.MellinTransform.Continued.Basic
 import TauCeti.Analysis.Complex.PhragmenLindelof.RapidDecay
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.MellinTransform.StripBounds
 
 /-!
 # The continued Mellin transform on vertical strips
 
 Let `f(t) = ∑_{k<n} a_k t^{α_k} + O(t^{α_n})` as `t → 0+` and `f = O(t^{-b})` at `+∞`. The
-continued Mellin transform `TauCeti.mellinContAtZero f a α n` has at most a simple pole with residue
-`a_k` at each `-α_k`, and minus its principal parts `a_k/(z + α_k)` it is bounded on closed
-substrips of `-Re α_n < Re z < b`. Consequently, if it decays faster than every power of `|Im z|` on
+continued Mellin transform `TauCeti.mellinContAtZero f a α n` minus the principal parts
+`a_k/(z + α_k)` for `k < n` is bounded on closed substrips of `-Re α_n < Re z < b`.
+For `k < n` with `-α_k` in this strip and `α_k` distinct from the other first `n` exponents,
+the residue at `-α_k` is `a_k`. If the transform decays faster than every power of `|Im z|` on
 one vertical line of this strip, then it does so uniformly on every closed substrip, by the
 Phragmén–Lindelöf principle.
 
@@ -41,32 +43,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {f : ℝ → E} {a : ℕ → E} {α : ℕ → ℂ} {n : ℕ}
-
-/-- The integrals `∫_s t^{z-1} φ(t) dt`, for all `z` at once, are those of a function which is
-locally integrable on `(0, ∞)` and equals `φ` or `0` at each point: if one of the integrals
-converges then `φ` is locally integrable on `s`, and otherwise they are all `0` by convention. -/
-private theorem exists_locallyIntegrableOn_setIntegral_eq (φ : ℝ → E) {s : Set ℝ}
-    (hs : MeasurableSet s) :
-    ∃ ψ : ℝ → E, LocallyIntegrableOn ψ (Ioi 0) ∧ (∀ t, ‖ψ t‖ ≤ ‖φ t‖) ∧ (∀ t ∉ s, ψ t = 0) ∧
-      ∀ z : ℂ, ∫ t in s, (t : ℂ) ^ (z - 1) • ψ t = ∫ t in s, (t : ℂ) ^ (z - 1) • φ t := by
-  by_cases h : ∃ z : ℂ, IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • φ t) s
-  · obtain ⟨z, hz⟩ := h
-    refine ⟨s.indicator φ, ?_, norm_indicator_le_norm_self φ, fun t ht ↦ indicator_of_notMem ht φ,
-      fun w ↦ setIntegral_congr_fun hs fun t ht ↦ by simp only [indicator_of_mem ht]⟩
-    have h₁ := locallyIntegrableOn_cpow_smul (((integrable_indicator_iff hs).mpr
-      hz).locallyIntegrable.locallyIntegrableOn (Ioi 0)) (-(z - 1))
-    intro x hx
-    obtain ⟨u, hu, hi⟩ := h₁ x hx
-    refine ⟨u ∩ Ioi 0, inter_mem hu self_mem_nhdsWithin, (hi.mono_set inter_subset_left).congr ?_⟩
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_right
-      (ae_restrict_mem measurableSet_Ioi)] with t (ht : 0 < t)
-    by_cases hts : t ∈ s
-    · rw [indicator_of_mem hts, indicator_of_mem hts, smul_smul,
-        ← cpow_add _ _ (ofReal_ne_zero.mpr ht.ne'), neg_add_cancel, cpow_zero, one_smul]
-    · rw [indicator_of_notMem hts, indicator_of_notMem hts, smul_zero]
-  · refine ⟨0, locallyIntegrableOn_zero, by simp, by simp, fun z ↦ ?_⟩
-    rw [integral_undef fun hz ↦ h ⟨z, hz⟩]
-    simp
 
 /-- The continued Mellin transform of `f` is that of a function which is locally integrable on
 `(0, ∞)` and satisfies the same bounds at `0+` and `+∞`. -/
@@ -113,8 +89,8 @@ private theorem exists_locallyIntegrableOn_mellinContAtZero_eq
     exact congrArg₂ _ (congrArg (· + _) h₀) h₁
 
 /-- The continued Mellin transform has at most a simple pole at `-α_k`, with residue `a_k`:
-`(z + α_k) M(z) → a_k` as `z → -α_k`, if `-α_k` lies in the strip `-Re α_n < Re z < b` and the
-other exponents differ from `α_k`. -/
+`(z + α_k) M(z) → a_k` as `z → -α_k`, if `k < n`, `-α_k` lies in `-Re α_n < Re z < b` and the
+other exponents among the first `n` differ from `α_k`. -/
 theorem tendsto_add_smul_mellinContAtZero
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k) =O[𝓝[>] 0]
       fun t ↦ (t : ℂ) ^ α n)
@@ -155,32 +131,22 @@ theorem exists_norm_mellinContAtZero_sub_sum_le
       ‖mellinContAtZero f a α n z - ∑ k ∈ Finset.range n, (z + α k)⁻¹ • a k‖ ≤ C := by
   obtain ⟨g, hgl, hgn, hgb, hg⟩ := exists_locallyIntegrableOn_mellinContAtZero_eq hn hb
   rw [← hg]
-  have h0 := (integrableOn_Ioc_cpow_smul_of_isBigO
-    (hgl.sub (locallyIntegrableOn_sum_cpow_smul α a n))
-    (hgn.trans_ofReal_cpow_rpow eventually_mem_nhdsWithin (neg_neg (α n).re).symm)
-    (z := u) (by simpa using hu)).norm
-  have h1 := (integrableOn_Ioi_cpow_smul_of_isBigO hgl hgb (z := v) (by simpa using hv)).norm
-  refine ⟨(∫ t : ℝ in Ioc 0 1, ‖(t : ℂ) ^ ((u : ℂ) - 1) •
-      (g t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k)‖) +
-    ∫ t : ℝ in Ioi 1, ‖(t : ℂ) ^ ((v : ℂ) - 1) • g t‖, fun z hz ↦ ?_⟩
-  have hsplit : mellinContAtZero g a α n z - ∑ k ∈ Finset.range n, (z + α k)⁻¹ • a k =
-      (∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) •
-        (g t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k)) +
-        ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • g t := by
-    rw [mellinContAtZero_def]
-    abel
-  rw [hsplit]
-  refine norm_add_le_of_le
-    (norm_integral_le_of_norm_le h0 (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ ?_))
-    (norm_integral_le_of_norm_le h1 (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_))
-  · rw [norm_smul, norm_smul, norm_cpow_eq_rpow_re_of_pos ht.1,
-      norm_cpow_eq_rpow_re_of_pos ht.1]
-    gcongr ?_ * _
-    exact Real.rpow_le_rpow_of_exponent_ge ht.1 ht.2 (by simpa using hz.1)
-  · have ht0 : (0 : ℝ) < t := one_pos.trans ht
-    rw [norm_smul, norm_smul, norm_cpow_eq_rpow_re_of_pos ht0, norm_cpow_eq_rpow_re_of_pos ht0]
-    gcongr ?_ * _
-    exact Real.rpow_le_rpow_of_exponent_le (le_of_lt ht) (by simpa using hz.2)
+  by_cases huv : u ≤ v
+  · have h₀ {w : ℝ} (hw : -(α n).re < w) :=
+      mellinConvergent_indicator_Ioc_of_isBigO (z := w)
+        (hgl.sub (locallyIntegrableOn_sum_cpow_smul α a n))
+        (hgn.trans_ofReal_cpow_rpow eventually_mem_nhdsWithin rfl) (by simpa using hw)
+    have h₁ {w : ℝ} (hw : w < b) :=
+      mellinConvergent_indicator_Ioi_of_isBigO hgl hgb (z := w) (by simpa using hw)
+    obtain ⟨C, hC⟩ := (h₀ hu).exists_norm_mellin_le_on_strip (h₀ (hu.trans_le huv))
+    obtain ⟨D, hD⟩ := (h₁ (huv.trans_lt hv)).exists_norm_mellin_le_on_strip (h₁ hv)
+    refine ⟨C + D, fun z hz ↦ ?_⟩
+    have h := norm_add_le_of_le (hC z hz) (hD z hz)
+    rw [mellin_indicator_of_subset_Ioi _ measurableSet_Ioc Ioc_subset_Ioi_self,
+      mellin_indicator_Ioi _ zero_le_one] at h
+    rw [mellinContAtZero_def, add_right_comm, add_sub_cancel_right]
+    exact h
+  · exact ⟨0, fun _ hz ↦ (huv (hz.1.trans hz.2)).elim⟩
 
 /-- If the Mellin transform continued through the first `n` terms of an expansion at `0+` is
 `O(|t| ^ (-K))` for every `K` on one line `Re z = σ` of the strip `-Re α_n < Re z < b`, then it is

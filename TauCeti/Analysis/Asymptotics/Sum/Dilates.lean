@@ -51,36 +51,43 @@ theorem Asymptotics.IsBigO.tsum_smul_comp_mul_right {ι 𝕜 E : Type*} [NormedF
       rw [Real.norm_of_nonneg (by positivity), Real.mul_rpow hx₀.le hai.le]
       ring
 
+/-- A sum of positive dilates of a continuous function of growth `O(x^r)` is continuous
+on the positive half-line if the dilations are bounded away from zero and their `r`-th
+powers are summable. -/
+theorem ContinuousOn.tsum_comp_mul_left {ι E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
+    {f : ℝ → E} {r δ : ℝ} {a : ι → ℝ} (hf : ContinuousOn f (Set.Ioi 0))
+    (h : f =O[atTop] fun x : ℝ ↦ x ^ r) (hδ : 0 < δ) (ha : ∀ i, δ ≤ a i)
+    (hs : Summable fun i ↦ a i ^ r) :
+    ContinuousOn (fun x : ℝ ↦ ∑' i, f (a i * x)) (Set.Ioi 0) := by
+  intro x (hx : 0 < x)
+  obtain ⟨u, hu, hux⟩ := exists_between hx
+  have hsub : Set.Ici (δ * u) ⊆ Set.Ioi 0 := fun y hy ↦ (mul_pos hδ hu).trans_le hy
+  obtain ⟨C, hC⟩ := Asymptotics.isBigO_principal.mp
+    (h.isBigO_principal_Ici_of_continuousOn (hf.mono hsub)
+      (ContinuousOn.rpow_const continuousOn_id fun y hy ↦ Or.inl (hsub hy).ne')
+      fun y hy ↦ (norm_pos_iff.mpr (Real.rpow_pos_of_pos (hsub hy) r).ne').ne')
+  have hp : ContinuousOn (fun y : ℝ ↦ y ^ r) (Set.Icc u (x + 1)) :=
+    continuousOn_id.rpow_const fun y hy ↦ Or.inl (hu.trans_le hy.1).ne'
+  obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn hp
+  have hai (i) := hδ.trans_le (ha i)
+  have hcont (i) : ContinuousOn (fun y ↦ f (a i * y)) (Set.Icc u (x + 1)) :=
+    hf.comp (by fun_prop) fun y hy ↦ mul_pos (hai i) (hu.trans_le hy.1)
+  refine (continuousOn_tsum hcont ((hs.mul_right B).mul_left |C|) ?_).continuousAt
+    (Icc_mem_nhds hux (by linarith)) |>.continuousWithinAt
+  intro i y hy
+  have hy₀ := hu.trans_le hy.1
+  refine (hC (a i * y) (mul_le_mul (ha i) hy.1 hu.le (hai i).le)).trans ?_
+  rw [Real.mul_rpow (hai i).le hy₀.le, norm_mul,
+    Real.norm_of_nonneg (Real.rpow_nonneg (hai i).le r)]
+  exact mul_le_mul (le_abs_self C)
+    (mul_le_mul_of_nonneg_left (hB y hy) (Real.rpow_nonneg (hai i).le r))
+    (mul_nonneg (Real.rpow_nonneg (hai i).le r) (norm_nonneg _)) (abs_nonneg C)
+
 /-- If `f` is continuous on `(0, ∞)` and `f(x) = O(x^r)` as `x → ∞` with `r < -1`, then
 `∑ f((n + 1) x)` is continuous on `(0, ∞)`. -/
 theorem ContinuousOn.tsum_comp_nat_add_one_mul {E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
     {f : ℝ → E} {r : ℝ} (hf : ContinuousOn f (Set.Ioi 0)) (h : f =O[atTop] fun x : ℝ ↦ x ^ r)
     (hr : r < -1) : ContinuousOn (fun x : ℝ ↦ ∑' n : ℕ, f ((n + 1) * x)) (Set.Ioi 0) := by
-  intro x (hx : 0 < x)
-  obtain ⟨δ, hδ, hδx⟩ := exists_between hx
-  have hsub : Set.Ici δ ⊆ Set.Ioi 0 := fun y hy ↦ hδ.trans_le hy
-  obtain ⟨C, hC⟩ := Asymptotics.isBigO_principal.mp
-    (h.isBigO_principal_Ici_of_continuousOn (hf.mono hsub)
-      (ContinuousOn.rpow_const continuousOn_id fun y hy ↦ Or.inl (hsub hy).ne')
-      fun y hy ↦ (norm_pos_iff.mpr (Real.rpow_pos_of_pos (hsub hy) r).ne').ne')
-  have hge (n : ℕ) : δ ≤ ((n : ℝ) + 1) * δ :=
-    le_mul_of_one_le_left hδ.le (by linarith [n.cast_nonneg (α := ℝ)])
-  have hle (n : ℕ) (y : ℝ) (hy : δ ≤ y) : ((n : ℝ) + 1) * δ ≤ (n + 1) * y :=
-    mul_le_mul_of_nonneg_left hy (by positivity)
-  have hsum₁ : Summable fun n : ℕ ↦ ((n : ℝ) + 1) ^ r := by
-    simpa using Real.summable_nat_add_rpow_iff (a := 1).mpr hr
-  have hsum : Summable fun n : ℕ ↦ |C| * (((n : ℝ) + 1) ^ r * δ ^ r) :=
-    (hsum₁.mul_right (δ ^ r)).mul_left |C|
-  have hbound (n : ℕ) (y : ℝ) (hy : δ ≤ y) :
-      ‖f ((n + 1) * y)‖ ≤ |C| * (((n : ℝ) + 1) ^ r * δ ^ r) := by
-    have hy' : δ ≤ ((n : ℝ) + 1) * y := (hge n).trans (hle n y hy)
-    calc ‖f ((n + 1) * y)‖ ≤ C * ‖(((n : ℝ) + 1) * y) ^ r‖ := hC _ hy'
-      _ ≤ |C| * (((n : ℝ) + 1) * δ) ^ r := by
-          rw [Real.norm_of_nonneg (Real.rpow_nonneg (hδ.le.trans hy') r)]
-          exact mul_le_mul (le_abs_self C)
-            (Real.rpow_le_rpow_of_nonpos (hδ.trans_le (hge n)) (hle n y hy) (by linarith))
-            (Real.rpow_nonneg (hδ.le.trans hy') r) (abs_nonneg C)
-      _ = _ := by rw [Real.mul_rpow (by positivity) hδ.le]
-  have hcont (n : ℕ) : ContinuousOn (fun y : ℝ ↦ f ((n + 1) * y)) (Set.Ici δ) :=
-    hf.comp (by fun_prop) fun y hy ↦ hδ.trans_le ((hge n).trans (hle n y hy))
-  exact ((continuousOn_tsum hcont hsum hbound).continuousAt (Ici_mem_nhds hδx)).continuousWithinAt
+  refine hf.tsum_comp_mul_left h one_pos (fun n : ℕ ↦ le_add_of_nonneg_left
+    (Nat.cast_nonneg n)) ?_
+  simpa using Real.summable_nat_add_rpow_iff (a := 1).mpr hr
