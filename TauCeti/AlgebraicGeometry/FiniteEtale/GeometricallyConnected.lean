@@ -73,10 +73,8 @@ theorem exists_mono_pullback_iso_of_geometricallyConnected (f : T ⟶ S) [Geomet
     inferInstanceAs (GeometricallyConnected (Limits.pullback.fst Y.obj.hom f))
   have hg : Topology.IsQuotientMap g :=
     (Limits.pullback.fst Y.obj.hom f).isOpenMap.isQuotientMap g.continuous g.surjective
-  have hj : IsClopen (Set.range j.hom.left) :=
-    ⟨j.hom.left.isClosedMap.isClosed_range, j.hom.left.isOpenEmbedding.isOpen_range⟩
   obtain ⟨U, hU, hUj⟩ := hg.isCoinducing.exists_isClopen_preimage_eq_of_isPreconnected
-    (fun y ↦ (g.isConnected_preimage_singleton y).isPreconnected) hj
+    (fun y ↦ (g.isConnected_preimage_singleton y).isPreconnected) (isClopen_range_hom_left j)
   let i := clopenSubschemeι (Y := Y) ⟨U, hU.isOpen⟩ hU.isClosed
   -- The base change of `i` is an open immersion with image `g ⁻¹' U`, the image of `j`.
   have hrange : Set.range ((pullback f).map i).hom.left = Set.range j.hom.left := by

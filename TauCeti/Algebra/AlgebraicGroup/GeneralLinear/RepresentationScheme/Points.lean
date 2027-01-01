@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
-public import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Basic
+public import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Conjugation
 
 /-!
 # Points of the representation scheme of the general linear group
@@ -24,11 +24,12 @@ of invertible matrices over `B`.
   the images of the universal matrices.
 * `TauCeti.GeneralLinear.map_representationEquiv_symm`: the algebra homomorphism attached to `ρ`
   carries the universal matrices to the values of `ρ`.
+* `TauCeti.GeneralLinear.representationEquiv_pointAct`: the conjugation action on the matrices.
 -/
 
 public section
 
-open Matrix
+open Matrix WithConv
 
 namespace TauCeti
 
@@ -78,6 +79,18 @@ theorem map_representationEquiv_symm (ρ : Γ →* GL (Fin n) B) (γ : Γ) :
       (coordinateHopfAlgebra R n) s →ₐ[R] B) : _ →+* B)
         (representationEquiv n hs (AlgHom.id R _) γ) = ρ γ := by
   rw [← representationEquiv_comp, AlgHom.comp_id, Equiv.apply_symm_apply]
+
+/-- **The conjugation action on `Hom(Γ, GLₙ)`** sends the homomorphism `ρ` and an invertible matrix
+`g` to `γ ↦ g⁻¹ * ρ γ * g`. -/
+theorem representationEquiv_pointAct
+    (f : RepresentationAlgebra R (coordinateHopfAlgebra R n) s →ₐ[R] B)
+    (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] B)) (γ : Γ) :
+    letI := conjugationComoduleAlgebra (k := R) (A := coordinateHopfAlgebra R n) hs
+    representationEquiv n hs (f.pointAct g) γ =
+      (pointsMulEquiv n g)⁻¹ * representationEquiv n hs f γ * pointsMulEquiv n g := by
+  let := conjugationComoduleAlgebra (k := R) (A := coordinateHopfAlgebra R n) hs
+  rw [representationEquiv_apply, homEquiv_pointAct, representationEquiv_apply, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv, map_mul, map_mul, map_inv]
 
 end GeneralLinear
 

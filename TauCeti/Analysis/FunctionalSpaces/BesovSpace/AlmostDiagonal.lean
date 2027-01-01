@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.Normed.Lp.DyadicWeight
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Almost diagonal operators on Besov spaces
@@ -29,9 +28,8 @@ distributions to an element of `B^s_{p,q}` of norm `O(‖w‖)`
 (`TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le`). Indeed the
 weighted interaction `2^{js} 2^{-N |j - k|} 2^{-ks}` of the blocks `j` and `k` is at most
 `r^{|j - k|}` with `r = 2^{|s| - N} < 1`, so the weighted blocks of the sum are the row sums of a
-matrix with geometric decay away from the diagonal, applied to the sequence `w`. Grouping
-the terms by the offset `d = k - j ∈ ℤ` gives a series in `ℓ^q(ℕ, Lᵖ)` whose `d`-th term has norm
-`O(r^{|d|} ‖w‖)` (`lp.exists_hasSum_and_norm_le_of_summable`).
+matrix with geometric decay away from the diagonal, applied to the sequence `w`, and these lie in
+`ℓ^q` (`lp.exists_two_rpow_mul_norm_tsum_le_of_two_rpow_mul_norm_le`).
 
 Multiplication by a smooth function and pullback by a diffeomorphism with bounded derivatives are
 almost diagonal in this sense, and this is how they are shown to be bounded on Besov spaces. For
@@ -161,26 +159,6 @@ namespace BesovSpace
 
 variable {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
-/-- Moving the weight `2^{s k}` of a norm `x` with off-diagonal decay `2^{-N |j - k|}` from the
-index `k` to the index `j`, with exponent `t`, costs at most `2^{|t| |j - k|}`. -/
-private theorem two_rpow_mul_two_rpow_mul_le {N K x y : ℝ} (hK : 0 ≤ K) (hx : 0 ≤ x) {j k : ℕ}
-    (h : 2 ^ (s * k) * x ≤ K * (2 : ℝ) ^ (-(N * |(j : ℝ) - k|)) * y) (t : ℝ) :
-    2 ^ (t * j) * (2 ^ ((s - t) * k) * x) ≤ K * 2 ^ ((|t| - N) * |(j : ℝ) - k|) * |y| := by
-  have ht : t * (j - k) ≤ |t| * |(j : ℝ) - k| := (le_abs_self _).trans_eq (abs_mul _ _)
-  calc 2 ^ (t * j) * (2 ^ ((s - t) * k) * x)
-      = 2 ^ (t * (j - k)) * (2 ^ (s * k) * x) := by
-        rw [← mul_assoc, ← mul_assoc, ← Real.rpow_add two_pos, ← Real.rpow_add two_pos]
-        ring_nf
-    _ ≤ 2 ^ (|t| * |(j : ℝ) - k|) * (K * 2 ^ (-(N * |(j : ℝ) - k|)) * |y|) := by
-        refine mul_le_mul (Real.rpow_le_rpow_of_exponent_le one_le_two ht)
-          (h.trans ?_) (by positivity) (by positivity)
-        gcongr
-        exact le_abs_self _
-    _ = K * 2 ^ ((|t| - N) * |(j : ℝ) - k|) * |y| := by
-        rw [show (|t| - N) * |(j : ℝ) - k| = |t| * |(j : ℝ) - k| + -(N * |(j : ℝ) - k|) by ring,
-          Real.rpow_add two_pos]
-        ring
-
 /-- The series of `exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le` converges in the
 tempered distributions: for `s' = s - (N - |s|)`, the norms of its terms in `B^{s'}_{p,∞}` decay
 geometrically, so it converges absolutely in that space. -/
@@ -207,7 +185,7 @@ private theorem exists_hasSum_of_littlewoodPaleyBlock_le {N : ℝ} (hN : |s| < N
           linear_combination (-(2 ^ (s' * j) * ‖v j k‖)) * h2
       _ ≤ r ^ k * (K * 1 * ‖w‖) := by
           refine mul_le_mul_of_nonneg_left
-            ((two_rpow_mul_two_rpow_mul_le hK (norm_nonneg _) (hvn j k) s').trans ?_)
+            ((Real.rpow_mul_rpow_mul_le one_le_two hK (hvn j k) s').trans ?_)
             (by positivity)
           gcongr
           exact lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' w k
@@ -233,27 +211,18 @@ theorem exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le
     ∃ v : BesovSpace F φ s p q, HasSum u v.toDistr ∧
       ‖v‖ ≤ K * (∑' d : ℤ, ((2 : ℝ) ^ (|s| - N)) ^ d.natAbs) * ‖w‖ := by
   obtain ⟨U, hU⟩ := exists_hasSum_of_littlewoodPaleyBlock_le hN hK u w hu
-  set r : ℝ := 2 ^ (|s| - N)
-  have hr0 : 0 ≤ r := by positivity
-  have hr1 : r < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
   choose v hv hvn using hu
   -- The weighted blocks of the sum are the row sums of a matrix with geometric decay.
-  set c : ℕ → ℂ := fun j ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)
-  have hentry (j k : ℕ) : ‖c j • v j k‖ ≤ K * r ^ ((k : ℤ) - j).natAbs * ‖w k‖ := by
-    have hr : r ^ ((k : ℤ) - j).natAbs = (2 : ℝ) ^ ((|s| - N) * |(j : ℝ) - k|) := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, Nat.cast_natAbs, Int.cast_abs,
-        abs_sub_comm, Int.cast_sub, Int.cast_natCast, Int.cast_natCast]
-    rw [norm_smul, Complex.norm_of_nonneg (by positivity), hr]
-    simpa using two_rpow_mul_two_rpow_mul_le hK (norm_nonneg _) (hvn j k) s
-  obtain ⟨W, hWj, hWn⟩ := lp.exists_hasSum_and_norm_le_of_summable w
-    (fun d ↦ by positivity) (summable_pow_natAbs hr0 hr1) hK (fun j k ↦ c j • v j k) hentry
-  have hW (j : ℕ) : (W j : 𝓢'(E, F)) = c j • littlewoodPaleyBlock F φ j U := by
-    refine ((hWj j).map (Lp.toTemperedDistributionCLM F volume p)
-      (Lp.toTemperedDistributionCLM F volume p).continuous).unique
-      ((hU.map (c j • littlewoodPaleyBlock F φ j)
-        (c j • littlewoodPaleyBlock F φ j).continuous).congr_fun fun k ↦ ?_)
-    simp only [Function.comp_apply, map_smul, smul_apply, Lp.toTemperedDistributionCLM_apply, hv]
-  exact ⟨⟨U, W, hW⟩, hU, by rwa [← norm_weightedBlocks]⟩
+  obtain ⟨hsum, a, ha, han⟩ :=
+    lp.exists_two_rpow_mul_norm_tsum_le_of_two_rpow_mul_norm_le hN hK w hvn
+  have hblock (j : ℕ) : littlewoodPaleyBlock F φ j U =
+      ((∑' k, v j k : Lp F p (volume : Measure E)) : 𝓢'(E, F)) :=
+    ((hU.map (littlewoodPaleyBlock F φ j) (littlewoodPaleyBlock F φ j).continuous).congr_fun
+      fun k ↦ (hv j k).symm).unique ((hsum j).hasSum.map (Lp.toTemperedDistributionCLM F volume p)
+        (Lp.toTemperedDistributionCLM F volume p).continuous)
+  obtain ⟨V, hV, hVn⟩ :=
+    exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq (φ := φ) _ a hblock ha
+  exact ⟨V, hV ▸ hU, hVn.trans han⟩
 
 /-- **Almost diagonal operators are bounded on Besov spaces.** Let `T` be a continuous linear map
 of tempered distributions, `N` a real number with `|s| < N` and `u ∈ B^s_{p,q}`. If every block

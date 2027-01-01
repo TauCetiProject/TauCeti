@@ -50,6 +50,9 @@ finiteness, nor that the count is independent of the metric and of the perturbat
 
 * `TauCeti.SpinCStructure.MonopoleConfiguration.canonicalSign_eq_zero_iff`: the sign vanishes
   exactly at degenerate configurations.
+* `TauCeti.SpinCStructure.MonopoleConfiguration.canonicalSign_eq_of_conj`: configurations, possibly
+  of different `Spinᶜ` structures, whose linearizations are conjugate by complex-linear isomorphisms
+  have the same sign.
 * `TauCeti.SpinCStructure.MonopoleConfiguration.canonicalSign_smul`: gauge invariance of the sign.
 * `TauCeti.SpinCStructure.canonicalMonopoleCount_eq_of_forall_exists_smul_eq`: if every solution is
   gauge equivalent to `c`, the count is the sign of `c`.
@@ -182,12 +185,43 @@ theorem canonicalSign_eq_zero_iff (c : s.MonopoleConfiguration o hQ b ρ hρ I�
       (s.gaugeFixedLinearizationSection hs c.connection.isConnectionForm c.spinor) :=
   IsSectionElliptic.canonicalSign_eq_zero_iff ..
 
+/-- **Configurations with conjugate linearizations have the same canonical sign.** Let `c` and `c'`
+be configurations of `Spinᶜ` structures `s` and `t`, and let `e` and `e'` be isomorphisms of the
+smooth variations and of the values of the gauge-fixed linearizations which are complex linear for
+the complex structures given by `j`. If `ℒ_{c'} ∘ e = e' ∘ ℒ_c`, then `ε(c') = ε(c)`. -/
+theorem canonicalSign_eq_of_conj
+    {t : SpinCStructure (CoordinateSpace n)
+      (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) 4}
+    [ContMDiffFiberBundle ∞ SpinC t.P 𝓘(ℝ, CoordinateSpace n) IC]
+    (ht : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod IC) (𝓘(ℝ, CoordinateSpace n).prod IO) ∞
+      (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) t.frameFiber))
+    (hto : ∀ x, OrthonormalFrameLift.fiberOrientation t
+      (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = oX.orientationAt x)
+    {c : s.MonopoleConfiguration o hQ b ρ hρ I₀} {c' : t.MonopoleConfiguration o hQ b ρ hρ I₀}
+    (e : Cₛ^∞⟮I₀; (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) × o.HalfSpinModel hQ b ρ hρ 1,
+        (fun x : X ↦ TangentSpace I₀ x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) ×ᵇ
+          s.halfSpinorBundle o hQ b ρ hρ 1⟯ ≃ₗ[C^∞⟮I₀, X; ℝ⟯]
+      Cₛ^∞⟮I₀; (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) × o.HalfSpinModel hQ b ρ hρ 1,
+        (fun x : X ↦ TangentSpace I₀ x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) ×ᵇ
+          t.halfSpinorBundle o hQ b ρ hρ 1⟯)
+    (e' : Cₛ^∞⟮I₀; (ℝ × TwoFormModel.selfDual o hQ b) × o.HalfSpinModel hQ b ρ hρ (-1),
+        s.gaugeFixedTargetBundle o hQ b ρ hρ⟯ ≃ₗ[C^∞⟮I₀, X; ℝ⟯]
+      Cₛ^∞⟮I₀; (ℝ × TwoFormModel.selfDual o hQ b) × o.HalfSpinModel hQ b ρ hρ (-1),
+        t.gaugeFixedTargetBundle o hQ b ρ hρ⟯)
+    (he : ∀ σ, e (s.variationComplexStructure ρ hρ j σ) = t.variationComplexStructure ρ hρ j (e σ))
+    (he' : ∀ w, e' (s.gaugeFixedTargetComplexStructure (ρ := ρ) (hρ := hρ) hs hso hjo w) =
+      t.gaugeFixedTargetComplexStructure (ρ := ρ) (hρ := hρ) ht hto hjo (e' w))
+    (h : ∀ σ, t.gaugeFixedLinearizationSection ht c'.connection.isConnectionForm c'.spinor (e σ) =
+      e' (s.gaugeFixedLinearizationSection hs c.connection.isConnectionForm c.spinor σ)) :
+    c'.canonicalSign ht hto hjo = c.canonicalSign hs hso hjo :=
+  IsSectionElliptic.canonicalSign_eq_of_conj _ _ _ _ _ _ _ _ _ _ _ _ _ _ e e' he he' h
+
 /-- **The canonical sign is gauge invariant**: `ε(u • c) = ε(c)`. -/
 @[simp]
 theorem canonicalSign_smul (u : C^∞⟮I₀, X; 𝓡 1, Circle⟯)
     (c : s.MonopoleConfiguration o hQ b ρ hρ I₀) :
     (u • c).canonicalSign hs hso hjo = c.canonicalSign hs hso hjo :=
-  IsSectionElliptic.canonicalSign_eq_of_conj _ _ _ _ _ _ _ _ _ _ _ _ _ _
+  canonicalSign_eq_of_conj hs hso hjo hs hso
     (s.variationGaugeEquiv o hQ b ρ hρ u) (s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ u)
     (variationGaugeEquiv_variationComplexStructure u)
     (gaugeFixedTargetGaugeEquiv_gaugeFixedTargetComplexStructure hs hso hjo u)
