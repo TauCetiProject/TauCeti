@@ -264,11 +264,6 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
       a * det (of fun i j : Fin (2 * m) ↦ dilatedHermiteFunction c i (x j)) *
         pfaffian (of fun i j ↦ (SignType.sign (x j - x i) : ℝ)) := by
   let e : Fin (2 * m) ≃ Fin m ⊕ Fin m := (finCongr (two_mul m)).trans finSumFinEquiv.symm
-  obtain ⟨a, ha⟩ := exists_kernelPfaffian_correctedPairKernel_eq
-    (Matrix.J_transpose (Fin m) ℝ) (Matrix.J_apply_self _ _)
-    (fun x ↦ of fun i ↦
-      ![skewHermiteFunction c m i x, meanPrimitive (skewHermiteFunction c m i) x])
-    (fun x y ↦ (SignType.sign (x - y) : ℝ) / 2) e
   -- The skew-orthogonal functions are combinations of the first `2m` Hermite functions.
   have hsingle (j : Fin (2 * m)) (x : ℝ) : dilatedHermiteFunction c j x =
       ∑ i : Fin (2 * m), (Pi.single j 1 : Fin (2 * m) → ℝ) i * dilatedHermiteFunction c i x := by
@@ -283,19 +278,16 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
       simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_mul, Finset.sum_sub_distrib,
         Finset.mul_sum, mul_assoc]
     · exact ⟨Pi.single ⟨2 * k, by omega⟩ 1, fun x ↦ hsingle ⟨2 * k, by omega⟩ x⟩
-  choose V hV using hcomb
-  refine ⟨a * det (of fun i j ↦ V (e i) j) * (-1 / 2) ^ m, fun x ↦ ?_⟩
-  have hdet : det (of fun i j ↦ skewHermiteFunction c m (e i) (x j)) =
-      det (of fun i j ↦ V (e i) j) *
-        det (of fun i j : Fin (2 * m) ↦ dilatedHermiteFunction c i (x j)) := by
-    rw [← det_mul]
-    congr 1
-    ext i j
-    simp only [of_apply, Matrix.mul_apply, hV]
-  have ha' := ha x
-  simp only [of_apply, cons_val_zero] at ha'
-  rw [skewHermiteKernel_def, ha', hdet, pfaffian_of_sign_sub_swap_div_two,
-    Fintype.card_fin, Nat.mul_div_cancel_left _ two_pos]
+  obtain ⟨a, ha⟩ := exists_kernelPfaffian_correctedPairKernel_eq_of_eq_sum
+    (Matrix.J_transpose (Fin m) ℝ) (Matrix.J_apply_self _ _)
+    (G := fun x ↦ of fun i ↦
+      ![skewHermiteFunction c m i x, meanPrimitive (skewHermiteFunction c m i) x])
+    (fun x y ↦ (SignType.sign (x - y) : ℝ) / 2) e
+    (φ := fun j ↦ dilatedHermiteFunction c j)
+    (by simpa only [of_apply, cons_val_zero] using hcomb)
+  refine ⟨a * (-1 / 2) ^ m, fun x ↦ ?_⟩
+  rw [skewHermiteKernel_def, ha, pfaffian_of_sign_sub_swap_div_two, Fintype.card_fin,
+    Nat.mul_div_cancel_left _ two_pos]
   ring
 
 /-! ### The entries of the kernel -/

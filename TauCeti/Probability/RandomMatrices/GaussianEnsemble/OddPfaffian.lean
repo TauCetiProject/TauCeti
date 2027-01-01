@@ -68,9 +68,8 @@ theorem lintegral_particleCount_orderedEigenvalues_goeMeasure_odd {B : Set ℝ}
     (hB : MeasurableSet B) :
     ∫⁻ H, particleCount (orderedEigenvalues H) B ∂goeMeasure (2 * m + 1) =
       ∫⁻ y in B, ENNReal.ofReal (goeOddKernel m y y 0 1) := by
-  have hc : Measurable fun k : ℕ ↦ (k : ℝ≥0∞) := measurable_of_countable _
-  rw [← lintegral_particleCount_hermiteBetaEnsemble_one_odd m hB]
-  exact ((identDistrib_particleCount_orderedEigenvalues_goeMeasure hB).comp hc).lintegral_eq
+  rw [lintegral_particleCount_orderedEigenvalues_goeMeasure_eq_hermiteBetaEnsemble hB,
+    lintegral_particleCount_hermiteBetaEnsemble_one_odd m hB]
 
 /-- **Gap probabilities of the GOE in odd size.** For the GOE of size `2m + 1`, no eigenvalue lies
 in the measurable window `B` with probability the Fredholm Pfaffian of the odd GOE kernel on
@@ -79,9 +78,8 @@ theorem measureReal_goeMeasure_odd_particleCount_orderedEigenvalues_eq_zero {B :
     (hB : MeasurableSet B) :
     (goeMeasure (2 * m + 1)).real {H | particleCount (orderedEigenvalues H) B = 0} =
       fredholmPfaffian (goeOddKernel m) (volume.restrict B) := by
-  rw [← measureReal_hermiteBetaEnsemble_one_odd_particleCount_eq_zero m hB]
-  exact congrArg ENNReal.toReal <| (identDistrib_particleCount_orderedEigenvalues_goeMeasure
-    hB).measure_mem_eq (measurableSet_singleton 0)
+  rw [measureReal_goeMeasure_particleCount_orderedEigenvalues_eq_hermiteBetaEnsemble hB,
+    measureReal_hermiteBetaEnsemble_one_odd_particleCount_eq_zero m hB]
 
 /-- **The distribution function of the largest GOE eigenvalue in odd size.** For the GOE of size
 `2m + 1`, all eigenvalues are at most `t` with probability the Fredholm Pfaffian of the odd GOE

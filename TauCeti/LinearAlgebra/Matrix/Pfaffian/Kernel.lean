@@ -52,6 +52,8 @@ the product of the determinant of the first columns and the Pfaffian of `[s (x�
 * `TauCeti.kernelPfaffian_correctedPairKernel_eq_zero_of_card_lt`,
   `TauCeti.exists_kernelPfaffian_correctedPairKernel_eq`: the Pfaffians of the kernels
   `(G x)ᵀ * C * G y - !![0, 0; 0, s x y]`.
+* `TauCeti.exists_kernelPfaffian_correctedPairKernel_eq_of_eq_sum`: the same Pfaffians in terms of
+  functions `φⱼ` of which the first columns of `G` are linear combinations.
 
 ## References
 
@@ -359,6 +361,24 @@ theorem exists_kernelPfaffian_correctedPairKernel_eq (hC : Cᵀ = -C) (hC₀ : �
       simp [h0]
   rw [hK, hc _ _ (transpose_ofStrictUpper _) (ofStrictUpper_apply_diag _)]
   exact congrArg _ (pfaffian_congr hS)
+
+/-- **Change of basis in the Pfaffian of a corrected pair kernel.** If the first columns of `G` are
+linear combinations of as many functions `φⱼ` as there are points, the Pfaffian of the corrected
+pair kernel at the points is, up to a constant factor, the product of `det [φᵢ(xⱼ)]` and the
+Pfaffian of `[s (xᵢ, xⱼ)]`. -/
+theorem exists_kernelPfaffian_correctedPairKernel_eq_of_eq_sum (hC : Cᵀ = -C)
+    (hC₀ : ∀ i, C i i = 0) {G : E → Matrix ι (Fin 2) R} (s : E → E → R) (e : κ ≃ ι)
+    {φ : κ → E → R} (hφ : ∀ i, ∃ v : κ → R, ∀ x, G x i 0 = ∑ j, v j * φ j x) :
+    ∃ c : R, ∀ x : κ → E, kernelPfaffian (correctedPairKernel C G s) x =
+      c * det (of fun a b ↦ φ a (x b)) * pfaffian (of fun a b ↦ s (x a) (x b)) := by
+  obtain ⟨c, hc⟩ := exists_kernelPfaffian_correctedPairKernel_eq hC hC₀ G s e
+  choose V hV using hφ
+  refine ⟨c * det (of fun a b ↦ V (e a) b), fun x ↦ ?_⟩
+  have h : (of fun a b ↦ G (x b) (e a) 0) =
+      (of fun a b ↦ V (e a) b) * of fun a b ↦ φ a (x b) := by
+    ext a b
+    simp only [of_apply, Matrix.mul_apply, hV]
+  rw [hc, h, det_mul, ← mul_assoc c]
 
 /-- Enlarging `C` and `G` by zero rows does not change the corrected pair kernel. -/
 private theorem correctedPairKernel_fromBlocks_zero {ν : Type*} [Fintype ν] (C : Matrix ι ι R)

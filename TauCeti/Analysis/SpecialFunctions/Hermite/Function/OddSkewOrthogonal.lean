@@ -484,31 +484,20 @@ theorem exists_kernelPfaffian_oddSkewHermiteKernel_eq (c : ℝ) (m : ℕ) :
         SignType.sign (vandermonde x).det := by
   rcases le_or_gt c 0 with hc | hc
   · exact ⟨0, fun x ↦ by rw [kernelPfaffian_oddSkewHermiteKernel_of_nonpos hc]; simp⟩
-  let e : Fin (2 * m + 1 + 1) ≃ Option (Fin m) ⊕ Option (Fin m) :=
-    (Fintype.equivFinOfCardEq (card_option_sum_option m)).symm
-  obtain ⟨a, ha⟩ := exists_kernelPfaffian_correctedPairKernel_eq
+  obtain ⟨a, ha⟩ := exists_kernelPfaffian_correctedPairKernel_eq_of_eq_sum
     (Matrix.J_transpose (Option (Fin m)) ℝ) (Matrix.J_apply_self _ _)
-    (fun x ↦ of fun i ↦ ![extendedFunction c m i x, extendedPrimitive c m i x]) extendedSign e
-  choose V hV using exists_extendedFunction_eq_sum c m
-  refine ⟨a * det (of fun i j ↦ V (e i) j) * -(-1 / 2) ^ (m + 1), fun x ↦ ?_⟩
-  set y : Fin (2 * m + 1 + 1) → ℝ ⊕ Unit := Fin.cons (.inr ()) fun i ↦ .inl (x i) with hy
-  have hdet : det (of fun i j ↦ extendedFunction c m (e i) (y j)) =
-      det (of fun i j ↦ V (e i) j) *
-        det (of fun i j : Fin (2 * m + 1) ↦ dilatedHermiteFunction c i (x j)) := by
-    -- At `∞` only the first of the functions does not vanish.
-    have h1 : det (of fun i j ↦ (Fin.cons (Sum.elim 0 1) fun j : Fin (2 * m + 1) ↦
-        Sum.elim (dilatedHermiteFunction c j) 0 : Fin (2 * m + 1 + 1) → ℝ ⊕ Unit → ℝ) i (y j)) =
-        det (of fun i j : Fin (2 * m + 1) ↦ dilatedHermiteFunction c i (x j)) := by
-      rw [det_succ_column_zero, Fin.sum_univ_succ]
-      simp [hy, submatrix]
-    rw [← h1, ← det_mul]
-    congr 1
-    ext i j
-    simp only [of_apply, Matrix.mul_apply, hV]
-  have ha' := ha y
-  simp only [of_apply, cons_val_zero] at ha'
-  rw [kernelPfaffian_oddSkewHermiteKernel hc, ← hy, extendedKernel, ha', hdet, hy,
-    pfaffian_extendedSign]
+    (G := fun x ↦ of fun i ↦ ![extendedFunction c m i x, extendedPrimitive c m i x]) extendedSign
+    (Fintype.equivFinOfCardEq (card_option_sum_option m)).symm
+    (by simpa only [of_apply, cons_val_zero] using exists_extendedFunction_eq_sum c m)
+  refine ⟨a * -(-1 / 2) ^ (m + 1), fun x ↦ ?_⟩
+  -- At `∞` only the first of the functions does not vanish.
+  have hdet : det (of fun i j ↦ (Fin.cons (Sum.elim 0 1) fun j : Fin (2 * m + 1) ↦
+      Sum.elim (dilatedHermiteFunction c j) 0 : Fin (2 * m + 1 + 1) → ℝ ⊕ Unit → ℝ) i
+        ((Fin.cons (.inr ()) fun i ↦ .inl (x i) : Fin (2 * m + 1 + 1) → ℝ ⊕ Unit) j)) =
+      det (of fun i j : Fin (2 * m + 1) ↦ dilatedHermiteFunction c i (x j)) := by
+    rw [det_succ_column_zero, Fin.sum_univ_succ]
+    simp [submatrix]
+  rw [kernelPfaffian_oddSkewHermiteKernel hc, extendedKernel, ha, hdet, pfaffian_extendedSign]
   ring
 
 /-! ### The entries of the kernel -/
