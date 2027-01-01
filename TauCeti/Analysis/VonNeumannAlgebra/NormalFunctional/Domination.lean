@@ -13,7 +13,8 @@ public import TauCeti.Analysis.VonNeumannAlgebra.NormalFunctional
 
 Below each nonzero positive operator there is a nonzero positive operator `b` such that
 a given normal functional is bounded above in real part on `[0, b]` by a multiple of a
-vector functional. This gives a local test for strong convergence.
+vector functional. This estimate is used to transfer strong convergence on bounded sets
+between representations.
 
 ## References
 
