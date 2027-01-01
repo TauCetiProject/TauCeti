@@ -30,6 +30,8 @@ The choice of divisor at each step is arbitrary: the results below hold for ever
 * `MonomialOrder.DivisionStep.withBotDegree_fst_lt`: each step strictly lowers the degree of the
   polynomial still to be divided.
 * `MonomialOrder.wellFounded_divisionStep`: hence there is no infinite chain of steps.
+* `MonomialOrder.divisionStep_sub_monomial_mul`: for a monic divisor, cancelling the coefficient at
+  an exponent above which `p` vanishes is a division step.
 * `MonomialOrder.exists_divisionStep_iff`: when the nonzero members of `G` have unit leading
   coefficients, a step applies to `(p, r)` exactly when `p ≠ 0`.
 * `MonomialOrder.isRemainder_of_reflTransGen_divisionStep`: a chain from `(f, 0)` to `(0, r)`
@@ -127,6 +129,22 @@ theorem withBotDegree_fst_lt (h : m.DivisionStep G y x) :
     simp [leadingTerm, leadingCoeff, coeff_monomial]
 
 end DivisionStep
+
+/-- **Reduction at a declared exponent.** Suppose every coefficient of `p` strictly above the
+exponent `α` vanishes and the coefficient `c` of `p` at `α` is nonzero, so that `α` is the leading
+exponent of `p`. If `h ∈ G` is monic with leading monomial dividing `x^α`, then subtracting
+`c x^(α - deg h) h` from `p` is a division step. -/
+theorem divisionStep_sub_monomial_mul {h : MvPolynomial σ R} {α : σ →₀ ℕ} (hhG : h ∈ G)
+    (hh : m.Monic h) (hle : m.degree h ≤ α) (hp : p.coeff α ≠ 0)
+    (habove : ∀ β, α ≺[m] β → p.coeff β = 0) :
+    m.DivisionStep G (p - monomial (α - m.degree h) (p.coeff α) * h, r) (p, r) := by
+  have hdeg : m.degree p = α := m.degree_eq_of_coeff_ne_zero hp habove
+  have hp0 : p ≠ 0 := by rintro rfl; simp at hp
+  have hu : hh.isUnit_leadingCoeff.unit = 1 := Units.val_eq_one.1 hh.leadingCoeff_eq_one
+  have hred : m.reduce hh.isUnit_leadingCoeff p =
+      p - monomial (α - m.degree h) (p.coeff α) * h := by
+    rw [MonomialOrder.reduce, hu, inv_one, Units.val_one, one_mul, leadingCoeff, hdeg]
+  exact hred ▸ .reduce hp0 hhG hh.isUnit_leadingCoeff (hdeg ▸ hle)
 
 variable (m G) in
 /-- **Termination of division.** There is no infinite chain of division steps, whatever the set of
