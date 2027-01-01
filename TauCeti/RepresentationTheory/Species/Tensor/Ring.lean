@@ -23,9 +23,10 @@ left module over the tensor ring has arrows acting from source to target.
 We use `TauCeti.RelativeTensorAlgebra` over the integers. This requires neither a
 common field nor a choice of ordering. For finitely many vertices the vertex
 idempotents form a complete orthogonal family. Ring maps are then determined by
-their values on each vertex and each arrow. For any vertex set, `TensorRing.lift`
-takes a ring map on the full coefficient product and a compatible additive map for
-each arrow.
+their values on each vertex and each arrow. For any vertex set, `TensorRing.induction_on`
+reduces elementwise proofs to the full coefficient product, the individual arrows,
+addition and multiplication. The map `TensorRing.lift` extends a ring map on that
+product and a compatible additive map for each arrow.
 
 ## Reference
 
@@ -140,6 +141,18 @@ theorem arrow_mul_base (s : ∀ i, S.D i) (i j : ι) (x : S.M i j) :
     op_smul_arrowComponent, unop_op, ι_of]
 
 @[simp]
+theorem base_mul_coefficient (s : ∀ i, S.D i) (i : ι) (d : S.D i) :
+    S.base s * S.coefficient i d = S.coefficient i (s i * d) := by
+  classical
+  rw [← base_single, ← map_mul, ← Pi.single_mul_right, base_single]
+
+@[simp]
+theorem coefficient_mul_base (s : ∀ i, S.D i) (i : ι) (d : S.D i) :
+    S.coefficient i d * S.base s = S.coefficient i (d * s i) := by
+  classical
+  rw [← base_single, ← map_mul, ← Pi.single_mul_left, base_single]
+
+@[simp]
 theorem coefficient_mul_coefficient_of_ne {i j : ι} (h : i ≠ j) (d : S.D i) (e : S.D j) :
     S.coefficient i d * S.coefficient j e = 0 := by
   classical
@@ -196,25 +209,51 @@ theorem sum_coefficient_one [Fintype ι] : ∑ i, S.coefficient i 1 = 1 :=
 
 namespace TensorRing
 
-variable {R : Type w} [Ring R]
+/-- To prove a property of all elements of the tensor ring, check it on the full
+coefficient product and each arrow and show it is preserved by addition and
+multiplication. No finiteness assumption on the vertex set is required. -/
+@[elab_as_elim]
+theorem induction_on {motive : S.TensorRing → Prop} (x : S.TensorRing)
+    (base : ∀ s, motive (S.base s)) (arrow : ∀ i j y, motive (S.arrow i j y))
+    (add : ∀ a b, motive a → motive b → motive (a + b))
+    (mul : ∀ a b, motive a → motive b → motive (a * b)) : motive x := by
+  classical
+  have h := RelativeTensorAlgebra.adjoin_range_base_union_range_ι ℤ (∀ i, S.D i) S.ArrowSum
+  refine Algebra.adjoin_induction (p := fun y _ ↦ motive y) ?_ ?_
+    (fun a b _ _ ↦ add a b) (fun a b _ _ ↦ mul a b) (h.ge (Algebra.mem_top (x := x)))
+  · rintro _ (⟨s, rfl⟩ | ⟨v, rfl⟩)
+    · rw [relativeBase_apply]
+      exact base s
+    induction v using DirectSum.induction_on with
+    | zero => simpa only [map_zero] using base 0
+    | of p y =>
+      obtain ⟨i, j⟩ := p
+      rw [ι_of]
+      exact arrow i j y
+    | add a b ha hb =>
+      rw [map_add]
+      exact add _ _ ha hb
+  · intro r
+    rw [← (RelativeTensorAlgebra.base ℤ (∀ i, S.D i) S.ArrowSum).commutes, relativeBase_apply]
+    exact base _
+
+variable {R : Type w}
+
+section
+
+variable [NonAssocSemiring R]
 
 /-- A map out of the tensor ring is determined by the vertex ring and the individual arrows. -/
 @[ext]
 theorem hom_ext {f g : S.TensorRing →+* R}
     (hb : ∀ s, f (S.base s) = g (S.base s))
     (ha : ∀ i j x, f (S.arrow i j x) = g (S.arrow i j x)) : f = g := by
-  classical
-  apply RingHom.toIntAlgHom_injective
-  apply RelativeTensorAlgebra.hom_ext
-  · refine AlgHom.ext fun s ↦ ?_
-    simp only [AlgHom.comp_apply, RingHom.toIntAlgHom_apply, relativeBase_apply]
-    exact hb s
-  · apply DirectSum.linearMap_ext
-    rintro ⟨i, j⟩
-    refine LinearMap.ext fun x ↦ ?_
-    simp only [LinearMap.comp_apply, DirectSum.lof_eq_of, AlgHom.toLinearMap_apply,
-      RingHom.toIntAlgHom_apply, ι_of]
-    exact ha i j x
+  refine RingHom.ext fun x ↦ ?_
+  induction x using induction_on S with
+  | base s => exact hb s
+  | arrow i j y => exact ha i j y
+  | add a b ha hb => rw [map_add, map_add, ha, hb]
+  | mul a b ha hb => rw [map_mul, map_mul, ha, hb]
 
 /-- For finite species one may instead compare the maps on each vertex separately. -/
 theorem hom_ext_of_finite [Finite ι] {f g : S.TensorRing →+* R}
@@ -224,6 +263,10 @@ theorem hom_ext_of_finite [Finite ι] {f g : S.TensorRing →+* R}
   refine hom_ext S (fun s ↦ ?_) ha
   rw [← sum_coefficient, map_sum, map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ hc i (s i)
+
+end
+
+variable [Ring R]
 
 variable (f : (∀ i, S.D i) →+* R) (g : ∀ i j, S.M i j →+ R)
   (hl : ∀ (s : ∀ i, S.D i) i j x, g i j (s j • x) = f s * g i j x)
