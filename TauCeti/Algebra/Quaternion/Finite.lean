@@ -15,6 +15,7 @@ identifies finite dimension after complex restriction with finite generation
 over the Hamilton quaternions. Thus `TauCeti.QuaternionicSpace.fgModuleEquivalence`
 restricts the correspondence on both objects and morphisms to finite dimensions.
 Its defining equality `fgModuleEquivalence_def` identifies the inherited unit and counit.
+For the extension in the other direction, `finite_toHamiltonModule_iff` gives the same criterion.
 
 ## References
 
@@ -37,6 +38,14 @@ preserves and reflects finite generation. -/
     TauCeti.Quaternion.finite_ofComplex M
 
 namespace TauCeti.QuaternionicSpace
+
+/-- The Hamilton module of a quaternionic space is finitely generated exactly when the
+underlying complex space is finite-dimensional. -/
+@[simp] theorem finite_toHamiltonModule_iff (X : QuaternionicSpace.{u}) :
+    Module.Finite ℍ X.toHamiltonModule ↔ Module.Finite ℂ X.space := by
+  rw [← ModuleCat.finite_restrictHamilton_iff, ← ModuleCat.restrictHamilton_obj,
+    ← ConjLinearSpace.isFG_iff, ← ConjLinearSpace.isFG_iff]
+  exact (ConjLinearSpace.isFG (-1)).prop_iff_of_iso X.restrictHamiltonIso
 
 /-- The finite quaternionic spaces pull back to the finite Hamilton modules. -/
 -- Keep this for explicit restriction. Simp already rewrites moduleEquivalence.functor.
