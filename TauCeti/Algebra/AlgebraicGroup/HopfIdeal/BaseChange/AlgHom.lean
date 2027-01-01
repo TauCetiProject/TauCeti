@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
 
 /-!
@@ -38,9 +39,13 @@ automorphism of `S` or of `S'`.
   `TauCeti.CommHopfAlgCat.comapOfSurjective_mapScalarsHopfIdeal` is the same statement with the
   tower comparison on the other side.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_mapScalarsHopfIdeal`: functoriality in `f`.
-* `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_bot`, `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_sup`
-  and `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_augmentation`: base change preserves the whole
+* `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_bot`,
+  `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_sup`,
+  `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_iSup` and
+  `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_augmentation`: base change preserves the whole
   group, intersections of closed subgroups and the trivial subgroup.
+* `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_comapOfSurjective`: base change commutes with pulling
+  back along the scalar extension of a surjective homomorphism `H → L`.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff`,
   `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_injective` and
   `TauCeti.CommHopfAlgCat.map_mem_mapScalarsHopfIdeal_iff`: for faithfully flat `f`, base change
@@ -222,6 +227,62 @@ theorem mapScalarsHopfIdeal_sup (f : S →ₐ[k] S') (I J : HopfIdeal S (S ⊗[k
       HopfIdeal.sup_toIdeal, HopfIdeal.sup_toIdeal, mapScalarsHopfIdeal_toIdeal,
       mapScalarsHopfIdeal_toIdeal, Ideal.map_sup]
 
+/-- Base change of Hopf ideals along an algebra homomorphism preserves suprema of families, which cut
+out intersections of closed subgroups. -/
+@[simp]
+theorem mapScalarsHopfIdeal_iSup {ι : Sort*} (f : S →ₐ[k] S')
+    (I : ι → HopfIdeal S (S ⊗[k] H)) :
+    mapScalarsHopfIdeal f (⨆ i, I i) = ⨆ i, mapScalarsHopfIdeal f (I i) :=
+  HopfIdeal.ext fun y ↦ by
+    rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, mapScalarsHopfIdeal_toIdeal,
+      HopfIdeal.iSup_toIdeal, HopfIdeal.iSup_toIdeal, Ideal.map_iSup,
+      iSup_congr fun i ↦ (mapScalarsHopfIdeal_toIdeal f (I i)).symm]
+
+/-- Base change along `f : S →ₐ[k] S'` commutes with pulling a Hopf ideal back along the scalar
+extension `id ⊗ φ` of a surjective homomorphism `φ : H → L`. Contravariantly, `φ` embeds `Spec L` as
+a closed subgroup of `Spec H`, and a closed subgroup of `(Spec L)_S` has the same base change whether
+it is viewed in the smaller or in the larger group.
+
+The scalar extension is written `Bialgebra.TensorProduct.map (.id S S) φ`, to which `simp` rewrites
+the underlying homomorphism of `baseChangeMap`. -/
+@[simp]
+theorem mapScalarsHopfIdeal_comapOfSurjective {L : _root_.CommHopfAlgCat.{v} k} (f : S →ₐ[k] S')
+    (J : HopfIdeal S (S ⊗[k] L)) (φ : H →ₐc[k] L) (hφ : Function.Surjective φ) :
+    mapScalarsHopfIdeal f (J.comapOfSurjective (_root_.Bialgebra.TensorProduct.map (.id S S) φ)
+        (Algebra.TensorProduct.map_surjective (.id k S) φ.toAlgHom
+          (fun a ↦ ⟨a, AlgHom.id_apply a⟩) hφ)) =
+      (mapScalarsHopfIdeal f J).comapOfSurjective
+        (_root_.Bialgebra.TensorProduct.map (.id S' S') φ)
+        (Algebra.TensorProduct.map_surjective (.id k S') φ.toAlgHom
+          (fun a ↦ ⟨a, AlgHom.id_apply a⟩) hφ) := by
+  let _ : Algebra S S' := f.toRingHom.toAlgebra
+  have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  let ψ : H ⟶ L := _root_.CommHopfAlgCat.ofHom φ
+  have h (y : S' ⊗[k] H) : (baseChangeMap (K := S') (baseChangeMap (K := S) ψ)).hom
+      ((TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S H S').symm y) =
+        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S L S').symm
+          ((baseChangeMap (K := S') ψ).hom y) := by
+    apply EquivLike.injective
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S L S')
+    have hn := DFunLike.congr_fun
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_naturality S S' φ)
+      ((TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S H S').symm y)
+    simpa only [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, BialgEquiv.apply_symm_apply,
+      hom_baseChangeMap, ψ, _root_.CommHopfAlgCat.hom_ofHom] using hn
+  have hJ := baseChangeHopfIdeal_comapOfSurjective (K := S') J (baseChangeMap (K := S) ψ)
+    (baseChangeMap_surjective ψ hφ)
+  have key : mapScalarsHopfIdeal f (J.comapOfSurjective (baseChangeMap (K := S) ψ).hom
+      (baseChangeMap_surjective ψ hφ)) =
+        (mapScalarsHopfIdeal f J).comapOfSurjective (baseChangeMap (K := S') ψ).hom
+          (baseChangeMap_surjective ψ hφ) := by
+    ext y
+    rw [mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl,
+      mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl, hJ]
+    simp only [HopfIdeal.mem_comapOfSurjective, BialgEquiv.coe_toBialgHom]
+    rw [h]
+  -- the underlying homomorphism of `baseChangeMap ψ` is `id ⊗ φ` by definition
+  exact key
+
 /-- Base change along an algebra homomorphism preserves the augmentation ideal, which cuts out the
 trivial subgroup. -/
 @[simp]
@@ -264,19 +325,6 @@ theorem map_mem_mapScalarsHopfIdeal_iff {f : S →ₐ[k] S'} (hf : f.toRingHom.F
     BialgEquiv.symm_apply_apply]
   exact one_tmul_mem_baseChangeHopfIdeal_iff (H := baseChange (K := S) H) I x
 
-/-- Let `S'` carry the `S`-algebra structure with structure map `f`. Under the inverse tower
-comparison, the base change to `S'` of the point of `G_S` given by `g ∈ G(S)` is the point of
-`G_{S'}` given by `f(g)`. -/
-private theorem mapDomain_baseChangeTowerBialgEquiv_symm_pointsBaseChange [Algebra S S']
-    [IsScalarTower k S S'] (f : S →ₐ[k] S') (hf : ∀ s : S, algebraMap S S' s = f s)
-    (g : WithConv (H →ₐ[k] S)) :
-    BialgHom.mapDomain
-        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S H S').symm.toBialgHom
-        (AlgHom.pointsBaseChange S' (AlgHom.baseChangePointsMulEquiv g)) =
-      AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue f g) := by
-  ext h
-  simp [hf]
-
 /-- **Base change commutes with conjugation.** The base change along `f : S →ₐ[k] S'` of the
 conjugate of a closed subgroup of `G_S` by `g ∈ G(S)` is the conjugate of its base change by
 `f(g) ∈ G(S')`. -/
@@ -288,9 +336,10 @@ theorem mapScalarsHopfIdeal_conjugate (f : S →ₐ[k] S') (I : HopfIdeal S (S �
         (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue f g)) := by
   let _ : Algebra S S' := f.toRingHom.toAlgebra
   have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have hf : IsScalarTower.toAlgHom k S S' = f := AlgHom.ext fun _ ↦ rfl
   rw [mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl,
-    mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl, baseChangeHopfIdeal_conjugate,
-    ← mapDomain_baseChangeTowerBialgEquiv_symm_pointsBaseChange f fun _ ↦ rfl,
+    mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl, baseChangeHopfIdeal_conjugate, ← hf,
+    ← BialgHom.mapDomain_baseChangeTowerBialgEquiv_symm_pointsBaseChange,
     BialgHom.mapDomain_apply, HopfIdeal.conjugate_comapOfSurjective]
 
 end TauCeti.CommHopfAlgCat

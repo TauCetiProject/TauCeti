@@ -50,13 +50,13 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k}
 theorem mem_mapScalarsHopfIdeal_algEquiv_iff (e : K₁ ≃ₐ[k] K₂)
     (I : HopfIdeal K₁ (K₁ ⊗[k] H)) (y : K₂ ⊗[k] H) :
     y ∈ mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I ↔
-      TensorProduct.map e.symm.toLinearMap LinearMap.id y ∈ I := by
+      Algebra.TensorProduct.map (e.symm : K₂ →ₐ[k] K₁) (AlgHom.id k H) y ∈ I := by
   let t : K₁ ⊗[k] H ≃ₐ[k] K₂ ⊗[k] H := Algebra.TensorProduct.congr e AlgEquiv.refl
   have ht : (Algebra.TensorProduct.map (e : K₁ →ₐ[k] K₂) (AlgHom.id k H) :
       K₁ ⊗[k] H →+* K₂ ⊗[k] H) = t.toRingEquiv := RingHom.ext fun x ↦ by
     simp [t]
-  -- as functions, a tensor product of algebra maps is that of the linear maps by definition
-  have hy : t.toRingEquiv.symm y = TensorProduct.map e.symm.toLinearMap LinearMap.id y :=
+  have hy : t.toRingEquiv.symm y =
+      Algebra.TensorProduct.map (e.symm : K₂ →ₐ[k] K₁) (AlgHom.id k H) y :=
     Algebra.TensorProduct.congr_symm_apply e AlgEquiv.refl y
   rw [← HopfIdeal.mem_toIdeal, mapScalarsHopfIdeal_toIdeal, ht, ← hy, ← HopfIdeal.mem_toIdeal,
     Ideal.symm_apply_mem_of_equiv_iff]

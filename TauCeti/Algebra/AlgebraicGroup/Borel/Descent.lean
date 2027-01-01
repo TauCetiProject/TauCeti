@@ -58,7 +58,11 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Finit
 
 /-- **Borel subgroups are detected after any extension of fields.** A closed subgroup of `G_K` is a
 Borel subgroup exactly when its base change along a homomorphism `f : K → L` of extensions of `k`
-is a Borel subgroup of `G_L`. -/
+is a Borel subgroup of `G_L`.
+
+As a `simp` lemma this is tried before the subterms are simplified, because `isBorel_iff` unfolds
+`IsBorel` afterwards. -/
+@[simp↓]
 theorem isBorel_mapScalarsHopfIdeal_iff {K L : Type u} [Field K] [Field L] [Algebra k K]
     [Algebra k L] (f : K →ₐ[k] L) {B : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)} :
     IsBorel L (CommHopfAlgCat.baseChange (K := L) H) (CommHopfAlgCat.mapScalarsHopfIdeal f B) ↔
