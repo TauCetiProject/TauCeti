@@ -23,6 +23,8 @@ the companion of the other rows, whose size does not depend on the number of row
 ## Main definitions and results
 
 * `Matrix.sampleCovarianceCompanion`: the companion `C = Xᴴ X / N` of the sample covariance `S`.
+* `Matrix.sampleCovarianceCompanion_eq_smul_sampleCovariance_conjTranspose`: the companion is the
+  sample covariance of `Xᴴ`, rescaled by the number of rows over the number of columns of `X`.
 * `Matrix.sampleCovarianceCompanion_map`, `Matrix.sampleCovarianceCompanion_smul`,
   `Matrix.sampleCovarianceCompanion_real_smul`: the companion under real star-algebra homomorphisms
   and under scaling of the data.
@@ -55,6 +57,18 @@ theorem sampleCovarianceCompanion_apply (X : Matrix m n 𝕜) (j k : n) :
     sampleCovarianceCompanion X j k = (1 / (Fintype.card n : ℝ)) • ∑ i, star (X i j) * X i k := by
   simp only [sampleCovarianceCompanion_def, Matrix.smul_apply, Matrix.mul_apply,
     conjTranspose_apply]
+
+/-- The companion `Xᴴ X / N` of the sample covariance of `X` is the sample covariance `Xᴴ X / M` of
+`Xᴴ` times `M / N`, where `M` and `N` are the numbers of rows and columns of `X`. If one of them is
+zero, then both sides vanish. -/
+theorem sampleCovarianceCompanion_eq_smul_sampleCovariance_conjTranspose (X : Matrix m n 𝕜) :
+    sampleCovarianceCompanion X =
+      ((Fintype.card m : ℝ) / Fintype.card n) • sampleCovariance Xᴴ := by
+  rw [sampleCovarianceCompanion_def, sampleCovariance_def, conjTranspose_conjTranspose, smul_smul]
+  cases isEmpty_or_nonempty m
+  · rw [Subsingleton.elim X 0, Matrix.mul_zero, smul_zero, smul_zero]
+  · congr 1
+    field_simp
 
 /-- A real star-algebra homomorphism commutes with the companion of a sample covariance. -/
 @[simp]

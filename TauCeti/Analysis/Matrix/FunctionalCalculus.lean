@@ -206,6 +206,7 @@ theorem IsHermitian.cfc_mul_eq_mul_cfc {m : Type*} [Fintype m] [DecidableEq m]
 
 /-- **The functional calculus commutes with the entrywise action of a real star-algebra
 homomorphism** `φ : 𝕜 →⋆ₐ[ℝ] 𝕜'`, for instance the embedding of `ℝ` into `ℂ`. -/
+@[simp]
 theorem cfc_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (φ : 𝕜 →⋆ₐ[ℝ] 𝕜') (f : ℝ → ℝ)
     (A : Matrix n n 𝕜) : cfc f (A.map φ) = (cfc f A).map φ := by
   by_cases hA : A.IsHermitian

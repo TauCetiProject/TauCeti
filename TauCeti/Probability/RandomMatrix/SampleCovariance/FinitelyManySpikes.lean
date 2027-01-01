@@ -161,7 +161,7 @@ private lemma companion_spikedCorner (hτ : ∀ i, r ≤ i → τ i = 1) (a : �
   let e : Fin r ⊕ Fin s ≃ Fin p := finSumFinEquiv.trans (finCongr (by omega))
   have hl (i : Fin r) : (e (.inl i) : ℕ) = i := by simp [e]
   have hr (i : Fin s) : (e (.inr i) : ℕ) = i + r := by simp [e, Nat.add_comm]
-  have h := conjTranspose_mul_self_diagonal_sqrt_mul
+  have h := sampleCovarianceCompanion_diagonal_sqrt_mul
     (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)) (τ := fun i : Fin p ↦ τ i) e
     fun k ↦ hτ _ (by rw [hr]; exact Nat.le_add_left r k)
   have hXl : (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)).submatrix (e ∘ Sum.inl) id =
@@ -169,8 +169,7 @@ private lemma companion_spikedCorner (hτ : ∀ i, r ≤ i → τ i = 1) (a : �
   have hXr : (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)).submatrix (e ∘ Sum.inr) id =
       bulkCorner a r s n := by ext; simp [hr]
   simp only [hXl, hXr, hl] at h
-  rw [sampleCovarianceCompanion_def, spikedCorner, h, smul_add, spikedCompanion,
-    sampleCovarianceCompanion_def, spikeRows_mul_mul_conjTranspose]
+  rw [spikedCorner, h, spikedCompanion, spikeRows_mul_mul_conjTranspose]
   simp only [RCLike.ofReal_eq_complex_ofReal]
 
 /-- The entries of a spectral projector of the spiked sample covariance at the first coordinates in

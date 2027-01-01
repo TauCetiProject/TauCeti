@@ -17,6 +17,7 @@ import TauCeti.Analysis.Matrix.SampleCovariance.Measurable
 import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
 import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Matrix
 import TauCeti.Probability.Moments.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
@@ -255,12 +256,12 @@ private lemma indepFun_sampleCovarianceCompanion_sum_star_mul (hx : ∀ ij, HasL
       (fun ω (j : Fin n) ↦ ∑ i : Fin r, star (x (i, j) ω) * a i) P := by
   have hrow := iIndepFun.matrix_row (P := P) (X := fun ω ↦ Matrix.of fun i j ↦ x (i, j) ω)
   simp only [row_of, of_apply] at hrow
-  exact (((hrow hindep fun i j ↦ (hx _).aemeasurable).precomp
-    Subtype.val_injective).indepFun_rows_sum_star_mul
-      (fun i _ ↦ aemeasurable_pi_iff.2 fun j ↦ (hx (i, j)).aemeasurable) continuous_star.measurable
-      (f := (· + r)) (g := Fin.val) (s := Finset.univ) (fun k i _ ↦ by omega) a).comp
-        (ψ := fun (z : ℕ → ℂ) (j : Fin n) ↦ z j) (measurable_sampleCovarianceCompanion_corner s n)
-        (by fun_prop)
+  have h := ((hrow hindep fun i j ↦ (hx _).aemeasurable).indepFun_prefix_shift
+    (fun i ↦ aemeasurable_pi_iff.2 fun j ↦ (hx (i, j)).aemeasurable) r).symm
+  simpa only [Function.comp_def, add_comm r] using
+    h.comp (φ := fun z ↦ sampleCovarianceCompanion (Matrix.of fun (i : Fin s) (j : Fin n) ↦ z i j))
+      (ψ := fun z (j : Fin n) ↦ ∑ i : Fin r, star (z i j) * a i)
+      (measurable_sampleCovarianceCompanion.comp (by fun_prop)) (by fun_prop)
 
 /-- **The isotropic law for the companion in the directions of finitely many conjugated rows.** Let
 the entries of an array indexed by `ℕ × ℕ` be independent complex variables with a common law `ν` of
@@ -300,9 +301,9 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_sm
   have hcols := iIndepFun.matrix_col (P := P)
     (X := fun ω ↦ Matrix.of fun (i : Fin r) (j : ℕ) ↦ x (i, j) ω)
   simp only [col_apply', of_apply] at hcols
-  have hcomb := ((hcols (hindep.precomp hrows) fun i j ↦ (hx _).aemeasurable).comp
-    (fun _ z (i : (Finset.univ : Finset (Fin r))) ↦ z i) fun _ ↦ by fun_prop).iIndepFun_sum_star_mul
-      (X := fun ij : Fin r × ℕ ↦ x (ij.1, ij.2)) continuous_star.measurable
+  have hcomb (a : Fin r → ℂ) : iIndepFun (fun k ω ↦ ∑ i : Fin r, star (x (i, k) ω) * a i) P :=
+    (hcols (hindep.precomp hrows) fun i j ↦ (hx _).aemeasurable).comp
+      (fun _ z ↦ ∑ i, star (z i) * a i) fun _ ↦ by fun_prop
   let a (i j : Fin r) (c : ℂ) : Fin r → ℂ := Pi.single i 1 + c • Pi.single j 1
   have hdir := ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
     (ae_ball_iff (Set.toFinite ({1, Complex.I} : Set ℂ)).countable).2 fun c _ ↦

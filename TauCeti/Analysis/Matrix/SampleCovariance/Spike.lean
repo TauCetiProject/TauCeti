@@ -36,7 +36,7 @@ sample covariance of `T^{1/2} X`. Since `√τ = 0` for `τ ≤ 0`, a negative e
   the diagonal matrix `T^{1/2}` with `X`, and its sample covariance is `T^{1/2} (X Xᴴ / n) T^{1/2}`.
 * `Matrix.mul_re_star_dotProduct_sampleCovariance_spikedData_mulVec_le`: the largest eigenvalue for
   one spike bounds the quadratic form for another.
-* `Matrix.conjTranspose_mul_self_diagonal_sqrt_mul`: the companion of `T^{1/2} X`, decomposed.
+* `Matrix.sampleCovarianceCompanion_diagonal_sqrt_mul`: the companion of `T^{1/2} X`, decomposed.
 * `Matrix.cfc_mul_id_sampleCovariance_diagonal_sqrt_mul_apply`: the entries of the functions
   `x ↦ g x * x` of the sample covariance of `T^{1/2} X`.
 
@@ -168,21 +168,25 @@ end SpikedData
 /-! ### Companions and spectral projectors -/
 
 /-- **The companion of a data matrix with several spiked rows.** Let the rows of `X` be split into
-those indexed by `r` and those indexed by `s`, and let `τ = 1` on the latter. Then the unnormalized
-companion of `T^{1/2} X`, `T = diagonal τ`, is that of the rows in `s` plus `X_rᴴ T_r⁺ X_r`, where
-`X_r` consists of the rows in `r` and `T_r⁺` is diagonal with entries `max τ 0`. -/
-theorem conjTranspose_mul_self_diagonal_sqrt_mul [Fintype p] [DecidableEq p] {r s : Type*}
-    [Fintype r] [DecidableEq r] [Fintype s] (X : Matrix p n 𝕜) {τ : p → ℝ} (e : r ⊕ s ≃ p)
-    (hτ : ∀ k, τ (e (.inr k)) = 1) :
-    (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X)ᴴ * (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X) =
-      (X.submatrix (e ∘ Sum.inr) id)ᴴ * X.submatrix (e ∘ Sum.inr) id +
-        (X.submatrix (e ∘ Sum.inl) id)ᴴ * diagonal (fun i ↦ ((max (τ (e (.inl i))) 0 : ℝ) : 𝕜)) *
-          X.submatrix (e ∘ Sum.inl) id := by
+those indexed by `r` and those indexed by `s`, and let `τ = 1` on the latter. Then the companion of
+`T^{1/2} X`, `T = diagonal τ`, is that of the rows in `s` plus `X_rᴴ T_r⁺ X_r / N`, where `X_r`
+consists of the rows in `r`, `T_r⁺` is diagonal with entries `max τ 0`, and `N` is the number of
+columns. -/
+theorem sampleCovarianceCompanion_diagonal_sqrt_mul [Fintype p] [DecidableEq p] [Fintype n]
+    {r s : Type*} [Fintype r] [DecidableEq r] [Fintype s] (X : Matrix p n 𝕜) {τ : p → ℝ}
+    (e : r ⊕ s ≃ p) (hτ : ∀ k, τ (e (.inr k)) = 1) :
+    sampleCovarianceCompanion (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X) =
+      sampleCovarianceCompanion (X.submatrix (e ∘ Sum.inr) id) +
+        (1 / (Fintype.card n : ℝ)) • ((X.submatrix (e ∘ Sum.inl) id)ᴴ *
+          diagonal (fun i ↦ ((max (τ (e (.inl i))) 0 : ℝ) : 𝕜)) *
+            X.submatrix (e ∘ Sum.inl) id) := by
   have hentry (i : p) (a b : n) : star (((√(τ i) : ℝ) : 𝕜) * X i a) * (((√(τ i) : ℝ) : 𝕜) * X i b) =
       star (X i a) * ((max (τ i) 0 : ℝ) : 𝕜) * X i b := by
     rw [← Real.sq_sqrt', star_mul', RCLike.star_def, RCLike.conj_ofReal]
     push_cast
     ring
+  rw [sampleCovarianceCompanion_def, sampleCovarianceCompanion_def, ← smul_add]
+  congr 1
   ext a b
   rw [Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply, Matrix.mul_apply]
   simp only [conjTranspose_apply, diagonal_mul, mul_diagonal, submatrix_apply, Function.comp_apply,
