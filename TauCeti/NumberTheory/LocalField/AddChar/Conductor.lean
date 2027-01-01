@@ -214,10 +214,10 @@ theorem exists_mulShift_integer_eq_one_and_inv_uniformizer_mul_ne_one
     ((ψ.mulShift_unit_eq_one_iff b.isUnit).not.2 h1)).1 hb
   refine ⟨b, fun x ↦ h _ ?_, ?_⟩
   · rw [neg_zero, zpow_zero, Algebra.algebraMap_ofSubring]
-    exact x.property
+    exact (Valuation.mem_integer_iff _ _).1 x.property
   have hπy := (valuation_mul_le_uniformizer_zpow_iff π y _).2 hy
   rw [(isUniformizer_def π).1 hπ, toAdd_ofAdd, neg_zero, zero_sub, neg_add_cancel, zpow_zero] at hπy
-  refine ⟨⟨π * y, hπy⟩, ?_⟩
+  refine ⟨⟨π * y, (Valuation.mem_integer_iff _ _).2 hπy⟩, ?_⟩
   rwa [Algebra.algebraMap_ofSubring, Subring.subtype_apply, inv_mul_cancel_left₀ π.ne_zero]
 
 /-- **Duality of fractional ideals.** For a nontrivial additive character `ψ` of `K` which is

@@ -151,7 +151,8 @@ private theorem isSmooth_columnRep (ρ : Representation ℂ (GL (Fin (n + 2)) F)
     {ψ : AddChar F Circle} (hψ : Continuous ψ) (A : GL (Fin (n + 1)) F) :
     (columnRep ρ ψ A).IsSmooth := by
   have h1 : Representation.IsSmooth (ρ.comp (columnHom A)) := IsSmooth.comp
-    (Continuous.leftCornerGL (f := fun _ ↦ 1) continuous_const (continuous_toAdd.const_smul A))
+    ((Continuous.leftCornerGL (f := fun _ ↦ 1) continuous_const
+      (continuous_toAdd.const_smul A)).congr fun x ↦ (columnHom_apply A x).symm)
   refine IsSmoothCharacter.isSmooth_charTwist ?_ _
   rw [isSmoothCharacter_iff]
   refine Subgroup.isOpen_of_mem_nhds _ (g := 1) ?_
@@ -182,6 +183,9 @@ private theorem exists_average (μ : Measure (Fin (n + 1) → F)) [μ.IsAddHaarM
   have := isSmooth_columnRep ρ hψ A
   let K : Subgroup (Multiplicative (Fin (n + 1) → F)) :=
     AddSubgroup.toSubgroup (valuationBox F (Fin (n + 1)) r)
+  have hKmem (x : Multiplicative (Fin (n + 1) → F)) :
+      x ∈ K ↔ x.toAdd ∈ valuationBox F (Fin (n + 1)) r := Multiplicative.mem_toSubgroup _ _
+  -- `K` is compact because its underlying set and topology are those of the box
   have : CompactSpace K := isCompact_iff_compactSpace.1
     (isCompact_valuationBox (K := F) (ι := Fin (n + 1)) r)
   -- `μ` is a measure on `Fⁿ⁺¹`, so instance search does not find its invariance for the type tag
@@ -190,12 +194,13 @@ private theorem exists_average (μ : Measure (Fin (n + 1) → F)) [μ.IsAddHaarM
   have hK : HasUnitProOrder ℂ K := hasUnitProOrder_of_algebra ℂ
   refine ⟨smoothAverage ((columnRep ρ ψ A).comp K.subtype) hK, fun x hx v ↦ ?_, fun φ v ↦ ?_,
     fun φ v hφ ↦ ?_, smoothAverage_smoothAverage _ hK, fun B hB v w ↦ ?_⟩
-  · exact apply_smoothAverage_apply ((columnRep ρ ψ A).comp K.subtype) hK ⟨.ofAdd x, hx⟩ v
+  · exact apply_smoothAverage_apply ((columnRep ρ ψ A).comp K.subtype) hK
+      ⟨.ofAdd x, (hKmem _).2 hx⟩ v
   · -- the integral over `Fⁿ⁺¹` is read on its type tag `Multiplicative (Fⁿ⁺¹)`
     rw [← Complex.real_smul]
     exact (columnRep ρ ψ A).setIntegral_apply_apply_eq_measureReal_smul_smoothAverage
       (G := Multiplicative (Fin (n + 1) → F)) μ K hK φ v
-  · exact map_smoothAverage_of_forall_apply_eq _ hK φ fun k ↦ hφ k.val.toAdd k.property
+  · exact map_smoothAverage_of_forall_apply_eq _ hK φ fun k ↦ hφ k.val.toAdd ((hKmem _).1 k.property)
   · exact isSelfAdjoint_smoothAverage ((columnRep ρ ψ A).comp K.subtype) hK B
       (fun k ↦ hB k.val.toAdd) w v
 
@@ -281,6 +286,12 @@ private theorem setIntegral_apply_columnRep_eq (hB : IsCornerScaled ρ B s) (hψ
       ∫ x in ((A • ·) ⁻¹' (valuationBox F (Fin (n + 1)) R : Set (Fin (n + 1) → F))) ∩
         valuationBox F (Fin (n + 1)) (-ψ.conductorExponent - r),
           B v (columnRep ρ ψ 1 (.ofAdd x) w) ∂μ := by
+  let L : AddSubgroup (Fin (n + 1) → F) :=
+    (valuationBox F (Fin (n + 1)) R).comap (DistribSMul.toAddMonoidHom (Fin (n + 1) → F) A)
+  have hLcoe : (L : Set (Fin (n + 1) → F)) =
+      (A • ·) ⁻¹' (valuationBox F (Fin (n + 1)) R : Set (Fin (n + 1) → F)) := by
+    ext x
+    simp [L]
   have hL : IsCompact ((A • ·) ⁻¹' (valuationBox F (Fin (n + 1)) R : Set (Fin (n + 1) → F))) :=
     (Homeomorph.smul A).isClosedEmbedding.isCompact_preimage (isCompact_valuationBox R)
   have hc : Continuous fun x ↦ B v (ρ (leftCornerGL 1 x) w) :=
@@ -288,16 +299,15 @@ private theorem setIntegral_apply_columnRep_eq (hB : IsCornerScaled ρ B s) (hψ
       (Continuous.leftCornerGL (f := fun _ ↦ 1) continuous_const continuous_id)
   have key := setIntegral_addChar_mul_eq_setIntegral_inter μ (ψ := ψ⁻¹)
     (AddChar.continuous_inv hψ) (by simpa)
-    (Fin.last n) r (L := (valuationBox F (Fin (n + 1)) R).comap
-      (DistribSMul.toAddMonoidHom (Fin (n + 1) → F) A))
-    hL.measurableSet (hc.continuousOn.integrableOn_compact hL) ?_
+    (Fin.last n) r (L := L) (hLcoe ▸ hL.measurableSet)
+    (hLcoe ▸ hc.continuousOn.integrableOn_compact hL) ?_
   · simp only [columnRep_apply, map_smul, smul_eq_mul, one_smul]
-    rwa [AddChar.conductorExponent_inv] at key
+    rwa [AddChar.conductorExponent_inv, hLcoe] at key
   · intro c hc
     obtain ⟨g, hg, hgx, hgA, hgv, hgw⟩ := h c hc
     refine ⟨g, absDet_eq_one_of_mem_integralGL hg, hgx, fun x ↦ ?_, fun x _ ↦ ?_⟩
     · have : A • g • x = (A * g * A⁻¹) • A • x := by simp [mul_smul]
-      simp only [AddSubgroup.mem_comap, DistribSMul.toAddMonoidHom_apply, this]
+      simp only [L, AddSubgroup.mem_comap, DistribSMul.toAddMonoidHom_apply, this]
       exact smul_mem_valuationBox_iff hgA
     · simpa [hgv, hgw, absDet_eq_one_of_mem_integralGL hg] using
         hB.apply_leftCornerGL_one_smul g x v w

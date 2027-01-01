@@ -38,8 +38,8 @@ The coordinate boxes `TauCeti.valuationBox K ι m = (P ^ m)^ι` have the volume 
 to the number of coordinates (`AddChar.pi_selfDualMeasure_valuationBox`). For a bilinear form `B`
 on `K^ι`, the annihilator of `(P ^ m)^ι` for the pairing `ψ (B (u, w))` is the preimage of
 `(P ^ (-ν - m))^ι` under the Gram matrix of `B` (`AddChar.coe_characterAnnihilator_valuationBox`).
-For any translation-invariant measure on `K^ι`, the integral of `y ↦ ψ (y ⬝ x)` over `(P ^ m)^ι` is the volume of
-the box if `x` lies in `(P ^ (-ν - m))^ι`, and zero otherwise
+For any translation-invariant measure on `K^ι`, the integral of `y ↦ ψ (y ⬝ x)` over `(P ^ m)^ι` is
+the volume of the box if `x` lies in `(P ^ (-ν - m))^ι`, and zero otherwise
 (`AddChar.setIntegral_valuationBox_dotProduct`).
 -/
 
@@ -226,8 +226,8 @@ theorem setIntegral_valuationBox_dotProduct {ι : Type*} [Fintype ι] (μ : Meas
   have h := congrFun (VectorFourier.fourierIntegral_indicator_addSubgroup ψ⁻¹ μ
     (dotProductBilin K K) hm (1 : ℂ)) x
   rw [coe_characterAnnihilator_valuationBox (continuous_inv hψ) (inv_ne_one.2 h1), hB,
-    Matrix.toLin'_apply', Matrix.mulVecLin_one, LinearMap.id_coe, preimage_id, conductorExponent_inv,
-    VectorFourier.fourierIntegral_inv_dotProductBilin] at h
+    Matrix.toLin'_apply', Matrix.mulVecLin_one, LinearMap.id_coe, preimage_id,
+    conductorExponent_inv, VectorFourier.fourierIntegral_inv_dotProductBilin] at h
   rw [← integral_indicator hm]
   convert h using 2 with y
   · ext y

@@ -62,8 +62,8 @@ is trivial on `Rˣ`, and the parameter is `χ(ϖ)`.
 * `Representation.HasSatakeParameter.doubleCosetOperator_minusculeDiag_apply`: the action of the
   Hecke operators on the fixed vectors, for a diagonal parameter.
 * `Representation.exists_hasSatakeParameter_iff`: existence.
-* `Representation.HasSatakeParameter.exists_diagonal`: every parameter is conjugate to a diagonal
-  one.
+* `Representation.HasSatakeParameter.exists_diagonal`: if `ρ` has a parameter, it also has a
+  diagonal one with the same characteristic polynomial.
 * `Representation.HasSatakeParameter.isConj`, `Representation.HasSatakeParameter.congr_isConj`:
   the parameters of `ρ` form one conjugacy class.
 * `Representation.HasSatakeParameter.congr_charpoly`: among semisimple matrices they are determined
@@ -267,8 +267,9 @@ theorem HasSatakeParameter.exists_mem_weightSpace_ne_zero (h : ρ.HasSatakeParam
   obtain ⟨θ, hθ, -⟩ := h.exists_hasSphericalCharacter
   exact Submodule.exists_mem_ne_zero_of_ne_bot (Submodule.nontrivial_iff_ne_bot.1 hθ.nontrivial)
 
-/-- **Every Satake parameter is conjugate to a diagonal one**, whose entries are the roots of the
-characteristic polynomial. -/
+/-- **Diagonal Satake parameters.** A representation with a Satake parameter `t` also has a diagonal
+one, whose entries are the roots of the characteristic polynomial of `t`. The two are conjugate by
+`HasSatakeParameter.isConj`. -/
 theorem HasSatakeParameter.exists_diagonal (h : ρ.HasSatakeParameter R t) :
     ∃ z : Fin n → ℂˣ, ρ.HasSatakeParameter R (GeneralLinearGroup.diagonal z) ∧
       t.val.charpoly = ∏ i, (X - C (z i : ℂ)) := by
