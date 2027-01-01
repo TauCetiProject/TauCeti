@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.CovarianceBilin
 public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
+import Mathlib.Probability.IdentDistrib
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Function.RankOne
 import TauCeti.Probability.Moments.Covariance.Operator
@@ -92,6 +93,12 @@ without any moment assumption. -/
 theorem isPositive_centeredCovariance (X : Ω → H) : (centeredCovariance μ X).IsPositive :=
   isPositive_covarianceOperator
 
+/-- The centered covariance operator of a random element `X` is that of its law. -/
+theorem _root_.MeasureTheory.Measure.centeredCovariance_id_map {X : Ω → H} (hX : AEMeasurable X μ) :
+    centeredCovariance (μ.map X) id = centeredCovariance μ X := by
+  have h : IdentDistrib id X (μ.map X) μ := ⟨aemeasurable_id, hX, Measure.map_id⟩
+  rw [centeredCovariance_def, centeredCovariance_def, h.integral_eq, (h.sub_const _).map_eq]
+
 variable [TopologicalSpace.SeparableSpace H]
 
 /-- The centered covariance operator vanishes for an almost everywhere measurable random
@@ -105,13 +112,6 @@ theorem centeredCovariance_of_not_memLp {X : Ω → H}
   rw [integral_map hm (f := fun y ↦ y) aestronglyMeasurable_id]
   exact (memLp_map_measure_iff (by fun_prop) hm).2
     ((memLp_map_measure_iff aestronglyMeasurable_id (hm.sub_const _)).1 h)
-
-/-- The centered covariance operator of a random element `X` is that of its law. -/
-theorem _root_.MeasureTheory.Measure.centeredCovariance_id_map {X : Ω → H} (hX : AEMeasurable X μ) :
-    centeredCovariance (μ.map X) id = centeredCovariance μ X := by
-  rw [centeredCovariance_def, centeredCovariance_def, integral_map hX aestronglyMeasurable_id,
-    AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
-  rfl
 
 omit [TopologicalSpace.SeparableSpace H] in
 /-- The diagonal of the centered covariance operator sums to `E ‖X - m‖²` in every Hilbert

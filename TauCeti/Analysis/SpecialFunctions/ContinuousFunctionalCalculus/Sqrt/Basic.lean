@@ -34,7 +34,8 @@ The square root is positively homogeneous, `√(c • a) = √c • √a` for re
 (`CFC.sqrt_smul`); here nonnegative elements are closed under nonnegative real scalars because
 `c • a` is computed by the functional calculus of `a` (`CFC.smul_nonneg`), with no `StarModule`
 hypothesis. The real square root of the functional calculus scales in the same way,
-`cfc Real.sqrt (c • a) = √c • cfc Real.sqrt a`, for every element `a` (`cfc_sqrt_smul`).
+`cfc Real.sqrt (c • a) = √c • cfc Real.sqrt a`, for every element `a`
+(`TauCeti.cfc_sqrt_smul`).
 
 In a non-unital algebra with a continuous functional calculus, the square root is self-adjoint
 (`CFC.star_sqrt`) and is preserved, on nonnegative elements, by homomorphisms of star rings
@@ -57,7 +58,7 @@ bounds on `CFC.conjSqrt c⁻¹ʳ a` are equivalent to `a ≤ r • c` and `r •
   `T ≥ 0` satisfies `T² = R (c - R)`, then `T = cfc (fun x ↦ √(x * (c - x))) R`.
 * `CFC.smul_nonneg`: `0 ≤ c • a` for real `c ≥ 0` and `0 ≤ a`.
 * `CFC.sqrt_smul`: `√(c • a) = √c • √a` for real `c ≥ 0`.
-* `cfc_sqrt_smul`: `cfc Real.sqrt (c • a) = √c • cfc Real.sqrt a` for real `c ≥ 0`.
+* `TauCeti.cfc_sqrt_smul`: `cfc Real.sqrt (c • a) = √c • cfc Real.sqrt a` for real `c ≥ 0`.
 * `CFC.star_sqrt`: the square root is self-adjoint.
 * `CFC.map_sqrt`: homomorphisms of star rings preserve square roots of nonnegative elements.
 * `CFC.unop_sqrt`, `CFC.op_sqrt`: the square root may be computed in `A` or in `Aᵐᵒᵖ`.
@@ -336,6 +337,8 @@ end ConjSqrt
 
 end CFC
 
+namespace TauCeti
+
 /-- The real square root of the functional calculus scales with the square root of the factor:
 `cfc Real.sqrt (c • a) = √c • cfc Real.sqrt a` for real `c ≥ 0`. Unlike `CFC.sqrt_smul`, this
 needs no nonnegativity of `a`: for `c > 0`, the element `c • a` is self-adjoint exactly when `a`
@@ -352,3 +355,5 @@ theorem cfc_sqrt_smul {A : Type*} [Ring A] [StarRing A] [TopologicalSpace A] [Al
       simpa [cfc_const_mul_id c⁻¹ (c • a) h, smul_smul, hc.ne'] using
         cfc_predicate (fun x ↦ c⁻¹ * x) (c • a)
     rw [cfc_apply_of_not_predicate a ha, cfc_apply_of_not_predicate _ hca, smul_zero]
+
+end TauCeti

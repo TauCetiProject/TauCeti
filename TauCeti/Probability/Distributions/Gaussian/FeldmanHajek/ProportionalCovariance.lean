@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Projection
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Gaussian measures with proportional covariances: shifts and dilations
@@ -143,15 +144,10 @@ exactly when `c = ±1`. Otherwise the two are mutually singular, `mutuallySingul
 theorem equivalent_map_smul_iff (μ : Measure H) [IsGaussian μ] (hμ : ∫ x, x ∂μ = 0)
     (hdim : ¬ FiniteDimensional ℝ (centeredCovariance μ id).sqrtRange) (c : ℝ) :
     (μ.map (c • ·) ≪ μ ∧ μ ≪ μ.map (c • ·)) ↔ c = 1 ∨ c = -1 := by
-  rw [← sq_eq_one_iff]
-  refine ⟨fun h ↦ μ.sq_eq_one_of_equivalent_map_smul hdim h.symm, fun hc ↦ ?_⟩
-  have : IsGaussian (μ.map (c • ·)) := TauCeti.Probability.isGaussian_map_smul c
-  have hcov : centeredCovariance (μ.map (c • ·)) id = (1 : ℝ) • centeredCovariance μ id := by
-    rw [← hc, μ.centeredCovariance_id_map (by fun_prop)]
-    exact centeredCovariance_const_smul μ aemeasurable_id c
-  rw [and_comm, μ.equivalent_iff_of_centeredCovariance_eq_smul _ one_pos hcov,
-    integral_map (f := fun x ↦ x) (by fun_prop) aestronglyMeasurable_id, integral_smul, hμ]
-  simp
+  refine ⟨fun h ↦ sq_eq_one_iff.1 (μ.sq_eq_one_of_equivalent_map_smul hdim h.symm), ?_⟩
+  rintro (rfl | rfl)
+  · simp [AbsolutelyContinuous.rfl]
+  · simp [IsGaussian.map_neg_eq_self μ hμ, AbsolutelyContinuous.rfl]
 
 /-- **Dilations of a Gaussian measure.** A Gaussian measure on a separable real Hilbert space
 whose range of `C^{1/2}` is infinite-dimensional is mutually singular to its image under
