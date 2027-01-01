@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Energy
-public import TauCeti.Examples.LinearAlgebra.Matrix.RotationMatrix
+public import TauCeti.Examples.LinearAlgebra.Matrix.RotationGenerator
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Tactic.IntervalCases
 import TauCeti.Data.Matrix.DotProduct
@@ -96,20 +96,10 @@ theorem counterexampleState_apply (j : Fin 1 → ℤ) :
     counterexampleState j = counterexampleValue (j 0) := by
   rw [counterexampleState, Finsupp.ofSupportFinite_coe]
 
-/-- The rotation generator is not symmetric. -/
-theorem not_isSymm_rotationMatrix : ¬ rotationMatrix.IsSymm := fun h ↦ by
-  have := h.apply 1 0
-  norm_num [rotationMatrix] at this
-
-/-- The quadratic form of the rotation generator vanishes: `⟪A¹ξ, ξ⟫ = 0`. -/
-theorem dotProduct_rotationMatrix_mulVec (ξ : Fin 2 → ℝ) : ξ ⬝ᵥ (rotationMatrix *ᵥ ξ) = 0 := by
-  simp [rotationMatrix, dotProduct, Fin.sum_univ_two, mulVec]
-  ring
-
 /-- The CFL condition holds for the rotation generator with `n = 1`, `μ = k/h = 1`. -/
-theorem cfl_rotationMatrix (ξ : Fin 2 → ℝ) :
-    ((1 : ℕ) : ℝ) * (1 / 1) * |ξ ⬝ᵥ (rotationMatrix *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ := by
-  rw [dotProduct_rotationMatrix_mulVec, abs_zero, mul_zero]
+theorem cfl_rotationGenerator (ξ : Fin 2 → ℝ) :
+    ((1 : ℕ) : ℝ) * (1 / 1) * |ξ ⬝ᵥ (rotationGenerator *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ := by
+  rw [dotProduct_rotationGenerator_mulVec, abs_zero, mul_zero]
   exact dotProduct_self_nonneg ξ
 
 /-- For a state on the one-dimensional lattice supported in `-1 ≤ j ≤ 8`, the squared norm
@@ -139,10 +129,11 @@ theorem gridNormSq_counterexampleState : gridNormSq 1 counterexampleState = 8 :=
 /-- One step of the scheme with `A¹ = [[0, 1], [−1, 0]]`, `B = F = 0`, `h = k = 1` applied to
 `counterexampleState`. -/
 theorem friedrichsStep_counterexampleState_apply (j : Fin 1 → ℤ) :
-    friedrichsStep 1 1 (fun _ _ ↦ rotationMatrix) 0 0 counterexampleState j =
+    friedrichsStep 1 1 (fun _ _ ↦ rotationGenerator) 0 0 counterexampleState j =
       (1 / 2 : ℝ) • (counterexampleValue (j 0 + 1) + counterexampleValue (j 0 - 1)) -
         (1 / 2 : ℝ) •
-          (rotationMatrix *ᵥ (counterexampleValue (j 0 + 1) - counterexampleValue (j 0 - 1))) := by
+          (rotationGenerator *ᵥ
+            (counterexampleValue (j 0 + 1) - counterexampleValue (j 0 - 1))) := by
   rw [friedrichsStep_apply, Fin.sum_univ_one]
   simp only [counterexampleState_apply, Pi.add_apply, Pi.sub_apply, Pi.single_eq_same,
     FunLike.coe_zero, Pi.zero_apply, zero_mulVec, sub_zero, smul_zero, add_zero, Nat.cast_one]
@@ -152,10 +143,11 @@ theorem friedrichsStep_counterexampleState_apply (j : Fin 1 → ℤ) :
 `A¹ = [[0, 1], [−1, 0]]` (CFL condition with `μ = 1`, `L = M = 0`), `B = F = 0` and
 `h = k = 1`, `‖Q v‖²_h = 14 > 8 = ‖v‖²_h`. -/
 theorem gridNormSq_friedrichsStep_counterexampleState :
-    gridNormSq 1 (friedrichsStep 1 1 (fun _ _ ↦ rotationMatrix) 0 0 counterexampleState) = 14 := by
+    gridNormSq 1 (friedrichsStep 1 1 (fun _ _ ↦ rotationGenerator) 0 0 counterexampleState) =
+      14 := by
   rw [gridNormSq_one_eq_sum_Icc _ fun j hj ↦ ?_]
   · simp only [friedrichsStep_counterexampleState_apply]
-    simp [counterexampleValue, rotationMatrix, dotProduct, Fin.sum_univ_two]
+    simp [counterexampleValue, rotationGenerator, dotProduct, Fin.sum_univ_two]
     linarith [Real.mul_self_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
   · rw [friedrichsStep_counterexampleState_apply] at hj
     by_contra h
@@ -166,7 +158,7 @@ theorem gridNormSq_friedrichsStep_counterexampleState :
 /-- **Check.** The one-step inequality `‖Q v‖_h ≤ ‖v‖_h` fails for the non-symmetric rotation
 generator. -/
 theorem not_gridNorm_friedrichsStep_counterexampleState_le :
-    ¬ gridNorm 1 (friedrichsStep 1 1 (fun _ _ ↦ rotationMatrix) 0 0 counterexampleState) ≤
+    ¬ gridNorm 1 (friedrichsStep 1 1 (fun _ _ ↦ rotationGenerator) 0 0 counterexampleState) ≤
       gridNorm 1 counterexampleState := by
   rw [gridNorm_def, gridNorm_def, gridNormSq_counterexampleState,
     gridNormSq_friedrichsStep_counterexampleState, not_le]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Examples.LinearAlgebra.Matrix.RotationMatrix
+public import TauCeti.Examples.LinearAlgebra.Matrix.RotationGenerator
 public import TauCeti.Probability.StochasticApproximation.StepSize
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
@@ -24,7 +24,7 @@ asks for and why positive stability is defined through the complex spectrum.
   when `0 < η < 2 / 17`, far below `2 / Re μ = 2`: the step `1 / 10` is admissible, the step
   `3 / 25` is not, since `|1 - (3 / 25) (1 + 4 i)| ^ 2 = 1.0048`. The decreasing schedule
   `(t + 1) ^ (-3 / 10)` is admissible although its first steps are not admissible constants.
-* *The rotation generator.* `!![0, 1; -1, 0]` (`TauCeti.Examples.rotationMatrix`) has complex
+* *The rotation generator.* `!![0, 1; -1, 0]` (`TauCeti.Examples.rotationGenerator`) has complex
   eigenvalues `± i` and no real eigenvalue at all, so a definition through real eigenvalues would
   call it stable. It is not positively stable, and no constant step is admissible for it.
 * *Spread real eigenvalues.* For `diag(1, 10)` a constant step `η` is admissible exactly when
@@ -100,23 +100,16 @@ theorem isAdmissibleStepSize_rotationDominated_rpow :
 
 /-! ## The rotation generator -/
 
-/-- The rotation generator has no real eigenvalue. -/
-theorem spectrum_real_rotationMatrix : spectrum ℝ rotationMatrix = ∅ := by
-  refine Set.eq_empty_of_forall_notMem fun z hz ↦ ?_
-  rw [mem_spectrum_iff_fin_two] at hz
-  simp [trace_fin_two, det_fin_two] at hz
-  nlinarith [sq_nonneg z]
-
 /-- The rotation generator is not positively stable. -/
-theorem not_isPositivelyStable_rotationMatrix : ¬ rotationMatrix.IsPositivelyStable := by
-  rw [isPositivelyStable_iff, spectrum_rotationMatrix]
+theorem not_isPositivelyStable_rotationGenerator : ¬ rotationGenerator.IsPositivelyStable := by
+  rw [isPositivelyStable_iff, spectrum_rotationGenerator]
   simp
 
 /-- No constant step is admissible for the rotation generator: `|1 ∓ η i| > 1` for every
 `η > 0`. -/
-theorem not_isAdmissibleStepSize_rotationMatrix_const (η : ℝ) :
-    ¬ rotationMatrix.IsAdmissibleStepSize (fun _ ↦ η) := fun h ↦
-  not_isPositivelyStable_rotationMatrix h.isPositivelyStable_of_const
+theorem not_isAdmissibleStepSize_rotationGenerator_const (η : ℝ) :
+    ¬ rotationGenerator.IsAdmissibleStepSize (fun _ ↦ η) := fun h ↦
+  not_isPositivelyStable_rotationGenerator h.isPositivelyStable_of_const
 
 /-! ## Diagonal matrices -/
 
