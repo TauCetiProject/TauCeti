@@ -110,33 +110,27 @@ theorem isOpen_patchTopology_setOf_nonempty_algHom_henselizationField [FiniteDim
   let p := pV.map (algebraMap V F)
   have hp : minpoly F η' = p := minpoly.isIntegrallyClosed_eq_field_fractions F _ hint
   obtain ⟨x, hx, hxd⟩ :=
-    ValuationSubring.exists_eval_minpoly_mem_maximalIdeal_and_isUnit_eval_derivative V hf h0 hd
-  let N : Set (Spv F) :=
-    {w' : Spv F | (∀ n, p.coeff n ∈ w'.valuation.valuationSubring) ∧
-      (x : F) ∈ w'.valuation.valuationSubring ∧
-      p.eval (x : F) ∈ w'.valuation.valuationSubring.nonunits ∧
-      w'.valuation.valuationSubring.valuation ((derivative p).eval (x : F)) = 1}
+    ValuationSubring.exists_eval_minpoly_mem_maximalIdeal_and_isUnit_eval_derivative V hint h0 hd
   have heval (r : V[X]) :
       (r.map (algebraMap V F)).eval (x : F) = algebraMap V F (r.eval x) := by
     rw [← ValuationSubring.algebraMap_apply V x, eval_map_apply]
-  have hw : w ∈ N := by
-    refine ⟨fun n ↦ ?_, x.property, ?_, ?_⟩
+  refine Filter.mem_of_superset
+    ((isClopen_patchTopology_setOf_approxSimpleRoot p (x : F)).isOpen.mem_nhds ?_) ?_
+  · refine ⟨fun n ↦ ?_, x.property, ?_, ?_⟩
     · simpa only [p, coeff_map, ValuationSubring.algebraMap_apply] using (pV.coeff n).property
     · simpa only [p, heval, ValuationSubring.algebraMap_apply,
         ValuationSubring.coe_mem_nonunits_iff] using hx
     · simpa only [p, derivative_map, heval, ValuationSubring.algebraMap_apply] using
         (ValuationSubring.valuation_eq_one_iff V _).mp hxd
-  refine Filter.mem_of_superset
-    ((isClopen_patchTopology_setOf_approxSimpleRoot p (x : F)).isOpen.mem_nhds hw) ?_
-  -- Hensel's lemma gives a root at every valuation in the neighbourhood.
-  rintro w' ⟨h₁, h₂, h₃, h₄⟩
-  obtain ⟨y, hy⟩ :=
-    ValuationSubring.exists_root_henselizationField_of_eval_mem_nonunits
-      w'.valuation.valuationSubring p h₁ h₂ h₃ h₄
-  let g : K →ₐ[F] w'.valuation.valuationSubring.HenselizationField :=
-    (algHomAdjoinIntegralEquiv F hη).symm
-      ⟨y, Polynomial.mem_aroots.mpr ⟨minpoly.ne_zero hη, by rwa [hp]⟩⟩
-  exact ⟨g.comp eK⟩
+  · -- Hensel's lemma gives a root at every valuation in the neighbourhood.
+    rintro w' ⟨h₁, h₂, h₃, h₄⟩
+    obtain ⟨y, hy⟩ :=
+      ValuationSubring.exists_root_henselizationField_of_eval_mem_nonunits
+        w'.valuation.valuationSubring p h₁ h₂ h₃ h₄
+    let g : K →ₐ[F] w'.valuation.valuationSubring.HenselizationField :=
+      (algHomAdjoinIntegralEquiv F hη).symm
+        ⟨y, Polynomial.mem_aroots.mpr ⟨minpoly.ne_zero hη, by rwa [hp]⟩⟩
+    exact ⟨g.comp eK⟩
 
 /-- If a field extension is not separable, its embedding locus is empty. -/
 theorem setOf_nonempty_algHom_henselizationField_eq_empty_of_not_isSeparable

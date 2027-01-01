@@ -56,10 +56,13 @@ theorem exists_simpleRoot_forall_mem_adjoin {ι : Type*} [Finite ι]
     ∃ (η : TauCeti.Henselization.algebra (maximalIdeal V)) (f : V[X]),
       f.Monic ∧ aeval η f = 0 ∧ IsUnit (aeval η (derivative f)) ∧
         ∀ i, z i ∈ F⟮algebraMap _ V.HenselizationField η⟯ := by
-  classical
   let H := TauCeti.Henselization.algebra (maximalIdeal V)
-  choose nd hnd using fun i ↦ IsLocalization.surj (nonZeroDivisors H) (z i)
-  let c : ι × Bool → H := fun j ↦ if j.2 then (nd j.1).1 else ((nd j.1).2 : H)
+  have hfrac (i : ι) : ∃ n d : H,
+      algebraMap H V.HenselizationField n / algebraMap H V.HenselizationField d = z i := by
+    obtain ⟨n, d, _, h⟩ := IsFractionRing.div_surjective H (z i)
+    exact ⟨n, d, h⟩
+  choose num den hnd using hfrac
+  let c : ι × Bool → H := fun j ↦ if j.2 then num j.1 else den j.1
   obtain ⟨B, b, hb⟩ := TauCeti.Henselization.exists_stage_family (maximalIdeal V) c
   have hEt : Algebra.Etale V B.obj :=
     ((TauCeti.Henselization.isNeighbourhood_iff _ _).mp B.property).1
@@ -84,18 +87,11 @@ theorem exists_simpleRoot_forall_mem_adjoin {ι : Type*} [Finite ι]
     have hstage : φ (b j) = c j := hb j
     rw [← hstage, ← hψ]
     exact P.map_mem_adjoin_x F ((IsScalarTower.toAlgHom V H V.HenselizationField).comp ψ) _
-  have hnum : algebraMap H V.HenselizationField (nd i).1 ∈ K := by
+  have hnum : algebraMap H V.HenselizationField (num i) ∈ K := by
     simpa [c] using hfamily (i, true)
-  have hden : algebraMap H V.HenselizationField ((nd i).2 : H) ∈ K := by
+  have hden : algebraMap H V.HenselizationField (den i) ∈ K := by
     simpa [c] using hfamily (i, false)
-  have hden0 : algebraMap H V.HenselizationField ((nd i).2 : H) ≠ 0 := by
-    rw [Ne, IsFractionRing.to_map_eq_zero_iff]
-    exact nonZeroDivisors.ne_zero (nd i).2.property
-  have hz : z i = algebraMap H V.HenselizationField (nd i).1 /
-      algebraMap H V.HenselizationField ((nd i).2 : H) := by
-    rw [eq_div_iff hden0]
-    exact hnd i
-  rw [hz]
+  rw [← hnd i]
   exact K.div_mem hnum hden
 
 /-- The henselization of a valued field is a separable algebraic extension. -/
@@ -123,12 +119,12 @@ namespace ValuationSubring
 
 variable {F : Type u} [Field F] (V : ValuationSubring F)
 
-/-- If `η` in the ring henselization is a root of a monic polynomial `f` over `V` with
-unit derivative at `η`, then the minimal polynomial of `η` has a point in `V` where its value
-lies in the maximal ideal and its derivative is a unit. -/
+/-- If `η` in the ring henselization is integral over `V` and is a root of a polynomial `f`
+over `V` with unit derivative at `η`, then the minimal polynomial of `η` has a point in `V`
+where its value lies in the maximal ideal and its derivative is a unit. -/
 theorem exists_eval_minpoly_mem_maximalIdeal_and_isUnit_eval_derivative
     {η : TauCeti.Henselization.algebra (maximalIdeal V)} {f : V[X]}
-    (hf : f.Monic) (h0 : aeval η f = 0) (hd : IsUnit (aeval η (derivative f))) :
+    (hη : IsIntegral V η) (h0 : aeval η f = 0) (hd : IsUnit (aeval η (derivative f))) :
     ∃ x : V, (minpoly V η).eval x ∈ maximalIdeal V ∧
       IsUnit ((derivative (minpoly V η)).eval x) := by
   let H := TauCeti.Henselization.algebra (maximalIdeal V)
@@ -138,31 +134,21 @@ theorem exists_eval_minpoly_mem_maximalIdeal_and_isUnit_eval_derivative
     rwa [TauCeti.Henselization.maximalIdeal_eq_extended]
   have hcong (p : V[X]) :
       aeval η p - algebraMap V H (p.eval x) ∈ maximalIdeal H := by
-    obtain ⟨c, hc⟩ := Polynomial.sub_dvd_eval_sub η (algebraMap V H x) (p.map (algebraMap V H))
-    have : (p.map (algebraMap V H)).eval η -
-        (p.map (algebraMap V H)).eval (algebraMap V H x) ∈ maximalIdeal H := by
-      rw [hc]
-      exact Ideal.mul_mem_right _ _ hx'
-    rw [eval_map, eval_map, eval₂_at_apply] at this
-    exact this
+    have h := Ideal.mem_of_dvd (maximalIdeal H)
+      (Polynomial.sub_dvd_eval_sub η (algebraMap V H x) (p.map (algebraMap V H))) hx'
+    rwa [eval_map, eval_map, eval₂_at_apply] at h
   refine ⟨x, ?_, ?_⟩
   · have h := hcong (minpoly V η)
     rw [minpoly.aeval, zero_sub, neg_mem_iff] at h
-    apply (IsLocalRing.mem_maximalIdeal _).mpr
-    apply (_root_.mem_nonunits_iff).mpr
-    intro hu
-    exact (_root_.mem_nonunits_iff.mp ((IsLocalRing.mem_maximalIdeal _).mp h))
-      (IsUnit.map (algebraMap V H) hu)
+    rw [mem_maximalIdeal] at h ⊢
+    exact (map_mem_nonunits_iff (algebraMap V H) _).mp h
   · have h := hcong (derivative (minpoly V η))
-    have hu := TauCeti.minpoly.isUnit_aeval_derivative_of_aeval_eq_zero ⟨f, hf, h0⟩ h0 hd
-    classical
-    have hlocal := TauCeti.Henselization.isLocalHom_algebraMap (R := V)
-    apply hlocal.map_nonunit
-    by_contra hn
-    have hn' : algebraMap V H ((derivative (minpoly V η)).eval x) ∈ maximalIdeal H :=
-      (mem_maximalIdeal _).mpr (_root_.mem_nonunits_iff.mpr hn)
-    have : aeval η (derivative (minpoly V η)) ∈ maximalIdeal H := by
-      simpa using Ideal.add_mem _ h hn'
-    exact _root_.mem_nonunits_iff.mp ((mem_maximalIdeal _).mp this) hu
+    have hu := TauCeti.minpoly.isUnit_aeval_derivative_of_aeval_eq_zero hη h0 hd
+    have heq : residue H (aeval η (derivative (minpoly V η))) =
+        residue H (algebraMap V H ((derivative (minpoly V η)).eval x)) :=
+      Ideal.Quotient.eq.mpr h
+    apply (isUnit_map_iff (algebraMap V H) _).mp
+    apply (isUnit_map_iff (residue H) _).mp
+    exact heq ▸ IsUnit.map (residue H) hu
 
 end ValuationSubring

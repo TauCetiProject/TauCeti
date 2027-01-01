@@ -7,8 +7,6 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.RingTheory.Etale.StandardEtale
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
-import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.Tower
 
 /-!
@@ -39,10 +37,8 @@ theorem map_mem_adjoin_x {R T : Type*} [CommRing R] [CommRing T] [Algebra R T]
   have hg : IsUnit (aeval (ψ P.x) P.g) := (P.hasMap.map ψ).2
   have ht : ψ t = aeval (ψ P.x) p / aeval (ψ P.x) P.g ^ n :=
     (eq_div_iff (pow_ne_zero n hg.ne_zero)).mpr hp'
-  have hmem (r : R[X]) : aeval (ψ P.x) r ∈ F⟮ψ P.x⟯ := by
-    rw [← aeval_map_algebraMap F]
-    exact algebra_adjoin_le_adjoin F _ (Polynomial.aeval_mem_adjoin_singleton F _)
-  rw [ht]
-  exact (F⟮ψ P.x⟯).div_mem (hmem p) (pow_mem (hmem P.g) n)
+  refine (mem_adjoin_simple_iff F (ψ t)).mpr
+    ⟨p.map (algebraMap R F), (P.g ^ n).map (algebraMap R F), ?_⟩
+  simpa only [aeval_map_algebraMap, map_pow] using ht
 
 end StandardEtalePresentation

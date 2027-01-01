@@ -195,16 +195,13 @@ theorem exists_root_henselizationField_of_eval_mem_nonunits (W : ValuationSubrin
       algebraMap W K (r.eval xW) = (r.map (algebraMap W K)).eval x := by
     rw [← Polynomial.eval_map_apply, algebraMap_apply]
   have hroot : q.eval (algebraMap W H xW) ∈ maximalIdeal H := by
-    rw [show q.eval (algebraMap W H xW) = algebraMap W H (pW.eval xW) from
-      eval_map_apply (f := algebraMap W H) (p := pW) (x := xW),
-      TauCeti.Henselization.maximalIdeal_eq_extended]
+    simp only [q, eval_map_apply]
+    rw [TauCeti.Henselization.maximalIdeal_eq_extended]
     apply Ideal.mem_map_of_mem
     rw [← coe_mem_nonunits_iff, ← algebraMap_apply W, heval, hpW]
     exact hpx
   have hunit : IsUnit ((derivative q).eval (algebraMap W H xW)) := by
-    rw [show (derivative q).eval (algebraMap W H xW) =
-        algebraMap W H ((derivative pW).eval xW) by
-      simp only [q, derivative_map, eval_map_apply]]
+    simp only [q, derivative_map, eval_map_apply]
     apply IsUnit.map
     rw [valuation_eq_one_iff, ← algebraMap_apply W, heval, ← derivative_map, hpW]
     exact hdx
