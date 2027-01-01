@@ -207,17 +207,11 @@ not affect its stochastic integrals. -/
 theorem ae_prod_ne [SFinite P] (hL : IsBrownianLocalTime P B L) {T : ℝ≥0}
     (hB : AEMeasurable (Function.uncurry B) ((timeMeasure T).prod P)) (a : ℝ) :
     ∀ᵐ z ∂(timeMeasure T).prod P, B z.1 z.2 ≠ a := by
-  have hm : MeasurableSet {z | hB.mk _ z ≠ a} :=
-    hB.measurable_mk (measurableSet_singleton a).compl
-  have hne : ∀ᵐ z ∂(timeMeasure T).prod P, hB.mk _ z ≠ a := by
-    rw [Measure.ae_prod_iff_ae_ae hm, Measure.ae_ae_comm hm]
-    filter_upwards [hL.ae_timeMeasure_setOf_eq_zero, Measure.ae_ae_snd_of_ae_prod _ _ hB.ae_eq_mk]
-      with ω hω hmk
-    filter_upwards [hmk, measure_eq_zero_iff_ae_notMem.1 (hω T a)] with s hs hsa
-    rw [← hs]
-    exact hsa
-  filter_upwards [hne, hB.ae_eq_mk] with z hz hzB
-  exact fun h ↦ hz (hzB.symm.trans h)
+  have hm : NullMeasurableSet {z : ℝ≥0 × Ω | B z.1 z.2 ≠ a} ((timeMeasure T).prod P) :=
+    hB.nullMeasurableSet_preimage (measurableSet_singleton a).compl
+  rw [Measure.ae_prod_iff_ae_ae₀ hm, Measure.ae_ae_comm₀ hm]
+  filter_upwards [hL.ae_timeMeasure_setOf_eq_zero] with ω hω
+  exact measure_eq_zero_iff_ae_notMem.1 (hω T a)
 
 /-- **Recognizing a local time.** Let almost every path be almost everywhere measurable on every
 finite horizon. A family `L` that is almost surely jointly continuous and nonnegative, and such that
