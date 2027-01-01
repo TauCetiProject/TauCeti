@@ -222,22 +222,18 @@ theorem isSmoothCharacter_modulusChar {G : Type*} [Group G] [TopologicalSpace G]
     (fun _ hp ↦ modulusChar_apply_eq_one hP hq h u hp)
     (N.isOpen_ker_conjModulus.preimage (continuous_inclusion hP))
 
-/-- **The modulus character is trivial on compact subgroups** of `P`: the conjugation modulus is
-a homomorphism to the positive rational numbers with open kernel, so its values on a compact group
-have finite order. -/
+/-- **The modulus character is trivial on compact subgroups** of `P`, for every unit `u`. The
+subgroups need not be open. -/
 theorem modulusChar_apply_eq_one_of_isCompact {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] {N P : Subgroup G} [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
     (hP : P ≤ normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
     (h : ∀ p : P, ∃ k : ℤ, N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k)
     {A : Type*} [Monoid A] (u : Aˣ) {U : Subgroup P} (hU : IsCompact (U : Set P)) {p : P}
     (hp : p ∈ U) : N.modulusChar hP hq h u p = 1 := by
-  let χ : U →* ℚ≥0 := N.conjModulus.comp ((inclusion hP).comp U.subtype)
-  have hχ : IsOpen (χ.ker : Set U) := N.isOpen_ker_conjModulus.preimage
-    ((continuous_inclusion hP).comp continuous_subtypeVal)
-  have : CompactSpace U := isCompact_iff_compactSpace.1 hU
-  obtain ⟨n, hn, hχn⟩ := isOfFinOrder_iff_pow_eq_one.1 (χ.isOfFinOrder_of_isOpen_ker hχ)
-  refine modulusChar_apply_eq_one hP hq h u
-    ((pow_eq_one_iff_of_nonneg zero_le hn.ne').1 ?_)
-  exact DFunLike.congr_fun hχn ⟨p, hp⟩
+  have hU' : IsCompact (U.map (inclusion hP) : Set (normalizer (N : Set G))) := by
+    rw [coe_map]
+    exact hU.image (continuous_inclusion hP)
+  exact modulusChar_apply_eq_one hP hq h u
+    (conjModulus_apply_eq_one_of_isCompact hU' (mem_map_of_mem _ hp))
 
 end Subgroup

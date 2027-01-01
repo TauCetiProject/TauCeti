@@ -73,6 +73,22 @@ theorem coe_limitToLevi_apply (g : parabolic A l) :
     (limitToLevi A l g : WithConv (H →ₐ[R] A)) = limit A l g :=
   by simp [limitToLevi]
 
+variable {A l} in
+/-- The Levi-valued limit of a point is trivial exactly when the point lies in the dynamic unipotent
+subgroup. -/
+@[simp]
+theorem limitToLevi_eq_one_iff {g : parabolic A l} :
+    limitToLevi A l g = 1 ↔ (g : WithConv (H →ₐ[R] A)) ∈ unipotent A l := by
+  rw [Subtype.ext_iff, coe_limitToLevi_apply, OneMemClass.coe_one, mem_unipotent_iff]
+  exact ⟨fun h ↦ ⟨g.property, h⟩, fun ⟨_, h⟩ ↦ h⟩
+
+variable {A l} in
+/-- A subgroup that contains the dynamic unipotent subgroup contains a point of the dynamic
+parabolic exactly when it contains the limit of this point. -/
+theorem limit_mem_iff_of_unipotent_le {K : Subgroup (WithConv (H →ₐ[R] A))}
+    (hK : unipotent A l ≤ K) (g : parabolic A l) : limit A l g ∈ K ↔ g.val ∈ K := by
+  rw [← K.mul_mem_cancel_left (hK (mul_limit_inv_mem_unipotent g.property)), inv_mul_cancel_right]
+
 /-- Inclusion of the dynamic unipotent subgroup into the dynamic parabolic. -/
 noncomputable def unipotentToParabolic : unipotent A l →* parabolic A l :=
   Subgroup.inclusion (unipotent_le_parabolic (A := A) (l := l))

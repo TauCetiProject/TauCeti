@@ -52,17 +52,11 @@ variable {A : Type a} [CommRing A] (B : Type b) [CommRing B] [Algebra A B] {K H 
   [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [CommRing H]
   [HopfAlgebra K H] [Algebra.FiniteType K H] (l : H →ₐc[K] LaurentPolynomial K)
 
-/-- The hypotheses of the general comparison hold for `P(λ)(K)`: the quotient `G(K) ⧸ P(λ)(K)` is
-Hausdorff, and the projection to it has a continuous section. -/
-private theorem t2Space_and_exists_section :
-    T2Space (WithConv (H →ₐ[K] K) ⧸ parabolic K l) ∧
-      ∃ s : WithConv (H →ₐ[K] K) ⧸ parabolic K l → WithConv (H →ₐ[K] K), Continuous s ∧
-        ∀ q, (s q : WithConv (H →ₐ[K] K) ⧸ parabolic K l) = q := by
-  have hP : IsClosed (parabolic K l : Set (WithConv (H →ₐ[K] K))) := by
-    rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal l (A := K)]
-    exact isClosed_quotientPointsSubgroup K (.of K H) _
-  exact ⟨inferInstance, ((parabolic K l).exists_continuous_section_of_weaklyLocallyCompactSpace hP)
-    |>.imp fun _ h ↦ ⟨h.1, h.2.1⟩⟩
+omit [Algebra.FiniteType K H] in
+/-- The group `P(λ)(K)` is closed in `G(K)`. -/
+private theorem isClosed_parabolic : IsClosed (parabolic K l : Set (WithConv (H →ₐ[K] K))) :=
+  quotientPointsSubgroup_parabolicDefiningHopfIdeal l (A := K) ▸
+    isClosed_quotientPointsSubgroup K (.of K H) _
 
 variable [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
   [CompactSpace (WithConv (H →ₐ[K] K) ⧸ parabolic K l)] (r : Aˣ)
@@ -76,8 +70,10 @@ noncomputable def normalizedParabolicIndCocharacterExtendScalarsIso :
     normalizedParabolicIndCocharacter.{a, u, max b w} l A r ⋙ extendScalars.{max u w} B ≅
       extendScalars.{max u w} B ⋙ normalizedParabolicIndCocharacter.{b, u, max b w} l B
         (Units.map (algebraMap A B : A →* B) r) :=
-  have := (t2Space_and_exists_section l).1
-  normalizedParabolicIndExtendScalarsIso.{a, b, u, u, w} B (t2Space_and_exists_section l).2
+  have hP := isClosed_parabolic l
+  normalizedParabolicIndExtendScalarsIso.{a, b, u, u, w} B
+    (((parabolic K l).exists_continuous_section_of_weaklyLocallyCompactSpace hP).imp
+      fun _ h ↦ ⟨h.1, h.2.1⟩)
     (continuousLimitToLevi K l) _ _ _ r
 
 variable {l} (W : SmoothRep.{max b u w} A (levi K l)) (c : B)
@@ -92,7 +88,7 @@ theorem normalizedParabolicIndCocharacterExtendScalarsIso_hom_app_hom_hom_apply_
     (g : WithConv (H →ₐ[K] K)) :
     (((normalizedParabolicIndCocharacterExtendScalarsIso.{a, b, u, w} B l r).hom.app W).hom.hom
       (c ⊗ₜ[A] f)).val.val g = c ⊗ₜ[A] f.val.val g := by
-  have := (t2Space_and_exists_section l).1
+  have := isClosed_parabolic l
   unfold normalizedParabolicIndCocharacterExtendScalarsIso
   exact normalizedParabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val.{a, b, u, u, w} B
     _ (continuousLimitToLevi K l) _ _ _ r W c f g
@@ -105,7 +101,7 @@ theorem normalizedParabolicIndCocharacterExtendScalarsIso_inv_app_hom_hom_apply_
     (hF : ∀ g, F.val.val g = c ⊗ₜ[A] f.val.val g) :
     ((normalizedParabolicIndCocharacterExtendScalarsIso.{a, b, u, w} B l r).inv.app W).hom.hom F =
       c ⊗ₜ[A] f := by
-  have := (t2Space_and_exists_section l).1
+  have := isClosed_parabolic l
   unfold normalizedParabolicIndCocharacterExtendScalarsIso
   exact normalizedParabolicIndExtendScalarsIso_inv_app_hom_hom_apply_eq.{a, b, u, u, w} B _
     (continuousLimitToLevi K l) _ _ _ r W c f F hF

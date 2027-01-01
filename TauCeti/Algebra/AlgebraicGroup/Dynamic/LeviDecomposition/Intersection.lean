@@ -46,12 +46,6 @@ section Nested
 variable {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H] [CommSemiring A]
   [Algebra R A] {l m : H →ₐc[R] LaurentPolynomial R}
 
-/-- A subgroup that contains `U(l)(A)` contains a point of `P(l)(A)` exactly when it contains the
-limit of this point. -/
-theorem limit_mem_iff_of_unipotent_le {K : Subgroup (WithConv (H →ₐ[R] A))}
-    (hK : unipotent A l ≤ K) (g : parabolic A l) : limit A l g ∈ K ↔ g.val ∈ K := by
-  rw [← K.mul_mem_cancel_left (hK (mul_limit_inv_mem_unipotent g.property)), inv_mul_cancel_right]
-
 /-- If `U(l)(A) ≤ U(m)(A)`, a point of `P(l)(A)` lies in `P(m)(A)` exactly when its limit for `l`
 lies in the subgroup `P(m)(A) ∩ Z(l)(A)` of `Z(l)(A)`. -/
 theorem limitToLevi_mem_parabolic_subgroupOf_iff (h : unipotent A l ≤ unipotent A m)
@@ -67,10 +61,13 @@ theorem limit_limit_of_unipotent_le (h : unipotent A l ≤ unipotent A m) (g : p
     limit A m ⟨limit A l g,
       (limit_mem_iff_of_unipotent_le (h.trans unipotent_le_parabolic) g).2 hg⟩ =
         limit A m ⟨g, hg⟩ := by
-  -- The points `g` and `limit g` differ by a point of `U(l)`, whose limit for `m` is trivial.
+  -- The point `g` is the product of a point `u` of `U(l)` and of its limit for `l`, and the limit
+  -- of `u` for `m` is trivial.
   obtain ⟨hu, hu₁⟩ := mem_unipotent_iff.1 (h (mul_limit_inv_mem_unipotent g.property))
-  rw [← mul_inv_eq_one, ← map_inv, ← map_mul, ← inv_eq_one, ← map_inv, ← hu₁]
-  exact congrArg _ (Subtype.ext (by simp))
+  have hg' : (⟨g, hg⟩ : parabolic A m) = ⟨_, hu⟩ * ⟨limit A l g,
+      (limit_mem_iff_of_unipotent_le (h.trans unipotent_le_parabolic) g).2 hg⟩ :=
+    Subtype.ext (by simp)
+  rw [hg', map_mul, hu₁, one_mul]
 
 variable (l m) in
 /-- `P(m) ∩ Z(l)` normalizes `U(m) ∩ Z(l)` in `Z(l)`. -/

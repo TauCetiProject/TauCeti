@@ -14,9 +14,10 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.Cocharact
 Let `G` be an affine group over a nonarchimedean local field `K` with residue field of order `q`,
 and let `λ` and `μ` be cocharacters of `G` with `P(μ)(K) ≤ P(λ)(K)` and `U(λ)(K) ≤ U(μ)(K)`. For a
 reductive group `G` this is the case of two nested parabolic subgroups, since the unipotent radical
-of the larger one is contained in that of the smaller one. Then `P(μ) ∩ Z(λ)` is a parabolic
-subgroup of the Levi subgroup `Z(λ)` of `P(λ)`, with unipotent radical `U(μ) ∩ Z(λ)`, and the limit
-for `μ` maps its points onto `Z(μ)(K)` (`TauCeti.Cocharacter.leviLimitToLevi_surjective`).
+of the larger one is contained in that of the smaller one, and then `P(μ) ∩ Z(λ)` is a parabolic
+subgroup of the Levi subgroup `Z(λ)` of `P(λ)`, with unipotent radical `U(μ) ∩ Z(λ)`. In general
+`P(μ) ∩ Z(λ)` is a subgroup of `Z(λ)` that normalizes `U(μ) ∩ Z(λ)`, and the limit for `μ` maps its
+points onto `Z(μ)(K)` (`TauCeti.Cocharacter.leviLimitToLevi_surjective`).
 Normalized parabolic induction from `Z(μ)(K)` to `Z(λ)(K)` through this subgroup, followed by
 normalized parabolic induction to `G(K)`, is normalized parabolic induction from `Z(μ)(K)` to
 `G(K)`.
@@ -56,10 +57,11 @@ variable (A : Type a) [CommRing A] {K H : Type u} [Field K] [ValuativeRel K] [To
   [Algebra.Smooth K (H ⧸ m.unipotentDefiningHopfIdeal.toIdeal)]
   (hP : parabolic K m ≤ parabolic K l) (hU : unipotent K l ≤ unipotent K m) (r : Aˣ)
 
-/-- **Normalized parabolic induction between the Levi subgroups of nested parabolic subgroups**
+/-- **Normalized parabolic induction between the Levi subgroups of nested dynamic subgroups**
 `P(μ) ≤ P(λ)` with `U(λ) ≤ U(μ)`: the functor from representations of `Z(μ)(K)` to representations
-of `Z(λ)(K)` given by the parabolic subgroup `P(μ) ∩ Z(λ)` of `Z(λ)`, with unipotent radical
-`U(μ) ∩ Z(λ)` and projection the limit for `μ`. -/
+of `Z(λ)(K)` given by the subgroup `P(μ) ∩ Z(λ)` of `Z(λ)`, the modulus of its conjugation action on
+`U(μ) ∩ Z(λ)`, and the limit for `μ`. For a reductive group `P(μ) ∩ Z(λ)` is a parabolic subgroup of
+`Z(λ)` with unipotent radical `U(μ) ∩ Z(λ)`. -/
 noncomputable abbrev normalizedParabolicIndCocharacterLevi :
     SmoothRep.{max u w} A (levi K m) ⥤ SmoothRep.{max u w} A (levi K l) :=
   normalizedParabolicInd.{a, u, u, w} A (leviLimitToLevi K l m)
@@ -79,16 +81,14 @@ noncomputable def normalizedParabolicIndCocharacterCompIso :
   normalizedParabolicIndCompIso.{a, u, u, w} A hP unipotent_le_parabolic
     (unipotent_le_parabolic.trans hP) (continuousLimitToLevi K l)
     (isOpenQuotientMap_continuousLimitToLevi l)
-    (fun _ ↦ continuousLimitToLevi_eq_one_iff.symm)
+    (fun _ ↦ by rw [coe_continuousLimitToLevi, limitToLevi_eq_one_iff])
     (fun p ↦ by rw [coe_continuousLimitToLevi, Subgroup.mem_subgroupOf, coe_limitToLevi_apply,
       limit_mem_iff_of_unipotent_le hU])
     (limitRestrict hP hU) (fun p ↦ by rw [coe_limitRestrict, coe_continuousLimitToLevi])
     (fun p hp ↦ by
       rwa [coe_continuousLimitToLevi, limitToLevi_mem_parabolic_subgroupOf_iff hU] at hp)
     (leviLimitToLevi K l m)
-    (fun p ↦ by
-      rw [coe_continuousLimitToLevi]
-      exact (leviLimitToLevi_eq_of_eq_limitToLevi hU p.property (coe_limitRestrict hP hU p)).symm)
+    (fun p ↦ by rw [coe_continuousLimitToLevi, leviLimitToLevi_limitRestrict])
     _ _ _ _ _ _ _ r
 
 variable {A}

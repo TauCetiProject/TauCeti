@@ -9,9 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.NumberTheory.LocalField.Haar.Dynamic.ParabolicModulus
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
-import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.CompactQuotient
 import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
+import TauCeti.Topology.Algebra.GroupWithZero
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
@@ -67,7 +67,11 @@ namespace TauCeti.SmoothRep
 
 variable {K H : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [CommRing H] [HopfAlgebra K H] (l : H →ₐc[K] LaurentPolynomial K)
-  (A : Type a) [CommRing A] [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
+  (A : Type a) [CommRing A]
+
+section SmoothUnipotent
+
+variable [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
 
 /-- **Normalized parabolic induction for a cocharacter** `λ` of an affine group `G` over a
 nonarchimedean local field `K`. A smooth representation `σ` of the Levi subgroup `Z(λ)(K)` is
@@ -91,40 +95,21 @@ theorem normalizedParabolicIndCocharacter_obj_apply_mul (W : SmoothRep.{max u w}
   rw [l.parabolicModulusChar_def, ← coe_continuousLimitToLevi]
   exact twistedParabolicInd_obj_apply_mul.{a, u, u, w} _ _ W f p g
 
-/-- **Normalized parabolic induction for a parabolic subgroup `P(λ)` is exact**, over every
-commutative ring of coefficients. The proof only uses that `G(K) ⧸ P(λ)(K)` is compact, and under
-this hypothesis instance search finds the result. -/
-theorem preservesHomology_normalizedParabolicIndCocharacter [Algebra.Smooth K H]
-    (hl : HopfIdeal.IsParabolic K (.of K H) (parabolicDefiningHopfIdeal l)) :
-    (normalizedParabolicIndCocharacter.{a, u, w} l A r).PreservesHomology :=
-  have := hl.compactSpace_quotient_parabolic
-  inferInstance
-
 /-- **Normalized parabolic induction for a cocharacter preserves admissibility**, over every
-commutative ring of coefficients, if `G(K) ⧸ P(λ)(K)` is compact. This is the case if `P(λ)` is a
-parabolic subgroup, by `TauCeti.HopfIdeal.IsParabolic.compactSpace_quotient_parabolic`. -/
+commutative ring of coefficients, if `G(K) ⧸ P(λ)(K)` is compact. This is the case if `G` is
+smooth and `P(λ)` is a parabolic subgroup, by `TauCeti.HopfIdeal.IsParabolic.compactSpace_quotient_parabolic`. -/
 theorem isAdmissible_normalizedParabolicIndCocharacter_obj
     [CompactSpace (WithConv (H →ₐ[K] K) ⧸ parabolic K l)] (W : SmoothRep.{max u w} A (levi K l))
     [IsAdmissible W.obj.ρ] :
     IsAdmissible ((normalizedParabolicIndCocharacter.{a, u, w} l A r).obj W).obj.ρ :=
   isAdmissible_normalizedParabolicInd_obj.{a, u, u, w} W
-    (by
-      rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal l (A := K)]
-      exact isClosed_quotientPointsSubgroup K (.of K H) _)
+    (quotientPointsSubgroup_parabolicDefiningHopfIdeal l (A := K) ▸
+      isClosed_quotientPointsSubgroup K (.of K H) _)
     (isOpenQuotientMap_continuousLimitToLevi l).isOpenMap _ _ _ r
 
 section Twist
 
 variable {χ : WithConv (H →ₐ[K] K) →* Aˣ} (hχ : IsSmoothCharacter χ)
-
-/-- Zero is a limit of units of a nonarchimedean local field. -/
-private theorem zero_mem_closure_range_units :
-    (0 : K) ∈ closure (Set.range ((↑) : Kˣ → K)) := by
-  have h : Set.range ((↑) : Kˣ → K) = {0}ᶜ := by
-    ext x
-    exact isUnit_iff_ne_zero
-  rw [h, closure_compl_singleton]
-  exact Set.mem_univ 0
 
 /-- **Normalized parabolic induction is compatible with twists**: for every smooth character `χ` of
 `G(K)`, twisting the induced representation by `χ` is inducing the twist by the restriction of `χ`
@@ -134,7 +119,7 @@ noncomputable def normalizedParabolicIndCocharacterCompTwistIso :
       twist (χ.comp (levi K l).subtype) (hχ.comp continuous_subtypeVal) ⋙
         normalizedParabolicIndCocharacter.{a, u, w} l A r :=
   twistedParabolicIndCompTwistIso.{a, u, u, w} _ _ hχ _ fun p ↦ by
-    simpa using (hχ.apply_limit zero_mem_closure_range_units p).symm
+    simpa using (hχ.apply_limit Units.zero_mem_closure_range_val p).symm
 
 /-- The compatibility of normalized parabolic induction with twists sends `f` to
 `g ↦ χ(g) f(g)`. -/
@@ -158,5 +143,17 @@ theorem normalizedParabolicIndCocharacterCompTwistIso_inv_app_hom_hom_apply_val_
   twistedParabolicIndCompTwistIso_inv_app_hom_hom_apply_val_val.{a, u, u, w} _ _ hχ _ _ W f g
 
 end Twist
+
+end SmoothUnipotent
+
+variable {A l} in
+/-- **Normalized parabolic induction for a parabolic subgroup `P(λ)` of a smooth affine group is
+exact**, over every commutative ring of coefficients. Whenever `G(K) ⧸ P(λ)(K)` is compact and
+`U(λ)` is smooth, exactness is available as an instance. -/
+theorem preservesHomology_normalizedParabolicIndCocharacter [Algebra.Smooth K H] (r : Aˣ)
+    (hl : HopfIdeal.IsParabolic K (.of K H) (parabolicDefiningHopfIdeal l)) :
+    (normalizedParabolicIndCocharacter.{a, u, w} l A r).PreservesHomology :=
+  have := hl.compactSpace_quotient_parabolic
+  inferInstance
 
 end TauCeti.SmoothRep

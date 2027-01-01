@@ -23,9 +23,10 @@ scheme, and `U(λ)(A)` is locally compact if the space of `A`-points of this sch
 
 The limit homomorphism `P(λ)(A) → Z(λ)(A)` evaluates points at the constant coefficients of
 universal conjugation, so it is continuous, and the inclusion of `Z(λ)(A)` is a continuous section.
-It is also a limit for the topology of `A`: if `t` is a unit that tends to `0` in `A`, then
-`λ(t) g λ(t)⁻¹` tends to the limit of `g`. So a smooth character of `G(A)` has the same value at a
-point of `P(λ)(A)` and at its limit, and it is trivial on `U(λ)(A)`.
+If `A` is a topological semiring, this homomorphism is an open quotient map, and it is also a limit
+for the topology of `A`: if `t` is a unit that tends to `0` in `A`, then `λ(t) g λ(t)⁻¹` tends to the
+limit of `g`. If moreover `0` is a limit of units of `A`, a smooth character of `G(A)` has the same
+value at a point of `P(λ)(A)` and at its limit, and it is trivial on `U(λ)(A)`.
 
 ## Main definitions
 
@@ -38,11 +39,11 @@ point of `P(λ)(A)` and at its limit, and it is trivial on `U(λ)(A)`.
 * `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact if the points of the
   coordinate ring of `U(λ)` are.
 * `TauCeti.Cocharacter.isOpenQuotientMap_continuousLimitToLevi`: the limit homomorphism is an open
-  quotient map.
+  quotient map if `A` is a topological semiring.
 * `TauCeti.Cocharacter.tendsto_pointsHom_mul_mul_inv_nhds_limit`: `λ(t) g λ(t)⁻¹` tends to the limit
-  of `g` if `t` tends to `0`.
+  of `g` if `t` tends to `0` in the topological semiring `A`.
 * `TauCeti.IsSmoothCharacter.apply_eq_one_of_mem_unipotent`: a smooth character of `G(A)` is trivial
-  on `U(λ)(A)` if `0` is a limit of units of `A`.
+  on `U(λ)(A)` if `A` is a topological semiring and `0` is a limit of units of `A`.
 -/
 
 public section
@@ -118,15 +119,8 @@ theorem toMonoidHom_continuousLimitToLevi :
     (continuousLimitToLevi A l : parabolic A l →* levi A l) = limitToLevi A l := by
   rfl
 
-variable {l} in
-/-- The kernel of the limit homomorphism consists of the points of `U(λ)`. -/
-theorem continuousLimitToLevi_eq_one_iff {g : parabolic A l} :
-    continuousLimitToLevi A l g = 1 ↔ (g : WithConv (H →ₐ[R] A)) ∈ unipotent A l := by
-  rw [coe_continuousLimitToLevi, Subtype.ext_iff, coe_limitToLevi_apply, mem_unipotent_iff]
-  exact ⟨fun h ↦ ⟨g.property, h⟩, fun ⟨_, h⟩ ↦ h⟩
-
-/-- **The limit homomorphism `P(λ)(A) → Z(λ)(A)` is an open quotient map**: the inclusion of
-`Z(λ)(A)` is a continuous section. -/
+/-- **The limit homomorphism `P(λ)(A) → Z(λ)(A)` is an open quotient map** over a topological
+semiring `A`. The inclusion of `Z(λ)(A)` is a continuous section. -/
 theorem isOpenQuotientMap_continuousLimitToLevi [IsTopologicalSemiring A] :
     IsOpenQuotientMap (continuousLimitToLevi A l) :=
   MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
@@ -137,8 +131,8 @@ theorem isOpenQuotientMap_continuousLimitToLevi [IsTopologicalSemiring A] :
       fun z ↦ by rw [coe_continuousLimitToLevi, limitToLevi_leviToParabolic]
 
 variable {l} in
-/-- **The limit homomorphism is a limit in the topology of `G(A)`**: if the unit `t` of `A` tends to
-`0`, then `λ(t) g λ(t)⁻¹` tends to the limit of the point `g` of `P(λ)(A)`. -/
+/-- **The limit homomorphism is a limit in the topology of `G(A)`**: if the unit `t` of the
+topological semiring `A` tends to `0`, then `λ(t) g λ(t)⁻¹` tends to the limit of the point `g` of `P(λ)(A)`. -/
 theorem tendsto_pointsHom_mul_mul_inv_nhds_limit [IsTopologicalSemiring A] (g : parabolic A l) :
     Tendsto (fun t : Aˣ ↦ pointsHom A l t * g * (pointsHom A l t)⁻¹)
       (comap ((↑) : Aˣ → A) (𝓝 0)) (𝓝 (limit A l g)) := by
@@ -159,7 +153,8 @@ variable {l} [IsTopologicalSemiring A] {B : Type*} [CommMonoid B]
   {χ : WithConv (H →ₐ[R] A) →* Bˣ}
 
 /-- A smooth character of `G(A)` takes the same value at a point of `P(λ)(A)` and at its limit in
-`Z(λ)(A)`, if `0` is a limit of units of `A`. -/
+`Z(λ)(A)`, if `A` is a topological semiring and `0` is a limit of units of `A`. For a group with zero
+that is not discrete at `0`, the latter is `Units.zero_mem_closure_range_val`. -/
 theorem apply_limit (hχ : IsSmoothCharacter χ) (h₀ : (0 : A) ∈ closure (Set.range ((↑) : Aˣ → A)))
     (g : parabolic A l) : χ (limit A l g) = χ g := by
   have := comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 h₀)
@@ -169,8 +164,8 @@ theorem apply_limit (hχ : IsSmoothCharacter χ) (h₀ : (0 : A) ∈ closure (Se
   rw [← ht, map_mul, map_mul, map_inv, mul_inv_cancel_comm]
 
 /-- **Smooth characters are trivial on dynamic unipotent subgroups**: a smooth character of `G(A)`
-is trivial on `U(λ)(A)` if `0` is a limit of units of `A`, for instance if `A` is a nontrivially
-normed field. -/
+is trivial on `U(λ)(A)` if `A` is a topological semiring and `0` is a limit of units of `A`, for
+instance if `A` is a nontrivially normed field, by `Units.zero_mem_closure_range_val`. -/
 theorem apply_eq_one_of_mem_unipotent (hχ : IsSmoothCharacter χ)
     (h₀ : (0 : A) ∈ closure (Set.range ((↑) : Aˣ → A))) {g : WithConv (H →ₐ[R] A)}
     (hg : g ∈ unipotent A l) : χ g = 1 := by
