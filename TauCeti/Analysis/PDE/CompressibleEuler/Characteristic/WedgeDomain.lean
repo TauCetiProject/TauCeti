@@ -55,13 +55,6 @@ section Topology
 variable {E : Type*} [TopologicalSpace E] {t₀ : ℝ} {W V D D' : Set (ℝ × E)} {φ : ℝ × E → ℝ}
   {p : ℝ × E}
 
-/-- The wedge of a continuous function on an open region is closed. -/
-theorem isClosed_characteristicWedge (hW : IsOpen W) (hφ : ContinuousOn φ W) :
-    IsClosed (characteristicWedge t₀ W φ) := by
-  rw [characteristicWedge_eq_sdiff]
-  exact (isClosed_le continuous_const continuous_fst).sdiff
-    (hφ.isOpen_inter_preimage hW isOpen_Iio)
-
 /-- A wedge domain of `φ` in `W` at the time `t₀`: a relatively open subset of the wedge, the
 half-space `t₀ ≤ t` with the points of `W` where `φ < 0` removed. -/
 def IsWedgeDomain (t₀ : ℝ) (W : Set (ℝ × E)) (φ : ℝ × E → ℝ) (D : Set (ℝ × E)) : Prop :=
