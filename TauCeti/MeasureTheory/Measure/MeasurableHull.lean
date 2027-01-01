@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Module
+public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Measurable hulls inside a measurable set
@@ -37,6 +38,21 @@ open scoped ENNReal
 namespace MeasureTheory
 
 variable {E : Type*} [MeasurableSpace E] {μ : Measure E} {Ω : Set E}
+
+/-- For a map preserving the measure of images, one can compute overlap with the image of a
+null-measurable set by pulling back the other set and using measurable hulls on both sides. -/
+theorem measure_inter_image_eq_preimage_inter_toMeasurable {F : Type*} [MeasurableSpace F]
+    {ν : Measure F} [SFinite ν] {f : E → F} (hf : ∀ s, ν (f '' s) = μ s)
+    (K : Set F) (hΩ : NullMeasurableSet Ω μ)
+    (hm : NullMeasurableSet (f '' toMeasurable μ Ω) ν) :
+    ν (K ∩ f '' Ω) = μ (f ⁻¹' toMeasurable ν K ∩ toMeasurable μ Ω) := by
+  have hh : ν (toMeasurable ν K ∩ f '' toMeasurable μ Ω) = ν (K ∩ f '' toMeasurable μ Ω) := by
+    rw [inter_comm, ← Measure.restrict_apply₀ (hm.mono Measure.restrict_le_self),
+      Measure.restrict_toMeasurable_of_sfinite,
+      Measure.restrict_apply₀ (hm.mono Measure.restrict_le_self), inter_comm]
+  rw [← image_preimage_inter, hf, ← measure_congr (.inter .rfl hΩ.toMeasurable_ae_eq),
+    ← hf, image_preimage_inter, ← hh,
+    ← image_preimage_inter, hf]
 
 /-- A subset `A` of a measurable set `Ω` lies in a measurable subset of `Ω` of the same measure. -/
 theorem exists_measurableSet_subset_measure_eq {A : Set E} (hΩ : MeasurableSet Ω) (hA : A ⊆ Ω) :

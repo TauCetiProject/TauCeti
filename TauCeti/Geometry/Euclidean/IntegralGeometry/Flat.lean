@@ -133,6 +133,11 @@ theorem mem_affineFlat {g : Matrix.orthogonalGroup (Fin d) ℝ}
   rw [affineFlat_def, LinearIsometryEquiv.image_eq_preimage_symm,
     mem_preimage, mem_standardFlat]
 
+/-- For `k ≥ d` there are no coordinates `i ≥ k`, and every flat is the whole space. -/
+theorem affineFlat_eq_univ (hk : d ≤ k) (g : Matrix.orthogonalGroup (Fin d) ℝ)
+    (y : {i : Fin d // k ≤ i.val} → ℝ) : affineFlat k g y = univ :=
+  eq_univ_of_forall fun _ ↦ mem_affineFlat.2 fun i ↦ absurd i.property (by lia)
+
 /-- The affine flat with rotation `1` is the coordinate flat. -/
 @[simp]
 theorem affineFlat_one (y : {i : Fin d // k ≤ i.val} → ℝ) :
