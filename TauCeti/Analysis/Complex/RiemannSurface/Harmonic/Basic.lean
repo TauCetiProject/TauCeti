@@ -258,19 +258,19 @@ theorem subharmonicOn_iff_forall_chartAt (hs : IsOpen s) :
   rintro w ⟨⟨hw, hws⟩, -, hwc⟩
   exact ⟨hw, hwc, hws⟩
 
-/-- A function subharmonic on an open set is continuous there. -/
-theorem SubharmonicOn.continuousOn (hu : SubharmonicOn u s) (hs : IsOpen s) : ContinuousOn u s := by
+/-- A subharmonic function is continuous on its set of definition. -/
+theorem SubharmonicOn.continuousOn (hu : SubharmonicOn u s) : ContinuousOn u s := by
   intro x hx
   set c := chartAt ℂ x
-  have hcx : c x ∈ c.target ∩ c.symm ⁻¹' s := ⟨c.map_source (mem_chart_source ℂ x), by
-    simpa [c.left_inv (mem_chart_source ℂ x)] using hx⟩
-  have hc : ContinuousAt ((u ∘ c.symm) ∘ c) x :=
-    ((hu c (chart_mem_maximalAtlas x)).continuousOn.continuousAt
-      ((c.isOpen_inter_preimage_symm hs).mem_nhds hcx)).comp
-      (c.continuousAt (mem_chart_source ℂ x))
-  refine (hc.congr ?_).continuousWithinAt
-  filter_upwards [chart_source_mem_nhds ℂ x] with y hy
-  simp [c.left_inv hy]
+  have hxc : x ∈ c.source := mem_chart_source ℂ x
+  have hcx : c x ∈ c.target ∩ c.symm ⁻¹' s := ⟨c.map_source hxc, by simpa [c.left_inv hxc] using hx⟩
+  have hc : ContinuousWithinAt ((u ∘ c.symm) ∘ c) (s ∩ c.source) x :=
+    ((hu c (chart_mem_maximalAtlas x)).continuousOn _ hcx).comp
+      (c.continuousAt hxc).continuousWithinAt
+      fun y hy ↦ ⟨c.map_source hy.2, by simpa [c.left_inv hy.2] using hy.1⟩
+  refine (continuousWithinAt_inter (chart_source_mem_nhds ℂ x)).1 (hc.congr (fun y hy ↦ ?_) ?_)
+  · simp [c.left_inv hy.2]
+  · simp [c.left_inv hxc]
 
 /-- On the model space `ℂ`, subharmonicity on an open set is the planar notion. -/
 theorem subharmonicOn_iff_subharmonicOn {u : ℂ → ℝ} {s : Set ℂ} (hs : IsOpen s) :
