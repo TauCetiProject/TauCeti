@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.FGModuleCat.Comma
 public import TauCeti.CategoryTheory.Comma.Pullback
 public import TauCeti.CategoryTheory.Inserter.UniversalProperty
 public import TauCeti.RepresentationTheory.Species.Basic
-import TauCeti.Algebra.Category.FGModuleCat.Zero
 
 /-!
 # Representations of a one-arrow species
@@ -129,10 +128,7 @@ def singleArrowEquivalence
       have hzero (i j : Bool) (hij : (i, j) ≠ (false, true)) :
           IsZero ((S.tensor i j).obj (X.obj i)) := by
         let _ := h i j hij
-        apply FGModuleCat.isZero_iff_subsingleton.mpr
-        -- Use the subsingleton instance on the underlying balanced tensor product.
-        change Subsingleton (BalancedTensorProduct ℤ (S.D i) (S.M i j) (X.obj i))
-        infer_instance
+        exact S.isZero_tensor_obj i j (X.obj i)
       funext p
       obtain ⟨i, j⟩ := p
       cases i <;> cases j

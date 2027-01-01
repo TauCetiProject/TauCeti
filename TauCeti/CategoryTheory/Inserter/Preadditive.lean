@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Inserter.Basic
 public import TauCeti.CategoryTheory.Linear.FullSubcategory
+import Mathlib.CategoryTheory.Inserter.Limits
 
 /-!
 # Preadditive structure on inserters
@@ -16,8 +17,11 @@ of `C` to be a morphism of the inserter of `F` and `G` is additive in the morphi
 `Inserter F G` is a preadditive category, with sums and differences formed in `C`, and the
 projection to `C` is additive. If `C` and `D` only have zero morphisms and `F` and `G` preserve
 them, then the inserter has zero morphisms and the projection preserves them.
+The full subcategory `CategoryTheory.Inserter.IsoInserter` also inherits the preadditive
+structure and zero morphisms under the corresponding assumptions.
 
-The full subcategory `CategoryTheory.Inserter.IsoInserter` inherits this structure.
+A zero object in the source gives a zero object in the inserter, and for additive
+functors binary biproducts in the source give binary biproducts in the inserter.
 -/
 
 public section
@@ -50,6 +54,12 @@ instance instHasZeroMorphisms : HasZeroMorphisms (Inserter F G) where
 /-- The projection from an inserter preserves zero morphisms. -/
 instance preservesZeroMorphisms_proj : (proj F G).PreservesZeroMorphisms where
   map_zero _ _ := zero_hom
+
+open ZeroObject in
+/-- The zero object with the zero structure map is a zero object of the inserter. -/
+instance hasZeroObject [HasZeroObject C] : HasZeroObject (Inserter F G) where
+  zero := ⟨{ obj := 0, hom := 0 }, (IsZero.iff_id_eq_zero _).mpr
+    (hom_ext ((IsZero.iff_id_eq_zero _).mp (isZero_zero C)))⟩
 
 end Zero
 
@@ -126,6 +136,11 @@ instance additive_proj : (proj F G).Additive where
 lemma sum_hom {ι : Type*} (s : Finset ι) (f : ι → (x ⟶ y)) :
     (∑ i ∈ s, f i).hom = ∑ i ∈ s, (f i).hom :=
   (proj F G).map_sum f s
+
+/-- Binary biproducts lift to an inserter of additive functors since the second
+functor preserves binary products. -/
+instance hasBinaryBiproducts [HasBinaryBiproducts C] : HasBinaryBiproducts (Inserter F G) :=
+  HasBinaryBiproducts.of_hasBinaryProducts
 
 -- In the full subcategory `IsoInserter F G`, `simp` computes underlying morphisms.
 example {x y : IsoInserter F G} (n : ℤ) (f g : x ⟶ y) :
