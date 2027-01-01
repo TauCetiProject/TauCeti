@@ -117,10 +117,10 @@ protected theorem IsAESquareIntegrable.stoppedProcess (hX : IsAESquareIntegrable
   let ⟨_, hY, hXY⟩ := isAESquareIntegrable_def.1 hX
   (hY.stoppedProcess hτ).isAESquareIntegrable.congr (hXY.symm.stoppedProcess τ)
 
-omit [Nonempty ι] in
+omit [Nonempty ι] [IsFiniteMeasure P] in
 /-- A process indistinguishable from a square-integrable martingale, stopped at a stopping time `τ`
 and restricted to `{⊥ < τ}`, is indistinguishable from a square-integrable martingale. -/
-protected theorem IsAESquareIntegrable.stopIndicator [OrderBot ι]
+protected theorem IsAESquareIntegrable.stopIndicator [OrderBot ι] [SigmaFiniteFiltration P 𝓕]
     (hX : IsAESquareIntegrable X 𝓕 P) (hτ : IsStoppingTime 𝓕 τ) :
     IsAESquareIntegrable (stopIndicator τ X) 𝓕 P :=
   let ⟨_, hY, hXY⟩ := isAESquareIntegrable_def.1 hX

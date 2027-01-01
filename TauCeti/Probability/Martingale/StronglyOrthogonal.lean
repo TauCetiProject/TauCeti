@@ -87,10 +87,10 @@ decomposition.
   processes are strongly progressive.
 * `MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub` and
   `TauCeti.IsStronglyOrthogonal.stoppedProcess_stoppedProcess`: the statements above on `M^τ` and
-  `N - N^τ`, and on stopping at two different times, for arbitrary stopping times and strongly
-  progressive martingales with right-continuous paths. For the first one, it is enough that the
-  stopped processes `M^τ` and `N^τ` are strongly adapted, and if the inner products
-  `⟪M^τ, N - N^τ⟫` are integrable, then `M` need not be a martingale:
+  `N - N^τ`, and on stopping at two different times, for arbitrary stopping times and martingales
+  with right-continuous paths whose stopped processes (`M^τ` and `N^τ`, respectively `M^τ` and
+  `N^σ`) are strongly adapted, for instance strongly progressive martingales. For the first one, if
+  the inner products `⟪M^τ, N - N^τ⟫` are integrable, then `M` need not be a martingale:
   `MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub_of_integrable_inner`.
 
 ## References
@@ -608,47 +608,81 @@ theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub
 namespace IsStronglyOrthogonal
 
 /-- Let the martingales `M` in `Lᵖ` and `N` in `L^q`, with Hölder conjugate exponents and almost
-surely right-continuous paths, be strongly orthogonal. If the stopped processes `M^τ` and `N^τ` are
-strongly adapted, for instance if `M` and `N` are strongly progressive, then `M^τ` and `N` are
-strongly orthogonal. -/
+surely right-continuous paths, be strongly orthogonal. If the stopped process `M^τ` is strongly
+adapted, for instance if `M` is strongly progressive, then `M^τ` and `N` are strongly
+orthogonal. -/
 theorem stoppedProcess_left (h : IsStronglyOrthogonal M N ℱ P) (hM : Martingale M ℱ P)
     (hN : Martingale N ℱ P) (hMτ : StronglyAdapted ℱ (stoppedProcess M τ))
-    (hNτ : StronglyAdapted ℱ (stoppedProcess N τ)) (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω))
-    (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω)) (hMp : ∀ t, MemLp (M t) p P)
-    (hNq : ∀ t, MemLp (N t) q P) (hτ : IsStoppingTime ℱ τ) :
+    (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω))
+    (hMp : ∀ t, MemLp (M t) p P) (hNq : ∀ t, MemLp (N t) q P) (hτ : IsStoppingTime ℱ τ) :
     IsStronglyOrthogonal (stoppedProcess M τ) N ℱ P := by
-  simpa only [add_sub_cancel] using (h.stoppedProcess hMτ hNτ hMc hNc hτ).add_right
-    (hM.isStronglyOrthogonal_stoppedProcess_sub hN hMτ hNτ hMc hNc hMp hNq hτ)
+  classical
+  have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
+  have hq : 1 ≤ q := ENNReal.HolderConjugate.one_le q p
+  have hMτp (t : ι) : MemLp (stoppedProcess M τ t) p P :=
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
+      ((hM.eLpNorm_stoppedProcess_le hMc hτ hp t).trans_lt (hMp t).eLpNorm_lt_top)
+  refine hMτ.isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_piecewise hN.stronglyAdapted
+    (fun t ↦ MemLp.integrable_inner_of_holderConjugate (hMτp t) (hNq t))
+    (c := ∫ ω, ⟪M (Classical.arbitrary ι) ω, N (Classical.arbitrary ι) ω⟫ ∂P) fun s t hst A hA ↦ ?_
+  set σ : Ω → WithTop ι := A.piecewise (fun _ ↦ (s : WithTop ι)) fun _ ↦ (t : WithTop ι)
+  have hσ : IsStoppingTime ℱ σ := isStoppingTime_piecewise_const hst hA
+  have hσt : ∀ ω, σ ω ≤ t :=
+    piecewise_le (fun _ _ ↦ WithTop.coe_le_coe.2 hst) (fun _ _ ↦ le_rfl)
+  have hfin : (range σ).Finite :=
+    finite_range_ite (p := (· ∈ A)) finite_range_const finite_range_const
+  have hρ := hτ.min hσ
+  have hρt (ω : Ω) : min (τ ω) (σ ω) ≤ t := (min_le_right _ _).trans (hσt ω)
+  have hMρ := hM.memLp_stoppedValue hMc hρ hρt hp (hMp t)
+  have hNρ := hN.memLp_stoppedValue hNc hρ hρt hq (hNq t)
+  have hNσ := hN.memLp_stoppedValue hNc hσ hσt hq (hNq t)
+  -- split `N_σ` into `N_{τ ∧ σ}` and the increment after `τ`, whose pairing with `M_{τ ∧ σ}` has
+  -- integral zero
+  have h0 := hN.integral_bilin_stoppedValue_sub_min_eq_zero (innerSL ℝ) hNc hτ hσ (.of_forall hσt)
+    (stronglyMeasurable_stoppedValue_min_of_stronglyAdapted_stoppedProcess hMτ hτ hσ
+      hfin.countable hσt).aestronglyMeasurable
+  simp only [innerSL_real_apply_apply] at h0
+  -- the other term is given by optional sampling of the martingale `⟪M, N⟫`
+  have h1 := (isStronglyOrthogonal_iff.1 h).setIntegral_stoppedValue_eq
+    (by filter_upwards [hMc, hNc] with ω h₁ h₂ u using (h₁ u).inner (h₂ u)) hρ hρt .univ
+  simp only [setIntegral_univ, stoppedValue_inner] at h1
+  have h2 := h.integral_inner_stoppedValue_eq_of_countable_range (isStoppingTime_const ℱ t)
+    ((countable_singleton _).mono range_const_subset) (fun _ ↦ le_rfl) (Classical.arbitrary ι)
+  simp only [stoppedValue_const] at h2
+  rw [← h2]
+  refine (integral_congr_ae (.of_forall fun ω ↦ ?_)).trans
+    ((integral_add (hMρ.integrable_inner_of_holderConjugate hNρ)
+      (hMρ.integrable_inner_of_holderConjugate (hNσ.sub hNρ))).trans
+      (by simp only [Pi.sub_apply, h0, add_zero, h1]))
+  have hσ_top : σ ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)
+  simp only [← inner_add_right, Pi.sub_apply, add_sub_cancel,
+    stoppedValue_stoppedProcess_apply hσ_top, min_comm]
 
 /-- Let the martingales `M` in `Lᵖ` and `N` in `L^q`, with Hölder conjugate exponents and almost
-surely right-continuous paths, be strongly orthogonal. If the stopped processes `M^τ` and `N^τ` are
-strongly adapted, for instance if `M` and `N` are strongly progressive, then `M` and `N^τ` are
-strongly orthogonal. -/
+surely right-continuous paths, be strongly orthogonal. If the stopped process `N^τ` is strongly
+adapted, for instance if `N` is strongly progressive, then `M` and `N^τ` are strongly
+orthogonal. -/
 theorem stoppedProcess_right (h : IsStronglyOrthogonal M N ℱ P) (hM : Martingale M ℱ P)
-    (hN : Martingale N ℱ P) (hMτ : StronglyAdapted ℱ (stoppedProcess M τ))
-    (hNτ : StronglyAdapted ℱ (stoppedProcess N τ)) (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω))
-    (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω)) (hMp : ∀ t, MemLp (M t) p P)
-    (hNq : ∀ t, MemLp (N t) q P) (hτ : IsStoppingTime ℱ τ) :
+    (hN : Martingale N ℱ P) (hNτ : StronglyAdapted ℱ (stoppedProcess N τ))
+    (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω))
+    (hMp : ∀ t, MemLp (M t) p P) (hNq : ∀ t, MemLp (N t) q P) (hτ : IsStoppingTime ℱ τ) :
     IsStronglyOrthogonal M (stoppedProcess N τ) ℱ P :=
-  (h.symm.stoppedProcess_left hN hM hNτ hMτ hNc hMc hNq hMp hτ).symm
+  (h.symm.stoppedProcess_left hN hM hNτ hNc hMc hNq hMp hτ).symm
 
-variable [MeasurableSpace ι] [BorelSpace ι]
-
-/-- If the strongly progressive martingales `M` in `Lᵖ` and `N` in `L^q`, with Hölder conjugate
-exponents and almost surely right-continuous paths, are strongly orthogonal, then so are `M^τ` and
-`N^σ`, for any two stopping times `τ` and `σ`. -/
+/-- Let the martingales `M` in `Lᵖ` and `N` in `L^q`, with Hölder conjugate exponents and almost
+surely right-continuous paths, be strongly orthogonal, and let `τ` and `σ` be any two stopping
+times. If the stopped processes `M^τ` and `N^σ` are strongly adapted, for instance if `M` and `N`
+are strongly progressive, then `M^τ` and `N^σ` are strongly orthogonal. -/
 theorem stoppedProcess_stoppedProcess (h : IsStronglyOrthogonal M N ℱ P) (hM : Martingale M ℱ P)
-    (hN : Martingale N ℱ P) (hMprog : IsStronglyProgressive ℱ M)
-    (hNprog : IsStronglyProgressive ℱ N) (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω))
+    (hN : Martingale N ℱ P) (hMτ : StronglyAdapted ℱ (stoppedProcess M τ))
+    (hNσ : StronglyAdapted ℱ (stoppedProcess N σ)) (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω))
     (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω)) (hMp : ∀ t, MemLp (M t) p P)
     (hNq : ∀ t, MemLp (N t) q P) (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ) :
     IsStronglyOrthogonal (stoppedProcess M τ) (stoppedProcess N σ) ℱ P :=
   have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
-  (h.stoppedProcess_left hM hN (hMprog.stoppedProcess hτ).stronglyAdapted
-      (hNprog.stoppedProcess hτ).stronglyAdapted hMc hNc hMp hNq hτ).stoppedProcess_right
-    (hM.stoppedProcess hMprog hMc hτ) hN
-    ((hMprog.stoppedProcess hτ).stoppedProcess hσ).stronglyAdapted
-    (hNprog.stoppedProcess hσ).stronglyAdapted (hMc.mono fun _ h ↦ h.stoppedProcess) hNc
+  (h.stoppedProcess_left hM hN hMτ hMc hNc hMp hNq hτ).stoppedProcess_right
+    (hM.stoppedProcess_of_stronglyAdapted_stoppedProcess hMτ hMc hτ) hN hNσ
+    (hMc.mono fun _ h ↦ h.stoppedProcess) hNc
     (fun t ↦ (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
       ((hM.eLpNorm_stoppedProcess_le hMc hτ hp t).trans_lt (hMp t).eLpNorm_lt_top)) hNq hσ
 
