@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.RepresentationTheory.Smooth.LocallyAdmissible
 import TauCeti.RepresentationTheory.Intertwining.DirectSum
 import TauCeti.RepresentationTheory.Invariants
-import TauCeti.RepresentationTheory.Subrepresentation.Torsion
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Kernel
@@ -173,12 +172,12 @@ theorem isTorsionAdmissible_iff_of_hasBasis {ι : Type*} {p : ι → Prop} {U : 
 
 /-- **Torsion admissibility for a compact group.** A representation of a compact group is
 torsion-admissible with respect to `a` as soon as `V^N[a]` has finite length for every open normal
-subgroup `N`: these subgroups are cofinal, and the first layer of the `a`-power torsion of `V^N`
-bounds the others. -/
+subgroup `N`. -/
 theorem IsTorsionAdmissible.of_forall_openNormalSubgroup [SeparatelyContinuousMul G]
     [CompactSpace G] (h : ∀ N : OpenNormalSubgroup G, IsFiniteLength A
       ↥(invariants (ρ.comp N.toSubgroup.subtype) ⊓ Submodule.torsionBy A V a)) :
     IsTorsionAdmissible a ρ :=
+  -- The open normal subgroups are cofinal, and the length of `V^N[a]` bounds that of `V^N[a ^ j]`.
   of_forall_le (p := fun _ : OpenNormalSubgroup G ↦ True) (U := fun N ↦ N.toSubgroup)
     (fun K _ ↦ K.exists_openNormalSubgroup_le.imp fun _ hN ↦ ⟨True.intro, hN.1⟩)
     fun N _ j ↦ Submodule.isFiniteLength_inf_torsionBy_pow (h N) j
@@ -353,9 +352,9 @@ theorem isLocallyAdmissible_iff_forall_isTorsionAdmissible [IsSmooth ρ]
   refine forall_congr' fun v ↦ ?_
   obtain ⟨n, hn⟩ := hV v
   have := hA n
-  -- `A[G] · v` is spanned by the translates of `v`, all killed by `a ^ n`.
-  have hle := ρ.toSubmodule_cyclicSubrepresentation_le_torsionBy hn
-  exact (isTorsionAdmissible_iff_isAdmissible fun w ↦
-    Subtype.ext ((Submodule.mem_torsionBy_iff _ _).1 (hle w.property))).symm
+  -- `A[G] · v` lies in the subrepresentation of vectors killed by `a ^ n`.
+  have hle := cyclicSubrepresentation_le_iff.2 (mem_torsionBySubrepresentation (ρ := ρ).2 hn)
+  exact (isTorsionAdmissible_iff_isAdmissible fun w : (cyclicSubrepresentation ρ v).toSubmodule ↦
+    Subtype.ext (mem_torsionBySubrepresentation.1 (hle w.property))).symm
 
 end Representation

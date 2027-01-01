@@ -403,9 +403,10 @@ theorem isLocallyConstant_orbit (v : V) : IsLocallyConstant fun g : G => ρ g v 
   rw [Set.mem_preimage, SetLike.mem_coe, smul_eq_mul, mem_stabilizer] at hy
   rw [← mul_inv_cancel_left x y, map_mul, mul_apply_eq_comp, hy]
 
-/-- The inverted orbit map `g ↦ ρ g⁻¹ v` of a vector of a smooth representation is locally constant,
-without continuity of inversion: its fibre at `w` is the fibre at `v` of the orbit map of `w`. -/
+/-- The inverted orbit map `g ↦ ρ g⁻¹ v` of a vector of a smooth representation is locally constant.
+Inversion on `G` is not assumed to be continuous. -/
 theorem isLocallyConstant_orbit_inv (v : V) : IsLocallyConstant fun g : G => ρ g⁻¹ v := by
+  -- The fibre at `w` is the fibre at `v` of the orbit map of `w`.
   refine IsLocallyConstant.iff_isOpen_fiber.2 fun w ↦ ?_
   have hw : (fun g : G => ρ g⁻¹ v) ⁻¹' {w} = {g | ρ g w = v} := by
     ext g

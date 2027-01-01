@@ -58,9 +58,8 @@ private theorem isFiniteLength_invariants_inf_torsionBy_of_isProP [CompactSpace 
   have := N.toSubgroup.quotient_finite_of_isOpen N.isOpen
   -- The quotient `G ⧸ N` acts on the vectors of `V[p]` fixed by `N`, with invariants `V^G[p]`.
   let W := Submodule.torsionBy A V (p : A)
-  have hW (g : G) : W ≤ W.comap (ρ g) := fun v hv ↦ by
-    rw [Submodule.mem_comap, Submodule.mem_torsionBy_iff, ← map_smul,
-      (Submodule.mem_torsionBy_iff _ _).1 hv, map_zero]
+  have hW := (ρ.torsionBySubrepresentation (p : A)).apply_mem_toSubmodule
+  rw [toSubmodule_torsionBySubrepresentation] at hW
   let σ := ρ.subrepresentation W hW
   have hinv : IsFiniteLength A (σ.quotientToInvariants N.toSubgroup).invariants :=
     ((σ.quotientToInvariantsInvariantsEquiv N.toSubgroup).trans

@@ -12,10 +12,9 @@ import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.PGroupInvariants
 import TauCeti.RepresentationTheory.Subrepresentation.GeneratedByInvariants
-import TauCeti.RepresentationTheory.Subrepresentation.Torsion
 
 /-!
-# Smooth representations of pro-`p` groups in characteristic `p`
+# Smooth representations of pro-`p` groups: characteristic `p` and `p`-torsion
 
 A finite `p`-group acting linearly on a nonzero vector space over a field of characteristic `p`
 fixes a nonzero vector. This file extends the statement to smooth representations of compact
@@ -26,6 +25,14 @@ It follows that a normal compact pro-`p` subgroup acts trivially on every irredu
 representation in characteristic `p`. This is what reduces the irreducible smooth mod `p`
 representations of a compact `p`-adic group, such as `GL_n(ℤ_p)` or an Iwahori subgroup, to those
 of a finite group.
+
+The existence of invariant vectors is not special to fields. Over any commutative ring, a nonzero
+vector killed by `p` in a smooth representation of a compact pro-`p` group generates a
+subrepresentation that contains a nonzero invariant vector killed by `p`. Hence, if every vector of
+a smooth representation `V` of `G` is killed by a power of `p`, linear maps that separate the
+invariant vectors killed by `p` separate all of `V` once their translates are allowed. This is how
+finitely many generators of the dual of `V` over the completed group algebra are found in
+`TauCeti/RepresentationTheory/Smooth/TorsionAdmissible/Dual.lean`.
 
 ## Main results
 
@@ -70,11 +77,13 @@ theorem invariants_ne_bot_of_isProP [CommRing k] [CharP k p] [Module k V] [Compa
     fun h ↦ hw0 (Subtype.ext h)⟩
 
 /-- A nonzero smooth representation of a compact pro-`p` group over any commutative ring has a
-nonzero invariant vector as soon as the underlying module is killed by `p`. It is deduced from
-`Representation.invariants_ne_bot_of_isProP` by viewing the module over `ZMod p`. -/
+nonzero invariant vector as soon as the underlying module is killed by `p`.
+`Representation.invariants_ne_bot_of_isProP` is the case of a coefficient ring of characteristic
+`p`. -/
 theorem invariants_ne_bot_of_isProP_of_forall_nsmul_eq_zero [CommRing k] [Module k V]
     [CompactSpace G] (hG : IsProP p G) [Nontrivial V] (ρ : Representation k G V) [IsSmooth ρ]
     (hV : ∀ v : V, p • v = 0) : ρ.invariants ≠ ⊥ := by
+  -- View `V` as a module over `ZMod p`, where the characteristic `p` statement applies.
   have : Module (ZMod p) V := AddCommGroup.zmodModule hV
   let τ : Representation (ZMod p) G V :=
     { toFun g := (ρ g).toAddMonoidHom.toZModLinearMap p
@@ -101,8 +110,8 @@ theorem exists_ne_zero_mem_cyclicSubrepresentation_mem_invariants_of_isProP [Com
   let S := cyclicSubrepresentation ρ v
   have hS (w : S.toSubmodule) : p • (w : V) = 0 := by
     rw [← Nat.cast_smul_eq_nsmul k] at hpv ⊢
-    exact (Submodule.mem_torsionBy_iff _ _).1
-      (ρ.toSubmodule_cyclicSubrepresentation_le_torsionBy hpv w.property)
+    have hle := cyclicSubrepresentation_le_iff.2 (mem_torsionBySubrepresentation (ρ := ρ).2 hpv)
+    exact mem_torsionBySubrepresentation.1 (hle w.property)
   have : Nontrivial S.toSubmodule :=
     ⟨⟨⟨v, mem_cyclicSubrepresentation_self v⟩, 0, fun h ↦ hv (congrArg Subtype.val h)⟩⟩
   obtain ⟨w, hw, hw0⟩ := (Submodule.ne_bot_iff _).1

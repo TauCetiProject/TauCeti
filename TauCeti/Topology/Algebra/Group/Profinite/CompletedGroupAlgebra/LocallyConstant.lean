@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Bas
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.Topology.LocallyConstant.Algebra
+import TauCeti.Algebra.Module.Injective.Cogenerator.LocalRing
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination.Faithful
 import TauCeti.RingTheory.MatlisDuality.Endomorphism
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -177,11 +178,7 @@ theorem integral_bijective (hι : IsInjectiveEnvelope ι) :
     Function.Bijective (integral R Γ M) := by
   classical
   have := hι.moduleInjective
-  -- `M` detects the elements of `R`, so `R` acts faithfully on it.
-  have : FaithfulSMul R M := ⟨fun {r s} hrs ↦ injective_applyₗ_of_injective hι.injective <|
-    LinearMap.ext fun φ ↦ by
-      have hφ (t : R) : φ t = t • φ 1 := by simp [← map_smul]
-      simpa [hφ r, hφ s] using hrs (φ 1)⟩
+  have := faithfulSMul_of_injective hι.injective
   have hπ (N : OpenNormalSubgroup Γ) :
       IsLocallyConstant (QuotientGroup.mk (s := N.toSubgroup) : Γ → Γ ⧸ N.toSubgroup) :=
     isLocallyConstant_iff_exists_comp_quotientMk_eq.2 ⟨N, id, rfl⟩
@@ -191,20 +188,20 @@ theorem integral_bijective (hι : IsInjectiveEnvelope ι) :
     rw [IsLocallyConstant.coe_funLeft, Function.comp_apply]
   refine ⟨integral_injective, fun G ↦ ?_⟩
   -- On the functions supported on one class of `Γ ⧸ N`, the functional `G` is a scalar.
-  choose c hc using fun (N : OpenNormalSubgroup Γ) (q : Γ ⧸ N.toSubgroup) ↦
+  choose c hc' using fun (N : OpenNormalSubgroup Γ) (q : Γ ⧸ N.toSubgroup) ↦
     hι.exists_eq_smul_id (G ∘ₗ L N ∘ₗ LinearMap.single R (fun _ ↦ M) q)
+  have hc (N : OpenNormalSubgroup Γ) (q : Γ ⧸ N.toSubgroup) (m : M) :
+      G (L N (Pi.single q m)) = c N q • m := by
+    simpa using LinearMap.congr_fun (hc' N q) m
   have hfin (N : OpenNormalSubgroup Γ) : Finite (Γ ⧸ N.toSubgroup) :=
     N.toSubgroup.quotient_finite_of_isOpen N.isOpen
   let y (N : OpenNormalSubgroup Γ) : Γ ⧸ N.toSubgroup →₀ R := Finsupp.equivFunOnFinite.symm (c N)
   have hG (N : OpenNormalSubgroup Γ) (h : Γ ⧸ N.toSubgroup → M) :
       Finsupp.linearCombination R h (y N) = G (L N h) := by
     have := Fintype.ofFinite (Γ ⧸ N.toSubgroup)
-    -- `G ∘ L N` is assembled from its restrictions to the coordinates.
-    have hsum := LinearMap.congr_fun ((LinearMap.lsum R (fun _ ↦ M) R).apply_symm_apply
-      (G ∘ₗ L N)) h
-    rw [LinearMap.comp_apply, LinearMap.lsum_apply, LinearMap.sum_apply] at hsum
-    rw [← hsum, Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ fun q ↦ zero_smul R (h q)]
-    exact Finset.sum_congr rfl fun q _ ↦ (LinearMap.congr_fun (hc N q) (h q)).symm
+    conv_rhs => rw [← Finset.univ_sum_single h, map_sum, map_sum]
+    rw [Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ fun q ↦ zero_smul R (h q)]
+    exact Finset.sum_congr rfl fun q _ ↦ by rw [hc, Finsupp.equivFunOnFinite_symm_apply_apply]
   -- The coefficient vectors are compatible, so they define an element of `R[[Γ]]`.
   refine ⟨mk R Γ (fun N ↦ .ofCoeff (y N)) fun N N' hNN' ↦ ?_, LinearMap.ext fun f ↦ ?_⟩
   · refine MonoidAlgebra.coeff_injective

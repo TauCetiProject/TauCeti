@@ -35,7 +35,7 @@ Noetherian. In the second case let `P` be an open pro-`p` subgroup of `U`. The m
 Artinian, so it embeds in a finite power of `E`, and the coordinates of the embedding extend to
 functionals on `V`. Every nonzero `P`-subrepresentation of `V` meets `V^P[p]` nontrivially, so no
 nonzero vector is killed by all translates of these functionals, and they generate the dual by
-`Representation.span_range_eq_top_iff_translates_separatePoints`.
+`Representation.span_range_eq_top_iff_forall_eq_zero_of_forall_apply_eq_zero`.
 
 In characteristic `p`, extending finitely many functionals from the invariants of a pro-`p` group
 and detecting the kernel of the resulting map on those invariants is the method of Paškūnas's proof
@@ -143,7 +143,8 @@ theorem finite_dual_over_completedGroupAlgebra_of_isArtinian_invariants_inf_tors
   let := ρ.dualModuleOverCompletedGroupAlgebra E
   obtain ⟨n, f, hf⟩ := exists_finite_family_with_separating_translates hG hV hι hart
   exact Module.finite_def.2 (Submodule.fg_def.2
-    ⟨_, Set.finite_range f, (ρ.span_range_eq_top_iff_translates_separatePoints hι f).2 hf⟩)
+    ⟨_, Set.finite_range f,
+      (ρ.span_range_eq_top_iff_forall_eq_zero_of_forall_apply_eq_zero hι f).2 hf⟩)
 
 variable [IsSmooth ρ] [IsArtinianRing (A ⧸ Ideal.span {(p : A)})]
 

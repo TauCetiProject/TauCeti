@@ -9,9 +9,9 @@ public import TauCeti.RepresentationTheory.Smooth.CompletedGroupAlgebra
 public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Antipode
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.LocallyConstant
+import TauCeti.Algebra.Module.Injective.Cogenerator.LocalRing
 import TauCeti.LinearAlgebra.Dual.RightAction
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RingTheory.MatlisDuality.Endomorphism
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -52,8 +52,8 @@ topology on the dual is used.
 * `Representation.dualModuleOverCompletedGroupAlgebra_smul_apply_eq_integral`: for `Γ` compact
   and `ρ` smooth, the action of `x` on a functional `f` is integration of the matrix coefficients
   of `f` against `x`.
-* `Representation.span_range_eq_top_iff_translates_separatePoints`: the criterion for generating the
-  dual.
+* `Representation.span_range_eq_top_iff_forall_eq_zero_of_forall_apply_eq_zero`: the
+  criterion for generating the dual.
 
 ## References
 
@@ -339,8 +339,8 @@ compact group over a complete Noetherian local ring, and `E` an injective envelo
 field. Finitely many functionals `f i : V → E` generate `Hom_R(V, E)` over `R[[Γ]]` exactly when
 their translates separate the points of `V`: no nonzero vector is killed by all the functionals
 `f i ∘ ρ γ`. -/
-theorem span_range_eq_top_iff_translates_separatePoints (hι : IsInjectiveEnvelope ι) {I : Type*}
-    [Finite I] (f : I → V →ₗ[R] E) :
+theorem span_range_eq_top_iff_forall_eq_zero_of_forall_apply_eq_zero
+    (hι : IsInjectiveEnvelope ι) {I : Type*} [Finite I] (f : I → V →ₗ[R] E) :
     letI := ρ.dualModuleOverCompletedGroupAlgebra E
     Submodule.span (completedGroupAlgebra R Γ) (Set.range f) = ⊤ ↔
       ∀ v : V, (∀ i γ, f i (ρ γ v) = 0) → v = 0 := by
@@ -375,14 +375,10 @@ theorem span_range_eq_top_iff_translates_separatePoints (hι : IsInjectiveEnvelo
       (completedGroupAlgebra.integral_bijective (Γ := Γ) hι).2
         (G ∘ₗ LinearMap.single R (fun _ ↦ LocallyConstant Γ E) i)
     refine (Submodule.mem_span_range_iff_exists_fun _).2 ⟨x, LinearMap.ext fun v ↦ ?_⟩
-    -- `G` is assembled from its restrictions to the coordinates.
-    have hsum := LinearMap.congr_fun ((LinearMap.lsum R (fun _ ↦ LocallyConstant Γ E)
-      R).apply_symm_apply G) (Φ v)
-    rw [LinearMap.lsum_apply, LinearMap.sum_apply] at hsum
-    rw [LinearMap.sum_apply, ← hG, LinearMap.comp_apply, ← hsum]
+    rw [LinearMap.sum_apply, ← hG, LinearMap.comp_apply, ← Finset.univ_sum_single (Φ v), map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [dualModuleOverCompletedGroupAlgebra_smul_apply_eq_integral, hx]
-    simp [hΦi]
+    rw [dualModuleOverCompletedGroupAlgebra_smul_apply_eq_integral, hx, LinearMap.comp_apply,
+      LinearMap.single_apply, hΦi]
 
 end Compact
 
