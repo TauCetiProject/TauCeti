@@ -136,7 +136,8 @@ theorem coe_mem_centerFiniteVectors {v : lieSmoothVectors I π} :
       IsCenterFinite ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G) v := by
   simp [mem_centerFiniteVectors]
 
-theorem centerFiniteVectors_le : centerFiniteVectors I π ≤ lieSmoothVectors I π :=
+/-- The vectors finite under the centre are smooth. -/
+theorem centerFiniteVectors_le_lieSmoothVectors : centerFiniteVectors I π ≤ lieSmoothVectors I π :=
   fun _ hv ↦ (mem_centerFiniteVectors.1 hv).1
 
 /-- The space of smooth vectors finite under the centre is invariant under the group. -/

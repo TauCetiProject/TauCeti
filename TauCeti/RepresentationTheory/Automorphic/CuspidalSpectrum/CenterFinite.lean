@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.CuspidalSpectrum.Basic
 public import TauCeti.RepresentationTheory.Automorphic.RightTranslation
-public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Continuous.KFinite
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.CenterFinite
 import TauCeti.Geometry.Manifold.Topology
@@ -18,10 +17,11 @@ import TauCeti.RepresentationTheory.Continuous.Unitary.LieSmoothVector.Adelic
 # Smooth vectors of the cuspidal spectrum
 
 Let `G` be a real Lie group and `Gf` a locally profinite group, for instance the archimedean and the
-finite adelic points of a reductive group over a number field, and let `Γ` be a closed subgroup of
-`G × Gf`. Let `W` be a closed subspace of `L²(Γ \ (G × Gf))` invariant under right translation that
-has convolution bounds in the sense of `Subgroup.HasConvolutionBounds`. By the theorem of Gelfand
-and Piatetski-Shapiro, `W` is then a Hilbert direct sum of irreducible subrepresentations.
+finite adelic points of a reductive group over a number field. Let `Γ` be a closed subgroup of
+`G × Gf` and let `ν` be a finite measure on `Γ \ (G × Gf)` invariant under right translation. Let `W`
+be a closed subspace of `L²(Γ \ (G × Gf), ν)` invariant under right translation that has convolution
+bounds in the sense of `Subgroup.HasConvolutionBounds`. By the theorem of Gelfand and
+Piatetski-Shapiro, `W` is then a Hilbert direct sum of irreducible subrepresentations.
 
 This file proves that the vectors of `W` that are smooth and `K`-finite for a compact subgroup `K`
 of `G`, fixed by a compact open subgroup of `Gf`, and finite under the centre of the enveloping
@@ -39,8 +39,8 @@ for every `W`, by `Subgroup.hasConvolutionBounds_of_compactSpace`.
   the density theorem.
 * `Subgroup.HasConvolutionBounds.exists_ideal_forall_centralAction_eq_zero`: the smooth vectors of
   an irreducible `W` are killed by one ideal of finite codimension.
-* `Subgroup.HasConvolutionBounds.exists_ideal_and_dense_of_le_cuspidalLp`: the two statements for an
-  irreducible subrepresentation of the cuspidal subspace.
+* `Subgroup.HasConvolutionBounds.exists_ideal_centralAction_eq_zero_and_dense_isKFinite_of_le_cuspidalLp`:
+  the two statements for an irreducible subrepresentation of the cuspidal subspace.
 
 ## References
 
@@ -78,9 +78,10 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 /-- **Density of smooth `K`-finite vectors of finite level.** Let `W` be a closed invariant subspace
-of `L²(Γ \ (G × Gf))` with convolution bounds, and let `K` be a compact subgroup of `G`. The vectors
-of `W` that are smooth for `G` and finite under the centre of the enveloping algebra, `K`-finite,
-and fixed by a compact open subgroup of `Gf` are dense in `W`. -/
+of `L²(Γ \ (G × Gf), ν)`, for `ν` finite and right invariant, with convolution bounds, and let `K` be
+a compact subgroup of `G`. The vectors of `W` that are smooth for `G` and finite under the centre of
+the enveloping algebra, `K`-finite, and fixed by a compact open subgroup of `Gf` are dense in
+`W`. -/
 theorem HasConvolutionBounds.dense_centerFiniteVectors_and_isKFinite_and_exists_mem_invariants
     [NonarchimedeanGroup Gf] (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation (G × Gf) ℂ ℂ 2 ν g u ∈ W)
     (h : Γ.HasConvolutionBounds μ W) (K : Subgroup G) [CompactSpace K] :
@@ -97,8 +98,8 @@ theorem HasConvolutionBounds.dense_centerFiniteVectors_and_isKFinite_and_exists_
       ((isOpen_connectedComponent.preimage continuous_fst).mem_nhds mem_connectedComponent)) K
 
 /-- **The centre of the enveloping algebra on an irreducible subspace.** Let `W` be a closed
-invariant subspace of `L²(Γ \ (G × Gf))` that has convolution bounds and is irreducible, where `G`
-has finitely many connected components. Then one ideal of finite codimension in the centre of the
+invariant subspace of `L²(Γ \ (G × Gf), ν)`, for `ν` finite and right invariant, that has convolution
+bounds and is irreducible, where `G` has finitely many connected components. Then one ideal of finite codimension in the centre of the
 enveloping algebra of `ℂ ⊗ Lie(G)` kills all the smooth vectors of `W`. Here `Gf` need not be
 locally profinite. -/
 theorem HasConvolutionBounds.exists_ideal_forall_centralAction_eq_zero
@@ -119,13 +120,13 @@ theorem HasConvolutionBounds.exists_ideal_forall_centralAction_eq_zero
     (fun _ ↦ h.exists_isCompactOperator_apply_ne_zero hinv
       ((isOpen_connectedComponent.preimage continuous_fst).mem_nhds mem_connectedComponent)) hirr
 
-/-- **Smooth vectors of an irreducible summand of the cuspidal spectrum.** Suppose that the cuspidal
-subspace of `L²(Γ \ (G × Gf))` has convolution bounds and that `G` has finitely many connected
-components. Let `W` be a closed irreducible subrepresentation of the cuspidal subspace. Then one
+/-- **Smooth vectors of an irreducible summand of the cuspidal spectrum.** Let `ν` be
+finite and right invariant. Suppose that the cuspidal subspace of `L²(Γ \ (G × Gf), ν)` has
+convolution bounds and that `G` has finitely many connected components. Let `W` be a closed irreducible subrepresentation of the cuspidal subspace. Then one
 ideal of finite codimension in the centre of the enveloping algebra of `ℂ ⊗ Lie(G)` kills all the
 smooth vectors of `W`, and for every compact subgroup `K` of `G` the smooth `K`-finite vectors fixed
 by a compact open subgroup of `Gf` are dense in `W`. -/
-theorem HasConvolutionBounds.exists_ideal_and_dense_of_le_cuspidalLp
+theorem HasConvolutionBounds.exists_ideal_centralAction_eq_zero_and_dense_isKFinite_of_le_cuspidalLp
     [NonarchimedeanGroup Gf] [Finite (ConnectedComponents G)] [NeZero ν]
     {ι : Type*} {N : ι → Subgroup (G × Gf)}
     [∀ i, LocallyCompactSpace (N i)] [∀ i, DiscreteTopology (Γ.subgroupOf (N i))]
@@ -147,6 +148,7 @@ theorem HasConvolutionBounds.exists_ideal_and_dense_of_le_cuspidalLp
   ⟨(h.mono hW).exists_ideal_forall_centralAction_eq_zero hinv hirr, fun K _ ↦
     ((h.mono hW).dense_centerFiniteVectors_and_isKFinite_and_exists_mem_invariants
       (I := I) hinv K).mono
-      (Set.ofPred_subset_ofPred.2 fun _ hu ↦ hu.imp_left fun h ↦ centerFiniteVectors_le h)⟩
+      (Set.ofPred_subset_ofPred.2 fun _ hu ↦
+        hu.imp_left fun h ↦ centerFiniteVectors_le_lieSmoothVectors h)⟩
 
 end Subgroup

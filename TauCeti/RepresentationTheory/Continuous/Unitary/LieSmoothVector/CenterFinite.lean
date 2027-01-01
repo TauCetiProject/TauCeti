@@ -13,13 +13,13 @@ import Mathlib.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 import TauCeti.Analysis.VonNeumannAlgebra.Integral
 import TauCeti.Geometry.Manifold.Topology
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.RepresentationTheory.Compact.Haar
 import TauCeti.RepresentationTheory.Compact.LocallyConvex.GFiniteDensity
 import TauCeti.RepresentationTheory.Continuous.Integrated.Garding
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.FiniteIsotypic
 import TauCeti.RepresentationTheory.Continuous.Unitary.LieSmoothVector.Enveloping
-import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # Density of the smooth vectors finite under the centre of the enveloping algebra
@@ -142,15 +142,8 @@ theorem exists_mem_centerFiniteVectors_and_isKFinite (hu : π.IsUnitary)
     exact ⟨c, hc, hcs⟩
   refine ⟨_, hcs, hu.integral_smul_apply_mem_centerFiniteVectors hπ _
     (j := fun k : K ↦ (k : G)⁻¹) (by fun_prop) c.continuous hv, hc, ?_⟩
-  rw [← Submodule.orthogonal_orthogonal_eq_closure, Submodule.mem_orthogonal]
-  intro y hy
-  have hint : Integrable (fun k : K ↦ c k • π (k : G)⁻¹ v) (haarProb K) :=
-    (c.continuous.smul ((hπ v).comp (by fun_prop))).integrable_of_hasCompactSupport
-      (.of_compactSpace _)
-  rw [← integral_inner hint]
-  refine integral_eq_zero_of_ae (.of_forall fun k ↦ ?_)
-  have h := (Submodule.mem_orthogonal' _ _).1 hy _ (Submodule.subset_span ⟨k⁻¹, rfl⟩)
-  simpa [inner_smul_right] using Or.inr h
+  simpa only [InvMemClass.coe_inv] using
+    integral_smul_mem_topologicalClosure_span c (fun k : K ↦ π (k : G) v) (·⁻¹)
 
 end Average
 

@@ -18,18 +18,14 @@ import TauCeti.RepresentationTheory.Continuous.Integrated.Garding
 
 Let `π` be a unitary representation of a real Lie group `G` on a complex Hilbert space `V`, and let
 `𝔤 = ℂ ⊗ Lie(G)`. The enveloping algebra `U(𝔤)` acts on the space of smooth vectors of `π`. This
-file regards the operator of `u ∈ U(𝔤)` as an unbounded operator on `V` whose domain is the space
-of smooth vectors, and shows that it is closable if `π` is strongly continuous.
+file shows that the operator of `u ∈ U(𝔤)`, as the unbounded operator
+`ContRepresentation.envelopingPMap I π u` on `V` whose domain is the space of smooth vectors, is
+closable if `π` is strongly continuous.
 
 The derived action of `X ∈ Lie(G)` is skew-adjoint, so the operator of `u` has a formal adjoint
 which is the operator of another element of `U(𝔤)`. It is therefore densely defined, by Gårding's
 theorem, and an operator with a densely defined formal adjoint is closable. As a consequence, an
 element of `U(𝔤)` that kills a dense set of smooth vectors kills all of them.
-
-## Main definitions
-
-* `ContRepresentation.envelopingPMap I π u`: the operator of `u` on the smooth vectors, as an
-  unbounded operator on `V`.
 
 ## Main results
 
@@ -104,40 +100,7 @@ theorem IsUnitary.inner_representation_left (hu : π.IsUnitary)
   rw [UniversalEnvelopingAlgebra.antipode_antipode, hP_apply, hP_apply] at h
   rw [← inner_conj_symm, ← h, inner_conj_symm]
 
-variable (I π) in
-/-- The operator of an element `u` of the enveloping algebra of `ℂ ⊗ 𝔤` in a representation `π`,
-as an unbounded operator on the representation space whose domain is the space of smooth
-vectors. -/
-def envelopingPMap (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G)) :
-    V →ₗ.[ℂ] V where
-  domain := lieSmoothVectors I π
-  toFun := (lieSmoothVectors I π).subtype ∘ₗ representation ℂ _ _ u
-
 variable {u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G)}
-
-@[simp]
-theorem envelopingPMap_domain : (envelopingPMap I π u).domain = lieSmoothVectors I π :=
-  (rfl)
-
-@[simp]
-theorem envelopingPMap_apply (v : (envelopingPMap I π u).domain) :
-    envelopingPMap I π u v = (representation ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G)
-      (lieSmoothVectors I π) u
-        ⟨v, (envelopingPMap_domain (π := π) (u := u)).le v.property⟩ : V) :=
-  (rfl)
-
-/-- The pair `(v, u v)` lies in the graph of the operator of `u` for each smooth vector `v`. -/
-theorem mem_graph_envelopingPMap (v : lieSmoothVectors I π) :
-    ((v : V), (representation ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G)
-      (lieSmoothVectors I π) u v : V)) ∈ (envelopingPMap I π u).graph :=
-  (envelopingPMap I π u).mem_graph v
-
-/-- The graph of the operator of `u` consists of the pairs `(v, u v)`, for `v` smooth. -/
-theorem mem_graph_envelopingPMap_iff {p : V × V} :
-    p ∈ (envelopingPMap I π u).graph ↔ ∃ v : lieSmoothVectors I π,
-      (v : V) = p.1 ∧ (representation ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G)
-        (lieSmoothVectors I π) u v : V) = p.2 :=
-  LinearPMap.mem_graph_iff _
 
 /-- **Enveloping algebra operators of a unitary representation are closable**: for a strongly
 continuous unitary representation, the operator of `u` on the smooth vectors has a closed
