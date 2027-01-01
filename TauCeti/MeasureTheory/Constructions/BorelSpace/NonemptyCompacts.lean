@@ -76,6 +76,8 @@ counted by a random measure evaluated at that set.
   map to the product of the left-invariant measure `μ` and the law of `K - c K` under `Q`.
 * `MeasureTheory.Measure.measurable_measure_coe_sub`: for a negation-invariant measure, the
   integrand `K ↦ μ (K - F)` is measurable.
+* `MeasureTheory.Measure.measurable_measure_coe_add`: on a topological group, for a closed set
+  `F`, the parallel measure `K ↦ μ (K + F)` is measurable.
 * `MeasureTheory.Measure.measurable_measure_preimage_add_inter`: for a measurable set `U`, the
   function `(x, K) ↦ μ ((· + x)⁻¹' U ∩ K)` is measurable.
 * `MeasureTheory.Measure.toReal_lintegral_measure_sub_pair`: for a translation- and
@@ -410,6 +412,28 @@ theorem MeasureTheory.Measure.measurable_measure_coe_sub {E : Type*} [Topologica
   ext x
   simp only [mem_preimage, mem_ofPred_eq, Set.vadd_inter_nonempty_iff', Set.mem_sub]
   aesop
+
+/-- For an s-finite measure `μ` on a topological additive group with measurable open sets and a
+measurable negation, where the group or the Vietoris space of its nonempty compact sets is second
+countable, and a closed set `F`, the measure `μ(K + F)` depends measurably on the nonempty compact
+set `K`. -/
+theorem MeasureTheory.Measure.measurable_measure_coe_add {E : Type*} [TopologicalSpace E]
+    [AddGroup E] [IsTopologicalAddGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [MeasurableNeg E] [SecondCountableTopologyEither E (NonemptyCompacts E)] (μ : Measure E)
+    [SFinite μ] {F : Set E} (hF : IsClosed F) :
+    Measurable fun K : NonemptyCompacts E ↦ μ ((K : Set E) + F) := by
+  -- `x ∈ K + F` exactly when `-x +ᵥ K` hits `-F`.
+  have hS := (TauCeti.measurableSet_setOf_vadd_inter_nonempty (M := E) (α := E) hF.neg).preimage
+    (measurable_neg.prodMap measurable_id)
+  convert measurable_measure_prodMk_right (μ := μ) hS using 2 with K
+  congr 1
+  ext x
+  simp only [mem_preimage, Prod.map_apply, id_eq, mem_ofPred_eq, Set.mem_add]
+  constructor
+  · rintro ⟨k, hk, f, hf, rfl⟩
+    exact ⟨-f, ⟨k, hk, by simp⟩, by simpa using hf⟩
+  · rintro ⟨y, ⟨k, hk, rfl⟩, hf⟩
+    exact ⟨k, hk, -(-x +ᵥ k), by simpa using hf, by simp⟩
 
 /-- For a measurable set `U` in a second-countable Hausdorff space with a continuous addition, the
 measure `μ ((· + x)⁻¹' U ∩ K)` of the part of `K` translated into `U` by `x` depends measurably on
