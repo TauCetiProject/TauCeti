@@ -86,6 +86,11 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
 
 ## Main results
 
+* `TauCeti.PadicAlgCl.isIntegral_adicCompletionIntegers_iff_norm_algebraicClosureEquiv_le_one`:
+  the elements of `K_vᵃˡᵍ` integral over the integers of `K_v` are those that `ι` maps to norm at
+  most `1`.
+* `TauCeti.PadicAlgCl.isIntegral_toAlgebraicClosureAdicCompletion_iff`: `ι⁻¹ ∘ e` induces the same
+  place of `Ω` as `e`.
 * `TauCeti.PadicAlgCl.fixingSubgroup_fieldRange_algebraicClosureEquiv`: the subgroup of
   `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing `ι(K_v)` is the subgroup fixing `e(K)`.
 * `TauCeti.PadicAlgCl.apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply`: the image of
@@ -189,6 +194,40 @@ theorem algebraicClosureEquiv_algebraMap (x : Kᵥ) :
   let := adicCompletionAlgebra K e
   exact AlgEquiv.commutes _ x
 
+/-- **The integers of the algebraic closure of `K_v`.** An element of `K_vᵃˡᵍ` is integral over the
+ring of integers of `K_v` exactly when its image under `algebraicClosureEquiv K e` has norm at most
+`1`. -/
+theorem isIntegral_adicCompletionIntegers_iff_norm_algebraicClosureEquiv_le_one
+    {y : AlgebraicClosure Kᵥ} :
+    IsIntegral (((e.comp (algebraMap K Ω)).padicPrime p).adicCompletionIntegers K) y ↔
+      ‖algebraicClosureEquiv K e y‖ ≤ 1 := by
+  let σ := e.comp (algebraMap K Ω)
+  -- the extension of `e` to `K_v` has norm at most `1` exactly on the integers of `K_v`
+  have hσ (x : Kᵥ) : ‖σ.adicCompletionAlgHom p x‖ ≤ 1 ↔
+      x ∈ (σ.padicPrime p).adicCompletionIntegers K := by
+    rw [RingHom.coe_adicCompletionAlgHom, RingHom.norm_adicCompletionExtension_le_one_iff]
+  constructor
+  · -- the integers of `ℚ_pᵃˡᵍ` contain the image of those of `K_v`, and are integrally closed
+    intro hy
+    let f : (σ.padicPrime p).adicCompletionIntegers K →+* integerValuationSubring p :=
+      ((σ.adicCompletionAlgHom p).toRingHom.comp
+        ((σ.padicPrime p).adicCompletionIntegers K).subtype).codRestrict _ fun x ↦
+          mem_integerValuationSubring.mpr ((hσ x).mpr x.property)
+    have h := hy.map_of_comp_eq f (algebraicClosureEquiv K e).toRingEquiv.toRingHom <|
+      RingHom.ext fun x ↦ (algebraicClosureEquiv_algebraMap K e x).symm
+    obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.mp h
+    exact mem_integerValuationSubring.mp (hz ▸ z.property)
+  · -- an element of norm at most `1` is integral over `ℤ_p`, which maps to the integers of `K_v`
+    intro hy
+    let f : ℤ_[p] →+* (σ.padicPrime p).adicCompletionIntegers K :=
+      ((algebraMap ℚ_[p] Kᵥ).comp PadicInt.Coe.ringHom).codRestrict _ fun x ↦ by
+        rw [← hσ, RingHom.comp_apply, AlgHom.commutes, norm_algebraMap']
+        exact x.property
+    have h := (isIntegral_of_norm_le_one hy).map_of_comp_eq f
+      (algebraicClosureEquiv K e).symm.toRingEquiv.toRingHom <|
+        RingHom.ext fun x ↦ ((algebraicClosureEquiv K e).symm.commutes x).symm
+    simpa using h
+
 /-- **`Ω` inside the algebraic closure of `K_v`.** The `K`-embedding `ι⁻¹ ∘ e : Ω → K_vᵃˡᵍ`, where
 `ι = algebraicClosureEquiv K e`. -/
 def toAlgebraicClosureAdicCompletion : Ω →ₐ[K] AlgebraicClosure Kᵥ where
@@ -202,6 +241,14 @@ def toAlgebraicClosureAdicCompletion : Ω →ₐ[K] AlgebraicClosure Kᵥ where
 theorem toAlgebraicClosureAdicCompletion_apply (x : Ω) :
     toAlgebraicClosureAdicCompletion K e x = (algebraicClosureEquiv K e).symm (e x) :=
   (rfl)
+
+/-- **The embedding `ι⁻¹ ∘ e` induces the place of `e`.** The image of `x` in `K_vᵃˡᵍ` is integral
+over the ring of integers of `K_v` exactly when `e x` has norm at most `1`. -/
+theorem isIntegral_toAlgebraicClosureAdicCompletion_iff {x : Ω} :
+    IsIntegral (((e.comp (algebraMap K Ω)).padicPrime p).adicCompletionIntegers K)
+      (toAlgebraicClosureAdicCompletion K e x) ↔ ‖e x‖ ≤ 1 := by
+  rw [isIntegral_adicCompletionIntegers_iff_norm_algebraicClosureEquiv_le_one,
+    toAlgebraicClosureAdicCompletion_apply, AlgEquiv.apply_symm_apply]
 
 /-- **The Galois group over `ι(K_v)` is the Galois group over `e(K)`.** The subgroup of
 `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing the image of `K_v` under `algebraicClosureEquiv K e` is the subgroup

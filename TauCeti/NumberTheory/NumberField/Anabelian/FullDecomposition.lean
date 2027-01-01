@@ -9,8 +9,10 @@ public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import TauCeti.FieldTheory.SolvablyClosed
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Place
 import TauCeti.Analysis.AbsoluteValue.RamificationComparison
+import TauCeti.Analysis.Normed.Field.SolvablyClosed
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
 import TauCeti.NumberTheory.NumberField.PlacesOver.DecompositionGroup
+import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Comparison
 import TauCeti.NumberTheory.NumberField.PlacesOver.PadicEmbedding
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
@@ -19,13 +21,14 @@ import TauCeti.Topology.Algebra.ContinuousMulEquiv
 # Decomposition groups over solvably closed fields are full
 
 Let `Ω` be a solvably closed field algebraic over `ℚ`, for instance `ℚ^alg` or the maximal solvable
-extension of `ℚ`. Every embedding of `Ω` in `ℚ_pᵃˡᵍ` has dense image
-(`RingHom.denseRange_padicAlgCl`), so `Ω` is dense in every algebraic extension `L` for every finite
-place of `L`, and an automorphism of `L` over `Ω` that fixes a finite place is trivial.
+extension of `ℚ`. Every embedding of `Ω` in `ℚ_pᵃˡᵍ` or `ℂ` has dense image
+(`RingHom.denseRange_padicAlgCl`, `RingHom.denseRange_complex`), so `Ω` is dense in every algebraic
+extension `L` for every place of `L`, finite or infinite, and an automorphism of `L` over `Ω` that
+fixes a place is trivial.
 
-Suppose that `Ω` is moreover normal over a field `K`, and let `w` be a finite place of a Galois
-extension `L / K` containing `Ω`, for instance an algebraic closure of `K`. Restriction to `Ω` maps
-the decomposition group of `w` in `Gal(L/K)` onto that of `w.under Ω` in `Gal(Ω/K)`, and it is
+Suppose that `Ω` is moreover normal over a field `K`, and let `w` be a place of a Galois extension
+`L / K` containing `Ω`, for instance an algebraic closure of `K`. Restriction to `Ω` maps the
+decomposition group of `w` in `Gal(L/K)` onto that of `w.under Ω` in `Gal(Ω/K)`, and it is
 injective by the previous paragraph. So passing from `L` to `Ω` loses nothing locally. If `K` is a
 number field, the decomposition group of a finite place `w` of `Ω` is the full absolute Galois group
 of the completion of `K` at the place below `w`, although `Gal(Ω/K)` can be a proper quotient of the
@@ -42,13 +45,13 @@ As elsewhere, the decomposition group of `w` is `MulAction.stabilizer (Ω ≃ₐ
 ## Main results
 
 * `AbsoluteValue.Place.exists_apply_sub_algebraMap_lt`: a solvably closed field is dense in its
-  algebraic extensions at every finite place.
+  algebraic extensions at every place.
 * `AbsoluteValue.Place.stabilizer_eq_bot_of_isSolvablyClosed`: over a solvably closed field the
-  decomposition groups of finite places are trivial.
+  decomposition groups are trivial.
 * `AbsoluteValue.Place.exists_absoluteGaloisGroup_continuousMulEquiv_stabilizer`: over a number
   field `K`, the decomposition group of a finite place of a solvably closed normal extension is
   the absolute Galois group of the completion of `K`, compatibly with an embedding of the extension
-  in the algebraic closure of the completion.
+  in the algebraic closure of the completion that induces the place.
 
 ## References
 
@@ -69,30 +72,39 @@ section Dense
 variable {Ω L : Type*} [Field Ω] [IsSolvablyClosed Ω] [Field L] [CharZero L]
   [Algebra.IsAlgebraic ℚ L] [Algebra Ω L]
 
-/-- **A solvably closed field is dense at every finite place.** If `L` is algebraic over `ℚ` and
-contains the solvably closed field `Ω`, then every element of `L` can be approximated by elements of
-`Ω` for every finite place `w` of `L`. -/
-theorem exists_apply_sub_algebraMap_lt {w : Place L} (hw : IsNonarchimedean w.val) (x : L) {ε : ℝ}
-    (hε : 0 < ε) : ∃ a : Ω, w (x - algebraMap Ω L a) < ε := by
-  obtain ⟨p, _, hp⟩ := w.isNonarchimedean_iff.mp hw
-  obtain ⟨e, he⟩ := exists_forall_apply_eq_norm_padicAlgCl hp
-  obtain ⟨a, ha⟩ :=
-    (e.comp (algebraMap Ω L)).denseRange_padicAlgCl.exists_dist_lt (e x) hε
-  exact ⟨a, by rwa [he, map_sub, ← dist_eq_norm]⟩
+/-- **A solvably closed field is dense at every place.** If `L` is algebraic over `ℚ` and contains
+the solvably closed field `Ω`, then every element of `L` can be approximated by elements of `Ω` for
+every place `w` of `L`, finite or infinite. -/
+theorem exists_apply_sub_algebraMap_lt (w : Place L) (x : L) {ε : ℝ} (hε : 0 < ε) :
+    ∃ a : Ω, w (x - algebraMap Ω L a) < ε := by
+  by_cases hw : IsNonarchimedean w.val
+  · obtain ⟨p, _, hp⟩ := w.isNonarchimedean_iff.mp hw
+    obtain ⟨e, he⟩ := exists_forall_apply_eq_norm_padicAlgCl hp
+    obtain ⟨a, ha⟩ :=
+      (e.comp (algebraMap Ω L)).denseRange_padicAlgCl.exists_dist_lt (e x) hε
+    exact ⟨a, by rwa [he, map_sub, ← dist_eq_norm]⟩
+  · obtain ⟨φ, hφ⟩ := w.exists_forall_apply_eq_norm hw
+    obtain ⟨a, ha⟩ := (φ.comp (algebraMap Ω L)).denseRange_complex.exists_dist_lt (φ x) hε
+    exact ⟨a, by rwa [hφ, map_sub, ← dist_eq_norm]⟩
 
 /-- **Over a solvably closed field, decomposition groups are trivial.** If `Ω` is solvably closed
 and `L` is an extension of `Ω` algebraic over `ℚ`, then the only automorphism of `L` over `Ω` fixing
-a given finite place of `L` is the identity. -/
-theorem stabilizer_eq_bot_of_isSolvablyClosed {w : Place L} (hw : IsNonarchimedean w.val) :
-    stabilizer (L ≃ₐ[Ω] L) w = ⊥ := by
-  obtain ⟨p, _, hp⟩ := w.isNonarchimedean_iff.mp hw
-  obtain ⟨e, he⟩ := exists_forall_apply_eq_norm_padicAlgCl hp
-  refine (Subgroup.eq_bot_iff_forall _).mpr fun σ hσ ↦ AlgEquiv.ext fun x ↦ ?_
-  rw [stabilizer_eq_decompositionSubgroup w hw,
-    valuationSubring_eq_comap_integerValuationSubring hw he] at hσ
-  -- the image of `Ω` is dense, and the decomposition group fixes its closure
-  rw [AlgEquiv.one_apply, e.apply_eq_self_of_mem_decompositionSubgroup_of_mem_closure hσ
-    ((e.comp (algebraMap Ω L)).denseRange_padicAlgCl (e x))]
+a given place of `L` is the identity. -/
+theorem stabilizer_eq_bot_of_isSolvablyClosed (w : Place L) : stabilizer (L ≃ₐ[Ω] L) w = ⊥ := by
+  by_cases hw : IsNonarchimedean w.val
+  · obtain ⟨p, _, hp⟩ := w.isNonarchimedean_iff.mp hw
+    obtain ⟨e, he⟩ := exists_forall_apply_eq_norm_padicAlgCl hp
+    refine (Subgroup.eq_bot_iff_forall _).mpr fun σ hσ ↦ AlgEquiv.ext fun x ↦ ?_
+    rw [stabilizer_eq_decompositionSubgroup w hw,
+      valuationSubring_eq_comap_integerValuationSubring hw he] at hσ
+    -- the image of `Ω` is dense, and the decomposition group fixes its closure
+    rw [AlgEquiv.one_apply, e.apply_eq_self_of_mem_decompositionSubgroup_of_mem_closure hσ
+      ((e.comp (algebraMap Ω L)).denseRange_padicAlgCl (e x))]
+  · -- `Ω` has no real embedding, so `w` is unramified over `Ω`
+    rw [stabilizer_eq_stabilizer_infinitePlaceEquiv w hw]
+    refine (InfinitePlace.isUnramified_iff.mpr (.inr ?_)).stabilizer_eq_bot
+    exact InfinitePlace.not_isReal_iff_isComplex.mp fun h ↦
+      isEmptyElim (InfinitePlace.embedding_of_isReal h)
 
 end Dense
 
@@ -102,37 +114,27 @@ variable (K Ω : Type*) {L : Type*} [Field K] [Field Ω] [CharZero Ω] [IsSolvab
   [CharZero L] [Algebra.IsAlgebraic ℚ L] [Algebra K Ω] [Algebra K L] [Algebra Ω L]
   [IsScalarTower K Ω L] [IsGalois K L] [Normal K Ω]
 
-private theorem bijective_stabilizerRestrictHom {w : Place L} (hw : IsNonarchimedean w.val) :
+private theorem bijective_stabilizerRestrictHom (w : Place L) :
     Function.Bijective (stabilizerRestrictHom (k := K) Ω w) := by
-  refine ⟨(injective_iff_map_eq_one _).mpr fun σ hσ ↦ Subtype.ext ?_,
-    surjective_stabilizerRestrictHom Ω w⟩
-  -- an automorphism with trivial restriction to `Ω` is an automorphism `τ` over `Ω`
-  have hker : (σ : L ≃ₐ[K] L) ∈ (AlgEquiv.restrictNormalHom (F := K) (K₁ := L) Ω).ker := by
-    rw [MonoidHom.mem_ker, ← coe_stabilizerRestrictHom_apply, hσ, OneMemClass.coe_one]
-  rw [← AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom] at hker
-  obtain ⟨τ, hτ⟩ := hker
-  have hτw : τ ∈ stabilizer (L ≃ₐ[Ω] L) w := by
-    rw [mem_stabilizer_iff, ← restrictScalars_smul (k := K), ← AlgEquiv.restrictScalarsHom_apply,
-      hτ, mem_stabilizer_iff.mp σ.property]
-  rw [stabilizer_eq_bot_of_isSolvablyClosed hw, Subgroup.mem_bot] at hτw
-  rw [← hτ, hτw, map_one, OneMemClass.coe_one]
+  refine ⟨(MonoidHom.ker_eq_bot_iff _).mp ?_, surjective_stabilizerRestrictHom Ω w⟩
+  rw [← Subgroup.map_eq_bot_iff_of_injective _ (Subgroup.subtype_injective _),
+    map_subtype_ker_stabilizerRestrictHom, stabilizer_eq_bot_of_isSolvablyClosed, Subgroup.map_bot]
 
 /-- **Restriction to a solvably closed subextension is an isomorphism on decomposition groups.** Let
 `L / K` be a Galois extension algebraic over `ℚ`, for instance an algebraic closure of `K`, and `Ω`
-a solvably closed normal subextension. For a finite place `w` of `L`, restriction of automorphisms
-to `Ω` is an isomorphism of topological groups from the decomposition group of `w` in `Gal(L/K)`
-onto the decomposition group of `w.under Ω` in `Gal(Ω/K)`. -/
-noncomputable def stabilizerRestrictEquiv (w : Place L) (hw : IsNonarchimedean w.val) :
+a solvably closed normal subextension. For a place `w` of `L`, finite or infinite, restriction of
+automorphisms to `Ω` is an isomorphism of topological groups from the decomposition group of `w` in
+`Gal(L/K)` onto the decomposition group of `w.under Ω` in `Gal(Ω/K)`. -/
+noncomputable def stabilizerRestrictEquiv (w : Place L) :
     stabilizer (L ≃ₐ[K] L) w ≃ₜ* stabilizer (Ω ≃ₐ[K] Ω) (w.under Ω) :=
   have : T2Space (Ω ≃ₐ[K] Ω) := krullTopology_t2
   .ofBijectiveOfCompact (stabilizerRestrictHom Ω w) (continuous_stabilizerRestrictHom Ω w)
-    (bijective_stabilizerRestrictHom K Ω hw)
+    (bijective_stabilizerRestrictHom K Ω w)
 
 /-- `stabilizerRestrictEquiv` is restriction of automorphisms. -/
 @[simp]
-theorem coe_stabilizerRestrictEquiv_apply (w : Place L) (hw : IsNonarchimedean w.val)
-    (σ : stabilizer (L ≃ₐ[K] L) w) :
-    (stabilizerRestrictEquiv K Ω w hw σ : Ω ≃ₐ[K] Ω) =
+theorem coe_stabilizerRestrictEquiv_apply (w : Place L) (σ : stabilizer (L ≃ₐ[K] L) w) :
+    (stabilizerRestrictEquiv K Ω w σ : Ω ≃ₐ[K] Ω) =
       AlgEquiv.restrictNormalHom Ω (σ : L ≃ₐ[K] L) := by
   rw [stabilizerRestrictEquiv, ContinuousMulEquiv.coe_ofBijectiveOfCompact,
     coe_stabilizerRestrictHom_apply]
@@ -141,10 +143,10 @@ theorem coe_stabilizerRestrictEquiv_apply (w : Place L) (hw : IsNonarchimedean w
 of `τ` is `τ`. -/
 @[simp]
 theorem restrictNormalHom_stabilizerRestrictEquiv_symm_apply (w : Place L)
-    (hw : IsNonarchimedean w.val) (τ : stabilizer (Ω ≃ₐ[K] Ω) (w.under Ω)) :
-    AlgEquiv.restrictNormalHom Ω ((stabilizerRestrictEquiv K Ω w hw).symm τ : L ≃ₐ[K] L) =
+    (τ : stabilizer (Ω ≃ₐ[K] Ω) (w.under Ω)) :
+    AlgEquiv.restrictNormalHom Ω ((stabilizerRestrictEquiv K Ω w).symm τ : L ≃ₐ[K] L) =
       (τ : Ω ≃ₐ[K] Ω) := by
-  rw [← coe_stabilizerRestrictEquiv_apply K Ω w hw, ContinuousMulEquiv.apply_symm_apply]
+  rw [← coe_stabilizerRestrictEquiv_apply K Ω w, ContinuousMulEquiv.apply_symm_apply]
 
 end Restrict
 
@@ -157,14 +159,16 @@ variable {K Ω : Type*} [Field K] [NumberField K] [Field Ω] [CharZero Ω] [IsSo
 be a number field, `Ω` a solvably closed normal extension of `K`, and `w` a place of `Ω` over the
 finite place `v` of `K`. There are an embedding `τ` of `Ω` in the algebraic closure of the
 completion `K_v` and an isomorphism `φ` of topological groups from the absolute Galois group of
-`K_v` onto the decomposition group of `w` in `Gal(Ω/K)`, such that `τ` intertwines `φ σ` with
-`σ`. -/
+`K_v` onto the decomposition group of `w` in `Gal(Ω/K)`, such that `τ` induces `w`, that is,
+`w x ≤ 1` exactly when `τ x` is integral over the ring of integers of `K_v`, and `τ` intertwines
+`φ σ` with `σ`. -/
 theorem exists_absoluteGaloisGroup_continuousMulEquiv_stabilizer {w : Place Ω}
     {v : HeightOneSpectrum (𝓞 K)} (hv : w.under K = (FinitePlace.mk v).toPlace) :
     ∃ (τ : Ω →ₐ[K] AlgebraicClosure (v.adicCompletion K))
       (φ : Field.absoluteGaloisGroup (v.adicCompletion K) ≃ₜ* stabilizer (Ω ≃ₐ[K] Ω) w),
-      ∀ (σ : Gal(AlgebraicClosure (v.adicCompletion K)/v.adicCompletion K)) (x : Ω),
-        τ ((φ σ : Ω ≃ₐ[K] Ω) x) = σ (τ x) := by
+      (∀ x : Ω, w x ≤ 1 ↔ IsIntegral (v.adicCompletionIntegers K) (τ x)) ∧
+        ∀ (σ : Gal(AlgebraicClosure (v.adicCompletion K)/v.adicCompletion K)) (x : Ω),
+          τ ((φ σ : Ω ≃ₐ[K] Ω) x) = σ (τ x) := by
   have : Algebra.IsAlgebraic ℚ Ω := .trans ℚ K Ω
   have hw : IsNonarchimedean w.val :=
     (isNonarchimedean_iff_of_liesOver (K := K) w.val (w.under K).val).mpr
@@ -184,6 +188,7 @@ theorem exists_absoluteGaloisGroup_continuousMulEquiv_stabilizer {w : Place Ω}
       valuationSubring_eq_comap_integerValuationSubring hw he]
   rw [← hstab]
   exact ⟨toAlgebraicClosureAdicCompletion K e, absoluteGaloisGroupEquivDecompositionSubgroup K e,
+    fun x ↦ by rw [isIntegral_toAlgebraicClosureAdicCompletion_iff, he],
     toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e⟩
 
 end NumberField

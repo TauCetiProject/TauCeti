@@ -231,9 +231,9 @@ theorem range_restrictFixingSubgroup (e : Ω →+* PadicAlgCl p) :
   have hT : M ≤ k.fieldRange.topologicalClosure.toIntermediateField
       k.fieldRange.algebraMap_mem_topologicalClosure_padicAlgCl :=
     adjoin_le_iff.mpr fun _ hy ↦ subset_closure (by rwa [RingHom.coe_fieldRange])
-  -- the carrier of `Subfield.topologicalClosure` is the closure of the carrier
-  have h : e x ∈ closure (k.fieldRange : Set (PadicAlgCl p)) := hT hM
-  rwa [RingHom.coe_fieldRange] at h
+  have h := hT hM
+  rwa [← SetLike.mem_coe, Subfield.coe_toIntermediateField, Subfield.coe_topologicalClosure,
+    RingHom.coe_fieldRange] at h
 
 section Decomposition
 

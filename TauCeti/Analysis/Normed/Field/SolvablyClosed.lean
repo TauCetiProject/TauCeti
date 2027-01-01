@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Lemmas
+public import Mathlib.Topology.Instances.Complex
 public import TauCeti.FieldTheory.SolvablyClosed
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
@@ -21,12 +22,16 @@ close to `αⁿ`, then `αⁿ - b` is the product of the differences `α - β` o
 has no Galois extension of prime degree, so it is solvably closed, provided that `L` contains the
 `n`-th roots of its elements.
 
+A solvably closed field contains a square root of `-1`, so its image under an embedding in `ℂ` is
+dense: the only closed subfields of `ℂ` are `ℝ` and `ℂ`.
+
 ## Main results
 
 * `Subfield.mem_topologicalClosure_of_pow_mem`: the closure of a solvably closed subfield contains
   the `n`-th roots of its elements.
 * `Subfield.isSolvablyClosed_topologicalClosure`: the closure of a solvably closed subfield of a
   solvably closed normed field of characteristic zero is solvably closed.
+* `RingHom.denseRange_complex`: an embedding of a solvably closed field in `ℂ` has dense image.
 
 ## References
 
@@ -88,3 +93,17 @@ theorem isSolvablyClosed_topologicalClosure [CharZero L] [IsSolvablyClosed L] :
     (irreducible_X_pow_sub_C_of_root_adjoin_eq_top ha.symm hα) ⟨β, hβs⟩ (Subtype.ext hβ)
 
 end Subfield
+
+/-- **An embedding of a solvably closed field in `ℂ` has dense image.** -/
+theorem RingHom.denseRange_complex {Ω : Type*} [Field Ω] [IsSolvablyClosed Ω] (φ : Ω →+* ℂ) :
+    DenseRange φ := by
+  have hS : closure (Set.range φ) = φ.fieldRange.topologicalClosure := by
+    rw [Subfield.coe_topologicalClosure, RingHom.coe_fieldRange]
+  rw [DenseRange, dense_iff_closure_eq, hS]
+  rcases Complex.subfield_eq_of_closed φ.fieldRange.isClosed_topologicalClosure with h | h
+  · -- an image in `ℝ` would give a real embedding of `Ω`
+    have hφ (x : Ω) : φ x ∈ Complex.ofRealHom.fieldRange :=
+      h ▸ φ.fieldRange.le_topologicalClosure (φ.mem_fieldRange_self x)
+    exact isEmptyElim (Complex.ofRealHom.rangeRestrictFieldEquiv.symm.toRingHom.comp
+      (φ.codRestrict _ hφ))
+  · rw [h, Subfield.coe_top]

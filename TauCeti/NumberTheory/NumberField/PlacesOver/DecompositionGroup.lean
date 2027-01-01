@@ -9,7 +9,9 @@ public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Analysis.AbsoluteValue.Place
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.PlacesOver.ValuationSubring
+import TauCeti.Topology.Algebra.GroupAction.AbsoluteValue
 import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
@@ -20,6 +22,7 @@ or infinite. The decomposition group of `w` is `MulAction.stabilizer (L ≃ₐ[k
 automorphisms to a normal subextension `M / k` maps it to the decomposition group of the place
 `w.under M` below `w`. This homomorphism is continuous for the Krull topologies, and it is
 surjective when `L / k` is Galois, because `Gal(L/M)` is transitive on the places above `w.under M`.
+Its kernel is the decomposition group of `w` in `Gal(L/M)`.
 
 ## Main definitions
 
@@ -32,6 +35,8 @@ surjective when `L / k` is Galois, because `Gal(L/M)` is transitive on the place
   extension is compact.
 * `AbsoluteValue.Place.map_stabilizer_restrictNormalHom`: the decomposition group of a place of a
   Galois extension `L / k` restricts onto that of the place below in a normal subextension `M / k`.
+* `AbsoluteValue.Place.map_subtype_ker_stabilizerRestrictHom`: the kernel of the restriction
+  homomorphism is the decomposition group in `Gal(L/M)`.
 * `AbsoluteValue.Place.continuous_stabilizerRestrictHom`,
   `AbsoluteValue.Place.surjective_stabilizerRestrictHom`: the restriction homomorphism is
   continuous and surjective.
@@ -56,14 +61,9 @@ instance compactSpace_stabilizer [Normal k L] (w : Place L) :
   have : DiscreteTopology L := ⟨rfl⟩
   have : ContinuousSMul (L ≃ₐ[k] L) L :=
     continuousSMul_iff_stabilizer_isOpen.mpr stabilizer_isOpen_of_isIntegral
-  -- the stabilizer is closed, as `σ ↦ w (σ⁻¹ • x)` is locally constant for each `x`
-  have h : (stabilizer (L ≃ₐ[k] L) w : Set (L ≃ₐ[k] L)) =
-      ⋂ x : L, (fun σ : L ≃ₐ[k] L ↦ σ⁻¹ • x) ⁻¹' {y | w y = w x} := by
-    ext σ
-    simp [Place.ext_iff]
   refine isCompact_iff_compactSpace.mp (IsClosed.isCompact ?_)
-  rw [h]
-  exact isClosed_iInter fun x ↦ (isClosed_discrete _).preimage (by fun_prop)
+  rw [stabilizer_eq]
+  exact isClosed_stabilizer w.val
 
 /-- An automorphism over `M` acts on places in the same way as an automorphism over `k`. -/
 @[simp]
@@ -105,9 +105,9 @@ theorem map_stabilizer_restrictNormalHom [IsGalois k L] (w : Place L) :
   refine ⟨ρ.restrictScalars k * τ, ?_, ?_⟩
   · rw [SetLike.mem_coe, mem_stabilizer_iff, mul_smul, restrictScalars_smul, hρ]
   · rw [map_mul, mul_eq_right]
-    refine AlgEquiv.ext fun x ↦ (algebraMap M L).injective ?_
-    rw [AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes,
-      AlgEquiv.restrictScalars_apply, ρ.commutes, AlgEquiv.one_apply]
+    -- automorphisms over `M` are the kernel of the restriction to `M`
+    rw [← MonoidHom.mem_ker, ← AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom]
+    exact ⟨ρ, AlgEquiv.restrictScalarsHom_apply k ρ⟩
 
 /-- **Restriction of decomposition groups.** Restriction of automorphisms to a normal subextension
 `M / k` of `L / k`, as a homomorphism from the decomposition group of a place `w` of `L` to that of
@@ -124,6 +124,28 @@ theorem coe_stabilizerRestrictHom_apply (w : Place L) (σ : stabilizer (L ≃ₐ
     (stabilizerRestrictHom M w σ : M ≃ₐ[k] M) =
       AlgEquiv.restrictNormalHom M (σ : L ≃ₐ[k] L) :=
   (rfl)
+
+/-- **The kernel of the restriction of decomposition groups.** In `Gal(L/k)`, the kernel of the
+restriction to `M` of the decomposition group of `w` is the decomposition group of `w` in
+`Gal(L/M)`. -/
+theorem map_subtype_ker_stabilizerRestrictHom (w : Place L) :
+    (stabilizerRestrictHom (k := k) M w).ker.map (stabilizer (L ≃ₐ[k] L) w).subtype =
+      (stabilizer (L ≃ₐ[M] L) w).map (AlgEquiv.restrictScalarsHom k) := by
+  have hker (σ : stabilizer (L ≃ₐ[k] L) w) : σ ∈ (stabilizerRestrictHom (k := k) M w).ker ↔
+      (σ : L ≃ₐ[k] L) ∈ (AlgEquiv.restrictScalarsHom (S := M) (A := L) k).range := by
+    rw [AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom, MonoidHom.mem_ker,
+      MonoidHom.mem_ker, ← coe_stabilizerRestrictHom_apply, OneMemClass.coe_eq_one]
+  ext σ
+  simp only [Subgroup.mem_map, hker, MonoidHom.mem_range]
+  constructor
+  · rintro ⟨σ, ⟨τ, hτ⟩, rfl⟩
+    refine ⟨τ, ?_, hτ⟩
+    rw [mem_stabilizer_iff, ← restrictScalars_smul (k := k), ← AlgEquiv.restrictScalarsHom_apply,
+      hτ, mem_stabilizer_iff.mp σ.property]
+  · rintro ⟨τ, hτ, rfl⟩
+    refine ⟨⟨AlgEquiv.restrictScalarsHom k τ, ?_⟩, ⟨τ, rfl⟩, rfl⟩
+    rw [mem_stabilizer_iff, AlgEquiv.restrictScalarsHom_apply, restrictScalars_smul,
+      mem_stabilizer_iff.mp hτ]
 
 /-- Restriction of decomposition groups is continuous for the Krull topologies. -/
 theorem continuous_stabilizerRestrictHom (w : Place L) :
