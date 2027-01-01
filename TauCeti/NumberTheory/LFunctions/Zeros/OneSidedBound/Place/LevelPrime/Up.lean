@@ -25,19 +25,21 @@ completely, so reduction at every place is a reduction `𝒪_N → (ℤ/N)^{Σ_N
 (`TauCeti.OneSidedBound.AdmissibleData.levelPrimeReduction`), the case `S = Σ_N` of
 `IsDedekindDomain.FiniteAdeleRing.piIntegersToZMod`.
 
-For any finite index type `κ`, row `l : κ` and coefficient representation `ρ` of the
-archimedean group, the group `GL_κ(F_N)` acts on the functions on the standard definite space
-`I_κ` coinduced from `ρ` (the forms are their smooth vectors) by right translation through the
-embedding at the split places `Σ_N`, conjugated by the point `δ = levelLatticeShift Σ_N l`. So a
-matrix is read in a basis of the lattice `L = δ 𝒪^κ` at `Σ_N`. For the definite source space
-`X₀ = I_{n₀}`, the source weight and the marked row `l`, the point `δ₀ = levelLatticeShift Σ_N l` is
-the base point and `L₀ = δ₀ 𝒪^{n₀}`; on this representation the operator `Up` is the operator
-`TauCeti.ThetaLift.upOperator` for `diag(1, …, 1, N⁻¹)` at the marked row, a chosen `Up`-family and
-the additive character `ψ_N(c) = ψ₀(-c/N)` of `(ℤ/N)^{Σ_N}`, where `ψ₀` is the self-dual character
-of the finite adeles of a Weil datum and `c/N` is the finite adele `TauCeti.residueOverN`; the
-character is defined for any finite set of places (`TauCeti.WeilData.residueAddChar`). The
-representation and `Up` live on all coinduced functions, of which the forms, the algebraic modular
-forms, are the smooth vectors. Finally `𝒜′` is the
+Let `κ` be a finite index type, `l : κ` a row, and `G_f` the finite adelic unitary group of the
+standard definite space `I_κ`. Let `ρ` be a coefficient representation of the archimedean unitary
+group on `W`. The *coinduced functions on `G_f`* are the functions `G_f → W` that are equivariant
+under the rational points, which act on `W` through `ρ`; the forms on `I_κ` are their smooth
+vectors. The group `GL_κ(F_N)` acts on the coinduced functions on `G_f` by right translation
+through the embedding at the split places `Σ_N`, conjugated by the point
+`δ = levelLatticeShift Σ_N l`. So a matrix is read in a basis of the lattice `L = δ 𝒪^κ` at `Σ_N`.
+For the definite source space `X₀ = I_{n₀}`, the source weight and the marked row `l`, the point
+`δ₀ = levelLatticeShift Σ_N l` is the base point and `L₀ = δ₀ 𝒪^{n₀}`; on this representation the
+operator `Up` is the operator `TauCeti.ThetaLift.upOperator` for `diag(1, …, 1, N⁻¹)` at the marked
+row, a chosen `Up`-family and the additive character `ψ_N(c) = ψ₀(-c/N)` of `(ℤ/N)^{Σ_N}`, where
+`ψ₀` is the self-dual character of the finite adeles of a Weil datum and `c/N` is the finite adele
+`TauCeti.residueOverN`; the character is defined for any finite set of places
+(`TauCeti.WeilData.residueAddChar`). The representation and `Up` live on all coinduced functions on
+`G_f`, of which the forms, the algebraic modular forms, are the smooth vectors. Finally `𝒜′` is the
 `𝒪_ι`-module of the forms `φ` such that `Up^{m/2} φ` is a source form of gauge at most `1` at `δ₀`,
 where `m = 2 ^ D.e` is the length of the chain and `𝒪_ι = {z : ℂ | ‖ι z‖ ≤ 1}`
 (`RingHom.integralScalarSubring ι`) is the preimage under `ι` of the valuation ring of `F`.
@@ -47,8 +49,8 @@ where `m = 2 ^ D.e` is the length of the chain and `𝒪_ι = {z : ℂ | ‖ι z
 * `TauCeti.OneSidedBound.AdmissibleData.levelPrimeReduction`: the reduction `𝒪_N → (ℤ/N)^{Σ_N}`.
 * `TauCeti.OneSidedBound.AdmissibleData.levelPrimeEmbed`: `GL_κ(F_N) → G_f`, read in a basis of
   `L = δ 𝒪^κ`, for any finite index type `κ` and row `l : κ`.
-* `TauCeti.OneSidedBound.AdmissibleData.levelPrimeFormRep`: the functions on `I_κ` coinduced from
-  any coefficient representation, as a representation of `GL_κ(F_N)`.
+* `TauCeti.OneSidedBound.AdmissibleData.levelPrimeFormRep`: the coinduced functions on `G_f`,
+  for any coefficient representation, as a representation of `GL_κ(F_N)`.
 * `TauCeti.OneSidedBound.AdmissibleData.levelPrimeUpFamily`: a chosen `Up`-family.
 * `TauCeti.OneSidedBound.AdmissibleData.levelPrimeUp`: the operator `Up`.
 * `TauCeti.OneSidedBound.AdmissibleData.upIntegralForms`: the module `𝒜′`.
@@ -162,10 +164,10 @@ section FormRep
 variable {A W : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W]
   (ρ : Representation A (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) (1 : κ → ℤˣ)) W)
 
-/-- The functions on the standard definite space `I_κ` coinduced from a coefficient
-representation `ρ`, whose smooth vectors are the forms, as a representation of
-`GL_κ(∏_{w ∈ Σ_N} E_w)` acting by right translation in a basis of `L = δ 𝒪^κ`, where
-`δ = levelLatticeShift Σ_N l`. -/
+/-- The functions `G_f → W` on the finite adelic unitary group `G_f` of the standard definite
+space `I_κ`, coinduced from the coefficient representation of `ρ` on the rational points (the forms
+on `I_κ` are their smooth vectors), as a representation of `GL_κ(∏_{w ∈ Σ_N} E_w)` acting by right
+translation in a basis of `L = δ 𝒪^κ`, where `δ = levelLatticeShift Σ_N l`. -/
 def levelPrimeFormRep (l : κ) : Representation A (GL κ (∀ w : Σ_N, w.val.adicCompletion E))
     (Representation.coindV (FramedHermitianSpace.standard E κ).finiteRationalEmbedding
       ((FramedHermitianSpace.standard E κ).coefficientRep ρ)) :=
@@ -173,14 +175,14 @@ def levelPrimeFormRep (l : κ) : Representation A (GL κ (∀ w : Σ_N, w.val.ad
     ((FramedHermitianSpace.standard E κ).coefficientRep ρ)).comp (D.levelPrimeEmbed ι l)
 
 /-- The action at `Σ_N` in a basis of `L` is the right translation action of `G_f` on the
-coinduced functions on `I_κ`, composed with the embedding at `Σ_N`. -/
+coinduced functions on `G_f`, composed with the embedding at `Σ_N`. -/
 theorem levelPrimeFormRep_def (l : κ) :
     D.levelPrimeFormRep ι ρ l =
       (Representation.coind (FramedHermitianSpace.standard E κ).finiteRationalEmbedding
         ((FramedHermitianSpace.standard E κ).coefficientRep ρ)).comp (D.levelPrimeEmbed ι l) :=
   (rfl)
 
-/-- A matrix `a` at `Σ_N` acts on coinduced functions on `I_κ` by right translation by
+/-- A matrix `a` at `Σ_N` acts on coinduced functions on `G_f` by right translation by
 `δ i_{Σ_N}(a) δ⁻¹`. -/
 theorem levelPrimeFormRep_apply_apply (l : κ) (a : GL κ (∀ w : Σ_N, w.val.adicCompletion E))
     (φ : Representation.coindV (FramedHermitianSpace.standard E κ).finiteRationalEmbedding
@@ -196,8 +198,8 @@ variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
     DecidableEq (BoundedSSYT ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e) (D.sourceWeightDiagram τ))]
 
 open Classical in
-/-- **The operator `Up` at the level prime** on the functions on `X₀` coinduced from the source
-weight:
+/-- **The operator `Up` at the level prime** on the coinduced functions of the source weight on
+the finite adelic unitary group `G_f` of `X₀`:
 `Up = π(diag(1, …, 1, N⁻¹)) ∑_y ψ_N(y_l) π(g_y)`, where `π` is the action of `GL` at `Σ_N` in a
 basis of `L₀`, `N⁻¹` sits at the marked row `l`, `g` is the chosen `Up`-family and `y` runs over
 the vectors of `((ℤ/N)^{Σ_N})^{n₀}` whose marked entry `y_l` is a unit. -/
@@ -264,8 +266,8 @@ theorem upIntegralForms_def (W : WeilData (P.hostCMType (22 * D.e))) :
   (rfl)
 
 open Classical in
-/-- A coinduced function lies in `𝒜′` exactly when it is a form and `Up^{m/2}` sends it to a
-function that is integral at the base point `δ₀` and is a source form. -/
+/-- A coinduced function on `G_f` lies in `𝒜′` exactly when it is a form and `Up^{m/2}` sends it
+to a function that is integral at the base point `δ₀` and is a source form. -/
 @[simp]
 theorem mem_upIntegralForms (W : WeilData (P.hostCMType (22 * D.e)))
     {φ : Representation.coindV (X₀).finiteRationalEmbedding
