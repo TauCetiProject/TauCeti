@@ -235,7 +235,7 @@ theorem range_le_and_exteriorPower_map_eq_zero_iff_actionEigenspace
     rw [← N.quotientLmul_apply hN, hρ₀, IsBaseChange.quotientLmul_apply, exteriorPower.map_conj,
       LinearEquiv.map_eq_zero_iff]
   let ρ' := ρ.comp E.symm.toAlgHom
-  have hρ' (y : O) : ρ y = ρ' (E y) := (congrArg ρ (E.symm_apply_apply y)).symm
+  have hρ' (y : O) : ρ y = ρ' (E y) := by simp [ρ']
   have hW (w : W) : ((N'.quotientLmul hN' : D →+* Module.End A _).comp
       ((algebraMap B D).comp (algebraMap W B))) w = ρ' fun i ↦ algebraMap R _ (ψ i w) := by
     rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, ← hρ, hρ', halg]
@@ -410,8 +410,7 @@ theorem IsRapoportZinkDetPoint.map {P : MvPolynomial κ R} {d : ℕ} {A A' : Typ
         ((Submodule.mem_invtSubmodule_baseChange_lsmul_iff _ _).2 (hstab _)) h₂⟩
   refine ⟨hstab', ?_, h₁', h₂', h₃'⟩
   rw [quotientDetPoly_map _ _ _ fun _ ↦ hN.mem_invtSubmodule _, hN.quotientDetPoly_eq,
-    MvPolynomial.map_map]
-  exact congrArg (MvPolynomial.map · P) f.comp_algebraMap
+    MvPolynomial.map_map, AlgHom.coe_restrictScalars, f.comp_algebraMap]
 
 include hi₀ ha hdvd hdvd₀ in
 /-- **The Eisenstein pair of a rank function.** Let the maps `ψ i` split `W` over `R`, let

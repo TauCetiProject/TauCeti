@@ -168,7 +168,8 @@ variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] (�
 
 /-- If a point over `A` contains the range of `g`, then so does its base change along `A → B`, for a
 linear map `g` over `R`. -/
-theorem range_baseChange_le_map {P : Type*} [AddCommMonoid P] [Module R P] (g : P →ₗ[R] M) {N : G(n, A ⊗[R] M; A)}
+theorem range_baseChange_le_map {P : Type*} [AddCommMonoid P] [Module R P] (g : P →ₗ[R] M)
+    {N : G(n, A ⊗[R] M; A)}
     (h : range (g.baseChange A) ≤ N.toSubmodule) :
     range (g.baseChange B) ≤ (map φ N).toSubmodule := by
   rw [range_baseChange, Submodule.baseChange_eq_span, Submodule.span_le]

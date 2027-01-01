@@ -164,6 +164,9 @@ theorem bijective_productLeftAlgHom_toPiAdjoinRoot
     refine Polynomial.ringHom_ext (fun w ↦ ?_) ?_
     · simp [E, he, coe_algEquivOfEq]
     · simp [E, coe_algEquivOfEq]
+  have hE' (i : ι) (f : W[X]) : E (1 ⊗ₜ hB.map f) i =
+      AdjoinRoot.mk (Q.map (ψ i : W →+* R)) (f.map (ψ i : W →+* R)) := by
+    simpa using congr($(hE i) f)
   convert E.bijective
   ext x i
   induction x with
@@ -171,11 +174,9 @@ theorem bijective_productLeftAlgHom_toPiAdjoinRoot
   | tmul r b =>
     obtain ⟨f, rfl⟩ := hB.map_surjective b
     have hr : r ⊗ₜ[Z] hB.map f = r • (1 ⊗ₜ[Z] hB.map f) := by simp [smul_tmul']
-    have := congr($(hE i) f)
     rw [hr, map_smul, map_smul, Pi.smul_apply, Pi.smul_apply]
     congr 1
-    refine Eq.trans ?_ this.symm
-    simp
+    simp [hE']
 
 /-- For `B = W[X] ⧸ (Q)` and maps `ψ i : W → R` which split `W` over `R`, the isomorphism of
 `R ⊗[Z] B` with the product of the rings `R[X] ⧸ (ψ i Q)`. -/
