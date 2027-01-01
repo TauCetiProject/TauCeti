@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomPolynomial.Kac.Formula
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Algebra.Ring.GeomSum.Scaling
 import TauCeti.Probability.RandomPolynomial.Kostlan.Formula
 
 /-!
@@ -25,10 +26,11 @@ In degree `1` the mean is `1` (`ProbabilityTheory.HasLaw.lintegral_encard_zeros_
 polynomial of degree `4`, whose coefficients have the variances `1, 4, 6, 4, 1`, has on average `2`
 real zeros, which is more than in Kac's case: the variances of the coefficients matter.
 
-The mean is `4 ∫₀¹ ρₙ`, where `π ρₙ(t) = √(N(t²)) / Q(t²)` for two polynomials `N` and `Q`
-(`TauCeti.kacIntensity_eq_sqrt_sum_div`). On each interval of a partition of `[0, 1]` we enclose
-this function between two polynomials in `t²` of degree `6` that differ by a small constant. An
-enclosure amounts to inequalities between polynomials in `y = t²` on an interval `[a, b)`. The
+The mean is `4 ∫₀¹ ρₙ`, where `π ρₙ(t) = √(N(t²)) / Q(t²)` for two polynomials `N` and `Q` and all
+`t` with `t² ≠ 1` (`TauCeti.kacIntensity_eq_sqrt_sum_div`). The exceptional points `t = ±1`, where
+`ρₙ` has the value `0`, do not affect the integral. On each interval of a partition of `[0, 1]` we
+enclose the quotient between two polynomials in `t²` of degree `6` that differ by a small constant.
+An enclosure amounts to inequalities between polynomials in `y = t²` on an interval `[a, b)`. The
 substitution `y = (a + b x) / (1 + x)` turns them into inequalities between polynomials in `x ≥ 0`,
 which hold coefficient by coefficient.
 
@@ -60,25 +62,20 @@ private def geomSum (n : ℕ) (w z : ℝ) : ℝ := ∑ i ∈ range (n + 1), z ^ 
 
 private theorem sextic_mul (c : Fin 7 → ℝ) (w y : ℝ) :
     sextic c w (y * w) = w ^ 6 * sextic c 1 y := by
-  simp only [sextic, mul_sum, one_pow, mul_one, mul_pow]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [← pow_mul_pow_sub w (show (i : ℕ) ≤ 6 by omega)]
-  ring
+  simp only [sextic, one_pow, mul_one]
+  rw [(Commute.all y w).sum_mul_mul_pow_mul_pow_sub c fun i _ ↦ by omega, mul_comm]
 
 private theorem gramSum_mul (n : ℕ) (w y : ℝ) :
     gramSum n w (y * w) = w ^ (2 * n) * gramSum n 1 y := by
-  simp only [gramSum, mul_sum, one_pow, mul_one, mul_pow]
-  refine sum_congr rfl fun j hj ↦ sum_congr rfl fun i hi ↦ ?_
+  simp only [gramSum, mul_sum (range (n + 1)), one_pow, mul_one]
+  refine sum_congr rfl fun j hj ↦ ?_
+  rw [(Commute.all y w).sum_mul_mul_pow_mul_pow_sub _ fun i hi ↦ ?_, mul_comm]
   rw [Finset.mem_range] at hi hj
-  rw [← pow_mul_pow_sub w (show i + j - 1 ≤ 2 * n by omega)]
-  ring
+  omega
 
 private theorem geomSum_mul (n : ℕ) (w y : ℝ) :
     geomSum n w (y * w) = w ^ n * geomSum n 1 y := by
-  simp only [geomSum, mul_sum, one_pow, mul_one, mul_pow]
-  refine sum_congr rfl fun i hi ↦ ?_
-  rw [← pow_mul_pow_sub w (Finset.mem_range_succ_iff.1 hi)]
-  ring
+  simpa [geomSum, mul_comm (w ^ n)] using (Commute.all y w).geom_sum₂_eq_geom_sum_mul_pow (n + 1)
 
 private theorem pi_mul_kacIntensity {n : ℕ} {t : ℝ} (ht : t ^ 2 ≠ 1) :
     π * kacIntensity n t = √(gramSum n 1 (t ^ 2)) / geomSum n 1 (t ^ 2) := by
@@ -86,8 +83,8 @@ private theorem pi_mul_kacIntensity {n : ℕ} {t : ℝ} (ht : t ^ 2 ≠ 1) :
   simp only [gramSum, geomSum, one_pow, mul_one]
   field_simp
 
-/-- Polynomial bounds for `π ρₙ(t)` on `t² ∈ [a, b)`, from polynomial inequalities in `x ≥ 0`, where
-`t² = (a + b x) / (1 + x)`. -/
+/-- Polynomial bounds for `π ρₙ(t)` at the points with `t² ∈ [a, b)` and `t² ≠ 1`, from polynomial
+inequalities in `x ≥ 0`, where `t² = (a + b x) / (1 + x)`. -/
 private theorem pi_mul_kacIntensity_mem_Icc {n : ℕ} {c : Fin 7 → ℝ} {ε a b : ℝ}
     (hlow : ∀ x : ℝ, 0 ≤ x → (sextic c (1 + x) (a + b * x) * geomSum n (1 + x) (a + b * x)) ^ 2 ≤
       (1 + x) ^ 12 * gramSum n (1 + x) (a + b * x))
@@ -134,7 +131,8 @@ private theorem integral_sextic (c : Fin 7 → ℝ) (A B : ℝ) :
   push_cast
   rfl
 
-/-- The bounds of `pi_mul_kacIntensity_mem_Icc` integrate to bounds for `π ∫_A^B ρₙ`. -/
+/-- The bounds of `pi_mul_kacIntensity_mem_Icc` integrate to bounds for `π ∫_A^B ρₙ`. They hold for
+`t ∈ [A, B)` with `t ≠ 1`, hence almost everywhere on `[A, B]`, which suffices for the integral. -/
 private theorem pi_mul_integral_kacIntensity_mem_Icc {n : ℕ} {A B : ℝ} (hA : 0 ≤ A)
     (hAB : A ≤ B) {c : Fin 7 → ℝ} {ε : ℝ}
     (hlow : ∀ x : ℝ, 0 ≤ x →
@@ -167,8 +165,8 @@ private theorem pi_mul_integral_kacIntensity_mem_Icc {n : ℕ} {A B : ℝ} (hA :
     smul_eq_mul, mul_comm (B - A)] at hup
 
 /-- `enclose_kacIntensity c ε` proves bounds for `π * ∫ t in A..B, kacIntensity n t` with numerals
-`n`, `A` and `B`: the polynomial in `t²` with coefficients `c` is a lower bound for `π ρₙ(t)` on
-`(A, B)`, and it becomes an upper bound when `ε` is added. Each hypothesis of
+`n`, `A` and `B`: at the points `t ≠ 1` of `(A, B)`, the polynomial in `t²` with coefficients `c` is
+a lower bound for `π ρₙ(t)`, and it becomes an upper bound when `ε` is added. Each hypothesis of
 `pi_mul_integral_kacIntensity_mem_Icc` is an inequality between polynomials in `x ≥ 0`, and in the
 difference of its two sides all coefficients are nonnegative. -/
 local macro "enclose_kacIntensity " c:term:max ε:term:max : tactic =>
@@ -231,6 +229,15 @@ private theorem pi_mul_integral_kacIntensity_five_third :
 
 /-! ### Kac's integral in degrees two to five -/
 
+/-- Bounds for `π ∫_A^B ρₙ` and `π ∫_B^C ρₙ` add up to bounds for `π ∫_A^C ρₙ`. -/
+private theorem pi_mul_integral_kacIntensity_add_mem_Icc {n : ℕ} {A B C l u l' u' : ℝ}
+    (h : π * ∫ t in A..B, kacIntensity n t ∈ Icc l u)
+    (h' : π * ∫ t in B..C, kacIntensity n t ∈ Icc l' u') :
+    π * ∫ t in A..C, kacIntensity n t ∈ Icc (l + l') (u + u') := by
+  rw [← intervalIntegral.integral_add_adjacent_intervals (intervalIntegrable_kacIntensity n A B)
+    (intervalIntegrable_kacIntensity n B C), mul_add]
+  exact Icc_add_Icc_subset _ _ _ _ (add_mem_add h h')
+
 /-- Bounds for `π x` give bounds for `4 x`. -/
 private theorem four_mul_mem_Ioo {x l u p q : ℝ} (h : π * x ∈ Icc l u) (hp : 0 ≤ p)
     (hl : p * 3.14159266 < 4 * l) (hu : 4 * u < q * 3.14159265) : 4 * x ∈ Ioo p q := by
@@ -244,40 +251,32 @@ private theorem four_mul_mem_Ioo {x l u p q : ℝ} (h : π * x ∈ Icc l u) (hp 
 /-- In degree `2`, the integral `4 ∫₀¹ ρ₂` of Kac's intensity over the line is `1.2970…`. -/
 theorem four_mul_integral_kacIntensity_two_mem_Ioo :
     4 * ∫ t in (0 : ℝ)..1, kacIntensity 2 t ∈ Ioo 1.2970 1.2971 := by
-  have hint (a b : ℝ) := intervalIntegrable_kacIntensity 2 a b
-  have h := Icc_add_Icc_subset _ _ _ _ (add_mem_add pi_mul_integral_kacIntensity_two_first
-    pi_mul_integral_kacIntensity_two_second)
-  rw [← mul_add, intervalIntegral.integral_add_adjacent_intervals (hint _ _) (hint _ _)] at h
-  refine four_mul_mem_Ioo h ?_ ?_ ?_ <;> norm_num
+  refine four_mul_mem_Ioo (pi_mul_integral_kacIntensity_add_mem_Icc
+    pi_mul_integral_kacIntensity_two_first pi_mul_integral_kacIntensity_two_second) ?_ ?_ ?_ <;>
+  norm_num
 
 /-- In degree `3`, the integral `4 ∫₀¹ ρ₃` of Kac's intensity over the line is `1.4927…`. -/
 theorem four_mul_integral_kacIntensity_three_mem_Ioo :
     4 * ∫ t in (0 : ℝ)..1, kacIntensity 3 t ∈ Ioo 1.4927 1.4928 := by
-  have hint (a b : ℝ) := intervalIntegrable_kacIntensity 3 a b
-  have h := Icc_add_Icc_subset _ _ _ _ (add_mem_add pi_mul_integral_kacIntensity_three_first
-    pi_mul_integral_kacIntensity_three_second)
-  rw [← mul_add, intervalIntegral.integral_add_adjacent_intervals (hint _ _) (hint _ _)] at h
-  refine four_mul_mem_Ioo h ?_ ?_ ?_ <;> norm_num
+  refine four_mul_mem_Ioo (pi_mul_integral_kacIntensity_add_mem_Icc
+    pi_mul_integral_kacIntensity_three_first pi_mul_integral_kacIntensity_three_second) ?_ ?_ ?_ <;>
+  norm_num
 
 /-- In degree `4`, the integral `4 ∫₀¹ ρ₄` of Kac's intensity over the line is `1.6404…`. -/
 theorem four_mul_integral_kacIntensity_four_mem_Ioo :
     4 * ∫ t in (0 : ℝ)..1, kacIntensity 4 t ∈ Ioo 1.6404 1.6405 := by
-  have hint (a b : ℝ) := intervalIntegrable_kacIntensity 4 a b
-  have h := Icc_add_Icc_subset _ _ _ _ (add_mem_add pi_mul_integral_kacIntensity_four_first
-    pi_mul_integral_kacIntensity_four_second)
-  rw [← mul_add, intervalIntegral.integral_add_adjacent_intervals (hint _ _) (hint _ _)] at h
-  refine four_mul_mem_Ioo h ?_ ?_ ?_ <;> norm_num
+  refine four_mul_mem_Ioo (pi_mul_integral_kacIntensity_add_mem_Icc
+    pi_mul_integral_kacIntensity_four_first pi_mul_integral_kacIntensity_four_second) ?_ ?_ ?_ <;>
+  norm_num
 
 /-- In degree `5`, the integral `4 ∫₀¹ ρ₅` of Kac's intensity over the line is `1.7595…`. -/
 theorem four_mul_integral_kacIntensity_five_mem_Ioo :
     4 * ∫ t in (0 : ℝ)..1, kacIntensity 5 t ∈ Ioo 1.7595 1.7596 := by
-  have hint (a b : ℝ) := intervalIntegrable_kacIntensity 5 a b
-  have h := Icc_add_Icc_subset _ _ _ _ (add_mem_add (Icc_add_Icc_subset _ _ _ _ (add_mem_add
-    pi_mul_integral_kacIntensity_five_first pi_mul_integral_kacIntensity_five_second))
-    pi_mul_integral_kacIntensity_five_third)
-  rw [← mul_add, intervalIntegral.integral_add_adjacent_intervals (hint _ _) (hint _ _), ← mul_add,
-    intervalIntegral.integral_add_adjacent_intervals (hint _ _) (hint _ _)] at h
-  refine four_mul_mem_Ioo h ?_ ?_ ?_ <;> norm_num
+  refine four_mul_mem_Ioo (pi_mul_integral_kacIntensity_add_mem_Icc
+    (pi_mul_integral_kacIntensity_add_mem_Icc pi_mul_integral_kacIntensity_five_first
+      pi_mul_integral_kacIntensity_five_second)
+    pi_mul_integral_kacIntensity_five_third) ?_ ?_ ?_ <;>
+  norm_num
 
 end TauCeti
 
