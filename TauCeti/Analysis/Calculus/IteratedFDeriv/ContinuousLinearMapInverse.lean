@@ -24,10 +24,6 @@ of order at most `k` at `x` are of size `1 / s`, with a constant independent of 
 (`TauCeti.exists_norm_iteratedFDeriv_clm_inverse_le`). The proof is an induction on `k` from
 `∂ᵤ(H⁻¹) = -H⁻¹ (∂ᵤ H) H⁻¹` and the uniform Leibniz bound
 `ContinuousLinearMap.norm_iteratedFDeriv_le_of_bilinear_of_forall_le`.
-
-For the first derivative the same identity gives the explicit bound
-`‖d(f⁻¹)‖ ≤ ‖f⁻¹‖ ‖df‖ ‖f⁻¹‖`, over any nontrivially normed field
-(`DifferentiableAt.norm_fderiv_clm_inverse_le`).
 -/
 
 public section
@@ -36,33 +32,6 @@ noncomputable section
 
 open Set Filter
 open scoped ContDiff Topology
-
-section FDeriv
-
-variable {𝕜 𝕜' E G H : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜']
-  [NormedAlgebra 𝕜 𝕜'] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedSpace 𝕜' G] [IsScalarTower 𝕜 𝕜' G]
-  [NormedAddCommGroup H] [NormedSpace 𝕜 H] [NormedSpace 𝕜' H] [IsScalarTower 𝕜 𝕜' H]
-
-/-- The derivative of the pointwise inverse of a differentiable family `f` of continuous linear maps
-is `d(f⁻¹) = -f⁻¹ (df) f⁻¹` at a point where `f` is invertible, so its norm there is at most
-`‖f⁻¹‖ ‖df‖ ‖f⁻¹‖`. -/
-theorem DifferentiableAt.norm_fderiv_clm_inverse_le [CompleteSpace G] {f : E → G →L[𝕜'] H} {x : E}
-    (hf : DifferentiableAt 𝕜 f x) (hx : (f x).IsInvertible) :
-    ‖fderiv 𝕜 (fun y ↦ (f y).inverse) x‖ ≤
-      ‖(f x).inverse‖ * ‖fderiv 𝕜 f x‖ * ‖(f x).inverse‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  rw [hf.fderiv_clm_inverse hx v, norm_neg]
-  calc ‖(f x).inverse.comp ((fderiv 𝕜 f x v).comp (f x).inverse)‖
-      ≤ ‖(f x).inverse‖ * (‖fderiv 𝕜 f x v‖ * ‖(f x).inverse‖) :=
-        (ContinuousLinearMap.opNorm_comp_le _ _).trans
-          (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
-    _ ≤ ‖(f x).inverse‖ * (‖fderiv 𝕜 f x‖ * ‖v‖ * ‖(f x).inverse‖) := by
-        gcongr
-        exact (fderiv 𝕜 f x).le_opNorm v
-    _ = ‖(f x).inverse‖ * ‖fderiv 𝕜 f x‖ * ‖(f x).inverse‖ * ‖v‖ := by ring
-
-end FDeriv
 
 namespace TauCeti
 

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Analysis.Sobolev.Conformal
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
-import TauCeti.Analysis.Calculus.IteratedFDeriv.ContinuousLinearMapInverse
 import TauCeti.Analysis.Sobolev.Conformal.Compact
 import TauCeti.Analysis.Sobolev.Conformal.JetComparison
 import TauCeti.Analysis.Sobolev.Conformal.WeakJet
