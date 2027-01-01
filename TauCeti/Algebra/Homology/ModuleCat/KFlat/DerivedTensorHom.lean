@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
 public import TauCeti.Algebra.Homology.ModuleCat.KInjective
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
-import Mathlib.Algebra.Homology.DerivedCategory.Fractions
 
 /-!
 # The derived tensor–Hom adjunction for modules
@@ -61,13 +60,17 @@ K-injective replacement of `L`, precomposition identifies `Hom(P, I)` with `RHom
   of currying on homotopy categories.
 * `TauCeti.derivedTensorHomAdj_homEquiv_naturality_one`: the bijection is natural in `L`, for the
   action of `RHom_A` on its first variable. The same holds for the adjunctions built from any K-flat
-  models (`TauCeti.derivedTensorHomAdjOfQuasiIso_homEquiv_naturality_one`).
+  models (`TauCeti.derivedTensorHomAdjOfQuasiIso_homEquiv_naturality_one`), and for maps of K-flat
+  complexes (`TauCeti.derivedTensorHomAdjOfIsKFlat_homEquiv_naturality_one`).
 
 ## References
 
 * [Stacks Project, Lemma 15.73.1 (Tag 0A5Y)](https://stacks.math.columbia.edu/tag/0A5Y) and
   [Stacks Project, Lemma 15.75.1 (Tag 0A65)](https://stacks.math.columbia.edu/tag/0A65).
 * N. Spaltenstein, *Resolutions of unbounded complexes*, Compositio Math. 65 (1988), 121–154.
+* [Tau Ceti pull request #77794](https://github.com/TauCetiProject/TauCeti/pull/77794), which
+  applies `TauCeti.derivedTensorHomAdj` to derived completion. The naturality in `L`
+  (`TauCeti.derivedTensorHomAdj_homEquiv_naturality_one`) was prepared together with that work.
 -/
 
 public section
@@ -81,58 +84,6 @@ universe w u
 namespace TauCeti
 
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
-
-private lemma Qh_map_quotient_map_comp_counit (L : DerivedCategory (ModuleCat.{u} A))
-    {P Z : CochainComplex (ModuleCat.{u} A) ℤ} (p : P ⟶ ((kInjectiveReplacement _).obj L).as)
-    (x : Z ⟶ P) :
-    Qh.map ((HomotopyCategory.quotient _ _).map (x ≫ p)) ≫
-        (kInjectiveReplacementAdjunction _).counit.app L =
-      (quotientCompQhIso _).hom.app Z ≫ Q.map x ≫ Q.map p ≫ (quotientCompQhIso _).inv.app _ ≫
-        (kInjectiveReplacementAdjunction _).counit.app L := by
-  have h := NatIso.naturality_2 (quotientCompQhIso _) (x ≫ p)
-  rw [Q.map_comp, Category.assoc] at h
-  exact (congrArg (· ≫ (kInjectiveReplacementAdjunction _).counit.app L) h.symm).trans
-    ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
-      ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _)))))
-
-/-- A morphism `f : L' ⟶ L` is represented by maps of complexes `r : W ⟶ P'` and `s : W ⟶ P` out of
-a K-flat complex, also after composition into the K-injective replacements. -/
-private lemma exists_isKFlat_quasiIso_comp_eq {L L' : DerivedCategory (ModuleCat.{u} A)}
-    (f : L' ⟶ L) {P P' : CochainComplex (ModuleCat.{u} A) ℤ}
-    (p : P ⟶ ((kInjectiveReplacement _).obj L).as) [QuasiIso p]
-    (p' : P' ⟶ ((kInjectiveReplacement _).obj L').as) :
-    ∃ (W : CochainComplex (ModuleCat.{u} A) ℤ) (r : W ⟶ P') (s : W ⟶ P),
-      W.IsKFlat ∧ QuasiIso r ∧
-      Q.map r ≫ (Q.map p' ≫ (quotientCompQhIso _).inv.app _ ≫
-          (kInjectiveReplacementAdjunction _).counit.app L') ≫ f =
-        Q.map s ≫ Q.map p ≫ (quotientCompQhIso _).inv.app _ ≫
-          (kInjectiveReplacementAdjunction _).counit.app L ∧
-      (HomotopyCategory.quotient _ _).map (r ≫ p') ≫ (kInjectiveReplacement _).map f =
-        (HomotopyCategory.quotient _ _).map (s ≫ p) := by
-  let c : Q.obj P ⟶ L := Q.map p ≫ (quotientCompQhIso _).inv.app _ ≫
-    (kInjectiveReplacementAdjunction _).counit.app L
-  let c' : Q.obj P' ⟶ L' := Q.map p' ≫ (quotientCompQhIso _).inv.app _ ≫
-    (kInjectiveReplacementAdjunction _).counit.app L'
-  have : IsIso c := by dsimp only [c]; infer_instance
-  -- A K-flat complex `W` with maps to `P'` and `P` that represents `f`.
-  obtain ⟨W₀, r₀, _, s₀, hrs⟩ := right_fac (c' ≫ f ≫ inv c)
-  obtain ⟨W, t, ht, hW, -⟩ := CochainComplex.exists_quasiIso_isKFlat_moduleCat W₀
-  have key : Q.map (t ≫ r₀) ≫ c' ≫ f = Q.map (t ≫ s₀) ≫ c := by
-    have h : c' ≫ f = inv (Q.map r₀) ≫ Q.map s₀ ≫ c := by
-      rw [← Category.assoc (inv _), ← hrs]; simp
-    rw [h]; simp
-  have : QuasiIso r₀ := (isIso_Q_map_iff_quasiIso _ r₀).1 inferInstance
-  refine ⟨W, t ≫ r₀, t ≫ s₀, hW, inferInstance, key, ?_⟩
-  apply ((kInjectiveReplacementAdjunction (ModuleCat.{u} A)).homEquiv _ _).symm.injective
-  refine ((kInjectiveReplacementAdjunction _).homEquiv_counit _ _ _).trans
-    (Eq.trans ?_ ((kInjectiveReplacementAdjunction _).homEquiv_counit _ _ _).symm)
-  refine Eq.trans ?_ (Qh_map_quotient_map_comp_counit L p (t ≫ s₀)).symm
-  refine Eq.trans ?_ (congrArg (_ ≫ ·) key)
-  refine (congrArg (· ≫ _) (Functor.map_comp _ _ _)).trans ((Category.assoc _ _ _).trans ?_)
-  refine (congrArg (_ ≫ ·) ((kInjectiveReplacementAdjunction _).counit.naturality f)).trans ?_
-  refine (Category.assoc _ _ _).symm.trans ?_
-  refine (congrArg (· ≫ f) (Qh_map_quotient_map_comp_counit L' p' (t ≫ r₀))).trans ?_
-  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))
 
 variable (T : DerivedCategory (ModuleCat.{u} A) ⥤ DerivedCategory (ModuleCat.{u} A) ⥤
     DerivedCategory (ModuleCat.{u} A))
@@ -243,29 +194,11 @@ theorem nonempty_derivedTensorHomAdj (L : DerivedCategory (ModuleCat.{u} A)) :
     Nonempty (T.flip.obj L ⊣ (derivedHom A (ModuleCat.{u} A)).obj (op L)) :=
   ⟨derivedTensorHomAdj T α L⟩
 
-private lemma Qh_map_whiskerLeft_comp_qhCompFlipObjIsoOfIsKFlat_inv
-    {P P' : CochainComplex (ModuleCat.{u} A) ℤ} [P.IsKFlat] [P'.IsKFlat] (q : P' ⟶ P)
-    (K : CochainComplex (ModuleCat.{u} A) ℤ) :
-    Qh.map ((HomotopyCategory.quotient _ _).map (K ◁ q)) ≫
-        (qhCompFlipObjIsoOfIsKFlat T α P).inv.app ((HomotopyCategory.quotient _ _).obj K) =
-      (qhCompFlipObjIsoOfIsKFlat T α P').inv.app ((HomotopyCategory.quotient _ _).obj K) ≫
-        (T.obj (Qh.obj ((HomotopyCategory.quotient _ _).obj K))).map (Q.map q) := by
-  have h : (T.obj (Qh.obj ((HomotopyCategory.quotient _ _).obj K))).map (Q.map q) ≫
-      (qhCompFlipObjIsoOfIsKFlat T α P).hom.app ((HomotopyCategory.quotient _ _).obj K) =
-      (qhCompFlipObjIsoOfIsKFlat T α P').hom.app ((HomotopyCategory.quotient _ _).obj K) ≫
-        Qh.map ((HomotopyCategory.quotient _ _).map (K ◁ q)) := by
-    refine (congrArg (_ ≫ ·) (qhCompFlipObjIsoOfIsKFlat_hom_app T α P K)).trans ?_
-    refine (NatTrans.naturality_assoc (T.map ((quotientCompQhIso _).hom.app K)) (Q.map q) _).trans
-      ?_
-    refine (congrArg (_ ≫ ·) ((NatTrans.naturality_assoc (α.app K) q _).trans
-      (congrArg (_ ≫ ·) ((quotientCompQhIso _).inv.naturality (K ◁ q))))).trans ?_
-    refine Eq.trans ?_ (congrArg (· ≫ _) (qhCompFlipObjIsoOfIsKFlat_hom_app T α P' K)).symm
-    exact ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))).symm
-  exact (Iso.comp_inv_eq ((qhCompFlipObjIsoOfIsKFlat T α P).app _)).2
-    (((Iso.inv_comp_eq ((qhCompFlipObjIsoOfIsKFlat T α P').app _)).2 h).symm.trans
-      (Category.assoc _ _ _).symm)
-
-private lemma derivedTensorHomAdjOfIsKFlat_homEquiv_naturality_one
+/-- The adjunctions `derivedTensorHomAdjOfIsKFlat` are natural in the K-flat complex. For a map
+`q : P' ⟶ P` of K-flat complexes, the bijections take precomposition with `T(X, q)` to composition
+with the map that precomposition with `q` induces on Hom complexes into the K-injective replacement
+of `Y`. No quasi-isomorphism is assumed. -/
+lemma derivedTensorHomAdjOfIsKFlat_homEquiv_naturality_one
     {P P' : CochainComplex (ModuleCat.{u} A) ℤ} [P.IsKFlat] [P'.IsKFlat] (q : P' ⟶ P)
     (X Y : DerivedCategory (ModuleCat.{u} A)) (f : (T.flip.obj (Q.obj P)).obj X ⟶ Y) :
     (derivedTensorHomAdjOfIsKFlat T α P').homEquiv X Y ((T.obj X).map (Q.map q) ≫ f) =
@@ -273,25 +206,37 @@ private lemma derivedTensorHomAdjOfIsKFlat_homEquiv_naturality_one
         Qh.map (((linearHomComplexHomotopyFunctor A (ModuleCat.{u} A)).map
           ((HomotopyCategory.quotient _ _).map q).op).app ((kInjectiveReplacement _).obj Y)) := by
   apply (kInjectiveReplacement (ModuleCat.{u} A)).map_injective
-  have h₁ : (qhCompFlipObjIsoOfIsKFlat T α P').inv.app ((kInjectiveReplacement _).obj X) ≫
-      (T.map ((kInjectiveReplacementAdjunction _).counit.app X)).app (Q.obj P') ≫
-        (T.obj X).map (Q.map q) ≫ f =
-      Qh.map ((HomotopyCategory.quotient _ _).map (((kInjectiveReplacement _).obj X).as ◁ q)) ≫
-        (qhCompFlipObjIsoOfIsKFlat T α P).inv.app ((kInjectiveReplacement _).obj X) ≫
-          (T.map ((kInjectiveReplacementAdjunction _).counit.app X)).app (Q.obj P) ≫ f :=
-    (congrArg (_ ≫ ·) (NatTrans.naturality_assoc
-      (T.map ((kInjectiveReplacementAdjunction _).counit.app X)) (Q.map q) f).symm).trans
-      ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
-        (Qh_map_whiskerLeft_comp_qhCompFlipObjIsoOfIsKFlat_inv T α q
-          ((kInjectiveReplacement _).obj X).as).symm).trans (Category.assoc _ _ _)))
-  refine (derivedTensorHomAdjOfIsKFlat_homEquiv T α P' X Y _).trans ?_
-  refine (congrArg (· ≫ _) ((congrArg _ ((congrArg _ h₁).trans
-    ((kInjectiveReplacementAdjunction _).homEquiv_naturality_left _ _))).trans
-      (tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_whiskerLeft q _))).trans ?_
-  rw [(kInjectiveReplacement (ModuleCat.{u} A)).map_comp]
-  refine Eq.trans ?_ (congrArg (· ≫ _) (derivedTensorHomAdjOfIsKFlat_homEquiv T α P X Y f)).symm
-  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-    ((kInjectiveReplacementAdjunction _).unit.naturality _)).trans (Category.assoc _ _ _).symm)
+  let a := kInjectiveReplacementAdjunction (ModuleCat.{u} A)
+  let K := (kInjectiveReplacement (ModuleCat.{u} A)).obj X
+  let g := (qhCompFlipObjIsoOfIsKFlat T α P).inv.app K ≫ (T.map (a.counit.app X)).app (Q.obj P) ≫ f
+  have hg : (qhCompFlipObjIsoOfIsKFlat T α P').inv.app K ≫
+      (T.map (a.counit.app X)).app (Q.obj P') ≫ (T.obj X).map (Q.map q) ≫ f =
+        Qh.map ((HomotopyCategory.quotient _ _).map (K.as ◁ q)) ≫ g :=
+    calc
+      _ = (qhCompFlipObjIsoOfIsKFlat T α P').inv.app K ≫ (T.obj _).map (Q.map q) ≫
+          (T.map (a.counit.app X)).app (Q.obj P) ≫ f :=
+        _ ≫= (NatTrans.naturality_assoc (T.map (a.counit.app X)) (Q.map q) f).symm
+      _ = _ :=
+        (Qh_map_whiskerLeft_comp_qhCompFlipObjIsoOfIsKFlat_inv_assoc T α q K.as _).symm
+  let I := (kInjectiveReplacement (ModuleCat.{u} A)).obj Y
+  let t' := (tensorRightLinearHomComplexHomotopyAdjunction P').homEquiv K I
+  let t := (tensorRightLinearHomComplexHomotopyAdjunction P).homEquiv K I
+    (a.homEquiv _ _ g)
+  let q' := ((linearHomComplexHomotopyFunctor A (ModuleCat.{u} A)).map
+    ((HomotopyCategory.quotient _ _).map q).op).app I
+  let u := a.unit.app (((linearHomComplexHomotopyFunctor A (ModuleCat.{u} A)).obj
+    (op ((HomotopyCategory.quotient _ _).obj P'))).obj I)
+  calc
+    _ = t' ((HomotopyCategory.quotient _ _).map (K.as ◁ q) ≫ a.homEquiv _ _ g) ≫ u :=
+      (derivedTensorHomAdjOfIsKFlat_homEquiv T α P' X Y _).trans (congrArg (fun z ↦ t' z ≫ u)
+        ((congrArg _ hg).trans (a.homEquiv_naturality_left _ g)))
+    _ = (t ≫ q') ≫ u :=
+      tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_whiskerLeft q _ =≫ _
+    _ = (t ≫ a.unit.app _) ≫ (kInjectiveReplacement _).map (Qh.map q') := by
+      rw [Category.assoc]
+      exact (t ≫= a.unit.naturality q').trans (Category.assoc _ _ _).symm
+    _ = _ := ((Functor.map_comp _ _ _).trans
+      (derivedTensorHomAdjOfIsKFlat_homEquiv T α P X Y f =≫ _)).symm
 
 /-- The adjunctions `derivedTensorHomAdjOfQuasiIso` built from any K-flat models `p` of `L` and
 `p'` of `L'` are natural in `L`. For `f : L' ⟶ L`, the bijections take precomposition with
@@ -304,54 +249,49 @@ theorem derivedTensorHomAdjOfQuasiIso_homEquiv_naturality_one
     (derivedTensorHomAdjOfQuasiIso T α L' p').homEquiv X Y ((T.obj X).map f ≫ g) =
       (derivedTensorHomAdjOfQuasiIso T α L p).homEquiv X Y g ≫
         ((derivedHom A (ModuleCat.{u} A)).map f.op).app Y := by
-  rw [derivedTensorHomAdjOfQuasiIso_homEquiv, derivedTensorHomAdjOfQuasiIso_homEquiv]
-  let c : Q.obj P ⟶ L := Q.map p ≫ (quotientCompQhIso _).inv.app _ ≫
-    (kInjectiveReplacementAdjunction _).counit.app L
-  let c' : Q.obj P' ⟶ L' := Q.map p' ≫ (quotientCompQhIso _).inv.app _ ≫
-    (kInjectiveReplacementAdjunction _).counit.app L'
-  -- A K-flat complex `W` with maps to `P'` and `P` that represents `f`.
   obtain ⟨W, r, s, hW, hr, key, hhom⟩ := exists_isKFlat_quasiIso_comp_eq f p p'
-  have key : Q.map r ≫ c' ≫ f = Q.map s ≫ c := key
   let H {a b : HomotopyCategory (ModuleCat.{u} A) (.up ℤ)} (x : a ⟶ b) :=
     Qh.map (((linearHomComplexHomotopyFunctor A (ModuleCat.{u} A)).map x.op).app
       ((kInjectiveReplacement _).obj Y))
   have H_comp {a b d : HomotopyCategory (ModuleCat.{u} A) (.up ℤ)} (x : a ⟶ b) (y : b ⟶ d) :
       H (x ≫ y) = H y ≫ H x := by
     simp only [H, op_comp, Functor.map_comp, NatTrans.comp_app]
-  have hH : IsIso (H ((HomotopyCategory.quotient _ _).map r)) :=
-    (isIso_Qh_map_quotient_map_iff_quasiIso _).2
+  have H_map {a b : CochainComplex (ModuleCat.{u} A) ℤ} (x : a ⟶ b) :
+      H ((HomotopyCategory.quotient _ _).map x) = Qh.map ((HomotopyCategory.quotient _ _).map
+        (linearHomComplexPrecomp A x ((kInjectiveReplacement _).obj Y).as)) :=
+    congrArg (Qh.map ·) (linearHomComplexHomotopyFunctor_map_app A x _)
+  have hH : IsIso (H ((HomotopyCategory.quotient _ _).map r)) := by
+    rw [H_map]
+    exact (isIso_Qh_map_quotient_map_iff_quasiIso _).2
       (quasiIso_linearHomComplexPrecomp A r ((kInjectiveReplacement _).obj Y).as)
-  have hi : (derivedHomObjIsoOfQuasiIso A L p).hom.app Y =
-      H ((HomotopyCategory.quotient _ _).map p) := derivedHomObjIsoOfQuasiIso_hom_app ..
-  have hi' : (derivedHomObjIsoOfQuasiIso A L' p').hom.app Y =
-      H ((HomotopyCategory.quotient _ _).map p') := derivedHomObjIsoOfQuasiIso_hom_app ..
-  have hmap : ((derivedHom A (ModuleCat.{u} A)).map f.op).app Y =
-      H ((kInjectiveReplacement _).map f) := derivedHom_map_app ..
-  have hL := derivedTensorHomAdjOfIsKFlat_homEquiv_naturality_one T α r X Y
-    ((T.obj X).map c' ≫ (T.obj X).map f ≫ g)
-  have hR := derivedTensorHomAdjOfIsKFlat_homEquiv_naturality_one T α s X Y
-    ((T.obj X).map c ≫ g)
-  have hLR : (T.obj X).map (Q.map r) ≫ (T.obj X).map c' ≫ (T.obj X).map f ≫ g =
-      (T.obj X).map (Q.map s) ≫ (T.obj X).map c ≫ g := by
-    simpa only [Functor.map_comp, Category.assoc] using
-      congrArg (fun z ↦ (T.obj X).map z ≫ g) key
+  have hi {L : DerivedCategory (ModuleCat.{u} A)} {P : CochainComplex (ModuleCat.{u} A) ℤ}
+      (p : P ⟶ ((kInjectiveReplacement _).obj L).as) [QuasiIso p] :
+      (derivedHomObjIsoOfQuasiIso A L p).hom.app Y = H ((HomotopyCategory.quotient _ _).map p) :=
+    (derivedHomObjIsoOfQuasiIso_hom_app ..).trans (H_map p).symm
   have hsq : ((derivedHom A (ModuleCat.{u} A)).map f.op).app Y ≫
       (derivedHomObjIsoOfQuasiIso A L' p').hom.app Y ≫
         H ((HomotopyCategory.quotient _ _).map r) =
       (derivedHomObjIsoOfQuasiIso A L p).hom.app Y ≫
-        H ((HomotopyCategory.quotient _ _).map s) := by
-    rw [hmap, hi, hi']
-    refine (congrArg (_ ≫ ·) (H_comp _ _).symm).trans ((H_comp _ _).symm.trans ?_)
-    refine Eq.trans ?_ (H_comp _ _)
-    refine congrArg H ?_
-    refine (congrArg (· ≫ _) (Functor.map_comp _ _ _).symm).trans ?_
-    exact hhom.trans (Functor.map_comp _ _ _)
-  apply (cancel_mono ((derivedHomObjIsoOfQuasiIso A L' p').hom.app Y ≫
-    H ((HomotopyCategory.quotient _ _).map r))).1
-  refine Eq.trans ?_ ((hL.symm.trans ((congrArg _ hLR).trans hR)).trans ?_)
-  -- `rfl` unfolds `(T.flip.map _).app X` to `(T.obj X).map _`, and `c`, `c'`, `H`.
-  · rw [Category.assoc, Iso.inv_hom_id_app_assoc]; rfl
-  · rw [Category.assoc, Category.assoc, hsq, Iso.inv_hom_id_app_assoc]; rfl
+        H ((HomotopyCategory.quotient _ _).map s) :=
+    calc
+      _ = H ((kInjectiveReplacement _).map f) ≫ H ((HomotopyCategory.quotient _ _).map p') ≫
+          H ((HomotopyCategory.quotient _ _).map r) :=
+        congrArg₂ (· ≫ ·) (derivedHom_map_app ..) (hi p' =≫ _)
+      _ = H ((HomotopyCategory.quotient _ _).map p) ≫
+          H ((HomotopyCategory.quotient _ _).map s) := by
+        rw [← H_comp, ← H_comp, ← H_comp, ← Functor.map_comp, ← Functor.map_comp, hhom]
+      _ = _ := (hi p).symm =≫ _
+  have hLR : (T.obj X).map (Q.map r) ≫ (T.obj X).map (Q.map p' ≫
+      (QObjKInjectiveReplacementIso L').hom) ≫ (T.obj X).map f ≫ g =
+      (T.obj X).map (Q.map s) ≫ (T.obj X).map (Q.map p ≫
+        (QObjKInjectiveReplacementIso L).hom) ≫ g := by
+    simpa only [Functor.map_comp, Category.assoc] using (T.obj X).congr_map key =≫ g
+  rw [derivedTensorHomAdjOfQuasiIso_homEquiv, derivedTensorHomAdjOfQuasiIso_homEquiv,
+    ← cancel_mono ((derivedHomObjIsoOfQuasiIso A L' p').hom.app Y ≫
+      H ((HomotopyCategory.quotient _ _).map r))]
+  simp only [← QObjKInjectiveReplacementIso_hom, Functor.flip_map_app, Category.assoc, hsq,
+    Iso.inv_hom_id_app_assoc]
+  simp only [H, ← derivedTensorHomAdjOfIsKFlat_homEquiv_naturality_one, hLR]
 
 /-- **The derived tensor–Hom adjunction is natural in `L`.** For `f : L' ⟶ L`, the bijection takes
 precomposition with `T(X, f)` to composition with `RHom_A(f, Y)`. -/

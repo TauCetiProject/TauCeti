@@ -59,7 +59,8 @@ variables (`CategoryTheory.Functor.hasLeftDerivedFunctor₂_tensor_of_inverts`).
   `TauCeti.leftDerivedTensorObjIsoKFlatTensor_naturality`), on the homotopy category the functors
   `LF.obj (DerivedCategory.Q.obj P)` and `LF.flip.obj (DerivedCategory.Q.obj P)` are the
   totalized tensor products with `P` on the left and on the right
-  (`TauCeti.qhCompObjIsoOfIsKFlat`, `TauCeti.qhCompFlipObjIsoOfIsKFlat`), and derived tensoring
+  (`TauCeti.qhCompObjIsoOfIsKFlat`, `TauCeti.qhCompFlipObjIsoOfIsKFlat`; the second is natural in
+  `P` by `TauCeti.Qh_map_whiskerLeft_comp_qhCompFlipObjIsoOfIsKFlat_inv`), and derived tensoring
   with the unit complex `𝟙_ (CochainComplex C ℤ)` on either side is naturally isomorphic to the
   identity
   (`TauCeti.leftDerivedTensorLeftUnitor`, `TauCeti.leftDerivedTensorRightUnitor`).
@@ -629,6 +630,47 @@ lemma qhCompFlipObjIsoOfIsKFlat_hom_app (P : CochainComplex C ℤ) [P.IsKFlat]
   -- `Qh.obj (quotient.obj (K ⊗ P))` or as its image under the homotopy-category tensor bifunctor
   -- (`Functor.map₂HomotopyCategory_obj_obj`).
   rfl
+
+/-- The isomorphisms `qhCompFlipObjIsoOfIsKFlat` are natural in the K-flat complex: for
+`q : P' ⟶ P`, they identify `K ◁ q` with the action of `q` on the second variable of `LF`. -/
+@[reassoc]
+lemma Qh_map_whiskerLeft_comp_qhCompFlipObjIsoOfIsKFlat_inv {P P' : CochainComplex C ℤ}
+    [P.IsKFlat] [P'.IsKFlat] (q : P' ⟶ P) (K : CochainComplex C ℤ) :
+    -- `X` and `Y` are the classes of `K ⊗ P'` and `K ⊗ P`, written as values of the tensor
+    -- bifunctor on homotopy categories. `reassoc` needs this form.
+    CategoryStruct.comp
+        (X := (((MonoidalCategory.curriedTensor C).map₂HomotopyCategory _ _ (.up ℤ)).flip.obj
+          ((HomotopyCategory.quotient _ _).obj P') ⋙ DerivedCategory.Qh).obj
+            ((HomotopyCategory.quotient _ _).obj K))
+        (Y := (((MonoidalCategory.curriedTensor C).map₂HomotopyCategory _ _ (.up ℤ)).flip.obj
+          ((HomotopyCategory.quotient _ _).obj P) ⋙ DerivedCategory.Qh).obj
+            ((HomotopyCategory.quotient _ _).obj K))
+        (DerivedCategory.Qh.map ((HomotopyCategory.quotient _ _).map (K ◁ q)))
+        ((qhCompFlipObjIsoOfIsKFlat LF α P).inv.app ((HomotopyCategory.quotient _ _).obj K)) =
+      (qhCompFlipObjIsoOfIsKFlat LF α P').inv.app ((HomotopyCategory.quotient _ _).obj K) ≫
+        (LF.flip.map (DerivedCategory.Q.map q)).app
+          (DerivedCategory.Qh.obj ((HomotopyCategory.quotient _ _).obj K)) := by
+  let e := DerivedCategory.quotientCompQhIso C
+  have hα : (LF.obj (DerivedCategory.Q.obj K)).map (DerivedCategory.Q.map q) ≫ (α.app K).app P =
+      (α.app K).app P' ≫ DerivedCategory.Q.map (K ◁ q) := (α.app K).naturality q
+  have he : DerivedCategory.Q.map (K ◁ q) ≫ e.inv.app (K ⊗ P) = e.inv.app (K ⊗ P') ≫
+      (HomotopyCategory.quotient _ _ ⋙ DerivedCategory.Qh).map (K ◁ q) := e.inv.naturality _
+  have h : (LF.obj _).map (DerivedCategory.Q.map q) ≫
+        (LF.map (e.hom.app K)).app (DerivedCategory.Q.obj P) ≫ (α.app K).app P ≫
+          e.inv.app (K ⊗ P) =
+      ((LF.map (e.hom.app K)).app (DerivedCategory.Q.obj P') ≫ (α.app K).app P' ≫
+        e.inv.app (K ⊗ P')) ≫ (HomotopyCategory.quotient _ _ ⋙ DerivedCategory.Qh).map (K ◁ q) := by
+    simp only [Category.assoc, NatTrans.naturality_assoc, reassoc_of% hα, he]
+  -- The target of `h` is the class of `K ⊗ P`, which is the value of the tensor bifunctor on
+  -- homotopy categories (`Functor.map₂HomotopyCategory_obj_obj`).
+  have h' : (LF.obj _).map (DerivedCategory.Q.map q) ≫
+        (qhCompFlipObjIsoOfIsKFlat LF α P).hom.app _ =
+      (qhCompFlipObjIsoOfIsKFlat LF α P').hom.app ((HomotopyCategory.quotient _ _).obj K) ≫
+        DerivedCategory.Qh.map ((HomotopyCategory.quotient _ _).map (K ◁ q)) := by
+    simp only [qhCompFlipObjIsoOfIsKFlat_hom_app]
+    exact h
+  exact (CommSq.horiz_inv (f := (qhCompFlipObjIsoOfIsKFlat LF α P').app _)
+    (i := (qhCompFlipObjIsoOfIsKFlat LF α P).app _) ⟨h'.symm⟩).w.symm
 
 /-- For a K-flat complex `P`, the derived tensor product `LF(P, -)` on the homotopy category is
 the totalized tensor product with `P` on the left: this is the partial counit

@@ -584,13 +584,14 @@ lemma tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_whiskerLeft
           ((HomotopyCategory.quotient _ _).map g).op).app
             ((HomotopyCategory.quotient _ _).obj M) := by
   obtain ⟨f, rfl⟩ := (HomotopyCategory.quotient _ _).map_surjective f
-  refine (congrArg _ (Functor.map_comp _ _ _).symm).trans ?_
-  refine (tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_quotient_map L' _).trans ?_
-  refine ((congrArg _ (linearHomComplexHomEquiv_naturality_snd g f)).trans
-    (Functor.map_comp _ _ _)).trans ?_
-  exact congrArg₂ (· ≫ ·)
-    (tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_quotient_map L f).symm
-    (linearHomComplexHomotopyFunctor_map_app R g M).symm
+  have h : (HomotopyCategory.quotient _ _).map (linearHomComplexHomEquiv K L' M (K ◁ g ≫ f)) =
+      (HomotopyCategory.quotient _ _).map (linearHomComplexHomEquiv K L M f) ≫
+        (HomotopyCategory.quotient _ _).map (linearHomComplexPrecomp R g M) := by
+    rw [linearHomComplexHomEquiv_naturality_snd, Functor.map_comp]
+  rw [tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_quotient_map,
+    linearHomComplexHomotopyFunctor_map_app]
+  exact (congrArg _ (Functor.map_comp _ _ _).symm).trans
+    ((tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_quotient_map L' _).trans h)
 
 /-- The `R`-linear Hom complex from a K-flat complex to a K-injective complex is K-injective. -/
 instance isKInjective_linearHomComplex (I : CochainComplex (ModuleCat.{v} R) ℤ) [L.IsKFlat]

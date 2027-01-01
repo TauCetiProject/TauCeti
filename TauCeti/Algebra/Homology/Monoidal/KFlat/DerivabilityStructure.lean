@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DerivedCategory.KInjective
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.Resolution
 public import TauCeti.CategoryTheory.Localization.DerivabilityStructure.OfFunctorialResolutions
-public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
+import Mathlib.Algebra.Homology.DerivedCategory.Fractions
 import TauCeti.CategoryTheory.EssentialImage
 import TauCeti.CategoryTheory.Localization.DerivabilityStructure.FullyFaithful
 
@@ -59,6 +60,9 @@ derivability structure.
   category is isomorphic to the image of a K-flat complex. Hence natural transformations of functors
   and of bifunctors on the derived category are determined by their values on K-flat complexes
   (`DerivedCategory.natTrans_ext_of_isKFlat`, `DerivedCategory.natTrans₂_ext_of_isKFlat`).
+* `DerivedCategory.exists_isKFlat_quasiIso_comp_eq`: under the same condition, if `C` also has
+  K-injective resolutions, a morphism of the derived category is represented by a roof with K-flat
+  apex between models of its source and target, compatibly with K-injective replacement.
 
 ## References
 
@@ -273,6 +277,61 @@ theorem DerivedCategory.exists_isKFlat_Q_obj_iso {C : Type*} [Category* C] [Abel
   let P := (CochainComplex.KFlat.ι C ⋙ Q).objPreimage X
   exact ⟨P.obj, (CochainComplex.kFlat_iff _).1 P.property,
     ⟨(CochainComplex.KFlat.ι C ⋙ Q).objObjPreimageIso X⟩⟩
+
+section KInjectiveReplacement
+
+open TauCeti
+
+variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w} C]
+  [HasKInjectiveResolutions C]
+
+namespace DerivedCategory
+
+private lemma Qh_map_quotient_map_comp_counit (L : DerivedCategory C) {Z : CochainComplex C ℤ}
+    (x : Z ⟶ ((kInjectiveReplacement C).obj L).as) :
+    Qh.map ((HomotopyCategory.quotient _ _).map x) ≫
+        (kInjectiveReplacementAdjunction C).counit.app L =
+      (quotientCompQhIso C).hom.app Z ≫ Q.map x ≫ (QObjKInjectiveReplacementIso L).hom := by
+  rw [QObjKInjectiveReplacementIso_hom]
+  exact (NatIso.naturality_2_assoc (quotientCompQhIso C) x _).symm
+
+/-- Let `p : P ⟶ I(L)` and `p' : P' ⟶ I(L')` be maps of complexes to the K-injective replacements,
+with `p` a quasi-isomorphism, and let `c : Q.obj P ⟶ L` and `c' : Q.obj P' ⟶ L'` be the induced
+morphisms. Every `f : L' ⟶ L` has a roof `r : W ⟶ P'`, `s : W ⟶ P` with `W` K-flat and `r` a
+quasi-isomorphism that represents `c' ≫ f ≫ inv c` in the derived category. Moreover, `r ≫ p'`
+followed by `kInjectiveReplacement.map f` is `s ≫ p` in the homotopy category. If `p'` is a
+quasi-isomorphism, the roof represents `f` under the identifications `c'` and `c`. -/
+theorem exists_isKFlat_quasiIso_comp_eq
+    [MonoidalCategory C] [MonoidalPreadditive C] [∀ K L : CochainComplex C ℤ, HasTensor K L]
+    [(CochainComplex.KFlat.localizerMorphism C).HasLeftResolutions]
+    {L L' : DerivedCategory C} (f : L' ⟶ L) {P P' : CochainComplex C ℤ}
+    (p : P ⟶ ((kInjectiveReplacement C).obj L).as) [QuasiIso p]
+    (p' : P' ⟶ ((kInjectiveReplacement C).obj L').as) :
+    ∃ (W : CochainComplex C ℤ) (r : W ⟶ P') (s : W ⟶ P), W.IsKFlat ∧ QuasiIso r ∧
+      Q.map r ≫ (Q.map p' ≫ (QObjKInjectiveReplacementIso L').hom) ≫ f =
+        Q.map s ≫ Q.map p ≫ (QObjKInjectiveReplacementIso L).hom ∧
+      (HomotopyCategory.quotient _ _).map (r ≫ p') ≫ (kInjectiveReplacement C).map f =
+        (HomotopyCategory.quotient _ _).map (s ≫ p) := by
+  let c := Q.map p ≫ (QObjKInjectiveReplacementIso L).hom
+  let c' := Q.map p' ≫ (QObjKInjectiveReplacementIso L').hom
+  obtain ⟨W₀, r₀, _, s₀, hrs⟩ := right_fac (c' ≫ f ≫ inv c)
+  obtain ⟨W, t, _, hW⟩ := CochainComplex.exists_quasiIso_isKFlat_of_hasLeftResolutions W₀
+  have : QuasiIso r₀ := (isIso_Q_map_iff_quasiIso _ r₀).1 inferInstance
+  have h₀ : Q.map r₀ ≫ c' ≫ f = Q.map s₀ ≫ c := by
+    rw [← cancel_mono (inv c)]
+    simp [hrs]
+  have h : Q.map (t ≫ r₀) ≫ c' ≫ f = Q.map (t ≫ s₀) ≫ c := by
+    simp only [Functor.map_comp, Category.assoc, h₀]
+  refine ⟨W, t ≫ r₀, t ≫ s₀, hW, inferInstance, h, ?_⟩
+  apply ((kInjectiveReplacementAdjunction C).homEquiv _ _).symm.injective
+  rw [Adjunction.homEquiv_naturality_right_symm, Adjunction.homEquiv_counit,
+    Adjunction.homEquiv_counit, Qh_map_quotient_map_comp_counit, Qh_map_quotient_map_comp_counit]
+  simpa only [c, c', Functor.map_comp, Category.assoc] using
+    (quotientCompQhIso C).hom.app W ≫= h
+
+end DerivedCategory
+
+end KInjectiveReplacement
 
 section Ext
 
