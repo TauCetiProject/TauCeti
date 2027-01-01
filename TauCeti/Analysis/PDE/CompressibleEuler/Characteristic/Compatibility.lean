@@ -38,6 +38,12 @@ allow for the initial data. Data are *smoothly compatible* if they are compatibl
 * `TauCeti.CompressibleEuler.EquationOfState.IsCompatibleAt`: compatibility at an edge point.
 * `TauCeti.CompressibleEuler.EquationOfState.isCompatibleAt_zero_iff`: compatibility of order `0` is
   the equality of the values.
+* `TauCeti.CompressibleEuler.EquationOfState.IsCompatibleAt.hasFDerivWithinAt_cauchyJet` and
+  `TauCeti.CompressibleEuler.EquationOfState.IsCompatibleAt.cauchyJet_eq`: compatibility of order at
+  least `1` determines the derivatives of `Ū_C` along the hypersurface.
+* `TauCeti.CompressibleEuler.EquationOfState.isCompatibleAt_one_of_hasFDerivWithinAt` and
+  `TauCeti.CompressibleEuler.EquationOfState.isCompatibleAt_one_of_cauchyJet_eq`: conversely, this
+  condition gives compatibility of order `1`.
 * `TauCeti.CompressibleEuler.EquationOfState.isCompatibleAt_one_iff`: compatibility of order `1` is
   the equality of the values together with the condition on the Cauchy jet, that is, conditions 1
   and 4 in the definition of a characteristic data set.
@@ -94,9 +100,10 @@ theorem apply_eq (h : e.IsFormalSolution m t₀ S Ubar x Φ) (hx : x ∈ S) : Φ
 
 /-- The equations hold at the point, if the order is at least one. -/
 theorem residual_eq_zero (h : e.IsFormalSolution m t₀ S Ubar x Φ) (hm : m ≠ 0) :
-    e.residual (Φ (t₀, x)) (fderiv ℝ Φ (t₀, x)) = 0 :=
-  (isLittleO_pure (f'' := fun q ↦ e.residual (Φ q) (fderiv ℝ Φ q))).1
+    e.residual (Φ (t₀, x)) (fderiv ℝ Φ (t₀, x)) = 0 := by
+  have h₀ := isLittleO_pure.1
     ((h.residual_isLittleO 0 (Nat.pos_of_ne_zero hm)).mono (pure_le_nhds _))
+  exact h₀
 
 /-- A formal solution of order `m` is one of every smaller order. -/
 theorem of_le (h : e.IsFormalSolution m t₀ S Ubar x Φ) (hkm : k ≤ m) :
@@ -219,7 +226,8 @@ theorem hasFDerivWithinAt_initial (h : e.IsFormalSolution m t₀ S Ubar x Φ) (h
   have h₁ := h.of_le (Nat.one_le_iff_ne_zero.2 hm)
   have hd : DifferentiableAt ℝ Φ (t₀, x) := h₁.contDiffAt.differentiableAt (by simp)
   exact hd.hasFDerivAt_slice_snd.hasFDerivWithinAt.congr_of_isLittleO_sub
-    (by simpa only [pow_one, isLittleO_norm_right] using h₁.initial_isLittleO) hx
+    (by simpa only [pow_one, isLittleO_norm_right] using h₁.initial_isLittleO)
+    (h₁.apply_eq hx).symm
 
 /-- **The first derivative of a formal solution is the Cauchy jet** of the initial data, if the
 order is at least one. -/
@@ -263,6 +271,59 @@ theorem isFormalSolution_cauchyJet (hmU : ((Ubar x).1, (Ubar x).2.2) ∈ e.domai
 
 variable {W : Set (ℝ × EuclideanSpace ℝ (Fin n))} {φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
 
+/-- **The Cauchy jet is a derivative of the data on `C`.** If the data are compatible at a point of
+`C` of order at least one, the Cauchy jet of the initial data is a derivative of `Ū_C` at the point
+within `C`. In particular `Ū_C` is differentiable there. -/
+theorem IsCompatibleAt.hasFDerivWithinAt_cauchyJet (h : e.IsCompatibleAt m t₀ S C Ubar UC x)
+    (hm : m ≠ 0) (hx : x ∈ S) (hS : UniqueDiffWithinAt ℝ S x) (hxC : (t₀, x) ∈ C) :
+    HasFDerivWithinAt UC (e.cauchyJet (Ubar x) (fderivWithin ℝ Ubar S x)) C (t₀, x) := by
+  obtain ⟨Φ, hΦ, hC⟩ := h.of_le (Nat.one_le_iff_ne_zero.2 hm)
+  have hdΦ : DifferentiableAt ℝ Φ (t₀, x) := hΦ.contDiffAt.differentiableAt (by simp)
+  rw [← hΦ.fderiv_eq_cauchyJet one_ne_zero hx hS]
+  exact hdΦ.hasFDerivAt.hasFDerivWithinAt.congr_of_isLittleO_sub
+    (by simpa only [pow_one, isLittleO_norm_right] using hC) (eq_of_isLittleO_sub hC hxC).symm
+
+/-- **Compatibility determines the tangential derivatives.** If the data are compatible of order at
+least one at an edge point of the hypersurface `{φ = 0}`, then on the tangent space `ker dφ` the
+Cauchy jet of the initial data is the derivative of the data on the hypersurface. -/
+theorem IsCompatibleAt.cauchyJet_eq
+    (h : e.IsCompatibleAt m t₀ S (characteristicHypersurface t₀ W φ) Ubar UC x) (hm : m ≠ 0)
+    (hx : x ∈ S) (hS : UniqueDiffWithinAt ℝ S x) (hW : IsOpen W) (hφ : ContDiffOn ℝ 1 φ W)
+    (hxE : x ∈ characteristicEdge t₀ W φ)
+    (hd : (fderiv ℝ φ (t₀, x)).comp
+      (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0)
+    {w : ℝ × EuclideanSpace ℝ (Fin n)} (hw : fderiv ℝ φ (t₀, x) w = 0) :
+    e.cauchyJet (Ubar x) (fderivWithin ℝ Ubar S x) w =
+      fderivWithin ℝ UC (characteristicHypersurface t₀ W φ) (t₀, x) w := by
+  have hxC := mk_mem_characteristicHypersurface_iff.2 hxE
+  have hJ := h.hasFDerivWithinAt_cauchyJet hm hx hS hxC
+  exact apply_eq_of_hasFDerivWithinAt_characteristicHypersurface hW hφ hxC hd hJ
+    hJ.differentiableWithinAt.hasFDerivWithinAt hw
+
+/-- Data with the same value at the point are compatible of order `1` if the Cauchy jet of the
+initial data is a derivative of `Ū_C` at the point within `C`. -/
+theorem isCompatibleAt_one_of_hasFDerivWithinAt (hmU : ((Ubar x).1, (Ubar x).2.2) ∈ e.domain)
+    (hUbar : DifferentiableWithinAt ℝ Ubar S x) (hval : Ubar x = UC (t₀, x))
+    (hJ : HasFDerivWithinAt UC (e.cauchyJet (Ubar x) (fderivWithin ℝ Ubar S x)) C (t₀, x)) :
+    e.IsCompatibleAt 1 t₀ S C Ubar UC x := by
+  refine ⟨_, isFormalSolution_cauchyJet hmU hUbar, ?_⟩
+  simp only [pow_one]
+  refine (hasFDerivWithinAt_iff_isLittleO.1 hJ).neg_left.norm_right.congr_left fun q ↦ ?_
+  rw [hval]
+  abel
+
+/-- Data with the same value at a point of `{φ = 0}` are compatible of order `1` if on `ker dφ` the
+Cauchy jet of the initial data is the derivative of the data on the hypersurface. -/
+theorem isCompatibleAt_one_of_cauchyJet_eq (hmU : ((Ubar x).1, (Ubar x).2.2) ∈ e.domain)
+    (hUbar : DifferentiableWithinAt ℝ Ubar S x)
+    (hUC : DifferentiableWithinAt ℝ UC (characteristicHypersurface t₀ W φ) (t₀, x))
+    (hφx : φ (t₀, x) = 0) (hval : Ubar x = UC (t₀, x))
+    (hw : ∀ w, fderiv ℝ φ (t₀, x) w = 0 → e.cauchyJet (Ubar x) (fderivWithin ℝ Ubar S x) w =
+      fderivWithin ℝ UC (characteristicHypersurface t₀ W φ) (t₀, x) w) :
+    e.IsCompatibleAt 1 t₀ S (characteristicHypersurface t₀ W φ) Ubar UC x :=
+  isCompatibleAt_one_of_hasFDerivWithinAt hmU hUbar hval
+    (hasFDerivWithinAt_characteristicHypersurface_of_apply_eq hUC.hasFDerivWithinAt hφx hw)
+
 /-- **Compatibility of order `1`** at an edge point of the hypersurface `{φ = 0}`: the data have the
 same value, and on the tangent space `ker dφ` the Cauchy jet of the initial data is the derivative
 of the data on the hypersurface. -/
@@ -275,26 +336,11 @@ theorem isCompatibleAt_one_iff (hx : x ∈ S) (hS : UniqueDiffWithinAt ℝ S x)
     e.IsCompatibleAt 1 t₀ S (characteristicHypersurface t₀ W φ) Ubar UC x ↔
       Ubar x = UC (t₀, x) ∧ ∀ w, fderiv ℝ φ (t₀, x) w = 0 →
         e.cauchyJet (Ubar x) (fderivWithin ℝ Ubar S x) w =
-          fderivWithin ℝ UC (characteristicHypersurface t₀ W φ) (t₀, x) w := by
-  have hxC := mk_mem_characteristicHypersurface_iff.2 hxE
-  constructor
-  · intro h
-    refine ⟨h.apply_eq hx hxC, fun w hw ↦ ?_⟩
-    obtain ⟨Φ, hΦ, hC⟩ := h
-    have hdΦ : DifferentiableAt ℝ Φ (t₀, x) := hΦ.contDiffAt.differentiableAt (by simp)
-    rw [← hΦ.fderiv_eq_cauchyJet one_ne_zero hx hS]
-    exact apply_eq_of_hasFDerivWithinAt_characteristicHypersurface hW hφ hxC hd
-      (hdΦ.hasFDerivAt.hasFDerivWithinAt.congr_of_isLittleO_sub
-        (by simpa only [pow_one, isLittleO_norm_right] using hC) hxC)
-      hUC.hasFDerivWithinAt hw
-  · rintro ⟨hval, hw⟩
-    refine ⟨_, isFormalSolution_cauchyJet hmU hUbar, ?_⟩
-    have hJ := hasFDerivWithinAt_characteristicHypersurface_of_apply_eq hUC.hasFDerivWithinAt
-      (mem_characteristicEdge.1 hxE).2 hw
-    simp only [pow_one]
-    refine (hasFDerivWithinAt_iff_isLittleO.1 hJ).neg_left.norm_right.congr_left fun q ↦ ?_
-    rw [hval]
-    abel
+          fderivWithin ℝ UC (characteristicHypersurface t₀ W φ) (t₀, x) w :=
+  ⟨fun h ↦ ⟨h.apply_eq hx (mk_mem_characteristicHypersurface_iff.2 hxE),
+      fun _ hw ↦ h.cauchyJet_eq one_ne_zero hx hS hW hφ hxE hd hw⟩,
+    fun h ↦ isCompatibleAt_one_of_cauchyJet_eq hmU hUbar hUC (mem_characteristicEdge.1 hxE).2
+      h.1 h.2⟩
 
 /-! ### Compatibility along the edge -/
 
@@ -386,13 +432,11 @@ end IsSmoothlyCompatible
 /-- **Characteristic data sets are compatible of order `1`.** -/
 theorem IsCharacteristicData.isCompatible_one {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))}
     (h : e.IsCharacteristicData t₀ Λ W φ S₀ Ubar UC) : e.IsCompatible 1 t₀ W φ S₀ Ubar UC :=
-  fun x hx ↦ (isCompatibleAt_one_iff (mem_union_right S₀ hx)
-    (h.uniqueDiffOn_initial x (.inr hx))
-    (h.mem_domain_initial_union_edge (.inr hx))
-    (h.contDiffOn_initial.differentiableOn one_ne_zero x (.inr hx)) h.isOpen_region
-    h.contDiffOn_phase hx (h.fderiv_comp_inr_ne_zero hx)
+  fun x hx ↦ isCompatibleAt_one_of_cauchyJet_eq (h.mem_domain_initial_union_edge (.inr hx))
+    (h.contDiffOn_initial.differentiableOn one_ne_zero x (.inr hx))
     (h.contDiffOn_char.differentiableOn one_ne_zero _
-      (mk_mem_characteristicHypersurface_iff.2 hx))).2 ⟨h.eq_on_edge x hx, h.cauchyJet_eq x hx⟩
+      (mk_mem_characteristicHypersurface_iff.2 hx))
+    (mem_characteristicEdge.1 hx).2 (h.eq_on_edge x hx) (h.cauchyJet_eq x hx)
 
 /-- The traces of a classical solution in a neighbourhood of the edge, of class `C^∞` at the points
 of the edge, are smoothly compatible. -/

@@ -186,14 +186,9 @@ theorem isCompatible_one_halfSquare_linear_iff (a : ℝ) :
     have hw : fderiv ℝ (fun p ↦ ζ₁ (p - (0, 0))) (0, 0) (1, e₁) = 0 := by
       rw [fderiv_comp_sub, ζ₁.fderiv, ζ₁_apply]
       simp
-    have hmem : ((1 : ℝ), (0 : ℝ)) ∈ halfSquare.toEquationOfState.domain := by
-      rw [BarotropicEquationOfState.toEquationOfState_domain,
-        BarotropicEquationOfState.polytropic_domain]
-      exact ⟨one_pos, mem_univ _⟩
-    have hc := ((EquationOfState.isCompatibleAt_one_iff (mem_union_right _ h0) hS hmem
-      hd.differentiableAt.differentiableWithinAt hdata.isOpen_region hdata.contDiffOn_phase h0
-      (hdata.fderiv_comp_inr_ne_zero h0) (differentiableWithinAt_const _)).1
-        (EquationOfState.isCompatible_iff.1 h 0 h0)).2 (1, e₁) hw
+    have hc := (EquationOfState.isCompatible_iff.1 h 0 h0).cauchyJet_eq one_ne_zero
+      (mem_union_right _ h0) hS hdata.isOpen_region hdata.contDiffOn_phase h0
+      (hdata.fderiv_comp_inr_ne_zero h0) hw
     rw [hd.hasFDerivWithinAt.fderivWithin hS, fderivWithin_const_apply,
       EquationOfState.cauchyJet_apply] at hc
     -- The velocity component of the compatibility condition is `a e₁ = 0`.

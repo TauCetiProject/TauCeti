@@ -10,8 +10,8 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Analysis.Calculus.FDeriv.LevelSet
 import TauCeti.Analysis.Calculus.TangentCone.LevelSet
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SMulRight
 
 /-!
 # The inner equation on a sound-null hypersurface
@@ -195,7 +195,6 @@ theorem apply_eq_of_hasFDerivWithinAt_characteristicHypersurface (hW : IsOpen W)
   rw [map_add, map_add, map_smul, map_smul, hLA] at hwA
   exact add_right_cancel hwA
 
-open Asymptotics in
 /-- **Only the values on the tangent space matter for derivatives along the hypersurface.** If `B`
 is a derivative of a map within the hypersurface at `p`, so is every linear map `A` which agrees
 with `B` on `ker dφ(p)`. -/
@@ -208,23 +207,8 @@ theorem hasFDerivWithinAt_characteristicHypersurface_of_apply_eq {U : ℝ × E �
   · have h : A = B := ContinuousLinearMap.ext fun w ↦
       hAB w (by rw [fderiv_zero_of_not_differentiableAt hφ, zero_apply])
     rwa [h]
-  -- The two maps differ by a multiple of `dφ`, which vanishes to first order on the hypersurface.
-  obtain ⟨Y, hY⟩ := ContinuousLinearMap.exists_eq_smulRight (ζ := fderiv ℝ φ p) (A := A - B)
-    fun w hw ↦ sub_eq_zero.2 (hAB w hw)
-  have hphase :=
-    (hasFDerivWithinAt_iff_isLittleO.1 (hφ.hasFDerivAt.hasFDerivWithinAt
-      (s := characteristicHypersurface t₀ W φ))).neg_left
-  have hlin : (fun q ↦ (A - B) (q - p)) =o[𝓝[characteristicHypersurface t₀ W φ] p]
-      fun q ↦ q - p := by
-    refine ((ContinuousLinearMap.toSpanSingleton ℝ Y).isBigO_comp _ _).trans_isLittleO
-      hphase |>.congr' ?_ .rfl
-    filter_upwards [self_mem_nhdsWithin] with q hq
-    rw [hY, (mem_characteristicHypersurface.1 hq).2.2, hp]
-    simp
-  refine hasFDerivWithinAt_iff_isLittleO.2
-    (((hasFDerivWithinAt_iff_isLittleO.1 hB).sub hlin).congr_left fun q ↦ ?_)
-  rw [sub_apply]
-  abel
+  exact hB.of_apply_eq_on_ker hφ.hasFDerivAt.hasFDerivWithinAt
+    (fun q hq ↦ (mem_characteristicHypersurface.1 hq).2.2.trans hp.symm) hAB
 
 end Tangent
 

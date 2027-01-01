@@ -164,14 +164,16 @@ theorem TauCeti.hasFDerivWithinAt_zero_of_isLittleO {A : Set E} (hx : x ∈ s)
   simpa [hasFDerivWithinAt_iff_isLittleO, hfx] using hs
 
 open Asymptotics in
-/-- A function `f₁` which agrees with `f` up to `o(y - x)` at a point `x` of `s` has the same
-derivative as `f` at `x` within `s`. -/
+/-- A function `f₁` which agrees with `f` up to `o(y - x)` at `x` within `s`, and has the same value
+at `x`, has the same derivative as `f` at `x` within `s`. If `x ∈ s`, the equality of the values
+follows from the first condition by `Asymptotics.eq_of_isLittleO_sub`. -/
 theorem HasFDerivWithinAt.congr_of_isLittleO_sub {f₁ : E → F} {f' : E →L[𝕜] F}
     (hf : HasFDerivWithinAt f f' s x) (h : (fun y ↦ f y - f₁ y) =o[𝓝[s] x] fun y ↦ y - x)
-    (hx : x ∈ s) : HasFDerivWithinAt f₁ f' s x := by
-  have h₀ : HasFDerivWithinAt (fun y ↦ f y - f₁ y) (0 : E →L[𝕜] F) s x :=
-    TauCeti.hasFDerivWithinAt_zero_of_isLittleO (A := ∅) hx (by simp) (by simpa using h)
-  simpa using hf.fun_sub h₀
+    (hx : f₁ x = f x) : HasFDerivWithinAt f₁ f' s x := by
+  refine hasFDerivWithinAt_iff_isLittleO.2
+    (((hasFDerivWithinAt_iff_isLittleO.1 hf).sub h).congr_left fun y ↦ ?_)
+  rw [hx]
+  abel
 
 end Domination
 

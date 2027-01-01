@@ -274,9 +274,9 @@ theorem isBigO_norm_sub_pow_norm_sub_pow_nhds_of_le {E : Type*} [SeminormedAddCo
 value there. The comparison function `k` is arbitrary; it need not vanish at the point. -/
 theorem eq_of_isLittleO_sub {α E F : Type*} [TopologicalSpace α] [NormedAddCommGroup E]
     [SeminormedAddCommGroup F] {s : Set α} {p : α} {f g : α → E} {k : α → F}
-    (h : (fun x ↦ f x - g x) =o[𝓝[s] p] k) (hp : p ∈ s) : f p = g p :=
-  sub_eq_zero.1 ((isLittleO_pure (f'' := fun x ↦ f x - g x)).1
-    (h.norm_right.mono (pure_le_nhdsWithin hp)))
+    (h : (fun x ↦ f x - g x) =o[𝓝[s] p] k) (hp : p ∈ s) : f p = g p := by
+  have h₀ := isLittleO_pure.1 (h.norm_right.mono (pure_le_nhdsWithin hp))
+  exact sub_eq_zero.1 h₀
 
 /-- In a seminormed ring, `x ^ m = O(x ^ n)` at the origin whenever `n ≤ m`. For `n < m` in a
 normed division ring Mathlib's `Asymptotics.isLittleO_pow_pow` gives little-o. -/
