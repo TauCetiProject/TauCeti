@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Solution
 import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Duhamel
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
@@ -52,7 +53,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Set Module NLS
-open scoped ENNReal NNReal Topology
+open scoped ENNReal NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ α T : ℝ} {u v : ℝ → Lp ℂ 2 (volume : Measure E)}
@@ -199,19 +200,6 @@ private theorem IsNLSSolution.exists_pos_eLpNorm_eLpNorm_restrict_lt_of_measure_
     ((hf.tendsto_eLpNorm_restrict_of_tendsto_measure ENNReal.ofReal_ne_top (s := id)
       Filter.tendsto_comap).eventually (gt_mem_nhds (pos_iff_ne_zero.2 hε)))
 
-/-- For `α > 0` and a finite constant `K` there is `ε > 0` with `K (ε + ε)^α < 1`. -/
-private theorem exists_pos_mul_add_rpow_lt_one {K : ℝ≥0∞} (hK : K ≠ ∞) (hα : 0 < α) :
-    ∃ ε > 0, K * (ε + ε) ^ α < 1 := by
-  have hlim : Filter.Tendsto (fun ε : ℝ≥0∞ ↦ K * (ε + ε) ^ α) (𝓝 0) (𝓝 0) := by
-    have h : Filter.Tendsto (fun ε : ℝ≥0∞ ↦ (ε + ε) ^ α) (𝓝 0) (𝓝 0) := by
-      simpa [Function.comp_def, ENNReal.zero_rpow_of_pos hα] using
-        ((ENNReal.continuous_rpow_const (y := α)).comp (continuous_id.add continuous_id)).tendsto 0
-    simpa using ENNReal.Tendsto.const_mul (a := K) h (.inr hK)
-  obtain ⟨η, hη, hηK⟩ :=
-    ENNReal.nhds_zero_basis.eventually_iff.1 (hlim.eventually (gt_mem_nhds one_pos))
-  obtain ⟨ε, hε0, hεη⟩ := exists_between hη
-  exact ⟨ε, hε0, hηK hεη⟩
-
 /-- **Uniqueness of solutions of the nonlinear Schrödinger equation up to the mass-critical
 power.** For `α > 0` in dimension `d ≥ 1` with `dα ≤ 4`, and every coupling `μ`, two solutions
 of `i∂ₜu + Δu = μ|u|^α u` on `[0, T)` with the same initial value agree on `[0, T)`.
@@ -227,7 +215,10 @@ theorem IsNLSSolution.eqOn_of_mul_le_four (hα : 0 < α) (hE : 0 < finrank ℝ E
       (E := E) (α := α) (by nlinarith)
   -- A bound `ε` on the Strichartz norms over a short interval that makes the step apply.
   set K := (C : ℝ≥0∞) * ENNReal.ofReal (|μ| * (α + 1))
-  obtain ⟨ε, hε0, hεK⟩ := exists_pos_mul_add_rpow_lt_one (K := K) (by finiteness) hα
+  obtain ⟨ε, hε0, hεK⟩ : ∃ ε : ℝ≥0∞, 0 < ε ∧ K * (ε + ε) ^ α < 1 := by
+    obtain ⟨η, hη, hηK⟩ :=
+      ENNReal.exists_nnreal_pos_mul_rpow_lt (K := K) (by finiteness) one_ne_zero hα.ne'
+    exact ⟨η / 2, ENNReal.half_pos (by simpa using hη.ne'), by rwa [ENNReal.add_halves]⟩
   -- A step length `h ≤ 1` for which the Strichartz norms over intervals of length `h` in `(0, t]`
   -- are less than `ε`.
   obtain ⟨δu, hδu, hu'⟩ :=

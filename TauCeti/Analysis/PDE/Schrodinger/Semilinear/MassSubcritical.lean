@@ -10,6 +10,7 @@ import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Duhamel
 import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Mass
 import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Restart
 import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Uniqueness
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Curry
 import TauCeti.MeasureTheory.Function.Lp.LpValuedRepresentative
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
@@ -54,8 +55,8 @@ noncomputable section
 
 namespace TauCeti
 
-open MeasureTheory Set Module NLS Filter
-open scoped ENNReal NNReal Topology InnerProductSpace SchwartzMap
+open MeasureTheory Set Module NLS
+open scoped ENNReal NNReal InnerProductSpace SchwartzMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ α : ℝ}
@@ -182,15 +183,11 @@ theorem exists_pos_forall_exists_isNLSSolution_of_mul_lt_four (μ : ℝ) (hα : 
   set b : ℝ≥0∞ := 2 * (2 * (C * ENNReal.ofReal m))
   set A : ℝ≥0∞ := C * K * b ^ α
   -- A time `T > 0` with `A T^θ < 1/2`; this is where `dα < 4`, that is `θ > 0`, is used.
-  obtain ⟨T, hTA, hT⟩ : ∃ T : ℝ, A * ENNReal.ofReal T ^ θ < 2⁻¹ ∧ 0 < T := by
-    have hθ : 0 < θ := by simp only [θ]; linarith
-    have hlim : Tendsto (fun T : ℝ ↦ A * ENNReal.ofReal T ^ θ) (𝓝 0) (𝓝 0) := by
-      have h := ((ENNReal.continuous_rpow_const (y := θ)).comp
-        ENNReal.continuous_ofReal).tendsto 0
-      simp only [Function.comp_def, ENNReal.ofReal_zero, ENNReal.zero_rpow_of_pos hθ] at h
-      simpa using ENNReal.Tendsto.const_mul h (.inr (by finiteness))
-    exact (((hlim.eventually (gt_mem_nhds (by simp))).filter_mono nhdsWithin_le_nhds).and
-      (self_mem_nhdsWithin (s := Ioi 0))).exists
+  obtain ⟨T, hT, hTA⟩ : ∃ T : ℝ, 0 < T ∧ A * ENNReal.ofReal T ^ θ < 2⁻¹ := by
+    have hθ : θ ≠ 0 := by simp only [θ]; linarith
+    obtain ⟨T, hT, hTA⟩ := ENNReal.exists_nnreal_pos_mul_rpow_lt (K := A) (c := 2⁻¹)
+      (by finiteness) (by simp) hθ
+    exact ⟨T, hT, by rwa [ENNReal.ofReal_coe_nnreal]⟩
   refine ⟨T, hT, fun u₀ hu₀ ↦ ?_⟩
   choose Φ hΦ F hF using fun v ↦ exists_ae_eq_duhamel (E := E) μ hα hE hd (T := T) u₀ v
   -- `F` is the Duhamel map and `Φ` the nonlinearity; the contraction needs their estimates.

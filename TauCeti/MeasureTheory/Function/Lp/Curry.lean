@@ -744,8 +744,7 @@ theorem AEStronglyMeasurable.exists_ae_ae_eq_of_eLpNorm_eLpNorm_lt_top
     rw [Lp.eNorm_def, eLpNorm_congr_ae hx, eNorm_eq_self]
   refine ⟨hΨ.toLp Ψ, ?_⟩
   filter_upwards [hΨ.coeFn_toLp, hΨG] with x hx hxG
-  rw [hx]
-  exact hxG
+  rwa [hx]
 
 end MeasureTheory
 
