@@ -19,7 +19,7 @@ Let `q` be a generic parameter (nonzero and not a root of unity), `hq : q - q⁻
 unit, and give comodules of `O_q(SL₂)` the `U_q(sl₂)`-action obtained from the Hopf pairing
 `TauCeti.UqSl2.hopfPairing hq β`. This file realizes every positive ladder module `L_m⁺` as a
 finite comodule (`TauCeti.UqSl2.nonempty_ladderComodule`), and computes Hopf pairing values on its
-coefficient matrix (`TauCeti.UqSl2.LadderComodule.hopfPairing_coefficientMatrix`).
+coefficient matrices (`TauCeti.UqSl2.LadderComodule.hopfPairing_coefficientMatrix_map`).
 
 The construction is inductive. Given realizations `N ≅ L_m⁺` and `M ≅ L_{m+1}⁺` and a comodule map
 `j : M → N ⊗ ℂ²` sending the highest vector `v₀` of `M` to `w₀ ⊗ e₀`, the **contraction**
@@ -358,6 +358,20 @@ theorem LadderComodule.basis_repr (R : LadderComodule q hq β m) (v : R.carrier)
     R.basis.repr v = (LadderModule.basis q m 1).repr (R.equiv.symm v) := by
   simp [LadderComodule.basis]
 
+/-- **Hopf pairing values of coefficient matrices.** For a realization of `L_m⁺` and any basis
+`b` of `L_m⁺`, the coefficient matrix in the transported basis pairs with `x` to the matrix of
+`x` on `L_m⁺` in the basis `b`. -/
+theorem LadderComodule.hopfPairing_coefficientMatrix_map (R : LadderComodule q hq β m)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι ℂ (LadderModule q m 1))
+    (x : UqSl2 q) :
+    (Comodule.coefficientMatrix (C := OqSL2 q) (b.map R.equiv)).map (hopfPairing hq β x) =
+      LinearMap.toMatrix b b (LadderModule.rep q m 1 x) := by
+  rw [← toMatrix_pairedAction]
+  ext i j
+  rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply, Module.Basis.map_apply,
+    Module.Basis.map_repr, LinearEquiv.trans_apply, ← R.equiv_smul,
+    LinearEquiv.symm_apply_apply, LadderModule.smul_def]
+
 /-- **Hopf pairing values of the coefficient matrix.** For a realization of `L_m⁺`, the
 coefficient matrix in the transported ladder basis pairs with `x` to the matrix of `x` on
 `L_m⁺`. -/
@@ -365,12 +379,8 @@ theorem LadderComodule.hopfPairing_coefficientMatrix (R : LadderComodule q hq β
     (x : UqSl2 q) :
     (Comodule.coefficientMatrix (C := OqSL2 q) R.basis).map (hopfPairing hq β x) =
       LinearMap.toMatrix (LadderModule.basis q m 1) (LadderModule.basis q m 1)
-        (LadderModule.rep q m 1 x) := by
-  rw [← toMatrix_pairedAction]
-  ext i j
-  rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply, LadderComodule.basis_apply,
-    LadderComodule.basis_repr, ← R.equiv_smul,
-    LinearEquiv.symm_apply_apply, LadderModule.smul_def]
+        (LadderModule.rep q m 1 x) :=
+  R.hopfPairing_coefficientMatrix_map (LadderModule.basis q m 1) x
 
 end Realization
 

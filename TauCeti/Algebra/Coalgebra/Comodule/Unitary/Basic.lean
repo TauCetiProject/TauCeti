@@ -23,7 +23,11 @@ on the coefficient algebra is required.
 `OrthonormalBasis.coefficientMatrix_eq_conjTranspose_mul` gives the change-of-basis formula,
 including bases with different finite index types. Consequently
 `OrthonormalBasis.isUnitary_comodule_iff` tests unitarity in any orthonormal basis,
-independently of the arbitrary standard basis used in the definition. For Hopf algebras,
+independently of the arbitrary standard basis used in the definition. More generally, for bases
+of a comodule without an inner product,
+`Module.Basis.coefficientMatrix_mem_unitary_of_smul_toMatrix_mem_unitary` transfers
+unitarity across a change of basis whose matrix is a multiple of a unitary matrix. For
+Hopf algebras,
 unitarity is equivalent to the antipode acting on coefficients by transposed star (for any basis
 with unitary coefficient matrix `u`,
 `TauCeti.Comodule.map_antipode_coefficientMatrix_of_mem_unitary` gives `u.map S = uᴴ`), the explicit
@@ -127,6 +131,46 @@ theorem IsUnitary.coefficientMatrix_mem_unitary (h : IsUnitary 𝕜 A M)
 end TauCeti.Comodule
 
 end Coalgebra
+
+section ConformalChange
+
+namespace Module.Basis
+
+variable {𝕜 A M ι : Type*} [RCLike 𝕜] [Semiring A] [StarRing A] [Algebra 𝕜 A] [StarModule 𝕜 A]
+  [Coalgebra 𝕜 A] [AddCommMonoid M] [Module 𝕜 M] [Comodule 𝕜 A M] [Fintype ι] [DecidableEq ι]
+
+/-- **Unitarity under a conformal change of basis.** If the basis `c` has unitary coefficient
+matrix and some scalar multiple of the change-of-basis matrix from `c` to `b` is unitary, then `b`
+also has unitary coefficient matrix. -/
+theorem coefficientMatrix_mem_unitary_of_smul_toMatrix_mem_unitary (b c : Basis ι 𝕜 M)
+    (hc : coefficientMatrix (C := A) c ∈ unitary (Matrix ι ι A)) (μ : 𝕜)
+    (hμ : μ • c.toMatrix b ∈ unitary (Matrix ι ι 𝕜)) :
+    coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A) := by
+  -- Over `A`, the unitary matrix `P = μ T` stays unitary and intertwines the two coefficient
+  -- matrices, because the change-of-basis matrix `T` does.
+  set f := algebraMap 𝕜 A
+  set P := μ • c.toMatrix b with hP_def
+  have hstar : Function.Semiconj f star star := fun z ↦ algebraMap_star_comm z
+  have hmap {X Y : Matrix ι ι 𝕜} (hXY : X * Y = 1) : X.map f * Y.map f = 1 := by
+    rw [← Matrix.map_mul, hXY, Matrix.map_one _ (map_zero f) (map_one f)]
+  obtain ⟨hP, hP'⟩ := Matrix.mem_unitary_iff_conjTranspose.mp hμ
+  have hPf : (P.map f)ᴴ * P.map f = 1 := by rw [← Matrix.conjTranspose_map _ hstar]; exact hmap hP
+  have hPf' : P.map f * (P.map f)ᴴ = 1 := by
+    rw [← Matrix.conjTranspose_map _ hstar]; exact hmap hP'
+  have hint : coefficientMatrix (C := A) c * P.map f = P.map f * coefficientMatrix (C := A) b := by
+    have hPT : P.map f = μ • (c.toMatrix b).map f := by
+      ext i j
+      rw [hP_def, Matrix.map_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.map_apply,
+        smul_eq_mul, map_mul, Algebra.smul_def]
+    rw [hPT, Matrix.mul_smul, Matrix.smul_mul, c.coefficientMatrix_mul_toMatrix b]
+  have hb : coefficientMatrix (C := A) b = (P.map f)ᴴ * coefficientMatrix (C := A) c * P.map f := by
+    rw [Matrix.mul_assoc, hint, ← Matrix.mul_assoc, hPf, Matrix.one_mul]
+  rw [hb]
+  exact Matrix.conjTranspose_mul_mul_mem_unitary _ hPf hPf' hc
+
+end Module.Basis
+
+end ConformalChange
 
 namespace TauCeti
 

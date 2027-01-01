@@ -17,7 +17,8 @@ For positive parameters with nonzero defining denominator, positive-index symmet
 integers are positive. This ensures positivity of the diagonal metrics on ladder modules.
 For loop parameters at least two, the recurrence-defined quantum integers are positive as well.
 An element greater than one of an ordered monoid with zero, for example the rational number `2`, is
-a generic quantum parameter.
+a generic quantum parameter, and so is every element `q` of a linearly ordered field with
+`q - q⁻¹ ≠ 0`.
 -/
 
 public section
@@ -30,6 +31,15 @@ theorem isGenericQuantumParameter_of_one_lt {M₀ : Type*} [MonoidWithZero M₀]
     [ZeroLEOneClass M₀] [PosMulMono M₀] {q : M₀} (hq : 1 < q) : IsGenericQuantumParameter q :=
   isGenericQuantumParameter_iff.mpr
     ⟨(zero_le_one.trans_lt hq).ne', fun _ hn => (one_lt_pow₀ hq hn.ne').ne'⟩
+
+/-- In a linearly ordered field, a parameter with nonzero denominator `q - q⁻¹` is generic: the
+only roots of unity are `±1`, where this denominator vanishes. -/
+theorem isGenericQuantumParameter_of_sub_inv_ne_zero {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {q : K} (hd : q - q⁻¹ ≠ 0) : IsGenericQuantumParameter q := by
+  refine isGenericQuantumParameter_iff.mpr ⟨fun h ↦ hd (by simp [h]), fun n hn h ↦ hd ?_⟩
+  have habs : |q| = 1 :=
+    (pow_eq_one_iff_of_nonneg (abs_nonneg q) hn.ne').mp (by rw [← abs_pow, h, abs_one])
+  rcases (abs_eq zero_le_one).mp habs with rfl | rfl <;> norm_num
 
 /-- The number `2` is a generic quantum parameter in `ℚ`. -/
 theorem isGenericQuantumParameter_two : IsGenericQuantumParameter (2 : ℚ) :=
