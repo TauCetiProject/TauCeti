@@ -34,7 +34,9 @@ shape of the domain, is used once, on a convex domain: this is
 ## Main declarations
 
 * `TauCeti.eLpNormW1`: the norm.
-* `TauCeti.HasWeakFDerivOn.eLpNormW1_eq`: its value for a given weak derivative.
+* `TauCeti.HasWeakFDerivOn.eLpNormW1_eq`: its value for a given weak derivative, which without
+  finite dimension is an upper bound, `TauCeti.HasWeakFDerivOn.eLpNormW1_le`.
+* `TauCeti.eLpNormW1_eq_zero_iff`: the maps of norm zero.
 * `TauCeti.eLpNormW1_ne_top_iff_memD1p`: the norm is finite exactly on the class `D^{1,p}`
   (`TauCeti.MemD1p`).
 * `TauCeti.memW1pLoc_of_eLpNormW1_ne_top`: maps of finite norm are in `W^{1,p}_loc`.
@@ -75,6 +77,12 @@ theorem exists_hasWeakFDerivOn_of_eLpNormW1_ne_top (h : eLpNormW1 q p Ω u μ �
     ∃ D : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω u D := by
   by_contra! hD
   simp [eLpNormW1, hD] at h
+
+/-- Every weak derivative gives an upper bound for the Sobolev norm. In finite dimension this is an
+equality, `TauCeti.HasWeakFDerivOn.eLpNormW1_eq`. -/
+theorem HasWeakFDerivOn.eLpNormW1_le (h : HasWeakFDerivOn μ Ω u D) :
+    eLpNormW1 q p Ω u μ ≤ eLpNorm u q (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω) :=
+  add_le_add le_rfl (iInf₂_le D h)
 
 theorem eLpNorm_le_eLpNormW1 : eLpNorm u q (μ.restrict Ω) ≤ eLpNormW1 q p Ω u μ :=
   le_self_add
@@ -125,9 +133,15 @@ theorem eLpNormW1_congr_ae (h : u =ᵐ[μ.restrict Ω] v) :
 
 @[simp]
 theorem eLpNormW1_zero [CompleteSpace F] : eLpNormW1 q p Ω (0 : E → F) μ = 0 := by
-  rw [eLpNormW1, eLpNorm_zero, zero_add]
-  exact nonpos_iff_eq_zero.1 ((iInf₂_le 0 hasWeakFDerivOn_zero).trans_eq
-    (eLpNorm_zero (ε := E →L[ℝ] F)))
+  refine nonpos_iff_eq_zero.1 (hasWeakFDerivOn_zero.eLpNormW1_le.trans_eq ?_)
+  rw [eLpNorm_zero, zero_add]
+  exact eLpNorm_zero (ε := E →L[ℝ] F)
+
+/-- For `q ≠ 0`, the Sobolev norm vanishes exactly on the maps which are zero almost everywhere. -/
+theorem eLpNormW1_eq_zero_iff [CompleteSpace F] (hq : q ≠ 0) :
+    eLpNormW1 q p Ω u μ = 0 ↔ u =ᵐ[μ.restrict Ω] 0 :=
+  ⟨fun h => (eLpNorm_eq_zero_iff hq).1 (nonpos_iff_eq_zero.1 (eLpNorm_le_eLpNormW1.trans_eq h)),
+    fun h => (eLpNormW1_congr_ae h).trans eLpNormW1_zero⟩
 
 @[simp]
 theorem eLpNormW1_bot [CompleteSpace F] : eLpNormW1 q p ⊥ u μ = 0 :=
@@ -184,6 +198,21 @@ theorem eLpNormW1_sub_le [OpensMeasurableSpace E] (hq : 1 ≤ q) (hp : 1 ≤ p) 
   rw [sub_eq_add_neg, ← eLpNormW1_neg (u := v)]
   exact eLpNormW1_add_le hq hp
 
+/-- On a set of finite measure, the Sobolev norm for a smaller first exponent is at most a multiple
+of the norm for a larger one. -/
+theorem eLpNormW1_le_mul_of_exponent_le (hqr : q ≤ r) :
+    eLpNormW1 q p Ω u μ ≤
+      (μ Ω ^ (1 / q.toReal - 1 / r.toReal) + 1) * eLpNormW1 r p Ω u μ := by
+  rw [eLpNormW1, eLpNormW1, mul_add]
+  refine add_le_add ?_ (le_mul_of_one_le_left' le_add_self)
+  by_cases hu : AEStronglyMeasurable u (μ.restrict Ω)
+  · refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqr hu).trans ?_
+    rw [Measure.restrict_apply_univ, mul_comm]
+    gcongr
+    exact le_self_add
+  · rw [eLpNorm_of_not_aestronglyMeasurable (p := r) hu, ENNReal.mul_top (by simp)]
+    exact le_top
+
 /-- On an open subset of `ℂ` with Lebesgue measure, the Sobolev norm with both exponents `p` is the
 `W^{1,p}` norm `TauCeti.eLpNormWkp`. -/
 theorem eLpNormW1_self_eq_eLpNormWkp_one {Ω : Opens ℂ} {u : ℂ → F} :
@@ -197,9 +226,9 @@ variable [FiniteDimensional ℝ E] [BorelSpace E]
 /-- The Sobolev norm is computed by every weak derivative. -/
 theorem HasWeakFDerivOn.eLpNormW1_eq (h : HasWeakFDerivOn μ Ω u D) :
     eLpNormW1 q p Ω u μ = eLpNorm u q (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω) := by
+  refine h.eLpNormW1_le.antisymm ?_
   rw [eLpNormW1]
-  congr 1
-  exact le_antisymm (iInf₂_le D h) (le_iInf₂ fun D' h' => (eLpNorm_congr_ae (h.ae_eq h')).le)
+  exact add_le_add le_rfl (le_iInf₂ fun D' h' => (eLpNorm_congr_ae (h.ae_eq h')).le)
 
 /-- The `Lᵖ` norm of a weak derivative is at most the Sobolev norm. -/
 theorem HasWeakFDerivOn.eLpNorm_le_eLpNormW1 (h : HasWeakFDerivOn μ Ω u D) :
@@ -221,20 +250,6 @@ theorem eLpNormW1_sup_le (hq : 1 ≤ q) (hp : 1 ≤ p) :
       (eLpNorm_add_measure_le _ hq)
   · exact (eLpNorm_mono_measure _ (Measure.restrict_union_le _ _)).trans
       (eLpNorm_add_measure_le _ hp)
-
-/-- On a set of finite measure, the Sobolev norm for a smaller first exponent is at most a multiple
-of the norm for a larger one. -/
-theorem eLpNormW1_le_mul_of_exponent_le (hqr : q ≤ r) :
-    eLpNormW1 q p Ω u μ ≤
-      (μ Ω ^ (1 / q.toReal - 1 / r.toReal) + 1) * eLpNormW1 r p Ω u μ := by
-  refine le_mul_eLpNormW1_of_forall (by simp) fun D hD => ?_
-  rw [hD.eLpNormW1_eq, hD.eLpNormW1_eq, mul_add]
-  refine add_le_add ?_ (le_mul_of_one_le_left' le_add_self)
-  refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqr
-    hD.locallyIntegrableOn.aestronglyMeasurable).trans ?_
-  rw [Measure.restrict_apply_univ, mul_comm]
-  gcongr
-  exact le_self_add
 
 /-- **Composition is bounded for the Sobolev norm.** Let `Φ` be `C¹` on an open set `U`, and
 injective with invertible derivative on a compact set `K ⊆ U`. There is a constant `C` such that,

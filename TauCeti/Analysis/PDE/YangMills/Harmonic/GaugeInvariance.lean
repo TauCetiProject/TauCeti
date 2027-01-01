@@ -162,7 +162,7 @@ theorem isHarmonicYangMills (hg : S.IsGaugeTransformOn Ω O A A' μ)
   obtain ⟨-, DB, hDB, hDB2⟩ := memW1pLoc_iff.1 (isRoughPotential_iff.1 hBr)
   have hAd : ∀ᵐ x ∂μ.restrict Ω, ∃ g : S.group, ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) =
       O⁻¹ x ∧ ∀ v, B x v - A x v = S.Ad g (φ x v) :=
-    (hB.ae_exists_sub_eq_Ad hinv hO').mono fun x ⟨g, hgx, hx⟩ =>
+    (hB.ae_exists_sub_eq_Ad hinv hO'.ae_mem).mono fun x ⟨g, hgx, hx⟩ =>
       ⟨g, hgx, fun v => by simpa using hx v⟩
   set K := tsupport (φ : E → E →L[ℝ] S.NormedLieAlgebra)
   set ψ : E → E →L[ℝ] S.NormedLieAlgebra := K.indicator fun x => B x - A x with hψdef

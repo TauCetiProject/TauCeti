@@ -40,6 +40,9 @@ needed. This gives a bound for the patched potential.
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.IsPotentialOn`: potentials over an open set,
   with `isPotentialOn_transition` for the members of the cover, the sheaf property
   `isPotentialOn_iSup_iff`, and the potentials of a restriction, `isPotentialOn_restrict_iff`.
+* `TauCeti.CompactMatrixStructureGroup.ConnectionOn.exists_isPotentialOn`: the potential in a given
+  gauge exists; it is unique by
+  `TauCeti.CompactMatrixStructureGroup.ConnectionOn.IsPotentialOn.ae_eq`.
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.IsPotentialOn.exists_ae_eq_mul`: two
   potentials over `W` differ by a gauge transformation.
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.exists_isPotentialOn_iSup`: gluing.
@@ -106,12 +109,17 @@ theorem isPotentialOn_restrict_iff {Y : Opens E} (hY : Y ≤ X) :
     fun h => ⟨(RoughBundle.isGaugeOn_restrict_iff hY).2 h.isGaugeOn, fun i =>
       (inf_assoc (P.cover i) Y W).symm ▸ h.isGaugeTransformOn i⟩⟩
 
-variable [FiniteDimensional ℝ E] [BorelSpace E]
+/-- Being a potential over `W` only depends on the almost-everywhere classes of the gauge and of the
+potential. -/
+theorem IsPotentialOn.congr_ae [OpensMeasurableSpace E] (h : D.IsPotentialOn W T A)
+    (hT : ∀ i, ∀ᵐ x ∂μ, x ∈ W → x ∈ P.cover i → T i x = T' i x)
+    (hA : ∀ᵐ x ∂μ, x ∈ W → A x = A' x) : D.IsPotentialOn W T' A' := by
+  refine ⟨h.isGaugeOn.congr_ae hT, fun i => (h.isGaugeTransformOn i).congr_ae ?_ .rfl ?_⟩
+  · exact (ae_restrict_iff' (Opens.isOpen _).measurableSet).2
+      ((hT i).mono fun x hx hxi => hx hxi.2 hxi.1)
+  · exact (ae_restrict_iff' (Opens.isOpen _).measurableSet).2 (hA.mono fun x hx hxi => hx hxi.2)
 
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- The members of the cover cover `W ⊆ X`. -/
-private theorem iSup_cover_inf (hW : W ≤ X) : ⨆ i, P.cover i ⊓ W = W := by
-  rw [← iSup_inf_eq, P.iSup_cover, inf_eq_right.2 hW]
+variable [FiniteDimensional ℝ E] [BorelSpace E]
 
 /-- **The sheaf property of potentials.** `A` is a potential in the gauge `T` over the union of a
 family of open sets exactly when it is one over each of them. -/
@@ -128,17 +136,6 @@ theorem isPotentialOn_bot (D : S.ConnectionOn P) (T : P.ι → E → Matrix n n 
     (A : E → E →L[ℝ] S.NormedLieAlgebra) : D.IsPotentialOn ⊥ T A := by
   rw [← iSup_of_empty (fun k : Empty => (k.elim : Opens E)), isPotentialOn_iSup_iff]
   exact fun k => k.elim
-
-omit [FiniteDimensional ℝ E] in
-/-- Being a potential over `W` only depends on the almost-everywhere classes of the gauge and of the
-potential. -/
-theorem IsPotentialOn.congr_ae (h : D.IsPotentialOn W T A)
-    (hT : ∀ i, ∀ᵐ x ∂μ, x ∈ W → x ∈ P.cover i → T i x = T' i x)
-    (hA : ∀ᵐ x ∂μ, x ∈ W → A x = A' x) : D.IsPotentialOn W T' A' := by
-  refine ⟨h.isGaugeOn.congr_ae hT, fun i => (h.isGaugeTransformOn i).congr_ae ?_ .rfl ?_⟩
-  · exact (ae_restrict_iff' (Opens.isOpen _).measurableSet).2
-      ((hT i).mono fun x hx hxi => hx hxi.2 hxi.1)
-  · exact (ae_restrict_iff' (Opens.isOpen _).measurableSet).2 (hA.mono fun x hx hxi => hx hxi.2)
 
 /-- **The gauge determines the potential**, almost everywhere on `W ⊆ X`. -/
 theorem IsPotentialOn.ae_eq (h : D.IsPotentialOn W T A) (h' : D.IsPotentialOn W T' A')
@@ -195,18 +192,32 @@ variable [μ.IsAddHaarMeasure]
 /-- In dimension `d ≥ 3`, a potential over `W ⊆ X` is of class `W^{1,d/2}_loc(W)`. -/
 theorem IsPotentialOn.isRoughPotential (h : D.IsPotentialOn W T A) (hd : 3 ≤ finrank ℝ E)
     (hW : W ≤ X) : S.IsRoughPotential W A μ := by
-  rw [← iSup_cover_inf (P := P) hW, isRoughPotential_iff, memW1pLoc_iSup_iff]
+  have hcover : ⨆ i, P.cover i ⊓ W = W := by simpa using (P.restrict hW).iSup_cover
+  rw [← hcover, isRoughPotential_iff, memW1pLoc_iSup_iff]
   exact fun i => isRoughPotential_iff.1 <| (h.isGaugeTransformOn i).isRoughPotential
     (h.isGaugeOn.memWkpLoc i) hd ((D.isRoughPotential i).mono inf_le_left)
 
+/-- **Every gauge has a potential**: in dimension `d ≥ 3`, a connection has a potential over `W ⊆ X`
+in every gauge of its bundle over `W`. By `IsPotentialOn.ae_eq` it is unique almost everywhere. -/
+theorem exists_isPotentialOn (D : S.ConnectionOn P) (hT : P.IsGaugeOn W T) (hW : W ≤ X)
+    (hd : 3 ≤ finrank ℝ E) : ∃ A, D.IsPotentialOn W T A := by
+  -- Over `W` the gauge is an isomorphism to the trivial bundle. Transport the connection along it.
+  have hT' : (P.restrict hW).IsGaugeOn W T :=
+    (RoughBundle.isGaugeOn_restrict_iff hW).2 (hT.mono inf_le_left)
+  have hT₁ := RoughBundle.isIntertwiner_trivial_iff.{w, 0}.2 hT'
+  obtain ⟨D', hD'⟩ := (D.restrict hW).exists_isTransport hT₁.toIsomorphism hd
+  exact ⟨D'.potential PUnit.unit, hT, fun i =>
+    (isTransport_toIsomorphism_iff.1 hD' i PUnit.unit).mono (le_inf le_rfl inf_le_right)⟩
+
 /-- **Gauge transformations act on potentials.** In dimension `d ≥ 3`, if `A` is the potential over
-`W` in the gauge `T`, and `g ∈ G^{2,d/2}_loc(W)`, then `g · A` is the one in the gauge `g * T i`. -/
+`W` in the gauge `T`, and `g ∈ G^{2,d/2}_loc(X ∩ W)`, then `g · A` is the one in the gauge
+`g * T i`. -/
 theorem IsPotentialOn.mul_left (h : D.IsPotentialOn W T A) (hd : 3 ≤ finrank ℝ E)
-    {g : E → Matrix n n ℂ} (hg : S.group.MemWkpLoc 2 (finrank ℝ E / 2) W g μ)
-    (hA : S.IsGaugeTransformOn W g A A' μ) : D.IsPotentialOn W (fun i => g * T i) A' :=
-  ⟨h.isGaugeOn.mul_left hd (hg.mono inf_le_right), fun i =>
-    (hA.mono inf_le_right).mul_of_finrank (h.isGaugeTransformOn i) (hg.mono inf_le_right)
-      (h.isGaugeOn.memWkpLoc i) hd⟩
+    {g : E → Matrix n n ℂ} (hg : S.group.MemWkpLoc 2 (finrank ℝ E / 2) (X ⊓ W) g μ)
+    (hA : S.IsGaugeTransformOn (X ⊓ W) g A A' μ) : D.IsPotentialOn W (fun i => g * T i) A' :=
+  ⟨h.isGaugeOn.mul_left hd hg, fun i =>
+    have hi : P.cover i ⊓ W ≤ X ⊓ W := inf_le_inf_right _ (P.cover_le i)
+    (hA.mono hi).mul_of_finrank (h.isGaugeTransformOn i) (hg.mono hi) (h.isGaugeOn.memWkpLoc i) hd⟩
 
 /-- **Two potentials over `W ⊆ X` differ by a gauge transformation**, in dimension `d ≥ 3`: there is
 one `g ∈ G^{2,d/2}_loc(W)` with `T' i = g * T i` and `A' = g · A`. -/
@@ -221,7 +232,7 @@ theorem IsPotentialOn.exists_ae_eq_mul (h : D.IsPotentialOn W T A) (h' : D.IsPot
   obtain ⟨B, hB⟩ := exists_isGaugeTransformOn (MemWkpLoc.memWkpLoc_one_finrank one_le_two
     (by omega) hg) le_rfl A
   refine hB.congr_ae .rfl .rfl ((ae_restrict_iff' W.isOpen.measurableSet).2 ?_)
-  exact (h.mul_left hd hg hB).ae_eq h' hW fun i => (hgT i).mono fun x hx hxW hi =>
+  exact (h.mul_left hd (hg.mono inf_le_right) (hB.mono inf_le_right)).ae_eq h' hW fun i => (hgT i).mono fun x hx hxW hi =>
     (hx hxW hi).symm
 
 /-! ### Patching -/
@@ -262,7 +273,7 @@ theorem IsPotentialOn.exists_sup (h₁ : D.IsPotentialOn W₁ T₁ A₁) (h₂ :
       3 * M + 4 * ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ * M ^ 2 :=
     hA₂'.eLpNormW1_le hgΦA hgΦ hd hA₂ hΦA₂ hΦA₁
   obtain ⟨T, A, hA, hT₁, -, hAA₁, hAA₂⟩ := exists_isPotentialOn_sup (h₁.mono hV)
-    (h₂.mul_left hd hgΦ hA₂') (hV.trans hW₁) hW₂ fun i => by
+    (h₂.mul_left hd (hgΦ.mono inf_le_right) (hA₂'.mono inf_le_right)) (hV.trans hW₁) hW₂ fun i => by
       filter_upwards [hgT i] with x hx hxV hxW hi
       rw [Pi.mul_apply, hid x hxV hxW]
       exact hx ⟨hV hxV, hxW⟩ hi
@@ -274,25 +285,39 @@ theorem IsPotentialOn.exists_sup (h₁ : D.IsPotentialOn W₁ T₁ A₁) (h₂ :
 
 end ConnectionOn
 
+section Global
+
+variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] {D : RoughConnection.{w} S X μ}
+  {A : E → E →L[ℝ] S.NormedLieAlgebra}
+
+/-- A potential over `X` is a global potential: the connection is equivalent to the one it defines.
+The converse, in dimension `d ≥ 3`, is part of
+`TauCeti.CompactMatrixStructureGroup.RoughConnection.isEquivalent_ofPotential_iff_isPotentialOn`. -/
+theorem ConnectionOn.IsPotentialOn.isEquivalent_ofPotential {T : D.bundle.ι → E → Matrix n n ℂ}
+    (h : D.connection.IsPotentialOn X T A) (hA : S.IsRoughPotential X A μ) :
+    D.IsEquivalent (RoughConnection.ofPotential.{w₁} hA) :=
+  RoughConnection.isEquivalent_iff.2
+    ⟨(RoughBundle.isIntertwiner_trivial_iff.2 h.isGaugeOn).toIsomorphism,
+      ConnectionOn.isTransport_toIsomorphism_iff.2 fun i _ => h.isGaugeTransformOn i⟩
+
 /-- **The potentials over `X` are the global potentials.** In dimension `d ≥ 3`, a rough connection
 on `X` is equivalent to the one of the global potential `A` exactly when `A` is its potential over
 `X` in some gauge. -/
-theorem RoughConnection.isEquivalent_ofPotential_iff_isPotentialOn [FiniteDimensional ℝ E]
-    [BorelSpace E] [μ.IsAddHaarMeasure] {D : RoughConnection.{w} S X μ}
-    {A : E → E →L[ℝ] S.NormedLieAlgebra} (hA : S.IsRoughPotential X A μ) (hd : 3 ≤ finrank ℝ E) :
+theorem RoughConnection.isEquivalent_ofPotential_iff_isPotentialOn (hA : S.IsRoughPotential X A μ)
+    (hd : 3 ≤ finrank ℝ E) :
     D.IsEquivalent (ofPotential.{w₁} hA) ↔ ∃ T, D.connection.IsPotentialOn X T A := by
-  rw [isEquivalent_ofPotential_iff_exists hA hd]
-  have hle (i : D.bundle.ι) := inf_eq_left.2 (D.bundle.cover_le i)
-  exact ⟨fun ⟨T, hT, h⟩ => ⟨T, hT, fun i => (hle i).symm ▸ h i⟩,
-    fun ⟨T, h⟩ => ⟨T, h.isGaugeOn, fun i => hle i ▸ h.isGaugeTransformOn i⟩⟩
+  refine ⟨fun h => ?_, fun ⟨_, h⟩ => h.isEquivalent_ofPotential hA⟩
+  obtain ⟨T, hT, h⟩ := (isEquivalent_ofPotential_iff_exists hA hd).1 h
+  exact ⟨T, hT, fun i => (h i).mono inf_le_left⟩
 
 /-- If a member of the cover is all of `X`, its local potential is a global potential of the
-connection, in dimension `d ≥ 3`. -/
-theorem RoughConnection.isEquivalent_ofPotential_of_cover_eq [FiniteDimensional ℝ E]
-    [BorelSpace E] [μ.IsAddHaarMeasure] (D : RoughConnection.{w} S X μ) (hd : 3 ≤ finrank ℝ E)
+connection. -/
+theorem RoughConnection.isEquivalent_ofPotential_of_cover_eq (D : RoughConnection.{w} S X μ)
     {i : D.bundle.ι} (hi : D.bundle.cover i = X) :
     D.IsEquivalent (ofPotential.{w₁} (hi ▸ D.connection.isRoughPotential i)) :=
-  (isEquivalent_ofPotential_iff_isPotentialOn _ hd).2
-    ⟨_, hi ▸ D.connection.isPotentialOn_transition i⟩
+  (show D.connection.IsPotentialOn X _ _ from
+    hi ▸ D.connection.isPotentialOn_transition i).isEquivalent_ofPotential _
+
+end Global
 
 end TauCeti.CompactMatrixStructureGroup

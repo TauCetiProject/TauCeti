@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Connection.GlobalPotential.Bounds
 import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # Covers of a ball by unit balls, and their Lebesgue numbers
@@ -47,6 +48,7 @@ theorem crossCenter_def (a : ℝ) (i : Fin 4 × ℤˣ) :
   rw [crossCenter]
 
 /-- The centres `± a e_j` have distance `|a|` from the origin. -/
+@[simp]
 theorem norm_crossCenter (a : ℝ) (i : Fin 4 × ℤˣ) : ‖crossCenter a i‖ = |a| := by
   rw [crossCenter, PiLp.norm_single, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
   rcases Int.units_eq_one_or i.2 with h | h <;> simp [h]
@@ -107,22 +109,11 @@ theorem sqrt_two_mul_le_dist_crossCenter {a : ℝ} (ha : 0 ≤ a) {i k : Fin 4 �
 Lebesgue numbers. -/
 theorem ball_subset_ball_crossCenter_iff {a ℓ : ℝ} (ha : 0 ≤ a) (ha₁ : a < 1) (i : Fin 4 × ℤˣ) :
     ball (0 : ℝ⁴) ℓ ⊆ ball (crossCenter a i) 1 ↔ ℓ ≤ 1 - a := by
-  have hn : dist 0 (crossCenter a i) = a := by
-    rw [dist_zero_left, norm_crossCenter, abs_of_nonneg ha]
-  refine ⟨fun h => ?_, fun h => ball_subset_ball' (by rw [hn]; linarith)⟩
-  by_contra! hℓ
-  -- The point at distance `1 - a` from `0` opposite to the centre is not in the unit ball.
-  have hx := h (show crossCenter (-(1 - a)) i ∈ ball (0 : ℝ⁴) ℓ by
-    rwa [mem_ball_zero_iff, norm_crossCenter, abs_neg, abs_of_pos (sub_pos.2 ha₁)])
-  have hd := dist_crossCenter_sq (crossCenter (-(1 - a)) i) a i
-  rw [norm_crossCenter, sq_abs] at hd
-  have hs := Int.cast_units_sq (R := ℝ) i.2
-  have : dist (crossCenter (-(1 - a)) i) (crossCenter a i) ^ 2 = 1 := by
-    rw [hd]
-    simp only [crossCenter, PiLp.single_eq_same]
-    linear_combination 2 * a * (1 - a) * hs
-  have h₁ := mem_ball.1 hx
-  nlinarith [dist_nonneg (x := crossCenter (-(1 - a)) i) (y := crossCenter a i)]
+  rcases lt_or_ge 0 ℓ with hℓ | hℓ
+  · rw [ball_subset_ball_iff hℓ, dist_zero_left, norm_crossCenter, abs_of_nonneg ha,
+      le_sub_iff_add_le]
+  · simp only [ball_eq_empty.2 hℓ, empty_subset, true_iff]
+    linarith
 
 open CompactMatrixStructureGroup in
 /-- **A cover by a single ball.** If some member of the cover of a rough connection on the unit ball
@@ -130,11 +121,11 @@ is the unit ball, then `1` is a Lebesgue number of the cover, and the local pote
 is a global potential of the connection. -/
 example {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGroup n}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] (hd : 3 ≤ finrank ℝ E)
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
     (D : RoughConnection S ⟨ball 0 1, isOpen_ball⟩ μ) (i : D.bundle.ι)
     (hi : D.bundle.cover i = ⟨ball 0 1, isOpen_ball⟩) :
     (∀ x ∈ ball (0 : E) 1, ball x 1 ∩ ball 0 1 ⊆ D.bundle.cover i) ∧
       D.IsEquivalent (RoughConnection.ofPotential (hi ▸ D.connection.isRoughPotential i)) :=
-  ⟨fun _ _ => by rw [hi]; exact inter_subset_right, D.isEquivalent_ofPotential_of_cover_eq hd hi⟩
+  ⟨fun _ _ => by rw [hi]; exact inter_subset_right, D.isEquivalent_ofPotential_of_cover_eq hi⟩
 
 end TauCeti.Examples.GlobalPotential

@@ -105,7 +105,7 @@ theorem eLpNormW1_sub_le (h : S.IsGaugeTransformOn Ω O A A' μ)
     (isRoughPotential_iff.1 hB)).exists_hasWeakFDerivOn
   obtain ⟨DY, hDY, -⟩ := ((isRoughPotential_iff.1 hA').sub
     (isRoughPotential_iff.1 hB')).exists_hasWeakFDerivOn
-  have hsub := h.ae_exists_sub_eq_Ad h' hO
+  have hsub := h.ae_exists_sub_eq_Ad h' hO.ae_mem
   have hcov := h.ae_exists_covariantDerivOfFDeriv_sub_eq_Ad h' hO hd hA hB hDX hDY
   have hXm := hDX.locallyIntegrableOn.aestronglyMeasurable
   have hDXm := hDX.locallyIntegrableOn_deriv.aestronglyMeasurable

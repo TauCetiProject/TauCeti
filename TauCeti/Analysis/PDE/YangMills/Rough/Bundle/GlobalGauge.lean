@@ -150,8 +150,9 @@ private theorem exists_isGaugeOn_sup_box (hd : 3 ≤ finrank ℝ E) (hs : χ.sou
   obtain ⟨T₂, h₂⟩ := h₂
   have hsub : (box χ l₂ u₂ : Set E) ⊆ χ.source := fun x hx => (mem_box.1 hx).1
   obtain ⟨T, hT, -⟩ := h₁.exists_sup h₂ hd hV (hsub.trans hs.subset)
-    ((χ.contDiffOn_coordMap hχ hχ' hφ).mono hsub)
-    (fun x hx => χ.det_fderiv_coordMap_ne_zero two_ne_zero ht hχ hχ' (fun i => hφ' i _) (hsub hx))
+    ((χ.contDiffOn_coordMap hχ hχ'.contDiffOn (fun _ _ => ht ▸ mem_univ _) hφ).mono hsub)
+    (fun x hx => χ.det_fderiv_coordMap_ne_zero two_ne_zero hχ hχ'.contDiffOn (hsub hx)
+      (ht ▸ mem_univ _) fun i => hφ' i _)
     (fun x hx => ⟨coordMap_mem_box ht fun i => (hmaps i ((mem_box.1 hx).2 i)).1,
       coordMap_mem_box ht fun i => (hmaps i ((mem_box.1 hx).2 i)).2⟩)
     fun x hxV hx => χ.coordMap_eq_self (hsub hx) (hid x hxV hx)
@@ -282,10 +283,10 @@ private theorem exists_isGaugeOn_of_chart (hd : 3 ≤ finrank ℝ E) (P : RoughB
       have := (mem_box.1 hx).2 i
       exact ⟨by linarith [this.1], by linarith [this.2]⟩⟩)
     (fun m => (hsub m).trans hs.subset) (fun m => P.exists_isGaugeOn_box hd hs ht hχ hχ' _ _)
-    (fun m => (χ.contDiffOn_coordMap hχ hχ' fun _ =>
+    (fun m => (χ.contDiffOn_coordMap hχ hχ'.contDiffOn (fun _ _ => ht ▸ mem_univ _) fun _ =>
       contDiff_infty.1 (hφ m) 2).mono (hsub _))
-    (fun m x hx => χ.det_fderiv_coordMap_ne_zero two_ne_zero ht hχ hχ'
-      (fun _ => (hφ' m _).ne') (hsub _ hx))
+    (fun m x hx => χ.det_fderiv_coordMap_ne_zero two_ne_zero hχ hχ'.contDiffOn (hsub _ hx)
+      (ht ▸ mem_univ _) fun _ => (hφ' m _).ne')
     (fun m x hx => ⟨coordMap_mem_box ht (hmem m hx), coordMap_mem_box ht fun i => by
       have := hmem m hx i
       push_cast

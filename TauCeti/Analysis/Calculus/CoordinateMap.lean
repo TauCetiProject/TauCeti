@@ -8,38 +8,31 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
-public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 public import TauCeti.Topology.Algebra.Module.FiniteDimension.CenteredCoords
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
-import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
-# Maps that act on each coordinate of a chart
+# Smoothness of maps that act on each coordinate of a chart
 
-Let `χ` be a chart with values in `ι → 𝕜`. Functions `φ i : 𝕜 → 𝕜` define the map
-`χ.coordMap φ = χ⁻¹ ∘ (φ i)ᵢ ∘ χ`, which applies `φ i` to the coordinate `i`. If `χ` is a `C^n`
-diffeomorphism onto `ι → 𝕜` and the `φ i` are `C^n` with nonvanishing derivatives, then
-`χ.coordMap φ` is `C^n`, with invertible derivatives.
-
-For the coordinates in a basis `b` centred at a point `c`, the map which applies `φ` to the
-coordinate `j` and fixes the others is `x ↦ x + (φ t - t) • b j`, where `t` is the coordinate `j` of
-`x - c`.
+Let `χ` be a chart of a normed space with values in `ι → 𝕜`. Functions `φ i : 𝕜 → 𝕜` define the map
+`χ.coordMap φ = χ⁻¹ ∘ (φ i)ᵢ ∘ χ`, which applies `φ i` to the coordinate `i`
+(`OpenPartialHomeomorph.coordMap`). If `χ` is a `C^n` diffeomorphism onto its target and the `φ i`
+are `C^n` with nonvanishing derivatives, and if they map the target into itself, then `χ.coordMap φ`
+is `C^n`, with invertible derivatives.
 
 With a `φ` which compresses an interval (`TauCeti.exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio`),
 these maps compress a set in one coordinate.
 
 ## Main declarations
 
-* `OpenPartialHomeomorph.coordMap`: the map, with `OpenPartialHomeomorph.contDiffOn_coordMap`,
-  `OpenPartialHomeomorph.det_fderiv_coordMap_ne_zero` and
-  `OpenPartialHomeomorph.injOn_coordMap`.
+* `OpenPartialHomeomorph.contDiffOn_coordMap`, `OpenPartialHomeomorph.det_fderiv_coordMap_ne_zero`:
+  the smoothness of `χ.coordMap φ`, and the determinant of its derivative.
 * `Module.Basis.contDiff_centeredCoords`, `Module.Basis.contDiff_centeredCoords_symm`: the
   coordinates in a basis centred at a point (`Module.Basis.centeredCoords`) are smooth, and so is
   their inverse.
-* `Module.Basis.coordMap_centeredCoords_update`: the formula for the action on one coordinate.
 -/
 
 public section
@@ -50,74 +43,38 @@ open Function Module Set
 
 namespace OpenPartialHomeomorph
 
-section Basic
-
-variable {E ι : Type*} {Y : ι → Type*} [TopologicalSpace E] [∀ i, TopologicalSpace (Y i)]
-  {χ : OpenPartialHomeomorph E (∀ i, Y i)} {φ : ∀ i, Y i → Y i} {x : E}
-
-/-- The map which applies `φ i` to the coordinate `i` in the chart `χ`. -/
-def coordMap (χ : OpenPartialHomeomorph E (∀ i, Y i)) (φ : ∀ i, Y i → Y i) : E → E :=
-  χ.symm ∘ Pi.map φ ∘ χ
-
-theorem coordMap_apply (χ : OpenPartialHomeomorph E (∀ i, Y i)) (φ : ∀ i, Y i → Y i) (x : E) :
-    χ.coordMap φ x = χ.symm fun i => φ i (χ x i) := by
-  rfl
-
-theorem coordMap_mem_source (h : (fun i => φ i (χ x i)) ∈ χ.target) :
-    χ.coordMap φ x ∈ χ.source := by
-  rw [coordMap_apply]
-  exact χ.map_target h
-
-/-- The coordinate `i` of `χ.coordMap φ x` is `φ i` of that of `x`. -/
-theorem apply_coordMap (h : (fun i => φ i (χ x i)) ∈ χ.target) (i : ι) :
-    χ (χ.coordMap φ x) i = φ i (χ x i) := by
-  rw [coordMap_apply, χ.right_inv h]
-
-/-- `χ.coordMap φ` fixes the points whose coordinates are fixed by the `φ i`. -/
-theorem coordMap_eq_self (hx : x ∈ χ.source) (h : ∀ i, φ i (χ x i) = χ x i) :
-    χ.coordMap φ x = x := by
-  rw [coordMap_apply, funext h, χ.left_inv hx]
-
-theorem injOn_coordMap (ht : χ.target = univ) (hφ : ∀ i, Injective (φ i)) :
-    InjOn (χ.coordMap φ) χ.source := fun x hx y hy h =>
-  χ.injOn hx hy <| funext fun i => hφ i <| by
-    rw [← apply_coordMap (φ := φ) (ht ▸ mem_univ _), h, apply_coordMap (ht ▸ mem_univ _)]
-
-end Basic
-
-section Smooth
-
 variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [Fintype ι] {χ : OpenPartialHomeomorph E (ι → 𝕜)} {φ : ι → 𝕜 → 𝕜} {n : WithTop ℕ∞}
 
-theorem contDiffOn_coordMap (hχ : ContDiffOn 𝕜 n χ χ.source) (hχ' : ContDiff 𝕜 n χ.symm)
+/-- If `χ` is a `C^n` diffeomorphism onto its target and the `φ i` are `C^n` and map the target into
+itself, then `χ.coordMap φ` is `C^n` on the source of `χ`. -/
+theorem contDiffOn_coordMap (hχ : ContDiffOn 𝕜 n χ χ.source)
+    (hχ' : ContDiffOn 𝕜 n χ.symm χ.target) (ht : MapsTo (Pi.map φ) χ.target χ.target)
     (hφ : ∀ i, ContDiff 𝕜 n (φ i)) : ContDiffOn 𝕜 n (χ.coordMap φ) χ.source :=
   have h : ContDiff 𝕜 n (Pi.map φ) := contDiff_pi.2 fun i =>
     (hφ i).comp (contDiff_apply 𝕜 (fun _ => 𝕜) i)
-  hχ'.comp_contDiffOn (h.comp_contDiffOn hχ)
+  hχ'.comp (h.comp_contDiffOn hχ) fun _ hx => ht (χ.map_source hx)
 
-/-- If `χ` is a `C^n` diffeomorphism onto `ι → 𝕜`, with `n ≠ 0`, and the derivatives of the `φ i`
-do not vanish at the coordinates of `x`, then the derivative of `χ.coordMap φ` at `x` has nonzero
-determinant. -/
-theorem det_fderiv_coordMap_ne_zero [FiniteDimensional 𝕜 E] (hn : n ≠ 0) (ht : χ.target = univ)
-    (hχ : ContDiffOn 𝕜 n χ χ.source) (hχ' : ContDiff 𝕜 n χ.symm)
-    {x : E} (hφ : ∀ i, deriv (φ i) (χ x i) ≠ 0) (hx : x ∈ χ.source) :
+/-- Let `χ` be a `C^n` diffeomorphism onto its target, with `n ≠ 0`, and let `x` be a point of the
+source such that `(φ i (χ x i))ᵢ` is in the target. If the derivatives of the `φ i` do not vanish at
+the coordinates of `x`, then the derivative of `χ.coordMap φ` at `x` has nonzero determinant. -/
+theorem det_fderiv_coordMap_ne_zero (hn : n ≠ 0) (hχ : ContDiffOn 𝕜 n χ χ.source)
+    (hχ' : ContDiffOn 𝕜 n χ.symm χ.target) {x : E} (hx : x ∈ χ.source)
+    (ht : (fun i => φ i (χ x i)) ∈ χ.target) (hφ : ∀ i, deriv (φ i) (χ x i) ≠ 0) :
     (fderiv 𝕜 (χ.coordMap φ) x).det ≠ 0 := by
   have hφd : DifferentiableAt 𝕜 (Pi.map φ) (χ x) := (TauCeti.hasFDerivAt_piMap fun i =>
     (differentiableAt_of_deriv_ne_zero (hφ i)).hasFDerivAt).differentiableAt
   have hχd : DifferentiableAt 𝕜 χ x :=
     (hχ.differentiableOn hn).differentiableAt (χ.open_source.mem_nhds hx)
-  have hfd := ((hχ'.differentiable hn _).hasFDerivAt.comp x
-    (hφd.hasFDerivAt.comp x hχd.hasFDerivAt)).fderiv
-  rw [coordMap, hfd]
-  refine ((χ.symm.isInvertible_fderiv_of_contDiffOn (n := n) hχ'.contDiffOn
-    (by simpa using hχ) hn (by simp [ht])).comp
-      ((TauCeti.isInvertible_fderiv_piMap fun i => by
-        rw [← toSpanSingleton_deriv, ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
-        exact hφ i).comp
-        (χ.isInvertible_fderiv_of_contDiffOn hχ hχ'.contDiffOn hn hx))).det_ne_zero
-
-end Smooth
+  have hχd' : DifferentiableAt 𝕜 χ.symm (Pi.map φ (χ x)) :=
+    (hχ'.differentiableOn hn).differentiableAt (χ.open_target.mem_nhds ht)
+  have hfd := (hχd'.hasFDerivAt.comp x (hφd.hasFDerivAt.comp x hχd.hasFDerivAt)).fderiv
+  obtain ⟨L, hL⟩ := (χ.symm.isInvertible_fderiv_of_contDiffOn (n := n) hχ' (by simpa using hχ) hn
+    ht).comp ((TauCeti.isInvertible_fderiv_piMap fun i => by
+      rw [← toSpanSingleton_deriv, ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
+      exact hφ i).comp (χ.isInvertible_fderiv_of_contDiffOn hχ hχ' hn hx))
+  rw [coordMap, hfd, ← hL]
+  exact L.toLinearEquiv.isUnit_det'.ne_zero
 
 end OpenPartialHomeomorph
 
@@ -137,21 +94,5 @@ theorem contDiff_centeredCoords_symm (b : Basis ι 𝕜 E) (c : E) {n : WithTop 
   have h : ⇑(b.centeredCoords c).symm = fun y => ∑ i, y i • b i + c := funext fun y => by simp
   rw [h]
   fun_prop
-
-/-- In the coordinates of the basis `b` centred at `c`, the map which applies `φ` to the coordinate
-`j` and fixes the others is a translation in the direction `b j`. -/
-theorem coordMap_centeredCoords_update [DecidableEq ι] (b : Basis ι 𝕜 E) (c : E) (j : ι)
-    (φ : 𝕜 → 𝕜) (x : E) :
-    (b.centeredCoords c).toOpenPartialHomeomorph.coordMap (update (fun _ => id) j φ) x =
-      x + (φ (b.repr (x - c) j) - b.repr (x - c) j) • b j := by
-  refine (b.centeredCoords c).injective (funext fun i => ?_)
-  have h := OpenPartialHomeomorph.apply_coordMap
-    (χ := (b.centeredCoords c).toOpenPartialHomeomorph) (φ := update (fun _ => id) j φ) (x := x)
-    (by simp) i
-  simp only [Homeomorph.toOpenPartialHomeomorph_apply, centeredCoords_apply] at h ⊢
-  rw [h, add_sub_right_comm, map_add, map_smul, repr_self, add_apply, smul_apply]
-  rcases eq_or_ne i j with rfl | hi
-  · simp
-  · simp [hi]
 
 end Module.Basis

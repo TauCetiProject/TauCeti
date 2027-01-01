@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 
 /-!
@@ -38,7 +37,7 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {c e f x : E} {r : ℝ}
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {c e f x : E} {r : ℝ}
   {Y Y' : Set E}
 
 /-- `Y` contains the segment from each of its points `x` to `x - ⟪e, x - c⟫ e`. If `e` is a unit
@@ -68,7 +67,8 @@ theorem IsSolidAlong.add_smul_mem (hY : IsSolidAlong c e Y) (hx : x ∈ Y) {s : 
   rwa [div_mul_cancel₀ _ h₀.ne', sub_eq_add_neg, ← neg_smul, neg_sub] at h
 
 /-- For `‖e‖ ≤ 1`, a ball centred at `c` is solid along `e`. -/
-theorem isSolidAlong_ball (he : ‖e‖ ≤ 1) (c : E) (R : ℝ) :
+theorem isSolidAlong_ball {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {e : E}
+    (he : ‖e‖ ≤ 1) (c : E) (R : ℝ) :
     IsSolidAlong c e (Metric.ball c R) := fun x hx θ hθ => by
   have hy : x - ⟪e, x - c⟫ • e ∈ Metric.ball c R := by
     refine mem_ball_iff_norm.2 (lt_of_le_of_lt ?_ (mem_ball_iff_norm.1 hx))

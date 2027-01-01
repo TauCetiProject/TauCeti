@@ -81,7 +81,7 @@ theorem ball_lineMap_subset_ball_inter_ball (hx : dist x c = r) (hδr : δ ≤ r
 
 /-- **Balls centred in a ball meet it in a large set.** The intersection of `ball c R` with a ball
 of radius `ρ` centred in `closedBall c R` contains a ball of radius `min ρ R / 2`. -/
-theorem exists_ball_subset_ball_inter_ball {c z : V} {R : ℝ} (hz : z ∈ closedBall c R) (ρ : ℝ) :
+theorem exists_ball_subset_ball_inter_ball {c z : P} {R : ℝ} (hz : z ∈ closedBall c R) (ρ : ℝ) :
     ∃ y, ball y (min ρ R / 2) ⊆ ball z ρ ∩ ball c R := by
   have h₁ := min_le_left ρ R
   have h₂ := min_le_right ρ R

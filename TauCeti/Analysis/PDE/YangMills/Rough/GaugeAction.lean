@@ -218,6 +218,22 @@ theorem _root_.TauCeti.CompactMatrixStructureGroup.isGaugeTransformOn_iSup_iff {
     (Opens.coe_iSup V).subset fun i =>
       ae_coe_apply_eq ⟨D i, hD i, hA i⟩ (hD'.mono (le_iSup V i))⟩
 
+/-- **The difference of two potentials is gauge covariant**: if `A' = O·A` and `B' = O·B`, then
+`A' - B' = Ad(O) (A - B)`. Here `O` has values in `G` almost everywhere. -/
+theorem ae_exists_sub_eq_Ad
+    (h : S.IsGaugeTransformOn Ω O A A' μ) (h' : S.IsGaugeTransformOn Ω O B B' μ)
+    (hO : ∀ᵐ x ∂μ.restrict Ω,
+      O x ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) :
+    ∀ᵐ x ∂μ.restrict Ω, ∃ g : S.group, ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) = O x ∧
+      ∀ v, (A' - B') x v = S.Ad g ((A - B) x v) := by
+  obtain ⟨D, hD, h⟩ := isGaugeTransformOn_iff.1 h
+  filter_upwards [h, h'.ae_coe_apply_eq hD, hO] with x hx hx' ⟨g, hg, hgx⟩
+  refine ⟨⟨g, hg⟩, hgx, fun v => NormedLieAlgebra.coe_injective S ?_⟩
+  simp only [Pi.sub_apply, sub_apply, NormedLieAlgebra.toMatrixLieAlgebra_sub,
+    AddSubgroupClass.coe_sub, hx, hx', ← hgx, Matrix.UnitaryGroup.coe_nonsing_inv,
+    Ad_toMatrixLieAlgebra, ClosedSubgroup.coe_matrixAdjointRepresentation_apply, mul_sub, sub_mul]
+  abel
+
 variable [μ.IsAddHaarMeasure] {p : ℝ≥0∞}
 
 /-- **Translations.** If `A' = O·A`, then the translates by `b` satisfy the same relation. -/
@@ -363,22 +379,6 @@ theorem isRoughPotential (h : S.IsGaugeTransformOn Ω O A A' μ)
   ext1 v
   rw [← hx, compL_apply, comp_apply, comp_apply, toMatrixCLM_apply, ofMatrixCLM_coe]
 
-omit [μ.IsAddHaarMeasure] in
-/-- **The difference of two potentials is gauge covariant**: if `A' = O·A` and `B' = O·B`, then
-`A' - B' = Ad(O) (A - B)`. -/
-theorem ae_exists_sub_eq_Ad {B B' : E → E →L[ℝ] S.NormedLieAlgebra} {k : ℕ}
-    (h : S.IsGaugeTransformOn Ω O A A' μ) (h' : S.IsGaugeTransformOn Ω O B B' μ)
-    (hO : S.group.MemWkpLoc k p Ω O μ) :
-    ∀ᵐ x ∂μ.restrict Ω, ∃ g : S.group, ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) = O x ∧
-      ∀ v, (A' - B') x v = S.Ad g ((A - B) x v) := by
-  obtain ⟨D, hD, h⟩ := isGaugeTransformOn_iff.1 h
-  filter_upwards [h, h'.ae_coe_apply_eq hD, hO.ae_mem] with x hx hx' ⟨g, hg, hgx⟩
-  refine ⟨⟨g, hg⟩, hgx, fun v => NormedLieAlgebra.coe_injective S ?_⟩
-  simp only [Pi.sub_apply, sub_apply, NormedLieAlgebra.toMatrixLieAlgebra_sub,
-    AddSubgroupClass.coe_sub, hx, hx', ← hgx, Matrix.UnitaryGroup.coe_nonsing_inv,
-    Ad_toMatrixLieAlgebra, ClosedSubgroup.coe_matrixAdjointRepresentation_apply, mul_sub, sub_mul]
-  abel
-
 /-- **The derivative of a difference of potentials is gauge covariant.** In dimension `d ≥ 3`, let
 `A` and `B` be rough potentials, let `O ∈ G^{2,d/2}_loc(Ω)`, and let `A' = O·A` and `B' = O·B`. Then
 the covariant derivative `D_B (A - B)`, with entries `∂ᵥ(A - B)_w + [B_v, (A - B)_w]`, is
@@ -406,7 +406,7 @@ theorem ae_exists_covariantDerivOfFDeriv_sub_eq_Ad {B B' : E → E →L[ℝ] S.N
     rw [Pi.sub_apply, Pi.sub_apply, ← hx, ← hx', comp_sub]
   have hDX'M := ((hDX'.clm_comp (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _
     S.toMatrixCLM)).congr_ae hM).ae_eq (hDM.sub hDN)
-  filter_upwards [h.ae_exists_sub_eq_Ad h' hO, h'.ae_coe_apply_eq hD, hDX'M,
+  filter_upwards [h.ae_exists_sub_eq_Ad h' hO.ae_mem, h'.ae_coe_apply_eq hD, hDX'M,
     hDX.ae_eq (hDA.sub hDB)] with x ⟨g, hgx, hX⟩ hBx hDx hDXx
   refine ⟨g, hgx, fun v w => NormedLieAlgebra.coe_injective S ?_⟩
   have hdet := ClosedSubgroup.isUnit_det_of_mem_image_coe_matrix

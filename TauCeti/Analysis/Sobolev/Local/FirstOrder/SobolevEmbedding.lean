@@ -57,10 +57,14 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
 
 /-! ### Estimates -/
+
+section OpensMeasurableSpace
+
+variable [OpensMeasurableSpace E]
 
 /-- Let `V ⊆ Ω`. A bound for the values of `W1p μ Ω p` in `L^t(V)` passes to every real function `u`
 with weak derivative `D` on `Ω`. -/
@@ -143,6 +147,10 @@ theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensional ℝ 
   obtain ⟨K, hK⟩ := exists_forall_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p F μ
   obtain ⟨C, hC⟩ := hW1p
   exact ⟨K * (C + 1), hK ht hVΩ hC⟩
+
+end OpensMeasurableSpace
+
+variable [BorelSpace E]
 
 /-- **The local Sobolev inequality.** In dimension `d`, let `1 ≤ p ≤ q < ∞` with
 `1/p - 1/q ≤ 1/d`, and let `V` have compact closure inside the open set `Ω`. There is a constant

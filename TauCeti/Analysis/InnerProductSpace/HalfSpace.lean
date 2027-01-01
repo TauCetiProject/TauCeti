@@ -343,6 +343,7 @@ theorem mem_affineOpenHalfSpace_neg_neg {E : Type*} [SeminormedAddCommGroup E]
 
 /-- The half-space `{x | 0 < ⟪e, x⟫}` bounded by a hyperplane through the origin is the case
 `c = 0`, `r = 0`, with the opposite normal vector. -/
+@[simp]
 theorem affineOpenHalfSpace_zero_neg_zero {E : Type*} [SeminormedAddCommGroup E]
     [InnerProductSpace ℝ E] (e : E) : affineOpenHalfSpace 0 (-e) 0 = openHalfSpace e := by
   ext x
