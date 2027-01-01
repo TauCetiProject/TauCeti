@@ -16,6 +16,7 @@ public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import Mathlib.CategoryTheory.Sites.Whiskering
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
+import TauCeti.CategoryTheory.Limits.Types.Products
 
 /-!
 # Limits and the functor induced on sheaves
@@ -50,9 +51,10 @@ any sections `a` of `F` and `b` of `G` over `W` are the projections of a section
 product of morphisms, the braiding and the associator of the cartesian monoidal structure act
 componentwise (`CategoryTheory.Sheaf.tensorObj_map_apply`,
 `CategoryTheory.Sheaf.tensorHom_hom_app_apply`, `CategoryTheory.Sheaf.braiding_hom_app_apply`,
-`CategoryTheory.Sheaf.associator_hom_app_apply`). For sheaves of abelian groups, the sections of the
-point of a limit fan over `U` are the families of sections of the factors over `U`, through the
-projections of the fan (`CategoryTheory.Sheaf.fanSectionsAddEquiv`).
+`CategoryTheory.Sheaf.associator_hom_app_apply`). For sheaves of types or abelian groups, the
+sections of a limit fan over `U` are families of sections of its factors over `U`, via the
+projections of the fan (`CategoryTheory.Sheaf.fanSectionsEquiv` and
+`CategoryTheory.Sheaf.fanSectionsAddEquiv`).
 -/
 
 public section
@@ -264,6 +266,33 @@ lemma associator_hom_app_apply (F K L : Sheaf J (Type w)) {U : Cᵒᵖ}
     · exact congrArg (fun k ↦ k.hom.app U x) (associator_hom_snd_snd F K L)
 
 end CartesianSections
+
+section typeFanSections
+
+variable {J} {I : Type w} {F : I → Sheaf J (Type (max w t))} {c : Fan F}
+
+/-- Evaluating a limiting fan of sheaves of types at `U` identifies sections of its point
+with families of sections of its factors. -/
+noncomputable def fanSectionsEquiv (hc : IsLimit c) (U : Cᵒᵖ) :
+    c.pt.obj.obj U ≃ ∀ i, (F i).obj.obj U :=
+  Equiv.ofBijective (fun s i ↦ (c.proj i).hom.app U s) (by
+    let E := sheafToPresheaf J (Type (max w t)) ⋙ (evaluation _ _).obj U
+    exact (Types.nonempty_isLimit_fan_iff_bijective _).mp
+      ⟨Fan.isLimitMapConeEquiv E F c (isLimitOfPreserves E hc)⟩)
+
+/-- Each component is the image under the corresponding projection. -/
+@[simp]
+lemma fanSectionsEquiv_apply (hc : IsLimit c) (U : Cᵒᵖ) (s : c.pt.obj.obj U) (i : I) :
+    fanSectionsEquiv hc U s i = (c.proj i).hom.app U s :=
+  (rfl)
+
+/-- Projecting the assembled section recovers the given component. -/
+@[simp]
+lemma proj_app_fanSectionsEquiv_symm (hc : IsLimit c) (U : Cᵒᵖ) (a : ∀ i, (F i).obj.obj U)
+    (i : I) : (c.proj i).hom.app U ((fanSectionsEquiv hc U).symm a) = a i := by
+  rw [← fanSectionsEquiv_apply, Equiv.apply_symm_apply]
+
+end typeFanSections
 
 section fanSections
 

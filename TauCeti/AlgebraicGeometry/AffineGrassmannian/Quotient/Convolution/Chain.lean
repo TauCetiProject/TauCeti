@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Convolution.
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Sites.Limits
 public import TauCeti.Data.Fin.PartialProd
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Pi
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
 import TauCeti.CategoryTheory.Sites.Grothendieck
 import TauCeti.CategoryTheory.Sites.Limits
 
@@ -64,10 +66,23 @@ theorem convolutionChainMul_def (n : ℕ) :
   (rfl)
 
 /-- Record the positions indexed by `f`. Increasing injections forget intermediate
-positions, and repeated indices insert identity modifications. -/
+positions, and consecutive equal indices insert identity modifications. -/
 def convolutionChainSelect {r s : ℕ} (f : Fin s → Fin r) :
     convolutionChain k H r ⟶ convolutionChain k H s :=
   (piConst.obj (loopGrassmannian k H)).map (TypeCat.ofHom f).op
+
+/-- Selecting all positions in order leaves the chain unchanged. -/
+@[simp]
+theorem convolutionChainSelect_id (r : ℕ) :
+    convolutionChainSelect k H (id : Fin r → Fin r) = 𝟙 _ :=
+  (piConst.obj (loopGrassmannian k H)).map_id (Opposite.op (Fin r))
+
+/-- Successive selections compose by composing the indexing functions. -/
+@[reassoc (attr := simp)]
+theorem convolutionChainSelect_comp {r s t : ℕ} (f : Fin s → Fin r) (g : Fin t → Fin s) :
+    convolutionChainSelect k H f ≫ convolutionChainSelect k H g =
+      convolutionChainSelect k H (f ∘ g) :=
+  ((piConst.obj (loopGrassmannian k H)).map_comp (TypeCat.ofHom f).op (TypeCat.ofHom g).op).symm
 
 /-- Selection reads the indicated original position. -/
 @[reassoc (attr := simp)]
@@ -105,33 +120,29 @@ theorem isPullback_convolutionChain (n : ℕ) :
     IsPullback (convolutionChainPair k H (0 : Fin (n + 2)) 1)
       (convolutionChainSelect k H (@Fin.succ (n + 1)))
       (convolutionGrassmannianMul k H) (convolutionChainπ k H 0) := by
-  refine IsPullback.of_isLimit' ⟨?_⟩ (PullbackCone.isLimitAux' _ fun s ↦ ?_)
-  · rw [convolutionChainPair_mul, convolutionChainSelect_π, Fin.succ_zero_eq_one]
-  refine ⟨Pi.lift (Fin.cons (s.fst ≫ convolutionGrassmannianFst k H)
-    fun i ↦ s.snd ≫ convolutionChainπ k H i), ?_, ?_, ?_⟩
-  · apply convolutionGrassmannian_ext
-    · simp [convolutionChainπ]
-    · simp [convolutionChainπ, s.condition]
-  · rw [CommSq.cone_snd]
-    refine Pi.hom_ext _ _ fun i ↦ ?_
-    simp only [Category.assoc, convolutionChainSelect_π]
-    simp [convolutionChainπ]
-  · intro m hm hn
-    rw [CommSq.cone_snd] at hn
-    refine Pi.hom_ext _ _ fun i ↦ ?_
-    cases i using Fin.cases with
-    | zero => simp [← hm, convolutionChainπ]
-    | succ i =>
-      simp only [← hn, Category.assoc, convolutionChainSelect_π]
-      simp [convolutionChainπ]
+  -- Swap the head and tail so the shared position is read from the first factor.
+  -- The cartesian braiding is defined by pairing the projections in reverse order.
+  let : BraidedCategory (Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))) :=
+    .ofCartesianMonoidalCategory
+  have swap (X Y : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))) :
+      (β_ X Y).hom = lift (snd X Y) (fst X Y) := rfl
+  refine (isPullback_fst_whiskerRight (convolutionChainπ k H (0 : Fin (n + 1)))
+    (loopGrassmannian k H)).flip.of_iso'
+    (piFinSuccIso (fun _ : Fin (n + 2) ↦ loopGrassmannian k H) ≪≫ β_ _ _)
+    (convolutionGrassmannianIso k H ≪≫ β_ _ _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
+  · apply CartesianMonoidalCategory.hom_ext <;>
+      simp [swap, convolutionGrassmannianIso_hom, convolutionChainπ]
+  · refine Pi.hom_ext _ _ fun i ↦ ?_
+    simp only [Iso.trans_hom, Iso.refl_hom, Category.comp_id, Category.assoc,
+      convolutionChainSelect_π]
+    simp [swap, convolutionChainπ]
+  · simp [swap, convolutionGrassmannianIso_hom]
+  · simp
 
 /-- One modification is determined by its endpoint. -/
 instance isIso_convolutionChainπ_one (i : Fin 1) : IsIso (convolutionChainπ k H i) := by
-  refine ⟨Pi.lift (fun _ ↦ 𝟙 _), ?_, ?_⟩
-  · refine Pi.hom_ext _ _ fun j ↦ ?_
-    rw [Subsingleton.elim j i]
-    simp [convolutionChainπ]
-  · simp [convolutionChainπ]
+  rw [Subsingleton.elim i (default : Fin 1), convolutionChainπ, ← productUniqueIso_hom]
+  infer_instance
 
 /-- In length two the chain recovers the original balanced quotient. -/
 instance isIso_convolutionChainPair_two :
@@ -142,25 +153,15 @@ section Sections
 
 variable {r : ℕ} (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)
 
-/-- A section of the convolution Grassmannian is a tuple of absolute positions.
-This is the set-valued analogue of `Sheaf.fanSectionsAddEquiv` for this product. -/
+/-- A section of the convolution Grassmannian is a tuple of absolute positions. -/
 def convolutionChainEquiv (r : ℕ) :
     (convolutionChain k H r).obj.obj A ≃ (Fin r → (loopGrassmannian k H).obj.obj A) :=
-  Equiv.ofBijective (fun x i ↦ (convolutionChainπ k H i).hom.app A x) (by
-    let F := Discrete.functor (fun _ : Fin r ↦ loopGrassmannian k H)
-    let E := sheafToPresheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v)) ⋙
-      (evaluation _ _).obj A
-    let e := Types.isLimitEquivSections (isLimitOfPreserves E (limit.isLimit F))
-    refine ⟨fun x y h ↦ e.injective (Subtype.ext (funext fun ⟨i⟩ ↦ congrFun h i)), fun a ↦ ?_⟩
-    let b : (F ⋙ E).sections := ⟨fun i ↦ a i.as, by
-      rintro ⟨i⟩ ⟨j⟩ ⟨⟨⟩⟩
-      simp⟩
-    exact ⟨e.symm b, funext fun i ↦ congrFun (congrArg Subtype.val (e.apply_symm_apply b)) ⟨i⟩⟩)
+  Sheaf.fanSectionsEquiv (productIsProduct fun _ : Fin r ↦ loopGrassmannian k H) A
 
 @[simp]
 theorem convolutionChainEquiv_apply (x : (convolutionChain k H r).obj.obj A) (i : Fin r) :
     convolutionChainEquiv k H A r x i = (convolutionChainπ k H i).hom.app A x :=
-  (rfl)
+  Sheaf.fanSectionsEquiv_apply (productIsProduct fun _ : Fin r ↦ loopGrassmannian k H) A x i
 
 @[simp]
 theorem convolutionChainπ_app_equiv_symm (a : Fin r → (loopGrassmannian k H).obj.obj A)
