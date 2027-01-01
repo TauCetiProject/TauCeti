@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.Combinatorics.Quiver.Line
-public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Truncation
-import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basic
+public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basic
+public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Truncation.Two.Coordinates
+import TauCeti.Combinatorics.Quiver.CyclicLabeling
 
 /-!
 # The oriented three-vertex line with its length-two path killed
@@ -33,6 +33,8 @@ public noncomputable section
 open TauCeti.DoubledQuiver
 
 namespace TauCeti.PathAlgebra.BoundLine
+
+open Truncation.Two
 
 local notation "V" => LineQuiver 3
 local notation "v" => OrientedQuiver.vertexEquiv (SimpleGraph.pathGraph 3)
@@ -60,14 +62,9 @@ theorem eq_longPath {p : Quiver.TotalPath V} (hp : 2 ≤ p.2.2.length) :
     p = ⟨first, last, firstArrow.toPath.cons lastArrow⟩ := by
   obtain ⟨i, j, p⟩ := p
   dsimp only at hp
-  have length_eq {s t : V} (q : _root_.Quiver.Path s t) :
-      ((v).symm s).val + q.length = ((v).symm t).val := by
-    induction q with
-    | nil => simp
-    | cons q e ih =>
-      rw [Quiver.Path.length_cons, ← add_assoc, ih]
-      exact LineQuiver.index_add_one_eq e
-  have h := length_eq p
+  have h := (p.eq_add_length_of_forall_arrow (c := fun i => ((v).symm i).val)
+    fun _ _ e => (LineQuiver.index_add_one_eq e).symm).symm
+  rw [Nat.cast_id] at h
   have hi : i = first := by
     apply (v).symm.injective
     rw [first, Equiv.symm_apply_apply]
@@ -81,10 +78,11 @@ theorem eq_longPath {p : Quiver.TotalPath V} (hp : 2 ≤ p.2.2.length) :
   subst i j
   rw [Subsingleton.elim p (firstArrow.toPath.cons lastArrow)]
 
-variable (k : Type*) [CommRing k]
-
 /-- The defining relation of the bound line, in the later-factor-first convention. -/
-abbrev relations : Set (pathAlgebra k V) := {ofArrow lastArrow * ofArrow firstArrow}
+abbrev relations (k : Type*) [Semiring k] : Set (pathAlgebra k V) :=
+  {ofArrow lastArrow * ofArrow firstArrow}
+
+variable (k : Type*) [CommRing k]
 
 /-- The product `ba` generates the whole square of the arrow ideal. -/
 theorem relationIdeal_eq :
@@ -96,72 +94,23 @@ theorem relationIdeal_eq :
     exact ⟨fun hp => eq_longPath hp.ge, by rintro rfl; simp⟩
   rw [arrowIdeal_pow_eq_span_ofPath, he, Set.image_singleton, relations, ofArrow_mul_ofArrow]
 
-/-- The path algebra modulo `ba`, using the square of the arrow ideal for its presentation. -/
-abbrev algebra := pathAlgebra k V ⧸ arrowIdeal k V ^ 2
-
-local notation "π" => Ideal.Quotient.mk (arrowIdeal k V ^ 2)
 local notation "C" => Module.Basis.repr (arrowIdealQuotientBasis k V 2)
 
-/-- The idempotent at vertex `i` in the quotient. -/
-abbrev vertexClass (i : V) : algebra k := π (vertexIdempotent k i)
-
-/-- The residue class of an arrow in the quotient. -/
-abbrev arrowClass {i j : V} (a : i ⟶ j) : algebra k := π (ofArrow a)
-
-/-- The stationary path indexing a vertex coefficient. -/
-abbrev vertexIndex (i : V) : ShortPath V 2 := shortPathTwoEquiv (.inl i)
-
-/-- The path indexing the coefficient of an arrow. -/
-abbrev arrowIndex {i j : V} (a : i ⟶ j) : ShortPath V 2 :=
-  shortPathTwoEquiv (.inr ⟨i, j, a⟩)
-
-/-- The stationary path at a vertex gives the corresponding basis vector. -/
-theorem repr_vertexClass (i : V) :
-    C (vertexClass k i) = Finsupp.single (vertexIndex i) 1 := by
-  have h : arrowIdealQuotientBasis k V 2 (vertexIndex i) = vertexClass k i := by
-    rw [arrowIdealQuotientBasis_apply, vertexIndex, coe_shortPathTwoEquiv_inl,
-      vertexClass, vertexIdempotent_eq_ofPath]
-  rw [← h, Module.Basis.repr_self]
-
-/-- Each arrow gives its own basis vector. -/
-theorem repr_arrowClass {i j : V} (a : i ⟶ j) :
-    C (arrowClass k a) = Finsupp.single (arrowIndex a) 1 := by
-  have h : arrowIdealQuotientBasis k V 2 (arrowIndex a) = arrowClass k a := by
-    rw [arrowIdealQuotientBasis_apply, arrowIndex, coe_shortPathTwoEquiv_inr,
-      arrowClass, ofArrow_eq_ofPath]
-  rw [← h, Module.Basis.repr_self]
-
-/-- The projection onto a right vertex ideal keeps the paths ending at that vertex. -/
-theorem repr_vertexClass_mul (i : V) (z : algebra k) (p : ShortPath V 2) :
-    C (vertexClass k i * z) p = if p.val.2.1 = i then C z p else 0 := by
-  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
-  rw [vertexClass, ← map_mul]
-  simp only [arrowIdealQuotientBasis_repr_mk, pathCoords_apply, Finsupp.subtypeDomain_apply,
-    pathAlgebraBasis_repr_vertexIdempotent_mul]
-
-private theorem endpoint_inl (i : V) :
-    (shortPathTwoEquiv (.inl i) : ShortPath V 2).val.2.1 = i :=
-  congrArg (fun p : Quiver.TotalPath V => p.2.1) (coe_shortPathTwoEquiv_inl i)
-
-private theorem endpoint_inr (i j : V) (arr : i ⟶ j) :
-    (shortPathTwoEquiv (.inr ⟨i, j, arr⟩) : ShortPath V 2).val.2.1 = j :=
-  congrArg (fun p : Quiver.TotalPath V => p.2.1) (coe_shortPathTwoEquiv_inr ⟨i, j, arr⟩)
-
 /-- The middle right ideal has basis the middle idempotent and the first arrow. -/
-theorem middle_mul (z : algebra k) :
+theorem middle_mul (z : algebra k V) :
     vertexClass k middle * z =
       C z (vertexIndex middle) • vertexClass k middle +
         C z (arrowIndex firstArrow) • arrowClass k firstArrow := by
   classical
   apply (C).injective
   ext p
-  rw [repr_vertexClass_mul, map_add, map_smul, map_smul, repr_vertexClass, repr_arrowClass]
+  simp only [repr_vertexClass_mul, map_add, map_smul, repr_vertexClass, repr_arrowClass]
   obtain ⟨p, rfl⟩ := shortPathTwoEquiv.surjective p
   rcases p with i | ⟨i, j, e⟩
-  · rw [endpoint_inl]
+  · rw [coe_shortPathTwoEquiv_inl]
     by_cases hi : i = middle <;>
       simp [vertexIndex, arrowIndex, hi, -OrientedQuiver.vertexEquiv_apply]
-  · rw [endpoint_inr]
+  · rw [coe_shortPathTwoEquiv_inr]
     by_cases hj : j = middle
     · subst j
       have h := LineQuiver.index_add_one_eq e
@@ -177,13 +126,14 @@ theorem middle_mul (z : algebra k) :
     · have hne : shortPathTwoEquiv (.inr ⟨i, j, e⟩) ≠ arrowIndex firstArrow := by
         intro he
         apply hj
-        simpa only [arrowIndex, endpoint_inr] using
-          congrArg (fun p : ShortPath V 2 => p.val.2.1) he
+        rw [arrowIndex] at he
+        exact congrArg (fun a : Σ i j : V, i ⟶ j => a.2.1)
+          (Sum.inr.inj (shortPathTwoEquiv.injective he))
       rw [ite_eq_right hj]
       simp [vertexIndex, Finsupp.single_eq_of_ne hne]
 
 /-- The first right ideal has just the source idempotent as basis. -/
-theorem first_mul (z : algebra k) :
+theorem first_mul (z : algebra k V) :
     vertexClass k first * z = C z (vertexIndex first) • vertexClass k first := by
   classical
   apply (C).injective
@@ -191,14 +141,14 @@ theorem first_mul (z : algebra k) :
   rw [repr_vertexClass_mul, map_smul, repr_vertexClass]
   obtain ⟨p, rfl⟩ := shortPathTwoEquiv.surjective p
   rcases p with i | ⟨i, j, e⟩
-  · rw [endpoint_inl]
+  · rw [coe_shortPathTwoEquiv_inl]
     by_cases hi : i = first <;> simp [vertexIndex, hi, -OrientedQuiver.vertexEquiv_apply]
   · have hj : j ≠ first := by
       rintro rfl
       have h := LineQuiver.index_add_one_eq e
       rw [first, Equiv.symm_apply_apply] at h
       omega
-    rw [endpoint_inr, ite_eq_right hj]
+    rw [coe_shortPathTwoEquiv_inr, ite_eq_right hj]
     simp [vertexIndex]
 
 end TauCeti.PathAlgebra.BoundLine

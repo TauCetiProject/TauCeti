@@ -35,7 +35,7 @@ public noncomputable section
 
 namespace TauCeti.PathAlgebra.BoundLine
 
-open CategoryTheory CategoryTheory.Abelian GradedModuleCat MulOpposite
+open CategoryTheory CategoryTheory.Abelian GradedModuleCat MulOpposite Truncation.Two
 
 universe u w
 variable (k : Type u) [CommRing k]
@@ -44,17 +44,25 @@ local notation "a₁" => arrowMap k firstArrow
 local notation "b₁" => arrowMap k lastArrow
 local notation "q" => Limits.factorThruImage (arrowMap k lastArrow)
 local notation "i₀" => Limits.image.ι (arrowMap k lastArrow)
+local notation "G" => arrowIdealQuotientGrading k (LineQuiver 3) 2
 local notation "F" => Equivalence.functor
-  (GradedModuleCat.shift (InternalGrading.piece (InternalGrading.opposite (quotientGrading k))))
+  (GradedModuleCat.shift (InternalGrading.piece (InternalGrading.opposite G)))
+
+-- Keeping this category explicit in the three short complexes lets their Ext classes
+-- share one HasExt instance without comparing the underlying quotient presentations.
+/-- The category of graded right modules over the bound line. -/
+abbrev rightModuleCat := GradedModuleCat.{u} (G).opposite.piece
 
 /-- The projective at the sink maps to the quotient by the last arrow image. -/
-abbrev lastSequence := ShortComplex.mk i₀ (cokernelπ i₀) (comp_cokernelπ i₀)
+abbrev lastSequence : ShortComplex (rightModuleCat k) :=
+  ShortComplex.mk i₀ (cokernelπ i₀) (comp_cokernelπ i₀)
 
 /-- The short exact presentation of the last head. -/
 theorem lastSequence_shortExact : (lastSequence k).ShortExact := shortExact_cokernelπ i₀
 
 /-- The arrow from the first vertex presents the head at the middle vertex. -/
-abbrev firstSequence := ShortComplex.mk a₁ (cokernelπ a₁) (comp_cokernelπ a₁)
+abbrev firstSequence : ShortComplex (rightModuleCat k) :=
+  ShortComplex.mk a₁ (cokernelπ a₁) (comp_cokernelπ a₁)
 
 /-- The first right arrow gives a short exact presentation with its source shifted by one. -/
 theorem firstSequence_shortExact : (firstSequence k).ShortExact := shortExact_cokernelπ a₁
@@ -63,24 +71,17 @@ private theorem image_evaluate (x : (P middle).shiftObj 1) :
     (i₀).hom ((q).hom x) = (b₁).hom x :=
   LinearMap.congr_fun (congrArg Hom.hom (Limits.image.fac b₁)) x
 
-private theorem image_zero_iff (x : (P middle).shiftObj 1) :
-    (q).hom x = 0 ↔ (b₁).hom x = 0 := by
-  have he := image_evaluate k x
-  rw [← he]
-  exact ⟨fun h => h ▸ map_zero _, fun h => (GradedModuleCat.mono_iff_injective i₀).1
-    inferInstance (h.trans (map_zero _).symm)⟩
-
 /-- Factoring the last arrow onto its image preserves exactness. -/
 theorem arrow_image_exact : Function.Exact ((F).map a₁).hom (q).hom := by
-  intro x
-  exact (image_zero_iff k x).trans (arrowMaps_exact k x)
+  have hi := (GradedModuleCat.mono_iff_injective i₀).mp inferInstance
+  have h := arrowMaps_exact k
+  rw [← Limits.image.fac b₁, GradedModuleCat.hom_comp] at h
+  exact hi.comp_exact_iff_exact.mp h
 
 /-- The shifted first arrow is the kernel of the projection onto the last arrow image. -/
-abbrev arrowSequence := ShortComplex.mk ((F).map a₁) q (by
-  apply GradedModuleCat.hom_ext
-  apply LinearMap.ext
-  intro x
-  exact (arrow_image_exact k).apply_apply_eq_zero x)
+abbrev arrowSequence : ShortComplex (rightModuleCat k) :=
+  ShortComplex.mk ((F).map a₁) q
+    (GradedModuleCat.hom_ext (arrow_image_exact k).linearMap_comp_eq_zero)
 
 /-- The two arrow maps give the short exact sequence at the middle vertex. -/
 theorem arrowSequence_shortExact : (arrowSequence k).ShortExact where
@@ -92,22 +93,18 @@ local notation "U" => ShortComplex.map (firstSequence k) (F)
 local notation "D" => arrowSequence k
 
 /-- The image of the last arrow is the middle head shifted by one. -/
-def middleHeadIso : (D).X₃ ≅ (U).X₃ := by
-  letI : Epi (D).g := (arrowSequence_shortExact k).epi_g
-  letI : Epi (U).g := ((firstSequence_shortExact k).map_of_exact (F)).epi_g
-  exact (arrowSequence_shortExact k).exact.gIsCokernel.coconePointUniqueUpToIso
-    ((firstSequence_shortExact k).map_of_exact (F)).exact.gIsCokernel
+def middleHeadIso : (D).X₃ ≅ (U).X₃ :=
+  (arrowSequence_shortExact k).gIsCokernel.coconePointUniqueUpToIso
+    ((firstSequence_shortExact k).map_of_exact (F)).gIsCokernel
 
 /-- The identification carries the projection onto the arrow image to the shifted
 quotient projection. -/
 @[reassoc (attr := simp)]
 theorem middleHeadIso_fac : (D).g ≫ (middleHeadIso k).hom = (U).g := by
-  let : Epi (D).g := (arrowSequence_shortExact k).epi_g
-  let : Epi (U).g := ((firstSequence_shortExact k).map_of_exact (F)).epi_g
   unfold middleHeadIso
   exact Limits.IsColimit.comp_coconePointUniqueUpToIso_hom
-    (arrowSequence_shortExact k).exact.gIsCokernel
-    ((firstSequence_shortExact k).map_of_exact (F)).exact.gIsCokernel
+    (arrowSequence_shortExact k).gIsCokernel
+    ((firstSequence_shortExact k).map_of_exact (F)).gIsCokernel
     Limits.WalkingParallelPair.one
 
 /-- The cover by the shifted middle projective admits no graded section. -/
@@ -135,31 +132,40 @@ private theorem middleSequence_no_section [Nontrivial k]
     (s.hom.map_smul firstScalar y).symm.trans ((congrArg s.hom ha).trans (map_zero _))
   have hz' : arrowClass k firstArrow = 0 :=
     h.symm.trans (congrArg (fun x : (P middle).shiftObj 1 => x.val.unop) hs₀)
-  have he := congrArg (fun z => (arrowIdealQuotientBasis k (LineQuiver 3) 2).repr z
-    (arrowIndex firstArrow)) hz'
-  rw [repr_arrowClass, Finsupp.single_eq_same, map_zero, zero_apply] at he
-  exact one_ne_zero he
+  have h₁ := (one_smul k (arrowClass k firstArrow)).trans hz'
+  exact one_ne_zero (scalar_arrow_zero k firstArrow 1 h₁)
 
-variable [HasExt.{w} (GradedModuleCat.{u} (quotientGrading k).opposite.piece)]
+variable [h : HasExt.{w} (rightModuleCat k)]
 
-/-- The last right arrow class, with its target the actual shifted middle head. -/
-abbrev lastArrowClass : Ext.{w} (lastSequence k).X₃ ((firstSequence k).X₃.shiftObj 1) 1 :=
+/-- The last arrow defines an extension of the last head by the shifted middle head. -/
+def lastArrowExtClass : Ext.{w} (lastSequence k).X₃ ((firstSequence k).X₃.shiftObj 1) 1 :=
   (lastSequence_shortExact k).extClass.comp (Ext.mk₀ (middleHeadIso k).hom) (add_zero 1)
 
-/-- The first right arrow class, with the projective at the first vertex shifted by one. -/
-abbrev firstArrowClass : Ext.{w} (firstSequence k).X₃ ((P first).shiftObj 1) 1 :=
+/-- The last arrow class transports the extension of the last head along the canonical
+cokernel identification of its kernel with the shifted middle head. -/
+theorem lastArrowExtClass_eq :
+    lastArrowExtClass k =
+      (lastSequence_shortExact k).extClass.comp (Ext.mk₀ (middleHeadIso k).hom) (add_zero 1) :=
+  (rfl)
+
+/-- The first arrow defines an extension of the middle head by the shifted first projective. -/
+def firstArrowExtClass : Ext.{w} (firstSequence k).X₃ ((P first).shiftObj 1) 1 :=
   (firstSequence_shortExact k).extClass
 
+/-- The first arrow class is the extension class of the presentation of the middle head. -/
+theorem firstArrowExtClass_eq :
+    firstArrowExtClass k = (firstSequence_shortExact k).extClass :=
+  (rfl)
+
 private theorem shifted_first :
-    (Ext.mk₀ (middleHeadIso k).hom).comp ((firstArrowClass k).mapExactFunctor (F)) (zero_add 1) =
+    (Ext.mk₀ (middleHeadIso k).hom).comp ((firstArrowExtClass k).mapExactFunctor (F)) (zero_add 1) =
       (arrowSequence_shortExact k).extClass := by
   let f : D ⟶ U := ⟨𝟙 _, 𝟙 _, (middleHeadIso k).hom,
     (Category.id_comp _).trans (Category.comp_id _).symm,
     (Category.id_comp _).trans (middleHeadIso_fac k).symm⟩
   have e := (arrowSequence_shortExact k).extClass_naturality
     ((firstSequence_shortExact k).map_of_exact (F)) f
-  unfold firstArrowClass
-  rw [Ext.mapExactFunctor_extClass]
+  rw [firstArrowExtClass_eq, Ext.mapExactFunctor_extClass]
   -- The third component of this map of sequences is the cokernel comparison.
   change (Ext.mk₀ f.τ₃).comp _ (zero_add 1) = (arrowSequence_shortExact k).extClass
   exact e.symm.trans (Ext.comp_mk₀_id _)
@@ -167,14 +173,16 @@ private theorem shifted_first :
 /-- The shifted first right arrow class composed after the last arrow is nonzero in degree
 two over the actual quadratic quotient. -/
 theorem rightArrowProduct_ne_zero [Nontrivial k] :
-    (lastArrowClass k).comp ((firstArrowClass k).mapExactFunctor (F))
-      (show 1 + 1 = 2 by rfl) ≠ 0 := by
+    (lastArrowExtClass k).comp ((firstArrowExtClass k).mapExactFunctor (F))
+      (rfl : 1 + 1 = 2) ≠ 0 := by
   intro hz
+  have he := (congrArg (fun x => Ext.comp x ((firstArrowExtClass k).mapExactFunctor (F))
+    (rfl : 1 + 1 = 2)) (lastArrowExtClass_eq k)).symm.trans hz
   have hcomp := Ext.comp_assoc_of_second_deg_zero (lastSequence_shortExact k).extClass
-    (Ext.mk₀ (middleHeadIso k).hom) ((firstArrowClass k).mapExactFunctor (F))
-    (show 1 + 1 = 2 by rfl)
-  have hz' := (congrArg (fun t => (lastSequence_shortExact k).extClass.comp t
-    (show 1 + 1 = 2 by rfl)) (shifted_first k)).symm.trans (hcomp.symm.trans hz)
+    (Ext.mk₀ (middleHeadIso k).hom) ((firstArrowExtClass k).mapExactFunctor (F))
+    (rfl : 1 + 1 = 2)
+  have hz' := (congrArg (fun x => (lastSequence_shortExact k).extClass.comp x
+    (rfl : 1 + 1 = 2)) (shifted_first k)).symm.trans (hcomp.symm.trans he)
   have hi := (precomp_extClass_bijective (lastSequence_shortExact k) (D).X₁ 0).injective
   have hm : (arrowSequence_shortExact k).extClass = 0 := hi (hz'.trans (map_zero _).symm)
   obtain ⟨s, hs⟩ := (arrowSequence_shortExact k).extClass_eq_zero_iff_exists_section.mp hm
@@ -183,11 +191,11 @@ theorem rightArrowProduct_ne_zero [Nontrivial k] :
 /-- Adding the two internal shifts gives a genuine nonzero extension from the last head
 to the first vertex projective in weight two. -/
 theorem rightArrowProduct_weightTwo_ne_zero [Nontrivial k] :
-    let e := (shiftFunctorAddIso (quotientGrading k).opposite.piece 1 1).app (P first)
-    ((lastArrowClass k).comp ((firstArrowClass k).mapExactFunctor (F))
-      (show 1 + 1 = 2 by rfl)).comp (Ext.mk₀ e.hom) (add_zero 2) ≠ 0 := by
-  let e := (shiftFunctorAddIso (quotientGrading k).opposite.piece 1 1).app (P first)
-  let x := (lastArrowClass k).comp ((firstArrowClass k).mapExactFunctor (F)) (show 1 + 1 = 2 by rfl)
+    let e := (shiftFunctorAddIso (G).opposite.piece 1 1).app (P first)
+    ((lastArrowExtClass k).comp ((firstArrowExtClass k).mapExactFunctor (F))
+      (rfl : 1 + 1 = 2)).comp (Ext.mk₀ e.hom) (add_zero 2) ≠ 0 := by
+  let e := (shiftFunctorAddIso (G).opposite.piece 1 1).app (P first)
+  let x := (lastArrowExtClass k).comp ((firstArrowExtClass k).mapExactFunctor (F)) (rfl : 1 + 1 = 2)
   -- Name the unnormalized product before transporting its target.
   change x.comp (Ext.mk₀ e.hom) (add_zero 2) ≠ 0
   intro hz
