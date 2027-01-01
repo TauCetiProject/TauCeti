@@ -39,6 +39,8 @@ is stable under `g ↦ g⁻¹`, to duals.
 ## Main results
 
 * `Representation.hasCoefficientsIn_iff_toMatrix_mem`: the condition in a basis.
+* `Representation.hasCoefficientsIn_iff_exists_toMatrix_mem`: over a field, the condition in some
+  basis.
 * `Representation.HasCoefficientsIn.of_injective` and
   `Representation.HasCoefficientsIn.of_surjective`: subrepresentations and quotients.
 * `Representation.HasCoefficientsIn.tprod`, `Representation.HasCoefficientsIn.dual`,
@@ -159,6 +161,20 @@ theorem hasCoefficientsIn_polynomialFunctions_of_apply_eq_mulVecLin [DecidableEq
 end Matrix
 
 end CommSemiring
+
+/-- **Coefficients in some basis.** Over a field, a representation has coefficients in `A` exactly
+when it is finite-dimensional and the entries of its matrices against some basis lie in `A`. The
+carrier is only assumed to be an additive monoid, as in definitions of polynomial and rational
+representations which ask for such a basis. -/
+theorem hasCoefficientsIn_iff_exists_toMatrix_mem {k G W : Type*} [Field k] [Monoid G]
+    [AddCommMonoid W] [Module k W] {ρ : Representation k G W} {A : Subalgebra k (G → k)} :
+    ρ.HasCoefficientsIn A ↔ ∃ b : Module.Basis (Fin (Module.finrank k W)) k W,
+      ∀ i j, (fun g ↦ LinearMap.toMatrix b b (ρ g) i j) ∈ A := by
+  refine ⟨fun h ↦ ?_, fun ⟨b, hb⟩ ↦ (hasCoefficientsIn_iff_toMatrix_mem b).mpr hb⟩
+  -- Freeness over a field needs an additive group, recovered here from the module structure.
+  let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup k
+  have := h.finite
+  exact ⟨Module.finBasis k W, (hasCoefficientsIn_iff_toMatrix_mem _).mp h⟩
 
 namespace HasCoefficientsIn
 

@@ -232,35 +232,17 @@ theorem IsPolynomialRep.isRationalRep (h : IsPolynomialRep ρ) : IsRationalRep �
 `Representation.HasCoefficientsIn` for the polynomial functions on `GL n ℂ`. -/
 theorem isPolynomialRep_iff_hasCoefficientsIn :
     IsPolynomialRep ρ ↔ ρ.HasCoefficientsIn (polynomialFunctions ℂ n) := by
-  constructor
-  · intro h
-    obtain ⟨b, -⟩ := id h
-    exact (Representation.hasCoefficientsIn_iff_toMatrix_mem b).mpr
-      ((isPolynomialRep_iff_forall_mem_polynomialFunctions b).mp h)
-  · intro h
-    -- `Module.finBasis` needs an additive group, recovered here from the module structure.
-    let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup ℂ
-    have := h.finite
-    let b := Module.finBasis ℂ W
-    exact (isPolynomialRep_iff_forall_mem_polynomialFunctions b).mpr
-      ((Representation.hasCoefficientsIn_iff_toMatrix_mem b).mp h)
+  rw [Representation.hasCoefficientsIn_iff_exists_toMatrix_mem]
+  exact ⟨fun h ↦ h.imp fun b _ ↦ (isPolynomialRep_iff_forall_mem_polynomialFunctions b).mp h,
+    fun ⟨b, hb⟩ ↦ (isPolynomialRep_iff_forall_mem_polynomialFunctions b).mpr hb⟩
 
 /-- **Rational representations are those with rational matrix coefficients**: rationality is
 `Representation.HasCoefficientsIn` for the rational functions on `GL n ℂ`. -/
 theorem isRationalRep_iff_hasCoefficientsIn :
     IsRationalRep ρ ↔ ρ.HasCoefficientsIn (rationalFunctions ℂ n) := by
-  constructor
-  · intro h
-    obtain ⟨b, -⟩ := id h
-    exact (Representation.hasCoefficientsIn_iff_toMatrix_mem b).mpr
-      ((isRationalRep_iff_forall_mem_rationalFunctions b).mp h)
-  · intro h
-    -- `Module.finBasis` needs an additive group, recovered here from the module structure.
-    let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup ℂ
-    have := h.finite
-    let b := Module.finBasis ℂ W
-    exact (isRationalRep_iff_forall_mem_rationalFunctions b).mpr
-      ((Representation.hasCoefficientsIn_iff_toMatrix_mem b).mp h)
+  rw [Representation.hasCoefficientsIn_iff_exists_toMatrix_mem]
+  exact ⟨fun h ↦ h.imp fun b _ ↦ (isRationalRep_iff_forall_mem_rationalFunctions b).mp h,
+    fun ⟨b, hb⟩ ↦ (isRationalRep_iff_forall_mem_rationalFunctions b).mpr hb⟩
 
 /-- **A quotient of a polynomial representation is polynomial.**  This is the form in which the
 symmetric powers below inherit polynomiality from the tensor power. -/
