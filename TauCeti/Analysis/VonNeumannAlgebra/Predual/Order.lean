@@ -48,6 +48,7 @@ complete seminormed space, then its nonnegative elements form a weak-⋆ closed 
 theorem LinearIsometryEquiv.isClosed_setOf_nonneg [PartialOrder A] [StarOrderedRing A]
     {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     (e : StrongDual ℂ E ≃ₗᵢ[ℂ] A) : IsClosed {Φ : WeakDual ℂ E | 0 ≤ e (toStrongDual Φ)} := by
+  have : IsScalarTower ℝ ℂ (WeakDual ℂ E) := inferInstanceAs (IsScalarTower ℝ ℂ (StrongDual ℂ E))
   have hconv : Convex ℝ {Φ : WeakDual ℂ E | 0 ≤ e (toStrongDual Φ)} :=
     (convex_Ici (0 : A)).linear_preimage
       ((e.toLinearEquiv.toLinearMap ∘ₗ toStrongDual.toLinearMap).restrictScalars ℝ)
