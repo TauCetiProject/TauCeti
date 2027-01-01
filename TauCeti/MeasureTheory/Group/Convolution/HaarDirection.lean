@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Convolution.Inv
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -33,7 +34,8 @@ as averaging over the differences, whose law is again `ν`. The main examples ar
 
 Sums of subgroups correspond to convolutions: the image of the invariant probability measure of
 `H ⊔ K` is the convolution of the images of those of `H` and `K` when `G` is commutative. So for
-finite subgroups of a commutative group the uniform measures satisfy `ν_H ∗ ν_K = ν_{H ⊔ K}`.
+subgroups of a commutative group the uniform measures satisfy `ν_H ∗ ν_K = ν_{H ⊔ K}`. As the
+uniform measure on an infinite set is zero, this has content only for finite subgroups.
 
 ## Main definitions
 
@@ -53,12 +55,11 @@ finite subgroups of a commutative group the uniform measures satisfy `ν_H ∗ �
   is a Haar direction.
 * `MeasureTheory.Measure.isHaarDirection_map_subtypeVal`: the image in `G` of an invariant
   probability measure of a subgroup is a Haar direction;
-  `MeasureTheory.Measure.isHaarDirection_uniformOn`: so is the uniform measure on a finite
-  subgroup.
+  `MeasureTheory.Measure.isHaarDirection_uniformOn`: so is the uniform measure on a subgroup.
 * `MeasureTheory.Measure.map_subtypeVal_conv_map_subtypeVal`,
   `MeasureTheory.Measure.uniformOn_conv_uniformOn`: in a commutative group, the convolution of the
   images of the invariant probability measures of two subgroups `H` and `K` is the image of that
-  of `H ⊔ K`; for finite subgroups, `ν_H ∗ ν_K = ν_{H ⊔ K}`.
+  of `H ⊔ K`; for the uniform measures, `ν_H ∗ ν_K = ν_{H ⊔ K}`.
 
 ## References
 
@@ -126,9 +127,13 @@ theorem isHaarDirection_map_subtypeVal (H : AddSubgroup G) (m : Measure H) [IsPr
     [m.IsAddRightInvariant] : (m.map ((↑) : H → G)).IsHaarDirection :=
   (isHaarDirection_of_isAddRightInvariant m).map H.subtype measurable_subtypeVal
 
-/-- The uniform measure on a finite subgroup is a Haar direction. -/
-theorem isHaarDirection_uniformOn [MeasurableSingletonClass G] (H : AddSubgroup G) [Finite H] :
+/-- The uniform measure on a subgroup is a Haar direction. For an infinite subgroup this is the
+zero measure. -/
+theorem isHaarDirection_uniformOn [MeasurableSingletonClass G] (H : AddSubgroup G) :
     (uniformOn (H : Set G)).IsHaarDirection := by
+  rcases finite_or_infinite H with _ | hH
+  swap
+  · rw [isHaarDirection_iff, uniformOn_eq_zero.2 (.inl (infinite_coe_iff.1 hH)), zero_conv]
   rw [← SetLike.map_subtypeVal_uniformOn_univ H]
   exact isHaarDirection_map_subtypeVal H _
 
@@ -153,13 +158,6 @@ theorem conv (h : ν.IsHaarDirection) (h' : ν'.IsHaarDirection) : (ν ∗ ν').
 
 end IsHaarDirection
 
-omit [MeasurableNeg G] in
-private theorem measurable_addSup (H K : AddSubgroup G) : Measurable (H.addSup K) := by
-  have : ⇑(H.addSup K) = fun p ↦ ⟨p.1 + p.2, AddSubgroup.add_mem_sup p.1.property p.2.property⟩ :=
-    funext fun p ↦ Subtype.ext (H.coe_addSup K p)
-  rw [this]
-  exact Measurable.subtype_mk (by fun_prop)
-
 /-- **Convolution of subgroups.** For subgroups `H` and `K` with invariant probability measures
 `m_H` and `m_K`, the convolution of their images in `G` is the image of the invariant probability
 measure `m` of `H ⊔ K`: the sum of independent samples of `m_H` and `m_K` is a sample of `m`. -/
@@ -171,18 +169,28 @@ theorem map_subtypeVal_conv_map_subtypeVal (H K : AddSubgroup G) (mH : Measure H
   -- The sum map `H × K → H ⊔ K` is a surjective homomorphism, so it carries the invariant
   -- probability measure `mH.prod mK` to `m`.
   have hmap := ((H.addSup K).measurePreserving_of_isProbabilityMeasure (μ := mH.prod mK) (ν := m)
-    (measurable_addSup H K) (H.addSup_surjective K)).map_eq
+    (H.measurable_addSup K) (H.addSup_surjective K)).map_eq
   rw [Measure.conv, map_prod_map _ _ measurable_subtypeVal measurable_subtypeVal,
     map_map (by fun_prop) (by fun_prop), ← hmap, map_map measurable_subtypeVal
-    (measurable_addSup H K)]
+    (H.measurable_addSup K)]
   simp [Function.comp_def]
 
-/-- **Convolution of uniform measures on finite subgroups.** For finite subgroups `H` and `K`, the
-convolution of the uniform measures on `H` and on `K` is the uniform measure on `H ⊔ K`. -/
-theorem uniformOn_conv_uniformOn [MeasurableSingletonClass G] (H K : AddSubgroup G) [Finite H]
-    [Finite K] :
+/-- **Convolution of uniform measures on subgroups.** The convolution of the uniform measures on
+the subgroups `H` and `K` is the uniform measure on `H ⊔ K`. If `H` or `K` is infinite, both sides
+are the zero measure. -/
+theorem uniformOn_conv_uniformOn [MeasurableSingletonClass G] (H K : AddSubgroup G) :
     uniformOn (H : Set G) ∗ uniformOn (K : Set G) =
       uniformOn ((H ⊔ K : AddSubgroup G) : Set G) := by
+  rcases finite_or_infinite H with _ | hH
+  swap
+  · have hH := infinite_coe_iff.1 hH
+    rw [uniformOn_eq_zero.2 (.inl hH), zero_conv,
+      uniformOn_eq_zero.2 (.inl (hH.mono (le_sup_left (a := H) (b := K))))]
+  rcases finite_or_infinite K with _ | hK
+  swap
+  · have hK := infinite_coe_iff.1 hK
+    rw [uniformOn_eq_zero.2 (.inl hK), conv_zero,
+      uniformOn_eq_zero.2 (.inl (hK.mono (le_sup_right (a := H) (b := K))))]
   rw [← SetLike.map_subtypeVal_uniformOn_univ H, ← SetLike.map_subtypeVal_uniformOn_univ K,
     ← SetLike.map_subtypeVal_uniformOn_univ (H ⊔ K)]
   exact map_subtypeVal_conv_map_subtypeVal H K _ _ _
