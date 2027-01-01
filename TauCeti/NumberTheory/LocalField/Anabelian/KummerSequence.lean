@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Torsion.TateModule
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Transfer
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.ZMod.Cyclic
 import TauCeti.Algebra.Module.ZMod.Val
 
 /-!
@@ -176,21 +177,18 @@ theorem transfer_conj (g : G) (ν : ℕ) (x : Additive (TopologicalAbelianizatio
 
 section LevelCharacter
 
-variable [NeZero ℓ]
-
 /-- The scalar by which `g` acts on the cyclic level `H_ν^{ab}[ℓ^ν]`. -/
 private def levelCharacterAux (ν : ℕ) (g : G) : ZMod (ℓ ^ ν) :=
-  (TauCeti.TateModule.exists_levelMap_eq_smul (S.conj g ν) ν).choose
+  (TateModule.levelMap (p := ℓ) (S.conj g ν) ν).exists_eq_zmod_smul_of_isAddCyclic.choose
 
-omit [NeZero ℓ] in
 private theorem levelCharacterAux_spec (ν : ℕ) (g : G) (x : S.Level ν) :
     TateModule.levelMap (S.conj g ν) ν x = S.levelCharacterAux ν g • x :=
-  (TauCeti.TateModule.exists_levelMap_eq_smul (S.conj g ν) ν).choose_spec x
+  (TateModule.levelMap (p := ℓ) (S.conj g ν) ν).exists_eq_zmod_smul_of_isAddCyclic.choose_spec x
 
 private theorem levelCharacterAux_unique (ν : ℕ) (g : G) {c : ZMod (ℓ ^ ν)}
     (hc : ∀ x : S.Level ν, TateModule.levelMap (S.conj g ν) ν x = c • x) :
     c = S.levelCharacterAux ν g :=
-  TauCeti.TateModule.eq_of_forall_smul_eq (S.card_level ν) fun x ↦
+  ZMod.eq_of_forall_smul_eq (S.card_level ν) fun x ↦
     (hc x).symm.trans (S.levelCharacterAux_spec ν g x)
 
 /-- The **character of the `ν`-th level**: `g ∈ G` acts on the cyclic group `H_ν^{ab}[ℓ^ν]` of
@@ -221,6 +219,8 @@ theorem levelCharacter_unique {ν : ℕ} {g : G} {c : ZMod (ℓ ^ ν)}
     (hc : ∀ x : S.Level ν, TateModule.levelMap (S.conj g ν) ν x = c • x) :
     c = S.levelCharacter ν g :=
   S.levelCharacterAux_unique ν g hc
+
+variable [NeZero ℓ]
 
 /-- On a torsion element of order dividing `ℓ ^ ν`, conjugation by `g` is multiplication by the
 representative of `levelCharacter ν g`. -/
@@ -399,7 +399,7 @@ instance : SMul ℤ_[ℓ] S.TateModule where
 
 /-- The components of `a • x` are the components of `x` scaled by the reductions of `a`. -/
 @[simp]
-theorem proj_padicInt_smul (a : ℤ_[ℓ]) (x : S.TateModule) (ν : ℕ) :
+theorem proj_smul (a : ℤ_[ℓ]) (x : S.TateModule) (ν : ℕ) :
     proj ν (a • x) = PadicInt.toZModPow ν a • proj ν x :=
   (rfl)
 
@@ -424,14 +424,14 @@ instance : SMul G S.TateModule where
 
 /-- The components of `g • x` are the conjugates by `g` of the components of `x`. -/
 @[simp]
-theorem proj_smul (g : G) (x : S.TateModule) (ν : ℕ) :
+theorem proj_conj_smul (g : G) (x : S.TateModule) (ν : ℕ) :
     proj ν (g • x) = TateModule.levelMap (S.conj g ν) ν (proj ν x) :=
   (rfl)
 
 /-- `G` acts on the Tate module of a Kummer sequence by additive maps. -/
 instance : DistribMulAction G S.TateModule where
   one_smul x := ext fun ν ↦ Subtype.ext <| by simp
-  mul_smul g h x := ext fun ν ↦ Subtype.ext <| by simp [S.conj_mul]
+  mul_smul g h x := ext fun ν ↦ Subtype.ext <| by simp [mul_smul]
   smul_zero g := ext fun ν ↦ by simp
   smul_add g x y := ext fun ν ↦ by simp
 
@@ -444,7 +444,7 @@ the scalar `χ(g) ∈ ℤ_ℓˣ`. -/
 theorem smul_eq_character_smul (g : G) (x : S.TateModule) :
     g • x = (S.character g : ℤ_[ℓ]) • x :=
   TateModule.ext fun ν ↦ by
-    rw [TateModule.proj_smul, TateModule.proj_padicInt_smul, toZModPow_character,
+    rw [TateModule.proj_conj_smul, TateModule.proj_smul, toZModPow_character,
       levelMap_conj_eq_levelCharacter_smul]
 
 /-- The action of `G` on the Tate module is `ℤ_ℓ`-linear. -/
@@ -537,10 +537,6 @@ theorem map_subgroup (α : G ≃ₜ* G') (ν : ℕ) :
     (S.map α).subgroup ν = (S.subgroup ν).map α.toMulEquiv.toMonoidHom :=
   (rfl)
 
-section LevelCharacter
-
-variable [NeZero ℓ]
-
 /-- **Transport of the level characters**: `levelCharacter_{(α H_ν)} ν (α g) =
 levelCharacter_{(H_ν)} ν g`. -/
 @[simp]
@@ -562,8 +558,6 @@ theorem levelCharacter_map (α : G ≃ₜ* G') (ν : ℕ) (g : G) :
     inferInstanceAs ((S.map α).subgroup ν).Normal
   exact congrArg Additive.ofMul
     (α.topologicalAbelianizationCongr_ofSubgroups_smul rfl g x.val.toMul).symm
-
-end LevelCharacter
 
 variable [Fact ℓ.Prime] in
 /-- **Transport of the character of a Kummer sequence**: for a topological group isomorphism

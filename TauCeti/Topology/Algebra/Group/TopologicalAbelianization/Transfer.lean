@@ -68,9 +68,6 @@ subgroups, such as the Kummer sequences of anabelian geometry.
   `TopologicalAbelianization.transferOfLE_topologicalAbelianizationCongr`,
   `TopologicalAbelianization.transferOfLE_smul`: the transfer between subgroups on classes, its
   naturality, and its equivariance for conjugation.
-* `ContinuousMulEquiv.topologicalAbelianizationCongr_ofSubgroups_smul`: an isomorphism
-  `G ≃ₜ* G'` carrying a normal subgroup `H` onto `H'` intertwines conjugation by `g` on `H^{ab}`
-  and by its image on `H'^{ab}`.
 
 For normal `H`, invariance of the image comes from `MonoidHom.apply_transfer_eq_self_of_conj` and
 the norm formula from `MonoidHom.transfer_apply_of_mem`; compare the pro-`p` transfer
@@ -287,23 +284,6 @@ theorem transferOfLE_topologicalAbelianizationCongr {G' : Type*} [Group G'] [Top
       TopologicalAbelianization K →* TopologicalAbelianization K') (fun k hk hk' ↦ ?_) h
   rw [MonoidHom.coe_ofClass, ContinuousMulEquiv.topologicalAbelianizationCongr_mk]
   exact congrArg _ (Subtype.ext (by simp))
-
-/-- **Conjugation commutes with the isomorphism of abelianizations induced by an isomorphism.** A
-topological group isomorphism `e : G ≃ₜ* G'` carrying a normal subgroup `H` onto the normal
-subgroup `H'` intertwines conjugation by `g` on `H^{ab}` and conjugation by `e g` on `H'^{ab}`. -/
-theorem _root_.ContinuousMulEquiv.topologicalAbelianizationCongr_ofSubgroups_smul {G' : Type*}
-    [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G'] (e : G ≃ₜ* G') {H : Subgroup G}
-    {H' : Subgroup G'} (eH : H.map e.toMulEquiv.toMonoidHom = H') [H.Normal] [H'.Normal] (g : G)
-    (x : TopologicalAbelianization H) :
-    (e.ofSubgroups H H' eH).topologicalAbelianizationCongr (ConjAct.toConjAct g • x) =
-      ConjAct.toConjAct (e g) • (e.ofSubgroups H H' eH).topologicalAbelianizationCongr x := by
-  induction x using QuotientGroup.induction_on with | H h => ?_
-  rw [MulAction.Quotient.smul_mk, ContinuousMulEquiv.topologicalAbelianizationCongr_mk,
-    ContinuousMulEquiv.topologicalAbelianizationCongr_mk, MulAction.Quotient.smul_mk]
-  refine congrArg _ (Subtype.ext ?_)
-  rw [ContinuousMulEquiv.coe_ofSubgroups_apply, ConjAct.Subgroup.val_conj_smul,
-    ConjAct.Subgroup.val_conj_smul, ContinuousMulEquiv.coe_ofSubgroups_apply,
-    ConjAct.toConjAct_smul, ConjAct.toConjAct_smul, map_mul, map_mul, map_inv]
 
 /-- **The transfer between normal subgroups is equivariant for conjugation.** For normal
 subgroups `K ≤ H` of `G`, the transfer `H^{ab} → K^{ab}` commutes with conjugation by `G`. -/
