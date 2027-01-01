@@ -204,15 +204,16 @@ variable {R A B B' : Type*} [CommRing R] [Semiring A] [Ring B] [Ring B'] [Algebr
 
 private theorem centralizerMap_surjective (he : IsSeparabilityIdempotent R A e) (ι : A →ₐ[R] B)
     {r : B →ₐ[R] B'} (hr : Function.Surjective r) : Function.Surjective
-      (r.centralizerMap (Set.Subset.refl (r '' Set.range ι))) := by
+      (r.centralizerMap R (Set.Subset.refl (r '' Set.range ι))) := by
   rintro ⟨c, hc⟩
   rw [← he.map_centralizer_range ι hr] at hc
   obtain ⟨b, hb, rfl⟩ := Subalgebra.mem_map.1 hc
-  exact ⟨⟨b, hb⟩, Subtype.ext (r.centralizerMap_apply_coe _ _)⟩
+  exact ⟨⟨b, hb⟩, Subtype.ext (r.centralizerMap_apply_coe R _ _)⟩
 
 private theorem ker_centralizerMap (he : IsSeparabilityIdempotent R A e) (ι : A →ₐ[R] B)
     (I : Ideal R) {r : B →ₐ[R] B'} (hker : LinearMap.ker r.toLinearMap = I • ⊤) :
-    LinearMap.ker (r.centralizerMap (Set.Subset.refl (r '' Set.range ι))).toLinearMap = I • ⊤ := by
+    LinearMap.ker (r.centralizerMap R (Set.Subset.refl (r '' Set.range ι))).toLinearMap =
+      I • ⊤ := by
   ext c
   refine (LinearMap.mem_ker.trans ?_).trans (Submodule.mem_smul_top_iff I
     (Subalgebra.toSubmodule (Subalgebra.centralizer R (Set.range ι))) c).symm
@@ -238,7 +239,7 @@ theorem coe_centralizerQuotientEquiv_mk (he : IsSeparabilityIdempotent R A e) (�
     (hker : LinearMap.ker r.toLinearMap = I • ⊤) (c : Subalgebra.centralizer R (Set.range ι)) :
     (he.centralizerQuotientEquiv ι I hr hker (Submodule.Quotient.mk c) : B') = r c := by
   simp [centralizerQuotientEquiv, LinearMap.quotKerEquivOfSurjective_apply_mk
-    (r.centralizerMap (Set.Subset.refl (r '' Set.range ι))).toLinearMap
+    (r.centralizerMap R (Set.Subset.refl (r '' Set.range ι))).toLinearMap
     (he.centralizerMap_surjective ι hr)]
 
 end TauCeti.IsSeparabilityIdempotent

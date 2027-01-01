@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Centralizer
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.Algebra.Algebra.Subalgebra.Tower
+public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.Algebra.Central.TensorProduct
 import TauCeti.Algebra.Group.Center
+import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Algebra.TensorProduct.MapLinear
+import TauCeti.GroupTheory.GroupAction.ConjAct.Conjugators
 
 /-!
 # Centralizers of subsets of an algebra
@@ -29,9 +33,14 @@ import TauCeti.Algebra.TensorProduct.MapLinear
 * `Subalgebra.map_centralizer_le_centralizer_image`: an algebra homomorphism maps the centralizer
   of a set into the centralizer of its image.
 * `AlgHom.centralizerMap`: hence `f : A →ₐ[R] B` restricts to an algebra homomorphism from the
-  centralizer of `s` to the centralizer of any subset `t` of `f '' s`.
+  centralizer of `s` to the centralizer of any subset `t` of `f '' s`. The latter may be taken over
+  an `R`-algebra `S` over which `B` is an algebra.
 * `AlgHom.centralizer_image_of_adjoin_eq_top`: if `s` generates `A`, the centralizer of `f '' s`
   equals the centralizer of `Set.range f`.
+* `Subalgebra.unitsCentralizerSingletonEquiv`: the centralizer of a unit `u` in the group of units
+  is the group of units of the centralizer of `u` in the algebra.
+* `AlgEquiv.centralizerUnitsCongr`: an isomorphism between the centralizers of two units in their
+  algebras gives one between their centralizers in the groups of units.
 * `Subalgebra.center_tensorProduct_eq_range_of_free`: for a commutative algebra `A` that is free as
   a module, the center of `A ⊗ B` is the range of `id ⊗ (Z(B) ↪ B)`.
 * `Subalgebra.centralizer_range_tensorProductMap`: centralizers commute with extension of scalars to
@@ -140,6 +149,40 @@ theorem centralizer_range_tensorProductMap_of_eq {R A B : Type*} (S : Type*) [Co
   · conv_lhs => rw [hcomp, ← AlgHom.id_comp (AlgHom.id S S), Algebra.TensorProduct.map_comp]
     exact AlgHom.range_comp_le_range _ _
 
+section Units
+
+variable {A : Type*} [Semiring A] (R : Type*) [CommSemiring R] [Algebra R A] (u : Aˣ)
+
+variable {R u} in
+/-- A unit commutes with the unit `u` exactly when its value lies in the centralizer of `u` in the
+algebra. -/
+@[simp]
+theorem coe_mem_centralizer_singleton_iff {w : Aˣ} :
+    (w : A) ∈ centralizer R {(u : A)} ↔ w ∈ Subgroup.centralizer {u} :=
+  mem_centralizer_singleton_iff.trans TauCeti.mem_centralizer_singleton_iff_commute_val.symm
+
+/-- The centralizer of a unit `u` in the group of units of an algebra is the group of units of the
+centralizer of `u` in the algebra. -/
+noncomputable def unitsCentralizerSingletonEquiv :
+    Subgroup.centralizer {u} ≃* (centralizer R {(u : A)})ˣ :=
+  -- by definition `Submonoid.centralizer s` is the submonoid underlying `centralizer R s`
+  (TauCeti.centralizerEquivStabilizer u).trans (unitsCentralizerEquiv A u).symm
+
+@[simp]
+theorem coe_unitsCentralizerSingletonEquiv_apply (w : Subgroup.centralizer {u}) :
+    ((unitsCentralizerSingletonEquiv R u w : centralizer R {(u : A)}) : A) = (w : Aˣ) :=
+  -- as in the definition, `Submonoid.centralizer` and `centralizer R` have the same elements
+  (val_unitsCentralizerEquiv_symm_apply_coe A u _).trans <|
+    congrArg Units.val (TauCeti.ofConjAct_centralizerEquivStabilizer_apply u w)
+
+@[simp]
+theorem coe_unitsCentralizerSingletonEquiv_symm_apply (v : (centralizer R {(u : A)})ˣ) :
+    (((unitsCentralizerSingletonEquiv R u).symm v : Aˣ) : A) = (v : centralizer R {(u : A)}) := by
+  obtain ⟨w, rfl⟩ := (unitsCentralizerSingletonEquiv R u).surjective v
+  simp
+
+end Units
+
 /-- Every value of a multiplicative homomorphism from a commutative magma into an `R`-algebra lies
 in the subalgebra centralizer of its range. -/
 @[simp]
@@ -159,22 +202,61 @@ theorem map_centralizer_le_centralizer_image {R A B : Type*} [CommSemiring R] [S
 
 end Subalgebra
 
+namespace AlgEquiv
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+  {u : Aˣ} {v : Bˣ}
+  (e : Subalgebra.centralizer R {(u : A)} ≃ₐ[R] Subalgebra.centralizer R {(v : B)})
+
+/-- An isomorphism between the centralizers of two units in their algebras restricts to an
+isomorphism between the centralizers in the groups of units. -/
+noncomputable def centralizerUnitsCongr : Subgroup.centralizer {u} ≃* Subgroup.centralizer {v} :=
+  (Subalgebra.unitsCentralizerSingletonEquiv R u).trans <|
+    (Units.mapEquiv e.toMulEquiv).trans (Subalgebra.unitsCentralizerSingletonEquiv R v).symm
+
+@[simp]
+theorem coe_centralizerUnitsCongr (w : Subgroup.centralizer {u})
+    (hw : ((w : Aˣ) : A) ∈ Subalgebra.centralizer R {(u : A)}) :
+    ((e.centralizerUnitsCongr w : Bˣ) : B) = e ⟨(w : Aˣ), hw⟩ := by
+  have h : (Subalgebra.unitsCentralizerSingletonEquiv R u w :
+      Subalgebra.centralizer R {(u : A)}) = ⟨(w : Aˣ), hw⟩ :=
+    Subtype.ext (Subalgebra.coe_unitsCentralizerSingletonEquiv_apply R u w)
+  simp [centralizerUnitsCongr, h]
+
+@[simp]
+theorem centralizerUnitsCongr_symm :
+    e.centralizerUnitsCongr.symm = e.symm.centralizerUnitsCongr :=
+  (rfl)
+
+theorem coe_centralizerUnitsCongr_symm (w : Subgroup.centralizer {v})
+    (hw : ((w : Bˣ) : B) ∈ Subalgebra.centralizer R {(v : B)}) :
+    ((e.centralizerUnitsCongr.symm w : Aˣ) : A) = e.symm ⟨(w : Bˣ), hw⟩ := by
+  rw [centralizerUnitsCongr_symm, coe_centralizerUnitsCongr _ w hw]
+
+end AlgEquiv
+
 namespace AlgHom
 
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
 
-/-- The restriction of `f : A →ₐ[R] B` to an algebra homomorphism from the centralizer of `s` to
-the centralizer of `t`, for any subset `t` of the image `f '' s`. -/
-noncomputable def centralizerMap (f : A →ₐ[R] B) {s : Set A} {t : Set B} (h : t ⊆ f '' s) :
-    Subalgebra.centralizer R s →ₐ[R] Subalgebra.centralizer R t :=
-  (f.comp (Subalgebra.centralizer R s).val).codRestrict _ fun c ↦
-    Subalgebra.centralizer_le R _ _ h <| Subalgebra.map_centralizer_le_centralizer_image s f <|
-      Subalgebra.mem_map.2 ⟨c, c.property, rfl⟩
+/-- Let `f : A →ₐ[R] B` be a homomorphism into an algebra `B` over an `R`-algebra `S`. It restricts
+to an `R`-algebra homomorphism from the centralizer of `s`, an `R`-subalgebra of `A`, to the
+centralizer of `t`, an `S`-subalgebra of `B`, for any subset `t` of the image `f '' s`. -/
+noncomputable def centralizerMap (S : Type*) [CommSemiring S] [Algebra R S] [Algebra S B]
+    [IsScalarTower R S B] (f : A →ₐ[R] B) {s : Set A} {t : Set B} (h : t ⊆ f '' s) :
+    Subalgebra.centralizer R s →ₐ[R] Subalgebra.centralizer S t :=
+  -- by definition, `U.restrictScalars R` has the same underlying type as an `S`-subalgebra `U`
+  (f.comp (Subalgebra.centralizer R s).val).codRestrict
+    ((Subalgebra.centralizer S t).restrictScalars R) fun c ↦
+      (Subalgebra.mem_restrictScalars R).2 <| (Subalgebra.mem_centralizer_iff S).2 fun y hy ↦ by
+        obtain ⟨x, hx, rfl⟩ := h hy
+        simp [← map_mul, (Subalgebra.mem_centralizer_iff R).1 c.property x hx]
 
 @[simp]
-theorem centralizerMap_apply_coe (f : A →ₐ[R] B) {s : Set A} {t : Set B} (h : t ⊆ f '' s)
-    (c : Subalgebra.centralizer R s) : (f.centralizerMap h c : B) = f c := by
-  simp [centralizerMap]
+theorem centralizerMap_apply_coe (S : Type*) [CommSemiring S] [Algebra R S] [Algebra S B]
+    [IsScalarTower R S B] (f : A →ₐ[R] B) {s : Set A} {t : Set B} (h : t ⊆ f '' s)
+    (c : Subalgebra.centralizer R s) : (f.centralizerMap S h c : B) = f c :=
+  (rfl)
 
 /-- If `s` generates `A`, the centralizer of `f '' s` equals the centralizer of the range of
 `f`. -/
