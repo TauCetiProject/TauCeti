@@ -194,8 +194,11 @@ theorem exists_extendScalars_iso_of_free (P : FrobeniusModuleCat τ)
     ((MatrixDifferenceSystem.realization σ).obj_mem_essImage _)
   have e₁ : (extendScalars f h).obj M ≅
       (MatrixDifferenceSystem.realization τ).obj ⟨k, GeneralLinearGroup.map f B⟩ :=
-    extendScalarsOfSystemMatrixIso f h (P := .of S (Fin k → S)) (Pi.basisFun S (Fin k)) B
-      (Q := .of S' (Fin k → S')) (Pi.basisFun S' (Fin k))
+    let d := Pi.basisFun S (Fin k)
+    let d' := Pi.basisFun S' (Fin k)
+    extendScalarsIsoOfSystemMatrixEq (M := M) d f h d' <|
+      (congrArg (GeneralLinearGroup.map f) (systemMatrix_ofSystemMatrix σ (P := .of S _) d B)).trans
+        (systemMatrix_ofSystemMatrix τ (P := .of S' _) d' (GeneralLinearGroup.map f B)).symm
   have e₂ := (MatrixDifferenceSystem.realization τ).mapIso e.symm
   exact ⟨M, hfree, hfin, ⟨e₁ ≪≫ e₂ ≪≫ eP⟩⟩
 
