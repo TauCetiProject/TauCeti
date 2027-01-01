@@ -178,7 +178,8 @@ private theorem measureReal_exists_mul_sqrt_two_mul_log_log_le_sum_le (h_indep :
     rintro ω ⟨n, hjn, hnu, hn⟩
     refine ⟨n, hnN n hnu, le_trans (mul_le_mul_of_nonneg_left ?_ hc)
       (by rwa [partialSum_apply])⟩
-    simpa using TauCeti.sqrt_two_mul_log_log_le_mul_of_le zero_le_one le_rfl hx1
+    simpa [TauCeti.iteratedLogScale_def] using
+      TauCeti.iteratedLogScale_le_mul_of_le zero_le_one le_rfl hx1
       (by rwa [one_pow, one_mul])
   refine (measureReal_mono hsub).trans ((measureReal_exists_partialSum_ge_le h_indep
     (fun k _ ↦ hX k) (fun k _ ↦ hmean k) (hv N) hη hc hD hx1 hxN

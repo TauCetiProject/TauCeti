@@ -404,11 +404,11 @@ private theorem ae_frequently_le_sum_div_iteratedLogScale (h_indep : iIndepFun X
           ((TauCeti.tendsto_iteratedLogScale_atTop.comp hT).eventually_gt_atTop 0)))))).mono
     fun j hj ↦ ?_)
   obtain ⟨hAj, hUj, h1, hT0, hr, ha⟩ := hj
-  simp only [Function.comp_apply, TauCeti.iteratedLogScale_def] at hAj hUj ha ⊢
+  simp only [Function.comp_apply] at hAj hUj ha ⊢
   rw [div_lt_iff₀ hT0] at hr
   -- `iteratedLogScale (B (n j)) ≤ (3 / 2) * q * iteratedLogScale T` with
   -- `T = B (n (j + 1))`, so `S T > (1 - 2 * q - 3 * q) * iteratedLogScale T`.
-  have ham := TauCeti.sqrt_two_mul_log_log_le_mul_of_le (by positivity) (by linarith) h1 hr.le
+  have ham := TauCeti.iteratedLogScale_le_mul_of_le (by positivity) (by linarith) h1 hr.le
   rw [le_div_iff₀ ha]
   nlinarith
 

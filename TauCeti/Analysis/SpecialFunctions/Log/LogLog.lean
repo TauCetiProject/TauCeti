@@ -31,8 +31,8 @@ This file records elementary facts about the iterated logarithm `log ∘ log` an
   and is positive (`TauCeti.iteratedLogScale_pos_iff`), its monotonicity on `[exp (-1), ∞)` and
   strict monotonicity on `[exp 1, ∞)`, and its limit `TauCeti.tendsto_iteratedLogScale_atTop`;
 * `TauCeti.monotone_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` is monotone on `ℕ`;
-* `TauCeti.sqrt_two_mul_log_log_le_mul_of_le`: `1 ≤ x ≤ p ^ 2 * y` with `0 ≤ p ≤ 1` gives
-  `√(2 * x * log (log x)) ≤ p * √(2 * y * log (log y))`;
+* `TauCeti.iteratedLogScale_le_mul_of_le`: `1 ≤ x ≤ p ^ 2 * y` with `0 ≤ p ≤ 1` gives
+  `iteratedLogScale x ≤ p * iteratedLogScale y`;
 * `TauCeti.tendsto_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` tends to infinity;
 * `TauCeti.tendsto_sqrt_two_mul_log_log_div_sqrt_two_mul_log_log_of_tendsto_div`: if `f / g` tends
   to a constant `c > 0` and `g → ∞`, then the ratio of the scales `√(2 * f * log (log f))` and
@@ -220,11 +220,13 @@ theorem monotone_sqrt_mul_log_log : Monotone fun k : ℕ ↦ √(k * log (log k)
   exact log_le_log hlm (log_le_log (lt_of_le_of_ne (Nat.cast_nonneg m) (Ne.symm hm)) hmn')
 
 /-- If `1 ≤ x ≤ p ^ 2 * y` with `0 ≤ p ≤ 1`, then
-`√(2 * x * log (log x)) ≤ p * √(2 * y * log (log y))`: shrinking the argument by a factor `p ^ 2`
-shrinks the scale of the law of the iterated logarithm by at least the factor `p`. -/
-theorem sqrt_two_mul_log_log_le_mul_of_le {p x y : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hx : 1 ≤ x)
+`iteratedLogScale x ≤ p * iteratedLogScale y`: shrinking the argument by a factor `p ^ 2`
+shrinks the normalising function of the law of the iterated logarithm by at least the factor
+`p`. -/
+theorem iteratedLogScale_le_mul_of_le {p x y : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hx : 1 ≤ x)
     (hxy : x ≤ p ^ 2 * y) :
-    √(2 * x * log (log x)) ≤ p * √(2 * y * log (log y)) := by
+    iteratedLogScale x ≤ p * iteratedLogScale y := by
+  rw [iteratedLogScale_def, iteratedLogScale_def]
   have hx0 : 0 < x := one_pos.trans_le hx
   rcases le_or_gt (log (log x)) 0 with hL | hL
   · rw [sqrt_eq_zero'.2 (mul_nonpos_of_nonneg_of_nonpos (by positivity) hL)]

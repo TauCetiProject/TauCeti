@@ -241,8 +241,8 @@ private theorem frequently_mul_le_div_of_frequently_lt_sub {σ q : ℝ} {S T : �
   have hm1 : (1 : ℝ) ≤ m := Nat.one_le_cast.2 (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hLm)
   rw [div_lt_iff₀ hN0] at hmN
   -- `a m ≤ (3 / 2) * q * a N ≤ a N / 2`.
-  have ham := TauCeti.sqrt_two_mul_log_log_le_mul_of_le (by positivity) (by linarith) hm1
-    hmN.le
+  have ham := TauCeti.iteratedLogScale_le_mul_of_le (by positivity) (by linarith) hm1 hmN.le
+  rw [TauCeti.iteratedLogScale_def, TauCeti.iteratedLogScale_def] at ham
   have haN : 0 < √(2 * N * log (log N)) := by positivity
   have h1 : 2 * σ * √(2 * m * log (log m)) ≤ 3 * (σ * q) * √(2 * N * log (log N)) := by
     nlinarith [mul_le_mul_of_nonneg_left ham (by positivity : (0 : ℝ) ≤ 2 * σ)]

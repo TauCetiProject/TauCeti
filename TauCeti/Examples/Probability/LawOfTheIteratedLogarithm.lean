@@ -23,7 +23,8 @@ import TauCeti.Probability.LawOfTheIteratedLogarithm.LowerHalf
 
 The normalising function `TauCeti.iteratedLogScale v = √(2 * v * log (log v))` of the law of the
 iterated logarithm is positive at `3` and at `exp (exp 1)`, vanishes at `2` and at `exp 1`, and
-takes positive junk values at `1 / 100` and at `-2`, where `log (log v) > 0` although `v < 1`.
+takes positive junk values at `1 / 100`, where `log (log v) > 0` although `v < 1`, and at `-2`,
+where `v < 0` and `log (log v) = log (log 2) < 0`.
 
 Let `S n = ∑ k < n, X k` be the partial sums of independent, identically distributed real random
 variables, and let `a n = √(2 n log log n)`.
