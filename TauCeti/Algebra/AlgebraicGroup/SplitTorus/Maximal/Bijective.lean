@@ -75,6 +75,12 @@ theorem isoOfDefiningIdealEqBot_inv_comp_coordinateMap (T : SplitMaximalTorus R 
     (h : T.definingIdeal = ⊥) : (T.isoOfDefiningIdealEqBot h).inv ≫ T.coordinateMap = 𝟙 _ := by
   rw [← T.isoOfDefiningIdealEqBot_hom h, Iso.inv_hom_id]
 
+/-- The coordinate map of the torus is a right inverse of the inverse isomorphism. -/
+@[reassoc (attr := simp)]
+theorem coordinateMap_comp_isoOfDefiningIdealEqBot_inv (T : SplitMaximalTorus R H r)
+    (h : T.definingIdeal = ⊥) : T.coordinateMap ≫ (T.isoOfDefiningIdealEqBot h).inv = 𝟙 _ := by
+  rw [← T.isoOfDefiningIdealEqBot_hom h, Iso.hom_inv_id]
+
 /-- A group which is equal to a chosen split maximal torus is commutative. -/
 theorem isCocomm_of_definingIdeal_eq_bot (T : SplitMaximalTorus R H r)
     (h : T.definingIdeal = ⊥) : Coalgebra.IsCocomm R H :=

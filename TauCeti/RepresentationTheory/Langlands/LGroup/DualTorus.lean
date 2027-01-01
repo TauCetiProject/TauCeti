@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Empty
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.DualTorus
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Empty
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Torus
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Diagonalizable
 
@@ -29,17 +28,10 @@ the pinned group and its root model, nor on the choice of the lift.
 
 * `TauCeti.Langlands.LGroup.mulEquivOfIsEmpty`: the L-group of a pinned action for a root datum
   without roots, as a semidirect product with the homomorphisms from the weights to the units.
-* `TauCeti.AbsoluteRootData.dualGroupIso`: the dual group of a group without roots is the
-  diagonalizable group of the cocharacters of the torus.
-* `TauCeti.AbsoluteRootData.lGroupMulEquiv`: the L-group of a group without roots is the L-group of
-  its torus.
+* `TauCeti.AbsoluteRootData.lGroupMulEquivOfIsEmpty`: the L-group of a group without roots is the
+  L-group of its torus.
 * `TauCeti.AbsoluteRootData.lGroupMulEquivOfTorus`: the L-group of a torus, as a reductive group, is
   its L-group as a torus.
-
-## Main results
-
-* `TauCeti.AbsoluteRootData.coordinate_hom_comp_dualGroupIso_hom`: the action on the dual group is
-  the action on the cocharacters.
 
 ## References
 
@@ -103,93 +95,14 @@ variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
   {W : Type*} [Group W] {f : W →* Field.absoluteGaloisGroup k}
   {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R}
   [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {p : Pinning R H r}
-  (N : p.torus.RootModel p.borel D.base.flip)
-
-/-- The characters of the maximal torus of the dual group of `G` are the cocharacters of the maximal
-torus of `G`. -/
-def dualCharacterMulEquiv : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) ≃*
-    Multiplicative (MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
-      (toMultiplicativeTypeCommHopfAlgCat D.torusObj)) :=
-  AddEquiv.toMultiplicative (N.characterEquiv.symm.trans D.cocharacterEquiv).toAddEquiv
-
-@[simp]
-theorem dualCharacterMulEquiv_ofAdd_characterEquiv (y : Y) :
-    D.dualCharacterMulEquiv N (.ofAdd (N.characterEquiv y)) = .ofAdd (D.cocharacterEquiv y) := by
-  simp [dualCharacterMulEquiv]
-
-section IsEmpty
-
-variable [IsEmpty ι]
-
-/-- **The dual group of a reductive group without roots** is the diagonalizable group whose
-characters are the cocharacters of the maximal torus. -/
-def dualGroupIso : H ≅ _root_.CommHopfAlgCat.of R (MonoidAlgebra R
-    (Multiplicative (MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
-      (toMultiplicativeTypeCommHopfAlgCat D.torusObj)))) :=
-  p.torus.isoOfDefiningIdealEqBot (N.definingIdeal_eq_bot p.reductive) ≪≫
-    _root_.CommHopfAlgCat.isoMk (MonoidAlgebra.domCongrBialgEquiv R R (D.dualCharacterMulEquiv N))
-
-/-- The isomorphism of the dual group with a diagonalizable group restricts functions to the maximal
-torus and then identifies the characters with cocharacters. -/
-theorem dualGroupIso_hom_hom_apply (h : H) :
-    (D.dualGroupIso N).hom.hom h =
-      MonoidAlgebra.domCongrBialgEquiv R R (D.dualCharacterMulEquiv N)
-        (p.torus.coordinateMap.hom h) := by
-  simp only [dualGroupIso, Iso.trans_hom, SplitMaximalTorus.isoOfDefiningIdealEqBot_hom,
-    CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-  -- The morphism underlying `CommHopfAlgCat.isoMk` is the given equivalence, by definition.
-  rfl
-
-variable {N} (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f))
-
-/-- The identification of characters with cocharacters is equivariant: a Galois element acts on the
-characters of the dual group as on the cocharacters of the torus. -/
-theorem dualCharacterMulEquiv_characterAut (σ : Field.absoluteGaloisGroup k)
-    (x : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :
-    D.dualCharacterMulEquiv N (N.characterAut
-        (D.base.dualGaloisAction D.basedGaloisAction σ : D.rootDatum.flip.Aut) x) =
-      (MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresentation
-        (toMultiplicativeTypeCommHopfAlgCat D.torusObj)).toMulAut σ
-          (D.dualCharacterMulEquiv N x) := by
-  -- Without roots every automorphism preserves the base.
-  have h τ : D.torusGaloisAction τ ∈ D.base.basedAut :=
-    RootPairing.Base.mem_basedAut_iff_forall_mem_support.mpr isEmptyElim
-  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-  have hy := D.cocharacterEquiv_dualGaloisAction_torusGaloisAction_smul σ
-    (N.characterEquiv.symm x)
-  rw [← D.galoisAction_eq_torusGaloisAction h] at hy
-  simpa [dualCharacterMulEquiv] using congrArg Multiplicative.ofAdd hy
-
-/-- **The action on the dual group of a reductive group without roots is the Galois action on the
-cocharacters of its torus.** -/
-theorem coordinate_hom_comp_dualGroupIso_hom (w : W) :
-    (L.coordinate w).asIso.hom ≫ (D.dualGroupIso N).hom =
-      (D.dualGroupIso N).hom ≫ (D.torusObj.dualAction R (f w)).asIso.hom := by
-  refine CommHopfAlgCat.hom_ext (BialgHom.ext fun h ↦ ?_)
-  have hL := DFunLike.congr_fun (L.coordinateMap_comp_coordinate w) h
-  rw [BialgHom.comp_apply, BialgHom.comp_apply] at hL
-  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_comp, BialgHom.comp_apply, BialgHom.comp_apply,
-    dualGroupIso_hom_hom_apply, dualGroupIso_hom_hom_apply, hL]
-  generalize p.torus.coordinateMap.hom h = x
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | single x c =>
-    refine (congrArg _ (MonoidAlgebra.mapDomain_single ..)).trans ?_
-    refine (MonoidAlgebra.domCongrBialgEquiv_single ..).trans ?_
-    refine .trans ?_ (congrArg _ (MonoidAlgebra.domCongrBialgEquiv_single ..)).symm
-    refine .trans ?_ (MonoidHom.diagonalizableAction_single ..).symm
-    exact congrArg (MonoidAlgebra.single · c) (D.dualCharacterMulEquiv_characterAut (f w) x)
+  {N : p.torus.RootModel p.borel D.base.flip}
+  (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f))
 
 /-- **The L-group of a reductive group without roots is the L-group of its torus.** -/
-abbrev lGroupMulEquiv (A : Type*) [CommRing A] [Algebra R A] :
+abbrev lGroupMulEquivOfIsEmpty [IsEmpty ι] (A : Type*) [CommRing A] [Algebra R A] :
     Langlands.LGroup L.coordinate A ≃* Langlands.LGroup ((D.torusObj.dualAction R).comp f) A :=
-  Langlands.LGroup.congr (D.dualGroupIso N) (.refl W)
-    (D.coordinate_hom_comp_dualGroupIso_hom L) A
-
-end IsEmpty
-
-variable {N} (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f))
+  Langlands.LGroup.congr (D.dualGroupIsoOfIsEmpty N) (.refl W)
+    (D.coordinate_hom_comp_dualGroupIsoOfIsEmpty_hom L) A
 
 /-- **The L-group of a torus, as a reductive group, is its L-group as a torus**, for every choice of
 the root datum `D`, of the pinned dual group with its root model `N`, and of the lift `L`. -/
@@ -197,7 +110,7 @@ abbrev lGroupMulEquivOfTorus (hG : torusCommHopfAlgProperty k G) (A : Type*) [Co
     [Algebra R A] : Langlands.LGroup L.coordinate A ≃*
       Langlands.LGroup ((dualAction (⟨G, hG⟩ : TorusCommHopfAlgCat k) R).comp f) A :=
   have := D.isEmpty_iff_torus.mpr hG
-  (D.lGroupMulEquiv L A).trans <| Langlands.LGroup.congr
+  (D.lGroupMulEquivOfIsEmpty L A).trans <| Langlands.LGroup.congr
     (TorusCommHopfAlgCat.dualGroupIso R (D.torusObjIso hG)) (.refl W)
     (fun w ↦ dualAction_hom_comp_dualGroupIso_hom R (D.torusObjIso hG) (f w)) A
 

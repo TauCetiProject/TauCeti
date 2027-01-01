@@ -134,7 +134,7 @@ noncomputable def torusObjIso {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 
 /-- The isomorphism of a torus with the maximal torus of its root datum is the quotient map of
 coordinate rings. -/
-@[simp]
+-- Not `@[simp]`: it would keep `simp` from cancelling the isomorphism with its inverse.
 theorem torusObjIso_hom_hom_hom {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
     (D : AbsoluteRootData H ι X Y) (hH : torusCommHopfAlgProperty k H) :
     (D.torusObjIso hH).hom.hom.hom = CommHopfAlgCat.mkQuotient H.obj D.torus := (rfl)

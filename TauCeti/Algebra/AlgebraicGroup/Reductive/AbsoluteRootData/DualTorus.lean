@@ -116,8 +116,6 @@ theorem dualTorusAction_hom_comp_mapDomain_cocharacterEquiv {Y : Type u} [AddCom
         R D.cocharacterEquiv.toLinearMap.toAddMonoidHom.toMultiplicative) ≫
         (D.torusObj.dualAction R σ).asIso.hom := by
   refine MonoidHom.diagonalizableAction_hom_comp_mapDomain R fun y ↦ ?_
-  have hy := D.cocharacterEquiv_dualGaloisAction_torusGaloisAction_smul σ y.toAdd
-  rw [← D.galoisAction_eq_torusGaloisAction h] at hy
-  simpa using hy
+  simpa using D.cocharacterEquiv_dualGaloisAction_galoisAction_smul (h σ) y.toAdd
 
 end TauCeti.AbsoluteRootData

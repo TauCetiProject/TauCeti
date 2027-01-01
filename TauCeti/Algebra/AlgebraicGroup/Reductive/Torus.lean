@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
+import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.Algebra.AlgebraicGroup.Borel.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
@@ -154,12 +155,6 @@ theorem definingIdeal_eq_bot_of_nontrivialAdjointWeights_eq_empty (T : SplitMaxi
         Set.eq_empty_of_subset (Derivation.nontrivialAdjointWeights_baseChange_subset _ _
           (T.baseChange_coordinateMap_hom_one_tmul K)) h
   have : Algebra.Smooth R H := hH.smooth
-  have hsmooth := SplitTorus.algebraSmooth_coordinateRing R (ULift.{u} (Fin r))
-  have : Algebra.FinitePresentation R (DiagonalizableGroup.coordinateRing R
-      (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj := hsmooth.finitePresentation
-  have : Module.Flat R (DiagonalizableGroup.coordinateRing R
-      (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj :=
-    inferInstanceAs (Module.Flat R (MonoidAlgebra R _))
   have : Module.Flat R (H ⧸ T.definingIdeal.toIdeal) := by
     rw [definingIdeal_eq_kerOfSurjective]
     exact .of_linearEquiv (CommHopfAlgCat.ofIso (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso

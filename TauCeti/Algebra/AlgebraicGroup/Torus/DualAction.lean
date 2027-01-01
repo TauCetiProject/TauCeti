@@ -172,10 +172,16 @@ noncomputable def dualGroupIso {S : TorusCommHopfAlgCat k} (i : S ≅ T) :
     simp [← LinearMap.comp_apply, ← cocharacterMap_comp, h]
 
 /-- The isomorphism of dual groups is induced by the map on cocharacters. -/
-@[simp]
+-- Not `@[simp]`, and neither is the formula for the inverse: they would keep `simp` from cancelling
+-- the isomorphism with its inverse.
 theorem dualGroupIso_hom {S : TorusCommHopfAlgCat k} (i : S ≅ T) :
     (dualGroupIso R i).hom = _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R
       (cocharacterMap (toMultiplicativeTypeMap i.hom)).toAddMonoidHom.toMultiplicative) := (rfl)
+
+/-- The inverse of the isomorphism of dual groups is induced by the inverse map on cocharacters. -/
+theorem dualGroupIso_inv {S : TorusCommHopfAlgCat k} (i : S ≅ T) :
+    (dualGroupIso R i).inv = _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R
+      (cocharacterMap (toMultiplicativeTypeMap i.inv)).toAddMonoidHom.toMultiplicative) := (rfl)
 
 /-- The inverse of the isomorphism of dual groups is that of the inverse. -/
 @[simp]
