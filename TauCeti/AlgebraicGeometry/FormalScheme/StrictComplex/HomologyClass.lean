@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.Coherent
-public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.GrothendieckGroup
+public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.Pullback
+public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.Pullback
 public import TauCeti.CategoryTheory.GrothendieckGroup.Derived.HomologyClass
 public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso.Homology
 
@@ -32,13 +32,18 @@ It is the general homology class map `TauCeti.QuasiIsoK0.homologyClass`: quasi-i
 homology, and a degreewise short exact sequence of strict complexes has a long exact homology
 sequence in `Coh_Y(X)`. The relation is needed in `Coh_Y(X)` itself and not only in `K₀(Coh(X))`,
 since `K₀(Coh_Y(X))` need not inject into `K₀(Coh(X))`: on `Spf ℤ_p` with `Y = V(p)`, the class of
-`𝔽_p` generates `K₀(Coh_Y(X)) ≅ ℤ`, but is zero in `K₀(Coh(X))`. For noetherian `X`, dévissage
-identifies `K₀(Coh_Y(X))` with the Grothendieck group `K′₀(Y)` of coherent modules on `Y`; this file
-does not use that identification.
+`𝔽_p` generates `K₀(Coh_Y(X)) ≅ ℤ`, but is zero in `K₀(Coh(X))`. For noetherian `Y`, dévissage
+(`TauCeti.FormalScheme.cohK0EquivCohSupported`) identifies `K₀(Coh_Y(X))` with the Grothendieck
+group `K′₀(Y)` of coherent modules on `Y`.
 
 The map is compatible with enlargement of supports: for `Y ⊆ Y'`, enlarging the support of a strict
 complex and then taking its homology class is the same as taking the homology class and then
-regarding `Coh_Y(X)` as a subcategory of `Coh_{Y'}(X)` (`homologyClass_strictK0Enlarge`).
+regarding `Coh_Y(X)` as a subcategory of `Coh_{Y'}(X)` (`homologyClass_strictK0Enlarge`). It is also
+compatible with inverse image along a flat morphism between formal schemes with coherent structure
+sheaves, in particular with restriction to an open formal subscheme
+(`homologyClass_strictK0Pullback`). Flatness cannot be dropped: inverse image along
+`Spec 𝔽_p → Spf ℤ_p` sends the strict complex `p : 𝒪 ⟶ 𝒪`, which has homology class `[𝔽_p]`, to
+`0 : 𝒪 ⟶ 𝒪`, which has homology class `0`, although the inverse image of `𝔽_p` is not zero.
 
 Complexes are graded cohomologically, so that the homology class of a chain complex `E` is
 `∑ i, (-1)ⁱ [Hᵢ(E)]` with `Hᵢ(E) = H⁻ⁱ(E)`, the sign convention of Gillet and Soulé.
@@ -55,6 +60,9 @@ Complexes are graded cohomologically, so that the homology class of a chain comp
   of its homology modules, over any finite set of degrees outside which the homology vanishes.
 * `homologyClass_of_quasiIso_single`: a resolution of a module `F` has homology class `[F]`.
 * `homologyClass_strictK0Enlarge`: compatibility with enlargement of supports.
+* `homologyClass_strictK0Pullback`: compatibility with flat inverse image, and
+  `cohK0EquivCohSupported_symm_homologyClass_strictK0Pullback`, the same statement for the classes
+  in `K′₀(Y)`.
 * `homologyClass_of_eq_homologyClass_Q_obj`: the homology class of a strict complex is the homology
   class `DerivedCategory.homologyClass` of the object it defines in the derived category.
 * `homologyClass_of_single`, `homologyClass_of_double`: the homology classes of complexes with
@@ -73,7 +81,7 @@ public section
 
 open CategoryTheory Limits HomologicalComplex
 
-universe w w' w'' u
+universe w w' w'' w₁ w₂ w₃ w₄ u
 
 namespace TauCeti.FormalScheme.IdealSheafData
 
@@ -204,6 +212,55 @@ theorem homologyClass_strictK0Enlarge (h : 𝒦 ≤ 𝒥) (x : StrictK0 𝒥) :
     QuasiIsoK0.homologyClass_ofLE]
 
 end HomologyClass
+
+/-! ### Flat inverse images -/
+
+section Pullback
+
+variable {X' : FormalScheme.{u}} [X'.sheaf.IsCoherentRing] {ℒ : X'.IdealSheafData}
+  [EssentiallySmall.{w} 𝒥.strictComplexes.FullSubcategory]
+  [EssentiallySmall.{w₁} ℒ.strictComplexes.FullSubcategory]
+  [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory]
+  [EssentiallySmall.{w₂} ℒ.cohSupported.FullSubcategory]
+
+/-- **The homology class map commutes with flat inverse image.** Let `f : X' ⟶ X` be a flat
+morphism, for instance the inclusion of an open formal subscheme, where `X` and `X'` have coherent
+structure sheaves, and let `Y = V(𝒥)` and `Y' = V(ℒ)` be closed formal subschemes of `X` and `X'`
+with `f⁻¹ Y ⊆ Y'`. Then the homology class of `f^* x` in `K₀(Coh_{Y'}(X'))` is the inverse image of
+the homology class of `x` in `K₀(Coh_Y(X))`. -/
+theorem homologyClass_strictK0Pullback (f : X' ⟶ X) [Flat f] (h : ℒ ≤ 𝒥.extension f)
+    (x : StrictK0 𝒥) :
+    homologyClass ℒ (strictK0Pullback f h x) =
+      (cohSupportedK0Pullback f h
+        (homologyClass 𝒥 x : AbelianK0.{w'} 𝒥.cohSupported.FullSubcategory) :
+          AbelianK0.{w₂} ℒ.cohSupported.FullSubcategory) := by
+  rw [homologyClass_def, homologyClass_def, strictK0Pullback_def, cohSupportedK0Pullback_def]
+  exact QuasiIsoK0.homologyClass_map _ _ (Modules.pullback f) _ _ _ _
+    (eqToIso (cohSupportedPullback_comp_ι f h)) x
+
+/-- **The homology class map `K₀^W(X) →+ K′₀(W)` commutes with flat inverse image.** Let
+`i : W ⟶ X` be a noetherian closed formal subscheme, `f : X' ⟶ X` a flat morphism and `i' : W' ⟶ X'`
+the inverse image of `W`, also noetherian, where `X` and `X'` have coherent structure sheaves. Then
+the projection `g : W' ⟶ W` is flat (`TauCeti.FormalScheme.Flat.of_ker_le_extension`). If the
+homology classes of `x` and of `f^* x` are regarded as classes in `K′₀(W)` and `K′₀(W')` by
+dévissage, then that of `f^* x` is the inverse image along `g` of that of `x`. -/
+theorem cohK0EquivCohSupported_symm_homologyClass_strictK0Pullback {W W' : FormalScheme.{u}}
+    [W.IsLocallyNoetherian] [CompactSpace W] [W'.IsLocallyNoetherian] [CompactSpace W']
+    [EssentiallySmall.{w₃} W.Coh] [EssentiallySmall.{w₄} W'.Coh] (i : W ⟶ X) (i' : W' ⟶ X')
+    [IsClosedImmersion i] [IsClosedImmersion i'] (f : X' ⟶ X) (g : W' ⟶ W) [Flat f]
+    (hg : i' ≫ f = g ≫ i) (hW' : ker i' ≤ (ker i).extension f)
+    (hi : (ker i).formallySupported = 𝒥.formallySupported)
+    (hi' : (ker i').formallySupported = ℒ.formallySupported) (h : ℒ ≤ 𝒥.extension f)
+    (x : StrictK0 𝒥) :
+    haveI := Flat.of_ker_le_extension hg hW'
+    (cohK0EquivCohSupported i' hi').symm
+        (homologyClass.{w₁, w₂} ℒ (strictK0Pullback f h x)) =
+      (cohK0Pullback g ((cohK0EquivCohSupported i hi).symm
+        (homologyClass.{w, w'} 𝒥 x) : CohK0 W) : CohK0 W') := by
+  rw [homologyClass_strictK0Pullback.{w, w'},
+    cohK0EquivCohSupported_symm_cohSupportedK0Pullback i i' f g hg hW' hi hi']
+
+end Pullback
 
 /-! ### Comparison with the derived category -/
 

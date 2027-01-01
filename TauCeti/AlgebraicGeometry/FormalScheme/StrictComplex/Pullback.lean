@@ -139,6 +139,12 @@ noncomputable def strictK0Pullback (f : X ⟶ Y) (h : 𝒦 ≤ 𝒥.extension f)
     StrictK0 𝒥 →+ StrictK0 𝒦 :=
   QuasiIsoK0.map (preservesRelations_pullback f h)
 
+/-- Inverse image on `K₀` with supports is the homomorphism induced by the termwise inverse image of
+strict complexes. -/
+theorem strictK0Pullback_def (f : X ⟶ Y) (h : 𝒦 ≤ 𝒥.extension f) :
+    strictK0Pullback f h = QuasiIsoK0.map (preservesRelations_pullback f h) :=
+  (rfl)
+
 /-- The inverse image of the class of `E` is the class of the termwise inverse image of `E`. -/
 @[simp]
 theorem strictK0Pullback_of (f : X ⟶ Y) (h : 𝒦 ≤ 𝒥.extension f)
