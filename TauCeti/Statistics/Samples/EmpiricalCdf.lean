@@ -85,7 +85,10 @@ of an i.i.d. sample of size `n` is a function of `x : Fin n → ℝ`, and the se
 * `MeasureTheory.Measure.integral_empiricalCdf_pi` and
   `MeasureTheory.Measure.variance_empiricalCdf_sub_pi` — for independent observations from one
   probability measure, the mean of the empirical distribution function (nonempty samples) and the
-  variance of its increments.
+  variance of its increments;
+* `TauCeti.abs_empiricalCdf_update_sub_empiricalCdf_le` — changing one observation changes the
+  empirical distribution function at any point by at most the reciprocal of the number of
+  observations.
 
 ## References
 
@@ -533,41 +536,27 @@ the reciprocal of the number of observations. -/
 theorem abs_empiricalCdf_update_sub_empiricalCdf_le {κ : Type*} [Fintype κ] [DecidableEq κ]
     (x : κ → ℝ) (i : κ) (b t : ℝ) :
     |empiricalCdf (Function.update x i b) t - empiricalCdf x t| ≤ 1 / Fintype.card κ := by
-  classical
-  let A : Finset κ := Finset.univ.filter fun j ↦ x j ≤ t
-  let B : Finset κ := Finset.univ.filter fun j ↦ Function.update x i b j ≤ t
-  have herase : B.erase i = A.erase i := by
-    ext j
-    simp only [A, B, Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨hj, h⟩
-      exact ⟨hj, by simpa only [Function.update_of_ne hj] using h⟩
-    · rintro ⟨hj, h⟩
-      exact ⟨hj, by simpa only [Function.update_of_ne hj] using h⟩
-  have hsplit : ∀ C : Finset κ, C.card ≤ (C.erase i).card + 1 := by
-    intro C
-    by_cases h : i ∈ C
-    · exact (Finset.card_erase_add_one h).symm.le
-    · rw [Finset.erase_eq_of_notMem h]
-      omega
-  have hA : A.card ≤ B.card + 1 := by
-    have h1 := hsplit A
-    have h2 : (B.erase i).card ≤ B.card := Finset.card_erase_le
-    rw [herase] at h2
-    omega
-  have hB : B.card ≤ A.card + 1 := by
-    have h1 := hsplit B
-    have h2 : (A.erase i).card ≤ A.card := Finset.card_erase_le
-    rw [herase] at h1
-    omega
-  have hA' : (A.card : ℝ) ≤ B.card + 1 := by exact_mod_cast hA
-  have hB' : (B.card : ℝ) ≤ A.card + 1 := by exact_mod_cast hB
-  have hcard : (0 : ℝ) ≤ Fintype.card κ := by positivity
-  rw [empiricalCdf_eq_card_filter_div, empiricalCdf_eq_card_filter_div]
-  rw [← sub_div, abs_div, abs_of_nonneg hcard]
-  apply div_le_div_of_nonneg_right _ hcard
-  rw [abs_le]
-  constructor <;> linarith
+  let g : ℝ → ℝ := (Iic t).indicator 1
+  have hg (w : ℝ) : g w ∈ Set.Icc (0 : ℝ) 1 := by
+    simp only [g, Set.indicator_apply, Pi.one_apply]
+    split_ifs <;> norm_num
+  have hdiff : empiricalCdf (Function.update x i b) t - empiricalCdf x t =
+      (g b - g (x i)) / Fintype.card κ := by
+    rw [empiricalCdf_eq_finiteMean, empiricalCdf_eq_finiteMean,
+      finiteMean_eq_inv_smul_sum, finiteMean_eq_inv_smul_sum, smul_eq_mul, smul_eq_mul,
+      ← mul_sub, inv_mul_eq_div]
+    congr 1
+    have hu : (fun j ↦ g (Function.update x i b j)) = Function.update (g ∘ x) i (g b) :=
+      Function.comp_update g x i b
+    -- The sums are those of the local abbreviation g, applied to the two samples.
+    change (∑ j, g (Function.update x i b j)) - ∑ j, (g ∘ x) j = _
+    rw [hu, Finset.sum_update_of_mem (Finset.mem_univ i),
+      Finset.sum_eq_add_sum_sdiff_singleton_of_mem (f := g ∘ x) (Finset.mem_univ i)]
+    exact add_sub_add_right_eq_sub _ _ _
+  rw [hdiff, abs_div, Nat.abs_cast]
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  simpa only [sub_zero] using
+    abs_sub_le_of_le_of_le (hg b).1 (hg b).2 (hg (x i)).1 (hg (x i)).2
 
 end TauCeti
 

@@ -41,6 +41,10 @@ In the namespace `MeasureTheory.Measure`:
   and the empty-sample value.
 * `measurable_ksStatistic` and `measurable_ksStatistic_comp` give measurability in the sample
   and for measurable observations.
+* `abs_ksStatistic_update_sub_ksStatistic_le`: changing one observation changes the statistic by
+  at most `1 / card κ`.
+* `integrable_ksStatistic`: the statistic is integrable with respect to every finite measure on
+  samples.
 
 This development adapts `TauCeti.ksTwoSample` and its supporting lemmas in
 `TauCeti/Statistics/Nonparametric/GoodnessOfFit.lean`.
