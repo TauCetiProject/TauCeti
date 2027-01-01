@@ -9,11 +9,9 @@ public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 import TauCeti.Analysis.Complex.NormSq
-import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.Support
-import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.BandLimited
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
-import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.LittlewoodPaley.Synthesis
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
@@ -53,7 +51,8 @@ beyond its blocks.
   functions with spectra in dyadic annuli. For finitely many `L²` pieces the bound
   `‖J^s ∑_{j ∈ t} hⱼ‖_p ≤ C ‖(∑_{j ∈ t} 2^{2js} ‖hⱼ‖²)^{1/2}‖_p` is
   `TauCeti.exists_besselPotential_sum_eq_and_eLpNorm_le_of_annulus`. It extends to `Lᵖ` pieces by
-  approximating each `hⱼ` in `Lᵖ` by Schwartz functions localized to a slightly larger annulus.
+  approximating each `hⱼ` in `Lᵖ` by Schwartz functions localized to a slightly larger annulus
+  (`TauCeti.exists_seq_schwartz_tendsto_of_isVanishingOn`).
   If the full square function is in `Lᵖ`, its tails tend to zero in `Lᵖ` by dominated convergence,
   so `∑ⱼ J^s hⱼ` converges in `Lᵖ`. The blocks of `u` are such pieces, with sum `u`.
 
@@ -138,81 +137,11 @@ private theorem eLpNorm_sum_sq_le_eLpNorm_tsum_sq (s : ℝ) (t : Finset ℕ)
 
 /-! ### Approximation of spectrally localized functions -/
 
-omit [CompleteSpace H] in
-/-- The low-pass truncation at the scale `R (|b| + 1)` of the bump function with radii `1` and `2`
-fixes the tempered distributions with Fourier transform vanishing outside the ball of radius
-`R b`. -/
-private theorem fourierMultiplierCLM_lowPassSchwartz_eq_self {φ : ContDiffBump (0 : E)}
-    (hφ : φ.rIn = 1) {R b : ℝ} (hR : 0 < R) (hR' : 0 < R * (|b| + 1)) {u : 𝓢'(E, H)}
-    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, H)) (closedBall 0 (R * b))ᶜ) :
-    fourierMultiplierCLM H (φ.lowPassSchwartz hR'.ne') u = u := by
-  refine fourierMultiplierCLM_eq_self_of_isVanishingOn hu (SchwartzMap.hasTemperateGrowth _)
-    ((φ.tsupport_lowPassSchwartz_sub_one_subset_compl_ball hR').trans
-      (Set.compl_subset_compl.2 (closedBall_subset_ball ?_)))
-  rw [hφ, mul_one]
-  gcongr
-  linarith [le_abs_self b]
-
-omit [CompleteSpace H] in
-/-- **A Schwartz cutoff to a dyadic annulus.** For `0 < a` and `b` real there is a Schwartz symbol
-`σ` which vanishes outside the ball of radius `2^j (2 (|b| + 1))` and, for `j ≥ 1`, on the ball of
-radius `2^j a / 4`, whose multiplier fixes the tempered distributions with Fourier transform
-vanishing outside the ball of radius `2^j b` and, for `j ≥ 1`, on the ball of radius `2^j a`. -/
-private theorem exists_schwartz_fourierMultiplierCLM_eq_self {a : ℝ} (ha : 0 < a) (b : ℝ) (j : ℕ) :
-    ∃ σ : 𝓢(E, ℂ), (∀ ξ ∈ (closedBall (0 : E) (2 ^ j * (2 * (|b| + 1))))ᶜ, σ ξ = 0) ∧
-      (0 < j → ∀ ξ ∈ ball (0 : E) (2 ^ j * (a / 4)), σ ξ = 0) ∧
-      ∀ u : 𝓢'(E, H), IsVanishingOn (𝓕 u : 𝓢'(E, H)) (closedBall 0 (2 ^ j * b))ᶜ →
-        (0 < j → IsVanishingOn (𝓕 u : 𝓢'(E, H)) (ball 0 (2 ^ j * a))) →
-          fourierMultiplierCLM H σ u = u := by
-  let φ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
-  have hφ₁ : φ.rIn = 1 := rfl
-  have hφ₂ : φ.rOut = 2 := rfl
-  have h2 : (0 : ℝ) < 2 ^ j := by positivity
-  have hR₁ : (0 : ℝ) < 2 ^ j * (|b| + 1) := by positivity
-  have hR₂ : (0 : ℝ) < 2 ^ j * (a / 4) := by positivity
-  set σ₁ := φ.lowPassSchwartz hR₁.ne'
-  set σ₂ := φ.lowPassSchwartz hR₂.ne'
-  have hσ₁ (ξ : E) (hξ : ξ ∈ (closedBall (0 : E) (2 ^ j * (2 * (|b| + 1))))ᶜ) : σ₁ ξ = 0 := by
-    by_contra h
-    refine hξ (closedBall_subset_closedBall (le_of_eq ?_)
-      (φ.support_lowPassSchwartz_subset hR₁.ne' h))
-    rw [abs_of_pos hR₁, hφ₂]
-    ring
-  rcases Nat.eq_zero_or_pos j with hj | hj
-  · exact ⟨σ₁, hσ₁, fun h ↦ absurd hj h.ne', fun u hu _ ↦
-      fourierMultiplierCLM_lowPassSchwartz_eq_self hφ₁ h2 hR₁ hu⟩
-  have hg : (fun ξ ↦ 1 - σ₂ ξ).HasTemperateGrowth :=
-    (Function.HasTemperateGrowth.const 1).sub σ₂.hasTemperateGrowth
-  refine ⟨SchwartzMap.smulLeftCLM ℂ (fun ξ ↦ 1 - σ₂ ξ) σ₁, fun ξ hξ ↦ ?_, fun _ ξ hξ ↦ ?_,
-    fun u hu hu' ↦ ?_⟩
-  · rw [SchwartzMap.smulLeftCLM_apply_apply hg, hσ₁ ξ hξ, smul_zero]
-  · have h1 : σ₂ ξ = 1 := by
-      rw [φ.lowPassSchwartz_apply, φ.one_of_mem_closedBall, Complex.ofReal_one]
-      rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hR₂.le,
-        inv_mul_le_iff₀ hR₂, hφ₁, mul_one]
-      exact (mem_ball_zero_iff.1 hξ).le
-    rw [SchwartzMap.smulLeftCLM_apply_apply hg, h1, sub_self, zero_smul]
-  · have hmul : ⇑(SchwartzMap.smulLeftCLM ℂ (fun ξ ↦ 1 - σ₂ ξ) σ₁) =
-        (σ₁ : E → ℂ) * fun ξ ↦ 1 - σ₂ ξ := by
-      ext ξ
-      rw [SchwartzMap.smulLeftCLM_apply_apply hg, Pi.mul_apply, smul_eq_mul, mul_comm]
-    rw [hmul, ← fourierMultiplierCLM_fourierMultiplierCLM_apply σ₁.hasTemperateGrowth hg,
-      fourierMultiplierCLM_lowPassSchwartz_eq_self hφ₁ h2 hR₁ hu]
-    refine fourierMultiplierCLM_eq_self_of_isVanishingOn (hu' hj) hg ?_
-    have hsub : (fun ξ ↦ 1 - σ₂ ξ) - 1 = -⇑σ₂ := by
-      ext ξ
-      simp
-    rw [hsub, tsupport, Function.support_neg]
-    refine (closure_minimal (φ.support_lowPassSchwartz_subset hR₂.ne') isClosed_closedBall).trans
-      (closedBall_subset_ball ?_)
-    rw [abs_of_pos hR₂, hφ₂]
-    nlinarith [mul_pos h2 ha]
-
-/-- **Spectrally localized Schwartz functions are dense among spectrally localized functions.** A
-function in `Lᵖ`, `p < ∞`, whose Fourier transform is carried by a dyadic annulus is a limit in `Lᵖ`
-of Schwartz functions with Fourier transforms carried by a slightly larger annulus. -/
-private theorem exists_seq_schwartz_tendsto_of_isVanishingOn (hp_top : p ≠ ∞) {a : ℝ} (ha : 0 < a)
-    (b : ℝ) (j : ℕ) {h : Lp H p (volume : Measure E)}
+/-- The dyadic case of `TauCeti.exists_seq_schwartz_tendsto_of_isVanishingOn`: a function in `Lᵖ`,
+`p < ∞`, with Fourier transform carried by the `j`-th dyadic annulus is a limit in `Lᵖ` of
+Schwartz functions with Fourier transforms carried by a slightly larger one. -/
+private theorem exists_seq_schwartz_tendsto_of_isVanishingOn_dyadic (hp_top : p ≠ ∞) {a : ℝ}
+    (ha : 0 < a) (b : ℝ) (j : ℕ) {h : Lp H p (volume : Measure E)}
     (hb : IsVanishingOn (𝓕 (h : 𝓢'(E, H)) : 𝓢'(E, H)) (closedBall 0 (2 ^ j * b))ᶜ)
     (ha' : 0 < j → IsVanishingOn (𝓕 (h : 𝓢'(E, H)) : 𝓢'(E, H)) (ball 0 (2 ^ j * a))) :
     ∃ k : ℕ → 𝓢(E, H),
@@ -220,30 +149,17 @@ private theorem exists_seq_schwartz_tendsto_of_isVanishingOn (hp_top : p ≠ ∞
         (closedBall 0 (2 ^ j * (2 * (|b| + 1))))ᶜ) ∧
       (∀ n, 0 < j → IsVanishingOn (𝓕 (k n : 𝓢'(E, H)) : 𝓢'(E, H)) (ball 0 (2 ^ j * (a / 4)))) ∧
       Tendsto (fun n ↦ (k n).toLp p (volume : Measure E)) atTop (𝓝 h) := by
-  obtain ⟨σ, hσb, hσa, hσ⟩ :=
-    exists_schwartz_fourierMultiplierCLM_eq_self (E := E) (H := H) ha b j
-  obtain ⟨v, hv, hlim⟩ := mem_closure_iff_seq_limit.1
-    ((SchwartzMap.denseRange_toLpCLM (F := H) (μ := (volume : Measure E)) hp_top).closure_range ▸
-      Set.mem_univ h)
-  choose η hη using hv
-  have hcoe (n : ℕ) : ((SchwartzMap.fourierMultiplierCLM H σ (η n) : 𝓢(E, H)) : 𝓢'(E, H)) =
-      fourierMultiplierCLM H σ (η n : 𝓢'(E, H)) :=
-    (fourierMultiplierCLM_toTemperedDistributionCLM_eq σ.hasTemperateGrowth (η n)).symm
-  refine ⟨fun n ↦ SchwartzMap.fourierMultiplierCLM H σ (η n), fun n ↦ ?_, fun n hj ↦ ?_, ?_⟩
-  · rw [hcoe]
-    exact isVanishingOn_fourier_fourierMultiplierCLM hσb _
-  · rw [hcoe]
-    exact isVanishingOn_fourier_fourierMultiplierCLM (hσa hj) _
-  -- `σ(D) ηₙ - h = σ(D) (ηₙ - h)`, and `σ(D)` is bounded on `Lᵖ`.
-  rw [tendsto_iff_norm_sub_tendsto_zero] at hlim ⊢
-  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
-    (by simpa using hlim.const_mul (∫ x, ‖𝓕⁻ (σ : E → ℂ) x‖))
-  obtain ⟨g, hg, hgn⟩ := exists_fourierMultiplierCLM_eq_and_norm_le σ (v n - h)
-  refine (congrArg norm (Lp.toTemperedDistribution_injective ?_)).trans_le hgn
-  dsimp only
-  rw [← hg, Lp.toTemperedDistribution_sub, Lp.toTemperedDistribution_sub, map_sub, hσ _ hb ha',
-    Lp.toTemperedDistribution_toLp_eq, hcoe, ← hη n, SchwartzMap.toLpCLM_apply,
-    Lp.toTemperedDistribution_toLp_eq]
+  have hR : (2 : ℝ) ^ j * b < 2 ^ j * (2 * (|b| + 1)) := by
+    gcongr
+    linarith [le_abs_self b, abs_nonneg b]
+  rcases Nat.eq_zero_or_pos j with hj | hj
+  · -- At `j = 0` there is no inner ball: use the empty ball of radius `0`.
+    obtain ⟨k, hkR, -, hk⟩ := exists_seq_schwartz_tendsto_of_isVanishingOn hp_top
+      (r := 0) (r' := -1) (by norm_num) hR hb (hb.mono (by simp))
+    exact ⟨k, hkR, fun _ h ↦ absurd hj h.ne', hk⟩
+  · obtain ⟨k, hkR, hkr, hk⟩ := exists_seq_schwartz_tendsto_of_isVanishingOn hp_top
+      (r := 2 ^ j * a) (r' := 2 ^ j * (a / 4)) (by gcongr; linarith) hR hb (ha' hj)
+    exact ⟨k, hkR, fun n _ ↦ hkr n, hk⟩
 
 /-! ### Series of spectrally localized functions -/
 
@@ -293,7 +209,7 @@ private theorem exists_eNorm_sum_le_of_annulus (s : ℝ) {a : ℝ} (ha : 0 < a) 
     (2 * (|b| + 1)) hp hp_top
   refine ⟨C, fun h w hb ha' hw t ↦ ?_⟩
   choose k hkb hka hk using fun j ↦
-    exists_seq_schwartz_tendsto_of_isVanishingOn hp_top ha b j (hb j) (ha' j)
+    exists_seq_schwartz_tendsto_of_isVanishingOn_dyadic hp_top ha b j (hb j) (ha' j)
   -- The Schwartz functions `J^s kⱼₙ`.
   set W : ℕ → ℕ → 𝓢(E, H) := fun j n ↦ SchwartzMap.fourierMultiplierCLM H
     (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) (k j n)
