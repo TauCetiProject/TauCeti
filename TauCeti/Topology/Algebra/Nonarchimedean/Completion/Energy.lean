@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Nonarchimedean.EnergyFiltration
 public import Mathlib.Topology.Algebra.LinearMapCompletion
+import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.Nonarchimedean.SubmodulesBasis
 import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Basic
 import TauCeti.Topology.Algebra.LinearMapCompletion
@@ -23,6 +24,9 @@ exhaustiveness of the original filtration is required for the construction.
 * `Antitone.toEnergyCompletion_mem_completedFiltration_iff` and
   `Antitone.exists_sub_toEnergyCompletion_mem` give reflection of energy bounds and
   approximation modulo every cutoff.
+* `Antitone.eq_zero_iff_forall_mem_completedFiltration` and
+  `Antitone.toEnergyCompletion_eq_zero_iff` characterize zero in the completion and the
+  kernel of the canonical map.
 * `Antitone.isEnergyFiltration_completedFiltration` gives an energy filtration on the
   completion when the original family is exhaustive.
 * `LinearMap.energyLift` extends a semilinear map with uniform cutoff control to a complete
@@ -150,16 +154,26 @@ theorem hasBasis_nhds_zero_completedFiltration :
   rw [map_zero] at h
   simpa only [completedFiltration, Submodule.topologicalClosure_coe, Submodule.map_coe] using h
 
+/-- The completed cutoffs meet only in zero, even without exhaustiveness. -/
+theorem eq_zero_iff_forall_mem_completedFiltration {x : EnergyCompletion hF} :
+    x = 0 ↔ ∀ c, x ∈ completedFiltration hF c := by
+  simpa only [mem_iInter, forall_const, SetLike.mem_coe, mem_singleton_iff] using
+    (Set.ext_iff.mp (biInter_basis_nhds (hasBasis_nhds_zero_completedFiltration hF)) x).symm
+
+/-- The canonical map kills exactly the elements lying in every original cutoff. -/
+@[simp]
+theorem toEnergyCompletion_eq_zero_iff {w : M} :
+    toEnergyCompletion hF w = 0 ↔ ∀ c, w ∈ F c := by
+  simp only [eq_zero_iff_forall_mem_completedFiltration hF,
+    toEnergyCompletion_mem_completedFiltration_iff]
+
 /-- Every completed element agrees with an original element modulo each cutoff. -/
 theorem exists_sub_toEnergyCompletion_mem (x : EnergyCompletion hF) (c : ℝ) :
     ∃ w, x - toEnergyCompletion hF w ∈ completedFiltration hF c := by
-  have h : ∀ᶠ y in 𝓝 x, x - y ∈ completedFiltration hF c := by
-    have ht := (continuous_const.sub continuous_id : Continuous fun y ↦ x - y).tendsto x
-    simp only [Pi.sub_apply, sub_self] at ht
-    exact ht.eventually ((hasBasis_nhds_zero_completedFiltration hF).eventually_iff.2
-      ⟨c, trivial, fun _ hy ↦ hy⟩)
-  obtain ⟨_, hy, w, rfl⟩ := mem_closure_iff_nhds.1 (denseRange_toEnergyCompletion hF x) _ h
-  exact ⟨w, hy⟩
+  have ho := (completedFiltration hF c).toAddSubgroup.isOpen_of_mem_nhds
+    ((hasBasis_nhds_zero_completedFiltration hF).mem_of_mem (i := c) trivial)
+  obtain ⟨w, u, hu, rfl⟩ := (denseRange_toEnergyCompletion hF).exists_add_eq ho x
+  exact ⟨w, by simpa only [add_sub_cancel_left, Submodule.mem_toAddSubgroup] using hu⟩
 
 end Uniformity
 

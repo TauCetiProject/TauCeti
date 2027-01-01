@@ -8,9 +8,6 @@ module
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.EnergyFiltration
 public import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Energy
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Order.Filter.AtTopBot.Archimedean
-import Mathlib.Order.Filter.AtTopBot.Field
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 
@@ -22,15 +19,17 @@ by total energy of the letters. Every completed element agrees with a finite sum
 modulo any prescribed cutoff. In particular, infinite length support at bounded energy is
 excluded. The tensor powers themselves need not be complete or separated.
 
-The following constructions use the total energy bounds of
-`TauCeti.TensorWords.energyFiltration` and the finite insertion operators
-`TauCeti.TensorWords.insertions`.
+We use the general extension `LinearMap.energyMap` from
+`TauCeti.Topology.Algebra.Nonarchimedean.Completion.Energy` with the total energy bounds
+of `TauCeti.TensorWords.energyFiltration`.
 
-* `LinearMap.energyLift` extends a semilinear map with uniform cutoff control to a complete
-  Hausdorff target. `LinearMap.energyMap` extends word maps and preserves cutoff estimates.
 * `hasSum_lengthProjection` and `finite_lengthProjection_notMem` describe the decomposition
-  of completed words by length. `lengthProjection_energyMap` computes projections after
-  extending a map that shifts word lengths by a fixed amount.
+  of completed words by length. The projections determine equality (`lengthProjection_ext`)
+  and detect energy bounds (`mem_completedFiltration_iff_forall_lengthProjection`).
+  `lengthProjection_energyMap` computes projections after extending a map that shifts word
+  lengths by a fixed amount.
+* `completedInsertions` extends `TauCeti.TensorWords.insertions` for a fixed insertion count.
+  `completedCons` prepends one letter.
 * For an exhaustive letter filtration and `a` of energy at least `ε > 0`, `insertionSeries`
   inserts arbitrarily many copies of `a`. The tail from `T` insertions onwards raises energy
   by at least `T ε`. By `insertionSeries_comp`, successive insertions compose by addition
@@ -126,6 +125,20 @@ theorem finite_lengthProjection_notMem (x : EnergyCompletion wordAnti) (c : ℝ)
     ((hasBasis_nhds_zero_completedFiltration wordAnti).mem_of_mem (i := c) trivial)
 
 end Length
+
+/-- Two completed words agree if they agree at every length. -/
+theorem lengthProjection_ext {x y : EnergyCompletion wordAnti}
+    (h : ∀ n, lengthProjection R F n x = lengthProjection R F n y) : x = y := by
+  apply (hasSum_lengthProjection R F x).unique
+  simp_rw [h]
+  exact hasSum_lengthProjection R F y
+
+/-- A completed word satisfies an energy bound exactly when every length component does. -/
+theorem mem_completedFiltration_iff_forall_lengthProjection {x : EnergyCompletion wordAnti}
+    {c : ℝ} : x ∈ completedFiltration wordAnti c ↔
+      ∀ n, lengthProjection R F n x ∈ completedFiltration wordAnti c :=
+  ⟨fun hx n ↦ lengthProjection_mem R F n hx,
+    fun h ↦ (hasSum_lengthProjection R F x).mem (isClosed_completedFiltration wordAnti c) h⟩
 
 /-- If a map raises word lengths by `t`, only input length `n - t` can contribute to
 output length `n` on the completion. For `n < t` there is no contribution. -/
@@ -229,22 +242,7 @@ theorem summable_completedInsertions (x : EnergyCompletion wordAnti) :
     Summable fun t ↦ completedInsertions ha t x := by
   have h := isEnergyFiltration_completedFiltration wordAnti (exists_mem_energyFiltration hF)
   obtain ⟨c, hc⟩ := h.exists_mem x
-  refine h.summable_of_mem (e := fun t : ℕ ↦ c + t * ε)
-    (fun t ↦ completedInsertions_mem ha t hc) ?_
-  rw [Nat.cofinite_eq_atTop]
-  exact tendsto_atTop_add_const_left _ c
-    (Tendsto.atTop_mul_const hε tendsto_natCast_atTop_atTop)
-
-include hF in
-private theorem insertion_sum_mem (h : 0 ≤ ε) {c : ℝ} {x : EnergyCompletion wordAnti}
-    (hx : x ∈ completedFiltration wordAnti c) (T : ℕ) :
-    (∑' t, completedInsertions ha (t + T) x) ∈ completedFiltration wordAnti (c + T * ε) := by
-  have hfil := isEnergyFiltration_completedFiltration wordAnti (exists_mem_energyFiltration hF)
-  refine hfil.tsum_mem fun t ↦
-    completedFiltration_antitone wordAnti ?_ (completedInsertions_mem ha (t + T) hx)
-  push_cast
-  exact add_le_add_right (mul_le_mul_of_nonneg_right
-    (le_add_of_nonneg_left (Nat.cast_nonneg t)) h) _
+  exact h.summable_of_mem_add_nat_mul hε (fun t ↦ completedInsertions_mem ha t hc)
 
 /-- The continuous sum of insertions of a positive-energy letter on the completed tensor words.
 In particular, its value on the empty word includes every tensor power of the letter. -/
@@ -257,9 +255,10 @@ def insertionSeries : EnergyCompletion wordAnti →L[R] EnergyCompletion wordAnt
           (summable_completedInsertions hF ha hε x).hasSum.tendsto_sum_nat
   have h := isEnergyFiltration_completedFiltration wordAnti (exists_mem_energyFiltration hF)
   refine ⟨f, h.continuous_of_forall_mem h f.toAddMonoidHom (fun c x hx ↦ ?_)⟩
-  simpa only [add_zero, Nat.cast_zero, zero_mul, Submodule.mem_toAddSubgroup, f,
-    LinearMap.toAddMonoidHom_coe, linearMapOfTendsto_apply] using
-    insertion_sum_mem hF ha hε.le (x := x) (c := c) hx 0
+  simpa only [Finset.sum_range_zero, sub_zero, add_zero, Nat.cast_zero, zero_mul,
+    Submodule.mem_toAddSubgroup, f, LinearMap.toAddMonoidHom_coe, linearMapOfTendsto_apply] using
+    h.sub_sum_mem_of_hasSum hε.le (fun t ↦ completedInsertions_mem ha t hx)
+      (summable_completedInsertions hF ha hε x).hasSum 0
 
 /-- The sum defining the insertion operator, on an arbitrary completed input. -/
 theorem hasSum_insertionSeries (x : EnergyCompletion wordAnti) :
@@ -286,9 +285,9 @@ theorem insertionSeries_sub_sum_mem (T : ℕ) {c : ℝ} {x : EnergyCompletion wo
     (hx : x ∈ completedFiltration wordAnti c) :
     insertionSeries hF ha hε x - ∑ t ∈ Finset.range T, completedInsertions ha t x ∈
       completedFiltration wordAnti (c + T * ε) := by
-  rw [← (hasSum_insertionSeries hF ha hε x).tsum_eq,
-    ← (summable_completedInsertions hF ha hε x).sum_add_tsum_nat_add T, add_sub_cancel_left]
-  exact insertion_sum_mem hF ha hε.le hx T
+  have h := isEnergyFiltration_completedFiltration wordAnti (exists_mem_energyFiltration hF)
+  exact h.sub_sum_mem_of_hasSum hε.le (fun t ↦ completedInsertions_mem ha t hx)
+    (hasSum_insertionSeries hF ha hε x) T
 
 /-- Positive insertion preserves every cutoff. -/
 theorem insertionSeries_mem {c : ℝ} {x : EnergyCompletion wordAnti}
@@ -413,21 +412,21 @@ theorem insertionSeries_completedCons_sub_completedCons (x : M) (w : EnergyCompl
 theorem sub_completedCons_injective (x : M) :
     Function.Injective fun w ↦ w - completedCons hF x w := by
   intro u v h
-  have he (n : ℕ) : lengthProjection R F n u = lengthProjection R F n v := by
-    induction n with
-    | zero => simpa using congrArg (lengthProjection R F 0) h
-    | succ n ih => simpa [ih] using congrArg (lengthProjection R F (n + 1)) h
-  exact (hasSum_lengthProjection R F u).unique (by
-    simp_rw [he]
-    exact hasSum_lengthProjection R F v)
+  apply lengthProjection_ext
+  intro n
+  induction n with
+  | zero => simpa using congrArg (lengthProjection R F 0) h
+  | succ n ih => simpa [ih] using congrArg (lengthProjection R F (n + 1)) h
 
-/-- Inserting copies of `b` and then copies of `a` is insertion of their sum `a + b`. -/
-theorem insertionSeries_comp {b : M} (hb : b ∈ F ε) :
-    (insertionSeries hF ha hε).comp (insertionSeries hF hb hε) =
-      insertionSeries hF (add_mem ha hb) hε := by
+/-- Inserting copies of `b` and then copies of `a` is insertion of their sum `a + b`.
+Each of the three letters may have its own positive energy bound. -/
+theorem insertionSeries_comp {b : M} {δ η : ℝ} (hb : b ∈ F δ) (hδ : 0 < δ)
+    (hab : a + b ∈ F η) (hη : 0 < η) :
+    (insertionSeries hF ha hε).comp (insertionSeries hF hb hδ) =
+      insertionSeries hF hab hη := by
   let I := insertionSeries hF ha hε
-  let J := insertionSeries hF hb hε
-  let L := insertionSeries hF (add_mem ha hb) hε
+  let J := insertionSeries hF hb hδ
+  let L := insertionSeries hF hab hη
   let C := completedCons hF
   -- Remove the leading inserted letter, whether it came from the first or second series.
   let K := I - (C a).comp I
@@ -442,15 +441,15 @@ theorem insertionSeries_comp {b : M} (hb : b ∈ F ε) :
     · simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
       apply sub_completedCons_injective hF (a + b)
       dsimp only
-      rw [hK, insertionSeries_one_sub_completedCons hF hb hε,
-        insertionSeries_one_sub_completedCons hF (add_mem ha hb) hε]
+      rw [hK, insertionSeries_one_sub_completedCons hF hb hδ,
+        insertionSeries_one_sub_completedCons hF hab hη]
       exact insertionSeries_one_sub_completedCons hF ha hε
     · simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe] at hu ⊢
       rw [← completedCons_toEnergyCompletion hF]
       apply sub_completedCons_injective hF (a + b)
       dsimp only
-      rw [hK, insertionSeries_completedCons_sub_completedCons hF hb hε,
-        insertionSeries_completedCons_sub_completedCons hF (add_mem ha hb) hε, hKcons, hu]
+      rw [hK, insertionSeries_completedCons_sub_completedCons hF hb hδ,
+        insertionSeries_completedCons_sub_completedCons hF hab hη, hKcons, hu]
   exact energyCompletion_ext fun w ↦ LinearMap.congr_fun he w
 
 /-- Insertion by a positive-energy letter as a continuous linear automorphism. Its inverse
@@ -458,7 +457,8 @@ inserts the negative letter. -/
 def insertionEquiv : EnergyCompletion wordAnti ≃L[R] EnergyCompletion wordAnti :=
   ContinuousLinearEquiv.ofContinuousLinearMap (insertionSeries hF ha hε)
     (insertionSeries hF (neg_mem ha) hε)
-    (by rw [insertionSeries_comp]; simp) (by rw [insertionSeries_comp]; simp)
+    (by rw [insertionSeries_comp hF ha hε (neg_mem ha) hε (add_mem ha (neg_mem ha)) hε]; simp)
+    (by rw [insertionSeries_comp hF (neg_mem ha) hε ha hε (add_mem (neg_mem ha) ha) hε]; simp)
 
 -- Leave both application laws out of simp so that the generic inverse laws still fire.
 theorem insertionEquiv_apply (x : EnergyCompletion wordAnti) :
