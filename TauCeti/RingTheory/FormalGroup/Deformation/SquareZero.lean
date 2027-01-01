@@ -343,11 +343,9 @@ theorem exists_formalGroupIso_iff_exists_deformationCocycle_eq_homDefect_𝔾ₐ
   have hgI : PowerSeries.map (Ideal.Quotient.mk I) g = 0 := by rw [hg, map_mul, hu, mul_zero]
   have hg₁ : IsUnit (PowerSeries.coeff 1 (PowerSeries.X + g)) := by
     rw [map_add, PowerSeries.coeff_one_X]
-    refine IsNilpotent.isUnit_one_add ⟨2, ?_⟩
     have hmem : PowerSeries.coeff 1 g ∈ I := by
       rw [← Ideal.Quotient.eq_zero_iff_mem, ← PowerSeries.coeff_map, hgI, map_zero]
-    have := Ideal.pow_mem_pow hmem 2
-    rwa [hI, Ideal.mem_bot] at this
+    exact IsNilpotent.isUnit_one_add ⟨2, Ideal.pow_eq_zero_of_mem hI le_rfl hmem⟩
   let φ : TauCeti.FormalCoordinate A :=
     { toPowerSeries := PowerSeries.X + g
       constantCoeff_toPowerSeries := by

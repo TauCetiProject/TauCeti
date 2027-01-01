@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
@@ -125,9 +126,8 @@ theorem mul_eq_zero_of_map_eq_zero (hIJ : I * J = ⊥) {f g : MvPowerSeries σ R
     rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, hh, map_zero]
   ext n
   rw [coeff_mul, map_zero]
-  refine Finset.sum_eq_zero fun x _ ↦ ?_
-  have := Ideal.mul_mem_mul (hmem hf x.1) (hmem hg x.2)
-  rwa [hIJ, Ideal.mem_bot] at this
+  exact Finset.sum_eq_zero fun x _ ↦
+    Ideal.mul_eq_zero_of_mul_eq_bot hIJ (hmem hf x.1) (hmem hg x.2)
 
 /-- **A series with coefficients in `I` only sees substitutions modulo `J` when `I * J = ⊥`.** If
 `f` has coefficients in `I` and `a`, `b` are congruent modulo `J`, then `f(a) = f(b)`. This is
@@ -140,9 +140,7 @@ theorem subst_eq_subst_of_map_eq_zero (hIJ : I * J = ⊥) {a b : σ → MvPowerS
   subst_eq_subst_of_coeff_mem ha hb (J := J)
     (fun s e ↦ by
       rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, map_sub, hab, sub_self, map_zero])
-    fun d x hx ↦ by
-      have := Ideal.mul_mem_mul
-        (by rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, hf, map_zero] : coeff d f ∈ I) hx
-      rwa [hIJ, Ideal.mem_bot] at this
+    fun d x hx ↦ Ideal.mul_eq_zero_of_mul_eq_bot hIJ
+      (by rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, hf, map_zero] : coeff d f ∈ I) hx
 
 end MvPowerSeries

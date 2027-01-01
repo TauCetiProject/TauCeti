@@ -289,17 +289,11 @@ theorem subst_nsmulSeries_invariantDifferential_mul_derivative [F.IsComm] (n : �
   induction n with
   | zero => simp
   | succ n ih =>
-    have hF := PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff
-    set a : Fin 2 → PowerSeries R := ![F.nsmulSeries n, PowerSeries.X]
-    have ha : HasSubst a := F.hasSubst_nsmulSeries_X n
-    have hP (i : Fin 2) : subst a (PowerSeries.subst (X (R := R) i) F.invariantDifferential) =
-        PowerSeries.subst (a i) F.invariantDifferential := by
-      rw [subst_powerSeriesSubst ha (PowerSeries.HasSubst.X i), subst_X ha]
-    rw [derivative_nsmulSeries_succ, nsmulSeries_succ, ← subst_powerSeriesSubst ha hF, mul_add,
-      ← mul_assoc, ← subst_mul ha, ← subst_mul ha, subst_invariantDifferential_mul_pderiv,
-      subst_invariantDifferential_mul_pderiv_one, hP, hP]
-    simp only [a, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    rw [ih, PowerSeries.X_subst]
+    have hn := PowerSeries.HasSubst.of_constantCoeff_zero (F.constantCoeff_nsmulSeries n)
+    rw [derivative_nsmulSeries_succ, nsmulSeries_succ, mul_add, ← mul_assoc,
+      F.subst_invariantDifferential_mul_subst_pderiv_zero hn PowerSeries.HasSubst.X',
+      F.subst_invariantDifferential_mul_subst_pderiv_one hn PowerSeries.HasSubst.X', ih,
+      PowerSeries.X_subst]
     push_cast
     ring
 
