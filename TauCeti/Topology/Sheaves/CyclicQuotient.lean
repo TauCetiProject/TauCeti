@@ -29,9 +29,8 @@ the direct image `q_* F`, `TopCat.Sheaf.pushforwardEnd`. The kernel `V` of `Φ -
 *invariant direct image*.
 
 Suppose that every point of `X` lies in a wandering open, an open disjoint from its images under the
-positive iterates of `φ`. Then `V` is the sheaf on `Z` descended from `(F, Φ)`; without this
-hypothesis its stalks can be smaller than those of `F`, for instance at the image of a fixed point
-of `φ`. Moreover `Φ - 1` is then an epimorphism of sheaves, so that there is a short exact sequence
+positive iterates of `φ`. Then `Φ - 1` is an epimorphism of sheaves, so that there is a short exact
+sequence
 
 ```text
 0 ⟶ V ⟶ q_* F ⟶ q_* F ⟶ 0
@@ -163,14 +162,11 @@ theorem Sheaf.epi_pushforwardEnd_sub_id {F : X.Sheaf AddCommGrpCat.{v}}
   let Ψ : F.obj ⟶ (Presheaf.pushforward _ φ).obj F.obj := Φ.hom
   have : IsIso Ψ := inferInstanceAs (IsIso ((sheafToPresheaf _ _).map Φ))
   have hB := Presheaf.IsSheaf.isBasis_setOf_forall_exists_map_app_sub_eq hq F.property Ψ hφ
-  have : CategoryTheory.Sheaf.IsLocallySurjective (pushforwardEnd w Φ - 𝟙 _) := ⟨fun t x hx ↦ by
-    obtain ⟨V, hV, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.mp hB hx
-    obtain ⟨s, hs⟩ := hV (((Sheaf.pushforward _ q).obj F).obj.map (homOfLE hVU).op t)
-    -- the sections of `q_* F` over `V` are those of `F` over `q⁻¹ V`, by definition
-    have h := ConcreteCategory.congr_hom (pushforwardEnd_hom_app w Φ (op V)) s
-    exact ⟨V, homOfLE hVU, ⟨s, (congrArg (fun r : F.obj.obj (op ((Opens.map q).obj V)) ↦ r - s)
-      h).trans hs⟩, hxV⟩⟩
-  infer_instance
+  refine TopCat.Sheaf.epi_of_isBasis hB _ fun V hV t ↦ ?_
+  obtain ⟨s, hs⟩ := hV t
+  -- the sections of `q_* F` over `V` are those of `F` over `q⁻¹ V`, by definition
+  have h := ConcreteCategory.congr_hom (pushforwardEnd_hom_app w Φ (op V)) s
+  exact ⟨s, (congrArg (fun r : F.obj.obj (op ((Opens.map q).obj V)) ↦ r - s) h).trans hs⟩
 
 variable {R : Type w} [Ring R]
   [(Opens.grothendieckTopology X).HasSheafCompose (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})]
@@ -193,10 +189,10 @@ theorem Sheaf.epi_pushforwardEnd_sub_id_moduleCat [IsIso φ] [IsIso Φ]
   rw [Functor.map_sub, CategoryTheory.Functor.map_id, h]
   exact epi_pushforwardEnd_sub_id hq Ψ hφ
 
-/-- **The descent sequence.** Let `q : X ⟶ Z` be the quotient by a homeomorphism `φ` without
-non-wandering points, let `F` be a sheaf of modules over a ring with an isomorphism `Φ : F ≅ φ_* F`,
-and let `i : V ⟶ q_* F` be the kernel of `Φ - 1`, the sheaf on `Z` descended from `(F, Φ)`. Then the
-sequence `0 ⟶ V ⟶ q_* F ⟶ q_* F ⟶ 0` with second map `Φ - 1` is exact. -/
+/-- **The sequence of the invariant direct image.** Let `q : X ⟶ Z` be the quotient by a
+homeomorphism `φ` without non-wandering points, let `F` be a sheaf of modules over a ring with an
+isomorphism `Φ : F ≅ φ_* F`, and let `i : V ⟶ q_* F` be the kernel of `Φ - 1`. Then the sequence
+`0 ⟶ V ⟶ q_* F ⟶ q_* F ⟶ 0` with second map `Φ - 1` is exact. -/
 theorem Sheaf.shortExact_pushforwardEnd_sub_id
     [HasSheafify (Opens.grothendieckTopology Z) (ModuleCat.{v} R)] [IsIso φ] [IsIso Φ]
     (hφ : nonwanderingSet φ = ∅) {V : Z.Sheaf (ModuleCat.{v} R)}

@@ -179,6 +179,7 @@ lemma cohomologyZeroSectionsLinearEquiv_cohomologyMapLinear (f : F ⟶ G) (X : C
       f.hom.app (op X) (cohomologyZeroSectionsLinearEquiv F X x) := by
   rw [cohomologyMapLinear_apply, cohomologyZeroSectionsLinearEquiv_apply,
     cohomologyZeroSectionsLinearEquiv_apply]
+  -- forgetting the module structures does not change `f` on sections, by definition
   exact TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv_naturality_right _ X x
 
 /-- The inverse of the linear comparison of degree-zero cohomology with sections is natural in the

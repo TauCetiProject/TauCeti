@@ -235,6 +235,7 @@ variable {φ : X ⟶ X} {q : X ⟶ Z}
 /-- The preimage in `X` of an open under a `φ`-invariant morphism `X ⟶ Z` is stable under `φ`. -/
 theorem map_base_obj_le_of_comp_eq (h : 𝟙 X ≫ q = φ ≫ q) (U : Opens Z) :
     (Opens.map q.base).obj U ≤ (Opens.map φ.base).obj ((Opens.map q.base).obj U) :=
+  -- the map of spaces of a composite is the composite of the maps of spaces, by definition
   TopologicalSpace.Opens.map_obj_le_of_comp_eq (congrArg Hom.base h) U
 
 /-- The sections of a presheafed space `Z` pulled back along a `φ`-invariant morphism `X ⟶ Z` are

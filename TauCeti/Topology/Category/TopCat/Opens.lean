@@ -95,8 +95,8 @@ theorem map_inv_obj_map_hom_obj (U : Opens Y) :
 
 /-- If `q ∘ φ = q`, then the preimage under `q` of an open is stable under `φ`. -/
 theorem map_obj_le_of_comp_eq {X Z : TopCat.{u}} {φ : X ⟶ X} {q : X ⟶ Z} (w : 𝟙 X ≫ q = φ ≫ q)
-    (U : Opens Z) : (Opens.map q).obj U ≤ (Opens.map φ).obj ((Opens.map q).obj U) :=
-  (congrArg (fun f ↦ (Opens.map f).obj U) w).le
+    (U : Opens Z) : (Opens.map q).obj U ≤ (Opens.map φ).obj ((Opens.map q).obj U) := by
+  rw [← map_comp_obj, ← w, Category.id_comp]
 
 /-- The image in `X` of an open subset of an open set `U` lies in `U`. -/
 @[simp]

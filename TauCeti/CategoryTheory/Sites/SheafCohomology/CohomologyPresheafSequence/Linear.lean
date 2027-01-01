@@ -104,6 +104,7 @@ theorem coe_cohomologyZeroLinearEquivKer_apply_cohomologyMapLinear (φ : S ⟶ T
   rw [coe_cohomologyZeroLinearEquivKer_apply, coe_cohomologyZeroLinearEquivKer_apply]
   refine (congrArg _ (Sheaf.cohomologyZeroSectionsLinearEquiv_cohomologyMapLinear
     φ.τ₁ X x)).trans ?_
+  -- composites of morphisms of sheaves are evaluated on sections one at a time, by definition
   exact congr(($(φ.comm₁₂).hom.app (Opposite.op X)) _)
 
 end CategoryTheory.Sheaf
@@ -123,7 +124,9 @@ private def linearMapOfMapSMul {M N : Type*} [AddCommGroup M] [AddCommGroup N] [
     [Module R N] (f : M →+ N) (hf : ∀ (r : R) (x : M), f (r • x) = r • f x) : M →ₗ[R] N :=
   { f with map_smul' := hf }
 
-/-- The connecting map of the underlying abelian sheaves commutes with scalars. -/
+/-- The connecting map of the underlying abelian sheaves commutes with scalars. It enters as a
+variable `δ`, so that the scalar action on `H'` is not unfolded when `cohomologyδLinear` is
+elaborated. -/
 private theorem cohomologyPresheafδ_smul (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (X : C)
     (δ : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₃).H'.{w'} n₀ X →+
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₁).H'.{w'} n₁ X)
@@ -133,6 +136,7 @@ private theorem cohomologyPresheafδ_smul (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁
   -- multiplication by `r` on all three terms is an endomorphism of the short complex
   let φ : S ⟶ S := { τ₁ := r • 𝟙 _, τ₂ := r • 𝟙 _, τ₃ := r • 𝟙 _ }
   rw [Sheaf.cohomology_smul, Sheaf.cohomology_smul, hδ]
+  -- this is naturality for `φ`, evaluated on `x` one map at a time
   exact congr(($(cohomologyPresheafδ_naturality hS hS
     ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapShortComplex.map φ)
     n₀ n₁ h)).app (Opposite.op X) x)
@@ -160,6 +164,7 @@ theorem cohomologyδLinear_comp_cohomologyMapLinear (φ : S ⟶ T) (n₀ n₁ : 
       (Sheaf.cohomologyMapLinear φ.τ₁ n₁ X).comp (cohomologyδLinear hS n₀ n₁ h X) := by
   ext x
   simp only [LinearMap.comp_apply, Sheaf.cohomologyMapLinear_apply, cohomologyδLinear_apply]
+  -- this is naturality for `φ`, evaluated on `x` one map at a time
   exact congr(($(cohomologyPresheafδ_naturality hS hT
     ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapShortComplex.map φ)
     n₀ n₁ h)).app (Opposite.op X) x)
@@ -226,7 +231,7 @@ theorem range_sectionClass (X : C) :
     (exact_cohomologyδLinear_cohomologyMapLinear hS 0 1 rfl X).linearMap_ker_eq]
 
 /-- The class of a section is natural in the short exact sequence. -/
-theorem sectionClass_comp (φ : S ⟶ T) (X : C) :
+theorem sectionClass_naturality (φ : S ⟶ T) (X : C) :
     (sectionClass hT X).comp (φ.τ₃.hom.app (Opposite.op X)).hom =
       (Sheaf.cohomologyMapLinear φ.τ₁ 1 X).comp (sectionClass hS X) := by
   ext s

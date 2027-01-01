@@ -43,8 +43,8 @@ of the target over an open `Y` lifts near every point, on a member of any set of
 contains a basis of the topology of `Y` (`TopCat.Sheaf.exists_mem_lift_of_epi`). This holds for
 sheaves valued in any concrete category satisfying the hypotheses of Mathlib's
 `CategoryTheory.Sheaf.isLocallySurjective_iff_epi'`, such as sets, abelian groups or modules.
-Conversely, a map of such sheaves which is surjective on the sections over the members of a basis
-is an epimorphism (`TopCat.Sheaf.epi_of_isBasis`).
+Conversely, a map of sheaves valued in a concrete category which is surjective on the sections over
+the members of a basis is an epimorphism (`TopCat.Sheaf.epi_of_isBasis`).
 
 For sheaves valued in a preadditive category with colimits, the stalk at `x` of the cokernel of a
 map is zero exactly when the map is an epimorphism on the stalks at `x`
@@ -211,9 +211,14 @@ theorem exists_mem_lift_of_epi {Y : Opens X}
     ← ConcreteCategory.comp_apply, ← G.obj.map_comp]
   rfl
 
+omit [ConcreteCategory.HasFunctorialSurjectiveInjectiveFactorization A]
+  [(Opens.grothendieckTopology X).WEqualsLocallyBijective A]
+  [HasSheafify (Opens.grothendieckTopology X) A]
+  [Balanced (CategoryTheory.Sheaf (Opens.grothendieckTopology X) A)] in
 /-- Conversely to `TopCat.Sheaf.exists_mem_lift_of_epi`, a map `π : F ⟶ G` of sheaves valued in a
-concrete category `A` as above (for instance sets, abelian groups or modules) is an epimorphism as
-soon as it is surjective on the sections over the members of a basis `B` of the topology. -/
+concrete category `A` (for instance sets, abelian groups or modules) is an epimorphism as soon as it
+is surjective on the sections over the members of a basis `B` of the topology. This does not need
+that sheafification exists. -/
 theorem epi_of_isBasis (hB : Opens.IsBasis B)
     {F G : CategoryTheory.Sheaf (Opens.grothendieckTopology X) A} (π : F ⟶ G)
     (h : ∀ V ∈ B, Function.Surjective (π.hom.app (op V))) : Epi π := by
@@ -221,7 +226,7 @@ theorem epi_of_isBasis (hB : Opens.IsBasis B)
     obtain ⟨V, hV, hxV, hVU⟩ := (Opens.isBasis_iff_nbhd.1 hB) hx
     obtain ⟨t, ht⟩ := h V hV (G.obj.map (homOfLE hVU).op s)
     exact ⟨V, homOfLE hVU, ⟨t, ht⟩, hxV⟩⟩
-  exact (CategoryTheory.Sheaf.isLocallySurjective_iff_epi' _ π).1 this
+  infer_instance
 
 end ConcreteCategory
 

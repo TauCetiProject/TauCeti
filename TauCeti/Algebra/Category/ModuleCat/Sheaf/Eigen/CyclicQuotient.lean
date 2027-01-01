@@ -191,7 +191,9 @@ theorem epi_scaledEnd_one_sub_id_sheafMap [IsIso φ]
   let G := forget₂ CommRingCat.{v} RingCat.{v} ⋙ forget₂ RingCat.{v} AddCommGrpCat.{v}
   let F : TopCat.Sheaf AddCommGrpCat.{v} X := (sheafCompose _ G).obj X.sheaf
   let Φ₀ : X.sheaf ⟶ (TopCat.Sheaf.pushforward _ φ.hom.base).obj X.sheaf := ⟨φ.hom.c⟩
+  -- direct images commute with forgetting the ring structures, by definition
   let Φ : F ⟶ (TopCat.Sheaf.pushforward _ φ.hom.base).obj F := (sheafCompose _ G).map Φ₀
+  -- the morphism of presheaves underlying `Φ₀` is `φ.hom.c`
   have : IsIso Φ₀ := (isIso_iff_of_reflects_iso Φ₀ (sheafToPresheaf _ _)).mp
     (inferInstanceAs (IsIso φ.hom.c))
   have : IsIso Φ := inferInstanceAs (IsIso ((sheafCompose _ G).map Φ₀))
