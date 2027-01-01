@@ -18,13 +18,13 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
 /-!
 # Closed embeddings into `GL_n` that diagonalize a cocharacter
 
-Let `k` be a T1 topological field, `G` an affine group of finite type over `k` and `λ` a cocharacter
-of `G`. Then `G` is a closed subgroup of some `GL_n`, and a conjugate of this embedding sends `λ` to
-a diagonal cocharacter `t ↦ diag(t ^ w i)`. On rational points this gives a closed embedding
-`ψ : G(k) → GL_n(k)` for which the dynamic subgroups `U(λ)(k)`, `Z(λ)(k)` and `U(-λ)(k)` are the
-preimages of groups of block matrices.
+Let `G` be an affine group of finite type over a field `k` and `λ` a cocharacter of `G`. Then `G` is
+a closed subgroup of some `GL_n`, and a conjugate of this embedding sends `λ` to a diagonal
+cocharacter `t ↦ diag(t ^ w i)`. On points with values in a commutative T1 topological `k`-algebra
+`A` this gives a closed embedding `ψ : G(A) → GL_n(A)` for which the dynamic subgroups `U(λ)(A)`,
+`Z(λ)(A)` and `U(-λ)(A)` are the preimages of groups of block matrices.
 
-In this way topological statements about `G(k)` and `λ` can be deduced from statements about
+In this way topological statements about `G(A)` and `λ` can be deduced from statements about
 matrices. In `TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.LocalField`
 this is applied to the principal congruence subgroups of `GL_n` over a local field.
 
@@ -46,67 +46,66 @@ universe u
 
 namespace BialgHom
 
-variable {k H : Type u} [Field k] [TopologicalSpace k] [IsTopologicalRing k] [T1Space k]
-  [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+  (A : Type*) [CommRing A] [Algebra k A] [TopologicalSpace A] [IsTopologicalRing A] [T1Space A]
 
 /-- **Diagonalizing a cocharacter in a closed embedding.** Let `λ` be a cocharacter of an affine
-group `G = Spec H` of finite type over a T1 topological field `k`. There are weights `w : Fin n → ℤ`
-and a closed embedding `ψ : G(k) → GL_n(k)` with `ψ (λ(t)) = diag(t ^ w i)`. The subgroups
-`U(λ)(k)`, `U(-λ)(k)` and `Z(λ)(k)` are the preimages of the block upper unitriangular, block lower
-unitriangular and block diagonal matrices, for the blocks of equal weight in the order of decreasing
-weight. -/
+group `G = Spec H` of finite type over a field `k`, and let `A` be a commutative T1 topological
+`k`-algebra. There are weights `w : Fin n → ℤ` and a closed embedding `ψ : G(A) → GL_n(A)` with
+`ψ (λ(t)) = diag(t ^ w i)` for `t ∈ Aˣ`. The subgroups `U(λ)(A)`, `U(-λ)(A)` and `Z(λ)(A)` are the
+preimages of the block upper unitriangular, block lower unitriangular and block diagonal matrices,
+for the blocks of equal weight in the order of decreasing weight. -/
 theorem exists_isClosedEmbedding_generalLinearGroup (l : H →ₐc[k] LaurentPolynomial k) :
-    ∃ (n : ℕ) (w : Fin n → ℤ) (ψ : WithConv (H →ₐ[k] k) →* GL (Fin n) k), IsClosedEmbedding ψ ∧
-      unipotent k l = (unitriangularSubgroup (toDual ∘ w) k).comap ψ ∧
-      unipotent k l.oppositeCocharacter =
-        (unitriangularSubgroup (toDual ∘ toDual ∘ w) k).comap ψ ∧
-      levi k l = (leviSubgroup (toDual ∘ w) k).comap ψ ∧
-      ∀ t : kˣ, ψ (pointsHom k l t) = blockCocharacter (toDual ∘ w) t ofDual := by
+    ∃ (n : ℕ) (w : Fin n → ℤ) (ψ : WithConv (H →ₐ[k] A) →* GL (Fin n) A), IsClosedEmbedding ψ ∧
+      unipotent A l = (unitriangularSubgroup (toDual ∘ w) A).comap ψ ∧
+      unipotent A l.oppositeCocharacter =
+        (unitriangularSubgroup (toDual ∘ toDual ∘ w) A).comap ψ ∧
+      levi A l = (leviSubgroup (toDual ∘ w) A).comap ψ ∧
+      ∀ t : Aˣ, ψ (pointsHom A l t) = blockCocharacter (toDual ∘ w) t ofDual := by
   obtain ⟨n, φ, hφ⟩ := Classical.arbitrary (GeneralLinear.ClosedImmersion k H)
   obtain ⟨p, w, hw⟩ := (l.comp φ).exists_eq_conjCocharacter_weightCocharacter
-  -- Conjugate the embedding given by `φ` so that the image of `λ` becomes diagonal.
-  let ψ : WithConv (H →ₐ[k] k) →* GL (Fin n) k :=
-    (MulAut.conj (GeneralLinear.pointsMulEquiv n p)⁻¹).toMonoidHom.comp
-      (GeneralLinear.ClosedImmersion.onPoints ⟨n, φ, hφ⟩ k)
-  have hψ (x : WithConv (H →ₐ[k] k)) :
-      ψ x = GeneralLinear.pointsMulEquiv n (p⁻¹ * mapDomain φ x * p) := by
-    have h := GeneralLinear.ClosedImmersion.onPoints_eq ⟨n, φ, hφ⟩ k x
+  -- Conjugate the embedding given by `φ` by the image `pA` of `p` in `GL_n(A)`, so that the image
+  -- of `λ` becomes diagonal.
+  let pA := AlgHom.mapValue (Algebra.ofId k A) p
+  let ψ : WithConv (H →ₐ[k] A) →* GL (Fin n) A :=
+    (MulAut.conj (GeneralLinear.pointsMulEquiv n pA)⁻¹).toMonoidHom.comp
+      (GeneralLinear.ClosedImmersion.onPoints ⟨n, φ, hφ⟩ A)
+  have hψ (x : WithConv (H →ₐ[k] A)) :
+      ψ x = GeneralLinear.pointsMulEquiv n (pA⁻¹ * mapDomain φ x * pA) := by
+    have h := GeneralLinear.ClosedImmersion.onPoints_eq ⟨n, φ, hφ⟩ A x
     rw [map_mul, map_mul, map_inv, ← h]
     simp [ψ]
-  have hp : AlgHom.mapValue (H := GeneralLinear.coordinateHopfAlgebra k n) (Algebra.ofId k k) p =
-      p := by
-    rw [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
   have hw' : l.oppositeCocharacter.comp φ =
       (GeneralLinear.weightCocharacter (-w)).conjCocharacter p := by
     rw [← oppositeCocharacter_comp, hw, oppositeCocharacter_conjCocharacter,
       GeneralLinear.oppositeCocharacter_weightCocharacter]
   refine ⟨n, w, ψ, ?_, ?_, ?_, ?_, fun t ↦ ?_⟩
-  · have h := ((Homeomorph.mulLeft (GeneralLinear.pointsMulEquiv n p)⁻¹).trans
-      (Homeomorph.mulRight (GeneralLinear.pointsMulEquiv n p))).isClosedEmbedding.comp
-        (GeneralLinear.ClosedImmersion.isClosedEmbedding_onPoints ⟨n, φ, hφ⟩ k)
+  · have h := ((Homeomorph.mulLeft (GeneralLinear.pointsMulEquiv n pA)⁻¹).trans
+      (Homeomorph.mulRight (GeneralLinear.pointsMulEquiv n pA))).isClosedEmbedding.comp
+        (GeneralLinear.ClosedImmersion.isClosedEmbedding_onPoints ⟨n, φ, hφ⟩ A)
     convert h using 1
     ext x : 1
     simp [ψ]
   · ext x
-    rw [mem_unipotent_iff_of_surjective φ hφ, hw, mem_unipotent_conjCocharacter_iff, hp,
+    rw [mem_unipotent_iff_of_surjective φ hφ, hw, mem_unipotent_conjCocharacter_iff,
       GeneralLinear.Dynamic.mem_unipotent_weightCocharacter_iff, Subgroup.mem_comap, hψ,
       mem_unitriangularSubgroup, blockUnitriangular_iff]
-    simp
+    simp [pA]
   · ext x
-    rw [mem_unipotent_iff_of_surjective φ hφ, hw', mem_unipotent_conjCocharacter_iff, hp,
+    rw [mem_unipotent_iff_of_surjective φ hφ, hw', mem_unipotent_conjCocharacter_iff,
       GeneralLinear.Dynamic.mem_unipotent_weightCocharacter_iff, Subgroup.mem_comap, hψ,
       mem_unitriangularSubgroup, blockUnitriangular_iff]
-    simp [BlockTriangular]
+    simp [pA, BlockTriangular]
   · ext x
-    rw [mem_levi_iff_of_surjective φ hφ, hw, mem_levi_conjCocharacter_iff, hp,
+    rw [mem_levi_iff_of_surjective φ hφ, hw, mem_levi_conjCocharacter_iff,
       GeneralLinear.Dynamic.mem_levi_weightCocharacter_iff, Subgroup.mem_comap, hψ,
       mem_leviSubgroup]
-    simp
-  · -- `λ` is mapped to the conjugate by `p` of the cocharacter with weights `w`.
-    have h : mapDomain φ (pointsHom k l t) =
-        p * pointsHom k (GeneralLinear.weightCocharacter w) t * p⁻¹ := by
-      simpa only [hp, ← hw, pointsHom_comp] using
-        pointsHom_conjCocharacter (A := k) (GeneralLinear.weightCocharacter w) p t
+    simp [pA]
+  · -- `λ` is mapped to the conjugate by `pA` of the cocharacter with weights `w`.
+    have h : mapDomain φ (pointsHom A l t) =
+        pA * pointsHom A (GeneralLinear.weightCocharacter w) t * pA⁻¹ := by
+      simpa only [← hw, pointsHom_comp] using
+        pointsHom_conjCocharacter (A := A) (GeneralLinear.weightCocharacter w) p t
     rw [hψ, h, mul_assoc, inv_mul_cancel_right, inv_mul_cancel_left,
       GeneralLinear.pointsMulEquiv_pointsHom_weightCocharacter, blockCocharacter_def]
     exact congrArg _ (funext fun i ↦ by simp)

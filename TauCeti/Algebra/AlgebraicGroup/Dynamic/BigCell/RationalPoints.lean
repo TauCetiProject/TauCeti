@@ -77,8 +77,8 @@ theorem exists_forall_exists_unipotent_mul_levi_mul_unipotent_eq
     let l' := Bialgebra.Quotient.liftBialgHom I.toIdeal l fun f hf ↦
       hl f (HopfIdeal.mem_toIdeal.1 hf)
     have hl' : l'.comp q = l := Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom _ _ _
-    obtain ⟨f, hf, h⟩ := l'.exists_forall_exists_unipotent_mul_parabolic_eq (F := k) (B := k)
-      (one_mem _) (one_mem _)
+    obtain ⟨f, hf, h⟩ := l'.exists_forall_exists_unipotent_mul_parabolic_eq (B := k) (one_mem _)
+      (one_mem _)
     obtain ⟨f, rfl⟩ := hq f
     refine ⟨f, ?_, fun x hx ↦ ?_⟩
     · simpa using hf

@@ -76,7 +76,7 @@ theorem exists_hasIwahoriFactorization_forall_isStrictlyPositive
       ∀ (ϖ : 𝒪[E]) (t : Eˣ), ϖ ∈ 𝓂[E] → (ϖ : E) = t →
         K.IsStrictlyPositive (unipotent E l) (unipotent E l.oppositeCocharacter)
           (levi E l).subtype ⟨pointsHom E l t, pointsHom_mem_levi t⟩ := by
-  obtain ⟨n, w, ψ, hψ, hU, hU', hZ, ht⟩ := l.exists_isClosedEmbedding_generalLinearGroup
+  obtain ⟨n, w, ψ, hψ, hU, hU', hZ, ht⟩ := l.exists_isClosedEmbedding_generalLinearGroup E
   obtain ⟨f, hf, hcell⟩ := l.exists_forall_exists_unipotent_mul_levi_mul_unipotent_eq
   have hfs : {x : WithConv (H →ₐ[E] E) | x.ofConv f ≠ 0} ∈ 𝓝 1 :=
     (isOpen_compl_singleton.preimage (PointTopology.continuous_eval_ofConv f)).mem_nhds

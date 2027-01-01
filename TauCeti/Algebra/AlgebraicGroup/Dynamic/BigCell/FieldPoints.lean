@@ -55,8 +55,9 @@ theorem exists_forall_exists_unipotent_mul_parabolic_eq (l : H →ₐc[R] Lauren
     {B : Type*} [CommRing B] [Nontrivial B] [Algebra R B]
     {u q : WithConv (H →ₐ[R] B)} (hu : u ∈ unipotent B l)
     (hq : q ∈ parabolic B l.oppositeCocharacter) :
-    ∃ f : H, (u * q).ofConv f ≠ 0 ∧ ∀ x : WithConv (H →ₐ[R] F), x.ofConv f ≠ 0 →
-      ∃ u ∈ unipotent F l, ∃ q ∈ parabolic F l.oppositeCocharacter, u * q = x := by
+    ∃ f : H, (u * q).ofConv f ≠ 0 ∧ ∀ {F : Type v} [Field F] [Algebra R F]
+      (x : WithConv (H →ₐ[R] F)), x.ofConv f ≠ 0 →
+        ∃ u ∈ unipotent F l, ∃ q ∈ parabolic F l.oppositeCocharacter, u * q = x := by
   obtain ⟨d, hd⟩ := (l.exists_comp_bigCellCoordinateMap_eq_iff (g := (u * q).ofConv)).mpr
     ⟨u, hu, q, hq, toConv_ofConv _⟩
   obtain ⟨m, hm⟩ := Ideal.exists_maximal B
@@ -73,8 +74,8 @@ theorem exists_unipotent_mul_parabolic_eq_of_injective (l : H →ₐc[R] Laurent
     ∃ u ∈ unipotent F l, ∃ q ∈ parabolic F l.oppositeCocharacter, u * q = x := by
   have : Nontrivial H := x.ofConv.toRingHom.domain_nontrivial
   have : Nontrivial R := (algebraMap R H).domain_nontrivial
-  obtain ⟨f, hf, h⟩ := l.exists_forall_exists_unipotent_mul_parabolic_eq (F := F) (B := R)
-    (one_mem _) (one_mem _)
+  obtain ⟨f, hf, h⟩ := l.exists_forall_exists_unipotent_mul_parabolic_eq (B := R) (one_mem _)
+    (one_mem _)
   exact h x fun h0 ↦ hf (by rw [(map_eq_zero_iff _ hx).mp h0, map_zero])
 
 /-- **Translates of generic points lie in the big cell.** Let `x` be a point of `G` with values in
@@ -109,7 +110,7 @@ theorem exists_unipotent_mul_parabolic_eq_of_mapValue (l : H →ₐc[R] LaurentP
     (hq : q ∈ parabolic B l.oppositeCocharacter) (hx : u * q = AlgHom.mapValue φ x) :
     ∃ u' ∈ unipotent F l, ∃ q' ∈ parabolic F l.oppositeCocharacter, u' * q' = x ∧
       AlgHom.mapValue φ u' = u ∧ AlgHom.mapValue φ q' = q := by
-  obtain ⟨f, hf, h⟩ := l.exists_forall_exists_unipotent_mul_parabolic_eq (F := F) hu hq
+  obtain ⟨f, hf, h⟩ := l.exists_forall_exists_unipotent_mul_parabolic_eq hu hq
   obtain ⟨u', hu', q', hq', h'⟩ := h x fun h0 ↦ hf (by rw [hx]; simp [h0])
   refine ⟨u', hu', q', hq', h', ?_⟩
   have := Subgroup.mul_injective_of_disjoint (disjoint_unipotent_parabolic_oppositeCocharacter l)
