@@ -472,16 +472,37 @@ theorem norm_fderivWithin_wordMap_le (u : List (ℕ × Fin d)) {x : Fin d → �
   simpa using (convex_orderedSimplex d).norm_fderivWithin_le_of_lipschitzOn ℝ
     (interior_orderedSimplex_nonempty d) (subset_closure hx) (lipschitzOnWith_wordMap u)
 
+/-- The contraction ratio `(40 d + 39) / (40 d + 41)` of the word maps on the ordered simplex in
+dimension `d`. -/
+noncomputable def contractionRatio (d : ℕ) : ℝ := (40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)
+
+theorem contractionRatio_def (d : ℕ) :
+    contractionRatio d = (40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41) :=
+  (rfl)
+
+/-- The uniform bound `2 · 8 (d + 1)² / (1 - contractionRatio d)` for the derivatives of word delays
+on the ordered simplex in dimension `d`. -/
+noncomputable def contractionBound (d : ℕ) : ℝ :=
+  2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - contractionRatio d)
+
+theorem contractionBound_def (d : ℕ) :
+    contractionBound d = 2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - contractionRatio d) :=
+  (rfl)
+
+/-- The contraction ratio of the word maps is positive. -/
+theorem contractionRatio_pos (d : ℕ) : 0 < contractionRatio d := by
+  rw [contractionRatio_def]
+  positivity
+
 /-- The contraction ratio `(40 d + 39) / (40 d + 41)` of the word maps is less than one. -/
 theorem contractionRatio_lt_one (d : ℕ) :
-    ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) < 1 := by
-  rw [div_lt_one (by positivity)]
+    contractionRatio d < 1 := by
+  rw [contractionRatio_def, div_lt_one (by positivity)]
   linarith
 
 /-- The uniform bound for the derivatives of word delays is nonnegative. -/
 theorem contractionBound_nonneg (d : ℕ) :
-    0 ≤ 2 * (8 * ((d : ℝ) + 1) ^ 2) /
-      (1 - ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41))) :=
+    0 ≤ contractionBound d :=
   div_nonneg (by positivity) (sub_pos.2 (contractionRatio_lt_one d)).le
 
 /-- **Eventual uniform contraction** (Gamburd–Magee–Ronan 2019, Proposition 45): there are `D ≥ 1`
@@ -491,7 +512,8 @@ word map `F_u` has norm at most `D ρ^|u|`. Explicit constants are given in
 theorem eventual_contraction (d : ℕ) :
     ∃ D ρ : ℝ, 1 ≤ D ∧ 0 < ρ ∧ ρ < 1 ∧ ∀ (u : List (ℕ × Fin d)), ∀ x ∈ orderedSimplex d,
       ‖fderivWithin ℝ (wordMap u) (orderedSimplex d) x‖ ≤ D * ρ ^ u.length := by
-  refine ⟨8 * (d + 1) ^ 2, (40 * d + 39) / (40 * d + 41), ?_, by positivity, ?_,
+  refine ⟨8 * (d + 1) ^ 2, contractionRatio d, ?_,
+    by rw [contractionRatio_def]; positivity, ?_,
     fun u x hx => norm_fderivWithin_wordMap_le u hx⟩
   · nlinarith [(d.cast_nonneg : (0 : ℝ) ≤ d)]
   · exact contractionRatio_lt_one d
@@ -501,8 +523,7 @@ geometric sum whose ratio comes from the contraction of the word maps. -/
 theorem norm_fderivWithin_wordDelay_le_sum (u : List (ℕ × Fin d)) {x : Fin d → ℝ}
     (hx : x ∈ orderedSimplex d) :
     ‖fderivWithin ℝ (wordDelay u) (orderedSimplex d) x‖ ≤
-      2 * (8 * ((d : ℝ) + 1) ^ 2) * ∑ j ∈ Finset.range u.length, ((40 * (d : ℝ) + 39) / (40 * (d :
-          ℝ) + 41)) ^ j := by
+      2 * (8 * ((d : ℝ) + 1) ^ 2) * ∑ j ∈ Finset.range u.length, contractionRatio d ^ j := by
   induction u using List.reverseRecOn with
   | nil =>
     have hnil : wordDelay ([] : List (ℕ × Fin d)) = fun _ => 0 := funext wordDelay_nil
@@ -522,7 +543,7 @@ theorem norm_fderivWithin_wordDelay_le_sum (u : List (ℕ × Fin d)) {x : Fin d 
     have hcomp :
         ‖(fderivWithin ℝ (branchDelay a) (orderedSimplex d) (wordMap u x)).comp
           (fderivWithin ℝ (wordMap u) (orderedSimplex d) x)‖ ≤
-          2 * ((8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ u.length) :=
+          2 * ((8 * ((d : ℝ) + 1) ^ 2) * contractionRatio d ^ u.length) :=
       (ContinuousLinearMap.opNorm_comp_le _ _).trans <|
         mul_le_mul (norm_fderivWithin_branchDelay_le_two a hux)
           (norm_fderivWithin_wordMap_le u hx) (norm_nonneg _) (by norm_num)
@@ -535,15 +556,15 @@ constant, depending only on the dimension. -/
 theorem norm_fderivWithin_wordDelay_le (u : List (ℕ × Fin d)) {x : Fin d → ℝ}
     (hx : x ∈ orderedSimplex d) :
     ‖fderivWithin ℝ (wordDelay u) (orderedSimplex d) x‖ ≤
-      2 * (8 * ((d : ℝ) + 1) ^ 2) /
-        (1 - ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41))) := by
+      contractionBound d := by
   refine (norm_fderivWithin_wordDelay_le_sum u hx).trans ?_
   have hg := geom_sum_Ico_le_of_lt_one (m := 0) (n := u.length)
-    (x := (40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41))
-    (by positivity) (contractionRatio_lt_one d)
+    (x := contractionRatio d)
+    (by rw [contractionRatio_def]; positivity) (contractionRatio_lt_one d)
   rw [pow_zero, ← Finset.range_eq_Ico] at hg
   have hD : (0 : ℝ) ≤ 2 * (8 * ((d : ℝ) + 1) ^ 2) := by positivity
   refine (mul_le_mul_of_nonneg_left hg hD).trans_eq ?_
+  simp only [contractionBound_def]
   ring
 
 end TauCeti

@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.OrderedSimplex.Contraction
 public import TauCeti.Dynamics.OrderedSimplex.Transfer.Basic
 
 import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
-import TauCeti.Dynamics.OrderedSimplex.Contraction
 import TauCeti.Topology.Algebra.InfiniteSum.PiProd
 
 /-!
@@ -77,18 +77,20 @@ private theorem norm_wordTermDeriv_le (u : List (ℕ × Fin d)) (s : ℂ)
     (f : (Fin d → ℝ) → ℂ) {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) :
     ‖wordTermDeriv u s f x‖ ≤
       Real.exp (-s.re * wordDelay u x) *
-        (2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41))) *
+        (contractionBound d *
             ‖s‖ * ‖f (wordMap u x)‖ +
-          (8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ u.length *
+          (8 * ((d : ℝ) + 1) ^ 2) * contractionRatio d ^ u.length *
             ‖fderivWithin ℝ f (orderedSimplex d) (wordMap u x)‖) := by
-  set C : ℝ := 2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)))
+  set C : ℝ := contractionBound d
   have h₁ :
       ‖(fderivWithin ℝ f (orderedSimplex d) (wordMap u x)).comp
         (fderivWithin ℝ (wordMap u) (orderedSimplex d) x)‖ ≤
       ‖fderivWithin ℝ f (orderedSimplex d) (wordMap u x)‖ *
-        ((8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ u.length) := by
+        ((8 * ((d : ℝ) + 1) ^ 2) * contractionRatio d ^ u.length) := by
     refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    exact mul_le_mul_of_nonneg_left (norm_fderivWithin_wordMap_le u hx) (norm_nonneg _)
+    have hw := norm_fderivWithin_wordMap_le u hx
+    rw [← contractionRatio_def] at hw
+    exact mul_le_mul_of_nonneg_left hw (norm_nonneg _)
   have h₂ :
       ‖Complex.ofRealCLM.comp (fderivWithin ℝ (wordDelay u) (orderedSimplex d) x)‖ ≤ C := by
     refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
@@ -100,7 +102,7 @@ private theorem norm_wordTermDeriv_le (u : List (ℕ × Fin d)) (s : ℂ)
   calc
     _ ≤ Real.exp (-s.re * wordDelay u x) *
           (‖fderivWithin ℝ f (orderedSimplex d) (wordMap u x)‖ *
-            ((8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ u.length)) +
+            ((8 * ((d : ℝ) + 1) ^ 2) * contractionRatio d ^ u.length)) +
         ‖f (wordMap u x)‖ * (Real.exp (-s.re * wordDelay u x) * (‖s‖ * C)) := by
       gcongr
     _ = _ := by ring
@@ -136,12 +138,12 @@ private theorem hasFDerivWithinAt_tsum_exp_wordDelay_mul {s : ℂ} (hs : 1 < s.r
   obtain ⟨K₀, hK₀⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn hf.continuousOn
   obtain ⟨K₁, hK₁⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn
     (hf.continuousOn_fderivWithin hu le_rfl)
-  set C : ℝ := 2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)))
+  set C : ℝ := contractionBound d
   have hC : 0 ≤ C := contractionBound_nonneg d
   set B : (Fin m → ℕ × Fin d) → ℝ := fun u =>
     ∏ i : Fin m, ((((u i).1 : ℝ) + 3) / 2) ^ (-s.re)
   set M : ℝ := C * ‖s‖ * max K₀ 0 +
-    (8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ m * max K₁ 0
+    (8 * ((d : ℝ) + 1) ^ 2) * contractionRatio d ^ m * max K₁ 0
   have hU : Summable fun u => B u * M :=
     (Summable.prod_pi_of_nonneg (ι := Fin m) (κ := fun _ => ℕ × Fin d)
       (fun _ => summable_add_three_div_two_rpow (d := d) hs)
@@ -158,9 +160,10 @@ private theorem hasFDerivWithinAt_tsum_exp_wordDelay_mul {s : ℂ} (hs : 1 < s.r
     refine mul_le_mul he ?_ ?_ (Finset.prod_nonneg fun _ _ => by positivity)
     · exact add_le_add
         (mul_le_mul_of_nonneg_left ((hK₀ _ hux).trans (le_max_left _ _)) (by positivity))
-        (mul_le_mul_of_nonneg_left ((hK₁ _ hux).trans (le_max_left _ _)) (by positivity))
+        (mul_le_mul_of_nonneg_left ((hK₁ _ hux).trans (le_max_left _ _))
+          (by have := (contractionRatio_pos d).le; positivity))
     · exact add_nonneg (mul_nonneg (mul_nonneg hC (norm_nonneg _)) (norm_nonneg _))
-        (mul_nonneg (by positivity) (norm_nonneg _))
+        (mul_nonneg (by have := (contractionRatio_pos d).le; positivity) (norm_nonneg _))
   refine ⟨fun w hw => ?_, continuousOn_tsum
     (fun u => continuousOn_wordTermDeriv (List.ofFn u) s hf) hU hbound⟩
   refine (convex_orderedSimplex d).hasFDerivWithinAt_of_tendstoLocallyUniformlyOn
@@ -221,14 +224,14 @@ theorem norm_fderivWithin_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re)
     {f : (Fin d → ℝ) → ℂ} (hf : ContDiffOn ℝ 1 f (orderedSimplex d)) (m : ℕ)
     {w : Fin d → ℝ} (hw : w ∈ orderedSimplex d) :
     ‖fderivWithin ℝ ((transferOp d s)^[m] f) (orderedSimplex d) w‖ ≤
-      2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41))) * ‖s‖ *
+      contractionBound d * ‖s‖ *
           ((transferOp d (s.re : ℂ))^[m] (fun y => (‖f y‖ : ℂ)) w).re +
-        (8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ m *
+        (8 * ((d : ℝ) + 1) ^ 2) * contractionRatio d ^ m *
           ((transferOp d (s.re : ℂ))^[m]
             (fun y => (‖fderivWithin ℝ f (orderedSimplex d) y‖ : ℂ)) w).re := by
   set D : ℝ := (8 * ((d : ℝ) + 1) ^ 2)
-  set ρ : ℝ := ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41))
-  set C : ℝ := 2 * D / (1 - ρ)
+  set ρ : ℝ := contractionRatio d
+  set C : ℝ := contractionBound d
   obtain ⟨K₀, hK₀⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn hf.continuousOn
   obtain ⟨K₁, hK₁⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn
     (hf.continuousOn_fderivWithin (uniqueDiffOn_orderedSimplex d) le_rfl)
@@ -268,6 +271,7 @@ theorem norm_fderivWithin_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re)
     rw [List.length_ofFn] at h
     refine h.trans_eq ?_
     dsimp [e, C, D, ρ]
+    simp only [contractionBound_def]
     ring
   rw [(transferOp_iterate_derivative hs hf m).2 w hw]
   exact tsum_of_norm_bounded
@@ -293,14 +297,14 @@ theorem exists_norm_fderivWithin_transferOp_iterate_le (d : ℕ) :
                 ((transferOp d (s.re : ℂ))^[m]
                   (fun y => (‖fderivWithin ℝ f (orderedSimplex d) y‖ : ℂ)) w).re := by
   set D : ℝ := (8 * ((d : ℝ) + 1) ^ 2)
-  set ρ : ℝ := ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41))
-  set C : ℝ := 2 * D / (1 - ρ)
+  set ρ : ℝ := contractionRatio d
+  set C : ℝ := contractionBound d
   have hD : 1 ≤ D := by
     have : (1 : ℝ) ≤ ((d : ℝ) + 1) ^ 2 := one_le_pow₀ (by linarith [(Nat.cast_nonneg d : (0:ℝ) ≤
         d)])
     dsimp [D]
     linarith
-  have hρ0 : 0 < ρ := by dsimp [ρ]; positivity
+  have hρ0 : 0 < ρ := by dsimp [ρ]; rw [contractionRatio_def]; positivity
   have hρ1 : ρ < 1 := contractionRatio_lt_one d
   have hC : 0 ≤ C := contractionBound_nonneg d
   refine ⟨C, D, ρ, hC, hD, hρ0, hρ1, fun s hs f hf m => ?_⟩
