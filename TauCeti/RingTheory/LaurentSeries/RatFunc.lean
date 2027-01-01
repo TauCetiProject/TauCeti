@@ -14,10 +14,13 @@ public import TauCeti.RingTheory.HahnSeries.Multiplication
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.FieldTheory.RatFunc.Map
+import TauCeti.RingTheory.HahnSeries.Inverse
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # Laurent expansions of rational functions
@@ -65,6 +68,12 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
   `TauCeti.LaurentSeries.expand_comp_algebraMap_ratFunc`: evaluating `r(X ^ N)` in `K⸨X⸩` agrees
   with applying `LaurentSeries.expand K N` to `r`.
 * `TauCeti.LaurentSeries.rescale_algebraMap_ratFunc`: Laurent expansion commutes with rescaling.
+* `RatFunc.order_algebraMap_div`: the order at `0` of a quotient of nonzero polynomials is the
+  difference of their trailing degrees. `RatFunc.order_X_zpow_mul`: for `f ≠ 0`, the order of
+  `X ^ k * f` is `k` more than that of `f`.
+* `RatFunc.intDegree_branchPointAut_swap_zero_two` and
+  `RatFunc.order_branchPointAut_swap_zero_two`: the substitution `X ↦ 1 / X` exchanges the degree
+  and the order at `0`, up to sign.
 * `RatFunc.derivative_algebraMap_ratFunc`: the quotient rule for the Laurent expansion of a
   rational function.
 * `RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the constants.
@@ -354,6 +363,69 @@ theorem derivative_algebraMap_ratFunc (r : K⟮X⟯) :
     (algebraMap (RatFunc K) K⸨X⸩ (rescale q f)).order =
       (algebraMap (RatFunc K) K⸨X⸩ f).order := by
   rw [← TauCeti.LaurentSeries.rescale_algebraMap_ratFunc, TauCeti.LaurentSeries.order_rescale]
+
+/-- The Laurent order at zero of a polynomial is its trailing degree. Both are `0` for the zero
+polynomial. -/
+@[simp] theorem order_algebraMap {P : K[X]} :
+    (algebraMap (RatFunc K) K⸨X⸩ (algebraMap K[X] (RatFunc K) P)).order = P.natTrailingDegree := by
+  rw [← coePolynomial_eq_algebraMap, ← coe_coe, PowerSeries.order_coe,
+    Polynomial.order_coe_eq_trailingDegree, Polynomial.natTrailingDegree]
+
+/-- The Laurent order at zero of a quotient of nonzero polynomials is the difference of their
+trailing degrees. -/
+theorem order_algebraMap_div {P Q : K[X]} (hP : P ≠ 0) (hQ : Q ≠ 0) :
+    (algebraMap (RatFunc K) K⸨X⸩
+      (algebraMap K[X] (RatFunc K) P / algebraMap K[X] (RatFunc K) Q)).order =
+      P.natTrailingDegree - Q.natTrailingDegree := by
+  rw [map_div₀, HahnSeries.order_div ((map_ne_zero _).2 (algebraMap_ne_zero hP))
+    ((map_ne_zero _).2 (algebraMap_ne_zero hQ)), order_algebraMap, order_algebraMap]
+
+/-- Multiplying a nonzero rational function by `X ^ k` raises its Laurent order at zero by `k`. -/
+theorem order_X_zpow_mul {f : RatFunc K} (hf : f ≠ 0) (k : ℤ) :
+    (algebraMap (RatFunc K) K⸨X⸩ (X ^ k * f)).order =
+      k + (algebraMap (RatFunc K) K⸨X⸩ f).order := by
+  rw [map_mul, map_zpow₀, HahnSeries.order_mul (zpow_ne_zero k ((map_ne_zero _).2 X_ne_zero))
+    ((map_ne_zero _).2 hf)]
+  simp
+
+/-- The Laurent order at zero of `f(1 / X)` is minus the degree of `f`. -/
+@[simp] theorem order_branchPointAut_swap_zero_two (f : RatFunc K) :
+    (algebraMap (RatFunc K) K⸨X⸩ (branchPointAut K (Equiv.swap 0 2) f)).order = -f.intDegree := by
+  obtain rfl | hf := eq_or_ne f 0
+  · simp
+  have hn : f.num ≠ 0 := num_ne_zero hf
+  have hd : f.denom ≠ 0 := f.denom_ne_zero
+  have hn' := le_max_left f.num.natDegree f.denom.natDegree
+  have hd' := le_max_right f.num.natDegree f.denom.natDegree
+  conv_lhs => rw [← f.num_div_denom]
+  rw [branchPointAut_swap_zero_two_algebraMap_div_algebraMap hn' hd',
+    order_algebraMap_div (Polynomial.reflect_eq_zero_iff.not.2 hn)
+      (Polynomial.reflect_eq_zero_iff.not.2 hd),
+    Polynomial.natTrailingDegree_reflect _ hn hn', Polynomial.natTrailingDegree_reflect _ hd hd',
+    intDegree]
+  omega
+
+/-- The degree of `f(1 / X)` is minus the Laurent order of `f` at zero. It is not minus the degree
+of `f`: for `f = 1 / (1 - X)`, of degree `-1`, the degree of `f(1 / X) = -X / (1 - X)` is `0`. -/
+@[simp] theorem intDegree_branchPointAut_swap_zero_two (f : RatFunc K) :
+    (branchPointAut K (Equiv.swap 0 2) f).intDegree =
+      -(algebraMap (RatFunc K) K⸨X⸩ f).order := by
+  rw [← neg_eq_iff_eq_neg, ← order_branchPointAut_swap_zero_two,
+    branchPointAut_swap_zero_two_apply_apply]
+
+/-- If the polynomials `P` and `Q` do not vanish at zero, then substituting `1 / X` for `X` in
+`X ^ k * (P / Q)` gives a rational function of degree `-k`, whatever the degrees of `P` and `Q`. -/
+theorem intDegree_branchPointAut_swap_zero_two_X_zpow_mul_div {P Q : K[X]}
+    (hP : P.coeff 0 ≠ 0) (hQ : Q.coeff 0 ≠ 0) (k : ℤ) :
+    (branchPointAut K (Equiv.swap 0 2)
+      (X ^ k * (algebraMap K[X] (RatFunc K) P / algebraMap K[X] (RatFunc K) Q))).intDegree =
+        -k := by
+  have hP0 : P ≠ 0 := by rintro rfl; simp at hP
+  have hQ0 : Q ≠ 0 := by rintro rfl; simp at hQ
+  rw [intDegree_branchPointAut_swap_zero_two,
+    order_X_zpow_mul (div_ne_zero (algebraMap_ne_zero hP0) (algebraMap_ne_zero hQ0)),
+    order_algebraMap_div hP0 hQ0, Polynomial.natTrailingDegree_eq_zero.2 (.inr hP),
+    Polynomial.natTrailingDegree_eq_zero.2 (.inr hQ), sub_self, add_zero]
 
 /-- An infinite-order rescaling fixes exactly the constant rational functions. -/
 theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : RatFunc K) :

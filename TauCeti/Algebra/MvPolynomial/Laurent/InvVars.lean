@@ -30,6 +30,8 @@ polynomials, followed by the negation of the exponents.
 * `MvPolynomial.invVars_algebraMap`: on a polynomial `p`, the automorphism evaluates `p` at the
   inverses of the variables. For a variable this is `MvPolynomial.invVars_algebraMap_X`, and for a
   monomial `MvPolynomial.invVars_algebraMap_monomial`.
+* `MvPolynomial.invVars_toPolynomialFractionRing`: on a Laurent polynomial, the automorphism negates
+  the exponents. For a monomial this is `MvPolynomial.invVars_toPolynomialFractionRing_single`.
 * `MvPolynomial.invVars_one_sub_monomial`, `MvPolynomial.invVars_prod_one_sub_monomial`: the values
   on `1 - x^d`, which is `-x^(-d) (1 - x^d)`, and on finite products of such factors. These products
   are the denominators of the generating functions of simplicial cones.
@@ -48,6 +50,15 @@ variable {σ R : Type*} [CommRing R] [IsDomain R]
 
 open TauCeti
 
+/-- Negating the exponents of a Laurent variable gives the inverse of the variable. -/
+private theorem toPolynomialFractionRing_domCongr_neg_X (i : σ) :
+    LaurentRing.toPolynomialFractionRing
+        (AddMonoidAlgebra.domCongr R R (AddEquiv.neg (σ →₀ ℤ)) (LaurentRing.X i)) =
+      (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (X i))⁻¹ := by
+  rw [LaurentRing.X_def, AddMonoidAlgebra.domCongr_single, AddEquiv.neg_apply,
+    ← Finsupp.single_neg, LaurentRing.apply_single_single_one,
+    LaurentRing.toPolynomialFractionRing_X, zpow_neg_one]
+
 /-- **Substituting the inverses of the variables is injective** on polynomials. -/
 theorem aeval_inv_X_injective : Function.Injective (aeval (R := R) fun i : σ =>
     (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (X i))⁻¹) := by
@@ -55,12 +66,8 @@ theorem aeval_inv_X_injective : Function.Injective (aeval (R := R) fun i : σ =>
   let e := AddMonoidAlgebra.domCongr R R (AddEquiv.neg (σ →₀ ℤ))
   have h : aeval (R := R) (fun i : σ =>
       (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (X i))⁻¹) =
-      (LaurentRing.toPolynomialFractionRing.comp e.toAlgHom).comp toLaurent := by
-    refine algHom_ext fun i => ?_
-    have he : e (LaurentRing.X i) = ((LaurentRing.unitX i)⁻¹ : (LaurentRing R σ)ˣ) := by
-      rw [LaurentRing.X_def, LaurentRing.val_inv_unitX]
-      simp [e]
-    simp [he, map_units_inv, -LaurentRing.val_inv_unitX]
+      (LaurentRing.toPolynomialFractionRing.comp e.toAlgHom).comp toLaurent :=
+    algHom_ext fun i => by simp [e, toPolynomialFractionRing_domCongr_neg_X]
   rw [h]
   exact LaurentRing.toPolynomialFractionRing_injective.comp <| e.injective.comp toLaurent_injective
 
@@ -115,6 +122,25 @@ theorem invVars_algebraMap_monomial (d : σ →₀ ℕ) :
       (algebraMap (MvPolynomial σ R) _ (monomial d 1))⁻¹ := by
   rw [invVars_algebraMap, aeval_monomial, monomial_eq]
   simp [Finsupp.prod, map_prod, -prod_X_pow_eq_monomial]
+
+/-- On Laurent polynomials, inverting the variables negates the exponents. -/
+@[simp]
+theorem invVars_toPolynomialFractionRing (p : LaurentRing R σ) :
+    invVars (LaurentRing.toPolynomialFractionRing p) =
+      LaurentRing.toPolynomialFractionRing
+        (AddMonoidAlgebra.domCongr R R (AddEquiv.neg (σ →₀ ℤ)) p) := by
+  have h : (invVars (σ := σ) (R := R)).toAlgHom.comp LaurentRing.toPolynomialFractionRing =
+      LaurentRing.toPolynomialFractionRing.comp
+        (AddMonoidAlgebra.domCongr R R (AddEquiv.neg (σ →₀ ℤ))).toAlgHom :=
+    LaurentRing.algHom_ext fun i => by simp [toPolynomialFractionRing_domCongr_neg_X]
+  exact congr($h p)
+
+/-- Inverting the variables sends a Laurent monomial `r x^γ`, with `γ` an exponent vector of
+integers, to `r x^(-γ)`. -/
+theorem invVars_toPolynomialFractionRing_single (γ : σ →₀ ℤ) (r : R) :
+    invVars (LaurentRing.toPolynomialFractionRing (AddMonoidAlgebra.single γ r)) =
+      LaurentRing.toPolynomialFractionRing (AddMonoidAlgebra.single (-γ) r) := by
+  simp
 
 /-- Inverting the variables in `1 - x^d` gives `-x^(-d) (1 - x^d)`. -/
 theorem invVars_one_sub_monomial (d : σ →₀ ℕ) :
