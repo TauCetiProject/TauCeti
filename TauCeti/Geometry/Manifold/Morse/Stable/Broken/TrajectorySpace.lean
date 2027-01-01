@@ -37,7 +37,8 @@ trajectories that are not unbroken. These are the space of broken orbits
 (`Flow.brokenOrbitSpace`) of the flow of `X`, with `f` as strict Lyapunov function, and its
 boundary. Concatenation at a critical point
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceConcat`, the restriction of
-`morseRecordsConcat`) is associative
+`morseRecordsConcat`) is an embedding
+(`TauCeti.IsAdaptedPseudoGradient.isEmbedding_morseBrokenTrajectorySpaceConcat`), is associative
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceConcat_assoc`) and lands in the
 boundary when some level lies between the ends of the first factor, by
 `IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceConcat_mem_morseBrokenTrajectorySpaceBoundary`.
@@ -550,18 +551,21 @@ theorem morseBrokenTrajectorySpaceConcat_assoc {s : M} (hz : ∀ i, c i ≠ f z)
       hX.morseBrokenTrajectorySpaceConcat hz (a, hX.morseBrokenTrajectorySpaceConcat hs (b, d)) :=
   Flow.brokenOrbitSpaceConcat_assoc _ _ hz hs a b d
 
+/-- **Concatenation at `z` is an embedding.** A concatenation of broken trajectories at `z` is the
+first one above the level of `z` and the second one below it, so restricting a record to the levels
+above and below `f z` recovers the two factors. -/
+theorem isEmbedding_morseBrokenTrajectorySpaceConcat (hz : ∀ i, c i ≠ f z) :
+    Topology.IsEmbedding (hX.morseBrokenTrajectorySpaceConcat (x := x) (y := y) hz) :=
+  Flow.isEmbedding_brokenOrbitSpaceConcat _ _ hz
+
 /-- **Concatenations lie in the boundary.** If some level of `c` lies strictly between `f z` and
 `f x`, no concatenation of broken trajectories from `x` to `z` and from `z` to `y` is unbroken. -/
 theorem morseBrokenTrajectorySpaceConcat_mem_morseBrokenTrajectorySpaceBoundary
     (hz : ∀ i, c i ≠ f z)
     (hlevel : ∃ i, c i ∈ Ioo (f z) (f x))
     (w : hX.morseBrokenTrajectorySpace c x z × hX.morseBrokenTrajectorySpace c z y) :
-    hX.morseBrokenTrajectorySpaceConcat hz w ∈ hX.morseBrokenTrajectorySpaceBoundary c x y := by
-  obtain ⟨_, hi₀⟩ := hlevel
-  obtain ⟨-, h₁⟩ := mem_morseBrokenTrajectorySpace.1 w.1.property
-  obtain ⟨hzy, h₂⟩ := mem_morseBrokenTrajectorySpace.1 w.2.property
-  rw [mem_morseBrokenTrajectorySpaceBoundary, coe_morseBrokenTrajectorySpaceConcat_apply]
-  exact hX.concatLevelRecords_notMem_morseTrajectoryRecords hz h₁ h₂ hzy hi₀
+    hX.morseBrokenTrajectorySpaceConcat hz w ∈ hX.morseBrokenTrajectorySpaceBoundary c x y :=
+  Flow.brokenOrbitSpaceConcat_mem_brokenOrbitSpaceBoundary _ _ hz hlevel w
 
 end Spaces
 

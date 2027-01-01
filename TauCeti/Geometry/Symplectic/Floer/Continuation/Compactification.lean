@@ -77,8 +77,10 @@ In the same namespace:
 
 * `IsFloerHomotopy.exists_forall_isTiltedFloerHomotopy`: every large tilt is admissible, for
   bounded levels that avoid the actions of the orbits in `Q`.
-* `IsFloerHomotopy.tiltedAction_endCylinder`: over an end `σ` the tilted action is the action of the
-  end, minus `m tanh σ`.
+* `IsFloerHomotopy.shiftedAction_endCylinder`, `IsFloerHomotopy.tiltedAction_endCylinder`: over an
+  end `σ` the action is the action of the end, and the tilted action is this minus `m tanh σ`.
+* `IsTiltedFloerHomotopy.exists_tiltedLevels_mem_Ioo`: the levels separate the tilted actions of
+  the rest points, if the levels of each end separate the actions of its orbits in `Q`.
 * `IsTiltedFloerHomotopy.isCompact_brokenContinuationSpace`: the compactified space is compact, if
   both ends have finitely many one-periodic orbits in `Q` and there are countably many levels.
 * `IsTiltedFloerHomotopy.brokenContinuationSpaceSourceComp_assoc`,
@@ -216,13 +218,23 @@ theorem IsNondegenerate.IsFloerHomotopy.exists_forall_isTiltedFloerHomotopy [T2S
     fun i ↦ (hB₀ _ (mem_range_self i)).trans_lt hm.2.2.1,
     fun i ↦ (hB₁ _ (mem_range_self i)).trans_lt hm.2.2.2⟩
 
+/-- **The action over an end** is the action of the loop at `s = 0` for the Hamiltonians of the
+end. -/
+theorem IsNondegenerate.IsFloerHomotopy.shiftedAction_endCylinder (h : hω.IsFloerHomotopy r G J)
+    {σ : EReal} {H' : ℝ → M → ℝ} {J' : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hE : IsFloerEnd r G J σ H' J') (u : floerCylinderSpace ω H' J' Q) :
+    shiftedAction α r G (h.endCylinder hE u).val =
+      exactLoopAction α.val H' fun t ↦ u.val (0, t) := by
+  rw [h.coe_endCylinder, shiftedAction_def, exactLoopAction_def]
+  simp only [hE.hamiltonian_eq]
+
 /-- **The tilted action over an end** `σ` is the action of the end, minus `m tanh σ`. -/
 theorem IsNondegenerate.IsFloerHomotopy.tiltedAction_endCylinder (h : hω.IsFloerHomotopy r G J)
     {σ : EReal} {H' : ℝ → M → ℝ} {J' : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hE : IsFloerEnd r G J σ H' J') (u : floerCylinderSpace ω H' J' Q) :
     tiltedAction α r G m (h.endCylinder hE u).val =
       exactLoopAction α.val H' (fun t ↦ u.val (0, t)) - m * EReal.tanh σ := by
-  simp [tiltedAction_def, shiftedAction_def, exactLoopAction_def, hE.hamiltonian_eq]
+  rw [tiltedAction_def, h.shiftedAction_endCylinder hE, h.coe_endCylinder]
 
 namespace IsNondegenerate.IsTiltedFloerHomotopy
 
@@ -235,9 +247,38 @@ include h in
 private theorem abs_exactLoopAction_lt {σ : EReal} {H' : ℝ → M → ℝ}
     {J' : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hE : IsFloerEnd r G J σ H' J') (u : floerCylinderSpace ω H' J' Q) :
-    |exactLoopAction α.val H' fun t ↦ u.val (0, t)| < m := by
-  simpa [shiftedAction_def, exactLoopAction_def, hE.hamiltonian_eq] using
-    h.abs_shiftedAction_lt (h.endCylinder hE u)
+    |exactLoopAction α.val H' fun t ↦ u.val (0, t)| < m :=
+  h.shiftedAction_endCylinder hE u ▸ h.abs_shiftedAction_lt (h.endCylinder hE u)
+
+/-- The tilted action is positive over `-∞`. -/
+private theorem tiltedAction_endCylinder_left_pos (u : floerCylinderSpace ω H₀ J₀ Q) :
+    0 < tiltedAction α r G m (h.endCylinder h.left u).val := by
+  have := (abs_lt.1 (h.abs_exactLoopAction_lt h.left u)).1
+  rw [h.tiltedAction_endCylinder, EReal.tanh_bot]
+  linarith
+
+/-- The tilted action is negative over `+∞`. -/
+private theorem tiltedAction_endCylinder_right_neg (u : floerCylinderSpace ω H₁ J₁ Q) :
+    tiltedAction α r G m (h.endCylinder h.right u).val < 0 := by
+  have := (abs_lt.1 (h.abs_exactLoopAction_lt h.right u)).2
+  rw [h.tiltedAction_endCylinder, EReal.tanh_top]
+  linarith
+
+omit [I.Boundaryless] in
+include h in
+/-- The levels of the end `-∞` are positive. -/
+private theorem tiltedLevels_inl_pos (i : ι₀) : 0 < tiltedLevels c₀ c₁ m (.inl i) := by
+  have := (abs_lt.1 (h.abs_left_level_lt i)).1
+  rw [tiltedLevels_inl]
+  linarith
+
+omit [I.Boundaryless] in
+include h in
+/-- The levels of the end `+∞` are negative. -/
+private theorem tiltedLevels_inr_inr_neg (i : ι₁) : tiltedLevels c₀ c₁ m (.inr (.inr i)) < 0 := by
+  have := (abs_lt.1 (h.abs_right_level_lt i)).2
+  rw [tiltedLevels_inr_inr]
+  linarith
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- A broken orbit whose two ends lie over the same shift stays over this shift. -/
@@ -263,15 +304,11 @@ theorem isBrokenOrbitEmbedding_left : Flow.IsBrokenOrbitEmbedding (floerCylinder
   level_eq _ := by simp
   mem_range_of_level_mem_Ioo {i p q} hi := by
     -- The other levels are not positive, unlike the tilted action over `-∞`.
-    have hq := (abs_lt.1 (h.abs_exactLoopAction_lt h.left q)).1
-    simp only [h.tiltedAction_endCylinder, EReal.tanh_bot] at hi
+    have hq := (h.tiltedAction_endCylinder_left_pos q).trans hi.1
     rcases i with i | i | i
     · exact mem_range_self i
-    · simp only [tiltedLevels_inr_inl, mem_Ioo] at hi
-      linarith [hi.1]
-    · have := (abs_lt.1 (h.abs_right_level_lt i)).2
-      simp only [tiltedLevels_inr_inr, mem_Ioo] at hi
-      linarith [hi.1]
+    · exact (lt_irrefl (0 : ℝ) hq).elim
+    · exact (lt_asymm hq (h.tiltedLevels_inr_inr_neg i)).elim
   mem_range_of_isBrokenOrbit hb h0 hl := by
     simp only [h.mem_range_endCylinder_iff] at h0 hl ⊢
     simpa only [h0] using forall_fst_eq hb (h0.trans hl.symm)
@@ -289,64 +326,36 @@ theorem isBrokenOrbitEmbedding_right : Flow.IsBrokenOrbitEmbedding (floerCylinde
   level_eq _ := by simp [sub_eq_add_neg]
   mem_range_of_level_mem_Ioo {i p q} hi := by
     -- The other levels are not negative, unlike the tilted action over `+∞`.
-    have hp := (abs_lt.1 (h.abs_exactLoopAction_lt h.right p)).2
-    simp only [h.tiltedAction_endCylinder, EReal.tanh_top] at hi
+    have hp := hi.2.trans (h.tiltedAction_endCylinder_right_neg p)
     rcases i with i | i | i
-    · have := (abs_lt.1 (h.abs_left_level_lt i)).1
-      simp only [tiltedLevels_inl, mem_Ioo] at hi
-      linarith [hi.2]
-    · simp only [tiltedLevels_inr_inl, mem_Ioo] at hi
-      linarith [hi.2]
+    · exact (lt_asymm hp (h.tiltedLevels_inl_pos i)).elim
+    · exact (lt_irrefl (0 : ℝ) hp).elim
     · exact mem_range_self i
   mem_range_of_isBrokenOrbit hb h0 hl := by
     simp only [h.mem_range_endCylinder_iff] at h0 hl ⊢
     simpa only [h0] using forall_fst_eq hb (h0.trans hl.symm)
 
-include h in
-/-- Every rest point is the stationary cylinder of a rest point of one of the two ends. -/
-private theorem exists_endCylinder_eq {x : shiftedCylinderSpace ω r G J Q}
-    (hx : ∀ c, shiftedCylinderFlow ω r G J Q c x = x) :
-    (∃ z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z}, h.endCylinder h.left z.val = x) ∨
-      ∃ z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z}, h.endCylinder h.right z.val = x := by
-  rcases (forall_shiftedCylinderFlow_eq_iff.1 hx).1 with hx' | hx'
-  · obtain ⟨z, rfl⟩ := (h.mem_range_endCylinder_iff h.left).2 hx'
-    exact .inl ⟨⟨z, fun c ↦ (h.isEmbedding_endCylinder h.left).injective
-      ((h.endCylinder_floerCylinderFlow h.left c z).trans (hx c))⟩, rfl⟩
-  · obtain ⟨z, rfl⟩ := (h.mem_range_endCylinder_iff h.right).2 hx'
-    exact .inr ⟨⟨z, fun c ↦ (h.isEmbedding_endCylinder h.right).injective
-      ((h.endCylinder_floerCylinderFlow h.right c z).trans (hx c))⟩, rfl⟩
-
 /-- No level is the tilted action of a rest point over `-∞`. -/
 private theorem left_ne (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z}) (i : ι₀ ⊕ Unit ⊕ ι₁) :
     tiltedLevels c₀ c₁ m i ≠ tiltedAction α r G m (h.endCylinder h.left z.val).val := by
-  have hz := (abs_lt.1 (h.abs_exactLoopAction_lt h.left z.val)).1
-  rw [h.tiltedAction_endCylinder, EReal.tanh_bot]
-  rcases i with i | i | i
+  rcases i with i | _ | i
   · have := h.left_level_ne _ (mem_periodicSolutions_of_floerCylinderFlow_eq z.property)
       (fun t ↦ (mem_floerCylinderSpace.1 z.val.property).2 _) i
-    rw [tiltedLevels_inl]
+    rw [tiltedLevels_inl, h.tiltedAction_endCylinder, EReal.tanh_bot]
     exact fun he ↦ this (by linarith)
-  · rw [tiltedLevels_inr_inl]
-    linarith
-  · have := (abs_lt.1 (h.abs_right_level_lt i)).2
-    rw [tiltedLevels_inr_inr]
-    linarith
+  · exact (h.tiltedAction_endCylinder_left_pos z.val).ne
+  · exact ((h.tiltedLevels_inr_inr_neg i).trans (h.tiltedAction_endCylinder_left_pos z.val)).ne
 
 /-- No level is the tilted action of a rest point over `+∞`. -/
 private theorem right_ne (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z})
     (i : ι₀ ⊕ Unit ⊕ ι₁) :
     tiltedLevels c₀ c₁ m i ≠ tiltedAction α r G m (h.endCylinder h.right z.val).val := by
-  have hz := (abs_lt.1 (h.abs_exactLoopAction_lt h.right z.val)).2
-  rw [h.tiltedAction_endCylinder, EReal.tanh_top]
-  rcases i with i | i | i
-  · have := (abs_lt.1 (h.abs_left_level_lt i)).1
-    rw [tiltedLevels_inl]
-    linarith
-  · rw [tiltedLevels_inr_inl]
-    linarith
+  rcases i with i | _ | i
+  · exact ((h.tiltedAction_endCylinder_right_neg z.val).trans (h.tiltedLevels_inl_pos i)).ne'
+  · exact (h.tiltedAction_endCylinder_right_neg z.val).ne'
   · have := h.right_level_ne _ (mem_periodicSolutions_of_floerCylinderFlow_eq z.property)
       (fun t ↦ (mem_floerCylinderSpace.1 z.val.property).2 _) i
-    rw [tiltedLevels_inr_inr]
+    rw [tiltedLevels_inr_inr, h.tiltedAction_endCylinder, EReal.tanh_top]
     exact fun he ↦ this (by linarith)
 
 include h in
@@ -354,7 +363,7 @@ include h in
 theorem tiltedLevels_ne (x : shiftedCylinderSpace ω r G J Q)
     (hx : ∀ c, shiftedCylinderFlow ω r G J Q c x = x) (i : ι₀ ⊕ Unit ⊕ ι₁) :
     tiltedLevels c₀ c₁ m i ≠ tiltedAction α r G m x.val := by
-  rcases h.exists_endCylinder_eq hx with ⟨z, rfl⟩ | ⟨z, rfl⟩
+  rcases h.exists_endCylinder_eq_of_forall_eq h.left h.right hx with ⟨z, rfl⟩ | ⟨z, rfl⟩
   · exact h.left_ne z i
   · exact h.right_ne z i
 
@@ -453,7 +462,7 @@ Floer trajectories of `(H₀, J₀)`, in the form of the hypothesis `hκ` of
 `TauCeti.cubicalChainDifferential_continuationChainSum`. That concatenation is defined from the data
 `(H₀, J₀)` only, for which `hlt` and `hcont` hold by
 `TauCeti.SmoothTwoForm.IsNondegenerate.exactLoopAction_floerCylinderFlow_lt` and
-`TauCeti.SmoothTwoForm.IsNondegenerate.continuousOn_exactLoopAction_floerCylinderSpace`. -/
+`TauCeti.SmoothTwoForm.IsNondegenerate.continuous_exactLoopAction_floerCylinderSpace`. -/
 theorem brokenContinuationSpaceSourceComp_assoc
     (hlt : ∀ (u : floerCylinderSpace ω H₀ J₀ Q) (c : ℝ), 0 < c →
       floerCylinderFlow ω H₀ J₀ Q c u ≠ u →
@@ -490,7 +499,10 @@ theorem brokenContinuationSpaceTargetComp_sourceComp
 
 /-- **The composition maps breaking over `+∞` are associative** with the concatenation of broken
 Floer trajectories of `(H₁, J₁)`, in the form of the hypothesis `hκ'` of
-`TauCeti.cubicalChainDifferential_continuationChainSum`. -/
+`TauCeti.cubicalChainDifferential_continuationChainSum`. That concatenation is defined from the data
+`(H₁, J₁)` only, for which `hlt` and `hcont` hold by
+`TauCeti.SmoothTwoForm.IsNondegenerate.exactLoopAction_floerCylinderFlow_lt` and
+`TauCeti.SmoothTwoForm.IsNondegenerate.continuous_exactLoopAction_floerCylinderSpace`. -/
 theorem brokenContinuationSpaceTargetComp_assoc
     (hlt : ∀ (u : floerCylinderSpace ω H₁ J₁ Q) (c : ℝ), 0 < c →
       floerCylinderFlow ω H₁ J₁ Q c u ≠ u →
@@ -522,28 +534,14 @@ variable [Countable ι₀] [Countable ι₁]
 
 include h hfin₀ hfin₁
 
-omit [Countable ι₀] [Countable ι₁] [T2Space M] in
-/-- There are finitely many rest points if there are finitely many orbits at both ends. -/
-private theorem finite_setOf_flow_eq :
-    {x : shiftedCylinderSpace ω r G J Q | ∀ c, shiftedCylinderFlow ω r G J Q c x = x}.Finite := by
-  have := hfin₀.to_subtype
-  have := hfin₁.to_subtype
-  have := (hω.stationaryCylinderEquiv
-    ((h.contMDiff_of_isFloerEnd h.left).of_le (by simp)) J₀ Q).finite_iff.2 ‹_›
-  have := (hω.stationaryCylinderEquiv
-    ((h.contMDiff_of_isFloerEnd h.right).of_le (by simp)) J₁ Q).finite_iff.2 ‹_›
-  exact ((finite_range fun z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z} ↦
-    h.endCylinder h.left z.val).union (finite_range fun z :
-      {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z} ↦ h.endCylinder h.right z.val)).subset
-        fun _ hx ↦ h.exists_endCylinder_eq hx
-
 /-- **The compactified moduli space of continuation cylinders is compact**, if there are finitely
-many one-periodic orbits in `Q` at both ends. No transversality is assumed. -/
+many one-periodic orbits in `Q` at both ends and there are countably many levels. No transversality
+is assumed. -/
 theorem isCompact_brokenContinuationSpace : IsCompact (h.brokenContinuationSpace p q) := by
   have := h.compactSpace_shiftedCylinderSpace h.mextDeriv_eq h.isCompact
   have := metrizableSpace_shiftedCylinderSpace (ω := ω) (r := r) (G := G) (J := J) h.isCompact
   exact Flow.isCompact_brokenOrbitSpace h.tiltedAction_lt h.continuous_tilted h.tiltedLevels_ne
-    (h.finite_setOf_flow_eq hfin₀ hfin₁)
+    (h.finite_setOf_forall_shiftedCylinderFlow_eq h.left h.right hfin₀ hfin₁)
 
 /-- **The composition maps breaking over `-∞` are closed embeddings.** -/
 theorem isClosedEmbedding_brokenContinuationSpaceSourceComp
@@ -552,7 +550,9 @@ theorem isClosedEmbedding_brokenContinuationSpaceSourceComp
   have := h.compactSpace_shiftedCylinderSpace h.mextDeriv_eq h.isCompact
   have := metrizableSpace_shiftedCylinderSpace (ω := ω) (r := r) (G := G) (J := J) h.isCompact
   exact h.isBrokenOrbitEmbedding_left.isClosedEmbedding_concatLeft h.tiltedAction_lt
-    h.continuous_tilted h.tiltedLevels_ne (h.finite_setOf_flow_eq hfin₀ hfin₁) (h.left_ne z) p _
+    h.continuous_tilted h.tiltedLevels_ne
+    (h.finite_setOf_forall_shiftedCylinderFlow_eq h.left h.right hfin₀ hfin₁)
+    (h.left_ne z) p _
 
 /-- **The composition maps breaking over `+∞` are closed embeddings.** -/
 theorem isClosedEmbedding_brokenContinuationSpaceTargetComp
@@ -561,7 +561,9 @@ theorem isClosedEmbedding_brokenContinuationSpaceTargetComp
   have := h.compactSpace_shiftedCylinderSpace h.mextDeriv_eq h.isCompact
   have := metrizableSpace_shiftedCylinderSpace (ω := ω) (r := r) (G := G) (J := J) h.isCompact
   exact h.isBrokenOrbitEmbedding_right.isClosedEmbedding_concatRight h.tiltedAction_lt
-    h.continuous_tilted h.tiltedLevels_ne (h.finite_setOf_flow_eq hfin₀ hfin₁) (h.right_ne z) _ q
+    h.continuous_tilted h.tiltedLevels_ne
+    (h.finite_setOf_forall_shiftedCylinderFlow_eq h.left h.right hfin₀ hfin₁)
+    (h.right_ne z) _ q
 
 end Compact
 
@@ -585,11 +587,8 @@ every record in the compactified space. -/
 theorem zero_mem_Ioo_tiltedAction_endCylinder (p : floerCylinderSpace ω H₀ J₀ Q)
     (q : floerCylinderSpace ω H₁ J₁ Q) :
     (0 : ℝ) ∈ Ioo (tiltedAction α r G m (h.endCylinder h.right q).val)
-      (tiltedAction α r G m (h.endCylinder h.left p).val) := by
-  have hp := (abs_lt.1 (h.abs_exactLoopAction_lt h.left p)).1
-  have hq := (abs_lt.1 (h.abs_exactLoopAction_lt h.right q)).2
-  rw [h.tiltedAction_endCylinder, h.tiltedAction_endCylinder, EReal.tanh_bot, EReal.tanh_top]
-  constructor <;> linarith
+      (tiltedAction α r G m (h.endCylinder h.left p).val) :=
+  ⟨h.tiltedAction_endCylinder_right_neg q, h.tiltedAction_endCylinder_left_pos p⟩
 
 omit [T2Space M] in
 /-- Two rest points over the same end `σ` are separated by a level of this end, shifted by
@@ -617,16 +616,16 @@ private theorem exists_level_sub_mem_Ioo {σ : EReal} {H' : ℝ → M → ℝ}
 include h hsep₀ hsep₁
 
 omit [T2Space M] in
-/-- The levels separate the tilted actions of the rest points if the levels of both ends separate
-the actions of the orbits. -/
-private theorem exists_tiltedLevels_mem_Ioo (x y : shiftedCylinderSpace ω r G J Q)
+/-- **The levels separate the tilted actions of the rest points** if the levels of both ends
+separate the actions of the one-periodic orbits in `Q`. -/
+theorem exists_tiltedLevels_mem_Ioo (x y : shiftedCylinderSpace ω r G J Q)
     (hx : ∀ c, shiftedCylinderFlow ω r G J Q c x = x)
     (hy : ∀ c, shiftedCylinderFlow ω r G J Q c y = y)
     (hxy : tiltedAction α r G m x.val < tiltedAction α r G m y.val) :
     ∃ i, tiltedLevels c₀ c₁ m i ∈
       Ioo (tiltedAction α r G m x.val) (tiltedAction α r G m y.val) := by
-  rcases h.exists_endCylinder_eq hx with ⟨x, rfl⟩ | ⟨x, rfl⟩ <;>
-    rcases h.exists_endCylinder_eq hy with ⟨y, rfl⟩ | ⟨y, rfl⟩
+  rcases h.exists_endCylinder_eq_of_forall_eq h.left h.right hx with ⟨x, rfl⟩ | ⟨x, rfl⟩ <;>
+    rcases h.exists_endCylinder_eq_of_forall_eq h.left h.right hy with ⟨y, rfl⟩ | ⟨y, rfl⟩
   · obtain ⟨i, hi⟩ := h.exists_level_sub_mem_Ioo h.left hsep₀ x y hxy
     rw [EReal.tanh_bot, mul_neg_one, sub_neg_eq_add] at hi
     exact ⟨.inl i, hi⟩
@@ -656,7 +655,7 @@ theorem brokenContinuationSpaceBoundary_eq_iUnion_range :
     h.continuous_tilted h.tiltedLevels_ne
     (h.exists_tiltedLevels_mem_Ioo hsep₀ hsep₁)).trans (subset_antisymm ?_ ?_)
   · refine iUnion_subset fun ⟨x, hx⟩ ↦ ?_
-    rcases h.exists_endCylinder_eq hx with ⟨z, rfl⟩ | ⟨z, rfl⟩
+    rcases h.exists_endCylinder_eq_of_forall_eq h.left h.right hx with ⟨z, rfl⟩ | ⟨z, rfl⟩
     · exact (hl z).ge.trans (subset_union_of_subset_left
         (subset_iUnion (fun z ↦ range (h.brokenContinuationSpaceSourceComp p z q)) z) _)
     · exact (hr z).ge.trans (subset_union_of_subset_right
@@ -668,7 +667,8 @@ theorem brokenContinuationSpaceBoundary_eq_iUnion_range :
         ⟨_, h.isBrokenOrbitEmbedding_right.forall_flow_apply_eq_iff.2 z.property⟩ subset_rfl)
 
 /-- **The boundary is closed** in the compactified space, if there are countably many levels and
-finitely many one-periodic orbits in `Q` at both ends. -/
+finitely many one-periodic orbits in `Q` at both ends, and the levels of each end separate the
+actions of its orbits in `Q`. -/
 theorem isClosed_brokenContinuationSpaceBoundary [Countable ι₀] [Countable ι₁]
     (hfin₀ :
       {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1 | ∀ t, x t ∈ Q}.Finite)
@@ -679,7 +679,7 @@ theorem isClosed_brokenContinuationSpaceBoundary [Countable ι₀] [Countable ι
   have := metrizableSpace_shiftedCylinderSpace (ω := ω) (r := r) (G := G) (J := J) h.isCompact
   exact Flow.isClosed_brokenOrbitSpaceBoundary h.tiltedAction_lt h.continuous_tilted
     h.tiltedLevels_ne (h.exists_tiltedLevels_mem_Ioo hsep₀ hsep₁)
-    (h.finite_setOf_flow_eq hfin₀ hfin₁)
+    (h.finite_setOf_forall_shiftedCylinderFlow_eq h.left h.right hfin₀ hfin₁)
 
 end Boundary
 

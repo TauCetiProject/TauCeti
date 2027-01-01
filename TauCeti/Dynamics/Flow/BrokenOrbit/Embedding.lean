@@ -141,6 +141,12 @@ private theorem coe_levelEquiv (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a)
     (k : d ⁻¹' Ioo (g q) (g p)) : (h.levelEquiv p q k).val = j k :=
   rfl
 
+/-- The level of `g` that corresponds to the level `j k` of `f` is `k`. -/
+private theorem levelEquiv_symm_apply (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a) {k : κ}
+    (hk : j k ∈ c ⁻¹' Ioo (f (e q)) (f (e p))) :
+    (h.levelEquiv p q).symm ⟨j k, hk⟩ = ⟨k, by simpa [h.level_eq, h.apply_eq] using hk⟩ :=
+  (h.levelEquiv p q).symm_apply_eq.2 rfl
+
 /-! ### The homeomorphism of the spaces of broken orbits -/
 
 /-- The map from families of points of `Y` on the levels of `g` to families of points of `X` on the
@@ -197,14 +203,22 @@ noncomputable def brokenOrbitSpaceHomeomorph (h : IsBrokenOrbitEmbedding ψ g d 
   ((h.isEmbedding_mapRecord p q).homeomorphImage _).trans
     (.setCongr (h.image_mapRecord_brokenOrbitSpace p q))
 
+/-- The homeomorphism maps a record by `mapRecord`. This holds by unfolding
+`Topology.IsEmbedding.homeomorphImage` and `Homeomorph.setCongr`, which restrict the map
+`mapRecord` to the space of broken orbits. -/
+private theorem coe_brokenOrbitSpaceHomeomorph (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a)
+    (w : brokenOrbitSpace ψ g d p q) :
+    (h.brokenOrbitSpaceHomeomorph p q w).val = h.mapRecord p q w.val :=
+  rfl
+
 /-- The homeomorphism maps the point of a record on the level `k` of `g` by `e`, to a point on the
 level `j k` of `f`. -/
 @[simp]
 theorem coe_brokenOrbitSpaceHomeomorph_apply (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a)
     (w : brokenOrbitSpace ψ g d p q) {k : κ} (hk : j k ∈ c ⁻¹' Ioo (f (e q)) (f (e p))) :
     (h.brokenOrbitSpaceHomeomorph p q w).val ⟨j k, hk⟩ =
-      e (w.val ⟨k, by simpa [h.level_eq, h.apply_eq] using hk⟩) :=
-  congrArg (fun i ↦ e (w.val i)) ((h.levelEquiv p q).symm_apply_apply ⟨k, _⟩)
+      e (w.val ⟨k, by simpa [h.level_eq, h.apply_eq] using hk⟩) := by
+  rw [coe_brokenOrbitSpaceHomeomorph, mapRecord, levelEquiv_symm_apply]
 
 section Concat
 

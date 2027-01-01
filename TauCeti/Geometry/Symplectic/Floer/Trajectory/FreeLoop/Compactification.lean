@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Flow.BrokenOrbit.Space
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Flow
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Exact
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.CylinderSpace
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Exact
 
 /-!
@@ -27,8 +28,9 @@ of the action (`Flow.brokenOrbitSpace`).
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsNondegenerate.exactLoopAction_floerCylinderFlow_lt`: the action is a
-  strict Lyapunov function of the translation flow.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.exactLoopAction_floerCylinderFlow_lt`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.continuous_exactLoopAction_floerCylinderSpace`: the action
+  is a continuous strict Lyapunov function of the translation flow, for compact `Q`.
 
 ## References
 
@@ -76,5 +78,18 @@ theorem IsNondegenerate.exactLoopAction_floerCylinderFlow_lt [FiniteDimensional 
     exact hu (forall_floerCylinderFlow_eq_iff.2 hst c)
   simpa using (mem_floerCylinderSpace.1 u.property).1.strictAnti_exactLoopAction hω hα hH hJ hJt
     hns hc
+
+/-- **The action is continuous on the space of Floer cylinders** with values in the compact set `Q`:
+the action of the loop at `s = 0` depends continuously on the Floer cylinder. This is
+`TauCeti.SmoothTwoForm.IsNondegenerate.continuousOn_exactLoopAction_floerCylinderSpace`, read on
+the subspace. -/
+theorem IsNondegenerate.continuous_exactLoopAction_floerCylinderSpace [FiniteDimensional ℝ E]
+    [I.Boundaryless] [T2Space M] (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
+    (hQ : IsCompact Q) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H))
+    (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I β J)
+      (univ ×ˢ (extChartAt I β).target))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) :
+    Continuous fun u : floerCylinderSpace ω H J Q ↦ exactLoopAction α.val H fun t ↦ u.val (0, t) :=
+  (hω.continuousOn_exactLoopAction_floerCylinderSpace hα hQ hH hJ hJt 0).domRestrict
 
 end TauCeti.SmoothTwoForm

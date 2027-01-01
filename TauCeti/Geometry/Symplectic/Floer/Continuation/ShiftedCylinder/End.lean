@@ -35,6 +35,12 @@ homotopy, and different homotopies with the same end share it.
   embedding that commutes with the translations.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.mem_range_endCylinder_iff`: its image
   consists of the shifted cylinders over the end.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.exists_endCylinder_eq_of_forall_eq`: the
+  rest points of the translation flow of shifted cylinders are the images of the rest points of the
+  two ends.
+* `IsFloerHomotopy.finite_setOf_forall_shiftedCylinderFlow_eq`, in the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate`: so there are finitely many of them if both ends have
+  finitely many one-periodic orbits in `Q`.
 
 ## References
 
@@ -125,6 +131,44 @@ theorem mem_range_endCylinder_iff {x : shiftedCylinderSpace ω r G J Q} :
       fun z ↦ ?_⟩, hu'.mem⟩⟩, Subtype.ext (by simp)⟩
     simpa only [hE.hamiltonian_eq, hE.almostComplex_eq] using
       hu'.isComplexLinearMap_of_eq_bot_or_eq_top hE.eq_bot_or_eq_top z
+
+/-- **The rest points of the translation flow of shifted cylinders** are the images of the rest
+points of the translation flows of the two ends `-∞` and `+∞`. -/
+theorem exists_endCylinder_eq_of_forall_eq {H₀ H₁ : ℝ → M → ℝ}
+    {J₀ J₁ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (h₀ : IsFloerEnd r G J ⊥ H₀ J₀) (h₁ : IsFloerEnd r G J ⊤ H₁ J₁)
+    {x : shiftedCylinderSpace ω r G J Q} (hx : ∀ c, shiftedCylinderFlow ω r G J Q c x = x) :
+    (∃ z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z}, h.endCylinder h₀ z.val = x) ∨
+      ∃ z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z}, h.endCylinder h₁ z.val = x := by
+  rcases (forall_shiftedCylinderFlow_eq_iff.1 hx).1 with hx' | hx'
+  · obtain ⟨z, rfl⟩ := (h.mem_range_endCylinder_iff h₀).2 hx'
+    exact .inl ⟨⟨z, fun c ↦ (h.isEmbedding_endCylinder h₀).injective
+      ((h.endCylinder_floerCylinderFlow h₀ c z).trans (hx c))⟩, rfl⟩
+  · obtain ⟨z, rfl⟩ := (h.mem_range_endCylinder_iff h₁).2 hx'
+    exact .inr ⟨⟨z, fun c ↦ (h.isEmbedding_endCylinder h₁).injective
+      ((h.endCylinder_floerCylinderFlow h₁ c z).trans (hx c))⟩, rfl⟩
+
+include h in
+/-- **There are finitely many rest points** of the translation flow of shifted cylinders if there
+are finitely many one-periodic orbits in `Q` at both ends `-∞` and `+∞`. -/
+theorem finite_setOf_forall_shiftedCylinderFlow_eq {H₀ H₁ : ℝ → M → ℝ}
+    {J₀ J₁ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (h₀ : IsFloerEnd r G J ⊥ H₀ J₀) (h₁ : IsFloerEnd r G J ⊤ H₁ J₁)
+    (hfin₀ :
+      {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1 | ∀ t, x t ∈ Q}.Finite)
+    (hfin₁ :
+      {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1 | ∀ t, x t ∈ Q}.Finite) :
+    {x : shiftedCylinderSpace ω r G J Q | ∀ c, shiftedCylinderFlow ω r G J Q c x = x}.Finite := by
+  have := hfin₀.to_subtype
+  have := hfin₁.to_subtype
+  have := (hω.stationaryCylinderEquiv
+    ((h.contMDiff_of_isFloerEnd h₀).of_le (by simp)) J₀ Q).finite_iff.2 ‹_›
+  have := (hω.stationaryCylinderEquiv
+    ((h.contMDiff_of_isFloerEnd h₁).of_le (by simp)) J₁ Q).finite_iff.2 ‹_›
+  exact ((finite_range fun z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z} ↦
+    h.endCylinder h₀ z.val).union (finite_range fun z :
+      {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z} ↦ h.endCylinder h₁ z.val)).subset
+        fun _ hx ↦ h.exists_endCylinder_eq_of_forall_eq h₀ h₁ hx
 
 end SmoothTwoForm.IsNondegenerate.IsFloerHomotopy
 
