@@ -14,7 +14,6 @@ import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.RepresentationTheory.Langlands.NewformSatake
 import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Cyclic
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # The Satake parameters of the representation of a newform

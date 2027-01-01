@@ -12,7 +12,6 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Composition
-import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 import TauCeti.NumberTheory.HeckeRing.GLn.LeadingCoefficient
 

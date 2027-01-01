@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
 public import TauCeti.RepresentationTheory.Subrepresentation
-import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Generators
 import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology

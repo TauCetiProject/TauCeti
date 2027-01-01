@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.RepresentationTheory.Smooth.UOperator.Irreducible
 
 /-!
