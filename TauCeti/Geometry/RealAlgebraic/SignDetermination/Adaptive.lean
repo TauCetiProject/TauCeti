@@ -63,7 +63,7 @@ structure AdaptiveTable (s : ℕ) where
   /-- All retained rows have been queried. -/
   rows_mem : ∀ i, rows i ∈ queries
   /-- The retained rows are adapted to the positive columns. -/
-  isUnit : IsUnit ((fullMatrix (Fin s)).submatrix rows
+  isUnit_fullMatrix_submatrix : IsUnit ((fullMatrix (Fin s)).submatrix rows
     (Subtype.val : {σ // 0 < count σ} → _))
 
 namespace AdaptiveTable
@@ -109,7 +109,7 @@ theorem cons_mem_nextQueries (a : Fin 3) (i : {σ // 0 < T.count σ}) :
 theorem card_nextQueries :
     T.nextQueries.card = T.queries.card + 2 * Fintype.card {σ // 0 < T.count σ} := by
   have hr := Matrix.injective_row_indices_of_det_submatrix_ne_zero
-    ((Matrix.isUnit_iff_isUnit_det _).mp T.isUnit).ne_zero
+    ((Matrix.isUnit_iff_isUnit_det _).mp T.isUnit_fullMatrix_submatrix).ne_zero
   have hinj : Function.Injective2 (fun (a : Fin 3) i =>
       Fin.cons (α := fun _ => Fin 3) a (T.rows i)) := by
     intro a b i j h
@@ -159,22 +159,24 @@ theorem count_tail_pos_of_nextCount_pos {σ : Fin (s + 1) → SignType}
 positive columns. The same positions select both exponent words and moments. -/
 noncomputable def pivots :
     {σ // 0 < T.nextCount v σ} ↪ Fin 3 × {σ // 0 < T.count σ} :=
-  adaptedRowPivots Subtype.val T.rows T.isUnit Subtype.val Subtype.val_injective
+  adaptedRowPivots Subtype.val T.rows T.isUnit_fullMatrix_submatrix
+    Subtype.val Subtype.val_injective
     (fun i => ⟨⟨_, T.count_tail_pos_of_nextCount_pos v i.property⟩, rfl⟩)
 
 /-- The retained positions are the adapted row pivots for the positive columns. -/
 theorem pivots_def :
-    T.pivots v = adaptedRowPivots Subtype.val T.rows T.isUnit
+    T.pivots v = adaptedRowPivots Subtype.val T.rows T.isUnit_fullMatrix_submatrix
       (Subtype.val : {σ // 0 < T.nextCount v σ} → _) Subtype.val_injective
       (fun i => ⟨⟨_, T.count_tail_pos_of_nextCount_pos v i.property⟩, rfl⟩) := (rfl)
 
 /-- The pivot positions give a square invertible restriction on the new support. -/
-theorem isUnit_pivots :
+theorem isUnit_fullMatrix_submatrix_pivots :
     IsUnit ((fullMatrix (Fin (s + 1))).submatrix
       (fun i => Fin.cons (α := fun _ => Fin 3) (T.pivots v i).1 (T.rows (T.pivots v i).2))
       (Subtype.val : {σ // 0 < T.nextCount v σ} → _)) := by
   rw [pivots_def]
-  exact isUnit_adaptedRowPivots Subtype.val T.rows T.isUnit
+  exact isUnit_fullMatrix_submatrix_adaptedRowPivots Subtype.val T.rows
+    T.isUnit_fullMatrix_submatrix
     (Subtype.val : {σ // 0 < T.nextCount v σ} → _) Subtype.val_injective
     (fun i => ⟨⟨_, T.count_tail_pos_of_nextCount_pos v i.property⟩, rfl⟩)
 
@@ -186,7 +188,7 @@ noncomputable def extend : AdaptiveTable (s + 1) where
   values i := v (T.pivots v i)
   queries := T.nextQueries
   rows_mem _ := T.cons_mem_nextQueries _ _
-  isUnit := T.isUnit_pivots v
+  isUnit_fullMatrix_submatrix := T.isUnit_fullMatrix_submatrix_pivots v
 
 @[simp]
 theorem extend_count : (T.extend v).count = T.nextCount v := (rfl)
@@ -237,7 +239,7 @@ noncomputable def adaptiveTable : (s : ℕ) → ((Fin s → Fin 3) → ℚ) → 
       values := fun _ => Q default
       queries := Finset.univ
       rows_mem := fun _ => Finset.mem_univ _
-      isUnit := by
+      isUnit_fullMatrix_submatrix := by
         convert isUnit_one (M := Matrix {_σ : Fin 0 → SignType // 0 < Q default}
           {_σ : Fin 0 → SignType // 0 < Q default} ℚ) using 1
         ext i j
@@ -360,7 +362,8 @@ theorem adaptiveTable_count_eq_occCount (obs : X → Fin s → SignType)
           (Fin.cons (α := fun _ => Fin 3) p.1 (T.rows p.2) j).val := by
         refine (adaptiveTable_answers Q).trans ?_
         exact funext fun p => hQ _ (T.cons_mem_nextQueries p.1 p.2)
-      have hm := signInverse_kronecker_inv_mulVec_moments obs T.rows Subtype.val T.isUnit cover
+      have hm := signInverse_kronecker_inv_mulVec_moments obs T.rows Subtype.val
+        T.isUnit_fullMatrix_submatrix cover
       rw [← Fin.cons_self_tail σ, AdaptiveTable.nextCount_cons _ _ _ _ h, hv, hm]
     · have hσ : σ ∉ Set.range obs := by
         rintro ⟨x, rfl⟩

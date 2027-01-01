@@ -150,7 +150,7 @@ theorem adaptedRowPivots_def :
 variable [DecidableEq C']
 
 /-- The selected extensions of the old rows give an invertible matrix on the new columns. -/
-theorem isUnit_adaptedRowPivots :
+theorem isUnit_fullMatrix_submatrix_adaptedRowPivots :
     let e := adaptedRowPivots cols rows hE cols' hinj htail
     IsUnit ((fullMatrix (Fin (s + 1))).submatrix
       (fun i => Fin.cons (α := fun _ => Fin 3) (e i).1 (rows (e i).2)) cols') := by
@@ -172,6 +172,6 @@ theorem exists_adapted_rows_succ :
   let e := adaptedRowPivots cols rows hE cols' hinj htail
   exact ⟨fun i => Fin.cons (α := fun _ => Fin 3) (e i).1 (rows (e i).2),
     fun i => ⟨(e i).2, by rw [Fin.tail_cons]⟩,
-    isUnit_adaptedRowPivots cols rows hE cols' hinj htail⟩
+    isUnit_fullMatrix_submatrix_adaptedRowPivots cols rows hE cols' hinj htail⟩
 
 end TauCeti.SignDetermination
