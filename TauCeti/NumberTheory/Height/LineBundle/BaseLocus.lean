@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 public import TauCeti.NumberTheory.Height.LineBundle.WeilHeight
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Presentation
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.Topology.Sets.Closeds
 import TauCeti.Topology.Sets.OpenCover
 
 /-!
@@ -67,7 +68,7 @@ theorem InvertibleSheaf.exists_sectionsHeight_le_add_of_mk_eq_weilHeight (L : In
   obtain ⟨b, c, hb, hc, hbc⟩ :=
     LineBundleClass.exists_isGloballyGenerated_eq_div K (LineBundleClass.mk L)
   obtain ⟨M, rfl, hM⟩ := LineBundleClass.isGloballyGenerated_iff.mp hc
-  rw [eq_div_iff_mul_eq', mul_comm, ← LineBundleClass.mk_tensorProduct] at hbc
+  rw [eq_div_iff_mul_eq', ← LineBundleClass.mk_tensorProduct] at hbc
   rw [← hbc, LineBundleClass.isGloballyGenerated_mk_iff] at hb
   obtain ⟨m, t, ht⟩ := hM.exists_finite_iSup_nonvanishingLocus_eq_top
   obtain ⟨n, u, hu⟩ := hb.exists_finite_iSup_nonvanishingLocus_eq_top
@@ -99,7 +100,7 @@ theorem weilHeight_bddBelow_off_baseLocus (L : InvertibleSheaf X)
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of K))
   -- Finitely many sections `t p` have no common zero off the base locus.
   have hmem (p : X) : p ∉ (L.baseIdeal fun s : Γ(L.obj, ⊤) ↦ s).support ↔
-      ∃ s, p ∈ L.obj.nonvanishingLocus s := by
+      ∃ s : Γ(L.obj, ⊤), p ∈ L.obj.nonvanishingLocus s := by
     rw [← TopologicalSpace.Closeds.mem_compl, L.compl_support_baseIdeal,
       TopologicalSpace.Opens.mem_iSup]
   choose! t ht using fun p ↦ (hmem p).mp

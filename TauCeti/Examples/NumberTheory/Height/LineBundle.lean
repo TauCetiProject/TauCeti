@@ -108,7 +108,7 @@ example : 0 ≤ projectiveSpaceHeight K Ω (ι := ι) ∧
     HeightClass.mk (projectiveSpaceHeight K Ω (ι := ι)) =
       weilHeight K Ω (Additive.ofMul (LineBundleClass.mk
         ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1, inferInstance⟩)) :=
-  ⟨fun x ↦ InvertibleSheaf.sectionsHeight_nonneg K _ _ x.val, by
+  ⟨projectiveSpaceHeight_nonneg, by
     rw [weilHeight_twistingSheaf, one_zsmul]⟩
 
 end ProjectiveSpace
@@ -125,7 +125,7 @@ theorem support_baseIdeal_eq_top {X : Scheme.{u}} (L : InvertibleSheaf X)
   rw [h, Scheme.IdealSheafData.support_bot]
 
 /-- **Check.** The base locus of `𝒪(-1)` on the projective line is the whole projective line. -/
-example (K : Type u) [Field K] : (InvertibleSheaf.baseIdeal
+example (K : Type) [Field K] : (InvertibleSheaf.baseIdeal
     ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule (Fin 2) K) (-1), inferInstance⟩
       fun s ↦ s).support = ⊤ :=
   support_baseIdeal_eq_top _ <| Proj.twistingSheaf_top_eq_zero_of_regular_pair_of_neg

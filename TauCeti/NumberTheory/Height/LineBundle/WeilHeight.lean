@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.Height.LineBundle.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Presentation
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.TensorProduct
 import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Weil heights of line bundles
