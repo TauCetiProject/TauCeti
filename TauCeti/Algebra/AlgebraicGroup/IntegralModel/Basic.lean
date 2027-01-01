@@ -171,14 +171,19 @@ the identification of the generic fiber of `𝒢` with `G`. -/
 theorem integralPoints_eq_map :
     𝒢.integralPoints = (IntegralModel.integralPoints O K 𝒢.coord).map
       (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv)) := by
-  have h {H₁ H₂ : FiniteTypeCommHopfAlgCat K} (e : H₁ ≅ H₂) : Function.LeftInverse
-      (BialgHom.mapDomain (A := K) (FiniteTypeCommHopfAlgCat.toBialgHom e.hom))
-      (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom e.inv)) := fun g ↦ by
-    rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← FiniteTypeCommHopfAlgCat.toBialgHom_comp,
-      e.hom_inv_id, FiniteTypeCommHopfAlgCat.toBialgHom_id, BialgHom.mapDomain_id,
-      MonoidHom.id_apply]
-  rw [Subgroup.map_eq_comap_of_inverse (h 𝒢.genericFiberIso) (h 𝒢.genericFiberIso.symm),
-    integralPoints_def]
+  let e : WithConv (H →ₐ[K] K) ≃* WithConv (K ⊗[O] 𝒢.coord →ₐ[K] K) :=
+    BialgEquiv.mapDomainMulEquiv (CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso
+      𝒢.genericFiberIso))
+  have he : e.toMonoidHom =
+      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom) := by
+    rw [← FiniteTypeCommHopfAlgCat.toBialgHom_ofIso_ι_mapIso]
+    exact MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_apply _)
+  have he' : e.symm.toMonoidHom =
+      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.symm.hom) := by
+    rw [← FiniteTypeCommHopfAlgCat.toBialgHom_ofIso_ι_mapIso]
+    -- By definition, `CommHopfAlgCat.ofIso` takes the inverse isomorphism to the inverse.
+    exact MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_symm_apply _)
+  rw [← Iso.symm_hom, ← he', ← Subgroup.comap_equiv_eq_map_symm', he, integralPoints_def]
 
 /-- The range of `𝒢(O) → G(K)` is the subgroup of integral points. -/
 theorem range_integralPointsHom : 𝒢.integralPointsHom.range = 𝒢.integralPoints := by
