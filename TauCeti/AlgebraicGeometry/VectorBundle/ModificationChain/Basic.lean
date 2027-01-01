@@ -41,7 +41,10 @@ For lattices in a vector space, chains of modifications along ideals are the sub
   `TauCeti.AlgebraicGeometry.ModificationChain.exists_const_iso_of_modification_eq_map`: chains
   whose modifications are restrictions of isomorphisms of bundles are constant;
 * `TauCeti.AlgebraicGeometry.ModificationChain.restrict`: restriction to smaller opens;
-* `TauCeti.AlgebraicGeometry.ModificationChain.pullback`: pullback along a morphism of schemes;
+* `TauCeti.AlgebraicGeometry.ModificationChain.pullback`: pullback along a morphism of schemes,
+  which takes constant chains to constant chains
+  (`TauCeti.AlgebraicGeometry.ModificationChain.constPullback`,
+  `TauCeti.AlgebraicGeometry.ModificationChain.constPullbackOfCommSq`);
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullbackId`,
   `TauCeti.AlgebraicGeometry.ModificationChain.pullbackComp`,
   `TauCeti.AlgebraicGeometry.ModificationChain.pullbackCongr`: compatibility with identities,
@@ -443,13 +446,70 @@ def pullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) : ModificationChain n U ⥤ Mod
   -- The modification is built from its morphism by `asIso`, by definition.
   rfl
 
+/-- The modifications of the pullback of a constant chain are identities. -/
+lemma pullback_obj_const_modification_hom (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (E : FixedRank X n)
+    (j : Fin k) : (((pullback g h).obj ((const n U).obj E)).modification j).hom =
+      𝟙 ((FiniteLocallyFreeSheaf.pullback (ι (W j))).obj
+        ((FiniteLocallyFreeSheaf.pullback g).obj E.obj)) :=
+  (pullback_obj_modification_hom g h _ j).trans (pullbackOpenHom_id g (h j) _)
+
+/-- The pullback of the constant chain of a bundle is the constant chain of the pulled-back bundle,
+by the identities of the bundles. -/
+def constPullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
+    const n U ⋙ pullback g h ≅ FixedRank.pullback g ⋙ const n W :=
+  NatIso.ofComponents (fun E ↦ isoOfModificationEq (fun _ ↦ (FixedRank.pullback g).obj E) _
+    (fun _ ↦ Iso.refl _) (pullback_obj_const_modification_hom g h E)) fun φ ↦ by
+      ext j : 1
+      -- All components of both sides are the pullback of `φ`, by definition.
+      exact (Category.comp_id _).trans (((Category.id_comp _).trans
+        ((FixedRank.pullback_map_hom g φ).trans
+          ((Category.id_comp _).trans (Category.comp_id _)))).symm)
+
+@[simp] lemma constPullback_hom_app_app (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (E : FixedRank X n)
+    (j : Fin (k + 1)) : ((constPullback g h).hom.app E).app j =
+      𝟙 ((FiniteLocallyFreeSheaf.pullback g).obj E.obj) := (rfl)
+
+@[simp] lemma constPullback_inv_app_app (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (E : FixedRank X n)
+    (j : Fin (k + 1)) : ((constPullback g h).inv.app E).app j =
+      𝟙 ((FiniteLocallyFreeSheaf.pullback g).obj E.obj) := (rfl)
+
+/-- In a commutative square with sides `g ≫ q = q' ≫ g'`, the pullback along `g` of the constant
+chain of `q^* E` is the constant chain of `q'^* g'^* E`. -/
+def constPullbackOfCommSq {X' Y' : Scheme.{u}} {q : X ⟶ X'} {q' : Y ⟶ Y'} {g' : Y' ⟶ X'}
+    (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (sq : CommSq g q' q g') :
+    (FixedRank.pullback q ⋙ const n U) ⋙ pullback g h ≅
+      FixedRank.pullback g' ⋙ FixedRank.pullback q' ⋙ const n W :=
+  Functor.isoWhiskerLeft (FixedRank.pullback q) (constPullback g h) ≪≫
+    Functor.isoWhiskerRight (FixedRank.pullbackCompIsoOfCommSq sq) (const n W)
+
+section
+
+variable {X' Y' : Scheme.{u}} {q : X ⟶ X'} {q' : Y ⟶ Y'} {g' : Y' ⟶ X'}
+  (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (sq : CommSq g q' q g') (E : FixedRank X' n) (j : Fin (k + 1))
+
+@[simp] lemma constPullbackOfCommSq_hom_app_app :
+    ((constPullbackOfCommSq g h sq).hom.app E).app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq).hom.app E.obj :=
+  -- Components of a composite of morphisms of chains are composites of components, by definition.
+  (congrArg₂ (· ≫ ·) (constPullback_hom_app_app g h _ j)
+    (FixedRank.pullbackCompIsoOfCommSq_hom_app_hom sq E)).trans (Category.id_comp _)
+
+@[simp] lemma constPullbackOfCommSq_inv_app_app :
+    ((constPullbackOfCommSq g h sq).inv.app E).app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq).inv.app E.obj :=
+  -- As in `constPullbackOfCommSq_hom_app_app`.
+  (congrArg₂ (· ≫ ·) (FixedRank.pullbackCompIsoOfCommSq_inv_app_hom sq E)
+    (constPullback_inv_app_app g h _ j)).trans (Category.comp_id _)
+
+end
+
 /-- The modifications of the pullback of the trivial chain are identities. -/
 lemma pullback_obj_trivial_modification_hom (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (j : Fin k) :
     (((pullback g h).obj (trivial n U)).modification j).hom =
       𝟙 ((FiniteLocallyFreeSheaf.pullback (ι (W j))).obj
-        ((FiniteLocallyFreeSheaf.pullback g).obj (FixedRank.free X n).obj)) := by
-  rw [pullback_obj_modification_hom, trivial_modification_hom]
-  exact pullbackOpenHom_id g (h j) _
+        ((FiniteLocallyFreeSheaf.pullback g).obj (FixedRank.free X n).obj)) :=
+  -- The trivial chain is the constant chain of `𝒪_X^n`, by definition.
+  pullback_obj_const_modification_hom g h (FixedRank.free X n) j
 
 /-- The pullback of the trivial chain is the trivial chain. On bundles this is the identification
 `FiniteLocallyFreeSheaf.pullbackFreeIso` of `g^* 𝒪_X^n` with `𝒪_Y^n`. -/
