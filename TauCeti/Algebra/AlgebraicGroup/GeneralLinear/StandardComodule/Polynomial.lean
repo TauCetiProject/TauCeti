@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Scalar
 import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.ScalarPoint
-import TauCeti.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.RingTheory.TensorProduct.MvPolynomial.LeftUnitor
 
 /-!
 # Closed stabilizers of spaces of polynomial equations

@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.FormInvariants
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.PointSeparation
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.FiniteType
-import TauCeti.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.RingTheory.TensorProduct.MvPolynomial.LeftUnitor
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Separation
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation

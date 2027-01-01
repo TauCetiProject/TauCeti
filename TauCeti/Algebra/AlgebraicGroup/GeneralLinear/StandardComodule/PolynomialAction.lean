@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
-import TauCeti.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.RingTheory.TensorProduct.MvPolynomial.LeftUnitor
 
 /-!
 # The comodule of polynomials over `O(GLₙ)`
