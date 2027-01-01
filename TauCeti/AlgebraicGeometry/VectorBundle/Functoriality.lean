@@ -644,7 +644,8 @@ theorem pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_ap
 
 /-- On components, `pullbackCompIsoId` is the comparison along `f ≫ g = 𝟙 X` followed by the
 comparison for the identity. -/
-theorem pullbackCompIsoId_hom_app_eq_pullbackCompIsoOfEq_hom_app_comp {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 X)
+theorem pullbackCompIsoId_hom_app_eq_pullbackCompIsoOfEq_hom_app_comp
+    {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 X)
     (E : FiniteLocallyFreeSheaf X) :
     (pullbackCompIsoId h).hom.app E =
       (pullbackCompIsoOfEq h).hom.app E ≫ (pullbackId X).hom.app E := by
