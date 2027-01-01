@@ -140,7 +140,7 @@ theorem tendsto_integral_differenceQuotient_mul_differenceQuotient [FiniteDimens
         (huL.norm_differenceQuotient_le t x v) (norm_nonneg _) (by positivity)
     · have ht' : ‖t‖ ≤ 1 := by rw [Real.norm_of_nonneg ht.1.le]; exact ht.2
       rw [TauCeti.differenceQuotient_apply,
-        TauCeti.sub_add_smul_eq_zero_of_notMem_cthickening ht' hx, smul_zero, zero_mul,
+        TauCeti.apply_add_smul_sub_apply_eq_zero_of_notMem_cthickening ht' hx, smul_zero, zero_mul,
         norm_zero, indicator_of_notMem hx]
   · rw [integrable_indicator_iff hK.measurableSet]
     exact ContinuousOn.integrableOn_compact hK continuousOn_const

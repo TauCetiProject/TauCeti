@@ -179,7 +179,7 @@ theorem _root_.LipschitzWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E →
 
 /-- A difference of a function under a translation by `t • v` with `‖t‖ ≤ 1` vanishes outside
 the closed `‖v‖`-thickening of its support. -/
-theorem sub_add_smul_eq_zero_of_notMem_cthickening {M : Type*} [AddGroup M]
+theorem apply_add_smul_sub_apply_eq_zero_of_notMem_cthickening {M : Type*} [AddGroup M]
     {f : E → M} {t : ℝ} (ht : ‖t‖ ≤ 1) {x v : E}
     (hx : x ∉ cthickening ‖v‖ (tsupport f)) : f (x + t • v) - f x = 0 := by
   have h1 : f x = 0 :=
