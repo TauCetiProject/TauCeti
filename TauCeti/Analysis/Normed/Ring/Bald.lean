@@ -31,7 +31,7 @@ A subring all of whose norms are norms of elements of a bald subring is bald
 (`Subring.IsBald.of_forall_exists_norm_eq`). In an ultrametric normed field every subring `S` lies
 in a closed subring with the same norms in which the elements of norm one are invertible
 (`Subring.exists_le_isClosed_forall_inv_mem`): the closure of the localisation of `S` at its
-elements of norm one. So a bald subring of the closed unit ball may be replaced by a complete bald
+elements of norm one. So a bald subring of the closed unit ball may be replaced by a closed bald
 subring whose residue ring is a field; this is the form used in Bosch's lifting theorem
 `TauCeti.ResidueModule.isOrthonormalBasis_of_isBald`.
 
@@ -104,19 +104,16 @@ private def normOneLocalization (S : Subring K) : Subring K where
 /-- **Closed subrings with invertible elements of norm one.** Every subring `S` of an ultrametric
 normed field lies in a closed subring `T` in which every element of norm one is invertible, such
 that every norm of an element of `T` is the norm of an element of `S`. So `T` is bald if `S` is
-(`Subring.IsBald.of_forall_exists_norm_eq`), and lies in the closed unit ball if `S` does. For `T`
-one takes the closure of the localisation of `S` at its elements of norm one. -/
+(`Subring.IsBald.of_forall_exists_norm_eq`), and lies in the closed unit ball if `S` does. -/
 theorem exists_le_isClosed_forall_inv_mem (S : Subring K) :
     ∃ T : Subring K, S ≤ T ∧ IsClosed (T : Set K) ∧ (∀ a ∈ T, ∃ b ∈ S, ‖a‖ = ‖b‖) ∧
       ∀ a ∈ T, ‖a‖ = 1 → a⁻¹ ∈ T := by
   let L := normOneLocalization S
   have hLS : S ≤ L := fun a ha ↦ ⟨1, S.one_mem, norm_one, by rwa [one_mul]⟩
-  -- The carrier of `L.topologicalClosure` is, by definition, the closure of `L`.
-  have hT : (L.topologicalClosure : Set K) = _root_.closure (L : Set K) := rfl
   -- Every element of `L.topologicalClosure` is arbitrarily close to an element of `L`.
   have hnear {a : K} (ha : a ∈ L.topologicalClosure) {δ : ℝ} (hδ : 0 < δ) :
       ∃ l ∈ L, ‖a - l‖ < δ := by
-    rw [← SetLike.mem_coe, hT, Metric.mem_closure_iff] at ha
+    rw [← SetLike.mem_coe, coe_topologicalClosure, Metric.mem_closure_iff] at ha
     obtain ⟨l, hl, hal⟩ := ha δ hδ
     exact ⟨l, hl, by rwa [← dist_eq_norm]⟩
   refine ⟨L.topologicalClosure, hLS.trans L.le_topologicalClosure, L.isClosed_topologicalClosure,
@@ -129,7 +126,7 @@ theorem exists_le_isClosed_forall_inv_mem (S : Subring K) :
     rw [norm_mul, ht1, one_mul, IsUltrametricDist.norm_eq_of_norm_sub_lt_left hal]
   · -- Approximate `a⁻¹` by `l⁻¹`, where `l ∈ L` is within `min δ 1` of `a`, so `‖l‖ = 1`.
     have ha0 : a ≠ 0 := norm_ne_zero_iff.1 (ha1 ▸ one_ne_zero)
-    rw [← SetLike.mem_coe, hT, Metric.mem_closure_iff]
+    rw [← SetLike.mem_coe, coe_topologicalClosure, Metric.mem_closure_iff]
     intro δ hδ
     obtain ⟨l, ⟨t, ht, ht1, htl⟩, hal⟩ := hnear ha (lt_min hδ one_pos)
     have hl1 : ‖l‖ = 1 :=

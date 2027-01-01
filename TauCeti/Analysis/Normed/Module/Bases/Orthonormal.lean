@@ -27,8 +27,7 @@ vectors of `M` are the convergent infinite combinations of the `e i`.
 Perturbing each vector of an orthonormal family by norm less than one preserves
 orthonormality (`IsOrthonormalFamily.of_norm_sub_lt_one`). The bound can depend
 on the index; only finitely many errors occur in each linear combination. In an ultrametric
-module with an orthonormal basis every norm of a vector is the norm of a scalar, namely of a
-largest coefficient of a nearby finite combination of the basis
+module with an orthonormal basis every norm of a vector is the norm of a scalar
 (`IsOrthonormalBasis.exists_norm_eq`).
 
 Over a ring satisfying the strong rank condition, a dense-range continuous linear map
@@ -353,8 +352,7 @@ theorem map [SeminormedRing R] [SeminormedAddCommGroup M] [Module R M]
       (Submodule.image_span_subset_span u.toLinearEquiv.toLinearMap _)
 
 /-- **Norms of a module with an orthonormal basis are norms of scalars.** In an ultrametric module
-with an orthonormal basis, a vector of positive norm has the norm of a largest coefficient of any
-finite combination `w` of the basis with `‖x - w‖ < ‖x‖`. -/
+with an orthonormal basis, every norm of a vector is the norm of a scalar. -/
 theorem exists_norm_eq [SeminormedRing R] [SeminormedAddCommGroup M] [Module R M]
     [IsUltrametricDist M] {e : I → M} (he : IsOrthonormalBasis R e) (x : M) :
     ∃ a : R, ‖a‖ = ‖x‖ := by
