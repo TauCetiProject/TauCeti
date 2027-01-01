@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Projection
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Diagonal
-public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 
 import Mathlib.Analysis.PSeries
 
@@ -25,8 +24,8 @@ operator is Hilbert–Schmidt but not trace class: the Hilbert–Schmidt ideal i
 the trace-class ideal.
 
 **Orthogonal projections.** The orthogonal projection onto a subspace of finite dimension `r` has
-approximation numbers `1` below `r` and `0` from `r` on, so its trace norm is `r`. Its trace is `r` as
-well (`ContinuousLinearMap.trace_starProjection`).
+approximation numbers `1` below `r` and `0` from `r` on, so its trace norm is `r`. Its trace is `r`
+as well (`ContinuousLinearMap.trace_starProjection`).
 
 ## Main results
 

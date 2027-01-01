@@ -152,6 +152,7 @@ theorem IsUnitary.trace_locallyConstantIntegratedOperator_convolution_involution
 
 /-- The trace of `π(e_J)`, for a compact open subgroup `J`, is the dimension of the space of vectors
 fixed by `J`. If this space has infinite dimension, then both sides are `0`. -/
+@[simp]
 theorem trace_locallyConstantIntegratedOperator_normalizedIndicator
     (hπ : ∀ v, Continuous fun g ↦ π g v) {J : OpenSubgroup G} {hJ : IsCompact (J : Set G)}
     (h : IsUnit (HaarMeasureWithValues.ofMeasureRCLike 𝕜 μ (J.toCompactOpens hJ))) :

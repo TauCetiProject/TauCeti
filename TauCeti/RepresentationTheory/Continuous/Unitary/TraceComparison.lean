@@ -44,13 +44,14 @@ representation at `f`.
 * `ContRepresentation.eq_zero_of_hasSum_mul_trace_eq_mul_apply_one`: the scalar term `z` vanishes.
 * `ContRepresentation.eq_of_hasSum_trace_add_mul_apply_one`: `a = b` for two families.
 * `ContRepresentation.hasSum_unitarilyEquivalent_zero_of_hasSum_mul_trace`: independence of
-  characters in the presence of a scalar term.
-* `ContRepresentation.exists_equiv_unitarilyEquivalent_of_hasSum_trace`: two families with the same
-  traces up to multiples of `f(1)` are equivalent member by member along a bijection of the index
-  types.
+  characters of irreducible unitary representations in the presence of a scalar term.
+* `ContRepresentation.exists_equiv_unitarilyEquivalent_of_hasSum_trace`: two families of
+  irreducible unitary representations with the same traces up to multiples of `f(1)` are equivalent
+  member by member along a bijection of the index types.
 
-The last two results assume that all `πᵢ(f)` are Hilbert–Schmidt. This holds if the vectors of `πᵢ`
-fixed by each compact open subgroup form a finite-dimensional space, by
+The last two results are for irreducible unitary representations of a unimodular group, and assume
+that `πᵢ(f)` is Hilbert–Schmidt for every locally constant `f` with compact support. This holds if
+the vectors of `πᵢ` fixed by each compact open subgroup form a finite-dimensional space, by
 `ContRepresentation.locallyConstantIntegratedOperator_mem_hilbertSchmidt`.
 
 ## Proof

@@ -203,8 +203,8 @@ theorem Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset :
       indicatorDoubleCoset K A d.out := by
   classical
   have hmem (d e : DoubleCoset.Quotient (K : Set G) K) :
-      d.out ∈ doubleCoset e.out (K : Set G) K ↔ d = e :=
-    (DoubleCoset.mem_quotToDoubleCoset_iff e d.out).trans (by rw [DoubleCoset.out_eq'])
+      d.out ∈ doubleCoset e.out (K : Set G) K ↔ d = e := by
+    rw [← DoubleCoset.quotToDoubleCoset, DoubleCoset.mem_quotToDoubleCoset_iff, DoubleCoset.out_eq']
   -- Evaluation at the representatives `d.out` sends the indicators to the standard basis vectors.
   refine .of_comp (LinearMap.pi fun d : DoubleCoset.Quotient (K : Set G) K ↦
     FunLike.evalLinearMap A (K.HeckeFunctionAlgebra A) d.out) ?_
@@ -216,10 +216,8 @@ variable (K A) in
 /-- If the Hecke functions form a finitely generated module, then there are only finitely many
 double cosets of `K`. -/
 theorem Subgroup.HeckeFunctionAlgebra.finite_doubleCoset_of_finite [StrongRankCondition A]
-    [Module.Finite A (K.HeckeFunctionAlgebra A)] : Finite (DoubleCoset.Quotient (K : Set G) K) := by
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := K.HeckeFunctionAlgebra A)
-  exact (linearIndependent_indicatorDoubleCoset (K := K) (A := A)).finite_of_le_span_finite _
-    (s : Set (K.HeckeFunctionAlgebra A)) (by simp [hs])
+    [Module.Finite A (K.HeckeFunctionAlgebra A)] : Finite (DoubleCoset.Quotient (K : Set G) K) :=
+  (linearIndependent_indicatorDoubleCoset (K := K) (A := A)).finite
 
 open Subgroup.HeckeFunctionAlgebra in
 /-- Linear maps on Hecke functions agree if they agree on double coset indicators. -/
