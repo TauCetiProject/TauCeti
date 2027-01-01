@@ -436,6 +436,7 @@ theorem extensionEnvelopingBaseChangeHom_one_tmul_ι_centralElement_sub_algebraM
 
 /-- The comparison is compatible with the quotient maps to the enveloping algebras at the central
 value `a` and with the comparison `TauCeti.CurrentAlgebra.envelopingBaseChangeHom` of these. -/
+@[simp]
 theorem envelopingBaseChangeHom_tmul_mk (s : S) (b : UER) :
     envelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ CentralQuotient.mk (centralElement cR) a b) =
       CentralQuotient.mk (centralElement cS) aS

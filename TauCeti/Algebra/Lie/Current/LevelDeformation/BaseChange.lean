@@ -117,6 +117,9 @@ private theorem levelDeformationBaseChangeHom_apply (z : S ⊗[R] LevelDeformati
 
 /-- The comparison of deformations extends the comparison of enveloping algebras, along the
 canonical maps `U(ĝ) → A_ℏ`. -/
+-- A pre-simplification rule, since `coe_toLevelDeformation` rewrites a subterm of the left-hand
+-- side.
+@[simp↓]
 theorem levelDeformationBaseChangeHom_tmul_toLevelDeformation (s : S) (b : UR) :
     levelDeformationBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ toLevelDeformation Φ hΦ hΦs a b) =
       toLevelDeformation ΦS hΦS hΦsS aS

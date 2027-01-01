@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Completion
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.BaseChange
+public import TauCeti.Algebra.Lie.Current.LevelDeformation.OuterDerivation
 public import TauCeti.Algebra.Lie.Current.MaurerCartan.LevelDeformation
 import TauCeti.Algebra.Central.TensorProduct
 
@@ -68,7 +69,7 @@ public section
 noncomputable section
 
 open scoped LaurentSeries TensorProduct
-open Filter LieAlgebra TauCeti.LaurentCoordinateAlgebra TauCeti.UniversalEnvelopingAlgebra Topology
+open LieAlgebra TauCeti.UniversalEnvelopingAlgebra
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra

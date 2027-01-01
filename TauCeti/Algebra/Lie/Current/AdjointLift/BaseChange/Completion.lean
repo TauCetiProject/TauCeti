@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Basic
-public import TauCeti.Algebra.Lie.Current.BaseChange.CompletedDifferential
 public import TauCeti.Algebra.Lie.Current.BaseChange.Completion
+public import TauCeti.Algebra.Lie.Current.BaseChange.Derivation
 public import TauCeti.Algebra.Lie.Derivation.InnerCorrection
 public import TauCeti.Topology.Algebra.Module.CoefficientwiseContinuous
 import TauCeti.Algebra.Central.TensorProduct
@@ -55,9 +55,10 @@ A loop over `S` need not preserve `Û ⊆ S ⊗[R] Û`: on the generators it is 
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingAut_adjointFormStabilizerMap_tmul`:
   a loop `g` over `R` acts on `S ⊗[R] Û` by `s ⊗ x ↦ s ⊗ g · x`.
 * `TauCeti.CurrentAlgebra.map_baseChangeLoopCompletedEnvelopingAut`: the action is natural in `S`.
-* `TauCeti.CurrentAlgebra.isInnerCorrection_baseChange_of_hasSum`: convergent series of derivations
-  of `Û` with central coefficients fixed by the loops have inner corrections over `S`, if their
-  terms have.
+* `TauCeti.CurrentAlgebra.isInnerCorrection_baseChange_of_hasSum`: if the terms of a convergent
+  series of derivations of `Û`, with central coefficients fixed by the loops, have inner corrections
+  over `S` and the corresponding series of corrections converges, then its sum is an inner
+  correction of the extension of the limit.
 
 ## References
 

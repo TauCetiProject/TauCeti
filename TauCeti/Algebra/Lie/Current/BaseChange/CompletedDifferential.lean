@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.BaseChange.Completion
+public import TauCeti.Algebra.Lie.Current.BaseChange.Derivation
 public import TauCeti.Algebra.Lie.Current.Sugawara.CompletedDifferential
-public import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.Central.TensorProduct
 
 /-!
@@ -21,8 +20,6 @@ completed enveloping algebra `Û_S` over `S`. For `S` finite over `R` this file 
 converge if the `m_(i,j)` tend to zero as `j → -∞`, uniformly in `i`. If `S` is also projective over
 `R`, then `S ⊗[R] Û ≃ Û_S`, and for `m_(i,j)` in `S ⊗[R] Û` the sums are the values of a semilinear
 map from the continuous differentials to `S ⊗[R] Û`.
-
-Convergent series of derivations of `Û`, with coefficients in `Û`, extend termwise to `S ⊗[R] Û`.
 
 The main case is the following. Let `L` be a finite-dimensional Lie algebra over a field `K` with
 nondegenerate Killing form `κ`, and let `Û` be the completed enveloping algebra at the critical
@@ -47,8 +44,6 @@ series, which converges in `Û_S`.
 * `TauCeti.CurrentAlgebra.hasSum_baseChangeCenterLift`,
   `TauCeti.CurrentAlgebra.baseChangeCenterLift_eq_of_hasSum`: the values of the semilinear map are
   characterized by the series.
-* `TauCeti.CurrentAlgebra.hasSum_completedEnvelopingBaseChangeHom_baseChange_derivation`: the
-  extension of a convergent series of derivations.
 * `hasSum_baseChange_completedLevelDividedDerivation_sugawaraOperLift`, in the namespace
   `TauCeti.CurrentAlgebra`: the extension of `D_ξ` as a convergent series.
 
@@ -196,27 +191,6 @@ theorem baseChangeCenterLift_d_coord (i : ι) (j : ℤ) :
   · simp [hp]
 
 end Lift
-
-/-- **The extension of a convergent series of derivations.** If the series `∑ zₚ δₚ` of derivations
-of `Û`, with coefficients `zₚ` in `Û`, converges pointwise to the derivation `D`, then the series
-`∑ (1 ⊗ zₚ) (S ⊗ δₚ)` converges pointwise to `S ⊗ D`, in the completed enveloping algebra over
-`S`. -/
-theorem hasSum_completedEnvelopingBaseChangeHom_baseChange_derivation {ι : Type*} {z : ι → Û}
-    {δ : ι → derivationLieAlgebra R Û} {D : derivationLieAlgebra R Û}
-    (h : ∀ x, HasSum (fun p ↦ z p * (δ p : Module.End R Û) x) ((D : Module.End R Û) x))
-    (y : S ⊗[R] Û) :
-    HasSum (fun p ↦ E (1 ⊗ₜ z p *
-        (derivationLieAlgebra.baseChange S (δ p) : Module.End S (S ⊗[R] Û)) y))
-      (E ((derivationLieAlgebra.baseChange S D : Module.End S (S ⊗[R] Û)) y)) := by
-  induction y using TensorProduct.inductionOn with
-  | add y w hy hw => simpa only [map_add, mul_add] using hy.add hw
-  | tmul s x =>
-    have := (h x).map
-      ((E).toLinearMap.toAddMonoidHom.comp (TensorProduct.mk R S Û s).toAddMonoidHom)
-      (continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a s)
-    simpa only [derivationLieAlgebra.baseChange_tmul, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
-      Function.comp_def, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
-      AlgHom.toLinearMap_apply, TensorProduct.mk_apply] using this
 
 end Center
 

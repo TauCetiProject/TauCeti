@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.LevelDeformation.Basic
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.SpecialLinear
 public import TauCeti.Algebra.Lie.Current.MaurerCartan.CompletedDifferential
+import TauCeti.Algebra.Lie.Current.BaseChange.CompletedDifferential
 import TauCeti.Algebra.Central.TensorProduct
 
 /-!
@@ -31,10 +32,11 @@ converges, in the completed enveloping algebra over `S`, and that for such loops
 
 `g ∘ (S ⊗ D_ξ) ∘ g⁻¹ = S ⊗ D_ξ + ad (b (g, ξ))` and `b (g g', ξ) = b (g, ξ) + g · b (g', ξ)`.
 
-No assumption is made on `𝔤`, on the central value or on the differential. At an exact differential
-`dz` the element `b (g, dz)` is the divided change `(g w - w) / ℏ mod ℏ` of a single lift `w` of
-`χ z`, the ordered substitution of the `x (i,j)` in `z`. For loops over `K` the elements `b (g, ξ)`
-are those of `TauCeti.CurrentAlgebra.MaurerCartanAction.completedCorrection`. The loops of `SLₙ` in
+No assumption is made on the finite-dimensional Lie algebra `𝔤`, on the central value or on the
+differential. At an exact differential `dz` the element `b (g, dz)` is the divided change
+`(g w - w) / ℏ mod ℏ` of a single lift `w` of `χ z`, the ordered substitution of the `x (i,j)` in
+`z`. For loops over `K` the elements `b (g, ξ)` are the extensions `1 ⊗ b (g, ξ)` of those of
+`TauCeti.CurrentAlgebra.MaurerCartanAction.completedCorrection`. The loops of `SLₙ` in
 characteristic zero fix `1 ⊗ χ y` for every chart.
 
 ## Main definitions
@@ -45,6 +47,8 @@ characteristic zero fix `1 ⊗ χ y` for every chart.
 ## Main results
 
 * `TauCeti.CurrentAlgebra.hasSum_baseChangeLoopCompletedCorrection`: the series for `b (g, ξ)`.
+* `TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection_eq_of_hasSum`: its sum determines
+  `b (g, ξ)`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection_d`: the value at `dz`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection_adjointFormStabilizerMap`: the value at
   a loop over `K`.
@@ -146,6 +150,16 @@ theorem hasSum_baseChangeLoopCompletedCorrection (ξ : CompletedDifferential ι 
       (E (baseChangeLoopCompletedCorrection S hχ hx hxχ hg ξ)) :=
   hasSum_baseChangeCenterLift S hχ _ ξ
 
+/-- The correction `b (g, ξ)` is the only element `z` of `S ⊗[K] Û` whose image in the completed
+enveloping algebra over `S` is the sum of the series. -/
+theorem baseChangeLoopCompletedCorrection_eq_of_hasSum {ξ : CompletedDifferential ι K}
+    {z : S ⊗[K] Û}
+    (hz : HasSum (fun p ↦ E (1 ⊗ₜ (χ (CompletedDifferential.coeff p ξ) : Û) *
+        baseChangeLoopDividedChange S hΦ hΦs a g
+          ⟨x p, mem_baseChangeLoopFixedLift.2 (by rw [hxχ, hg])⟩)) (E z)) :
+    baseChangeLoopCompletedCorrection S hχ hx hxχ hg ξ = z :=
+  baseChangeCenterLift_eq_of_hasSum hχ _ hz
+
 /-- The correction depends continuously on the differential, in the completed enveloping algebra
 over `S`. -/
 theorem continuous_completedEnvelopingBaseChangeHom_baseChangeLoopCompletedCorrection :
@@ -233,7 +247,7 @@ theorem baseChangeLoopCompletedCorrection_adjointFormStabilizerMap
         (fun y ↦ by
           rw [baseChangeLoopCompletedEnvelopingAut_adjointFormStabilizerMap_tmul, hg]) ξ =
       1 ⊗ₜ (loopMaurerCartanAction K H Φ).completedCorrection hχ hg hx hxχ ξ := by
-  refine baseChangeCenterLift_eq_of_hasSum hχ _ <| HasSum.congr_fun
+  refine baseChangeLoopCompletedCorrection_eq_of_hasSum hχ hx hxχ _ <| HasSum.congr_fun
     ((AlgHom.hasSum_completedDividedDifference _ _ _ _ _ _ χ hχ _ _ ξ).map
       ((E).toLinearMap.toAddMonoidHom.comp (TensorProduct.mk K S Û 1).toAddMonoidHom)
       (continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a 1)) fun p ↦ ?_
