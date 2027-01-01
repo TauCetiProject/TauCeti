@@ -50,6 +50,9 @@ representation theory of `p`-adic groups.
 * `TauCeti.HopfAlgebra.existsUnique_forall_mul_inv_mem_congruenceSubgroup`: over an `I`-adically
   complete ring, a sequence of points whose successive quotients lie in the congruence subgroups of
   the levels `I ^ N` has a unique limit.
+* `TauCeti.HopfAlgebra.exists_forall_prod_inv_mul_mem_congruenceSubgroup`: over an `I`-adically
+  complete ring, the infinite product `u_0 u_1 ⋯` exists if `u_n` lies in the congruence subgroup of
+  level `I ^ (n + 1)`.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_le_comap_mapDomain` and
   `congruenceSubgroup_le_comap_mapValue`: homomorphisms of groups and compatible maps of coefficient
   rings preserve congruence subgroups.
@@ -250,6 +253,24 @@ theorem existsUnique_forall_mul_inv_mem_congruenceSubgroup {k H R : Type*} [Comm
   · rw [ofConv_toConv]
     refine IsAdicComplete.algHom_ext I fun N ↦ ?_
     rw [IsAdicComplete.mkₐ_comp_liftAlgHom, ← hp N, AlgHom.mapValue_apply, ofConv_toConv]
+
+/-- **Convergence of infinite products of points.** Let `R` be `I`-adically complete, and let `u n`
+be a point of the congruence subgroup of `G(R)` of level `I ^ (n + 1)`, for every `n`. Then there is
+a point of `G(R)` which agrees with every partial product `u 0 * ⋯ * u (n - 1)` up to right
+multiplication by an element of the congruence subgroup of level `I ^ (n + 1)`. -/
+theorem exists_forall_prod_inv_mul_mem_congruenceSubgroup {k H R : Type*} [CommRing k] [CommRing H]
+    [_root_.HopfAlgebra k H] [CommRing R] [Algebra k R] {I : Ideal R} [IsAdicComplete I R]
+    {u : ℕ → WithConv (H →ₐ[k] R)} (hu : ∀ n, u n ∈ congruenceSubgroup k H (I ^ (n + 1))) :
+    ∃ x, ∀ n, ((List.range n).map u).prod⁻¹ * x ∈ congruenceSubgroup k H (I ^ (n + 1)) := by
+  have hP (n : ℕ) : ((List.range (n + 1)).map u).prod * ((List.range n).map u).prod⁻¹ ∈
+      congruenceSubgroup k H (I ^ (n + 1)) := by
+    rw [List.prod_range_succ]
+    exact (congruenceSubgroup_normal _).conj_mem _ (hu n) _
+  obtain ⟨x, hx, -⟩ := existsUnique_forall_mul_inv_mem_congruenceSubgroup
+    (g := fun n ↦ ((List.range n).map u).prod) fun n ↦
+      congruenceSubgroup_mono _ _ _ (Ideal.pow_le_pow_right n.le_succ) (hP n)
+  exact ⟨x, fun n ↦ (congruenceSubgroup_normal _).mem_comm
+    (by simpa [mul_assoc] using mul_mem (hx (n + 1)) (hP n))⟩
 
 /-- A homomorphism of affine groups preserves congruence subgroups: pre-composition with a
 bialgebra map `φ : H₁ →ₐc[k] H₂` carries the congruence subgroup of `H₂` of level `I` into that

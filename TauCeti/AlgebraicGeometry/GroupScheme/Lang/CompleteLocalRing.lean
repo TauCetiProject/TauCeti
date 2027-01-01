@@ -146,23 +146,6 @@ private theorem exists_mem_congruenceSubgroup_inv_mul_mem (h𝔪 : (maximalIdeal
   rw [ker_congruenceCotangentHom] at hker
   simpa only [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv] using hker
 
-omit [IsSepClosed (ResidueField O)] [Algebra.FormallySmooth R H] in
-/-- The partial products of elements `g n` of the congruence subgroups of levels `𝔪 ^ (n + 1)`
-converge. -/
-private theorem exists_forall_prod_inv_mul_mem_congruenceSubgroup {g : ℕ → WithConv (H →ₐ[R] O)}
-    (hg : ∀ n, g n ∈ congruenceSubgroup R H (maximalIdeal O ^ (n + 1))) :
-    ∃ x, ∀ n, ((List.range n).map g).prod⁻¹ * x ∈
-      congruenceSubgroup R H (maximalIdeal O ^ (n + 1)) := by
-  have hP (n : ℕ) : ((List.range (n + 1)).map g).prod * ((List.range n).map g).prod⁻¹ ∈
-      congruenceSubgroup R H (maximalIdeal O ^ (n + 1)) := by
-    rw [List.prod_range_succ]
-    exact (congruenceSubgroup_normal _).conj_mem _ (hg n) _
-  obtain ⟨x, hx, -⟩ := existsUnique_forall_mul_inv_mem_congruenceSubgroup
-    (g := fun n ↦ ((List.range n).map g).prod) fun n ↦
-      congruenceSubgroup_mono _ _ _ (Ideal.pow_le_pow_right n.le_succ) (hP n)
-  exact ⟨x, fun n ↦ (congruenceSubgroup_normal _).mem_comm
-    (by simpa [mul_assoc] using mul_mem (hx (n + 1)) (hP n))⟩
-
 /-- **Successive approximation for the Lang map.** Let `O` be a complete local ring with finitely
 generated maximal ideal `𝔪` and separably closed residue field of characteristic `p`, let `φ` be an
 endomorphism of the `R`-algebra `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`, and let

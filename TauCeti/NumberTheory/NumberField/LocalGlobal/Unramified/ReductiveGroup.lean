@@ -18,8 +18,7 @@ import TauCeti.NumberTheory.LocalField.Unramified.Lang
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ReductiveModel
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Breve
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Embedding
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.AlmostEverywhereIntegral
-import TauCeti.RingTheory.DedekindDomain.SInteger.Breve
+import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
 
 /-!
 # Reductive groups over a number field are unramified at almost all places
@@ -130,22 +129,19 @@ theorem reductiveCommHopfAlgProperty.eventually_exists_isBorel_adicCompletion
   obtain ⟨s, hs⟩ := (have := M.finitePresentation; inferInstance :
     Algebra.FiniteType ((S : Set (HeightOneSpectrum (𝓞 K))).integer K) M.coord)
   -- the points `g σ` are integral at almost all places
-  have hint := Filter.eventually_all.mpr fun σ ↦ (Filter.eventually_all_finset s).mpr fun a _ ↦
-    (Algebra.IsAlgebraic.isAlgebraic (R := K)
-      ((g σ).ofConv (M.genericFiberEquiv (1 ⊗ₜ a)))).eventually_forall_valuation_algHom_le_one
-        (R := 𝓞 K)
+  classical
+  have hint := Filter.eventually_all.mpr fun σ ↦
+    (s.image fun a ↦ (g σ).ofConv (M.genericFiberEquiv (1 ⊗ₜ a)))
+      |>.eventually_forall_liesOver_valuation_le_one (A := 𝓞 K) (B := 𝓞 L)
   filter_upwards [S.finite_toSet.compl_mem_cofinite, hint,
     (NumberField.ramifiedSupport K L).finite_toSet.compl_mem_cofinite] with v hvS hv hvL
   obtain ⟨ι⟩ := nonempty_algHom_breve_of_notMem_ramifiedSupport hvL
+  obtain ⟨w, hw, hwι⟩ := ι.exists_heightOneSpectrum_isEquiv_comap_valuation_breve
   -- the automorphism of `L` induced by the Frobenius
   let φ := MaxUnramifiedCompletion.frobenius (v.adicCompletion K)
   let σ : L ≃ₐ[K] L := ι.restrictNormalHom (φ.restrictScalars K)
   have hσ : (φ.toAlgHom.restrictScalars K).comp ι = ι.comp σ :=
     AlgHom.ext fun x ↦ (ι.restrictNormalHom_commutes (φ.restrictScalars K) x).symm
-  have hle (a : K) (ha : v.valuation K a ≤ 1) :
-      algebraMap K (Breve (v.adicCompletion K)) a ∈ 𝒪[Breve (v.adicCompletion K)] := by
-    rw [IsScalarTower.algebraMap_apply K (v.adicCompletion K), v.algebraMap_mem_integer_breve_iff]
-    exact (v.algebraMap_mem_adicCompletionIntegers_iff a).mpr ha
   have hR (r : (S : Set (HeightOneSpectrum (𝓞 K))).integer K) :
       algebraMap K (v.adicCompletion K) r ∈ 𝒪[v.adicCompletion K] := by
     rw [v.integer_eq_adicCompletionIntegers]
@@ -154,7 +150,8 @@ theorem reductiveCommHopfAlgProperty.eventually_exists_isBorel_adicCompletion
     (((algebraMap K (v.adicCompletion K)).comp (algebraMap _ K)).codRestrict _ hR).toAlgebra
   exact exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate (fun _ ↦ rfl) M.coord
     (M.finiteTypeCoord_obj ▸ (hred _).geometricallyConnected) M.genericFiberEquiv hs hB hσ
-    (hg σ) fun a ha ↦ hv σ a ha _ _ (valuation _) hle ι
+    (hg σ) fun a ha ↦ (apply_mem_integer_breve_iff_of_isEquiv_comap hwι).mpr
+      (hv σ w hw _ (Finset.mem_image_of_mem _ ha))
 
 /-- **A reductive group over a number field is unramified at almost all places.** For all but
 finitely many finite places `v` of `K`, the base change to `K_v` of a connected reductive group over
