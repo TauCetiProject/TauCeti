@@ -31,9 +31,9 @@ before it gives the lower bound `t + q * (∑ cᵢ - t)` for the expected reward
 (`ProbabilityTheory.iIndepFun.add_measureReal_mul_le_integral_stoppedValue_hittingBtwn`). Since
 `∑ cᵢ ≥ μ[(M - t)⁺] ≥ μ[M] - t`, the choice `t = μ[M] / 2` makes the bound at least `t`.
 
-The constant `2` cannot be lowered: with `X 0 = 1` and `X 1` equal to `1/p` with probability `p`
-and to `0` otherwise (`TauCeti.prophetSharpReward`), every stopping rule earns `1` in expectation,
-while the expected maximum is `2 - p`.
+The constant `2` cannot be lowered: for `p ≠ 0`, with `X 0 = 1` and `X 1` equal to `1/p` with
+probability `p` and to `0` otherwise (`TauCeti.prophetSharpReward`), every stopping time bounded by
+`1` earns `1` in expectation, while the expected maximum is `2 - p`.
 
 ## Main results
 
@@ -44,8 +44,8 @@ while the expected maximum is `2 - p`.
 * `TauCeti.exists_isStoppingTime_prophet_inequality`: for measurable rewards, some stopping time
   of the natural filtration bounded by `n` earns at least half the expected maximum.
 * `TauCeti.integral_stoppedValue_prophetSharpReward` and
-  `TauCeti.integral_max_prophetSharpReward`: the value `1` of every stopping rule and the expected
-  maximum `2 - p` for the two rewards above.
+  `TauCeti.integral_max_prophetSharpReward`: for the two rewards above and `p ≠ 0`, the expected
+  reward `1` of every stopping time bounded by `1` and the expected maximum `2 - p`.
 * `TauCeti.prophet_inequality_sharp`: for every `c < 2` there are two independent nonnegative
   rewards whose expected maximum exceeds `c` times the expected reward of every stopping time
   bounded by `1` of their natural filtration.
@@ -297,8 +297,8 @@ theorem iIndepFun_prophetSharpReward (μ : Measure Bool) [IsProbabilityMeasure �
 
 variable {p}
 
-/-- The expected maximum of the two rewards is `2 - p`, which approaches `2` as `p` tends
-to `0`. -/
+/-- For `p ≠ 0` the expected maximum of the two rewards is `2 - p`, which approaches `2` as `p`
+tends to `0`. For `p = 0` the second reward is `0` and the expected maximum is `1`. -/
 theorem integral_max_prophetSharpReward (hp : p ≠ 0) :
     ∫ ω, max (prophetSharpReward p 0 ω) (prophetSharpReward p 1 ω) ∂bernoulliMeasure true false p =
       2 - p := by
@@ -310,26 +310,26 @@ theorem integral_max_prophetSharpReward (hp : p ≠ 0) :
     mul_inv_cancel₀ hp0.ne']
   ring
 
-/-- Every stopping time of the natural filtration of the rewards that is bounded by `1` earns `1` in
-expectation. -/
+/-- For `p ≠ 0`, every stopping time of the natural filtration of the rewards that is bounded by `1`
+earns `1` in expectation. For `p = 0` the second reward is `0`, so the constant time `1` earns
+`0`. -/
 theorem integral_stoppedValue_prophetSharpReward (hp : p ≠ 0)
     {hX : ∀ i, StronglyMeasurable (prophetSharpReward p i)} {τ : Bool → WithTop ℕ}
     (hτ : IsStoppingTime (Filtration.natural (prophetSharpReward p) hX) τ) (hτ1 : ∀ ω, τ ω ≤ 1) :
     ∫ ω, stoppedValue (prophetSharpReward p) τ ω ∂bernoulliMeasure true false p = 1 := by
   have hp0 : (p : ℝ) ≠ 0 := unitInterval.coe_ne_zero.2 hp
   have h0 : Filtration.natural (prophetSharpReward p) hX 0 = ⊥ := by
-    simp [Filtration.natural, Pi.one_def]
+    have hconst : (fun ω (j : Set.Iic (0 : ℕ)) ↦ prophetSharpReward p j ω) = fun _ _ ↦ 1 := by
+      ext ω j
+      simp [Nat.le_zero.1 j.property]
+    rw [Filtration.natural_eq_comap, hconst, MeasurableSpace.comap_const]
   -- Nothing is known at time `0`, so the stopping time is constant.
   rcases hτ.forall_le_or_forall_not_le_of_eq_bot h0 with hτ' | hτ'
   · have hτ0 (ω : Bool) : τ ω = (0 : ℕ) := le_antisymm (hτ' ω) bot_le
     simp [funext fun ω ↦ stoppedValue_of_eq (u := prophetSharpReward p) (hτ0 ω)]
-  · have hτ1' (ω : Bool) : τ ω = (1 : ℕ) := by
-      have hω := hτ' ω
-      have hω1 := hτ1 ω
-      lift τ ω to ℕ using ne_top_of_le_ne_top WithTop.one_ne_top hω1 with k
-      simp only [Nat.cast_withTop, WithTop.coe_le_coe, WithTop.coe_le_one, WithTop.coe_inj]
-        at hω hω1 ⊢
-      omega
+  · have hτ1' (ω : Bool) : τ ω = (1 : ℕ) :=
+      le_antisymm (hτ1 ω)
+        ((WithTop.coe_covBy_coe.2 (Order.covBy_succ (0 : ℕ))).ge_of_gt (not_le.1 (hτ' ω)))
     simp_rw [funext fun ω ↦ stoppedValue_of_eq (u := prophetSharpReward p) (hτ1' ω)]
     simp [integral_bernoulliMeasure, hp0]
 
@@ -339,7 +339,7 @@ end ProphetSharpReward
 a probability measure on `Bool` and independent nonnegative rewards `X 0` and `X 1` such that,
 for every stopping time of their natural filtration bounded by `1`, `c` times its expected reward
 is less than the expected maximum of `X 0` and `X 1`. The rewards can be taken to be
-`TauCeti.prophetSharpReward p` for a small `p`. -/
+`TauCeti.prophetSharpReward p` for a small `p ≠ 0`. -/
 theorem prophet_inequality_sharp {c : ℝ} (hc : c < 2) :
     ∃ (μ : Measure Bool) (_ : IsProbabilityMeasure μ) (X : ℕ → Bool → ℝ)
       (hX : ∀ i, StronglyMeasurable (X i)),

@@ -18,10 +18,11 @@ maximum `m` of independent rewards with the expected reward of the rule that sto
 reward above `m / 2`, or at the last reward if there is none.
 
 * *The sharp family.* For the rewards `TauCeti.prophetSharpReward p` the best stopping rule earns
-  `1`, and the rule with threshold `m / 2` is a best one, as it stops at once. The expected maximum
-  is `2 - p`, which is `3 / 2`, `19 / 10` and `199 / 100` when the second reward is `2`, `10` and
-  `100` with the reciprocal probability. So `2` is the least upper bound of the ratios in this
-  family, and no member attains it.
+  `1`, and the rule with threshold `m / 2` is a best one, as it stops at once. This holds for every
+  `p`. For `p ≠ 0` every stopping time bounded by `1` earns `1`, and the expected maximum is
+  `2 - p`, which is `3 / 2`, `19 / 10` and `199 / 100` when the second reward is `2`, `10` and `100`
+  with the reciprocal probability. So `2` is the least upper bound of the ratios over `p ≠ 0`, and
+  no member attains it.
 * *The sign of the last reward.* If every reward is `-1` the inequality fails, for any number of
   rewards. An earlier reward may be negative: when the first reward is `-1` or `3` with equal
   probability and the second is `1`, the rule earns the whole expected maximum `2`.
@@ -38,18 +39,6 @@ reward above `m / 2`, or at the last reward if there is none.
 open MeasureTheory ProbabilityTheory unitInterval
 
 namespace TauCeti.Examples
-
-/-- With two rewards, the rule with threshold `t` takes the first reward if it exceeds `t`, and the
-second one otherwise. -/
-private lemma stoppedValue_hittingBtwn_Ioi_zero_one {Ω : Type*} (X : ℕ → Ω → ℝ) (t : ℝ) (ω : Ω) :
-    stoppedValue X
-        (fun ω ↦ (↑(Function.hittingBtwn (X · ω) (Set.Ioi t) 0 1) : WithTop ℕ)) ω =
-      if t < X 0 ω then X 0 ω else X 1 ω := by
-  split_ifs with h
-  · exact stoppedValue_of_eq_natCast <| congrArg _ <|
-      (hittingBtwn_eq_iff_of_mem le_rfl zero_le_one h).2 fun j _ hj ↦ absurd hj j.not_lt_zero
-  · refine stoppedValue_of_eq_natCast <| congrArg _ ?_
-    rw [← hittingBtwn_succ_of_notMem h, Function.hittingBtwn_of_le le_rfl]
 
 section SharpFamily
 
@@ -88,8 +77,8 @@ example (p : I) :
       linarith
   refine ⟨fun ω ↦ (hittingBtwn_eq_iff_of_mem le_rfl zero_le_one (by simpa [X] using hm)).2
     fun j _ hj ↦ absurd hj j.not_lt_zero, ?_⟩
-  simp only [stoppedValue_hittingBtwn_Ioi_zero_one, X, prophetSharpReward_zero, Pi.one_apply, hm,
-    ↓reduceIte, integral_const, probReal_univ, smul_eq_mul, mul_one]
+  simp only [stoppedValue_hittingBtwn_add_one (m := 0), Set.mem_Ioi, X, prophetSharpReward_zero,
+    Pi.one_apply, hm, ↓reduceIte, integral_const, probReal_univ, smul_eq_mul, mul_one]
 
 /-- The expected maximum in the sharp family when the second reward is `2`, `10` or `100`. -/
 public theorem integral_max_prophetSharpReward_table :
@@ -102,8 +91,8 @@ public theorem integral_max_prophetSharpReward_table :
     · refine (integral_max_prophetSharpReward (Subtype.coe_ne_coe.1 (by norm_num))).trans ?_
       norm_num
 
--- As every rule earns `1`, the expected maximum is the ratio in the prophet inequality. Over the
--- sharp family its least upper bound is `2`, and no member attains it.
+-- For `p ≠ 0` every stopping time bounded by `1` earns `1`, so the expected maximum is the ratio in
+-- the prophet inequality. Over these `p` its least upper bound is `2`, and no member attains it.
 example :
     let m : I → ℝ := fun p ↦
       ∫ ω, max (prophetSharpReward p 0 ω) (prophetSharpReward p 1 ω) ∂bernoulliMeasure true false p
@@ -155,7 +144,8 @@ example :
   refine ⟨Probability.iIndepFun_of_ae_eq_const_outside_subsingleton (s := {0})
     Set.subsingleton_singleton fun i hi ↦ ⟨1, ae_of_all _ fun ω ↦ ?_⟩, hm, ?_⟩
   · fin_cases i <;> simp_all [X]
-  simp_rw [stoppedValue_hittingBtwn_Ioi_zero_one, hm, μ, integral_bernoulliMeasure, coe_half]
+  simp_rw [stoppedValue_hittingBtwn_add_one (m := 0), Set.mem_Ioi, zero_add, hm, μ,
+    integral_bernoulliMeasure, coe_half]
   norm_num [X]
 
 -- The expected maximum is too high a threshold: here it is `7 / 3`, and as a threshold it earns
@@ -175,7 +165,8 @@ example :
     Set.subsingleton_singleton fun i hi ↦ ⟨2, ae_of_all _ fun ω ↦ ?_⟩, hm, ?_, ?_⟩
   · fin_cases i <;> simp_all [X]
   all_goals
-    simp_rw [reward, stoppedValue_hittingBtwn_Ioi_zero_one, hm, μ, integral_bernoulliMeasure]
+    simp_rw [reward, stoppedValue_hittingBtwn_add_one (m := 0), Set.mem_Ioi, zero_add, hm, μ,
+      integral_bernoulliMeasure]
     norm_num [X]
 
 end TwoRewards
