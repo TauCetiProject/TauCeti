@@ -59,6 +59,7 @@ action on every `ℤ/n(j)` is then trivial.
 
 ## Main results
 
+* `TauCeti.FiniteTateTwist.natCard_eq`: `ℤ/n(j)` has `n` elements, for `n` invertible in `K`.
 * `TauCeti.FiniteTateTwist.smul_eq_modularCyclotomicCharacter_zpow_smul`: the Galois action on
   `ℤ/n(j)` is the `j`-th power of the cyclotomic character, for `n` invertible in `K`.
 * `IsPrimitiveRoot.smul_finiteTateTwist_eq_self`: the action is trivial when `ζ ∈ K`.
@@ -104,9 +105,25 @@ abbrev FiniteTateTwist (j : ℤ) : Type _ := tensorZPow (ZMod n) (KummerCoeff K 
 
 variable {K n} {i j : ℤ}
 
-/-! ### The Galois action -/
-
 namespace FiniteTateTwist
+
+/-! ### The underlying group -/
+
+/-- **`ℤ/n(j)` is a cyclic group**, for every `n` and `j`. -/
+instance : IsAddCyclic (FiniteTateTwist K n j) := by
+  cases isEmpty_or_nonempty (ZMod n ≃ₗ[ZMod n] KummerCoeff K n) with
+  | inl h => exact inferInstance
+  | inr h =>
+    obtain ⟨e⟩ := h
+    exact isAddCyclic_of_surjective (trivialization e j) (trivialization e j).surjective
+
+variable (K n j) in
+/-- **`ℤ/n(j)` has `n` elements** for `n` invertible in `K`. -/
+theorem natCard_eq [NeZero (n : K)] : Nat.card (FiniteTateTwist K n j) = n := by
+  obtain ⟨e⟩ := nonempty_zmodLinearEquiv_kummerCoeff (K := K) (n := n)
+  rw [← Nat.card_congr (trivialization e j).toEquiv, Nat.card_zmod]
+
+/-! ### The Galois action -/
 
 /-- **The Galois action on `ℤ/n(j)`** is induced by the action on `μₙ`. -/
 instance : DistribMulAction (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) :=

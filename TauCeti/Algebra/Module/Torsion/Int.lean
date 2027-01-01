@@ -35,6 +35,8 @@ is zero.
   `n`-torsion subgroup.
 * `TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy`: the kernel of multiplication
   by `n` has the same order as the `n`-torsion submodule.
+* `IsAddCyclic.natCard_torsionBy`: the `n`-torsion of a finite cyclic group `M` has order
+  `gcd(n, #M)`.
 * `TauCeti.subsingleton_torsionBy_int`: the `n`-torsion of a torsion-free abelian group is zero for
   `n ≠ 0`.
 * `TauCeti.finite_quotSMulTop_int`: `M ⧸ nM` is finite for `n ≠ 0` and `M` finitely generated.
@@ -97,6 +99,12 @@ theorem natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy (M : Type*) [AddCommG
   -- The additive torsion subgroup and the torsion submodule have the same elements by definition.
   rw [ker_nsmulAddMonoidHom_eq_torsionBy]
   rfl
+
+/-- **The `n`-torsion of a finite cyclic group has order `gcd(n, #M)`.** -/
+theorem _root_.IsAddCyclic.natCard_torsionBy (M : Type*) [AddCommGroup M] [IsAddCyclic M] [Finite M]
+    (n : ℕ) : Nat.card (Submodule.torsionBy ℤ M n) = n.gcd (Nat.card M) := by
+  rw [← natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy, IsAddCyclic.card_nsmulAddMonoidHom_ker,
+    Nat.gcd_comm]
 
 variable (n : ℤ) [NeZero n] (M : Type*) [AddCommGroup M]
 
