@@ -45,9 +45,9 @@ near the constant disc or not
 (`TauCeti.IsTotallyRealEmbedding.exists_eventually_isForcedDisc_and_forall_eq`). This is the
 confinement step of Gromov's proof that a compact Lagrangian submanifold of `ℂⁿ` bounds a
 nonconstant holomorphic disc. There the energy of the discs with contractible boundary loop is
-bounded by the square of the forcing; once that bound is available for discs in `C^{1,α}(D, E)`
-with values in `K`, it follows that near `λ = 0` these solutions `(λ, u)`, `λ ≥ 0`, with
-`u(1) = ι x₀` lie on the curve `u = U(λ)`. That energy bound is not proved here.
+bounded by the square of the forcing, so near `λ = 0` these solutions `(λ, u)`, `λ ≥ 0`, with
+`u(1) = ι x₀` lie on the curve `u = U(λ)`. The energy bound and this consequence are proved in
+`TauCeti.Geometry.Manifold.Complex.TotallyReal.ForcedDisc.Lagrangian`.
 
 **Proof.** The localized `C^{1,α}` estimate of
 `TauCeti.IsMaximalTotallyReal.exists_holderOnWith_fderiv_of_straightening` holds along `ι(N)` with
