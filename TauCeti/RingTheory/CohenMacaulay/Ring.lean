@@ -89,11 +89,12 @@ theorem isCohenMacaulay_iff_forall_isMaximal [IsNoetherianRing R] :
   intro p hp
   obtain ⟨m, hm, hpm⟩ := Ideal.exists_le_maximal p hp.ne_top
   have := hm
-  obtain ⟨P, hP, -, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime
-    m.primeCompl (Localization.AtPrime m) p (Set.disjoint_left.mpr fun x hx hxp ↦ hx (hpm hxp))
+  obtain ⟨P, hP, -, ⟨e⟩⟩ := m.primeCompl.exists_algEquiv_localization_atPrime
+    (Localization.AtPrime m) (Localization.AtPrime p) p
+    (Set.disjoint_left.mpr fun x hx hxp ↦ hx (hpm hxp))
   have := hP
   have hlocal := isCohenMacaulay_iff_of_isLocalRing.mpr (h m)
-  exact e.isCohenMacaulay_self_iff.mpr (hlocal.isCohenMacaulay_localization P)
+  exact e.toRingEquiv.isCohenMacaulay_self_iff.mpr (hlocal.isCohenMacaulay_localization P)
 
 /-- Cohen–Macaulayness is preserved by a ring isomorphism. -/
 theorem _root_.RingEquiv.isCohenMacaulay {S : Type v} [CommRing S]

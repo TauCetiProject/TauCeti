@@ -14,6 +14,7 @@ import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.Etale.FlatUnramified
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Unramified.Localization
 
 /-!
@@ -100,10 +101,9 @@ theorem etale_tensorProduct_of_isAlgebraic_and_formallyUnramified_at_minimalPrim
           p.injective_algebraMap_quotient_residueField
       exact Ideal.mem_minimalPrimes_of_under_eq_bot_of_isAlgebraic_quotient hp hpq hQ
     -- The local ring of `B` at `Q ∩ B` is that of the reduced ring `FP ⊗[P] B` at `Q`.
-    have := IsLocalization.isLocalization_isLocalization_atPrime_isLocalization
-      (Algebra.algebraMapSubmonoid B (nonZeroDivisors P)) (Localization.AtPrime Q.asIdeal) Q.asIdeal
-    let e := IsLocalization.algEquiv (Q.asIdeal.under B).primeCompl
+    let e := (Algebra.algebraMapSubmonoid B (nonZeroDivisors P)).algEquivAtPrimeOfLiesOver
       (Localization.AtPrime (Q.asIdeal.under B)) (Localization.AtPrime Q.asIdeal)
+      (Q.asIdeal.under B) Q.asIdeal
     have : IsReduced (Localization.AtPrime (Q.asIdeal.under B)) :=
       isReduced_of_injective e.toRingHom e.injective
     have := (h _ hq hQ).2

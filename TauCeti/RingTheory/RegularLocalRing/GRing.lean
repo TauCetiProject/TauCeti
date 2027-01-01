@@ -14,7 +14,7 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 import TauCeti.RingTheory.Noetherian.Localization
 import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
-import Mathlib.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 
 /-!
 # G-rings
@@ -97,12 +97,9 @@ theorem of_ringEquiv [IsGRing R] (e : R ≃+* S) : IsGRing S where
 theorem of_isLocalization [Algebra R S] [IsGRing R] (M : Submonoid R) [IsLocalization M S] :
     IsGRing S where
   isNoetherianRing := IsLocalization.isNoetherianRing M S inferInstance
-  regularAlgebraMap_adicCompletion q _ := by
-    have := IsLocalization.isLocalization_isLocalization_atPrime_isLocalization M
-      (Localization.AtPrime q) q
-    exact (IsLocalization.algEquiv (q.comap (algebraMap R S)).primeCompl
-        (Localization.AtPrime (q.comap (algebraMap R S))) (Localization.AtPrime q)).toRingEquiv
-      |>.regularAlgebraMap_adicCompletion (map_ringEquiv_maximalIdeal _)
+  regularAlgebraMap_adicCompletion q _ :=
+    (M.algEquivAtPrimeOfLiesOver (Localization.AtPrime (q.under R)) (Localization.AtPrime q)
+      (q.under R) q).toRingEquiv.regularAlgebraMap_adicCompletion (map_ringEquiv_maximalIdeal _)
 
 /-- The localization `Localization M` of a G-ring is a G-ring. -/
 instance localization [IsGRing R] (M : Submonoid R) : IsGRing (Localization M) :=
