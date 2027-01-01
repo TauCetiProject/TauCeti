@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Duality
-import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.InnerProductSpace.PiL2.PeakedVector
+import TauCeti.Analysis.Normed.Group.FiniteSum
 
 /-!
 # Widths of the identity from `ℓ₁^N` to `ℓ∞^N`
@@ -28,7 +28,7 @@ duality, and it is enough to bound the norm of the identity from below on a subs
 codimension at most `n`. By `Submodule.exists_mem_ne_zero_finrank_mul_norm_sq_le`, `M` contains
 `x ≠ 0` and a coordinate `k` with `(N - n) ‖x‖₂² ≤ N ‖x k‖²`. The other `N - 1` coordinates then
 have a sum of squares at most `n / (N - n) ‖x k‖²`, and by the Cauchy–Schwarz inequality
-`‖x‖₁ ≤ (1 + √((N - 1) n / (N - n))) ‖x k‖`.
+(`TauCeti.sum_norm_le_of_sum_norm_sq_le`) `‖x‖₁ ≤ (1 + √((N - 1) n / (N - n))) ‖x k‖`.
 
 ## References
 
@@ -41,33 +41,6 @@ open Finset Module
 open scoped ENNReal NNReal
 
 namespace TauCeti
-
-/-- A vector `x` with `(N - n) ∑ᵢ ‖x i‖² ≤ N ‖x k‖²` for a coordinate `k` satisfies
-`∑ᵢ ‖x i‖ ≤ (1 + √((N - 1) n / (N - n))) ‖x k‖`. -/
-private theorem sum_norm_le_of_mul_sum_sq_le {E : Type*} [SeminormedAddGroup E]
-    {ι : Type*} [Fintype ι] {n : ℕ} (hn : n < Fintype.card ι) {x : ι → E} {k : ι}
-    (hx : ((Fintype.card ι : ℝ) - n) * ∑ i, ‖x i‖ ^ 2 ≤ Fintype.card ι * ‖x k‖ ^ 2) :
-    ∑ i, ‖x i‖ ≤
-      (1 + √(((Fintype.card ι : ℝ) - 1) * n / ((Fintype.card ι : ℝ) - n))) * ‖x k‖ := by
-  classical
-  have hN : (0 : ℝ) < (Fintype.card ι : ℝ) - n := sub_pos.mpr (by exact_mod_cast hn)
-  have h1 : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast (Nat.zero_le n).trans_lt hn
-  have hcard : (#(univ.erase k) : ℝ) = Fintype.card ι - 1 := by
-    rw [card_erase_of_mem (mem_univ k), card_univ, Nat.cast_pred (by exact_mod_cast h1)]
-  rw [← add_sum_erase _ _ (mem_univ k)] at hx ⊢
-  have hrest : ∑ i ∈ univ.erase k, ‖x i‖ ^ 2 ≤ n / ((Fintype.card ι : ℝ) - n) * ‖x k‖ ^ 2 := by
-    rw [div_mul_eq_mul_div, le_div_iff₀ hN]
-    linarith
-  rw [add_mul, one_mul]
-  gcongr
-  refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
-  rw [mul_pow, Real.sq_sqrt (div_nonneg (mul_nonneg (by linarith) n.cast_nonneg) hN.le)]
-  calc (∑ i ∈ univ.erase k, ‖x i‖) ^ 2 ≤ #(univ.erase k) * ∑ i ∈ univ.erase k, ‖x i‖ ^ 2 :=
-        sq_sum_le_card_mul_sum_sq
-    _ ≤ ((Fintype.card ι : ℝ) - 1) * (n / ((Fintype.card ι : ℝ) - n) * ‖x k‖ ^ 2) := by
-        rw [hcard]
-        exact mul_le_mul_of_nonneg_left hrest (by linarith)
-    _ = ((Fintype.card ι : ℝ) - 1) * n / ((Fintype.card ι : ℝ) - n) * ‖x k‖ ^ 2 := by ring
 
 variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
 
@@ -99,13 +72,17 @@ theorem le_gelfandNumber_id_one_top {n : ℕ} (hn : n < Fintype.card ι) :
   have hek (i : ι) : e x i = x i := by simp [e]
   have hx0 : x ≠ 0 := fun h ↦ hy0 (by simp [h])
   have hsum : ‖x‖ ≤ c * ‖x k‖ := by
-    rw [PiLp.norm_eq_of_L1]
-    refine sum_norm_le_of_mul_sum_sq_le hn (le_trans ?_ (by simpa [hek] using hk))
-    have : (Fintype.card ι : ℝ) - n ≤ finrank 𝕜 (M.map e.toLinearMap) :=
+    have hN : (0 : ℝ) < Fintype.card ι - n := sub_pos.mpr (by exact_mod_cast hn)
+    have hle : (Fintype.card ι : ℝ) - n ≤ finrank 𝕜 (M.map e.toLinearMap) :=
       sub_le_iff_le_add'.mpr (by exact_mod_cast hdim)
-    have hx : ∑ i, ‖x i‖ ^ 2 = ‖e x‖ ^ 2 := by simp only [EuclideanSpace.norm_sq_eq, hek]
-    rw [hx]
-    exact mul_le_mul_of_nonneg_right this (sq_nonneg _)
+    have hsq : ∑ i, ‖x i‖ ^ 2 ≤ Fintype.card ι / ((Fintype.card ι : ℝ) - n) * ‖x k‖ ^ 2 := by
+      rw [div_mul_eq_mul_div, le_div_iff₀' hN]
+      refine (mul_le_mul_of_nonneg_right hle (sum_nonneg fun _ _ ↦ sq_nonneg _)).trans ?_
+      simpa only [LinearEquiv.coe_toLinearMap, EuclideanSpace.norm_sq_eq, hek] using hk
+    have hC : (Fintype.card ι : ℝ) / (Fintype.card ι - n) - 1 = n / (Fintype.card ι - n) := by
+      rw [div_sub_one hN.ne', sub_sub_cancel]
+    simpa only [PiLp.norm_eq_of_L1, hC, card_univ, ← mul_div_assoc] using
+      sum_norm_le_of_sum_norm_sq_le (mem_univ k) hsq
   have hT : ‖x k‖ ≤ ‖matrixCLM 1 ∞ (1 : Matrix ι ι 𝕜) x‖ := by
     simpa using PiLp.norm_apply_le (matrixCLM 1 ∞ (1 : Matrix ι ι 𝕜) x) k
   have hop := ((matrixCLM 1 ∞ (1 : Matrix ι ι 𝕜)) ∘L M.subtypeL).le_opNorm ⟨x, hxM⟩
