@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.AsymptoticDimension.CoarseEmbedding
+public import TauCeti.Topology.MetricSpace.AsymptoticDimension.SimpleGraph
 public import TauCeti.Topology.MetricSpace.RealTree.Basic
-public import TauCeti.Combinatorics.SimpleGraph.FourPoint
+public import TauCeti.Combinatorics.SimpleGraph.Acyclic.FourPoint
 
 /-!
 # Asymptotic dimension of trees
@@ -87,17 +88,6 @@ end TauCeti.FourPointCondition
 namespace SimpleGraph
 
 variable {G : SimpleGraph X}
-
-/-- An unbounded space admitting a preconnected graph with uniformly bounded edge lengths
-has asymptotic dimension at least one. -/
-theorem Preconnected.one_le_asdim (hG : G.Preconnected) {r : ℝ≥0}
-    (hadj : ∀ ⦃x y⦄, G.Adj x y → Dist.dist x y ≤ r) (hu : ¬ BoundedSpace X) :
-    1 ≤ asdim X := by
-  refine Order.one_le_iff_ne_zero.2 fun h ↦ hu ?_
-  refine (asdim_eq_zero_iff_boundedSpace (r := r) ?_).1 h
-  intro x y
-  exact ReflTransGen.mono (fun _ _ hxy ↦ hadj hxy) _ _
-    ((reachable_iff_reflTransGen x y).1 (hG x y))
 
 /-- A tree with its graph distance has asymptotic dimension at most one. -/
 theorem IsTree.asdimLE_one (hG : G.IsTree) (hdist : ∀ x y, Dist.dist x y = G.dist x y) :
