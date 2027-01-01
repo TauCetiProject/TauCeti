@@ -153,6 +153,20 @@ theorem _root_.BialgHom.comapSmoothFunctions_representation (φ : H →ₐc[K] H
         (φ.comapSmoothFunctions f) := by
   rw [BialgHom.comapSmoothFunctions_def, adelicSmoothFunctions.comap_representation]
 
+/-- If a subgroup `Γ` of `G(𝔸_K)` contains the image of `G'(K)`, then `G'(K)` lies in the preimage
+of `Γ` in `G'(𝔸_K)`, in the coordinates over the infinite places and the finite adeles. -/
+theorem rationalSubgroupOfInfinitePlacesFinite_le_comap {φ : H →ₐc[K] H'}
+    {Γ : Subgroup ((∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H)}
+    (hΓ : ∀ γ : WithConv (H' →ₐ[K] K), infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H
+      (diagonal (𝓞 K) K H (BialgHom.mapDomain φ γ)) ∈ Γ) :
+    rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H' ≤
+      Γ.comap (φ.mapInfinitePoints.toMonoidHom.prodMap (BialgHom.mapDomain φ)) := by
+  rw [rationalSubgroupOfInfinitePlacesFinite_def]
+  rintro _ ⟨_, ⟨γ, rfl⟩, rfl⟩
+  have h := hΓ γ
+  rwa [← mapDomain_diagonal, infinitePlacesFiniteContinuousMulEquiv_mapDomain,
+    ← funext (φ.mapInfinitePoints_apply _)] at h
+
 /-- If `f` is left invariant under a subgroup of `G(𝔸_K)` which contains the image of `G'(K)`, for
 instance under `G(K)`, then its pullback is left invariant under `G'(K)`. -/
 theorem _root_.BialgHom.comapSmoothFunctions_mem_leftInvariant {φ : H →ₐc[K] H'}
@@ -163,11 +177,11 @@ theorem _root_.BialgHom.comapSmoothFunctions_mem_leftInvariant {φ : H →ₐc[K
     (hf : f ∈ adelicSmoothFunctions.leftInvariant (infinitePointsModel K H) Γ) :
     φ.comapSmoothFunctions f ∈ adelicSmoothFunctions.leftInvariant (infinitePointsModel K H')
       (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H') := by
-  refine adelicSmoothFunctions.mem_leftInvariant_iff.2
-    ((forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff _).2 fun γ x ↦ ?_)
-  rw [BialgHom.comapSmoothFunctions_apply, BialgHom.comapSmoothFunctions_apply, map_mul,
-    mapDomain_diagonal, map_mul]
-  exact adelicSmoothFunctions.mem_leftInvariant_iff.1 hf _ (hΓ γ) _
+  rw [BialgHom.comapSmoothFunctions_def]
+  exact adelicSmoothFunctions.leftInvariant_antitone
+    (rationalSubgroupOfInfinitePlacesFinite_le_comap hΓ)
+    (adelicSmoothFunctions.comap_mem_leftInvariant φ.mapInfinitePoints
+      ⟨BialgHom.mapDomain φ, BialgHom.continuous_mapDomain φ⟩ hf)
 
 end
 

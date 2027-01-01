@@ -74,7 +74,8 @@ theorem restrictedConstantTerm_mem_uniformModerateGrowth (hφ : ∀ h ∈ P, φ 
   rw [restrictedConstantTerm_def]
   refine comapSmoothFunctions_mem_uniformModerateGrowth_of_forall_diagonal_mem hK
     (infinitePlacesFiniteContinuousMulEquiv_diagonal_mapDomain_mem_sup hφ)
-    (adelicSmoothFunctions.isGFinite_constantTerm _ hfK) ?_
+    (adelicSmoothFunctions.mem_kFiniteUniformModerateGrowth.2
+      ⟨adelicSmoothFunctions.isGFinite_constantTerm _ hfK, ?_⟩)
   rw [← coe_groupHeight]
   exact adelicSmoothFunctions.constantTerm_mem_uniformModerateGrowth hf
 

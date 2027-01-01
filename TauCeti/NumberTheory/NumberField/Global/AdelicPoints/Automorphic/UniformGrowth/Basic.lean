@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Form
-public import TauCeti.RepresentationTheory.Automorphic.KFinite
-public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Basic
+public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.KFinite
 import TauCeti.Algebra.Group.Subgroup.Conjugates
-import TauCeti.RepresentationTheory.Automorphic.SmoothForm.KFinite
-import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Comap
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Functions of uniform moderate growth on the adelic points of a smooth affine group
@@ -92,15 +90,11 @@ maximal compact subgroup `K_∞` and the height of the data `d`: the left `G(K)`
 functions of finite level which are right `K_∞`-finite and all of whose derivatives are bounded by
 multiples of one power of the height. -/
 def uniformModerateGrowth : Submodule ℂ (smoothFunctions K H) :=
-  (adelicSmoothFunctions.kFiniteFunctions I (FiniteAdelicPoints (𝓞 K) K H)
-    d.compactSubgroupAtInfinity.subtype).toSubmodule ⊓
-      adelicSmoothFunctions.uniformModerateGrowth I d.height Γ
+  adelicSmoothFunctions.kFiniteUniformModerateGrowth I d.height Γ d.compactSubgroupAtInfinity
 
 theorem uniformModerateGrowth_def :
-    d.uniformModerateGrowth =
-      (adelicSmoothFunctions.kFiniteFunctions I (FiniteAdelicPoints (𝓞 K) K H)
-        d.compactSubgroupAtInfinity.subtype).toSubmodule ⊓
-          adelicSmoothFunctions.uniformModerateGrowth I d.height Γ :=
+    d.uniformModerateGrowth = adelicSmoothFunctions.kFiniteUniformModerateGrowth I d.height Γ
+      d.compactSubgroupAtInfinity :=
   (rfl)
 
 variable {d d'} {f : smoothFunctions K H}
@@ -112,8 +106,7 @@ theorem mem_uniformModerateGrowth :
       Representation.IsGFinite
         ((R).comp ((MonoidHom.inl _ _).comp d.compactSubgroupAtInfinity.subtype)) f ∧
       f ∈ adelicSmoothFunctions.uniformModerateGrowth I d.height Γ := by
-  rw [uniformModerateGrowth_def, Submodule.mem_inf, LieSubmodule.mem_toSubmodule,
-    adelicSmoothFunctions.mem_kFiniteFunctions]
+  rw [uniformModerateGrowth_def, adelicSmoothFunctions.mem_kFiniteUniformModerateGrowth]
 
 /-- **Functions of uniform moderate growth as functions on `G(𝔸_K)`.** A smooth function of finite
 level lies in `𝒯([G])` if and only if it is invariant under left translation by the rational points,
@@ -156,12 +149,8 @@ theorem hasModerateGrowth_representation_of_mem_uniformModerateGrowth
 theorem representation_mem_uniformModerateGrowth (hf : f ∈ d.uniformModerateGrowth)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I (∀ w, InfiniteLocalPoints K H w))) :
     representation ℂ _ (smoothFunctions K H) u f ∈ d.uniformModerateGrowth := by
-  obtain ⟨hK, hf⟩ := mem_uniformModerateGrowth.1 hf
-  -- the `K_∞`-finite functions are a Lie submodule, hence stable under the enveloping algebra
-  exact mem_uniformModerateGrowth.2
-    ⟨adelicSmoothFunctions.mem_kFiniteFunctions.1 <| representation_apply_mem_lieSubmodule _ _ _
-        (adelicSmoothFunctions.mem_kFiniteFunctions.2 hK) u,
-      adelicSmoothFunctions.representation_mem_uniformModerateGrowth hf u⟩
+  rw [uniformModerateGrowth_def] at hf ⊢
+  exact adelicSmoothFunctions.representation_mem_kFiniteUniformModerateGrowth hf u
 
 /-- The space `𝒯([G])` is stable under right differentiation. -/
 theorem lie_mem_uniformModerateGrowth (hf : f ∈ d.uniformModerateGrowth)
@@ -175,18 +164,16 @@ automorphic form. -/
 theorem mem_automorphicForms_of_mem_uniformModerateGrowth (hf : f ∈ d.uniformModerateGrowth)
     (hZ : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I (∀ w, InfiniteLocalPoints K H w)) f) :
     f ∈ d.automorphicForms :=
-  mem_automorphicForms.2 ⟨mem_leftInvariant_of_mem_uniformModerateGrowth hf,
-    (mem_uniformModerateGrowth.1 hf).1, hZ, by
-      simpa using hasModerateGrowth_representation_of_mem_uniformModerateGrowth hf 1⟩
+  mem_automorphicForms.2 <|
+    adelicSmoothFunctions.isAutomorphicForm_of_mem_kFiniteUniformModerateGrowth d.one_le_height
+      (d.uniformModerateGrowth_def ▸ hf) hZ
 
 /-- The constant functions have uniform moderate growth. -/
 @[simp]
 theorem algebraMap_mem_uniformModerateGrowth (c : ℂ) :
     algebraMap ℂ (smoothFunctions K H) c ∈ d.uniformModerateGrowth := by
-  refine mem_uniformModerateGrowth.2
-    ⟨?_, adelicSmoothFunctions.algebraMap_mem_uniformModerateGrowth c⟩
-  rw [Algebra.algebraMap_eq_smul_one]
-  exact (mem_automorphicForms.1 (one_mem_automorphicForms (d := d))).compactFinite.smul c
+  rw [uniformModerateGrowth_def]
+  exact adelicSmoothFunctions.algebraMap_mem_kFiniteUniformModerateGrowth c
 
 /-- The constant function one has uniform moderate growth. -/
 @[simp]
@@ -194,29 +181,6 @@ theorem one_mem_uniformModerateGrowth : 1 ∈ d.uniformModerateGrowth := by
   simpa using algebraMap_mem_uniformModerateGrowth (d := d) 1
 
 /-! ### Right translation -/
-
-/-- Right translation by `y` carries the functions of uniform moderate growth for `(K_w)` to those
-for `(y_w K_w y_w⁻¹)`. -/
-private theorem rightTranslate_mem_uniformModerateGrowth_of_conj
-    (y : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H)
-    (h : d'.compactSubgroupAtInfinity = MulAut.conj y.1 • d.compactSubgroupAtInfinity)
-    (hf : f ∈ d.uniformModerateGrowth) : R y f ∈ d'.uniformModerateGrowth := by
-  obtain ⟨hK, hf⟩ := mem_uniformModerateGrowth.1 hf
-  refine mem_uniformModerateGrowth.2 ⟨?_, ?_⟩
-  · -- `R(k) R(y) f = R(y) R(y⁻¹ k y) f`, and `y⁻¹ k y` lies in `K_∞`
-    let e : d'.compactSubgroupAtInfinity →* d.compactSubgroupAtInfinity :=
-      ((MulAut.conj y.1⁻¹).toMonoidHom.comp d'.compactSubgroupAtInfinity.subtype).codRestrict _
-        fun k ↦ by
-          simpa [h, Subgroup.mem_pointwise_smul_iff_inv_smul_mem] using k.property
-    have he (k) : y * ((e k : ∀ w, InfiniteLocalPoints K H w), 1) = (k.val, 1) * y :=
-      Prod.ext (by simp [e, mul_assoc]) (by simp)
-    refine (hK.comp e).map ((R y).intertwiningMap_of_isIntertwiningMap _ _ fun k g ↦ ?_)
-    simp only [MonoidHom.comp_apply, MonoidHom.inl_apply, Subgroup.subtype_apply,
-      adelicSmoothFunctions.rightTranslate_rightTranslate, he]
-  · exact adelicSmoothFunctions.uniformModerateGrowth_le_of_hasModerateGrowth d.one_le_height
-      (d'.hasModerateGrowth_height d) <|
-        adelicSmoothFunctions.rightTranslate_mem_uniformModerateGrowth d.one_le_height y
-          (d.hasModerateGrowth_height_mul_right y) hf
 
 /-- **Right translation identifies the spaces for conjugate maximal compact subgroups.** If
 `K'_w = y_w K_w y_w⁻¹` for every infinite place `w`, then right translation by `y` carries the
@@ -229,11 +193,13 @@ theorem map_rightTranslate_uniformModerateGrowth
   have hK : d'.compactSubgroupAtInfinity = MulAut.conj y.1 • d.compactSubgroupAtInfinity := by
     rw [compactSubgroupAtInfinity_def, compactSubgroupAtInfinity_def, Subgroup.conj_smul_pi,
       funext h]
-  refine le_antisymm ?_ fun f hf ↦ ⟨R y⁻¹ f,
-    rightTranslate_mem_uniformModerateGrowth_of_conj y⁻¹ ?_ hf, Representation.self_inv_apply _ y f⟩
-  · rintro _ ⟨f, hf, rfl⟩
-    exact rightTranslate_mem_uniformModerateGrowth_of_conj y hK hf
-  · rw [hK, Prod.fst_inv, map_inv, inv_smul_smul]
+  have hy (z) : HasModerateGrowth d.height fun x ↦ d.height (x * z) := by
+    simpa only [coe_groupHeight] using d.groupHeight.hasModerateGrowth_self_comp_mul_right z
+  rw [uniformModerateGrowth_def, uniformModerateGrowth_def, hK,
+    adelicSmoothFunctions.map_rightTranslate_kFiniteUniformModerateGrowth d.one_le_height
+      (hy y) (hy y⁻¹)]
+  exact adelicSmoothFunctions.kFiniteUniformModerateGrowth_congr d.one_le_height d'.one_le_height
+    (d'.hasModerateGrowth_height d) (d.hasModerateGrowth_height d')
 
 variable (d d') in
 /-- **Independence of the choices.** The space `𝒯([G])` depends only on the maximal compact
@@ -248,15 +214,16 @@ variable (d) in
 `K_∞`, and of the finite adelic points. -/
 def uniformModerateGrowthSubrepresentation :
     Subrepresentation ((R).comp ((Subgroup.normalizer (d.compactSubgroupAtInfinity :
-      Set (∀ w, InfiniteLocalPoints K H w))).subtype.prodMap (MonoidHom.id _))) where
-  toSubmodule := d.uniformModerateGrowth
-  apply_mem_toSubmodule y _ hf := rightTranslate_mem_uniformModerateGrowth_of_conj _
-    (Subgroup.mem_normalizer_iff_map_conj_eq.mp y.1.property).symm hf
+      Set (∀ w, InfiniteLocalPoints K H w))).subtype.prodMap (MonoidHom.id _))) :=
+  adelicSmoothFunctions.kFiniteUniformModerateGrowthSubrepresentation I Γ d.compactSubgroupAtInfinity
+    d.one_le_height fun _ ↦ by
+      simpa only [coe_groupHeight] using d.groupHeight.hasModerateGrowth_self_comp_mul_right _
 
 @[simp]
 theorem uniformModerateGrowthSubrepresentation_toSubmodule :
-    d.uniformModerateGrowthSubrepresentation.toSubmodule = d.uniformModerateGrowth :=
-  (rfl)
+    d.uniformModerateGrowthSubrepresentation.toSubmodule = d.uniformModerateGrowth := by
+  rw [uniformModerateGrowth, uniformModerateGrowthSubrepresentation,
+    adelicSmoothFunctions.kFiniteUniformModerateGrowthSubrepresentation_toSubmodule]
 
 @[simp]
 theorem mem_uniformModerateGrowthSubrepresentation :
@@ -268,14 +235,8 @@ of the finite adelic points. -/
 instance isSmooth_uniformModerateGrowthSubrepresentation :
     Representation.IsSmooth (d.uniformModerateGrowthSubrepresentation.toRepresentation.comp
       (MonoidHom.inr (Subgroup.normalizer (d.compactSubgroupAtInfinity :
-        Set (∀ w, InfiniteLocalPoints K H w))) (FiniteAdelicPoints (𝓞 K) K H))) := by
-  refine Representation.IsSmooth.of_injective
-    (σ := adelicSmoothFunctions.finiteRightTranslate I (∀ w, InfiniteLocalPoints K H w)
-      (FiniteAdelicPoints (𝓞 K) K H))
-    ⟨d.uniformModerateGrowthSubrepresentation.toSubmodule.subtype, fun t ↦
-      LinearMap.ext fun v ↦ ?_⟩ (Submodule.injective_subtype _)
-  simp [Subrepresentation.coe_toRepresentation_apply,
-    ← adelicSmoothFunctions.rightTranslate_one_mk]
+        Set (∀ w, InfiniteLocalPoints K H w))) (FiniteAdelicPoints (𝓞 K) K H))) :=
+  adelicSmoothFunctions.isSmooth_toRepresentation_comp_inr _
 
 /-! ### Automorphic forms -/
 
@@ -285,13 +246,10 @@ theorem automorphicForms_le_uniformModerateGrowth
     (C : Lie.ReductiveCartanDatum I (∀ w, InfiniteLocalPoints K H w))
     (hC : C.fixedSubgroup = d.compactSubgroupAtInfinity) :
     d.automorphicForms ≤ d.uniformModerateGrowth := fun f hf ↦ by
-  have hf := mem_automorphicForms.1 hf
-  refine mem_uniformModerateGrowth.2 ⟨hf.compactFinite, ?_⟩
-  rw [← hC, ← coe_groupHeight] at hf
-  rw [← coe_groupHeight]
-  exact (adelicSmoothFunctions.mem_smoothAutomorphicForms.1
-    ((adelicSmoothFunctions.isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite C).1
-      hf).1).1
+  rw [uniformModerateGrowth_def, ← hC, ← coe_groupHeight]
+  rw [mem_automorphicForms, ← hC, ← coe_groupHeight] at hf
+  exact adelicSmoothFunctions.automorphicForms_le_kFiniteUniformModerateGrowth C
+    (adelicSmoothFunctions.mem_automorphicForms.2 hf)
 
 /-- **Automorphic forms are the functions of uniform moderate growth which are finite under the
 centre** of the enveloping algebra, if `K_∞` is the maximal compact subgroup of a Cartan
@@ -321,34 +279,17 @@ theorem comapSmoothFunctions_mem_uniformModerateGrowth_of_forall_diagonal_mem
     (hφ : ∀ w, (d₁.compactSubgroup w).map (BialgHom.mapDomain φ) ≤ d.compactSubgroup w)
     (hΓ : ∀ γ : WithConv (H' →ₐ[K] K), infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H
       (diagonal (𝓞 K) K H (BialgHom.mapDomain φ γ)) ∈ Γ')
-    (hK : Representation.IsGFinite
-      ((R).comp ((MonoidHom.inl _ _).comp d.compactSubgroupAtInfinity.subtype)) f)
-    (hf : f ∈ adelicSmoothFunctions.uniformModerateGrowth I d.height Γ') :
+    (hf : f ∈ adelicSmoothFunctions.kFiniteUniformModerateGrowth I d.height Γ'
+      d.compactSubgroupAtInfinity) :
     φ.comapSmoothFunctions f ∈ d₁.uniformModerateGrowth := by
-  have hmap (x : ∀ w, InfiniteLocalPoints K H' w) :
-      φ.mapInfinitePoints x = fun w ↦ BialgHom.mapDomain φ (x w) :=
-    funext fun w ↦ φ.mapInfinitePoints_apply x w
-  refine mem_uniformModerateGrowth.2 ⟨?_, ?_⟩
-  · let ι : d₁.compactSubgroupAtInfinity →* d.compactSubgroupAtInfinity :=
-      (φ.mapInfinitePoints.toMonoidHom.comp d₁.compactSubgroupAtInfinity.subtype).codRestrict _
-        fun k ↦ d.mem_compactSubgroupAtInfinity.2 fun w ↦ (φ.mapInfinitePoints_apply k w).symm ▸
-          hφ w (Subgroup.mem_map_of_mem _ (d₁.mem_compactSubgroupAtInfinity.1 k.property w))
-    have hι (k) : ((ι k : ∀ w, InfiniteLocalPoints K H w), (1 : FiniteAdelicPoints (𝓞 K) K H)) =
-        (φ.mapInfinitePoints k.val, BialgHom.mapDomain φ 1) :=
-      Prod.ext (by simp [ι]) (map_one _).symm
-    refine (hK.comp ι).map <|
-      φ.comapSmoothFunctions.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ fun k g ↦ ?_
-    simp only [MonoidHom.comp_apply, MonoidHom.inl_apply, Subgroup.subtype_apply, hι,
-      AlgHom.toLinearMap_apply]
-    exact φ.comapSmoothFunctions_rightTranslate (k.val, 1) g
-  · rw [BialgHom.comapSmoothFunctions_def]
-    refine adelicSmoothFunctions.comap_mem_uniformModerateGrowth d.one_le_height ?_ ?_ hf
-    · simp only [hmap]
-      exact d.hasModerateGrowth_height_mapDomain d₁ φ
-    · rw [rationalSubgroupOfInfinitePlacesFinite_def]
-      rintro _ ⟨_, ⟨γ, rfl⟩, rfl⟩
-      have h := hΓ γ
-      rwa [← mapDomain_diagonal, infinitePlacesFiniteContinuousMulEquiv_mapDomain, ← hmap] at h
+  rw [uniformModerateGrowth_def, BialgHom.comapSmoothFunctions_def]
+  refine adelicSmoothFunctions.comap_mem_kFiniteUniformModerateGrowth d.one_le_height ?_ ?_
+    (rationalSubgroupOfInfinitePlacesFinite_le_comap hΓ) hf
+  · simpa only [funext (φ.mapInfinitePoints_apply _), ContinuousMonoidHom.coe_mk] using
+      d.hasModerateGrowth_height_mapDomain d₁ φ
+  · rintro _ ⟨k, hk, rfl⟩
+    exact d.mem_compactSubgroupAtInfinity.2 fun w ↦ (φ.mapInfinitePoints_apply k w).symm ▸
+      hφ w (Subgroup.mem_map_of_mem _ (d₁.mem_compactSubgroupAtInfinity.1 hk w))
 
 /-- **Pullback preserves uniform moderate growth.** Let `G' → G` be a homomorphism of smooth affine
 groups over `K` which maps the maximal compact subgroup `K'_w` of `G'(K_w)` into `K_w` for every
@@ -359,6 +300,6 @@ theorem comapSmoothFunctions_mem_uniformModerateGrowth
     (hf : f ∈ d.uniformModerateGrowth) : φ.comapSmoothFunctions f ∈ d₁.uniformModerateGrowth :=
   comapSmoothFunctions_mem_uniformModerateGrowth_of_forall_diagonal_mem hφ
     (fun _ ↦ infinitePlacesFiniteContinuousMulEquiv_diagonal_mem _)
-    (mem_uniformModerateGrowth.1 hf).1 (mem_uniformModerateGrowth.1 hf).2
+    (d.uniformModerateGrowth_def ▸ hf)
 
 end TauCeti.AdelicPoints.AutomorphicData
