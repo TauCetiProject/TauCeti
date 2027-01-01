@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
 
 /-!
 # Scaling on the numerical cone of the one-point blow-up of the plane
@@ -33,19 +32,37 @@ coordinates, respectively. -/
 def scaledDegree (a t x y : ℝ) : ℝ :=
   (t - 1) * x + ((a - 1) * t - 2) * y
 
+/-- Coordinate formula for the scaled intersection number. -/
+theorem scaledDegree_def (a t x y : ℝ) :
+    scaledDegree a t x y = (t - 1) * x + ((a - 1) * t - 2) * y := (rfl)
+
+/-- Degree on the exceptional curve. -/
+@[simp] theorem scaledDegree_one_zero (a t : ℝ) : scaledDegree a t 1 0 = t - 1 := by
+  simp [scaledDegree_def]
+
+/-- Degree on a ruling fibre. -/
+@[simp] theorem scaledDegree_zero_one (a t : ℝ) : scaledDegree a t 0 1 = (a - 1) * t - 2 := by
+  simp [scaledDegree_def]
+
 /-- Nonnegative scaling parameters giving nonnegative degree on the whole curve cone. -/
 def nefParameters (a : ℝ) : Set ℝ :=
   {t | 0 ≤ t ∧ ∀ x y : ℝ, 0 ≤ x → 0 ≤ y → 0 ≤ scaledDegree a t x y}
 
+/-- Membership as a nonnegativity test on all effective curve classes. -/
+theorem mem_nefParameters {a t : ℝ} :
+    t ∈ nefParameters a ↔
+      0 ≤ t ∧ ∀ x y : ℝ, 0 ≤ x → 0 ≤ y → 0 ≤ scaledDegree a t x y := Iff.rfl
+
 /-- Testing both generators suffices. The exceptional curve forces the parameter to be
 at least one, so no separate positivity condition remains. -/
-theorem mem_nefParameters_iff {a t : ℝ} :
+@[simp] theorem mem_nefParameters_iff {a t : ℝ} :
     t ∈ nefParameters a ↔ 1 ≤ t ∧ 2 ≤ (a - 1) * t := by
+  rw [mem_nefParameters]
   constructor
   · rintro ⟨-, h⟩
     have hE := h 1 0 zero_le_one le_rfl
     have hF := h 0 1 le_rfl zero_le_one
-    simp only [scaledDegree, mul_one, mul_zero, add_zero, zero_add, sub_nonneg] at hE hF
+    simp only [scaledDegree_one_zero, scaledDegree_zero_one, sub_nonneg] at hE hF
     exact ⟨hE, hF⟩
   · rintro ⟨hE, hF⟩
     exact ⟨zero_le_one.trans hE, fun _ _ hx hy =>
@@ -53,17 +70,22 @@ theorem mem_nefParameters_iff {a t : ℝ} :
 
 /-- The scaled class at parameter one is nef precisely on the exceptional side
 of the wall, including the wall itself. -/
-theorem one_mem_nefParameters_iff {a : ℝ} : 1 ∈ nefParameters a ↔ 3 ≤ a := by
+@[simp high] theorem one_mem_nefParameters_iff {a : ℝ} : 1 ∈ nefParameters a ↔ 3 ≤ a := by
   rw [mem_nefParameters_iff, mul_one, and_iff_right le_rfl]
   constructor <;> intro h <;> linarith
+
+/-- When the scaling divisor has positive degree on the fibre, every parameter
+at or above the threshold is nef, and no smaller parameter is. -/
+theorem mem_nefParameters_iff_max_le {a t : ℝ} (ha : 1 < a) :
+    t ∈ nefParameters a ↔ max 1 (2 / (a - 1)) ≤ t := by
+  rw [mem_nefParameters_iff, max_le_iff, div_le_iff₀ (sub_pos.mpr ha), mul_comm t]
 
 /-- For positive degree of the scaling divisor on the fibre, the larger of the two
 ray bounds is attained. -/
 theorem isLeast_nefParameters {a : ℝ} (ha : 1 < a) :
     IsLeast (nefParameters a) (max 1 (2 / (a - 1))) := by
-  have h (t : ℝ) : t ∈ nefParameters a ↔ max 1 (2 / (a - 1)) ≤ t := by
-    rw [mem_nefParameters_iff, max_le_iff, div_le_iff₀ (sub_pos.mpr ha), mul_comm t]
-  exact ⟨(h _).mpr le_rfl, fun t ht => (h t).mp ht⟩
+  exact ⟨(mem_nefParameters_iff_max_le ha).mpr le_rfl,
+    fun _ ht => (mem_nefParameters_iff_max_le ha).mp ht⟩
 
 /-- The numerical null face at the least nef parameter. Above the wall it is the
 exceptional ray, below it the fibre ray, and on the wall the whole cone. -/
