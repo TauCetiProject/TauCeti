@@ -28,7 +28,8 @@ discrete topology on `G(L)` this is the coefficient group of the Galois cohomolo
 This file defines `TauCeti.GaloisPoints k A L`, a copy of `G(L)` with the discrete topology and the
 Galois action. It is a separate type because `L` may carry a topology of its own, for instance as
 an algebraic extension of a local field, and `G(L)` then has another topology. The action is
-continuous when `G` is of finite type and `L/k` is algebraic, and over a Galois extension its
+continuous when `G` is of finite type and `L/k` is algebraic. For algebraic `L/k` and arbitrary `G`
+the automorphisms carrying one given point to another form a closed set. Over a Galois extension its
 fixed points are the rational points `G(k)`.
 
 ## Main definitions
@@ -143,6 +144,15 @@ theorem smul_eq_self_iff {σ : L ≃ₐ[k] L} {x : GaloisPoints k A L} :
   rw [← ofConv_equiv_symm_smul]
   exact (WithConv.ofConv_injective.comp (equiv k A L).symm.injective).eq_iff.symm
 
+/-- The relation `b = g a σ(g)⁻¹` between points, in terms of the convolution group of points. -/
+theorem equiv_symm_mul_mul_mapValue_inv_eq_iff {σ : L ≃ₐ[k] L} {a b g : GaloisPoints k A L} :
+    (equiv k A L).symm g * (equiv k A L).symm a *
+        (AlgHom.mapValue (σ : L →ₐ[k] L) ((equiv k A L).symm g))⁻¹ = (equiv k A L).symm b ↔
+      b = g * a * (σ • g)⁻¹ := by
+  have h : AlgHom.mapValue (σ : L →ₐ[k] L) ((equiv k A L).symm g) =
+      (equiv k A L).symm (σ • g) := (equiv_symm_smul σ g).symm
+  rw [h, ← map_inv, ← map_mul, ← map_mul, EmbeddingLike.apply_eq_iff_eq, eq_comm]
+
 section Map
 
 variable {B : Type*} [Semiring B] [_root_.HopfAlgebra k B]
@@ -230,13 +240,18 @@ theorem mapValue_equiv (τ : L →ₐ[k] M) (x : WithConv (A →ₐ[k] L)) :
 
 variable {A}
 
+/-- The homomorphism `A → M` underlying the image of a point under extension of scalars is the
+composite of the one underlying the point with `L → M`. -/
+theorem equiv_symm_mapValue (τ : L →ₐ[k] M) (x : GaloisPoints k A L) :
+    (equiv k A M).symm (mapValue A τ x) = AlgHom.mapValue τ ((equiv k A L).symm x) := by
+  obtain ⟨x, rfl⟩ := (equiv k A L).surjective x
+  rw [mapValue_equiv, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply]
+
 /-- The values of the image of a point under extension of scalars. -/
 @[simp]
 theorem equiv_symm_mapValue_apply (τ : L →ₐ[k] M) (x : GaloisPoints k A L) (a : A) :
     ((equiv k A M).symm (mapValue A τ x)).ofConv a = τ (((equiv k A L).symm x).ofConv a) := by
-  obtain ⟨x, rfl⟩ := (equiv k A L).surjective x
-  rw [mapValue_equiv, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply, AlgHom.mapValue_apply,
-    ofConv_toConv, AlgHom.comp_apply]
+  rw [equiv_symm_mapValue, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
 
 variable (k A L) in
 /-- Extension of scalars along the identity is the identity. -/
@@ -271,6 +286,14 @@ theorem mapValue_smul {τ : L →ₐ[k] M} {σ : L ≃ₐ[k] L} {g : M ≃ₐ[k]
     mapValue A τ (σ • x) = g • mapValue A τ x := by
   ext a
   simp [h]
+
+/-- If `τ` intertwines the automorphisms `σ` of `L` and `g` of `M`, extension of scalars along `τ`
+carries the `σ`-twisted conjugate `y x σ(y)⁻¹` to the `g`-twisted conjugate. -/
+theorem mapValue_mul_mul_smul_inv {τ : L →ₐ[k] M} {σ : L ≃ₐ[k] L} {g : M ≃ₐ[k] M}
+    (h : ∀ x, τ (σ x) = g (τ x)) (y x : GaloisPoints k A L) :
+    mapValue A τ (y * x * (σ • y)⁻¹) =
+      mapValue A τ y * mapValue A τ x * (g • mapValue A τ y)⁻¹ := by
+  rw [map_mul, map_mul, map_inv, mapValue_smul h]
 
 /-- Extension of scalars along an automorphism is the Galois action. -/
 @[simp]
@@ -391,6 +414,19 @@ instance [Algebra.FiniteType k A] [Algebra.IsIntegral k L] :
   convert AlgHom.stabilizer_isOpen_of_finiteType ((equiv k A L).symm x).ofConv
     fun a ↦ Algebra.IsIntegral.isIntegral _ using 1
   exact Set.ext fun _ ↦ smul_eq_self_iff
+
+/-- For an algebraic extension `L/k`, the automorphisms carrying a point `x` of `G(L)` to a point
+`y` form a closed set. In contrast to the continuity of the action, this does not need `G` to be of
+finite type. -/
+theorem isClosed_setOfPred_smul_eq [Algebra.IsIntegral k L] (x y : GaloisPoints k A L) :
+    IsClosed {σ : L ≃ₐ[k] L | σ • x = y} := by
+  have h : {σ : L ≃ₐ[k] L | σ • x = y} = ⋂ a : A,
+      {σ | σ (((equiv k A L).symm x).ofConv a) = ((equiv k A L).symm y).ofConv a} := by
+    ext σ
+    simp [GaloisPoints.ext_iff]
+  rw [h]
+  exact isClosed_iInter fun a ↦
+    (Algebra.IsIntegral.isIntegral (R := k) _).isLocallyConstant_apply.isClosed_fiber _
 
 /-- Let `G → G'` be a homomorphism of finite type of affine groups and `L/k` an algebraic extension.
 A point of `G(L)` has open stabilizer if its image in `G'(L)` has one, for instance if the image is
