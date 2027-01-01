@@ -284,7 +284,6 @@ theorem serreCohomologySpectralSequenceSecondPageXIsoDirectCellularCohomology_ho
           ((LocalCoefficientSystem.pullback (X := _root_.TopCat.of C)
             ⟨Subtype.val, continuous_subtypeVal⟩).map
               (serreFiberCohomologyLocalSystemMapOver hp hp' (ModuleCat.of R R) R M hf 0))) n := by
-  rw [serreFiberCohomologyLocalSystemMapOver_def]
   have sq := CommSq.mk (hf.trans (Category.comp_id p).symm)
   have h := serreCohomologySpectralSequenceSecondPageXIsoDirectCellularCohomology_hom_naturality C C
     hp hp' M sq (gC := 𝟙 _) (fun _ ↦ rfl) (isCellular_id C) n st hs ht
@@ -292,13 +291,7 @@ theorem serreCohomologySpectralSequenceSecondPageXIsoDirectCellularCohomology_ho
     ← directCellularCochainComplexCoefficientMap_comp] at h
   refine h.trans (_ ≫= congrArg (fun η ↦ HomologicalComplex.homologyMap
     (directCellularCochainComplexCoefficientMap C η) n) ?_)
-  ext x : 2
-  -- Both sides act on the fibre over `x` by restriction along the map of fibres of `f`; the fibres
-  -- of the iterated pullbacks agree only up to unfolding, hence `erw`.
-  erw [NatTrans.comp_app, CommSq.serreFiberCohomologyLocalSystemOnMap_app,
-    LocalCoefficientSystem.pullbackIdIso_inv_app_app, LocalCoefficientSystem.pullback_map_app,
-    NatTrans.comp_app, LocalCoefficientSystem.pullbackIdIso_inv_app_app,
-    CommSq.serreFiberCohomologyLocalSystemMap_app, eqToHom_refl, Category.id_comp]
+  exact serreFiberCohomologyLocalSystemOnMap_over hp hp' C M hf 0
 
 end OverBase
 

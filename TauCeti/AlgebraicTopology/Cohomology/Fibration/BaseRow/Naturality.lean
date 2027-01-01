@@ -56,7 +56,7 @@ variable {E E' B : _root_.TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E
 projection from the spectral sequence of the skeletal filtration of the base to that of `p'`,
 followed by the morphism induced by `f`, is the projection to that of `p`: pulling back along `p'`
 and then along `f` is pulling back along `p`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma serreCohomologySpectralSequenceProj_comp_mapOver (C : Set B) {D : Set B} [RelCWComplex C D]
     (hf : f ≫ p' = p) :
     serreCohomologySpectralSequenceProj p' R k M C ≫
@@ -86,7 +86,7 @@ theorem serreCohomologySpectralSequenceSecondPageXIsoSingularCohomology_hom_natu
     serreCohomologySpectralSequenceSecondPageXIsoSingularCohomology_inv,
     serreCohomologySpectralSequenceSecondPageXIsoSingularCohomology_inv,
     ← serreCohomologySpectralSequenceProj_comp_mapOver R k M univ hf]
-  simp
+  simp [-serreCohomologySpectralSequenceProj_comp_mapOver]
 
 end TopCat
 

@@ -229,7 +229,7 @@ lemma preimageSkeletonPairMap_id (h : 𝟙 E ≫ p = p ≫ 𝟙 B)
   exact Subtype.ext (coe_preimageSkeletonPairMap_fst_apply h hg n x)
 
 /-- Pasting two cellular squares composes the maps on their skeletal pairs. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma preimageSkeletonPairMap_comp {E'' B'' : _root_.TopCat.{u}} [T2Space B'']
     {C'' D'' : Set B''} [RelCWComplex C'' D''] {p'' : E'' ⟶ B''}
     {f' : E' ⟶ E''} {g' : B' ⟶ B''} (hfg : f ≫ p' = p ≫ g)
@@ -263,6 +263,7 @@ variable (C C') in
 /-- The projection of the pair `(p'⁻¹(X'ⁿ), p'⁻¹(X'ⁿ⁻¹))` to the skeletal pair, precomposed with the
 map of pairs induced by `f`, is the projection of `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` followed by the restriction
 of the map of the bases. -/
+@[reassoc]
 lemma preimageSkeletonPairMap_comp_preimageSkeletonPairProj (sq : CommSq f p p' g)
     (hgC : ∀ x : C, (gC x : B') = g x) (hcell : IsCellular C C' gC) (n : ℕ) :
     preimageSkeletonPairMap C C' sq.w

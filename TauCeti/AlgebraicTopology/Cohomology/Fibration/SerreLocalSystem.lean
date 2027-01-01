@@ -767,6 +767,26 @@ def serreFiberCohomologyLocalSystemMapOver (hf : f ≫ p' = p) (n : ℕ) :
     (CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberCohomologyLocalSystemMap
       hp hp' R k M n
 
+/-- Over the identity of the base, the map on a subspace is the restriction of the
+map of local systems induced by the map of fibrations over that base. -/
+lemma serreFiberCohomologyLocalSystemOnMap_over (C : Set B) {R : Type u} [CommRing R]
+    (M : ModuleCat.{u} R) (hf : f ≫ p' = p) (q : ℕ) :
+    (LocalCoefficientSystem.pullbackIdIso (TopCat.of C)).inv.app
+        (serreFiberCohomologyLocalSystemOn C R hp' M q) ≫
+      (CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberCohomologyLocalSystemOnMap
+        hp hp' (gC := 𝟙 (TopCat.of C)) (fun _ ↦ rfl) M q =
+    (LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).map
+      (serreFiberCohomologyLocalSystemMapOver hp hp' (ModuleCat.of R R) R M hf q) := by
+  unfold serreFiberCohomologyLocalSystemMapOver
+  ext x : 2
+  -- Both sides act on the fibre over `x` by restriction along the map of fibres of `f`; the fibres
+  -- of the iterated pullbacks agree only up to unfolding, hence `erw`.
+  erw [NatTrans.comp_app, CommSq.serreFiberCohomologyLocalSystemOnMap_app
+    (CommSq.mk (hf.trans (Category.comp_id p).symm)) hp hp' (gC := 𝟙 (TopCat.of C))
+      (fun _ ↦ rfl) M q x,
+    LocalCoefficientSystem.pullbackIdIso_inv_app_app, LocalCoefficientSystem.pullback_map_app,
+    NatTrans.comp_app, LocalCoefficientSystem.pullbackIdIso_inv_app_app,
+    CommSq.serreFiberCohomologyLocalSystemMap_app, eqToHom_refl, Category.id_comp]
 /-- The map over a fixed base is the map of the identity square after identifying its pullback. -/
 lemma serreFiberCohomologyLocalSystemMapOver_def (hf : f ≫ p' = p) (n : ℕ) :
     serreFiberCohomologyLocalSystemMapOver hp hp' R k M hf n =
