@@ -124,6 +124,7 @@ private local instance (priority := 50) : Algebra F (FiniteAdeleRing (𝓞 L) L)
   Algebra.compHom _ (algebraMap F L)
 
 private local instance (priority := 50) : IsScalarTower F L (FiniteAdeleRing (𝓞 L) L) :=
+  -- This is the definition of the algebra structure `Algebra.compHom`.
   IsScalarTower.of_algebraMap_eq' rfl
 
 /-- The homomorphism that sends a point of `T(𝔸_{L,f})` to its values at the characters over `L`. -/

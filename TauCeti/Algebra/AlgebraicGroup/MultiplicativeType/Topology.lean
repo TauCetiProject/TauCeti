@@ -72,6 +72,7 @@ theorem isClosedEmbedding_splitPointsMulEquiv (B : Type*) [CommRing B] [Algebra 
         (R := B)).toHomeomorph.isClosedEmbedding) using 3
   rw [val_splitPointsMulEquiv_apply, ← AlgHom.baseChangePointsMulEquiv_apply_ofConv,
     ← PointTopology.baseChangePointsContinuousMulEquiv_apply]
-  simp only [ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass, Function.comp_apply]
+  simp only [ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass,
+    Function.comp_apply]
 
 end TauCeti.MultiplicativeType

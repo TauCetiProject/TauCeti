@@ -117,10 +117,11 @@ theorem _root_.Subgroup.finiteIndex_comap_ambientConnectedComponentOfOne {A G : 
       (fun x ↦ H.mul_mem (H.inv_mem (hH a)) (hH x))
       (x₀ := ⟨a, mem_connectedComponent⟩) (inv_mul_cancel _) ⟨b, hb⟩
   have : Finite (A ⧸ H.ambientConnectedComponentOfOne.comap f) := by
-    refine Finite.of_surjective (α := ConnectedComponents A)
-      (Quotient.lift QuotientGroup.mk fun a b hab ↦ h a b (Quotient.sound hab)) fun q ↦ ?_
+    refine Finite.of_surjective (fun c : ConnectedComponents A ↦
+      ((Function.surjInv ConnectedComponents.surjective_coe c : A) :
+        A ⧸ H.ambientConnectedComponentOfOne.comap f)) fun q ↦ ?_
     obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective q
-    exact ⟨a, rfl⟩
+    exact ⟨a, h _ _ (Function.surjInv_eq ConnectedComponents.surjective_coe _)⟩
   exact Subgroup.finiteIndex_of_finite_quotient
 
 /-- An open subgroup of a topological group with finitely many connected components has finitely

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Torsion.Finite
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
+import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.Dual.DoubleDual
@@ -154,7 +155,8 @@ theorem _root_.MonoidHom.exists_comp_eq_of_forall_isOfFinOrder {M P Q : Type*} [
     {φ : M →* Q} (hφ : ∀ x, IsOfFinOrder x → φ x = 1) : ∃ ψ : M →* P, g.comp ψ = φ := by
   have : Module.Finite ℤ (Additive M) := Module.Finite.iff_addGroup_fg.2 inferInstance
   obtain ⟨ψ, hψ⟩ := exists_comp_eq_of_torsion_le_ker
-    (g := (MonoidHom.toAdditive g).toIntLinearMap) hg
+    (g := (MonoidHom.toAdditive g).toIntLinearMap)
+    (by rwa [AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_surjective_iff])
     (φ := (MonoidHom.toAdditive φ).toIntLinearMap) fun x hx ↦ by
       induction x with | ofMul x =>
       rw [LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply,
