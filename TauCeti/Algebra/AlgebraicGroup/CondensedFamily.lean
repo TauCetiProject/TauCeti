@@ -51,7 +51,8 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
   another ring than the continuity.
 * `TauCeti.fgContinuousOnCompacts_mul_apply`: the pointwise product of two families of points whose
   coordinates are FG-continuous on compact subsets has this property too. Here the affine group can
-  be defined over another ring than the continuity.
+  be defined over another ring than the continuity. `TauCeti.fgContinuous_mul_apply` is the same for
+  FG-continuous coordinates.
 * `TauCeti.IsCondensedFamily.exists_monoidHom_mapDomain_eq`: a condensed homomorphism that lands in
   a closed subgroup on a dense subset does so everywhere.
 * `TauCeti.IsCondensedFamily.pointsAction`: condensed families are stable under a locally constant
@@ -203,6 +204,16 @@ theorem coe_fgContinuousPointsEquiv_symm_apply [IsTopologicalRing R] (S : Type*)
     (((fgContinuousPointsEquiv R H A S).symm x).ofConv h : S → A) s = (x.val s).ofConv h := (rfl)
 
 end Algebra
+
+/-- The pointwise product of two families of points whose coordinates are FG-continuous over `R` has
+FG-continuous coordinates. The points are those of an affine monoid over a commutative ring `k` with
+values in a commutative algebra `A` over `k` and over `R`. -/
+theorem fgContinuous_mul_apply [IsTopologicalRing R] {k : Type*} [CommRing k]
+    [Bialgebra k H] [Algebra k A] {x y : X → WithConv (H →ₐ[k] A)}
+    (hx : ∀ h, FGContinuous R fun t ↦ (x t).ofConv h)
+    (hy : ∀ h, FGContinuous R fun t ↦ (y t).ofConv h) (h : H) :
+    FGContinuous R fun t ↦ (x t * y t).ofConv h := by
+  simpa only [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)] using .sum fun i _ ↦ (hx _).mul (hy _)
 
 /-- **The pointwise product of two families of points whose coordinates are FG-continuous on compact
 subsets has this property too.** The points are those of an affine monoid over a commutative ring

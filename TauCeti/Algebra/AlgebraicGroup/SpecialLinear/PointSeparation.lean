@@ -24,6 +24,8 @@ column of an invertible matrix by the determinant.
   over every commutative ring.
 * `TauCeti.SpecialLinear.eq_of_forall_algHom_apply_eq`: over an infinite field, the rational points
   of `SLₙ` separate coordinate functions.
+* `TauCeti.SpecialLinear.hom_ext_of_forall_mapDomain_apply`: over an infinite field, a homomorphism
+  from `SLₙ` to an affine group is determined by its values at the rational points.
 -/
 
 public section
@@ -76,5 +78,16 @@ theorem eq_of_forall_algHom_apply_eq {k : Type*} [Field k] [Infinite k] {n : ℕ
   have hxy : ρ x = ρ y := GeneralLinear.eq_of_forall_generalLinearToPoint_apply_eq fun g ↦ by
     simpa using h ((GeneralLinear.generalLinearToPoint n g).ofConv.comp ρ)
   rw [← hρ' x, hxy, hρ' y]
+
+/-- **A homomorphism from `SLₙ` to an affine group is determined by its values at the points of
+`SLₙ(k)`** over an infinite field. The homomorphisms are given by their maps on coordinates. -/
+theorem hom_ext_of_forall_mapDomain_apply {k : Type*} [Field k] [Infinite k] {n : ℕ}
+    {H : CommHopfAlgCat k} {f g : H ⟶ coordinateHopfAlgebra k n}
+    (h : ∀ s : Matrix.SpecialLinearGroup (Fin n) k,
+      BialgHom.mapDomain f.hom ((pointsMulEquiv (R := k) (A := k) n).symm s) =
+        BialgHom.mapDomain g.hom ((pointsMulEquiv (R := k) (A := k) n).symm s)) : f = g := by
+  refine CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦ eq_of_forall_algHom_apply_eq fun p ↦ ?_)
+  obtain ⟨s, hs⟩ := (pointsMulEquiv (R := k) (A := k) n).symm.surjective (toConv p)
+  simpa [hs] using congrArg (fun q ↦ q.ofConv x) (h s)
 
 end TauCeti.SpecialLinear
