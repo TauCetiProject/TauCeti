@@ -111,8 +111,8 @@ def slPoissonBracket : PoissonBracket K (LaurentCoordinateAlgebra (Fin m) K) :=
 theorem slPoissonBracket_apply (f g : LaurentCoordinateAlgebra (Fin m) K) :
     slPoissonBracket hΦ hΦs h f g = slCriticalCenterEquiv h
       (completedCenterBracket Φ hΦ hΦs a ((slCriticalCenterEquiv h).symm f)
-        ((slCriticalCenterEquiv h).symm g)) :=
-  centerChartPoissonBracket_apply _ f g
+        ((slCriticalCenterEquiv h).symm g)) := by
+  rw [slPoissonBracket, centerChartPoissonBracket_apply, ContinuousAlgEquiv.symm_symm]
 
 /-- The Poisson bracket in the coordinates `q_(i,j)` is jointly continuous. -/
 theorem continuous_slPoissonBracket :

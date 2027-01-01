@@ -341,9 +341,7 @@ theorem mem_completedOrderLeftIdeal {n : ℕ} {x : CompletedEnveloping Φ hΦ h�
 modulo the kernel of `Û → U / I_n`, for all `n`. -/
 theorem eq_of_forall_sub_mem_completedOrderLeftIdeal {x y : CompletedEnveloping Φ hΦ hΦs a}
     (h : ∀ n : ℕ, x - y ∈ completedOrderLeftIdeal Φ hΦ hΦs a n) : x = y :=
-  (orderQuotientTower Φ hΦ hΦs a).lim_ext fun n ↦ by
-    rw [← sub_eq_zero, ← map_sub, ← mem_completedOrderLeftIdeal]
-    exact h n
+  ModuleTower.eq_of_forall_sub_mem_limLeftIdeal _ h
 
 /-- The canonical image lies in a stage kernel exactly when the original element lies in
 that stage's current-order left ideal. -/

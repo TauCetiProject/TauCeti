@@ -98,6 +98,8 @@ the currents of high order are not two-sided.
 * `TauCeti.ModuleTower.hasBasis_nhds_zero_limLeftIdeal`,
   `TauCeti.ModuleTower.isLinearTopology_lim`: the kernels of the projections form a basis of
   neighbourhoods of zero, so the topology is linear.
+* `TauCeti.ModuleTower.eq_of_forall_sub_mem_limLeftIdeal`: the completion is separated for the kernels
+  of the projections.
 * `TauCeti.ModuleTower.limQuotientsMap_limMul`: the map of completions induced by a continuous
   ring homomorphism is multiplicative.
 * `TauCeti.ModuleTower.eq_limQuotientsMapAlgHom`: the induced algebra morphism is the unique
@@ -784,6 +786,15 @@ theorem mem_limLeftIdeal {n : ℕ} {x : (quotients J hJ).lim} :
     letI := limRing (hJ := hJ) hJr
     x ∈ limLeftIdeal hJr n ↔ (quotients J hJ).limπ n x = 0 :=
   Iff.rfl
+
+/-- **The completion is separated** for the kernels of the projections: two elements are equal if
+their difference lies in all the kernels. -/
+theorem eq_of_forall_sub_mem_limLeftIdeal {x y : (quotients J hJ).lim}
+    (h : letI := limRing (hJ := hJ) hJr
+      ∀ n, x - y ∈ limLeftIdeal hJr n) : x = y :=
+  lim_ext _ fun n ↦ by
+    rw [← sub_eq_zero, ← map_sub]
+    exact (mem_limLeftIdeal hJr).1 (h n)
 
 /-- The image of `a ∈ A` lies in the kernel of the `n`-th projection exactly when `a ∈ Jₙ`. -/
 theorem toLimQuotients_mem_limLeftIdeal_iff {n : ℕ} {a : A} :
