@@ -36,10 +36,11 @@ When `p ^ a` vanishes in `R`, raising coordinates to `p ^ a` kills differences a
 quotients of coefficient algebras. Applying the operator to any lift of a fixed basis gives the
 unique fixed lift.
 
-After extending coefficients to a cover with a fixed basis, a change between fixed bases has
-Frobenius-fixed Witt coordinates by `RingHom.map_matrix_inv_mul_eq_self_of_mul_map_eq`.
-Those coordinates are integral, which gives finiteness of the basis algebra by faithfully flat
-descent.
+If `R` has characteristic `p`, the Frobenius iterate `a` is positive, and `A` is invertible, the
+basis algebra is finite and faithfully flat over `R`. On a faithfully flat cover with a fixed
+basis, a change between fixed bases has Frobenius-fixed Witt coordinates by
+`RingHom.map_matrix_inv_mul_eq_self_of_mul_map_eq`. Those coordinates are integral, which gives
+finiteness by faithfully flat descent.
 
 ## References
 
@@ -399,8 +400,8 @@ private theorem exists_fixedBasis (ha : a ≠ 0) (hA : IsUnit A) :
     (wittFrobeniusMul_eq_map_iterateFrobenius A a Y).trans hy⟩
 
 omit [CharP R p] in
-/-- Over a coefficient extension with a fixed basis, the coordinates of any other fixed basis
-are obtained by multiplying by a matrix of Frobenius-fixed coefficients. -/
+/-- Given a fixed basis over `S`, any invertible fixed matrix `Z` over `T` lifts to an invertible
+matrix over the integral closure of `S` in `T`. -/
 private theorem exists_integral_fixedBasis_lift {T : Type*} [CommRing T] [Algebra R T]
     [Algebra S T] [IsScalarTower R S T] [CharP T p] (ha : a ≠ 0)
     (Y : (Matrix ι ι (TruncatedWittVector p n S))ˣ) (hY : A.wittFrobeniusMul a Y.val = Y.val)
@@ -487,14 +488,16 @@ private theorem finite_tensorProduct_of_fixedBasis (ha : a ≠ 0)
     exact hb))
   exact Algebra.IsIntegral.finite
 
-/-- The basis algebra of an invertible Witt Frobenius matrix is finite. -/
+/-- In characteristic `p`, the basis algebra of an invertible Witt Frobenius matrix for a
+positive Frobenius iterate is finite. -/
 theorem finite (ha : a ≠ 0) (hA : IsUnit A) : Module.Finite R B := by
   obtain ⟨S, _, _, _, Y, hu, hy⟩ := exists_fixedBasis A a ha hA
   have : Module.Finite S (S ⊗[R] B) := finite_tensorProduct_of_fixedBasis A a ha hu.unit
     (by simpa only [IsUnit.unit_spec] using hy)
   exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat S
 
-/-- The basis algebra of an invertible Witt Frobenius matrix is faithfully flat. -/
+/-- In characteristic `p`, the basis algebra of an invertible Witt Frobenius matrix for a
+positive Frobenius iterate is faithfully flat. -/
 theorem faithfullyFlat (ha : a ≠ 0) (hA : IsUnit A) :
     Module.FaithfullyFlat R B := by
   obtain ⟨S, _, _, _, Y, hu, hy⟩ := exists_fixedBasis A a ha hA
