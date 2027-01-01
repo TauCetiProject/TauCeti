@@ -56,6 +56,8 @@ jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and 
 
 * `IsPreorder` instances for all five reducibilities, and mixed `Trans` instances for every
   ordered pair of distinct reducibilities and for each equivalence with its reducibility.
+* `StrongWeihrauchReducible.of_subset`: identity-program strong Weihrauch reductions from
+  restricting instances and enlarging solution sets.
 * `StrongWeihrauchReducible.weihrauchReducible`,
   `StrongWeihrauchReducible.strongComputableReducible`,
   `WeihrauchReducible.computableReducible`,
@@ -291,6 +293,15 @@ theorem StrongWeihrauchReducible.trans {P Q R : Problem} (hPQ : P ≤_sW Q) (hQR
 instance : IsPreorder Problem StrongWeihrauchReducible where
   refl := .refl
   trans _ _ _ := StrongWeihrauchReducible.trans
+
+/-- If every instance of `P` is an instance of `Q` and every `Q`-solution to a `P`-instance is
+also a `P`-solution, then `P ≤_sW Q` via the identity programs. -/
+theorem StrongWeihrauchReducible.of_subset {P Q : Problem}
+    (hI : P.instances ⊆ Q.instances)
+    (hS : ∀ X ∈ P.instances, Q.solutions X ⊆ P.solutions X) : P ≤_sW Q :=
+  ⟨.oracle, .oracle, fun X hX =>
+    ⟨X, hI hX, computesCharFun_oracle X, fun Y hY =>
+      ⟨Y, hS X hX hY, computesCharFun_oracle Y⟩⟩⟩
 
 @[refl, simp]
 protected theorem OmegaModelReducible.refl (P : Problem) : P ≤_ω P :=
