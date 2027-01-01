@@ -69,7 +69,7 @@ For finitely many sites, the corresponding statement on covariance matrices is
 * `TauCeti.Probability.sarSymbol_normSq_eq`: the symbol identity
   `|P(u)|² = (1 + ∑_s b_s²) P*(u)` for `b_0 = 0`, with `P*` the symbol of `sarToCar b`.
 * `TauCeti.Probability.integral_carSymbol`: over the frequency cube `[-π, π]^ι`, `P*` has mean
-  `1 - c_0`; the same holds over every period cube `[a, a + 2π]^ι`
+  `1 - c_0`; the same holds over every period cube `∏ k, [a k, a k + 2π]`
   (`TauCeti.Probability.integral_add_two_pi_carSymbol`).
 * `TauCeti.Probability.carSymbol_pos`: a symbol `P*` with `c_0 < 1` and without zeros is positive.
 * `TauCeti.Probability.exists_polynomial_carSymbol_eq`: in dimension one, every nonnegative
@@ -417,6 +417,7 @@ theorem carSymbol_apply_zero (c : (ι → ℤ) →₀ ℝ) :
   simp [carSymbol_def]
 
 /-- The simultaneous symbol has period `2π` in each coordinate. -/
+@[simp]
 theorem sarSymbol_add_two_pi_mul_intCast (b : (ι → ℤ) →₀ ℝ) (u : ι → ℝ) (n : ι → ℤ) :
     sarSymbol b (u + fun k ↦ 2 * Real.pi * n k) = sarSymbol b u := by
   rw [sarSymbol_def, sarSymbol_def]
@@ -434,6 +435,7 @@ theorem sarSymbol_add_two_pi_mul_intCast (b : (ι → ℤ) →₀ ℝ) (u : ι �
   rw [mul_assoc, Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
 /-- The conditional symbol has period `2π` in each coordinate. -/
+@[simp]
 theorem carSymbol_add_two_pi_mul_intCast (c : (ι → ℤ) →₀ ℝ) (u : ι → ℝ) (n : ι → ℤ) :
     carSymbol c (u + fun k ↦ 2 * Real.pi * n k) = carSymbol c u := by
   rw [← re_sarSymbol, sarSymbol_add_two_pi_mul_intCast, re_sarSymbol]
@@ -490,20 +492,20 @@ theorem sarSymbol_normSq_eq {b : (ι → ℤ) →₀ ℝ} (hb : b 0 = 0) (u : ι
     rw [carSymbol_add, carSymbol_single, latticePairing_zero_left, Real.cos_zero, hg0]
     ring
   have hB1 : 1 + B ≠ 0 := (add_pos_of_pos_of_nonneg one_pos
-    (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)).ne'
+    (Finsupp.sum_nonneg' fun _ ↦ sq_nonneg _)).ne'
   have hc : sarToCar b = (1 + B)⁻¹ • g.erase 0 := sarToCar_def b
   rw [sq_norm_sarSymbol, ← hg, hsplit, hc, carSymbol_smul, mul_sub, mul_one,
     ← mul_assoc, mul_inv_cancel₀ hB1, one_mul]
   abel
 
-/-- Over the period cube `[a, a + 2π]^ι`, the symbol `P*` of coefficients `c` integrates to
+/-- Over the period cube `∏ k, [a k, a k + 2π]`, the symbol `P*` of coefficients `c` integrates to
 `(2π)^|ι| (1 - c_0)`: its mean is `1 - c_0`. -/
-theorem integral_add_two_pi_carSymbol (c : (ι → ℤ) →₀ ℝ) (a : ℝ) :
-    ∫ u in Set.univ.pi fun _ : ι ↦ Set.Icc a (a + 2 * Real.pi), carSymbol c u =
+theorem integral_add_two_pi_carSymbol (c : (ι → ℤ) →₀ ℝ) (a : ι → ℝ) :
+    ∫ u in Set.univ.pi fun k ↦ Set.Icc (a k) (a k + 2 * Real.pi), carSymbol c u =
       (2 * Real.pi) ^ Fintype.card ι * (1 - c 0) := by
   classical
   rw [Set.pi_univ_Icc]
-  set S := Set.Icc (fun _ : ι ↦ a) fun _ ↦ a + 2 * Real.pi
+  set S := Set.Icc a fun k ↦ a k + 2 * Real.pi
   have hint (s : ι → ℤ) : IntegrableOn (fun u ↦ Real.cos (latticePairing s u)) S :=
     Continuous.integrableOn_Icc (by fun_prop)
   have hcos (s : ι → ℤ) : ∫ u in S, Real.cos (latticePairing s u) =
@@ -530,7 +532,7 @@ theorem integral_carSymbol (c : (ι → ℤ) →₀ ℝ) :
     ∫ u in Set.univ.pi fun _ : ι ↦ Set.Icc (-Real.pi) Real.pi, carSymbol c u =
       (2 * Real.pi) ^ Fintype.card ι * (1 - c 0) := by
   have h : -Real.pi + 2 * Real.pi = Real.pi := by ring
-  simpa only [h] using integral_add_two_pi_carSymbol c (-Real.pi)
+  simpa only [h] using integral_add_two_pi_carSymbol c fun _ ↦ -Real.pi
 
 /-- The symbol `P*` of coefficients `c` with `c_0 < 1` and without zeros is positive. -/
 theorem carSymbol_pos {c : (ι → ℤ) →₀ ℝ} (hc0 : c 0 < 1) (hP : ∀ u, carSymbol c u ≠ 0)
