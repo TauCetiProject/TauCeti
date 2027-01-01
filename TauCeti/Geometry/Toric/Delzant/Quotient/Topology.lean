@@ -80,6 +80,9 @@ cohomology is not proved.
 
 * `TauCeti.Toric.DelzantQuotient.connectedSpace`: the Delzant quotient of a nonempty bounded
   polyhedron is connected.
+* `TauCeti.Toric.DelzantQuotient.compactSpace_orbitRelQuotient`,
+  `TauCeti.Toric.DelzantQuotient.connectedSpace_orbitRelQuotient`: the same quotient, as the orbit
+  space of the kernel of `(ℝ / 2πℤ)^ι → V / 2π i(N)` on the level, is compact and connected.
 * `TauCeti.Toric.DelzantQuotient.ncard_fixedPoints_multiplicative`: the torus has as many fixed
   points on the Delzant quotient as `Δ` has vertices.
 * `TauCeti.Toric.IsDelzant.isMomentMap_and_isolated_fixedPoints_delzantQuotient`: the torus acts
@@ -175,6 +178,27 @@ theorem connectedSpace (hb : Bornology.IsBounded (facetPolyhedron i u c))
       (AddCircle.continuous_mk' (2 * π)).comp (continuous_apply j)).vadd continuous_const)
   rw [connectedSpace_iff_univ, ← preimage_univ (f := f)]
   exact hf.isCoinducing.isConnected_preimage_of_isClosed hfib isClosed_univ isConnected_univ
+
+/-- The orbit space of the kernel of the torus homomorphism `(ℝ / 2πℤ)^ι → V / 2π i(N)` on the level
+of a nonempty bounded polyhedron, which is the Delzant quotient, is connected. -/
+theorem connectedSpace_orbitRelQuotient (hb : Bornology.IsBounded (facetPolyhedron i u c))
+    (hne : (facetPolyhedron i u c).Nonempty) :
+    ConnectedSpace (Quotient (MulAction.orbitRel
+      (AddMonoidHom.toMultiplicative (facetTorusHom i u (2 * π))).ker (delzantLevel i u c))) :=
+  have := connectedSpace hβ hb hne
+  -- The kernel is the kernel torus, by definition (`MonoidHom.coe_toMultiplicative_ker`).
+  (homeomorphOrbitRelQuotient i u c).surjective.connectedSpace
+    (homeomorphOrbitRelQuotient i u c).continuous
+
+omit hβ in
+/-- The orbit space of the kernel of the torus homomorphism `(ℝ / 2πℤ)^ι → V / 2π i(N)` on the level
+of a bounded polyhedron, which is the Delzant quotient, is compact. -/
+theorem compactSpace_orbitRelQuotient (hb : Bornology.IsBounded (facetPolyhedron i u c)) :
+    CompactSpace (Quotient (MulAction.orbitRel
+      (AddMonoidHom.toMultiplicative (facetTorusHom i u (2 * π))).ker (delzantLevel i u c))) :=
+  have := compactSpace_delzantQuotient (c := c) hb
+  -- The kernel is the kernel torus, by definition (`MonoidHom.coe_toMultiplicative_ker`).
+  (homeomorphOrbitRelQuotient i u c).compactSpace
 
 end Connected
 
