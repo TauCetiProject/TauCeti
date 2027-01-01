@@ -64,8 +64,10 @@ theorem toIntertwiningMap_apply (f : ContIntertwiningMap π ρ) (v : V) :
     f.toIntertwiningMap v = f v :=
   (rfl)
 
-/-- The continuous intertwining map built from a continuous linear map `f` is `f` as a function. -/
-@[simp]
+/-- The continuous intertwining map built from a continuous linear map `f` is `f` as a function.
+
+This is not a `simp` lemma: by eta for structures it applies to every intertwining map, and then
+loops with `ContRepresentation.Equiv.toContinuousLinearEquiv_apply`. -/
 theorem coe_mk (f : V →L[R] W) (hf : ∀ g, f ∘L π g = ρ g ∘L f) :
     ⇑(⟨f, hf⟩ : ContIntertwiningMap π ρ) = f :=
   (rfl)
