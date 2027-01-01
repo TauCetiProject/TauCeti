@@ -261,24 +261,34 @@ theorem symmetricThomMap_f_coeff_succ_apply {l m : ℤ}
 
 /-- **The Wu class of an algebraic Thom construction on cycles on which the null-homotopy
 vanishes.** Let `z` be a cycle of the cone of `Hom_R(K, DK)^{hC₂} ⟶ Hom_R(K', DK')^{hC₂}` with
-component `ψ` in `Hom_R(K', DK')^{hC₂}`, and let `y` be a cycle of `K''` with `h y = 0`. Then the Wu
-class of the algebraic Thom construction of `[z]` takes the value `[ψ_n(i y, i y)]` at `[y]`. -/
+component `ψ` in `Hom_R(K', DK')^{hC₂}`, and let `y` be a cycle of `K''` with `h y = 0`. Then the
+element `ψ_n(i y, i y)` is symmetric, and the Wu class of the algebraic Thom construction of `[z]`
+takes the value `[ψ_n(i y, i y)]` at `[y]`. -/
 theorem wuClass_homologyMap_symmetricThomMap_homologyπ_homologyπ (n : ℕ) {m p : ℤ}
     (hm : (n : ℤ) = m) (hp : p + m = 0) (z : (J.relativeSymmetricPairingComplex g).cycles m)
-    (y : K''.cycles p) (hy : (h.hom p (p + 1)).hom (K''.iCycles p y) = 0)
-    (hψ : J ((J.symmetricPairingCoeff K' m n).hom
+    (y : K''.cycles p) (hy : (h.hom p (p + 1)).hom (K''.iCycles p y) = 0) :
+    ∃ hψ : J ((J.symmetricPairingCoeff K' m n).hom
         ((homotopyCofiber.sndX (J.symmetricPairingComplexMap g) m).hom
           (((J.relativeSymmetricPairingComplex g).iCycles m).hom z)) p p ⟨by omega⟩
             ((i.f p).hom (K''.iCycles p y)) ((i.f p).hom (K''.iCycles p y))) =
       (J.symmetricPairingCoeff K' m n).hom
         ((homotopyCofiber.sndX (J.symmetricPairingComplexMap g) m).hom
           (((J.relativeSymmetricPairingComplex g).iCycles m).hom z)) p p ⟨by omega⟩
-            ((i.f p).hom (K''.iCycles p y)) ((i.f p).hom (K''.iCycles p y))) :
-    J.wuClass K'' n hm hp ((homologyMap (J.symmetricThomMap h) m).hom
-        (((J.relativeSymmetricPairingComplex g).homologyπ m).hom z)) (K''.homologyπ p y) =
-      .mk J _ hψ := by
+            ((i.f p).hom (K''.iCycles p y)) ((i.f p).hom (K''.iCycles p y)),
+      J.wuClass K'' n hm hp ((homologyMap (J.symmetricThomMap h) m).hom
+          (((J.relativeSymmetricPairingComplex g).homologyπ m).hom z)) (K''.homologyπ p y) =
+        .mk J _ hψ := by
+  have hz := apply_symmetricPairingCoeff_iCycles_self n hm hp
+    ((cyclesMap (J.symmetricThomMap h) m).hom z) y
   rw [addCommGrpCat_homologyMap_homologyπ_apply, wuClass_homologyπ_homologyπ]
-  congr 1
+  suffices hψ : (J.symmetricPairingCoeff K'' m n).hom
+      (((J.symmetricPairingComplex K'').iCycles m).hom
+        ((cyclesMap (J.symmetricThomMap h) m).hom z)) p p ⟨by omega⟩ (K''.iCycles p y)
+          (K''.iCycles p y) = (J.symmetricPairingCoeff K' m n).hom
+      ((homotopyCofiber.sndX (J.symmetricPairingComplexMap g) m).hom
+        (((J.relativeSymmetricPairingComplex g).iCycles m).hom z)) p p ⟨by omega⟩
+          ((i.f p).hom (K''.iCycles p y)) ((i.f p).hom (K''.iCycles p y)) from
+    ⟨hψ ▸ hz, by congr 1⟩
   rw [addCommGrpCat_iCycles_cyclesMap_apply]
   rcases n with _ | n
   · rw [symmetricThomMap_f_coeff_zero_apply h _ (sub_add_cancel m 1), hy, map_zero, smul_zero,
@@ -394,23 +404,24 @@ theorem relativeWuClass_homologyMap_inr (f : C ⟶ C') (n : ℕ) {m p : ℤ} (hm
     inr_symmetricThomMap, wuClass_homologyMap_symmetricPairingComplexMap]
 
 /-- **The relative Wu class on functionals on `C'`.** Let `u` be a cycle of `DC'` of degree `-n`
-whose restriction to `C` vanishes. There is a class `y` in `Hⁿ(f)` such that the relative Wu class
-of every relative structure on `f`, given by a relative cycle with component `ψ` in the symmetric
-structures on `C'`, takes the value `[ψ_n(u, u)]` at `y`. -/
+whose restriction to `C` vanishes. There is a class `y` in `Hⁿ(f)` such that for every relative
+structure on `f`, given by a relative cycle with component `ψ` in the symmetric structures on `C'`,
+the element `ψ_n(u, u)` is symmetric and the relative Wu class takes the value `[ψ_n(u, u)]` at
+`y`. -/
 theorem exists_relativeWuClass_homologyπ_eq (f : C ⟶ C') (n : ℕ) {m p : ℤ} (hm : (n : ℤ) = m)
     (hp : p + m = 0) (u : (J.formDualComplex C').X p)
     (hd : ((J.formDualComplex C').d p (p - 1)).hom u = 0)
     (hf : ((J.formDualComplexMap f).f p).hom u = 0) :
     ∃ y : (J.formDualComplex (homotopyCofiber f)).homology p,
-      ∀ (z : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f)).cycles m)
-        (hψ : J ((J.symmetricPairingCoeff (J.formDualComplex C') m n).hom
+      ∀ z : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f)).cycles m,
+        ∃ hψ : J ((J.symmetricPairingCoeff (J.formDualComplex C') m n).hom
             ((homotopyCofiber.sndX (J.symmetricPairingComplexMap (J.formDualComplexMap f)) m).hom
               (((J.relativeSymmetricPairingComplex (J.formDualComplexMap f)).iCycles m).hom z))
                 p p ⟨by omega⟩ u u) =
           (J.symmetricPairingCoeff (J.formDualComplex C') m n).hom
             ((homotopyCofiber.sndX (J.symmetricPairingComplexMap (J.formDualComplexMap f)) m).hom
               (((J.relativeSymmetricPairingComplex (J.formDualComplexMap f)).iCycles m).hom z))
-                p p ⟨by omega⟩ u u),
+                p p ⟨by omega⟩ u u,
         J.relativeWuClass f n hm hp
           (((J.relativeSymmetricPairingComplex (J.formDualComplexMap f)).homologyπ m).hom z) y =
             .mk J _ hψ := by
@@ -429,16 +440,18 @@ theorem exists_relativeWuClass_homologyπ_eq (f : C ⟶ C') (n : ℕ) {m p : ℤ
     FormDual.ext (J := J) fun w ↦ by
       rw [formDualComplexMap_f_apply, homotopyCofiber.inr_f, formDualMap_apply,
         homotopyCofiber.inrX_sndX_apply]
-  refine ⟨(J.formDualComplex (homotopyCofiber f)).homologyπ p
-    ((J.formDualComplex (homotopyCofiber f)).moduleCatCyclesMk _ (p - 1) (by simp) hw),
-    fun z hψ ↦ ?_⟩
-  rw [relativeWuClass_apply, wuClass_homologyMap_symmetricThomMap_homologyπ_homologyπ]
-  · congr 1
+  let y := (J.formDualComplex (homotopyCofiber f)).moduleCatCyclesMk _ (p - 1) (by simp) hw
+  have hy : ((J.formDualComplexMap (homotopyCofiber.inr f)).f p).hom
+      ((J.formDualComplex (homotopyCofiber f)).iCycles p y) = u := by
     rw [iCycles_moduleCatCyclesMk, hi]
-  · rw [iCycles_moduleCatCyclesMk, formDualCofiberHomotopy_hom J f rfl]
-    refine FormDual.ext (J := J) fun w ↦ ?_
-    simp [Units.smul_def, homotopyCofiber.inlX_sndX_apply]
-  · rwa [iCycles_moduleCatCyclesMk, hi]
+  refine ⟨(J.formDualComplex (homotopyCofiber f)).homologyπ p y, fun z ↦ ?_⟩
+  have h := wuClass_homologyMap_symmetricThomMap_homologyπ_homologyπ
+    (J.formDualCofiberHomotopy f) n hm hp z y <| by
+      rw [iCycles_moduleCatCyclesMk, formDualCofiberHomotopy_hom J f rfl]
+      refine FormDual.ext (J := J) fun w ↦ ?_
+      simp [Units.smul_def, homotopyCofiber.inlX_sndX_apply]
+  rw [relativeWuClass_apply]
+  rwa [hy] at h
 
 /-- **The relative Wu class determines the Wu class of the boundary.** For every class `x` in
 `Hⁿ(C)` there is a class `y` in `Hⁿ⁺¹(f)`, independent of `η`, such that the relative Wu class of

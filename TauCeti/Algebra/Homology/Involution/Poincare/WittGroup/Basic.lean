@@ -495,15 +495,14 @@ private lemma exists_symmetricFormClass_eq_of_isIsometric {C : J.SymmetricPoinca
   simpa only [LinearMap.comp_apply, formDualMap_apply] using congr($hE x y)
 
 /-- If a Poincaré pair of dimension one is even and `z = (φ, ψ)` is a cycle representing its
-relative structure, then the diagonal values of the coefficient `ω = ψ₁`, a symmetric pairing on
-`D(C'_1)`, are norms: they are values of the relative Wu class. -/
+relative structure, then the diagonal values of the coefficient `ω = ψ₁`, a pairing on `D(C'_1)`,
+are norms: they are values of the relative Wu class. -/
 private lemma exists_add_apply_eq_of_isEven {P : J.SymmetricPoincarePair 0} (hP : P.IsEven)
     (z : (J.relativeSymmetricPairingComplex (J.formDualComplexMap P.hom)).cycles 1)
     (hz : ((J.relativeSymmetricPairingComplex (J.formDualComplexMap P.hom)).homologyπ 1).hom z =
       P.form)
     {ω : (J.formDualComplex P.complex).X (-1) →ₗ[R]
       J.FormDual ((J.formDualComplex P.complex).X (-1))}
-    (hω : J.formTranspose ω = ω)
     (hωz : (J.symmetricPairingCoeff (J.formDualComplex P.complex) 1 1).hom
       ((homotopyCofiber.sndX (J.symmetricPairingComplexMap (J.formDualComplexMap P.hom)) 1).hom
         (((J.relativeSymmetricPairingComplex (J.formDualComplexMap P.hom)).iCycles 1).hom z))
@@ -514,15 +513,15 @@ private lemma exists_add_apply_eq_of_isEven {P : J.SymmetricPoincarePair 0} (hP 
   have h₂ : Subsingleton ((J.formDualComplex P.boundary.complex).X (-1)) :=
     ModuleCat.subsingleton_of_isZero
       (isZero_formDualComplex_X _ (P.boundary.isZero_X _ (by omega)))
-  have hx := apply_eq_apply_swap_of_formTranspose_eq hω x x
   subst hωz
   obtain ⟨y, hy⟩ := J.exists_relativeWuClass_homologyπ_eq P.hom 1 (m := 1) (p := -1) rfl rfl x
     (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+  obtain ⟨hx, hzy⟩ := hy z
   -- The degrees in the definition of even pairs involve the cast of `0 : ℕ`, which is `0` by
   -- definition.
   have h₀ : J.relativeWuClass P.hom 1 (m := 1) (p := -1) rfl rfl P.form = 0 :=
     SymmetricPoincarePair.isEven_iff.1 hP
-  rw [← TateZero.mk_eq_zero_iff hx, ← hy z hx, hz, h₀, LinearMap.zero_apply]
+  rw [← TateZero.mk_eq_zero_iff hx, ← hzy, hz, h₀, LinearMap.zero_apply]
 
 /-- **A form whose Poincaré complex is a boundary is stably metabolic.** For an invertible
 coefficient, if the Poincaré complex of `X` is isometric to the boundary of a Poincaré pair, then
@@ -576,7 +575,7 @@ theorem exists_isMetabolic_orthogonalSum (hJ : J.IsInvertible) (P : J.SymmetricP
   refine ⟨A, isMetabolic_iff.2 ⟨_, isLagrangian_metabolicForm hQ (-ω)⟩,
     hZA.of_isIsometric (hXZ.symm.orthogonalSum (.refl A)), fun hPe ↦ isEven_iff.2 fun x ↦
       (exists_add_apply_eq_metabolicForm_apply_self_iff hQ (-ω) x).2 ?_⟩
-  obtain ⟨a, ha⟩ := exists_add_apply_eq_of_isEven hPe z hz hω hωψ x.1
+  obtain ⟨a, ha⟩ := exists_add_apply_eq_of_isEven hPe z hz hωψ x.1
   exact ⟨-a, by rw [map_neg, ← neg_add, ha, LinearMap.neg_apply, _root_.neg_apply]⟩
 
 end NonsingularSymmetricForm
