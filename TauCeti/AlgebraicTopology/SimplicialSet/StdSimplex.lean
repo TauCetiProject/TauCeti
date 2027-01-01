@@ -490,16 +490,15 @@ constant map at `0` to the identity which is `0` over the vertex `0` of `Δ[1]` 
 over the vertex `1`. It is `SSet.stdSimplex.homotopyOfLE` for the constant map at `0` and the
 identity. -/
 noncomputable def contraction (n : ℕ) :
-    Homotopy (SSet.const (obj₀Equiv.symm 0)) (𝟙 Δ[n]) where
-  h := (homotopyOfLE (SimplexCategory.const _ _ 0) (𝟙 ⦋n⦌) fun _ ↦ Fin.zero_le _).h
-  -- Over the vertex `0` of `Δ[1]` every vertex is sent to `0`, and over `1` it is unchanged.
-  h₀ := by
-    ext ⟨⟨m⟩⟩ p
-    rfl
-  h₁ := by
-    ext ⟨⟨m⟩⟩ p
-    rfl
-  rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩
+    Homotopy (SSet.const (obj₀Equiv.symm 0)) (𝟙 Δ[n]) :=
+  let H := homotopyOfLE (SimplexCategory.const _ _ 0) (𝟙 ⦋n⦌) fun _ ↦ Fin.zero_le _
+  { h := H.h
+    -- The constant operator factors through `⦋0⦌`, where it is the vertex `0`.
+    h₀ := H.h₀.trans (show stdSimplex.map _ = SSet.const _ by
+      rw [SimplexCategory.const_fac_thru_zero, CategoryTheory.Functor.map_comp, map_const_zero,
+        comp_const])
+    h₁ := H.h₁.trans (CategoryTheory.Functor.map_id _ _)
+    rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩ }
 
 /-- The contraction replaces each vertex by zero when its interval coordinate is zero. -/
 @[simp]
@@ -507,7 +506,8 @@ lemma contraction_h_app_apply {n d : ℕ}
     (p : (Δ[n] : SSet.{u}) _⦋d⦌ × (Δ[1] : SSet.{u}) _⦋d⦌) (k : Fin (d + 1)) :
     dsimp% (contraction n).h.app _ p k =
       if p.2 k = 0 then 0 else p.1 k :=
-  (rfl)
+  -- `contraction n` is `homotopyOfLE` for the constant map at `0` and the identity.
+  (homotopyOfLE_h_app_apply _ _ (fun _ ↦ Fin.zero_le _) p k).trans (by simp)
 
 /-- The contraction of `Δ[n]` onto its initial vertex fixes that vertex. -/
 @[reassoc]
