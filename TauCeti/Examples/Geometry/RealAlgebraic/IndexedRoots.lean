@@ -10,6 +10,7 @@ public import TauCeti.Geometry.RealAlgebraic.Stack.Root.Compare
 public import TauCeti.Geometry.RealAlgebraic.Stack.Root.Point
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Algebra.Polynomial.RealClosed.Sign
+import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.Geometry.RealAlgebraic.Stack.Sign
 
 /-!
@@ -66,19 +67,12 @@ theorem sqrtExampleFamily_zero (y : Set.Ioi (0 : ℝ)) :
 theorem sqrtExampleFamily_one (y : Set.Ioi (0 : ℝ)) : sqrtExampleFamily 1 y = X :=
   (rfl)
 
-/-- `X² - y = (X + √y) (X - √y)` for `y ≥ 0`. -/
-private theorem X_sq_sub_C_eq_mul {y : ℝ} (hy : 0 ≤ y) :
-    (X ^ 2 - C y : ℝ[X]) = (X - C (-√y)) * (X - C √y) := by
-  have h : C y = C √y * C √y := by rw [← C_mul, Real.mul_self_sqrt hy]
-  rw [h, C_neg]
-  ring
-
 /-- The real roots of `X² - y`, with multiplicity, are `-√y` and `√y`. -/
 theorem roots_sqrtExampleFamily_zero (y : Set.Ioi (0 : ℝ)) :
     (sqrtExampleFamily 0 y).roots = {-√y.val, √y.val} := by
-  rw [sqrtExampleFamily_zero, X_sq_sub_C_eq_mul (le_of_lt y.property),
+  rw [sqrtExampleFamily_zero, X_pow_two_sub_C_eq_mul (Real.sq_sqrt y.property.le),
     roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)), roots_X_sub_C, roots_X_sub_C]
-  rfl
+  exact Multiset.pair_comm _ _
 
 /-- The only real root of `X` is `0`, simple. -/
 theorem roots_sqrtExampleFamily_one (y : Set.Ioi (0 : ℝ)) :
@@ -145,61 +139,48 @@ private theorem sqrtExampleFamily_ne_zero (k : Fin 2) (y : Set.Ioi (0 : ℝ)) :
   · exact X_pow_sub_C_ne_zero two_pos _
   · exact X_ne_zero
 
-private theorem continuous_eval_sqrtExampleFamily (k : Fin 2) :
-    Continuous fun z : Set.Ioi (0 : ℝ) × ℝ ↦ (sqrtExampleFamily k z.1).eval z.2 := by
+private theorem continuous_coeff_sqrtExampleFamily (k : Fin 2) (j : ℕ) :
+    Continuous fun y : Set.Ioi (0 : ℝ) ↦ (sqrtExampleFamily k y).coeff j := by
   obtain rfl | rfl : k = 0 ∨ k = 1 := by fin_cases k <;> simp
-  · simp only [sqrtExampleFamily_zero, eval_sub, eval_pow, eval_X, eval_C]
-    fun_prop
-  · simp only [sqrtExampleFamily_one, eval_X]
-    fun_prop
+  · simp only [sqrtExampleFamily_zero, coeff_sub, coeff_X_pow, coeff_C]
+    exact continuous_const.sub (continuous_subtypeVal.if_const _ continuous_const)
+  · exact continuous_const
+
+private theorem natDegree_sqrtExampleFamily_eq (k : Fin 2) (y y' : Set.Ioi (0 : ℝ)) :
+    (sqrtExampleFamily k y).natDegree = (sqrtExampleFamily k y').natDegree := by
+  obtain rfl | rfl : k = 0 ∨ k = 1 := by fin_cases k <;> simp
+  · simp only [sqrtExampleFamily_zero, natDegree_X_pow_sub_C]
+  · simp only [sqrtExampleFamily_one]
+
+/-- The base `(0, ∞)` is preconnected, as `Delineation.ofRoots` requires. -/
+local instance : PreconnectedSpace (Set.Ioi (0 : ℝ)) :=
+  Subtype.preconnectedSpace isPreconnected_Ioi
 
 /-- The delineation of `(X² - y, X)` over `(0, ∞)`: the stack `-√y < 0 < √y`, in which `X² - y`
 has simple roots at the outer sections and `X` a simple root at the middle one. -/
-noncomputable def sqrtExampleDelineation : Delineation sqrtExampleFamily where
-  count := 3
-  root i y := ![-√y.val, 0, √y.val] i
-  continuous_root := continuous_sqrtExampleRoot
-  strictMono_root := strictMono_sqrtExampleRoot
-  multiplicity k i := ![![1, 0, 1], ![0, 1, 0]] k i
-  rootMultiplicity_root := rootMultiplicity_sqrtExampleRoot
-  exists_root_eq := exists_sqrtExampleRoot_eq
-  exists_multiplicity_pos i := by fin_cases i <;> simp
-  eq_zero_or_ne_zero k := .inr (sqrtExampleFamily_ne_zero k)
-  natDegree_eq k y y' := by
-    obtain rfl | rfl : k = 0 ∨ k = 1 := by fin_cases k <;> simp
-    · simp only [sqrtExampleFamily_zero, natDegree_X_pow_sub_C]
-    · simp only [sqrtExampleFamily_one]
-  signInvariant_sectionSet k i := by
-    have := Subtype.preconnectedSpace (isPreconnected_Ioi (a := (0 : ℝ)))
-    refine signInvariant_eval_sectionSet (I := {i | 0 < ![![1, 0, 1], ![0, 1, 0]] k i})
-      (continuous_eval_sqrtExampleFamily k) (continuous_sqrtExampleRoot i)
-      (fun y ↦ (strictMono_sqrtExampleRoot y).injective) (.inr (sqrtExampleFamily_ne_zero k))
-      fun y hk t ↦ ?_
-    exact (isRoot_iff_of_rootMultiplicity (fun i ↦ rootMultiplicity_sqrtExampleRoot k i y)
-      (exists_sqrtExampleRoot_eq k y hk) hk t).trans (by simp only [Set.mem_ofPred_eq, and_comm])
-  signInvariant_sectorSet k _ := by
-    have := Subtype.preconnectedSpace (isPreconnected_Ioi (a := (0 : ℝ)))
-    exact signInvariant_eval_sectorSet (continuous_eval_sqrtExampleFamily k)
-      continuous_sqrtExampleRoot strictMono_sqrtExampleRoot (.inr (sqrtExampleFamily_ne_zero k))
-      (exists_sqrtExampleRoot_eq k)
+noncomputable def sqrtExampleDelineation : Delineation sqrtExampleFamily :=
+  Delineation.ofRoots continuous_coeff_sqrtExampleFamily
+    (fun k ↦ .inr (sqrtExampleFamily_ne_zero k)) natDegree_sqrtExampleFamily_eq
+    continuous_sqrtExampleRoot strictMono_sqrtExampleRoot rootMultiplicity_sqrtExampleRoot
+    exists_sqrtExampleRoot_eq fun i ↦ by fin_cases i <;> simp
 
 /-- The stack of `(X² - y, X)` has three sections. -/
 theorem sqrtExampleDelineation_count : sqrtExampleDelineation.count = 3 :=
-  (rfl)
+  Delineation.ofRoots_count ..
 
 /-- The sections of the stack of `(X² - y, X)` are `-√y < 0 < √y`. -/
 theorem sqrtExampleDelineation_root (i : Fin sqrtExampleDelineation.count)
     (y : Set.Ioi (0 : ℝ)) :
     sqrtExampleDelineation.root i y =
       ![-√y.val, 0, √y.val] (Fin.cast sqrtExampleDelineation_count i) :=
-  (rfl)
+  Delineation.ofRoots_root ..
 
 /-- `X² - y` has multiplicities `(1, 0, 1)` and `X` has multiplicities `(0, 1, 0)` on the three
 sections. -/
 theorem sqrtExampleDelineation_multiplicity (k : Fin 2) (i : Fin sqrtExampleDelineation.count) :
     sqrtExampleDelineation.multiplicity k i =
       ![![1, 0, 1], ![0, 1, 0]] k (Fin.cast sqrtExampleDelineation_count i) :=
-  (rfl)
+  Delineation.ofRoots_multiplicity ..
 
 private theorem forall_fin_sqrtExampleDelineation_count
     {p : Fin sqrtExampleDelineation.count → Prop} :
@@ -249,15 +230,11 @@ private theorem val_one_sqrtExampleDelineation :
 theorem sectorSet_sqrtExampleDelineation_one :
     sectorSet sqrtExampleDelineation.root 1 = {z | -√z.1.val < z.2 ∧ z.2 < 0} := by
   ext z
-  simp only [mem_sectorSet, forall_fin_sqrtExampleDelineation_count, sqrtExampleDelineation_root,
-    Fin.lt_def, Fin.le_def, Fin.val_castSucc, Fin.val_cast, val_one_sqrtExampleDelineation,
-    Fin.cast_cast, Fin.cast_eq_self, Set.mem_ofPred_eq, Matrix.cons_val]
-  constructor
-  · rintro ⟨⟨h₀, -, -⟩, -, h₁, -⟩
-    exact ⟨h₀ (by decide), h₁ (by decide)⟩
-  · rintro ⟨h₀, h₁⟩
-    refine ⟨⟨fun _ ↦ h₀, fun h' ↦ absurd h' (by decide), fun h' ↦ absurd h' (by decide)⟩,
-      fun h' ↦ absurd h' (by decide), fun _ ↦ h₁, fun _ ↦ h₁.trans (sqrt_pos_of_mem_Ioi z.1)⟩
+  rw [mem_sectorSet_iff_of_monotone fun x ↦ (sqrtExampleDelineation.strictMono_root x).monotone]
+  simp only [forall_fin_sqrtExampleDelineation_count, sqrtExampleDelineation_root, Fin.ext_iff,
+    Fin.val_succ, Fin.val_castSucc, Fin.val_cast, val_one_sqrtExampleDelineation, Fin.cast_cast,
+    Fin.cast_eq_self, Set.mem_ofPred_eq, Matrix.cons_val]
+  simp
 
 private theorem card_filter_castSucc_lt_rootIndices {X ι : Type*} [TopologicalSpace X]
     {P : ι → X → ℝ[X]} (D : Delineation P) (k : ι) (j : Fin (D.count + 1)) :
@@ -353,13 +330,9 @@ private theorem orderEmbOfFin_roots_toFinset_sqrtExampleFamily_zero_of_val_eq_on
 
 private theorem orderEmbOfFin_roots_toFinset_sqrtExampleFamily_one_eq_zero
     {y : Set.Ioi (0 : ℝ)} {m : ℕ} (h : #(sqrtExampleFamily 1 y).roots.toFinset = m) (b : Fin m) :
-    (sqrtExampleFamily 1 y).roots.toFinset.orderEmbOfFin h b = 0 := by
-  have hb : b.val = 0 := by
-    have hm : m = 1 := h.symm.trans (card_roots_toFinset_sqrtExampleFamily_one y)
-    have := b.isLt
-    omega
-  rw [orderEmbOfFin_eq_iff, roots_toFinset_sqrtExampleFamily_one, hb]
-  simp
+    (sqrtExampleFamily 1 y).roots.toFinset.orderEmbOfFin h b = 0 :=
+  mem_singleton.1 ((Finset.ext_iff.1 (roots_toFinset_sqrtExampleFamily_one y) _).1
+    (orderEmbOfFin_mem _ h b))
 
 /-- The indexed root expressions of `X² - y` are `root(X² - y, 0) = -√y` and
 `root(X² - y, 1) = √y`. -/
@@ -592,13 +565,6 @@ private theorem sharedRootExampleFamily_ne_zero (k : Fin 2) (x : B) :
   obtain rfl | rfl : k = 0 ∨ k = 1 := by fin_cases k <;> simp
   exacts [X_ne_zero, pow_ne_zero 2 X_ne_zero]
 
-/-- The sign of `(X, X²)` at a height depends only on the sign of the height. -/
-private theorem sign_eval_sharedRootExampleFamily (k : Fin 2) (x : B) (t : ℝ) :
-    SignType.sign ((sharedRootExampleFamily k x).eval t) = SignType.sign t ^ ![1, 2] k := by
-  obtain rfl | rfl : k = 0 ∨ k = 1 := by fin_cases k <;> simp
-  · simp [sharedRootExampleFamily_zero]
-  · simp [sharedRootExampleFamily_one, sign_pow]
-
 /-- Both members of `(X, X²)` have one distinct real root over every point. -/
 theorem card_roots_toFinset_sharedRootExampleFamily (k : Fin 2) (x : B) :
     #(sharedRootExampleFamily k x).roots.toFinset = 1 := by
@@ -606,64 +572,49 @@ theorem card_roots_toFinset_sharedRootExampleFamily (k : Fin 2) (x : B) :
 
 private theorem orderEmbOfFin_roots_toFinset_sharedRootExampleFamily {k : Fin 2} {x : B} {m : ℕ}
     (h : #(sharedRootExampleFamily k x).roots.toFinset = m) (b : Fin m) :
-    (sharedRootExampleFamily k x).roots.toFinset.orderEmbOfFin h b = 0 := by
-  have hb : b.val = 0 := by
-    have hm : m = 1 := h.symm.trans (card_roots_toFinset_sharedRootExampleFamily k x)
-    have := b.isLt
-    omega
-  rw [orderEmbOfFin_eq_iff, roots_toFinset_sharedRootExampleFamily, hb]
-  simp
+    (sharedRootExampleFamily k x).roots.toFinset.orderEmbOfFin h b = 0 :=
+  mem_singleton.1 ((Finset.ext_iff.1 (roots_toFinset_sharedRootExampleFamily k x) _).1
+    (orderEmbOfFin_mem _ h b))
 
 variable [TopologicalSpace B]
 
 /-- The delineation of `(X, X²)`: a single section `t = 0`, a simple root of `X` and a double root
 of `X²`. -/
 noncomputable def sharedRootExampleDelineation :
-    Delineation (sharedRootExampleFamily (B := B)) where
-  count := 1
-  root _ _ := 0
-  continuous_root _ := continuous_const
-  strictMono_root _ := Subsingleton.strictMono _
-  multiplicity k _ := ![1, 2] k
-  rootMultiplicity_root k _ x := by
-    classical
-    rw [← count_roots, roots_sharedRootExampleFamily]
-    simp
-  exists_root_eq k x hk t ht := by
-    have h := (mem_roots hk).2 ht
-    rw [roots_sharedRootExampleFamily] at h
-    exact ⟨0, (Multiset.mem_singleton.1 (Multiset.mem_of_mem_nsmul h)).symm⟩
-  exists_multiplicity_pos _ := ⟨0, one_pos⟩
-  eq_zero_or_ne_zero k := .inr (sharedRootExampleFamily_ne_zero k)
-  natDegree_eq _ _ _ := rfl
-  signInvariant_sectionSet k _ := signInvariant_def.2 fun z hz w hw ↦ by
-    rw [sign_eval_sharedRootExampleFamily, sign_eval_sharedRootExampleFamily, ← mem_sectionSet.1 hz,
-      ← mem_sectionSet.1 hw]
-  signInvariant_sectorSet k j := signInvariant_def.2 fun z hz w hw ↦ by
-    rw [sign_eval_sharedRootExampleFamily, sign_eval_sharedRootExampleFamily]
-    fin_cases j
-    · have hz' := (mem_sectorSet.1 hz).2 0 (Fin.zero_le _)
-      have hw' := (mem_sectorSet.1 hw).2 0 (Fin.zero_le _)
-      simp only [sign_neg hz', sign_neg hw']
-    · have hz' := (mem_sectorSet.1 hz).1 0 (Fin.castSucc_lt_last 0)
-      have hw' := (mem_sectorSet.1 hw).1 0 (Fin.castSucc_lt_last 0)
-      simp only [sign_pos hz', sign_pos hw']
+    Delineation (sharedRootExampleFamily (B := B)) :=
+  -- build the stack over the one-point base, where the family is the same, and pull it back
+  (Delineation.ofRoots (P := sharedRootExampleFamily (B := Unit)) (θ := fun (_ : Fin 1) _ ↦ 0)
+    (m := fun (k : Fin 2) (_ : Fin 1) ↦ ![1, 2] k)
+    (fun _ _ ↦ continuous_of_const fun _ _ ↦ rfl)
+    (fun k ↦ .inr (sharedRootExampleFamily_ne_zero k)) (fun _ _ _ ↦ rfl)
+    (fun _ ↦ continuous_const) (fun _ ↦ Subsingleton.strictMono _)
+    (fun k _ x ↦ by
+      classical
+      rw [← count_roots, roots_sharedRootExampleFamily]
+      simp)
+    (fun k x hk t ht ↦ by
+      have h := (mem_roots hk).2 ht
+      rw [roots_sharedRootExampleFamily] at h
+      exact ⟨0, (Multiset.mem_singleton.1 (Multiset.mem_of_mem_nsmul h)).symm⟩)
+    fun _ ↦ ⟨0, one_pos⟩).comp (fun _ ↦ ()) continuous_const
 
 /-- The stack of `(X, X²)` has a single section. -/
 theorem sharedRootExampleDelineation_count :
     (sharedRootExampleDelineation (B := B)).count = 1 :=
-  (rfl)
+  (Delineation.comp_count _ (fun _ : B ↦ ()) continuous_const).trans (Delineation.ofRoots_count ..)
 
 /-- The single section of the stack of `(X, X²)` is `t = 0`. -/
 theorem sharedRootExampleDelineation_root (i : Fin (sharedRootExampleDelineation (B := B)).count)
     (x : B) : sharedRootExampleDelineation.root i x = 0 :=
-  (rfl)
+  (Delineation.comp_root _ (fun _ : B ↦ ()) continuous_const i x).trans
+    (Delineation.ofRoots_root ..)
 
 /-- On the single section, `X` has multiplicity `1` and `X²` multiplicity `2`. -/
 theorem sharedRootExampleDelineation_multiplicity (k : Fin 2)
     (i : Fin (sharedRootExampleDelineation (B := B)).count) :
     sharedRootExampleDelineation.multiplicity k i = ![1, 2] k :=
-  (rfl)
+  (Delineation.comp_multiplicity _ (fun _ : B ↦ ()) continuous_const k i).trans
+    (Delineation.ofRoots_multiplicity ..)
 
 /-- **Sections shared by two members.** The single section of the stack of `(X, X²)` is the graph
 of `root(X, 0)` and also the graph of `root(X², 0)`. -/

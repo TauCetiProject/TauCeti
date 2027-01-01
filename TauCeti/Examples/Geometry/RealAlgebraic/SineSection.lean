@@ -49,54 +49,45 @@ theorem sineExampleFamily_def (k : Unit) (y : (univ : Set (Fin 1 → ℝ))) :
     sineExampleFamily k y = X - C (Real.sin (y.val 0)) :=
   (rfl)
 
-private theorem sign_eval_sineExampleFamily (k : Unit) (y : (univ : Set (Fin 1 → ℝ))) (t : ℝ) :
-    SignType.sign ((sineExampleFamily k y).eval t) = SignType.sign (t - Real.sin (y.val 0)) := by
-  rw [sineExampleFamily_def, eval_sub, eval_X, eval_C]
+private theorem continuous_sin_val_zero :
+    Continuous fun y : (univ : Set (Fin 1 → ℝ)) ↦ Real.sin (y.val 0) :=
+  Real.continuous_sin.comp ((continuous_apply 0).comp continuous_subtypeVal)
+
+/-- The base `ℝ`, written as `Set.univ`, is preconnected, as `Delineation.ofRoots` requires. -/
+local instance : PreconnectedSpace (univ : Set (Fin 1 → ℝ)) :=
+  Subtype.preconnectedSpace isPreconnected_univ
 
 /-- The delineation of `X - sin y` over `ℝ`: a single section `t = sin y`, of multiplicity `1`. -/
-noncomputable def sineExampleDelineation : Delineation sineExampleFamily where
-  count := 1
-  root _ y := Real.sin (y.val 0)
-  continuous_root _ :=
-    Real.continuous_sin.comp ((continuous_apply 0).comp continuous_subtypeVal)
-  strictMono_root _ := Subsingleton.strictMono _
-  multiplicity _ _ := 1
-  rootMultiplicity_root _ _ _ := by
-    classical
-    rw [sineExampleFamily_def, rootMultiplicity_X_sub_C_self]
-  exists_root_eq k y _ t ht := ⟨0, by
-    rw [sineExampleFamily_def, IsRoot.def, eval_sub, eval_X, eval_C, sub_eq_zero] at ht
-    exact ht.symm⟩
-  exists_multiplicity_pos _ := ⟨(), one_pos⟩
-  eq_zero_or_ne_zero k := .inr fun y ↦ by rw [sineExampleFamily_def]; exact X_sub_C_ne_zero _
-  natDegree_eq k y y' := by rw [sineExampleFamily_def, sineExampleFamily_def, natDegree_X_sub_C,
-    natDegree_X_sub_C]
-  signInvariant_sectionSet k _ := signInvariant_def.2 fun z hz w hw ↦ by
-    rw [sign_eval_sineExampleFamily, sign_eval_sineExampleFamily, ← mem_sectionSet.1 hz,
-      ← mem_sectionSet.1 hw, sub_self, sub_self]
-  signInvariant_sectorSet k j := signInvariant_def.2 fun z hz w hw ↦ by
-    rw [sign_eval_sineExampleFamily, sign_eval_sineExampleFamily]
-    fin_cases j
-    · have hz' := (mem_sectorSet.1 hz).2 0 (Fin.zero_le _)
-      have hw' := (mem_sectorSet.1 hw).2 0 (Fin.zero_le _)
-      rw [sign_neg (sub_neg.2 hz'), sign_neg (sub_neg.2 hw')]
-    · have hz' := (mem_sectorSet.1 hz).1 0 (Fin.castSucc_lt_last 0)
-      have hw' := (mem_sectorSet.1 hw).1 0 (Fin.castSucc_lt_last 0)
-      rw [sign_pos (sub_pos.2 hz'), sign_pos (sub_pos.2 hw')]
+noncomputable def sineExampleDelineation : Delineation sineExampleFamily :=
+  Delineation.ofRoots (θ := fun (_ : Fin 1) y ↦ Real.sin (y.val 0)) (m := fun _ _ ↦ 1)
+    (fun _ j ↦ by
+      simp only [sineExampleFamily_def, coeff_sub, coeff_X, coeff_C]
+      exact continuous_const.sub (continuous_sin_val_zero.if_const _ continuous_const))
+    (fun _ ↦ .inr fun _ ↦ X_sub_C_ne_zero _)
+    (fun _ _ _ ↦ by rw [sineExampleFamily_def, sineExampleFamily_def, natDegree_X_sub_C,
+      natDegree_X_sub_C])
+    (fun _ ↦ continuous_sin_val_zero) (fun _ ↦ Subsingleton.strictMono _)
+    (fun _ _ _ ↦ by
+      classical
+      rw [sineExampleFamily_def, rootMultiplicity_X_sub_C_self])
+    (fun _ _ _ t ht ↦ ⟨0, by
+      rw [sineExampleFamily_def, IsRoot.def, eval_sub, eval_X, eval_C, sub_eq_zero] at ht
+      exact ht.symm⟩)
+    fun _ ↦ ⟨(), one_pos⟩
 
 /-- The stack of `X - sin y` has a single section. -/
 theorem sineExampleDelineation_count : sineExampleDelineation.count = 1 :=
-  (rfl)
+  Delineation.ofRoots_count ..
 
 /-- The single section of the stack of `X - sin y` is `t = sin y`. -/
 theorem sineExampleDelineation_root (i : Fin sineExampleDelineation.count)
     (y : (univ : Set (Fin 1 → ℝ))) : sineExampleDelineation.root i y = Real.sin (y.val 0) :=
-  (rfl)
+  Delineation.ofRoots_root ..
 
 /-- The single section of the stack of `X - sin y` is a simple root. -/
 theorem sineExampleDelineation_multiplicity (k : Unit) (i : Fin sineExampleDelineation.count) :
     sineExampleDelineation.multiplicity k i = 1 :=
-  (rfl)
+  Delineation.ofRoots_multiplicity ..
 
 /-- The section `t = sin y` meets the line `t = 0` in the set `y ∈ πℤ`. -/
 theorem setOf_cons_zero_mem_image_cylinder_sectionSet_sineExampleDelineation
