@@ -72,6 +72,9 @@ algebra of `sl n` is `TauCeti.CurrentAlgebra.lift_traceSugawaraVacuum_slProjecti
 
 * `TauCeti.CurrentAlgebra.centerCongr_homothety_slCriticalTraceMode`: the modes `Sₖ[r]` under the
   coordinate change `t ↦ u t`.
+* `TauCeti.CurrentAlgebra.vectorFieldCompletedEnvelopingDerivation_one_slCriticalTraceMode`,
+  `TauCeti.CurrentAlgebra.vectorFieldCompletedEnvelopingDerivation_single_one_slCriticalTraceMode`:
+  the vector fields `d/dt` and `t d/dt` on the modes `Sₖ[r]`.
 * `TauCeti.CurrentAlgebra.eq_slCriticalCenterEquiv`: the isomorphism is determined by its values on
   the modes.
 * `TauCeti.CurrentAlgebra.dense_adjoin_range_slCriticalTraceMode`,
@@ -181,6 +184,25 @@ theorem centerCongr_homothety_symm_slCriticalTraceMode (u : Kˣ) (k : ℕ) (r : 
     (AlgEquiv.symm_apply_eq _).2 ?_
   rw [Subalgebra.coe_smul, map_smul, key, Subalgebra.coe_smul, smul_smul, ← zpow_add₀ u.ne_zero,
     show (k - r - 1 + (r + 1 - k) : ℤ) = 0 by ring, zpow_zero, one_smul]
+
+/-- **The vector field `d/dt`** sends `Sₖ[r]` to `r Sₖ[r - 1]`. -/
+theorem vectorFieldCompletedEnvelopingDerivation_one_slCriticalTraceMode (k : ℕ) (r : ℤ) :
+    (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a 1 :
+        Module.End K (CompletedEnveloping Φ hΦ hΦs a)) (slCriticalTraceMode hΦ hΦs h k r) =
+      (r • slCriticalTraceMode hΦ hΦs h k (r - 1) :) := by
+  rw [AddSubgroupClass.coe_zsmul, coe_slCriticalTraceMode, coe_slCriticalTraceMode,
+    vectorFieldCompletedEnvelopingDerivation_one_vacuumMode]
+
+/-- **The vector field `t d/dt`** multiplies `Sₖ[r]` by `r + 1 - k`. -/
+theorem vectorFieldCompletedEnvelopingDerivation_single_one_slCriticalTraceMode (k : ℕ) (r : ℤ) :
+    (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a (HahnSeries.single 1 1) :
+        Module.End K (CompletedEnveloping Φ hΦ hΦs a)) (slCriticalTraceMode hΦ hΦs h k r) =
+      ((r + 1 - k) • slCriticalTraceMode hΦ hΦs h k r :) := by
+  have hk := Module.End.mem_eigenspace_iff.1 <| vacuumDegreePiece_le_eigenspace Φ hΦ hΦs a k
+    (traceSugawaraVacuum_mem_vacuumDegreePiece (slProjection K n) k)
+  rw [AddSubgroupClass.coe_zsmul, coe_slCriticalTraceMode,
+    vectorFieldCompletedEnvelopingDerivation_single_one_vacuumMode, hk, map_smul,
+    Nat.cast_smul_eq_nsmul, sub_smul, natCast_zsmul]
 
 /-- **The jet symbols of the higher Segal--Sugawara series.** For exponents `d i`, the generating
 series of the modes of the states `S_(d i)` have as jet symbols, in degrees `d i`, the traces of the
@@ -331,6 +353,14 @@ theorem slCentralCharacter_apply (q : Fin m → R⸨X⸩) (z : Z) :
     slCentralCharacter h q z = LaurentCoordinateAlgebra.eval q
       (LaurentCoordinateAlgebra.exists_isPoleBound q) (slCriticalCenterEquiv h z) :=
   HasJetSymbols.centralCharacter_apply ..
+
+/-- The values of `χ_q` in the coordinates of the center. -/
+@[simp]
+theorem slCentralCharacter_slCriticalCenterEquiv_symm (q : Fin m → R⸨X⸩)
+    (f : LaurentCoordinateAlgebra (Fin m) K) :
+    slCentralCharacter h q ((slCriticalCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h).symm f) =
+      LaurentCoordinateAlgebra.eval q (LaurentCoordinateAlgebra.exists_isPoleBound q) f := by
+  rw [slCentralCharacter_apply, ContinuousAlgEquiv.apply_symm_apply]
 
 /-- `χ_q(S_(i+2)[r]) = coeff_(-r-1) (q i)`. -/
 @[simp]

@@ -32,6 +32,8 @@ of `f` with respect to `q_(i,-1-n)`, so the gradient is the variational derivati
 ## Main definitions
 
 * `TauCeti.LaurentCoordinateAlgebra.evalFirstOrder`: evaluation at `q + ε u`.
+* `TauCeti.LaurentCoordinateAlgebra.derivationValue`: the value at `q` of a continuous derivation of
+  the coordinate algebra, a tuple of Laurent series.
 * `TauCeti.LaurentCoordinateAlgebra.gradient`: the gradient of a function at `q`.
 
 ## Main results
@@ -43,6 +45,8 @@ of `f` with respect to `q_(i,-1-n)`, so the gradient is the variational derivati
   coordinates `q_(i,j)`.
 * `TauCeti.LaurentCoordinateAlgebra.evalFirstOrder_eq_of_derivation`: continuous derivations
   of the coordinate algebra are vector fields on tuples of Laurent series.
+* `TauCeti.LaurentCoordinateAlgebra.evalFirstOrder_derivationValue`: a continuous derivation is the
+  derivative along its value.
 * `TauCeti.LaurentCoordinateAlgebra.evalFirstOrder_apply_eq_evalFirstOrder`: the first variations of
   the image of a function under a continuous homomorphism are determined by those of the images of
   the coordinates.
@@ -257,6 +261,57 @@ theorem evalFirstOrder_apply_eq_evalFirstOrder {ι' : Type*} {q' u' : ι' → R�
   eval_apply_eq_eval _ _ hφ (fun i j ↦ (h i j).trans (by simp)) f
 
 end EvalFirstOrder
+
+/-! ### The value of a continuous derivation -/
+
+section DerivationValue
+
+variable (q : ι → R⸨X⸩) (hq : ∃ N, IsPoleBound q N)
+  (D : Derivation k (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra ι k))
+  (hD : Continuous D)
+
+include hD in
+/-- The values at `q` of the functions `D q_(i,j)` vanish for `j` small, uniformly in `i`. -/
+private theorem exists_forall_eval_derivation_coord_eq_zero :
+    ∃ N : ℕ, ∀ i, ∀ j < -(N : ℤ), eval q hq (D (coord i j)) = 0 := by
+  let _ : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  obtain ⟨N, hN⟩ := (continuous_iff_exists_proj_eq_zero
+    ((eval q hq).toLinearMap ∘ₗ D.toLinearMap)).1 ((continuous_eval hq).comp hD)
+  exact ⟨N, fun i j hj ↦ hN _ (proj_coord_of_lt i hj)⟩
+
+/-- **The value at `q` of a continuous derivation** `D` of the coordinate algebra, read as a vector
+field: the tuple `u` of Laurent series with `coeff_j (u i) = (D q_(i,j))(q)`. -/
+noncomputable def derivationValue (i : ι) : R⸨X⸩ :=
+  HahnSeries.ofSuppBddBelow (fun j ↦ eval q hq (D (coord i j))) <| by
+    obtain ⟨N, hN⟩ := exists_forall_eval_derivation_coord_eq_zero q hq D hD
+    exact ⟨-N, fun j hj ↦ not_lt.1 fun h ↦ hj (hN i j h)⟩
+
+@[simp]
+theorem coeff_derivationValue (i : ι) (j : ℤ) :
+    (derivationValue q hq D hD i).coeff j = eval q hq (D (coord i j)) := by
+  simp [derivationValue]
+
+/-- The poles of the value of a continuous derivation are bounded, also for infinite `ι`. -/
+theorem exists_isPoleBound_derivationValue : ∃ N, IsPoleBound (derivationValue q hq D hD) N := by
+  obtain ⟨N, hN⟩ := exists_forall_eval_derivation_coord_eq_zero q hq D hD
+  exact ⟨N, isPoleBound_iff.2 fun i j hj ↦ by rw [coeff_derivationValue, hN i j hj]⟩
+
+/-- **A continuous derivation is the derivative along its value**:
+`f(q + ε D(q)) = f(q) + ε (D f)(q)`. -/
+theorem evalFirstOrder_derivationValue (f : LaurentCoordinateAlgebra ι k) :
+    evalFirstOrder q (derivationValue q hq D hD) hq (exists_isPoleBound_derivationValue q hq D hD)
+      f = inl (eval q hq f) + inr (eval q hq (D f)) :=
+  evalFirstOrder_eq_of_derivation _ _ D hD (fun i j ↦ (coeff_derivationValue q hq D hD i j).symm) f
+
+/-- The value of a continuous derivation is natural in the coefficients. -/
+theorem derivationValue_map {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S) (i : ι) :
+    derivationValue (fun i ↦ (q i).map φ) (hq.imp fun _ hN ↦ hN.map φ) D hD i =
+      (derivationValue q hq D hD i).map φ := by
+  ext j
+  simp [eval_map hq]
+
+end DerivationValue
 
 /-! ### The gradient -/
 

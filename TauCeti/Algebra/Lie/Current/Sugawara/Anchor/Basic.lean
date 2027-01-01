@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.LieRinehart
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.HamiltonianOperator
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.CompletedDifferential
 public import TauCeti.Algebra.Lie.Current.Sugawara.CompletedDifferential
 public import TauCeti.Algebra.Lie.Current.Sugawara.OperCharacter
-import TauCeti.Algebra.Module.Basic
 
 /-!
 # Continuous differentials on opers and self-extensions at the critical level
@@ -310,14 +309,11 @@ theorem operLieDeriv_eq_zero_of_centralCharacterModules_derivationExtension
     (ModuleCat.epi_iff_surjective _).2 (DerivationExtension.sndHom_surjective _ _)
   have hM : centralCharacterModules χ M := (centralCharacterModules χ).prop_of_epi
     (ModuleCat.ofHom (DerivationExtension.sndHom (D : derivationLieAlgebra K Û) M)) hDM
-  obtain ⟨m, hm⟩ := exists_ne (0 : M)
-  ext j
-  have h0 := (DerivationExtension.centralCharacterModules_derivationExtension_iff hM).1 hDM
-    (sugawaraOperHom hΦ hΦs h (coord () j)) m
-  rw [LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD,
-    apply_sugawaraOperHom_lie_ofCompletedDifferential hΦ hΦs h χ hχ, evalFirstOrder_coord,
-    algebraMap_smul_eq_zero_iff] at h0
-  simpa using h0.resolve_right hm
+  have h0 := LieRinehartAlgebra.Hom.hamiltonianOperator_valueAt_eq_zero_of_mkQ_eq
+    (comp_sugawaraOperHom hΦ hΦs h χ hχ) hD
+    ((DerivationExtension.centralCharacterModules_derivationExtension_iff hM).1 hDM)
+  rw [hamiltonianOperator_smul_completedOperPoisson] at h0
+  exact congrFun h0 ()
 
 /-- **Nonvanishing of the self-extensions along moving characters.** Let the center of `Û` act on a
 nonzero discrete module `M` by the continuous character `χ`. If the class of `ξ` in `Ext¹(M, M)` is
@@ -330,12 +326,11 @@ theorem operLieDeriv_eq_zero_of_selfExtClass_eq_zero
     operLieDeriv (-(6 / (a * Module.finrank K L)) •
       ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) ())
         (sugawaraOperCoordinate h χ hχ) = 0 := by
-  obtain ⟨D, hD⟩ := LieIdeal.surjective_mkQ _ (sugawaraOuterDerivationHom hΦ hΦs h
-    (PoissonBracket.ofCompletedDifferential ρ hρ ξ))
-  rw [LieRinehartAlgebra.Hom.selfExtClass_eq_extClass _ hD] at hξ
-  exact operLieDeriv_eq_zero_of_centralCharacterModules_derivationExtension hΦ hΦs h hχ hD
-    ((DerivationExtension.centralCharacterModules_derivationExtension_iff hM).2
-      (DerivationExtension.restrictCenter_smul_eq_zero_of_extClass_eq_zero hM _ hξ))
+  have h0 := not_imp_not.1
+    (LieRinehartAlgebra.Hom.selfExtClass_ne_zero_of_hamiltonianOperator_ne_zero
+      (comp_sugawaraOperHom hΦ hΦs h χ hχ) hM) hξ
+  rw [hamiltonianOperator_smul_completedOperPoisson] at h0
+  exact congrFun h0 ()
 
 end SelfExtension
 

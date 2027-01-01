@@ -36,6 +36,8 @@ numbers `S[ε]`, the opers with coordinates `q` and `q + ε P_q(a)` are gauge eq
   `g(q + ε P_q(∇f(q))) = g(q) + ε {f, g}(q)`.
 * `TauCeti.ProjectiveGeneralLinear.eval_completedOperPoisson`: the bracket at `q` is
   `{f, g}(q) = Res(∇g(q) P_q(∇f(q)) dX)`.
+* `TauCeti.ProjectiveGeneralLinear.hamiltonianOperator_smul_completedOperPoisson`: the Hamiltonian
+  operator of the bracket `r {·, ·}` at `q` is `v ↦ P_q(r v)`.
 * `TauCeti.ProjectiveGeneralLinear.eval_completedSharp_smul_completedOperPoisson`: the anchor of a
   continuous differential `ξ` at `q` is the vector `P_q(ξ(q))`.
 
@@ -108,6 +110,26 @@ theorem eval_completedOperPoisson (f g : LaurentCoordinateAlgebra Unit R) :
   rw [snd_evalFirstOrder_eq_sum_residueProductPairing, Fintype.sum_unique] at h
   simpa using h.symm
 
+/-- **The Hamiltonian operator on the space of opers**: for the bracket `r {·, ·}` it is
+`v ↦ P_q(r v)`. -/
+theorem hamiltonianOperator_smul_completedOperPoisson {r : R}
+    (hρ : Continuous fun y : LaurentCoordinateAlgebra Unit R × LaurentCoordinateAlgebra Unit R ↦
+      (r • completedOperPoisson R) y.1 y.2) (v : Unit → S⸨X⸩) :
+    (r • completedOperPoisson R).hamiltonianOperator hρ (fun _ ↦ q) v =
+      fun _ ↦ operLieDeriv (algebraMap R S r • v ()) q := by
+  ext ⟨⟩ j
+  have hH : derivationValue (fun _ : Unit ↦ q) (exists_isPoleBound _)
+      ((r • completedOperPoisson R) (coord () j))
+      (PoissonBracket.continuous_apply _ hρ (coord () j)) () =
+        algebraMap R S r • operLieDeriv (HahnSeries.single (-1 - j) 1) q := by
+    ext l
+    rw [coeff_derivationValue, PoissonBracket.smul_apply, _root_.smul_apply, map_smul,
+      eval_completedOperPoisson_coord, gradient_coord, Pi.single_eq_same, HahnSeries.coeff_smul,
+      algebraMap_smul]
+  rw [PoissonBracket.coeff_hamiltonianOperator, Fintype.sum_unique, hH, map_smul,
+    residueProductPairing_operLieDeriv_eq_neg_swap, operLieDeriv_smul, HahnSeries.coeff_smul]
+  simp [LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_single_mul]
+
 /-- **The anchor of a continuous differential on the space of opers**: at the oper with coordinate
 `q`, the Hamiltonian derivation of `ξ` for the bracket `r {·, ·}` is the vector `P_q(r ξ(q))`, where
 the value `ξ(q)` of `ξ` at `q` is a Laurent series. -/
@@ -121,14 +143,8 @@ theorem eval_completedSharp_smul_completedOperPoisson {r : R}
         (fun _ ↦ operLieDeriv
           (algebraMap R S r • ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q)
         (exists_isPoleBound _) (exists_isPoleBound _) g).snd := by
-  -- on the differentials of the coordinates this is the Hamiltonian vector field of `-r g`
-  rw [PoissonBracket.eval_completedSharp_eq_sum_residueProductPairing _ hρ (exists_isPoleBound _)
-    (u := fun _ ↦ -(algebraMap R S r •
-      operLieDeriv (gradient (fun _ ↦ q) (exists_isPoleBound _) g ()) q)) (fun ⟨⟩ j ↦ by
-        simp [← PoissonBracket.apply_skew _ (coord () j) g, eval_completedOperPoisson_coord,
-          Algebra.smul_def])]
-  simp [snd_evalFirstOrder_eq_sum_residueProductPairing, operLieDeriv_smul,
-    residueProductPairing_operLieDeriv_eq_neg_swap (gradient _ _ g ()), -algebraMap_smul]
+  rw [← PoissonBracket.snd_evalFirstOrder_hamiltonianOperator_valueAt]
+  simp only [hamiltonianOperator_smul_completedOperPoisson]
 
 /-! ### Poisson maps from the functions on opers -/
 

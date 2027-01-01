@@ -36,6 +36,8 @@ which are dense, and extend by continuity.
 ## Main definitions
 
 * `TauCeti.PoissonBracket.completedSharp`: the Hamiltonian map on continuous differentials.
+* `TauCeti.PoissonBracket.hamiltonianOperator`: the operator `P_q` from cotangent vectors to tangent
+  vectors at a finite tuple `q` of Laurent series.
 * `TauCeti.PoissonBracket.completedKoszulBracket`: the bracket, as a `k`-bilinear map.
 * `TauCeti.PoissonBracket.CompletedCotangent`: the module of continuous differentials with the
   resulting structure of a Lie–Rinehart algebra. The identification with the module is
@@ -51,6 +53,7 @@ which are dense, and extend by continuity.
   the Leibniz rule.
 * `TauCeti.PoissonBracket.eval_completedSharp_eq_sum_residueProductPairing`: the value of `ρ♯ξ` at
   a tuple of Laurent series, as a residue.
+* `TauCeti.PoissonBracket.derivationValue_completedSharp`: the value of `ρ♯ξ` at `q` is `P_q(ξ(q))`.
 * `TauCeti.PoissonBracket.completedSharp_completedKoszulBracket`,
   `TauCeti.PoissonBracket.completedKoszulBracket_leibniz_lie`: the anchor preserves brackets, and
   the Jacobi identity.
@@ -94,7 +97,7 @@ section Sharp
 include hρ
 
 /-- The Hamiltonian derivations are continuous. -/
-private theorem continuous_apply (f : 𝒜) : Continuous (ρ f) :=
+theorem continuous_apply (f : 𝒜) : Continuous (ρ f) :=
   hρ.comp (.prodMk_right f)
 
 /-- The brackets `{q_(i,j), g}` tend to zero as `j → -∞` and `g → f`, uniformly in `i`. -/
@@ -201,6 +204,139 @@ theorem eval_completedSharp_eq_sum_residueProductPairing [Fintype ι] {R : Type*
   · rw [hφ, completedSharp_d, hu]
 
 end Sharp
+
+/-! ### The Hamiltonian operator at a tuple of Laurent series -/
+
+section HamiltonianOperator
+
+variable {R : Type*} [CommRing R] [Algebra k R]
+
+include hρ in
+/-- The brackets `{q_(i,j), q_(i',j')}` with `j'` bounded above vanish at `q` for `j` small. -/
+private theorem eventually_forall_eval_coord_coord_eq_zero [Finite ι] (q : ι → R⸨X⸩) (i i' : ι)
+    (B : ℤ) :
+    ∀ᶠ j in atBot, ∀ j' < B,
+      eval q (exists_isPoleBound q) (ρ (coord i j) (coord i' j')) = 0 := by
+  let _ : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  have hc : Continuous fun y : 𝒜 × 𝒜 ↦ eval q (exists_isPoleBound q) (ρ y.1 y.2) :=
+    (continuous_eval _).comp hρ
+  have hcoord (i : ι) : Tendsto (fun j : ℤ ↦ coord (k := k) i j) atBot (𝓝 0) :=
+    tendsto_coord.comp ((tendsto_comap_iff (f := fun j : ℤ ↦ (i, j))).2 tendsto_id)
+  -- if `j` and `j'` are both small this is the joint continuity of the bracket
+  have h₁ : ∀ᶠ y : ℤ × ℤ in atBot ×ˢ atBot,
+      eval q (exists_isPoleBound q) (ρ (coord i y.1) (coord i' y.2)) = 0 := by
+    have := (hc.tendsto' (0, 0) 0 (by simp)).comp
+      (((hcoord i).comp tendsto_fst).prodMk_nhds ((hcoord i').comp tendsto_snd))
+    simpa [nhds_discrete] using this
+  rw [prod_atBot_atBot_eq] at h₁
+  obtain ⟨⟨N, N'⟩, hN⟩ := eventually_atBot.1 h₁
+  -- only finitely many `j'` remain
+  have h₂ : ∀ᶠ j in atBot, ∀ j' ∈ Set.Ico N' B,
+      eval q (exists_isPoleBound q) (ρ (coord i j) (coord i' j')) = 0 :=
+    (eventually_all_finite (Set.finite_Ico N' B)).2 fun j' _ ↦ by
+      have := (hc.tendsto' (0, coord i' j') 0 (by simp)).comp
+        ((hcoord i).prodMk_nhds (tendsto_const_nhds (x := coord i' j')))
+      simpa [nhds_discrete] using this
+  filter_upwards [h₂, eventually_le_atBot N] with j hj hjN j' hj'
+  obtain h | h := le_total j' N'
+  · exact hN (j, j') ⟨hjN, h⟩
+  · exact hj j' ⟨h, hj'⟩
+
+variable [Fintype ι] (q : ι → R⸨X⸩)
+
+-- the Hamiltonian vector field of the coordinate `q_(i,j)` at `q`
+local notation "H[" i ", " j "]" =>
+  derivationValue q (exists_isPoleBound q) (ρ (coord i j)) (continuous_apply ρ hρ (coord i j))
+
+/-- The pairings of a tuple `v` with the Hamiltonian vector fields of the coordinates `q_(i,j)` at
+`q` vanish for `j` small. -/
+private theorem exists_forall_sum_residueProductPairing_eq_zero (v : ι → R⸨X⸩) (i : ι) :
+    ∃ N : ℤ, ∀ j < N, ∑ i', LaurentSeries.residueProductPairing R (v i') (H[i, j] i') = 0 := by
+  obtain ⟨B, hB⟩ := exists_isPoleBound v
+  obtain ⟨N, hN⟩ := eventually_atBot.1 (eventually_all.2 fun i' ↦
+    eventually_forall_eval_coord_coord_eq_zero ρ hρ q i i' B)
+  refine ⟨N, fun j hj ↦ Finset.sum_eq_zero fun i' _ ↦ ?_⟩
+  rw [LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_mul]
+  refine Finset.sum_eq_zero fun y hy ↦ ?_
+  rw [Finset.mem_antidiagonal, HahnSeries.mem_support] at hy
+  have := not_lt.1 (mt (isPoleBound_iff.1 hB i' y.1) hy.1)
+  rw [coeff_derivationValue, hN j hj.le i' y.2 (by omega), mul_zero]
+
+/-- **The Hamiltonian operator** of a jointly continuous Poisson bracket at a finite tuple `q` of
+Laurent series. It sends a cotangent vector `v` at `q`, a tuple of Laurent series, to the tangent
+vector `P_q(v)` with
+
+`coeff_j (P_q(v)_i) = -∑ i', Res(v_i' {q_(i,j), ·}(q)_i' dX)`.
+
+For a continuous differential `ξ` the value of the derivation `ρ♯ξ` at `q` is `P_q(ξ(q))`
+(`TauCeti.PoissonBracket.derivationValue_completedSharp`). -/
+def hamiltonianOperator : (ι → R⸨X⸩) →ₗ[R] ι → R⸨X⸩ where
+  toFun v i := HahnSeries.ofSuppBddBelow
+    (fun j ↦ -∑ i', LaurentSeries.residueProductPairing R (v i') (H[i, j] i')) <| by
+      obtain ⟨N, hN⟩ := exists_forall_sum_residueProductPairing_eq_zero ρ hρ q v i
+      exact ⟨N, fun j hj ↦ not_lt.1 fun h ↦ hj (by simp only [hN j h, neg_zero])⟩
+  map_add' v w := by
+    ext i j
+    simp only [Pi.add_apply, HahnSeries.coeff_ofSuppBddBelow, HahnSeries.coeff_add, map_add,
+      LinearMap.add_apply, Finset.sum_add_distrib, neg_add]
+  map_smul' r v := by
+    ext i j
+    simp only [Pi.smul_apply, HahnSeries.coeff_ofSuppBddBelow, HahnSeries.coeff_smul, map_smul,
+      LinearMap.smul_apply, ← Finset.smul_sum, smul_neg, RingHom.id_apply]
+
+/-- The coefficients of `P_q(v)` are the residue pairings of `v` with the Hamiltonian vector fields
+of the coordinates. -/
+theorem coeff_hamiltonianOperator (v : ι → R⸨X⸩) (i : ι) (j : ℤ) :
+    (ρ.hamiltonianOperator hρ q v i).coeff j =
+      -∑ i', LaurentSeries.residueProductPairing R (v i') (H[i, j] i') := by
+  simp [hamiltonianOperator]
+
+/-- The value of the Hamiltonian derivation `ρ♯ξ` at a coordinate. -/
+theorem coeff_hamiltonianOperator_valueAt (ξ : Ω) (i : ι) (j : ℤ) :
+    (ρ.hamiltonianOperator hρ q (ξ.valueAt q (exists_isPoleBound q)) i).coeff j =
+      eval q (exists_isPoleBound q) (ρ.completedSharp hρ ξ (coord i j)) := by
+  rw [coeff_hamiltonianOperator, eval_completedSharp_eq_sum_residueProductPairing ρ hρ
+    (exists_isPoleBound q) (u := -H[i, j]) fun i' j' ↦ by
+      rw [Pi.neg_apply, HahnSeries.coeff_neg, coeff_derivationValue, ← map_neg, ρ.apply_skew]]
+  simp
+
+/-- **The value of `ρ♯ξ` at `q` is `P_q(ξ(q))`.** In particular it depends only on the value of the
+continuous differential `ξ` at `q`. -/
+theorem derivationValue_completedSharp (ξ : Ω) :
+    derivationValue q (exists_isPoleBound q) (ρ.completedSharp hρ ξ)
+        ((continuous_completedSharp_uncurry ρ hρ).comp (.prodMk_right ξ)) =
+      ρ.hamiltonianOperator hρ q (ξ.valueAt q (exists_isPoleBound q)) := by
+  ext i j
+  rw [coeff_derivationValue, coeff_hamiltonianOperator_valueAt]
+
+/-- **The first-order flow of a continuous differential**:
+`f(q + ε P_q(ξ(q))) = f(q) + ε (ρ♯ξ f)(q)`. -/
+theorem snd_evalFirstOrder_hamiltonianOperator_valueAt (ξ : Ω) (f : 𝒜) :
+    (evalFirstOrder q (ρ.hamiltonianOperator hρ q (ξ.valueAt q (exists_isPoleBound q)))
+      (exists_isPoleBound q) (exists_isPoleBound _) f).snd =
+      eval q (exists_isPoleBound q) (ρ.completedSharp hρ ξ f) := by
+  simp only [← derivationValue_completedSharp, evalFirstOrder_derivationValue]
+  simp
+
+/-- The Hamiltonian vector field of a function `f` at `q` is `P_q(∇f(q))`. -/
+theorem coeff_hamiltonianOperator_gradient [DecidableEq ι] (f : 𝒜) (i : ι) (j : ℤ) :
+    (ρ.hamiltonianOperator hρ q (gradient q (exists_isPoleBound q) f) i).coeff j =
+      eval q (exists_isPoleBound q) (ρ f (coord i j)) := by
+  rw [← valueAt_d, coeff_hamiltonianOperator_valueAt, completedSharp_d]
+
+/-- The Hamiltonian operator is natural in the coefficients. -/
+theorem hamiltonianOperator_map {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S)
+    (v : ι → R⸨X⸩) (i : ι) :
+    ρ.hamiltonianOperator hρ (fun i ↦ (q i).map φ) (fun i ↦ (v i).map φ) i =
+      (ρ.hamiltonianOperator hρ q v i).map φ := by
+  ext j
+  simp only [coeff_hamiltonianOperator, HahnSeries.map_coeff, map_neg, map_sum,
+    LaurentSeries.residueProductPairing_apply, derivationValue_map q (exists_isPoleBound q)]
+  exact congrArg _ (Finset.sum_congr rfl fun i' _ ↦ congrArg (HahnSeries.coeff · (-1))
+    (HahnSeries.map_mul (φ : R →ₙ+* S)).symm)
+
+end HamiltonianOperator
 
 /-! ### The bracket -/
 
