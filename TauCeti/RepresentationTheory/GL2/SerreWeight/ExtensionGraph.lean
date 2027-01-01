@@ -116,12 +116,13 @@ def extensionGraphIso (f : ℕ) [NeZero f] : latticeGraph f ≃g extensionGraph 
     let e := (ZMod.finEquiv f).toEquiv
     have h (i : Fin f) : (Pi.single (e i) 1 : ZMod f → ℤ) = Pi.single i 1 ∘ e.symm :=
       (Pi.single_comp_equiv e.symm i (1 : ℤ)).symm
-    rw [extensionGraph_adj, latticeGraph_adj_iff_exists, ← e.exists_congr_right]
+    have hcomp (z : Fin f → ℤ) : e.arrowCongr (Equiv.refl ℤ) z = z ∘ e.symm := by
+      ext j
+      rw [Equiv.arrowCongr_apply, Function.comp_apply, Function.comp_apply, Equiv.refl_apply]
+    rw [extensionGraph_adj, latticeGraph_adj_iff_exists, ← e.exists_congr_right, hcomp, hcomp]
     refine exists_congr fun i ↦ or_congr ?_ ?_
-    · rw [h]
-      exact e.symm.surjective.injective_comp_right.eq_iff (b := x + Pi.single i 1)
-    · rw [h]
-      exact e.symm.surjective.injective_comp_right.eq_iff (b := x - Pi.single i 1)
+    · rw [h, ← Pi.add_comp, e.symm.surjective.injective_comp_right.eq_iff]
+    · rw [h, ← Pi.sub_comp, e.symm.surjective.injective_comp_right.eq_iff]
 
 @[simp]
 theorem extensionGraphIso_apply [NeZero f] (x : Fin f → ℤ) (i : ZMod f) :
@@ -147,14 +148,17 @@ def extensionGraphOriginChange (ω : ZMod f → ℤ) : extensionGraph f ≃g ext
 
 @[simp]
 theorem extensionGraphOriginChange_apply (ω ω' : ZMod f → ℤ) (i : ZMod f) :
-    extensionGraphOriginChange ω ω' i = (ω (i + 1)).negOnePow * ω' i + ω i :=
-  congrArg (· + ω i) (monomialEquiv_apply _ _ _ _)
+    extensionGraphOriginChange ω ω' i = (ω (i + 1)).negOnePow * ω' i + ω i := by
+  simp only [extensionGraphOriginChange, RelIso.coe_fn_mk, Equiv.trans_apply, Equiv.coe_addRight,
+    Pi.add_apply, LinearEquiv.coe_toEquiv, monomialEquiv_apply, Equiv.refl_symm, Equiv.refl_apply]
 
 @[simp]
 theorem extensionGraphOriginChange_symm_apply (ω ω' : ZMod f → ℤ) (i : ZMod f) :
     (extensionGraphOriginChange ω).symm ω' i = (ω (i + 1)).negOnePow * (ω' i - ω i) := by
-  refine (monomialEquiv_symm_apply _ _ _ _).trans ?_
-  simp [sub_eq_add_neg]
+  simp only [extensionGraphOriginChange, RelIso.coe_fn_symm_mk, Equiv.symm_trans_apply,
+    Equiv.addRight_symm, Equiv.coe_addRight, LinearEquiv.coe_symm_toEquiv,
+    monomialEquiv_symm_apply, Int.units_inv_eq_self, Equiv.refl_apply, Pi.add_apply, Pi.neg_apply,
+    sub_eq_add_neg]
 
 /-! ### The translation map on weights -/
 
