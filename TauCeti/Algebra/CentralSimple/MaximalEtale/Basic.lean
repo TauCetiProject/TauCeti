@@ -175,8 +175,9 @@ subalgebra. -/
 theorem isMaximalEtale_adjoin_singleton {a : A} (h : (reducedCharpoly K A a).Separable) :
     (Algebra.adjoin K {a}).IsMaximalEtale :=
   ⟨Algebra.isMulCommutative_adjoin K (Set.pairwise_singleton _ _),
-    isSeparable_adjoin_singleton_iff.2
-      (by rwa [IsSeparable, minpoly_eq_reducedCharpoly h.squarefree]),
+    (Set.pairwise_singleton _ _).isSeparable_adjoin_iff.2 <| by
+      rintro _ rfl
+      rwa [IsSeparable, minpoly_eq_reducedCharpoly h.squarefree],
     finrank_adjoin_singleton_eq_deg h.squarefree⟩
 
 variable (K A) in
