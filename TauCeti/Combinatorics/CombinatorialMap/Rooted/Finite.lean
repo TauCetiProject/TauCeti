@@ -35,6 +35,8 @@ the class are the images of `c.rep` under the relabellings that fix the root `0`
 * `TauCeti.RootedMap`: the finite rooted maps, with the vertex map.
 * `TauCeti.RootedMap.equivOption`: the finite rooted maps are the vertex map and the pairs of a
   number `n` and a class in `RootedClassOf n`.
+* `TauCeti.RootedMap.IsPlanar`, `TauCeti.RootedMap.vertexCount`: planarity and the number of
+  vertices, computed on any representative. The vertex map is planar with one vertex.
 
 ## Main statements
 
@@ -155,6 +157,61 @@ instance : MeasurableSpace RootedMap := ⊤
 
 instance : DiscreteMeasurableSpace RootedMap :=
   inferInstanceAs (@DiscreteMeasurableSpace RootedMap ⊤)
+
+/-! ### Planarity and the number of vertices -/
+
+variable {n : ℕ} {c : RootedClassOf n}
+  {M : {M : CombinatorialMap (Fin (2 * (n + 1))) // M.IsConnected}}
+
+/-- A finite rooted map is *planar* if it is the vertex map or its representative is planar. -/
+def IsPlanar : RootedMap → Prop
+  | vertexMap => True
+  | ofClass c => c.rep.IsPlanar
+
+/-- The vertex map is planar. -/
+@[simp]
+theorem isPlanar_vertexMap : vertexMap.IsPlanar := trivial
+
+/-- A rooted class is planar iff its chosen representative is planar. -/
+@[simp]
+theorem isPlanar_ofClass_iff : (ofClass c).IsPlanar ↔ c.rep.IsPlanar := Iff.rfl
+
+/-- A connected map represents a planar rooted map iff it is planar. -/
+@[simp↓]
+theorem isPlanar_ofClass_mk_iff :
+    (ofClass (CombinatorialMap.RootedClass.mk (rootDart n) M)).IsPlanar ↔ M.val.IsPlanar := by
+  obtain ⟨τ, -, hM⟩ := RootedClassOf.exists_transport_rep_mk M
+  rw [isPlanar_ofClass_iff, ← hM, CombinatorialMap.isPlanar_transport_iff]
+
+/-- The number of vertices of a finite rooted map, counting the isolated vertex of the
+vertex map. -/
+noncomputable def vertexCount : RootedMap → ℕ
+  | vertexMap => 1
+  | ofClass c => c.rep.vertexCount
+
+/-- The vertex map has one vertex. -/
+@[simp]
+theorem vertexCount_vertexMap : vertexMap.vertexCount = 1 := (rfl)
+
+/-- The vertex count of a rooted class is the vertex count of its chosen representative. -/
+@[simp]
+theorem vertexCount_ofClass (c : RootedClassOf n) :
+    (ofClass c).vertexCount = c.rep.vertexCount := (rfl)
+
+/-- The vertex count of a rooted map can be computed on any representative. -/
+@[simp↓]
+theorem vertexCount_ofClass_mk :
+    (ofClass (CombinatorialMap.RootedClass.mk (rootDart n) M)).vertexCount = M.val.vertexCount := by
+  obtain ⟨τ, -, hM⟩ := RootedClassOf.exists_transport_rep_mk M
+  rw [vertexCount_ofClass, ← hM, CombinatorialMap.vertexCount_transport]
+
+/-- Every finite rooted map has a vertex. -/
+theorem vertexCount_pos (b : RootedMap) : 0 < b.vertexCount := by
+  cases b with
+  | vertexMap => simp
+  | ofClass c =>
+    rw [vertexCount_ofClass, CombinatorialMap.vertexCount_def]
+    exact c.rep.σ.orbitCount_pos
 
 end RootedMap
 

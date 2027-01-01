@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
+public import TauCeti.GroupTheory.TwistedConjClasses
+public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iwahori
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.LatticeStratification
+import TauCeti.NumberTheory.HeckeStacks.ADLV.FieldExtension
 
 /-!
 # The dimension of affine Deligne–Lusztig varieties for `GL_n`
@@ -29,6 +32,11 @@ For the superbasic element `b` of slope `m / h` of `GL_h`, Viehmann's stratifica
 semi-modules gives the dimension of `X_μ(b)` as the supremum of the dimensions of the strata of one
 determinant component, which is a finite maximum if `m` is coprime to `h`.
 
+At Iwahori level, for an element `w` of the Iwahori–Weyl group with monomial lift `m_w`, let
+`X_w(b)` be the subfunctor `TauCeti.ADLV.wittIwahoriLocus r b w` of the affine flag variety. This
+file gives a criterion for its dimension to be `⊥`, for those `w` for which nonemptiness of `X_w(b)`
+means that `b` and `m_w` are `σ`-conjugate.
+
 ## Main results
 
 * `TauCeti.ADLV.dimension_wittBoundedSphericalLocus_eq_iSup`: `dim X_{≤μ}(b)` is the supremum of
@@ -37,6 +45,9 @@ determinant component, which is a finite maximum if `m` is coprime to `h`.
   `σ`-conjugacy class of `b`.
 * `TauCeti.ADLV.dimension_wittSphericalLocus_eq_bot_iff`: `dim X_μ(b) = ⊥` exactly when there are no
   affine Deligne–Lusztig points over perfect fields.
+* `TauCeti.ADLV.dimension_wittIwahoriLocus_nonneg_iff_of_forall_nonempty_iff`: if nonemptiness of
+  `X_w(b)` over algebraically closed fields means that `b` is `σ`-conjugate to `m_w`, then this
+  condition over a single field determines whether `dim X_w(b)` is `⊥`.
 * `TauCeti.ADLV.dimension_superbasicStratum_eq`: the dimension of the stratum of an extended
   semi-module is the same in every degree.
 * `TauCeti.ADLV.dimension_wittSphericalLocus_wittSuperbasicElement`: for superbasic `b`,
@@ -52,7 +63,7 @@ determinant component, which is a finite maximum if `m` is coprime to `h`.
 
 public section
 
-open CategoryTheory Matrix TauCeti.FunctorOfPoints.Perfect TauCeti.CommAlgCat
+open CategoryTheory Matrix MonoidHom TauCeti.FunctorOfPoints.Perfect TauCeti.CommAlgCat
 open scoped Pointwise
 
 namespace TauCeti.ADLV
@@ -65,30 +76,11 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u}
 
 local notation "𝕎" => WittVector p
 
-/-! ### The loci are fieldwise embedded -/
+/-! ### The strata are fieldwise embedded -/
 
 section Embedding
 
 variable [CommRing k] {n r : ℕ}
-
-/-- The inclusion of `X_{≤μ}(b)` into the lattice functor is a fieldwise embedding: whether a
-lattice over a perfect field lies in `X_{≤μ}(b)` can be tested over any perfect extension field. -/
-theorem isFieldwiseEmbedding_wittBoundedSphericalLocus_ι
-    (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ) :
-    IsFieldwiseEmbedding (wittBoundedSphericalLocus.{w, u} r b μ).ι :=
-  isFieldwiseEmbedding_ι_of_exists_ideal fun Λ ↦ by
-    obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittBoundedSphericalLocus_iff r b μ Λ
-    exact ⟨I, ⊤, fun φ ↦ by rw [hI φ, Ideal.map_top, and_iff_left rfl]⟩
-
-/-- The inclusion of `X_μ(b)` into the lattice functor is a fieldwise embedding: whether a lattice
-over a perfect field lies in `X_μ(b)` can be tested over any perfect extension field. -/
-theorem isFieldwiseEmbedding_wittSphericalLocus_ι
-    (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ) :
-    IsFieldwiseEmbedding (wittSphericalLocus.{w, u} r b μ).ι :=
-  isFieldwiseEmbedding_ι_of_exists_ideal fun Λ ↦ by
-    obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittBoundedSphericalLocus_iff r b μ Λ
-    obtain ⟨J, hJ⟩ := exists_ideal_map_mem_wittSphericalLocus_iff r b μ Λ
-    exact ⟨I, J, fun φ ↦ by rw [hJ φ, hI φ]⟩
 
 /-- The inclusion of the stratum of the extended semi-module `E` in degree `d` into the lattice
 functor is a fieldwise embedding. -/
@@ -210,6 +202,34 @@ theorem dimension_wittSphericalLocus_eq_bot_iff :
     obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 K)) Λ
     exact Set.eq_empty_iff_forall_notMem.1 (h K) _
       ((smul_standard_mem_wittSphericalLocus_iff g).1 hΛ)
+
+/-- Let `X_w(b)` have a point over an algebraically closed field exactly when `b` is `σ`-conjugate
+to the monomial lift `m_w` over this field. Let `K` be any algebraically closed extension field of
+`k` of characteristic `p`. Then the dimension of `X_w(b)` is nonnegative if and only if `b` is
+`σ`-conjugate to `m_w` over `K`. -/
+theorem dimension_wittIwahoriLocus_nonneg_iff_of_forall_nonempty_iff
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Equiv.Perm (Fin n)) (Fin n)}
+    (h : ∀ (K : Type w) [Field K] [IsAlgClosed K] [Algebra k K]
+      (hK : CommAlgCat.isPerfectFpAlgebra p (.of k K)),
+      ((wittIwahoriLocus.{w} r b w).obj ⟨.of k K, hK⟩).Nonempty ↔
+        TwistedConjClasses.mk (wittFrobeniusGL p (Fin n) r K) (wittMapGL K b) =
+          .mk _ (GeneralLinear.iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
+            (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)).unit w))
+    (K : Type w) [Field K] [IsAlgClosed K] [Algebra k K] [CharP K p] :
+    0 ≤ dimension (wittIwahoriLocus.{w} r b w).toFunctor ↔
+      TwistedConjClasses.mk (wittFrobeniusGL p (Fin n) r K) (wittMapGL K b) =
+        .mk _ (GeneralLinear.iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
+          (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)).unit w) := by
+  have : CharP k p := (algebraMap k K).charP (algebraMap k K).injective p
+  refine dimension_nonneg_iff.trans ⟨?_, fun hb ↦ ?_⟩
+  · rintro ⟨L, hL, ⟨y⟩⟩
+    obtain ⟨L, _, _, _, hL, y, -⟩ := (pointSet.mk hL y).exists_isAlgClosed_mk_eq_toENat_trdeg_eq
+    have h := (h L hL).1 ⟨_, y.property⟩
+    rw [← wittMapGL_iwahoriWeylLift k] at h ⊢
+    exact (twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff_of_isAlgClosed L K).1 h
+  · have hK : CommAlgCat.isPerfectFpAlgebra p (.of k K) :=
+      CommAlgCat.isPerfectFpAlgebra_of_perfectRing k K
+    exact ⟨⟨.of k K, hK⟩, Field.toIsField K, ((h K hK).2 hb).to_subtype⟩
 
 /-! ### The superbasic locus -/
 

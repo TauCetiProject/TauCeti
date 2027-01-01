@@ -760,7 +760,6 @@ theorem exists_isOpenEmbedding_preglueEnd_add_continuousValue_of_regular
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ LG) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {Qu : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
       W1p V thricePuncturedSphereReal cylindricalWeight p}
@@ -839,7 +838,7 @@ theorem exists_isOpenEmbedding_preglueEnd_add_continuousValue_of_regular
       (ℓ := ⊤) le_top q hH hHper isOpen_univ (fun r ↦ ((hJe r).of_le h2).contDiffOn) ((hJe q).of_le
       (by simp)) hJper hK (subset_univ _) hJet hL hnd hJeq hKst hx hxper hxK hxp hxpper hxpK hy
       hyper hyK hu huF hv hvp hvF hκ₀ hux huy hvx hvxp huB hvB hvBv hp hpt hJs (by simpa using hKss)
-      (by simpa using hKts) hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQu hDu hQv hdim hj hm
+      (by simpa using hKts) hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQu hDu hQv hdim hj hm
   refine ⟨C', ξ, hξ, fun M hM hgM ↦ ?_⟩
   have hξ0 : Tendsto ξ atTop (𝓝 0) := squeeze_zero_norm' (hξ.mono fun R hR ↦ hR.2.1)
     (tendsto_const_mul_exp_neg_mul_atTop C' hκ₀)

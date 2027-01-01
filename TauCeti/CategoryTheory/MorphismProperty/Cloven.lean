@@ -101,15 +101,15 @@ lemma hom_sectionMap (A : F.ClovenLeft) : A.obj.hom ≫ A.sectionMap = F.i.app A
   simpa using A.str.w.symm
 
 /-- A morphism of cloven left maps commutes with the sections. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma sectionMap_naturality {A B : F.ClovenLeft} (φ : A ⟶ B) :
     A.sectionMap ≫ F.Z.map φ.f = φ.f.right ≫ B.sectionMap := by
   simpa [-CopointedEndofunctor.Coalgebra.Hom.comm] using congrArg Arrow.Hom.right φ.comm
 
 variable (F) in
 /-- The cloven left map given by a map `f` and a section `s` of its second factor with
-`f ≫ s = i_f`. The body is exposed since the statement of `ofSection_sectionMap` needs the value of
-the underlying arrow. -/
+`f ≫ s = i_f`. -/
+-- Exposed since the statement of `ofSection_sectionMap` needs the value of the underlying arrow.
 @[expose]
 def ofSection {X Y : C} (f : X ⟶ Y) (s : Y ⟶ F.Z.obj (.mk f))
     (hom_s : f ≫ s = F.i.app (.mk f)) (s_p : s ≫ F.p.app (.mk f) = 𝟙 Y) :
@@ -180,8 +180,8 @@ variable [(A.compSquare_commSq g).HasLift]
 /-- The composite `f ≫ g` of a cloven left map `f` with a map `g`, as a cloven left map, if the
 square `compSquare_commSq` from `g` to the second factor of `f ≫ g` has a lift. This holds if `g`
 has the left lifting property against that factor; so if `F` is a factorization of a weak
-factorization system, it holds for every `g` in the left class, by `hasLiftingProperty_of_wfs`. The
-body is exposed since the statement of `comp_sectionMap` needs the value of the underlying arrow. -/
+factorization system, it holds for every `g` in the left class, by `hasLiftingProperty_of_wfs`. -/
+-- Exposed since the statement of `comp_sectionMap` needs the value of the underlying arrow.
 @[expose]
 noncomputable def comp : F.ClovenLeft :=
   ofSection F (A.obj.hom ≫ g) (A.compSquare_commSq g).lift
@@ -191,7 +191,7 @@ noncomputable def comp : F.ClovenLeft :=
 lemma comp_obj : (A.comp g).obj = .mk (A.obj.hom ≫ g) := rfl
 
 /-- The section of the composite extends the section of the cloven left map. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma comp_sectionMap :
     g ≫ (A.comp g).sectionMap = A.sectionMap ≫ F.Z.map (A.compSquare g) :=
   (A.compSquare_commSq g).fac_left
@@ -229,15 +229,16 @@ lemma retractionMap_hom (B : F.ClovenRight) : B.retractionMap ≫ B.obj.hom = F.
   simpa using B.str.w
 
 /-- A morphism of cloven right maps commutes with the retractions. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma retractionMap_naturality {A B : F.ClovenRight} (φ : A ⟶ B) :
     F.Z.map φ.f ≫ B.retractionMap = A.retractionMap ≫ φ.f.left := by
   simpa [-PointedEndofunctor.Algebra.Hom.comm] using congrArg Arrow.Hom.left φ.comm
 
 variable (F) in
 /-- The cloven right map given by a map `g` and a retraction `r` of its first factor with
-`r ≫ g = p_g`. The body is exposed since the statement of `ofRetraction_retractionMap` needs the
-value of the underlying arrow. -/
+`r ≫ g = p_g`. -/
+-- Exposed since the statement of `ofRetraction_retractionMap` needs the value of the underlying
+-- arrow.
 @[expose]
 def ofRetraction {X Y : C} (g : X ⟶ Y) (r : F.Z.obj (.mk g) ⟶ X)
     (i_r : F.i.app (.mk g) ≫ r = 𝟙 X) (r_hom : r ≫ g = F.p.app (.mk g)) :
@@ -310,8 +311,8 @@ variable [(B.compSquare_commSq f).HasLift]
 /-- The composite `f ≫ g` of a cloven right map `g` with a map `f`, as a cloven right map, if the
 square `compSquare_commSq` from the first factor of `f ≫ g` to `f` has a lift. This holds if `f` has
 the right lifting property against that factor; so if `F` is a factorization of a weak factorization
-system, it holds for every `f` in the right class, by `hasLiftingProperty_of_wfs`. The body is
-exposed since the statement of `comp_retractionMap_comp` needs the value of the underlying arrow. -/
+system, it holds for every `f` in the right class, by `hasLiftingProperty_of_wfs`. -/
+-- Exposed since the statement of `comp_retractionMap_comp` needs the value of the underlying arrow.
 @[expose]
 noncomputable def comp : F.ClovenRight :=
   ofRetraction F (f ≫ B.obj.hom) (B.compSquare_commSq f).lift (B.compSquare_commSq f).fac_left (by
@@ -322,7 +323,7 @@ noncomputable def comp : F.ClovenRight :=
 lemma comp_obj : (B.comp f).obj = .mk (f ≫ B.obj.hom) := rfl
 
 /-- The retraction of the composite lifts the retraction of the cloven right map. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma comp_retractionMap_comp :
     (B.comp f).retractionMap ≫ f = F.Z.map (B.compSquare f) ≫ B.retractionMap :=
   (B.compSquare_commSq f).fac_right
@@ -354,7 +355,7 @@ lemma clovenLift_l (A : F.ClovenLeft) (B : F.ClovenRight) (φ : A.obj ⟶ B.obj)
 lemma clovenLift_naturality {A A' : F.ClovenLeft} {B B' : F.ClovenRight} (a : A' ⟶ A)
     (φ : A.obj ⟶ B.obj) (b : B ⟶ B') :
     a.f.right ≫ (clovenLift A B φ).l ≫ b.f.left = (clovenLift A' B' (a.f ≫ φ ≫ b.f)).l := by
-  simp [ClovenLeft.sectionMap_naturality_assoc, ClovenRight.retractionMap_naturality]
+  simp
 
 variable (F)
 

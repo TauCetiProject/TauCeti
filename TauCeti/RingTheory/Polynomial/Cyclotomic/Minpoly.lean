@@ -55,9 +55,9 @@ theorem prod_cyclotomic_dvd_of_aeval_eq_zero {K : Type*} [CommRing K] [IsDomain 
     (h : ∀ m ∈ s, ∃ ζ : K, IsPrimitiveRoot ζ m ∧ aeval ζ p = 0) :
     ∏ m ∈ s, cyclotomic m ℤ ∣ p := by
   refine Finset.prod_dvd_of_isRelPrime (fun m _ n _ hmn ↦ ?_) fun m hm ↦ ?_
-  · exact (cyclotomic.isPrimitive m ℤ).isRelPrime_of_isCoprime_map (Int.castRingHom ℚ)
+  · exact (cyclotomic.isPrimitive m ℤ).isRelPrime_of_isRelPrime_map (Int.castRingHom ℚ)
       (by simp [(cyclotomic.monic m ℤ).leadingCoeff])
-      (by simpa only [map_cyclotomic_int] using cyclotomic.isCoprime_rat hmn)
+      (by simpa only [map_cyclotomic_int] using (cyclotomic.isCoprime_rat hmn).isRelPrime)
   · obtain ⟨ζ, hζ, h0⟩ := h m hm
     rcases m.eq_zero_or_pos with rfl | hm
     · simp

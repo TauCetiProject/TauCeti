@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Martingale.Difference.Finite
 public import TauCeti.MeasureTheory.MeasurableSpace.Collapse
+public import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
+import TauCeti.MeasureTheory.Measure.Map.Atomless
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Collapse
 import Mathlib.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
@@ -18,6 +20,10 @@ Finite Lᵖ difference tests can be transported from a measurable event to the
 ambient space. Extend the differences by zero and reveal all information off the
 event at time zero. This preserves local centering and keeps the filtration
 σ-finite even when the complement has infinite measure.
+
+On a nonzero atomless σ-finite space this realizes arbitrary finite probability
+laws with a common scaling of weighted sums. The construction comes from
+`MeasureTheory.Measure.cubeBound_iff_lpDifferences` for uniform Boolean cubes.
 -/
 
 public section
@@ -73,5 +79,35 @@ theorem indicator_of_restrict [SigmaFinite μ] {s : Set Ω}
     rw [IntegrableOn, integrable_indicator_iff hs, IntegrableOn, integral_indicator hs,
       Measure.restrict_comm hs, Measure.restrict_congr_set he]
     exact ⟨hint, hz⟩
+
+/-- Realize differences from a finite discrete probability space on any nonzero atomless
+σ-finite space. All scalar-weighted sums acquire the same positive finite norm factor,
+provided the scalar action preserves zero. -/
+theorem exists_lpDifferences_of_noAtoms [Finite Ω] [MeasurableSingletonClass Ω]
+    [IsProbabilityMeasure μ] (hd : LpDifferences μ F p d)
+    {Ω' : Type*} [m' : MeasurableSpace Ω'] (ν : Measure Ω') [SigmaFinite ν] [NeZero ν]
+    [NoAtoms ν] (S : Type*) [SMulZeroClass S E] :
+    ∃ (G : Filtration ℕ m') (e : Fin n → Ω' → E) (k : ℝ≥0∞),
+      LpDifferences ν G p e ∧ k ≠ 0 ∧ k ≠ ∞ ∧ ∀ a : Fin n → S,
+        eLpNorm (fun ω ↦ ∑ i, a i • e i ω) p ν =
+          k * eLpNorm (fun z ↦ ∑ i, a i • d i z) p μ := by
+  obtain ⟨s, hs, -, hpos, hfin⟩ :=
+    ν.exists_subset_measure_lt_top MeasurableSet.univ (Measure.measure_univ_pos.mpr (NeZero.ne ν))
+  have : IsFiniteMeasure (ν.restrict s) := isFiniteMeasure_restrict.mpr hfin.ne
+  have : NoAtoms (ν.restrict s) := NoAtoms.restrict hs.nullMeasurableSet
+  have : Nonempty Ω := nonempty_of_isProbabilityMeasure μ
+  obtain ⟨r, hr⟩ := NoAtoms.exists_measurePreserving_of_finite (μ := ν.restrict s)
+    (ν := ν s • μ) (by simp)
+  refine ⟨_, _, ν s ^ (1 / p).toReal,
+    ((hd.smul_measure hfin.ne).comap_of_measurePreserving hr).indicator_of_restrict hs,
+    (ENNReal.rpow_pos hpos hfin.ne).ne', ENNReal.rpow_ne_top_of_ne_zero hpos.ne' hfin.ne,
+    fun a ↦ ?_⟩
+  have he : (fun ω ↦ ∑ i, a i • s.indicator (d i ∘ r) ω) =
+      s.indicator ((fun z ↦ ∑ i, a i • d i z) ∘ r) := by
+    funext ω
+    by_cases hw : ω ∈ s <;> simp [hw]
+  rw [he, eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet,
+    eLpNorm_comp_measurePreserving .of_discrete hr, eLpNorm_smul_measure_of_ne_zero hpos.ne',
+    smul_eq_mul]
 
 end TauCeti.LpDifferences
