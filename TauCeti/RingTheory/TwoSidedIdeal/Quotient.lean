@@ -38,8 +38,6 @@ with `A ⧸ J` for `I ≤ J`.
 * `TwoSidedIdeal.Quotient.opEquiv`: the canonical ring isomorphism `(A ⧸ I)ᵐᵒᵖ ≃+* Aᵐᵒᵖ ⧸ I.op`,
   together with quotient pushforward/pullback lemmas `TwoSidedIdeal.comap_map_mk` and
   `TwoSidedIdeal.map_mk_eq_top_iff`.
-* `TwoSidedIdeal.coe_ringCon_quotient_eq_zero_iff`: the class of `x` in `I.ringCon.Quotient` is
-  zero exactly when `x ∈ I`.
 * `TwoSidedIdeal.quotEquivOfEq`: ring equivalence between quotients by equal two-sided ideals.
 * `TwoSidedIdeal.Quotient.comapMkRelIso`: order isomorphism between two-sided ideals of `A ⧸ I`
   and two-sided ideals of `A` containing `I`, with endpoint lemmas
@@ -580,11 +578,3 @@ end Quotient
 end Ring
 
 end TwoSidedIdeal
-
-/-- The class of `x` in the quotient by the ring congruence of a two-sided ideal `I` is zero
-exactly when `x ∈ I`. -/
-@[simp]
-public theorem _root_.TwoSidedIdeal.coe_ringCon_quotient_eq_zero_iff {R : Type*}
-    [NonUnitalNonAssocRing R] {I : TwoSidedIdeal R} {x : R} :
-    (x : I.ringCon.Quotient) = 0 ↔ x ∈ I := by
-  rw [← RingCon.coe_zero, RingCon.eq, TwoSidedIdeal.rel_iff, sub_zero]
