@@ -51,7 +51,9 @@ whole group is `⊥`.
   `R_u(Q) ⊆ P ⊆ Q` (`TauCeti.AdelicPoints.constantTerm_constantTerm_of_le`,
   `TauCeti.AdelicPoints.constantTerm_eq_zero_of_le`).
 * `TauCeti.AdelicPoints.constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite`: the constant
-  term computed in the coordinates `∏_w G(K_w) × G(𝔸_{K,f})`.
+  term computed in the coordinates `∏_w G(K_w) × G(𝔸_{K,f})`. It vanishes there exactly when it
+  vanishes on `G(𝔸_K)`
+  (`TauCeti.AdelicPoints.constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite_eq_zero_iff`).
 * `TauCeti.AdelicPoints.forall_isParabolic_constantTerm_eq_zero_iff`: the constant terms along all
   proper parabolic subgroups vanish exactly when those along the maximal ones do.
 
@@ -152,14 +154,16 @@ theorem constantTerm_conjugate (P : HopfIdeal K G)
     (map_conj_unipotentRadicalPoints P γ) hf hγf
     (apply_mul_of_mem_range_diagonal_inf hinv) g
 
-/-- For a left `G(K)`-invariant function, the constant terms along `P` and along a conjugate of `P`
-by a rational point vanish together. -/
+/-- The constant terms along `P` and along its conjugate by `γ ∈ G(K)` vanish together, if `f` is
+left invariant under `γ` and under the rational points of the unipotent radical of `γ P γ⁻¹`. -/
 theorem constantTerm_conjugate_eq_zero_iff (P : HopfIdeal K G)
     (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
-    (hinv : ∀ γ x, f (diagonal (𝓞 K) K G γ * x) = f x) (γ : WithConv (G →ₐ[K] K)) :
+    (γ : WithConv (G →ₐ[K] K)) (hγf : ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
+    (hinv : ∀ δ ∈ quotientPointsSubgroup G.obj (P.conjugate γ).unipotentRadical (CommAlgCat.of K K),
+      ∀ x, f (diagonal (𝓞 K) K G δ * x) = f x) :
     constantTerm (P.conjugate γ) f = 0 ↔ constantTerm P f = 0 := by
   rw [funext_iff, (Group.mulLeft_bijective (diagonal (𝓞 K) K G γ)).surjective.forall, funext_iff]
-  simp only [constantTerm_conjugate P hf γ (hinv γ) fun δ _ ↦ hinv δ, Pi.zero_apply]
+  simp only [constantTerm_conjugate P hf γ hγf hinv, Pi.zero_apply]
 
 /-- The constant term along `P` is left invariant under each `p ∈ P(K)` under which `f` is, if `f`
 is left invariant under `N(K)`. In particular it is left invariant under `P(K)` if `f` is. -/
@@ -251,6 +255,20 @@ theorem constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite (P : HopfIdeal
     (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G)
     (rationalSubgroupOfInfinitePlacesFinite_def _ _ _).symm
     (unipotentRadicalPointsOfInfinitePlacesFinite_def P).symm hf hinv x
+
+/-- The constant term along `P` vanishes in the coordinates `∏_w G(K_w) × G(𝔸_{K,f})` exactly when
+it vanishes on `G(𝔸_K)`. -/
+theorem constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite_eq_zero_iff (P : HopfIdeal K G)
+    {f : (∀ w, InfiniteLocalPoints K G w) × FiniteAdelicPoints (𝓞 K) K G → V}
+    (hf : Measurable[borel _, borel V] f)
+    (hinv : ∀ γ ∈ rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G ⊓
+      unipotentRadicalPointsOfInfinitePlacesFinite P, ∀ x, f (γ * x) = f x) :
+    (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G).constantTerm
+        (unipotentRadicalPointsOfInfinitePlacesFinite P) f = 0 ↔
+      constantTerm P (fun x ↦ f (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G x)) = 0 := by
+  rw [funext_iff,
+    (EquivLike.surjective (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G)).forall, funext_iff]
+  simp only [constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P hf hinv, Pi.zero_apply]
 
 /-- **Cuspidality can be tested on maximal parabolic subgroups.** Let `G` be reductive and `f` a
 Borel measurable left `G(K)`-invariant function. The constant terms of `f` along all proper

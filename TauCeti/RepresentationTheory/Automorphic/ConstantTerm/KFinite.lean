@@ -61,11 +61,12 @@ def constantTermHom (hV : ∀ f ∈ V, f.val ∈ leftInvariant I Γ) :
     ((kFiniteModule I D κ).submodule V).Hom (kFiniteModule I D κ) where
   toFun f := ⟨constantTerm I Γ N ⟨f.val.val, hV f.val f.property⟩, mem_kFiniteFunctions.2 <|
     isGFinite_constantTerm _ (mem_kFiniteFunctions.1 f.val.property)⟩
-  map_add' f f' := Subtype.ext <| (constantTerm I Γ N).map_add
-    ⟨f.val.val, hV f.val f.property⟩ ⟨f'.val.val, hV f'.val f'.property⟩
-  map_smul' c f := Subtype.ext <| (constantTerm I Γ N).map_smul c ⟨f.val.val, hV f.val f.property⟩
-  map_lie' {X f} := Subtype.ext
-    (derivedAction_constantTerm (N := N) X ⟨f.val.val, hV f.val f.property⟩).symm
+  map_add' f f' := Subtype.ext <| by
+    simp only [LieSubmodule.coe_add, ← map_add, AddMemClass.mk_add_mk]
+  map_smul' c f := Subtype.ext <| by
+    simp only [LieSubmodule.coe_smul, RingHom.id_apply, ← map_smul, SetLike.mk_smul_mk]
+  map_lie' {X f} := Subtype.ext <| by
+    simp only [LieSubmodule.coe_bracket, lie_eq_derivedAction, derivedAction_constantTerm]
   map_ρ k f := Subtype.ext <| by
     rw [coe_kFiniteModule_ρ_apply]
     refine (congrArg (constantTerm I Γ N) (Subtype.ext ?_)).trans

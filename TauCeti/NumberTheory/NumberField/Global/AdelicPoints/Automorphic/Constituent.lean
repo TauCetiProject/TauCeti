@@ -114,7 +114,8 @@ def cuspFormsAlong (P : HopfIdeal K G) :
   carrier := {f | IsAutomorphicForm Γ[P] K∞[d] d.height f ∧
     ∀ Q : HopfIdeal K G, HopfIdeal.IsParabolic K G.obj Q → P < Q →
       constantTerm (V := ℂ) Q (fun x ↦ f.val (Φ x)) = 0}
-  zero_mem' := ⟨IsAutomorphicForm.zero, fun Q _ _ ↦ constantTerm_zero Q⟩
+  zero_mem' := ⟨IsAutomorphicForm.zero, fun Q _ _ ↦ by
+    simpa only [ZeroMemClass.coe_zero, Pi.zero_def] using constantTerm_zero Q⟩
   add_mem' {f f'} hf hf' := by
     refine ⟨IsAutomorphicForm.add hf.1 hf'.1 d.one_le_height, fun Q hQ hPQ ↦ ?_⟩
     have h := constantTerm_add Q
@@ -170,9 +171,21 @@ theorem constantTerm_mem_cuspFormsAlong_iff {f : leftInvariant I Γ}
   simp only [constantTerm_apply_infinitePlacesFiniteContinuousMulEquiv]
   have h := constantTerm_constantTerm_of_isParabolic hQ hPQ.le
     ((adelicSmoothFunctions.continuous f.val).comp (map_continuous Φ)) fun γ _ ↦ hinv γ
-  exact (congrArg (· = 0) h).to_iff
+  rw [Function.comp_def] at h
+  rw [h]
 
 /-! ### The joint module -/
+
+variable {V : GKSubmodule (kFiniteModule (infinitePointsModel K G) (FiniteAdelicPoints (𝓞 K) K G)
+    (Subgroup.subtype (Subgroup.pi Set.univ d.compactSubgroup)))}
+  {W : Type*} [AddCommGroup W] [Module ℂ W]
+  [LieRingModule
+    (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K G) (∀ w, InfiniteLocalPoints K G w)) W]
+  [LieModule ℂ
+    (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K G) (∀ w, InfiniteLocalPoints K G w)) W]
+  {M : GKModule ((Lie.complexAd (infinitePointsModel K G) (∀ w, InfiniteLocalPoints K G w)).comp
+    (Subgroup.subtype (Subgroup.pi Set.univ d.compactSubgroup))) W}
+  {B : M.CommutingAction (FiniteAdelicPoints (𝓞 K) K G)}
 
 variable (d P) in
 /-- The cusp forms along `P` as a joint module: the largest space of `K_∞`-finite functions that is
@@ -180,6 +193,14 @@ stable under the Lie algebra, `K_∞` and `G(𝔸_{K,f})` and consists of cusp f
 def cuspFormsAlongModule : GKSubmodule (kFiniteModule I 𝔾f (Subgroup.subtype K∞[d])) :=
   adelicSmoothFunctions.induced (Subgroup.subtype K∞[d]) ContMDiffMonoidMorphism.id
     (ContinuousMonoidHom.id _) (d.cuspFormsAlong P)
+
+variable (d P) in
+/-- The joint module of cusp forms along `P` is the module induced from the space of cusp forms
+along `P` for the identity maps of `∏_w G(K_w)` and `G(𝔸_{K,f})`. -/
+theorem cuspFormsAlongModule_def :
+    d.cuspFormsAlongModule P = adelicSmoothFunctions.induced (Subgroup.subtype K∞[d])
+      ContMDiffMonoidMorphism.id (ContinuousMonoidHom.id _) (d.cuspFormsAlong P) :=
+  (rfl)
 
 variable (d P) in
 /-- The joint module of cusp forms along `P` is stable under `G(𝔸_{K,f})`. -/
@@ -193,6 +214,16 @@ theorem le_cuspFormsAlongModule_iff {U : GKSubmodule (kFiniteModule I 𝔾f (Sub
     (hU : (kFiniteAction I 𝔾f (Subgroup.subtype K∞[d])).IsStable U) :
     U ≤ d.cuspFormsAlongModule P ↔ ∀ f ∈ U, f.val ∈ d.cuspFormsAlong P := by
   rw [cuspFormsAlongModule, adelicSmoothFunctions.le_induced_iff hU]
+  simp only [adelicSmoothFunctions.comap_id, AlgHom.id_apply]
+
+/-- A joint intertwiner takes values in the module of cusp forms along `P` exactly when its values
+are cusp forms along `P`. -/
+theorem range_le_cuspFormsAlongModule_iff
+    {F : M.Hom (kFiniteModule I 𝔾f (Subgroup.subtype K∞[d]))}
+    (hF : B.ρ.IsIntertwiningMap (kFiniteAction I 𝔾f (Subgroup.subtype K∞[d])).ρ
+      F.toLieModuleHom.toLinearMap) :
+    F.range ≤ d.cuspFormsAlongModule P ↔ ∀ w, (F w).val ∈ d.cuspFormsAlong P := by
+  rw [cuspFormsAlongModule_def, adelicSmoothFunctions.range_le_induced_iff hF]
   simp only [adelicSmoothFunctions.comap_id, AlgHom.id_apply]
 
 /-- The members of the joint module are cusp forms along `P`. -/
@@ -229,17 +260,6 @@ private theorem conjugatePreorder_lt {S : Set (HopfIdeal K G)}
     exact (HopfIdeal.conjugate_le_iff_le_conjugate_inv _ _ _).mp hh
   exact hQP.trans_eq (HopfIdeal.le_conjugate_self_iff.mp (hPQ.le.trans hQP))
 
-variable {V : GKSubmodule (kFiniteModule (infinitePointsModel K G) (FiniteAdelicPoints (𝓞 K) K G)
-    (Subgroup.subtype (Subgroup.pi Set.univ d.compactSubgroup)))}
-  {W : Type*} [AddCommGroup W] [Module ℂ W]
-  [LieRingModule
-    (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K G) (∀ w, InfiniteLocalPoints K G w)) W]
-  [LieModule ℂ
-    (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K G) (∀ w, InfiniteLocalPoints K G w)) W]
-  {M : GKModule ((Lie.complexAd (infinitePointsModel K G) (∀ w, InfiniteLocalPoints K G w)).comp
-    (Subgroup.subtype (Subgroup.pi Set.univ d.compactSubgroup))) W}
-  {B : M.CommutingAction (FiniteAdelicPoints (𝓞 K) K G)}
-
 /-- **Constituents of automorphic forms occur in cusp forms along a parabolic subgroup.** Let the
 unipotent radical of `G` be trivial, for instance `G` reductive, and let `S` be a finite set of
 closed subgroups containing a conjugate under `G(K)` of every parabolic subgroup. Let `V` be a
@@ -263,6 +283,10 @@ theorem exists_isSubquotientOf_cuspFormsAlongModule
   have hinv (f : leftInvariant I Γ) :=
     (forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff f.val.val).mp
       (mem_leftInvariant_iff.mp f.property)
+  have hcoord (P : HopfIdeal K G) (f : leftInvariant I Γ) :=
+    constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite_eq_zero_iff P
+      (adelicSmoothFunctions.continuous f.val).borel_measurable
+      fun γ hγ ↦ mem_leftInvariant_iff.mp f.property γ hγ.1
   have : Finite {P : HopfIdeal K G // P ∈ S ∧ HopfIdeal.IsParabolic K G.obj P} :=
     (hS.sep _).to_subtype
   let _ := conjugatePreorder S
@@ -277,18 +301,18 @@ theorem exists_isSubquotientOf_cuspFormsAlongModule
     let f' : leftInvariant I Γ := ⟨f.val, (hVf f hf).left⟩
     refine (constantTerm_mem_cuspFormsAlong_iff (f := f') (hVf f hf)).mpr fun Q hQ hPQ ↦ ?_
     obtain ⟨g, hg⟩ := hSP Q hQ
-    exact (constantTerm_conjugate_eq_zero_iff Q (hc f').borel_measurable (hinv f') g).mp
-      ((constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite_eq_zero_iff _ f').mp
-        (hlt _ (conjugatePreorder_lt hPQ hg (hQ.conjugate g))))
+    exact (constantTerm_conjugate_eq_zero_iff Q (hc f').borel_measurable g (hinv f' g)
+      fun δ _ ↦ hinv f' δ).mp
+        ((hcoord _ f').mp (hlt _ (conjugatePreorder_lt hPQ hg (hQ.conjugate g))))
   · have hbot : HopfIdeal.IsParabolic K G.obj ⊥ :=
       (HopfIdeal.isParabolic_bot_iff G.obj).mpr
         ((smoothCommHopfAlgProperty_iff _).mpr inferInstance)
     obtain ⟨g, hg⟩ := hSP ⊥ hbot
     rw [HopfIdeal.conjugate_bot] at hg
-    have hf0 := (constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite_eq_zero_iff ⊥
-      ⟨f.val, (hVf f hf).left⟩).mp (h0 ⟨⊥, hg, hbot⟩)
+    have hf0 := (hcoord ⊥ ⟨f.val, (hVf f hf).left⟩).mp (h0 ⟨⊥, hg, hbot⟩)
     rw [constantTerm_bot hG] at hf0
-    exact Subtype.ext (Subtype.ext (funext ((EquivLike.surjective Φ).forall.mpr (congrFun hf0))))
+    rw [Subtype.ext_iff, Subtype.ext_iff, ZeroMemClass.coe_zero, ZeroMemClass.coe_zero]
+    exact funext ((EquivLike.surjective Φ).forall.mpr (congrFun hf0))
 
 /-- In the situation of `exists_isSubquotientOf_cuspFormsAlongModule`, an irreducible admissible
 subquotient of a space of automorphic forms is an irreducible admissible subquotient of the cusp

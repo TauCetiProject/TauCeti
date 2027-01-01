@@ -25,10 +25,10 @@ along all `N i`. Then every irreducible subquotient of `V` is a subquotient of t
 from some `Y i` (`TauCeti.adelicSmoothFunctions.exists_isSubquotientOf_induced`). With the identity
 maps of `G` and `D`, the induced module is the largest jointly stable subspace of `Y i`.
 
-In the application to automorphic forms, `Y i` is the space of cusp forms along a parabolic subgroup,
-and the statement is the constant-term half of the passage from automorphic representations to
-cuspidal induction. The other half, the decomposition of these cusp forms along the Levi quotient, is
-not treated here.
+In the application to automorphic forms, `Y i` is the space of cusp forms along a parabolic
+subgroup, and the statement is the constant-term half of the passage from automorphic
+representations to cuspidal induction. The other half, the decomposition of these cusp forms along
+the Levi quotient, is not treated here.
 
 ## References
 

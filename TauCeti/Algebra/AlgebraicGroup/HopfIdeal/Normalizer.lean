@@ -48,8 +48,6 @@ normalizer of a horospherical subgroup.
   subgroup in which the given subgroup is normal.
 * `TauCeti.HopfIdeal.mem_quotientPointsSubgroup_normalizer_iff_conjugate_eq`: the rational points
   of the normalizer are the rational points whose conjugation fixes the subgroup.
-* `TauCeti.HopfIdeal.le_conjugate_self_iff`: for a Noetherian coordinate ring, a rational point
-  that conjugates the subgroup into itself fixes it.
 * `TauCeti.HopfIdeal.normalizer_eq_bot_iff`: the normalizer is the whole group exactly when the
   subgroup is normal.
 * `TauCeti.HopfIdeal.normalizer_bot` and `TauCeti.HopfIdeal.normalizer_augmentation`: the
@@ -470,25 +468,6 @@ theorem normalizer_conjugate (J : HopfIdeal k H) (g : WithConv (H →ₐ[k] k)) 
   exact (comapOfSurjective_map_of_bijective _ φ.hom hφ).symm
 
 end Functoriality
-
-section Noetherian
-
-variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H]
-  [IsNoetherianRing H]
-
-/-- **A rational point that conjugates a closed subgroup into itself normalizes it**, if the
-coordinate ring is Noetherian: otherwise the iterated conjugates of the defining ideal would form
-an infinite strictly ascending chain. -/
-theorem le_conjugate_self_iff {I : HopfIdeal R H} {g : WithConv (H →ₐ[R] R)} :
-    I ≤ I.conjugate g ↔ I.conjugate g = I := by
-  refine ⟨fun h ↦ (h.eq_of_not_lt fun hlt ↦ ?_).symm, fun h ↦ h.ge⟩
-  have hmono : StrictMono fun J : HopfIdeal R H ↦ J.conjugate g :=
-    strictMono_of_le_iff_le fun J J' ↦ (conjugate_le_conjugate_iff J J' g).symm
-  have ht : StrictMono (toIdeal : HopfIdeal R H → Ideal H) :=
-    strictMono_of_le_iff_le fun _ _ ↦ toIdeal_le_toIdeal.symm
-  exact not_strictMono_of_wellFoundedGT _ (ht.comp (hmono.strictMono_iterate_of_lt_map hlt))
-
-end Noetherian
 
 end
 
