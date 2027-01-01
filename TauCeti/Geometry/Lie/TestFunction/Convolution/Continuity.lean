@@ -64,7 +64,7 @@ theorem inclusion_convolution (a : FixedSupport I G C) (b : FixedSupport I G D) 
 
 end FixedSupport
 
-variable [CompleteSpace E] [I.Boundaryless] [MeasurableMul G] [μ.IsMulLeftInvariant]
+variable [CompleteSpace E] [MeasurableMul G] [μ.IsMulLeftInvariant]
 
 /-- Each derivative seminorm of a convolution is controlled by the corresponding seminorm on
 the first factor and the sup norm on the second, uniformly for first supports in `C`. -/

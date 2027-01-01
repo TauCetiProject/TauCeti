@@ -33,11 +33,10 @@ namespace Representation
 variable {k G H : Type*} [Field k] [Group G] [Group H] [Fintype G] [Fintype H]
 
 /-- The central character element of an external tensor product is the tensor of the
-central character elements of its factors. No irreducibility or invertibility of the group
-orders is needed for this identity of character formulas. -/
+central character elements of its factors. No finite-dimensionality, irreducibility or
+invertibility of the group orders is needed for this identity of character formulas. -/
 theorem primitiveCentralIdempotent_externalTensor {V W : Type*}
-    [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-    [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
     (ρ : Representation k G V) (σ : Representation k H W) :
     primitiveCentralIdempotent (ρ.externalTensor σ) =
       MonoidAlgebra.tensorEquiv k
@@ -52,8 +51,8 @@ theorem primitiveCentralIdempotent_externalTensor {V W : Type*}
 external product of the two separate sums. For families of pairwise nonisomorphic irreducible
 complex representations this computes the projector retaining the selected pairs. -/
 theorem sum_primitiveCentralIdempotent_externalTensor {ι κ : Type*} {V : ι → Type*} {W : κ → Type*}
-    [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] [∀ i, FiniteDimensional k (V i)]
-    [∀ j, AddCommGroup (W j)] [∀ j, Module k (W j)] [∀ j, FiniteDimensional k (W j)]
+    [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+    [∀ j, AddCommGroup (W j)] [∀ j, Module k (W j)]
     (ρ : ∀ i, Representation k G (V i)) (σ : ∀ j, Representation k H (W j))
     (s : Finset ι) (t : Finset κ) :
     (∑ p ∈ s ×ˢ t, primitiveCentralIdempotent ((ρ p.1).externalTensor (σ p.2))) =

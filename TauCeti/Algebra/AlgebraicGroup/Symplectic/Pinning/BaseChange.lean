@@ -22,9 +22,8 @@ with their normalization intact, also in characteristic two and over nonreduced 
 The other data of the pinning already commute with base change:
 `Symplectic.splitMaximalTorus_baseChange_comapOfIso` treats the parametrized torus,
 and `Symplectic.IsotropicFlag.map_baseChangeHopfIdeal_definingHopfIdeal` treats the
-Borel. Together with the root-space comparison, these identify all the chosen data
-of the integral pinning after extension to a connected nontrivial base. Along an injective
-map `R → K` they identify the whole pinning:
+Borel. Together with the root-space comparison, these identify the whole pinning after
+extension along any map `R → K` of rings with connected spectra, for instance `ℤ → 𝔽_p`:
 `Symplectic.comapOfIso_baseChange_standardPinning` shows that the base change
 `Pinning.baseChange` of the standard pinning over `R`, transported along the coordinate
 base-change isomorphism, is the standard pinning over `K`.
@@ -115,7 +114,7 @@ end
 
 section Pinning
 
-variable (R K : Type u) [CommRing R] [CommRing K] [Algebra R K] [FaithfulSMul R K]
+variable (R K : Type u) [CommRing R] [CommRing K] [Algebra R K]
   [Nontrivial R] [Nontrivial K]
   [ConnectedSpace (PrimeSpectrum R)] [ConnectedSpace (PrimeSpectrum K)] (m : ℕ)
 

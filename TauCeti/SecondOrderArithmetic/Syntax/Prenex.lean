@@ -14,9 +14,10 @@ import TauCeti.ModelTheory.Semantics
 This file provides level-preserving prenex combinators and a prenex normal form conversion for
 arithmetical `L₂`-formulas over `TauCeti.SecondOrderArithmetic.Syntax.Hierarchy`:
 
-* `TauCeti.SecondOrder.BoundedFormula.prenexInf`, `prenexSup`, `prenexImp`, `prenexExLtN`, and
-  `prenexAllLtN`: level-preserving prenex combinators for conjunction, disjunction, implication,
-  and bounded number quantifiers (inspired by `Mathlib.ModelTheory.Complexity`).
+* `TauCeti.SecondOrder.BoundedFormula.prenexInf`, `prenexSup`, `prenexImp`, `prenexExLtN`,
+  `prenexAllLtN`, `allLtNPi0`, and `exLtNSigma0`: level-preserving prenex combinators for
+  conjunction, disjunction, implication, and bounded number quantifiers (inspired by
+  `Mathlib.ModelTheory.Complexity`).
 * `TauCeti.SecondOrder.BoundedFormula.toPrenex` and `prenexLevel`: prenex normal form converting
   every `IsArithmetical` formula into a semantically equivalent `IsSigma0` formula while
   preserving `Σ⁰₀` formulas verbatim.
@@ -374,6 +375,72 @@ theorem IsArithLevel.prenexAllLtN {k n s : ℕ} (t : L2.Term (α ⊕ Fin n))
     {φ : BoundedFormula L2 α β (n + 1) s} (hφ : φ.IsPi0 (k + 1)) :
     (prenexAllLtN k t φ).IsPi0 (k + 1) :=
   .allN ((IsArithLevel.of_isSigma00 (isSigma00_ltFormula _ _).not).prenexSup hφ)
+
+/-- Bounded universal quantifier preserving `IsPi0 k` (using `L2.allLtN` at `k = 0` and
+`prenexAllLtN` at `k + 1`). -/
+def allLtNPi0 : (k : ℕ) → {n s : ℕ} → L2.Term (α ⊕ Fin n) →
+    BoundedFormula L2 α β (n + 1) s → BoundedFormula L2 α β n s
+  | 0, _, _, t, φ => L2.allLtN t φ
+  | k + 1, _, _, t, φ => prenexAllLtN k t φ
+
+@[simp] theorem allLtNPi0_zero {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+    (φ : BoundedFormula L2 α β (n + 1) s) :
+    allLtNPi0 0 t φ = L2.allLtN t φ :=
+  (rfl)
+
+@[simp] theorem allLtNPi0_succ (k : ℕ) {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+    (φ : BoundedFormula L2 α β (n + 1) s) :
+    allLtNPi0 (k + 1) t φ = prenexAllLtN k t φ :=
+  (rfl)
+
+/-- Semantic characterization of `allLtNPi0 k t φ`. -/
+@[simp] theorem realize_allLtNPi0 {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    (k : ℕ) {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M}
+    {Xs : Fin s → CodedSet M} (t : L2.Term (α ⊕ Fin n)) (φ : BoundedFormula L2 α β (n + 1) s) :
+    (allLtNPi0 k t φ).Realize M v xs V Xs ↔
+      ∀ x : N, L2.lt x (t.realize (Sum.elim v xs)) → φ.Realize M v (Fin.snoc xs x) V Xs := by
+  cases k <;> simp [allLtNPi0]
+
+/-- `allLtNPi0 k t` preserves membership in `IsPi0 k`. -/
+theorem IsArithLevel.allLtNPi0 {k n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+    {φ : BoundedFormula L2 α β (n + 1) s} (hφ : φ.IsPi0 k) :
+    (allLtNPi0 k t φ).IsPi0 k := by
+  cases k with
+  | zero => exact .sigma00 (.allLtN t (isArithLevel_zero_iff.mp hφ))
+  | succ _ => exact hφ.prenexAllLtN t
+
+/-- Bounded existential quantifier preserving `IsSigma0 k` (using `L2.exLtN` at `k = 0` and
+`prenexExLtN` at `k + 1`). -/
+def exLtNSigma0 : (k : ℕ) → {n s : ℕ} → L2.Term (α ⊕ Fin n) →
+    BoundedFormula L2 α β (n + 1) s → BoundedFormula L2 α β n s
+  | 0, _, _, t, φ => L2.exLtN t φ
+  | k + 1, _, _, t, φ => prenexExLtN k t φ
+
+@[simp] theorem exLtNSigma0_zero {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+    (φ : BoundedFormula L2 α β (n + 1) s) :
+    exLtNSigma0 0 t φ = L2.exLtN t φ :=
+  (rfl)
+
+@[simp] theorem exLtNSigma0_succ (k : ℕ) {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+    (φ : BoundedFormula L2 α β (n + 1) s) :
+    exLtNSigma0 (k + 1) t φ = prenexExLtN k t φ :=
+  (rfl)
+
+/-- Semantic characterization of `exLtNSigma0 k t φ`. -/
+@[simp] theorem realize_exLtNSigma0 {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    (k : ℕ) {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M}
+    {Xs : Fin s → CodedSet M} (t : L2.Term (α ⊕ Fin n)) (φ : BoundedFormula L2 α β (n + 1) s) :
+    (exLtNSigma0 k t φ).Realize M v xs V Xs ↔
+      ∃ x : N, L2.lt x (t.realize (Sum.elim v xs)) ∧ φ.Realize M v (Fin.snoc xs x) V Xs := by
+  cases k <;> simp [exLtNSigma0]
+
+/-- `exLtNSigma0 k t` preserves membership in `IsSigma0 k`. -/
+theorem IsArithLevel.exLtNSigma0 {k n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+    {φ : BoundedFormula L2 α β (n + 1) s} (hφ : φ.IsSigma0 k) :
+    (exLtNSigma0 k t φ).IsSigma0 k := by
+  cases k with
+  | zero => exact .sigma00 ((isArithLevel_zero_iff.mp hφ).exLtN t)
+  | succ _ => exact hφ.prenexExLtN t
 
 /-- Convert an arithmetical `L₂` formula to a `(k, φ')` pair with `φ'.IsSigma0 k`. -/
 private def toPrenexPair : {n s : ℕ} → BoundedFormula L2 α β n s → ℕ × BoundedFormula L2 α β n s

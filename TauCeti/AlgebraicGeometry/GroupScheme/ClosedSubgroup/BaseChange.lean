@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
+import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Points
 import TauCeti.CategoryTheory.Subobject.Functor
 
 /-!
@@ -44,6 +45,8 @@ base changes (`TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.FlatDescent`
   of `G` along `s`, a closed subgroup scheme of the base change of `G`.
 * `TauCeti.ClosedSubgroupScheme.baseChange_mk`: the base change of the closed subgroup scheme
   represented by a closed immersion `i` is represented by the base change of `i`.
+* `TauCeti.ClosedSubgroupScheme.ker_baseChange_arrow`: the ideal sheaf of the base change is the
+  inverse image of the ideal sheaf.
 * `TauCeti.ClosedSubgroupScheme.baseChange_mono`: base change preserves inclusions of closed
   subgroup schemes.
 * `TauCeti.GroupScheme.exists_grpObj_isMonHom_comap_iff_le`: the closed-subgroup criterion for an
@@ -96,6 +99,16 @@ theorem baseChange_mk (i : K ⟶ G) [IsClosedImmersion i.hom.hom.left] :
     baseChange s (mk i) = mk ((Over.pullback s).mapGrp.map i) := by
   refine Subtype.ext ?_
   rw [coe_baseChange, coe_mk, coe_mk, Functor.mapSubobject_mk]
+
+/-- The ideal sheaf of the base change of `P` is the inverse image of that of `P` along the
+projection to `G`. -/
+@[simp]
+theorem ker_baseChange_arrow (P : ClosedSubgroupScheme G) :
+    (baseChange s P).val.arrow.hom.hom.left.ker =
+      P.val.arrow.hom.hom.left.ker.comap (pullback.fst G.X.hom s) := by
+  rw [baseChange_def, ker_mk_arrow]
+  exact Scheme.IdealSheafData.ker_eq_comap_of_isPullback _
+    (Over.isPullback_pullback_map_left s P.val.arrow.hom.hom)
 
 /-- Base change preserves inclusions of closed subgroup schemes. -/
 theorem baseChange_mono : Monotone (baseChange (G := G) s) := by

@@ -16,6 +16,10 @@ import TauCeti.LinearAlgebra.TensorProduct.Retraction
 A linear map is a coalgebra homomorphism if its composite with a coalgebra homomorphism
 is one and the latter map has injective tensor square.
 
+For linear maps `p` and `q` out of a coalgebra, of which one is a coalgebra homomorphism, the other
+is recovered from `(p ⊗ q) ∘ Δ` by the counit (`CoalgHom.lTensor_counit_map_comul`,
+`CoalgHom.rTensor_counit_map_comul`).
+
 Linear retractions of two coalgebra homomorphisms give a linear retraction of their tensor product.
 
 Let `f : C → D` be a coalgebra homomorphism. A morphism of left `D`-comodules `j : D → C` that
@@ -28,6 +32,35 @@ public section
 open scoped TensorProduct
 
 namespace CoalgHom
+
+section Counit
+
+variable {R A B C : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A] [Coalgebra R A]
+  [AddCommMonoid B] [Module R B] [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
+
+/-- Applying the counit to the second factor of `(p ⊗ q)(Δ a)` gives `p a ⊗ 1`, when `q` is a
+coalgebra homomorphism. -/
+theorem lTensor_counit_map_comul (q : A →ₗc[R] C) (p : A →ₗ[R] B) (a : A) :
+    (Coalgebra.counit (R := R)).lTensor B (TensorProduct.map p q.toLinearMap (Coalgebra.comul a)) =
+      p a ⊗ₜ[R] 1 := by
+  have h : (Coalgebra.counit (R := R)).lTensor B ∘ₗ TensorProduct.map p q.toLinearMap =
+      p.rTensor R ∘ₗ (Coalgebra.counit (R := R)).lTensor A := by
+    rw [LinearMap.lTensor_comp_map, q.counit_comp, LinearMap.rTensor_comp_lTensor]
+  rw [← LinearMap.comp_apply, h, LinearMap.comp_apply, Coalgebra.lTensor_counit_comul,
+    LinearMap.rTensor_tmul]
+
+/-- Applying the counit to the first factor of `(p ⊗ q)(Δ a)` gives `1 ⊗ q a`, when `p` is a
+coalgebra homomorphism. -/
+theorem rTensor_counit_map_comul (p : A →ₗc[R] C) (q : A →ₗ[R] B) (a : A) :
+    (Coalgebra.counit (R := R)).rTensor B (TensorProduct.map p.toLinearMap q (Coalgebra.comul a)) =
+      1 ⊗ₜ[R] q a := by
+  have h : (Coalgebra.counit (R := R)).rTensor B ∘ₗ TensorProduct.map p.toLinearMap q =
+      q.lTensor R ∘ₗ (Coalgebra.counit (R := R)).rTensor A := by
+    rw [LinearMap.rTensor_comp_map, p.counit_comp, LinearMap.lTensor_comp_rTensor]
+  rw [← LinearMap.comp_apply, h, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul,
+    LinearMap.lTensor_tmul]
+
+end Counit
 
 variable {R A B C : Type*} [CommSemiring R]
   [AddCommMonoid A] [Module R A] [CoalgebraStruct R A]
