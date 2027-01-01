@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 import TauCeti.MeasureTheory.Group.LocalFieldScaling
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
@@ -82,6 +83,10 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
   `MeasureTheory.Measure.lintegral_comp_mul_left_addHaar`,
   `MeasureTheory.Measure.integral_comp_mul_left_addHaar`: preimage, pushforward, and integral
   change of variables under multiplication on `K`.
+* `MeasureTheory.Measure.integrable_comp_mul_left_addHaar_iff`: invariance of integrability under
+  multiplication by `a ≠ 0` on `K`.
+* `MeasureTheory.Measure.integral_comp_add_right_sub_eq_zero`: `∫ (f(x + t) - f(x)) dμ(x) = 0` for
+  every locally integrable `f` on `K`, also when `f` is not integrable.
 * `MeasureTheory.Measure.addHaar_image_mulVec`: a square matrix over `𝒪[K]` whose determinant is
   associated to `ϖ ^ k` scales Haar measure on `ι → K` by `q ^ (-k)`.
 * `MeasureTheory.Measure.addHaar_setOf_valuation_le_uniformizer_zpow`: the fractional ideal
@@ -577,6 +582,45 @@ theorem integral_comp_mul_left_addHaar {F : Type*} [NormedAddCommGroup F] [Norme
   rw [he, map_addHaar_smul_eq_inv_normalizedAbsoluteValue_smul μ ha, integral_smul_nnreal_measure,
     NNReal.smul_def, NNReal.coe_inv] at h
   exact h.symm
+
+/-- Integrability on `K` is invariant under `x ↦ a * x` (`a ≠ 0`). -/
+theorem integrable_comp_mul_left_addHaar_iff {F : Type*} [NormedAddCommGroup F] {a : K}
+    (ha : a ≠ 0) {f : K → F} : Integrable (fun x ↦ f (a * x)) μ ↔ Integrable f μ := by
+  have hfun : (fun x : K ↦ a * x) = (a • ·) := funext fun x ↦ (smul_eq_mul a x).symm
+  have h0 := inv_ne_zero (coe_normalizedAbsoluteValue_ne_zero ha)
+  refine (integrable_map_equiv (MeasurableEquiv.mulLeft₀ a ha) f).symm.trans ?_
+  rw [MeasurableEquiv.coe_mulLeft₀, hfun, map_addHaar_smul_eq_inv_normalizedAbsoluteValue_smul μ ha]
+  exact integrable_smul_measure (ENNReal.coe_ne_zero.2 h0) ENNReal.coe_ne_top
+
+/-- For locally integrable `f` the integral of `f(x + t) - f(x)` is zero, also when `f` is not
+integrable. If the difference is not integrable either, this holds by the convention that its
+Bochner integral is zero. -/
+theorem integral_comp_add_right_sub_eq_zero {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : K → F} (hf : LocallyIntegrable f μ) (t : K) :
+    ∫ x, (f (x + t) - f x) ∂μ = 0 := by
+  by_cases hi : Integrable (fun x ↦ f (x + t) - f x) μ
+  swap
+  · exact integral_undef hi
+  -- The closed balls containing `t` are compact subgroups, and the integral over each is zero.
+  let B (γ : ValueGroupWithZero K) : AddSubgroup K :=
+    (valuation K).leAddSubgroup (γ ⊔ valuation K t)
+  have hBc (γ : ValueGroupWithZero K) : IsCompact (B γ : Set K) := isCompact_leAddSubgroup K _
+  have hzero (γ : ValueGroupWithZero K) : ∫ x in B γ, (f (x + t) - f x) ∂μ = 0 := by
+    have htB : t ∈ B γ := Valuation.mem_leAddSubgroup_iff.2 le_sup_right
+    have hfB := hf.integrableOn_isCompact (hBc γ)
+    have hftB : IntegrableOn (fun x ↦ f (x + t)) (B γ) μ :=
+      (hi.integrableOn.add hfB).congr (.of_forall fun x ↦ sub_add_cancel _ _)
+    rw [integral_sub hftB hfB, sub_eq_zero]
+    simpa only [add_comm t] using setIntegral_add_left_eq_self_of_mem (μ := μ) (H := B γ) f htB
+  -- The balls exhaust `K`.
+  have hU : ⋃ γ, (B γ : Set K) = Set.univ :=
+    Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2
+      ⟨valuation K x, Valuation.mem_leAddSubgroup_iff.2 le_sup_left⟩
+  have hlim := tendsto_setIntegral_of_monotone (μ := μ) (fun γ ↦ (hBc γ).measurableSet)
+    (fun _ _ h _ hx ↦ Valuation.mem_leAddSubgroup_iff.2
+      ((Valuation.mem_leAddSubgroup_iff.1 hx).trans (sup_le_sup_right h _))) hi.integrableOn
+  simp only [hzero, hU, setIntegral_univ] at hlim
+  exact tendsto_nhds_unique hlim tendsto_const_nhds
 
 end Scaling
 
