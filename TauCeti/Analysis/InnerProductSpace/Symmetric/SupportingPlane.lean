@@ -147,8 +147,6 @@ theorem IsSymmetric.inner_map_eq_zero_of_twoNonneg {T : E →ₗ[ℝ] E} (hT : T
   rw [discrim] at hd
   nlinarith [sq_nonneg ⟪T x, z⟫]
 
-variable [FiniteDimensional ℝ E]
-
 /-- **A supporting two-plane is invariant.** If a symmetric operator `T` is 2-nonnegative and
 `⟪T x, x⟫ + ⟪T y, y⟫ = 0` for an orthonormal pair `x, y`, then `T` maps the span of `x` and `y`
 into itself. -/
@@ -161,6 +159,8 @@ theorem IsSymmetric.map_mem_span_pair_of_twoNonneg {T : E →ₗ[ℝ] E} (hT : T
     orthonormal_pair_iff.mpr ⟨hy, hx, by rw [real_inner_comm, hxy0]⟩
   have key (w : E) (hw : ∀ z, ⟪x, z⟫ = 0 → ⟪y, z⟫ = 0 → ⟪w, z⟫ = 0) :
       w ∈ Submodule.span ℝ {x, y} := by
+    have : FiniteDimensional ℝ (Submodule.span ℝ {x, y}) :=
+      FiniteDimensional.span_of_finite ℝ ((Set.finite_singleton y).insert x)
     rw [← Submodule.orthogonal_orthogonal (Submodule.span ℝ {x, y}), Submodule.mem_orthogonal]
     intro z hz
     rw [Submodule.mem_orthogonal] at hz
@@ -176,6 +176,8 @@ theorem IsSymmetric.map_mem_span_pair_of_twoNonneg {T : E →ₗ[ℝ] E} (hT : T
       · exact hTx
       · exact hTy
   exact fun v hv ↦ hle hv
+
+variable [FiniteDimensional ℝ E]
 
 /-- **An eigenbasis adapted to an invariant subspace.** A symmetric operator `T` with an invariant
 subspace `P` has an orthonormal eigenbasis, indexed by the disjoint union of bases of `P` and of
