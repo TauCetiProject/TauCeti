@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Constructions.ReducedSuspension
 public import TauCeti.Topology.CWComplex.Classical.Cylinder
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
-public import TauCeti.Topology.CWComplex.Classical.Normal
 public import TauCeti.Topology.CWComplex.Classical.Pushout
 public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 public import TauCeti.Topology.CWComplex.Classical.Zero

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.JamesReducedProduct.Basic
+public import TauCeti.AlgebraicTopology.JamesReducedProduct.Filtration
 public import TauCeti.Topology.Constructions.ReducedSuspension
 public import TauCeti.Topology.Path.Map
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
@@ -48,6 +48,9 @@ through a point `x` other than the basepoint leaves the basepoint at time `0` an
 it at time `u x`, passing through `[x, 1 / 2]` at time `u x / 2`
 (`TauCeti.ReducedSuspension.mooreMeridian_apply_ne_basepoint`). So the image of a reduced word
 determines its first letter, and, after cancelling the meridian through it, the rest of the word.
+
+Restricted to the stage `J_r X` of the word-length filtration and normalized to the unit interval,
+the James map is a map `J_r X → Ω(ΣX)` (`TauCeti.JamesReducedProduct.filtrationJamesMap`).
 
 ## References
 
@@ -370,6 +373,30 @@ theorem jamesMap_injective : Function.Injective (jamesMap u hu : JamesReducedPro
       rw [map_mul, map_mul, jamesMap_letter, jamesMap_letter] at h
       obtain ⟨rfl, hw⟩ := eq_and_eq_of_mooreMeridian_mul_eq u hu hx hx' h
       rw [ih hw]
+
+/-! ### The stages of the word-length filtration -/
+
+/-- The restriction `J_r X → Ω(ΣX)` of the James map to the `r`-th stage of the word-length
+filtration, with values in the loops parametrized by the unit interval. -/
+def filtrationJamesMap (r : ℕ) :
+    C(filtration X x₀ r, Path (basepoint : ReducedSuspension X x₀) basepoint) :=
+  (MooreLoopSpace.homotopyEquivPath _).toFun.comp
+    ((jamesMap u hu).toContinuousMap.comp (.subtypeVal (filtration X x₀ r)))
+
+@[simp]
+theorem filtrationJamesMap_apply {r : ℕ} (w : filtration X x₀ r) :
+    filtrationJamesMap u hu r w = (jamesMap u hu w.val).toPath :=
+  MooreLoopSpace.homotopyEquivPath_apply _
+
+/-- The map `J_r X → Ω(ΣX)` sends the empty word to the constant loop. -/
+theorem filtrationJamesMap_one (r : ℕ) :
+    filtrationJamesMap u hu r ⟨1, one_mem_filtration r⟩ = Path.refl _ := by
+  rw [filtrationJamesMap_apply, map_one, MooreLoopSpace.toPath_one]
+
+/-- The maps `J_r X → Ω(ΣX)` are compatible with the inclusions of the stages. -/
+theorem filtrationJamesMap_comp_inclusion {r s : ℕ} (h : r ≤ s) :
+    (filtrationJamesMap u hu s).comp (.inclusion (filtration_monotone h)) =
+      filtrationJamesMap u hu r := (rfl)
 
 end JamesReducedProduct
 

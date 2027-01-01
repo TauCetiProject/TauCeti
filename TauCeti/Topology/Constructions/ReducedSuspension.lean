@@ -9,6 +9,7 @@ public import Mathlib.Topology.Subpath
 public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Category.TopPair.Quotient
 public import TauCeti.Topology.Homotopy.Quotient
+import TauCeti.Topology.Category.TopCat.DisjointOpens
 
 /-!
 # The reduced suspension
@@ -271,23 +272,17 @@ private theorem separatedNhds_mk {p q : X × I} (hp : p ∉ reducedSuspensionLoc
   have h₃ : SeparatedNhds {p} {q} :=
     .of_finite (Set.finite_singleton p) (Set.finite_singleton q) (by simpa using hpq)
   obtain ⟨U, V, hU, hV, hpU, hqV, hUV⟩ := (h₁.union_right h₂).union_right h₃
-  have hLV : reducedSuspensionLocus X x₀ ⊆ V := fun z hz ↦
-    hqV (.inl (by simpa using mem_reducedSuspensionLocus.1 hz))
-  have hUL {z} (hz : z ∈ U) : z ∉ reducedSuspensionLocus X x₀ :=
-    fun h ↦ Set.disjoint_left.1 hUV hz (hLV h)
-  -- Both open sets are unions of fibres of the projection, so their images are open.
-  have hU' : mk (x₀ := x₀) ⁻¹' (mk '' U) = U :=
-    (Set.subset_preimage_image _ _).antisymm' fun z ⟨w, hw, hwz⟩ ↦
-      (mk_eq_mk_iff.1 hwz).elim (· ▸ hw) fun h ↦ absurd h.1 (hUL hw)
-  have hV' : mk (x₀ := x₀) ⁻¹' (mk '' V) = V :=
-    (Set.subset_preimage_image _ _).antisymm' fun z ⟨w, hw, hwz⟩ ↦
-      (mk_eq_mk_iff.1 hwz).elim (· ▸ hw) fun h ↦ hLV h.2
-  refine ⟨mk '' U, mk '' V, isQuotientMap_mk.isOpen_preimage.1 (hU'.symm ▸ hU),
-    isQuotientMap_mk.isOpen_preimage.1 (hV'.symm ▸ hV),
-    Set.singleton_subset_iff.2 ⟨p, hpU rfl, rfl⟩,
-    Set.singleton_subset_iff.2 ⟨q, hqV (.inr rfl), rfl⟩, Set.disjoint_left.2 ?_⟩
-  rintro _ ⟨z, hz, rfl⟩ hzV
-  exact Set.disjoint_left.1 hUV hz (hV'.subset hzV)
+  have hLV : Set.range (reducedSuspensionPair X x₀).map ⊆ V :=
+    TopPair.range_ofSubset_map.subset.trans fun z hz ↦ hqV (.inl (by simpa using mem_reducedSuspensionLocus.1 hz))
+  -- As `V` contains the locus and `U` misses it, they are the preimages of disjoint open sets.
+  obtain ⟨W, W', hW, hW', hWW', hWU, hWV, -, -⟩ :=
+    TauCeti.TopCat.exists_disjoint_isOpen_of_isPushout
+      (reducedSuspensionPair X x₀).isPushout_ordinaryPairQuotient hU hV hUV isOpen_empty isOpen_univ
+      (Set.empty_disjoint _)
+      ((Set.preimage_eq_empty (hUV.mono_right hLV)).trans Set.preimage_empty.symm)
+      ((Set.preimage_eq_univ_iff.2 hLV).trans Set.preimage_univ.symm)
+  exact ⟨W, W', hW, hW', Set.singleton_subset_iff.2 (hWU.symm.subset (hpU rfl)),
+    Set.singleton_subset_iff.2 (hWV.symm.subset (hqV (.inr rfl))), hWW'⟩
 
 /-- The reduced suspension of a Hausdorff space is Hausdorff. -/
 instance instT2Space : T2Space (ReducedSuspension X x₀) := by
