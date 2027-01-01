@@ -199,9 +199,7 @@ theorem exists_le_mem_iff_forall_mem_normalizer
     (fun U ↦ (∀ x ∈ U, IsNilpotent (toEnd k L V x)) ∧ ∀ φ ∈ A, ∀ x ∈ U, φ x ∈ U) U₀ ⟨hU₀, hAU₀⟩
   obtain ⟨hUn, hUA⟩ := hmax.prop
   have hUV : LieModule.IsNilpotent U V :=
-    (isNilpotent_iff_forall' (R := k)).mpr fun u ↦ by
-      rw [LieSubalgebra.toEnd_eq]
-      exact hUn u u.property
+    (isNilpotent_iff_forall' (R := k)).mpr fun u ↦ U.toEnd_eq (M := V) ▸ hUn u u.property
   have hNmap (φ) (hφ : φ ∈ A) := LieSubalgebra.map_normalizer_eq_self_of_forall_mem (hUA φ hφ)
   let S := U.normalizer.toSubmodule ⊓ (traceForm k L V).orthogonal U.normalizer.toSubmodule
   have hS {x : L} : x ∈ S ↔ x ∈ U.normalizer ∧ ∀ y ∈ U.normalizer, traceForm k L V x y = 0 := by

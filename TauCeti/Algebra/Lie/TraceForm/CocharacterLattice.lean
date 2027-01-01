@@ -437,24 +437,22 @@ private theorem toSubmodule_le_iSup_eigenspace_ad [CharZero k] (hd : IsCocharact
   replace hBh : traceForm k L V h h = m' := by rw [hBh, traceForm_apply_apply, End.mul_eq_comp]
   -- The weight `c y₀` of `e` is an integer `n`, and `n * B h h = 2 * B (d y₀) h`.
   have h₁ : traceForm k L V (d y₀) h = N * m := by
-    rw [hτh]
-    exact (hy₀ ⟨h, hhN⟩).trans (congrArg _ (U.normalizerTraceCharacter_apply _))
+    rw [hτh, hy₀ ⟨h, hhN⟩, U.normalizerTraceCharacter_apply]
   have h₂ : traceForm k L V (d y₀) h = c y₀ * traceForm k L V e f := by
     rw [← t.lie_e_f, ← traceForm_apply_lie_apply, hc, map_smul, LinearMap.smul_apply, smul_eq_mul]
   have h₃ : traceForm k L V h h = 2 * traceForm k L V e f := by
     nth_rw 2 [← t.lie_e_f]
     rw [← traceForm_apply_lie_apply, t.lie_h_e_nsmul, map_nsmul, LinearMap.smul_apply,
       nsmul_eq_mul, Nat.cast_ofNat]
-  have hee : e ∈ (ad k L (d y₀)).eigenspace (c y₀) := End.mem_eigenspace_iff.mpr (hc y₀)
   obtain ⟨n, -, hn⟩ := End.exists_ne_bot_and_eq_of_iSup_eq_top (hd.iSup_eigenspace_ad_eq_top y₀)
     (fun _ ↦ le_rfl) he (hc y₀)
-  have h₄ : n * m' = 2 * (N * m) := by
-    apply Int.cast_injective (α := k)
+  have h₄ : n * m' = 2 * (N * m) := Int.cast_injective (α := k) <| by
     push_cast
     rw [hn, ← h₁, h₂, ← hBh, h₃]
     ring
   have hn₀ : 0 < n := pos_of_mul_pos_left (h₄ ▸ by positivity) (Nat.cast_nonneg m')
-  exact Submodule.mem_iSup_of_mem n (Submodule.mem_iSup_of_mem hn₀ (hn ▸ hee))
+  exact Submodule.mem_iSup_of_mem n (Submodule.mem_iSup_of_mem hn₀
+    (End.mem_eigenspace_iff.mpr (hn ▸ hc y₀)))
 
 /-- **The grading element of a subalgebra `U = N(U)^⊥`.** Let `L` have a cocharacter lattice
 `d : Y → L`, and let `V` be a finite-dimensional faithful representation with trace form `B`, on
