@@ -10,6 +10,7 @@ public import TauCeti.ModelTheory.ModelExistence.ElementaryEmbedding
 public import TauCeti.ModelTheory.SetTheory.Class.Collapse
 public import TauCeti.ModelTheory.SetTheory.DirectLimit
 public import TauCeti.ModelTheory.SetTheory.Ordinal
+import TauCeti.ModelTheory.Basic
 import TauCeti.SetTheory.ZFC.Ordinal
 
 /-!
@@ -215,7 +216,8 @@ theorem collapseOf_mem_iff (hM : ∀ i, (M i).IsTransitive)
     (collapseOf hM hf hwf i x : ZFSet.{u}) ∈ (collapseOf hM hf hwf i y : ZFSet.{u}) ↔
       (x : ZFSet.{u}) ∈ (y : ZFSet.{u}) :=
   (ZFClass.relMap_mem _).symm.trans <|
-    (set.relMap_mem_map_iff (collapseOf hM hf hwf i) x y).trans (ZFClass.relMap_mem _)
+    (StrongHomClass.relMap_pair_iff (collapseOf hM hf hwf i) Language.mem x y).trans
+      (ZFClass.relMap_mem _)
 
 private noncomputable def liftMemRelIsoOfSurjective
     {P : ZFClass.{u}}
@@ -227,7 +229,7 @@ private noncomputable def liftMemRelIsoOfSurjective
   toEquiv := (liftEquivOfSurjective k hk hsurj).toEquiv
   map_rel_iff' {a b} :=
     (ZFClass.relMap_mem ![_, _]).symm.trans
-      (set.relMap_mem_map_iff (liftEquivOfSurjective k hk hsurj) a b)
+      (StrongHomClass.relMap_pair_iff (liftEquivOfSurjective k hk hsurj) Language.mem a b)
 
 /-- If a compatible family of embeddings from the stages jointly covers a transitive class `P`,
 then the collapsed direct limit equals `P`. -/
