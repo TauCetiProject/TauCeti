@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.SimplexCategory.ToMkOne
 public import TauCeti.Algebra.Homology.ComplexShape.Signs
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.SimplicialObject
 public import TauCeti.AlgebraicTopology.SimplicialSet.Shuffle
+import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
 /-!
 # The shuffle map of simplicial objects
@@ -51,6 +53,8 @@ equivalences (`CategoryTheory.SimplicialObject.eilenbergZilberHomotopyEquiv`).
 * `CategoryTheory.SimplicialObject.ιTensorObj_shuffle_f_zero_left`,
   `CategoryTheory.SimplicialObject.ιTensorObj_shuffle_f_zero_right`: the shuffle map in bidegrees
   `(0, q)` and `(p, 0)`, where it is an iterated degeneracy of one factor.
+* `CategoryTheory.SimplicialObject.ιTensorObj_shuffle_f_one_right`: the shuffle map in bidegree
+  `(p, 1)`, an alternating sum over the degeneracies of the first factor.
 * `CategoryTheory.SimplicialObject.shuffle_naturality`: naturality in both simplicial objects.
 * `CategoryTheory.SimplicialObject.tensorBraiding_hom_comp_shuffle`: graded commutativity.
 
@@ -321,26 +325,35 @@ lemma ιTensorObj_shuffle_f_zero :
   rw [ιTensorObj_shuffle_f_zero_left A B (𝟙 ⦋0⦌), op_id, CategoryTheory.Functor.map_id,
     id_whiskerRight]
 
+/-- The shuffle product with a chain of degree one on the right: in bidegree `(p, 1)` the shuffle
+map is the signed sum over `r ≤ p` of the degeneracy `s_r` of `A`, tensored with the operator of `B`
+given by the morphism `⦋p + 1⦌ ⟶ ⦋1⦌` whose value is `0` on `0, …, r` and `1` on
+`r + 1, …, p + 1`. -/
+@[reassoc]
+lemma ιTensorObj_shuffle_f_one_right (p : ℕ) :
+    ιTensorObj ((alternatingFaceMapComplex C).obj A) ((alternatingFaceMapComplex C).obj B)
+        p 1 (p + 1) rfl ≫ (shuffle A B).f (p + 1) =
+      (∑ r : Fin (p + 1), (-1 : ℤ) ^ (p + (r : ℕ)) •
+        (A.σ r ⊗ₘ B.map (SimplexCategory.toMk₁ r.succ.castSucc).op) :
+          A _⦋p⦌ ⊗ B _⦋1⦌ ⟶ A _⦋p + 1⦌ ⊗ B _⦋p + 1⦌) := by
+  rw [ιTensorObj_shuffle_f, shuffleChain_right_interval, Preadditive.sum_comp]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [Preadditive.zsmul_comp, ιChainComplex_evalProdChains_f,
+    prodStdSimplex₁.nonDegenerateEquiv_fst, prodStdSimplex₁.nonDegenerateEquiv_snd,
+    Equiv.apply_symm_apply, stdSimplex.objEquiv_objMk₁, Fin.succ_castSucc, SimplicialObject.σ_def]
+
 /-- In bidegree `(1, 1)` the shuffle map is `s₁ ⊗ s₀ - s₀ ⊗ s₁`. -/
 @[reassoc]
 lemma ιTensorObj_shuffle_f_one_one :
     ιTensorObj ((alternatingFaceMapComplex C).obj A) ((alternatingFaceMapComplex C).obj B)
         1 1 2 rfl ≫ (shuffle A B).f 2 =
       ((A.σ 1 ⊗ₘ B.σ 0) - (A.σ 0 ⊗ₘ B.σ 1) : A _⦋1⦌ ⊗ B _⦋1⦌ ⟶ A _⦋2⦌ ⊗ B _⦋2⦌) := by
-  -- a degeneracy of the top simplex of `Δ[1]` is the corresponding morphism `⦋2⦌ ⟶ ⦋1⦌`
-  have hσ (i : Fin 2) : stdSimplex.objEquiv
-      ((Δ[1] : SSet.{0}).σ i (SSet.yonedaEquiv (𝟙 _))) = SimplexCategory.σ i := by
-    rw [← stdSimplex.objEquiv.symm_apply_apply (SSet.yonedaEquiv (𝟙 Δ[1])),
-      stdSimplex.objEquiv_yonedaEquiv_id, stdSimplex.σ_objEquiv_symm_apply,
-      Equiv.apply_symm_apply, Category.comp_id]
-  have h := ιChainComplex_tensorHom_ιChainComplex_shuffle_f_one_one Δ[1] Δ[1] (A _⦋1⦌) (B _⦋1⦌)
-    (SSet.yonedaEquiv (𝟙 _)) (SSet.yonedaEquiv (𝟙 _))
-  rw [← ιTensorObj_evalChains_tensorHom_evalChains_f]
-  simp only [Category.assoc, ← HomologicalComplex.comp_f, evalChains_tensorHom_evalChains_shuffle]
-  simp only [HomologicalComplex.comp_f, reassoc_of% h, Preadditive.sub_comp,
-    ιChainComplex_evalProdChains_f]
-  rw [hσ, hσ]
-  simp only [SimplicialObject.σ]
+  have h₀ : SimplexCategory.toMk₁ ((0 : Fin 2).succ.castSucc) = SimplexCategory.σ 1 := by
+    ext j; fin_cases j <;> rfl
+  have h₁ : SimplexCategory.toMk₁ ((1 : Fin 2).succ.castSucc) = SimplexCategory.σ 0 := by
+    ext j; fin_cases j <;> rfl
+  rw [ιTensorObj_shuffle_f_one_right, Fin.sum_univ_two, h₀, h₁, sub_eq_neg_add]
+  simp [SimplicialObject.σ_def]
 
 section Braiding
 
