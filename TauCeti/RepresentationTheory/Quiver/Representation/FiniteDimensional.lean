@@ -118,7 +118,7 @@ instance : (IsFinDim.{u, v, w, t} k Q).IsSerreClass where
 /-- The exact structure on pointwise finite-dimensional quiver representations. -/
 noncomputable def IsFinDim.exactStructure :
     ExactStructure (IsFinDim.{u, v, w, t} k Q).FullSubcategory :=
-  (ExactStructure.abelian _).fullSubcategory (IsFinDim k Q)
+  (ExactStructure.abelian _).fullSubcategory (IsFinDim.{u, v, w, t} k Q)
     ((ExactStructure.isExtensionClosed_abelian_iff _).mpr inferInstance)
 
 /-- Conflations of pointwise finite-dimensional quiver representations are exactly their short exact
