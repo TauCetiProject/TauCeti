@@ -272,12 +272,13 @@ noncomputable def ofWeightMap [Module.Finite ℤ M₂] (u : M →ₗ[ℤ] M₂) 
         ← Module.finrank_of_isPerfPair P.toLinearMap, ← LinearMap.finrank_range_of_inj hu]
       exact (AddSubgroup.finrank_eq_of_finiteIndex u.range.toAddSubgroup).symm
     weight_coweight_transpose := hv
-    root_weightMap := hroot
+    root_weightMap := fun i ↦ by simpa only [Int.cast_id] using hroot i
     coroot_coweightMap := fun i ↦ by
       refine (LinearMap.IsPerfPair.bijective_right P.toLinearMap).injective
         (LinearMap.ext fun x ↦ ?_)
       rw [LinearMap.flip_apply, ← hv, map_zsmul, LinearMap.smul_apply, LinearMap.flip_apply]
-      exact hcoroot i x }
+      simpa only [RootPairing.coroot', LinearMap.flip_apply, Int.cast_id, smul_eq_mul] using
+        hcoroot i x }
 
 section
 

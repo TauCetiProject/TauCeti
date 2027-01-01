@@ -197,8 +197,8 @@ theorem convPrecomp_frobeniusBialgHom_toConv_coeff (p : ℕ) [ExpChar R p] (k : 
   refine WithConv.ext (LinearMap.ext fun a ↦ ?_)
   have h := coeff_iterateFrobeniusBialgHom R p 1 k a
   rw [iterateFrobeniusBialgHom_one, pow_one] at h
-  rw [CoalgHom.convPrecomp_apply_ofConv, ofConv_toConv, LinearMap.comp_apply]
-  refine h.trans ?_
+  rw [CoalgHom.convPrecomp_apply_ofConv, ofConv_toConv, LinearMap.comp_apply,
+    LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom, h]
   split_ifs <;> simp
 
 end Semiring
