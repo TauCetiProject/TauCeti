@@ -183,6 +183,7 @@ theorem linearPencilHom_comp_pullbackMap_of_comp_eq {a b : E ⟶ F} {a' b' : E' 
   rw [linearPencilHom_comp_pullbackMap, pullbackMap_comp_linearPencilHom, ha, hb]
 
 /-- A linear pencil determines its coefficients. -/
+@[simp]
 theorem linearPencilHom_inj {a b a' b' : E ⟶ F} :
     linearPencilHom a b = linearPencilHom a' b' ↔ a = a' ∧ b = b' := by
   refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
@@ -720,6 +721,12 @@ inclusion. -/
 @[simp]
 theorem linearPencilInnerZeroRightIso_hom (a : E ⟶ F) [IsIso (linearPencilHom a 0)] :
     (linearPencilInnerZeroRightIso a).hom = (spectralRetract _).i := (rfl)
+
+/-- The inverse of the identification of the inner spectral subbundle of `z a` with the whole bundle
+is the projection. -/
+@[simp]
+theorem linearPencilInnerZeroRightIso_inv (a : E ⟶ F) [IsIso (linearPencilHom a 0)] :
+    (linearPencilInnerZeroRightIso a).inv = (spectralRetract _).r := (rfl)
 
 /-- The inner spectral subbundle of an invertible constant pencil is zero. -/
 theorem isZero_linearPencilInner_zero_left (b : E ⟶ F) [IsIso (linearPencilHom 0 b)] :

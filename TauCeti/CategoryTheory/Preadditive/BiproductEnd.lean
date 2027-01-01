@@ -38,9 +38,11 @@ In the opposite case, where all summands are copies of one object `M`, the endom
 biproduct is the matrix ring over `End M`
 (`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix`, and
 `CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivMatrix` as `R`-algebras). It is compatible with
-additive functors and with sums of copies of a morphism `M ⟶ N`. A matrix with a single nonzero
-entry in one column preserves the corresponding summand, and it induces the complementary
-submatrix on the other summands
+additive functors and with sums of copies of a morphism `M ⟶ N`. If the only nonzero entry in
+the column `q` of a matrix is in the row `p`, the endomorphism maps the `q`-th summand to the
+`p`-th one by that entry
+(`CategoryTheory.Limits.Bicone.IsBilimit.ι_endRingEquivMatrix_symm_asHom_of_forall_ne`), and it
+induces the submatrix without this row and column on the complementary summands
 (`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix_symm_asHom_comp_sum_succAbove`).
 Automorphisms of the copies give an automorphism with diagonal matrix
 (`CategoryTheory.Limits.Bicone.IsBilimit.mapIso_hom_eq_endRingEquivMatrix_symm_diagonal`).
@@ -369,13 +371,11 @@ lemma Bicone.IsBilimit.endRingEquivMatrix_symm_asHom_comp {N : C} {b' : Bicone f
 /-- If the only nonzero entry in the column `q` of `A` is in the row `p`, then the endomorphism with
 matrix `A` maps the `q`-th copy of `M` to the `p`-th one, by that entry. -/
 @[reassoc]
-lemma Bicone.IsBilimit.ι_endRingEquivMatrix_symm_asHom_of_succAbove {n : ℕ}
-    {b : Bicone fun _ : Fin (n + 1) ↦ M} (hb : b.IsBilimit)
-    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (End M)} {p q : Fin (n + 1)}
-    (hA : ∀ i, A (p.succAbove i) q = 0) :
+lemma Bicone.IsBilimit.ι_endRingEquivMatrix_symm_asHom_of_forall_ne (hb : b.IsBilimit)
+    {A : Matrix J J (End M)} {p q : J} (hA : ∀ i ≠ p, A i q = 0) :
     b.ι q ≫ (hb.endRingEquivMatrix.symm A).asHom = (A p q).asHom ≫ b.ι p := by
-  rw [ι_endRingEquivMatrix_symm_apply_asHom, Fin.sum_univ_succAbove _ p]
-  simp [hA]
+  rw [ι_endRingEquivMatrix_symm_apply_asHom]
+  exact Fintype.sum_eq_single p fun i hi ↦ by simp [hA i hi]
 
 /-- If the only nonzero entry in the column `q` of `A` is in the row `p`, then the endomorphism with
 matrix `A` induces, on the sums of the copies of `M` other than the `q`-th and the `p`-th one, the

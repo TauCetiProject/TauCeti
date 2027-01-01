@@ -148,6 +148,16 @@ theorem isIso_companionPencilHom_iff {p : (End E)[X]} (hp : p.natDegree ≤ d) :
   rw [companionPencilHom_eq_endRingEquivMatrix_symm, ← isUnit_iff_isIso, ← isUnit_iff_isIso,
     isUnit_map_iff, isUnit_companionPencil_iff (natDegree_map_le.trans hp), polynomialEnd_eq_eval]
 
+/-- If `p` has degree at most `d` and its companion pencil with `d + 1` blocks is invertible, so is
+that of `Xᵐ p` with `n + 1` blocks, for `m + d ≤ n`. -/
+theorem isIso_companionPencilHom_X_pow_mul {m n : ℕ} {c : Bicone fun _ : Fin (n + 1) ↦ E}
+    (hc : c.IsBilimit) {p : (End E)[X]} (hp : p.natDegree ≤ d) (hn : m + d ≤ n)
+    [hb' : IsIso (companionPencilHom hb p)] :
+    IsIso (companionPencilHom hc (Polynomial.X ^ m * p)) :=
+  (isIso_companionPencilHom_iff hc
+    ((natDegree_mul_le_of_le (natDegree_X_pow_le m) hp).trans hn)).2
+      (isIso_asHom_polynomialEnd_X_pow_mul m ((isIso_companionPencilHom_iff hb hp).1 hb'))
+
 /-- **Linearization of polynomial clutching functions.** If `p` has degree at most `d` and `p(z)` is
 an automorphism `φ`, then its companion pencil with `d + 1` blocks is an automorphism, and it is
 homotopic through automorphisms to `diag(1, …, 1, φ)`. -/

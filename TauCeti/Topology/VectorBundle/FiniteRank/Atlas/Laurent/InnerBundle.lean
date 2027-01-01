@@ -75,6 +75,8 @@ private theorem isIso_linearPencilHom_of_companionPencilHom (hb : b.IsBilimit) (
       (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom) := by
   rwa [← companionPencilHom_eq_linearPencilHom]
 
+section IdempotentComplete
+
 variable [IsIdempotentComplete (FiniteRankAtlas ℂ X)]
 
 /-- **The inner bundle** `V_d(p)` of a polynomial `p` with coefficients endomorphisms of `E`, whose
@@ -192,12 +194,15 @@ private theorem nonempty_companionPencilInner_iso_biprod_of_succAbove (hc : c.Is
     Nonempty (companionPencilInner hc P ≅ linearPencilInner a₁ b₁ ⊞ companionPencilInner hb p) := by
   have := isIso_linearPencilHom_of_companionPencilHom hc P
   have := isIso_linearPencilHom_of_companionPencilHom hb p
+  have H {A : Matrix (Fin (d + 2)) (Fin (d + 2)) (End E)} (hA : ∀ i, A (r.succAbove i) q = 0) :
+      ∀ i ≠ r, A i q = 0 :=
+    (Fin.forall_iff_succAbove r).2 ⟨fun h ↦ absurd rfl h, fun i _ ↦ hA i⟩
   refine nonempty_linearPencilInner_iso_biprod_of_splitting
     (ShortComplex.Splitting.ofSuccAbove hc q hb) (f := c.ι r)
     (g := ∑ i, c.π (r.succAbove i) ≫ b.ι i) ?_ ?_ ?_ ?_
-  · rw [Preadditive.comp_neg, hc.ι_endRingEquivMatrix_symm_asHom_of_succAbove hN, ha,
+  · rw [Preadditive.comp_neg, hc.ι_endRingEquivMatrix_symm_asHom_of_forall_ne (H hN), ha,
       Preadditive.neg_comp]
-  · rw [hc.ι_endRingEquivMatrix_symm_asHom_of_succAbove hB, hb₁]
+  · rw [hc.ι_endRingEquivMatrix_symm_asHom_of_forall_ne (H hB), hb₁]
   · rw [Preadditive.neg_comp, Preadditive.comp_neg,
       hc.endRingEquivMatrix_symm_asHom_comp_sum_succAbove hb hN, hN']
   · rw [hc.endRingEquivMatrix_symm_asHom_comp_sum_succAbove hb hB, hB']
@@ -235,10 +240,8 @@ theorem nonempty_companionPencilInner_X_mul_iso (hc : c.IsBilimit) (hb : b.IsBil
       induction i using Fin.lastCases with
       | last => simp [superdiagonalShift_apply]
       | cast i =>
-        have := i.isLt
-        rw [superdiagonalShift_apply, ite_eq_right]
-        simp
-        omega)
+        rw [superdiagonalShift_apply, Fin.succAbove_of_castSucc_lt _ _ (by simp)]
+        simp [i.isLt.ne'])
     (companionPencil_X_mul_succAbove_last p 0)
     (by
       ext i j : 2
@@ -246,13 +249,12 @@ theorem nonempty_companionPencilInner_X_mul_iso (hc : c.IsBilimit) (hb : b.IsBil
         superdiagonalShift_apply]
       induction i using Fin.lastCases with
       | last =>
-        have := j.isLt
-        rw [ite_eq_right, ite_eq_right] <;> simp <;> omega
+        simp [Fin.succAbove_of_le_castSucc, j.isLt.ne, (j.isLt.trans (Nat.lt_succ_self _)).ne]
       | cast i => simp)
     (by rw [Fin.succAbove_last, companionPencil_X_mul_submatrix])
   exact ⟨e ≪≫ biprod.mapIso (linearPencilInnerZeroRightIso _) (.refl _)⟩
 
-/-- The inner bundle of a constant polynomial, for the degree bound zero, is zero. -/
+/-- For the degree bound zero, the inner bundle `V₀(p)` of any polynomial is zero. -/
 theorem isZero_companionPencilInner_zero {b : Bicone fun _ : Fin (0 + 1) ↦ E} (hb : b.IsBilimit)
     (p : (End E)[X]) [IsIso (companionPencilHom hb p)] : IsZero (companionPencilInner hb p) := by
   have h := isIso_linearPencilHom_of_companionPencilHom hb p
@@ -265,11 +267,6 @@ theorem isZero_companionPencilInner_zero {b : Bicone fun _ : Fin (0 + 1) ↦ E} 
     (hb.endRingEquivMatrix.symm (companionPencil 0 p 0)).asHom).of_iso
     (linearPencilInnerIsoOfIso (.refl _) (.refl _) (by simp [hN]) (by simp))
 
-section Homotopy
-
-variable [CompactSpace X] [RegularSpace X]
-
-omit [CompactSpace X] [RegularSpace X] in
 /-- If the coefficients of `q`, endomorphisms of the pullback of `E` to `X × T`, restrict over
 `X × {t}` to those of `p`, then the inner bundle of `q` restricts to that of `p`. -/
 private theorem nonempty_companionPencilInner_pullback_prodMk_iso {T : Type} [TopologicalSpace T]
@@ -293,10 +290,13 @@ private theorem nonempty_companionPencilInner_pullback_prodMk_iso {T : Type} [To
   exact (LinearMap.id_comp _).trans
     (((fiberMap_pullbackMap i _ x).trans (h k x)).trans (LinearMap.comp_id _).symm)
 
+end IdempotentComplete
+
 /-- **Homotopy invariance of the inner bundle.** If `p₀(z)` and `p₁(z)` are homotopic through
 automorphisms over a compact base, then there is an `m` such that `V_n(Xᵐ p₀) ≅ V_n(Xᵐ p₁)` for all
 large `n`. -/
-theorem exists_nonempty_companionPencilInner_X_pow_mul_iso {p₀ p₁ : (End E)[X]}
+theorem exists_nonempty_companionPencilInner_X_pow_mul_iso [CompactSpace X] [RegularSpace X]
+    {p₀ p₁ : (End E)[X]}
     {σ₀ σ₁ : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ E.pullback ContinuousMap.fst}
     (h₀ : σ₀.hom = (polynomialEnd E p₀).asHom) (h₁ : σ₁.hom = (polynomialEnd E p₁).asHom)
     (h : σ₀.FiniteRankAtlasHomotopic σ₁) :
@@ -326,7 +326,5 @@ theorem exists_nonempty_companionPencilInner_X_pow_mul_iso {p₀ p₁ : (End E)[
     (f₀ := .prodMk (.id X) (.const X 0)) (f₁ := .prodMk (.id X) (.const X 1))
     ⟨{ toFun := fun y ↦ (y.2, y.1), map_zero_left := fun _ ↦ rfl, map_one_left := fun _ ↦ rfl }⟩
   exact ⟨e₀.symm ≪≫ e ≪≫ e₁⟩
-
-end Homotopy
 
 end TauCeti.FiniteRankAtlas

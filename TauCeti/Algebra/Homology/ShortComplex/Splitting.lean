@@ -161,10 +161,10 @@ def ofRetract (s : S.Splitting) {S' : ShortComplex C} (h : Retract S' S) : S'.Sp
     rw [Category.assoc, Category.assoc, h.r.comm₂₃, s.s_g_assoc, ← ShortComplex.comp_τ₃, h.retract,
       id_τ₃]
   id := by
-    have h₂ : h.i.τ₂ ≫ h.r.τ₂ = 𝟙 _ := by rw [← ShortComplex.comp_τ₂, h.retract, id_τ₂]
-    rw [Category.assoc, Category.assoc, h.r.comm₁₂, ← h.i.comm₂₃_assoc, ← Preadditive.comp_add,
-      ← Category.assoc s.r, ← Category.assoc S.g, ← Preadditive.add_comp, s.id,
-      Category.id_comp, h₂]
+    have hs : s.r ≫ S.f ≫ h.r.τ₂ + S.g ≫ s.s ≫ h.r.τ₂ = h.r.τ₂ := by
+      simpa using s.id =≫ h.r.τ₂
+    simp [h.r.comm₁₂, ← h.i.comm₂₃_assoc, ← Preadditive.comp_add, hs, ← ShortComplex.comp_τ₂,
+      h.retract]
 
 /-! ### Finite biproducts -/
 

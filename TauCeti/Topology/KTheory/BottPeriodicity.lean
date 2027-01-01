@@ -101,8 +101,7 @@ private theorem pullback_prodMk_bottHom (y : OnePoint ℂ) (a : (TopologicalKZer
     .id X := rfl
   have h₂ : (ContinuousMap.snd : C(X × OnePoint ℂ, OnePoint ℂ)).comp
     (.prodMk (.id X) (.const X y)) = .const X y := rfl
-  rw [bottHom_apply, map_add, pullback_mul, pullback_pullback, pullback_pullback, pullback_pullback,
-    h₁, h₂, h, mul_zero, add_zero, pullback_id, AddMonoidHom.id_apply]
+  simp [bottHom_apply, pullback_mul, pullback_pullback, h₁, h₂, h, pullback_id]
 
 /-! ### Classes of clutched bundles -/
 
@@ -168,6 +167,39 @@ theorem of_sphereClutchingFunctor_linearPencil [IsIdempotentComplete (FiniteRank
     map_add, add_smul, one_smul]
   ring
 
+/-- **The class of the bundle clutched by a polynomial.** If `p` has degree at most `d` and `p(z)`
+is an automorphism `φ`, the class of the bundle clutched by `zᵏ p(z)` is
+`π₁*[E] (1 + k π₂* β) + π₁*[V] π₂* β`, where `V` is the inner bundle of `p`. -/
+theorem of_sphereClutchingFunctor_polynomialEnd [IsIdempotentComplete (FiniteRankAtlas ℂ X)]
+    {E : FiniteRankAtlas ℂ X} {d : ℕ} {b : Bicone fun _ : Fin (d + 1) ↦ E} (hb : b.IsBilimit)
+    {p : (End E)[X]} (hp : p.natDegree ≤ d) [hb' : IsIso (companionPencilHom hb p)]
+    {φ : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ E.pullback .fst}
+    (hφ : φ.hom = (polynomialEnd E p).asHom) (k : ℤ) :
+    SplitK0.of ((sphereClutchingFunctor ℂ X).obj ⟨E, E, φ ≪≫ circlePowIso _ k⟩) =
+      pullback ℂ .fst (SplitK0.of E) * (1 + k • pullback ℂ .snd sphereBottClass) +
+        pullback ℂ .fst (SplitK0.of (companionPencilInner hb p)) *
+          pullback ℂ .snd sphereBottClass := by
+  -- The companion pencil clutches the sum of this bundle and `d` copies of that clutched by `zᵏ`.
+  obtain ⟨e⟩ := nonempty_prodClutchingFunctor_obj_companionPencil_iso
+    (sq := OnePoint.isPushout_prod_disc X)
+    (hm := isClosedEmbedding_circleToClosedBall zero_lt_one) hb hp hφ
+    (asIso_hom (companionPencilHom hb p)) k
+  have hψ := (asIso_hom (companionPencilHom hb p)).trans
+    (companionPencilHom_eq_linearPencilHom hb p)
+  have : IsIso (linearPencilHom _ _) := companionPencilHom_eq_linearPencilHom hb p ▸ hb'
+  have h₁ := of_sphereClutchingFunctor_linearPencil _ _ hψ k
+  have h₂ : (SplitK0.of b.pt : TopologicalKZero ℂ X) = (d + 1) • SplitK0.of E := by
+    rw [SplitK0.of_congr (biproduct.uniqueUpToIso _ hb), SplitK0.of_biproduct]
+    simp
+  have h₃ := (SplitK0.of_congr e).symm.trans h₁
+  rw [SplitK0.of_biprod, SplitK0.of_biproduct, of_sphereClutchingFunctor_circlePowIso, h₂,
+    map_nsmul] at h₃
+  refine (eq_sub_of_add_eq h₃).trans ?_
+  rw [companionPencilInner_eq_linearPencilInner]
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  push_cast
+  ring
+
 end Clutching
 
 /-! ### Classes of inner bundles -/
@@ -197,7 +229,7 @@ theorem of_companionPencilInner_eq_of_le (hp : p.natDegree ≤ d) (hn : d ≤ n)
 
 /-- Multiplying a polynomial by `Xᵐ` adds `m` copies of `E` to the class of its inner bundle. -/
 theorem of_companionPencilInner_X_pow_mul (hp : p.natDegree ≤ d) (hn : m + d ≤ n)
-    (hb : b.IsBilimit) (hc : c.IsBilimit) [hb' : IsIso (companionPencilHom hb p)]
+    (hb : b.IsBilimit) (hc : c.IsBilimit) [IsIso (companionPencilHom hb p)]
     [hc' : IsIso (companionPencilHom hc (Polynomial.X ^ m * p))] :
     (SplitK0.of (companionPencilInner hc (Polynomial.X ^ m * p)) : TopologicalKZero ℂ X) =
       m • SplitK0.of E + SplitK0.of (companionPencilInner hb p) := by
@@ -211,9 +243,7 @@ theorem of_companionPencilInner_X_pow_mul (hp : p.natDegree ≤ d) (hn : m + d �
     · omega
     have ha := biproduct.isBilimit fun _ : Fin (n + 1) ↦ E
     have hn' : m + d ≤ n := by omega
-    have := (isIso_companionPencilHom_iff ha
-      ((natDegree_mul_le_of_le (natDegree_X_pow_le m) hp).trans hn')).2
-        (isIso_asHom_polynomialEnd_X_pow_mul m ((isIso_companionPencilHom_iff hb hp).1 hb'))
+    have := isIso_companionPencilHom_X_pow_mul hb ha hp hn'
     have : IsIso (companionPencilHom hc (Polynomial.X * (Polynomial.X ^ m * p))) := by
       rwa [← mul_assoc, ← pow_succ']
     obtain ⟨e⟩ := nonempty_companionPencilInner_X_mul_iso hc ha (p := Polynomial.X ^ m * p)
@@ -238,8 +268,7 @@ private theorem of_companionPencilInner_splitting {S : ShortComplex (FiniteRankA
       infer_instance
     have ha₀ := biproduct.isBilimit fun _ : Fin (0 + 1) ↦ A
     have := (isIso_companionPencilHom_iff ha₀ natDegree_one.le).2 h₁
-    have hi := (isIso_companionPencilHom_iff ha (by simpa using (natDegree_X_pow_le k).trans hk)).2
-      (isIso_asHom_polynomialEnd_X_pow_mul k h₁)
+    have hi := isIso_companionPencilHom_X_pow_mul ha₀ ha natDegree_one.le hk
     exact ⟨hi, by rw [of_companionPencilInner_X_pow_mul natDegree_one.le hk ha₀ ha,
       SplitK0.of_eq_zero_of_isZero (isZero_companionPencilInner_zero ha₀ 1), add_zero]⟩
   obtain ⟨_, h₁⟩ := h S.X₁ 1 le_rfl (biproduct.isBilimit _)
@@ -259,7 +288,7 @@ variable [CompactSpace X] [RegularSpace X]
 automorphisms, the inner bundles of `p₀` and `p₁` have the same class in `K⁰(X)`. -/
 theorem of_companionPencilInner_eq_of_finiteRankAtlasHomotopic {p₀ p₁ : (End E)[X]}
     (hp₀ : p₀.natDegree ≤ d) (hp₁ : p₁.natDegree ≤ d) (hb : b.IsBilimit)
-    [hb₀ : IsIso (companionPencilHom hb p₀)] [hb₁ : IsIso (companionPencilHom hb p₁)]
+    [IsIso (companionPencilHom hb p₀)] [IsIso (companionPencilHom hb p₁)]
     {σ₀ σ₁ : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ E.pullback .fst}
     (h₀ : σ₀.hom = (polynomialEnd E p₀).asHom) (h₁ : σ₁.hom = (polynomialEnd E p₁).asHom)
     (h : σ₀.FiniteRankAtlasHomotopic σ₁) :
@@ -269,13 +298,8 @@ theorem of_companionPencilInner_eq_of_finiteRankAtlasHomotopic {p₀ p₁ : (End
   let n := max N (m + d)
   have hn : m + d ≤ n := le_max_right _ _
   have hc := biproduct.isBilimit fun _ : Fin (n + 1) ↦ E
-  have hi {p : (End E)[X]} (hp : p.natDegree ≤ d) (hb' : IsIso (companionPencilHom hb p)) :
-      IsIso (companionPencilHom hc (Polynomial.X ^ m * p)) :=
-    (isIso_companionPencilHom_iff hc
-      ((natDegree_mul_le_of_le (natDegree_X_pow_le m) hp).trans hn)).2
-        (isIso_asHom_polynomialEnd_X_pow_mul m ((isIso_companionPencilHom_iff hb hp).1 hb'))
-  have := hi hp₀ hb₀
-  have := hi hp₁ hb₁
+  have := isIso_companionPencilHom_X_pow_mul hb hc hp₀ hn
+  have := isIso_companionPencilHom_X_pow_mul hb hc hp₁ hn
   obtain ⟨e⟩ := H n (le_max_left _ _) hc
   have he := SplitK0.of_congr e
   rw [of_companionPencilInner_X_pow_mul hp₀ hn hb hc,
@@ -327,39 +351,6 @@ end InnerBundle
 section Periodicity
 
 variable [CompactSpace X] [RegularSpace X]
-
-/-- **The class of the bundle clutched by a polynomial.** If `p` has degree at most `d` and `p(z)`
-is an automorphism `φ`, the class of the bundle clutched by `zᵏ p(z)` is
-`π₁*[E] (1 + k π₂* β) + π₁*[V] π₂* β`, where `V` is the inner bundle of `p`. -/
-theorem of_sphereClutchingFunctor_polynomialEnd {E : FiniteRankAtlas ℂ X} {d : ℕ}
-    {b : Bicone fun _ : Fin (d + 1) ↦ E} (hb : b.IsBilimit) {p : (End E)[X]}
-    (hp : p.natDegree ≤ d) [hb' : IsIso (companionPencilHom hb p)]
-    {φ : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ E.pullback .fst}
-    (hφ : φ.hom = (polynomialEnd E p).asHom) (k : ℤ) :
-    SplitK0.of ((sphereClutchingFunctor ℂ X).obj ⟨E, E, φ ≪≫ circlePowIso _ k⟩) =
-      pullback ℂ .fst (SplitK0.of E) * (1 + k • pullback ℂ .snd sphereBottClass) +
-        pullback ℂ .fst (SplitK0.of (companionPencilInner hb p)) *
-          pullback ℂ .snd sphereBottClass := by
-  -- The companion pencil clutches the sum of this bundle and `d` copies of that clutched by `zᵏ`.
-  obtain ⟨e⟩ := nonempty_prodClutchingFunctor_obj_companionPencil_iso
-    (sq := OnePoint.isPushout_prod_disc X)
-    (hm := isClosedEmbedding_circleToClosedBall zero_lt_one) hb hp hφ
-    (asIso_hom (companionPencilHom hb p)) k
-  have hψ := (asIso_hom (companionPencilHom hb p)).trans
-    (companionPencilHom_eq_linearPencilHom hb p)
-  have : IsIso (linearPencilHom _ _) := companionPencilHom_eq_linearPencilHom hb p ▸ hb'
-  have h₁ := of_sphereClutchingFunctor_linearPencil _ _ hψ k
-  have h₂ : (SplitK0.of b.pt : TopologicalKZero ℂ X) = (d + 1) • SplitK0.of E := by
-    rw [SplitK0.of_congr (biproduct.uniqueUpToIso _ hb), SplitK0.of_biproduct]
-    simp
-  have h₃ := (SplitK0.of_congr e).symm.trans h₁
-  rw [SplitK0.of_biprod, SplitK0.of_biproduct, of_sphereClutchingFunctor_circlePowIso, h₂,
-    map_nsmul] at h₃
-  refine (eq_sub_of_add_eq h₃).trans ?_
-  rw [companionPencilInner_eq_linearPencilInner]
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  push_cast
-  ring
 
 /-- Bundles over `X` whose products with the Bott class agree in `K⁰(X × S²)` have the same
 class. -/

@@ -101,16 +101,6 @@ theorem isIso_asHom_polynomialEnd_X_pow_mul (m : ℕ) {p : (End E)[X]}
   rw [h]
   infer_instance
 
-/-- If a bundle map intertwines the coefficients of `p` and `p'`, it intertwines those of `Xᵐ p` and
-`Xᵐ p'`. -/
-theorem asHom_coeff_X_pow_mul_comp {E' : FiniteRankAtlas ℂ X} {g : E ⟶ E'} {p : (End E)[X]}
-    {p' : (End E')[X]} (hp : ∀ k, (p.coeff k).asHom ≫ g = g ≫ (p'.coeff k).asHom) (m k : ℕ) :
-    ((Polynomial.X ^ m * p).coeff k).asHom ≫ g = g ≫ ((Polynomial.X ^ m * p').coeff k).asHom := by
-  rw [coeff_X_pow_mul', coeff_X_pow_mul']
-  split_ifs
-  · exact hp _
-  · simp
-
 /-- The value of a polynomial at `z` is the Laurent polynomial with the same coefficients. -/
 theorem asHom_polynomialEnd (p : (End E)[X]) :
     (polynomialEnd E p).asHom = laurentHom (p.sum fun k f ↦ .single (k : ℤ) f.asHom) := by
