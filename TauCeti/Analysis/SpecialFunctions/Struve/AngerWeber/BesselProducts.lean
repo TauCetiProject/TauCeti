@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Generating
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.ProductIntegral
 import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.IntegerOrder
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
 
 /-!
 # Anger, Weber and Struve functions as series of products of Bessel functions
@@ -60,16 +61,16 @@ namespace Complex
 
 /-! ### The Anger and Weber integrals folded about `π / 2` -/
 
-/-- The integral over `[0, π]` folded about `π / 2`. -/
-private theorem integral_zero_pi_eq_integral_add {f : ℝ → ℂ} (hf : Continuous f) :
-    ∫ θ in (0 : ℝ)..π, f θ = ∫ ψ in (0 : ℝ)..π / 2, (f (π / 2 + ψ) + f (π / 2 - ψ)) := by
-  have h₁ : Continuous fun ψ ↦ f (π / 2 + ψ) := by fun_prop
-  have h₂ : Continuous fun ψ ↦ f (π / 2 - ψ) := by fun_prop
-  rw [intervalIntegral.integral_add (h₁.intervalIntegrable _ _) (h₂.intervalIntegrable _ _),
-    ← intervalIntegral.integral_add_adjacent_intervals (b := π / 2)
-      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _), add_comm,
-    intervalIntegral.integral_comp_add_left f, intervalIntegral.integral_comp_sub_left f]
-  simp
+private theorem integral_angerWeber_phase (G : ℂ → ℂ) (ν z : ℂ)
+    (hf : IntervalIntegrable (fun θ : ℝ ↦ G (ν * θ - z * Real.sin θ)) volume 0 π) :
+    ∫ θ in (0 : ℝ)..π, G (ν * θ - z * Real.sin θ) =
+      ∫ ψ in (0 : ℝ)..π / 2, (G ((ν * π / 2 - z * Real.cos ψ) + ν * ψ) +
+        G ((ν * π / 2 - z * Real.cos ψ) - ν * ψ)) := by
+  rw [intervalIntegral.integral_eq_integral_add_sub_midpoint hf, zero_add, sub_zero]
+  refine intervalIntegral.integral_congr fun ψ _ ↦ ?_
+  rw [add_comm (π / 2) ψ, Real.sin_add_pi_div_two, Real.sin_pi_div_two_sub]
+  push_cast
+  ring_nf
 
 private theorem intervalIntegrable_mul_cos {G : ℂ → ℂ} (hG : Continuous G) (ν z : ℂ) :
     IntervalIntegrable (fun θ : ℝ ↦ G (z * Real.cos θ) * cos (ν * θ)) volume 0 (π / 2) :=
@@ -79,18 +80,14 @@ private theorem angerJ_eq_integral_add (ν z : ℂ) :
     angerJ ν z = sin (ν * π / 2) *
         (2 / π * ∫ θ in (0 : ℝ)..π / 2, sin (z * Real.cos θ) * cos (ν * θ)) +
       cos (ν * π / 2) * (2 / π * ∫ θ in (0 : ℝ)..π / 2, cos (z * Real.cos θ) * cos (ν * θ)) := by
-  have h (ψ : ℝ) : cos (ν * (π / 2 + ψ : ℝ) - z * Real.sin (π / 2 + ψ)) +
-      cos (ν * (π / 2 - ψ : ℝ) - z * Real.sin (π / 2 - ψ)) =
+  have h (ψ : ℝ) : cos ((ν * π / 2 - z * Real.cos ψ) + ν * ψ) +
+      cos ((ν * π / 2 - z * Real.cos ψ) - ν * ψ) =
       2 * sin (ν * π / 2) * (sin (z * Real.cos ψ) * cos (ν * ψ)) +
         2 * cos (ν * π / 2) * (cos (z * Real.cos ψ) * cos (ν * ψ)) := by
-    rw [add_comm (π / 2) ψ, Real.sin_add_pi_div_two, Real.sin_pi_div_two_sub,
-      show ν * (ψ + π / 2 : ℝ) - z * Real.cos ψ = (ν * π / 2 - z * Real.cos ψ) + ν * ψ by
-        push_cast; ring,
-      show ν * (π / 2 - ψ : ℝ) - z * Real.cos ψ = (ν * π / 2 - z * Real.cos ψ) - ν * ψ by
-        push_cast; ring]
     simp only [cos_add, cos_sub, sin_sub]
     ring
-  rw [angerJ_def, integral_zero_pi_eq_integral_add (by fun_prop)]
+  rw [angerJ_def, integral_angerWeber_phase cos ν z
+    ((by fun_prop : Continuous _).intervalIntegrable _ _)]
   simp only [h]
   rw [intervalIntegral.integral_add ((intervalIntegrable_mul_cos continuous_sin ν z).const_mul _)
       ((intervalIntegrable_mul_cos continuous_cos ν z).const_mul _),
@@ -101,18 +98,14 @@ private theorem weberE_eq_integral_sub (ν z : ℂ) :
     weberE ν z = sin (ν * π / 2) *
         (2 / π * ∫ θ in (0 : ℝ)..π / 2, cos (z * Real.cos θ) * cos (ν * θ)) -
       cos (ν * π / 2) * (2 / π * ∫ θ in (0 : ℝ)..π / 2, sin (z * Real.cos θ) * cos (ν * θ)) := by
-  have h (ψ : ℝ) : sin (ν * (π / 2 + ψ : ℝ) - z * Real.sin (π / 2 + ψ)) +
-      sin (ν * (π / 2 - ψ : ℝ) - z * Real.sin (π / 2 - ψ)) =
+  have h (ψ : ℝ) : sin ((ν * π / 2 - z * Real.cos ψ) + ν * ψ) +
+      sin ((ν * π / 2 - z * Real.cos ψ) - ν * ψ) =
       2 * sin (ν * π / 2) * (cos (z * Real.cos ψ) * cos (ν * ψ)) -
         2 * cos (ν * π / 2) * (sin (z * Real.cos ψ) * cos (ν * ψ)) := by
-    rw [add_comm (π / 2) ψ, Real.sin_add_pi_div_two, Real.sin_pi_div_two_sub,
-      show ν * (ψ + π / 2 : ℝ) - z * Real.cos ψ = (ν * π / 2 - z * Real.cos ψ) + ν * ψ by
-        push_cast; ring,
-      show ν * (π / 2 - ψ : ℝ) - z * Real.cos ψ = (ν * π / 2 - z * Real.cos ψ) - ν * ψ by
-        push_cast; ring]
     simp only [sin_add, sin_sub, cos_sub]
     ring
-  rw [weberE_def, integral_zero_pi_eq_integral_add (by fun_prop)]
+  rw [weberE_def, integral_angerWeber_phase sin ν z
+    ((by fun_prop : Continuous _).intervalIntegrable _ _)]
   simp only [h]
   rw [intervalIntegral.integral_sub ((intervalIntegrable_mul_cos continuous_cos ν z).const_mul _)
       ((intervalIntegrable_mul_cos continuous_sin ν z).const_mul _),

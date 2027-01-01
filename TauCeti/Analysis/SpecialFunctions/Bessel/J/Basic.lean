@@ -70,6 +70,7 @@ modified-Bessel development in
 ## Main results
 
 * `Complex.hasSum_besselJ`, `Complex.hasSum_besselJ_natCast`, `Complex.hasSum_besselJ_zero_left`
+* `Complex.norm_besselJ_natCast_le`: a factorial bound for natural orders.
 * `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.besselJEntire_zero_right`,
   `Complex.differentiable_besselJEntire`,
   `Complex.hasDerivAt_besselJEntire`, `Complex.besselJEntire_eq_mul_sub_mul`,
@@ -121,6 +122,22 @@ theorem hasSum_besselJ_natCast (n : ℕ) (z : ℂ) :
       (besselJ n z) := by
   simpa only [← Nat.cast_ofNat (R := ℂ) (n := 2), ← Nat.cast_mul, ← Nat.cast_add, cpow_natCast,
     Gamma_nat_eq_factorial] using hasSum_besselJ (n : ℂ) z
+
+/-- The bound `|J_n(z)| ≤ (|z|/2)ⁿ / n! exp(|z|²/4)` for `n ∈ ℕ` and complex `z`. -/
+theorem norm_besselJ_natCast_le (n : ℕ) (z : ℂ) :
+    ‖besselJ n z‖ ≤ (‖z‖ / 2) ^ n / n ! * Real.exp ((‖z‖ / 2) ^ 2) := by
+  have hexp' : HasSum (fun j : ℕ ↦ ((‖z‖ / 2) ^ 2) ^ j / j !) (Real.exp ((‖z‖ / 2) ^ 2)) := by
+    rw [Real.exp_eq_exp_ℝ]
+    exact NormedSpace.expSeries_div_hasSum_exp _
+  have hexp : HasSum (fun j : ℕ ↦ (‖z‖ / 2) ^ n / n ! * (((‖z‖ / 2) ^ 2) ^ j / j !))
+      ((‖z‖ / 2) ^ n / n ! * Real.exp ((‖z‖ / 2) ^ 2)) := hexp'.mul_left _
+  rw [← (hasSum_besselJ_natCast n z).tsum_eq]
+  refine tsum_of_norm_bounded hexp fun j ↦ ?_
+  have hn : (n ! : ℝ) ≤ (j + n)! := by exact_mod_cast Nat.factorial_le (Nat.le_add_left n j)
+  simp only [norm_div, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, norm_ofNat,
+    norm_natCast]
+  rw [div_mul_div_comm, ← pow_mul, ← pow_add, add_comm n, mul_comm (n ! : ℝ)]
+  gcongr
 
 /-- `J_0(z)` is the sum of its power series `∑ⱼ (-1)^j (z / 2)^(2 j) / (j!)^2` at every `z ∈ ℂ`. -/
 theorem hasSum_besselJ_zero_left (z : ℂ) :
