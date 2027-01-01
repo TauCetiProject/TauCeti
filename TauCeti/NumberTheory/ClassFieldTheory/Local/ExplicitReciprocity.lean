@@ -98,7 +98,8 @@ theorem lubinTateCharacter_mk_eq_mul_of_isArithFrobeniusLift (hπ : Irreducible 
     lubinTateCharacter hϖ (σ : Field.absoluteGaloisGroupAbelianization K) =
       v * lubinTateCharacter hπ (σ : Field.absoluteGaloisGroupAbelianization K) := by
   -- a common extension `τ` of `σ` and of the Frobenius of `Breve K`, on a field `Ω`
-  obtain ⟨Ω, _, ι, j, τ, hj, hτι, hτj⟩ := exists_ringEquiv_extends_galAction σ
+  obtain ⟨Ω, _, ι, j, hj, hτ⟩ := exists_forall_exists_ringEquiv_extends_galAction K
+  obtain ⟨τ, hτι, hτj⟩ := hτ σ
   rw [isArithFrobeniusLift_def.1 hσ, ← frobenius_eq_galAction] at hτj
   let _ : Algebra 𝒪[K] Ω := (ι.comp (algebraMap 𝒪[K] (AlgebraicClosure K))).toAlgebra
   let _ : Algebra 𝒪[Breve K] Ω := (j.comp (algebraMap 𝒪[Breve K] (Breve K))).toAlgebra
