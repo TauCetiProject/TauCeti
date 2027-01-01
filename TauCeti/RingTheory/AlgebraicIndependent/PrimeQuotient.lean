@@ -90,6 +90,7 @@ theorem exists_sub_algebraMap_mem_of_trdeg_le_one [IsAlgClosed k] (hB : Algebra.
     (isIntegrallyClosedIn_of_isAlgClosed (k := k)) (Ideal.Quotient.mk P x)
     (isAlgebraic_quotient_of_trdeg_le_one hB P hP (Ideal.Quotient.mk P x))
   refine ⟨c, Ideal.Quotient.eq.1 ?_⟩
+  rw [Ideal.Quotient.mk_algebraMap]
   exact hc.symm
 
 /-- A unique factorisation domain of transcendence degree at most one over a field
@@ -98,9 +99,7 @@ theorem isPrincipalIdealRing_of_trdeg_le_one [UniqueFactorizationMonoid B]
     (hB : Algebra.trdeg k B ≤ 1) : IsPrincipalIdealRing B :=
   .of_prime_ne_bot fun P hP hP0 ↦ by
     obtain ⟨p, hpP, hp⟩ := hP.exists_mem_prime_of_ne_bot hP0
-    have : Ring.KrullDimLE 1 B := Ring.krullDimLE_iff.mpr
-      ((TauCeti.ringKrullDim_le_toENat_trdeg k B).trans
-        (WithBot.coe_le_coe.2 (Cardinal.toENat_le_one.2 hB)))
+    have : Ring.KrullDimLE 1 B := krullDimLE_one_of_trdeg_le_one hB
     have hmax := hp.isMaximal_span_singleton
     rw [← hmax.eq_of_le hP.ne_top ((Ideal.span_singleton_le_iff_mem P).2 hpP)]
     exact ⟨⟨p, rfl⟩⟩

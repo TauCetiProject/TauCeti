@@ -313,6 +313,14 @@ theorem ringKrullDim_le_toENat_trdeg (A : Type*) [CommRing A] [Algebra k A] :
   simp only [Cardinal.mk_fin, Cardinal.lift_natCast, Cardinal.lift_uzero] at this
   exact WithBot.coe_le_coe.mpr (Cardinal.natCast_le_toENat.mpr this)
 
+/-- Any algebra over a field of transcendence degree at most one, finitely generated or not, has
+Krull dimension at most one. -/
+theorem krullDimLE_one_of_trdeg_le_one {B : Type*} [CommRing B] [Algebra k B]
+    (hB : Algebra.trdeg k B ≤ 1) : Ring.KrullDimLE 1 B :=
+  Ring.krullDimLE_iff.mpr
+    ((ringKrullDim_le_toENat_trdeg k B).trans
+      (WithBot.coe_le_coe.2 (Cardinal.toENat_le_one.2 hB)))
+
 /-- A finitely generated algebra over a field which contains a family of elements algebraically
 independent over the field has Krull dimension at least the number of members of the family. -/
 theorem _root_.AlgebraicIndependent.natCard_le_ringKrullDim {ι A : Type*} [CommRing A]

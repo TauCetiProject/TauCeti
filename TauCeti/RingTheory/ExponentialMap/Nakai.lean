@@ -282,20 +282,27 @@ private theorem mem_residueImage_of_isAlgebraic (hB : Algebra.trdeg k ψ.invaria
     obtain ⟨c, hc⟩ :=
       exists_sub_algebraMap_mem_of_trdeg_le_one hB (Ideal.span {p}) hPB b
     obtain ⟨t, ht⟩ := Ideal.mem_span_singleton.1 hc
-    refine ⟨c, Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 ⟨(t : A), ?_⟩)⟩
-    exact congrArg (fun z : ψ.invariants ↦ (z : A)) ht
+    refine ⟨c, ?_⟩
+    rw [← Ideal.Quotient.mk_algebraMap]
+    refine Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 ⟨(t : A), ?_⟩)
+    simpa [Subalgebra.coe_algebraMap] using congrArg Subtype.val ht
   have hsurj : Function.Surjective (algebraMap k K) := by
     rintro ⟨y, b, rfl⟩
     obtain ⟨c, hc⟩ := hconst b
-    exact ⟨c, Subtype.ext hc.symm⟩
+    exact ⟨c, Subtype.ext (by simpa [Subalgebra.coe_algebraMap] using hc.symm)⟩
   have hinjK : Function.Injective (algebraMap k K) := by
     intro a b hab
-    exact RingHom.injective (algebraMap k (A ⧸ I)) (congrArg Subtype.val hab)
+    apply RingHom.injective (algebraMap k (A ⧸ I))
+    simpa only [Subalgebra.coe_algebraMap] using congrArg Subtype.val hab
   let E : k ≃+* K := RingEquiv.ofBijective (algebraMap k K) ⟨hinjK, hsurj⟩
   intro x hx
   have hxk : IsAlgebraic k x := by
     refine hx.ringHom_of_comp_eq E.symm (RingEquiv.refl _) E.symm.injective ?_
     ext y
+    -- Unfolding: E is induced by algebraMap k K, and the coercion of K into A / I
+    -- sends algebraMap k K to algebraMap k (A / I) and is algebraMap K (A / I).
+    -- With these definitional identifications, both sides are the coercions of
+    -- E (E.symm y) and y, which agree because E.apply_symm_apply.
     exact congrArg Subtype.val (E.apply_symm_apply y)
   obtain ⟨c, hc⟩ := isIntegrallyClosedIn_iff_forall_isAlgebraic.1
     (isIntegrallyClosedIn_of_isAlgClosed (k := k)) x hxk
