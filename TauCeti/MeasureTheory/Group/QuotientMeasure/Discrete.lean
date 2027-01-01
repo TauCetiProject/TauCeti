@@ -60,8 +60,8 @@ Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure
   on `Γ \ G` is reproduced by left multiplication by a random element of `G` whose law is
   compatible with `Γ`.
 * `Subgroup.exists_unique_quotientMeasure_count`: if the modular character of `G` is trivial on `Γ`,
-  the quotient measure of a right Haar measure is the unique right invariant measure on `Γ \ G`
-  for which the unfolding formula holds.
+  the quotient measure of a right Haar measure is the unique right invariant measure on `Γ \ G`,
+  finite on compact sets, for which the unfolding formula holds.
 * `Subgroup.quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel`:
   inversion carries the quotient measure on `Γ \ G` to that on `G ⧸ Γ`.
 * `Subgroup.integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel`: inversion carries
@@ -223,7 +223,6 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
 
 end Invariant
 
-variable {Γ} in
 /-- If the modular character of `G` is trivial on the discrete subgroup `Γ`, then for a right Haar
 measure `μ` on `G` the quotient measure on `Γ \ G` is right invariant. -/
 theorem smulInvariantMeasure_quotientMeasure_count (hΓ : Γ ≤ (modularCharacter (G := G)).ker)
@@ -233,7 +232,6 @@ theorem smulInvariantMeasure_quotientMeasure_count (hΓ : Γ ≤ (modularCharact
   have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
   Γ.smulInvariantMeasure_quotientMeasure (modularCharacter_coe_eq_of_le_ker hΓ)
 
-variable {Γ} in
 /-- **The invariant measure on `Γ \ G`.** Let `Γ` be a discrete subgroup of `G` on which the modular
 character of `G` is trivial, and `μ` a right Haar measure on `G`. There is exactly one right
 invariant measure `ρ` on `Γ \ G`, finite on compact sets, with `∫_G f dμ = ∫_{Γ \ G} ∑_γ f(γ g) dρ`

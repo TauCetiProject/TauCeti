@@ -66,7 +66,7 @@ cover gives the right translation identity for every Haar measure on this group.
   homomorphism `f : G →* H`.
 * `ContinuousMulEquiv.modularCharacter_apply` gives invariance under isomorphisms.
 * `MeasureTheory.Measure.map_left_mul_eq_modularCharacter_inv_smul` describes left translation
-  of a right invariant measure.
+  of a right invariant measure finite on compact sets, on a σ-compact group.
 * `MeasureTheory.Measure.lintegral_modularCharacter_inv_mul_inv`: the inversion formula
   `∫ Δ(h⁻¹) f(h⁻¹) dμ(h) = ∫ f dμ` for a right invariant measure `μ`.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
@@ -75,8 +75,9 @@ cover gives the right translation identity for every Haar measure on this group.
   commutes with a neighbourhood of the identity.
 * `Subgroup.modularCharacter_coe_eq_of_le_ker`: if the modular character of `G` is trivial on a
   discrete subgroup, it restricts to that of the subgroup.
-* `Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter`: a right invariant measure is invariant
-  under left multiplication by a subgroup on which the modular character is trivial.
+* `Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter`: a right invariant measure finite on
+  compact sets, on a σ-compact group, is invariant under left multiplication by a subgroup on which
+  the modular character is trivial.
 * `TauCeti.modularCharacter_eq_one_of_discreteTopology`: discrete groups are unimodular.
 * `Subgroup.modularCharacter_mk_eq_of_le`: if the modular characters of `H ≤ K` are the
   restrictions of that of `G`, then that of `H` is the restriction of that of `K`.
@@ -809,16 +810,24 @@ theorem _root_.Subgroup.modularCharacter_coe_subgroupOf {H K : Subgroup G} [Loca
       rw [Subgroup.subgroupOfContinuousMulEquivOfLe_apply, Subgroup.subgroupOfEquivOfLe_apply_coe]
   rw [← he, hmod, e.modularCharacter_apply]
 
-/-- A right invariant measure finite on compact sets scales under left
+omit [SecondCountableTopology G] [T2Space G] in
+/-- A right invariant measure finite on compact sets, on a σ-compact group, scales under left
 translation by the modular character of the inverse. -/
-theorem Measure.map_left_mul_eq_modularCharacter_inv_smul [μ.IsMulRightInvariant]
-    [IsFiniteMeasureOnCompacts μ] (a : G) :
+theorem Measure.map_left_mul_eq_modularCharacter_inv_smul [SigmaCompactSpace G]
+    [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ] (a : G) :
     μ.map (a * ·) = Measure.modularCharacter a⁻¹ • μ := by
   by_cases hμ : μ = 0
   · simp [hμ]
-  have : NeZero μ.inv := ⟨(Measure.map_ne_zero_iff measurable_inv.aemeasurable).2 hμ⟩
+  -- Some compact set has positive measure for the left invariant measure `μ.inv`.
+  obtain ⟨n, hn⟩ : ∃ n, μ.inv (compactCovering G n) ≠ 0 := by
+    by_contra! h
+    have h0 := measure_iUnion_null h
+    rw [iUnion_compactCovering, Measure.measure_univ_eq_zero] at h0
+    exact (Measure.map_ne_zero_iff measurable_inv.aemeasurable).2 hμ h0
+  have := isOpenPosMeasure_of_mulLeftInvariant_of_compact _
+    (isCompact_compactCovering G n) hn
   have : μ.inv.IsHaarMeasure := {}
-  have he := Measure.map_right_mul_eq_modularCharacter_smul_of_regular μ.inv a⁻¹
+  have he := Measure.map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace μ.inv a⁻¹
   calc
     μ.map (a * ·) = (μ.inv.map (· * a⁻¹)).inv := by
       rw [← Measure.map_inv_comp, Measure.inv_def (μ := μ.inv.map _),
@@ -835,9 +844,11 @@ theorem _root_.Subgroup.modularCharacter_coe_eq_of_le_ker {Γ : Subgroup G} [Dis
     Measure.modularCharacter (γ : G) = Measure.modularCharacter γ := by
   rw [MonoidHom.mem_ker.1 (hΓ γ.property), TauCeti.modularCharacter_eq_one_of_discreteTopology]
 
-/-- A right invariant measure finite on compact sets is invariant under left multiplication by every
-subgroup on which the modular character is trivial. -/
-theorem _root_.Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter {H : Subgroup G}
+omit [SecondCountableTopology G] [T2Space G] in
+/-- A right invariant measure finite on compact sets, on a σ-compact group, is invariant under left
+multiplication by every subgroup on which the modular character is trivial. -/
+theorem _root_.Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter [SigmaCompactSpace G]
+    {H : Subgroup G}
     (hH : H ≤ (Measure.modularCharacter (G := G)).ker) (μ : Measure G) [μ.IsMulRightInvariant]
     [IsFiniteMeasureOnCompacts μ] : SMulInvariantMeasure H G μ := by
   refine ((smulInvariantMeasure_tfae H μ).out 1 6).2 fun h ↦ ?_

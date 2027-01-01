@@ -14,7 +14,6 @@ public import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Unimodular
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
-import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Group.ModularCharacter.Normal
 import TauCeti.MeasureTheory.Group.ModularCharacter.Prod
 import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Basic
@@ -70,7 +69,7 @@ Haar measure on any of them is right invariant.
 * `TauCeti.AdelicPoints.modularCharacter_diagonal`,
   `TauCeti.AdelicPoints.modularCharacter_normOne_eq_one`: it is trivial on `G(K)`, and
   `G(𝔸_K)^1` is unimodular.
-* `TauCeti.AdelicPoints.isMulRightInvariant_normOne`: Haar measures on `G(𝔸_K)^1` are right
+* `MeasureTheory.Measure.isMulRightInvariant_normOne`: Haar measures on `G(𝔸_K)^1` are right
   invariant.
 * `TauCeti.AdelicPoints.modularCharacter_infinitePoints_eq_one`,
   `TauCeti.AdelicPoints.modularCharacter_finiteAdelicPoints_eq_one`,
@@ -203,8 +202,8 @@ theorem modularCharacter_normOne_eq_one (x : normOne K H) : modularCharacter x =
 
 /-- Every Haar measure on `G(𝔸_K)^1` is right invariant, for every affine group `G` of finite type
 over a number field `K`. -/
-instance isMulRightInvariant_normOne [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)]
-    (μ : Measure (normOne K H)) [μ.IsHaarMeasure] : μ.IsMulRightInvariant :=
+instance _root_.MeasureTheory.Measure.isMulRightInvariant_normOne
+    [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H)) [μ.IsHaarMeasure] : μ.IsMulRightInvariant :=
   Measure.isMulRightInvariant_of_modularCharacter_eq_one μ modularCharacter_normOne_eq_one
 
 /-! ### Reductive groups -/

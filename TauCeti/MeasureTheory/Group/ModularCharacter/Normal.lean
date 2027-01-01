@@ -82,13 +82,8 @@ variable (N) in
 theorem _root_.Subgroup.modularCharacter_coe_of_normal [LocallyCompactSpace N] (n : N) :
     Measure.modularCharacter (n : G) = Measure.modularCharacter n := by
   borelize G
-  have h := Measure.map_right_mul_eq_modularCharacter_smul_of_normal (Measure.haar : Measure G) n
-  rw [Measure.map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace] at h
-  -- Evaluate at a compact neighbourhood of the identity, and cancel its measure.
-  obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds (1 : G)
-  have hK' := congrArg (fun μ : Measure G ↦ μ K) h
-  simp only [Measure.coe_nnreal_smul_apply] at hK'
-  exact ENNReal.coe_inj.1 <| (ENNReal.mul_left_inj (Measure.measure_pos_of_mem_nhds _ hK).ne'
-    hKc.measure_ne_top).1 hK'
+  rw [TauCeti.modularCharacter_apply,
+    Measure.modularCharacterFun_eq_haarScalarFactor (Measure.haar : Measure G)]
+  simp [Measure.map_right_mul_eq_modularCharacter_smul_of_normal]
 
 end MeasureTheory

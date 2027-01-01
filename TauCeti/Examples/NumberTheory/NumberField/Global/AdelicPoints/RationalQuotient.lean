@@ -6,15 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Center
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RationalQuotient.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RationalQuotient.Center
 import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
-import TauCeti.MeasureTheory.Group.ModularCharacter
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Modulus.ModularCharacter
 
 /-!
 # Fundamental domains for the rational points: examples
@@ -48,9 +45,9 @@ example [MeasurableSpace (AdelicPoints (𝓞 K) K K)] (μ : Measure (AdelicPoint
 open SymmetricAlgebra in
 /-- **A fundamental domain for the additive group.** The points of `𝔾ₐ(𝔸_K)` with coordinate in the
 fundamental domain `F × ∏_v 𝒪_v` of `K` in `𝔸_K` are a fundamental domain for `𝔾ₐ(K)`. -/
-theorem isFundamentalDomain_additiveGroup
+theorem _root_.MeasureTheory.Measure.isFundamentalDomain_additiveGroup
     [MeasurableSpace (AdelicPoints (𝓞 K) K (SymmetricAlgebra K K))]
-    [BorelSpace (AdelicPoints (𝓞 K) K (SymmetricAlgebra K K))]
+    [OpensMeasurableSpace (AdelicPoints (𝓞 K) K (SymmetricAlgebra K K))]
     (μ : Measure (AdelicPoints (𝓞 K) K (SymmetricAlgebra K K))) :
     IsFundamentalDomain (diagonal (𝓞 K) K (SymmetricAlgebra K K)).range
       {x | x.ofConv (ι K K 1) ∈ adeleFundamentalDomain K} μ := by
@@ -103,12 +100,12 @@ a nonzero right invariant measure that is finite on compact sets. -/
 example (H : _root_.CommHopfAlgCat.{u} K) [Algebra.FiniteType K H]
     [MeasurableSpace (AdelicPoints (𝓞 K) K H)] [BorelSpace (AdelicPoints (𝓞 K) K H)] :
     ∃ ρ : Measure (orbitRel.Quotient
-        ↥(centerPoints (𝓞 K) K H ⊔ (diagonal (𝓞 K) K H).range) (AdelicPoints (𝓞 K) K H)),
+        (quotientPointsSupRange (centerDefiningIdeal H)) (AdelicPoints (𝓞 K) K H)),
       ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧
         SMulInvariantMeasure (AdelicPoints (𝓞 K) K H)ᵐᵒᵖ _ ρ :=
   have hZ := isCentral_centerDefiningIdeal H
-  have := isClosed_quotientPointsMulRange hZ.isNormal
-  have := locallyCompactSpace_quotientPointsMulRange hZ.isNormal
-  Subgroup.exists_smulInvariantMeasure _ (modularCharacter_coe_quotientPointsMulRange hZ)
+  have := isClosed_quotientPointsSupRange hZ.isNormal
+  have := locallyCompactSpace_quotientPointsSupRange hZ.isNormal
+  Subgroup.exists_smulInvariantMeasure _ (modularCharacter_coe_quotientPointsSupRange hZ)
 
 end TauCeti.AdelicPoints
