@@ -16,6 +16,7 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Profinite groups of invertible pro-order
@@ -71,6 +72,8 @@ non-discrete totally disconnected topological group admitting a compact open pro
   into a profinite group.
 * `TauCeti.HasUnitProOrder.comap`, `TauCeti.HasUnitProOrder.comap_subtype`: the preimage of a
   compact open subgroup under an embedding of topological groups, and its trace on a subgroup.
+* `TauCeti.HasCofinalUnitProOrder.comap`: inheritance of `HasCofinalUnitProOrder` along a closed
+  embedding.
 * `TauCeti.IsProP.hasUnitProOrder`, `TauCeti.IsProP.hasUnitProOrder_iff`: invertible pro-order for
   compact pro-`p` groups when `IsUnit (p : A)`, and the exact criterion for nontrivial profinite
   pro-`p` groups.
@@ -747,6 +750,25 @@ theorem HasCofinalUnitProOrder.of_equiv {H : Type w} [Group H] [TopologicalSpace
 theorem hasCofinalUnitProOrder_congr {H : Type w} [Group H] [TopologicalSpace H] (e : G ≃ₜ* H) :
     HasCofinalUnitProOrder A G ↔ HasCofinalUnitProOrder A H :=
   ⟨fun h ↦ h.of_equiv e, fun h ↦ h.of_equiv e.symm⟩
+
+/-- `HasCofinalUnitProOrder` passes to a group with a closed embedding into a group with separately
+continuous multiplication, in particular to every closed subgroup. -/
+theorem HasCofinalUnitProOrder.comap {H : Type w} [Group H] [TopologicalSpace H]
+    [SeparatelyContinuousMul G] (hG : HasCofinalUnitProOrder A G)
+    {f : H →* G} (hf : Topology.IsClosedEmbedding f) : HasCofinalUnitProOrder A H := by
+  have := hG.isTopologicalGroup
+  have := hG.nonarchimedeanGroup
+  intro s hs
+  rw [hf.isInducing.nhds_eq_comap, map_one, Filter.mem_comap] at hs
+  obtain ⟨t, ht, hts⟩ := hs
+  obtain ⟨K, hKc, hKu, hKt⟩ := hG t ht
+  refine ⟨K.comap f hf.continuous, hf.isCompact_preimage hKc, ?_, (Set.preimage_mono hKt).trans hts⟩
+  -- The preimage of `K` is isomorphic to a subgroup of `K`.
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+  have hf' : Topology.IsEmbedding (f.subgroupComap K.toSubgroup) :=
+    (hf.isEmbedding.comp .subtypeVal).codRestrict _ fun x ↦ x.property
+  exact (hKu.subgroup_of_forall_mem_nhds_one NonarchimedeanGroup.is_nonarchimedean _).of_equiv
+    (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨_, hf'.continuous⟩ hf').symm
 
 /-- A product of two topological groups with `HasCofinalUnitProOrder` in `A` again has
 `HasCofinalUnitProOrder` in `A`. -/

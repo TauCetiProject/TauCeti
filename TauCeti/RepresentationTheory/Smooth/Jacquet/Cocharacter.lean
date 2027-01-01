@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Admissible
-public import TauCeti.RepresentationTheory.Smooth.Jacquet.Basic
 public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.LocalField
@@ -44,9 +43,9 @@ open subgroups are invertible.
 Suppose moreover that `U(λ)` is smooth, which holds if `G` is smooth, and that the order `q` of the
 residue field is a unit in `A`. Then for every positive element `b` of `Z(λ)(E)` with
 `b⁻¹ (K ∩ Z(λ)(E)) b ⊆ K`, the map `pr` carries the operator `[K b K]` to `δ(b)⁻¹ b`, for the
-modulus character `δ` of `P(λ)(E)`. Here `V` need not be smooth and `A` need not be artinian.
-Smoothness of `U(λ)` is used to define `δ` by the adjoint action on the Lie algebra of `U(λ)`. It is
-not automatic in positive characteristic.
+modulus character `δ` of `P(λ)(E)`. Here `V` need not be smooth, `A` need not be artinian and `G`
+need not be of finite type. Smoothness of `U(λ)` is used to define `δ` by the adjoint action on the
+Lie algebra of `U(λ)`. It is not automatic in positive characteristic.
 
 ## Main results
 
@@ -81,13 +80,6 @@ variable {A V W : Type*} {E H : Type u} [CommRing A] [Field E] [ValuativeRel E]
   {ρ : Representation A (WithConv (H →ₐ[E] E)) V} {l : H →ₐc[E] LaurentPolynomial E}
   {J : Representation A (levi E l) W}
 
-omit [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
-  [Algebra.FiniteType E H] in
-/-- The values of `λ` are central in `Z(λ)(E)`. -/
-private theorem commute_pointsHom (t : Eˣ) (m : levi E l) :
-    Commute ⟨pointsHom E l t, pointsHom_mem_levi t⟩ m :=
-  Subtype.ext (l.commute_pointsHom_of_mem_levi m.property t).symm
-
 /-- **Equivariant quotients of the Jacquet module along a cocharacter are admissible.** Let `V` be
 an admissible representation of `G(E)` over an artinian ring `A` in which the pro-orders of small
 compact open subgroups are invertible, which holds if the order of the residue field is a unit in
@@ -106,7 +98,8 @@ theorem IsAdmissible.of_surjective_of_coinvariantsKer_unipotent_le [IsArtinianRi
   obtain ⟨K, hKs, hKc, hKo, hf, ha⟩ :=
     l.exists_hasIwahoriFactorization_forall_isStrictlyPositive hs
   exact ⟨K, _, hKs, hKc, hKo, hf, ha ϖ t ((IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit) rfl,
-    fun m hm ↦ by rwa [(commute_pointsHom t m).inv_mul_cancel]⟩
+    fun m ↦ (Subgroup.mem_normalizer_iff''.1
+      (Subgroup.center_le_normalizer _ (l.pointsHom_mem_center_levi t)) m).1⟩
 
 /-- **The Jacquet module `V_{U(λ)}` of an admissible representation `V` of `G(E)` is an admissible
 representation of `Z(λ)(E)`**, for every cocharacter `λ` of an affine group `G` of finite type over
@@ -114,15 +107,9 @@ a nonarchimedean local field `E`, and every artinian ring of coefficients in whi
 small compact open subgroups are invertible. -/
 theorem IsAdmissible.toCoinvariants_unipotent [IsArtinianRing A] [IsAdmissible ρ]
     (hA : HasCofinalUnitProOrder A (WithConv (H →ₐ[E] E))) (l : H →ₐc[E] LaurentPolynomial E) :
-    haveI : ((unipotent E l).subgroupOf (parabolic E l)).Normal :=
-      (Subgroup.normal_subgroupOf_iff_le_normalizer unipotent_le_parabolic).2
-        parabolic_le_normalizer_unipotent
     IsAdmissible ((toCoinvariants (ρ.comp (parabolic E l).subtype)
       ((unipotent E l).subgroupOf (parabolic E l))).comp
         (Subgroup.inclusion levi_le_parabolic)) := by
-  have : ((unipotent E l).subgroupOf (parabolic E l)).Normal :=
-    (Subgroup.normal_subgroupOf_iff_le_normalizer unipotent_le_parabolic).2
-      parabolic_le_normalizer_unipotent
   refine IsAdmissible.of_surjective_of_coinvariantsKer_unipotent_le hA
     (ρ.jacquetMk _ (Subgroup.inclusion levi_le_parabolic)) (ρ.jacquetMk_surjective _ _) ?_
   rw [ker_jacquetMk, Subgroup.subgroupOf_map_subtype, inf_of_le_left unipotent_le_parabolic]
@@ -155,10 +142,9 @@ theorem IsAdmissible.exists_isCompl_ker_invariantsComap_unipotent [IsArtinianRin
     l.exists_hasIwahoriFactorization_forall_isStrictlyPositive (K₀.isOpen.mem_nhds K₀.one_mem)
   have hK : HasUnitProOrder A K := hK₀.mono_openSubgroup (H := ⟨K, hKo⟩) hK₀c hKK₀
   have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  have haK (t : Eˣ) (m : levi E l) (hm : m ∈ K.comap (levi E l).subtype) :
-      (⟨pointsHom E l t, pointsHom_mem_levi t⟩ : levi E l)⁻¹ * m *
-        ⟨pointsHom E l t, pointsHom_mem_levi t⟩ ∈ K.comap (levi E l).subtype := by
-    rwa [(commute_pointsHom t m).inv_mul_cancel]
+  have hn (t : Eˣ) := Subgroup.center_le_normalizer (K.comap (levi E l).subtype : Set (levi E l))
+    (l.pointsHom_mem_center_levi t)
+  have haK (t : Eˣ) (m : levi E l) := (Subgroup.mem_normalizer_iff''.1 (hn t) m).1
   have hT (t : Eˣ) : (ρ.invariantsDoubleCosetOperator K (pointsHom E l t)).IsStable :=
     IsAdmissible.isStable_invariants hKo _
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
@@ -177,20 +163,19 @@ theorem IsAdmissible.exists_isCompl_ker_invariantsComap_unipotent [IsArtinianRin
       ha₀.mem_positiveSubmonoid ha₀.exists_pow_mul_mul_inv_mem (haK t₀) hat.mem_positiveSubmonoid
       hat.exists_pow_mul_mul_inv_mem (haK t) (hT t₀) (hT t) hcomm).symm,
       pr.bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_commute hker hK hKo hf ha₀ (haK t₀)
-        (hT t₀) hat.mem_positiveSubmonoid ?_ hcomm⟩
-    exact Subgroup.center_le_normalizer _ <| Subgroup.mem_center_iff.2 fun m ↦
-      (commute_pointsHom t m).eq.symm
+        (hT t₀) hat.mem_positiveSubmonoid (hn t) hcomm⟩
 
+omit [Algebra.FiniteType E H] in
 /-- **The double coset operators on the Jacquet module along a cocharacter.** Suppose that `U(λ)` is
 smooth, which holds if `G` is smooth (`BialgHom.smooth_quotient_unipotentDefiningHopfIdeal`), and
-that the order `q` of the residue field of `E` is a unit in `A`. Let `pr : V → W` be a
-`Z(λ)(E)`-equivariant map that kills the vectors `u v - v` with `u ∈ U(λ)(E)`, and let `K` be a
-compact open subgroup of `G(E)` with an Iwahori factorization. Let `b` be a positive element of
-`Z(λ)(E)` whose inverse conjugates `K ∩ Z(λ)(E)` into itself, for instance `b = λ(t)` with
-`0 < |t| < 1` for the groups `K` of
-`BialgHom.exists_hasIwahoriFactorization_forall_isStrictlyPositive`. Then
-`δ(b) • pr ([K b K] v) = b (pr v)` for `v ∈ V^K`, where `δ` is the modulus character of
-`P(λ)(E)` with coefficients in `A`. -/
+that the order `q` of the residue field of `E` is a unit in `A`. The group `G` need not be of finite
+type. Let `pr : V → W` be a `Z(λ)(E)`-equivariant map that kills the vectors `u v - v` with
+`u ∈ U(λ)(E)`, and let `K` be a compact open subgroup of `G(E)` with an Iwahori factorization. Let
+`b` be a positive element of `Z(λ)(E)` whose inverse conjugates `K ∩ Z(λ)(E)` into itself, for
+instance `b = λ(t)` with `0 < |t| < 1` for the groups `K` of
+`BialgHom.exists_hasIwahoriFactorization_forall_isStrictlyPositive` if `G` is of finite type. Then
+`δ(b) • pr ([K b K] v) = b (pr v)` for `v ∈ V^K`, where `δ` is the modulus character of `P(λ)(E)`
+with coefficients in `A`. -/
 theorem IntertwiningMap.parabolicModulusChar_smul_map_invariantsDoubleCosetOperator
     [Algebra.Smooth E (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
     (pr : IntertwiningMap (ρ.comp (levi E l).subtype) J)

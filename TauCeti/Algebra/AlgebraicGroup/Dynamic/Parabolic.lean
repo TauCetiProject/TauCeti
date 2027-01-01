@@ -69,10 +69,11 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
 * `TauCeti.Cocharacter.unipotent_sup_levi`, `TauCeti.Cocharacter.unipotent_inf_levi`,
   `TauCeti.Cocharacter.conj_mem_unipotent` and
   `TauCeti.Cocharacter.eq_of_unipotent_mul_levi_eq`: the Levi decomposition.
-* `TauCeti.Cocharacter.parabolic_le_normalizer_unipotent`: `P(l)(A)` normalizes `U(l)(A)`.
+* `TauCeti.Cocharacter.parabolic_le_normalizer_unipotent` and
+  `TauCeti.Cocharacter.normal_unipotent_subgroupOf_parabolic`: `P(l)(A)` normalizes `U(l)(A)`.
 * `TauCeti.Cocharacter.parabolic_le_comap`, `TauCeti.Cocharacter.levi_le_comap` and
   `TauCeti.Cocharacter.unipotent_le_comap`: the three subgroups are subgroup functors.
-
+* `BialgHom.pointsHom_mem_center_levi`: the values of a cocharacter are central in `Z(l)(A)`.
 * `BialgHom.conj_genericPoint_mem_levi_iff`: a point of `P(l)` conjugates the generic point
   `l(T)` into `Z(l)` exactly when it lies in `Z(l)`.
 
@@ -656,6 +657,11 @@ theorem parabolic_le_normalizer_unipotent :
     parabolic A l ≤ Subgroup.normalizer (unipotent A l : Set (WithConv (H →ₐ[R] A))) :=
   Subgroup.le_normalizer_iff.mpr fun _ hp _ hu ↦ conj_mem_unipotent hp hu
 
+/-- The dynamic unipotent subgroup is a normal subgroup of the dynamic parabolic. -/
+instance normal_unipotent_subgroupOf_parabolic :
+    ((unipotent A l).subgroupOf (parabolic A l)).Normal :=
+  Subgroup.normal_subgroupOf_of_le_normalizer parabolic_le_normalizer_unipotent
+
 /-- Generic conjugation carries a dynamic unipotent point to a dynamic unipotent point
 with Laurent-polynomial values. -/
 theorem conjugate_mem_unipotent {g : WithConv (H →ₐ[R] A)} (hg : g ∈ unipotent A l) :
@@ -701,6 +707,12 @@ theorem commute_pointsHom_of_mem_levi (l : H →ₐc[R] LaurentPolynomial R)
   rw [conjugate_apply, mul_inv_eq_iff_eq_mul] at h
   simpa only [commute_iff_eq, AlgHom.mapValue_id, MonoidHom.id_apply] using
     mapValue_mul_pointsHom_of_constPoint_mul_genericPoint h.symm (AlgHom.id R A) t
+
+/-- The values of a cocharacter `λ` are central in the points of its dynamic Levi subgroup
+`Z(λ)`. -/
+theorem pointsHom_mem_center_levi (l : H →ₐc[R] LaurentPolynomial R) (t : Aˣ) :
+    (⟨pointsHom A l t, pointsHom_mem_levi t⟩ : levi A l) ∈ Subgroup.center (levi A l) :=
+  Subgroup.mem_center_iff.2 fun g ↦ Subtype.ext (l.commute_pointsHom_of_mem_levi g.property t)
 
 /-- **The normalizer of the dynamic Levi in the dynamic parabolic, on points.** A point `p` of
 `P(λ)` conjugates the generic point `λ(T)` into `Z(λ)` exactly when `p` lies in `Z(λ)`. -/

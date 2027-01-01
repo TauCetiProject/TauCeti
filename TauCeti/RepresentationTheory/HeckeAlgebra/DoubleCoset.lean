@@ -339,17 +339,7 @@ theorem Representation.isUnit_invariantsDoubleCosetOperator_of_isUnit_indicatorD
     (π : Representation A G V) {K : Subgroup G} {g : G}
     [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] (hg : IsUnit (indicatorDoubleCoset K A g)) :
     IsUnit (π.invariantsDoubleCosetOperator K g) := by
-  obtain ⟨f, hf, hf'⟩ := isUnit_iff_exists.1 hg
-  have hfix (v : invariants (π.comp K.subtype)) (k : G) (hk : k ∈ K) : π k v = v :=
-    v.property ⟨k, hk⟩
-  have hone (v : invariants (π.comp K.subtype)) :
-      π.heckeOp K (1 : K.HeckeFunctionAlgebra A) v = v := by
-    rw [coe_one, π.heckeOp_indicator_one (hfix v)]
-  refine (Module.End.isUnit_iff _).2 ⟨fun v w h ↦ Subtype.ext ?_, fun v ↦ ?_⟩
-  · have h := congrArg (π.heckeOp K f ∘ Subtype.val) h
-    simpa only [Function.comp_apply, coe_invariantsDoubleCosetOperator_apply,
-      ← heckeOp_indicatorDoubleCoset, ← heckeOp_mul _ _ _ (hfix _), hf', hone] using h
-  · refine ⟨⟨π.heckeOp K f v, fun k ↦
-      π.heckeOp_mem_fixed f.isHeckeFunction (hfix v) (SetLike.coe_mem k)⟩, Subtype.ext ?_⟩
-    rw [coe_invariantsDoubleCosetOperator_apply, ← heckeOp_indicatorDoubleCoset,
-      ← heckeOp_mul _ _ _ (hfix v), hf, hone]
+  convert (hg.map (π.heckeAction K)).map
+    (LinearEquiv.ofEq _ _ (weightSpace_one (π.comp K.subtype))).conjRingEquiv
+  ext v
+  simp [heckeOp_indicatorDoubleCoset]

@@ -120,17 +120,9 @@ invertible pro-order in `A` form a neighbourhood basis of `1`. -/
 theorem hasCofinalUnitProOrder {A : Type*} [Semiring A] {E H : Type*} [Field E] [ValuativeRel E]
     [TopologicalSpace E] [IsNonarchimedeanLocalField E] [CommRing H] [_root_.HopfAlgebra E H]
     [Algebra.FiniteType E H] (hq : IsUnit (Nat.card 𝓀[E] : A)) :
-    HasCofinalUnitProOrder A (WithConv (H →ₐ[E] E)) := by
-  -- Take preimages under a closed embedding of `G(E)` into `GL_n(E)`.
+    HasCofinalUnitProOrder A (WithConv (H →ₐ[E] E)) :=
   let e := Classical.arbitrary (GeneralLinear.ClosedImmersion E H)
-  have hψ := e.isClosedEmbedding_onPoints E
-  refine hasCofinalUnitProOrder_iff.2 fun s hs ↦ ?_
-  rw [hψ.isInducing.nhds_eq_comap, map_one] at hs
-  obtain ⟨t, ht, hts⟩ := hs
-  obtain ⟨K, hKc, hK, hKt⟩ :=
-    (GeneralLinear.hasCofinalUnitProOrder E (Fin e.dim) hq).exists_openSubgroup_subset ht
-  exact ⟨K.comap (e.onPoints E) hψ.continuous, hψ.isCompact_preimage hKc,
-    hK.comap hKc hψ.isEmbedding, (Set.preimage_mono hKt).trans hts⟩
+  (GeneralLinear.hasCofinalUnitProOrder E (Fin e.dim) hq).comap (e.isClosedEmbedding_onPoints E)
 
 end HopfAlgebra
 
