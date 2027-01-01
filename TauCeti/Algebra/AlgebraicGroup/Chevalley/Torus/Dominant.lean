@@ -117,10 +117,16 @@ theorem dotProduct_coordinateRoot_nonpos_of_mem_negRoots {l : Fin t.rank → ℤ
   exact t.negRoots_rationalRootSystem ht ▸ hγ
 
 /-- The dominant cocharacters form a finitely generated monoid. -/
-theorem fg_dominantCocharacters : D.dominantCocharacters.FG :=
-  (D.rootDatum.flip.fg_dominantWeights D.rootDatumBase.flip).comap
-    (D.weightLatticeBasis.equivFun.toLinearMap.dualMap ∘ₗ
-      (dotProductEquiv ℤ _).toLinearMap).toAddMonoidHom
+theorem fg_dominantCocharacters : D.dominantCocharacters.FG := by
+  have h : D.dominantCocharacters = (D.rootDatum.flip.dominantWeights D.rootDatumBase.flip).comap
+      (D.weightLatticeBasis.equivFun.toLinearMap.dualMap ∘ₗ
+        (dotProductEquiv ℤ _).toLinearMap).toAddMonoidHom := by
+    ext l
+    rw [mem_dominantCocharacters_iff_mem_dominantWeights, AddSubmonoid.mem_comap,
+      LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearMap.dualMap_apply']
+  rw [h]
+  exact (D.rootDatum.flip.fg_dominantWeights D.rootDatumBase.flip).comap _
 
 /-- **A dominant cocharacter is largest on the dominant character of a Weyl orbit**:
 `⟨l, w μ⟩ ≤ ⟨l, μ⟩` for dominant `l` and `μ`, where the Weyl-group element `w` is spelled by a word

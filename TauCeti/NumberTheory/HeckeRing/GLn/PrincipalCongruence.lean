@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.IwahoriFactorization
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid.Exponent
 import TauCeti.NumberTheory.HeckeRing.CartanDecomposition
-import TauCeti.RingTheory.Finiteness.Bilinear
 
 /-!
 # The Hecke ring of a principal congruence subgroup of `GL_n`
@@ -29,7 +28,7 @@ Let `R` be a discrete valuation ring with finite residue field, for instance the
 a nonarchimedean local field, and let `S` be the monoid of the matrices `diag(ϖ ^ a i)` with `a`
 decreasing for an ordering of `ι`, where `ϖ` is a uniformizer. Then `H = H₀ · C · H₀` with
 `H₀ = H(GL_ι(R))` and `C = H(S)`, by the Cartan decomposition `GL_ι(K) = GL_ι(R) S GL_ι(R)`
-(`TauCeti.range_map_mul_positiveCocharacterSubmonoid_mul_range_map`).
+(`TauCeti.range_map_mul_positiveCocharacterSubmonoid_mul_range_map_eq_univ`).
 
 If `J` is proper, then the elements of `S` are contracting for `K_J` and the unipotent upper
 triangular matrices, because `K_J` has an Iwahori factorization
@@ -84,9 +83,9 @@ theorem doubleCosetSpan_mul_positiveCocharacterSubmonoid_mul_eq_top [IsDomain R]
     doubleCosetSpan K_J A (integralGL R K ι : Set (GL ι K)) *
         doubleCosetSpan K_J A (positiveCocharacterSubmonoid b ϖ : Set (GL ι K)) *
       doubleCosetSpan K_J A (integralGL R K ι : Set (GL ι K)) = ⊤ :=
-  doubleCosetSpan_mul_mul_eq_top_of_le_normalizer
+  doubleCosetSpan_mul_mul_eq_top_of_mul_mul_eq_univ
     ((normal_subgroupOf_iff_le_normalizer (map_le_range _ _)).1 inferInstance)
-    (range_map_mul_positiveCocharacterSubmonoid_mul_range_map hb hπ hϖ)
+    (range_map_mul_positiveCocharacterSubmonoid_mul_range_map_eq_univ hb hπ hϖ)
 
 /-- **The subalgebra `C` is commutative and finitely generated.** Let `J` lie in the Jacobson
 radical of `R`, and let `ϖ` be the image of an element of `R`. Then the double cosets of the
@@ -126,14 +125,10 @@ theorem exists_finite_span_mul_adjoin_mul_span_eq_top [IsDomain R] [IsDiscreteVa
   have hϖ := (Units.val_mk0 hπ₀).symm
   have hJ₀ : J ≤ Ring.jacobson R :=
     (IsLocalRing.le_maximalIdeal hJ').trans_eq (IsLocalRing.ringJacobson_eq_maximalIdeal R).symm
-  obtain ⟨c, hc, hcomm, hcS⟩ :=
-    exists_finite_doubleCosetSpan_positiveCocharacterSubmonoid_eq_adjoin A
-      (b := Fintype.equivFin ι) hJ₀ hϖ
   have hK₀ := fg_doubleCosetSpan_subgroup K_J A (integralGL R K ι)
-  obtain ⟨u, v, hu, hv, huv⟩ := hK₀.exists_finite_span_mul_mul_span_eq hK₀
-    (doubleCosetSpan K_J A (positiveCocharacterSubmonoid (Fintype.equivFin ι) (Units.mk0 _ hπ₀)))
-  rw [doubleCosetSpan_mul_positiveCocharacterSubmonoid_mul_eq_top J A
-    (Fintype.equivFin ι).injective hπ hϖ, hcS] at huv
-  exact ⟨u, c, v, hu, hc, hv, fun x hx y hy _ ↦ hcomm x hx y hy, huv⟩
+  exact Subgroup.exists_finite_span_mul_adjoin_mul_span_eq_top hK₀ hK₀
+    (doubleCosetSpan_mul_positiveCocharacterSubmonoid_mul_eq_top J A (Fintype.equivFin ι).injective
+      hπ hϖ)
+    (exists_finite_doubleCosetSpan_positiveCocharacterSubmonoid_eq_adjoin A hJ₀ hϖ)
 
 end HeckeRing.GLn

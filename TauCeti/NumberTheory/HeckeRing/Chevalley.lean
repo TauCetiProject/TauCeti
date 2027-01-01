@@ -15,7 +15,6 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Congruence
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.NumberTheory.HeckeRing.CartanDecomposition
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
-import TauCeti.RingTheory.Finiteness.Bilinear
 
 /-!
 # The Hecke ring of a congruence subgroup of a Chevalley group
@@ -101,7 +100,7 @@ theorem doubleCosetSpan_mul_torusPoints_mul_eq_top [IsDomain O] [IsDiscreteValua
         Subgroup.doubleCosetSpan Γ A
           ((fun l : Fin t.rank → ℤ ↦ D.torusPoints K fun i ↦ π ^ l i) '' D.dominantCocharacters) *
       Subgroup.doubleCosetSpan Γ A ((φ).range : Set (D.points K)) = ⊤ := by
-  refine Subgroup.doubleCosetSpan_mul_mul_eq_top_of_le_normalizer
+  refine Subgroup.doubleCosetSpan_mul_mul_eq_top_of_mul_mul_eq_univ
     ((Subgroup.normal_subgroupOf_iff_le_normalizer (Subgroup.map_le_range _ _)).mp inferInstance)
     (Set.eq_univ_of_forall fun g ↦ ?_)
   obtain ⟨l, hl, k, k', rfl⟩ := D.exists_eq_map_mul_torusPoints_zpow_mul_map hp hπ g
@@ -162,13 +161,9 @@ theorem exists_finite_span_mul_adjoin_mul_span_eq_top [IsDomain O] [IsDiscreteVa
       infer_instance
     rw [MonoidHom.range_eq_map]
     exact Subgroup.isFiniteRelIndex_of_finiteIndex.map _
-  obtain ⟨c, hc, hcomm, hcS⟩ :=
-    D.exists_finite_doubleCosetSpan_torusPoints_eq_adjoin A hI₀ (Units.val_mk0 hp₀)
   have hK₀ := Subgroup.fg_doubleCosetSpan_subgroup Γ A (φ).range
-  obtain ⟨u, v, hu, hv, huv⟩ := hK₀.exists_finite_span_mul_mul_span_eq hK₀
-    (Subgroup.doubleCosetSpan Γ A ((fun l : Fin t.rank → ℤ ↦
-      D.torusPoints K fun i ↦ Units.mk0 _ hp₀ ^ l i) '' D.dominantCocharacters))
-  rw [D.doubleCosetSpan_mul_torusPoints_mul_eq_top I A hp (Units.val_mk0 hp₀), hcS] at huv
-  exact ⟨u, c, v, hu, hc, hv, fun x hx y hy _ ↦ hcomm x hx y hy, huv⟩
+  exact Subgroup.exists_finite_span_mul_adjoin_mul_span_eq_top hK₀ hK₀
+    (D.doubleCosetSpan_mul_torusPoints_mul_eq_top I A hp (Units.val_mk0 hp₀))
+    (D.exists_finite_doubleCosetSpan_torusPoints_eq_adjoin A hI₀ (Units.val_mk0 hp₀))
 
 end TauCeti.DynkinType.ChevalleyDatum

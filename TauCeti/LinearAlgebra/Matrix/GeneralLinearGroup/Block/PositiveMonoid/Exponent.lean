@@ -48,9 +48,9 @@ integral coefficient lattice is rescaled.
 
 ## Main results
 
-* `TauCeti.range_map_mul_positiveCocharacterSubmonoid_mul_range_map`: the Cartan decomposition
-  `GL_I(L) = GL_I(O) S GL_I(O)`, with `S` the monoid of the `ν_a(ϖ)` for `a` antitone, if `b` is
-  injective.
+* `TauCeti.range_map_mul_positiveCocharacterSubmonoid_mul_range_map_eq_univ`: the Cartan
+  decomposition `GL_I(L) = GL_I(O) S GL_I(O)`, with `S` the monoid of the `ν_a(ϖ)` for `a` antitone,
+  if `b` is injective.
 * `TauCeti.comp_eq_of_mem_doubleCoset_blockCocharacter`: if `g ∈ GL_I(L)` lies in the `GL_I(O)`
   double cosets of `ν_a(ϖ)` and `ν_{a'}(ϖ)` with `a`, `a'` antitone, then `a ∘ b = a' ∘ b`.
 * `TauCeti.positiveParahoricExponent_eq_ofAdd`: the exponent of `q₁ ν_a(ϖ) q₂` is `a ∘ b`.
@@ -86,7 +86,7 @@ variable {O L I β : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O
 /-- **The Cartan decomposition with an ordered set of exponents.** Let the injective map `b` order
 the indices, and let `ϖ` be the image of a uniformizer. Then `GL_I(L) = GL_I(O) S GL_I(O)` for the
 monoid `S` of the diagonal matrices with entries `ϖ ^ a (b i)`, where `a` is antitone. -/
-theorem range_map_mul_positiveCocharacterSubmonoid_mul_range_map (hb : Function.Injective b)
+theorem range_map_mul_positiveCocharacterSubmonoid_mul_range_map_eq_univ (hb : Function.Injective b)
     (hπ : Irreducible π) (hϖ : algebraMap O L π = ϖ) :
     ((GeneralLinearGroup.map (n := I) (algebraMap O L)).range : Set (GL I L)) *
       (positiveCocharacterSubmonoid b ϖ : Set (GL I L)) *

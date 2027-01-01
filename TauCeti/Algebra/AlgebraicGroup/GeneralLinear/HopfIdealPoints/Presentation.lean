@@ -155,8 +155,8 @@ theorem map_mem_iff_of_injective (P : IntegralPointsPresentation n I A)
 
 /-- **Reduction kernels are traces of those of `GLₙ`.** Let `f : A →+* B` be injective and
 `q : A →+* C` arbitrary, for instance the reduction modulo an ideal. The image over `B` of the
-kernel of `q` on presented points consists of the presented points over `B` whose matrix is the image of a
-matrix in the kernel of `q` on `GLₙ(A)`. -/
+kernel of `q` on presented points consists of the presented points over `B` whose matrix is the
+image of a matrix in the kernel of `q` on `GLₙ(A)`. -/
 theorem map_ker_map_eq_comap (P : IntegralPointsPresentation n I A)
     (Q : IntegralPointsPresentation n I B) (S : IntegralPointsPresentation n I C) {f : A →+* B}
     (hf : Function.Injective f) (q : A →+* C) :
