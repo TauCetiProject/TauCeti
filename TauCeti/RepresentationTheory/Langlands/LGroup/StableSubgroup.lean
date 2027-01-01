@@ -160,7 +160,7 @@ theorem coe_semidirectSubgroupEquiv_apply (x : LGroup τ K) :
 /-- The element of the L-group of `N` that corresponds to an element `y` of `N(K) ⋊ W` is mapped to
 `y` by the homomorphism of L-groups induced by the inclusion of `N` in `G`. -/
 @[simp]
-theorem map_semidirectSubgroupEquiv_symm_apply (y : hI.semidirectSubgroup K) :
+theorem lGroupMap_semidirectSubgroupEquiv_symm_apply (y : hI.semidirectSubgroup K) :
     LGroup.map (H.mkQuotient I) (.id W) h K ((hI.semidirectSubgroupEquiv K h).symm y) = y := by
   rw [← coe_semidirectSubgroupEquiv_apply, MulEquiv.apply_symm_apply]
 
