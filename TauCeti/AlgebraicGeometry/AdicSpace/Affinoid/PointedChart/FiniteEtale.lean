@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.PointedChart.Basic
-public import TauCeti.RingTheory.Huber.Henselian.DenseSeparable
 public import TauCeti.RingTheory.Huber.ModuleTopology.Pair
+public import TauCeti.Topology.Algebra.DenseSeparable
+import Mathlib.Topology.Algebra.IntermediateField
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
 import TauCeti.RingTheory.Etale.AdjoinRoot
 import TauCeti.RingTheory.Huber.Pair.Finite.Basic
@@ -127,6 +128,6 @@ theorem exists_isFiniteEtale_dense_subfieldClosure_range (hS : IsSheafyForEveryP
         (Subfield.le_topologicalClosure _))
     (Subfield.le_topologicalClosure _ (Subfield.subset_closure
       ⟨AdjoinRoot.root q, by rw [hη, AdjoinRoot.lift_root]⟩))
-  exact dense_iff_closure_eq.mpr (congrArg ((↑) : Subfield L → Set L) htop)
+  exact Subfield.dense_iff_topologicalClosure_eq_top.mpr htop
 
 end TauCeti.AdicSpace.PointedChart

@@ -162,6 +162,30 @@ theorem of_isFiniteEtale {f : S.Hom T} (hf : f.IsFiniteEtale) (V : Pair L) :
 
 end Etale
 
+omit [IsUniformAddGroup L] [CompleteSpace L] [T2Space L] in
+/-- **Local retractions.** Let `(B, B⁺)` and `(C, C⁺)` have unique local lifts over `(A, A⁺)`, let
+`α : (B, B⁺) → (C, C⁺)` be a morphism over `(A, A⁺)`, and let `ε₂` be a point of `(C, C⁺)` which
+restricts along `α` to a point `ε₁` of `(B, B⁺)` at which the image of `B` generates a dense
+subfield. Then `ε₂` extends to a morphism `β` from `(C, C⁺)` to an affinoid neighbourhood of `ε₁`
+such that `β ∘ α` is the structure morphism of this neighbourhood. -/
+private theorem exists_local_retraction {A B C : Type u}
+    [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+    [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B]
+    [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
+    {S : Pair A} {T : Pair B} {U : Pair C} (hT : IsSheafyForEveryPresentation T.plus)
+    {f₁ : S.Hom T} {f₂ : S.Hom U} (h₁ : HasUniqueLocalLifts V f₁) (h₂ : HasUniqueLocalLifts V f₂)
+    {ε₁ : T.Hom V} {ε₂ : U.Hom V}
+    (hε₁ : Dense (Subfield.closure (Set.range ε₁.toRingHom) : Set L)) {α : T.Hom U}
+    (hα : α.comp f₁ = f₂) (hαε : ε₂.comp α = ε₁) :
+    ∃ (d : PointedChart hT ε₁) (β : U.Hom d.pair), d.point.comp β = ε₂ ∧ β.comp α = d.hom := by
+  obtain ⟨d, β, hβ, hβε⟩ := h₂.exists_hom hT hε₁ f₁ ε₂ (by
+    rw [← hα, ← Pair.Hom.comp_assoc, hαε])
+  obtain ⟨e, he⟩ := h₁.exists_comp_eq d.isSheafy (ε := d.point) (α := β.comp α) (β := d.hom)
+    (by rw [Pair.Hom.comp_assoc, hα, hβ])
+    (by rw [← Pair.Hom.comp_assoc, hβε, hαε, d.point_comp_hom])
+  exact ⟨d.trans e, e.hom.comp β, by rw [← Pair.Hom.comp_assoc, e.point_comp_hom, hβε],
+    by rw [Pair.Hom.comp_assoc, he]⟩
+
 /-- **Two algebras with unique local lifts of points are locally isomorphic at a common point.** Let
 `(A, A⁺)`, `(B, B⁺)` and `(C, C⁺)` be sheafy Huber pairs, with `B` and `C` complete and Hausdorff,
 and let `L` be a complete Hausdorff field. Let `f₁ : (A, A⁺) → (B, B⁺)` and `f₂ : (A, A⁺) → (C, C⁺)`
@@ -189,28 +213,13 @@ theorem exists_isOpenImmersion {A B C : Type u}
           u₁ ≫ comapOfPair hS hT f₁ = u₂ ≫ comapOfPair hS hU f₂ := by
   -- A morphism `α` from `B` to a neighbourhood `c` of `ε₂`.
   obtain ⟨c, α, hα, hαε⟩ := h₁.exists_hom hU hε₂ f₂ ε₁ h
+  have hc := (of_pointedChart c hp).comp h₂
   -- A morphism `β` from `c` to a neighbourhood `d` of `ε₁`, with `β ∘ α` the structure morphism.
-  obtain ⟨d, β, hβ, hβε, hβα⟩ : ∃ (d : PointedChart hT ε₁) (β : c.pair.Hom d.pair),
-      β.comp (c.hom.comp f₂) = d.hom.comp f₁ ∧ d.point.comp β = c.point ∧
-        β.comp α = d.hom := by
-    obtain ⟨d, β, hβ, hβε⟩ := ((of_pointedChart c hp).comp h₂).exists_hom hT hε₁ f₁ c.point (by
-      rw [← Pair.Hom.comp_assoc, c.point_comp_hom, h])
-    obtain ⟨e, he⟩ := h₁.exists_comp_eq d.isSheafy (ε := d.point) (α := β.comp α) (β := d.hom)
-      (by rw [Pair.Hom.comp_assoc, hα, hβ])
-      (by rw [← Pair.Hom.comp_assoc, hβε, hαε, d.point_comp_hom])
-    exact ⟨d.trans e, e.hom.comp β, by rw [Pair.Hom.comp_assoc, hβ, Pair.Hom.comp_assoc],
-      by rw [← Pair.Hom.comp_assoc, e.point_comp_hom, hβε], by rw [Pair.Hom.comp_assoc, he]⟩
+  obtain ⟨d, β, hβε, hβα⟩ := exists_local_retraction hT h₁ hc hε₁ hα hαε
+  have hβ : β.comp (c.hom.comp f₂) = d.hom.comp f₁ := by rw [← hα, ← Pair.Hom.comp_assoc, hβα]
   -- A morphism `γ` from `d` to a smaller neighbourhood `e` of `ε₂`, inverse to `β`.
-  obtain ⟨e, γ, hγε, hγβ⟩ : ∃ (e : PointedChart c.isSheafy c.point) (γ : d.pair.Hom e.pair),
-      e.point.comp γ = d.point ∧ γ.comp β = e.hom := by
-    obtain ⟨e, γ, hγ, hγε⟩ := (of_pointedChart d hp).exists_hom c.isSheafy
-      (c.dense_subfieldClosure_range_point hε₂) α d.point (by rw [d.point_comp_hom, hαε])
-    obtain ⟨e', he'⟩ := ((of_pointedChart c hp).comp h₂).exists_comp_eq e.isSheafy (ε := e.point)
-      (α := γ.comp β) (β := e.hom)
-      (by rw [Pair.Hom.comp_assoc, hβ, ← Pair.Hom.comp_assoc, hγ, Pair.Hom.comp_assoc, hα])
-      (by rw [← Pair.Hom.comp_assoc, hγε, hβε, e.point_comp_hom])
-    exact ⟨e.trans e', e'.hom.comp γ,
-      by rw [← Pair.Hom.comp_assoc, e'.point_comp_hom, hγε], by rw [Pair.Hom.comp_assoc, he']⟩
+  obtain ⟨e, γ, hγε, hγβ⟩ := exists_local_retraction c.isSheafy hc ((of_pointedChart d hp).comp h₁)
+    (c.dense_subfieldClosure_range_point hε₂) hβ hβε
   -- `Spa(γ)` is a section of `Spa(β)` over `e`.
   let i := comapOfPair c.isSheafy e.isSheafy e.hom
   let b := comapOfPair c.isSheafy d.isSheafy β

@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Etale.Basic
+import Mathlib.Topology.Algebra.IntermediateField
 import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.PointedChart.Comparison
 import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.PointedChart.FiniteEtale
-import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.FiniteEtale
-import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Completion
+import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.PointedChart.ResidueField
+import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.Etale
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
+import TauCeti.RingTheory.Huber.Henselian.DenseSeparable
 import TauCeti.RingTheory.Huber.Pair.Finite.Basic
 
 /-!
@@ -29,8 +31,6 @@ this algebra and the composite have a common open subspace containing the point.
 
 * `TauCeti.AdicSpace.IsEtaleLocalDescription.comp`: étale morphisms over a locally stably sheafy
   space compose.
-* `TauCeti.AdicSpace.IsFiniteEtale.isEtaleLocalDescription_comp`: the composite of two finite étale
-  morphisms over a locally stably sheafy space is étale.
 
 ## References
 
@@ -88,7 +88,7 @@ private theorem isEtaleLocalDescription_comapOfPair (hS : IsSheafyForEveryPresen
     rw [Pair.Hom.toRingHom_comp]
     refine .of_finite_formallyUnramified hg.finite hg.etale.formallyUnramified _ <|
       Subfield.hasDenseSeparableGenerator_of_topologicalClosure_eq_top ?_
-    exact SetLike.coe_injective hε.closure_eq
+    exact Subfield.dense_iff_topologicalClosure_eq_top.mp hε
   have h₂ : (Subfield.closure
       (Set.range ((ε.comp g).comp c.hom).toRingHom)).HasDenseSeparableGenerator := by
     refine h₁.of_le_topologicalClosure (Subfield.closure_le.mpr (c.range_subset _))
@@ -117,85 +117,6 @@ end Affinoid
 
 variable {X Y Z : AdicSpace.{u}}
 
-/-- **Changing the base of an affinoid factorization of an étale morphism.** Let `F` be a local
-factorization of `f : Y ⟶ X` around `y` through a finite étale morphism of affinoids, and let
-`k : Spa(R, R⁺) ⟶ X` be an open immersion, with `R` complete, Hausdorff and stably sheafy, whose
-image contains `f y` and lies in the open affinoid of `X` used by `F`. Then `f` also factors, around
-`y`, through a finite étale morphism of affinoids with target `Spa(R, R⁺)`. -/
-private theorem IsEtaleLocalDescription.AffinoidFactorization.exists_of_isStablySheafyRing
-    {f : Y ⟶ X} {y : Y.obj} (F : AffinoidFactorization f y) {R : Type u} [CommRing R]
-    [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R] [IsHuberRing R] [CompleteSpace R]
-    [T2Space R] (hR : IsStablySheafyRing.{u, u} R) {S : Pair R}
-    (hS : IsSheafyForEveryPresentation S.plus) (k : ofPair S hS ⟶ X)
-    [PreAdicSpace.IsOpenImmersion k.hom] (hk : Set.range k.hom.base ⊆ Set.range F.i.hom.base)
-    (hy : f.hom.base y ∈ Set.range k.hom.base) :
-    ∃ (E : Type u) (_ : CommRing E) (_ : UniformSpace E) (_ : IsUniformAddGroup E)
-      (_ : IsTopologicalRing E) (_ : IsHuberRing E) (_ : CompleteSpace E) (_ : T2Space E)
-      (T : Pair E) (hT : IsSheafyForEveryPresentation T.plus) (φ : S.Hom T) (N : AdicSpace.{u})
-      (m : N ⟶ Y) (n : N ⟶ ofPair T hT), φ.IsFiniteEtale ∧ PreAdicSpace.IsOpenImmersion m.hom ∧
-        PreAdicSpace.IsOpenImmersion n.hom ∧ y ∈ Set.range m.hom.base ∧
-          m ≫ f = n ≫ comapOfPair hS hT φ ≫ k := by
-  let l := liftOfIsOpenImmersion F.i k hk
-  have hl : l ≫ F.i = k := liftOfIsOpenImmersion_fac _ _ _
-  have := F.data.isTateRingTarget
-  obtain ⟨E, _, _, _, _, _, _, _, T, hT, φ, a, hφ, ha⟩ :=
-    exists_isFiniteEtale_isPullback_comapOfPair F.data.isSheafyTarget F.data.isSheafySource hS hR
-      F.data.isFiniteEtale (ofPairHomEquiv F.data.isSheafyTarget hS l)
-  rw [comapOfPair_ofPairHomEquiv] at ha
-  have : PreAdicSpace.IsOpenImmersion a.hom := isOpenImmersion_fst_of_isPullback ha
-  refine ⟨E, _, _, ‹_›, _, _, ‹_›, ‹_›, T, hT, φ, pullback a F.j, pullback.snd a F.j ≫ F.u,
-    pullback.fst a F.j, hφ, inferInstance, inferInstance, ?_, ?_⟩
-  · obtain ⟨q, hqy⟩ := F.mem
-    obtain ⟨r, hr⟩ := hy
-    have hq : F.j.hom.base q ∈ Set.range a.hom.base := by
-      rw [range_fst_of_isPullback ha]
-      refine ⟨r, F.isOpenImmersion_i.base_open.injective ?_⟩
-      have h := congrArg (fun t : F.U ⟶ X ↦ t.hom.base q) F.fac
-      simp only [comp_hom_base_apply] at h
-      rw [← comp_hom_base_apply l, hl, hr]
-      exact (congrArg (fun a ↦ f.hom.base a) hqy).symm.trans h
-    obtain ⟨q', hq'⟩ : q ∈ Set.range (pullback.snd a F.j).hom.base := by
-      rw [range_pullback_snd_of_isOpenImmersion_left]
-      exact hq
-    exact ⟨q', by rw [comp_hom_base_apply, hq', hqy]⟩
-  · rw [Category.assoc, F.fac, ← pullback.condition_assoc, ← hl, ← Category.assoc a, ha.w]
-    simp only [Category.assoc]
-
-/-- **Small affinoid neighbourhoods in an open subspace of an affinoid.** Let `n` be an open
-immersion from `N` into `Spa(B, B⁺)`, and let `q` be a point of `N` with image `x`, whose completed
-residue field is a Huber ring, as at every analytic point. Every neighbourhood of `q` contains the
-image of an affinoid neighbourhood of the point of `Spa(B, B⁺)` valued in the completed residue
-field at `x`. -/
-private theorem exists_pointedChart_lift {B : Type u} [CommRing B] [UniformSpace B]
-    [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B] {T : Pair B}
-    {hT : IsSheafyForEveryPresentation T.plus} (x : spa T.plus)
-    [IsHuberRing (residueFieldValuation x.val).Completion] {N : AdicSpace.{u}} (n : N ⟶ ofPair T hT)
-    [hn : PreAdicSpace.IsOpenImmersion n.hom] {q : N.obj}
-    (hq : n.hom.base q = (ofPairHomeomorph T hT).symm x) {O : Opens N.obj} (hqO : q ∈ O) :
-    ∃ (c : PointedChart hT (residueFieldCompletionHom T x)) (t : ofPair c.pair c.isSheafy ⟶ N),
-      t ≫ n = comapOfPair hT c.isSheafy c.hom ∧ Set.range t.hom.base ⊆ O ∧
-        q ∈ Set.range t.hom.base := by
-  have hx : (ofPairHomeomorph T hT).symm ((residueFieldCompletionHom T x).spaComap
-      (residueFieldCompletionPoint x.val)) = n.hom.base q := by
-    rw [residueFieldCompletionHom_spaComap_point, hq]
-  obtain ⟨c, hc⟩ := PointedChart.exists_range_subset hT (residueFieldCompletionHom T x)
-    (specializes_residueFieldCompletionPoint x.val)
-    (O := ⟨n.hom.base '' O, hn.base_open.isOpenMap _ O.isOpen⟩) (hx ▸ ⟨q, hqO, rfl⟩)
-  let t := liftOfIsOpenImmersion n (comapOfPair hT c.isSheafy c.hom)
-    (hc.trans (Set.image_subset_range _ _))
-  have ht : t ≫ n = comapOfPair hT c.isSheafy c.hom := liftOfIsOpenImmersion_fac _ _ _
-  refine ⟨c, t, ht, ?_, (ofPairHomeomorph _ c.isSheafy).symm
-    (c.point.spaComap (residueFieldCompletionPoint x.val)), hn.base_open.injective ?_⟩
-  · rintro _ ⟨s, rfl⟩
-    obtain ⟨q', hq', h⟩ := hc ⟨s, rfl⟩
-    rw [← ht, comp_hom_base_apply] at h
-    exact hn.base_open.injective h ▸ hq'
-  · rw [← comp_hom_base_apply, ht, comapOfPair_base_ofPairHomeomorph_symm, ← hx]
-    congr 1
-    exact (congrFun (Pair.Hom.spaComap_comp c.point c.hom) _).symm.trans
-      (congrArg (fun e : T.Hom (residueFieldCompletionPair x.val) ↦
-        e.spaComap (residueFieldCompletionPoint x.val)) c.point_comp_hom)
-
 /-- **Étale morphisms are stable under composition**: if `f : Y ⟶ X` and `g : Z ⟶ Y` are étale
 morphisms of analytic adic spaces and `X` is locally stably sheafy, then `g ≫ f` is étale. -/
 theorem IsEtaleLocalDescription.comp {f : Y ⟶ X} {g : Z ⟶ Y} (hg : IsEtaleLocalDescription g)
@@ -223,7 +144,7 @@ theorem IsEtaleLocalDescription.comp {f : Y ⟶ X} {g : Z ⟶ Y} (hg : IsEtaleLo
   have : IsTateRing (residueFieldValuation x.val).Completion :=
     (isAnalyticPoint_of_isTateRing x.val).isTateRing_residueFieldCompletion
       ((mem_spa_iff _ _).mp x.property).1
-  obtain ⟨c, t, ht, htO, q', hq'⟩ := exists_pointedChart_lift x n
+  obtain ⟨c, t, ht, htO, q', hq'⟩ := PointedChart.exists_lift_of_isOpenImmersion x n
     ((ofPairHomeomorph T hT).symm_apply_apply _).symm
     (O := ⟨_, G.isOpenImmersion_i.base_open.isOpen_range.preimage m.hom.base.hom.continuous⟩)
     (Set.mem_preimage.mpr (by rw [hq]; exact G.mem_range_i))
@@ -246,11 +167,5 @@ theorem IsEtaleLocalDescription.comp {f : Y ⟶ X} {g : Z ⟶ Y} (hg : IsEtaleLo
   rw [hfac]
   exact ((isEtaleLocalDescription_comapOfPair hS hR hT hU hφ c hψ).comp_isOpenImmersion k
     hf.isAnalytic_target).isOpenImmersion_comp n'
-
-/-- The composite of two finite étale morphisms of adic spaces is étale when the target is locally
-stably sheafy. -/
-theorem IsFiniteEtale.isEtaleLocalDescription_comp {f : Y ⟶ X} {g : Z ⟶ Y} (hg : IsFiniteEtale g)
-    (hf : IsFiniteEtale f) (hX : X.IsLocallyStablySheafy) : IsEtaleLocalDescription (g ≫ f) :=
-  (IsEtaleLocalDescription.of_isFiniteEtale hg).comp (.of_isFiniteEtale hf) hX
 
 end TauCeti.AdicSpace

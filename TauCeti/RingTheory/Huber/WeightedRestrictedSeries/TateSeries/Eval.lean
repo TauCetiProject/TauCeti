@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Huber.WeightedEval.Hom
 public import TauCeti.RingTheory.Huber.WeightedEval.Map
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Basic
@@ -23,6 +24,8 @@ power-bounded tuples.
 * `TauCeti.Huber.map_weightedEval_tateSeries`: compatibility of `weightedEval` on `tateSeries`
   with continuous ring homomorphisms, and `TauCeti.Huber.map_weightedEval_tateSeries_comp`: the
   same along a continuous homomorphism on coefficients.
+* `TauCeti.Huber.Pair.Hom.map_weightedEval_tateSeries`: the same for morphisms of Huber pairs and
+  tuples of integral elements.
 * `TauCeti.Huber.weightedEval_smul_tateSeries`: evaluation commutes with multiplication by
   constants.
 -/
@@ -107,6 +110,24 @@ theorem weightedEval_smul_tateSeries [T2Space C] (hφ : Continuous φ)
     map_mul, coe_weightedEvalHom, coe_weightedEvalHom, tateSeries.coe_algebraMap, weightedEval_C]
 
 end Coefficients
+
+/-- Morphisms of Huber pairs commute with the evaluation of restricted series at integral elements:
+if `(B, B⁺)` is a complete Huber pair over `(A, A⁺)`, `g : (B, B⁺) → (C, C⁺)` is a morphism to a
+Hausdorff one and `x` is a tuple in `B⁺`, then applying `g` to the value at `x` of a restricted
+series over `A` gives its value at the image of `x`. -/
+theorem Pair.Hom.map_weightedEval_tateSeries
+    {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+    {B : Type*} [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
+    [IsHuberRing B] [CompleteSpace B]
+    {C : Type*} [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C] [T2Space C]
+    {S : Pair A} {T : Pair B} {U : Pair C} (g : T.Hom U) (f : S.Hom T) {N : ℕ} {x : Fin N → B}
+    (hx : ∀ i, x i ∈ T.plus) (F : tateSeries N A) :
+    g.toRingHom (weightedEval f.toRingHom x (F : MvPowerSeries (Fin N) A)) =
+      weightedEval (g.comp f).toRingHom (fun i ↦ g.toRingHom (x i))
+        (F : MvPowerSeries (Fin N) A) := by
+  rw [Pair.Hom.toRingHom_comp]
+  exact map_weightedEval_tateSeries_comp f.continuous_toRingHom g.continuous_toRingHom
+    (fun i ↦ T.isRingOfIntegralElements.isPowerBounded_of_mem (hx i)) F
 
 end TauCeti.Huber
 

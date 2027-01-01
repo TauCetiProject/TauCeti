@@ -109,6 +109,8 @@ namespace PointedChart
 attribute [instance] commRing uniformSpace isUniformAddGroup isTopologicalRing isHuberRing
   completeSpace t2Space isOpenImmersion
 
+attribute [simp] point_comp_hom
+
 variable {hS : IsSheafyForEveryPresentation S.plus} {ε : S.Hom V}
 
 /-- The point of an affinoid neighbourhood of `ε` restricts to `ε` on `A`. -/
@@ -332,24 +334,13 @@ theorem exists_isUnit_and_mul_eq (hS : IsSheafyForEveryPresentation S.plus)
   have hF : IsOpen (Ideal.span (F : Set A) : Set A) := by
     rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (by simp [F])) (hϖ.isUnit.pow n)]
     exact isOpen_univ
-  have hw (w : spa V.plus) {a : A} (ha : ε.toRingHom a / ε.toRingHom s ∈ V.plus) :
-      w.val.valuation (ε.toRingHom a) ≤ w.val.valuation (ε.toRingHom s) := by
-    have h1 := ((mem_spa_iff _ _).mp w.property).2 _ ha
-    rw [← valuation_le_iff, map_one] at h1
-    calc _ = w.val.valuation (ε.toRingHom a / ε.toRingHom s) *
-          w.val.valuation (ε.toRingHom s) := by rw [← map_mul, div_mul_cancel₀ _ hs]
-      _ ≤ _ := mul_le_of_le_one_left' h1
   obtain ⟨c, hc⟩ := exists_range_eq hS ε (s := s) hF fun w ↦ by
-    rw [mem_spaBasicOpen_iff_vle]
-    refine ⟨fun a ha ↦ ?_, fun h0 ↦ ?_⟩
-    · have : ε.toRingHom a / ε.toRingHom s ∈ V.plus := by
-        obtain rfl | rfl : a = t ∨ a = ϖ ^ n := by simpa [F] using ha
-        · exact ht
-        · simpa [div_eq_inv_mul] using hn
-      rw [Pair.Hom.spaComap_val, comap_vle, ← valuation_le_iff]
-      exact hw w this
-    · rw [Pair.Hom.spaComap_val, comap_vle, ← valuation_le_iff, map_zero, map_zero] at h0
-      exact ((isUnit_iff_ne_zero.mpr hs).map w.val.valuation).ne_zero (nonpos_iff_eq_zero.mp h0)
+    rw [mem_spaBasicOpen, Pair.Hom.spaComap_val]
+    refine comap_mem_rationalSubset ε.continuous_toRingHom ε.map_mem_plus F s
+      (mul_inv_cancel₀ hs) (fun a ha ↦ ?_) w.property
+    obtain rfl | rfl : a = t ∨ a = ϖ ^ n := by simpa [F] using ha
+    · simpa only [div_eq_mul_inv] using ht
+    · simpa [mul_comm] using hn
   have hc' (w : spa c.pair.plus) :
       c.hom.spaComap w ∈ Subtype.val ⁻¹' rationalSubset S.plus F s := by
     have : (comapOfPair hS c.isSheafy c.hom).hom.base ((ofPairHomeomorph _ c.isSheafy).symm w) ∈

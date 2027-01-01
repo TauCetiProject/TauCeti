@@ -195,12 +195,9 @@ theorem isOpenImmersion_fst_of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶
 monomorphism, then `f` is an open immersion, being the base change of `f ≫ g` along `g`. This
 generalizes `isOpenImmersion_of_comp`, where `g` is an open immersion. -/
 theorem isOpenImmersion_of_comp_of_mono (f : X ⟶ Y) (g : Y ⟶ S) [Mono g]
-    [PreAdicSpace.IsOpenImmersion (f ≫ g).hom] : PreAdicSpace.IsOpenImmersion f.hom := by
-  refine isOpenImmersion_fst_of_isPullback (q := 𝟙 X) (f := g) (i := f ≫ g)
-    ⟨⟨(Category.id_comp _).symm⟩, ⟨PullbackCone.IsLimit.mk _ (fun s ↦ s.snd)
-      (fun s ↦ ?_) (fun s ↦ Category.comp_id _) fun s m _ hm ↦ ?_⟩⟩
-  · rw [← cancel_mono g, Category.assoc, s.condition]
-  · rw [← hm, Category.comp_id]
+    [PreAdicSpace.IsOpenImmersion (f ≫ g).hom] : PreAdicSpace.IsOpenImmersion f.hom :=
+  isOpenImmersion_fst_of_isPullback (q := 𝟙 X) (f := g) (i := f ≫ g)
+    (.of_vert_isIso_mono ⟨(Category.id_comp _).symm⟩)
 
 /-- Open immersions in `AdicSpace` are stable under pullback on the left. -/
 instance isOpenImmersion_pullback_snd_of_left (i : X ⟶ S) [PreAdicSpace.IsOpenImmersion i.hom]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Basic
 public import TauCeti.RingTheory.Huber.WeightedEval.Map
 import TauCeti.RingTheory.Huber.AdicHom.Basic
@@ -28,6 +29,11 @@ at which the Jacobian determinant divides a power of a pseudouniformiser, and at
 * `TauCeti.Huber.exists_weightedEval_tateSeries_eq_zero`: existence of a zero near an approximate
   zero.
 * `TauCeti.Huber.eq_of_weightedEval_tateSeries_eq_zero`: its uniqueness.
+* `TauCeti.Huber.exists_approximateZero_mem_of_dense`: a zero with values in a complete Hausdorff
+  field, at which the Jacobian determinant does not vanish, is approximated by approximate zeros
+  with coordinates in a given dense subset.
+* `TauCeti.Huber.exists_weightedEval_tateSeries_eq_zero_and_map_eq`: a field-valued zero close to
+  the image of an approximate zero in a Huber pair is the image of a zero in this pair.
 
 ## References
 
@@ -228,5 +234,112 @@ theorem eq_of_weightedEval_tateSeries_eq_zero {t : Fin N → C} (ht : ∀ i, IsP
     (fun i ↦ ⟨⟨s i, hQ (.inl (.inr (.inr i)))⟩, Subtype.ext (by simp [hv i])⟩)
     (h0 hv0)
   exact funext fun i ↦ congrArg Subtype.val (congrFun this i)
+
+end TauCeti.Huber
+
+/-! ### Approximate zeros and points with values in a field
+
+Let `x` be a zero with values in a complete Hausdorff field. It is approximated by points of a given
+dense subset, and it is the image of a zero in any complete Huber pair which contains an approximate
+zero close to it. -/
+
+namespace TauCeti.Huber
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
+  {L : Type*} [Field L] [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalDivisionRing L]
+  [IsHuberRing L] [CompleteSpace L] [T2Space L] {V : Pair L}
+
+/-- **Approximating a zero.** Let `A` be a Tate ring, `L` a complete Hausdorff field and `φ : A → L`
+continuous. Let `x` be a zero in `L⁺` of a system of restricted series over `A`, at which the
+Jacobian determinant does not vanish. In a given dense subset of `L`, there are points `t` which are
+close enough to `x` for Newton's method to apply at `t` and to lead back to `x`. -/
+theorem exists_approximateZero_mem_of_dense
+    {φ : A →+* L} (hφ : Continuous φ) {ϖ : A} (hϖ : IsPseudoUniformizer ϖ)
+    {N : ℕ} {G : Fin N → tateSeries N A} {x : Fin N → L} (hx : ∀ i, x i ∈ V.plus)
+    (hx0 : ∀ i, weightedEval φ x (G i : MvPowerSeries (Fin N) A) = 0)
+    (hJ : weightedEval φ x (tateSeries.jacobian G : MvPowerSeries (Fin N) A) ≠ 0)
+    {D : Set L} (hD : Dense D) :
+    ∃ (k : ℕ) (t : Fin N → L), (∀ i, t i ∈ D) ∧ (∀ i, t i ∈ V.plus) ∧
+      (∀ i, (x i - t i) / φ ϖ ^ (k + 1) ∈ V.plus) ∧
+      weightedEval φ t (tateSeries.jacobian G : MvPowerSeries (Fin N) A) ≠ 0 ∧
+      φ ϖ ^ k / weightedEval φ t (tateSeries.jacobian G : MvPowerSeries (Fin N) A) ∈ V.plus ∧
+      ∀ i, weightedEval φ t (G i : MvPowerSeries (Fin N) A) / φ ϖ ^ (2 * k + 1) ∈ V.plus := by
+  have hV := V.isRingOfIntegralElements.isOpen
+  have hxb (i) := V.isRingOfIntegralElements.isPowerBounded_of_mem (hx i)
+  have hJc := continuousAt_weightedEval_tateSeries hφ (tateSeries.jacobian G) hxb
+  obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
+    (hϖ.map hφ).isTopologicallyNilpotent (hV.mem_nhds (zero_mem _))
+    (weightedEval φ x (tateSeries.jacobian G : MvPowerSeries (Fin N) A))⁻¹
+  have hplus : ∀ᶠ t in 𝓝 x, ∀ i, t i ∈ V.plus := eventually_all.mpr fun i ↦
+    (continuous_apply i).continuousAt.eventually_mem (hV.mem_nhds (hx i))
+  have hsub : ∀ᶠ t in 𝓝 x, ∀ i, (x i - t i) / φ ϖ ^ (k + 1) ∈ V.plus :=
+    eventually_all.mpr fun i ↦ by
+      have : Continuous fun t : Fin N → L ↦ (x i - t i) / φ ϖ ^ (k + 1) := by fun_prop
+      exact this.continuousAt.eventually_mem (hV.mem_nhds (by simp))
+  have hJV : ∀ᶠ t in 𝓝 x,
+      φ ϖ ^ k / weightedEval φ t (tateSeries.jacobian G : MvPowerSeries (Fin N) A) ∈ V.plus :=
+    (continuousAt_const.div hJc hJ).eventually_mem
+      (hV.mem_nhds (by simpa [div_eq_inv_mul] using hk))
+  have hGV : ∀ᶠ t in 𝓝 x, ∀ i,
+      weightedEval φ t (G i : MvPowerSeries (Fin N) A) / φ ϖ ^ (2 * k + 1) ∈ V.plus :=
+    eventually_all.mpr fun i ↦
+      ((continuousAt_weightedEval_tateSeries hφ (G i) hxb).div_const _).eventually_mem
+        (hV.mem_nhds (by simp [hx0 i]))
+  have hDx : ∃ᶠ t in 𝓝 x, t ∈ Set.univ.pi fun _ : Fin N ↦ D :=
+    mem_closure_iff_frequently.mp (dense_pi Set.univ (fun _ _ ↦ hD) x)
+  obtain ⟨t, htD, h1, h2, h3, h4, h5⟩ := (hDx.and_eventually
+    (hplus.and (hsub.and ((hJc.eventually_ne hJ).and (hJV.and hGV))))).exists
+  exact ⟨k, t, fun i ↦ htD i trivial, h1, h2, h3, h4, h5⟩
+
+/-- **Lifting a zero from an approximation.** Let `x` be a zero in `L` of a system `G` of restricted
+series, with coefficients in a ring of definition of the Tate ring `A`, let `η` be an
+`(L, L⁺)`-valued point of a complete Hausdorff pair `(W, W⁺)` over `(A, A⁺)`, and let `t` be a tuple
+in `W⁺` which is an approximate zero of `G` and whose image under `η` is close to `x`. Then `x` is
+the image of a zero of `G` in `W⁺`. -/
+theorem exists_weightedEval_tateSeries_eq_zero_and_map_eq {ϖ : A} (hϖ : IsPseudoUniformizer ϖ)
+    {Aplus : Pair A} {W : Type*} [CommRing W] [UniformSpace W] [IsUniformAddGroup W]
+    [IsTopologicalRing W] [IsHuberRing W] [CompleteSpace W] [T2Space W] {Wplus : Pair W}
+    {P : PairOfDefinition A} {N : ℕ} {G : Fin N → tateSeries N A}
+    (hG : ∀ i, G i ∈ tateSeriesPlus N A P.ringOfDefinition) (y : Aplus.Hom Wplus) (η : Wplus.Hom V)
+    {x : Fin N → L}
+    (hx0 : ∀ i, weightedEval (η.comp y).toRingHom x (G i : MvPowerSeries (Fin N) A) = 0)
+    {k : ℕ} {t r : Fin N → W} {j : W} (ht : ∀ i, t i ∈ Wplus.plus) (hj : j ∈ Wplus.plus)
+    (hr : ∀ i, r i ∈ Wplus.plus)
+    (hxt : ∀ i, (x i - η.toRingHom (t i)) / (η.comp y).toRingHom ϖ ^ (k + 1) ∈ V.plus)
+    (hJ : j * weightedEval y.toRingHom t (tateSeries.jacobian G : MvPowerSeries (Fin N) A) =
+      y.toRingHom ϖ ^ k)
+    (hGt : ∀ i, weightedEval y.toRingHom t (G i : MvPowerSeries (Fin N) A) =
+      y.toRingHom ϖ ^ (2 * k + 1) * r i) :
+    ∃ v : Fin N → W, (∀ i, v i ∈ Wplus.plus) ∧
+      (∀ i, weightedEval y.toRingHom v (G i : MvPowerSeries (Fin N) A) = 0) ∧
+        ∀ i, η.toRingHom (v i) = x i := by
+  have hy := y.continuous_toRingHom
+  have : IsTateRing W := .of_continuous hy
+  have hb {a : W} (ha : a ∈ Wplus.plus) : IsPowerBounded a :=
+    Wplus.isRingOfIntegralElements.isPowerBounded_of_mem ha
+  have hbV {a : L} (ha : a ∈ V.plus) : IsPowerBounded a :=
+    V.isRingOfIntegralElements.isPowerBounded_of_mem ha
+  obtain ⟨s, hs, hs0⟩ := exists_weightedEval_tateSeries_eq_zero hy hϖ hG (fun i ↦ hb (ht i))
+    (hb hj) (Nat.le_refl (2 * k + 1)) hJ (fun i ↦ hb (hr i)) hGt
+  rw [show 2 * k + 1 - k = k + 1 by omega] at hs0
+  let v (i) := t i + y.toRingHom ϖ ^ (k + 1) * s i
+  have hv (i) : v i ∈ Wplus.plus := add_mem (ht i) <|
+    Wplus.isRingOfIntegralElements.mem_of_isTopologicallyNilpotent <| by
+      rw [mul_comm]
+      exact (hs i).isTopologicallyNilpotent_mul
+        ((hϖ.map hy).isTopologicallyNilpotent.pow k.succ_ne_zero)
+  refine ⟨v, hv, hs0, congrFun ?_⟩
+  refine eq_of_weightedEval_tateSeries_eq_zero (k := k) (d := η.toRingHom j)
+    (r := fun i ↦ η.toRingHom (s i))
+    (s := fun i ↦ (x i - η.toRingHom (t i)) / (η.comp y).toRingHom ϖ ^ (k + 1))
+    (η.comp y).continuous_toRingHom hϖ hG (fun i ↦ hbV (η.map_mem_plus _ (ht i)))
+    (hbV (η.map_mem_plus _ hj)) ?_
+    (fun i ↦ (hs i).map_of_isPseudoUniformizer (hϖ.map hy) η.continuous_toRingHom.continuousAt)
+    (fun i ↦ hbV (hxt i)) (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) hx0
+  · rw [← η.map_weightedEval_tateSeries y ht, ← map_mul, hJ, map_pow,
+      Pair.Hom.toRingHom_comp, RingHom.comp_apply]
+  · simp only [v, map_add, map_mul, map_pow, Pair.Hom.toRingHom_comp, RingHom.comp_apply]
+  · rw [mul_div_cancel₀ _ (pow_ne_zero _ (hϖ.isUnit.map _).ne_zero), add_sub_cancel]
+  · rw [← η.map_weightedEval_tateSeries y hv, hs0 i, map_zero]
 
 end TauCeti.Huber
