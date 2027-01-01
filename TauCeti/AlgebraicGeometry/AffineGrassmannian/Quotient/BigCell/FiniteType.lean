@@ -27,11 +27,12 @@ For a closed subgroup `G` of `GL_n` the big cell of `Gr_G` need not be the preim
 of `Gr_{GL_n}`, see
 `TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BigCell.ClosedSubgroup`. But `G` is also a
 closed subgroup of some `GL_n × GL_m` that is cut out by functions that are invariant under right
-translation by `G`, by `TauCeti.exists_bialgHom_generalLinear_tensorProduct_surjective`. For this
-embedding the big cell of `Gr_G` is the preimage of the big cell of `Gr_{GL_n × GL_m}`. So there are
-two representations of `G` such that a point of `Gr_G` lies in the big cell exactly when the two
-lattices that it defines are complementary to `(t⁻¹R[t⁻¹])ⁿ` and `(t⁻¹R[t⁻¹])ᵐ`. These conditions
-are open.
+translation by `G`, by
+`exists_bialgHom_coordinateHopfAlgebra_tensorProduct_surjective_forall_mem_span_rightInvariants`.
+For this embedding the big cell of `Gr_G` is the preimage of the big cell of `Gr_{GL_n × GL_m}`. So
+there are two representations of `G` such that a point of `Gr_G` lies in the big cell exactly when
+the two lattices that it defines are complementary to `(t⁻¹R[t⁻¹])ⁿ` and `(t⁻¹R[t⁻¹])ᵐ`. These
+conditions are open.
 
 ## Main results
 
@@ -77,7 +78,8 @@ theorem exists_loopGrassmannianBigCell_eq_inf_preimage :
           (loopGrassmannianBigCell k (GeneralLinear.coordinateHopfAlgebra k m)).preimage
             g.loopGrassmannianMap.hom := by
   obtain ⟨n, m, Φ, hΦ, h⟩ :=
-    exists_bialgHom_generalLinear_tensorProduct_surjective (k := k) (K := H)
+    exists_bialgHom_coordinateHopfAlgebra_tensorProduct_surjective_forall_mem_span_rightInvariants
+      (k := k) (K := H)
   refine ⟨n, m, includeLeft _ _ ≫ ofHom Φ, includeRight _ _ ≫ ofHom Φ, ?_⟩
   rw [Hom.loopGrassmannianBigCell_eq_preimage (ofHom Φ) hΦ h, loopGrassmannianBigCell_tensorProduct,
     Subfunctor.preimage_inf, ← Subfunctor.preimage_comp, ← Subfunctor.preimage_comp,

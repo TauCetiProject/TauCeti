@@ -24,18 +24,19 @@ Let `G` be a closed subgroup of an affine group `G'` over a commutative ring `k`
 not cut out by functions on `G'` that are invariant under right translation by `G`: for the upper
 triangular matrices in `SL₂` every invariant function is constant. This file shows that `G` can be
 embedded in a larger group so that it is cut out by invariant functions, by adding a general linear
-factor. If `G` is the stabilizer in `G'` of a submodule `U` of a representation `V` of `G'`, and `U`
-is a direct summand of `V` and finite projective, then there are an `m` and a homomorphism
-`σ : G → GL_m` such that the graph
+factor. If `G` is the stabilizer in `G'` of a submodule `U` of a projective representation `V` of
+`G'`, and `U` is finitely generated and a direct summand of `V`, then there are an `m` and a
+homomorphism `σ : G → GL_m` such that the graph
 
 ```text
 G ⟶ G' × GL_m,   g ↦ (g, σ g)
 ```
 
 is cut out by functions that are invariant under right translation by `G` and vanish at the
-identity. Over a Dedekind domain every flat closed subgroup defined by finitely many equations is
-such a stabilizer. In particular every flat affine group of finite type over a Dedekind domain is a
-closed subgroup of some `GL_n × GL_m` that is cut out by invariant functions.
+identity. Over a Dedekind domain every flat closed subgroup of a flat affine group `G'` that is
+defined by finitely many equations is such a stabilizer. In particular every flat affine group of
+finite type over a Dedekind domain is a closed subgroup of some `GL_n × GL_m` that is cut out by
+invariant functions.
 
 The homomorphism `σ` is the representation of `G` on `U`, or on `U × P` with `P` a trivial
 representation that makes `U × P` free. Write `i : U → V` for the inclusion, suppose that `U` is
@@ -51,8 +52,9 @@ in `G`, and `c = σ(h)`. So the entries of `h ∘ i ∘ c⁻¹ - i` are invarian
 * `TauCeti.exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants_of_fg_ker`: the graph of a
   homomorphism of flat affine groups over a Dedekind domain whose kernel ideal is finitely
   generated, for instance of a closed subgroup defined by finitely many equations.
-* `TauCeti.exists_bialgHom_generalLinear_tensorProduct_surjective`: flat affine groups of
-  finite type over a Dedekind domain as subgroups of `GL_n × GL_m` cut out by invariant functions.
+* `exists_bialgHom_coordinateHopfAlgebra_tensorProduct_surjective_forall_mem_span_rightInvariants`:
+  flat affine groups of finite type over a Dedekind domain as subgroups of `GL_n × GL_m` cut out by
+  invariant functions.
 
 ## References
 
@@ -137,12 +139,10 @@ private theorem mulInvEntry_mem_rightInvariants
   let T := H ⊗[k] coordinateHopfAlgebra k m
   let t : WithConv (T →ₐ[k] T ⊗[k] K) := toConv Algebra.TensorProduct.includeLeft
   let g : WithConv (K →ₐ[k] T ⊗[k] K) := toConv Algebra.TensorProduct.includeRight
-  have ht : t = AffineGroup.Product.pointsMulEquiv.symm (AffineGroup.Product.pointsMulEquiv t) :=
-    (MulEquiv.symm_apply_apply _ _).symm
-  obtain ⟨_, _⟩ := AffineGroup.Product.pointsMulEquiv t
+  obtain ⟨⟨h, c⟩, ht⟩ := AffineGroup.Product.pointsMulEquiv.symm.surjective t
   have : (t * BialgHom.mapDomain (graphHom φ σ) g).ofConv (mulInvEntry f i j) =
       t.ofConv (mulInvEntry f i j) := by
-    rw [mapDomain_graphHom, ht, ← map_mul, Prod.mk_mul_mk, pointsMulEquiv_symm_mulInvEntry,
+    rw [mapDomain_graphHom, ← ht, ← map_mul, Prod.mk_mul_mk, pointsMulEquiv_symm_mulInvEntry,
       pointsMulEquiv_symm_mulInvEntry, ofConv_mul_mapDomain_apply hf, map_mul, _root_.mul_inv_rev,
       Units.val_mul, vecMul_vecMul, ← mul_assoc]
     simp
@@ -196,8 +196,8 @@ variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra
   {V U : Type*} [AddCommGroup V] [Module k V] [Comodule k H V] [AddCommGroup U] [Module k U]
   [Comodule k K U]
 
-/-- If `h ∘ i = i ∘ c` holds on a basis of `U`, then `h` maps `U` into the scalar extension of `U`.
--/
+/-- If `h` maps the image of each basis vector of `U` into the scalar extension of `U`, then it maps
+the image of every vector of `U` there. -/
 private theorem endOfPoint_mem_range_of_basis {m : ℕ} (b : Module.Basis (Fin m) k U) (i : U →ₗ[k] V)
     {A : Type*} [CommRing A] [Algebra k A] (h : H →ₐ[k] A)
     (hb : ∀ l, endOfPoint V h (1 ⊗ₜ i (b l)) ∈ LinearMap.range (i.baseChange A)) (x : U) :
@@ -286,14 +286,16 @@ theorem exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants [Module.Fi
   · rw [LinearMap.prodMap_comp, hr, LinearMap.id_comp, LinearMap.prodMap_id]
   · refine LinearMap.prod_ext ?_ ?_
     · ext x
-      have h1 := congrArg ((LinearMap.inl k V P).rTensor K) (LinearMap.congr_fun hi x)
+      have h1 := congrArg (TensorProduct.map (LinearMap.inl k V P) .id) (LinearMap.congr_fun hi x)
       simp only [LinearMap.comp_apply] at h1
+      rw [← LinearMap.comp_apply, ← LinearMap.comp_apply (TensorProduct.map _ _),
+        LinearMap.map_comp_lTensor, LinearMap.map_comp_rTensor] at h1
       have h2 : i.prodMap (LinearMap.id : P →ₗ[k] P) (LinearMap.inl k U P x) =
           LinearMap.inl k V P (i x) := by simp
       simp only [LinearMap.comp_apply, Prod_coact, h2, prodCoact_inl]
-      simp only [LinearMap.lTensor, LinearMap.rTensor, TensorProduct.map_map, LinearMap.comp_id,
-        LinearMap.id_comp] at h1 ⊢
-      rw [h1, LinearMap.prodMap_comp_inl]
+      rw [← LinearMap.comp_apply, ← LinearMap.comp_apply (LinearMap.rTensor _ _),
+        LinearMap.lTensor_comp_map, LinearMap.rTensor_comp_map, LinearMap.prodMap_comp_inl,
+        LinearMap.comp_id, ← h1, LinearMap.id_comp]
     · ext y
       simp
   · obtain ⟨z, hz⟩ := hh (x, 0)
@@ -360,9 +362,8 @@ private theorem HopfIdeal.exists_bialgHom_tensorProduct_forall_mem_span_rightInv
   obtain ⟨g, hg⟩ := I.mem_quotientPointsSubgroup_of_mapsTo_definingSubspace W hgen (.of k A) h <| by
     have hrange : LinearMap.range (U.subtype.toLinearMap.baseChange A) =
         (I.definingSubspace W).baseChange A := by
-      rw [Subcomodule.subtype_toLinearMap, ← I.definingSubcomodule_toSubmodule W]
-      -- The scalar extension of a submodule is by definition the range of that of its inclusion.
-      rfl
+      rw [LinearMap.range_baseChange, Subcomodule.range_subtype_toLinearMap,
+        I.definingSubcomodule_toSubmodule]
     rintro _ ⟨y, rfl⟩
     rw [SetLike.mem_coe, ← hrange]
     induction y using TensorProduct.inductionOn with
@@ -418,7 +419,9 @@ theorem exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants_of_fg_ker
 /-- **Flat affine groups of finite type over a Dedekind domain.** Every flat affine group `G` of
 finite type over a Dedekind domain is a closed subgroup of some `GL_n × GL_m` that is cut out by
 functions that are invariant under right translation by `G` and vanish at the identity. -/
-theorem exists_bialgHom_generalLinear_tensorProduct_surjective [Algebra.FiniteType k K] :
+theorem
+    exists_bialgHom_coordinateHopfAlgebra_tensorProduct_surjective_forall_mem_span_rightInvariants
+    [Algebra.FiniteType k K] :
     ∃ (n m : ℕ) (Φ : coordinateHopfAlgebra k n ⊗[k] coordinateHopfAlgebra k m →ₐc[k] K),
       Function.Surjective Φ ∧
       ∀ x, Φ x = 0 → x ∈ Ideal.span {y |
