@@ -422,7 +422,7 @@ theorem IsLeviCivitaConnection.isMIntegralCurveOn_legendreMap_comp_curveVelocity
 /-- An integral curve of the kinetic Hamiltonian vector field is the Legendre transform of the
 velocity lift of its projection, at every parameter at which the parameter set has unique
 derivatives. -/
-theorem eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn
+theorem eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn_kineticHamiltonian
     {δ : ℝ → CotangentBundle I M} {s : Set ℝ} {t : ℝ} (hs : UniqueDiffWithinAt ℝ s t)
     (hδ : IsMIntegralCurveOn δ
       ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) s)
@@ -443,7 +443,7 @@ theorem curveVelocityWithin_proj_eq_sharp_of_isMIntegralCurveOn_kineticHamiltoni
       ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) s)
     (ht : t ∈ s) :
     curveVelocityWithin I (fun r ↦ (δ r).proj) s t = g.sharp (δ t).proj (δ t).snd := by
-  have h := eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn hs hδ ht
+  have h := eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn_kineticHamiltonian hs hδ ht
   rw [← g.legendreMap_mechanicalLagrangian_sharp 0 (δ t), curveVelocityLiftWithin_apply] at h
   exact eq_of_heq (TotalSpace.ext_iff.1
     ((g.isHyperregularLagrangian_mechanicalLagrangian 0).bijective_legendreMap.1 h)).2.symm
@@ -464,8 +464,8 @@ theorem IsLeviCivitaConnection.isGeodesicOn_proj_of_isMIntegralCurveOn_kineticHa
   have hγ : IsMIntegralCurveOn (curveVelocityLiftWithin I (fun r ↦ (δ r).proj) s)
       cov.geodesicSpray s :=
     hcov.isMIntegralCurveOn_legendreMap_comp_iff_geodesicSpray.1 <| hδ.congr fun t ht ↦
-      (eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn (hs t ht) hδ
-        ht).symm
+      (eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn_kineticHamiltonian (hs t ht)
+        hδ ht).symm
   -- The spray is smooth, being the Hamiltonian vector field of a smooth energy.
   have hspray := (hreg.isSymplectic_cartanTwoForm hL).isNondegenerate
     |>.contMDiff_hamiltonianVectorField (n := 0) (by simp)
@@ -685,8 +685,8 @@ theorem eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn_kineticEner
       (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)
         (curveVelocityLiftWithin I (fun r ↦ (δ r).proj) s t) := by
   rw [← kineticHamiltonian_ofRiemannianBundle] at hδ
-  exact ContMDiffNondegenerateMetric.eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn
-    hs hδ ht
+  open ContMDiffNondegenerateMetric in
+  exact eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn_kineticHamiltonian hs hδ ht
 
 variable [T2Space M]
 

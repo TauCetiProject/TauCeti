@@ -42,7 +42,7 @@ covector kinetic energy `‖p‖² / 2` of `Cogeodesic.lean` plus the potential.
   the mechanical Lagrangian of a nondegenerate metric is hyperregular.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.legendreMap_mechanicalLagrangian_sharp`: the
   Legendre map inverts the sharp map.
-* `TauCeti.IsHyperregularLagrangian.hamiltonian_mechanicalLagrangian_eq_add` and
+* `TauCeti.IsHyperregularLagrangian.hamiltonian_mechanicalLagrangian_eq_kineticHamiltonian_add` and
   `TauCeti.IsHyperregularLagrangian.hamiltonian_eq_kineticHamiltonian`: its Hamiltonian is the
   kinetic Hamiltonian plus the potential.
 * `TauCeti.kineticHamiltonian_ofRiemannianBundle`: for a Riemannian metric the kinetic Hamiltonian
@@ -157,7 +157,8 @@ theorem legendreMap_mechanicalLagrangian_sharp [FiniteDimensional ℝ E] (V : M 
 
 /-- **The Hamiltonian of the mechanical Lagrangian** `½ g(v, v) - V(x)` of a nondegenerate metric
 is the kinetic Hamiltonian plus the potential. -/
-theorem _root_.TauCeti.IsHyperregularLagrangian.hamiltonian_mechanicalLagrangian_eq_add
+theorem
+  _root_.TauCeti.IsHyperregularLagrangian.hamiltonian_mechanicalLagrangian_eq_kineticHamiltonian_add
     [FiniteDimensional ℝ E]
     {V : M → ℝ} (h : IsHyperregularLagrangian (mechanicalLagrangian g V))
     (p : CotangentBundle I M) :
@@ -172,7 +173,7 @@ theorem _root_.TauCeti.IsHyperregularLagrangian.hamiltonian_eq_kineticHamiltonia
     [FiniteDimensional ℝ E] (h : IsHyperregularLagrangian (mechanicalLagrangian g 0)) :
     h.hamiltonian = g.kineticHamiltonian := by
   funext p
-  simpa using h.hamiltonian_mechanicalLagrangian_eq_add g p
+  simpa using h.hamiltonian_mechanicalLagrangian_eq_kineticHamiltonian_add g p
 
 end Manifold.ContMDiffNondegenerateMetric
 

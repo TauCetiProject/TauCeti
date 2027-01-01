@@ -196,6 +196,7 @@ theorem IsNormallyHyperbolic.isNullBicharacteristicOn_iff [T2Space M] [Boundaryl
     [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
     [FiberBundle F₀ V] [VectorBundle ℝ F₀ V] [ContMDiffVectorBundle ∞ F₀ V I]
     [∀ x, Nontrivial (V x)]
+    {k : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
     {P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F₀, V⟯ Cₛ^∞⟮I; F₀, V⟯ 2}
     (hP : g.IsNormallyHyperbolic P) :
     g.IsNullBicharacteristicOn δ s ↔

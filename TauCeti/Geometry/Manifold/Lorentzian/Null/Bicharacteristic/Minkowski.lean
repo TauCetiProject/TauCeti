@@ -25,7 +25,8 @@ So the integral curves are the straight lines with constant covector and velocit
 In the namespace `TauCeti.Manifold`:
 
 * `kineticHamiltonian_minkowskiMetric_of_forall_apply_eq`: the Hamiltonian `½ (-τ² + ‖ξ‖²)`.
-* `hamiltonianVectorField_kineticHamiltonian_minkowskiMetric`: Hamilton's equations.
+* `hamiltonianVectorField_kineticHamiltonian_minkowskiMetric_of_forall_apply_eq`: Hamilton's
+  equations.
 * `isMIntegralCurveOn_kineticHamiltonian_minkowskiMetric_iff`: the integral curves are the straight
   lines with velocity `(-τ, ξ)`.
 * `isNullBicharacteristicOn_minkowskiMetric_iff`: the null bicharacteristics are the lines of this
@@ -63,7 +64,7 @@ theorem kineticHamiltonian_minkowskiMetric_of_forall_apply_eq
 
 /-- **Hamilton's equations on Minkowski space**: at the covector `(s, y) ↦ τ s + ⟪ξ, y⟫` the
 Hamiltonian vector field of `½ (-τ² + ‖ξ‖²)` is `t' = -τ`, `x' = ξ`, `τ' = 0`, `ξ' = 0`. -/
-theorem hamiltonianVectorField_kineticHamiltonian_minkowskiMetric
+theorem hamiltonianVectorField_kineticHamiltonian_minkowskiMetric_of_forall_apply_eq
     {p : CotangentBundle 𝓘(ℝ, ℝ × E) (ℝ × E)}
     (hp : ∀ v : ℝ × E, p.snd v = τ * v.1 + ⟪ξ, v.2⟫_ℝ) :
     (symplecticForm 𝓘(ℝ, ℝ × E) (ℝ × E)).hamiltonianVectorField
