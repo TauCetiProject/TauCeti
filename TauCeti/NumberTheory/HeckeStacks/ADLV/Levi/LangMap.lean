@@ -36,10 +36,12 @@ perfect extension field.
 Let `P = M N` be a maximal parabolic subgroup of `GL_(m+n)` and let `b = diag(A, D)` be in `M`. The
 unipotent radical `N` consists of the matrices `u(X) = (1 X; 0 1)`, and the Lang map of `N` twisted
 by `b`, which is `u ↦ u⁻¹ b σ(u) b⁻¹`, sends `u(X)` to `u(A σ(X) D⁻¹ - X)`
-(`Matrix.GeneralLinearGroup.twistedConjugate_upperBlockGL_mul_inv`). So it is the map `f`
-for the isocrystal `X ↦ A σ(X) D⁻¹`. The slopes of this isocrystal are the pairings `ν i - μ j` of
-the roots of `N` with the Newton point of `b`, and the correction is the sum of their negative
-parts. For `GL_2` and `ν - μ = ±2` it is `0` and `-2`.
+(`Matrix.GeneralLinearGroup.twistedConjugate_upperBlockGL_mul_inv`). So it is the map `f` for the
+isocrystal `X ↦ A σ(X) D⁻¹`. Here a matrix `X` is identified with the vector `vec X` of its entries,
+which is indexed by pairs of a column and a row, and the isocrystal is `x ↦ b' σ(x)` for
+`b' = (D⁻¹)ᵀ ⊗ A` (`TauCeti.ADLV.wittFrobeniusMulVec_inverseTranspose_kronecker_vec`). The slopes of
+this isocrystal are the pairings `ν i - μ j` of the roots of `N` with the Newton point of `b`, and
+the correction is the sum of their negative parts. For `GL_2` and `ν - μ = ±2` it is `0` and `-2`.
 
 The dimensions are those of subfunctors of the quotients `S ↦ (𝕃 S)^ι ⧸ Λ_S` by lattices
 (`TauCeti.AffineGrassmannian.wittLoopQuotientFunctor`). If `Λ' ≤ Λ` and `b σ(Λ') ≤ Λ`, then `f`
@@ -63,10 +65,11 @@ dimension for this pair of lattices. Other lattices are compared with these.
 
 * `TauCeti.ADLV.surjective_wittFrobeniusMulVec_sub`: the map `x ↦ b σ(x) - x` is surjective on
   `(𝕃 K)^ι` for an algebraically closed field `K`.
-* `TauCeti.ADLV.dimension_preimage_wittLangMap_add`: the dimension of the preimage of such a
-  subfunctor in terms of the Newton slopes.
-* `TauCeti.ADLV.dimension_preimage_wittLangMap_inverseTranspose_kronecker_add`: the dimension
-  formula for this unipotent radical.
+* `TauCeti.ADLV.dimension_preimage_wittLangMap_add`: if the inclusion of a subfunctor `Y` is a
+  fieldwise embedding, then its preimage under the twisted Lang map has dimension
+  `dim Y + length (Λ ⧸ Λ') - d`, where `d = ∑ i, max (-ν i) 0` for the Newton slopes `ν i`.
+* `TauCeti.ADLV.dimension_preimage_wittLangMap_inverseTranspose_kronecker_add`: the case of the
+  unipotent radical of a maximal parabolic subgroup of `GL_(m+n)`, where the slopes are `ν i - μ j`.
 
 ## References
 
@@ -311,10 +314,10 @@ private theorem exists_adapted_columns [IsAlgClosed k] [CharP k p] (hr : r ≠ 0
   obtain ⟨e, τ, c, he, hτ, hc, hc', hsum⟩ := hS.exists_basis_perm_zpow
     (TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ
       (by rwa [map_natCast])) hu.ne_zero hu.val_lt_one.ne hσp hν
-  obtain ⟨N, g, hg, hmem⟩ := GeneralLinearGroup.exists_col_eq_pow_smul_mem (p : 𝕎 k) e Λ Λ'
+  obtain ⟨N, g, hg, hmem⟩ := GeneralLinearGroup.exists_col_eq_pow_smul_mem (p : 𝕎 k) e ![Λ, Λ']
   rw [map_natCast] at hg
   refine ⟨g, τ, fun i ↦ (c i).toNat, fun i ↦ (-c i).toNat, {i | 0 ≤ ν i}, fun i ↦ ?_,
-    fun i hi ↦ ?_, fun i hi ↦ ?_, ?_, fun i ↦ ?_, hmem⟩
+    fun i hi ↦ ?_, fun i hi ↦ ?_, ?_, fun i ↦ ?_, fun i ↦ ?_⟩
   · rw [Set.mem_ofPred, Set.mem_ofPred, hτ]
   · have := hc i hi
     lia
@@ -332,6 +335,7 @@ private theorem exists_adapted_columns [IsAlgClosed k] [CharP k p] (hr : r ≠ 0
       lia
     rw [hg, hg, hpow, hpow, smul_smul, smul_smul, ← pow_add, ← pow_add, map_smulₛₗ, map_pow,
       map_natCast, hΦ', smul_smul, hexp]
+  · simpa [Fin.forall_fin_two] using fun l ↦ hmem l i
 
 /-- For a matrix `g` as in `exists_adapted_columns`, the map `x ↦ b σ(x) - x` sends the lattice
 spanned by the `p ^ m' i • e i` onto the one spanned by the `e i`, over every algebraically closed
@@ -474,7 +478,10 @@ section MaximalParabolic
 variable {m n : Type v} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
 /-- **The dimension formula for the unipotent radical of a maximal parabolic.** Let `x ↦ A σ(x)`
-have the Newton slopes `ν i` and let `x ↦ D σ(x)` have the Newton slopes `μ j`. The slopes of the
+have the Newton slopes `ν i` and let `x ↦ D σ(x)` have the Newton slopes `μ j`. Identify a matrix
+`X` with the vector `vec X` of its entries, indexed by `n × m`. Then `X ↦ A σ(X) D⁻¹` is the map
+`x ↦ b σ(x)` for `b = (D⁻¹)ᵀ ⊗ A`
+(`TauCeti.ADLV.wittFrobeniusMulVec_inverseTranspose_kronecker_vec`). The slopes of the
 isocrystal `X ↦ A σ(X) D⁻¹` on the unipotent radical are the pairings `ν i - μ j` of its roots with
 the Newton point of `diag(A, D)`. So the preimages under `X ↦ A σ(X) D⁻¹ - X` have the dimension of
 `TauCeti.ADLV.dimension_preimage_wittLangMap_add` with `d = ∑ i, ∑ j, max (μ j - ν i) 0`. -/

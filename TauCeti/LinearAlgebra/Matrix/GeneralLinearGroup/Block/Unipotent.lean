@@ -16,7 +16,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 # Block unipotent matrices
 
 Forming the block unipotent matrix `fromBlocks 1 X 0 1` (`Matrix.upperBlockGL`) commutes with change
-of rings. The rest of this file is about these matrices in the original coordinates.
+of rings. The Lang map of these matrices, twisted by a block diagonal matrix, is
+`X ↦ A σ(X) D⁻¹ - X` on the blocks. The rest of this file is about these matrices in the original
+coordinates.
 
 A predicate `p` on a finite index type `n` splits the coordinates into those with `p i` and those
 with `¬ p i`. For a matrix `X` with rows in the first and columns in the second set, the block
@@ -140,8 +142,10 @@ theorem GeneralLinearGroup.twistedConjugate_upperBlockGL_mul_inv (σ : R →+* R
       upperBlockGL (A.val * X.map σ * (D⁻¹).val - X) := by
   rw [mul_inv_eq_iff_eq_mul, MonoidHom.twistedConjugate_apply]
   refine Units.ext ?_
-  simpa [fromBlocks_multiply, fromBlocks_map, Matrix.sub_mul, Matrix.mul_assoc] using
-    (sub_eq_add_neg _ _).symm
+  -- the upper right blocks of both sides
+  have h : A.val * X.map σ - X * D.val = (A.val * X.map σ * (D⁻¹).val - X) * D.val := by
+    rw [Matrix.sub_mul, Matrix.mul_assoc _ _ D.val, Units.inv_mul, Matrix.mul_one]
+  simpa [fromBlocks_multiply, fromBlocks_map, sub_eq_add_neg, add_comm] using h
 
 /-- For a ring homomorphism `f : R →+* S`, translating the block `X` over `S` of a block unipotent
 matrix by the image of a block `T` over `R` is left multiplication by the image of the block

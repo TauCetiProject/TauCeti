@@ -433,9 +433,12 @@ theorem wittFrobeniusTwist_le_iff [FaithfulSMul (𝕎 k) (Localization.Away (p :
     wittFrobeniusTwist r b Λ' ≤ Λ ↔ ∀ x ∈ Λ', wittFrobeniusMulVec r b k x ∈ Λ := by
   rw [← toSubmodule_le_toSubmodule, wittFrobeniusTwist, toSubmodule_GL_smul,
     Submodule.map_le_iff_le_comap, toSubmodule_awayNatCastBaseChange_le_iff]
-  simp only [wittFrobeniusMulVec_self, mulVecSemilinear_apply]
-  -- Both sides say that `b *ᵥ (σ ∘ x)` lies in the underlying submodule of `Λ`.
-  rfl
+  have h (x : ι → Localization.Away (p : 𝕎 k)) :
+      (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 k →+* 𝕎 k) ^ r)).compLeft ι x =
+        Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 k →+* 𝕎 k) ^ r) ∘ x :=
+    funext fun _ ↦ RingHom.compLeft_apply ..
+  simp only [wittFrobeniusMulVec_self, mulVecSemilinear_apply, Submodule.mem_comap, mem_toSubmodule,
+    LinearMap.restrictScalars_apply, mulVecLin_apply, h]
 
 /-- If `b σ(Λ') ≤ Λ` over `k`, then `x ↦ b σ(x)` maps the base change of `Λ'` to that of `Λ`. -/
 theorem wittFrobeniusMulVec_mem [FaithfulSMul (𝕎 k) (Localization.Away (p : 𝕎 k))] {r : ℕ}

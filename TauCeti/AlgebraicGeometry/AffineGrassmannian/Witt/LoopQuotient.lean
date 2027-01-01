@@ -128,9 +128,8 @@ theorem wittLoopQuotientFunctor_map_mk (f : S ⟶ T) (x : ι → 𝕃 S.obj) :
     (wittLoopQuotientFunctor Λ).map f (Submodule.Quotient.mk x) = Submodule.Quotient.mk
       ((Localization.awayNatCastMap p (WittVector.map (f.hom.hom : S.obj →+* T.obj))).compLeft ι
         x) := by
-  rw [← Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap]
-  -- the map of the quotients induced by a semilinear map acts on classes by definition
-  rfl
+  simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, Submodule.mapQ_apply,
+    Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap]
 
 /-- For `Λ' ≤ Λ`, the projection `(𝕃 S)^ι ⧸ Λ'_S → (𝕃 S)^ι ⧸ Λ_S`. -/
 noncomputable def wittLoopQuotientMap (h : Λ' ≤ Λ) :
@@ -215,7 +214,7 @@ theorem preservesFieldIntersections_wittLoopQuotientFunctor
       Submodule.Quotient.eq, mem_toSubmodule, awayNatCastBaseChange_GL_smul_standard, mem_GL_smul,
       mulVec_sub, ← map_inv, ← compLeft_wittMapGL_mulVec φ.hom.hom,
       ← compLeft_wittMapGL_mulVec ψ.hom.hom, mem_standard] at h
-    choose z hz hz' using fun i ↦ WittVector.exists_awayNatCastMap_sub_mem_range
+    choose z hz hz' using fun i ↦ TauCeti.WittVector.exists_awayNatCastMap_sub_mem_range
       (α := α.hom.hom.toRingHom) (β := β.hom.hom.toRingHom) (fun a b ↦ (hmem a b).1) (h i)
     refine ⟨_, hK₀, α, β, Submodule.Quotient.mk ((wittMapGL K₀ g).val *ᵥ z), hαβ.w, ?_, ?_⟩
     · exact (map_mk_mulVec_eq_mk_iff g α z x).2 hz
@@ -229,11 +228,12 @@ section Fiber
 
 variable {ι : Type v} {k : Type u} [Field k]
 
+open scoped _root_.WittVector in
 /-- Let `S` be a perfect ring of characteristic `p`. Two vectors over `W(S)` are congruent modulo
 the lattice `diag(p ^ a) W(S)^ι`, for natural exponents `a`, exactly when the truncations of their
 `i`-th coordinates at `a i` agree. -/
 theorem algebraMap_comp_sub_mem_diagonal_iff {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
-    [FaithfulSMul (𝕎 S) (𝕃 S)] [Fintype ι] [DecidableEq ι] (a : ι → ℕ)
+    [Fintype ι] [DecidableEq ι] (a : ι → ℕ)
     (hS : IsUnit (algebraMap (𝕎 S) (𝕃 S) p)) (x y : ι → 𝕎 S) :
     algebraMap (𝕎 S) (𝕃 S) ∘ x -
         algebraMap (𝕎 S) (𝕃 S) ∘ y ∈ diagonal (fun i ↦ (a i : ℤ)) hS ↔
@@ -303,11 +303,12 @@ private theorem fiberPoint_sub_mem [Fintype ι] [DecidableEq ι] {K T : Type*} [
     mem_standard]
   exact fun i ↦ ⟨_, rfl⟩
 
+open scoped _root_.WittVector in
 /-- Every vector congruent to `x` modulo `g W^ι` is congruent modulo `g diag(p ^ μ) W^ι` to
 `x + g v` for exactly one family of coefficients. -/
 private theorem existsUnique_sub_fiberPoint_mem [Fintype ι] [DecidableEq ι] {K T : Type*}
-    [CommRing K] [CommRing T] [Algebra k T] [CharP T p] [PerfectRing T p]
-    [FaithfulSMul (𝕎 T) (𝕃 T)] (g : GL ι (𝕃 k)) (μ : ι → ℕ) (f : K →+* T) (x : ι → 𝕃 K)
+    [CommRing K] [CommRing T] [Algebra k T] [CharP T p] [PerfectRing T p] (g : GL ι (𝕃 k))
+    (μ : ι → ℕ) (f : K →+* T) (x : ι → 𝕃 K)
     (hp : IsUnit (algebraMap (𝕎 T) (𝕃 T) p)) {y : ι → 𝕃 T}
     (hy : y - (Localization.awayNatCastMap p (WittVector.map f)).compLeft ι x ∈
       wittMapGL T g • standard (𝕎 T) (𝕃 T) ι) :
