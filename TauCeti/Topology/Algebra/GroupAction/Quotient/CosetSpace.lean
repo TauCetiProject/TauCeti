@@ -105,6 +105,7 @@ theorem _root_.Topology.IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq_symm_m
 
 /-- The homeomorphism `Δ \ G ≃ₜ Δ' \ G'` carries right translation by `g` to right translation by
 `f g`. -/
+@[simp]
 theorem _root_.Topology.IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq_op_smul (g : G)
     (q : orbitRel.Quotient Δ G) :
     hf.orbitRelQuotientHomeomorphOfComapEq h (MulOpposite.op g • q) =

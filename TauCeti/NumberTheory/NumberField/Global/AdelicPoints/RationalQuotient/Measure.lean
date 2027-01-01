@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.Prod.Factor
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RationalQuotient.SplitComponent
 import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.Count.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Modulus.ModularCharacter
 import TauCeti.NumberTheory.NumberField.Countable
 
@@ -44,7 +45,8 @@ not only for Haar measures. Scaling `μ` by `c : ℝ≥0` scales the measures at
   `μ(A · exp E) = vol([A]) λ(E)`, for a measurable set `A` in `G(𝔸_K)^1` that embeds
   in the quotient.
 * `TauCeti.AdelicPoints.splitAutomorphicMeasure`: the measure on `G(K) A_G(ℝ)^0 \ G(𝔸_K)`. It is
-  invariant under right translation by `G(𝔸_K)`.
+  invariant under right translation by `G(𝔸_K)`. If `G` has no nontrivial rational character, it is
+  the quotient of `μ` by `G(K)` (`TauCeti.AdelicPoints.splitAutomorphicMeasure_of_subsingleton`).
 
 ## References
 
@@ -275,7 +277,12 @@ theorem measure_mul_eq_automorphicMeasure_mul {A : Set (normOne K H)} (hA : Meas
   rw [measure_mul_eq_normOneMeasure_mul hH, automorphicMeasure_def,
     Subgroup.quotientMeasure_count_image_mk _ _ hA h]
 
-/-! ### The measure on the quotient by the split component -/
+/-! ### The measure on the quotient by the split component
+
+The proofs in this section use that `G(K) A_G(ℝ)^0` is closed
+(`TauCeti.AdelicPoints.isClosed_rationalSplitSubgroup`). With this fact in the context, instance
+search finds that its action on `G(𝔸_K)` is proper, and so that the quotient σ-algebra on
+`G(K) A_G(ℝ)^0 \ G(𝔸_K)` is the Borel σ-algebra (`MulAction.borelSpace_orbitRel_quotient`). -/
 
 /-- **The measure on the automorphic quotient `G(K) A_G(ℝ)^0 \ G(𝔸_K)`** attached to a Haar measure
 on `G(𝔸_K)`: the image of `automorphicMeasure hH μ` under the homeomorphism
@@ -346,5 +353,34 @@ theorem measure_mul_eq_splitAutomorphicMeasure_mul {A : Set (normOne K H)} (hA :
   rw [measure_mul_eq_automorphicMeasure_mul hH μ hA h, ← h_image, splitAutomorphicMeasure,
     (normOneQuotientHomeomorph hH).measurableEmbedding.map_apply,
     (normOneQuotientHomeomorph hH).preimage_image]
+
+/-- **Groups without rational characters.** If `G` has no nontrivial rational character, then the
+measure on `G(K) A_G(ℝ)^0 \ G(𝔸_K) = G(K) \ G(𝔸_K)` is the quotient of `μ` by counting measure. -/
+theorem splitAutomorphicMeasure_of_subsingleton [Subsingleton (GroupLike K H)] :
+    splitAutomorphicMeasure hH μ = (count : Measure (rationalSplitSubgroup H)).quotientMeasure μ := by
+  have h_range := rationalSplitSubgroup_eq_range H
+  have : DiscreteTopology (rationalSplitSubgroup H) := h_range ▸ inferInstance
+  have : Countable (rationalSplitSubgroup H) := Subgroup.countable_of_discreteTopology _
+  have := isClosed_rationalSplitSubgroup hH
+  have : MeasurableSMul₂ (rationalSplitSubgroup H) (AdelicPoints (𝓞 K) K H) :=
+    measurableSMul₂_of_countable
+  -- The inclusion of `G(𝔸_K)^1` is equivariant for the bijection of the two copies of `G(K)`.
+  let σ (γ : rationalSubgroupOfNormOne K H) : rationalSplitSubgroup H := ⟨γ, h_range ▸ γ.property⟩
+  have hσ : Function.Bijective σ := by
+    refine ⟨fun γ γ' h ↦ ?_, fun γ ↦ ?_⟩
+    · have h' : (σ γ : AdelicPoints (𝓞 K) K H) = σ γ' := congrArg Subtype.val h
+      exact Subtype.ext (Subtype.ext h')
+    · have hγ : (γ : AdelicPoints (𝓞 K) K H) ∈ (diagonal (𝓞 K) K H).range :=
+        h_range ▸ γ.property
+      exact ⟨⟨⟨γ, range_diagonal_le_normOne K H hγ⟩, hγ⟩, rfl⟩
+  let φ : normOne K H →ₑ[σ] AdelicPoints (𝓞 K) K H := ⟨(↑), fun _ _ ↦ rfl⟩
+  have h := measurePreserving_orbitRelQuotientMap_quotientMeasure (μ' := μ)
+    (Equiv.ofBijective σ hσ).measurePreserving_count measurePreserving_cutoffMeasure φ
+    ⟨measurable_subtypeVal, map_normOneMeasure_of_subsingleton hH μ⟩
+  rw [splitAutomorphicMeasure, automorphicMeasure_def, ← h.map_eq]
+  congr 1
+  ext q
+  induction q using Quotient.inductionOn with
+  | h x => exact (normOneQuotientHomeomorph_mk hH x).trans (φ.orbitRelQuotientMap_mk x).symm
 
 end TauCeti.AdelicPoints

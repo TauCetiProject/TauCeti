@@ -71,6 +71,12 @@ theorem mem_rationalSplitSubgroup_iff {x : AdelicPoints (𝓞 K) K H} :
   rw [rationalSplitSubgroup_def, Subgroup.mem_sup_of_normal_right]
   simp only [MonoidHom.mem_range, exists_exists_eq_and]
 
+variable (H) in
+/-- If `G` has no nontrivial rational character, then `G(K) A_G(ℝ)^0` is `G(K)`. -/
+theorem rationalSplitSubgroup_eq_range [Subsingleton (GroupLike K H)] :
+    rationalSplitSubgroup H = (diagonal (𝓞 K) K H).range := by
+  rw [rationalSplitSubgroup_def, splitComponent_eq_bot, sup_bot_eq]
+
 variable (hH : reductiveCommHopfAlgProperty K H)
 
 private theorem comap_normOneProj :
@@ -115,6 +121,7 @@ theorem normOneQuotientHomeomorph_symm_mk (x : AdelicPoints (𝓞 K) K H) :
 
 /-- The inverse homeomorphism `G(K) A_G(ℝ)^0 \ G(𝔸_K) ≃ₜ G(K) \ G(𝔸_K)^1` carries right translation
 by `g` to right translation by the norm-one component of `g`. -/
+@[simp]
 theorem normOneQuotientHomeomorph_symm_op_smul (g : AdelicPoints (𝓞 K) K H)
     (q : orbitRel.Quotient (rationalSplitSubgroup H) (AdelicPoints (𝓞 K) K H)) :
     (normOneQuotientHomeomorph hH).symm (MulOpposite.op g • q) =
@@ -124,6 +131,7 @@ theorem normOneQuotientHomeomorph_symm_op_smul (g : AdelicPoints (𝓞 K) K H)
 
 /-- **Equivariance.** The homeomorphism `G(K) \ G(𝔸_K)^1 ≃ₜ G(K) A_G(ℝ)^0 \ G(𝔸_K)` respects right
 translation by the elements of `G(𝔸_K)^1`. -/
+@[simp]
 theorem normOneQuotientHomeomorph_op_smul (g : normOne K H)
     (q : orbitRel.Quotient (rationalSubgroupOfNormOne K H) (normOne K H)) :
     normOneQuotientHomeomorph hH (MulOpposite.op g • q) =

@@ -108,9 +108,7 @@ private def modTorsionEquiv : (CharactersModTorsion k H →ₗ[ℤ] ℝ) ≃ₗ[
 
 private theorem modTorsionEquiv_apply (f : CharactersModTorsion k H →ₗ[ℤ] ℝ) (χ : GroupLike k H) :
     modTorsionEquiv f χ = f (Submodule.Quotient.mk (.ofMul χ)) := by
-  rw [modTorsionEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, linearEquiv_symm_apply,
-    addMonoidHomLequivInt_symm_apply, LinearMap.toAddMonoidHom_coe, LinearEquiv.ofBijective_apply,
-    LinearMap.lcomp_apply, Submodule.mkQ_apply]
+  simp [modTorsionEquiv]
 
 /-- The coordinates on `a_G` given by a basis of the characters modulo torsion: the values at the
 basis. -/

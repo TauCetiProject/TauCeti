@@ -76,7 +76,7 @@ public section
 
 open MeasureTheory Measure MulAction Set
 
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Pointwise
 
 /-! ### Countable groups -/
 
@@ -141,11 +141,10 @@ theorem quotientMeasure_count_image_mk {A : Set X} (hA : MeasurableSet A)
       ⋃ g : H, (g • ·) '' A := MulAction.quotient_preimage_image_eq_union_mul A
   have h_meas (g : H) : MeasurableSet ((g • ·) '' A : Set X) := hA.const_smul g
   -- The translates of `A` are disjoint, because no nontrivial element moves a point of `A` to `A`.
-  have h_disj : Pairwise (Function.onFun Disjoint fun g : H ↦ ((g • ·) '' A : Set X)) := by
-    refine fun g g' hg ↦ disjoint_left.2 ?_
-    rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hxy : g' • y = g • x⟩
-    refine hg (inv_mul_eq_one.1 (h x hx (g'⁻¹ * g) ?_)).symm
-    rwa [mul_smul, ← hxy, inv_smul_smul]
+  have h_disj : Pairwise (Function.onFun Disjoint fun g : H ↦ ((g • ·) '' A : Set X)) :=
+    pairwise_disjoint_smul_iff.2 <| by
+      rintro g ⟨_, ⟨x, hx, rfl⟩, hgx⟩
+      exact h x hx g hgx
   -- So their cutoff measures add up to the integral over `A` of the sum of the cutoff over orbits.
   have hβ := (count : Measure H).isOrbitCutoff_orbitCutoff (X := X)
   have h_meas_smul (g : H) : Measurable fun x : X ↦ (count : Measure H).orbitCutoff (g • x) :=
