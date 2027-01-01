@@ -21,6 +21,8 @@ Conversely, for any generating family, each prime lifts to a prime in one of the
 * `PrimeSpectrum.span_setOf_basicOpen_subset_eq_top`: the elements whose basic open lies in a
   member of an open cover generate the unit ideal.
 * `PrimeSpectrum.exists_comap_away_of_span_eq_top` lifts a prime to a chart of a principal cover.
+* `PrimeSpectrum.isClosed_iff_of_span_eq_top`: closedness of a subset can be tested on the charts of
+  a principal cover.
 * `Ideal.exists_comap_away_of_span_eq_top` gives the corresponding equality of prime ideals.
 -/
 
@@ -51,6 +53,19 @@ theorem exists_comap_away_of_span_eq_top {R : Type*} [CommSemiring R] (p : Prime
   refine ⟨f, hf, ?_⟩
   rw [← Set.mem_range, localization_away_comap_range _ f]
   exact fun hf ↦ Set.disjoint_left.mp hd hf (Submonoid.mem_powers f)
+
+/-- **Closedness is local on the prime spectrum.** If `s` generates the unit ideal of `R`, a subset
+of the prime spectrum of `R` is closed if and only if its preimage in the prime spectrum of
+`R[1/f]` is closed for every `f ∈ s`. -/
+theorem isClosed_iff_of_span_eq_top {R : Type*} [CommSemiring R] {s : Set R}
+    (hs : Ideal.span s = ⊤) {Z : Set (PrimeSpectrum R)} :
+    IsClosed Z ↔ ∀ f ∈ s, IsClosed (comap (algebraMap R (Localization.Away f)) ⁻¹' Z) := by
+  refine ⟨fun h f _ ↦ h.preimage (continuous_comap _), fun h ↦ ?_⟩
+  rw [← isOpen_compl_iff, isOpen_iff_forall_mem_open]
+  intro x hx
+  obtain ⟨f, hf, q, rfl⟩ := x.exists_comap_away_of_span_eq_top hs
+  exact ⟨_, Set.image_subset_iff.2 subset_rfl, (localization_away_isOpenEmbedding _ f).isOpenMap _
+    (h f hf).isOpen_compl, Set.mem_image_of_mem _ hx⟩
 
 end PrimeSpectrum
 
