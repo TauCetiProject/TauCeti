@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 public import Mathlib.Algebra.Category.Ring.Colimits
+import TauCeti.AlgebraicGeometry.Over.Opens.Product
 import TauCeti.Order.Interval.Set.Directed
 
 /-!
@@ -14,10 +15,8 @@ import TauCeti.Order.Interval.Set.Directed
 
 Over an affine base, any limit of affine schemes in the slice is affine
 (`CategoryTheory.Limits.Cone.isAffine_left_of_isLimit`), and so is any product that exists
-(`AlgebraicGeometry.isAffine_pi_left`). Over any base, opens of the factors of a finite product
-have as their product the intersection of their inverse images
-(`AlgebraicGeometry.isLimitFanOpens`). Hence finite intersections of inverse images of affine opens
-along morphisms with affine joint morphism are affine
+(`AlgebraicGeometry.isAffine_pi_left`). Hence, over an affine base, finite intersections of inverse
+images of affine opens along morphisms with affine joint morphism are affine
 (`AlgebraicGeometry.IsAffineOpen.iInf_preimage`).
 
 Global sections of an affine limit cone form a colimit cocone of rings
@@ -54,42 +53,6 @@ instance AlgebraicGeometry.isAffine_pi_left {X : Scheme.{u}} [IsAffine X] {ι : 
     inferInstanceAs (IsAffine (V i.as).left)
   exact Cone.isAffine_left_of_isLimit _ (productIsProduct V)
 
-/-- **Products of opens.** Let `Y i` be finitely many schemes over `S` and let `U i` be an open of
-`Y i` for every `i`. The open `⨅ i, (π i)⁻¹ (U i)` of the product `∏ᶜ Y` over `S`, with the
-restrictions of the projections `π i`, is the product of the `U i` over `S`. -/
-noncomputable def AlgebraicGeometry.isLimitFanOpens {S : Scheme.{u}} {ι : Type*} [Finite ι]
-    {Y : ι → Over S} (U : ∀ i, (Y i).left.Opens) :
-    IsLimit (Fan.mk (f := fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom))
-      (Over.mk ((⨅ i, (Pi.π Y i).left ⁻¹ᵁ U i).ι ≫ (∏ᶜ Y).hom)) fun i ↦
-        Over.homMk ((Pi.π Y i).left.resLE (U i) _ (iInf_le _ i)) (by simp [Over.w])) := by
-  let W : (∏ᶜ Y).left.Opens := ⨅ i, (Pi.π Y i).left ⁻¹ᵁ U i
-  let j (i : ι) : Over.mk ((U i).ι ≫ (Y i).hom) ⟶ Y i := Over.homMk (U i).ι
-  let k : Over.mk (W.ι ≫ (∏ᶜ Y).hom) ⟶ ∏ᶜ Y := Over.homMk W.ι
-  have (i : ι) : Mono (j i) := Over.mono_of_mono_left _ (hk := inferInstanceAs (Mono (U i).ι))
-  have : Mono k := Over.mono_of_mono_left _ (hk := inferInstanceAs (Mono W.ι))
-  let c : Fan fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom) :=
-    Fan.mk (Over.mk (W.ι ≫ (∏ᶜ Y).hom)) fun i ↦
-      Over.homMk ((Pi.π Y i).left.resLE (U i) W (iInf_le _ i)) (by simp [Over.w])
-  have hcj (i : ι) : c.proj i ≫ j i = k ≫ Pi.π Y i := Over.OverMorphism.ext (by simp [c, j, k])
-  have hπ (s : Fan fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom)) (i : ι) :
-      (Pi.lift fun i ↦ s.proj i ≫ j i) ≫ Pi.π Y i = s.proj i ≫ j i := Pi.lift_comp_π _ i
-  have hl (s : Fan fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom)) :
-      ∃ l : s.pt ⟶ c.pt, l ≫ k = Pi.lift fun i ↦ s.proj i ≫ j i := by
-    have hr : Set.range (Pi.lift fun i ↦ s.proj i ≫ j i).left ⊆ Set.range W.ι := by
-      rw [Scheme.Opens.range_ι, TopologicalSpace.Opens.coe_iInf]
-      rintro _ ⟨t, rfl⟩
-      refine Set.mem_iInter.2 fun i ↦ ?_
-      rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, ← Over.comp_left, hπ]
-      exact ((s.proj i).left t).property
-    exact ⟨Over.homMk (IsOpenImmersion.lift W.ι _ hr) (by simp [c]),
-      Over.OverMorphism.ext (IsOpenImmersion.lift_fac W.ι _ hr)⟩
-  choose l hl using hl
-  exact Fan.IsLimit.mk c l
-    (fun s i ↦ by rw [← cancel_mono (j i), Category.assoc, hcj, reassoc_of% hl, hπ])
-    fun s m hm ↦ by
-      rw [← cancel_mono k, hl]
-      exact Pi.hom_ext _ _ fun i ↦ by rw [Category.assoc, ← hcj, reassoc_of% hm, hπ]
-
 /-- **Intersections of inverse images of affine opens.** Let `f i : X ⟶ Y i` be finitely many
 morphisms over an affine scheme `S` whose joint morphism `X ⟶ ∏ᶜ Y` is affine, for instance a closed
 immersion. For affine opens `U i` of the schemes `Y i`, the intersection of the inverse images of
@@ -108,7 +71,7 @@ theorem AlgebraicGeometry.IsAffineOpen.iInf_preimage {S : Scheme.{u}} [IsAffine 
   have (j : Discrete ι) :
       IsAffine ((Discrete.functor fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom)).obj j).left := hU j.as
   have hW : IsAffineOpen (⨅ i, (Pi.π Y i).left ⁻¹ᵁ U i) :=
-    Cone.isAffine_left_of_isLimit _ (isLimitFanOpens U)
+    Cone.isAffine_left_of_isLimit _ (Scheme.isLimitFanOverOpens (productIsProduct Y) U)
   exact h ▸ hW.preimage _
 
 namespace CategoryTheory.Functor
