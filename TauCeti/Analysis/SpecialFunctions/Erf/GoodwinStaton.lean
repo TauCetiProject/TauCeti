@@ -8,7 +8,11 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Dawson.Basic
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ei
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
+import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 import TauCeti.NumberTheory.Harmonic.GammaDeriv
 
 /-!
@@ -33,13 +37,16 @@ differential equation has the explicit solution
 ## Main declarations
 
 * `TauCeti.goodwinStaton`: the Goodwin–Staton integral `G`.
-* `TauCeti.integrableOn_goodwinStaton`: the integral converges absolutely on the slit plane.
+* `TauCeti.integrableOn_goodwinStaton_integrand`: absolute convergence on the slit plane.
 * `TauCeti.hasDerivAt_goodwinStaton`, `TauCeti.differentiableOn_goodwinStaton`:
   `G'(z) = √π - 1 / z - 2 z G(z)`, and `G` is holomorphic on the slit plane.
 * `TauCeti.goodwinStaton_conj`: `G(conj z) = conj (G z)`.
+* `TauCeti.goodwinStaton_ofReal`: the real integral representation for real arguments.
 * `TauCeti.tendsto_goodwinStaton_add_log`: `G(x) + log x → -γ / 2` as `x → 0⁺`.
-* `TauCeti.goodwinStaton_eq`: `G` in terms of Dawson's integral and `Ein`, on the slit plane.
-* `TauCeti.goodwinStaton_ofReal`: `G(x)` in terms of Dawson's integral and `Ei(x²)`, for `x > 0`.
+* `TauCeti.goodwinStaton_eq_dawson_sub_expIntegralEin`:
+  `G` in terms of Dawson's integral and `Ein`, on the slit plane.
+* `TauCeti.goodwinStaton_ofReal_eq_dawson_sub_expIntegralEi`:
+  `G(x)` in terms of Dawson's integral and `Ei(x²)`, for `x > 0`.
 * `TauCeti.tendsto_mul_goodwinStaton_atTop`: `x G(x) → √π / 2` as `x → ∞`.
 
 ## References
@@ -47,6 +54,10 @@ differential equation has the explicit solution
 * NIST *Digital Library of Mathematical Functions*, 7.2.12 and 7.5.13, https://dlmf.nist.gov/7.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Chapter 2,
   Exercise 4.4, p. 44.
+* B. Braams, [lean-DLMF](https://github.com/bjbraams/lean-DLMF),
+  `DLMF/ErrorFunctions/Integrals/GaussianAndCauchy.lean`, formalizes the intermediate
+  logarithmic identity and the real Dawson formula via Cauchy integral boundary values.
+  Here we use an independent differential-equation proof on the slit plane.
 -/
 
 public section
@@ -69,86 +80,38 @@ theorem goodwinStaton_def (z : ℂ) :
 
 /-! ### Convergence, derivative and conjugation -/
 
-private theorem norm_cexp_neg_ofReal_sq (t : ℝ) : ‖cexp (-(t : ℂ) ^ 2)‖ = rexp (-t ^ 2) := by
-  rw [norm_exp]
-  norm_cast
-
-private theorem integrable_pow_mul_exp_neg_sq (n : ℕ) :
-    Integrable fun t : ℝ ↦ t ^ n * rexp (-t ^ 2) := by
-  simpa using integrable_rpow_mul_exp_neg_mul_sq one_pos (s := n)
-    (by linarith [n.cast_nonneg (α := ℝ)])
-
-private theorem integrable_exp_neg_sq : Integrable fun t : ℝ ↦ rexp (-t ^ 2) := by
-  simpa using integrable_pow_mul_exp_neg_sq 0
-
-private theorem integral_cexp_neg_sq_Ioi :
-    ∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ) ^ 2) = √π / 2 := by
-  have h := integral_gaussian_Ioi 1
-  simp only [neg_mul, one_mul, div_one] at h
-  have h' := congrArg ((↑) : ℝ → ℂ) h
-  rw [← integral_complex_ofReal] at h'
-  push_cast at h'
-  exact h'
-
--- The integrand and its formal derivative in `z` are dominated by multiples of `e^{-t²}`.
-private theorem exists_pos_forall_mem_ball_le_norm {z : ℂ} (hz : z ∈ slitPlane) :
-    ∃ c > 0, ∀ w ∈ Metric.ball z c, ∀ t ∈ Ioi (0 : ℝ), c ≤ ‖(t : ℂ) + w‖ := by
-  obtain ⟨c, hc, h⟩ := exists_pos_forall_mem_ball_mul_one_add_le_norm_add hz
-  refine ⟨c, hc, fun w hw t ht ↦ ?_⟩
-  have : c * (1 + t) ≤ ‖w + (t : ℂ)‖ := h w hw ⟨t, le_of_lt ht⟩
-  rw [add_comm w] at this
-  nlinarith [mem_Ioi.1 ht]
-
-private theorem measurable_integrand (z : ℂ) (n : ℕ) :
-    Measurable fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2) / (t + z) ^ n := by
-  fun_prop
-
-private theorem integrableOn_div_pow {z : ℂ} (hz : z ∈ slitPlane) (n : ℕ) :
+private theorem integrableOn_goodwinStaton_integrand_pow {z : ℂ} (hz : z ∈ slitPlane) (n : ℕ) :
     IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2) / (t + z) ^ n) (Ioi 0) := by
-  obtain ⟨c, hc, h⟩ := exists_pos_forall_mem_ball_le_norm hz
-  refine (integrable_exp_neg_sq.integrableOn.div_const (c ^ n)).mono'
-    (measurable_integrand z n).aestronglyMeasurable ((ae_restrict_iff' measurableSet_Ioi).2
-      (.of_forall fun t ht ↦ ?_))
-  rw [norm_div, norm_cexp_neg_ofReal_sq, norm_pow]
-  have := h z (Metric.mem_ball_self hc) t ht
-  gcongr
+  have hg : IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2)) (Ioi 0) := by
+    simpa [ofReal_exp] using
+      ((integrable_exp_neg_mul_sq one_pos).ofReal (𝕜 := ℂ)).integrableOn (s := Ioi 0)
+  have h := integrableOn_mul_ofReal_add_cpow_of_re_le
+    (g := fun t ↦ cexp (-(t : ℂ) ^ 2)) (s₁ := 0) (s₂ := -(n : ℂ)) hz hz
+    (by simp) (μ := volume) (by simpa using hg)
+  simpa only [cpow_neg, cpow_natCast, div_eq_mul_inv] using h
 
 /-- The integral defining `G(z)` converges absolutely for `z` in the slit plane. -/
-theorem integrableOn_goodwinStaton {z : ℂ} (hz : z ∈ slitPlane) :
+theorem integrableOn_goodwinStaton_integrand {z : ℂ} (hz : z ∈ slitPlane) :
     IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2) / (t + z)) (Ioi 0) := by
-  simpa only [pow_one] using integrableOn_div_pow hz 1
+  simpa only [pow_one] using integrableOn_goodwinStaton_integrand_pow hz 1
 
 -- Differentiation under the integral sign.
 private theorem hasDerivAt_goodwinStaton_integral {z : ℂ} (hz : z ∈ slitPlane) :
     HasDerivAt goodwinStaton (∫ t in Ioi (0 : ℝ), -(cexp (-(t : ℂ) ^ 2) / (t + z) ^ 2)) z := by
-  obtain ⟨c, hc, h⟩ := exists_pos_forall_mem_ball_le_norm hz
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume.restrict (Ioi 0))
-    (F := fun w (t : ℝ) ↦ cexp (-(t : ℂ) ^ 2) / (t + w))
-    (F' := fun w (t : ℝ) ↦ -(cexp (-(t : ℂ) ^ 2) / (t + w) ^ 2))
-    (bound := fun t ↦ rexp (-t ^ 2) / c ^ 2) (Metric.ball_mem_nhds z hc)
-    (.of_forall fun w ↦ by simpa only [pow_one] using
-      (measurable_integrand w 1).aestronglyMeasurable)
-    (integrableOn_goodwinStaton hz) (measurable_integrand z 2).neg.aestronglyMeasurable
-    ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht w hw ↦ ?_))
-    (integrable_exp_neg_sq.integrableOn.div_const _)
-    ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht w hw ↦ ?_))).2
-  · rw [norm_neg, norm_div, norm_cexp_neg_ofReal_sq, norm_pow]
-    have := h w hw t ht
-    gcongr
-  · have hne : (t : ℂ) + w ≠ 0 := norm_pos_iff.1 (hc.trans_le (h w hw t ht))
-    have := (((hasDerivAt_id w).const_add (t : ℂ)).fun_inv hne).const_mul (cexp (-(t : ℂ) ^ 2))
-    simpa only [id, div_eq_mul_inv, neg_mul, one_mul, mul_neg] using this
+  have h := hasDerivAt_integral_div_ofReal_add_pow (g := fun t ↦ cexp (-(t : ℂ) ^ 2))
+    (μ := volume) hz (k := 1) (by simpa using integrableOn_goodwinStaton_integrand hz)
+  unfold goodwinStaton
+  simpa only [pow_one, one_add_one_eq_two, Nat.cast_one, neg_mul, one_mul, integral_neg] using h
 
 /-- `G'(z) = √π - 1 / z - 2 z G(z)` on the slit plane. -/
 theorem hasDerivAt_goodwinStaton {z : ℂ} (hz : z ∈ slitPlane) :
     HasDerivAt goodwinStaton (√π - 1 / z - 2 * z * goodwinStaton z) z := by
-  have hne (t : ℝ) (ht : 0 ≤ t) : (t : ℂ) + z ≠ 0 := by
-    obtain ⟨c, hc, h⟩ := exists_pos_mul_one_add_le_norm_ofReal_add hz
-    exact norm_pos_iff.1 (lt_of_lt_of_le (by positivity) (h t ht))
+  have hne (t : ℝ) (ht : 0 ≤ t) : (t : ℂ) + z ≠ 0 :=
+    slitPlane_ne_zero (ofReal_add_mem_slitPlane hz ht)
   have hgauss : IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2)) (Ioi 0) := by
-    simpa only [pow_zero, div_one] using integrableOn_div_pow hz 0
-  have h₁ := integrableOn_goodwinStaton hz
-  have h₂ := integrableOn_div_pow hz 2
+    simpa only [pow_zero, div_one] using integrableOn_goodwinStaton_integrand_pow hz 0
+  have h₁ := integrableOn_goodwinStaton_integrand hz
+  have h₂ := integrableOn_goodwinStaton_integrand_pow hz 2
   -- integrate the derivative of `e^{-t²} / (t + z)` over `(0, ∞)`
   have hderiv (t : ℝ) (ht : t ∈ Ici (0 : ℝ)) :
       HasDerivAt (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2) / (t + z))
@@ -187,16 +150,20 @@ theorem goodwinStaton_conj (z : ℂ) : goodwinStaton (conj z) = conj (goodwinSta
 
 /-! ### Behaviour at the origin -/
 
-private theorem goodwinStaton_ofReal_eq_integral (x : ℝ) :
+/-- At real arguments, the Goodwin–Staton integral is a real integral. -/
+theorem goodwinStaton_ofReal (x : ℝ) :
     goodwinStaton x = (∫ t in Ioi (0 : ℝ), rexp (-t ^ 2) / (t + x) : ℝ) := by
   rw [goodwinStaton_def, ← integral_complex_ofReal]
-  congr 1 with t
-  push_cast
-  rfl
+  simp only [ofReal_div, ofReal_exp, ofReal_neg, ofReal_pow, ofReal_add]
 
-private theorem integrableOn_two_mul_mul_exp_neg_sq_mul_log :
-    IntegrableOn (fun t : ℝ ↦ 2 * t * rexp (-t ^ 2) * Real.log t) (Ioi 0) := by
-  simpa only [mul_assoc, IntegrableOn] using integrableOn_mul_exp_neg_sq_mul_log.const_mul 2
+/-- The real part of the Goodwin–Staton integral at a real argument. -/
+theorem goodwinStaton_ofReal_re (x : ℝ) :
+    (goodwinStaton x).re = ∫ t in Ioi (0 : ℝ), rexp (-t ^ 2) / (t + x) := by
+  rw [goodwinStaton_ofReal, ofReal_re]
+
+/-- The Goodwin–Staton integral is real on the real axis. -/
+@[simp] theorem goodwinStaton_ofReal_im (x : ℝ) : (goodwinStaton x).im = 0 := by
+  rw [goodwinStaton_ofReal, ofReal_im]
 
 -- A bound of `2 t e^{-t²} log (t + x)` that does not depend on `x ∈ (0, 1]`.
 private theorem norm_mul_log_add_le {t x : ℝ} (ht : 0 < t) (hx : 0 < x) (hx1 : x ≤ 1) :
@@ -214,8 +181,10 @@ private theorem norm_mul_log_add_le {t x : ℝ} (ht : 0 < t) (hx : 0 < x) (hx1 :
 private theorem integrableOn_bound :
     IntegrableOn (fun t : ℝ ↦ ‖2 * t * rexp (-t ^ 2) * Real.log t‖ + 2 * (t ^ 2 * rexp (-t ^ 2)))
       (Ioi 0) := by
-  exact integrableOn_two_mul_mul_exp_neg_sq_mul_log.norm.add
-    ((integrable_pow_mul_exp_neg_sq 2).integrableOn.const_mul 2)
+  have h : IntegrableOn (fun t : ℝ ↦ 2 * t * rexp (-t ^ 2) * Real.log t) (Ioi 0) := by
+    simpa only [mul_assoc, IntegrableOn] using integrableOn_mul_exp_neg_sq_mul_log.const_mul 2
+  exact h.norm.add
+    (by simpa using ((integrableOn_Ioi_pow_mul_exp_neg_mul_sq_iff 2).2 one_pos).const_mul 2)
 
 -- Integration by parts moves the singularity of `G(x)` at `x = 0` to `-log x`.
 private theorem goodwinStaton_ofReal_add_log {x : ℝ} (hx : 0 < x) :
@@ -229,31 +198,11 @@ private theorem goodwinStaton_ofReal_add_log {x : ℝ} (hx : 0 < x) :
       using 1
     ring
   have h₁ : IntegrableOn (fun t : ℝ ↦ rexp (-t ^ 2) / (t + x)) (Ioi 0) := by
-    refine (integrable_exp_neg_sq.integrableOn.div_const x).mono'
-      (Measurable.aestronglyMeasurable (by fun_prop))
-      ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦ ?_))
-    have ht' := mem_Ioi.1 ht
-    rw [Real.norm_of_nonneg (by positivity)]
-    gcongr
-    linarith
-  -- `tⁿ e^{-t²} log (t + x)` is integrable, since `|log (t + x)| ≤ |log x| + t / x`
-  have hlog (n : ℕ) :
-      IntegrableOn (fun t : ℝ ↦ t ^ n * rexp (-t ^ 2) * Real.log (t + x)) (Ioi 0) := by
-    refine ((integrable_pow_mul_exp_neg_sq n).const_mul |Real.log x| |>.add
-      ((integrable_pow_mul_exp_neg_sq (n + 1)).const_mul x⁻¹)).integrableOn.mono' (by fun_prop)
-      ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦ ?_))
-    have ht' := mem_Ioi.1 ht
-    have hl₁ : Real.log x ≤ Real.log (t + x) := Real.log_le_log hx (by linarith)
-    have hl₂ : Real.log (t + x) - Real.log x ≤ (t + x) / x - 1 := by
-      rw [← Real.log_div (by positivity) hx.ne']
-      exact Real.log_le_sub_one_of_pos (by positivity)
-    have hl : |Real.log (t + x)| ≤ |Real.log x| + x⁻¹ * t := by
-      have h : (t + x) / x - 1 = x⁻¹ * t := by field_simp; ring
-      have := mul_pos (inv_pos.2 hx) ht'
-      exact abs_le.2 ⟨by linarith [neg_abs_le (Real.log x)], by linarith [le_abs_self (Real.log x)]⟩
-    rw [norm_mul, Real.norm_of_nonneg (by positivity), Real.norm_eq_abs, Pi.add_apply]
-    refine (mul_le_mul_of_nonneg_left hl (by positivity)).trans_eq ?_
-    ring
+    apply (IntegrableOn.iff_ofReal (𝕜 := ℂ)).mpr
+    change IntegrableOn (fun t : ℝ ↦ ((rexp (-t ^ 2) / (t + x) : ℝ) : ℂ)) (Ioi 0)
+    simp only [ofReal_div, ofReal_exp, ofReal_neg, ofReal_pow, ofReal_add]
+    exact integrableOn_goodwinStaton_integrand (ofReal_mem_slitPlane.2 hx)
+  have hlog := integrableOn_Ioi_pow_mul_exp_neg_sq_mul_log_add x
   have h₂ : IntegrableOn (fun t : ℝ ↦ 2 * t * rexp (-t ^ 2) * Real.log (t + x)) (Ioi 0) := by
     simpa only [IntegrableOn, pow_one, mul_assoc] using (hlog 1).const_mul 2
   have h₃ : IntegrableOn (fun t : ℝ ↦ rexp (-t ^ 2) * Real.log (t + x)) (Ioi 0) := by
@@ -264,7 +213,7 @@ private theorem goodwinStaton_ofReal_add_log {x : ℝ} (hx : 0 < x) :
   rw [integral_sub h₁ h₂] at hint
   simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, neg_zero, Real.exp_zero,
     zero_add, one_mul, zero_sub] at hint
-  rw [goodwinStaton_ofReal_eq_integral, ← ofReal_add]
+  rw [goodwinStaton_ofReal, ← ofReal_add]
   congr 1
   linarith
 
@@ -297,7 +246,7 @@ theorem tendsto_goodwinStaton_add_log :
 
 /-! ### The relation to Dawson's integral and the exponential integral -/
 
--- The difference of the two sides of `goodwinStaton_eq`, multiplied by `e^{z²}`.
+-- The difference in the Dawson identity, multiplied by `e^{z²}`.
 private def goodwinStatonDiff (z : ℂ) : ℂ :=
   cexp (z ^ 2) * (goodwinStaton z - √π * dawson z) +
     (2 * log z + Real.eulerMascheroniConstant - expIntegralEin (-z ^ 2)) / 2
@@ -316,21 +265,6 @@ private theorem hasDerivAt_goodwinStatonDiff {z : ℂ} (hz : z ∈ slitPlane) :
   field_simp
   ring
 
-private theorem tendsto_one_sub_exp_sq_mul_log :
-    Tendsto (fun x : ℝ ↦ (1 - rexp (x ^ 2)) * Real.log x) (𝓝[>] 0) (𝓝 0) := by
-  have h₁ : HasDerivAt (fun x : ℝ ↦ 1 - rexp (x ^ 2)) 0 0 := by
-    simpa using (hasDerivAt_pow 2 (0 : ℝ)).exp.const_sub 1
-  have h₂ := h₁.tendsto_slope_zero_right
-  have h₃ := tendsto_log_mul_rpow_nhdsGT_zero one_pos
-  have h := h₂.mul h₃
-  rw [mul_zero] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_mem_nhdsWithin] with x hx
-  have : x ≠ 0 := (mem_Ioi.1 hx).ne'
-  simp only [zero_add, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, Real.exp_zero,
-    sub_self, sub_zero, smul_eq_mul, Real.rpow_one]
-  field_simp
-
 private theorem tendsto_goodwinStatonDiff :
     Tendsto (fun x : ℝ ↦ goodwinStatonDiff x) (𝓝[>] 0) (𝓝 0) := by
   have hc {f : ℂ → ℂ} (hf : Continuous f) : Tendsto (fun x : ℝ ↦ f x) (𝓝[>] 0) (𝓝 (f 0)) := by
@@ -344,18 +278,20 @@ private theorem tendsto_goodwinStatonDiff :
     ((continuous_const.sub (differentiable_expIntegralEin.continuous.comp
       (by fun_prop))).div_const 2)
   have h := (((hexp.mul tendsto_goodwinStaton_add_log).sub hdaw).add hEin).add
-    ((continuous_ofReal.tendsto _).comp tendsto_one_sub_exp_sq_mul_log)
+    ((continuous_ofReal.tendsto _).comp Real.tendsto_one_sub_exp_sq_mul_log)
   refine (h.congr' ?_).trans_eq ?_
   · filter_upwards [eventually_mem_nhdsWithin] with x hx
     rw [goodwinStatonDiff, ← ofReal_log (le_of_lt hx), Function.comp_apply]
     push_cast
     ring
-  · simp
+  · simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, Complex.exp_zero,
+      one_mul, dawson_zero, mul_zero, sub_zero, neg_zero, expIntegralEin_zero, ofReal_zero,
+      add_zero, nhds_eq_nhds_iff]
     ring
 
 /-- On the slit plane, `G(z) = √π F(z) - e^{-z²} (2 log z + γ - Ein(-z²)) / 2`, where `F` is
 Dawson's integral and `Ein` is the entire exponential integral. -/
-theorem goodwinStaton_eq {z : ℂ} (hz : z ∈ slitPlane) :
+theorem goodwinStaton_eq_dawson_sub_expIntegralEin {z : ℂ} (hz : z ∈ slitPlane) :
     goodwinStaton z = √π * dawson z - cexp (-z ^ 2) / 2 *
       (2 * log z + Real.eulerMascheroniConstant - expIntegralEin (-z ^ 2)) := by
   have hconst (w : ℂ) (hw : w ∈ slitPlane) : goodwinStatonDiff w = goodwinStatonDiff 1 :=
@@ -375,10 +311,10 @@ theorem goodwinStaton_eq {z : ℂ} (hz : z ∈ slitPlane) :
 
 /-- **DLMF 7.5.13**: `G(x) = √π F(x) - e^{-x²} Ei(x²) / 2` for `x > 0`, where `F` is Dawson's
 integral. -/
-theorem goodwinStaton_ofReal {x : ℝ} (hx : 0 < x) :
+theorem goodwinStaton_ofReal_eq_dawson_sub_expIntegralEi {x : ℝ} (hx : 0 < x) :
     goodwinStaton x = √π * dawson x - rexp (-x ^ 2) / 2 * Real.expIntegralEi (x ^ 2) := by
-  rw [goodwinStaton_eq (ofReal_mem_slitPlane.2 hx), Real.ofReal_expIntegralEi, Real.log_pow,
-    ← ofReal_log hx.le]
+  rw [goodwinStaton_eq_dawson_sub_expIntegralEin (ofReal_mem_slitPlane.2 hx),
+    Real.ofReal_expIntegralEi, Real.log_pow, ← ofReal_log hx.le]
   push_cast
   ring
 
@@ -388,24 +324,19 @@ theorem tendsto_mul_goodwinStaton_atTop :
   rw [← integral_cexp_neg_sq_Ioi]
   simp only [goodwinStaton_def, ← integral_const_mul]
   refine tendsto_integral_filter_of_dominated_convergence (fun t ↦ rexp (-t ^ 2))
-    (.of_forall fun x ↦ by simpa only [pow_one] using
-      ((measurable_integrand x 1).const_mul (x : ℂ)).aestronglyMeasurable) ?_
-    integrable_exp_neg_sq.integrableOn (.of_forall fun t ↦ ?_)
+    (.of_forall fun x ↦ Measurable.aestronglyMeasurable (by fun_prop)) ?_
+    (by simpa only [IntegrableOn, neg_mul, one_mul] using
+      (integrable_exp_neg_mul_sq one_pos).integrableOn (s := Ioi 0))
+    (.of_forall fun t ↦ ?_)
   · filter_upwards [eventually_gt_atTop 0] with x hx
     refine (ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦ ?_)
     have ht' := mem_Ioi.1 ht
-    rw [mul_div_left_comm, norm_mul, norm_cexp_neg_ofReal_sq, ← ofReal_add, ← ofReal_div, norm_real,
+    rw [mul_div_left_comm, norm_mul, ← ofReal_pow, ← ofReal_neg, ← ofReal_exp, norm_real,
+      Real.norm_of_nonneg (Real.exp_pos _).le, ← ofReal_add, ← ofReal_div, norm_real,
       Real.norm_of_nonneg (by positivity)]
     exact mul_le_of_le_one_right (Real.exp_pos _).le ((div_le_one (by positivity)).2 (by linarith))
   · have h : Tendsto (fun x : ℝ ↦ x / (t + x)) atTop (𝓝 1) := by
-      have h₁ : Tendsto (fun x : ℝ ↦ t / (t + x)) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_left _ t tendsto_id)
-      refine (by simpa using tendsto_const_nhds.sub h₁ : Tendsto (fun x : ℝ ↦ 1 - t / (t + x))
-        atTop (𝓝 1)).congr' ?_
-      filter_upwards [eventually_gt_atTop (-t)] with x hx
-      have : t + x ≠ 0 := by linarith
-      field_simp
-      ring
+      simpa only [add_zero, add_comm t] using tendsto_add_div_add_atTop (0 : ℝ) t
     have h' := ((continuous_ofReal.tendsto _).comp h).const_mul (cexp (-(t : ℂ) ^ 2))
     rw [ofReal_one, mul_one] at h'
     refine h'.congr fun x ↦ ?_

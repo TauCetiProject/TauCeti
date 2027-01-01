@@ -6,7 +6,9 @@ Authors: Giada Franz, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -157,6 +159,22 @@ theorem tendsto_log_one_sub_exp_neg_nhdsGT_zero :
     simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
   · filter_upwards [self_mem_nhdsWithin] with t ht
     exact one_sub_exp_neg_pos ht
+
+/-- The factor `1 - exp (x²)` cancels the logarithmic singularity at zero. -/
+theorem tendsto_one_sub_exp_sq_mul_log :
+    Tendsto (fun x : ℝ ↦ (1 - exp (x ^ 2)) * Real.log x) (𝓝[>] 0) (𝓝 0) := by
+  have h₁ : HasDerivAt (fun x : ℝ ↦ 1 - exp (x ^ 2)) 0 0 := by
+    simpa using (hasDerivAt_pow 2 (0 : ℝ)).exp.const_sub 1
+  have h₂ := h₁.tendsto_slope_zero_right
+  have h₃ := tendsto_log_mul_rpow_nhdsGT_zero one_pos
+  have h := h₂.mul h₃
+  rw [mul_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_mem_nhdsWithin] with x hx
+  have : x ≠ 0 := (mem_Ioi.1 hx).ne'
+  simp only [zero_add, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, Real.exp_zero,
+    sub_self, sub_zero, smul_eq_mul, Real.rpow_one]
+  field_simp
 
 end Real
 
