@@ -145,11 +145,15 @@ theorem reductiveCommHopfAlgProperty.eventually_exists_isBorel_adicCompletion
   filter_upwards [S.finite_toSet.compl_mem_cofinite, hint,
     (NumberField.ramifiedSupport K L).finite_toSet.compl_mem_cofinite] with v hvS hv hvL
   obtain ⟨ι⟩ := nonempty_algHom_breve hvL
-  refine exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate (fun r ↦ ?_) M.coord (fun k _ _ ↦ ?_)
-    M.genericFiberEquiv hs hB ι fun σ ↦ ⟨g σ, hg σ, fun a ha ↦ hv σ a ha _ ι⟩
-  · rw [v.integer_eq_adicCompletionIntegers]
+  have hR (r : (S : Set (HeightOneSpectrum (𝓞 K))).integer K) :
+      algebraMap K (v.adicCompletion K) r ∈ 𝒪[v.adicCompletion K] := by
+    rw [v.integer_eq_adicCompletionIntegers]
     exact (v.algebraMap_mem_adicCompletionIntegers_iff _).mpr (r.property v hvS)
-  · exact M.finiteTypeCoord_obj ▸ (hred k).geometricallyConnected
+  let _ : Algebra ((S : Set (HeightOneSpectrum (𝓞 K))).integer K) 𝒪[v.adicCompletion K] :=
+    (((algebraMap K (v.adicCompletion K)).comp (algebraMap _ K)).codRestrict _ hR).toAlgebra
+  exact exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate (fun _ ↦ rfl) M.coord
+    (M.finiteTypeCoord_obj ▸ (hred _).geometricallyConnected) M.genericFiberEquiv hs hB ι
+    fun σ ↦ ⟨g σ, hg σ, fun a ha ↦ hv σ a ha _ ι⟩
 
 /-- **A reductive group over a number field is unramified at almost all places.** For all but
 finitely many finite places `v` of `K`, the base change to `K_v` of a connected reductive group over

@@ -24,10 +24,10 @@ Let `E` be a nonarchimedean local field and let `σ` be the arithmetic Frobenius
 `Breve E` of its maximal unramified extension. This file shows that the Lang map `x ↦ x⁻¹ σ(x)` is
 surjective on the `𝒪[Breve E]`-points of a smooth affine group with connected special fibre.
 
-The application is to Borel subgroups. Let `𝒢` be a smooth affine group with connected fibres over a
-subring of `𝒪[E]`, with generic fibre `G`. Suppose that `G` has a Borel subgroup `B` over an
-extension which embeds in `Breve E`, and that the Frobenius carries `B` to its conjugate by an
-integral point `c` of `G`. Lang's theorem gives a point `h` with `σ(h) c = h`. Then `h B h⁻¹` is
+The application is to Borel subgroups. Let `𝒢` be a smooth affine group over a subring of `𝒪[E]`,
+with connected special fibre and with generic fibre `G`. Suppose that `G` has a Borel subgroup `B`
+over an extension which embeds in `Breve E`, and that the Frobenius carries `B` to its conjugate by
+an integral point `c` of `G`. Lang's theorem gives a point `h` with `σ(h) c = h`. Then `h B h⁻¹` is
 fixed by the Frobenius, so that it descends to `E`, and `G` is quasi-split over `E`.
 
 ## Main results
@@ -73,22 +73,20 @@ theorem exists_inv_mul_mapValue_integerFrobenius_eq [Algebra R 𝒪[E]] [Algebra
     (fun x ↦ residue_integerFrobenius x) y
 
 /-- **Lang's theorem in the generic fibre of a smooth model.** Let `K → E` be a homomorphism of
-fields which maps the image of `R` into `𝒪[E]`, and let `𝒢` be a formally smooth affine group over
-`R` with geometrically connected fibres and with generic fibre `G = Spec H` over `K`. If
-`c ∈ G(Breve E)` is integral on generators of the coordinate ring of `𝒢`, then `c = σ(h)⁻¹ h` for
-some `h ∈ G(Breve E)`, where `σ` is the arithmetic Frobenius. -/
+fields which restricts to a map `R → 𝒪[E]`, and let `𝒢` be a formally smooth affine group over `R`
+with base change `G = Spec H` to `K`, whose fibre over the residue field of `E` is geometrically
+connected. If `c ∈ G(Breve E)` is integral on generators of the coordinate ring of `𝒢`, then
+`c = σ(h)⁻¹ h` for some `h ∈ G(Breve E)`, where `σ` is the arithmetic Frobenius. -/
 theorem exists_mapValue_frobenius_mul_eq {K : Type u} [Field K] [Algebra R K] [Algebra K E]
-    (hR : ∀ r, algebraMap K E (algebraMap R K r) ∈ 𝒪[E]) (𝒢 : _root_.CommHopfAlgCat.{u} R)
-    [Algebra.FormallySmooth R 𝒢]
-    (h𝒢 : ∀ (k : Type u) [Field k] [Algebra R k], geometricallyConnectedCommHopfAlgProperty k
-      (CommHopfAlgCat.baseChange (K := k) 𝒢))
+    [Algebra R 𝒪[E]] (hR : ∀ r, algebraMap K E (algebraMap R K r) = algebraMap R 𝒪[E] r)
+    (𝒢 : _root_.CommHopfAlgCat.{u} R) [Algebra.FormallySmooth R 𝒢]
+    (h𝒢 : geometricallyConnectedCommHopfAlgProperty 𝓀[E]
+      (CommHopfAlgCat.baseChange (K := 𝓀[E]) 𝒢))
     {H : Type u} [CommRing H] [HopfAlgebra K H] (e : K ⊗[R] 𝒢 ≃ₐc[K] H)
     {s : Set 𝒢} (hs : Algebra.adjoin R s = ⊤) {c : WithConv (H →ₐ[K] Breve E)}
     (hc : ∀ a ∈ s, c.ofConv (e (1 ⊗ₜ[R] a)) ∈ 𝒪[Breve E]) :
     ∃ h : WithConv (H →ₐ[K] Breve E),
       AlgHom.mapValue ((frobenius E : Breve E →ₐ[E] Breve E).restrictScalars K) h * c = h := by
-  let _ : Algebra R 𝒪[E] :=
-    (((algebraMap K E).comp (algebraMap R K)).codRestrict 𝒪[E] hR).toAlgebra
   let _ : Algebra R 𝒪[Breve E] := ((algebraMap 𝒪[E] 𝒪[Breve E]).comp (algebraMap R 𝒪[E])).toAlgebra
   have : IsScalarTower R 𝒪[E] 𝒪[Breve E] := .of_algebraMap_eq fun _ ↦ rfl
   let _ : Algebra R (Breve E) := ((algebraMap K (Breve E)).comp (algebraMap R K)).toAlgebra
@@ -96,7 +94,8 @@ theorem exists_mapValue_frobenius_mul_eq {K : Type u} [Field K] [Algebra R K] [A
     rw [Algebra.smul_def r a]
     exact (mul_smul (algebraMap R K r) a x).trans (Algebra.smul_def (algebraMap R K r) (a • x))⟩
   have hcoe (r : R) : (algebraMap R 𝒪[Breve E] r : Breve E) = algebraMap R (Breve E) r :=
-    (IsScalarTower.algebraMap_apply K E (Breve E) (algebraMap R K r)).symm
+    (congrArg (algebraMap E (Breve E)) (hR r)).symm.trans
+      (IsScalarTower.algebraMap_apply K E (Breve E) (algebraMap R K r)).symm
   let ι : 𝒪[Breve E] →ₐ[R] Breve E := { 𝒪[Breve E].subtype with commutes' := hcoe }
   let O : Subalgebra R (Breve E) :=
     { 𝒪[Breve E].toSubsemiring with algebraMap_mem' := fun a ↦ hcoe a ▸ Subtype.property _ }
@@ -109,7 +108,7 @@ theorem exists_mapValue_frobenius_mul_eq {K : Type u} [Field K] [Algebra R K] [A
     { (r c).ofConv.toRingHom.codRestrict 𝒪[Breve E] fun a ↦
         (e.restrictPointsMulEquiv_apply c a) ▸ hc a with
       commutes' := fun a ↦ Subtype.ext (((r c).ofConv.commutes a).trans (hcoe a).symm) }
-  obtain ⟨x, hx⟩ := exists_inv_mul_mapValue_integerFrobenius_eq 𝒢 (h𝒢 𝓀[E]) y⁻¹
+  obtain ⟨x, hx⟩ := exists_inv_mul_mapValue_integerFrobenius_eq 𝒢 h𝒢 y⁻¹
   have hy : AlgHom.mapValue ι y = r c := by
     rw [AlgHom.mapValue_apply]
     exact ofConv_injective (AlgHom.ext fun _ ↦ rfl)
@@ -128,17 +127,19 @@ theorem exists_mapValue_frobenius_mul_eq {K : Type u} [Field K] [Algebra R K] [A
   rw [map_mul, hφ, ← hy, ← map_mul, r.apply_symm_apply, eq_mul_of_inv_mul_eq hx,
     inv_mul_cancel_right]
 
-/-- **Quasi-splitness from a smooth model.** Let `𝒢` be a formally smooth affine group over `R` with
-geometrically connected fibres and with generic fibre `G = Spec H` over `K`, and let `K → E` map the
-image of `R` into `𝒪[E]`. Let `B` be a Borel subgroup of `G` over a normal extension `L` of `K`, and
-let `ι : L → Breve E` be a `K`-homomorphism. Suppose that for every `K`-endomorphism `σ` of `L`, the
-Borel subgroup `σ(B)` is the conjugate of `B` by a point `g ∈ G(L)` whose image `ι(g)` is integral
-on generators of the coordinate ring of `𝒢`. Then `G` has a Borel subgroup over `E`. -/
+/-- **Quasi-splitness from a smooth model.** Let `K → E` be a homomorphism of fields which restricts
+to a map `R → 𝒪[E]`, and let `𝒢` be a formally smooth affine group over `R` with base change
+`G = Spec H` to `K`, whose fibre over the residue field of `E` is geometrically connected. Let `B`
+be a Borel subgroup of `G` over a normal extension `L` of `K`, and let `ι : L → Breve E` be a
+`K`-homomorphism. Suppose that for every `K`-endomorphism `σ` of `L`, the Borel subgroup `σ(B)` is
+the conjugate of `B` by a point `g ∈ G(L)` whose image `ι(g)` is integral on generators of the
+coordinate ring of `𝒢`. Then `G` has a Borel subgroup over `E`. -/
 theorem exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate {K : Type u} [Field K] [Algebra R K]
-    [Algebra K E] (hR : ∀ r, algebraMap K E (algebraMap R K r) ∈ 𝒪[E])
+    [Algebra K E] [Algebra R 𝒪[E]]
+    (hR : ∀ r, algebraMap K E (algebraMap R K r) = algebraMap R 𝒪[E] r)
     (𝒢 : _root_.CommHopfAlgCat.{u} R) [Algebra.FormallySmooth R 𝒢]
-    (h𝒢 : ∀ (k : Type u) [Field k] [Algebra R k], geometricallyConnectedCommHopfAlgProperty k
-      (CommHopfAlgCat.baseChange (K := k) 𝒢))
+    (h𝒢 : geometricallyConnectedCommHopfAlgProperty 𝓀[E]
+      (CommHopfAlgCat.baseChange (K := 𝓀[E]) 𝒢))
     {H : _root_.CommHopfAlgCat.{u} K} [Algebra.FiniteType K H] (e : K ⊗[R] 𝒢 ≃ₐc[K] H)
     {s : Set 𝒢} (hs : Algebra.adjoin R s = ⊤) {L : Type u} [Field L] [Algebra K L]
     [Normal K L]

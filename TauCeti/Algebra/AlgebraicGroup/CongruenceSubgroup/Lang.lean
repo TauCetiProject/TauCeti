@@ -19,23 +19,25 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Affine
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdicCompletion.Semilinear.FixedPoints
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
 # Lang's theorem for smooth groups over complete local rings
 
-Let `O` be a complete local ring with separably closed residue field `κ` of characteristic `p`,
-let `φ` be an endomorphism of `O` which lifts the `q`-power Frobenius of `κ`, where `q ≠ 1` is a
-power of `p`, and let `𝒢 = Spec H` be a formally smooth affine group over a ring `R` of elements
-fixed by `φ`. This file shows that the Lang map `x ↦ x⁻¹ φ(x)` of `𝒢(O)` is surjective, if the
-fibre of `𝒢` over the field with `q` elements is geometrically connected.
+Let `O` be a complete local ring with finitely generated maximal ideal `𝔪` and separably closed
+residue field `κ` of characteristic `p`, and let `φ` be an endomorphism of `O` which lifts the
+`q`-power Frobenius of `κ`, where `q ≠ 1` is a power of `p`. Let `𝒢 = Spec H` be a formally smooth
+affine group over a ring `R` with a map to `O` whose image is fixed by `φ` and lies, modulo `𝔪`, in
+a subfield `k` of `κ` with `q` elements. This file shows that the Lang map `x ↦ x⁻¹ φ(x)` of `𝒢(O)`
+is surjective, if the fibre of `𝒢` over `k` is geometrically connected.
 
-Lang's theorem for the special fibre solves the equation `x⁻¹ φ(x) = y` modulo the maximal ideal
-`𝔪`. The solution lifts to `𝒢(O)` because `𝒢` is smooth, and it is then corrected step by step. On
-the quotient of two successive congruence subgroups, which is `Hom(ω, 𝔪 ^ n / 𝔪 ^ (n + 1))` for the
-cotangent space `ω` at the identity, the Lang map is the additive map `φ - 1`. This map is
-surjective, because an equation `a ^ q - a = b` has a solution in a separably closed field. The
-corrections converge because `O` is complete.
+Lang's theorem for the special fibre solves the equation `x⁻¹ φ(x) = y` modulo `𝔪`. The solution
+lifts to `𝒢(O)` because `𝒢` is smooth, and it is then corrected step by step. On the quotient of two
+successive congruence subgroups, which is `Hom(ω, 𝔪 ^ n / 𝔪 ^ (n + 1))` for the cotangent space `ω`
+at the identity, the Lang map is the additive map `φ - 1`. This map is surjective: the vector space
+`𝔪 ^ n / 𝔪 ^ (n + 1)` over `κ` is finite-dimensional, because `𝔪` is finitely generated, and `φ` is
+Frobenius-semilinear on it. The corrections converge because `O` is complete.
 
 ## Main results
 
@@ -65,7 +67,7 @@ variable {R H O : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] [Com
 private theorem maximalIdeal_pow_le_comap {q : ℕ} (hq : q ≠ 0)
     (hφ : ∀ x, residue O (φ x) = residue O x ^ q) (n : ℕ) :
     maximalIdeal O ^ n ≤ (maximalIdeal O ^ n).comap φ := by
-  refine (Ideal.pow_right_mono (fun x hx ↦ ?_) n).trans (Ideal.le_comap_pow _ n)
+  refine Ideal.pow_le_comap_pow_of_le_comap φ (fun x hx ↦ ?_) n
   rw [Ideal.mem_comap, ← residue_eq_zero_iff]
   exact (hφ x).trans (by rw [(residue_eq_zero_iff x).2 hx, zero_pow hq])
 
