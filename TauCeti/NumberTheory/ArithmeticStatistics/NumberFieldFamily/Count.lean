@@ -225,19 +225,26 @@ theorem fieldCount_neg_eq_countLT (X : ℝ) :
   simp only [mem_fieldCountSet, Set.mem_ofPred_eq, height_isoFamily, abs_lt]
   grind
 
-/-- A positive discriminant forces `r₂` even, so `N_n(P ∧ r₂ odd; 0, X) = 0`. -/
+/-- A positive discriminant forces `r₂` even, so `N_n(P ∧ r₂ odd; ξ, η) = 0` for `0 ≤ ξ`; in
+particular `N_n(P ∧ r₂ odd; 0, X) = 0`. -/
 @[simp]
-theorem fieldCount_zero_odd_eq_zero (X : ℝ) :
-    fieldCount n (fun c ↦ P c ∧ Odd c.nrComplexPlaces) 0 X = 0 := by
+theorem fieldCount_odd_eq_zero (hξ : 0 ≤ ξ) :
+    fieldCount n (fun c ↦ P c ∧ Odd c.nrComplexPlaces) ξ η = 0 := by
   rw [fieldCount_def, Set.ncard_eq_zero (finite_fieldCountSet _ _ _ _),
     Set.eq_empty_iff_forall_notMem]
   rintro c ⟨-, h₁, -, -, hodd⟩
-  exact Nat.not_even_iff_odd.mpr hodd (c.discr_pos_iff.mp (Int.cast_pos.mp h₁))
+  exact Nat.not_even_iff_odd.mpr hodd (c.discr_pos_iff.mp (Int.cast_pos.mp (hξ.trans_lt h₁)))
 
-/-- **Negative discriminants are odd signatures.** `N_n(P; -X, 0) = N_n(P ∧ r₂ odd; -X, X)`. -/
-theorem fieldCount_neg_zero_eq_fieldCount_odd (X : ℝ) :
-    fieldCount n P (-X) 0 = fieldCount n (fun c ↦ P c ∧ Odd c.nrComplexPlaces) (-X) X := by
-  rw [fieldCount_neg_zero_eq_countLT, fieldCount_neg_eq_countLT]
+/-- **Negative discriminants are odd signatures.** `N_n(P; ξ, 0) = N_n(P ∧ r₂ odd; ξ, η)` for
+`0 ≤ η`; in particular `N_n(P; -X, 0) = N_n(P ∧ r₂ odd; -X, X)` for `0 ≤ X`. -/
+theorem fieldCount_zero_eq_fieldCount_odd (hη : 0 ≤ η) :
+    fieldCount n P ξ 0 = fieldCount n (fun c ↦ P c ∧ Odd c.nrComplexPlaces) ξ η := by
+  rw [fieldCount_def, fieldCount_def]
+  congr 1
+  ext c
+  have h : (c.discr : ℝ) < 0 ↔ c.discr < 0 := Int.cast_lt_zero
+  simp only [mem_fieldCountSet, ← discr_neg_iff]
+  grind
 
 /-- **Fields of degree one.** The only number field of degree one is `ℚ`, of discriminant `1`. -/
 theorem fieldCount_one [Decidable (ξ < 1 ∧ 1 < η ∧ P (self ℚ))] :
@@ -331,10 +338,14 @@ theorem fieldCount_two :
     fieldCount 2 P ξ η =
       {K : Embedded A | finrank ℚ K.val = 2 ∧ ξ < discr K.val ∧ (discr K.val : ℝ) < η ∧
         P K.toFiniteExtensionClass}.ncard := by
-  rw [fieldCount_def, ← finsum_one, ← finsum_mem_congr rfl fun c hc ↦
-      autWeight_eq_one_of_finrank_eq_two (c.induction_on fun L _ _ _ ↦ by
-        rw [isSeparable_mk_iff]; infer_instance) (mem_fieldCountSet.mp hc).1,
-    ← ncard_toFiniteExtensionClass_preimage (A := A)]
+  -- every class over `ℚ` is separable, as `ℚ` has characteristic zero
+  have hsep (c : FiniteExtensionClass ℚ) : c.IsSeparable :=
+    c.induction_on fun L _ _ _ ↦ by rw [isSeparable_mk_iff]; infer_instance
+  -- so every quadratic class has weight `1`
+  have hw : ∑ᶠ c ∈ fieldCountSet 2 P ξ η, c.autWeight = ∑ᶠ c ∈ fieldCountSet 2 P ξ η, 1 :=
+    finsum_mem_congr rfl fun c hc ↦
+      autWeight_eq_one_of_finrank_eq_two (hsep c) (mem_fieldCountSet.mp hc).1
+  rw [fieldCount_def, ← finsum_one, ← hw, ← ncard_toFiniteExtensionClass_preimage (A := A)]
   congr 1
   ext K
   simp only [Set.mem_preimage, mem_fieldCountSet, Embedded.toFiniteExtensionClass_eq_mk,

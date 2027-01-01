@@ -36,17 +36,6 @@ odd.
 
 public section
 
-namespace NumberField.InfinitePlace
-
-/-- Isomorphic number fields have the same number of complex places. -/
-theorem nrComplexPlaces_eq_of_ringEquiv {K L : Type*} [Field K] [Field L] [NumberField K]
-    [NumberField L] (e : K ≃+* L) : nrComplexPlaces K = nrComplexPlaces L := by
-  classical
-  exact Fintype.card_congr <| (equivOfRingEquiv e).subtypeEquiv
-    fun w ↦ (isComplex_equivOfRingEquiv_iff _ w).symm
-
-end NumberField.InfinitePlace
-
 namespace TauCeti
 
 open Module NumberField

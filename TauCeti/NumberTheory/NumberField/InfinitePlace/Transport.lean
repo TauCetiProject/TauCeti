@@ -45,6 +45,8 @@ in another universe, such as `Shrink K`.
   `NumberField.InfinitePlace.isComplex_equivOfRingEquiv_iff`,
   `NumberField.InfinitePlace.mult_equivOfRingEquiv`: preservation of realness, complexity, and
   multiplicity.
+* `NumberField.InfinitePlace.nrComplexPlaces_eq_of_ringEquiv`: isomorphic number fields have the
+  same number of complex places.
 * `NumberField.InfinitePlace.embedding_of_isReal_equivOfRingEquiv`: the real embedding of the
   transported place is the real embedding of the original place composed with `e.symm`.
 * `NumberField.InfinitePlace.realEquivOfRingEquiv_refl_apply`,
@@ -147,6 +149,13 @@ theorem isReal_equivOfRingEquiv_iff (e : K ≃+* L) (w : InfinitePlace K) :
 theorem isComplex_equivOfRingEquiv_iff (e : K ≃+* L) (w : InfinitePlace K) :
     (equivOfRingEquiv e w).IsComplex ↔ w.IsComplex := by
   rw [← not_isReal_iff_isComplex, ← not_isReal_iff_isComplex, isReal_equivOfRingEquiv_iff]
+
+/-- Isomorphic number fields have the same number of complex places. -/
+theorem nrComplexPlaces_eq_of_ringEquiv [NumberField K] [NumberField L] (e : K ≃+* L) :
+    nrComplexPlaces K = nrComplexPlaces L := by
+  classical
+  exact Fintype.card_congr <| (equivOfRingEquiv e).subtypeEquiv
+    fun w ↦ (isComplex_equivOfRingEquiv_iff _ w).symm
 
 /-- Transport along a ring isomorphism preserves the multiplicity of an infinite place. -/
 @[simp]

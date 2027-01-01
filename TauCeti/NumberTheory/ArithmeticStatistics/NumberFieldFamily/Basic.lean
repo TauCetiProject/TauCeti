@@ -48,6 +48,8 @@ fields.
 
 * `TauCeti.NumberFieldFamily.natCard_fiber_toFiniteExtensionClass`: over a separably closed `A`,
   the class of `K` has exactly `w(K)` embedded representatives.
+* `TauCeti.NumberFieldFamily.Embedded.toFiniteExtensionClass_surjective`: over a separably closed
+  `A`, every class has an embedded representative.
 * `TauCeti.NumberFieldFamily.ncard_toFiniteExtensionClass_preimage`: over a separably closed `A`,
   the embedded fields whose class lies in a set `S` number `∑_{c ∈ S} w(c)`.
 * `TauCeti.NumberFieldFamily.count_toFiniteExtensionClass_preimage` and
@@ -265,6 +267,16 @@ theorem natCard_fiber_toFiniteExtensionClass [IsSepClosed A] (c : FiniteExtensio
     rw [Nat.card_congr e]
     exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h
 
+/-- Over a separably closed field `A`, every class of number fields has an embedded
+representative in `A`, since it has `w(K) > 0` of them. -/
+theorem Embedded.toFiniteExtensionClass_surjective [IsSepClosed A] :
+    Function.Surjective (Embedded.toFiniteExtensionClass (A := A)) := fun c ↦ by
+  have : 0 < Nat.card {K : Embedded A // K.toFiniteExtensionClass = c} := by
+    rw [natCard_fiber_toFiniteExtensionClass]
+    exact c.autWeight_pos
+  obtain ⟨⟨K, hK⟩⟩ := (Nat.card_pos_iff.mp this).1
+  exact ⟨K, hK⟩
+
 /-- **Embedded and isomorphism-class counts of number fields.** Over a separably closed field
 `A`, the embedded number fields whose class lies in a set `S`, with `|Disc(K)| ≤ X`, number
 the sum of the weights `w(K) = [K : ℚ] / #Aut(K/ℚ)` of the classes in `S` with `|Disc(K)| ≤ X`. -/
@@ -297,14 +309,12 @@ theorem ncard_toFiniteExtensionClass_preimage [IsSepClosed A] (S : Set (FiniteEx
       finsum_mem_eq_finite_toFinset_sum _ hS]
     exact Finset.sum_congr rfl fun c _ ↦ by
       rw [← natCard_fiber_toFiniteExtensionClass (A := A) c, ← Set.ncard_ofPred]
-      rfl
+      exact congrArg Set.ncard <| Set.ext fun K ↦ by
+        simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq]
   · -- every class has an embedded representative, so an infinite `S` has an infinite preimage
-    have hsurj : S ⊆ Set.range (Embedded.toFiniteExtensionClass (A := A)) := fun c _ ↦ by
-      have : 0 < Nat.card {K : Embedded A // K.toFiniteExtensionClass = c} := by
-        rw [natCard_fiber_toFiniteExtensionClass]
-        exact c.autWeight_pos
-      obtain ⟨⟨K, hK⟩⟩ := (Nat.card_pos_iff.mp this).1
-      exact ⟨K, hK⟩
+    have hsurj : S ⊆ Set.range (Embedded.toFiniteExtensionClass (A := A)) := by
+      rw [Embedded.toFiniteExtensionClass_surjective.range_eq]
+      exact Set.subset_univ S
     rw [(Set.Infinite.preimage hS hsurj).ncard, finsum_mem_eq_zero_of_infinite]
     rwa [Set.inter_eq_left.mpr fun c _ ↦ Function.mem_support.mpr c.autWeight_pos.ne']
 
