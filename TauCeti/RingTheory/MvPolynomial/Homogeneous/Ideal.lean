@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
@@ -65,13 +66,8 @@ theorem sup_span_le_ker_aeval {R A : Type*} [CommRing R] [CommSemiring A] [Algeb
     I ⊔ Ideal.span {ℓ - 1} ≤ RingHom.ker (aeval (R := R) (w • fun j ↦ ψ (X j)) :
       MvPolynomial σ R →+* A) := by
   refine sup_le (fun _ hg ↦ RingHom.mem_ker.mpr (hI.aeval_smul_comp_X_eq_zero ψ hψ w hg)) ?_
-  rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, RingHom.coe_coe]
-  -- Keep subtraction in the source since the target is only a semiring.
-  have h : aeval (R := R) (w • fun j ↦ ψ (X j)) ℓ = 1 := by
-    simp [hℓ.aeval_smul_comp_X, mul_comm w, hw]
-  rw [sub_eq_add_neg, map_add, h, ← map_one (aeval (R := R) (w • fun j ↦ ψ (X j))),
-    ← map_add, add_neg_cancel, map_zero]
-
+  rw [Ideal.span_singleton_le_iff_mem, RingHom.sub_mem_ker_iff_eq, map_one, RingHom.coe_coe]
+  simp [hℓ.aeval_smul_comp_X, mul_comm w, hw]
 
 /-- A proper homogeneous ideal over a semifield vanishes at the origin. -/
 theorem le_idealOfVars {k : Type*} [Semifield k] {I : Ideal (MvPolynomial σ k)}

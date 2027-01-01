@@ -368,11 +368,11 @@ theorem mem_zeroLocus_map_dehomogenize_iff {k K : Type*} [Field k] [Field K] [Al
     {I : Ideal (MvPolynomial (Fin (n + 1)) k)} {i : Fin (n + 1)} {a : Fin n → K} :
     a ∈ zeroLocus K (I.map (RingHomClass.toRingHom (dehomogenize (R := k) i))) ↔
       i.insertNth 1 a ∈ zeroLocus K I := by
-  refine ⟨fun h f hf ↦ by simpa using h _ (Ideal.mem_map_of_mem _ hf), fun h f hf ↦ ?_⟩
-  have hle : I.map (RingHomClass.toRingHom (dehomogenize (R := k) i)) ≤
-      RingHom.ker (aeval (R := k) a : _ →+* K) :=
-    Ideal.map_le_iff_le_comap.mpr fun g hg ↦ by simpa using h g hg
-  exact RingHom.mem_ker.mp (hle hf)
+  rw [mem_zeroLocus_iff_le_ker_aeval, Ideal.map_le_iff_le_comap, mem_zeroLocus_iff_le_ker_aeval]
+  apply iff_of_eq
+  congr 1
+  ext f
+  simp only [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, aeval_dehomogenize]
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K] [IsAlgClosed K]
 
