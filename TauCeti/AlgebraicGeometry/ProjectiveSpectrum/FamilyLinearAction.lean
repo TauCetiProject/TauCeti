@@ -17,7 +17,8 @@ A linear automorphism of `S ⊗[R] M` induces an automorphism of
 coefficients in `S` defines a scheme-theoretic family of projective transformations,
 including over nonreduced parameter rings. Unit scalars give the identity family
 (`Proj.symmetricAlgebraFamilyAut_smulOfUnit`), and the scalar extension of an automorphism over
-`R` gives its constant family (`Proj.symmetricAlgebraFamilyAut_baseChange_hom_fst`).
+`R` gives its constant family (`Proj.symmetricAlgebraFamilyAut_baseChange_hom_fst`, with inverse
+form `Proj.symmetricAlgebraFamilyAut_baseChange_inv_fst`).
 No flatness assumption on `S`, or finiteness or projectivity assumption on `M`, is needed.
 
 We use the convention that `M` is the module of homogeneous linear coordinates.
@@ -100,5 +101,15 @@ theorem symmetricAlgebraFamilyAut_smulOfUnit (c : Sˣ) :
       (LinearEquiv.smulOfUnit (M := S ⊗[R] M) c) = 1 := by
   simp only [symmetricAlgebraFamilyAut, MonoidHom.comp_apply, symmetricAlgebraAut_smulOfUnit,
     map_one]
+
+/-- **Constant families, inverse form.** The inverse of the constant family of projective
+transformations given by the base change of `e` commutes with the projection to `Proj (Sym_R M)`,
+where it is the inverse of the projective transformation of `e`. -/
+@[reassoc (attr := simp)]
+theorem symmetricAlgebraFamilyAut_baseChange_inv_fst (e : M ≃ₗ[R] M) :
+    (symmetricAlgebraFamilyAut R S M (e.baseChange R S)).asIso.inv ≫ pullback.fst _ _ =
+      pullback.fst _ _ ≫ (symmetricAlgebraAut R e).asIso.inv := by
+  rw [Iso.inv_comp_eq, symmetricAlgebraFamilyAut_baseChange_hom_fst_assoc, Iso.hom_inv_id,
+    Category.comp_id]
 
 end AlgebraicGeometry.Proj
