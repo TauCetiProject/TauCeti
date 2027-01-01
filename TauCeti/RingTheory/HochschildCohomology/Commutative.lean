@@ -45,6 +45,8 @@ and in which the Hochschild–Kostant–Rosenberg theorem identifies `HHⁿ(R, M
   `k → R` recovers the Hochschild cochain complex over `k`.
 * `TauCeti.hochschildCommBimoduleCohomologyRestrictScalarsIso`: restricting scalars along `k → R`
   recovers Hochschild cohomology over `k`.
+* `TauCeti.hochschildCommBimoduleCohomologyAddEquiv`: the same identification of cohomology, as an
+  isomorphism of additive groups from the `R`-module `HHⁿ(R, M)`.
 * `Derivation.hochschildCommCocycle`: the Hochschild `1`-cocycle of a derivation `R → M` into an
   `R`-module, viewed as a symmetric bimodule.
 * `LinearMap.hochschildCommBimoduleCochainComplexMap`: the `R`-linear cochain map induced by a
@@ -285,6 +287,24 @@ theorem hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_homologyπ {n : �
   have hw : K.iCycles n w = x := by simp [w]
   rw [hochschildBimoduleCohomology.mk_eq_homologyπ k R M _ w (by rw [hw, hψ])]
   exact HomologicalComplex.homologyMap_restrictScalars_homologyπ _ _ _ n z w hw
+
+/-- Hochschild cohomology of a commutative algebra, as an `R`-module, has the same underlying
+additive group as Hochschild cohomology over `k`. This is
+`TauCeti.hochschildCommBimoduleCohomologyRestrictScalarsIso` without the restriction of scalars. -/
+noncomputable def hochschildCommBimoduleCohomologyAddEquiv (n : ℕ) :
+    hochschildCommBimoduleCohomology k R M n ≃+ hochschildBimoduleCohomology k R M n :=
+  (hochschildCommBimoduleCohomologyRestrictScalarsIso k R M n).toLinearEquiv.toAddEquiv
+
+/-- The identification of Hochschild cohomology as an `R`-module with Hochschild cohomology over `k`
+sends the class of a cycle to the class of the same cocycle. -/
+@[simp]
+theorem hochschildCommBimoduleCohomologyAddEquiv_homologyπ {n : ℕ}
+    (z : (hochschildCommBimoduleCochainComplex k R M).cycles n) :
+    hochschildCommBimoduleCohomologyAddEquiv k R M n
+        ((hochschildCommBimoduleCochainComplex k R M).homologyπ n z) =
+      hochschildBimoduleCohomology.mk k R M n
+        ⟨_, hochschildCommBimoduleCochainComplex_iCycles_mem z⟩ :=
+  hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_homologyπ z
 
 section Derivation
 

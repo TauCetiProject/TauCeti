@@ -50,6 +50,8 @@ Hochschild chains in `TauCeti.RingTheory.HochschildHomology.Functoriality`.
 Every declaration is named for the homomorphism it acts on, so that dot notation reaches it: the
 nonunital constructions live in `NonUnitalAlgHom`, the ones that need the unit in `AlgHom`, and the
 map induced by a homomorphism of bimodules, given as an `A ⊗[k] Aᵐᵒᵖ`-linear map, in `LinearMap`.
+Isomorphisms of algebras and bimodules transport Hochschild cohomology covariantly; this is in
+`AlgEquiv`.
 
 ## Main definitions
 
@@ -64,6 +66,8 @@ map induced by a homomorphism of bimodules, given as an `A ⊗[k] Aᵐᵒᵖ`-li
   `HHⁿ(B, N) → HHⁿ(A, M)`.
 * `LinearMap.hochschildBimoduleCohomologyMap`: the map `HHⁿ(A, M) → HHⁿ(A, N)` of a homomorphism
   `M → N` of `A`-bimodules.
+* `AlgEquiv.hochschildBimoduleCohomologyCongr`: the isomorphism `HHⁿ(A, M) ≃ HHⁿ(B, N)` of an
+  isomorphism `A ≃ B` and a compatible isomorphism `M ≃ N`.
 
 ## Main results
 
@@ -86,6 +90,8 @@ map induced by a homomorphism of bimodules, given as an `A ⊗[k] Aᵐᵒᵖ`-li
   sends the class of `ψ` to the class of `f ∘ ψ`.
 * `LinearMap.hochschildBimoduleCohomologyMap_eq_nonUnitalAlgHom`: this map is
   `NonUnitalAlgHom.hochschildBimoduleCohomologyMap` for the identity of `A`.
+* `AlgEquiv.hochschildBimoduleCohomologyCongr_mk`: the transport along `e` and `f` sends the class
+  of `ψ` to the class of `f ∘ ψ ∘ (e⁻¹ × ⋯ × e⁻¹)`.
 * `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_add`,
   `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_smul`:
   additivity and `R`-linearity in the coefficient map.
@@ -886,3 +892,121 @@ theorem hochschildBimoduleCohomologyMap_comp (g : N →ₗ[A ⊗[k] Aᵐᵒᵖ] 
 end Cohomology
 
 end LinearMap
+
+namespace AlgEquiv
+
+open TauCeti
+
+/-! ### Isomorphisms of algebras and bimodules -/
+
+section Intertwining
+
+variable {R A B M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]
+  [Algebra R B] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- If a linear isomorphism `f` of the coefficients intertwines the left actions through an
+isomorphism `e` of algebras, then `f` intertwines them through `e⁻¹`, in the form used by
+`NonUnitalAlgHom.hochschildBimoduleCohomologyMap`. -/
+theorem symm_intertwines_smul [Module A M] [Module B N] (e : A ≃ₐ[R] B) (f : M ≃ₗ[R] N)
+    (hl : ∀ (a : A) (x : M), f (a • x) = e a • f x) (b : B) (x : M) :
+    f.toLinearMap (e.symm.toAlgHom.toNonUnitalAlgHom b • x) = b • f.toLinearMap x :=
+  (hl (e.symm b) x).trans (congrArg (· • f x) (e.apply_symm_apply b))
+
+/-- If a linear isomorphism `f` of the coefficients intertwines the right actions through an
+isomorphism `e` of algebras, then `f` intertwines them through `e⁻¹`, in the form used by
+`NonUnitalAlgHom.hochschildBimoduleCohomologyMap`. -/
+theorem symm_intertwines_op_smul [Module Aᵐᵒᵖ M] [Module Bᵐᵒᵖ N] (e : A ≃ₐ[R] B) (f : M ≃ₗ[R] N)
+    (hr : ∀ (a : A) (x : M), f (MulOpposite.op a • x) = MulOpposite.op (e a) • f x) (b : B)
+    (x : M) :
+    f.toLinearMap (MulOpposite.op (e.symm.toAlgHom.toNonUnitalAlgHom b) • x) =
+      MulOpposite.op b • f.toLinearMap x :=
+  (hr (e.symm b) x).trans (congrArg (MulOpposite.op · • f x) (e.apply_symm_apply b))
+
+/-- If `f` intertwines the left actions through `e`, then `f⁻¹` intertwines them through `e⁻¹`. -/
+theorem symm_apply_smul_of_intertwines [Module A M] [Module B N] (e : A ≃ₐ[R] B) (f : M ≃ₗ[R] N)
+    (hl : ∀ (a : A) (x : M), f (a • x) = e a • f x) (b : B) (y : N) :
+    f.symm (b • y) = e.symm b • f.symm y := by
+  rw [LinearEquiv.symm_apply_eq, hl, apply_symm_apply, LinearEquiv.apply_symm_apply]
+
+/-- If `f` intertwines the right actions through `e`, then `f⁻¹` intertwines them through `e⁻¹`. -/
+theorem symm_apply_op_smul_of_intertwines [Module Aᵐᵒᵖ M] [Module Bᵐᵒᵖ N] (e : A ≃ₐ[R] B)
+    (f : M ≃ₗ[R] N)
+    (hr : ∀ (a : A) (x : M), f (MulOpposite.op a • x) = MulOpposite.op (e a) • f x) (b : B)
+    (y : N) :
+    f.symm (MulOpposite.op b • y) = MulOpposite.op (e.symm b) • f.symm y := by
+  rw [LinearEquiv.symm_apply_eq, hr, apply_symm_apply, LinearEquiv.apply_symm_apply]
+
+end Intertwining
+
+section Equiv
+
+universe u v w
+
+variable {R : Type u} {A B : Type v} {M N : Type w} [CommRing R] [Semiring A] [Algebra R A]
+  [Semiring B] [Algebra R B] [AddCommGroup M] [Module R M] [Module A M]
+  [Module Aᵐᵒᵖ M] [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M]
+  [AddCommGroup N] [Module R N] [Module B N] [Module Bᵐᵒᵖ N] [IsScalarTower R B N]
+  [IsScalarTower R Bᵐᵒᵖ N] [SMulCommClass B Bᵐᵒᵖ N]
+
+/-- **Transport of Hochschild cohomology along isomorphisms.** An isomorphism `e : A ≃ₐ[R] B` and a
+linear isomorphism `f : M ≃ₗ[R] N` of the coefficients which intertwines the left actions (`hl`) and
+the right actions (`hr`) through `e` induce `HHⁿ(A, M) ≃ HHⁿ(B, N)`, which sends the class of `ψ` to
+the class of `f ∘ ψ ∘ (e⁻¹ × ⋯ × e⁻¹)`. -/
+def hochschildBimoduleCohomologyCongr (e : A ≃ₐ[R] B) (f : M ≃ₗ[R] N)
+    (hl : ∀ (a : A) (x : M), f (a • x) = e a • f x)
+    (hr : ∀ (a : A) (x : M), f (MulOpposite.op a • x) = MulOpposite.op (e a) • f x) (n : ℕ) :
+    hochschildBimoduleCohomology R A M n ≃ₗ[R] hochschildBimoduleCohomology R B N n :=
+  LinearEquiv.ofLinearMap
+    (e.symm.toAlgHom.toNonUnitalAlgHom.hochschildBimoduleCohomologyMap f.toLinearMap
+      (e.symm_intertwines_smul f hl) (e.symm_intertwines_op_smul f hr) n)
+    (e.symm.symm.toAlgHom.toNonUnitalAlgHom.hochschildBimoduleCohomologyMap f.symm.toLinearMap
+      (e.symm.symm_intertwines_smul f.symm (e.symm_apply_smul_of_intertwines f hl))
+      (e.symm.symm_intertwines_op_smul f.symm (e.symm_apply_op_smul_of_intertwines f hr)) n)
+    (hochschildBimoduleCohomology.linearMap_ext <| LinearMap.ext fun ψ ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.id_apply,
+        NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk,
+        NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk]
+      exact congrArg _ (Subtype.ext (MultilinearMap.ext fun b ↦ by simp)))
+    (hochschildBimoduleCohomology.linearMap_ext <| LinearMap.ext fun ψ ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.id_apply,
+        NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk,
+        NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk]
+      exact congrArg _ (Subtype.ext (MultilinearMap.ext fun a ↦ by simp)))
+
+/-- The transport of Hochschild cohomology along `e` and `f` sends the class of a cocycle `ψ` to the
+class of `f ∘ ψ ∘ (e⁻¹ × ⋯ × e⁻¹)`. -/
+@[simp]
+theorem hochschildBimoduleCohomologyCongr_mk (e : A ≃ₐ[R] B) (f : M ≃ₗ[R] N)
+    (hl : ∀ (a : A) (x : M), f (a • x) = e a • f x)
+    (hr : ∀ (a : A) (x : M), f (MulOpposite.op a • x) = MulOpposite.op (e a) • f x) {n : ℕ}
+    (ψ : hochschildBimoduleCocycles R A M n) :
+    e.hochschildBimoduleCohomologyCongr f hl hr n (hochschildBimoduleCohomology.mk R A M n ψ) =
+      hochschildBimoduleCohomology.mk R B N n
+        ⟨MultilinearMap.mapLinearMap (fun _ ↦ e.symm.toLinearMap) f.toLinearMap ψ,
+          e.symm.toAlgHom.toNonUnitalAlgHom.mapLinearMap_mem_hochschildBimoduleCocycles
+            f.toLinearMap (e.symm_intertwines_smul f hl) (e.symm_intertwines_op_smul f hr)
+              ψ.property⟩ :=
+  NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk ..
+
+/-- The linear map underlying the transport along `e` and `f` is the map on Hochschild cohomology
+induced by `e⁻¹` and `f`. -/
+theorem toLinearMap_hochschildBimoduleCohomologyCongr (e : A ≃ₐ[R] B) (f : M ≃ₗ[R] N)
+    (hl : ∀ (a : A) (x : M), f (a • x) = e a • f x)
+    (hr : ∀ (a : A) (x : M), f (MulOpposite.op a • x) = MulOpposite.op (e a) • f x) (n : ℕ) :
+    (e.hochschildBimoduleCohomologyCongr f hl hr n).toLinearMap =
+      e.symm.toAlgHom.toNonUnitalAlgHom.hochschildBimoduleCohomologyMap f.toLinearMap
+        (e.symm_intertwines_smul f hl) (e.symm_intertwines_op_smul f hr) n :=
+  (rfl)
+
+/-- The inverse of the transport along `e` and `f` is the transport along their inverses. -/
+theorem hochschildBimoduleCohomologyCongr_symm (e : A ≃ₐ[R] B) (f : M ≃ₗ[R] N)
+    (hl : ∀ (a : A) (x : M), f (a • x) = e a • f x)
+    (hr : ∀ (a : A) (x : M), f (MulOpposite.op a • x) = MulOpposite.op (e a) • f x) (n : ℕ) :
+    (e.hochschildBimoduleCohomologyCongr f hl hr n).symm =
+      e.symm.hochschildBimoduleCohomologyCongr f.symm
+        (e.symm_apply_smul_of_intertwines f hl) (e.symm_apply_op_smul_of_intertwines f hr) n :=
+  LinearEquiv.ext fun _ ↦ (rfl)
+
+end Equiv
+
+end AlgEquiv
