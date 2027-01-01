@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Order.Floor.Ring
+public import Mathlib.Algebra.Order.Interval.Finset.Basic
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Lattice.Nat
 import Mathlib.Algebra.Order.Group.PosPart
-import Mathlib.Algebra.Order.Interval.Finset.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.Finset.Card
@@ -63,10 +63,10 @@ with forward and inverse evaluation lemmas.
 For a cutoff `Y` in a linearly ordered floor ring, the integers `c` with `|c| < Y` form the
 interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
 `TauCeti.mem_Ioo_neg_ceil_ceil_iff`). They are finitely many in any Archimedean lattice-ordered
-additive group with `1 ≠ 0` (`TauCeti.finite_setOf_abs_intCast_lt`), and in any linearly ordered
-additive-monoid ring they number at most `2 Y + 1` once `-1 ≤ 2 Y`
-(`TauCeti.ncard_setOf_abs_intCast_lt_le_two_mul_add_one`), hence at most `3 Y` once `Y ≥ 1`
-(`TauCeti.ncard_setOf_abs_intCast_lt_le`). This is the one-coefficient count behind boxes of
+additive group with `1 ≠ 0` (`TauCeti.finite_setOf_abs_intCast_lt`). In any lattice-ordered
+additive group with `0 ≤ 1` they number at most `2 Y + 1` once `-1 ≤ 2 Y`
+(`TauCeti.ncard_setOf_abs_intCast_lt_le_two_nsmul_add_one`), hence in a ring at most `3 Y` once
+`Y ≥ 1` (`TauCeti.ncard_setOf_abs_intCast_lt_le`). This is the one-coefficient count behind boxes of
 integer polynomials with real coefficient bounds.
 
 In any partially ordered additive group with `0 < 1`, the only integer in `(q - 1, q]` is `q`
@@ -500,36 +500,30 @@ theorem finite_setOf_abs_intCast_lt {K : Type*} [AddCommGroupWithOne K] [Lattice
   · exact hbound (Or.inl rfl) (by simpa only [Int.cast_one] using h1)
   · exact hbound (Or.inr rfl) (by simpa only [Int.cast_neg, Int.cast_one] using h1)
 
-/-- For `-1 ≤ 2 Y`, there are at most `2 Y + 1` integers of absolute value less than `Y`. -/
-theorem ncard_setOf_abs_intCast_lt_le_two_mul_add_one {K : Type*} [Ring K] [LinearOrder K]
-    [IsOrderedAddMonoid K] {Y : K} (hY : -1 ≤ 2 * Y) :
-    ({c : ℤ | |(c : K)| < Y}.ncard : K) ≤ 2 * Y + 1 := by
-  have h0 : (0 : K) ≤ 2 * Y + 1 := by simpa only [neg_add_cancel] using add_le_add_left hY 1
-  rcases le_total (0 : K) 1 with h01 | h10
-  · have : ZeroLEOneClass K := ⟨h01⟩
-    by_cases hfin : {c : ℤ | |(c : K)| < Y}.Finite
-    · rw [Set.ncard_eq_toFinset_card _ hfin]
-      refine Finset.cast_card_le_of_forall_sub_le hfin.toFinset hY fun m hm n hn _ ↦ ?_
-      have hm' := abs_lt.1 (hfin.mem_toFinset.1 hm)
-      have hn' := abs_lt.1 (hfin.mem_toFinset.1 hn)
-      have hsub : (n : K) - m < Y - (-Y) := sub_lt_sub hn'.2 hm'.1
-      rw [sub_neg_eq_add, ← two_mul] at hsub
-      exact hsub.le
-    · rw [Set.Infinite.ncard hfin, Nat.cast_zero]
-      exact h0
-  · refine le_trans ?_ h0
-    simpa only [nsmul_one] using nsmul_nonpos h10 {c : ℤ | |(c : K)| < Y}.ncard
+/-- For `-1 ≤ 2 Y`, there are at most `2 Y + 1` integers of absolute value less than `Y`, in any
+lattice-ordered additive group with `0 ≤ 1`. -/
+theorem ncard_setOf_abs_intCast_lt_le_two_nsmul_add_one {K : Type*} [AddCommGroupWithOne K]
+    [Lattice K] [AddLeftMono K] [ZeroLEOneClass K] {Y : K} (hY : -1 ≤ 2 • Y) :
+    ({c : ℤ | |(c : K)| < Y}.ncard : K) ≤ 2 • Y + 1 := by
+  by_cases hfin : {c : ℤ | |(c : K)| < Y}.Finite
+  · rw [Set.ncard_eq_toFinset_card _ hfin]
+    refine Finset.cast_card_le_of_forall_sub_le hfin.toFinset hY fun m hm n hn _ ↦ ?_
+    have hm' : |(m : K)| < Y := hfin.mem_toFinset.1 hm
+    have hn' : |(n : K)| < Y := hfin.mem_toFinset.1 hn
+    rw [sub_eq_add_neg, two_nsmul]
+    exact add_le_add ((le_abs_self _).trans hn'.le) ((neg_le_abs _).trans hm'.le)
+  · rw [Set.Infinite.ncard hfin, Nat.cast_zero]
+    simpa only [neg_add_cancel] using add_le_add_left hY 1
 
 /-- For `Y ≥ 1`, there are at most `3 Y` integers of absolute value less than `Y`. -/
-theorem ncard_setOf_abs_intCast_lt_le {K : Type*} [Ring K] [LinearOrder K]
-    [IsOrderedAddMonoid K] [ZeroLEOneClass K] {Y : K} (hY : 1 ≤ Y) :
+theorem ncard_setOf_abs_intCast_lt_le {K : Type*} [NonAssocRing K] [Lattice K]
+    [AddLeftMono K] [ZeroLEOneClass K] {Y : K} (hY : 1 ≤ Y) :
     ({c : ℤ | |(c : K)| < Y}.ncard : K) ≤ 3 * Y := by
-  have h0Y : 0 ≤ Y := zero_le_one.trans hY
-  have h2Y : -1 ≤ 2 * Y :=
-    (neg_nonpos.2 zero_le_one).trans (by rw [two_mul]; exact add_nonneg h0Y h0Y)
-  refine (ncard_setOf_abs_intCast_lt_le_two_mul_add_one h2Y).trans ?_
-  calc 2 * Y + 1 ≤ 2 * Y + Y := add_le_add_right hY _
-    _ = 3 * Y := by simpa [nsmul_eq_mul] using (succ_nsmul Y 2).symm
+  have h2Y : -1 ≤ 2 • Y :=
+    (neg_nonpos.2 zero_le_one).trans (nsmul_nonneg (zero_le_one.trans hY) 2)
+  refine (ncard_setOf_abs_intCast_lt_le_two_nsmul_add_one h2Y).trans ?_
+  calc 2 • Y + 1 ≤ 2 • Y + Y := add_le_add_right hY _
+    _ = 3 * Y := by rw [← succ_nsmul]; simp
 
 end AbsIntCast
 
