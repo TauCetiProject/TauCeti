@@ -9,10 +9,13 @@ public import TauCeti.Algebra.Category.ModuleCat.Projective.Rejective
 public import TauCeti.CategoryTheory.ObjectProperty.Rejective.Chain
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Chain.Strong
 import TauCeti.CategoryTheory.ObjectProperty.FiniteLimits
+import TauCeti.CategoryTheory.ObjectProperty.Opposite
 import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Opposite
 import TauCeti.CategoryTheory.Preadditive.Radical.Functor
 import TauCeti.CategoryTheory.Preadditive.Radical.Nilpotent
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.Jacobson.MulOpposite
 
 /-!
 # Strong heredity chains and total rejective chains
@@ -27,7 +30,8 @@ of total rejective chains in the category `proj A` of finitely generated project
   family of idempotents `e : Fin (n + 1) → A`, `i ↦ add(A e_i)` is a total right (resp. left)
   rejective chain in `proj A` if and only if the ideals `A e_i A` descend strictly from `⊤` to
   `⊥`, are finitely generated and projective as left (resp. right) `A`-modules, and satisfy the
-  radical vanishing condition at each layer.
+  radical vanishing condition at each layer. The part common to both halves is
+  `TauCeti.isCosemisimpleChain_additiveClosure_iff`.
 * **Total rejective chains imply strong heredity chains over arbitrary rings**
   (`TauCeti.hasLeftStrongHeredityChain_of_exists_isTotalRightRejectiveChain` and
   `TauCeti.hasLeftStrongHeredityChain_mulOpposite_of_exists_isTotalLeftRejectiveChain`): any
@@ -59,6 +63,36 @@ variable {A : Type u} [Ring A]
 
 /-! ### Chain-level idempotent correspondence -/
 
+/-- **Chain-level idempotent correspondence for cosemisimple chains**: for any family of idempotents
+`e : Fin (n + 1) → A`, `i ↦ add(A e_i)` is a cosemisimple chain in `proj A` if and only if the
+two-sided ideals `A e_i A` descend strictly from `⊤` to `⊥` and satisfy the radical vanishing
+condition at each layer. -/
+theorem isCosemisimpleChain_additiveClosure_iff {n : ℕ} {e : Fin (n + 1) → A}
+    (he : ∀ i, IsIdempotentElem (e i)) :
+    IsCosemisimpleChain (fun i ↦ additiveClosure (he i).finiteProjectiveSpan) ↔
+      TwoSidedIdeal.span {e 0} = ⊤ ∧
+      TwoSidedIdeal.span {e (Fin.last n)} = ⊥ ∧
+      StrictAnti (fun i ↦ TwoSidedIdeal.span {e i}) ∧
+      ∀ i : Fin n,
+        ((TwoSidedIdeal.span {e i.castSucc}).map
+            (TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span {e i.succ}))).asIdeal *
+          Ring.jacobson (A ⧸ TwoSidedIdeal.span {e i.succ}) *
+          ((TwoSidedIdeal.span {e i.castSucc}).map
+            (TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span {e i.succ}))).asIdeal = ⊥ := by
+  have hanti : StrictAnti (fun i ↦ additiveClosure (he i).finiteProjectiveSpan) ↔
+      StrictAnti (fun i ↦ TwoSidedIdeal.span {e i}) := by
+    refine forall_congr' fun i ↦ forall_congr' fun j ↦ imp_congr_right fun _ ↦ ?_
+    simp only [lt_iff_le_not_ge, (he _).additiveClosure_finiteProjectiveSpan_le_iff (he _)]
+  have hcos (h : StrictAnti (fun i ↦ TwoSidedIdeal.span {e i})) (i : Fin n) :=
+    (he i.castSucc).isCosemisimple_additiveClosure_iff_mul_jacobson_mul_eq_bot
+      (he i.succ) (h Fin.castSucc_lt_succ).le
+  rw [← (he 0).additiveClosure_finiteProjectiveSpan_eq_top_iff,
+    ← (he (Fin.last n)).additiveClosure_finiteProjectiveSpan_eq_isZero_iff]
+  exact ⟨fun h ↦ ⟨h.first, h.last, hanti.mp h.strictAnti,
+      fun i ↦ (hcos (hanti.mp h.strictAnti) i).mp (h.cosemisimple i)⟩,
+    fun ⟨h0, hlast, h, hrad⟩ ↦ ⟨h0, hlast, hanti.mpr h, fun _ ↦ inferInstance,
+      fun _ ↦ inferInstance, fun i ↦ (hcos h i).mpr (hrad i)⟩⟩
+
 /-- **Chain-level Tsukamoto Theorem 3.22 (right-rejective half, general ring)**: for any family of
 idempotents `e : Fin (n + 1) → A`, `i ↦ add(A e_i)` is a total right rejective chain in `proj A`
 if and only if the two-sided ideals `A e_i A` descend strictly from `⊤` to `⊥`, are finitely
@@ -78,27 +112,13 @@ theorem isTotalRightRejectiveChain_additiveClosure_iff {n : ℕ} {e : Fin (n + 1
           Ring.jacobson (A ⧸ TwoSidedIdeal.span {e i.succ}) *
           ((TwoSidedIdeal.span {e i.castSucc}).map
             (TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span {e i.succ}))).asIdeal = ⊥ := by
-  have hanti : StrictAnti (fun i ↦ additiveClosure (he i).finiteProjectiveSpan) ↔
-      StrictAnti (fun i ↦ TwoSidedIdeal.span {e i}) := by
-    refine forall_congr' fun i ↦ forall_congr' fun j ↦ imp_congr_right fun _ ↦ ?_
-    simp only [lt_iff_le_not_ge, (he _).additiveClosure_finiteProjectiveSpan_le_iff (he _)]
-  constructor
-  · intro h
-    have hanti' : StrictAnti (fun i ↦ TwoSidedIdeal.span {e i}) := hanti.mp h.strictAnti
-    refine ⟨((he 0).additiveClosure_finiteProjectiveSpan_eq_top_iff).mp h.first,
-      ((he (Fin.last n)).additiveClosure_finiteProjectiveSpan_eq_isZero_iff).mp h.last,
-      hanti',
-      fun i ↦ ((he i).isRightRejective_additiveClosure_iff).mp (h.rightRejective i),
-      fun i ↦ ((he i.castSucc).isCosemisimple_additiveClosure_iff_mul_jacobson_mul_eq_bot
-        (he i.succ) (hanti' Fin.castSucc_lt_succ).le).mp (h.cosemisimple i)⟩
-  · rintro ⟨h0, hlast, hanti', hproj, hrad⟩
-    refine ⟨⟨((he 0).additiveClosure_finiteProjectiveSpan_eq_top_iff).mpr h0,
-      ((he (Fin.last n)).additiveClosure_finiteProjectiveSpan_eq_isZero_iff).mpr hlast,
-      hanti.mpr hanti',
-      fun _ ↦ inferInstance, fun _ ↦ inferInstance,
-      fun i ↦ ((he i.castSucc).isCosemisimple_additiveClosure_iff_mul_jacobson_mul_eq_bot
-        (he i.succ) (hanti' Fin.castSucc_lt_succ).le).mpr (hrad i)⟩,
-      fun i ↦ ((he i).isRightRejective_additiveClosure_iff).mpr (hproj i)⟩
+  have h : IsTotalRightRejectiveChain (fun i ↦ additiveClosure (he i).finiteProjectiveSpan) ↔
+      IsCosemisimpleChain (fun i ↦ additiveClosure (he i).finiteProjectiveSpan) ∧
+        ∀ i, (additiveClosure (he i).finiteProjectiveSpan).IsRightRejective :=
+    ⟨fun h ↦ ⟨h.toIsCosemisimpleChain, h.rightRejective⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  simp only [h, isCosemisimpleChain_additiveClosure_iff he,
+    (he _).isRightRejective_additiveClosure_iff]
+  tauto
 
 /-- **Chain-level Tsukamoto Theorem 3.22 (left-rejective half, general ring)**: for any family of
 idempotents `e : Fin (n + 1) → A`, `i ↦ add(A e_i)` is a total left rejective chain in `proj A`
@@ -119,27 +139,13 @@ theorem isTotalLeftRejectiveChain_additiveClosure_iff {n : ℕ} {e : Fin (n + 1)
           Ring.jacobson (A ⧸ TwoSidedIdeal.span {e i.succ}) *
           ((TwoSidedIdeal.span {e i.castSucc}).map
             (TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span {e i.succ}))).asIdeal = ⊥ := by
-  have hanti : StrictAnti (fun i ↦ additiveClosure (he i).finiteProjectiveSpan) ↔
-      StrictAnti (fun i ↦ TwoSidedIdeal.span {e i}) := by
-    refine forall_congr' fun i ↦ forall_congr' fun j ↦ imp_congr_right fun _ ↦ ?_
-    simp only [lt_iff_le_not_ge, (he _).additiveClosure_finiteProjectiveSpan_le_iff (he _)]
-  constructor
-  · intro h
-    have hanti' : StrictAnti (fun i ↦ TwoSidedIdeal.span {e i}) := hanti.mp h.strictAnti
-    refine ⟨((he 0).additiveClosure_finiteProjectiveSpan_eq_top_iff).mp h.first,
-      ((he (Fin.last n)).additiveClosure_finiteProjectiveSpan_eq_isZero_iff).mp h.last,
-      hanti',
-      fun i ↦ ((he i).isLeftRejective_additiveClosure_iff).mp (h.leftRejective i),
-      fun i ↦ ((he i.castSucc).isCosemisimple_additiveClosure_iff_mul_jacobson_mul_eq_bot
-        (he i.succ) (hanti' Fin.castSucc_lt_succ).le).mp (h.cosemisimple i)⟩
-  · rintro ⟨h0, hlast, hanti', hproj, hrad⟩
-    refine ⟨⟨((he 0).additiveClosure_finiteProjectiveSpan_eq_top_iff).mpr h0,
-      ((he (Fin.last n)).additiveClosure_finiteProjectiveSpan_eq_isZero_iff).mpr hlast,
-      hanti.mpr hanti',
-      fun _ ↦ inferInstance, fun _ ↦ inferInstance,
-      fun i ↦ ((he i.castSucc).isCosemisimple_additiveClosure_iff_mul_jacobson_mul_eq_bot
-        (he i.succ) (hanti' Fin.castSucc_lt_succ).le).mpr (hrad i)⟩,
-      fun i ↦ ((he i).isLeftRejective_additiveClosure_iff).mpr (hproj i)⟩
+  have h : IsTotalLeftRejectiveChain (fun i ↦ additiveClosure (he i).finiteProjectiveSpan) ↔
+      IsCosemisimpleChain (fun i ↦ additiveClosure (he i).finiteProjectiveSpan) ∧
+        ∀ i, (additiveClosure (he i).finiteProjectiveSpan).IsLeftRejective :=
+    ⟨fun h ↦ ⟨h.toIsCosemisimpleChain, h.leftRejective⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  simp only [h, isCosemisimpleChain_additiveClosure_iff he,
+    (he _).isLeftRejective_additiveClosure_iff]
+  tauto
 
 /-! ### Opposite duality for total rejective chains -/
 
@@ -189,10 +195,6 @@ private theorem isClosedUnderFiniteProducts_op_iff {C : Type*} [Category* C] [Pr
 private theorem isTotalRightRejectiveChain_op_iff {C : Type*} [Category* C] [Preadditive C]
     {n : ℕ} (P : Fin (n + 1) → ObjectProperty C) :
     IsTotalRightRejectiveChain (fun i ↦ (P i).op) ↔ IsTotalLeftRejectiveChain P := by
-  have hret (i) : (P i).op.IsStableUnderRetracts ↔ (P i).IsStableUnderRetracts :=
-    ⟨fun _ ↦ ⟨fun r h ↦ (P i).op.prop_of_retract r.op h⟩,
-      fun _ ↦ ⟨fun r h ↦ (P i).prop_of_retract
-        ⟨r.r.unop, r.i.unop, by rw [← unop_comp, r.retract, unop_id]⟩ h⟩⟩
   have hcos (i : Fin n) :
       ((P i.succ).op.inverseImage (P i.castSucc).op.ι).IsCosemisimple ↔
         ((P i.succ).inverseImage (P i.castSucc).ι).IsCosemisimple := by
@@ -210,16 +212,14 @@ private theorem isTotalRightRejectiveChain_op_iff {C : Type*} [Category* C] [Pre
         rw [h]).trans ⟨fun hz ↦ by simpa using hz.op, IsZero.unop⟩⟩
   have hanti : StrictAnti (fun i ↦ (P i).op) ↔ StrictAnti P :=
     forall_congr' fun _ ↦ forall_congr' fun _ ↦ imp_congr_right fun _ ↦ by
-      have hle (a b) : (P a).op ≤ (P b).op ↔ P a ≤ P b :=
-        ⟨fun h X hX ↦ h (Opposite.op X) hX, fun h X hX ↦ h X.unop hX⟩
-      simp only [lt_iff_le_not_ge, hle]
+      simp only [lt_iff_le_not_ge, ObjectProperty.op_monotone_iff]
   exact ⟨fun h ↦ ⟨⟨hfirst.mp h.first, hlast.mp h.last, hanti.mp h.strictAnti,
-      fun i ↦ (hret i).mp (h.retracts i),
+      fun i ↦ (P i).isStableUnderRetracts_op_iff.mp (h.retracts i),
       fun i ↦ (isClosedUnderFiniteProducts_op_iff (P i)).mp (h.finiteProducts i),
       fun i ↦ (hcos i).mp (h.cosemisimple i)⟩,
       fun i ↦ (ObjectProperty.isRightRejective_op_iff (P i)).mp (h.rightRejective i)⟩,
     fun h ↦ ⟨⟨hfirst.mpr h.first, hlast.mpr h.last, hanti.mpr h.strictAnti,
-      fun i ↦ (hret i).mpr (h.retracts i),
+      fun i ↦ (P i).isStableUnderRetracts_op_iff.mpr (h.retracts i),
       fun i ↦ (isClosedUnderFiniteProducts_op_iff (P i)).mpr (h.finiteProducts i),
       fun i ↦ (hcos i).mpr (h.cosemisimple i)⟩,
       fun i ↦ (ObjectProperty.isRightRejective_op_iff (P i)).mpr (h.leftRejective i)⟩⟩
@@ -236,72 +236,6 @@ private theorem fullSubcategory_add_hom {C : Type*} [Category* C] [Preadditive C
     (f + g).hom = f.hom + g.hom := by
   simpa only [ObjectProperty.ι_map] using P.ι.map_add (f := f) (g := g)
 
-/-- The canonical inclusion `I →ₗ[A] A` of a two-sided ideal as a left `A`-module. -/
-private def twoSidedValHom (I : TwoSidedIdeal A) : I →ₗ[A] A where
-  toFun x := x.val
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-/-- If `X` is a linear retract of a finite product `Fin r → M`, then `X ∈ add(M)` in `proj A`. -/
-private theorem mem_additiveClosure_of_split_pi {r : ℕ}
-    {M X : (finiteProjectiveModules.{u} A).FullSubcategory}
-    (p : (Fin r → M.obj) →ₗ[A] X.obj) (s : X.obj →ₗ[A] (Fin r → M.obj))
-    (hps : p.comp s = LinearMap.id) : (additiveClosure M) X := by
-  let bM := ⨁ fun _ : Fin r ↦ M
-  have hbM : (additiveClosure M) bM :=
-    (additiveClosure M).prop_of_isLimit (biproduct.isLimit _) fun _ ↦ additiveClosure_self M
-  let liftF : Fin r → (X ⟶ M) := fun j ↦
-    ObjectProperty.homMk (ModuleCat.ofHom ((LinearMap.proj j).comp s))
-  let iX : X ⟶ bM := biproduct.lift liftF
-  let pX : bM ⟶ X := ObjectProperty.homMk (ModuleCat.ofHom
-    (p.comp (LinearMap.pi fun j ↦ (biproduct.π (fun _ : Fin r ↦ M) j).hom.hom)))
-  refine (additiveClosure M).prop_of_retract ⟨iX, pX, ?_⟩ hbM
-  refine ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
-  have hcoord (j : Fin r) :
-      (biproduct.π (fun _ : Fin r ↦ M) j).hom.hom (iX.hom.hom x) = s x j := by
-    have h1 := congrArg (fun φ : X ⟶ M ↦ φ.hom.hom x) (biproduct.lift_π liftF j)
-    simpa only [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp, LinearMap.comp_apply,
-      liftF, ObjectProperty.homMk_hom, ModuleCat.hom_ofHom, LinearMap.proj_apply] using h1
-  have hfun : (fun j : Fin r ↦ (biproduct.π (fun _ : Fin r ↦ M) j).hom.hom (iX.hom.hom x)) =
-      s x := funext hcoord
-  have heval : (iX ≫ pX).hom.hom x = p (fun j ↦ (biproduct.π (fun _ : Fin r ↦ M) j).hom.hom
-      (iX.hom.hom x)) := rfl
-  rw [heval, hfun]
-  exact LinearMap.congr_fun hps x
-
-/-- Every left `A`-linear map from an idempotent two-sided ideal `I` to `A` lands in `I`. -/
-private theorem map_idempotent_twoSidedIdeal_mem {I : TwoSidedIdeal A}
-    (hI : I.asIdeal * I.asIdeal = I.asIdeal) (f : I →ₗ[A] A) (x : I) :
-    f x ∈ I.asIdeal := by
-  have hmem : ∀ z ∈ I.asIdeal * I.asIdeal, ∃ hz : z ∈ I, f ⟨z, hz⟩ ∈ I.asIdeal := fun z hz ↦
-    Submodule.mul_induction_on hz
-      (fun a ha b hb ↦ ⟨TwoSidedIdeal.mem_asIdeal.mp (Ideal.mul_mem_left _ a hb), by
-        have h : f (a • (⟨b, TwoSidedIdeal.mem_asIdeal.mp hb⟩ : I)) = a * f ⟨b, _⟩ := map_smul f a _
-        exact h ▸ Ideal.mul_mem_right _ _ ha⟩)
-      (fun _ _ ⟨haI, ha⟩ ⟨hbI, hb⟩ ↦ ⟨I.add_mem haI hbI, by
-        rw [show (⟨_ + _, I.add_mem haI hbI⟩ : I) = ⟨_, haI⟩ + ⟨_, hbI⟩ from rfl, map_add]
-        exact add_mem ha hb⟩)
-  exact (hmem x.val (hI.symm ▸ TwoSidedIdeal.mem_asIdeal.mpr x.property)).2
-
-/-- Every left `A`-linear map from an object of `add(I)` to `A` lands in `I`, for any finitely
-generated projective idempotent two-sided ideal `I`. -/
-private theorem apply_mem_of_mem_additiveClosure {I : TwoSidedIdeal A}
-    (hI : I.asIdeal * I.asIdeal = I.asIdeal) [Module.Finite A I] [Module.Projective A I]
-    {Y : (finiteProjectiveModules.{u} A).FullSubcategory}
-    (hY : (additiveClosure (FiniteProjectiveModules.of A I)) Y)
-    (φ : Y.obj →ₗ[A] A) (y : Y.obj) : φ y ∈ I.asIdeal := by
-  obtain ⟨m, a, b, hab⟩ := additiveClosure_iff_exists_sum_comp_eq_id.mp hY
-  have hy_eq : y = ∑ k : Fin m, (b k).hom.hom ((a k).hom.hom y) := by
-    have hmap := congrArg (fun f : Y.obj ⟶ Y.obj ↦ f.hom y)
-      ((finiteProjectiveModules A).ι.map_sum (fun k ↦ a k ≫ b k) Finset.univ)
-    rw [ObjectProperty.ι_map, hab] at hmap
-    simpa only [ObjectProperty.ι_map, ObjectProperty.FullSubcategory.id_hom, ModuleCat.hom_id,
-      LinearMap.id_apply, ModuleCat.hom_sum, LinearMap.sum_apply,
-      ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp, LinearMap.comp_apply]
-      using hmap
-  rw [hy_eq, map_sum]
-  exact sum_mem fun k _ ↦ map_idempotent_twoSidedIdeal_mem hI (φ.comp (b k).hom.hom) _
-
 /-! ### Reverse direction of Tsukamoto's Theorem 3.22 (arbitrary ring) -/
 
 /-- A retract- and finite-product-closed subcategory `Q` of `proj A` with a right approximation
@@ -314,21 +248,15 @@ private theorem eq_additiveClosure_of_isRightApproximation
     Q = additiveClosure M := by
   let Robj := FiniteProjectiveModules.of A A
   refine le_antisymm (fun X hX ↦ ?_) (additiveClosure_le_iff.mpr hι.prop)
-  obtain ⟨r, p, hp⟩ := Module.Finite.exists_fin' A X.obj
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property p LinearMap.id hp
+  obtain ⟨r, p, s, -, -, hs⟩ := Module.Finite.exists_comp_eq_id_of_projective A X.obj
   choose g hg using fun j : Fin r ↦
     hι.factors hX (ObjectProperty.homMk (ModuleCat.ofHom ((LinearMap.proj j).comp s)))
-  refine mem_additiveClosure_of_split_pi
-    (p.comp (LinearMap.pi fun j ↦ ι.hom.hom.comp (LinearMap.proj j)))
-    (LinearMap.pi fun j ↦ (g j).hom.hom) (LinearMap.ext fun x ↦ ?_)
-  have hcoord : (fun j : Fin r ↦ ι.hom.hom ((g j).hom.hom x)) = s x := funext fun j ↦ by
-    have h1 := congrArg (fun φ : X ⟶ Robj ↦ φ.hom.hom x) (hg j)
-    simpa only [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp, LinearMap.comp_apply,
-      ObjectProperty.homMk_hom, ModuleCat.hom_ofHom, LinearMap.proj_apply] using h1
-  have heval : (p.comp (LinearMap.pi fun j ↦ ι.hom.hom.comp (LinearMap.proj j)))
-      ((LinearMap.pi fun j ↦ (g j).hom.hom) x) = p (fun j ↦ ι.hom.hom ((g j).hom.hom x)) := rfl
-  rw [LinearMap.comp_apply, heval, hcoord]
-  exact LinearMap.congr_fun hs x
+  have hcoord (x : X.obj) : (fun j : Fin r ↦ ι.hom.hom ((g j).hom.hom x)) = s x := funext fun j ↦
+    congrArg (fun φ : X ⟶ Robj ↦ φ.hom.hom x) (hg j)
+  exact FiniteProjectiveModules.additiveClosure_iff_exists_comp_eq_id_pi.mpr
+    ⟨r, LinearMap.pi fun j ↦ (g j).hom.hom,
+      p ∘ₗ LinearMap.pi fun j ↦ ι.hom.hom ∘ₗ LinearMap.proj j,
+      LinearMap.ext fun x ↦ (congrArg p (hcoord x)).trans (LinearMap.congr_fun hs x)⟩
 
 /-- The image of a right `Q`-approximation `ι : M ⟶ A` is an idempotent ideal. -/
 private theorem isIdempotent_range_of_isRightApproximation
@@ -338,22 +266,16 @@ private theorem isIdempotent_range_of_isRightApproximation
     (hrange : LinearMap.range ι.hom.hom = I.asIdeal) :
     I.asIdeal * I.asIdeal = I.asIdeal := by
   refine le_antisymm Ideal.mul_le_right fun z hz ↦ ?_
-  obtain ⟨k, p, hp⟩ := Module.Finite.exists_fin' A M.obj
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property p LinearMap.id hp
-  obtain ⟨m, hm⟩ := hrange.ge hz
-  have hm_sum : m = ∑ j : Fin k, (s m j) • p (Pi.single j 1) := by
-    have h2 : s m = ∑ j : Fin k, (s m j) • Pi.single j (1 : A) :=
-      funext fun j ↦ by simp [Finset.sum_apply, Pi.single_apply]
-    simpa [map_sum, map_smul] using (LinearMap.congr_fun hs m).symm.trans (congrArg p h2)
-  have hcoeff (j : Fin k) : s m j ∈ I.asIdeal := by
-    obtain ⟨g, hg⟩ := hι.factors hι.prop
-      (ObjectProperty.homMk (ModuleCat.ofHom ((LinearMap.proj j).comp s)))
+  obtain ⟨k, b, φ, hφ⟩ := exists_sum_dual_smul_eq (R := A) (M := M.obj)
+  obtain ⟨m, rfl⟩ := hrange.ge hz
+  have hcoeff (j : Fin k) : φ j m ∈ I.asIdeal := by
+    obtain ⟨g, hg⟩ := hι.factors hι.prop (ObjectProperty.homMk (ModuleCat.ofHom (φ j)))
     exact hrange ▸ ⟨g.hom.hom m,
       congrArg (fun ψ : M ⟶ FiniteProjectiveModules.of A A ↦ ψ.hom.hom m) hg⟩
-  have hz_eq : z = ∑ j : Fin k, (s m j) * ι.hom.hom (p (Pi.single j 1)) := by
-    simpa [map_sum, map_smul, smul_eq_mul] using hm.symm.trans (congrArg ι.hom.hom hm_sum)
-  rw [hz_eq]
-  exact sum_mem fun j _ ↦ Ideal.mul_mem_mul (hcoeff j) (hrange.le ⟨p (Pi.single j 1), rfl⟩)
+  rw [← hφ m, map_sum]
+  refine sum_mem fun j _ ↦ ?_
+  rw [map_smul, smul_eq_mul]
+  exact Ideal.mul_mem_mul (hcoeff j) (hrange.le ⟨b j, rfl⟩)
 
 /-- A right rejective subcategory `Q` of `proj A` produces an idempotent projective two-sided
 ideal `I` of `A` via a monomorphic right `Q`-approximation `M ↪ A`. -/
@@ -371,17 +293,14 @@ private theorem exists_twoSidedIdeal_of_isRightRejective
     (ObjectProperty.isRightRejective_iff_forall_exists_isRightApproximation_and_mono Q).mp hQ Robj
   have hinj : Function.Injective ι.hom.hom :=
     (FiniteProjectiveModules.mono_iff_injective ι).mp hmono
-  let R := LinearMap.range ι.hom.hom
-  have hmulR : ∀ {x y : A}, x ∈ R → x * y ∈ R := by
+  let R : Ideal A := LinearMap.range ι.hom.hom
+  have : R.IsTwoSided := ⟨by
     rintro _ r ⟨m, rfl⟩
     obtain ⟨g, hg⟩ := hι.factors hι.prop
       (ObjectProperty.homMk (ModuleCat.ofHom ((LinearMap.mulRight A r).comp ι.hom.hom)))
-    exact ⟨g.hom.hom m, congrArg (fun φ : M ⟶ Robj ↦ φ.hom.hom m) hg⟩
-  let I : TwoSidedIdeal A := TwoSidedIdeal.mk' (R : Set A) R.zero_mem
-    (fun hx hy ↦ R.add_mem hx hy) (fun hx ↦ R.neg_mem hx)
-    (fun hy ↦ R.smul_mem _ hy) (fun hx ↦ hmulR hx)
-  have hrange : LinearMap.range ι.hom.hom = I.asIdeal := by
-    ext x; simp [I, R, TwoSidedIdeal.mem_asIdeal]
+    exact ⟨g.hom.hom m, congrArg (fun φ : M ⟶ Robj ↦ φ.hom.hom m) hg⟩⟩
+  let I : TwoSidedIdeal A := R.toTwoSided
+  have hrange : LinearMap.range ι.hom.hom = I.asIdeal := R.asIdeal_toTwoSided.symm
   let eMI : M.obj ≃ₗ[A] I :=
     (LinearEquiv.ofInjective ι.hom.hom hinj).trans
       ((LinearEquiv.ofEq _ _ hrange).trans (TwoSidedIdeal.asIdealLinearEquiv I).symm)
@@ -628,11 +547,7 @@ private theorem strictAnti_twoSidedIdeal_of_strictAnti {n : ℕ}
       (LinearEquiv.ofEq _ _ ((hrange j).trans (congrArg TwoSidedIdeal.asIdeal heq)))).trans
       ((LinearEquiv.ofInjective (ι i).hom.hom hinj_i).trans (LinearEquiv.ofEq _ _ (hrange i))).symm
   have hiso : M j ≅ M i := (finiteProjectiveModules A).isoMk eji.toModuleIso
-  rw [hPeq j, hPeq i]
-  exact le_antisymm (additiveClosure_le_iff.mpr ((additiveClosure (M i)).prop_of_iso
-      hiso.symm (additiveClosure_self _)))
-    (additiveClosure_le_iff.mpr ((additiveClosure (M j)).prop_of_iso
-      hiso (additiveClosure_self _)))
+  rw [hPeq j, hPeq i, hiso.additiveClosure_eq]
 
 /-- **Tsukamoto's Theorem 3.22 (reverse direction, arbitrary ring)**: if `proj A` admits a total
 right rejective chain, then `A` admits a left strong heredity chain. -/
@@ -697,55 +612,6 @@ theorem hasLeftStrongHeredityChain_mulOpposite_of_exists_isTotalLeftRejectiveCha
 
 /-! ### Forward direction of Tsukamoto's Theorem 3.22 (left Noetherian ring) -/
 
-/-- Every finitely generated projective idempotent two-sided ideal `I` generates a right rejective
-subcategory `add(I)` of `proj A`. -/
-private theorem isRightRejective_additiveClosure_ideal {I : TwoSidedIdeal A}
-    (hI : I.asIdeal * I.asIdeal = I.asIdeal) [Module.Finite A I] [Module.Projective A I] :
-    (additiveClosure (FiniteProjectiveModules.of A I)).IsRightRejective := by
-  rw [ObjectProperty.isRightRejective_iff_forall_exists_isRightApproximation_and_mono]
-  intro X
-  obtain ⟨r, p, hp⟩ := Module.Finite.exists_fin' A X.obj
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property p LinearMap.id hp
-  let bI : Submodule A (Fin r → A) := Submodule.pi Set.univ fun _ ↦ I.asIdeal
-  let K : Submodule A X.obj := bI.map p
-  have hs_maps (v : Fin r → A) (hv : v ∈ bI) : s (p v) ∈ bI := fun j _ ↦ by
-    have hcomp (k : Fin r) : (s (p (Pi.single k (v k)))) j ∈ I.asIdeal := by
-      let φ : I →ₗ[A] A :=
-        { toFun x := (s (p (Pi.single k x.val))) j
-          map_add' x y := by simp [Pi.single_add]
-          map_smul' a x := by
-            have h1 : Pi.single k (a • x).val = a • Pi.single k x.val := by
-              ext l; simp [Pi.single_apply, smul_eq_mul]
-            rw [h1, map_smul, map_smul]; rfl }
-      exact map_idempotent_twoSidedIdeal_mem hI φ ⟨v k, TwoSidedIdeal.mem_asIdeal.mp (hv k trivial)⟩
-    rw [(Finset.univ_sum_single v).symm, map_sum, map_sum, Finset.sum_apply]
-    exact sum_mem fun k _ ↦ hcomp k
-  let e_bI : bI ≃ₗ[A] (Fin r → I) :=
-    { toFun v k := ⟨v.val k, TwoSidedIdeal.mem_asIdeal.mp (v.property k trivial)⟩
-      invFun w := ⟨fun k ↦ (w k).val, fun k _ ↦ TwoSidedIdeal.mem_asIdeal.mpr (w k).property⟩
-      map_add' _ _ := rfl, map_smul' _ _ := rfl, left_inv _ := rfl, right_inv _ := rfl }
-  let pK : (Fin r → I) →ₗ[A] K :=
-    LinearMap.codRestrict K (p.comp (Submodule.subtype bI |>.comp e_bI.symm.toLinearMap))
-      fun w ↦ ⟨_, (e_bI.symm w).property, rfl⟩
-  let sK : K →ₗ[A] (Fin r → I) :=
-    e_bI.toLinearMap.comp (LinearMap.codRestrict bI (s.comp K.subtype) fun ⟨x, v, hv, hxv⟩ ↦ by
-      simpa only [LinearMap.comp_apply, Submodule.coe_subtype, ← hxv] using hs_maps v hv)
-  have hpsK : pK.comp sK = LinearMap.id :=
-    LinearMap.ext fun ⟨x, _, _, _⟩ ↦ Subtype.ext (LinearMap.congr_fun hs x)
-  have : Module.Finite A K := Module.Finite.of_surjective pK
-    (Function.LeftInverse.surjective (LinearMap.congr_fun hpsK))
-  have : Module.Projective A K := Module.Projective.of_split sK pK hpsK
-  let MK : (finiteProjectiveModules.{u} A).FullSubcategory := FiniteProjectiveModules.of A K
-  let ιK : MK ⟶ X := ObjectProperty.homMk (ModuleCat.ofHom K.subtype)
-  refine ⟨MK, ιK, ObjectProperty.IsRightApproximation.mk
-      (mem_additiveClosure_of_split_pi pK sK hpsK) fun Y hY g ↦ ?_,
-    (FiniteProjectiveModules.mono_iff_injective ιK).mpr Subtype.val_injective⟩
-  have hg_mem (y : Y.obj) : g.hom.hom y ∈ K :=
-    ⟨s (g.hom.hom y), fun j _ ↦ apply_mem_of_mem_additiveClosure hI hY
-      ((LinearMap.proj j).comp (s.comp g.hom.hom)) y, LinearMap.congr_fun hs (g.hom.hom y)⟩
-  exact ⟨ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.codRestrict K g.hom.hom hg_mem)),
-    ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl))⟩
-
 /-- Order dictionary for subcategories `add(I)` generated by finitely generated projective
 idempotent two-sided ideals. -/
 private theorem additiveClosure_ideal_le_iff {I J : TwoSidedIdeal A}
@@ -758,59 +624,30 @@ private theorem additiveClosure_ideal_le_iff {I J : TwoSidedIdeal A}
   · intro hle
     rw [← TwoSidedIdeal.asIdeal_le_asIdeal]
     intro x hx
-    exact apply_mem_of_mem_additiveClosure hJ (hle MI (additiveClosure_self MI))
-      (twoSidedValHom I) ⟨x, TwoSidedIdeal.mem_asIdeal.mp hx⟩
+    exact apply_mem_of_additiveClosure_twoSidedIdeal hJ (hle MI (additiveClosure_self MI))
+      I.subtype ⟨x, TwoSidedIdeal.mem_asIdeal.mp hx⟩
   · intro hIJ
     rw [additiveClosure_le_iff]
-    obtain ⟨r, f, hf⟩ := Module.Finite.exists_fin' A I
-    let x : Fin r → I := fun k ↦ f (Pi.single k 1)
-    let p : (Fin r → J) →ₗ[A] I :=
-      { toFun v := ⟨∑ k, (v k).val * (x k).val,
-          TwoSidedIdeal.mem_asIdeal.mp (sum_mem fun k _ ↦
-            Ideal.mul_mem_left _ _ (TwoSidedIdeal.mem_asIdeal.mpr (x k).property))⟩
-        map_add' u v := Subtype.ext <| by simp [add_mul, Finset.sum_add_distrib]
-        map_smul' a v := Subtype.ext <| by simp [Finset.mul_sum, mul_assoc] }
-    have hp : Function.Surjective p := by
-      intro z
-      have hz : z.val ∈ I.asIdeal * I.asIdeal := hI.symm ▸ TwoSidedIdeal.mem_asIdeal.mpr z.property
-      have hmem (w : A) (hw : w ∈ I.asIdeal * I.asIdeal) :
-          ∃ v : Fin r → J, (p v).val = w := by
-        refine Submodule.mul_induction_on hw ?_ fun a b ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ ↦
-          ⟨v₁ + v₂, by simpa [map_add] using congrArg₂ (· + ·) hv₁ hv₂⟩
-        intro a ha b hb
-        obtain ⟨c, hc⟩ := hf ⟨b, TwoSidedIdeal.mem_asIdeal.mp hb⟩
-        have hb_eq : b = ∑ k, c k * (x k).val := by
-          have hc' := congrArg Subtype.val hc
-          rw [← Finset.univ_sum_single c, map_sum] at hc'
-          have h1 (k : Fin r) : (f (Pi.single k (c k))).val = c k * (x k).val := by
-            have : Pi.single k (c k) = c k • Pi.single k (1 : A) := by
-              ext j; simp [Pi.single_apply]
-            rw [this, map_smul]; rfl
-          simpa [h1] using hc'.symm
-        refine ⟨fun k ↦ ⟨a * c k, hIJ (TwoSidedIdeal.mem_asIdeal.mp (Ideal.mul_mem_right _ _ ha))⟩,
-          ?_⟩
-        simp only [p, LinearMap.coe_mk, AddHom.coe_mk, hb_eq, Finset.mul_sum, mul_assoc]
-      obtain ⟨v, hv⟩ := hmem z.val hz
-      exact ⟨v, Subtype.ext hv⟩
-    obtain ⟨s, hs⟩ := Module.projective_lifting_property p LinearMap.id hp
-    exact mem_additiveClosure_of_split_pi p s hs
+    obtain ⟨r, p, s, -, -, hps⟩ := Module.Finite.exists_comp_eq_id_of_projective A I
+    have hsJ (j : Fin r) (x : I) : s x j ∈ J.asIdeal :=
+      TwoSidedIdeal.asIdeal_le_asIdeal.mpr hIJ <| apply_mem_of_additiveClosure_twoSidedIdeal hI
+        (additiveClosure_self MI) (LinearMap.proj j ∘ₗ s) x
+    refine FiniteProjectiveModules.additiveClosure_iff_exists_comp_eq_id_pi.mpr
+      ⟨r, LinearMap.pi fun j ↦ (TwoSidedIdeal.asIdealLinearEquiv J).symm.toLinearMap ∘ₗ
+          (LinearMap.proj j ∘ₗ s).codRestrict J.asIdeal (hsJ j),
+        p ∘ₗ LinearMap.pi fun j ↦ J.subtype ∘ₗ LinearMap.proj j, LinearMap.ext fun x ↦ ?_⟩
+    refine (congrArg p (funext fun j ↦ ?_)).trans (LinearMap.congr_fun hps x)
+    exact TwoSidedIdeal.coe_asIdealLinearEquiv_symm_apply J ⟨s x j, hsJ j x⟩
 
 /-- A ring element `x` such that `1 + x * r` has a right inverse for all `r` lies in the Jacobson
 radical. -/
 private theorem mem_jacobson_of_forall_exists_one_add_mul_right {R : Type*} [Ring R] {x : R}
     (h : ∀ r : R, ∃ u : R, (1 + x * r) * u = 1) : x ∈ Ring.jacobson R := by
-  rw [Ring.mem_jacobson_iff_isUnit_one_add_mul_right]
-  intro r
-  obtain ⟨u, hu⟩ := h r
-  have hu_eq : u = 1 + x * (-(r * u)) :=
-    (eq_sub_iff_add_eq.mpr (by simpa [add_mul, mul_assoc] using hu)).trans
-      (by rw [sub_eq_add_neg, mul_neg])
-  obtain ⟨v, hv⟩ := h (-(r * u))
-  rw [← hu_eq] at hv
-  have hrv : 1 + x * r = v := by
-    calc 1 + x * r = (1 + x * r) * (u * v) := by rw [hv, mul_one]
-      _ = v := by rw [← mul_assoc, hu, one_mul]
-  exact ⟨⟨1 + x * r, u, hu, by rwa [hrv]⟩, rfl⟩
+  rw [← Ring.op_mem_jacobson_mulOpposite_iff, ← Ideal.jacobson_bot, Ideal.mem_jacobson_iff]
+  intro y
+  obtain ⟨u, hu⟩ := h y.unop
+  refine ⟨MulOpposite.op u, Ideal.mem_bot.mpr (MulOpposite.unop_injective ?_)⟩
+  simpa [add_mul, mul_assoc, add_comm, sub_eq_zero] using hu
 
 /-- Any endomorphism of `I` in the factorization ideal of `add(J)` maps every element into `J`. -/
 private theorem apply_mem_of_mem_factorIdeal_ideal {I J : TwoSidedIdeal A}
@@ -835,8 +672,8 @@ private theorem apply_mem_of_mem_factorIdeal_ideal {I J : TwoSidedIdeal A}
       J.asIdeal.toAddSubgroup.comap ev := by
     rw [ObjectProperty.factorIdeal_hom_le_iff]
     intro Z hZ a b
-    exact apply_mem_of_mem_additiveClosure hJ hZ
-      ((twoSidedValHom I).comp b.hom.hom.hom) (a.hom.hom.hom w)
+    exact apply_mem_of_additiveClosure_twoSidedIdeal hJ hZ
+      (I.subtype.comp b.hom.hom.hom) (a.hom.hom.hom w)
   exact hle hφ
 
 /-- Right-multiplication endomorphism `w ↦ (w * r) • x` of `I` in `add(I)`. -/
@@ -924,23 +761,19 @@ private theorem mul_apply_mem_ideal_of_mem_jacobson_end {I J : TwoSidedIdeal A}
     ⟨FiniteProjectiveModules.of A I, additiveClosure_self _⟩
   let F := ((additiveClosure (FiniteProjectiveModules.of A J)).inverseImage
     (additiveClosure (FiniteProjectiveModules.of A I)).ι).factorIdeal.quotientFunctor
-  obtain ⟨k, p, hp⟩ := Module.Finite.exists_fin' A I
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property p LinearMap.id hp
+  obtain ⟨k, c, φ, hφ⟩ := exists_sum_dual_smul_eq (R := A) (M := I)
   let Φ (t : Fin k) : G ⟶ G := ObjectProperty.homMk (ObjectProperty.homMk (ModuleCat.ofHom
-    { toFun z := ⟨s z t, TwoSidedIdeal.mem_asIdeal.mp
-        (map_idempotent_twoSidedIdeal_mem hI ((LinearMap.proj t).comp s) z)⟩
-      map_add' _ _ := Subtype.ext (by simp), map_smul' _ _ := Subtype.ext (by simp) }))
+    ((TwoSidedIdeal.asIdealLinearEquiv I).symm.toLinearMap ∘ₗ (φ t).codRestrict I.asIdeal
+      (apply_mem_of_additiveClosure_twoSidedIdeal hI (additiveClosure_self _) (φ t)))))
   let bI : I := ⟨b, TwoSidedIdeal.mem_asIdeal.mp hb⟩
-  have hdecomp : f.hom.hom.hom bI = ∑ t : Fin k, (s (f.hom.hom.hom bI) t) • p (Pi.single t 1) := by
-    have h2 : s (f.hom.hom.hom bI) = ∑ t : Fin k, (s (f.hom.hom.hom bI) t) • Pi.single t (1 : A) :=
-      funext fun t ↦ by simp [Finset.sum_apply, Pi.single_apply]
-    simpa [map_sum, map_smul] using
-      (LinearMap.congr_fun hs (f.hom.hom.hom bI)).symm.trans (congrArg p h2)
   have hsum_val : (f.hom.hom.hom (a • bI)).val =
-      ∑ t : Fin k, a * ((f ≫ Φ t).hom.hom.hom bI).val * (p (Pi.single t 1)).val := by
-    rw [map_smul, hdecomp, Finset.smul_sum]
-    exact (map_sum (twoSidedValHom I) _ Finset.univ).trans
-      (Finset.sum_congr rfl fun t _ ↦ (mul_assoc a (s (f.hom.hom.hom bI) t) _).symm)
+      ∑ t : Fin k, a * ((f ≫ Φ t).hom.hom.hom bI).val * (c t).val := by
+    have hΦ (t : Fin k) : ((f ≫ Φ t).hom.hom.hom bI).val = φ t (f.hom.hom.hom bI) :=
+      TwoSidedIdeal.coe_asIdealLinearEquiv_symm_apply I _
+    rw [map_smul, ← hφ (f.hom.hom.hom bI), Finset.smul_sum]
+    refine (map_sum I.subtype _ Finset.univ).trans (Finset.sum_congr rfl fun t _ ↦ ?_)
+    rw [hΦ, mul_assoc]
+    rfl
   rw [hsum_val]
   refine sum_mem fun t _ ↦ ?_
   have hrad_t : End.of (F.map (f ≫ Φ t)) ∈ Ring.jacobson (End (F.obj G)) := by
@@ -949,7 +782,7 @@ private theorem mul_apply_mem_ideal_of_mem_jacobson_end {I J : TwoSidedIdeal A}
     ((TwoSidedIdeal.mem_map_iff_of_surjective (TwoSidedIdeal.Quotient.mk_surjective J)).mpr
       ⟨c, hc, rfl⟩)
   have hprod := Ideal.mul_mem_mul (Ideal.mul_mem_mul (hmk (TwoSidedIdeal.mem_asIdeal.mp ha))
-    (mk_mem_jacobson_of_mem_jacobson_end hJ hrad_t bI)) (hmk (p (Pi.single t 1)).property)
+    (mk_mem_jacobson_of_mem_jacobson_end hJ hrad_t bI)) (hmk (c t).property)
   rw [hrad, Ideal.mem_bot, ← map_mul, ← map_mul] at hprod
   exact TwoSidedIdeal.mem_asIdeal.mpr (TwoSidedIdeal.Quotient.eq_zero_iff_mem.mp hprod)
 
@@ -1022,24 +855,10 @@ private theorem isCosemisimple_additiveClosure_ideal_of_radical {I J : TwoSidedI
 private theorem additiveClosure_ideal_eq_top {I : TwoSidedIdeal A}
     [Module.Finite A I] [Module.Projective A I] (htop : I = ⊤) :
     additiveClosure (FiniteProjectiveModules.of A I) = ⊤ := by
-  let e0 : I ≃ₗ[A] A :=
-    ((TwoSidedIdeal.asIdealLinearEquiv I).trans
-      (LinearEquiv.ofEq _ _ (by rw [htop]; rfl))).trans Submodule.topEquiv
-  rw [eq_top_iff]
-  intro X _
-  obtain ⟨r, p, hp⟩ := Module.Finite.exists_fin' A X.obj
-  obtain ⟨s', hs'⟩ := Module.projective_lifting_property p LinearMap.id hp
-  exact mem_additiveClosure_of_split_pi
-    (p.comp (LinearMap.pi fun j ↦ e0.toLinearMap.comp (LinearMap.proj j)))
-    (LinearMap.pi fun j ↦ e0.symm.toLinearMap.comp ((LinearMap.proj j).comp s'))
-    (LinearMap.ext fun x ↦ by
-      have hfun : (fun j : Fin r ↦ e0 (e0.symm (s' x j))) = s' x :=
-        funext fun j ↦ e0.apply_symm_apply _
-      have heval : (p.comp (LinearMap.pi fun j ↦ e0.toLinearMap.comp (LinearMap.proj j)))
-          ((LinearMap.pi fun j ↦ e0.symm.toLinearMap.comp ((LinearMap.proj j).comp s')) x) =
-          p (fun j ↦ e0 (e0.symm (s' x j))) := rfl
-      rw [LinearMap.comp_apply, heval, hfun]
-      exact LinearMap.congr_fun hs' x)
+  let e0 : A ≃ₗ[A] I := ((TwoSidedIdeal.asIdealLinearEquiv I).trans
+    ((LinearEquiv.ofEq _ _ (by rw [htop]; rfl)).trans Submodule.topEquiv)).symm
+  exact ((FiniteProjectiveModules.isAdditiveGenerator_self A).of_iso
+    ((finiteProjectiveModules A).isoMk e0.toModuleIso)).additiveClosure_eq_top
 
 private theorem additiveClosure_ideal_eq_isZero {I : TwoSidedIdeal A}
     [Module.Finite A I] [Module.Projective A I] (hbot : I = ⊥) :
@@ -1073,7 +892,7 @@ private theorem exists_isTotalRightRejectiveChain_of_hasLeftStrongHeredityChain
   have hantiI : StrictAnti I := fun i j hij ↦ hsLT (Fin.rev_strictAnti hij)
   refine ⟨s.length, fun i ↦ additiveClosure (FiniteProjectiveModules.of A (I i)),
     ⟨⟨?_, ?_, ?_, fun _ ↦ inferInstance, fun _ ↦ inferInstance, fun i ↦ ?_⟩,
-      fun i ↦ isRightRejective_additiveClosure_ideal (hidem i)⟩⟩
+      fun i ↦ isRightRejective_additiveClosure_twoSidedIdeal (hidem i)⟩⟩
   · exact additiveClosure_ideal_eq_top ((by simp [I, RelSeries.last, Fin.rev_zero] :
       I 0 = s.last).trans h1)
   · exact additiveClosure_ideal_eq_isZero ((by simp [I, RelSeries.head, Fin.rev_last] :

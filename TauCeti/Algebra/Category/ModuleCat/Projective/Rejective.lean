@@ -8,21 +8,29 @@ module
 public import TauCeti.Algebra.Category.FGModuleCat.Projective
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.FiniteBiproducts
+public import TauCeti.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.ObjectProperty.Cosemisimple
 public import TauCeti.CategoryTheory.ObjectProperty.Rejective
 public import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Basic
+public import TauCeti.CategoryTheory.Preadditive.AdditiveGenerator
+public import TauCeti.LinearAlgebra.Dual.FiniteProjective
 public import TauCeti.RingTheory.Idempotents.Projective
 public import TauCeti.RingTheory.Morita.FiniteProjective.Dual
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Chain.Strong
 import TauCeti.Algebra.Module.Trace.Idempotent
 import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.CategoryTheory.ObjectProperty.Rejective.Transport
+import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Duality
+import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.CategoryTheory.Preadditive.ModCat.Morita
 import TauCeti.CategoryTheory.Preadditive.Radical.Nilpotent
-import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.LinearAlgebra.Pi.Retract
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Idempotents.Corner.Jacobson
 import TauCeti.RingTheory.Idempotents.Hom
 import TauCeti.RingTheory.Jacobson.MulOpposite
+import TauCeti.RingTheory.Jacobson.Quotient
+import TauCeti.RingTheory.TwoSidedIdeal.Idempotent
 
 /-!
 # Rejective and cosemisimple subcategories of finitely generated projectives
@@ -33,11 +41,17 @@ For a ring `A` and an idempotent `e : A`, let `Ae` be the principal projective l
 criteria for rejective and cosemisimple subcategories of `proj A` into ring-theoretic conditions
 on the two-sided ideal `AeA`:
 
+* **Finite powers**
+  (`TauCeti.FiniteProjectiveModules.additiveClosure_iff_exists_comp_eq_id_pi`): `Y` lies in
+  `add(X)` if and only if it is a linear retract of a finite power of `X`; in particular `A` is an
+  additive generator of `proj A` (`TauCeti.FiniteProjectiveModules.isAdditiveGenerator_self`).
 * **Order dictionary**: `add(Ae') ≤ add(Ae)` if and only if `Ae'A ≤ AeA`, with `add(Ae) = ⊤`
   corresponding to `AeA = ⊤` and `add(Ae) = IsZero` to `AeA = ⊥`.
 * **Right rejectivity** (`IsIdempotentElem.isRightRejective_additiveClosure_iff`): `add(Ae)` is
   right rejective in `proj A` if and only if `AeA` is finitely generated and projective as a left
-  `A`-module. Over a left Noetherian ring the finiteness condition is automatic.
+  `A`-module. Over a left Noetherian ring the finiteness condition is automatic. More generally,
+  `add(I)` is right rejective for every finitely generated projective idempotent two-sided ideal
+  `I` (`TauCeti.isRightRejective_additiveClosure_twoSidedIdeal`).
 * **Regular duality and left rejectivity**: the regular dual `Hom_A(-, A)` gives an additive
   equivalence `(proj A)ᵒᵖ ≌ proj Aᵐᵒᵖ` (`TauCeti.finiteProjectiveModulesDualEquiv`) carrying
   `Ae` to `eA`. Consequently `add(Ae)` is left rejective in `proj A` if and only if `AeA` is
@@ -67,12 +81,7 @@ namespace TauCeti
 
 variable {A : Type u} [Ring A]
 
-/-! ### Finite products and monomorphisms in `proj A` -/
-
-/-- Finitely generated projective modules are closed under finite products. -/
-instance instIsClosedUnderFiniteProductsFiniteProjectiveModules (A : Type u) [Ring A] :
-    (finiteProjectiveModules.{u} A).IsClosedUnderFiniteProducts :=
-  .mk'
+/-! ### Monomorphisms and additive closures in `proj A` -/
 
 /-- A morphism of finitely generated projective modules is a monomorphism in `proj A` if and only
 if its underlying linear map is injective. -/
@@ -100,9 +109,6 @@ noncomputable def finiteProjectiveModulesEquivIsProjectiveFGModuleCat (A : Type 
   unitIso := Iso.refl _
   counitIso := Iso.refl _
 
-instance (A : Type u) [Ring A] :
-    (finiteProjectiveModulesEquivIsProjectiveFGModuleCat A).functor.Additive where
-
 private theorem sum_hom_hom {ι : Type*} [Fintype ι]
     {X Y : (finiteProjectiveModules.{u} A).FullSubcategory} (f : ι → (X ⟶ Y)) :
     (∑ j, f j).hom.hom = ∑ j, (f j).hom.hom := by
@@ -119,6 +125,32 @@ private theorem sum_homMk_comp_apply {ι : Type*} [Fintype ι]
       ∑ j, (b j).hom ((a j).hom x) := by
   rw [sum_hom_hom, LinearMap.sum_apply]
   rfl
+
+/-- **Additive closures in `proj A` through finite powers.** `Y` lies in the additive closure of
+`X` in `proj A` if and only if it is a linear retract of a finite power `Fin n → X`. -/
+theorem FiniteProjectiveModules.additiveClosure_iff_exists_comp_eq_id_pi
+    {X Y : (finiteProjectiveModules.{u} A).FullSubcategory} :
+    additiveClosure X Y ↔
+      ∃ (n : ℕ) (s : Y.obj →ₗ[A] (Fin n → X.obj)) (r : (Fin n → X.obj) →ₗ[A] Y.obj),
+        r ∘ₗ s = .id := by
+  rw [additiveClosure_iff_exists_sum_comp_eq_id]
+  constructor
+  · rintro ⟨n, a, b, h⟩
+    refine ⟨n, LinearMap.pi fun j ↦ (a j).hom.hom, ∑ j, (b j).hom.hom ∘ₗ LinearMap.proj j,
+      LinearMap.comp_eq_id_of_sum_comp_eq_id ?_⟩
+    exact (sum_hom_hom fun j ↦ a j ≫ b j).symm.trans (congrArg (fun f : Y ⟶ Y ↦ f.hom.hom) h)
+  · rintro ⟨n, s, r, h⟩
+    refine ⟨n, fun j ↦ ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.proj j ∘ₗ s)),
+      fun j ↦ ObjectProperty.homMk (ModuleCat.ofHom (r ∘ₗ LinearMap.single A (fun _ ↦ X.obj) j)),
+      ObjectProperty.hom_ext _ (ModuleCat.hom_ext ?_)⟩
+    exact (sum_hom_hom _).trans (LinearMap.sum_comp_eq_id_of_comp_eq_id h)
+
+/-- The regular module `A` is an additive generator of `proj A`. -/
+theorem FiniteProjectiveModules.isAdditiveGenerator_self (A : Type u) [Ring A] :
+    IsAdditiveGenerator (FiniteProjectiveModules.of A A) :=
+  isAdditiveGenerator_def.mpr fun X ↦
+    have ⟨n, r, s, _, _, h⟩ := Module.Finite.exists_comp_eq_id_of_projective A X.obj
+    FiniteProjectiveModules.additiveClosure_iff_exists_comp_eq_id_pi.mpr ⟨n, s, r, h⟩
 
 private theorem add_hom_hom {X Y : (finiteProjectiveModules.{u} A).FullSubcategory}
     (f g : X ⟶ Y) : (f + g).hom.hom = f.hom.hom + g.hom.hom := by
@@ -145,21 +177,11 @@ private theorem mem_trace_of_additiveClosure {e : A} (he : IsIdempotentElem e)
     {X Y : (finiteProjectiveModules.{u} A).FullSubcategory}
     (hX : additiveClosure he.finiteProjectiveSpan X) (f : X ⟶ Y) (x : X.obj) :
     f.hom.hom x ∈ TauCeti.Module.trace A (Ideal.span {e} : Ideal A) Y.obj := by
-  obtain ⟨n, a, b, hab⟩ := additiveClosure_iff_exists_sum_comp_eq_id.mp hX
-  have hcomp : f = ∑ j, a j ≫ (b j ≫ f) :=
-    calc f = 𝟙 X ≫ f := (Category.id_comp f).symm
-      _ = (∑ j, a j ≫ b j) ≫ f := by rw [hab]
-      _ = ∑ j, a j ≫ (b j ≫ f) := by
-        rw [Preadditive.sum_comp]
-        exact Finset.sum_congr rfl fun j _ ↦ Category.assoc _ _ _
-  have hfx : f.hom.hom x = ∑ j, (b j ≫ f).hom.hom ((a j).hom.hom x) := by
-    have happ := congrArg (fun g : X ⟶ Y ↦ g.hom.hom x) hcomp
-    rw [sum_hom_hom, LinearMap.sum_apply] at happ
-    simpa only [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
-      LinearMap.comp_apply] using happ
-  rw [hfx]
-  exact Submodule.sum_mem _ fun j _ ↦
-    TauCeti.Module.range_le_trace (b j ≫ f).hom.hom ⟨(a j).hom.hom x, rfl⟩
+  obtain ⟨n, s, r, h⟩ := FiniteProjectiveModules.additiveClosure_iff_exists_comp_eq_id_pi.mp hX
+  have hx : r (s x) = x := LinearMap.congr_fun h x
+  rw [← hx, ← LinearMap.sum_single_apply _ (s x), map_sum, map_sum]
+  exact Submodule.sum_mem _ fun j _ ↦ TauCeti.Module.range_le_trace
+    (f.hom.hom ∘ₗ r ∘ₗ LinearMap.single A (fun _ ↦ (Ideal.span {e} : Ideal A)) j) ⟨s x j, rfl⟩
 
 /-- **Order dictionary between `add(Ae)` and `AeA`**: for idempotents `e, e'`,
 `add(Ae') ≤ add(Ae)` in `proj A` if and only if `Ae'A ≤ AeA`. -/
@@ -210,29 +232,10 @@ theorem _root_.IsIdempotentElem.additiveClosure_finiteProjectiveSpan_eq_top_iff 
     (he : IsIdempotentElem e) :
     additiveClosure he.finiteProjectiveSpan = ⊤ ↔ TwoSidedIdeal.span {e} = ⊤ := by
   have h1 : additiveClosure (IsIdempotentElem.one : IsIdempotentElem (1 : A)).finiteProjectiveSpan =
-      ⊤ := by
-    refine eq_top_iff.mpr fun X _ ↦ ?_
-    obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' A X.obj
-    obtain ⟨s, hs⟩ := Module.projective_lifting_property f LinearMap.id hf
-    let e1 : (Ideal.span {(1 : A)} : Ideal A) ≃ₗ[A] A :=
-      (LinearEquiv.ofEq _ _ Ideal.span_singleton_one).trans Submodule.topEquiv
-    rw [additiveClosure_iff_exists_sum_comp_eq_id]
-    let a (j : Fin n) :
-        X.obj ⟶ (IsIdempotentElem.one : IsIdempotentElem (1 : A)).finiteProjectiveSpan.obj :=
-      ModuleCat.ofHom (e1.symm.toLinearMap ∘ₗ LinearMap.proj j ∘ₗ s)
-    let b (j : Fin n) :
-        (IsIdempotentElem.one : IsIdempotentElem (1 : A)).finiteProjectiveSpan.obj ⟶ X.obj :=
-      ModuleCat.ofHom (f ∘ₗ LinearMap.single A (fun _ ↦ A) j ∘ₗ e1.toLinearMap)
-    refine ⟨n, fun j ↦ ObjectProperty.homMk (a j), fun j ↦ ObjectProperty.homMk (b j),
-      ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))⟩
-    have hsum : ∑ j : Fin n, LinearMap.single A (fun _ ↦ A) j (s x j) = s x := by
-      ext k
-      simp [Finset.sum_apply, Pi.single_apply]
-    dsimp only
-    rw [sum_homMk_comp_apply a b x]
-    simp only [a, b, ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearMap.proj_apply, LinearEquiv.apply_symm_apply, ← map_sum, hsum]
-    exact LinearMap.congr_fun hs x
+      ⊤ :=
+    ((FiniteProjectiveModules.isAdditiveGenerator_self A).of_iso
+      ((finiteProjectiveModules A).isoMk ((LinearEquiv.ofEq _ _ Ideal.span_singleton_one).trans
+        Submodule.topEquiv).symm.toModuleIso)).additiveClosure_eq_top
   have hspan1 : TwoSidedIdeal.span {(1 : A)} = ⊤ := eq_top_iff.mpr fun x _ ↦ by
     simpa using TwoSidedIdeal.mul_mem_left _ x _ (TwoSidedIdeal.subset_span (Set.mem_singleton 1))
   rw [← h1, le_antisymm_iff]
@@ -280,116 +283,91 @@ theorem _root_.IsIdempotentElem.additiveClosure_finiteProjectiveSpan_eq_isZero_i
 
 /-! ### Right rejectivity criterion (Tsukamoto Proposition 3.16) -/
 
-/-- The trace of `Ae` in a finite power `Fin m → A` is the product of copies of `AeA`. -/
-private theorem trace_span_singleton_pi {e : A} (he : IsIdempotentElem e) (m : ℕ) :
-    TauCeti.Module.trace A (Ideal.span {e} : Ideal A) (Fin m → A) =
-      Submodule.pi Set.univ fun _ : Fin m ↦ (TwoSidedIdeal.span {e}).asIdeal := by
-  refine le_antisymm ?_ ?_
-  · rw [TauCeti.Module.trace_le_iff]
-    rintro f _ ⟨x, rfl⟩ j _
-    rw [← he.moduleTrace_span_singleton]
-    exact TauCeti.Module.range_le_trace ((LinearMap.proj j).comp f) ⟨x, rfl⟩
-  · intro v hv
-    have hvsum : v = ∑ j : Fin m, LinearMap.single A (fun _ ↦ A) j (v j) := by
-      ext k
-      simp [Finset.sum_apply, Pi.single_apply]
-    rw [hvsum]
-    refine Submodule.sum_mem _ fun j _ ↦ ?_
-    have hvj : v j ∈ TauCeti.Module.trace A (Ideal.span {e} : Ideal A) A :=
-      he.moduleTrace_span_singleton.symm ▸ hv j trivial
-    exact TauCeti.Module.map_trace_le (LinearMap.single A (fun _ ↦ A) j) ⟨v j, hvj, rfl⟩
-
-/-- When `AeA` is finitely generated and projective as a left `A`-module, it lies in `add(Ae)`. -/
+/-- When `AeA` is finitely generated and projective as a left `A`-module, `add(AeA) = add(Ae)`. -/
 private theorem additiveClosure_twoSidedSpan {e : A} (he : IsIdempotentElem e)
-    [Module.Finite A (TwoSidedIdeal.span {e})]
-    [Module.Finite A (TwoSidedIdeal.span {e}).asIdeal]
-    [Module.Projective A (TwoSidedIdeal.span {e}).asIdeal] :
-    additiveClosure he.finiteProjectiveSpan
-      (FiniteProjectiveModules.of A (TwoSidedIdeal.span {e}).asIdeal) := by
-  obtain ⟨n, q, hq⟩ := TwoSidedIdeal.exists_surjective_pi_span_singleton_to_twoSidedSpan e
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property q LinearMap.id hq
-  rw [additiveClosure_iff_exists_sum_comp_eq_id]
-  let a (j : Fin n) :
-      (FiniteProjectiveModules.of A (TwoSidedIdeal.span {e}).asIdeal).obj ⟶
-        he.finiteProjectiveSpan.obj :=
-    ModuleCat.ofHom (LinearMap.proj j ∘ₗ s)
-  let b (j : Fin n) :
-      he.finiteProjectiveSpan.obj ⟶
-        (FiniteProjectiveModules.of A (TwoSidedIdeal.span {e}).asIdeal).obj :=
-    ModuleCat.ofHom (q ∘ₗ LinearMap.single A (fun _ ↦ (Ideal.span {e} : Ideal A)) j)
-  refine ⟨n, fun j ↦ ObjectProperty.homMk (a j), fun j ↦ ObjectProperty.homMk (b j),
-    ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))⟩
-  have hsum : ∑ j : Fin n, LinearMap.single A (fun _ ↦ (Ideal.span {e} : Ideal A)) j (s x j) =
-      s x := by
-    ext k
-    simp [Finset.sum_apply, Pi.single_apply]
-  dsimp only
-  rw [sum_homMk_comp_apply a b x]
-  simp only [a, b, ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearMap.proj_apply, ← map_sum, hsum]
-  exact LinearMap.congr_fun hs x
+    [Module.Finite A (TwoSidedIdeal.span {e})] [Module.Projective A (TwoSidedIdeal.span {e})] :
+    additiveClosure (FiniteProjectiveModules.of A (TwoSidedIdeal.span {e})) =
+      additiveClosure he.finiteProjectiveSpan := by
+  let E := TwoSidedIdeal.asIdealLinearEquiv (TwoSidedIdeal.span {e})
+  refine le_antisymm (additiveClosure_le_iff.mpr ?_) (Retract.additiveClosure_le ?_)
+  · obtain ⟨n, q, hq⟩ := TwoSidedIdeal.exists_surjective_pi_span_singleton_to_twoSidedSpan e
+    obtain ⟨s, hs⟩ := Module.projective_lifting_property (E.symm.toLinearMap ∘ₗ q) .id
+      (E.symm.surjective.comp hq)
+    exact FiniteProjectiveModules.additiveClosure_iff_exists_comp_eq_id_pi.mpr ⟨n, s, _, hs⟩
+  · have hle : (Ideal.span {e} : Ideal A) ≤ (TwoSidedIdeal.span {e}).asIdeal :=
+      (Ideal.span_singleton_le_iff_mem _).mpr (TwoSidedIdeal.subset_span rfl)
+    exact
+      { i := ObjectProperty.homMk (ModuleCat.ofHom (E.symm.toLinearMap ∘ₗ Submodule.inclusion hle))
+        r := ObjectProperty.homMk (ModuleCat.ofHom
+          ((LinearMap.mulRight A e ∘ₗ (TwoSidedIdeal.span {e}).subtype).codRestrict _
+            fun x ↦ Ideal.mul_mem_left _ x.val (Ideal.mem_span_singleton_self e)))
+        retract := ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext fun x ↦
+          Subtype.ext <|
+            (congrArg (· * e) (TwoSidedIdeal.coe_asIdealLinearEquiv_symm_apply _ _)).trans
+              ((mem_span_singleton_iff_mul_eq_self he).mp x.property))) }
 
-/-- When `AeA` is finitely generated and projective as a left `A`-module, for every `M` in `proj A`
-the trace `trace_A(Ae, M)` is finitely generated, projective, and lies in `add(Ae)`. -/
-private theorem exists_trace_in_additiveClosure {e : A} (he : IsIdempotentElem e)
-    [Module.Finite A (TwoSidedIdeal.span {e})] [Module.Projective A (TwoSidedIdeal.span {e})]
-    (M : (finiteProjectiveModules.{u} A).FullSubcategory) :
-    let T := TauCeti.Module.trace A (Ideal.span {e} : Ideal A) M.obj
-    ∃ (hfin : Module.Finite A T) (hproj : Module.Projective A T),
-      additiveClosure he.finiteProjectiveSpan
-        (⟨ModuleCat.of A T, finiteProjectiveModules_iff.mpr ⟨hfin, hproj⟩⟩) := by
-  intro T
-  have : Module.Finite A (TwoSidedIdeal.span {e}).asIdeal :=
-    Module.Finite.equiv (TwoSidedIdeal.asIdealLinearEquiv _)
-  have : Module.Projective A (TwoSidedIdeal.span {e}).asIdeal :=
-    Module.Projective.of_equiv' (TwoSidedIdeal.asIdealLinearEquiv _)
-  obtain ⟨m, r, hr⟩ := Module.Finite.exists_fin' A M.obj
-  obtain ⟨i, hi⟩ := Module.projective_lifting_property r LinearMap.id hr
-  let P : Submodule A (Fin m → A) := TauCeti.Module.trace A (Ideal.span {e} : Ideal A) (Fin m → A)
-  let eP : P ≃ₗ[A] (Fin m → (TwoSidedIdeal.span {e}).asIdeal) :=
-    (LinearEquiv.ofEq P _ (trace_span_singleton_pi he m)).trans
-      { toFun x j := ⟨x.val j, x.property j trivial⟩
-        invFun v := ⟨fun j ↦ (v j).val, fun j _ ↦ (v j).property⟩
-        map_add' _ _ := rfl, map_smul' _ _ := rfl, left_inv _ := rfl, right_inv _ := rfl }
-  let iT : T →ₗ[A] (Fin m → (TwoSidedIdeal.span {e}).asIdeal) :=
-    eP.toLinearMap.comp (i.restrict fun _ hx ↦ TauCeti.Module.map_trace_le i ⟨_, hx, rfl⟩)
-  let rT : (Fin m → (TwoSidedIdeal.span {e}).asIdeal) →ₗ[A] T :=
-    (r.restrict fun _ hx ↦ TauCeti.Module.map_trace_le r ⟨_, hx, rfl⟩).comp eP.symm.toLinearMap
-  have hri : rT.comp iT = LinearMap.id :=
-    LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun hi x.val)
-  have hT_fin : Module.Finite A T := Module.Finite.of_surjective rT
-    (Function.RightInverse.surjective (LinearMap.congr_fun hri))
-  have hT_proj : Module.Projective A T := Module.Projective.of_split iT rT hri
-  let X : (finiteProjectiveModules.{u} A).FullSubcategory := FiniteProjectiveModules.of A T
-  refine ⟨hT_fin, hT_proj, (additiveClosure_le_iff.mpr (additiveClosure_twoSidedSpan he)) _ ?_⟩
-  rw [additiveClosure_iff_exists_sum_comp_eq_id]
-  let a (j : Fin m) : X.obj ⟶ (FiniteProjectiveModules.of A (TwoSidedIdeal.span {e}).asIdeal).obj :=
-    ModuleCat.ofHom (LinearMap.proj j ∘ₗ iT)
-  let b (j : Fin m) : (FiniteProjectiveModules.of A (TwoSidedIdeal.span {e}).asIdeal).obj ⟶ X.obj :=
-    ModuleCat.ofHom (rT ∘ₗ LinearMap.single A (fun _ ↦ (TwoSidedIdeal.span {e}).asIdeal) j)
-  refine ⟨m, fun j ↦ ObjectProperty.homMk (a j), fun j ↦ ObjectProperty.homMk (b j),
-    ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))⟩
-  have hsum : ∑ j : Fin m, LinearMap.single A (fun _ ↦ (TwoSidedIdeal.span {e}).asIdeal) j
-      (iT x j) = iT x := by ext k; simp [Finset.sum_apply, Pi.single_apply]
-  dsimp only
-  rw [sum_homMk_comp_apply a b x]
-  simp only [a, b, ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearMap.proj_apply, ← map_sum, hsum]
-  exact LinearMap.congr_fun hri x
+/-- For a finitely generated projective idempotent two-sided ideal `I`, every object `Y` of
+`add(I)` satisfies `I • Y = Y`. -/
+theorem smul_top_eq_top_of_additiveClosure_twoSidedIdeal {I : TwoSidedIdeal A}
+    (hI : I.asIdeal * I.asIdeal = I.asIdeal) [Module.Finite A I] [Module.Projective A I]
+    {Y : (finiteProjectiveModules.{u} A).FullSubcategory}
+    (hY : additiveClosure (FiniteProjectiveModules.of A I) Y) :
+    I.asIdeal • (⊤ : Submodule A Y.obj) = ⊤ := by
+  have hself (x : I) : x ∈ I.asIdeal • (⊤ : Submodule A I) := by
+    let E := TwoSidedIdeal.asIdealLinearEquiv I
+    have hx : E x ∈ I.asIdeal • (⊤ : Submodule A I.asIdeal) := by
+      rw [Submodule.mem_smul_top_iff, smul_eq_mul, hI]
+      exact (E x).property
+    simpa using Submodule.smul_top_le_comap_smul_top _ E.symm.toLinearMap hx
+  obtain ⟨n, s, r, h⟩ := FiniteProjectiveModules.additiveClosure_iff_exists_comp_eq_id_pi.mp hY
+  refine eq_top_iff.mpr fun y _ ↦ ?_
+  have hy : r (s y) = y := LinearMap.congr_fun h y
+  rw [← hy]
+  exact Submodule.smul_top_le_comap_smul_top _ r
+    ((Ideal.mem_smul_top_pi_iff _).mpr fun j ↦ hself (s y j))
 
-/-- When `AeA` is finitely generated and projective as a left `A`-module, for every `M` in `proj A`
-the trace `trace_A(Ae, M)` gives a monic right `add(Ae)`-approximation of `M`. -/
-private theorem exists_rightApproximation_trace {e : A} (he : IsIdempotentElem e)
-    [Module.Finite A (TwoSidedIdeal.span {e})] [Module.Projective A (TwoSidedIdeal.span {e})]
-    (M : (finiteProjectiveModules.{u} A).FullSubcategory) :
-    ∃ (X : (finiteProjectiveModules.{u} A).FullSubcategory) (f : X ⟶ M),
-      (additiveClosure he.finiteProjectiveSpan).IsRightApproximation f ∧ Mono f := by
-  let T : Submodule A M.obj := TauCeti.Module.trace A (Ideal.span {e} : Ideal A) M.obj
-  obtain ⟨hfin, hproj, hX_mem⟩ := exists_trace_in_additiveClosure he M
-  let X : (finiteProjectiveModules.{u} A).FullSubcategory := FiniteProjectiveModules.of A T
-  let f : X ⟶ M := ObjectProperty.homMk (ModuleCat.ofHom T.subtype)
-  refine ⟨X, f, IsRightApproximation.mk hX_mem fun {Y} hY g ↦ ?_,
-    (FiniteProjectiveModules.mono_iff_injective f).mpr T.injective_subtype⟩
-  exact ⟨ObjectProperty.homMk (ModuleCat.ofHom
-    (g.hom.hom.codRestrict T (mem_trace_of_additiveClosure he hY g))),
+/-- For a finitely generated projective idempotent two-sided ideal `I`, every linear map from an
+object of `add(I)` to `A` takes values in `I`. -/
+theorem apply_mem_of_additiveClosure_twoSidedIdeal {I : TwoSidedIdeal A}
+    (hI : I.asIdeal * I.asIdeal = I.asIdeal) [Module.Finite A I] [Module.Projective A I]
+    {Y : (finiteProjectiveModules.{u} A).FullSubcategory}
+    (hY : additiveClosure (FiniteProjectiveModules.of A I) Y) (φ : Y.obj →ₗ[A] A) (y : Y.obj) :
+    φ y ∈ I.asIdeal :=
+  φ.apply_mem_of_mem_smul_top
+    ((smul_top_eq_top_of_additiveClosure_twoSidedIdeal hI hY).ge Submodule.mem_top)
+
+/-- Every finitely generated projective idempotent two-sided ideal `I` generates a right rejective
+subcategory `add(I)` of `proj A`: the submodule `I • X` is a monic right `add(I)`-approximation of
+`X`. -/
+theorem isRightRejective_additiveClosure_twoSidedIdeal {I : TwoSidedIdeal A}
+    (hI : I.asIdeal * I.asIdeal = I.asIdeal) [Module.Finite A I] [Module.Projective A I] :
+    (additiveClosure (FiniteProjectiveModules.of A I)).IsRightRejective := by
+  rw [isRightRejective_iff_forall_exists_isRightApproximation_and_mono]
+  intro X
+  obtain ⟨n, r, s, -, -, hrs⟩ := Module.Finite.exists_comp_eq_id_of_projective A X.obj
+  let K : Submodule A X.obj := I.asIdeal • ⊤
+  let rK : (Fin n → I) →ₗ[A] K :=
+    (r ∘ₗ LinearMap.pi fun j ↦ I.subtype ∘ₗ LinearMap.proj j).codRestrict K fun w ↦
+      Submodule.smul_top_le_comap_smul_top _ r ((Ideal.mem_smul_top_pi_self_iff _).mpr fun j ↦
+        TwoSidedIdeal.mem_asIdeal.mpr (w j).property)
+  let sK : K →ₗ[A] (Fin n → I) := LinearMap.pi fun j ↦
+    (TwoSidedIdeal.asIdealLinearEquiv I).symm.toLinearMap ∘ₗ
+      ((LinearMap.proj j ∘ₗ s) ∘ₗ K.subtype).codRestrict I.asIdeal fun x ↦
+        (LinearMap.proj j ∘ₗ s).apply_mem_of_mem_smul_top x.property
+  have hK : rK ∘ₗ sK = .id := LinearMap.ext fun x ↦ Subtype.ext <| by
+    have hs : (LinearMap.pi fun j ↦ I.subtype ∘ₗ LinearMap.proj j) (sK x) = s x.val := by
+      ext j
+      simp [sK]
+    exact (congrArg r hs).trans (LinearMap.congr_fun hrs x.val)
+  have : Module.Finite A K := .of_surjective rK (LinearMap.surjective_of_comp_eq_id _ _ hK)
+  have : Module.Projective A K := .of_split sK rK hK
+  let ιK : FiniteProjectiveModules.of A K ⟶ X := ObjectProperty.homMk (ModuleCat.ofHom K.subtype)
+  refine ⟨FiniteProjectiveModules.of A K, ιK, IsRightApproximation.mk
+    (FiniteProjectiveModules.additiveClosure_iff_exists_comp_eq_id_pi.mpr ⟨n, sK, rK, hK⟩)
+    fun {Y} hY g ↦ ?_, (FiniteProjectiveModules.mono_iff_injective ιK).mpr K.injective_subtype⟩
+  have hg (y : Y.obj) : g.hom.hom y ∈ K := Submodule.smul_top_le_comap_smul_top _ g.hom.hom
+    ((smul_top_eq_top_of_additiveClosure_twoSidedIdeal hI hY).ge Submodule.mem_top)
+  exact ⟨ObjectProperty.homMk (ModuleCat.ofHom (g.hom.hom.codRestrict K hg)),
     ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl))⟩
 
 /-- **Tsukamoto's Proposition 3.16 (right-rejective half)**: for an idempotent `e` of any ring `A`,
@@ -399,10 +377,11 @@ theorem _root_.IsIdempotentElem.isRightRejective_additiveClosure_iff {e : A}
     (he : IsIdempotentElem e) :
     (additiveClosure he.finiteProjectiveSpan).IsRightRejective ↔
       Module.Finite A (TwoSidedIdeal.span {e}) ∧ Module.Projective A (TwoSidedIdeal.span {e}) := by
-  rw [isRightRejective_iff_forall_exists_isRightApproximation_and_mono]
   constructor
   · intro h
-    obtain ⟨X, f, hf, hmono⟩ := h (FiniteProjectiveModules.of A A)
+    obtain ⟨X, f, hf, hmono⟩ :=
+      (isRightRejective_iff_forall_exists_isRightApproximation_and_mono _).mp h
+        (FiniteProjectiveModules.of A A)
     have hinj : Function.Injective f.hom.hom :=
       (FiniteProjectiveModules.mono_iff_injective f).mp hmono
     have hrange : LinearMap.range f.hom.hom = (TwoSidedIdeal.span {e}).asIdeal := by
@@ -422,8 +401,9 @@ theorem _root_.IsIdempotentElem.isRightRejective_additiveClosure_iff {e : A}
       (LinearEquiv.ofInjective f.hom.hom hinj).trans
         ((LinearEquiv.ofEq _ _ hrange).trans (TwoSidedIdeal.asIdealLinearEquiv _).symm)
     exact ⟨Module.Finite.equiv equiv, Module.Projective.of_equiv' equiv⟩
-  · rintro ⟨_, _⟩ M
-    exact exists_rightApproximation_trace he M
+  · rintro ⟨_, _⟩
+    rw [← additiveClosure_twoSidedSpan he]
+    exact isRightRejective_additiveClosure_twoSidedIdeal he.asIdeal_span_mul_self
 
 /-- Over a left Noetherian ring `A`, `add(Ae)` is right rejective in `proj A` if and only if
 `AeA` is projective as a left `A`-module. -/
@@ -471,77 +451,69 @@ def _root_.IsIdempotentElem.dualSpanSingletonEquiv {e : A} (he : IsIdempotentEle
 private noncomputable def finiteProjectiveModulesOpEquivProjOp (A : Type u) [Ring A] :
     (finiteProjectiveModules.{u} Aᵐᵒᵖ).FullSubcategory ≌
       (ModCat.proj (SingleObj Aᵐᵒᵖ)ᵒᵖ).FullSubcategory :=
-  (moduleCatMulOppositeEquivModCatOp A).congrFullSubcategory <| by
-    let e := SingleObj.mulOppositeEquiv Aᵐᵒᵖ
-    have : e.op.functor.Additive := inferInstanceAs e.functor.op.Additive
-    ext M
-    rw [ObjectProperty.prop_inverseImage_iff, moduleCatMulOppositeEquivModCatOp,
-      Equivalence.trans_functor, Functor.comp_obj,
-      ModCat.proj_iff_projective_and_isFinitelyPresentable]
-    simp only [Equivalence.map_projective_iff, isCardinalPresentable_iff_of_isEquivalence]
-    rw [← (moduleCatEquivModCat Aᵐᵒᵖ).map_projective_iff,
-      ← isCardinalPresentable_iff_of_isEquivalence (F := (moduleCatEquivModCat Aᵐᵒᵖ).functor)
-        (κ := Cardinal.aleph0),
-      ← ModCat.proj_iff_projective_and_isFinitelyPresentable,
-      ModCat.proj_iff, ModuleCat.projective_moduleCatEquivModCat_functor_obj_iff,
-      ModuleCat.isFinitelyGeneratedFunctor_moduleCatEquivModCat_iff, finiteProjectiveModules_iff]
-    exact (and_congr (IsProjective.iff_projective (R := Aᵐᵒᵖ) M).symm Iff.rfl).trans and_comm
+  let e := SingleObj.mulOppositeEquiv Aᵐᵒᵖ
+  letI : e.op.functor.Additive := inferInstanceAs e.functor.op.Additive
+  (finiteProjectiveModulesEquivProj Aᵐᵒᵖ).trans e.op.additiveCongrLeft.congrProj
+
+private theorem finiteProjectiveModulesOpEquivProjOp_functor_obj_obj
+    (Q : (finiteProjectiveModules.{u} Aᵐᵒᵖ).FullSubcategory) :
+    ((finiteProjectiveModulesOpEquivProjOp A).functor.obj Q).obj =
+      (moduleCatMulOppositeEquivModCatOp A).functor.obj Q.obj := by
+  rw [finiteProjectiveModulesOpEquivProjOp, Equivalence.trans_functor, Functor.comp_obj,
+    Equivalence.congrProj_functor_obj_obj, finiteProjectiveModulesEquivProj_functor_obj_obj]
+  rfl
 
 private theorem finiteProjectiveModulesOpEquivProjOp_functor_map_hom
     {Q₁ Q₂ : (finiteProjectiveModules.{u} Aᵐᵒᵖ).FullSubcategory} (f : Q₁ ⟶ Q₂) :
     ((finiteProjectiveModulesOpEquivProjOp A).functor.map f).hom =
-      (moduleCatMulOppositeEquivModCatOp A).functor.map f.hom :=
+      eqToHom (finiteProjectiveModulesOpEquivProjOp_functor_obj_obj Q₁) ≫
+        (moduleCatMulOppositeEquivModCatOp A).functor.map f.hom ≫
+          eqToHom (finiteProjectiveModulesOpEquivProjOp_functor_obj_obj Q₂).symm := by
+  let e := SingleObj.mulOppositeEquiv Aᵐᵒᵖ
+  have : e.op.functor.Additive := inferInstanceAs e.functor.op.Additive
+  change e.op.additiveCongrLeft.functor.map
+    ((finiteProjectiveModulesEquivProj Aᵐᵒᵖ).functor.map f).hom = _
+  rw [finiteProjectiveModulesEquivProj_functor_map_hom, Functor.map_comp, Functor.map_comp,
+    eqToHom_map, eqToHom_map]
   rfl
-
-/-- The regular dual `Hom_A(P, A)` of a finitely generated projective left `A`-module is finitely
-generated and projective over `Aᵐᵒᵖ`. -/
-theorem finiteProjectiveModules_dual (P : (finiteProjectiveModules.{u} A).FullSubcategory) :
-    finiteProjectiveModules.{u} Aᵐᵒᵖ (ModuleCat.of Aᵐᵒᵖ (Module.Dual A P.obj)) := by
-  let M : ModCat.{u} (SingleObj Aᵐᵒᵖ)ᵒᵖ :=
-    (moduleCatMulOppositeEquivModCatOp A).functor.obj (ModuleCat.of Aᵐᵒᵖ (Module.Dual A P.obj))
-  have hMod : ModCat.proj (SingleObj Aᵐᵒᵖ)ᵒᵖ M :=
-    (ModCat.proj _).prop_of_iso (finiteProjectiveModulesEquivProjDualIso A P).symm
-      ((ModCat.projDualFunctor (SingleObj Aᵐᵒᵖ)).obj
-        (op ((finiteProjectiveModulesEquivProj A).functor.obj P))).property
-  let Q := (finiteProjectiveModulesOpEquivProjOp A).inverse.obj ⟨M, hMod⟩
-  have hFiso : (moduleCatMulOppositeEquivModCatOp A).functor.obj Q.obj ≅
-      (moduleCatMulOppositeEquivModCatOp A).functor.obj
-        (ModuleCat.of Aᵐᵒᵖ (Module.Dual A P.obj)) :=
-    (ModCat.proj _).ι.mapIso ((finiteProjectiveModulesOpEquivProjOp A).counitIso.app ⟨M, hMod⟩)
-  have hiso : Q.obj ≅ ModuleCat.of Aᵐᵒᵖ (Module.Dual A P.obj) :=
-    (Functor.FullyFaithful.ofFullyFaithful
-      (moduleCatMulOppositeEquivModCatOp A).functor).preimageIso hFiso
-  exact (finiteProjectiveModules Aᵐᵒᵖ).prop_of_iso hiso Q.property
 
 /-- The regular dual functor `Hom_A(-, A) : (proj A)ᵒᵖ ⥤ proj Aᵐᵒᵖ`. -/
 @[expose] noncomputable def finiteProjectiveModulesDualFunctor (A : Type u) [Ring A] :
     (finiteProjectiveModules.{u} A).FullSubcategoryᵒᵖ ⥤
       (finiteProjectiveModules.{u} Aᵐᵒᵖ).FullSubcategory where
-  obj P := ⟨ModuleCat.of Aᵐᵒᵖ (Module.Dual A P.unop.obj), finiteProjectiveModules_dual P.unop⟩
+  obj P := FiniteProjectiveModules.of Aᵐᵒᵖ (Module.Dual A P.unop.obj)
   map u := ObjectProperty.homMk (ModuleCat.ofHom (u.unop.hom.hom.lcomp Aᵐᵒᵖ A))
   map_id _ := ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl))
   map_comp _ _ := ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl))
 
-instance (A : Type u) [Ring A] : (finiteProjectiveModulesDualFunctor A).Additive where
-  map_add {X Y} f g := by
-    refine ObjectProperty.hom_ext _ (ModuleCat.hom_ext ?_)
-    rw [add_hom_hom]
-    dsimp only [finiteProjectiveModulesDualFunctor]
-    simp only [ObjectProperty.homMk_hom, ModuleCat.hom_ofHom, unop_add, add_hom_hom]
-    exact LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ by
-      simp [LinearMap.lcomp_apply, LinearMap.add_apply]; rfl
+/-- The components of `finiteProjectiveModulesDualFunctorCompOpIso`. -/
+private noncomputable def finiteProjectiveModulesDualIso
+    (P : (finiteProjectiveModules.{u} A).FullSubcategory) :
+    ((finiteProjectiveModulesOpEquivProjOp A).functor.obj
+        (FiniteProjectiveModules.of Aᵐᵒᵖ (Module.Dual A P.obj))).obj ≅
+      ((ModCat.projDualFunctor (SingleObj Aᵐᵒᵖ)).obj
+        (op ((finiteProjectiveModulesEquivProj A).functor.obj P))).obj :=
+  eqToIso (finiteProjectiveModulesOpEquivProjOp_functor_obj_obj _) ≪≫
+    finiteProjectiveModulesEquivProjDualIso A P
+
+private theorem finiteProjectiveModulesDualIso_hom_naturality
+    {P Q : (finiteProjectiveModules.{u} A).FullSubcategory} (u : P ⟶ Q) :
+    ((finiteProjectiveModulesOpEquivProjOp A).functor.map
+        (ObjectProperty.homMk (ModuleCat.ofHom (u.hom.hom.lcomp Aᵐᵒᵖ A)) :
+          FiniteProjectiveModules.of Aᵐᵒᵖ (Module.Dual A Q.obj) ⟶
+            FiniteProjectiveModules.of Aᵐᵒᵖ (Module.Dual A P.obj))).hom ≫
+        (finiteProjectiveModulesDualIso P).hom =
+      (finiteProjectiveModulesDualIso Q).hom ≫
+        ((ModCat.projDualFunctor (SingleObj Aᵐᵒᵖ)).map
+          ((finiteProjectiveModulesEquivProj A).functor.map u).op).hom := by
+  simp [finiteProjectiveModulesDualIso, finiteProjectiveModulesOpEquivProjOp_functor_map_hom,
+    finiteProjectiveModulesEquivProjDualIso_hom_naturality]
 
 private noncomputable def finiteProjectiveModulesDualFunctorCompOpIso (A : Type u) [Ring A] :
     finiteProjectiveModulesDualFunctor A ⋙ (finiteProjectiveModulesOpEquivProjOp A).functor ≅
       (finiteProjectiveModulesEquivProj A).functor.op ⋙ ModCat.projDualFunctor (SingleObj Aᵐᵒᵖ) :=
-  NatIso.ofComponents
-    (fun P ↦ (ModCat.proj _).isoMk (finiteProjectiveModulesEquivProjDualIso A P.unop))
-    (fun {P Q} u ↦ by
-      refine ObjectProperty.hom_ext _ ?_
-      dsimp only [Functor.comp_map, Functor.op_map, ObjectProperty.FullSubcategory.comp_hom,
-        ObjectProperty.isoMk_hom, finiteProjectiveModulesDualFunctor, ObjectProperty.homMk_hom]
-      rw [finiteProjectiveModulesOpEquivProjOp_functor_map_hom]
-      exact finiteProjectiveModulesEquivProjDualIso_hom_naturality A u.unop)
+  NatIso.ofComponents (fun P ↦ (ModCat.proj _).isoMk (finiteProjectiveModulesDualIso P.unop))
+    fun u ↦ ObjectProperty.hom_ext _ (finiteProjectiveModulesDualIso_hom_naturality u.unop)
 
 instance (A : Type u) [Ring A] : (finiteProjectiveModulesDualFunctor A).IsEquivalence := by
   have : (finiteProjectiveModulesDualFunctor A ⋙
@@ -581,28 +553,8 @@ private theorem inverseImage_dualEquiv_additiveClosure {e : A} (he : IsIdempoten
   have hiso : E.functor.obj (op he.finiteProjectiveSpan) ≅ he.op.finiteProjectiveSpan :=
     (finiteProjectiveModules Aᵐᵒᵖ).isoMk he.dualSpanSingletonEquiv.toModuleIso
   ext P
-  rw [ObjectProperty.prop_inverseImage_iff, ObjectProperty.op_iff,
-    additiveClosure_iff_exists_sum_comp_eq_id, additiveClosure_iff_exists_sum_comp_eq_id]
-  constructor
-  · rintro ⟨n, a, b, hab⟩
-    refine ⟨n,
-      fun j ↦ (E.functor.preimage (hiso.hom ≫ b j)).unop,
-      fun j ↦ (E.functor.preimage (a j ≫ hiso.inv)).unop, ?_⟩
-    apply Quiver.Hom.op_inj
-    apply E.functor.map_injective
-    simp only [op_sum, E.functor.map_sum, op_comp, E.functor.map_comp,
-      Quiver.Hom.op_unop, Functor.map_preimage, op_id, E.functor.map_id]
-    simpa only [Category.assoc, Iso.inv_hom_id_assoc] using hab
-  · rintro ⟨n, a, b, hab⟩
-    refine ⟨n,
-      fun j ↦ E.functor.map (b j).op ≫ hiso.hom,
-      fun j ↦ hiso.inv ≫ E.functor.map (a j).op, ?_⟩
-    have hcomp : ∑ j, (E.functor.map (b j).op ≫ hiso.hom) ≫ hiso.inv ≫ E.functor.map (a j).op =
-        E.functor.map (∑ j, a j ≫ b j).op := by
-      rw [op_sum, E.functor.map_sum]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp [Category.assoc]
-    rw [hcomp, hab, op_id, E.functor.map_id]
+  rw [ObjectProperty.prop_inverseImage_iff, ObjectProperty.op_iff, ← hiso.additiveClosure_eq]
+  exact E.additiveClosure_functor_obj_op_iff
 
 /-- **Tsukamoto's Proposition 3.16 (left-rejective half)**: for an idempotent `e` of any ring `A`,
 `add(Ae)` is left rejective in `proj A` if and only if `AeA` is finitely generated and projective
@@ -629,11 +581,8 @@ theorem _root_.IsIdempotentElem.isLeftRejective_additiveClosure_iff_projective
 
 private theorem ringEquiv_jacobson_eq_bot_iff {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) :
     Ring.jacobson R = ⊥ ↔ Ring.jacobson S = ⊥ := by
-  have : RingHomSurjective e.toRingHom := ⟨e.surjective⟩
-  have hmap : (Ring.jacobson R).map e.toRingHom = Ring.jacobson S := by
-    rw [Ideal.map_eq_submodule_map]
-    exact Module.map_jacobson_of_bijective (f := e.toRingHom.toSemilinearMap) e.bijective
-  rw [← hmap, Ideal.map_eq_bot_iff_of_injective (f := e.toRingHom) e.injective]
+  rw [Submodule.eq_bot_iff, Submodule.eq_bot_iff, e.surjective.forall]
+  simp only [e.apply_mem_jacobson_iff, map_eq_zero_iff e e.injective]
 
 /-- Every object in the ideal quotient of `add(M)` by `add(N)` has its identity written as a
 finite sum of morphisms factoring through `M`. -/
@@ -766,14 +715,8 @@ private noncomputable def endQuotientOpEquivCornerQuotient {e e' : A} (he : IsId
       (he.Corner ⧸ he.cornerIdeal (TwoSidedIdeal.span {e'}).asIdeal) := by
   intro X Q G
   let q := Q.factorIdeal.quotientFunctor
-  let φ : End G →+* End (q.obj G) :=
-    { toFun f := End.of (q.map f.asHom)
-      map_one' := End.ext (q.map_id G)
-      map_mul' f g := End.ext (q.map_comp g.asHom f.asHom)
-      map_zero' := End.ext (q.map_zero G G)
-      map_add' _ _ := End.ext q.map_add }
-  have hφ_surj : Function.Surjective φ := fun g ↦
-    let ⟨f, hf⟩ := q.map_surjective g.asHom; ⟨End.of f, End.ext hf⟩
+  let φ : End G →+* End (q.obj G) := q.mapEndRingHom G
+  have hφ_surj : Function.Surjective φ := q.mapEndRingHom_surjective G
   let eEnd : (End G)ᵐᵒᵖ ≃+* he.Corner :=
     ((RingEquiv.op (X.fullyFaithfulι.ringEquivEnd G)).trans
       (RingEquiv.op ((finiteProjectiveModules A).fullyFaithfulι.ringEquivEnd
@@ -796,8 +739,8 @@ private noncomputable def endQuotientOpEquivCornerQuotient {e e' : A} (he : IsId
       simp only [RingHom.mem_ker, ψ, RingHom.comp_apply, RingEquiv.coe_toRingHom,
         RingEquiv.symm_apply_apply]
       have h0 : φ f = 0 ↔ f.asHom ∈ Q.factorIdeal.hom G G := by
-        rw [← Q.factorIdeal.quotientFunctor_map_eq_zero_iff]
-        exact ⟨fun h ↦ congrArg End.asHom h, fun h ↦ End.ext h⟩
+        rw [← Q.factorIdeal.quotientFunctor_map_eq_zero_iff, End.ext_iff,
+          Functor.mapEndRingHom_apply_asHom, End.zero_asHom]
       rw [show (RingHom.op φ) (MulOpposite.op f) = MulOpposite.op (φ f) from rfl,
         MulOpposite.op_eq_zero_iff, h0,
         mem_factorIdeal_self_iff_mem_twoSidedSpan he he' hle f.asHom,

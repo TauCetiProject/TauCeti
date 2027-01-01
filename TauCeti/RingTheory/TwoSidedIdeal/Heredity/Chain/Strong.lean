@@ -10,7 +10,9 @@ public import TauCeti.RingTheory.Morita.Corner.Exact
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Chain.Idempotent
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Chain.Quotient
 import Mathlib.CategoryTheory.ObjectProperty.HasFiniteResolution.Projective
-import TauCeti.Algebra.Module.Projective.RestrictScalars
+import TauCeti.Algebra.Category.ModuleCat.Quotient
+import TauCeti.Algebra.Module.Projective.Reduction.Lift
+import TauCeti.Algebra.Module.Trace.Generation
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Idempotents.Corner.Jacobson
@@ -143,76 +145,23 @@ end Equiv
 
 /-! ### Descent of projectivity modulo idempotent ideals -/
 
-/-- Any linear map out of `J` kills `I = I²` after reducing coefficients modulo `I`. -/
-private theorem mapRange_quotientMk_eq_zero_of_mem_idempotent {I J : TwoSidedIdeal A}
-    (hIJ : I ≤ J) (hI : I.asIdeal * I.asIdeal = I.asIdeal)
-    (σ : J.asIdeal →ₗ[A] (J.asIdeal →₀ A)) {x : J.asIdeal} (hx : x.val ∈ I.asIdeal) :
-    Finsupp.mapRange (Ideal.Quotient.mk I.asIdeal) (map_zero _) (σ x) = 0 := by
-  let q : A →+* A ⧸ I.asIdeal := Ideal.Quotient.mk I.asIdeal
-  have hmem : ∀ z : A, z ∈ I.asIdeal * I.asIdeal →
-      ∃ (hz : z ∈ J.asIdeal), Finsupp.mapRange q (map_zero q) (σ ⟨z, hz⟩) = 0 := by
-    intro z hz
-    refine Submodule.mul_induction_on hz ?_ ?_
-    · intro a ha b hb
-      have hbJ : b ∈ J.asIdeal := asIdeal_le_asIdeal.mpr hIJ hb
-      refine ⟨J.asIdeal.mul_mem_left a hbJ, ?_⟩
-      have hax : (⟨a * b, J.asIdeal.mul_mem_left a hbJ⟩ : J.asIdeal) = a • ⟨b, hbJ⟩ := rfl
-      rw [hax, map_smul]
-      ext p
-      simp only [q, Finsupp.mapRange_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-        map_mul, Ideal.Quotient.eq_zero_iff_mem.mpr ha, zero_mul, zero_apply]
-    · intro z₁ z₂ h₁ h₂
-      obtain ⟨hz₁, hq₁⟩ := h₁
-      obtain ⟨hz₂, hq₂⟩ := h₂
-      refine ⟨J.asIdeal.add_mem hz₁ hz₂, ?_⟩
-      have hadd : (⟨z₁ + z₂, J.asIdeal.add_mem hz₁ hz₂⟩ : J.asIdeal) =
-          ⟨z₁, hz₁⟩ + ⟨z₂, hz₂⟩ := rfl
-      rw [hadd, map_add, Finsupp.mapRange_add (map_add q), hq₁, hq₂, add_zero]
-  obtain ⟨_, hq0⟩ := hmem x.val (hI.symm ▸ hx)
-  exact hq0
-
 private theorem projective_asIdeal_map_quotientMk {I J : TwoSidedIdeal A} (hIJ : I ≤ J)
     (hI : I.asIdeal * I.asIdeal = I.asIdeal) [Module.Projective A J.asIdeal] :
     Module.Projective (A ⧸ I.asIdeal) (J.asIdeal.map (Ideal.Quotient.mk I.asIdeal)) := by
   let q : A →+* A ⧸ I.asIdeal := Ideal.Quotient.mk I.asIdeal
-  obtain ⟨σ, hσ⟩ := Module.projective_def.mp ‹Module.Projective A J.asIdeal›
   let π : J.asIdeal →ₛₗ[q] (J.asIdeal.map q) :=
     { toFun x := ⟨q x.val, Ideal.mem_map_of_mem q x.property⟩
       map_add' x y := Subtype.ext (map_add q x.val y.val)
       map_smul' a x := Subtype.ext (map_mul q a x.val) }
-  have hπ_surj : Function.Surjective π := fun ⟨_, hy⟩ ↦ by
+  have hπ : Function.Surjective π := fun ⟨_, hy⟩ ↦ by
     obtain ⟨x, hx, rfl⟩ := (Ideal.mem_map_iff_of_surjective q Ideal.Quotient.mk_surjective).mp hy
     exact ⟨⟨x, hx⟩, rfl⟩
-  have hwell (x₁ x₂ : J.asIdeal) (h : π x₁ = π x₂) :
-      Finsupp.mapRange q (map_zero q) (σ x₁) = Finsupp.mapRange q (map_zero q) (σ x₂) := by
-    have hxI : (x₁ - x₂).val ∈ I.asIdeal := Ideal.Quotient.eq_zero_iff_mem.mp (by
-      rw [Submodule.coe_sub, map_sub, sub_eq_zero]; exact congrArg Subtype.val h)
-    have h0 := mapRange_quotientMk_eq_zero_of_mem_idempotent hIJ hI σ hxI
-    rwa [map_sub, Finsupp.mapRange_sub (map_sub q), sub_eq_zero] at h0
-  let sFun (y : J.asIdeal.map q) : J.asIdeal →₀ A ⧸ I.asIdeal :=
-    Finsupp.mapRange q (map_zero q) (σ (hπ_surj y).choose)
-  have hsFun_π (x : J.asIdeal) : sFun (π x) = Finsupp.mapRange q (map_zero q) (σ x) :=
-    hwell _ x (hπ_surj (π x)).choose_spec
-  let s : J.asIdeal.map q →ₗ[A ⧸ I.asIdeal] (J.asIdeal →₀ A ⧸ I.asIdeal) :=
-    { toFun := sFun
-      map_add' y₁ y₂ := by
-        obtain ⟨x₁, rfl⟩ := hπ_surj y₁; obtain ⟨x₂, rfl⟩ := hπ_surj y₂
-        rw [← map_add, hsFun_π, hsFun_π, hsFun_π, map_add, Finsupp.mapRange_add (map_add q)]
-      map_smul' r y := by
-        obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective r; obtain ⟨x, rfl⟩ := hπ_surj y
-        rw [RingHom.id_apply, ← map_smulₛₗ (f := π), hsFun_π, hsFun_π, map_smul]
-        ext p; simp [q, Finsupp.mapRange_apply, map_mul] }
-  refine Module.Projective.of_split s (Finsupp.linearCombination (A ⧸ I.asIdeal) π) ?_
-  ext y
-  obtain ⟨x, rfl⟩ := hπ_surj y
-  refine congrArg Subtype.val ?_
-  dsimp only [LinearMap.comp_apply, LinearMap.id_apply, s, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [hsFun_π, Finsupp.linearCombination_apply,
-    Finsupp.sum_mapRange_index (h := fun p a ↦ a • π p) (fun _ ↦ zero_smul _ _), Finsupp.sum]
-  have hsum : ∑ p ∈ (σ x).support, q (σ x p) • π p = π (Finsupp.linearCombination A id (σ x)) := by
-    rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-    exact Finset.sum_congr rfl fun p _ ↦ (map_smulₛₗ π _ p).symm
-  rw [hsum, hσ x]
+  have hIJ' : I.asIdeal * J.asIdeal = I.asIdeal :=
+    le_antisymm Ideal.mul_le_left
+      (hI.ge.trans (Ideal.mul_mono_right (asIdeal_le_asIdeal.mpr hIJ)))
+  refine projective_of_reduction Ideal.Quotient.mk_surjective hπ fun x ↦ ?_
+  rw [Ideal.mk_ker, Submodule.mem_smul_top_iff, smul_eq_mul, hIJ', ← Ideal.Quotient.eq_zero_iff_mem]
+  exact Subtype.ext_iff
 
 /-- If `I ≤ J` are two-sided ideals with `I` idempotent and `J` projective as a left `A`-module,
 then the image of `J` in `A ⧸ I` is projective as a left `(A ⧸ I)`-module. -/
@@ -305,25 +254,11 @@ theorem HereditySeries.isLeftStrong_ofProjectiveOfRadical (s : LTSeries (TwoSide
 
 /-! ### Projective dimension of successive quotients -/
 
-private theorem shortExact_ideal_step {I J : TwoSidedIdeal A} :
-    let K : Submodule A J.asIdeal := Submodule.comap J.asIdeal.subtype I.asIdeal
-    (ShortComplex.mk (ModuleCat.ofHom K.subtype) (ModuleCat.ofHom K.mkQ)
-      (by ext x; exact (Submodule.Quotient.mk_eq_zero K).mpr x.property)).ShortExact := by
-  intro K
-  have : Mono (ModuleCat.ofHom K.subtype) :=
-    (ModuleCat.mono_iff_injective _).mpr Subtype.val_injective
-  have : Epi (ModuleCat.ofHom K.mkQ) :=
-    (ModuleCat.epi_iff_surjective _).mpr (Submodule.mkQ_surjective K)
-  refine ⟨?_⟩
-  rw [ShortComplex.moduleCat_exact_iff]
-  intro x hx
-  exact ⟨⟨x, (Submodule.Quotient.mk_eq_zero K).mp hx⟩, rfl⟩
-
 private theorem hasProjectiveDimensionLE_one_ideal_quotient {I J : TwoSidedIdeal A} (hIJ : I ≤ J)
     [Module.Projective A I] [Module.Projective A J] :
     HasProjectiveDimensionLE (ModuleCat.of A
       (J.asIdeal ⧸ Submodule.comap J.asIdeal.subtype I.asIdeal)) 1 := by
-  have hS := shortExact_ideal_step (I := I) (J := J)
+  have hS := (Submodule.comap J.asIdeal.subtype I.asIdeal).shortExact_quotientShortComplex
   have heq : Submodule.comap J.asIdeal.subtype I.asIdeal ≃ₗ[A] I :=
     (Submodule.comapSubtypeEquivOfLe (asIdeal_le_asIdeal.mpr hIJ)).trans
       (asIdealLinearEquiv I).symm
@@ -341,7 +276,7 @@ private theorem projective_of_hasProjectiveDimensionLE_one_ideal_quotient {I J :
     (hpd : HasProjectiveDimensionLE (ModuleCat.of A
       (J.asIdeal ⧸ Submodule.comap J.asIdeal.subtype I.asIdeal)) 1) :
     Module.Projective A I := by
-  have hS := shortExact_ideal_step (I := I) (J := J)
+  have hS := (Submodule.comap J.asIdeal.subtype I.asIdeal).shortExact_quotientShortComplex
   have heq : Submodule.comap J.asIdeal.subtype I.asIdeal ≃ₗ[A] I :=
     (Submodule.comapSubtypeEquivOfLe (asIdeal_le_asIdeal.mpr hIJ)).trans
       (asIdealLinearEquiv I).symm
@@ -369,30 +304,15 @@ theorem forall_projective_iff_forall_hasProjectiveDimensionLE_one
     letI := hproj i.castSucc
     letI := hproj i.succ
     hasProjectiveDimensionLE_one_ideal_quotient (s.step i).le, fun hpd ↦ ?_⟩
-  suffices ∀ k : ℕ, (hk : k ≤ s.length) →
-      Module.Projective A (s ⟨s.length - k, by omega⟩) by
-    intro i
-    have hi : (⟨s.length - (s.length - i.val), by omega⟩ : Fin (s.length + 1)) = i :=
-      Fin.ext (Nat.sub_sub_self (Nat.le_of_lt_succ i.isLt))
-    exact hi ▸ this (s.length - i.val) (Nat.sub_le _ _)
-  intro k hk
-  induction k with
-  | zero =>
-    have htop : s ⟨s.length - 0, by omega⟩ = ⊤ := by
-      have hfin : (⟨s.length - 0, by omega⟩ : Fin (s.length + 1)) = Fin.last s.length :=
-        Fin.ext (Nat.sub_zero s.length)
-      rw [hfin]
-      exact hlast
-    rw [htop]
-    have : Module.Projective A (⊤ : TwoSidedIdeal A).asIdeal := by
-      rw [top_asIdeal]
-      exact Module.Projective.of_equiv' (Submodule.topEquiv (R := A) (M := A)).symm
-    exact Module.Projective.of_equiv' (asIdealLinearEquiv ⊤).symm
-  | succ k ih =>
-    let idx : Fin s.length := ⟨s.length - (k + 1), by omega⟩
-    have hidx_succ : idx.succ = ⟨s.length - k, by omega⟩ := Fin.ext (by dsimp [idx]; omega)
-    have : Module.Projective A (s idx.succ) := hidx_succ ▸ ih (by omega)
-    exact projective_of_hasProjectiveDimensionLE_one_ideal_quotient (s.step idx).le (hpd idx)
+  intro i
+  induction i using Fin.reverseInduction with
+  | last =>
+    rw [show s (Fin.last s.length) = ⊤ from hlast]
+    exact Module.Projective.of_equiv'
+      ((asIdealLinearEquiv ⊤).trans ((LinearEquiv.ofEq _ _ top_asIdeal).trans
+        Submodule.topEquiv)).symm
+  | cast i ih =>
+    exact projective_of_hasProjectiveDimensionLE_one_ideal_quotient (s.step i).le (hpd i)
 
 /-! ### Quotients of left strong heredity chains -/
 
@@ -436,33 +356,12 @@ private theorem exists_surjective_finsupp_span_singleton_to_twoSidedSpan (e : A)
   let mulR (a : A) : (Ideal.span {e} : Ideal A) →ₗ[A] (TwoSidedIdeal.span {e}).asIdeal :=
     { toFun x := ⟨x.val * a, Ideal.mul_mem_right a _ (hspan_le x.property)⟩
       map_add' _ _ := Subtype.ext (add_mul _ _ _), map_smul' _ _ := Subtype.ext (mul_assoc _ _ _) }
-  let f : (A →₀ (Ideal.span {e} : Ideal A)) →ₗ[A] (TwoSidedIdeal.span {e}).asIdeal :=
-    { toFun g := g.sum fun a x ↦ mulR a x
-      map_add' _ _ := Finsupp.sum_add_index' (fun _ ↦ map_zero _) (fun _ _ _ ↦ map_add _ _ _)
-      map_smul' r g := by
-        rw [RingHom.id_apply, Finsupp.sum_smul_index' (fun _ ↦ map_zero _), Finsupp.sum,
-          Finsupp.sum, Finset.smul_sum]
-        exact Finset.sum_congr rfl fun _ _ ↦ map_smul _ r _ }
-  refine ⟨f, fun ⟨z, hz⟩ ↦ ?_⟩
-  have hmem : ∀ w ∈ (TwoSidedIdeal.span {e}).asIdeal,
-      ∃ g : A →₀ (Ideal.span {e} : Ideal A), (f g).val = w := fun w hw ↦
-    TwoSidedIdeal.span_induction (p := fun w _ ↦ ∃ g, (f g).val = w)
-      (fun x hx ↦ ⟨Finsupp.single 1 ⟨x, Ideal.subset_span (Set.mem_singleton_iff.mp hx)⟩, by
-        simp [f, mulR]⟩)
-      ⟨0, by simp [f]⟩
-      (fun _ _ _ _ ⟨g₁, h₁⟩ ⟨g₂, h₂⟩ ↦ ⟨g₁ + g₂, by rw [map_add, Submodule.coe_add, h₁, h₂]⟩)
-      (fun _ _ ⟨g, hg⟩ ↦ ⟨-g, by rw [map_neg, Submodule.coe_neg, hg]⟩)
-      (fun a _ _ ⟨g, hg⟩ ↦ ⟨a • g, by rw [map_smul, Submodule.coe_smul, smul_eq_mul, hg]⟩)
-      (fun b _ _ ⟨g, hg⟩ ↦ ⟨g.mapDomain (· * b), by
-        rw [← hg]
-        change (Finsupp.sum (g.mapDomain (· * b)) fun a x ↦ mulR a x).val =
-          (Finsupp.sum g fun a x ↦ mulR a x).val * b
-        rw [Finsupp.sum_mapDomain_index (fun _ ↦ map_zero _) (fun _ _ _ ↦ map_add _ _ _),
-          Finsupp.sum, Finsupp.sum, Submodule.coe_sum, Submodule.coe_sum, Finset.sum_mul]
-        exact Finset.sum_congr rfl fun _ _ ↦ (mul_assoc _ _ _).symm⟩)
-      (TwoSidedIdeal.mem_asIdeal.mp hw)
-  obtain ⟨g, hg⟩ := hmem z hz
-  exact ⟨g, Subtype.ext hg⟩
+  refine ⟨Finsupp.lsum ℕ mulR, fun ⟨z, hz⟩ ↦ ?_⟩
+  obtain ⟨n, a, b, rfl⟩ :=
+    TauCeti.TwoSidedIdeal.mem_span_singleton_iff_exists_sum.mp (TwoSidedIdeal.mem_asIdeal.mp hz)
+  refine ⟨∑ i, Finsupp.single (b i) (a i • spanSingletonGenerator e), Subtype.ext ?_⟩
+  simp only [map_sum, Finsupp.lsum_single, Submodule.coe_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by simp [mulR, mul_assoc]
 
 /-- If `AeA` is finitely generated as a left `A`-module, it is a quotient of a finite direct
 sum of copies of `Ae`. No idempotence hypothesis on `e` is required. -/
@@ -470,36 +369,18 @@ theorem exists_surjective_pi_span_singleton_to_twoSidedSpan (e : A)
     [Module.Finite A (TwoSidedIdeal.span {e})] :
     ∃ (n : ℕ) (f : (Fin n → (Ideal.span {e} : Ideal A)) →ₗ[A] (TwoSidedIdeal.span {e}).asIdeal),
       Function.Surjective f := by
-  classical
   obtain ⟨f, hf⟩ := exists_surjective_finsupp_span_singleton_to_twoSidedSpan e
-  obtain ⟨S, hS⟩ := (Module.Finite.iff_fg (N := (TwoSidedIdeal.span {e}).asIdeal)).mp
-    (Module.Finite.equiv (TwoSidedIdeal.asIdealLinearEquiv _))
-  choose g hg using fun x : S ↦ hf ⟨x.val, hS.le (Submodule.subset_span x.property)⟩
-  let B : Finset A := Finset.univ.biUnion fun x : S ↦ (g x).support
-  let σ : Fin B.card ≃ B := B.equivFin.symm
-  let incl : (Fin B.card → (Ideal.span {e} : Ideal A)) →ₗ[A] (A →₀ (Ideal.span {e} : Ideal A)) :=
-    { toFun v := ∑ i : Fin B.card, Finsupp.single (σ i).val (v i)
-      map_add' _ _ := by simp [Finsupp.single_add, Finset.sum_add_distrib]
-      map_smul' _ _ := by simp [Finset.smul_sum] }
-  refine ⟨B.card, f.comp incl, ?_⟩
-  rw [← LinearMap.range_eq_top, Submodule.eq_top_iff']
-  have hS_le : Submodule.span A (S : Set A) ≤
-      (LinearMap.range (f.comp incl)).map (TwoSidedIdeal.span {e}).asIdeal.subtype := by
-    rw [Submodule.span_le]
-    intro x hx
-    let xs : S := ⟨x, hx⟩
-    refine ⟨⟨x, hS.le (Submodule.subset_span hx)⟩, ⟨fun i ↦ g xs (σ i).val, ?_⟩, rfl⟩
-    rw [LinearMap.comp_apply, ← hg xs]
-    refine congrArg f ?_
-    change ∑ i : Fin B.card, Finsupp.single (σ i).val (g xs (σ i).val) = g xs
-    rw [Fintype.sum_equiv σ _ (fun b : B ↦ Finsupp.single b.val (g xs b.val)) (fun _ ↦ rfl),
-      Finset.univ_eq_attach, Finset.sum_attach B (fun a ↦ Finsupp.single a (g xs a)),
-      ← Finset.sum_subset (fun a ha ↦ Finset.mem_biUnion.mpr ⟨xs, Finset.mem_univ _, ha⟩)
-        (fun a _ ha ↦ by rw [Finsupp.notMem_support_iff.mp ha, Finsupp.single_zero])]
-    exact Finsupp.sum_single (g xs)
-  intro y
-  obtain ⟨z, hz, hzy⟩ := hS_le (hS.ge y.property)
-  exact Subtype.ext hzy ▸ hz
+  have : Module.Finite A (TwoSidedIdeal.span {e}).asIdeal :=
+    Module.Finite.equiv (TwoSidedIdeal.asIdealLinearEquiv _)
+  refine (TauCeti.Module.trace_eq_top_iff_exists_surjective A _ _).mp (top_le_iff.mp ?_)
+  calc ⊤ = TauCeti.Module.trace A (TwoSidedIdeal.span {e}).asIdeal _ :=
+        TauCeti.Module.trace_self.symm
+    _ ≤ TauCeti.Module.trace A (A →₀ (Ideal.span {e} : Ideal A)) _ :=
+        TauCeti.Module.trace_le_of_surjective f hf
+    _ = TauCeti.Module.trace A (Ideal.span {e} : Ideal A) _ := by
+        classical
+        rw [TauCeti.Module.trace_eq_of_linearEquiv (finsuppLEquivDirectSum A _ A),
+          TauCeti.Module.trace_directSum_left, iSup_const]
 
 end TwoSidedIdeal
 
