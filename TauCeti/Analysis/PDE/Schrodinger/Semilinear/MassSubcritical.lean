@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Solution
-import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Duhamel
 import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Mass
 import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Restart
@@ -14,9 +13,10 @@ import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Uniqueness
 import TauCeti.MeasureTheory.Function.Lp.Curry
 import TauCeti.MeasureTheory.Function.Lp.LpValuedRepresentative
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
+import TauCeti.Topology.MetricSpace.Contracting
 
 /-!
-# Global well-posedness in `L²` below the mass-critical power
+# Global existence and uniqueness in `L²` below the mass-critical power
 
 For `α > 0` in dimension `d ≥ 1` with `dα < 4`, every `u₀ ∈ L²` is the initial value of a
 unique global solution of the nonlinear Schrödinger equation `i∂ₜu + Δu = μ|u|^α u`
@@ -66,32 +66,27 @@ local notation "Q" => ENNReal.ofReal (strichartzExponent E α)
 /-! ### The Duhamel map -/
 
 /-- The Strichartz estimates at the pair `(q, α + 2)`, with one constant, for the solution
-`S(t) f - i ∫₀ᵗ S(t - s) Φ(s) ds` with forcing in the dual space and for its retarded part. -/
+`S(t) f - i ∫₀ᵗ S(t - s) Φ(s) ds` with forcing in the dual space and for the difference of two such
+solutions with the same initial value. -/
 private theorem exists_eLpNorm_eLpNorm_duhamel_le (hα : 0 < α) (hE : 0 < finrank ℝ E)
-    (hd : finrank ℝ E * α ≤ 4) :
-    ∃ C : ℝ≥0, (∀ (f : Lp ℂ 2 (volume : Measure E)) {I : Set ℝ}, MeasurableSet I →
+    (hαd : ((finrank ℝ E : ℝ) - 2) * α ≤ 4) :
+    ∃ C : ℝ≥0, ∀ (f : Lp ℂ 2 (volume : Measure E)) {I : Set ℝ}, MeasurableSet I →
       ∀ Φ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent (volume.restrict I),
         eLpNorm (fun t ↦ eLpNorm ((schrodingerPropagator ℂ t f -
           Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent I Φ t :
-            Lp ℂ 2 (volume : Measure E)) : E → ℂ) R volume) Q volume ≤ C * (‖f‖ₑ + ‖Φ‖ₑ)) ∧
-      ∀ {I : Set ℝ}, MeasurableSet I →
-      ∀ Φ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent (volume.restrict I),
-        eLpNorm (fun t ↦ eLpNorm (schrodingerRetardedL (Q).conjExponent (R).conjExponent I Φ t)
-          R volume) Q volume ≤ C * ‖Φ‖ₑ := by
-  have hr := two_lt_ofReal_add_two hα
-  have hq := hr.trans_le
-    (ENNReal.ofReal_le_ofReal ((add_two_le_strichartzExponent_iff (E := E) hα hE).2 hd))
-  have hn : Q = 2 → 2 < finrank ℝ E := fun h ↦ (hq.ne' h).elim
-  have hqr := two_mul_toReal_inv_ofReal_strichartzExponent_add (E := E) hα.le
-  have : (Q).conjExponent.HolderConjugate Q :=
-    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hq.le)).symm
-  have : (R).conjExponent.HolderConjugate R :=
-    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hr.le)).symm
+            Lp ℂ 2 (volume : Measure E)) : E → ℂ) R volume) Q volume ≤ C * (‖f‖ₑ + ‖Φ‖ₑ) ∧
+      ∀ Ψ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent (volume.restrict I),
+        eLpNorm (fun t ↦ eLpNorm (((schrodingerPropagator ℂ t f -
+            Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent I Φ t) -
+          (schrodingerPropagator ℂ t f -
+            Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent I Ψ t) :
+              Lp ℂ 2 (volume : Measure E)) : E → ℂ) R volume) Q volume ≤ C * ‖Φ - Ψ‖ₑ := by
+  obtain ⟨hq, hn, hqr, _, _⟩ := admissible_ofReal_strichartzExponent hα hE hαd
   obtain ⟨C₁, hC₁⟩ := exists_eLpNorm_eLpNorm_schrodingerPropagator_sub_smul_schrodingerRetardedL_le
-    (p₁ := (Q).conjExponent) (r₁' := (R).conjExponent) hE hq.le hn hqr hq.le hn hqr
-  obtain ⟨C₂, hC₂⟩ := exists_eLpNorm_eLpNorm_schrodingerRetardedL_strichartzExponent_le
-    (E := E) (α := α) (by nlinarith)
-  refine ⟨C₁ + C₂, fun f I hI Φ ↦ (hC₁ f hI Φ).trans ?_, fun hI Φ ↦ (hC₂ hI Φ).trans ?_⟩ <;>
+    (p₁ := (Q).conjExponent) (r₁' := (R).conjExponent) hE hq hn hqr hq hn hqr
+  obtain ⟨C₂, hC₂⟩ :=
+    exists_eLpNorm_eLpNorm_schrodingerPropagator_sub_smul_schrodingerRetardedL_sub_le hαd
+  refine ⟨C₁ + C₂, fun f I hI Φ ↦ ⟨(hC₁ f hI Φ).trans ?_, fun Ψ ↦ (hC₂ hI f Φ Ψ).trans ?_⟩⟩ <;>
   gcongr <;> simp
 
 /-- **One step of the Duhamel map.** For `v ∈ L^q(0, T; L^{α+2})` the nonlinearity `g(v)` is
@@ -115,52 +110,18 @@ private theorem exists_ae_eq_duhamel (μ : ℝ) (hα : 0 < α) (hE : 0 < finrank
     (fun _ ↦ measure_ne_top _ _) (Lp.aestronglyMeasurable v)
     ((eLpNorm_eLpNorm_eq_eNorm_of_ae_eq (ae_of_all _ fun _ ↦ .rfl)).trans_lt eNorm_lt_top)
   refine ⟨Φ, hΦ, ?_⟩
-  obtain ⟨C, hC, -⟩ := exists_eLpNorm_eLpNorm_duhamel_le (E := E) hα hE hd.le
+  have hαd : ((finrank ℝ E : ℝ) - 2) * α ≤ 4 := by nlinarith
+  obtain ⟨hq, hn, hqr, _, _⟩ := admissible_ofReal_strichartzExponent hα hE hαd
   refine ((continuous_phasePropagator_apply laplacianSymbol u₀).sub
     ((schrodingerRetardedL _ _ _ Φ).continuous.const_smul Complex.I)).aestronglyMeasurable
     |>.exists_ae_ae_eq_of_eLpNorm_eLpNorm_lt_top ENNReal.ofNat_ne_top ENNReal.ofReal_ne_top
       (ENNReal.ofReal_pos.2 (strichartzExponent_pos hα hE)).ne' ?_
-  exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt ((hC u₀ measurableSet_Ioc Φ)
-    |>.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (by finiteness)))
-
-/-- **The difference estimate for the Duhamel map.** Two elements of `L^q(0, T; L^{α+2})`
-represented by Duhamel's formula from the same initial value with forcings `Φ` and `Ψ` are at
-distance at most `C ‖Φ - Ψ‖`, where `C` is a constant of the retarded Strichartz estimate. -/
-private theorem eNorm_sub_le_of_ae_eq_duhamel (hα : 0 < α) (hE : 0 < finrank ℝ E)
-    [Fact (1 ≤ ENNReal.ofReal (α + 2))] [Fact (1 ≤ ENNReal.ofReal (strichartzExponent E α))]
-    {T : ℝ} {C : ℝ≥0}
-    (hC : ∀ {I : Set ℝ}, MeasurableSet I →
-      ∀ Φ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent (volume.restrict I),
-        eLpNorm (fun t ↦ eLpNorm (schrodingerRetardedL (Q).conjExponent (R).conjExponent I Φ t)
-          R volume) Q volume ≤ C * ‖Φ‖ₑ)
-    {u₀ : Lp ℂ 2 (volume : Measure E)}
-    {Φ Ψ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent
-      (volume.restrict (Ioc 0 T))}
-    {v w : Lp (Lp ℂ R (volume : Measure E)) Q (volume.restrict (Ioc 0 T))}
-    (hv : ∀ᵐ t ∂volume.restrict (Ioc 0 T), (v t : E → ℂ) =ᵐ[volume]
-      (schrodingerPropagator ℂ t u₀ -
-        Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent (Ioc 0 T) Φ t :
-          Lp ℂ 2 (volume : Measure E)))
-    (hw : ∀ᵐ t ∂volume.restrict (Ioc 0 T), (w t : E → ℂ) =ᵐ[volume]
-      (schrodingerPropagator ℂ t u₀ -
-        Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent (Ioc 0 T) Ψ t :
-          Lp ℂ 2 (volume : Measure E))) :
-    ‖v - w‖ₑ ≤ C * ‖Φ - Ψ‖ₑ := by
-  rw [← eLpNorm_eLpNorm_eq_eNorm_of_ae_eq (Lp.ae_ae_eq_sub hv hw)]
-  have hsub (t : ℝ) : (schrodingerPropagator ℂ t u₀ -
-      Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent (Ioc 0 T) Φ t) -
-      (schrodingerPropagator ℂ t u₀ -
-        Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent (Ioc 0 T) Ψ t) =
-      -Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent (Ioc 0 T) (Φ - Ψ) t := by
-    simp only [map_sub, FunLike.coe_sub, Pi.sub_apply, neg_smul, smul_sub]
-    abel
-  simp_rw [Pi.sub_apply, hsub]
-  rw [eLpNorm_eLpNorm_const_smul _ _ (ENNReal.ofReal_pos.2 (strichartzExponent_pos hα hE)).ne',
-    eNorm_neg, ← ofReal_norm, Complex.norm_I, ENNReal.ofReal_one, one_mul]
-  exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans (hC measurableSet_Ioc _)
+  exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt
+    (eLpNorm_eLpNorm_schrodingerPropagator_sub_smul_schrodingerRetardedL_lt_top hα hE hαd
+      hq hn hqr measurableSet_Ioc u₀ Φ)
 
 /-- **The nonlinear estimate in `L^q(0, T; L^{α+2})`.** If `Φ` and `Ψ` represent `g(v)` and `g(w)`,
-then `‖Φ - Ψ‖ ≤ |μ|(α + 1) T^{1 - dα/4} (‖v‖ + ‖w‖)^α ‖v - w‖`. -/
+and `‖v‖ + ‖w‖ ≤ b`, then `‖Φ - Ψ‖ ≤ |μ|(α + 1) T^{1 - dα/4} b^α ‖v - w‖`. -/
 private theorem eNorm_sub_le_of_ae_eq (hα : 0 < α) (hE : 0 < finrank ℝ E)
     (hd : finrank ℝ E * α ≤ 4) [Fact (1 ≤ ENNReal.ofReal (α + 2))]
     [Fact (1 ≤ ENNReal.ofReal (strichartzExponent E α))] {T : ℝ}
@@ -170,9 +131,10 @@ private theorem eNorm_sub_le_of_ae_eq (hα : 0 < α) (hE : 0 < finrank ℝ E)
     (hΦ : ∀ᵐ s ∂volume.restrict (Ioc 0 T), ∀ᵐ x ∂volume,
       Φ s x = Semilinear.powerNonlinearity μ (α + 1) (v s x))
     (hΨ : ∀ᵐ s ∂volume.restrict (Ioc 0 T), ∀ᵐ x ∂volume,
-      Ψ s x = Semilinear.powerNonlinearity μ (α + 1) (w s x)) :
+      Ψ s x = Semilinear.powerNonlinearity μ (α + 1) (w s x))
+    {b : ℝ≥0∞} (hb : ‖v‖ₑ + ‖w‖ₑ ≤ b) :
     ‖Φ - Ψ‖ₑ ≤ ENNReal.ofReal (|μ| * (α + 1)) * ENNReal.ofReal T ^ (1 - finrank ℝ E * α / 4) *
-      (‖v‖ₑ + ‖w‖ₑ) ^ α * ‖v - w‖ₑ := by
+      b ^ α * ‖v - w‖ₑ := by
   have h := NLS.eNorm_sub_le_of_ae_eq_powerNonlinearity hα hE hd ENNReal.ofReal_ne_top
     (Lp.aestronglyMeasurable v) (Lp.aestronglyMeasurable w) hΦ hΨ
   have hn (z : Lp (Lp ℂ R (volume : Measure E)) Q (volume.restrict (Ioc 0 T))) :
@@ -183,7 +145,8 @@ private theorem eNorm_sub_le_of_ae_eq (hα : 0 < α) (hE : 0 < finrank ℝ E)
     refine eLpNorm_eLpNorm_eq_eNorm_of_ae_eq ?_
     filter_upwards [Lp.coeFn_sub v w] with t ht
     rw [ht]
-  rwa [hn, hn, hsub, Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero] at h
+  rw [hn, hn, hsub, Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero] at h
+  exact h.trans (by gcongr)
 
 /-- The zero element represents the nonlinearity of the zero element. -/
 private theorem ae_ae_zero_eq_powerNonlinearity [Fact (1 ≤ ENNReal.ofReal (α + 2))] {T : ℝ} :
@@ -201,106 +164,6 @@ private theorem ae_ae_zero_eq_powerNonlinearity [Fact (1 ≤ ENNReal.ofReal (α 
   rw [h₃, h₄]
   exact (Semilinear.powerNonlinearity_zero _ _).symm
 
-/-- **Duhamel's formula with a self-consistent forcing is a solution.** If `Φ` represents on
-`(0, T]` the nonlinearity of `u(t) = S(t) u₀ - i ∫₀ᵗ S(t - s) Φ(s) ds`, then `u(0) = u₀` and `u` is
-a solution on `[0, T)`. -/
-private theorem eq_and_isNLSSolution_of_ae_eq_powerNonlinearity (hα : 0 < α) (hE : 0 < finrank ℝ E)
-    (hd : finrank ℝ E * α ≤ 4) {T : ℝ} (u₀ : Lp ℂ 2 (volume : Measure E))
-    (Φ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent
-      (volume.restrict (Ioc 0 T)))
-    (hΦ : ∀ᵐ s ∂volume.restrict (Ioc 0 T), ∀ᵐ x ∂volume,
-      Φ s x = Semilinear.powerNonlinearity μ (α + 1)
-        ((schrodingerPropagator ℂ s u₀ -
-          Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent (Ioc 0 T) Φ s :
-            Lp ℂ 2 (volume : Measure E)) x)) :
-    schrodingerPropagator ℂ 0 u₀ -
-        Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent (Ioc 0 T) Φ 0 = u₀ ∧
-      IsNLSSolution μ α T (fun t ↦ schrodingerPropagator ℂ t u₀ -
-        Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent (Ioc 0 T) Φ t) := by
-  have hr := two_lt_ofReal_add_two hα
-  have hq := hr.trans_le
-    (ENNReal.ofReal_le_ofReal ((add_two_le_strichartzExponent_iff (E := E) hα hE).2 hd))
-  have hn : Q = 2 → 2 < finrank ℝ E := fun h ↦ (hq.ne' h).elim
-  have hqr := two_mul_toReal_inv_ofReal_strichartzExponent_add (E := E) hα.le
-  have : (Q).conjExponent.HolderConjugate Q :=
-    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hq.le)).symm
-  have : (R).conjExponent.HolderConjugate R :=
-    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hr.le)).symm
-  have hI0 : Ioc (0 : ℝ) T ⊆ Ici 0 := Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self
-  have h0 : schrodingerPropagator ℂ 0 u₀ -
-      Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent (Ioc 0 T) Φ 0 = u₀ := by
-    simp [schrodingerRetardedL_apply_zero hE hq.le hn hqr measurableSet_Ioc hI0]
-  obtain ⟨C, hC, -⟩ := exists_eLpNorm_eLpNorm_duhamel_le (E := E) hα hE hd
-  refine ⟨h0, ((continuous_phasePropagator_apply laplacianSymbol u₀).sub
-    ((schrodingerRetardedL _ _ _ Φ).continuous.const_smul Complex.I)).continuousOn,
-    fun T' _ ↦ (eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt
-      ((hC u₀ measurableSet_Ioc Φ).trans_lt
-        (ENNReal.mul_lt_top ENNReal.coe_lt_top (by finiteness))), fun φ t ht ↦ ?_⟩
-  rw [h0]
-  rw [inner_toLp_schrodingerPropagator_sub_smul_schrodingerRetardedL hE hq.le hn hqr
-    measurableSet_Ioc hI0 u₀ Φ φ ht.1]
-  -- On `(0, t] ⊆ (0, T]` the forcing is the pointwise nonlinearity of the curve.
-  have hsub : Ioc 0 t ⊆ Ioc 0 T := Ioc_subset_Ioc_right ht.2.le
-  rw [Measure.restrict_restrict_of_subset hsub]
-  congr 3
-  refine integral_congr_ae ?_
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub hΦ] with s hs
-  exact integral_congr_ae (hs.mono fun x hx ↦ congrArg (inner ℂ (φ x)) hx)
-
-/-- **The contraction argument.** Let `F` be a map of `L^q(0, T; L^{α+2})` with a companion `Φ`
-into the dual Strichartz space, as the Duhamel map and the nonlinearity are, satisfying
-`‖F v‖ ≤ C (a + ‖Φ v‖)`, `‖F v - F w‖ ≤ C ‖Φ v - Φ w‖`, `‖Φ v‖ ≤ L ‖v‖^α ‖v‖` and
-`‖Φ v - Φ w‖ ≤ L (‖v‖ + ‖w‖)^α ‖v - w‖`. If `C L (4 C a)^α < 1/2`, then `F` maps the closed ball of
-radius `2 C a` into itself as a contraction with constant `1/2`, so it has a fixed point. -/
-private theorem exists_isFixedPt_of_eNorm_sub_le (hα : 0 < α) [Fact (1 ≤ ENNReal.ofReal (α + 2))]
-    [Fact (1 ≤ ENNReal.ofReal (strichartzExponent E α))] {T : ℝ} {C : ℝ≥0} {a L : ℝ≥0∞}
-    {F : Lp (Lp ℂ R (volume : Measure E)) Q (volume.restrict (Ioc 0 T)) →
-      Lp (Lp ℂ R (volume : Measure E)) Q (volume.restrict (Ioc 0 T))}
-    {Φ : Lp (Lp ℂ R (volume : Measure E)) Q (volume.restrict (Ioc 0 T)) →
-      Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent
-        (volume.restrict (Ioc 0 T))}
-    (hF : ∀ v, ‖F v‖ₑ ≤ C * (a + ‖Φ v‖ₑ)) (hFsub : ∀ v w, ‖F v - F w‖ₑ ≤ C * ‖Φ v - Φ w‖ₑ)
-    (hΦ : ∀ v, ‖Φ v‖ₑ ≤ L * ‖v‖ₑ ^ α * ‖v‖ₑ)
-    (hΦsub : ∀ v w, ‖Φ v - Φ w‖ₑ ≤ L * (‖v‖ₑ + ‖w‖ₑ) ^ α * ‖v - w‖ₑ)
-    (hsmall : C * L * (2 * (2 * (C * a))) ^ α < 2⁻¹) :
-    ∃ y, Function.IsFixedPt F y := by
-  set N := C * a
-  set B := Metric.closedEBall
-    (0 : Lp (Lp ℂ R (volume : Measure E)) Q (volume.restrict (Ioc 0 T))) (2 * N)
-  have hmem (v) : v ∈ B ↔ ‖v‖ₑ ≤ 2 * N := by rw [Metric.mem_closedEBall, edist_zero_right]
-  have hsmall' : C * L * (2 * N) ^ α ≤ 2⁻¹ := by
-    refine le_trans ?_ hsmall.le
-    gcongr
-    exact le_mul_of_one_le_left zero_le (by norm_num : (1 : ℝ≥0∞) ≤ 2)
-  have hmaps : MapsTo F B B := fun v hv ↦ by
-    rw [hmem] at hv ⊢
-    calc ‖F v‖ₑ ≤ C * (a + ‖Φ v‖ₑ) := hF v
-      _ ≤ N + C * L * (2 * N) ^ α * (2 * N) := by
-          rw [mul_add, mul_assoc (C : ℝ≥0∞) L, mul_assoc (C : ℝ≥0∞)]
-          gcongr
-          exact (hΦ v).trans (by gcongr)
-      _ ≤ N + 2⁻¹ * (2 * N) := by gcongr
-      _ = 2 * N := by
-          rw [← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul,
-            two_mul]
-  have hcontr : ContractingWith 2⁻¹ (hmaps.restrict F B B) := by
-    refine ⟨by norm_num, fun v w ↦ ?_⟩
-    have hv := (hmem _).1 v.property
-    have hw := (hmem _).1 w.property
-    simp only [Subtype.edist_eq, MapsTo.val_restrict_apply, eDist_eq_eNorm_sub,
-      ENNReal.coe_inv two_ne_zero, ENNReal.coe_ofNat]
-    calc ‖F v - F w‖ₑ ≤ C * ‖Φ v - Φ w‖ₑ := hFsub v w
-      _ ≤ C * (L * (‖v.val‖ₑ + ‖w.val‖ₑ) ^ α * ‖v.val - w.val‖ₑ) := by grw [hΦsub]
-      _ ≤ C * (L * (2 * (2 * N)) ^ α * ‖v.val - w.val‖ₑ) := by
-          gcongr
-          rw [two_mul (2 * N)]
-          exact add_le_add hv hw
-      _ = C * L * (2 * (2 * N)) ^ α * ‖v.val - w.val‖ₑ := by ring
-      _ ≤ 2⁻¹ * ‖v.val - w.val‖ₑ := by gcongr
-  obtain ⟨y, -, hy, -⟩ := hcontr.exists_fixedPoint' Metric.isClosed_closedEBall.isComplete hmaps
-    (x := 0) ((hmem 0).2 (by simp)) (edist_ne_top _ _)
-  exact ⟨y, hy⟩
-
 /-! ### Local and global existence -/
 
 /-- **Local existence below the mass-critical power.** For `α > 0` in dimension `d ≥ 1` with
@@ -311,14 +174,15 @@ theorem exists_pos_forall_exists_isNLSSolution_of_mul_lt_four (μ : ℝ) (hα : 
     (hE : 0 < finrank ℝ E) (hd : finrank ℝ E * α < 4) (m : ℝ) :
     ∃ T > 0, ∀ u₀ : Lp ℂ 2 (volume : Measure E), ‖u₀‖ ≤ m →
       ∃ u : ℝ → Lp ℂ 2 (volume : Measure E), u 0 = u₀ ∧ IsNLSSolution μ α T u := by
-  have hr := two_lt_ofReal_add_two hα
-  have : Fact (1 ≤ R) := ⟨one_le_two.trans hr.le⟩
-  have : Fact (1 ≤ Q) := ⟨one_le_two.trans (hr.trans_le (ENNReal.ofReal_le_ofReal
-    ((add_two_le_strichartzExponent_iff (E := E) hα hE).2 hd.le))).le⟩
-  obtain ⟨C, hC, hCR⟩ := exists_eLpNorm_eLpNorm_duhamel_le (E := E) hα hE hd.le
+  have hαd : ((finrank ℝ E : ℝ) - 2) * α ≤ 4 := by nlinarith
+  obtain ⟨hq, hn, hqr, _, _⟩ := admissible_ofReal_strichartzExponent hα hE hαd
+  have : Fact (1 ≤ R) := ⟨one_le_two.trans (two_lt_ofReal_add_two hα).le⟩
+  have : Fact (1 ≤ Q) := ⟨one_le_two.trans hq⟩
+  obtain ⟨C, hC⟩ := exists_eLpNorm_eLpNorm_duhamel_le (E := E) hα hE hαd
   set θ := 1 - finrank ℝ E * α / 4
   set K := ENNReal.ofReal (|μ| * (α + 1))
-  set A : ℝ≥0∞ := C * K * (2 * (2 * (C * ENNReal.ofReal m))) ^ α
+  set b : ℝ≥0∞ := 2 * (2 * (C * ENNReal.ofReal m))
+  set A : ℝ≥0∞ := C * K * b ^ α
   -- A time `T > 0` with `A T^θ < 1/2`; this is where `dα < 4`, that is `θ > 0`, is used.
   obtain ⟨T, hTA, hT⟩ : ∃ T : ℝ, A * ENNReal.ofReal T ^ θ < 2⁻¹ ∧ 0 < T := by
     have hθ : 0 < θ := by simp only [θ]; linarith
@@ -332,32 +196,41 @@ theorem exists_pos_forall_exists_isNLSSolution_of_mul_lt_four (μ : ℝ) (hα : 
   refine ⟨T, hT, fun u₀ hu₀ ↦ ?_⟩
   choose Φ hΦ F hF using fun v ↦ exists_ae_eq_duhamel (E := E) μ hα hE hd (T := T) u₀ v
   -- `F` is the Duhamel map and `Φ` the nonlinearity; the contraction needs their estimates.
-  obtain ⟨y, hy⟩ := exists_isFixedPt_of_eNorm_sub_le hα (a := ENNReal.ofReal m)
-    (L := K * ENNReal.ofReal T ^ θ) (fun v ↦ by
+  obtain ⟨y, ⟨-, hy⟩, -⟩ := existsUnique_isFixedPt_of_eNorm_sub_le (F := F) (Φ := Φ) (C := C)
+    (a := ENNReal.ofReal m) (K := K * ENNReal.ofReal T ^ θ * b ^ α) (fun v _ ↦ by
       rw [← eLpNorm_eLpNorm_eq_eNorm_of_ae_eq (hF v)]
       refine (eLpNorm_mono_measure _ Measure.restrict_le_self).trans
-        ((hC u₀ measurableSet_Ioc _).trans ?_)
+        ((hC u₀ measurableSet_Ioc _).1.trans ?_)
       rw [← ofReal_norm]
-      gcongr) (fun v w ↦ eNorm_sub_le_of_ae_eq_duhamel hα hE hCR (hF v) (hF w))
-    (fun v ↦ by
-      simpa only [sub_zero, eNorm_zero, add_zero] using
-        eNorm_sub_le_of_ae_eq hα hE hd.le (hΦ v) (ae_ae_zero_eq_powerNonlinearity (μ := μ)))
-    (fun v w ↦ eNorm_sub_le_of_ae_eq hα hE hd.le (hΦ v) (hΦ w))
-    (hTA.trans_eq' (by simp only [A]; ring))
+      gcongr)
+    (fun v w _ _ ↦ by
+      rw [← eLpNorm_eLpNorm_eq_eNorm_of_ae_eq (Lp.ae_ae_eq_sub (hF v) (hF w))]
+      exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans
+        ((hC u₀ measurableSet_Ioc _).2 _))
+    (fun v hv ↦ by
+      simpa only [sub_zero] using eNorm_sub_le_of_ae_eq hα hE hd.le (hΦ v)
+        (ae_ae_zero_eq_powerNonlinearity (μ := μ)) (b := b) (by
+          rw [eNorm_zero, add_zero]
+          exact hv.trans (le_mul_of_one_le_left zero_le (by norm_num))))
+    (fun v w hv hw ↦ eNorm_sub_le_of_ae_eq hα hE hd.le (hΦ v) (hΦ w)
+      ((add_le_add hv hw).trans_eq (two_mul _).symm))
+    (hTA.le.trans_eq' (by simp only [A]; ring))
   -- The fixed point `y = F y` is represented by Duhamel's formula with forcing `Φ y`, which
   -- therefore represents the nonlinearity of that formula.
-  obtain ⟨h0, hsol⟩ := eq_and_isNLSSolution_of_ae_eq_powerNonlinearity hα hE hd.le u₀ (Φ y) (by
-    filter_upwards [hΦ y, hF y] with s hs hFs
-    rw [hy.eq] at hFs
-    filter_upwards [hs, hFs] with x hx hx'
-    rw [hx, hx'])
+  obtain ⟨h0, hsol⟩ := eq_and_isNLSSolution_of_ae_eq_powerNonlinearity (μ := μ) hα hE hαd hq hn
+    hqr u₀ (Φ y) (by
+      filter_upwards [hΦ y, hF y] with s hs hFs
+      rw [hy.eq] at hFs
+      filter_upwards [hs, hFs] with x hx hx'
+      rw [hx, hx'])
   exact ⟨_, h0, hsol⟩
 
-/-- **Tsutsumi's theorem: global well-posedness in `L²` below the mass-critical power.** For
-`α > 0` in dimension `d ≥ 1` with `dα < 4`, and every coupling `μ`, every `u₀ ∈ L²` is the initial
-value of a global solution `u` of `i∂ₜu + Δu = μ|u|^α u`, a solution on `[0, T)` for every `T`.
-It conserves its mass, `‖u(t)‖₂ = ‖u₀‖₂` for every `t ≥ 0`, and every solution on any `[0, T)`
-with initial value `u₀` agrees with `u` on `[0, T)`. -/
+/-- **Tsutsumi's theorem: global existence and uniqueness in `L²` below the mass-critical
+power.** For `α > 0` in dimension `d ≥ 1` with `dα < 4`, and every coupling `μ`, every `u₀ ∈ L²` is
+the initial value of a global solution `u` of `i∂ₜu + Δu = μ|u|^α u`, a solution on `[0, T)` for
+every `T`. It conserves its mass, `‖u(t)‖₂ = ‖u₀‖₂` for every `t ≥ 0`, and every solution on any
+`[0, T)` with initial value `u₀` agrees with `u` on `[0, T)`. Continuous dependence on `u₀` is not
+part of this statement. -/
 theorem existsUnique_isNLSSolution_of_mul_lt_four (μ : ℝ) (hα : 0 < α) (hE : 0 < finrank ℝ E)
     (hd : finrank ℝ E * α < 4) (u₀ : Lp ℂ 2 (volume : Measure E)) :
     ∃ u : ℝ → Lp ℂ 2 (volume : Measure E), u 0 = u₀ ∧ (∀ T, IsNLSSolution μ α T u) ∧
