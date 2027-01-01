@@ -110,8 +110,9 @@ theorem infinitePi_exists_add_le_forestHeight_le (ν : Measure ℕ) (m a b : ℕ
   refine (measure_mono ?_).trans (hprod.trans_le (mul_le_mul_left (measure_mono hτa) _))
   rintro x ⟨k, hkm, hk⟩
   -- The height rises by at most one per step, so it is `a` at some time `j ≤ k`.
-  obtain ⟨j, ⟨-, hjk⟩, hj⟩ := Nat.exists_mem_Icc_eq_of_le_succ (y := a) (Nat.zero_le k)
-    (fun i _ _ ↦ forestHeight_succ_le x i) (by simp) ((Nat.le_add_right a b).trans hk)
+  obtain ⟨j, ⟨-, hjk⟩, hj⟩ := (Nat.zero_le k).exists_mem_Icc_eq_of_le_succ (y := a)
+    (fun i _ _ ↦ by simpa only [Order.succ_eq_add_one] using forestHeight_succ_le x i) (by simp)
+    ((Nat.le_add_right a b).trans hk)
   have hτj : τ x ≤ WithTop.some j := Function.hittingAfter_le_of_mem (Nat.zero_le j) hj
   have hne : τ x ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top hτj
   have hτk : (τ x).untopA ≤ k := (WithTop.untopA_le hτj).trans hjk
