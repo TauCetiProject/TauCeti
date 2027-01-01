@@ -27,8 +27,10 @@ No symbol needs a successor, and symbols without successors need not be pruned f
 compares the language counts `L n` of `sftOneSided A` with the counts `N n` of admissible words of
 length `n + 1`. The path weights `∏ k, M (w k) (w (k + 1))` (`Matrix.pathWeight`) are the
 indicators of admissibility, so `N n = ∑ i, (M ^ n *ᵥ 1) i`. Every word of `sftOneSided A` is
-admissible, so `L (n + 1) ≤ N n`; conversely, the prefix of length `n + 1` of an admissible word of
-length `n + card α + 1` closes a cycle and is a word of `sftOneSided A`, so
+admissible, so `L (n + 1) ≤ N n`. Conversely, in an admissible word of length `n + card α + 1` two
+of the symbols in positions `n, …, n + card α` coincide. Following the word up to the repetition and
+then repeating the cycle between the two positions extends the prefix of length `n + 1` to a point
+of `sftOneSided A`. So this prefix is a word of `sftOneSided A`, and
 `N (n + card α) ≤ card α ^ card α * L (n + 1)`. Since `L` is monotone, `L` and `N` have the same
 exponential growth rate, which is `log ρ` by `Matrix.expGrowthSup_sum_pow_mulVec_eq` (Gelfand's
 formula and the Perron–Frobenius theorem). The subshift, its transition matrix and the word
