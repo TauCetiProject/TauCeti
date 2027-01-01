@@ -255,7 +255,8 @@ theorem iSup_map_leftFactor :
     exact congrArg _ (AlgHom.ext fun f ↦ (restrictedInlAlgHom_ofFactorAlgHom R i f).symm)
   simp_rw [h]
   rw [← range_restrictedInlAlgHom,
-    ← (Subalgebra.gc_map_comap (restrictedInlAlgHom (H := H) V R)).l_iSup, iSup_range_ofFactorAlgHom, Algebra.map_top]
+    ← (Subalgebra.gc_map_comap (restrictedInlAlgHom (H := H) V R)).l_iSup,
+    iSup_range_ofFactorAlgHom, Algebra.map_top]
 
 /-! ### Inversion -/
 
