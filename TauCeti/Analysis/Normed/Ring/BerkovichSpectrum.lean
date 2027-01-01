@@ -12,8 +12,10 @@ public import Mathlib.Topology.ContinuousMap.Basic
 -- Supplies metrizability of the second countable spectrum of a separable ring.
 public import Mathlib.Topology.Metrizable.Urysohn
 public import Mathlib.Topology.Order.Compact
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Analysis.Normed.Ring.Completion
 
+import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.Analysis.Normed.Group.Seminorm
 
 /-!
@@ -41,6 +43,8 @@ it directly.
   `TauCeti.Spectrum.not_exists_apply_eq_norm_of_isNilpotent`: spectrum points vanish on
   nilpotents and are invariant under nilpotent perturbations.
 * `TauCeti.Spectrum.apply_le_gelfandRadius`: every point is at most the Gelfand radius.
+* `TauCeti.Spectrum.apply_lt_one_of_isTopologicallyNilpotent`: every point is less than `1` at a
+  topologically nilpotent element.
 * `TauCeti.Spectrum.apply_le_of_forall_norm_pow_le`: a bound `‖aⁿ‖ ≤ C cⁿ` for all `n` bounds the
   value at `a` of every point by `c`.
 * `TauCeti.Spectrum.apply_eq_of_forall_norm_pow_le`: such bounds for a unit with `c` and for its
@@ -150,6 +154,11 @@ theorem apply_le_gelfandRadius (x : Spectrum A) (a : A) : x a ≤ gelfandRadius 
     _ ≤ ‖a ^ k‖ ^ (k : ℝ)⁻¹ := by
       rw [← map_pow]
       exact Real.rpow_le_rpow (apply_nonneg x _) (x.apply_le_norm _) (by positivity)
+
+/-- A point of the Berkovich spectrum is less than `1` at every topologically nilpotent element. -/
+theorem apply_lt_one_of_isTopologicallyNilpotent (x : Spectrum A) {a : A}
+    (ha : IsTopologicallyNilpotent a) : x a < 1 :=
+  (x.apply_le_gelfandRadius a).trans_lt (isTopologicallyNilpotent_iff_gelfandRadius_lt_one.1 ha)
 
 /-- If the norms of the powers of `a` grow at most like `cⁿ`, every point is at most `c` at `a`. -/
 theorem apply_le_of_forall_norm_pow_le (x : Spectrum A) {a : A} {c C : ℝ}

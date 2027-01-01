@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.ResidueField
 public import TauCeti.Topology.Algebra.Ring.Analytic
 
-import TauCeti.Analysis.Normed.Algebra.GelfandRadius
-
 /-!
 # Analytic seminormed rings and the Berkovich spectrum
 
@@ -47,21 +45,14 @@ namespace TauCeti
 
 namespace Spectrum
 
-/-- A point of the Berkovich spectrum is less than `1` at every topologically nilpotent element. -/
-theorem apply_lt_one_of_isTopologicallyNilpotent {A : Type*} [SeminormedRing A] (x : Spectrum A)
-    {a : A} (ha : IsTopologicallyNilpotent a) : x a < 1 :=
-  (x.apply_le_gelfandRadius a).trans_lt (isTopologicallyNilpotent_iff_gelfandRadius_lt_one.1 ha)
-
 variable {A : Type*} [SeminormedCommRing A]
 
 /-- In an analytic seminormed ring, every point of the Berkovich spectrum is nonzero at some
 topologically nilpotent element. -/
 theorem exists_isTopologicallyNilpotent_apply_pos [IsAnalyticRing A] (x : Spectrum A) :
     ∃ a, IsTopologicallyNilpotent a ∧ 0 < x a := by
-  have hker : x.toMulRingSeminorm.ker ≠ ⊤ := by
-    rw [Ne, Ideal.eq_top_iff_one, MulRingSeminorm.mem_ker, coe_toMulRingSeminorm, map_one]
-    exact one_ne_zero
-  obtain ⟨a, ha, hax⟩ := IsAnalyticRing.exists_isTopologicallyNilpotent_notMem hker
+  obtain ⟨a, ha, hax⟩ :=
+    IsAnalyticRing.exists_isTopologicallyNilpotent_notMem x.toMulRingSeminorm.isPrime_ker.ne_top
   rw [MulRingSeminorm.mem_ker, coe_toMulRingSeminorm] at hax
   exact ⟨a, ha, (apply_nonneg x a).lt_of_ne' hax⟩
 
