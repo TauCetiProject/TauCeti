@@ -14,10 +14,8 @@ import TauCeti.NumberTheory.DirichletCharacter.Basic
 # The odd part of a primitive quadratic conductor is squarefree
 
 If an odd prime `p` divides `N` at least twice, then every unit modulo `N` that is `1` modulo
-`N / p` is a square. Write `p ^ k` for the exact power of `p` in `N`, so `k ≥ 2`. Such a unit
-is `1` modulo the prime-to-`p` part of `N`, and modulo `p ^ k` it is `1` modulo `p ^ (k - 1)`,
-hence modulo `p`, so it is a square modulo `p ^ k` (`ZMod.isSquare_of_unitsMap_eq_one`). The
-Chinese remainder theorem glues the two square roots (`ZMod.isSquare_of_unitsMap_div_eq_one`).
+`N / p` is a square (`ZMod.isSquare_of_unitsMap_div_eq_one`): its `p`-th power is `1`, and `p` is
+odd.
 
 A character whose square is trivial is therefore trivial on the kernel of reduction to `N / p`,
 so it factors through `N / p`. For a primitive such character, no odd prime divides the level
@@ -59,7 +57,7 @@ theorem factorsThrough_div_of_sq_eq_one [NeZero N] (χ : DirichletCharacter R N)
     χ.FactorsThrough (N / p) := by
   have hd : N / p ∣ N := Nat.div_dvd_of_dvd ((dvd_pow_self p two_ne_zero).trans hN)
   refine (factorsThrough_iff_ker_unitsMap hd).mpr fun u hu ↦ ?_
-  obtain ⟨y, rfl⟩ := ZMod.isSquare_of_unitsMap_div_eq_one hp hp2 hN hu
+  obtain ⟨y, rfl⟩ := ZMod.isSquare_of_unitsMap_div_eq_one (hp.odd_of_ne_two hp2) hN hu
   apply Units.ext
   rw [MulChar.coe_toUnitHom, Units.val_one, Units.val_mul, map_mul, ← sq]
   simpa only [MulChar.pow_apply' χ two_ne_zero, MulChar.one_apply y.isUnit] using

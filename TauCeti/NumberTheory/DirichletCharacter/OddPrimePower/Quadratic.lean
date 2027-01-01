@@ -76,7 +76,8 @@ theorem factorsThrough_prime_of_sq_eq_one (hp : p.Prime) (hp2 : p ≠ 2) (hk : k
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
   have : NeZero (p ^ (k + 1)) := ⟨pow_ne_zero _ hp.ne_zero⟩
   refine (factorsThrough_iff_ker_unitsMap (dvd_pow_self p k.succ_ne_zero)).mpr fun u hu ↦ ?_
-  obtain ⟨v, rfl⟩ := ZMod.isSquare_of_unitsMap_eq_one hp hp2 (MonoidHom.mem_ker.mp hu)
+  obtain ⟨v, rfl⟩ := ZMod.isSquare_of_unitsMap_eq_one (hp.odd_of_ne_two hp2)
+    (MonoidHom.mem_ker.mp hu)
   refine MonoidHom.mem_ker.mpr (Units.ext ?_)
   rw [MulChar.coe_toUnitHom, Units.val_one, Units.val_mul, map_mul, ← sq,
     ← MulChar.pow_apply' χ two_ne_zero, hχ, MulChar.one_apply_coe]
