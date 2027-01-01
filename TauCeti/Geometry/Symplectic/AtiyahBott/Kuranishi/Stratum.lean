@@ -155,12 +155,13 @@ end Cohomology
 
 variable [IsIsometricSMul G (AdjointModule IG G)] [PreconnectedSpace M]
 
-/-- Let `Ω` be an alternating form on `H^s` which is nondegenerate on the harmonic one-forms and
-whose restriction to the smooth one-forms the stabilizer of `Θ` preserves. Then `Ω` is nondegenerate
-on the invariant harmonic one-forms, since the stabilizer acts on the harmonic one-forms by
-uniformly bounded operators. -/
+/-- Let `Ω` be a bilinear form on `H^s` which is alternating and nondegenerate on the harmonic
+one-forms and whose restriction to the smooth one-forms the stabilizer of `Θ` preserves. Then `Ω`
+is nondegenerate on the invariant harmonic one-forms, since the stabilizer acts on the harmonic
+one-forms by uniformly bounded operators. -/
 private theorem eq_zero_of_forall_mem_sobolevInvariantHarmonicOneForms_apply_eq_zero
-    {Ω : B.sobolevSpace s →L[ℝ] B.sobolevSpace s →L[ℝ] ℝ} (hΩ : ∀ a, Ω a a = 0)
+    {Ω : B.sobolevSpace s →L[ℝ] B.sobolevSpace s →L[ℝ] ℝ}
+    (hΩ : ∀ a ∈ sobolevHarmonicOneForms hΘ B s, Ω a a = 0)
     (hnd : ∀ a ∈ sobolevHarmonicOneForms hΘ B s,
       (∀ b ∈ sobolevHarmonicOneForms hΘ B s, Ω a b = 0) → a = 0)
     (hinv : ∀ u ∈ gaugeStabilizer Θ, ∀ η ζ : adTensorialForms G P I₀ IG 1,
@@ -172,31 +173,25 @@ private theorem eq_zero_of_forall_mem_sobolevInvariantHarmonicOneForms_apply_eq_
     (h : ∀ b ∈ sobolevInvariantHarmonicOneForms hΘ B s, Ω a b = 0) : a = 0 := by
   obtain ⟨ha₁, ha₂⟩ := (mem_sobolevInvariantHarmonicOneForms hΘ B).1 ha
   obtain ⟨C, hC⟩ := exists_forall_norm_sobolevGaugeTransform_le hΘ B s
-  have hlin {u : gaugeGroup G P I₀ IG} (hu : u ∈ gaugeStabilizer Θ) :=
-    sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s hu
-  have hsm {u : gaugeGroup G P I₀ IG} (hu : u ∈ gaugeStabilizer Θ) :=
-    sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer hΘ B s hu
-  -- The linear action of the stabilizer of `Θ` on `H^s`.
-  let ρ : Representation ℝ (gaugeStabilizer Θ) (B.sobolevSpace s) :=
-    { toFun u :=
-        { toFun := sobolevGaugeTransform hΘ B s u
-          map_add' a b := by simp only [hlin u.property, ContinuousLinearMap.map_add]
-          map_smul' c a := by
-            simp only [hlin u.property, ContinuousLinearMap.map_smul, RingHom.id_apply] }
-      map_one' := LinearMap.ext (sobolevGaugeTransform_one hΘ B s)
-      map_mul' u v := LinearMap.ext (sobolevGaugeTransform_mul hΘ B s u v) }
-  refine SymplecticForm.eq_zero_of_forall_mem_invariants_apply_eq_zero (ρ := ρ) (C := C) hΩ hnd
-    (fun u b hb ↦ ?_) (fun u b hb c hc ↦ ?_) (fun u b _ ↦ hC u u.property b) ha₁
-    (fun u ↦ (mem_sobolevStabilizerInvariants hΘ B).1 ha₂ u u.property)
+  have hρ := sobolevStabilizerRepresentation_apply hΘ B s
+  have hsm (u : gaugeStabilizer Θ) (η : adTensorialForms G P I₀ IG 1) :=
+    (hρ u _).trans
+      (sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer hΘ B s u.property η)
+  refine SymplecticForm.eq_zero_of_forall_mem_invariants_apply_eq_zero (C := C)
+    (ρ := (sobolevStabilizerRepresentation hΘ B s).toRepresentation) hΩ hnd
+    (fun u b hb ↦ ?_) (fun u b hb c hc ↦ ?_)
+    (fun u b _ ↦ (congrArg norm (hρ u b)).trans_le (hC u u.property b)) ha₁
+    (fun u ↦ (hρ u a).trans ((mem_sobolevStabilizerInvariants hΘ B).1 ha₂ u u.property))
     fun b hb hbρ ↦ h b ((mem_sobolevInvariantHarmonicOneForms hΘ B).2
-      ⟨hb, (mem_sobolevStabilizerInvariants hΘ B).2 fun u hu ↦ hbρ ⟨u, hu⟩⟩)
+      ⟨hb, (mem_sobolevStabilizerInvariants hΘ B).2 fun u hu ↦
+        (hρ ⟨u, hu⟩ b).symm.trans (hbρ ⟨u, hu⟩)⟩)
   · obtain ⟨η, hη, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 hb
     exact (mem_sobolevHarmonicOneForms hΘ B).2 ⟨_,
       (gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer hΘ _
-        (inv_mem u.property)).2 hη, (hsm u.property η).symm⟩
+        (inv_mem u.property)).2 hη, (hsm u η).symm⟩
   · obtain ⟨η, -, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 hb
     obtain ⟨ζ, -, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 hc
-    exact (congrArg₂ (fun a b ↦ Ω a b) (hsm u.property η) (hsm u.property ζ)).trans
+    exact (congrArg₂ (fun a b ↦ Ω a b) (hsm u η) (hsm u ζ)).trans
       (hinv _ (inv_mem u.property) η ζ)
 
 include hκs in
@@ -210,7 +205,7 @@ theorem eq_zero_of_forall_sobolevInvariantHarmonicOneForms_sobolevAtiyahBottForm
     (hv : ∀ w : sobolevInvariantHarmonicOneForms hΘ B s, sobolevAtiyahBottForm hκ o B hs v w = 0) :
     v = 0 := by
   refine Subtype.ext <| eq_zero_of_forall_mem_sobolevInvariantHarmonicOneForms_apply_eq_zero hΘ B
-    (sobolevAtiyahBottForm_self hκ o B hs hκs) (fun a ha h ↦ congrArg Subtype.val <|
+    (fun a _ ↦ sobolevAtiyahBottForm_self hκ o B hs hκs a) (fun a ha h ↦ congrArg Subtype.val <|
       eq_zero_of_forall_sobolevHarmonicOneForms_sobolevAtiyahBottForm_eq_zero hΘ B hκ o hκs hs hκ'
         ⟨a, ha⟩ fun w ↦ h w w.property) (fun u _ η ζ ↦ ?_) v.property fun w hw ↦ hv ⟨w, hw⟩
   exact (sobolevAtiyahBottForm_ofContMDiffSection hκ o B hs _ _).trans <|

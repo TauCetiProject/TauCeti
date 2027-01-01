@@ -207,8 +207,10 @@ private theorem exists_flatConnectionForms_and_stabilizerType_eq_iff [CompactSpa
   have hle : gaugeStabilizer (Θ + η.val) ≤ gaugeStabilizer Θ := by
     rwa [← h0, stabilizer_ofContMDiffSection_le_stabilizer_iff, ZeroMemClass.coe_zero,
       add_zero] at hst
-  exact ⟨⟨α, η, hα, rfl, rfl⟩,
-    flatModuliStabilizerType_mk_eq_mk_iff_mem_sobolevStabilizerInvariants hΘ B hβ y₀ rfl hα hle⟩
+  refine ⟨⟨α, η, hα, rfl, rfl⟩, ?_⟩
+  rw [flatModuliStabilizerType_mk_eq_flatModuliStabilizerType_mk_iff_of_gaugeStabilizer_le hβ
+      (hα ▸ hle), ofContMDiffSection_mem_sobolevStabilizerInvariants_iff_le, hα]
+  exact ⟨fun h ↦ h.ge, hle.antisymm⟩
 
 open TauCeti.ManifoldWeakWhitney TauCeti.PointwiseTopology in
 include A hκ hκs o in

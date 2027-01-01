@@ -46,9 +46,10 @@ in the gauge group.
   `K` exactly when the values at `x₀` of the stabilizer of `A` form a conjugate of `K`.
 * `TauCeti.PrincipalBundle.flatModuliStabilizerType_eq`: it does not depend on the point of the
   total space within one connected component of the base.
-* `flatModuliStabilizerType_mk_eq_mk_iff_of_gaugeStabilizer_le`, in the namespace
-  `TauCeti.PrincipalBundle`: for compact `G`, if every gauge transformation fixing `A` fixes `A'`,
-  then `A` and `A'` have the same stabilizer type only if they have the same stabilizer.
+* `flatModuliStabilizerType_mk_eq_flatModuliStabilizerType_mk_iff_of_gaugeStabilizer_le`, in
+  the namespace `TauCeti.PrincipalBundle`: for compact `G`, if every gauge transformation fixing
+  `A` fixes `A'`, then `A` and `A'` have the same stabilizer type only if they have the same
+  stabilizer.
 * `TauCeti.PrincipalBundle.flatModuliStabilizerType_mk_eq_mk_centralizer`: it is the class of the
   centralizer of the holonomy representation.
 * `TauCeti.PrincipalBundle.orbitType_flatModuliHolonomy`: it corresponds to the orbit type of the
@@ -145,8 +146,8 @@ connected, and suppose that every gauge transformation fixing the flat connectio
 Then `A` and `A'` have the same stabilizer type if and only if they have the same stabilizer: the
 values at `x₀` of the stabilizers are closed subgroups of `G`, and a compact subgroup of a Lie group
 is conjugate to no proper subgroup of itself. -/
-theorem flatModuliStabilizerType_mk_eq_mk_iff_of_gaugeStabilizer_le [CompactSpace G]
-    {A A' : flatConnectionForms G P IB IG hβ}
+theorem flatModuliStabilizerType_mk_eq_flatModuliStabilizerType_mk_iff_of_gaugeStabilizer_le
+    [CompactSpace G] {A A' : flatConnectionForms G P IB IG hβ}
     (h : gaugeStabilizer A.val ≤ gaugeStabilizer A'.val) :
     flatModuliStabilizerType hβ x₀ (Quotient.mk'' A) =
         flatModuliStabilizerType hβ x₀ (Quotient.mk'' A') ↔

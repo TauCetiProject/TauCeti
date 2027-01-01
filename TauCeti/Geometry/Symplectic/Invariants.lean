@@ -343,20 +343,20 @@ theorem isSymplectic_invariants_of_isBounded_range {ρ : ContRepresentation ℝ 
   exact isClosed_eq (f := fun T : E →L[ℝ] E ↦ Ω (T u) (T v)) (by fun_prop) continuous_const
 
 /-- **Nondegeneracy on the fixed vectors in a finite-dimensional subspace.** Let `Ω` be a continuous
-alternating form on a normed space `X`, possibly infinite-dimensional, which is nondegenerate on a
-finite-dimensional subspace `ℋ`. Let a group act linearly on `X`, and suppose that it preserves `ℋ`,
-and that on `ℋ` it preserves `Ω` and acts by uniformly bounded operators. Then `Ω` is nondegenerate
-on the fixed vectors in `ℋ`. -/
+bilinear form on a normed space `X`, possibly infinite-dimensional, which is alternating and
+nondegenerate on a finite-dimensional subspace `ℋ`. Let a group act linearly on `X`, and suppose
+that it preserves `ℋ`, and that on `ℋ` it preserves `Ω` and acts by uniformly bounded operators.
+Then `Ω` is nondegenerate on the fixed vectors in `ℋ`. -/
 theorem eq_zero_of_forall_mem_invariants_apply_eq_zero {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] {Ω : X →L[ℝ] X →L[ℝ] ℝ} (hΩ : ∀ a, Ω a a = 0) {ℋ : Submodule ℝ X}
-    [FiniteDimensional ℝ ℋ] (hnd : ∀ v ∈ ℋ, (∀ w ∈ ℋ, Ω v w = 0) → v = 0)
+    [NormedSpace ℝ X] {Ω : X →L[ℝ] X →L[ℝ] ℝ} {ℋ : Submodule ℝ X} [FiniteDimensional ℝ ℋ]
+    (hΩ : ∀ v ∈ ℋ, Ω v v = 0) (hnd : ∀ v ∈ ℋ, (∀ w ∈ ℋ, Ω v w = 0) → v = 0)
     {ρ : Representation ℝ G X} (hℋ : ∀ g, ∀ v ∈ ℋ, ρ g v ∈ ℋ)
     (hρ : ∀ g, ∀ v ∈ ℋ, ∀ w ∈ ℋ, Ω (ρ g v) (ρ g w) = Ω v w) {C : ℝ}
     (hC : ∀ g, ∀ v ∈ ℋ, ‖ρ g v‖ ≤ C * ‖v‖) {v : X} (hv : v ∈ ℋ) (hvρ : v ∈ ρ.invariants)
     (h : ∀ w ∈ ℋ, w ∈ ρ.invariants → Ω v w = 0) : v = 0 := by
   let σ : SymplecticForm ℋ :=
     { toBilinForm := Ω.toBilinForm.restrict ℋ
-      isAlt a := hΩ a
+      isAlt a := hΩ a a.property
       nondegenerate := .ofSeparatingLeft fun a ha ↦
         Subtype.ext (hnd a a.property fun w hw ↦ ha ⟨w, hw⟩) }
   let π : Representation ℝ G ℋ := (⟨ℋ, hℋ⟩ : Subrepresentation ρ).toRepresentation
