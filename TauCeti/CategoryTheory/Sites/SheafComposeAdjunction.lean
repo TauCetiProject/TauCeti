@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import Mathlib.CategoryTheory.Adjunction.Whiskering
 public import Mathlib.CategoryTheory.Sites.Whiskering
 import Mathlib.CategoryTheory.Adjunction.Limits
+import TauCeti.CategoryTheory.Adjunction.Restrict
 
 /-!
 # The adjunction between functors on sheaves given by adjoint coefficient functors
@@ -37,28 +37,25 @@ variable [J.HasSheafCompose G] [J.HasSheafCompose F] (adj : G ⊣ F)
 
 /-- An adjunction `G ⊣ F` between coefficient categories, whose two functors send sheaves to
 sheaves, induces an adjunction between the functors on sheaves given by composition with `G` and
-with `F`. -/
+with `F`. It is the restriction to sheaves of the adjunction between the functors on presheaves. -/
 noncomputable def sheafComposeAdjunction : sheafCompose J G ⊣ sheafCompose J F :=
-  (adj.whiskerRight Cᵒᵖ).restrictFullyFaithful (fullyFaithfulSheafToPresheaf J _)
-    (fullyFaithfulSheafToPresheaf J _) (Iso.refl _) (Iso.refl _)
+  (adj.whiskerRight Cᵒᵖ).fullSubcategory
+    (fun P ↦ GrothendieckTopology.HasSheafCompose.isSheaf _ P.property)
+    (fun P ↦ GrothendieckTopology.HasSheafCompose.isSheaf _ P.property)
 
 /-- The unit of `sheafComposeAdjunction` is the unit of the coefficient adjunction on sections. -/
 @[simp]
 lemma sheafComposeAdjunction_unit_app_hom (P : Sheaf J A) :
-    ((sheafComposeAdjunction J adj).unit.app P).hom = (adj.whiskerRight Cᵒᵖ).unit.app P.obj := by
-  rw [← ObjectProperty.ι_map]
-  rw [sheafComposeAdjunction, Adjunction.map_restrictFullyFaithful_unit_app]
-  simp
+    ((sheafComposeAdjunction J adj).unit.app P).hom = (adj.whiskerRight Cᵒᵖ).unit.app P.obj :=
+  Adjunction.fullSubcategory_unit_app_hom _ _ _ P
 
 /-- The counit of `sheafComposeAdjunction` is the counit of the coefficient adjunction on
 sections. -/
 @[simp]
 lemma sheafComposeAdjunction_counit_app_hom (P : Sheaf J B) :
     ((sheafComposeAdjunction J adj).counit.app P).hom =
-      (adj.whiskerRight Cᵒᵖ).counit.app P.obj := by
-  rw [← ObjectProperty.ι_map]
-  rw [sheafComposeAdjunction, Adjunction.map_restrictFullyFaithful_counit_app]
-  simp
+      (adj.whiskerRight Cᵒᵖ).counit.app P.obj :=
+  Adjunction.fullSubcategory_counit_app_hom _ _ _ P
 
 /-- If a left adjoint functor `G` between coefficient categories sends sheaves to sheaves, then
 composition with `G` is a left adjoint functor on sheaves. -/

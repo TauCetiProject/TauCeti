@@ -84,17 +84,20 @@ noncomputable def smallEtaleExtensionByZeroAdjunction :
   (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X)
     (smallEtaleTopology Y)).ofNatIsoRight (j.smallEtalePullbackIsoMapPushforward A).symm
 
+end Definition
+
 /-- The unit of `j_! ⊣ j^*` is the unit of the adjunction between `j_!` and restriction along
 `j.smallEtaleMap`, followed by the identification of this restriction with `j^*`. -/
-theorem smallEtaleExtensionByZeroAdjunction_unit_app (F : Sheaf (smallEtaleTopology X) A) :
+theorem smallEtaleExtensionByZeroAdjunction_unit_app {A : Type*} [Category* A]
+    [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
+      (smallEtaleTopology Y)).IsRightAdjoint]
+    (F : Sheaf (smallEtaleTopology X) A) :
     (j.smallEtaleExtensionByZeroAdjunction A).unit.app F =
       (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X)
           (smallEtaleTopology Y)).unit.app F ≫
         (j.smallEtalePullbackIsoMapPushforward A).inv.app
           ((j.smallEtaleExtensionByZero A).obj F) := by
   simp [smallEtaleExtensionByZeroAdjunction]
-
-end Definition
 
 section Mono
 
