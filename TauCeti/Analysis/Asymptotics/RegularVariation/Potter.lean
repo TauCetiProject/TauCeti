@@ -42,8 +42,6 @@ Let `U` be measurable and regularly varying with index `ρ`.
   `x ^ (ρ - ε) ≤ U x ≤ x ^ (ρ + ε)` for all large `x`.
 * `TauCeti.IsRegularlyVarying.tendsto_atTop`, `TauCeti.IsRegularlyVarying.tendsto_nhds_zero`: `U`
   tends to `∞` if `ρ > 0`, and to `0` if `ρ < 0`.
-* `TauCeti.IsRegularlyVarying.index_nonpos_of_tendsto_zero`: if `U` tends to zero, then `ρ ≤ 0`,
-  with no measurability assumption.
 
 ## References
 
@@ -287,23 +285,5 @@ theorem IsRegularlyVarying.tendsto_atTop (h : IsRegularlyVarying ρ U) (hU : Mea
 theorem IsRegularlyVarying.tendsto_nhds_zero (h : IsRegularlyVarying ρ U) (hU : Measurable U)
     (hρ : ρ < 0) : Tendsto U atTop (𝓝 0) := by
   simpa [Pi.inv_def] using (h.inv.tendsto_atTop hU.inv (neg_pos.2 hρ)).inv_tendsto_atTop
-
-/-- A regularly varying function that tends to zero at infinity has nonpositive index. The function
-need not be measurable. -/
-theorem IsRegularlyVarying.index_nonpos_of_tendsto_zero {ρ : ℝ} {U : ℝ → ℝ}
-    (h : IsRegularlyVarying ρ U) (hU : Tendsto U atTop (𝓝 0)) : ρ ≤ 0 := by
-  by_contra! hρ
-  obtain ⟨x, ⟨hpos, hbound⟩, hx, hx0⟩ :=
-    ((h.inv.eventually_le_pow_mul one_le_two
-      (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hρ))).and
-      (h.eventually_pos.and (eventually_gt_atTop (0 : ℝ)))).exists
-  have hseq : Tendsto (fun k : ℕ ↦ x * 2 ^ k) atTop atTop :=
-    (tendsto_pow_atTop_atTop_of_one_lt (one_lt_two : (1 : ℝ) < 2)).const_mul_atTop hx0
-  obtain ⟨k, hk⟩ := ((hU.comp hseq).eventually (gt_mem_nhds hx)).exists
-  have hb : (U (x * 2 ^ k))⁻¹ ≤ (U x)⁻¹ := by
-    simpa only [one_pow, one_mul] using hbound k
-  have hle : U x ≤ U (x * 2 ^ k) :=
-    (inv_le_inv₀ (inv_pos.1 (hpos k)) hx).1 hb
-  exact (not_le_of_gt hk) hle
 
 end TauCeti

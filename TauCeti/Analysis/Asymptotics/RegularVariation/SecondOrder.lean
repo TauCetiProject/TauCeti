@@ -11,7 +11,6 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.Arithmetic
-import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 public import TauCeti.Analysis.SpecialFunctions.Integrals.RpowPrimitive
 import TauCeti.MeasureTheory.Function.MeasurableLogarithm
 
@@ -24,8 +23,9 @@ A measurable, eventually positive function `F` is *second-order regularly varyin
 `K_0(x) = log x`. The auxiliary is measurable, tends to zero, and is eventually of one strict sign.
 
 The first-order laws follow: `F` is regularly varying with index `α`, `|A|` is regularly varying
-with index `ρ`, and `ρ ≤ 0`. Conversely, every pointwise limit of the normalized remainders that is
-not identically zero is of this form after a nonzero rescaling of the auxiliary.
+with index `ρ`, and `ρ ≤ 0`. Conversely, every pointwise limit of the quotients
+`(F (t * x) / F t - x ^ α) / A t` that is not identically zero is of this form after a nonzero
+rescaling of the auxiliary.
 
 ## Main definitions
 
@@ -54,7 +54,8 @@ not identically zero is of this form after a nonzero rescaling of the auxiliary.
   the first-order laws and nonpositivity of the second index.
 * `IsSecondOrderRegularlyVarying.tendsto_secondOrderRemainder`: the normalized remainders of a
   second-order regularly varying function tend to `K_ρ`.
-* `exists_secondOrderRate_of_tendsto`: classification of nontrivial remainder limits.
+* `exists_secondOrderRate_of_tendsto`: classification of the nontrivial pointwise limits of the
+  quotients `(F (t * x) / F t - x ^ α) / A t`.
 
 ## References
 
@@ -194,8 +195,8 @@ structure IsSecondOrderRegularlyVarying (α ρ : ℝ) (F A : ℝ → ℝ) : Prop
     Tendsto (fun t ↦ (F (t * x) / F t - x ^ α) / A t) atTop (𝓝 (x ^ α * secondOrderRate ρ x))
 
 /-- `F` is second-order regularly varying with indices `α`, `ρ` and auxiliary `A` exactly when
-`F` is measurable and eventually positive, `A` is signed null, and the normalized remainders
-converge to `x ^ α * K_ρ(x)` for every `x > 0`. -/
+`F` is measurable and eventually positive, `A` is signed null, and the quotients
+`(F (t * x) / F t - x ^ α) / A t` converge to `x ^ α * K_ρ(x)` for every `x > 0`. -/
 theorem isSecondOrderRegularlyVarying_iff {α ρ : ℝ} {F A : ℝ → ℝ} :
     IsSecondOrderRegularlyVarying α ρ F A ↔
       Measurable F ∧ (∀ᶠ t in atTop, 0 < F t) ∧ IsSignedNull A ∧
