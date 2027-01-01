@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Equiv
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.LabelConjugation
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.AlmostComplex.ChargeConjugation
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Tensor
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
 # Seiberg–Witten solutions for the labels `E` and `K ⊗ E⁻¹`
@@ -213,14 +212,14 @@ theorem isSolution_monopoleConfigurationChargeConjTwistEquiv_iff
 
 /-- **Charge conjugation of solutions from the label `E` to the label `K ⊗ E⁻¹`**: the bijection
 `(A, ψ) ↦ (𝔱_* Ā, Θ ψ)` from the solutions for `s_ω ⊗ E` with perturbation `η` to the solutions for
-`s_ω ⊗ (K ⊗ E⁻¹)` with perturbation `-η`. -/
+`s_ω ⊗ (K ⊗ E⁻¹)` with perturbation `-η`. It is charge conjugation of solutions followed by
+transport along Taubes's isomorphism. -/
 def monopoleSolutionsChargeConjTwistEquiv :
     SpinCStructure.monopoleSolutions o hQ b ρ hρ h𝔰[L] hcov η ≃
       SpinCStructure.monopoleSolutions o hQ b ρ' hρ' h𝔰[𝔨] hcov (-η) :=
-  (monopoleConfigurationChargeConjTwistEquiv hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ' θ hθ L).subtypeEquiv
-    fun _ ↦ by
-      rw [SpinCStructure.mem_monopoleSolutions, SpinCStructure.mem_monopoleSolutions,
-        isSolution_monopoleConfigurationChargeConjTwistEquiv_iff]
+  (SpinCStructure.monopoleSolutionsChargeConjEquiv hρ hρ' θ hθ h𝔰[L] hcov η).trans
+    ((𝔱).monopoleSolutionsEquiv o hQ b ρ' hρ' h𝔱
+      (((𝔰).twist L).contMDiff_fiberwiseMap_frameFiber_chargeConj h𝔰[L]) h𝔰[𝔨] hcov (-η))
 
 /-- Charge conjugation of solutions between the labels is that of the underlying configurations. -/
 @[simp]
@@ -229,7 +228,8 @@ theorem coe_monopoleSolutionsChargeConjTwistEquiv
     (monopoleSolutionsChargeConjTwistEquiv hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ' θ hθ L hcov η c :
         ((𝔰).twist 𝔨).MonopoleConfiguration o hQ b ρ' hρ' IB) =
       monopoleConfigurationChargeConjTwistEquiv hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ' θ hθ L c :=
-  (rfl)
+  ((𝔱).coe_monopoleSolutionsEquiv h𝔱 _ h𝔰[𝔨] hcov (-η) _).trans <| congrArg _ <|
+    SpinCStructure.coe_monopoleSolutionsChargeConjEquiv hρ hρ' θ hθ h𝔰[L] hcov η c
 
 /-- The inverse of charge conjugation of solutions between the labels is that of the underlying
 configurations. -/
@@ -239,25 +239,19 @@ theorem coe_monopoleSolutionsChargeConjTwistEquiv_symm
     ((monopoleSolutionsChargeConjTwistEquiv hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ' θ hθ L hcov η).symm c :
         ((𝔰).twist L).MonopoleConfiguration o hQ b ρ hρ IB) =
       (monopoleConfigurationChargeConjTwistEquiv hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ' θ hθ L).symm c :=
-  (rfl)
-
-/-- Charge conjugation of solutions between the labels inverts gauge transformations. -/
-theorem monopoleSolutionsChargeConjTwistEquiv_smul (u : C^∞⟮IB, X; 𝓡 1, Circle⟯)
-    (c : SpinCStructure.monopoleSolutions o hQ b ρ hρ h𝔰[L] hcov η) :
-    monopoleSolutionsChargeConjTwistEquiv hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ' θ hθ L hcov η (u • c) =
-      u⁻¹ • monopoleSolutionsChargeConjTwistEquiv hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ' θ hθ L hcov η c :=
-  Subtype.ext
-    (monopoleConfigurationChargeConjTwistEquiv_smul hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ' θ hθ L u c.val)
+  (SpinCStructure.coe_monopoleSolutionsChargeConjEquiv_symm hρ hρ' θ hθ h𝔰[L] hcov η _).trans <|
+    congrArg _ <| (𝔱).coe_monopoleSolutionsEquiv_symm h𝔱 _ h𝔰[𝔨] hcov (-η) c
 
 /-- **The solution quotients of the labels `E` and `K ⊗ E⁻¹` are in bijection**: the bijection
 `[A, ψ] ↦ [𝔱_* Ā, Θ ψ]` from the solutions modulo gauge for `s_ω ⊗ E` with perturbation `η` to those
-for `s_ω ⊗ (K ⊗ E⁻¹)` with perturbation `-η`. -/
+for `s_ω ⊗ (K ⊗ E⁻¹)` with perturbation `-η`. It is charge conjugation of the solution quotients
+followed by transport along Taubes's isomorphism. -/
 def monopoleModuliChargeConjTwistEquiv :
     SpinCStructure.MonopoleModuli o hQ b ρ hρ h𝔰[L] hcov η ≃
       SpinCStructure.MonopoleModuli o hQ b ρ' hρ' h𝔰[𝔨] hcov (-η) :=
-  MulAction.orbitRelQuotientCongr (MulEquiv.inv _)
-    (monopoleSolutionsChargeConjTwistEquiv hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ' θ hθ L hcov η)
-    (monopoleSolutionsChargeConjTwistEquiv_smul hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ' θ hθ L hcov η)
+  (SpinCStructure.monopoleModuliChargeConjEquiv hρ hρ' θ hθ h𝔰[L] hcov η).trans
+    ((𝔱).monopoleModuliEquiv o hQ b ρ' hρ' h𝔱
+      (((𝔰).twist L).contMDiff_fiberwiseMap_frameFiber_chargeConj h𝔰[L]) h𝔰[𝔨] hcov (-η))
 
 /-- The bijection of solution quotients sends the class of a solution to the class of its
 conjugate. -/
@@ -268,7 +262,8 @@ theorem monopoleModuliChargeConjTwistEquiv_mk
         (Quotient.mk _ c) =
       Quotient.mk _
         (monopoleSolutionsChargeConjTwistEquiv hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ' θ hθ L hcov η c) :=
-  MulAction.orbitRelQuotientCongr_mk _ _ _ c
+  (congrArg _ (SpinCStructure.monopoleModuliChargeConjEquiv_mk hρ hρ' θ hθ h𝔰[L] hcov η c)).trans
+    ((𝔱).monopoleModuliEquiv_mk h𝔱 _ h𝔰[𝔨] hcov (-η) _)
 
 /-- The inverse bijection of solution quotients sends the class of a solution to the class of the
 solution with that conjugate. -/
@@ -280,7 +275,8 @@ theorem monopoleModuliChargeConjTwistEquiv_symm_mk
       Quotient.mk _
         ((monopoleSolutionsChargeConjTwistEquiv hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ' θ hθ L hcov η).symm
           c) :=
-  MulAction.orbitRelQuotientCongr_symm_mk _ _ _ c
+  (congrArg _ ((𝔱).monopoleModuliEquiv_symm_mk h𝔱 _ h𝔰[𝔨] hcov (-η) c)).trans
+    (SpinCStructure.monopoleModuliChargeConjEquiv_symm_mk hρ hρ' θ hθ h𝔰[L] hcov η _)
 
 end Solutions
 

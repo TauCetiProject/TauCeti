@@ -55,6 +55,8 @@ give the duality of the Seiberg–Witten invariants.
 ## References
 
 * C. H. Taubes, *The Seiberg–Witten and Gromov invariants*, Math. Res. Lett. 2 (1995), 221–238.
+* C. H. Taubes, *More constraints on symplectic forms from Seiberg–Witten invariants*, Math. Res.
+  Lett. 2 (1995), 9–13.
 * C. H. Taubes, *GR = SW: counting curves and connections*, J. Differential Geom. 52 (1999),
   453–609.
 * J. W. Morgan, *The Seiberg–Witten equations and applications to the topology of smooth
@@ -173,7 +175,8 @@ closed, with its canonical `Spinᶜ` structure `s_ω`, its canonical line `K` an
 connection `A₀`. There is `r₀ > 0` such that for all `r ≥ r₀`, every orientation of `X` compatible
 with `j` and every Hermitian line `E = L ×_{U(1)} ℂ` with `c₁(E) ≠ 0` and `∫_{PD(c₁(E))} ω ≤ 0`, the
 Seiberg–Witten equations of `s_ω ⊗ (K ⊗ E⁻¹)` with perturbation `-(F_{A₀} - (r / 4) ω)` have no
-solution. -/
+solution. This use of the symmetry `E ↔ K ⊗ E⁻¹` follows Taubes, *More constraints on symplectic
+forms from Seiberg–Witten invariants*. -/
 theorem
     exists_forall_ge_isEmpty_monopoleModuli_twist_tensor_canonicalBundle_inverse_of_areaHom_nonpos
     (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u A') (hu₁ : ‖u‖ = 1)
@@ -378,7 +381,8 @@ closed, oriented by its canonical `Spinᶜ` structure `s_ω`, and let `K` be its
 `A₀` Taubes's canonical connection. There is `r₀` such that for every `r ≥ r₀` the signed count of
 the gauge classes of solutions of the Seiberg–Witten equations of `s_ω ⊗ K` with perturbation
 `-(F_{A₀} - (r / 4) ω)` is `(-1) ^ ((b₀ - b₁ + b₂⁺) / 2)`. For connected `X` the exponent is
-`(1 - b₁ + b₂⁺) / 2`. -/
+`(1 - b₁ + b₂⁺) / 2`. This follows Taubes, *More constraints on symplectic forms from
+Seiberg–Witten invariants*. -/
 theorem exists_forall_ge_canonicalMonopoleCount_twist_canonicalBundle_eq_negOnePow
     (hA : IsCanonicalConnection hj hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ u A') (hu₁ : ‖u‖ = 1)
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
