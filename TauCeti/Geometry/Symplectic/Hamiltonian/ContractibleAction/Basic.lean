@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Exact
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 
@@ -66,7 +67,8 @@ is identified with the action difference of its ends. A constant loop at `x` has
 action `-∫₀¹ H(t, x) dt` (`TauCeti.IsWeaklyExact.contractibleLoopAction_const`), which is
 `-H₀(x)` for an autonomous Hamiltonian `H₀`
 (`TauCeti.IsWeaklyExact.contractibleLoopAction_const_autonomous`). For an exact form `ω = dλ` it is
-`A_H(γ) = -∫_γ λ - ∫₀¹ H(t, γ(t)) dt` (`TauCeti.contractibleLoopAction_mextDeriv`). These signs
+`A_H(γ) = -∫_γ λ - ∫₀¹ H(t, γ(t)) dt`, the action `TauCeti.exactLoopAction` of `γ`, which is
+defined for every loop (`TauCeti.contractibleLoopAction_mextDeriv`). These signs
 are chosen so that, with the convention `ι_{X_H} ω = dH` for Hamiltonian vector fields, the first
 variation of the action is `dA_H(γ) ξ = ∫₀¹ ω(γ' - X_H(γ), ξ) dt`, whose zeros for a
 nondegenerate `ω` are the `1`-periodic orbits of `X_H`; this variational formula and the
@@ -543,11 +545,12 @@ theorem IsWeaklyExact.contractibleLoopAction_const_autonomous {Ham₀ : M → �
 
 end Continuous
 
-/-- For an exact form `ω = dθ`, the action of a loop `γ` with a cap is
-`A_H(γ) = -∫_γ θ - ∫₀¹ H(t, γ(t)) dt`. -/
+/-- For an exact form `ω = dθ`, the action of a loop `γ` with a cap is its action
+`A_H(γ) = -∫_γ θ - ∫₀¹ H(t, γ(t)) dt` as a loop of the exact manifold (`TauCeti.exactLoopAction`),
+which needs no cap. -/
 theorem contractibleLoopAction_mextDeriv [IsManifold I 2 M] {θ : RoughForm I M ℝ 1}
     (hθ : IsSmoothForm I 1 θ) (H : ℝ → M → ℝ) {u : ℝ × ℝ → M} {γ : ℝ → M} (hu : IsCap I u γ) :
-    contractibleLoopAction (mextDeriv θ) H γ = -pathIntegral θ γ 0 1 - ∫ t in 0..1, H t (γ t) := by
-  rw [contractibleLoopAction_def, capArea_mextDeriv hθ hu]
+    contractibleLoopAction (mextDeriv θ) H γ = exactLoopAction θ H γ := by
+  rw [contractibleLoopAction_def, capArea_mextDeriv hθ hu, exactLoopAction_def]
 
 end TauCeti

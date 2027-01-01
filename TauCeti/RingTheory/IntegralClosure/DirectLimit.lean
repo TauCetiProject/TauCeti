@@ -98,7 +98,8 @@ theorem isIntegrallyClosed_of_directed (f : ∀ i j, i ≤ j → G i →+* G j)
     IsIntegrallyClosed R := by
   classical
   have := isDomain_of_directed f φ hf hsurj hker
-  refine IsIntegrallyClosed.of_dvd_of_eval_scaleRoots_eq_zero fun {p} hpm {a b} _ hrel ↦ ?_
+  refine isIntegrallyClosed_iff_forall_dvd_of_eval_scaleRoots_eq_zero.mpr
+    fun {p} hpm {a b} _ hrel ↦ ?_
   -- Lift `a`, `b` and the coefficients of `p` to a common stage `i`.
   obtain ⟨i, g, hg⟩ := DirectLimit.exists_lift (t := fun i j h ↦ f i j h) (φ := fun i ↦ φ i)
     hf hsurj (insert a (insert b p.coeffs))

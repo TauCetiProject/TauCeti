@@ -27,6 +27,8 @@ change.
   determinant-one Hopf ideal.
 * `TauCeti.SpecialLinear.coordinateHopfAlgebraBaseChangeIso`: base change of the coordinate Hopf
   algebra of `SLₙ`.
+* `TauCeti.SpecialLinear.coordinateMap_comp_coordinateHopfAlgebraBaseChangeBialgEquiv`: it is
+  compatible with the restriction of functions from `GLₙ`, as an identity of coalgebra maps.
 * `TauCeti.SpecialLinear.finiteTypeCoordinateHopfAlgebraBaseChangeIso`: the finite-type form of
   the same isomorphism.
 * `TauCeti.SpecialLinear.finiteTypeCoordinateHopfAlgebraBaseChangeIso_hom`: its underlying
@@ -102,6 +104,21 @@ theorem baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom 
     (definingHopfIdeal R n) (definingHopfIdeal K n)
     (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n)
     (map_baseChangeHopfIdeal_definingHopfIdeal R K n)
+
+/-- Restriction of functions from `GLₙ` to `SLₙ` commutes with extension of scalars, as an identity
+of coalgebra maps out of `K ⊗ O` for the coordinate ring `O` of `GLₙ` over `R`. -/
+theorem coordinateMap_comp_coordinateHopfAlgebraBaseChangeBialgEquiv :
+    (coordinateMap K n).hom.toCoalgHom.comp
+        (GeneralLinear.coordinateHopfAlgebraBaseChangeBialgEquiv R K n).toBialgHom.toCoalgHom =
+      (coordinateHopfAlgebraBaseChangeIso R K n).hom.hom.toCoalgHom.comp
+        (Coalgebra.TensorProduct.map (CoalgHom.id K K) (coordinateMap R n).hom.toCoalgHom) := by
+  have h := congrArg (fun f ↦ f.hom.toCoalgHom)
+    (baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom R K n)
+  simp only [CommHopfAlgCat.hom_comp, BialgHom.comp_toCoalgHom, CommHopfAlgCat.hom_baseChangeMap,
+    Bialgebra.TensorProduct.map_toCoalgHom] at h
+  refine Eq.trans ?_ h.symm
+  exact congrArg (coordinateMap K n).hom.toCoalgHom.comp <| CoalgHom.ext fun z ↦
+    (GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv.{u, v} R K n z).symm
 
 /-- On a pure tensor of a restricted general-linear function, the special-linear
 base-change isomorphism is the general-linear isomorphism followed by restriction. -/

@@ -198,20 +198,15 @@ theorem injective_discriminantPairing [Module.IsReflexive ℤ Y] :
   intro c hc
   obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ c
   -- `n` divides `b(u♯⁻¹(n a))` for every `b`, so `u♯⁻¹(n a) = n y'` by reflexivity.
-  obtain ⟨g, hg⟩ := LinearMap.exists_smul_eq_of_forall_dvd
-    (f := Module.Dual.eval ℤ Y (adjointPreimage u a)) (isLeftRegular_natCard_componentGroup u)
-    fun b ↦ (discriminantPairing_mk_mk_eq_zero_iff u a b).mp
-      (DFunLike.congr_fun hc (Submodule.Quotient.mk b))
-  set y' := (Module.evalEquiv ℤ Y).symm g
-  have hy' : adjointPreimage u a = (Nat.card u.componentGroup : ℤ) • y' := by
-    apply (Module.bijective_dual_eval ℤ Y).1
-    ext b
-    simp [y', ← hg]
+  obtain ⟨y', hy'⟩ := ((Module.Dual.eval ℤ Y).forall_dvd_apply_iff_exists_smul_eq
+    (Module.bijective_dual_eval ℤ Y) (isLeftRegular_natCard_componentGroup u)).mp
+      fun b ↦ (discriminantPairing_mk_mk_eq_zero_iff u a b).mp
+        (DFunLike.congr_fun hc (Submodule.Quotient.mk b))
   -- Then `n u♯ y' = n a`, so `a = u♯ y'`.
   rw [Submodule.Quotient.mk_eq_zero]
   refine ⟨y', LinearMap.ext fun x ↦ isLeftRegular_natCard_componentGroup u ?_⟩
   have hx := LinearMap.congr_fun (apply_adjointPreimage u a) x
-  simp only [hy', map_zsmul, LinearMap.smul_apply, smul_eq_mul, nsmul_eq_mul] at hx
+  simp only [← hy', map_zsmul, LinearMap.smul_apply, smul_eq_mul, nsmul_eq_mul] at hx
   exact hx
 
 /-- A class of the transpose cokernel pairing to zero with every class of `componentGroup u` is

@@ -108,6 +108,31 @@ theorem mem_primedValueSet_iff_exists_notMem_mul {k : ℝ} :
         mul_inv_cancel_right, u] using hm)
     exact ⟨u, le_antisymm (by simpa using hmax 1) hk, hmax⟩
 
+variable {φ} in
+/-- A value which is not maximal on any doubled-root coset is contributed by the
+doubled root itself, with twice the valuation. -/
+theorem exists_two_mul_mem_valueSet_of_notMem_primedValueSet {k : ℝ}
+    (hk : k ∈ φ.valueSet i) (h : k ∉ φ.primedValueSet i) :
+    ∃ j, P.root j = (2 : R) • P.root i ∧ 2 * k ∈ φ.valueSet j := by
+  obtain ⟨j, hj⟩ : ∃ j, P.root j = (2 : R) • P.root i := by
+    by_contra! hn
+    exact h ((φ.primedValueSet_eq_valueSet_of_forall_root_ne_two_smul hn).symm ▸ hk)
+  obtain ⟨u, hu⟩ := φ.mem_valueSet_iff.mp hk
+  have hn := φ.mem_primedValueSet_iff.not.mp h
+  obtain ⟨v, hv⟩ := not_forall.mp (fun hv ↦ hn ⟨u, hu, hv⟩)
+  let w := Subgroup.inclusion (D.doubleRootSubgroup_le i) v
+  have hlt : (k : WithTop ℝ) < φ i (u * w) := lt_of_not_ge hv
+  have hw : φ i w = k := by
+    have hl := φ.min_le_apply_mul i u⁻¹ (u * w)
+    have hr := φ.min_le_apply_mul i (u * w) w⁻¹
+    rw [φ.apply_inv, hu, inv_mul_cancel_left, min_eq_left hlt.le] at hl
+    rw [φ.apply_inv, mul_inv_cancel_right, hu] at hr
+    exact le_antisymm (le_of_not_gt fun ht ↦ (lt_min hlt ht).not_ge hr) hl
+  have hvj : (v : G) ∈ D.U j := D.doubleRootSubgroup_eq hj ▸ v.property
+  refine ⟨j, hj, φ.apply_mem_valueSet (u := ⟨v, hvj⟩) ?_⟩
+  rw [φ.apply_eq_two_smul i j hj, two_mul, ← two_nsmul, WithTop.coe_nsmul]
+  exact congrArg (2 • ·) hw
+
 end Valuation
 
 end Field
@@ -399,5 +424,33 @@ instance [IsEmpty ι] : IsEmpty (AffineRoot φ) :=
   ⟨fun α ↦ isEmptyElim α.gradient⟩
 
 end AffineRoot
+
+namespace Valuation
+
+variable {φ : Valuation D}
+
+/-- For finitely many roots, a positive multiple of the affine function associated
+to any filtration jump is an affine root with the same zero set. -/
+theorem exists_affineRoot_of_mem_valueSet [Finite ι] {i : ι} {k : ℝ} (hk : k ∈ φ.valueSet i) :
+    ∃ (α : AffineRoot φ) (c : ℝ), 0 < c ∧ P.root α.gradient = c • P.root i ∧
+      ∀ x, α.eval x = c * (P.root' i x.displacement + k) := by
+  let s := {c : ℝ | 0 < c ∧ ∃ j, P.root j = c • P.root i ∧ c * k ∈ φ.valueSet j}
+  have hs : s.Finite := by
+    refine Set.Finite.of_finite_image
+      ((Set.finite_range P.root).subset ?_) (smul_left_injective ℝ (P.ne_zero i)).injOn
+    rintro _ ⟨c, ⟨-, j, hj, -⟩, rfl⟩
+    exact ⟨j, hj⟩
+  have hone : 1 ∈ s := ⟨one_pos, i, by simp, by simpa using hk⟩
+  obtain ⟨c, ⟨hc, j, hj, hck⟩, hmax⟩ := Set.exists_max_image s id hs ⟨1, hone⟩
+  suffices c * k ∈ φ.primedValueSet j by
+    refine ⟨⟨j, c * k, this⟩, c, hc, hj, fun x ↦ ?_⟩
+    simp [AffineRoot.eval_def, RootPairing.root', hj, mul_add]
+  by_contra hn
+  obtain ⟨l, hl, hlk⟩ := exists_two_mul_mem_valueSet_of_notMem_primedValueSet hck hn
+  have hle : 2 * c ≤ c := hmax _ ⟨by positivity, l, by rw [hl, hj, mul_smul],
+    by rwa [mul_assoc]⟩
+  linarith
+
+end Valuation
 
 end TauCeti.BruhatTits

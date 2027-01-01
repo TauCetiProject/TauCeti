@@ -46,6 +46,8 @@ of a block-diagonal matrix.
   `CStarMatrix.norm_ofMatrix_one_submatrix_right_le`).
 * `CStarMatrix.norm_ofMatrix_submatrix_le`, `CStarMatrix.norm_ofMatrix_submatrix_equiv`: passing
   to a submatrix does not increase norms, and reindexing preserves them.
+* `CStarMatrix.norm_ofMatrix_kroneckerMap_swap`: exchanging the two factors of `[f (a i j) (b p q)]`
+  preserves the norm.
 * `CStarMatrix.norm_ofMatrix_of_unique`: the norm of a `1 × 1` matrix is the norm of its entry.
 * `CStarMatrix.norm_ofMatrix_kronecker_one_le`: `‖α ⊗ 1‖ ≤ ‖α‖` for a scalar matrix `α`.
 
@@ -299,6 +301,17 @@ theorem norm_ofMatrix_submatrix_equiv (x : Matrix m n A) (e : l ≃ m) (f : p �
     ‖ofMatrix (x.submatrix e f)‖ = ‖ofMatrix x‖ :=
   (norm_ofMatrix_submatrix_le x e.injective f.injective).antisymm <| by
     simpa using norm_ofMatrix_submatrix_le (x.submatrix e f) e.symm.injective f.symm.injective
+
+/-- Exchanging the two factors of the matrix `[f (a i j) (b p q)]` over a C⋆-algebra, with rows
+`(i, p)` and columns `(j, q)`, preserves its norm. -/
+theorem norm_ofMatrix_kroneckerMap_swap {α β : Type*} (f : α → β → A) (a : Matrix m n α)
+    (b : Matrix l p β) :
+    ‖ofMatrix (kroneckerMap (fun y x ↦ f x y) b a)‖ = ‖ofMatrix (kroneckerMap f a b)‖ := by
+  have h : kroneckerMap (fun y x ↦ f x y) b a =
+      (kroneckerMap f a b).submatrix (Equiv.prodComm l m) (Equiv.prodComm p n) := by
+    ext
+    simp
+  rw [h, norm_ofMatrix_submatrix_equiv]
 
 /-- The norm of a `1 × 1` matrix over a C⋆-algebra is the norm of its entry. -/
 @[simp]

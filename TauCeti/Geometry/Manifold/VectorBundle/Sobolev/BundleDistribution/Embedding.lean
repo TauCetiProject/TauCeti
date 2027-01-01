@@ -38,6 +38,8 @@ depend jointly continuously on the section and the point
 ## Main results
 
 * `TauCeti.SquareChartPartition.continuous_totalSpace_continuousSection`: joint continuity.
+  In particular the value at each point is continuous on `H^s(V)`
+  (`TauCeti.SquareChartPartition.continuous_continuousSection_apply`).
 * `TauCeti.SquareChartPartition.continuousSection_ofContMDiffSection`: on smooth sections the
   embedding is the identity.
 * `TauCeti.SquareChartPartition.ofSection_continuousSection`,
@@ -109,6 +111,12 @@ theorem continuous_totalSpace_continuousSection (hs : finrank ℝ E < 2 * s) :
     Continuous fun p : B.sobolevSpace s × M ↦
       TotalSpace.mk' F p.2 (B.continuousSection hs p.1 p.2) :=
   (B.exists_continuousSection hs).choose_spec.1
+
+/-- The value at a fixed point of the continuous representative is continuous on `H^s(V)`. -/
+theorem continuous_continuousSection_apply (hs : finrank ℝ E < 2 * s) (x : M) :
+    Continuous fun w : B.sobolevSpace s ↦ B.continuousSection hs w x :=
+  (FiberBundle.totalSpaceMk_isInducing F V x).continuous_iff.2
+    ((B.continuous_totalSpace_continuousSection hs).comp (Continuous.prodMk_left x))
 
 /-- The continuous representative of `w` has the distributional section represented by `w`. -/
 @[simp]

@@ -124,7 +124,7 @@ theorem IsAcyclicMap.isIso_singularHomologyMap {f : C(X, Y)} (hf : f.IsAcyclicMa
     (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) n
   have := TauCeti.TopCat.isIso_singularHomologyMap_of_isAcyclicSpace_fiber
     (p := TopCat.ofHom (MappingPathSpace.endpoint f))
-    (MappingPathSpace.isHurewiczFibration_endpoint.{0} f).mem_serreFibrations
+    (MappingPathSpace.mem_serreFibrations_endpoint f)
     hf.isAcyclicSpace_fiber_endpoint n
   rw [← MappingPathSpace.endpoint_comp_incl f, TopCat.ofHom_comp, Functor.map_comp]
   infer_instance

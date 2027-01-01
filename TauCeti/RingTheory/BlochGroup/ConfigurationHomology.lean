@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex.Basic
 public import TauCeti.RingTheory.BlochGroup.CrossRatio
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 import TauCeti.LinearAlgebra.Projectivization.Basic
 import TauCeti.LinearAlgebra.Projectivization.Cardinality
 import TauCeti.LinearAlgebra.Projectivization.MultipleTransitivity
+import TauCeti.RingTheory.BlochGroup.BaseChange
 
 /-!
 # The pre-Bloch group as the homology of configurations of points of the projective line
@@ -211,8 +212,7 @@ private def quotientEquivTensorPreBloch :
     (preBlochToQuotient k F)
     (by
       -- it suffices to compare the two maps at `1 ⊗ₜ [x]`, for `x` other than `0` and `1`
-      refine TensorProduct.AlgebraTensorModule.curry_injective (LinearMap.ext_ring ?_)
-      refine LinearMap.toAddMonoidHom_injective (preBloch.hom_ext fun x hx ↦ ?_)
+      refine preBloch.tensor_hom_ext fun x hx ↦ ?_
       rw [exceptionalUnits_eq_compl] at hx
       simp [preBlochToQuotient_tmul_preBlochSymbol, symbolClass, hx])
     (Submodule.linearMap_qext _ (coinvariants_X_hom_ext fun s ↦ by

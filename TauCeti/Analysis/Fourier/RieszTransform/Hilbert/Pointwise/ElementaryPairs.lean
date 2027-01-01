@@ -115,8 +115,7 @@ private theorem hasHilbertTransformAt_of_partialFraction {𝕜 : Type*} [RCLike 
     (hQ : Tendsto (fun R : ℝ ↦ ∫ t in (-R)..R, q t) atTop (𝓝 Q)) :
     HasHilbertTransformAt f (c * (P + Q)) x := by
   rw [hasHilbertTransformAt_iff_tendsto_integral_hilbertKernel
-    (eventually_nhdsWithin_of_forall fun ε hε ↦
-      integrableOn_inv_sub_smul_of_memLp one_le_two ENNReal.ofNat_ne_top hf x hε)]
+    (hf.eventually_integrableOn_inv_sub_smul one_le_two ENNReal.ofNat_ne_top x)]
   refine ((hP.add (tendsto_setIntegral_lt_abs_lt hq.locallyIntegrable hQ)).const_mul c).congr' ?_
   filter_upwards [prod_mem_prod self_mem_nhdsWithin univ_mem] with r hr
   have hr₀ : 0 < r.1 := hr.1
@@ -220,8 +219,8 @@ private theorem hasHilbertTransformAt_clm_inv_ofReal_sub (hb : 0 < b) (x : ℝ) 
     HasHilbertTransformAt (fun t : ℝ ↦ A ((t : ℂ) - b * I)⁻¹) (A (I * ((x : ℂ) - b * I)⁻¹)) x := by
   have hz : ((b : ℂ) * I).im ≠ 0 := by simpa using hb.ne'
   have h := (hasHilbertTransformAt_inv_ofReal_sub hz x).continuousLinearMap_comp
-    (eventually_nhdsWithin_of_forall fun ε hε ↦ integrableOn_inv_sub_smul_of_memLp one_le_two
-      ENNReal.ofNat_ne_top (memLp_inv_ofReal_sub hz) x hε) A
+    ((memLp_inv_ofReal_sub hz).eventually_integrableOn_inv_sub_smul one_le_two
+      ENNReal.ofNat_ne_top x) A
   simpa [Real.sign_of_pos hb] using h
 
 /-- **The Hilbert transform of `b / (t² + b²)`** is `x / (x² + b²)`, for `b > 0`. -/

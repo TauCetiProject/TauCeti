@@ -129,6 +129,10 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
   `SymplecticForm.floerEnergyDensity_cylindrical_comp_add_right`), so that data and maps invariant
   under a translation have invariant energy density
   (`SymplecticForm.periodic_floerEnergyDensity`).
+* `SymplecticForm.continuousOn_hamiltonianCurvature_family`: the curvature of a family of data
+  which is `C¹` over an open set of pairs `(p, z)` of a parameter and a domain point is continuous
+  in `(p, z, x)`; `SymplecticForm.continuousOn_hamiltonianCurvature_comp` is the continuity of the
+  curvature of one datum along a map.
 * `SymplecticForm.continuousAt_apply_sub_stdComplexLine`: the energy-density pairing
   `ω((L - X) e₁, (L - X) e₂)` is continuous in `L` and `X`.
 * `SymplecticForm.tendsto_floerEnergyDensity`,
@@ -492,6 +496,16 @@ theorem perturbedFDeriv_congr (ω : SymplecticForm V) {Ks Kt Ks' Kt' : ℝ × �
     ω.perturbedFDeriv Ks Kt u z = ω.perturbedFDeriv Ks' Kt' u z := by
   refine ContinuousLinearMap.ext fun a ↦ ?_
   simp only [perturbedFDeriv_apply, hs, ht]
+
+/-- The perturbed derivative `du - X_K` at `z` depends on the perturbation only through the germs of
+its components at the target point `u z`. -/
+theorem perturbedFDeriv_congr_data_of_eventuallyEq (ω : SymplecticForm V)
+    {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ} (u : ℝ × ℝ → V) {z : ℝ × ℝ} (hs : Ks z =ᶠ[𝓝 (u z)] Ks' z)
+    (ht : Kt z =ᶠ[𝓝 (u z)] Kt' z) :
+    ω.perturbedFDeriv Ks Kt u z = ω.perturbedFDeriv Ks' Kt' u z :=
+  ContinuousLinearMap.ext fun a ↦ by
+    simp only [perturbedFDeriv_apply, ω.hamiltonianVectorField_congr_of_eventuallyEq hs,
+      ω.hamiltonianVectorField_congr_of_eventuallyEq ht]
 
 section Transport
 
@@ -1048,36 +1062,50 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_le_of_tendsto (ω : Symp
   exact ⟨TauCeti.integrable_of_tendsto_of_integral_le hint' hnn' hlim hE',
     TauCeti.integral_le_of_tendsto_of_integral_le hint' hnn' hlim hE'⟩
 
+/-- On an open set `W` of pairs `(p, z)` of a parameter and a domain point, the curvature of a
+family of perturbations `K_p`, jointly `C¹` on `W × V`, is continuous on `W × V`. -/
+theorem continuousOn_hamiltonianCurvature_family {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] (ω : SymplecticForm V) {Ks Kt : P → ℝ × ℝ → V → ℝ}
+    {W : Set (P × (ℝ × ℝ))} (hW : IsOpen W)
+    (hKs : ContDiffOn ℝ 1 (uncurry (uncurry Ks)) (W ×ˢ univ))
+    (hKt : ContDiffOn ℝ 1 (uncurry (uncurry Kt)) (W ×ˢ univ)) :
+    ContinuousOn (fun q : (P × (ℝ × ℝ)) × V ↦
+      ω.hamiltonianCurvature (Ks q.1.1) (Kt q.1.1) q.1.2 q.2) (W ×ˢ univ) := by
+  have hWV := hW.prod (isOpen_univ (X := V))
+  -- The domain derivatives of `K_p` are restrictions of its joint derivative.
+  have hslice (K : P → ℝ × ℝ → V → ℝ) (hK : ContDiffOn ℝ 1 (uncurry (uncurry K)) (W ×ˢ univ))
+      {q : (P × (ℝ × ℝ)) × V} (hq : q ∈ W ×ˢ (univ : Set V)) (v : ℝ × ℝ) :
+      fderiv ℝ (fun w ↦ K q.1.1 w q.2) q.1.2 v =
+        fderiv ℝ (uncurry (uncurry K)) q ((0, v), 0) := by
+    have hd := ((hK.differentiableOn one_ne_zero q hq).differentiableAt
+      (hWV.mem_nhds hq)).hasFDerivAt
+    have hg : HasFDerivAt (fun w : ℝ × ℝ ↦ (((q.1.1, w), q.2) : (P × (ℝ × ℝ)) × V))
+        (((0 : ℝ × ℝ →L[ℝ] P).prod (.id ℝ _)).prod 0) q.1.2 :=
+      ((hasFDerivAt_const _ _).prodMk (hasFDerivAt_id _)).prodMk (hasFDerivAt_const _ _)
+    exact congrArg (· v) (hd.comp q.1.2 hg).fderiv
+  have hD (K : P → ℝ × ℝ → V → ℝ) (hK : ContDiffOn ℝ 1 (uncurry (uncurry K)) (W ×ˢ univ)) :=
+    hK.continuousOn_fderiv_of_isOpen hWV le_rfl
+  have hX := (ω.contDiffOn_hamiltonianOneForm_family (n := 0) hW (by simpa using hKs)
+    (by simpa using hKt)).continuousOn
+  refine (((hD Kt hKt).clm_apply (continuousOn_const (c := ((0, stdComplexLineReal), 0)))).sub
+    ((hD Ks hKs).clm_apply (continuousOn_const (c := ((0, stdComplexLineImag), 0))))).sub
+      (ω.continuousOn_apply_comp (hX.clm_apply (continuousOn_const (c := ((1 : ℝ), (0 : ℝ)))))
+        (hX.clm_apply (continuousOn_const (c := ((0 : ℝ), (1 : ℝ)))))) |>.congr fun q hq ↦ ?_
+  simp only [hamiltonianCurvature_def, poissonBracket_def, hslice Ks hKs hq, hslice Kt hKt hq,
+    hamiltonianOneForm_apply, one_smul, zero_smul, add_zero, zero_add, Pi.sub_apply]
+
 /-- For perturbation data that is `C¹` over an open set `U` of the domain, the curvature evaluated
 along a map continuous on `U` is continuous on `U`. -/
 theorem continuousOn_hamiltonianCurvature_comp (ω : SymplecticForm V) {U : Set (ℝ × ℝ)}
     (hU : IsOpen U) (hu : ContinuousOn u U) (hKs : ContDiffOn ℝ 1 (uncurry Ks) (U ×ˢ univ))
     (hKt : ContDiffOn ℝ 1 (uncurry Kt) (U ×ˢ univ)) :
     ContinuousOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) U := by
-  have hmem {z : ℝ × ℝ} (hz : z ∈ U) : (z, u z) ∈ U ×ˢ (univ : Set V) := ⟨hz, mem_univ _⟩
-  have hD (K : ℝ × ℝ → V → ℝ) (hK : ContDiffOn ℝ 1 (uncurry K) (U ×ˢ univ)) :
-      ContinuousOn (fun z ↦ fderiv ℝ (uncurry K) (z, u z)) U :=
-    (hK.continuousOn_fderiv_of_isOpen (hU.prod isOpen_univ) le_rfl).comp
-      (continuousOn_id.prodMk hu) fun _ hz ↦ hmem hz
-  have hdiff (K : ℝ × ℝ → V → ℝ) (hK : ContDiffOn ℝ 1 (uncurry K) (U ×ˢ univ)) {z : ℝ × ℝ}
-      (hz : z ∈ U) : DifferentiableAt ℝ (uncurry K) (z, u z) :=
-    (hK.differentiableOn one_ne_zero _ (hmem hz)).differentiableAt
-      ((hU.prod isOpen_univ).mem_nhds (hmem hz))
-  -- The domain derivatives of `K` along `u` are restrictions of its joint derivative.
-  have hslice (K : ℝ × ℝ → V → ℝ) (hK : ContDiffOn ℝ 1 (uncurry K) (U ×ˢ univ)) {z : ℝ × ℝ}
-      (hz : z ∈ U) (v : ℝ × ℝ) :
-      fderiv ℝ (fun w ↦ K w (u z)) z v = fderiv ℝ (uncurry K) (z, u z) (v, 0) :=
-    congrArg (· v) (fderiv_slice_left (f := uncurry K) (hdiff K hK hz))
-  have h : ContinuousOn (fun z ↦ fderiv ℝ (uncurry Kt) (z, u z) (stdComplexLineReal, 0) -
-      fderiv ℝ (uncurry Ks) (z, u z) (stdComplexLineImag, 0) -
-        ω (ω.hamiltonianVectorField (Ks z) (u z)) (ω.hamiltonianVectorField (Kt z) (u z))) U :=
-    (((hD Kt hKt).clm_apply continuousOn_const).sub
-      ((hD Ks hKs).clm_apply continuousOn_const)).sub
-        (ω.continuousOn_apply_comp
-          (ω.continuousOn_hamiltonianVectorField_comp_of_contDiffOn hu hKs)
-          (ω.continuousOn_hamiltonianVectorField_comp_of_contDiffOn hu hKt))
-  refine h.congr fun z hz ↦ ?_
-  simp only [hamiltonianCurvature_def, poissonBracket_def, hslice Ks hKs hz, hslice Kt hKt hz]
+  -- Regard the data as a family which does not depend on its parameter in `ℝ`.
+  exact (ω.continuousOn_hamiltonianCurvature_family (P := ℝ) (Ks := fun _ ↦ Ks)
+    (Kt := fun _ ↦ Kt) (isOpen_univ.prod hU) (hKs.comp_prodMap_snd univ)
+    (hKt.comp_prodMap_snd univ)).comp
+    ((continuousOn_const (c := (0 : ℝ)).prodMk continuousOn_id).prodMk hu)
+    fun _ hz ↦ ⟨⟨mem_univ _, hz⟩, mem_univ _⟩
 
 /-- For `C¹` perturbation data, the curvature evaluated along a continuous map is continuous. -/
 theorem continuous_hamiltonianCurvature_comp (ω : SymplecticForm V) (hu : Continuous u)

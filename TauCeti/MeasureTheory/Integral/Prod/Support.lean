@@ -54,6 +54,10 @@ mixed-norm interchange `TauCeti.eLpNorm_eLpNorm_swap_le_of_support_subset`.
 * **Parameter integrals.** An element `f` of `Lᵖ(μ)`, `p < ∞`, vanishes off a set on which `μ` is
   σ-finite. So the pairing `ω ↦ ∫ f x * g x ω dμ(x)` with a jointly measurable `g` is measurable,
   for every measure `μ` (`MeasureTheory.Lp.measurable_integral_mul`).
+* **Measure-preserving families.** Let `φ t` be a jointly measurable family of maps that carry `μ`
+  to `ν`, with a finite measure on the parameters `t`. If `f` is integrable for `ν`, then
+  `(t, x) ↦ f (φ t x)` is integrable over `x ∈ B` for every set `B` on which `μ` is s-finite
+  (`MeasureTheory.Integrable.comp_uncurry_prod_restrict`).
 
 Without a support condition the iterated integrals of a measurable function can differ: for
 Lebesgue measure and counting measure on `[0, 1]`, the indicator of the diagonal has iterated
@@ -294,3 +298,19 @@ theorem MeasureTheory.Lp.measurable_integral_mul {𝕜 : Type*} [RCLike 𝕜] {p
   simp only [h]
   exact (((Lp.stronglyMeasurable f).measurable.comp measurable_fst).mul
     hg).stronglyMeasurable.integral_prod_left'.measurable
+
+/-- Let `φ t` be a jointly measurable family of maps from `X` to `Y`, almost all of which carry `μ`
+to `ν`, with a finite measure `τ` on the parameters. If `f` is integrable for `ν`, then
+`(t, x) ↦ f (φ t x)` is integrable on `T × B` for every set `B` on which `μ` is s-finite. -/
+theorem MeasureTheory.Integrable.comp_uncurry_prod_restrict {T X Y E : Type*} [MeasurableSpace T]
+    [MeasurableSpace X] [MeasurableSpace Y] [NormedAddCommGroup E] {τ : Measure T}
+    [IsFiniteMeasure τ] {μ : Measure X} {ν : Measure Y} {f : Y → E} (hf : Integrable f ν)
+    {φ : T → X → Y} (hφ : Measurable φ.uncurry) (h_pres : ∀ᵐ t ∂τ, MeasurePreserving (φ t) μ ν)
+    (B : Set X) [SFinite (μ.restrict B)] :
+    Integrable (f ∘ φ.uncurry) (τ.prod (μ.restrict B)) := by
+  refine ((hf.smul_measure (measure_ne_top τ univ)).mono_measure
+    (Measure.le_iff.2 fun A hA ↦ ?_)).comp_measurable hφ
+  rw [Measure.map_apply hφ hA, Measure.prod_apply (hφ hA)]
+  refine (lintegral_mono_ae (g := fun _ ↦ ν A) (h_pres.mono fun t ht ↦ ?_)).trans
+    (by simp [mul_comm])
+  exact (Measure.restrict_apply_le _ _).trans (ht.measure_preimage hA.nullMeasurableSet).le
