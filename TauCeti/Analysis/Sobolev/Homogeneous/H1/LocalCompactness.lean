@@ -38,41 +38,56 @@ open scoped ENNReal Topology
 namespace TauCeti.HomogeneousH1
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {q : ℝ≥0∞} {V : Opens E}
+  [MeasurableSpace E] [BorelSpace E] {q : ℝ≥0∞}
   (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
 
-/-- Restriction of the complex Sobolev representative to a finite-measure open set in `L²`. -/
-def restrictL2 (V : Opens E) [IsFiniteMeasure (volume.restrict (V : Set E))] :
-    HomogeneousH1 E →L[ℂ] Lp ℂ 2 (volume.restrict (V : Set E)) :=
-  ComplexW12.value.comp (D1p0.restrictW1pL hq hexp (show V ≤ ⊤ from le_top)).complexifyL2
+/-- Restriction of the complex Sobolev representative to a finite-measure set in `L²`. -/
+def restrictL2 (s : Set E) [IsFiniteMeasure (volume.restrict s)] :
+    HomogeneousH1 E →L[ℂ] Lp ℂ 2 (volume.restrict s) :=
+  letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  Lp.ofExponentLEL ℂ ℂ (ENNReal.inv_le_inv.1 (le_self_add.trans_eq hexp)) ∘L
+    LpToLpRestrictCLM E ℂ ℂ volume q s ∘L sobolevEmbeddingL hexp
 
 /-- The local `L²` value agrees almost everywhere with the global Sobolev representative. -/
-theorem coeFn_restrictL2 [IsFiniteMeasure (volume.restrict (V : Set E))]
+theorem coeFn_restrictL2 {s : Set E} [IsFiniteMeasure (volume.restrict s)]
     (f : HomogeneousH1 E) :
-    restrictL2 hq hexp V f =ᵐ[volume.restrict (V : Set E)] sobolevEmbeddingL hexp f := by
-  filter_upwards [ComplexW12.value_apply_ae
-    ((D1p0.restrictW1pL hq hexp (show V ≤ ⊤ from le_top)).complexifyL2 f),
+    restrictL2 hexp s f =ᵐ[volume.restrict s] sobolevEmbeddingL hexp f := by
+  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  simp only [restrictL2, ContinuousLinearMap.comp_apply, Lp.coeFn_ofExponentLEL]
+  exact LpToLpRestrictCLM_coeFn ℂ s _
+
+include hq in
+/-- **Local Rellich compactness in `\dot H^1`.** Restriction to any bounded set is compact
+as an operator into `L²`. -/
+theorem isCompactOperator_restrictL2 {s : Set E} (hs : IsBounded s) :
+    letI : IsFiniteMeasure (volume.restrict s) := isFiniteMeasure_restrict.mpr hs.measure_lt_top.ne
+    IsCompactOperator (restrictL2 hexp s) := by
+  let _ : IsFiniteMeasure (volume.restrict s) := isFiniteMeasure_restrict.mpr hs.measure_lt_top.ne
+  obtain ⟨R, hR⟩ := hs.subset_ball (0 : E)
+  let V : Opens E := ⟨Metric.ball (0 : E) R, Metric.isOpen_ball⟩
+  have hsV : s ⊆ (V : Set E) := hR
+  let _ : IsFiniteMeasure (volume.restrict (V : Set E)) :=
+    isFiniteMeasure_restrict.mpr measure_ball_lt_top.ne
+  let T := D1p0.restrictW1pL (μ := volume) hq hexp (show V ≤ ⊤ from le_top)
+  have hT : IsCompactOperator (ComplexW12.value.comp T.complexifyL2) := by
+    have h := D1p0.isCompactOperator_value_restrictW1pL (μ := volume) (Ω := ⊤)
+      (V := V) hq hexp le_top Metric.isBounded_ball
+    convert h.complexifyL2.clm_comp
+      (Lp.complexificationEquiv 2 (volume.restrict (V : Set E))).toContinuousLinearMap using 1
+    funext f
+    simp only [T, ContinuousLinearMap.comp_apply, ComplexW12.value_def,
+      ContinuousLinearMap.complexifyL2_comp, ContinuousLinearEquiv.coe_coe, Function.comp_apply]
+  convert hT.clm_comp (Lp.restrictOfSubsetL hsV) using 1
+  funext f
+  refine Lp.ext ((coeFn_restrictL2 hexp f).trans
+    ((Lp.coeFn_restrictOfSubsetL hsV _).trans (ae_restrict_of_ae_restrict_of_subset hsV ?_)).symm)
+  filter_upwards [ComplexW12.value_apply_ae (T.complexifyL2 f),
     ae_restrict_of_ae (coeFn_sobolevEmbeddingL hexp f),
     D1p0.value_restrictW1pL_ae hq hexp (show V ≤ ⊤ from le_top) f.ofLp.re,
     D1p0.value_restrictW1pL_ae hq hexp (show V ≤ ⊤ from le_top) f.ofLp.im] with x hx hf hr hi
-  rw [restrictL2, ContinuousLinearMap.comp_apply]
   refine hx.trans ?_
-  simp only [hf, ContinuousLinearMap.ofLp_complexifyL2_apply,
+  simp only [T, hf, ContinuousLinearMap.ofLp_complexifyL2_apply,
     ContinuousLinearMap.complexify_apply_re, ContinuousLinearMap.complexify_apply_im, hr, hi]
-
-/-- **Local Rellich compactness in `\dot H^1`.** Restriction to any bounded open set is compact
-as an operator into `L²`. -/
-theorem isCompactOperator_restrictL2 (hV : IsBounded (V : Set E)) :
-    letI : IsFiniteMeasure (volume.restrict (V : Set E)) :=
-      isFiniteMeasure_restrict.mpr hV.measure_lt_top.ne
-    IsCompactOperator (restrictL2 hq hexp V) := by
-  have h := D1p0.isCompactOperator_value_restrictW1pL (μ := volume) (Ω := ⊤)
-    hq hexp le_top hV
-  convert h.complexifyL2.clm_comp
-    (Lp.complexificationEquiv 2 (volume.restrict (V : Set E))).toContinuousLinearMap using 1
-  funext f
-  simp only [restrictL2, ContinuousLinearMap.comp_apply, ComplexW12.value_def,
-    ContinuousLinearMap.complexifyL2_comp, ContinuousLinearEquiv.coe_coe, Function.comp_apply]
 
 include hq in
 /-- Weak convergence in `\dot H^1` implies strong convergence in `L²` on every bounded set. -/
@@ -82,18 +97,11 @@ theorem tendsto_eLpNorm_restrict_sub_of_tendsto_toWeakSpace {u : ℕ → Homogen
     {s : Set E} (hs : IsBounded s) :
     Tendsto (fun n ↦ eLpNorm (⇑(sobolevEmbeddingL hexp (u n)) - ⇑(sobolevEmbeddingL hexp f))
       2 (volume.restrict s)) atTop (𝓝 0) := by
-  obtain ⟨R, hR⟩ := hs.subset_ball (0 : E)
-  let V : Opens E := ⟨Metric.ball (0 : E) R, Metric.isOpen_ball⟩
-  have hV : IsBounded (V : Set E) := Metric.isBounded_ball
-  let _ : IsFiniteMeasure (volume.restrict (V : Set E)) :=
-    isFiniteMeasure_restrict.mpr hV.measure_lt_top.ne
+  let _ : IsFiniteMeasure (volume.restrict s) := isFiniteMeasure_restrict.mpr hs.measure_lt_top.ne
   have ht := ContinuousLinearMap.isDunfordPettis_def.mp
-    (isCompactOperator_restrictL2 hq hexp hV).isDunfordPettis hu
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).mp ht) (fun _ ↦ zero_le) fun n ↦ ?_
-  rw [eLpNorm_congr_ae ((coeFn_restrictL2 (V := V) hq hexp (u n)).sub
-    (coeFn_restrictL2 hq hexp f))]
-  exact eLpNorm_mono_measure _ (Measure.restrict_mono_set volume hR)
+    (isCompactOperator_restrictL2 hq hexp hs).isDunfordPettis hu
+  refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).mp ht).congr fun n ↦ ?_
+  exact eLpNorm_congr_ae ((coeFn_restrictL2 hexp (u n)).sub (coeFn_restrictL2 hexp f))
 
 include hq in
 /-- **Local compactness in `\dot H^1`.** A bounded sequence admits a single subsequence converging

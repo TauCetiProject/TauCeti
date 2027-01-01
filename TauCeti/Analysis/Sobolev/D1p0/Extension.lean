@@ -15,6 +15,10 @@ import TauCeti.Analysis.Distribution.TestFunction.Basic
 For open sets `Ω ⊆ Ω'`, `TauCeti.D1p0.extendByZeroₗᵢ` embeds `D^{1,p}_0(Ω)` isometrically into
 `D^{1,p}_0(Ω')` by extending the gradient field by zero. Taking `Ω'` to be the whole space lets
 us apply whole-space estimates to elements of `D^{1,p}_0(Ω)` without any boundary regularity.
+
+As in `TauCeti.Wkp0.extendByZeroₗᵢ` and `TauCeti.WpForm0.extendByZeroₗᵢ`, we first include
+test functions on the smaller open set into those on the larger one, then extend the isometry
+by density.
 -/
 
 public section
