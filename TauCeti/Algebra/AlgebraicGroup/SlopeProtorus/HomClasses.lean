@@ -67,13 +67,9 @@ theorem mapScalars_surjective (ι : K →ₐ[k] M) :
   obtain ⟨g, hg⟩ := MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 hμ.symm
   have hcoeff (h : H) (x : Multiplicative ℚ) :
       (((character M (n : ℚ)⁻¹).comp (g • l)) (1 ⊗ₜ h)).coeff x ∈ Set.range ι := by
-    rw [hg, BialgHom.comp_apply, ← AddMonoidAlgebra.sum_coeff_single (μ.hom (1 ⊗ₜ h)),
-      Finsupp.sum, map_sum, MonoidAlgebra.coeff_sum, sum_apply, ← AlgHom.mem_range']
-    refine sum_mem fun m _ ↦ ?_
-    rw [character_single, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-    split_ifs
-    · exact (hint h m).mem_range_algHom_of_minpoly_splits (IsAlgClosed.splits _) ι
-    · exact zero_mem _
+    rw [hg, BialgHom.comp_apply, ← AlgHom.mem_range']
+    exact coeff_character_mem (fun m ↦
+      (hint h m).mem_range_algHom_of_minpoly_splits (IsAlgClosed.splits _) ι) _ x
   obtain ⟨f₀, hf₀⟩ := (BialgHom.exists_mapScalars_eq_iff ι.injective).2 hcoeff
   exact ⟨.mk f₀, by
     rw [DiagonalizableHomClasses.mapScalars_mk, hf₀, GaloisPoints.comp_smul_bialgHom, hf,
