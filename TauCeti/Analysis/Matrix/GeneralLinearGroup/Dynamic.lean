@@ -109,6 +109,8 @@ is not made here.
   parabolic subgroup meets its `θ`-image in the Levi subgroup.
   `Subgroup.mem_dynamicParabolic_iff_commute_of_mem_unitarySubgroup`: an orthogonal element lies in
   the parabolic subgroup if and only if it commutes with `X`.
+* `Subgroup.dynamicLevi_le_of_dynamicParabolic_le`: for symmetric `X` and `Y` and `θ`-stable `G`, an
+  inclusion of parabolic subgroups gives the inclusion of their Levi subgroups.
 * `Subgroup.existsUnique_dynamicLevi_mul_dynamicUnipotent`: the Levi decomposition `l * u`, for
   `G` normalized by every `exp (t • X)`, as `GL m ℝ` is
   (`Subgroup.exists_mem_top_eq_exp_mul_mul_exp`).
@@ -975,6 +977,15 @@ theorem dynamicParabolic_inf_map_inverseTranspose
     have hc := hg.2.units_inv_left
     rw [GeneralLinearGroup.coe_inverseTranspose, commute_iff_eq, ← hX.eq, ← transpose_mul,
       ← transpose_mul, hc.eq]
+
+/-- For symmetric `X` and `Y` and `G` stable under the inverse transpose, an inclusion of the
+dynamic parabolic subgroups of `X` and `Y` gives the inclusion of their dynamic Levi subgroups. -/
+theorem dynamicLevi_le_of_dynamicParabolic_le {Y : Matrix m m ℝ}
+    (hG : ∀ g ∈ G, GeneralLinearGroup.inverseTranspose g ∈ G) (hX : X.IsSymm) (hY : Y.IsSymm)
+    (h : G.dynamicParabolic X ≤ G.dynamicParabolic Y) : G.dynamicLevi X ≤ G.dynamicLevi Y := by
+  rw [← dynamicParabolic_inf_map_inverseTranspose hG hX,
+    ← dynamicParabolic_inf_map_inverseTranspose hG hY]
+  exact inf_le_inf h (map_mono h)
 
 /-- An orthogonal element of `G` lies in the dynamic parabolic subgroup of a symmetric `X` if and
 only if it commutes with `X`: it is its own inverse transpose. -/

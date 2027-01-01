@@ -33,6 +33,8 @@ The logarithm series commutes with conjugation. So for `u ∈ N` the logarithm o
   eigenvalue exponentiate into `N`.
 * `Subgroup.expUnit_smul_mem_dynamicLevi_of_commute`: the elements of `𝔤` commuting with `X`
   exponentiate into the dynamic Levi subgroup of `X`.
+* `Subgroup.commute_of_dynamicParabolic_le`: for symmetric `X` and `Y`, an inclusion of dynamic
+  parabolic subgroups gives an inclusion of the centralizers of `X` and `Y` in `𝔤`.
 * `Subgroup.mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul`: a nonzero eigenvector
   of `ad X` in `𝔤` lies in the Lie algebra of the dynamic parabolic subgroup of `X` exactly when its
   eigenvalue is non-negative.
@@ -149,6 +151,18 @@ theorem expUnit_smul_mem_dynamicLevi_of_commute (hZ : Z ∈ G.linearLieAlgebra) 
   refine mem_dynamicLevi.2 ⟨mem_linearLieAlgebra_iff.1 hZ t, ?_⟩
   rw [TauCeti.expUnit_coe]
   exact (h.smul_left t).exp_left
+
+/-- For symmetric `X` and `Y` and `G` stable under the inverse transpose, if the dynamic parabolic
+subgroup of `X` lies in that of `Y`, then every element of the Lie algebra of `G` commuting with `X`
+commutes with `Y`. The converse fails in general, for instance for `G = O(1, 1)`. -/
+theorem commute_of_dynamicParabolic_le {Y : Matrix m m ℝ}
+    (hG : ∀ g ∈ G, GeneralLinearGroup.inverseTranspose g ∈ G) (hX : X.IsSymm) (hY : Y.IsSymm)
+    (h : G.dynamicParabolic X ≤ G.dynamicParabolic Y) (hZ : Z ∈ G.linearLieAlgebra)
+    (hZX : Commute Z X) : Commute Z Y := by
+  refine (TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ ?_).symm
+  rw [← TauCeti.expUnit_coe]
+  exact (mem_dynamicLevi.1 (dynamicLevi_le_of_dynamicParabolic_le hG hX hY h
+    (expUnit_smul_mem_dynamicLevi_of_commute hZ hZX t))).2.symm
 
 /-- **Eigenvectors of `ad X` in the Lie algebra of the dynamic parabolic subgroup**: a nonzero `Z`
 in the Lie algebra of `G` with `X * Z - Z * X = c • Z` lies in the Lie algebra of

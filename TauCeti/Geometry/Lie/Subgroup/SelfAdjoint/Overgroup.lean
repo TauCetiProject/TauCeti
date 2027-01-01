@@ -271,16 +271,8 @@ theorem dynamicParabolic_le_iff {X Y : Matrix m m ℝ} (hX : X ∈ 𝔞) (hY : Y
     G.dynamicParabolic X ≤ G.dynamicParabolic Y ↔
       ∀ Z ∈ G.linearLieAlgebra, Commute Z X → Commute Z Y := by
   constructor
-  · -- The Levi subgroup of `X` is the intersection of `G.dynamicParabolic X` with its transpose.
-    intro h Z hZ hZX
-    have hθ (g : GL m ℝ) (hg : g ∈ G) := inverseTranspose_mem_of_star_mem hstar hg
-    have hL : G.dynamicLevi X ≤ G.dynamicLevi Y := by
-      rw [← dynamicParabolic_inf_map_inverseTranspose hθ (h𝔞.isSymm X hX),
-        ← dynamicParabolic_inf_map_inverseTranspose hθ (h𝔞.isSymm Y hY)]
-      exact inf_le_inf h (map_mono h)
-    refine (TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ ?_).symm
-    rw [← TauCeti.expUnit_coe]
-    exact (mem_dynamicLevi.1 (hL (expUnit_smul_mem_dynamicLevi_of_commute hZ hZX t))).2.symm
+  · exact fun h _ ↦ commute_of_dynamicParabolic_le
+      (fun _ ↦ inverseTranspose_mem_of_star_mem hstar) (h𝔞.isSymm X hX) (h𝔞.isSymm Y hY) h
   · intro h
     lift X to 𝔞 using hX
     lift Y to 𝔞 using hY
