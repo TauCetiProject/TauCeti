@@ -23,6 +23,8 @@ block-scalar matrix on the Lie algebra `𝔫` of the unipotent radical:
 ## Main definitions
 
 * `TauCeti.BlockTriangularGroup.blockScalar b`: the homomorphism `(α → Rˣ) →* P`.
+* `TauCeti.BlockTriangularGroup.leviBlockScalar b`: the same homomorphism with values in the Levi
+  subgroup.
 
 ## Main results
 
@@ -32,7 +34,9 @@ block-scalar matrix on the Lie algebra `𝔫` of the unipotent radical:
 * `TauCeti.BlockTriangularGroup.blockScalar_mem_leviSubgroup`: block-scalar matrices lie in the Levi
   subgroup.
 * `TauCeti.BlockTriangularGroup.commute_blockScalar`: block-scalar matrices commute with the Levi
-  subgroup.
+  subgroup; `TauCeti.BlockTriangularGroup.leviBlockScalar_mem_center`: they are central in it.
+* `TauCeti.BlockTriangularGroup.inv_leviBlockScalar_mul_mul_mem`: conjugation by a block-scalar
+  matrix preserves every subgroup of the Levi subgroup.
 * `TauCeti.BlockTriangularGroup.reindex_blockScalar`: relabelling the indices carries block-scalar
   matrices to block-scalar matrices.
 * `TauCeti.blockRadicalAdDet_blockScalar`: the displayed formula.
@@ -92,6 +96,30 @@ theorem commute_blockScalar (u : α → Rˣ) {C : GL m R} (hC : C ∈ leviSubgro
   refine Units.ext ?_
   rw [Units.val_mul, Units.val_mul, coe_blockScalar, GeneralLinearGroup.coe_diagonal_apply]
   exact commute_diagonal_of_mem_leviSubgroup hC fun x ↦ (u x : R)
+
+variable (b) in
+/-- The block-scalar matrices of a ranking `b` as a homomorphism to the Levi subgroup, with the same
+values as `TauCeti.BlockTriangularGroup.blockScalar`. -/
+def leviBlockScalar : (α → Rˣ) →* leviSubgroup b R :=
+  ((blockTriangularGroup R b).subtype.comp (blockScalar b)).codRestrict _
+    blockScalar_mem_leviSubgroup
+
+/-- `leviBlockScalar` and `blockScalar` have the same underlying matrices. -/
+@[simp]
+theorem coe_leviBlockScalar (u : α → Rˣ) :
+    (leviBlockScalar b u : GL m R) = blockScalar b u :=
+  (rfl)
+
+/-- Block-scalar matrices are central in the Levi subgroup. -/
+theorem leviBlockScalar_mem_center (u : α → Rˣ) :
+    leviBlockScalar b u ∈ Subgroup.center (leviSubgroup b R) :=
+  Subgroup.mem_center_iff.2 fun C ↦ Subtype.ext (commute_blockScalar u C.property).eq.symm
+
+/-- Conjugation by a block-scalar matrix preserves every subgroup of the Levi subgroup. -/
+theorem inv_leviBlockScalar_mul_mul_mem (u : α → Rˣ) {K : Subgroup (leviSubgroup b R)}
+    {C : leviSubgroup b R} (hC : C ∈ K) : (leviBlockScalar b u)⁻¹ * C * leviBlockScalar b u ∈ K :=
+  (Subgroup.mem_normalizer_iff''.1
+    (Subgroup.center_le_normalizer _ (leviBlockScalar_mem_center u)) C).1 hC
 
 /-- The diagonal blocks of a block-scalar matrix are scalar. -/
 @[simp]

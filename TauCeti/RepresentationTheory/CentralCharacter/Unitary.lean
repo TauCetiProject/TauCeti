@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.RepresentationTheory.BaseChange.Along
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.Units.Basic
@@ -42,6 +43,8 @@ a character `ω` with `|ι (ω z)| = 1` for all `z`. For `E = ℂ` and `ι = Rin
 * `Representation.HasIotaUnitaryCentralCharacter.dual`: the dual representation.
 * `Representation.hasIotaUnitaryCentralCharacter_subtype_range_iff`: the condition only depends on
   the image of `ζ`.
+* `Representation.hasIotaUnitaryCentralCharacter_center_iff`: for a general linear group, the
+  conditions along the centre and along the scalar matrices agree.
 * `Representation.hasIotaUnitaryCentralCharacter_ofLinearCharacter_iff`: the condition for a
   character of `G`.
 * `Representation.hasIotaUnitaryCentralCharacter_baseChange_iff`,
@@ -152,6 +155,16 @@ theorem hasIotaUnitaryCentralCharacter_subtype_range_iff {G Z : Type*} [Group G]
     · rw [hlift]
       exact hω z v
     · rw [hlift, h]
+
+/-- For `GL m R`, an `ι`-unitary central character along the inclusion of the centre is the same as
+one along the scalar matrices. -/
+theorem hasIotaUnitaryCentralCharacter_center_iff {m R : Type*} [Fintype m] [DecidableEq m]
+    [CommRing R] {ρ : Representation E (Matrix.GeneralLinearGroup m R) V} :
+    HasIotaUnitaryCentralCharacter ι ρ
+        (Subgroup.center (Matrix.GeneralLinearGroup m R)).subtype ↔
+      HasIotaUnitaryCentralCharacter ι ρ (Matrix.GeneralLinearGroup.scalar m) := by
+  rw [Matrix.GeneralLinearGroup.center_eq_range_scalar,
+    hasIotaUnitaryCentralCharacter_subtype_range_iff]
 
 /-- The line of a character `χ` of `G` has an `ι`-unitary central character exactly when the values
 of `χ ∘ ζ` have absolute value `1` at `ι`. -/

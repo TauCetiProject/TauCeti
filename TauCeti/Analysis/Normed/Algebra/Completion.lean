@@ -39,11 +39,10 @@ instance UniformSpace.Completion.instNormedAlgebraOfSeminormedRing {𝕜 R : Typ
 /-- The spectrum of an element of a seminormed algebra contains its spectrum in the completion. -/
 theorem UniformSpace.Completion.spectrum_coe_subset (𝕜 : Type*) {R : Type*} [NormedField 𝕜]
     [SeminormedRing R] [NormedAlgebra 𝕜 R] (a : R) :
-    spectrum 𝕜 (a : Completion R) ⊆ spectrum 𝕜 a := fun z hz ↦ by
-  by_contra hza
-  have h := (spectrum.notMem_iff.1 hza).map (Completion.coeRingHom (α := R))
-  rw [map_sub] at h
-  exact spectrum.mem_iff.1 hz h
+    spectrum 𝕜 (a : Completion R) ⊆ spectrum 𝕜 a :=
+  let f : R →ₐ[𝕜] Completion R :=
+    { Completion.coeRingHom with commutes' r := (Completion.algebraMap_def _ _ r).symm }
+  AlgHom.spectrum_apply_subset f a
 
 namespace AlgHom
 

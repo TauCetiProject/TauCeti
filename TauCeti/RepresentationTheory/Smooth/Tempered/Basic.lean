@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LocalField.Haar.BlockScalarModulus
 public import TauCeti.RepresentationTheory.CentralCharacter.Unitary
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.BlockExponent
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 import TauCeti.NumberTheory.LocalField.Uniformizer
@@ -53,8 +52,6 @@ and the condition is a consequence of the unitarity of the central character.
 
 ## Main results
 
-* `Representation.hasIotaUnitaryCentralCharacter_center_iff`: the condition on the central character
-  along the centre and along the scalar matrices.
 * `Representation.HasIotaUnitaryCentralCharacter.norm_exponent_eq_one`: the exponents of a smooth
   representation with `ι`-unitary central character have absolute value `1` at `ι` on the elements
   which are compact modulo the centre.
@@ -89,15 +86,6 @@ variable {F V W m α : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
 namespace Representation
 
 open TauCeti
-
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- For `GL m F`, an `ι`-unitary central character along the inclusion of the centre is the same as
-one along the scalar matrices. -/
-theorem hasIotaUnitaryCentralCharacter_center_iff {E : Type*} [Field E] [AddCommGroup V]
-    [Module E V] {ι : E →+* ℂ} {ρ : Representation E (GL m F) V} :
-    HasIotaUnitaryCentralCharacter ι ρ (Subgroup.center (GL m F)).subtype ↔
-      HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m) := by
-  rw [GeneralLinearGroup.center_eq_range_scalar, hasIotaUnitaryCentralCharacter_subtype_range_iff]
 
 /-- **Exponents are unitary on the elements which are compact modulo the centre.** Let `χ` be an
 exponent of a smooth representation with `ι`-unitary central character. If `a` is compact modulo the

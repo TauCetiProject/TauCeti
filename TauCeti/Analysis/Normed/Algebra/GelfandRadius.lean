@@ -60,7 +60,7 @@ whenever `spectrum ℂ a ⊆ Metric.eball z₀ r` for some `r ≤ p.radius`.
   `TauCeti.eventually_norm_pow_one_div_lt_of_forall_norm_le`: in a complex Banach algebra,
   eventually `‖a ^ m‖ ^ (1 / m) < r` once the spectral radius of `a`, or a bound on the moduli of
   its spectrum, is less than `r`.
-* `TauCeti.exists_norm_pow_le_mul_pow_of_forall_norm_lt`: in a complex normed algebra, if the
+* `TauCeti.exists_norm_pow_le_mul_pow_of_forall_norm_lt`: in a complex seminormed algebra, if the
   spectrum of `a` lies in the open disc of radius `s`, then `‖a ^ k‖ ≤ C * r ^ k` for some `r < s`.
 * `TauCeti.min_mul_norm_le_gelfandRadius_of_mul_norm_sq_le`: a square bound
   `c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖` gives `min c 1 * ‖x‖ ≤ gelfandRadius x`.
@@ -271,11 +271,11 @@ theorem eventually_norm_pow_one_div_lt_of_forall_norm_le {A : Type*} [NormedRing
   rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (h z hz)
 
-/-- **Exponential decay of powers**: in a complex normed algebra, if every element of the spectrum
-of `a` has modulus less than `s > 0`, then the powers of `a` are bounded by a geometric sequence of
-ratio less than `s`. Completeness is not needed, because the spectrum of `a` in the completion is
-contained in the spectrum of `a`. -/
-theorem exists_norm_pow_le_mul_pow_of_forall_norm_lt {A : Type*} [NormedRing A]
+/-- **Geometric bound on powers**: in a complex seminormed algebra, if every element of the spectrum
+of `a` has modulus less than `s > 0`, then the norms of the powers of `a` are bounded by a multiple
+of a geometric sequence of ratio less than `s`. They decay if `s ≤ 1`. Completeness is not needed,
+because the spectrum of `a` in the completion is contained in the spectrum of `a`. -/
+theorem exists_norm_pow_le_mul_pow_of_forall_norm_lt {A : Type*} [SeminormedRing A]
     [NormedAlgebra ℂ A] {a : A} {s : ℝ} (hs : 0 < s)
     (h : ∀ z ∈ spectrum ℂ a, ‖z‖ < s) :
     ∃ C r : ℝ, 0 ≤ r ∧ r < s ∧ ∀ k : ℕ, ‖a ^ k‖ ≤ C * r ^ k := by

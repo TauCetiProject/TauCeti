@@ -5,26 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Algebra.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.Normed.Algebra.GelfandFormula
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Analysis.Normed.Algebra.Completion
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.PiProd
 
 /-!
 # Square-summability of the monomials in commuting elements
 
-Let `T_j`, for `j` in a finite type `J`, be commuting elements of a complex normed algebra, and let
-`T^m = ∏_j T_j ^ m j` for `m : J → ℕ`. Such a family is the same as a homomorphism `Φ` from the free
-commutative monoid `J → ℕ` with `Φ m = T^m`. If `d j` are real numbers such that the square of the
-spectral radius of `T_j` is less than `d j`, then
+Let `T_j`, for `j` in a finite type `J`, be commuting elements of a complex seminormed algebra, and
+let `T^m = ∏_j T_j ^ m j` for `m : J → ℕ`. Such a family is the same as a homomorphism `Φ` from the
+free commutative monoid `J → ℕ` with `Φ m = T^m`. If `d j` are real numbers such that the square of
+the spectral radius of `T_j` is less than `d j`, then
 
 `∑_m ∏_j (d j)^{-m j} ‖T^m‖²`
 
@@ -35,9 +31,8 @@ weights.
 
 ## Main results
 
-* `TauCeti.norm_map_ofAdd_le`: `‖Φ m‖ ≤ ‖1‖ ∏_j ‖T_j ^ m j‖`.
-* `TauCeti.summable_inv_prod_pow_mul_norm_sq`: the case of a normed algebra.
-* `TauCeti.summable_inv_prod_pow_mul_norm_apply_sq`: the case of endomorphisms of a
+* `MonoidHom.summable_inv_prod_pow_mul_norm_sq`: the case of a seminormed algebra.
+* `MonoidHom.summable_inv_prod_pow_mul_norm_apply_sq`: the case of endomorphisms of a
   finite-dimensional vector space.
 -/
 
@@ -45,31 +40,15 @@ public section
 
 open Module
 
-namespace TauCeti
+namespace MonoidHom
 
-/-- A homomorphism from the free commutative monoid `J → ℕ` to a seminormed ring is bounded by the
-product of the norms of the powers of the images of the generators. -/
-theorem norm_map_ofAdd_le {A J : Type*} [SeminormedRing A] [Fintype J] [DecidableEq J]
-    (Φ : Multiplicative (J → ℕ) →* A) (m : J → ℕ) :
-    ‖Φ (.ofAdd m)‖ ≤ ‖(1 : A)‖ * ∏ j, ‖Φ (.ofAdd (Pi.single j 1)) ^ m j‖ := by
-  have key (s : Finset J) : ‖Φ (.ofAdd (∑ j ∈ s, Pi.single j (m j)))‖ ≤
-      ‖(1 : A)‖ * ∏ j ∈ s, ‖Φ (.ofAdd (Pi.single j 1)) ^ m j‖ := by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert j s hj ih =>
-      have hsingle : Pi.single j (m j) = m j • (Pi.single j 1 : J → ℕ) := by
-        ext; simp [Pi.single_apply]
-      rw [Finset.sum_insert hj, Finset.prod_insert hj, ofAdd_add, hsingle, ofAdd_nsmul, map_mul,
-        map_pow, mul_left_comm]
-      exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ih (norm_nonneg _))
-  have h := key Finset.univ
-  rwa [Finset.univ_sum_single] at h
+open TauCeti
 
 /-- **Weighted square-summability of the monomials in commuting elements.** Let `Φ` be a
-homomorphism from `J → ℕ` to a complex normed algebra, and let `d j` be real numbers such that
+homomorphism from `J → ℕ` to a complex seminormed algebra, and let `d j` be real numbers such that
 `|z|² < d j` for all `z` in the spectrum of the image of the `j`-th generator. Then
 `∑_m ∏_j (d j)^{-m j} ‖Φ m‖²` converges. -/
-theorem summable_inv_prod_pow_mul_norm_sq {A J : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+theorem summable_inv_prod_pow_mul_norm_sq {A J : Type*} [SeminormedRing A] [NormedAlgebra ℂ A]
     [Fintype J] [DecidableEq J] (Φ : Multiplicative (J → ℕ) →* A) {d : J → ℝ}
     (hΦ : ∀ j, ∀ z ∈ spectrum ℂ (Φ (.ofAdd (Pi.single j 1))), ‖z‖ ^ 2 < d j) :
     Summable fun m : J → ℕ ↦ (∏ j, d j ^ m j)⁻¹ * ‖Φ (.ofAdd m)‖ ^ 2 := by
@@ -139,4 +118,4 @@ theorem summable_inv_prod_pow_mul_norm_apply_sq {E J : Type*} [AddCommGroup E] [
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) h1 2) (hdm m)
     _ = _ := by rw [mul_pow, mul_left_comm, MonoidHom.comp_apply]; rfl
 
-end TauCeti
+end MonoidHom

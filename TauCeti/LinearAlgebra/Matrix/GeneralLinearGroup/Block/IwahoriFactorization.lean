@@ -25,6 +25,8 @@ discretely valued field are in
 ## Main results
 
 * `TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`: the factorization, with unique factors.
+* `TauCeti.isUnit_apply_self_of_mem_ker_map_quotientMk`: the diagonal entries of the matrices in a
+  principal congruence subgroup are units.
 * `TauCeti.blockCocharacter_mem_positiveSubmonoid`: positive elements.
 
 ## References
@@ -60,6 +62,15 @@ theorem blockCocharacter_mem_positiveSubmonoid {π : O} {ϖ : Lˣ} (hπ : algebr
       inv_blockCocharacter_mul_mul_mem_map_ker (k := 0) hπ
         (fun i j h ↦ by simpa using ha ⟨i, rfl⟩ ⟨j, rfl⟩ h.le) hu.2 hu.1
   · simpa using blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup (b := b) ϖ (-a) hu.2
+
+/-- If `J` lies in the Jacobson radical, the diagonal entries of a matrix congruent to `1` modulo
+`J` are units. They are congruent to `1` by
+`Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`. -/
+theorem isUnit_apply_self_of_mem_ker_map_quotientMk (hJ : J ≤ Ring.jacobson O) {g : GL I O}
+    (hg : g ∈ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker) (i : I) :
+    IsUnit (g i i) :=
+  Ideal.isUnit_of_sub_one_mem_jacobson _ <| hJ <| by
+    simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff J).1 hg i i
 
 /-- **The Iwahori factorization of a principal congruence subgroup.** If `J` lies in the Jacobson
 radical of `O`, then every matrix over `O` congruent to `1` modulo `J` is the product of a block

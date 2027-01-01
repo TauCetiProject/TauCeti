@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.CentralTorus
 public import TauCeti.RepresentationTheory.BaseChange.Along
-public import TauCeti.RepresentationTheory.Smooth.Jacquet.Exponent
+public import TauCeti.RepresentationTheory.Smooth.Jacquet.Exponent.Basic
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 import TauCeti.RepresentationTheory.Intertwining.Conj
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal

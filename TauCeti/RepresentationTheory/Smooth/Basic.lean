@@ -68,6 +68,10 @@ case.
   `Representation.IntertwiningMap.surjective_of_forall_invariantsMap`: an intertwining map out of
   (into) a smooth representation is injective (surjective) if it is so on the invariants of every
   member of such a basis.
+* `Representation.finite_image_apply_of_mem_smoothVectors`: a compact set of group elements moves a
+  smooth vector to finitely many vectors.
+* `Representation.eventually_forall_apply_eq_of_mem_smoothVectors`: finitely many smooth vectors are
+  fixed near `1`.
 * `Representation.le_smoothVectors_iff`: `V^∞` is the largest smooth subrepresentation.
 * `Representation.mem_smoothVectors_comp_iff`: for a continuous open homomorphism `φ : H →* G`, a
   vector is smooth for `G` exactly when it is smooth for `H`.
@@ -561,6 +565,18 @@ theorem isSmooth_of_iSup_range_eq_top {κ : Type*} {V : κ → Type*} [∀ k, Ad
 /-- `V^∞` is smooth. -/
 instance : IsSmooth ρ.smoothVectors.toRepresentation :=
   ⟨fun v ↦ ρ.smoothVectors.stabilizer_toRepresentation v ▸ v.property⟩
+
+/-- The translates of a smooth vector by the elements of a compact set are finite in number. -/
+theorem finite_image_apply_of_mem_smoothVectors {S : Set G} (hS : IsCompact S) {v : V}
+    (hv : v ∈ ρ.smoothVectors) : ((fun g ↦ ρ g v) '' S).Finite :=
+  ((ρ.smoothVectors.toRepresentation.isLocallyConstant_orbit ⟨v, hv⟩).comp
+    Subtype.val).finite_image_of_isCompact hS
+
+/-- Finitely many smooth vectors are fixed by all elements of some neighbourhood of `1`. -/
+theorem eventually_forall_apply_eq_of_mem_smoothVectors {W : Finset V}
+    (hW : ∀ v ∈ W, v ∈ ρ.smoothVectors) : ∀ᶠ g in 𝓝 (1 : G), ∀ v ∈ W, ρ g v = v :=
+  (Filter.eventually_all_finset W).2 fun v hv ↦
+    (mem_smoothVectors_iff.1 (hW v hv)).mem_nhds (one_mem (ρ.stabilizer v))
 
 /-- An intertwining map from a smooth representation `ρ` into `σ` factors through
 `σ.smoothVectors`. -/
