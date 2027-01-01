@@ -44,6 +44,8 @@ product.
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.range_wildInertiaToWeil`: the image of wild inertia in `W_K` is the
+  kernel of `W_K → G_K / P_K`.
 * `TauCeti.ClassFieldTheory.isCompact_comap_wildInertiaSubgroup` and
   `isProP_comap_wildInertiaSubgroup`: wild inertia is a compact pro-`p` subgroup of `W_K`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.range_ofWild`: wild inertia is the kernel of the
@@ -122,6 +124,16 @@ theorem range_inertiaToWeil_comp_inclusion :
   · rintro ⟨σ, rfl⟩
     simp
   · exact fun h ↦ ⟨⟨_, Subgroup.mem_comap.1 h⟩, injective_weilToAbsolute K (by simp)⟩
+
+variable (K) in
+/-- The image of wild inertia in `W_K` is the kernel of `W_K → G_K / P_K`. -/
+theorem range_wildInertiaToWeil :
+    (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K).range =
+      (weilToTameQuotient K).ker := by
+  have h : (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K) =
+      (inertiaToWeil K).comp (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K)) :=
+    MonoidHom.ext wildInertiaToWeil_apply
+  rw [h, range_inertiaToWeil_comp_inclusion, ker_weilToTameQuotient]
 
 variable (K) in
 /-- Wild inertia is a compact subgroup of the Weil group. -/

@@ -16,7 +16,7 @@ import TauCeti.Combinatorics.SimpleGraph.Density
 
 If a finite graph `G` on a nonempty vertex type satisfies DISC with density `p` and tolerance `δ`
 (`SimpleGraph.IsDisc`), then every finite graph `F` with `e(F)` edges occurs in `G` with
-homomorphism density close to its density `p ^ e(F)` in the binomial random graph `G(n, p)`:
+homomorphism density close to its density `p ^ e(F)` in the constant graphon `p`:
 
 `|t(F, G) - p ^ e(F)| ≤ e(F) δ` (`SimpleGraph.IsDisc.abs_homDensityFin_sub_pow_le`).
 

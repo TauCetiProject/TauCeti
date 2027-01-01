@@ -31,6 +31,7 @@ parabolic induction from `P` is exact.
   order.
 * `TauCeti.exists_mem_upperTriangularGroup_mul_mem_integralGL`: the case of the upper triangular
   Borel subgroup.
+* `TauCeti.exists_mem_integralGL_mk_eq`: `GL m 𝒪[F]` is transitive on `GL m F ⧸ P`.
 * `TauCeti.compactSpace_quotient_blockTriangularGroup`: `GL m F ⧸ P` is compact.
 * `TauCeti.compactSpace_quotient_glTitsSystem_subgroupB`: the full flag variety, described by the
   standard Tits system of `GLₙ₊₁(F)`, is compact.
@@ -72,6 +73,16 @@ theorem exists_mem_upperTriangularGroup_mul_mem_integralGL {F : Type*} [Field F]
     ∃ p ∈ upperTriangularGroup m F, ∃ k ∈ integralGL 𝒪[F] F m, g = p * k := by
   rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
   exact exists_mem_blockTriangularGroup_mul_mem_integralGL id g
+
+/-- The group `GL m 𝒪[F]` is transitive on the partial flag variety `GL m F ⧸ P`. -/
+theorem exists_mem_integralGL_mk_eq {F : Type*} [Field F] [ValuativeRel F] {m α : Type*}
+    [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α)
+    (x : GL m F ⧸ blockTriangularGroup F b) :
+    ∃ k ∈ integralGL 𝒪[F] F m, (k : GL m F ⧸ blockTriangularGroup F b) = x := by
+  induction x using QuotientGroup.induction_on with
+  | H g =>
+    obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup b g
+    exact ⟨k, hk, (QuotientGroup.mk_mul_of_mem k hp).symm⟩
 
 /-- **The partial flag varieties of `GL m F` are compact** for a nonarchimedean local field `F`:
 the quotient by a standard parabolic subgroup is compact. -/

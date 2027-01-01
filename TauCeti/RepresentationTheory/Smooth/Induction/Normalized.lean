@@ -471,8 +471,8 @@ noncomputable def normalizedParabolicIndCompIso :
         normalizedParabolicInd.{u, v, v', max v' w} A φ hNn hq h r ≅
       normalizedParabolicInd.{u, v, _, max v' w} A ω hN'n hq h' r :=
   twistedParabolicIndCompIso.{u, v, v', w} A hQP φ hφ.isQuotientMap π hπ hQ ψ hω _ _ _ fun x ↦
-    Subgroup.modulusChar_eq_mul (φ := (φ : P →* M)) hφ hNP hN'P hN hN' hNn hN'n hSn hq h h' hS r
-      rfl (hπ x)
+    Subgroup.modulusChar_eq_mul (φ := (φ : P →* M)) φ.continuous hφ.isOpenMap hNP hN'P hN hN' hNn
+      hN'n hSn hq h h' hS r rfl (hπ x)
 
 variable {A} (W : SmoothRep.{max v v' w} A L)
 
