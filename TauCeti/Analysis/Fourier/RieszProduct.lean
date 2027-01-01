@@ -12,7 +12,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.Entropy.SecondMoment
 
@@ -21,25 +22,26 @@ import TauCeti.MeasureTheory.Integral.Entropy.SecondMoment
 
 Let `ψ i`, for `i` in a finite set `s`, be functions bounded by `1` on a finite measure space. A
 Riesz product is a function `∏ i ∈ s, (1 + Re (d i * ψ i))` with `‖d i‖ ≤ 1`. If all Riesz products
-have integral at most `M`, then the coefficients `∫ f * ψ i` of a function `f` satisfy a bound that
-depends only logarithmically on the second moment of `f`: for `f ≥ 0`,
+with `‖d i‖ ≤ 1 / 2` have integral at most `M`, then the coefficients `∫ f * ψ i` of a function `f`
+satisfy a bound that depends only logarithmically on the second moment of `f`: for `f ≥ 0`,
 `∑ i ∈ s, ‖∫ f * ψ i‖ ^ 2 ≤ 4 * (∫ f) ^ 2 * log (M * (∫ f ^ 2) / (∫ f) ^ 2)`.
 The proof applies the entropy inequality to `f` and the logarithm of a Riesz product.
 
 The integral of a Riesz product of characters is controlled by the integrals of the quotients
 `(∏ ψ ∈ t, ψ) / ∏ ψ ∈ u, ψ` over disjoint sets `t` and `u`. If these are at most `δ` in absolute
-value, except for `t = u = ∅`, then it exceeds the total mass by at most `(2 ^ #Δ - 1) * δ`. The
-case `δ = 0` is that of a dissociated set of characters and an invariant measure. The case of a
-small positive `δ` occurs for measures that are only approximately invariant, such as smoothed
-uniform measures on Bohr sets.
+value, except for `t = u = ∅`, then it differs from the total mass by at most
+`(2 ^ #Δ - 1) * δ`. The case `δ = 0` is that of a dissociated set of characters and an invariant
+measure. The case of a small positive `δ` occurs for measures that are only approximately
+invariant, such as smoothed uniform measures on Bohr sets.
 
 ## Main results
 
 * `TauCeti.sum_norm_integral_mul_sq_le_of_nonneg`: the bound above, for `f ≥ 0`.
 * `TauCeti.sum_norm_integral_mul_sq_le`: the same for complex `f`, with constant `64` and an
   additional factor `e` in the logarithm.
-* `AddChar.integral_prod_one_add_re_mul_le`: the bound for the integral of a Riesz product of
-  characters.
+* `AddChar.abs_integral_prod_one_add_re_mul_sub_le`: the integral of a Riesz product of characters
+  differs from the total mass by at most `(2 ^ #Δ - 1) * δ`.
+* `AddChar.integral_prod_one_add_re_mul_le`: the resulting upper bound for the integral.
 
 ## References
 
@@ -123,7 +125,8 @@ private theorem sum_re_mul_integral_sub_le_integral
 `d i`. -/
 private theorem sum_re_mul_integral_sub_le (hψm : ∀ i ∈ s, AEStronglyMeasurable (ψ i) ν)
     (hψ : ∀ i ∈ s, ∀ᵐ x ∂ν, ‖ψ i x‖ ≤ 1)
-    (hM : ∀ d : ι → ℂ, (∀ i ∈ s, ‖d i‖ ≤ 1) → ∫ x, ∏ i ∈ s, (1 + (d i * ψ i x).re) ∂ν ≤ M)
+    (hM : ∀ d : ι → ℂ, (∀ i ∈ s, ‖d i‖ ≤ 1 / 2) →
+      ∫ x, ∏ i ∈ s, (1 + (d i * ψ i x).re) ∂ν ≤ M)
     {f : X → ℝ} (hf0 : 0 ≤ᵐ[ν] f) (hf : MemLp f 2 ν) (hp : 0 < ∫ x, f x ∂ν) {d : ι → ℂ}
     (hd : ∀ i ∈ s, ‖d i‖ ≤ 1 / 2) :
     ∑ i ∈ s, ((d i * ∫ x, f x * ψ i x ∂ν).re - ‖d i‖ ^ 2 * ∫ x, f x ∂ν) ≤
@@ -148,18 +151,19 @@ private theorem sum_re_mul_integral_sub_le (hψm : ∀ i ∈ s, AEStronglyMeasur
     simp only [W, exp_sum]
     exact prod_congr rfl fun i hi ↦ exp_log (by linarith [abs_le.1 (hx i hi), hd i hi])
   have hZ : ∫ x, exp (W x) ∂ν ≤ M :=
-    (integral_congr_ae hWexp).trans_le (hM d fun i hi ↦ (hd i hi).trans (by norm_num))
+    (integral_congr_ae hWexp).trans_le (hM d hd)
   have hE := hf.integral_sq_pos_of_integral_ne_zero hp.ne'
   have hexp := integral_exp_pos hWi
   gcongr
 
 /-- **Square sums of coefficients of a nonnegative function.** Let `ψ i` be functions bounded by `1`
-such that every Riesz product `∏ i ∈ s, (1 + Re (d i * ψ i))` with `‖d i‖ ≤ 1` has integral at most
-`M`. Then every nonnegative square-integrable `f` satisfies
+such that every Riesz product `∏ i ∈ s, (1 + Re (d i * ψ i))` with `‖d i‖ ≤ 1 / 2` has integral at
+most `M`. Then every nonnegative square-integrable `f` satisfies
 `∑ i ∈ s, ‖∫ f * ψ i‖ ^ 2 ≤ 4 * (∫ f) ^ 2 * log (M * (∫ f ^ 2) / (∫ f) ^ 2)`. -/
 theorem sum_norm_integral_mul_sq_le_of_nonneg (hψm : ∀ i ∈ s, AEStronglyMeasurable (ψ i) ν)
     (hψ : ∀ i ∈ s, ∀ᵐ x ∂ν, ‖ψ i x‖ ≤ 1)
-    (hM : ∀ d : ι → ℂ, (∀ i ∈ s, ‖d i‖ ≤ 1) → ∫ x, ∏ i ∈ s, (1 + (d i * ψ i x).re) ∂ν ≤ M)
+    (hM : ∀ d : ι → ℂ, (∀ i ∈ s, ‖d i‖ ≤ 1 / 2) →
+      ∫ x, ∏ i ∈ s, (1 + (d i * ψ i x).re) ∂ν ≤ M)
     {f : X → ℝ} (hf0 : 0 ≤ᵐ[ν] f) (hf : MemLp f 2 ν) :
     ∑ i ∈ s, ‖∫ x, f x * ψ i x ∂ν‖ ^ 2 ≤
       4 * (∫ x, f x ∂ν) ^ 2 * log (M * (∫ x, f x ^ 2 ∂ν) / (∫ x, f x ∂ν) ^ 2) := by
@@ -193,7 +197,8 @@ theorem sum_norm_integral_mul_sq_le_of_nonneg (hψm : ∀ i ∈ s, AEStronglyMea
 /-- The bound for a nonnegative function `h` dominated by `‖f‖`, in terms of `f`. -/
 private theorem sum_norm_integral_mul_sq_le_of_le_norm
     (hψm : ∀ i ∈ s, AEStronglyMeasurable (ψ i) ν) (hψ : ∀ i ∈ s, ∀ᵐ x ∂ν, ‖ψ i x‖ ≤ 1)
-    (hM : ∀ d : ι → ℂ, (∀ i ∈ s, ‖d i‖ ≤ 1) → ∫ x, ∏ i ∈ s, (1 + (d i * ψ i x).re) ∂ν ≤ M)
+    (hM : ∀ d : ι → ℂ, (∀ i ∈ s, ‖d i‖ ≤ 1 / 2) →
+      ∫ x, ∏ i ∈ s, (1 + (d i * ψ i x).re) ∂ν ≤ M)
     {f : X → ℂ} (hf : MemLp f 2 ν) (hP : 0 < ∫ x, ‖f x‖ ∂ν) {h : X → ℝ}
     (hm : AEStronglyMeasurable h ν) (h0 : ∀ x, 0 ≤ h x) (hhf : ∀ x, h x ≤ ‖f x‖) :
     ∑ i ∈ s, ‖∫ x, h x * ψ i x ∂ν‖ ^ 2 ≤
@@ -237,45 +242,14 @@ private theorem sum_norm_integral_mul_sq_le_of_le_norm
     _ ≤ P ^ 2 * log (M * E / P ^ 2) + P ^ 2 := by gcongr; linarith [sq_nonneg p]
     _ = P ^ 2 * (1 + log (M * E / P ^ 2)) := by ring
 
-omit [IsFiniteMeasure ν] in
-/-- The decomposition of a complex function into the positive and negative parts of its real and
-imaginary parts. -/
-private theorem exists_eq_sum_four_mul {f : X → ℂ} (hf : AEStronglyMeasurable f ν) :
-    ∃ (c : Fin 4 → ℂ) (h : Fin 4 → X → ℝ), (∀ j, ‖c j‖ = 1) ∧
-      (∀ j, AEStronglyMeasurable (h j) ν) ∧ (∀ j x, 0 ≤ h j x) ∧ (∀ j x, h j x ≤ ‖f x‖) ∧
-      ∀ x, f x = ∑ j, c j * h j x := by
-  have hre := Complex.continuous_re.comp_aestronglyMeasurable hf
-  have him := Complex.continuous_im.comp_aestronglyMeasurable hf
-  have hle {a b : ℝ} (h : |a| ≤ b) : a⁺ ≤ b ∧ a⁻ ≤ b := by
-    rw [posPart_def, negPart_def]
-    have := abs_le.1 h
-    constructor <;> refine sup_le ?_ ?_ <;> linarith
-  refine ⟨![1, -1, Complex.I, -Complex.I], ![fun x ↦ (f x).re⁺, fun x ↦ (f x).re⁻,
-    fun x ↦ (f x).im⁺, fun x ↦ (f x).im⁻], ?_, ?_, ?_, ?_, fun x ↦ ?_⟩
-  · simp [Fin.forall_fin_succ]
-  · simp only [Fin.forall_fin_succ]
-    exact ⟨continuous_posPart.comp_aestronglyMeasurable hre,
-      continuous_negPart.comp_aestronglyMeasurable hre,
-      continuous_posPart.comp_aestronglyMeasurable him,
-      continuous_negPart.comp_aestronglyMeasurable him, fun j ↦ j.elim0⟩
-  · simp [Fin.forall_fin_succ, posPart_nonneg, negPart_nonneg]
-  · simp only [Fin.forall_fin_succ]
-    exact ⟨fun x ↦ (hle (Complex.abs_re_le_norm (f x))).1,
-      fun x ↦ (hle (Complex.abs_re_le_norm (f x))).2,
-      fun x ↦ (hle (Complex.abs_im_le_norm (f x))).1,
-      fun x ↦ (hle (Complex.abs_im_le_norm (f x))).2, fun j ↦ j.elim0⟩
-  · have h1 := posPart_sub_negPart (f x).re
-    have h2 := posPart_sub_negPart (f x).im
-    simp only [Fin.sum_univ_four, Matrix.cons_val]
-    apply Complex.ext <;> simp <;> linarith
-
 /-- **Square sums of coefficients.** Let `ψ i` be functions bounded by `1` such that every Riesz
-product `∏ i ∈ s, (1 + Re (d i * ψ i))` with `‖d i‖ ≤ 1` has integral at most `M`. Then every
+product `∏ i ∈ s, (1 + Re (d i * ψ i))` with `‖d i‖ ≤ 1 / 2` has integral at most `M`. Then every
 square-integrable complex function `f` satisfies
 `∑ i ∈ s, ‖∫ f * ψ i‖ ^ 2 ≤ 64 * (∫ ‖f‖) ^ 2 * log (e * (M * (∫ ‖f‖ ^ 2) / (∫ ‖f‖) ^ 2))`. -/
 theorem sum_norm_integral_mul_sq_le (hψm : ∀ i ∈ s, AEStronglyMeasurable (ψ i) ν)
     (hψ : ∀ i ∈ s, ∀ᵐ x ∂ν, ‖ψ i x‖ ≤ 1)
-    (hM : ∀ d : ι → ℂ, (∀ i ∈ s, ‖d i‖ ≤ 1) → ∫ x, ∏ i ∈ s, (1 + (d i * ψ i x).re) ∂ν ≤ M)
+    (hM : ∀ d : ι → ℂ, (∀ i ∈ s, ‖d i‖ ≤ 1 / 2) →
+      ∫ x, ∏ i ∈ s, (1 + (d i * ψ i x).re) ∂ν ≤ M)
     {f : X → ℂ} (hf : MemLp f 2 ν) :
     ∑ i ∈ s, ‖∫ x, f x * ψ i x ∂ν‖ ^ 2 ≤
       64 * (∫ x, ‖f x‖ ∂ν) ^ 2 *
@@ -288,7 +262,7 @@ theorem sum_norm_integral_mul_sq_le (hψm : ∀ i ∈ s, AEStronglyMeasurable (�
     have hz (i : ι) : ∫ x, f x * ψ i x ∂ν = 0 :=
       integral_eq_zero_of_ae (h0.mono fun x hx ↦ by simp [hx])
     simp [hz, ← hP]
-  obtain ⟨c, h, hc, hm, h0, hhf, hsum⟩ := exists_eq_sum_four_mul hf.aestronglyMeasurable
+  obtain ⟨c, h, hc, hm, h0, hhf, hsum⟩ := hf.aestronglyMeasurable.exists_eq_sum_four_mul_nonneg
   have hhi (j : Fin 4) : Integrable (h j) ν :=
     hfi.norm.mono' (hm j) (.of_forall fun x ↦ by
       simpa [abs_of_nonneg (h0 j x)] using hhf j x)
@@ -422,14 +396,14 @@ private theorem norm_integral_mul_prod_one_add_re_le
 /-- **The mass of a Riesz product of approximately dissociated characters.** Let `Δ` be a finite set
 of characters such that `(∏ ψ ∈ t, ψ) / ∏ ψ ∈ u, ψ` has integral at most `δ` in absolute value for
 all disjoint `t, u ⊆ Δ` that are not both empty. Then, for `‖d ψ‖ ≤ 1`, the Riesz product
-`∏ ψ ∈ Δ, (1 + Re (d ψ * ψ))` has integral at most `ν(G) + (2 ^ #Δ - 1) * δ`. -/
-theorem integral_prod_one_add_re_mul_le
+`∏ ψ ∈ Δ, (1 + Re (d ψ * ψ))` has integral within `(2 ^ #Δ - 1) * δ` of `ν(G)`. -/
+theorem abs_integral_prod_one_add_re_mul_sub_le
     (hmeas : ∀ ψ ∈ Δ, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) ν)
     (h : ∀ t u : Finset (AddChar G Circle), t ⊆ Δ → u ⊆ Δ → Disjoint t u →
       (t.Nonempty ∨ u.Nonempty) →
         ‖∫ x, (((∏ ψ ∈ t, ψ) / ∏ ψ ∈ u, ψ : AddChar G Circle) x : ℂ) ∂ν‖ ≤ δ)
     {d : AddChar G Circle → ℂ} (hd : ∀ ψ ∈ Δ, ‖d ψ‖ ≤ 1) :
-    ∫ x, ∏ ψ ∈ Δ, (1 + (d ψ * ψ x).re) ∂ν ≤ ν.real Set.univ + (2 ^ #Δ - 1) * δ := by
+    |∫ x, ∏ ψ ∈ Δ, (1 + (d ψ * ψ x).re) ∂ν - ν.real Set.univ| ≤ (2 ^ #Δ - 1) * δ := by
   classical
   induction Δ using Finset.induction_on with
   | empty => simp
@@ -442,7 +416,7 @@ theorem integral_prod_one_add_re_mul_le
         simpa only [prod_insert fun h ↦ hφ (ht h), mul_div_assoc] using h (insert φ t) u
           (insert_subset_insert _ ht) (hu.trans (subset_insert _ _))
           (disjoint_insert_left.2 ⟨fun h ↦ hφ (hu h), htu⟩) (.inl (insert_nonempty _ _))) hd.2
-    -- The Riesz product grows by the real part of `d φ * φ * ∏ ψ ∈ Δ, (1 + Re (d ψ * ψ))`.
+    -- The Riesz product changes by the real part of `d φ * φ * ∏ ψ ∈ Δ, (1 + Re (d ψ * ψ))`.
     have i0 := integrable_prod_one_add_re hmeas.2 hd.2
     have i1 : Integrable
         (fun x ↦ d φ * ((φ x : ℂ) * ((∏ ψ ∈ Δ, (1 + (d ψ * ψ x).re) : ℝ) : ℂ))) ν :=
@@ -456,11 +430,24 @@ theorem integral_prod_one_add_re_mul_le
       ring
     simp_rw [hexp]
     rw [integral_add i0 i1', card_insert_of_notMem hφ, pow_succ]
-    have h2 : ∫ x, (d φ * ((φ x : ℂ) * ((∏ ψ ∈ Δ, (1 + (d ψ * ψ x).re) : ℝ) : ℂ))).re ∂ν ≤
+    have h2 : |∫ x, (d φ * ((φ x : ℂ) * ((∏ ψ ∈ Δ, (1 + (d ψ * ψ x).re) : ℝ) : ℂ))).re ∂ν| ≤
         2 ^ #Δ * δ := by
-      refine (integral_re i1).trans_le ((RCLike.re_le_norm _).trans ?_)
+      refine (congrArg abs (integral_re i1)).trans_le ((RCLike.abs_re_le_norm _).trans ?_)
       rw [integral_const_mul, norm_mul]
       exact (mul_le_of_le_one_left (norm_nonneg _) hd.1).trans h1
-    linarith
+    rw [add_sub_right_comm]
+    linarith [abs_add_le (∫ x, ∏ ψ ∈ Δ, (1 + (d ψ * ψ x).re) ∂ν - ν.real Set.univ)
+      (∫ x, (d φ * ((φ x : ℂ) * ((∏ ψ ∈ Δ, (1 + (d ψ * ψ x).re) : ℝ) : ℂ))).re ∂ν)]
+
+/-- The upper bound in `AddChar.abs_integral_prod_one_add_re_mul_sub_le`: the Riesz product
+`∏ ψ ∈ Δ, (1 + Re (d ψ * ψ))` has integral at most `ν(G) + (2 ^ #Δ - 1) * δ`. -/
+theorem integral_prod_one_add_re_mul_le
+    (hmeas : ∀ ψ ∈ Δ, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) ν)
+    (h : ∀ t u : Finset (AddChar G Circle), t ⊆ Δ → u ⊆ Δ → Disjoint t u →
+      (t.Nonempty ∨ u.Nonempty) →
+        ‖∫ x, (((∏ ψ ∈ t, ψ) / ∏ ψ ∈ u, ψ : AddChar G Circle) x : ℂ) ∂ν‖ ≤ δ)
+    {d : AddChar G Circle → ℂ} (hd : ∀ ψ ∈ Δ, ‖d ψ‖ ≤ 1) :
+    ∫ x, ∏ ψ ∈ Δ, (1 + (d ψ * ψ x).re) ∂ν ≤ ν.real Set.univ + (2 ^ #Δ - 1) * δ :=
+  sub_le_iff_le_add'.1 ((le_abs_self _).trans (abs_integral_prod_one_add_re_mul_sub_le hmeas h hd))
 
 end AddChar

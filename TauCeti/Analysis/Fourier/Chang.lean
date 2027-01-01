@@ -68,15 +68,14 @@ namespace MulDissociated
 
 variable {Δ : Finset (AddChar G Circle)}
 
-/-- A Riesz product of the conjugates of a dissociated set of characters has integral at most
-`1`. -/
-private theorem integral_prod_one_add_re_mul_conj_le
+/-- A Riesz product of the conjugates of a dissociated set of characters has integral `1`. -/
+private theorem integral_prod_one_add_re_mul_conj
     (hΔ : MulDissociated (Δ : Set (AddChar G Circle)))
     (hmeas : ∀ ψ ∈ Δ, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) μ) (d : AddChar G Circle → ℂ)
     (hd : ∀ ψ ∈ Δ, ‖d ψ‖ ≤ 1) :
-    ∫ x, ∏ ψ ∈ Δ, (1 + (d ψ * conj (ψ x : ℂ)).re) ∂μ ≤ 1 := by
-  have h := AddChar.integral_prod_one_add_re_mul_le (d := fun ψ ↦ conj (d ψ)) (δ := 0) hmeas
-    (fun t u ht hu htu hne ↦ by
+    ∫ x, ∏ ψ ∈ Δ, (1 + (d ψ * conj (ψ x : ℂ)).re) ∂μ = 1 := by
+  have h := AddChar.abs_integral_prod_one_add_re_mul_sub_le (d := fun ψ ↦ conj (d ψ)) (δ := 0)
+    hmeas (fun t u ht hu htu hne ↦ by
       rw [AddChar.integral_eq_ite, ite_eq_right, norm_zero]
       rw [div_eq_one]
       refine fun h ↦ ?_
@@ -85,7 +84,7 @@ private theorem integral_prod_one_add_re_mul_conj_le
   have hre (ψ : AddChar G Circle) (x : G) :
       (d ψ * conj (ψ x : ℂ)).re = (conj (d ψ) * ψ x).re := by
     rw [← Complex.conj_re, map_mul, Complex.conj_conj]
-  simpa [hre] using h
+  simpa [hre, sub_eq_zero] using h
 
 /-- **Chang's inequality** for a nonnegative function: the squares of the Fourier coefficients of
 `f ≥ 0` over a dissociated set of characters sum to at most
@@ -99,7 +98,8 @@ theorem sum_norm_integral_mul_conj_sq_le_of_nonneg
   simpa using TauCeti.sum_norm_integral_mul_sq_le_of_nonneg
     (ψ := fun (ψ : AddChar G Circle) x ↦ conj (ψ x : ℂ))
     (fun ψ hψ ↦ Complex.continuous_conj.comp_aestronglyMeasurable (hmeas ψ hψ))
-    (fun ψ _ ↦ .of_forall fun x ↦ by simp) (hΔ.integral_prod_one_add_re_mul_conj_le hmeas) hf0 hf
+    (fun ψ _ ↦ .of_forall fun x ↦ by simp) (fun d hd ↦ (hΔ.integral_prod_one_add_re_mul_conj hmeas d
+      fun ψ hψ ↦ (hd ψ hψ).trans (by norm_num)).le) hf0 hf
 
 /-- **Chang's inequality**: the squares of the Fourier coefficients of `f` over a dissociated set of
 characters sum to at most `64 * (∫ ‖f‖) ^ 2 * log (e * ((∫ ‖f‖ ^ 2) / (∫ ‖f‖) ^ 2))`. -/
@@ -112,7 +112,8 @@ theorem sum_norm_integral_mul_conj_sq_le (hΔ : MulDissociated (Δ : Set (AddCha
   simpa using TauCeti.sum_norm_integral_mul_sq_le
     (ψ := fun (ψ : AddChar G Circle) x ↦ conj (ψ x : ℂ))
     (fun ψ hψ ↦ Complex.continuous_conj.comp_aestronglyMeasurable (hmeas ψ hψ))
-    (fun ψ _ ↦ .of_forall fun x ↦ by simp) (hΔ.integral_prod_one_add_re_mul_conj_le hmeas) hf
+    (fun ψ _ ↦ .of_forall fun x ↦ by simp) (fun d hd ↦ (hΔ.integral_prod_one_add_re_mul_conj hmeas d
+      fun ψ hψ ↦ (hd ψ hψ).trans (by norm_num)).le) hf
 
 end MulDissociated
 

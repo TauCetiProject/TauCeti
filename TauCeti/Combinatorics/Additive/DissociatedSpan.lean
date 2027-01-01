@@ -23,6 +23,8 @@ characters of an infinite compact group.
 
 ## Main results
 
+* `TauCeti.exists_prod_zpow_eq_prod_div_prod`: a quotient of products over two subsets of `t` is a
+  product of the elements of `t` with exponents in `{-1, 0, 1}`.
 * `TauCeti.exists_mulDissociated_forall_eq_prod_zpow`: a set whose dissociated finite subsets have
   bounded size is spanned by one of them.
 
@@ -44,7 +46,7 @@ variable {α : Type*} [CommGroup α]
 exponents in `{-1, 0, 1}`. -/
 @[to_additive /-- A difference of sums over two subsets of `t` is a combination of the elements of
 `t` with coefficients in `{-1, 0, 1}`. -/]
-private theorem exists_prod_zpow_eq_prod_div_prod {t u v : Finset α} (hu : u ⊆ t) (hv : v ⊆ t) :
+theorem exists_prod_zpow_eq_prod_div_prod {t u v : Finset α} (hu : u ⊆ t) (hv : v ⊆ t) :
     ∃ ε : α → ℤ, (∀ b, ε b = -1 ∨ ε b = 0 ∨ ε b = 1) ∧
       ∏ b ∈ t, b ^ ε b = (∏ b ∈ u, b) / ∏ b ∈ v, b := by
   classical

@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
-import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.Entropy.Duality
 
@@ -23,8 +22,6 @@ entropy with the Rényi divergence of order `2`. Together with the entropy inequ
 
 ## Main results
 
-* `MeasureTheory.MemLp.integrable_mul_log`: `f log f` is integrable for `f ∈ L²` of a finite
-  measure.
 * `MeasureTheory.Measure.entropy_le_integral_mul_log_integral_sq_div`: the bound on the entropy.
 * `MeasureTheory.Measure.integral_mul_le_integral_mul_log_integral_exp_mul`:
   `∫ W g ≤ (∫ g) log ((∫ exp W) (∫ g²) / (∫ g)²)`.
@@ -37,13 +34,6 @@ open Real
 namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α]
-
-/-- On a finite measure space, `f log f` is integrable for every square-integrable `f`. -/
-theorem MemLp.integrable_mul_log {μ : Measure α} [IsFiniteMeasure μ] {f : α → ℝ}
-    (hf : MemLp f 2 μ) : Integrable (fun x ↦ f x * log (f x)) μ :=
-  ((integrable_const (1 : ℝ)).add hf.integrable_sq).mono'
-    (continuous_mul_log.comp_aestronglyMeasurable hf.aestronglyMeasurable)
-    (.of_forall fun x ↦ abs_mul_log_le_one_add_sq (f x))
 
 namespace Measure
 

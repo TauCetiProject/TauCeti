@@ -93,7 +93,6 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `Real.log_le_mul_sub_log_sub_one`: `log x ≤ η * x - log η - 1` for `x > 0` and `η > 0`.
 * `Real.mul_log_mul_rpow_neg_le_one`: `ε log x · x ^ (-ε) ≤ 1` for `x ≥ 0` and every real `ε`.
 * `Real.log_one_add_le_cubic`: `log (1 + x) ≤ x - x² / 2 + x³ / 3` for `x ≥ 0`.
-* `Real.sub_sq_le_log_one_add`: `x - x² ≤ log (1 + x)` for `x ≥ -1 / 2`.
 * `TauCeti.lt_log_three_halves`: `0.4054 < log (3 / 2)`.
 * `TauCeti.lt_log_seven` and `TauCeti.lt_log_ten`: `1.9365 < log 7` and `2.302585 < log 10`.
 * `TauCeti.lt_log_two_hundred_ten`: `5.3459 < log 210`.
@@ -245,26 +244,6 @@ theorem log_one_add_le_cubic {x : ℝ} (hx : 0 ≤ x) :
   have := hmono Set.self_mem_Ici hx hx
   norm_num at this
   linarith
-
-/-- The quadratic lower bound `x - x² ≤ log (1 + x)` for `x ≥ -1 / 2`. -/
-theorem sub_sq_le_log_one_add {x : ℝ} (hx : -(1 / 2) ≤ x) : x - x ^ 2 ≤ log (1 + x) := by
-  have hpos : 0 < 1 + x := by linarith
-  rcases le_total 0 x with h0 | h0
-  · -- Here `log (1 + x) ≥ x / (1 + x)`.
-    refine le_trans ?_ (one_sub_inv_le_log_of_pos hpos)
-    rw [le_sub_comm, inv_le_iff_one_le_mul₀ hpos]
-    nlinarith [pow_nonneg h0 3]
-  · -- With `y = x² - x ≥ 0`, it suffices that `1 ≤ (1 + x) (1 + y + y² / 2) ≤ (1 + x) exp y`.
-    have hy : 0 ≤ x ^ 2 - x := by nlinarith
-    have hexp := mul_le_mul_of_nonneg_left (quadratic_le_exp_of_nonneg hy) hpos.le
-    have h1 : 1 ≤ (1 + x) * (1 + (x ^ 2 - x) + (x ^ 2 - x) ^ 2 / 2) := by
-      have h2 : 0 ≤ 1 + x - x ^ 2 + x ^ 3 := by nlinarith [sq_nonneg x]
-      have h3 : (1 + x) * (1 + (x ^ 2 - x) + (x ^ 2 - x) ^ 2 / 2) =
-          1 + x ^ 2 * (1 + x - x ^ 2 + x ^ 3) / 2 := by ring
-      rw [h3]
-      linarith [mul_nonneg (sq_nonneg x) h2]
-    rw [le_log_iff_exp_le hpos, ← neg_sub, exp_neg, inv_le_iff_one_le_mul₀ (exp_pos _)]
-    exact h1.trans hexp
 
 /-- Near `1` from below the logarithm is controlled by the distance to `1`: for `1 / 2 ≤ x ≤ 1`,
 `|log x| ≤ 2 (1 - x)`. -/

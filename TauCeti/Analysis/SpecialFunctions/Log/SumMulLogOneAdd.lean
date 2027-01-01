@@ -10,7 +10,7 @@ public import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
-import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
 /-!
 # A first-order decrease of `log (1 + t ∑ p u) - ∑ q log (1 + t u)`
