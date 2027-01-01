@@ -11,8 +11,8 @@ public import TauCeti.NumberTheory.Height.Naive
 
 import Mathlib.Analysis.Complex.IsIntegral
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.NumberTheory.Height.NumberField
 import TauCeti.NumberTheory.NumberField.Global.Places.Height
-import TauCeti.NumberTheory.Height.SInteger
 import TauCeti.NumberTheory.NumberField.AdjoinPair
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 import TauCeti.RingTheory.Algebraic.Basic
@@ -183,14 +183,12 @@ integrality hypothesis is needed, since `1 / 2` has house `1 / 2` but positive h
 theorem _root_.NumberField.logHeight₁_le_finrank_mul_posLog_house {K : Type*} [Field K]
     [NumberField K] {x : K} (hx : IsIntegral ℤ x) :
     logHeight₁ x ≤ Module.finrank ℚ K * log⁺ (NumberField.house x) := by
-  have hx' : x ∈ (∅ : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 K))).integer K :=
-    (Set.mem_integer_empty_iff K).mpr ⟨⟨x, hx⟩, rfl⟩
-  rw [logHeight₁_eq_of_mem_integer _ hx', finsum_mem_empty, add_zero,
-    ← InfinitePlace.sum_mult_eq, Nat.cast_sum, Finset.sum_mul]
-  refine Finset.sum_le_sum fun w _ ↦ mul_le_mul_of_nonneg_left
-    (posLog_le_posLog (by linarith [apply_nonneg w x]) ?_) (Nat.cast_nonneg _)
-  rw [← InfinitePlace.norm_embedding_eq]
-  exact NumberField.norm_embedding_le_house _ _
+  have h := mulHeight₁_le_pow_finrank_of_isIntegral hx (le_max_left 1 (NumberField.house x))
+    fun w ↦ by
+      rw [← InfinitePlace.norm_embedding_eq]
+      exact (NumberField.norm_embedding_le_house _ _).trans (le_max_right _ _)
+  rw [logHeight₁_eq_log_mulHeight₁, posLog_eq_log_max_one (NumberField.house_nonneg x), ← log_pow]
+  exact log_le_log (mulHeight₁_pos x) h
 
 /-- The house depends only on `minpoly ℚ x`: conjugates, possibly lying in different fields, have
 equal house. -/

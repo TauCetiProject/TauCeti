@@ -144,25 +144,11 @@ private theorem norm_iteratedGradient_le_of_eq_ball (hp_top : p ≠ ⊤)
       traceCLM ℝ (WithLp 2 (ℝ × E)) (A ∘L iteratedGradient 1 u x) = f x) :
     ‖iteratedGradient 1 u‖ ≤ C * ‖f‖ := by
   -- The homothety `Φ y = R y + x₀` from the unit ball onto `Ω`, and its inverse `Ψ`.
+  have himage : (fun y => R • y + x₀) '' B = Omega := by
+    simpa [hB, hΩ] using (OpenPartialHomeomorph.unitBallBall x₀ R hR).image_source_eq_target
   have hΦ : IsChangeOfVariables 2 B Omega (fun y => R • y + x₀) R
-      (R ^ finrank ℝ (WithLp 2 (ℝ × E))) :=
-    IsChangeOfVariables.smul_add_const hR x₀ fun y hy => by
-      rw [hB, mem_ball_zero_iff] at hy
-      rw [hΩ, mem_ball, dist_eq_norm, add_sub_cancel_right, norm_smul, Real.norm_of_nonneg hR.le]
-      nlinarith
-  have hΨ : IsChangeOfVariables 2 Omega B (fun x => R⁻¹ • x + -(R⁻¹ • x₀)) R⁻¹
-      (R⁻¹ ^ finrank ℝ (WithLp 2 (ℝ × E))) :=
-    IsChangeOfVariables.smul_add_const (inv_pos.2 hR) _ fun x hx => by
-      rw [hΩ, mem_ball, dist_eq_norm] at hx
-      rw [hB, mem_ball_zero_iff]
-      beta_reduce
-      rw [← sub_eq_add_neg, ← smul_sub, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le),
-        inv_mul_lt_one₀ hR]
-      exact hx
-  have hleft : LeftInvOn (fun x => R⁻¹ • x + -(R⁻¹ • x₀)) (fun y => R • y + x₀) B :=
-    fun y _ => by simp [smul_add, smul_smul, inv_mul_cancel₀ hR.ne']
-  have hright : RightInvOn (fun x => R⁻¹ • x + -(R⁻¹ • x₀)) (fun y => R • y + x₀) Omega :=
-    fun x _ => by simp [smul_add, smul_smul, mul_inv_cancel₀ hR.ne']
+      (R ^ finrank ℝ (WithLp 2 (ℝ × E))) := .smul_add_const hR x₀ (himage ▸ mapsTo_image _ _)
+  obtain ⟨hΨ, hleft, hright⟩ := IsChangeOfVariables.smul_add_const_inv (k := 2) hR himage
   -- `v = u ∘ Φ` lies in `W^{2,p}(B) ∩ W^{1,p}_0(B)`; `D²u = R⁻² D²v ∘ Ψ` and
   -- `tr (A ∘ D²v) = R² f ∘ Φ`.
   set v := compL hΦ u

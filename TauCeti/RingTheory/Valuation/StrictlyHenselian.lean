@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Henselian.Strict
+import TauCeti.Algebra.Order.GroupWithZero.Pow
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Data.Nat.GCD
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Henselian
@@ -13,7 +15,7 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationSubring.ValueGroupMap
 
 /-!
-# Strictly henselian valuation subrings
+# Valuations and strictly henselian rings
 
 Let `A` be a strictly henselian valuation subring of a field `K`, and `m` a natural number
 invertible in `A`. Every element of `K` of value `1` is an `m`-th power, and the same holds in an
@@ -23,6 +25,10 @@ Suppose moreover that the value group of `A` is generated up to torsion by the v
 `ϖ ∈ Kˣ`, as it is for a discrete valuation ring and a uniformizer `ϖ`. Then a compatible system of
 `m`-power roots of `ϖ` in `L` makes every element of `L` an `m`-th power.
 
+Now let `R` be any strictly henselian local ring. Its units have `n`-th roots for all `n` prime to
+the residue characteristic, so every valuation with values in `ℤᵐ⁰` on an `R`-algebra is trivial on
+the units of `R`, and hence at most `1` on `R`.
+
 ## Main results
 
 * `ValuationSubring.isStrictlyHenselianLocalRing_of_comap_eq`: the prolongation of a strictly
@@ -31,6 +37,11 @@ Suppose moreover that the value group of `A` is generated up to torsion by the v
   `n` invertible.
 * `ValuationSubring.exists_pow_eq_of_forall_pow_succ_eq`: all elements of `L` are `m`-th powers if
   `L` contains a compatible system of `m`-power roots of `ϖ`.
+* `Valuation.map_algebraMap_eq_one_of_isUnit`, `Valuation.map_algebraMap_le_one`: a valuation with
+  values in `ℤᵐ⁰` is `1` on the units of a strictly henselian local ring `R`, and at most `1` on
+  `R`.
+* `Valuation.irreducible_of_map_algebraMap_eq_exp_neg_one`: if `R` is moreover a discrete valuation
+  ring, the elements at which such a valuation is `exp (-1)` are uniformizers.
 
 ## References
 
@@ -121,3 +132,59 @@ theorem exists_pow_eq_of_forall_pow_succ_eq {m : ℕ} {A : ValuationSubring K}
   exact ⟨y, hy.symm⟩
 
 end ValuationSubring
+
+namespace Valuation
+
+open IsLocalRing
+open scoped WithZero
+
+variable {R A : Type*} [CommRing R] [IsStrictlyHenselianLocalRing R] [CommRing A] [Algebra R A]
+  (v : Valuation A ℤᵐ⁰)
+
+/-- **Integer-valued valuations are trivial on units.** Let `R` be a strictly henselian local ring.
+Every valuation with values in `ℤᵐ⁰` on an `R`-algebra takes the value `1` at the units of `R`: a
+unit of `R` has `n`-th roots for infinitely many `n`. -/
+theorem map_algebraMap_eq_one_of_isUnit {x : R} (hx : IsUnit x) : v (algebraMap R A x) = 1 := by
+  refine TauCeti.eq_one_of_forall_exists_le_pow_eq
+    ⟨WithZero.exp (-1), lt_one_iff_le_exp_neg_one.2 le_rfl, fun _ ↦ lt_one_iff_le_exp_neg_one.1⟩
+    ((hx.map (algebraMap R A)).map v).ne_zero fun n ↦ ?_
+  -- `q * n + 1` is invertible in `R` for the exponential characteristic `q` of the residue field
+  obtain ⟨q, hq⟩ := ExpChar.exists (ResidueField R)
+  have hn : IsUnit ((q * n + 1 : ℕ) : R) := by
+    rw [← residue_ne_zero_iff_isUnit, map_natCast]
+    cases hq with
+    | zero => exact Nat.cast_ne_zero.2 (Nat.succ_ne_zero _)
+    | prime _ => simp
+  obtain ⟨y, rfl⟩ := IsStrictlyHenselianLocalRing.exists_pow_eq hn hx
+  exact ⟨_, (Nat.le_mul_of_pos_left n (expChar_pos (ResidueField R) q)).trans (Nat.le_succ _),
+    v (algebraMap R A y), by simp⟩
+
+/-- Every valuation with values in `ℤᵐ⁰` on an algebra over a strictly henselian local ring `R` is
+at most `1` on `R`. -/
+theorem map_algebraMap_le_one (x : R) : v (algebraMap R A x) ≤ 1 := by
+  rcases isUnit_or_isUnit_one_sub_self x with hx | hx
+  · exact (v.map_algebraMap_eq_one_of_isUnit hx).le
+  · -- `x = 1 - (1 - x)` is a difference of units
+    have h := v.map_sub (algebraMap R A 1) (algebraMap R A (1 - x))
+    rwa [← _root_.map_sub, sub_sub_cancel, v.map_algebraMap_eq_one_of_isUnit isUnit_one,
+      v.map_algebraMap_eq_one_of_isUnit hx, max_self] at h
+
+variable {v} in
+/-- Let `R` be a strictly henselian discrete valuation ring. If a valuation with values in `ℤᵐ⁰` on
+an `R`-algebra takes the value `exp (-1)` at an element `π` of `R`, then `π` is a uniformizer: the
+value is not a proper power. -/
+theorem irreducible_of_map_algebraMap_eq_exp_neg_one [IsDomain R] [IsDiscreteValuationRing R]
+    {π : R} (hπ : v (algebraMap R A π) = WithZero.exp (-1)) : Irreducible π := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
+  have hπ₀ : π ≠ 0 := by
+    rintro rfl
+    rw [map_zero, map_zero] at hπ
+    exact WithZero.exp_ne_zero hπ.symm
+  obtain ⟨m, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hπ₀ hϖ
+  have h : (m : ℤ) * (v (algebraMap R A ϖ)).log = -1 := by
+    simpa [v.map_algebraMap_eq_one_of_isUnit u.isUnit] using congrArg WithZero.log hπ
+  have hm : m = 1 := by simpa using isUnit_of_dvd_one ((dvd_neg (α := ℤ)).1 ⟨_, h.symm⟩)
+  rw [hm, pow_one]
+  exact (irreducible_units_mul u).2 hϖ
+
+end Valuation

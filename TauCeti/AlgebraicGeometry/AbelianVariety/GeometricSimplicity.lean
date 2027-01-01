@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Tower
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple.Basic
 
 /-!
 # Geometric simplicity of abelian varieties

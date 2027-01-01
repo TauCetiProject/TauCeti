@@ -11,11 +11,16 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.KatzMazurQuoti
 public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Representability
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.GammaOne
 public import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
+public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.FiniteOverJLine
+import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.LevelBaseChange
+import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.StandardLevel
 import TauCeti.AlgebraicGeometry.ModularCurve.YOne.BaseChange
 import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
+import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Normal
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Reduced
 
 /-!
@@ -71,7 +76,10 @@ subgroups of `(ℤ/Nℤ)ˣ/{±1}` are the curves `Y_H` for `H` containing `-1`.
 * `TauCeti.AlgebraicGeometry.isFinite_yOneQuotientToJLine`: the `j`-map of `Y_H` is finite,
   over a Noetherian ring. It is integral over every ring in which `N` is invertible
   (`TauCeti.AlgebraicGeometry.isIntegralHom_yOneQuotientToJLine`).
+* `TauCeti.AlgebraicGeometry.flat_yOneQuotientToJLine`: the `j`-map of `Y_H` is flat, over every
+  ring in which `N` is invertible.
 * `TauCeti.AlgebraicGeometry.isReduced_yOneQuotient`: `Y_H` is reduced if `B` is.
+* `TauCeti.AlgebraicGeometry.isNormalScheme_yOneQuotient`: `Y_H` is normal if `B` is.
 
 ## References
 
@@ -263,6 +271,12 @@ instance isReduced_yOneQuotient [IsReduced B] : IsReduced (yOneQuotient hN h4 H)
   have := EllObj.smooth_yOne_structureMap B N hN h4
   have : IsReduced (EllObj.yOne B N).base := (EllObj.yOne B N).structureMap.isReduced_of_smooth
   InvariantQuotient.isReduced_quotient _
+
+/-- The modular curve `Y_H` is a normal scheme if `B` is. -/
+instance isNormalScheme_yOneQuotient [IsNormalScheme B] : IsNormalScheme (yOneQuotient hN h4 H) :=
+  have := EllObj.smooth_yOne_structureMap B N hN h4
+  have : IsNormalScheme (EllObj.yOne B N).base := .of_smooth (EllObj.yOne B N).structureMap
+  InvariantQuotient.isNormalScheme_quotient _
 
 /-- For the trivial subgroup, the projection `Y₁(N) ⟶ Y_H` is an isomorphism. -/
 instance isIso_yOneQuotientπ_bot : IsIso (yOneQuotientπ hN h4 ⊥) :=
@@ -579,6 +593,25 @@ instance isFinite_yOneQuotientToJLine [IsNoetherianRing R] :
     IsFinite (yOneQuotientToJLine hN h4 H) := by
   rw [← yOneQuotientCoarseModuliData_toJLine]
   exact isFinite_toJLine _ _ (hasProperty_isFinite_gammaOneQuotientRelRepData hN H)
+
+/-- **The `j`-map of the coarse moduli scheme `Y_H` is flat**, over every ring in which `N` is
+invertible: the problem `[Γ₁(N)]/H` is a quotient of `[Γ(N)]`
+(`ModuliProblem.isFppfQuotient_comp_gammaOneQuotientπ`), and the coarse moduli schemes of these
+quotients are flat over the `j`-line (`CoarseModuliData.flat_toJLine_gammaNaiveQuotient`). -/
+instance flat_toJLine_yOneQuotientCoarseModuliData :
+    Flat (yOneQuotientCoarseModuliData hN h4 H).toJLine := by
+  let e := (isFppfQuotient_comp_gammaOneQuotientπ hN H).gammaNaiveQuotientIso hN
+  obtain ⟨D, _⟩ := exists_coarseModuliData
+    (gammaNaiveQuotientRelRepData (B := Spec (.of R)) (N := N) _)
+    (hasProperty_isAffineHom_freeQuotientRelRepData _ _)
+  have : Flat D.toJLine := flat_toJLine_gammaNaiveQuotient (by omega) D
+  rw [← map_toJLine _ D e.inv, ← mapIso_inv]
+  infer_instance
+
+/-- **The `j`-map of `Y_H` is flat**, over every ring in which `N` is invertible. -/
+instance flat_yOneQuotientToJLine : Flat (yOneQuotientToJLine hN h4 H) := by
+  rw [← yOneQuotientCoarseModuliData_toJLine]
+  exact flat_toJLine_yOneQuotientCoarseModuliData hN h4 H
 
 end JLine
 

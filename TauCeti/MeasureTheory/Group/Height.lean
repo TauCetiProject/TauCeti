@@ -5,10 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.MeasureTheory.Group.Defs
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Topology.Algebra.Group.Height
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Group.NormBall
+import TauCeti.MeasureTheory.Integral.Lebesgue.Sublevel.Growth
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
@@ -20,9 +26,22 @@ integrable negative power if `∫ H x ^ (-r) ∂μ` is finite for some `r`. For 
 real reductive group this is a polynomial bound for the volume of the sets `{H ≤ T}`. It makes the
 functions of rapid decay with respect to `H` integrable against every power of `H`.
 
+The condition holds for every left-invariant, locally finite measure on a *linear* group: a
+topological group `G` with a homomorphism `ρ` into a finite-dimensional real normed algebra `E`
+which induces the topology of `G`, for instance a closed subgroup of `GL_n(ℝ)`. If `‖ρ x‖` and
+`‖ρ x⁻¹‖` are at most `c * H x`, then the volume of `{H ≤ T}` is `O(T ^ (2 * dim E))`, so
+`H ^ (-r)` is integrable for `r > 2 * dim E`. No reductivity is needed, and no Cartan decomposition:
+the set `{H ≤ T}` is covered by `O(T ^ (2 * dim E))` left translates of a neighbourhood of `1`, by a
+volume count in `E` (`MeasureTheory.exists_measure_setOf_le_le_of_isInducing`). The exponent
+`2 * dim E` is not sharp.
+
+The file also defines the space of measurable functions of moderate growth with respect to `H`.
+
 ## Main definitions
 
 * `TauCeti.GroupHeight.HasIntegrableInvPow H μ`: some negative power of `H` is `μ`-integrable.
+* `TauCeti.GroupHeight.moderateGrowthSubmodule 𝕜 E H μ`: the space of almost everywhere strongly
+  measurable functions `G → E` of moderate growth.
 
 ## Main results
 
@@ -35,11 +54,24 @@ functions of rapid decay with respect to `H` integrable against every power of `
   `σ`-finite.
 * `TauCeti.GroupHeight.HasIntegrableInvPow.of_hasModerateGrowth`: the condition depends on the
   height only up to polynomial equivalence.
+* `TauCeti.GroupHeight.hasIntegrableInvPow_iff_exists_measure_le`: some negative power of `H` is
+  integrable exactly when the volume of `{H ≤ T}` grows at most polynomially in `T`.
+* `TauCeti.GroupHeight.integrable_rpow_neg_of_isInducing`: integrability of negative powers for
+  linear groups, with an explicit exponent.
+* `TauCeti.GroupHeight.hasIntegrableInvPow_ofMonoidHom`: the height `1 + ‖ρ x‖ + ‖ρ x⁻¹‖` of a
+  linear group has an integrable negative power.
+* `TauCeti.GroupHeight.integrableOn_univ_prod_rpow_neg`,
+  `TauCeti.GroupHeight.HasIntegrableInvPow.exists_integrableOn_univ_prod`: for a height on a product
+  `G × G'`, a negative power is integrable on `G × S` with `S` compact, if this holds on `G`.
+* `TauCeti.GroupHeight.moderateGrowthSubmodule_le_of_hasModerateGrowth`: a measurable function
+  of moderate growth relative to `H'` is one relative to `H` if `H'` is polynomially dominated by
+  `H`.
 -/
 
 public section
 
-open MeasureTheory
+open MeasureTheory Module Topology
+open scoped ENNReal
 
 namespace TauCeti.GroupHeight
 
@@ -69,6 +101,45 @@ theorem hasIntegrableInvPow_one_iff :
   refine ⟨fun ⟨N, hN⟩ ↦ ?_, fun _ ↦ .of_isFiniteMeasure⟩
   simp only [one_apply, one_pow, inv_one] at hN
   exact (integrable_const_iff_isFiniteMeasure one_ne_zero).1 hN
+
+/-! ### Measurable functions of moderate growth -/
+
+section ModerateGrowth
+
+/-- The space of almost everywhere strongly measurable functions `G → E` of moderate growth
+relative to the height `H`, as a submodule of all functions. The growth bound holds at every
+point. -/
+def moderateGrowthSubmodule (𝕜 E : Type*) [SeminormedRing 𝕜] [SeminormedAddCommGroup E]
+    [Module 𝕜 E] [IsBoundedSMul 𝕜 E] (H : GroupHeight G) (μ : Measure G) :
+    Submodule 𝕜 (G → E) where
+  carrier := {φ | AEStronglyMeasurable φ μ ∧ HasModerateGrowth H φ}
+  zero_mem' := ⟨aestronglyMeasurable_zero, .const 0⟩
+  add_mem' h h' := ⟨h.1.add h'.1, h.2.add h'.2 H.one_le⟩
+  smul_mem' c _ h := ⟨h.1.const_smul c, h.2.const_smul c⟩
+
+variable {𝕜 E : Type*} [SeminormedRing 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
+  [IsBoundedSMul 𝕜 E]
+
+@[simp]
+theorem mem_moderateGrowthSubmodule {φ : G → E} :
+    φ ∈ H.moderateGrowthSubmodule 𝕜 E μ ↔ AEStronglyMeasurable φ μ ∧ HasModerateGrowth H φ :=
+  Iff.rfl
+
+variable (H μ) in
+theorem const_mem_moderateGrowthSubmodule (c : E) :
+    (fun _ ↦ c) ∈ H.moderateGrowthSubmodule 𝕜 E μ :=
+  mem_moderateGrowthSubmodule.2 ⟨aestronglyMeasurable_const, .const c⟩
+
+/-- **Change of the height.** If `H'` is polynomially dominated by `H`, then a measurable function
+of moderate growth relative to `H'` is one relative to `H`. -/
+theorem moderateGrowthSubmodule_le_of_hasModerateGrowth (h : HasModerateGrowth ⇑H ⇑H') :
+    H'.moderateGrowthSubmodule 𝕜 E μ ≤ H.moderateGrowthSubmodule 𝕜 E μ := fun _ hφ ↦
+  have ⟨hm, hg⟩ := mem_moderateGrowthSubmodule.1 hφ
+  mem_moderateGrowthSubmodule.2 ⟨hm, hg.comp (φ := id) h H.nonneg⟩
+
+end ModerateGrowth
+
+/-! ### Integrability of the negative powers -/
 
 variable [OpensMeasurableSpace G]
 
@@ -127,5 +198,114 @@ theorem HasIntegrableInvPow.of_hasModerateGrowth (h : H.HasIntegrableInvPow μ)
   rw [Real.norm_of_nonneg (inv_nonneg.2 hx'.le)]
   field_simp
   linarith
+
+/-- **Polynomial volume growth.** A height has an integrable negative power exactly when the measure
+of its sublevel sets `{H ≤ T}` is bounded by a constant times a power of `T`, for `T ≥ 1`. -/
+theorem hasIntegrableInvPow_iff_exists_measure_le :
+    H.HasIntegrableInvPow μ ↔ ∃ (s : ℝ) (C : ℝ≥0∞), C ≠ ∞ ∧
+      ∀ T : ℝ, 1 ≤ T → μ {x | H x ≤ T} ≤ ENNReal.ofReal (T ^ s) * C := by
+  constructor
+  · rintro ⟨N, hN⟩
+    refine ⟨N, _, hN.lintegral_lt_top.ne, fun T _ ↦ ?_⟩
+    simpa only [Real.rpow_neg (H.nonneg _), Real.rpow_natCast] using
+      measure_le_rpow_mul_lintegral_rpow_neg (A := N) H.continuous.aemeasurable
+        (.of_forall H.pos) N.cast_nonneg T
+  · rintro ⟨s, C, hC, h⟩
+    have hs : s < max s 0 + 1 := (le_max_left s 0).trans_lt (lt_add_one _)
+    exact hasIntegrableInvPow_iff_exists_rpow.2 ⟨max s 0 + 1, integrable_rpow_neg_of_measure_le_rpow
+      H.continuous.aemeasurable (.of_forall H.one_le) (by positivity) hs hC h⟩
+
+/-! ### Linear groups -/
+
+section Linear
+
+variable [MeasurableMul G] [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ]
+  {E : Type*} [NormedRing E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {ρ : G →* E} {c : ℝ}
+
+/-- **Integrability of negative powers of a height on a linear group.** Let `μ` be a left-invariant,
+locally finite measure on `G` and `ρ` a homomorphism from `G` into a finite-dimensional real normed
+algebra `E` which induces the topology of `G`. If `‖ρ x‖` and `‖ρ x⁻¹‖` are at most `c * H x`, then
+`H ^ (-r)` is integrable for every `r > 2 * dim E`. -/
+theorem integrable_rpow_neg_of_isInducing (hρ : IsInducing ρ) (h : ∀ x, ‖ρ x‖ ≤ c * H x)
+    (h' : ∀ x, ‖ρ x⁻¹‖ ≤ c * H x) {r : ℝ} (hr : 2 * finrank ℝ E < r) :
+    Integrable (fun x ↦ H x ^ (-r)) μ := by
+  have hc : 0 ≤ c := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (h 1)) (H.pos 1)
+  obtain ⟨C, hC, hle⟩ := exists_measure_setOf_le_le_of_isInducing μ hρ hc h h'
+  exact integrable_rpow_neg_of_measure_le_rpow H.continuous.aemeasurable (.of_forall H.one_le)
+    (hr.trans_le' (by positivity)) hr hC hle
+
+/-- **The height of a linear group has an integrable negative power** with respect to every
+left-invariant, locally finite measure, for instance the left Haar measures. It is not enough that
+`ρ` is continuous: the height of the trivial homomorphism is constant, and constants are not
+integrable on a noncompact group. -/
+theorem hasIntegrableInvPow_ofMonoidHom [ContinuousInv G] (hρ : IsInducing ρ) :
+    (ofMonoidHom ρ hρ.continuous).HasIntegrableInvPow μ :=
+  hasIntegrableInvPow_iff_exists_rpow.2 ⟨2 * finrank ℝ E + 1,
+    integrable_rpow_neg_of_isInducing (c := 1) hρ
+      (fun x ↦ by rw [ofMonoidHom_apply]; linarith [norm_nonneg (ρ x⁻¹)])
+      (fun x ↦ by rw [ofMonoidHom_apply]; linarith [norm_nonneg (ρ x)]) (lt_add_one _)⟩
+
+end Linear
+
+/-! ### Products with a compact factor -/
+
+section Prod
+
+variable {G' : Type*} [TopologicalSpace G'] [Group G'] [MeasurableSpace G']
+  [OpensMeasurableSpace G'] [SecondCountableTopologyEither G G'] {ν : Measure G'}
+  [IsFiniteMeasureOnCompacts ν] {K : GroupHeight (G × G')}
+
+/-- **Integrability on a product with a compact factor**, for a given exponent. If `K (·, 1) ^ (-r)`
+is integrable on `G` for a height `K` on `G × G'`, then `K ^ (-r)` is integrable on `G × S` for
+every compact set `S`. -/
+theorem integrableOn_univ_prod_rpow_neg {r : ℝ}
+    (hK : Integrable (fun x ↦ K.restrictFst x ^ (-r)) μ) {S : Set G'} (hS : IsCompact S) :
+    IntegrableOn (fun p ↦ K p ^ (-r)) (Set.univ ×ˢ S) (μ.prod ν) := by
+  by_cases hν : SFinite ν
+  swap
+  · simp [IntegrableOn, Measure.prod_eq_zero_of_not_sfinite hν]
+  have := (hasIntegrableInvPow_iff_exists_rpow.2 ⟨r, hK⟩).sigmaFinite
+  obtain ⟨C, M, hC, h⟩ := K.exists_mul_rpow_le (-r)
+  have hcont : Continuous fun y ↦ K (1, y) := K.continuous.comp (.prodMk_right 1)
+  obtain ⟨B, hB⟩ := hS.bddAbove_image hcont.continuousOn
+  -- The bound `K (1, y) ≤ B` holds on a closed set, so `S` lies in a measurable set `S'` of finite
+  -- measure on which it holds.
+  set S' : Set G' := toMeasurable ν S ∩ {y | K (1, y) ≤ B}
+  have hS' : MeasurableSet S' :=
+    (measurableSet_toMeasurable ν S).inter (isClosed_le hcont continuous_const).measurableSet
+  have : IsFiniteMeasure (ν.restrict S') := isFiniteMeasure_restrict.2 <| ne_of_lt <|
+    (measure_mono Set.inter_subset_left).trans_lt <|
+      (measure_toMeasurable S).trans_lt hS.measure_lt_top
+  refine IntegrableOn.mono_set (t := Set.univ ×ˢ S') ?_ <| Set.prod_mono_right <|
+    Set.subset_inter (subset_toMeasurable ν S) fun y hy ↦ hB (Set.mem_image_of_mem _ hy)
+  rw [IntegrableOn, ← Measure.prod_restrict, Measure.restrict_univ]
+  refine ((hK.comp_fst (ν.restrict S')).const_mul (C * B ^ M)).mono'
+    (K.continuous.measurable.pow_const _).aestronglyMeasurable ?_
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem hS')] with p hp
+  have hp₁ := Real.rpow_nonneg (K.nonneg p) (-r)
+  have hp₂ := Real.rpow_nonneg (K.nonneg (p.1, 1)) (-r)
+  have hp₃ := K.nonneg (1, p.2)
+  calc ‖K p ^ (-r)‖ ≤ C * (K (p.1, 1) ^ (-r) * K (1, p.2) ^ M) := by
+        simpa [Real.norm_of_nonneg hp₁] using h (p.1, 1) (1, p.2)
+    _ ≤ C * (K (p.1, 1) ^ (-r) * B ^ M) := by
+        gcongr
+        exact hp.2
+    _ = C * B ^ M * K.restrictFst p.1 ^ (-r) := by rw [restrictFst_apply]; ring
+
+/-- **Integrability on a product with a compact factor.** If the restriction of a height `K` on
+`G × G'` to `G` has an integrable negative power, then some negative power of `K` is integrable on
+`G × S` for every compact set `S`. The exponent does not depend on `S`. -/
+theorem HasIntegrableInvPow.exists_integrableOn_univ_prod
+    (hK : K.restrictFst.HasIntegrableInvPow μ) :
+    ∃ N : ℕ, ∀ S : Set G', IsCompact S →
+      IntegrableOn (fun p ↦ (K p ^ N)⁻¹) (Set.univ ×ˢ S) (μ.prod ν) := by
+  obtain ⟨N, hN⟩ := hK
+  have hN' : Integrable (fun x ↦ K.restrictFst x ^ (-N : ℝ)) μ := by
+    simpa only [Real.rpow_neg (K.restrictFst.nonneg _), Real.rpow_natCast] using hN
+  refine ⟨N, fun S hS ↦ ?_⟩
+  simpa only [Real.rpow_neg (K.nonneg _), Real.rpow_natCast] using
+    integrableOn_univ_prod_rpow_neg (ν := ν) hN' hS
+
+end Prod
 
 end TauCeti.GroupHeight

@@ -33,6 +33,8 @@ maps to every flow.
 
 * `TauCeti.IsUniversalMinimalFlow.of_forall_exists_continuous`: a minimal flow with a continuous
   equivariant map to every minimal flow is universal; such maps are automatically surjective.
+* `TauCeti.IsUniversalMinimalFlow.of_continuousMulEquiv`: universal minimal flows are carried along
+  isomorphisms of topological groups together with equivariant homeomorphisms.
 * `TauCeti.exists_continuous_mulActionHom_of_forall_smul_eq`: the extension of the orbit map of a
   point fixed by a subgroup.
 * `TauCeti.ExtremelyAmenable.exists_continuous_mulActionHom`: for an extremely amenable subgroup,
@@ -93,6 +95,46 @@ theorem IsUniversalMinimalFlow.of_forall_exists_continuous {X : Type v} [Topolog
       (isCompact_range hπ).isClosed fun g => ?_).resolve_left (Set.range_nonempty π).ne_empty)⟩
     rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
     exact ⟨g • x, map_smul π g x⟩
+
+/-- **Universal minimal flows are invariant under isomorphism.** Let `φ : G ≃ₜ* G'` be an
+isomorphism of topological groups and `ψ : X ≃ₜ X'` a homeomorphism with `ψ (g • x) = φ g • ψ x`.
+If `X` is a universal minimal flow of `G`, then `X'` is a universal minimal flow of `G'`. -/
+theorem IsUniversalMinimalFlow.of_continuousMulEquiv {G' : Type*} [Group G'] [TopologicalSpace G']
+    {X X' : Type v} [TopologicalSpace X] [MulAction G X] [TopologicalSpace X'] [MulAction G' X']
+    (hX : IsUniversalMinimalFlow G X) (φ : G ≃ₜ* G') (ψ : X ≃ₜ X')
+    (hψ : ∀ g x, ψ (g • x) = φ g • ψ x) : IsUniversalMinimalFlow G' X' := by
+  have := hX.compactSpace
+  have := hX.t2Space
+  have := hX.nonempty
+  have := hX.continuousSMul
+  have := hX.isMinimal
+  -- the action of `G'` on `X'` is that of `G` on `X`, read through `φ` and `ψ`
+  have hψ' (g : G') (x : X') : ψ.symm (g • x) = φ.symm g • ψ.symm x :=
+    ψ.injective (by rw [hψ, ψ.apply_symm_apply, φ.apply_symm_apply, ψ.apply_symm_apply])
+  have : CompactSpace X' := ψ.compactSpace
+  have : T2Space X' := ψ.t2Space
+  have : Nonempty X' := .map ψ inferInstance
+  have : ContinuousSMul G' X' := ψ.symm.isInducing.continuousSMul φ.symm.continuous (hψ' _ _)
+  have : IsMinimal G' X' := (isMinimal_iff_isClosed_smul_invariant G').2 fun s hs hinv => by
+    -- `ψ ⁻¹' s` is closed and invariant under `G`
+    rcases eq_empty_or_univ_of_smul_invariant_closed G (hs.preimage ψ.continuous) (fun g =>
+      Set.smul_set_subset_iff.2 fun x hx => by
+        rw [Set.mem_preimage, hψ]
+        exact Set.smul_set_subset_iff.1 (hinv (φ g)) hx) with h | h
+    · exact .inl (ψ.surjective.preimage_injective (h.trans Set.preimage_empty.symm))
+    · exact .inr (ψ.surjective.preimage_injective (h.trans Set.preimage_univ.symm))
+  refine .of_forall_exists_continuous fun Y _ _ _ _ _ _ _ => ?_
+  -- `G` acts on `Y` through `φ`
+  let _ : MulAction G Y := MulAction.compHom Y (φ : G →* G')
+  have hY (g : G) (y : Y) : g • y = φ g • y := MulAction.compHom_smul_def _ g y
+  have : ContinuousSMul G Y := MulAction.continuousSMul_compHom (f := (φ : G →* G')) φ.continuous
+  have : IsMinimal G Y := (isMinimal_iff_isClosed_smul_invariant G).2 fun s hs hinv =>
+    eq_empty_or_univ_of_smul_invariant_closed G' hs fun g =>
+      Set.smul_set_subset_iff.2 fun y hy => by
+        simpa only [hY, φ.apply_symm_apply] using Set.smul_set_subset_iff.1 (hinv (φ.symm g)) hy
+  obtain ⟨π, hπ, -⟩ := hX.exists_continuous_surjective Y
+  refine ⟨⟨π ∘ ψ.symm, fun g x => ?_⟩, hπ.comp ψ.symm.continuous⟩
+  simp only [Function.comp_apply, hψ', map_smul, hY, φ.apply_symm_apply, id]
 
 /-- **Extension of orbit maps.** Let `x₀` have a dense orbit in `X`, and let `y₀` be a point of a
 compact Hausdorff space `Y`, on which `G` acts continuously, that is fixed by a subgroup `S` of `G`.

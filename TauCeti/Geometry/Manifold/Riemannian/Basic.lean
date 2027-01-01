@@ -48,10 +48,11 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   Riemannian bundle as a continuous Riemannian bundle.
 * `IsContMDiffRiemannianBundle.of_discreteTopology`: over a discrete base, inner products on the
   fibres always form a `C^n` Riemannian bundle.
-* `IsContMDiffRiemannianBundle.tangentOneOfInfty`: a smooth metric on the tangent bundle is of
-  class `C¹`.
-* `IsContMDiffRiemannianBundle.vectorSpace`: the standard metric of an inner product space is
-  analytic.
+* `IsContMDiffRiemannianBundle.tangentOneOfInfty`, `IsContMDiffRiemannianBundle.tangentTwoOfInfty`:
+  a smooth metric on the tangent bundle is of class `C¹` and `C²`.
+* `IsContMDiffRiemannianBundle.vectorSpace`,
+  `TauCeti.instIsContinuousRiemannianBundleInnerProductSpace`: the standard metric of an inner
+  product space is analytic, in particular continuous.
 * `TauCeti.injective_mfderiv_of_inner_mfderiv`, `TauCeti.mdifferentiableAt_of_inner_mfderiv`: a
   map whose tangent map preserves the inner products has injective tangent map and is
   differentiable.
@@ -312,6 +313,13 @@ theorem tangentOneOfInfty [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ Ta
     IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
   of_le (n := ∞) (by exact_mod_cast le_top)
 
+/-- A smooth Riemannian metric on the tangent bundle is of class `C²`. This is an instance of
+`IsContMDiffRiemannianBundle.of_le`, for use as a local instance where instance search does not find
+it, as on homogeneous spaces. -/
+theorem tangentTwoOfInfty [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x) :=
+  of_le (n := ∞) (by simp)
+
 end Tangent
 
 /-- The standard Riemannian metric of a real inner product space, given by its inner product on
@@ -321,6 +329,12 @@ instance vectorSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E
   Bundle.instIsContMDiffRiemannianBundle (riemannianMetricVectorSpace E)
 
 end IsContMDiffRiemannianBundle
+
+/-- The standard metric of a real inner product space is a continuous Riemannian metric. -/
+instance TauCeti.instIsContinuousRiemannianBundleInnerProductSpace {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
+    IsContinuousRiemannianBundle E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ω)
 
 namespace Bundle.ContMDiffRiemannianMetric
 
