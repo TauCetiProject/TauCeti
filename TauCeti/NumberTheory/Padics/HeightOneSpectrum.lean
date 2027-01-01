@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
-public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
@@ -17,9 +16,9 @@ import TauCeti.RingTheory.Valuation.Basic
 
 Let `R` be a ring of integers of `ℚ` in the sense of `IsIntegralClosure R ℤ ℚ`, and let `v` be a
 height-one prime of `R`, with rational prime `p = Rat.HeightOneSpectrum.natGenerator v`.
-This file records that `HeightOneSpectrum R` is infinite and that `R` has finite quotients,
-identifies `v.asIdeal` with `(p)` and characterises ideals lying over it, and compares the `v`-adic
-valuation with the `p`-adic valuation `padicValRat p`.
+This file records that `HeightOneSpectrum R` is infinite, identifies `v.asIdeal` with `(p)` and
+characterises ideals lying over it, and compares the `v`-adic valuation with the `p`-adic valuation
+`padicValRat p`.
 
 The ideal identities build on Mathlib's `Rat.HeightOneSpectrum.span_natGenerator` and the
 bijection `Rat.HeightOneSpectrum.primesEquiv` (including its inverse ideal-transport construction
@@ -34,8 +33,6 @@ along `Rat.IsIntegralClosure.intEquiv R`).
 
 * `Infinite (HeightOneSpectrum R)`: any ring of integers of `ℚ` has infinitely many height-one
   prime ideals.
-* `Rat.IsIntegralClosure.hasFiniteQuotients`: the quotients of `R` by its nonzero ideals are finite,
-  in particular its residue fields.
 * `Rat.HeightOneSpectrum.fact_prime_natGenerator`: the rational prime `natGenerator v` of `v` is
   prime, as an instance.
 * `Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator` and
@@ -83,13 +80,6 @@ instance {R : Type*} [CommRing R] [Algebra R ℚ] [IsIntegralClosure R ℤ ℚ] 
       (Rat.HeightOneSpectrum.primesEquiv (R := ℤ))).surjective
 
 end TauCeti
-
-/-- A ring of integers of `ℚ` has finite quotients by its nonzero ideals. -/
-instance Rat.IsIntegralClosure.hasFiniteQuotients {R : Type*} [CommRing R] [Algebra R ℚ]
-    [IsIntegralClosure R ℤ ℚ] : Ring.HasFiniteQuotients R :=
-  have := (intEquiv R).toMulEquiv.isDomain ℤ
-  have : Module.Finite ℤ R := .equiv (intEquiv R).symm.toAddEquiv.toIntLinearEquiv
-  .of_module_finite ℤ R
 
 namespace Rat.HeightOneSpectrum
 

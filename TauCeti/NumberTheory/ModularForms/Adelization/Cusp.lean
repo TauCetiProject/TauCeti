@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import TauCeti.NumberTheory.ModularForms.Adelization.ConstantTerm
 public import TauCeti.NumberTheory.ModularForms.Adelization.Growth
 public import TauCeti.NumberTheory.ModularForms.Adelization.Smooth
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
 import TauCeti.NumberTheory.ModularForms.Cusps.Rat.Slash
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
@@ -181,13 +182,14 @@ theorem IsAdelicLift.constantTerm_ofReal_toSL2R (h : IsAdelicLift J η k f φ)
 
 /-! ### Cuspidality -/
 
-/-- Let `J` be open, let `η` have open kernel and let `f` be holomorphic. If the constant term of an
-adelic lift `φ` of `f` is zero and `f ∣[k] δ` is bounded at `i∞`, for a matrix `δ ∈ SL₂(ℤ)`, then
-`f ∣[k] δ` vanishes at `i∞`. -/
+/-- Let `J` be open, let `η` have open kernel and let `f` be holomorphic. Let `δ ∈ SL₂(ℤ)` be such
+that `f ∣[k] δ` is bounded at `i∞`. If the constant term of an adelic lift `φ` of `f` is zero at the
+finite adelic matrix `δ⁻¹`, then `f ∣[k] δ` vanishes at `i∞`. -/
 theorem IsAdelicLift.isZeroAtImInfty_slash (h : IsAdelicLift J η k f φ)
     (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) (hη : IsOpen (η.ker : Set J))
-    (hf : MDiff f) (hφ : constantTerm φ = 0) {δ : SL(2, ℤ)}
-    (hb : IsBoundedAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ))) :
+    (hf : MDiff f) {δ : SL(2, ℤ)} (hb : IsBoundedAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ)))
+    (hφ : constantTerm φ (ofFinite
+      (GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (mapGL ℚ δ))⁻¹) = 0) :
     IsZeroAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ)) := by
   have hslash : unitarySlash k (GeneralLinearGroup.map (algebraMap ℚ ℝ) (mapGL ℚ δ)) f =
       f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ) := by
@@ -200,10 +202,12 @@ theorem IsAdelicLift.isZeroAtImInfty_slash (h : IsAdelicLift J η k f φ)
     exact one_mem J
   obtain ⟨m, hm, hper, -⟩ := h.exists_constantTerm_eq hJ hη hf.continuous.measurable hδ hu
   have H := h.constantTerm_ofReal_mul_ofFinite hJ hη hf hδ (hslash ▸ hb) hu (g := 1) (by simp)
-  rw [hφ, Pi.zero_apply, eq_comm, mul_eq_zero_iff_left (Units.ne_zero _)] at H
+  rw [map_one ofReal, one_mul, hφ, eq_comm, mul_eq_zero_iff_left (Units.ne_zero _)] at H
   rw [hslash] at H hper
-  refine (isZeroAtImInfty_iff_valueAtInfty_eq_zero (by exact_mod_cast hm) hper (hf.slash k _)
-    hb).mpr ?_
+  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+  have hper' := periodic_comp_ofComplex_iff.2 hper
+  refine (isZeroAtImInfty_iff_valueAtInfty_eq_zero hm' hper'
+    (analyticAt_cuspFunction_zero hm' hper' (hf.slash k _) hb)).mpr ?_
   simpa [denom] using H
 
 /-- Let `J` be open with `det J ⊇ Ô^×` and let `η` have open kernel. If `f` is holomorphic and
@@ -217,7 +221,7 @@ theorem IsAdelicLift.constantTerm_eq_zero (h : IsAdelicLift J η k f φ)
     constantTerm φ = 0 := by
   refine constantTerm_eq_zero_of_forall_det_pos
     (h.continuous hJ hdet hη hf.continuous).borel_measurable
-    (fun b _ ↦ h.ofRat_mul b) fun g u hg ↦ ?_
+    (fun q ↦ h.ofRat_mul _) (h.ofRat_mul _) fun g u hg ↦ ?_
   obtain ⟨q, hq, j, hj, rfl⟩ := AdelicExamples.GL2.exists_glpos_mul_eq hJ hdet u
   have hq' : 0 < (q⁻¹).det.val := (mem_glpos _).mp (inv_mem hq)
   have hu : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) q⁻¹ *
@@ -241,7 +245,7 @@ theorem IsAdelicLift.cusp_iff_forall_slash (h : IsAdelicLift J η k f φ)
     (hb : ∀ δ : SL(2, ℤ), IsBoundedAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ))) :
     constantTerm φ = 0 ↔
       ∀ δ : SL(2, ℤ), IsZeroAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ)) :=
-  ⟨fun hφ δ ↦ h.isZeroAtImInfty_slash hJ hη hf hφ (hb δ),
+  ⟨fun hφ δ ↦ h.isZeroAtImInfty_slash hJ hη hf (hb δ) (by rw [hφ, Pi.zero_apply]),
     h.constantTerm_eq_zero hJ hdet hη hf⟩
 
 /-- **Cuspidality of the adelization.** Let `J` be open with `det J ⊇ Ô^×` and let `η` have open

@@ -7,19 +7,17 @@ module
 
 public import TauCeti.Analysis.Analytic.ConvergenceRadius
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 /-!
 # `q`-coefficient vanishing and cusp-function growth
 
 The dictionary between vanishing of the first `N` `q`-coefficients of a periodic function
 on `ℍ` and `O(‖q‖^N)` growth of its cusp function at `0`, in both directions, together with
-the limit of the function's values along `Im τ → ∞`. For these two results the general layer asks
-only for analyticity of the cusp function at `0` (with periodicity for the limit), and corollaries
-specialize them to modular forms. The criterion for vanishing at `i∞` is stated for holomorphic
-periodic functions that are bounded at `i∞`. The dictionary and the limit are the analytic inputs of
-the norm step of the general-level valence reduction: growth bounds are multiplicative, so they
-transport coefficient vanishing through the norm map to level one.
+the limit of the function's values along `Im τ → ∞`. The general layer asks only for
+analyticity of the cusp function at `0` (with periodicity for the limit); the corollaries
+specialize to modular forms. These are the analytic inputs of the norm step of the
+general-level valence reduction: growth bounds are multiplicative, so they transport
+coefficient vanishing through the norm map to level one.
 
 ## Main declarations
 
@@ -27,8 +25,8 @@ transport coefficient vanishing through the norm map to level one.
   dictionary, for any function on `ℍ` whose cusp function is analytic at `0`.
 * `TauCeti.UpperHalfPlane.tendsto_valueAtInfty`: an `h`-periodic function with cusp
   function analytic at `0` tends to `valueAtInfty` along `atImInfty`.
-* `TauCeti.UpperHalfPlane.isZeroAtImInfty_iff_valueAtInfty_eq_zero`: a bounded holomorphic periodic
-  function vanishes at `i∞` exactly when its value there is zero.
+* `TauCeti.UpperHalfPlane.isZeroAtImInfty_iff_valueAtInfty_eq_zero`: such a function vanishes at
+  `i∞` exactly when its value there is zero.
 * The `TauCeti.ModularFormClass` corollaries of the dictionary and of the limit, for a modular form
   on a subgroup with `h` in its strict period set.
 
@@ -44,7 +42,7 @@ machinery instead of the source's circle-integral bounds.
 
 open UpperHalfPlane Filter
 
-open scoped Manifold Topology
+open scoped Topology
 
 namespace TauCeti.UpperHalfPlane
 
@@ -61,14 +59,13 @@ public lemma tendsto_valueAtInfty (hh : 0 < h) (hper : Function.Periodic (f ∘ 
   exact (hfanalytic.continuousAt.tendsto.comp (qParam_tendsto_atImInfty hh)).congr fun τ ↦
     eq_cuspFunction τ hh.ne' hper
 
-/-- A holomorphic function on the upper half-plane, of period `h > 0` and bounded at `i∞`, vanishes
-at `i∞` exactly when its value there is zero. -/
+/-- A function on `ℍ` that is `h`-periodic with cusp function analytic at `0` vanishes at `i∞`
+exactly when its value there is zero. -/
 public theorem isZeroAtImInfty_iff_valueAtInfty_eq_zero (hh : 0 < h)
-    (hper : ∀ τ : ℍ, f (h +ᵥ τ) = f τ) (hf : MDiff f) (hb : IsBoundedAtImInfty f) :
+    (hper : Function.Periodic (f ∘ ofComplex) h) (hfanalytic : AnalyticAt ℂ (cuspFunction h f) 0) :
     IsZeroAtImInfty f ↔ valueAtInfty f = 0 := by
   refine ⟨IsZeroAtImInfty.valueAtInfty_eq_zero, fun h0 ↦ ?_⟩
-  have hper' := periodic_comp_ofComplex_iff.2 hper
-  have hlim := tendsto_valueAtInfty hh hper' (analyticAt_cuspFunction_zero hh hper' hf hb)
+  have hlim := tendsto_valueAtInfty hh hper hfanalytic
   rwa [h0] at hlim
 
 /-- The cusp function of `f` is `O(‖q‖^N)` near `0` if and only if the first `N`

@@ -25,10 +25,11 @@ Let `G` be a graph-directed system of similarities of a finite-dimensional real 
 finitely many vertices and edges, and let `s` be the exponent at which its Perron root is `1`. If
 `G` is strongly connected and satisfies the open set condition, then every set `K v` of its
 attractor has positive and finite `s`-dimensional Hausdorff measure, hence Hausdorff dimension `s`
-(Mauldin and Williams 1988, Theorem 3). This file has three systems on `ℝ` which show that strong
-connectivity and the similarity hypothesis cannot be dropped. All of them satisfy the open set
-condition, with `(0, 1)` as the open set of every vertex. Let `C` be the middle-thirds Cantor set,
-of dimension `log 2 / log 3`.
+(Mauldin and Williams 1988, Theorem 3; see
+`TauCeti.GraphIFS.IsAttractor.dimH_eq_of_perronRoot_eq_one`). This file has three systems on `ℝ`
+which show that strong connectivity and the similarity hypothesis cannot be dropped. All of them
+satisfy the open set condition, with `(0, 1)` as the open set of every vertex. Let `C` be the
+middle-thirds Cantor set, of dimension `log 2 / log 3`.
 
 ## Infinite measure without strong connectivity
 

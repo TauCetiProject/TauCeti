@@ -28,7 +28,9 @@ Quantitatively, the `Lᵖ` norms are logarithmically convex in `1 / p`: if
 
 `‖f‖_p ≤ ‖f‖_{p₀} ^ (1 - θ) ‖f‖_{p₁} ^ θ`
 
-(`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow`). This is the case `g = g₀ = g₁` of
+(`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow`), and upper bounds `A` and `B` for the
+two endpoint norms give the bound `A ^ (1 - θ) B ^ θ`
+(`MeasureTheory.eLpNorm_le_ofReal_rpow_mul_rpow`). This is the case `g = g₀ = g₁` of
 Hölder's inequality for a pointwise geometric mean: if `‖g‖ ≤ ‖g₀‖ ^ (1 - θ) ‖g₁‖ ^ θ` almost
 everywhere, then `‖g‖_p ≤ ‖g₀‖_{p₀} ^ (1 - θ) ‖g₁‖_{p₁} ^ θ`
 (`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le`, and
@@ -345,6 +347,20 @@ theorem eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow {f : α → ε} {p₀ p₁ p : 
   refine eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le hθ hp hf hf hf
     (ae_of_all _ fun x ↦ ?_)
   rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hθ.2) hθ.1, sub_add_cancel, ENNReal.rpow_one]
+
+/-- **Interpolation of upper bounds.** If `0 ≤ θ ≤ 1`, `1 / p = (1 - θ) / p₀ + θ / p₁`,
+`‖f‖_{p₀} ≤ A` and `‖f‖_{p₁} ≤ B`, then `‖f‖_p ≤ A ^ (1 - θ) B ^ θ`. -/
+theorem eLpNorm_le_ofReal_rpow_mul_rpow {f : α → ε} {p₀ p₁ p : ℝ≥0∞} {θ : ℝ}
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {A B : ℝ} (hA : 0 ≤ A)
+    (hB : 0 ≤ B) (h₀ : eLpNorm f p₀ μ ≤ ENNReal.ofReal A)
+    (h₁ : eLpNorm f p₁ μ ≤ ENNReal.ofReal B) :
+    eLpNorm f p μ ≤ ENNReal.ofReal (A ^ (1 - θ) * B ^ θ) := by
+  have hθ' : 0 ≤ 1 - θ := sub_nonneg.2 hθ.2
+  rw [ENNReal.ofReal_mul (Real.rpow_nonneg hA _), ← ENNReal.ofReal_rpow_of_nonneg hA hθ',
+    ← ENNReal.ofReal_rpow_of_nonneg hB hθ.1]
+  exact (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hθ hp).trans (mul_le_mul'
+    (ENNReal.rpow_le_rpow h₀ hθ') (ENNReal.rpow_le_rpow h₁ hθ.1))
 
 /-- A function in `L^{p₀}` and in `L^{p₁}` is in `Lᵖ` at the interpolated exponent
 `1 / p = (1 - θ) / p₀ + θ / p₁`, `0 ≤ θ ≤ 1`. The endpoint exponents may be `0` or `∞` and need
