@@ -29,8 +29,8 @@ coefficient, over any ring, and not only at the values of the parameter. For the
 
 * `Matrix.eval_quantumMinorPoly`: its value at `u` is the quantum minor at `u`.
 * `Matrix.monic_quantumMinorPoly_self`, `Matrix.natDegree_quantumMinorPoly_le`: a minor of
-  size `n` has degree at most `n`, and a principal minor on a tuple of distinct indices is monic of
-  degree `n`.
+  size `n` has degree at most `n`, and a principal minor on a tuple of distinct indices is monic,
+  of degree exactly `n` when the coefficient ring is nontrivial.
 * `Matrix.commute_coeff_quantumMinorPoly_self`: under the matrix-unit relations, the coefficients of
   a principal minor commute with the entries of its block.
 * `RingHom.map_quantumMinorPoly`: ring homomorphisms preserve polynomial quantum minors.

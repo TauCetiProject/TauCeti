@@ -348,9 +348,10 @@ theorem isIrreducible_differential (hρ : IsRationalRep ρ) [ρ.IsIrreducible] :
       (congrArg Subrepresentation.toSubmodule h)) hN
   · exact (LieSubmodule.toSubmodule_eq_top N).mp (congrArg Subrepresentation.toSubmodule h)
 
-/-- **Central elements act on an irreducible rational representation by scalars.** If a central
-element `z` of `U(𝔤𝔩ₙ)` acts by the scalar `c` on one nonzero vector of an irreducible rational
-representation, through its differential, then it acts by `c` on every vector. -/
+/-- **An eigenvalue of a central element on an irreducible rational representation extends from one
+vector to all.** If a central element `z` of `U(𝔤𝔩ₙ)` acts by the scalar `c` on one nonzero vector
+of an irreducible rational representation, through its differential, then it acts by `c` on every
+vector. -/
 theorem lift_differential_apply_of_mem_center (hρ : IsRationalRep ρ) [ρ.IsIrreducible]
     {z : UniversalEnvelopingAlgebra ℂ (Matrix (Fin n) (Fin n) ℂ)} (hz : z ∈ Subalgebra.center ℂ _)
     {c : ℂ} {w : W} (hw0 : w ≠ 0)

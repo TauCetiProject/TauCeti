@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Basic
-public import TauCeti.Algebra.Lie.GeneralLinear.GelfandInvariant.Basic
+public import TauCeti.Algebra.Lie.GeneralLinear.GeneratorMatrix
 public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.SpectralPolynomial
 public import TauCeti.Algebra.Lie.UniversalEnveloping.CharacterTwist
 import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.GeneratorMatrix

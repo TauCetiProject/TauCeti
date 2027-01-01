@@ -33,9 +33,11 @@ side the irreducible finite-dimensional module of a dominant weight `μ` is name
   tensor product `V_λ ⊗ V_μ` differentiates to `glIrreducible n λ ⊗ glIrreducible n μ`
   (`TauCeti.nonempty_lieModuleEquiv_tprod_rationalWeylRep_glIrreducible`). Decompositions of
   tensor products of rational Weyl modules therefore transfer to the named `𝔤𝔩ₙ`-irreducibles.
-* Since `V_λ` is irreducible over `𝔤𝔩ₙ`, a central element of `U(𝔤𝔩ₙ)` acts on it by a scalar
-  (`TauCeti.IsRationalRep.lift_differential_apply_of_mem_center`), which can be read off a highest
-  weight vector (`TauCeti.lift_differential_rationalWeylRep_apply_of_isGlHighestWeightVector`).
+* Since `V_λ` is irreducible over `𝔤𝔩ₙ`, a central element of `U(𝔤𝔩ₙ)` that has a nonzero
+  eigenvector in `V_λ` acts on all of `V_λ` by the eigenvalue
+  (`TauCeti.IsRationalRep.lift_differential_apply_of_mem_center`). In particular an eigenvalue on a
+  highest weight vector extends to all of `V_λ`
+  (`TauCeti.lift_differential_rationalWeylRep_apply_of_isGlHighestWeightVector`).
 
 Only dominant weights with integer entries arise here. The other dominant weights of `𝔤𝔩ₙ`,
 which differ from these by a non-integral shift along the central direction, are not considered.
