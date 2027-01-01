@@ -18,7 +18,8 @@ import TauCeti.MeasureTheory.Integral.WeakContinuity
 
 Let `φ` be a flow on `[a, b]` of a time-dependent vector field `v` on `E` (`TauCeti.IsFlowOn`),
 whose time maps preserve a measure `μ`, and let `ω` be carried along by the flow:
-`ω t (φ t x) = ω a x`, so that `ω t = ω a ∘ (φ t)⁻¹`. Then `ω` is a weak solution of the transport
+`ω t (φ t x) = ω a x`. On the image of `φ t` this says `ω t = ω a ∘ (φ t)⁻¹`, and it says so
+everywhere if `φ t` is surjective. Then `ω` is a weak solution of the transport
 equation `∂ₜω + v · ∇ω = 0` on `[a, b)` with initial value `ω a`: for every `C¹` test function
 `ψ` on `ℝ × E` with compact support in `(-∞, b) × E`,
 
@@ -27,7 +28,8 @@ equation `∂ₜω + v · ∇ω = 0` on `[a, b)` with initial value `ω a`: for 
 where `∂ₜψ + v · ∇ψ` at `(t, x)` is `fderiv ℝ ψ (t, x) (1, v t x)`. Thus Lagrangian solutions of
 the transport equation by a measure-preserving flow, such as the flow of a divergence-free field
 for Lebesgue measure, are solutions in the sense of distributions. No differentiability of `v` or
-of `ω` is assumed: `v` need only be continuous, and `ω a` integrable. This is the form in which
+of `ω` is assumed: `v` and `φ` are jointly continuous, the time maps are measurable embeddings, and
+`ω a` is integrable. This is the form in which
 the vorticity of Yudovich's solutions of the two-dimensional Euler equations is transported by
 the flow of its velocity.
 
@@ -43,11 +45,11 @@ which carries the initial value.
 * `IsIntegralCurveOn.integral_fderiv_eq_sub`: the fundamental theorem of calculus for a function
   of time and space along an integral curve.
 * `TauCeti.IsFlowOn.integral_integral_fderiv_comp_smul_eq_neg_integral`: the weak transport
-  equation in Lagrangian coordinates, for any flow and any s-finite measure.
+  equation in Lagrangian coordinates, for any jointly continuous flow and any s-finite measure.
 * `TauCeti.IsFlowOn.integral_integral_fderiv_smul_eq_neg_integral`: the weak transport equation
   for a density carried along by a measure-preserving flow.
-* `TauCeti.integrable_comp_invFun` and `TauCeti.integral_norm_comp_invFun`: a density transported
-  by a measure-preserving homeomorphism is integrable and keeps its `L¹` norm.
+* `TauCeti.integrable_comp_invFun` and `TauCeti.integral_norm_comp_invFun`: an integrable density
+  transported by a measure-preserving homeomorphism is integrable and keeps its `L¹` norm.
 * `TauCeti.IsFlowOn.continuousOn_integral_comp_invFun_mul`: the transported density
   `ω₀ ∘ (φ t)⁻¹` is weakly continuous in time.
 * `TauCeti.IsFlowOn.integral_integral_sub_comp_invFun_mul_eq_zero`: subtracting the transported
@@ -104,7 +106,8 @@ theorem integrable_comp_invFun {f : E → E} (hf : ∃ e : E ≃ₜ E, ⇑e = f 
 
 omit [NormedSpace ℝ E] [NormedSpace ℝ F] [CompleteSpace F] [SFinite μ] in
 /-- **Transported densities keep their `L¹` norm.** If `f` is a homeomorphism preserving `μ`,
-then the transported density `ω₀ ∘ f⁻¹` has the `L¹` norm of `ω₀`. -/
+then the norm of the transported density `ω₀ ∘ f⁻¹` has the same Bochner integral as the norm of
+`ω₀`. For integrable `ω₀` this integral is the `L¹` norm. -/
 theorem integral_norm_comp_invFun {f : E → E}
     (hf : ∃ e : E ≃ₜ E, ⇑e = f ∧ MeasurePreserving e μ μ) (ω₀ : E → F) :
     ∫ y, ‖ω₀ (invFun f y)‖ ∂μ = ∫ x, ‖ω₀ x‖ ∂μ := by
