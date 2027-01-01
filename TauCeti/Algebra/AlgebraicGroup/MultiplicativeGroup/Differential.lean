@@ -25,11 +25,15 @@ This requires neither an antipode on `H` nor finiteness on `V`.
 The differential of a cocharacter `ψ` of a diagonalizable group `D(X)` takes the value `⟨x, ψ⟩` on a
 character `x`, over every commutative ring.
 
+The differential of every cocharacter is determined by the image of the unit tangent vector of `𝔾ₘ`.
+
 ## Main declarations
 
 * `BialgHom.cocharacterWeightSpace_eq_eigenspace`: over a characteristic-zero domain, cocharacter
   weight spaces on torsion-free comodules coincide with eigenspaces of the unit tangent
   differential.
+* `TauCeti.MultiplicativeGroup.derivationComp_eq_smul`: the differential of a cocharacter takes a
+  tangent vector of `𝔾ₘ` to a multiple of the image of the unit tangent vector.
 * `BialgHom.algEquivSelf_derivationComp_cocharacter`: the differential of a cocharacter of `D(X)` is
   its pairing with characters.
 
@@ -43,6 +47,20 @@ public section
 
 open TauCeti
 open scoped LaurentPolynomial
+
+/-- The differential of a cocharacter sends a tangent vector of `𝔾ₘ` to its parameter times the
+image of the unit tangent vector. -/
+theorem TauCeti.MultiplicativeGroup.derivationComp_eq_smul {R H B : Type*} [CommSemiring R]
+    [CommSemiring H] [Bialgebra R H] [Ring B] [Algebra R B] (φ : H →ₐc[R] R[T;T⁻¹])
+    (d : Derivation R R[T;T⁻¹] (Bialgebra.CounitAlgebra R R[T;T⁻¹] B)) :
+    derivationComp (B := B) φ d =
+      tangentLinearEquiv d • derivationComp (B := B) φ (tangentLinearEquiv.symm 1) := by
+  have h : d = tangentLinearEquiv d • tangentLinearEquiv.symm (1 : B) := by
+    rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
+  ext a
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
+  rw [algEquivSelf_derivation_smul_apply, algEquivSelf_derivationComp_apply,
+    algEquivSelf_derivationComp_apply, ← algEquivSelf_derivation_smul_apply, ← h]
 
 namespace BialgHom
 

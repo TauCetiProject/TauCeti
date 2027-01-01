@@ -13,7 +13,6 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.CartanTangent
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertVariety.Order
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # Cartan tangent vectors of affine Schubert varieties
@@ -125,10 +124,12 @@ theorem cartanCurveTangentSpan_sup_tangentTensor_le_loopGrassmannianCurveTangent
     (fun _ _ _ ↦ D.range_affineRootCurve_le_positiveLoopOrbitClosure hy)
     (fun _ _ _ ↦ D.range_affineRootCurve_le_positiveLoopOrbitClosure hy) hlam).trans
       (loopGrassmannianCurveTangentSpan_mono hZ _)) ?_
-  exact (D.tangentTensor_adjointWeightSpace_one_le_adTangentValuedIn lam _).trans
-    (adTangentValuedIn_lattice_le_loopGrassmannianCurveTangentSpan <| hZ _ <|
-      D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_of_rootLE hlam hle _
-        (loopGrassmannianClass_mem_positiveLoopOrbitClosure _))
+  -- The loop `t^lam` is the image of a loop in `T`, which acts trivially on `k⟦t⟧ ⊗ 𝔤_1`.
+  refine le_trans ?_ (adTangentValuedIn_lattice_le_loopGrassmannianCurveTangentSpan <| hZ _ <|
+    D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_of_rootLE hlam hle _
+      (loopGrassmannianClass_mem_positiveLoopOrbitClosure _))
+  rw [T.cocharacter_def, ← BialgHom.mapDomain_loopPoint_cocharacter_id]
+  exact tangentTensor_adjointWeightSpace_one_le_adTangentValuedIn_mapDomain _ _ _
 
 end Lower
 
@@ -170,6 +171,31 @@ private theorem inf_tangentTensor_principalPartSubmodule_eq_cartanCurveTangentSp
       T.cartanCurveTangentSpan b μ lam := by
   rw [← inf_eq_right.mpr (tangentTensor_mono le_top le_rfl), ← inf_assoc, h,
     cartanCurveTangentSpan_sup_tangentTensor_inf_tangentTensor_principalPartSubmodule]
+
+omit [ConnectedSpace (PrimeSpectrum H)] hω hμ hD in
+/-- If the part in `k⸨t⸩ ⊗ 𝔤_1` of the tangent vectors at `t^lam` of a closed subfunctor `F` is
+`C^cur_{lam,μ} + k⟦t⟧ ⊗ 𝔤_1`, then so is the part of the span of the derivatives of formal curves in
+every subfunctor `Z` of `F` which contains the affine Schubert variety of `μ`. -/
+private theorem loopGrassmannianCurveTangentSpan_inf_tangentTensor_one_of_le
+    {Z F : Subfunctor (loopGrassmannian k H).obj}
+    (hZ : positiveLoopOrbitClosure (loopPoint k (T.cocharacter P μ)) ≤ Z) (hZF : Z ≤ F)
+    (hF : IsClosedSubfunctor F)
+    (hz : loopGrassmannianClass (loopPoint k (T.cocharacter P lam)) ∈ F.obj (op (op (.of k k))))
+    (h : loopGrassmannianTangentVectors hF hz ⊓
+        tangentTensor ⊤ (adjointWeightSpace T.coordinateMap.hom 1) =
+      T.cartanCurveTangentSpan b μ lam ⊔
+        tangentTensor (lattice k k 0) (adjointWeightSpace T.coordinateMap.hom 1)) :
+    loopGrassmannianCurveTangentSpan Z
+        (loopGrassmannianClass (loopPoint k (T.cocharacter P lam))) ⊓
+        tangentTensor ⊤ (adjointWeightSpace T.coordinateMap.hom 1) =
+      T.cartanCurveTangentSpan b μ lam ⊔
+        tangentTensor (lattice k k 0) (adjointWeightSpace T.coordinateMap.hom 1) := by
+  have := D.finite_index
+  refine le_antisymm (h ▸ inf_le_inf_right _ ?_) (le_inf
+    (D.cartanCurveTangentSpan_sup_tangentTensor_le_loopGrassmannianCurveTangentSpan hlam hle hZ)
+    (h ▸ inf_le_right))
+  exact (loopGrassmannianCurveTangentSpan_mono hZF _).trans
+    (loopGrassmannianCurveTangentSpan_le_loopGrassmannianTangentVectors hF hz)
 
 section Bound
 
@@ -270,14 +296,10 @@ theorem loopGrassmannianCurveTangentSpan_inf_tangentTensor_one :
   have hF := isClosedSubfunctor_finkelbergMirkovicBound b T.coordinateMap.hom ψ μ
   have hz := hZμ _ <| hZ _ <| D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_of_rootLE hlam hle
     _ (loopGrassmannianClass_mem_positiveLoopOrbitClosure _)
-  have hFM := D.loopGrassmannianTangentVectors_inf_tangentTensor_one hω hμ hlam hle hD hψ
-    (hZ.trans hZμ) le_rfl hF hz
-  refine le_antisymm (hFM ▸ inf_le_inf_right _ ?_) (le_inf
-    (D.cartanCurveTangentSpan_sup_tangentTensor_le_loopGrassmannianCurveTangentSpan hlam hle hZ)
-    (hFM ▸ inf_le_right))
   -- The derivatives of curves in `Z` are tangent to the Finkelberg–Mirković bound, which is closed.
-  exact (loopGrassmannianCurveTangentSpan_mono hZμ _).trans
-    (loopGrassmannianCurveTangentSpan_le_loopGrassmannianTangentVectors hF hz)
+  exact D.loopGrassmannianCurveTangentSpan_inf_tangentTensor_one_of_le hlam hle hZ hZμ hF hz <|
+    D.loopGrassmannianTangentVectors_inf_tangentTensor_one hω hμ hlam hle hD hψ (hZ.trans hZμ)
+      le_rfl hF hz
 
 /-- **The Cartan part of the tangent space at `t^lam` is `C^cur_{lam,μ}`.** Under the standing
 hypotheses of this section, let `ψ` be positive on the simple roots, and let the closed subfunctor
@@ -326,9 +348,8 @@ theorem loopGrassmannianTangentVectors_finkelbergMirkovicBound_inf_tangentTensor
       T.cartanCurveTangentSpan b μ lam ⊔
         tangentTensor (lattice k k 0) (adjointWeightSpace T.coordinateMap.hom 1) :=
   D.loopGrassmannianTangentVectors_inf_tangentTensor_one hω hμ hlam hle hD hψ
-    (D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE hψ
-      (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)
-      (P.flip.rootLE_refl b.flip μ)) le_rfl _ hz
+    (D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound hψ
+      (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)) le_rfl _ hz
 
 /-- **The Cartan tangent vectors of the affine Schubert variety.** Under the standing hypotheses of
 this section, the vectors in `k⸨t⸩ ⊗ 𝔤_1` which are tangent to the affine Schubert variety of `μ` at
@@ -340,14 +361,10 @@ theorem loopGrassmannianTangentVectors_positiveLoopOrbitClosure_inf_tangentTenso
         tangentTensor ⊤ (adjointWeightSpace T.coordinateMap.hom 1) =
       T.cartanCurveTangentSpan b μ lam ⊔
         tangentTensor (lattice k k 0) (adjointWeightSpace T.coordinateMap.hom 1) := by
-  have := D.finite_index
-  have := b.isReduced
-  have hψ (i) (hi : i ∈ b.support) :=
-    P.pairing_ofAdd_root_twoWeylCocharacter_pos b (support_subset_posRoots P b hi)
-  exact D.loopGrassmannianTangentVectors_inf_tangentTensor_one hω hμ hlam hle hD hψ le_rfl
-    (D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE hψ
+  obtain ⟨_, _, ψ, hψ, h⟩ :=
+    D.exists_positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound
       (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)
-      (P.flip.rootLE_refl b.flip μ)) _ hz
+  exact D.loopGrassmannianTangentVectors_inf_tangentTensor_one hω hμ hlam hle hD hψ le_rfl h _ hz
 
 /-- **The Cartan tangent vectors of the affine Schubert variety are spanned by curves.** Under the
 standing hypotheses of this section, the part in `k⸨t⸩ ⊗ 𝔤_1` of the span of the derivatives of
@@ -361,13 +378,12 @@ theorem loopGrassmannianCurveTangentSpan_positiveLoopOrbitClosure_inf_tangentTen
       T.cartanCurveTangentSpan b μ lam ⊔
         tangentTensor (lattice k k 0) (adjointWeightSpace T.coordinateMap.hom 1) := by
   have := D.finite_index
-  have := b.isReduced
-  have hψ (i) (hi : i ∈ b.support) :=
-    P.pairing_ofAdd_root_twoWeylCocharacter_pos b (support_subset_posRoots P b hi)
-  exact D.loopGrassmannianCurveTangentSpan_inf_tangentTensor_one hω hμ hlam hle hD hψ le_rfl
-    (D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE hψ
-      (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)
-      (P.flip.rootLE_refl b.flip μ))
+  have hz := D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_of_rootLE hlam hle _
+    (loopGrassmannianClass_mem_positiveLoopOrbitClosure _)
+  exact D.loopGrassmannianCurveTangentSpan_inf_tangentTensor_one_of_le hlam hle le_rfl le_rfl
+    (isClosedSubfunctor_positiveLoopOrbitClosure _) hz <|
+      D.loopGrassmannianTangentVectors_positiveLoopOrbitClosure_inf_tangentTensor_one hω hμ hlam hle
+        hD hz
 
 /-- **The Cartan part of the tangent space of the affine Schubert variety at `t^lam` is
 `C^cur_{lam,μ}`.** Under the standing hypotheses of this section, the vectors in `t⁻¹k[t⁻¹] ⊗ 𝔤_1`

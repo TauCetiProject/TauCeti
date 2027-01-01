@@ -40,15 +40,20 @@ weight `χ` is `dχ(η) f`. If `dχ(η) ≠ 0`, this bounds the pole order of `f
 `m - ⟨χ, lam⟩`. For `m = ⟨ωᵢ, μ⟩` and `χ` in the Weyl orbit of a minuscule test weight `ωᵢ`, the
 least such gap is `RootPairing.Base.ModPAbelianLabelling.cartanTangentBound`.
 
-The Finkelberg–Mirković bound involves the representations `∇(ν)` of all dominant weights `ν`. These
-are not zero, and all weights in the Weyl orbit of `ν` occur in them. Let `μ` be a mod-`p` abelian
-coweight, let `lam ≤ μ` be a dominant coweight, and let a family of minuscule test weights be given.
-In every block of type `D^ℍ` let `2 ≠ 0` in `k` and let `lam` vanish at one of the two simple roots
-at the fork. Let `d` be a tangent vector of `D(M)` such that the deformation `(1 + ε d) t^lam`
-satisfies the Finkelberg–Mirković bound of `μ`. The conditions for the test weights and for the
-characters orthogonal to all coroots show that every polar coefficient of `d` lies in the span of
-the simple coroots, and the coefficient of `t⁻ⁿ` involves only the coroots `αᵢ^∨` for which
-`lam + n αᵢ^∨` lies in the saturated set of `μ`.
+The Finkelberg–Mirković bound involves the representations `∇(ν)` of all dominant weights `ν`. Let
+`M` be the character lattice of a reduced root datum `P` with base `b`, let `G` be smooth and
+connected, let `D(M) → G` be a closed immersion whose nontrivial adjoint weights are roots of `P`,
+and let the cocharacter `ψ` of `D(M)` which defines the bound be positive on the simple roots.
+Suppose that `D(M)` contains the centralizer of `ψ` in `G`, and that the simple reflections are
+induced by elements of the Weyl group of `D(M)` in `G`. Then the representations `∇(ν)` are not
+zero, and all weights in the Weyl orbit of `ν` occur in them. Under the same hypotheses let `μ` be a
+mod-`p` abelian coweight, let `lam ≤ μ` be a dominant coweight, and let a family of minuscule test
+weights be given. In every block of type `D^ℍ` let `2 ≠ 0` in `k` and let `lam` vanish at one of the
+two simple roots at the fork. Let `d` be a tangent vector of `D(M)` such that the deformation
+`(1 + ε d) t^lam` satisfies the Finkelberg–Mirković bound of `μ`. The conditions for the test
+weights and for the characters orthogonal to all coroots show that every polar coefficient of `d`
+lies in the span of the simple coroots, and the coefficient of `t⁻ⁿ` involves only the coroots
+`αᵢ^∨` for which `lam + n αᵢ^∨` lies in the saturated set of `μ`.
 
 There is no statement here in the other direction, on the existence of tangent vectors to the affine
 Schubert variety. The equality is proved in
@@ -73,10 +78,12 @@ In the namespace `TauCeti.HopfAlgebra`:
   `mem_lattice_of_loopGrassmannianDeformation_corootTangent_mem_finkelbergMirkovicBound`: the same
   for the Finkelberg–Mirković bound.
 * `algEquivSelf_mem_lattice_of_loopGrassmannianDeformation_mem_finkelbergMirkovicBound`: the bound
-  given by the weights in the Weyl orbit of a dominant weight.
+  given by the weights in the Weyl orbit of a dominant weight, under the hypotheses on `G`, `D(M)`
+  and `ψ` given above.
 * `exists_mapValueLinear_coeff_eq_corootTangent_of_mem_finkelbergMirkovicBound`: the polar
   coefficients of the tangent vectors lie in the span of the simple coroots with long strings, under
-  the conditions on `μ`, `lam` and the blocks of type `D^ℍ` given above.
+  the same hypotheses on `G`, `D(M)` and `ψ` and the conditions on `μ`, `lam`, the test weights and
+  the blocks of type `D^ℍ` given above.
 
 ## References
 

@@ -311,11 +311,20 @@ theorem tangentTensor_range_dualCotangentMap {H' : Type*} [CommRing H'] [_root_.
     (φ : H →ₐc[k] H') (V : Submodule k B) :
     tangentTensor V (LinearMap.range (dualCotangentMap φ)) =
       (tangentValuedIn k H' V).map ((derivationComp (B := B) φ).restrictScalars k) := by
-  rw [← tangentTensor_top, LinearMap.range_eq_map]
-  simp only [tangentTensor]
-  rw [Submodule.map_map₂, Submodule.map₂_map_right]
-  congr 1
-  exact LinearMap.ext₂ fun b ξ ↦ tangentScalarExtensionEquiv_lTensor_dualCotangentMap φ (b ⊗ₜ ξ)
+  have h (b : B) (ξ : Module.Dual k (CotangentSpace k H')) :
+      tangentScalarExtensionEquiv (b ⊗ₜ[k] dualCotangentMap φ ξ) =
+        derivationComp (B := B) φ (tangentScalarExtensionEquiv (b ⊗ₜ[k] ξ)) := by
+    rw [← tangentScalarExtensionEquiv_lTensor_dualCotangentMap, LinearMap.lTensor_tmul]
+  rw [← tangentTensor_top]
+  refine le_antisymm (tangentTensor_le_iff.2 ?_)
+    (Submodule.map_le_iff_le_comap.2 <| tangentTensor_le_iff.2 fun b hb ξ _ ↦ ?_)
+  · rintro b hb _ ⟨ξ, rfl⟩
+    rw [h]
+    exact Submodule.mem_map_of_mem
+      (f := (derivationComp (B := B) φ).restrictScalars k)
+      (tangentScalarExtensionEquiv_tmul_mem_tangentTensor hb Submodule.mem_top)
+  · rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, ← h]
+    exact tangentScalarExtensionEquiv_tmul_mem_tangentTensor hb (LinearMap.mem_range_self _ ξ)
 
 /-- **Independence.** If `𝔤` is the internal direct sum of the submodules `U i`, then the submodules
 `V i ⊗ U i` of `Lie(G)(B)` are independent, for all submodules `V i` of `B`. -/

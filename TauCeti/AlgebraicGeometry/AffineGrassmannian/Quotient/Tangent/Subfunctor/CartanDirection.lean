@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Subfunctor.RootCurve
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.RingTheory.HahnSeries.Addition
 
 /-!
@@ -47,8 +46,6 @@ the characteristic is needed.
 * `cartanCurveTangentSpan_sup_tangentTensor_inf_tangentTensor_principalPartSubmodule`, in the
   namespace `TauCeti.SplitMaximalTorus`: the part of `C^cur_{y,μ} + k⟦t⟧ ⊗ 𝔤_1` in
   `t⁻¹k[t⁻¹] ⊗ 𝔤_1` is `C^cur_{y,μ}`, for the weight space `𝔤_1` of weight `1`.
-* `TauCeti.SplitMaximalTorus.RootGroups.tangentTensor_adjointWeightSpace_one_le_adTangentValuedIn`:
-  the loop `t^y` acts trivially on `V ⊗ 𝔤_1`, if `T` has a system of root groups.
 * `TauCeti.SplitMaximalTorus.cartanCurveTangentSpan_self`: `C^cur_{μ,μ} = 0`.
 * `TauCeti.SplitMaximalTorus.cartanCurveTangentSpan_eq_bot_of_notMem_saturatedSet`: if `y` is
   dominant, then `C^cur_{y,μ} = 0` unless `y` lies in the saturated set of `μ`.
@@ -266,22 +263,6 @@ theorem cartanCurveTangentSpan_zsmul_coroot {i : ι} (hb : b.support = {i}) (l :
 namespace RootGroups
 
 variable (D : T.RootGroups P)
-
-include D in
-/-- The loop `t^y` acts trivially on the tangent vectors of weight `1`, so `V ⊗ 𝔤_1` is contained in
-`Ad(t^y) Lie(G)(V)`. -/
-theorem tangentTensor_adjointWeightSpace_one_le_adTangentValuedIn
-    [Module.Projective k (Bialgebra.CotangentSpace k H)] (y : Y) (V : Submodule k k⸨X⸩) :
-    Bialgebra.tangentTensor V (Derivation.adjointWeightSpace T.coordinateMap.hom 1) ≤
-      Bialgebra.adTangentValuedIn (loopPoint k (T.cocharacter P y)) V := fun x hx ↦ by
-  obtain ⟨d, hd, rfl⟩ := D.mem_tangentTensor_adjointWeightSpace_one_iff.mp hx
-  rw [Bialgebra.mem_adTangentValuedIn_iff, cocharacter_def,
-    ← BialgHom.mapDomain_loopPoint_cocharacter_id, ← map_inv,
-    ← Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply,
-    Derivation.adDerivation_mapDomain_derivationComp_of_isCocomm, Bialgebra.mem_tangentValuedIn_iff]
-  intro h
-  rw [algEquivSelf_derivationComp_apply]
-  exact Bialgebra.mem_tangentValuedIn_iff.mp hd _
 
 /-- **The Cartan directions lie in the curve span.** Let `Z` be a subfunctor of `Gr_G` which is
 stable under the root groups `x_{-i}` for the simple roots `α_i`, regarded as groups of constant

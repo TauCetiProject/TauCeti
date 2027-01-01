@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 
@@ -44,6 +45,8 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image
 * `TauCeti.SplitMaximalTorus.cocharacter_baseChange` and
   `TauCeti.SplitMaximalTorus.baseChangePointsMulEquiv_corootPoints`: the cocharacter of a fixed
   coweight of `P` commutes with base change of `T`, and so does each coroot.
+* `TauCeti.SplitMaximalTorus.derivationComp_cocharacter_coroot_tangentLinearEquiv_symm`: the
+  differential of a coroot takes the tangent vector of `𝔾ₘ` with parameter `a` to `a H_i`.
 * `TauCeti.SplitMaximalTorus.corootPoints_dualNumberUnit`: the differential of a coroot on
   dual-number points, `α_i^∨(1 + ε a) = 1 + ε a H_i`.
 * `TauCeti.SplitMaximalTorus.adDerivation_mapDomain_mapValue_corootVector`: the torus `T` acts
@@ -206,20 +209,21 @@ theorem corootVector_def (i : ι) :
       (MultiplicativeGroup.tangentLinearEquiv.symm 1) :=
   (rfl)
 
+/-- **The differential of a coroot** takes the tangent vector of `𝔾ₘ` with parameter `a` to
+`a H_i`. -/
+theorem derivationComp_cocharacter_coroot_tangentLinearEquiv_symm {A : Type*} [Ring A] [Algebra R A]
+    (i : ι) (a : A) :
+    derivationComp (T.cocharacter P (P.coroot i)) (MultiplicativeGroup.tangentLinearEquiv.symm a) =
+      a • Derivation.mapValue (Algebra.ofId R A) (T.corootVector P i) := by
+  rw [MultiplicativeGroup.derivationComp_eq_smul, LinearEquiv.apply_symm_apply, corootVector_def,
+    MultiplicativeGroup.mapValue_derivationComp_tangentLinearEquiv_symm_one]
+
 /-- **The differential of a coroot on dual-number points**: `α_i^∨(1 + ε a) = 1 + ε a H_i`. -/
 theorem corootPoints_dualNumberUnit {A : Type*} [CommRing A] [Algebra R A] (i : ι) (a : A) :
     T.corootPoints P i (dualNumberUnit a) =
       (a • Derivation.mapValue (Algebra.ofId R A) (T.corootVector P i)).dualNumberPoint := by
-  -- The dual-number point of the tangent vector of `𝔾ₘ` with parameter `a` is `1 + ε a`.
-  have h : WithConv.toConv (laurentEval (R := R) (dualNumberUnit a)) =
-      ((MultiplicativeGroup.tangentLinearEquiv (R := R)).symm a).dualNumberPoint := by
-    refine WithConv.ofConv_injective (laurentEval_unique _ _ ?_).symm
-    rw [Derivation.dualNumberPoint_apply, MultiplicativeGroup.tangentLinearEquiv_symm_apply_T,
-      LaurentPolynomial.counit_T, map_one, TrivSqZeroExt.inl_one, one_zsmul, coe_dualNumberUnit]
-  rw [corootPoints_def, Cocharacter.pointsHom_apply, h, Derivation.mapDomain_dualNumberPoint,
-    corootVector_def, MultiplicativeGroup.mapValue_derivationComp_tangentLinearEquiv_symm_one,
-    ← derivationCompLieHom_apply, ← derivationCompLieHom_apply, ← map_smul, ← map_smul,
-    smul_eq_mul, mul_one]
+  rw [corootPoints_def, ← BialgHom.dualNumberPoint_derivationComp_tangentLinearEquiv_symm,
+    derivationComp_cocharacter_coroot_tangentLinearEquiv_symm]
 
 /-- The coroot vector of the opposite root is `-H_i`. -/
 @[simp]

@@ -78,17 +78,15 @@ theorem exists_cartanDifferential_eq_iff
   refine ⟨?_, fun h0 ↦ ?_⟩
   · rintro ⟨c, rfl⟩ χ hχ
     simp [cartanDifferential_apply, hχ]
-  · -- The coefficient of `αᵢ^∨` is the value of `h` at a fundamental weight `v i`.
-    choose v hv using fun i : b.support ↦ hb (Pi.single i 1)
-    have hv' (i j : b.support) : P.coroot' j (v i) = Pi.single (M := fun _ ↦ R) i 1 j :=
-      congrFun (hv i) j
-    refine ⟨h ∘ v, LinearMap.ext fun χ ↦ ?_⟩
-    rw [cartanDifferential_apply, eq_comm, ← sub_eq_zero]
-    simp only [Function.comp_apply, ← map_smul, ← map_sum, ← map_sub]
-    refine h0 _ fun j hj ↦ ?_
-    rw [map_sub, map_sum, sub_eq_zero, Finset.sum_eq_single ⟨j, hj⟩ (fun i _ hi ↦ ?_) (by simp)]
-    · simp [-LinearMap.flip_apply, hv' _ ⟨j, hj⟩]
-    · simp [-LinearMap.flip_apply, hv' _ ⟨j, hj⟩, hi.symm]
+  · -- `h` factors through the values at the simple coroots, and the coefficient of `αᵢ^∨` is the
+    -- value of the factor at the `i`-th unit vector.
+    have hker : LinearMap.ker (LinearMap.pi fun i : b.support ↦ P.coroot' i) ≤ LinearMap.ker h :=
+      fun χ hχ ↦ h0 χ fun i hi ↦ congrFun (LinearMap.mem_ker.mp hχ) ⟨i, hi⟩
+    let g := LinearMap.liftOfSurjective hb ⟨h, hker⟩
+    refine ⟨fun i ↦ g (Pi.single i 1), LinearMap.ext fun χ ↦ ?_⟩
+    rw [cartanDifferential_apply, ← LinearMap.equivOfSurjective_apply hb hker,
+      pi_eq_sum_univ' (LinearMap.pi _ χ), map_sum]
+    simp only [map_smul, LinearMap.pi_apply, g]
 
 /-- The differential commutes with every action on the coefficients that commutes with the scalars,
 `dχ(u H) = u dχ(H)`. -/

@@ -112,7 +112,5 @@ theorem TauCeti.SplitMaximalTorus.derivationComp_corootTangent {R : Type*} [Comm
       c i • Derivation.mapValue (Algebra.ofId R B) (T.corootVector P i) := by
   rw [RootPairing.Base.derivationComp_corootTangent]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [T.corootVector_def, T.cocharacter_def, P.coweightCocharacter_eq_toLinearMap,
-    MultiplicativeGroup.mapValue_derivationComp_tangentLinearEquiv_symm_one,
-    ← derivationCompLieHom_apply, ← derivationCompLieHom_apply, ← map_smul, ← map_smul,
-    smul_eq_mul, mul_one]
+  rw [P.coweightCocharacter_eq_toLinearMap, ← T.cocharacter_def,
+    T.derivationComp_cocharacter_coroot_tangentLinearEquiv_symm]
