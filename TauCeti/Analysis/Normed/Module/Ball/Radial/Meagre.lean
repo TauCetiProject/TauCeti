@@ -14,14 +14,15 @@ import TauCeti.Topology.Baire.KuratowskiUlam
 # Meagre cones and meagre sets of directions
 
 A subset `s` of a real normed space `E` that is invariant under multiplication by positive scalars
-is the cone over the set of its points on a sphere `sphere (0 : E) r`, `0 < r`. If `E` is second
-countable and `s` is meagre in `E`, then the points of `s` on the sphere form a meagre subset of
-the sphere (`IsMeagre.preimage_val_sphere`).
+is the cone over the set of its points on a sphere `sphere (0 : E) r`, `0 < r`. If `s` is meagre
+in `E`, then the points of `s` on the sphere form a meagre subset of the sphere
+(`IsMeagre.preimage_val_sphere`).
 
 Away from the origin, the polar coordinates `homeomorphSphereProd` identify `s` with the product
 of its trace on the sphere and the positive half-line. A product `A ×ˢ univ` with a nonempty Baire
 factor is meagre only if `A` is, by the Kuratowski–Ulam theorem
-(`IsMeagre.eventually_isMeagre_curry_right`).
+(`IsMeagre.eventually_isMeagre_curry_left`), which here uses only that the half-line is second
+countable.
 
 This is how a category statement about directions, represented by vectors, is read on the space of
 directions represented by unit vectors.
@@ -33,11 +34,10 @@ open Metric Set
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **Meagre cones have meagre traces on spheres.** Let `s` be a meagre subset of a second
-countable real normed space `E`, invariant under multiplication by positive scalars. Then the
-points of `s` on the sphere of radius `r > 0` about the origin form a meagre subset of that
-sphere. -/
-theorem IsMeagre.preimage_val_sphere [SecondCountableTopology E] {s : Set E} (hs : IsMeagre s)
+/-- **Meagre cones have meagre traces on spheres.** Let `s` be a meagre subset of a real normed
+space `E`, invariant under multiplication by positive scalars. Then the points of `s` on the
+sphere of radius `r > 0` about the origin form a meagre subset of that sphere. -/
+theorem IsMeagre.preimage_val_sphere {s : Set E} (hs : IsMeagre s)
     (hsmul : ∀ c : ℝ, 0 < c → ∀ v ∈ s, c • v ∈ s) {r : ℝ} (hr : 0 < r) :
     IsMeagre (((↑) : sphere (0 : E) r → E) ⁻¹' s) := by
   set e := homeomorphSphereProd E r hr
@@ -53,10 +53,9 @@ theorem IsMeagre.preimage_val_sphere [SecondCountableTopology E] {s : Set E} (hs
     refine ⟨fun h ↦ ?_, hsmul t ht' _⟩
     simpa [smul_smul, inv_mul_cancel₀ ht'.ne'] using hsmul t⁻¹ (inv_pos.2 ht') _ h
   rw [hprod] at h₂
-  -- By Kuratowski–Ulam, comeagrely many horizontal slices are meagre, and the half-line is Baire.
+  -- By Kuratowski–Ulam, the rays through comeagrely many points of the sphere meet `s` in a
+  -- meagre set. The half-line is Baire, so none of these points lies in `s`.
   have : BaireSpace (Ioi (0 : ℝ)) := isOpen_Ioi.baireSpace
-  have : (residual (Ioi (0 : ℝ))).NeBot :=
-    ⟨fun h ↦ not_isMeagre_of_isOpen (X := Ioi (0 : ℝ)) isOpen_univ univ_nonempty
-      (by simp [IsMeagre, h])⟩
-  obtain ⟨t, ht⟩ := h₂.eventually_isMeagre_curry_right.exists
-  simpa using ht
+  filter_upwards [h₂.eventually_isMeagre_curry_left] with u hu hus
+  exact not_isMeagre_of_isOpen (X := Ioi (0 : ℝ)) isOpen_univ univ_nonempty
+    (by simpa [hus] using hu)
