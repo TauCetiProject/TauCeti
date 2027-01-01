@@ -40,9 +40,9 @@ restriction, for the colimit in the periodic cyclic complex.
   which are finitely generated projective modules.
 * `TauCeti.MixedComplex.negativeCyclicHomologyBaseChange_naturality`,
   `TauCeti.MixedComplex.periodicCyclicHomologyBaseChange_naturality`: naturality in `M`.
-* `TauCeti.MixedComplex.homologyBaseChange_comp_baseChange_fromNegativeCyclic`,
-  `TauCeti.MixedComplex.periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclic`:
-  compatibility with the maps `HC⁻_n → HH_n` and `HC⁻_n → HP_n`.
+* `homologyBaseChange_comp_baseChange_fromNegativeCyclic` and
+  `periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclicToPeriodicCyclic`, in the same
+  namespace: compatibility with the maps `HC⁻_n → HH_n` and `HC⁻_n → HP_n`.
 -/
 
 public section
@@ -54,6 +54,10 @@ open CategoryTheory TensorProduct
 namespace TauCeti.MixedComplex
 
 universe u v w
+
+-- lets `rw` and `simp` see that the terms of `F.mapMixedComplex.obj M` are the images under `F` of
+-- those of `M`; `Functor.mapHomologicalComplex` has this attribute in Mathlib
+attribute [local implicit_reducible] Functor.mapMixedComplex
 
 section NegativeCyclic
 
@@ -103,9 +107,6 @@ theorem homologyBaseChange_comp_baseChange_fromNegativeCyclic (n : ℤ) :
   rw [← M.negativeCyclic.homologyBaseChange_naturality, negativeCyclicHomologyBaseChange_def,
     ← LinearMap.comp_assoc, ← ModuleCat.hom_comp, ← HomologicalComplex.homologyMap_comp,
     Functor.mapNegativeCyclic_fromNegativeCyclic]
-  -- the complex underlying `F.mapMixedComplex.obj M` is the image of that of `M` by definition
-  -- (`Functor.mapMixedComplex_obj_complex`)
-  rfl
 
 /-- **Base change for negative cyclic homology**: if `S` is finitely generated and projective as an
 `R`-module, the map `S ⊗[R] HC⁻_n(M) → HC⁻_n(S ⊗[R] M)` is bijective. -/
@@ -159,7 +160,7 @@ theorem periodicCyclicHomologyBaseChange_naturality (f : M ⟶ N) (n : ℤ) :
 
 /-- The base change maps on negative and periodic cyclic homology are compatible with the canonical
 map `HC⁻_n → HP_n`. -/
-theorem periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclic (n : ℤ) :
+theorem periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclicToPeriodicCyclic (n : ℤ) :
     M.periodicCyclicHomologyBaseChange S n ∘ₗ
         (HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic n).hom.baseChange S =
       (HomologicalComplex.homologyMap ((ModuleCat.extendScalars

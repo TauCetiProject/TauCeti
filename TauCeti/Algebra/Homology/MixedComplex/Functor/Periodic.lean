@@ -44,6 +44,10 @@ open CategoryTheory Limits TauCeti
 
 namespace CategoryTheory.Functor
 
+-- lets `rw` and `simp` see that the terms of `F.mapMixedComplex.obj M` are the images under `F` of
+-- those of `M`; `Functor.mapHomologicalComplex` has this attribute in Mathlib
+attribute [local implicit_reducible] mapMixedComplex
+
 variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
   (F : C ⥤ D) [F.Additive] [HasProductsOfShape ℕ C] [HasProductsOfShape ℕ D] (M : MixedComplex C)
 
@@ -53,6 +57,8 @@ noncomputable def mapPeriodicCyclicStage (r : ℕ) :
     (F.mapHomologicalComplex _).obj (M.periodicCyclicStage r) ⟶
       (F.mapMixedComplex.obj M).periodicCyclicStage r where
   f n := (F.mapNegativeCyclic M).f (n - 2 * r)
+  -- the differential of the stage `r` is that of `CC⁻`, reindexed by `n ↦ n - 2 r`, by definition
+  -- (`MixedComplex.periodicCyclicStage_d`)
   comm' _ _ _ := (F.mapNegativeCyclic M).comm _ _
 
 /-- In degree `n`, the comparison map for the stage `r` is the one for `CC⁻` in degree
@@ -66,6 +72,8 @@ lemma mapPeriodicCyclicStage_f (r : ℕ) (n : ℤ) :
 lemma mapPeriodicCyclicStage_f_π (r : ℕ) (n : ℤ) (i : ℕ) :
     (F.mapPeriodicCyclicStage M r).f n ≫ (F.mapMixedComplex.obj M).periodicCyclicStageπ r n i =
       F.map (M.periodicCyclicStageπ r n i) :=
+  -- the stage `r` and its coefficients are those of `CC⁻`, reindexed by `n ↦ n - 2 r`, by
+  -- definition (`MixedComplex.periodicCyclicStageπ_eq`)
   F.mapNegativeCyclic_f_π M _ i
 
 /-- The comparison maps for the stages commute with the stage inclusions. -/
@@ -76,19 +84,14 @@ lemma map_periodicCyclicStageInclusion_mapPeriodicCyclicStage (r : ℕ) :
       F.mapPeriodicCyclicStage M r ≫ (F.mapMixedComplex.obj M).periodicCyclicStageInclusion r := by
   ext n (_ | i)
   · rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Category.assoc, Category.assoc,
-      mapPeriodicCyclicStage_f_π, MixedComplex.periodicCyclicStageInclusion_f_π_zero, comp_zero]
-    have h := congrArg F.map (M.periodicCyclicStageInclusion_f_π_zero r n)
-    rw [F.map_comp, F.map_zero] at h
-    -- the terms of `F.mapMixedComplex.obj M` are the images of those of `M` by definition
-    exact h
+      mapPeriodicCyclicStage_f_π, MixedComplex.periodicCyclicStageInclusion_f_π_zero, comp_zero,
+      mapHomologicalComplex_map_f, ← F.map_comp, M.periodicCyclicStageInclusion_f_π_zero,
+      F.map_zero]
   · rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Category.assoc, Category.assoc,
       mapPeriodicCyclicStage_f_π, MixedComplex.periodicCyclicStageInclusion_f_π_succ,
-      mapPeriodicCyclicStage_f_π_assoc]
-    have h := congrArg F.map (M.periodicCyclicStageInclusion_f_π_succ r n i)
-    rw [F.map_comp, F.map_comp] at h
-    simp only [HomologicalComplex.XIsoOfEq, eqToIso.hom, eqToHom_map] at h ⊢
-    -- the terms of `F.mapMixedComplex.obj M` are the images of those of `M` by definition
-    exact h
+      mapPeriodicCyclicStage_f_π_assoc, mapHomologicalComplex_map_f, ← F.map_comp,
+      M.periodicCyclicStageInclusion_f_π_succ]
+    simp [HomologicalComplex.XIsoOfEq, eqToHom_map]
 
 /-- The comparison map for each stage is natural in the mixed complex. -/
 @[reassoc]
@@ -143,6 +146,7 @@ lemma map_toPeriodicCyclic_mapPeriodicCyclic (r : ℕ) :
     (F.mapHomologicalComplex _).map (M.toPeriodicCyclic r) ≫ F.mapPeriodicCyclic M =
       F.mapPeriodicCyclicStage M r ≫ (F.mapMixedComplex.obj M).toPeriodicCyclic r := by
   rw [← mapPeriodicCyclicDiagram_app]
+  -- `toPeriodicCyclic r` is the map from the stage `r` to the colimit, by definition
   exact (F.isColimitMapPeriodicCyclic M).ι_map _ _ r
 
 omit [HasProductsOfShape ℕ D] [HasColimitsOfShape ℕ D] in
@@ -151,6 +155,7 @@ lemma mapHomologicalComplex_periodicCyclic_hom_ext {K : ChainComplex D ℤ}
     {f g : (F.mapHomologicalComplex _).obj M.periodicCyclic ⟶ K}
     (h : ∀ r, (F.mapHomologicalComplex _).map (M.toPeriodicCyclic r) ≫ f =
       (F.mapHomologicalComplex _).map (M.toPeriodicCyclic r) ≫ g) : f = g :=
+  -- `toPeriodicCyclic r` is the map from the stage `r` to the colimit, by definition
   (F.isColimitMapPeriodicCyclic M).hom_ext h
 
 omit [HasProductsOfShape ℕ D] in
@@ -158,6 +163,7 @@ omit [HasProductsOfShape ℕ D] in
 lemma map_periodicCyclicX_hom_ext {n : ℤ} {Z : D} {f g : F.obj (M.periodicCyclic.X n) ⟶ Z}
     (h : ∀ r, F.map ((M.toPeriodicCyclic r).f n) ≫ f = F.map ((M.toPeriodicCyclic r).f n) ≫ g) :
     f = g :=
+  -- `toPeriodicCyclic r` is the map from the stage `r` to the colimit, by definition
   (isColimitOfPreserves (HomologicalComplex.eval D _ n)
     (F.isColimitMapPeriodicCyclic M)).hom_ext h
 
@@ -169,6 +175,8 @@ instance isIso_mapPeriodicCyclic [PreservesLimitsOfShape (Discrete ℕ) F] :
     rw [mapPeriodicCyclicDiagram_app]
     exact F.isIso_mapPeriodicCyclicStage M r
   have := NatIso.isIso_of_isIso_app (F.mapPeriodicCyclicDiagram M)
+  -- `mapPeriodicCyclic` is the map of colimits induced by `mapPeriodicCyclicDiagram`, which is the
+  -- isomorphism of colimits below, by definition
   exact ((F.isColimitMapPeriodicCyclic M).coconePointsIsoOfNatIso (colimit.isColimit _)
     (asIso (F.mapPeriodicCyclicDiagram M))).isIso_hom
 
@@ -184,6 +192,16 @@ lemma mapPeriodicCyclicIso_hom [PreservesLimitsOfShape (Discrete ℕ) F] :
     (F.mapPeriodicCyclicIso M).hom = F.mapPeriodicCyclic M :=
   (rfl)
 
+/-- The inverse isomorphism `CP(F M) ≅ F (CP(M))` restricts on each stage to the inverse of the
+comparison map for the stage. -/
+@[reassoc (attr := simp)]
+lemma toPeriodicCyclic_mapPeriodicCyclicIso_inv [PreservesLimitsOfShape (Discrete ℕ) F] (r : ℕ) :
+    (F.mapMixedComplex.obj M).toPeriodicCyclic r ≫ (F.mapPeriodicCyclicIso M).inv =
+      CategoryTheory.inv (F.mapPeriodicCyclicStage M r) ≫
+        (F.mapHomologicalComplex _).map (M.toPeriodicCyclic r) := by
+  rw [Iso.comp_inv_eq, Category.assoc, mapPeriodicCyclicIso_hom,
+    map_toPeriodicCyclic_mapPeriodicCyclic, IsIso.inv_hom_id_assoc]
+
 /-- The comparison maps `F (CC⁻(M)) ⟶ CC⁻(F M)` and `F (CP(M)) ⟶ CP(F M)` are compatible with the
 canonical map from `CC⁻` to `CP`. -/
 @[reassoc]
@@ -196,12 +214,9 @@ lemma map_negativeCyclicToPeriodicCyclic_mapPeriodicCyclic :
     ext n i
     rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Category.assoc, Category.assoc,
       mapNegativeCyclic_f_π, MixedComplex.periodicCyclicStageZeroIso_hom_f_π,
-      mapPeriodicCyclicStage_f_π_assoc]
-    have h := congrArg F.map (M.periodicCyclicStageZeroIso_hom_f_π n i)
-    rw [F.map_comp, F.map_comp] at h
-    simp only [HomologicalComplex.XIsoOfEq, eqToIso.hom, eqToHom_map] at h ⊢
-    -- the terms of `F.mapMixedComplex.obj M` are the images of those of `M` by definition
-    exact h
+      mapPeriodicCyclicStage_f_π_assoc, mapHomologicalComplex_map_f, ← F.map_comp,
+      M.periodicCyclicStageZeroIso_hom_f_π]
+    simp [HomologicalComplex.XIsoOfEq, eqToHom_map]
   rw [← cancel_epi ((F.mapHomologicalComplex _).map M.periodicCyclicStageZeroIso.hom),
     reassoc_of% h, MixedComplex.periodicCyclicStageZeroIso_hom_negativeCyclicToPeriodicCyclic,
     ← Functor.map_comp_assoc,
@@ -239,8 +254,7 @@ lemma map_periodicCyclicRegularPart_mapNegativeCyclic_f (n : ℤ) :
   rw [F.map_comp, F.map_comp, F.map_comp, ← mapNegativeCyclic_f_π] at h₃
   simp only [HomologicalComplex.XIsoOfEq, eqToIso.hom, eqToHom_map] at h₂ h₃
   simp only [Category.assoc]
-  -- the terms of `F.mapMixedComplex.obj M` are the images of those of `M` by definition
-  exact h₃.trans h₂.symm
+  rw [h₂, h₃]
 
 /-- If the comparison map `F (CP(M)) ⟶ CP(F M)` is an epimorphism in degree `n`, so is the
 comparison map `F (CC⁻(M)) ⟶ CC⁻(F M)`. -/

@@ -76,9 +76,12 @@ theorem preservesLimitsOfShape_discrete_extendScalars_algebraMap (R : Type u) (S
     (LinearEquiv.piCongrRight fun i ↦
       (extendScalarsAlgebraMapIso (S := S) (M i)).symm.toLinearEquiv).toModuleIso
   have he (i : ι) : e.hom ≫ ofHom (LinearMap.proj i) =
-      ofHom ((p i).hom.baseChange S) ≫ (extendScalarsAlgebraMapIso (S := S) (M i)).inv :=
-    hom_ext <| LinearMap.ext fun x ↦ congrArg (extendScalarsAlgebraMapIso (S := S) (M i)).inv
-      (TensorProduct.piRightHom_apply_eq_lTensor_proj S x i)
+      ofHom ((p i).hom.baseChange S) ≫ (extendScalarsAlgebraMapIso (S := S) (M i)).inv := by
+    refine hom_ext <| LinearMap.ext fun x ↦ ?_
+    simp only [e, p, Iso.trans_hom, hom_comp, hom_ofHom, LinearEquiv.toModuleIso_hom,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply,
+      LinearMap.proj_apply, LinearEquiv.piCongrRight_apply, LinearMap.baseChange_eq_lTensor]
+    rw [TensorProduct.piRightHom_apply_eq_lTensor_proj, Iso.toLinearEquiv_apply, Iso.symm_hom]
   refine preservesLimit_of_preserves_limit_cone (productConeIsLimit.{u, w, t} M) <|
     (isLimitMapConeFanMkEquiv _ _ _).symm <|
       (productConeIsLimit.{v, w, max v t} fun i ↦ F.obj (M i)).ofIsoLimit <|
@@ -86,7 +89,7 @@ theorem preservesLimitsOfShape_discrete_extendScalars_algebraMap (R : Type u) (S
   have h : (extendScalarsAlgebraMapIso P ≪≫ e).hom ≫ ofHom (LinearMap.proj i) = F.map (p i) := by
     rw [Iso.trans_hom, Category.assoc, he, ← extendScalarsAlgebraMapIso_hom_naturality_assoc,
       Iso.hom_inv_id, Category.comp_id]
-  exact h
+  simpa [productCone, Fan.proj] using h
 
 end Products
 

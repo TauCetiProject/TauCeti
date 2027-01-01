@@ -39,8 +39,8 @@ made on `A`; if `A` is not flat over `R` the homology here is not the derived on
 * `TauCeti.normalizedHochschildChains.negativeCyclicHomologyBaseChange_bijective`,
   `TauCeti.normalizedHochschildChains.periodicCyclicHomologyBaseChange_bijective`: **base change**.
 * `homologyBaseChange_comp_baseChange_fromNegativeCyclic` and
-  `periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclic`, in the same namespace:
-  compatibility with the maps to Hochschild homology and to periodic cyclic homology.
+  `periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclicToPeriodicCyclic`, in the same
+  namespace: compatibility with the maps to Hochschild homology and to periodic cyclic homology.
 
 ## References
 
@@ -198,7 +198,7 @@ theorem periodicCyclicHomologyBaseChange_comp_baseChange_homologyMap {A' : Type 
 
 /-- The base change maps on negative and periodic cyclic homology are compatible with the canonical
 map `HC⁻_n → HP_n`. -/
-theorem periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclic (n : ℤ) :
+theorem periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclicToPeriodicCyclic (n : ℤ) :
     periodicCyclicHomologyBaseChange R S A n ∘ₗ (HomologicalComplex.homologyMap
         (mixedComplex R A).negativeCyclicToPeriodicCyclic n).hom.baseChange S =
       (HomologicalComplex.homologyMap
@@ -206,7 +206,7 @@ theorem periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclic (n : ℤ
         negativeCyclicHomologyBaseChange R S A n := by
   rw [periodicCyclicHomologyBaseChange_def, negativeCyclicHomologyBaseChange_def,
     LinearMap.comp_assoc,
-    MixedComplex.periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclic,
+    MixedComplex.periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclicToPeriodicCyclic,
     ← LinearMap.comp_assoc, ← LinearMap.comp_assoc, ← ModuleCat.hom_comp, ← ModuleCat.hom_comp,
     MixedComplex.homologyMap_negativeCyclicToPeriodicCyclic_naturality]
 

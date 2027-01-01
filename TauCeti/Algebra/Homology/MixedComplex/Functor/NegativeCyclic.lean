@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.MixedComplex.Functor.Basic
 public import TauCeti.Algebra.Homology.MixedComplex.NegativeCyclic.HomologySequence
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Additive functors and the negative cyclic complex
@@ -42,6 +43,10 @@ open CategoryTheory Limits TauCeti
 
 namespace CategoryTheory.Functor
 
+-- lets `rw` and `simp` see that the terms of `F.mapMixedComplex.obj M` are the images under `F` of
+-- those of `M`; `Functor.mapHomologicalComplex` has this attribute in Mathlib
+attribute [local implicit_reducible] mapMixedComplex
+
 variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
   (F : C ⥤ D) [F.Additive] [HasProductsOfShape ℕ C] [HasProductsOfShape ℕ D] (M : MixedComplex C)
 
@@ -63,20 +68,16 @@ noncomputable def mapNegativeCyclic :
       (F.mapMixedComplex.obj M).negativeCyclic where
   f := F.mapNegativeCyclicX M
   comm' n m _ := by
-    -- the terms and operators of `F.mapMixedComplex.obj M` are the images under `F` of those of `M`
-    -- by definition, so the formulas for its differential are the ones needed here
     ext (_ | i)
     · rw [Category.assoc, MixedComplex.negativeCyclic_d_π_zero, mapNegativeCyclicX_π_assoc,
-        Category.assoc, mapNegativeCyclicX_π, mapHomologicalComplex_obj_d]
-      have h := congrArg F.map (M.negativeCyclic_d_π_zero n m)
-      rw [F.map_comp, F.map_comp] at h
-      exact h.symm
+        Category.assoc, mapNegativeCyclicX_π, mapHomologicalComplex_obj_d, ← F.map_comp,
+        M.negativeCyclic_d_π_zero]
+      simp
     · rw [Category.assoc, MixedComplex.negativeCyclic_d_π_succ, Preadditive.comp_add,
         mapNegativeCyclicX_π_assoc, mapNegativeCyclicX_π_assoc, Category.assoc,
-        mapNegativeCyclicX_π, mapHomologicalComplex_obj_d]
-      have h := congrArg F.map (M.negativeCyclic_d_π_succ n m i)
-      rw [F.map_comp, F.map_add, F.map_comp, F.map_comp] at h
-      exact h.symm
+        mapNegativeCyclicX_π, mapHomologicalComplex_obj_d, ← F.map_comp,
+        M.negativeCyclic_d_π_succ]
+      simp
 
 /-- The coefficients of the comparison map `F (CC⁻(M)) ⟶ CC⁻(F M)`. -/
 @[reassoc (attr := simp)]
@@ -112,12 +113,8 @@ lemma mapNegativeCyclicIso_hom [PreservesLimitsOfShape (Discrete ℕ) F] :
 lemma mapNegativeCyclicIso_inv_f_map_π [PreservesLimitsOfShape (Discrete ℕ) F] (n : ℤ) (i : ℕ) :
     (F.mapNegativeCyclicIso M).inv.f n ≫ F.map (M.negativeCyclicπ n i) =
       (F.mapMixedComplex.obj M).negativeCyclicπ n i := by
-  have h := congrArg (fun φ ↦ φ.f n ≫ (F.mapMixedComplex.obj M).negativeCyclicπ n i)
-    (F.mapNegativeCyclicIso M).inv_hom_id
-  simp only [HomologicalComplex.comp_f, Category.assoc, mapNegativeCyclicIso_hom,
-    mapNegativeCyclic_f_π, HomologicalComplex.id_f, Category.id_comp] at h
-  -- the terms of `F.mapMixedComplex.obj M` are the images of those of `M` by definition
-  exact h
+  rw [← cancel_epi ((F.mapNegativeCyclicIso M).hom.f n), HomologicalComplex.hom_inv_id_f_assoc]
+  simp
 
 variable {M} {N : MixedComplex C}
 
@@ -129,11 +126,8 @@ lemma mapNegativeCyclic_naturality (f : M ⟶ N) :
   ext n i
   rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Category.assoc, Category.assoc,
     mapNegativeCyclic_f_π, MixedComplex.negativeCyclicMap_f_π, mapNegativeCyclic_f_π_assoc,
-    mapHomologicalComplex_map_f]
-  have h := congrArg F.map (MixedComplex.negativeCyclicMap_f_π f n i)
-  rw [F.map_comp, F.map_comp] at h
-  -- the components of `F.mapMixedComplex.map f` are those of `f`, mapped by `F`, by definition
-  exact h
+    mapHomologicalComplex_map_f, ← F.map_comp, MixedComplex.negativeCyclicMap_f_π]
+  simp
 
 variable (M)
 
@@ -144,11 +138,7 @@ lemma mapNegativeCyclic_fromNegativeCyclic :
     F.mapNegativeCyclic M ≫ (F.mapMixedComplex.obj M).fromNegativeCyclic =
       (F.mapHomologicalComplex _).map M.fromNegativeCyclic := by
   ext n : 1
-  rw [HomologicalComplex.comp_f, MixedComplex.fromNegativeCyclic_f, mapNegativeCyclic_f_π_assoc,
-    mapHomologicalComplex_map_f, MixedComplex.fromNegativeCyclic_f, F.map_comp]
-  simp only [HomologicalComplex.XIsoOfEq, eqToIso.hom, eqToHom_map]
-  -- the complex underlying `F.mapMixedComplex.obj M` is the image of that of `M` by definition
-  rfl
+  simp [HomologicalComplex.XIsoOfEq, eqToHom_map]
 
 /-- The comparison map `F (CC⁻(M)) ⟶ CC⁻(F M)` commutes with multiplication by `u`. -/
 @[reassoc]
@@ -157,15 +147,11 @@ lemma map_negativeCyclicU_f_mapNegativeCyclic_f (n : ℤ) :
       (F.mapNegativeCyclic M).f (n + 2) ≫ (F.mapMixedComplex.obj M).negativeCyclicU.f n := by
   ext (_ | i)
   · rw [Category.assoc, Category.assoc, mapNegativeCyclic_f_π,
-      MixedComplex.negativeCyclicU_f_π_zero, comp_zero]
-    have h := congrArg F.map (M.negativeCyclicU_f_π_zero n)
-    rw [F.map_comp, F.map_zero] at h
-    exact h
+      MixedComplex.negativeCyclicU_f_π_zero, comp_zero, ← F.map_comp,
+      M.negativeCyclicU_f_π_zero, F.map_zero]
   · rw [Category.assoc, Category.assoc, mapNegativeCyclic_f_π,
-      MixedComplex.negativeCyclicU_f_π_succ, mapNegativeCyclic_f_π_assoc]
-    have h := congrArg F.map (M.negativeCyclicU_f_π_succ n i)
-    rw [F.map_comp, F.map_comp] at h
-    simp only [HomologicalComplex.XIsoOfEq, eqToIso.hom, eqToHom_map] at h ⊢
-    exact h
+      MixedComplex.negativeCyclicU_f_π_succ, mapNegativeCyclic_f_π_assoc, ← F.map_comp,
+      M.negativeCyclicU_f_π_succ]
+    simp [HomologicalComplex.XIsoOfEq, eqToHom_map]
 
 end CategoryTheory.Functor
