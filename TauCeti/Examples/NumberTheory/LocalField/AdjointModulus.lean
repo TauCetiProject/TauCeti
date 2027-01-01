@@ -75,9 +75,6 @@ theorem isMulRightInvariant_specialLinear (n : ℕ)
     [BorelSpace (WithConv (SpecialLinear.coordinateHopfAlgebra E n →ₐ[E] E))]
     (μ : Measure (WithConv (SpecialLinear.coordinateHopfAlgebra E n →ₐ[E] E))) [μ.IsHaarMeasure] :
     μ.IsMulRightInvariant :=
-  have : Subsingleton (GroupLike E (SpecialLinear.coordinateHopfAlgebra E n)) :=
-    ⟨fun χ ψ ↦ (SpecialLinear.groupLike_eq_one E n χ).trans
-      (SpecialLinear.groupLike_eq_one E n ψ).symm⟩
   isMulRightInvariant_of_subsingleton_groupLike μ
 
 /-- The modular character of the upper triangular subgroup of `GL₂(E)` takes the value `q ^ (b - a)`

@@ -392,6 +392,13 @@ lemma pullback_inv_left_mul_pullback_inv_left (c : LineBundleClass G.left) :
   rw [pullback_mul, pullback_comp, ← Over.comp_left, GrpObj.inv_comp_inv, Over.id_left,
     pullback_id, _root_.mul_comm]
 
+/-- The quotient of a class by its pullback along the inversion of `G` is **antisymmetric**: its
+pullback along the inversion is its inverse. -/
+lemma pullback_inv_left_div_pullback_inv_left (c : LineBundleClass G.left) :
+    pullback ι[G].left (c / pullback ι[G].left c) = (c / pullback ι[G].left c)⁻¹ := by
+  rw [div_eq_mul_inv, pullback_mul, pullback_inv, pullback_comp, ← Over.comp_left,
+    GrpObj.inv_comp_inv, Over.id_left, pullback_id, mul_inv_rev, inv_inv]
+
 /-- The polarisation of the normalised pullback is the pairing. -/
 @[simp]
 lemma polar_normalizedPullback [IsCommMonObj G] (c : LineBundleClass G.left) {T : Over S}

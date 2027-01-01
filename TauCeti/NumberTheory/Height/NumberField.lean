@@ -65,7 +65,8 @@ places and the infinite places contribute more than one.
 * `NumberField.FinitePlace.finprod_iSup_ne_zero`: for a nonzero tuple, the finite part of the
   height is nonzero.
 * `NumberField.mulHeight_le_pow_finrank_of_forall_le`: a nonzero tuple of algebraic integers
-  whose coordinates are at most `c` at every infinite place has height at most `c ^ [K : ℚ]`.
+  whose coordinates are at most `c` at every infinite place has height at most `c ^ [K : ℚ]`, and
+  `NumberField.mulHeight₁_le_pow_finrank_of_isIntegral`: the case of one algebraic integer, `1 ≤ c`.
 * `NumberField.mulHeight_le_prod_of_forall_le_one`: the height of a nonzero tuple with absolute
   value at most `1` at every finite place outside a finite set `S₀` is at most the product of its
   local sup norms over the infinite places and `S₀`.
@@ -193,6 +194,20 @@ theorem mulHeight_le_pow_finrank_of_forall_le {y : ι → 𝓞 K} (hy : y ≠ 0)
     (finprod_iSup_finitePlace_le_one y)).trans ?_
   exact Finset.prod_le_prod₀ (fun w _ ↦ pow_nonneg (hM w) _)
     fun w _ ↦ pow_le_pow_left₀ (hM w) (ciSup_le fun i ↦ hc i w) _
+
+/-- An algebraic integer `x` of a number field `K` with absolute value at most `c` at every infinite
+place, where `1 ≤ c`, has multiplicative height at most `c ^ [K : ℚ]`. The logarithmic form, with
+the house of `x` in place of `c`, is `NumberField.logHeight₁_le_finrank_mul_posLog_house`. -/
+theorem mulHeight₁_le_pow_finrank_of_isIntegral {x : K} (hx : IsIntegral ℤ x) {c : ℝ} (hc : 1 ≤ c)
+    (h : ∀ w : InfinitePlace K, w x ≤ c) : mulHeight₁ x ≤ c ^ finrank ℚ K := by
+  obtain ⟨y, rfl⟩ : ∃ y : 𝓞 K, (y : K) = x := (IsIntegralClosure.isIntegral_iff (A := 𝓞 K)).1 hx
+  have hy : (fun i ↦ (![y, 1] i : K)) = ![(y : K), 1] := by
+    ext i
+    fin_cases i <;> simp
+  rw [mulHeight₁_eq_mulHeight, ← hy]
+  refine mulHeight_le_pow_finrank_of_forall_le (fun h0 ↦ by simpa using congrFun h0 1) fun i w ↦ ?_
+  fin_cases i
+  exacts [h w, by simpa using hc]
 
 variable [Finite ι]
 

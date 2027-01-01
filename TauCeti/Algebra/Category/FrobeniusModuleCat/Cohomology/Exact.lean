@@ -60,6 +60,13 @@ theorem cokerMap_surjective (f : M ⟶ N) (hf : Function.Surjective f.hom.f) :
   exact Submodule.mapQ_surjective _ _ (restrictScalarsHom f).hom
     (range_frobeniusSubOne_le_comap f) hf
 
+/-- If `F - 1` is surjective on a linearized Frobenius module, then it is surjective on its
+quotients. -/
+theorem frobeniusSubOne_surjective_of_surjective (f : M ⟶ N) (hf : Function.Surjective f.hom.f)
+    (hM : Function.Surjective M.frobeniusSubOne) : Function.Surjective N.frobeniusSubOne := by
+  rw [← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff] at hM ⊢
+  exact (cokerMap_surjective f hf).subsingleton
+
 variable (f : M ⟶ N) (g : N ⟶ P)
   (h : Function.Exact (restrictScalarsHom f).hom (restrictScalarsHom g).hom)
 

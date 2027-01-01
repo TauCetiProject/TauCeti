@@ -38,11 +38,12 @@ inequalities for affine functions.
   `f.realFun` on `(xmin, xmax)`.
 * `TauCeti.DivFunction.rightDeriv_nonpos`, `TauCeti.DivFunction.rightDeriv_nonneg`: `f.rightDeriv`
   is nonpositive before `1` and nonnegative from `1` on.
-* `TauCeti.DivFunction.ofReal_realFun_add_rightDeriv_mul_le`: at finite points, `f` lies above
-  its supporting lines.
-* `TauCeti.DivFunction.iSup_ofReal_realFun_add_rightDeriv_mul`: at finite points, `f` is the
-  supremum of its supporting lines at rational points.
+* `TauCeti.DivFunction.ennrealOfReal_realFun_add_rightDeriv_mul_le`: at finite points, `f` lies
+  above its supporting lines.
+* `TauCeti.DivFunction.iSup_ennrealOfReal_realFun_add_rightDeriv_mul`: at finite points, `f` is
+  the supremum of its supporting lines at rational points.
 * `TauCeti.DivFunction.exists_mul_le_apply_add`: if `f ∞ ≠ 0`, then `f` grows at least linearly.
+* `TauCeti.DivFunction.apply_top_eq_zero_or_eq_top`: the value at `∞` is `0` or `∞`.
 * `TauCeti.DivFunction.apply_eq_zero_iff`: if `f` is strictly convex on a neighbourhood of `1`,
   then `1` is its only zero.
 
@@ -73,7 +74,7 @@ noncomputable def realFun (x : ℝ) : ℝ := (f (ENNReal.ofReal x)).toReal
 
 /-- The right derivative of the real function of `f`. At a point of the open interval `(xmin, xmax)`
 it is the slope of a supporting line of `f`
-(`TauCeti.DivFunction.ofReal_realFun_add_rightDeriv_mul_le`). -/
+(`TauCeti.DivFunction.ennrealOfReal_realFun_add_rightDeriv_mul_le`). -/
 noncomputable def rightDeriv (x : ℝ) : ℝ := derivWithin f.realFun (Ioi x) x
 
 lemma realFun_def (x : ℝ) : f.realFun x = (f (ENNReal.ofReal x)).toReal := (rfl)
@@ -82,13 +83,13 @@ lemma rightDeriv_def (x : ℝ) : f.rightDeriv x = derivWithin f.realFun (Ioi x) 
 
 @[simp] lemma realFun_one : f.realFun 1 = 0 := by simp [realFun_def]
 
-lemma realFun_nonneg (x : ℝ) : 0 ≤ f.realFun x := ENNReal.toReal_nonneg
+@[simp] lemma realFun_nonneg (x : ℝ) : 0 ≤ f.realFun x := ENNReal.toReal_nonneg
 
-lemma realFun_toReal {x : ℝ≥0∞} (hx : x ≠ ∞) : f.realFun x.toReal = (f x).toReal := by
+@[simp] lemma realFun_toReal {x : ℝ≥0∞} (hx : x ≠ ∞) : f.realFun x.toReal = (f x).toReal := by
   rw [realFun_def, ENNReal.ofReal_toReal hx]
 
 variable {f} in
-lemma ofReal_realFun {x : ℝ} (hx : f (ENNReal.ofReal x) ≠ ∞) :
+@[simp] lemma ennrealOfReal_realFun {x : ℝ} (hx : f (ENNReal.ofReal x) ≠ ∞) :
     ENNReal.ofReal (f.realFun x) = f (ENNReal.ofReal x) := ENNReal.ofReal_toReal hx
 
 @[simp] lemma realFun_zero : (0 : DivFunction).realFun = 0 := by ext; simp [realFun_def]
@@ -122,22 +123,28 @@ lemma convexOn_realFun : ConvexOn ℝ {x | 0 ≤ x ∧ f (ENNReal.ofReal x) ≠ 
   simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal ha, ENNReal.toReal_ofReal hb, realFun_def,
     smul_eq_mul]
 
+variable {f} in
+/-- The real function of a divergence function which is finite on `(0, ∞)` is convex on `(0, ∞)`. -/
+lemma convexOn_realFun_Ioi (hf : ∀ x, x ≠ 0 → x ≠ ∞ → f x ≠ ∞) : ConvexOn ℝ (Ioi 0) f.realFun :=
+  f.convexOn_realFun.subset (fun x (hx : 0 < x) ↦
+    ⟨hx.le, hf _ (ENNReal.ofReal_pos.2 hx).ne' ENNReal.ofReal_ne_top⟩) (convex_Ioi 0)
+
 /-- The real function of `f` is continuous where `f` is finite. -/
 lemma continuousOn_realFun : ContinuousOn f.realFun {x | f (ENNReal.ofReal x) ≠ ∞} :=
   ENNReal.continuousOn_toReal.comp (f.continuous.comp ENNReal.continuous_ofReal).continuousOn
     fun _ hx ↦ hx
 
-lemma preimage_ofReal_Ioo_subset :
+lemma preimage_ennrealOfReal_Ioo_subset :
     ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax ⊆ {x | 0 ≤ x ∧ f (ENNReal.ofReal x) ≠ ∞} :=
   fun _ hx ↦ ⟨(ENNReal.ofReal_pos.1 (bot_le.trans_lt hx.1)).le, ne_top_of_mem_Ioo hx⟩
 
 /-- The set of reals in the open interval `(xmin, xmax)` is open. -/
-lemma isOpen_preimage_ofReal_Ioo : IsOpen (ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax) :=
+lemma isOpen_preimage_ennrealOfReal_Ioo : IsOpen (ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax) :=
   isOpen_Ioo.preimage ENNReal.continuous_ofReal
 
 /-- The real function of `f` is convex on the open interval `(xmin, xmax)`. -/
 lemma convexOn_realFun_Ioo : ConvexOn ℝ (ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax) f.realFun :=
-  f.convexOn_realFun.subset f.preimage_ofReal_Ioo_subset
+  f.convexOn_realFun.subset f.preimage_ennrealOfReal_Ioo_subset
     (ordConnected_Ioo.preimage_mono ENNReal.ofReal_mono).convex
 
 variable {f} in
@@ -146,7 +153,7 @@ real function of `f`. -/
 lemma hasDerivWithinAt_realFun {x : ℝ} (hx : ENNReal.ofReal x ∈ Ioo f.xmin f.xmax) :
     HasDerivWithinAt f.realFun (f.rightDeriv x) (Ioi x) x :=
   f.convexOn_realFun_Ioo.hasDerivWithinAt_rightDeriv_of_mem_interior
-    (f.isOpen_preimage_ofReal_Ioo.interior_eq.symm ▸ hx)
+    (f.isOpen_preimage_ennrealOfReal_Ioo.interior_eq.symm ▸ hx)
 
 @[simp] lemma rightDeriv_zero : (0 : DivFunction).rightDeriv = 0 := by
   ext x
@@ -159,8 +166,8 @@ lemma rightDeriv_add {x : ℝ} (hf : ENNReal.ofReal x ∈ Ioo f.xmin f.xmax)
     (hg : ENNReal.ofReal x ∈ Ioo g.xmin g.xmax) :
     (f + g).rightDeriv x = f.rightDeriv x + g.rightDeriv x := by
   have hfg : (f + g).realFun =ᶠ[𝓝 x] f.realFun + g.realFun := by
-    filter_upwards [f.isOpen_preimage_ofReal_Ioo.mem_nhds hf,
-      g.isOpen_preimage_ofReal_Ioo.mem_nhds hg] with y hfy hgy
+    filter_upwards [f.isOpen_preimage_ennrealOfReal_Ioo.mem_nhds hf,
+      g.isOpen_preimage_ennrealOfReal_Ioo.mem_nhds hg] with y hfy hgy
     exact realFun_add (ne_top_of_mem_Ioo hfy) (ne_top_of_mem_Ioo hgy)
   exact (((hasDerivWithinAt_realFun hf).add (hasDerivWithinAt_realFun hg)).congr_of_eventuallyEq
     (hfg.filter_mono nhdsWithin_le_nhds) hfg.self_of_nhds).derivWithin (uniqueDiffWithinAt_Ioi x)
@@ -172,7 +179,7 @@ lemma rightDeriv_add {x : ℝ} (hf : ENNReal.ofReal x ∈ Ioo f.xmin f.xmax)
 /-- The right derivative of `f` is nondecreasing on the open interval `(xmin, xmax)`. -/
 lemma monotoneOn_rightDeriv : MonotoneOn f.rightDeriv (ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax) := by
   have h := f.convexOn_realFun_Ioo.monotoneOn_rightDeriv
-  rw [f.isOpen_preimage_ofReal_Ioo.interior_eq] at h
+  rw [f.isOpen_preimage_ennrealOfReal_Ioo.interior_eq] at h
   exact h.congr fun x _ ↦ (f.rightDeriv_def x).symm
 
 /-- The right derivative of `f` is nonnegative from `1` on, also where `f` is infinite. -/
@@ -209,7 +216,7 @@ lemma rightDeriv_nonpos {x : ℝ} (hx : x < 1) : f.rightDeriv x ≤ 0 := by
     filter_upwards [hlt, hgt.filter_mono nhdsWithin_le_nhds] with y hy1 hy2
     have hfy : f (ENNReal.ofReal y) = ∞ := by
       by_contra hfy
-      rw [← ofReal_realFun hfy, ENNReal.one_lt_ofReal] at hy2
+      rw [← ennrealOfReal_realFun hfy, ENNReal.one_lt_ofReal] at hy2
       exact hy1.not_gt hy2
     simp [realFun_def, hfx, hfy]
   · filter_upwards [(eventually_lt_nhds hx).filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin]
@@ -227,11 +234,12 @@ lemma realFun_add_rightDeriv_mul_le {x y : ℝ} (hx : ENNReal.ofReal x ∈ Ioo f
     (hy : 0 ≤ y) (hfy : f (ENNReal.ofReal y) ≠ ∞) :
     f.realFun x + f.rightDeriv x * (y - x) ≤ f.realFun y :=
   f.convexOn_realFun.add_rightDeriv_mul_sub_le
-    (interior_maximal f.preimage_ofReal_Ioo_subset f.isOpen_preimage_ofReal_Ioo hx) ⟨hy, hfy⟩
+    (interior_maximal f.preimage_ennrealOfReal_Ioo_subset f.isOpen_preimage_ennrealOfReal_Ioo hx)
+    ⟨hy, hfy⟩
 
 /-- A divergence function lies above its supporting lines at the points of the open interval
 `(xmin, xmax)`. This can fail at `y = ∞`, where the left side is the value of the line at `0`. -/
-lemma ofReal_realFun_add_rightDeriv_mul_le {x : ℝ} {y : ℝ≥0∞}
+lemma ennrealOfReal_realFun_add_rightDeriv_mul_le {x : ℝ} {y : ℝ≥0∞}
     (hx : ENNReal.ofReal x ∈ Ioo f.xmin f.xmax) (hy : y ≠ ∞) :
     ENNReal.ofReal (f.realFun x + f.rightDeriv x * (y.toReal - x)) ≤ f y := by
   by_cases hfy : f y = ∞
@@ -253,10 +261,10 @@ private lemma le_of_forall_rat_mem_Ioo {a b S z : ℝ≥0∞} (hab : a < b)
 /-- At a finite point, a divergence function is the supremum of its supporting lines at the rational
 points of the open interval `(xmin, xmax)`. Replacing the negative values of the lines by `0` does
 not change the supremum. -/
-theorem iSup_ofReal_realFun_add_rightDeriv_mul {y : ℝ≥0∞} (hy : y ≠ ∞) :
+theorem iSup_ennrealOfReal_realFun_add_rightDeriv_mul {y : ℝ≥0∞} (hy : y ≠ ∞) :
     ⨆ (q : ℚ) (_ : ENNReal.ofReal q ∈ Ioo f.xmin f.xmax),
       ENNReal.ofReal (f.realFun q + f.rightDeriv q * (y.toReal - q)) = f y := by
-  refine le_antisymm (iSup₂_le fun q hq ↦ ofReal_realFun_add_rightDeriv_mul_le hq hy) ?_
+  refine le_antisymm (iSup₂_le fun q hq ↦ ennrealOfReal_realFun_add_rightDeriv_mul_le hq hy) ?_
   set S := ⨆ (q : ℚ) (_ : ENNReal.ofReal q ∈ Ioo f.xmin f.xmax),
       ENNReal.ofReal (f.realFun q + f.rightDeriv q * (y.toReal - q))
   -- the supremum bounds `f` at the rational points of the effective domain between `y` and `1`
@@ -267,7 +275,7 @@ theorem iSup_ofReal_realFun_add_rightDeriv_mul {y : ℝ≥0∞} (hy : y ≠ ∞)
       rcases h with ⟨hyq, hq1⟩ | ⟨hq1, hqy⟩
       · exact mul_nonneg_of_nonpos_of_nonpos (f.rightDeriv_nonpos hq1) (sub_nonpos.2 hyq)
       · exact mul_nonneg (f.rightDeriv_nonneg hq1.le) (sub_nonneg.2 hqy)
-    rw [← ofReal_realFun (ne_top_of_mem_Ioo hq)]
+    rw [← ennrealOfReal_realFun (ne_top_of_mem_Ioo hq)]
     exact (ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right hslope)).trans
       (le_iSup₂_of_le q hq le_rfl)
   rcases lt_trichotomy y 1 with hy1 | rfl | hy1
@@ -301,7 +309,7 @@ theorem exists_mul_le_apply_add (hf : f ∞ ≠ 0) :
   obtain ⟨x, ⟨hx1, hx⟩, hfx⟩ := ((f.continuous.continuousAt.eventually_ne hf).filter_mono
     nhdsWithin_le_nhds).exists_mem_Ioo_left ENNReal.one_lt_top
   -- a supporting line which is positive at `x > 1` is nonpositive at `1`, so its slope is positive
-  rw [← iSup_ofReal_realFun_add_rightDeriv_mul hx.ne] at hfx
+  rw [← iSup_ennrealOfReal_realFun_add_rightDeriv_mul hx.ne] at hfx
   simp only [ne_eq, ENNReal.iSup_eq_zero, not_forall, ENNReal.ofReal_eq_zero, not_le] at hfx
   obtain ⟨q, hq, hpos⟩ := hfx
   have h1 := realFun_add_rightDeriv_mul_le (y := 1) hq zero_le_one (by simp)
@@ -328,7 +336,13 @@ theorem exists_mul_le_apply_add (hf : f ∞ ≠ 0) :
       congr 1
       ring
     _ ≤ _ := ENNReal.ofReal_add_le.trans
-      (add_le_add_left (ofReal_realFun_add_rightDeriv_mul_le hq hy.ne) _)
+      (add_le_add_left (ennrealOfReal_realFun_add_rightDeriv_mul_le hq hy.ne) _)
+
+/-- The value at `∞` of a divergence function is `0` or `∞`. -/
+theorem apply_top_eq_zero_or_eq_top : f ∞ = 0 ∨ f ∞ = ∞ := by
+  refine or_iff_not_imp_left.2 fun hf ↦ ?_
+  obtain ⟨c, hc, d, hd, h⟩ := exists_mul_le_apply_add hf
+  simpa [ENNReal.mul_top hc, hd] using h ∞
 
 /-! ### Zeros -/
 
